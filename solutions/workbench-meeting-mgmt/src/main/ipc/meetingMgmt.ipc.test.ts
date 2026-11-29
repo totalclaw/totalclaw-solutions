@@ -3,9 +3,9 @@
  * 电脑端专属的选文件 / 打开文件、错误转成可读中文、返回的函数停掉定时器和手机页服务。
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 const h = vi.hoisted(() => ({
   root: '',
@@ -14,6 +14,8 @@ const h = vi.hoisted(() => ({
   sent: [] as Array<[string, any]>,
   dialogResult: { canceled: true, filePaths: [] as string[] },
   dialogCalls: [] as any[],
+  saveDialogResult: { canceled: true, filePath: undefined as string | undefined },
+  saveDialogCalls: [] as any[],
   opened: [] as string[],
   quit: [] as Array<() => void>,
   stopScheduler: null as any,
@@ -22,7 +24,10 @@ const h = vi.hoisted(() => ({
 
 vi.mock('electron', () => ({
   ipcMain: { handle: (c: string, fn: any) => { h.channel = c; h.handler = fn; } },
-  dialog: { showOpenDialog: vi.fn(async (_w: unknown, o: unknown) => { h.dialogCalls.push(o); return h.dialogResult; }) },
+  dialog: {
+    showOpenDialog: vi.fn(async (_w: unknown, o: unknown) => { h.dialogCalls.push(o); return h.dialogResult; }),
+    showSaveDialog: vi.fn(async (_w: unknown, o: unknown) => { h.saveDialogCalls.push(o); return h.saveDialogResult; }),
+  },
   shell: { openPath: vi.fn(), showItemInFolder: vi.fn() },
 }));
 vi.mock('../utils/openPathGuarded', () => ({ openPathGuarded: vi.fn(async (p: string) => { h.opened.push(p); return ''; }) }));
@@ -104,6 +109,57 @@ describe('meetingMgmt.ipc', () => {
     await call('file.open', { meetingId: 'mt_a2_weekly', fileId: d.meeting.files[0].id });
     expect(h.opened).toEqual([d.meeting.files[0].path]);
     await expect(call('file.open', { meetingId: 'mt_a2_weekly', fileId: 'nope' })).rejects.toThrow('文件不存在');
+
+    // meeting.exportAudio：取消返回 null；选定路径后流式复制到目标路径；支持 fileId 与多文件 audio16k.wav 回落
+    h.saveDialogCalls.length = 0;
+    h.saveDialogResult = { canceled: true, filePath: undefined };
+    expect(await call('meeting.exportAudio', { id: 'mt_a2_weekly' })).toBeNull();
+    expect(h.saveDialogCalls[0].defaultPath).toBe('周会录音.m4a');
+
+    const exportedSingle = join(h.root, 'exported-single.m4a');
+    h.saveDialogResult = { canceled: false, filePath: exportedSingle };
+    expect(await call('meeting.exportAudio', { id: 'mt_a2_weekly' })).toEqual({ path: exportedSingle, name: 'exported-single.m4a' });
+    expect(readFileSync(exportedSingle, 'utf8')).toBe('audio');
+
+    const exportedById = join(h.root, 'exported-by-id.m4a');
+    h.saveDialogResult = { canceled: false, filePath: exportedById };
+    expect(await call('meeting.exportAudio', { id: 'mt_a2_weekly', fileId: d.meeting.files[0].id })).toEqual({ path: exportedById, name: 'exported-by-id.m4a' });
+    expect(readFileSync(exportedById, 'utf8')).toBe('audio');
+    // 导出目标选成源文件自身时不截断损坏原文件
+    h.saveDialogResult = { canceled: false, filePath: d.meeting.files[0].path };
+    await call('meeting.exportAudio', { id: 'mt_a2_weekly', fileId: d.meeting.files[0].id });
+    expect(readFileSync(d.meeting.files[0].path, 'utf8')).toBe('audio');
+    // 原型链属性名不命中 handlers
+    await expect(call('toString', {})).rejects.toThrow('未知操作');
+    await expect(call('meeting.exportAudio', { id: 'mt_a2_weekly', fileId: 'nope' })).rejects.toThrow('文件不存在');
+
+    // 再建一场会议测多文件 audio16k.wav 优先导出、无录音报错、非参会人越权拦截
+    await call('identity.set', { personId: 'linxiao' });
+    const proj = await call('project.create', { name: '录音导出测试项目', ownerId: 'linxiao', memberIds: [] });
+    const m2 = await call('meeting.create', { projectId: proj.id, title: '双声道评审会', time: Date.now(), hostId: 'linxiao', attendeeIds: ['chenlifeng'] });
+    await expect(call('meeting.exportAudio', { id: m2.id })).rejects.toThrow('没有可导出的录音');
+
+    const f2a = join(h.root, '录音A.m4a');
+    const f2b = join(h.root, '录音B.m4a');
+    writeFileSync(f2a, 'audio-a');
+    writeFileSync(f2b, 'audio-b');
+    h.dialogResult = { canceled: false, filePaths: [f2a, f2b] };
+    await call('meeting.pickFiles', { id: m2.id });
+    await new Promise((r) => setTimeout(r, 20));
+    const d2 = await call('meeting.get', { id: m2.id });
+    const mergedWav = join(dirname(d2.meeting.files[0].path), 'audio16k.wav');
+    writeFileSync(mergedWav, 'RIFF-merged');
+    const exportedMerged = join(h.root, 'exported-merged.wav');
+    h.saveDialogCalls.length = 0;
+    h.saveDialogResult = { canceled: false, filePath: exportedMerged };
+    expect(await call('meeting.exportAudio', { id: m2.id })).toEqual({ path: exportedMerged, name: 'exported-merged.wav' });
+    expect(h.saveDialogCalls[0].defaultPath).toBe('双声道评审会-录音.wav');
+    expect(readFileSync(exportedMerged, 'utf8')).toBe('RIFF-merged');
+
+    // 非参会人越权被拦截
+    await call('identity.set', { personId: 'zhouting' });
+    await expect(call('meeting.exportAudio', { id: m2.id })).rejects.toThrow('没有参与这场会议');
+    await call('identity.set', { personId: 'chenlifeng' });
   });
 
   it('voiceprint.import：取消返回 null', async () => {

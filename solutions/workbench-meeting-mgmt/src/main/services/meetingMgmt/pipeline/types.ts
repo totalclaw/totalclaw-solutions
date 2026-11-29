@@ -24,6 +24,10 @@ export interface PipelineInput {
   cloudAsr?: import('../cloudAsr').CloudAsrConfig;
   /** 本机转写用哪个模型（auto = 装了 FireRedASR2 且内存够用它，否则 SenseVoice，都不认的语种用 Whisper） */
   asrModel?: 'auto' | 'firered' | 'sensevoice' | 'whisper';
+  /** 会议标题 / 所属项目 / 组织部门（供转写校对纠偏专有名词与术语，可选） */
+  meetingTitle?: string;
+  projectName?: string;
+  deptNames?: string[];
   organizePrompt?: string;
   llm: MmLlm;
   signal?: AbortSignal;

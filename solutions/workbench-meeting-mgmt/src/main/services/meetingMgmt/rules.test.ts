@@ -584,4 +584,44 @@ describe('项目：结项、归档、成员', () => {
     expect(r).toEqual({ added: ['wugang'], removed: ['zhaolei'] });
     expect(p.memberIds).toEqual(['linxiao', 'zhouting', 'sunhao', 'liuyang', 'wugang']);
   });
+
+  it('moveSegment 清掉源与目标旧试听片段，并清空目标过期的退回/催办标记；editSegment 改回原文清掉 originalText；returnToSpeaker 清掉旧催办', () => {
+    const m = meeting({
+      status: 'pending_review',
+      speakers: [
+        { label: 'S1', personId: 'linxiao', clipPath: '/old/s1.wav' },
+        { label: 'S2', personId: 'zhaolei', clipPath: '/old/s2.wav' },
+      ],
+      segments: [
+        { id: 'sg1', start: 0, end: 5, speakerLabel: 'S1', text: '原始发言' },
+        { id: 'sg2', start: 6, end: 10, speakerLabel: 'S1', text: '另一句' },
+        { id: 'sg3', start: 11, end: 15, speakerLabel: 'S2', text: '赵磊发言' },
+      ],
+      confirmations: [
+        { personId: 'linxiao', status: 'confirmed', confirmedAt: NOW - 10 },
+        { personId: 'zhaolei', status: 'confirmed', confirmedAt: NOW - 10, returnedAt: NOW - 50, returnNote: '上次退回', remindedAt: NOW - 40 },
+      ],
+    });
+    // 改段后再改回原文：originalText 清空
+    R.editSegment(m, 'linxiao', 'sg1', '修改后发言', NOW);
+    expect(m.segments[0].originalText).toBe('原始发言');
+    R.editSegment(m, 'linxiao', 'sg1', '原始发言', NOW + 1);
+    expect(m.segments[0].originalText).toBeUndefined();
+
+    // 退回时清掉旧的 remindedAt
+    R.returnToSpeaker(m, 'linxiao', 'zhaolei', '请核对', NOW + 2);
+    expect(m.confirmations.find((c) => c.personId === 'zhaolei')?.remindedAt).toBeUndefined();
+    R.confirmSpeech(m, 'zhaolei', NOW + 3);
+    expect(m.status).toBe('pending_review');
+
+    // moveSegment 改给 zhaolei：源/目标 clipPath 清空，zhaolei 回到 pending 且清掉上次退回原因与催办
+    R.moveSegment(m, 'linxiao', 'sg2', { label: 'S2' }, NOW + 4);
+    expect(m.speakers.find((s) => s.label === 'S1')?.clipPath).toBeUndefined();
+    expect(m.speakers.find((s) => s.label === 'S2')?.clipPath).toBeUndefined();
+    const zc = m.confirmations.find((c) => c.personId === 'zhaolei')!;
+    expect(zc.status).toBe('pending');
+    expect(zc.returnedAt).toBeUndefined();
+    expect(zc.returnNote).toBeUndefined();
+    expect(zc.remindedAt).toBeUndefined();
+  });
 });

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { diagnoseWorkerStartFailure, makeBatches, MeetingWorker, runSlices, type WorkerSpec } from './workerPool';
+import { detectLanguage, diagnoseWorkerStartFailure, makeBatches, MeetingWorker, runSlices, scanSlices, type WorkerSpec } from './workerPool';
 import { writeWav16k } from './audio';
 import { fakeWorkerFactory } from './testHelpers';
 
@@ -46,6 +46,36 @@ describe('runSlices（假 worker）', () => {
     ac.abort();
     await expect(runSlices(spec, '/x.wav', slices, { workers: 2, asr: true, emb: true, signal: ac.signal, createWorker: fakeWorkerFactory() })).rejects.toThrow(/取消/);
   });
+
+  it('scanSlices：返回整片声纹与滑动窗口声纹', async () => {
+    const out = await scanSlices(spec, '/x.wav', [{ start: 0, end: 4 }, { start: 5, end: 6 }], {
+      workers: 1, winSec: 1.0, hopSec: 0.25, windows: true, createWorker: fakeWorkerFactory(),
+    });
+    expect(out).toHaveLength(2);
+    expect(out[0]!.emb?.length).toBe(192);
+    expect((out[0]!.windows || []).length).toBeGreaterThanOrEqual(10);
+    expect(out[1]!.emb?.length).toBe(192);
+    expect(out[1]!.windows).toEqual([]);
+    // 声纹模型没加载时立刻抛明确错误，不静默返回全空向量
+    await expect(scanSlices(spec, '/x.wav', [{ start: 0, end: 4 }], {
+      workers: 1, createWorker: fakeWorkerFactory({ emb_: false }),
+    })).rejects.toThrow('声纹模型未能加载');
+  });
+
+  it('detectLanguage：支持 AbortSignal 立即中止并结束 worker', async () => {
+    const ac = new AbortController();
+    let killed = false;
+    const p = detectLanguage(spec, '/x.wav', [{ start: 0, end: 3 }], () => ({
+      ready: { asr: true, emb: false },
+      get alive() { return !killed; },
+      async start() { return { asr: true, emb: false }; },
+      async request() { return new Promise(() => { /* 模拟挂起 */ }); },
+      kill() { killed = true; },
+    }) as any, ac.signal);
+    setTimeout(() => ac.abort(), 15);
+    await expect(p).rejects.toThrow('取消');
+    expect(killed).toBe(true);
+  });
 });
 
 // 真 Python 进程（不加载任何模型）：验证 worker 源码能跑、wav 解析与按窗口回报的协议
@@ -66,6 +96,11 @@ describe.skipIf(!existsSync(PY))('MeetingWorker（真 Python，不加载模型�
       const done = await w.request({ op: 'run', wav, slices: [[0, 2], [3, 5], [6, 9]], asr: true, emb: true }, m => items.push(m), 30_000);
       expect(done.done).toBe(true);
       expect(items.map(m => m.i).sort()).toEqual([0, 1, 2]);
+      const scanItems: any[] = [];
+      const scanDone = await w.request({ op: 'scan', wav, slices: [[0, 2], [3, 5]], windows: true }, m => scanItems.push(m), 30_000);
+      expect(scanDone.done).toBe(true);
+      expect(scanItems.map(m => m.i).sort()).toEqual([0, 1]);
+      expect(scanItems.every(m => Array.isArray(m.windows))).toBe(true);
       const bad = await w.request({ op: 'run', wav: join(dir, 'missing.wav'), slices: [[0, 1]] }, () => {}, 30_000).catch(e => e);
       expect(String(bad?.message || bad)).toMatch(/No such file|not a wav|Errno/);
     } finally {
@@ -158,6 +193,39 @@ describe.skipIf(!existsSync(PY))('MeetingWorker（真 Python，不加载模型�
     expect(err.message).toContain('找不到内置语音运行时');
     expect(String(err.detail || '')).toContain('ENOENT');
   });
+
+  it('worker _choose / _clean_sherpa 拦截全大写英文幻听、嵌入碎拉丁、脱轨幻听、泄漏标签与复读', async () => {
+    const { spawnSync } = await import('child_process');
+    const { MEETING_WORKER_PY } = await import('./worker.py');
+    const head = MEETING_WORKER_PY.split('emit({"ready": True')[0]!;
+    const check = `
+${head}
+assert _clean_sherpa("还有个啊<sil>然后<unk>我们都都都都是可以的", 10) == "还有个啊 然后 我们都是可以的", _clean_sherpa("还有个啊<sil>然后<unk>我们都都都都是可以的", 10)
+assert _clean_sherpa("金额1000000热线88888888", 10) == "金额1000000热线88888888"
+assert _choose("IT'S CALLED PANDORA COVID EXAMPLE UM UM 可能比较差", "啊，然后那个像汕头啊，潮州啊，可能比较差。")[1] is True
+assert _choose("PANDORA COVID EXAMPLE可能比较差", "可能比较差。")[1] is True
+assert _choose("都同re位同re的啊基本上都达标了", "基本上都达标了，除了潮州差了3个百分点。")[1] is True
+assert _choose("那个人要快进入我们的生活在", "我要再记住，我每周五再给你回复。")[1] is True
+assert _choose("AND", "") == ("", True)
+assert _choose("AND", "嗯") == ("嗯", True)
+assert _choose("AND", "and") == ("", True)
+assert _choose("AND", "And.") == ("", True)
+assert _choose("AND.", "Yeah.") == ("", True)
+import time as _t
+_t0 = _t.monotonic()
+_ALLCAPS_HALLU.search("A'" * 200 + "Ax")
+assert _t.monotonic() - _t0 < 0.2
+sv_lang = "en"
+assert _choose("Yeah", "Yeah")[0] == "Yeah"
+sv_lang = "zh"
+t, fb = _choose("现在做 AI私域相当于十年前做微商 OK", "现在做AS语相当于10年前做微商，OK。")
+assert fb is False and "AI私域" in t
+print("OK_CHOOSE")
+`;
+    const r = spawnSync(PY, ['-I', '-X', 'utf8', '-c', check, '', '', '', '', '1', ''], { encoding: 'utf8', timeout: 30_000 });
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('OK_CHOOSE');
+  }, 30_000);
 });
 
 describe('diagnoseWorkerStartFailure', () => {

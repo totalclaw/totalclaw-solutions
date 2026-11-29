@@ -170,6 +170,7 @@ function ensurePinyin(): void {
 }
 const pyCache = new Map<string, string>();
 function pinyinKeys(name: string): string {
+  void pinyinReady.value; // 拼音库懒加载完成后让所有调用方（含 extras）自动重算
   if (!pinyinFn || !/[㐀-鿿]/.test(name)) return '';
   const hit = pyCache.get(name);
   if (hit !== undefined) return hit;

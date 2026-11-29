@@ -103,7 +103,7 @@ export async function enrollVoiceprint(audioPath: string): Promise<{ ok: true; v
     }
     const vec = outs[0]?.emb;
     const vec2 = outs[0]?.emb2;
-    const okLen = (v: number[] | null | undefined): v is number[] => !!v && v.length === 192;
+    const okLen = (v: number[] | null | undefined): v is number[] => !!v && v.length === 192 && v.every(Number.isFinite);
     if (!okLen(vec) && !okLen(vec2)) return { ok: false, reason: i18nT('声纹提取失败，请重试') };
     // 前后两半像不像同一个人：有 CAM++ 用 CAM++（门槛按它定的），只有 ERes2NetV2 时用它（两个模型余弦尺度相近）
     const halfA = okLen(vec) ? outs[1]?.emb : outs[1]?.emb2;
@@ -249,12 +249,26 @@ export async function meetingVoiceSample(workDir: string, ranges: Array<{ start:
   if (total < 10) return null;
   const outs = await runSlices(workerSpecFor(rt, { asr: false, threads: 2 }), wav, picked.sort((a, b) => a.start - b.start), { workers: 1, asr: false, emb: true, createWorker: pipelineConfig().createWorker });
   const avg = (key: 'emb' | 'emb2'): number[] | undefined => {
-    const acc = new Array(192).fill(0);
-    let w = 0;
-    outs.forEach((o, i) => { const e = o[key]; if (!e || e.length !== 192) return; const d = picked[i]!.end - picked[i]!.start; for (let k = 0; k < 192; k++) acc[k] += e[k]! * d; w += d; });
-    if (!w) return undefined;
-    const n = Math.sqrt(acc.reduce((s, x) => s + x * x, 0));
-    return n > 0 ? acc.map(x => x / n) : undefined;
+    const items: Array<{ e: number[]; d: number }> = [];
+    outs.forEach((o, i) => {
+      const e = o[key];
+      if (!e || e.length !== 192 || !e.every(Number.isFinite)) return;
+      items.push({ e, d: picked[i]!.end - picked[i]!.start });
+    });
+    if (!items.length) return undefined;
+    const meanOf = (list: typeof items): number[] | undefined => {
+      const acc = new Array(192).fill(0);
+      let w = 0;
+      for (const it of list) { for (let k = 0; k < 192; k++) acc[k] += it.e[k]! * it.d; w += it.d; }
+      if (!w) return undefined;
+      const n = Math.sqrt(acc.reduce((s, x) => s + x * x, 0));
+      return n > 0 ? acc.map(x => x / n) : undefined;
+    };
+    const c0 = meanOf(items);
+    if (!c0 || items.length < 4) return c0;
+    // 剔除与本组质心偏离过大的离群段（如误归入的噪声/他人插话），避免污染自动补充样本
+    const kept = items.filter(it => cosineSim(it.e, c0) >= 0.45);
+    return kept.length >= Math.ceil(items.length / 2) ? (meanOf(kept) ?? c0) : c0;
   };
   const vector = avg('emb');
   const vector2 = avg('emb2');

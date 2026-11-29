@@ -194,16 +194,23 @@ function parseJson(text: string): Entry[] {
       end: pick(o, END_KEYS),
     };
   }).filter(r => r.text);
-  const num = (x: unknown): number | undefined => {
-    if (typeof x === 'number' && Number.isFinite(x)) return x;
-    if (typeof x === 'string') { const c = parseClock(x); if (c !== null) return c; const n = Number(x); if (Number.isFinite(n)) return n; }
+  const parseTs = (x: unknown): { v: number; clock: boolean } | undefined => {
+    if (typeof x === 'number' && Number.isFinite(x)) return { v: x, clock: false };
+    if (typeof x === 'string') {
+      const t = x.trim();
+      if (!t) return undefined;
+      const c = parseClock(t);
+      if (c !== null) return { v: c, clock: true };
+      const n = Number(t);
+      if (Number.isFinite(n)) return { v: n, clock: false };
+    }
     return undefined;
   };
-  const starts = raw.map(r => num(r.start)).filter((x): x is number => x !== undefined);
-  // 毫秒还是秒：超过 10 小时的「秒」不可能是会议，按毫秒算
-  const ms = starts.some(x => x > 36000);
-  const conv = (x: unknown) => { const n = num(x); return n === undefined ? undefined : ms && typeof x !== 'string' ? n / 1000 : n; };
-  return raw.map(r => ({ text: r.text, speaker: r.speaker, time: conv(r.start), end: conv(r.end) }));
+  const parsed = raw.map(r => ({ ...r, s: parseTs(r.start), e: parseTs(r.end) }));
+  // 毫秒还是秒：超过 10 小时的非时钟「秒」不可能是会议，按毫秒算（含讯飞等字符串毫秒 "45000"）
+  const ms = parsed.some(r => r.s && !r.s.clock && r.s.v > 36000);
+  const conv = (p?: { v: number; clock: boolean }) => (p === undefined ? undefined : ms && !p.clock ? p.v / 1000 : p.v);
+  return parsed.map(r => ({ text: r.text, speaker: r.speaker, time: conv(r.s), end: conv(r.e) }));
 }
 
 /** 字数估说话时长（没有时间戳时排时间线用） */
@@ -345,7 +352,8 @@ export function parseTranscriptText(text: string, ext: string, o: ParseOptions =
 export function decodeText(buf: Buffer): string {
   if (buf[0] === 0xff && buf[1] === 0xfe) return buf.subarray(2).toString('utf16le');
   if (buf[0] === 0xfe && buf[1] === 0xff) {
-    const swapped = Buffer.from(buf.subarray(2));
+    const raw = buf.subarray(2);
+    const swapped = Buffer.from(raw.subarray(0, raw.length - (raw.length & 1)));
     swapped.swap16();
     return swapped.toString('utf16le');
   }

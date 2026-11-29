@@ -258,3 +258,213 @@ describe('会议补充样本（本人同意后从确认过的会议里加的）'
     expect(after.labels.slice(12).every(l => who.get(l) === 'p1')).toBe(true);
   });
 });
+
+describe('插话与相同声纹归类增强', () => {
+  it('短插话补强小组：只有 1 段可靠发言 + 2 段 1.0~1.2 秒短插话的发言人不会被误删并入别人', () => {
+    const slices: DiarizeSlice[] = [
+      ...Array.from({ length: 6 }, (_, k) => ({ start: k * 5, end: k * 5 + 4.5, speech: 4, emb: voice(1, k, 0.3) })),
+      { start: 30, end: 32.0, speech: 1.8, emb: voice(2, 100, 0.25) },
+      ...Array.from({ length: 6 }, (_, k) => ({ start: 33 + k * 5, end: 33 + k * 5 + 4.5, speech: 4, emb: voice(1, 20 + k, 0.3) })),
+      { start: 64, end: 65.2, speech: 1.05, emb: voice(2, 101, 0.25) },
+      { start: 66, end: 67.3, speech: 1.15, emb: voice(2, 102, 0.25) },
+    ];
+    const r = diarize({ slices, voiceprints: [], threshold: 0.55 });
+    expect(r.speakers).toHaveLength(2);
+    expect(r.labels[6]).toBe('S2');
+    expect(r.labels[13]).toBe('S2');
+    expect(r.labels[14]).toBe('S2');
+  });
+
+  it('全程只插了几句短话（均 < 1.5 秒）的发言人：无论是否注册声纹都能独立归类，不被前后主讲人吞掉', () => {
+    const slices: DiarizeSlice[] = [
+      ...Array.from({ length: 5 }, (_, k) => ({ start: k * 5, end: k * 5 + 4.5, speech: 4, emb: voice(1, k, 0.25) })),
+      { start: 25.2, end: 26.4, speech: 1.1, emb: voice(3, 301, 0.15) },
+      ...Array.from({ length: 5 }, (_, k) => ({ start: 27 + k * 5, end: 27 + k * 5 + 4.5, speech: 4, emb: voice(2, k, 0.25) })),
+      { start: 52.2, end: 53.5, speech: 1.2, emb: voice(3, 302, 0.15) },
+      { start: 54.0, end: 55.2, speech: 1.1, emb: voice(3, 303, 0.15) },
+    ];
+    // 未注册声纹：3 段高内聚短插话独立成第 3 位发言人
+    const none = diarize({ slices, voiceprints: [], threshold: 0.55 });
+    expect(none.speakers).toHaveLength(3);
+    expect(new Set([none.labels[5], none.labels[11], none.labels[12]]).size).toBe(1);
+    expect(none.labels[5]).not.toBe(none.labels[0]);
+    expect(none.labels[5]).not.toBe(none.labels[6]);
+
+    // 已注册声纹：直接认出第 3 人
+    const vps = [1, 2, 3].map(id => ({ personId: `p${id}`, vector: voice(id, 900 + id, 0.15) }));
+    const enrolled = diarize({ slices, voiceprints: vps, threshold: 0.55 });
+    const p3 = enrolled.speakers.find(s => s.personId === 'p3');
+    expect(p3).toBeTruthy();
+    expect(enrolled.labels[5]).toBe(p3!.label);
+    expect(enrolled.labels[11]).toBe(p3!.label);
+    expect(enrolled.labels[12]).toBe(p3!.label);
+  });
+
+  it('清晰的 0.9 秒短插话不被 0.12 邻段容差强行并回前后主讲人', () => {
+    // 构造 4 维向量：A=[1,0,0,0], B=[0,1,0,0]；B 的 0.9s 插话夹在 A 中间，与 B 相似度 0.48、与 A 0.40（领先 0.08 < 旧 0.12）
+    const mk = (a: number, b: number) => [a, b, Math.sqrt(Math.max(0, 1 - a * a - b * b)), 0];
+    const slices: DiarizeSlice[] = [
+      { start: 0, end: 5, speech: 4.5, emb: mk(0.95, 0.1) },
+      { start: 5.5, end: 10.5, speech: 4.5, emb: mk(0.96, 0.08) },
+      { start: 10.8, end: 11.8, speech: 0.9, emb: mk(0.40, 0.48) },
+      { start: 12.1, end: 17.0, speech: 4.5, emb: mk(0.95, 0.1) },
+      { start: 18.0, end: 23.0, speech: 4.5, emb: mk(0.1, 0.95) },
+      { start: 23.5, end: 28.5, speech: 4.5, emb: mk(0.08, 0.96) },
+    ];
+    const r = diarize({ slices, voiceprints: [], threshold: 0.55 });
+    expect(r.speakers).toHaveLength(2);
+    expect(r.labels[2]).toBe(r.labels[4]);
+    expect(r.labels[2]).not.toBe(r.labels[1]);
+  });
+
+  it('背景聊天拉低单片余弦（0.50 < 0.55）但质心跨过门限且大幅领先第二名时，仍能准确认出且不误认未注册者', () => {
+    // 6 维正交噪声维度：每片叠不同方向噪声使单片 avgSim ≈ 0.50，但 4 片质心平均掉随机噪声后 > 0.70
+    const vpA = [1, 0, 0, 0, 0, 0];
+    const vpB = [0, 1, 0, 0, 0, 0];
+    const noisyA = (dim: number) => {
+      const v = [0.50, 0.15, 0, 0, 0, 0];
+      v[dim] = Math.sqrt(1 - 0.50 ** 2 - 0.15 ** 2);
+      return v;
+    };
+    const slices: DiarizeSlice[] = [
+      { start: 0, end: 4, speech: 3.5, emb: noisyA(2) },
+      { start: 5, end: 9, speech: 3.5, emb: noisyA(3) },
+      { start: 10, end: 14, speech: 3.5, emb: noisyA(4) },
+      { start: 15, end: 19, speech: 3.5, emb: noisyA(5) },
+      { start: 25, end: 30, speech: 4.5, emb: [0.05, 0.95, 0.3, 0, 0, 0] },
+      { start: 31, end: 36, speech: 4.5, emb: [0.05, 0.95, -0.3, 0, 0, 0] },
+    ];
+    // 4 片 noisyA 彼此余弦只有 0.27，这里显式拉低 clusterSim 让它们成一组来验证认人补救
+    const r = diarize({ slices, voiceprints: [{ personId: 'A', vector: vpA }, { personId: 'B', vector: vpB }], threshold: 0.55, opts: { clusterSim: 0.25 } });
+    expect(r.speakers.find(s => s.personId === 'A')).toBeTruthy();
+    expect(r.speakers.find(s => s.personId === 'B')).toBeTruthy();
+    // 去掉 A 的声纹（留一）：不能把 A 误认成 B
+    const loo = diarize({ slices, voiceprints: [{ personId: 'B', vector: vpB }], threshold: 0.55, opts: { clusterSim: 0.25 } });
+    expect(loo.speakers.filter(s => s.personId === 'B')).toHaveLength(1);
+    expect(loo.speakers.filter(s => !s.personId)).toHaveLength(1);
+  });
+
+  it('跨设备声纹匹配（会议室均值去偏）：多人场中真人跨设备余弦 0.49 但显著领先他簇时准确认出，同时拒绝同屋远场缺席冒充', () => {
+    // 构造 4 位说话人共享一个会议室方向 R（不同人余弦 ~0.50，聚成 4 簇），1 号近场注册带自有麦克风分量 MIC（跨设备余弦 ~0.49）
+    const R = speakerVector(91);
+    const MIC = speakerVector(92);
+    const mixCh = (own: number[], ch: number[], w: number) => {
+      const v = own.map((x, k) => x + w * ch[k]!);
+      const n = Math.hypot(...v);
+      return v.map(x => x / n);
+    };
+    const mixRoom = (spk: number, salt: number, noise = 0.25, room = 1.0) => mixCh(speakerVector(spk, noise, salt), R, room);
+    const slices: DiarizeSlice[] = [];
+    let t = 0;
+    for (const spk of [1, 2, 3, 4]) {
+      for (let k = 0; k < 6; k++) { slices.push({ start: t, end: t + 4.5, speech: 4, emb: mixRoom(spk, k) }); t += 5; }
+    }
+    const clean1 = mixCh(speakerVector(1, 0.1, 999), MIC, 1.0);
+    const sim1 = cosineSim(clean1, mixRoom(1, 50));
+    expect(sim1).toBeGreaterThan(0.45);
+    expect(sim1).toBeLessThan(0.55);
+    const rCross = diarize({ slices, voiceprints: [{ personId: 'p1', vector: clean1 }], threshold: 0.55 });
+    expect(rCross.speakers).toHaveLength(4);
+    expect(rCross.speakers.find(s => s.personId === 'p1')?.label).toBe('S1');
+    expect(rCross.speakers.filter(s => s.personId)).toHaveLength(1);
+
+    // 同屋缺席冒充者（5 号在同一个会议室里录过声纹，没出席本场）：与在场所有人共享房间分量，原始余弦 ~0.60 ≥ 0.55，但去偏后被拦截
+    const absentSameRoom = mixRoom(5, 888, 0.05, 1.4);
+    expect(cosineSim(absentSameRoom, mixRoom(1, 50))).toBeGreaterThan(0.55);
+    const rAbsent = diarize({ slices, voiceprints: [{ personId: 'p5_absent', vector: absentSameRoom }], threshold: 0.55 });
+    expect(rAbsent.speakers).toHaveLength(4);
+    expect(rAbsent.speakers.filter(s => s.personId)).toHaveLength(0);
+
+    // 同屋缺席冒充者同样不能经 Step 2b 劫持场上未注册者的孤立短插话（0.9s）；而在场真人仅插一句短话仍能认出
+    const slicesWithUnregShort: DiarizeSlice[] = [
+      ...slices,
+      { start: t, end: t + 1.0, speech: 0.9, emb: mixRoom(6, 777, 0.05, 1.3) },
+    ];
+    const rAbsentShort = diarize({ slices: slicesWithUnregShort, voiceprints: [{ personId: 'p5_absent', vector: absentSameRoom }], threshold: 0.55 });
+    expect(rAbsentShort.speakers.filter(s => s.personId)).toHaveLength(0);
+
+    const slicesWithRealShort: DiarizeSlice[] = [
+      ...slices,
+      { start: t, end: t + 1.0, speech: 0.9, emb: mixRoom(5, 777, 0.05, 1.0) },
+    ];
+    const rRealShort = diarize({ slices: slicesWithRealShort, voiceprints: [{ personId: 'p5_present', vector: mixRoom(5, 888, 0.05, 1.0) }], threshold: 0.55 });
+    expect(rRealShort.speakers.find(s => s.personId === 'p5_present')).toBeTruthy();
+  });
+
+  it('同人被短噪片方差拆成高质心两簇（>0.80）时自动合并；音色相近两人经两轮二分细化均能准确认出', () => {
+    // 192 维真实几何：A1 清晰组（6 片）与 A2 略带噪声/微偏移组（6 片，各自独立噪声拉低成对 avgLink < 0.58，但质心平均掉噪声后与 A1 余弦 > 0.82）
+    const slices: DiarizeSlice[] = [];
+    const mk6 = (arr: number[]) => { const n = Math.hypot(...arr); return arr.map(x => x / n); };
+    const shift = speakerVector(88, 0, 1);
+    for (let k = 0; k < 6; k++) slices.push({ start: k * 5, end: k * 5 + 4.5, speech: 4, emb: speakerVector(1, 0.35, k) });
+    for (let k = 0; k < 6; k++) {
+      const base = speakerVector(1, 0.55, 100 + k).map((x, d) => x + 0.55 * shift[d]!);
+      const n = Math.hypot(...base);
+      slices.push({ start: 40 + k * 5, end: 40 + k * 5 + 4.5, speech: 4, emb: base.map(x => x / n) });
+    }
+    for (let k = 0; k < 6; k++) slices.push({ start: 80 + k * 5, end: 80 + k * 5 + 4.5, speech: 4, emb: speakerVector(2, 0.35, 200 + k) });
+    const merged = diarize({ slices, voiceprints: [], threshold: 0.55 });
+    expect(merged.speakers).toHaveLength(2);
+    expect(new Set(merged.labels.slice(0, 12)).size).toBe(1);
+
+    // 两轮二分细化：A、B 音色偏近（S2 对 B=0.72、对 A=0.59，行差 0.13 < 0.15），但 S1 对 A=0.92 先认领 A 后，第二轮把 S2 认给 B
+    const vpA = mk6([1, 0, 0, 0, 0, 0]);
+    const vpB = mk6([0.58, 0.81, 0, 0, 0, 0]);
+    const pairSlices: DiarizeSlice[] = [
+      ...Array.from({ length: 5 }, (_, k) => ({ start: k * 5, end: k * 5 + 4.5, speech: 4, emb: mk6([0.95, 0.1, 0.15 * (k % 2 ? 1 : -1), 0, 0, 0]) })),
+      ...Array.from({ length: 5 }, (_, k) => ({ start: 30 + k * 5, end: 30 + k * 5 + 4.5, speech: 4, emb: mk6([0.59, 0.46, 0, 0.65 * (k % 2 ? 1 : -1), 0, 0]) })),
+      ...Array.from({ length: 5 }, (_, k) => ({ start: 60 + k * 5, end: 60 + k * 5 + 4.5, speech: 4, emb: mk6([0, 0, 0, 0, 0.95, 0.15 * (k % 2 ? 1 : -1)]) })),
+    ];
+    const bp = diarize({ slices: pairSlices, voiceprints: [{ personId: 'A', vector: vpA }, { personId: 'B', vector: vpB }], threshold: 0.55 });
+    expect(bp.speakers.find(s => s.personId === 'A')?.label).toBe('S1');
+    expect(bp.speakers.find(s => s.personId === 'B')?.label).toBe('S2');
+    // 去掉 B 的声纹（留一）：S2 不能误认给 A
+    const bpLoo = diarize({ slices: pairSlices, voiceprints: [{ personId: 'A', vector: vpA }], threshold: 0.55 });
+    expect(bpLoo.speakers.filter(s => s.personId === 'A')).toHaveLength(1);
+    expect(bpLoo.speakers.find(s => s.label === 'S2')?.personId).toBeUndefined();
+  });
+
+  it('被大簇吞并的已注册小发言人自动拆出认领，且不误拆纯单人簇', () => {
+    const mk4 = (a: number, b: number, c: number, d = 0) => { const n = Math.hypot(a, b, c, d); return [a / n, b / n, c / n, d / n]; };
+    const vpBig = mk4(1, 0, 0);
+    const vpSmall = mk4(0.55, 0.83, 0);
+    // 强制用偏低 clusterSim=0.45 模拟远场噪声把小发言人 2 段并进大簇
+    const slices: DiarizeSlice[] = [
+      ...Array.from({ length: 6 }, (_, k) => ({ start: k * 5, end: k * 5 + 4.5, speech: 4, emb: mk4(0.95, 0.12, 0.1 * (k % 2 ? 1 : -1)) })),
+      { start: 35, end: 40, speech: 4.5, emb: mk4(0.52, 0.82, 0.08) },
+      { start: 41, end: 46, speech: 4.5, emb: mk4(0.50, 0.84, -0.08) },
+    ];
+    const r = diarize({ slices, voiceprints: [{ personId: 'big', vector: vpBig }, { personId: 'small', vector: vpSmall }], threshold: 0.55, opts: { clusterSim: 0.45 } });
+    expect(r.speakers.find(s => s.personId === 'big')).toBeTruthy();
+    expect(r.speakers.find(s => s.personId === 'small')).toBeTruthy();
+    expect(r.labels[6]).toBe(r.labels[7]);
+    expect(r.labels[6]).not.toBe(r.labels[0]);
+  });
+
+  it('含 NaN / Infinity 的损坏向量不会污染聚类或声纹匹配，也不导致崩溃', () => {
+    const bad = Array.from({ length: 192 }, (_, i) => (i === 0 ? Number.NaN : 0.1));
+    const inf = Array.from({ length: 192 }, (_, i) => (i === 0 ? Number.POSITIVE_INFINITY : 0.1));
+    const slices: DiarizeSlice[] = [
+      { start: 0, end: 4, speech: 3.5, emb: voice(1, 1), emb2: bad },
+      { start: 5, end: 9, speech: 3.5, emb: voice(1, 2), emb2: inf },
+      { start: 10, end: 14, speech: 3.5, emb: bad },
+      { start: 15, end: 19, speech: 3.5, emb: voice(2, 1) },
+      { start: 20, end: 24, speech: 3.5, emb: voice(2, 2) },
+    ];
+    const r = diarize({
+      slices,
+      voiceprints: [
+        { personId: 'p1', vector: voice(1, 99), vector2: bad },
+        { personId: 'p2', vector: voice(2, 99) },
+        { personId: 'pBad', vector: bad },
+      ],
+      threshold: 0.55,
+    });
+    expect(r.labels).toHaveLength(5);
+    expect(r.model).toEqual({ cluster: 'campplus', match: 'campplus' });
+    const who = new Map(r.speakers.map(s => [s.label, s.personId]));
+    expect(who.get(r.labels[0]!)).toBe('p1');
+    expect(who.get(r.labels[3]!)).toBe('p2');
+    expect(r.speakers.every(s => s.score === undefined || Number.isFinite(s.score))).toBe(true);
+  });
+});

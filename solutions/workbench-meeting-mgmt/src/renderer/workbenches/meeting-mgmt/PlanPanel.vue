@@ -199,7 +199,7 @@ const owners = computed<string[]>(() => {
 });
 const ownerNames = computed(() => owners.value.map((id) => nameOf(id)).filter(Boolean).join(i18nT('、')));
 const samePicks = computed(() => ownerPicks.value.length === owners.value.length && ownerPicks.value.every((id) => owners.value.includes(id)));
-watch(owners, (ids) => { ownerPicks.value = [...ids]; }, { immediate: true });
+watch(() => owners.value.join(','), () => { ownerPicks.value = [...owners.value]; }, { immediate: true });
 
 const problems = computed(() => {
   const out: string[] = [];

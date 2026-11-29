@@ -165,7 +165,18 @@ describe('手机页（H5）', () => {
     expect(mine.className).toContain('mine');
     expect(mine.className).toContain('flash');
     expect(mine.querySelector('[data-act="segEdit"]')).not.toBeNull();
-    expect($('#seg-s1')!.querySelector('[data-act="segEdit"]')).toBeNull();
+    // 发言确认默认只显示本人发言，紧邻的他人上文 s1 收在默认折叠的前情区里
+    expect($('#seg-s1')).toBeNull();
+    const ctxBtn = $('[data-act="ctxToggle"][data-id="s2"]') as HTMLElement;
+    expect(ctxBtn).not.toBeNull();
+    expect(ctxBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(ctxBtn.textContent).toContain('展开前情（1 条上文）');
+    ctxBtn.click();
+    expect(ctxBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(ctxBtn.textContent).toContain('收起前情（1 条上文）');
+    const ctxSeg = $('[data-ctx-seg="s1"]') as HTMLElement;
+    expect(ctxSeg.textContent).toContain('今天主要过三件事');
+    expect(ctxSeg.querySelector('[data-act="segEdit"]')).toBeNull();
     expect($('[data-act="confirmMine"]')).not.toBeNull();
     expect(document.body.textContent).toContain('发言人确认 1/2');
 
@@ -175,6 +186,53 @@ describe('手机页（H5）', () => {
     (mine.querySelector('[data-act="segSave"]') as HTMLElement).click();
     await waitFor(() => m.calls.find((c) => c.action === 'meeting.segment.edit'));
     expect(m.calls.find((c) => c.action === 'meeting.segment.edit')!.payload).toEqual({ id: 'm1', segmentId: 's2', text: '11 月 22 日前完成验证' });
+  });
+
+  it('发言待确认（手机）：默认只看本人并支持展开 1~2 条紧邻上文；连着说的本人段不重复前情；切回全部可看他人发言', async () => {
+    const meeting = {
+      id: 'm-ctx', projectId: 'pr1', title: '周例会', time: Date.now(), source: 'offline', hostId: 'p2', attendeeIds: ['p1', 'p2'],
+      status: 'pending_confirm', files: [], taskIds: [], topics: [], decisions: [], summaryLines: [],
+      speakers: [{ label: 'S1', personId: 'p2' }, { label: 'S2', personId: 'p1' }],
+      segments: [
+        { id: 's1', start: 10, end: 20, speakerLabel: 'S1', text: '第一句远上文' },
+        { id: 's2', start: 21, end: 30, speakerLabel: 'S1', text: '第二句近上文' },
+        { id: 's3', start: 31, end: 40, speakerLabel: 'S1', text: '第三句紧邻上文' },
+        { id: 's4', start: 41, end: 50, speakerLabel: 'S2', text: '我的第一段回答' },
+        { id: 's5', start: 51, end: 60, speakerLabel: 'S2', text: '我的第二段补充' },
+        { id: 's6', start: 61, end: 70, speakerLabel: 'S1', text: '追问一句' },
+        { id: 's7', start: 71, end: 80, speakerLabel: 'S2', text: '我的第三段回复' },
+      ],
+      confirmations: [{ personId: 'p1', status: 'pending' }, { personId: 'p2', status: 'confirmed', confirmedAt: Date.now() }],
+    };
+    mount(MM_APP_JS, '/m?t=tok#/meeting/m-ctx', (a) => {
+      if (a === 'boot') return BOOT;
+      if (a === 'people.list') return PEOPLE;
+      if (a === 'meeting.get') {
+        return { meeting, projectName: 'A2', projectStatus: 'active', names: { p1: { name: '赵磊' }, p2: { name: '李娜' } },
+          my: { isHost: false, isSpeaker: true, isPlanOwner: false, myLabels: ['S2'] }, confirm: { done: 1, total: 2 }, tasks: [] };
+      }
+      return { ok: true };
+    });
+    await waitFor(() => $('#seg-s4'));
+    expect($('[data-act="segFilter"][data-v="mine"]')!.className).toContain('on');
+    expect($('#seg-s1')).toBeNull();
+    expect($('#seg-s5')).not.toBeNull();
+    expect($('#seg-s7')).not.toBeNull();
+    // s4 取最近 2 条（s2、s3），不含更早的 s1；默认折叠
+    const b4 = $('[data-act="ctxToggle"][data-id="s4"]') as HTMLElement;
+    expect(b4.textContent).toContain('展开前情（2 条上文）');
+    expect($('[data-ctx-for="s4"]')!.className).not.toContain('open');
+    b4.click();
+    expect($('[data-ctx-for="s4"]')!.className).toContain('open');
+    expect([...document.querySelectorAll('[data-ctx-for="s4"] [data-ctx-seg]')].map((el) => el.getAttribute('data-ctx-seg'))).toEqual(['s2', 's3']);
+    // s5 紧接本人 s4，无前情折叠条；s7 取 1 条 s6
+    expect($('[data-act="ctxToggle"][data-id="s5"]')).toBeNull();
+    expect($('[data-act="ctxToggle"][data-id="s7"]')!.textContent).toContain('展开前情（1 条上文）');
+    // 切回全部发言后显示全部，他人段仍不可改
+    ($('[data-act="segFilter"][data-v="all"]') as HTMLElement).click();
+    const s1 = await waitFor(() => $('#seg-s1'));
+    expect(s1.querySelector('[data-act="segEdit"]')).toBeNull();
+    expect($('[data-act="ctxToggle"]')).toBeNull();
   });
 
   it('发言待确认（手机）：本人确认过也能补全本人发言；主持人每段都能改', async () => {
@@ -189,12 +247,14 @@ describe('手机页（H5）', () => {
       confirmations: [{ personId: 'p1', status: 'confirmed', confirmedAt: Date.now() }, { personId: 'p2', status: 'pending' }],
     };
     const detail = (my: any) => ({ meeting, projectName: 'A2', projectStatus: 'active', names: { p1: { name: '赵磊' }, p2: { name: '李娜' } }, my, confirm: { done: 1, total: 2 }, tasks: [] });
-    // 赵磊（p1）已确认：本人段仍可改，别人的不行
+    // 赵磊（p1）已确认：默认只看本人且本人段仍可改；切到全部时别人的仍不行
     mount(MM_APP_JS, '/m?t=tok#/meeting/m1', (a) => (a === 'boot' ? BOOT : a === 'people.list' ? PEOPLE : a === 'meeting.get' ? detail({ isHost: false, isSpeaker: true, myLabels: ['S2'] }) : { ok: true }));
     const mine = await waitFor(() => $('#seg-s2'));
     expect(mine.querySelector('[data-act="segEdit"]')).not.toBeNull();
-    expect($('#seg-s1')!.querySelector('[data-act="segEdit"]')).toBeNull();
-    // 主持人：每段都能改
+    expect($('#seg-s1')).toBeNull();
+    ($('[data-act="segFilter"][data-v="all"]') as HTMLElement).click();
+    expect((await waitFor(() => $('#seg-s1'))).querySelector('[data-act="segEdit"]')).toBeNull();
+    // 主持人（已确认本人发言）：默认全部，每段都能改
     mount(MM_APP_JS, '/m?t=tok#/meeting/m1', (a) => (a === 'boot' ? BOOT : a === 'people.list' ? PEOPLE : a === 'meeting.get' ? detail({ isHost: true, isSpeaker: true, myLabels: ['S1'] }) : { ok: true }));
     await waitFor(() => $('#seg-s1') && $('#seg-s1')!.querySelector('[data-act="segEdit"]'));
     expect($('#seg-s2')!.querySelector('[data-act="segEdit"]')).not.toBeNull();
@@ -232,6 +292,39 @@ describe('手机页（H5）', () => {
   it('通讯录里没有这个人 → 提示联系管理员同步通讯录', async () => {
     mount(MM_APP_JS, '/m?t=tok#/home', (a) => (a === 'boot' ? { ...BOOT, me: { person: null, isAdmin: false, canCreateProject: false } } : null));
     await waitFor(() => document.body.textContent?.includes('请联系管理员同步通讯录'));
+  });
+
+  it('任务页带查询参数进入后点击筛选芯片不被 query 弹回；总结页生成失败时停止轮询并显示重新生成', async () => {
+    const taskCalls: any[] = [];
+    mount(MM_APP_JS, '/m?t=tok#/tasks?view=received&status=overdue', (a, p) => {
+      if (a === 'boot') return BOOT;
+      if (a === 'people.list') return PEOPLE;
+      if (a === 'task.list') { taskCalls.push(p); return []; }
+      return null;
+    });
+    const allView = await waitFor(() => $('[data-act="taskView"][data-v="all"]'));
+    expect(taskCalls[0]).toMatchObject({ view: 'received' });
+    allView.click();
+    await waitFor(() => $('[data-act="taskView"][data-v="all"]')?.className.includes('on'));
+    ($('[data-act="taskStatus"][data-v=""]') as HTMLElement).click();
+    await waitFor(() => $('[data-act="taskStatus"][data-v=""]')?.className.includes('on'));
+
+    // 结项中但 summaryGenerating=false 且无报告：不无限轮询，显示重新生成按钮
+    const m = mount(MM_APP_JS, '/m?t=tok#/summary/pr1', (a) => {
+      if (a === 'boot') return BOOT;
+      if (a === 'people.list') return PEOPLE;
+      if (a === 'project.get') return {
+        project: { id: 'pr1', name: 'A2', status: 'closing', ownerId: 'p1', summary: null },
+        summaryGenerating: false,
+        can: { reviewSummary: false },
+      };
+      if (a === 'project.summary.regenerate') return { ok: true };
+      return null;
+    });
+    const regen = await waitFor(() => $('[data-act="sumRegen"]'));
+    expect(document.body.textContent).toContain('还没有总结报告');
+    regen.click();
+    await waitFor(() => m.calls.some((c) => c.action === 'project.summary.regenerate'));
   });
 });
 

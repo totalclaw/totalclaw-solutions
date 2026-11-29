@@ -135,11 +135,15 @@ describe('PersonSearchSelect', () => {
     expect(document.body.querySelector('[data-test="pk-opt-gone"]')!.textContent).toContain('合作方');
   });
 
-  it('非员工选项（发言人标签）排最前，值原样回写', async () => {
+  it('非员工选项（发言人标签）排最前，值原样回写，且支持拼音搜索', async () => {
     const { w, value } = mountPicker({ extras: [{ value: 'label:S2', label: '赵磊（S2）', sub: '运营中心' }], extrasLabel: '本场发言人' }, 'label:S2');
     expect(w.find('[data-test="pk-value"]').text()).toContain('赵磊（S2）');
     await open(w);
     expect(groups()[0]).toBe('本场发言人');
+    await input(w).setValue('zhaolei');
+    await vi.waitFor(() => expect(names()).toContain('赵磊（S2）'));
+    await input(w).setValue('');
+    await flushPromises();
     (document.body.querySelector('[data-test="pk-opt-u2"]') as HTMLElement).click();
     await flushPromises();
     expect(value.value).toBe('u2');

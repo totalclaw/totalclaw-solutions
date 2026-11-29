@@ -104,6 +104,8 @@ export interface FakeWorkerOptions {
   text?: (start: number, end: number, prompt: string) => string;
   /** embedding for a slice */
   emb?: (start: number, end: number, k: number) => number[] | null;
+  /** optional secondary (ERes2NetV2) embedding for a slice */
+  emb2?: (start: number, end: number, k: number) => number[] | null;
   asr?: boolean;
   emb_?: boolean;
   /** throw on the n-th request (1-based) to exercise retry */
@@ -134,6 +136,32 @@ export function fakeWorkerFactory(o: FakeWorkerOptions = {}) {
         o.log?.push({ op: req.op, slices: req.slices, spec });
         if (o.failOnRequest && requests === o.failOnRequest) { alive = false; throw new Error('worker exited'); }
         if (req.op === 'detect') return { done: true, lang: 'zh', prob: 0.95 };
+        if (req.op === 'scan') {
+          const winSec = Number(req.winSec) || 1.0;
+          const hopSec = Number(req.hopSec) || 0.2;
+          const wantWin = req.windows !== false;
+          (req.slices as number[][]).forEach(([s, e], k) => {
+            const msg: any = { id: 1, i: k };
+            if (w.ready!.emb) {
+              msg.emb = o.emb ? o.emb(s!, e!, k) : speakerVector(1, 0.1, k);
+              if (o.emb2) msg.emb2 = o.emb2(s!, e!, k);
+              if (wantWin) {
+                const wins: Array<[number, number, number[]]> = [];
+                const winFn = o.emb2 || o.emb;
+                if (e! - s! >= winSec + hopSec) {
+                  for (let t = s!; t + winSec <= e! + 0.01; t += hopSec) {
+                    const we = Math.min(e!, t + winSec);
+                    const v = winFn ? winFn(t, we, k) : speakerVector(1, 0.1, k);
+                    if (v) wins.push([Math.round(t * 1000) / 1000, Math.round(we * 1000) / 1000, v]);
+                  }
+                }
+                msg.windows = wins;
+              }
+            }
+            onItem(msg);
+          });
+          return { done: true };
+        }
         (req.slices as number[][]).forEach(([s, e], k) => {
           const msg: any = { id: 1, i: k };
           if (req.asr && w.ready!.asr) msg.text = o.text ? o.text(s!, e!, req.prompt || '') : `t${Math.round(s! * 10)}`;

@@ -166,6 +166,7 @@ function select(id: string): void {
   selectedId.value = id;
   lastMeetingId.value = id;
 }
+watch(selectedId, (id) => { if (!id) emit('role', ''); });
 function onCreated(id: string): void {
   createOpen.value = false;
   filter.value = 'all';

@@ -46,7 +46,9 @@ describe('会议转写用哪个模型', () => {
     expect(pickMeetingAsrEngine(all, 'auto', 'zh', 8)).toEqual({ engine: 'sensevoice', note: 'firered_low_mem' });
     expect(pickMeetingAsrEngine({ whisperModel: 'large-v3', senseVoiceDir: '/m/sv' }, 'auto', 'zh', 24)).toEqual({ engine: 'sensevoice' });
     expect(JSON.parse(asrModelArg('firered', all).slice('sherpa:'.length))).toEqual({ kind: 'fire_red_aed', dir: '/m/fr', svDir: '/m/sv' });
+    expect(JSON.parse(asrModelArg('firered', all, 'zh').slice('sherpa:'.length))).toEqual({ kind: 'fire_red_aed', dir: '/m/fr', svDir: '/m/sv', lang: 'zh' });
     expect(JSON.parse(asrModelArg('sensevoice', all).slice('sherpa:'.length))).toEqual({ kind: 'sense_voice', dir: '/m/sv' });
+    expect(JSON.parse(asrModelArg('sensevoice', all, 'zh').slice('sherpa:'.length))).toEqual({ kind: 'sense_voice', dir: '/m/sv', lang: 'zh' });
     expect(asrModelArg('whisper', all)).toBe('large-v3');
   });
   it('它们都不认的语种（阿拉伯语）走 Whisper；一个本机模型都没有 → null', () => {

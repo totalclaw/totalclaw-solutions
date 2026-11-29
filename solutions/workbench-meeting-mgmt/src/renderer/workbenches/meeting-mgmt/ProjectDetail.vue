@@ -232,20 +232,22 @@ function meetingTone(s: MmMeetingStatus): Tone {
 }
 
 let reqSeq = 0;
+let unmounted = false;
 async function load(): Promise<void> {
-  if (!props.projectId) return;
+  const id = props.projectId;
+  if (!id) return;
   const my = ++reqSeq;
   loading.value = true;
   try {
-    const r = await mm<ProjectGet>('project.get', { id: props.projectId });
-    if (my !== reqSeq) return;
+    const r = await mm<ProjectGet>('project.get', { id });
+    if (unmounted || my !== reqSeq || id !== props.projectId) return;
     d.value = r;
     emit('role', projectRole(r.project, mmBoot.value?.me.person?.id));
     error.value = '';
   } catch (e) {
-    if (my === reqSeq) error.value = errorMessage(e);
+    if (!unmounted && my === reqSeq) error.value = errorMessage(e);
   } finally {
-    if (my === reqSeq) loading.value = false;
+    if (!unmounted && my === reqSeq) loading.value = false;
   }
 }
 
@@ -253,6 +255,9 @@ watch(() => props.projectId, () => {
   d.value = null;
   closeFail.value = null;
   menuOpen.value = false;
+  membersOpen.value = false;
+  meetingOpen.value = false;
+  focusReportId.value = '';
   tab.value = 'overview';
   void load();
 }, { immediate: true });
@@ -264,17 +269,20 @@ watch(() => props.focus?.seq, () => {
 }, { immediate: true });
 
 async function closeProject(): Promise<void> {
-  if (!p.value) return;
+  if (!p.value || busy.value) return;
+  const targetId = p.value.id;
   const ok = await dialog.confirm({
     title: i18nT('发起结项'),
     message: i18nT('先检查：所有会议已派发或已结束、所有任务已完成或已取消、没有处理中的异议。通过后项目进入「结项中」，不能再新建会议和任务，也不能撤回；AI 随后生成总结报告交你审核。'),
     confirmLabel: i18nT('检查并结项'),
   });
-  if (!ok) return;
+  if (!ok || unmounted || props.projectId !== targetId) return;
   busy.value = true;
   error.value = '';
   try {
-    const r = await mm<{ ok: boolean; items: MmCloseCheckItem[] }>('project.close', { id: p.value.id });
+    const r = await mm<{ ok: boolean; items: MmCloseCheckItem[] }>('project.close', { id: targetId });
+    if (unmounted) return;
+    if (props.projectId !== targetId) { emit('changed'); return; }
     if (r?.ok) {
       closeFail.value = null;
       notif.success(i18nT('结项检查通过，项目进入结项中，AI 正在生成总结报告'));
@@ -285,9 +293,9 @@ async function closeProject(): Promise<void> {
     await load();
     emit('changed');
   } catch (e) {
-    error.value = errorMessage(e);
+    if (!unmounted && props.projectId === targetId) error.value = errorMessage(e);
   } finally {
-    busy.value = false;
+    if (!unmounted) busy.value = false;
   }
 }
 
@@ -315,7 +323,7 @@ function onDocClick(ev: MouseEvent): void {
   if (menuOpen.value && moreEl.value && !moreEl.value.contains(ev.target as Node)) menuOpen.value = false;
 }
 onMounted(() => document.addEventListener('click', onDocClick));
-onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
+onBeforeUnmount(() => { unmounted = true; document.removeEventListener('click', onDocClick); });
 </script>
 
 <style scoped>

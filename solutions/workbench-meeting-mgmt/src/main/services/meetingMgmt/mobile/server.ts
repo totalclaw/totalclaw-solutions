@@ -81,6 +81,7 @@ export interface MeetingMobileServerHandle {
   /** 局域网基础地址 http://<内网IP>:<端口>（不带路径） */
   url: string;
   port: number;
+  clearClipCache?: (meetingId?: string) => void;
   stop: () => Promise<void>;
 }
 
@@ -322,6 +323,11 @@ export async function startMeetingMobileServer(o: MeetingMobileServerOptions): P
   const expiredClearPage = prepare(MEETING_MOBILE_EXPIRED_CLEAR_HTML);
   const groupPage = prepare(MEETING_GROUP_ENTRY_HTML);
   const clipCache = new Map<string, { at: number; buf: Buffer; mime: string }>();
+  const clearClipCache = (meetingId?: string): void => {
+    if (!meetingId) { clipCache.clear(); return; }
+    const needle = `\n${meetingId}\n`;
+    for (const k of clipCache.keys()) if (k.includes(needle)) clipCache.delete(k);
+  };
   const log = (msg: string, meta?: unknown) => { try { o.log?.(msg, meta); } catch { /* 日志失败不影响请求 */ } };
 
   const personDir = (personId: string) => join(uploadRoot, personKey(personId));
@@ -383,6 +389,10 @@ export async function startMeetingMobileServer(o: MeetingMobileServerOptions): P
     }
     try {
       const data = await o.dispatch(personId, action, payload);
+      if (action === 'meeting.upload' || action === 'meeting.retry' || action === 'meeting.reprocess'
+        || action === 'meeting.segment.speaker' || action === 'meeting.speaker.assign' || action === 'meeting.delete') {
+        clearClipCache(typeof payload.id === 'string' && payload.id ? payload.id : undefined);
+      }
       sendJson(c.res, 200, { ok: true, data: data === undefined ? null : data });
     } catch (e) {
       const msg = errMsg(e);
@@ -528,6 +538,7 @@ export async function startMeetingMobileServer(o: MeetingMobileServerOptions): P
   return {
     url,
     port,
+    clearClipCache,
     stop: async () => {
       if (stopped) return;
       stopped = true;

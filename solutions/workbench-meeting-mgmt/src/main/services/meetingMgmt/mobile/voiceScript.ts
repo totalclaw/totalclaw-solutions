@@ -13,7 +13,7 @@
  */
 export const MM_VOICE_JS = String.raw`
 var ROOT = document.getElementById('app');
-var V = { step: 'loading', me: null, deptName: '', agreed: false, file: null, url: '', dur: 0, recSecs: 0, err: '', result: null, existing: null, rec: null, micFailed: false, progress: 0, checking: false };
+var V = { step: 'loading', me: null, deptName: '', agreed: false, file: null, url: '', dur: 0, recSecs: 0, err: '', result: null, existing: null, rec: null, starting: false, micFailed: false, progress: 0, checking: false };
 var IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // iPhone and the WeCom in-app browser have no system audio recorder for file inputs (capture opens the camera),
 // so on those we never offer a capture button; they record in the page over https or pick an audio file.
@@ -77,7 +77,7 @@ function draw() {
     var secs = V.dur || V.recSecs || 0;
     html += stepBar(3) + '<div class="card"><h2>' + esc(tx('voice.reviewTitle')) + '</h2><div class="muted small">' + esc(tx('voice.reviewTip')) + '</div>' +
       '<audio controls preload="metadata" id="pv" src="' + esc(V.url) + '"></audio><div id="pv-info" class="small muted">' + (secs ? esc(tx('voice.durationLabel', { s: Math.round(secs) })) : '') + '</div>' +
-      (secs && secs < 9.5 ? '<div class="small warn">' + esc(tx('voice.tooShortLocal', { s: Math.round(secs) })) + '</div>' : '') + '</div>';
+      (secs && secs < 9.5 ? '<div id="pv-warn" class="small warn">' + esc(tx('voice.tooShortLocal', { s: Math.round(secs) })) + '</div>' : '') + '</div>';
     if (V.err) html += '<div class="banner bad"><b>' + esc(tx('voice.failTitle')) + '</b>' + esc(V.err) + '</div>';
     bar = '<button class="btn ' + (V.err ? 'pri' : 'ghost') + '" data-v="rerecord">' + esc(tx('voice.rerecord')) + '</button>' +
       '<button class="btn ' + (V.err ? 'ghost' : 'pri') + '" data-v="submit">' + esc(tx('voice.submit')) + '</button>';
@@ -120,11 +120,11 @@ function bind() {
   var pv = document.getElementById('pv');
   if (pv) {
     pv.addEventListener('loadedmetadata', function () {
-      if (isFinite(pv.duration) && pv.duration > 0 && !V.recSecs) {
+      if (isFinite(pv.duration) && pv.duration > 0 && !V.recSecs && !V.dur) {
         V.dur = pv.duration;
         var info = document.getElementById('pv-info');
         if (info) info.textContent = tx('voice.durationLabel', { s: Math.round(V.dur) });
-        if (V.dur < 9.5 && info) info.insertAdjacentHTML('afterend', '<div class="small warn">' + esc(tx('voice.tooShortLocal', { s: Math.round(V.dur) })) + '</div>');
+        if (V.dur < 9.5 && info && !document.getElementById('pv-warn')) info.insertAdjacentHTML('afterend', '<div id="pv-warn" class="small warn">' + esc(tx('voice.tooShortLocal', { s: Math.round(V.dur) })) + '</div>');
       }
     });
     pv.addEventListener('error', function () {
@@ -146,13 +146,21 @@ function setFile(f) {
 }
 
 async function recStart() {
+  if (V.rec || V.starting) return;
+  V.starting = true;
   var stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } });
   } catch (e) {
+    V.starting = false;
     V.micFailed = true;
     toast(tx('voice.micDenied'));
     draw();
+    return;
+  }
+  if (EXPIRED || V.step !== 'record' || V.rec) {
+    V.starting = false;
+    stream.getTracks().forEach(function (t) { t.stop(); });
     return;
   }
   var types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
@@ -162,7 +170,7 @@ async function recStart() {
   }
   var mr;
   try { mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
-  catch (e) { stream.getTracks().forEach(function (t) { t.stop(); }); V.micFailed = true; draw(); return; }
+  catch (e) { V.starting = false; stream.getTracks().forEach(function (t) { t.stop(); }); V.micFailed = true; draw(); return; }
   var chunks = [];
   mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
   mr.onstop = function () {
@@ -174,6 +182,7 @@ async function recStart() {
     try { file = new File([blob], 'voiceprint.' + ext, { type: type }); } catch (e) { file = blob; file.name = 'voiceprint.' + ext; }
     setFile(file);
   };
+  V.starting = false;
   V.rec = { mr: mr, t0: Date.now(), timer: 0 };
   V.recSecs = 0;
   mr.start(250);

@@ -108,7 +108,7 @@ export function parseOrgTable(rows: unknown[][]): OrgImportResult {
     people.push({ id, name, deptId: dept.id, ...(title ? { title } : {}), ...(uid ? { wecomUserId: uid } : {}), ...(mobile ? { mobile } : {}) });
     const leader = at(row, 'leader');
     if (leader) rawLeader.set(id, leader.split(/[;；,，]/)[0]!.trim());
-    if (YES.test(at(row, 'isLeader'))) dept.leaderIds.push(id);
+    if (YES.test(at(row, 'isLeader').split(/[;；,，\n]/)[0]?.trim() || '')) dept.leaderIds.push(id);
   }
   if (!people.length) throw new Error(i18nT('表格里没有读到人员：表头下面每行要有姓名'));
   // 直属上级：填的是账号或姓名（重名时不认，免得挂错人）

@@ -4,7 +4,7 @@
  */
 import { ref } from 'vue';
 import type {
-  MmFileKind, MmHomeView, MmMeeting, MmMeetingStatus, MmProcessStage, MmProjectStatus, MmTaskView, MmTodo,
+  MmFileKind, MmHomeView, MmMeeting, MmMeetingStatus, MmProcessStage, MmProjectStatus, MmSegment, MmTaskView, MmTodo,
 } from '../../../shared/meetingMgmt/types';
 import { i18n, t as i18nT } from '../../i18n';
 import { mm } from './shared';
@@ -293,6 +293,43 @@ export function isOwnSegment(d: MmMeetingDetail, label: string, meId: string | u
   return !!meId && pid === meId;
 }
 
+/**
+ * 发言确认默认是否只看本人发言：
+ * 处于「待确认」且本人有发言时，非主持人默认只看本人；主持人若自己也尚未确认，先看本人待核对发言，确认后再回全部。
+ */
+export function defaultOwnFilter(d: MmMeetingDetail, meId: string | undefined): boolean {
+  const m = d.meeting;
+  if (m.status !== 'pending_confirm') return false;
+  if (!m.segments.some((s) => isOwnSegment(d, s.speakerLabel, meId))) return false;
+  if (!d.my.isHost) return true;
+  const myConf = meId ? m.confirmations.find((c) => c.personId === meId) : undefined;
+  return myConf?.status === 'pending';
+}
+
+/**
+ * 按会议时间序，为每段「本人发言」找出紧邻的 1~maxCount 条非本人上文（默认 2 条）。
+ * 向前遇到本人上一条发言即停止，避免把已经紧挨着展示的本人发言重复塞进前情里。
+ */
+export function precedingContextMap(d: MmMeetingDetail, meId: string | undefined, maxCount = 2): Map<string, MmSegment[]> {
+  const ordered = d.meeting.segments
+    .map((s, idx) => ({ s, idx }))
+    .sort((a, b) => (a.s.start - b.s.start) || (a.idx - b.idx))
+    .map((x) => x.s);
+  const out = new Map<string, MmSegment[]>();
+  for (let i = 0; i < ordered.length; i++) {
+    const cur = ordered[i];
+    if (!isOwnSegment(d, cur.speakerLabel, meId)) continue;
+    const prev: MmSegment[] = [];
+    for (let j = i - 1; j >= 0 && prev.length < maxCount; j--) {
+      const cand = ordered[j];
+      if (isOwnSegment(d, cand.speakerLabel, meId)) break;
+      prev.unshift(cand);
+    }
+    if (prev.length) out.set(cur.id, prev);
+  }
+  return out;
+}
+
 export interface TopicBlock {
   id: string;
   title: string;
@@ -318,7 +355,7 @@ export function topicBlocks(d: MmMeetingDetail): TopicBlock[] {
     return out;
   };
   for (const t of m.topics || []) {
-    const ids = (t.segmentIds || []).filter((id) => byId.has(id));
+    const ids = (t.segmentIds || []).filter((id) => byId.has(id) && !used.has(id));
     ids.forEach((id) => used.add(id));
     blocks.push({ id: t.id, title: t.title, segmentIds: ids, speakers: namesOf(ids) });
   }

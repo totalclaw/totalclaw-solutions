@@ -168,4 +168,28 @@ describe('downloadMeetingModelFromCdn', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('写入目标不可写（WriteStream 触发 error 事件）返回失败而不抛未捕获异常', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mm-cdn-werr-'));
+    try {
+      // 把 .part 路径建成目录，createWriteStream 必然异步触发 EISDIR error
+      const { mkdirSync } = await import('node:fs');
+      mkdirSync(join(dir, 'bad.onnx.part'));
+      const fetchImpl: typeof fetch = async () => new Response(new ReadableStream<Uint8Array>({
+        start(ctrl) {
+          ctrl.enqueue(new Uint8Array(Buffer.from('hello')));
+          ctrl.close();
+        },
+      }), { status: 200 });
+      const r = await downloadMeetingModelFromCdn('asr-meeting-sensevoice', {
+        baseUrl: 'https://cdn2.taituai.com/meeting-models',
+        fetchImpl,
+        maxRetries: 1,
+        targetOverride: { destDir: dir, label: 'SenseVoice', files: [{ file: 'bad.onnx', sha256: '', bytes: 5 }] },
+      });
+      expect(r.ok).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

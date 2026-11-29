@@ -187,23 +187,23 @@ export class MeetingMgmtStore {
    */
   update<T>(fn: (s: MmStoredState) => T): T {
     const cur = this.read();
-    let out: T;
     try {
-      out = fn(cur);
+      const out = fn(cur);
+      if (cur.notices.length > MM_MAX_NOTICES) cur.notices = cur.notices.slice(-MM_MAX_NOTICES);
+      writeJsonAtomic(this.statePath(), cur);
+      return out;
     } catch (e) {
       this.cache = null;
       throw e;
     }
-    if (cur.notices.length > MM_MAX_NOTICES) cur.notices = cur.notices.slice(-MM_MAX_NOTICES);
-    writeJsonAtomic(this.statePath(), cur);
-    return out;
   }
 
   /** 整份替换（演示数据载入 / 清空） */
   replace(next: MmStoredState): void {
     this.root();
-    this.cache = normalizeState(next);
-    writeJsonAtomic(this.statePath(), this.cache);
+    const normalized = normalizeState(next);
+    writeJsonAtomic(this.statePath(), normalized);
+    this.cache = normalized;
   }
 
   /** 企微 Secret 的密文；没有返回 '' */

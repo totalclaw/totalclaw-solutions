@@ -22,9 +22,11 @@ import { cloudTranscribe } from '../cloudAsr';
 import { asrEngineLabel, asrModelArg, autoParallelism, pickMeetingAsrEngine, pipelineConfig, resolveMeetingRuntime, type AgentAsrResult, type MeetingAsrPick, type MeetingRuntime } from './runtime';
 import { detectLanguage, runSlices, type SliceOutput } from './workerPool';
 import { diarize } from './diarize';
+import { refineSlicesBySpeaker } from './segment';
 import { organizeMinutes } from './organize';
 import { parseTranscriptFile, joinTexts } from './transcriptParse';
 import { asrInitialPrompt } from './prompts';
+import { normalizeSpokenNumbersZh, proofreadSegments, stripAsrArtifacts, transferPunctuation } from './proofread';
 import { ASR_HALLUCINATIONS } from './matchWords';
 import { AUDIO_FILE, CLIP_DIR, clipPathFor, cutClip, workerSpecFor } from './voiceprint';
 import { splitSentences } from './util';
@@ -105,9 +107,9 @@ const RETRY_MIN_SPEECH_SEC = 1;
 /** 切段前先滤掉这个频率以下的底噪（空调、风扇），见 audio.ts frameEnergiesDb */
 const SLICE_HIGHPASS_HZ = 200;
 
-/** 转写文字清理：中文之间的空格去掉、提示词回声 / 静音幻听句整句丢掉 */
+/** 转写文字清理：去模型泄漏标签 / 幻听、中文之间的空格去掉、提示词回声 / 静音幻听句整句丢掉 */
 export function cleanAsrText(text: string, names: string[] = []): string {
-  let t = String(text || '').replace(/\s+/g, ' ').trim();
+  let t = stripAsrArtifacts(text);
   if (!t) return '';
   t = t.replace(/(?<=[㐀-鿿　-〿＀-￯])\s+(?=[㐀-鿿　-〿＀-￯])/g, '');
   const namesNorm = names.length ? normForMatch(names.join('')) : '';
@@ -122,30 +124,67 @@ export function cleanAsrText(text: string, names: string[] = []): string {
   return joinTexts(kept);
 }
 
-/** 切片 + 标签 + 文字 → 发言段（连续同一人的合并） */
+/** 切片 + 标签 + 文字 → 发言段（连续同一人的合并；可选同步合并对应的辅助转写文本） */
 export function buildSegments(slices: Array<{ start: number; end: number }>, texts: string[], labels: string[]): MmSegment[] {
-  const out: MmSegment[] = [];
-  let cur: { start: number; end: number; label: string; parts: string[]; chars: number } | null = null;
+  return buildSegmentsWithAlts(slices, texts, labels).segments;
+}
+
+function buildSegmentsWithAlts(
+  slices: Array<{ start: number; end: number }>,
+  texts: string[],
+  labels: string[],
+  alts?: Array<string | undefined>,
+): { segments: MmSegment[]; altTexts: Array<string | undefined> } {
+  const segments: MmSegment[] = [];
+  const altTexts: Array<string | undefined> = [];
+  let cur: { start: number; end: number; label: string; parts: string[]; altParts: string[]; chars: number } | null = null;
   const flush = () => {
     if (!cur) return;
     const text = joinTexts(cur.parts);
-    if (text) out.push({ id: `seg_${out.length + 1}`, start: round2(cur.start), end: round2(cur.end), speakerLabel: cur.label, text });
+    if (text) {
+      segments.push({ id: `seg_${segments.length + 1}`, start: round2(cur.start), end: round2(cur.end), speakerLabel: cur.label, text });
+      const altJoined = joinTexts(cur.altParts);
+      altTexts.push(altJoined || undefined);
+    }
     cur = null;
   };
   slices.forEach((s, i) => {
     const text = (texts[i] || '').trim();
     if (!text) return;
+    const alt = (alts?.[i] || '').trim();
     const label = labels[i] || 'S1';
     if (cur && cur.label === label && s.start - cur.end <= MERGE_MAX_GAP_SEC && s.end - cur.start <= MERGE_MAX_SEC && cur.chars + text.length <= MERGE_MAX_CHARS) {
       cur.end = s.end;
       cur.parts.push(text);
+      if (alt) cur.altParts.push(alt);
       cur.chars += text.length;
       return;
     }
     flush();
-    cur = { start: s.start, end: s.end, label, parts: [text], chars: text.length };
+    cur = { start: s.start, end: s.end, label, parts: [text], altParts: alt ? [alt] : [], chars: text.length };
   });
   flush();
+  return { segments, altTexts };
+}
+
+/** sherpa 引擎转写前把同人连续短切片合为完整语境块（不跨人、停顿 ≤ 1.8s、单块 ≤ 18s），减少 FireRedASR2-AED 碎切错字 */
+const ASR_MERGE_MAX_GAP_SEC = 1.8;
+const ASR_MERGE_MAX_SEC = 18;
+interface AsrChunk extends PlannedSlice { label: string; sliceIndices: number[] }
+function mergeSameSpeakerForAsr(slices: PlannedSlice[], labels: string[]): AsrChunk[] {
+  const out: AsrChunk[] = [];
+  for (let i = 0; i < slices.length; i++) {
+    const s = slices[i]!;
+    const label = labels[i] || 'S1';
+    const prev = out[out.length - 1];
+    if (prev && prev.label === label && s.start - prev.end <= ASR_MERGE_MAX_GAP_SEC && s.end - prev.start <= ASR_MERGE_MAX_SEC) {
+      prev.end = s.end;
+      prev.speech = Math.round((prev.speech + s.speech) * 1000) / 1000;
+      prev.sliceIndices.push(i);
+    } else {
+      out.push({ start: s.start, end: s.end, speech: s.speech, label, sliceIndices: [i] });
+    }
+  }
   return out;
 }
 
@@ -270,7 +309,8 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
 
   // 2. 按停顿切片
   checkAbort(signal);
-  const slices: PlannedSlice[] = planSlices(frameEnergiesDb(wav, info, 10, { highPassHz: SLICE_HIGHPASS_HZ }));
+  const rawDb = frameEnergiesDb(wav, info, 10, { highPassHz: SLICE_HIGHPASS_HZ });
+  let slices: PlannedSlice[] = planSlices(rawDb);
   if (!slices.length) throw new Error(i18nT('录音里没有检测到说话声（可能是静音或音量太小）'));
   report('extract', 5, i18nT('音频时长 {p0} 分钟，按停顿切成 {p1} 段', { p0: Math.round(info.duration / 6) / 10, p1: slices.length }));
 
@@ -296,20 +336,73 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
       : (rt.detectModel || rt.whisperModel || (rt.senseVoiceDir ? asrModelArg('sensevoice', rt) : ''));
     if (detectArg) {
       try {
-        const d = await detectLanguage(workerSpecFor(rt, { asr: true, emb: false, threads: 4, model: detectArg }), wav, sample, cfg.createWorker);
+        const d = await detectLanguage(workerSpecFor(rt, { asr: true, emb: false, threads: 4, model: detectArg }), wav, sample, cfg.createWorker, signal);
         if (d.lang && d.prob >= 0.5) lang = d.lang;
-      } catch { /* 判不出就按中文 */ }
+      } catch (e: any) {
+        if (e?.aborted || signal?.aborted) throw abortError();
+        /* 判不出就按中文 */
+      }
     }
     checkAbort(signal);
   }
   const pick: MeetingAsrPick = useAgent ? { engine: null } : pickMeetingAsrEngine(rt, input.asrModel ?? 'auto', lang);
   if (!useAgent && !pick.engine) throw new Error(i18nT('本地语音识别模型未下载，请到 配置引导 → 语音模型 下载「会议转写 · SenseVoice」后重试'));
   const engine = pick.engine;
-  const asrArg = engine ? asrModelArg(engine, rt) : null;
+  const asrArg = engine ? asrModelArg(engine, rt, lang) : null;
   if (pick.note === 'firered_low_mem') report('transcribe', 6, i18nT('这台电脑内存不足 12GB，本次用 SenseVoice 转写（FireRedASR2 需要更多内存）'));
   if (pick.note === 'pref_missing' && engine) report('transcribe', 6, i18nT('设置里选的转写模型没有下载，本次改用 {p0}', { p0: asrEngineLabel(engine, rt) }));
   if (engine === 'whisper' && rt.whisperDowngradedFrom) report('transcribe', 6, i18nT('未下载 {p0} 模型，改用 {p1}（识别准确率会低一些）', { p0: rt.whisperDowngradedFrom, p1: rt.whisperModel || '' }));
   const par = autoParallelism(useAgent ? null : asrArg, cfg.workers);
+  const attendeeIds = new Set(input.attendees.map(p => p.id));
+  const vps = (input.voiceprints || []).filter(v => attendeeIds.has(v.personId) && ((Array.isArray(v.vector) && v.vector.length) || (Array.isArray((v as any).vector2) && (v as any).vector2.length)));
+  const vpInputs = vps.map(v => ({ personId: v.personId, vector: v.vector, vector2: v.vector2, samples: v.extra }));
+
+  // 2b. 声纹驱动的段内插话 / 换人细切（在 ASR 之前完成，同时产出干净的单人声纹供后续复用）
+  let preEmbs: Array<number[] | null> | null = null;
+  let preEmb2s: Array<number[] | null> | null = null;
+  let speakerScanFailed = false;
+  if (hasSpeakerModel) {
+    report('transcribe', 7, i18nT('分析说话人切换与插话'));
+    try {
+      const refined = await refineSlicesBySpeaker({
+        spec: workerSpecFor(rt, { asr: false, emb: true, threads: Math.min(4, par.threads) }),
+        wavPath: wav,
+        rawDb,
+        baseSlices: slices,
+        voiceprints: vpInputs,
+        threshold: input.threshold,
+        workers: Math.min(2, par.workers),
+        signal,
+        createWorker: cfg.createWorker,
+      });
+      slices = refined.slices;
+      preEmbs = refined.embs;
+      preEmb2s = refined.emb2s;
+      if (refined.splitCount > 0) {
+        report('transcribe', 8, i18nT('检测到 {p0} 处插话或换人，细分为 {p1} 段', { p0: refined.splitCount, p1: slices.length }));
+      }
+    } catch (e: any) {
+      if (e?.aborted || signal?.aborted) throw abortError();
+      speakerScanFailed = true;
+    }
+    checkAbort(signal);
+  }
+
+  // sherpa 引擎在已有声纹时先做说话人归类，再把同人连续短切片合为完整语境块（≤18s）送转写，
+  // 既 100% 保留插话边界，又避免 FireRedASR2-AED 因 2~5 秒碎切丢失上下文导致同音误识
+  let preDiar: ReturnType<typeof diarize> | null = null;
+  let asrSlices: PlannedSlice[] = slices;
+  let asrLabels: string[] | null = null;
+  if (!useAgent && (engine === 'firered' || engine === 'sensevoice') && hasSpeakerModel && preEmbs) {
+    preDiar = diarize({
+      slices: slices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: preEmbs![i] || null, emb2: preEmb2s?.[i] || null })),
+      voiceprints: vpInputs,
+      threshold: input.threshold,
+    });
+    const merged = mergeSameSpeakerForAsr(slices, preDiar.labels);
+    asrSlices = merged;
+    asrLabels = merged.map(m => m.label);
+  }
 
   const started = Date.now();
   let lastMilestone = 0;
@@ -336,25 +429,36 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
     const fn = useCloud && cloud
       ? (b64: string) => cloudTranscribe(cloud, Buffer.from(b64, 'base64'), { signal })
       : cfg.agentTranscribe!;
-    outs = await agentTranscribeAll(wav, slices, rt, par, signal, onProgress, report, fn, useCloud ? 3 : 2);
+    if (speakerScanFailed) {
+      report('transcribe', 8, i18nT('本机声纹识别暂不可用，本次跳过发言人区分（全部归为 S1，可由主持人分配）'));
+    }
+    outs = await agentTranscribeAll(wav, asrSlices, rt, par, signal, onProgress, report, fn, useCloud ? 3 : 2, preEmbs, preEmb2s, speakerScanFailed);
   } else {
-    outs = await runSlices(workerSpecFor(rt, { asr: true, threads: par.threads, model: asrArg }), wav, slices, {
-      workers: par.workers, asr: true, emb: hasSpeakerModel, lang, prompt,
+    const needEmbInAsr = hasSpeakerModel && !preEmbs;
+    outs = await runSlices(workerSpecFor(rt, { asr: true, emb: needEmbInAsr, threads: par.threads, model: asrArg }), wav, asrSlices, {
+      workers: par.workers, asr: true, emb: needEmbInAsr, lang, prompt,
       beam, batchCount: par.batch,
       signal, onProgress, createWorker: cfg.createWorker,
     });
+    if (preEmbs && !preDiar) {
+      outs.forEach((o, i) => {
+        if (!o.emb && preEmbs![i]) o.emb = preEmbs![i];
+        if (!o.emb2 && preEmb2s?.[i]) o.emb2 = preEmb2s![i];
+      });
+    }
   }
   checkAbort(signal);
   const texts = outs.map(o => cleanAsrText(o.text || '', names));
+  const alts = outs.map(o => (o.alt ? cleanAsrText(o.alt, names) : ''));
 
   // 3b. 只念出了提示词的片：不带提示重转一次（只转写，声纹第一遍已经有了），比原来多出字才换
-  const retry = useAgent ? [] : slices.map((_, i) => i).filter(i =>
-    !outs[i]!.asrError && slices[i]!.speech >= RETRY_MIN_SPEECH_SEC && echoesPrompt(outs[i]!.text || '', prompt));
+  const retry = useAgent ? [] : asrSlices.map((_, i) => i).filter(i =>
+    !outs[i]!.asrError && asrSlices[i]!.speech >= RETRY_MIN_SPEECH_SEC && echoesPrompt(outs[i]!.text || '', prompt));
   if (retry.length) {
     report('transcribe', 82, i18nT('有 {p0} 段只识别出了提示语，正在不带提示重新转写', { p0: retry.length }));
     let rescued = 0;
     try {
-      const again = await runSlices(workerSpecFor(rt, { asr: true, emb: false, threads: par.threads, model: asrArg }), wav, retry.map(i => slices[i]!), {
+      const again = await runSlices(workerSpecFor(rt, { asr: true, emb: false, threads: par.threads, model: asrArg }), wav, retry.map(i => asrSlices[i]!), {
         workers: par.workers, asr: true, emb: false, lang, prompt: '',
         beam, batchCount: par.batch,
         signal, createWorker: cfg.createWorker,
@@ -374,35 +478,43 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
     }
     report('transcribe', 88, i18nT('重新转写找回 {p0} 段发言', { p0: rescued }));
   }
-  // sherpa 引擎按片给语种：粤语也转成简体（「呢幾個字」→「呢几个字」），英文句子不动
+  // sherpa 引擎按片给语种：粤语也转成简体（「呢幾個字」→「呢几个字」），英文句子不动；
+  // 离线补齐标点（从并行 SenseVoice 对齐迁移）与中文口语数字规整（百分之/千分之/百分点/钟点）
   for (let i = 0; i < texts.length; i++) {
     const sl = String(outs[i]?.lang || '').toLowerCase();
     const effective = /^(zh|yue|cantonese|chinese|mandarin)/.test(sl) ? 'zh' : /^[a-z]{2,3}$/.test(sl) ? sl : lang;
-    texts[i] = simplifyZh(texts[i]!, effective);
+    let t = simplifyZh(texts[i]!, effective);
+    const alt = alts[i] ? simplifyZh(alts[i]!, effective) : '';
+    alts[i] = alt;
+    if (!effective || effective.startsWith('zh')) {
+      t = normalizeSpokenNumbersZh(t);
+      if (alt) t = transferPunctuation(t, alt);
+    }
+    texts[i] = t;
   }
   const failed = outs.filter(o => o.asrError).length;
-  if (failed > slices.length / 2) {
+  if (failed > asrSlices.length / 2) {
     const why = outs.find(o => o.asrError)?.asrError || '';
-    throw new Error(i18nT('转写失败的片段太多（{p0}/{p1}），请重试', { p0: failed, p1: slices.length }) + (why ? `：${why}` : ''));
+    throw new Error(i18nT('转写失败的片段太多（{p0}/{p1}），请重试', { p0: failed, p1: asrSlices.length }) + (why ? `：${why}` : ''));
   }
   if (!texts.some(Boolean)) throw new Error(i18nT('没有识别出任何发言（录音可能是静音或太嘈杂）'));
   report('transcribe', 88, i18nT('转写完成，用时 {p0} 分钟', { p0: Math.max(1, Math.round((Date.now() - started) / 60000)) }));
 
   // 4. 认人 / 聚类
   report('diarize', 89, i18nT('识别发言人'));
-  const attendeeIds = new Set(input.attendees.map(p => p.id));
-  const vps = (input.voiceprints || []).filter(v => attendeeIds.has(v.personId) && ((Array.isArray(v.vector) && v.vector.length) || (Array.isArray((v as any).vector2) && (v as any).vector2.length)));
-  const d = diarize({
+  const d = preDiar ?? diarize({
     slices: slices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: outs[i]?.emb || null, emb2: outs[i]?.emb2 || null })),
-    voiceprints: vps.map(v => ({ personId: v.personId, vector: v.vector, vector2: v.vector2, samples: v.extra })),
+    voiceprints: vpInputs,
     threshold: input.threshold,
   });
-  const rawSegments = buildSegments(slices, texts, d.labels);
+  const built = buildSegmentsWithAlts(asrSlices, texts, asrLabels ?? d.labels, alts);
+  const rawSegments = built.segments;
+  const rawAlts = built.altTexts;
   // 只保留有发言的发言人，按首次发言重新编号 S1、S2…
   const order: string[] = [];
   for (const s of rawSegments) if (!order.includes(s.speakerLabel)) order.push(s.speakerLabel);
   const relabel = new Map(order.map((l, k) => [l, `S${k + 1}`]));
-  const segments = rawSegments.map(s => ({ ...s, speakerLabel: relabel.get(s.speakerLabel)! }));
+  let segments = rawSegments.map(s => ({ ...s, speakerLabel: relabel.get(s.speakerLabel)! }));
   mkdirSync(join(workDir, CLIP_DIR), { recursive: true });
   const speakers: MmSpeakerSlot[] = [];
   for (const old of order) {
@@ -410,7 +522,9 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
     const label = relabel.get(old)!;
     const slot: MmSpeakerSlot = { label };
     if (sp.personId) { slot.personId = sp.personId; slot.matchedBy = 'voiceprint'; if (sp.score !== undefined) slot.score = sp.score; }
-    const ranges = slices.filter((_, i) => d.labels[i] === old && texts[i]);
+    const ranges = preDiar
+      ? slices.filter((_, i) => d.labels[i] === old)
+      : slices.filter((_, i) => d.labels[i] === old && texts[i]);
     const rep = sp.repSlice !== null ? slices[sp.repSlice] : undefined;
     try {
       const out = clipPathFor(workDir, label);
@@ -420,7 +534,32 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   }
   const matched = speakers.filter(s => s.personId).length;
   report('diarize', 92, i18nT('识别出 {p0} 位发言人，其中 {p1} 位已按声纹认出', { p0: speakers.length, p1: matched }));
-  return finish(input, segments, speakers, durationSec, report, 92);
+
+  // 5. 大模型上下文校对与双模型融合（有可用模型时修正同音错字、术语与标点；离线/不可用时无缝跳过）
+  checkAbort(signal);
+  const byId = new Map(input.attendees.map(p => [p.id, p.name]));
+  const speakerNames: Record<string, string> = {};
+  for (const s of speakers) speakerNames[s.label] = (s.personId && byId.get(s.personId)) || s.label;
+  report('organize', 92, i18nT('正在校对转写文字与标点'));
+  const pr = await proofreadSegments({
+    segments,
+    altTexts: rawAlts,
+    speakerNames,
+    meetingTitle: input.meetingTitle,
+    projectName: input.projectName,
+    attendeeNames: names,
+    deptNames: input.deptNames,
+    lang,
+    llm: input.llm,
+    signal,
+    onProgress: (done, total) => report('organize', 92 + (done / Math.max(1, total)) * 4),
+  });
+  checkAbort(signal);
+  segments = pr.segments;
+  if (pr.corrected > 0) {
+    report('organize', 96, i18nT('已完成转写校对与标点恢复（优化 {p0} 段）', { p0: pr.corrected }));
+  }
+  return finish(input, segments, speakers, durationSec, report, 96);
 }
 
 /** agent 转写：逐片发 wav（并发 2），声纹仍在本机提（声纹异常时降级跳过，不阻断在线转写兜底） */
@@ -429,10 +568,17 @@ async function agentTranscribeAll(
   onProgress: (d: number, t: number) => void,
   report: Report,
   transcribe: (wavBase64: string) => Promise<AgentAsrResult>, concurrency = 2,
+  preEmbs: Array<number[] | null> | null = null,
+  preEmb2s: Array<number[] | null> | null = null,
+  skipEmb = false,
 ): Promise<SliceOutput[]> {
   const cfg = pipelineConfig();
-  let embs: SliceOutput[] = slices.map((_, i) => ({ i }));
-  if (rt.campp || rt.campp2) {
+  let embs: SliceOutput[] = slices.map((_, i) => ({
+    i,
+    ...(preEmbs?.[i] ? { emb: preEmbs[i] } : {}),
+    ...(preEmb2s?.[i] ? { emb2: preEmb2s[i] } : {}),
+  }));
+  if (!preEmbs && !skipEmb && (rt.campp || rt.campp2)) {
     try {
       embs = await runSlices(workerSpecFor(rt, { asr: false, threads: par.threads }), wav, slices, { workers: Math.min(2, par.workers), asr: false, emb: true, signal, createWorker: cfg.createWorker });
     } catch (e: any) {
@@ -461,6 +607,7 @@ async function agentTranscribeAll(
         if (r.ok) out[i]!.text = r.text || '';
         else out[i]!.asrError = r.error || 'failed';
       } catch (e: any) {
+        if (e?.aborted || signal?.aborted) throw abortError();
         out[i]!.asrError = String(e?.message || e);
       }
       done++;

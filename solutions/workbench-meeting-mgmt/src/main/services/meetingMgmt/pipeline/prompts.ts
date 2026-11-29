@@ -14,6 +14,46 @@ export function asrInitialPrompt(lang: string | null, names: string[]): string {
   return `${list ? `${list}。` : ''}以下是普通话的会议发言，请使用简体中文转写。`;
 }
 
+export interface ProofreadPromptInput {
+  title?: string;
+  project?: string;
+  attendees?: string;
+  depts?: string;
+  context?: string;
+  items: string;
+}
+
+/** 语音转写校对与标点恢复提示词（逐段校对、双模型融合、绝不改写原意或编造内容） */
+export function proofreadPrompt(i: ProofreadPromptInput): string {
+  const lines = [
+    'You are a strict speech-to-text (ASR) transcript proofreader for a business meeting.',
+    'For each numbered item below, output the cleaned, accurate spoken transcript following these rules:',
+    '1. Restore natural punctuation (，。？！、；： for Chinese; standard punctuation for English).',
+    '2. Fix obvious ASR homophone, accent, proper-noun, person-name, place-name, and domain-term errors using the meeting metadata, surrounding dialogue, and any "[参考]" auxiliary ASR transcript. When main text and "[参考]" disagree, choose the more contextually coherent wording or combine the clearer parts of both.',
+    '3. Normalize spoken numbers, ratios, and percentages into clean Arabic numerals/symbols (e.g. 百分之八点九 → 8.9%, 千分之零点五 → 0.5‰, 三个百分点 → 3个百分点) without changing any numeric value.',
+    '4. Remove obvious ASR decoding artifacts or hallucinations (random unrelated English phrases inserted in Chinese speech, <sil>, severe stutters like 都都都都, or garbled Latin fragments inside Chinese words).',
+    '5. Preserve EVERY speaker\'s complete spoken meaning and details. Do NOT summarize, drop sentences, invent facts/numbers, rewrite into formal minutes, or merge/split items.',
+    '6. Keep the original language of each item (Simplified Chinese for Chinese speech; keep real English acronyms/terms such as AI, OK, KPI, MES, C仓, D仓).',
+    '',
+    'Output: ONLY a JSON object, no markdown, in this exact shape:',
+    '{ "items": [ { "id": <item number>, "text": <proofread text> } ] }',
+    'Every item number from the input must appear once with its matching id.',
+    '',
+  ];
+  if (i.title) lines.push(`Meeting: ${i.title}`);
+  if (i.project) lines.push(`Project: ${i.project}`);
+  if (i.attendees) lines.push(`Attendees: ${i.attendees}`);
+  if (i.depts) lines.push(`Departments: ${i.depts}`);
+  if (i.context) {
+    lines.push('Previous context (for terminology consistency only, do NOT include in output):');
+    lines.push(i.context);
+    lines.push('');
+  }
+  lines.push('Items to proofread:');
+  lines.push(i.items);
+  return lines.join('\n');
+}
+
 const ORGANIZE_GUIDE = [
   'You are organizing the transcript of a project meeting into minutes.',
   '- Group the discussion into topics (议题) following the timeline. A topic is a subject the meeting spent time on; 2-8 topics for a typical meeting, fewer for a short one.',

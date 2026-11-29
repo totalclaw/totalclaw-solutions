@@ -46,10 +46,19 @@ describe('cloudTranscribe', () => {
     expect((await cloudTranscribe({ ...cfg, apiKey: '' }, wav)).error).toContain('API Key');
   });
 
-  it('地址规范化：去掉结尾斜杠和误贴的接口路径；不是 http(s) 不认', () => {
+  it('地址规范化：去掉结尾斜杠和误贴的接口路径；不是 http(s) 或含空白/查询串不认；已取消 signal 不发请求', async () => {
     expect(normalizeBaseUrl('https://api.siliconflow.cn/v1/audio/transcriptions')).toBe('https://api.siliconflow.cn/v1');
     expect(normalizeBaseUrl(' https://x.cn/compatible-mode/v1/chat/completions/ ')).toBe('https://x.cn/compatible-mode/v1');
     expect(normalizeBaseUrl('ftp://x')).toBeNull();
+    expect(normalizeBaseUrl('https://api.openai.com/v1?x=1')).toBeNull();
+    expect(normalizeBaseUrl('https://api.openai.com/v1 extra')).toBeNull();
     expect(normalizeBaseUrl('')).toBeNull();
+
+    const ac = new AbortController();
+    ac.abort();
+    const fetchImpl = vi.fn();
+    const r = await cloudTranscribe({ provider: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'whisper-1', apiKey: 'k' }, wav, { fetchImpl: fetchImpl as any, signal: ac.signal });
+    expect(r.ok).toBe(false);
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });

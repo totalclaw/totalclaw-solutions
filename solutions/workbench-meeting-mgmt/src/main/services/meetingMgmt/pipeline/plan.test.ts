@@ -90,6 +90,9 @@ describe('部门与日期解析', () => {
     expect(resolveDepts('研发部、测试部', org.depts)).toEqual(['d-rd', 'd-qa']);
     expect(resolveDepts('市场', org.depts)).toEqual(['d-mk']);
     expect(resolveDepts('财务部', org.depts)).toEqual([]);
+    // 含「及 / 和 / /」的复合部门名先做整串精确匹配，不误拆成别的部门
+    const combo = [...org.depts, { id: 'd-hra', name: '人事及行政部', leaderIds: [] }, { id: 'd-adm', name: '行政部', leaderIds: [] }];
+    expect(resolveDepts('人事及行政部', combo)).toEqual(['d-hra']);
     expect(deptsMentioned('请测试部配合研发部', org)).toEqual(['d-qa', 'd-rd']);
     expect(deptsMentioned('赵敏跟进', org)).toEqual(['d-qa']);
   });
@@ -97,6 +100,10 @@ describe('部门与日期解析', () => {
     expect(dueFromText('11月30日前完成', today)).toBe('2026-11-30');
     expect(dueFromText('2027年1月5日', today)).toBe('2027-01-05');
     expect(dueFromText('1月5日前', today)).toBe('2027-01-05');
+    // 历史引用完整日期不遮蔽后面的截止月日；非闰年「2月29日」滚到下个闰年
+    expect(dueFromText('按2026年10月15日评审结论，12月10日前完成', '2026-11-29')).toBe('2026-12-10');
+    expect(dueFromText('仅2026年10月15日评审', '2026-11-29')).toBeNull();
+    expect(dueFromText('2月29日前交付', '2027-06-01')).toBe('2028-02-29');
     expect(dueFromText('没有日期', today)).toBeNull();
   });
 });

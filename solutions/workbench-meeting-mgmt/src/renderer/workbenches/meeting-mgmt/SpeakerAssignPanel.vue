@@ -1,5 +1,5 @@
 <template>
-  <section class="mm-sa" :class="{ quiet: correcting }" data-test="mm-speaker-assign">
+  <section ref="rootEl" class="mm-sa" :class="{ quiet: correcting }" data-test="mm-speaker-assign">
     <header class="mm-sa__head">
       <h4>{{ correcting ? $t('更正发言人') : $t('指认发言人') }}</h4>
       <span class="ss-muted">{{ correcting ? $t('声纹认错了：试听后整组改给正确的人；只是个别段认错，在下面的纪要里逐段改') : unknown.length ? $t('{n} 位没认出来 · 试听片段后选人', { n: unknown.length }) : $t('发言人都已认出') }}</span>
@@ -16,11 +16,11 @@
       </div>
       <div class="mm-sa__sample">
         <p v-for="(x, i) in s.samples" :key="i">{{ x }}</p>
-        <audio v-if="clips[s.label]" :src="clips[s.label]" controls autoplay preload="auto" class="mm-sa__audio"></audio>
+        <audio v-if="clips[s.label]" :src="clips[s.label]" controls autoplay preload="auto" class="mm-sa__audio" @play="pauseOtherAudio($event.target)"></audio>
       </div>
       <div class="mm-sa__ops">
-        <button type="button" class="ss-btn sm" :disabled="clipBusy === s.label" :data-test="`mm-speaker-clip-${s.label}`" @click="listen(s.label)">
-          <i :class="clipBusy === s.label ? 'ri-loader-4-line spin' : 'ri-play-circle-line'"></i>{{ $t('试听') }}
+        <button type="button" class="ss-btn sm" :disabled="!!clipBusy[s.label]" :data-test="`mm-speaker-clip-${s.label}`" @click="listen(s.label)">
+          <i :class="clipBusy[s.label] ? 'ri-loader-4-line spin' : 'ri-play-circle-line'"></i>{{ $t('试听') }}
         </button>
         <template v-if="s.personId && editing !== s.label">
           <span class="ss-chip ok">{{ nameOf(s.personId) }}<template v-if="s.matchedBy === 'voiceprint' && s.score != null"> · {{ $t('声纹 {p}', { p: s.score.toFixed(2) }) }}</template><template v-else-if="s.matchedBy === 'nickname'"> · {{ $t('昵称匹配') }}</template></span>
@@ -58,7 +58,7 @@
  * 会议详情 · 指认发言人：未识别发言人试听片段（meeting.speaker.clip）后选人（meeting.speaker.assign）。
  * 待确认 / 终审时给主持人一个默认收起的「更正发言人」（声纹认错了整组改）。可选本场参会人，也可选其他员工。
  */
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { t as i18nT } from '../../i18n';
 import { errorMessage, fmtClock, mm } from './shared';
 import { loadPeople, type MmMeetingDetail, type MmPeople } from './meetingUi';
@@ -67,20 +67,31 @@ import PersonSearchSelect from './PersonSearchSelect.vue';
 const props = defineProps<{ detail: MmMeetingDetail }>();
 const emit = defineEmits<{ (e: 'changed'): void }>();
 
+const rootEl = ref<HTMLElement | null>(null);
 const clips = reactive<Record<string, string>>({});
 const picks = reactive<Record<string, string>>({});
-const clipBusy = ref('');
+const clipBusy = reactive<Record<string, boolean>>({});
 const busy = ref('');
 const editing = ref('');
 const error = ref('');
+let unmounted = false;
 
 const m = computed(() => props.detail.meeting);
 /** 待确认 / 终审：更正模式（默认收起） */
 const correcting = computed(() => m.value.status !== 'pending_assign');
 const open = ref(!correcting.value);
-const canAssign = computed(() => ['pending_assign', 'pending_confirm', 'pending_review'].includes(m.value.status));
+const canAssign = computed(() => props.detail.projectStatus === 'active' && ['pending_assign', 'pending_confirm', 'pending_review'].includes(m.value.status));
 const people = ref<MmPeople>({ depts: [], people: [] });
 onMounted(async () => { try { people.value = await loadPeople(); } catch { /* 拿不到全员名单就只列参会人 */ } });
+onBeforeUnmount(() => { unmounted = true; pauseOtherAudio(); });
+watch(() => m.value.id, () => {
+  pauseOtherAudio();
+  Object.keys(clips).forEach((k) => { delete clips[k]; });
+  Object.keys(picks).forEach((k) => { delete picks[k]; });
+  Object.keys(clipBusy).forEach((k) => { delete clipBusy[k]; });
+  editing.value = '';
+  error.value = '';
+});
 const hostName = computed(() => props.detail.names[m.value.hostId]?.name || '');
 const nameOf = (id: string) => props.detail.names[id]?.name || id;
 
@@ -103,23 +114,33 @@ function startEdit(label: string, personId?: string): void {
   editing.value = label;
   picks[label] = personId || '';
 }
+function pauseOtherAudio(except?: EventTarget | null): void {
+  rootEl.value?.querySelectorAll('audio').forEach((a) => {
+    if (a !== except) a.pause();
+  });
+}
 async function listen(label: string): Promise<void> {
+  if (clipBusy[label]) return;
+  pauseOtherAudio();
+  const meetingId = m.value.id;
   if (clips[label]) { // 已经有了：重新挂一次让它从头播
     const url = clips[label];
     clips[label] = '';
-    setTimeout(() => { clips[label] = url; }, 0);
+    setTimeout(() => { if (!unmounted && m.value.id === meetingId) clips[label] = url; }, 0);
     return;
   }
-  clipBusy.value = label;
+  clipBusy[label] = true;
   error.value = '';
   try {
-    const r = await mm<{ dataUrl: string }>('meeting.speaker.clip', { id: m.value.id, label });
+    const r = await mm<{ dataUrl: string }>('meeting.speaker.clip', { id: meetingId, label });
+    if (unmounted || m.value.id !== meetingId) return;
     if (!r?.dataUrl) throw new Error(i18nT('这位发言人没有可试听的片段'));
+    pauseOtherAudio();
     clips[label] = r.dataUrl;
   } catch (e) {
-    error.value = errorMessage(e);
+    if (!unmounted && m.value.id === meetingId) error.value = errorMessage(e);
   } finally {
-    clipBusy.value = '';
+    delete clipBusy[label];
   }
 }
 async function assign(label: string): Promise<void> {

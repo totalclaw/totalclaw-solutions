@@ -126,6 +126,20 @@ describe('parseTranscriptText', () => {
     const r = parseTranscriptText(json, '.json', o);
     expect(r.segments.map(s => [s.speakerLabel, s.start])).toEqual([['S1', 1], ['S2', 40], ['林晓', 60]]);
     expect(r.speakers.find(s => s.label === '林晓')!.personId).toBe('u1');
+
+    // 讯飞字符串毫秒时间戳（"bg": "45000"）正确换算为秒，纯空白不误当 0
+    const ifly = JSON.stringify([
+      { speaker: '林晓', onebest: '开场白', bg: '1500', ed: '3500' },
+      { speaker: '王建国', onebest: '第二句', bg: '45000', ed: '48200' },
+      { speaker: '林晓', onebest: '第三句', bg: '   ', ed: '   ' },
+    ]);
+    const rf = parseTranscriptText(ifly, '.json', o);
+    expect(rf.segments).toHaveLength(3);
+    expect(rf.segments[0]!.start).toBe(1.5);
+    expect(rf.segments[0]!.end).toBe(3.5);
+    expect(rf.segments[1]!.start).toBe(45);
+    expect(rf.segments[1]!.end).toBe(48.2);
+    expect(rf.segments[2]!.start).toBeGreaterThanOrEqual(48.2);
   });
 });
 
@@ -158,10 +172,12 @@ describe('parseTranscriptFile', () => {
     expect(r.speakers.every(s => s.matchedBy === 'nickname')).toBe(true);
   }, 60_000); // 首次动态加载 documentExtractor 要转译一串依赖，机器忙时会超过默认 5 秒
 
-  it('UTF-16 带 BOM', async () => {
+  it('UTF-16 带 BOM（含截断奇数长度 UTF-16BE 不抛 RangeError）', async () => {
     const p = join(dir, 'u16.txt');
     writeFileSync(p, Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('张三：测试\n张三：再测', 'utf16le')]));
     const r = await parseTranscriptFile(p, 'u16.txt', o);
     expect(r.segments[0]).toMatchObject({ speakerLabel: '张三', text: '测试再测' });
+    const beOdd = Buffer.from([0xfe, 0xff, 0x00, 0x41, 0x00, 0x42, 0x99]);
+    expect(decodeText(beOdd)).toBe('AB');
   });
 });

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import type { MmMeeting } from '../../../../shared/meetingMgmt/types';
-import { enrollVoiceprint, exportSpeakerClip, AUDIO_FILE } from './voiceprint';
+import { enrollVoiceprint, exportSpeakerClip, meetingVoiceSample, AUDIO_FILE } from './voiceprint';
 import { configureMeetingPipeline, __resetMeetingPipelineConfig } from './runtime';
 import { readWavInfo, writeWav16k } from './audio';
 import { FFMPEG, FFPROBE, fakeWorkerFactory, hasEncoder, speakerVector, speechExpr, synth, writeAmr } from './testHelpers';
@@ -193,5 +193,22 @@ describe.skipIf(!FFMPEG || !FFPROBE)('exportSpeakerClip', () => {
     writeFileSync(txt, '张三：你好');
     const m = meetingWith({ segments: segs, files: [{ id: 'f1', name: 'notes.txt', kind: 'transcript', size: 1, path: txt, uploadedAt: 0 }] });
     expect(await exportSpeakerClip({ meeting: m, label: 'S1', workDir: work })).toBeNull();
+  });
+
+  it('meetingVoiceSample 自动剔除偏离质心的离群噪声/误归段，不污染补充声纹', async () => {
+    const work = join(dir, 'w4');
+    mkdirSync(work, { recursive: true });
+    writeWav16k(join(work, AUDIO_FILE), new Int16Array(16000 * 30));
+    const vOwn = speakerVector(1, 0.02, 1);
+    const vOutlier = speakerVector(9, 0.02, 2);
+    useRuntime({}, fakeWorkerFactory({ emb: (_s, _e, k) => (k === 3 ? vOutlier : vOwn) }));
+    const sample = await meetingVoiceSample(work, [
+      { start: 0, end: 4 }, { start: 5, end: 9 }, { start: 10, end: 14 }, { start: 15, end: 19 },
+    ]);
+    expect(sample?.vector).toHaveLength(192);
+    const dotOwn = sample!.vector!.reduce((s, x, i) => s + x * vOwn[i]!, 0);
+    const dotOut = sample!.vector!.reduce((s, x, i) => s + x * vOutlier[i]!, 0);
+    expect(dotOwn).toBeGreaterThan(0.99);
+    expect(Math.abs(dotOut)).toBeLessThan(0.2);
   });
 });

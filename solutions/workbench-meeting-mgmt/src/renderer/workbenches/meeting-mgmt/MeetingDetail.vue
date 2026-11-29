@@ -118,6 +118,13 @@
 
           <!-- 转写原文 -->
           <template v-else-if="tab === 'transcript'">
+            <div v-if="hasAudio" class="mm-dt__sub">
+              <b>{{ $t('转写原文') }}</b>
+              <span class="mm-grow"></span>
+              <button type="button" class="ss-btn sm" :disabled="!!busy" data-test="mm-transcript-export-audio" @click="exportAudio()">
+                <i :class="busy === 'exportAudio' ? 'ri-loader-4-line spin' : 'ri-download-2-line'"></i>{{ $t('导出录音') }}
+              </button>
+            </div>
             <p v-if="!transcript.length" class="mm-dt__empty">{{ $t('还没有转写内容') }}</p>
             <ol v-else class="mm-raw" data-test="mm-transcript">
               <li v-for="s in transcript" :key="s.id">
@@ -133,8 +140,11 @@
             <div class="mm-dt__sub">
               <b>{{ $t('上传的文件') }}</b>
               <span class="mm-grow"></span>
-              <button v-if="d.my.isHost && (m.status === 'pending_upload' || m.status === 'failed')" type="button" class="ss-btn sm" :disabled="!!busy" @click="runAction('pick')">
+              <button v-if="d.my.isHost && d.projectStatus === 'active' && (m.status === 'pending_upload' || m.status === 'failed')" type="button" class="ss-btn sm" :disabled="!!busy" @click="runAction('pick')">
                 <i :class="busy === 'pick' ? 'ri-loader-4-line spin' : 'ri-upload-2-line'"></i>{{ $t('上传文件') }}
+              </button>
+              <button v-if="hasAudio" type="button" class="ss-btn sm" :disabled="!!busy" data-test="mm-files-export-audio" @click="exportAudio()">
+                <i :class="busy === 'exportAudio' ? 'ri-loader-4-line spin' : 'ri-download-2-line'"></i>{{ $t('导出录音') }}
               </button>
               <button v-if="canReprocess" type="button" class="ss-btn sm" :disabled="!!busy" data-test="mm-reprocess" :title="$t('换了更准的转写模型后，用现在的模型把这场会议重新转写一遍')" @click="runAction('reprocess')">
                 <i :class="busy === 'reprocess' ? 'ri-loader-4-line spin' : 'ri-refresh-line'"></i>{{ $t('用当前模型重新转写') }}
@@ -143,9 +153,18 @@
             <p v-if="!m.files.length" class="mm-dt__empty">{{ $t('还没有上传文件') }}</p>
             <div v-else class="ss-table-wrap">
               <table class="ss-table">
-                <thead><tr><th>{{ $t('文件') }}</th><th>{{ $t('类型') }}</th><th class="num">{{ $t('大小') }}</th><th>{{ $t('上传时间') }}</th></tr></thead>
+                <thead><tr><th>{{ $t('文件') }}</th><th>{{ $t('类型') }}</th><th class="num">{{ $t('大小') }}</th><th>{{ $t('上传时间') }}</th><th>{{ $t('操作') }}</th></tr></thead>
                 <tbody>
-                  <tr v-for="f in m.files" :key="f.id"><td>{{ f.name }}</td><td>{{ FILE_KIND_LABEL[f.kind] || f.kind }}</td><td class="num">{{ fmtSize(f.size) }}</td><td>{{ fmtMs(f.uploadedAt) }}</td></tr>
+                  <tr v-for="f in m.files" :key="f.id">
+                    <td>{{ f.name }}</td>
+                    <td>{{ FILE_KIND_LABEL[f.kind] || f.kind }}</td>
+                    <td class="num">{{ fmtSize(f.size) }}</td>
+                    <td>{{ fmtMs(f.uploadedAt) }}</td>
+                    <td>
+                      <button v-if="f.path" type="button" class="ss-link" :disabled="!!busy" :data-test="`mm-file-export-${f.id}`" @click="exportAudio(f.id)">{{ $t('导出') }}</button>
+                      <span v-else class="ss-muted">-</span>
+                    </td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -153,7 +172,7 @@
               <b>{{ $t('处理记录') }}</b>
               <span v-if="m.process" class="ss-muted">{{ $t('{stage} · {p}%', { stage: STAGE_LABEL[m.process.stage], p: Math.round(m.process.progress || 0) }) }}<template v-if="m.process.finishedAt"> · {{ $t('完成于 {t}', { t: fmtMs(m.process.finishedAt) }) }}</template></span>
               <span class="mm-grow"></span>
-              <button v-if="d.my.isHost && m.status === 'failed'" type="button" class="ss-btn sm primary" :disabled="!!busy" data-test="mm-files-retry" @click="runAction('retry')">
+              <button v-if="d.my.isHost && d.projectStatus === 'active' && m.status === 'failed'" type="button" class="ss-btn sm primary" :disabled="!!busy" data-test="mm-files-retry" @click="runAction('retry')">
                 <i :class="busy === 'retry' ? 'ri-loader-4-line spin' : 'ri-restart-line'"></i>{{ $t('重试') }}
               </button>
             </div>
@@ -234,7 +253,7 @@ import MinutesPanel from './MinutesPanel.vue';
 import PlanPanel from './PlanPanel.vue';
 
 type TabKey = 'minutes' | 'confirm' | 'transcript' | 'files' | 'plan' | 'tasks';
-type ActionKey = 'pick' | 'retry' | 'confirm' | 'approve' | 'generate' | 'none' | 'goPlan' | 'goTasks' | 'goMinutes' | 'goConfirm' | 'reprocess';
+type ActionKey = 'pick' | 'retry' | 'confirm' | 'approve' | 'generate' | 'none' | 'goPlan' | 'goTasks' | 'goMinutes' | 'goConfirm' | 'reprocess' | 'exportAudio';
 
 const props = defineProps<{ meetingId: string; focus?: { tab?: string; anchor?: string; seq: number } | null }>();
 const emit = defineEmits<{ (e: 'changed'): void; (e: 'role', label: string): void }>();
@@ -265,8 +284,9 @@ const procStage = computed<MmProcessStage>(() => live.value?.stage || m.value.pr
 const procPct = computed(() => Math.max(0, Math.min(100, Math.round(live.value?.progress ?? m.value.process?.progress ?? 0))));
 const transcript = computed(() => [...m.value.segments].sort((a, b) => a.start - b.start));
 const myConf = computed(() => m.value.confirmations.find((c) => c.personId === meId.value));
+const hasAudio = computed(() => m.value.files.some((f) => (f.kind === 'audio' || f.kind === 'video') && !!f.path));
 /** 主持人定稿前可用当前的转写模型重新转写（换了更准的模型后用） */
-const canReprocess = computed(() => !!d.value?.my.isHost && d.value.projectStatus === 'active' && ['pending_assign', 'pending_confirm', 'pending_review', 'failed'].includes(m.value.status) && m.value.files.some((f) => f.kind === 'audio' || f.kind === 'video'));
+const canReprocess = computed(() => !!d.value?.my.isHost && d.value.projectStatus === 'active' && ['pending_assign', 'pending_confirm', 'pending_review', 'failed'].includes(m.value.status) && hasAudio.value);
 const nameOf = (id: string | undefined) => (id ? d.value?.names[id]?.name || '' : '');
 const sourceText = computed(() => {
   const kinds = [...new Set(m.value.files.map((f) => f.kind))].map((k) => FILE_KIND_LABEL[k]).join(' / ');
@@ -310,7 +330,7 @@ const banner = computed<Banner | null>(() => {
   const mt = dt.meeting;
   const my = dt.my;
   const host = nameOf(mt.hostId);
-  const readonly = dt.projectStatus === 'archived';
+  const readonly = dt.projectStatus !== 'active';
   const act = (key: ActionKey, label: string, kind: 'primary' | 'soft' | 'plain' = 'primary') => (readonly ? [] : [{ key, label, kind }]);
   const wait = (title: string, desc?: string): Banner => ({ tone: 'muted', icon: 'ri-time-line', title, desc, actions: [] });
   switch (mt.status) {
@@ -390,6 +410,21 @@ let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 function scheduleRefresh(): void {
   if (refreshTimer) clearTimeout(refreshTimer);
   refreshTimer = setTimeout(() => { refreshTimer = null; void refresh(); }, 300);
+}
+
+async function exportAudio(fileId?: string): Promise<void> {
+  if (!d.value || busy.value) return;
+  busy.value = 'exportAudio';
+  error.value = '';
+  try {
+    const r = await mm<{ path: string; name: string } | null>('meeting.exportAudio', { id: d.value.meeting.id, ...(fileId ? { fileId } : {}) });
+    if (r) notif.success(i18nT('已导出：{name}', { name: r.name }));
+  } catch (e) {
+    error.value = errorMessage(e);
+    notif.error(errorMessage(e));
+  } finally {
+    busy.value = '';
+  }
 }
 
 async function runAction(key: ActionKey): Promise<void> {

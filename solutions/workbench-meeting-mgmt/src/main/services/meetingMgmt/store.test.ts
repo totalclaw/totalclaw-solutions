@@ -76,4 +76,25 @@ describe('MeetingMgmtStore', () => {
     store.removeMeetingFiles('mt_2');
     expect(existsSync(join(root, 'a', 'files', 'mt_2'))).toBe(false);
   });
+
+  it('落盘失败时回滚内存缓存，不把未提交的修改留在 cache 里', () => {
+    const dir = join(root, 'wfail');
+    const store = new MeetingMgmtStore(() => dir);
+    store.update((s) => { s.meId = 'linxiao'; });
+    // 把 state.json 路径换成同名目录，制造 atomic rename 写失败
+    rmSync(store.statePath(), { force: true });
+    writeFileSync(join(dir, 'backup.json'), JSON.stringify({ ...emptyState(), meId: 'linxiao' }));
+    const realStatePath = store.statePath.bind(store);
+    const spy = vi.spyOn(store, 'statePath').mockReturnValue(dir); // 目录不可覆盖写
+    expect(() => store.update((s) => { s.meId = 'corrupted'; })).toThrow();
+    spy.mockRestore();
+    // 恢复正常磁盘文件后重读，缓存已清空不会残留 'corrupted'
+    writeFileSync(realStatePath(), JSON.stringify({ ...emptyState(), meId: 'linxiao' }));
+    expect(store.read().meId).toBe('linxiao');
+
+    const spy2 = vi.spyOn(store, 'statePath').mockReturnValue(dir);
+    expect(() => store.replace({ ...emptyState(), meId: 'bad-replace' })).toThrow();
+    spy2.mockRestore();
+    expect(store.read().meId).toBe('linxiao');
+  });
 });

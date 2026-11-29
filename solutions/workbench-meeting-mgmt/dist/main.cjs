@@ -62,12 +62,14 @@ function pickMeetingAsrEngine(rt, pref = "auto", lang = "zh", memGb = (0, import
   if (rt.fireRedDir) return { engine: "firered", note: "lang_unsupported" };
   return { engine: null };
 }
-function asrModelArg(engine, rt) {
+function asrModelArg(engine, rt, lang) {
   if (engine === "whisper") return rt.whisperModel || "";
+  const normLang = String(lang || "").toLowerCase();
+  const svLang = SV_LANG_LOCK.has(normLang) ? normLang : void 0;
   if (engine === "firered") {
-    return `sherpa:${JSON.stringify({ kind: "fire_red_aed", dir: rt.fireRedDir, ...rt.senseVoiceDir ? { svDir: rt.senseVoiceDir } : {} })}`;
+    return `sherpa:${JSON.stringify({ kind: "fire_red_aed", dir: rt.fireRedDir, ...rt.senseVoiceDir ? { svDir: rt.senseVoiceDir } : {}, ...svLang ? { lang: svLang } : {} })}`;
   }
-  return `sherpa:${JSON.stringify({ kind: "sense_voice", dir: rt.senseVoiceDir })}`;
+  return `sherpa:${JSON.stringify({ kind: "sense_voice", dir: rt.senseVoiceDir, ...svLang ? { lang: svLang } : {} })}`;
 }
 function asrEngineLabel(engine, rt) {
   return engine === "firered" ? "FireRedASR2" : engine === "sensevoice" ? "SenseVoice" : rt.whisperModel || "Whisper";
@@ -154,13 +156,14 @@ function autoParallelism(model, override, hw) {
   const threads = Math.max(2, Math.min(6, Math.floor((n - 2) / workers) || 2));
   return { workers, threads, batch };
 }
-var import_os, SENSEVOICE_LANGS, FIRERED_LANGS, FIRERED_MIN_MEM_GB, config, MEETING_ASR_MODEL;
+var import_os, SENSEVOICE_LANGS, FIRERED_LANGS, FIRERED_MIN_MEM_GB, SV_LANG_LOCK, config, MEETING_ASR_MODEL;
 var init_runtime = __esm({
   "../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts"() {
     import_os = require("os");
     SENSEVOICE_LANGS = ["zh", "yue", "en", "ja", "ko"];
     FIRERED_LANGS = ["zh", "yue", "en"];
     FIRERED_MIN_MEM_GB = 12;
+    SV_LANG_LOCK = /* @__PURE__ */ new Set(["zh", "yue", "en", "ja", "ko"]);
     config = {};
     MEETING_ASR_MODEL = process.env.TOTALCLAW_MEETING_ASR_MODEL || "large-v3";
   }
@@ -177,6 +180,8 @@ __export(entry_main_exports, {
 module.exports = __toCommonJS(entry_main_exports);
 
 // ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
+var import_node_fs5 = require("node:fs");
+var import_node_path5 = require("node:path");
 var import_electron = require("electron");
 var import_ipc_contracts = require("npm:@totalclaw/ipc-contracts");
 var import_i18n17 = require("npm:@totalclaw/i18n");
@@ -373,22 +378,22 @@ var MeetingMgmtStore = class _MeetingMgmtStore {
    */
   update(fn) {
     const cur = this.read();
-    let out;
     try {
-      out = fn(cur);
+      const out = fn(cur);
+      if (cur.notices.length > MM_MAX_NOTICES) cur.notices = cur.notices.slice(-MM_MAX_NOTICES);
+      (0, import_atomicJson.writeJsonAtomic)(this.statePath(), cur);
+      return out;
     } catch (e) {
       this.cache = null;
       throw e;
     }
-    if (cur.notices.length > MM_MAX_NOTICES) cur.notices = cur.notices.slice(-MM_MAX_NOTICES);
-    (0, import_atomicJson.writeJsonAtomic)(this.statePath(), cur);
-    return out;
   }
   /** 整份替换（演示数据载入 / 清空） */
   replace(next) {
     this.root();
-    this.cache = normalizeState(next);
-    (0, import_atomicJson.writeJsonAtomic)(this.statePath(), this.cache);
+    const normalized = normalizeState(next);
+    (0, import_atomicJson.writeJsonAtomic)(this.statePath(), normalized);
+    this.cache = normalized;
   }
   /** 企微 Secret 的密文；没有返回 '' */
   readSecret() {
@@ -777,6 +782,9 @@ function afterSpeakerChange(m, before, prevStatus, now, extraPending = []) {
     if (c && c.status !== "pending") {
       c.status = "pending";
       c.confirmedAt = void 0;
+      c.returnedAt = void 0;
+      c.returnNote = void 0;
+      c.remindedAt = void 0;
     }
     if (c && !newly.includes(pid)) newly.push(pid);
   }
@@ -822,10 +830,14 @@ function moveSegment(m, actor, segmentId, target, now) {
   if (seg.speakerLabel === slot.label) return { pending: [] };
   const prevStatus = m.status;
   const before = labelSnapshot(m);
+  const prevLabel = seg.speakerLabel;
   if (seg.originalSpeakerLabel === void 0) seg.originalSpeakerLabel = seg.speakerLabel;
   seg.speakerLabel = slot.label;
   seg.editedBy = actor;
   seg.editedAt = now;
+  const prevSlot = m.speakers.find((s) => s.label === prevLabel);
+  if (prevSlot) prevSlot.clipPath = void 0;
+  slot.clipPath = void 0;
   const used = new Set(m.segments.map((s) => s.speakerLabel));
   m.speakers = m.speakers.filter((s) => used.has(s.label));
   if (slot.personId && !m.attendeeIds.includes(slot.personId)) m.attendeeIds.push(slot.personId);
@@ -891,6 +903,7 @@ function editSegment(m, actor, segmentId, text, now) {
     assertMeetingStatus(m, ["pending_confirm", "pending_review"], (0, import_i18n.t)("\u4FEE\u6539\u53D1\u8A00"), true);
   }
   if (seg.originalText === void 0 && seg.text !== value) seg.originalText = seg.text;
+  else if (seg.originalText === value) seg.originalText = void 0;
   seg.text = value;
   seg.editedBy = actor;
   seg.editedAt = now;
@@ -916,6 +929,7 @@ function returnToSpeaker(m, actor, personId, note, now) {
   if (!c) fail((0, import_i18n.t)("\u8FD9\u4E2A\u4EBA\u4E0D\u662F\u672C\u573A\u4F1A\u8BAE\u7684\u53D1\u8A00\u4EBA"));
   c.status = "pending";
   c.confirmedAt = void 0;
+  c.remindedAt = void 0;
   c.returnedAt = now;
   c.requestedAt = now;
   c.returnNote = String(note ?? "").trim().slice(0, 500);
@@ -2189,7 +2203,7 @@ function mediaKindByExt(name) {
   return null;
 }
 function runProcess(bin, args, opts = {}) {
-  return new Promise((resolve3, reject) => {
+  return new Promise((resolve4, reject) => {
     if (opts.signal?.aborted) {
       reject(abortError());
       return;
@@ -2230,7 +2244,7 @@ function runProcess(bin, args, opts = {}) {
     });
     child.on("error", (e) => finish2(() => reject(e)));
     child.on("close", (code) => {
-      finish2(() => resolve3({ code, stdout, stderr }));
+      finish2(() => resolve4({ code, stdout, stderr }));
     });
   });
 }
@@ -2411,7 +2425,8 @@ async function concatWav16k(inputs, output) {
   infos.forEach(assertMono16k);
   const total = infos.reduce((s, i) => s + i.dataBytes - i.dataBytes % 2, 0);
   const offsets = [];
-  const out = (0, import_fs.createWriteStream)(output);
+  const tmp = `${output}.${process.pid}.${Date.now()}.tmp`;
+  const out = (0, import_fs.createWriteStream)(tmp);
   const writeChunk = (buf) => out.write(buf) ? Promise.resolve() : new Promise((res, rej) => {
     const onDrain = () => {
       out.off("error", onErr);
@@ -2453,8 +2468,13 @@ async function concatWav16k(inputs, output) {
         res();
       });
     });
+    (0, import_fs.renameSync)(tmp, output);
   } catch (err) {
     out.destroy();
+    try {
+      (0, import_fs.unlinkSync)(tmp);
+    } catch {
+    }
     throw err;
   }
   return offsets;
@@ -2786,8 +2806,15 @@ function cloudAsrPreset(id) {
 function normalizeBaseUrl(raw) {
   let u = String(raw || "").trim().replace(/\/+$/, "");
   u = u.replace(/\/(audio\/transcriptions|chat\/completions)$/i, "");
-  if (!/^https?:\/\/[^\s/]+/i.test(u)) return null;
-  return u;
+  if (!u || /\s/.test(u)) return null;
+  try {
+    const parsed = new URL(u);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    if (!parsed.hostname || parsed.search || parsed.hash) return null;
+    return u;
+  } catch {
+    return null;
+  }
 }
 function httpErrorText(status, detail) {
   if (status === 401 || status === 403) return (0, import_i18n4.t)("API Key \u4E0D\u5BF9\u3001\u5DF2\u5931\u6548\uFF0C\u6216\u8005\u8FD9\u4E2A\u8D26\u53F7\u6CA1\u6709\u5F00\u901A\u8BE5\u6A21\u578B");
@@ -2816,6 +2843,7 @@ async function cloudTranscribe(cfg, wav, opts = {}) {
   if (!cfg.apiKey.trim()) return { ok: false, error: (0, import_i18n4.t)("\u8BF7\u586B\u5199\u5728\u7EBF\u63A5\u53E3\u7684 API Key") };
   const preset = cloudAsrPreset(cfg.provider);
   const fetchImpl = opts.fetchImpl ?? fetch;
+  if (opts.signal?.aborted) return { ok: false, error: (0, import_i18n4.t)("\u5DF2\u53D6\u6D88") };
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), opts.timeoutMs ?? 6e4);
   const onAbort = () => ctl.abort();
@@ -3009,18 +3037,21 @@ asr_err = None
 sherpa = None
 sherpa_kind = None
 sherpa_sv = None  # FireRedASR2 \u7684\u515C\u5E95\uFF1A\u540C\u4E00\u7247 SenseVoice \u4E5F\u8F6C\u4E00\u904D\uFF0CFireRed \u6F0F\u5B57 / \u590D\u8BFB / \u566A\u58F0\u91CC\u8DD1\u98DE\u65F6\u7528\u5B83
+sv_lang = "auto"
 if model_name.startswith("sherpa:"):
     try:
         cfg = json.loads(model_name[len("sherpa:"):])
         sherpa_kind = cfg.get("kind")
         d = cfg.get("dir") or ""
+        _cfg_lang = (cfg.get("lang") or "auto").strip().lower()
+        sv_lang = _cfg_lang if _cfg_lang in ("zh", "yue", "en", "ja", "ko", "auto") else "auto"
         import sherpa_onnx
         if sherpa_kind == "sense_voice":
             _require_files(d, ("model.int8.onnx", "tokens.txt"))
             with _in_dir(d):
                 sherpa = sherpa_onnx.OfflineRecognizer.from_sense_voice(
                     model="model.int8.onnx", tokens="tokens.txt",
-                    num_threads=threads, use_itn=True, language="auto")
+                    num_threads=threads, use_itn=True, language=sv_lang)
         elif sherpa_kind == "fire_red_aed":
             _require_files(d, ("encoder.int8.onnx", "decoder.int8.onnx", "tokens.txt"))
             with _in_dir(d):
@@ -3034,7 +3065,7 @@ if model_name.startswith("sherpa:"):
                     with _in_dir(sv_dir):
                         sherpa_sv = sherpa_onnx.OfflineRecognizer.from_sense_voice(
                             model="model.int8.onnx", tokens="tokens.txt",
-                            num_threads=max(2, threads // 2), use_itn=True, language="auto")
+                            num_threads=max(2, threads // 2), use_itn=True, language=sv_lang)
                 except Exception:
                     sherpa_sv = None
         else:
@@ -3168,7 +3199,7 @@ def _fbank_numpy(audio):
         up = (fft_mel - l) / (c - l)
         down = (r - fft_mel) / (r - c)
         bank[m] = np.maximum(0, np.minimum(up, down))
-    feats = np.log(np.maximum(spec @ bank.T, np.finfo(np.float32).eps))
+    feats = np.log(np.maximum(spec @ bank.T, 1e-12))
     return feats.astype(np.float32)
 
 def fbank(audio):
@@ -3194,6 +3225,31 @@ def _run_emb(model, m):
         return None
     return [round(float(x), 6) for x in (v / norm)]
 
+def _run_emb_batch(model, feats_list, digits=4):
+    """\u540C\u957F fbank \u7A97\u53E3\u6279\u91CF\u8FC7\u58F0\u7EB9\u6A21\u578B\uFF08\u6BCF\u6279\u6700\u591A 64 \u7A97\uFF09\uFF1B\u4E0D\u652F\u6301\u52A8\u6001 batch \u7684\u6A21\u578B\u81EA\u52A8\u9000\u56DE\u9010\u7A97\u3002"""
+    if model is None or not feats_list:
+        return []
+    in_name = model.get_inputs()[0].name
+    out_all = []
+    for pos in range(0, len(feats_list), 64):
+        chunk = feats_list[pos:pos + 64]
+        try:
+            arr = np.stack(chunk, axis=0).astype(np.float32)
+            arr = arr - arr.mean(axis=1, keepdims=True)
+            vecs = model.run(None, {in_name: arr})[0]
+            norms = np.linalg.norm(vecs, axis=1, keepdims=True)
+            for row, n in zip(vecs, norms.reshape(-1)):
+                if not np.isfinite(row).all() or float(n) < 1e-8:
+                    out_all.append(None)
+                else:
+                    out_all.append([round(float(x), digits) for x in (row / float(n))])
+        except Exception:
+            for m in chunk:
+                m0 = m - m.mean(axis=0, keepdims=True)
+                v = _run_emb(model, m0)
+                out_all.append([round(x, digits) for x in v] if v is not None else None)
+    return out_all
+
 def embeddings(audio):
     """(CAM++ \u58F0\u7EB9, ERes2NetV2 \u58F0\u7EB9)\uFF1A\u540C\u4E00\u4EFD fbank\uFF08\u53BB\u5747\u503C\uFF09\u9001\u8FDB\u4E24\u4E2A\u6A21\u578B\uFF1B\u54EA\u4E2A\u6A21\u578B\u6CA1\u6709\u5C31\u662F None"""
     if (emb_model is None and emb_model2 is None) or len(audio) < 16000 * 0.3:
@@ -3204,6 +3260,31 @@ def embeddings(audio):
     m = m - m.mean(axis=0, keepdims=True)
     return (_run_emb(emb_model, m) if emb_model is not None else None,
             _run_emb(emb_model2, m) if emb_model2 is not None else None)
+
+def scan_slice(audio, start_sec, win_sec=1.0, hop_sec=0.2, want_windows=True):
+    """\u4E00\u6B21 fbank \u540C\u65F6\u4EA7\u51FA\u6574\u7247\u58F0\u7EB9\u548C\u6ED1\u52A8\u7A97\u53E3\u58F0\u7EB9\uFF08\u4F9B\u63D2\u8BDD / \u6362\u4EBA\u5207\u5206\u4F7F\u7528\uFF09\u3002"""
+    if (emb_model is None and emb_model2 is None) or len(audio) < 16000 * 0.3:
+        return None, None, []
+    fb = fbank(audio)
+    if len(fb) < 10:
+        return None, None, []
+    m0 = fb - fb.mean(axis=0, keepdims=True)
+    e1 = _run_emb(emb_model, m0) if emb_model is not None else None
+    e2 = _run_emb(emb_model2, m0) if emb_model2 is not None else None
+    windows = []
+    if want_windows:
+        win_f = max(20, int(round(win_sec * 100)))
+        hop_f = max(5, int(round(hop_sec * 100)))
+        if len(fb) >= win_f + hop_f:
+            starts = list(range(0, len(fb) - win_f + 1, hop_f))
+            if starts[-1] < len(fb) - win_f:
+                starts.append(len(fb) - win_f)
+            scan_model = emb_model2 if emb_model2 is not None else emb_model
+            embs = _run_emb_batch(scan_model, [fb[st:st + win_f] for st in starts])
+            for st, emb in zip(starts, embs):
+                if emb is not None:
+                    windows.append([round(start_sec + st * 0.01, 3), round(start_sec + (st + win_f) * 0.01, 3), emb])
+    return e1, e2, windows
 
 def embedding(audio):
     return embeddings(audio)[0]
@@ -3308,18 +3389,40 @@ def transcribe_many(pieces, lang, prompt, beam):
         groups[k].append(s)
     return [summarize(g) for g in groups]
 
-# \u2500\u2500 sherpa-onnx \u5F15\u64CE\uFF1A\u4E00\u6279\u4E00\u8D77\u89E3\u7801\uFF1BFireRedASR2 \u540C\u4E00\u6279\u518D\u7528 SenseVoice \u8F6C\u4E00\u904D\u505A\u515C\u5E95 \u2500\u2500
-_LOOP = re.compile(r"(.{2,12}?)\\1{3,}")
+# \u2500\u2500 sherpa-onnx \u5F15\u64CE\uFF1A\u4E00\u6279\u4E00\u8D77\u89E3\u7801\uFF1BFireRedASR2 \u540C\u4E00\u6279\u518D\u7528 SenseVoice \u8F6C\u4E00\u904D\u505A\u515C\u5E95\u4E0E\u6807\u70B9/\u6821\u5BF9\u53C2\u8003 \u2500\u2500
+_SPECIAL_TOK = re.compile(r"<\\|[^|]*\\|>|<(?:sil|unk|sos|eos|blank|pad|noise)>", re.I)
+_LOOP = re.compile(r"(.{2,12}?)\\1{2,}")
+_HAS_WORD = re.compile(r"[\\u3400-\\u9fffA-Za-z]")
+_STUTTER = re.compile(r"([\\u4e00-\\u9fff])\\1{3,}")
+_STUTTER_HARD = re.compile(r"([\\u4e00-\\u9fff])\\1{4,}")
+_ALLCAPS_HALLU = re.compile(r"(?<![A-Za-z])[A-Z][A-Z']*(?:[\\s,.-]+[A-Z][A-Z']*){2,}(?![A-Za-z])")
+_EMBED_LATIN = re.compile(r"(?<=[\\u4e00-\\u9fff])[a-z]{1,3}(?=[\\u4e00-\\u9fff])")
+_CJK_RE = re.compile(r"[\\u4e00-\\u9fff]")
+_LATIN_RE = re.compile(r"[A-Za-z]")
+_NOISE_EN_WORD = re.compile(r"^(?:A|I|AN|THE|AND|OR|OF|TO|IN|IT|IS|UM|UH|OH|AH|HM+|ER|YEAH|YEP)$", re.I)
 _LANG = {"zh": "zh", "yue": "yue", "en": "en", "ja": "ja", "ko": "ko", "chinese": "zh", "cantonese": "yue", "english": "en", "japanese": "ja", "korean": "ko"}
 
 def _sherpa_lang(r):
     raw = (getattr(r, "lang", "") or "").strip().strip("<|>").lower()
     return _LANG.get(raw, raw if re.fullmatch(r"[a-z]{2,3}", raw or "") else None)
 
+def _has_word_loop(t):
+    return any(_HAS_WORD.search(m.group(1)) for m in _LOOP.finditer(t or ""))
+
+def _is_allcaps_hallu(run):
+    if len(_LATIN_RE.findall(run)) < 10:
+        return False
+    words = [w for w in re.split(r"[\\s,.'-]+", run.strip()) if w]
+    if len(words) >= 4:
+        return True
+    return len(words) >= 3 and ("'" in run or any(len(w) >= 4 for w in words))
+
 def _clean_sherpa(text, seconds):
-    t = (text or "").strip()
-    # \u81EA\u56DE\u5F52\u89E3\u7801\u5728\u5F3A\u566A\u58F0\u4E0B\u5076\u5C14\u590D\u8BFB\u540C\u4E00\u5C0F\u6BB5\uFF1A\u8FDE\u7EED 4 \u6B21\u4EE5\u4E0A\u53EA\u7559 1 \u6B21
-    t = _LOOP.sub(lambda m: m.group(1), t)
+    t = _SPECIAL_TOK.sub(" ", text or "").strip()
+    # \u81EA\u56DE\u5F52\u89E3\u7801\u5728\u5F3A\u566A\u58F0\u4E0B\u5076\u5C14\u590D\u8BFB\u540C\u4E00\u5C0F\u6BB5\u6216\u8FDE\u7EED\u53E3\u5403\uFF1A\u538B\u56DE 1 \u6B21\uFF08\u4E0D\u7834\u574F\u7EAF\u6570\u5B57\u4E32 1000000 \u548C\u7701\u7565\u53F7\uFF09
+    t = _LOOP.sub(lambda m: m.group(1) if _HAS_WORD.search(m.group(1)) else m.group(0), t)
+    t = _STUTTER.sub(lambda m: m.group(1), t)
+    t = re.sub(r"\\s+", " ", t).strip()
     # \u8BED\u901F\u4E0A\u9650\uFF08\u6BCF\u79D2 12 \u5B57 + 20\uFF09\uFF1A\u518D\u957F\u5C31\u662F\u89E3\u7801\u8DD1\u98DE\u4E86\uFF0C\u622A\u6389
     cap = int(seconds * 12) + 20
     return t[:cap] if len(t) > cap else t
@@ -3334,21 +3437,43 @@ def _decode_batch(rec, pieces):
     return [s.result for s in streams]
 
 def _plain(t):
-    return re.sub(r"[\\s\\W_]+", "", t or "")
+    return re.sub(r"[\\s\\W_]+", "", _SPECIAL_TOK.sub("", t or ""))
 
 def _choose(q_raw, s_text):
-    """FireRedASR2 \u548C SenseVoice \u540C\u4E00\u7247\u7684\u7ED3\u679C\u91CC\u6311\u4E00\u4E2A\u3002\u81EA\u56DE\u5F52\u89E3\u7801\u5076\u5C14\u6574\u53E5\u53EA\u51FA\u4E24\u4E09\u4E2A\u5B57\u3001\u6216\u5728\u5F3A\u566A\u58F0\u91CC\u590D\u8BFB\u8DD1\u98DE\uFF1B
-    \u8FD9\u65F6 SenseVoice \u7684\u7ED3\u679C\u66F4\u53EF\u4FE1\u3002\u8FD4\u56DE (\u6587\u5B57, \u662F\u5426\u7528\u4E86\u515C\u5E95)\u3002"""
-    q, s = _plain(q_raw), _plain(s_text)
+    """FireRedASR2 \u548C SenseVoice \u540C\u4E00\u7247\u7684\u7ED3\u679C\u91CC\u6311\u4E00\u4E2A\u3002
+    \u81EA\u56DE\u5F52 AED \u5728\u5F3A\u566A\u58F0/\u53E3\u97F3\u4E0B\u53EF\u80FD\u6574\u53E5\u6F0F\u5B57\u3001\u590D\u8BFB\u3001\u5192\u51FA\u5168\u5927\u5199\u82F1\u6587\u5E7B\u542C\u3001\u6DF7\u5165\u788E\u62C9\u4E01\u5B50\u8BCD\uFF0C\u6216\u8131\u8F68\u7F16\u9020\u65E0\u5173\u4E2D\u6587\uFF1B
+    \u975E\u81EA\u56DE\u5F52 SenseVoice \u7D27\u8D34\u5C40\u90E8\u58F0\u5B66\u4E0D\u4F1A\u51ED\u7A7A\u7F16\u9020\uFF0C\u4E0A\u8FF0\u60C5\u51B5\u5207 SenseVoice\u3002\u8FD4\u56DE (\u6587\u5B57, \u662F\u5426\u7528\u4E86\u515C\u5E95)\u3002"""
+    qc = _SPECIAL_TOK.sub(" ", q_raw or "").strip()
+    sc = _SPECIAL_TOK.sub(" ", s_text or "").strip()
+    q, s = _plain(qc), _plain(sc)
+    if sv_lang != "en" and _NOISE_EN_WORD.match(q):
+        if not s or _NOISE_EN_WORD.match(s):
+            return "", True
+        if _CJK_RE.search(s):
+            return sc, True
     if not s:
-        return q_raw, False
-    if _LOOP.search(q_raw or ""):
-        return s_text, True
+        return qc, False
+    if _has_word_loop(qc) or _STUTTER_HARD.search(qc):
+        return sc, True
     if len(s) >= 8 and len(q) < 0.5 * len(s):
-        return s_text, True
+        return sc, True
     if len(q) > 2 * len(s) + 10:
-        return s_text, True
-    return q_raw, False
+        return sc, True
+    s_cjk = len(_CJK_RE.findall(s))
+    s_lat = len(_LATIN_RE.findall(s))
+    q_lat = len(_LATIN_RE.findall(q))
+    if s_cjk >= 4 and s_lat / max(1, len(s)) < 0.15:
+        if any(_is_allcaps_hallu(m.group(0)) for m in _ALLCAPS_HALLU.finditer(qc)):
+            return sc, True
+        if q_lat >= 12 and s_lat <= 2 and q_lat / max(1, len(q)) >= 0.25:
+            return sc, True
+        if len(_EMBED_LATIN.findall(qc)) >= 2 and not _EMBED_LATIN.search(sc):
+            return sc, True
+    if len(q) >= 12 and len(s) >= 12:
+        sq, ss = set(q.lower()), set(s.lower())
+        if len(sq & ss) / max(1, min(len(sq), len(ss))) < 0.18:
+            return sc, True
+    return qc, False
 
 def sherpa_many(pieces):
     if sherpa_kind == "sense_voice":
@@ -3361,12 +3486,19 @@ def sherpa_many(pieces):
     for a, svr, mr in zip(pieces, sv_results, main_results):
         q_raw = (mr.text or "").strip()
         sec = len(a) / 16000.0
+        alt = ""
         if svr is not None:
-            text, fb = _choose(q_raw, (svr.text or "").strip())
+            sv_raw = (svr.text or "").strip()
+            text, fb = _choose(q_raw, sv_raw)
             lang = _sherpa_lang(svr)
+            if not fb and sv_raw:
+                alt = _clean_sherpa(sv_raw, sec)
         else:
             text, fb, lang = q_raw, False, None
-        outs.append({"text": _clean_sherpa(text, sec), "lp": None, "ns": None, "dropped": 0, "lang": lang, "fb": fb})
+        item = {"text": _clean_sherpa(text, sec), "lp": None, "ns": None, "dropped": 0, "lang": lang, "fb": fb}
+        if alt:
+            item["alt"] = alt
+        outs.append(item)
     return outs
 
 emit({"ready": True, "asr": has_asr, "engine": sherpa_kind or ("whisper" if asr is not None else None), "asrError": asr_err, "emb": emb_model is not None or emb_model2 is not None, "emb2": emb_model2 is not None, "embError": emb_err, "fbank": fbank_impl, "model": model_name})
@@ -3402,6 +3534,28 @@ for line in sys.stdin:
                 emit({"id": rid, "done": True, "lang": lang, "prob": round(sum(votes[lang]) / len(votes[lang]), 3)})
             else:
                 emit({"id": rid, "done": True, "lang": None, "prob": 0})
+            continue
+        if op == "scan":
+            win_sec = float(req.get("winSec") or 1.0)
+            hop_sec = float(req.get("hopSec") or 0.2)
+            want_win = bool(req.get("windows", True))
+            started = time.perf_counter()
+            for k, (s, e) in enumerate(slices):
+                item = {"id": rid, "i": k}
+                try:
+                    a = cut(pcm, s, e)
+                    e1, e2, wins = scan_slice(a, float(s), win_sec, hop_sec, want_win)
+                    item["emb"] = e1
+                    if emb_model2 is not None:
+                        item["emb2"] = e2
+                    if want_win:
+                        item["windows"] = wins
+                except Exception as ex:
+                    item["emb"] = None
+                    item["embError"] = str(ex)[:200]
+                item["ms"] = round((time.perf_counter() - started) * 1000)
+                emit(item)
+            emit({"id": rid, "done": True})
             continue
         want_asr = bool(req.get("asr")) and has_asr
         want_emb = bool(req.get("emb")) and (emb_model is not None or emb_model2 is not None)
@@ -3564,7 +3718,7 @@ var MeetingWorker = class {
   stderrTail = "";
   ready = null;
   start(timeoutMs = 18e4) {
-    return new Promise((resolve3, reject) => {
+    return new Promise((resolve4, reject) => {
       const s = this.spec;
       const scriptFile = ensureWorkerScriptFile();
       const pyFlags = ["-I", "-X", "utf8", "-X", "faulthandler", "-B", "-u"];
@@ -3608,7 +3762,7 @@ var MeetingWorker = class {
             clearTimeout(timer);
             if (msg.ready) {
               this.ready = { asr: !!msg.asr, asrError: msg.asrError, emb: !!msg.emb, embError: msg.embError, fbank: msg.fbank };
-              resolve3(this.ready);
+              resolve4(this.ready);
             } else {
               this.kill();
               const errText = String(msg.error || "");
@@ -3643,7 +3797,7 @@ var MeetingWorker = class {
   }
   /** 发一个请求；onItem 收逐片结果，Promise 在 done 时结束 */
   request(req, onItem, timeoutMs) {
-    return new Promise((resolve3, reject) => {
+    return new Promise((resolve4, reject) => {
       if (!this.alive) {
         reject(new Error("worker exited"));
         return;
@@ -3659,7 +3813,7 @@ var MeetingWorker = class {
           clearTimeout(timer);
           this.handlers.delete(id);
           if (msg.error) reject(new Error(String(msg.error)));
-          else resolve3(msg);
+          else resolve4(msg);
           return;
         }
         onItem(msg);
@@ -3699,13 +3853,14 @@ function makeBatches(slices, maxSec = 90, maxCount = 12) {
   if (cur.length) batches.push(cur);
   return batches;
 }
-async function runSlices(spec, wavPath, slices, o) {
-  if (o.signal?.aborted) throw abortError();
+async function dispatchBatches(spec, slices, opts) {
+  if (opts.signal?.aborted) throw abortError();
+  if (!slices.length) return [];
   const results = Array.from({ length: slices.length }, () => void 0);
-  const batches = makeBatches(slices, 90, o.batchCount || 12);
+  const batches = makeBatches(slices, opts.maxBatchSec, opts.batchCount || 12);
   const queue = batches.map((_, k) => k);
-  const create = o.createWorker || ((s) => new MeetingWorker(s));
-  const n = Math.max(1, Math.min(o.workers, batches.length || 1));
+  const create = opts.createWorker || ((s) => new MeetingWorker(s));
+  const n = Math.max(1, Math.min(opts.workers, batches.length || 1));
   const workers = [];
   let done = 0;
   let aborted = false;
@@ -3713,55 +3868,29 @@ async function runSlices(spec, wavPath, slices, o) {
     aborted = true;
     workers.forEach((w) => w.kill());
   };
-  o.signal?.addEventListener("abort", onAbort, { once: true });
+  opts.signal?.addEventListener("abort", onAbort, { once: true });
   const startWorker = async (idx) => {
     const w = create(spec);
     workers[idx] = w;
     const ready = await w.start();
-    if (o.asr && !ready.asr) {
-      w.kill();
-      const why = String(ready.asrError || "");
-      if (/No module named '(sherpa_onnx|faster_whisper|ctranslate2)'/.test(why)) {
-        throw Object.assign(
-          new Error((0, import_i18n5.t)("\u8BED\u97F3\u8BC6\u522B\u7EC4\u4EF6\u6CA1\u88C5\u597D\uFF08\u6A21\u578B\u6587\u4EF6\u5728\uFF0C\u4F46\u8FD0\u884C\u7EC4\u4EF6\u7F3A\u5931\uFF09\u3002\u8BF7\u5728\u300C\u914D\u7F6E\u5F15\u5BFC \u2192 \u7535\u8111\u914D\u7F6E\u4E0E\u8BED\u97F3\u6A21\u578B\u300D\u91CC\u91CD\u65B0\u4E0B\u8F7D\u63A8\u8350\u7684\u8F6C\u5199\u6A21\u578B\u3002") + `\uFF08${why.slice(0, 120)}\uFF09`),
-          { detail: why }
-        );
-      }
-      if (/model file missing or empty|FileNotFoundError/i.test(why)) {
-        throw Object.assign(
-          new Error((0, import_i18n5.t)("\u8BED\u97F3\u6A21\u578B\u6587\u4EF6\u7F3A\u5931\u6216\u5DF2\u635F\u574F\uFF0C\u8BF7\u5728\u300C\u914D\u7F6E\u5F15\u5BFC \u2192 \u7535\u8111\u914D\u7F6E\u4E0E\u8BED\u97F3\u6A21\u578B\u300D\u91CD\u65B0\u4E0B\u8F7D\u6A21\u578B\u540E\u91CD\u8BD5\u3002") + `\uFF08${why.slice(0, 120)}\uFF09`),
-          { detail: why }
-        );
-      }
-      throw Object.assign(new Error((0, import_i18n5.t)("\u8BED\u97F3\u8BC6\u522B\u6A21\u578B\u6CA1\u80FD\u52A0\u8F7D\uFF1A{p0}", { p0: (why || (0, import_i18n5.t)("\u539F\u56E0\u672A\u77E5")).slice(0, 300) })), { detail: why });
-    }
-    o.onReady?.(ready, idx);
+    opts.onReady(ready, idx, w);
     return w;
   };
   const runBatch = async (w, k) => {
     const ids = batches[k];
-    const audioSec = ids.reduce((s, i) => s + (slices[i].end - slices[i].start), 0);
-    await w.request({
-      op: "run",
-      wav: wavPath,
-      slices: ids.map((i) => [slices[i].start, slices[i].end]),
-      asr: o.asr,
-      emb: o.emb,
-      lang: o.lang || "",
-      prompt: o.prompt || "",
-      beam: o.beam || 1
-    }, (msg) => {
+    const { req, timeoutMs } = opts.makeRequest(ids);
+    await w.request(req, (msg) => {
       const gi = ids[Number(msg.i)];
       if (gi === void 0 || results[gi]) return;
       results[gi] = { ...msg, i: gi };
       done++;
-      o.onProgress?.(done, slices.length);
-    }, Math.max(12e4, audioSec * 6e3));
+      opts.onProgress?.(done, slices.length);
+    }, timeoutMs);
   };
   const attempts = /* @__PURE__ */ new Map();
   let firstError = null;
   try {
-    const loops = Array.from({ length: n }, async (_, idx) => {
+    await Promise.all(Array.from({ length: n }, async (_, idx) => {
       let w = null;
       let consecutive = 0;
       while (!aborted) {
@@ -3786,29 +3915,124 @@ async function runSlices(spec, wavPath, slices, o) {
         }
       }
       w?.kill();
-    });
-    await Promise.all(loops);
+    }));
   } finally {
-    o.signal?.removeEventListener("abort", onAbort);
+    opts.signal?.removeEventListener("abort", onAbort);
     workers.forEach((w) => w?.kill());
   }
-  if (aborted || o.signal?.aborted) throw abortError();
+  if (aborted || opts.signal?.aborted) throw abortError();
   if (results.some((r) => !r)) {
     if (firstError instanceof Error) throw firstError;
     throw new Error((0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8"));
   }
   return results;
 }
-async function detectLanguage(spec, wavPath, sample, createWorker) {
+async function runSlices(spec, wavPath, slices, o) {
+  return dispatchBatches(spec, slices, {
+    workers: o.workers,
+    maxBatchSec: 90,
+    batchCount: o.batchCount,
+    signal: o.signal,
+    onProgress: o.onProgress,
+    createWorker: o.createWorker,
+    onReady: (ready, idx, w) => {
+      if (o.asr && !ready.asr) {
+        w.kill();
+        const why = String(ready.asrError || "");
+        if (/No module named '(sherpa_onnx|faster_whisper|ctranslate2)'/.test(why)) {
+          throw Object.assign(
+            new Error((0, import_i18n5.t)("\u8BED\u97F3\u8BC6\u522B\u7EC4\u4EF6\u6CA1\u88C5\u597D\uFF08\u6A21\u578B\u6587\u4EF6\u5728\uFF0C\u4F46\u8FD0\u884C\u7EC4\u4EF6\u7F3A\u5931\uFF09\u3002\u8BF7\u5728\u300C\u914D\u7F6E\u5F15\u5BFC \u2192 \u7535\u8111\u914D\u7F6E\u4E0E\u8BED\u97F3\u6A21\u578B\u300D\u91CC\u91CD\u65B0\u4E0B\u8F7D\u63A8\u8350\u7684\u8F6C\u5199\u6A21\u578B\u3002") + `\uFF08${why.slice(0, 120)}\uFF09`),
+            { detail: why }
+          );
+        }
+        if (/model file missing or empty|FileNotFoundError/i.test(why)) {
+          throw Object.assign(
+            new Error((0, import_i18n5.t)("\u8BED\u97F3\u6A21\u578B\u6587\u4EF6\u7F3A\u5931\u6216\u5DF2\u635F\u574F\uFF0C\u8BF7\u5728\u300C\u914D\u7F6E\u5F15\u5BFC \u2192 \u7535\u8111\u914D\u7F6E\u4E0E\u8BED\u97F3\u6A21\u578B\u300D\u91CD\u65B0\u4E0B\u8F7D\u6A21\u578B\u540E\u91CD\u8BD5\u3002") + `\uFF08${why.slice(0, 120)}\uFF09`),
+            { detail: why }
+          );
+        }
+        throw Object.assign(new Error((0, import_i18n5.t)("\u8BED\u97F3\u8BC6\u522B\u6A21\u578B\u6CA1\u80FD\u52A0\u8F7D\uFF1A{p0}", { p0: (why || (0, import_i18n5.t)("\u539F\u56E0\u672A\u77E5")).slice(0, 300) })), { detail: why });
+      }
+      o.onReady?.(ready, idx);
+    },
+    makeRequest: (ids) => {
+      const audioSec = ids.reduce((s, i) => s + (slices[i].end - slices[i].start), 0);
+      return {
+        req: {
+          op: "run",
+          wav: wavPath,
+          slices: ids.map((i) => [slices[i].start, slices[i].end]),
+          asr: o.asr,
+          emb: o.emb,
+          lang: o.lang || "",
+          prompt: o.prompt || "",
+          beam: o.beam || 1
+        },
+        timeoutMs: Math.max(12e4, audioSec * 6e3)
+      };
+    }
+  });
+}
+async function scanSlices(spec, wavPath, slices, o) {
+  return dispatchBatches(spec, slices, {
+    workers: o.workers,
+    maxBatchSec: 60,
+    batchCount: o.batchCount,
+    signal: o.signal,
+    onProgress: o.onProgress,
+    createWorker: o.createWorker,
+    onReady: (ready, _idx, w) => {
+      if (!ready.emb) {
+        w.kill();
+        const why = String(ready.embError || "");
+        throw Object.assign(new Error(why || (0, import_i18n5.t)("\u58F0\u7EB9\u6A21\u578B\u672A\u80FD\u52A0\u8F7D")), { detail: why });
+      }
+    },
+    makeRequest: (ids) => {
+      const audioSec = ids.reduce((s, i) => s + (slices[i].end - slices[i].start), 0);
+      return {
+        req: {
+          op: "scan",
+          wav: wavPath,
+          slices: ids.map((i) => [slices[i].start, slices[i].end]),
+          winSec: o.winSec ?? 1,
+          hopSec: o.hopSec ?? 0.2,
+          windows: o.windows ?? true
+        },
+        timeoutMs: Math.max(12e4, audioSec * 4e3)
+      };
+    }
+  });
+}
+async function detectLanguage(spec, wavPath, sample, createWorker, signal) {
+  if (signal?.aborted) throw abortError();
   if (!sample.length) return { lang: null, prob: 0 };
   const w = (createWorker || ((s) => new MeetingWorker(s)))(spec);
+  let rejectAbort;
+  const abortPromise = signal ? new Promise((_, rej) => {
+    rejectAbort = rej;
+  }) : null;
+  const onAbort = () => {
+    w.kill();
+    rejectAbort?.(abortError());
+  };
+  signal?.addEventListener("abort", onAbort, { once: true });
+  const raceAbort = (p) => {
+    if (!abortPromise) return p;
+    p.catch(() => {
+    });
+    return Promise.race([p, abortPromise]);
+  };
   try {
-    const ready = await w.start();
+    const ready = await raceAbort(w.start());
+    if (signal?.aborted) throw abortError();
     if (!ready.asr) return { lang: null, prob: 0 };
-    const msg = await w.request({ op: "detect", wav: wavPath, slices: sample.map((s) => [s.start, s.end]) }, () => {
-    }, 18e4);
+    const msg = await raceAbort(w.request({ op: "detect", wav: wavPath, slices: sample.map((s) => [s.start, s.end]) }, () => {
+    }, 18e4));
+    if (signal?.aborted) throw abortError();
     return { lang: msg?.lang || null, prob: Number(msg?.prob) || 0 };
   } finally {
+    signal?.removeEventListener("abort", onAbort);
     w.kill();
   }
 }
@@ -3928,10 +4152,10 @@ function agglomerate(vectors, weights, stopSim) {
 }
 function diarize(input) {
   const slices = input.slices;
-  const n1 = slices.filter((s) => s.emb && s.emb.length).length;
-  const n2 = slices.filter((s) => s.emb2 && s.emb2.length).length;
+  const okVec = (x) => Array.isArray(x) && x.length > 0 && x.every(Number.isFinite);
+  const n1 = slices.filter((s) => okVec(s.emb)).length;
+  const n2 = slices.filter((s) => okVec(s.emb2)).length;
   const clusterModel = n2 > 0 && n2 >= n1 * 0.9 ? "eres2netv2" : "campplus";
-  const okVec = (x) => Array.isArray(x) && x.length > 0;
   const v1Of = (v) => [v.vector].filter(okVec);
   const v2Of = (v) => [v.vector2].filter(okVec);
   const s1Of = (v) => (v.samples || []).map((s) => s.vector).filter(okVec);
@@ -3948,11 +4172,11 @@ function diarize(input) {
   const pick = (s, m) => m === "eres2netv2" ? s.emb2 : s.emb;
   const units = slices.map((s) => {
     const e = pick(s, clusterModel);
-    return e && e.length ? unit(e) : null;
+    return okVec(e) ? unit(e) : null;
   });
   const matchUnits = matchModel === clusterModel ? units : slices.map((s) => {
     const e = matchModel ? pick(s, matchModel) : null;
-    return e && e.length ? unit(e) : null;
+    return okVec(e) ? unit(e) : null;
   });
   const weightOf = (i) => Math.max(0.1, Math.min(o.maxWeightSec, slices[i].speech || slices[i].end - slices[i].start));
   const durOf = (i) => slices[i].end - slices[i].start;
@@ -3968,6 +4192,19 @@ function diarize(input) {
     groups.push({ members: c });
     for (const i of c) groupOf[i] = gi;
   }
+  const centroidOf = (members, vecs) => {
+    const dim = vecs.find(Boolean)?.length || 192;
+    const sum = new Array(dim).fill(0);
+    let w = 0;
+    for (const i of members) {
+      const u = vecs[i];
+      if (!u) continue;
+      const wt = weightOf(i);
+      for (let k = 0; k < u.length; k++) sum[k] += u[k] * wt;
+      w += wt;
+    }
+    return w > 0 ? unit(sum) : null;
+  };
   const avgSim = (members, v) => {
     let s = 0;
     let w = 0;
@@ -3993,22 +4230,284 @@ function diarize(input) {
     return w > 0 ? s / w : -1;
   };
   const seconds = (g) => g.members.reduce((s, i) => s + durOf(i), 0);
+  if (groups.length) {
+    const initMeans = groups.map((g) => centroidOf(g.members, units));
+    const semi = slices.map((_, i) => i).filter((i) => groupOf[i] < 0 && units[i] && slices[i].speech >= 0.7 && slices[i].speech < o.reliableSec);
+    const unattached = [];
+    for (const i of semi) {
+      const u = units[i];
+      let b1 = -1;
+      let s1 = -Infinity;
+      let s2 = -Infinity;
+      for (let gi = 0; gi < groups.length; gi++) {
+        const m = initMeans[gi];
+        if (!m) continue;
+        const sc = dot(u, m);
+        if (sc > s1) {
+          s2 = s1;
+          s1 = sc;
+          b1 = gi;
+        } else if (sc > s2) s2 = sc;
+      }
+      if (b1 >= 0 && s1 >= o.clusterSim && s1 - (Number.isFinite(s2) ? s2 : -1) >= 0.08) {
+        groupOf[i] = b1;
+        groups[b1].members.push(i);
+      } else if (slices[i].speech >= 0.75) {
+        unattached.push(i);
+      }
+    }
+    if (unattached.length >= 2) {
+      const subCl = agglomerate(unattached.map((i) => units[i]), unattached.map(weightOf), Math.max(o.clusterSim + 0.04, 0.62)).map((c) => c.map((k) => unattached[k]));
+      for (const c of subCl) {
+        if (c.length < 2) continue;
+        let intS = 0;
+        let intN = 0;
+        for (let a = 0; a < c.length; a++) for (let b = a + 1; b < c.length; b++) {
+          intS += dot(units[c[a]], units[c[b]]);
+          intN++;
+        }
+        const internalSim = intN > 0 ? intS / intN : 0;
+        const bestExisting = Math.max(...groups.map((g) => groupSim(c, g.members)));
+        if (internalSim >= 0.62 && internalSim - bestExisting >= 0.14) {
+          const gi = groups.length;
+          groups.push({ members: c });
+          for (const i of c) groupOf[i] = gi;
+        }
+      }
+    }
+  }
+  if (groups.length >= 2) {
+    const cMeans = groups.map((g) => centroidOf(g.members, units));
+    for (let i = 0; i < slices.length; i++) {
+      const own = groupOf[i];
+      const u = units[i];
+      if (own < 0 || !u || groups[own].members.length <= 1) continue;
+      const ownM = cMeans[own];
+      if (!ownM) continue;
+      const ownS = dot(u, ownM);
+      let bestG = own;
+      let bestS = ownS;
+      for (let gi = 0; gi < groups.length; gi++) {
+        if (gi === own || !cMeans[gi]) continue;
+        const sc = dot(u, cMeans[gi]);
+        if (sc > bestS) {
+          bestS = sc;
+          bestG = gi;
+        }
+      }
+      if (bestG !== own && bestS >= 0.55 && bestS - ownS >= 0.14) {
+        groups[own].members = groups[own].members.filter((x) => x !== i);
+        groups[bestG].members.push(i);
+        groupOf[i] = bestG;
+      }
+    }
+  }
+  const dead = /* @__PURE__ */ new Set();
+  const centMergeMin = Math.max(0.78, o.clusterSim + 0.2);
+  const avgLinkFloor = Math.max(0.45, o.clusterSim - 0.13);
+  for (; ; ) {
+    const active = groups.map((_, gi) => gi).filter((gi) => !dead.has(gi) && groups[gi].members.length > 0);
+    if (active.length < 2) break;
+    const cents = /* @__PURE__ */ new Map();
+    for (const gi of active) {
+      const c = centroidOf(groups[gi].members, units);
+      if (c) cents.set(gi, c);
+    }
+    let bi = -1;
+    let bj = -1;
+    let bestCS = -Infinity;
+    for (let a = 0; a < active.length; a++) {
+      for (let b = a + 1; b < active.length; b++) {
+        const ga = active[a];
+        const gb = active[b];
+        const ca = cents.get(ga);
+        const cb = cents.get(gb);
+        if (!ca || !cb) continue;
+        const cs = dot(ca, cb);
+        if (cs >= centMergeMin && cs > bestCS) {
+          const gs = groupSim(groups[ga].members, groups[gb].members);
+          if (gs >= avgLinkFloor) {
+            bestCS = cs;
+            bi = ga;
+            bj = gb;
+          }
+        }
+      }
+    }
+    if (bi < 0) break;
+    const [keep, drop] = seconds(groups[bi]) >= seconds(groups[bj]) ? [bi, bj] : [bj, bi];
+    for (const idx of groups[drop].members) groupOf[idx] = keep;
+    groups[keep].members.push(...groups[drop].members);
+    groups[drop].members = [];
+    dead.add(drop);
+  }
+  const totalSec = slices.reduce((s, x) => s + (x.end - x.start), 0);
+  const minSpeakerSec = Math.min(o.minSpeakerSec, Math.max(3, totalSec * 5e-3));
+  if (vps.length && o.matchMargin > 0) {
+    const splitThresh = Math.max(0.7, threshold + 0.15);
+    for (const vp of vps) {
+      const vpVec = vp.base[0];
+      const activeIdxs = groups.map((_, gi) => gi).filter((gi) => !dead.has(gi) && groups[gi].members.length > 0);
+      const ownsCluster = activeIdxs.some((gi) => {
+        const s = avgSim(groups[gi].members, vpVec);
+        if (s < threshold + 0.1) return false;
+        const bestOther = vps.filter((q) => q.personId !== vp.personId).reduce((m, q) => Math.max(m, avgSim(groups[gi].members, q.base[0])), -Infinity);
+        return !Number.isFinite(bestOther) || s - bestOther >= o.matchMargin;
+      });
+      if (ownsCluster) continue;
+      for (const gi of activeIdxs) {
+        const g = groups[gi];
+        if (g.members.length < 4) continue;
+        const gCent = centroidOf(g.members, matchUnits);
+        if (!gCent) continue;
+        const trapped = [];
+        for (const idx of g.members) {
+          const u = matchUnits[idx];
+          if (!u || slices[idx].speech < o.reliableSec) continue;
+          const sVp = dot(u, vpVec);
+          if (sVp < splitThresh || sVp < dot(u, gCent) - 0.02) continue;
+          const bestOtherVp = vps.filter((q) => q.personId !== vp.personId).reduce((m, q) => Math.max(m, dot(u, q.base[0])), -Infinity);
+          if (Number.isFinite(bestOtherVp) && sVp - bestOtherVp < Math.max(0.12, o.matchMargin - 0.03)) continue;
+          trapped.push(idx);
+        }
+        const rem = g.members.filter((idx) => !trapped.includes(idx));
+        const trappedSpeech = trapped.reduce((s, i) => s + slices[i].speech, 0);
+        if (trapped.length < 1 || trappedSpeech < 4 || rem.length < 2) continue;
+        const cTrapped = centroidOf(trapped, matchUnits);
+        const cRem = centroidOf(rem, matchUnits);
+        if (!cTrapped || !cRem) continue;
+        const sTrap = dot(cTrapped, vpVec);
+        const sRem = dot(cRem, vpVec);
+        if (sTrap >= splitThresh + 0.02 && sTrap - sRem >= 0.22 && dot(cTrapped, cRem) < 0.78) {
+          g.members = rem;
+          const newGi = groups.length;
+          groups.push({ members: trapped });
+          for (const idx of trapped) groupOf[idx] = newGi;
+          break;
+        }
+      }
+    }
+  }
+  const roomContextOf = (allLive) => {
+    const gCentMap = /* @__PURE__ */ new Map();
+    for (const g of allLive) gCentMap.set(g, centroidOf(g.members, matchUnits));
+    const majorGroups = allLive.filter((g) => gCentMap.get(g) && seconds(g) >= minSpeakerSec);
+    const realGroups = majorGroups.length >= 2 ? majorGroups : allLive.filter((g) => gCentMap.get(g) && (seconds(g) >= minSpeakerSec || g.members.length >= 2));
+    const cohortGroups = realGroups.length >= 2 ? realGroups : allLive.filter((g) => gCentMap.get(g));
+    const uniqCents = [];
+    for (const g of cohortGroups) {
+      const c = gCentMap.get(g);
+      if (!uniqCents.some((u) => dot(u, c) >= 0.8)) uniqCents.push(c);
+    }
+    let roomMean = null;
+    if (uniqCents.length >= 3) {
+      const dim = uniqCents[0].length;
+      const m = new Array(dim).fill(0);
+      for (const c of uniqCents) for (let k = 0; k < dim; k++) m[k] += c[k] / uniqCents.length;
+      roomMean = m;
+    }
+    return { gCentMap, cohortGroups, uniqCents, roomMean };
+  };
   const matchWith = (useExtra, only) => {
     const hits = /* @__PURE__ */ new Map();
-    for (const g of only) {
-      const scores = vps.map((vp) => ({ personId: vp.personId, score: Math.max(...(useExtra ? [...vp.base, ...vp.extra] : vp.base).map((x) => avgSim(g.members, x))) })).filter((x) => Number.isFinite(x.score)).sort((a, b) => b.score - a.score);
-      const best = scores[0];
-      const second = scores[1]?.score ?? -Infinity;
-      if (best && best.score >= threshold && best.score - second >= o.matchMargin) {
-        hits.set(g, { personId: best.personId, score: best.score, lead: Number.isFinite(second) ? best.score - second : 0 });
+    if (!vps.length || !only.length) return hits;
+    const allLive = groups.filter((g, gi) => !dead.has(gi) && g.members.length > 0);
+    const { gCentMap, cohortGroups, roomMean } = roomContextOf(allLive);
+    const scoreOf = (g, vp) => {
+      const refs = useExtra ? [...vp.base, ...vp.extra] : vp.base;
+      const gCent = gCentMap.get(g);
+      const avg = Math.max(...refs.map((x) => avgSim(g.members, x)));
+      const cent = gCent ? Math.max(...refs.map((x) => dot(gCent, x))) : avg;
+      let cSub = -Infinity;
+      if (gCent && roomMean) {
+        const diff = gCent.map((v, k) => v - roomMean[k]);
+        const dn = norm(diff);
+        if (dn > 1e-6) {
+          const cu = diff.map((v) => v / dn);
+          cSub = Math.max(...refs.map((x) => dot(cu, x)));
+        }
       }
+      return { avg, cent, cSub };
+    };
+    const mat = /* @__PURE__ */ new Map();
+    for (const g of allLive) {
+      const m = /* @__PURE__ */ new Map();
+      for (const vp of vps) m.set(vp.personId, scoreOf(g, vp));
+      mat.set(g, m);
+    }
+    const guardsEnabled = o.matchMargin > 0 && o.duplicateGap <= 1;
+    const evalPass = (candidates, claimed) => {
+      const passHits = /* @__PURE__ */ new Map();
+      for (const g of candidates) {
+        if (!g.members.length) continue;
+        const gCent = gCentMap.get(g);
+        const isTinySingle = g.members.length === 1 && seconds(g) < minSpeakerSec && cohortGroups.length >= 2;
+        const rowAll = vps.map((vp) => ({ personId: vp.personId, ...mat.get(g).get(vp.personId) })).filter((x) => Number.isFinite(x.avg));
+        const row = claimed.size ? rowAll.filter((x) => {
+          const cl = claimed.get(x.personId);
+          if (!cl) return true;
+          const clCent = gCentMap.get(cl.g);
+          if (gCent && clCent && dot(gCent, clCent) >= 0.75) return true;
+          return cl.cent < x.cent + 0.15;
+        }) : rowAll;
+        if (!row.length) continue;
+        row.sort((a, b) => b.cent - a.cent || b.avg - a.avg);
+        const rowByAvg = row.slice().sort((a, b) => b.avg - a.avg);
+        const best = rowByAvg[0].avg >= threshold ? rowByAvg[0] : row[0];
+        const second = row.find((x) => x.personId !== best.personId);
+        const secondByAvg = rowByAvg.find((x) => x.personId !== best.personId);
+        const avgLead = secondByAvg ? best.avg - secondByAvg.avg : 0;
+        const centLead = second ? best.cent - second.cent : 0;
+        const rawOther = rowAll.filter((x) => x.personId !== best.personId).sort((a, b) => b.avg - a.avg)[0];
+        if (claimed.size && rawOther && best.avg - rawOther.avg < 0.08) continue;
+        const otherClusters = cohortGroups.filter((og) => {
+          if (og === g) return false;
+          const oc = gCentMap.get(og);
+          if (gCent && oc && dot(gCent, oc) >= 0.8) return false;
+          return true;
+        });
+        const otherCents = otherClusters.map((og) => mat.get(og).get(best.personId).cent);
+        const nOther = otherCents.length;
+        const hasCol = nOther > 0;
+        const bestOtherCent = hasCol ? Math.max(...otherCents) : -Infinity;
+        const meanOtherCent = hasCol ? otherCents.reduce((a, b) => a + b, 0) / nOther : -Infinity;
+        const colLead = hasCol ? best.cent - bestOtherCent : Infinity;
+        const colMeanGap = hasCol ? best.cent - meanOtherCent : Infinity;
+        const hasRoom = roomMean !== null && Number.isFinite(best.cSub);
+        const strongRowBypass = !!secondByAvg && avgLead >= o.duplicateKeepMargin;
+        const highCentPass = !isTinySingle && best.cent >= threshold + 0.18 && colLead >= 0.08 && (!hasRoom || best.cSub >= 0.18);
+        const colGuardStandard = !guardsEnabled || strongRowBypass || !hasCol || !isTinySingle && best.avg >= threshold + 0.15 || colLead >= 0.12 || highCentPass;
+        const roomGuardStandard = !guardsEnabled || strongRowBypass || !hasRoom || !isTinySingle && best.avg >= threshold + 0.15 || best.cSub >= 0.25 || highCentPass;
+        const passStandard = best.avg >= threshold && (!secondByAvg || avgLead >= o.matchMargin) && colGuardStandard && roomGuardStandard;
+        const strongRowNoise = !!second && avgLead >= Math.max(0.2, o.matchMargin + 0.05) && centLead >= Math.max(0.22, o.matchMargin + 0.07) && (!hasCol || colLead >= 0.08);
+        const strongColNoise = !second && hasCol && colLead >= 0.08 && (hasRoom ? best.cSub >= 0.255 : colMeanGap >= 0.2);
+        const passCentroidNoise = !passStandard && g.members.length >= 2 && best.avg >= threshold - 0.08 && best.cent >= threshold && (strongRowNoise || strongColNoise);
+        const passCrossDeviceMulti = !passStandard && !passCentroidNoise && !isTinySingle && threshold <= 0.7 && nOther >= 2 && best.cent >= threshold - 0.1 && best.avg >= threshold - 0.15 && colLead >= 0.18 && colMeanGap >= 0.22 && (!hasRoom || best.cSub >= 0.26) && (!second || centLead >= Math.max(0.2, o.matchMargin + 0.05) && avgLead >= o.matchMargin);
+        if (passStandard || passCentroidNoise || passCrossDeviceMulti) {
+          const reported = passStandard ? best.avg : Math.min(best.cent, threshold + 0.02);
+          passHits.set(g, { personId: best.personId, score: reported, lead: Math.max(avgLead, centLead), cent: best.cent });
+        }
+      }
+      return passHits;
+    };
+    const p1 = evalPass(only, /* @__PURE__ */ new Map());
+    for (const [g, h] of p1) hits.set(g, h);
+    if (p1.size > 0 && p1.size < only.length && vps.length >= 2) {
+      const claimed = /* @__PURE__ */ new Map();
+      for (const [g, h] of p1) {
+        const prev = claimed.get(h.personId);
+        if (!prev || h.cent > prev.cent) claimed.set(h.personId, { g, cent: h.cent });
+      }
+      const p2 = evalPass(only.filter((g) => !hits.has(g)), claimed);
+      for (const [g, h] of p2) hits.set(g, h);
     }
     return hits;
   };
   if (vps.length) {
-    const hits = matchWith(false, groups);
+    const liveGroups = groups.filter((_, gi) => !dead.has(gi) && groups[gi].members.length > 0);
+    const hits = matchWith(false, liveGroups);
     if (vps.some((vp) => vp.extra.length)) {
-      for (const [g, h] of matchWith(true, groups.filter((g2) => !hits.has(g2)))) hits.set(g, h);
+      for (const [g, h] of matchWith(true, liveGroups.filter((g2) => !hits.has(g2)))) hits.set(g, h);
     }
     const top = /* @__PURE__ */ new Map();
     for (const h of hits.values()) top.set(h.personId, Math.max(top.get(h.personId) ?? -Infinity, h.score));
@@ -4017,11 +4516,46 @@ function diarize(input) {
       g.personId = h.personId;
       g.score = Math.round(h.score * 1e3) / 1e3;
     }
+    const matchedPeople = new Set(groups.filter((g) => g.personId).map((g) => g.personId));
+    if (vps.some((vp) => !matchedPeople.has(vp.personId))) {
+      const { uniqCents, roomMean } = roomContextOf(liveGroups);
+      const vpById = new Map(vps.map((vp) => [vp.personId, vp]));
+      const guardsEnabled = o.matchMargin > 0 && o.duplicateGap <= 1;
+      const byMissing = /* @__PURE__ */ new Map();
+      for (let i = 0; i < slices.length; i++) {
+        if (groupOf[i] >= 0 || !matchUnits[i] || slices[i].speech < 0.7) continue;
+        const u = matchUnits[i];
+        const sc = vps.map((vp2) => ({ personId: vp2.personId, score: Math.max(...vp2.base.map((x) => dot(u, x))) })).sort((a, b) => b.score - a.score);
+        const best = sc[0];
+        const second = sc[1];
+        if (!best || matchedPeople.has(best.personId)) continue;
+        if (best.score < threshold + 0.05) continue;
+        if (second && best.score - second.score < o.matchMargin + 0.03) continue;
+        const vp = vpById.get(best.personId);
+        if (guardsEnabled && uniqCents.length) {
+          const maxOther = Math.max(...uniqCents.map((c) => Math.max(...vp.base.map((x) => dot(c, x)))));
+          if (best.score - maxOther < 0.08) continue;
+        }
+        if (guardsEnabled && roomMean) {
+          const diff = u.map((v, k) => v - roomMean[k]);
+          const dn = norm(diff);
+          const cSub = dn > 1e-6 ? Math.max(...vp.base.map((x) => dot(diff.map((v) => v / dn), x))) : -Infinity;
+          if (cSub < 0.25) continue;
+        }
+        const entry = byMissing.get(best.personId) || { idxs: [], scores: [] };
+        entry.idxs.push(i);
+        entry.scores.push(best.score);
+        byMissing.set(best.personId, entry);
+      }
+      for (const [personId, entry] of byMissing) {
+        const gi = groups.length;
+        const avgSc = entry.scores.reduce((a, b) => a + b, 0) / entry.scores.length;
+        groups.push({ personId, members: entry.idxs, score: Math.round(avgSc * 1e3) / 1e3 });
+        for (const i of entry.idxs) groupOf[i] = gi;
+      }
+    }
   }
-  const totalSec = slices.reduce((s, x) => s + (x.end - x.start), 0);
-  const minSpeakerSec = Math.min(o.minSpeakerSec, Math.max(3, totalSec * 5e-3));
-  const dead = /* @__PURE__ */ new Set();
-  const smallOrder = groups.map((g, gi) => gi).filter((gi) => !groups[gi].personId && seconds(groups[gi]) < minSpeakerSec).sort((a, b) => seconds(groups[a]) - seconds(groups[b]));
+  const smallOrder = groups.map((g, gi) => gi).filter((gi) => !dead.has(gi) && groups[gi].members.length > 0 && !groups[gi].personId && seconds(groups[gi]) < minSpeakerSec).sort((a, b) => seconds(groups[a]) - seconds(groups[b]));
   for (const gi of smallOrder) {
     let target = -1;
     let bs = -Infinity;
@@ -4061,56 +4595,70 @@ function diarize(input) {
     groups.push({ members: [] });
   }
   const means = /* @__PURE__ */ new Map();
-  const dim = units.find(Boolean)?.length || 192;
-  for (const { g, gi } of live()) {
-    const sum = new Array(dim).fill(0);
-    let w = 0;
-    for (const i of g.members) {
-      const u = units[i];
-      if (!u) continue;
-      const wt = weightOf(i);
-      for (let k = 0; k < u.length; k++) sum[k] += u[k] * wt;
-      w += wt;
-    }
-    means.set(gi, w > 0 ? unit(sum) : null);
-  }
-  const neighborGroup = (i) => {
-    for (let d = 1; d < slices.length; d++) {
-      const p = i - d;
-      const q = i + d;
-      const gp = p >= 0 ? groupOf[p] : -1;
-      const gq = q < slices.length ? groupOf[q] : -1;
-      if (gp >= 0 && gq >= 0) {
-        const dp = slices[i].start - slices[p].end;
-        const dq = slices[q].start - slices[i].end;
-        return dp <= dq ? gp : gq;
+  for (const { g, gi } of live()) means.set(gi, centroidOf(g.members, units));
+  const vpByPerson = matchModel === clusterModel ? new Map(vps.map((v) => [v.personId, v.base[0]])) : /* @__PURE__ */ new Map();
+  const scoreGroup = (u, gi) => {
+    const m = means.get(gi);
+    let s = m ? dot(u, m) : -Infinity;
+    const pid = groups[gi]?.personId;
+    const vp = pid ? vpByPerson.get(pid) : void 0;
+    if (vp) s = Math.max(s, dot(u, vp));
+    const mems = groups[gi]?.members || [];
+    if (mems.length >= 2) {
+      let bestM = -Infinity;
+      for (const j of mems) {
+        const uj = units[j];
+        if (!uj || slices[j].speech < 0.7) continue;
+        const d = dot(u, uj);
+        if (d > bestM) bestM = d;
       }
-      if (gp >= 0) return gp;
-      if (gq >= 0) return gq;
-      if (p < 0 && q >= slices.length) break;
+      if (bestM > -Infinity) s = Math.max(s, 0.55 * s + 0.45 * bestM);
     }
-    return -1;
+    return s;
   };
-  const pending = slices.map((_, i) => i).filter((i) => groupOf[i] < 0);
+  const neighborInfo = (i) => {
+    let gp = -1;
+    let gq = -1;
+    let dp = Infinity;
+    let dq = Infinity;
+    for (let d = 1; d < slices.length; d++) {
+      if (gp < 0 && i - d >= 0 && groupOf[i - d] >= 0) {
+        gp = groupOf[i - d];
+        dp = slices[i].start - slices[i - d].end;
+      }
+      if (gq < 0 && i + d < slices.length && groupOf[i + d] >= 0) {
+        gq = groupOf[i + d];
+        dq = slices[i + d].start - slices[i].end;
+      }
+      if (gp >= 0 && gq >= 0) break;
+    }
+    if (gp >= 0 && gq >= 0) return { nb: dp <= dq ? gp : gq, flankedSame: gp === gq, minGap: Math.min(dp, dq) };
+    if (gp >= 0) return { nb: gp, flankedSame: false, minGap: dp };
+    if (gq >= 0) return { nb: gq, flankedSame: false, minGap: dq };
+    return { nb: -1, flankedSame: false, minGap: Infinity };
+  };
+  const pending = slices.map((_, i) => i).filter((i) => groupOf[i] < 0).sort((a, b) => slices[b].speech - slices[a].speech);
   for (const i of pending) {
     const u = units[i];
-    const nb = neighborGroup(i);
+    const { nb, flankedSame, minGap } = neighborInfo(i);
     let pick2 = nb;
     if (u) {
       let bg = -1;
       let bs = -Infinity;
-      for (const [gi, m] of means) {
-        if (!m) continue;
-        const s = dot(u, m);
+      for (const { gi } of live()) {
+        const s = scoreGroup(u, gi);
         if (s > bs) {
           bs = s;
           bg = gi;
         }
       }
       if (bg >= 0) {
-        const nm = nb >= 0 ? means.get(nb) : null;
-        const nbScore = nm ? dot(u, nm) : -Infinity;
-        pick2 = nb >= 0 && nbScore >= bs - o.neighborSlack ? nb : bg;
+        const nbScore = nb >= 0 ? scoreGroup(u, nb) : -Infinity;
+        let slack = o.neighborSlack;
+        if (slices[i].speech >= 0.6 && bs >= 0.35) {
+          slack = !flankedSame ? Math.min(slack, 0.04) : minGap >= 0.15 ? Math.min(slack, 0.05) : Math.min(slack, 0.06);
+        }
+        pick2 = nb >= 0 && nbScore >= bs - slack ? nb : bg;
       }
     }
     if (pick2 < 0) {
@@ -4118,6 +4666,7 @@ function diarize(input) {
       pick2 = l.length ? l.sort((a, b) => seconds(b.g) - seconds(a.g))[0].gi : groups.length - 1;
     }
     groupOf[i] = pick2;
+    if (slices[i].speech >= 0.7 && units[i]) groups[pick2].members.push(i);
   }
   for (const g of groups) g.members = [];
   groupOf.forEach((gi, i) => {
@@ -4157,6 +4706,388 @@ function diarize(input) {
     return slot;
   });
   return { labels: Array.from(groupOf, (gi) => labelOf.get(gi) || "S1"), speakers, model: { cluster: clusterModel, match: matchModel } };
+}
+
+// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/segment.ts
+function round32(x) {
+  return Math.round(x * 1e3) / 1e3;
+}
+function unit2(v) {
+  let s = 0;
+  for (let i = 0; i < v.length; i++) s += v[i] * v[i];
+  const n = Math.sqrt(s);
+  return n > 1e-12 ? Array.from(v, (x) => x / n) : Array.from(v);
+}
+function meanVec(vecs) {
+  const d = vecs[0].length;
+  const out = new Array(d).fill(0);
+  for (const v of vecs) for (let k = 0; k < d; k++) out[k] += v[k];
+  return unit2(out);
+}
+function speechSecIn(mask, s, e, hopSec = 0.01) {
+  const f0 = Math.max(0, Math.round(s / hopSec));
+  const f1 = Math.min(mask.length, Math.round(e / hopSec));
+  let sp = 0;
+  for (let f = f0; f < f1; f++) sp += mask[f];
+  return round32(sp * hopSec);
+}
+function snapToAcousticValley(t, minT, maxT, db, mask, hopSec = 0.01, searchSec = 0.45) {
+  const lo = Math.max(Math.round(minT / hopSec), Math.round((t - searchSec) / hopSec));
+  const hi = Math.min(Math.round(maxT / hopSec), Math.round((t + searchSec) / hopSec));
+  if (lo >= hi) return round32(t);
+  let bestGapScore = -Infinity;
+  let bestGapMid = -1;
+  let i = lo;
+  while (i < hi) {
+    if (mask[i]) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < hi && !mask[j]) j++;
+    const dur = (j - i) * hopSec;
+    if (dur >= 0.08) {
+      const mid = (i + j) / 2 * hopSec;
+      const score = dur * 4 - Math.abs(mid - t);
+      if (score > bestGapScore) {
+        bestGapScore = score;
+        bestGapMid = mid;
+      }
+    }
+    i = j;
+  }
+  if (bestGapMid >= 0) return round32(bestGapMid);
+  let bestF = Math.round(t / hopSec);
+  let bestCost = Infinity;
+  for (let f = lo; f < hi; f++) {
+    const e = ((db[f - 2] ?? db[f]) + (db[f - 1] ?? db[f]) + db[f] + (db[f + 1] ?? db[f]) + (db[f + 2] ?? db[f])) / 5;
+    const cost = e + Math.abs(f * hopSec - t) * 12;
+    if (cost < bestCost) {
+      bestCost = cost;
+      bestF = f;
+    }
+  }
+  return round32(bestF * hopSec);
+}
+function applyCutsTrimmed(slice, cuts, mask, minSubSpeech = 0.25, hopSec = 0.01, padSec = 0.08) {
+  if (!cuts.length) return [slice];
+  const sorted = cuts.slice().sort((a, b) => a - b);
+  const rawBounds = [slice.start, ...sorted, slice.end];
+  const merged = [];
+  for (let i = 0; i < rawBounds.length - 1; i++) {
+    const s = rawBounds[i];
+    const e = rawBounds[i + 1];
+    const sp = speechSecIn(mask, s, e, hopSec);
+    if (sp < minSubSpeech && merged.length) {
+      merged[merged.length - 1].e = e;
+      merged[merged.length - 1].sp = speechSecIn(mask, merged[merged.length - 1].s, e, hopSec);
+    } else if (sp >= minSubSpeech) {
+      merged.push({ s, e, sp });
+    }
+  }
+  if (merged.length <= 1) return [slice];
+  const voiced = merged.map((m) => {
+    const f0 = Math.max(0, Math.round(m.s / hopSec));
+    const f1 = Math.min(mask.length, Math.round(m.e / hopSec));
+    let vs = f0;
+    let ve = f1;
+    while (vs < ve && !mask[vs]) vs++;
+    while (ve > vs && !mask[ve - 1]) ve--;
+    return ve <= vs ? { s: f0, e: f1 } : { s: vs, e: ve };
+  });
+  const padF = Math.round(padSec / hopSec);
+  const sliceStartF = Math.round(slice.start / hopSec);
+  const sliceEndF = Math.round(slice.end / hopSec);
+  return voiced.map((v, k) => {
+    const prevEnd = k > 0 ? voiced[k - 1].e : sliceStartF;
+    const nextStart = k < voiced.length - 1 ? voiced[k + 1].s : sliceEndF;
+    const padL = k === 0 ? Math.max(0, v.s - sliceStartF) : Math.min(padF, Math.floor((v.s - prevEnd) / 2));
+    const padR = k === voiced.length - 1 ? Math.max(0, sliceEndF - v.e) : Math.min(padF, Math.floor((nextStart - v.e) / 2));
+    const s = round32((v.s - Math.max(0, padL)) * hopSec);
+    const e = round32((v.e + Math.max(0, padR)) * hopSec);
+    return { start: s, end: e, speech: speechSecIn(mask, s, e, hopSec) };
+  });
+}
+function findLocalSpeakerCuts(slice, windows, db, mask, opts = {}) {
+  const winSec = opts.winSec ?? 1;
+  const hopSec = opts.hopSec ?? 0.2;
+  const minSubDur = opts.minSubDur ?? 0.5;
+  const winOff = Math.max(1, Math.round(winSec / hopSec));
+  if (windows.length <= winOff + 1) return [];
+  const spFrac = (w) => speechSecIn(mask, w.s, w.e) / Math.max(0.1, w.e - w.s);
+  const adjSims = [];
+  const curve = [];
+  for (let k = 0; k + winOff < windows.length; k++) {
+    const L = windows[k];
+    const R = windows[k + winOff];
+    if (spFrac(L) < 0.25 || spFrac(R) < 0.25) continue;
+    const s = dot(L.emb, R.emb);
+    adjSims.push(s);
+    curve.push({ t: (L.e + R.s) / 2, sim: s });
+  }
+  if (curve.length < 2) return [];
+  const sortedAdj = adjSims.slice().sort((a, b) => a - b);
+  const sliceCohesion = sortedAdj[Math.min(sortedAdj.length - 1, Math.floor(sortedAdj.length * 0.75))];
+  const cuts = [];
+  const addCut = (t) => {
+    const snapped = snapToAcousticValley(t, slice.start + minSubDur, slice.end - minSubDur, db, mask);
+    if (snapped - slice.start < minSubDur || slice.end - snapped < minSubDur) return;
+    if (cuts.some((x) => Math.abs(x - snapped) < minSubDur)) return;
+    cuts.push(snapped);
+  };
+  const simCeiling = Math.min(0.38, Math.max(0.22, sliceCohesion - 0.17));
+  const candidates = curve.filter((p, idx) => {
+    const nearEdge = p.t - slice.start < 1.3 || slice.end - p.t < 1.3;
+    const lim = nearEdge ? Math.min(0.24, simCeiling - 0.08) : simCeiling;
+    if (p.sim >= lim) return false;
+    const prev = idx > 0 ? curve[idx - 1].sim : Infinity;
+    const next = idx < curve.length - 1 ? curve[idx + 1].sim : Infinity;
+    return p.sim <= prev && p.sim <= next;
+  }).sort((a, b) => a.sim - b.sim);
+  for (const c of candidates) {
+    const leftWs = windows.filter((w) => w.e <= c.t + 0.15 && w.s >= c.t - 3 && spFrac(w) >= 0.25);
+    const rightWs = windows.filter((w) => w.s >= c.t - 0.15 && w.e <= c.t + 3 && spFrac(w) >= 0.25);
+    if (!leftWs.length || !rightWs.length) continue;
+    const cross = dot(meanVec(leftWs.map((w) => w.emb)), meanVec(rightWs.map((w) => w.emb)));
+    if (cross >= Math.min(0.55, sliceCohesion - 0.08)) continue;
+    addCut(c.t);
+  }
+  if (windows.length >= 8) {
+    const minOff = Math.round(1.4 / hopSec);
+    const maxOff = Math.round(3.6 / hopSec);
+    const anomaly = new Array(windows.length).fill(false);
+    for (let k2 = minOff; k2 < windows.length - minOff; k2++) {
+      if (spFrac(windows[k2]) < 0.25) continue;
+      const lFlank = [];
+      const rFlank = [];
+      for (let d = minOff; d <= maxOff; d++) {
+        if (k2 - d >= 0 && spFrac(windows[k2 - d]) >= 0.25) lFlank.push(windows[k2 - d].emb);
+        if (k2 + d < windows.length && spFrac(windows[k2 + d]) >= 0.25) rFlank.push(windows[k2 + d].emb);
+      }
+      if (!lFlank.length || !rFlank.length) continue;
+      const lM = meanVec(lFlank);
+      const rM = meanVec(rFlank);
+      const flankSim = dot(lM, rM);
+      if (flankSim < 0.5) continue;
+      const maxToFlank = Math.max(dot(windows[k2].emb, lM), dot(windows[k2].emb, rM));
+      if (maxToFlank < Math.min(0.48, flankSim - 0.22)) anomaly[k2] = true;
+    }
+    let k = 0;
+    while (k < anomaly.length) {
+      if (!anomaly[k]) {
+        k++;
+        continue;
+      }
+      let j = k;
+      while (j < anomaly.length && anomaly[j]) j++;
+      const entryT = windows[k].s;
+      const exitT = windows[j - 1].e;
+      if (exitT - entryT <= 3.5) {
+        addCut(entryT);
+        addCut(exitT);
+      }
+      k = j;
+    }
+  }
+  return cuts.sort((a, b) => a - b);
+}
+function findViterbiSpeakerCuts(slice, windows, prototypes, db, mask, opts = {}) {
+  const K = prototypes.length;
+  if (K < 2) return [];
+  const switchPenalty = opts.switchPenalty ?? 0.34;
+  const minGain = opts.minGain ?? 0.12;
+  const minSegDur = opts.minSegDur ?? 0.5;
+  const spFrac = (w) => speechSecIn(mask, w.s, w.e) / Math.max(0.1, w.e - w.s);
+  const ws = windows.filter((w) => w.e > slice.start + 0.05 && w.s < slice.end - 0.05 && spFrac(w) >= 0.2);
+  if (ws.length < 3) return [];
+  const T = ws.length;
+  const dp = Array.from({ length: T }, () => new Array(K).fill(-Infinity));
+  const ptr = Array.from({ length: T }, () => new Array(K).fill(0));
+  const emit = (t, k) => dot(ws[t].emb, prototypes[k]) * (0.4 + 0.6 * spFrac(ws[t]));
+  for (let k = 0; k < K; k++) dp[0][k] = emit(0, k);
+  for (let t = 1; t < T; t++) {
+    for (let k = 0; k < K; k++) {
+      let bestPrev = 0;
+      let bestVal = -Infinity;
+      for (let p = 0; p < K; p++) {
+        const v = dp[t - 1][p] - (p === k ? 0 : switchPenalty);
+        if (v > bestVal) {
+          bestVal = v;
+          bestPrev = p;
+        }
+      }
+      dp[t][k] = bestVal + emit(t, k);
+      ptr[t][k] = bestPrev;
+    }
+  }
+  let bestEnd = 0;
+  for (let k = 1; k < K; k++) if (dp[T - 1][k] > dp[T - 1][bestEnd]) bestEnd = k;
+  const path = new Array(T);
+  path[T - 1] = bestEnd;
+  for (let t = T - 2; t >= 0; t--) path[t] = ptr[t + 1][path[t + 1]];
+  const runs = [];
+  for (let t = 0; t < T; t++) {
+    if (!runs.length || runs[runs.length - 1].state !== path[t]) runs.push({ state: path[t], from: t, to: t });
+    else runs[runs.length - 1].to = t;
+  }
+  if (runs.length <= 1) return [];
+  const cuts = [];
+  for (let r = 0; r < runs.length - 1; r++) {
+    const leftRun = runs[r];
+    const rightRun = runs[r + 1];
+    const midT = (ws[leftRun.to].s + ws[leftRun.to].e + ws[rightRun.from].s + ws[rightRun.from].e) / 4;
+    let lGain = 0;
+    let rGain = 0;
+    for (let t = leftRun.from; t <= leftRun.to; t++) lGain += dot(ws[t].emb, prototypes[leftRun.state]) - dot(ws[t].emb, prototypes[rightRun.state]);
+    lGain /= leftRun.to - leftRun.from + 1;
+    for (let t = rightRun.from; t <= rightRun.to; t++) rGain += dot(ws[t].emb, prototypes[rightRun.state]) - dot(ws[t].emb, prototypes[leftRun.state]);
+    rGain /= rightRun.to - rightRun.from + 1;
+    if (lGain < minGain || rGain < minGain) continue;
+    const snapped = snapToAcousticValley(midT, slice.start + minSegDur, slice.end - minSegDur, db, mask);
+    if (snapped - slice.start < minSegDur || slice.end - snapped < minSegDur) continue;
+    if (cuts.some((c) => Math.abs(c - snapped) < minSegDur)) continue;
+    cuts.push(snapped);
+  }
+  return cuts.sort((a, b) => a - b);
+}
+function toWindowEmbeddings(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const w of raw) {
+    if (Array.isArray(w) && w.length >= 3 && Array.isArray(w[2]) && w[2].length && w[2].every(Number.isFinite)) {
+      out.push({ s: Number(w[0]), e: Number(w[1]), emb: unit2(w[2]) });
+    }
+  }
+  return out;
+}
+async function refineSlicesBySpeaker(input) {
+  const { spec, wavPath, rawDb, baseSlices, voiceprints, threshold, workers, signal, onProgress, createWorker } = input;
+  const db = smoothDb(rawDb, DEFAULT_SLICE_OPTIONS.smoothFrames);
+  const thr = adaptiveThreshold(db);
+  const mask = speechMask(db, thr);
+  const scanOptsBase = { workers, winSec: 1, hopSec: 0.2, signal, createWorker };
+  const scan1 = await scanSlices(spec, wavPath, baseSlices, { ...scanOptsBase, windows: true, onProgress });
+  const winByBase = scan1.map((r) => toWindowEmbeddings(r.windows));
+  const useV2 = scan1.some((r) => Array.isArray(r.emb2) && r.emb2.length > 0 && r.emb2.every(Number.isFinite));
+  const preSlices = [];
+  const localCutsByBase = [];
+  baseSlices.forEach((sl, idx) => {
+    const cuts = findLocalSpeakerCuts(sl, winByBase[idx], db, mask);
+    localCutsByBase.push(cuts);
+    for (const sub of applyCutsTrimmed(sl, cuts, mask)) preSlices.push({ ...sub, parent: idx });
+  });
+  const preEmbs = preSlices.map((s) => scan1[s.parent]?.emb || null);
+  const preEmb2s = preSlices.map((s) => scan1[s.parent]?.emb2 || null);
+  const preSplitIdxs = preSlices.map((_, i) => i).filter((i) => localCutsByBase[preSlices[i].parent].length > 0);
+  if (preSplitIdxs.length) {
+    const subScan = await scanSlices(spec, wavPath, preSplitIdxs.map((i) => preSlices[i]), { ...scanOptsBase, windows: false });
+    preSplitIdxs.forEach((gi, k) => {
+      preEmbs[gi] = subScan[k]?.emb || null;
+      preEmb2s[gi] = subScan[k]?.emb2 || null;
+    });
+  }
+  const preDiar = diarize({
+    slices: preSlices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: preEmbs[i], emb2: preEmb2s[i] })),
+    voiceprints,
+    threshold
+  });
+  const winSpaceVecs = useV2 ? preEmb2s : preEmbs;
+  const byLabel = /* @__PURE__ */ new Map();
+  for (let i = 0; i < preSlices.length; i++) {
+    const v = winSpaceVecs[i];
+    if (!Array.isArray(v) || !v.length || !v.every(Number.isFinite)) continue;
+    const lbl = preDiar.labels[i];
+    const arr2 = byLabel.get(lbl);
+    if (arr2) arr2.push(unit2(v));
+    else byLabel.set(lbl, [unit2(v)]);
+  }
+  const protos = [];
+  for (const vecs of byLabel.values()) if (vecs.length) protos.push(meanVec(vecs));
+  for (const vp of voiceprints) {
+    const rawVec = useV2 ? vp.vector2 : vp.vector;
+    if (!Array.isArray(rawVec) || !rawVec.length || !rawVec.every(Number.isFinite)) continue;
+    const u = unit2(rawVec);
+    if (!protos.some((p) => dot(p, u) >= 0.65)) protos.push(u);
+  }
+  const candSlices = [];
+  const candCutCount = [];
+  baseSlices.forEach((sl, idx) => {
+    const c1 = localCutsByBase[idx];
+    const c2 = findViterbiSpeakerCuts(sl, winByBase[idx], protos, db, mask);
+    const merged = [...c2];
+    for (const c of c1) if (!merged.some((m) => Math.abs(m - c) < 0.45)) merged.push(c);
+    candCutCount.push(merged.length);
+    for (const sub of applyCutsTrimmed(sl, merged, mask)) candSlices.push({ ...sub, parent: idx });
+  });
+  if (!candCutCount.some((n) => n > 0)) {
+    return {
+      slices: baseSlices,
+      embs: scan1.map((r) => r.emb || null),
+      emb2s: scan1.map((r) => r.emb2 || null),
+      splitCount: 0
+    };
+  }
+  const candEmbs = candSlices.map((s) => scan1[s.parent]?.emb || null);
+  const candEmb2s = candSlices.map((s) => scan1[s.parent]?.emb2 || null);
+  const candSplitIdxs = candSlices.map((_, i) => i).filter((i) => candCutCount[candSlices[i].parent] > 0);
+  if (candSplitIdxs.length) {
+    const subScan = await scanSlices(spec, wavPath, candSplitIdxs.map((i) => candSlices[i]), { ...scanOptsBase, windows: false });
+    candSplitIdxs.forEach((gi, k) => {
+      candEmbs[gi] = subScan[k]?.emb || null;
+      candEmb2s[gi] = subScan[k]?.emb2 || null;
+    });
+  }
+  const candDiar = diarize({
+    slices: candSlices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: candEmbs[i], emb2: candEmb2s[i] })),
+    voiceprints,
+    threshold
+  });
+  const finalSlices = [];
+  const finalParents = [];
+  const finalEmbs = [];
+  const finalEmb2s = [];
+  const mergedIdxs = [];
+  for (let i = 0; i < candSlices.length; i++) {
+    const cur = candSlices[i];
+    const lbl = candDiar.labels[i];
+    const prevIdx = finalSlices.length - 1;
+    const prevCand = i > 0 ? candSlices[i - 1] : null;
+    const prevLbl = i > 0 ? candDiar.labels[i - 1] : null;
+    if (prevIdx >= 0 && prevCand && cur.parent === prevCand.parent && lbl === prevLbl) {
+      finalSlices[prevIdx].end = cur.end;
+      finalSlices[prevIdx].speech = speechSecIn(mask, finalSlices[prevIdx].start, cur.end);
+      if (!mergedIdxs.includes(prevIdx)) mergedIdxs.push(prevIdx);
+    } else {
+      finalSlices.push({ start: cur.start, end: cur.end, speech: cur.speech });
+      finalParents.push(cur.parent);
+      finalEmbs.push(candEmbs[i]);
+      finalEmb2s.push(candEmb2s[i]);
+    }
+  }
+  const needReEmb = [];
+  for (const fi of mergedIdxs) {
+    const base = baseSlices[finalParents[fi]];
+    if (Math.abs(finalSlices[fi].start - base.start) < 0.02 && Math.abs(finalSlices[fi].end - base.end) < 0.02) {
+      finalSlices[fi] = base;
+      finalEmbs[fi] = scan1[finalParents[fi]]?.emb || null;
+      finalEmb2s[fi] = scan1[finalParents[fi]]?.emb2 || null;
+    } else {
+      needReEmb.push(fi);
+    }
+  }
+  if (needReEmb.length) {
+    const reScan = await scanSlices(spec, wavPath, needReEmb.map((i) => finalSlices[i]), { ...scanOptsBase, windows: false });
+    needReEmb.forEach((fi, k) => {
+      finalEmbs[fi] = reScan[k]?.emb || null;
+      finalEmb2s[fi] = reScan[k]?.emb2 || null;
+    });
+  }
+  return {
+    slices: finalSlices,
+    embs: finalEmbs,
+    emb2s: finalEmb2s,
+    splitCount: Math.max(0, finalSlices.length - baseSlices.length)
+  };
 }
 
 // ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
@@ -4275,6 +5206,35 @@ function asrInitialPrompt(lang, names) {
   if (lang && !lang.startsWith("zh")) return names.filter((n) => /[A-Za-z]/.test(n)).slice(0, 20).join(", ");
   const list = names.filter(Boolean).slice(0, 30).join("\u3001");
   return `${list ? `${list}\u3002` : ""}\u4EE5\u4E0B\u662F\u666E\u901A\u8BDD\u7684\u4F1A\u8BAE\u53D1\u8A00\uFF0C\u8BF7\u4F7F\u7528\u7B80\u4F53\u4E2D\u6587\u8F6C\u5199\u3002`;
+}
+function proofreadPrompt(i) {
+  const lines = [
+    "You are a strict speech-to-text (ASR) transcript proofreader for a business meeting.",
+    "For each numbered item below, output the cleaned, accurate spoken transcript following these rules:",
+    "1. Restore natural punctuation (\uFF0C\u3002\uFF1F\uFF01\u3001\uFF1B\uFF1A for Chinese; standard punctuation for English).",
+    '2. Fix obvious ASR homophone, accent, proper-noun, person-name, place-name, and domain-term errors using the meeting metadata, surrounding dialogue, and any "[\u53C2\u8003]" auxiliary ASR transcript. When main text and "[\u53C2\u8003]" disagree, choose the more contextually coherent wording or combine the clearer parts of both.',
+    "3. Normalize spoken numbers, ratios, and percentages into clean Arabic numerals/symbols (e.g. \u767E\u5206\u4E4B\u516B\u70B9\u4E5D \u2192 8.9%, \u5343\u5206\u4E4B\u96F6\u70B9\u4E94 \u2192 0.5\u2030, \u4E09\u4E2A\u767E\u5206\u70B9 \u2192 3\u4E2A\u767E\u5206\u70B9) without changing any numeric value.",
+    "4. Remove obvious ASR decoding artifacts or hallucinations (random unrelated English phrases inserted in Chinese speech, <sil>, severe stutters like \u90FD\u90FD\u90FD\u90FD, or garbled Latin fragments inside Chinese words).",
+    "5. Preserve EVERY speaker's complete spoken meaning and details. Do NOT summarize, drop sentences, invent facts/numbers, rewrite into formal minutes, or merge/split items.",
+    "6. Keep the original language of each item (Simplified Chinese for Chinese speech; keep real English acronyms/terms such as AI, OK, KPI, MES, C\u4ED3, D\u4ED3).",
+    "",
+    "Output: ONLY a JSON object, no markdown, in this exact shape:",
+    '{ "items": [ { "id": <item number>, "text": <proofread text> } ] }',
+    "Every item number from the input must appear once with its matching id.",
+    ""
+  ];
+  if (i.title) lines.push(`Meeting: ${i.title}`);
+  if (i.project) lines.push(`Project: ${i.project}`);
+  if (i.attendees) lines.push(`Attendees: ${i.attendees}`);
+  if (i.depts) lines.push(`Departments: ${i.depts}`);
+  if (i.context) {
+    lines.push("Previous context (for terminology consistency only, do NOT include in output):");
+    lines.push(i.context);
+    lines.push("");
+  }
+  lines.push("Items to proofread:");
+  lines.push(i.items);
+  return lines.join("\n");
 }
 var ORGANIZE_GUIDE = [
   "You are organizing the transcript of a project meeting into minutes.",
@@ -4895,23 +5855,22 @@ function parseJson(text) {
       end: pick(o, END_KEYS)
     };
   }).filter((r) => r.text);
-  const num2 = (x) => {
-    if (typeof x === "number" && Number.isFinite(x)) return x;
+  const parseTs = (x) => {
+    if (typeof x === "number" && Number.isFinite(x)) return { v: x, clock: false };
     if (typeof x === "string") {
-      const c = parseClock(x);
-      if (c !== null) return c;
-      const n = Number(x);
-      if (Number.isFinite(n)) return n;
+      const t = x.trim();
+      if (!t) return void 0;
+      const c = parseClock(t);
+      if (c !== null) return { v: c, clock: true };
+      const n = Number(t);
+      if (Number.isFinite(n)) return { v: n, clock: false };
     }
     return void 0;
   };
-  const starts = raw.map((r) => num2(r.start)).filter((x) => x !== void 0);
-  const ms = starts.some((x) => x > 36e3);
-  const conv = (x) => {
-    const n = num2(x);
-    return n === void 0 ? void 0 : ms && typeof x !== "string" ? n / 1e3 : n;
-  };
-  return raw.map((r) => ({ text: r.text, speaker: r.speaker, time: conv(r.start), end: conv(r.end) }));
+  const parsed = raw.map((r) => ({ ...r, s: parseTs(r.start), e: parseTs(r.end) }));
+  const ms = parsed.some((r) => r.s && !r.s.clock && r.s.v > 36e3);
+  const conv = (p) => p === void 0 ? void 0 : ms && !p.clock ? p.v / 1e3 : p.v;
+  return parsed.map((r) => ({ text: r.text, speaker: r.speaker, time: conv(r.s), end: conv(r.e) }));
 }
 function estimateSeconds(text) {
   const cjk = (text.match(/[㐀-鿿]/g) || []).length;
@@ -5027,7 +5986,8 @@ function parseTranscriptText(text, ext, o = { attendees: [] }) {
 function decodeText(buf) {
   if (buf[0] === 255 && buf[1] === 254) return buf.subarray(2).toString("utf16le");
   if (buf[0] === 254 && buf[1] === 255) {
-    const swapped = Buffer.from(buf.subarray(2));
+    const raw = buf.subarray(2);
+    const swapped = Buffer.from(raw.subarray(0, raw.length - (raw.length & 1)));
     swapped.swap16();
     return swapped.toString("utf16le");
   }
@@ -5040,6 +6000,426 @@ function decodeText(buf) {
     }
   }
   return utf8.replace(/^﻿/, "");
+}
+
+// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/proofread.ts
+var SPECIAL_TOKEN_RE = /<\|[^|]*\|>|<(?:sil|unk|sos|eos|blank|pad|noise)>/gi;
+var PHRASE_LOOP_RE = /(.{2,12}?)\1{2,}/g;
+var HAS_WORD_CHAR_RE = /[\u3400-\u9fffA-Za-z]/;
+var CJK_STUTTER_RE = /([\u4e00-\u9fff])\1{3,}/g;
+var CJK_CHAR_RE = /[\u3400-\u9fff]/g;
+var ALLCAPS_RUN_RE = /(?:^|(?<=[\s\u3400-\u9fff，。？！、；：]))([A-Z][A-Z']*(?:[\s,.-]+[A-Z][A-Z']*){2,})(?=$|[\s\u3400-\u9fff，。？！、；：])/g;
+var HALF_TO_FULL = { ",": "\uFF0C", "?": "\uFF1F", "!": "\uFF01", ":": "\uFF1A", ";": "\uFF1B" };
+var PUNCT_CHAR_RE = /^[，。？！；：、,.?!;:]$/;
+var ZH_PUNCT_RE = /[，。？！；：、]/g;
+var SINGLE_CHAR_OK_PUNCT = /* @__PURE__ */ new Set(["\u597D", "\u5BF9", "\u55EF", "\u554A", "\u54E6", "\u884C", "\u662F", "\u5509", "\u8BF6"]);
+var BARE_CN_DIGITS_RE = /^[零〇一二两三四五六七八九]+$/;
+var TIME_CUE_BEFORE_RE = /(?:上午|下午|晚上|早上|清晨|凌晨|中午|傍晚|今早|今晚|明早|明晚|大概|大约|约|到|从|至|于|在|是)$/;
+function toFullWidthPunct(text) {
+  return text.replace(
+    /([\u3400-\u9fff\uff00-\uffef])\s*([,?!:;])\s*|([,?!:;])\s*(?=[\u3400-\u9fff])/g,
+    (_m, before, p1, p2) => before ? before + HALF_TO_FULL[p1] : HALF_TO_FULL[p2]
+  );
+}
+function isAllCapsHallucination(run) {
+  const letters = (run.match(/[A-Z]/g) || []).length;
+  if (letters < 10) return false;
+  const words = run.trim().split(/[\s,.'-]+/).filter(Boolean);
+  if (words.length >= 4) return true;
+  if (words.length >= 3 && (run.includes("'") || words.some((w) => w.length >= 4))) return true;
+  return false;
+}
+function stripAsrArtifacts(text, lang) {
+  let t = String(text || "").replace(SPECIAL_TOKEN_RE, " ");
+  t = t.replace(PHRASE_LOOP_RE, (m, g1) => HAS_WORD_CHAR_RE.test(g1) ? g1 : m).replace(CJK_STUTTER_RE, "$1");
+  const isZh = !lang || lang.startsWith("zh") || lang === "yue";
+  const cjk = (t.match(CJK_CHAR_RE) || []).length;
+  if (isZh && cjk >= 4) {
+    t = t.replace(ALLCAPS_RUN_RE, (m) => isAllCapsHallucination(m) ? " " : m);
+  }
+  t = t.replace(/(?<=[\u3400-\u9fff\u3000-\u303f\uff00-\uffef])\s+(?=[\u3400-\u9fff\u3000-\u303f\uff00-\uffef])/g, "");
+  return t.replace(/\s+/g, " ").trim();
+}
+function parseCnDecimal(raw) {
+  const s = (raw || "").trim();
+  if (!s) return null;
+  const parts = s.split("\u70B9");
+  if (parts.length > 2) return null;
+  const intPart = parts[0];
+  if (!intPart) return null;
+  if (intPart.length > 1 && BARE_CN_DIGITS_RE.test(intPart)) return null;
+  const intVal = cnToInt(intPart);
+  if (intVal === null || !Number.isFinite(intVal)) return null;
+  if (parts.length === 1) return String(intVal);
+  const fracRaw = parts[1];
+  if (!fracRaw || !/^[零〇一二三四五六七八九]+$/.test(fracRaw)) return null;
+  const frac = Array.from(fracRaw, (c) => String(CN_DIGIT[c])).join("");
+  return `${intVal}.${frac}`;
+}
+var CN_NUM_CHARS = "(?:(?![\u767E\u5343\u4E07]\u5206\u4E4B)[\u96F6\u3007\u4E00\u4E8C\u4E24\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341\u767E\u5343\u4E07\u70B9])+";
+var CLOCK_BLOCK_PREV = "[^\\d\u96F6\u3007\u4E00\u4E8C\u4E24\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341\u767E\u5343\u4E07\u7B2C\u6709\u6CA1\u5DEE\u8FD9\u90A3\u54EA\u67D0\u91CD\u7F51\u8BD5\u7279\u4F18\u7F3A\u4EAE\u96BE\u75DB\u89C2\u8981\u51E0\u591A\u5C11]";
+function normalizeSpokenNumbersZh(text) {
+  if (!text) return text;
+  let t = text;
+  t = t.replace(new RegExp(`\u767E\u5206\u4E4B(${CN_NUM_CHARS})`, "g"), (m, num2) => {
+    const v = parseCnDecimal(num2);
+    return v !== null ? `${v}%` : m;
+  });
+  t = t.replace(new RegExp(`\u5343\u5206\u4E4B(${CN_NUM_CHARS})`, "g"), (m, num2) => {
+    const v = parseCnDecimal(num2);
+    return v !== null ? `${v}\u2030` : m;
+  });
+  t = t.replace(new RegExp(`\u4E07\u5206\u4E4B(${CN_NUM_CHARS})`, "g"), (m, num2) => {
+    const v = parseCnDecimal(num2);
+    return v !== null ? `\u4E07\u5206\u4E4B${v}` : m;
+  });
+  t = t.replace(/([零〇一二两三四五六七八九十百]+(?:点[零〇一二三四五六七八九]+)?)个百分点/g, (m, num2) => {
+    const v = parseCnDecimal(num2);
+    return v !== null ? `${v}\u4E2A\u767E\u5206\u70B9` : m;
+  });
+  t = t.replace(
+    new RegExp(`(^|${CLOCK_BLOCK_PREV})([\u96F6\u4E00\u4E8C\u4E24\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341]{1,3})\u70B9(\u949F|\u534A(?!\u5C0F\u65F6|\u949F\u5934)|(?:\u96F6?[\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D]|[\u4E00\u4E8C\u4E09\u56DB\u4E94]?\u5341[\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D]?)\u5206(?!\u949F))`, "g"),
+    (m, prev, hourRaw, tail, offset, full) => {
+      if (hourRaw.length > 1 && BARE_CN_DIGITS_RE.test(hourRaw)) return m;
+      const h = cnToInt(hourRaw);
+      if (h === null || h < 0 || h > 24) return m;
+      if (tail === "\u949F" || tail === "\u534A") return `${prev}${h}\u70B9${tail}`;
+      if (tail === "\u5341\u5206") {
+        const beforeHour = full.slice(Math.max(0, offset - 3), offset + prev.length);
+        if (!TIME_CUE_BEFORE_RE.test(beforeHour)) return m;
+      }
+      const minRaw = tail.slice(0, -1);
+      if (minRaw.length > 1 && !minRaw.startsWith("\u96F6") && BARE_CN_DIGITS_RE.test(minRaw)) return m;
+      const leadZero = minRaw.startsWith("\u96F6") && minRaw.length === 2;
+      const min = cnToInt(leadZero ? minRaw.slice(1) : minRaw);
+      if (min === null || min < 0 || min > 59) return m;
+      return `${prev}${h}\u70B9${leadZero ? `0${min}` : min}\u5206`;
+    }
+  );
+  return t;
+}
+function isContentChar(ch) {
+  return /[\u3400-\u9fffA-Za-z0-9%‰]/.test(ch);
+}
+function isNumericInnerPunct(s, idx) {
+  const ch = s[idx];
+  if (ch !== "." && ch !== ":" && ch !== ",") return false;
+  return /\d/.test(s[idx - 1] || "") && /\d/.test(s[idx + 1] || "");
+}
+function normalizePunctMark(p, hasZh) {
+  if (!hasZh) return p;
+  if (p === ".") return "\u3002";
+  return HALF_TO_FULL[p] || p;
+}
+function transferPunctuation(primary, secondary) {
+  const p = (primary || "").trim();
+  const s = (secondary || "").trim();
+  if (!p || !s) return p;
+  const pCjk = (p.match(CJK_CHAR_RE) || []).length;
+  const pPunct = (p.match(ZH_PUNCT_RE) || []).length;
+  const punctEnough = pCjk < 30 ? 1 : Math.max(2, Math.floor(pCjk / 25));
+  if (pCjk < 6 || pPunct >= punctEnough) return p;
+  if (!/[，。？！；：、,.?!;:]/.test(s)) return p;
+  const pChars = [];
+  const pPos = [];
+  for (let i = 0; i < p.length; i++) {
+    if (isContentChar(p[i])) {
+      pChars.push(p[i].toLowerCase());
+      pPos.push(i);
+    }
+  }
+  const sChars = [];
+  const sPunctAfter = [];
+  for (let j = 0; j < s.length; j++) {
+    const ch = s[j];
+    if (isContentChar(ch)) {
+      sChars.push(ch.toLowerCase());
+      sPunctAfter.push("");
+    } else if (PUNCT_CHAR_RE.test(ch) && !isNumericInnerPunct(s, j) && sPunctAfter.length > 0 && !sPunctAfter[sPunctAfter.length - 1]) {
+      sPunctAfter[sPunctAfter.length - 1] = normalizePunctMark(ch, pCjk >= 4);
+    }
+  }
+  const m = pChars.length;
+  const n = sChars.length;
+  if (m < 4 || n < 4 || !sPunctAfter.some(Boolean)) return p;
+  const matches = [];
+  if (m * n <= 25e4) {
+    const cols = n + 1;
+    const dp = new Uint16Array((m + 1) * cols);
+    for (let i2 = 1; i2 <= m; i2++) {
+      const row = i2 * cols;
+      const prev = (i2 - 1) * cols;
+      const ci = pChars[i2 - 1];
+      for (let j2 = 1; j2 <= n; j2++) {
+        if (ci === sChars[j2 - 1]) dp[row + j2] = dp[prev + j2 - 1] + 1;
+        else dp[row + j2] = dp[prev + j2] >= dp[row + j2 - 1] ? dp[prev + j2] : dp[row + j2 - 1];
+      }
+    }
+    let i = m;
+    let j = n;
+    while (i > 0 && j > 0) {
+      if (pChars[i - 1] === sChars[j - 1]) {
+        matches.push([i - 1, j - 1]);
+        i--;
+        j--;
+      } else if (dp[(i - 1) * cols + j] >= dp[i * cols + (j - 1)]) i--;
+      else j--;
+    }
+    matches.reverse();
+  } else {
+    let jCur = 0;
+    for (let i = 0; i < m && jCur < n; i++) {
+      const hi = Math.min(n, jCur + 32);
+      for (let j = jCur; j < hi; j++) {
+        if (pChars[i] !== sChars[j]) continue;
+        if (j - jCur > 8 && !(i + 1 < m && j + 1 < n && pChars[i + 1] === sChars[j + 1])) continue;
+        matches.push([i, j]);
+        jCur = j + 1;
+        break;
+      }
+    }
+  }
+  if (matches.length < Math.max(3, Math.floor(Math.min(m, n) * 0.25))) return p;
+  const sToP = new Map(matches.map(([pi, sj]) => [sj, pi]));
+  const insertAfter = /* @__PURE__ */ new Map();
+  let mi = 0;
+  let lastPunctPi = -10;
+  for (let sj = 0; sj < n - 1; sj++) {
+    const mark = sPunctAfter[sj];
+    if (!mark) continue;
+    while (mi < matches.length && matches[mi][1] < sj) mi++;
+    let pi = sToP.get(sj);
+    if (pi === void 0) {
+      const prev = mi > 0 ? matches[mi - 1] : null;
+      const next = mi < matches.length ? matches[mi] : null;
+      if (prev && next && next[0] > prev[0] && next[1] > prev[1] && next[0] - prev[0] <= 8 && next[1] - prev[1] <= 8) {
+        const est = prev[0] + Math.round((sj - prev[1]) * (next[0] - prev[0]) / (next[1] - prev[1]));
+        pi = Math.max(prev[0], Math.min(next[0] - 1, est));
+      } else if (prev && !next && sj - prev[1] <= 4) {
+        pi = Math.min(m - 1, prev[0] + (sj - prev[1]));
+      }
+    }
+    if (pi === void 0) continue;
+    if (pi === 0 && !SINGLE_CHAR_OK_PUNCT.has(pChars[0])) continue;
+    if (pi >= m - 2 || pi - lastPunctPi < 2) continue;
+    let pos = pPos[pi];
+    if (pos + 1 < p.length && /[A-Za-z0-9]/.test(p[pos]) && /[A-Za-z0-9]/.test(p[pos + 1])) continue;
+    while (pos + 1 < p.length && /[%‰）)\]》」”’]/.test(p[pos + 1])) pos++;
+    if (pos > 0 && PUNCT_CHAR_RE.test(p[pos - 1])) continue;
+    if (pos + 1 < p.length && PUNCT_CHAR_RE.test(p[pos + 1])) continue;
+    if (!insertAfter.has(pos)) {
+      insertAfter.set(pos, mark);
+      lastPunctPi = pi;
+    }
+  }
+  const endMark = sPunctAfter[n - 1];
+  if (endMark && /[。？！]/.test(endMark) && !/[，。？！；：、,.?!;:]$/.test(p)) {
+    let endPos = pPos[m - 1];
+    while (endPos + 1 < p.length && /[%‰）)\]》」”’]/.test(p[endPos + 1])) endPos++;
+    insertAfter.set(endPos, endMark);
+  }
+  if (!insertAfter.size) return p;
+  let out = "";
+  for (let idx = 0; idx < p.length; idx++) {
+    out += p[idx];
+    const mark = insertAfter.get(idx);
+    if (mark) out += mark;
+  }
+  return toFullWidthPunct(out).replace(/([，。？！；：、])\s+/g, "$1").trim();
+}
+var MAX_BATCH_SEGS = 25;
+var MAX_BATCH_CHARS = 2800;
+var META_LEAK_RE = /^(?:校对后|修正后|校对结果|原文|注[:：]|说明[:：]|以下为)/;
+function plainContent(s) {
+  return (s || "").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
+}
+function extractNumericTokens(text) {
+  const out = /* @__PURE__ */ new Set();
+  const addNum = (v) => {
+    if (v !== null && Number.isFinite(v)) out.add(String(Math.round(v * 1e3) / 1e3));
+  };
+  const s = text || "";
+  for (const m of s.matchAll(/\d+(?:\.\d+)?/g)) addNum(Number(m[0]));
+  for (const m of s.matchAll(/[零〇一二两三四五六七八九十百千万]+(?:点[零〇一二三四五六七八九]+(?![十百千万]))?/g)) {
+    const raw = m[0];
+    const parsed = parseCnDecimal(raw);
+    if (parsed !== null) addNum(Number(parsed));
+    if (raw.includes("\u70B9")) {
+      const [lh, rh] = raw.split("\u70B9");
+      if (lh) addNum(cnToInt(lh));
+      if (rh) addNum(cnToInt(rh.replace(/^零+/, "") || "\u96F6"));
+    } else {
+      addNum(cnToInt(raw));
+    }
+    const unitM = /^([零〇一二两三四五六七八九十百]+(?:点[零〇一二三四五六七八九]+)?)([万千百])$/.exec(raw);
+    if (unitM) {
+      const coeff = parseCnDecimal(unitM[1]);
+      if (coeff !== null) addNum(Number(coeff));
+    }
+    const shortM = /^([一二两三四五六七八九十]+)([百千万])([一二两三四五六七八九])$/.exec(raw);
+    if (shortM) {
+      const head2 = cnToInt(shortM[1]);
+      const unit3 = shortM[2] === "\u767E" ? 100 : shortM[2] === "\u5343" ? 1e3 : 1e4;
+      const tail = CN_DIGIT[shortM[3]];
+      if (head2 !== null && tail !== void 0) addNum(head2 * unit3 + tail * (unit3 / 10));
+    }
+    for (const ch of raw) {
+      if (ch in CN_DIGIT) out.add(String(CN_DIGIT[ch]));
+    }
+  }
+  return out;
+}
+function charOverlapRecall(a, b) {
+  if (!a || !b) return 0;
+  const setB = new Set(b);
+  let hit = 0;
+  for (const ch of a) if (setB.has(ch)) hit++;
+  return hit / a.length;
+}
+function acceptProofreadText(orig, candidate, alt, lang) {
+  const cleanCand = toFullWidthPunct(stripAsrArtifacts(candidate || "", lang));
+  if (!cleanCand) return null;
+  if (META_LEAK_RE.test(cleanCand) && !META_LEAK_RE.test(orig)) return null;
+  const pOrig = plainContent(orig);
+  const pCand = plainContent(cleanCand);
+  const pAlt = plainContent(alt || "");
+  if (!pCand) return null;
+  const refMin = pAlt.length >= 4 ? Math.min(pOrig.length, pAlt.length) : pOrig.length;
+  const refMax = pAlt.length >= 4 ? Math.max(pOrig.length, pAlt.length) : pOrig.length;
+  if (pCand.length < Math.floor(refMin * 0.55) - 4) return null;
+  if (pCand.length > Math.ceil(refMax * 1.35) + 8) return null;
+  const candNums = cleanCand.match(/\d+(?:\.\d+)?/g) || [];
+  if (candNums.length) {
+    const allowed = extractNumericTokens(`${orig} ${alt || ""}`);
+    for (const raw of candNums) {
+      const n = Number(raw);
+      if (!Number.isFinite(n)) continue;
+      const key2 = String(Math.round(n * 1e3) / 1e3);
+      if (!allowed.has(key2)) return null;
+    }
+  }
+  if (pOrig.length >= 12) {
+    const ovOrig = charOverlapRecall(pCand, pOrig);
+    const ovAlt = pAlt.length >= 6 ? charOverlapRecall(pCand, pAlt) : 0;
+    if (Math.max(ovOrig, ovAlt) < 0.2) return null;
+  }
+  return cleanCand;
+}
+function makeProofreadBatches(segments) {
+  const batches = [];
+  let cur = [];
+  let chars = 0;
+  for (let i = 0; i < segments.length; i++) {
+    const len = segments[i].text.length;
+    if (cur.length && (cur.length >= MAX_BATCH_SEGS || chars + len > MAX_BATCH_CHARS)) {
+      batches.push(cur);
+      cur = [];
+      chars = 0;
+    }
+    cur.push(i);
+    chars += len;
+  }
+  if (cur.length) batches.push(cur);
+  return batches;
+}
+async function proofreadSegments(input) {
+  const { segments } = input;
+  if (!segments.length) return { segments, corrected: 0, rejected: 0, llmAvailable: true };
+  const out = segments.map((s) => ({ ...s }));
+  const batches = makeProofreadBatches(out);
+  const attendees = (input.attendeeNames || []).filter(Boolean).slice(0, 40).join("\u3001");
+  const depts = (input.deptNames || []).filter(Boolean).slice(0, 30).join("\u3001");
+  let corrected = 0;
+  let rejected = 0;
+  let done = 0;
+  for (let b = 0; b < batches.length; b++) {
+    if (input.signal?.aborted) break;
+    const indices = batches[b];
+    const prevContext = b > 0 ? batches[b - 1].slice(-2).map((idx) => {
+      const s = out[idx];
+      const who = input.speakerNames[s.speakerLabel] || s.speakerLabel;
+      return `[${fmtClock(s.start)}] ${who}: ${truncate(s.text, 200)}`;
+    }).join("\n") : void 0;
+    const itemLines = indices.map((idx, localPos) => {
+      const s = out[idx];
+      const who = input.speakerNames[s.speakerLabel] || s.speakerLabel;
+      const alt = (input.altTexts?.[idx] || "").trim();
+      const showAlt = alt && plainContent(alt).length >= 3 && plainContent(alt) !== plainContent(s.text);
+      const base = `#${localPos + 1} [${fmtClock(s.start)}] ${who}: ${s.text}`;
+      return showAlt ? `${base}
+  [\u53C2\u8003]: ${alt}` : base;
+    }).join("\n");
+    let raw = null;
+    try {
+      const call = input.llm(
+        proofreadPrompt({
+          title: input.meetingTitle,
+          project: input.projectName,
+          attendees,
+          depts,
+          context: prevContext,
+          items: itemLines
+        }),
+        { json: true, timeoutMs: input.timeoutMs ?? 9e4 }
+      );
+      if (input.signal) {
+        let onAbort;
+        try {
+          raw = await Promise.race([
+            call.catch(() => null),
+            new Promise((resolve4) => {
+              if (input.signal.aborted) {
+                resolve4(null);
+                return;
+              }
+              onAbort = () => resolve4(null);
+              input.signal.addEventListener("abort", onAbort, { once: true });
+            })
+          ]);
+        } finally {
+          if (onAbort) input.signal.removeEventListener("abort", onAbort);
+        }
+        if (input.signal.aborted) break;
+      } else {
+        raw = await call;
+      }
+    } catch {
+      raw = null;
+    }
+    if (raw === null) {
+      if (b === 0) return { segments: out, corrected: 0, rejected: 0, llmAvailable: false };
+      done += indices.length;
+      input.onProgress?.(done, segments.length);
+      continue;
+    }
+    const parsed = parseLlmJson(raw);
+    const list = Array.isArray(parsed?.items) ? parsed.items : Array.isArray(parsed) ? parsed : [];
+    const byId = /* @__PURE__ */ new Map();
+    for (const item of list) {
+      const rawId = item?.id;
+      const id = typeof rawId === "number" ? rawId : typeof rawId === "string" ? Number(rawId.replace(/^#/, "")) : NaN;
+      const text = typeof item?.text === "string" ? item.text.trim() : "";
+      if (Number.isInteger(id) && id >= 1 && id <= indices.length && text && !byId.has(id)) {
+        byId.set(id, text);
+      }
+    }
+    indices.forEach((idx, localPos) => {
+      const cand = byId.get(localPos + 1);
+      if (!cand) return;
+      const accepted = acceptProofreadText(out[idx].text, cand, input.altTexts?.[idx], input.lang);
+      if (accepted) {
+        if (accepted !== out[idx].text) {
+          out[idx] = { ...out[idx], text: accepted };
+          corrected++;
+        }
+      } else {
+        rejected++;
+      }
+    });
+    done += indices.length;
+    input.onProgress?.(done, segments.length);
+  }
+  return { segments: out, corrected, rejected, llmAvailable: true };
 }
 
 // ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/voiceprint.ts
@@ -5130,7 +6510,7 @@ async function enrollVoiceprint(audioPath) {
     }
     const vec = outs[0]?.emb;
     const vec2 = outs[0]?.emb2;
-    const okLen = (v) => !!v && v.length === 192;
+    const okLen = (v) => !!v && v.length === 192 && v.every(Number.isFinite);
     if (!okLen(vec) && !okLen(vec2)) return { ok: false, reason: (0, import_i18n7.t)("\u58F0\u7EB9\u63D0\u53D6\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5") };
     const halfA = okLen(vec) ? outs[1]?.emb : outs[1]?.emb2;
     const halfB = okLen(vec) ? outs[2]?.emb : outs[2]?.emb2;
@@ -5270,18 +6650,28 @@ async function meetingVoiceSample(workDir, ranges) {
   if (total < 10) return null;
   const outs = await runSlices(workerSpecFor(rt, { asr: false, threads: 2 }), wav, picked.sort((a, b) => a.start - b.start), { workers: 1, asr: false, emb: true, createWorker: pipelineConfig().createWorker });
   const avg = (key2) => {
-    const acc = new Array(192).fill(0);
-    let w = 0;
+    const items = [];
     outs.forEach((o, i) => {
       const e = o[key2];
-      if (!e || e.length !== 192) return;
-      const d = picked[i].end - picked[i].start;
-      for (let k = 0; k < 192; k++) acc[k] += e[k] * d;
-      w += d;
+      if (!e || e.length !== 192 || !e.every(Number.isFinite)) return;
+      items.push({ e, d: picked[i].end - picked[i].start });
     });
-    if (!w) return void 0;
-    const n = Math.sqrt(acc.reduce((s, x) => s + x * x, 0));
-    return n > 0 ? acc.map((x) => x / n) : void 0;
+    if (!items.length) return void 0;
+    const meanOf = (list) => {
+      const acc = new Array(192).fill(0);
+      let w = 0;
+      for (const it of list) {
+        for (let k = 0; k < 192; k++) acc[k] += it.e[k] * it.d;
+        w += it.d;
+      }
+      if (!w) return void 0;
+      const n = Math.sqrt(acc.reduce((s, x) => s + x * x, 0));
+      return n > 0 ? acc.map((x) => x / n) : void 0;
+    };
+    const c0 = meanOf(items);
+    if (!c0 || items.length < 4) return c0;
+    const kept = items.filter((it) => cosineSim(it.e, c0) >= 0.45);
+    return kept.length >= Math.ceil(items.length / 2) ? meanOf(kept) ?? c0 : c0;
   };
   const vector = avg("emb");
   const vector2 = avg("emb2");
@@ -5299,17 +6689,29 @@ function deptAliases(d) {
   return out.filter(Boolean);
 }
 function resolveDepts(v, depts) {
-  const raw = Array.isArray(v) ? v.map((x) => String(x ?? "")) : typeof v === "string" ? v.split(/[、,，/&和及]+/) : v == null ? [] : [String(v)];
+  const matchExact = (s) => {
+    const byId = depts.find((d) => d.id === s);
+    if (byId) return byId.id;
+    const byName = depts.filter((d) => d.name.trim() === s);
+    return byName.length === 1 ? byName[0].id : null;
+  };
+  let raw;
+  if (Array.isArray(v)) {
+    raw = v.map((x) => String(x ?? ""));
+  } else if (typeof v === "string") {
+    const whole = v.trim();
+    if (!whole) return [];
+    const exact = matchExact(whole);
+    if (exact) return [exact];
+    raw = whole.split(/[、,，/&和及]+/);
+  } else {
+    raw = v == null ? [] : [String(v)];
+  }
   const out = [];
   for (const r of raw.map((x) => x.trim()).filter(Boolean)) {
-    const byId = depts.find((d) => d.id === r);
-    if (byId) {
-      out.push(byId.id);
-      continue;
-    }
-    const byName = depts.filter((d) => d.name.trim() === r);
-    if (byName.length === 1) {
-      out.push(byName[0].id);
+    const exact = matchExact(r);
+    if (exact) {
+      out.push(exact);
       continue;
     }
     const rs = r.replace(DEPT_SUFFIX, "");
@@ -5340,19 +6742,19 @@ function deptsMentioned(text, org) {
 }
 function dueFromText(text, today) {
   const year = Number(today.slice(0, 4));
-  const cands = [];
-  for (const m of text.matchAll(/(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?/g)) cands.push(`${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`);
-  if (!cands.length) {
-    for (const m of text.matchAll(/(?<![\d/])(\d{1,2})\s*(?:月|\/)\s*(\d{1,2})\s*(?:日|号)?(?![\d/])/g)) {
-      const mm = m[1].padStart(2, "0");
-      const dd = m[2].padStart(2, "0");
-      let c = `${year}-${mm}-${dd}`;
-      if (isDateStr(c) && c < today) c = `${year + 1}-${mm}-${dd}`;
-      cands.push(c);
-    }
+  const validFuture = (c) => isDateStr(c) && c >= today && daysBetween(today, c) <= 366;
+  const fullRe = /(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?/g;
+  for (const m of text.matchAll(fullRe)) {
+    const c = `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+    if (validFuture(c)) return c;
   }
-  for (const c of cands) {
-    if (isDateStr(c) && c >= today && daysBetween(today, c) <= 366) return c;
+  const stripped = text.replace(fullRe, " ");
+  for (const m of stripped.matchAll(/(?<![\d/])(\d{1,2})\s*(?:月|\/)\s*(\d{1,2})\s*(?:日|号)?(?![\d/])/g)) {
+    const mm = m[1].padStart(2, "0");
+    const dd = m[2].padStart(2, "0");
+    let c = `${year}-${mm}-${dd}`;
+    if (!isDateStr(c) || c < today) c = `${year + 1}-${mm}-${dd}`;
+    if (validFuture(c)) return c;
   }
   return null;
 }
@@ -5738,11 +7140,11 @@ function simplifyZh(text, lang) {
   if (!text || lang && !lang.startsWith("zh")) return text;
   return fullWidthPunct(toSimplified(text));
 }
-var HALF_TO_FULL = { ",": "\uFF0C", "?": "\uFF1F", "!": "\uFF01", ":": "\uFF1A", ";": "\uFF1B" };
+var HALF_TO_FULL2 = { ",": "\uFF0C", "?": "\uFF1F", "!": "\uFF01", ":": "\uFF1A", ";": "\uFF1B" };
 function fullWidthPunct(text) {
   return text.replace(
     /([\u3400-\u9fff\uff00-\uffef])\s*([,?!:;])\s*|([,?!:;])\s*(?=[\u3400-\u9fff])/g,
-    (_m, before, p1, p2) => before ? before + HALF_TO_FULL[p1] : HALF_TO_FULL[p2]
+    (_m, before, p1, p2) => before ? before + HALF_TO_FULL2[p1] : HALF_TO_FULL2[p2]
   );
 }
 function echoesPrompt(raw, prompt) {
@@ -5756,7 +7158,7 @@ function echoesPrompt(raw, prompt) {
 var RETRY_MIN_SPEECH_SEC = 1;
 var SLICE_HIGHPASS_HZ = 200;
 function cleanAsrText(text, names = []) {
-  let t = String(text || "").replace(/\s+/g, " ").trim();
+  let t = stripAsrArtifacts(text);
   if (!t) return "";
   t = t.replace(/(?<=[㐀-鿿　-〿＀-￯])\s+(?=[㐀-鿿　-〿＀-￯])/g, "");
   const namesNorm = names.length ? normForMatch(names.join("")) : "";
@@ -5769,29 +7171,54 @@ function cleanAsrText(text, names = []) {
   });
   return joinTexts(kept);
 }
-function buildSegments(slices, texts, labels) {
-  const out = [];
+function buildSegmentsWithAlts(slices, texts, labels, alts) {
+  const segments = [];
+  const altTexts = [];
   let cur = null;
   const flush = () => {
     if (!cur) return;
     const text = joinTexts(cur.parts);
-    if (text) out.push({ id: `seg_${out.length + 1}`, start: round2(cur.start), end: round2(cur.end), speakerLabel: cur.label, text });
+    if (text) {
+      segments.push({ id: `seg_${segments.length + 1}`, start: round2(cur.start), end: round2(cur.end), speakerLabel: cur.label, text });
+      const altJoined = joinTexts(cur.altParts);
+      altTexts.push(altJoined || void 0);
+    }
     cur = null;
   };
   slices.forEach((s, i) => {
     const text = (texts[i] || "").trim();
     if (!text) return;
+    const alt = (alts?.[i] || "").trim();
     const label = labels[i] || "S1";
     if (cur && cur.label === label && s.start - cur.end <= MERGE_MAX_GAP_SEC && s.end - cur.start <= MERGE_MAX_SEC && cur.chars + text.length <= MERGE_MAX_CHARS) {
       cur.end = s.end;
       cur.parts.push(text);
+      if (alt) cur.altParts.push(alt);
       cur.chars += text.length;
       return;
     }
     flush();
-    cur = { start: s.start, end: s.end, label, parts: [text], chars: text.length };
+    cur = { start: s.start, end: s.end, label, parts: [text], altParts: alt ? [alt] : [], chars: text.length };
   });
   flush();
+  return { segments, altTexts };
+}
+var ASR_MERGE_MAX_GAP_SEC = 1.8;
+var ASR_MERGE_MAX_SEC = 18;
+function mergeSameSpeakerForAsr(slices, labels) {
+  const out = [];
+  for (let i = 0; i < slices.length; i++) {
+    const s = slices[i];
+    const label = labels[i] || "S1";
+    const prev = out[out.length - 1];
+    if (prev && prev.label === label && s.start - prev.end <= ASR_MERGE_MAX_GAP_SEC && s.end - prev.start <= ASR_MERGE_MAX_SEC) {
+      prev.end = s.end;
+      prev.speech = Math.round((prev.speech + s.speech) * 1e3) / 1e3;
+      prev.sliceIndices.push(i);
+    } else {
+      out.push({ start: s.start, end: s.end, speech: s.speech, label, sliceIndices: [i] });
+    }
+  }
   return out;
 }
 function round2(x) {
@@ -5900,7 +7327,8 @@ async function runAudio(input, files, rt, report) {
   const durationSec = Math.round(info.duration);
   if (info.duration < 0.5) throw new Error((0, import_i18n10.t)("\u5F55\u97F3\u592A\u77ED\uFF0C\u6CA1\u6709\u53EF\u8F6C\u5199\u7684\u5185\u5BB9"));
   checkAbort(signal);
-  const slices = planSlices(frameEnergiesDb(wav, info, 10, { highPassHz: SLICE_HIGHPASS_HZ }));
+  const rawDb = frameEnergiesDb(wav, info, 10, { highPassHz: SLICE_HIGHPASS_HZ });
+  let slices = planSlices(rawDb);
   if (!slices.length) throw new Error((0, import_i18n10.t)("\u5F55\u97F3\u91CC\u6CA1\u6709\u68C0\u6D4B\u5230\u8BF4\u8BDD\u58F0\uFF08\u53EF\u80FD\u662F\u9759\u97F3\u6216\u97F3\u91CF\u592A\u5C0F\uFF09"));
   report("extract", 5, (0, import_i18n10.t)("\u97F3\u9891\u65F6\u957F {p0} \u5206\u949F\uFF0C\u6309\u505C\u987F\u5207\u6210 {p1} \u6BB5", { p0: Math.round(info.duration / 6) / 10, p1: slices.length }));
   if (!rt.python) throw new Error((0, import_i18n10.t)("\u627E\u4E0D\u5230\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FD0\u884C\u65F6\uFF0C\u65E0\u6CD5\u8F6C\u5199\u5F55\u97F3"));
@@ -5919,9 +7347,10 @@ async function runAudio(input, files, rt, report) {
     const detectArg = input.asrModel !== "whisper" && rt.senseVoiceDir ? asrModelArg("sensevoice", rt) : rt.detectModel || rt.whisperModel || (rt.senseVoiceDir ? asrModelArg("sensevoice", rt) : "");
     if (detectArg) {
       try {
-        const d2 = await detectLanguage(workerSpecFor(rt, { asr: true, emb: false, threads: 4, model: detectArg }), wav, sample, cfg.createWorker);
+        const d2 = await detectLanguage(workerSpecFor(rt, { asr: true, emb: false, threads: 4, model: detectArg }), wav, sample, cfg.createWorker, signal);
         if (d2.lang && d2.prob >= 0.5) lang = d2.lang;
-      } catch {
+      } catch (e) {
+        if (e?.aborted || signal?.aborted) throw abortError();
       }
     }
     checkAbort(signal);
@@ -5929,11 +7358,56 @@ async function runAudio(input, files, rt, report) {
   const pick = useAgent ? { engine: null } : pickMeetingAsrEngine(rt, input.asrModel ?? "auto", lang);
   if (!useAgent && !pick.engine) throw new Error((0, import_i18n10.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u6A21\u578B\u672A\u4E0B\u8F7D\uFF0C\u8BF7\u5230 \u914D\u7F6E\u5F15\u5BFC \u2192 \u8BED\u97F3\u6A21\u578B \u4E0B\u8F7D\u300C\u4F1A\u8BAE\u8F6C\u5199 \xB7 SenseVoice\u300D\u540E\u91CD\u8BD5"));
   const engine = pick.engine;
-  const asrArg = engine ? asrModelArg(engine, rt) : null;
+  const asrArg = engine ? asrModelArg(engine, rt, lang) : null;
   if (pick.note === "firered_low_mem") report("transcribe", 6, (0, import_i18n10.t)("\u8FD9\u53F0\u7535\u8111\u5185\u5B58\u4E0D\u8DB3 12GB\uFF0C\u672C\u6B21\u7528 SenseVoice \u8F6C\u5199\uFF08FireRedASR2 \u9700\u8981\u66F4\u591A\u5185\u5B58\uFF09"));
   if (pick.note === "pref_missing" && engine) report("transcribe", 6, (0, import_i18n10.t)("\u8BBE\u7F6E\u91CC\u9009\u7684\u8F6C\u5199\u6A21\u578B\u6CA1\u6709\u4E0B\u8F7D\uFF0C\u672C\u6B21\u6539\u7528 {p0}", { p0: asrEngineLabel(engine, rt) }));
   if (engine === "whisper" && rt.whisperDowngradedFrom) report("transcribe", 6, (0, import_i18n10.t)("\u672A\u4E0B\u8F7D {p0} \u6A21\u578B\uFF0C\u6539\u7528 {p1}\uFF08\u8BC6\u522B\u51C6\u786E\u7387\u4F1A\u4F4E\u4E00\u4E9B\uFF09", { p0: rt.whisperDowngradedFrom, p1: rt.whisperModel || "" }));
   const par = autoParallelism(useAgent ? null : asrArg, cfg.workers);
+  const attendeeIds = new Set(input.attendees.map((p) => p.id));
+  const vps = (input.voiceprints || []).filter((v) => attendeeIds.has(v.personId) && (Array.isArray(v.vector) && v.vector.length || Array.isArray(v.vector2) && v.vector2.length));
+  const vpInputs = vps.map((v) => ({ personId: v.personId, vector: v.vector, vector2: v.vector2, samples: v.extra }));
+  let preEmbs = null;
+  let preEmb2s = null;
+  let speakerScanFailed = false;
+  if (hasSpeakerModel) {
+    report("transcribe", 7, (0, import_i18n10.t)("\u5206\u6790\u8BF4\u8BDD\u4EBA\u5207\u6362\u4E0E\u63D2\u8BDD"));
+    try {
+      const refined = await refineSlicesBySpeaker({
+        spec: workerSpecFor(rt, { asr: false, emb: true, threads: Math.min(4, par.threads) }),
+        wavPath: wav,
+        rawDb,
+        baseSlices: slices,
+        voiceprints: vpInputs,
+        threshold: input.threshold,
+        workers: Math.min(2, par.workers),
+        signal,
+        createWorker: cfg.createWorker
+      });
+      slices = refined.slices;
+      preEmbs = refined.embs;
+      preEmb2s = refined.emb2s;
+      if (refined.splitCount > 0) {
+        report("transcribe", 8, (0, import_i18n10.t)("\u68C0\u6D4B\u5230 {p0} \u5904\u63D2\u8BDD\u6216\u6362\u4EBA\uFF0C\u7EC6\u5206\u4E3A {p1} \u6BB5", { p0: refined.splitCount, p1: slices.length }));
+      }
+    } catch (e) {
+      if (e?.aborted || signal?.aborted) throw abortError();
+      speakerScanFailed = true;
+    }
+    checkAbort(signal);
+  }
+  let preDiar = null;
+  let asrSlices = slices;
+  let asrLabels = null;
+  if (!useAgent && (engine === "firered" || engine === "sensevoice") && hasSpeakerModel && preEmbs) {
+    preDiar = diarize({
+      slices: slices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: preEmbs[i] || null, emb2: preEmb2s?.[i] || null })),
+      voiceprints: vpInputs,
+      threshold: input.threshold
+    });
+    const merged = mergeSameSpeakerForAsr(slices, preDiar.labels);
+    asrSlices = merged;
+    asrLabels = merged.map((m) => m.label);
+  }
   const started = Date.now();
   let lastMilestone = 0;
   const onProgress = (done, total) => {
@@ -5953,12 +7427,16 @@ async function runAudio(input, files, rt, report) {
   if (useAgent) {
     const cloud = input.cloudAsr;
     const fn = useCloud && cloud ? (b64) => cloudTranscribe(cloud, Buffer.from(b64, "base64"), { signal }) : cfg.agentTranscribe;
-    outs = await agentTranscribeAll(wav, slices, rt, par, signal, onProgress, report, fn, useCloud ? 3 : 2);
+    if (speakerScanFailed) {
+      report("transcribe", 8, (0, import_i18n10.t)("\u672C\u673A\u58F0\u7EB9\u8BC6\u522B\u6682\u4E0D\u53EF\u7528\uFF0C\u672C\u6B21\u8DF3\u8FC7\u53D1\u8A00\u4EBA\u533A\u5206\uFF08\u5168\u90E8\u5F52\u4E3A S1\uFF0C\u53EF\u7531\u4E3B\u6301\u4EBA\u5206\u914D\uFF09"));
+    }
+    outs = await agentTranscribeAll(wav, asrSlices, rt, par, signal, onProgress, report, fn, useCloud ? 3 : 2, preEmbs, preEmb2s, speakerScanFailed);
   } else {
-    outs = await runSlices(workerSpecFor(rt, { asr: true, threads: par.threads, model: asrArg }), wav, slices, {
+    const needEmbInAsr = hasSpeakerModel && !preEmbs;
+    outs = await runSlices(workerSpecFor(rt, { asr: true, emb: needEmbInAsr, threads: par.threads, model: asrArg }), wav, asrSlices, {
       workers: par.workers,
       asr: true,
-      emb: hasSpeakerModel,
+      emb: needEmbInAsr,
       lang,
       prompt,
       beam,
@@ -5967,15 +7445,22 @@ async function runAudio(input, files, rt, report) {
       onProgress,
       createWorker: cfg.createWorker
     });
+    if (preEmbs && !preDiar) {
+      outs.forEach((o, i) => {
+        if (!o.emb && preEmbs[i]) o.emb = preEmbs[i];
+        if (!o.emb2 && preEmb2s?.[i]) o.emb2 = preEmb2s[i];
+      });
+    }
   }
   checkAbort(signal);
   const texts = outs.map((o) => cleanAsrText(o.text || "", names));
-  const retry = useAgent ? [] : slices.map((_, i) => i).filter((i) => !outs[i].asrError && slices[i].speech >= RETRY_MIN_SPEECH_SEC && echoesPrompt(outs[i].text || "", prompt));
+  const alts = outs.map((o) => o.alt ? cleanAsrText(o.alt, names) : "");
+  const retry = useAgent ? [] : asrSlices.map((_, i) => i).filter((i) => !outs[i].asrError && asrSlices[i].speech >= RETRY_MIN_SPEECH_SEC && echoesPrompt(outs[i].text || "", prompt));
   if (retry.length) {
     report("transcribe", 82, (0, import_i18n10.t)("\u6709 {p0} \u6BB5\u53EA\u8BC6\u522B\u51FA\u4E86\u63D0\u793A\u8BED\uFF0C\u6B63\u5728\u4E0D\u5E26\u63D0\u793A\u91CD\u65B0\u8F6C\u5199", { p0: retry.length }));
     let rescued = 0;
     try {
-      const again = await runSlices(workerSpecFor(rt, { asr: true, emb: false, threads: par.threads, model: asrArg }), wav, retry.map((i) => slices[i]), {
+      const again = await runSlices(workerSpecFor(rt, { asr: true, emb: false, threads: par.threads, model: asrArg }), wav, retry.map((i) => asrSlices[i]), {
         workers: par.workers,
         asr: true,
         emb: false,
@@ -6003,28 +7488,35 @@ async function runAudio(input, files, rt, report) {
   for (let i = 0; i < texts.length; i++) {
     const sl = String(outs[i]?.lang || "").toLowerCase();
     const effective = /^(zh|yue|cantonese|chinese|mandarin)/.test(sl) ? "zh" : /^[a-z]{2,3}$/.test(sl) ? sl : lang;
-    texts[i] = simplifyZh(texts[i], effective);
+    let t = simplifyZh(texts[i], effective);
+    const alt = alts[i] ? simplifyZh(alts[i], effective) : "";
+    alts[i] = alt;
+    if (!effective || effective.startsWith("zh")) {
+      t = normalizeSpokenNumbersZh(t);
+      if (alt) t = transferPunctuation(t, alt);
+    }
+    texts[i] = t;
   }
   const failed = outs.filter((o) => o.asrError).length;
-  if (failed > slices.length / 2) {
+  if (failed > asrSlices.length / 2) {
     const why = outs.find((o) => o.asrError)?.asrError || "";
-    throw new Error((0, import_i18n10.t)("\u8F6C\u5199\u5931\u8D25\u7684\u7247\u6BB5\u592A\u591A\uFF08{p0}/{p1}\uFF09\uFF0C\u8BF7\u91CD\u8BD5", { p0: failed, p1: slices.length }) + (why ? `\uFF1A${why}` : ""));
+    throw new Error((0, import_i18n10.t)("\u8F6C\u5199\u5931\u8D25\u7684\u7247\u6BB5\u592A\u591A\uFF08{p0}/{p1}\uFF09\uFF0C\u8BF7\u91CD\u8BD5", { p0: failed, p1: asrSlices.length }) + (why ? `\uFF1A${why}` : ""));
   }
   if (!texts.some(Boolean)) throw new Error((0, import_i18n10.t)("\u6CA1\u6709\u8BC6\u522B\u51FA\u4EFB\u4F55\u53D1\u8A00\uFF08\u5F55\u97F3\u53EF\u80FD\u662F\u9759\u97F3\u6216\u592A\u5608\u6742\uFF09"));
   report("transcribe", 88, (0, import_i18n10.t)("\u8F6C\u5199\u5B8C\u6210\uFF0C\u7528\u65F6 {p0} \u5206\u949F", { p0: Math.max(1, Math.round((Date.now() - started) / 6e4)) }));
   report("diarize", 89, (0, import_i18n10.t)("\u8BC6\u522B\u53D1\u8A00\u4EBA"));
-  const attendeeIds = new Set(input.attendees.map((p) => p.id));
-  const vps = (input.voiceprints || []).filter((v) => attendeeIds.has(v.personId) && (Array.isArray(v.vector) && v.vector.length || Array.isArray(v.vector2) && v.vector2.length));
-  const d = diarize({
+  const d = preDiar ?? diarize({
     slices: slices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: outs[i]?.emb || null, emb2: outs[i]?.emb2 || null })),
-    voiceprints: vps.map((v) => ({ personId: v.personId, vector: v.vector, vector2: v.vector2, samples: v.extra })),
+    voiceprints: vpInputs,
     threshold: input.threshold
   });
-  const rawSegments = buildSegments(slices, texts, d.labels);
+  const built = buildSegmentsWithAlts(asrSlices, texts, asrLabels ?? d.labels, alts);
+  const rawSegments = built.segments;
+  const rawAlts = built.altTexts;
   const order = [];
   for (const s of rawSegments) if (!order.includes(s.speakerLabel)) order.push(s.speakerLabel);
   const relabel = new Map(order.map((l, k) => [l, `S${k + 1}`]));
-  const segments = rawSegments.map((s) => ({ ...s, speakerLabel: relabel.get(s.speakerLabel) }));
+  let segments = rawSegments.map((s) => ({ ...s, speakerLabel: relabel.get(s.speakerLabel) }));
   (0, import_fs5.mkdirSync)((0, import_path5.join)(workDir, CLIP_DIR), { recursive: true });
   const speakers = [];
   for (const old of order) {
@@ -6036,7 +7528,7 @@ async function runAudio(input, files, rt, report) {
       slot.matchedBy = "voiceprint";
       if (sp.score !== void 0) slot.score = sp.score;
     }
-    const ranges = slices.filter((_, i) => d.labels[i] === old && texts[i]);
+    const ranges = preDiar ? slices.filter((_, i) => d.labels[i] === old) : slices.filter((_, i) => d.labels[i] === old && texts[i]);
     const rep = sp.repSlice !== null ? slices[sp.repSlice] : void 0;
     try {
       const out = clipPathFor(workDir, label);
@@ -6047,12 +7539,39 @@ async function runAudio(input, files, rt, report) {
   }
   const matched = speakers.filter((s) => s.personId).length;
   report("diarize", 92, (0, import_i18n10.t)("\u8BC6\u522B\u51FA {p0} \u4F4D\u53D1\u8A00\u4EBA\uFF0C\u5176\u4E2D {p1} \u4F4D\u5DF2\u6309\u58F0\u7EB9\u8BA4\u51FA", { p0: speakers.length, p1: matched }));
-  return finish(input, segments, speakers, durationSec, report, 92);
+  checkAbort(signal);
+  const byId = new Map(input.attendees.map((p) => [p.id, p.name]));
+  const speakerNames = {};
+  for (const s of speakers) speakerNames[s.label] = s.personId && byId.get(s.personId) || s.label;
+  report("organize", 92, (0, import_i18n10.t)("\u6B63\u5728\u6821\u5BF9\u8F6C\u5199\u6587\u5B57\u4E0E\u6807\u70B9"));
+  const pr = await proofreadSegments({
+    segments,
+    altTexts: rawAlts,
+    speakerNames,
+    meetingTitle: input.meetingTitle,
+    projectName: input.projectName,
+    attendeeNames: names,
+    deptNames: input.deptNames,
+    lang,
+    llm: input.llm,
+    signal,
+    onProgress: (done, total) => report("organize", 92 + done / Math.max(1, total) * 4)
+  });
+  checkAbort(signal);
+  segments = pr.segments;
+  if (pr.corrected > 0) {
+    report("organize", 96, (0, import_i18n10.t)("\u5DF2\u5B8C\u6210\u8F6C\u5199\u6821\u5BF9\u4E0E\u6807\u70B9\u6062\u590D\uFF08\u4F18\u5316 {p0} \u6BB5\uFF09", { p0: pr.corrected }));
+  }
+  return finish(input, segments, speakers, durationSec, report, 96);
 }
-async function agentTranscribeAll(wav, slices, rt, par, signal, onProgress, report, transcribe, concurrency = 2) {
+async function agentTranscribeAll(wav, slices, rt, par, signal, onProgress, report, transcribe, concurrency = 2, preEmbs = null, preEmb2s = null, skipEmb = false) {
   const cfg = pipelineConfig();
-  let embs = slices.map((_, i) => ({ i }));
-  if (rt.campp || rt.campp2) {
+  let embs = slices.map((_, i) => ({
+    i,
+    ...preEmbs?.[i] ? { emb: preEmbs[i] } : {},
+    ...preEmb2s?.[i] ? { emb2: preEmb2s[i] } : {}
+  }));
+  if (!preEmbs && !skipEmb && (rt.campp || rt.campp2)) {
     try {
       embs = await runSlices(workerSpecFor(rt, { asr: false, threads: par.threads }), wav, slices, { workers: Math.min(2, par.workers), asr: false, emb: true, signal, createWorker: cfg.createWorker });
     } catch (e) {
@@ -6083,6 +7602,7 @@ async function agentTranscribeAll(wav, slices, rt, par, signal, onProgress, repo
         if (r.ok) out[i].text = r.text || "";
         else out[i].asrError = r.error || "failed";
       } catch (e) {
+        if (e?.aborted || signal?.aborted) throw abortError();
         out[i].asrError = String(e?.message || e);
       }
       done++;
@@ -6890,7 +8410,7 @@ function parseOrgTable(rows) {
     people.push({ id, name, deptId: dept.id, ...title ? { title } : {}, ...uid ? { wecomUserId: uid } : {}, ...mobile ? { mobile } : {} });
     const leader = at(row, "leader");
     if (leader) rawLeader.set(id, leader.split(/[;；,，]/)[0].trim());
-    if (YES.test(at(row, "isLeader"))) dept.leaderIds.push(id);
+    if (YES.test(at(row, "isLeader").split(/[;；,，\n]/)[0]?.trim() || "")) dept.leaderIds.push(id);
   }
   if (!people.length) throw new Error((0, import_i18n14.t)("\u8868\u683C\u91CC\u6CA1\u6709\u8BFB\u5230\u4EBA\u5458\uFF1A\u8868\u5934\u4E0B\u9762\u6BCF\u884C\u8981\u6709\u59D3\u540D"));
   const byUid = new Map(people.filter((p) => p.wecomUserId).map((p) => [p.wecomUserId, p.id]));
@@ -7005,12 +8525,12 @@ async function resolveCdnTarget(id) {
   return null;
 }
 function sha256File(filePath) {
-  return new Promise((resolve3, reject) => {
+  return new Promise((resolve4, reject) => {
     const h = (0, import_node_crypto4.createHash)("sha256");
     const s = (0, import_node_fs2.createReadStream)(filePath, { highWaterMark: 1024 * 1024 });
     s.on("data", (chunk) => h.update(chunk));
     s.on("error", reject);
-    s.on("end", () => resolve3(h.digest("hex")));
+    s.on("end", () => resolve4(h.digest("hex")));
   });
 }
 function safeReplaceFile(from, to) {
@@ -7050,7 +8570,9 @@ async function downloadOneFile(url, dest, spec, opts) {
         timer = setTimeout(() => ctrl.abort(), opts.chunkTimeoutMs);
       };
       let ws = null;
+      let wsErr = null;
       try {
+        if (opts.signal?.aborted) throw new Error((0, import_i18n15.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
         bump();
         const headers = offset > 0 ? { Range: `bytes=${offset}-` } : {};
         const resp = await opts.fetchImpl(url, { headers, signal: ctrl.signal });
@@ -7065,18 +8587,28 @@ async function downloadOneFile(url, dest, spec, opts) {
         const append = resp.status === 206 && offset > 0;
         let cur = append ? offset : 0;
         ws = (0, import_node_fs2.createWriteStream)(part, { flags: append ? "a" : "w" });
+        ws.on("error", (err) => {
+          wsErr = err;
+          ctrl.abort();
+        });
         const body = resp.body;
         if (!body) throw new Error("empty response body");
         const reader = body.getReader();
         opts.onBytes(cur);
         while (true) {
+          if (wsErr) throw wsErr;
           bump();
           const { done, value } = await reader.read();
+          if (wsErr) throw wsErr;
           if (done) break;
           if (!value?.byteLength) continue;
           cur += value.byteLength;
           if (!ws.write(Buffer.from(value.buffer, value.byteOffset, value.byteLength))) {
             await new Promise((res, rej) => {
+              if (wsErr) {
+                rej(wsErr);
+                return;
+              }
               const onDrain = () => {
                 ws.off("error", onErr);
                 res();
@@ -7089,14 +8621,21 @@ async function downloadOneFile(url, dest, spec, opts) {
               ws.once("error", onErr);
             });
           }
+          if (wsErr) throw wsErr;
           opts.onBytes(cur);
         }
+        if (wsErr) throw wsErr;
         await new Promise((res, rej) => {
+          if (wsErr) {
+            rej(wsErr);
+            return;
+          }
           const onErr = (err) => rej(err);
           ws.once("error", onErr);
           ws.end(() => {
             ws.off("error", onErr);
-            res();
+            if (wsErr) rej(wsErr);
+            else res();
           });
         });
         ws = null;
@@ -7106,7 +8645,8 @@ async function downloadOneFile(url, dest, spec, opts) {
         } catch {
         }
         if (opts.signal?.aborted) throw new Error((0, import_i18n15.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
-        lastErr = ctrl.signal.aborted ? (0, import_i18n15.t)("\u4E0B\u8F7D\u8FDE\u63A5\u8D85\u65F6") : String(e?.message || e);
+        const streamErr = wsErr;
+        lastErr = streamErr ? String(streamErr.message || streamErr) : ctrl.signal.aborted ? (0, import_i18n15.t)("\u4E0B\u8F7D\u8FDE\u63A5\u8D85\u65F6") : String(e?.message || e);
         if (attempt < opts.maxRetries) continue;
         throw new Error(lastErr);
       } finally {
@@ -7620,6 +9160,8 @@ var MM_MOBILE_TEXT = {
     files: "\u4F1A\u8BAE\u6587\u4EF6",
     filterAllSegments: "\u5168\u90E8\u53D1\u8A00",
     filterMine: "\u53EA\u770B\u6211\u7684",
+    ctxShow: "\u5C55\u5F00\u524D\u60C5\uFF08{n} \u6761\u4E0A\u6587\uFF09",
+    ctxHide: "\u6536\u8D77\u524D\u60C5\uFF08{n} \u6761\u4E0A\u6587\uFF09",
     mine: "\u6211\u7684\u53D1\u8A00",
     edited: "\u5DF2\u4FEE\u6539",
     original: "\u539F\u6587\uFF1A{text}",
@@ -7667,7 +9209,7 @@ var MM_MOBILE_TEXT = {
     assignBtn: "\u786E\u5B9A",
     assigned: "\u5DF2\u6307\u8BA4",
     confirmProgress: "\u53D1\u8A00\u4EBA\u786E\u8BA4 {done}/{total}",
-    confirmMine: "\u4F60\u6709 {n} \u6BB5\u53D1\u8A00\u5F85\u6838\u5BF9\uFF0C\u53EA\u80FD\u4FEE\u6539\u672C\u4EBA\u53D1\u8A00\uFF0C\u6838\u5BF9\u540E\u63D0\u4EA4\u786E\u8BA4\u3002",
+    confirmMine: "\u4F60\u6709 {n} \u6BB5\u53D1\u8A00\u5F85\u6838\u5BF9\uFF0C\u5DF2\u9ED8\u8BA4\u53EA\u663E\u793A\u4F60\u7684\u53D1\u8A00\uFF08\u53EF\u5C55\u5F00\u7D27\u90BB\u4E0A\u6587\u6838\u5BF9\u524D\u60C5\uFF09\uFF0C\u4FEE\u6539\u6838\u5BF9\u540E\u63D0\u4EA4\u786E\u8BA4\u3002",
     confirmMineNone: "\u8FD9\u573A\u4F1A\u8BAE\u6CA1\u6709\u8BC6\u522B\u5230\u4F60\u7684\u53D1\u8A00\uFF0C\u76F4\u63A5\u63D0\u4EA4\u786E\u8BA4\u5373\u53EF\u3002",
     confirmDoneMine: "\u4F60\u5DF2\u786E\u8BA4\u672C\u4EBA\u53D1\u8A00\uFF0C\u7B49\u5F85\u5176\u4ED6\u53D1\u8A00\u4EBA\u786E\u8BA4\u3002",
     confirmWait: "\u7B49\u5F85\u53D1\u8A00\u4EBA\u786E\u8BA4",
@@ -8093,6 +9635,17 @@ button,input,select,textarea{font:inherit;color:inherit}
 .segedit{margin-left:auto;display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--pri) 45%,var(--line));background:color-mix(in srgb,var(--pri) 8%,#fff);color:var(--pri);font-size:12.5px;font-weight:600;cursor:pointer}
 .seg .txt{font-size:14.5px;white-space:pre-wrap;word-break:break-word}
 .seg .orig{margin-top:4px;font-size:12px;color:var(--ink3)}
+.seg-ctx{margin:10px 0 4px}
+.ctx-toggle{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:#f7f8fb;color:var(--ink2);font-size:12px;font-weight:500;cursor:pointer}
+.ctx-toggle[aria-expanded=true]{border-color:var(--priLine);background:var(--priSoft);color:var(--pri)}
+.ctx-list{display:none;margin:6px 0 2px;padding:8px 10px;border-left:3px solid var(--priLine);border-radius:0 10px 10px 0;background:#f7f8fb}
+.seg-ctx.open .ctx-list{display:block}
+.ctx-item{padding:6px 0;border-bottom:1px dashed var(--line)}
+.ctx-item:first-child{padding-top:0}
+.ctx-item:last-child{padding-bottom:0;border-bottom:0}
+.ctx-item .who{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink3);margin-bottom:2px}
+.ctx-item .who b{color:var(--ink2);font-weight:600}
+.ctx-txt{font-size:13.5px;line-height:1.55;color:var(--ink2);white-space:pre-wrap;word-break:break-word}
 .topic-t{margin:14px 2px 8px;font-size:14px;font-weight:700}
 .av{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:11.5px;font-weight:700;flex:0 0 auto}
 .av.lg{width:52px;height:52px;font-size:22px}
@@ -8187,6 +9740,12 @@ try { TOKEN = new URLSearchParams(location.search).get('t') || ''; } catch (e) {
 if (TOKEN) { try { localStorage.setItem('mm.token', TOKEN); } catch (e) { /* private mode */ } }
 var META = { maxUploadBytes: 2147483648, httpsBase: '' };
 var EXPIRED = false;
+var OPEN_SHEETS = [];
+function closeAllSheets() {
+  var list = OPEN_SHEETS.slice();
+  OPEN_SHEETS = [];
+  for (var i = 0; i < list.length; i++) { try { list[i](null); } catch (e) { /* ignore */ } }
+}
 
 function tx(key, vars) {
   var parts = String(key).split('.');
@@ -8269,6 +9828,8 @@ function expiredHtml() {
 function showExpired() {
   if (EXPIRED) return;
   EXPIRED = true;
+  closeAllSheets();
+  if (typeof stopPlayer === 'function') { try { stopPlayer(); } catch (e) { /* ignore */ } }
   try { if (localStorage.getItem('mm.token') === TOKEN) localStorage.removeItem('mm.token'); } catch (e) { /* ignore */ }
   var masks = document.querySelectorAll('.mask');
   for (var i = 0; i < masks.length; i++) masks[i].remove();
@@ -8377,6 +9938,8 @@ function openSheet(o) {
       close: function (v) {
         if (closed) return;
         closed = true;
+        var idx = OPEN_SHEETS.indexOf(ctx.close);
+        if (idx >= 0) OPEN_SHEETS.splice(idx, 1);
         mask.classList.remove('show');
         setTimeout(function () { mask.remove(); }, 200);
         resolve(v === undefined ? null : v);
@@ -8384,6 +9947,7 @@ function openSheet(o) {
       setError: function (msg) { var e = sheet.querySelector('.sheet-err'); if (e) e.textContent = msg || ''; },
       button: function (i) { return sheet.querySelector('.sheet-f [data-i="' + i + '"]'); },
     };
+    OPEN_SHEETS.push(ctx.close);
     mask.addEventListener('click', async function (ev) {
       if (ev.target === mask || (ev.target.closest && ev.target.closest('[data-x]'))) { ctx.close(null); return; }
       var b = ev.target.closest ? ev.target.closest('.sheet-f [data-i]') : null;
@@ -8522,13 +10086,20 @@ var UPLOADING = false;
 var DIRTY = false;
 var PLAYER = null;
 var PLAYING = '';
+var PLAY_SEQ = 0;
 var CLIPS = {};
+var CLIP_KEYS = [];
+function stopPlayer() {
+  PLAY_SEQ++;
+  if (PLAYER) { try { PLAYER.pause(); } catch (e) { /* ignore */ } }
+  PLAYING = '';
+}
 // Repaint the play buttons in place (no full reload, so the scroll position and open editors stay).
 function markPlaying() {
   var list = document.querySelectorAll('.segplay');
   for (var i = 0; i < list.length; i++) {
     var b = list[i];
-    var on = b.getAttribute('data-id') === PLAYING;
+    var on = (b.getAttribute('data-play-key') || b.getAttribute('data-id')) === PLAYING;
     b.classList.toggle('on', on);
     var label = b.textContent.replace(/^\S+\s/, '');
     b.innerHTML = (on ? '&#10074;&#10074; ' : '&#9654; ') + esc(label);
@@ -8539,7 +10110,7 @@ var PAGES = {};
 var ROOTS = { home: 1, meetings: 1, tasks: 1, projects: 1, me: 1 };
 var TAB_OF = { home: 'home', notices: 'home', meetings: 'meetings', meeting: 'meetings', plan: 'meetings', 'new-meeting': 'meetings',
   tasks: 'tasks', task: 'tasks', projects: 'projects', project: 'projects', summary: 'projects', report: 'projects', 'new-project': 'projects', me: 'me' };
-var UI = { homeGroup: 'all', meetFilter: 'all', meetQ: '', taskView: 'received', taskStatus: '', taskQ: '', projStatus: 'active', projQ: '', segFilter: {} };
+var UI = { homeGroup: 'all', meetFilter: 'all', meetQ: '', taskView: 'received', taskStatus: '', taskQ: '', projStatus: 'active', projQ: '', segFilter: {}, ctxOpen: {} };
 var DRAFT = { plan: {}, newMeeting: null, newProject: null, upload: {} };
 
 var ICONS = {
@@ -8739,6 +10310,7 @@ function personChips(ids, names) {
 async function route(soft) {
   var seq = ++ROUTE_SEQ;
   clearTimers();
+  if (!soft) { closeAllSheets(); stopPlayer(); }
   ACTS = {};
   DIRTY = false;
   if (EXPIRED) return;
@@ -9052,15 +10624,50 @@ PAGES.meeting = async function (r, seq, soft) {
 
   // transcript
   if (segs.length) {
-    var filter = UI.segFilter[m.id] || 'all';
+    var defaultMine = st === 'pending_confirm' && mySegs.length > 0 && (!my.isHost || (myConf && myConf.status !== 'confirmed'));
+    var anchorSeg = anchor ? segs.filter(function (s) { return s.id === anchor; })[0] : null;
+    var filterKey = m.id + ':' + st + ':' + (myConf ? myConf.status : '');
+    var savedFilter = UI.segFilter[filterKey];
+    var filter = !mySegs.length ? 'all' : (anchorSeg && !isMine(anchorSeg) && !soft ? 'all' : (savedFilter || (defaultMine ? 'mine' : 'all')));
+    var orderedSegs = segs.map(function (s, idx) { return { s: s, idx: idx }; })
+      .sort(function (a, b) { return (a.s.start - b.s.start) || (a.idx - b.idx); })
+      .map(function (x) { return x.s; });
+    var prevCtx = {};
+    for (var oi = 0; oi < orderedSegs.length; oi++) {
+      if (!isMine(orderedSegs[oi])) continue;
+      var ctx = [];
+      for (var oj = oi - 1; oj >= 0 && ctx.length < 2; oj--) {
+        if (isMine(orderedSegs[oj])) break;
+        ctx.unshift(orderedSegs[oj]);
+      }
+      if (ctx.length) prevCtx[orderedSegs[oi].id] = ctx;
+    }
     var editable = function (seg) { return active && ((canEditOwn && isMine(seg)) || confirmHost || canReview || finalHost); };
+    var segClock = function (seg) {
+      var pk = m.id + ':' + seg.id;
+      return hasAudio
+        ? '<button class="segplay' + (PLAYING === pk ? ' on' : '') + '" data-act="segPlay" data-id="' + esc(seg.id) + '" data-play-key="' + esc(pk) + '" aria-label="' + esc(tx('meeting.playSeg')) + '">' + (PLAYING === pk ? '&#10074;&#10074;' : '&#9654;') + ' ' + esc(fmtClock(seg.start)) + '</button>'
+        : '<span>' + esc(fmtClock(seg.start)) + '</span>';
+    };
+    var ctxHtml = function (seg) {
+      if (filter !== 'mine') return '';
+      var list = prevCtx[seg.id];
+      if (!list || !list.length) return '';
+      var key = m.id + ':' + seg.id;
+      var open = !!UI.ctxOpen[key];
+      var items = list.map(function (c) {
+        return '<div class="ctx-item" data-ctx-seg="' + esc(c.id) + '"><div class="who">' + avatar(who(c.speakerLabel)) + '<b>' + esc(who(c.speakerLabel)) + '</b>' + segClock(c) + '</div>' +
+          '<div class="ctx-txt">' + esc(c.text) + '</div></div>';
+      }).join('');
+      return '<div class="seg-ctx' + (open ? ' open' : '') + '" data-ctx-for="' + esc(seg.id) + '">' +
+        '<button type="button" class="ctx-toggle" data-act="ctxToggle" data-id="' + esc(seg.id) + '" data-n="' + list.length + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+        (open ? '&#9662; ' + esc(tx('meeting.ctxHide', { n: list.length })) : '&#9656; ' + esc(tx('meeting.ctxShow', { n: list.length }))) + '</button>' +
+        '<div class="ctx-list">' + items + '</div></div>';
+    };
     var segHtml = function (seg) {
       var mine = isMine(seg);
       var edited = !!seg.originalText && seg.originalText !== seg.text;
-      var clock = hasAudio
-        ? '<button class="segplay' + (PLAYING === seg.id ? ' on' : '') + '" data-act="segPlay" data-id="' + esc(seg.id) + '" aria-label="' + esc(tx('meeting.playSeg')) + '">' + (PLAYING === seg.id ? '&#10074;&#10074;' : '&#9654;') + ' ' + esc(fmtClock(seg.start)) + '</button>'
-        : '<span>' + esc(fmtClock(seg.start)) + '</span>';
-      return '<div class="seg' + (mine ? ' mine' : '') + '" id="seg-' + esc(seg.id) + '"><div class="who">' + avatar(who(seg.speakerLabel)) + '<b>' + esc(who(seg.speakerLabel)) + '</b>' + clock +
+      return ctxHtml(seg) + '<div class="seg' + (mine ? ' mine' : '') + '" id="seg-' + esc(seg.id) + '"><div class="who">' + avatar(who(seg.speakerLabel)) + '<b>' + esc(who(seg.speakerLabel)) + '</b>' + segClock(seg) +
         (mine ? tag(tx('meeting.mine')) : '') + (edited ? tag(tx('meeting.edited'), 'gray') : '') +
         (editable(seg) ? '<button class="segedit" data-act="segEdit" data-id="' + esc(seg.id) + '">&#9998; ' + esc(tx('meeting.editBtn')) + '</button>' : '') + '</div>' +
         '<div class="txt">' + esc(seg.text) + '</div>' + (edited ? '<div class="orig">' + esc(tx('meeting.original', { text: seg.originalText })) + '</div>' : '') + '</div>';
@@ -9068,17 +10675,17 @@ PAGES.meeting = async function (r, seq, soft) {
     var visible = filter === 'mine' ? segs.filter(isMine) : segs;
     var vis = {};
     visible.forEach(function (s) { vis[s.id] = s; });
-    html += '<div class="sec-t">' + esc(tx('meeting.transcript')) + '<span class="n">' + segs.length + '</span></div>';
+    html += '<div class="sec-t">' + esc(tx('meeting.transcript')) + '<span class="n">' + visible.length + '</span></div>';
     if (finalHost && active) html += '<div class="muted small" style="margin:-4px 0 8px">' + esc(tx('meeting.finalFixHint')) + '</div>';
     if (mySegs.length) {
-      html += '<div class="chips"><button class="chip' + (filter === 'all' ? ' on' : '') + '" data-act="segFilter" data-v="all">' + esc(tx('meeting.filterAllSegments')) + '</button>' +
-        '<button class="chip' + (filter === 'mine' ? ' on' : '') + '" data-act="segFilter" data-v="mine">' + esc(tx('meeting.filterMine')) + ' ' + mySegs.length + '</button></div>';
+      html += '<div class="chips"><button class="chip' + (filter === 'mine' ? ' on' : '') + '" data-act="segFilter" data-v="mine">' + esc(tx('meeting.filterMine')) + ' ' + mySegs.length + '</button>' +
+        '<button class="chip' + (filter === 'all' ? ' on' : '') + '" data-act="segFilter" data-v="all">' + esc(tx('meeting.filterAllSegments')) + ' ' + segs.length + '</button></div>';
     }
     var topics = m.topics || [];
     if (topics.length) {
       var used = {};
       topics.forEach(function (tp) {
-        var inTopic = (tp.segmentIds || []).map(function (sid) { used[sid] = 1; return vis[sid]; }).filter(Boolean);
+        var inTopic = (tp.segmentIds || []).map(function (sid) { if (used[sid]) return null; used[sid] = 1; return vis[sid]; }).filter(Boolean);
         if (!inTopic.length) return;
         html += '<div class="topic-t">' + esc(tp.title) + '</div>' + inTopic.map(segHtml).join('');
       });
@@ -9112,7 +10719,18 @@ PAGES.meeting = async function (r, seq, soft) {
   render(html);
 
   // ----- acts -----
-  ACTS.segFilter = function (el) { UI.segFilter[m.id] = el.getAttribute('data-v'); reload(); };
+  ACTS.segFilter = function (el) { UI.segFilter[m.id + ':' + st + ':' + (myConf ? myConf.status : '')] = el.getAttribute('data-v'); reload(); };
+  ACTS.ctxToggle = function (el) {
+    var sid = el.getAttribute('data-id');
+    var n = Number(el.getAttribute('data-n')) || 0;
+    var key = m.id + ':' + sid;
+    var open = !UI.ctxOpen[key];
+    UI.ctxOpen[key] = open;
+    var wrap = el.closest ? el.closest('.seg-ctx') : el.parentNode;
+    if (wrap) wrap.classList.toggle('open', open);
+    el.setAttribute('aria-expanded', open ? 'true' : 'false');
+    el.innerHTML = (open ? '&#9662; ' + esc(tx('meeting.ctxHide', { n: n })) : '&#9656; ' + esc(tx('meeting.ctxShow', { n: n })));
+  };
   ACTS.segEdit = function (el) {
     var sid = el.getAttribute('data-id');
     var box = document.getElementById('seg-' + sid);
@@ -9124,32 +10742,47 @@ PAGES.meeting = async function (r, seq, soft) {
     var ta = txt.querySelector('textarea');
     ta.focus();
   };
-  ACTS.segCancel = function () { reload(); };
+  ACTS.segCancel = function (el) {
+    var sid = el && el.getAttribute ? el.getAttribute('data-id') : '';
+    var box = sid ? document.getElementById('seg-' + sid) : null;
+    var seg = sid ? segs.filter(function (s) { return s.id === sid; })[0] : null;
+    if (!box || !seg) { reload(); return; }
+    var txt = box.querySelector('.txt');
+    if (txt) txt.textContent = seg.text;
+    if (!APP.querySelector('textarea')) DIRTY = false;
+  };
   // Play one segment's original audio; tapping the playing one pauses it. One player for the whole page.
   ACTS.segPlay = async function (el) {
     var sid = el.getAttribute('data-id');
-    if (PLAYER && PLAYING === sid) { PLAYER.pause(); PLAYING = ''; markPlaying(); return; }
-    if (PLAYER) PLAYER.pause();
-    PLAYING = '';
+    var playKey = m.id + ':' + sid;
+    if (PLAYER && PLAYING === playKey) { stopPlayer(); markPlaying(); return; }
+    stopPlayer();
     markPlaying();
+    var pseq = PLAY_SEQ;
+    var seg = segs.filter(function (x) { return x.id === sid; })[0];
+    var cacheKey = m.id + ':' + sid + ':' + (seg ? seg.start + ':' + seg.end : '');
     el.disabled = true;
     try {
-      var url = CLIPS[sid];
+      var url = CLIPS[cacheKey];
       if (!url) {
         var res = await api('meeting.segment.audio', { id: m.id, segmentId: sid });
+        if (pseq !== PLAY_SEQ || stale(seq)) return;
         url = res && res.dataUrl;
         if (!url) throw new Error(tx('meeting.noAudio'));
-        CLIPS[sid] = url;
+        CLIPS[cacheKey] = url;
+        CLIP_KEYS.push(cacheKey);
+        if (CLIP_KEYS.length > 12) delete CLIPS[CLIP_KEYS.shift()];
       }
       if (!PLAYER) { PLAYER = new Audio(); PLAYER.onended = function () { PLAYING = ''; markPlaying(); }; }
       PLAYER.src = url;
       await PLAYER.play();
-      PLAYING = sid;
+      if (pseq !== PLAY_SEQ || stale(seq)) { PLAYER.pause(); return; }
+      PLAYING = playKey;
       markPlaying();
     } catch (e) {
-      toast(e && e.message ? e.message : String(e), 'err');
+      if (pseq === PLAY_SEQ && !stale(seq)) toast(e && e.message ? e.message : String(e), 'err');
     } finally {
-      el.disabled = false;
+      if (el.isConnected) el.disabled = false;
     }
   };
   ACTS.segSave = function (el) {
@@ -9271,7 +10904,9 @@ function bindSpeakerActs(m, names) {
   }
   ACTS.assign = function (el) {
     var label = el.getAttribute('data-label');
-    var s = APP.querySelector('select[data-slot="' + label.replace(/"/g, '') + '"]');
+    var allSel = APP.querySelectorAll('select[data-slot]');
+    var s = null;
+    for (var j = 0; j < allSel.length; j++) if (allSel[j].getAttribute('data-slot') === label) { s = allSel[j]; break; }
     var pid = s ? s.value : '';
     if (!pid || pid === '__other') { toast(tx('meeting.choosePerson'), 'err'); return; }
     run(el, async function () {
@@ -9507,9 +11142,11 @@ PAGES.plan = async function (r, seq) {
 };
 
 // ---------- tasks ----------
-PAGES.tasks = async function (r, seq) {
-  if (r.qs.get('view')) UI.taskView = r.qs.get('view');
-  if (r.qs.has('status')) UI.taskStatus = r.qs.get('status') || '';
+PAGES.tasks = async function (r, seq, soft) {
+  if (!soft) {
+    if (r.qs.get('view')) UI.taskView = r.qs.get('view');
+    if (r.qs.has('status')) UI.taskStatus = r.qs.get('status') || '';
+  }
   var status = UI.taskStatus === 'overdue' ? undefined : (UI.taskStatus || undefined);
   var list = await api('task.list', { view: UI.taskView, status: status, q: UI.taskQ || undefined });
   await loadBoot(false);
@@ -9860,9 +11497,17 @@ PAGES.summary = async function (r, seq) {
     (rep && rep.generatedAt ? '<div class="muted small">' + esc(fmtDT(rep.generatedAt)) + '</div>' : '') + '</div>';
   if (p.status === 'archived') html += '<div class="banner">' + esc(tx('project.archivedNote', { d: fmtDate(p.archivedAt) })) + '</div>';
   if (!rep) {
-    html += '<div class="card">' + emptyBlock(p.status === 'closing' ? tx('summary.generating') : tx('summary.none')) + '</div></div>';
+    var gen = p.status === 'closing' && d.summaryGenerating !== false;
+    var canRegenEmpty = p.status === 'closing' && !gen && p.ownerId === myId();
+    html += '<div class="card">' + emptyBlock(gen ? tx('summary.generating') : tx('summary.none')) + '</div></div>' +
+      bottomBar(canRegenEmpty ? btn('sumRegen', tx('summary.regenerate'), 'pri') : '');
     render(html);
-    if (p.status === 'closing') later(reload, 5000);
+    if (gen) later(reload, 5000);
+    if (canRegenEmpty) {
+      ACTS.sumRegen = function (el) {
+        run(el, async function () { await api('project.summary.regenerate', { id: p.id }); toast(tx('summary.regenerating')); reload(); });
+      };
+    }
     return;
   }
   html += reportStats(rep.stats, 'summary');
@@ -10114,7 +11759,7 @@ window.__mmApp = { route: route, linkHash: linkHash, parseHash: parseHash, md: m
 // ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/voiceScript.ts
 var MM_VOICE_JS = String.raw`
 var ROOT = document.getElementById('app');
-var V = { step: 'loading', me: null, deptName: '', agreed: false, file: null, url: '', dur: 0, recSecs: 0, err: '', result: null, existing: null, rec: null, micFailed: false, progress: 0, checking: false };
+var V = { step: 'loading', me: null, deptName: '', agreed: false, file: null, url: '', dur: 0, recSecs: 0, err: '', result: null, existing: null, rec: null, starting: false, micFailed: false, progress: 0, checking: false };
 var IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // iPhone and the WeCom in-app browser have no system audio recorder for file inputs (capture opens the camera),
 // so on those we never offer a capture button; they record in the page over https or pick an audio file.
@@ -10178,7 +11823,7 @@ function draw() {
     var secs = V.dur || V.recSecs || 0;
     html += stepBar(3) + '<div class="card"><h2>' + esc(tx('voice.reviewTitle')) + '</h2><div class="muted small">' + esc(tx('voice.reviewTip')) + '</div>' +
       '<audio controls preload="metadata" id="pv" src="' + esc(V.url) + '"></audio><div id="pv-info" class="small muted">' + (secs ? esc(tx('voice.durationLabel', { s: Math.round(secs) })) : '') + '</div>' +
-      (secs && secs < 9.5 ? '<div class="small warn">' + esc(tx('voice.tooShortLocal', { s: Math.round(secs) })) + '</div>' : '') + '</div>';
+      (secs && secs < 9.5 ? '<div id="pv-warn" class="small warn">' + esc(tx('voice.tooShortLocal', { s: Math.round(secs) })) + '</div>' : '') + '</div>';
     if (V.err) html += '<div class="banner bad"><b>' + esc(tx('voice.failTitle')) + '</b>' + esc(V.err) + '</div>';
     bar = '<button class="btn ' + (V.err ? 'pri' : 'ghost') + '" data-v="rerecord">' + esc(tx('voice.rerecord')) + '</button>' +
       '<button class="btn ' + (V.err ? 'ghost' : 'pri') + '" data-v="submit">' + esc(tx('voice.submit')) + '</button>';
@@ -10221,11 +11866,11 @@ function bind() {
   var pv = document.getElementById('pv');
   if (pv) {
     pv.addEventListener('loadedmetadata', function () {
-      if (isFinite(pv.duration) && pv.duration > 0 && !V.recSecs) {
+      if (isFinite(pv.duration) && pv.duration > 0 && !V.recSecs && !V.dur) {
         V.dur = pv.duration;
         var info = document.getElementById('pv-info');
         if (info) info.textContent = tx('voice.durationLabel', { s: Math.round(V.dur) });
-        if (V.dur < 9.5 && info) info.insertAdjacentHTML('afterend', '<div class="small warn">' + esc(tx('voice.tooShortLocal', { s: Math.round(V.dur) })) + '</div>');
+        if (V.dur < 9.5 && info && !document.getElementById('pv-warn')) info.insertAdjacentHTML('afterend', '<div id="pv-warn" class="small warn">' + esc(tx('voice.tooShortLocal', { s: Math.round(V.dur) })) + '</div>');
       }
     });
     pv.addEventListener('error', function () {
@@ -10247,13 +11892,21 @@ function setFile(f) {
 }
 
 async function recStart() {
+  if (V.rec || V.starting) return;
+  V.starting = true;
   var stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } });
   } catch (e) {
+    V.starting = false;
     V.micFailed = true;
     toast(tx('voice.micDenied'));
     draw();
+    return;
+  }
+  if (EXPIRED || V.step !== 'record' || V.rec) {
+    V.starting = false;
+    stream.getTracks().forEach(function (t) { t.stop(); });
     return;
   }
   var types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
@@ -10263,7 +11916,7 @@ async function recStart() {
   }
   var mr;
   try { mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
-  catch (e) { stream.getTracks().forEach(function (t) { t.stop(); }); V.micFailed = true; draw(); return; }
+  catch (e) { V.starting = false; stream.getTracks().forEach(function (t) { t.stop(); }); V.micFailed = true; draw(); return; }
   var chunks = [];
   mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
   mr.onstop = function () {
@@ -10275,6 +11928,7 @@ async function recStart() {
     try { file = new File([blob], 'voiceprint.' + ext, { type: type }); } catch (e) { file = blob; file.name = 'voiceprint.' + ext; }
     setFile(file);
   };
+  V.starting = false;
   V.rec = { mr: mr, t0: Date.now(), timer: 0 };
   V.recSecs = 0;
   mr.start(250);
@@ -10725,6 +12379,16 @@ async function startMeetingMobileServer(o) {
   const expiredClearPage = prepare(MEETING_MOBILE_EXPIRED_CLEAR_HTML);
   const groupPage = prepare(MEETING_GROUP_ENTRY_HTML);
   const clipCache = /* @__PURE__ */ new Map();
+  const clearClipCache = (meetingId) => {
+    if (!meetingId) {
+      clipCache.clear();
+      return;
+    }
+    const needle = `
+${meetingId}
+`;
+    for (const k of clipCache.keys()) if (k.includes(needle)) clipCache.delete(k);
+  };
   const log2 = (msg, meta) => {
     try {
       o.log?.(msg, meta);
@@ -10819,6 +12483,9 @@ async function startMeetingMobileServer(o) {
     }
     try {
       const data = await o.dispatch(personId, action, payload);
+      if (action === "meeting.upload" || action === "meeting.retry" || action === "meeting.reprocess" || action === "meeting.segment.speaker" || action === "meeting.speaker.assign" || action === "meeting.delete") {
+        clearClipCache(typeof payload.id === "string" && payload.id ? payload.id : void 0);
+      }
       sendJson(c.res, 200, { ok: true, data: data === void 0 ? null : data });
     } catch (e) {
       const msg = errMsg(e);
@@ -10992,6 +12659,7 @@ ${label}`;
   return {
     url,
     port,
+    clearClipCache,
     stop: async () => {
       if (stopped) return;
       stopped = true;
@@ -11054,6 +12722,7 @@ var MM_PICK_EXTENSIONS = [...AUDIO_EXT, ...VIDEO_EXT, ...TRANSCRIPT_EXT];
 var MOBILE_BLOCKED = /* @__PURE__ */ new Set([
   "identity.set",
   "meeting.pickFiles",
+  "meeting.exportAudio",
   "file.open",
   "mobile.start",
   "mobile.stop",
@@ -11085,7 +12754,7 @@ var MOBILE_BLOCKED = /* @__PURE__ */ new Set([
   "model.download.status",
   "model.download.start"
 ]);
-var PC_ONLY_IPC = /* @__PURE__ */ new Set(["meeting.pickFiles", "file.open", "voiceprint.import", "org.importFile"]);
+var PC_ONLY_IPC = /* @__PURE__ */ new Set(["meeting.pickFiles", "meeting.exportAudio", "file.open", "voiceprint.import", "org.importFile"]);
 var MEETING_FILTER_PROCESSING = ["pending_upload", "processing", "failed", "pending_assign", "pending_confirm", "pending_review"];
 var MEETING_FILTER_FINAL = ["finalized", "ended", "pending_owner", "plan_confirm", "dispatched"];
 var TASK_STATUSES = ["to_accept", "not_started", "in_progress", "done", "cancelled"];
@@ -11177,6 +12846,8 @@ var MeetingMgmtService = class {
     }
   }
   changed(scope, id) {
+    if (scope === "all") this.mobile?.clearClipCache?.();
+    else if (scope === "meeting") this.mobile?.clearClipCache?.(id);
     this.emit({ type: "changed", scope, ...id ? { id } : {} });
   }
   warn(msg, meta) {
@@ -11196,7 +12867,7 @@ var MeetingMgmtService = class {
     const name = String(action || "");
     if (origin === "mobile" && MOBILE_BLOCKED.has(name)) throw new Error((0, import_i18n16.t)("\u624B\u673A\u9875\u4E0D\u80FD\u6267\u884C\u8FD9\u4E2A\u64CD\u4F5C\uFF0C\u8BF7\u5728\u7535\u8111\u7AEF\u64CD\u4F5C"));
     if (PC_ONLY_IPC.has(name)) throw new Error((0, import_i18n16.t)("\u8FD9\u4E2A\u64CD\u4F5C\u53EA\u80FD\u5728\u7535\u8111\u7AEF\u4F7F\u7528"));
-    const fn = this.actions[name];
+    const fn = Object.hasOwn(this.actions, name) ? this.actions[name] : void 0;
     if (!fn) throw new Error((0, import_i18n16.t)("\u672A\u77E5\u64CD\u4F5C\uFF1A{p0}", { p0: name }));
     const p = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {};
     return fn({ actorId: actorId || null, origin, now: this.nowFn() }, p);
@@ -11270,8 +12941,12 @@ var MeetingMgmtService = class {
   canSeeMeeting(pid, m, p) {
     return !!p && this.canSeeProject(pid, p) || m.hostId === pid || m.attendeeIds.includes(pid) || planOwners(m.plan).includes(pid) || m.confirmations.some((c) => c.personId === pid);
   }
+  assertMeetingWritable(p) {
+    assertProjectNotArchived(p);
+    if (p.status === "closing") throw new Error((0, import_i18n16.t)("\u9879\u76EE\u7ED3\u9879\u4E2D\uFF0C\u4F1A\u8BAE\u53EA\u8BFB"));
+  }
   canDeleteMeeting(pid, m, p) {
-    if (p?.status === "archived") return false;
+    if (p && p.status !== "active") return false;
     return this.isAdmin(pid) || m.hostId === pid || m.createdBy === pid || p?.ownerId === pid;
   }
   canSeeTask(pid, t, p) {
@@ -11981,7 +13656,7 @@ var MeetingMgmtService = class {
       const isHost = m.hostId === me.id;
       const isPlanOwner = planOwners(m.plan).includes(me.id);
       const myConf = m.confirmations.find((x) => x.personId === me.id);
-      const live = project.status !== "archived";
+      const live = project.status === "active";
       const planDepts = [.../* @__PURE__ */ new Set([...(m.plan?.items || []).map((i) => i.deptId), ...s.org.depts.map((d) => d.id)])];
       const ids = /* @__PURE__ */ new Set([m.hostId, ...m.attendeeIds, ...speakerPersonIds(m), ...m.confirmations.map((x) => x.personId)]);
       for (const o of planOwners(m.plan)) ids.add(o);
@@ -12068,7 +13743,7 @@ var MeetingMgmtService = class {
       const deletedTasks = this.store.update((st) => {
         const m = this.findMeeting(st, id);
         const project = st.projects.find((x) => x.id === m.projectId);
-        if (project) assertProjectNotArchived(project);
+        if (project) this.assertMeetingWritable(project);
         if (!this.canDeleteMeeting(me.id, m, project)) {
           throw new Error((0, import_i18n16.t)("\u53EA\u6709\u4E3B\u6301\u4EBA\u3001\u521B\u5EFA\u4EBA\u3001\u9879\u76EE\u8D1F\u8D23\u4EBA\u6216\u7BA1\u7406\u5458\u53EF\u4EE5\u5220\u9664\u4F1A\u8BAE"));
         }
@@ -12132,7 +13807,7 @@ var MeetingMgmtService = class {
       const r = this.store.update((st) => {
         const m = this.findMeeting(st, p.id);
         const pj = this.findProject(st, m.projectId);
-        assertProjectNotArchived(pj);
+        this.assertMeetingWritable(pj);
         const prev = m.status;
         const out = assignSpeaker(m, me.id, String(p.label ?? ""), person.id, c.now);
         ensureMembers(pj, [person.id]);
@@ -12152,7 +13827,7 @@ var MeetingMgmtService = class {
       const r = this.store.update((st) => {
         const m = this.findMeeting(st, p.id);
         const pj = this.findProject(st, m.projectId);
-        assertProjectNotArchived(pj);
+        this.assertMeetingWritable(pj);
         const prev = m.status;
         const out = moveSegment(m, me.id, String(p.segmentId ?? ""), label ? { label } : { personId }, c.now);
         ensureMembers(pj, speakerPersonIds(m));
@@ -12207,7 +13882,7 @@ var MeetingMgmtService = class {
       const me = this.me(c);
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
-        assertProjectNotArchived(this.findProject(st, mm.projectId));
+        this.assertMeetingWritable(this.findProject(st, mm.projectId));
         saveMinutesDraft(mm, me.id, {
           decisions: Array.isArray(p.decisions) ? p.decisions : void 0,
           summaryLines: Array.isArray(p.summaryLines) ? p.summaryLines.map(String) : void 0
@@ -12223,7 +13898,7 @@ var MeetingMgmtService = class {
       const what = (0, import_i18n16.t)("\u91CD\u65B0\u6574\u7406\u7EAA\u8981");
       const s0 = this.s();
       const m0 = this.findMeeting(s0, p.id);
-      assertProjectNotArchived(this.findProject(s0, m0.projectId));
+      this.assertMeetingWritable(this.findProject(s0, m0.projectId));
       assertMinutesDraftEditable(m0, me.id, what);
       if (!m0.segments.length) throw new Error((0, import_i18n16.t)("\u8FD8\u6CA1\u6709\u53D1\u8A00\u5185\u5BB9\u53EF\u4EE5\u6574\u7406"));
       if (this.reorganizing.has(m0.id)) throw new Error((0, import_i18n16.t)("\u6B63\u5728\u91CD\u65B0\u6574\u7406\uFF0C\u8BF7\u7A0D\u5019"));
@@ -12261,7 +13936,7 @@ var MeetingMgmtService = class {
       const me = this.me(c);
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
-        assertProjectNotArchived(this.findProject(st, mm.projectId));
+        this.assertMeetingWritable(this.findProject(st, mm.projectId));
         editSegment(mm, me.id, String(p.segmentId ?? ""), String(p.text ?? ""), c.now);
         return mm;
       });
@@ -12487,7 +14162,7 @@ var MeetingMgmtService = class {
       const o = hasOpenObjection(t) ? t.objection : void 0;
       const isAssignee = t.assigneeId === me.id;
       const running = t.status === "not_started" || t.status === "in_progress";
-      const ids = /* @__PURE__ */ new Set([t.assigneeId, t.ownerId, project.ownerId, ...t.events.map((e) => e.by), ...t.progressLog.map((x) => x.by)]);
+      const ids = /* @__PURE__ */ new Set([t.assigneeId, ...taskOwners(t), project.ownerId, ...t.events.map((e) => e.by), ...t.progressLog.map((x) => x.by)]);
       for (const h of [...t.objectionHistory, ...o ? [o] : []]) {
         ids.add(h.raisedBy);
         if (h.review) ids.add(h.review.by);
@@ -12607,10 +14282,10 @@ var MeetingMgmtService = class {
       return t;
     },
     // ── 组织与设置 ──
-    "org.sync": async (c) => {
+    "org.sync": async (c, p) => {
       const me = this.requireAdmin(c, (0, import_i18n16.t)("\u540C\u6B65\u901A\u8BAF\u5F55"));
       const prev = this.s().org;
-      const client = this.wecomClient();
+      const client = p.source === "demo" ? null : this.wecomClient();
       let next;
       let source = "demo";
       if (client) {
@@ -12660,8 +14335,10 @@ var MeetingMgmtService = class {
       if (uidRaw && !uid) throw new Error((0, import_i18n16.t)("\u4F01\u5FAE\u8D26\u53F7\u683C\u5F0F\u4E0D\u5BF9\uFF1A\u53EA\u80FD\u6709\u5B57\u6BCD\u3001\u6570\u5B57\u548C\u4E0B\u5212\u7EBF\u3001\u70B9\u3001\u77ED\u6A2A\u7EBF"));
       const person = this.store.update((st) => {
         const x = st.org.people.find((y) => y.id === personId);
-        if (mobile) x.mobile = mobile;
-        else delete x.mobile;
+        if (p.mobile !== void 0) {
+          if (mobile) x.mobile = mobile;
+          else delete x.mobile;
+        }
         if (p.wecomUserId !== void 0) {
           if (uid) {
             x.wecomUserId = uid;
@@ -12692,7 +14369,8 @@ var MeetingMgmtService = class {
       const corpId = str2(p.corpId, 100);
       const agentId = str2(p.agentId, 50);
       const secret = String(p.secret ?? "").trim();
-      const cardBaseUrl = str2(p.cardBaseUrl, 500);
+      const hasCardUrl = p.cardBaseUrl !== void 0;
+      const cardBaseUrl = hasCardUrl ? str2(p.cardBaseUrl, 500) : "";
       if (cardBaseUrl && !/^https?:\/\/[^\s]+$/i.test(cardBaseUrl)) throw new Error((0, import_i18n16.t)("\u5361\u7247\u5730\u5740\u8BF7\u586B\u5199 http:// \u6216 https:// \u5F00\u5934\u7684\u7F51\u5740"));
       if (secret) {
         if (!this.ext.seal.can()) throw new Error((0, import_i18n16.t)("\u672C\u673A\u65E0\u6CD5\u5B89\u5168\u4FDD\u5B58\u4F01\u5FAE Secret\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09"));
@@ -12701,12 +14379,13 @@ var MeetingMgmtService = class {
       const clear = !corpId && !agentId;
       if (clear) this.store.writeSecret(null);
       const wecom = this.store.update((st) => {
-        const { hasWebhook, webhookMasked } = st.settings.wecom;
+        const { hasWebhook, webhookMasked, cardBaseUrl: prevCardUrl } = st.settings.wecom;
+        const nextCardUrl = hasCardUrl ? cardBaseUrl : prevCardUrl || "";
         st.settings.wecom = {
           corpId,
           agentId,
           hasSecret: clear ? false : secret ? true : st.settings.wecom.hasSecret && !!this.store.readSecret(),
-          ...cardBaseUrl ? { cardBaseUrl } : {},
+          ...nextCardUrl ? { cardBaseUrl: nextCardUrl } : {},
           ...hasWebhook ? { hasWebhook, webhookMasked } : {}
         };
         return st.settings.wecom;
@@ -12907,7 +14586,14 @@ var MeetingMgmtService = class {
       const ext = /^(webm|ogg|wav|m4a|mp4)$/.test(String(p.ext ?? "")) ? String(p.ext) : "webm";
       const path = (0, import_node_path4.join)(this.store.uploadsDir(), `pc-voice-${(0, import_node_crypto6.randomBytes)(6).toString("hex")}.${ext}`);
       (0, import_node_fs4.writeFileSync)(path, Buffer.from(data, "base64"));
-      return this.actions["voiceprint.enroll"](c, { personId: p.personId, consent: p.consent, path, ...typeof p.autoLearn === "boolean" ? { autoLearn: p.autoLearn } : {} });
+      try {
+        return await this.actions["voiceprint.enroll"](c, { personId: p.personId, consent: p.consent, path, ...typeof p.autoLearn === "boolean" ? { autoLearn: p.autoLearn } : {} });
+      } finally {
+        try {
+          (0, import_node_fs4.unlinkSync)(path);
+        } catch {
+        }
+      }
     },
     "voiceprint.delete": (c, p) => {
       const me = this.me(c);
@@ -13136,24 +14822,34 @@ var MeetingMgmtService = class {
     }
     const dir = this.store.filesDir(id);
     const files = [];
-    for (const src of paths) {
-      const fileId = newId("mf");
-      const name = (0, import_node_path4.basename)(src);
-      const dest = (0, import_node_path4.join)(dir, `${fileId}${(0, import_node_path4.extname)(name).toLowerCase().replace(/[^.a-z0-9]/g, "")}`);
-      if (c.origin === "mobile") {
-        try {
-          await import_node_fs4.promises.rename(src, dest);
-        } catch {
-          await import_node_fs4.promises.copyFile(src, dest);
+    try {
+      for (const src of paths) {
+        const fileId = newId("mf");
+        const name = (0, import_node_path4.basename)(src);
+        const dest = (0, import_node_path4.join)(dir, `${fileId}${(0, import_node_path4.extname)(name).toLowerCase().replace(/[^.a-z0-9]/g, "")}`);
+        if (c.origin === "mobile") {
           try {
-            (0, import_node_fs4.unlinkSync)(src);
+            await import_node_fs4.promises.rename(src, dest);
           } catch {
+            await import_node_fs4.promises.copyFile(src, dest);
+            try {
+              (0, import_node_fs4.unlinkSync)(src);
+            } catch {
+            }
           }
+        } else {
+          await import_node_fs4.promises.copyFile(src, dest);
         }
-      } else {
-        await import_node_fs4.promises.copyFile(src, dest);
+        files.push({ id: fileId, name, kind: fileKindOf(name), size: (0, import_node_fs4.statSync)(dest).size, path: dest, uploadedAt: this.nowFn() });
       }
-      files.push({ id: fileId, name, kind: fileKindOf(name), size: (0, import_node_fs4.statSync)(dest).size, path: dest, uploadedAt: this.nowFn() });
+    } catch (e) {
+      for (const f of files) {
+        try {
+          (0, import_node_fs4.unlinkSync)(f.path);
+        } catch {
+        }
+      }
+      throw e;
     }
     const oldFiles = m.files.map((f) => f.path);
     let out;
@@ -13178,6 +14874,14 @@ var MeetingMgmtService = class {
         (0, import_node_fs4.unlinkSync)(f);
       } catch {
       }
+    }
+    try {
+      (0, import_node_fs4.unlinkSync)((0, import_node_path4.join)(dir, AUDIO_FILE));
+    } catch {
+    }
+    try {
+      (0, import_node_fs4.rmSync)((0, import_node_path4.join)(dir, CLIP_DIR), { recursive: true, force: true });
+    } catch {
     }
     this.changed("meeting", id);
     this.startPipeline(id);
@@ -13210,6 +14914,8 @@ var MeetingMgmtService = class {
         } catch {
         }
       };
+      const projectName = s.projects.find((p) => p.id === m.projectId)?.name;
+      const deptNames = s.org.depts.map((d) => d.name).filter(Boolean);
       const runOnce = () => this.ext.runMeetingPipeline({
         meetingId,
         workDir: this.store.filesDir(meetingId),
@@ -13220,6 +14926,9 @@ var MeetingMgmtService = class {
         asr: s.settings.ai.asr,
         asrModel: s.settings.ai.localAsrModel ?? "auto",
         ...s.settings.ai.asr === "cloud" ? { cloudAsr: this.cloudAsrConfig() ?? void 0 } : {},
+        ...m.title ? { meetingTitle: m.title } : {},
+        ...projectName ? { projectName } : {},
+        ...deptNames.length ? { deptNames } : {},
         organizePrompt: s.settings.ai.organizePrompt,
         llm: this.llm,
         signal: ctrl.signal,
@@ -13278,41 +14987,42 @@ ${firstDetail}`);
   /** 本地转写因运行组件缺失或模型文件损坏失败时自动修复一次（原生崩溃先验 SHA-256，完整则不盲目重下）。 */
   async repairLocalAsr(mode, pref, onStage, signal) {
     if (pref === "whisper") return { ok: false, error: "" };
-    let rt = null;
-    try {
-      rt = await this.ext.checkRuntime();
-    } catch {
-    }
-    const hw = this.ext.detectHardware(rt?.modelsDir || void 0);
-    let ids;
-    if (mode === "runtime") {
-      ids = rt?.senseVoice ? [MEETING_ASR_IDS.sensevoice] : rt?.fireRed ? [MEETING_ASR_IDS.firered] : recommendAsr(hw).installIds;
-    } else if (pref === "sensevoice") {
-      ids = [MEETING_ASR_IDS.sensevoice];
-    } else if (pref === "firered") {
-      ids = [MEETING_ASR_IDS.sensevoice, MEETING_ASR_IDS.firered];
-    } else {
-      ids = rt?.senseVoice && !rt?.fireRed ? [MEETING_ASR_IDS.sensevoice] : recommendAsr(hw).installIds;
-    }
-    if (mode !== "runtime" && rt?.speaker && !ids.includes(SPEAKER_INSTALL_ID)) ids = [...ids, SPEAKER_INSTALL_ID];
-    if (mode === "verify_redownload") {
-      if (!this.ext.verifyModel) {
-        return { ok: false, skipped: true, error: (0, import_i18n16.t)("\u8BED\u97F3\u6A21\u578B\u52A0\u8F7D\u5F02\u5E38\u9000\u51FA\uFF0C\u672A\u68C0\u6D4B\u5230\u6A21\u578B\u635F\u574F\uFF08\u8DF3\u8FC7\u91CD\u65B0\u4E0B\u8F7D\uFF09") };
-      }
-      onStage("transcribe", 6, (0, import_i18n16.t)("\u68C0\u6D4B\u5230\u6A21\u578B\u52A0\u8F7D\u5F02\u5E38\u9000\u51FA\uFF0C\u6B63\u5728\u6838\u5BF9\u672C\u673A\u6A21\u578B\u6587\u4EF6\u5B8C\u6574\u6027\u2026"));
-      const broken = [];
-      for (const id of ids) {
-        if (signal.aborted) return { ok: false, error: (0, import_i18n16.t)("\u5904\u7406\u5DF2\u53D6\u6D88") };
-        if (!await this.ext.verifyModel(id)) broken.push(id);
-      }
-      if (!broken.length) {
-        return { ok: false, skipped: true, error: (0, import_i18n16.t)("\u672C\u673A\u8BED\u97F3\u6A21\u578B\u6587\u4EF6 SHA-256 \u6821\u9A8C\u5747\u6B63\u5E38\uFF0C\u975E\u6A21\u578B\u635F\u574F\uFF08\u8DF3\u8FC7\u91CD\u65B0\u4E0B\u8F7D\uFF09") };
-      }
-      ids = broken;
-    }
-    const force = mode !== "runtime";
+    if (this.modelDownloadRunning) return { ok: false, skipped: true, error: "" };
     this.modelDownloadRunning = true;
     try {
+      let rt = null;
+      try {
+        rt = await this.ext.checkRuntime();
+      } catch {
+      }
+      const hw = this.ext.detectHardware(rt?.modelsDir || void 0);
+      let ids;
+      if (mode === "runtime") {
+        ids = rt?.senseVoice ? [MEETING_ASR_IDS.sensevoice] : rt?.fireRed ? [MEETING_ASR_IDS.firered] : recommendAsr(hw).installIds;
+      } else if (pref === "sensevoice") {
+        ids = [MEETING_ASR_IDS.sensevoice];
+      } else if (pref === "firered") {
+        ids = [MEETING_ASR_IDS.sensevoice, MEETING_ASR_IDS.firered];
+      } else {
+        ids = rt?.senseVoice && !rt?.fireRed ? [MEETING_ASR_IDS.sensevoice] : recommendAsr(hw).installIds;
+      }
+      if (mode !== "runtime" && rt?.speaker && !ids.includes(SPEAKER_INSTALL_ID)) ids = [...ids, SPEAKER_INSTALL_ID];
+      if (mode === "verify_redownload") {
+        if (!this.ext.verifyModel) {
+          return { ok: false, skipped: true, error: (0, import_i18n16.t)("\u8BED\u97F3\u6A21\u578B\u52A0\u8F7D\u5F02\u5E38\u9000\u51FA\uFF0C\u672A\u68C0\u6D4B\u5230\u6A21\u578B\u635F\u574F\uFF08\u8DF3\u8FC7\u91CD\u65B0\u4E0B\u8F7D\uFF09") };
+        }
+        onStage("transcribe", 6, (0, import_i18n16.t)("\u68C0\u6D4B\u5230\u6A21\u578B\u52A0\u8F7D\u5F02\u5E38\u9000\u51FA\uFF0C\u6B63\u5728\u6838\u5BF9\u672C\u673A\u6A21\u578B\u6587\u4EF6\u5B8C\u6574\u6027\u2026"));
+        const broken = [];
+        for (const id of ids) {
+          if (signal.aborted) return { ok: false, error: (0, import_i18n16.t)("\u5904\u7406\u5DF2\u53D6\u6D88") };
+          if (!await this.ext.verifyModel(id)) broken.push(id);
+        }
+        if (!broken.length) {
+          return { ok: false, skipped: true, error: (0, import_i18n16.t)("\u672C\u673A\u8BED\u97F3\u6A21\u578B\u6587\u4EF6 SHA-256 \u6821\u9A8C\u5747\u6B63\u5E38\uFF0C\u975E\u6A21\u578B\u635F\u574F\uFF08\u8DF3\u8FC7\u91CD\u65B0\u4E0B\u8F7D\uFF09") };
+        }
+        ids = broken;
+      }
+      const force = mode !== "runtime";
       onStage("transcribe", 6, force ? (0, import_i18n16.t)("\u68C0\u6D4B\u5230\u672C\u5730\u8BED\u97F3\u6A21\u578B\u7F3A\u5931\u6216\u635F\u574F\uFF0C\u6B63\u5728\u81EA\u52A8\u91CD\u65B0\u4E0B\u8F7D\u4FEE\u590D\u2026") : (0, import_i18n16.t)("\u68C0\u6D4B\u5230\u672C\u5730\u8BED\u97F3\u8FD0\u884C\u7EC4\u4EF6\u7F3A\u5931\uFF0C\u6B63\u5728\u81EA\u52A8\u8865\u88C5\u4FEE\u590D\u2026"));
       for (const id of ids) {
         if (signal.aborted) return { ok: false, error: (0, import_i18n16.t)("\u5904\u7406\u5DF2\u53D6\u6D88") };
@@ -13427,7 +15137,7 @@ ${firstDetail}`);
       return;
     }
     if (!sample) return;
-    const space = sample.vector2 && vp.vector2?.length ? "vector2" : sample.vector && vp.vector?.length ? "vector" : null;
+    const space = sample.vector2?.length && vp.vector2?.length ? "vector2" : sample.vector?.length && vp.vector?.length ? "vector" : null;
     if (!space) return;
     const mine = sample[space];
     const self = cosineSim(mine, vp[space]);
@@ -13466,7 +15176,7 @@ ${firstDetail}`);
       assertProjectNotArchived(pj);
       pj.weeklyReports = [...pj.weeklyReports, saved].slice(-60);
     });
-    const to = notifyIds?.length ? notifyIds : [project.ownerId, ...tasks.filter((t) => t.status !== "cancelled").map((t) => t.ownerId)];
+    const to = notifyIds?.length ? notifyIds : [project.ownerId, ...tasks.filter((t) => t.status !== "cancelled").flatMap((t) => taskOwners(t))];
     this.notify([...new Set(to)].map((id) => ({
       to: id,
       type: "progress_report",
@@ -13632,6 +15342,39 @@ ${firstDetail}`);
     if (!this.store.isInsideRoot(f.path) || !(0, import_node_fs4.existsSync)(f.path)) throw new Error((0, import_i18n16.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\u6216\u5DF2\u88AB\u79FB\u8D70"));
     return f.path;
   }
+  /**
+   * meeting.exportAudio：解析要导出的会议录音路径与建议文件名（校验会议可见性与数据目录边界）。
+   * - 指定 fileId：直接导出该文件（必须是本场会议的文件）；
+   * - 未指定 fileId：仅一份音频文件时直接导出原文件；多份拼接或录屏提取过音轨时优先导出合并后的 audio16k.wav，
+   *   否则回落到第一份存在的音视频原文件。
+   */
+  resolveMeetingAudioExport(actorId, payload) {
+    this.ensureInit();
+    const p = payload && typeof payload === "object" ? payload : {};
+    const c = { actorId, origin: "pc", now: this.nowFn() };
+    const { m } = this.visibleMeeting(c, p.meetingId ?? p.id);
+    const safeName = (raw, fallback) => (raw || fallback).replace(/[\\/:*?"<>|\x00-\x1f]+/g, "_").replace(/^\.+|\.+$/g, "").trim() || fallback;
+    if (p.fileId) {
+      const f = m.files.find((x) => x.id === p.fileId);
+      if (!f || !f.path) throw new Error((0, import_i18n16.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
+      if (!this.store.isInsideRoot(f.path) || !(0, import_node_fs4.existsSync)(f.path)) throw new Error((0, import_i18n16.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\u6216\u5DF2\u88AB\u79FB\u8D70"));
+      return { path: f.path, defaultName: safeName(f.name || (0, import_node_path4.basename)(f.path), "meeting-file") };
+    }
+    const existingMedia = m.files.filter((f) => (f.kind === "audio" || f.kind === "video") && !!f.path && this.store.isInsideRoot(f.path) && (0, import_node_fs4.existsSync)(f.path));
+    if (existingMedia.length === 1 && existingMedia[0].kind === "audio") {
+      const f = existingMedia[0];
+      return { path: f.path, defaultName: safeName(f.name || (0, import_node_path4.basename)(f.path), `${safeName(m.title, "meeting")}${(0, import_node_path4.extname)(f.path) || ".m4a"}`) };
+    }
+    const mergedWav = (0, import_node_path4.join)(this.store.filesDir(m.id), AUDIO_FILE);
+    if (existingMedia.length > 0 && m.status !== "processing" && this.store.isInsideRoot(mergedWav) && (0, import_node_fs4.existsSync)(mergedWav)) {
+      return { path: mergedWav, defaultName: `${safeName(m.title, "meeting")}-\u5F55\u97F3.wav` };
+    }
+    if (existingMedia.length) {
+      const f = existingMedia[0];
+      return { path: f.path, defaultName: safeName(f.name || (0, import_node_path4.basename)(f.path), `${safeName(m.title, "meeting")}${(0, import_node_path4.extname)(f.path) || ".m4a"}`) };
+    }
+    throw new Error((0, import_i18n16.t)("\u8FD9\u573A\u4F1A\u8BAE\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u5F55\u97F3\uFF08\u6587\u5B57\u8BB0\u5F55\u5BFC\u5165\u7684\u4F1A\u8BAE\u6CA1\u6709\u5F55\u97F3\u6587\u4EF6\uFF09"));
+  }
 };
 var NON_REPAIRABLE_ASR_RE = /DLL load failed|vcruntime|msvcp|api-ms-win|0xc0000135|0xc0000139|0xc000007b|找不到指定的模块|无法定位程序输入点|numpy unavailable|out of memory|bad_alloc|MemoryError|Cannot allocate memory|paging file is too small|页面文件太小|SIGKILL|SIGILL|0xc000001d|EACCES|EPERM|ENOENT/i;
 var MISSING_RUNTIME_RE = /No module named '(sherpa_onnx|faster_whisper|ctranslate2)'/;
@@ -13731,8 +15474,8 @@ function createMeetingLlm(deps, opts = {}) {
     const stub = await e2eStub(text, !!o.json, timeoutMs, fetchImpl);
     if (stub !== void 0) return stub;
     let timer;
-    const wall = new Promise((resolve3) => {
-      timer = setTimeout(() => resolve3(null), timeoutMs * 4);
+    const wall = new Promise((resolve4) => {
+      timer = setTimeout(() => resolve4(null), timeoutMs * 4);
     });
     try {
       const reply = await Promise.race([run(deps, text, { timeoutMs, plainCompletion: true, temperature: 0 }), wall]);
@@ -13829,6 +15572,11 @@ function registerMeetingMgmtHandlers(deps) {
     const r = w ? await import_electron.dialog.showOpenDialog(w, opts) : await import_electron.dialog.showOpenDialog(opts);
     return r.canceled ? [] : r.filePaths;
   };
+  const pickSave = async (opts) => {
+    const w = win();
+    const r = w ? await import_electron.dialog.showSaveDialog(w, opts) : await import_electron.dialog.showSaveDialog(opts);
+    return r.canceled || !r.filePath ? null : r.filePath;
+  };
   const handlers = {
     "meeting.pickFiles": async (p) => {
       const paths = await pick({
@@ -13862,13 +15610,39 @@ function registerMeetingMgmtHandlers(deps) {
       const err = await (0, import_openPathGuarded.openPathGuarded)(path);
       if (err) throw new Error((0, import_i18n17.t)("\u6253\u5F00\u6587\u4EF6\u5931\u8D25\uFF1A{p0}", { p0: err }));
       return true;
+    },
+    "meeting.exportAudio": async (p) => {
+      const src = service.resolveMeetingAudioExport(service.pcActorId(), p);
+      const ext = (0, import_node_path5.extname)(src.defaultName).replace(/^\./, "").toLowerCase();
+      const dest = await pickSave({
+        title: (0, import_i18n17.t)("\u5BFC\u51FA\u4F1A\u8BAE\u5F55\u97F3"),
+        defaultPath: src.defaultName,
+        filters: [
+          ...ext ? [{ name: ext.toUpperCase(), extensions: [ext] }] : [],
+          { name: (0, import_i18n17.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }
+        ]
+      });
+      if (!dest) return null;
+      const sameFile = () => {
+        if ((0, import_node_path5.resolve)(src.path) === (0, import_node_path5.resolve)(dest)) return true;
+        if (!(0, import_node_fs5.existsSync)(dest)) return false;
+        try {
+          const a = (0, import_node_fs5.statSync)(src.path);
+          const b = (0, import_node_fs5.statSync)(dest);
+          return a.ino > 0 && a.ino === b.ino && a.dev === b.dev;
+        } catch {
+          return false;
+        }
+      };
+      if (!sameFile()) await import_node_fs5.promises.copyFile(src.path, dest);
+      return { path: dest, name: (0, import_node_path5.basename)(dest) };
     }
   };
   import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_MM_INVOKE, async (_e, req) => {
     const action = String(req?.action || "");
     const payload = req?.payload ?? {};
     try {
-      const h = handlers[action];
+      const h = Object.hasOwn(handlers, action) ? handlers[action] : void 0;
       return h ? await h(payload) : await service.dispatchPc(action, payload);
     } catch (error) {
       logger?.warn?.("meeting-mgmt", `${action} failed`, { error: error?.message });

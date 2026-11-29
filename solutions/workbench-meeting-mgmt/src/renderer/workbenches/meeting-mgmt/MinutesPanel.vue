@@ -5,21 +5,48 @@
         <button type="button" role="tab" :class="{ on: mode === 'topic' }" :aria-selected="mode === 'topic'" data-test="mm-minutes-topic" @click="mode = 'topic'">{{ $t('按议题') }}</button>
         <button type="button" role="tab" :class="{ on: mode === 'timeline' }" :aria-selected="mode === 'timeline'" data-test="mm-minutes-timeline" @click="mode = 'timeline'">{{ $t('按时间线') }}</button>
       </div>
+      <div v-if="ownCount > 0" class="mm-seg-switch" role="tablist">
+        <button type="button" role="tab" :class="{ on: scope === 'mine' }" :aria-selected="scope === 'mine'" data-test="mm-minutes-mine" @click="scope = 'mine'">{{ $t('我的发言 {n}', { n: ownCount }) }}</button>
+        <button type="button" role="tab" :class="{ on: scope === 'all' }" :aria-selected="scope === 'all'" data-test="mm-minutes-all" @click="scope = 'all'">{{ $t('全部发言') }}</button>
+      </div>
       <span class="ss-muted">{{ hintText }}</span>
+      <span class="mm-grow"></span>
+      <button v-if="hasAudio" type="button" class="ss-btn sm" :disabled="exporting" data-test="mm-minutes-export-audio" @click="exportAudio">
+        <i :class="exporting ? 'ri-loader-4-line spin' : 'ri-download-2-line'"></i>{{ $t('导出录音') }}
+      </button>
     </div>
 
     <p v-if="!m.segments.length" class="mm-min__empty">{{ $t('还没有纪要内容：上传会议文件、处理完成后在这里按议题整理') }}</p>
 
     <!-- 按议题 -->
     <template v-else-if="mode === 'topic'">
-      <div v-for="(b, i) in blocks" :key="b.id" class="mm-topic" :class="{ open: isOpen(b.id) }" :data-test="`mm-topic-${b.id}`">
+      <div v-for="b in visibleBlocks" :key="b.id" class="mm-topic" :class="{ open: isOpen(b.id) }" :data-test="`mm-topic-${b.id}`">
         <button type="button" class="mm-topic__head" :aria-expanded="isOpen(b.id)" @click="toggle(b.id)">
           <i :class="isOpen(b.id) ? 'ri-arrow-down-s-line' : 'ri-arrow-right-s-line'"></i>
-          <strong>{{ b.id === '__rest' ? b.title : $t('议题{n} · {title}', { n: topicNo(i), title: b.title }) }}</strong>
+          <strong>{{ b.id === '__rest' ? b.title : $t('议题{n} · {title}', { n: topicNo(b.origIndex), title: b.title }) }}</strong>
           <small>{{ $t('{n} 段', { n: b.segmentIds.length }) }}<template v-if="!isOpen(b.id) && b.speakers.length"> · {{ b.speakers.join(listSeparator()) }}</template></small>
         </button>
         <div v-if="isOpen(b.id)" class="mm-topic__body">
           <template v-for="sid in b.segmentIds" :key="sid">
+            <div v-if="scope === 'mine' && ctxOf(sid).length" class="mm-ctx" :data-test="`mm-ctx-${sid}`">
+              <button type="button" class="mm-ctx__btn" :aria-expanded="isCtxOpen(sid)" :data-test="`mm-ctx-toggle-${sid}`" @click="toggleCtx(sid)">
+                <i :class="isCtxOpen(sid) ? 'ri-arrow-down-s-line' : 'ri-arrow-right-s-line'"></i>
+                <span>{{ isCtxOpen(sid) ? $t('收起前情（{n} 条上文）', { n: ctxOf(sid).length }) : $t('展开前情（{n} 条上文）', { n: ctxOf(sid).length }) }}</span>
+              </button>
+              <div v-if="isCtxOpen(sid)" class="mm-ctx__list" :data-test="`mm-ctx-list-${sid}`">
+                <div v-for="c in ctxOf(sid)" :key="c.id" class="mm-ctx__item" :data-test="`mm-ctx-seg-${c.id}`">
+                  <span class="mm-av xs" :style="{ background: avatarOf(nameOfSeg(c.id)).color }">{{ avatarOf(nameOfSeg(c.id)).text }}</span>
+                  <div class="mm-ctx__body">
+                    <div class="mm-seg__who">
+                      <span class="mm-seg__name">{{ nameOfSeg(c.id) }}</span>
+                      <button v-if="hasAudio" type="button" class="mm-play" :class="{ on: playingId === c.id }" :title="playingId === c.id ? $t('暂停') : $t('播放这段原声')" :data-test="`mm-ctx-play-${c.id}`" @click="togglePlay(c.id)"><i :class="playIcon(c.id)"></i><time>{{ fmtClock(c.start) }}</time></button>
+                      <time v-else>{{ fmtClock(c.start) }}</time>
+                    </div>
+                    <p class="mm-ctx__text">{{ c.text }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
             <div v-if="segById.get(sid)" v-bind="segAttrs(sid)">
               <span class="mm-av" :style="{ background: avatarOf(nameOfSeg(sid)).color }">{{ avatarOf(nameOfSeg(sid)).text }}</span>
               <div class="mm-seg__body">
@@ -28,11 +55,11 @@
                   <button v-if="hasAudio" type="button" class="mm-play" :class="{ on: playingId === sid }" :title="playingId === sid ? $t('暂停') : $t('播放这段原声')" :data-test="`mm-seg-play-${sid}`" @click="togglePlay(sid)"><i :class="playIcon(sid)"></i><time>{{ fmtClock(segById.get(sid)!.start) }}</time></button>
                   <time v-else>{{ fmtClock(segById.get(sid)!.start) }}</time>
                   <span v-if="isOwn(sid)" class="mm-mini brand">{{ $t('本人') }}</span>
-                  <span v-if="segById.get(sid)!.originalText !== undefined" class="mm-mini" :title="$t('原文：{t}', { t: segById.get(sid)!.originalText || '' })">{{ $t('已修改') }}</span>
+                  <span v-if="segById.get(sid)!.originalText !== undefined && segById.get(sid)!.originalText !== segById.get(sid)!.text" class="mm-mini" :title="$t('原文：{t}', { t: segById.get(sid)!.originalText || '' })">{{ $t('已修改') }}</span>
                   <span v-if="segById.get(sid)!.originalSpeakerLabel !== undefined" class="mm-mini" :title="$t('识别时是 {l}', { l: segById.get(sid)!.originalSpeakerLabel })">{{ $t('已改发言人') }}</span>
                 </div>
-                <SegmentSpeakerPicker v-if="speakerId === sid" :detail="detail" :segment-id="sid" @done="onMoved" />
-                <template v-if="editingId === sid">
+                <SegmentSpeakerPicker v-if="speakerId === sid && canMoveSpeaker" :detail="detail" :segment-id="sid" @done="onMoved" />
+                <template v-if="editingId === sid && canEdit(sid)">
                   <textarea v-model="draft" class="mm-seg__edit" rows="3" :data-test="`mm-seg-edit-${sid}`"></textarea>
                   <div class="ss-actions">
                     <button type="button" class="ss-btn sm primary" :disabled="busy || !draft.trim()" :data-test="`mm-seg-save-${sid}`" @click="saveEdit(sid)"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-check-line'"></i>{{ $t('保存') }}</button>
@@ -40,7 +67,7 @@
                   </div>
                 </template>
                 <p v-else class="mm-seg__text">{{ segById.get(sid)!.text }}</p>
-                <div v-if="returningId === sid" class="mm-seg__return">
+                <div v-if="returningId === sid && canReturn(sid)" class="mm-seg__return">
                   <input v-model="returnNote" type="text" :placeholder="$t('退回原因（发言人会看到），例如：这段数字需要核实')" :data-test="`mm-seg-return-note-${sid}`" />
                   <button type="button" class="ss-btn sm danger" :disabled="busy" :data-test="`mm-seg-return-ok-${sid}`" @click="doReturn(sid)">{{ $t('确认退回') }}</button>
                   <button type="button" class="ss-link" @click="returningId = ''">{{ $t('取消') }}</button>
@@ -59,38 +86,59 @@
 
     <!-- 按时间线 -->
     <div v-else class="mm-timeline">
-      <div v-for="s in timeline" :key="s.id" v-bind="segAttrs(s.id)">
-        <span class="mm-av" :style="{ background: avatarOf(nameOfSeg(s.id)).color }">{{ avatarOf(nameOfSeg(s.id)).text }}</span>
-        <div class="mm-seg__body">
-          <div class="mm-seg__who">
-            <span class="mm-seg__name">{{ nameOfSeg(s.id) }}</span>
-            <button v-if="hasAudio" type="button" class="mm-play" :class="{ on: playingId === s.id }" :title="playingId === s.id ? $t('暂停') : $t('播放这段原声')" :data-test="`mm-seg-play-${s.id}`" @click="togglePlay(s.id)"><i :class="playIcon(s.id)"></i><time>{{ fmtClock(s.start) }}</time></button>
-            <time v-else>{{ fmtClock(s.start) }}</time>
-            <span v-if="isOwn(s.id)" class="mm-mini brand">{{ $t('本人') }}</span>
-            <span v-if="s.originalText !== undefined" class="mm-mini" :title="$t('原文：{t}', { t: s.originalText || '' })">{{ $t('已修改') }}</span>
-            <span v-if="s.originalSpeakerLabel !== undefined" class="mm-mini" :title="$t('识别时是 {l}', { l: s.originalSpeakerLabel })">{{ $t('已改发言人') }}</span>
-          </div>
-          <SegmentSpeakerPicker v-if="speakerId === s.id" :detail="detail" :segment-id="s.id" @done="onMoved" />
-          <template v-if="editingId === s.id">
-            <textarea v-model="draft" class="mm-seg__edit" rows="3"></textarea>
-            <div class="ss-actions">
-              <button type="button" class="ss-btn sm primary" :disabled="busy || !draft.trim()" @click="saveEdit(s.id)"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-check-line'"></i>{{ $t('保存') }}</button>
-              <button type="button" class="ss-link" @click="editingId = ''">{{ $t('取消') }}</button>
+      <template v-for="s in visibleTimeline" :key="s.id">
+        <div v-if="scope === 'mine' && ctxOf(s.id).length" class="mm-ctx" :data-test="`mm-ctx-${s.id}`">
+          <button type="button" class="mm-ctx__btn" :aria-expanded="isCtxOpen(s.id)" :data-test="`mm-ctx-toggle-${s.id}`" @click="toggleCtx(s.id)">
+            <i :class="isCtxOpen(s.id) ? 'ri-arrow-down-s-line' : 'ri-arrow-right-s-line'"></i>
+            <span>{{ isCtxOpen(s.id) ? $t('收起前情（{n} 条上文）', { n: ctxOf(s.id).length }) : $t('展开前情（{n} 条上文）', { n: ctxOf(s.id).length }) }}</span>
+          </button>
+          <div v-if="isCtxOpen(s.id)" class="mm-ctx__list" :data-test="`mm-ctx-list-${s.id}`">
+            <div v-for="c in ctxOf(s.id)" :key="c.id" class="mm-ctx__item" :data-test="`mm-ctx-seg-${c.id}`">
+              <span class="mm-av xs" :style="{ background: avatarOf(nameOfSeg(c.id)).color }">{{ avatarOf(nameOfSeg(c.id)).text }}</span>
+              <div class="mm-ctx__body">
+                <div class="mm-seg__who">
+                  <span class="mm-seg__name">{{ nameOfSeg(c.id) }}</span>
+                  <button v-if="hasAudio" type="button" class="mm-play" :class="{ on: playingId === c.id }" :title="playingId === c.id ? $t('暂停') : $t('播放这段原声')" :data-test="`mm-ctx-play-${c.id}`" @click="togglePlay(c.id)"><i :class="playIcon(c.id)"></i><time>{{ fmtClock(c.start) }}</time></button>
+                  <time v-else>{{ fmtClock(c.start) }}</time>
+                </div>
+                <p class="mm-ctx__text">{{ c.text }}</p>
+              </div>
             </div>
-          </template>
-          <p v-else class="mm-seg__text">{{ s.text }}</p>
-          <div v-if="returningId === s.id" class="mm-seg__return">
-            <input v-model="returnNote" type="text" :placeholder="$t('退回原因（发言人会看到），例如：这段数字需要核实')" />
-            <button type="button" class="ss-btn sm danger" :disabled="busy" @click="doReturn(s.id)">{{ $t('确认退回') }}</button>
-            <button type="button" class="ss-link" @click="returningId = ''">{{ $t('取消') }}</button>
           </div>
         </div>
-        <div v-if="editingId !== s.id && returningId !== s.id && speakerId !== s.id && (canEdit(s.id) || canReturn(s.id) || canMoveSpeaker)" class="mm-seg__ops">
-          <button v-if="canMoveSpeaker" type="button" class="mm-op" :data-test="`mm-seg-move-${s.id}`" @click="startMove(s.id)"><i class="ri-user-shared-line"></i>{{ $t('改发言人') }}</button>
-          <button v-if="canEdit(s.id)" type="button" class="mm-op" @click="startEdit(s.id)"><i class="ri-pencil-line"></i>{{ $t('修改') }}</button>
-          <button v-if="canReturn(s.id)" type="button" class="mm-op danger" @click="startReturn(s.id)">{{ $t('退回给发言人') }}</button>
+        <div v-bind="segAttrs(s.id)">
+          <span class="mm-av" :style="{ background: avatarOf(nameOfSeg(s.id)).color }">{{ avatarOf(nameOfSeg(s.id)).text }}</span>
+          <div class="mm-seg__body">
+            <div class="mm-seg__who">
+              <span class="mm-seg__name">{{ nameOfSeg(s.id) }}</span>
+              <button v-if="hasAudio" type="button" class="mm-play" :class="{ on: playingId === s.id }" :title="playingId === s.id ? $t('暂停') : $t('播放这段原声')" :data-test="`mm-seg-play-${s.id}`" @click="togglePlay(s.id)"><i :class="playIcon(s.id)"></i><time>{{ fmtClock(s.start) }}</time></button>
+              <time v-else>{{ fmtClock(s.start) }}</time>
+              <span v-if="isOwn(s.id)" class="mm-mini brand">{{ $t('本人') }}</span>
+              <span v-if="s.originalText !== undefined && s.originalText !== s.text" class="mm-mini" :title="$t('原文：{t}', { t: s.originalText || '' })">{{ $t('已修改') }}</span>
+              <span v-if="s.originalSpeakerLabel !== undefined" class="mm-mini" :title="$t('识别时是 {l}', { l: s.originalSpeakerLabel })">{{ $t('已改发言人') }}</span>
+            </div>
+            <SegmentSpeakerPicker v-if="speakerId === s.id && canMoveSpeaker" :detail="detail" :segment-id="s.id" @done="onMoved" />
+            <template v-if="editingId === s.id && canEdit(s.id)">
+              <textarea v-model="draft" class="mm-seg__edit" rows="3" :data-test="`mm-seg-edit-${s.id}`"></textarea>
+              <div class="ss-actions">
+                <button type="button" class="ss-btn sm primary" :disabled="busy || !draft.trim()" :data-test="`mm-seg-save-${s.id}`" @click="saveEdit(s.id)"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-check-line'"></i>{{ $t('保存') }}</button>
+                <button type="button" class="ss-link" @click="editingId = ''">{{ $t('取消') }}</button>
+              </div>
+            </template>
+            <p v-else class="mm-seg__text">{{ s.text }}</p>
+            <div v-if="returningId === s.id && canReturn(s.id)" class="mm-seg__return">
+              <input v-model="returnNote" type="text" :placeholder="$t('退回原因（发言人会看到），例如：这段数字需要核实')" :data-test="`mm-seg-return-note-${s.id}`" />
+              <button type="button" class="ss-btn sm danger" :disabled="busy" :data-test="`mm-seg-return-ok-${s.id}`" @click="doReturn(s.id)">{{ $t('确认退回') }}</button>
+              <button type="button" class="ss-link" @click="returningId = ''">{{ $t('取消') }}</button>
+            </div>
+          </div>
+          <div v-if="editingId !== s.id && returningId !== s.id && speakerId !== s.id && (canEdit(s.id) || canReturn(s.id) || canMoveSpeaker)" class="mm-seg__ops">
+            <button v-if="canMoveSpeaker" type="button" class="mm-op" :data-test="`mm-seg-move-${s.id}`" @click="startMove(s.id)"><i class="ri-user-shared-line"></i>{{ $t('改发言人') }}</button>
+            <button v-if="canEdit(s.id)" type="button" class="mm-op" :data-test="`mm-seg-modify-${s.id}`" @click="startEdit(s.id)"><i class="ri-pencil-line"></i>{{ $t('修改') }}</button>
+            <button v-if="canReturn(s.id)" type="button" class="mm-op danger" :data-test="`mm-seg-return-${s.id}`" @click="startReturn(s.id)">{{ $t('退回给发言人') }}</button>
+          </div>
         </div>
-      </div>
+      </template>
     </div>
 
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
@@ -107,21 +155,26 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { MmSegment } from '../../../shared/meetingMgmt/types';
 import { listSeparator, t as i18nT } from '../../i18n';
+import { useNotificationStore } from '../../stores/notification';
 import { avatarOf, errorMessage, fmtClock, mm, mmBoot } from './shared';
-import { isOwnSegment, speakerName, speakerPersonId, topicBlocks, topicNo, type MmMeetingDetail } from './meetingUi';
+import { defaultOwnFilter, isOwnSegment, precedingContextMap, speakerName, speakerPersonId, topicBlocks, topicNo, type MmMeetingDetail } from './meetingUi';
 import SegmentSpeakerPicker from './SegmentSpeakerPicker.vue';
 
 const props = defineProps<{ detail: MmMeetingDetail; anchor?: string; anchorSeq?: number }>();
 const emit = defineEmits<{ (e: 'changed'): void }>();
 
+const notif = useNotificationStore();
 const mode = ref<'topic' | 'timeline'>('topic');
+const scope = ref<'mine' | 'all'>('all');
 const opened = ref<Set<string>>(new Set());
+const expandedCtx = ref<Set<string>>(new Set());
 const editingId = ref('');
 const draft = ref('');
 const returningId = ref('');
 const returnNote = ref('');
 const speakerId = ref('');
 const busy = ref(false);
+const exporting = ref(false);
 const error = ref('');
 
 const m = computed(() => props.detail.meeting);
@@ -130,17 +183,34 @@ const segById = computed(() => new Map<string, MmSegment>(m.value.segments.map((
 const blocks = computed(() => topicBlocks(props.detail));
 const timeline = computed(() => [...m.value.segments].sort((a, b) => a.start - b.start));
 const myConf = computed(() => m.value.confirmations.find((c) => c.personId === meId.value));
-const isReview = computed(() => m.value.status === 'pending_review' && props.detail.my.isHost);
+const ownCount = computed(() => m.value.segments.filter((s) => isOwnSegment(props.detail, s.speakerLabel, meId.value)).length);
+const ctxMap = computed(() => precedingContextMap(props.detail, meId.value, 2));
+const visibleBlocks = computed(() => {
+  const indexed = blocks.value.map((b, origIndex) => ({ ...b, origIndex }));
+  if (scope.value !== 'mine') return indexed;
+  return indexed
+    .map((b) => {
+      const ids = b.segmentIds.filter((sid) => isOwn(sid));
+      return { ...b, segmentIds: ids, speakers: ids.length ? [nameOfSeg(ids[0])] : [] };
+    })
+    .filter((b) => b.segmentIds.length > 0);
+});
+const visibleTimeline = computed(() => (scope.value === 'mine' ? timeline.value.filter((s) => isOwn(s.id)) : timeline.value));
+const isReview = computed(() => m.value.status === 'pending_review' && props.detail.my.isHost && props.detail.projectStatus === 'active');
 /** 主持人定稿前都能逐段改发言人（声纹认错 / 文字记录没标发言人时整篇都在一个人名下） */
-const canMoveSpeaker = computed(() => props.detail.my.isHost && ['pending_assign', 'pending_confirm', 'pending_review'].includes(m.value.status));
+const canMoveSpeaker = computed(() => props.detail.my.isHost && props.detail.projectStatus === 'active' && ['pending_assign', 'pending_confirm', 'pending_review'].includes(m.value.status));
 const FINAL_STATUSES = ['finalized', 'ended', 'pending_owner', 'plan_confirm', 'dispatched'];
 const isFinal = computed(() => FINAL_STATUSES.includes(m.value.status));
-/** 定稿后主持人还能修正错字（项目归档后只读） */
-const isFinalHost = computed(() => isFinal.value && props.detail.my.isHost && props.detail.projectStatus !== 'archived');
-/** 有录音 / 录屏的会议才有原声可听（文字记录导入的没有） */
-const hasAudio = computed(() => m.value.files.some((f) => f.kind === 'audio' || f.kind === 'video'));
+/** 定稿后主持人还能修正错字（项目结项 / 归档后只读） */
+const isFinalHost = computed(() => isFinal.value && props.detail.my.isHost && props.detail.projectStatus === 'active');
+/** 有真实录音 / 录屏文件的会议才有原声可听和可导出（文字记录与演示占位没有） */
+const hasAudio = computed(() => m.value.files.some((f) => (f.kind === 'audio' || f.kind === 'video') && !!f.path));
 
 const hintText = computed(() => {
+  if (scope.value === 'mine') {
+    if (m.value.status === 'pending_confirm') return i18nT('仅显示你的 {n} 段发言 · 可展开紧邻前情，点「修改」编辑', { n: ownCount.value });
+    return i18nT('仅显示你的 {n} 段发言 · 可展开紧邻前情', { n: ownCount.value });
+  }
   const n = (m.value.topics || []).length;
   const base = n ? i18nT('AI 整理 · {n} 个议题', { n }) : i18nT('AI 整理');
   if (isReview.value) return `${base} · ${i18nT('悬停段落可修改、退回或改发言人')}`;
@@ -155,10 +225,17 @@ const hintText = computed(() => {
 function segLabel(sid: string): string { return segById.value.get(sid)?.speakerLabel || ''; }
 function nameOfSeg(sid: string): string { return speakerName(props.detail, segLabel(sid)); }
 function isOwn(sid: string): boolean { return isOwnSegment(props.detail, segLabel(sid), meId.value); }
+function ctxOf(sid: string): MmSegment[] { return ctxMap.value.get(sid) || []; }
+function isCtxOpen(sid: string): boolean { return expandedCtx.value.has(sid); }
+function toggleCtx(sid: string): void {
+  const next = new Set(expandedCtx.value);
+  if (next.has(sid)) next.delete(sid); else next.add(sid);
+  expandedCtx.value = next;
+}
 /** 待确认：主持人改任意段、发言人改本人段（确认过也能补全）；终审主持人；定稿后主持人修错字 */
 function canEdit(sid: string): boolean {
   if (isReview.value || isFinalHost.value) return true;
-  if (m.value.status !== 'pending_confirm' || props.detail.projectStatus === 'archived') return false;
+  if (m.value.status !== 'pending_confirm' || props.detail.projectStatus !== 'active') return false;
   return props.detail.my.isHost || isOwn(sid);
 }
 function canReturn(sid: string): boolean {
@@ -180,19 +257,94 @@ function toggle(id: string): void {
   if (next.has(id)) next.delete(id); else next.add(id);
   opened.value = next;
 }
-// 第一个议题默认展开（原型）；议题换了（处理完成）重新来
-watch(() => blocks.value.map((b) => b.id).join('|'), () => {
-  const first = blocks.value[0]?.id;
-  const keep = new Set([...opened.value].filter((id) => blocks.value.some((b) => b.id === id)));
+// ── 逐段播放原声：同一时间只放一段；片段按会议+段+起止缓存（最多 30 段，重转不串旧音频） ──
+const playingId = ref('');
+const loadingId = ref('');
+const clipCache = new Map<string, string>();
+let player: HTMLAudioElement | null = null;
+let playSeq = 0;
+let unmounted = false;
+function stopPlayer(): void {
+  playSeq++;
+  player?.pause();
+  playingId.value = '';
+  loadingId.value = '';
+}
+function playIcon(sid: string): string {
+  return loadingId.value === sid ? 'ri-loader-4-line spin' : playingId.value === sid ? 'ri-pause-fill' : 'ri-play-fill';
+}
+async function togglePlay(sid: string): Promise<void> {
+  if (playingId.value === sid && player) { stopPlayer(); return; }
+  stopPlayer();
+  const seq = playSeq;
+  loadingId.value = sid;
+  error.value = '';
+  try {
+    const seg = segById.value.get(sid);
+    const key = `${m.value.id}:${sid}:${seg ? `${seg.start}:${seg.end}` : ''}`;
+    let url = clipCache.get(key);
+    if (!url) {
+      const r = await mm<{ dataUrl: string }>('meeting.segment.audio', { id: m.value.id, segmentId: sid });
+      if (unmounted || seq !== playSeq) return;
+      url = r?.dataUrl || '';
+      if (!url) throw new Error(i18nT('这段没有可播放的原声'));
+      if (clipCache.size >= 30) clipCache.delete(clipCache.keys().next().value as string);
+      clipCache.set(key, url);
+    }
+    if (unmounted || seq !== playSeq) return;
+    if (!player) {
+      player = new Audio();
+      player.onended = () => { playingId.value = ''; };
+    }
+    player.src = url;
+    await player.play();
+    if (unmounted || seq !== playSeq) { player.pause(); return; }
+    playingId.value = sid;
+  } catch (e) {
+    if (!unmounted && seq === playSeq) error.value = errorMessage(e);
+  } finally {
+    if (!unmounted && seq === playSeq) loadingId.value = '';
+  }
+}
+onBeforeUnmount(() => { unmounted = true; stopPlayer(); player = null; });
+
+// 切换会议 / 身份 / 环节时按默认策略决定「我的发言」还是「全部发言」，并重置编辑 / 前情折叠态
+watch(
+  [() => m.value.id, () => m.value.status, () => meId.value || '', () => props.detail.my.isHost, () => myConf.value?.status || '', () => ownCount.value > 0],
+  ([id, st, me], prev) => {
+    scope.value = defaultOwnFilter(props.detail, meId.value) ? 'mine' : 'all';
+    if (!prev || prev[0] !== id || prev[2] !== me) {
+      expandedCtx.value = new Set();
+      editingId.value = '';
+      returningId.value = '';
+      speakerId.value = '';
+      if (prev && prev[0] !== id) stopPlayer();
+    } else if (prev[1] !== st) {
+      editingId.value = '';
+      returningId.value = '';
+      speakerId.value = '';
+    }
+  },
+  { immediate: true },
+);
+// 只看我的发言时默认展开所有含本人发言的议题，免得跨议题逐个翻找；看全部时默认展开第一个议题
+watch([() => visibleBlocks.value.map((b) => b.id).join('|'), scope], () => {
+  if (scope.value === 'mine') {
+    opened.value = new Set(visibleBlocks.value.map((b) => b.id));
+    return;
+  }
+  const first = visibleBlocks.value[0]?.id;
+  const keep = new Set([...opened.value].filter((id) => visibleBlocks.value.some((b) => b.id === id)));
   if (!keep.size && first) keep.add(first);
   opened.value = keep;
 }, { immediate: true });
 
-// 从待办 / 通知定位到某段：展开所在议题并滚过去
-watch(() => [props.anchor, props.anchorSeq], async () => {
+// 从待办 / 通知定位到某段：非本人段先切回全部，再展开所在议题并滚过去
+watch([() => props.anchor, () => props.anchorSeq], async () => {
   const sid = props.anchor;
   if (!sid || !segById.value.has(sid)) return;
-  const b = blocks.value.find((x) => x.segmentIds.includes(sid));
+  if (scope.value === 'mine' && !isOwn(sid)) scope.value = 'all';
+  const b = visibleBlocks.value.find((x) => x.segmentIds.includes(sid));
   if (b && !opened.value.has(b.id)) opened.value = new Set([...opened.value, b.id]);
   await nextTick();
   const esc = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(sid) : sid.replace(/["\\]/g, '\\$&');
@@ -200,43 +352,20 @@ watch(() => [props.anchor, props.anchorSeq], async () => {
   el?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
 }, { immediate: true });
 
-// ── 逐段播放原声：同一时间只放一段；片段按段缓存（最多 30 段） ──
-const playingId = ref('');
-const loadingId = ref('');
-const clipCache = new Map<string, string>();
-let player: HTMLAudioElement | null = null;
-function playIcon(sid: string): string {
-  return loadingId.value === sid ? 'ri-loader-4-line spin' : playingId.value === sid ? 'ri-pause-fill' : 'ri-play-fill';
-}
-async function togglePlay(sid: string): Promise<void> {
-  if (playingId.value === sid && player) { player.pause(); playingId.value = ''; return; }
-  player?.pause();
-  playingId.value = '';
-  loadingId.value = sid;
+async function exportAudio(): Promise<void> {
+  if (exporting.value) return;
+  exporting.value = true;
   error.value = '';
   try {
-    let url = clipCache.get(sid);
-    if (!url) {
-      const r = await mm<{ dataUrl: string }>('meeting.segment.audio', { id: m.value.id, segmentId: sid });
-      url = r?.dataUrl || '';
-      if (!url) throw new Error(i18nT('这段没有可播放的原声'));
-      if (clipCache.size >= 30) clipCache.delete(clipCache.keys().next().value as string);
-      clipCache.set(sid, url);
-    }
-    if (!player) {
-      player = new Audio();
-      player.onended = () => { playingId.value = ''; };
-    }
-    player.src = url;
-    await player.play();
-    playingId.value = sid;
+    const r = await mm<{ path: string; name: string } | null>('meeting.exportAudio', { id: m.value.id });
+    if (r) notif.success(i18nT('已导出：{name}', { name: r.name }));
   } catch (e) {
     error.value = errorMessage(e);
+    notif.error(errorMessage(e));
   } finally {
-    loadingId.value = '';
+    exporting.value = false;
   }
 }
-onBeforeUnmount(() => { player?.pause(); player = null; });
 
 function startMove(sid: string): void {
   editingId.value = '';
@@ -296,6 +425,7 @@ async function doReturn(sid: string): Promise<void> {
 <style scoped>
 .mm-min { display: grid; gap: 12px; min-width: 0; }
 .mm-min__bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mm-grow { flex: 1; }
 .mm-seg-switch { display: inline-flex; padding: 3px; border-radius: var(--radius-4); background: var(--color-bg-hover); }
 .mm-seg-switch button { height: 34px; padding: 0 18px; border: none; border-radius: var(--radius-3); background: transparent; color: var(--color-text-secondary); font: inherit; font-size: var(--font-size-md); cursor: pointer; }
 .mm-seg-switch button.on { background: var(--color-bg-card); color: var(--color-brand); font-weight: 700; box-shadow: 0 1px 3px color-mix(in srgb, var(--color-text-primary) 10%, transparent); }
@@ -316,6 +446,14 @@ async function doReturn(sid: string): Promise<void> {
 .mm-seg.hoverable:hover, .mm-seg.editing { background: color-mix(in srgb, var(--color-brand) 5%, var(--color-bg-card)); border-color: color-mix(in srgb, var(--color-brand) 24%, var(--color-border)); }
 .mm-seg.hl { border-color: var(--color-warning); background: color-mix(in srgb, var(--color-warning) 7%, var(--color-bg-card)); }
 .mm-av { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--color-on-accent); font-size: var(--font-size-sm); font-weight: 700; box-shadow: 0 0 0 2px var(--color-bg-card), 0 0 0 3px color-mix(in srgb, var(--color-text-primary) 6%, transparent); }
+.mm-av.xs { width: 24px; height: 24px; font-size: 11px; box-shadow: none; }
+.mm-ctx { display: grid; gap: 6px; padding: 6px 12px 0; }
+.mm-ctx__btn { justify-self: start; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px 0 6px; border: 1px solid var(--color-border-subtle, var(--color-border)); border-radius: 999px; background: var(--color-bg-hover); color: var(--color-text-secondary); font: inherit; font-size: 12px; cursor: pointer; transition: color .15s, border-color .15s, background .15s; }
+.mm-ctx__btn:hover, .mm-ctx__btn[aria-expanded="true"] { color: var(--color-brand); border-color: color-mix(in srgb, var(--color-brand) 38%, var(--color-border)); background: color-mix(in srgb, var(--color-brand) 7%, var(--color-bg-card)); }
+.mm-ctx__list { display: grid; gap: 8px; padding: 10px 12px; border-left: 3px solid color-mix(in srgb, var(--color-brand) 32%, var(--color-border)); border-radius: 0 var(--radius-3) var(--radius-3) 0; background: var(--color-bg-hover); }
+.mm-ctx__item { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; align-items: start; }
+.mm-ctx__body { display: grid; gap: 2px; min-width: 0; }
+.mm-ctx__text { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--color-text-secondary); white-space: pre-wrap; word-break: break-word; }
 .mm-seg__body { display: grid; gap: 4px; min-width: 0; }
 .mm-seg__who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--color-text-secondary); font-size: var(--font-size-sm); min-height: 24px; }
 .mm-seg__name { font-weight: 600; color: var(--color-text-primary); }

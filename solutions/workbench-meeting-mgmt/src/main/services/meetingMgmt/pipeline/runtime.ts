@@ -73,14 +73,22 @@ export function pickMeetingAsrEngine(
   return { engine: null };
 }
 
+const SV_LANG_LOCK = new Set(['zh', 'yue', 'en', 'ja', 'ko']);
+
 /** worker 的模型参数：Whisper 传模型名；sherpa 引擎传 `sherpa:{"kind":..,"dir":..}` */
-export function asrModelArg(engine: MeetingAsrEngine, rt: Pick<MeetingRuntime, 'whisperModel' | 'senseVoiceDir' | 'fireRedDir'>): string {
+export function asrModelArg(
+  engine: MeetingAsrEngine,
+  rt: Pick<MeetingRuntime, 'whisperModel' | 'senseVoiceDir' | 'fireRedDir'>,
+  lang?: string | null,
+): string {
   if (engine === 'whisper') return rt.whisperModel || '';
+  const normLang = String(lang || '').toLowerCase();
+  const svLang = SV_LANG_LOCK.has(normLang) ? normLang : undefined;
   if (engine === 'firered') {
     // 有 SenseVoice 就一起带上：FireRedASR2 漏字 / 复读 / 噪声里跑飞的片用 SenseVoice 的结果（worker 里逐片挑）
-    return `sherpa:${JSON.stringify({ kind: 'fire_red_aed', dir: rt.fireRedDir, ...(rt.senseVoiceDir ? { svDir: rt.senseVoiceDir } : {}) })}`;
+    return `sherpa:${JSON.stringify({ kind: 'fire_red_aed', dir: rt.fireRedDir, ...(rt.senseVoiceDir ? { svDir: rt.senseVoiceDir } : {}), ...(svLang ? { lang: svLang } : {}) })}`;
   }
-  return `sherpa:${JSON.stringify({ kind: 'sense_voice', dir: rt.senseVoiceDir })}`;
+  return `sherpa:${JSON.stringify({ kind: 'sense_voice', dir: rt.senseVoiceDir, ...(svLang ? { lang: svLang } : {}) })}`;
 }
 
 /** 界面上显示的模型名 */

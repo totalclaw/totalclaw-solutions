@@ -5,7 +5,7 @@
  * 落盘是真的（临时目录）；流水线、企微、手机页服务、钥匙串换成替身。
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -192,7 +192,7 @@ describe('权限', () => {
   });
 
   it('手机页不能执行电脑端专属动作', async () => {
-    for (const a of ['demo.load', 'settings.save', 'wecom.save', 'org.sync', 'mobile.start', 'voiceprint.send', 'file.open']) {
+    for (const a of ['demo.load', 'settings.save', 'wecom.save', 'org.sync', 'mobile.start', 'voiceprint.send', 'file.open', 'meeting.exportAudio']) {
       await expect(t.call('linxiao', a, {}, 'mobile')).rejects.toThrow(/手机页不能执行|只能在电脑端/);
     }
   });
@@ -1151,9 +1151,14 @@ describe('企微自建应用：同步换了通讯录后选身份、Secret 保留
     expect(await t.call<any>('linxiao', 'wecom.secret.reveal')).toEqual({ secret: 'app-secret-123' });
     await expect(t.call('zhouting', 'wecom.secret.reveal')).rejects.toThrow('管理员');
     await expect(t.call('linxiao', 'wecom.secret.reveal', {}, 'mobile')).rejects.toThrow('手机页不能执行');
-    // 只改 CorpID / AgentID、不填 Secret：原来的 Secret 保留
+    // 只改 CorpID / AgentID、不填 Secret 和 cardBaseUrl：原来的 Secret 和 cardBaseUrl 均保留
+    await t.call('linxiao', 'wecom.save', { corpId: 'ww1', agentId: '1000002', cardBaseUrl: 'https://meet.example.com' });
     await t.call('linxiao', 'wecom.save', { corpId: 'ww1', agentId: '1000003' });
     expect(await t.call<any>('linxiao', 'wecom.secret.reveal')).toEqual({ secret: 'app-secret-123' });
+    expect(t.store.read().settings.wecom.cardBaseUrl).toBe('https://meet.example.com');
+    // 已配企微时 org.sync({ source: 'demo' }) 仍能切回演示组织
+    const demoSync = await t.call<any>('linxiao', 'org.sync', { source: 'demo' });
+    expect(demoSync.source).toBe('demo');
   });
 });
 
@@ -1284,5 +1289,57 @@ describe('删除会议（meeting.delete）', () => {
     await t.call('chenlifeng', 'meeting.reprocess', { id: 'mt_a2_weekly' });
     await vi.waitFor(() => expect(t.store.read().meetings.find((x) => x.id === 'mt_a2_weekly')?.status).toBe('failed'));
     expect(installed).toEqual([]);
+  });
+
+  it('回归护栏：原型链动作拦截、只改企微号不删手机号、voiceprint.enrollData 报错清临时文件、结项中会议只读、录音导出不吃残留 wav 与点名', async () => {
+    const t = make('reg-guards');
+    // 1) 原型链属性名不能被当动作调用
+    await expect(t.call('linxiao', 'toString', {})).rejects.toThrow('未知操作');
+    await expect(t.call('linxiao', 'constructor', {})).rejects.toThrow('未知操作');
+
+    // 2) org.person.contact 只传 wecomUserId 时不清空已有 mobile
+    await t.call('linxiao', 'org.person.contact', { personId: 'zhaolei', mobile: '13800138000' });
+    await t.call('linxiao', 'org.person.contact', { personId: 'zhaolei', wecomUserId: 'zhao_wx' });
+    const zl = t.store.read().org.people.find((p) => p.id === 'zhaolei')!;
+    expect(zl.mobile).toBe('13800138000');
+    expect(zl.wecomUserId).toBe('zhao_wx');
+
+    // 3) voiceprint.enrollData 未勾选授权抛错时立即清理临时录音文件
+    const beforeUp = readdirSync(t.store.uploadsDir());
+    await expect(t.call('linxiao', 'voiceprint.enrollData', { personId: 'linxiao', consent: false, data: Buffer.from('wavdata').toString('base64'), ext: 'wav' })).rejects.toThrow('授权同意');
+    expect(readdirSync(t.store.uploadsDir())).toEqual(beforeUp);
+
+    // 4) 结项中项目的会议禁止删除 / 修改发言 / 保存决议
+    t.store.update((s) => {
+      const pj = s.projects.find((p) => p.id === 'pj_dfactory')!;
+      pj.status = 'closing';
+    });
+    const closingList = await t.call<any[]>('linxiao', 'meeting.list', { filter: 'all' });
+    expect(closingList.find((c) => c.id === 'mt_df_kickoff')?.canDelete).toBe(false);
+    await expect(t.call('linxiao', 'meeting.delete', { id: 'mt_df_kickoff' })).rejects.toThrow('项目结项中，会议只读');
+    await expect(t.call('linxiao', 'meeting.minutes.save', { id: 'mt_df_kickoff', summaryLines: ['x'] })).rejects.toThrow('项目结项中，会议只读');
+    t.store.update((s) => { s.projects.find((p) => p.id === 'pj_dfactory')!.status = 'active'; });
+
+    // 5) 录音导出：重传文字记录后不返回残留 audio16k.wav；标题是 ".." 时回落安全文件名
+    const txtFile = join(tmp, 'notes.txt');
+    writeFileSync(txtFile, '林晓：大家好', 'utf8');
+    const dir = t.store.filesDir('mt_a2_weekly');
+    writeFileSync(join(dir, 'audio16k.wav'), 'stale-wav');
+    await t.call('chenlifeng', 'meeting.upload', { id: 'mt_a2_weekly', paths: [txtFile] });
+    await t.svc.idle();
+    expect(existsSync(join(dir, 'audio16k.wav'))).toBe(false);
+    expect(() => t.svc.resolveMeetingAudioExport('chenlifeng', { id: 'mt_a2_weekly' })).toThrow('没有可导出的录音');
+
+    // 模拟双音频 + 标题为 ".."，defaultName 不应是 "..-录音.wav"
+    const a1 = join(tmp, 'part1.m4a');
+    const a2 = join(tmp, 'part2.m4a');
+    writeFileSync(a1, 'a1');
+    writeFileSync(a2, 'a2');
+    const mDots = await t.call<any>('linxiao', 'meeting.create', { projectId: 'pj_dfactory', title: '...', time: Date.now(), hostId: 'linxiao', attendeeIds: ['zhaolei'] });
+    await t.call('linxiao', 'meeting.upload', { id: mDots.id, paths: [a1, a2] });
+    await t.svc.idle();
+    writeFileSync(join(t.store.filesDir(mDots.id), 'audio16k.wav'), 'merged-wav');
+    const exp = t.svc.resolveMeetingAudioExport('linxiao', { id: mDots.id });
+    expect(exp.defaultName).toBe('meeting-录音.wav');
   });
 });

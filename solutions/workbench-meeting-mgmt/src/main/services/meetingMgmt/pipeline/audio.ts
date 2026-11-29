@@ -6,7 +6,7 @@
  * - wav 的读写自己做（只认我们自己写出来的这一种格式），切片 / 试听片段不再起 ffmpeg。
  */
 import { spawn } from 'child_process';
-import { closeSync, createWriteStream, existsSync, openSync, readSync, statSync, writeSync } from 'fs';
+import { closeSync, createWriteStream, existsSync, openSync, readSync, renameSync, statSync, unlinkSync, writeSync } from 'fs';
 import { extname } from 'path';
 import { createChunkDecoder } from '@totalclaw/node-runtime';
 import { t as i18nT } from '@totalclaw/i18n';
@@ -271,7 +271,8 @@ export async function concatWav16k(inputs: string[], output: string): Promise<nu
   infos.forEach(assertMono16k);
   const total = infos.reduce((s, i) => s + i.dataBytes - (i.dataBytes % 2), 0);
   const offsets: number[] = [];
-  const out = createWriteStream(output);
+  const tmp = `${output}.${process.pid}.${Date.now()}.tmp`;
+  const out = createWriteStream(tmp);
   const writeChunk = (buf: Buffer): Promise<void> => (out.write(buf)
     ? Promise.resolve()
     : new Promise<void>((res, rej) => {
@@ -306,8 +307,10 @@ export async function concatWav16k(inputs: string[], output: string): Promise<nu
       out.once('error', onErr);
       out.end(() => { out.off('error', onErr); res(); });
     });
+    renameSync(tmp, output);
   } catch (err) {
     out.destroy();
+    try { unlinkSync(tmp); } catch { /* ignore */ }
     throw err;
   }
   return offsets;

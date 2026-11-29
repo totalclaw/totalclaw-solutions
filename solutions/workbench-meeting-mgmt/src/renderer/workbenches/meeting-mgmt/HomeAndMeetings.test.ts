@@ -467,6 +467,69 @@ describe('会议详情', () => {
     expect(h.calls.find((c) => c[0] === 'meeting.confirm')?.[1]).toEqual({ id: 'm1' });
   });
 
+  it('发言确认默认只显示本人发言，自动展开含本人发言的全部议题，并保留默认折叠的 1~2 条紧邻上文', async () => {
+    bootAs('u2', '赵磊');
+    const m = meeting({
+      status: 'pending_confirm',
+      segments: [
+        { id: 's1', start: 1, end: 2, speakerLabel: 'S1', text: '开场寒暄' },
+        { id: 's2', start: 3, end: 4, speakerLabel: 'S1', text: '硬件下周三到齐' },
+        { id: 's3', start: 5, end: 6, speakerLabel: 'S1', text: '联调需要几天？' },
+        { id: 's4', start: 7, end: 8, speakerLabel: 'S2', text: '我们三天完成联调' },
+        { id: 's5', start: 9, end: 10, speakerLabel: 'S2', text: '接口文档周五先发' },
+        { id: 's6', start: 11, end: 12, speakerLabel: 'S1', text: '还有什么风险？' },
+        { id: 's7', start: 13, end: 14, speakerLabel: 'S2', text: '网关限流需提前加白' },
+      ],
+      topics: [
+        { id: 't1', title: '开场与进度', segmentIds: ['s1', 's2', 's3'] },
+        { id: 't2', title: '联调排期', segmentIds: ['s4', 's5'] },
+        { id: 't3', title: '风险评估', segmentIds: ['s6', 's7'] },
+      ],
+      confirmations: [{ personId: 'u1', status: 'confirmed' }, { personId: 'u2', status: 'pending' }],
+    });
+    setup({ 'meeting.get': () => detailOf(m, { isSpeaker: true, myLabels: ['S2'] }) });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    // 默认选中「我的发言 3」：仅本人段渲染，不含他人议题 t1，且 t2 / t3 全部自动展开
+    expect(w.find('[data-test="mm-minutes-mine"]').classes()).toContain('on');
+    expect(w.find('[data-test="mm-topic-t1"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-topic-t2"]').classes()).toContain('open');
+    expect(w.find('[data-test="mm-topic-t3"]').classes()).toContain('open');
+    expect(w.find('[data-test="mm-seg-s4"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-seg-s5"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-seg-s7"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-seg-s1"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-seg-s6"]').exists()).toBe(false);
+    // s4 保留最近 2 条上文（s2, s3），默认折叠
+    const t4 = w.find('[data-test="mm-ctx-toggle-s4"]');
+    expect(t4.text()).toContain('展开前情（2 条上文）');
+    expect(t4.attributes('aria-expanded')).toBe('false');
+    expect(w.find('[data-test="mm-ctx-list-s4"]').exists()).toBe(false);
+    await t4.trigger('click');
+    expect(t4.attributes('aria-expanded')).toBe('true');
+    expect(t4.text()).toContain('收起前情（2 条上文）');
+    expect(w.find('[data-test="mm-ctx-seg-s2"]').text()).toContain('硬件下周三到齐');
+    expect(w.find('[data-test="mm-ctx-seg-s3"]').text()).toContain('联调需要几天？');
+    expect(w.find('[data-test="mm-ctx-seg-s1"]').exists()).toBe(false);
+    // 上文只读，没有修改按钮
+    expect(w.find('[data-test="mm-seg-modify-s2"]').exists()).toBe(false);
+    await t4.trigger('click');
+    expect(w.find('[data-test="mm-ctx-list-s4"]').exists()).toBe(false);
+    // s5 紧跟本人 s4，不重复显示前情按钮；s7 前只有 1 条他人发言 s6
+    expect(w.find('[data-test="mm-ctx-toggle-s5"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-ctx-toggle-s7"]').text()).toContain('展开前情（1 条上文）');
+    // 切到按时间线仍保持「我的发言」与可展开前情
+    await w.find('[data-test="mm-minutes-timeline"]').trigger('click');
+    expect(w.find('[data-test="mm-seg-s4"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-seg-s6"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-ctx-toggle-s7"]').exists()).toBe(true);
+    // 手动切回「全部发言」可看全部段落，不显示前情折叠条
+    await w.find('[data-test="mm-minutes-all"]').trigger('click');
+    expect(w.find('[data-test="mm-seg-s1"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-seg-s6"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-ctx-toggle-s4"]').exists()).toBe(false);
+  });
+
   it('待上传：主持人看到上传区，点选择文件走 meeting.pickFiles', async () => {
     bootAs('u1', '李娜');
     const m = meeting({ status: 'pending_upload', files: [], segments: [], topics: [], decisions: [], confirmations: [] });
@@ -502,6 +565,96 @@ describe('会议详情', () => {
     await w.find('[data-test="mm-action-approve"]').trigger('click');
     await flushPromises();
     expect(w.text()).toContain('还有发言人没确认');
+  });
+
+  it('导出录音：纪要内容 / 转写原文 / 文件与处理记录均有入口，文字记录会议隐藏录音导出按钮', async () => {
+    bootAs('u2', '赵磊');
+    const m = meeting();
+    const h = setup({
+      'meeting.get': () => detailOf(m, { isSpeaker: true, myLabels: ['S2'] }),
+      'meeting.exportAudio': () => ({ path: '/tmp/a.m4a', name: 'a.m4a' }),
+    });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+
+    // 纪要内容页签
+    await w.find('[data-test="mm-minutes-export-audio"]').trigger('click');
+    await flushPromises();
+    expect(h.calls.filter((c) => c[0] === 'meeting.exportAudio').at(-1)?.[1]).toEqual({ id: 'm1' });
+
+    // 转写原文页签
+    await w.find('[data-test="mm-dtab-transcript"]').trigger('click');
+    await w.find('[data-test="mm-transcript-export-audio"]').trigger('click');
+    await flushPromises();
+    expect(h.calls.filter((c) => c[0] === 'meeting.exportAudio').at(-1)?.[1]).toEqual({ id: 'm1' });
+
+    // 文件与处理记录页签：顶部汇总导出 + 单文件导出
+    await w.find('[data-test="mm-dtab-files"]').trigger('click');
+    await w.find('[data-test="mm-files-export-audio"]').trigger('click');
+    await flushPromises();
+    expect(h.calls.filter((c) => c[0] === 'meeting.exportAudio').at(-1)?.[1]).toEqual({ id: 'm1' });
+
+    await w.find('[data-test="mm-file-export-f"]').trigger('click');
+    await flushPromises();
+    expect(h.calls.filter((c) => c[0] === 'meeting.exportAudio').at(-1)?.[1]).toEqual({ id: 'm1', fileId: 'f' });
+
+    // 仅文字记录导入的会议隐藏「导出录音」按钮，文件表格仍可导出原文字文件
+    w.unmount();
+    const txtOnly = meeting({ files: [{ id: 'ft', name: '记录.txt', kind: 'transcript', size: 10, path: '/x.txt', uploadedAt: 0 }] });
+    setup({ 'meeting.get': () => detailOf(txtOnly, { isSpeaker: true, myLabels: ['S2'] }) });
+    const w2 = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w2.find('[data-test="mm-minutes-export-audio"]').exists()).toBe(false);
+    await w2.find('[data-test="mm-dtab-transcript"]').trigger('click');
+    expect(w2.find('[data-test="mm-transcript-export-audio"]').exists()).toBe(false);
+    await w2.find('[data-test="mm-dtab-files"]').trigger('click');
+    expect(w2.find('[data-test="mm-files-export-audio"]').exists()).toBe(false);
+    expect(w2.find('[data-test="mm-file-export-ft"]').exists()).toBe(true);
+
+    // 演示会议（file.path 为空）不显示死导出按钮
+    w2.unmount();
+    const demoOnly = meeting({ files: [{ id: 'fd', name: '演示录音.m4a', kind: 'audio', size: 100, path: '', uploadedAt: 0 }] });
+    setup({ 'meeting.get': () => detailOf(demoOnly, { isSpeaker: true, myLabels: ['S2'] }) });
+    const w3 = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w3.find('[data-test="mm-minutes-export-audio"]').exists()).toBe(false);
+    await w3.find('[data-test="mm-dtab-files"]').trigger('click');
+    expect(w3.find('[data-test="mm-file-export-fd"]').exists()).toBe(false);
+  });
+
+  it('纪要内容：手动切换「全部发言」后详情刷新不弹回「我的发言」；结项中项目隐藏编辑与退回按钮', async () => {
+    bootAs('u2', '赵磊');
+    let current = detailOf(
+      meeting({
+        status: 'pending_confirm',
+        confirmations: [{ personId: 'u1', status: 'pending' }, { personId: 'u2', status: 'pending' }],
+      }),
+      { isSpeaker: true, myLabels: ['S2'] },
+    );
+    setup({ 'meeting.get': () => ({ ...current, meeting: { ...current.meeting } }) });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    // 默认仅展示我的发言
+    expect(w.find('[data-test="mm-minutes-mine"]').classes()).toContain('on');
+    expect(w.find('[data-test="mm-seg-a"]').exists()).toBe(false);
+    // 手动切到全部发言，随后触发详情刷新（模拟后台推送），视图不应被强行弹回「我的发言」
+    await w.find('[data-test="mm-minutes-all"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-minutes-all"]').classes()).toContain('on');
+    expect(w.find('[data-test="mm-seg-a"]').exists()).toBe(true);
+    await (w.vm as any).refresh();
+    await flushPromises();
+    expect(w.find('[data-test="mm-minutes-all"]').classes()).toContain('on');
+    expect(w.find('[data-test="mm-seg-a"]').exists()).toBe(true);
+
+    // 结项中项目：主持人也只读，不显示定稿后的修改按钮
+    w.unmount();
+    bootAs('u1', '李娜');
+    setup({ 'meeting.get': () => ({ ...detailOf(meeting({ status: 'dispatched' }), { isHost: true }), projectStatus: 'closing' }) });
+    const wClosing = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(wClosing.find('[data-test="mm-seg-modify-a"]').exists()).toBe(false);
+    expect(wClosing.find('[data-test="mm-minutes-edit"]').exists()).toBe(false);
   });
 });
 

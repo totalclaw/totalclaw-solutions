@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { MmHomeView, MmMeeting, MmTodo } from '../../../shared/meetingMgmt/types';
 import {
-  dueDayLabel, fmtDuration, fmtSize, fromLocalInput, greetingOf, groupPeopleByDept, groupTodos, homeRoleLabel,
-  isOwnSegment, lastProgressAt, meetingRoleLabel, speakerName, toLocalInput, topicBlocks, topicNo, type MmMeetingDetail,
+  defaultOwnFilter, dueDayLabel, fmtDuration, fmtSize, fromLocalInput, greetingOf, groupPeopleByDept, groupTodos, homeRoleLabel,
+  isOwnSegment, lastProgressAt, meetingRoleLabel, precedingContextMap, speakerName, toLocalInput, topicBlocks, topicNo, type MmMeetingDetail,
 } from './meetingUi';
 
 const todo = (id: string, group: MmTodo['group'], urgency: MmTodo['urgency'], at = 0, type: MmTodo['type'] = 'confirm_speech'): MmTodo => ({
@@ -135,6 +135,33 @@ describe('会议详情', () => {
     expect(lastProgressAt(p)).toBe(200);
     expect(lastProgressAt(p, 300)).toBe(300);
     expect(lastProgressAt(undefined)).toBeUndefined();
+  });
+  it('发言确认默认只看本人：待确认时非主持人默认开启，主持人未确认时开启、确认后切回全部', () => {
+    const confPending = [{ personId: 'u1', status: 'pending' as const }, { personId: 'u2', status: 'pending' as const }];
+    const confHostDone = [{ personId: 'u1', status: 'confirmed' as const }, { personId: 'u2', status: 'pending' as const }];
+    expect(defaultOwnFilter(detail({ my: { isHost: false, isSpeaker: true, isPlanOwner: false, myLabels: ['S2'] } }, { status: 'pending_confirm', confirmations: confPending }), 'u2')).toBe(true);
+    expect(defaultOwnFilter(detail({ my: { isHost: true, isSpeaker: true, isPlanOwner: false, myLabels: ['S1'] } }, { status: 'pending_confirm', confirmations: confPending }), 'u1')).toBe(true);
+    expect(defaultOwnFilter(detail({ my: { isHost: true, isSpeaker: true, isPlanOwner: false, myLabels: ['S1'] } }, { status: 'pending_confirm', confirmations: confHostDone }), 'u1')).toBe(false);
+    expect(defaultOwnFilter(detail({ my: { isHost: false, isSpeaker: false, isPlanOwner: false, myLabels: [] } }, { status: 'pending_confirm', confirmations: confPending }), 'u9')).toBe(false);
+    expect(defaultOwnFilter(detail({ my: { isHost: false, isSpeaker: true, isPlanOwner: false, myLabels: ['S2'] } }, { status: 'pending_review', confirmations: confHostDone }), 'u2')).toBe(false);
+  });
+  it('紧邻前情上文：按时间序取本人每段前 1~2 条非本人发言；连续本人发言不重复、跨 3 条以上截最近 2 条', () => {
+    const segs = [
+      { id: 's7', start: 70, end: 75, speakerLabel: 'S2', text: '我第4段' },
+      { id: 's0', start: 0, end: 5, speakerLabel: 'S2', text: '我开场' },
+      { id: 's1', start: 10, end: 15, speakerLabel: 'S1', text: '别人1' },
+      { id: 's2', start: 20, end: 25, speakerLabel: 'S3', text: '别人2' },
+      { id: 's3', start: 30, end: 35, speakerLabel: 'S1', text: '别人3' },
+      { id: 's4', start: 40, end: 45, speakerLabel: 'S2', text: '我第2段' },
+      { id: 's5', start: 50, end: 55, speakerLabel: 'S2', text: '我第3段连着说' },
+      { id: 's6', start: 60, end: 65, speakerLabel: 'S1', text: '别人4' },
+    ];
+    const d = detail({ my: { isHost: false, isSpeaker: true, isPlanOwner: false, myLabels: ['S2'] } }, { segments: segs });
+    const map = precedingContextMap(d, 'u2');
+    expect(map.get('s0')).toBeUndefined();
+    expect(map.get('s4')?.map((s) => s.id)).toEqual(['s2', 's3']);
+    expect(map.get('s5')).toBeUndefined();
+    expect(map.get('s7')?.map((s) => s.id)).toEqual(['s6']);
   });
 });
 

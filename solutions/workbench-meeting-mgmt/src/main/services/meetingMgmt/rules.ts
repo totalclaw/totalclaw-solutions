@@ -415,7 +415,13 @@ function afterSpeakerChange(m: MmMeeting, before: Map<string, string>, prevStatu
   const newly = syncConfirmations(m, before);
   for (const pid of extraPending) {
     const c = m.confirmations.find((x) => x.personId === pid);
-    if (c && c.status !== 'pending') { c.status = 'pending'; c.confirmedAt = undefined; }
+    if (c && c.status !== 'pending') {
+      c.status = 'pending';
+      c.confirmedAt = undefined;
+      c.returnedAt = undefined;
+      c.returnNote = undefined;
+      c.remindedAt = undefined;
+    }
     if (c && !newly.includes(pid)) newly.push(pid);
   }
   settleAfterSpeakers(m, now);
@@ -469,10 +475,14 @@ export function moveSegment(m: MmMeeting, actor: string, segmentId: string, targ
   if (seg.speakerLabel === slot.label) return { pending: [] };
   const prevStatus = m.status;
   const before = labelSnapshot(m);
+  const prevLabel = seg.speakerLabel;
   if (seg.originalSpeakerLabel === undefined) seg.originalSpeakerLabel = seg.speakerLabel;
   seg.speakerLabel = slot.label;
   seg.editedBy = actor;
   seg.editedAt = now;
+  const prevSlot = m.speakers.find((s) => s.label === prevLabel);
+  if (prevSlot) prevSlot.clipPath = undefined;
+  slot.clipPath = undefined;
   // 没有发言了的标签不再列为发言人
   const used = new Set(m.segments.map((s) => s.speakerLabel));
   m.speakers = m.speakers.filter((s) => used.has(s.label));
@@ -562,6 +572,7 @@ export function editSegment(m: MmMeeting, actor: string, segmentId: string, text
     assertMeetingStatus(m, ['pending_confirm', 'pending_review'], i18nT('修改发言'), true);
   }
   if (seg.originalText === undefined && seg.text !== value) seg.originalText = seg.text;
+  else if (seg.originalText === value) seg.originalText = undefined;
   seg.text = value;
   seg.editedBy = actor;
   seg.editedAt = now;
@@ -588,6 +599,7 @@ export function returnToSpeaker(m: MmMeeting, actor: string, personId: string, n
   if (!c) fail(i18nT('这个人不是本场会议的发言人'));
   c.status = 'pending';
   c.confirmedAt = undefined;
+  c.remindedAt = undefined;
   c.returnedAt = now;
   c.requestedAt = now;
   c.returnNote = String(note ?? '').trim().slice(0, 500);

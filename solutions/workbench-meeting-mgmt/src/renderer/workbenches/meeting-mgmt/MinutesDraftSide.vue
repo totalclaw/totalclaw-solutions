@@ -57,9 +57,9 @@ const emit = defineEmits<{ (e: 'changed'): void }>();
 
 const m = computed(() => props.detail.meeting);
 const isPreFinal = computed(() => !['finalized', 'ended', 'pending_owner', 'plan_confirm', 'dispatched'].includes(m.value.status));
-const editable = computed(() => props.detail.my.isHost && ['pending_assign', 'pending_confirm', 'pending_review'].includes(m.value.status));
-/** 定稿后主持人还能修正决议和摘要的文字（不能 AI 重新整理；项目归档后只读） */
-const fixable = computed(() => props.detail.my.isHost && !isPreFinal.value && props.detail.projectStatus !== 'archived');
+const editable = computed(() => props.detail.my.isHost && props.detail.projectStatus === 'active' && ['pending_assign', 'pending_confirm', 'pending_review'].includes(m.value.status));
+/** 定稿后主持人还能修正决议和摘要的文字（不能 AI 重新整理；项目结项 / 归档后只读） */
+const fixable = computed(() => props.detail.my.isHost && !isPreFinal.value && props.detail.projectStatus === 'active');
 const editing = ref(false);
 const busy = ref<'' | 'save' | 'ai'>('');
 const error = ref('');

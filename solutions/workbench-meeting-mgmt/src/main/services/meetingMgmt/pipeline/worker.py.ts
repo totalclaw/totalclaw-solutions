@@ -120,18 +120,21 @@ asr_err = None
 sherpa = None
 sherpa_kind = None
 sherpa_sv = None  # FireRedASR2 的兜底：同一片 SenseVoice 也转一遍，FireRed 漏字 / 复读 / 噪声里跑飞时用它
+sv_lang = "auto"
 if model_name.startswith("sherpa:"):
     try:
         cfg = json.loads(model_name[len("sherpa:"):])
         sherpa_kind = cfg.get("kind")
         d = cfg.get("dir") or ""
+        _cfg_lang = (cfg.get("lang") or "auto").strip().lower()
+        sv_lang = _cfg_lang if _cfg_lang in ("zh", "yue", "en", "ja", "ko", "auto") else "auto"
         import sherpa_onnx
         if sherpa_kind == "sense_voice":
             _require_files(d, ("model.int8.onnx", "tokens.txt"))
             with _in_dir(d):
                 sherpa = sherpa_onnx.OfflineRecognizer.from_sense_voice(
                     model="model.int8.onnx", tokens="tokens.txt",
-                    num_threads=threads, use_itn=True, language="auto")
+                    num_threads=threads, use_itn=True, language=sv_lang)
         elif sherpa_kind == "fire_red_aed":
             _require_files(d, ("encoder.int8.onnx", "decoder.int8.onnx", "tokens.txt"))
             with _in_dir(d):
@@ -145,7 +148,7 @@ if model_name.startswith("sherpa:"):
                     with _in_dir(sv_dir):
                         sherpa_sv = sherpa_onnx.OfflineRecognizer.from_sense_voice(
                             model="model.int8.onnx", tokens="tokens.txt",
-                            num_threads=max(2, threads // 2), use_itn=True, language="auto")
+                            num_threads=max(2, threads // 2), use_itn=True, language=sv_lang)
                 except Exception:
                     sherpa_sv = None
         else:
@@ -279,7 +282,7 @@ def _fbank_numpy(audio):
         up = (fft_mel - l) / (c - l)
         down = (r - fft_mel) / (r - c)
         bank[m] = np.maximum(0, np.minimum(up, down))
-    feats = np.log(np.maximum(spec @ bank.T, np.finfo(np.float32).eps))
+    feats = np.log(np.maximum(spec @ bank.T, 1e-12))
     return feats.astype(np.float32)
 
 def fbank(audio):
@@ -305,6 +308,31 @@ def _run_emb(model, m):
         return None
     return [round(float(x), 6) for x in (v / norm)]
 
+def _run_emb_batch(model, feats_list, digits=4):
+    """同长 fbank 窗口批量过声纹模型（每批最多 64 窗）；不支持动态 batch 的模型自动退回逐窗。"""
+    if model is None or not feats_list:
+        return []
+    in_name = model.get_inputs()[0].name
+    out_all = []
+    for pos in range(0, len(feats_list), 64):
+        chunk = feats_list[pos:pos + 64]
+        try:
+            arr = np.stack(chunk, axis=0).astype(np.float32)
+            arr = arr - arr.mean(axis=1, keepdims=True)
+            vecs = model.run(None, {in_name: arr})[0]
+            norms = np.linalg.norm(vecs, axis=1, keepdims=True)
+            for row, n in zip(vecs, norms.reshape(-1)):
+                if not np.isfinite(row).all() or float(n) < 1e-8:
+                    out_all.append(None)
+                else:
+                    out_all.append([round(float(x), digits) for x in (row / float(n))])
+        except Exception:
+            for m in chunk:
+                m0 = m - m.mean(axis=0, keepdims=True)
+                v = _run_emb(model, m0)
+                out_all.append([round(x, digits) for x in v] if v is not None else None)
+    return out_all
+
 def embeddings(audio):
     """(CAM++ 声纹, ERes2NetV2 声纹)：同一份 fbank（去均值）送进两个模型；哪个模型没有就是 None"""
     if (emb_model is None and emb_model2 is None) or len(audio) < 16000 * 0.3:
@@ -315,6 +343,31 @@ def embeddings(audio):
     m = m - m.mean(axis=0, keepdims=True)
     return (_run_emb(emb_model, m) if emb_model is not None else None,
             _run_emb(emb_model2, m) if emb_model2 is not None else None)
+
+def scan_slice(audio, start_sec, win_sec=1.0, hop_sec=0.2, want_windows=True):
+    """一次 fbank 同时产出整片声纹和滑动窗口声纹（供插话 / 换人切分使用）。"""
+    if (emb_model is None and emb_model2 is None) or len(audio) < 16000 * 0.3:
+        return None, None, []
+    fb = fbank(audio)
+    if len(fb) < 10:
+        return None, None, []
+    m0 = fb - fb.mean(axis=0, keepdims=True)
+    e1 = _run_emb(emb_model, m0) if emb_model is not None else None
+    e2 = _run_emb(emb_model2, m0) if emb_model2 is not None else None
+    windows = []
+    if want_windows:
+        win_f = max(20, int(round(win_sec * 100)))
+        hop_f = max(5, int(round(hop_sec * 100)))
+        if len(fb) >= win_f + hop_f:
+            starts = list(range(0, len(fb) - win_f + 1, hop_f))
+            if starts[-1] < len(fb) - win_f:
+                starts.append(len(fb) - win_f)
+            scan_model = emb_model2 if emb_model2 is not None else emb_model
+            embs = _run_emb_batch(scan_model, [fb[st:st + win_f] for st in starts])
+            for st, emb in zip(starts, embs):
+                if emb is not None:
+                    windows.append([round(start_sec + st * 0.01, 3), round(start_sec + (st + win_f) * 0.01, 3), emb])
+    return e1, e2, windows
 
 def embedding(audio):
     return embeddings(audio)[0]
@@ -419,18 +472,40 @@ def transcribe_many(pieces, lang, prompt, beam):
         groups[k].append(s)
     return [summarize(g) for g in groups]
 
-# ── sherpa-onnx 引擎：一批一起解码；FireRedASR2 同一批再用 SenseVoice 转一遍做兜底 ──
-_LOOP = re.compile(r"(.{2,12}?)\\1{3,}")
+# ── sherpa-onnx 引擎：一批一起解码；FireRedASR2 同一批再用 SenseVoice 转一遍做兜底与标点/校对参考 ──
+_SPECIAL_TOK = re.compile(r"<\\|[^|]*\\|>|<(?:sil|unk|sos|eos|blank|pad|noise)>", re.I)
+_LOOP = re.compile(r"(.{2,12}?)\\1{2,}")
+_HAS_WORD = re.compile(r"[\\u3400-\\u9fffA-Za-z]")
+_STUTTER = re.compile(r"([\\u4e00-\\u9fff])\\1{3,}")
+_STUTTER_HARD = re.compile(r"([\\u4e00-\\u9fff])\\1{4,}")
+_ALLCAPS_HALLU = re.compile(r"(?<![A-Za-z])[A-Z][A-Z']*(?:[\\s,.-]+[A-Z][A-Z']*){2,}(?![A-Za-z])")
+_EMBED_LATIN = re.compile(r"(?<=[\\u4e00-\\u9fff])[a-z]{1,3}(?=[\\u4e00-\\u9fff])")
+_CJK_RE = re.compile(r"[\\u4e00-\\u9fff]")
+_LATIN_RE = re.compile(r"[A-Za-z]")
+_NOISE_EN_WORD = re.compile(r"^(?:A|I|AN|THE|AND|OR|OF|TO|IN|IT|IS|UM|UH|OH|AH|HM+|ER|YEAH|YEP)$", re.I)
 _LANG = {"zh": "zh", "yue": "yue", "en": "en", "ja": "ja", "ko": "ko", "chinese": "zh", "cantonese": "yue", "english": "en", "japanese": "ja", "korean": "ko"}
 
 def _sherpa_lang(r):
     raw = (getattr(r, "lang", "") or "").strip().strip("<|>").lower()
     return _LANG.get(raw, raw if re.fullmatch(r"[a-z]{2,3}", raw or "") else None)
 
+def _has_word_loop(t):
+    return any(_HAS_WORD.search(m.group(1)) for m in _LOOP.finditer(t or ""))
+
+def _is_allcaps_hallu(run):
+    if len(_LATIN_RE.findall(run)) < 10:
+        return False
+    words = [w for w in re.split(r"[\\s,.'-]+", run.strip()) if w]
+    if len(words) >= 4:
+        return True
+    return len(words) >= 3 and ("'" in run or any(len(w) >= 4 for w in words))
+
 def _clean_sherpa(text, seconds):
-    t = (text or "").strip()
-    # 自回归解码在强噪声下偶尔复读同一小段：连续 4 次以上只留 1 次
-    t = _LOOP.sub(lambda m: m.group(1), t)
+    t = _SPECIAL_TOK.sub(" ", text or "").strip()
+    # 自回归解码在强噪声下偶尔复读同一小段或连续口吃：压回 1 次（不破坏纯数字串 1000000 和省略号）
+    t = _LOOP.sub(lambda m: m.group(1) if _HAS_WORD.search(m.group(1)) else m.group(0), t)
+    t = _STUTTER.sub(lambda m: m.group(1), t)
+    t = re.sub(r"\\s+", " ", t).strip()
     # 语速上限（每秒 12 字 + 20）：再长就是解码跑飞了，截掉
     cap = int(seconds * 12) + 20
     return t[:cap] if len(t) > cap else t
@@ -445,21 +520,43 @@ def _decode_batch(rec, pieces):
     return [s.result for s in streams]
 
 def _plain(t):
-    return re.sub(r"[\\s\\W_]+", "", t or "")
+    return re.sub(r"[\\s\\W_]+", "", _SPECIAL_TOK.sub("", t or ""))
 
 def _choose(q_raw, s_text):
-    """FireRedASR2 和 SenseVoice 同一片的结果里挑一个。自回归解码偶尔整句只出两三个字、或在强噪声里复读跑飞；
-    这时 SenseVoice 的结果更可信。返回 (文字, 是否用了兜底)。"""
-    q, s = _plain(q_raw), _plain(s_text)
+    """FireRedASR2 和 SenseVoice 同一片的结果里挑一个。
+    自回归 AED 在强噪声/口音下可能整句漏字、复读、冒出全大写英文幻听、混入碎拉丁子词，或脱轨编造无关中文；
+    非自回归 SenseVoice 紧贴局部声学不会凭空编造，上述情况切 SenseVoice。返回 (文字, 是否用了兜底)。"""
+    qc = _SPECIAL_TOK.sub(" ", q_raw or "").strip()
+    sc = _SPECIAL_TOK.sub(" ", s_text or "").strip()
+    q, s = _plain(qc), _plain(sc)
+    if sv_lang != "en" and _NOISE_EN_WORD.match(q):
+        if not s or _NOISE_EN_WORD.match(s):
+            return "", True
+        if _CJK_RE.search(s):
+            return sc, True
     if not s:
-        return q_raw, False
-    if _LOOP.search(q_raw or ""):
-        return s_text, True
+        return qc, False
+    if _has_word_loop(qc) or _STUTTER_HARD.search(qc):
+        return sc, True
     if len(s) >= 8 and len(q) < 0.5 * len(s):
-        return s_text, True
+        return sc, True
     if len(q) > 2 * len(s) + 10:
-        return s_text, True
-    return q_raw, False
+        return sc, True
+    s_cjk = len(_CJK_RE.findall(s))
+    s_lat = len(_LATIN_RE.findall(s))
+    q_lat = len(_LATIN_RE.findall(q))
+    if s_cjk >= 4 and s_lat / max(1, len(s)) < 0.15:
+        if any(_is_allcaps_hallu(m.group(0)) for m in _ALLCAPS_HALLU.finditer(qc)):
+            return sc, True
+        if q_lat >= 12 and s_lat <= 2 and q_lat / max(1, len(q)) >= 0.25:
+            return sc, True
+        if len(_EMBED_LATIN.findall(qc)) >= 2 and not _EMBED_LATIN.search(sc):
+            return sc, True
+    if len(q) >= 12 and len(s) >= 12:
+        sq, ss = set(q.lower()), set(s.lower())
+        if len(sq & ss) / max(1, min(len(sq), len(ss))) < 0.18:
+            return sc, True
+    return qc, False
 
 def sherpa_many(pieces):
     if sherpa_kind == "sense_voice":
@@ -472,12 +569,19 @@ def sherpa_many(pieces):
     for a, svr, mr in zip(pieces, sv_results, main_results):
         q_raw = (mr.text or "").strip()
         sec = len(a) / 16000.0
+        alt = ""
         if svr is not None:
-            text, fb = _choose(q_raw, (svr.text or "").strip())
+            sv_raw = (svr.text or "").strip()
+            text, fb = _choose(q_raw, sv_raw)
             lang = _sherpa_lang(svr)
+            if not fb and sv_raw:
+                alt = _clean_sherpa(sv_raw, sec)
         else:
             text, fb, lang = q_raw, False, None
-        outs.append({"text": _clean_sherpa(text, sec), "lp": None, "ns": None, "dropped": 0, "lang": lang, "fb": fb})
+        item = {"text": _clean_sherpa(text, sec), "lp": None, "ns": None, "dropped": 0, "lang": lang, "fb": fb}
+        if alt:
+            item["alt"] = alt
+        outs.append(item)
     return outs
 
 emit({"ready": True, "asr": has_asr, "engine": sherpa_kind or ("whisper" if asr is not None else None), "asrError": asr_err, "emb": emb_model is not None or emb_model2 is not None, "emb2": emb_model2 is not None, "embError": emb_err, "fbank": fbank_impl, "model": model_name})
@@ -513,6 +617,28 @@ for line in sys.stdin:
                 emit({"id": rid, "done": True, "lang": lang, "prob": round(sum(votes[lang]) / len(votes[lang]), 3)})
             else:
                 emit({"id": rid, "done": True, "lang": None, "prob": 0})
+            continue
+        if op == "scan":
+            win_sec = float(req.get("winSec") or 1.0)
+            hop_sec = float(req.get("hopSec") or 0.2)
+            want_win = bool(req.get("windows", True))
+            started = time.perf_counter()
+            for k, (s, e) in enumerate(slices):
+                item = {"id": rid, "i": k}
+                try:
+                    a = cut(pcm, s, e)
+                    e1, e2, wins = scan_slice(a, float(s), win_sec, hop_sec, want_win)
+                    item["emb"] = e1
+                    if emb_model2 is not None:
+                        item["emb2"] = e2
+                    if want_win:
+                        item["windows"] = wins
+                except Exception as ex:
+                    item["emb"] = None
+                    item["embError"] = str(ex)[:200]
+                item["ms"] = round((time.perf_counter() - started) * 1000)
+                emit(item)
+            emit({"id": rid, "done": True})
             continue
         want_asr = bool(req.get("asr")) and has_asr
         want_emb = bool(req.get("emb")) and (emb_model is not None or emb_model2 is not None)

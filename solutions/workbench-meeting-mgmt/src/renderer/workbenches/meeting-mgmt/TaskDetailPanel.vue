@@ -134,7 +134,7 @@
  * 任务详情抽屉（原型 03 右侧）：状态、标题、部门 · 部门负责人 | 任务负责人 | 截止；
  * 页签 详情 / 进度记录 / 异议与变更。按钮只按 task.get 返回的 can 显示，权限在主进程校验。
  */
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import type { MmObjection, MmTaskStatus, MmTaskView } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
@@ -184,12 +184,19 @@ const raiseTitle = computed(() => (can.value.object ? i18nT('提出异议') : i1
 
 const statusTone = (s: MmTaskStatus) => (s === 'done' ? 'ok' : s === 'in_progress' ? 'brand' : s === 'to_accept' ? 'warn' : '');
 
+let reqSeq = 0;
+let unmounted = false;
+onBeforeUnmount(() => { unmounted = true; });
+
 async function load(resetTab: boolean): Promise<void> {
-  if (!props.taskId) return;
+  const id = props.taskId;
+  if (!id) return;
+  const my = ++reqSeq;
   loading.value = true;
   error.value = '';
   try {
-    const r = await mm<TaskGet>('task.get', { id: props.taskId });
+    const r = await mm<TaskGet>('task.get', { id });
+    if (unmounted || my !== reqSeq || id !== props.taskId) return;
     data.value = r;
     emit('role', taskRole(r.task, mmBoot.value?.me.person?.id, r.project?.ownerId, r.can));
     if (resetTab) {
@@ -197,14 +204,20 @@ async function load(resetTab: boolean): Promise<void> {
       form.value = '';
     }
   } catch (e) {
+    if (unmounted || my !== reqSeq) return;
     error.value = errorMessage(e);
     if (resetTab) data.value = null;
   } finally {
-    loading.value = false;
+    if (!unmounted && my === reqSeq) loading.value = false;
   }
 }
 
-watch(() => props.taskId, () => { void load(true); }, { immediate: true });
+watch(() => props.taskId, () => {
+  data.value = null;
+  form.value = '';
+  error.value = '';
+  void load(true);
+}, { immediate: true });
 watch(() => props.refreshSeq, () => { void load(false); });
 
 function openForm(kind: 'progress' | 'complete' | 'raise'): void {
@@ -217,17 +230,21 @@ function openForm(kind: 'progress' | 'complete' | 'raise'): void {
 }
 
 async function run(action: string, payload: Record<string, unknown>, okText: string): Promise<void> {
+  if (busy.value) return;
+  const id = props.taskId;
   busy.value = true;
   error.value = '';
   try {
     await mm(action, payload);
+    if (unmounted) return;
     notif.success(okText);
     form.value = '';
-    await afterAction();
+    if (props.taskId === id) await afterAction();
+    else emit('changed');
   } catch (e) {
-    error.value = errorMessage(e);
+    if (!unmounted && props.taskId === id) error.value = errorMessage(e);
   } finally {
-    busy.value = false;
+    if (!unmounted) busy.value = false;
   }
 }
 

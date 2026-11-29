@@ -157,7 +157,7 @@ const roleByTab = reactive<Partial<Record<MmTab, string>>>({});
 const setupOpen = ref(false);
 
 const canAdmin = computed(() => !!me.value?.isAdmin || (boot.value?.settings.adminIds.length ?? 0) === 0);
-const canSwitch = computed(() => !!boot.value && (canAdmin.value || !!operatorAdminId.value));
+const canSwitch = computed(() => !!boot.value && (boot.value.canSwitchIdentity ?? (canAdmin.value || !!operatorAdminId.value)));
 const visibleTabs = computed(() => TABS.filter((t) => t.key !== 'settings' || !!me.value?.isAdmin));
 const identityKey = computed(() => `${me.value?.person?.id || 'none'}:${reloadKey.value}`);
 

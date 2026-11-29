@@ -62,6 +62,16 @@ describe('parseOrgTable', () => {
     expect(r.warnings.some((w) => w.includes('小李'))).toBe(true);
   });
 
+  it('多部门成员的「是否部门负责人」（是;否）按主部门识别，不静默丢负责人', () => {
+    const r = parseOrgTable([
+      ['姓名', '账号', '部门', '是否部门负责人'],
+      ['陈丽芳', 'clf', '公司/采购部;公司/运营中心', '是;否'],
+      ['王明', 'wm', '公司/采购部', '否'],
+    ]);
+    const pur = r.depts.find((d) => d.name === '采购部')!;
+    expect(pur.leaderIds).toEqual(['clf']);
+  });
+
   it('认不出表头 / 没有人：给出能看懂的原因', () => {
     expect(() => parseOrgTable([['编号', '金额'], ['1', '2']])).toThrow('没认出表头');
     expect(() => parseOrgTable([['姓名', '部门']])).toThrow('没有读到人员');

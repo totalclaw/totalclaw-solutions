@@ -10,7 +10,7 @@
  *   - 定时提醒：scheduler.dueReminders 算动作，这里执行（只发提醒、记提醒时间，不改状态）。
  *   - 手机页服务：startMeetingMobileServer，dispatch 传自己，personByToken 用这里发放的每人令牌。
  */
-import { existsSync, promises as fsp, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, promises as fsp, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { t as i18nT } from '@totalclaw/i18n';
@@ -26,7 +26,7 @@ import * as T from './todos';
 import { DEMO_ADMIN_ID, DEMO_TRANSCRIPT, DEMO_TRANSCRIPT_NAME, buildDemoData, buildDemoOrg } from './demo';
 import type { MmLlm } from './llm';
 import * as pipeline from './pipeline/index';
-import { AUDIO_FILE } from './pipeline/voiceprint';
+import { AUDIO_FILE, CLIP_DIR } from './pipeline/voiceprint';
 import { cosineSim } from './pipeline/diarize';
 import { WecomClient, diffOrg } from './wecom';
 import { cardSummary, noticeButtonText, noticeCard, noticeTypeLabel } from './notifier';
@@ -51,6 +51,9 @@ export interface PipelineInputLike {
   asr: 'local' | 'agent' | 'cloud';
   asrModel?: 'auto' | 'firered' | 'sensevoice' | 'whisper';
   cloudAsr?: CloudAsrConfig;
+  meetingTitle?: string;
+  projectName?: string;
+  deptNames?: string[];
   organizePrompt?: string;
   llm: MmLlm;
   signal?: AbortSignal;
@@ -70,7 +73,7 @@ export interface WebhookLike {
   test(): Promise<{ ok: boolean; error?: string }>;
 }
 
-export interface MobileServerHandle { url: string; port: number; stop: () => Promise<void> }
+export interface MobileServerHandle { url: string; port: number; clearClipCache?: (meetingId?: string) => void; stop: () => Promise<void> }
 
 export interface MmExternals {
   runMeetingPipeline(i: PipelineInputLike): Promise<R.PipelineOutput>;
@@ -182,13 +185,13 @@ export const MM_PICK_EXTENSIONS = [...AUDIO_EXT, ...VIDEO_EXT, ...TRANSCRIPT_EXT
 
 /** 手机页不能执行的动作（只在电脑端：切身份、选文件、开手机页服务、演示数据、企微 / 系统设置写入） */
 const MOBILE_BLOCKED = new Set([
-  'identity.set', 'meeting.pickFiles', 'file.open', 'mobile.start', 'mobile.stop', 'mobile.status', 'mobile.link', 'demo.load', 'demo.clear', 'demo.transcript',
+  'identity.set', 'meeting.pickFiles', 'meeting.exportAudio', 'file.open', 'mobile.start', 'mobile.stop', 'mobile.status', 'mobile.link', 'demo.load', 'demo.clear', 'demo.transcript',
   'wecom.save', 'wecom.test', 'wecom.webhook.save', 'wecom.webhook.test', 'org.sync', 'org.import', 'org.person.contact',
   'setup.status', 'setup.finish', 'setup.llmTest', 'voiceprint.enrollData', 'wecom.secret.reveal', 'settings.save', 'voiceprint.link', 'voiceprint.send', 'voiceprint.import',
   'asr.mode.save', 'asr.cloud.save', 'asr.cloud.test', 'asr.cloud.reveal', 'model.download.status', 'model.download.start',
 ]);
 /** 只在 ipc 层处理的动作 */
-const PC_ONLY_IPC = new Set(['meeting.pickFiles', 'file.open', 'voiceprint.import', 'org.importFile']);
+const PC_ONLY_IPC = new Set(['meeting.pickFiles', 'meeting.exportAudio', 'file.open', 'voiceprint.import', 'org.importFile']);
 
 const MEETING_FILTER_PROCESSING: string[] = ['pending_upload', 'processing', 'failed', 'pending_assign', 'pending_confirm', 'pending_review'];
 const MEETING_FILTER_FINAL: string[] = ['finalized', 'ended', 'pending_owner', 'plan_confirm', 'dispatched'];
@@ -288,6 +291,8 @@ export class MeetingMgmtService {
   }
 
   private changed(scope: Extract<MmEvent, { type: 'changed' }>['scope'], id?: string): void {
+    if (scope === 'all') this.mobile?.clearClipCache?.();
+    else if (scope === 'meeting') this.mobile?.clearClipCache?.(id);
     this.emit({ type: 'changed', scope, ...(id ? { id } : {}) });
   }
 
@@ -312,7 +317,7 @@ export class MeetingMgmtService {
     const name = String(action || '');
     if (origin === 'mobile' && MOBILE_BLOCKED.has(name)) throw new Error(i18nT('手机页不能执行这个操作，请在电脑端操作'));
     if (PC_ONLY_IPC.has(name)) throw new Error(i18nT('这个操作只能在电脑端使用'));
-    const fn = this.actions[name];
+    const fn = Object.hasOwn(this.actions, name) ? this.actions[name] : undefined;
     if (!fn) throw new Error(i18nT('未知操作：{p0}', { p0: name }));
     const p = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
     return fn({ actorId: actorId || null, origin, now: this.nowFn() }, p);
@@ -398,8 +403,13 @@ export class MeetingMgmtService {
       || m.confirmations.some((c) => c.personId === pid);
   }
 
+  private assertMeetingWritable(p: MmProject): void {
+    R.assertProjectNotArchived(p);
+    if (p.status === 'closing') throw new Error(i18nT('项目结项中，会议只读'));
+  }
+
   private canDeleteMeeting(pid: string, m: MmMeeting, p?: MmProject): boolean {
-    if (p?.status === 'archived') return false;
+    if (p && p.status !== 'active') return false;
     return this.isAdmin(pid) || m.hostId === pid || m.createdBy === pid || p?.ownerId === pid;
   }
 
@@ -1104,7 +1114,7 @@ export class MeetingMgmtService {
       const isHost = m.hostId === me.id;
       const isPlanOwner = R.planOwners(m.plan).includes(me.id);
       const myConf = m.confirmations.find((x) => x.personId === me.id);
-      const live = project.status !== 'archived';
+      const live = project.status === 'active';
       const planDepts = [...new Set([...(m.plan?.items || []).map((i) => i.deptId), ...s.org.depts.map((d) => d.id)])];
       const ids = new Set<string>([m.hostId, ...m.attendeeIds, ...R.speakerPersonIds(m), ...m.confirmations.map((x) => x.personId)]);
       for (const o of R.planOwners(m.plan)) ids.add(o);
@@ -1175,7 +1185,7 @@ export class MeetingMgmtService {
       const deletedTasks = this.store.update((st) => {
         const m = this.findMeeting(st, id);
         const project = st.projects.find((x) => x.id === m.projectId);
-        if (project) R.assertProjectNotArchived(project);
+        if (project) this.assertMeetingWritable(project);
         if (!this.canDeleteMeeting(me.id, m, project)) {
           throw new Error(i18nT('只有主持人、创建人、项目负责人或管理员可以删除会议'));
         }
@@ -1240,7 +1250,7 @@ export class MeetingMgmtService {
       const r = this.store.update((st) => {
         const m = this.findMeeting(st, p.id);
         const pj = this.findProject(st, m.projectId);
-        R.assertProjectNotArchived(pj);
+        this.assertMeetingWritable(pj);
         const prev = m.status;
         const out = R.assignSpeaker(m, me.id, String(p.label ?? ''), person.id, c.now);
         R.ensureMembers(pj, [person.id]);
@@ -1261,7 +1271,7 @@ export class MeetingMgmtService {
       const r = this.store.update((st) => {
         const m = this.findMeeting(st, p.id);
         const pj = this.findProject(st, m.projectId);
-        R.assertProjectNotArchived(pj);
+        this.assertMeetingWritable(pj);
         const prev = m.status;
         const out = R.moveSegment(m, me.id, String(p.segmentId ?? ''), label ? { label } : { personId }, c.now);
         R.ensureMembers(pj, R.speakerPersonIds(m));
@@ -1316,7 +1326,7 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
-        R.assertProjectNotArchived(this.findProject(st, mm.projectId));
+        this.assertMeetingWritable(this.findProject(st, mm.projectId));
         R.saveMinutesDraft(mm, me.id, {
           decisions: Array.isArray(p.decisions) ? p.decisions as Array<{ id?: string; text?: string }> : undefined,
           summaryLines: Array.isArray(p.summaryLines) ? (p.summaryLines as unknown[]).map(String) : undefined,
@@ -1333,7 +1343,7 @@ export class MeetingMgmtService {
       const what = i18nT('重新整理纪要');
       const s0 = this.s();
       const m0 = this.findMeeting(s0, p.id);
-      R.assertProjectNotArchived(this.findProject(s0, m0.projectId));
+      this.assertMeetingWritable(this.findProject(s0, m0.projectId));
       R.assertMinutesDraftEditable(m0, me.id, what);
       if (!m0.segments.length) throw new Error(i18nT('还没有发言内容可以整理'));
       if (this.reorganizing.has(m0.id)) throw new Error(i18nT('正在重新整理，请稍候'));
@@ -1371,7 +1381,7 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
-        R.assertProjectNotArchived(this.findProject(st, mm.projectId));
+        this.assertMeetingWritable(this.findProject(st, mm.projectId));
         R.editSegment(mm, me.id, String(p.segmentId ?? ''), String(p.text ?? ''), c.now);
         return mm;
       });
@@ -1581,7 +1591,7 @@ export class MeetingMgmtService {
       const o = R.hasOpenObjection(t) ? t.objection : undefined;
       const isAssignee = t.assigneeId === me.id;
       const running = t.status === 'not_started' || t.status === 'in_progress';
-      const ids = new Set<string>([t.assigneeId, t.ownerId, project.ownerId, ...t.events.map((e) => e.by), ...t.progressLog.map((x) => x.by)]);
+      const ids = new Set<string>([t.assigneeId, ...R.taskOwners(t), project.ownerId, ...t.events.map((e) => e.by), ...t.progressLog.map((x) => x.by)]);
       for (const h of [...t.objectionHistory, ...(o ? [o] : [])]) { ids.add(h.raisedBy); if (h.review) ids.add(h.review.by); if (h.arbitration) ids.add(h.arbitration.by); }
       const meeting = s.meetings.find((m) => m.id === t.meetingId);
       return {
@@ -1686,10 +1696,10 @@ export class MeetingMgmtService {
     },
 
     // ── 组织与设置 ──
-    'org.sync': async (c) => {
+    'org.sync': async (c, p) => {
       const me = this.requireAdmin(c, i18nT('同步通讯录'));
       const prev = this.s().org;
-      const client = this.wecomClient();
+      const client = p.source === 'demo' ? null : this.wecomClient();
       let next: { depts: MmDept[]; people: MmPerson[] };
       let source: 'wecom' | 'demo' = 'demo';
       if (client) {
@@ -1739,7 +1749,9 @@ export class MeetingMgmtService {
       if (uidRaw && !uid) throw new Error(i18nT('企微账号格式不对：只能有字母、数字和下划线、点、短横线'));
       const person = this.store.update((st) => {
         const x = st.org.people.find((y) => y.id === personId)!;
-        if (mobile) x.mobile = mobile; else delete x.mobile;
+        if (p.mobile !== undefined) {
+          if (mobile) x.mobile = mobile; else delete x.mobile;
+        }
         if (p.wecomUserId !== undefined) {
           if (uid) { x.wecomUserId = uid; x.wecomIdManual = true; } else { delete x.wecomUserId; delete x.wecomIdManual; }
         }
@@ -1767,7 +1779,8 @@ export class MeetingMgmtService {
       const corpId = str(p.corpId, 100);
       const agentId = str(p.agentId, 50);
       const secret = String(p.secret ?? '').trim();
-      const cardBaseUrl = str(p.cardBaseUrl, 500);
+      const hasCardUrl = p.cardBaseUrl !== undefined;
+      const cardBaseUrl = hasCardUrl ? str(p.cardBaseUrl, 500) : '';
       if (cardBaseUrl && !/^https?:\/\/[^\s]+$/i.test(cardBaseUrl)) throw new Error(i18nT('卡片地址请填写 http:// 或 https:// 开头的网址'));
       if (secret) {
         if (!this.ext.seal.can()) throw new Error(i18nT('本机无法安全保存企微 Secret（系统钥匙串不可用）'));
@@ -1776,9 +1789,11 @@ export class MeetingMgmtService {
       const clear = !corpId && !agentId;
       if (clear) this.store.writeSecret(null);
       const wecom = this.store.update((st) => {
-        const { hasWebhook, webhookMasked } = st.settings.wecom;
+        const { hasWebhook, webhookMasked, cardBaseUrl: prevCardUrl } = st.settings.wecom;
+        const nextCardUrl = hasCardUrl ? cardBaseUrl : (prevCardUrl || '');
         st.settings.wecom = {
-          corpId, agentId, hasSecret: clear ? false : (secret ? true : st.settings.wecom.hasSecret && !!this.store.readSecret()), ...(cardBaseUrl ? { cardBaseUrl } : {}),
+          corpId, agentId, hasSecret: clear ? false : (secret ? true : st.settings.wecom.hasSecret && !!this.store.readSecret()),
+          ...(nextCardUrl ? { cardBaseUrl: nextCardUrl } : {}),
           ...(hasWebhook ? { hasWebhook, webhookMasked } : {}),
         };
         return st.settings.wecom;
@@ -1953,8 +1968,12 @@ export class MeetingMgmtService {
       const ext = /^(webm|ogg|wav|m4a|mp4)$/.test(String(p.ext ?? '')) ? String(p.ext) : 'webm';
       const path = join(this.store.uploadsDir(), `pc-voice-${randomBytes(6).toString('hex')}.${ext}`);
       writeFileSync(path, Buffer.from(data, 'base64'));
-      // 上传目录里的文件 enroll 完会删
-      return this.actions['voiceprint.enroll'](c, { personId: p.personId, consent: p.consent, path, ...(typeof p.autoLearn === 'boolean' ? { autoLearn: p.autoLearn } : {}) });
+      // 不论 enroll 成败或提前校验报错，临时录音文件一律立即清理
+      try {
+        return await this.actions['voiceprint.enroll'](c, { personId: p.personId, consent: p.consent, path, ...(typeof p.autoLearn === 'boolean' ? { autoLearn: p.autoLearn } : {}) });
+      } finally {
+        try { unlinkSync(path); } catch { /* ignore */ }
+      }
     },
 
     'voiceprint.delete': (c, p) => {
@@ -2172,17 +2191,22 @@ export class MeetingMgmtService {
     }
     const dir = this.store.filesDir(id);
     const files: MmMeetingFile[] = [];
-    for (const src of paths) {
-      const fileId = newId('mf');
-      const name = basename(src);
-      const dest = join(dir, `${fileId}${extname(name).toLowerCase().replace(/[^.a-z0-9]/g, '')}`);
-      if (c.origin === 'mobile') {
-        // 手机页上传的临时文件直接挪进会议目录（同一个数据目录，rename 不拷贝）
-        try { await fsp.rename(src, dest); } catch { await fsp.copyFile(src, dest); try { unlinkSync(src); } catch { /* ignore */ } }
-      } else {
-        await fsp.copyFile(src, dest);
+    try {
+      for (const src of paths) {
+        const fileId = newId('mf');
+        const name = basename(src);
+        const dest = join(dir, `${fileId}${extname(name).toLowerCase().replace(/[^.a-z0-9]/g, '')}`);
+        if (c.origin === 'mobile') {
+          // 手机页上传的临时文件直接挪进会议目录（同一个数据目录，rename 不拷贝）
+          try { await fsp.rename(src, dest); } catch { await fsp.copyFile(src, dest); try { unlinkSync(src); } catch { /* ignore */ } }
+        } else {
+          await fsp.copyFile(src, dest);
+        }
+        files.push({ id: fileId, name, kind: fileKindOf(name), size: statSync(dest).size, path: dest, uploadedAt: this.nowFn() });
       }
-      files.push({ id: fileId, name, kind: fileKindOf(name), size: statSync(dest).size, path: dest, uploadedAt: this.nowFn() });
+    } catch (e) {
+      for (const f of files) { try { unlinkSync(f.path); } catch { /* ignore */ } }
+      throw e;
     }
     const oldFiles = m.files.map((f) => f.path);
     let out: MmMeeting;
@@ -2197,8 +2221,10 @@ export class MeetingMgmtService {
       for (const f of files) { try { unlinkSync(f.path); } catch { /* ignore */ } }
       throw e;
     }
-    // 失败后重新上传：旧文件不再用
+    // 失败后重新上传：旧文件与旧流水线中间产物不再用
     for (const f of oldFiles) if (f && this.store.isInsideRoot(f) && !files.some((x) => x.path === f)) { try { unlinkSync(f); } catch { /* ignore */ } }
+    try { unlinkSync(join(dir, AUDIO_FILE)); } catch { /* ignore */ }
+    try { rmSync(join(dir, CLIP_DIR), { recursive: true, force: true }); } catch { /* ignore */ }
     this.changed('meeting', id);
     this.startPipeline(id);
     return this.forOrigin(out, c.origin);
@@ -2230,10 +2256,15 @@ export class MeetingMgmtService {
           });
         } catch { /* 进度写失败不影响处理 */ }
       };
+      const projectName = s.projects.find((p) => p.id === m.projectId)?.name;
+      const deptNames = s.org.depts.map((d) => d.name).filter(Boolean);
       const runOnce = () => this.ext.runMeetingPipeline({
         meetingId, workDir: this.store.filesDir(meetingId), files: m.files, attendees, voiceprints,
         threshold: s.settings.ai.voiceprintThreshold, asr: s.settings.ai.asr, asrModel: s.settings.ai.localAsrModel ?? 'auto',
         ...(s.settings.ai.asr === 'cloud' ? { cloudAsr: this.cloudAsrConfig() ?? undefined } : {}),
+        ...(m.title ? { meetingTitle: m.title } : {}),
+        ...(projectName ? { projectName } : {}),
+        ...(deptNames.length ? { deptNames } : {}),
         organizePrompt: s.settings.ai.organizePrompt,
         llm: this.llm, signal: ctrl.signal, onStage,
       });
@@ -2289,41 +2320,42 @@ export class MeetingMgmtService {
     signal: AbortSignal,
   ): Promise<{ ok: true } | { ok: false; error: string; skipped?: boolean }> {
     if (pref === 'whisper') return { ok: false, error: '' };
-    let rt: RuntimeCheck | null = null;
-    try { rt = await this.ext.checkRuntime(); } catch { /* ignore */ }
-    const hw = this.ext.detectHardware(rt?.modelsDir || undefined);
-    let ids: string[];
-    if (mode === 'runtime') {
-      ids = rt?.senseVoice ? [MEETING_ASR_IDS.sensevoice]
-        : rt?.fireRed ? [MEETING_ASR_IDS.firered]
-          : recommendAsr(hw).installIds;
-    } else if (pref === 'sensevoice') {
-      ids = [MEETING_ASR_IDS.sensevoice];
-    } else if (pref === 'firered') {
-      ids = [MEETING_ASR_IDS.sensevoice, MEETING_ASR_IDS.firered];
-    } else {
-      ids = rt?.senseVoice && !rt?.fireRed ? [MEETING_ASR_IDS.sensevoice] : recommendAsr(hw).installIds;
-    }
-    // 重下 / 完整性核对时把声纹模型也纳入候选：两者在同一进程里加载
-    if (mode !== 'runtime' && rt?.speaker && !ids.includes(SPEAKER_INSTALL_ID)) ids = [...ids, SPEAKER_INSTALL_ID];
-    if (mode === 'verify_redownload') {
-      if (!this.ext.verifyModel) {
-        return { ok: false, skipped: true, error: i18nT('语音模型加载异常退出，未检测到模型损坏（跳过重新下载）') };
-      }
-      onStage('transcribe', 6, i18nT('检测到模型加载异常退出，正在核对本机模型文件完整性…'));
-      const broken: string[] = [];
-      for (const id of ids) {
-        if (signal.aborted) return { ok: false, error: i18nT('处理已取消') };
-        if (!(await this.ext.verifyModel(id))) broken.push(id);
-      }
-      if (!broken.length) {
-        return { ok: false, skipped: true, error: i18nT('本机语音模型文件 SHA-256 校验均正常，非模型损坏（跳过重新下载）') };
-      }
-      ids = broken;
-    }
-    const force = mode !== 'runtime';
+    if (this.modelDownloadRunning) return { ok: false, skipped: true, error: '' };
     this.modelDownloadRunning = true;
     try {
+      let rt: RuntimeCheck | null = null;
+      try { rt = await this.ext.checkRuntime(); } catch { /* ignore */ }
+      const hw = this.ext.detectHardware(rt?.modelsDir || undefined);
+      let ids: string[];
+      if (mode === 'runtime') {
+        ids = rt?.senseVoice ? [MEETING_ASR_IDS.sensevoice]
+          : rt?.fireRed ? [MEETING_ASR_IDS.firered]
+            : recommendAsr(hw).installIds;
+      } else if (pref === 'sensevoice') {
+        ids = [MEETING_ASR_IDS.sensevoice];
+      } else if (pref === 'firered') {
+        ids = [MEETING_ASR_IDS.sensevoice, MEETING_ASR_IDS.firered];
+      } else {
+        ids = rt?.senseVoice && !rt?.fireRed ? [MEETING_ASR_IDS.sensevoice] : recommendAsr(hw).installIds;
+      }
+      // 重下 / 完整性核对时把声纹模型也纳入候选：两者在同一进程里加载
+      if (mode !== 'runtime' && rt?.speaker && !ids.includes(SPEAKER_INSTALL_ID)) ids = [...ids, SPEAKER_INSTALL_ID];
+      if (mode === 'verify_redownload') {
+        if (!this.ext.verifyModel) {
+          return { ok: false, skipped: true, error: i18nT('语音模型加载异常退出，未检测到模型损坏（跳过重新下载）') };
+        }
+        onStage('transcribe', 6, i18nT('检测到模型加载异常退出，正在核对本机模型文件完整性…'));
+        const broken: string[] = [];
+        for (const id of ids) {
+          if (signal.aborted) return { ok: false, error: i18nT('处理已取消') };
+          if (!(await this.ext.verifyModel(id))) broken.push(id);
+        }
+        if (!broken.length) {
+          return { ok: false, skipped: true, error: i18nT('本机语音模型文件 SHA-256 校验均正常，非模型损坏（跳过重新下载）') };
+        }
+        ids = broken;
+      }
+      const force = mode !== 'runtime';
       onStage('transcribe', 6, force
         ? i18nT('检测到本地语音模型缺失或损坏，正在自动重新下载修复…')
         : i18nT('检测到本地语音运行组件缺失，正在自动补装修复…'));
@@ -2426,7 +2458,7 @@ export class MeetingMgmtService {
     let sample: Awaited<ReturnType<MmExternals['meetingVoiceSample']>> = null;
     try { sample = await this.ext.meetingVoiceSample(this.store.filesDir(meetingId), ranges); } catch (e) { this.warn('voiceprint learn failed', { error: (e as Error)?.message }); return; }
     if (!sample) return;
-    const space: 'vector2' | 'vector' | null = sample.vector2 && vp.vector2?.length ? 'vector2' : sample.vector && vp.vector?.length ? 'vector' : null;
+    const space: 'vector2' | 'vector' | null = sample.vector2?.length && vp.vector2?.length ? 'vector2' : sample.vector?.length && vp.vector?.length ? 'vector' : null;
     if (!space) return;
     const mine = sample[space]!;
     const self = cosineSim(mine, vp[space]!);
@@ -2460,7 +2492,7 @@ export class MeetingMgmtService {
       R.assertProjectNotArchived(pj);
       pj.weeklyReports = [...pj.weeklyReports, saved].slice(-60);
     });
-    const to = notifyIds?.length ? notifyIds : [project.ownerId, ...tasks.filter((t) => t.status !== 'cancelled').map((t) => t.ownerId)];
+    const to = notifyIds?.length ? notifyIds : [project.ownerId, ...tasks.filter((t) => t.status !== 'cancelled').flatMap((t) => R.taskOwners(t))];
     this.notify([...new Set(to)].map((id) => ({
       to: id, type: 'progress_report' as const, title: i18nT('进度汇总报告：{p0}', { p0: project.name }),
       summary: cardSummary.report(saved.stats), link: { kind: 'report' as const, id: projectId, anchor: saved.id },
@@ -2618,6 +2650,41 @@ export class MeetingMgmtService {
     if (!f || !f.path) throw new Error(i18nT('文件不存在'));
     if (!this.store.isInsideRoot(f.path) || !existsSync(f.path)) throw new Error(i18nT('文件不存在或已被移走'));
     return f.path;
+  }
+
+  /**
+   * meeting.exportAudio：解析要导出的会议录音路径与建议文件名（校验会议可见性与数据目录边界）。
+   * - 指定 fileId：直接导出该文件（必须是本场会议的文件）；
+   * - 未指定 fileId：仅一份音频文件时直接导出原文件；多份拼接或录屏提取过音轨时优先导出合并后的 audio16k.wav，
+   *   否则回落到第一份存在的音视频原文件。
+   */
+  resolveMeetingAudioExport(actorId: string | null, payload: unknown): { path: string; defaultName: string } {
+    this.ensureInit();
+    const p: any = payload && typeof payload === 'object' ? payload : {};
+    const c: Ctx = { actorId, origin: 'pc', now: this.nowFn() };
+    const { m } = this.visibleMeeting(c, p.meetingId ?? p.id);
+    const safeName = (raw: string, fallback: string) =>
+      (raw || fallback).replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/^\.+|\.+$/g, '').trim() || fallback;
+    if (p.fileId) {
+      const f = m.files.find((x) => x.id === p.fileId);
+      if (!f || !f.path) throw new Error(i18nT('文件不存在'));
+      if (!this.store.isInsideRoot(f.path) || !existsSync(f.path)) throw new Error(i18nT('文件不存在或已被移走'));
+      return { path: f.path, defaultName: safeName(f.name || basename(f.path), 'meeting-file') };
+    }
+    const existingMedia = m.files.filter((f) => (f.kind === 'audio' || f.kind === 'video') && !!f.path && this.store.isInsideRoot(f.path) && existsSync(f.path));
+    if (existingMedia.length === 1 && existingMedia[0]!.kind === 'audio') {
+      const f = existingMedia[0]!;
+      return { path: f.path, defaultName: safeName(f.name || basename(f.path), `${safeName(m.title, 'meeting')}${extname(f.path) || '.m4a'}`) };
+    }
+    const mergedWav = join(this.store.filesDir(m.id), AUDIO_FILE);
+    if (existingMedia.length > 0 && m.status !== 'processing' && this.store.isInsideRoot(mergedWav) && existsSync(mergedWav)) {
+      return { path: mergedWav, defaultName: `${safeName(m.title, 'meeting')}-录音.wav` };
+    }
+    if (existingMedia.length) {
+      const f = existingMedia[0]!;
+      return { path: f.path, defaultName: safeName(f.name || basename(f.path), `${safeName(m.title, 'meeting')}${extname(f.path) || '.m4a'}`) };
+    }
+    throw new Error(i18nT('这场会议没有可导出的录音（文字记录导入的会议没有录音文件）'));
   }
 }
 

@@ -45,12 +45,19 @@ export interface CloudAsrConfig {
 
 export interface CloudAsrResult { ok: boolean; text?: string; error?: string; status?: number }
 
-/** baseUrl 规范化：去掉结尾的 / 和误贴的 /audio/transcriptions、/chat/completions；只认 http(s) */
+/** baseUrl 规范化：去掉结尾的 / 和误贴的 /audio/transcriptions、/chat/completions；只认无空白无查询串的 http(s) */
 export function normalizeBaseUrl(raw: string): string | null {
   let u = String(raw || '').trim().replace(/\/+$/, '');
   u = u.replace(/\/(audio\/transcriptions|chat\/completions)$/i, '');
-  if (!/^https?:\/\/[^\s/]+/i.test(u)) return null;
-  return u;
+  if (!u || /\s/.test(u)) return null;
+  try {
+    const parsed = new URL(u);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    if (!parsed.hostname || parsed.search || parsed.hash) return null;
+    return u;
+  } catch {
+    return null;
+  }
 }
 
 function httpErrorText(status: number, detail: string): string {
@@ -90,6 +97,7 @@ export async function cloudTranscribe(
   if (!cfg.apiKey.trim()) return { ok: false, error: i18nT('请填写在线接口的 API Key') };
   const preset = cloudAsrPreset(cfg.provider);
   const fetchImpl = opts.fetchImpl ?? fetch;
+  if (opts.signal?.aborted) return { ok: false, error: i18nT('已取消') };
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), opts.timeoutMs ?? 60_000);
   const onAbort = () => ctl.abort();

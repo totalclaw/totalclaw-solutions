@@ -27,13 +27,20 @@ var UPLOADING = false;
 var DIRTY = false;
 var PLAYER = null;
 var PLAYING = '';
+var PLAY_SEQ = 0;
 var CLIPS = {};
+var CLIP_KEYS = [];
+function stopPlayer() {
+  PLAY_SEQ++;
+  if (PLAYER) { try { PLAYER.pause(); } catch (e) { /* ignore */ } }
+  PLAYING = '';
+}
 // Repaint the play buttons in place (no full reload, so the scroll position and open editors stay).
 function markPlaying() {
   var list = document.querySelectorAll('.segplay');
   for (var i = 0; i < list.length; i++) {
     var b = list[i];
-    var on = b.getAttribute('data-id') === PLAYING;
+    var on = (b.getAttribute('data-play-key') || b.getAttribute('data-id')) === PLAYING;
     b.classList.toggle('on', on);
     var label = b.textContent.replace(/^\S+\s/, '');
     b.innerHTML = (on ? '&#10074;&#10074; ' : '&#9654; ') + esc(label);
@@ -44,7 +51,7 @@ var PAGES = {};
 var ROOTS = { home: 1, meetings: 1, tasks: 1, projects: 1, me: 1 };
 var TAB_OF = { home: 'home', notices: 'home', meetings: 'meetings', meeting: 'meetings', plan: 'meetings', 'new-meeting': 'meetings',
   tasks: 'tasks', task: 'tasks', projects: 'projects', project: 'projects', summary: 'projects', report: 'projects', 'new-project': 'projects', me: 'me' };
-var UI = { homeGroup: 'all', meetFilter: 'all', meetQ: '', taskView: 'received', taskStatus: '', taskQ: '', projStatus: 'active', projQ: '', segFilter: {} };
+var UI = { homeGroup: 'all', meetFilter: 'all', meetQ: '', taskView: 'received', taskStatus: '', taskQ: '', projStatus: 'active', projQ: '', segFilter: {}, ctxOpen: {} };
 var DRAFT = { plan: {}, newMeeting: null, newProject: null, upload: {} };
 
 var ICONS = {
@@ -244,6 +251,7 @@ function personChips(ids, names) {
 async function route(soft) {
   var seq = ++ROUTE_SEQ;
   clearTimers();
+  if (!soft) { closeAllSheets(); stopPlayer(); }
   ACTS = {};
   DIRTY = false;
   if (EXPIRED) return;
@@ -557,15 +565,50 @@ PAGES.meeting = async function (r, seq, soft) {
 
   // transcript
   if (segs.length) {
-    var filter = UI.segFilter[m.id] || 'all';
+    var defaultMine = st === 'pending_confirm' && mySegs.length > 0 && (!my.isHost || (myConf && myConf.status !== 'confirmed'));
+    var anchorSeg = anchor ? segs.filter(function (s) { return s.id === anchor; })[0] : null;
+    var filterKey = m.id + ':' + st + ':' + (myConf ? myConf.status : '');
+    var savedFilter = UI.segFilter[filterKey];
+    var filter = !mySegs.length ? 'all' : (anchorSeg && !isMine(anchorSeg) && !soft ? 'all' : (savedFilter || (defaultMine ? 'mine' : 'all')));
+    var orderedSegs = segs.map(function (s, idx) { return { s: s, idx: idx }; })
+      .sort(function (a, b) { return (a.s.start - b.s.start) || (a.idx - b.idx); })
+      .map(function (x) { return x.s; });
+    var prevCtx = {};
+    for (var oi = 0; oi < orderedSegs.length; oi++) {
+      if (!isMine(orderedSegs[oi])) continue;
+      var ctx = [];
+      for (var oj = oi - 1; oj >= 0 && ctx.length < 2; oj--) {
+        if (isMine(orderedSegs[oj])) break;
+        ctx.unshift(orderedSegs[oj]);
+      }
+      if (ctx.length) prevCtx[orderedSegs[oi].id] = ctx;
+    }
     var editable = function (seg) { return active && ((canEditOwn && isMine(seg)) || confirmHost || canReview || finalHost); };
+    var segClock = function (seg) {
+      var pk = m.id + ':' + seg.id;
+      return hasAudio
+        ? '<button class="segplay' + (PLAYING === pk ? ' on' : '') + '" data-act="segPlay" data-id="' + esc(seg.id) + '" data-play-key="' + esc(pk) + '" aria-label="' + esc(tx('meeting.playSeg')) + '">' + (PLAYING === pk ? '&#10074;&#10074;' : '&#9654;') + ' ' + esc(fmtClock(seg.start)) + '</button>'
+        : '<span>' + esc(fmtClock(seg.start)) + '</span>';
+    };
+    var ctxHtml = function (seg) {
+      if (filter !== 'mine') return '';
+      var list = prevCtx[seg.id];
+      if (!list || !list.length) return '';
+      var key = m.id + ':' + seg.id;
+      var open = !!UI.ctxOpen[key];
+      var items = list.map(function (c) {
+        return '<div class="ctx-item" data-ctx-seg="' + esc(c.id) + '"><div class="who">' + avatar(who(c.speakerLabel)) + '<b>' + esc(who(c.speakerLabel)) + '</b>' + segClock(c) + '</div>' +
+          '<div class="ctx-txt">' + esc(c.text) + '</div></div>';
+      }).join('');
+      return '<div class="seg-ctx' + (open ? ' open' : '') + '" data-ctx-for="' + esc(seg.id) + '">' +
+        '<button type="button" class="ctx-toggle" data-act="ctxToggle" data-id="' + esc(seg.id) + '" data-n="' + list.length + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+        (open ? '&#9662; ' + esc(tx('meeting.ctxHide', { n: list.length })) : '&#9656; ' + esc(tx('meeting.ctxShow', { n: list.length }))) + '</button>' +
+        '<div class="ctx-list">' + items + '</div></div>';
+    };
     var segHtml = function (seg) {
       var mine = isMine(seg);
       var edited = !!seg.originalText && seg.originalText !== seg.text;
-      var clock = hasAudio
-        ? '<button class="segplay' + (PLAYING === seg.id ? ' on' : '') + '" data-act="segPlay" data-id="' + esc(seg.id) + '" aria-label="' + esc(tx('meeting.playSeg')) + '">' + (PLAYING === seg.id ? '&#10074;&#10074;' : '&#9654;') + ' ' + esc(fmtClock(seg.start)) + '</button>'
-        : '<span>' + esc(fmtClock(seg.start)) + '</span>';
-      return '<div class="seg' + (mine ? ' mine' : '') + '" id="seg-' + esc(seg.id) + '"><div class="who">' + avatar(who(seg.speakerLabel)) + '<b>' + esc(who(seg.speakerLabel)) + '</b>' + clock +
+      return ctxHtml(seg) + '<div class="seg' + (mine ? ' mine' : '') + '" id="seg-' + esc(seg.id) + '"><div class="who">' + avatar(who(seg.speakerLabel)) + '<b>' + esc(who(seg.speakerLabel)) + '</b>' + segClock(seg) +
         (mine ? tag(tx('meeting.mine')) : '') + (edited ? tag(tx('meeting.edited'), 'gray') : '') +
         (editable(seg) ? '<button class="segedit" data-act="segEdit" data-id="' + esc(seg.id) + '">&#9998; ' + esc(tx('meeting.editBtn')) + '</button>' : '') + '</div>' +
         '<div class="txt">' + esc(seg.text) + '</div>' + (edited ? '<div class="orig">' + esc(tx('meeting.original', { text: seg.originalText })) + '</div>' : '') + '</div>';
@@ -573,17 +616,17 @@ PAGES.meeting = async function (r, seq, soft) {
     var visible = filter === 'mine' ? segs.filter(isMine) : segs;
     var vis = {};
     visible.forEach(function (s) { vis[s.id] = s; });
-    html += '<div class="sec-t">' + esc(tx('meeting.transcript')) + '<span class="n">' + segs.length + '</span></div>';
+    html += '<div class="sec-t">' + esc(tx('meeting.transcript')) + '<span class="n">' + visible.length + '</span></div>';
     if (finalHost && active) html += '<div class="muted small" style="margin:-4px 0 8px">' + esc(tx('meeting.finalFixHint')) + '</div>';
     if (mySegs.length) {
-      html += '<div class="chips"><button class="chip' + (filter === 'all' ? ' on' : '') + '" data-act="segFilter" data-v="all">' + esc(tx('meeting.filterAllSegments')) + '</button>' +
-        '<button class="chip' + (filter === 'mine' ? ' on' : '') + '" data-act="segFilter" data-v="mine">' + esc(tx('meeting.filterMine')) + ' ' + mySegs.length + '</button></div>';
+      html += '<div class="chips"><button class="chip' + (filter === 'mine' ? ' on' : '') + '" data-act="segFilter" data-v="mine">' + esc(tx('meeting.filterMine')) + ' ' + mySegs.length + '</button>' +
+        '<button class="chip' + (filter === 'all' ? ' on' : '') + '" data-act="segFilter" data-v="all">' + esc(tx('meeting.filterAllSegments')) + ' ' + segs.length + '</button></div>';
     }
     var topics = m.topics || [];
     if (topics.length) {
       var used = {};
       topics.forEach(function (tp) {
-        var inTopic = (tp.segmentIds || []).map(function (sid) { used[sid] = 1; return vis[sid]; }).filter(Boolean);
+        var inTopic = (tp.segmentIds || []).map(function (sid) { if (used[sid]) return null; used[sid] = 1; return vis[sid]; }).filter(Boolean);
         if (!inTopic.length) return;
         html += '<div class="topic-t">' + esc(tp.title) + '</div>' + inTopic.map(segHtml).join('');
       });
@@ -617,7 +660,18 @@ PAGES.meeting = async function (r, seq, soft) {
   render(html);
 
   // ----- acts -----
-  ACTS.segFilter = function (el) { UI.segFilter[m.id] = el.getAttribute('data-v'); reload(); };
+  ACTS.segFilter = function (el) { UI.segFilter[m.id + ':' + st + ':' + (myConf ? myConf.status : '')] = el.getAttribute('data-v'); reload(); };
+  ACTS.ctxToggle = function (el) {
+    var sid = el.getAttribute('data-id');
+    var n = Number(el.getAttribute('data-n')) || 0;
+    var key = m.id + ':' + sid;
+    var open = !UI.ctxOpen[key];
+    UI.ctxOpen[key] = open;
+    var wrap = el.closest ? el.closest('.seg-ctx') : el.parentNode;
+    if (wrap) wrap.classList.toggle('open', open);
+    el.setAttribute('aria-expanded', open ? 'true' : 'false');
+    el.innerHTML = (open ? '&#9662; ' + esc(tx('meeting.ctxHide', { n: n })) : '&#9656; ' + esc(tx('meeting.ctxShow', { n: n })));
+  };
   ACTS.segEdit = function (el) {
     var sid = el.getAttribute('data-id');
     var box = document.getElementById('seg-' + sid);
@@ -629,32 +683,47 @@ PAGES.meeting = async function (r, seq, soft) {
     var ta = txt.querySelector('textarea');
     ta.focus();
   };
-  ACTS.segCancel = function () { reload(); };
+  ACTS.segCancel = function (el) {
+    var sid = el && el.getAttribute ? el.getAttribute('data-id') : '';
+    var box = sid ? document.getElementById('seg-' + sid) : null;
+    var seg = sid ? segs.filter(function (s) { return s.id === sid; })[0] : null;
+    if (!box || !seg) { reload(); return; }
+    var txt = box.querySelector('.txt');
+    if (txt) txt.textContent = seg.text;
+    if (!APP.querySelector('textarea')) DIRTY = false;
+  };
   // Play one segment's original audio; tapping the playing one pauses it. One player for the whole page.
   ACTS.segPlay = async function (el) {
     var sid = el.getAttribute('data-id');
-    if (PLAYER && PLAYING === sid) { PLAYER.pause(); PLAYING = ''; markPlaying(); return; }
-    if (PLAYER) PLAYER.pause();
-    PLAYING = '';
+    var playKey = m.id + ':' + sid;
+    if (PLAYER && PLAYING === playKey) { stopPlayer(); markPlaying(); return; }
+    stopPlayer();
     markPlaying();
+    var pseq = PLAY_SEQ;
+    var seg = segs.filter(function (x) { return x.id === sid; })[0];
+    var cacheKey = m.id + ':' + sid + ':' + (seg ? seg.start + ':' + seg.end : '');
     el.disabled = true;
     try {
-      var url = CLIPS[sid];
+      var url = CLIPS[cacheKey];
       if (!url) {
         var res = await api('meeting.segment.audio', { id: m.id, segmentId: sid });
+        if (pseq !== PLAY_SEQ || stale(seq)) return;
         url = res && res.dataUrl;
         if (!url) throw new Error(tx('meeting.noAudio'));
-        CLIPS[sid] = url;
+        CLIPS[cacheKey] = url;
+        CLIP_KEYS.push(cacheKey);
+        if (CLIP_KEYS.length > 12) delete CLIPS[CLIP_KEYS.shift()];
       }
       if (!PLAYER) { PLAYER = new Audio(); PLAYER.onended = function () { PLAYING = ''; markPlaying(); }; }
       PLAYER.src = url;
       await PLAYER.play();
-      PLAYING = sid;
+      if (pseq !== PLAY_SEQ || stale(seq)) { PLAYER.pause(); return; }
+      PLAYING = playKey;
       markPlaying();
     } catch (e) {
-      toast(e && e.message ? e.message : String(e), 'err');
+      if (pseq === PLAY_SEQ && !stale(seq)) toast(e && e.message ? e.message : String(e), 'err');
     } finally {
-      el.disabled = false;
+      if (el.isConnected) el.disabled = false;
     }
   };
   ACTS.segSave = function (el) {
@@ -776,7 +845,9 @@ function bindSpeakerActs(m, names) {
   }
   ACTS.assign = function (el) {
     var label = el.getAttribute('data-label');
-    var s = APP.querySelector('select[data-slot="' + label.replace(/"/g, '') + '"]');
+    var allSel = APP.querySelectorAll('select[data-slot]');
+    var s = null;
+    for (var j = 0; j < allSel.length; j++) if (allSel[j].getAttribute('data-slot') === label) { s = allSel[j]; break; }
     var pid = s ? s.value : '';
     if (!pid || pid === '__other') { toast(tx('meeting.choosePerson'), 'err'); return; }
     run(el, async function () {
@@ -1012,9 +1083,11 @@ PAGES.plan = async function (r, seq) {
 };
 
 // ---------- tasks ----------
-PAGES.tasks = async function (r, seq) {
-  if (r.qs.get('view')) UI.taskView = r.qs.get('view');
-  if (r.qs.has('status')) UI.taskStatus = r.qs.get('status') || '';
+PAGES.tasks = async function (r, seq, soft) {
+  if (!soft) {
+    if (r.qs.get('view')) UI.taskView = r.qs.get('view');
+    if (r.qs.has('status')) UI.taskStatus = r.qs.get('status') || '';
+  }
   var status = UI.taskStatus === 'overdue' ? undefined : (UI.taskStatus || undefined);
   var list = await api('task.list', { view: UI.taskView, status: status, q: UI.taskQ || undefined });
   await loadBoot(false);
@@ -1365,9 +1438,17 @@ PAGES.summary = async function (r, seq) {
     (rep && rep.generatedAt ? '<div class="muted small">' + esc(fmtDT(rep.generatedAt)) + '</div>' : '') + '</div>';
   if (p.status === 'archived') html += '<div class="banner">' + esc(tx('project.archivedNote', { d: fmtDate(p.archivedAt) })) + '</div>';
   if (!rep) {
-    html += '<div class="card">' + emptyBlock(p.status === 'closing' ? tx('summary.generating') : tx('summary.none')) + '</div></div>';
+    var gen = p.status === 'closing' && d.summaryGenerating !== false;
+    var canRegenEmpty = p.status === 'closing' && !gen && p.ownerId === myId();
+    html += '<div class="card">' + emptyBlock(gen ? tx('summary.generating') : tx('summary.none')) + '</div></div>' +
+      bottomBar(canRegenEmpty ? btn('sumRegen', tx('summary.regenerate'), 'pri') : '');
     render(html);
-    if (p.status === 'closing') later(reload, 5000);
+    if (gen) later(reload, 5000);
+    if (canRegenEmpty) {
+      ACTS.sumRegen = function (el) {
+        run(el, async function () { await api('project.summary.regenerate', { id: p.id }); toast(tx('summary.regenerating')); reload(); });
+      };
+    }
     return;
   }
   html += reportStats(rep.stats, 'summary');

@@ -233,6 +233,33 @@ describe.skipIf(!FFMPEG || !FFPROBE || !hasEncoder('aac'))('runMeetingPipeline',
     expect(texts.some(t => /未下载声纹识别模型/.test(t))).toBe(true);
   });
 
+  it('段内插话（停顿 < 0.5 秒）：转写前自动按声纹细切并准确拆出插话发言段', async () => {
+    // 0~15 秒连续说话（中间仅 0.2 秒微停顿，不会按 0.5s 能量停顿切开），其中 6.2~8.2 秒由 B 插话；16~22 秒由 B 发言
+    const intrM4a = join(dir, 'interrupt.m4a');
+    synth(intrM4a, speechExpr({ duration: 22, silences: [[6.0, 6.2], [8.2, 8.4], [15.0, 16.0]] }), 22, ['-c:a', 'aac']);
+    const whoIntr = (s: number, e: number) => {
+      const m = (s + e) / 2;
+      if (m >= 15.5) return 'B';
+      return m >= 6.1 && m <= 8.3 ? 'B' : 'A';
+    };
+    const texts: string[] = [];
+    useRuntime({}, fakeWorkerFactory({
+      text: (s, e) => (whoIntr(s, e) === 'B' ? (s < 12 ? '我插一句确认一下。' : '好的我补充完毕。') : (s < 6 ? '我们先看第一个议题。' : '继续说后面的安排。')),
+      emb: (s, e, k) => voice(whoIntr(s, e) === 'A' ? 1 : 2, Math.round(s * 10) + k),
+    }));
+    const r = await runMeetingPipeline({
+      meetingId: 'm-intr', workDir: join(dir, 'w-intr'), files: [file(intrM4a, '插话会议.m4a')], attendees,
+      voiceprints: [{ personId: 'u1', vector: voice(1, 9001), consentAt: 0, enrolledAt: 0, sampleSeconds: 12 }, { personId: 'u2', vector: voice(2, 9002), consentAt: 0, enrolledAt: 0, sampleSeconds: 12 }],
+      threshold: 0.5, asr: 'local', llm: async () => null,
+      onStage: (_s, _p, t) => { if (t) texts.push(t); },
+    });
+    expect(r.speakers).toHaveLength(2);
+    expect(r.speakers.map(s => s.personId)).toEqual(['u1', 'u2']);
+    expect(r.segments.map(s => s.speakerLabel)).toEqual(['S1', 'S2', 'S1', 'S2']);
+    expect(r.segments[1]!.text).toContain('我插一句确认一下');
+    expect(texts.some(t => /插话或换人/.test(t))).toBe(true);
+  });
+
   it('模型可用时用模型整理的结果', async () => {
     useRuntime();
     const r = await runMeetingPipeline({
@@ -243,6 +270,74 @@ describe.skipIf(!FFMPEG || !FFPROBE || !hasEncoder('aac'))('runMeetingPipeline',
     expect(r.decisions).toEqual([{ id: 'dc_1', text: '下周上线', segmentIds: ['seg_1'] }]);
     expect(r.summaryLines).toEqual(['决定下周上线', '研发部负责接口', '月底前联调']);
     expect(r.segments.every(s => s.topicId === 'tp_1')).toBe(true);
+  });
+
+  it('sherpa 引擎：转写前合并不跨人的同人短片、离线迁移辅助标点与规整数字、再经模型结合上下文校对', async () => {
+    const asrCalls: Array<{ slices: number[][]; model: string }> = [];
+    const base = fakeWorkerFactory({
+      emb: (s, e, k) => voice(who(s, e) === 'A' ? 1 : 2, Math.round(s * 10) + k),
+    });
+    useRuntime({ fireRedDir: '/fake/fr', senseVoiceDir: '/fake/sv' }, (spec) => {
+      const w = base(spec);
+      const origReq = w.request.bind(w);
+      w.request = async (req: any, onItem: any) => {
+        if (req.op === 'run' && req.asr) {
+          asrCalls.push({ slices: req.slices, model: spec.model });
+          req.slices.forEach(([s, e]: [number, number], k: number) => {
+            const isB = who(s, e) === 'B';
+            onItem({
+              i: k,
+              lang: 'zh',
+              text: isB
+                ? '整体的漏水率在百分之八点九八环比上升千分之零点五'
+                : "IT'S CALLED PANDORA COVID EXAMPLE UM UM 今天讨论班车交接跟流仓问题",
+              alt: isB
+                ? '整体的漏扫率在8.9%，环比上升0.5‰。'
+                : '今天讨论班车交接，跟留仓问题。',
+            });
+          });
+          return { done: true };
+        }
+        return origReq(req, onItem);
+      };
+      return w;
+    });
+
+    const offline = await runMeetingPipeline({
+      meetingId: 'm-sherpa-off', workDir: join(dir, 'w-so'), files: [file(m4a, 'a.m4a')], attendees, voiceprints: [],
+      threshold: 0.5, asr: 'local', asrModel: 'firered', meetingTitle: '速腾会议记录', deptNames: ['品控部'],
+      llm: async () => null, onStage: () => {},
+    });
+    expect(asrCalls.length).toBeGreaterThan(0);
+    expect(asrCalls.flatMap(c => c.slices)).toHaveLength(3);
+    expect(asrCalls[0]!.model).toContain('"lang":"zh"');
+    expect(offline.segments[0]!.text).toBe('今天讨论班车交接，跟流仓问题。');
+    expect(offline.segments[1]!.text).toBe('整体的漏水率在8.98%，环比上升0.5‰。');
+
+    let sawProofreadPrompt = '';
+    const online = await runMeetingPipeline({
+      meetingId: 'm-sherpa-on', workDir: join(dir, 'w-sn'), files: [file(m4a, 'a.m4a')], attendees, voiceprints: [],
+      threshold: 0.5, asr: 'local', asrModel: 'firered', meetingTitle: '速腾会议记录', deptNames: ['品控部'],
+      llm: async (p) => {
+        if (p.includes('Items to proofread:')) {
+          sawProofreadPrompt = p;
+          return JSON.stringify({
+            items: [
+              { id: 1, text: '今天讨论班车交接，跟留仓问题。' },
+              { id: 2, text: '整体的漏扫率在8.9‰，环比上升0.5‰。' },
+              { id: 3, text: '今天讨论班车交接，跟留仓问题。' },
+            ],
+          });
+        }
+        return JSON.stringify({ topics: [{ title: '留仓与漏扫', segments: [1, 2, 3] }], decisions: [], summary: ['讨论班车交接与留仓问题。'] });
+      },
+      onStage: () => {},
+    });
+    expect(sawProofreadPrompt).toContain('Meeting: 速腾会议记录');
+    expect(sawProofreadPrompt).toContain('[参考]: 整体的漏扫率在8.9%，环比上升0.5‰。');
+    expect(online.segments[0]!.text).toBe('今天讨论班车交接，跟留仓问题。');
+    expect(online.segments[1]!.text).toBe('整体的漏扫率在8.9‰，环比上升0.5‰。');
+    expect(online.segments.every(s => s.originalText === undefined)).toBe(true);
   });
 
   it('出错都是中文：文件不在 / 没有音轨 / 格式不支持 / 模型没下载 / 取消', async () => {

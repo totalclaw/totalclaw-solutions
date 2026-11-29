@@ -305,6 +305,13 @@ describe('/api/clip 试听片段', () => {
     expect(Buffer.from(await part.arrayBuffer()).toString()).toBe('RIFF');
     // 60 秒内同一片段走缓存，不反复导出
     expect(dispatch).toHaveBeenCalledTimes(1);
+    // 会议发言人变更（invoke）或 clearClipCache 后立即失效缓存，防止读到旧音频
+    await invoke(base, { action: 'meeting.segment.speaker', payload: { id: 'm1', segmentId: 's1', label: 'S2' } });
+    const wav2 = Buffer.from('RIFF9999WAVEfmt-updated-clip-bytes');
+    dispatch.mockResolvedValueOnce({ dataUrl: `data:audio/wav;base64,${wav2.toString('base64')}` });
+    const after = await fetch(`${base}/api/clip?meetingId=m1&label=S1&t=good`);
+    expect(after.status).toBe(200);
+    expect(Buffer.from(await after.arrayBuffer()).equals(wav2)).toBe(true);
   });
 
   it('没权限 / 没片段 / 缺参数 / 无令牌', async () => {

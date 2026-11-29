@@ -435,11 +435,17 @@ const voiceScript = computed(() => i18nT('大家好，我是{dept}的{name}。�
   dept: st.value?.me.deptName || '', name: st.value?.me.name || '',
 }));
 
+let activeRuns = 0;
 async function run(kind: string, fn: () => Promise<void>): Promise<void> {
+  activeRuns++;
   busy.value = true;
   acting.value = kind;
   error.value = '';
-  try { await fn(); } catch (e) { error.value = errorMessage(e); } finally { busy.value = false; acting.value = ''; }
+  try { await fn(); } catch (e) { error.value = errorMessage(e); } finally {
+    activeRuns = Math.max(0, activeRuns - 1);
+    busy.value = activeRuns > 0;
+    if (!activeRuns) acting.value = '';
+  }
 }
 
 function go(k: StepKey | 'finish'): void {
@@ -509,7 +515,8 @@ async function install(id: string, force = false): Promise<void> {
 // ── 组织 ──
 function useDemo(): Promise<void> {
   return run('demo', async () => {
-    const r = st.value?.org.source !== 'demo' ? await mm<{ needIdentity?: boolean }>('org.sync') : null;
+    const r = st.value?.org.source !== 'demo' ? await mm<MmOrgSyncResult & { needIdentity?: boolean }>('org.sync', { source: 'demo' }) : null;
+    if (r?.error) throw new Error(r.error);
     orgConfirmed.value = true;
     await refreshBoot().catch(() => null);
     if (r?.needIdentity) await askIdentity();

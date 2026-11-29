@@ -172,6 +172,8 @@ export interface WorkerReady {
 export interface SliceOutput {
   i: number;
   text?: string;
+  /** 并行辅助引擎的转写（FireRedASR2 为主时来自同片 SenseVoice，带标点与数字规整） */
+  alt?: string;
   lp?: number | null;
   ns?: number | null;
   dropped?: number;
@@ -183,6 +185,8 @@ export interface SliceOutput {
   lang?: string | null;
   /** 第二个声纹模型（ERes2NetV2）的声纹；没装这个模型时没有 */
   emb2?: number[] | null;
+  /** 滑动窗口声纹（op="scan" 返回）：[窗口起秒, 窗口止秒, 归一化向量] */
+  windows?: Array<[number, number, number[]]>;
 }
 
 type LineHandler = (msg: any) => void;
@@ -350,67 +354,52 @@ export interface RunSlicesOptions {
   createWorker?: (spec: WorkerSpec) => Pick<MeetingWorker, 'start' | 'request' | 'kill' | 'alive' | 'ready'>;
 }
 
-/** 并行跑完全部切片；返回与 slices 同序的结果 */
-export async function runSlices(spec: WorkerSpec, wavPath: string, slices: SliceRange[], o: RunSlicesOptions): Promise<SliceOutput[]> {
-  if (o.signal?.aborted) throw abortError();
+/** runSlices / scanSlices 共享的进程池分批调度：失败重入队（最多 3 次）、单进程连挂 2 次退出、统一中止与清理 */
+async function dispatchBatches(
+  spec: WorkerSpec,
+  slices: SliceRange[],
+  opts: {
+    workers: number;
+    maxBatchSec: number;
+    batchCount?: number;
+    signal?: AbortSignal;
+    onProgress?: (done: number, total: number) => void;
+    createWorker?: RunSlicesOptions['createWorker'];
+    onReady: (ready: WorkerReady, idx: number, w: { kill(): void }) => void;
+    makeRequest: (ids: number[]) => { req: Record<string, unknown>; timeoutMs: number };
+  },
+): Promise<SliceOutput[]> {
+  if (opts.signal?.aborted) throw abortError();
+  if (!slices.length) return [];
   const results: Array<SliceOutput | undefined> = Array.from({ length: slices.length }, () => undefined);
-  const batches = makeBatches(slices, 90, o.batchCount || 12);
+  const batches = makeBatches(slices, opts.maxBatchSec, opts.batchCount || 12);
   const queue = batches.map((_, k) => k);
-  const create = o.createWorker || ((s: WorkerSpec) => new MeetingWorker(s));
-  const n = Math.max(1, Math.min(o.workers, batches.length || 1));
+  const create = opts.createWorker || ((s: WorkerSpec) => new MeetingWorker(s));
+  const n = Math.max(1, Math.min(opts.workers, batches.length || 1));
   const workers: Array<ReturnType<typeof create>> = [];
   let done = 0;
   let aborted = false;
   const onAbort = () => { aborted = true; workers.forEach(w => w.kill()); };
-  o.signal?.addEventListener('abort', onAbort, { once: true });
+  opts.signal?.addEventListener('abort', onAbort, { once: true });
 
   const startWorker = async (idx: number) => {
     const w = create(spec);
     workers[idx] = w;
     const ready = await w.start();
-    // 要转写、进程却没能加载语音识别模型（只剩声纹）：不能接着跑——否则每片文字都是空的，最后只会报「没有识别出任何发言」，
-    // 用户看不到真正的原因（模型文件坏了 / 组件没装上 / 内存不够）
-    if (o.asr && !ready.asr) {
-      w.kill();
-      const why = String(ready.asrError || '');
-      // 组件没装上（模型文件在、Python 包不在）：告诉用户怎么修，而不是只给一句 Python 报错
-      if (/No module named '(sherpa_onnx|faster_whisper|ctranslate2)'/.test(why)) {
-        throw Object.assign(
-          new Error(i18nT('语音识别组件没装好（模型文件在，但运行组件缺失）。请在「配置引导 → 电脑配置与语音模型」里重新下载推荐的转写模型。') + `（${why.slice(0, 120)}）`),
-          { detail: why },
-        );
-      }
-      if (/model file missing or empty|FileNotFoundError/i.test(why)) {
-        throw Object.assign(
-          new Error(i18nT('语音模型文件缺失或已损坏，请在「配置引导 → 电脑配置与语音模型」重新下载模型后重试。') + `（${why.slice(0, 120)}）`),
-          { detail: why },
-        );
-      }
-      throw Object.assign(new Error(i18nT('语音识别模型没能加载：{p0}', { p0: (why || i18nT('原因未知')).slice(0, 300) })), { detail: why });
-    }
-    o.onReady?.(ready, idx);
+    opts.onReady(ready, idx, w);
     return w;
   };
 
   const runBatch = async (w: ReturnType<typeof create>, k: number) => {
     const ids = batches[k]!;
-    const audioSec = ids.reduce((s, i) => s + (slices[i]!.end - slices[i]!.start), 0);
-    await w.request({
-      op: 'run',
-      wav: wavPath,
-      slices: ids.map(i => [slices[i]!.start, slices[i]!.end]),
-      asr: o.asr,
-      emb: o.emb,
-      lang: o.lang || '',
-      prompt: o.prompt || '',
-      beam: o.beam || 1,
-    }, (msg) => {
+    const { req, timeoutMs } = opts.makeRequest(ids);
+    await w.request(req, (msg) => {
       const gi = ids[Number(msg.i)];
       if (gi === undefined || results[gi]) return;
       results[gi] = { ...msg, i: gi };
       done++;
-      o.onProgress?.(done, slices.length);
-    }, Math.max(120_000, audioSec * 6_000));
+      opts.onProgress?.(done, slices.length);
+    }, timeoutMs);
   };
 
   // 失败处理：进程死了 / 超时 / 起不来 → 这一批放回队列（最多试 3 次），已经回来的片不重复计数；
@@ -419,7 +408,7 @@ export async function runSlices(spec: WorkerSpec, wavPath: string, slices: Slice
   const attempts = new Map<number, number>();
   let firstError: unknown = null;
   try {
-    const loops = Array.from({ length: n }, async (_, idx) => {
+    await Promise.all(Array.from({ length: n }, async (_, idx) => {
       let w: ReturnType<typeof create> | null = null;
       let consecutive = 0;
       while (!aborted) {
@@ -441,13 +430,12 @@ export async function runSlices(spec: WorkerSpec, wavPath: string, slices: Slice
         }
       }
       w?.kill();
-    });
-    await Promise.all(loops);
+    }));
   } finally {
-    o.signal?.removeEventListener('abort', onAbort);
+    opts.signal?.removeEventListener('abort', onAbort);
     workers.forEach(w => w?.kill());
   }
-  if (aborted || o.signal?.aborted) throw abortError();
+  if (aborted || opts.signal?.aborted) throw abortError();
   if (results.some(r => !r)) {
     if (firstError instanceof Error) throw firstError;
     throw new Error(i18nT('本地语音识别进程未能启动'));
@@ -455,16 +443,131 @@ export async function runSlices(spec: WorkerSpec, wavPath: string, slices: Slice
   return results as SliceOutput[];
 }
 
+/** 并行跑完全部切片；返回与 slices 同序的结果 */
+export async function runSlices(spec: WorkerSpec, wavPath: string, slices: SliceRange[], o: RunSlicesOptions): Promise<SliceOutput[]> {
+  return dispatchBatches(spec, slices, {
+    workers: o.workers,
+    maxBatchSec: 90,
+    batchCount: o.batchCount,
+    signal: o.signal,
+    onProgress: o.onProgress,
+    createWorker: o.createWorker,
+    onReady: (ready, idx, w) => {
+      // 要转写、进程却没能加载语音识别模型（只剩声纹）：不能接着跑——否则每片文字都是空的，最后只会报「没有识别出任何发言」，
+      // 用户看不到真正的原因（模型文件坏了 / 组件没装上 / 内存不够）
+      if (o.asr && !ready.asr) {
+        w.kill();
+        const why = String(ready.asrError || '');
+        if (/No module named '(sherpa_onnx|faster_whisper|ctranslate2)'/.test(why)) {
+          throw Object.assign(
+            new Error(i18nT('语音识别组件没装好（模型文件在，但运行组件缺失）。请在「配置引导 → 电脑配置与语音模型」里重新下载推荐的转写模型。') + `（${why.slice(0, 120)}）`),
+            { detail: why },
+          );
+        }
+        if (/model file missing or empty|FileNotFoundError/i.test(why)) {
+          throw Object.assign(
+            new Error(i18nT('语音模型文件缺失或已损坏，请在「配置引导 → 电脑配置与语音模型」重新下载模型后重试。') + `（${why.slice(0, 120)}）`),
+            { detail: why },
+          );
+        }
+        throw Object.assign(new Error(i18nT('语音识别模型没能加载：{p0}', { p0: (why || i18nT('原因未知')).slice(0, 300) })), { detail: why });
+      }
+      o.onReady?.(ready, idx);
+    },
+    makeRequest: (ids) => {
+      const audioSec = ids.reduce((s, i) => s + (slices[i]!.end - slices[i]!.start), 0);
+      return {
+        req: {
+          op: 'run',
+          wav: wavPath,
+          slices: ids.map(i => [slices[i]!.start, slices[i]!.end]),
+          asr: o.asr,
+          emb: o.emb,
+          lang: o.lang || '',
+          prompt: o.prompt || '',
+          beam: o.beam || 1,
+        },
+        timeoutMs: Math.max(120_000, audioSec * 6_000),
+      };
+    },
+  });
+}
+
+export interface ScanSlicesOptions {
+  workers: number;
+  winSec?: number;
+  hopSec?: number;
+  windows?: boolean;
+  batchCount?: number;
+  signal?: AbortSignal;
+  onProgress?: (done: number, total: number) => void;
+  createWorker?: RunSlicesOptions['createWorker'];
+}
+
+/** 并行扫描整片声纹 + 滑动窗口声纹（供插话 / 换人切分使用）；返回与 slices 同序的结果 */
+export async function scanSlices(spec: WorkerSpec, wavPath: string, slices: SliceRange[], o: ScanSlicesOptions): Promise<SliceOutput[]> {
+  return dispatchBatches(spec, slices, {
+    workers: o.workers,
+    maxBatchSec: 60,
+    batchCount: o.batchCount,
+    signal: o.signal,
+    onProgress: o.onProgress,
+    createWorker: o.createWorker,
+    onReady: (ready, _idx, w) => {
+      if (!ready.emb) {
+        w.kill();
+        const why = String(ready.embError || '');
+        throw Object.assign(new Error(why || i18nT('声纹模型未能加载')), { detail: why });
+      }
+    },
+    makeRequest: (ids) => {
+      const audioSec = ids.reduce((s, i) => s + (slices[i]!.end - slices[i]!.start), 0);
+      return {
+        req: {
+          op: 'scan',
+          wav: wavPath,
+          slices: ids.map(i => [slices[i]!.start, slices[i]!.end]),
+          winSec: o.winSec ?? 1.0,
+          hopSec: o.hopSec ?? 0.2,
+          windows: o.windows ?? true,
+        },
+        timeoutMs: Math.max(120_000, audioSec * 4_000),
+      };
+    },
+  });
+}
+
 /** 用一个进程判语种：取几段较长的切片投票 */
-export async function detectLanguage(spec: WorkerSpec, wavPath: string, sample: SliceRange[], createWorker?: RunSlicesOptions['createWorker']): Promise<{ lang: string | null; prob: number }> {
+export async function detectLanguage(
+  spec: WorkerSpec,
+  wavPath: string,
+  sample: SliceRange[],
+  createWorker?: RunSlicesOptions['createWorker'],
+  signal?: AbortSignal,
+): Promise<{ lang: string | null; prob: number }> {
+  if (signal?.aborted) throw abortError();
   if (!sample.length) return { lang: null, prob: 0 };
   const w = (createWorker || ((s: WorkerSpec) => new MeetingWorker(s)))(spec);
+  let rejectAbort: ((err: Error) => void) | undefined;
+  const abortPromise = signal
+    ? new Promise<never>((_, rej) => { rejectAbort = rej; })
+    : null;
+  const onAbort = () => { w.kill(); rejectAbort?.(abortError()); };
+  signal?.addEventListener('abort', onAbort, { once: true });
+  const raceAbort = <T>(p: Promise<T>): Promise<T> => {
+    if (!abortPromise) return p;
+    p.catch(() => {});
+    return Promise.race([p, abortPromise]);
+  };
   try {
-    const ready = await w.start();
+    const ready = await raceAbort(w.start());
+    if (signal?.aborted) throw abortError();
     if (!ready.asr) return { lang: null, prob: 0 };
-    const msg = await w.request({ op: 'detect', wav: wavPath, slices: sample.map(s => [s.start, s.end]) }, () => {}, 180_000);
+    const msg = await raceAbort(w.request({ op: 'detect', wav: wavPath, slices: sample.map(s => [s.start, s.end]) }, () => {}, 180_000));
+    if (signal?.aborted) throw abortError();
     return { lang: msg?.lang || null, prob: Number(msg?.prob) || 0 };
   } finally {
+    signal?.removeEventListener('abort', onAbort);
     w.kill();
   }
 }

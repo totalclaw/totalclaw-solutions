@@ -202,7 +202,9 @@ async function downloadOneFile(
         timer = setTimeout(() => ctrl.abort(), opts.chunkTimeoutMs);
       };
       let ws: ReturnType<typeof createWriteStream> | null = null;
+      let wsErr: Error | null = null;
       try {
+        if (opts.signal?.aborted) throw new Error(i18nT('下载已取消'));
         bump();
         const headers: Record<string, string> = offset > 0 ? { Range: `bytes=${offset}-` } : {};
         const resp = await opts.fetchImpl(url, { headers, signal: ctrl.signal });
@@ -214,36 +216,44 @@ async function downloadOneFile(
         const append = resp.status === 206 && offset > 0;
         let cur = append ? offset : 0;
         ws = createWriteStream(part, { flags: append ? 'a' : 'w' });
+        ws.on('error', (err: Error) => { wsErr = err; ctrl.abort(); });
         const body = resp.body;
         if (!body) throw new Error('empty response body');
         const reader = body.getReader();
         opts.onBytes(cur);
         while (true) {
+          if (wsErr) throw wsErr;
           bump();
           const { done, value } = await reader.read();
+          if (wsErr) throw wsErr;
           if (done) break;
           if (!value?.byteLength) continue;
           cur += value.byteLength;
           if (!ws.write(Buffer.from(value.buffer, value.byteOffset, value.byteLength))) {
             await new Promise<void>((res, rej) => {
+              if (wsErr) { rej(wsErr); return; }
               const onDrain = () => { ws!.off('error', onErr); res(); };
               const onErr = (err: Error) => { ws!.off('drain', onDrain); rej(err); };
               ws!.once('drain', onDrain);
               ws!.once('error', onErr);
             });
           }
+          if (wsErr) throw wsErr;
           opts.onBytes(cur);
         }
+        if (wsErr) throw wsErr;
         await new Promise<void>((res, rej) => {
+          if (wsErr) { rej(wsErr); return; }
           const onErr = (err: Error) => rej(err);
           ws!.once('error', onErr);
-          ws!.end(() => { ws!.off('error', onErr); res(); });
+          ws!.end(() => { ws!.off('error', onErr); if (wsErr) rej(wsErr); else res(); });
         });
         ws = null;
       } catch (e: any) {
         try { ws?.destroy(); } catch { /* ignore */ }
         if (opts.signal?.aborted) throw new Error(i18nT('下载已取消'));
-        lastErr = ctrl.signal.aborted ? i18nT('下载连接超时') : String(e?.message || e);
+        const streamErr = wsErr as Error | null;
+        lastErr = streamErr ? String(streamErr.message || streamErr) : ctrl.signal.aborted ? i18nT('下载连接超时') : String(e?.message || e);
         if (attempt < opts.maxRetries) continue;
         throw new Error(lastErr);
       } finally {

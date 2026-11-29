@@ -101,6 +101,17 @@ button,input,select,textarea{font:inherit;color:inherit}
 .segedit{margin-left:auto;display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--pri) 45%,var(--line));background:color-mix(in srgb,var(--pri) 8%,#fff);color:var(--pri);font-size:12.5px;font-weight:600;cursor:pointer}
 .seg .txt{font-size:14.5px;white-space:pre-wrap;word-break:break-word}
 .seg .orig{margin-top:4px;font-size:12px;color:var(--ink3)}
+.seg-ctx{margin:10px 0 4px}
+.ctx-toggle{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:#f7f8fb;color:var(--ink2);font-size:12px;font-weight:500;cursor:pointer}
+.ctx-toggle[aria-expanded=true]{border-color:var(--priLine);background:var(--priSoft);color:var(--pri)}
+.ctx-list{display:none;margin:6px 0 2px;padding:8px 10px;border-left:3px solid var(--priLine);border-radius:0 10px 10px 0;background:#f7f8fb}
+.seg-ctx.open .ctx-list{display:block}
+.ctx-item{padding:6px 0;border-bottom:1px dashed var(--line)}
+.ctx-item:first-child{padding-top:0}
+.ctx-item:last-child{padding-bottom:0;border-bottom:0}
+.ctx-item .who{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink3);margin-bottom:2px}
+.ctx-item .who b{color:var(--ink2);font-weight:600}
+.ctx-txt{font-size:13.5px;line-height:1.55;color:var(--ink2);white-space:pre-wrap;word-break:break-word}
 .topic-t{margin:14px 2px 8px;font-size:14px;font-weight:700}
 .av{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:11.5px;font-weight:700;flex:0 0 auto}
 .av.lg{width:52px;height:52px;font-size:22px}

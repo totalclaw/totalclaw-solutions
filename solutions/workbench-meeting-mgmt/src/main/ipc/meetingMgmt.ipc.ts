@@ -12,7 +12,9 @@
  * agent 没就绪时流水线回落本机 Whisper。
  * 返回的函数停掉定时提醒、手机页服务和正在跑的流水线（卸载 / 停用时由宿主调用）。
  */
-import { dialog, ipcMain, type BrowserWindow, type OpenDialogOptions } from 'electron';
+import { existsSync, promises as fsp, statSync } from 'node:fs';
+import { basename, extname, resolve } from 'node:path';
+import { dialog, ipcMain, type BrowserWindow, type OpenDialogOptions, type SaveDialogOptions } from 'electron';
 import { IPC_CHANNELS } from '@totalclaw/ipc-contracts';
 import { t as i18nT } from '@totalclaw/i18n';
 import type { MmEvent } from '../../shared/meetingMgmt/types';
@@ -98,6 +100,11 @@ export function registerMeetingMgmtHandlers(deps: WorkbenchIpcDeps): () => void 
     const r = w ? await dialog.showOpenDialog(w, opts) : await dialog.showOpenDialog(opts);
     return r.canceled ? [] : r.filePaths;
   };
+  const pickSave = async (opts: SaveDialogOptions): Promise<string | null> => {
+    const w = win();
+    const r = w ? await dialog.showSaveDialog(w, opts) : await dialog.showSaveDialog(opts);
+    return r.canceled || !r.filePath ? null : r.filePath;
+  };
 
   const handlers: Record<string, (payload: any) => Promise<unknown>> = {
     'meeting.pickFiles': async (p) => {
@@ -133,13 +140,37 @@ export function registerMeetingMgmtHandlers(deps: WorkbenchIpcDeps): () => void 
       if (err) throw new Error(i18nT('打开文件失败：{p0}', { p0: err }));
       return true;
     },
+    'meeting.exportAudio': async (p) => {
+      const src = service.resolveMeetingAudioExport(service.pcActorId(), p);
+      const ext = extname(src.defaultName).replace(/^\./, '').toLowerCase();
+      const dest = await pickSave({
+        title: i18nT('导出会议录音'),
+        defaultPath: src.defaultName,
+        filters: [
+          ...(ext ? [{ name: ext.toUpperCase(), extensions: [ext] }] : []),
+          { name: i18nT('所有文件'), extensions: ['*'] },
+        ],
+      });
+      if (!dest) return null;
+      const sameFile = (): boolean => {
+        if (resolve(src.path) === resolve(dest)) return true;
+        if (!existsSync(dest)) return false;
+        try {
+          const a = statSync(src.path);
+          const b = statSync(dest);
+          return a.ino > 0 && a.ino === b.ino && a.dev === b.dev;
+        } catch { return false; }
+      };
+      if (!sameFile()) await fsp.copyFile(src.path, dest);
+      return { path: dest, name: basename(dest) };
+    },
   };
 
   ipcMain.handle(IPC_CHANNELS.WORKBENCH_MM_INVOKE, async (_e, req: { action: string; payload?: unknown }) => {
     const action = String(req?.action || '');
     const payload = req?.payload ?? {};
     try {
-      const h = handlers[action];
+      const h = Object.hasOwn(handlers, action) ? handlers[action] : undefined;
       return h ? await h(payload) : await service.dispatchPc(action, payload);
     } catch (error) {
       logger?.warn?.('meeting-mgmt', `${action} failed`, { error: (error as Error)?.message });
