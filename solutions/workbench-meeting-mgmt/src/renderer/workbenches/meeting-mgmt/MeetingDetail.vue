@@ -56,6 +56,12 @@
           ><i v-if="busy === a.key" class="ri-loader-4-line spin"></i>{{ a.label }}</button>
         </div>
       </div>
+      <p v-if="restoredNote" class="ss-note warn" data-test="mm-reprocess-restored"><i class="ri-history-line"></i>{{ restoredNote }}</p>
+      <p v-if="disputeNote" class="ss-note warn" data-test="mm-dispute-note"><i class="ri-user-unfollow-line"></i>{{ disputeNote }}</p>
+      <p v-if="proxyNote" class="ss-note warn" data-test="mm-proxy-note">
+        <i class="ri-user-shared-2-line"></i><span>{{ proxyNote }}</span>
+        <button v-if="tab !== 'confirm'" type="button" class="ss-link" @click="tab = 'confirm'">{{ $t('去处理') }}</button>
+      </p>
       <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
 
       <!-- 内容页签 -->
@@ -98,14 +104,23 @@
                 <thead><tr><th>{{ $t('发言人') }}</th><th>{{ $t('部门') }}</th><th class="num">{{ $t('发言段数') }}</th><th>{{ $t('状态') }}</th><th>{{ $t('确认时间') }}</th><th>{{ $t('催办') }}</th></tr></thead>
                 <tbody>
                   <tr v-for="c in m.confirmations" :key="c.personId" :data-test="`mm-confirm-${c.personId}`">
-                    <td><span class="mm-person"><span class="mm-av sm" :style="{ background: avatarOf(nameOf(c.personId)).color }">{{ avatarOf(nameOf(c.personId)).text }}</span>{{ nameOf(c.personId) }}</span></td>
+                    <td>
+                      <span class="mm-person"><span class="mm-av sm" :style="{ background: avatarOf(nameOf(c.personId)).color }">{{ avatarOf(nameOf(c.personId)).text }}</span>{{ nameOf(c.personId) }}</span>
+                      <span v-if="d.names[c.personId]?.left" class="ss-chip warn mm-dt__left">{{ $t('已离职') }}</span>
+                    </td>
                     <td>{{ d.names[c.personId]?.deptName || '-' }}</td>
                     <td class="num">{{ segCountOf(c.personId) }}</td>
                     <td>
-                      <span v-if="c.status === 'confirmed'" class="ss-chip ok">{{ $t('已确认') }}</span>
+                      <span v-if="c.status === 'confirmed' && c.proxy" class="ss-chip ok" :title="$t('{name} 于 {t} 操作', { name: nameOf(c.proxy.by), t: fmtMs(c.proxy.at) })">{{ c.proxy.mode === 'skip' ? $t('已跳过（离职）') : $t('主持人代确认') }}</span>
+                      <span v-else-if="c.status === 'confirmed'" class="ss-chip ok">{{ $t('已确认') }}</span>
                       <span v-else-if="c.returnedAt" class="ss-chip bad" :title="c.returnNote || ''">{{ $t('被退回') }}</span>
                       <span v-else class="ss-chip warn">{{ $t('未确认') }}</span>
                       <small v-if="c.returnedAt && c.returnNote && c.status !== 'confirmed'" class="mm-dt__note">{{ c.returnNote }}</small>
+                      <small v-if="c.proxy?.note" class="mm-dt__note">{{ c.proxy.note }}</small>
+                      <span v-if="canProxy(c)" class="mm-dt__proxy">
+                        <button type="button" class="ss-link" :disabled="!!busy" :data-test="`mm-proxy-confirm-${c.personId}`" @click="proxy(c.personId, 'confirm')">{{ $t('代为确认') }}</button>
+                        <button type="button" class="ss-link" :disabled="!!busy" :data-test="`mm-proxy-skip-${c.personId}`" @click="proxy(c.personId, 'skip')">{{ $t('跳过') }}</button>
+                      </span>
                     </td>
                     <td>{{ c.confirmedAt ? fmtMs(c.confirmedAt) : '-' }}</td>
                     <td>{{ c.remindedAt ? $t('已催办 {t}', { t: fmtMs(c.remindedAt) }) : '-' }}</td>
@@ -235,9 +250,10 @@
  * 按钮按 meeting.get 返回的 my 和状态显示，越权由主进程再拦一次。
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import type { MmMeeting, MmMeetingStatus, MmProcessStage, MmTaskView } from '../../../shared/meetingMgmt/types';
+import type { MmConfirmation, MmMeeting, MmMeetingStatus, MmProcessStage, MmTaskView } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
+import { useDialog } from '../../composables/useDialog';
 import {
   MEETING_SOURCE_LABEL, MEETING_STATUS_LABEL, MEETING_STEPS, TASK_STATUS_LABEL,
   avatarOf, errorMessage, fmtClock, meetingStepIndex, mm, mmBoot, objectionLabel, onMmEvent, openLink,
@@ -253,12 +269,13 @@ import MinutesPanel from './MinutesPanel.vue';
 import PlanPanel from './PlanPanel.vue';
 
 type TabKey = 'minutes' | 'confirm' | 'transcript' | 'files' | 'plan' | 'tasks';
-type ActionKey = 'pick' | 'retry' | 'confirm' | 'approve' | 'generate' | 'none' | 'goPlan' | 'goTasks' | 'goMinutes' | 'goConfirm' | 'reprocess' | 'exportAudio';
+type ActionKey = 'pick' | 'retry' | 'confirm' | 'approve' | 'generate' | 'none' | 'goPlan' | 'goTasks' | 'goMinutes' | 'goConfirm' | 'reprocess' | 'exportAudio' | 'cancel' | 'proxy';
 
 const props = defineProps<{ meetingId: string; focus?: { tab?: string; anchor?: string; seq: number } | null }>();
 const emit = defineEmits<{ (e: 'changed'): void; (e: 'role', label: string): void }>();
 
 const notif = useNotificationStore();
+const dialog = useDialog();
 const d = ref<MmMeetingDetail | null>(null);
 const error = ref('');
 const busy = ref<ActionKey | ''>('');
@@ -296,6 +313,29 @@ const confirmHint = computed(() => {
   const c = d.value?.confirm;
   if (!c?.total) return '';
   return c.done >= c.total ? i18nT('均已确认') : i18nT('已确认 {a}/{b}', { a: c.done, b: c.total });
+});
+/** 已离职、还没确认的发言人：主持人可以代为确认或跳过 */
+function canProxy(c: MmConfirmation): boolean {
+  return !!d.value?.my.isHost && d.value.projectStatus === 'active' && m.value.status === 'pending_confirm' && c.status === 'pending' && !!d.value.names[c.personId]?.left;
+}
+const proxyNote = computed(() => {
+  const dt = d.value;
+  if (!dt?.my.isHost || dt.projectStatus !== 'active' || dt.meeting.status !== 'pending_confirm') return '';
+  const gone = dt.meeting.confirmations.filter((c) => c.status === 'pending' && dt.names[c.personId]?.left).map((c) => nameOf(c.personId));
+  return gone.length ? i18nT('{names} 已离职，确认不了本人发言：请在「发言确认」里代为确认或跳过', { names: gone.join(i18nT('、')) }) : '';
+});
+const disputeNote = computed(() => {
+  const dt = d.value;
+  const n = dt?.disputes || 0;
+  if (!n || !dt) return '';
+  if (dt.my.isHost) return i18nT('有 {n} 段被发言人标为「不是我」（纪要里标黄的段）：改发言人，或核实后点「确认就是本人」；处理完才能终审', { n });
+  return i18nT('有 {n} 段被发言人标为「不是我」，等主持人处理', { n });
+});
+/** 上次重新转写没成功（失败 / 取消 / 应用退出），已经恢复成原来的结果 */
+const restoredNote = computed(() => {
+  const p = d.value?.meeting.process;
+  if (!p?.restoredAt || d.value?.meeting.status === 'processing') return '';
+  return i18nT('上次重新转写没有完成（{why}），已保留原来的结果', { why: p.error || i18nT('未知原因') });
 });
 function segCountOf(personId: string): number {
   return m.value.segments.filter((s) => speakerPersonId(m.value, s.speakerLabel) === personId).length;
@@ -338,16 +378,22 @@ const banner = computed<Banner | null>(() => {
       return my.isHost
         ? { tone: 'warn', icon: 'ri-upload-cloud-2-line', title: i18nT('上传会议文件，开始转写和整理'), desc: i18nT('录音、录屏、文字记录都支持；优先上传录音或录屏，能按声纹自动认出发言人'), actions: act('pick', i18nT('选择文件')) }
         : wait(i18nT('等待主持人 {name} 上传会议文件', { name: host }));
-    case 'processing':
-      return { tone: 'brand', icon: 'ri-loader-4-line spin', title: i18nT('正在处理：{stage}', { stage: STAGE_LABEL[procStage.value] }), desc: i18nT('完成后自动通知每位发言人确认本人发言'), actions: [] };
+    case 'processing': {
+      const ahead = dt.queue?.ahead || 0;
+      const cancel = my.isHost && dt.can?.cancel ? act('cancel', i18nT('取消处理'), 'plain') : [];
+      if (mt.process?.queued || ahead > 0) {
+        return { tone: 'muted', icon: 'ri-time-line', title: i18nT('排队中：前面还有 {n} 场会议在处理', { n: Math.max(1, ahead) }), desc: i18nT('同一时间只处理一场会议，轮到了自动开始'), actions: cancel };
+      }
+      return { tone: 'brand', icon: 'ri-loader-4-line spin', title: i18nT('正在处理：{stage}', { stage: STAGE_LABEL[procStage.value] }), desc: i18nT('完成后自动通知每位发言人确认本人发言'), actions: cancel };
+    }
     case 'failed':
       return my.isHost
         ? { tone: 'bad', icon: 'ri-error-warning-line', title: i18nT('处理失败'), desc: mt.process?.error || '', actions: act('retry', i18nT('重试')) }
         : { tone: 'bad', icon: 'ri-error-warning-line', title: i18nT('处理失败，等待主持人 {name} 重试', { name: host }), desc: mt.process?.error || '', actions: [] };
     case 'pending_assign': {
-      const n = mt.speakers.filter((s) => !s.personId).length;
+      const n = mt.speakers.filter((s) => !s.personId && !s.kind).length;
       return my.isHost
-        ? { tone: 'warn', icon: 'ri-user-search-line', title: i18nT('有 {n} 位发言人没认出来，请先指认', { n }), desc: i18nT('试听片段后从参会人里选人；全部指认完自动进入发言确认'), actions: tab.value === 'minutes' ? [] : act('goMinutes', i18nT('去指认')) }
+        ? { tone: 'warn', icon: 'ri-user-search-line', title: i18nT('有 {n} 位发言人没认出来，请先指认', { n }), desc: i18nT('试听片段后从参会人里选人；客户、嘉宾标「外部人员」，杂音标「无效」；全部指认完自动进入发言确认'), actions: tab.value === 'minutes' ? [] : act('goMinutes', i18nT('去指认')) }
         : wait(i18nT('等待主持人 {name} 指认发言人', { name: host }));
     }
     case 'pending_confirm': {
@@ -434,9 +480,13 @@ async function runAction(key: ActionKey): Promise<void> {
   if (key === 'goConfirm') { tab.value = 'confirm'; return; }
   if (!d.value || busy.value) return;
   const id = d.value.meeting.id;
-  if (key === 'approve' && !window.confirm(i18nT('审核通过后纪要锁定，不能再改，并通知全部参会人。确定通过？'))) return;
+  const rev = d.value.my.confirmRev;
+  if (key === 'approve' && !window.confirm(d.value.meeting.minutesStale
+    ? i18nT('发言人改过后还没有重新整理纪要，决议和摘要里可能还写着原来的人。仍然审核通过？通过后纪要锁定、不能再改，并通知全部参会人。')
+    : i18nT('审核通过后纪要锁定，不能再改，并通知全部参会人。确定通过？'))) return;
   if (key === 'none' && !window.confirm(i18nT('确定无需生成任务？会议将直接结束。'))) return;
-  if (key === 'reprocess' && !window.confirm(i18nT('用当前的转写模型把这场会议重新转写一遍？发言人识别、确认状态和对纪要的修改都会清掉，处理完重新走确认。'))) return;
+  if (key === 'reprocess' && !window.confirm(i18nT('用当前的转写模型把这场会议重新转写一遍？成功后发言人识别、确认状态和对纪要的修改都会换成新结果、重新走确认；重转失败或取消会保留现在的结果。'))) return;
+  if (key === 'cancel' && !window.confirm(i18nT('取消这场会议的处理？重新转写的会保留原来的结果；第一次处理的可以之后重试或换文件。'))) return;
   busy.value = key;
   error.value = '';
   try {
@@ -448,8 +498,12 @@ async function runAction(key: ActionKey): Promise<void> {
     } else if (key === 'reprocess') {
       await mm('meeting.reprocess', { id });
       notif.success(i18nT('已开始重新转写'));
+    } else if (key === 'cancel') {
+      await mm('meeting.process.cancel', { id });
+      notif.success(i18nT('已取消处理'));
     } else if (key === 'confirm') {
-      await mm('meeting.confirm', { id });
+      // 带上页面看到的版本：主持人在这期间改过你的发言，就先刷新再确认
+      await mm('meeting.confirm', { id, ...(typeof rev === 'number' ? { rev } : {}) });
       notif.success(i18nT('已确认你的发言'));
     } else if (key === 'approve') {
       await mm('meeting.review.approve', { id });
@@ -466,6 +520,35 @@ async function runAction(key: ActionKey): Promise<void> {
   } catch (e) {
     error.value = errorMessage(e);
     notif.error(errorMessage(e));
+    // 主持人刚改过我的发言（版本对不上）：直接刷新，让人看到最新内容再确认（刷新会清掉错误提示，刷完再放回去）
+    if (key === 'confirm') { const msg = errorMessage(e); void refresh().then(() => { error.value = msg; }); }
+  } finally {
+    busy.value = '';
+  }
+}
+
+/** 主持人替已离职的发言人代为确认 / 跳过 */
+async function proxy(personId: string, mode: 'confirm' | 'skip'): Promise<void> {
+  if (!d.value || busy.value) return;
+  const name = nameOf(personId);
+  // 不能用 window.prompt：Electron 里会直接抛 "prompt() is not supported"（按钮点了没反应）
+  const note = await dialog.prompt({
+    title: mode === 'skip' ? i18nT('跳过确认') : i18nT('代为确认'),
+    message: mode === 'skip'
+      ? i18nT('跳过 {name} 的确认（已离职）？可以写一句原因（可不填）：', { name })
+      : i18nT('代 {name}（已离职）确认发言？请先核对过他的发言。可以写一句说明（可不填）：', { name }),
+    confirmLabel: mode === 'skip' ? i18nT('跳过') : i18nT('代为确认'),
+  });
+  if (note === null) return;
+  busy.value = 'proxy';
+  error.value = '';
+  try {
+    await mm('meeting.confirm.proxy', { id: d.value.meeting.id, personId, mode, note: note.trim() });
+    notif.success(mode === 'skip' ? i18nT('已跳过 {name}', { name }) : i18nT('已代 {name} 确认', { name }));
+    await refresh();
+    emit('changed');
+  } catch (e) {
+    error.value = errorMessage(e);
   } finally {
     busy.value = '';
   }
@@ -578,6 +661,8 @@ defineExpose({ refresh });
 .mm-dt__empty { margin: 0; padding: 12px 14px; border-radius: var(--radius-4); background: var(--color-bg-hover); color: var(--color-text-secondary); font-size: 12.5px; }
 .mm-dt__sub { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: var(--font-size-md); }
 .mm-dt__note { display: block; margin-top: 2px; color: var(--color-danger); font-size: 11px; white-space: normal; }
+.mm-dt__left { margin-inline-start: 6px; }
+.mm-dt__proxy { display: inline-flex; gap: 10px; margin-inline-start: 8px; }
 
 .mm-person { display: inline-flex; align-items: center; gap: 8px; }
 .mm-av { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--color-on-accent); font-size: var(--font-size-md); font-weight: 700; flex: 0 0 auto; }

@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { t as i18nT } from '@totalclaw/i18n';
-import type { MmMeeting } from '../../../../shared/meetingMgmt/types';
+import { MM_ENROLL_CONFLICT_SIM, type MmMeeting, type MmVoiceprint, type MmVoiceprintQuality } from '../../../../shared/meetingMgmt/types';
 import { classifyMeetingFile, concatWav16k, convertToWav16k, pcmFrameDb, readPcmRange, readWavInfo, SAMPLE_RATE, writeWav16k } from './audio';
 import { adaptiveThreshold, speechMask } from './slice';
 import { autoParallelism, pipelineConfig, resolveMeetingRuntime, type MeetingRuntime } from './runtime';
@@ -44,12 +44,34 @@ function percentile(values: ArrayLike<number>, p: number): number {
   return a[Math.min(a.length - 1, Math.max(0, Math.round((a.length - 1) * p)))]!;
 }
 
+/**
+ * 采集闸门：新录的声纹和别人已有的声纹几乎一样（余弦 ≥ MM_ENROLL_CONFLICT_SIM）→ 多半录成了别人
+ * （管理员代采选错了人、拿错了录音、两个人共用一段录音）。同一个人两次录音一般在 0.7~0.85，不同的人在同一间屋子里最高 0.53 左右。
+ * 两个模型都有就用 ERes2NetV2（vector2），否则用 CAM++（vector）；同一空间里比。返回最像的那个人，没有冲突返回 null。
+ */
+export function enrollConflict(
+  cand: { vector?: number[]; vector2?: number[] },
+  others: Array<Pick<MmVoiceprint, 'personId' | 'vector' | 'vector2'>>,
+  limit = MM_ENROLL_CONFLICT_SIM,
+): { personId: string; score: number } | null {
+  let best: { personId: string; score: number } | null = null;
+  const ok = (v?: number[]): v is number[] => Array.isArray(v) && v.length > 0 && v.every(Number.isFinite);
+  for (const o of others) {
+    const space = ok(cand.vector2) && ok(o.vector2) && cand.vector2.length === o.vector2.length ? 'vector2'
+      : ok(cand.vector) && ok(o.vector) && cand.vector.length === o.vector.length ? 'vector' : null;
+    if (!space) continue;
+    const score = cosineSim(cand[space]!, o[space]!);
+    if (score >= limit && (!best || score > best.score)) best = { personId: o.personId, score };
+  }
+  return best;
+}
+
 /** 声纹采集：任意格式的 10~15 秒录音 → 质量校验 → CAM++ 向量 */
 /**
  * 采集声纹：两个声纹模型都装了就两个都算（vector = CAM++，vector2 = ERes2NetV2），以后哪种比对都能用；
  * 只装了一个就只有那一个（没有 CAM++ 时 vector 为空数组）。
  */
-export async function enrollVoiceprint(audioPath: string): Promise<{ ok: true; vector: number[]; vector2?: number[]; seconds: number } | { ok: false; reason: string }> {
+export async function enrollVoiceprint(audioPath: string): Promise<{ ok: true; vector: number[]; vector2?: number[]; seconds: number; quality: MmVoiceprintQuality } | { ok: false; reason: string }> {
   if (!audioPath || !existsSync(audioPath)) return { ok: false, reason: i18nT('录音文件不存在，请重新录制') };
   let rt: MeetingRuntime;
   try { rt = await resolveMeetingRuntime(); } catch { return { ok: false, reason: i18nT('本机语音组件不可用') }; }
@@ -60,7 +82,8 @@ export async function enrollVoiceprint(audioPath: string): Promise<{ ok: true; v
   try {
     const wav = join(dir, 'in.wav');
     try {
-      await convertToWav16k(rt.ffmpeg, audioPath, wav, i18nT('录音'));
+      // 采集声纹不自动放大小声录音：「声音太小」这道闸要看真实电平（放大后过闸、质量记录也失真 —— 2026-12-01 独立审查）
+      await convertToWav16k(rt.ffmpeg, audioPath, wav, i18nT('录音'), undefined, { boostQuiet: false });
     } catch (e: any) {
       return { ok: false, reason: String(e?.message || i18nT('录音解码失败，请重新录制')) };
     }
@@ -108,11 +131,17 @@ export async function enrollVoiceprint(audioPath: string): Promise<{ ok: true; v
     // 前后两半像不像同一个人：有 CAM++ 用 CAM++（门槛按它定的），只有 ERes2NetV2 时用它（两个模型余弦尺度相近）
     const halfA = okLen(vec) ? outs[1]?.emb : outs[1]?.emb2;
     const halfB = okLen(vec) ? outs[2]?.emb : outs[2]?.emb2;
-    if (outs.length === 3 && halfA && halfB && cosineSim(halfA, halfB) < ENROLL_MIN_HALF_SIM) {
+    const halfSim = outs.length === 3 && halfA && halfB ? cosineSim(halfA, halfB) : undefined;
+    if (halfSim !== undefined && halfSim < ENROLL_MIN_HALF_SIM) {
       return { ok: false, reason: i18nT('录音里像是有不止一个人在说话或噪声很大，请单独录本人的声音') };
     }
     const unitOf = (v: number[]) => { const n = Math.sqrt(v.reduce((s, x) => s + x * x, 0)); return v.map(x => x / (n || 1)); };
-    return { ok: true, vector: okLen(vec) ? unitOf(vec) : [], ...(okLen(vec2) ? { vector2: unitOf(vec2) } : {}), seconds };
+    const r1 = (x: number) => Math.round(x * 10) / 10;
+    const quality: MmVoiceprintQuality = {
+      speechSec: r1(speechSec), snrDb: r1(level - floor), levelDb: r1(level),
+      ...(halfSim !== undefined ? { halfSim: Math.round(halfSim * 100) / 100 } : {}),
+    };
+    return { ok: true, vector: okLen(vec) ? unitOf(vec) : [], ...(okLen(vec2) ? { vector2: unitOf(vec2) } : {}), seconds, quality };
   } finally {
     try { rmSync(dir, { recursive: true, force: true }); } catch { /* */ }
   }

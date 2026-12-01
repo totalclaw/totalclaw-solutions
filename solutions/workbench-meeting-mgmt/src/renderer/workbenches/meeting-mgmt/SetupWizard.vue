@@ -72,6 +72,18 @@
                   </button>
                 </li>
                 <li>
+                  <div><strong>{{ $t('重叠说话检测模型') }}</strong><small>{{ $t('可选，1.5 MB：两人同时说话时分开认人；不装也能正常处理') }}</small></div>
+                  <template v-if="st.models.overlap">
+                    <span class="ss-chip ok" data-test="mm-setup-ovl-ok">{{ $t('已下载') }}</span>
+                    <button type="button" class="ss-btn sm" :disabled="!!installing" data-test="mm-setup-ovl-reinstall" @click="install(overlapId, true)">
+                      <i :class="installing === overlapId ? 'ri-loader-4-line spin' : 'ri-refresh-line'"></i>{{ $t('重新下载') }}
+                    </button>
+                  </template>
+                  <button v-else type="button" class="ss-btn sm" :disabled="!!installing" data-test="mm-setup-ovl-install" @click="install(overlapId)">
+                    <i :class="installing === overlapId ? 'ri-loader-4-line spin' : 'ri-download-2-line'"></i>{{ $t('下载') }}
+                  </button>
+                </li>
+                <li>
                   <div><strong>{{ $t('本机语音运行组件') }}</strong><small>{{ $t('随应用自带的 Python 和 ffmpeg') }}</small></div>
                   <span class="ss-chip" :class="st.models.python && st.models.ffmpeg ? 'ok' : 'bad'">{{ st.models.python && st.models.ffmpeg ? $t('正常') : $t('缺失') }}</span>
                 </li>
@@ -286,8 +298,8 @@ interface SetupStatus {
   mobile: MmMobileStatus;
   voiceprints: { collected: number; total: number };
   hardware: { cpu: string; cores: number; memGb: number; arch: string; platform: string; appleSilicon: boolean; freeDiskGb: number | null };
-  models: { python: boolean; ffmpeg: boolean; asrModel: string | null; senseVoice?: boolean; fireRed?: boolean; speaker: boolean; asrReady: boolean };
-  recommend: { engine: 'firered' | 'sensevoice'; installIds: string[]; sizeMb: number; estMinPerHour: number; workers: number; downgradeReason?: 'memory' | 'cores' | 'disk'; tier: 'good' | 'ok' | 'weak'; speakerInstallId: string };
+  models: { python: boolean; ffmpeg: boolean; asrModel: string | null; senseVoice?: boolean; fireRed?: boolean; speaker: boolean; overlap?: boolean; asrReady: boolean };
+  recommend: { engine: 'firered' | 'sensevoice'; installIds: string[]; sizeMb: number; estMinPerHour: number; workers: number; downgradeReason?: 'memory' | 'cores' | 'disk'; tier: 'good' | 'ok' | 'weak'; speakerInstallId: string; overlapInstallId?: string };
   asr?: { mode: 'local' | 'agent' | 'cloud'; cloud: { hasKey: boolean } | null };
   modelDownload?: MmModelDownloadState;
 }
@@ -467,14 +479,16 @@ watch(cur, (k) => {
 const pyExt = () => (window as any).electronAPI?.pyExt;
 let unsubProgress: (() => void) | null = null;
 let unsubMm: (() => void) | null = null;
+const overlapId = computed(() => st.value?.recommend.overlapInstallId || 'speaker-overlap-seg3');
+/** 本页管的两个模型（声纹、重叠检测）谁在下载 / 排队；转写模型的进度由 AsrModelPicker 自己显示 */
 function applySpeakerDownload(dl: MmModelDownloadState | undefined): void {
   if (!dl) return;
-  const spkId = st.value?.recommend.speakerInstallId || 'speaker-campplus';
-  const active = dl.activeId === spkId || (dl.queue || []).includes(spkId) ? spkId : '';
+  const ids = [st.value?.recommend.speakerInstallId || 'speaker-campplus', overlapId.value];
+  const active = ids.find((id) => dl.activeId === id) || ids.find((id) => (dl.queue || []).includes(id)) || '';
   const wasActive = !!installing.value;
   installing.value = active;
   if (active) {
-    installLine.value = dl.activeId === spkId ? (dl.line || i18nT('正在下载…')) : i18nT('已排队，等待前一个模型完成…');
+    installLine.value = dl.activeId === active ? (dl.line || i18nT('正在下载…')) : i18nT('已排队，等待前一个模型完成…');
     error.value = '';
   } else if (wasActive) {
     if (dl.error) { error.value = dl.error; installLine.value = ''; }

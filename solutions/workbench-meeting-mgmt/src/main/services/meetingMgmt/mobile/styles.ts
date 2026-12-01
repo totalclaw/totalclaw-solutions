@@ -101,6 +101,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .segedit{margin-left:auto;display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--pri) 45%,var(--line));background:color-mix(in srgb,var(--pri) 8%,#fff);color:var(--pri);font-size:12.5px;font-weight:600;cursor:pointer}
 .seg .txt{font-size:14.5px;white-space:pre-wrap;word-break:break-word}
 .seg .orig{margin-top:4px;font-size:12px;color:var(--ink3)}
+.seg .segops{display:flex;flex-wrap:wrap;gap:14px;margin-top:6px}
+.seg.ignored .txt{color:var(--ink3);font-size:13px;text-decoration:line-through}
+.seg.disputed{border-color:var(--warn);box-shadow:0 0 0 2px var(--warnSoft)}
 .seg-ctx{margin:10px 0 4px}
 .ctx-toggle{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:#f7f8fb;color:var(--ink2);font-size:12px;font-weight:500;cursor:pointer}
 .ctx-toggle[aria-expanded=true]{border-color:var(--priLine);background:var(--priSoft);color:var(--pri)}

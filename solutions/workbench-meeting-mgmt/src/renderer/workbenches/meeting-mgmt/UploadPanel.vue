@@ -21,7 +21,15 @@
 
     <!-- 处理中 -->
     <template v-else-if="m.status === 'processing'">
-      <div class="mm-up__proc">
+      <div v-if="queued" class="mm-up__proc" data-test="mm-process-queued">
+        <p class="mm-up__line">
+          <b><i class="ri-time-line"></i> {{ $t('排队中：前面还有 {n} 场会议在处理', { n: Math.max(1, detail.queue?.ahead || 0) }) }}</b>
+          <span class="mm-grow"></span>
+          <button v-if="canCancel" type="button" class="ss-btn sm" :disabled="busy" data-test="mm-process-cancel" @click="cancel"><i class="ri-close-circle-line"></i>{{ $t('取消处理') }}</button>
+        </p>
+        <small class="ss-muted">{{ $t('为了不把电脑拖慢，同一时间只处理一场会议；前面的处理完会自动开始这一场，不用守着。') }}</small>
+      </div>
+      <div v-else class="mm-up__proc">
         <ol class="mm-up__stages">
           <li v-for="(s, i) in stages" :key="s" :class="{ done: i < stageIdx, cur: i === stageIdx }">
             <i :class="i < stageIdx ? 'ri-checkbox-circle-fill' : i === stageIdx ? 'ri-loader-4-line spin' : 'ri-checkbox-blank-circle-line'"></i>{{ STAGE_LABEL[s] }}
@@ -33,6 +41,7 @@
           <span v-if="proc.text" class="ss-muted">{{ proc.text }}</span>
           <span class="mm-grow"></span>
           <span v-if="startedAt" class="ss-muted">{{ $t('已用时 {t}', { t: fmtElapsed(now - startedAt) }) }}</span>
+          <button v-if="canCancel" type="button" class="ss-btn sm" :disabled="busy" data-test="mm-process-cancel" @click="cancel"><i class="ri-close-circle-line"></i>{{ $t('取消处理') }}</button>
         </p>
         <p v-if="stalled" class="ss-note warn" data-test="mm-process-stalled">
           <i class="ri-hourglass-line"></i>
@@ -48,7 +57,8 @@
     <template v-else-if="m.status === 'failed'">
       <p class="ss-note danger" data-test="mm-process-failed">
         <i class="ri-error-warning-line"></i>
-        <span>{{ $t('处理失败（{stage}）：{error}', { stage: STAGE_LABEL[m.process?.stage || 'extract'], error: m.process?.error || $t('未知原因') }) }}</span>
+        <span v-if="m.process?.cancelled">{{ $t('已取消处理，可以重试或换文件重新上传') }}</span>
+        <span v-else>{{ $t('处理失败（{stage}）：{error}', { stage: STAGE_LABEL[m.process?.stage || 'extract'], error: m.process?.error || $t('未知原因') }) }}</span>
       </p>
       <div class="ss-actions">
         <button v-if="detail.my.isHost" type="button" class="ss-btn primary" :disabled="busy" data-test="mm-retry" @click="retry">
@@ -106,6 +116,25 @@ const startedAt = computed(() => m.value.process?.startedAt || 0);
 const lastAt = computed(() => Math.max(lastProgressAt(m.value.process, props.live?.at) || 0, props.waitFrom || 0));
 const stalled = computed(() => !!lastAt.value && props.now - lastAt.value > PROCESS_STALL_MS);
 const stalledMinutes = computed(() => Math.floor((props.now - lastAt.value) / 60_000));
+const queued = computed(() => !!m.value.process?.queued);
+const canCancel = computed(() => !!props.detail.my.isHost && !!props.detail.can?.cancel);
+
+/** 取消处理：重新转写的保留原结果；第一次处理的变成「处理失败（已取消）」，可重试或换文件 */
+async function cancel(): Promise<void> {
+  if (busy.value) return;
+  if (!window.confirm(i18nT('取消这场会议的处理？重新转写的会保留原来的结果；第一次处理的可以之后重试或换文件。'))) return;
+  busy.value = true;
+  error.value = '';
+  try {
+    await mm('meeting.process.cancel', { id: m.value.id });
+    notif.success(i18nT('已取消处理'));
+    emit('changed');
+  } catch (e) {
+    error.value = errorMessage(e);
+  } finally {
+    busy.value = false;
+  }
+}
 
 async function pick(): Promise<void> {
   if (busy.value) return;
@@ -152,6 +181,7 @@ async function retry(): Promise<void> {
 .mm-up__bar { height: 8px; border-radius: 4px; background: var(--color-bg-hover); overflow: hidden; }
 .mm-up__bar i { display: block; height: 100%; background: var(--color-brand); border-radius: 4px; transition: width .3s; }
 .mm-up__line { margin: 0; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: var(--font-size-md); }
+.mm-up__line .ss-btn { align-self: center; }
 .mm-grow { flex: 1; }
 .spin { animation: mm-spin 1s linear infinite; }
 @keyframes mm-spin { to { transform: rotate(360deg); } }

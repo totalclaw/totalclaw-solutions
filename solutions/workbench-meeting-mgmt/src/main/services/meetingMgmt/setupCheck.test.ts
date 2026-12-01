@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { detectHardware, downloadMeetingModelFromCdn, estimateMinPerHour, recommendAsr, verifyMeetingModelIntegrity, type HardwareInfo } from './setupCheck';
+import { ALLOWED_MEETING_MODEL_IDS, OVERLAP_INSTALL_ID, detectHardware, downloadMeetingModelFromCdn, estimateMinPerHour, recommendAsr, verifyMeetingModelIntegrity, type HardwareInfo } from './setupCheck';
 
 const hw = (o: Partial<HardwareInfo>): HardwareInfo => ({ cpu: 'x', cores: 18, memGb: 24, arch: 'arm64', platform: 'darwin', appleSilicon: true, freeDiskGb: 200, ...o });
 
@@ -43,7 +43,10 @@ describe('detectHardware', () => {
     expect(h.cores).toBeGreaterThan(0);
     expect(h.memGb).toBeGreaterThan(0);
     expect(h.freeDiskGb === null || h.freeDiskGb > 0).toBe(true);
-    expect(detectHardware('/definitely/not/here').freeDiskGb).toBeNull();
+    // 模型目录还没建时（第一次下载前）按它所在磁盘算：原来直接给 null，推荐模型时就不看磁盘空间了
+    const missing = detectHardware(join(process.cwd(), 'definitely', 'not', 'here')).freeDiskGb;
+    expect(missing === null || missing > 0).toBe(true);
+    expect(missing === null).toBe(h.freeDiskGb === null);
   });
 });
 
@@ -85,7 +88,9 @@ describe('downloadMeetingModelFromCdn', () => {
       expect(r2.ok).toBe(true);
       expect(ranges).toHaveLength(1);
 
-      // force: true：即使目标文件同字节数已存在且留有坏 .part，也必须清空 .part 从头重新下载覆盖
+      // force: true：目标文件同字节数但内容坏、且留有坏 .part —— 必须重新下载覆盖。
+      // 2026-12-01 起重新下载也保留 .part 续传（1.2GB 模型断在 900MB 时不白下）：先按 .part 续传（bytes=5-），
+      // 整体 SHA-256 不过就丢掉 .part 从头下（null）；最终文件正确
       writeFileSync(join(dir, 'model.int8.onnx'), Buffer.from('XXXXXXXXXXXXXXXXXXXX'));
       writeFileSync(join(dir, 'model.int8.onnx.part'), Buffer.from('stale'));
       const r3 = await downloadMeetingModelFromCdn('asr-meeting-sensevoice', {
@@ -95,8 +100,9 @@ describe('downloadMeetingModelFromCdn', () => {
         targetOverride: { destDir: dir, label: 'SenseVoice', files: [{ file: 'model.int8.onnx', sha256: sha, bytes: payload.length }] },
       });
       expect(r3.ok).toBe(true);
-      expect(ranges).toEqual(['bytes=10-', null]);
+      expect(ranges).toEqual(['bytes=10-', 'bytes=5-', null]);
       expect(readFileSync(join(dir, 'model.int8.onnx')).equals(payload)).toBe(true);
+      expect(existsSync(join(dir, 'model.int8.onnx.part'))).toBe(false);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -191,5 +197,12 @@ describe('downloadMeetingModelFromCdn', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('重叠说话检测模型走 CDN 一键下载', () => {
+  it('在下载白名单里，id 与安装器、CDN 目录名一致', () => {
+    expect(OVERLAP_INSTALL_ID).toBe('speaker-overlap-seg3');
+    expect(ALLOWED_MEETING_MODEL_IDS.has(OVERLAP_INSTALL_ID)).toBe(true);
   });
 });

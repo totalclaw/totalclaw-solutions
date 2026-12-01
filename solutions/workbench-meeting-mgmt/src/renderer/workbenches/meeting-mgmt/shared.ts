@@ -187,6 +187,8 @@ export const TODO_TYPE_LABEL: Record<MmTodoType, string> = {
   arbitrate: i18nT('待裁决'),
   review_report: i18nT('报告审核'),
   retry_process: i18nT('处理失败'),
+  resolve_dispute: i18nT('发言人说不是本人'),
+  proxy_confirm: i18nT('离职人员待确认'),
 };
 
 /** 待办卡片右侧按钮文字（原型：去裁决 / 查看任务 / 确认发言 / 去终审 / 确认方案） */
@@ -204,6 +206,8 @@ export const TODO_ACTION_LABEL: Record<MmTodoType, string> = {
   arbitrate: i18nT('去裁决'),
   review_report: i18nT('去审核'),
   retry_process: i18nT('去重试'),
+  resolve_dispute: i18nT('去处理'),
+  proxy_confirm: i18nT('去代确认'),
 };
 
 export const NOTICE_TYPE_LABEL: Record<MmNoticeType, string> = {
@@ -225,6 +229,7 @@ export const NOTICE_TYPE_LABEL: Record<MmNoticeType, string> = {
   project_archived: i18nT('项目已归档'),
   task_done: i18nT('任务已完成'),
   task_progress: i18nT('进度更新'),
+  speech_dispute: i18nT('发言人说不是本人'),
 };
 
 // ── 格式 ─────────────────────────────────────────────

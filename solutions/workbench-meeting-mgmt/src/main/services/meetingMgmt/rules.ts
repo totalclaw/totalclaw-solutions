@@ -11,7 +11,7 @@
  */
 import { t as i18nT } from '@totalclaw/i18n';
 import type {
-  MmCloseCheckItem, MmDecision, MmDept, MmMeeting, MmMeetingFile, MmMeetingStatus, MmObjection, MmOrg, MmPerson, MmPlan, MmPlanItem,
+  MmCloseCheckItem, MmDecision, MmDept, MmMeeting, MmMeetingBackup, MmMeetingFile, MmMeetingStatus, MmObjection, MmOrg, MmPerson, MmPlan, MmPlanItem,
   MmProject, MmSegment, MmSpeakerSlot, MmTask, MmTaskStatus, MmTopic,
 } from '../../../shared/meetingMgmt/types';
 
@@ -295,9 +295,13 @@ export function startProcessing(m: MmMeeting, actor: string, now: number, opts: 
     if (!opts.files?.length) fail(i18nT('请选择要上传的会议文件'));
     m.files = opts.files;
   }
+  // 重新转写：先把现在的结果存一份，重转失败 / 取消 / 中断时原样恢复（不能让一次失败的重转把已确认的纪要清空）
+  if (opts.reprocess && m.status !== 'failed') m.reprocessBackup = backupOf(m);
+  else delete m.reprocessBackup;
   m.status = 'processing';
   m.process = { stage: 'extract', progress: 0, startedAt: now, log: [{ at: now, text: opts.reprocess ? i18nT('重新转写（用当前的转写模型）') : opts.retry ? i18nT('重新开始处理') : i18nT('开始处理') }] };
   m.reviewStartedAt = undefined;
+  m.minutesStale = undefined;
   m.speakers = [];
   m.segments = [];
   m.topics = [];
@@ -306,16 +310,63 @@ export function startProcessing(m: MmMeeting, actor: string, now: number, opts: 
   m.confirmations = [];
 }
 
-export function failProcessing(m: MmMeeting, error: string, now: number, detail?: string): void {
+/** 重转前的纪要快照（深拷贝，之后改 m 不影响它） */
+function backupOf(m: MmMeeting): MmMeetingBackup {
+  return structuredClone({
+    status: m.status, speakers: m.speakers, segments: m.segments, topics: m.topics, decisions: m.decisions, summaryLines: m.summaryLines,
+    confirmations: m.confirmations, attendeeIds: m.attendeeIds, reviewStartedAt: m.reviewStartedAt, durationSec: m.durationSec,
+    voiceprintThreshold: m.voiceprintThreshold, labelSeq: m.labelSeq, minutesStale: m.minutesStale,
+  });
+}
+
+/** 把重转前的结果放回去；试听片段可能已被这次重转覆盖，路径清掉、要听时重新截 */
+function restoreBackup(m: MmMeeting, b: MmMeetingBackup): void {
+  m.status = b.status;
+  m.speakers = (b.speakers || []).map((x) => ({ ...x, clipPath: undefined }));
+  m.segments = b.segments || [];
+  m.topics = b.topics || [];
+  m.decisions = b.decisions || [];
+  m.summaryLines = b.summaryLines || [];
+  m.confirmations = b.confirmations || [];
+  m.attendeeIds = b.attendeeIds || m.attendeeIds;
+  m.reviewStartedAt = b.reviewStartedAt;
+  m.durationSec = b.durationSec;
+  m.voiceprintThreshold = b.voiceprintThreshold;
+  m.labelSeq = b.labelSeq;
+  m.minutesStale = b.minutesStale;
+}
+
+/**
+ * 处理失败（或被取消 / 被应用退出打断）：
+ *   - 是重新转写、存过重转前的结果 → 原样恢复，记下失败原因（不让一次失败的重转毁掉已有纪要）；
+ *   - 否则 → 处理失败，等主持人重试 / 换文件。
+ */
+export function failProcessing(m: MmMeeting, error: string, now: number, detail?: string, opts: { cancelled?: boolean } = {}): void {
   if (m.status !== 'processing') return;
-  m.status = 'failed';
   const p = m.process || { stage: 'extract', progress: 0, log: [] };
   const entries = [{ at: now, text: error }];
   const extra = typeof detail === 'string' ? detail.trim() : '';
   if (extra && extra !== error.trim()) {
     entries.push({ at: now, text: i18nT('诊断详情：{p0}', { p0: extra.slice(0, 800) }) });
   }
-  m.process = { ...p, error, finishedAt: now, log: [...(p.log || []), ...entries].slice(-200) };
+  const b = m.reprocessBackup;
+  delete m.reprocessBackup;
+  const flags = { queued: undefined, ...(opts.cancelled ? { cancelled: true } : {}) };
+  if (b) {
+    restoreBackup(m, b);
+    entries.push({ at: now, text: i18nT('重新转写没有完成，已恢复成重转前的结果') });
+    m.process = { ...p, ...flags, error, finishedAt: now, restoredAt: now, log: [...(p.log || []), ...entries].slice(-200) };
+    return;
+  }
+  m.status = 'failed';
+  m.process = { ...p, ...flags, error, finishedAt: now, log: [...(p.log || []), ...entries].slice(-200) };
+}
+
+/** 主持人取消正在跑（或排队）的处理：重转的恢复原结果，第一次处理的标「处理失败（已取消）」可重试 / 换文件 */
+export function cancelProcessing(m: MmMeeting, actor: string, now: number): void {
+  assertHost(m, actor, i18nT('取消处理'));
+  if (m.status !== 'processing') fail(i18nT('会议当前不在处理中'));
+  failProcessing(m, i18nT('已取消处理'), now, undefined, { cancelled: true });
 }
 
 export interface PipelineOutput {
@@ -327,11 +378,70 @@ export interface PipelineOutput {
   durationSec?: number;
 }
 
-/** 本场会议的发言人：识别 / 指认到的员工（去重，按首次出现排序） */
+/** 本场会议的发言人：识别 / 指认到的员工（去重，按首次出现排序）；外部人员、杂音不算 */
 export function speakerPersonIds(m: MmMeeting): string[] {
   const out: string[] = [];
-  for (const s of m.speakers) if (s.personId && !out.includes(s.personId)) out.push(s.personId);
+  for (const s of m.speakers) if (s.personId && !s.kind && !out.includes(s.personId)) out.push(s.personId);
   return out;
+}
+
+/** 发言人认定了：是员工，或主持人标成了外部人员 / 无效杂音（这两种不用确认、不挡流程） */
+export function isSlotResolved(s: MmSpeakerSlot): boolean {
+  return !!s.personId || s.kind === 'external' || s.kind === 'ignored';
+}
+
+/** 外部人员称呼：去首尾空白、合并空格，1~40 个字 */
+export function normalizeExternalName(raw: unknown): string {
+  const v = String(raw ?? '').replace(/\s+/g, ' ').trim();
+  if (!v) fail(i18nT('请填写外部人员的称呼，例如「客户 王总」'));
+  if (Array.from(v).length > 40) fail(i18nT('称呼最多 40 个字'));
+  return v;
+}
+
+/**
+ * 新开一个发言人标签：编号取这场会议出现过的最大编号 + 1（包括已经没有发言、被收掉的标签，
+ * 以及段落上记的识别时标签）—— 不重用旧编号，免得试听片段、「识别时是 S3」这类记录串到别人身上。
+ */
+export function nextSpeakerLabel(m: MmMeeting): string {
+  let max = m.labelSeq ?? 0;
+  const see = (l?: string): void => { const x = /^S(\d+)$/.exec(l || ''); if (x) max = Math.max(max, Number(x[1])); };
+  for (const s of m.speakers) see(s.label);
+  for (const g of m.segments) { see(g.speakerLabel); see(g.originalSpeakerLabel); }
+  max += 1;
+  m.labelSeq = max;
+  return `S${max}`;
+}
+
+function maxLabelNo(m: MmMeeting): number {
+  let max = m.labelSeq ?? 0;
+  for (const s of m.speakers) { const x = /^S(\d+)$/.exec(s.label); if (x) max = Math.max(max, Number(x[1])); }
+  return max;
+}
+
+/** 主持人改过这些人的发言（改发言人 / 改文字）：他们的确认版本加 1，已打开的页面再确认会被拦下要求刷新 */
+function bumpRev(m: MmMeeting, personIds: Array<string | undefined>): void {
+  for (const c of m.confirmations) {
+    if (!personIds.includes(c.personId)) continue;
+    c.rev = Math.max(c.rev ?? 0, m.confirmRevSeq ?? 0) + 1;
+    m.confirmRevSeq = c.rev;
+  }
+}
+
+/** 某个发言人标签现在归谁：员工 id / 外部人员称呼 / 杂音 */
+export interface SlotWho { personId?: string; externalName?: string; ignored?: boolean }
+export function slotWho(s: MmSpeakerSlot | undefined): SlotWho {
+  if (!s) return {};
+  if (s.kind === 'ignored') return { ignored: true };
+  if (s.kind === 'external') return { externalName: s.externalName || s.label };
+  return s.personId ? { personId: s.personId } : {};
+}
+
+/** 发言人改动的结果：要通知确认的人；这次失去了全部发言的员工（声纹样本要删、纪要里的名字可以换）；改之前 / 之后是谁 */
+export interface SpeakerChange {
+  pending: string[];
+  lost: string[];
+  from: SlotWho;
+  to: SlotWho;
 }
 
 /** 某人在本场会议里的发言人标签 */
@@ -351,7 +461,7 @@ function syncConfirmations(m: MmMeeting, before: Map<string, string>): string[] 
     const same = prev && before.get(pid) === labelsOf(m, pid).sort().join('|');
     if (prev && same) return prev;
     pending.push(pid);
-    return { personId: pid, status: 'pending' as const };
+    return { personId: pid, status: 'pending' as const, ...(prev?.rev ? { rev: prev.rev } : {}) };
   });
   m.confirmations = next;
   return pending;
@@ -370,9 +480,9 @@ function stampRequested(m: MmMeeting, personIds: string[], now: number): void {
 
 const pendingIds = (m: MmMeeting): string[] => m.confirmations.filter((c) => c.status === 'pending').map((c) => c.personId);
 
-/** 有未识别的发言人 → 待指认；否则有发言人 → 待确认；一个发言人都没有 → 直接待终审 */
+/** 有没认定的发言人 → 待指认；否则有发言人 → 待确认；一个员工发言人都没有（全是外部人员 / 杂音）→ 直接待终审 */
 function settleAfterSpeakers(m: MmMeeting, now: number): void {
-  if (m.speakers.some((s) => !s.personId)) { m.status = 'pending_assign'; return; }
+  if (m.speakers.some((s) => !isSlotResolved(s))) { m.status = 'pending_assign'; return; }
   if (m.confirmations.length && m.confirmations.some((c) => c.status === 'pending')) { m.status = 'pending_confirm'; return; }
   m.status = 'pending_review';
   m.reviewStartedAt = now;
@@ -382,8 +492,18 @@ function settleAfterSpeakers(m: MmMeeting, now: number): void {
  * 流水线跑完：写入结果，进入待指认 / 待确认（/ 待终审）。
  * 返回进入「未确认」的发言人（要通知他们确认）。
  */
-export function applyPipelineResult(m: MmMeeting, r: PipelineOutput, now: number): { pending: string[] } {
+export function applyPipelineResult(m: MmMeeting, r: PipelineOutput, now: number, opts: { threshold?: number } = {}): { pending: string[] } {
   if (m.status !== 'processing') fail(i18nT('会议已不在处理中，结果作废'));
+  // 重转成功：重转前的结果不要了；编号从这次结果和以前用过的最大编号往后排
+  const prevSeq = m.reprocessBackup ? Math.max(m.labelSeq ?? 0, maxLabelNo({ ...m, speakers: m.reprocessBackup.speakers || [] })) : (m.labelSeq ?? 0);
+  // 删备份之前记下：这是不是一次重转、以前发过的确认版本号最大是多少（下面给新确认编号要用）
+  const wasReprocess = !!m.reprocessBackup;
+  const prevRevMax = Math.max(m.confirmRevSeq ?? 0, ...((m.reprocessBackup?.confirmations as Array<{ rev?: number }> | undefined) || []).map((c) => Number(c?.rev) || 0));
+  delete m.reprocessBackup;
+  m.minutesStale = undefined;
+  // 新纪要是 AI 重新生成的：手改标记清掉（开始处理时不清 —— 重转失败恢复旧结果时标记还在）
+  m.minutesHandEdited = undefined;
+  if (typeof opts.threshold === 'number') m.voiceprintThreshold = opts.threshold;
   m.segments = Array.isArray(r.segments) ? r.segments : [];
   // 只保留真有发言的标签
   const used = new Set(m.segments.map((s) => s.speakerLabel));
@@ -393,12 +513,20 @@ export function applyPipelineResult(m: MmMeeting, r: PipelineOutput, now: number
   m.decisions = Array.isArray(r.decisions) ? r.decisions : [];
   m.summaryLines = Array.isArray(r.summaryLines) ? r.summaryLines.map(String).slice(0, 3) : [];
   if (typeof r.durationSec === 'number') m.durationSec = r.durationSec;
+  m.labelSeq = Math.max(prevSeq, maxLabelNo(m));
   const p = m.process || { stage: 'done' as const, progress: 100, log: [] };
-  m.process = { ...p, stage: 'done', progress: 100, finishedAt: now, error: undefined, log: [...(p.log || []), { at: now, text: i18nT('处理完成') }].slice(-200) };
+  m.process = { ...p, stage: 'done', progress: 100, finishedAt: now, error: undefined, queued: undefined, restoredAt: undefined, cancelled: undefined, log: [...(p.log || []), { at: now, text: i18nT('处理完成') }].slice(-200) };
   // 识别到的发言人自动算参会人
   for (const pid of speakerPersonIds(m)) if (!m.attendeeIds.includes(pid)) m.attendeeIds.push(pid);
   m.confirmations = [];
   syncConfirmations(m, new Map());
+  // 新结果的确认版本号比以前发过的都大：转写前打开、还没刷新的确认页（带着旧版本号）确认不了没看过的新内容
+  // （以前重转后版本号回到 0，和旧页面一样，旧页面点「确认」也能过 —— 2026-12-01 独立审查）
+  if (prevRevMax > 0 || wasReprocess) {
+    const gen = prevRevMax + 1;
+    for (const c of m.confirmations) c.rev = gen;
+    m.confirmRevSeq = gen;
+  }
   settleAfterSpeakers(m, now);
   if ((m.status as MmMeetingStatus) !== 'pending_confirm') return { pending: [] };
   const pending = pendingIds(m);
@@ -434,60 +562,140 @@ function afterSpeakerChange(m: MmMeeting, before: Map<string, string>, prevStatu
   return { pending };
 }
 
+/** 改动前每个员工有几段发言（改完后变成 0 的 = 这次失去了全部发言） */
+function segCountByPerson(m: MmMeeting): Map<string, number> {
+  const owner = new Map(m.speakers.filter((s) => s.personId && !s.kind).map((s) => [s.label, s.personId!] as const));
+  const out = new Map<string, number>();
+  for (const g of m.segments) { const pid = owner.get(g.speakerLabel); if (pid) out.set(pid, (out.get(pid) || 0) + 1); }
+  return out;
+}
+
+function lostPersons(before: Map<string, number>, m: MmMeeting): string[] {
+  const after = segCountByPerson(m);
+  return [...before.keys()].filter((pid) => !after.get(pid));
+}
+
+/** 整组换人后：组里被原来的人标「不是我」的段已经不算他的了，标记作废 */
+function clearDisputesOf(m: MmMeeting, label: string): void {
+  for (const g of m.segments) if (g.speakerLabel === label && g.disputed) delete g.disputed;
+}
+
+/** 发言人换了（A → B / 外部 / 杂音）：纪要里流水线按发言人写进去的称呼可能还是 A，标「需要重新整理」 */
+function markStale(m: MmMeeting, from: SlotWho, actor: string, now: number): void {
+  if (from.personId || from.externalName || from.ignored) m.minutesStale = { at: now, by: actor };
+}
+
 /** 主持人指认 / 更正发言人（整组）；全部指认完自动进入待确认。返回新进入「未确认」的人 */
-export function assignSpeaker(m: MmMeeting, actor: string, label: string, personId: string, now: number): { pending: string[] } {
+export function assignSpeaker(m: MmMeeting, actor: string, label: string, personId: string, now: number): SpeakerChange {
   assertHost(m, actor, i18nT('指认发言人'));
   assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, i18nT('指认发言人'), true);
   const slot = m.speakers.find((s) => s.label === label);
   if (!slot) fail(i18nT('没有找到发言人「{p0}」', { p0: label }));
-  if (slot.personId === personId) return { pending: [] };
+  const from = slotWho(slot);
+  if (slot.personId === personId && !slot.kind) return { pending: [], lost: [], from, to: from };
   const prevStatus = m.status;
   const before = labelSnapshot(m);
+  const counts = segCountByPerson(m);
   slot.personId = personId;
   slot.matchedBy = 'manual';
   slot.score = undefined;
+  delete slot.kind;
+  delete slot.externalName;
+  delete slot.markedBy;
+  delete slot.markedAt;
+  clearDisputesOf(m, label);
   if (!m.attendeeIds.includes(personId)) m.attendeeIds.push(personId);
-  return afterSpeakerChange(m, before, prevStatus, now);
+  const out = afterSpeakerChange(m, before, prevStatus, now);
+  bumpRev(m, [from.personId, personId]);
+  markStale(m, from, actor, now);
+  return { ...out, lost: lostPersons(counts, m), from, to: { personId } };
+}
+
+/**
+ * 主持人把一位发言人整组标成「外部人员」（客户 / 嘉宾，填称呼）或「无效 / 杂音」。
+ * 不用确认、不挡流程、不拿来学声纹；原来认成的员工失去这组发言（不用再确认这组）。
+ */
+export function markSpeaker(m: MmMeeting, actor: string, label: string, target: { external?: string; ignored?: boolean }, now: number): SpeakerChange {
+  assertHost(m, actor, i18nT('标记发言人'));
+  assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, i18nT('标记发言人'), true);
+  const slot = m.speakers.find((s) => s.label === label);
+  if (!slot) fail(i18nT('没有找到发言人「{p0}」', { p0: label }));
+  const name = target.ignored ? '' : normalizeExternalName(target.external);
+  const from = slotWho(slot);
+  if (target.ignored ? slot.kind === 'ignored' : slot.kind === 'external' && slot.externalName === name) return { pending: [], lost: [], from, to: from };
+  const prevStatus = m.status;
+  const before = labelSnapshot(m);
+  const counts = segCountByPerson(m);
+  delete slot.personId;
+  slot.matchedBy = 'manual';
+  slot.score = undefined;
+  slot.kind = target.ignored ? 'ignored' : 'external';
+  if (target.ignored) delete slot.externalName; else slot.externalName = name;
+  slot.markedBy = actor;
+  slot.markedAt = now;
+  clearDisputesOf(m, label);
+  const out = afterSpeakerChange(m, before, prevStatus, now);
+  bumpRev(m, [from.personId]);
+  markStale(m, from, actor, now);
+  return { ...out, lost: lostPersons(counts, m), from, to: target.ignored ? { ignored: true } : { externalName: name } };
 }
 
 /**
  * 主持人把某一段发言改给另一位发言人（需求第九章：识别错了逐段改）。
- * 目标是已有的发言人标签，或某位员工（本场还没有他的标签就新开一个 S{n}）。
- * 这段原来的发言人不用重新确认；新的发言人要重新确认（多了一段话算在他名下）。
+ * 目标是已有的发言人标签、某位员工（本场还没有他的标签就新开一个，编号不重用）、外部人员（按称呼合并）或无效 / 杂音。
+ * 这段原来的发言人不用重新确认；新的员工发言人要重新确认（多了一段话算在他名下）。
  */
-export function moveSegment(m: MmMeeting, actor: string, segmentId: string, target: { label?: string; personId?: string }, now: number): { pending: string[] } {
+export function moveSegment(
+  m: MmMeeting, actor: string, segmentId: string,
+  target: { label?: string; personId?: string; external?: string; ignored?: boolean }, now: number,
+): SpeakerChange {
   assertHost(m, actor, i18nT('修改这段的发言人'));
   assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, i18nT('修改这段的发言人'), true);
   const seg = m.segments.find((s) => s.id === segmentId);
   if (!seg) fail(i18nT('没有找到这段发言'));
+  const prevSlot0 = m.speakers.find((s) => s.label === seg.speakerLabel);
+  const from = slotWho(prevSlot0);
   let slot = target.label ? m.speakers.find((s) => s.label === target.label) : undefined;
   if (target.label && !slot) fail(i18nT('没有找到发言人「{p0}」', { p0: target.label }));
-  if (!slot && target.personId) {
-    slot = m.speakers.find((s) => s.personId === target.personId);
+  if (!slot && target.ignored) {
+    slot = m.speakers.find((s) => s.kind === 'ignored');
+    if (!slot) { slot = { label: nextSpeakerLabel(m), kind: 'ignored', matchedBy: 'manual', markedBy: actor, markedAt: now }; m.speakers.push(slot); }
+  } else if (!slot && target.external !== undefined) {
+    const name = normalizeExternalName(target.external);
+    const key = name.toLowerCase();
+    slot = m.speakers.find((s) => s.kind === 'external' && String(s.externalName || '').toLowerCase() === key);
+    if (!slot) { slot = { label: nextSpeakerLabel(m), kind: 'external', externalName: name, matchedBy: 'manual', markedBy: actor, markedAt: now }; m.speakers.push(slot); }
+  } else if (!slot && target.personId) {
+    slot = m.speakers.find((s) => s.personId === target.personId && !s.kind);
     if (!slot) {
-      let n = m.speakers.length + 1;
-      while (m.speakers.some((s) => s.label === `S${n}`)) n++;
-      slot = { label: `S${n}`, personId: target.personId, matchedBy: 'manual' };
+      slot = { label: nextSpeakerLabel(m), personId: target.personId, matchedBy: 'manual' };
       m.speakers.push(slot);
     }
   }
   if (!slot) fail(i18nT('请选择这段的发言人'));
-  if (seg.speakerLabel === slot.label) return { pending: [] };
+  if (seg.speakerLabel === slot.label) return { pending: [], lost: [], from, to: from };
   const prevStatus = m.status;
   const before = labelSnapshot(m);
+  const counts = segCountByPerson(m);
   const prevLabel = seg.speakerLabel;
   if (seg.originalSpeakerLabel === undefined) seg.originalSpeakerLabel = seg.speakerLabel;
   seg.speakerLabel = slot.label;
   seg.editedBy = actor;
   seg.editedAt = now;
+  delete seg.disputed;
+  // 两边的试听片段都变了：清掉，要听时重新截
   const prevSlot = m.speakers.find((s) => s.label === prevLabel);
   if (prevSlot) prevSlot.clipPath = undefined;
   slot.clipPath = undefined;
-  // 没有发言了的标签不再列为发言人
+  // 没有发言了的标签不再列为发言人（编号记在 labelSeq 里，不会再被重用）
+  m.labelSeq = Math.max(m.labelSeq ?? 0, maxLabelNo(m));
   const used = new Set(m.segments.map((s) => s.speakerLabel));
   m.speakers = m.speakers.filter((s) => used.has(s.label));
   if (slot.personId && !m.attendeeIds.includes(slot.personId)) m.attendeeIds.push(slot.personId);
-  return afterSpeakerChange(m, before, prevStatus, now, slot.personId ? [slot.personId] : []);
+  const out = afterSpeakerChange(m, before, prevStatus, now, slot.personId && !slot.kind ? [slot.personId] : []);
+  bumpRev(m, [from.personId, slot.personId]);
+  m.minutesStale = { at: now, by: actor };
+  return { ...out, lost: lostPersons(counts, m), from, to: slotWho(slot) };
 }
 
 /**
@@ -497,8 +705,8 @@ export function moveSegment(m: MmMeeting, actor: string, segmentId: string, targ
  */
 export function replaceSpeakerLabels(m: MmMeeting, nameOf: (personId: string) => string | undefined): boolean {
   const pairs = m.speakers
-    .filter((s) => /^S\d+$/.test(s.label) && s.personId)
-    .map((s) => ({ re: new RegExp(`(?<![A-Za-z0-9])${s.label}(?![0-9])`, 'g'), name: nameOf(s.personId!) || '' }))
+    .filter((s) => /^S\d+$/.test(s.label) && (s.personId || s.kind === 'external'))
+    .map((s) => ({ re: new RegExp(`(?<![A-Za-z0-9])${s.label}(?![0-9])`, 'g'), name: s.kind === 'external' ? (s.externalName || '') : (nameOf(s.personId!) || '') }))
     .filter((x) => x.name);
   if (!pairs.length) return false;
   let changed = false;
@@ -508,6 +716,35 @@ export function replaceSpeakerLabels(m: MmMeeting, nameOf: (personId: string) =>
     if (out !== t) changed = true;
     return out;
   };
+  for (const d of m.decisions) d.text = fix(d.text);
+  m.summaryLines = m.summaryLines.map(fix);
+  for (const tp of m.topics) tp.title = fix(tp.title);
+  return changed;
+}
+
+const escRe = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * 发言人改了（A → B）之后，把纪要（议题标题、决议、摘要）里流水线按发言人写进去的「A」换成「B」。
+ * 整理时模型看到的文字稿每段前面写着发言人名字，会照抄进「A 负责…」；人改了名字也得跟着改。只在稳妥时换：
+ *   - 发言原文里没人说过 A（说过的话，纪要里的 A 可能是会上点名，不能乱换）；
+ *   - A 不是别的称呼的一部分（「林晓」不动「林晓明」里的；英文名按整词）。
+ * 返回有没有改动。换不了的由调用方标「需要重新整理」。
+ */
+export function renameInMinutes(m: MmMeeting, oldName: string, newName: string, otherNames: string[] = []): boolean {
+  const a = String(oldName || '').trim();
+  const b = String(newName || '').trim();
+  if (!a || !b || a === b) return false;
+  // 主持人亲手写过的纪要里，「A」可能是他写的任务负责人而不是照抄的发言人 —— 不替他改，只标「需要重新整理」（2026-12-01 独立审查）
+  if (m.minutesHandEdited) return false;
+  const spoken = m.segments.some((g) => g.text.includes(a) || (g.originalText || '').includes(a));
+  if (spoken) return false;
+  if (otherNames.some((n) => n && n !== a && n.includes(a))) return false;
+  // 拉丁字母的名字按整词换（John 不动 Johnny）；中文名直接按字换
+  const latin = /^[A-Za-z]/.test(a) || /[A-Za-z]$/.test(a);
+  const re = latin ? new RegExp(`(?<![A-Za-z0-9])${escRe(a)}(?![A-Za-z0-9])`, 'g') : new RegExp(escRe(a), 'g');
+  let changed = false;
+  const fix = (t: string): string => { const out = t.replace(re, b); if (out !== t) changed = true; return out; };
   for (const d of m.decisions) d.text = fix(d.text);
   m.summaryLines = m.summaryLines.map(fix);
   for (const tp of m.topics) tp.title = fix(tp.title);
@@ -541,6 +778,9 @@ export function saveMinutesDraft(
     if (lines.some((l) => l.length > 200)) fail(i18nT('一行摘要不能超过 200 字'));
     m.summaryLines = lines;
   }
+  // 主持人亲手核对改过了：「需要重新整理」的提示收掉；之后改发言人不再自动替换纪要里的人名
+  m.minutesStale = undefined;
+  m.minutesHandEdited = true;
 }
 
 /** 定稿前能不能重新整理 / 改决议摘要（给服务层在等模型回来后复查） */
@@ -571,6 +811,8 @@ export function editSegment(m: MmMeeting, actor: string, segmentId: string, text
   } else {
     assertMeetingStatus(m, ['pending_confirm', 'pending_review'], i18nT('修改发言'), true);
   }
+  const owner = m.speakers.find((s) => s.label === seg.speakerLabel)?.personId;
+  if (owner && owner !== actor && seg.text !== value) bumpRev(m, [owner]);
   if (seg.originalText === undefined && seg.text !== value) seg.originalText = seg.text;
   else if (seg.originalText === value) seg.originalText = undefined;
   seg.text = value;
@@ -578,14 +820,105 @@ export function editSegment(m: MmMeeting, actor: string, segmentId: string, text
   seg.editedAt = now;
 }
 
+/** 某段现在归谁（员工 id；外部人员 / 杂音 / 没认出为空） */
+function segOwner(m: MmMeeting, seg: MmSegment): string | undefined {
+  const s = m.speakers.find((x) => x.label === seg.speakerLabel);
+  return s && !s.kind ? s.personId : undefined;
+}
+
+/** 还没处理的「这段不是我」 */
+export function disputedSegments(m: MmMeeting): MmSegment[] {
+  return m.segments.filter((g) => !!g.disputed);
+}
+
+/**
+ * 发言人说「这段不是我」（待确认时）：这段退回主持人（改发言人或确认就是他），
+ * 在那之前不算进他的确认、不拿来学他的声纹。同一个人再点一次 = 撤回。
+ */
+export function disputeSegment(m: MmMeeting, actor: string, segmentId: string, input: { note?: string; withdraw?: boolean }, now: number): { disputed: boolean } {
+  assertMeetingStatus(m, ['pending_confirm'], i18nT('标记「这段不是我」'), true);
+  const seg = m.segments.find((s) => s.id === segmentId);
+  if (!seg) fail(i18nT('没有找到这段发言'));
+  if (segOwner(m, seg) !== actor) fail(i18nT('只能标记记在你名下的发言'));
+  if (input.withdraw) {
+    if (!seg.disputed) return { disputed: false };
+    if (seg.disputed.by !== actor) fail(i18nT('这段不是你标记的'));
+    delete seg.disputed;
+    return { disputed: false };
+  }
+  if (seg.disputed) return { disputed: true };
+  const note = String(input.note ?? '').trim().slice(0, 200);
+  seg.disputed = { by: actor, at: now, ...(note ? { note } : {}) };
+  return { disputed: true };
+}
+
+/**
+ * 主持人核实后认定「这段就是他说的」：标记作废，这个人要重新确认（多了一段算在他名下）。
+ * 认定是别人的，直接用改发言人（moveSegment 会顺手清掉标记）。
+ */
+export function keepDisputedSegment(m: MmMeeting, actor: string, segmentId: string, now: number): SpeakerChange {
+  assertHost(m, actor, i18nT('处理「这段不是我」'));
+  assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, i18nT('处理「这段不是我」'), true);
+  const seg = m.segments.find((s) => s.id === segmentId);
+  if (!seg) fail(i18nT('没有找到这段发言'));
+  if (!seg.disputed) fail(i18nT('这段没有被标记为「不是我」'));
+  const owner = segOwner(m, seg);
+  const who = slotWho(m.speakers.find((s) => s.label === seg.speakerLabel));
+  delete seg.disputed;
+  if (!owner) return { pending: [], lost: [], from: who, to: who };
+  const prevStatus = m.status;
+  const before = labelSnapshot(m);
+  const out = afterSpeakerChange(m, before, prevStatus, now, [owner]);
+  bumpRev(m, [owner]);
+  return { ...out, lost: [], from: who, to: who };
+}
+
+/**
+ * 会议补充声纹能用哪几段：只取声纹认出来的（matchedBy = voiceprint、分数不低于本场门槛）组里，
+ * 没被标「不是我」、也不是主持人从别处改过来的段。主持人指认的、外部人员、杂音一律不学。
+ */
+export function learnableRanges(m: MmMeeting, personId: string, threshold: number): Array<{ start: number; end: number }> {
+  const labels = new Set(m.speakers
+    .filter((s) => s.personId === personId && !s.kind && s.matchedBy === 'voiceprint' && typeof s.score === 'number' && s.score >= threshold)
+    .map((s) => s.label));
+  return m.segments
+    .filter((g) => labels.has(g.speakerLabel) && !g.disputed && (g.originalSpeakerLabel === undefined || g.originalSpeakerLabel === g.speakerLabel))
+    .map((g) => ({ start: g.start, end: g.end }));
+}
+
 /** 当前身份确认本人发言；全员确认后自动进入待终审 */
-export function confirmSpeech(m: MmMeeting, actor: string, now: number): { allConfirmed: boolean } {
+export function confirmSpeech(m: MmMeeting, actor: string, now: number, rev?: number): { allConfirmed: boolean } {
   assertMeetingStatus(m, ['pending_confirm'], i18nT('确认发言'), true);
   const c = m.confirmations.find((x) => x.personId === actor);
   if (!c) fail(i18nT('你不是这场会议的发言人'));
   if (c.status === 'confirmed') fail(i18nT('你已经确认过了'));
+  // 页面打开后主持人又改过你的发言：先刷新看到最新的再确认（不带版本的老页面照旧放行）
+  if (typeof rev === 'number' && Number.isFinite(rev) && rev !== (c.rev ?? 0)) fail(i18nT('主持人刚刚改过你的发言，请刷新页面、核对最新内容后再确认'));
   c.status = 'confirmed';
   c.confirmedAt = now;
+  const allConfirmed = m.confirmations.every((x) => x.status === 'confirmed');
+  if (allConfirmed) { m.status = 'pending_review'; m.reviewStartedAt = now; }
+  return { allConfirmed };
+}
+
+/**
+ * 已离职的发言人确认不了：主持人代确认（他说的内容主持人核过）或跳过（不再等他），记下是谁、什么时候。
+ * 只对已离职 / 不在通讯录里的人开放（在职的人必须本人确认）。全员确认后进入待终审。
+ */
+export function proxyConfirm(
+  m: MmMeeting, actor: string, personId: string, mode: 'confirm' | 'skip', note: string, now: number, departed: boolean,
+): { allConfirmed: boolean } {
+  assertHost(m, actor, i18nT('代离职人员确认'));
+  assertMeetingStatus(m, ['pending_confirm'], i18nT('代离职人员确认'), true);
+  if (mode !== 'confirm' && mode !== 'skip') fail(i18nT('请选择「代为确认」或「跳过」'));
+  const c = m.confirmations.find((x) => x.personId === personId);
+  if (!c) fail(i18nT('这个人不是本场会议的发言人'));
+  if (!departed) fail(i18nT('只有已离职的发言人可以由主持人代确认，在职的人请本人确认'));
+  if (c.status === 'confirmed') fail(i18nT('这位发言人已经确认过了'));
+  const text = String(note ?? '').trim().slice(0, 200);
+  c.status = 'confirmed';
+  c.confirmedAt = now;
+  c.proxy = { by: actor, at: now, mode, ...(text ? { note: text } : {}) };
   const allConfirmed = m.confirmations.every((x) => x.status === 'confirmed');
   if (allConfirmed) { m.status = 'pending_review'; m.reviewStartedAt = now; }
   return { allConfirmed };
@@ -612,6 +945,9 @@ export function approveMinutes(m: MmMeeting, actor: string, now: number): void {
   assertHost(m, actor, i18nT('终审纪要'));
   assertMeetingStatus(m, ['pending_review'], i18nT('终审纪要'));
   if (m.confirmations.some((c) => c.status !== 'confirmed')) fail(i18nT('还有发言人没有确认'));
+  const disputed = disputedSegments(m).length;
+  if (disputed) fail(i18nT('还有 {n} 段被发言人标为「不是我」，请先改发言人或确认就是本人', { n: disputed }));
+  if (m.speakers.some((s) => !isSlotResolved(s))) fail(i18nT('还有发言人没有指认'));
   m.status = 'finalized';
   m.finalizedAt = now;
   m.finalizedBy = actor;

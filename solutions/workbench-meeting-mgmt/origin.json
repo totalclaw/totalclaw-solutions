@@ -58,6 +58,10 @@
       "from": "main/services/meetingMgmt/mobile/pages.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/mobile/pages.workflow.test.ts",
+      "from": "main/services/meetingMgmt/mobile/pages.workflow.test.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/mobile/server.test.ts",
       "from": "main/services/meetingMgmt/mobile/server.test.ts"
     },
@@ -92,6 +96,10 @@
     {
       "path": "src/main/services/meetingMgmt/orgImport.ts",
       "from": "main/services/meetingMgmt/orgImport.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/pipeline/audio.robust.test.ts",
+      "from": "main/services/meetingMgmt/pipeline/audio.robust.test.ts"
     },
     {
       "path": "src/main/services/meetingMgmt/pipeline/audio.test.ts",
@@ -206,6 +214,10 @@
       "from": "main/services/meetingMgmt/pipeline/util.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/pipeline/voiceprint.gate.test.ts",
+      "from": "main/services/meetingMgmt/pipeline/voiceprint.gate.test.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/pipeline/voiceprint.test.ts",
       "from": "main/services/meetingMgmt/pipeline/voiceprint.test.ts"
     },
@@ -218,6 +230,10 @@
       "from": "main/services/meetingMgmt/pipeline/worker.py.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/pipeline/workerPool.resilience.test.ts",
+      "from": "main/services/meetingMgmt/pipeline/workerPool.resilience.test.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/pipeline/workerPool.test.ts",
       "from": "main/services/meetingMgmt/pipeline/workerPool.test.ts"
     },
@@ -226,12 +242,20 @@
       "from": "main/services/meetingMgmt/pipeline/workerPool.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/repairMode.test.ts",
+      "from": "main/services/meetingMgmt/repairMode.test.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/rules.test.ts",
       "from": "main/services/meetingMgmt/rules.test.ts"
     },
     {
       "path": "src/main/services/meetingMgmt/rules.ts",
       "from": "main/services/meetingMgmt/rules.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/rules.workflow.test.ts",
+      "from": "main/services/meetingMgmt/rules.workflow.test.ts"
     },
     {
       "path": "src/main/services/meetingMgmt/scheduler.test.ts",
@@ -252,6 +276,14 @@
     {
       "path": "src/main/services/meetingMgmt/service.ts",
       "from": "main/services/meetingMgmt/service.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/service.workflow.test.ts",
+      "from": "main/services/meetingMgmt/service.workflow.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/setupCheck.redownload.test.ts",
+      "from": "main/services/meetingMgmt/setupCheck.redownload.test.ts"
     },
     {
       "path": "src/main/services/meetingMgmt/setupCheck.test.ts",
@@ -320,6 +352,10 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/MeetingDetail.vue",
       "from": "renderer/workbenches/meeting-mgmt/MeetingDetail.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/MeetingWorkflow.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/MeetingWorkflow.test.ts"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/MeetingsTab.vue",

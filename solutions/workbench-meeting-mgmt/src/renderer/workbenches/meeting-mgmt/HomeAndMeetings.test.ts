@@ -327,7 +327,8 @@ describe('会议详情', () => {
     // 段 a 改给 S2
     await w.find('[data-test="mm-seg-move-a"]').trigger('click');
     await flushPromises();
-    expect(await openPicker(w, 'mm-seg-speaker-pick-a')).toEqual(['李娜（S1）', '赵磊（S2）', '孙浩']);
+    // 本场发言人之后多了两个非员工选项（外部人员 / 无效杂音），再是其他员工
+    expect(await openPicker(w, 'mm-seg-speaker-pick-a')).toEqual(['李娜（S1）', '赵磊（S2）', '新的外部人员（客户 / 嘉宾）…', '无效 / 杂音', '孙浩']);
     expect(w.find('[data-test="mm-seg-speaker-save-a"]').attributes('disabled')).toBeDefined(); // 没改不让存
     await pickIn(w, 'mm-seg-speaker-pick-a', 'label:S2');
     await w.find('[data-test="mm-seg-speaker-save-a"]').trigger('click');

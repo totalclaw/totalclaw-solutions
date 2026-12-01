@@ -203,7 +203,8 @@ describe('纪要状态机', () => {
     R.confirmSpeech(m, 'zhaolei', NOW);
     R.confirmSpeech(m, 'linxiao', NOW + 1);
     expect(m.status).toBe('pending_review');
-    expect(R.assignSpeaker(m, 'linxiao', 'S2', 'zhaolei', NOW + 2)).toEqual({ pending: [] }); // 没改
+    // 返回值另带 lost / from / to（谁失去了发言、改前改后是谁），这里只关心没人要重新确认
+    expect(R.assignSpeaker(m, 'linxiao', 'S2', 'zhaolei', NOW + 2)).toMatchObject({ pending: [], lost: [] }); // 没改
     expect(m.reviewStartedAt).toBe(NOW + 1);
     const r = R.assignSpeaker(m, 'linxiao', 'S2', 'zhouting', NOW + 3); // S2 其实是周婷
     expect(r.pending).toEqual(['zhouting']);

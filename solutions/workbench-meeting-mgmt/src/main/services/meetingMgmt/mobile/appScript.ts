@@ -451,7 +451,9 @@ PAGES.meeting = async function (r, seq, soft) {
   var speakerBy = {};
   (m.speakers || []).forEach(function (s) { speakerBy[s.label] = s; });
   var myLabels = my.myLabels || [];
-  var isMine = function (seg) { return myLabels.indexOf(seg.speakerLabel) >= 0; };
+  var slotKind = function (label) { var s = speakerBy[label]; return s && s.kind ? s.kind : ''; };
+  // External people / noise are nobody's own segments.
+  var isMine = function (seg) { return !slotKind(seg.speakerLabel) && myLabels.indexOf(seg.speakerLabel) >= 0; };
   var segs = m.segments || [];
   var mySegs = segs.filter(isMine);
   var myConf = (m.confirmations || []).filter(function (c) { return c.personId === me; })[0];
@@ -464,8 +466,14 @@ PAGES.meeting = async function (r, seq, soft) {
   var hasAudio = (m.files || []).some(function (f) { return f.kind === 'audio' || f.kind === 'video'; });
   var who = function (label) {
     var s = speakerBy[label];
+    if (s && s.kind === 'external') return s.externalName || label;
+    if (s && s.kind === 'ignored') return tx('meeting.ignoredLabel');
     return s && s.personId ? nm(names, s.personId) : tx('meeting.speakerLabel', { label: label });
   };
+  var editStatus = ['pending_assign', 'pending_confirm', 'pending_review'].indexOf(m.status) >= 0;
+  var hostEdit = !!my.isHost && active && editStatus;
+  var disputedSegs = segs.filter(function (x) { return !!x.disputed; });
+  var departedPending = (m.confirmations || []).filter(function (c) { return c.status === 'pending' && names[c.personId] && names[c.personId].left; });
   var plan = m.plan || null;
   var bar = '';
   var barNote = '';
@@ -485,18 +493,25 @@ PAGES.meeting = async function (r, seq, soft) {
     }
   } else if (st === 'processing') {
     var pr = m.process || {};
+    var ahead = d.queue && d.queue.ahead ? d.queue.ahead : 0;
     var lastLog = pr.log && pr.log.length ? pr.log[pr.log.length - 1].text : '';
-    panel = '<div class="card"><h2>' + esc(tx('meeting.processing', { stage: lbl('processStage', pr.stage || 'extract') })) + '<span class="r">' + (pr.progress || 0) + '%</span></h2>' +
-      prog(pr.progress || 0) + (lastLog ? '<div class="muted small" style="margin-top:8px">' + esc(lastLog) + '</div>' : '') +
-      '<div class="muted small" style="margin-top:6px">' + esc(tx('meeting.processingHint')) + '</div></div>';
+    if (pr.queued || ahead > 0) {
+      // Only one meeting is processed at a time; this one waits its turn and starts by itself.
+      panel = '<div class="card" id="proc-queued"><h2>' + esc(tx('meeting.queued', { n: Math.max(1, ahead) })) + '</h2><div class="muted small">' + esc(tx('meeting.processingHint')) + '</div></div>';
+    } else {
+      panel = '<div class="card"><h2>' + esc(tx('meeting.processing', { stage: lbl('processStage', pr.stage || 'extract') })) + '<span class="r">' + (pr.progress || 0) + '%</span></h2>' +
+        prog(pr.progress || 0) + (lastLog ? '<div class="muted small" style="margin-top:8px">' + esc(lastLog) + '</div>' : '') +
+        '<div class="muted small" style="margin-top:6px">' + esc(tx('meeting.processingHint')) + '</div></div>';
+    }
+    if (my.isHost && active && d.can && d.can.cancel) bar = btn('cancelProc', tx('meeting.cancelBtn'), 'ghost');
     later(reload, 4000);
   } else if (st === 'failed') {
-    var errMsg = m.process && m.process.error ? m.process.error : '';
+    var errMsg = m.process && m.process.cancelled ? tx('meeting.cancelledDesc') : m.process && m.process.error ? m.process.error : '';
     panel = '<div class="banner bad"><b>' + esc(tx('meeting.failed')) + '</b>' + esc(errMsg) + (my.isHost ? '' : '<div class="small muted">' + esc(tx('meeting.failedWait')) + '</div>') + '</div>';
     if (my.isHost && active) bar = btn('retry', tx('meeting.retryBtn'), 'pri');
   } else if (st === 'pending_assign') {
     if (my.isHost) {
-      var unknown = (m.speakers || []).filter(function (s) { return !s.personId; });
+      var unknown = (m.speakers || []).filter(function (s) { return !s.personId && !s.kind; });
       panel = '<div class="card"><h2>' + esc(tx('meeting.assignTitle')) + '</h2><div class="muted small" style="margin-bottom:10px">' + esc(tx('meeting.assignDesc', { n: unknown.length })) + '</div>' +
         (m.speakers || []).map(function (s) { return speakerSlot(s, m, names, segs); }).join('') + '</div>';
     } else {
@@ -547,6 +562,20 @@ PAGES.meeting = async function (r, seq, soft) {
   } else if (st === 'dispatched') {
     panel = '<div class="banner good">' + esc(tx('meeting.dispatchedDesc', { n: (m.taskIds || []).length })) + ' <a href="#/plan/' + enc(m.id) + '">' + esc(tx('meeting.planView')) + '</a></div>';
   }
+
+  // ----- notes: restored re-transcription, disputes, departed speakers, stale minutes -----
+  var notes = '';
+  if (m.process && m.process.restoredAt && st !== 'processing') notes += '<div class="banner warn" id="note-restored">' + esc(tx('meeting.restored', { why: m.process.error || '' })) + '</div>';
+  if (disputedSegs.length && (st === 'pending_confirm' || st === 'pending_review')) {
+    notes += '<div class="banner warn" id="note-dispute">' + esc(my.isHost ? tx('meeting.disputeHost', { n: disputedSegs.length }) : tx('meeting.disputeWait', { n: disputedSegs.length })) + '</div>';
+  }
+  if (my.isHost && active && st === 'pending_confirm' && departedPending.length) {
+    notes += '<div class="banner warn" id="note-proxy">' + esc(tx('meeting.proxyHint', { names: departedPending.map(function (c) { return nm(names, c.personId); }).join(tx('common.listSep')) })) + '</div>';
+  }
+  if (hostEdit && m.minutesStale) {
+    notes += '<div class="banner warn" id="note-stale">' + esc(tx('meeting.staleHint')) + '<div style="margin-top:6px">' + btn('reorganize', tx('meeting.reorganizeBtn'), 'sm pri') + '</div></div>';
+  }
+  panel = notes + panel;
 
   // ----- body -----
   var html = topBar(tx('meeting.title'), { back: true }) + '<div class="page' + (bar ? ' with-bar' : '') + '">';
@@ -608,10 +637,22 @@ PAGES.meeting = async function (r, seq, soft) {
     var segHtml = function (seg) {
       var mine = isMine(seg);
       var edited = !!seg.originalText && seg.originalText !== seg.text;
-      return ctxHtml(seg) + '<div class="seg' + (mine ? ' mine' : '') + '" id="seg-' + esc(seg.id) + '"><div class="who">' + avatar(who(seg.speakerLabel)) + '<b>' + esc(who(seg.speakerLabel)) + '</b>' + segClock(seg) +
-        (mine ? tag(tx('meeting.mine')) : '') + (edited ? tag(tx('meeting.edited'), 'gray') : '') +
+      var kind = slotKind(seg.speakerLabel);
+      var slot = speakerBy[seg.speakerLabel];
+      var left = slot && slot.personId && names[slot.personId] && names[slot.personId].left;
+      var ops = '';
+      if (active && st === 'pending_confirm' && myConf && mine) {
+        var byMe = seg.disputed && seg.disputed.by === me;
+        ops += '<button class="linkbtn" data-act="segDispute" data-id="' + esc(seg.id) + '" data-undo="' + (byMe ? '1' : '') + '">' + esc(byMe ? tx('meeting.disputeUndo') : tx('meeting.disputeBtn')) + '</button>';
+      }
+      if (hostEdit && seg.disputed && !kind && slot && slot.personId) ops += '<button class="linkbtn" data-act="segKeep" data-id="' + esc(seg.id) + '">' + esc(tx('meeting.keepBtn')) + '</button>';
+      if (hostEdit) ops += '<button class="linkbtn" data-act="segMove" data-id="' + esc(seg.id) + '">' + esc(tx('meeting.moveBtn')) + '</button>';
+      return ctxHtml(seg) + '<div class="seg' + (mine ? ' mine' : '') + (kind === 'ignored' ? ' ignored' : '') + (seg.disputed ? ' disputed' : '') + '" id="seg-' + esc(seg.id) + '"><div class="who">' + avatar(who(seg.speakerLabel)) + '<b>' + esc(who(seg.speakerLabel)) + '</b>' + segClock(seg) +
+        (kind === 'external' ? tag(tx('meeting.externalTagShort'), 'gray') : '') + (left ? tag(tx('meeting.leftTag'), 'warn') : '') +
+        (mine ? tag(tx('meeting.mine')) : '') + (edited ? tag(tx('meeting.edited'), 'gray') : '') + (seg.disputed ? tag(tx('meeting.disputed'), 'warn') : '') +
         (editable(seg) ? '<button class="segedit" data-act="segEdit" data-id="' + esc(seg.id) + '">&#9998; ' + esc(tx('meeting.editBtn')) + '</button>' : '') + '</div>' +
-        '<div class="txt">' + esc(seg.text) + '</div>' + (edited ? '<div class="orig">' + esc(tx('meeting.original', { text: seg.originalText })) + '</div>' : '') + '</div>';
+        '<div class="txt">' + esc(seg.text) + '</div>' + (edited ? '<div class="orig">' + esc(tx('meeting.original', { text: seg.originalText })) + '</div>' : '') +
+        (ops ? '<div class="segops">' + ops + '</div>' : '') + '</div>';
     };
     var visible = filter === 'mine' ? segs.filter(isMine) : segs;
     var vis = {};
@@ -642,11 +683,17 @@ PAGES.meeting = async function (r, seq, soft) {
   // confirmations
   var confs = m.confirmations || [];
   if (confs.length) {
-    html += '<div class="card"><h2>' + esc(tx('meeting.confirmations')) + '</h2>' + confs.map(function (c) {
+    html += '<div class="card" id="confirm-list"><h2>' + esc(tx('meeting.confirmations')) + '</h2>' + confs.map(function (c) {
       var n = nm(names, c.personId);
-      var stTag = c.status === 'confirmed' ? tag(tx('meeting.confirmed'), 'good') : (c.returnedAt ? tag(tx('meeting.returned'), 'warn') : tag(tx('meeting.pending'), 'gray'));
-      return '<div class="list-item row">' + avatar(n) + '<span class="grow">' + esc(n) + (c.confirmedAt ? ' <span class="muted small">' + esc(fmtDT(c.confirmedAt)) + '</span>' : '') +
-        (c.remindedAt && c.status !== 'confirmed' ? ' <span class="muted small">' + esc(tx('meeting.remindedAt')) + '</span>' : '') + '</span>' + stTag +
+      var gone = names[c.personId] && names[c.personId].left;
+      var stTag = c.status === 'confirmed' && c.proxy ? tag(c.proxy.mode === 'skip' ? tx('meeting.proxySkippedTag') : tx('meeting.proxyConfirmedTag'), 'good')
+        : c.status === 'confirmed' ? tag(tx('meeting.confirmed'), 'good') : (c.returnedAt ? tag(tx('meeting.returned'), 'warn') : tag(tx('meeting.pending'), 'gray'));
+      var proxyBtns = my.isHost && active && st === 'pending_confirm' && c.status === 'pending' && gone
+        ? '<button class="linkbtn" data-act="proxyConfirm" data-pid="' + esc(c.personId) + '" data-mode="confirm">' + esc(tx('meeting.proxyConfirm')) + '</button> ' +
+          '<button class="linkbtn" data-act="proxyConfirm" data-pid="' + esc(c.personId) + '" data-mode="skip">' + esc(tx('meeting.proxySkip')) + '</button>'
+        : '';
+      return '<div class="list-item row">' + avatar(n) + '<span class="grow">' + esc(n) + (gone ? ' ' + tag(tx('meeting.leftTag'), 'warn') : '') + (c.confirmedAt ? ' <span class="muted small">' + esc(fmtDT(c.confirmedAt)) + '</span>' : '') +
+        (c.remindedAt && c.status !== 'confirmed' ? ' <span class="muted small">' + esc(tx('meeting.remindedAt')) + '</span>' : '') + '</span>' + stTag + proxyBtns +
         (canReview && c.status === 'confirmed' ? '<button class="linkbtn" data-act="returnTo" data-pid="' + esc(c.personId) + '">' + esc(tx('meeting.returnBtn')) + '</button>' : '') + '</div>';
     }).join('') + '</div>';
   }
@@ -741,7 +788,79 @@ PAGES.meeting = async function (r, seq, soft) {
   };
   ACTS.confirmMine = async function (el) {
     if (!(await confirmBox(tx('meeting.submitConfirmAsk'), tx('meeting.submitConfirm')))) return;
-    run(el, async function () { await api('meeting.confirm', { id: m.id }); toast(tx('meeting.confirmedToast')); await loadBoot(true); reload(); });
+    // Send the version this page was rendered with: if the host changed my segments meanwhile, the server refuses
+    // and the page reloads so I confirm what is really there.
+    var payload = { id: m.id };
+    if (typeof my.confirmRev === 'number') payload.rev = my.confirmRev;
+    var ok = await run(el, async function () { await api('meeting.confirm', payload); return true; });
+    if (ok) { toast(tx('meeting.confirmedToast')); await loadBoot(true); }
+    reload();
+  };
+  ACTS.cancelProc = async function (el) {
+    if (!(await confirmBox(tx('meeting.cancelAsk'), tx('meeting.cancelBtn'), true))) return;
+    run(el, async function () { await api('meeting.process.cancel', { id: m.id }); toast(tx('meeting.cancelled')); reload(); });
+  };
+  ACTS.reorganize = async function (el) {
+    if (!(await confirmBox(tx('meeting.reorganizeAsk'), tx('meeting.reorganizeBtn')))) return;
+    run(el, async function () { await api('meeting.minutes.reorganize', { id: m.id }); toast(tx('meeting.reorganized')); reload(); });
+  };
+  ACTS.segDispute = function (el) {
+    var sid = el.getAttribute('data-id');
+    if (el.getAttribute('data-undo')) {
+      run(el, async function () { await api('meeting.segment.dispute', { id: m.id, segmentId: sid, withdraw: true }); toast(tx('meeting.withdrawnToast')); reload(); });
+      return;
+    }
+    formSheet({
+      title: tx('meeting.disputeTitle'),
+      okText: tx('meeting.disputeBtn'),
+      body: '<div class="muted small" style="margin-bottom:8px">' + esc(tx('meeting.disputeDesc')) + '</div><textarea id="dn" placeholder="' + esc(tx('meeting.disputeNotePh')) + '"></textarea>',
+      submit: async function (sh) { await api('meeting.segment.dispute', { id: m.id, segmentId: sid, note: val(sh, '#dn') }); },
+    }).then(function (ok) { if (ok) { toast(tx('meeting.disputedToast')); reload(); } });
+  };
+  ACTS.segKeep = async function (el) {
+    var sid = el.getAttribute('data-id');
+    var seg = segs.filter(function (x) { return x.id === sid; })[0];
+    var n = seg ? who(seg.speakerLabel) : '';
+    if (!(await confirmBox(tx('meeting.keepAsk', { name: n }), tx('meeting.keepBtn')))) return;
+    run(el, async function () { await api('meeting.segment.dispute.keep', { id: m.id, segmentId: sid }); toast(tx('meeting.moved')); reload(); });
+  };
+  // Host: who really said this segment - an employee, an outside person (customer / guest) or noise.
+  ACTS.segMove = async function (el) {
+    var sid = el.getAttribute('data-id');
+    var kind = await openSheet({
+      title: tx('meeting.moveTitle'),
+      actions: [
+        { text: tx('meeting.moveEmployee'), cls: 'pri', value: 'person' },
+        { text: tx('meeting.moveExternal'), cls: 'ghost', value: 'external' },
+        { text: tx('meeting.moveIgnored'), cls: 'ghost', value: 'ignored' },
+      ],
+    });
+    if (kind === 'person') {
+      var picked = await pickPeople({ title: tx('meeting.moveTitle') });
+      if (!picked || !picked.length) return;
+      run(el, async function () { await api('meeting.segment.speaker', { id: m.id, segmentId: sid, personId: picked[0] }); toast(tx('meeting.moved')); reload(); });
+    } else if (kind === 'external') {
+      var ok = await formSheet({
+        title: tx('meeting.externalTitle'),
+        body: '<input type="text" id="xn" maxlength="40" placeholder="' + esc(tx('meeting.externalPh')) + '">',
+        submit: async function (sh) { await api('meeting.segment.speaker', { id: m.id, segmentId: sid, external: need(val(sh, '#xn').trim(), tx('meeting.externalTitle')) }); },
+      });
+      if (ok) { toast(tx('meeting.moved')); reload(); }
+    } else if (kind === 'ignored') {
+      run(el, async function () { await api('meeting.segment.speaker', { id: m.id, segmentId: sid, ignored: true }); toast(tx('meeting.moved')); reload(); });
+    }
+  };
+  ACTS.proxyConfirm = async function (el) {
+    var pid = el.getAttribute('data-pid');
+    var mode = el.getAttribute('data-mode') === 'skip' ? 'skip' : 'confirm';
+    var n = nm(names, pid);
+    var ok = await formSheet({
+      title: mode === 'skip' ? tx('meeting.proxySkip') : tx('meeting.proxyConfirm'),
+      okText: mode === 'skip' ? tx('meeting.proxySkip') : tx('meeting.proxyConfirm'),
+      body: '<div class="muted small" style="margin-bottom:8px">' + esc(mode === 'skip' ? tx('meeting.proxySkipAsk', { name: n }) : tx('meeting.proxyConfirmAsk', { name: n })) + '</div><textarea id="pn" placeholder="' + esc(tx('meeting.proxyNotePh')) + '"></textarea>',
+      submit: async function (sh) { await api('meeting.confirm.proxy', { id: m.id, personId: pid, mode: mode, note: val(sh, '#pn') }); },
+    });
+    if (ok) { toast(tx('meeting.proxyDone')); reload(); }
   };
   ACTS.retry = function (el) { run(el, async function () { await api('meeting.retry', { id: m.id }); toast(tx('meeting.retried')); reload(); }); };
   var doReturn = function (pid) {
@@ -812,12 +931,17 @@ function speakerSlot(s, m, names, segs) {
   var how = s.matchedBy === 'voiceprint' ? tx('meeting.matchedVoice', { score: s.score != null ? Number(s.score).toFixed(2) : '' })
     : s.matchedBy === 'nickname' ? tx('meeting.matchedNick') : s.matchedBy === 'manual' ? tx('meeting.matchedManual') : '';
   var opts = (m.attendeeIds || []).map(function (pid) { return '<option value="' + esc(pid) + '">' + esc(nm(names, pid)) + '</option>'; }).join('');
-  return '<div class="seg" id="slot-' + esc(s.label) + '"><div class="row"><b class="grow">' + esc(tx('meeting.speakerLabel', { label: s.label })) + '</b>' +
-    (s.personId ? tag(nm(names, s.personId), 'good') + (how ? '<span class="muted small">' + esc(how) + '</span>' : '') : '') + '</div>' +
+  var state = s.kind === 'external' ? tag(tx('meeting.externalTag', { name: s.externalName || s.label }))
+    : s.kind === 'ignored' ? tag(tx('meeting.ignoredLabel'), 'gray')
+      : s.personId ? tag(nm(names, s.personId), 'good') + (how ? '<span class="muted small">' + esc(how) + '</span>' : '') : '';
+  var resolved = !!s.personId || !!s.kind;
+  return '<div class="seg" id="slot-' + esc(s.label) + '"><div class="row"><b class="grow">' + esc(tx('meeting.speakerLabel', { label: s.label })) + '</b>' + state + '</div>' +
     samples.map(function (x) { return '<div class="muted small" style="margin-top:4px">' + esc(fmtClock(x.start)) + ' ' + esc(x.text) + '</div>'; }).join('') +
     '<div style="margin-top:8px">' + btn('listen', tx('meeting.listen'), 'sm ghost', ' data-label="' + esc(s.label) + '"') + '<div class="clip"></div></div>' +
-    (s.personId ? '' : '<div class="row" style="margin-top:8px"><select class="grow" data-slot="' + esc(s.label) + '"><option value="">' + esc(tx('meeting.choosePerson')) + '</option>' + opts +
-      '<option value="__other">' + esc(tx('meeting.otherPerson')) + '</option></select>' + btn('assign', tx('meeting.assignBtn'), 'sm pri', ' data-label="' + esc(s.label) + '"') + '</div>') + '</div>';
+    (resolved ? '' : '<div class="row" style="margin-top:8px"><select class="grow" data-slot="' + esc(s.label) + '"><option value="">' + esc(tx('meeting.choosePerson')) + '</option>' + opts +
+      '<option value="__other">' + esc(tx('meeting.otherPerson')) + '</option>' +
+      '<option value="__external">' + esc(tx('meeting.externalOption')) + '</option>' +
+      '<option value="__ignored">' + esc(tx('meeting.ignoredOption')) + '</option></select>' + btn('assign', tx('meeting.assignBtn'), 'sm pri', ' data-label="' + esc(s.label) + '"') + '</div>') + '</div>';
 }
 function bindSpeakerActs(m, names) {
   ACTS.listen = function (el) {
@@ -834,6 +958,7 @@ function bindSpeakerActs(m, names) {
     sel[i].addEventListener('change', async function (ev) {
       var s = ev.target;
       if (s.value !== '__other') return;
+      // (__external / __ignored are handled when the host taps the confirm button)
       var picked = await pickPeople({ title: tx('meeting.choosePerson') });
       if (!picked || !picked.length) { s.value = ''; return; }
       var o = document.createElement('option');
@@ -850,6 +975,20 @@ function bindSpeakerActs(m, names) {
     for (var j = 0; j < allSel.length; j++) if (allSel[j].getAttribute('data-slot') === label) { s = allSel[j]; break; }
     var pid = s ? s.value : '';
     if (!pid || pid === '__other') { toast(tx('meeting.choosePerson'), 'err'); return; }
+    if (pid === '__ignored') {
+      run(el, async function () { await api('meeting.speaker.mark', { id: m.id, label: label, kind: 'ignored' }); toast(tx('meeting.marked')); reload(); });
+      return;
+    }
+    if (pid === '__external') {
+      // Transcript nicknames (not S1/S2...) are a good default name for an outside person.
+      var def = /^S[0-9]+$/.test(label) ? '' : label;
+      formSheet({
+        title: tx('meeting.externalTitle'),
+        body: '<input type="text" id="xn" maxlength="40" value="' + esc(def) + '" placeholder="' + esc(tx('meeting.externalPh')) + '">',
+        submit: async function (sh) { await api('meeting.speaker.mark', { id: m.id, label: label, kind: 'external', name: need(val(sh, '#xn').trim(), tx('meeting.externalTitle')) }); },
+      }).then(function (ok) { if (ok) { toast(tx('meeting.marked')); reload(); } });
+      return;
+    }
     run(el, async function () {
       await api('meeting.speaker.assign', { id: m.id, label: label, personId: pid });
       toast(tx('meeting.assigned'));
@@ -1538,9 +1677,22 @@ PAGES.me = async function (r, seq) {
     '<a class="list-item row" href="#/notices"><span class="grow">' + esc(tx('me.notices')) + '</span><span class="muted">&#8250;</span></a>' +
     '<a class="list-item row" href="v?t=' + enc(TOKEN) + '"><span class="grow">' + esc(tx('me.voiceprint')) + '</span>' +
     (vp ? tag(collected ? tx('me.voiceCollected') : tx('me.voiceMissing'), collected ? 'good' : 'gray') : '') + '<span class="muted">&#8250;</span></a>' +
+    (collected ? '<div class="list-item row" id="vp-learn"><span class="grow">' + esc(vp.autoLearn ? tx('me.voiceLearnOn', { n: vp.extraCount || 0 }) : tx('me.voiceLearnOff')) + '</span>' +
+      '<button class="linkbtn" data-act="vpLearn" data-on="' + (vp.autoLearn ? '' : '1') + '">' + esc(vp.autoLearn ? tx('me.voiceLearnTurnOff') : tx('me.voiceLearnTurnOn')) + '</button></div>' : '') +
+    (collected && vp.extraCount ? '<div class="list-item row" data-act="vpSamplesClear"><span class="grow">' + esc(tx('me.voiceSamplesClear', { n: vp.extraCount })) + '</span></div>' : '') +
     (collected ? '<div class="list-item row" data-act="vpWithdraw"><span class="grow bad">' + esc(tx('me.voiceWithdraw')) + '</span></div>' : '') + '</div>';
   html += '<div class="muted small" style="padding:4px 6px">' + esc(tx('me.about')) + '</div></div>' + tabBar('me');
   render(html);
+  // The consent text promises that learning from meetings can be turned off and samples deleted on the phone too.
+  ACTS.vpLearn = async function (el) {
+    var on = !!el.getAttribute('data-on');
+    if (!on && !(await confirmBox(tx('me.voiceLearnOffAsk', { n: (vp && vp.extraCount) || 0 }), tx('me.voiceLearnTurnOff'), true))) return;
+    run(el, async function () { await api('voiceprint.autoLearn.set', { enabled: on }); toast(tx('me.voiceLearnSaved')); reload(); });
+  };
+  ACTS.vpSamplesClear = async function (el) {
+    if (!(await confirmBox(tx('me.voiceSamplesClearAsk', { n: (vp && vp.extraCount) || 0 }), tx('common.remove'), true))) return;
+    run(el, async function () { await api('voiceprint.samples.clear', {}); toast(tx('me.voiceSamplesCleared')); reload(); });
+  };
   ACTS.vpWithdraw = async function (el) {
     if (!(await confirmBox(tx('me.voiceWithdrawAsk'), tx('me.voiceWithdraw'), true))) return;
     run(el, async function () { await api('voiceprint.delete', { personId: p.id }); toast(tx('me.voiceWithdrawn')); reload(); });

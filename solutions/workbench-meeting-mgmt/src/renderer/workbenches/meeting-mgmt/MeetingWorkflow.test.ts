@@ -1,0 +1,319 @@
+// @vitest-environment happy-dom
+/**
+ * 会议详情 · 人工环节（电脑端）：外部人员 / 杂音指认、逐段改给外部人员、「这段不是我」、主持人认定 / 代离职的人确认、
+ * 确认带版本、需要重新整理的提示、排队与取消、重转失败恢复的提示；声纹库现场录音不默认成管理员本人、离职员工的声纹、补充样本管理。
+ * 打桩主进程动作，核对界面发出的动作与载荷。
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia } from 'pinia';
+import type { MmMeeting, MmPerson } from '../../../shared/meetingMgmt/types';
+
+const dialogConfirm = vi.fn(async () => true);
+// 应用内弹窗（Electron 里 window.prompt 会直接抛错，组件一律用 useDialog().prompt）：用例按需设定这次弹窗的返回值
+const dialogPrompt = vi.hoisted(() => vi.fn(async (_opts?: unknown): Promise<string | null> => ''));
+vi.mock('../../composables/useDialog', () => ({ useDialog: () => ({ confirm: dialogConfirm, prompt: dialogPrompt }) }));
+
+import MeetingDetail from './MeetingDetail.vue';
+import SettingsVoiceprint from './SettingsVoiceprint.vue';
+import { mmBoot } from './shared';
+import { clearPeopleCache, isOwnSegment, speakerName, speakerTag, type MmMeetingDetail } from './meetingUi';
+
+const $t = (s: string, args?: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k) => String(args?.[k] ?? k));
+
+type Handlers = Record<string, (p: any) => unknown>;
+let wrappers: VueWrapper[] = [];
+function setup(handlers: Handlers) {
+  const calls: Array<[string, any]> = [];
+  const invoke = vi.fn(async (action: string, payload: any) => {
+    calls.push([action, payload]);
+    const fn = handlers[action] ?? (action === 'people.list' ? () => PEOPLE : undefined);
+    if (!fn) throw new Error(`unexpected action ${action}`);
+    return fn(payload);
+  });
+  (window as any).electronAPI = { workbenches: { meetingMgmt: { invoke, onEvent: () => () => {} } } };
+  return { calls, last: (a: string) => calls.filter((c) => c[0] === a).at(-1)?.[1], names: () => calls.map((c) => c[0]) };
+}
+function mountIt(component: any, props: Record<string, unknown> = {}) {
+  const w = mount(component, { props, global: { plugins: [createPinia()], mocks: { $t } } });
+  wrappers.push(w);
+  return w;
+}
+function bootAs(personId: string, name: string, isAdmin = false) {
+  mmBoot.value = {
+    me: { person: { id: personId, name, deptId: 'd1' }, isAdmin, canCreateProject: isAdmin },
+    org: { source: 'demo', deptCount: 1, peopleCount: 3 },
+    settings: { adminIds: isAdmin ? [personId] : ['admin'], projectCreatorIds: [], confirmTimeoutHours: 24, dueRemindDays: 1, trackCycleDays: 7, reportCycleDays: 7, wecom: { corpId: '', agentId: '', hasSecret: false }, ai: { asr: 'local', voiceprintThreshold: 0.55 } },
+    wecomConnected: false, mobile: { running: false }, badges: { home: 0, meetings: 0, tasks: 0 },
+  } as any;
+}
+afterEach(() => {
+  wrappers.forEach((w) => w.unmount());
+  wrappers = [];
+  delete (window as any).electronAPI;
+  mmBoot.value = null;
+  clearPeopleCache();
+  vi.restoreAllMocks();
+});
+
+const PEOPLE = { depts: [{ id: 'd1', name: '运营中心', leaderIds: [] }], people: [{ id: 'u1', name: '李娜', deptId: 'd1' }, { id: 'u2', name: '赵磊', deptId: 'd1' }, { id: 'u3', name: '孙浩', deptId: 'd1' }] };
+
+function meeting(over: Partial<MmMeeting> = {}): MmMeeting {
+  return {
+    id: 'm1', projectId: 'p1', title: '客户沟通会', time: Date.now(), source: 'offline', hostId: 'u1', attendeeIds: ['u1', 'u2', 'u3'],
+    createdBy: 'u1', createdAt: 0, status: 'pending_confirm', files: [{ id: 'f', name: 'a.m4a', kind: 'audio', size: 1, path: '/x', uploadedAt: 0 }],
+    speakers: [
+      { label: 'S1', personId: 'u1' }, { label: 'S2', personId: 'u2' },
+      { label: 'S3', kind: 'external', externalName: 'Mr. Lee' }, { label: 'S4', kind: 'ignored' },
+    ],
+    segments: [
+      { id: 'a', start: 0, end: 3, speakerLabel: 'S1', text: '开会' },
+      { id: 'b', start: 4, end: 8, speakerLabel: 'S2', text: '我来讲进度' },
+      { id: 'c', start: 9, end: 12, speakerLabel: 'S3', text: 'How about the price?' },
+      { id: 'd', start: 13, end: 15, speakerLabel: 'S4', text: '嗡嗡' },
+    ],
+    topics: [], decisions: [{ id: 'x1', text: '赵磊下周给 Mr. Lee 报价', segmentIds: ['b'] }], summaryLines: [],
+    confirmations: [{ personId: 'u1', status: 'confirmed' }, { personId: 'u2', status: 'pending', rev: 2 }], taskIds: [], ...over,
+  };
+}
+function detailOf(m: MmMeeting, my: Partial<MmMeetingDetail['my']> = {}, extra: Partial<MmMeetingDetail> = {}): MmMeetingDetail {
+  return {
+    meeting: m, projectName: '数字化工厂一期', projectStatus: 'active',
+    names: { u1: { name: '李娜', deptName: '运营中心' }, u2: { name: '赵磊', deptName: '运营中心' }, u3: { name: '孙浩', deptName: '运营中心', left: true } },
+    my: { isHost: false, isSpeaker: false, isPlanOwner: false, myLabels: [], ...my },
+    confirm: { done: m.confirmations.filter((c) => c.status === 'confirmed').length, total: m.confirmations.length }, tasks: [], ...extra,
+  };
+}
+
+describe('meetingUi：外部人员 / 杂音 / 已离职的显示', () => {
+  it('外部人员显示主持人填的称呼（英文原样）、杂音显示「无效 / 杂音」、已离职标注；都不算任何人的本人段', () => {
+    const d = detailOf(meeting({ speakers: [...meeting().speakers, { label: 'S5', personId: 'u3' }] }), { myLabels: ['S2'] });
+    expect(speakerName(d, 'S3')).toBe('Mr. Lee');
+    expect(speakerTag(d, 'S3')).toBe('外部');
+    expect(speakerName(d, 'S4')).toBe('无效 / 杂音');
+    expect(speakerTag(d, 'S5')).toBe('已离职');
+    expect(speakerName(d, 'S9')).toBe('未识别 S9');
+    // 就算 myLabels 里误带了外部人员的标签，也不算本人段（不能对客户的话点「确认」或「不是我」）
+    expect(isOwnSegment({ ...d, my: { ...d.my, myLabels: ['S3'] } }, 'S3', 'u2')).toBe(false);
+    expect(isOwnSegment(d, 'S2', 'u2')).toBe(true);
+  });
+});
+
+describe('会议详情 · 主持人指认外部人员 / 杂音', () => {
+  it('待指认：切到「外部人员」填称呼（文字记录昵称预填）→ meeting.speaker.mark；「无效 / 杂音」→ 标无效', async () => {
+    bootAs('u1', '李娜');
+    const m = meeting({
+      status: 'pending_assign', confirmations: [],
+      speakers: [{ label: 'S1', personId: 'u1', matchedBy: 'voiceprint', score: 0.8 }, { label: '王总' }, { label: 'S4' }],
+      segments: [{ id: 'a', start: 0, end: 3, speakerLabel: 'S1', text: '开会' }, { id: 'b', start: 4, end: 8, speakerLabel: '王总', text: '价格' }, { id: 'c', start: 9, end: 10, speakerLabel: 'S4', text: '嗡' }],
+    });
+    const h = setup({ 'meeting.get': () => detailOf(m, { isHost: true }), 'meeting.speaker.mark': () => ({ ok: true }) });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('有 2 位发言人没认出来');
+    await w.find('[data-test="mm-speaker-mode-external-王总"]').trigger('click');
+    const input = w.find('[data-test="mm-speaker-ext-input-王总"]');
+    expect((input.element as HTMLInputElement).value).toBe('王总');
+    await input.setValue('客户 王总');
+    await w.find('[data-test="mm-speaker-ext-save-王总"]').trigger('click');
+    await flushPromises();
+    expect(h.last('meeting.speaker.mark')).toEqual({ id: 'm1', label: '王总', kind: 'external', name: '客户 王总' });
+    // S4：编号不预填称呼；标无效
+    await w.find('[data-test="mm-speaker-mode-external-S4"]').trigger('click');
+    expect((w.find('[data-test="mm-speaker-ext-input-S4"]').element as HTMLInputElement).value).toBe('');
+    expect(w.find('[data-test="mm-speaker-ext-save-S4"]').attributes('disabled')).toBeDefined();
+    await w.find('[data-test="mm-speaker-mode-ignored-S4"]').trigger('click');
+    await w.find('[data-test="mm-speaker-ign-save-S4"]').trigger('click');
+    await flushPromises();
+    expect(h.last('meeting.speaker.mark')).toEqual({ id: 'm1', label: 'S4', kind: 'ignored' });
+  });
+
+  it('已标的外部人员 / 杂音显示出来，能「更正」回员工；逐段改给新的外部人员、标杂音', async () => {
+    bootAs('u1', '李娜');
+    const h = setup({ 'meeting.get': () => detailOf(meeting(), { isHost: true, isSpeaker: true, myLabels: ['S1'] }), 'meeting.segment.speaker': () => ({ ok: true }) });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    await w.find('[data-test="mm-speaker-toggle"]').trigger('click');
+    expect(w.find('[data-test="mm-speaker-ext-S3"]').text()).toContain('Mr. Lee');
+    expect(w.find('[data-test="mm-speaker-ign-S4"]').exists()).toBe(true);
+    await w.find('[data-test="mm-speaker-edit-S3"]').trigger('click');
+    expect((w.find('[data-test="mm-speaker-ext-input-S3"]').element as HTMLInputElement).value).toBe('Mr. Lee');
+    // 纪要里：外部人员的段写称呼 + 「外部」，杂音的段灰掉
+    expect(w.find('[data-test="mm-seg-c"]').text()).toContain('Mr. Lee');
+    expect(w.find('[data-test="mm-seg-c"]').text()).toContain('外部');
+    expect(w.find('[data-test="mm-seg-d"]').classes()).toContain('ignored');
+    // 段 b 改给新的外部人员
+    await w.find('[data-test="mm-seg-move-b"]').trigger('click');
+    await flushPromises();
+    await w.find('[data-test="mm-seg-speaker-pick-b"]').trigger('focus');
+    await flushPromises();
+    (document.body.querySelector('[data-test="mm-seg-speaker-pick-b-opt-external:"]') as HTMLElement).click();
+    await flushPromises();
+    expect(w.find('[data-test="mm-seg-speaker-save-b"]').attributes('disabled')).toBeDefined(); // 没填称呼
+    await w.find('[data-test="mm-seg-speaker-ext-b"]').setValue('Customer Wang');
+    await w.find('[data-test="mm-seg-speaker-save-b"]').trigger('click');
+    await flushPromises();
+    expect(h.last('meeting.segment.speaker')).toEqual({ id: 'm1', segmentId: 'b', external: 'Customer Wang' });
+  });
+});
+
+describe('会议详情 · 「这段不是我」与确认版本', () => {
+  it('发言人：本人段有「这段不是我」（写说明）、标过的能撤回；客户的段没有；确认带版本', async () => {
+    bootAs('u2', '赵磊');
+    const m = meeting({ segments: [...meeting().segments, { id: 'e', start: 16, end: 20, speakerLabel: 'S2', text: '不是我说的', disputed: { by: 'u2', at: 1 } }] });
+    const h = setup({
+      'meeting.get': () => detailOf(m, { isSpeaker: true, myLabels: ['S2'], confirmRev: 2 }, { disputes: 1 }),
+      'meeting.segment.dispute': () => ({ ok: true }), 'meeting.confirm': () => ({ ok: true }),
+    });
+    dialogPrompt.mockResolvedValueOnce('这是客户说的');
+    const nativePrompt = vi.spyOn(window, 'prompt');
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-dispute-note"]').text()).toContain('等主持人处理');
+    await w.find('[data-test="mm-minutes-all"]').trigger('click');
+    expect(w.find('[data-test="mm-seg-dispute-c"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-seg-disputed-e"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-seg-dispute-e"]').text()).toContain('撤回');
+    await w.find('[data-test="mm-seg-dispute-b"]').trigger('click');
+    await flushPromises();
+    expect(h.last('meeting.segment.dispute')).toEqual({ id: 'm1', segmentId: 'b', note: '这是客户说的' });
+    // 走应用内弹窗，不碰 window.prompt（Electron 里它直接抛 "prompt() is not supported"，按钮会点了没反应）
+    expect(dialogPrompt).toHaveBeenCalled();
+    expect(nativePrompt).not.toHaveBeenCalled();
+    await w.find('[data-test="mm-seg-dispute-e"]').trigger('click');
+    await flushPromises();
+    expect(h.last('meeting.segment.dispute')).toEqual({ id: 'm1', segmentId: 'e', withdraw: true });
+    await w.find('[data-test="mm-action-confirm"]').trigger('click');
+    await flushPromises();
+    expect(h.last('meeting.confirm')).toEqual({ id: 'm1', rev: 2 });
+  });
+
+  it('取消说明弹窗就不发请求；版本对不上时报错并自动刷新', async () => {
+    bootAs('u2', '赵磊');
+    let gets = 0;
+    const h = setup({
+      'meeting.get': () => { gets++; return detailOf(meeting(), { isSpeaker: true, myLabels: ['S2'], confirmRev: 2 }); },
+      'meeting.confirm': () => { throw new Error('主持人刚刚改过你的发言，请刷新页面、核对最新内容后再确认'); },
+    });
+    dialogPrompt.mockResolvedValueOnce(null);
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    await w.find('[data-test="mm-seg-dispute-b"]').trigger('click');
+    await flushPromises();
+    expect(h.names()).not.toContain('meeting.segment.dispute');
+    const before = gets;
+    await w.find('[data-test="mm-action-confirm"]').trigger('click');
+    await flushPromises();
+    expect(w.text()).toContain('请刷新页面');
+    expect(gets).toBeGreaterThan(before);
+  });
+
+  it('主持人：被标「不是我」的段可「确认就是本人」；离职的人在「发言确认」里代为确认 / 跳过；需要重新整理时右栏有一键整理', async () => {
+    bootAs('u1', '李娜');
+    const m = meeting({
+      minutesStale: { at: 1, by: 'u1' },
+      speakers: [...meeting().speakers, { label: 'S5', personId: 'u3' }],
+      segments: [...meeting().segments.map((g) => (g.id === 'b' ? { ...g, disputed: { by: 'u2', at: 1 } } : g)), { id: 'f', start: 21, end: 25, speakerLabel: 'S5', text: '采购这边' }],
+      confirmations: [{ personId: 'u1', status: 'confirmed' }, { personId: 'u2', status: 'pending' }, { personId: 'u3', status: 'pending' }],
+    });
+    const h = setup({
+      'meeting.get': () => detailOf(m, { isHost: true, isSpeaker: true, myLabels: ['S1'] }, { disputes: 1, can: { proxy: true } as any }),
+      'meeting.segment.dispute.keep': () => ({ ok: true }), 'meeting.confirm.proxy': () => ({ ok: true }), 'meeting.minutes.reorganize': () => ({ note: '' }),
+    });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    dialogPrompt.mockResolvedValueOnce('已离职，联系不上');
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-dispute-note"]').text()).toContain('确认就是本人');
+    expect(w.find('[data-test="mm-proxy-note"]').text()).toContain('孙浩');
+    await w.find('[data-test="mm-seg-keep-b"]').trigger('click');
+    await flushPromises();
+    expect(h.last('meeting.segment.dispute.keep')).toEqual({ id: 'm1', segmentId: 'b' });
+    // 右栏：需要重新整理
+    expect(w.find('[data-test="mm-minutes-stale"]').exists()).toBe(true);
+    await w.find('[data-test="mm-minutes-stale-reorganize"]').trigger('click');
+    await flushPromises();
+    expect(h.names()).toContain('meeting.minutes.reorganize');
+    // 发言确认页签：在职的赵磊没有代确认；离职的孙浩有
+    await w.find('[data-test="mm-dtab-confirm"]').trigger('click');
+    expect(w.find('[data-test="mm-proxy-confirm-u2"]').exists()).toBe(false);
+    await w.find('[data-test="mm-proxy-skip-u3"]').trigger('click');
+    await flushPromises();
+    expect(h.last('meeting.confirm.proxy')).toEqual({ id: 'm1', personId: 'u3', mode: 'skip', note: '已离职，联系不上' });
+  });
+});
+
+describe('会议详情 · 处理排队、取消、重转失败', () => {
+  it('排队中：横幅和处理区都写前面还有几场，主持人能取消（先确认）', async () => {
+    bootAs('u1', '李娜');
+    const m = meeting({ status: 'processing', process: { stage: 'extract', progress: 0, queued: true, log: [] }, speakers: [], segments: [], confirmations: [] });
+    const h = setup({ 'meeting.get': () => detailOf(m, { isHost: true }, { queue: { ahead: 2 }, can: { cancel: true } as any }), 'meeting.process.cancel': () => ({ ok: true }) });
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('前面还有 2 场');
+    expect(w.find('[data-test="mm-process-queued"]').text()).toContain('前面还有 2 场');
+    await w.find('[data-test="mm-process-cancel"]').trigger('click');
+    expect(h.names()).not.toContain('meeting.process.cancel');
+    confirmSpy.mockReturnValue(true);
+    await w.find('[data-test="mm-action-cancel"]').trigger('click');
+    await flushPromises();
+    expect(h.last('meeting.process.cancel')).toEqual({ id: 'm1' });
+  });
+
+  it('不是主持人看不到取消；重转失败恢复了原结果时给提示', async () => {
+    bootAs('u2', '赵磊');
+    setup({ 'meeting.get': () => detailOf(meeting({ status: 'processing', process: { stage: 'transcribe', progress: 30, log: [] }, speakers: [], segments: [] }), {}, { queue: { ahead: 0 }, can: { cancel: false } as any }) });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-process-cancel"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-action-cancel"]').exists()).toBe(false);
+    bootAs('u1', '李娜');
+    setup({ 'meeting.get': () => detailOf(meeting({ process: { stage: 'transcribe', progress: 30, log: [], error: '转写失败的片段太多', restoredAt: 5 } }), { isHost: true }) });
+    const w2 = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w2.find('[data-test="mm-reprocess-restored"]').text()).toContain('转写失败的片段太多');
+  });
+});
+
+describe('声纹库', () => {
+  const rows = () => [
+    { person: { id: 'u1', name: '李娜', deptId: 'd1' }, deptName: '运营中心', status: 'collected', consentAt: 1, enrolledAt: 1, consentBy: 'u1', consentByName: '李娜', collectedBy: 'u1', collectedByName: '李娜', autoLearn: true, extraCount: 0 },
+    { person: { id: 'u2', name: '赵磊', deptId: 'd1' }, deptName: '运营中心', status: 'collected', consentAt: 1, enrolledAt: 1, consentBy: 'u2', consentByName: '赵磊', collectedBy: 'u1', collectedByName: '李娜', autoLearn: true, extraCount: 2, quality: { speechSec: 10.5, snrDb: 28, levelDb: -18 } },
+    { person: { id: 'u3', name: '孙浩', deptId: 'd1', left: true }, deptName: '运营中心', status: 'collected', consentAt: 1, enrolledAt: 1, left: true },
+  ];
+  const people = PEOPLE.people as MmPerson[];
+
+  it('工具栏「现场录音」不预选人（提示先选是谁），提交按钮不可点；从行里进来才是那个人', async () => {
+    bootAs('u1', '李娜', true);
+    setup({ 'voiceprint.list': () => rows() });
+    const w = mountIt(SettingsVoiceprint, { people, depts: PEOPLE.depts });
+    await flushPromises();
+    await w.find('[data-test="mm-vp-record"]').trigger('click');
+    await flushPromises();
+    expect(document.body.querySelector('[data-test="mm-vp-rec-pick-hint"]')).not.toBeNull();
+    expect((document.body.querySelector('[data-test="mm-vp-rec-submit"]') as HTMLButtonElement).disabled).toBe(true);
+    expect((document.body.querySelector('[data-test="mm-vp-rec-consent"]') as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it('授权人 / 采集人、离职员工的声纹能删；管理员能删别人的补充样本、替别人关补充', async () => {
+    bootAs('u1', '李娜', true);
+    const h = setup({ 'voiceprint.list': () => rows(), 'voiceprint.delete': () => ({ ok: true }), 'voiceprint.samples.clear': () => ({ removed: 2 }), 'voiceprint.autoLearn.set': () => ({ autoLearn: false }) });
+    const w = mountIt(SettingsVoiceprint, { people, depts: PEOPLE.depts });
+    await flushPromises();
+    expect(w.find('[data-test="mm-vp-who-u2"]').text()).toContain('李娜 代为采集');
+    expect(w.find('[data-test="mm-vp-who-u1"]').text()).toContain('本人采集');
+    expect(w.find('[data-test="mm-vp-left-u3"]').exists()).toBe(true);
+    await w.find('[data-test="mm-vp-del-u3"]').trigger('click');
+    await flushPromises();
+    expect(h.last('voiceprint.delete')).toEqual({ personId: 'u3' });
+    await w.find('[data-test="mm-vp-samples-clear-u2"]').trigger('click');
+    await flushPromises();
+    expect(h.last('voiceprint.samples.clear')).toEqual({ personId: 'u2' });
+    await w.find('[data-test="mm-vp-learn-off-u2"]').trigger('click');
+    await flushPromises();
+    expect(h.last('voiceprint.autoLearn.set')).toEqual({ enabled: false, personId: 'u2' });
+    // 管理员不能替别人「开」：u3（已离职）没有开关入口，u1 是本人走本人开关
+    expect(w.find('[data-test="mm-vp-learn-off-u3"]').exists()).toBe(false);
+  });
+});

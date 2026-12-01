@@ -30,6 +30,82 @@ export interface RefinedSlicesResult {
   emb2s: Array<number[] | null>;
   /** 新增切分出的段数（final.length - base.length） */
   splitCount: number;
+  /** 与 slices 同序：这一片是从同一人长段中间切出的短插话孤岛（diarize 认人时不归回两侧那个人） */
+  islands?: boolean[];
+  /** 按「两人同时说话」检测在重叠中点切开的处数 */
+  overlapCuts?: number;
+}
+
+/**
+ * 在「两人同时说话」区间的中点把切片切开（两边各至少 0.8 秒），让前一个人和抢话的人各自认人、各自转写。
+ * 2026-11-29 合成会议实测：重叠的两句原来并成一片、整片归给一个人；在中点切开后 7 处重叠两半全部认对人，
+ * 两半的转写字错率比整片转写低（中点两侧各丢一点重叠里的字，但不再把两个人的话混成一句）。
+ */
+export function splitAtOverlaps(slices: PlannedSlice[], overlaps: Array<[number, number]>, mask: Uint8Array, minSideSec = 0.8): { slices: PlannedSlice[]; cuts: number } {
+  if (!overlaps.length) return { slices, cuts: 0 };
+  const out: PlannedSlice[] = [];
+  let cuts = 0;
+  for (const sl of slices) {
+    const mids = overlaps.map(([a, b]) => (a + b) / 2)
+      .filter(m => m - sl.start >= minSideSec && sl.end - m >= minSideSec)
+      .sort((a, b) => a - b);
+    let cur = sl.start;
+    for (const m of mids) {
+      if (m - cur < minSideSec) continue;
+      out.push({ start: round3(cur), end: round3(m), speech: speechSecIn(mask, cur, m) });
+      cur = m;
+      cuts++;
+    }
+    out.push(cur === sl.start ? sl : { start: round3(cur), end: sl.end, speech: speechSecIn(mask, cur, sl.end) });
+  }
+  return { slices: out, cuts };
+}
+
+/** 插话孤岛：单人长段中间被 ≥ 0.18 秒停顿隔开、发声 0.15~1.2 秒、两侧各有 ≥ 1 秒语音的一小块 */
+export interface IslandCandidate { slice: number; s: number; e: number; left: [number, number]; right: [number, number] }
+export const ISLAND_MIN_GAP_SEC = 0.18;
+/** Viterbi 原型：组均值和某位注册的人这么像就当作是他的组（不另放，用他的注册声纹） */
+export const PROTO_SAME_PERSON = 0.8;
+/** Viterbi 原型：组均值同时和两位注册的人都这么像，是两人混在一起的组（不放） */
+export const PROTO_MIXTURE = 0.75;
+export function findIslandCandidates(slices: PlannedSlice[], mask: Uint8Array, hopSec = 0.01): IslandCandidate[] {
+  const out: IslandCandidate[] = [];
+  slices.forEach((sl, si) => {
+    if (sl.speech < 2.3) return;
+    const f0 = Math.max(0, Math.round(sl.start / hopSec));
+    const f1 = Math.min(mask.length, Math.round(sl.end / hopSec));
+    const blocks: Array<[number, number]> = [];
+    for (let i = f0; i < f1;) {
+      if (!mask[i]) { i++; continue; }
+      let j = i;
+      while (j < f1 && mask[j]) j++;
+      const last = blocks[blocks.length - 1];
+      if (last && (i - last[1]) * hopSec < ISLAND_MIN_GAP_SEC) last[1] = j; else blocks.push([i, j]);
+      i = j;
+    }
+    for (let k = 1; k < blocks.length - 1; k++) {
+      const [a, b] = blocks[k]!;
+      const sp = (b - a) * hopSec;
+      if (sp < 0.15 || sp > 1.2) continue;
+      const left = blocks.slice(0, k).reduce((x, y) => x + (y[1] - y[0]), 0) * hopSec;
+      const right = blocks.slice(k + 1).reduce((x, y) => x + (y[1] - y[0]), 0) * hopSec;
+      if (left < 1 || right < 1) continue;
+      out.push({ slice: si, s: a * hopSec, e: b * hopSec, left: [sl.start, blocks[k - 1]![1] * hopSec], right: [blocks[k + 1]![0] * hopSec, sl.end] });
+    }
+  });
+  return out;
+}
+
+/**
+ * 判孤岛是不是别人插的话：孤岛与左右两翼都不像（两翼里更像的那侧 < 0.45），而两翼彼此很像（≥ 0.75，确实是同一个人在说）。
+ * 阈值按合成调参集定（插话孤岛两翼最像 0.03~0.49、同人孤岛 0.60~0.84；两翼互像 0.80~0.91），验证集与两场真实会议上核过。
+ */
+export function isInterjectionIsland(emb: number[] | null | undefined, embL: number[] | null | undefined, embR: number[] | null | undefined): boolean {
+  if (!emb || !embL || !embR) return false;
+  const u = unit(emb);
+  const l = unit(embL);
+  const r = unit(embR);
+  return Math.max(dot(u, l), dot(u, r)) < 0.45 && dot(l, r) >= 0.75;
 }
 
 function round3(x: number): number {
@@ -340,11 +416,16 @@ export async function refineSlicesBySpeaker(input: {
   signal?: AbortSignal;
   onProgress?: (done: number, total: number) => void;
   createWorker?: RunSlicesOptions['createWorker'];
+  /** 「两人同时说话」区间（秒）：先在重叠中点切开基础切片 */
+  overlaps?: Array<[number, number]>;
 }): Promise<RefinedSlicesResult> {
-  const { spec, wavPath, rawDb, baseSlices, voiceprints, threshold, workers, signal, onProgress, createWorker } = input;
+  const { spec, wavPath, rawDb, voiceprints, threshold, workers, signal, onProgress, createWorker } = input;
   const db = smoothDb(rawDb, DEFAULT_SLICE_OPTIONS.smoothFrames);
   const thr = adaptiveThreshold(db);
   const mask = speechMask(db, thr);
+  const ovCut = splitAtOverlaps(input.baseSlices, input.overlaps || [], mask);
+  const baseSlices = ovCut.slices;
+  const origCount = input.baseSlices.length;
   const scanOptsBase: Omit<ScanSlicesOptions, 'windows'> = { workers, winSec: 1.0, hopSec: 0.2, signal, createWorker };
 
   // Pass 1：对基础能量切片提取整片声纹 + 滑动窗口声纹
@@ -388,13 +469,31 @@ export async function refineSlicesBySpeaker(input: {
     const arr = byLabel.get(lbl);
     if (arr) arr.push(unit(v)); else byLabel.set(lbl, [unit(v)]);
   }
+  // 原型：先放本场已注册参会人的声纹（最干净的单人参照），再放和它们都不像的组均值（没注册的人）。
+  // 以前顺序相反：快速你来我往时第一遍切片里 A、B 的话常在同一片里，聚出一个「A+B 混合」组，它的均值和 A、B 的声纹
+  // 都 ≥ 0.65，于是 A、B 的声纹都没放进来 —— Viterbi 只有「混合」这一个状态，A/B 之间永远切不开（2026-12-01 合成基准：
+  // 吴刚 / 周婷快速交替的 56% 时长整段认不出）。
+  //   组均值只在两种情况下不放：和某位注册的人 ≥ PROTO_SAME_PERSON —— 是这个人的组，常还混着别人的话
+  //   （实测：吴刚+周婷快速交替聚出的组 0.85 / 0.73，吴刚+客户+王磊聚出的组 0.81 / 0.61；纯的本人组 0.86~0.93），
+  //   用他干净的注册声纹当原型，边界才切得开；同时和两位注册的人都 ≥ PROTO_MIXTURE 的「混合」组也不放。
+  //   声音和某位注册的人相近、但确实是另一个人（没注册的同事 / 客户，约 0.6~0.7）的组要留下，不然他和那位的边界切不开。
   const protos: number[][] = [];
-  for (const vecs of byLabel.values()) if (vecs.length) protos.push(meanVec(vecs));
+  const vpUnits: number[][] = [];
   for (const vp of voiceprints) {
     const rawVec = useV2 ? vp.vector2 : vp.vector;
     if (!Array.isArray(rawVec) || !rawVec.length || !rawVec.every(Number.isFinite)) continue;
     const u = unit(rawVec);
-    if (!protos.some(p => dot(p, u) >= 0.65)) protos.push(u);
+    vpUnits.push(u);
+    if (!protos.some(p => dot(p, u) >= 0.95)) protos.push(u);
+  }
+  for (const vecs of byLabel.values()) {
+    if (!vecs.length) continue;
+    const m = meanVec(vecs);
+    const sims = vpUnits.map(u => dot(m, u));
+    if (sims.some(x => x >= PROTO_SAME_PERSON)) continue;
+    if (sims.filter(x => x >= PROTO_MIXTURE).length >= 2) continue;
+    if (protos.some(p => dot(p, m) >= 0.95)) continue;
+    protos.push(m);
   }
 
   // Stage 2B：全局原型 Viterbi 切分，合并局部切点（去重 0.45s）
@@ -411,12 +510,11 @@ export async function refineSlicesBySpeaker(input: {
 
   // 没有任何候选切分时直接复用 Pass 1 声纹返回
   if (!candCutCount.some(n => n > 0)) {
-    return {
+    return splitIslands({
       slices: baseSlices,
       embs: scan1.map(r => r.emb || null),
       emb2s: scan1.map(r => r.emb2 || null),
-      splitCount: 0,
-    };
+    }, mask, spec, wavPath, scanOptsBase, origCount, ovCut.cuts);
   }
 
   const candEmbs: Array<number[] | null> = candSlices.map(s => scan1[s.parent]?.emb || null);
@@ -480,10 +578,74 @@ export async function refineSlicesBySpeaker(input: {
     });
   }
 
-  return {
-    slices: finalSlices,
-    embs: finalEmbs,
-    emb2s: finalEmb2s,
-    splitCount: Math.max(0, finalSlices.length - baseSlices.length),
-  };
+  return splitIslands({ slices: finalSlices, embs: finalEmbs, emb2s: finalEmb2s }, mask, spec, wavPath, scanOptsBase, origCount, ovCut.cuts);
+}
+
+/**
+ * 最后一步：单人长段中间停顿隔开的短插话（「嗯」「对」「好的」，常不到 0.5 秒）。
+ * 声纹切分的 1 秒滑窗对它们太粗、整片声纹又被两侧主讲人盖住，原来整句并进主讲人那片。
+ * 这里把孤岛和两翼各提一次声纹，确实不像两翼（见 isInterjectionIsland）才切成三段并标记，认人时不再归回主讲人。
+ * 两翼沿用原整片声纹（只重提孤岛本身）：两翼重提会让长段多出一批短声纹，67 分钟实测因此多聚出一组 27 秒的假发言人。
+ */
+async function splitIslands(
+  cur: { slices: PlannedSlice[]; embs: Array<number[] | null>; emb2s: Array<number[] | null> },
+  mask: Uint8Array,
+  spec: WorkerSpec,
+  wavPath: string,
+  scanOptsBase: Omit<ScanSlicesOptions, 'windows'>,
+  origCount: number,
+  overlapCuts: number,
+): Promise<RefinedSlicesResult> {
+  const done = (r: typeof cur, islands: boolean[]): RefinedSlicesResult => ({
+    ...r,
+    islands,
+    overlapCuts,
+    splitCount: Math.max(0, r.slices.length - origCount),
+  });
+  const cands = findIslandCandidates(cur.slices, mask);
+  if (!cands.length) return done(cur, cur.slices.map(() => false));
+  const padOf = (gap: number) => Math.min(0.08, Math.max(0, gap / 2));
+  const ranges = cands.flatMap(c => [
+    { start: c.s - padOf(ISLAND_MIN_GAP_SEC), end: c.e + padOf(ISLAND_MIN_GAP_SEC) },
+    { start: c.left[0], end: c.left[1] },
+    { start: c.right[0], end: c.right[1] },
+  ]);
+  const sc = await scanSlices(spec, wavPath, ranges, { ...scanOptsBase, windows: false });
+  const passBySlice = new Map<number, IslandCandidate[]>();
+  cands.forEach((c, k) => {
+    if (!isInterjectionIsland(sc[3 * k]?.emb, sc[3 * k + 1]?.emb, sc[3 * k + 2]?.emb)) return;
+    const arr = passBySlice.get(c.slice) || [];
+    arr.push(c);
+    passBySlice.set(c.slice, arr);
+  });
+  if (!passBySlice.size) return done(cur, cur.slices.map(() => false));
+  const slices: PlannedSlice[] = [];
+  const embs: Array<number[] | null> = [];
+  const emb2s: Array<number[] | null> = [];
+  const islands: boolean[] = [];
+  const reEmb: number[] = [];
+  cur.slices.forEach((sl, si) => {
+    const isl = passBySlice.get(si);
+    if (!isl) { slices.push(sl); embs.push(cur.embs[si] ?? null); emb2s.push(cur.emb2s[si] ?? null); islands.push(false); return; }
+    let from = sl.start;
+    for (const c of isl.sort((a, b) => a.s - b.s)) {
+      const ls = Math.max(from, c.s - padOf(ISLAND_MIN_GAP_SEC));
+      const le = Math.min(sl.end, c.e + padOf(ISLAND_MIN_GAP_SEC));
+      if (ls - from > 0.3) {
+        slices.push({ start: round3(from), end: round3(ls), speech: speechSecIn(mask, from, ls) });
+        embs.push(cur.embs[si] ?? null); emb2s.push(cur.emb2s[si] ?? null); islands.push(false);
+      }
+      reEmb.push(slices.length);
+      slices.push({ start: round3(ls), end: round3(le), speech: speechSecIn(mask, ls, le) });
+      embs.push(null); emb2s.push(null); islands.push(true);
+      from = le;
+    }
+    if (sl.end - from > 0.3) {
+      slices.push({ start: round3(from), end: sl.end, speech: speechSecIn(mask, from, sl.end) });
+      embs.push(cur.embs[si] ?? null); emb2s.push(cur.emb2s[si] ?? null); islands.push(false);
+    }
+  });
+  const re = await scanSlices(spec, wavPath, reEmb.map(i => slices[i]!), { ...scanOptsBase, windows: false });
+  reEmb.forEach((i, k) => { embs[i] = re[k]?.emb || null; emb2s[i] = re[k]?.emb2 || null; });
+  return done({ slices, embs, emb2s }, islands);
 }

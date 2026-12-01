@@ -132,7 +132,28 @@ export interface MmVoiceprint {
   autoLearnAt?: number;
   /** 从本人确认过的会议里补充的样本（最近的在前，最多 MM_VOICEPRINT_MAX_EXTRA 条）：认人时取各样本里最像的那个 */
   extra?: MmVoiceprintSample[];
+  /** 授权人（声纹的主人本人；管理员代为采集时也记本人，表示管理员已取得本人同意） */
+  consentBy?: string;
+  /** 采集人（谁点的提交：本人自采 = 本人；管理员代采 = 管理员） */
+  collectedBy?: string;
+  /** 采集录音的质量摘要（有效语音时长、信噪比…），只给界面看 */
+  quality?: MmVoiceprintQuality;
 }
+
+/** 声纹采集录音的质量摘要 */
+export interface MmVoiceprintQuality {
+  /** 有效语音秒数 */
+  speechSec: number;
+  /** 人声与底噪的差（dB），越大越干净 */
+  snrDb: number;
+  /** 人声电平（dB，越接近 0 越响） */
+  levelDb: number;
+  /** 前后两半的相似度（像不像同一个人） */
+  halfSim?: number;
+}
+
+/** 新采集的声纹和别人已有的声纹相似到这个程度（余弦）就拒收：多半是录成了别人的声音 */
+export const MM_ENROLL_CONFLICT_SIM = 0.85;
 
 export interface MmVoiceprintSample {
   meetingId: string;
@@ -239,6 +260,12 @@ export interface MmProcessState {
   finishedAt?: number;
   error?: string;
   log: Array<{ at: number; text: string }>;
+  /** 排队中（同一时间只跑一场会议的处理，其余排队、轮到了自动开始） */
+  queued?: boolean;
+  /** 主持人取消了处理 */
+  cancelled?: boolean;
+  /** 重新转写没成功（失败 / 取消 / 中断），已恢复成重转前的结果 */
+  restoredAt?: number;
 }
 
 /** 识别出来的一位发言人（声纹聚类 / 文字记录昵称） */
@@ -249,6 +276,14 @@ export interface MmSpeakerSlot {
   score?: number;
   /** 一小段音频（给主持人试听后指认）：工作台数据目录里的 wav 绝对路径 */
   clipPath?: string;
+  /**
+   * 不是员工（主持人标的）：external = 外部人员（客户 / 嘉宾，称呼在 externalName）；ignored = 无效 / 杂音。
+   * 这两种不用确认、不挡流程、不参与声纹学习；有 kind 时没有 personId。
+   */
+  kind?: 'external' | 'ignored';
+  externalName?: string;
+  markedBy?: string;
+  markedAt?: number;
 }
 
 export interface MmSegment {
@@ -265,6 +300,8 @@ export interface MmSegment {
   /** 主持人把这段改给了别人：识别时的发言人标签（只记第一次） */
   originalSpeakerLabel?: string;
   topicId?: string;
+  /** 发言人说「这段不是我」：退回主持人处理（改发言人或确认就是他），处理前不算进他的确认、不拿来学声纹 */
+  disputed?: { by: string; at: number; note?: string };
 }
 
 export interface MmTopic {
@@ -290,6 +327,10 @@ export interface MmConfirmation {
   /** 被主持人退回 */
   returnedAt?: number;
   returnNote?: string;
+  /** 主持人改过这个人的发言（改发言人 / 改文字）就加 1；确认时带上看到的版本，对不上就要先刷新再确认 */
+  rev?: number;
+  /** 本人已离职：主持人代确认或跳过（记谁、什么时候） */
+  proxy?: { by: string; at: number; mode: 'confirm' | 'skip'; note?: string };
 }
 
 export interface MmPlanItem {
@@ -348,7 +389,24 @@ export interface MmMeeting {
   taskIds: string[];
   /** 时长（秒），处理完后填 */
   durationSec?: number;
+  /** 处理这场会议时用的声纹认人门槛（会议补充声纹只取不低于它的声纹匹配） */
+  voiceprintThreshold?: number;
+  /** 用过的最大发言人编号（S 后面的数）：新开标签不重用已经出现过的编号 */
+  labelSeq?: number;
+  /** 发过的确认版本号的最大值（只增不减）：重新转写后新的确认从它往上编，转写前打开的旧页面不能确认没看过的新内容 */
+  confirmRevSeq?: number;
+  /** 发言人改过之后，议题 / 决议 / 摘要可能还写着原来的人：提示主持人「AI 重新整理」 */
+  minutesStale?: { at: number; by?: string };
+  /** 主持人亲手改过决议 / 摘要（AI 重新整理或重新处理后清掉）：改发言人时不再自动替换纪要里的人名，只标「需要重新整理」 */
+  minutesHandEdited?: boolean;
+  /** 重新转写前的结果：重转失败 / 取消 / 中断时原样恢复，成功后丢掉 */
+  reprocessBackup?: MmMeetingBackup;
 }
+
+/** 重新转写前的纪要快照（只在处理中存在） */
+export type MmMeetingBackup = Pick<MmMeeting,
+  'status' | 'speakers' | 'segments' | 'topics' | 'decisions' | 'summaryLines' | 'confirmations' | 'attendeeIds'
+  | 'reviewStartedAt' | 'durationSec' | 'voiceprintThreshold' | 'labelSeq' | 'minutesStale'>;
 
 // ─── 任务、异议 ───────────────────────────────────────────────────────
 
@@ -444,7 +502,8 @@ export type MmNoticeType =
   | 'summary_review' // 总结报告待审核
   | 'project_archived' // 项目已归档
   | 'task_done' // 任务已完成（通知任务负责人）
-  | 'task_progress'; // 任务进度有更新（通知任务负责人）
+  | 'task_progress' // 任务进度有更新（通知任务负责人）
+  | 'speech_dispute'; // 发言人标记「这段不是我」（通知主持人）
 
 export type MmLinkKind = 'meeting' | 'meeting_plan' | 'task' | 'project' | 'project_summary' | 'report';
 
@@ -481,7 +540,9 @@ export type MmTodoType =
   | 'dept_reply' // 异议被驳回待回应（部门负责人）
   | 'arbitrate' // 待裁决（项目负责人）
   | 'review_report' // 待审核总结报告（项目负责人）
-  | 'retry_process'; // 处理失败待重试（主持人）
+  | 'retry_process' // 处理失败待重试（主持人）
+  | 'resolve_dispute' // 发言人说「这段不是我」待处理（主持人）
+  | 'proxy_confirm'; // 已离职的发言人还没确认，待代确认或跳过（主持人）
 
 export interface MmTodo {
   id: string;
@@ -547,9 +608,12 @@ export interface MmMeetingDetail {
   meeting: MmMeeting;
   projectName: string;
   projectStatus: MmProjectStatus;
-  names: Record<string, { name: string; deptName: string }>;
-  /** myLabels：当前身份在这场会议里对应的发言人标签（S1 / 昵称；声纹识别和手动指认都算） */
-  my: { isHost: boolean; isSpeaker: boolean; isPlanOwner: boolean; myLabels: string[] };
+  names: Record<string, { name: string; deptName: string; left?: boolean }>;
+  /**
+   * myLabels：当前身份在这场会议里对应的发言人标签（S1 / 昵称；声纹识别和手动指认都算）；
+   * confirmRev：当前身份确认记录的版本（确认时带上，主持人改过就要先刷新）
+   */
+  my: { isHost: boolean; isSpeaker: boolean; isPlanOwner: boolean; myLabels: string[]; confirmRev?: number };
   confirm: { done: number; total: number };
   tasks: MmTaskView[];
   /** 部门 id → 名称（方案条目显示用） */
@@ -558,10 +622,18 @@ export interface MmMeetingDetail {
   deptLeaders?: Record<string, { id: string; name: string } | null>;
   /** AI 方案正在生成 */
   planGenerating?: boolean;
+  /** 处理排队：前面还有几场（0 = 正在处理或马上开始） */
+  queue?: { ahead: number };
+  /** 被发言人标为「不是我」、还没处理的段数 */
+  disputes?: number;
   /** 当前身份在这场会议上能做的操作 */
   can?: {
     upload: boolean; retry: boolean; assign: boolean; edit: boolean; confirm: boolean; review: boolean;
     decide: boolean; setOwner: boolean; editPlan: boolean; confirmPlan: boolean;
+    /** 取消正在跑 / 排队的处理（主持人） */
+    cancel?: boolean;
+    /** 替已离职的发言人代确认 / 跳过（主持人） */
+    proxy?: boolean;
   };
 }
 

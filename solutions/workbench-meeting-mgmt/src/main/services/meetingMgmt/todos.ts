@@ -10,7 +10,7 @@ import type {
   MmMeeting, MmOrg, MmProject, MmSettings, MmTask, MmTaskView, MmTodo,
 } from '../../../shared/meetingMgmt/types';
 import {
-  DAY_MS, HOUR_MS, daysBetweenYmd, endOfDay, hasOpenObjection, isTaskOverdue, isYmd, planOwners, taskOverdueDays, taskOwners, weekRange, ymd, ymdStart,
+  DAY_MS, HOUR_MS, activePerson, daysBetweenYmd, endOfDay, hasOpenObjection, isSlotResolved, isTaskOverdue, isYmd, planOwners, taskOverdueDays, taskOwners, weekRange, ymd, ymdStart,
 } from './rules';
 
 /** 多位任务负责人的名字（顿号连起来） */
@@ -134,7 +134,7 @@ export function computeTodos(s: TodoInput, personId: string | null, now: number)
         urgency: 'week', hint: waitedHint(m.process?.finishedAt, now), link: { kind: 'meeting', id: m.id }, at: m.process?.finishedAt || m.time });
     }
     if (isHost && m.status === 'pending_assign') {
-      const n = m.speakers.filter((x) => !x.personId).length;
+      const n = m.speakers.filter((x) => !isSlotResolved(x)).length;
       todos.push({ ...base, id: `assign_speaker:${m.id}`, type: 'assign_speaker', title: m.title,
         subtitle: i18nT('{p0} · 有 {n} 位发言人没有识别出来，请指认', { p0: pname(m.projectId), n }),
         urgency: 'week', hint: waitedHint(m.process?.finishedAt, now), link: { kind: 'meeting', id: m.id }, at: m.process?.finishedAt || m.time });
@@ -150,6 +150,25 @@ export function computeTodos(s: TodoInput, personId: string | null, now: number)
             ? i18nT('{p0} · 主持人退回了你的发言：{p1}', { p0: pname(m.projectId), p1: c.returnNote || i18nT('请重新核对') })
             : i18nT('{p0} · 请核对并确认你的发言', { p0: pname(m.projectId) }),
           urgency, hint: deadline > now ? remainHint(deadline, now) : waitedHint(start, now), link: { kind: 'meeting', id: m.id }, at: start });
+      }
+    }
+    if (isHost && (m.status === 'pending_confirm' || m.status === 'pending_review')) {
+      const disputed = m.segments.filter((g) => g.disputed);
+      if (disputed.length) {
+        const since = Math.min(...disputed.map((g) => g.disputed!.at));
+        const who = [...new Set(disputed.map((g) => g.disputed!.by))];
+        todos.push({ ...base, id: `resolve_dispute:${m.id}`, type: 'resolve_dispute', title: m.title,
+          subtitle: i18nT('{p0} · {p1}说有 {n} 段不是本人的发言，请改发言人或确认就是本人', { p0: pname(m.projectId), p1: ownerNames(s.org, who), n: disputed.length }),
+          urgency: 'week', hint: waitedHint(since, now), link: { kind: 'meeting', id: m.id, anchor: disputed[0]!.id }, at: since });
+      }
+    }
+    if (isHost && m.status === 'pending_confirm') {
+      // 已离职的人确认不了，流程会一直卡着：提醒主持人代确认或跳过
+      const gone = m.confirmations.filter((c) => c.status === 'pending' && !activePerson(s.org, c.personId)).map((c) => c.personId);
+      if (gone.length) {
+        todos.push({ ...base, id: `proxy_confirm:${m.id}`, type: 'proxy_confirm', title: m.title,
+          subtitle: i18nT('{p0} · {p1}已离职，确认不了本人发言，请代为确认或跳过', { p0: pname(m.projectId), p1: ownerNames(s.org, gone) }),
+          urgency: 'week', hint: waitedHint(m.process?.finishedAt, now), link: { kind: 'meeting', id: m.id, anchor: 'confirm' }, at: m.process?.finishedAt || m.time });
       }
     }
     if (isHost && m.status === 'pending_review') {

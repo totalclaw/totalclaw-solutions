@@ -29,7 +29,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts
 var runtime_exports = {};
 __export(runtime_exports, {
   FIRERED_LANGS: () => FIRERED_LANGS,
@@ -86,7 +86,7 @@ function pipelineConfig() {
 async function defaultRuntime() {
   const localAsr = await Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/localAsr.ts")));
   const { resolveFfmpegPair } = await Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/ffmpegPath.ts")));
-  const { speakerModelPath, speakerModelV2Path } = await Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/speakerModel.ts")));
+  const { speakerModelPath, speakerModelV2Path, overlapModelPath } = await Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/speakerModel.ts")));
   const wm = await Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/whisperModels.ts")));
   const sam = await Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/streamingAsrModel.ts")));
   const ppi = await Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/pyPluginInstaller.ts")));
@@ -109,6 +109,7 @@ async function defaultRuntime() {
     campp: speakerModelPath(),
     // 老版本 App 没有这个导出（2.0.17 才加）：没有就当没装，别让整条流水线因为它起不来
     campp2: typeof speakerModelV2Path === "function" ? speakerModelV2Path() : null,
+    overlapModel: typeof overlapModelPath === "function" ? overlapModelPath() : null,
     senseVoiceDir: sam.meetingAsrModelDir(sam.MEETING_ASR_SENSEVOICE_ID),
     fireRedDir: sam.meetingAsrModelDir(sam.MEETING_ASR_FIRERED_ID),
     env: (() => {
@@ -158,7 +159,7 @@ function autoParallelism(model, override, hw) {
 }
 var import_os, SENSEVOICE_LANGS, FIRERED_LANGS, FIRERED_MIN_MEM_GB, SV_LANG_LOCK, config, MEETING_ASR_MODEL;
 var init_runtime = __esm({
-  "../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts"() {
+  "../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts"() {
     import_os = require("os");
     SENSEVOICE_LANGS = ["zh", "yue", "en", "ja", "ko"];
     FIRERED_LANGS = ["zh", "yue", "en"];
@@ -169,7 +170,7 @@ var init_runtime = __esm({
   }
 });
 
-// apps/desktop-shell/node_modules/.cache/solutions-build/workbench-meeting-mgmt/entry.main.ts
+// node_modules/.cache/solutions-build/workbench-meeting-mgmt/entry.main.ts
 var entry_main_exports = {};
 __export(entry_main_exports, {
   activate: () => activate,
@@ -179,7 +180,7 @@ __export(entry_main_exports, {
 });
 module.exports = __toCommonJS(entry_main_exports);
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
 var import_node_fs5 = require("node:fs");
 var import_node_path5 = require("node:path");
 var import_electron = require("electron");
@@ -189,13 +190,13 @@ var import_openPathGuarded = require("host:apps/desktop-shell/src/main/utils/ope
 var import_userFacingError = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var import_quitRegistry = require("host:apps/desktop-shell/src/main/util/quitRegistry.ts");
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_node_fs4 = require("node:fs");
 var import_node_path4 = require("node:path");
 var import_node_crypto6 = require("node:crypto");
 var import_i18n16 = require("npm:@totalclaw/i18n");
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/types.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/types.ts
 var MM_DEFAULT_SETTINGS = {
   adminIds: [],
   projectCreatorIds: [],
@@ -207,9 +208,10 @@ var MM_DEFAULT_SETTINGS = {
   // 声纹认人门槛：2026-11-16 用真实 67 分钟会议录音实测，同一会议室不同人之间余弦最高 0.53、本人 0.67~0.77，取 0.55
   ai: { asr: "local", voiceprintThreshold: 0.55 }
 };
+var MM_ENROLL_CONFLICT_SIM = 0.85;
 var MM_VOICEPRINT_MAX_EXTRA = 5;
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/store.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/store.ts
 var import_node_fs = require("node:fs");
 var import_node_path = require("node:path");
 var import_node_crypto = require("node:crypto");
@@ -456,7 +458,7 @@ var MeetingMgmtStore = class _MeetingMgmtStore {
   }
 };
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/rules.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/rules.ts
 var import_i18n = require("npm:@totalclaw/i18n");
 var DAY_MS = 864e5;
 var HOUR_MS = 36e5;
@@ -689,9 +691,12 @@ function startProcessing(m, actor, now, opts = {}) {
     if (!opts.files?.length) fail((0, import_i18n.t)("\u8BF7\u9009\u62E9\u8981\u4E0A\u4F20\u7684\u4F1A\u8BAE\u6587\u4EF6"));
     m.files = opts.files;
   }
+  if (opts.reprocess && m.status !== "failed") m.reprocessBackup = backupOf(m);
+  else delete m.reprocessBackup;
   m.status = "processing";
   m.process = { stage: "extract", progress: 0, startedAt: now, log: [{ at: now, text: opts.reprocess ? (0, import_i18n.t)("\u91CD\u65B0\u8F6C\u5199\uFF08\u7528\u5F53\u524D\u7684\u8F6C\u5199\u6A21\u578B\uFF09") : opts.retry ? (0, import_i18n.t)("\u91CD\u65B0\u5F00\u59CB\u5904\u7406") : (0, import_i18n.t)("\u5F00\u59CB\u5904\u7406") }] };
   m.reviewStartedAt = void 0;
+  m.minutesStale = void 0;
   m.speakers = [];
   m.segments = [];
   m.topics = [];
@@ -699,21 +704,112 @@ function startProcessing(m, actor, now, opts = {}) {
   m.summaryLines = [];
   m.confirmations = [];
 }
-function failProcessing(m, error, now, detail) {
+function backupOf(m) {
+  return structuredClone({
+    status: m.status,
+    speakers: m.speakers,
+    segments: m.segments,
+    topics: m.topics,
+    decisions: m.decisions,
+    summaryLines: m.summaryLines,
+    confirmations: m.confirmations,
+    attendeeIds: m.attendeeIds,
+    reviewStartedAt: m.reviewStartedAt,
+    durationSec: m.durationSec,
+    voiceprintThreshold: m.voiceprintThreshold,
+    labelSeq: m.labelSeq,
+    minutesStale: m.minutesStale
+  });
+}
+function restoreBackup(m, b) {
+  m.status = b.status;
+  m.speakers = (b.speakers || []).map((x) => ({ ...x, clipPath: void 0 }));
+  m.segments = b.segments || [];
+  m.topics = b.topics || [];
+  m.decisions = b.decisions || [];
+  m.summaryLines = b.summaryLines || [];
+  m.confirmations = b.confirmations || [];
+  m.attendeeIds = b.attendeeIds || m.attendeeIds;
+  m.reviewStartedAt = b.reviewStartedAt;
+  m.durationSec = b.durationSec;
+  m.voiceprintThreshold = b.voiceprintThreshold;
+  m.labelSeq = b.labelSeq;
+  m.minutesStale = b.minutesStale;
+}
+function failProcessing(m, error, now, detail, opts = {}) {
   if (m.status !== "processing") return;
-  m.status = "failed";
   const p = m.process || { stage: "extract", progress: 0, log: [] };
   const entries = [{ at: now, text: error }];
   const extra = typeof detail === "string" ? detail.trim() : "";
   if (extra && extra !== error.trim()) {
     entries.push({ at: now, text: (0, import_i18n.t)("\u8BCA\u65AD\u8BE6\u60C5\uFF1A{p0}", { p0: extra.slice(0, 800) }) });
   }
-  m.process = { ...p, error, finishedAt: now, log: [...p.log || [], ...entries].slice(-200) };
+  const b = m.reprocessBackup;
+  delete m.reprocessBackup;
+  const flags = { queued: void 0, ...opts.cancelled ? { cancelled: true } : {} };
+  if (b) {
+    restoreBackup(m, b);
+    entries.push({ at: now, text: (0, import_i18n.t)("\u91CD\u65B0\u8F6C\u5199\u6CA1\u6709\u5B8C\u6210\uFF0C\u5DF2\u6062\u590D\u6210\u91CD\u8F6C\u524D\u7684\u7ED3\u679C") });
+    m.process = { ...p, ...flags, error, finishedAt: now, restoredAt: now, log: [...p.log || [], ...entries].slice(-200) };
+    return;
+  }
+  m.status = "failed";
+  m.process = { ...p, ...flags, error, finishedAt: now, log: [...p.log || [], ...entries].slice(-200) };
+}
+function cancelProcessing(m, actor, now) {
+  assertHost(m, actor, (0, import_i18n.t)("\u53D6\u6D88\u5904\u7406"));
+  if (m.status !== "processing") fail((0, import_i18n.t)("\u4F1A\u8BAE\u5F53\u524D\u4E0D\u5728\u5904\u7406\u4E2D"));
+  failProcessing(m, (0, import_i18n.t)("\u5DF2\u53D6\u6D88\u5904\u7406"), now, void 0, { cancelled: true });
 }
 function speakerPersonIds(m) {
   const out = [];
-  for (const s of m.speakers) if (s.personId && !out.includes(s.personId)) out.push(s.personId);
+  for (const s of m.speakers) if (s.personId && !s.kind && !out.includes(s.personId)) out.push(s.personId);
   return out;
+}
+function isSlotResolved(s) {
+  return !!s.personId || s.kind === "external" || s.kind === "ignored";
+}
+function normalizeExternalName(raw) {
+  const v = String(raw ?? "").replace(/\s+/g, " ").trim();
+  if (!v) fail((0, import_i18n.t)("\u8BF7\u586B\u5199\u5916\u90E8\u4EBA\u5458\u7684\u79F0\u547C\uFF0C\u4F8B\u5982\u300C\u5BA2\u6237 \u738B\u603B\u300D"));
+  if (Array.from(v).length > 40) fail((0, import_i18n.t)("\u79F0\u547C\u6700\u591A 40 \u4E2A\u5B57"));
+  return v;
+}
+function nextSpeakerLabel(m) {
+  let max = m.labelSeq ?? 0;
+  const see = (l) => {
+    const x = /^S(\d+)$/.exec(l || "");
+    if (x) max = Math.max(max, Number(x[1]));
+  };
+  for (const s of m.speakers) see(s.label);
+  for (const g of m.segments) {
+    see(g.speakerLabel);
+    see(g.originalSpeakerLabel);
+  }
+  max += 1;
+  m.labelSeq = max;
+  return `S${max}`;
+}
+function maxLabelNo(m) {
+  let max = m.labelSeq ?? 0;
+  for (const s of m.speakers) {
+    const x = /^S(\d+)$/.exec(s.label);
+    if (x) max = Math.max(max, Number(x[1]));
+  }
+  return max;
+}
+function bumpRev(m, personIds) {
+  for (const c of m.confirmations) {
+    if (!personIds.includes(c.personId)) continue;
+    c.rev = Math.max(c.rev ?? 0, m.confirmRevSeq ?? 0) + 1;
+    m.confirmRevSeq = c.rev;
+  }
+}
+function slotWho(s) {
+  if (!s) return {};
+  if (s.kind === "ignored") return { ignored: true };
+  if (s.kind === "external") return { externalName: s.externalName || s.label };
+  return s.personId ? { personId: s.personId } : {};
 }
 function labelsOf(m, personId) {
   return m.speakers.filter((s) => s.personId === personId).map((s) => s.label);
@@ -726,7 +822,7 @@ function syncConfirmations(m, before) {
     const same = prev && before.get(pid) === labelsOf(m, pid).sort().join("|");
     if (prev && same) return prev;
     pending.push(pid);
-    return { personId: pid, status: "pending" };
+    return { personId: pid, status: "pending", ...prev?.rev ? { rev: prev.rev } : {} };
   });
   m.confirmations = next;
   return pending;
@@ -741,7 +837,7 @@ function stampRequested(m, personIds, now) {
 }
 var pendingIds = (m) => m.confirmations.filter((c) => c.status === "pending").map((c) => c.personId);
 function settleAfterSpeakers(m, now) {
-  if (m.speakers.some((s) => !s.personId)) {
+  if (m.speakers.some((s) => !isSlotResolved(s))) {
     m.status = "pending_assign";
     return;
   }
@@ -752,8 +848,15 @@ function settleAfterSpeakers(m, now) {
   m.status = "pending_review";
   m.reviewStartedAt = now;
 }
-function applyPipelineResult(m, r, now) {
+function applyPipelineResult(m, r, now, opts = {}) {
   if (m.status !== "processing") fail((0, import_i18n.t)("\u4F1A\u8BAE\u5DF2\u4E0D\u5728\u5904\u7406\u4E2D\uFF0C\u7ED3\u679C\u4F5C\u5E9F"));
+  const prevSeq = m.reprocessBackup ? Math.max(m.labelSeq ?? 0, maxLabelNo({ ...m, speakers: m.reprocessBackup.speakers || [] })) : m.labelSeq ?? 0;
+  const wasReprocess = !!m.reprocessBackup;
+  const prevRevMax = Math.max(m.confirmRevSeq ?? 0, ...(m.reprocessBackup?.confirmations || []).map((c) => Number(c?.rev) || 0));
+  delete m.reprocessBackup;
+  m.minutesStale = void 0;
+  m.minutesHandEdited = void 0;
+  if (typeof opts.threshold === "number") m.voiceprintThreshold = opts.threshold;
   m.segments = Array.isArray(r.segments) ? r.segments : [];
   const used = new Set(m.segments.map((s) => s.speakerLabel));
   m.speakers = (Array.isArray(r.speakers) ? r.speakers : []).filter((s) => used.has(s.label));
@@ -762,11 +865,17 @@ function applyPipelineResult(m, r, now) {
   m.decisions = Array.isArray(r.decisions) ? r.decisions : [];
   m.summaryLines = Array.isArray(r.summaryLines) ? r.summaryLines.map(String).slice(0, 3) : [];
   if (typeof r.durationSec === "number") m.durationSec = r.durationSec;
+  m.labelSeq = Math.max(prevSeq, maxLabelNo(m));
   const p = m.process || { stage: "done", progress: 100, log: [] };
-  m.process = { ...p, stage: "done", progress: 100, finishedAt: now, error: void 0, log: [...p.log || [], { at: now, text: (0, import_i18n.t)("\u5904\u7406\u5B8C\u6210") }].slice(-200) };
+  m.process = { ...p, stage: "done", progress: 100, finishedAt: now, error: void 0, queued: void 0, restoredAt: void 0, cancelled: void 0, log: [...p.log || [], { at: now, text: (0, import_i18n.t)("\u5904\u7406\u5B8C\u6210") }].slice(-200) };
   for (const pid of speakerPersonIds(m)) if (!m.attendeeIds.includes(pid)) m.attendeeIds.push(pid);
   m.confirmations = [];
   syncConfirmations(m, /* @__PURE__ */ new Map());
+  if (prevRevMax > 0 || wasReprocess) {
+    const gen = prevRevMax + 1;
+    for (const c of m.confirmations) c.rev = gen;
+    m.confirmRevSeq = gen;
+  }
   settleAfterSpeakers(m, now);
   if (m.status !== "pending_confirm") return { pending: [] };
   const pending = pendingIds(m);
@@ -796,60 +905,156 @@ function afterSpeakerChange(m, before, prevStatus, now, extraPending = []) {
   stampRequested(m, pending, now);
   return { pending };
 }
+function segCountByPerson(m) {
+  const owner = new Map(m.speakers.filter((s) => s.personId && !s.kind).map((s) => [s.label, s.personId]));
+  const out = /* @__PURE__ */ new Map();
+  for (const g of m.segments) {
+    const pid = owner.get(g.speakerLabel);
+    if (pid) out.set(pid, (out.get(pid) || 0) + 1);
+  }
+  return out;
+}
+function lostPersons(before, m) {
+  const after = segCountByPerson(m);
+  return [...before.keys()].filter((pid) => !after.get(pid));
+}
+function clearDisputesOf(m, label) {
+  for (const g of m.segments) if (g.speakerLabel === label && g.disputed) delete g.disputed;
+}
+function markStale(m, from, actor, now) {
+  if (from.personId || from.externalName || from.ignored) m.minutesStale = { at: now, by: actor };
+}
 function assignSpeaker(m, actor, label, personId, now) {
   assertHost(m, actor, (0, import_i18n.t)("\u6307\u8BA4\u53D1\u8A00\u4EBA"));
   assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, (0, import_i18n.t)("\u6307\u8BA4\u53D1\u8A00\u4EBA"), true);
   const slot = m.speakers.find((s) => s.label === label);
   if (!slot) fail((0, import_i18n.t)("\u6CA1\u6709\u627E\u5230\u53D1\u8A00\u4EBA\u300C{p0}\u300D", { p0: label }));
-  if (slot.personId === personId) return { pending: [] };
+  const from = slotWho(slot);
+  if (slot.personId === personId && !slot.kind) return { pending: [], lost: [], from, to: from };
   const prevStatus = m.status;
   const before = labelSnapshot(m);
+  const counts = segCountByPerson(m);
   slot.personId = personId;
   slot.matchedBy = "manual";
   slot.score = void 0;
+  delete slot.kind;
+  delete slot.externalName;
+  delete slot.markedBy;
+  delete slot.markedAt;
+  clearDisputesOf(m, label);
   if (!m.attendeeIds.includes(personId)) m.attendeeIds.push(personId);
-  return afterSpeakerChange(m, before, prevStatus, now);
+  const out = afterSpeakerChange(m, before, prevStatus, now);
+  bumpRev(m, [from.personId, personId]);
+  markStale(m, from, actor, now);
+  return { ...out, lost: lostPersons(counts, m), from, to: { personId } };
+}
+function markSpeaker(m, actor, label, target, now) {
+  assertHost(m, actor, (0, import_i18n.t)("\u6807\u8BB0\u53D1\u8A00\u4EBA"));
+  assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, (0, import_i18n.t)("\u6807\u8BB0\u53D1\u8A00\u4EBA"), true);
+  const slot = m.speakers.find((s) => s.label === label);
+  if (!slot) fail((0, import_i18n.t)("\u6CA1\u6709\u627E\u5230\u53D1\u8A00\u4EBA\u300C{p0}\u300D", { p0: label }));
+  const name = target.ignored ? "" : normalizeExternalName(target.external);
+  const from = slotWho(slot);
+  if (target.ignored ? slot.kind === "ignored" : slot.kind === "external" && slot.externalName === name) return { pending: [], lost: [], from, to: from };
+  const prevStatus = m.status;
+  const before = labelSnapshot(m);
+  const counts = segCountByPerson(m);
+  delete slot.personId;
+  slot.matchedBy = "manual";
+  slot.score = void 0;
+  slot.kind = target.ignored ? "ignored" : "external";
+  if (target.ignored) delete slot.externalName;
+  else slot.externalName = name;
+  slot.markedBy = actor;
+  slot.markedAt = now;
+  clearDisputesOf(m, label);
+  const out = afterSpeakerChange(m, before, prevStatus, now);
+  bumpRev(m, [from.personId]);
+  markStale(m, from, actor, now);
+  return { ...out, lost: lostPersons(counts, m), from, to: target.ignored ? { ignored: true } : { externalName: name } };
 }
 function moveSegment(m, actor, segmentId, target, now) {
   assertHost(m, actor, (0, import_i18n.t)("\u4FEE\u6539\u8FD9\u6BB5\u7684\u53D1\u8A00\u4EBA"));
   assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, (0, import_i18n.t)("\u4FEE\u6539\u8FD9\u6BB5\u7684\u53D1\u8A00\u4EBA"), true);
   const seg = m.segments.find((s) => s.id === segmentId);
   if (!seg) fail((0, import_i18n.t)("\u6CA1\u6709\u627E\u5230\u8FD9\u6BB5\u53D1\u8A00"));
+  const prevSlot0 = m.speakers.find((s) => s.label === seg.speakerLabel);
+  const from = slotWho(prevSlot0);
   let slot = target.label ? m.speakers.find((s) => s.label === target.label) : void 0;
   if (target.label && !slot) fail((0, import_i18n.t)("\u6CA1\u6709\u627E\u5230\u53D1\u8A00\u4EBA\u300C{p0}\u300D", { p0: target.label }));
-  if (!slot && target.personId) {
-    slot = m.speakers.find((s) => s.personId === target.personId);
+  if (!slot && target.ignored) {
+    slot = m.speakers.find((s) => s.kind === "ignored");
     if (!slot) {
-      let n = m.speakers.length + 1;
-      while (m.speakers.some((s) => s.label === `S${n}`)) n++;
-      slot = { label: `S${n}`, personId: target.personId, matchedBy: "manual" };
+      slot = { label: nextSpeakerLabel(m), kind: "ignored", matchedBy: "manual", markedBy: actor, markedAt: now };
+      m.speakers.push(slot);
+    }
+  } else if (!slot && target.external !== void 0) {
+    const name = normalizeExternalName(target.external);
+    const key2 = name.toLowerCase();
+    slot = m.speakers.find((s) => s.kind === "external" && String(s.externalName || "").toLowerCase() === key2);
+    if (!slot) {
+      slot = { label: nextSpeakerLabel(m), kind: "external", externalName: name, matchedBy: "manual", markedBy: actor, markedAt: now };
+      m.speakers.push(slot);
+    }
+  } else if (!slot && target.personId) {
+    slot = m.speakers.find((s) => s.personId === target.personId && !s.kind);
+    if (!slot) {
+      slot = { label: nextSpeakerLabel(m), personId: target.personId, matchedBy: "manual" };
       m.speakers.push(slot);
     }
   }
   if (!slot) fail((0, import_i18n.t)("\u8BF7\u9009\u62E9\u8FD9\u6BB5\u7684\u53D1\u8A00\u4EBA"));
-  if (seg.speakerLabel === slot.label) return { pending: [] };
+  if (seg.speakerLabel === slot.label) return { pending: [], lost: [], from, to: from };
   const prevStatus = m.status;
   const before = labelSnapshot(m);
+  const counts = segCountByPerson(m);
   const prevLabel = seg.speakerLabel;
   if (seg.originalSpeakerLabel === void 0) seg.originalSpeakerLabel = seg.speakerLabel;
   seg.speakerLabel = slot.label;
   seg.editedBy = actor;
   seg.editedAt = now;
+  delete seg.disputed;
   const prevSlot = m.speakers.find((s) => s.label === prevLabel);
   if (prevSlot) prevSlot.clipPath = void 0;
   slot.clipPath = void 0;
+  m.labelSeq = Math.max(m.labelSeq ?? 0, maxLabelNo(m));
   const used = new Set(m.segments.map((s) => s.speakerLabel));
   m.speakers = m.speakers.filter((s) => used.has(s.label));
   if (slot.personId && !m.attendeeIds.includes(slot.personId)) m.attendeeIds.push(slot.personId);
-  return afterSpeakerChange(m, before, prevStatus, now, slot.personId ? [slot.personId] : []);
+  const out = afterSpeakerChange(m, before, prevStatus, now, slot.personId && !slot.kind ? [slot.personId] : []);
+  bumpRev(m, [from.personId, slot.personId]);
+  m.minutesStale = { at: now, by: actor };
+  return { ...out, lost: lostPersons(counts, m), from, to: slotWho(slot) };
 }
 function replaceSpeakerLabels(m, nameOf) {
-  const pairs = m.speakers.filter((s) => /^S\d+$/.test(s.label) && s.personId).map((s) => ({ re: new RegExp(`(?<![A-Za-z0-9])${s.label}(?![0-9])`, "g"), name: nameOf(s.personId) || "" })).filter((x) => x.name);
+  const pairs = m.speakers.filter((s) => /^S\d+$/.test(s.label) && (s.personId || s.kind === "external")).map((s) => ({ re: new RegExp(`(?<![A-Za-z0-9])${s.label}(?![0-9])`, "g"), name: s.kind === "external" ? s.externalName || "" : nameOf(s.personId) || "" })).filter((x) => x.name);
   if (!pairs.length) return false;
   let changed = false;
   const fix = (t) => {
     let out = t;
     for (const p of pairs) out = out.replace(p.re, p.name);
+    if (out !== t) changed = true;
+    return out;
+  };
+  for (const d of m.decisions) d.text = fix(d.text);
+  m.summaryLines = m.summaryLines.map(fix);
+  for (const tp of m.topics) tp.title = fix(tp.title);
+  return changed;
+}
+var escRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function renameInMinutes(m, oldName, newName, otherNames = []) {
+  const a = String(oldName || "").trim();
+  const b = String(newName || "").trim();
+  if (!a || !b || a === b) return false;
+  if (m.minutesHandEdited) return false;
+  const spoken = m.segments.some((g) => g.text.includes(a) || (g.originalText || "").includes(a));
+  if (spoken) return false;
+  if (otherNames.some((n) => n && n !== a && n.includes(a))) return false;
+  const latin = /^[A-Za-z]/.test(a) || /[A-Za-z]$/.test(a);
+  const re = latin ? new RegExp(`(?<![A-Za-z0-9])${escRe(a)}(?![A-Za-z0-9])`, "g") : new RegExp(escRe(a), "g");
+  let changed = false;
+  const fix = (t) => {
+    const out = t.replace(re, b);
     if (out !== t) changed = true;
     return out;
   };
@@ -879,6 +1084,8 @@ function saveMinutesDraft(m, actor, input, newIdFn) {
     if (lines.some((l) => l.length > 200)) fail((0, import_i18n.t)("\u4E00\u884C\u6458\u8981\u4E0D\u80FD\u8D85\u8FC7 200 \u5B57"));
     m.summaryLines = lines;
   }
+  m.minutesStale = void 0;
+  m.minutesHandEdited = true;
 }
 function assertMinutesDraftEditable(m, actor, what) {
   assertHost(m, actor, what);
@@ -896,25 +1103,90 @@ function editSegment(m, actor, segmentId, text, now) {
     assertHost(m, actor, (0, import_i18n.t)("\u4FEE\u6539\u5DF2\u5B9A\u7A3F\u7EAA\u8981"));
   } else if (m.status === "pending_confirm") {
     if (m.hostId !== actor) {
-      const owner = m.speakers.find((s) => s.label === seg.speakerLabel)?.personId;
-      if (owner !== actor) fail((0, import_i18n.t)("\u53EA\u80FD\u4FEE\u6539\u672C\u4EBA\u7684\u53D1\u8A00"));
+      const owner2 = m.speakers.find((s) => s.label === seg.speakerLabel)?.personId;
+      if (owner2 !== actor) fail((0, import_i18n.t)("\u53EA\u80FD\u4FEE\u6539\u672C\u4EBA\u7684\u53D1\u8A00"));
     }
   } else {
     assertMeetingStatus(m, ["pending_confirm", "pending_review"], (0, import_i18n.t)("\u4FEE\u6539\u53D1\u8A00"), true);
   }
+  const owner = m.speakers.find((s) => s.label === seg.speakerLabel)?.personId;
+  if (owner && owner !== actor && seg.text !== value) bumpRev(m, [owner]);
   if (seg.originalText === void 0 && seg.text !== value) seg.originalText = seg.text;
   else if (seg.originalText === value) seg.originalText = void 0;
   seg.text = value;
   seg.editedBy = actor;
   seg.editedAt = now;
 }
-function confirmSpeech(m, actor, now) {
+function segOwner(m, seg) {
+  const s = m.speakers.find((x) => x.label === seg.speakerLabel);
+  return s && !s.kind ? s.personId : void 0;
+}
+function disputedSegments(m) {
+  return m.segments.filter((g) => !!g.disputed);
+}
+function disputeSegment(m, actor, segmentId, input, now) {
+  assertMeetingStatus(m, ["pending_confirm"], (0, import_i18n.t)("\u6807\u8BB0\u300C\u8FD9\u6BB5\u4E0D\u662F\u6211\u300D"), true);
+  const seg = m.segments.find((s) => s.id === segmentId);
+  if (!seg) fail((0, import_i18n.t)("\u6CA1\u6709\u627E\u5230\u8FD9\u6BB5\u53D1\u8A00"));
+  if (segOwner(m, seg) !== actor) fail((0, import_i18n.t)("\u53EA\u80FD\u6807\u8BB0\u8BB0\u5728\u4F60\u540D\u4E0B\u7684\u53D1\u8A00"));
+  if (input.withdraw) {
+    if (!seg.disputed) return { disputed: false };
+    if (seg.disputed.by !== actor) fail((0, import_i18n.t)("\u8FD9\u6BB5\u4E0D\u662F\u4F60\u6807\u8BB0\u7684"));
+    delete seg.disputed;
+    return { disputed: false };
+  }
+  if (seg.disputed) return { disputed: true };
+  const note = String(input.note ?? "").trim().slice(0, 200);
+  seg.disputed = { by: actor, at: now, ...note ? { note } : {} };
+  return { disputed: true };
+}
+function keepDisputedSegment(m, actor, segmentId, now) {
+  assertHost(m, actor, (0, import_i18n.t)("\u5904\u7406\u300C\u8FD9\u6BB5\u4E0D\u662F\u6211\u300D"));
+  assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, (0, import_i18n.t)("\u5904\u7406\u300C\u8FD9\u6BB5\u4E0D\u662F\u6211\u300D"), true);
+  const seg = m.segments.find((s) => s.id === segmentId);
+  if (!seg) fail((0, import_i18n.t)("\u6CA1\u6709\u627E\u5230\u8FD9\u6BB5\u53D1\u8A00"));
+  if (!seg.disputed) fail((0, import_i18n.t)("\u8FD9\u6BB5\u6CA1\u6709\u88AB\u6807\u8BB0\u4E3A\u300C\u4E0D\u662F\u6211\u300D"));
+  const owner = segOwner(m, seg);
+  const who = slotWho(m.speakers.find((s) => s.label === seg.speakerLabel));
+  delete seg.disputed;
+  if (!owner) return { pending: [], lost: [], from: who, to: who };
+  const prevStatus = m.status;
+  const before = labelSnapshot(m);
+  const out = afterSpeakerChange(m, before, prevStatus, now, [owner]);
+  bumpRev(m, [owner]);
+  return { ...out, lost: [], from: who, to: who };
+}
+function learnableRanges(m, personId, threshold) {
+  const labels = new Set(m.speakers.filter((s) => s.personId === personId && !s.kind && s.matchedBy === "voiceprint" && typeof s.score === "number" && s.score >= threshold).map((s) => s.label));
+  return m.segments.filter((g) => labels.has(g.speakerLabel) && !g.disputed && (g.originalSpeakerLabel === void 0 || g.originalSpeakerLabel === g.speakerLabel)).map((g) => ({ start: g.start, end: g.end }));
+}
+function confirmSpeech(m, actor, now, rev) {
   assertMeetingStatus(m, ["pending_confirm"], (0, import_i18n.t)("\u786E\u8BA4\u53D1\u8A00"), true);
   const c = m.confirmations.find((x) => x.personId === actor);
   if (!c) fail((0, import_i18n.t)("\u4F60\u4E0D\u662F\u8FD9\u573A\u4F1A\u8BAE\u7684\u53D1\u8A00\u4EBA"));
   if (c.status === "confirmed") fail((0, import_i18n.t)("\u4F60\u5DF2\u7ECF\u786E\u8BA4\u8FC7\u4E86"));
+  if (typeof rev === "number" && Number.isFinite(rev) && rev !== (c.rev ?? 0)) fail((0, import_i18n.t)("\u4E3B\u6301\u4EBA\u521A\u521A\u6539\u8FC7\u4F60\u7684\u53D1\u8A00\uFF0C\u8BF7\u5237\u65B0\u9875\u9762\u3001\u6838\u5BF9\u6700\u65B0\u5185\u5BB9\u540E\u518D\u786E\u8BA4"));
   c.status = "confirmed";
   c.confirmedAt = now;
+  const allConfirmed = m.confirmations.every((x) => x.status === "confirmed");
+  if (allConfirmed) {
+    m.status = "pending_review";
+    m.reviewStartedAt = now;
+  }
+  return { allConfirmed };
+}
+function proxyConfirm(m, actor, personId, mode, note, now, departed) {
+  assertHost(m, actor, (0, import_i18n.t)("\u4EE3\u79BB\u804C\u4EBA\u5458\u786E\u8BA4"));
+  assertMeetingStatus(m, ["pending_confirm"], (0, import_i18n.t)("\u4EE3\u79BB\u804C\u4EBA\u5458\u786E\u8BA4"), true);
+  if (mode !== "confirm" && mode !== "skip") fail((0, import_i18n.t)("\u8BF7\u9009\u62E9\u300C\u4EE3\u4E3A\u786E\u8BA4\u300D\u6216\u300C\u8DF3\u8FC7\u300D"));
+  const c = m.confirmations.find((x) => x.personId === personId);
+  if (!c) fail((0, import_i18n.t)("\u8FD9\u4E2A\u4EBA\u4E0D\u662F\u672C\u573A\u4F1A\u8BAE\u7684\u53D1\u8A00\u4EBA"));
+  if (!departed) fail((0, import_i18n.t)("\u53EA\u6709\u5DF2\u79BB\u804C\u7684\u53D1\u8A00\u4EBA\u53EF\u4EE5\u7531\u4E3B\u6301\u4EBA\u4EE3\u786E\u8BA4\uFF0C\u5728\u804C\u7684\u4EBA\u8BF7\u672C\u4EBA\u786E\u8BA4"));
+  if (c.status === "confirmed") fail((0, import_i18n.t)("\u8FD9\u4F4D\u53D1\u8A00\u4EBA\u5DF2\u7ECF\u786E\u8BA4\u8FC7\u4E86"));
+  const text = String(note ?? "").trim().slice(0, 200);
+  c.status = "confirmed";
+  c.confirmedAt = now;
+  c.proxy = { by: actor, at: now, mode, ...text ? { note: text } : {} };
   const allConfirmed = m.confirmations.every((x) => x.status === "confirmed");
   if (allConfirmed) {
     m.status = "pending_review";
@@ -940,6 +1212,9 @@ function approveMinutes(m, actor, now) {
   assertHost(m, actor, (0, import_i18n.t)("\u7EC8\u5BA1\u7EAA\u8981"));
   assertMeetingStatus(m, ["pending_review"], (0, import_i18n.t)("\u7EC8\u5BA1\u7EAA\u8981"));
   if (m.confirmations.some((c) => c.status !== "confirmed")) fail((0, import_i18n.t)("\u8FD8\u6709\u53D1\u8A00\u4EBA\u6CA1\u6709\u786E\u8BA4"));
+  const disputed = disputedSegments(m).length;
+  if (disputed) fail((0, import_i18n.t)("\u8FD8\u6709 {n} \u6BB5\u88AB\u53D1\u8A00\u4EBA\u6807\u4E3A\u300C\u4E0D\u662F\u6211\u300D\uFF0C\u8BF7\u5148\u6539\u53D1\u8A00\u4EBA\u6216\u786E\u8BA4\u5C31\u662F\u672C\u4EBA", { n: disputed }));
+  if (m.speakers.some((s) => !isSlotResolved(s))) fail((0, import_i18n.t)("\u8FD8\u6709\u53D1\u8A00\u4EBA\u6CA1\u6709\u6307\u8BA4"));
   m.status = "finalized";
   m.finalizedAt = now;
   m.finalizedBy = actor;
@@ -1236,7 +1511,7 @@ function arbitrateObjection(t, actor, projectOwnerId, decision, note, changes, n
   fail((0, import_i18n.t)("\u8BF7\u9009\u62E9\u300C\u7EF4\u6301\u539F\u65B9\u6848\u300D\u6216\u300C\u6309\u5F02\u8BAE\u8C03\u6574\u300D"));
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/todos.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/todos.ts
 var import_i18n2 = require("npm:@totalclaw/i18n");
 var ownerNames = (org, ids) => ids.map((id) => personName(org, id)).filter(Boolean).join((0, import_i18n2.t)("\u3001"));
 function waitedHint(since, now) {
@@ -1329,7 +1604,7 @@ function computeTodos(s, personId, now) {
       });
     }
     if (isHost && m.status === "pending_assign") {
-      const n = m.speakers.filter((x) => !x.personId).length;
+      const n = m.speakers.filter((x) => !isSlotResolved(x)).length;
       todos.push({
         ...base,
         id: `assign_speaker:${m.id}`,
@@ -1358,6 +1633,40 @@ function computeTodos(s, personId, now) {
           hint: deadline > now ? remainHint(deadline, now) : waitedHint(start, now),
           link: { kind: "meeting", id: m.id },
           at: start
+        });
+      }
+    }
+    if (isHost && (m.status === "pending_confirm" || m.status === "pending_review")) {
+      const disputed = m.segments.filter((g) => g.disputed);
+      if (disputed.length) {
+        const since = Math.min(...disputed.map((g) => g.disputed.at));
+        const who = [...new Set(disputed.map((g) => g.disputed.by))];
+        todos.push({
+          ...base,
+          id: `resolve_dispute:${m.id}`,
+          type: "resolve_dispute",
+          title: m.title,
+          subtitle: (0, import_i18n2.t)("{p0} \xB7 {p1}\u8BF4\u6709 {n} \u6BB5\u4E0D\u662F\u672C\u4EBA\u7684\u53D1\u8A00\uFF0C\u8BF7\u6539\u53D1\u8A00\u4EBA\u6216\u786E\u8BA4\u5C31\u662F\u672C\u4EBA", { p0: pname(m.projectId), p1: ownerNames(s.org, who), n: disputed.length }),
+          urgency: "week",
+          hint: waitedHint(since, now),
+          link: { kind: "meeting", id: m.id, anchor: disputed[0].id },
+          at: since
+        });
+      }
+    }
+    if (isHost && m.status === "pending_confirm") {
+      const gone = m.confirmations.filter((c) => c.status === "pending" && !activePerson(s.org, c.personId)).map((c) => c.personId);
+      if (gone.length) {
+        todos.push({
+          ...base,
+          id: `proxy_confirm:${m.id}`,
+          type: "proxy_confirm",
+          title: m.title,
+          subtitle: (0, import_i18n2.t)("{p0} \xB7 {p1}\u5DF2\u79BB\u804C\uFF0C\u786E\u8BA4\u4E0D\u4E86\u672C\u4EBA\u53D1\u8A00\uFF0C\u8BF7\u4EE3\u4E3A\u786E\u8BA4\u6216\u8DF3\u8FC7", { p0: pname(m.projectId), p1: ownerNames(s.org, gone) }),
+          urgency: "week",
+          hint: waitedHint(m.process?.finishedAt, now),
+          link: { kind: "meeting", id: m.id, anchor: "confirm" },
+          at: m.process?.finishedAt || m.time
         });
       }
     }
@@ -1541,7 +1850,7 @@ function homeCounts(todos, s, personId, unread, now) {
   };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/demo.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/demo.ts
 var DAY = 864e5;
 var HOUR = 36e5;
 var DEMO_ADMIN_ID = "linxiao";
@@ -2119,13 +2428,13 @@ var DEMO_TRANSCRIPT = `\u6797\u6653 00:00:05
 \u8C03\u8BD5\u53C2\u6570\u521D\u7248\u51FA\u6765\u540E\uFF0C\u6211\u7EA6\u751F\u4EA7\u4E00\u8D77\u8FC7\u4E00\u904D\u3002
 `;
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 var import_fs5 = require("fs");
 var import_path5 = require("path");
 var import_t2cn = require("npm:opencc-js/t2cn");
 var import_i18n10 = require("npm:@totalclaw/i18n");
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/audio.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/audio.ts
 var import_child_process = require("child_process");
 var import_fs = require("fs");
 var import_path = require("path");
@@ -2306,37 +2615,267 @@ async function classifyMeetingFile(path, name, ffprobe, signal) {
   if (looksLikeText(path)) return { kind: "transcript" };
   return null;
 }
-async function convertToWav16k(ffmpeg, input, output, displayName, signal) {
-  const r = await runProcess(ffmpeg, [
-    "-nostdin",
-    "-hide_banner",
-    "-loglevel",
-    "error",
-    "-y",
-    "-i",
-    input,
-    "-map",
-    "0:a:0",
-    "-vn",
-    "-sn",
-    "-dn",
-    "-ac",
-    "1",
-    "-ar",
-    String(SAMPLE_RATE),
-    "-c:a",
-    "pcm_s16le",
-    "-f",
-    "wav",
-    output
-  ], { signal, timeoutMs: 60 * 6e4 });
+var DiskFullError = class extends Error {
+  constructor(message, dir, neededBytes = null, freeBytes = null) {
+    super(message);
+    this.dir = dir;
+    this.neededBytes = neededBytes;
+    this.freeBytes = freeBytes;
+    this.name = "DiskFullError";
+  }
+  code = "ENOSPC";
+};
+function isDiskFullError(e) {
+  return !!e && typeof e === "object" && e.code === "ENOSPC";
+}
+function formatBytes(b) {
+  if (!Number.isFinite(b) || b < 0) return "?";
+  if (b >= 1024 ** 3) return `${(b / 1024 ** 3).toFixed(1)} GB`;
+  return `${Math.max(1, Math.round(b / 1024 ** 2))} MB`;
+}
+function freeDiskBytes(path) {
+  let p = path;
+  for (let k = 0; k < 64 && p; k++) {
+    try {
+      if ((0, import_fs.existsSync)(p)) {
+        const st = (0, import_fs.statfsSync)(p);
+        const v = Number(st.bavail) * Number(st.bsize);
+        return Number.isFinite(v) ? v : null;
+      }
+    } catch {
+      return null;
+    }
+    const up = (0, import_path.dirname)(p);
+    if (up === p) break;
+    p = up;
+  }
+  return null;
+}
+function diskFullError(dir, neededBytes = null, freeBytes = null) {
+  const free = freeBytes ?? freeDiskBytes(dir);
+  const msg = neededBytes !== null && free !== null ? (0, import_i18n3.t)("\u78C1\u76D8\u7A7A\u95F4\u4E0D\u8DB3\uFF1A\u53EA\u5269 {p0}\uFF0C\u8FD8\u9700\u8981\u7EA6 {p1}\u3002\u8BF7\u6E05\u7406\u78C1\u76D8\u7A7A\u95F4\u540E\u91CD\u8BD5", { p0: formatBytes(free), p1: formatBytes(neededBytes) }) : (0, import_i18n3.t)("\u78C1\u76D8\u7A7A\u95F4\u4E0D\u8DB3\uFF0C\u8BF7\u6E05\u7406\u78C1\u76D8\u7A7A\u95F4\u540E\u91CD\u8BD5");
+  return new DiskFullError(msg, dir, neededBytes, free);
+}
+function ensureFreeSpace(dir, neededBytes, marginBytes = 64 * 1024 ** 2) {
+  const free = freeDiskBytes(dir);
+  if (free === null) return;
+  const need = Math.max(0, Math.ceil(neededBytes)) + marginBytes;
+  if (free < need) throw diskFullError(dir, need, free);
+}
+function decodedWavBytes(durationSec) {
+  return Math.ceil(Math.max(0, Number(durationSec) || 0) * SAMPLE_RATE * 2) + 44;
+}
+function meetingDecodeBytesNeeded(totalDurationSec, fileCount = 1) {
+  return decodedWavBytes(totalDurationSec) * (fileCount > 1 ? 2 : 1) + 100 * 1024 ** 2;
+}
+var ENOSPC_HINT_RE = /No space left on device|ENOSPC|errno 28|not enough space on the disk|Disk quota exceeded/i;
+var LOW_SPACE_AFTER_FAILURE = 32 * 1024 ** 2;
+function looksDiskFull(dir, stderr) {
+  if (ENOSPC_HINT_RE.test(stderr)) return true;
+  const free = freeDiskBytes(dir);
+  return free !== null && free < LOW_SPACE_AFTER_FAILURE;
+}
+async function probeAudioStreams(ffprobe, path, signal) {
+  try {
+    const r = await runProcess(ffprobe, [
+      "-v",
+      "error",
+      "-select_streams",
+      "a",
+      "-show_entries",
+      "stream=index,codec_type,channels:stream_tags=language:stream_disposition=default:format=duration",
+      "-of",
+      "json",
+      path
+    ], { signal, timeoutMs: 6e4 });
+    if (r.code !== 0) return null;
+    const j = JSON.parse(r.stdout || "{}");
+    const list = Array.isArray(j.streams) ? j.streams : [];
+    const duration = Number(j?.format?.duration);
+    return {
+      streams: list.filter((x) => !x.codec_type || x.codec_type === "audio").map((x) => {
+        const lang = String(x?.tags?.language || "").trim().toLowerCase();
+        return { ...lang && lang !== "und" ? { language: lang } : {}, isDefault: Number(x?.disposition?.default) === 1, ...Number.isFinite(Number(x.channels)) ? { channels: Number(x.channels) } : {} };
+      }),
+      ...Number.isFinite(duration) && duration > 0 ? { duration } : {}
+    };
+  } catch (e) {
+    if (e?.aborted) throw e;
+    return null;
+  }
+}
+function siblingFfprobe(ffmpeg) {
+  const base = (0, import_path.basename)(ffmpeg);
+  if (!/ffmpeg/i.test(base)) return null;
+  const cand = (0, import_path.join)((0, import_path.dirname)(ffmpeg), base.replace(/ffmpeg/i, (m) => m === "FFMPEG" ? "FFPROBE" : "ffprobe"));
+  try {
+    return (0, import_fs.existsSync)(cand) ? cand : null;
+  } catch {
+    return null;
+  }
+}
+function pickAudioTracks(streams) {
+  if (streams.length <= 1) return [0];
+  const langs = new Set(streams.map((s) => s.language).filter(Boolean));
+  if (langs.size >= 2) {
+    const def = streams.findIndex((s) => s.isDefault);
+    return [def >= 0 ? def : 0];
+  }
+  return streams.slice(0, 8).map((_, k) => k);
+}
+function mixFilterGraph(tracks) {
+  const ins = tracks.map((k, j) => `[0:a:${k}]aformat=sample_fmts=fltp:sample_rates=${SAMPLE_RATE}:channel_layouts=mono[a${j}]`);
+  const labels = tracks.map((_, j) => `[a${j}]`).join("");
+  return `${ins.join(";")};${labels}amix=inputs=${tracks.length}:duration=longest:dropout_transition=0:normalize=0,alimiter=limit=0.95:level=0[m]`;
+}
+async function convertToWav16k(ffmpeg, input, output, displayName, signal, opts = {}) {
+  const outDir = (0, import_path.dirname)(output);
+  const ffprobe = opts.ffprobe === void 0 ? siblingFfprobe(ffmpeg) : opts.ffprobe;
+  const probe = ffprobe ? await probeAudioStreams(ffprobe, input, signal) : null;
+  const duration = opts.durationSec ?? probe?.duration;
+  if (duration && duration > 0) ensureFreeSpace(outDir, decodedWavBytes(duration));
+  const tracks = probe && probe.streams.length > 1 ? pickAudioTracks(probe.streams) : [0];
+  const tail = ["-vn", "-sn", "-dn", "-ac", "1", "-ar", String(SAMPLE_RATE), "-c:a", "pcm_s16le", "-f", "wav", output];
+  const head2 = ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", input];
+  const single = [...head2, "-map", `0:a:${tracks.length === 1 ? tracks[0] : 0}`, ...tail];
+  const cleanup2 = () => {
+    try {
+      if ((0, import_fs.existsSync)(output)) (0, import_fs.unlinkSync)(output);
+    } catch {
+    }
+  };
+  let used = 1;
+  let r;
+  if (tracks.length > 1) {
+    r = await runProcess(ffmpeg, [...head2, "-filter_complex", mixFilterGraph(tracks), "-map", "[m]", ...tail], { signal, timeoutMs: 60 * 6e4 });
+    used = tracks.length;
+    if (r.code !== 0 || !(0, import_fs.existsSync)(output)) {
+      cleanup2();
+      if (looksDiskFull(outDir, r.stderr || "")) throw diskFullError(outDir, duration ? decodedWavBytes(duration) : null);
+      r = await runProcess(ffmpeg, single, { signal, timeoutMs: 60 * 6e4 });
+      used = 1;
+    }
+  } else {
+    r = await runProcess(ffmpeg, single, { signal, timeoutMs: 60 * 6e4 });
+  }
   if (r.code !== 0 || !(0, import_fs.existsSync)(output)) {
     const err = r.stderr || "";
+    cleanup2();
+    if (looksDiskFull(outDir, err)) throw diskFullError(outDir, duration ? decodedWavBytes(duration) : null);
     if (/matches no streams|does not contain any stream|Output file .*does not contain/i.test(err)) {
       throw new Error((0, import_i18n3.t)("\u6587\u4EF6\u300C{p0}\u300D\u91CC\u6CA1\u6709\u97F3\u8F68\uFF0C\u65E0\u6CD5\u8F6C\u5199", { p0: displayName }));
     }
     throw new Error((0, import_i18n3.t)("\u6587\u4EF6\u300C{p0}\u300D\u89E3\u7801\u5931\u8D25\uFF08\u6587\u4EF6\u53EF\u80FD\u5DF2\u635F\u574F\u6216\u683C\u5F0F\u7279\u6B8A\uFF09", { p0: displayName }));
   }
+  if (opts.boostQuiet === false) return { tracks: used, gainDb: 0, speechDb: null };
+  const q = boostQuietRecording(output);
+  return { tracks: used, gainDb: q.gainDb, speechDb: q.speechDb };
+}
+var QUIET_SPEECH_DB = -40;
+var QUIET_TARGET_DB = -20;
+var QUIET_MAX_GAIN_DB = 30;
+var QUIET_MIN_GAIN_DB = 6;
+var LEVEL_HIGHPASS_HZ = 200;
+function measureLevels(path, info = readWavInfo(path)) {
+  assertMono16k(info);
+  const hop = SAMPLE_RATE / 100;
+  const totalSamples = Math.floor(info.dataBytes / 2);
+  const frames = Math.floor(totalSamples / hop);
+  const BINS2 = 520;
+  const eHist = new Uint32Array(BINS2);
+  const pHist = new Uint32Array(BINS2);
+  const bin = (db) => Math.max(0, Math.min(BINS2 - 1, Math.floor((db + 130) * 4)));
+  const rc = 1 / (2 * Math.PI * LEVEL_HIGHPASS_HZ);
+  const a = rc / (rc + 1 / SAMPLE_RATE);
+  let y1 = 0, x1p = 0, y2 = 0, y1p = 0;
+  let counted = 0;
+  const framesPerChunk = 2e3;
+  const fd = (0, import_fs.openSync)(path, "r");
+  try {
+    const buf = Buffer.alloc(framesPerChunk * hop * 2);
+    const view = new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2);
+    for (let f0 = 0; f0 < frames; f0 += framesPerChunk) {
+      const nFrames = Math.min(framesPerChunk, frames - f0);
+      (0, import_fs.readSync)(fd, buf, 0, nFrames * hop * 2, info.dataOffset + f0 * hop * 2);
+      for (let k = 0; k < nFrames; k++) {
+        let sum = 0;
+        let peak = 0;
+        const base = k * hop;
+        for (let i = 0; i < hop; i++) {
+          const raw = view[base + i];
+          const abs = raw < 0 ? -raw : raw;
+          if (abs > peak) peak = abs;
+          const v = raw / 32768;
+          y1 = a * (y1 + v - x1p);
+          x1p = v;
+          y2 = a * (y2 + y1 - y1p);
+          y1p = y1;
+          sum += y2 * y2;
+        }
+        const db = 10 * Math.log10(sum / hop + 1e-13);
+        if (peak === 0) continue;
+        counted++;
+        eHist[bin(db)]++;
+        pHist[bin(20 * Math.log10(peak / 32768))]++;
+      }
+    }
+  } finally {
+    (0, import_fs.closeSync)(fd);
+  }
+  const pct2 = (h, q) => {
+    if (!counted) return -130;
+    const want = Math.ceil(counted * q);
+    let acc = 0;
+    for (let b = 0; b < BINS2; b++) {
+      acc += h[b];
+      if (acc >= want) return b / 4 - 130;
+    }
+    return 0;
+  };
+  return { speechDb: pct2(eHist, 0.99), peakDb: pct2(pHist, 0.9999), frames: counted };
+}
+function quietGainDb(stats) {
+  if (stats.frames < 50) return 0;
+  if (stats.speechDb >= QUIET_SPEECH_DB) return 0;
+  if (stats.speechDb <= -100) return 0;
+  const gain = Math.min(QUIET_TARGET_DB - stats.speechDb, QUIET_MAX_GAIN_DB, -1 - stats.peakDb);
+  return gain >= QUIET_MIN_GAIN_DB ? Math.round(gain * 10) / 10 : 0;
+}
+function applyGainInPlace(path, gainDb, info = readWavInfo(path)) {
+  assertMono16k(info);
+  const g = 10 ** (gainDb / 20);
+  const bytes = info.dataBytes - info.dataBytes % 2;
+  const step = 4 * 1024 * 1024;
+  const fd = (0, import_fs.openSync)(path, "r+");
+  try {
+    const buf = Buffer.alloc(step);
+    for (let off = 0; off < bytes; off += step) {
+      const len = Math.min(step, bytes - off);
+      const n = (0, import_fs.readSync)(fd, buf, 0, len, info.dataOffset + off);
+      if (n <= 0) break;
+      const view = new Int16Array(buf.buffer, buf.byteOffset, Math.floor(n / 2));
+      for (let i = 0; i < view.length; i++) {
+        const v = Math.round(view[i] * g);
+        view[i] = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+      }
+      (0, import_fs.writeSync)(fd, buf, 0, view.length * 2, info.dataOffset + off);
+    }
+  } finally {
+    (0, import_fs.closeSync)(fd);
+  }
+}
+function boostQuietRecording(path) {
+  let info;
+  try {
+    info = readWavInfo(path);
+    assertMono16k(info);
+  } catch {
+    return { gainDb: 0, speechDb: null };
+  }
+  const stats = measureLevels(path, info);
+  const gainDb = quietGainDb(stats);
+  if (gainDb > 0) applyGainInPlace(path, gainDb, info);
+  return { gainDb, speechDb: stats.frames ? stats.speechDb : null };
 }
 function readWavInfo(path) {
   const fd = (0, import_fs.openSync)(path, "r");
@@ -2424,21 +2963,34 @@ async function concatWav16k(inputs, output) {
   const infos = inputs.map(readWavInfo);
   infos.forEach(assertMono16k);
   const total = infos.reduce((s, i) => s + i.dataBytes - i.dataBytes % 2, 0);
+  const outDir = (0, import_path.dirname)(output);
+  ensureFreeSpace(outDir, total + 44);
   const offsets = [];
   const tmp = `${output}.${process.pid}.${Date.now()}.tmp`;
   const out = (0, import_fs.createWriteStream)(tmp);
-  const writeChunk = (buf) => out.write(buf) ? Promise.resolve() : new Promise((res, rej) => {
-    const onDrain = () => {
-      out.off("error", onErr);
-      res();
-    };
-    const onErr = (err) => {
-      out.off("drain", onDrain);
-      rej(err);
-    };
-    out.once("drain", onDrain);
-    out.once("error", onErr);
+  let streamErr = null;
+  out.on("error", (err) => {
+    streamErr ||= err;
   });
+  const writeChunk = (buf) => {
+    if (streamErr) return Promise.reject(streamErr);
+    return out.write(buf) ? Promise.resolve() : new Promise((res, rej) => {
+      if (streamErr) {
+        rej(streamErr);
+        return;
+      }
+      const onDrain = () => {
+        out.off("error", onErr);
+        res();
+      };
+      const onErr = (err) => {
+        out.off("drain", onDrain);
+        rej(err);
+      };
+      out.once("drain", onDrain);
+      out.once("error", onErr);
+    });
+  };
   try {
     await writeChunk(wavHeader(total));
     let acc = 0;
@@ -2461,11 +3013,16 @@ async function concatWav16k(inputs, output) {
       acc += bytes;
     }
     await new Promise((res, rej) => {
+      if (streamErr) {
+        rej(streamErr);
+        return;
+      }
       const onErr = (err) => rej(err);
       out.once("error", onErr);
       out.end(() => {
         out.off("error", onErr);
-        res();
+        if (streamErr) rej(streamErr);
+        else res();
       });
     });
     (0, import_fs.renameSync)(tmp, output);
@@ -2475,6 +3032,7 @@ async function concatWav16k(inputs, output) {
       (0, import_fs.unlinkSync)(tmp);
     } catch {
     }
+    if (isDiskFullError(err)) throw err instanceof DiskFullError ? err : diskFullError(outDir, total + 44);
     throw err;
   }
   return offsets;
@@ -2535,7 +3093,7 @@ function pcmFrameDb(pcm, hopMs = 10) {
   return out;
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/slice.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/slice.ts
 var DEFAULT_SLICE_OPTIONS = {
   hopSec: 0.01,
   minPauseSec: 0.15,
@@ -2791,7 +3349,7 @@ function round3(x) {
   return Math.round(x * 1e3) / 1e3;
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/cloudAsr.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/cloudAsr.ts
 var import_i18n4 = require("npm:@totalclaw/i18n");
 var CLOUD_ASR_PRESETS = [
   // 百炼新开的工作空间也可能给形如 https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1 的地址，界面上可以改
@@ -2816,12 +3374,38 @@ function normalizeBaseUrl(raw) {
     return null;
   }
 }
-function httpErrorText(status, detail) {
+var FATAL_API_CODE_RE = /invalid.?api.?key|incorrect.?api.?key|invalid.?authentication|authentication|unauthori[sz]ed|access.?denied|permission.?denied|model.?not.?found|model.?not.?exist|insufficient.?quota|quota.?exceeded|billing|arrearage|account.?(deactivated|disabled|suspended)/i;
+function errorCode(body) {
+  try {
+    const j = JSON.parse(body);
+    const c = j?.error?.code ?? j?.code ?? j?.error?.type ?? j?.type ?? "";
+    return typeof c === "string" || typeof c === "number" ? String(c) : "";
+  } catch {
+    return "";
+  }
+}
+function httpErrorText(status, detail, quota) {
+  if (quota) return (0, import_i18n4.t)("\u5728\u7EBF\u63A5\u53E3\u7684\u989D\u5EA6\u5DF2\u7528\u5B8C\u6216\u8D26\u6237\u6B20\u8D39\uFF0C\u8BF7\u5145\u503C\u6216\u6362\u4E00\u4E2A API Key");
   if (status === 401 || status === 403) return (0, import_i18n4.t)("API Key \u4E0D\u5BF9\u3001\u5DF2\u5931\u6548\uFF0C\u6216\u8005\u8FD9\u4E2A\u8D26\u53F7\u6CA1\u6709\u5F00\u901A\u8BE5\u6A21\u578B");
   if (status === 404) return (0, import_i18n4.t)("\u63A5\u53E3\u5730\u5740\u6216\u6A21\u578B\u540D\u4E0D\u5BF9\uFF08{p0}\uFF09", { p0: detail || status });
   if (status === 413) return (0, import_i18n4.t)("\u4E0A\u4F20\u7684\u97F3\u9891\u592A\u5927\uFF0C\u63A5\u53E3\u62D2\u6536");
   if (status === 429) return (0, import_i18n4.t)("\u8BF7\u6C42\u592A\u9891\u7E41\u6216\u989D\u5EA6\u7528\u5B8C\u4E86\uFF0C\u7A0D\u540E\u518D\u8BD5");
   return `HTTP ${status}${detail ? `\uFF1A${detail}` : ""}`;
+}
+function classifyHttpFailure(status, body) {
+  const code = errorCode(body);
+  const quota = /insufficient.?quota|quota.?exceeded|billing|arrearage/i.test(code);
+  if (quota || FATAL_API_CODE_RE.test(code)) return { retryable: false, fatal: true, quota };
+  if (status === 401 || status === 403 || status === 404 || status === 405 || status === 501) return { retryable: false, fatal: true, quota: false };
+  if (status === 408 || status === 425 || status === 429 || status >= 500) return { retryable: true, fatal: false, quota: false };
+  return { retryable: false, fatal: false, quota: false };
+}
+function parseRetryAfter(v, now = Date.now()) {
+  const s = String(v ?? "").trim();
+  if (!s) return null;
+  if (/^\d+(\.\d+)?$/.test(s)) return Math.round(Number(s) * 1e3);
+  const t = Date.parse(s);
+  return Number.isFinite(t) ? Math.max(0, t - now) : null;
 }
 function errorDetail(body) {
   try {
@@ -2836,14 +3420,53 @@ function contentText(c) {
   if (Array.isArray(c)) return c.map((x) => typeof x === "string" ? x : String(x?.text ?? "")).join("");
   return "";
 }
+var defaultSleep = (ms, signal) => new Promise((resolve4) => {
+  if (signal?.aborted) {
+    resolve4();
+    return;
+  }
+  const t = setTimeout(() => {
+    signal?.removeEventListener("abort", onAbort);
+    resolve4();
+  }, ms);
+  const onAbort = () => {
+    clearTimeout(t);
+    resolve4();
+  };
+  signal?.addEventListener("abort", onAbort, { once: true });
+});
 async function cloudTranscribe(cfg, wav, opts = {}) {
   const base = normalizeBaseUrl(cfg.baseUrl);
-  if (!base) return { ok: false, error: (0, import_i18n4.t)("\u5728\u7EBF\u63A5\u53E3\u5730\u5740\u4E0D\u5BF9\uFF0C\u8BF7\u586B http:// \u6216 https:// \u5F00\u5934\u7684\u5730\u5740") };
-  if (!cfg.model.trim()) return { ok: false, error: (0, import_i18n4.t)("\u8BF7\u586B\u5199\u5728\u7EBF\u63A5\u53E3\u7684\u6A21\u578B\u540D") };
-  if (!cfg.apiKey.trim()) return { ok: false, error: (0, import_i18n4.t)("\u8BF7\u586B\u5199\u5728\u7EBF\u63A5\u53E3\u7684 API Key") };
+  if (!base) return { ok: false, fatal: true, error: (0, import_i18n4.t)("\u5728\u7EBF\u63A5\u53E3\u5730\u5740\u4E0D\u5BF9\uFF0C\u8BF7\u586B http:// \u6216 https:// \u5F00\u5934\u7684\u5730\u5740") };
+  if (!cfg.model.trim()) return { ok: false, fatal: true, error: (0, import_i18n4.t)("\u8BF7\u586B\u5199\u5728\u7EBF\u63A5\u53E3\u7684\u6A21\u578B\u540D") };
+  if (!cfg.apiKey.trim()) return { ok: false, fatal: true, error: (0, import_i18n4.t)("\u8BF7\u586B\u5199\u5728\u7EBF\u63A5\u53E3\u7684 API Key") };
+  const maxAttempts = Math.max(1, Math.min(6, Math.floor(opts.maxAttempts ?? 3)));
+  const baseDelay = Math.max(0, opts.baseDelayMs ?? 1e3);
+  const maxDelay = Math.max(baseDelay, opts.maxDelayMs ?? 8e3);
+  const maxRetryAfter = opts.maxRetryAfterMs ?? 6e4;
+  const sleep = opts.sleep ?? defaultSleep;
+  const random = opts.random ?? Math.random;
+  let last = { ok: false, error: (0, import_i18n4.t)("\u5DF2\u53D6\u6D88") };
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (opts.signal?.aborted) return { ok: false, error: (0, import_i18n4.t)("\u5DF2\u53D6\u6D88"), attempts: attempt - 1 };
+    const { result, retryAfterMs } = await transcribeOnce(cfg, base, wav, opts);
+    if (result.ok) return result;
+    last = { ...result, attempts: attempt };
+    if (!result.retryable || opts.signal?.aborted) break;
+    if (retryAfterMs !== null && retryAfterMs > maxRetryAfter) {
+      last.retryAfterMs = retryAfterMs;
+      break;
+    }
+    if (attempt === maxAttempts) break;
+    const backoff = Math.min(maxDelay, baseDelay * 2 ** (attempt - 1)) * (0.5 + random());
+    await sleep(Math.round(Math.max(backoff, retryAfterMs ?? 0)), opts.signal);
+  }
+  if (opts.signal?.aborted) return { ok: false, error: (0, import_i18n4.t)("\u5DF2\u53D6\u6D88"), attempts: last.attempts };
+  return last;
+}
+async function transcribeOnce(cfg, base, wav, opts) {
   const preset = cloudAsrPreset(cfg.provider);
   const fetchImpl = opts.fetchImpl ?? fetch;
-  if (opts.signal?.aborted) return { ok: false, error: (0, import_i18n4.t)("\u5DF2\u53D6\u6D88") };
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), opts.timeoutMs ?? 6e4);
   const onAbort = () => ctl.abort();
@@ -2874,18 +3497,25 @@ async function cloudTranscribe(cfg, wav, opts = {}) {
       });
     }
     const body = await res.text();
-    if (!res.ok) return { ok: false, status: res.status, error: httpErrorText(res.status, errorDetail(body)) };
+    if (!res.ok) {
+      const c = classifyHttpFailure(res.status, body);
+      const retryAfterMs = c.retryable ? parseRetryAfter(res.headers?.get?.("retry-after")) : null;
+      return {
+        result: { ok: false, status: res.status, retryable: c.retryable, fatal: c.fatal, error: httpErrorText(res.status, errorDetail(body), c.quota) },
+        retryAfterMs
+      };
+    }
     let j;
     try {
       j = JSON.parse(body);
     } catch {
-      return { ok: false, error: (0, import_i18n4.t)("\u5728\u7EBF\u63A5\u53E3\u8FD4\u56DE\u7684\u4E0D\u662F JSON\uFF0C\u5730\u5740\u53EF\u80FD\u586B\u9519\u4E86") };
+      return { result: { ok: false, status: res.status, fatal: true, retryable: false, error: (0, import_i18n4.t)("\u5728\u7EBF\u63A5\u53E3\u8FD4\u56DE\u7684\u4E0D\u662F JSON\uFF0C\u5730\u5740\u53EF\u80FD\u586B\u9519\u4E86") }, retryAfterMs: null };
     }
     const text = preset.protocol === "chat-audio" ? contentText(j?.choices?.[0]?.message?.content) : String(j?.text ?? "");
-    return { ok: true, text: text.trim() };
+    return { result: { ok: true, text: text.trim() }, retryAfterMs: null };
   } catch (e) {
-    if (opts.signal?.aborted) return { ok: false, error: (0, import_i18n4.t)("\u5DF2\u53D6\u6D88") };
-    if (ctl.signal.aborted) return { ok: false, error: (0, import_i18n4.t)("\u5728\u7EBF\u63A5\u53E3\u8D85\u65F6\u6CA1\u6709\u54CD\u5E94") };
+    if (opts.signal?.aborted) return { result: { ok: false, error: (0, import_i18n4.t)("\u5DF2\u53D6\u6D88") }, retryAfterMs: null };
+    if (ctl.signal.aborted) return { result: { ok: false, retryable: true, error: (0, import_i18n4.t)("\u5728\u7EBF\u63A5\u53E3\u8D85\u65F6\u6CA1\u6709\u54CD\u5E94") }, retryAfterMs: null };
     const host = (() => {
       try {
         return new URL(base).host;
@@ -2893,7 +3523,7 @@ async function cloudTranscribe(cfg, wav, opts = {}) {
         return base;
       }
     })();
-    return { ok: false, error: (0, import_i18n4.t)("\u8FDE\u4E0D\u4E0A {p0}\uFF1A{p1}", { p0: host, p1: e?.message || String(e) }) };
+    return { result: { ok: false, retryable: true, error: (0, import_i18n4.t)("\u8FDE\u4E0D\u4E0A {p0}\uFF1A{p1}", { p0: host, p1: e?.message || String(e) }) }, retryAfterMs: null };
   } finally {
     clearTimeout(timer);
     opts.signal?.removeEventListener("abort", onAbort);
@@ -2918,10 +3548,10 @@ function silenceWav(seconds = 1) {
   return buf;
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 init_runtime();
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
 var import_child_process2 = require("child_process");
 var import_crypto = require("crypto");
 var import_fs2 = require("fs");
@@ -2930,7 +3560,7 @@ var import_path2 = require("path");
 var import_node_runtime2 = require("npm:@totalclaw/node-runtime");
 var import_i18n5 = require("npm:@totalclaw/i18n");
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/worker.py.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/worker.py.ts
 var MEETING_WORKER_PY = `
 import sys, json, os, re, struct, time, traceback, warnings
 from contextlib import contextmanager
@@ -2961,12 +3591,28 @@ def _require_files(d, names):
         if not os.path.isfile(p) or os.path.getsize(p) <= 0:
             raise FileNotFoundError("model file missing or empty: %s" % p)
 
+# \u52A0\u8F7D\u5931\u8D25\u7684\u9519\u8BEF\u7801\uFF08TS \u4FA7\u6309\u5B83\u5206\u7C7B\u3001\u51B3\u5B9A\u80FD\u4E0D\u80FD\u9760\u91CD\u4E0B\u4FEE\u597D\uFF0C\u4E0D\u53BB\u5339\u914D\u754C\u9762\u6587\u6848\uFF09\uFF1A
+#   dll_missing\uFF08Windows \u7F3A VC++ / DLL\uFF09/ oom / missing_module\uFF08\u8FD0\u884C\u7EC4\u4EF6\u6CA1\u88C5\uFF09/ model_file\uFF08\u6A21\u578B\u6587\u4EF6\u7F3A / \u574F\uFF09/ load_failed
+def _err_code(e):
+    s = "%s: %s" % (type(e).__name__, e)
+    if re.search(r"DLL load failed|vcruntime|msvcp|api-ms-win", s, re.I):
+        return "dll_missing"
+    if isinstance(e, MemoryError) or re.search(r"bad_alloc|out of memory|Cannot allocate memory|paging file", s, re.I):
+        return "oom"
+    if isinstance(e, ImportError):
+        return "missing_module"
+    if isinstance(e, FileNotFoundError) or re.search(r"model file missing|No such file|does not exist|failed to open|unable to open|Protobuf|Load model", s, re.I):
+        return "model_file"
+    return "load_failed"
+
 plugins = sys.argv[1] if len(sys.argv) > 1 else ""
 model_name = sys.argv[2] if len(sys.argv) > 2 else ""
 models_dir = sys.argv[3] if len(sys.argv) > 3 else ""
 campp_path = sys.argv[4] if len(sys.argv) > 4 else ""
 # \u7B2C\u4E8C\u4E2A\u58F0\u7EB9\u6A21\u578B\uFF08ERes2NetV2\uFF0C\u4F1A\u8BAE\u8BA4\u4EBA\u66F4\u51C6\uFF09\uFF1A\u548C CAM++ \u5171\u7528\u540C\u4E00\u4EFD fbank \u7279\u5F81\uFF0C\u4E24\u4E2A\u90FD\u6709\u5C31\u4E24\u4E2A\u90FD\u7B97
 campp2_path = sys.argv[6] if len(sys.argv) > 6 else ""
+# \u4E24\u4EBA\u540C\u65F6\u8BF4\u8BDD\u68C0\u6D4B\uFF08pyannote segmentation-3.0 int8 ONNX\uFF0C\u53EF\u9009\uFF1B\u6CA1\u4E0B\u8F7D\u65F6\u4E3A\u7A7A\uFF0C\u4E0D\u68C0\u6D4B\u91CD\u53E0\uFF09
+overlap_path = sys.argv[7] if len(sys.argv) > 7 else ""
 threads = int(sys.argv[5]) if len(sys.argv) > 5 and sys.argv[5] else 4
 
 def emit(obj):
@@ -2997,7 +3643,7 @@ if np is None:
     detail = "exe=%s | py=%s | np_file=%s | sys.path=%s | tb=%s" % (
         sys.executable, sys.version.split()[0], np_file, sys.path[:8], _np_tb,
     )
-    emit({"ready": False, "error": "numpy unavailable: %s" % _np_err, "detail": detail})
+    emit({"ready": False, "error": "numpy unavailable: %s" % _np_err, "code": "numpy", "detail": detail})
     sys.exit(0)
 
 if plugins and plugins not in sys.path:
@@ -3034,6 +3680,8 @@ if os.name == "nt":
 
 asr = None
 asr_err = None
+asr_code = None
+sv_err = None
 sherpa = None
 sherpa_kind = None
 sherpa_sv = None  # FireRedASR2 \u7684\u515C\u5E95\uFF1A\u540C\u4E00\u7247 SenseVoice \u4E5F\u8F6C\u4E00\u904D\uFF0CFireRed \u6F0F\u5B57 / \u590D\u8BFB / \u566A\u58F0\u91CC\u8DD1\u98DE\u65F6\u7528\u5B83
@@ -3066,13 +3714,15 @@ if model_name.startswith("sherpa:"):
                         sherpa_sv = sherpa_onnx.OfflineRecognizer.from_sense_voice(
                             model="model.int8.onnx", tokens="tokens.txt",
                             num_threads=max(2, threads // 2), use_itn=True, language=sv_lang)
-                except Exception:
+                except Exception as e_sv:
                     sherpa_sv = None
+                    sv_err = "sense_voice fallback unavailable: %s" % e_sv
         else:
             raise RuntimeError("unknown sherpa model kind: %s" % sherpa_kind)
     except Exception as e:
         sherpa = None
         asr_err = "sherpa model unavailable: %s" % e
+        asr_code = _err_code(e)
     model_name_for_whisper = ""
 else:
     model_name_for_whisper = model_name
@@ -3094,12 +3744,17 @@ if model_name_for_whisper:
                 last = e
         if asr is None:
             asr_err = "model not cached (%s): %s" % (model_name_for_whisper, last)
+            asr_code = _err_code(last) if last is not None else "model_file"
+            if asr_code == "load_failed":
+                asr_code = "model_file"
     except Exception as e:
         asr_err = "faster-whisper unavailable: %s" % e
+        asr_code = _err_code(e)
 
 emb_model = None
 emb_model2 = None
 emb_err = None
+emb_code = None
 fbank_impl = None
 if campp_path or campp2_path:
     try:
@@ -3120,6 +3775,7 @@ if campp_path or campp2_path:
                     emb_model2 = ort.InferenceSession(c2base, sess_options=so, providers=["CPUExecutionProvider"])
             except Exception as e2:
                 emb_err = "speaker model 2 unavailable: %s" % e2
+                emb_code = _err_code(e2)
         try:
             import kaldi_native_fbank as knf
             fbank_impl = "knf"
@@ -3127,10 +3783,28 @@ if campp_path or campp2_path:
             fbank_impl = "numpy"
     except Exception as e:
         emb_err = "speaker model unavailable: %s" % e
+        emb_code = _err_code(e)
+
+ovl_model = None
+ovl_err = None
+ovl_code = None
+if overlap_path:
+    try:
+        import onnxruntime as ort
+        so_ovl = ort.SessionOptions()
+        so_ovl.intra_op_num_threads = max(1, min(4, threads))
+        so_ovl.inter_op_num_threads = 1
+        odir, obase = os.path.dirname(overlap_path), os.path.basename(overlap_path)
+        _require_files(odir, (obase,))
+        with _in_dir(odir):
+            ovl_model = ort.InferenceSession(obase, sess_options=so_ovl, providers=["CPUExecutionProvider"])
+    except Exception as e:
+        ovl_err = "overlap model unavailable: %s" % e
+        ovl_code = _err_code(e)
 
 has_asr = asr is not None or sherpa is not None
 if model_name and not has_asr and not (campp_path or campp2_path):
-    emit({"ready": False, "error": asr_err})
+    emit({"ready": False, "error": asr_err, "code": asr_code or "load_failed"})
     sys.exit(0)
 
 # \u2500\u2500 16k \u5355\u58F0\u9053 16 \u4F4D wav\uFF1Amemmap \u6253\u5F00\uFF0C\u5207\u7247\u76F4\u63A5\u53D6 \u2500\u2500
@@ -3174,6 +3848,49 @@ def cut(pcm, s, e):
     a = max(0, int(s * 16000))
     b = min(len(pcm), int(e * 16000))
     return np.asarray(pcm[a:b], dtype=np.float32) / 32768.0
+
+# \u2500\u2500 \u4E24\u4EBA\u540C\u65F6\u8BF4\u8BDD\uFF1Apyannote segmentation-3.0 \u6309 10 \u79D2\u7A97 / 2.5 \u79D2\u6B65\u626B\u5168\u7A0B\uFF0Cpowerset \u8F93\u51FA\u91CC\u300C\u4E24\u4EBA\u300D\u4E09\u7C7B\u7684\u6982\u7387\u76F8\u52A0\uFF0C
+#    \u5404\u7A97\u5E73\u5747\u540E > thr \u7684\u8FDE\u7EED\u5E27\uFF08\u2265 min_sec\uFF09\u8BB0\u4E3A\u91CD\u53E0\u533A\u95F4\u3002\u5E27\u79FB 270 \u91C7\u6837\u70B9\uFF0816.9ms\uFF09\uFF0C\u4E0E\u6A21\u578B\u5143\u6570\u636E\u4E00\u81F4\u3002
+def detect_overlaps(pcm, min_sec=0.1, thr=0.5, on_step=None):
+    win, step, shift = 160000, 40000, 270
+    n = len(pcm)
+    if ovl_model is None or n < 16000:
+        return []
+    nf = n // shift + 2
+    acc = np.zeros(nf)
+    cnt = np.zeros(nf)
+    starts = list(range(0, max(1, n - win) + 1, step))
+    if starts[-1] + win < n:
+        starts.append(n - win)
+    in_name = ovl_model.get_inputs()[0].name
+    for si, st in enumerate(starts):
+        x = np.asarray(pcm[st:st + win], dtype=np.float32) / 32768.0
+        if len(x) < win:
+            x = np.pad(x, (0, win - len(x)))
+        p = np.exp(ovl_model.run(None, {in_name: x[None, None, :]})[0][0])
+        two = p[:, 4:].sum(axis=1)
+        k = np.arange(len(two)) + int(round(st / shift))
+        ok = k < nf
+        acc[k[ok]] += two[ok]
+        cnt[k[ok]] += 1
+        if on_step is not None:
+            on_step(si + 1, len(starts))
+    cnt[cnt == 0] = 1
+    pred = (acc / cnt) > thr
+    fr = shift / 16000.0
+    out = []
+    i = 0
+    while i < nf:
+        if pred[i]:
+            j = i
+            while j < nf and pred[j]:
+                j += 1
+            if (j - i) * fr >= min_sec:
+                out.append([round(i * fr, 3), round(min(j * fr, n / 16000.0), 3)])
+            i = j
+        else:
+            i += 1
+    return out
 
 # \u2500\u2500 \u58F0\u7EB9\uFF1AKaldi fbank\uFF08\u4E0E speakerWorker \u540C\u53C2\u6570\uFF09\u2192 CAM++ \u2500\u2500
 def _fbank_numpy(audio):
@@ -3501,7 +4218,7 @@ def sherpa_many(pieces):
         outs.append(item)
     return outs
 
-emit({"ready": True, "asr": has_asr, "engine": sherpa_kind or ("whisper" if asr is not None else None), "asrError": asr_err, "emb": emb_model is not None or emb_model2 is not None, "emb2": emb_model2 is not None, "embError": emb_err, "fbank": fbank_impl, "model": model_name})
+emit({"ready": True, "asr": has_asr, "engine": sherpa_kind or ("whisper" if asr is not None else None), "asrError": asr_err, "asrCode": asr_code, "emb": emb_model is not None or emb_model2 is not None, "emb2": emb_model2 is not None, "embError": emb_err, "embCode": emb_code, "fbank": fbank_impl, "model": model_name, "ovl": ovl_model is not None, "ovlError": ovl_err, "ovlCode": ovl_code, "svError": sv_err})
 
 for line in sys.stdin:
     line = line.strip()
@@ -3534,6 +4251,16 @@ for line in sys.stdin:
                 emit({"id": rid, "done": True, "lang": lang, "prob": round(sum(votes[lang]) / len(votes[lang]), 3)})
             else:
                 emit({"id": rid, "done": True, "lang": None, "prob": 0})
+            continue
+        if op == "overlap":
+            # \u957F\u5F55\u97F3\uFF083 \u5C0F\u65F6\u7EA6 4300 \u7A97\uFF09\u8981\u626B\u4E00\u9635\uFF1A\u81F3\u5C11\u6BCF\u79D2\u56DE\u62A5\u4E00\u6B21\u8FDB\u5EA6\uFF0CTS \u4FA7\u6309\u300C\u591A\u4E45\u6CA1\u8FDB\u5EA6\u300D\u5224\u5361\u6B7B\uFF0C\u800C\u4E0D\u662F\u56FA\u5B9A\u603B\u65F6\u957F
+            _ovl_last = [0.0]
+            def _ovl_step(done_n, total_n, _rid=rid, _last=_ovl_last):
+                now = time.perf_counter()
+                if done_n >= total_n or now - _last[0] >= 1.0:
+                    _last[0] = now
+                    emit({"id": _rid, "progress": [done_n, total_n]})
+            emit({"id": rid, "done": True, "overlaps": detect_overlaps(pcm, on_step=_ovl_step)})
             continue
         if op == "scan":
             win_sec = float(req.get("winSec") or 1.0)
@@ -3574,8 +4301,19 @@ for line in sys.stdin:
                     for k, r in zip(usable, res):
                         outs[k].update(r)
                 except Exception as ex:
-                    for o in outs:
-                        o["asrError"] = str(ex)[:200]
+                    if len(usable) > 1:
+                        # \u4E00\u6279\u91CC\u6709\u4E00\u7247\u8BA9\u6A21\u578B\u62A5\u9519\uFF08\u6216\u4E00\u8D77\u7B97\u5185\u5B58\u4E0D\u591F\uFF09\uFF1A\u9010\u7247\u91CD\u8F6C\uFF0C\u53EA\u8BA9\u771F\u6B63\u574F\u7684\u90A3\u7247\u5E26 asrError\uFF0C\u4E0D\u8FDE\u7D2F\u540C\u6279\u5176\u5B83\u7247
+                        for k in usable:
+                            try:
+                                one = sherpa_many([pieces[k]]) if sherpa is not None else transcribe_many([pieces[k]], lang, prompt, beam)
+                                outs[k].update(one[0])
+                            except Exception as ex1:
+                                outs[k]["asrError"] = str(ex1)[:200]
+                                outs[k]["etype"] = type(ex1).__name__
+                    else:
+                        for k in usable:
+                            outs[k]["asrError"] = str(ex)[:200]
+                            outs[k]["etype"] = type(ex).__name__
         if want_emb:
             for k, a in enumerate(pieces):
                 try:
@@ -3592,10 +4330,10 @@ for line in sys.stdin:
             emit(o)
         emit({"id": rid, "done": True})
     except Exception as e:
-        emit({"id": rid, "done": True, "error": str(e)[:300]})
+        emit({"id": rid, "done": True, "error": str(e)[:300], "etype": type(e).__name__})
 `;
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
 var cachedWorkerScript = null;
 function ensureWorkerScriptFile() {
   try {
@@ -3624,88 +4362,249 @@ function ensureWorkerScriptFile() {
     return null;
   }
 }
-function diagnoseWorkerStartFailure(info) {
+var MeetingWorkerError = class extends Error {
+  kind;
+  reason;
+  /** start = 加载模型阶段（还没就绪）；run = 就绪之后处理录音时 */
+  phase;
+  exitCode;
+  signal;
+  /** stderr 最后 2000 字（含 faulthandler 打出的 Python 调用栈） */
+  stderrTail;
+  /** 完整诊断（退出码 / 信号 / 解释器路径 / stderr），进处理日志和主进程日志 */
+  detail;
+  constructor(message, init) {
+    super(message);
+    this.name = "MeetingWorkerError";
+    this.kind = init.kind;
+    if (init.reason) this.reason = init.reason;
+    this.phase = init.phase;
+    this.exitCode = init.exitCode ?? null;
+    this.signal = init.signal ?? null;
+    this.stderrTail = init.stderrTail ?? "";
+    this.detail = init.detail ?? "";
+  }
+};
+function isMeetingWorkerError(e) {
+  return e instanceof MeetingWorkerError || !!e && typeof e === "object" && e.name === "MeetingWorkerError" && typeof e.kind === "string";
+}
+function localAsrRepairMode(e) {
+  if (!isMeetingWorkerError(e)) return null;
+  if (e.kind === "missing_module") return "runtime";
+  if (e.kind === "load_failed") {
+    if (e.reason === "model_file") return "redownload";
+    if (e.reason === "asr_not_loaded" || e.reason === "emb_not_loaded") return "verify_redownload";
+    return null;
+  }
+  if (e.kind === "native_crash") return e.reason === "cpu_unsupported" || e.reason === "io_error" ? null : "verify_redownload";
+  return null;
+}
+var DLL_RE = /DLL load failed|vcruntime|msvcp|api-ms-win|0xc0000135|找不到指定的模块|无法定位程序输入点/i;
+var OOM_RE = /out of memory|bad_alloc|MemoryError|Cannot allocate memory|paging file is too small|页面文件太小|Failed to allocate memory/i;
+var MODEL_FILE_RE = /does not exist|no such file|failed to open|unable to open|ReadFile|InvalidProtobuf|Protobuf parsing failed|model file missing or empty|model\.int8\.onnx|encoder\.int8\.onnx|tokens\.txt/i;
+var MISSING_MODULE_RE = /No module named '?[\w.]+/;
+var FATAL_RE = /Fatal Python error|Segmentation fault|Windows fatal exception|access violation|Bus error/i;
+var NT_DLL = /* @__PURE__ */ new Set([3221225781, 3221225785, 3221225595]);
+var NT_ILLEGAL_INSTRUCTION = 3221225501;
+var NT_NO_MEMORY = /* @__PURE__ */ new Set([3221225495, 3221225773]);
+var NT_IN_PAGE_ERROR = 3221225478;
+var NT_CRASH = /* @__PURE__ */ new Set([3221225477, 3221226505, 3221225725, 3221226356, 3221226528, 3765269347, 2147483651, 3221225620, 3221225622, 3221225614]);
+var CRASH_SIGNALS = /* @__PURE__ */ new Set(["SIGSEGV", "SIGABRT", "SIGFPE", "SIGTRAP", "SIGSYS"]);
+var TERM_SIGNALS = /* @__PURE__ */ new Set(["SIGTERM", "SIGINT", "SIGHUP", "SIGQUIT"]);
+function kindFromPyCode(code) {
+  switch (code) {
+    case "missing_module":
+      return { kind: "missing_module" };
+    case "model_file":
+      return { kind: "load_failed", reason: "model_file" };
+    case "dll_missing":
+      return { kind: "load_failed", reason: "dll_missing" };
+    case "numpy":
+      return { kind: "load_failed", reason: "numpy" };
+    case "oom":
+      return { kind: "oom" };
+    case "load_failed":
+      return { kind: "load_failed" };
+    default:
+      return null;
+  }
+}
+function kindFromPyText(text) {
+  const s = String(text || "");
+  if (!s) return null;
+  if (DLL_RE.test(s)) return { kind: "load_failed", reason: "dll_missing" };
+  if (/numpy unavailable/.test(s)) return { kind: "load_failed", reason: "numpy" };
+  if (OOM_RE.test(s)) return { kind: "oom" };
+  if (MISSING_MODULE_RE.test(s)) return { kind: "missing_module" };
+  if (MODEL_FILE_RE.test(s) || /FileNotFoundError|model not cached/.test(s)) return { kind: "load_failed", reason: "model_file" };
+  return null;
+}
+var u32Of = (code) => code !== null && (code < 0 || code >= 2147483648) ? code >>> 0 : null;
+var hexOf = (u32) => u32 !== null ? `0x${u32.toString(16).toUpperCase().padStart(8, "0")}` : null;
+function classifyWorkerFailure(info) {
+  const errCode = info.err?.code;
+  if (errCode === "ENOENT") return { kind: "load_failed", reason: "spawn_enoent" };
+  if (errCode === "EACCES" || errCode === "EPERM") return { kind: "load_failed", reason: "spawn_eacces" };
+  if (errCode === "ENOMEM") return { kind: "oom" };
+  if (info.timedOut) return { kind: "timeout" };
+  const phase = info.phase ?? "start";
+  if (phase === "start") {
+    const py = kindFromPyCode(info.pyCode) ?? kindFromPyText(info.pyError);
+    if (py) return py;
+  }
+  if (info.killedByHost) return { kind: "exited", reason: "killed_by_host" };
+  const code = typeof info.code === "number" ? info.code : null;
+  const u32 = u32Of(code);
+  const signal = info.signal || null;
+  const stderr = String(info.classifyStderr ?? info.stderr ?? "");
+  if (u32 !== null && NT_DLL.has(u32) || DLL_RE.test(stderr)) return { kind: "load_failed", reason: "dll_missing" };
+  if (u32 === NT_ILLEGAL_INSTRUCTION || signal === "SIGILL") return { kind: "native_crash", reason: "cpu_unsupported" };
+  if (u32 !== null && NT_NO_MEMORY.has(u32) || OOM_RE.test(stderr)) return { kind: "oom" };
+  if (signal === "SIGKILL") return { kind: "killed", reason: "oom_suspected" };
+  if (signal && TERM_SIGNALS.has(signal)) return { kind: "killed" };
+  if (phase === "start") {
+    if (MISSING_MODULE_RE.test(stderr)) return { kind: "missing_module" };
+    if (MODEL_FILE_RE.test(stderr)) return { kind: "load_failed", reason: "model_file" };
+  }
+  if (u32 === NT_IN_PAGE_ERROR || signal === "SIGBUS") return { kind: "native_crash", reason: "io_error" };
+  if (u32 !== null && NT_CRASH.has(u32) || signal && CRASH_SIGNALS.has(signal) || FATAL_RE.test(stderr)) return { kind: "native_crash" };
+  return { kind: "exited" };
+}
+function failureDetail(info, c) {
   const errCode = info.err?.code;
   const code = typeof info.code === "number" ? info.code : null;
-  const u32 = code !== null && (code < 0 || code >= 2147483648) ? code >>> 0 : null;
-  const hex = u32 !== null ? `0x${u32.toString(16).toUpperCase().padStart(8, "0")}` : null;
+  const hex = hexOf(u32Of(code));
   const signal = info.signal || null;
-  const stderr = String(info.stderr || "").replace(/\r\n/g, "\n").trim();
-  const stderrTail = stderr.slice(-2e3);
+  const stderrTail = String(info.stderr || "").replace(/\r\n/g, "\n").trim().slice(-2e3);
   const parts = [];
   if (errCode || info.err?.message) parts.push(`spawn=${[errCode, info.err?.message].filter(Boolean).join(" ")}`);
   if (code !== null) parts.push(`exit=${hex ? `${code}(${hex})` : code}`);
   if (signal) parts.push(`signal=${signal}`);
   if (info.python) parts.push(`python=${info.python}`);
+  parts.push(`phase=${info.phase ?? "start"}`, `kind=${c.kind}${c.reason ? `/${c.reason}` : ""}`);
+  if (info.timedOut && info.timeoutMs) parts.push(`timeoutMs=${info.timeoutMs}`);
+  if (info.pyCode) parts.push(`pyCode=${info.pyCode}`);
+  if (info.pyError) parts.push(`py=${String(info.pyError).slice(0, 600)}`);
   if (stderrTail) parts.push(`stderr=${stderrTail}`);
-  const detail = parts.join(" | ");
-  if (errCode === "ENOENT") {
-    return {
-      message: (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u627E\u4E0D\u5230\u5185\u7F6E\u8BED\u97F3\u8FD0\u884C\u65F6\uFF08\u53EF\u80FD\u88AB\u6740\u6BD2\u8F6F\u4EF6\u9694\u79BB\u6216\u5B89\u88C5\u4E0D\u5B8C\u6574\uFF09\uFF0C\u8BF7\u68C0\u67E5\u5B89\u5168\u8F6F\u4EF6\u62E6\u622A\u8BB0\u5F55\u6216\u91CD\u88C5\u5E94\u7528"),
-      detail
-    };
-  }
-  if (errCode === "EACCES" || errCode === "EPERM") {
-    return {
-      message: (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u8FD0\u884C\u6743\u9650\u88AB\u62D2\u7EDD\uFF08\u53EF\u80FD\u88AB\u5B89\u5168\u8F6F\u4EF6\u62E6\u622A\uFF09\uFF0C\u8BF7\u5C06\u5E94\u7528\u76EE\u5F55\u52A0\u5165\u6740\u6BD2\u8F6F\u4EF6\u767D\u540D\u5355\u540E\u91CD\u8BD5"),
-      detail
-    };
-  }
-  const isDllMissing = u32 === 3221225781 || u32 === 3221225785 || u32 === 3221225595 || /DLL load failed|vcruntime|msvcp|api-ms-win|0xc0000135|找不到指定的模块|无法定位程序输入点/i.test(stderr);
-  if (isDllMissing) {
-    return {
-      message: (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u7CFB\u7EDF\u7F3A\u5C11 VC++ \u8FD0\u884C\u5E93\uFF08Visual C++ 2015\u20132022 Redistributable x64\uFF09\u6216\u8BED\u97F3\u7EC4\u4EF6 DLL \u88AB\u62E6\u622A\uFF1B\u8BF7\u5B89\u88C5\u5FAE\u8F6F VC++ \u8FD0\u884C\u5E93\u540E\u91CD\u8BD5\uFF0C\u6216\u5230\u300C\u7CFB\u7EDF\u8BBE\u7F6E \u2192 AI \u914D\u7F6E\u300D\u4E34\u65F6\u6539\u7528\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B"),
-      detail
-    };
-  }
-  if (u32 === 3221225501 || signal === "SIGILL") {
-    return {
-      message: (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u5F53\u524D\u7535\u8111\u5904\u7406\u5668\u4E0D\u652F\u6301\u672C\u5730\u8BED\u97F3\u6A21\u578B\u6240\u9700\u6307\u4EE4\u96C6\uFF0C\u8BF7\u5230\u300C\u7CFB\u7EDF\u8BBE\u7F6E \u2192 AI \u914D\u7F6E\u300D\u6539\u7528\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B\u63A5\u53E3"),
-      detail
-    };
-  }
-  if (signal === "SIGKILL" || /out of memory|bad_alloc|MemoryError|Cannot allocate memory|paging file is too small|页面文件太小/i.test(stderr)) {
-    return {
-      message: (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u53EF\u7528\u5185\u5B58\u4E0D\u8DB3\uFF08\u6A21\u578B\u52A0\u8F7D\u88AB\u7CFB\u7EDF\u7EC8\u6B62\uFF09\uFF0C\u8BF7\u5173\u95ED\u5176\u4ED6\u7A0B\u5E8F\u3001\u5728\u8BBE\u7F6E\u91CC\u6539\u7528\u66F4\u8F7B\u91CF\u7684 SenseVoice \u6A21\u578B\uFF0C\u6216\u6539\u7528\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B"),
-      detail
-    };
-  }
-  if (/does not exist|no such file|failed to open|unable to open|ReadFile|InvalidProtobuf|model file missing or empty|model\.int8\.onnx|encoder\.int8\.onnx|tokens\.txt/i.test(stderr)) {
-    return {
-      message: (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u8BED\u97F3\u6A21\u578B\u6587\u4EF6\u7F3A\u5931\u3001\u635F\u574F\u6216\u65E0\u6CD5\u8BFB\u53D6\uFF0C\u8BF7\u5230\u300C\u914D\u7F6E\u5F15\u5BFC \u2192 \u7535\u8111\u914D\u7F6E\u4E0E\u8BED\u97F3\u6A21\u578B\u300D\u91CD\u65B0\u4E0B\u8F7D\u6A21\u578B\u540E\u91CD\u8BD5"),
-      detail
-    };
-  }
-  if (u32 === 3221225477 || u32 === 3221226505 || u32 === 3221225725 || signal === "SIGABRT" || signal === "SIGSEGV") {
-    return {
-      message: (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u8BED\u97F3\u6A21\u578B\u52A0\u8F7D\u5F02\u5E38\u9000\u51FA\uFF08\u53EF\u80FD\u662F\u6A21\u578B\u635F\u574F\u3001\u5185\u5B58\u4E0D\u8DB3\u6216\u5B89\u5168\u8F6F\u4EF6\u62E6\u622A\uFF09\uFF0C\u8BF7\u70B9\u300C\u67E5\u770B\u5904\u7406\u65E5\u5FD7\u300D\u6838\u5BF9\u8BE6\u60C5\uFF0C\u4E5F\u53EF\u5728\u8BBE\u7F6E\u91CC\u6362\u7528 SenseVoice \u6216\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B"),
-      detail
-    };
-  }
   const tag = hex ? (0, import_i18n5.t)("\u9000\u51FA\u7801 {p0}", { p0: hex }) : code !== null ? (0, import_i18n5.t)("\u9000\u51FA\u7801 {p0}", { p0: String(code) }) : signal ? (0, import_i18n5.t)("\u4FE1\u53F7 {p0}", { p0: signal }) : "";
-  return {
-    message: tag ? (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF08{p0}\uFF09\uFF1A\u8BF7\u70B9\u300C\u67E5\u770B\u5904\u7406\u65E5\u5FD7\u300D\u67E5\u770B\u539F\u56E0\uFF0C\u4E5F\u53EF\u5230\u300C\u7CFB\u7EDF\u8BBE\u7F6E \u2192 AI \u914D\u7F6E\u300D\u4E34\u65F6\u6539\u7528\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B", { p0: tag }) : (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u8BF7\u70B9\u300C\u67E5\u770B\u5904\u7406\u65E5\u5FD7\u300D\u67E5\u770B\u539F\u56E0\uFF0C\u4E5F\u53EF\u5230\u300C\u7CFB\u7EDF\u8BBE\u7F6E \u2192 AI \u914D\u7F6E\u300D\u4E34\u65F6\u6539\u7528\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B"),
-    detail
-  };
+  return { detail: parts.join(" | "), stderrTail, tag };
 }
-function formatNotReadyError(raw) {
+function startMessage(c, tag, info) {
+  switch (c.reason) {
+    case "spawn_enoent":
+      return (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u627E\u4E0D\u5230\u5185\u7F6E\u8BED\u97F3\u8FD0\u884C\u65F6\uFF08\u53EF\u80FD\u88AB\u6740\u6BD2\u8F6F\u4EF6\u9694\u79BB\u6216\u5B89\u88C5\u4E0D\u5B8C\u6574\uFF09\uFF0C\u8BF7\u68C0\u67E5\u5B89\u5168\u8F6F\u4EF6\u62E6\u622A\u8BB0\u5F55\u6216\u91CD\u88C5\u5E94\u7528");
+    case "spawn_eacces":
+      return (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u8FD0\u884C\u6743\u9650\u88AB\u62D2\u7EDD\uFF08\u53EF\u80FD\u88AB\u5B89\u5168\u8F6F\u4EF6\u62E6\u622A\uFF09\uFF0C\u8BF7\u5C06\u5E94\u7528\u76EE\u5F55\u52A0\u5165\u6740\u6BD2\u8F6F\u4EF6\u767D\u540D\u5355\u540E\u91CD\u8BD5");
+    case "dll_missing":
+      return (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u7CFB\u7EDF\u7F3A\u5C11 VC++ \u8FD0\u884C\u5E93\uFF08Visual C++ 2015\u20132022 Redistributable x64\uFF09\u6216\u8BED\u97F3\u7EC4\u4EF6 DLL \u88AB\u62E6\u622A\uFF1B\u8BF7\u5B89\u88C5\u5FAE\u8F6F VC++ \u8FD0\u884C\u5E93\u540E\u91CD\u8BD5\uFF0C\u6216\u5230\u300C\u7CFB\u7EDF\u8BBE\u7F6E \u2192 AI \u914D\u7F6E\u300D\u4E34\u65F6\u6539\u7528\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B");
+    case "cpu_unsupported":
+      return (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u5F53\u524D\u7535\u8111\u5904\u7406\u5668\u4E0D\u652F\u6301\u672C\u5730\u8BED\u97F3\u6A21\u578B\u6240\u9700\u6307\u4EE4\u96C6\uFF0C\u8BF7\u5230\u300C\u7CFB\u7EDF\u8BBE\u7F6E \u2192 AI \u914D\u7F6E\u300D\u6539\u7528\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B\u63A5\u53E3");
+    case "model_file":
+      return (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u8BED\u97F3\u6A21\u578B\u6587\u4EF6\u7F3A\u5931\u3001\u635F\u574F\u6216\u65E0\u6CD5\u8BFB\u53D6\uFF0C\u8BF7\u5230\u300C\u914D\u7F6E\u5F15\u5BFC \u2192 \u7535\u8111\u914D\u7F6E\u4E0E\u8BED\u97F3\u6A21\u578B\u300D\u91CD\u65B0\u4E0B\u8F7D\u6A21\u578B\u540E\u91CD\u8BD5");
+    default:
+      break;
+  }
+  if (c.kind === "oom" || c.kind === "killed" && c.reason === "oom_suspected") {
+    return (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u53EF\u7528\u5185\u5B58\u4E0D\u8DB3\uFF08\u6A21\u578B\u52A0\u8F7D\u88AB\u7CFB\u7EDF\u7EC8\u6B62\uFF09\uFF0C\u8BF7\u5173\u95ED\u5176\u4ED6\u7A0B\u5E8F\u3001\u5728\u8BBE\u7F6E\u91CC\u6539\u7528\u66F4\u8F7B\u91CF\u7684 SenseVoice \u6A21\u578B\uFF0C\u6216\u6539\u7528\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B");
+  }
+  if (c.kind === "missing_module") {
+    return (0, import_i18n5.t)("\u8BED\u97F3\u8BC6\u522B\u7EC4\u4EF6\u6CA1\u88C5\u597D\uFF08\u6A21\u578B\u6587\u4EF6\u5728\uFF0C\u4F46\u8FD0\u884C\u7EC4\u4EF6\u7F3A\u5931\uFF09\u3002\u8BF7\u5728\u300C\u914D\u7F6E\u5F15\u5BFC \u2192 \u7535\u8111\u914D\u7F6E\u4E0E\u8BED\u97F3\u6A21\u578B\u300D\u91CC\u91CD\u65B0\u4E0B\u8F7D\u63A8\u8350\u7684\u8F6C\u5199\u6A21\u578B\u3002");
+  }
+  if (c.kind === "native_crash") {
+    return (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u8BED\u97F3\u6A21\u578B\u52A0\u8F7D\u5F02\u5E38\u9000\u51FA\uFF08\u53EF\u80FD\u662F\u6A21\u578B\u635F\u574F\u3001\u5185\u5B58\u4E0D\u8DB3\u6216\u5B89\u5168\u8F6F\u4EF6\u62E6\u622A\uFF09\uFF0C\u8BF7\u70B9\u300C\u67E5\u770B\u5904\u7406\u65E5\u5FD7\u300D\u6838\u5BF9\u8BE6\u60C5\uFF0C\u4E5F\u53EF\u5728\u8BBE\u7F6E\u91CC\u6362\u7528 SenseVoice \u6216\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B");
+  }
+  if (c.kind === "timeout") {
+    return (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u6A21\u578B\u52A0\u8F7D\u8D85\u65F6\uFF08{p0} \u79D2\u5185\u6CA1\u6709\u5C31\u7EEA\uFF09\uFF1A\u7535\u8111\u53EF\u80FD\u8FC7\u4E8E\u7E41\u5FD9\u3001\u5185\u5B58\u4E0D\u8DB3\u6216\u78C1\u76D8\u592A\u6162\uFF0C\u8BF7\u5173\u95ED\u5176\u4ED6\u7A0B\u5E8F\u540E\u91CD\u8BD5", { p0: Math.round((info.timeoutMs || 18e4) / 1e3) });
+  }
+  return tag ? (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF08{p0}\uFF09\uFF1A\u8BF7\u70B9\u300C\u67E5\u770B\u5904\u7406\u65E5\u5FD7\u300D\u67E5\u770B\u539F\u56E0\uFF0C\u4E5F\u53EF\u5230\u300C\u7CFB\u7EDF\u8BBE\u7F6E \u2192 AI \u914D\u7F6E\u300D\u4E34\u65F6\u6539\u7528\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B", { p0: tag }) : (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u8BF7\u70B9\u300C\u67E5\u770B\u5904\u7406\u65E5\u5FD7\u300D\u67E5\u770B\u539F\u56E0\uFF0C\u4E5F\u53EF\u5230\u300C\u7CFB\u7EDF\u8BBE\u7F6E \u2192 AI \u914D\u7F6E\u300D\u4E34\u65F6\u6539\u7528\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B");
+}
+function runMessage(c, tag, info) {
+  switch (c.kind) {
+    case "native_crash":
+      if (c.reason === "cpu_unsupported") return startMessage(c, tag, info);
+      if (c.reason === "io_error") return (0, import_i18n5.t)("\u8BFB\u53D6\u5F55\u97F3\u4E2D\u95F4\u6587\u4EF6\u65F6\u51FA\u9519\uFF08{p0}\uFF09\uFF1A\u53EF\u80FD\u662F\u78C1\u76D8\u6545\u969C\u3001\u7A7A\u95F4\u4E0D\u8DB3\u6216\u6587\u4EF6\u88AB\u5176\u4ED6\u7A0B\u5E8F\u6539\u52A8\uFF0C\u8BF7\u91CD\u8BD5", { p0: tag || "SIGBUS" });
+      return (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u5904\u7406\u5F55\u97F3\u65F6\u5D29\u6E83\uFF08{p0}\uFF09\uFF1A\u5DF2\u81EA\u52A8\u7F29\u5C0F\u6279\u91CF\u91CD\u8BD5\u4ECD\u5931\u8D25\u3002\u53EF\u80FD\u662F\u6A21\u578B\u6587\u4EF6\u635F\u574F\u6216\u5B89\u5168\u8F6F\u4EF6\u62E6\u622A\uFF0C\u8BF7\u70B9\u300C\u67E5\u770B\u5904\u7406\u65E5\u5FD7\u300D\u6838\u5BF9\u8BE6\u60C5\uFF0C\u4E5F\u53EF\u5728\u8BBE\u7F6E\u91CC\u6362\u7528 SenseVoice \u6216\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B", { p0: tag || "crash" });
+    case "oom":
+      return (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u5185\u5B58\u4E0D\u8DB3\uFF08{p0}\uFF09\uFF1A\u5DF2\u81EA\u52A8\u51CF\u5C11\u5E76\u884C\u8FDB\u7A0B\u548C\u6BCF\u6279\u7247\u6570\u4ECD\u4E0D\u591F\u3002\u8BF7\u5173\u95ED\u5176\u4ED6\u5360\u5185\u5B58\u7684\u7A0B\u5E8F\uFF0C\u6216\u5728\u8BBE\u7F6E\u91CC\u6539\u7528\u66F4\u8F7B\u91CF\u7684 SenseVoice \u6A21\u578B\u3001\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B", { p0: tag || "MemoryError" });
+    case "killed":
+      return (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u88AB\u7CFB\u7EDF\u5F3A\u5236\u7ED3\u675F\uFF08{p0}\uFF09\uFF0C\u5E38\u89C1\u539F\u56E0\u662F\u5185\u5B58\u4E0D\u8DB3\u6216\u5B89\u5168\u8F6F\u4EF6\u62E6\u622A\uFF1A\u8BF7\u5173\u95ED\u5176\u4ED6\u7A0B\u5E8F\u540E\u91CD\u8BD5\uFF0C\u6216\u628A\u5E94\u7528\u76EE\u5F55\u52A0\u5165\u6740\u6BD2\u8F6F\u4EF6\u767D\u540D\u5355", { p0: tag || "SIGKILL" });
+    case "timeout":
+      return (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u5904\u7406\u8D85\u65F6\u6CA1\u6709\u54CD\u5E94\uFF08\u7535\u8111\u53EF\u80FD\u8FC7\u4E8E\u7E41\u5FD9\u6216\u5185\u5B58\u4E0D\u8DB3\uFF09\uFF0C\u8BF7\u5173\u95ED\u5176\u4ED6\u7A0B\u5E8F\u540E\u91CD\u8BD5\uFF0C\u6216\u5728\u8BBE\u7F6E\u91CC\u6539\u7528\u66F4\u8F7B\u91CF\u7684 SenseVoice \u6A21\u578B");
+    case "exited":
+      if (c.reason === "killed_by_host") return (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u5DF2\u505C\u6B62");
+      return (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u610F\u5916\u9000\u51FA\uFF08{p0}\uFF09\uFF1A\u8BF7\u70B9\u300C\u67E5\u770B\u5904\u7406\u65E5\u5FD7\u300D\u67E5\u770B\u539F\u56E0\uFF0C\u4E5F\u53EF\u5230\u300C\u7CFB\u7EDF\u8BBE\u7F6E \u2192 AI \u914D\u7F6E\u300D\u4E34\u65F6\u6539\u7528\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B", { p0: tag || "?" });
+    default:
+      return startMessage(c, tag, info);
+  }
+}
+function workerFailureError(info, override) {
+  const c = override?.classified ?? classifyWorkerFailure(info);
+  const d = failureDetail(info, c);
+  const phase = info.phase ?? "start";
+  const message = override?.message ?? (phase === "start" ? startMessage(c, d.tag, info) : runMessage(c, d.tag, info));
+  return new MeetingWorkerError(message, {
+    kind: c.kind,
+    ...c.reason ? { reason: c.reason } : {},
+    phase,
+    exitCode: typeof info.code === "number" ? info.code : null,
+    signal: info.signal || null,
+    stderrTail: d.stderrTail,
+    detail: override?.detail ? `${override.detail} | ${d.detail}` : d.detail
+  });
+}
+function formatNotReadyError(c, raw) {
   const base = (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FD0\u884C\u65F6\u4E0D\u53EF\u7528");
   const why = raw.trim();
-  if (!why) return base;
-  if (/No module named '(sherpa_onnx|faster_whisper|ctranslate2)'/.test(why)) {
+  if (!why && c.kind === "load_failed" && !c.reason) return base;
+  if (c.kind === "missing_module") {
     return `${base}\uFF1A${(0, import_i18n5.t)("\u8BED\u97F3\u8BC6\u522B\u7EC4\u4EF6\u6CA1\u88C5\u597D\uFF08\u6A21\u578B\u6587\u4EF6\u5728\uFF0C\u4F46\u8FD0\u884C\u7EC4\u4EF6\u7F3A\u5931\uFF09\u3002\u8BF7\u5728\u300C\u914D\u7F6E\u5F15\u5BFC \u2192 \u7535\u8111\u914D\u7F6E\u4E0E\u8BED\u97F3\u6A21\u578B\u300D\u91CC\u91CD\u65B0\u4E0B\u8F7D\u63A8\u8350\u7684\u8F6C\u5199\u6A21\u578B\u3002")}\uFF08${why.slice(0, 120)}\uFF09`;
   }
-  if (/DLL load failed|vcruntime|msvcp|api-ms-win|0xc0000135|找不到指定的模块|无法定位程序输入点/i.test(why)) {
+  if (c.reason === "dll_missing") {
     return `${base}\uFF08${(0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u7CFB\u7EDF\u7F3A\u5C11 VC++ \u8FD0\u884C\u5E93\uFF08Visual C++ 2015\u20132022 Redistributable x64\uFF09\u6216\u8BED\u97F3\u7EC4\u4EF6 DLL \u88AB\u62E6\u622A\uFF1B\u8BF7\u5B89\u88C5\u5FAE\u8F6F VC++ \u8FD0\u884C\u5E93\u540E\u91CD\u8BD5\uFF0C\u6216\u5230\u300C\u7CFB\u7EDF\u8BBE\u7F6E \u2192 AI \u914D\u7F6E\u300D\u4E34\u65F6\u6539\u7528\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B")}\uFF09`;
   }
-  if (/model file missing or empty|FileNotFoundError|InvalidProtobuf|failed to open|unable to open/i.test(why)) {
+  if (c.reason === "model_file") {
     return `${base}\uFF1A${(0, import_i18n5.t)("\u8BED\u97F3\u6A21\u578B\u6587\u4EF6\u7F3A\u5931\u6216\u5DF2\u635F\u574F\uFF0C\u8BF7\u5728\u300C\u914D\u7F6E\u5F15\u5BFC \u2192 \u7535\u8111\u914D\u7F6E\u4E0E\u8BED\u97F3\u6A21\u578B\u300D\u91CD\u65B0\u4E0B\u8F7D\u6A21\u578B\u540E\u91CD\u8BD5\u3002")}\uFF08${why.slice(0, 120)}\uFF09`;
   }
-  if (/numpy unavailable/.test(why)) {
+  if (c.reason === "numpy") {
     return `${base}\uFF1A${(0, import_i18n5.t)("\u5185\u7F6E Python \u8FD0\u884C\u65F6\u7684 numpy \u52A0\u8F7D\u5931\u8D25\uFF08\u5DF2\u6392\u9664\u5916\u90E8 Python \u73AF\u5883\u5E72\u6270\uFF0C\u591A\u4E3A\u8FD0\u884C\u65F6\u6587\u4EF6\u88AB\u6740\u6BD2\u8F6F\u4EF6\u6539\u52A8\u6216\u5B89\u88C5\u4E0D\u5B8C\u6574\uFF09\uFF0C\u8BF7\u91CD\u88C5\u5E94\u7528\u8FD0\u884C\u65F6\uFF1B\u70B9\u300C\u67E5\u770B\u5904\u7406\u65E5\u5FD7\u300D\u53EF\u770B\u5230\u5177\u4F53\u6587\u4EF6\u8DEF\u5F84\u3002")}\uFF08${why.slice(0, 160)}\uFF09`;
   }
-  return `${base}\uFF08${why.slice(0, 200)}\uFF09`;
+  if (c.kind === "oom") {
+    return `${base}\uFF08${(0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8\uFF1A\u53EF\u7528\u5185\u5B58\u4E0D\u8DB3\uFF08\u6A21\u578B\u52A0\u8F7D\u88AB\u7CFB\u7EDF\u7EC8\u6B62\uFF09\uFF0C\u8BF7\u5173\u95ED\u5176\u4ED6\u7A0B\u5E8F\u3001\u5728\u8BBE\u7F6E\u91CC\u6539\u7528\u66F4\u8F7B\u91CF\u7684 SenseVoice \u6A21\u578B\uFF0C\u6216\u6539\u7528\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B")}\uFF09`;
+  }
+  return why ? `${base}\uFF08${why.slice(0, 200)}\uFF09` : base;
 }
+function requestFailureError(msg, python) {
+  const raw = String(msg.error || "");
+  const etype = String(msg.etype || "");
+  const oom = etype === "MemoryError" || OOM_RE.test(raw);
+  const classified = oom ? { kind: "oom" } : { kind: "exited", reason: "request_error" };
+  const info = { phase: "run", python, pyError: etype ? `${etype}: ${raw}` : raw };
+  return workerFailureError(info, {
+    classified,
+    message: oom ? (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u5185\u5B58\u4E0D\u8DB3\uFF08{p0}\uFF09\uFF1A\u5DF2\u81EA\u52A8\u51CF\u5C11\u5E76\u884C\u8FDB\u7A0B\u548C\u6BCF\u6279\u7247\u6570\u4ECD\u4E0D\u591F\u3002\u8BF7\u5173\u95ED\u5176\u4ED6\u5360\u5185\u5B58\u7684\u7A0B\u5E8F\uFF0C\u6216\u5728\u8BBE\u7F6E\u91CC\u6539\u7528\u66F4\u8F7B\u91CF\u7684 SenseVoice \u6A21\u578B\u3001\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B", { p0: etype || "MemoryError" }) : (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u5904\u7406\u5F55\u97F3\u65F6\u51FA\u9519\uFF1A{p0}", { p0: (raw || etype || "?").slice(0, 160) })
+  });
+}
+function notLoadedError(what, ready) {
+  const why = String((what === "asr" ? ready.asrError : ready.embError) || "");
+  const code = what === "asr" ? ready.asrCode : ready.embCode;
+  const fallbackReason = what === "asr" ? "asr_not_loaded" : "emb_not_loaded";
+  const c = kindFromPyCode(code) ?? kindFromPyText(why) ?? { kind: "load_failed", reason: fallbackReason };
+  const reason = c.reason ?? fallbackReason;
+  let message;
+  if (what === "asr") {
+    if (c.kind === "missing_module") {
+      message = (0, import_i18n5.t)("\u8BED\u97F3\u8BC6\u522B\u7EC4\u4EF6\u6CA1\u88C5\u597D\uFF08\u6A21\u578B\u6587\u4EF6\u5728\uFF0C\u4F46\u8FD0\u884C\u7EC4\u4EF6\u7F3A\u5931\uFF09\u3002\u8BF7\u5728\u300C\u914D\u7F6E\u5F15\u5BFC \u2192 \u7535\u8111\u914D\u7F6E\u4E0E\u8BED\u97F3\u6A21\u578B\u300D\u91CC\u91CD\u65B0\u4E0B\u8F7D\u63A8\u8350\u7684\u8F6C\u5199\u6A21\u578B\u3002") + `\uFF08${why.slice(0, 120)}\uFF09`;
+    } else if (c.reason === "model_file") {
+      message = (0, import_i18n5.t)("\u8BED\u97F3\u6A21\u578B\u6587\u4EF6\u7F3A\u5931\u6216\u5DF2\u635F\u574F\uFF0C\u8BF7\u5728\u300C\u914D\u7F6E\u5F15\u5BFC \u2192 \u7535\u8111\u914D\u7F6E\u4E0E\u8BED\u97F3\u6A21\u578B\u300D\u91CD\u65B0\u4E0B\u8F7D\u6A21\u578B\u540E\u91CD\u8BD5\u3002") + `\uFF08${why.slice(0, 120)}\uFF09`;
+    } else {
+      message = (0, import_i18n5.t)("\u8BED\u97F3\u8BC6\u522B\u6A21\u578B\u6CA1\u80FD\u52A0\u8F7D\uFF1A{p0}", { p0: (why || (0, import_i18n5.t)("\u539F\u56E0\u672A\u77E5")).slice(0, 300) });
+    }
+  } else {
+    message = why ? (0, import_i18n5.t)("\u58F0\u7EB9\u6A21\u578B\u672A\u80FD\u52A0\u8F7D\uFF1A{p0}", { p0: why.slice(0, 200) }) : (0, import_i18n5.t)("\u58F0\u7EB9\u6A21\u578B\u672A\u80FD\u52A0\u8F7D");
+  }
+  return new MeetingWorkerError(message, { kind: c.kind, reason, phase: "start", detail: `kind=${c.kind}/${reason}${code ? ` | pyCode=${code}` : ""}${why ? ` | py=${why}` : ""}` });
+}
+var WORKER_GONE = "__tcWorkerGone";
 var MeetingWorker = class {
   constructor(spec) {
     this.spec = spec;
@@ -3716,33 +4615,45 @@ var MeetingWorker = class {
   seq = 0;
   exited = false;
   stderrTail = "";
+  /** 就绪之后的 stderr（处理阶段按它分类，加载期的告警不算） */
+  stderrRun = "";
+  killReason = null;
+  exitError = null;
   ready = null;
   start(timeoutMs = 18e4) {
     return new Promise((resolve4, reject) => {
       const s = this.spec;
       const scriptFile = ensureWorkerScriptFile();
       const pyFlags = ["-I", "-X", "utf8", "-X", "faulthandler", "-B", "-u"];
-      const args = scriptFile ? [...pyFlags, scriptFile, s.pluginsDir || "", s.model || "", s.modelsDir || "", s.campp || "", String(s.threads), s.campp2 || ""] : [...pyFlags, "-c", MEETING_WORKER_PY, s.pluginsDir || "", s.model || "", s.modelsDir || "", s.campp || "", String(s.threads), s.campp2 || ""];
+      const args = scriptFile ? [...pyFlags, scriptFile, s.pluginsDir || "", s.model || "", s.modelsDir || "", s.campp || "", String(s.threads), s.campp2 || "", s.overlap || ""] : [...pyFlags, "-c", MEETING_WORKER_PY, s.pluginsDir || "", s.model || "", s.modelsDir || "", s.campp || "", String(s.threads), s.campp2 || "", s.overlap || ""];
       const cleanEnv = { ...s.env };
       delete cleanEnv.PYTHONPATH;
       delete cleanEnv.PYTHONHOME;
       delete cleanEnv.PYTHONSTARTUP;
       delete cleanEnv.PYTHONCASEOK;
       delete cleanEnv.PYTHONINSPECT;
-      const c = (0, import_child_process2.spawn)(s.python, args, {
-        env: cleanEnv,
-        stdio: ["pipe", "pipe", "pipe"],
-        windowsHide: true
-      });
+      let c;
+      try {
+        c = (0, import_child_process2.spawn)(s.python, args, { env: cleanEnv, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+      } catch (e) {
+        this.exited = true;
+        this.exitError = workerFailureError({ err: e, phase: "start", python: s.python });
+        reject(this.exitError);
+        return;
+      }
       this.child = c;
+      c.stdin.on("error", () => {
+      });
       const decode = (0, import_node_runtime2.createChunkDecoder)();
       const decodeErr = (0, import_node_runtime2.createChunkDecoder)(true);
       let settled = false;
       const timer = setTimeout(() => {
         if (settled) return;
         settled = true;
+        this.killReason = "timeout";
+        const e = workerFailureError({ phase: "start", timedOut: true, timeoutMs, stderr: this.stderrTail, python: s.python });
         this.kill();
-        reject(Object.assign(new Error((0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u6A21\u578B\u52A0\u8F7D\u8D85\u65F6")), { detail: this.stderrTail.slice(-600) }));
+        reject(e);
       }, timeoutMs);
       c.stdout.on("data", (b) => {
         this.buf += decode(b);
@@ -3761,13 +4672,28 @@ var MeetingWorker = class {
             settled = true;
             clearTimeout(timer);
             if (msg.ready) {
-              this.ready = { asr: !!msg.asr, asrError: msg.asrError, emb: !!msg.emb, embError: msg.embError, fbank: msg.fbank };
-              resolve4(this.ready);
+              const r = {
+                asr: !!msg.asr,
+                asrError: msg.asrError ?? null,
+                asrCode: msg.asrCode ?? null,
+                emb: !!msg.emb,
+                embError: msg.embError ?? null,
+                embCode: msg.embCode ?? null,
+                fbank: msg.fbank,
+                ovl: !!msg.ovl,
+                ovlError: msg.ovlError ?? null,
+                svError: msg.svError ?? null
+              };
+              if ((s.campp || s.campp2) && !r.emb && !r.embError) r.embError = "speaker model unavailable";
+              this.ready = r;
+              resolve4(r);
             } else {
-              this.kill();
               const errText = String(msg.error || "");
-              const detail = String(msg.detail || errText);
-              reject(Object.assign(new Error(formatNotReadyError(errText)), { detail }));
+              const info = { phase: "start", pyCode: msg.code ?? null, pyError: errText, stderr: this.stderrTail, python: s.python };
+              const classified = classifyWorkerFailure(info);
+              const e = workerFailureError(info, { classified, message: formatNotReadyError(classified, errText), detail: String(msg.detail || errText) });
+              this.kill();
+              reject(e);
             }
             continue;
           }
@@ -3775,44 +4701,88 @@ var MeetingWorker = class {
         }
       });
       c.stderr.on("data", (b) => {
-        this.stderrTail = (this.stderrTail + decodeErr(b)).slice(-4e3);
+        const t = decodeErr(b);
+        this.stderrTail = (this.stderrTail + t).slice(-4e3);
+        if (this.ready) this.stderrRun = (this.stderrRun + t).slice(-4e3);
       });
+      let gone = false;
       const onGone = (err, code, signal) => {
+        if (gone) return;
+        gone = true;
         this.exited = true;
+        const phase = this.ready ? "run" : "start";
+        const e = workerFailureError({
+          err,
+          code,
+          signal,
+          phase,
+          python: s.python,
+          stderr: this.stderrTail,
+          classifyStderr: phase === "run" ? this.stderrRun : this.stderrTail,
+          killedByHost: this.killReason === "host",
+          timedOut: this.killReason === "timeout"
+        });
+        this.exitError = e;
         if (!settled) {
           settled = true;
           clearTimeout(timer);
-          const diag = diagnoseWorkerStartFailure({ err, code, signal, stderr: this.stderrTail, python: s.python });
-          reject(Object.assign(new Error(diag.message), { detail: diag.detail }));
+          reject(e);
         }
-        for (const [, h] of this.handlers) h({ done: true, error: "worker exited" });
+        for (const [, h] of this.handlers) h({ done: true, [WORKER_GONE]: e });
         this.handlers.clear();
       };
-      c.on("error", (e) => onGone(e));
+      c.on("error", (e) => {
+        if (c.pid === void 0 || this.exited) onGone(e);
+      });
       c.on("close", (code, signal) => onGone(void 0, code, signal));
     });
   }
   get alive() {
     return !!this.child && !this.exited;
   }
-  /** 发一个请求；onItem 收逐片结果，Promise 在 done 时结束 */
-  request(req, onItem, timeoutMs) {
+  /** 发一个请求；onItem 收逐片结果 / 进度，Promise 在 done 时结束；失败抛 MeetingWorkerError */
+  request(req, onItem, timeoutMs, opts = {}) {
     return new Promise((resolve4, reject) => {
       if (!this.alive) {
-        reject(new Error("worker exited"));
+        reject(this.exitError ?? workerFailureError({ phase: "run", killedByHost: true, python: this.spec.python }));
         return;
       }
       const id = ++this.seq;
-      const timer = setTimeout(() => {
+      let total = null;
+      let idle = null;
+      const clear = () => {
+        if (total) clearTimeout(total);
+        if (idle) clearTimeout(idle);
+        total = idle = null;
+      };
+      const onTimeout = (ms) => {
+        clear();
         this.handlers.delete(id);
+        if (!this.killReason) this.killReason = "timeout";
+        const e = workerFailureError({ phase: "run", timedOut: true, timeoutMs: ms, stderr: this.stderrTail, classifyStderr: this.stderrRun, python: this.spec.python });
         this.kill();
-        reject(new Error("worker timeout"));
-      }, timeoutMs);
+        reject(e);
+      };
+      total = setTimeout(() => onTimeout(timeoutMs), timeoutMs);
+      const bumpIdle = () => {
+        const ms = opts.idleTimeoutMs;
+        if (!ms || ms <= 0) return;
+        if (idle) clearTimeout(idle);
+        idle = setTimeout(() => onTimeout(ms), ms);
+      };
+      bumpIdle();
       this.handlers.set(id, (msg) => {
-        if (msg.done) {
-          clearTimeout(timer);
+        if (msg?.[WORKER_GONE]) {
+          clear();
           this.handlers.delete(id);
-          if (msg.error) reject(new Error(String(msg.error)));
+          reject(msg[WORKER_GONE]);
+          return;
+        }
+        bumpIdle();
+        if (msg.done) {
+          clear();
+          this.handlers.delete(id);
+          if (msg.error) reject(requestFailureError(msg, this.spec.python));
           else resolve4(msg);
           return;
         }
@@ -3822,13 +4792,14 @@ var MeetingWorker = class {
         this.child.stdin.write(`${JSON.stringify({ ...req, id })}
 `);
       } catch (e) {
-        clearTimeout(timer);
+        clear();
         this.handlers.delete(id);
-        reject(e);
+        reject(this.exitError ?? workerFailureError({ phase: "run", err: e, python: this.spec.python }, { classified: { kind: "exited" } }));
       }
     });
   }
   kill() {
+    if (!this.killReason && !this.exited) this.killReason = "host";
     try {
       this.child?.kill("SIGKILL");
     } catch {
@@ -3837,10 +4808,14 @@ var MeetingWorker = class {
   }
 };
 function makeBatches(slices, maxSec = 90, maxCount = 12) {
+  return batchIndices(slices, slices.map((_, i) => i), maxSec, maxCount);
+}
+function batchIndices(slices, indices, maxSec, maxCount) {
   const batches = [];
   let cur = [];
   let acc = 0;
-  slices.forEach((s, i) => {
+  for (const i of indices) {
+    const s = slices[i];
     const d = Math.max(0, s.end - s.start);
     if (cur.length && (acc + d > maxSec || cur.length >= maxCount)) {
       batches.push(cur);
@@ -3849,86 +4824,173 @@ function makeBatches(slices, maxSec = 90, maxCount = 12) {
     }
     cur.push(i);
     acc += d;
-  });
+  }
   if (cur.length) batches.push(cur);
   return batches;
+}
+var kindOf = (e) => isMeetingWorkerError(e) ? e.kind : void 0;
+function asWorkerError(e, died) {
+  if (isMeetingWorkerError(e)) return e;
+  const msg = String(e?.message || e || "");
+  return new MeetingWorkerError(msg || (0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u5DF2\u505C\u6B62"), {
+    kind: "exited",
+    ...died ? {} : { reason: "request_error" },
+    phase: "run",
+    detail: msg
+  });
 }
 async function dispatchBatches(spec, slices, opts) {
   if (opts.signal?.aborted) throw abortError();
   if (!slices.length) return [];
   const results = Array.from({ length: slices.length }, () => void 0);
-  const batches = makeBatches(slices, opts.maxBatchSec, opts.batchCount || 12);
-  const queue = batches.map((_, k) => k);
+  let maxSec = opts.maxBatchSec;
+  let maxCount = Math.max(1, opts.batchCount || 12);
+  let queue = makeBatches(slices, maxSec, maxCount);
   const create = opts.createWorker || ((s) => new MeetingWorker(s));
-  const n = Math.max(1, Math.min(opts.workers, batches.length || 1));
-  const workers = [];
+  const n = Math.max(1, Math.min(opts.workers, queue.length || 1));
+  let maxActive = n;
+  let running = n;
+  let threads = Math.max(1, Math.floor(spec.threads || 1));
+  const live = /* @__PURE__ */ new Set();
   let done = 0;
+  let succeeded = 0;
+  let failedCount = 0;
   let aborted = false;
+  let fatal = null;
+  let lastError = null;
+  let deathsNoProgress = 0;
+  const deathLimit = 3 + n;
+  const sliceTries = /* @__PURE__ */ new Map();
+  const stopAll = () => {
+    for (const w of live) w.kill();
+  };
   const onAbort = () => {
     aborted = true;
-    workers.forEach((w) => w.kill());
+    stopAll();
   };
   opts.signal?.addEventListener("abort", onAbort, { once: true });
-  const startWorker = async (idx) => {
-    const w = create(spec);
-    workers[idx] = w;
-    const ready = await w.start();
-    opts.onReady(ready, idx, w);
-    return w;
+  const report = () => opts.onProgress?.(done, slices.length);
+  const markFailed = (i, err) => {
+    if (results[i]) return;
+    results[i] = { ...opts.failedOutput(i, err), i, failKind: err.kind };
+    failedCount++;
+    done++;
+    report();
   };
-  const runBatch = async (w, k) => {
-    const ids = batches[k];
-    const { req, timeoutMs } = opts.makeRequest(ids);
-    await w.request(req, (msg) => {
-      const gi = ids[Number(msg.i)];
-      if (gi === void 0 || results[gi]) return;
-      results[gi] = { ...msg, i: gi };
-      done++;
-      opts.onProgress?.(done, slices.length);
-    }, timeoutMs);
+  const degrade = (kind) => {
+    maxCount = Math.max(1, Math.floor(maxCount / 2));
+    maxSec = Math.max(10, maxSec / 2);
+    threads = Math.max(1, Math.floor(threads / 2));
+    if (kind === "oom" || kind === "killed") maxActive = Math.max(1, maxActive - 1);
+    const singles = queue.filter((b) => b.length <= 1);
+    const rest = queue.filter((b) => b.length > 1).flat().filter((i) => !results[i]);
+    queue = [...singles, ...batchIndices(slices, rest, maxSec, maxCount)];
   };
-  const attempts = /* @__PURE__ */ new Map();
-  let firstError = null;
-  try {
-    await Promise.all(Array.from({ length: n }, async (_, idx) => {
-      let w = null;
-      let consecutive = 0;
-      while (!aborted) {
-        const k = queue.shift();
-        if (k === void 0) break;
-        try {
-          if (!w || !w.alive) {
-            w?.kill();
-            w = await startWorker(idx);
+  const loop = async (idx) => {
+    let w = null;
+    let startFails = 0;
+    const drop = () => {
+      if (w) {
+        w.kill();
+        live.delete(w);
+      }
+      w = null;
+    };
+    try {
+      while (!aborted && !fatal) {
+        if (running > maxActive) break;
+        const batch = queue.shift();
+        if (!batch) break;
+        const ids = batch.filter((i) => !results[i]);
+        if (!ids.length) continue;
+        if (!w || !w.alive) {
+          drop();
+          try {
+            const fresh = create(threads === spec.threads ? spec : { ...spec, threads });
+            w = fresh;
+            live.add(fresh);
+            const ready = await fresh.start();
+            if (aborted) break;
+            opts.onReady(ready, idx, fresh);
+            startFails = 0;
+          } catch (e) {
+            if (aborted) break;
+            queue.unshift(ids);
+            lastError = e;
+            drop();
+            const k = kindOf(e);
+            if (k === "load_failed" || k === "missing_module") {
+              fatal = e;
+              stopAll();
+              break;
+            }
+            if (k === "oom" || k === "killed") degrade(k);
+            if (++startFails >= 2) break;
+            continue;
           }
-          await runBatch(w, k);
-          consecutive = 0;
+        }
+        const cur = w;
+        try {
+          const { req, timeoutMs } = opts.makeRequest(ids);
+          await cur.request(req, (msg) => {
+            const gi = ids[Number(msg?.i)];
+            if (gi === void 0 || results[gi]) return;
+            results[gi] = { ...msg, i: gi };
+            done++;
+            succeeded++;
+            deathsNoProgress = 0;
+            report();
+          }, timeoutMs);
         } catch (e) {
-          if (aborted) break;
-          firstError ||= e;
-          w?.kill();
-          w = null;
-          const a = (attempts.get(k) || 0) + 1;
-          attempts.set(k, a);
-          if (a < 3) queue.unshift(k);
-          if (++consecutive >= 2) break;
+          if (aborted || fatal) break;
+          lastError = e;
+          const died = !cur.alive;
+          const k = kindOf(e);
+          if (died || k === "oom") {
+            drop();
+            deathsNoProgress++;
+            degrade(k);
+          }
+          const left = ids.filter((i) => !results[i]);
+          if (left.length > 1) {
+            queue.unshift(...left.map((i) => [i]));
+          } else if (left.length === 1) {
+            const i = left[0];
+            const tries = (sliceTries.get(i) || 0) + 1;
+            sliceTries.set(i, tries);
+            if ((died || k === "oom") && tries < 2) queue.unshift([i]);
+            else markFailed(i, asWorkerError(e, died));
+          }
+          if (deathsNoProgress >= deathLimit) {
+            fatal = e;
+            stopAll();
+            break;
+          }
         }
       }
-      w?.kill();
-    }));
+    } finally {
+      running--;
+      drop();
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: n }, (_, idx) => loop(idx)));
   } finally {
     opts.signal?.removeEventListener("abort", onAbort);
-    workers.forEach((w) => w?.kill());
+    stopAll();
   }
   if (aborted || opts.signal?.aborted) throw abortError();
+  if (fatal) throw fatal;
   if (results.some((r) => !r)) {
-    if (firstError instanceof Error) throw firstError;
-    throw new Error((0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8"));
+    if (lastError instanceof Error) throw lastError;
+    throw new MeetingWorkerError((0, import_i18n5.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FDB\u7A0B\u672A\u80FD\u542F\u52A8"), { kind: "exited", phase: "start" });
   }
+  if (succeeded === 0 && failedCount > 0 && lastError instanceof Error) throw lastError;
   return results;
 }
 async function runSlices(spec, wavPath, slices, o) {
-  return dispatchBatches(spec, slices, {
+  let embUnavailable = null;
+  const outs = await dispatchBatches(spec, slices, {
     workers: o.workers,
     maxBatchSec: 90,
     batchCount: o.batchCount,
@@ -3938,20 +5000,14 @@ async function runSlices(spec, wavPath, slices, o) {
     onReady: (ready, idx, w) => {
       if (o.asr && !ready.asr) {
         w.kill();
-        const why = String(ready.asrError || "");
-        if (/No module named '(sherpa_onnx|faster_whisper|ctranslate2)'/.test(why)) {
-          throw Object.assign(
-            new Error((0, import_i18n5.t)("\u8BED\u97F3\u8BC6\u522B\u7EC4\u4EF6\u6CA1\u88C5\u597D\uFF08\u6A21\u578B\u6587\u4EF6\u5728\uFF0C\u4F46\u8FD0\u884C\u7EC4\u4EF6\u7F3A\u5931\uFF09\u3002\u8BF7\u5728\u300C\u914D\u7F6E\u5F15\u5BFC \u2192 \u7535\u8111\u914D\u7F6E\u4E0E\u8BED\u97F3\u6A21\u578B\u300D\u91CC\u91CD\u65B0\u4E0B\u8F7D\u63A8\u8350\u7684\u8F6C\u5199\u6A21\u578B\u3002") + `\uFF08${why.slice(0, 120)}\uFF09`),
-            { detail: why }
-          );
+        throw notLoadedError("asr", ready);
+      }
+      if (o.emb && !ready.emb) {
+        if (!o.asr) {
+          w.kill();
+          throw notLoadedError("emb", ready);
         }
-        if (/model file missing or empty|FileNotFoundError/i.test(why)) {
-          throw Object.assign(
-            new Error((0, import_i18n5.t)("\u8BED\u97F3\u6A21\u578B\u6587\u4EF6\u7F3A\u5931\u6216\u5DF2\u635F\u574F\uFF0C\u8BF7\u5728\u300C\u914D\u7F6E\u5F15\u5BFC \u2192 \u7535\u8111\u914D\u7F6E\u4E0E\u8BED\u97F3\u6A21\u578B\u300D\u91CD\u65B0\u4E0B\u8F7D\u6A21\u578B\u540E\u91CD\u8BD5\u3002") + `\uFF08${why.slice(0, 120)}\uFF09`),
-            { detail: why }
-          );
-        }
-        throw Object.assign(new Error((0, import_i18n5.t)("\u8BED\u97F3\u8BC6\u522B\u6A21\u578B\u6CA1\u80FD\u52A0\u8F7D\uFF1A{p0}", { p0: (why || (0, import_i18n5.t)("\u539F\u56E0\u672A\u77E5")).slice(0, 300) })), { detail: why });
+        embUnavailable ||= String(ready.embError || "speaker model unavailable");
       }
       o.onReady?.(ready, idx);
     },
@@ -3970,10 +5026,20 @@ async function runSlices(spec, wavPath, slices, o) {
         },
         timeoutMs: Math.max(12e4, audioSec * 6e3)
       };
-    }
+    },
+    failedOutput: (i, err) => ({
+      i,
+      ...o.asr ? { asrError: err.message } : {},
+      ...o.emb ? { emb: null, embError: err.message } : {}
+    })
   });
+  if (embUnavailable) {
+    for (const x of outs) if (!x.emb && !x.embError) x.embError = embUnavailable;
+  }
+  return outs;
 }
 async function scanSlices(spec, wavPath, slices, o) {
+  const wantWindows = o.windows ?? true;
   return dispatchBatches(spec, slices, {
     workers: o.workers,
     maxBatchSec: 60,
@@ -3984,8 +5050,7 @@ async function scanSlices(spec, wavPath, slices, o) {
     onReady: (ready, _idx, w) => {
       if (!ready.emb) {
         w.kill();
-        const why = String(ready.embError || "");
-        throw Object.assign(new Error(why || (0, import_i18n5.t)("\u58F0\u7EB9\u6A21\u578B\u672A\u80FD\u52A0\u8F7D")), { detail: why });
+        throw notLoadedError("emb", ready);
       }
     },
     makeRequest: (ids) => {
@@ -3997,12 +5062,46 @@ async function scanSlices(spec, wavPath, slices, o) {
           slices: ids.map((i) => [slices[i].start, slices[i].end]),
           winSec: o.winSec ?? 1,
           hopSec: o.hopSec ?? 0.2,
-          windows: o.windows ?? true
+          windows: wantWindows
         },
         timeoutMs: Math.max(12e4, audioSec * 4e3)
       };
-    }
+    },
+    failedOutput: (i, err) => ({ i, emb: null, embError: err.message, ...wantWindows ? { windows: [] } : {} })
   });
+}
+var OVERLAP_IDLE_TIMEOUT_MS = 18e4;
+function overlapTotalTimeoutMs(durationSec) {
+  return Math.max(3e5, Math.round((Number(durationSec) || 0) * 400));
+}
+async function detectOverlaps(spec, wavPath, durationSec, createWorker, signal, onProgress) {
+  if (signal?.aborted) throw abortError();
+  if (!spec.overlap) return [];
+  const w = (createWorker || ((s) => new MeetingWorker(s)))(spec);
+  const onAbort = () => w.kill();
+  signal?.addEventListener("abort", onAbort, { once: true });
+  try {
+    const ready = await w.start();
+    if (signal?.aborted) throw abortError();
+    if (!ready.ovl) return [];
+    const msg = await w.request({ op: "overlap", wav: wavPath, slices: [] }, (m) => {
+      const p = m?.progress;
+      if (Array.isArray(p) && p.length === 2) {
+        const d = Number(p[0]);
+        const t = Number(p[1]);
+        if (Number.isFinite(d) && Number.isFinite(t) && t > 0) onProgress?.(Math.min(d, t), t);
+      }
+    }, overlapTotalTimeoutMs(durationSec), { idleTimeoutMs: OVERLAP_IDLE_TIMEOUT_MS });
+    if (signal?.aborted) throw abortError();
+    const list = Array.isArray(msg?.overlaps) ? msg.overlaps : [];
+    return list.filter((x) => Array.isArray(x) && x.length === 2 && x.every(Number.isFinite) && x[1] > x[0]);
+  } catch (e) {
+    if (signal?.aborted) throw abortError();
+    throw e;
+  } finally {
+    signal?.removeEventListener("abort", onAbort);
+    w.kill();
+  }
 }
 async function detectLanguage(spec, wavPath, sample, createWorker, signal) {
   if (signal?.aborted) throw abortError();
@@ -4017,17 +5116,17 @@ async function detectLanguage(spec, wavPath, sample, createWorker, signal) {
     rejectAbort?.(abortError());
   };
   signal?.addEventListener("abort", onAbort, { once: true });
-  const raceAbort = (p) => {
+  const raceAbort2 = (p) => {
     if (!abortPromise) return p;
     p.catch(() => {
     });
     return Promise.race([p, abortPromise]);
   };
   try {
-    const ready = await raceAbort(w.start());
+    const ready = await raceAbort2(w.start());
     if (signal?.aborted) throw abortError();
     if (!ready.asr) return { lang: null, prob: 0 };
-    const msg = await raceAbort(w.request({ op: "detect", wav: wavPath, slices: sample.map((s) => [s.start, s.end]) }, () => {
+    const msg = await raceAbort2(w.request({ op: "detect", wav: wavPath, slices: sample.map((s) => [s.start, s.end]) }, () => {
     }, 18e4));
     if (signal?.aborted) throw abortError();
     return { lang: msg?.lang || null, prob: Number(msg?.prob) || 0 };
@@ -4037,7 +5136,7 @@ async function detectLanguage(spec, wavPath, sample, createWorker, signal) {
   }
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/diarize.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/diarize.ts
 var DEFAULT_DIARIZE_OPTIONS = {
   reliableSec: 1.5,
   clusterSim: 0.58,
@@ -4054,7 +5153,58 @@ var DEFAULT_DIARIZE_OPTIONS = {
 var DEFAULT_DIARIZE_OPTIONS_V2 = { ...DEFAULT_DIARIZE_OPTIONS };
 var MATCH_THRESHOLD_BASE = { campplus: 0.55, eres2netv2: 0.55 };
 var SETTINGS_THRESHOLD_DEFAULT = 0.55;
+var VERIFY_MIN_SPEECH_SEC = 0.8;
+var VERIFY_MIN_REF_SEC = 3;
+var VERIFY_MAD_K = 3;
+var VERIFY_MIN_TOL = 0.12;
+var VERIFY_MAX_TOL = 0.25;
+var VERIFY_OTHER_LEAD = 0.1;
+var DUP_FAR_GAP = 0.15;
+var UPPER_MODE_MIN_RATIO = 0.7;
+var UPPER_MODE_MIN_EDGE_GAP = 0.06;
+var UPPER_MODE_MIN_SIGMAS = 3;
 var MATCH_KEYS = ["matchMargin", "duplicateGap", "weakBand", "duplicateKeepMargin"];
+function wMedian(xs) {
+  if (!xs.length) return NaN;
+  const sorted = xs.slice().sort((a, b) => a.s - b.s);
+  const total = sorted.reduce((a, p) => a + p.w, 0);
+  let acc = 0;
+  for (const p of sorted) {
+    acc += p.w;
+    if (acc >= total / 2) return p.s;
+  }
+  return sorted[sorted.length - 1].s;
+}
+function upperMode(xs) {
+  const sorted = xs.slice().sort((a, b) => a.s - b.s);
+  const W = sorted.reduce((a, p) => a + p.w, 0);
+  if (sorted.length < 2 || W <= 0) return { cut: -Infinity };
+  const mean = sorted.reduce((a, p) => a + p.s * p.w, 0) / W;
+  const varT = sorted.reduce((a, p) => a + p.w * (p.s - mean) ** 2, 0) / W;
+  if (varT <= 1e-9) return { cut: -Infinity };
+  let best = { sb: -1, k: -1, m1: 0, m2: 0, w1: 0, w2: 0 };
+  let w1 = 0;
+  let s1 = 0;
+  for (let k = 0; k < sorted.length - 1; k++) {
+    w1 += sorted[k].w;
+    s1 += sorted[k].s * sorted[k].w;
+    const w2 = W - w1;
+    if (w1 <= 0 || w2 <= 0) continue;
+    const m1 = s1 / w1;
+    const m2 = (mean * W - s1) / w2;
+    const sb = w1 * w2 * (m2 - m1) ** 2 / (W * W);
+    if (sb > best.sb) best = { sb, k, m1, m2, w1, w2 };
+  }
+  if (best.k < 0 || best.w2 < VERIFY_MIN_REF_SEC) return { cut: -Infinity };
+  const lo = sorted.slice(0, best.k + 1);
+  const hi = sorted.slice(best.k + 1);
+  const within = (xs2, m, w) => xs2.reduce((a, p) => a + p.w * (p.s - m) ** 2, 0) / Math.max(1e-9, w);
+  const pooledSd = Math.sqrt((within(lo, best.m1, best.w1) * best.w1 + within(hi, best.m2, best.w2) * best.w2) / W);
+  const gap = best.m2 - best.m1;
+  const edgeGap = sorted[best.k + 1].s - sorted[best.k].s;
+  if (best.sb / varT < UPPER_MODE_MIN_RATIO || gap < Math.max(VERIFY_MIN_TOL, UPPER_MODE_MIN_SIGMAS * pooledSd) || edgeGap < Math.max(UPPER_MODE_MIN_EDGE_GAP, pooledSd)) return { cut: -Infinity };
+  return { cut: sorted[best.k + 1].s };
+}
 function dot(a, b) {
   let s = 0;
   const n = Math.min(a.length, b.length);
@@ -4232,7 +5382,7 @@ function diarize(input) {
   const seconds = (g) => g.members.reduce((s, i) => s + durOf(i), 0);
   if (groups.length) {
     const initMeans = groups.map((g) => centroidOf(g.members, units));
-    const semi = slices.map((_, i) => i).filter((i) => groupOf[i] < 0 && units[i] && slices[i].speech >= 0.7 && slices[i].speech < o.reliableSec);
+    const semi = slices.map((_, i) => i).filter((i) => groupOf[i] < 0 && !slices[i].island && units[i] && slices[i].speech >= 0.7 && slices[i].speech < o.reliableSec);
     const unattached = [];
     for (const i of semi) {
       const u = units[i];
@@ -4388,6 +5538,62 @@ function diarize(input) {
       }
     }
   }
+  if (vps.length >= 2) {
+    const strongThr = Math.max(0.7, threshold + 0.15);
+    const bestVpOf = (i) => {
+      const u = matchUnits[i];
+      if (!u) return null;
+      const sc = vps.map((vp) => ({ personId: vp.personId, score: Math.max(...vp.base.map((x) => dot(u, x))) })).sort((a, b) => b.score - a.score);
+      return { best: sc[0], lead: sc.length > 1 ? sc[0].score - sc[1].score : Infinity, all: sc };
+    };
+    const activeIdxs = groups.map((_, gi) => gi).filter((gi) => !dead.has(gi) && groups[gi].members.length >= 2);
+    for (const gi of activeIdxs) {
+      const g = groups[gi];
+      const strong = /* @__PURE__ */ new Map();
+      for (const idx of g.members) {
+        if (slices[idx].speech < o.reliableSec) continue;
+        const b = bestVpOf(idx);
+        if (!b || b.best.score < strongThr || b.lead < 0.2) continue;
+        const arr2 = strong.get(b.best.personId) || [];
+        arr2.push(idx);
+        strong.set(b.best.personId, arr2);
+      }
+      const people = [...strong.entries()].filter(([, idxs]) => idxs.reduce((s, i) => s + slices[i].speech, 0) >= 3);
+      if (people.length < 2) continue;
+      const subs = people.map(([personId, idxs]) => ({ personId, members: [...idxs] }));
+      const assigned = new Set(subs.flatMap((s) => s.members));
+      const subCents = subs.map((s) => centroidOf(s.members, units));
+      for (const idx of g.members) {
+        if (assigned.has(idx)) continue;
+        const b = bestVpOf(idx);
+        let k = -1;
+        if (b) {
+          const inSubs = b.all.filter((x) => subs.some((s) => s.personId === x.personId));
+          if (inSubs.length >= 2 && inSubs[0].score - inSubs[1].score >= 0.05) k = subs.findIndex((s) => s.personId === inSubs[0].personId);
+        }
+        if (k < 0) {
+          const u = units[idx];
+          let bs = -Infinity;
+          subCents.forEach((c, j) => {
+            if (c && u) {
+              const s = dot(u, c);
+              if (s > bs) {
+                bs = s;
+                k = j;
+              }
+            }
+          });
+        }
+        subs[Math.max(0, k)].members.push(idx);
+      }
+      g.members = subs[0].members;
+      for (let j = 1; j < subs.length; j++) {
+        const newGi = groups.length;
+        groups.push({ members: subs[j].members });
+        for (const idx of subs[j].members) groupOf[idx] = newGi;
+      }
+    }
+  }
   const roomContextOf = (allLive) => {
     const gCentMap = /* @__PURE__ */ new Map();
     for (const g of allLive) gCentMap.set(g, centroidOf(g.members, matchUnits));
@@ -4408,6 +5614,7 @@ function diarize(input) {
     }
     return { gCentMap, cohortGroups, uniqCents, roomMean };
   };
+  const isWeakDuplicate = (h, best) => h.score < best - o.duplicateGap && (h.score < threshold + o.weakBand || vps.length >= 2 && h.score < best - DUP_FAR_GAP) && h.lead < o.duplicateKeepMargin;
   const matchWith = (useExtra, only) => {
     const hits = /* @__PURE__ */ new Map();
     if (!vps.length || !only.length) return hits;
@@ -4512,7 +5719,7 @@ function diarize(input) {
     const top = /* @__PURE__ */ new Map();
     for (const h of hits.values()) top.set(h.personId, Math.max(top.get(h.personId) ?? -Infinity, h.score));
     for (const [g, h] of hits) {
-      if (h.score < top.get(h.personId) - o.duplicateGap && h.score < threshold + o.weakBand && h.lead < o.duplicateKeepMargin) continue;
+      if (isWeakDuplicate(h, top.get(h.personId))) continue;
       g.personId = h.personId;
       g.score = Math.round(h.score * 1e3) / 1e3;
     }
@@ -4555,12 +5762,120 @@ function diarize(input) {
       }
     }
   }
+  const vpByIdFull = new Map(vps.map((v) => [v.personId, v]));
+  const scoreTo = (i, personId) => {
+    const u = matchUnits[i];
+    const vp = vpByIdFull.get(personId);
+    return u && vp ? Math.max(...vp.base.map((x) => dot(u, x))) : -Infinity;
+  };
+  const bestOtherOf = (i, personId) => {
+    let best = null;
+    for (const vp of vps) {
+      if (vp.personId === personId) continue;
+      const sc = scoreTo(i, vp.personId);
+      if (!best || sc > best.score) best = { personId: vp.personId, score: sc };
+    }
+    return best;
+  };
+  const verifiable = (i) => !!matchUnits[i] && slices[i].speech >= VERIFY_MIN_SPEECH_SEC;
+  const notGroup = /* @__PURE__ */ new Map();
+  const levelOfGroup = /* @__PURE__ */ new Map();
+  const computeLevel = (gi) => {
+    levelOfGroup.delete(gi);
+    const g = groups[gi];
+    if (!g.personId) return;
+    const pts = g.members.filter(verifiable).map((i) => ({ i, s: scoreTo(i, g.personId), w: Math.min(slices[i].speech, o.maxWeightSec) }));
+    if (pts.reduce((a, p) => a + p.w, 0) < VERIFY_MIN_REF_SEC) return;
+    const { cut } = upperMode(pts);
+    const own = pts.filter((p) => p.s >= cut);
+    const ref = wMedian(own);
+    const mad = wMedian(own.map((p) => ({ s: Math.abs(p.s - ref), w: p.w })));
+    levelOfGroup.set(gi, { ref, tol: Math.min(VERIFY_MAX_TOL, Math.max(VERIFY_MIN_TOL, VERIFY_MAD_K * mad)), cut });
+  };
+  const fitsGroup = (i, gi) => {
+    if (notGroup.get(i)?.has(gi)) return false;
+    const pid = groups[gi]?.personId;
+    if (!pid || !verifiable(i)) return true;
+    const s = scoreTo(i, pid);
+    const oth = bestOtherOf(i, pid);
+    if (oth && oth.score - s >= VERIFY_OTHER_LEAD && oth.score >= threshold - 0.15) return false;
+    const lv = levelOfGroup.get(gi);
+    if (!lv) return true;
+    if (Number.isFinite(lv.cut) && s < lv.cut) return false;
+    return !(s < lv.ref - lv.tol && s < threshold);
+  };
+  const nameNewGroups = (fresh) => {
+    if (!fresh.length || !vps.length) return;
+    const hits = matchWith(false, fresh);
+    if (vps.some((vp) => vp.extra.length)) {
+      for (const [g, h] of matchWith(true, fresh.filter((g2) => !hits.has(g2)))) hits.set(g, h);
+    }
+    const top = /* @__PURE__ */ new Map();
+    groups.forEach((g, gi) => {
+      if (!dead.has(gi) && g.personId && g.score !== void 0) top.set(g.personId, Math.max(top.get(g.personId) ?? -Infinity, g.score));
+    });
+    for (const h of hits.values()) top.set(h.personId, Math.max(top.get(h.personId) ?? -Infinity, h.score));
+    for (const [g, h] of hits) {
+      if (isWeakDuplicate(h, top.get(h.personId))) continue;
+      g.personId = h.personId;
+      g.score = Math.round(h.score * 1e3) / 1e3;
+    }
+  };
+  if (vps.length) {
+    const detached = [];
+    groups.forEach((g, gi) => {
+      if (dead.has(gi) || !g.personId) return;
+      computeLevel(gi);
+      const keep = [];
+      for (const i of g.members) {
+        if (fitsGroup(i, gi)) {
+          keep.push(i);
+          continue;
+        }
+        const set = notGroup.get(i) || /* @__PURE__ */ new Set();
+        set.add(gi);
+        notGroup.set(i, set);
+        detached.push(i);
+        groupOf[i] = -1;
+      }
+      g.members = keep;
+    });
+    const withEmb = detached.filter((i) => units[i]);
+    if (withEmb.length) {
+      const piles = /* @__PURE__ */ new Map();
+      for (const i of withEmb) {
+        const sc = vps.map((vp) => ({ personId: vp.personId, s: scoreTo(i, vp.personId) })).sort((a, b) => b.s - a.s);
+        const top = sc[0];
+        const key2 = top && top.s >= threshold - 0.15 && (sc.length < 2 || top.s - sc[1].s >= VERIFY_OTHER_LEAD) ? top.personId : "";
+        const arr2 = piles.get(key2) || [];
+        arr2.push(i);
+        piles.set(key2, arr2);
+      }
+      const fresh = [];
+      for (const pile of piles.values()) {
+        for (const c of agglomerate(pile.map((i) => units[i]), pile.map(weightOf), Math.max(o.clusterSim + 0.06, 0.64))) {
+          const members = c.map((k) => pile[k]);
+          const gi = groups.length;
+          const g = { members };
+          groups.push(g);
+          fresh.push(g);
+          for (const i of members) groupOf[i] = gi;
+        }
+      }
+      nameNewGroups(fresh);
+      for (const g of fresh) if (g.personId) computeLevel(groups.indexOf(g));
+    }
+  }
   const smallOrder = groups.map((g, gi) => gi).filter((gi) => !dead.has(gi) && groups[gi].members.length > 0 && !groups[gi].personId && seconds(groups[gi]) < minSpeakerSec).sort((a, b) => seconds(groups[a]) - seconds(groups[b]));
   for (const gi of smallOrder) {
     let target = -1;
     let bs = -Infinity;
     groups.forEach((g, gj) => {
       if (gj === gi || dead.has(gj) || seconds(g) <= seconds(groups[gi])) return;
+      if (g.personId) {
+        const rel = groups[gi].members.filter(verifiable);
+        if (rel.length && rel.filter((i) => fitsGroup(i, gj)).length < rel.length * 0.8) return;
+      }
       const s = groupSim(groups[gi].members, g.members);
       if (s > bs) {
         bs = s;
@@ -4641,11 +5956,30 @@ function diarize(input) {
   for (const i of pending) {
     const u = units[i];
     const { nb, flankedSame, minGap } = neighborInfo(i);
-    let pick2 = nb;
+    if (slices[i].island && u && nb >= 0) {
+      const host = /* @__PURE__ */ new Set();
+      for (const k of [i - 1, i + 1]) if (k >= 0 && k < slices.length && groupOf[k] >= 0) host.add(groupOf[k]);
+      let bg = -1;
+      let bs = -Infinity;
+      for (const { gi } of live()) {
+        if (host.has(gi) || !fitsGroup(i, gi)) continue;
+        const sc = scoreGroup(u, gi);
+        if (sc > bs) {
+          bs = sc;
+          bg = gi;
+        }
+      }
+      if (bg >= 0) {
+        groupOf[i] = bg;
+        continue;
+      }
+    }
+    let pick2 = nb >= 0 && fitsGroup(i, nb) ? nb : -1;
     if (u) {
       let bg = -1;
       let bs = -Infinity;
       for (const { gi } of live()) {
+        if (!fitsGroup(i, gi)) continue;
         const s = scoreGroup(u, gi);
         if (s > bs) {
           bs = s;
@@ -4653,17 +5987,21 @@ function diarize(input) {
         }
       }
       if (bg >= 0) {
-        const nbScore = nb >= 0 ? scoreGroup(u, nb) : -Infinity;
+        const nbScore = pick2 >= 0 ? scoreGroup(u, pick2) : -Infinity;
         let slack = o.neighborSlack;
         if (slices[i].speech >= 0.6 && bs >= 0.35) {
           slack = !flankedSame ? Math.min(slack, 0.04) : minGap >= 0.15 ? Math.min(slack, 0.05) : Math.min(slack, 0.06);
         }
-        pick2 = nb >= 0 && nbScore >= bs - slack ? nb : bg;
+        pick2 = pick2 >= 0 && nbScore >= bs - slack ? pick2 : bg;
       }
     }
     if (pick2 < 0) {
-      const l = live();
-      pick2 = l.length ? l.sort((a, b) => seconds(b.g) - seconds(a.g))[0].gi : groups.length - 1;
+      const l = live().filter((x) => fitsGroup(i, x.gi));
+      if (l.length) pick2 = l.sort((a, b) => seconds(b.g) - seconds(a.g))[0].gi;
+      else {
+        pick2 = groups.length;
+        groups.push({ members: [] });
+      }
     }
     groupOf[i] = pick2;
     if (slices[i].speech >= 0.7 && units[i]) groups[pick2].members.push(i);
@@ -4708,7 +6046,65 @@ function diarize(input) {
   return { labels: Array.from(groupOf, (gi) => labelOf.get(gi) || "S1"), speakers, model: { cluster: clusterModel, match: matchModel } };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/segment.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/segment.ts
+function splitAtOverlaps(slices, overlaps, mask, minSideSec = 0.8) {
+  if (!overlaps.length) return { slices, cuts: 0 };
+  const out = [];
+  let cuts = 0;
+  for (const sl of slices) {
+    const mids = overlaps.map(([a, b]) => (a + b) / 2).filter((m) => m - sl.start >= minSideSec && sl.end - m >= minSideSec).sort((a, b) => a - b);
+    let cur = sl.start;
+    for (const m of mids) {
+      if (m - cur < minSideSec) continue;
+      out.push({ start: round32(cur), end: round32(m), speech: speechSecIn(mask, cur, m) });
+      cur = m;
+      cuts++;
+    }
+    out.push(cur === sl.start ? sl : { start: round32(cur), end: sl.end, speech: speechSecIn(mask, cur, sl.end) });
+  }
+  return { slices: out, cuts };
+}
+var ISLAND_MIN_GAP_SEC = 0.18;
+var PROTO_SAME_PERSON = 0.8;
+var PROTO_MIXTURE = 0.75;
+function findIslandCandidates(slices, mask, hopSec = 0.01) {
+  const out = [];
+  slices.forEach((sl, si) => {
+    if (sl.speech < 2.3) return;
+    const f0 = Math.max(0, Math.round(sl.start / hopSec));
+    const f1 = Math.min(mask.length, Math.round(sl.end / hopSec));
+    const blocks = [];
+    for (let i = f0; i < f1; ) {
+      if (!mask[i]) {
+        i++;
+        continue;
+      }
+      let j = i;
+      while (j < f1 && mask[j]) j++;
+      const last = blocks[blocks.length - 1];
+      if (last && (i - last[1]) * hopSec < ISLAND_MIN_GAP_SEC) last[1] = j;
+      else blocks.push([i, j]);
+      i = j;
+    }
+    for (let k = 1; k < blocks.length - 1; k++) {
+      const [a, b] = blocks[k];
+      const sp = (b - a) * hopSec;
+      if (sp < 0.15 || sp > 1.2) continue;
+      const left = blocks.slice(0, k).reduce((x, y) => x + (y[1] - y[0]), 0) * hopSec;
+      const right = blocks.slice(k + 1).reduce((x, y) => x + (y[1] - y[0]), 0) * hopSec;
+      if (left < 1 || right < 1) continue;
+      out.push({ slice: si, s: a * hopSec, e: b * hopSec, left: [sl.start, blocks[k - 1][1] * hopSec], right: [blocks[k + 1][0] * hopSec, sl.end] });
+    }
+  });
+  return out;
+}
+function isInterjectionIsland(emb, embL, embR) {
+  if (!emb || !embL || !embR) return false;
+  const u = unit2(emb);
+  const l = unit2(embL);
+  const r = unit2(embR);
+  return Math.max(dot(u, l), dot(u, r)) < 0.45 && dot(l, r) >= 0.75;
+}
 function round32(x) {
   return Math.round(x * 1e3) / 1e3;
 }
@@ -4961,10 +6357,13 @@ function toWindowEmbeddings(raw) {
   return out;
 }
 async function refineSlicesBySpeaker(input) {
-  const { spec, wavPath, rawDb, baseSlices, voiceprints, threshold, workers, signal, onProgress, createWorker } = input;
+  const { spec, wavPath, rawDb, voiceprints, threshold, workers, signal, onProgress, createWorker } = input;
   const db = smoothDb(rawDb, DEFAULT_SLICE_OPTIONS.smoothFrames);
   const thr = adaptiveThreshold(db);
   const mask = speechMask(db, thr);
+  const ovCut = splitAtOverlaps(input.baseSlices, input.overlaps || [], mask);
+  const baseSlices = ovCut.slices;
+  const origCount = input.baseSlices.length;
   const scanOptsBase = { workers, winSec: 1, hopSec: 0.2, signal, createWorker };
   const scan1 = await scanSlices(spec, wavPath, baseSlices, { ...scanOptsBase, windows: true, onProgress });
   const winByBase = scan1.map((r) => toWindowEmbeddings(r.windows));
@@ -5002,12 +6401,22 @@ async function refineSlicesBySpeaker(input) {
     else byLabel.set(lbl, [unit2(v)]);
   }
   const protos = [];
-  for (const vecs of byLabel.values()) if (vecs.length) protos.push(meanVec(vecs));
+  const vpUnits = [];
   for (const vp of voiceprints) {
     const rawVec = useV2 ? vp.vector2 : vp.vector;
     if (!Array.isArray(rawVec) || !rawVec.length || !rawVec.every(Number.isFinite)) continue;
     const u = unit2(rawVec);
-    if (!protos.some((p) => dot(p, u) >= 0.65)) protos.push(u);
+    vpUnits.push(u);
+    if (!protos.some((p) => dot(p, u) >= 0.95)) protos.push(u);
+  }
+  for (const vecs of byLabel.values()) {
+    if (!vecs.length) continue;
+    const m = meanVec(vecs);
+    const sims = vpUnits.map((u) => dot(m, u));
+    if (sims.some((x) => x >= PROTO_SAME_PERSON)) continue;
+    if (sims.filter((x) => x >= PROTO_MIXTURE).length >= 2) continue;
+    if (protos.some((p) => dot(p, m) >= 0.95)) continue;
+    protos.push(m);
   }
   const candSlices = [];
   const candCutCount = [];
@@ -5020,12 +6429,11 @@ async function refineSlicesBySpeaker(input) {
     for (const sub of applyCutsTrimmed(sl, merged, mask)) candSlices.push({ ...sub, parent: idx });
   });
   if (!candCutCount.some((n) => n > 0)) {
-    return {
+    return splitIslands({
       slices: baseSlices,
       embs: scan1.map((r) => r.emb || null),
-      emb2s: scan1.map((r) => r.emb2 || null),
-      splitCount: 0
-    };
+      emb2s: scan1.map((r) => r.emb2 || null)
+    }, mask, spec, wavPath, scanOptsBase, origCount, ovCut.cuts);
   }
   const candEmbs = candSlices.map((s) => scan1[s.parent]?.emb || null);
   const candEmb2s = candSlices.map((s) => scan1[s.parent]?.emb2 || null);
@@ -5082,18 +6490,82 @@ async function refineSlicesBySpeaker(input) {
       finalEmb2s[fi] = reScan[k]?.emb2 || null;
     });
   }
-  return {
-    slices: finalSlices,
-    embs: finalEmbs,
-    emb2s: finalEmb2s,
-    splitCount: Math.max(0, finalSlices.length - baseSlices.length)
-  };
+  return splitIslands({ slices: finalSlices, embs: finalEmbs, emb2s: finalEmb2s }, mask, spec, wavPath, scanOptsBase, origCount, ovCut.cuts);
+}
+async function splitIslands(cur, mask, spec, wavPath, scanOptsBase, origCount, overlapCuts) {
+  const done = (r, islands2) => ({
+    ...r,
+    islands: islands2,
+    overlapCuts,
+    splitCount: Math.max(0, r.slices.length - origCount)
+  });
+  const cands = findIslandCandidates(cur.slices, mask);
+  if (!cands.length) return done(cur, cur.slices.map(() => false));
+  const padOf = (gap) => Math.min(0.08, Math.max(0, gap / 2));
+  const ranges = cands.flatMap((c) => [
+    { start: c.s - padOf(ISLAND_MIN_GAP_SEC), end: c.e + padOf(ISLAND_MIN_GAP_SEC) },
+    { start: c.left[0], end: c.left[1] },
+    { start: c.right[0], end: c.right[1] }
+  ]);
+  const sc = await scanSlices(spec, wavPath, ranges, { ...scanOptsBase, windows: false });
+  const passBySlice = /* @__PURE__ */ new Map();
+  cands.forEach((c, k) => {
+    if (!isInterjectionIsland(sc[3 * k]?.emb, sc[3 * k + 1]?.emb, sc[3 * k + 2]?.emb)) return;
+    const arr2 = passBySlice.get(c.slice) || [];
+    arr2.push(c);
+    passBySlice.set(c.slice, arr2);
+  });
+  if (!passBySlice.size) return done(cur, cur.slices.map(() => false));
+  const slices = [];
+  const embs = [];
+  const emb2s = [];
+  const islands = [];
+  const reEmb = [];
+  cur.slices.forEach((sl, si) => {
+    const isl = passBySlice.get(si);
+    if (!isl) {
+      slices.push(sl);
+      embs.push(cur.embs[si] ?? null);
+      emb2s.push(cur.emb2s[si] ?? null);
+      islands.push(false);
+      return;
+    }
+    let from = sl.start;
+    for (const c of isl.sort((a, b) => a.s - b.s)) {
+      const ls = Math.max(from, c.s - padOf(ISLAND_MIN_GAP_SEC));
+      const le = Math.min(sl.end, c.e + padOf(ISLAND_MIN_GAP_SEC));
+      if (ls - from > 0.3) {
+        slices.push({ start: round32(from), end: round32(ls), speech: speechSecIn(mask, from, ls) });
+        embs.push(cur.embs[si] ?? null);
+        emb2s.push(cur.emb2s[si] ?? null);
+        islands.push(false);
+      }
+      reEmb.push(slices.length);
+      slices.push({ start: round32(ls), end: round32(le), speech: speechSecIn(mask, ls, le) });
+      embs.push(null);
+      emb2s.push(null);
+      islands.push(true);
+      from = le;
+    }
+    if (sl.end - from > 0.3) {
+      slices.push({ start: round32(from), end: sl.end, speech: speechSecIn(mask, from, sl.end) });
+      embs.push(cur.embs[si] ?? null);
+      emb2s.push(cur.emb2s[si] ?? null);
+      islands.push(false);
+    }
+  });
+  const re = await scanSlices(spec, wavPath, reEmb.map((i) => slices[i]), { ...scanOptsBase, windows: false });
+  reEmb.forEach((i, k) => {
+    embs[i] = re[k]?.emb || null;
+    emb2s[i] = re[k]?.emb2 || null;
+  });
+  return done({ slices, embs, emb2s }, islands);
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
 var import_i18n6 = require("npm:@totalclaw/i18n");
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/matchWords.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/matchWords.ts
 var DECISION_WORDS = [
   // 用户给的六个词，加上意思同样明确的几个；「安排 / 推进 / 下周」这类太泛，议程介绍里也到处是，不收
   "\u51B3\u5B9A",
@@ -5201,7 +6673,7 @@ function cnNumberWithUnitRe(units) {
   return new RegExp(`(^|[^\u7B2C])([\u96F6\u3007\u4E00\u4E8C\u4E24\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341\u767E\u5343\u4E07]+)(?=[${units}])`, "g");
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/prompts.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/prompts.ts
 function asrInitialPrompt(lang, names) {
   if (lang && !lang.startsWith("zh")) return names.filter((n) => /[A-Za-z]/.test(n)).slice(0, 20).join(", ");
   const list = names.filter(Boolean).slice(0, 30).join("\u3001");
@@ -5313,7 +6785,7 @@ function summaryNarrativePrompt(facts, custom) {
   ].join("\n");
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/util.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/util.ts
 function parseLlmJson(raw) {
   if (!raw) return null;
   let s = String(raw).replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
@@ -5467,7 +6939,7 @@ function randomId(prefix) {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
 function transcriptForLlm(segments, names, budget = 6e4) {
   const lines = segments.map((s, k) => ({ head: `#${k + 1} [${fmtClock(s.start)}] ${names[s.speakerLabel] || s.speakerLabel}: `, text: s.text.replace(/\s+/g, " ") }));
   const total = lines.reduce((a, l) => a + l.head.length + l.text.length + 1, 0);
@@ -5688,7 +7160,7 @@ async function organizeMinutes(i) {
   };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/transcriptParse.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/transcriptParse.ts
 var import_fs3 = require("fs");
 var import_path3 = require("path");
 function parseClock(s) {
@@ -6002,7 +7474,7 @@ function decodeText(buf) {
   return utf8.replace(/^﻿/, "");
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/proofread.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/proofread.ts
 var SPECIAL_TOKEN_RE = /<\|[^|]*\|>|<(?:sil|unk|sos|eos|blank|pad|noise)>/gi;
 var PHRASE_LOOP_RE = /(.{2,12}?)\1{2,}/g;
 var HAS_WORD_CHAR_RE = /[\u3400-\u9fffA-Za-z]/;
@@ -6422,7 +7894,7 @@ async function proofreadSegments(input) {
   return { segments: out, corrected, rejected, llmAvailable: true };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/voiceprint.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/voiceprint.ts
 var import_fs4 = require("fs");
 var import_os3 = require("os");
 var import_path4 = require("path");
@@ -6454,6 +7926,17 @@ function percentile(values, p) {
   if (!a.length) return -100;
   return a[Math.min(a.length - 1, Math.max(0, Math.round((a.length - 1) * p)))];
 }
+function enrollConflict(cand, others, limit = MM_ENROLL_CONFLICT_SIM) {
+  let best = null;
+  const ok = (v) => Array.isArray(v) && v.length > 0 && v.every(Number.isFinite);
+  for (const o of others) {
+    const space = ok(cand.vector2) && ok(o.vector2) && cand.vector2.length === o.vector2.length ? "vector2" : ok(cand.vector) && ok(o.vector) && cand.vector.length === o.vector.length ? "vector" : null;
+    if (!space) continue;
+    const score = cosineSim(cand[space], o[space]);
+    if (score >= limit && (!best || score > best.score)) best = { personId: o.personId, score };
+  }
+  return best;
+}
 async function enrollVoiceprint(audioPath) {
   if (!audioPath || !(0, import_fs4.existsSync)(audioPath)) return { ok: false, reason: (0, import_i18n7.t)("\u5F55\u97F3\u6587\u4EF6\u4E0D\u5B58\u5728\uFF0C\u8BF7\u91CD\u65B0\u5F55\u5236") };
   let rt;
@@ -6469,7 +7952,7 @@ async function enrollVoiceprint(audioPath) {
   try {
     const wav = (0, import_path4.join)(dir, "in.wav");
     try {
-      await convertToWav16k(rt.ffmpeg, audioPath, wav, (0, import_i18n7.t)("\u5F55\u97F3"));
+      await convertToWav16k(rt.ffmpeg, audioPath, wav, (0, import_i18n7.t)("\u5F55\u97F3"), void 0, { boostQuiet: false });
     } catch (e) {
       return { ok: false, reason: String(e?.message || (0, import_i18n7.t)("\u5F55\u97F3\u89E3\u7801\u5931\u8D25\uFF0C\u8BF7\u91CD\u65B0\u5F55\u5236")) };
     }
@@ -6514,14 +7997,22 @@ async function enrollVoiceprint(audioPath) {
     if (!okLen(vec) && !okLen(vec2)) return { ok: false, reason: (0, import_i18n7.t)("\u58F0\u7EB9\u63D0\u53D6\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5") };
     const halfA = okLen(vec) ? outs[1]?.emb : outs[1]?.emb2;
     const halfB = okLen(vec) ? outs[2]?.emb : outs[2]?.emb2;
-    if (outs.length === 3 && halfA && halfB && cosineSim(halfA, halfB) < ENROLL_MIN_HALF_SIM) {
+    const halfSim = outs.length === 3 && halfA && halfB ? cosineSim(halfA, halfB) : void 0;
+    if (halfSim !== void 0 && halfSim < ENROLL_MIN_HALF_SIM) {
       return { ok: false, reason: (0, import_i18n7.t)("\u5F55\u97F3\u91CC\u50CF\u662F\u6709\u4E0D\u6B62\u4E00\u4E2A\u4EBA\u5728\u8BF4\u8BDD\u6216\u566A\u58F0\u5F88\u5927\uFF0C\u8BF7\u5355\u72EC\u5F55\u672C\u4EBA\u7684\u58F0\u97F3") };
     }
     const unitOf = (v) => {
       const n = Math.sqrt(v.reduce((s, x) => s + x * x, 0));
       return v.map((x) => x / (n || 1));
     };
-    return { ok: true, vector: okLen(vec) ? unitOf(vec) : [], ...okLen(vec2) ? { vector2: unitOf(vec2) } : {}, seconds };
+    const r1 = (x) => Math.round(x * 10) / 10;
+    const quality = {
+      speechSec: r1(speechSec),
+      snrDb: r1(level - floor),
+      levelDb: r1(level),
+      ...halfSim !== void 0 ? { halfSim: Math.round(halfSim * 100) / 100 } : {}
+    };
+    return { ok: true, vector: okLen(vec) ? unitOf(vec) : [], ...okLen(vec2) ? { vector2: unitOf(vec2) } : {}, seconds, quality };
   } finally {
     try {
       (0, import_fs4.rmSync)(dir, { recursive: true, force: true });
@@ -6679,7 +8170,7 @@ async function meetingVoiceSample(workDir, ranges) {
   return { ...vector ? { vector } : {}, ...vector2 ? { vector2 } : {}, seconds: Math.round(total * 10) / 10 };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/plan.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/plan.ts
 var import_i18n8 = require("npm:@totalclaw/i18n");
 var DEPT_SUFFIX = /(部门|事业部|中心|部|组|室|处|科|办公室|办|团队|小组)$/;
 function deptAliases(d) {
@@ -6863,7 +8354,7 @@ async function generatePlan(i) {
   return { generatedAt: Date.now(), summary, items };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/reports.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/reports.ts
 var import_i18n9 = require("npm:@totalclaw/i18n");
 function isTaskOverdue2(t, now) {
   return (t.status === "not_started" || t.status === "in_progress") && isDateStr(t.due) && now > endOfDayMs(t.due);
@@ -7108,7 +8599,7 @@ async function generateProjectSummary(i) {
   return { id: randomId("rpt"), kind: "summary", generatedAt: now, markdown: md.join("\n"), stats };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 init_runtime();
 var MERGE_MAX_SEC = 120;
 var MERGE_MAX_CHARS = 600;
@@ -7261,9 +8752,10 @@ async function runMeetingPipeline(input) {
   } catch (e) {
     if (e?.aborted || signal?.aborted) throw abortError();
     const msg = String(e?.message || e || "");
+    if (isMeetingWorkerError(e) || isDiskFullError(e) || typeof e?.code === "string" && e.code) throw e;
     if (/[一-鿿]/.test(msg)) throw e;
     const err = new Error((0, import_i18n10.t)("\u4F1A\u8BAE\u5904\u7406\u5931\u8D25\uFF1A{p0}", { p0: msg.slice(0, 200) || (0, import_i18n10.t)("\u672A\u77E5\u9519\u8BEF") }));
-    err.detail = e?.stack;
+    err.detail = `${e?.name || "Error"}: ${msg.slice(0, 500)}`;
     throw err;
   }
 }
@@ -7292,13 +8784,13 @@ async function finish(input, segments, speakers, durationSec, report, from) {
   const byId = new Map(input.attendees.map((p) => [p.id, p.name]));
   const speakerNames = {};
   for (const s of speakers) speakerNames[s.label] = s.personId && byId.get(s.personId) || s.label;
-  const org = await organizeMinutes({
+  const org = await raceAbort(organizeMinutes({
     segments,
     speakerNames,
     attendeeNames: input.attendees.map((p) => p.name),
     llm: input.llm,
     prompt: input.organizePrompt
-  });
+  }), input.signal);
   checkAbort(input.signal);
   if (org.note) report("organize", 99, org.note);
   report("done", 100, (0, import_i18n10.t)("\u5904\u7406\u5B8C\u6210\uFF1A{p0} \u6BB5\u53D1\u8A00\u3001{p1} \u4E2A\u8BAE\u9898\u3001{p2} \u9879\u51B3\u8BAE", { p0: org.segments.length, p1: org.topics.length, p2: org.decisions.length }));
@@ -7311,12 +8803,22 @@ async function runAudio(input, files, rt, report) {
   const tmp = (0, import_path5.join)(workDir, "_audio");
   (0, import_fs5.rmSync)(tmp, { recursive: true, force: true });
   (0, import_fs5.mkdirSync)(tmp, { recursive: true });
+  if (rt.ffprobe) {
+    let total = 0;
+    for (const f of files) {
+      const pr2 = await probeAudioStreams(rt.ffprobe, f.path, signal).catch(() => null);
+      total += pr2?.duration || 0;
+    }
+    if (total > 0) ensureFreeSpace(workDir, meetingDecodeBytesNeeded(total, files.length));
+  }
   const parts = [];
   for (let k = 0; k < files.length; k++) {
     checkAbort(signal);
     report("extract", 1 + Math.round(k / files.length * 4), (0, import_i18n10.t)("\u6B63\u5728\u63D0\u53D6\u97F3\u8F68\uFF08{p0}/{p1}\uFF09", { p0: k + 1, p1: files.length }));
     const p = (0, import_path5.join)(tmp, `part-${k}.wav`);
-    await convertToWav16k(rt.ffmpeg, files[k].path, p, files[k].name, signal);
+    const cv = await convertToWav16k(rt.ffmpeg, files[k].path, p, files[k].name, signal, { ffprobe: rt.ffprobe || void 0 });
+    if (cv && cv.tracks > 1) report("extract", 1 + Math.round((k + 1) / files.length * 4), (0, import_i18n10.t)("{p0} \u91CC\u6709 {p1} \u6761\u97F3\u8F68\uFF0C\u5DF2\u5408\u5728\u4E00\u8D77\u8F6C\u5199", { p0: files[k].name, p1: cv.tracks }));
+    if (cv && cv.gainDb > 0) report("extract", 1 + Math.round((k + 1) / files.length * 4), (0, import_i18n10.t)("{p0} \u5F55\u97F3\u97F3\u91CF\u5F88\u5C0F\uFF0C\u5DF2\u81EA\u52A8\u653E\u5927 {p1} dB", { p0: files[k].name, p1: Math.round(cv.gainDb) }));
     parts.push(p);
   }
   const wav = (0, import_path5.join)(workDir, AUDIO_FILE);
@@ -7331,14 +8833,15 @@ async function runAudio(input, files, rt, report) {
   let slices = planSlices(rawDb);
   if (!slices.length) throw new Error((0, import_i18n10.t)("\u5F55\u97F3\u91CC\u6CA1\u6709\u68C0\u6D4B\u5230\u8BF4\u8BDD\u58F0\uFF08\u53EF\u80FD\u662F\u9759\u97F3\u6216\u97F3\u91CF\u592A\u5C0F\uFF09"));
   report("extract", 5, (0, import_i18n10.t)("\u97F3\u9891\u65F6\u957F {p0} \u5206\u949F\uFF0C\u6309\u505C\u987F\u5207\u6210 {p1} \u6BB5", { p0: Math.round(info.duration / 6) / 10, p1: slices.length }));
-  if (!rt.python) throw new Error((0, import_i18n10.t)("\u627E\u4E0D\u5230\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FD0\u884C\u65F6\uFF0C\u65E0\u6CD5\u8F6C\u5199\u5F55\u97F3"));
   const useCloud = input.asr === "cloud" && !!input.cloudAsr;
   const useAgent = useCloud || input.asr === "agent" && !!cfg.agentTranscribe;
+  if (!rt.python && !useAgent) throw new Error((0, import_i18n10.t)("\u627E\u4E0D\u5230\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u8FD0\u884C\u65F6\uFF0C\u65E0\u6CD5\u8F6C\u5199\u5F55\u97F3"));
   if (input.asr === "agent" && !cfg.agentTranscribe) report("transcribe", 6, (0, import_i18n10.t)("\u672A\u63A5\u5165 AI \u670D\u52A1\u8F6C\u5199\uFF0C\u6539\u7528\u672C\u673A\u8F6C\u5199"));
   const hasLocalAsr = !!(rt.whisperModel || rt.senseVoiceDir || rt.fireRedDir);
-  if (!useAgent && !hasLocalAsr) throw new Error((0, import_i18n10.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u6A21\u578B\u672A\u4E0B\u8F7D\uFF0C\u8BF7\u5230 \u914D\u7F6E\u5F15\u5BFC \u2192 \u8BED\u97F3\u6A21\u578B \u4E0B\u8F7D\u300C\u4F1A\u8BAE\u8F6C\u5199 \xB7 SenseVoice\u300D\u540E\u91CD\u8BD5"));
-  const hasSpeakerModel = !!(rt.campp || rt.campp2);
-  if (!hasSpeakerModel) report("transcribe", 6, (0, import_i18n10.t)("\u672A\u4E0B\u8F7D\u58F0\u7EB9\u8BC6\u522B\u6A21\u578B\uFF0C\u4E0D\u533A\u5206\u53D1\u8A00\u4EBA\uFF08\u5168\u90E8\u5F52\u4E3A S1\uFF0C\u8BF7\u4E3B\u6301\u4EBA\u5206\u914D\uFF09"));
+  if (!useAgent && !hasLocalAsr) throw modelMissingError();
+  const hasSpeakerModel = !!rt.python && !!(rt.campp || rt.campp2);
+  if (!rt.python) report("transcribe", 6, (0, import_i18n10.t)("\u672C\u673A\u8BED\u97F3\u8FD0\u884C\u7EC4\u4EF6\u4E0D\u53EF\u7528\uFF0C\u672C\u6B21\u4E0D\u533A\u5206\u53D1\u8A00\u4EBA\uFF08\u5168\u90E8\u5F52\u4E3A S1\uFF0C\u8BF7\u4E3B\u6301\u4EBA\u5206\u914D\uFF09"));
+  else if (!hasSpeakerModel) report("transcribe", 6, (0, import_i18n10.t)("\u672A\u4E0B\u8F7D\u58F0\u7EB9\u8BC6\u522B\u6A21\u578B\uFF0C\u4E0D\u533A\u5206\u53D1\u8A00\u4EBA\uFF08\u5168\u90E8\u5F52\u4E3A S1\uFF0C\u8BF7\u4E3B\u6301\u4EBA\u5206\u914D\uFF09"));
   const names = input.attendees.map((p) => p.name).filter(Boolean);
   let lang = "zh";
   if (!useAgent) {
@@ -7356,7 +8859,7 @@ async function runAudio(input, files, rt, report) {
     checkAbort(signal);
   }
   const pick = useAgent ? { engine: null } : pickMeetingAsrEngine(rt, input.asrModel ?? "auto", lang);
-  if (!useAgent && !pick.engine) throw new Error((0, import_i18n10.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u6A21\u578B\u672A\u4E0B\u8F7D\uFF0C\u8BF7\u5230 \u914D\u7F6E\u5F15\u5BFC \u2192 \u8BED\u97F3\u6A21\u578B \u4E0B\u8F7D\u300C\u4F1A\u8BAE\u8F6C\u5199 \xB7 SenseVoice\u300D\u540E\u91CD\u8BD5"));
+  if (!useAgent && !pick.engine) throw modelMissingError();
   const engine = pick.engine;
   const asrArg = engine ? asrModelArg(engine, rt, lang) : null;
   if (pick.note === "firered_low_mem") report("transcribe", 6, (0, import_i18n10.t)("\u8FD9\u53F0\u7535\u8111\u5185\u5B58\u4E0D\u8DB3 12GB\uFF0C\u672C\u6B21\u7528 SenseVoice \u8F6C\u5199\uFF08FireRedASR2 \u9700\u8981\u66F4\u591A\u5185\u5B58\uFF09"));
@@ -7368,11 +8871,29 @@ async function runAudio(input, files, rt, report) {
   const vpInputs = vps.map((v) => ({ personId: v.personId, vector: v.vector, vector2: v.vector2, samples: v.extra }));
   let preEmbs = null;
   let preEmb2s = null;
+  let islandFlags = null;
   let speakerScanFailed = false;
   if (hasSpeakerModel) {
     report("transcribe", 7, (0, import_i18n10.t)("\u5206\u6790\u8BF4\u8BDD\u4EBA\u5207\u6362\u4E0E\u63D2\u8BDD"));
+    let overlaps = [];
+    if (rt.overlapModel) {
+      try {
+        let shown = 0;
+        overlaps = await detectOverlaps({ ...workerSpecFor(rt, { asr: false, emb: false, threads: Math.min(4, par.threads) }), overlap: rt.overlapModel }, wav, info.duration, cfg.createWorker, signal, (done, total) => {
+          const pct2 = Math.floor(done / Math.max(1, total) * 10);
+          if (pct2 > shown && done < total) {
+            shown = pct2;
+            report("transcribe", 7, (0, import_i18n10.t)("\u6B63\u5728\u68C0\u6D4B\u4E24\u4EBA\u540C\u65F6\u8BF4\u8BDD\uFF08{p0}%\uFF09", { p0: pct2 * 10 }));
+          }
+        });
+      } catch (e) {
+        if (e?.aborted || signal?.aborted) throw abortError();
+      }
+      checkAbort(signal);
+    }
     try {
       const refined = await refineSlicesBySpeaker({
+        overlaps,
         spec: workerSpecFor(rt, { asr: false, emb: true, threads: Math.min(4, par.threads) }),
         wavPath: wav,
         rawDb,
@@ -7381,11 +8902,25 @@ async function runAudio(input, files, rt, report) {
         threshold: input.threshold,
         workers: Math.min(2, par.workers),
         signal,
-        createWorker: cfg.createWorker
+        createWorker: cfg.createWorker,
+        onProgress: /* @__PURE__ */ (() => {
+          let shown = 0;
+          return (done, total) => {
+            const pct2 = Math.floor(done / Math.max(1, total) * 10);
+            if (pct2 > shown && done < total) {
+              shown = pct2;
+              report("transcribe", 7 + done / Math.max(1, total), (0, import_i18n10.t)("\u6B63\u5728\u5206\u6790\u8BF4\u8BDD\u4EBA\u5207\u6362\u4E0E\u63D2\u8BDD\uFF08{p0}/{p1}\uFF09", { p0: done, p1: total }));
+            }
+          };
+        })()
       });
       slices = refined.slices;
       preEmbs = refined.embs;
       preEmb2s = refined.emb2s;
+      islandFlags = refined.islands ?? null;
+      if (refined.overlapCuts) {
+        report("transcribe", 8, (0, import_i18n10.t)("\u68C0\u6D4B\u5230 {p0} \u5904\u4E24\u4EBA\u540C\u65F6\u8BF4\u8BDD\uFF0C\u5DF2\u5728\u91CD\u53E0\u5904\u5206\u5F00", { p0: refined.overlapCuts }));
+      }
       if (refined.splitCount > 0) {
         report("transcribe", 8, (0, import_i18n10.t)("\u68C0\u6D4B\u5230 {p0} \u5904\u63D2\u8BDD\u6216\u6362\u4EBA\uFF0C\u7EC6\u5206\u4E3A {p1} \u6BB5", { p0: refined.splitCount, p1: slices.length }));
       }
@@ -7400,7 +8935,7 @@ async function runAudio(input, files, rt, report) {
   let asrLabels = null;
   if (!useAgent && (engine === "firered" || engine === "sensevoice") && hasSpeakerModel && preEmbs) {
     preDiar = diarize({
-      slices: slices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: preEmbs[i] || null, emb2: preEmb2s?.[i] || null })),
+      slices: slices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: preEmbs[i] || null, emb2: preEmb2s?.[i] || null, island: !!islandFlags?.[i] })),
       voiceprints: vpInputs,
       threshold: input.threshold
     });
@@ -7497,16 +9032,26 @@ async function runAudio(input, files, rt, report) {
     }
     texts[i] = t;
   }
-  const failed = outs.filter((o) => o.asrError).length;
+  const failedIdx = outs.map((o, i) => o.asrError ? i : -1).filter((i) => i >= 0);
+  const failed = failedIdx.length;
   if (failed > asrSlices.length / 2) {
     const why = outs.find((o) => o.asrError)?.asrError || "";
     throw new Error((0, import_i18n10.t)("\u8F6C\u5199\u5931\u8D25\u7684\u7247\u6BB5\u592A\u591A\uFF08{p0}/{p1}\uFF09\uFF0C\u8BF7\u91CD\u8BD5", { p0: failed, p1: asrSlices.length }) + (why ? `\uFF1A${why}` : ""));
+  }
+  if (failed > 0) {
+    const lostSec = failedIdx.reduce((a, i) => a + (asrSlices[i].end - asrSlices[i].start), 0);
+    const at = failedIdx.slice(0, 3).map((i) => fmtClock2(asrSlices[i].start)).join("\u3001");
+    report("transcribe", 88, (0, import_i18n10.t)("\u6709 {p0} \u6BB5\uFF08\u7EA6 {p1} \u5206\u949F\uFF0C\u5982 {p2}\uFF09\u6CA1\u80FD\u8F6C\u5199\uFF0C\u7EAA\u8981\u91CC\u8FD9\u4E9B\u5730\u65B9\u6CA1\u6709\u6587\u5B57\uFF1B\u53EF\u5728\u300C\u6587\u4EF6\u4E0E\u5904\u7406\u8BB0\u5F55\u300D\u91CC\u91CD\u65B0\u8F6C\u5199", {
+      p0: failed,
+      p1: Math.max(0.1, Math.round(lostSec / 6) / 10),
+      p2: at
+    }) + (outs[failedIdx[0]]?.asrError ? `\uFF08${String(outs[failedIdx[0]].asrError).slice(0, 120)}\uFF09` : ""));
   }
   if (!texts.some(Boolean)) throw new Error((0, import_i18n10.t)("\u6CA1\u6709\u8BC6\u522B\u51FA\u4EFB\u4F55\u53D1\u8A00\uFF08\u5F55\u97F3\u53EF\u80FD\u662F\u9759\u97F3\u6216\u592A\u5608\u6742\uFF09"));
   report("transcribe", 88, (0, import_i18n10.t)("\u8F6C\u5199\u5B8C\u6210\uFF0C\u7528\u65F6 {p0} \u5206\u949F", { p0: Math.max(1, Math.round((Date.now() - started) / 6e4)) }));
   report("diarize", 89, (0, import_i18n10.t)("\u8BC6\u522B\u53D1\u8A00\u4EBA"));
   const d = preDiar ?? diarize({
-    slices: slices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: outs[i]?.emb || null, emb2: outs[i]?.emb2 || null })),
+    slices: slices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: outs[i]?.emb || null, emb2: outs[i]?.emb2 || null, island: !!islandFlags?.[i] })),
     voiceprints: vpInputs,
     threshold: input.threshold
   });
@@ -7564,6 +9109,43 @@ async function runAudio(input, files, rt, report) {
   }
   return finish(input, segments, speakers, durationSec, report, 96);
 }
+var MEETING_MODEL_MISSING = "MM_MODEL_MISSING";
+function modelMissingError() {
+  const e = new Error((0, import_i18n10.t)("\u672C\u5730\u8BED\u97F3\u8BC6\u522B\u6A21\u578B\u672A\u4E0B\u8F7D\uFF0C\u8BF7\u5230 \u914D\u7F6E\u5F15\u5BFC \u2192 \u8BED\u97F3\u6A21\u578B \u4E0B\u8F7D\u300C\u4F1A\u8BAE\u8F6C\u5199 \xB7 SenseVoice\u300D\u540E\u91CD\u8BD5"));
+  e.code = MEETING_MODEL_MISSING;
+  return e;
+}
+var REMOTE_ASR_FAST_FAIL_AFTER = 6;
+function isRetryableAsr(r) {
+  if (typeof r.retryable === "boolean") return r.retryable;
+  if (typeof r.status === "number") return r.status === 408 || r.status === 429 || r.status >= 500;
+  return /\b(429|5\d\d|408)\b|timeout|timed out|rate.?limit|too many|ETIMEDOUT|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN/i.test(r.error || "");
+}
+function raceAbort(p, signal) {
+  if (!signal) return p;
+  if (signal.aborted) return Promise.reject(abortError());
+  return new Promise((resolve4, reject) => {
+    const onAbort = () => reject(abortError());
+    signal.addEventListener("abort", onAbort, { once: true });
+    p.then(
+      (v) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve4(v);
+      },
+      (e) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(e);
+      }
+    );
+  });
+}
+function fmtClock2(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor(s % 3600 / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
 async function agentTranscribeAll(wav, slices, rt, par, signal, onProgress, report, transcribe, concurrency = 2, preEmbs = null, preEmb2s = null, skipEmb = false) {
   const cfg = pipelineConfig();
   let embs = slices.map((_, i) => ({
@@ -7571,7 +9153,7 @@ async function agentTranscribeAll(wav, slices, rt, par, signal, onProgress, repo
     ...preEmbs?.[i] ? { emb: preEmbs[i] } : {},
     ...preEmb2s?.[i] ? { emb2: preEmb2s[i] } : {}
   }));
-  if (!preEmbs && !skipEmb && (rt.campp || rt.campp2)) {
+  if (!preEmbs && !skipEmb && rt.python && (rt.campp || rt.campp2)) {
     try {
       embs = await runSlices(workerSpecFor(rt, { asr: false, threads: par.threads }), wav, slices, { workers: Math.min(2, par.workers), asr: false, emb: true, signal, createWorker: cfg.createWorker });
     } catch (e) {
@@ -7582,8 +9164,11 @@ async function agentTranscribeAll(wav, slices, rt, par, signal, onProgress, repo
   const out = slices.map((_, i) => ({ ...embs[i], i }));
   let next = 0;
   let done = 0;
+  let ok = 0;
+  let tried = 0;
+  let stop = null;
   const loop = async () => {
-    while (next < slices.length) {
+    while (next < slices.length && !stop) {
       checkAbort(signal);
       const i = next++;
       const s = slices[i];
@@ -7594,26 +9179,38 @@ async function agentTranscribeAll(wav, slices, rt, par, signal, onProgress, repo
       try {
         const b64 = sliceWavBase64(wav, s);
         let r = await transcribe(b64);
-        if (!r.ok && /429|太频繁|HTTP 5\d\d|超时/.test(r.error || "")) {
-          await new Promise((res) => setTimeout(res, 2e3));
+        if (!r.ok && !r.fatal && typeof r.attempts !== "number" && isRetryableAsr(r)) {
+          await new Promise((res) => setTimeout(res, 2e3 + Math.floor(Math.random() * 1e3)));
           checkAbort(signal);
           r = await transcribe(b64);
         }
-        if (r.ok) out[i].text = r.text || "";
-        else out[i].asrError = r.error || "failed";
+        tried++;
+        if (r.ok) {
+          out[i].text = r.text || "";
+          ok++;
+        } else {
+          out[i].asrError = r.error || "failed";
+          if (r.fatal) stop = r.error || "failed";
+          else if (ok === 0 && tried >= REMOTE_ASR_FAST_FAIL_AFTER) stop = r.error || "failed";
+        }
       } catch (e) {
         if (e?.aborted || signal?.aborted) throw abortError();
         out[i].asrError = String(e?.message || e);
+        tried++;
+        if (ok === 0 && tried >= REMOTE_ASR_FAST_FAIL_AFTER) stop = out[i].asrError;
       }
       done++;
       onProgress(done, slices.length);
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, concurrency) }, () => loop()));
+  if (stop) {
+    throw new Error(ok === 0 ? (0, import_i18n10.t)("\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B\u4E0D\u53EF\u7528\uFF0C\u5DF2\u505C\u6B62\u8F6C\u5199\uFF1A{p0}", { p0: String(stop).slice(0, 200) }) : (0, import_i18n10.t)("\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B\u4E2D\u9014\u4E0D\u53EF\u7528\uFF08\u5DF2\u8F6C\u5199 {p0} \u6BB5\uFF09\uFF0C\u5DF2\u505C\u6B62\uFF1A{p1}", { p0: ok, p1: String(stop).slice(0, 200) }));
+  }
   return out;
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecom.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecom.ts
 var import_node_crypto2 = require("node:crypto");
 var import_i18n11 = require("npm:@totalclaw/i18n");
 var WECOM_API_BASE = "https://qyapi.weixin.qq.com/cgi-bin";
@@ -8006,7 +9603,7 @@ function diffOrg(prev, next) {
   return { added, changed, left };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/notifier.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/notifier.ts
 var import_i18n12 = require("npm:@totalclaw/i18n");
 var LINE_MAX = 60;
 var PLAN_LINES = 3;
@@ -8048,6 +9645,8 @@ function noticeTypeLabel(type) {
       return (0, import_i18n12.t)("\u4EFB\u52A1\u5DF2\u5B8C\u6210");
     case "task_progress":
       return (0, import_i18n12.t)("\u4EFB\u52A1\u8FDB\u5EA6\u66F4\u65B0");
+    case "speech_dispute":
+      return (0, import_i18n12.t)("\u53D1\u8A00\u4EBA\u8BF4\u4E0D\u662F\u672C\u4EBA");
     default:
       return (0, import_i18n12.t)("\u901A\u77E5");
   }
@@ -8072,6 +9671,8 @@ function noticeButtonText(type) {
       return (0, import_i18n12.t)("\u53BB\u88C1\u51B3");
     case "summary_review":
       return (0, import_i18n12.t)("\u53BB\u5BA1\u6838");
+    case "speech_dispute":
+      return (0, import_i18n12.t)("\u53BB\u5904\u7406");
     case "task_overdue":
     case "minutes_final":
     case "arbitration_result":
@@ -8159,7 +9760,7 @@ var cardSummary = {
   }
 };
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
 var import_i18n13 = require("npm:@totalclaw/i18n");
 var WEBHOOK_SEND_URL = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send";
 var REQUEST_TIMEOUT_MS2 = 15e3;
@@ -8328,7 +9929,7 @@ ${(0, import_i18n13.t)("\u7FA4\u673A\u5668\u4EBA\u5DF2\u8FDE\u63A5\uFF1A\u4F1A\u
   }
 };
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgImport.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgImport.ts
 var import_node_crypto3 = require("node:crypto");
 var import_i18n14 = require("npm:@totalclaw/i18n");
 var COLS = {
@@ -8436,10 +10037,10 @@ function parseOrgTable(rows) {
   return { depts, people, warnings };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_spreadsheetRead = require("host:apps/desktop-shell/src/main/services/spreadsheetRead.ts");
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/setupCheck.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/setupCheck.ts
 var import_node_crypto4 = require("node:crypto");
 var import_node_fs2 = require("node:fs");
 var import_node_os = require("node:os");
@@ -8447,6 +10048,7 @@ var import_node_path2 = require("node:path");
 var import_i18n15 = require("npm:@totalclaw/i18n");
 init_runtime();
 var SPEAKER_INSTALL_ID = "speaker-campplus";
+var OVERLAP_INSTALL_ID = "speaker-overlap-seg3";
 var MEETING_ASR_IDS = { firered: "asr-meeting-firered2", sensevoice: "asr-meeting-sensevoice" };
 var ASR_SIZES_MB = { firered: 1178, sensevoice: 228 };
 var BASE = { firered: { minPerHour: 12, coresUsed: 8 }, sensevoice: { minPerHour: 1.5, coresUsed: 12 } };
@@ -8455,12 +10057,8 @@ function detectHardware(modelsDir) {
   const cpu = (list[0]?.model || "").replace(/\s+/g, " ").trim();
   let freeDiskGb = null;
   if (modelsDir) {
-    try {
-      const st = (0, import_node_fs2.statfsSync)(modelsDir);
-      freeDiskGb = Math.round(st.bavail * st.bsize / 1024 ** 3 * 10) / 10;
-    } catch {
-      freeDiskGb = null;
-    }
+    const free = freeDiskBytes(modelsDir);
+    freeDiskGb = free === null ? null : Math.round(free / 1024 ** 3 * 10) / 10;
   }
   return {
     cpu,
@@ -8498,11 +10096,12 @@ function recommendAsr(hw) {
   };
 }
 var MEETING_MODELS_CDN_BASE = "https://cdn2.taituai.com/meeting-models";
-var ALLOWED_MEETING_MODEL_IDS = /* @__PURE__ */ new Set([MEETING_ASR_IDS.sensevoice, MEETING_ASR_IDS.firered, SPEAKER_INSTALL_ID]);
+var ALLOWED_MEETING_MODEL_IDS = /* @__PURE__ */ new Set([MEETING_ASR_IDS.sensevoice, MEETING_ASR_IDS.firered, SPEAKER_INSTALL_ID, OVERLAP_INSTALL_ID]);
 function modelLabel(id) {
   if (id === MEETING_ASR_IDS.firered) return "FireRedASR2";
   if (id === MEETING_ASR_IDS.sensevoice) return "SenseVoice";
   if (id === SPEAKER_INSTALL_ID) return (0, import_i18n15.t)("\u58F0\u7EB9\u6A21\u578B CAM++");
+  if (id === OVERLAP_INSTALL_ID) return (0, import_i18n15.t)("\u91CD\u53E0\u8BF4\u8BDD\u68C0\u6D4B\u6A21\u578B");
   return id;
 }
 async function resolveCdnTarget(id) {
@@ -8510,19 +10109,42 @@ async function resolveCdnTarget(id) {
     const sam = await Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/streamingAsrModel.ts")));
     const spec = sam.streamingAsrSpec(id);
     if (!spec) return null;
-    return { destDir: sam.streamingArchiveDir(spec), label: modelLabel(id), files: spec.files };
+    return { destDir: sam.streamingAsrModelDir(spec) ?? sam.streamingArchiveDir(spec), label: modelLabel(id), files: spec.files };
   }
-  if (id === SPEAKER_INSTALL_ID) {
-    const [{ SPEAKER_MODEL }, { whisperModelsDir }] = await Promise.all([Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/speakerModel.ts"))), Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/whisperModels.ts")))]);
-    const repoRoot = (0, import_node_path2.join)(whisperModelsDir(), `models--${SPEAKER_MODEL.repoId.replace("/", "--")}`);
+  if (id === SPEAKER_INSTALL_ID || id === OVERLAP_INSTALL_ID) {
+    const [{ SPEAKER_MODEL, OVERLAP_MODEL, pinnedSpeakerModelPath }, { whisperModelsDir }] = await Promise.all([Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/speakerModel.ts"))), Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/whisperModels.ts")))]);
+    const spec = id === SPEAKER_INSTALL_ID ? SPEAKER_MODEL : OVERLAP_MODEL;
+    const active = typeof pinnedSpeakerModelPath === "function" ? pinnedSpeakerModelPath(spec) : null;
+    const destDir = active ? (0, import_node_path2.dirname)(active) : (0, import_node_path2.join)(whisperModelsDir(), `models--${spec.repoId.replace("/", "--")}`, "snapshots", spec.revision);
+    const repoRoot = (0, import_node_path2.dirname)((0, import_node_path2.dirname)(destDir));
     return {
-      destDir: (0, import_node_path2.join)(repoRoot, "snapshots", SPEAKER_MODEL.revision),
+      destDir,
       label: modelLabel(id),
-      files: [{ file: SPEAKER_MODEL.file, sha256: SPEAKER_MODEL.sha256, bytes: SPEAKER_MODEL.bytes }],
-      refsMain: { file: (0, import_node_path2.join)(repoRoot, "refs", "main"), rev: SPEAKER_MODEL.revision }
+      files: [{ file: spec.file, sha256: spec.sha256, bytes: spec.bytes }],
+      refsMain: { file: (0, import_node_path2.join)(repoRoot, "refs", "main"), rev: spec.revision }
     };
   }
   return null;
+}
+async function checkModelFile(path, f, withSha) {
+  try {
+    if (!(0, import_node_fs2.existsSync)(path)) return "missing";
+    if ((0, import_node_fs2.statSync)(path).size !== f.bytes) return "size";
+    if (withSha && f.sha256 && (await sha256File(path)).toLowerCase() !== f.sha256.toLowerCase()) return "sha";
+    return "ok";
+  } catch {
+    return "missing";
+  }
+}
+async function inspectMeetingModelFiles(id, opts = {}) {
+  const target = opts.targetOverride ?? await resolveCdnTarget(id);
+  if (!target) return null;
+  const files = [];
+  for (const f of target.files) {
+    const path = (0, import_node_path2.join)(target.destDir, f.file);
+    files.push({ file: f.file, path, bytes: f.bytes, status: await checkModelFile(path, f, opts.sha !== false) });
+  }
+  return { destDir: target.destDir, label: target.label, files };
 }
 function sha256File(filePath) {
   return new Promise((resolve4, reject) => {
@@ -8536,12 +10158,24 @@ function sha256File(filePath) {
 function safeReplaceFile(from, to) {
   try {
     (0, import_node_fs2.renameSync)(from, to);
-  } catch {
+    return;
+  } catch (first) {
+    if (!(0, import_node_fs2.existsSync)(to)) throw first;
+    const bak = `${to}.old-${process.pid}-${Date.now()}`;
+    (0, import_node_fs2.renameSync)(to, bak);
     try {
-      if ((0, import_node_fs2.existsSync)(to)) (0, import_node_fs2.unlinkSync)(to);
+      (0, import_node_fs2.renameSync)(from, to);
+    } catch (second) {
+      try {
+        (0, import_node_fs2.renameSync)(bak, to);
+      } catch {
+      }
+      throw second;
+    }
+    try {
+      (0, import_node_fs2.unlinkSync)(bak);
     } catch {
     }
-    (0, import_node_fs2.renameSync)(from, to);
   }
 }
 async function downloadOneFile(url, dest, spec, opts) {
@@ -8640,12 +10274,27 @@ async function downloadOneFile(url, dest, spec, opts) {
         });
         ws = null;
       } catch (e) {
-        try {
-          ws?.destroy();
-        } catch {
+        const w = ws;
+        if (w && !wsErr) {
+          await new Promise((res) => {
+            const done = () => res();
+            w.once("error", done);
+            try {
+              w.end(done);
+            } catch {
+              res();
+            }
+          });
+        } else {
+          try {
+            w?.destroy();
+          } catch {
+          }
         }
         if (opts.signal?.aborted) throw new Error((0, import_i18n15.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
         const streamErr = wsErr;
+        const errno = streamErr?.code || e?.code;
+        if (errno === "ENOSPC" || errno === "EDQUOT" || isDiskFullError(e)) throw diskFullError((0, import_node_path2.dirname)(dest), Math.max(0, spec.bytes - offset));
         lastErr = streamErr ? String(streamErr.message || streamErr) : ctrl.signal.aborted ? (0, import_i18n15.t)("\u4E0B\u8F7D\u8FDE\u63A5\u8D85\u65F6") : String(e?.message || e);
         if (attempt < opts.maxRetries) continue;
         throw new Error(lastErr);
@@ -8682,7 +10331,7 @@ async function downloadOneFile(url, dest, spec, opts) {
 }
 async function downloadMeetingModelFromCdn(id, opts = {}) {
   const target = opts.targetOverride ?? await resolveCdnTarget(id);
-  if (!target) return { ok: false, error: (0, import_i18n15.t)("\u4E0D\u652F\u6301\u7684\u6A21\u578B\uFF1A{p0}", { p0: id }) };
+  if (!target) return { ok: false, error: (0, import_i18n15.t)("\u4E0D\u652F\u6301\u7684\u6A21\u578B\uFF1A{p0}", { p0: id }), code: "unsupported" };
   const base = (opts.baseUrl || process.env.TOTALCLAW_MEETING_MODELS_CDN || MEETING_MODELS_CDN_BASE).replace(/\/+$/, "");
   const fetchImpl = opts.fetchImpl ?? globalThis.fetch;
   const totalBytes = target.files.reduce((s, f) => s + f.bytes, 0) || 1;
@@ -8690,7 +10339,7 @@ async function downloadMeetingModelFromCdn(id, opts = {}) {
   const maxRetries = opts.maxRetries ?? 3;
   let completed = 0;
   let lastEmit = 0;
-  const report = (curFileBytes, force = false) => {
+  const report = (curFileBytes, force = false, line) => {
     const now = Date.now();
     if (!force && now - lastEmit < 350) return;
     lastEmit = now;
@@ -8701,7 +10350,7 @@ async function downloadMeetingModelFromCdn(id, opts = {}) {
       percent,
       bytes: got,
       totalBytes,
-      line: (0, import_i18n15.t)("\u6B63\u5728\u4E0B\u8F7D {p0}\uFF1A{p1} MB / {p2} MB\uFF08{p3}%\uFF09", {
+      line: line ?? (0, import_i18n15.t)("\u6B63\u5728\u4E0B\u8F7D {p0}\uFF1A{p1} MB / {p2} MB\uFF08{p3}%\uFF09", {
         p0: target.label,
         p1: Math.floor(got / 1048576),
         p2: Math.max(1, Math.ceil(totalBytes / 1048576)),
@@ -8711,33 +10360,39 @@ async function downloadMeetingModelFromCdn(id, opts = {}) {
   };
   try {
     (0, import_node_fs2.mkdirSync)(target.destDir, { recursive: true });
-    report(0, true);
+    report(0, true, opts.force ? (0, import_i18n15.t)("\u6B63\u5728\u6838\u5BF9\u672C\u673A {p0} \u6A21\u578B\u6587\u4EF6\uFF08SHA-256\uFF09\u2026", { p0: target.label }) : void 0);
+    const need = [];
     for (const f of target.files) {
-      const dest = (0, import_node_path2.join)(target.destDir, f.file);
-      if (opts.force) {
+      if (opts.signal?.aborted) throw new Error((0, import_i18n15.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
+      const st = await checkModelFile((0, import_node_path2.join)(target.destDir, f.file), f, !!opts.force);
+      if (st === "ok") completed += f.bytes;
+      else need.push(f);
+    }
+    if (!need.length) {
+      report(0, true, opts.force ? (0, import_i18n15.t)("{p0} \u672C\u673A\u6A21\u578B\u6587\u4EF6 SHA-256 \u6821\u9A8C\u901A\u8FC7\uFF0C\u65E0\u9700\u91CD\u65B0\u4E0B\u8F7D", { p0: target.label }) : void 0);
+    } else {
+      let partBytes = 0;
+      for (const f of need) {
         try {
-          if ((0, import_node_fs2.existsSync)(`${dest}.part`)) (0, import_node_fs2.unlinkSync)(`${dest}.part`);
-        } catch {
-        }
-      } else if ((0, import_node_fs2.existsSync)(dest)) {
-        try {
-          if ((0, import_node_fs2.statSync)(dest).size === f.bytes) {
-            completed += f.bytes;
-            report(0, true);
-            continue;
-          }
+          const sz = (0, import_node_fs2.statSync)((0, import_node_path2.join)(target.destDir, `${f.file}.part`)).size;
+          if (sz <= f.bytes) partBytes += sz;
         } catch {
         }
       }
-      await downloadOneFile(`${base}/${id}/${f.file}`, dest, f, {
-        fetchImpl,
-        signal: opts.signal,
-        chunkTimeoutMs,
-        maxRetries,
-        onBytes: (n) => report(n)
-      });
-      completed += f.bytes;
+      ensureFreeSpace(target.destDir, need.reduce((s, f) => s + f.bytes, 0) - partBytes);
       report(0, true);
+      for (const f of need) {
+        const dest = (0, import_node_path2.join)(target.destDir, f.file);
+        await downloadOneFile(`${base}/${id}/${f.file}`, dest, f, {
+          fetchImpl,
+          signal: opts.signal,
+          chunkTimeoutMs,
+          maxRetries,
+          onBytes: (n) => report(n)
+        });
+        completed += f.bytes;
+        report(0, true);
+      }
     }
     if (target.refsMain && (opts.force || !(0, import_node_fs2.existsSync)(target.refsMain.file))) {
       try {
@@ -8748,28 +10403,49 @@ async function downloadMeetingModelFromCdn(id, opts = {}) {
     }
     return { ok: true, destDir: target.destDir };
   } catch (e) {
-    return { ok: false, error: String(e?.message || e) };
+    const code = isDiskFullError(e) ? "disk_full" : opts.signal?.aborted ? "cancelled" : "failed";
+    return { ok: false, error: String(e?.message || e), code };
   }
 }
-async function verifyMeetingModelIntegrity(id, opts = {}) {
-  const target = opts.targetOverride ?? await resolveCdnTarget(id);
-  if (!target) return false;
-  for (const f of target.files) {
-    const dest = (0, import_node_path2.join)(target.destDir, f.file);
+async function quarantineCorruptMeetingModelFiles(id, opts = {}) {
+  const insp = await inspectMeetingModelFiles(id, { targetOverride: opts.targetOverride, sha: true });
+  const moved = [];
+  for (const f of insp?.files ?? []) {
+    if (f.status !== "sha" && f.status !== "size") continue;
+    const aside = `${f.path}.corrupt-${process.pid}-${Date.now()}`;
     try {
-      if (!(0, import_node_fs2.existsSync)(dest) || (0, import_node_fs2.statSync)(dest).size !== f.bytes) return false;
-      if (f.sha256) {
-        const digest = await sha256File(dest);
-        if (digest.toLowerCase() !== f.sha256.toLowerCase()) return false;
-      }
+      (0, import_node_fs2.renameSync)(f.path, aside);
+      moved.push({ path: f.path, aside });
     } catch {
-      return false;
     }
   }
-  return true;
+  return {
+    moved: moved.map((m) => m.path),
+    restore() {
+      for (const m of moved) {
+        try {
+          if ((0, import_node_fs2.existsSync)(m.path)) (0, import_node_fs2.unlinkSync)(m.aside);
+          else (0, import_node_fs2.renameSync)(m.aside, m.path);
+        } catch {
+        }
+      }
+    },
+    discard() {
+      for (const m of moved) {
+        try {
+          (0, import_node_fs2.unlinkSync)(m.aside);
+        } catch {
+        }
+      }
+    }
+  };
+}
+async function verifyMeetingModelIntegrity(id, opts = {}) {
+  const insp = await inspectMeetingModelFiles(id, { targetOverride: opts.targetOverride, sha: true });
+  return !!insp && insp.files.every((f) => f.status === "ok");
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/scheduler.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/scheduler.ts
 var ownersOf = (t) => Array.isArray(t.ownerIds) && t.ownerIds.length ? t.ownerIds : t.ownerId ? [t.ownerId] : [];
 var MEETING_SCHEDULER_INTERVAL_MS = 10 * 60 * 1e3;
 var MEETING_SCHEDULER_FIRST_TICK_MS = 30 * 1e3;
@@ -8923,14 +10599,14 @@ function startMeetingScheduler(tick, intervalMs = MEETING_SCHEDULER_INTERVAL_MS)
   };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
 var import_node_crypto5 = require("node:crypto");
 var import_node_fs3 = require("node:fs");
 var import_node_path3 = require("node:path");
 var import_node_zlib = require("node:zlib");
 var import_lanServer = require("host:apps/desktop-shell/src/main/services/lanServer.ts");
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/text.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/text.ts
 var import_brand = require("host:apps/desktop-shell/src/main/services/brand.ts");
 var MM_MOBILE_TEXT = {
   appTitle: (0, import_brand.brandText)("\u6CF0\u9014\u4F1A\u8BAE\u667A\u80FD\u7BA1\u7406"),
@@ -9053,7 +10729,9 @@ var MM_MOBILE_TEXT = {
     dept_reply: "\u5F02\u8BAE\u56DE\u5E94",
     arbitrate: "\u5F85\u88C1\u51B3",
     review_report: "\u62A5\u544A\u5BA1\u6838",
-    retry_process: "\u5904\u7406\u5931\u8D25"
+    retry_process: "\u5904\u7406\u5931\u8D25",
+    resolve_dispute: "\u53D1\u8A00\u4EBA\u8BF4\u4E0D\u662F\u672C\u4EBA",
+    proxy_confirm: "\u79BB\u804C\u4EBA\u5458\u5F85\u786E\u8BA4"
   },
   todoAction: {
     assign_speaker: "\u53BB\u6307\u8BA4",
@@ -9068,7 +10746,9 @@ var MM_MOBILE_TEXT = {
     dept_reply: "\u53BB\u56DE\u5E94",
     arbitrate: "\u53BB\u88C1\u51B3",
     review_report: "\u53BB\u5BA1\u6838",
-    retry_process: "\u53BB\u91CD\u8BD5"
+    retry_process: "\u53BB\u91CD\u8BD5",
+    resolve_dispute: "\u53BB\u5904\u7406",
+    proxy_confirm: "\u53BB\u4EE3\u786E\u8BA4"
   },
   noticeType: {
     speech_confirm: "\u53D1\u8A00\u5F85\u786E\u8BA4",
@@ -9088,7 +10768,8 @@ var MM_MOBILE_TEXT = {
     summary_review: "\u603B\u7ED3\u62A5\u544A\u5F85\u5BA1\u6838",
     project_archived: "\u9879\u76EE\u5DF2\u5F52\u6863",
     task_done: "\u4EFB\u52A1\u5DF2\u5B8C\u6210",
-    task_progress: "\u8FDB\u5EA6\u66F4\u65B0"
+    task_progress: "\u8FDB\u5EA6\u66F4\u65B0",
+    speech_dispute: "\u53D1\u8A00\u4EBA\u8BF4\u4E0D\u662F\u672C\u4EBA"
   },
   taskEvent: {
     created: "\u4E0B\u53D1\u4EFB\u52A1",
@@ -9196,7 +10877,53 @@ var MM_MOBILE_TEXT = {
     retryBtn: "\u91CD\u65B0\u5904\u7406",
     retried: "\u5DF2\u91CD\u65B0\u5F00\u59CB\u5904\u7406",
     assignTitle: "\u6307\u8BA4\u53D1\u8A00\u4EBA",
-    assignDesc: "\u6709 {n} \u4F4D\u53D1\u8A00\u4EBA\u6CA1\u6709\u8BC6\u522B\u51FA\u6765\u3002\u53EF\u4EE5\u8BD5\u542C\u7247\u6BB5\uFF0C\u518D\u4ECE\u53C2\u4F1A\u4EBA\u91CC\u9009\u62E9\u662F\u8C01\u3002",
+    assignDesc: "\u6709 {n} \u4F4D\u53D1\u8A00\u4EBA\u6CA1\u6709\u8BC6\u522B\u51FA\u6765\u3002\u53EF\u4EE5\u8BD5\u542C\u7247\u6BB5\uFF0C\u518D\u4ECE\u53C2\u4F1A\u4EBA\u91CC\u9009\u62E9\u662F\u8C01\uFF1B\u5BA2\u6237\u3001\u5609\u5BBE\u9009\u300C\u5916\u90E8\u4EBA\u5458\u300D\uFF0C\u6742\u97F3\u9009\u300C\u65E0\u6548 / \u6742\u97F3\u300D\u3002",
+    externalOption: "\u5916\u90E8\u4EBA\u5458\uFF08\u5BA2\u6237 / \u5609\u5BBE\uFF09\u2026",
+    ignoredOption: "\u65E0\u6548 / \u6742\u97F3",
+    externalTitle: "\u5916\u90E8\u4EBA\u5458\u7684\u79F0\u547C",
+    externalPh: "\u4F8B\u5982\uFF1A\u5BA2\u6237 \u738B\u603B",
+    externalTag: "\u5916\u90E8\u4EBA\u5458 \xB7 {name}",
+    externalTagShort: "\u5916\u90E8",
+    ignoredLabel: "\u65E0\u6548 / \u6742\u97F3",
+    leftTag: "\u5DF2\u79BB\u804C",
+    marked: "\u5DF2\u6807\u8BB0",
+    queued: "\u6392\u961F\u4E2D\uFF1A\u524D\u9762\u8FD8\u6709 {n} \u573A\u4F1A\u8BAE\u5728\u5904\u7406\uFF0C\u8F6E\u5230\u4E86\u81EA\u52A8\u5F00\u59CB",
+    cancelBtn: "\u53D6\u6D88\u5904\u7406",
+    cancelAsk: "\u53D6\u6D88\u8FD9\u573A\u4F1A\u8BAE\u7684\u5904\u7406\uFF1F\u91CD\u65B0\u8F6C\u5199\u7684\u4F1A\u4FDD\u7559\u539F\u6765\u7684\u7ED3\u679C\uFF1B\u7B2C\u4E00\u6B21\u5904\u7406\u7684\u53EF\u4EE5\u4E4B\u540E\u91CD\u65B0\u5904\u7406\u6216\u6362\u6587\u4EF6\u3002",
+    cancelled: "\u5DF2\u53D6\u6D88\u5904\u7406",
+    cancelledDesc: "\u5DF2\u53D6\u6D88\u5904\u7406\uFF0C\u53EF\u4EE5\u91CD\u65B0\u5904\u7406\u6216\u6362\u6587\u4EF6\u3002",
+    restored: "\u4E0A\u6B21\u91CD\u65B0\u8F6C\u5199\u6CA1\u6709\u5B8C\u6210\uFF08{why}\uFF09\uFF0C\u5DF2\u4FDD\u7559\u539F\u6765\u7684\u7ED3\u679C\u3002",
+    disputeBtn: "\u8FD9\u6BB5\u4E0D\u662F\u6211",
+    disputeUndo: "\u64A4\u56DE\u300C\u4E0D\u662F\u6211\u300D",
+    disputeTitle: "\u8FD9\u6BB5\u4E0D\u662F\u4F60\u8BF4\u7684\uFF1F",
+    disputeDesc: "\u4F1A\u9000\u56DE\u7ED9\u4E3B\u6301\u4EBA\u6539\u53D1\u8A00\u4EBA\uFF0C\u5904\u7406\u524D\u4E0D\u7B97\u8FDB\u4F60\u7684\u786E\u8BA4\u3002",
+    disputeNotePh: "\u53EF\u4EE5\u5199\u4E00\u53E5\u8BF4\u660E\uFF08\u53EF\u4E0D\u586B\uFF09",
+    disputed: "\u53D1\u8A00\u4EBA\u8BF4\u4E0D\u662F\u672C\u4EBA",
+    disputedToast: "\u5DF2\u9000\u56DE\u4E3B\u6301\u4EBA\u5904\u7406",
+    withdrawnToast: "\u5DF2\u64A4\u56DE",
+    disputeHost: "\u6709 {n} \u6BB5\u88AB\u53D1\u8A00\u4EBA\u6807\u4E3A\u300C\u4E0D\u662F\u6211\u300D\uFF1A\u70B9\u6BB5\u843D\u4E0B\u9762\u7684\u300C\u786E\u8BA4\u5C31\u662F\u672C\u4EBA\u300D\u6216\u300C\u6539\u7ED9\u2026\u300D\u5904\u7406\uFF0C\u5904\u7406\u5B8C\u624D\u80FD\u7EC8\u5BA1\u3002",
+    disputeWait: "\u6709 {n} \u6BB5\u88AB\u53D1\u8A00\u4EBA\u6807\u4E3A\u300C\u4E0D\u662F\u6211\u300D\uFF0C\u7B49\u4E3B\u6301\u4EBA\u5904\u7406\u3002",
+    keepBtn: "\u786E\u8BA4\u5C31\u662F\u672C\u4EBA",
+    keepAsk: "\u6838\u5B9E\u8FC7\u4E86\uFF0C\u8FD9\u6BB5\u5C31\u662F {name} \u8BF4\u7684\uFF1F{name} \u9700\u8981\u91CD\u65B0\u786E\u8BA4\u672C\u4EBA\u53D1\u8A00\u3002",
+    moveBtn: "\u6539\u7ED9\u2026",
+    moveTitle: "\u8FD9\u6BB5\u662F\u8C01\u8BF4\u7684",
+    moveEmployee: "\u5458\u5DE5",
+    moveExternal: "\u5916\u90E8\u4EBA\u5458",
+    moveIgnored: "\u65E0\u6548 / \u6742\u97F3",
+    moved: "\u5DF2\u66F4\u65B0\u53D1\u8A00\u4EBA",
+    staleHint: "\u53D1\u8A00\u4EBA\u6539\u8FC7\u4E86\uFF0C\u8BAE\u9898\u3001\u51B3\u8BAE\u548C\u6458\u8981\u91CC\u53EF\u80FD\u8FD8\u5199\u7740\u539F\u6765\u7684\u4EBA\uFF0C\u5B9A\u7A3F\u524D\u8BF7\u91CD\u65B0\u6574\u7406\u6216\u5728\u7535\u8111\u4E0A\u624B\u52A8\u6838\u5BF9\u3002",
+    reorganizeBtn: "AI \u91CD\u65B0\u6574\u7406",
+    reorganizeAsk: "\u6309\u73B0\u5728\u7684\u53D1\u8A00\u4EBA\u548C\u6587\u5B57\u91CD\u65B0\u6574\u7406\u8BAE\u9898\u3001\u51B3\u8BAE\u548C\u6458\u8981\uFF1F\u4F1A\u8986\u76D6\u73B0\u5728\u7684\u5185\u5BB9\u3002",
+    reorganized: "\u5DF2\u91CD\u65B0\u6574\u7406",
+    proxyConfirm: "\u4EE3\u4E3A\u786E\u8BA4",
+    proxySkip: "\u8DF3\u8FC7",
+    proxyConfirmAsk: "\u4EE3 {name}\uFF08\u5DF2\u79BB\u804C\uFF09\u786E\u8BA4\u53D1\u8A00\uFF1F\u8BF7\u5148\u6838\u5BF9\u8FC7\u4ED6\u7684\u53D1\u8A00\u3002",
+    proxySkipAsk: "\u8DF3\u8FC7 {name}\uFF08\u5DF2\u79BB\u804C\uFF09\u7684\u786E\u8BA4\uFF1F",
+    proxyNotePh: "\u53EF\u4EE5\u5199\u4E00\u53E5\u8BF4\u660E\uFF08\u53EF\u4E0D\u586B\uFF09",
+    proxyDone: "\u5DF2\u5904\u7406",
+    proxyConfirmedTag: "\u4E3B\u6301\u4EBA\u4EE3\u786E\u8BA4",
+    proxySkippedTag: "\u5DF2\u8DF3\u8FC7\uFF08\u79BB\u804C\uFF09",
+    proxyHint: "{names} \u5DF2\u79BB\u804C\uFF0C\u786E\u8BA4\u4E0D\u4E86\uFF1A\u8BF7\u5728\u4E0B\u9762\u300C\u53D1\u8A00\u4EBA\u786E\u8BA4\u60C5\u51B5\u300D\u91CC\u4EE3\u4E3A\u786E\u8BA4\u6216\u8DF3\u8FC7\u3002",
     assignWait: "\u4E3B\u6301\u4EBA\u6B63\u5728\u6307\u8BA4\u53D1\u8A00\u4EBA",
     speakerLabel: "\u53D1\u8A00\u4EBA {label}",
     matchedVoice: "\u58F0\u7EB9\u8BC6\u522B {score}",
@@ -9444,6 +11171,15 @@ var MM_MOBILE_TEXT = {
     voiceWithdraw: "\u64A4\u56DE\u58F0\u7EB9\u6388\u6743",
     voiceWithdrawAsk: "\u64A4\u56DE\u540E\u4F1A\u5220\u9664\u4F60\u7684\u58F0\u7EB9\uFF0C\u4F1A\u8BAE\u5F55\u97F3\u91CC\u5C06\u4E0D\u518D\u81EA\u52A8\u8BC6\u522B\u4F60\u7684\u53D1\u8A00\u3002\u786E\u5B9A\u5417\uFF1F",
     voiceWithdrawn: "\u5DF2\u64A4\u56DE\u58F0\u7EB9\u6388\u6743",
+    voiceLearnOn: "\u4F1A\u8BAE\u8865\u5145\u58F0\u7EB9\uFF1A\u5DF2\u5F00\uFF08\u5DF2\u8865 {n} \u6761\uFF09",
+    voiceLearnOff: "\u4F1A\u8BAE\u8865\u5145\u58F0\u7EB9\uFF1A\u5DF2\u5173",
+    voiceLearnTurnOff: "\u5173\u95ED",
+    voiceLearnTurnOn: "\u5F00\u542F",
+    voiceLearnOffAsk: "\u5173\u95ED\u540E\u4E0D\u518D\u4ECE\u4F1A\u8BAE\u91CC\u8865\u5145\u6837\u672C\uFF0C\u5DF2\u8865\u5145\u7684 {n} \u6761\u4F1A\u4E00\u5E76\u5220\u9664\uFF1B\u6CE8\u518C\u65F6\u5F55\u7684\u58F0\u7EB9\u4E0D\u53D7\u5F71\u54CD\u3002",
+    voiceLearnSaved: "\u5DF2\u4FDD\u5B58",
+    voiceSamplesClear: "\u5220\u9664\u4F1A\u8BAE\u8865\u5145\u7684\u6837\u672C\uFF08{n} \u6761\uFF09",
+    voiceSamplesClearAsk: "\u5220\u9664\u4ECE\u4F1A\u8BAE\u91CC\u8865\u5145\u7684 {n} \u6761\u58F0\u7EB9\u6837\u672C\uFF1F\u6CE8\u518C\u65F6\u5F55\u7684\u58F0\u7EB9\u4E0D\u53D7\u5F71\u54CD\u3002",
+    voiceSamplesCleared: "\u5DF2\u5220\u9664\u8865\u5145\u6837\u672C",
     about: (0, import_brand.brandText)("\u8FD9\u4E2A\u9875\u9762\u7531\u7535\u8111\u4E0A\u7684 TotalClaw \u901A\u8FC7\u5C40\u57DF\u7F51\u63D0\u4F9B\uFF0C\u624B\u673A\u9700\u8981\u548C\u90A3\u53F0\u7535\u8111\u8FDE\u5728\u540C\u4E00\u4E2A\u7F51\u7EDC\u91CC\u3002"),
     noPerson: "\u7CFB\u7EDF\u91CC\u6CA1\u6709\u627E\u5230\u4F60\u7684\u4FE1\u606F\uFF0C\u8BF7\u8054\u7CFB\u7BA1\u7406\u5458\u540C\u6B65\u901A\u8BAF\u5F55"
   },
@@ -9536,7 +11272,7 @@ function mmText(path, vars) {
   return vars ? v.replace(/\{(\w+)\}/g, (_m, k) => vars[k] == null ? "" : String(vars[k])) : v;
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/styles.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/styles.ts
 var MM_MOBILE_CSS = String.raw`
 :root{--pri:#5b5bf0;--pri2:#7c4dff;--priSoft:#eef0ff;--priLine:#d9dcff;--ink:#1f2329;--ink2:#4e5561;--ink3:#8f959e;
 --bg:#f5f6fa;--card:#fff;--line:#eceef3;--bad:#e5484d;--badSoft:#fdeeee;--warn:#d97706;--warnSoft:#fdf3e2;
@@ -9635,6 +11371,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .segedit{margin-left:auto;display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--pri) 45%,var(--line));background:color-mix(in srgb,var(--pri) 8%,#fff);color:var(--pri);font-size:12.5px;font-weight:600;cursor:pointer}
 .seg .txt{font-size:14.5px;white-space:pre-wrap;word-break:break-word}
 .seg .orig{margin-top:4px;font-size:12px;color:var(--ink3)}
+.seg .segops{display:flex;flex-wrap:wrap;gap:14px;margin-top:6px}
+.seg.ignored .txt{color:var(--ink3);font-size:13px;text-decoration:line-through}
+.seg.disputed{border-color:var(--warn);box-shadow:0 0 0 2px var(--warnSoft)}
 .seg-ctx{margin:10px 0 4px}
 .ctx-toggle{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:#f7f8fb;color:var(--ink2);font-size:12px;font-weight:500;cursor:pointer}
 .ctx-toggle[aria-expanded=true]{border-color:var(--priLine);background:var(--priSoft);color:var(--pri)}
@@ -9732,7 +11471,7 @@ input[type=range]{width:100%;accent-color:var(--pri)}
 audio{width:100%;margin:8px 0}
 `;
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/clientCommon.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/clientCommon.ts
 var MM_CLIENT_COMMON_JS = String.raw`
 var TOKEN = '';
 try { TOKEN = new URLSearchParams(location.search).get('t') || ''; } catch (e) { TOKEN = ''; }
@@ -10072,7 +11811,7 @@ function splitBlocks(src) {
 function joinBlocks(blocks) { return blocks.map(function (b) { return String(b).trim(); }).filter(Boolean).join('\n\n') + '\n'; }
 `;
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/appScript.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/appScript.ts
 var MM_APP_JS = String.raw`
 var APP = document.getElementById('app');
 var BOOT = null;
@@ -10510,7 +12249,9 @@ PAGES.meeting = async function (r, seq, soft) {
   var speakerBy = {};
   (m.speakers || []).forEach(function (s) { speakerBy[s.label] = s; });
   var myLabels = my.myLabels || [];
-  var isMine = function (seg) { return myLabels.indexOf(seg.speakerLabel) >= 0; };
+  var slotKind = function (label) { var s = speakerBy[label]; return s && s.kind ? s.kind : ''; };
+  // External people / noise are nobody's own segments.
+  var isMine = function (seg) { return !slotKind(seg.speakerLabel) && myLabels.indexOf(seg.speakerLabel) >= 0; };
   var segs = m.segments || [];
   var mySegs = segs.filter(isMine);
   var myConf = (m.confirmations || []).filter(function (c) { return c.personId === me; })[0];
@@ -10523,8 +12264,14 @@ PAGES.meeting = async function (r, seq, soft) {
   var hasAudio = (m.files || []).some(function (f) { return f.kind === 'audio' || f.kind === 'video'; });
   var who = function (label) {
     var s = speakerBy[label];
+    if (s && s.kind === 'external') return s.externalName || label;
+    if (s && s.kind === 'ignored') return tx('meeting.ignoredLabel');
     return s && s.personId ? nm(names, s.personId) : tx('meeting.speakerLabel', { label: label });
   };
+  var editStatus = ['pending_assign', 'pending_confirm', 'pending_review'].indexOf(m.status) >= 0;
+  var hostEdit = !!my.isHost && active && editStatus;
+  var disputedSegs = segs.filter(function (x) { return !!x.disputed; });
+  var departedPending = (m.confirmations || []).filter(function (c) { return c.status === 'pending' && names[c.personId] && names[c.personId].left; });
   var plan = m.plan || null;
   var bar = '';
   var barNote = '';
@@ -10544,18 +12291,25 @@ PAGES.meeting = async function (r, seq, soft) {
     }
   } else if (st === 'processing') {
     var pr = m.process || {};
+    var ahead = d.queue && d.queue.ahead ? d.queue.ahead : 0;
     var lastLog = pr.log && pr.log.length ? pr.log[pr.log.length - 1].text : '';
-    panel = '<div class="card"><h2>' + esc(tx('meeting.processing', { stage: lbl('processStage', pr.stage || 'extract') })) + '<span class="r">' + (pr.progress || 0) + '%</span></h2>' +
-      prog(pr.progress || 0) + (lastLog ? '<div class="muted small" style="margin-top:8px">' + esc(lastLog) + '</div>' : '') +
-      '<div class="muted small" style="margin-top:6px">' + esc(tx('meeting.processingHint')) + '</div></div>';
+    if (pr.queued || ahead > 0) {
+      // Only one meeting is processed at a time; this one waits its turn and starts by itself.
+      panel = '<div class="card" id="proc-queued"><h2>' + esc(tx('meeting.queued', { n: Math.max(1, ahead) })) + '</h2><div class="muted small">' + esc(tx('meeting.processingHint')) + '</div></div>';
+    } else {
+      panel = '<div class="card"><h2>' + esc(tx('meeting.processing', { stage: lbl('processStage', pr.stage || 'extract') })) + '<span class="r">' + (pr.progress || 0) + '%</span></h2>' +
+        prog(pr.progress || 0) + (lastLog ? '<div class="muted small" style="margin-top:8px">' + esc(lastLog) + '</div>' : '') +
+        '<div class="muted small" style="margin-top:6px">' + esc(tx('meeting.processingHint')) + '</div></div>';
+    }
+    if (my.isHost && active && d.can && d.can.cancel) bar = btn('cancelProc', tx('meeting.cancelBtn'), 'ghost');
     later(reload, 4000);
   } else if (st === 'failed') {
-    var errMsg = m.process && m.process.error ? m.process.error : '';
+    var errMsg = m.process && m.process.cancelled ? tx('meeting.cancelledDesc') : m.process && m.process.error ? m.process.error : '';
     panel = '<div class="banner bad"><b>' + esc(tx('meeting.failed')) + '</b>' + esc(errMsg) + (my.isHost ? '' : '<div class="small muted">' + esc(tx('meeting.failedWait')) + '</div>') + '</div>';
     if (my.isHost && active) bar = btn('retry', tx('meeting.retryBtn'), 'pri');
   } else if (st === 'pending_assign') {
     if (my.isHost) {
-      var unknown = (m.speakers || []).filter(function (s) { return !s.personId; });
+      var unknown = (m.speakers || []).filter(function (s) { return !s.personId && !s.kind; });
       panel = '<div class="card"><h2>' + esc(tx('meeting.assignTitle')) + '</h2><div class="muted small" style="margin-bottom:10px">' + esc(tx('meeting.assignDesc', { n: unknown.length })) + '</div>' +
         (m.speakers || []).map(function (s) { return speakerSlot(s, m, names, segs); }).join('') + '</div>';
     } else {
@@ -10606,6 +12360,20 @@ PAGES.meeting = async function (r, seq, soft) {
   } else if (st === 'dispatched') {
     panel = '<div class="banner good">' + esc(tx('meeting.dispatchedDesc', { n: (m.taskIds || []).length })) + ' <a href="#/plan/' + enc(m.id) + '">' + esc(tx('meeting.planView')) + '</a></div>';
   }
+
+  // ----- notes: restored re-transcription, disputes, departed speakers, stale minutes -----
+  var notes = '';
+  if (m.process && m.process.restoredAt && st !== 'processing') notes += '<div class="banner warn" id="note-restored">' + esc(tx('meeting.restored', { why: m.process.error || '' })) + '</div>';
+  if (disputedSegs.length && (st === 'pending_confirm' || st === 'pending_review')) {
+    notes += '<div class="banner warn" id="note-dispute">' + esc(my.isHost ? tx('meeting.disputeHost', { n: disputedSegs.length }) : tx('meeting.disputeWait', { n: disputedSegs.length })) + '</div>';
+  }
+  if (my.isHost && active && st === 'pending_confirm' && departedPending.length) {
+    notes += '<div class="banner warn" id="note-proxy">' + esc(tx('meeting.proxyHint', { names: departedPending.map(function (c) { return nm(names, c.personId); }).join(tx('common.listSep')) })) + '</div>';
+  }
+  if (hostEdit && m.minutesStale) {
+    notes += '<div class="banner warn" id="note-stale">' + esc(tx('meeting.staleHint')) + '<div style="margin-top:6px">' + btn('reorganize', tx('meeting.reorganizeBtn'), 'sm pri') + '</div></div>';
+  }
+  panel = notes + panel;
 
   // ----- body -----
   var html = topBar(tx('meeting.title'), { back: true }) + '<div class="page' + (bar ? ' with-bar' : '') + '">';
@@ -10667,10 +12435,22 @@ PAGES.meeting = async function (r, seq, soft) {
     var segHtml = function (seg) {
       var mine = isMine(seg);
       var edited = !!seg.originalText && seg.originalText !== seg.text;
-      return ctxHtml(seg) + '<div class="seg' + (mine ? ' mine' : '') + '" id="seg-' + esc(seg.id) + '"><div class="who">' + avatar(who(seg.speakerLabel)) + '<b>' + esc(who(seg.speakerLabel)) + '</b>' + segClock(seg) +
-        (mine ? tag(tx('meeting.mine')) : '') + (edited ? tag(tx('meeting.edited'), 'gray') : '') +
+      var kind = slotKind(seg.speakerLabel);
+      var slot = speakerBy[seg.speakerLabel];
+      var left = slot && slot.personId && names[slot.personId] && names[slot.personId].left;
+      var ops = '';
+      if (active && st === 'pending_confirm' && myConf && mine) {
+        var byMe = seg.disputed && seg.disputed.by === me;
+        ops += '<button class="linkbtn" data-act="segDispute" data-id="' + esc(seg.id) + '" data-undo="' + (byMe ? '1' : '') + '">' + esc(byMe ? tx('meeting.disputeUndo') : tx('meeting.disputeBtn')) + '</button>';
+      }
+      if (hostEdit && seg.disputed && !kind && slot && slot.personId) ops += '<button class="linkbtn" data-act="segKeep" data-id="' + esc(seg.id) + '">' + esc(tx('meeting.keepBtn')) + '</button>';
+      if (hostEdit) ops += '<button class="linkbtn" data-act="segMove" data-id="' + esc(seg.id) + '">' + esc(tx('meeting.moveBtn')) + '</button>';
+      return ctxHtml(seg) + '<div class="seg' + (mine ? ' mine' : '') + (kind === 'ignored' ? ' ignored' : '') + (seg.disputed ? ' disputed' : '') + '" id="seg-' + esc(seg.id) + '"><div class="who">' + avatar(who(seg.speakerLabel)) + '<b>' + esc(who(seg.speakerLabel)) + '</b>' + segClock(seg) +
+        (kind === 'external' ? tag(tx('meeting.externalTagShort'), 'gray') : '') + (left ? tag(tx('meeting.leftTag'), 'warn') : '') +
+        (mine ? tag(tx('meeting.mine')) : '') + (edited ? tag(tx('meeting.edited'), 'gray') : '') + (seg.disputed ? tag(tx('meeting.disputed'), 'warn') : '') +
         (editable(seg) ? '<button class="segedit" data-act="segEdit" data-id="' + esc(seg.id) + '">&#9998; ' + esc(tx('meeting.editBtn')) + '</button>' : '') + '</div>' +
-        '<div class="txt">' + esc(seg.text) + '</div>' + (edited ? '<div class="orig">' + esc(tx('meeting.original', { text: seg.originalText })) + '</div>' : '') + '</div>';
+        '<div class="txt">' + esc(seg.text) + '</div>' + (edited ? '<div class="orig">' + esc(tx('meeting.original', { text: seg.originalText })) + '</div>' : '') +
+        (ops ? '<div class="segops">' + ops + '</div>' : '') + '</div>';
     };
     var visible = filter === 'mine' ? segs.filter(isMine) : segs;
     var vis = {};
@@ -10701,11 +12481,17 @@ PAGES.meeting = async function (r, seq, soft) {
   // confirmations
   var confs = m.confirmations || [];
   if (confs.length) {
-    html += '<div class="card"><h2>' + esc(tx('meeting.confirmations')) + '</h2>' + confs.map(function (c) {
+    html += '<div class="card" id="confirm-list"><h2>' + esc(tx('meeting.confirmations')) + '</h2>' + confs.map(function (c) {
       var n = nm(names, c.personId);
-      var stTag = c.status === 'confirmed' ? tag(tx('meeting.confirmed'), 'good') : (c.returnedAt ? tag(tx('meeting.returned'), 'warn') : tag(tx('meeting.pending'), 'gray'));
-      return '<div class="list-item row">' + avatar(n) + '<span class="grow">' + esc(n) + (c.confirmedAt ? ' <span class="muted small">' + esc(fmtDT(c.confirmedAt)) + '</span>' : '') +
-        (c.remindedAt && c.status !== 'confirmed' ? ' <span class="muted small">' + esc(tx('meeting.remindedAt')) + '</span>' : '') + '</span>' + stTag +
+      var gone = names[c.personId] && names[c.personId].left;
+      var stTag = c.status === 'confirmed' && c.proxy ? tag(c.proxy.mode === 'skip' ? tx('meeting.proxySkippedTag') : tx('meeting.proxyConfirmedTag'), 'good')
+        : c.status === 'confirmed' ? tag(tx('meeting.confirmed'), 'good') : (c.returnedAt ? tag(tx('meeting.returned'), 'warn') : tag(tx('meeting.pending'), 'gray'));
+      var proxyBtns = my.isHost && active && st === 'pending_confirm' && c.status === 'pending' && gone
+        ? '<button class="linkbtn" data-act="proxyConfirm" data-pid="' + esc(c.personId) + '" data-mode="confirm">' + esc(tx('meeting.proxyConfirm')) + '</button> ' +
+          '<button class="linkbtn" data-act="proxyConfirm" data-pid="' + esc(c.personId) + '" data-mode="skip">' + esc(tx('meeting.proxySkip')) + '</button>'
+        : '';
+      return '<div class="list-item row">' + avatar(n) + '<span class="grow">' + esc(n) + (gone ? ' ' + tag(tx('meeting.leftTag'), 'warn') : '') + (c.confirmedAt ? ' <span class="muted small">' + esc(fmtDT(c.confirmedAt)) + '</span>' : '') +
+        (c.remindedAt && c.status !== 'confirmed' ? ' <span class="muted small">' + esc(tx('meeting.remindedAt')) + '</span>' : '') + '</span>' + stTag + proxyBtns +
         (canReview && c.status === 'confirmed' ? '<button class="linkbtn" data-act="returnTo" data-pid="' + esc(c.personId) + '">' + esc(tx('meeting.returnBtn')) + '</button>' : '') + '</div>';
     }).join('') + '</div>';
   }
@@ -10800,7 +12586,79 @@ PAGES.meeting = async function (r, seq, soft) {
   };
   ACTS.confirmMine = async function (el) {
     if (!(await confirmBox(tx('meeting.submitConfirmAsk'), tx('meeting.submitConfirm')))) return;
-    run(el, async function () { await api('meeting.confirm', { id: m.id }); toast(tx('meeting.confirmedToast')); await loadBoot(true); reload(); });
+    // Send the version this page was rendered with: if the host changed my segments meanwhile, the server refuses
+    // and the page reloads so I confirm what is really there.
+    var payload = { id: m.id };
+    if (typeof my.confirmRev === 'number') payload.rev = my.confirmRev;
+    var ok = await run(el, async function () { await api('meeting.confirm', payload); return true; });
+    if (ok) { toast(tx('meeting.confirmedToast')); await loadBoot(true); }
+    reload();
+  };
+  ACTS.cancelProc = async function (el) {
+    if (!(await confirmBox(tx('meeting.cancelAsk'), tx('meeting.cancelBtn'), true))) return;
+    run(el, async function () { await api('meeting.process.cancel', { id: m.id }); toast(tx('meeting.cancelled')); reload(); });
+  };
+  ACTS.reorganize = async function (el) {
+    if (!(await confirmBox(tx('meeting.reorganizeAsk'), tx('meeting.reorganizeBtn')))) return;
+    run(el, async function () { await api('meeting.minutes.reorganize', { id: m.id }); toast(tx('meeting.reorganized')); reload(); });
+  };
+  ACTS.segDispute = function (el) {
+    var sid = el.getAttribute('data-id');
+    if (el.getAttribute('data-undo')) {
+      run(el, async function () { await api('meeting.segment.dispute', { id: m.id, segmentId: sid, withdraw: true }); toast(tx('meeting.withdrawnToast')); reload(); });
+      return;
+    }
+    formSheet({
+      title: tx('meeting.disputeTitle'),
+      okText: tx('meeting.disputeBtn'),
+      body: '<div class="muted small" style="margin-bottom:8px">' + esc(tx('meeting.disputeDesc')) + '</div><textarea id="dn" placeholder="' + esc(tx('meeting.disputeNotePh')) + '"></textarea>',
+      submit: async function (sh) { await api('meeting.segment.dispute', { id: m.id, segmentId: sid, note: val(sh, '#dn') }); },
+    }).then(function (ok) { if (ok) { toast(tx('meeting.disputedToast')); reload(); } });
+  };
+  ACTS.segKeep = async function (el) {
+    var sid = el.getAttribute('data-id');
+    var seg = segs.filter(function (x) { return x.id === sid; })[0];
+    var n = seg ? who(seg.speakerLabel) : '';
+    if (!(await confirmBox(tx('meeting.keepAsk', { name: n }), tx('meeting.keepBtn')))) return;
+    run(el, async function () { await api('meeting.segment.dispute.keep', { id: m.id, segmentId: sid }); toast(tx('meeting.moved')); reload(); });
+  };
+  // Host: who really said this segment - an employee, an outside person (customer / guest) or noise.
+  ACTS.segMove = async function (el) {
+    var sid = el.getAttribute('data-id');
+    var kind = await openSheet({
+      title: tx('meeting.moveTitle'),
+      actions: [
+        { text: tx('meeting.moveEmployee'), cls: 'pri', value: 'person' },
+        { text: tx('meeting.moveExternal'), cls: 'ghost', value: 'external' },
+        { text: tx('meeting.moveIgnored'), cls: 'ghost', value: 'ignored' },
+      ],
+    });
+    if (kind === 'person') {
+      var picked = await pickPeople({ title: tx('meeting.moveTitle') });
+      if (!picked || !picked.length) return;
+      run(el, async function () { await api('meeting.segment.speaker', { id: m.id, segmentId: sid, personId: picked[0] }); toast(tx('meeting.moved')); reload(); });
+    } else if (kind === 'external') {
+      var ok = await formSheet({
+        title: tx('meeting.externalTitle'),
+        body: '<input type="text" id="xn" maxlength="40" placeholder="' + esc(tx('meeting.externalPh')) + '">',
+        submit: async function (sh) { await api('meeting.segment.speaker', { id: m.id, segmentId: sid, external: need(val(sh, '#xn').trim(), tx('meeting.externalTitle')) }); },
+      });
+      if (ok) { toast(tx('meeting.moved')); reload(); }
+    } else if (kind === 'ignored') {
+      run(el, async function () { await api('meeting.segment.speaker', { id: m.id, segmentId: sid, ignored: true }); toast(tx('meeting.moved')); reload(); });
+    }
+  };
+  ACTS.proxyConfirm = async function (el) {
+    var pid = el.getAttribute('data-pid');
+    var mode = el.getAttribute('data-mode') === 'skip' ? 'skip' : 'confirm';
+    var n = nm(names, pid);
+    var ok = await formSheet({
+      title: mode === 'skip' ? tx('meeting.proxySkip') : tx('meeting.proxyConfirm'),
+      okText: mode === 'skip' ? tx('meeting.proxySkip') : tx('meeting.proxyConfirm'),
+      body: '<div class="muted small" style="margin-bottom:8px">' + esc(mode === 'skip' ? tx('meeting.proxySkipAsk', { name: n }) : tx('meeting.proxyConfirmAsk', { name: n })) + '</div><textarea id="pn" placeholder="' + esc(tx('meeting.proxyNotePh')) + '"></textarea>',
+      submit: async function (sh) { await api('meeting.confirm.proxy', { id: m.id, personId: pid, mode: mode, note: val(sh, '#pn') }); },
+    });
+    if (ok) { toast(tx('meeting.proxyDone')); reload(); }
   };
   ACTS.retry = function (el) { run(el, async function () { await api('meeting.retry', { id: m.id }); toast(tx('meeting.retried')); reload(); }); };
   var doReturn = function (pid) {
@@ -10871,12 +12729,17 @@ function speakerSlot(s, m, names, segs) {
   var how = s.matchedBy === 'voiceprint' ? tx('meeting.matchedVoice', { score: s.score != null ? Number(s.score).toFixed(2) : '' })
     : s.matchedBy === 'nickname' ? tx('meeting.matchedNick') : s.matchedBy === 'manual' ? tx('meeting.matchedManual') : '';
   var opts = (m.attendeeIds || []).map(function (pid) { return '<option value="' + esc(pid) + '">' + esc(nm(names, pid)) + '</option>'; }).join('');
-  return '<div class="seg" id="slot-' + esc(s.label) + '"><div class="row"><b class="grow">' + esc(tx('meeting.speakerLabel', { label: s.label })) + '</b>' +
-    (s.personId ? tag(nm(names, s.personId), 'good') + (how ? '<span class="muted small">' + esc(how) + '</span>' : '') : '') + '</div>' +
+  var state = s.kind === 'external' ? tag(tx('meeting.externalTag', { name: s.externalName || s.label }))
+    : s.kind === 'ignored' ? tag(tx('meeting.ignoredLabel'), 'gray')
+      : s.personId ? tag(nm(names, s.personId), 'good') + (how ? '<span class="muted small">' + esc(how) + '</span>' : '') : '';
+  var resolved = !!s.personId || !!s.kind;
+  return '<div class="seg" id="slot-' + esc(s.label) + '"><div class="row"><b class="grow">' + esc(tx('meeting.speakerLabel', { label: s.label })) + '</b>' + state + '</div>' +
     samples.map(function (x) { return '<div class="muted small" style="margin-top:4px">' + esc(fmtClock(x.start)) + ' ' + esc(x.text) + '</div>'; }).join('') +
     '<div style="margin-top:8px">' + btn('listen', tx('meeting.listen'), 'sm ghost', ' data-label="' + esc(s.label) + '"') + '<div class="clip"></div></div>' +
-    (s.personId ? '' : '<div class="row" style="margin-top:8px"><select class="grow" data-slot="' + esc(s.label) + '"><option value="">' + esc(tx('meeting.choosePerson')) + '</option>' + opts +
-      '<option value="__other">' + esc(tx('meeting.otherPerson')) + '</option></select>' + btn('assign', tx('meeting.assignBtn'), 'sm pri', ' data-label="' + esc(s.label) + '"') + '</div>') + '</div>';
+    (resolved ? '' : '<div class="row" style="margin-top:8px"><select class="grow" data-slot="' + esc(s.label) + '"><option value="">' + esc(tx('meeting.choosePerson')) + '</option>' + opts +
+      '<option value="__other">' + esc(tx('meeting.otherPerson')) + '</option>' +
+      '<option value="__external">' + esc(tx('meeting.externalOption')) + '</option>' +
+      '<option value="__ignored">' + esc(tx('meeting.ignoredOption')) + '</option></select>' + btn('assign', tx('meeting.assignBtn'), 'sm pri', ' data-label="' + esc(s.label) + '"') + '</div>') + '</div>';
 }
 function bindSpeakerActs(m, names) {
   ACTS.listen = function (el) {
@@ -10893,6 +12756,7 @@ function bindSpeakerActs(m, names) {
     sel[i].addEventListener('change', async function (ev) {
       var s = ev.target;
       if (s.value !== '__other') return;
+      // (__external / __ignored are handled when the host taps the confirm button)
       var picked = await pickPeople({ title: tx('meeting.choosePerson') });
       if (!picked || !picked.length) { s.value = ''; return; }
       var o = document.createElement('option');
@@ -10909,6 +12773,20 @@ function bindSpeakerActs(m, names) {
     for (var j = 0; j < allSel.length; j++) if (allSel[j].getAttribute('data-slot') === label) { s = allSel[j]; break; }
     var pid = s ? s.value : '';
     if (!pid || pid === '__other') { toast(tx('meeting.choosePerson'), 'err'); return; }
+    if (pid === '__ignored') {
+      run(el, async function () { await api('meeting.speaker.mark', { id: m.id, label: label, kind: 'ignored' }); toast(tx('meeting.marked')); reload(); });
+      return;
+    }
+    if (pid === '__external') {
+      // Transcript nicknames (not S1/S2...) are a good default name for an outside person.
+      var def = /^S[0-9]+$/.test(label) ? '' : label;
+      formSheet({
+        title: tx('meeting.externalTitle'),
+        body: '<input type="text" id="xn" maxlength="40" value="' + esc(def) + '" placeholder="' + esc(tx('meeting.externalPh')) + '">',
+        submit: async function (sh) { await api('meeting.speaker.mark', { id: m.id, label: label, kind: 'external', name: need(val(sh, '#xn').trim(), tx('meeting.externalTitle')) }); },
+      }).then(function (ok) { if (ok) { toast(tx('meeting.marked')); reload(); } });
+      return;
+    }
     run(el, async function () {
       await api('meeting.speaker.assign', { id: m.id, label: label, personId: pid });
       toast(tx('meeting.assigned'));
@@ -11597,9 +13475,22 @@ PAGES.me = async function (r, seq) {
     '<a class="list-item row" href="#/notices"><span class="grow">' + esc(tx('me.notices')) + '</span><span class="muted">&#8250;</span></a>' +
     '<a class="list-item row" href="v?t=' + enc(TOKEN) + '"><span class="grow">' + esc(tx('me.voiceprint')) + '</span>' +
     (vp ? tag(collected ? tx('me.voiceCollected') : tx('me.voiceMissing'), collected ? 'good' : 'gray') : '') + '<span class="muted">&#8250;</span></a>' +
+    (collected ? '<div class="list-item row" id="vp-learn"><span class="grow">' + esc(vp.autoLearn ? tx('me.voiceLearnOn', { n: vp.extraCount || 0 }) : tx('me.voiceLearnOff')) + '</span>' +
+      '<button class="linkbtn" data-act="vpLearn" data-on="' + (vp.autoLearn ? '' : '1') + '">' + esc(vp.autoLearn ? tx('me.voiceLearnTurnOff') : tx('me.voiceLearnTurnOn')) + '</button></div>' : '') +
+    (collected && vp.extraCount ? '<div class="list-item row" data-act="vpSamplesClear"><span class="grow">' + esc(tx('me.voiceSamplesClear', { n: vp.extraCount })) + '</span></div>' : '') +
     (collected ? '<div class="list-item row" data-act="vpWithdraw"><span class="grow bad">' + esc(tx('me.voiceWithdraw')) + '</span></div>' : '') + '</div>';
   html += '<div class="muted small" style="padding:4px 6px">' + esc(tx('me.about')) + '</div></div>' + tabBar('me');
   render(html);
+  // The consent text promises that learning from meetings can be turned off and samples deleted on the phone too.
+  ACTS.vpLearn = async function (el) {
+    var on = !!el.getAttribute('data-on');
+    if (!on && !(await confirmBox(tx('me.voiceLearnOffAsk', { n: (vp && vp.extraCount) || 0 }), tx('me.voiceLearnTurnOff'), true))) return;
+    run(el, async function () { await api('voiceprint.autoLearn.set', { enabled: on }); toast(tx('me.voiceLearnSaved')); reload(); });
+  };
+  ACTS.vpSamplesClear = async function (el) {
+    if (!(await confirmBox(tx('me.voiceSamplesClearAsk', { n: (vp && vp.extraCount) || 0 }), tx('common.remove'), true))) return;
+    run(el, async function () { await api('voiceprint.samples.clear', {}); toast(tx('me.voiceSamplesCleared')); reload(); });
+  };
   ACTS.vpWithdraw = async function (el) {
     if (!(await confirmBox(tx('me.voiceWithdrawAsk'), tx('me.voiceWithdraw'), true))) return;
     run(el, async function () { await api('voiceprint.delete', { personId: p.id }); toast(tx('me.voiceWithdrawn')); reload(); });
@@ -11756,7 +13647,7 @@ async function start() {
 window.__mmApp = { route: route, linkHash: linkHash, parseHash: parseHash, md: md, splitBlocks: splitBlocks, joinBlocks: joinBlocks, ready: start() };
 `;
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/voiceScript.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/voiceScript.ts
 var MM_VOICE_JS = String.raw`
 var ROOT = document.getElementById('app');
 var V = { step: 'loading', me: null, deptName: '', agreed: false, file: null, url: '', dur: 0, recSecs: 0, err: '', result: null, existing: null, rec: null, starting: false, micFailed: false, progress: 0, checking: false };
@@ -12026,7 +13917,7 @@ async function startVoice() {
 window.__mmVoice = { state: V, ready: startVoice() };
 `;
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/pages.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/pages.ts
 var LS = String.fromCharCode(8232);
 var PS = String.fromCharCode(8233);
 function scriptSafeJson(v) {
@@ -12054,7 +13945,7 @@ var MEETING_MOBILE_EXPIRED_HTML = `${head(mmText("expired.title"))}${expiredBody
 var MEETING_MOBILE_EXPIRED_CLEAR_HTML = `${head(mmText("expired.title"))}${expiredBody}<script>try{localStorage.removeItem(${JSON.stringify(MM_TOKEN_STORAGE_KEY)})}catch(e){}</script></body></html>`;
 var MEETING_GROUP_ENTRY_HTML = `${head(mmText("group.title"))}<body><div id="app"><div class="expired"><p id="g-open">${escHtml(mmText("group.opening"))}</p><div id="g-need" style="display:none"><div class="ic">i</div><h1>${escHtml(mmText("group.need"))}</h1><p class="muted">${escHtml(mmText("group.how"))}</p></div></div></div><script>(function(){var t='';try{t=localStorage.getItem(${JSON.stringify(MM_TOKEN_STORAGE_KEY)})||''}catch(e){}var p='m';try{if(new URLSearchParams(location.search).get('p')==='v')p='v'}catch(e){}if(t){location.replace(p+'?t='+encodeURIComponent(t)+location.hash);return}document.getElementById('g-open').style.display='none';document.getElementById('g-need').style.display='block'})();</script></body></html>`;
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
 var MM_MOBILE_DEFAULT_PORT = 8280;
 var MM_MOBILE_MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024;
 var JSON_BODY_LIMIT = 2 * 1024 * 1024;
@@ -12085,11 +13976,17 @@ var MM_MOBILE_ACTIONS = /* @__PURE__ */ new Set([
   "meeting.upload",
   "meeting.retry",
   "meeting.speaker.assign",
+  "meeting.speaker.mark",
   "meeting.speaker.clip",
   "meeting.segment.audio",
   "meeting.segment.edit",
   "meeting.segment.speaker",
   "meeting.confirm",
+  "meeting.segment.dispute",
+  "meeting.segment.dispute.keep",
+  "meeting.confirm.proxy",
+  "meeting.process.cancel",
+  "meeting.minutes.reorganize",
   "meeting.review.return",
   "meeting.review.approve",
   "meeting.decide",
@@ -12108,7 +14005,8 @@ var MM_MOBILE_ACTIONS = /* @__PURE__ */ new Set([
   "voiceprint.list",
   "voiceprint.enroll",
   "voiceprint.autoLearn.set",
-  "voiceprint.delete"
+  "voiceprint.delete",
+  "voiceprint.samples.clear"
 ]);
 function mobileHashFor(link) {
   if (!link) return "#/home";
@@ -12478,7 +14376,7 @@ ${meetingId}
       }
       cleanup2 = (0, import_node_path3.resolve)(payload.path);
       payload = { ...payload, personId, path: cleanup2 };
-    } else if (action === "voiceprint.delete") {
+    } else if (action === "voiceprint.delete" || action === "voiceprint.samples.clear" || action === "voiceprint.autoLearn.set") {
       payload = { ...payload, personId };
     }
     try {
@@ -12671,7 +14569,7 @@ ${label}`;
   };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_sealedSecret = require("host:apps/desktop-shell/src/main/services/sealedSecret.ts");
 function defaultExternals() {
   return {
@@ -12694,7 +14592,7 @@ function defaultExternals() {
     checkRuntime: async () => {
       const { resolveMeetingRuntime: resolveMeetingRuntime2 } = await Promise.resolve().then(() => (init_runtime(), runtime_exports));
       const rt = await resolveMeetingRuntime2();
-      return { python: !!rt.python, ffmpeg: !!rt.ffmpeg, asrModel: rt.whisperModel, senseVoice: !!rt.senseVoiceDir, fireRed: !!rt.fireRedDir, speaker: !!rt.campp, speaker2: !!rt.campp2, modelsDir: rt.whisperModelsDir };
+      return { python: !!rt.python, ffmpeg: !!rt.ffmpeg, asrModel: rt.whisperModel, senseVoice: !!rt.senseVoiceDir, fireRed: !!rt.fireRedDir, speaker: !!rt.campp, speaker2: !!rt.campp2, overlap: !!rt.overlapModel, modelsDir: rt.whisperModelsDir };
     },
     detectHardware: (dir) => detectHardware(dir),
     cloudTranscribe: (cfg, wav) => cloudTranscribe(cfg, wav, { timeoutMs: 3e4 }),
@@ -12709,7 +14607,8 @@ function defaultExternals() {
     }
   };
 }
-var AUDIO_EXT = /* @__PURE__ */ new Set(["mp3", "m4a", "wav", "aac", "amr", "flac", "ogg", "oga", "opus", "wma", "caf", "aiff", "aif", "aifc", "m4b", "3ga", "spx", "ape", "ac3", "mka", "silk", "slk"]);
+var AUDIO_EXT = /* @__PURE__ */ new Set(["mp3", "m4a", "wav", "aac", "amr", "flac", "ogg", "oga", "opus", "wma", "caf", "aiff", "aif", "aifc", "m4b", "3ga", "spx", "ape", "ac3", "mka"]);
+var UNSUPPORTED_EXT = /* @__PURE__ */ new Set(["silk", "slk"]);
 var VIDEO_EXT = /* @__PURE__ */ new Set(["mp4", "mov", "mkv", "avi", "flv", "wmv", "webm", "m4v", "3gp", "3g2", "mpeg", "mpg", "ts", "mts", "m2ts", "vob", "rmvb", "rm", "asf", "ogv"]);
 var TRANSCRIPT_EXT = /* @__PURE__ */ new Set(["txt", "md", "docx", "srt", "vtt", "json"]);
 function fileKindOf(name) {
@@ -12759,7 +14658,8 @@ var MEETING_FILTER_PROCESSING = ["pending_upload", "processing", "failed", "pend
 var MEETING_FILTER_FINAL = ["finalized", "ended", "pending_owner", "plan_confirm", "dispatched"];
 var TASK_STATUSES = ["to_accept", "not_started", "in_progress", "done", "cancelled"];
 var MAX_CLIP_BYTES = 30 * 1024 * 1024;
-var LEARN_MIN_SELF_SIM = 0.35;
+var LEARN_MIN_SELF_SIM = 0.55;
+var MM_NOTICE_COALESCE_MS = 10 * 6e4;
 var SEGMENT_AUDIO_MAX_SEC = 180;
 var str2 = (v, max = 500) => String(v ?? "").trim().slice(0, max);
 var strArr = (v) => Array.isArray(v) ? [...new Set(v.map((x) => String(x ?? "").trim()).filter(Boolean))] : [];
@@ -12773,6 +14673,9 @@ var MeetingMgmtService = class {
   schedulerIntervalMs;
   initializedRoot = "";
   jobs = /* @__PURE__ */ new Map();
+  /** 处理排队：同一时间只跑一场会议的流水线（转写 + 声纹很吃 CPU / 内存），其余按先后排队 */
+  queue = [];
+  runningId = null;
   planJobs = /* @__PURE__ */ new Set();
   summaryJobs = /* @__PURE__ */ new Set();
   reorganizing = /* @__PURE__ */ new Set();
@@ -12809,12 +14712,8 @@ var MeetingMgmtService = class {
     } catch {
     }
     this.stopScheduler = null;
-    for (const c of this.jobs.values()) {
-      try {
-        c.abort();
-      } catch {
-      }
-    }
+    this.abortAllJobs();
+    this.initializedRoot = "";
     try {
       this.modelDownloadAbort?.abort();
     } catch {
@@ -13066,17 +14965,38 @@ var MeetingMgmtService = class {
     if (!secret) return null;
     return this.ext.createWecom({ corpId: w.corpId, agentId: w.agentId, secret });
   }
-  /** 写消息中心（同一批里同一人同一事件同一对象只发一条），有企微配置再异步发卡片 */
-  notify(drafts, now) {
+  /**
+   * 写消息中心（同一批里同一人同一事件同一对象只发一条），有企微配置再异步发卡片。
+   * coalesce：MM_NOTICE_COALESCE_MS 内已经给这个人发过同一事件、同一对象、还没读的通知，就只更新那条的摘要，不再发企微
+   * （主持人连着改很多段发言人时，发言人只收到一条）。
+   */
+  notify(drafts, now, opts = {}) {
     const s = this.s();
     const seen = /* @__PURE__ */ new Set();
     const list = [];
+    const refresh = [];
     for (const d of drafts) {
       if (!d.to || !activePerson(s.org, d.to)) continue;
       const key2 = `${d.to}|${d.type}|${d.link.kind}|${d.link.id}`;
       if (seen.has(key2)) continue;
       seen.add(key2);
+      if (opts.coalesce) {
+        const prev = s.notices.find((n) => n.to === d.to && n.type === d.type && n.link.kind === d.link.kind && n.link.id === d.link.id && !n.read && now - n.at >= 0 && now - n.at < MM_NOTICE_COALESCE_MS);
+        if (prev) {
+          refresh.push({ id: prev.id, summary: d.summary });
+          continue;
+        }
+      }
       list.push({ id: newId("nt"), at: now, to: d.to, type: d.type, title: d.title, summary: d.summary, link: d.link, read: false });
+    }
+    if (refresh.length) {
+      this.store.update((st) => {
+        for (const r of refresh) {
+          const n = st.notices.find((x) => x.id === r.id);
+          if (n) n.summary = r.summary;
+        }
+      });
+      this.changed("notice");
     }
     if (!list.length) return [];
     this.store.update((st) => {
@@ -13251,7 +15171,7 @@ var MeetingMgmtService = class {
     const s = this.s();
     const project = s.projects.find((p) => p.id === m.projectId);
     const done = m.confirmations.filter((c) => c.status === "confirmed").length;
-    const confirmText = m.status === "pending_confirm" ? (0, import_i18n16.t)("\u5DF2\u786E\u8BA4 {p0}/{p1}", { p0: done, p1: m.confirmations.length }) : m.status === "processing" ? stageText(m.process?.stage) : "";
+    const confirmText = m.status === "pending_confirm" ? (0, import_i18n16.t)("\u5DF2\u786E\u8BA4 {p0}/{p1}", { p0: done, p1: m.confirmations.length }) : m.status === "processing" ? m.process?.queued ? (0, import_i18n16.t)("\u6392\u961F\u4E2D") : stageText(m.process?.stage) : "";
     const taskCount = s.tasks.filter((t) => t.meetingId === m.id).length;
     return {
       id: m.id,
@@ -13275,13 +15195,20 @@ var MeetingMgmtService = class {
     for (const id of ids) {
       if (!id || out[id]) continue;
       const p = org.people.find((x) => x.id === id);
-      out[id] = { name: p?.name || (0, import_i18n16.t)("\u672A\u77E5\u4EBA\u5458"), deptName: p ? deptName(org, p.deptId) : "" };
+      out[id] = { name: p?.name || (0, import_i18n16.t)("\u672A\u77E5\u4EBA\u5458"), deptName: p ? deptName(org, p.deptId) : "", ...!p || p.left ? { left: true } : {} };
     }
     return out;
+  }
+  /** 处理排队：前面还有几场（正在跑的这场为 0） */
+  queueAhead(id) {
+    if (this.runningId === id) return 0;
+    const i = this.queue.indexOf(id);
+    return i < 0 ? 0 : i + (this.runningId ? 1 : 0);
   }
   /** 返回给调用方的会议快照（不是缓存里的活对象：后台流水线改状态不会影响已返回的结果）；手机页拿到的不带本机文件路径 */
   forOrigin(m, origin) {
     const copy = structuredClone(m);
+    delete copy.reprocessBackup;
     if (origin !== "mobile") return copy;
     return { ...copy, files: copy.files.map((f) => ({ ...f, path: "" })), speakers: copy.speakers.map((sp) => ({ ...sp, clipPath: void 0 })) };
   }
@@ -13354,10 +15281,11 @@ var MeetingMgmtService = class {
           speaker: !!rt?.speaker,
           senseVoice: !!rt?.senseVoice,
           fireRed: !!rt?.fireRed,
+          overlap: !!rt?.overlap,
           // 推荐方案要的模型都下好了没有（FireRedASR2 方案 = FireRedASR2 + SenseVoice 兜底）
           asrReady: rec.installIds.every((id) => id === MEETING_ASR_IDS.firered ? !!rt?.fireRed : !!rt?.senseVoice)
         },
-        recommend: { ...rec, speakerInstallId: SPEAKER_INSTALL_ID },
+        recommend: { ...rec, speakerInstallId: SPEAKER_INSTALL_ID, overlapInstallId: OVERLAP_INSTALL_ID },
         /** 两个本机模型在这台电脑上处理 1 小时录音各要几分钟（粗估） */
         estimates: { firered: estimateMinPerHour("firered", hardware).minutes, sensevoice: estimateMinPerHour("sensevoice", hardware).minutes },
         asr: this.asrSettingsView(),
@@ -13675,12 +15603,14 @@ var MeetingMgmtService = class {
         projectName: project.name,
         projectStatus: project.status,
         names: this.namesFor(ids),
-        my: { isHost, isSpeaker: !!myConf, isPlanOwner, myLabels: labelsOf(m, me.id) },
+        my: { isHost, isSpeaker: !!myConf, isPlanOwner, myLabels: labelsOf(m, me.id), ...myConf ? { confirmRev: myConf.rev ?? 0 } : {} },
         confirm: { done: m.confirmations.filter((x) => x.status === "confirmed").length, total: m.confirmations.length },
         tasks,
         deptNames: Object.fromEntries(s.org.depts.map((d) => [d.id, d.name])),
         deptLeaders,
         planGenerating: this.planJobs.has(m.id),
+        ...m.status === "processing" ? { queue: { ahead: this.queueAhead(m.id) } } : {},
+        disputes: disputedSegments(m).length,
         can: {
           upload: live && isHost && (m.status === "pending_upload" || m.status === "failed"),
           retry: live && isHost && m.status === "failed" && m.files.length > 0,
@@ -13691,7 +15621,9 @@ var MeetingMgmtService = class {
           decide: live && isHost && m.status === "finalized" && !m.taskDecision,
           setOwner: live && isHost && (m.status === "pending_owner" || m.status === "plan_confirm"),
           editPlan: live && isPlanOwner && m.status === "plan_confirm",
-          confirmPlan: live && isPlanOwner && m.status === "plan_confirm" && project.status === "active"
+          confirmPlan: live && isPlanOwner && m.status === "plan_confirm" && project.status === "active",
+          cancel: live && isHost && m.status === "processing",
+          proxy: live && isHost && m.status === "pending_confirm" && m.confirmations.some((x) => x.status === "pending" && !activePerson(s.org, x.personId))
         }
       };
     },
@@ -13760,6 +15692,7 @@ var MeetingMgmtService = class {
           return true;
         });
         st.meetings = st.meetings.filter((x) => x.id !== m.id);
+        for (const v of st.voiceprints) this.dropSample(v, m.id);
         return removedTaskIds.size;
       });
       const job = this.jobs.get(id);
@@ -13770,6 +15703,8 @@ var MeetingMgmtService = class {
         }
         this.jobs.delete(id);
       }
+      const qi = this.queue.indexOf(id);
+      if (qi >= 0) this.queue.splice(qi, 1);
       this.store.removeMeetingFiles(id);
       this.changed("all");
       return { ok: true, id, deletedTasks };
@@ -13802,41 +15737,55 @@ var MeetingMgmtService = class {
     },
     "meeting.speaker.assign": (c, p) => {
       const me = this.me(c);
-      const s = this.s();
-      const person = requireActivePerson(s.org, str2(p.personId), (0, import_i18n16.t)("\u53D1\u8A00\u4EBA"));
-      const r = this.store.update((st) => {
-        const m = this.findMeeting(st, p.id);
-        const pj = this.findProject(st, m.projectId);
-        this.assertMeetingWritable(pj);
-        const prev = m.status;
-        const out = assignSpeaker(m, me.id, String(p.label ?? ""), person.id, c.now);
-        ensureMembers(pj, [person.id]);
-        replaceSpeakerLabels(m, (id) => activePerson(st.org, id)?.name);
-        return { m, prev, pending: out.pending, projectName: pj.name };
-      });
-      if (r.pending.length || r.m.status !== r.prev) this.afterSpeakersSettled(r.m, r.pending, r.projectName, c.now);
-      this.changed("meeting", r.m.id);
-      return this.forOrigin(r.m, c.origin);
+      const personId = str2(p.personId);
+      return this.speakerEdit(c, p.id, (m, st) => assignSpeaker(m, me.id, String(p.label ?? ""), this.speakerCandidate(st, m, personId), c.now));
     },
-    /** 逐段改发言人：p.label = 改给已有的发言人；p.personId = 改给某位员工 */
+    /** 整组标成外部人员（p.kind = 'external'，p.name = 称呼）或无效 / 杂音（p.kind = 'ignored'） */
+    "meeting.speaker.mark": (c, p) => {
+      const me = this.me(c);
+      const kind = p.kind === "ignored" ? "ignored" : p.kind === "external" ? "external" : "";
+      if (!kind) throw new Error((0, import_i18n16.t)("\u8BF7\u9009\u62E9\u300C\u5916\u90E8\u4EBA\u5458\u300D\u6216\u300C\u65E0\u6548 / \u6742\u97F3\u300D"));
+      return this.speakerEdit(c, p.id, (m) => markSpeaker(m, me.id, String(p.label ?? ""), kind === "ignored" ? { ignored: true } : { external: String(p.name ?? "") }, c.now));
+    },
+    /** 逐段改发言人：p.label = 改给已有的发言人；p.personId = 改给某位员工；p.external = 改给外部人员（称呼）；p.ignored = 标为杂音 */
     "meeting.segment.speaker": (c, p) => {
       const me = this.me(c);
-      const s = this.s();
       const label = str2(p.label);
-      const personId = label ? "" : requireActivePerson(s.org, str2(p.personId), (0, import_i18n16.t)("\u53D1\u8A00\u4EBA")).id;
+      const target = label ? { label } : p.ignored === true ? { ignored: true } : typeof p.external === "string" ? { external: p.external } : null;
+      return this.speakerEdit(c, p.id, (m, st) => moveSegment(m, me.id, String(p.segmentId ?? ""), target ?? { personId: this.speakerCandidate(st, m, str2(p.personId)) }, c.now));
+    },
+    /** 发言人说「这段不是我」（p.withdraw = true 撤回）：退回主持人处理，通知主持人（连续标几段只发一条） */
+    "meeting.segment.dispute": (c, p) => {
+      const me = this.me(c);
       const r = this.store.update((st) => {
         const m = this.findMeeting(st, p.id);
         const pj = this.findProject(st, m.projectId);
         this.assertMeetingWritable(pj);
-        const prev = m.status;
-        const out = moveSegment(m, me.id, String(p.segmentId ?? ""), label ? { label } : { personId }, c.now);
-        ensureMembers(pj, speakerPersonIds(m));
-        replaceSpeakerLabels(m, (id) => activePerson(st.org, id)?.name);
-        return { m, prev, pending: out.pending, projectName: pj.name };
+        const out = disputeSegment(m, me.id, String(p.segmentId ?? ""), { note: str2(p.note, 200), withdraw: p.withdraw === true }, c.now);
+        if (out.disputed) {
+          const v = st.voiceprints.find((x) => x.personId === me.id);
+          if (v) this.dropSample(v, m.id);
+        } else this.settleDisputeNotices(st, m);
+        return { m, disputed: out.disputed, projectName: pj.name };
       });
-      if (r.pending.length || r.m.status !== r.prev) this.afterSpeakersSettled(r.m, r.pending, r.projectName, c.now);
+      if (r.disputed && p.withdraw !== true && r.m.hostId !== me.id) {
+        const n = disputedSegments(r.m).length;
+        this.notify([{
+          to: r.m.hostId,
+          type: "speech_dispute",
+          title: (0, import_i18n16.t)("\u53D1\u8A00\u4EBA\u8BF4\u300C\u8FD9\u6BB5\u4E0D\u662F\u6211\u300D\uFF1A{p0}", { p0: r.m.title }),
+          summary: (0, import_i18n16.t)("{p0}\u8BF4\u6709 {n} \u6BB5\u4E0D\u662F\u672C\u4EBA\u7684\u53D1\u8A00\uFF0C\u8BF7\u6539\u53D1\u8A00\u4EBA\u6216\u786E\u8BA4\u5C31\u662F\u672C\u4EBA", { p0: me.name, n }),
+          link: { kind: "meeting", id: r.m.id, anchor: String(p.segmentId ?? "") }
+        }], c.now, { coalesce: true });
+      }
       this.changed("meeting", r.m.id);
+      this.changed("org");
       return this.forOrigin(r.m, c.origin);
+    },
+    /** 主持人核实「这段就是他说的」：标记作废，这个人重新确认 */
+    "meeting.segment.dispute.keep": (c, p) => {
+      const me = this.me(c);
+      return this.speakerEdit(c, p.id, (m) => keepDisputedSegment(m, me.id, String(p.segmentId ?? ""), c.now));
     },
     /** 播放某一段发言的原声（能看这场会议的人都能听，手机页也能听） */
     "meeting.segment.audio": (c, p) => {
@@ -13904,26 +15853,34 @@ var MeetingMgmtService = class {
       if (this.reorganizing.has(m0.id)) throw new Error((0, import_i18n16.t)("\u6B63\u5728\u91CD\u65B0\u6574\u7406\uFF0C\u8BF7\u7A0D\u5019"));
       this.reorganizing.add(m0.id);
       try {
-        const nameOf = (id) => id ? activePerson(s0.org, id)?.name : void 0;
+        const snap = structuredClone(m0);
+        const sig = speakersSig(snap);
+        const nameOf = (id) => id ? s0.org.people.find((x) => x.id === id)?.name : void 0;
         const speakerNames = {};
-        for (const sp of m0.speakers) speakerNames[sp.label] = nameOf(sp.personId) || sp.label;
+        for (const sp of snap.speakers) speakerNames[sp.label] = sp.kind === "external" ? sp.externalName || sp.label : nameOf(sp.personId) || sp.label;
+        const ignored = new Set(snap.speakers.filter((x) => x.kind === "ignored").map((x) => x.label));
+        const segments = snap.segments.filter((x) => !ignored.has(x.speakerLabel));
+        if (!segments.length) throw new Error((0, import_i18n16.t)("\u8FD8\u6CA1\u6709\u53D1\u8A00\u5185\u5BB9\u53EF\u4EE5\u6574\u7406"));
         const org = await this.ext.organizeMinutes({
-          segments: m0.segments.map((x) => ({ ...x })),
+          segments,
           speakerNames,
-          attendeeNames: m0.attendeeIds.map((id) => nameOf(id) || "").filter(Boolean),
+          attendeeNames: snap.attendeeIds.map((id) => nameOf(id) || "").filter(Boolean),
           llm: this.llm,
           prompt: s0.settings.ai.organizePrompt
         });
         const m = this.store.update((st) => {
           const mm = this.findMeeting(st, m0.id);
           assertMinutesDraftEditable(mm, me.id, what);
+          if (speakersSig(mm) !== sig) throw new Error((0, import_i18n16.t)("\u6574\u7406\u671F\u95F4\u53D1\u8A00\u4EBA\u53C8\u88AB\u6539\u8FC7\uFF0C\u8FD9\u6B21\u6574\u7406\u4F5C\u5E9F\uFF0C\u8BF7\u518D\u70B9\u4E00\u6B21\u300CAI \u91CD\u65B0\u6574\u7406\u300D"));
           const topicOf = new Map(org.segments.map((x) => [x.id, x.topicId]));
           for (const seg of mm.segments) seg.topicId = topicOf.get(seg.id);
           const ids = new Set(mm.segments.map((x) => x.id));
           mm.topics = org.topics.map((t) => ({ ...t, segmentIds: t.segmentIds.filter((id) => ids.has(id)) })).filter((t) => t.segmentIds.length);
           mm.decisions = org.decisions.map((d) => ({ ...d, segmentIds: d.segmentIds.filter((id) => ids.has(id)) }));
           mm.summaryLines = org.summaryLines.slice(0, 3);
-          replaceSpeakerLabels(mm, (id) => activePerson(st.org, id)?.name);
+          replaceSpeakerLabels(mm, (id) => st.org.people.find((x) => x.id === id)?.name);
+          mm.minutesStale = void 0;
+          mm.minutesHandEdited = void 0;
           return mm;
         });
         this.changed("meeting", m.id);
@@ -13945,27 +15902,79 @@ var MeetingMgmtService = class {
     },
     "meeting.confirm": (c, p) => {
       const me = this.me(c);
+      const rev = p.rev === void 0 || p.rev === null || p.rev === "" ? void 0 : Number(p.rev);
       const r = this.store.update((st) => {
         const m = this.findMeeting(st, p.id);
         const pj = this.findProject(st, m.projectId);
         assertProjectNotArchived(pj);
-        const out = confirmSpeech(m, me.id, c.now);
+        const out = confirmSpeech(m, me.id, c.now, rev);
+        for (const n of st.notices) {
+          if (n.to === me.id && !n.read && (n.type === "speech_confirm" || n.type === "speech_remind") && n.link.kind === "meeting" && n.link.id === m.id) n.read = true;
+        }
         return { m, all: out.allConfirmed, projectName: pj.name };
       });
       if (r.all) this.notifyReview(r.m, r.projectName, c.now);
       this.changed("meeting", r.m.id);
+      this.changed("notice");
       if (this.s().voiceprints.find((v) => v.personId === me.id)?.autoLearn) void this.track(this.learnVoiceprint(r.m.id, me.id));
       return this.forOrigin(r.m, c.origin);
     },
-    /** 本人开 / 关「用确认过的会议补充声纹」（采集同意里已包含，默认开）；关掉时已补的样本一起删，之后重录也保持关 */
+    /** 已离职的发言人确认不了：主持人代确认（p.mode = 'confirm'）或跳过（'skip'），记下是谁操作的 */
+    "meeting.confirm.proxy": (c, p) => {
+      const me = this.me(c);
+      const personId = str2(p.personId);
+      const mode = p.mode === "skip" ? "skip" : p.mode === "confirm" ? "confirm" : p.mode;
+      const r = this.store.update((st) => {
+        const m = this.findMeeting(st, p.id);
+        const pj = this.findProject(st, m.projectId);
+        this.assertMeetingWritable(pj);
+        const out = proxyConfirm(m, me.id, personId, mode, str2(p.note, 200), c.now, !activePerson(st.org, personId));
+        return { m, all: out.allConfirmed, projectName: pj.name };
+      });
+      if (r.all) this.notifyReview(r.m, r.projectName, c.now);
+      this.changed("meeting", r.m.id);
+      return this.forOrigin(r.m, c.origin);
+    },
+    /** 取消正在处理 / 排队的会议（主持人）：重新转写的恢复重转前的结果；第一次处理的标「已取消」，可重试或换文件 */
+    "meeting.process.cancel": (c, p) => {
+      const me = this.me(c);
+      const id = str2(p.id);
+      const m = this.store.update((st) => {
+        const mm = this.findMeeting(st, id);
+        assertProjectNotArchived(this.findProject(st, mm.projectId));
+        cancelProcessing(mm, me.id, c.now);
+        return mm;
+      });
+      const ctrl = this.jobs.get(id);
+      if (ctrl) {
+        try {
+          ctrl.abort();
+        } catch {
+        }
+        this.jobs.delete(id);
+      }
+      const qi = this.queue.indexOf(id);
+      if (qi >= 0) this.queue.splice(qi, 1);
+      this.emit({ type: "process", meetingId: id, stage: m.process?.stage || "extract", progress: 0, text: (0, import_i18n16.t)("\u5DF2\u53D6\u6D88\u5904\u7406") });
+      this.changed("meeting", id);
+      return this.forOrigin(m, c.origin);
+    },
+    /**
+     * 开 / 关「用确认过的会议补充声纹」（采集同意里已包含，默认开）；关掉时已补的样本一起删，之后重录也保持关。
+     * 本人能开能关；管理员只能替别人关（p.personId），不能替别人开。
+     */
     "voiceprint.autoLearn.set": (c, p) => {
       const me = this.me(c);
       const on = p.enabled === true;
-      const v = this.s().voiceprints.find((x) => x.personId === me.id);
-      if (!v) throw new Error((0, import_i18n16.t)("\u8FD8\u6CA1\u6709\u91C7\u96C6\u4F60\u7684\u58F0\u7EB9\uFF0C\u8BF7\u5148\u91C7\u96C6"));
+      const personId = str2(p.personId) || me.id;
+      const self = personId === me.id;
+      if (!self && !this.isAdmin(me.id)) throw new Error((0, import_i18n16.t)("\u53EA\u80FD\u8BBE\u7F6E\u672C\u4EBA\u7684\u58F0\u7EB9"));
+      if (!self && on) throw new Error((0, import_i18n16.t)("\u4F1A\u8BAE\u8865\u5145\u58F0\u7EB9\u53EA\u80FD\u7531\u672C\u4EBA\u5F00\u542F"));
+      const v = this.s().voiceprints.find((x) => x.personId === personId);
+      if (!v) throw new Error(self ? (0, import_i18n16.t)("\u8FD8\u6CA1\u6709\u91C7\u96C6\u4F60\u7684\u58F0\u7EB9\uFF0C\u8BF7\u5148\u91C7\u96C6") : (0, import_i18n16.t)("\u8FD9\u4E2A\u4EBA\u8FD8\u6CA1\u6709\u91C7\u96C6\u58F0\u7EB9"));
       const now = this.nowFn();
       this.store.update((st) => {
-        const x = st.voiceprints.find((y) => y.personId === me.id);
+        const x = st.voiceprints.find((y) => y.personId === personId);
         if (!x) return;
         if (on) {
           x.autoLearn = true;
@@ -13978,6 +15987,23 @@ var MeetingMgmtService = class {
       });
       this.changed("org");
       return { autoLearn: on };
+    },
+    /** 删会议补充样本（本人或管理员）：p.meetingId 只删那一场的，不给就全删；补充开关不变 */
+    "voiceprint.samples.clear": (c, p) => {
+      const me = this.me(c);
+      const personId = str2(p.personId) || me.id;
+      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n16.t)("\u53EA\u80FD\u5220\u9664\u672C\u4EBA\u7684\u58F0\u7EB9\u6837\u672C"));
+      const meetingId = str2(p.meetingId);
+      const removed = this.store.update((st) => {
+        const x = st.voiceprints.find((y) => y.personId === personId);
+        if (!x) return 0;
+        const before = (x.extra || []).length;
+        if (meetingId) this.dropSample(x, meetingId);
+        else delete x.extra;
+        return before - (x.extra || []).length;
+      });
+      this.changed("org");
+      return { removed };
     },
     "meeting.review.return": (c, p) => {
       const me = this.me(c);
@@ -14518,21 +16544,29 @@ var MeetingMgmtService = class {
       } catch {
       }
       const s = this.s();
-      const people = this.isAdmin(me.id) ? s.org.people.filter((x) => !x.left) : [me];
+      const people = this.isAdmin(me.id) ? [...s.org.people.filter((x) => !x.left), ...s.org.people.filter((x) => x.left && s.voiceprints.some((v) => v.personId === x.id))] : [me];
+      const nameOf = (id) => id ? s.org.people.find((x) => x.id === id)?.name || (0, import_i18n16.t)("\u672A\u77E5\u4EBA\u5458") : "";
       return people.map((person) => {
         const v = s.voiceprints.find((x) => x.personId === person.id);
         return {
           person,
           deptName: deptName(s.org, person.deptId),
           status: v ? "collected" : "missing",
+          ...person.left ? { left: true } : {},
           ...v ? {
             consentAt: v.consentAt,
             enrolledAt: v.enrolledAt,
             sampleSeconds: v.sampleSeconds,
-            // 声纹向量本身不出主进程；只给界面看：是不是新模型的、会议补充开没开、补了几条
+            // 授权人 / 采集人（管理员代采时两者不同）、采集录音质量
+            consentBy: v.consentBy || person.id,
+            consentByName: nameOf(v.consentBy || person.id),
+            ...v.collectedBy ? { collectedBy: v.collectedBy, collectedByName: nameOf(v.collectedBy) } : {},
+            ...v.quality ? { quality: v.quality } : {},
+            // 声纹向量本身不出主进程；只给界面看：是不是新模型的、会议补充开没开、补了几条（来自哪几场会议）
             newModel: !!(v.vector2 && v.vector2.length),
             autoLearn: !!v.autoLearn,
             extraCount: (v.extra || []).length,
+            samples: (v.extra || []).map((x) => ({ meetingId: x.meetingId, meetingTitle: s.meetings.find((mm) => mm.id === x.meetingId)?.title || "", at: x.at, seconds: x.seconds })),
             // 本机装了更准的 ERes2NetV2，但这份声纹是旧模型采的：建议本人重录一次（不然整场会议只能用旧模型认人）
             needsUpdate: speaker2 && !(v.vector2 && v.vector2.length)
           } : {}
@@ -14554,6 +16588,14 @@ var MeetingMgmtService = class {
         if (!r.ok) throw new Error(r.reason || (0, import_i18n16.t)("\u5F55\u97F3\u8D28\u91CF\u4E0D\u5408\u683C\uFF0C\u8BF7\u91CD\u5F55"));
         const now = this.nowFn();
         this.store.update((st) => {
+          const clash = enrollConflict({ vector: r.vector, vector2: r.vector2 }, st.voiceprints.filter((v) => v.personId !== personId));
+          if (clash) {
+            throw new Error((0, import_i18n16.t)("\u8FD9\u6BB5\u5F55\u97F3\u548C{p0}\u5DF2\u6709\u7684\u58F0\u7EB9\u51E0\u4E4E\u4E00\u6837\uFF08\u76F8\u4F3C\u5EA6 {p1}\uFF09\uFF0C\u5F88\u53EF\u80FD\u5F55\u6210\u4E86\u522B\u4EBA\u7684\u58F0\u97F3\u3002\u8BF7\u786E\u8BA4\u662F{p2}\u672C\u4EBA\u5728\u8BF4\u8BDD\u540E\u91CD\u5F55", {
+              p0: personName(st.org, clash.personId),
+              p1: clash.score.toFixed(2),
+              p2: personName(st.org, personId)
+            }));
+          }
           const prev = st.voiceprints.find((v) => v.personId === personId);
           const self = personId === me.id;
           const autoLearn = self && typeof p.autoLearn === "boolean" ? p.autoLearn : prev?.autoLearn !== false;
@@ -14565,6 +16607,10 @@ var MeetingMgmtService = class {
             vector: r.vector,
             ...r.vector2 ? { vector2: r.vector2 } : {},
             sampleSeconds: r.seconds,
+            // 授权人是声纹的主人本人（管理员代采时表示管理员已取得本人同意）；采集人是点提交的人
+            consentBy: personId,
+            collectedBy: me.id,
+            ...r.quality ? { quality: r.quality } : {},
             ...autoLearn ? { autoLearn: true, autoLearnAt: prev?.autoLearn ? prev.autoLearnAt ?? now : now, ...prev?.extra?.length ? { extra: prev.extra } : {} } : { autoLearn: false }
           });
         });
@@ -14684,14 +16730,14 @@ var MeetingMgmtService = class {
     // ── 演示数据 ──
     "demo.load": (c) => {
       if (this.hasActiveAdmin()) this.requireAdmin(c, (0, import_i18n16.t)("\u8F7D\u5165\u6F14\u793A\u6570\u636E"));
-      for (const j of this.jobs.values()) j.abort();
+      this.abortAllJobs();
       this.loadDemo(c.now, c.actorId);
       this.changed("all");
       return { ok: true };
     },
     "demo.clear": (c) => {
       this.requireAdmin(c, (0, import_i18n16.t)("\u6E05\u7A7A\u6F14\u793A\u6570\u636E"));
-      for (const j of this.jobs.values()) j.abort();
+      this.abortAllJobs();
       const ids = this.s().meetings.map((m) => m.id);
       this.store.update((st) => {
         st.projects = [];
@@ -14699,6 +16745,7 @@ var MeetingMgmtService = class {
         st.tasks = [];
         st.notices = [];
         st.demoLoaded = false;
+        for (const v of st.voiceprints) for (const id of ids) this.dropSample(v, id);
       });
       for (const id of ids) this.store.removeMeetingFiles(id);
       this.changed("all");
@@ -14787,6 +16834,63 @@ var MeetingMgmtService = class {
       this.logger?.warn?.("meeting-mgmt", "mobile server resume failed", { error: e?.message });
     }
   }
+  /**
+   * 能当发言人的员工：在职的人；已离职的只在他本来就是本场参会人 / 发言人时可以（会议开时他还在，之后由主持人代确认）。
+   */
+  speakerCandidate(st, m, personId) {
+    const p = st.org.people.find((x) => x.id === personId);
+    if (p && !p.left) return p.id;
+    if (p && (m.attendeeIds.includes(p.id) || m.speakers.some((x) => x.personId === p.id))) return p.id;
+    return requireActivePerson(st.org, personId, (0, import_i18n16.t)("\u53D1\u8A00\u4EBA")).id;
+  }
+  /** 这场会议的「这段不是我」都处理完了：主持人那几条通知算已处理 */
+  settleDisputeNotices(st, m) {
+    if (disputedSegments(m).length) return;
+    for (const n of st.notices) if (n.to === m.hostId && !n.read && n.type === "speech_dispute" && n.link.kind === "meeting" && n.link.id === m.id) n.read = true;
+  }
+  /** 删掉某个人从某场会议补进来的声纹样本 */
+  dropSample(v, meetingId) {
+    if (!v.extra?.length) return;
+    const next = v.extra.filter((x) => x.meetingId !== meetingId);
+    if (next.length === v.extra.length) return;
+    if (next.length) v.extra = next;
+    else delete v.extra;
+  }
+  /**
+   * 改发言人的公共部分（指认 / 标外部或杂音 / 逐段改 / 认定「就是他」）：
+   *   - 识别编号换人名；整组换人且旧的人这场已经没有发言时，纪要里流水线写进去的旧称呼换成新称呼（稳妥时）；
+   *   - 发言被改走的人：这场会议补进他声纹的样本作废；
+   *   - 新进入未确认的人收到通知（主持人连着改很多段只发一条）。
+   */
+  speakerEdit(c, meetingId, fn) {
+    const r = this.store.update((st) => {
+      const m = this.findMeeting(st, meetingId);
+      const pj = this.findProject(st, m.projectId);
+      this.assertMeetingWritable(pj);
+      const prev = m.status;
+      const ch = fn(m, st);
+      ensureMembers(pj, speakerPersonIds(m));
+      const nameOf = (id) => st.org.people.find((x) => x.id === id)?.name;
+      replaceSpeakerLabels(m, nameOf);
+      const fromName = ch.from.externalName || (ch.from.personId ? nameOf(ch.from.personId) : "") || "";
+      const toName = ch.to.externalName || (ch.to.personId ? nameOf(ch.to.personId) : "") || "";
+      const fromGone = ch.from.personId ? ch.lost.includes(ch.from.personId) : !!ch.from.externalName && !m.speakers.some((x) => x.kind === "external" && x.externalName === ch.from.externalName);
+      if (fromName && toName && fromGone) {
+        const others = [...st.org.people.map((x) => x.name), ...m.speakers.map((x) => x.externalName || "")].filter(Boolean);
+        renameInMinutes(m, fromName, toName, others);
+      }
+      if (ch.from.personId && ch.from.personId !== ch.to.personId) {
+        const v = st.voiceprints.find((x) => x.personId === ch.from.personId);
+        if (v) this.dropSample(v, m.id);
+      }
+      this.settleDisputeNotices(st, m);
+      return { m, prev, pending: ch.pending, projectName: pj.name };
+    });
+    if (r.pending.length || r.m.status !== r.prev) this.afterSpeakersSettled(r.m, r.pending, r.projectName, c.now, true);
+    this.changed("meeting", r.m.id);
+    this.changed("org");
+    return this.forOrigin(r.m, c.origin);
+  }
   /** 任务类动作的公共部分：项目未归档 → 改任务 → 刷新 */
   taskAction(c, id, fn) {
     const me = this.me(c);
@@ -14815,6 +16919,8 @@ var MeetingMgmtService = class {
     const paths = strArr(rawPaths);
     if (!paths.length) throw new Error((0, import_i18n16.t)("\u8BF7\u9009\u62E9\u8981\u4E0A\u4F20\u7684\u4F1A\u8BAE\u6587\u4EF6"));
     if (paths.length > 20) throw new Error((0, import_i18n16.t)("\u4E00\u6B21\u6700\u591A\u4E0A\u4F20 20 \u4E2A\u6587\u4EF6"));
+    const silk = paths.find((x) => UNSUPPORTED_EXT.has((0, import_node_path4.extname)(x).slice(1).toLowerCase()));
+    if (silk) throw new Error((0, import_i18n16.t)("\u300C{p0}\u300D\u662F\u5FAE\u4FE1\u8BED\u97F3\u7684 SILK \u683C\u5F0F\uFF0C\u8F6C\u5199\u7EC4\u4EF6\u89E3\u4E0D\u5F00\u3002\u8BF7\u5148\u8F6C\u6210 mp3 / m4a / wav \u518D\u4E0A\u4F20", { p0: (0, import_node_path4.basename)(silk) }));
     const uploads = this.store.uploadsDir();
     for (const src of paths) {
       if (!(0, import_node_fs4.existsSync)(src) || !(0, import_node_fs4.statSync)(src).isFile()) throw new Error((0, import_i18n16.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: (0, import_node_path4.basename)(src) }));
@@ -14887,11 +16993,73 @@ var MeetingMgmtService = class {
     this.startPipeline(id);
     return this.forOrigin(out, c.origin);
   }
-  /** 异步跑流水线；进度经 process 事件推，阶段变化 / 日志落盘 */
+  /** 停掉全部处理（正在跑的发中止信号，排队的直接丢掉） */
+  abortAllJobs() {
+    for (const c of this.jobs.values()) {
+      try {
+        c.abort();
+      } catch {
+      }
+    }
+    for (const id of this.queue) this.jobs.delete(id);
+    this.queue.length = 0;
+  }
+  /**
+   * 排进处理队列：同一时间只跑一场（转写 + 声纹吃满 CPU / 内存，几场一起跑谁都慢、还容易把内存撑爆）。
+   * 前面有在跑的就标「排队中」，轮到了自动开始。
+   */
   startPipeline(meetingId) {
+    const old = this.jobs.get(meetingId);
+    if (old && this.queue.includes(meetingId)) return;
     const ctrl = new AbortController();
     this.jobs.set(meetingId, ctrl);
-    const job = (async () => {
+    this.queue.push(meetingId);
+    if (this.runningId) this.markQueued(meetingId, true);
+    this.pump();
+  }
+  /** 没有在跑的就从队头取下一场开始 */
+  pump() {
+    if (this.runningId || this.stopped) return;
+    while (this.queue.length) {
+      const id = this.queue.shift();
+      const ctrl = this.jobs.get(id);
+      if (!ctrl || ctrl.signal.aborted) {
+        if (ctrl) this.jobs.delete(id);
+        continue;
+      }
+      const m = this.s().meetings.find((x) => x.id === id);
+      if (!m || m.status !== "processing") {
+        this.jobs.delete(id);
+        continue;
+      }
+      this.runningId = id;
+      if (m.process?.queued) this.markQueued(id, false);
+      const job = this.runPipelineJob(id, ctrl).finally(() => {
+        if (this.runningId === id) this.runningId = null;
+        this.pump();
+      });
+      this.track(job);
+      return;
+    }
+  }
+  markQueued(meetingId, on) {
+    const ahead = this.queue.indexOf(meetingId) + (this.runningId && this.runningId !== meetingId ? 1 : 0);
+    try {
+      this.store.update((st) => {
+        const mm = st.meetings.find((x) => x.id === meetingId);
+        if (!mm || mm.status !== "processing" || !mm.process) return;
+        mm.process.queued = on || void 0;
+        const text = on ? (0, import_i18n16.t)("\u6392\u961F\u4E2D\uFF1A\u524D\u9762\u8FD8\u6709 {n} \u573A\u4F1A\u8BAE\u5728\u5904\u7406\uFF0C\u8F6E\u5230\u4E86\u81EA\u52A8\u5F00\u59CB", { n: Math.max(1, ahead) }) : (0, import_i18n16.t)("\u8F6E\u5230\u8FD9\u573A\u4F1A\u8BAE\uFF0C\u5F00\u59CB\u5904\u7406");
+        mm.process.log = [...mm.process.log, { at: this.nowFn(), text }].slice(-200);
+        if (!on) mm.process.startedAt = this.nowFn();
+      });
+    } catch {
+    }
+    this.changed("meeting", meetingId);
+  }
+  /** 跑一场会议的流水线；进度经 process 事件推，阶段变化 / 日志落盘 */
+  async runPipelineJob(meetingId, ctrl) {
+    {
       const s = this.s();
       const m = this.findMeeting(s, meetingId);
       const attendees = s.org.people.filter((x) => m.attendeeIds.includes(x.id));
@@ -14942,7 +17110,7 @@ var MeetingMgmtService = class {
           if (ctrl.signal.aborted || s.settings.ai.asr !== "local" || this.modelDownloadRunning) throw firstErr;
           const firstMsg = firstErr?.message || "";
           const firstDetail = typeof firstErr?.detail === "string" ? firstErr.detail.trim() : "";
-          const repairMode = classifyLocalAsrRepair(`${firstMsg}
+          const repairMode = repairModeFor(firstErr, `${firstMsg}
 ${firstDetail}`);
           if (!repairMode) throw firstErr;
           this.warn("local asr auto-repair triggered", { meetingId, mode: repairMode, error: firstMsg });
@@ -14959,7 +17127,7 @@ ${firstDetail}`);
         const out = this.store.update((st) => {
           const mm = this.findMeeting(st, meetingId);
           const pj = this.findProject(st, mm.projectId);
-          const res = applyPipelineResult(mm, r, now);
+          const res = applyPipelineResult(mm, r, now, { threshold: s.settings.ai.voiceprintThreshold });
           ensureMembers(pj, mm.attendeeIds);
           return { m: mm, pending: res.pending, projectName: pj.name };
         });
@@ -14981,8 +17149,7 @@ ${firstDetail}`);
         if (this.jobs.get(meetingId) === ctrl) this.jobs.delete(meetingId);
         this.changed("meeting", meetingId);
       }
-    })();
-    this.track(job);
+    }
   }
   /** 本地转写因运行组件缺失或模型文件损坏失败时自动修复一次（原生崩溃先验 SHA-256，完整则不盲目重下）。 */
   async repairLocalAsr(mode, pref, onStage, signal) {
@@ -15050,8 +17217,11 @@ ${firstDetail}`);
       if (this.modelDownload.queue.length && !this.stopped) void this.track(this.runModelDownloadQueue());
     }
   }
-  /** 发言人识别 / 指认之后：通知新进入未确认的人；没有发言人要确认就直接通知主持人终审 */
-  afterSpeakersSettled(m, pending, projectName, now) {
+  /**
+   * 发言人识别 / 指认之后：通知新进入未确认的人；没有发言人要确认就直接通知主持人终审。
+   * coalesce：主持人改发言人引起的（连着改很多段时同一个人只收一条）
+   */
+  afterSpeakersSettled(m, pending, projectName, now, coalesce = false) {
     if (m.status === "pending_confirm" && pending.length) {
       this.notify(pending.map((to) => ({
         to,
@@ -15059,7 +17229,7 @@ ${firstDetail}`);
         title: (0, import_i18n16.t)("\u53D1\u8A00\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: m.title }),
         summary: (0, import_i18n16.t)("\u8BF7\u6838\u5BF9\u5E76\u786E\u8BA4\u4F60\u5728\u4F1A\u4E0A\u7684\u53D1\u8A00\uFF08{p0}\uFF09", { p0: projectName }),
         link: { kind: "meeting", id: m.id }
-      })), now);
+      })), now, { coalesce });
     } else if (m.status === "pending_review") {
       this.notifyReview(m, projectName, now);
     }
@@ -15126,9 +17296,10 @@ ${firstDetail}`);
     const m = s.meetings.find((x) => x.id === meetingId);
     const vp = s.voiceprints.find((x) => x.personId === personId);
     if (!m || !vp?.autoLearn || !m.files.some((f) => f.kind === "audio" || f.kind === "video")) return;
-    const labels = new Set(m.speakers.filter((x) => x.personId === personId).map((x) => x.label));
-    const ranges = m.segments.filter((x) => labels.has(x.speakerLabel)).map((x) => ({ start: x.start, end: x.end }));
+    const threshold = m.voiceprintThreshold ?? s.settings.ai.voiceprintThreshold;
+    const ranges = learnableRanges(m, personId, threshold);
     if (!ranges.length) return;
+    const minSelf = Math.max(LEARN_MIN_SELF_SIM, threshold);
     let sample = null;
     try {
       sample = await this.ext.meetingVoiceSample(this.store.filesDir(meetingId), ranges);
@@ -15142,7 +17313,7 @@ ${firstDetail}`);
     const mine = sample[space];
     const self = cosineSim(mine, vp[space]);
     const others = this.s().voiceprints.filter((x) => x.personId !== personId && x[space]?.length).map((x) => cosineSim(mine, x[space]));
-    if (self < LEARN_MIN_SELF_SIM || others.some((o) => o >= self)) {
+    if (self < minSelf || others.some((o) => o >= self)) {
       this.logger?.info?.("meeting-mgmt", "voiceprint sample skipped", { meetingId, personId, self: Math.round(self * 100) / 100, maxOther: others.length ? Math.round(Math.max(...others) * 100) / 100 : null });
       return;
     }
@@ -15150,6 +17321,8 @@ ${firstDetail}`);
     this.store.update((st) => {
       const x = st.voiceprints.find((y) => y.personId === personId);
       if (!x?.autoLearn) return;
+      const mm = st.meetings.find((y) => y.id === meetingId);
+      if (!mm || JSON.stringify(learnableRanges(mm, personId, threshold)) !== JSON.stringify(ranges)) return;
       const item = { meetingId, at, seconds: sample.seconds, ...sample.vector ? { vector: sample.vector } : {}, ...sample.vector2 ? { vector2: sample.vector2 } : {} };
       x.extra = [item, ...(x.extra || []).filter((e) => e.meetingId !== meetingId)].slice(0, MM_VOICEPRINT_MAX_EXTRA);
     });
@@ -15376,10 +17549,22 @@ ${firstDetail}`);
     throw new Error((0, import_i18n16.t)("\u8FD9\u573A\u4F1A\u8BAE\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u5F55\u97F3\uFF08\u6587\u5B57\u8BB0\u5F55\u5BFC\u5165\u7684\u4F1A\u8BAE\u6CA1\u6709\u5F55\u97F3\u6587\u4EF6\uFF09"));
   }
 };
+function speakersSig(m) {
+  const slots = m.speakers.map((x) => `${x.label}=${x.kind || ""}:${x.personId || ""}:${x.externalName || ""}`).sort().join("|");
+  const segs = m.segments.map((x) => `${x.id}>${x.speakerLabel}`).join("|");
+  return `${slots}#${segs}`;
+}
 var NON_REPAIRABLE_ASR_RE = /DLL load failed|vcruntime|msvcp|api-ms-win|0xc0000135|0xc0000139|0xc000007b|找不到指定的模块|无法定位程序输入点|numpy unavailable|out of memory|bad_alloc|MemoryError|Cannot allocate memory|paging file is too small|页面文件太小|SIGKILL|SIGILL|0xc000001d|EACCES|EPERM|ENOENT/i;
 var MISSING_RUNTIME_RE = /No module named '(sherpa_onnx|faster_whisper|ctranslate2)'/;
 var BROKEN_MODEL_RE = /model file missing or empty|FileNotFoundError|InvalidProtobuf|failed to open|unable to open|本地语音识别模型未下载/i;
 var NATIVE_CRASH_RE = /0xC0000005|0xC0000409|0xC00000FD|语音模型加载异常退出/i;
+var MEETING_MODEL_MISSING2 = "MM_MODEL_MISSING";
+function repairModeFor(err, errText) {
+  if (isMeetingWorkerError(err)) return localAsrRepairMode(err);
+  const code = err?.code;
+  if (typeof code === "string" && code === MEETING_MODEL_MISSING2) return "redownload";
+  return classifyLocalAsrRepair(errText);
+}
 function classifyLocalAsrRepair(errText) {
   if (!errText || NON_REPAIRABLE_ASR_RE.test(errText)) return null;
   if (MISSING_RUNTIME_RE.test(errText)) return "runtime";
@@ -15443,7 +17628,7 @@ function applySettingsPatch(st, patch) {
   }
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/llm.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/llm.ts
 var import_councilChatRouter = require("host:apps/desktop-shell/src/main/services/councilChatRouter.ts");
 var import_llmReply = require("host:apps/desktop-shell/src/main/services/bidWriter/llmReply.ts");
 var MM_LLM_DEFAULT_TIMEOUT_MS = 12e4;
@@ -15498,9 +17683,54 @@ function createMeetingLlm(deps, opts = {}) {
   };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
 init_runtime();
 var VOICE_EXTENSIONS = ["wav", "mp3", "m4a", "aac", "amr", "flac", "ogg", "opus", "webm", "caf", "aiff", "wma"];
+async function installMeetingModel(id, onProgress, signal, opts, d) {
+  const force = !!opts?.force;
+  if (force && d.unload) {
+    try {
+      await d.unload(id);
+    } catch {
+    }
+    if (signal.aborted) return { ok: false, error: (0, import_i18n17.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
+  }
+  const download = d.download ?? ((mid, o) => downloadMeetingModelFromCdn(mid, o));
+  const cdn = await download(id, { signal, force, onProgress: (p) => onProgress({ percent: p.percent, line: p.line }) });
+  if (signal.aborted) return { ok: false, error: !cdn.ok ? cdn.error : (0, import_i18n17.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
+  if (!cdn.ok && cdn.code === "disk_full") return { ok: false, error: cdn.error };
+  let quarantined = null;
+  if (!cdn.ok) {
+    d.logger?.warn?.("meeting-mgmt", "cdn model download failed, falling back to pyPluginInstaller", { id, error: cdn.error, code: cdn.code });
+    if (force && d.installer) {
+      try {
+        quarantined = await (d.quarantine ?? quarantineCorruptMeetingModelFiles)(id);
+        if (quarantined.moved.length) onProgress({ percent: null, line: (0, import_i18n17.t)("\u5DF2\u628A\u6821\u9A8C\u4E0D\u901A\u8FC7\u7684 {p0} \u4E2A\u6A21\u578B\u6587\u4EF6\u6682\u65F6\u79FB\u5F00\uFF0C\u6B63\u5728\u4ECE\u5907\u7528\u901A\u9053\u91CD\u65B0\u4E0B\u8F7D\u2026", { p0: quarantined.moved.length }) });
+      } catch {
+        quarantined = null;
+      }
+    }
+  }
+  if (!d.installer) return cdn.ok ? { ok: true } : { ok: false, error: cdn.error };
+  onProgress({
+    percent: cdn.ok ? 99 : null,
+    line: cdn.ok ? (0, import_i18n17.t)("\u6A21\u578B\u5DF2\u4E0B\u8F7D\uFF0C\u6B63\u5728\u6838\u5BF9\u8FD0\u884C\u7EC4\u4EF6\u2026") : (0, import_i18n17.t)("\u6B63\u5728\u5207\u6362\u5907\u7528\u901A\u9053\u4E0B\u8F7D\u2026")
+  });
+  let r;
+  try {
+    r = await d.installer.install(id, (p) => {
+      if (p?.line) onProgress({ percent: typeof p.percent === "number" ? p.percent : null, line: String(p.line).slice(0, 200) });
+    });
+  } catch (e) {
+    r = { ok: false, error: String(e?.message || e) };
+  }
+  if (!r?.ok) {
+    quarantined?.restore();
+    return { ok: false, error: r?.error || (cdn.ok ? (0, import_i18n17.t)("\u8FD0\u884C\u7EC4\u4EF6\u5B89\u88C5\u5931\u8D25") : cdn.error) };
+  }
+  quarantined?.discard();
+  return { ok: true };
+}
 function registerMeetingMgmtHandlers(deps) {
   const logger = deps.logger;
   const win = () => deps.getMainWindow?.() ?? null;
@@ -15523,47 +17753,14 @@ function registerMeetingMgmtHandlers(deps) {
     emit,
     logger,
     ext: {
-      installModel: async (id, onProgress, signal, opts) => {
-        const installer = deps.pyPluginInstaller;
-        if (opts?.force) {
-          try {
-            const { unloadLocalAsrModel } = await Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/localAsr.ts"), 1));
-            await unloadLocalAsrModel(id);
-          } catch {
-          }
-          if (signal.aborted) return { ok: false, error: (0, import_i18n17.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
+      installModel: (id, onProgress, signal, opts) => installMeetingModel(id, onProgress, signal, opts, {
+        installer: deps.pyPluginInstaller ?? null,
+        logger,
+        unload: async (mid) => {
+          const { unloadLocalAsrModel } = await Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/localAsr.ts"), 1));
+          await unloadLocalAsrModel(mid);
         }
-        const cdn = await downloadMeetingModelFromCdn(id, {
-          signal,
-          force: !!opts?.force,
-          onProgress: (p) => onProgress({ percent: p.percent, line: p.line })
-        });
-        if (signal.aborted) return { ok: false, error: !cdn.ok ? cdn.error : (0, import_i18n17.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
-        if (!cdn.ok) {
-          logger?.warn?.("meeting-mgmt", "cdn model download failed, falling back to pyPluginInstaller", { id, error: cdn.error });
-          if (opts?.force && installer) {
-            onProgress({ percent: 0, line: (0, import_i18n17.t)("\u6B63\u5728\u6E05\u7406\u65E7\u7684\u6A21\u578B\u6587\u4EF6\u2026") });
-            const { unloadLocalAsrModel } = await Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/localAsr.ts"), 1));
-            const rm = await installer.remove(id, unloadLocalAsrModel);
-            if (!rm.ok) {
-              logger?.warn?.("meeting-mgmt", "force reinstall remove failed, continuing fallback", { id, error: rm.error });
-            }
-            if (signal.aborted) return { ok: false, error: (0, import_i18n17.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
-          }
-        }
-        if (installer) {
-          onProgress({
-            percent: cdn.ok ? 99 : null,
-            line: cdn.ok ? (0, import_i18n17.t)("\u6A21\u578B\u5DF2\u4E0B\u8F7D\uFF0C\u6B63\u5728\u6838\u5BF9\u8FD0\u884C\u7EC4\u4EF6\u2026") : (0, import_i18n17.t)("\u6B63\u5728\u5207\u6362\u5907\u7528\u901A\u9053\u4E0B\u8F7D\u2026")
-          });
-          const r = await installer.install(id, (p) => {
-            if (p?.line) onProgress({ percent: typeof p.percent === "number" ? p.percent : null, line: String(p.line).slice(0, 200) });
-          });
-          if (!r?.ok) return { ok: false, error: r?.error || (cdn.ok ? (0, import_i18n17.t)("\u8FD0\u884C\u7EC4\u4EF6\u5B89\u88C5\u5931\u8D25") : cdn.error) };
-          return { ok: true };
-        }
-        return cdn.ok ? { ok: true } : { ok: false, error: cdn.error };
-      }
+      })
     }
   });
   service.startBackground();
@@ -15662,7 +17859,7 @@ function registerMeetingMgmtHandlers(deps) {
   };
 }
 
-// apps/desktop-shell/node_modules/.cache/solutions-build/workbench-meeting-mgmt/entry.main.ts
+// node_modules/.cache/solutions-build/workbench-meeting-mgmt/entry.main.ts
 var hostApi = 2;
 var registerFunction = "registerMeetingMgmtHandlers";
 var cleanup;

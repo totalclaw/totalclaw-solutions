@@ -19,21 +19,22 @@ import type {
   MmPlan, MmProcessStage, MmProject, MmProjectStatus, MmReport, MmSettings, MmTask, MmTaskStatus, MmTaskView, MmVoiceprint,
   MmDept, MmFileKind, MmHomeView, MmMeetingCard, MmMeetingDetail, MmPeople,
 } from '../../../shared/meetingMgmt/types';
-import { MM_VOICEPRINT_MAX_EXTRA, type MmVoiceprintSample } from '../../../shared/meetingMgmt/types';
+import { MM_VOICEPRINT_MAX_EXTRA, type MmVoiceprintQuality, type MmVoiceprintSample } from '../../../shared/meetingMgmt/types';
 import { MeetingMgmtStore, newId, type MmStoredState } from './store';
 import * as R from './rules';
 import * as T from './todos';
 import { DEMO_ADMIN_ID, DEMO_TRANSCRIPT, DEMO_TRANSCRIPT_NAME, buildDemoData, buildDemoOrg } from './demo';
 import type { MmLlm } from './llm';
 import * as pipeline from './pipeline/index';
-import { AUDIO_FILE, CLIP_DIR } from './pipeline/voiceprint';
+import { AUDIO_FILE, CLIP_DIR, enrollConflict } from './pipeline/voiceprint';
 import { cosineSim } from './pipeline/diarize';
+import { isMeetingWorkerError, localAsrRepairMode } from './pipeline/workerPool';
 import { WecomClient, diffOrg } from './wecom';
 import { cardSummary, noticeButtonText, noticeCard, noticeTypeLabel } from './notifier';
 import { WecomWebhook, buildGroupMessage, lanLinkNote, maskWebhookUrl, normalizeWebhookUrl, type GroupMessage } from './wecomWebhook';
 import { normalizeMobile, normalizeWecomUserId, parseOrgTable } from './orgImport';
 import { openSpreadsheetFile, readWorksheetData } from '../spreadsheetRead';
-import { ALLOWED_MEETING_MODEL_IDS, MEETING_ASR_IDS, SPEAKER_INSTALL_ID, detectHardware, downloadMeetingModelFromCdn, estimateMinPerHour, recommendAsr, verifyMeetingModelIntegrity, type HardwareInfo } from './setupCheck';
+import { ALLOWED_MEETING_MODEL_IDS, MEETING_ASR_IDS, OVERLAP_INSTALL_ID, SPEAKER_INSTALL_ID, detectHardware, downloadMeetingModelFromCdn, estimateMinPerHour, recommendAsr, verifyMeetingModelIntegrity, type HardwareInfo } from './setupCheck';
 import { CLOUD_ASR_PRESETS, cloudAsrPreset, cloudTranscribe, normalizeBaseUrl, silenceWav, type CloudAsrConfig, type CloudAsrResult } from './cloudAsr';
 import { dueReminders, startMeetingScheduler, type ReminderAction } from './scheduler';
 import { buildGroupUrl, buildMobileUrl, buildVoiceprintUrl, isLanOnlyUrl, startMeetingMobileServer } from './mobile/server';
@@ -84,7 +85,7 @@ export interface MmExternals {
   }>;
   generateWeeklyReport(i: { project: MmProject; meetings: MmMeeting[]; tasks: MmTask[]; org: MmOrg; from: number; to: number; llm: MmLlm }): Promise<MmReport>;
   generateProjectSummary(i: { project: MmProject; meetings: MmMeeting[]; tasks: MmTask[]; org: MmOrg; prompt?: string; llm: MmLlm }): Promise<MmReport>;
-  enrollVoiceprint(audioPath: string): Promise<{ ok: true; vector: number[]; vector2?: number[]; seconds: number } | { ok: false; reason: string }>;
+  enrollVoiceprint(audioPath: string): Promise<{ ok: true; vector: number[]; vector2?: number[]; seconds: number; quality?: MmVoiceprintQuality } | { ok: false; reason: string }>;
   /** 从会议录音里给某人算一份声纹样本（本人同意自动补充后，确认发言时用）；不够 10 秒等情况返回 null */
   meetingVoiceSample(workDir: string, ranges: Array<{ start: number; end: number }>): Promise<{ vector?: number[]; vector2?: number[]; seconds: number } | null>;
   exportSpeakerClip(i: { meeting: MmMeeting; label: string; workDir: string }): Promise<string | null>;
@@ -126,6 +127,8 @@ export interface RuntimeCheck {
   /** 声纹：CAM++ / ERes2NetV2（会议认人推荐后者）下载了没有 */
   speaker: boolean;
   speaker2?: boolean;
+  /** 两人同时说话检测模型（可选）下载了没有 */
+  overlap?: boolean;
   modelsDir: string;
 }
 
@@ -150,7 +153,7 @@ function defaultExternals(): MmExternals {
     checkRuntime: async () => {
       const { resolveMeetingRuntime } = await import('./pipeline/runtime');
       const rt = await resolveMeetingRuntime();
-      return { python: !!rt.python, ffmpeg: !!rt.ffmpeg, asrModel: rt.whisperModel, senseVoice: !!rt.senseVoiceDir, fireRed: !!rt.fireRedDir, speaker: !!rt.campp, speaker2: !!rt.campp2, modelsDir: rt.whisperModelsDir };
+      return { python: !!rt.python, ffmpeg: !!rt.ffmpeg, asrModel: rt.whisperModel, senseVoice: !!rt.senseVoiceDir, fireRed: !!rt.fireRedDir, speaker: !!rt.campp, speaker2: !!rt.campp2, overlap: !!rt.overlapModel, modelsDir: rt.whisperModelsDir };
     },
     detectHardware: (dir) => detectHardware(dir),
     cloudTranscribe: (cfg, wav) => cloudTranscribe(cfg, wav, { timeoutMs: 30_000 }),
@@ -169,7 +172,9 @@ function defaultExternals(): MmExternals {
 // ─── 常量 ─────────────────────────────────────────────────────────────
 
 /** 文件扩展名 → 类别（文档 1.6）；认不出的标 audio，交给流水线用 ffprobe 探测（有音轨就当音频处理） */
-const AUDIO_EXT = new Set(['mp3', 'm4a', 'wav', 'aac', 'amr', 'flac', 'ogg', 'oga', 'opus', 'wma', 'caf', 'aiff', 'aif', 'aifc', 'm4b', '3ga', 'spx', 'ape', 'ac3', 'mka', 'silk', 'slk']);
+const AUDIO_EXT = new Set(['mp3', 'm4a', 'wav', 'aac', 'amr', 'flac', 'ogg', 'oga', 'opus', 'wma', 'caf', 'aiff', 'aif', 'aifc', 'm4b', '3ga', 'spx', 'ape', 'ac3', 'mka']);
+/** 解不开的格式：微信语音的 SILK（ffmpeg 不带解码器），上传时直接说清楚，不要等处理失败 */
+const UNSUPPORTED_EXT = new Set(['silk', 'slk']);
 const VIDEO_EXT = new Set(['mp4', 'mov', 'mkv', 'avi', 'flv', 'wmv', 'webm', 'm4v', '3gp', '3g2', 'mpeg', 'mpg', 'ts', 'mts', 'm2ts', 'vob', 'rmvb', 'rm', 'asf', 'ogv']);
 const TRANSCRIPT_EXT = new Set(['txt', 'md', 'docx', 'srt', 'vtt', 'json']);
 
@@ -197,8 +202,13 @@ const MEETING_FILTER_PROCESSING: string[] = ['pending_upload', 'processing', 'fa
 const MEETING_FILTER_FINAL: string[] = ['finalized', 'ended', 'pending_owner', 'plan_confirm', 'dispatched'];
 const TASK_STATUSES: MmTaskStatus[] = ['to_accept', 'not_started', 'in_progress', 'done', 'cancelled'];
 const MAX_CLIP_BYTES = 30 * 1024 * 1024;
-/** 会议补充声纹样本：和本人注册声纹至少这么像才补（换了麦克风 / 房间的同一个人一般还有 0.4 以上） */
-const LEARN_MIN_SELF_SIM = 0.35;
+/**
+ * 会议补充声纹样本：和本人注册声纹至少这么像才补。不低于认人门槛（默认 0.55）——
+ * 之前的 0.35 比「同一间会议室里不同人之间」最高的 0.53 还低，起不到把关作用。
+ */
+const LEARN_MIN_SELF_SIM = 0.55;
+/** 同一个人、同一场会议、同一类通知：这么短时间内的几次改动只发一条（主持人连着改几十段不刷屏） */
+export const MM_NOTICE_COALESCE_MS = 10 * 60_000;
 /** 逐段播放最长放几秒（16k 单声道 3 分钟约 5.8MB） */
 const SEGMENT_AUDIO_MAX_SEC = 180;
 
@@ -231,6 +241,9 @@ export class MeetingMgmtService {
 
   private initializedRoot = '';
   private readonly jobs = new Map<string, AbortController>();
+  /** 处理排队：同一时间只跑一场会议的流水线（转写 + 声纹很吃 CPU / 内存），其余按先后排队 */
+  private readonly queue: string[] = [];
+  private runningId: string | null = null;
   private readonly planJobs = new Set<string>();
   private readonly summaryJobs = new Set<string>();
   private readonly reorganizing = new Set<string>();
@@ -267,7 +280,9 @@ export class MeetingMgmtService {
     this.stopped = true;
     try { this.stopScheduler?.(); } catch { /* ignore */ }
     this.stopScheduler = null;
-    for (const c of this.jobs.values()) { try { c.abort(); } catch { /* ignore */ } }
+    this.abortAllJobs();
+    // 停掉后再用（工作台重新打开）：重新做一遍启动检查，被打断 / 排队中的会议按「处理被中断」处理（重转的恢复原结果），不会一直卡在处理中
+    this.initializedRoot = '';
     try { this.modelDownloadAbort?.abort(); } catch { /* ignore */ }
     this.modelDownloadAbort = null;
     const m = this.mobile;
@@ -537,17 +552,31 @@ export class MeetingMgmtService {
     return this.ext.createWecom({ corpId: w.corpId, agentId: w.agentId, secret });
   }
 
-  /** 写消息中心（同一批里同一人同一事件同一对象只发一条），有企微配置再异步发卡片 */
-  private notify(drafts: NoticeDraft[], now: number): MmNotice[] {
+  /**
+   * 写消息中心（同一批里同一人同一事件同一对象只发一条），有企微配置再异步发卡片。
+   * coalesce：MM_NOTICE_COALESCE_MS 内已经给这个人发过同一事件、同一对象、还没读的通知，就只更新那条的摘要，不再发企微
+   * （主持人连着改很多段发言人时，发言人只收到一条）。
+   */
+  private notify(drafts: NoticeDraft[], now: number, opts: { coalesce?: boolean } = {}): MmNotice[] {
     const s = this.s();
     const seen = new Set<string>();
     const list: MmNotice[] = [];
+    const refresh: Array<{ id: string; summary: string }> = [];
     for (const d of drafts) {
       if (!d.to || !R.activePerson(s.org, d.to)) continue;
       const key = `${d.to}|${d.type}|${d.link.kind}|${d.link.id}`;
       if (seen.has(key)) continue;
       seen.add(key);
+      if (opts.coalesce) {
+        const prev = s.notices.find((n) => n.to === d.to && n.type === d.type && n.link.kind === d.link.kind && n.link.id === d.link.id
+          && !n.read && now - n.at >= 0 && now - n.at < MM_NOTICE_COALESCE_MS);
+        if (prev) { refresh.push({ id: prev.id, summary: d.summary }); continue; }
+      }
       list.push({ id: newId('nt'), at: now, to: d.to, type: d.type, title: d.title, summary: d.summary, link: d.link, read: false });
+    }
+    if (refresh.length) {
+      this.store.update((st) => { for (const r of refresh) { const n = st.notices.find((x) => x.id === r.id); if (n) n.summary = r.summary; } });
+      this.changed('notice');
     }
     if (!list.length) return [];
     this.store.update((st) => { st.notices.push(...list); });
@@ -714,7 +743,7 @@ export class MeetingMgmtService {
     const project = s.projects.find((p) => p.id === m.projectId);
     const done = m.confirmations.filter((c) => c.status === 'confirmed').length;
     const confirmText = m.status === 'pending_confirm' ? i18nT('已确认 {p0}/{p1}', { p0: done, p1: m.confirmations.length })
-      : m.status === 'processing' ? stageText(m.process?.stage) : '';
+      : m.status === 'processing' ? (m.process?.queued ? i18nT('排队中') : stageText(m.process?.stage)) : '';
     const taskCount = s.tasks.filter((t) => t.meetingId === m.id).length;
     return {
       id: m.id, title: m.title, projectId: m.projectId, projectName: project?.name || '',
@@ -726,20 +755,29 @@ export class MeetingMgmtService {
     };
   }
 
-  private namesFor(ids: Iterable<string>): Record<string, { name: string; deptName: string }> {
+  private namesFor(ids: Iterable<string>): Record<string, { name: string; deptName: string; left?: boolean }> {
     const org = this.s().org;
-    const out: Record<string, { name: string; deptName: string }> = {};
+    const out: Record<string, { name: string; deptName: string; left?: boolean }> = {};
     for (const id of ids) {
       if (!id || out[id]) continue;
       const p = org.people.find((x) => x.id === id);
-      out[id] = { name: p?.name || i18nT('未知人员'), deptName: p ? T.deptName(org, p.deptId) : '' };
+      out[id] = { name: p?.name || i18nT('未知人员'), deptName: p ? T.deptName(org, p.deptId) : '', ...(!p || p.left ? { left: true } : {}) };
     }
     return out;
+  }
+
+  /** 处理排队：前面还有几场（正在跑的这场为 0） */
+  private queueAhead(id: string): number {
+    if (this.runningId === id) return 0;
+    const i = this.queue.indexOf(id);
+    return i < 0 ? 0 : i + (this.runningId ? 1 : 0);
   }
 
   /** 返回给调用方的会议快照（不是缓存里的活对象：后台流水线改状态不会影响已返回的结果）；手机页拿到的不带本机文件路径 */
   private forOrigin(m: MmMeeting, origin: Origin): MmMeeting {
     const copy = structuredClone(m);
+    // 重转前的快照只在主进程里用（恢复时），不发给界面（里面还带着本机片段路径）
+    delete copy.reprocessBackup;
     if (origin !== 'mobile') return copy;
     return { ...copy, files: copy.files.map((f) => ({ ...f, path: '' })), speakers: copy.speakers.map((sp) => ({ ...sp, clipPath: undefined })) };
   }
@@ -800,11 +838,11 @@ export class MeetingMgmtService {
         hardware,
         models: {
           python: !!rt?.python, ffmpeg: !!rt?.ffmpeg, asrModel: rt?.asrModel ?? null, speaker: !!rt?.speaker,
-          senseVoice: !!rt?.senseVoice, fireRed: !!rt?.fireRed,
+          senseVoice: !!rt?.senseVoice, fireRed: !!rt?.fireRed, overlap: !!rt?.overlap,
           // 推荐方案要的模型都下好了没有（FireRedASR2 方案 = FireRedASR2 + SenseVoice 兜底）
           asrReady: rec.installIds.every((id) => (id === MEETING_ASR_IDS.firered ? !!rt?.fireRed : !!rt?.senseVoice)),
         },
-        recommend: { ...rec, speakerInstallId: SPEAKER_INSTALL_ID },
+        recommend: { ...rec, speakerInstallId: SPEAKER_INSTALL_ID, overlapInstallId: OVERLAP_INSTALL_ID },
         /** 两个本机模型在这台电脑上处理 1 小时录音各要几分钟（粗估） */
         estimates: { firered: estimateMinPerHour('firered', hardware).minutes, sensevoice: estimateMinPerHour('sensevoice', hardware).minutes },
         asr: this.asrSettingsView(),
@@ -1130,12 +1168,14 @@ export class MeetingMgmtService {
         projectName: project.name,
         projectStatus: project.status,
         names: this.namesFor(ids),
-        my: { isHost, isSpeaker: !!myConf, isPlanOwner, myLabels: R.labelsOf(m, me.id) },
+        my: { isHost, isSpeaker: !!myConf, isPlanOwner, myLabels: R.labelsOf(m, me.id), ...(myConf ? { confirmRev: myConf.rev ?? 0 } : {}) },
         confirm: { done: m.confirmations.filter((x) => x.status === 'confirmed').length, total: m.confirmations.length },
         tasks,
         deptNames: Object.fromEntries(s.org.depts.map((d) => [d.id, d.name])),
         deptLeaders,
         planGenerating: this.planJobs.has(m.id),
+        ...(m.status === 'processing' ? { queue: { ahead: this.queueAhead(m.id) } } : {}),
+        disputes: R.disputedSegments(m).length,
         can: {
           upload: live && isHost && (m.status === 'pending_upload' || m.status === 'failed'),
           retry: live && isHost && m.status === 'failed' && m.files.length > 0,
@@ -1147,6 +1187,8 @@ export class MeetingMgmtService {
           setOwner: live && isHost && (m.status === 'pending_owner' || m.status === 'plan_confirm'),
           editPlan: live && isPlanOwner && m.status === 'plan_confirm',
           confirmPlan: live && isPlanOwner && m.status === 'plan_confirm' && project.status === 'active',
+          cancel: live && isHost && m.status === 'processing',
+          proxy: live && isHost && m.status === 'pending_confirm' && m.confirmations.some((x) => x.status === 'pending' && !R.activePerson(s.org, x.personId)),
         },
       };
     },
@@ -1202,6 +1244,8 @@ export class MeetingMgmtService {
           return true;
         });
         st.meetings = st.meetings.filter((x) => x.id !== m.id);
+        // 这场会议补进声纹的样本一起删（会议没了，样本的来源也没了）
+        for (const v of st.voiceprints) this.dropSample(v, m.id);
         return removedTaskIds.size;
       });
       const job = this.jobs.get(id);
@@ -1209,6 +1253,8 @@ export class MeetingMgmtService {
         try { job.abort(); } catch { /* ignore */ }
         this.jobs.delete(id);
       }
+      const qi = this.queue.indexOf(id);
+      if (qi >= 0) this.queue.splice(qi, 1);
       this.store.removeMeetingFiles(id);
       this.changed('all');
       return { ok: true, id, deletedTasks };
@@ -1245,42 +1291,60 @@ export class MeetingMgmtService {
 
     'meeting.speaker.assign': (c, p) => {
       const me = this.me(c);
-      const s = this.s();
-      const person = R.requireActivePerson(s.org, str(p.personId), i18nT('发言人'));
+      const personId = str(p.personId);
+      return this.speakerEdit(c, p.id, (m, st) => R.assignSpeaker(m, me.id, String(p.label ?? ''), this.speakerCandidate(st, m, personId), c.now));
+    },
+
+    /** 整组标成外部人员（p.kind = 'external'，p.name = 称呼）或无效 / 杂音（p.kind = 'ignored'） */
+    'meeting.speaker.mark': (c, p) => {
+      const me = this.me(c);
+      const kind = p.kind === 'ignored' ? 'ignored' : p.kind === 'external' ? 'external' : '';
+      if (!kind) throw new Error(i18nT('请选择「外部人员」或「无效 / 杂音」'));
+      return this.speakerEdit(c, p.id, (m) => R.markSpeaker(m, me.id, String(p.label ?? ''), kind === 'ignored' ? { ignored: true } : { external: String(p.name ?? '') }, c.now));
+    },
+
+    /** 逐段改发言人：p.label = 改给已有的发言人；p.personId = 改给某位员工；p.external = 改给外部人员（称呼）；p.ignored = 标为杂音 */
+    'meeting.segment.speaker': (c, p) => {
+      const me = this.me(c);
+      const label = str(p.label);
+      const target = label ? { label }
+        : p.ignored === true ? { ignored: true }
+          : typeof p.external === 'string' ? { external: p.external }
+            : null;
+      return this.speakerEdit(c, p.id, (m, st) => R.moveSegment(m, me.id, String(p.segmentId ?? ''), target ?? { personId: this.speakerCandidate(st, m, str(p.personId)) }, c.now));
+    },
+
+    /** 发言人说「这段不是我」（p.withdraw = true 撤回）：退回主持人处理，通知主持人（连续标几段只发一条） */
+    'meeting.segment.dispute': (c, p) => {
+      const me = this.me(c);
       const r = this.store.update((st) => {
         const m = this.findMeeting(st, p.id);
         const pj = this.findProject(st, m.projectId);
         this.assertMeetingWritable(pj);
-        const prev = m.status;
-        const out = R.assignSpeaker(m, me.id, String(p.label ?? ''), person.id, c.now);
-        R.ensureMembers(pj, [person.id]);
-        R.replaceSpeakerLabels(m, (id) => R.activePerson(st.org, id)?.name);
-        return { m, prev, pending: out.pending, projectName: pj.name };
+        const out = R.disputeSegment(m, me.id, String(p.segmentId ?? ''), { note: str(p.note, 200), withdraw: p.withdraw === true }, c.now);
+        // 他自己说不是他：这场会议补进他声纹的样本作废（可能就是用这段算的）
+        if (out.disputed) { const v = st.voiceprints.find((x) => x.personId === me.id); if (v) this.dropSample(v, m.id); }
+        else this.settleDisputeNotices(st, m);
+        return { m, disputed: out.disputed, projectName: pj.name };
       });
-      if (r.pending.length || r.m.status !== r.prev) this.afterSpeakersSettled(r.m, r.pending, r.projectName, c.now);
+      // 主持人自己标自己的段：不用给自己发通知（待办里照样有）
+      if (r.disputed && p.withdraw !== true && r.m.hostId !== me.id) {
+        const n = R.disputedSegments(r.m).length;
+        this.notify([{
+          to: r.m.hostId, type: 'speech_dispute', title: i18nT('发言人说「这段不是我」：{p0}', { p0: r.m.title }),
+          summary: i18nT('{p0}说有 {n} 段不是本人的发言，请改发言人或确认就是本人', { p0: me.name, n }),
+          link: { kind: 'meeting', id: r.m.id, anchor: String(p.segmentId ?? '') },
+        }], c.now, { coalesce: true });
+      }
       this.changed('meeting', r.m.id);
+      this.changed('org');
       return this.forOrigin(r.m, c.origin);
     },
 
-    /** 逐段改发言人：p.label = 改给已有的发言人；p.personId = 改给某位员工 */
-    'meeting.segment.speaker': (c, p) => {
+    /** 主持人核实「这段就是他说的」：标记作废，这个人重新确认 */
+    'meeting.segment.dispute.keep': (c, p) => {
       const me = this.me(c);
-      const s = this.s();
-      const label = str(p.label);
-      const personId = label ? '' : R.requireActivePerson(s.org, str(p.personId), i18nT('发言人')).id;
-      const r = this.store.update((st) => {
-        const m = this.findMeeting(st, p.id);
-        const pj = this.findProject(st, m.projectId);
-        this.assertMeetingWritable(pj);
-        const prev = m.status;
-        const out = R.moveSegment(m, me.id, String(p.segmentId ?? ''), label ? { label } : { personId }, c.now);
-        R.ensureMembers(pj, R.speakerPersonIds(m));
-        R.replaceSpeakerLabels(m, (id) => R.activePerson(st.org, id)?.name);
-        return { m, prev, pending: out.pending, projectName: pj.name };
-      });
-      if (r.pending.length || r.m.status !== r.prev) this.afterSpeakersSettled(r.m, r.pending, r.projectName, c.now);
-      this.changed('meeting', r.m.id);
-      return this.forOrigin(r.m, c.origin);
+      return this.speakerEdit(c, p.id, (m) => R.keepDisputedSegment(m, me.id, String(p.segmentId ?? ''), c.now));
     },
 
     /** 播放某一段发言的原声（能看这场会议的人都能听，手机页也能听） */
@@ -1349,17 +1413,24 @@ export class MeetingMgmtService {
       if (this.reorganizing.has(m0.id)) throw new Error(i18nT('正在重新整理，请稍候'));
       this.reorganizing.add(m0.id);
       try {
-        const nameOf = (id?: string) => (id ? R.activePerson(s0.org, id)?.name : undefined);
+        // 名字表、发给模型的文字稿都按「现在」的快照取（深拷贝），等模型期间再改发言人不会混进这次结果
+        const snap = structuredClone(m0);
+        const sig = speakersSig(snap);
+        const nameOf = (id?: string) => (id ? s0.org.people.find((x) => x.id === id)?.name : undefined);
         const speakerNames: Record<string, string> = {};
-        for (const sp of m0.speakers) speakerNames[sp.label] = nameOf(sp.personId) || sp.label;
+        for (const sp of snap.speakers) speakerNames[sp.label] = sp.kind === 'external' ? (sp.externalName || sp.label) : nameOf(sp.personId) || sp.label;
+        const ignored = new Set(snap.speakers.filter((x) => x.kind === 'ignored').map((x) => x.label));
+        const segments = snap.segments.filter((x) => !ignored.has(x.speakerLabel));
+        if (!segments.length) throw new Error(i18nT('还没有发言内容可以整理'));
         const org = await this.ext.organizeMinutes({
-          segments: m0.segments.map((x) => ({ ...x })), speakerNames,
-          attendeeNames: m0.attendeeIds.map((id) => nameOf(id) || '').filter(Boolean),
+          segments, speakerNames,
+          attendeeNames: snap.attendeeIds.map((id) => nameOf(id) || '').filter(Boolean),
           llm: this.llm, prompt: s0.settings.ai.organizePrompt,
         });
         const m = this.store.update((st) => {
           const mm = this.findMeeting(st, m0.id);
           R.assertMinutesDraftEditable(mm, me.id, what);
+          if (speakersSig(mm) !== sig) throw new Error(i18nT('整理期间发言人又被改过，这次整理作废，请再点一次「AI 重新整理」'));
           // 等模型期间发言又被改过：只认还在的段
           const topicOf = new Map(org.segments.map((x) => [x.id, x.topicId]));
           for (const seg of mm.segments) seg.topicId = topicOf.get(seg.id);
@@ -1367,7 +1438,9 @@ export class MeetingMgmtService {
           mm.topics = org.topics.map((t) => ({ ...t, segmentIds: t.segmentIds.filter((id) => ids.has(id)) })).filter((t) => t.segmentIds.length);
           mm.decisions = org.decisions.map((d) => ({ ...d, segmentIds: d.segmentIds.filter((id) => ids.has(id)) }));
           mm.summaryLines = org.summaryLines.slice(0, 3);
-          R.replaceSpeakerLabels(mm, (id) => R.activePerson(st.org, id)?.name);
+          R.replaceSpeakerLabels(mm, (id) => st.org.people.find((x) => x.id === id)?.name);
+          mm.minutesStale = undefined;
+          mm.minutesHandEdited = undefined; // AI 按现在的发言人重新整理过：之后改发言人可以再自动换名字
           return mm;
         });
         this.changed('meeting', m.id);
@@ -1391,34 +1464,100 @@ export class MeetingMgmtService {
 
     'meeting.confirm': (c, p) => {
       const me = this.me(c);
+      const rev = p.rev === undefined || p.rev === null || p.rev === '' ? undefined : Number(p.rev);
       const r = this.store.update((st) => {
         const m = this.findMeeting(st, p.id);
         const pj = this.findProject(st, m.projectId);
         R.assertProjectNotArchived(pj);
-        const out = R.confirmSpeech(m, me.id, c.now);
+        const out = R.confirmSpeech(m, me.id, c.now, rev);
+        // 确认了：这场会议给他的「发言待确认 / 催办」通知算处理完（之后主持人再改他的发言会重新发一条，不会被合并掉）
+        for (const n of st.notices) {
+          if (n.to === me.id && !n.read && (n.type === 'speech_confirm' || n.type === 'speech_remind') && n.link.kind === 'meeting' && n.link.id === m.id) n.read = true;
+        }
         return { m, all: out.allConfirmed, projectName: pj.name };
       });
       if (r.all) this.notifyReview(r.m, r.projectName, c.now);
       this.changed('meeting', r.m.id);
+      this.changed('notice');
       // 本人同意过「用确认过的会议补充声纹」：后台从这场的本人发言里补一份样本（不阻塞确认）
       if (this.s().voiceprints.find((v) => v.personId === me.id)?.autoLearn) void this.track(this.learnVoiceprint(r.m.id, me.id));
       return this.forOrigin(r.m, c.origin);
     },
 
-    /** 本人开 / 关「用确认过的会议补充声纹」（采集同意里已包含，默认开）；关掉时已补的样本一起删，之后重录也保持关 */
+    /** 已离职的发言人确认不了：主持人代确认（p.mode = 'confirm'）或跳过（'skip'），记下是谁操作的 */
+    'meeting.confirm.proxy': (c, p) => {
+      const me = this.me(c);
+      const personId = str(p.personId);
+      const mode = p.mode === 'skip' ? 'skip' : p.mode === 'confirm' ? 'confirm' : (p.mode as any);
+      const r = this.store.update((st) => {
+        const m = this.findMeeting(st, p.id);
+        const pj = this.findProject(st, m.projectId);
+        this.assertMeetingWritable(pj);
+        const out = R.proxyConfirm(m, me.id, personId, mode, str(p.note, 200), c.now, !R.activePerson(st.org, personId));
+        return { m, all: out.allConfirmed, projectName: pj.name };
+      });
+      if (r.all) this.notifyReview(r.m, r.projectName, c.now);
+      this.changed('meeting', r.m.id);
+      return this.forOrigin(r.m, c.origin);
+    },
+
+    /** 取消正在处理 / 排队的会议（主持人）：重新转写的恢复重转前的结果；第一次处理的标「已取消」，可重试或换文件 */
+    'meeting.process.cancel': (c, p) => {
+      const me = this.me(c);
+      const id = str(p.id);
+      const m = this.store.update((st) => {
+        const mm = this.findMeeting(st, id);
+        R.assertProjectNotArchived(this.findProject(st, mm.projectId));
+        R.cancelProcessing(mm, me.id, c.now);
+        return mm;
+      });
+      const ctrl = this.jobs.get(id);
+      if (ctrl) { try { ctrl.abort(); } catch { /* ignore */ } this.jobs.delete(id); }
+      const qi = this.queue.indexOf(id);
+      if (qi >= 0) this.queue.splice(qi, 1);
+      this.emit({ type: 'process', meetingId: id, stage: m.process?.stage || 'extract', progress: 0, text: i18nT('已取消处理') });
+      this.changed('meeting', id);
+      return this.forOrigin(m, c.origin);
+    },
+
+    /**
+     * 开 / 关「用确认过的会议补充声纹」（采集同意里已包含，默认开）；关掉时已补的样本一起删，之后重录也保持关。
+     * 本人能开能关；管理员只能替别人关（p.personId），不能替别人开。
+     */
     'voiceprint.autoLearn.set': (c, p) => {
       const me = this.me(c);
       const on = p.enabled === true;
-      const v = this.s().voiceprints.find((x) => x.personId === me.id);
-      if (!v) throw new Error(i18nT('还没有采集你的声纹，请先采集'));
+      const personId = str(p.personId) || me.id;
+      const self = personId === me.id;
+      if (!self && !this.isAdmin(me.id)) throw new Error(i18nT('只能设置本人的声纹'));
+      if (!self && on) throw new Error(i18nT('会议补充声纹只能由本人开启'));
+      const v = this.s().voiceprints.find((x) => x.personId === personId);
+      if (!v) throw new Error(self ? i18nT('还没有采集你的声纹，请先采集') : i18nT('这个人还没有采集声纹'));
       const now = this.nowFn();
       this.store.update((st) => {
-        const x = st.voiceprints.find((y) => y.personId === me.id);
+        const x = st.voiceprints.find((y) => y.personId === personId);
         if (!x) return;
         if (on) { x.autoLearn = true; x.autoLearnAt = now; } else { x.autoLearn = false; delete x.autoLearnAt; delete x.extra; }
       });
       this.changed('org');
       return { autoLearn: on };
+    },
+
+    /** 删会议补充样本（本人或管理员）：p.meetingId 只删那一场的，不给就全删；补充开关不变 */
+    'voiceprint.samples.clear': (c, p) => {
+      const me = this.me(c);
+      const personId = str(p.personId) || me.id;
+      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error(i18nT('只能删除本人的声纹样本'));
+      const meetingId = str(p.meetingId);
+      const removed = this.store.update((st) => {
+        const x = st.voiceprints.find((y) => y.personId === personId);
+        if (!x) return 0;
+        const before = (x.extra || []).length;
+        if (meetingId) this.dropSample(x, meetingId); else delete x.extra;
+        return before - (x.extra || []).length;
+      });
+      this.changed('org');
+      return { removed };
     },
 
     'meeting.review.return': (c, p) => {
@@ -1909,15 +2048,25 @@ export class MeetingMgmtService {
       let speaker2 = false;
       try { speaker2 = !!(await this.ext.checkRuntime()).speaker2; } catch { /* 查不到就不提示重录 */ }
       const s = this.s();
-      const people = this.isAdmin(me.id) ? s.org.people.filter((x) => !x.left) : [me];
+      // 管理员：在职的人全列；已离职但声纹还在的也列出来（个人信息要能删干净）
+      const people = this.isAdmin(me.id)
+        ? [...s.org.people.filter((x) => !x.left), ...s.org.people.filter((x) => x.left && s.voiceprints.some((v) => v.personId === x.id))]
+        : [me];
+      const nameOf = (id?: string) => (id ? s.org.people.find((x) => x.id === id)?.name || i18nT('未知人员') : '');
       return people.map((person) => {
         const v = s.voiceprints.find((x) => x.personId === person.id);
         return {
           person, deptName: T.deptName(s.org, person.deptId), status: v ? 'collected' as const : 'missing' as const,
+          ...(person.left ? { left: true } : {}),
           ...(v ? {
             consentAt: v.consentAt, enrolledAt: v.enrolledAt, sampleSeconds: v.sampleSeconds,
-            // 声纹向量本身不出主进程；只给界面看：是不是新模型的、会议补充开没开、补了几条
+            // 授权人 / 采集人（管理员代采时两者不同）、采集录音质量
+            consentBy: v.consentBy || person.id, consentByName: nameOf(v.consentBy || person.id),
+            ...(v.collectedBy ? { collectedBy: v.collectedBy, collectedByName: nameOf(v.collectedBy) } : {}),
+            ...(v.quality ? { quality: v.quality } : {}),
+            // 声纹向量本身不出主进程；只给界面看：是不是新模型的、会议补充开没开、补了几条（来自哪几场会议）
             newModel: !!(v.vector2 && v.vector2.length), autoLearn: !!v.autoLearn, extraCount: (v.extra || []).length,
+            samples: (v.extra || []).map((x) => ({ meetingId: x.meetingId, meetingTitle: s.meetings.find((mm) => mm.id === x.meetingId)?.title || '', at: x.at, seconds: x.seconds })),
             // 本机装了更准的 ERes2NetV2，但这份声纹是旧模型采的：建议本人重录一次（不然整场会议只能用旧模型认人）
             needsUpdate: speaker2 && !(v.vector2 && v.vector2.length),
           } : {}),
@@ -1940,6 +2089,14 @@ export class MeetingMgmtService {
         if (!r.ok) throw new Error(r.reason || i18nT('录音质量不合格，请重录'));
         const now = this.nowFn();
         this.store.update((st) => {
+          // 和别人已有的声纹几乎一样：多半录成了别人（管理员代采选错人、拿错了录音），拒收，别让两个人互相认错。
+          // 在写入的同一步里查，两个人同时提交同一段声音时后到的那个也会被拦下
+          const clash = enrollConflict({ vector: r.vector, vector2: r.vector2 }, st.voiceprints.filter((v) => v.personId !== personId));
+          if (clash) {
+            throw new Error(i18nT('这段录音和{p0}已有的声纹几乎一样（相似度 {p1}），很可能录成了别人的声音。请确认是{p2}本人在说话后重录', {
+              p0: T.personName(st.org, clash.personId), p1: clash.score.toFixed(2), p2: T.personName(st.org, personId),
+            }));
+          }
           const prev = st.voiceprints.find((v) => v.personId === personId);
           // 采集声纹的同意里已包含「确认会议发言后用本人的发言补充声纹」：默认开；本人在声纹库里关掉过（autoLearn === false）重录也保持关。
           // 只有本人能显式开 / 关；重录时已补的样本保留（还是同一个人）
@@ -1948,6 +2105,8 @@ export class MeetingMgmtService {
           st.voiceprints = st.voiceprints.filter((v) => v.personId !== personId);
           st.voiceprints.push({
             personId, consentAt: now, enrolledAt: now, vector: r.vector, ...(r.vector2 ? { vector2: r.vector2 } : {}), sampleSeconds: r.seconds,
+            // 授权人是声纹的主人本人（管理员代采时表示管理员已取得本人同意）；采集人是点提交的人
+            consentBy: personId, collectedBy: me.id, ...(r.quality ? { quality: r.quality } : {}),
             ...(autoLearn
               ? { autoLearn: true, autoLearnAt: prev?.autoLearn ? (prev.autoLearnAt ?? now) : now, ...(prev?.extra?.length ? { extra: prev.extra } : {}) }
               : { autoLearn: false }),
@@ -2059,16 +2218,19 @@ export class MeetingMgmtService {
     // ── 演示数据 ──
     'demo.load': (c) => {
       if (this.hasActiveAdmin()) this.requireAdmin(c, i18nT('载入演示数据'));
-      for (const j of this.jobs.values()) j.abort();
+      this.abortAllJobs();
       this.loadDemo(c.now, c.actorId);
       this.changed('all');
       return { ok: true };
     },
     'demo.clear': (c) => {
       this.requireAdmin(c, i18nT('清空演示数据'));
-      for (const j of this.jobs.values()) j.abort();
+      this.abortAllJobs();
       const ids = this.s().meetings.map((m) => m.id);
-      this.store.update((st) => { st.projects = []; st.meetings = []; st.tasks = []; st.notices = []; st.demoLoaded = false; });
+      this.store.update((st) => {
+        st.projects = []; st.meetings = []; st.tasks = []; st.notices = []; st.demoLoaded = false;
+        for (const v of st.voiceprints) for (const id of ids) this.dropSample(v, id);
+      });
       for (const id of ids) this.store.removeMeetingFiles(id);
       this.changed('all');
       return { ok: true };
@@ -2154,6 +2316,67 @@ export class MeetingMgmtService {
     }
   }
 
+  /**
+   * 能当发言人的员工：在职的人；已离职的只在他本来就是本场参会人 / 发言人时可以（会议开时他还在，之后由主持人代确认）。
+   */
+  private speakerCandidate(st: MmStoredState, m: MmMeeting, personId: string): string {
+    const p = st.org.people.find((x) => x.id === personId);
+    if (p && !p.left) return p.id;
+    if (p && (m.attendeeIds.includes(p.id) || m.speakers.some((x) => x.personId === p.id))) return p.id;
+    return R.requireActivePerson(st.org, personId, i18nT('发言人')).id;
+  }
+
+  /** 这场会议的「这段不是我」都处理完了：主持人那几条通知算已处理 */
+  private settleDisputeNotices(st: MmStoredState, m: MmMeeting): void {
+    if (R.disputedSegments(m).length) return;
+    for (const n of st.notices) if (n.to === m.hostId && !n.read && n.type === 'speech_dispute' && n.link.kind === 'meeting' && n.link.id === m.id) n.read = true;
+  }
+
+  /** 删掉某个人从某场会议补进来的声纹样本 */
+  private dropSample(v: MmVoiceprint, meetingId: string): void {
+    if (!v.extra?.length) return;
+    const next = v.extra.filter((x) => x.meetingId !== meetingId);
+    if (next.length === v.extra.length) return;
+    if (next.length) v.extra = next; else delete v.extra;
+  }
+
+  /**
+   * 改发言人的公共部分（指认 / 标外部或杂音 / 逐段改 / 认定「就是他」）：
+   *   - 识别编号换人名；整组换人且旧的人这场已经没有发言时，纪要里流水线写进去的旧称呼换成新称呼（稳妥时）；
+   *   - 发言被改走的人：这场会议补进他声纹的样本作废；
+   *   - 新进入未确认的人收到通知（主持人连着改很多段只发一条）。
+   */
+  private speakerEdit(c: Ctx, meetingId: unknown, fn: (m: MmMeeting, st: MmStoredState) => R.SpeakerChange): MmMeeting {
+    const r = this.store.update((st) => {
+      const m = this.findMeeting(st, meetingId);
+      const pj = this.findProject(st, m.projectId);
+      this.assertMeetingWritable(pj);
+      const prev = m.status;
+      const ch = fn(m, st);
+      R.ensureMembers(pj, R.speakerPersonIds(m));
+      const nameOf = (id: string) => st.org.people.find((x) => x.id === id)?.name;
+      R.replaceSpeakerLabels(m, nameOf);
+      const fromName = ch.from.externalName || (ch.from.personId ? nameOf(ch.from.personId) : '') || '';
+      const toName = ch.to.externalName || (ch.to.personId ? nameOf(ch.to.personId) : '') || '';
+      const fromGone = ch.from.personId ? ch.lost.includes(ch.from.personId)
+        : !!ch.from.externalName && !m.speakers.some((x) => x.kind === 'external' && x.externalName === ch.from.externalName);
+      if (fromName && toName && fromGone) {
+        const others = [...st.org.people.map((x) => x.name), ...m.speakers.map((x) => x.externalName || '')].filter(Boolean);
+        R.renameInMinutes(m, fromName, toName, others);
+      }
+      if (ch.from.personId && ch.from.personId !== ch.to.personId) {
+        const v = st.voiceprints.find((x) => x.personId === ch.from.personId);
+        if (v) this.dropSample(v, m.id);
+      }
+      this.settleDisputeNotices(st, m);
+      return { m, prev, pending: ch.pending, projectName: pj.name };
+    });
+    if (r.pending.length || r.m.status !== r.prev) this.afterSpeakersSettled(r.m, r.pending, r.projectName, c.now, true);
+    this.changed('meeting', r.m.id);
+    this.changed('org');
+    return this.forOrigin(r.m, c.origin);
+  }
+
   /** 任务类动作的公共部分：项目未归档 → 改任务 → 刷新 */
   private taskAction(c: Ctx, id: unknown, fn: (t: MmTask, actorId: string, p: MmProject) => void): MmTaskView {
     const me = this.me(c);
@@ -2184,6 +2407,8 @@ export class MeetingMgmtService {
     const paths = strArr(rawPaths);
     if (!paths.length) throw new Error(i18nT('请选择要上传的会议文件'));
     if (paths.length > 20) throw new Error(i18nT('一次最多上传 20 个文件'));
+    const silk = paths.find((x) => UNSUPPORTED_EXT.has(extname(x).slice(1).toLowerCase()));
+    if (silk) throw new Error(i18nT('「{p0}」是微信语音的 SILK 格式，转写组件解不开。请先转成 mp3 / m4a / wav 再上传', { p0: basename(silk) }));
     const uploads = this.store.uploadsDir();
     for (const src of paths) {
       if (!existsSync(src) || !statSync(src).isFile()) throw new Error(i18nT('文件不存在：{p0}', { p0: basename(src) }));
@@ -2230,11 +2455,65 @@ export class MeetingMgmtService {
     return this.forOrigin(out, c.origin);
   }
 
-  /** 异步跑流水线；进度经 process 事件推，阶段变化 / 日志落盘 */
+  /** 停掉全部处理（正在跑的发中止信号，排队的直接丢掉） */
+  private abortAllJobs(): void {
+    for (const c of this.jobs.values()) { try { c.abort(); } catch { /* ignore */ } }
+    for (const id of this.queue) this.jobs.delete(id);
+    this.queue.length = 0;
+  }
+
+  /**
+   * 排进处理队列：同一时间只跑一场（转写 + 声纹吃满 CPU / 内存，几场一起跑谁都慢、还容易把内存撑爆）。
+   * 前面有在跑的就标「排队中」，轮到了自动开始。
+   */
   private startPipeline(meetingId: string): void {
+    const old = this.jobs.get(meetingId);
+    if (old && this.queue.includes(meetingId)) return;
     const ctrl = new AbortController();
     this.jobs.set(meetingId, ctrl);
-    const job = (async () => {
+    this.queue.push(meetingId);
+    if (this.runningId) this.markQueued(meetingId, true);
+    this.pump();
+  }
+
+  /** 没有在跑的就从队头取下一场开始 */
+  private pump(): void {
+    if (this.runningId || this.stopped) return;
+    while (this.queue.length) {
+      const id = this.queue.shift()!;
+      const ctrl = this.jobs.get(id);
+      if (!ctrl || ctrl.signal.aborted) { if (ctrl) this.jobs.delete(id); continue; }
+      const m = this.s().meetings.find((x) => x.id === id);
+      if (!m || m.status !== 'processing') { this.jobs.delete(id); continue; }
+      this.runningId = id;
+      if (m.process?.queued) this.markQueued(id, false);
+      const job = this.runPipelineJob(id, ctrl).finally(() => {
+        if (this.runningId === id) this.runningId = null;
+        this.pump();
+      });
+      this.track(job);
+      return;
+    }
+  }
+
+  private markQueued(meetingId: string, on: boolean): void {
+    const ahead = this.queue.indexOf(meetingId) + (this.runningId && this.runningId !== meetingId ? 1 : 0);
+    try {
+      this.store.update((st) => {
+        const mm = st.meetings.find((x) => x.id === meetingId);
+        if (!mm || mm.status !== 'processing' || !mm.process) return;
+        mm.process.queued = on || undefined;
+        const text = on ? i18nT('排队中：前面还有 {n} 场会议在处理，轮到了自动开始', { n: Math.max(1, ahead) }) : i18nT('轮到这场会议，开始处理');
+        mm.process.log = [...mm.process.log, { at: this.nowFn(), text }].slice(-200);
+        if (!on) mm.process.startedAt = this.nowFn();
+      });
+    } catch { /* 写失败不影响处理 */ }
+    this.changed('meeting', meetingId);
+  }
+
+  /** 跑一场会议的流水线；进度经 process 事件推，阶段变化 / 日志落盘 */
+  private async runPipelineJob(meetingId: string, ctrl: AbortController): Promise<void> {
+    {
       const s = this.s();
       const m = this.findMeeting(s, meetingId);
       const attendees = s.org.people.filter((x) => m.attendeeIds.includes(x.id));
@@ -2276,7 +2555,7 @@ export class MeetingMgmtService {
           if (ctrl.signal.aborted || s.settings.ai.asr !== 'local' || this.modelDownloadRunning) throw firstErr;
           const firstMsg = (firstErr as Error)?.message || '';
           const firstDetail = typeof (firstErr as any)?.detail === 'string' ? (firstErr as any).detail.trim() : '';
-          const repairMode = classifyLocalAsrRepair(`${firstMsg}\n${firstDetail}`);
+          const repairMode = repairModeFor(firstErr, `${firstMsg}\n${firstDetail}`);
           if (!repairMode) throw firstErr;
           this.warn('local asr auto-repair triggered', { meetingId, mode: repairMode, error: firstMsg });
           const repaired = await this.repairLocalAsr(repairMode, s.settings.ai.localAsrModel, onStage, ctrl.signal);
@@ -2292,7 +2571,7 @@ export class MeetingMgmtService {
         const out = this.store.update((st) => {
           const mm = this.findMeeting(st, meetingId);
           const pj = this.findProject(st, mm.projectId);
-          const res = R.applyPipelineResult(mm, r, now);
+          const res = R.applyPipelineResult(mm, r, now, { threshold: s.settings.ai.voiceprintThreshold });
           R.ensureMembers(pj, mm.attendeeIds);
           return { m: mm, pending: res.pending, projectName: pj.name };
         });
@@ -2308,8 +2587,7 @@ export class MeetingMgmtService {
         if (this.jobs.get(meetingId) === ctrl) this.jobs.delete(meetingId);
         this.changed('meeting', meetingId);
       }
-    })();
-    this.track(job);
+    }
   }
 
   /** 本地转写因运行组件缺失或模型文件损坏失败时自动修复一次（原生崩溃先验 SHA-256，完整则不盲目重下）。 */
@@ -2386,13 +2664,16 @@ export class MeetingMgmtService {
     }
   }
 
-  /** 发言人识别 / 指认之后：通知新进入未确认的人；没有发言人要确认就直接通知主持人终审 */
-  private afterSpeakersSettled(m: MmMeeting, pending: string[], projectName: string, now: number): void {
+  /**
+   * 发言人识别 / 指认之后：通知新进入未确认的人；没有发言人要确认就直接通知主持人终审。
+   * coalesce：主持人改发言人引起的（连着改很多段时同一个人只收一条）
+   */
+  private afterSpeakersSettled(m: MmMeeting, pending: string[], projectName: string, now: number, coalesce = false): void {
     if (m.status === 'pending_confirm' && pending.length) {
       this.notify(pending.map((to) => ({
         to, type: 'speech_confirm' as const, title: i18nT('发言待确认：{p0}', { p0: m.title }),
         summary: i18nT('请核对并确认你在会上的发言（{p0}）', { p0: projectName }), link: { kind: 'meeting' as const, id: m.id },
-      })), now);
+      })), now, { coalesce });
     } else if (m.status === 'pending_review') {
       this.notifyReview(m, projectName, now);
     }
@@ -2452,9 +2733,11 @@ export class MeetingMgmtService {
     const m = s.meetings.find((x) => x.id === meetingId);
     const vp = s.voiceprints.find((x) => x.personId === personId);
     if (!m || !vp?.autoLearn || !m.files.some((f) => f.kind === 'audio' || f.kind === 'video')) return;
-    const labels = new Set(m.speakers.filter((x) => x.personId === personId).map((x) => x.label));
-    const ranges = m.segments.filter((x) => labels.has(x.speakerLabel)).map((x) => ({ start: x.start, end: x.end }));
+    // 只学声纹自己认出来（分数不低于本场门槛）的组；主持人指认 / 改过来的段、被标「不是我」的段、外部人员 / 杂音一律不学
+    const threshold = m.voiceprintThreshold ?? s.settings.ai.voiceprintThreshold;
+    const ranges = R.learnableRanges(m, personId, threshold);
     if (!ranges.length) return;
+    const minSelf = Math.max(LEARN_MIN_SELF_SIM, threshold);
     let sample: Awaited<ReturnType<MmExternals['meetingVoiceSample']>> = null;
     try { sample = await this.ext.meetingVoiceSample(this.store.filesDir(meetingId), ranges); } catch (e) { this.warn('voiceprint learn failed', { error: (e as Error)?.message }); return; }
     if (!sample) return;
@@ -2463,7 +2746,7 @@ export class MeetingMgmtService {
     const mine = sample[space]!;
     const self = cosineSim(mine, vp[space]!);
     const others = this.s().voiceprints.filter((x) => x.personId !== personId && x[space]?.length).map((x) => cosineSim(mine, x[space]!));
-    if (self < LEARN_MIN_SELF_SIM || others.some((o) => o >= self)) {
+    if (self < minSelf || others.some((o) => o >= self)) {
       this.logger?.info?.('meeting-mgmt', 'voiceprint sample skipped', { meetingId, personId, self: Math.round(self * 100) / 100, maxOther: others.length ? Math.round(Math.max(...others) * 100) / 100 : null });
       return;
     }
@@ -2471,6 +2754,9 @@ export class MeetingMgmtService {
     this.store.update((st) => {
       const x = st.voiceprints.find((y) => y.personId === personId);
       if (!x?.autoLearn) return; // 期间本人关掉了
+      // 期间主持人又改了这个人的发言 / 会议被删 / 本人标了「不是我」：这份样本不可信，不补
+      const mm = st.meetings.find((y) => y.id === meetingId);
+      if (!mm || JSON.stringify(R.learnableRanges(mm, personId, threshold)) !== JSON.stringify(ranges)) return;
       const item: MmVoiceprintSample = { meetingId, at, seconds: sample!.seconds, ...(sample!.vector ? { vector: sample!.vector } : {}), ...(sample!.vector2 ? { vector2: sample!.vector2 } : {}) };
       x.extra = [item, ...(x.extra || []).filter((e) => e.meetingId !== meetingId)].slice(0, MM_VOICEPRINT_MAX_EXTRA);
     });
@@ -2688,6 +2974,13 @@ export class MeetingMgmtService {
   }
 }
 
+/** 发言人分配的指纹（整理纪要期间有没有被改过）：每段归哪个标签 + 每个标签归谁 */
+function speakersSig(m: MmMeeting): string {
+  const slots = m.speakers.map((x) => `${x.label}=${x.kind || ''}:${x.personId || ''}:${x.externalName || ''}`).sort().join('|');
+  const segs = m.segments.map((x) => `${x.id}>${x.speakerLabel}`).join('|');
+  return `${slots}#${segs}`;
+}
+
 /** 不可通过重新下载模型修复的底层错误（缺 VC++、缺 numpy、内存/指令集、权限/杀软拦截） */
 const NON_REPAIRABLE_ASR_RE = /DLL load failed|vcruntime|msvcp|api-ms-win|0xc0000135|0xc0000139|0xc000007b|找不到指定的模块|无法定位程序输入点|numpy unavailable|out of memory|bad_alloc|MemoryError|Cannot allocate memory|paging file is too small|页面文件太小|SIGKILL|SIGILL|0xc000001d|EACCES|EPERM|ENOENT/i;
 const MISSING_RUNTIME_RE = /No module named '(sherpa_onnx|faster_whisper|ctranslate2)'/;
@@ -2697,6 +2990,20 @@ const BROKEN_MODEL_RE = /model file missing or empty|FileNotFoundError|InvalidPr
  * 走 verify_redownload 先核对本地文件 SHA-256，只重下确实损坏的模型，避免每次重试白下 1.4GB。
  */
 const NATIVE_CRASH_RE = /0xC0000005|0xC0000409|0xC00000FD|语音模型加载异常退出/i;
+
+/**
+ * 自动修复用哪种办法：语音进程池抛的错误已经按退出码 / 信号 / 错误码分好类（kind），直接按类判断，和界面语言无关；
+ * 「模型没下载」带 code；其余（老版本 / 别处来的错误）才回落到按原文匹配。
+ */
+/** 与 pipeline/index.ts 的 MEETING_MODEL_MISSING 相同（这里不从 pipeline 导入：单测会整体替换 pipeline 模块） */
+const MEETING_MODEL_MISSING = 'MM_MODEL_MISSING';
+
+export function repairModeFor(err: unknown, errText: string): 'runtime' | 'redownload' | 'verify_redownload' | null {
+  if (isMeetingWorkerError(err)) return localAsrRepairMode(err);
+  const code = (err as any)?.code;
+  if (typeof code === 'string' && code === MEETING_MODEL_MISSING) return 'redownload';
+  return classifyLocalAsrRepair(errText);
+}
 
 function classifyLocalAsrRepair(errText: string): 'runtime' | 'redownload' | 'verify_redownload' | null {
   if (!errText || NON_REPAIRABLE_ASR_RE.test(errText)) return null;

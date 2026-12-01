@@ -34,7 +34,7 @@
       </nav>
       <span class="grow"></span>
       <label class="mm-search"><i class="ri-search-line" aria-hidden="true"></i><input v-model="q" type="search" :placeholder="$t('搜索员工')" :aria-label="$t('搜索员工')" @input="page = 1" /></label>
-      <button type="button" class="ss-btn sm" data-test="mm-vp-record" @click="openRecord(myId)"><i class="ri-mic-line"></i>{{ $t('现场录音') }}</button>
+      <button type="button" class="ss-btn sm" data-test="mm-vp-record" @click="openRecord('')"><i class="ri-mic-line"></i>{{ $t('现场录音') }}</button>
       <button type="button" class="ss-btn sm" data-test="mm-vp-import" @click="openImport('')"><i class="ri-upload-2-line"></i>{{ $t('导入录音代为采集') }}</button>
     </div>
 
@@ -49,21 +49,35 @@
         <tbody>
           <tr v-if="!paged.rows.length"><td colspan="6" class="mm-sv__empty">{{ loading ? $t('加载中…') : $t('没有符合条件的员工') }}</td></tr>
           <tr v-for="r in paged.rows" :key="r.person.id" :data-test="`mm-vp-row-${r.person.id}`">
-            <td><PersonChip :name="r.person.name" /></td>
+            <td><PersonChip :name="r.person.name" /><span v-if="r.left" class="ss-chip warn mm-sv__left" :data-test="`mm-vp-left-${r.person.id}`">{{ $t('已离职') }}</span></td>
             <td>{{ r.deptName || '—' }}</td>
             <td>
               <span class="mm-sv__st">
-                <span class="ss-chip" :class="r.status === 'collected' ? 'ok' : 'warn'">{{ r.status === 'collected' ? $t('已采集') : $t('未采集') }}</span>
+                <span class="ss-chip" :class="r.status === 'collected' ? 'ok' : 'warn'" :title="qualityText(r)">{{ r.status === 'collected' ? $t('已采集') : $t('未采集') }}</span>
                 <span v-if="r.needsUpdate" class="ss-chip warn" :title="$t('这份声纹是旧模型采的。本机已装更准的声纹模型，请本人用采集链接重录一次（只要有一位参会人还是旧声纹，整场就只能用旧模型认人）')" :data-test="`mm-vp-old-${r.person.id}`">{{ $t('建议重录') }}</span>
                 <span v-if="r.autoLearn" class="mm-sv__learn" :title="$t('确认会议发言后，用本人的发言自动补充声纹')" :data-test="`mm-vp-learn-${r.person.id}`"><i class="ri-loop-right-line"></i>{{ r.extraCount ? $t('会议补充 {n} 条', { n: r.extraCount }) : $t('会议补充已开') }}</span>
               </span>
             </td>
-            <td class="mono">{{ r.consentAt ? fmtMs(r.consentAt, true) : '—' }}</td>
+            <td class="mono">
+              {{ r.consentAt ? fmtMs(r.consentAt, true) : '—' }}
+              <small v-if="r.consentAt" class="mm-sv__who" :data-test="`mm-vp-who-${r.person.id}`">{{ whoText(r) }}</small>
+            </td>
             <td class="mono">{{ r.enrolledAt ? fmtMs(r.enrolledAt) : '—' }}</td>
             <td class="num">
-              <template v-if="r.status === 'collected'">
+              <template v-if="r.status === 'collected' && r.left">
+                <button type="button" class="ss-link danger" :disabled="busy" :data-test="`mm-vp-del-${r.person.id}`" @click="remove(r)">{{ $t('删除（已离职）') }}</button>
+              </template>
+              <template v-else-if="r.status === 'collected'">
                 <template v-if="r.person.id === myId">
                   <button type="button" class="ss-link" :disabled="busy" :data-test="`mm-vp-learn-toggle`" @click="toggleLearn(r)">{{ r.autoLearn ? $t('关闭会议补充') : $t('开启会议补充') }}</button>
+                  <span class="mm-sv__sep" aria-hidden="true">·</span>
+                </template>
+                <template v-else-if="isAdmin && r.autoLearn">
+                  <button type="button" class="ss-link" :disabled="busy" :data-test="`mm-vp-learn-off-${r.person.id}`" @click="toggleLearn(r)">{{ $t('关闭会议补充') }}</button>
+                  <span class="mm-sv__sep" aria-hidden="true">·</span>
+                </template>
+                <template v-if="r.extraCount && (r.person.id === myId || isAdmin)">
+                  <button type="button" class="ss-link" :disabled="busy" :data-test="`mm-vp-samples-clear-${r.person.id}`" :title="sampleTitle(r)" @click="clearSamples(r)">{{ $t('删除补充样本') }}</button>
                   <span class="mm-sv__sep" aria-hidden="true">·</span>
                 </template>
                 <template v-if="r.needsUpdate">
@@ -126,11 +140,13 @@
         <div class="mm-sv__f">
           <span>{{ $t('员工') }}</span>
           <PersonPicker v-model="rec.personId" :people="people" :depts="depts" :multiple="false" :max-height="180" />
+          <small v-if="!rec.personId" class="mm-sv__pick" data-test="mm-vp-rec-pick-hint">{{ $t('先选被采集的是谁：不会默认成你自己，免得把别人的声音记到你名下') }}</small>
         </div>
         <VoiceRecorder v-if="recordOpen" :script="recordScript" :disabled="busy" @recorded="rec.recorded = $event" @reset="rec.recorded = null" />
         <label class="mm-sv__consent">
-          <input v-model="rec.consent" type="checkbox" data-test="mm-vp-rec-consent" />
-          <span>{{ rec.personId === myId ? $t('我同意采集本人的声纹（声音特征），并在我确认会议发言后用其中我本人的发言补充声纹（最多保留最近 5 条），只用于在会议纪要里识别我的发言，保存在这台电脑上，可以随时在声纹库关闭补充或删除声纹。') : $t('我已取得该员工本人对采集、使用声纹（含确认会议发言后用其本人发言补充声纹）的单独同意（个人信息保护法）；授权人与授权时间会记录在案。') }}</span>
+          <input v-model="rec.consent" type="checkbox" :disabled="!rec.personId" data-test="mm-vp-rec-consent" />
+          <span v-if="!rec.personId">{{ $t('选好员工后在这里确认授权') }}</span>
+          <span v-else>{{ rec.personId === myId ? $t('我同意采集本人的声纹（声音特征），并在我确认会议发言后用其中我本人的发言补充声纹（最多保留最近 5 条），只用于在会议纪要里识别我的发言，保存在这台电脑上，可以随时在声纹库关闭补充或删除声纹。') : $t('我已取得该员工本人对采集、使用声纹（含确认会议发言后用其本人发言补充声纹）的单独同意（个人信息保护法）；授权人与授权时间会记录在案。') }}</span>
         </label>
         <p v-if="recError" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ recError }}</p>
       </div>
@@ -147,7 +163,7 @@
 <script setup lang="ts">
 /** 声纹库：采集链接、推企微、覆盖率、全部 / 未采集 / 已采集 + 搜索 + 分页；删除 = 撤回授权；管理员可导入录音代为采集 */
 import { computed, reactive, ref, watch } from 'vue';
-import type { MmDept, MmPerson } from '../../../shared/meetingMgmt/types';
+import type { MmDept, MmPerson, MmVoiceprintQuality } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useDialog } from '../../composables/useDialog';
 import { useNotificationStore } from '../../stores/notification';
@@ -162,6 +178,12 @@ interface VpRow {
   person: MmPerson; deptName: string; status: 'collected' | 'missing'; consentAt?: number; enrolledAt?: number;
   /** 旧模型采的、本机已装新模型 → 建议重录；本人是否同意用确认过的会议补充、已补几条 */
   needsUpdate?: boolean; autoLearn?: boolean; extraCount?: number;
+  /** 已离职（声纹还在，管理员能删） */
+  left?: boolean;
+  /** 授权人 / 采集人（管理员代采时不同） */
+  consentBy?: string; consentByName?: string; collectedBy?: string; collectedByName?: string;
+  quality?: MmVoiceprintQuality;
+  samples?: Array<{ meetingId: string; meetingTitle: string; at: number; seconds: number }>;
 }
 type FilterKey = 'all' | 'missing' | 'collected';
 const FILTERS: Array<{ key: FilterKey; title: string }> = [
@@ -194,6 +216,20 @@ const recError = ref('');
 
 const wecomConnected = computed(() => !!mmBoot.value?.pushChannel || !!mmBoot.value?.wecomConnected);
 const myId = computed(() => mmBoot.value?.me.person?.id || '');
+const isAdmin = computed(() => !!mmBoot.value?.me.isAdmin);
+/** 「本人授权 · 本人采集」/「本人授权 · 管理员 林晓 代为采集」 */
+function whoText(r: VpRow): string {
+  const by = r.collectedBy && r.collectedBy !== r.person.id ? i18nT('{name} 代为采集', { name: r.collectedByName || r.collectedBy }) : i18nT('本人采集');
+  return i18nT('{who}授权 · {by}', { who: r.consentBy && r.consentBy !== r.person.id ? r.consentByName || r.consentBy : i18nT('本人'), by });
+}
+function qualityText(r: VpRow): string {
+  const q = r.quality;
+  if (!q) return '';
+  return i18nT('有效语音 {s} 秒 · 信噪比 {snr} dB · 音量 {lv} dB', { s: q.speechSec, snr: q.snrDb, lv: q.levelDb });
+}
+function sampleTitle(r: VpRow): string {
+  return (r.samples || []).map((x) => i18nT('{title}（{s} 秒）', { title: x.meetingTitle || x.meetingId, s: x.seconds })).join('\n');
+}
 /** 只配了群机器人：发一条群消息（@ 还没采集的人），按钮是不带令牌的群链接 */
 const groupMode = computed(() => mmBoot.value?.pushChannel === 'webhook');
 const collected = computed(() => rows.value.filter((r) => r.status === 'collected').length);
@@ -219,6 +255,8 @@ async function load(): Promise<void> {
   }
 }
 watch(() => props.refreshSeq, () => { void load(); }, { immediate: true });
+// 换了被采集的人：授权要重新勾（给 A 勾的同意不能算到 B 头上）
+watch(() => rec.personId, () => { rec.consent = false; });
 
 const personName = (id: string) => rows.value.find((r) => r.person.id === id)?.person.name || props.people.find((p) => p.id === id)?.name || id;
 const recordScript = computed(() => {
@@ -320,7 +358,29 @@ async function remove(r: VpRow): Promise<void> {
   }
 }
 
-/** 本人开 / 关「用确认过的会议补充声纹」（采集时已同意、默认开；只能本人操作）；关掉要确认（已补的样本一起删） */
+/** 删会议补充的样本（本人或管理员）；补充开关不变 */
+async function clearSamples(r: VpRow): Promise<void> {
+  const ok = await dialog.confirm({
+    title: i18nT('删除补充样本'),
+    message: i18nT('删除 {name} 从会议里补充的 {n} 条声纹样本？注册时录的声纹不受影响。', { name: r.person.name, n: r.extraCount || 0 }),
+    confirmLabel: i18nT('删除'),
+    danger: true,
+  });
+  if (!ok) return;
+  busy.value = true;
+  error.value = '';
+  try {
+    await mm('voiceprint.samples.clear', { personId: r.person.id });
+    notif.success(i18nT('已删除补充样本'));
+    await load();
+  } catch (e) {
+    error.value = errorMessage(e);
+  } finally {
+    busy.value = false;
+  }
+}
+
+/** 开 / 关「用确认过的会议补充声纹」（采集时已同意、默认开）：本人能开能关；管理员只能替别人关；关掉要确认（已补的样本一起删） */
 async function toggleLearn(r: VpRow): Promise<void> {
   const on = !r.autoLearn;
   if (!on) {
@@ -335,7 +395,7 @@ async function toggleLearn(r: VpRow): Promise<void> {
   busy.value = true;
   error.value = '';
   try {
-    await mm('voiceprint.autoLearn.set', { enabled: on });
+    await mm('voiceprint.autoLearn.set', { enabled: on, ...(r.person.id !== myId.value ? { personId: r.person.id } : {}) });
     notif.success(on ? i18nT('已开启：之后确认会议发言时会自动补充声纹') : i18nT('已关闭并删除会议补充样本'));
     await load();
   } catch (e) {
@@ -371,8 +431,9 @@ async function submitImport(): Promise<void> {
   }
 }
 
+/** 现场录音：工具栏进来不预选人（必须明确选是谁，免得管理员顺手把别人的声音录到自己名下）；行里进来就是那个人 */
 function openRecord(personId: string): void {
-  Object.assign(rec, { personId: personId || myId.value, consent: false, recorded: null });
+  Object.assign(rec, { personId, consent: false, recorded: null });
   recError.value = '';
   recordOpen.value = true;
 }
@@ -403,6 +464,9 @@ async function submitRecord(): Promise<void> {
 .mm-sp__head p { margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6; }
 .mm-sv__tip { margin: -6px 0 0; }
 .mm-sv__sep { margin: 0 6px; color: var(--color-text-muted); }
+.mm-sv__left { margin-inline-start: 6px; }
+.mm-sv__who { display: block; font-family: inherit; font-size: 11.5px; color: var(--color-text-secondary); }
+.mm-sv__pick { color: var(--color-warning); }
 .mm-sv__st { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .mm-sv__learn { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--color-brand); }
 .mm-sv__cov { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: center; padding: 18px 24px; border-radius: var(--radius-5); background: var(--color-bg-hover); }

@@ -52,12 +52,13 @@ export const MM_MOBILE_ACTIONS: ReadonlySet<string> = new Set([
   'project.list', 'project.get', 'project.create', 'project.members', 'project.close',
   'project.summary.regenerate', 'project.summary.save', 'project.summary.approve', 'project.report.generate',
   'meeting.list', 'meeting.get', 'meeting.create', 'meeting.upload', 'meeting.retry',
-  'meeting.speaker.assign', 'meeting.speaker.clip', 'meeting.segment.audio', 'meeting.segment.edit', 'meeting.segment.speaker', 'meeting.confirm',
+  'meeting.speaker.assign', 'meeting.speaker.mark', 'meeting.speaker.clip', 'meeting.segment.audio', 'meeting.segment.edit', 'meeting.segment.speaker', 'meeting.confirm',
+  'meeting.segment.dispute', 'meeting.segment.dispute.keep', 'meeting.confirm.proxy', 'meeting.process.cancel', 'meeting.minutes.reorganize',
   'meeting.review.return', 'meeting.review.approve', 'meeting.decide',
   'meeting.plan.owner', 'meeting.plan.save', 'meeting.plan.confirm',
   'task.list', 'task.get', 'task.accept', 'task.progress', 'task.complete',
   'task.objection.raise', 'task.objection.review', 'task.objection.reply', 'task.objection.arbitrate',
-  'voiceprint.list', 'voiceprint.enroll', 'voiceprint.autoLearn.set', 'voiceprint.delete',
+  'voiceprint.list', 'voiceprint.enroll', 'voiceprint.autoLearn.set', 'voiceprint.delete', 'voiceprint.samples.clear',
 ]);
 
 export interface MeetingMobileServerOptions {
@@ -384,7 +385,8 @@ export async function startMeetingMobileServer(o: MeetingMobileServerOptions): P
       if (!ownsUpload(personId, payload.path)) { sendJson(c.res, 400, { ok: false, error: 'BAD_PATH' }); return; }
       cleanup = resolve(payload.path);
       payload = { ...payload, personId, path: cleanup };
-    } else if (action === 'voiceprint.delete') {
+    } else if (action === 'voiceprint.delete' || action === 'voiceprint.samples.clear' || action === 'voiceprint.autoLearn.set') {
+      // 手机上只能动本人的声纹（删除、删补充样本、开关补充）
       payload = { ...payload, personId };
     }
     try {

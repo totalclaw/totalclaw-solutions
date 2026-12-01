@@ -9,6 +9,11 @@
       </template>
     </h5>
 
+    <p v-if="editable && m.minutesStale && !editing" class="ss-note warn mm-stale" data-test="mm-minutes-stale">
+      <i class="ri-refresh-line"></i>
+      <span>{{ $t('发言人改过了，议题、决议和摘要里可能还写着原来的人，定稿前请 AI 重新整理或手动核对') }}</span>
+      <button type="button" class="ss-btn sm primary" :disabled="!!busy || !m.segments.length" data-test="mm-minutes-stale-reorganize" @click="reorganize"><i :class="busy === 'ai' ? 'ri-loader-4-line spin' : 'ri-sparkling-line'"></i>{{ $t('AI 重新整理') }}</button>
+    </p>
     <template v-if="!editing">
       <p v-if="!m.decisions.length" class="ss-muted">{{ isPreFinal ? $t('处理完成后在这里列出会上形成的决议') : $t('没有识别到决议事项') }}</p>
       <ol v-else class="mm-decisions">
@@ -123,6 +128,8 @@ async function reorganize(): Promise<void> {
 .mm-decisions li span, .mm-mde__no { width: 22px; height: 22px; border-radius: var(--radius-2, 4px); display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--color-brand) 10%, transparent); color: var(--color-brand); font-size: 11.5px; font-weight: 700; }
 .mm-summary { margin: 0; padding-inline-start: 18px; display: grid; gap: 4px; font-size: 12.5px; color: var(--color-text-secondary); line-height: 1.6; }
 .mm-mde { display: grid; gap: 8px; }
+.mm-stale { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.mm-stale span { flex: 1 1 160px; }
 .mm-mde__row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 26px; gap: 6px; align-items: start; }
 .mm-mde textarea, .mm-mde input { width: 100%; box-sizing: border-box; border-radius: var(--radius-3); border: 1px solid var(--color-border); background: var(--color-bg-input); color: var(--color-text-primary); font: inherit; font-size: 13px; padding: 6px 8px; }
 .mm-mde textarea { resize: vertical; line-height: 1.5; }

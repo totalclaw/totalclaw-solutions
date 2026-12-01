@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agglomerate, cosineSim, diarize, type DiarizeSlice } from './diarize';
+import { agglomerate, cosineSim, diarize, upperMode, type DiarizeSlice } from './diarize';
 import { speakerVector } from './testHelpers';
 
 /** 同一间会议室：每个人的声纹 = 本人 + 一个公共分量（不同人之间余弦约 0.4，和真实录音一致） */
@@ -87,6 +87,7 @@ describe('diarize', () => {
     expect(loose.speakers.find(s => s.label === 'S2')!.personId).toBe('p2');
     expect(loose.speakers.find(s => s.label === 'S3')!.personId).toBe('p3');
     // 不加领先保护时（matchMargin 0、duplicateGap 很大），1 号那组会被认给 2 号或 3 号
+    // （1 号单独聚成一组、组内分数是一团 —— 这种「整组冒充」靠组级的领先保护挡，不靠 2c 的组内核验）
     const raw = diarize({ slices, voiceprints: vps, threshold: 0.2, opts: { matchMargin: 0, duplicateGap: 9 } });
     expect(raw.speakers.filter(s => s.personId).length).toBe(2);
     expect(new Set(raw.labels).size).toBe(2);
@@ -417,7 +418,12 @@ describe('插话与相同声纹归类增强', () => {
     ];
     const bp = diarize({ slices: pairSlices, voiceprints: [{ personId: 'A', vector: vpA }, { personId: 'B', vector: vpB }], threshold: 0.55 });
     expect(bp.speakers.find(s => s.personId === 'A')?.label).toBe('S1');
-    expect(bp.speakers.find(s => s.personId === 'B')?.label).toBe('S2');
+    expect(bp.speakers.some(s => s.personId === 'B')).toBe(true);
+    // B 的片（第 5~9 片）可以认成 B 或交主持人，但不许挂 A 的名字。
+    // 2026-12-01 前这里第 5、7、9 片被挂成 A（老断言只看了 B 的标签号，没看出来）；逐片核验（2c）后这几片交主持人。
+    const pidAt = (r: ReturnType<typeof diarize>, i: number) => r.speakers.find(s => s.label === r.labels[i])!.personId;
+    for (let i = 0; i < 5; i++) expect(pidAt(bp, i)).toBe('A');
+    for (let i = 5; i < 10; i++) expect(pidAt(bp, i)).not.toBe('A');
     // 去掉 B 的声纹（留一）：S2 不能误认给 A
     const bpLoo = diarize({ slices: pairSlices, voiceprints: [{ personId: 'A', vector: vpA }], threshold: 0.55 });
     expect(bpLoo.speakers.filter(s => s.personId === 'A')).toHaveLength(1);
@@ -467,4 +473,161 @@ describe('插话与相同声纹归类增强', () => {
     expect(who.get(r.labels[3]!)).toBe('p2');
     expect(r.speakers.every(s => s.score === undefined || Number.isFinite(s.score))).toBe(true);
   });
+});
+
+describe('插话孤岛认人', () => {
+  it('标了 island 的短片不按邻段归回两侧主讲人，归给声纹最像的其他人', () => {
+    const { slices } = timeline([[1, 30], [2, 30], [1, 30]]);
+    // 在第一个人两片之间插一个 0.3 秒的孤岛：声纹偏第二个人，但不够清晰（邻段容差本会把它并回第一个人）
+    const mix = voice(2, 900, 0.6).map((x, k) => x + 0.9 * voice(1, 901)[k]!);
+    const n = Math.hypot(...mix);
+    const isl: DiarizeSlice = { start: 4.6, end: 4.9, speech: 0.3, emb: mix.map(x => x / n) };
+    const base = [slices[0]!, isl, ...slices.slice(1)];
+    const plain = diarize({ slices: base, voiceprints: [], threshold: 0.55 });
+    const marked = diarize({ slices: base.map((s, i) => (i === 1 ? { ...s, island: true } : s)), voiceprints: [], threshold: 0.55 });
+    expect(plain.labels[1]).toBe(plain.labels[0]);
+    expect(marked.labels[1]).not.toBe(marked.labels[0]);
+    expect(marked.labels[1]).toBe(marked.labels[7]);
+  });
+});
+
+describe('逐片核验命名（2c，2026-12-01）：宁可交主持人，不可认错', () => {
+  const unitv = (v: number[]) => { const n = Math.hypot(...v); return v.map(x => x / n); };
+  /** 和 base 声音相近的另一个人：a=0.4 时和 base 的注册声纹余弦 0.65~0.68（与合成会议里客户 / 王磊对吴刚的 0.59~0.70 一致；
+   *  本人各片 0.84~0.87）。a 再大就是同一个声音了（0.72 时冒充者 0.82、本人 0.85，任何办法都分不开）。 */
+  const lookalike = (base: number, other: number, salt: number, a = 0.4) =>
+    unitv(voice(base, 5000 + salt).map((x, k) => a * x + (1 - a) * voice(other, 6000 + salt)[k]!));
+  const sl = (t: number, emb: number[], speech = 4): DiarizeSlice => ({ start: t, end: t + speech + 0.4, speech, emb });
+  const nameOf = (r: ReturnType<typeof diarize>, i: number) => r.speakers.find(s => s.label === r.labels[i])!.personId;
+
+  it('没采声纹的人声音和吴刚很像、被聚进同一组：他的片不挂吴刚的名字，吴刚本人的照样认出', () => {
+    const slices: DiarizeSlice[] = [];
+    const truth: string[] = [];
+    let t = 0;
+    for (let k = 0; k < 10; k++) {
+      slices.push(sl(t, voice(1, 100 + k))); truth.push('wg'); t += 5;
+      slices.push(sl(t, lookalike(1, 7, k))); truth.push('guest'); t += 5;
+    }
+    // 前提：老办法（只按组）会把两人并成一组 —— 平均连接 0.58 下两人只聚出 1 组
+    const vs = slices.map(s => s.emb!);
+    expect(agglomerate(vs, vs.map(() => 4), 0.58).length).toBe(1);
+    const r = diarize({ slices, voiceprints: [{ personId: 'wg', vector: voice(1, 999) }], threshold: 0.55 });
+    truth.forEach((who, i) => {
+      if (who === 'guest') expect(nameOf(r, i)).toBeUndefined();
+    });
+    const wgOk = truth.filter((w, i) => w === 'wg' && nameOf(r, i) === 'wg').length;
+    expect(wgOk).toBeGreaterThanOrEqual(9);
+  });
+
+  it('另一位已注册参会人的片被并进林晓那组：归回他本人，不挂林晓', () => {
+    const slices: DiarizeSlice[] = [];
+    const truth: string[] = [];
+    let t = 0;
+    for (let k = 0; k < 8; k++) { slices.push(sl(t, voice(2, 200 + k))); truth.push('lx'); t += 5; }
+    for (let k = 0; k < 4; k++) { slices.push(sl(t, voice(3, 300 + k))); truth.push('zt'); t += 5; }
+    // 周婷还有几片被混响带得偏向林晓（三成林晓的音色），和林晓那组并到一起
+    for (let k = 0; k < 3; k++) { slices.push(sl(t, lookalike(3, 2, 40 + k, 0.65))); truth.push('zt'); t += 5; }
+    const vps = [{ personId: 'lx', vector: voice(2, 998) }, { personId: 'zt', vector: voice(3, 997) }];
+    const r = diarize({ slices, voiceprints: vps, threshold: 0.55 });
+    truth.forEach((who, i) => {
+      const got = nameOf(r, i);
+      if (got !== undefined) expect(got).toBe(who); // 可以交主持人，但不许认错
+    });
+  });
+
+  it('同一个人音质时好时坏（噪声从轻到重）：不被误拆，几乎全部认出', () => {
+    const slices: DiarizeSlice[] = [];
+    let t = 0;
+    for (let k = 0; k < 24; k++) { slices.push(sl(t, voice(4, 400 + k, 0.5 + (k % 6) * 0.12))); t += 5; }
+    for (let k = 0; k < 8; k++) { slices.push(sl(t, voice(5, 500 + k))); t += 5; }
+    const vps = [{ personId: 'p4', vector: voice(4, 996) }, { personId: 'p5', vector: voice(5, 995) }];
+    const r = diarize({ slices, voiceprints: vps, threshold: 0.55 });
+    const p4 = slices.map((_, i) => i).filter(i => i < 24 && nameOf(r, i) === 'p4').length;
+    expect(p4).toBeGreaterThanOrEqual(22);
+    for (let i = 0; i < slices.length; i++) expect([i < 24 ? 'p4' : 'p5', undefined]).toContain(nameOf(r, i));
+  });
+
+  it('拿出来的片不会被「小组并入大组」或「邻段容差」放回去', () => {
+    // 客户只说了两句（不到 8 秒，算小组），夹在吴刚中间
+    const slices: DiarizeSlice[] = [];
+    const truth: string[] = [];
+    let t = 0;
+    for (let k = 0; k < 6; k++) { slices.push(sl(t, voice(1, 700 + k))); truth.push('wg'); t += 5; }
+    slices.push(sl(t, lookalike(1, 8, 1), 3)); truth.push('guest'); t += 4;
+    slices.push(sl(t, lookalike(1, 8, 2), 3)); truth.push('guest'); t += 4;
+    for (let k = 0; k < 6; k++) { slices.push(sl(t, voice(1, 710 + k))); truth.push('wg'); t += 5; }
+    const r = diarize({ slices, voiceprints: [{ personId: 'wg', vector: voice(1, 994) }], threshold: 0.55 });
+    expect(nameOf(r, 6)).toBeUndefined();
+    expect(nameOf(r, 7)).toBeUndefined();
+  });
+
+  it('两个没采声纹的人和吴刚并在一组：两人的片都不挂吴刚的名字', () => {
+    // 两人和吴刚注册声纹的余弦约 0.60~0.66（合成会议实测客户 0.64~0.70、王磊 0.59~0.64），吴刚本人 0.84~0.87。
+    // 注意：两人彼此也像（约 0.67），并成同一个「待指认」标签是允许的 —— 那是交给主持人，不是认错。
+    const slices: DiarizeSlice[] = [];
+    const truth: string[] = [];
+    let t = 0;
+    for (let k = 0; k < 8; k++) {
+      slices.push(sl(t, voice(1, 800 + k))); truth.push('wg'); t += 5;
+      slices.push(sl(t, lookalike(1, 9, 10 + k, 0.35))); truth.push('g1'); t += 5;
+      slices.push(sl(t, lookalike(1, 11, 20 + k, 0.35))); truth.push('g2'); t += 5;
+    }
+    const vp = voice(1, 993);
+    const imp = slices.filter((_, i) => truth[i] !== 'wg').map(x => cosineSim(x.emb!, vp));
+    expect(Math.max(...imp)).toBeLessThan(0.71);
+    const r = diarize({ slices, voiceprints: [{ personId: 'wg', vector: vp }], threshold: 0.55 });
+    truth.forEach((w, i) => { if (w !== 'wg') expect(nameOf(r, i)).toBeUndefined(); });
+    expect(truth.filter((w, i) => w === 'wg' && nameOf(r, i) === 'wg').length).toBeGreaterThanOrEqual(7);
+  });
+});
+
+describe('逐片核验不误伤真人（2026-12-01 独立审查回归）', () => {
+  // 确定性随机 + Box-Muller：真人一场会里逐片分数是连续的一团（音质时好时坏），不是两团
+  const rng = (seed: number) => { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; };
+  const gauss = (r: () => number) => Math.sqrt(-2 * Math.log(Math.max(1e-12, r()))) * Math.cos(2 * Math.PI * r());
+  const ROOM2 = speakerVector(99);
+  const mk = (spk: number, salt: number, noise: number) => { const v = speakerVector(spk, noise, salt).map((x, k) => x + 0.8 * ROOM2[k]!); const n = Math.hypot(...v); return v.map(x => x / n); };
+
+  it.each([7, 8, 9, 10, 11])('一团正态分数（标准差 0.08，seed %i）不判成「两团」', (seed) => {
+    const r = rng(seed);
+    const xs = Array.from({ length: 60 }, () => ({ s: 0.65 + 0.08 * gauss(r), w: 4 }));
+    expect(upperMode(xs).cut).toBe(-Infinity);
+  });
+
+  it('均匀分布也不判成两团；真正分开的两团（冒充者 0.62~0.70、本人 0.85~0.92）判得出来', () => {
+    expect(upperMode(Array.from({ length: 50 }, (_, i) => ({ s: 0.5 + 0.4 * (i / 49), w: 4 }))).cut).toBe(-Infinity);
+    const r = rng(3);
+    const two = [
+      ...Array.from({ length: 10 }, () => ({ s: 0.885 + 0.02 * gauss(r), w: 4 })),
+      ...Array.from({ length: 30 }, () => ({ s: 0.66 + 0.025 * gauss(r), w: 4 })),
+    ];
+    const { cut } = upperMode(two);
+    expect(cut).toBeGreaterThan(0.75);
+    expect(cut).toBeLessThan(0.86);
+  });
+
+  it.each([[1.3, 0.5, 21, 250], [1.5, 0.6, 22, 250], [1.2, 0.5, 23, 250], [1.5, 0.6, 13, 40]] as const)(
+    '已注册的人逐片分数自然起伏（base %f spread %f seed %i，%i 片）+ 一位没注册的客户：本人几乎不丢名字、不被并进客户的标签，客户不挂本人名字',
+    (base, spread, seed, n) => {
+      const r = rng(seed);
+      const slices: DiarizeSlice[] = [];
+      const truth: string[] = [];
+      let t = 0;
+      for (let k = 0; k < n; k++) {
+        slices.push({ start: t, end: t + 4.4, speech: 4, emb: mk(1, 100 + k, Math.max(0.3, base + spread * gauss(r))) }); truth.push('A'); t += 5;
+        if (k % 2 === 0) { slices.push({ start: t, end: t + 4.4, speech: 4, emb: mk(7, 300 + k, 0.8) }); truth.push('G'); t += 5; }
+      }
+      const res = diarize({ slices, voiceprints: [{ personId: 'A', vector: mk(1, 9999, 0.6) }], threshold: 0.55 });
+      const nameAt = (i: number) => res.speakers.find(s => s.label === res.labels[i])!.personId;
+      const aTotal = truth.filter(w => w === 'A').length;
+      const aLost = truth.filter((w, i) => w === 'A' && nameAt(i) !== 'A').length;
+      const guestLabels = new Set(truth.map((w, i) => (w === 'G' ? res.labels[i] : '')).filter(Boolean));
+      // 第一版 2c 在这些场景里丢了 8~101 片名字、最多冒出 19 个说话人；现在应和改前同一量级
+      // （审查实测改前：250 片丢 0 / 9 / 2 片，40 片的 seed 13 丢 5 片 —— 那 5 片是老的小组处理丢的，不是 2c）
+      expect(aLost).toBeLessThanOrEqual(Math.max(6, Math.ceil(aTotal * 0.06)));
+      expect(res.speakers.length).toBeLessThanOrEqual(7);
+      expect(truth.filter((w, i) => w === 'G' && nameAt(i) === 'A').length).toBe(0);
+      expect(truth.filter((w, i) => w === 'A' && guestLabels.has(res.labels[i]!)).length).toBeLessThanOrEqual(1);
+    },
+  );
 });

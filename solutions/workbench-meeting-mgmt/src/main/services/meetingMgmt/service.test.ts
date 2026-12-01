@@ -36,6 +36,7 @@ beforeAll(() => { tmp = mkdtempSync(join(tmpdir(), 'mm-svc-')); });
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 const stats = { total: 3, done: 3, cancelled: 0, overdue: 0, onTime: 3, late: 0, completionRate: 100 };
+const enrollSeq = { n: 0 };
 
 /** 替身流水线：参会人逐个按昵称认出；unknown = 再多一个没认出的发言人 */
 function fakePipeline(opts: { unknown?: boolean; fail?: string } = {}) {
@@ -85,7 +86,8 @@ function make(dirName: string, over: Partial<MmExternals> = {}) {
     })),
     generateWeeklyReport: vi.fn(async ({ from, to }) => ({ id: '', kind: 'weekly' as const, generatedAt: clock.now, periodFrom: from, periodTo: to, markdown: '# 周报', stats })),
     generateProjectSummary: vi.fn(async () => ({ id: '', kind: 'summary' as const, generatedAt: clock.now, markdown: '# 项目总结', stats })),
-    enrollVoiceprint: vi.fn(async () => ({ ok: true as const, vector: [0.6, 0.8], seconds: 12 })),
+    // 每次采集给不同的人一份不同的声纹（互相正交）：采集闸门会拒收和别人几乎一样的声纹，替身不能人人同一个向量
+    enrollVoiceprint: vi.fn(async () => { const k = enrollSeq.n++ % 64; return { ok: true as const, vector: Array.from({ length: 64 }, (_, i) => (i === k ? 1 : 0)), seconds: 12 }; }),
     meetingVoiceSample: vi.fn(async () => null),
     exportSpeakerClip: vi.fn(async ({ workDir, label }) => { const p = join(workDir, `clip-${label}.wav`); writeFileSync(p, 'RIFF-fake'); return p; }),
     createWecom: vi.fn(() => wecom),
@@ -238,7 +240,8 @@ describe('完整闭环：新建项目 → 会议 → 纪要 → 方案 → 任�
     const list = await t.call<any[]>('zhouting', 'meeting.list', { filter: 'todo' });
     expect(list.find((x) => x.id === meeting.id)).toMatchObject({ needsMe: true, confirmText: '已确认 0/4' });
     const d = await t.call<any>('zhouting', 'meeting.get', { id: meeting.id });
-    expect(d.my).toEqual({ isHost: false, isSpeaker: true, isPlanOwner: false, myLabels: ['周婷'] });
+    // confirmRev：确认记录的版本（主持人改过本人发言就加 1；确认时带上，对不上要先刷新）
+    expect(d.my).toEqual({ isHost: false, isSpeaker: true, isPlanOwner: false, myLabels: ['周婷'], confirmRev: 0 });
   });
 
   it('发言人只能改本人发言；全员确认 → 待终审，通知主持人', async () => {
@@ -1276,7 +1279,9 @@ describe('删除会议（meeting.delete）', () => {
       throw Object.assign(new Error('本地语音识别进程未能启动：语音模型加载异常退出（可能是模型损坏、内存不足或安全软件拦截）'), { detail: 'exit=3221225477(0xC0000005) | python=C:\\py\\python.exe' });
     });
     await t.call('chenlifeng', 'meeting.reprocess', { id: 'mt_a2_weekly' });
-    await vi.waitFor(() => expect(t.store.read().meetings.find((x) => x.id === 'mt_a2_weekly')?.status).toBe('failed'));
+    // 重新转写失败不再把已有纪要清空：恢复成重转前的结果（待确认），失败原因记在处理记录里（以前这里会变成「处理失败」）
+    await vi.waitFor(() => expect(t.store.read().meetings.find((x) => x.id === 'mt_a2_weekly')?.process?.restoredAt).toBeTruthy());
+    expect(t.store.read().meetings.find((x) => x.id === 'mt_a2_weekly')?.status).toBe('pending_confirm');
     expect(installed).toEqual([]);
     const crashLog = t.store.read().meetings.find((x) => x.id === 'mt_a2_weekly')?.process?.log.map((x) => x.text).join('\n') || '';
     expect(crashLog).toContain('SHA-256 校验均正常');
@@ -1287,7 +1292,8 @@ describe('删除会议（meeting.delete）', () => {
       throw Object.assign(new Error('本地语音识别运行时不可用'), { detail: 'ImportError: DLL load failed while importing _sherpa_onnx' });
     });
     await t.call('chenlifeng', 'meeting.reprocess', { id: 'mt_a2_weekly' });
-    await vi.waitFor(() => expect(t.store.read().meetings.find((x) => x.id === 'mt_a2_weekly')?.status).toBe('failed'));
+    await vi.waitFor(() => expect(t.store.read().meetings.find((x) => x.id === 'mt_a2_weekly')?.process?.restoredAt).toBeTruthy());
+    expect(t.store.read().meetings.find((x) => x.id === 'mt_a2_weekly')?.status).toBe('pending_confirm');
     expect(installed).toEqual([]);
   });
 

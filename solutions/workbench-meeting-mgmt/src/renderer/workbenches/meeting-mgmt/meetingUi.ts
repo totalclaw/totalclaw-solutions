@@ -4,7 +4,7 @@
  */
 import { ref } from 'vue';
 import type {
-  MmFileKind, MmHomeView, MmMeeting, MmMeetingStatus, MmProcessStage, MmProjectStatus, MmSegment, MmTaskView, MmTodo,
+  MmFileKind, MmHomeView, MmMeeting, MmMeetingStatus, MmProcessStage, MmProjectStatus, MmSegment, MmSpeakerSlot, MmTaskView, MmTodo,
 } from '../../../shared/meetingMgmt/types';
 import { i18n, t as i18nT } from '../../i18n';
 import { mm } from './shared';
@@ -27,11 +27,17 @@ export interface MmMeetingDetail {
   meeting: MmMeeting;
   projectName: string;
   projectStatus: MmProjectStatus;
-  names: Record<string, { name: string; deptName: string }>;
-  /** myLabels：当前身份在这场会议里对应的发言人标签（S1 / 昵称），用来认「本人段」 */
-  my: { isHost: boolean; isSpeaker: boolean; isPlanOwner: boolean; myLabels: string[] };
+  /** left：已离职 / 不在通讯录里了 */
+  names: Record<string, { name: string; deptName: string; left?: boolean }>;
+  /** myLabels：当前身份在这场会议里对应的发言人标签（S1 / 昵称），用来认「本人段」；confirmRev：确认时带上的版本 */
+  my: { isHost: boolean; isSpeaker: boolean; isPlanOwner: boolean; myLabels: string[]; confirmRev?: number };
   confirm: { done: number; total: number };
   tasks: MmTaskView[];
+  /** 处理排队：前面还有几场 */
+  queue?: { ahead: number };
+  /** 被发言人标为「不是我」、还没处理的段数 */
+  disputes?: number;
+  can?: { cancel?: boolean; proxy?: boolean; [k: string]: boolean | undefined };
 }
 
 export interface MmPeople {
@@ -252,7 +258,8 @@ export function homeRoleLabel(view: MmHomeView | null | undefined): string {
   if (name && (view.projects || []).some((p) => p.ownerName === name)) return i18nT('项目负责人');
   const types = new Set((view.todos || []).map((t) => t.type));
   if (types.has('arbitrate') || types.has('review_report')) return i18nT('项目负责人');
-  if (types.has('review_minutes') || types.has('assign_speaker') || types.has('decide_tasks') || types.has('assign_owner') || types.has('retry_process')) return i18nT('主持人');
+  if (types.has('review_minutes') || types.has('assign_speaker') || types.has('decide_tasks') || types.has('assign_owner') || types.has('retry_process')
+    || types.has('resolve_dispute') || types.has('proxy_confirm')) return i18nT('主持人');
   if (types.has('confirm_plan') || types.has('review_objection')) return i18nT('任务负责人');
   if (types.has('accept_task') || types.has('update_progress') || types.has('dept_reply')) return i18nT('部门负责人');
   if (types.has('confirm_speech')) return i18nT('发言人');
@@ -279,15 +286,36 @@ export function speakerPersonId(meeting: MmMeeting, label: string): string | und
   return meeting.speakers.find((s) => s.label === label)?.personId;
 }
 
-/** 段落显示的发言人名字：认出来的用员工名，没认出来的「未识别 S3」 */
+export function speakerSlot(meeting: MmMeeting, label: string): MmSpeakerSlot | undefined {
+  return meeting.speakers.find((s) => s.label === label);
+}
+
+/** 这段被主持人标成了「无效 / 杂音」 */
+export function isIgnoredLabel(meeting: MmMeeting, label: string): boolean {
+  return speakerSlot(meeting, label)?.kind === 'ignored';
+}
+
+/** 段落显示的发言人名字：认出来的用员工名；外部人员用主持人填的称呼；杂音「无效 / 杂音」；没认出来的「未识别 S3」 */
 export function speakerName(d: MmMeetingDetail, label: string): string {
-  const pid = speakerPersonId(d.meeting, label);
+  const slot = speakerSlot(d.meeting, label);
+  if (slot?.kind === 'external') return slot.externalName || label;
+  if (slot?.kind === 'ignored') return i18nT('无效 / 杂音');
+  const pid = slot?.personId;
   if (pid && d.names[pid]) return d.names[pid].name;
   return i18nT('未识别 {label}', { label });
 }
 
-/** 是不是当前身份本人的段落 */
+/** 名字后面的小标注：外部人员「外部」、已离职「已离职」 */
+export function speakerTag(d: MmMeetingDetail, label: string): string {
+  const slot = speakerSlot(d.meeting, label);
+  if (slot?.kind === 'external') return i18nT('外部');
+  if (slot?.personId && d.names[slot.personId]?.left) return i18nT('已离职');
+  return '';
+}
+
+/** 是不是当前身份本人的段落（外部人员 / 杂音的标签不算任何员工的） */
 export function isOwnSegment(d: MmMeetingDetail, label: string, meId: string | undefined): boolean {
+  if (speakerSlot(d.meeting, label)?.kind) return false;
   if (d.my.myLabels.includes(label)) return true;
   const pid = speakerPersonId(d.meeting, label);
   return !!meId && pid === meId;

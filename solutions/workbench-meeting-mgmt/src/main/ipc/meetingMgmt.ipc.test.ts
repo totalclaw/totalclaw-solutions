@@ -177,3 +177,98 @@ describe('meetingMgmt.ipc', () => {
     expect(h.quit).toHaveLength(1);
   });
 });
+
+describe('installMeetingModel：任何通道失败都不删能用的旧模型', async () => {
+  const { installMeetingModel } = await import('./meetingMgmt.ipc');
+  const { quarantineCorruptMeetingModelFiles } = await import('../services/meetingMgmt/setupCheck');
+  const { createHash } = await import('node:crypto');
+  const { existsSync: exists, readdirSync } = await import('node:fs');
+  const good = Buffer.from('good-model-bytes-0123456789');
+  const sha = createHash('sha256').update(good).digest('hex');
+  const setup = (content: Buffer) => {
+    const dir = mkdtempSync(join(tmpdir(), 'mm-install-'));
+    writeFileSync(join(dir, 'm.onnx'), content);
+    const targetOverride = { destDir: dir, label: 'T', files: [{ file: 'm.onnx', sha256: sha, bytes: good.length }] };
+    return { dir, quarantine: ((id: string) => quarantineCorruptMeetingModelFiles(id, { targetOverride })) as any };
+  };
+  const failedCdn = async () => ({ ok: false as const, error: 'CDN blocked', code: 'failed' as const });
+
+  it('CDN 被墙 + 备用通道也失败（重新下载）：完好的旧模型原样保留，从不调用 remove', async () => {
+    const { dir, quarantine } = setup(good);
+    const remove = vi.fn();
+    const installer = { install: vi.fn(async () => ({ ok: false, error: 'hf blocked' })), remove };
+    const r = await installMeetingModel('asr-meeting-sensevoice', () => {}, new AbortController().signal, { force: true }, { installer, download: failedCdn, quarantine, unload: async () => {} });
+    expect(r).toEqual({ ok: false, error: 'hf blocked' });
+    expect(readFileSync(join(dir, 'm.onnx')).equals(good)).toBe(true);
+    expect(remove).not.toHaveBeenCalled();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('CDN 被墙 + 文件确实坏了：坏文件挪开让备用通道补下；备用通道失败就原样挪回，成功就丢掉坏的', async () => {
+    const bad = Buffer.alloc(good.length, 0x58);
+    {
+      const { dir, quarantine } = setup(bad);
+      let sawMissing = false;
+      const installer = { install: vi.fn(async () => { sawMissing = !exists(join(dir, 'm.onnx')); return { ok: false, error: 'hf blocked' }; }) };
+      const lines: string[] = [];
+      const r = await installMeetingModel('x', (p) => lines.push(p.line), new AbortController().signal, { force: true }, { installer, download: failedCdn, quarantine });
+      expect(r.ok).toBe(false);
+      expect(sawMissing).toBe(true);
+      expect(readFileSync(join(dir, 'm.onnx')).equals(bad)).toBe(true);
+      expect(readdirSync(dir)).toEqual(['m.onnx']);
+      expect(lines.some(l => l.includes('暂时移开'))).toBe(true);
+      rmSync(dir, { recursive: true, force: true });
+    }
+    {
+      const { dir, quarantine } = setup(bad);
+      const installer = { install: vi.fn(async () => { writeFileSync(join(dir, 'm.onnx'), good); return { ok: true }; }) };
+      const r = await installMeetingModel('x', () => {}, new AbortController().signal, { force: true }, { installer, download: failedCdn, quarantine });
+      expect(r).toEqual({ ok: true });
+      expect(readFileSync(join(dir, 'm.onnx')).equals(good)).toBe(true);
+      expect(readdirSync(dir)).toEqual(['m.onnx']);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('安装器抛异常：坏文件也挪回，不留残局', async () => {
+    const { dir, quarantine } = setup(Buffer.alloc(good.length, 0x58));
+    const installer = { install: vi.fn(async () => { throw new Error('boom'); }) };
+    const r = await installMeetingModel('x', () => {}, new AbortController().signal, { force: true }, { installer, download: failedCdn, quarantine });
+    expect(r).toEqual({ ok: false, error: 'boom' });
+    expect(readdirSync(dir)).toEqual(['m.onnx']);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('磁盘空间不足：不换通道白跑、不动文件', async () => {
+    const installer = { install: vi.fn(async () => ({ ok: true })) };
+    const quarantine = vi.fn();
+    const r = await installMeetingModel('x', () => {}, new AbortController().signal, { force: true }, {
+      installer, quarantine: quarantine as any, download: async () => ({ ok: false, error: '磁盘空间不足', code: 'disk_full' }),
+    });
+    expect(r).toEqual({ ok: false, error: '磁盘空间不足' });
+    expect(installer.install).not.toHaveBeenCalled();
+    expect(quarantine).not.toHaveBeenCalled();
+  });
+
+  it('普通下载（非重新下载）CDN 失败：不挪任何文件，直接走备用通道；CDN 成功：安装器只核对运行组件', async () => {
+    const quarantine = vi.fn();
+    const installer = { install: vi.fn(async () => ({ ok: true })) };
+    expect(await installMeetingModel('x', () => {}, new AbortController().signal, undefined, { installer, download: failedCdn, quarantine: quarantine as any })).toEqual({ ok: true });
+    expect(quarantine).not.toHaveBeenCalled();
+    const lines: Array<number | null> = [];
+    expect(await installMeetingModel('x', (p) => lines.push(p.percent), new AbortController().signal, undefined, { installer, download: async () => ({ ok: true, destDir: '/d' }) })).toEqual({ ok: true });
+    expect(lines).toContain(99);
+    // 没有安装器：只看 CDN
+    expect(await installMeetingModel('x', () => {}, new AbortController().signal, undefined, { download: failedCdn })).toEqual({ ok: false, error: 'CDN blocked' });
+  });
+
+  it('取消：返回已取消，不走备用通道', async () => {
+    const ac = new AbortController();
+    const installer = { install: vi.fn(async () => ({ ok: true })) };
+    const r = await installMeetingModel('x', () => {}, ac.signal, { force: true }, {
+      installer, unload: async () => { ac.abort(); }, download: failedCdn,
+    });
+    expect(r.ok).toBe(false);
+    expect(installer.install).not.toHaveBeenCalled();
+  });
+});

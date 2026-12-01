@@ -52,11 +52,13 @@
               <div class="mm-seg__body">
                 <div class="mm-seg__who">
                   <span class="mm-seg__name">{{ nameOfSeg(sid) }}</span>
+                  <span v-if="tagOfSeg(sid)" class="mm-mini">{{ tagOfSeg(sid) }}</span>
                   <button v-if="hasAudio" type="button" class="mm-play" :class="{ on: playingId === sid }" :title="playingId === sid ? $t('暂停') : $t('播放这段原声')" :data-test="`mm-seg-play-${sid}`" @click="togglePlay(sid)"><i :class="playIcon(sid)"></i><time>{{ fmtClock(segById.get(sid)!.start) }}</time></button>
                   <time v-else>{{ fmtClock(segById.get(sid)!.start) }}</time>
                   <span v-if="isOwn(sid)" class="mm-mini brand">{{ $t('本人') }}</span>
                   <span v-if="segById.get(sid)!.originalText !== undefined && segById.get(sid)!.originalText !== segById.get(sid)!.text" class="mm-mini" :title="$t('原文：{t}', { t: segById.get(sid)!.originalText || '' })">{{ $t('已修改') }}</span>
                   <span v-if="segById.get(sid)!.originalSpeakerLabel !== undefined" class="mm-mini" :title="$t('识别时是 {l}', { l: segById.get(sid)!.originalSpeakerLabel })">{{ $t('已改发言人') }}</span>
+                  <span v-if="segById.get(sid)!.disputed" class="mm-mini warn" :title="segById.get(sid)!.disputed!.note || ''" :data-test="`mm-seg-disputed-${sid}`">{{ $t('发言人说不是本人') }}</span>
                 </div>
                 <SegmentSpeakerPicker v-if="speakerId === sid && canMoveSpeaker" :detail="detail" :segment-id="sid" @done="onMoved" />
                 <template v-if="editingId === sid && canEdit(sid)">
@@ -73,9 +75,11 @@
                   <button type="button" class="ss-link" @click="returningId = ''">{{ $t('取消') }}</button>
                 </div>
               </div>
-              <div v-if="editingId !== sid && returningId !== sid && speakerId !== sid && (canEdit(sid) || canReturn(sid) || canMoveSpeaker)" class="mm-seg__ops">
+              <div v-if="editingId !== sid && returningId !== sid && speakerId !== sid && opsVisible(sid)" class="mm-seg__ops">
+                <button v-if="canKeep(sid)" type="button" class="mm-op" :data-test="`mm-seg-keep-${sid}`" @click="keepDisputed(sid)"><i class="ri-user-follow-line"></i>{{ $t('确认就是本人') }}</button>
                 <button v-if="canMoveSpeaker" type="button" class="mm-op" :data-test="`mm-seg-move-${sid}`" @click="startMove(sid)"><i class="ri-user-shared-line"></i>{{ $t('改发言人') }}</button>
                 <button v-if="canEdit(sid)" type="button" class="mm-op" :data-test="`mm-seg-modify-${sid}`" @click="startEdit(sid)"><i class="ri-pencil-line"></i>{{ $t('修改') }}</button>
+                <button v-if="canDispute(sid)" type="button" class="mm-op" :data-test="`mm-seg-dispute-${sid}`" @click="dispute(sid)"><i :class="isDisputedByMe(sid) ? 'ri-arrow-go-back-line' : 'ri-user-unfollow-line'"></i>{{ isDisputedByMe(sid) ? $t('撤回「不是我」') : $t('这段不是我') }}</button>
                 <button v-if="canReturn(sid)" type="button" class="mm-op danger" :data-test="`mm-seg-return-${sid}`" @click="startReturn(sid)">{{ $t('退回给发言人') }}</button>
               </div>
             </div>
@@ -111,11 +115,13 @@
           <div class="mm-seg__body">
             <div class="mm-seg__who">
               <span class="mm-seg__name">{{ nameOfSeg(s.id) }}</span>
+              <span v-if="tagOfSeg(s.id)" class="mm-mini">{{ tagOfSeg(s.id) }}</span>
               <button v-if="hasAudio" type="button" class="mm-play" :class="{ on: playingId === s.id }" :title="playingId === s.id ? $t('暂停') : $t('播放这段原声')" :data-test="`mm-seg-play-${s.id}`" @click="togglePlay(s.id)"><i :class="playIcon(s.id)"></i><time>{{ fmtClock(s.start) }}</time></button>
               <time v-else>{{ fmtClock(s.start) }}</time>
               <span v-if="isOwn(s.id)" class="mm-mini brand">{{ $t('本人') }}</span>
               <span v-if="s.originalText !== undefined && s.originalText !== s.text" class="mm-mini" :title="$t('原文：{t}', { t: s.originalText || '' })">{{ $t('已修改') }}</span>
               <span v-if="s.originalSpeakerLabel !== undefined" class="mm-mini" :title="$t('识别时是 {l}', { l: s.originalSpeakerLabel })">{{ $t('已改发言人') }}</span>
+              <span v-if="s.disputed" class="mm-mini warn" :title="s.disputed.note || ''" :data-test="`mm-seg-disputed-${s.id}`">{{ $t('发言人说不是本人') }}</span>
             </div>
             <SegmentSpeakerPicker v-if="speakerId === s.id && canMoveSpeaker" :detail="detail" :segment-id="s.id" @done="onMoved" />
             <template v-if="editingId === s.id && canEdit(s.id)">
@@ -132,9 +138,11 @@
               <button type="button" class="ss-link" @click="returningId = ''">{{ $t('取消') }}</button>
             </div>
           </div>
-          <div v-if="editingId !== s.id && returningId !== s.id && speakerId !== s.id && (canEdit(s.id) || canReturn(s.id) || canMoveSpeaker)" class="mm-seg__ops">
+          <div v-if="editingId !== s.id && returningId !== s.id && speakerId !== s.id && opsVisible(s.id)" class="mm-seg__ops">
+            <button v-if="canKeep(s.id)" type="button" class="mm-op" :data-test="`mm-seg-keep-${s.id}`" @click="keepDisputed(s.id)"><i class="ri-user-follow-line"></i>{{ $t('确认就是本人') }}</button>
             <button v-if="canMoveSpeaker" type="button" class="mm-op" :data-test="`mm-seg-move-${s.id}`" @click="startMove(s.id)"><i class="ri-user-shared-line"></i>{{ $t('改发言人') }}</button>
             <button v-if="canEdit(s.id)" type="button" class="mm-op" :data-test="`mm-seg-modify-${s.id}`" @click="startEdit(s.id)"><i class="ri-pencil-line"></i>{{ $t('修改') }}</button>
+            <button v-if="canDispute(s.id)" type="button" class="mm-op" :data-test="`mm-seg-dispute-${s.id}`" @click="dispute(s.id)"><i :class="isDisputedByMe(s.id) ? 'ri-arrow-go-back-line' : 'ri-user-unfollow-line'"></i>{{ isDisputedByMe(s.id) ? $t('撤回「不是我」') : $t('这段不是我') }}</button>
             <button v-if="canReturn(s.id)" type="button" class="mm-op danger" :data-test="`mm-seg-return-${s.id}`" @click="startReturn(s.id)">{{ $t('退回给发言人') }}</button>
           </div>
         </div>
@@ -156,14 +164,16 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { MmSegment } from '../../../shared/meetingMgmt/types';
 import { listSeparator, t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
+import { useDialog } from '../../composables/useDialog';
 import { avatarOf, errorMessage, fmtClock, mm, mmBoot } from './shared';
-import { defaultOwnFilter, isOwnSegment, precedingContextMap, speakerName, speakerPersonId, topicBlocks, topicNo, type MmMeetingDetail } from './meetingUi';
+import { defaultOwnFilter, isIgnoredLabel, isOwnSegment, precedingContextMap, speakerName, speakerPersonId, speakerTag, topicBlocks, topicNo, type MmMeetingDetail } from './meetingUi';
 import SegmentSpeakerPicker from './SegmentSpeakerPicker.vue';
 
 const props = defineProps<{ detail: MmMeetingDetail; anchor?: string; anchorSeq?: number }>();
 const emit = defineEmits<{ (e: 'changed'): void }>();
 
 const notif = useNotificationStore();
+const dialog = useDialog();
 const mode = ref<'topic' | 'timeline'>('topic');
 const scope = ref<'mine' | 'all'>('all');
 const opened = ref<Set<string>>(new Set());
@@ -215,7 +225,7 @@ const hintText = computed(() => {
   const base = n ? i18nT('AI 整理 · {n} 个议题', { n }) : i18nT('AI 整理');
   if (isReview.value) return `${base} · ${i18nT('悬停段落可修改、退回或改发言人')}`;
   if (m.value.status === 'pending_confirm' && props.detail.my.isHost) return `${base} · ${i18nT('悬停段落可补全文字或改发言人')}`;
-  if (m.value.status === 'pending_confirm' && myConf.value) return `${base} · ${i18nT('悬停本人发言可补全或修改')}`;
+  if (m.value.status === 'pending_confirm' && myConf.value) return `${base} · ${i18nT('悬停本人发言可补全、修改，或标「这段不是我」')}`;
   if (canMoveSpeaker.value) return `${base} · ${i18nT('发言人认错了：悬停段落可改发言人')}`;
   if (isFinalHost.value) return `${base} · ${i18nT('纪要已定稿；发现错字可悬停段落修改')}`;
   if (isFinal.value) return `${base} · ${i18nT('纪要已定稿')}`;
@@ -224,6 +234,24 @@ const hintText = computed(() => {
 
 function segLabel(sid: string): string { return segById.value.get(sid)?.speakerLabel || ''; }
 function nameOfSeg(sid: string): string { return speakerName(props.detail, segLabel(sid)); }
+/** 名字后面的标注：外部 / 已离职 */
+function tagOfSeg(sid: string): string { return speakerTag(props.detail, segLabel(sid)); }
+const active = computed(() => props.detail.projectStatus === 'active');
+/** 待确认时，本人可以把记在自己名下、其实不是自己说的段标「这段不是我」（再点一次撤回） */
+function canDispute(sid: string): boolean {
+  return active.value && m.value.status === 'pending_confirm' && !!myConf.value && isOwn(sid);
+}
+function isDisputedByMe(sid: string): boolean {
+  const d = segById.value.get(sid)?.disputed;
+  return !!d && d.by === meId.value;
+}
+/** 主持人核实后认定「就是他说的」（认定是别人的就用「改发言人」） */
+function canKeep(sid: string): boolean {
+  return canMoveSpeaker.value && !!segById.value.get(sid)?.disputed;
+}
+function opsVisible(sid: string): boolean {
+  return canEdit(sid) || canReturn(sid) || canMoveSpeaker.value || canDispute(sid) || canKeep(sid);
+}
 function isOwn(sid: string): boolean { return isOwnSegment(props.detail, segLabel(sid), meId.value); }
 function ctxOf(sid: string): MmSegment[] { return ctxMap.value.get(sid) || []; }
 function isCtxOpen(sid: string): boolean { return expandedCtx.value.has(sid); }
@@ -245,7 +273,11 @@ function canReturn(sid: string): boolean {
 }
 function segAttrs(sid: string): Record<string, unknown> {
   return {
-    class: ['mm-seg', { own: isOwn(sid), hoverable: canEdit(sid) || canReturn(sid) || canMoveSpeaker.value, hl: props.anchor === sid, editing: editingId.value === sid || returningId.value === sid || speakerId.value === sid }],
+    class: ['mm-seg', {
+      own: isOwn(sid), hoverable: opsVisible(sid), hl: props.anchor === sid,
+      editing: editingId.value === sid || returningId.value === sid || speakerId.value === sid,
+      ignored: isIgnoredLabel(m.value, segLabel(sid)), disputed: !!segById.value.get(sid)?.disputed,
+    }],
     'data-seg': sid,
     'data-test': `mm-seg-${sid}`,
   };
@@ -403,6 +435,48 @@ async function saveEdit(sid: string): Promise<void> {
     busy.value = false;
   }
 }
+async function dispute(sid: string): Promise<void> {
+  if (busy.value) return;
+  const withdraw = isDisputedByMe(sid);
+  let note = '';
+  if (!withdraw) {
+    // 不能用 window.prompt：Electron 里会直接抛 "prompt() is not supported"（按钮点了没反应）
+    const r = await dialog.prompt({
+      title: i18nT('这段不是我说的'),
+      message: i18nT('这段不是你说的？会退回给主持人改发言人，处理前不算进你的确认。可以写一句说明（可不填）：'),
+      confirmLabel: i18nT('退回主持人'),
+    });
+    if (r === null) return;
+    note = r.trim();
+  }
+  busy.value = true;
+  error.value = '';
+  try {
+    await mm('meeting.segment.dispute', { id: m.value.id, segmentId: sid, ...(withdraw ? { withdraw: true } : { note }) });
+    notif.success(withdraw ? i18nT('已撤回') : i18nT('已退回主持人处理'));
+    emit('changed');
+  } catch (e) {
+    error.value = errorMessage(e);
+  } finally {
+    busy.value = false;
+  }
+}
+async function keepDisputed(sid: string): Promise<void> {
+  if (busy.value) return;
+  const pid = speakerPersonId(m.value, segLabel(sid));
+  const name = (pid && props.detail.names[pid]?.name) || '';
+  if (!window.confirm(i18nT('核实过了，这段就是 {name} 说的？{name} 需要重新确认本人发言。', { name }))) return;
+  busy.value = true;
+  error.value = '';
+  try {
+    await mm('meeting.segment.dispute.keep', { id: m.value.id, segmentId: sid });
+    emit('changed');
+  } catch (e) {
+    error.value = errorMessage(e);
+  } finally {
+    busy.value = false;
+  }
+}
 async function doReturn(sid: string): Promise<void> {
   const personId = speakerPersonId(m.value, segLabel(sid));
   if (!personId || busy.value) return;
@@ -476,6 +550,10 @@ async function doReturn(sid: string): Promise<void> {
 .mm-op.danger:hover { color: var(--color-danger); border-color: var(--color-danger); }
 .mm-mini { padding: 0 6px; border-radius: var(--radius-2, 4px); font-size: 11px; background: var(--color-bg-hover); color: var(--color-text-secondary); }
 .mm-mini.brand { background: color-mix(in srgb, var(--color-brand) 12%, transparent); color: var(--color-brand); }
+.mm-mini.warn { background: color-mix(in srgb, var(--color-warning) 16%, transparent); color: var(--color-warning); }
+.mm-seg.ignored .mm-seg__text, .mm-seg.ignored .mm-seg__name { color: var(--color-text-muted); }
+.mm-seg.ignored .mm-seg__text { font-size: 13px; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--color-text-muted) 50%, transparent); }
+.mm-seg.disputed { border-color: color-mix(in srgb, var(--color-warning) 40%, var(--color-border)); }
 .spin { animation: mm-spin 1s linear infinite; }
 @keyframes mm-spin { to { transform: rotate(360deg); } }
 </style>

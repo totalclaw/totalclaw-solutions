@@ -31,6 +31,8 @@ export interface DiarizeSlice {
   emb: number[] | null | undefined;
   /** ERes2NetV2 声纹（装了这个模型才有）：有就用它聚类；参会人都有新模型声纹时也用它认人 */
   emb2?: number[] | null;
+  /** 从同一人长段中间切出、声纹明显不像两侧的短插话孤岛：不按邻段归回两侧那个人 */
+  island?: boolean;
 }
 
 /** 本场用的是哪个声纹模型（cluster = 聚类，match = 认人） */
@@ -94,8 +96,79 @@ export const DEFAULT_DIARIZE_OPTIONS_V2: DiarizeOptions = { ...DEFAULT_DIARIZE_O
 /** 两个模型各自的默认认人门限；设置里的门限按「比默认严 / 松多少」换算到当前模型（设置默认 0.55 = 各用各的默认） */
 export const MATCH_THRESHOLD_BASE: Record<DiarizeModel, number> = { campplus: 0.55, eres2netv2: 0.55 };
 export const SETTINGS_THRESHOLD_DEFAULT = 0.55;
+/** 逐片核验命名（diarize 2c）：声纹够可靠、能拿来核验的最短发声 */
+export const VERIFY_MIN_SPEECH_SEC = 0.8;
+/** 某人本场「正常水平」至少要有这么多秒把握大的发言才算数（不够就只按「更像别人」核验） */
+export const VERIFY_MIN_REF_SEC = 3;
+/** 比本场正常水平低多少算「不像这个人」：中位绝对偏差 × K，夹在 [MIN, MAX] */
+export const VERIFY_MAD_K = 3;
+export const VERIFY_MIN_TOL = 0.12;
+export const VERIFY_MAX_TOL = 0.25;
+/** 另一位已注册参会人领先这么多就算「更像别人」 */
+export const VERIFY_OTHER_LEAD = 0.10;
+/** 同一人被几组认领：弱的那组比最像那组低这么多，就当作另一个人（除非它自己明显领先第二像的人） */
+export const DUP_FAR_GAP = 0.15;
+/** upperMode 判「两团」：类间方差占总方差的下限（一团正态 ≈ 0.64；均匀 0.75、低团较散的真两团也只有 0.75，靠下面的空档区分） */
+export const UPPER_MODE_MIN_RATIO = 0.70;
+/** upperMode 判「两团」：切点两边相邻两片分数之间至少空出这么多（同一个人的分数是连续的，中间不空） */
+export const UPPER_MODE_MIN_EDGE_GAP = 0.06;
+/** upperMode 判「两团」：两团均值至少隔开几倍组内标准差 */
+export const UPPER_MODE_MIN_SIGMAS = 3;
 /** 认人用的声纹参数（门限 / 领先 / 同一人多组），按认人用的模型取 */
 const MATCH_KEYS = ['matchMargin', 'duplicateGap', 'weakBand', 'duplicateKeepMargin'] as const;
+
+/** 按权重的中位数 */
+export function wMedian(xs: Array<{ s: number; w: number }>): number {
+  if (!xs.length) return NaN;
+  const sorted = xs.slice().sort((a, b) => a.s - b.s);
+  const total = sorted.reduce((a, p) => a + p.w, 0);
+  let acc = 0;
+  for (const p of sorted) { acc += p.w; if (acc >= total / 2) return p.s; }
+  return sorted[sorted.length - 1]!.s;
+}
+
+/**
+ * 一组分数是不是「两团」（Otsu：按权重找类间方差最大的切点）：是 → cut = 高的那团的下界；不是 → cut = -Infinity（全部算一团）。
+ * 两团的条件：两类均值差 ≥ VERIFY_MIN_TOL，类间方差 ≥ 总方差的 0.6，高的那团至少 VERIFY_MIN_REF_SEC 秒。
+ */
+export function upperMode(xs: Array<{ s: number; w: number }>): { cut: number } {
+  const sorted = xs.slice().sort((a, b) => a.s - b.s);
+  const W = sorted.reduce((a, p) => a + p.w, 0);
+  if (sorted.length < 2 || W <= 0) return { cut: -Infinity };
+  const mean = sorted.reduce((a, p) => a + p.s * p.w, 0) / W;
+  const varT = sorted.reduce((a, p) => a + p.w * (p.s - mean) ** 2, 0) / W;
+  if (varT <= 1e-9) return { cut: -Infinity };
+  let best = { sb: -1, k: -1, m1: 0, m2: 0, w1: 0, w2: 0 };
+  let w1 = 0;
+  let s1 = 0;
+  for (let k = 0; k < sorted.length - 1; k++) {
+    w1 += sorted[k]!.w;
+    s1 += sorted[k]!.s * sorted[k]!.w;
+    const w2 = W - w1;
+    if (w1 <= 0 || w2 <= 0) continue;
+    const m1 = s1 / w1;
+    const m2 = (mean * W - s1) / w2;
+    const sb = (w1 * w2 * (m2 - m1) ** 2) / (W * W);
+    if (sb > best.sb) best = { sb, k, m1, m2, w1, w2 };
+  }
+  if (best.k < 0 || best.w2 < VERIFY_MIN_REF_SEC) return { cut: -Infinity };
+  // 2026-12-01 独立审查实测：只看「类间方差 ≥ 总方差 0.6」不够 —— 一团正态分布按 Otsu 切本来就是 2/π≈0.64，
+  // 同一个人音质时好时坏（逐片标准差 0.08）就被当成两个人，大批认对的片丢了名字。现在两条都要满足：
+  //   ① 类间方差占比 ≥ UPPER_MODE_MIN_RATIO；
+  //   ② 两团均值差 ≥ 两团各自标准差（合并）的 UPPER_MODE_MIN_SIGMAS 倍，且不小于 VERIFY_MIN_TOL。
+  const lo = sorted.slice(0, best.k + 1);
+  const hi = sorted.slice(best.k + 1);
+  const within = (xs: typeof sorted, m: number, w: number) => xs.reduce((a, p) => a + p.w * (p.s - m) ** 2, 0) / Math.max(1e-9, w);
+  const pooledSd = Math.sqrt((within(lo, best.m1, best.w1) * best.w1 + within(hi, best.m2, best.w2) * best.w2) / W);
+  const gap = best.m2 - best.m1;
+  // ③ 切点两边真有一段空档：一个人的分数（正态 / 均匀）中间不会空出一截，两拨人才会。
+  //    只看类间方差占比不够 —— 低的那团是两个没注册的人（0.58~0.73）时占比只有 0.75，和均匀分布一样（合成基准「缺声纹」实测）。
+  const edgeGap = sorted[best.k + 1]!.s - sorted[best.k]!.s;
+  if (best.sb / varT < UPPER_MODE_MIN_RATIO
+    || gap < Math.max(VERIFY_MIN_TOL, UPPER_MODE_MIN_SIGMAS * pooledSd)
+    || edgeGap < Math.max(UPPER_MODE_MIN_EDGE_GAP, pooledSd)) return { cut: -Infinity };
+  return { cut: sorted[best.k + 1]!.s };
+}
 
 export function dot(a: ArrayLike<number>, b: ArrayLike<number>): number {
   let s = 0;
@@ -281,7 +354,7 @@ export function diarize(input: {
   //     剩余互相高度一致且明显区别于已有各组的短插话（≥ 2 段）也单独成组。
   if (groups.length) {
     const initMeans = groups.map(g => centroidOf(g.members, units));
-    const semi = slices.map((_, i) => i).filter(i => groupOf[i] < 0 && units[i] && slices[i]!.speech >= 0.70 && slices[i]!.speech < o.reliableSec);
+    const semi = slices.map((_, i) => i).filter(i => groupOf[i] < 0 && !slices[i]!.island && units[i] && slices[i]!.speech >= 0.70 && slices[i]!.speech < o.reliableSec);
     const unattached: number[] = [];
     for (const i of semi) {
       const u = units[i]!;
@@ -432,6 +505,60 @@ export function diarize(input: {
     }
   }
 
+  // 1f. 一组里混了两位以上已注册参会人时按注册声纹拆开：两个音色相近的人（注册声纹互相 0.6~0.7，高于聚类门槛）
+  //     会被 UPGMA 并成一组，整组和谁都不够领先，结果两个人都没认出（合成验证会议实测 B/D 两人 20 秒整组「未识别」）。
+  //     只看「明确是某个人」的片：发声 ≥ reliableSec、和本人注册声纹 ≥ max(0.70, 门限+0.15)、领先第二像的人 ≥ 0.20；
+  //     这样的片在一组里指向 ≥ 2 个不同的人、每人都有 ≥ 3 秒时才拆；其余片归给最像的那个子组（声纹领先 < 0.05 时按子组质心）。
+  //     只有一位注册参会人、或片和谁都不像时不触发（真实会议没有这种情况时行为不变）。
+  if (vps.length >= 2) {
+    const strongThr = Math.max(0.70, threshold + 0.15);
+    const bestVpOf = (i: number) => {
+      const u = matchUnits[i];
+      if (!u) return null;
+      const sc = vps.map(vp => ({ personId: vp.personId, score: Math.max(...vp.base.map(x => dot(u, x))) })).sort((a, b) => b.score - a.score);
+      return { best: sc[0]!, lead: sc.length > 1 ? sc[0]!.score - sc[1]!.score : Infinity, all: sc };
+    };
+    const activeIdxs = groups.map((_, gi) => gi).filter(gi => !dead.has(gi) && groups[gi]!.members.length >= 2);
+    for (const gi of activeIdxs) {
+      const g = groups[gi]!;
+      const strong = new Map<string, number[]>();
+      for (const idx of g.members) {
+        if (slices[idx]!.speech < o.reliableSec) continue;
+        const b = bestVpOf(idx);
+        if (!b || b.best.score < strongThr || b.lead < 0.20) continue;
+        const arr = strong.get(b.best.personId) || [];
+        arr.push(idx);
+        strong.set(b.best.personId, arr);
+      }
+      const people = [...strong.entries()].filter(([, idxs]) => idxs.reduce((s, i) => s + slices[i]!.speech, 0) >= 3);
+      if (people.length < 2) continue;
+      const subs = people.map(([personId, idxs]) => ({ personId, members: [...idxs] }));
+      const assigned = new Set(subs.flatMap(s => s.members));
+      const subCents = subs.map(s => centroidOf(s.members, units));
+      for (const idx of g.members) {
+        if (assigned.has(idx)) continue;
+        const b = bestVpOf(idx);
+        let k = -1;
+        if (b) {
+          const inSubs = b.all.filter(x => subs.some(s => s.personId === x.personId));
+          if (inSubs.length >= 2 && inSubs[0]!.score - inSubs[1]!.score >= 0.05) k = subs.findIndex(s => s.personId === inSubs[0]!.personId);
+        }
+        if (k < 0) {
+          const u = units[idx];
+          let bs = -Infinity;
+          subCents.forEach((c, j) => { if (c && u) { const s = dot(u, c); if (s > bs) { bs = s; k = j; } } });
+        }
+        subs[Math.max(0, k)]!.members.push(idx);
+      }
+      g.members = subs[0]!.members;
+      for (let j = 1; j < subs.length; j++) {
+        const newGi = groups.length;
+        groups.push({ members: subs[j]!.members });
+        for (const idx of subs[j]!.members) groupOf[idx] = newGi;
+      }
+    }
+  }
+
   // 2. 认人：双向矩阵匹配（行领先 + 列领先 + 会议室均值去偏 cSub）+ 两轮二分细化。
   //    - 会议室均值去偏（≥ 3 位独立发言人时减去各簇质心均值 roomMean 再归一化）：实测能把远场同屋缺席冒充者从 0.66 压到 0.20，
   //      同时让跨设备真人（近场注册 ↔ 手机/会议室录音，原始余弦 0.45~0.50）保持 cSub ≥ 0.27 并显著领先本场所有其他发言人（colLead ≥ 0.18）。
@@ -458,6 +585,18 @@ export function diarize(input: {
     }
     return { gCentMap, cohortGroups, uniqCents, roomMean };
   };
+  /**
+   * 同一个人被几组认领时，弱的那组是不是「多半是另一个没注册的人」：比最像那组低 duplicateGap 以上，并且
+   *   - 只比门槛高一点（weakBand 内），或者
+   *   - 比最像那组低很多（≥ DUP_FAR_GAP —— 2026-12-01 合成基准：客户 + 王磊那组 0.70，卡在「门槛 + weakBand」上面漏过去，
+   *     而吴刚本人那组 0.88，差 0.18）；
+   * 且它领先第二像的人不到 duplicateKeepMargin（同一个人被底噪盖住的那组领先 0.18~0.20，照样认）。
+   */
+  const isWeakDuplicate = (h: { score: number; lead: number }, best: number): boolean =>
+    h.score < best - o.duplicateGap
+    // 「低很多」只在至少两人注册时才用：只有一位注册时算不出「领先第二像的人」，同一个人远近麦克风的两组也会差这么多
+    && (h.score < threshold + o.weakBand || (vps.length >= 2 && h.score < best - DUP_FAR_GAP))
+    && h.lead < o.duplicateKeepMargin;
   const matchWith = (useExtra: boolean, only: Group[]): Map<Group, Hit> => {
     const hits = new Map<Group, Hit>();
     if (!vps.length || !only.length) return hits;
@@ -590,7 +729,7 @@ export function diarize(input: {
     const top = new Map<string, number>();
     for (const h of hits.values()) top.set(h.personId, Math.max(top.get(h.personId) ?? -Infinity, h.score));
     for (const [g, h] of hits) {
-      if (h.score < top.get(h.personId)! - o.duplicateGap && h.score < threshold + o.weakBand && h.lead < o.duplicateKeepMargin) continue;
+      if (isWeakDuplicate(h, top.get(h.personId)!)) continue;
       g.personId = h.personId;
       g.score = Math.round(h.score * 1000) / 1000;
     }
@@ -638,6 +777,125 @@ export function diarize(input: {
     }
   }
 
+  // 2c. 逐片核验命名（宁可交主持人，不可认错）：一组被认成某人后，组里每一片（声纹可靠的）都要和这一组对得上。
+  //     2026-12-01 基准实测：聚类把声音相近的几个人并成一组，整组按其中一位命名 —— 没采声纹的参会人、客户
+  //     被写成吴刚（55% 时长认错）；混响 / 电话音质下几个人的插话并进林晓那组（20% 认错）。逐片看，每一片其实都和
+  //     本人（或「不像任何已注册的人」）分得很清楚。所以命名后在每一组里逐片核验：
+  //       - 明显更像另一位已注册参会人（领先 ≥ VERIFY_OTHER_LEAD）→ 拿出来；
+  //       - 组内分数是「两团」（混进了别人，见 upperMode）→ 低的那团拿出来；单个片远低于本组正常水平（中位数 − 容差）→ 拿出来。
+  //     按「组」而不是按「人」核验：同一个人「清楚 / 被底噪盖住」被聚成两组时，两组各自是一团，不会互相当成冒充者。
+  //     拿出来的片按更严的门槛重新聚类，新组再走一遍上面同一套组级认人规则（含「同一人被几组认领」的保护）：
+  //     是本人被盖住的那部分照样认回本人，没注册的人留给主持人指认。后面「小组并入大组」「零散片按邻段归属」
+  //     都不许把一片放进它对不上的有名组。
+  const vpByIdFull = new Map(vps.map(v => [v.personId, v] as const));
+  const scoreTo = (i: number, personId: string): number => {
+    const u = matchUnits[i];
+    const vp = vpByIdFull.get(personId);
+    return u && vp ? Math.max(...vp.base.map(x => dot(u, x))) : -Infinity;
+  };
+  const bestOtherOf = (i: number, personId: string): { personId: string; score: number } | null => {
+    let best: { personId: string; score: number } | null = null;
+    for (const vp of vps) {
+      if (vp.personId === personId) continue;
+      const sc = scoreTo(i, vp.personId);
+      if (!best || sc > best.score) best = { personId: vp.personId, score: sc };
+    }
+    return best;
+  };
+  const verifiable = (i: number) => !!matchUnits[i] && slices[i]!.speech >= VERIFY_MIN_SPEECH_SEC;
+  /** 某一片从哪些组被拿出来过（不许再放回去） */
+  const notGroup = new Map<number, Set<number>>();
+  /** 每个有名组的「正常水平」：组内分数是两团时只取高的那团；中位数 − 容差（按离散程度放宽） */
+  const levelOfGroup = new Map<number, { ref: number; tol: number; cut: number }>();
+  const computeLevel = (gi: number) => {
+    levelOfGroup.delete(gi);
+    const g = groups[gi]!;
+    if (!g.personId) return;
+    const pts = g.members.filter(verifiable).map(i => ({ i, s: scoreTo(i, g.personId!), w: Math.min(slices[i]!.speech, o.maxWeightSec) }));
+    if (pts.reduce((a, p) => a + p.w, 0) < VERIFY_MIN_REF_SEC) return;
+    const { cut } = upperMode(pts);
+    const own = pts.filter(p => p.s >= cut);
+    const ref = wMedian(own);
+    const mad = wMedian(own.map(p => ({ s: Math.abs(p.s - ref), w: p.w })));
+    levelOfGroup.set(gi, { ref, tol: Math.min(VERIFY_MAX_TOL, Math.max(VERIFY_MIN_TOL, VERIFY_MAD_K * mad)), cut });
+  };
+  /** 这一片能不能放进（留在）这一组：没人名的组都能；有人名的组要对得上（声纹不可靠的短片判不了，按能） */
+  const fitsGroup = (i: number, gi: number): boolean => {
+    if (notGroup.get(i)?.has(gi)) return false;
+    const pid = groups[gi]?.personId;
+    if (!pid || !verifiable(i)) return true;
+    const s = scoreTo(i, pid);
+    const oth = bestOtherOf(i, pid);
+    if (oth && oth.score - s >= VERIFY_OTHER_LEAD && oth.score >= threshold - 0.15) return false;
+    const lv = levelOfGroup.get(gi);
+    if (!lv) return true;
+    // 组里确实是两团（混进了别人）：低的那团整团拿出来
+    if (Number.isFinite(lv.cut) && s < lv.cut) return false;
+    // 一团里的个别低分片：只有它本身也没过认人门槛才拿出来 —— 过了门槛的不因为「比这人平时弱」就丢名字
+    return !(s < lv.ref - lv.tol && s < threshold);
+  };
+  const nameNewGroups = (fresh: Group[]) => {
+    if (!fresh.length || !vps.length) return;
+    const hits = matchWith(false, fresh);
+    if (vps.some(vp => vp.extra.length)) {
+      for (const [g, h] of matchWith(true, fresh.filter(g => !hits.has(g)))) hits.set(g, h);
+    }
+    const top = new Map<string, number>();
+    groups.forEach((g, gi) => { if (!dead.has(gi) && g.personId && g.score !== undefined) top.set(g.personId, Math.max(top.get(g.personId) ?? -Infinity, g.score)); });
+    for (const h of hits.values()) top.set(h.personId, Math.max(top.get(h.personId) ?? -Infinity, h.score));
+    for (const [g, h] of hits) {
+      if (isWeakDuplicate(h, top.get(h.personId)!)) continue;
+      g.personId = h.personId;
+      g.score = Math.round(h.score * 1000) / 1000;
+    }
+  };
+  if (vps.length) {
+    const detached: number[] = [];
+    groups.forEach((g, gi) => {
+      if (dead.has(gi) || !g.personId) return;
+      computeLevel(gi);
+      const keep: number[] = [];
+      for (const i of g.members) {
+        if (fitsGroup(i, gi)) { keep.push(i); continue; }
+        const set = notGroup.get(i) || new Set<number>();
+        set.add(gi);
+        notGroup.set(i, set);
+        detached.push(i);
+        groupOf[i] = -1;
+      }
+      g.members = keep;
+    });
+    const withEmb = detached.filter(i => units[i]);
+    if (withEmb.length) {
+      // 先按「这一片明显最像哪位注册的人」分堆，堆内再聚类：拿出来的片里常有两种人 —— 被并错的另一位注册参会人（如电话音质下
+      // 周婷的话并进了林晓那组）和原组里低分的本人片；混在一起聚会聚成「林晓 + 周婷」一个标签，主持人一指认就错一半
+      // （2026-12-01 合成基准 interject/phone）。分堆只决定谁和谁能聚在一起，起名字仍然走下面同一套组级规则。
+      const piles = new Map<string, number[]>();
+      for (const i of withEmb) {
+        const sc = vps.map(vp => ({ personId: vp.personId, s: scoreTo(i, vp.personId) })).sort((a, b) => b.s - a.s);
+        const top = sc[0];
+        const key = top && top.s >= threshold - 0.15 && (sc.length < 2 || top.s - sc[1]!.s >= VERIFY_OTHER_LEAD) ? top.personId : '';
+        const arr = piles.get(key) || [];
+        arr.push(i);
+        piles.set(key, arr);
+      }
+      const fresh: Group[] = [];
+      for (const pile of piles.values()) {
+        for (const c of agglomerate(pile.map(i => units[i]!), pile.map(weightOf), Math.max(o.clusterSim + 0.06, 0.64))) {
+          const members = c.map(k => pile[k]!);
+          const gi = groups.length;
+          const g: Group = { members };
+          groups.push(g);
+          fresh.push(g);
+          for (const i of members) groupOf[i] = gi;
+        }
+      }
+      nameNewGroups(fresh);
+      // 新认出的组也要有自己的正常水平（后面归属零散片时核验用）
+      for (const g of fresh) if (g.personId) computeLevel(groups.indexOf(g));
+    }
+  }
+
   // 3. 零星几句的小组（没认出人的）：够像就并到最像的大组；不像任何组也不单列成一位发言人
   //    （实测 67 分钟里有 7 个这样的小组，各一两片、合计 1.6% 时长，多是笑声、咳嗽、杂音），拆散后按前后文归属。
   //    门槛随会议长短：总时长的 0.5%，3~8 秒之间。
@@ -648,6 +906,11 @@ export function diarize(input: {
     let bs = -Infinity;
     groups.forEach((g, gj) => {
       if (gj === gi || dead.has(gj) || seconds(g) <= seconds(groups[gi]!)) return;
+      // 有人名的组：小组里声纹可靠的片必须大多对得上那一组，否则不并（并进去就是认错）
+      if (g.personId) {
+        const rel = groups[gi]!.members.filter(verifiable);
+        if (rel.length && rel.filter(i => fitsGroup(i, gj)).length < rel.length * 0.8) return;
+      }
       const s = groupSim(groups[gi]!.members, g.members);
       if (s > bs) { bs = s; target = gj; }
     });
@@ -726,28 +989,48 @@ export function diarize(input: {
   for (const i of pending) {
     const u = units[i];
     const { nb, flankedSame, minGap } = neighborInfo(i);
-    let pick = nb;
+    // 插话孤岛：已确认不像两侧那个人 → 不给邻段容差，也不归回两侧那组；在其余组里按声纹挑最像的
+    if (slices[i]!.island && u && nb >= 0) {
+      const host = new Set<number>();
+      for (const k of [i - 1, i + 1]) if (k >= 0 && k < slices.length && groupOf[k]! >= 0) host.add(groupOf[k]!);
+      let bg = -1;
+      let bs = -Infinity;
+      for (const { gi } of live()) {
+        if (host.has(gi) || !fitsGroup(i, gi)) continue;
+        const sc = scoreGroup(u, gi);
+        if (sc > bs) { bs = sc; bg = gi; }
+      }
+      if (bg >= 0) {
+        groupOf[i] = bg;
+        continue;
+      }
+    }
+    // 邻段那组有人名、而这一片的声纹对不上那个人：不给邻段容差（不然又把别人的话挂到他名下）
+    let pick = nb >= 0 && fitsGroup(i, nb) ? nb : -1;
     if (u) {
       let bg = -1;
       let bs = -Infinity;
       for (const { gi } of live()) {
+        if (!fitsGroup(i, gi)) continue;
         const s = scoreGroup(u, gi);
         if (s > bs) { bs = s; bg = gi; }
       }
       if (bg >= 0) {
-        const nbScore = nb >= 0 ? scoreGroup(u, nb) : -Infinity;
+        const nbScore = pick >= 0 ? scoreGroup(u, pick) : -Infinity;
         // 极短句（< 0.6s）或声纹不清晰（bs < 0.35）保留完整邻段容差；
         // 清晰的短插话（≥ 0.6s 且 bs ≥ 0.35）按前后是否同人及停顿间隙收紧容差，防止插话被强行并回主讲人
         let slack = o.neighborSlack;
         if (slices[i]!.speech >= 0.60 && bs >= 0.35) {
           slack = !flankedSame ? Math.min(slack, 0.04) : (minGap >= 0.15 ? Math.min(slack, 0.05) : Math.min(slack, 0.06));
         }
-        pick = nb >= 0 && nbScore >= bs - slack ? nb : bg;
+        pick = pick >= 0 && nbScore >= bs - slack ? pick : bg;
       }
     }
     if (pick < 0) {
-      const l = live();
-      pick = l.length ? l.sort((a, b) => seconds(b.g) - seconds(a.g))[0]!.gi : groups.length - 1;
+      // 没有对得上的组：按时长挑一个没有人名的组；一个都没有就单开一组「待指认」
+      const l = live().filter(x => fitsGroup(i, x.gi));
+      if (l.length) pick = l.sort((a, b) => seconds(b.g) - seconds(a.g))[0]!.gi;
+      else { pick = groups.length; groups.push({ members: [] }); }
     }
     groupOf[i] = pick;
     if (slices[i]!.speech >= 0.70 && units[i]) groups[pick]!.members.push(i);

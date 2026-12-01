@@ -140,3 +140,12 @@ describe('noticeCard → WecomClient.sendCard', () => {
     expect(bodies[0].textcard.description).toContain('A &amp; B');
   });
 });
+
+describe('「这段不是我」通知', () => {
+  it('事件名「发言人说不是本人」，按钮「去处理」（企微限 4 个字）', async () => {
+    const { noticeTypeLabel, noticeButtonText } = await import('./notifier');
+    expect(noticeTypeLabel('speech_dispute')).toBe('发言人说不是本人');
+    expect(noticeButtonText('speech_dispute')).toBe('去处理');
+    expect(Array.from(noticeButtonText('speech_dispute')).length).toBeLessThanOrEqual(4);
+  });
+});

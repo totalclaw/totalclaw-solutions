@@ -3,11 +3,15 @@
  *
  * - 认得的扩展名直接分类；认不出的交给 ffprobe 看有没有音轨，有就当音频处理。
  * - 一律解成 16k 单声道 16 位 PCM 的 wav（Whisper 与 CAM++ 都吃这个），多份文件按上传顺序首尾相接。
+ * - 录屏有好几条音轨时全部混在一起（OBS / Teams 常把麦克风放在第 2 轨，只取第 1 轨会丢掉自己的声音）；
+ *   几条轨明确是不同语言（多语配音）时只取默认轨。只有一条音轨时参数与以前完全相同。
+ * - 很小声的录音（说话电平远低于正常，切段时会被当成静音）自动放大；正常音量的录音一个采样都不改。
+ * - 磁盘空间：解码 / 拼接前先查剩余空间，写到一半磁盘满了报「磁盘空间不足」而不是「文件损坏」。
  * - wav 的读写自己做（只认我们自己写出来的这一种格式），切片 / 试听片段不再起 ffmpeg。
  */
 import { spawn } from 'child_process';
-import { closeSync, createWriteStream, existsSync, openSync, readSync, renameSync, statSync, unlinkSync, writeSync } from 'fs';
-import { extname } from 'path';
+import { closeSync, createWriteStream, existsSync, openSync, readSync, renameSync, statfsSync, statSync, unlinkSync, writeSync } from 'fs';
+import { basename, dirname, extname, join } from 'path';
 import { createChunkDecoder } from '@totalclaw/node-runtime';
 import { t as i18nT } from '@totalclaw/i18n';
 
@@ -143,25 +147,322 @@ export async function classifyMeetingFile(path: string, name: string, ffprobe: s
   return null;
 }
 
+// ─── 磁盘空间 ────────────────────────────────────────────────────────────────
+
+/** 磁盘满了 / 剩余空间不够（code 固定为 ENOSPC，调用方按 code 判断，不看文案） */
+export class DiskFullError extends Error {
+  readonly code = 'ENOSPC';
+  constructor(message: string, readonly dir: string, readonly neededBytes: number | null = null, readonly freeBytes: number | null = null) {
+    super(message);
+    this.name = 'DiskFullError';
+  }
+}
+
+export function isDiskFullError(e: unknown): boolean {
+  return !!e && typeof e === 'object' && (e as { code?: unknown }).code === 'ENOSPC';
+}
+
+export function formatBytes(b: number): string {
+  if (!Number.isFinite(b) || b < 0) return '?';
+  if (b >= 1024 ** 3) return `${(b / 1024 ** 3).toFixed(1)} GB`;
+  return `${Math.max(1, Math.round(b / 1024 ** 2))} MB`;
+}
+
+/** path 所在磁盘的剩余可用字节数（path 不存在时往上找存在的目录）；读不到返回 null */
+export function freeDiskBytes(path: string): number | null {
+  let p = path;
+  for (let k = 0; k < 64 && p; k++) {
+    try {
+      if (existsSync(p)) {
+        const st = statfsSync(p);
+        const v = Number(st.bavail) * Number(st.bsize);
+        return Number.isFinite(v) ? v : null;
+      }
+    } catch { return null; }
+    const up = dirname(p);
+    if (up === p) break;
+    p = up;
+  }
+  return null;
+}
+
+export function diskFullError(dir: string, neededBytes: number | null = null, freeBytes: number | null = null): DiskFullError {
+  const free = freeBytes ?? freeDiskBytes(dir);
+  // 文案不带目录的绝对路径（里面有本机用户名，处理记录手机页也看得到）；目录留在 err.dir 里给日志用
+  const msg = neededBytes !== null && free !== null
+    ? i18nT('磁盘空间不足：只剩 {p0}，还需要约 {p1}。请清理磁盘空间后重试', { p0: formatBytes(free), p1: formatBytes(neededBytes) })
+    : i18nT('磁盘空间不足，请清理磁盘空间后重试');
+  return new DiskFullError(msg, dir, neededBytes, free);
+}
+
+/** 剩余空间不够 neededBytes + 余量就抛 DiskFullError；读不到剩余空间时放行（不因为查不到而拦人） */
+export function ensureFreeSpace(dir: string, neededBytes: number, marginBytes = 64 * 1024 ** 2): void {
+  const free = freeDiskBytes(dir);
+  if (free === null) return;
+  const need = Math.max(0, Math.ceil(neededBytes)) + marginBytes;
+  if (free < need) throw diskFullError(dir, need, free);
+}
+
+/** 解成 16k 单声道 16 位 wav 后的大小 */
+export function decodedWavBytes(durationSec: number): number {
+  return Math.ceil(Math.max(0, Number(durationSec) || 0) * SAMPLE_RATE * 2) + 44;
+}
+
 /**
- * 解成 16k 单声道 16 位 wav。只取第一条音轨（录屏里常有多条），视频 / 字幕 / 数据流一律丢掉。
- * 失败抛中文错误：没有音轨 / 解码失败。
+ * 处理一场会议录音大约要多少磁盘：解码出的 wav（多份文件时还有拼接后的一份，所以 ×2）+ 试听片段等余量 100MB。
+ * 流水线开始前用 ensureFreeSpace(workDir, meetingDecodeBytesNeeded(总时长, 文件数)) 先查。
  */
-export async function convertToWav16k(ffmpeg: string, input: string, output: string, displayName: string, signal?: AbortSignal): Promise<void> {
-  const r = await runProcess(ffmpeg, [
-    '-nostdin', '-hide_banner', '-loglevel', 'error', '-y',
-    '-i', input,
-    '-map', '0:a:0', '-vn', '-sn', '-dn',
-    '-ac', '1', '-ar', String(SAMPLE_RATE), '-c:a', 'pcm_s16le', '-f', 'wav',
-    output,
-  ], { signal, timeoutMs: 60 * 60_000 });
+export function meetingDecodeBytesNeeded(totalDurationSec: number, fileCount = 1): number {
+  return decodedWavBytes(totalDurationSec) * (fileCount > 1 ? 2 : 1) + 100 * 1024 ** 2;
+}
+
+// ffmpeg / 系统写盘失败的原文（英文，ffmpeg 不做本地化）只作辅助信号，主判据是失败后再查一次剩余空间
+const ENOSPC_HINT_RE = /No space left on device|ENOSPC|errno 28|not enough space on the disk|Disk quota exceeded/i;
+const LOW_SPACE_AFTER_FAILURE = 32 * 1024 ** 2;
+
+function looksDiskFull(dir: string, stderr: string): boolean {
+  if (ENOSPC_HINT_RE.test(stderr)) return true;
+  const free = freeDiskBytes(dir);
+  return free !== null && free < LOW_SPACE_AFTER_FAILURE;
+}
+
+// ─── 解码 ────────────────────────────────────────────────────────────────────
+
+export interface AudioStreamInfo { language?: string; isDefault: boolean; channels?: number }
+
+/** 文件里的音轨（ffprobe）；探测不了返回 null */
+export async function probeAudioStreams(ffprobe: string, path: string, signal?: AbortSignal): Promise<{ streams: AudioStreamInfo[]; duration?: number } | null> {
+  try {
+    const r = await runProcess(ffprobe, [
+      '-v', 'error', '-select_streams', 'a',
+      '-show_entries', 'stream=index,codec_type,channels:stream_tags=language:stream_disposition=default:format=duration',
+      '-of', 'json', path,
+    ], { signal, timeoutMs: 60_000 });
+    if (r.code !== 0) return null;
+    const j = JSON.parse(r.stdout || '{}');
+    const list: any[] = Array.isArray(j.streams) ? j.streams : [];
+    const duration = Number(j?.format?.duration);
+    return {
+      streams: list.filter(x => !x.codec_type || x.codec_type === 'audio').map(x => {
+        const lang = String(x?.tags?.language || '').trim().toLowerCase();
+        return { ...(lang && lang !== 'und' ? { language: lang } : {}), isDefault: Number(x?.disposition?.default) === 1, ...(Number.isFinite(Number(x.channels)) ? { channels: Number(x.channels) } : {}) };
+      }),
+      ...(Number.isFinite(duration) && duration > 0 ? { duration } : {}),
+    };
+  } catch (e) {
+    if ((e as any)?.aborted) throw e;
+    return null;
+  }
+}
+
+/** ffmpeg 同目录下的 ffprobe（打包里两个总在一起）；找不到返回 null */
+export function siblingFfprobe(ffmpeg: string): string | null {
+  const base = basename(ffmpeg);
+  if (!/ffmpeg/i.test(base)) return null;
+  const cand = join(dirname(ffmpeg), base.replace(/ffmpeg/i, (m) => (m === 'FFMPEG' ? 'FFPROBE' : 'ffprobe')));
+  try { return existsSync(cand) ? cand : null; } catch { return null; }
+}
+
+/** 混几条音轨：明确标了不同语言（多语配音）时只取默认轨（返回 [k]）；否则全混（最多 8 条） */
+export function pickAudioTracks(streams: AudioStreamInfo[]): number[] {
+  if (streams.length <= 1) return [0];
+  const langs = new Set(streams.map(s => s.language).filter(Boolean));
+  if (langs.size >= 2) {
+    const def = streams.findIndex(s => s.isDefault);
+    return [def >= 0 ? def : 0];
+  }
+  return streams.slice(0, 8).map((_, k) => k);
+}
+
+/** 多条音轨各自转成 16k 单声道后相加（不按条数压低音量），再用限幅器防削波（只动超过 0.95 满幅的峰） */
+export function mixFilterGraph(tracks: number[]): string {
+  const ins = tracks.map((k, j) => `[0:a:${k}]aformat=sample_fmts=fltp:sample_rates=${SAMPLE_RATE}:channel_layouts=mono[a${j}]`);
+  const labels = tracks.map((_, j) => `[a${j}]`).join('');
+  return `${ins.join(';')};${labels}amix=inputs=${tracks.length}:duration=longest:dropout_transition=0:normalize=0,alimiter=limit=0.95:level=0[m]`;
+}
+
+export interface ConvertOptions {
+  /** ffprobe 路径：数音轨、取时长（缺省找 ffmpeg 同目录的）；没有 ffprobe 时只取第一条音轨 */
+  ffprobe?: string | null;
+  /** 已知时长（秒）：解码前先查磁盘空间；不给就用 ffprobe 探到的 */
+  durationSec?: number;
+  /** 很小声的录音自动放大（默认开；正常音量的录音不改） */
+  boostQuiet?: boolean;
+}
+
+export interface ConvertResult {
+  /** 混了几条音轨（1 = 只取一条） */
+  tracks: number;
+  /** 放大了多少 dB（0 = 没动） */
+  gainDb: number;
+  /** 放大前的说话电平估计（dBFS）；没测为 null */
+  speechDb: number | null;
+}
+
+/**
+ * 解成 16k 单声道 16 位 wav。有多条音轨时混在一起（见文件头），视频 / 字幕 / 数据流一律丢掉。
+ * 失败抛中文错误：没有音轨 / 解码失败 / 磁盘空间不足（DiskFullError，code=ENOSPC）。
+ */
+export async function convertToWav16k(ffmpeg: string, input: string, output: string, displayName: string, signal?: AbortSignal, opts: ConvertOptions = {}): Promise<ConvertResult> {
+  const outDir = dirname(output);
+  const ffprobe = opts.ffprobe === undefined ? siblingFfprobe(ffmpeg) : opts.ffprobe;
+  const probe = ffprobe ? await probeAudioStreams(ffprobe, input, signal) : null;
+  const duration = opts.durationSec ?? probe?.duration;
+  if (duration && duration > 0) ensureFreeSpace(outDir, decodedWavBytes(duration));
+  const tracks = probe && probe.streams.length > 1 ? pickAudioTracks(probe.streams) : [0];
+  const tail = ['-vn', '-sn', '-dn', '-ac', '1', '-ar', String(SAMPLE_RATE), '-c:a', 'pcm_s16le', '-f', 'wav', output];
+  const head = ['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-i', input];
+  const single = [...head, '-map', `0:a:${tracks.length === 1 ? tracks[0] : 0}`, ...tail];
+  const cleanup = () => { try { if (existsSync(output)) unlinkSync(output); } catch { /* ignore */ } };
+  let used = 1;
+  let r: { code: number | null; stdout: string; stderr: string };
+  if (tracks.length > 1) {
+    r = await runProcess(ffmpeg, [...head, '-filter_complex', mixFilterGraph(tracks), '-map', '[m]', ...tail], { signal, timeoutMs: 60 * 60_000 });
+    used = tracks.length;
+    if (r.code !== 0 || !existsSync(output)) {
+      // 某条轨解不了 / ffmpeg 太老不认参数：退回只取第一条音轨（磁盘满了就别再试）
+      cleanup();
+      if (looksDiskFull(outDir, r.stderr || '')) throw diskFullError(outDir, duration ? decodedWavBytes(duration) : null);
+      r = await runProcess(ffmpeg, single, { signal, timeoutMs: 60 * 60_000 });
+      used = 1;
+    }
+  } else {
+    r = await runProcess(ffmpeg, single, { signal, timeoutMs: 60 * 60_000 });
+  }
   if (r.code !== 0 || !existsSync(output)) {
     const err = r.stderr || '';
+    cleanup();
+    if (looksDiskFull(outDir, err)) throw diskFullError(outDir, duration ? decodedWavBytes(duration) : null);
     if (/matches no streams|does not contain any stream|Output file .*does not contain/i.test(err)) {
       throw new Error(i18nT('文件「{p0}」里没有音轨，无法转写', { p0: displayName }));
     }
     throw new Error(i18nT('文件「{p0}」解码失败（文件可能已损坏或格式特殊）', { p0: displayName }));
   }
+  if (opts.boostQuiet === false) return { tracks: used, gainDb: 0, speechDb: null };
+  const q = boostQuietRecording(output);
+  return { tracks: used, gainDb: q.gainDb, speechDb: q.speechDb };
+}
+
+// ─── 很小声的录音自动放大 ──────────────────────────────────────────────────────
+
+/** 说话电平（高通后 10ms 帧能量的 99 分位）低于这个才放大。正常会议录音在 -30 ~ -10dBFS，切段的绝对静音线是 -55dBFS */
+export const QUIET_SPEECH_DB = -40;
+/** 放大到说话电平约 -20dBFS */
+export const QUIET_TARGET_DB = -20;
+/** 最多放大 30dB（再多只是在放大底噪） */
+export const QUIET_MAX_GAIN_DB = 30;
+/** 不到 6dB 不值得动 */
+export const QUIET_MIN_GAIN_DB = 6;
+/** 与切段一致的高通（index.ts 的 SLICE_HIGHPASS_HZ），空调 / 风扇的低频底噪不算说话 */
+const LEVEL_HIGHPASS_HZ = 200;
+
+export interface LevelStats {
+  /** 说话电平：高通后 10ms 帧能量的 99 分位（dBFS） */
+  speechDb: number;
+  /** 峰值：每 10ms 帧最大幅度的 99.99 分位（dBFS），偶发的一两下爆音不算 */
+  peakDb: number;
+  frames: number;
+}
+
+/** 一遍扫完整个 wav（按块读，几个小时也不进内存）：说话电平与峰值 */
+export function measureLevels(path: string, info: WavInfo = readWavInfo(path)): LevelStats {
+  assertMono16k(info);
+  const hop = SAMPLE_RATE / 100;
+  const totalSamples = Math.floor(info.dataBytes / 2);
+  const frames = Math.floor(totalSamples / hop);
+  // 0.25dB 一格，-130 ~ 0dB
+  const BINS = 520;
+  const eHist = new Uint32Array(BINS);
+  const pHist = new Uint32Array(BINS);
+  const bin = (db: number) => Math.max(0, Math.min(BINS - 1, Math.floor((db + 130) * 4)));
+  const rc = 1 / (2 * Math.PI * LEVEL_HIGHPASS_HZ);
+  const a = rc / (rc + 1 / SAMPLE_RATE);
+  let y1 = 0, x1p = 0, y2 = 0, y1p = 0;
+  let counted = 0;
+  const framesPerChunk = 2000;
+  const fd = openSync(path, 'r');
+  try {
+    const buf = Buffer.alloc(framesPerChunk * hop * 2);
+    const view = new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2);
+    for (let f0 = 0; f0 < frames; f0 += framesPerChunk) {
+      const nFrames = Math.min(framesPerChunk, frames - f0);
+      readSync(fd, buf, 0, nFrames * hop * 2, info.dataOffset + f0 * hop * 2);
+      for (let k = 0; k < nFrames; k++) {
+        let sum = 0;
+        let peak = 0;
+        const base = k * hop;
+        for (let i = 0; i < hop; i++) {
+          const raw = view[base + i]!;
+          const abs = raw < 0 ? -raw : raw;
+          if (abs > peak) peak = abs;
+          const v = raw / 32768;
+          y1 = a * (y1 + v - x1p); x1p = v;
+          y2 = a * (y2 + y1 - y1p); y1p = y1;
+          sum += y2 * y2;
+        }
+        const db = 10 * Math.log10(sum / hop + 1e-13);
+        // 数字静音（补零 / 静音段）不参与统计，免得把「说话电平」拉低
+        if (peak === 0) continue;
+        counted++;
+        eHist[bin(db)]!++;
+        pHist[bin(20 * Math.log10(peak / 32768))]!++;
+      }
+    }
+  } finally {
+    closeSync(fd);
+  }
+  const pct = (h: Uint32Array, q: number): number => {
+    if (!counted) return -130;
+    const want = Math.ceil(counted * q);
+    let acc = 0;
+    for (let b = 0; b < BINS; b++) { acc += h[b]!; if (acc >= want) return b / 4 - 130; }
+    return 0;
+  };
+  return { speechDb: pct(eHist, 0.99), peakDb: pct(pHist, 0.9999), frames: counted };
+}
+
+/** 该放大多少 dB（0 = 不动）：只在说话电平低于 QUIET_SPEECH_DB 时放大，且不让峰值超过 -1dBFS */
+export function quietGainDb(stats: LevelStats): number {
+  if (stats.frames < 50) return 0; // 不到半秒有声，没什么可放大的
+  if (stats.speechDb >= QUIET_SPEECH_DB) return 0;
+  if (stats.speechDb <= -100) return 0; // 实际是数字静音
+  const gain = Math.min(QUIET_TARGET_DB - stats.speechDb, QUIET_MAX_GAIN_DB, -1 - stats.peakDb);
+  return gain >= QUIET_MIN_GAIN_DB ? Math.round(gain * 10) / 10 : 0;
+}
+
+/** 原地给 wav 的 PCM 乘增益（超出 16 位的削到满幅） */
+export function applyGainInPlace(path: string, gainDb: number, info: WavInfo = readWavInfo(path)): void {
+  assertMono16k(info);
+  const g = 10 ** (gainDb / 20);
+  const bytes = info.dataBytes - (info.dataBytes % 2);
+  const step = 4 * 1024 * 1024;
+  const fd = openSync(path, 'r+');
+  try {
+    const buf = Buffer.alloc(step);
+    for (let off = 0; off < bytes; off += step) {
+      const len = Math.min(step, bytes - off);
+      const n = readSync(fd, buf, 0, len, info.dataOffset + off);
+      if (n <= 0) break;
+      const view = new Int16Array(buf.buffer, buf.byteOffset, Math.floor(n / 2));
+      for (let i = 0; i < view.length; i++) {
+        const v = Math.round(view[i]! * g);
+        view[i] = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+      }
+      writeSync(fd, buf, 0, view.length * 2, info.dataOffset + off);
+    }
+  } finally {
+    closeSync(fd);
+  }
+}
+
+/** 很小声的录音放大到正常电平；正常录音不打开写（文件一个字节都不变） */
+export function boostQuietRecording(path: string): { gainDb: number; speechDb: number | null } {
+  let info: WavInfo;
+  try { info = readWavInfo(path); assertMono16k(info); } catch { return { gainDb: 0, speechDb: null }; }
+  const stats = measureLevels(path, info);
+  const gainDb = quietGainDb(stats);
+  if (gainDb > 0) applyGainInPlace(path, gainDb, info);
+  return { gainDb, speechDb: stats.frames ? stats.speechDb : null };
 }
 
 // ─── wav 读写（只认 RIFF / PCM 16 位单声道）──────────────────────────────────
@@ -270,17 +571,26 @@ export async function concatWav16k(inputs: string[], output: string): Promise<nu
   const infos = inputs.map(readWavInfo);
   infos.forEach(assertMono16k);
   const total = infos.reduce((s, i) => s + i.dataBytes - (i.dataBytes % 2), 0);
+  const outDir = dirname(output);
+  ensureFreeSpace(outDir, total + 44);
   const offsets: number[] = [];
   const tmp = `${output}.${process.pid}.${Date.now()}.tmp`;
   const out = createWriteStream(tmp);
-  const writeChunk = (buf: Buffer): Promise<void> => (out.write(buf)
-    ? Promise.resolve()
-    : new Promise<void>((res, rej) => {
-      const onDrain = () => { out.off('error', onErr); res(); };
-      const onErr = (err: Error) => { out.off('drain', onDrain); rej(err); };
-      out.once('drain', onDrain);
-      out.once('error', onErr);
-    }));
+  // 常驻 error 监听：写入返回 true（进了缓冲）之后才失败（如磁盘写满）时，没有监听器就成了主进程的未捕获异常
+  let streamErr: Error | null = null;
+  out.on('error', (err: Error) => { streamErr ||= err; });
+  const writeChunk = (buf: Buffer): Promise<void> => {
+    if (streamErr) return Promise.reject(streamErr);
+    return out.write(buf)
+      ? Promise.resolve()
+      : new Promise<void>((res, rej) => {
+        if (streamErr) { rej(streamErr); return; }
+        const onDrain = () => { out.off('error', onErr); res(); };
+        const onErr = (err: Error) => { out.off('drain', onDrain); rej(err); };
+        out.once('drain', onDrain);
+        out.once('error', onErr);
+      });
+  };
   try {
     await writeChunk(wavHeader(total));
     let acc = 0;
@@ -303,14 +613,16 @@ export async function concatWav16k(inputs: string[], output: string): Promise<nu
       acc += bytes;
     }
     await new Promise<void>((res, rej) => {
+      if (streamErr) { rej(streamErr); return; }
       const onErr = (err: Error) => rej(err);
       out.once('error', onErr);
-      out.end(() => { out.off('error', onErr); res(); });
+      out.end(() => { out.off('error', onErr); if (streamErr) rej(streamErr); else res(); });
     });
     renameSync(tmp, output);
   } catch (err) {
     out.destroy();
     try { unlinkSync(tmp); } catch { /* ignore */ }
+    if (isDiskFullError(err)) throw err instanceof DiskFullError ? err : diskFullError(outDir, total + 44);
     throw err;
   }
   return offsets;

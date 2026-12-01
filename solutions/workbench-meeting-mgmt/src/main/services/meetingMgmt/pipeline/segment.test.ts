@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { adaptiveThreshold, planSlices, smoothDb, speechMask, type PlannedSlice } from './slice';
-import { applyCutsTrimmed, findLocalSpeakerCuts, findViterbiSpeakerCuts, refineSlicesBySpeaker, snapToAcousticValley, type WindowEmbedding } from './segment';
+import { applyCutsTrimmed, findIslandCandidates, findLocalSpeakerCuts, isInterjectionIsland, splitAtOverlaps, findViterbiSpeakerCuts, refineSlicesBySpeaker, snapToAcousticValley, type WindowEmbedding } from './segment';
 import { fakeWorkerFactory, speakerVector } from './testHelpers';
 
 const ROOM = speakerVector(99);
@@ -153,5 +153,33 @@ describe('segment（插话 / 换人细切）', () => {
     });
     expect(refined.slices.length).toBeGreaterThanOrEqual(3);
     expect(refined.slices[0]!.end).toBeLessThan(1.8);
+  });
+});
+
+describe('重叠切分 / 插话孤岛', () => {
+  it('在重叠中点切开，两边不足 0.8 秒的不切；没有重叠时原样返回', () => {
+    const { mask } = makeDbAndMask(12);
+    const sl: PlannedSlice[] = [{ start: 0.5, end: 10, speech: 9.5 }];
+    expect(splitAtOverlaps(sl, [], mask)).toEqual({ slices: sl, cuts: 0 });
+    const r = splitAtOverlaps(sl, [[4, 5], [0.6, 0.9], [9.5, 9.9]], mask);
+    expect(r.cuts).toBe(1);
+    expect(r.slices.map(x => [x.start, x.end])).toEqual([[0.5, 4.5], [4.5, 10]]);
+  });
+
+  it('长段中间停顿隔开的短块才算孤岛候选，两侧都要有 ≥ 1 秒语音', () => {
+    const { mask } = makeDbAndMask(12, [[4, 4.3], [4.7, 5.0], [10.6, 10.9]]);
+    const c = findIslandCandidates([{ start: 0.5, end: 11.5, speech: 10 }], mask);
+    expect(c.length).toBe(1);
+    expect(c[0]!.s).toBeCloseTo(4.3, 1);
+    expect(c[0]!.e).toBeCloseTo(4.7, 1);
+    expect(findIslandCandidates([{ start: 0.5, end: 11.5, speech: 2 }], mask)).toEqual([]);
+  });
+
+  it('孤岛不像两翼、两翼彼此很像才算插话', () => {
+    const a1 = voice(1, 1, 0.1, 0); const a2 = voice(1, 2, 0.1, 0); const b = voice(2, 3, 0.1, 0);
+    expect(isInterjectionIsland(b, a1, a2)).toBe(true);
+    expect(isInterjectionIsland(voice(1, 4, 0.1, 0), a1, a2)).toBe(false);
+    expect(isInterjectionIsland(b, a1, voice(3, 5, 0.1, 0))).toBe(false);
+    expect(isInterjectionIsland(null, a1, a2)).toBe(false);
   });
 });

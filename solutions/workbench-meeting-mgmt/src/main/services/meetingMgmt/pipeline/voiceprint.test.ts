@@ -41,6 +41,10 @@ describe.skipIf(!FFMPEG || !FFPROBE)('enrollVoiceprint', () => {
     expect(Math.hypot(...r.vector)).toBeCloseTo(1, 5);
     expect(r.seconds).toBeGreaterThan(seconds - 0.3);
     expect(r.seconds).toBeLessThan(seconds + 0.3);
+    // 质量摘要随声纹一起存（有效语音、信噪比、电平都是有限数，有效语音不超过录音时长）
+    expect(Number.isFinite(r.quality.speechSec) && Number.isFinite(r.quality.snrDb) && Number.isFinite(r.quality.levelDb)).toBe(true);
+    expect(r.quality.speechSec).toBeLessThanOrEqual(r.seconds + 0.1);
+    expect(r.quality.snrDb).toBeGreaterThanOrEqual(12);
   };
 
   // 手机声纹页会上传的几种格式
@@ -106,6 +110,15 @@ describe.skipIf(!FFMPEG || !FFPROBE)('enrollVoiceprint', () => {
     const r = await enrollVoiceprint(p);
     expect(r.ok).toBe(false);
     expect((r as any).reason).toMatch(/声音太小|人声/);
+  });
+
+  it('人声很小（干净但离麦克风太远，约 -52dB）：照样提示「声音太小」—— 采集声纹不自动放大（2026-12-01 独立审查：放大后会绕过这道闸）', async () => {
+    const p = join(dir, 'quiet.wav');
+    // 正常电平的人声整体压低约 40dB（0.35 → 0.004），底噪按比例更低：信噪比够，但电平远低于 -45dB 的门槛
+    synth(p, `0.012*(${speech12})`, 12, ['-c:a', 'pcm_s16le']);
+    const r = await enrollVoiceprint(p);
+    expect(r.ok).toBe(false);
+    expect((r as any).reason).toMatch(/声音太小/);
   });
 
   it('噪声很大（全程嘈杂，听不出停顿）', async () => {

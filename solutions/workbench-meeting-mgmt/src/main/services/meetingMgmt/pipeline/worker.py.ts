@@ -12,6 +12,9 @@
  *   {"id":1,"op":"run","wav":路径,"slices":[[起,止],...],"asr":true,"emb":true,"lang":"zh","prompt":"..."}
  *     → 每片 {"id":1,"i":序号,"text":..,"lp":..,"ns":..,"emb":[..]|null} ，最后 {"id":1,"done":true}
  *   {"id":2,"op":"detect","wav":路径,"slices":[[起,止],...]} → {"id":2,"done":true,"lang":"zh","prob":0.9}
+ *   {"id":3,"op":"overlap","wav":路径} → 至少每秒 {"id":3,"progress":[已扫窗数,总窗数]}，最后 {"id":3,"done":true,"overlaps":[[起,止],...]}
+ *   请求里 Python 抛异常 → {"id":..,"done":true,"error":原文,"etype":异常类名}（MemoryError 由 TS 侧按内存不足处理）
+ * 加载结果：{"ready":true,...,"asrCode"/"embCode"/"ovlCode":错误码} 或 {"ready":false,"error":..,"code":错误码}，错误码见 _err_code。
  * 这里的字符串只给开发日志看（界面文案在 TS 侧按错误码给中文），所以全用英文。
  */
 export const MEETING_WORKER_PY = `
@@ -44,12 +47,28 @@ def _require_files(d, names):
         if not os.path.isfile(p) or os.path.getsize(p) <= 0:
             raise FileNotFoundError("model file missing or empty: %s" % p)
 
+# 加载失败的错误码（TS 侧按它分类、决定能不能靠重下修好，不去匹配界面文案）：
+#   dll_missing（Windows 缺 VC++ / DLL）/ oom / missing_module（运行组件没装）/ model_file（模型文件缺 / 坏）/ load_failed
+def _err_code(e):
+    s = "%s: %s" % (type(e).__name__, e)
+    if re.search(r"DLL load failed|vcruntime|msvcp|api-ms-win", s, re.I):
+        return "dll_missing"
+    if isinstance(e, MemoryError) or re.search(r"bad_alloc|out of memory|Cannot allocate memory|paging file", s, re.I):
+        return "oom"
+    if isinstance(e, ImportError):
+        return "missing_module"
+    if isinstance(e, FileNotFoundError) or re.search(r"model file missing|No such file|does not exist|failed to open|unable to open|Protobuf|Load model", s, re.I):
+        return "model_file"
+    return "load_failed"
+
 plugins = sys.argv[1] if len(sys.argv) > 1 else ""
 model_name = sys.argv[2] if len(sys.argv) > 2 else ""
 models_dir = sys.argv[3] if len(sys.argv) > 3 else ""
 campp_path = sys.argv[4] if len(sys.argv) > 4 else ""
 # 第二个声纹模型（ERes2NetV2，会议认人更准）：和 CAM++ 共用同一份 fbank 特征，两个都有就两个都算
 campp2_path = sys.argv[6] if len(sys.argv) > 6 else ""
+# 两人同时说话检测（pyannote segmentation-3.0 int8 ONNX，可选；没下载时为空，不检测重叠）
+overlap_path = sys.argv[7] if len(sys.argv) > 7 else ""
 threads = int(sys.argv[5]) if len(sys.argv) > 5 and sys.argv[5] else 4
 
 def emit(obj):
@@ -80,7 +99,7 @@ if np is None:
     detail = "exe=%s | py=%s | np_file=%s | sys.path=%s | tb=%s" % (
         sys.executable, sys.version.split()[0], np_file, sys.path[:8], _np_tb,
     )
-    emit({"ready": False, "error": "numpy unavailable: %s" % _np_err, "detail": detail})
+    emit({"ready": False, "error": "numpy unavailable: %s" % _np_err, "code": "numpy", "detail": detail})
     sys.exit(0)
 
 if plugins and plugins not in sys.path:
@@ -117,6 +136,8 @@ if os.name == "nt":
 
 asr = None
 asr_err = None
+asr_code = None
+sv_err = None
 sherpa = None
 sherpa_kind = None
 sherpa_sv = None  # FireRedASR2 的兜底：同一片 SenseVoice 也转一遍，FireRed 漏字 / 复读 / 噪声里跑飞时用它
@@ -149,13 +170,15 @@ if model_name.startswith("sherpa:"):
                         sherpa_sv = sherpa_onnx.OfflineRecognizer.from_sense_voice(
                             model="model.int8.onnx", tokens="tokens.txt",
                             num_threads=max(2, threads // 2), use_itn=True, language=sv_lang)
-                except Exception:
+                except Exception as e_sv:
                     sherpa_sv = None
+                    sv_err = "sense_voice fallback unavailable: %s" % e_sv
         else:
             raise RuntimeError("unknown sherpa model kind: %s" % sherpa_kind)
     except Exception as e:
         sherpa = None
         asr_err = "sherpa model unavailable: %s" % e
+        asr_code = _err_code(e)
     model_name_for_whisper = ""
 else:
     model_name_for_whisper = model_name
@@ -177,12 +200,17 @@ if model_name_for_whisper:
                 last = e
         if asr is None:
             asr_err = "model not cached (%s): %s" % (model_name_for_whisper, last)
+            asr_code = _err_code(last) if last is not None else "model_file"
+            if asr_code == "load_failed":
+                asr_code = "model_file"
     except Exception as e:
         asr_err = "faster-whisper unavailable: %s" % e
+        asr_code = _err_code(e)
 
 emb_model = None
 emb_model2 = None
 emb_err = None
+emb_code = None
 fbank_impl = None
 if campp_path or campp2_path:
     try:
@@ -203,6 +231,7 @@ if campp_path or campp2_path:
                     emb_model2 = ort.InferenceSession(c2base, sess_options=so, providers=["CPUExecutionProvider"])
             except Exception as e2:
                 emb_err = "speaker model 2 unavailable: %s" % e2
+                emb_code = _err_code(e2)
         try:
             import kaldi_native_fbank as knf
             fbank_impl = "knf"
@@ -210,10 +239,28 @@ if campp_path or campp2_path:
             fbank_impl = "numpy"
     except Exception as e:
         emb_err = "speaker model unavailable: %s" % e
+        emb_code = _err_code(e)
+
+ovl_model = None
+ovl_err = None
+ovl_code = None
+if overlap_path:
+    try:
+        import onnxruntime as ort
+        so_ovl = ort.SessionOptions()
+        so_ovl.intra_op_num_threads = max(1, min(4, threads))
+        so_ovl.inter_op_num_threads = 1
+        odir, obase = os.path.dirname(overlap_path), os.path.basename(overlap_path)
+        _require_files(odir, (obase,))
+        with _in_dir(odir):
+            ovl_model = ort.InferenceSession(obase, sess_options=so_ovl, providers=["CPUExecutionProvider"])
+    except Exception as e:
+        ovl_err = "overlap model unavailable: %s" % e
+        ovl_code = _err_code(e)
 
 has_asr = asr is not None or sherpa is not None
 if model_name and not has_asr and not (campp_path or campp2_path):
-    emit({"ready": False, "error": asr_err})
+    emit({"ready": False, "error": asr_err, "code": asr_code or "load_failed"})
     sys.exit(0)
 
 # ── 16k 单声道 16 位 wav：memmap 打开，切片直接取 ──
@@ -257,6 +304,49 @@ def cut(pcm, s, e):
     a = max(0, int(s * 16000))
     b = min(len(pcm), int(e * 16000))
     return np.asarray(pcm[a:b], dtype=np.float32) / 32768.0
+
+# ── 两人同时说话：pyannote segmentation-3.0 按 10 秒窗 / 2.5 秒步扫全程，powerset 输出里「两人」三类的概率相加，
+#    各窗平均后 > thr 的连续帧（≥ min_sec）记为重叠区间。帧移 270 采样点（16.9ms），与模型元数据一致。
+def detect_overlaps(pcm, min_sec=0.1, thr=0.5, on_step=None):
+    win, step, shift = 160000, 40000, 270
+    n = len(pcm)
+    if ovl_model is None or n < 16000:
+        return []
+    nf = n // shift + 2
+    acc = np.zeros(nf)
+    cnt = np.zeros(nf)
+    starts = list(range(0, max(1, n - win) + 1, step))
+    if starts[-1] + win < n:
+        starts.append(n - win)
+    in_name = ovl_model.get_inputs()[0].name
+    for si, st in enumerate(starts):
+        x = np.asarray(pcm[st:st + win], dtype=np.float32) / 32768.0
+        if len(x) < win:
+            x = np.pad(x, (0, win - len(x)))
+        p = np.exp(ovl_model.run(None, {in_name: x[None, None, :]})[0][0])
+        two = p[:, 4:].sum(axis=1)
+        k = np.arange(len(two)) + int(round(st / shift))
+        ok = k < nf
+        acc[k[ok]] += two[ok]
+        cnt[k[ok]] += 1
+        if on_step is not None:
+            on_step(si + 1, len(starts))
+    cnt[cnt == 0] = 1
+    pred = (acc / cnt) > thr
+    fr = shift / 16000.0
+    out = []
+    i = 0
+    while i < nf:
+        if pred[i]:
+            j = i
+            while j < nf and pred[j]:
+                j += 1
+            if (j - i) * fr >= min_sec:
+                out.append([round(i * fr, 3), round(min(j * fr, n / 16000.0), 3)])
+            i = j
+        else:
+            i += 1
+    return out
 
 # ── 声纹：Kaldi fbank（与 speakerWorker 同参数）→ CAM++ ──
 def _fbank_numpy(audio):
@@ -584,7 +674,7 @@ def sherpa_many(pieces):
         outs.append(item)
     return outs
 
-emit({"ready": True, "asr": has_asr, "engine": sherpa_kind or ("whisper" if asr is not None else None), "asrError": asr_err, "emb": emb_model is not None or emb_model2 is not None, "emb2": emb_model2 is not None, "embError": emb_err, "fbank": fbank_impl, "model": model_name})
+emit({"ready": True, "asr": has_asr, "engine": sherpa_kind or ("whisper" if asr is not None else None), "asrError": asr_err, "asrCode": asr_code, "emb": emb_model is not None or emb_model2 is not None, "emb2": emb_model2 is not None, "embError": emb_err, "embCode": emb_code, "fbank": fbank_impl, "model": model_name, "ovl": ovl_model is not None, "ovlError": ovl_err, "ovlCode": ovl_code, "svError": sv_err})
 
 for line in sys.stdin:
     line = line.strip()
@@ -617,6 +707,16 @@ for line in sys.stdin:
                 emit({"id": rid, "done": True, "lang": lang, "prob": round(sum(votes[lang]) / len(votes[lang]), 3)})
             else:
                 emit({"id": rid, "done": True, "lang": None, "prob": 0})
+            continue
+        if op == "overlap":
+            # 长录音（3 小时约 4300 窗）要扫一阵：至少每秒回报一次进度，TS 侧按「多久没进度」判卡死，而不是固定总时长
+            _ovl_last = [0.0]
+            def _ovl_step(done_n, total_n, _rid=rid, _last=_ovl_last):
+                now = time.perf_counter()
+                if done_n >= total_n or now - _last[0] >= 1.0:
+                    _last[0] = now
+                    emit({"id": _rid, "progress": [done_n, total_n]})
+            emit({"id": rid, "done": True, "overlaps": detect_overlaps(pcm, on_step=_ovl_step)})
             continue
         if op == "scan":
             win_sec = float(req.get("winSec") or 1.0)
@@ -657,8 +757,19 @@ for line in sys.stdin:
                     for k, r in zip(usable, res):
                         outs[k].update(r)
                 except Exception as ex:
-                    for o in outs:
-                        o["asrError"] = str(ex)[:200]
+                    if len(usable) > 1:
+                        # 一批里有一片让模型报错（或一起算内存不够）：逐片重转，只让真正坏的那片带 asrError，不连累同批其它片
+                        for k in usable:
+                            try:
+                                one = sherpa_many([pieces[k]]) if sherpa is not None else transcribe_many([pieces[k]], lang, prompt, beam)
+                                outs[k].update(one[0])
+                            except Exception as ex1:
+                                outs[k]["asrError"] = str(ex1)[:200]
+                                outs[k]["etype"] = type(ex1).__name__
+                    else:
+                        for k in usable:
+                            outs[k]["asrError"] = str(ex)[:200]
+                            outs[k]["etype"] = type(ex).__name__
         if want_emb:
             for k, a in enumerate(pieces):
                 try:
@@ -675,5 +786,5 @@ for line in sys.stdin:
             emit(o)
         emit({"id": rid, "done": True})
     except Exception as e:
-        emit({"id": rid, "done": True, "error": str(e)[:300]})
+        emit({"id": rid, "done": True, "error": str(e)[:300], "etype": type(e).__name__})
 `;

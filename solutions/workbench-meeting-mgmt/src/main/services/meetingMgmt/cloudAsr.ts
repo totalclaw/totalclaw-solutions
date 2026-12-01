@@ -43,7 +43,38 @@ export interface CloudAsrConfig {
   apiKey: string;
 }
 
-export interface CloudAsrResult { ok: boolean; text?: string; error?: string; status?: number }
+export interface CloudAsrResult {
+  ok: boolean;
+  text?: string;
+  error?: string;
+  /** 接口回的 HTTP 状态码（连不上 / 超时时没有） */
+  status?: number;
+  /** 等一会儿再试可能就好（429 限流、5xx、超时、断网）；已经按退避重试过 maxAttempts 次 */
+  retryable?: boolean;
+  /** 再试也没用、整场都会一样失败（Key 不对 / 没权限 / 模型或地址不存在 / 额度用完 / 地址不是接口）：调用方应立刻停下 */
+  fatal?: boolean;
+  /** 实际请求了几次（失败时才有） */
+  attempts?: number;
+  /** 服务端要求等这么久（Retry-After 超过上限时不再等，原样告诉调用方） */
+  retryAfterMs?: number;
+}
+
+export interface CloudTranscribeOptions {
+  fetchImpl?: typeof fetch;
+  /** 单次请求超时（默认 60 秒） */
+  timeoutMs?: number;
+  signal?: AbortSignal;
+  /** 最多请求几次（含第一次，默认 3，1 = 不重试；测试连接可传 1） */
+  maxAttempts?: number;
+  /** 退避基数（默认 1 秒：约 1s、2s…，各乘 0.5~1.5 的随机抖动） */
+  baseDelayMs?: number;
+  /** 单次等待上限（默认 8 秒）；Retry-After 超过 maxRetryAfterMs（默认 60 秒）时不再等 */
+  maxDelayMs?: number;
+  maxRetryAfterMs?: number;
+  /** 测试注入 */
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
+  random?: () => number;
+}
 
 /** baseUrl 规范化：去掉结尾的 / 和误贴的 /audio/transcriptions、/chat/completions；只认无空白无查询串的 http(s) */
 export function normalizeBaseUrl(raw: string): string | null {
@@ -60,12 +91,48 @@ export function normalizeBaseUrl(raw: string): string | null {
   }
 }
 
-function httpErrorText(status: number, detail: string): string {
+/**
+ * 接口返回的机器错误码（OpenAI 风格 error.code / error.type、百炼 code），只认这些标识符、不认说明文字：
+ * Key 无效 / 鉴权失败 / 模型不存在 / 无权访问 / 额度用完 / 欠费 → 再试也没用
+ */
+const FATAL_API_CODE_RE = /invalid.?api.?key|incorrect.?api.?key|invalid.?authentication|authentication|unauthori[sz]ed|access.?denied|permission.?denied|model.?not.?found|model.?not.?exist|insufficient.?quota|quota.?exceeded|billing|arrearage|account.?(deactivated|disabled|suspended)/i;
+
+function errorCode(body: string): string {
+  try {
+    const j = JSON.parse(body);
+    const c = j?.error?.code ?? j?.code ?? j?.error?.type ?? j?.type ?? '';
+    return typeof c === 'string' || typeof c === 'number' ? String(c) : '';
+  } catch {
+    return '';
+  }
+}
+
+function httpErrorText(status: number, detail: string, quota: boolean): string {
+  if (quota) return i18nT('在线接口的额度已用完或账户欠费，请充值或换一个 API Key');
   if (status === 401 || status === 403) return i18nT('API Key 不对、已失效，或者这个账号没有开通该模型');
   if (status === 404) return i18nT('接口地址或模型名不对（{p0}）', { p0: detail || status });
   if (status === 413) return i18nT('上传的音频太大，接口拒收');
   if (status === 429) return i18nT('请求太频繁或额度用完了，稍后再试');
   return `HTTP ${status}${detail ? `：${detail}` : ''}`;
+}
+
+/** 按状态码 / 错误码判断：值不值得重试、是不是整场都会失败 */
+export function classifyHttpFailure(status: number, body: string): { retryable: boolean; fatal: boolean; quota: boolean } {
+  const code = errorCode(body);
+  const quota = /insufficient.?quota|quota.?exceeded|billing|arrearage/i.test(code);
+  if (quota || FATAL_API_CODE_RE.test(code)) return { retryable: false, fatal: true, quota };
+  if (status === 401 || status === 403 || status === 404 || status === 405 || status === 501) return { retryable: false, fatal: true, quota: false };
+  if (status === 408 || status === 425 || status === 429 || status >= 500) return { retryable: true, fatal: false, quota: false };
+  return { retryable: false, fatal: false, quota: false };
+}
+
+/** Retry-After：秒数或 HTTP 日期；没有 / 看不懂返回 null */
+export function parseRetryAfter(v: string | null | undefined, now = Date.now()): number | null {
+  const s = String(v ?? '').trim();
+  if (!s) return null;
+  if (/^\d+(\.\d+)?$/.test(s)) return Math.round(Number(s) * 1000);
+  const t = Date.parse(s);
+  return Number.isFinite(t) ? Math.max(0, t - now) : null;
 }
 
 /** 接口回的错误说明（OpenAI 风格 {error:{message}} / 百炼 {message} / 纯文本）截短 */
@@ -85,19 +152,47 @@ function contentText(c: unknown): string {
   return '';
 }
 
+const defaultSleep = (ms: number, signal?: AbortSignal): Promise<void> => new Promise((resolve) => {
+  if (signal?.aborted) { resolve(); return; }
+  const t = setTimeout(() => { signal?.removeEventListener('abort', onAbort); resolve(); }, ms);
+  const onAbort = () => { clearTimeout(t); resolve(); };
+  signal?.addEventListener('abort', onAbort, { once: true });
+});
+
 /**
- * 转写一段 16k 单声道 wav。超时 / 断网 / HTTP 错误都回 { ok:false, error }（不抛）。
+ * 转写一段 16k 单声道 wav。超时 / 断网 / HTTP 错误都回 { ok:false, error, status?, retryable?, fatal? }（不抛）。
+ * 限流 / 服务端出错 / 超时 / 断网自动按指数退避（带抖动）重试，最多 maxAttempts 次，服务端给了 Retry-After 就至少等那么久。
  */
-export async function cloudTranscribe(
-  cfg: CloudAsrConfig, wav: Buffer, opts: { fetchImpl?: typeof fetch; timeoutMs?: number; signal?: AbortSignal } = {},
-): Promise<CloudAsrResult> {
+export async function cloudTranscribe(cfg: CloudAsrConfig, wav: Buffer, opts: CloudTranscribeOptions = {}): Promise<CloudAsrResult> {
   const base = normalizeBaseUrl(cfg.baseUrl);
-  if (!base) return { ok: false, error: i18nT('在线接口地址不对，请填 http:// 或 https:// 开头的地址') };
-  if (!cfg.model.trim()) return { ok: false, error: i18nT('请填写在线接口的模型名') };
-  if (!cfg.apiKey.trim()) return { ok: false, error: i18nT('请填写在线接口的 API Key') };
+  if (!base) return { ok: false, fatal: true, error: i18nT('在线接口地址不对，请填 http:// 或 https:// 开头的地址') };
+  if (!cfg.model.trim()) return { ok: false, fatal: true, error: i18nT('请填写在线接口的模型名') };
+  if (!cfg.apiKey.trim()) return { ok: false, fatal: true, error: i18nT('请填写在线接口的 API Key') };
+  const maxAttempts = Math.max(1, Math.min(6, Math.floor(opts.maxAttempts ?? 3)));
+  const baseDelay = Math.max(0, opts.baseDelayMs ?? 1000);
+  const maxDelay = Math.max(baseDelay, opts.maxDelayMs ?? 8000);
+  const maxRetryAfter = opts.maxRetryAfterMs ?? 60_000;
+  const sleep = opts.sleep ?? defaultSleep;
+  const random = opts.random ?? Math.random;
+  let last: CloudAsrResult = { ok: false, error: i18nT('已取消') };
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (opts.signal?.aborted) return { ok: false, error: i18nT('已取消'), attempts: attempt - 1 };
+    const { result, retryAfterMs } = await transcribeOnce(cfg, base, wav, opts);
+    if (result.ok) return result;
+    last = { ...result, attempts: attempt };
+    if (!result.retryable || opts.signal?.aborted) break;
+    if (retryAfterMs !== null && retryAfterMs > maxRetryAfter) { last.retryAfterMs = retryAfterMs; break; }
+    if (attempt === maxAttempts) break;
+    const backoff = Math.min(maxDelay, baseDelay * 2 ** (attempt - 1)) * (0.5 + random());
+    await sleep(Math.round(Math.max(backoff, retryAfterMs ?? 0)), opts.signal);
+  }
+  if (opts.signal?.aborted) return { ok: false, error: i18nT('已取消'), attempts: last.attempts };
+  return last;
+}
+
+async function transcribeOnce(cfg: CloudAsrConfig, base: string, wav: Buffer, opts: CloudTranscribeOptions): Promise<{ result: CloudAsrResult; retryAfterMs: number | null }> {
   const preset = cloudAsrPreset(cfg.provider);
   const fetchImpl = opts.fetchImpl ?? fetch;
-  if (opts.signal?.aborted) return { ok: false, error: i18nT('已取消') };
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), opts.timeoutMs ?? 60_000);
   const onAbort = () => ctl.abort();
@@ -125,16 +220,26 @@ export async function cloudTranscribe(
       });
     }
     const body = await res.text();
-    if (!res.ok) return { ok: false, status: res.status, error: httpErrorText(res.status, errorDetail(body)) };
+    if (!res.ok) {
+      const c = classifyHttpFailure(res.status, body);
+      const retryAfterMs = c.retryable ? parseRetryAfter(res.headers?.get?.('retry-after')) : null;
+      return {
+        result: { ok: false, status: res.status, retryable: c.retryable, fatal: c.fatal, error: httpErrorText(res.status, errorDetail(body), c.quota) },
+        retryAfterMs,
+      };
+    }
     let j: any;
-    try { j = JSON.parse(body); } catch { return { ok: false, error: i18nT('在线接口返回的不是 JSON，地址可能填错了') }; }
+    try { j = JSON.parse(body); } catch {
+      // 200 却不是 JSON：地址多半指到了网页而不是接口，整场都会这样
+      return { result: { ok: false, status: res.status, fatal: true, retryable: false, error: i18nT('在线接口返回的不是 JSON，地址可能填错了') }, retryAfterMs: null };
+    }
     const text = preset.protocol === 'chat-audio' ? contentText(j?.choices?.[0]?.message?.content) : String(j?.text ?? '');
-    return { ok: true, text: text.trim() };
+    return { result: { ok: true, text: text.trim() }, retryAfterMs: null };
   } catch (e) {
-    if (opts.signal?.aborted) return { ok: false, error: i18nT('已取消') };
-    if (ctl.signal.aborted) return { ok: false, error: i18nT('在线接口超时没有响应') };
+    if (opts.signal?.aborted) return { result: { ok: false, error: i18nT('已取消') }, retryAfterMs: null };
+    if (ctl.signal.aborted) return { result: { ok: false, retryable: true, error: i18nT('在线接口超时没有响应') }, retryAfterMs: null };
     const host = (() => { try { return new URL(base).host; } catch { return base; } })();
-    return { ok: false, error: i18nT('连不上 {p0}：{p1}', { p0: host, p1: (e as Error)?.message || String(e) }) };
+    return { result: { ok: false, retryable: true, error: i18nT('连不上 {p0}：{p1}', { p0: host, p1: (e as Error)?.message || String(e) }) }, retryAfterMs: null };
   } finally {
     clearTimeout(timer);
     opts.signal?.removeEventListener('abort', onAbort);

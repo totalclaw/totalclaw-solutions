@@ -8,6 +8,8 @@
  *   voiceprint.import   弹系统选择框选一段录音 → voiceprint.enroll（PC 导入声纹，同一入口）
  *   org.importFile      弹系统选择框选通讯录表格 → org.import
  *   file.open           用系统默认程序打开会议文件（openPathGuarded，不直接 shell.openPath）
+ * 模型下载（installMeetingModel）：CDN 直下为主、宿主安装器兜底；「重新下载」只重下 SHA-256 不对的文件，
+ * 任何通道失败都不删能用的旧模型（原来 CDN 失败时先 remove 整个模型再走备用通道，备用通道也被墙就两头落空）。
  * 设置里 AI 转写选「agent」时，流水线逐段调 agent 自己的 STT（transcribeWavViaAgent，与语音输入同一条路）；
  * agent 没就绪时流水线回落本机 Whisper。
  * 返回的函数停掉定时提醒、手机页服务和正在跑的流水线（卸载 / 停用时由宿主调用）。
@@ -25,9 +27,79 @@ import { onAppWillQuit } from '../util/quitRegistry';
 import { MM_PICK_EXTENSIONS, MeetingMgmtService } from '../services/meetingMgmt/service';
 import { createMeetingLlm } from '../services/meetingMgmt/llm';
 import { configureMeetingPipeline } from '../services/meetingMgmt/pipeline/runtime';
-import { downloadMeetingModelFromCdn } from '../services/meetingMgmt/setupCheck';
+import { downloadMeetingModelFromCdn, quarantineCorruptMeetingModelFiles, type CdnDownloadResult } from '../services/meetingMgmt/setupCheck';
 
 const VOICE_EXTENSIONS = ['wav', 'mp3', 'm4a', 'aac', 'amr', 'flac', 'ogg', 'opus', 'webm', 'caf', 'aiff', 'wma'];
+
+type ModelProgress = { percent: number | null; line: string };
+type InstallerLike = {
+  install(id: string, onProgress?: (p: any) => void): Promise<{ ok: boolean; error?: string } | undefined | null>;
+};
+
+export interface InstallMeetingModelDeps {
+  /** 宿主安装器（HF 镜像 / GitHub 兜底 + 补装运行组件）；没有时只走 CDN */
+  installer?: InstallerLike | null;
+  download?: (id: string, o: { signal: AbortSignal; force: boolean; onProgress: (p: { percent: number; line: string }) => void }) => Promise<CdnDownloadResult>;
+  quarantine?: typeof quarantineCorruptMeetingModelFiles;
+  /** 强制重下前停掉占着权重文件句柄的语音输入 worker */
+  unload?: (id: string) => Promise<void>;
+  logger?: { warn?: (scope: string, msg: string, meta?: Record<string, any>) => void } | null;
+}
+
+/**
+ * 下载 / 重新下载一个会议语音模型。
+ *   1. CDN 直下：重新下载时逐文件核对 SHA-256，只重下坏的；新文件校验通过才替换旧文件；失败 / 取消 / 断网时旧文件原样保留；
+ *   2. CDN 不通（被墙 / 断网）且是重新下载：只把确实坏了的文件挪开让安装器补下，完好的不动；安装器也失败就挪回去；
+ *   3. 磁盘空间不够：直接报，不再换通道白跑一遍；
+ *   4. 最后由安装器核对 / 补装运行组件（sherpa-onnx 等）。
+ * 绝不先删整个模型再下载。
+ */
+export async function installMeetingModel(
+  id: string,
+  onProgress: (p: ModelProgress) => void,
+  signal: AbortSignal,
+  opts: { force?: boolean } | undefined,
+  d: InstallMeetingModelDeps,
+): Promise<{ ok: boolean; error?: string }> {
+  const force = !!opts?.force;
+  if (force && d.unload) {
+    try { await d.unload(id); } catch { /* ignore */ }
+    if (signal.aborted) return { ok: false, error: i18nT('下载已取消') };
+  }
+  const download = d.download ?? ((mid, o) => downloadMeetingModelFromCdn(mid, o));
+  const cdn = await download(id, { signal, force, onProgress: (p) => onProgress({ percent: p.percent, line: p.line }) });
+  if (signal.aborted) return { ok: false, error: !cdn.ok ? cdn.error : i18nT('下载已取消') };
+  if (!cdn.ok && cdn.code === 'disk_full') return { ok: false, error: cdn.error };
+  let quarantined: Awaited<ReturnType<typeof quarantineCorruptMeetingModelFiles>> | null = null;
+  if (!cdn.ok) {
+    d.logger?.warn?.('meeting-mgmt', 'cdn model download failed, falling back to pyPluginInstaller', { id, error: cdn.error, code: cdn.code });
+    if (force && d.installer) {
+      try {
+        quarantined = await (d.quarantine ?? quarantineCorruptMeetingModelFiles)(id);
+        if (quarantined.moved.length) onProgress({ percent: null, line: i18nT('已把校验不通过的 {p0} 个模型文件暂时移开，正在从备用通道重新下载…', { p0: quarantined.moved.length }) });
+      } catch { quarantined = null; }
+    }
+  }
+  if (!d.installer) return cdn.ok ? { ok: true } : { ok: false, error: cdn.error };
+  onProgress({
+    percent: cdn.ok ? 99 : null,
+    line: cdn.ok ? i18nT('模型已下载，正在核对运行组件…') : i18nT('正在切换备用通道下载…'),
+  });
+  let r: { ok: boolean; error?: string } | undefined | null;
+  try {
+    r = await d.installer.install(id, (p: any) => {
+      if (p?.line) onProgress({ percent: typeof p.percent === 'number' ? p.percent : null, line: String(p.line).slice(0, 200) });
+    });
+  } catch (e: any) {
+    r = { ok: false, error: String(e?.message || e) };
+  }
+  if (!r?.ok) {
+    quarantined?.restore();
+    return { ok: false, error: r?.error || (cdn.ok ? i18nT('运行组件安装失败') : cdn.error) };
+  }
+  quarantined?.discard();
+  return { ok: true };
+}
 
 export function registerMeetingMgmtHandlers(deps: WorkbenchIpcDeps): () => void {
   const logger = deps.logger;
@@ -50,47 +122,14 @@ export function registerMeetingMgmtHandlers(deps: WorkbenchIpcDeps): () => void 
     emit,
     logger,
     ext: {
-      installModel: async (id, onProgress, signal, opts) => {
-        const installer = deps.pyPluginInstaller;
-        if (opts?.force) {
-          // 强制重下时先停掉可能占着权重句柄的宿主 worker，但不先删旧文件：CDN 下载到 .part 并校验 SHA-256 通过后再原子覆盖，避免取消/断网把好模型删空
-          try {
-            const { unloadLocalAsrModel } = await import('../services/localAsr');
-            await unloadLocalAsrModel(id);
-          } catch { /* ignore */ }
-          if (signal.aborted) return { ok: false, error: i18nT('下载已取消') };
-        }
-        const cdn = await downloadMeetingModelFromCdn(id, {
-          signal,
-          force: !!opts?.force,
-          onProgress: (p) => onProgress({ percent: p.percent, line: p.line }),
-        });
-        if (signal.aborted) return { ok: false, error: !cdn.ok ? cdn.error : i18nT('下载已取消') };
-        if (!cdn.ok) {
-          logger?.warn?.('meeting-mgmt', 'cdn model download failed, falling back to pyPluginInstaller', { id, error: cdn.error });
-          if (opts?.force && installer) {
-            onProgress({ percent: 0, line: i18nT('正在清理旧的模型文件…') });
-            const { unloadLocalAsrModel } = await import('../services/localAsr');
-            const rm = await installer.remove(id, unloadLocalAsrModel);
-            if (!rm.ok) {
-              logger?.warn?.('meeting-mgmt', 'force reinstall remove failed, continuing fallback', { id, error: rm.error });
-            }
-            if (signal.aborted) return { ok: false, error: i18nT('下载已取消') };
-          }
-        }
-        if (installer) {
-          onProgress({
-            percent: cdn.ok ? 99 : null,
-            line: cdn.ok ? i18nT('模型已下载，正在核对运行组件…') : i18nT('正在切换备用通道下载…'),
-          });
-          const r = await installer.install(id, (p) => {
-            if (p?.line) onProgress({ percent: typeof p.percent === 'number' ? p.percent : null, line: String(p.line).slice(0, 200) });
-          });
-          if (!r?.ok) return { ok: false, error: r?.error || (cdn.ok ? i18nT('运行组件安装失败') : cdn.error) };
-          return { ok: true };
-        }
-        return cdn.ok ? { ok: true } : { ok: false, error: cdn.error };
-      },
+      installModel: (id, onProgress, signal, opts) => installMeetingModel(id, onProgress, signal, opts, {
+        installer: deps.pyPluginInstaller ?? null,
+        logger,
+        unload: async (mid) => {
+          const { unloadLocalAsrModel } = await import('../services/localAsr');
+          await unloadLocalAsrModel(mid);
+        },
+      }),
     },
   });
   service.startBackground();

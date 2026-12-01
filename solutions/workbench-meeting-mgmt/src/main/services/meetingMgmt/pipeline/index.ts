@@ -16,11 +16,11 @@ import { join } from 'path';
 import { Converter } from 'opencc-js/t2cn';
 import { t as i18nT } from '@totalclaw/i18n';
 import type { MmMeetingFile, MmProcessStage, MmSegment, MmSpeakerSlot } from '../../../../shared/meetingMgmt/types';
-import { abortError, classifyMeetingFile, concatWav16k, convertToWav16k, frameEnergiesDb, readPcmRange, readWavInfo, wavHeader, type MediaKind } from './audio';
+import { abortError, classifyMeetingFile, concatWav16k, convertToWav16k, ensureFreeSpace, frameEnergiesDb, isDiskFullError, meetingDecodeBytesNeeded, probeAudioStreams, readPcmRange, readWavInfo, wavHeader, type MediaKind } from './audio';
 import { planSlices, type PlannedSlice } from './slice';
 import { cloudTranscribe } from '../cloudAsr';
 import { asrEngineLabel, asrModelArg, autoParallelism, pickMeetingAsrEngine, pipelineConfig, resolveMeetingRuntime, type AgentAsrResult, type MeetingAsrPick, type MeetingRuntime } from './runtime';
-import { detectLanguage, runSlices, type SliceOutput } from './workerPool';
+import { detectLanguage, detectOverlaps, isMeetingWorkerError, runSlices, type SliceOutput } from './workerPool';
 import { diarize } from './diarize';
 import { refineSlicesBySpeaker } from './segment';
 import { organizeMinutes } from './organize';
@@ -235,10 +235,14 @@ export async function runMeetingPipeline(input: PipelineInput): Promise<Pipeline
   } catch (e: any) {
     if (e?.aborted || signal?.aborted) throw abortError();
     const msg = String(e?.message || e || '');
-    // 自己抛的中文错误原样给；意外错误包一层中文
+    // 已经分好类的错误（语音进程崩溃 / 内存不足 / 磁盘写满 / 带错误码的「模型没下载」…）原样给：
+    // 不包一层，也不丢 kind / code / detail（自动修复按它们判断；英文界面下文案没有汉字，以前会被包掉）
+    if (isMeetingWorkerError(e) || isDiskFullError(e) || (typeof e?.code === 'string' && e.code)) throw e;
+    // 自己抛的中文错误原样给；意外错误包一层
     if (/[一-鿿]/.test(msg)) throw e;
     const err = new Error(i18nT('会议处理失败：{p0}', { p0: msg.slice(0, 200) || i18nT('未知错误') }));
-    (err as any).detail = e?.stack;
+    // 诊断详情会显示在处理记录里（手机页也看得到）：只放错误类型和原文，不放 JS 调用栈（里面是本机路径）
+    (err as any).detail = `${e?.name || 'Error'}: ${msg.slice(0, 500)}`;
     throw err;
   }
 }
@@ -269,13 +273,14 @@ async function finish(input: PipelineInput, segments: MmSegment[], speakers: MmS
   const byId = new Map(input.attendees.map(p => [p.id, p.name]));
   const speakerNames: Record<string, string> = {};
   for (const s of speakers) speakerNames[s.label] = (s.personId && byId.get(s.personId)) || s.label;
-  const org = await organizeMinutes({
+  // 大模型整理不收取消信号（最长约 12 分钟）：用户取消时不等它，立刻结束这一场，后面排队的会议才能马上开始
+  const org = await raceAbort(organizeMinutes({
     segments,
     speakerNames,
     attendeeNames: input.attendees.map(p => p.name),
     llm: input.llm,
     prompt: input.organizePrompt,
-  });
+  }), input.signal);
   checkAbort(input.signal);
   if (org.note) report('organize', 99, org.note);
   report('done', 100, i18nT('处理完成：{p0} 段发言、{p1} 个议题、{p2} 项决议', { p0: org.segments.length, p1: org.topics.length, p2: org.decisions.length }));
@@ -291,12 +296,23 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   const tmp = join(workDir, '_audio');
   rmSync(tmp, { recursive: true, force: true });
   mkdirSync(tmp, { recursive: true });
+  // 先估一下要多少磁盘（16k 单声道 wav + 拼接副本），不够就直接说，别跑到一半才报「文件可能已损坏」
+  if (rt.ffprobe) {
+    let total = 0;
+    for (const f of files) {
+      const pr = await probeAudioStreams(rt.ffprobe, f.path, signal).catch(() => null);
+      total += pr?.duration || 0;
+    }
+    if (total > 0) ensureFreeSpace(workDir, meetingDecodeBytesNeeded(total, files.length));
+  }
   const parts: string[] = [];
   for (let k = 0; k < files.length; k++) {
     checkAbort(signal);
     report('extract', 1 + Math.round((k / files.length) * 4), i18nT('正在提取音轨（{p0}/{p1}）', { p0: k + 1, p1: files.length }));
     const p = join(tmp, `part-${k}.wav`);
-    await convertToWav16k(rt.ffmpeg, files[k]!.path, p, files[k]!.name, signal);
+    const cv = await convertToWav16k(rt.ffmpeg, files[k]!.path, p, files[k]!.name, signal, { ffprobe: rt.ffprobe || undefined });
+    if (cv && cv.tracks > 1) report('extract', 1 + Math.round(((k + 1) / files.length) * 4), i18nT('{p0} 里有 {p1} 条音轨，已合在一起转写', { p0: files[k]!.name, p1: cv.tracks }));
+    if (cv && cv.gainDb > 0) report('extract', 1 + Math.round(((k + 1) / files.length) * 4), i18nT('{p0} 录音音量很小，已自动放大 {p1} dB', { p0: files[k]!.name, p1: Math.round(cv.gainDb) }));
     parts.push(p);
   }
   const wav = join(workDir, AUDIO_FILE);
@@ -315,15 +331,17 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   report('extract', 5, i18nT('音频时长 {p0} 分钟，按停顿切成 {p1} 段', { p0: Math.round(info.duration / 6) / 10, p1: slices.length }));
 
   // 3. 转写 + 声纹
-  if (!rt.python) throw new Error(i18nT('找不到本地语音识别运行时，无法转写录音'));
   // 远程转写：App 自带的 AI 服务（agent），或用户自己填的在线语音识别接口（cloud）；声纹一直在本机算
   const useCloud = input.asr === 'cloud' && !!input.cloudAsr;
   const useAgent = useCloud || (input.asr === 'agent' && !!cfg.agentTranscribe);
+  // 本机 Python 只在本机转写和声纹要用：在线转写时缺了它只是不区分发言人，不挡转写（不然报错叫用户「改用在线识别」，改了还是报错）
+  if (!rt.python && !useAgent) throw new Error(i18nT('找不到本地语音识别运行时，无法转写录音'));
   if (input.asr === 'agent' && !cfg.agentTranscribe) report('transcribe', 6, i18nT('未接入 AI 服务转写，改用本机转写'));
   const hasLocalAsr = !!(rt.whisperModel || rt.senseVoiceDir || rt.fireRedDir);
-  if (!useAgent && !hasLocalAsr) throw new Error(i18nT('本地语音识别模型未下载，请到 配置引导 → 语音模型 下载「会议转写 · SenseVoice」后重试'));
-  const hasSpeakerModel = !!(rt.campp || rt.campp2);
-  if (!hasSpeakerModel) report('transcribe', 6, i18nT('未下载声纹识别模型，不区分发言人（全部归为 S1，请主持人分配）'));
+  if (!useAgent && !hasLocalAsr) throw modelMissingError();
+  const hasSpeakerModel = !!rt.python && !!(rt.campp || rt.campp2);
+  if (!rt.python) report('transcribe', 6, i18nT('本机语音运行组件不可用，本次不区分发言人（全部归为 S1，请主持人分配）'));
+  else if (!hasSpeakerModel) report('transcribe', 6, i18nT('未下载声纹识别模型，不区分发言人（全部归为 S1，请主持人分配）'));
   const names = input.attendees.map(p => p.name).filter(Boolean);
 
   // 判语种：优先用 SenseVoice（已下载且未指定 Whisper 时更快且不依赖 ctranslate2），否则用 Whisper
@@ -346,7 +364,7 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
     checkAbort(signal);
   }
   const pick: MeetingAsrPick = useAgent ? { engine: null } : pickMeetingAsrEngine(rt, input.asrModel ?? 'auto', lang);
-  if (!useAgent && !pick.engine) throw new Error(i18nT('本地语音识别模型未下载，请到 配置引导 → 语音模型 下载「会议转写 · SenseVoice」后重试'));
+  if (!useAgent && !pick.engine) throw modelMissingError();
   const engine = pick.engine;
   const asrArg = engine ? asrModelArg(engine, rt, lang) : null;
   if (pick.note === 'firered_low_mem') report('transcribe', 6, i18nT('这台电脑内存不足 12GB，本次用 SenseVoice 转写（FireRedASR2 需要更多内存）'));
@@ -360,11 +378,27 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   // 2b. 声纹驱动的段内插话 / 换人细切（在 ASR 之前完成，同时产出干净的单人声纹供后续复用）
   let preEmbs: Array<number[] | null> | null = null;
   let preEmb2s: Array<number[] | null> | null = null;
+  let islandFlags: boolean[] | null = null;
   let speakerScanFailed = false;
   if (hasSpeakerModel) {
     report('transcribe', 7, i18nT('分析说话人切换与插话'));
+    // 两人同时说话：装了重叠检测模型才做；检测失败不影响后面（照旧不切重叠）
+    let overlaps: Array<[number, number]> = [];
+    if (rt.overlapModel) {
+      try {
+        let shown = 0;
+        overlaps = await detectOverlaps({ ...workerSpecFor(rt, { asr: false, emb: false, threads: Math.min(4, par.threads) }), overlap: rt.overlapModel }, wav, info.duration, cfg.createWorker, signal, (done, total) => {
+          const pct = Math.floor((done / Math.max(1, total)) * 10);
+          if (pct > shown && done < total) { shown = pct; report('transcribe', 7, i18nT('正在检测两人同时说话（{p0}%）', { p0: pct * 10 })); }
+        });
+      } catch (e: any) {
+        if (e?.aborted || signal?.aborted) throw abortError();
+      }
+      checkAbort(signal);
+    }
     try {
       const refined = await refineSlicesBySpeaker({
+        overlaps,
         spec: workerSpecFor(rt, { asr: false, emb: true, threads: Math.min(4, par.threads) }),
         wavPath: wav,
         rawDb,
@@ -374,10 +408,24 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
         workers: Math.min(2, par.workers),
         signal,
         createWorker: cfg.createWorker,
+        onProgress: (() => {
+          let shown = 0;
+          return (done: number, total: number) => {
+            const pct = Math.floor((done / Math.max(1, total)) * 10);
+            if (pct > shown && done < total) {
+              shown = pct;
+              report('transcribe', 7 + done / Math.max(1, total), i18nT('正在分析说话人切换与插话（{p0}/{p1}）', { p0: done, p1: total }));
+            }
+          };
+        })(),
       });
       slices = refined.slices;
       preEmbs = refined.embs;
       preEmb2s = refined.emb2s;
+      islandFlags = refined.islands ?? null;
+      if (refined.overlapCuts) {
+        report('transcribe', 8, i18nT('检测到 {p0} 处两人同时说话，已在重叠处分开', { p0: refined.overlapCuts }));
+      }
       if (refined.splitCount > 0) {
         report('transcribe', 8, i18nT('检测到 {p0} 处插话或换人，细分为 {p1} 段', { p0: refined.splitCount, p1: slices.length }));
       }
@@ -395,7 +443,7 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   let asrLabels: string[] | null = null;
   if (!useAgent && (engine === 'firered' || engine === 'sensevoice') && hasSpeakerModel && preEmbs) {
     preDiar = diarize({
-      slices: slices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: preEmbs![i] || null, emb2: preEmb2s?.[i] || null })),
+      slices: slices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: preEmbs![i] || null, emb2: preEmb2s?.[i] || null, island: !!islandFlags?.[i] })),
       voiceprints: vpInputs,
       threshold: input.threshold,
     });
@@ -492,10 +540,19 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
     }
     texts[i] = t;
   }
-  const failed = outs.filter(o => o.asrError).length;
+  const failedIdx = outs.map((o, i) => (o.asrError ? i : -1)).filter(i => i >= 0);
+  const failed = failedIdx.length;
   if (failed > asrSlices.length / 2) {
     const why = outs.find(o => o.asrError)?.asrError || '';
     throw new Error(i18nT('转写失败的片段太多（{p0}/{p1}），请重试', { p0: failed, p1: asrSlices.length }) + (why ? `：${why}` : ''));
+  }
+  if (failed > 0) {
+    // 少数片段失败：照常出纪要，但要说清楚哪部分没字（以前什么都不说，最多能静默丢掉一半发言）
+    const lostSec = failedIdx.reduce((a, i) => a + (asrSlices[i]!.end - asrSlices[i]!.start), 0);
+    const at = failedIdx.slice(0, 3).map(i => fmtClock(asrSlices[i]!.start)).join('、');
+    report('transcribe', 88, i18nT('有 {p0} 段（约 {p1} 分钟，如 {p2}）没能转写，纪要里这些地方没有文字；可在「文件与处理记录」里重新转写', {
+      p0: failed, p1: Math.max(0.1, Math.round(lostSec / 6) / 10), p2: at,
+    }) + (outs[failedIdx[0]!]?.asrError ? `（${String(outs[failedIdx[0]!]!.asrError).slice(0, 120)}）` : ''));
   }
   if (!texts.some(Boolean)) throw new Error(i18nT('没有识别出任何发言（录音可能是静音或太嘈杂）'));
   report('transcribe', 88, i18nT('转写完成，用时 {p0} 分钟', { p0: Math.max(1, Math.round((Date.now() - started) / 60000)) }));
@@ -503,7 +560,7 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   // 4. 认人 / 聚类
   report('diarize', 89, i18nT('识别发言人'));
   const d = preDiar ?? diarize({
-    slices: slices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: outs[i]?.emb || null, emb2: outs[i]?.emb2 || null })),
+    slices: slices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: outs[i]?.emb || null, emb2: outs[i]?.emb2 || null, island: !!islandFlags?.[i] })),
     voiceprints: vpInputs,
     threshold: input.threshold,
   });
@@ -562,6 +619,47 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   return finish(input, segments, speakers, durationSec, report, 96);
 }
 
+/** 「本地转写模型没下载」的错误码：自动修复按它判断（不认界面文案，英文界面下也能自动去下载） */
+export const MEETING_MODEL_MISSING = 'MM_MODEL_MISSING';
+function modelMissingError(): Error {
+  const e = new Error(i18nT('本地语音识别模型未下载，请到 配置引导 → 语音模型 下载「会议转写 · SenseVoice」后重试'));
+  (e as any).code = MEETING_MODEL_MISSING;
+  return e;
+}
+
+/** 在线接口返回里带的状态（cloudAsr 提供；老的 AI 服务转写没有这些字段） */
+type RemoteAsrResult = AgentAsrResult & { status?: number; retryable?: boolean; fatal?: boolean; attempts?: number };
+/** 开头连续这么多段都失败、一段都没成功 → 判定接口不可用，不再把整场每一段都发一遍（3 小时会议约 1300 段） */
+export const REMOTE_ASR_FAST_FAIL_AFTER = 6;
+/** 能不能再试：优先看接口给的 retryable / HTTP 状态；老接口只有文字时按状态码数字和通用英文词判断（不认中文界面文案） */
+export function isRetryableAsr(r: RemoteAsrResult): boolean {
+  if (typeof r.retryable === 'boolean') return r.retryable;
+  if (typeof r.status === 'number') return r.status === 408 || r.status === 429 || r.status >= 500;
+  return /\b(429|5\d\d|408)\b|timeout|timed out|rate.?limit|too many|ETIMEDOUT|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN/i.test(r.error || '');
+}
+
+/** 等一个不收取消信号的异步步骤：取消时立刻按「已取消」结束（那一步自己在后台跑完、结果丢掉） */
+function raceAbort<T>(p: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+  if (!signal) return p;
+  if (signal.aborted) return Promise.reject(abortError());
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(abortError());
+    signal.addEventListener('abort', onAbort, { once: true });
+    p.then(
+      (v) => { signal.removeEventListener('abort', onAbort); resolve(v); },
+      (e) => { signal.removeEventListener('abort', onAbort); reject(e); },
+    );
+  });
+}
+
+function fmtClock(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+
 /** agent 转写：逐片发 wav（并发 2），声纹仍在本机提（声纹异常时降级跳过，不阻断在线转写兜底） */
 async function agentTranscribeAll(
   wav: string, slices: PlannedSlice[], rt: MeetingRuntime, par: { workers: number; threads: number }, signal: AbortSignal | undefined,
@@ -578,7 +676,7 @@ async function agentTranscribeAll(
     ...(preEmbs?.[i] ? { emb: preEmbs[i] } : {}),
     ...(preEmb2s?.[i] ? { emb2: preEmb2s[i] } : {}),
   }));
-  if (!preEmbs && !skipEmb && (rt.campp || rt.campp2)) {
+  if (!preEmbs && !skipEmb && rt.python && (rt.campp || rt.campp2)) {
     try {
       embs = await runSlices(workerSpecFor(rt, { asr: false, threads: par.threads }), wav, slices, { workers: Math.min(2, par.workers), asr: false, emb: true, signal, createWorker: cfg.createWorker });
     } catch (e: any) {
@@ -589,31 +687,47 @@ async function agentTranscribeAll(
   const out: SliceOutput[] = slices.map((_, i) => ({ ...embs[i], i }));
   let next = 0;
   let done = 0;
+  let ok = 0;
+  let tried = 0;
+  /** 停下来的原因：Key 错 / 无权限 / 模型不存在（再发多少段都一样），或开头一连 N 段全失败（网络不通 / 服务挂了） */
+  let stop: string | null = null;
   const loop = async () => {
-    while (next < slices.length) {
+    while (next < slices.length && !stop) {
       checkAbort(signal);
       const i = next++;
       const s = slices[i]!;
       if (s.end - s.start < 0.3) { done++; continue; }
       try {
         const b64 = sliceWavBase64(wav, s);
-        let r = await transcribe(b64);
-        // 限流 / 服务端一时出错：等 2 秒再试一次
-        if (!r.ok && /429|太频繁|HTTP 5\d\d|超时/.test(r.error || '')) {
-          await new Promise((res) => setTimeout(res, 2000));
+        let r = (await transcribe(b64)) as RemoteAsrResult;
+        // 限流 / 服务端一时出错：等一会儿再试一次（在线接口本身已按 Retry-After 退避过的，这里只兜底一次）
+        if (!r.ok && !r.fatal && typeof r.attempts !== 'number' && isRetryableAsr(r)) {
+          await new Promise((res) => setTimeout(res, 2000 + Math.floor(Math.random() * 1000)));
           checkAbort(signal);
-          r = await transcribe(b64);
+          r = (await transcribe(b64)) as RemoteAsrResult;
         }
-        if (r.ok) out[i]!.text = r.text || '';
-        else out[i]!.asrError = r.error || 'failed';
+        tried++;
+        if (r.ok) { out[i]!.text = r.text || ''; ok++; }
+        else {
+          out[i]!.asrError = r.error || 'failed';
+          if (r.fatal) stop = r.error || 'failed';
+          else if (ok === 0 && tried >= REMOTE_ASR_FAST_FAIL_AFTER) stop = r.error || 'failed';
+        }
       } catch (e: any) {
         if (e?.aborted || signal?.aborted) throw abortError();
         out[i]!.asrError = String(e?.message || e);
+        tried++;
+        if (ok === 0 && tried >= REMOTE_ASR_FAST_FAIL_AFTER) stop = out[i]!.asrError!;
       }
       done++;
       onProgress(done, slices.length);
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, concurrency) }, () => loop()));
+  if (stop) {
+    throw new Error(ok === 0
+      ? i18nT('在线语音识别不可用，已停止转写：{p0}', { p0: String(stop).slice(0, 200) })
+      : i18nT('在线语音识别中途不可用（已转写 {p0} 段），已停止：{p1}', { p0: ok, p1: String(stop).slice(0, 200) }));
+  }
   return out;
 }

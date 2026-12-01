@@ -118,3 +118,29 @@ describe('任务提醒与计数', () => {
     expect(T.homeCounts(todos, s, 'zhouting', 0, NOW + 3 * DAY).dueToday).toBe(1);
   });
 });
+
+describe('人工环节的待办：「这段不是我」、离职发言人、外部人员不算没认出', () => {
+  it('主持人：有段被标「不是我」→ 去处理（定位到第一段）；离职的人没确认 → 去代确认；外部人员 / 杂音不算待指认', () => {
+    const s = input();
+    const m = s.meetings.find((x) => x.status === 'pending_confirm' && x.confirmations.length >= 2)!;
+    const host = m.hostId;
+    const speaker = m.confirmations.find((c) => c.personId !== host)!.personId;
+    const label = m.speakers.find((x) => x.personId === speaker)!.label;
+    const seg = m.segments.find((g) => g.speakerLabel === label)!;
+    seg.disputed = { by: speaker, at: NOW - 2 * HOUR };
+    let todos = T.computeTodos(s, host, NOW).filter((t) => t.link.id === m.id);
+    expect(todos.find((t) => t.type === 'resolve_dispute')).toMatchObject({ link: { kind: 'meeting', id: m.id, anchor: seg.id }, hint: '已等待 2 小时' });
+    // 别人看不到这条
+    expect(T.computeTodos(s, speaker, NOW).some((t) => t.type === 'resolve_dispute')).toBe(false);
+    // 发言人离职、还没确认 → 代确认待办（在职时没有）
+    expect(todos.some((t) => t.type === 'proxy_confirm')).toBe(false);
+    m.confirmations.find((c) => c.personId === speaker)!.status = 'pending';
+    s.org.people.find((p) => p.id === speaker)!.left = true;
+    todos = T.computeTodos(s, host, NOW).filter((t) => t.link.id === m.id);
+    expect(todos.find((t) => t.type === 'proxy_confirm')!.subtitle).toContain(s.org.people.find((p) => p.id === speaker)!.name);
+    // 待指认：外部人员和杂音不算「没认出」
+    const a: MmMeeting = { ...m, status: 'pending_assign', speakers: [{ label: 'S8', kind: 'external', externalName: '客户' }, { label: 'S9' }, { label: 'S7', kind: 'ignored' }] };
+    s.meetings = [a];
+    expect(T.computeTodos(s, host, NOW).find((t) => t.type === 'assign_speaker')!.subtitle).toContain('有 1 位发言人');
+  });
+});

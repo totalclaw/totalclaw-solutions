@@ -124,7 +124,7 @@ describe('配置引导', () => {
     const started: Array<any> = [];
     const idle = { activeId: null, queue: [], percent: null, line: '', error: '', updatedAt: 0 };
     const st: any = status({
-      models: { python: true, ffmpeg: true, asrModel: 'small', senseVoice: true, fireRed: true, speaker: true, asrReady: true },
+      models: { python: true, ffmpeg: true, asrModel: 'small', senseVoice: true, fireRed: true, speaker: true, overlap: true, asrReady: true },
     });
     const invoke = vi.fn(async (action: string, payload?: any) => {
       if (action === 'setup.status') return st;
@@ -148,11 +148,43 @@ describe('配置引导', () => {
     await flushPromises();
     await w.find('[data-test="mm-setup-spk-reinstall"]').trigger('click');
     await flushPromises();
+    expect(w.find('[data-test="mm-setup-ovl-ok"]').exists()).toBe(true);
+    await w.find('[data-test="mm-setup-ovl-reinstall"]').trigger('click');
+    await flushPromises();
     expect(started).toEqual([
       { ids: ['asr-meeting-sensevoice', 'asr-meeting-firered2'], force: true },
       { ids: ['asr-meeting-sensevoice'], force: true },
       { ids: ['speaker-campplus'], force: true },
+      { ids: ['speaker-overlap-seg3'], force: true },
     ]);
+  });
+
+  it('重叠说话检测模型没下载：显示「下载」，点了入队下载，下载中按钮转圈、其它下载按钮禁用', async () => {
+    const started: Array<any> = [];
+    const st: any = status();
+    const invoke = vi.fn(async (action: string, payload?: any) => {
+      if (action === 'setup.status') return st;
+      if (action === 'model.download.start') {
+        started.push(payload);
+        return { activeId: 'speaker-overlap-seg3', queue: [], percent: 10, line: '正在下载 重叠说话检测模型：0 MB / 2 MB（10%）', error: '', updatedAt: 1 };
+      }
+      return {};
+    });
+    (window as any).electronAPI = {
+      workbenches: { meetingMgmt: { invoke, onEvent: () => () => {} } },
+      pyExt: { install: vi.fn(), onInstallProgress: () => () => {} },
+    };
+    mmBoot.value = { me: { person: { id: 'linxiao', name: '林晓', deptId: 'd_ops' }, isAdmin: true, canCreateProject: true }, org: { source: 'demo', deptCount: 6, peopleCount: 20 }, settings: { adminIds: ['linxiao'] }, wecomConnected: false, mobile: { running: false }, badges: { home: 0, meetings: 0, tasks: 0 } } as any;
+    const w = mount(SetupWizard, { global: { plugins: [createPinia()], mocks: { $t } }, attachTo: document.body });
+    wrappers.push(w);
+    await flushPromises();
+    expect(w.find('[data-test="mm-setup-ovl-ok"]').exists()).toBe(false);
+    await w.find('[data-test="mm-setup-ovl-install"]').trigger('click');
+    await flushPromises();
+    expect(started).toEqual([{ ids: ['speaker-overlap-seg3'] }]);
+    expect(w.find('[data-test="mm-setup-ovl-install"] i').classes()).toContain('spin');
+    expect(w.find('[data-test="mm-setup-spk-install"]').attributes('disabled')).toBeDefined();
+    expect(w.find('[data-test="mm-setup-install-log"]').text()).toContain('10%');
   });
 
   it('组织 → 推送 → 手机端 → 声纹 → 大模型 → 完成：每步状态独立，完成时调 setup.finish', async () => {

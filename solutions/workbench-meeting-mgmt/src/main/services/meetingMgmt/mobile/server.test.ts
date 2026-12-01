@@ -225,6 +225,19 @@ describe('/api/invoke 转发', () => {
     expect(existsSync(p2)).toBe(false);
   });
 
+  it('声纹补充样本 / 补充开关在手机上只能动本人的；人工环节的新动作（标外部人员、不是我、代确认、取消处理、重新整理）放行', async () => {
+    const base = await boot();
+    await invoke(base, { action: 'voiceprint.samples.clear', payload: { personId: 'p9', meetingId: 'mt1' } });
+    expect(dispatch).toHaveBeenLastCalledWith('p1', 'voiceprint.samples.clear', { personId: 'p1', meetingId: 'mt1' });
+    await invoke(base, { action: 'voiceprint.autoLearn.set', payload: { personId: 'p9', enabled: false } });
+    expect(dispatch).toHaveBeenLastCalledWith('p1', 'voiceprint.autoLearn.set', { personId: 'p1', enabled: false });
+    for (const action of ['meeting.speaker.mark', 'meeting.segment.dispute', 'meeting.segment.dispute.keep', 'meeting.confirm.proxy', 'meeting.process.cancel', 'meeting.minutes.reorganize']) {
+      const r = await invoke(base, { action, payload: { id: 'mt1' } });
+      expect(r.status, action).toBe(200);
+      expect(dispatch).toHaveBeenLastCalledWith('p1', action, { id: 'mt1' });
+    }
+  });
+
   it('voiceprint.delete 只能撤回本人的', async () => {
     const base = await boot();
     await invoke(base, { action: 'voiceprint.delete', payload: { personId: 'p9' } });

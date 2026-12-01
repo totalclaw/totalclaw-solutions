@@ -2,14 +2,14 @@
   <section ref="rootEl" class="mm-sa" :class="{ quiet: correcting }" data-test="mm-speaker-assign">
     <header class="mm-sa__head">
       <h4>{{ correcting ? $t('更正发言人') : $t('指认发言人') }}</h4>
-      <span class="ss-muted">{{ correcting ? $t('声纹认错了：试听后整组改给正确的人；只是个别段认错，在下面的纪要里逐段改') : unknown.length ? $t('{n} 位没认出来 · 试听片段后选人', { n: unknown.length }) : $t('发言人都已认出') }}</span>
+      <span class="ss-muted">{{ correcting ? $t('声纹认错了：试听后整组改给正确的人；只是个别段认错，在下面的纪要里逐段改') : unknown.length ? $t('{n} 位没认出来 · 试听片段后选人；客户、嘉宾标「外部人员」，杂音标「无效」', { n: unknown.length }) : $t('发言人都已认出') }}</span>
       <span class="mm-grow"></span>
       <button v-if="correcting" type="button" class="ss-link" :aria-expanded="open" data-test="mm-speaker-toggle" @click="open = !open">{{ open ? $t('收起') : $t('展开') }}<i :class="open ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'"></i></button>
     </header>
     <p v-if="!detail.my.isHost && !correcting" class="ss-note"><i class="ri-time-line"></i>{{ $t('等待主持人 {name} 指认发言人', { name: hostName }) }}</p>
 
     <template v-if="open">
-    <article v-for="s in rows" :key="s.label" class="mm-sa__row" :class="{ unknown: !s.personId }" :data-test="`mm-speaker-${s.label}`">
+    <article v-for="s in rows" :key="s.label" class="mm-sa__row" :class="{ unknown: !isResolved(s), ignored: s.kind === 'ignored' }" :data-test="`mm-speaker-${s.label}`">
       <div class="mm-sa__who">
         <span class="mm-sa__label">{{ s.label }}</span>
         <small>{{ $t('{n} 段 · 约 {t}', { n: s.count, t: fmtClock(s.seconds) }) }}</small>
@@ -22,33 +22,53 @@
         <button type="button" class="ss-btn sm" :disabled="!!clipBusy[s.label]" :data-test="`mm-speaker-clip-${s.label}`" @click="listen(s.label)">
           <i :class="clipBusy[s.label] ? 'ri-loader-4-line spin' : 'ri-play-circle-line'"></i>{{ $t('试听') }}
         </button>
-        <template v-if="s.personId && editing !== s.label">
-          <span class="ss-chip ok">{{ nameOf(s.personId) }}<template v-if="s.matchedBy === 'voiceprint' && s.score != null"> · {{ $t('声纹 {p}', { p: s.score.toFixed(2) }) }}</template><template v-else-if="s.matchedBy === 'nickname'"> · {{ $t('昵称匹配') }}</template></span>
-          <button v-if="detail.my.isHost && canAssign" type="button" class="ss-link" @click="startEdit(s.label, s.personId)">{{ $t('更正') }}</button>
+        <template v-if="isResolved(s) && editing !== s.label">
+          <span v-if="s.kind === 'external'" class="ss-chip brand" :data-test="`mm-speaker-ext-${s.label}`">{{ $t('外部人员 · {name}', { name: s.externalName || s.label }) }}</span>
+          <span v-else-if="s.kind === 'ignored'" class="ss-chip muted" :data-test="`mm-speaker-ign-${s.label}`">{{ $t('无效 / 杂音') }}</span>
+          <span v-else class="ss-chip ok">{{ nameOf(s.personId!) }}<template v-if="s.matchedBy === 'voiceprint' && s.score != null"> · {{ $t('声纹 {p}', { p: s.score.toFixed(2) }) }}</template><template v-else-if="s.matchedBy === 'nickname'"> · {{ $t('昵称匹配') }}</template></span>
+          <span v-if="s.personId && detail.names[s.personId]?.left" class="ss-chip warn">{{ $t('已离职') }}</span>
+          <button v-if="detail.my.isHost && canAssign" type="button" class="ss-link" :data-test="`mm-speaker-edit-${s.label}`" @click="startEdit(s)">{{ $t('更正') }}</button>
         </template>
         <template v-else-if="detail.my.isHost && canAssign">
-          <PersonSearchSelect
-            :model-value="picks[s.label] || ''"
-            @update:model-value="(v: string) => (picks[s.label] = v)"
-            class="mm-sa__select"
-            :people="people"
-            :pinned="m.attendeeIds"
-            :pinned-label="$t('本场参会人')"
-            :names="detail.names"
-            :hint="(id: string) => (takenBy(id, s.label) ? $t('（已指认给 {l}）', { l: takenBy(id, s.label) }) : '')"
-            :aria-label="$t('选择发言人…')"
-            :data-test="`mm-speaker-pick-${s.label}`"
-          />
-          <button type="button" class="ss-btn sm primary" :disabled="!picks[s.label] || busy === s.label" :data-test="`mm-speaker-save-${s.label}`" @click="assign(s.label)">
-            <i :class="busy === s.label ? 'ri-loader-4-line spin' : 'ri-check-line'"></i>{{ $t('确认') }}
-          </button>
+          <div class="mm-sa__modes" role="radiogroup" :aria-label="$t('这位发言人是')">
+            <button v-for="k in KINDS" :key="k.key" type="button" role="radio" :aria-checked="modeOf(s.label) === k.key" :class="{ on: modeOf(s.label) === k.key }" :data-test="`mm-speaker-mode-${k.key}-${s.label}`" @click="modes[s.label] = k.key">{{ k.title }}</button>
+          </div>
+          <template v-if="modeOf(s.label) === 'person'">
+            <PersonSearchSelect
+              :model-value="picks[s.label] || ''"
+              @update:model-value="(v: string) => (picks[s.label] = v)"
+              class="mm-sa__select"
+              :people="people"
+              :pinned="m.attendeeIds"
+              :pinned-label="$t('本场参会人')"
+              :names="detail.names"
+              :hint="(id: string) => (takenBy(id, s.label) ? $t('（已指认给 {l}）', { l: takenBy(id, s.label) }) : '')"
+              :aria-label="$t('选择发言人…')"
+              :data-test="`mm-speaker-pick-${s.label}`"
+            />
+            <button type="button" class="ss-btn sm primary" :disabled="!picks[s.label] || busy === s.label" :data-test="`mm-speaker-save-${s.label}`" @click="assign(s.label)">
+              <i :class="busy === s.label ? 'ri-loader-4-line spin' : 'ri-check-line'"></i>{{ $t('确认') }}
+            </button>
+          </template>
+          <template v-else-if="modeOf(s.label) === 'external'">
+            <input v-model="extNames[s.label]" type="text" class="mm-sa__ext" maxlength="40" :placeholder="$t('称呼，例如「客户 王总」')" :aria-label="$t('外部人员的称呼')" :data-test="`mm-speaker-ext-input-${s.label}`" @keydown.enter="mark(s.label, 'external')" />
+            <button type="button" class="ss-btn sm primary" :disabled="!(extNames[s.label] || '').trim() || busy === s.label" :data-test="`mm-speaker-ext-save-${s.label}`" @click="mark(s.label, 'external')">
+              <i :class="busy === s.label ? 'ri-loader-4-line spin' : 'ri-check-line'"></i>{{ $t('确认') }}
+            </button>
+          </template>
+          <template v-else>
+            <span class="ss-muted mm-sa__hint">{{ $t('不进纪要正文、不用确认') }}</span>
+            <button type="button" class="ss-btn sm" :disabled="busy === s.label" :data-test="`mm-speaker-ign-save-${s.label}`" @click="mark(s.label, 'ignored')">
+              <i :class="busy === s.label ? 'ri-loader-4-line spin' : 'ri-volume-mute-line'"></i>{{ $t('标为无效') }}
+            </button>
+          </template>
           <button v-if="editing === s.label" type="button" class="ss-link" @click="editing = ''">{{ $t('取消') }}</button>
         </template>
         <span v-else class="ss-chip warn">{{ $t('未识别') }}</span>
       </div>
     </article>
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
-    <small class="ss-muted">{{ correcting ? $t('改给别人后，新的发言人要重新确认，其他人的确认保留。') : $t('只和本场参会人比对声纹；没来得及加进参会人的人也能直接选。全部指认完自动进入发言确认，系统通知每位发言人核对本人发言。') }}</small>
+    <small class="ss-muted">{{ correcting ? $t('改给别人后，新的发言人要重新确认，其他人的确认保留；外部人员和杂音不用确认，也不会拿来学声纹。') : $t('只和本场参会人比对声纹；没来得及加进参会人的人也能直接选。客户、嘉宾等外部人员填个称呼即可；杂音、空调声标「无效」。全部指认完自动进入发言确认，系统通知每位员工发言人核对本人发言。') }}</small>
     </template>
   </section>
 </template>
@@ -59,6 +79,7 @@
  * 待确认 / 终审时给主持人一个默认收起的「更正发言人」（声纹认错了整组改）。可选本场参会人，也可选其他员工。
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import type { MmSpeakerSlot } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { errorMessage, fmtClock, mm } from './shared';
 import { loadPeople, type MmMeetingDetail, type MmPeople } from './meetingUi';
@@ -68,8 +89,18 @@ const props = defineProps<{ detail: MmMeetingDetail }>();
 const emit = defineEmits<{ (e: 'changed'): void }>();
 
 const rootEl = ref<HTMLElement | null>(null);
+type Mode = 'person' | 'external' | 'ignored';
+const KINDS: Array<{ key: Mode; title: string }> = [
+  { key: 'person', title: i18nT('员工') },
+  { key: 'external', title: i18nT('外部人员') },
+  { key: 'ignored', title: i18nT('无效 / 杂音') },
+];
 const clips = reactive<Record<string, string>>({});
+/** 试听片段对应的段落组合：主持人逐段改过发言人后片段就变了，旧的不能再放 */
+const clipSig = reactive<Record<string, string>>({});
 const picks = reactive<Record<string, string>>({});
+const modes = reactive<Record<string, Mode>>({});
+const extNames = reactive<Record<string, string>>({});
 const clipBusy = reactive<Record<string, boolean>>({});
 const busy = ref('');
 const editing = ref('');
@@ -86,14 +117,26 @@ onMounted(async () => { try { people.value = await loadPeople(); } catch { /* �
 onBeforeUnmount(() => { unmounted = true; pauseOtherAudio(); });
 watch(() => m.value.id, () => {
   pauseOtherAudio();
-  Object.keys(clips).forEach((k) => { delete clips[k]; });
-  Object.keys(picks).forEach((k) => { delete picks[k]; });
-  Object.keys(clipBusy).forEach((k) => { delete clipBusy[k]; });
+  for (const o of [clips, clipSig, picks, clipBusy, modes, extNames] as Array<Record<string, unknown>>) Object.keys(o).forEach((k) => { delete o[k]; });
   editing.value = '';
   error.value = '';
 });
+/** 每个标签现在有哪些段（改过发言人后试听片段要重新取） */
+function segSig(label: string): string {
+  return m.value.segments.filter((x) => x.speakerLabel === label).map((x) => x.id).join(',');
+}
+watch(() => m.value.speakers.map((s) => `${s.label}:${segSig(s.label)}`).join('|'), () => {
+  for (const label of Object.keys(clips)) if (clipSig[label] !== segSig(label)) { delete clips[label]; delete clipSig[label]; }
+});
 const hostName = computed(() => props.detail.names[m.value.hostId]?.name || '');
 const nameOf = (id: string) => props.detail.names[id]?.name || id;
+
+function isResolved(s: MmSpeakerSlot): boolean {
+  return !!s.personId || s.kind === 'external' || s.kind === 'ignored';
+}
+function modeOf(label: string): Mode {
+  return modes[label] || 'person';
+}
 
 /** 未识别的排前面；每位给两句样本话帮主持人认人 */
 const rows = computed(() => {
@@ -103,17 +146,23 @@ const rows = computed(() => {
     const seconds = segs.reduce((n, x) => n + Math.max(0, x.end - x.start), 0);
     return { ...s, count: segs.length, seconds, samples };
   });
-  return [...list.filter((s) => !s.personId), ...list.filter((s) => s.personId)];
+  return [...list.filter((s) => !isResolved(s)), ...list.filter((s) => isResolved(s))];
 });
-const unknown = computed(() => rows.value.filter((s) => !s.personId));
+const unknown = computed(() => rows.value.filter((s) => !isResolved(s)));
 
 function takenBy(personId: string, exceptLabel: string): string {
   return m.value.speakers.find((s) => s.personId === personId && s.label !== exceptLabel)?.label || '';
 }
-function startEdit(label: string, personId?: string): void {
-  editing.value = label;
-  picks[label] = personId || '';
+function startEdit(s: MmSpeakerSlot): void {
+  editing.value = s.label;
+  picks[s.label] = s.personId || '';
+  modes[s.label] = s.kind === 'external' ? 'external' : s.kind === 'ignored' ? 'ignored' : 'person';
+  extNames[s.label] = s.externalName || '';
 }
+/** 外部人员称呼的默认值：文字记录里的昵称（不是 S3 这种编号）直接拿来用 */
+watch(() => m.value.speakers.map((s) => s.label).join('|'), () => {
+  for (const s of m.value.speakers) if (extNames[s.label] === undefined && !/^S\d+$/.test(s.label)) extNames[s.label] = s.externalName || s.label;
+}, { immediate: true });
 function pauseOtherAudio(except?: EventTarget | null): void {
   rootEl.value?.querySelectorAll('audio').forEach((a) => {
     if (a !== except) a.pause();
@@ -123,6 +172,7 @@ async function listen(label: string): Promise<void> {
   if (clipBusy[label]) return;
   pauseOtherAudio();
   const meetingId = m.value.id;
+  if (clips[label] && clipSig[label] !== segSig(label)) { delete clips[label]; delete clipSig[label]; }
   if (clips[label]) { // 已经有了：重新挂一次让它从头播
     const url = clips[label];
     clips[label] = '';
@@ -137,10 +187,26 @@ async function listen(label: string): Promise<void> {
     if (!r?.dataUrl) throw new Error(i18nT('这位发言人没有可试听的片段'));
     pauseOtherAudio();
     clips[label] = r.dataUrl;
+    clipSig[label] = segSig(label);
   } catch (e) {
     if (!unmounted && m.value.id === meetingId) error.value = errorMessage(e);
   } finally {
     delete clipBusy[label];
+  }
+}
+async function mark(label: string, kind: 'external' | 'ignored'): Promise<void> {
+  const name = (extNames[label] || '').trim();
+  if (kind === 'external' && !name) return;
+  busy.value = label;
+  error.value = '';
+  try {
+    await mm('meeting.speaker.mark', { id: m.value.id, label, kind, ...(kind === 'external' ? { name } : {}) });
+    editing.value = '';
+    emit('changed');
+  } catch (e) {
+    error.value = errorMessage(e);
+  } finally {
+    busy.value = '';
   }
 }
 async function assign(label: string): Promise<void> {
@@ -169,6 +235,13 @@ async function assign(label: string): Promise<void> {
 .mm-grow { flex: 1; }
 .mm-sa__row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: var(--radius-4); background: var(--color-bg-card); border: 1px solid var(--color-border); }
 .mm-sa__row.unknown { border-color: color-mix(in srgb, var(--color-warning) 50%, var(--color-border)); }
+.mm-sa__row.ignored { opacity: .72; }
+.mm-sa__modes { display: inline-flex; padding: 2px; border-radius: var(--radius-3); background: var(--color-bg-hover); }
+.mm-sa__modes button { height: 26px; padding: 0 10px; border: none; border-radius: var(--radius-2, 4px); background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
+.mm-sa__modes button.on { background: var(--color-bg-card); color: var(--color-brand); font-weight: 700; }
+.mm-sa__ext { flex: 0 1 220px; min-width: 160px; height: 30px; padding: 0 10px; border-radius: var(--radius-3); border: 1px solid var(--color-border); background: var(--color-bg-input); color: var(--color-text-primary); font: inherit; font-size: 13px; }
+.mm-sa__ext:focus { outline: none; border-color: var(--color-brand); }
+.mm-sa__hint { font-size: 12px; }
 @media (max-width: 900px) { .mm-sa__row { grid-template-columns: minmax(0, 1fr); } }
 .mm-sa__who { display: grid; gap: 2px; }
 .mm-sa__label { font-weight: 800; font-size: 15px; }

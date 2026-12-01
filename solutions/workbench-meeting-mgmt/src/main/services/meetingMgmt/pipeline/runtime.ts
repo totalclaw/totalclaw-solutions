@@ -23,6 +23,8 @@ export interface MeetingRuntime {
   campp: string | null;
   /** ERes2NetV2 声纹模型（会议认人更准，2026-11-17 起推荐）；null / 缺省 = 未下载 */
   campp2?: string | null;
+  /** 两人同时说话检测模型（pyannote segmentation-3.0 int8，1.5MB）；null / 缺省 = 未下载，不检测重叠 */
+  overlapModel?: string | null;
   /** 会议转写 · SenseVoice（sherpa-onnx）模型目录；null / 缺省 = 未下载 */
   senseVoiceDir?: string | null;
   /** 会议转写 · FireRedASR2（最准）模型目录；null / 缺省 = 未下载 */
@@ -134,7 +136,7 @@ export const MEETING_ASR_MODEL = process.env.TOTALCLAW_MEETING_ASR_MODEL || 'lar
 async function defaultRuntime(): Promise<MeetingRuntime> {
   const localAsr = await import('../../localAsr');
   const { resolveFfmpegPair } = await import('../../ffmpegPath');
-  const { speakerModelPath, speakerModelV2Path } = await import('../../speakerModel');
+  const { speakerModelPath, speakerModelV2Path, overlapModelPath } = await import('../../speakerModel');
   const wm = await import('../../whisperModels');
   const sam = await import('../../streamingAsrModel');
   const ppi = await import('../../pyPluginInstaller');
@@ -158,6 +160,7 @@ async function defaultRuntime(): Promise<MeetingRuntime> {
     campp: speakerModelPath(),
     // 老版本 App 没有这个导出（2.0.17 才加）：没有就当没装，别让整条流水线因为它起不来
     campp2: typeof speakerModelV2Path === 'function' ? speakerModelV2Path() : null,
+    overlapModel: typeof overlapModelPath === 'function' ? overlapModelPath() : null,
     senseVoiceDir: sam.meetingAsrModelDir(sam.MEETING_ASR_SENSEVOICE_ID),
     fireRedDir: sam.meetingAsrModelDir(sam.MEETING_ASR_FIRERED_ID),
     env: (() => {

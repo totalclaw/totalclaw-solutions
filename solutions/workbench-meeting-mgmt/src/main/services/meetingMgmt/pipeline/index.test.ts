@@ -208,6 +208,82 @@ describe.skipIf(!FFMPEG || !FFPROBE || !hasEncoder('aac'))('runMeetingPipeline',
     expect(notes.some(t => /跳过发言人区分/.test(t))).toBe(true);
   });
 
+  describe('在线 / AI 服务转写的失败处理（2026-12-01）', () => {
+    /** 70 秒、每 4 秒停一下：约 17 片（够看出「开头连续失败就停」） */
+    const longWav = () => {
+      const p = join(dir, 'long.wav');
+      if (!existsSync(p)) {
+        const sil: Array<[number, number]> = [];
+        for (let t = 4; t < 70; t += 4) sil.push([t, t + 0.8]);
+        synth(p, speechExpr({ duration: 70, silences: sil }), 70);
+      }
+      return p;
+    };
+    const run = (id: string, path: string, notes: string[], over: Record<string, unknown> = {}) => runMeetingPipeline({
+      meetingId: id, workDir: join(dir, id), files: [file(path, 'x.wav')], attendees, voiceprints: [], threshold: 0.5, asr: 'agent', llm: async () => null,
+      onStage: (_s, _p, t) => { if (t) notes.push(t); }, ...over,
+    });
+
+    it('Key 错（致命错误）：第一段就停，不把整场每一段都发一遍', async () => {
+      useRuntime();
+      let calls = 0;
+      configureMeetingPipeline({ agentTranscribe: async () => { calls++; return { ok: false, error: 'HTTP 401 invalid api key', status: 401, fatal: true } as any; } });
+      await expect(run('cf1', longWav(), [])).rejects.toThrow(/在线语音识别不可用/);
+      expect(calls).toBeLessThanOrEqual(3);
+    });
+
+    it('网络不通（一段都没成功）：开头连续失败 6 段就停，报真实原因', async () => {
+      useRuntime();
+      let calls = 0;
+      configureMeetingPipeline({ agentTranscribe: async () => { calls++; return { ok: false, error: 'bad request: audio too short', status: 400, retryable: false } as any; } });
+      await expect(run('cf2', longWav(), [])).rejects.toThrow(/audio too short/);
+      expect(calls).toBeGreaterThanOrEqual(6);
+      expect(calls).toBeLessThanOrEqual(8);
+    });
+
+    it('英文报错的限流（429 Too Many Requests）也会重试：与界面语言无关', async () => {
+      useRuntime();
+      const seen = new Map<string, number>();
+      configureMeetingPipeline({
+        agentTranscribe: async (b64) => {
+          const n = (seen.get(b64) || 0) + 1;
+          seen.set(b64, n);
+          return n === 1 ? { ok: false, error: 'HTTP 429 Too Many Requests' } : { ok: true, text: '重试后成功。' };
+        },
+      });
+      const r = await run('cf3', m4a, []);
+      expect(r.segments.length).toBeGreaterThan(0);
+      expect(r.segments.every(s => s.text.includes('重试后成功'))).toBe(true);
+    });
+
+    it('少数片段转写失败：照常出纪要，但处理记录里说清楚几段、在哪儿没字', async () => {
+      useRuntime();
+      let k = 0;
+      configureMeetingPipeline({ agentTranscribe: async () => (++k === 2 ? { ok: false, error: 'decode error', status: 400, retryable: false } as any : { ok: true, text: '正常发言。' }) });
+      const notes: string[] = [];
+      const r = await run('cf4', m4a, notes);
+      expect(r.segments.length).toBeGreaterThan(0);
+      expect(notes.some(t => /1 段.*没能转写/.test(t) && /decode error/.test(t))).toBe(true);
+    });
+
+    it('本机 Python 不可用时在线转写照常进行（只是不区分发言人），不报「找不到本地运行时」', async () => {
+      useRuntime({ python: null });
+      configureMeetingPipeline({ agentTranscribe: async () => ({ ok: true, text: '在线转写成功。' }) });
+      const notes: string[] = [];
+      const r = await run('cf5', m4a, notes);
+      expect(r.segments.length).toBeGreaterThan(0);
+      expect(r.segments.every(s => s.speakerLabel === 'S1')).toBe(true);
+      expect(notes.some(t => /不区分发言人/.test(t))).toBe(true);
+    });
+
+    it('本机转写时缺 Python 仍报中文原因', async () => {
+      useRuntime({ python: null });
+      await expect(runMeetingPipeline({
+        meetingId: 'cf6', workDir: join(dir, 'cf6'), files: [file(m4a, 'a.m4a')], attendees, voiceprints: [], threshold: 0.5, asr: 'local', llm: async () => null, onStage: () => {},
+      })).rejects.toThrow(/找不到本地语音识别运行时/);
+    });
+  });
+
   it('语种识别：不加载声纹模型，且已下载 SenseVoice 时优先用 SenseVoice 判语种', async () => {
     const specs: any[] = [];
     const base = fakeWorkerFactory({ text: fakeText, emb: (s, e, k) => voice(who(s, e) === 'A' ? 1 : 2, k) });
