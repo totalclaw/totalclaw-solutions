@@ -316,8 +316,12 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
     parts.push(p);
   }
   const wav = join(workDir, AUDIO_FILE);
+  // 每份文件在转写时间轴上的起点与长度（按发言导出时回到原文件截取用）：按解出来的音轨实际长度算，不信文件头时长
+  const partSec = parts.map((p) => { try { return readWavInfo(p).duration; } catch { return 0; } });
+  let offsets: number[] = [0];
   if (parts.length === 1) renameSync(parts[0]!, wav);
-  else await concatWav16k(parts, wav);
+  else offsets = await concatWav16k(parts, wav);
+  const audioTimeline = files.map((f, k) => ({ fileId: f.id, offsetSec: Math.round((offsets[k] ?? 0) * 1000) / 1000, durationSec: Math.round((partSec[k] ?? 0) * 1000) / 1000 }));
   rmSync(tmp, { recursive: true, force: true });
   const info = readWavInfo(wav);
   const durationSec = Math.round(info.duration);
@@ -616,7 +620,7 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   if (pr.corrected > 0) {
     report('organize', 96, i18nT('已完成转写校对与标点恢复（优化 {p0} 段）', { p0: pr.corrected }));
   }
-  return finish(input, segments, speakers, durationSec, report, 96);
+  return { ...(await finish(input, segments, speakers, durationSec, report, 96)), audioTimeline };
 }
 
 /** 「本地转写模型没下载」的错误码：自动修复按它判断（不认界面文案，英文界面下也能自动去下载） */

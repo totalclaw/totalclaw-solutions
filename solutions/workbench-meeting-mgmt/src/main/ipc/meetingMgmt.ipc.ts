@@ -277,6 +277,24 @@ export function registerMeetingMgmtHandlers(deps: WorkbenchIpcDeps): () => void 
       if (!sameFile()) await fsp.copyFile(src.path, dest);
       return { path: dest, name: basename(dest) };
     },
+    /**
+     * 按发言导出（2.0.13）：{ id, segmentIds, withText? } → 算计划 → 弹保存框（默认「会议名_发言人_起止时间.wav」）→ 截取拼接 → 可选同名 .txt。
+     * 取消返回 null；不允许把导出文件存成会议自己的录音文件（会被覆盖）。
+     */
+    'meeting.exportClips': async (p) => {
+      const plan = await service.prepareClipExport(service.pcActorId(), p);
+      const dest = await pickSave({
+        title: plan.segments > 1 ? i18nT('导出所选发言的录音') : i18nT('导出这段发言的录音'),
+        defaultPath: `${plan.defaultName}.wav`,
+        filters: [{ name: 'WAV', extensions: ['wav'] }, { name: i18nT('所有文件'), extensions: ['*'] }],
+      });
+      if (!dest) return null;
+      const out = resolve(dest);
+      const own = [...(plan.sources || []).map((x) => x.path).filter(Boolean), plan.wav16k || ''].filter(Boolean).map((x) => resolve(x));
+      if (own.includes(out)) throw new Error(i18nT('不能存成会议自己的录音文件，请换一个文件名'));
+      const r = await service.renderClipExport(plan, out, p?.withText === true);
+      return { ...r, name: basename(r.path), ...(r.textPath ? { textName: basename(r.textPath) } : {}) };
+    },
   };
 
   ipcMain.handle(IPC_CHANNELS.WORKBENCH_MM_INVOKE, async (_e, req: { action: string; payload?: unknown }) => {

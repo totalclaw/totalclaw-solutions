@@ -294,6 +294,8 @@ export function startProcessing(m: MmMeeting, actor: string, now: number, opts: 
     assertMeetingStatus(m, ['pending_upload', 'failed'], i18nT('上传会议文件'));
     if (!opts.files?.length) fail(i18nT('请选择要上传的会议文件'));
     m.files = opts.files;
+    // 换了文件：旧的时间轴不再对应
+    delete m.audioTimeline;
   }
   // 重新转写：先把现在的结果存一份，重转失败 / 取消 / 中断时原样恢复（不能让一次失败的重转把已确认的纪要清空）
   if (opts.reprocess && m.status !== 'failed') m.reprocessBackup = backupOf(m);
@@ -376,6 +378,7 @@ export interface PipelineOutput {
   decisions: MmDecision[];
   summaryLines: string[];
   durationSec?: number;
+  audioTimeline?: Array<{ fileId: string; offsetSec: number; durationSec: number }>;
 }
 
 /** 本场会议的发言人：识别 / 指认到的员工（去重，按首次出现排序）；外部人员、杂音不算 */
@@ -513,6 +516,9 @@ export function applyPipelineResult(m: MmMeeting, r: PipelineOutput, now: number
   m.decisions = Array.isArray(r.decisions) ? r.decisions : [];
   m.summaryLines = Array.isArray(r.summaryLines) ? r.summaryLines.map(String).slice(0, 3) : [];
   if (typeof r.durationSec === 'number') m.durationSec = r.durationSec;
+  // 录音会议记下每份文件在时间轴上的位置（按发言导出用）；文字记录会议没有
+  if (Array.isArray(r.audioTimeline) && r.audioTimeline.length) m.audioTimeline = r.audioTimeline.map((x) => ({ fileId: String(x.fileId), offsetSec: Number(x.offsetSec) || 0, durationSec: Number(x.durationSec) || 0 }));
+  else delete m.audioTimeline;
   m.labelSeq = Math.max(prevSeq, maxLabelNo(m));
   const p = m.process || { stage: 'done' as const, progress: 100, log: [] };
   m.process = { ...p, stage: 'done', progress: 100, finishedAt: now, error: undefined, queued: undefined, restoredAt: undefined, cancelled: undefined, log: [...(p.log || []), { at: now, text: i18nT('处理完成') }].slice(-200) };

@@ -250,6 +250,12 @@ export interface MmMeetingFile {
   uploadedAt: number;
 }
 
+/**
+ * 转写时间轴上每份音视频原文件占哪一段（多文件首尾相接转写；按段导出时据此回到原文件截取）。
+ * offsetSec / durationSec 是转写用的音轨解出来的实际长度，不是文件头里写的时长。
+ */
+export interface MmAudioSpan { fileId: string; offsetSec: number; durationSec: number }
+
 export type MmProcessStage = 'extract' | 'transcribe' | 'diarize' | 'parse' | 'organize' | 'done';
 
 export interface MmProcessState {
@@ -391,6 +397,8 @@ export interface MmMeeting {
   taskIds: string[];
   /** 时长（秒），处理完后填 */
   durationSec?: number;
+  /** 2.0.13 起：转写时间轴上每份音视频文件的起点与长度（按发言导出录音时映射回原文件）；之前处理的会议没有 */
+  audioTimeline?: MmAudioSpan[];
   /** 处理这场会议时用的声纹认人门槛（会议补充声纹只取不低于它的声纹匹配） */
   voiceprintThreshold?: number;
   /** 用过的最大发言人编号（S 后面的数）：新开标签不重用已经出现过的编号 */

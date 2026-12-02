@@ -329,3 +329,19 @@ describe('转写完成 / 失败的系统通知（2.0.12）', () => {
     expect(() => handlers.click!()).not.toThrow();
   });
 });
+
+describe('按发言导出（2.0.13）', () => {
+  it('meeting.exportClips：弹保存框（默认名 = 会议_发言人_起止时间.wav）；取消返回 null；不能存成会议自己的录音文件', async () => {
+    await call('identity.set', { personId: 'linxiao' });
+    h.saveDialogCalls.length = 0;
+    h.saveDialogResult = { canceled: true, filePath: undefined };
+    expect(await call('meeting.exportClips', { id: 'mt_a2_weekly', segmentIds: ['g1'] })).toBeNull();
+    expect(h.saveDialogCalls[0].defaultPath).toBe('A2 量产导入周会_陈立峰_0分00秒-0分05秒.wav');
+    expect(h.saveDialogCalls[0].filters[0]).toEqual({ name: 'WAV', extensions: ['wav'] });
+    const d = await call('meeting.get', { id: 'mt_a2_weekly' });
+    h.saveDialogResult = { canceled: false, filePath: d.meeting.files[0].path };
+    await expect(call('meeting.exportClips', { id: 'mt_a2_weekly', segmentIds: ['g1'] })).rejects.toThrow('不能存成会议自己的录音文件');
+    h.saveDialogResult = { canceled: true, filePath: undefined };
+    await expect(call('meeting.exportClips', { id: 'mt_a2_weekly', segmentIds: [] })).rejects.toThrow('请选择要导出的发言');
+  });
+});

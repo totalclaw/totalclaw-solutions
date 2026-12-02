@@ -41,4 +41,6 @@ export interface PipelineResult {
   decisions: MmDecision[];
   summaryLines: string[];
   durationSec?: number;
+  /** 录音会议：每份音视频文件在转写时间轴上的起点与长度（文字记录会议没有） */
+  audioTimeline?: Array<{ fileId: string; offsetSec: number; durationSec: number }>;
 }

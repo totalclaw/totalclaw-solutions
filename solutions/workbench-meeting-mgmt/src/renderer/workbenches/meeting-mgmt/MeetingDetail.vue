@@ -133,21 +133,8 @@
 
           <!-- 转写原文 -->
           <template v-else-if="tab === 'transcript'">
-            <div v-if="hasAudio" class="mm-dt__sub">
-              <b>{{ $t('转写原文') }}</b>
-              <span class="mm-grow"></span>
-              <button type="button" class="ss-btn sm" :disabled="!!busy" data-test="mm-transcript-export-audio" @click="exportAudio()">
-                <i :class="busy === 'exportAudio' ? 'ri-loader-4-line spin' : 'ri-download-2-line'"></i>{{ $t('导出录音') }}
-              </button>
-            </div>
-            <p v-if="!transcript.length" class="mm-dt__empty">{{ $t('还没有转写内容') }}</p>
-            <ol v-else class="mm-raw" data-test="mm-transcript">
-              <li v-for="s in transcript" :key="s.id">
-                <time>{{ fmtClock(s.start) }}</time>
-                <b>{{ speakerName(d, s.speakerLabel) }}</b>
-                <span>{{ s.originalText || s.text }}</span>
-              </li>
-            </ol>
+            <!-- 2.0.13：每段可导出这段录音；勾选多段（可按发言人全选）合成一个文件导出，可带同名文字稿 -->
+            <TranscriptClips :d="d" :has-audio="hasAudio" :exporting-all="busy === 'exportAudio'" @export-audio="exportAudio()" />
           </template>
 
           <!-- 文件与处理记录 -->
@@ -256,10 +243,10 @@ import { useNotificationStore } from '../../stores/notification';
 import { useDialog } from '../../composables/useDialog';
 import {
   MEETING_SOURCE_LABEL, MEETING_STATUS_LABEL, MEETING_STEPS, TASK_STATUS_LABEL,
-  avatarOf, errorMessage, fmtClock, meetingStepIndex, mm, mmBoot, objectionLabel, onMmEvent, openLink,
+  avatarOf, errorMessage, meetingStepIndex, mm, mmBoot, objectionLabel, onMmEvent, openLink,
 } from './shared';
 import {
-  FILE_KIND_LABEL, MEETING_STATUS_TONE, STAGE_LABEL, fmtDuration, fmtMs, fmtSize, meetingRoleLabel, speakerName,
+  FILE_KIND_LABEL, MEETING_STATUS_TONE, STAGE_LABEL, fmtDuration, fmtMs, fmtSize, meetingRoleLabel,
   speakerPersonId, type MmMeetingDetail, type MmTone,
 } from './meetingUi';
 import UploadPanel from './UploadPanel.vue';
@@ -267,6 +254,7 @@ import SpeakerAssignPanel from './SpeakerAssignPanel.vue';
 import MinutesDraftSide from './MinutesDraftSide.vue';
 import MinutesPanel from './MinutesPanel.vue';
 import PlanPanel from './PlanPanel.vue';
+import TranscriptClips from './TranscriptClips.vue';
 
 type TabKey = 'minutes' | 'confirm' | 'transcript' | 'files' | 'plan' | 'tasks';
 type ActionKey = 'pick' | 'retry' | 'confirm' | 'approve' | 'generate' | 'none' | 'goPlan' | 'goTasks' | 'goMinutes' | 'goConfirm' | 'reprocess' | 'exportAudio' | 'cancel' | 'proxy';
@@ -299,7 +287,6 @@ const statusText = computed(() => {
 });
 const procStage = computed<MmProcessStage>(() => live.value?.stage || m.value.process?.stage || 'extract');
 const procPct = computed(() => Math.max(0, Math.min(100, Math.round(live.value?.progress ?? m.value.process?.progress ?? 0))));
-const transcript = computed(() => [...m.value.segments].sort((a, b) => a.start - b.start));
 const myConf = computed(() => m.value.confirmations.find((c) => c.personId === meId.value));
 const hasAudio = computed(() => m.value.files.some((f) => (f.kind === 'audio' || f.kind === 'video') && !!f.path));
 /** 主持人定稿前可用当前的转写模型重新转写（换了更准的模型后用） */

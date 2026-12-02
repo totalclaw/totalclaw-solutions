@@ -177,6 +177,11 @@ describe.skipIf(!FFMPEG || !FFPROBE || !hasEncoder('aac'))('runMeetingPipeline',
     });
     expect(r.durationSec).toBe(40);
     expect(r.segments[r.segments.length - 1]!.end).toBeGreaterThan(34);
+    // 2.0.13：记下每份文件在时间轴上的起点与长度（按发言导出映射回原文件用）；文字记录不在里面
+    expect(r.audioTimeline!.map((x) => x.fileId)).toEqual(['a.m4a', 'b.wav']);
+    expect(r.audioTimeline![0]!.offsetSec).toBe(0);
+    expect(r.audioTimeline![1]!.offsetSec).toBeCloseTo(r.audioTimeline![0]!.durationSec, 2);
+    expect(r.audioTimeline![1]!.durationSec).toBeCloseTo(6, 1);
     expect(r.segments.some(s => s.text.includes('不应该'))).toBe(false);
     expect(texts.some(t => /以录音为准/.test(t))).toBe(true);
   });

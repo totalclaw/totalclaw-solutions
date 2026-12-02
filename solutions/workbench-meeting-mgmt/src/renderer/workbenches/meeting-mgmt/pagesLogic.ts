@@ -374,6 +374,29 @@ export function voiceprintTargets<T extends { person: { id: string }; status: 'c
   return { mode: 'missing', rows: missing, collected: 0 };
 }
 
+// ── 按发言导出：发言人分组、筛选、所选时长 ────────────
+
+/** 转写里的发言人（按显示名字合并，首次出现的先排）和各自段数 */
+export function speakerGroups<T extends { speakerLabel: string }>(segs: T[], nameOf: (label: string) => string): Array<{ name: string; count: number }> {
+  const out: Array<{ name: string; count: number }> = [];
+  for (const s of segs) {
+    const name = nameOf(s.speakerLabel);
+    const g = out.find((x) => x.name === name);
+    if (g) g.count += 1; else out.push({ name, count: 1 });
+  }
+  return out;
+}
+
+/** 按发言人筛选（空 = 全部） */
+export function visibleSegments<T extends { speakerLabel: string }>(segs: T[], nameOf: (label: string) => string, speaker: string): T[] {
+  return speaker ? segs.filter((s) => nameOf(s.speakerLabel) === speaker) : segs;
+}
+
+/** 所选各段本身的总时长（秒，不含导出时加的余量和静音） */
+export function clipSelectionSec(segs: Array<{ start: number; end: number }>): number {
+  return segs.reduce((a, s) => a + Math.max(0, s.end - s.start), 0);
+}
+
 // ── 浏览器小工具（非纯函数，放这里给几个设置面板共用）────────────
 
 /** 复制到剪贴板：优先走主进程（窗口没聚焦时 navigator.clipboard 会拒绝） */

@@ -110,6 +110,14 @@
       "from": "main/services/meetingMgmt/pipeline/audio.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/pipeline/clipExport.test.ts",
+      "from": "main/services/meetingMgmt/pipeline/clipExport.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/pipeline/clipExport.ts",
+      "from": "main/services/meetingMgmt/pipeline/clipExport.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/pipeline/diarize.test.ts",
       "from": "main/services/meetingMgmt/pipeline/diarize.test.ts"
     },
@@ -264,6 +272,10 @@
     {
       "path": "src/main/services/meetingMgmt/scheduler.ts",
       "from": "main/services/meetingMgmt/scheduler.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/service.clips13.test.ts",
+      "from": "main/services/meetingMgmt/service.clips13.test.ts"
     },
     {
       "path": "src/main/services/meetingMgmt/service.notify12.test.ts",
@@ -508,6 +520,14 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/TasksTab.vue",
       "from": "renderer/workbenches/meeting-mgmt/TasksTab.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/TranscriptClips.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/TranscriptClips.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/TranscriptClips.vue",
+      "from": "renderer/workbenches/meeting-mgmt/TranscriptClips.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/UploadPanel.vue",

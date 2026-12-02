@@ -27,6 +27,11 @@ import { DEMO_ADMIN_ID, DEMO_TRANSCRIPT, DEMO_TRANSCRIPT_NAME, buildDemoData, bu
 import type { MmLlm } from './llm';
 import * as pipeline from './pipeline/index';
 import { AUDIO_FILE, CLIP_DIR, enrollConflict } from './pipeline/voiceprint';
+import { probeAudioStreams, readWavInfo } from './pipeline/audio';
+import {
+  CLIP_MAX_SEGMENTS, clipBaseName, clipsText, mapToSources, orderSegments, padRanges, renderClips,
+  type ClipPiece, type ClipSegment, type RenderOptions, type RenderResult,
+} from './pipeline/clipExport';
 import { cosineSim } from './pipeline/diarize';
 import { isMeetingWorkerError, localAsrRepairMode } from './pipeline/workerPool';
 import { WecomClient, diffOrg } from './wecom';
@@ -117,6 +122,26 @@ export interface MmExternals {
   verifyModel?(id: string): Promise<boolean>;
   /** 在这台电脑上弹系统通知（转写完成 / 失败），点开落到会议详情；没有就不弹（单测 / 无界面环境） */
   desktopNotify?(n: DesktopNotice): void;
+  /** 音视频文件时长（秒，ffprobe）；探测不了返回 null（按发言导出：旧会议没记时间轴时推算用） */
+  probeAudioDuration?(path: string): Promise<number | null>;
+  /** 按发言导出：截取并拼接（ffmpeg 由默认实现自己找） */
+  renderClips?(o: Omit<RenderOptions, 'ffmpeg' | 'ffprobe'>): Promise<RenderResult>;
+}
+
+/** 按发言导出的计划（主进程内部用：先算好，弹完保存框再截取） */
+export interface MmClipExportPlan {
+  meetingId: string;
+  /** 不带扩展名 */
+  defaultName: string;
+  pieces: ClipPiece[];
+  sources: Array<{ path: string; name: string }> | null;
+  wav16k: string | null;
+  text: string;
+  segments: number;
+  /** 所选各段本身的总长（秒，不含余量和静音） */
+  speechSec: number;
+  /** 时间轴从哪来：stored = 处理时记下的；single = 只有一份文件；probe = 按文件时长推算；none = 对不上，只能用转写副本 */
+  timeline: 'stored' | 'single' | 'probe' | 'none';
 }
 
 export interface RuntimeCheck {
@@ -165,6 +190,18 @@ function defaultExternals(): MmExternals {
       return r.ok ? { ok: true } : { ok: false, error: r.error };
     },
     verifyModel: (id) => verifyMeetingModelIntegrity(id),
+    probeAudioDuration: async (path) => {
+      const { resolveMeetingRuntime } = await import('./pipeline/runtime');
+      const rt = await resolveMeetingRuntime();
+      if (!rt.ffprobe) return null;
+      const pr = await probeAudioStreams(rt.ffprobe, path).catch(() => null);
+      return pr?.duration ?? null;
+    },
+    renderClips: async (o) => {
+      const { resolveMeetingRuntime } = await import('./pipeline/runtime');
+      const rt = await resolveMeetingRuntime();
+      return renderClips({ ...o, ffmpeg: rt.ffmpeg, ffprobe: rt.ffprobe });
+    },
     segmentAudio: (workDir, start, end) => {
       const f = join(workDir, AUDIO_FILE);
       return existsSync(f) ? pipeline.sliceWavBase64(f, { start, end }) : null;
@@ -199,7 +236,7 @@ const MOBILE_BLOCKED = new Set([
   'asr.mode.save', 'asr.cloud.save', 'asr.cloud.test', 'asr.cloud.reveal', 'model.download.status', 'model.download.start',
 ]);
 /** 只在 ipc 层处理的动作 */
-const PC_ONLY_IPC = new Set(['meeting.pickFiles', 'meeting.exportAudio', 'file.open', 'voiceprint.import', 'org.importFile']);
+const PC_ONLY_IPC = new Set(['meeting.pickFiles', 'meeting.exportAudio', 'meeting.exportClips', 'file.open', 'voiceprint.import', 'org.importFile']);
 
 const MEETING_FILTER_PROCESSING: string[] = ['pending_upload', 'processing', 'failed', 'pending_assign', 'pending_confirm', 'pending_review'];
 const MEETING_FILTER_FINAL: string[] = ['finalized', 'ended', 'pending_owner', 'plan_confirm', 'dispatched'];
@@ -2975,6 +3012,104 @@ export class MeetingMgmtService {
     if (!f || !f.path) throw new Error(i18nT('文件不存在'));
     if (!this.store.isInsideRoot(f.path) || !existsSync(f.path)) throw new Error(i18nT('文件不存在或已被移走'));
     return f.path;
+  }
+
+  /**
+   * meeting.exportClips（按发言导出，2.0.13）：校验能看这场会议、选的段都在、源文件在数据目录里，
+   * 算出截取计划（余量、映射到原始文件、段间静音）、默认文件名和同名文字稿内容。真截取在 IPC 层弹完保存框后调 renderClipExport。
+   */
+  async prepareClipExport(actorId: string | null, payload: unknown): Promise<MmClipExportPlan> {
+    this.ensureInit();
+    const p: any = payload && typeof payload === 'object' ? payload : {};
+    const c: Ctx = { actorId, origin: 'pc', now: this.nowFn() };
+    const { m } = this.visibleMeeting(c, p.meetingId ?? p.id);
+    const ids = strArr(p.segmentIds);
+    if (!ids.length) throw new Error(i18nT('请选择要导出的发言'));
+    if (ids.length > CLIP_MAX_SEGMENTS) throw new Error(i18nT('一次最多导出 {n} 段发言', { n: CLIP_MAX_SEGMENTS }));
+    if (m.status === 'processing') throw new Error(i18nT('会议正在处理中，处理完再导出'));
+    const media = m.files.filter((f) => (f.kind === 'audio' || f.kind === 'video') && !!f.path);
+    if (!media.length) throw new Error(i18nT('这场会议是文字记录导入的，没有录音可以导出'));
+    const ordered = orderSegments(m.segments, ids);
+    if (!ordered.length) throw new Error(i18nT('所选的发言已不存在，请刷新后重新选择'));
+    const s = this.s();
+    const nameOfLabel = (label: string): string => {
+      const slot = m.speakers.find((x) => x.label === label);
+      if (slot?.kind === 'external') return slot.externalName || label;
+      if (slot?.kind === 'ignored') return i18nT('无效 / 杂音');
+      if (slot?.personId) return T.personName(s.org, slot.personId) || label;
+      return i18nT('未识别 {label}', { label });
+    };
+    const segs: ClipSegment[] = ordered.map((g) => ({ id: g.id, start: g.start, end: g.end, speakerLabel: g.speakerLabel, text: g.text, speakerName: nameOfLabel(g.speakerLabel) }));
+
+    // 转写副本（回落用）和录音总长
+    const wavPath = join(this.store.filesDir(m.id), AUDIO_FILE);
+    const wav16k = this.store.isInsideRoot(wavPath) && existsSync(wavPath) ? wavPath : null;
+    let wavSec = 0;
+    if (wav16k) { try { wavSec = readWavInfo(wav16k).duration; } catch { wavSec = 0; } }
+    const usable = (path: string | undefined): boolean => !!path && this.store.isInsideRoot(path) && existsSync(path);
+
+    // 时间轴：处理时记下的 > 只有一份文件 > 按 ffprobe 时长推算（和转写副本总长对得上才用）> 只能用转写副本
+    let spans: Array<{ offsetSec: number; durationSec: number }> | null = null;
+    let sources: Array<{ path: string; name: string }> | null = null;
+    let timeline: MmClipExportPlan['timeline'] = 'none';
+    const tl = Array.isArray(m.audioTimeline) ? m.audioTimeline : [];
+    if (tl.length && tl.every((x) => m.files.some((f) => f.id === x.fileId))) {
+      spans = tl.map((x) => ({ offsetSec: x.offsetSec, durationSec: x.durationSec }));
+      sources = tl.map((x) => { const f = m.files.find((y) => y.id === x.fileId)!; return { path: usable(f.path) ? f.path : '', name: f.name }; });
+      timeline = 'stored';
+    } else if (media.length === 1) {
+      const f = media[0]!;
+      const dur = wavSec || (usable(f.path) ? (await this.ext.probeAudioDuration?.(f.path).catch(() => null)) ?? 0 : 0) || m.durationSec || 0;
+      if (dur > 0) {
+        spans = [{ offsetSec: 0, durationSec: dur }];
+        sources = [{ path: usable(f.path) ? f.path : '', name: f.name }];
+        timeline = 'single';
+      }
+    } else if (media.every((f) => usable(f.path))) {
+      const durs: number[] = [];
+      for (const f of media) durs.push((await this.ext.probeAudioDuration?.(f.path).catch(() => null)) ?? 0);
+      const sum = durs.reduce((a, b) => a + b, 0);
+      const ok = durs.every((d) => d > 0) && (!wavSec || Math.abs(sum - wavSec) <= Math.max(1, wavSec * 0.005));
+      if (ok) {
+        let acc = 0;
+        spans = durs.map((d) => { const x = { offsetSec: acc, durationSec: d }; acc += d; return x; });
+        sources = media.map((f) => ({ path: f.path, name: f.name }));
+        timeline = 'probe';
+      }
+    }
+    if (!sources?.some((x) => !!x.path) && !wav16k) throw new Error(i18nT('找不到这场会议的录音文件（原始文件和转写副本都不在了），无法导出'));
+    const total = wavSec || (spans ? spans.reduce((a, x) => Math.max(a, x.offsetSec + x.durationSec), 0) : 0) || m.durationSec || 0;
+    const ranges = padRanges(segs, m.segments, total, spans);
+    const pieces = mapToSources(ranges, spans);
+    const d = new Date(m.time);
+    const pad2 = (n: number) => String(n).padStart(2, '0');
+    const when = Number.isFinite(d.getTime()) ? `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}` : '';
+    return {
+      meetingId: m.id,
+      defaultName: clipBaseName(m.title, segs),
+      pieces,
+      sources: sources?.length ? sources : null,
+      wav16k,
+      text: clipsText({ meetingTitle: m.title, meetingTime: when, segs }),
+      segments: segs.length,
+      speechSec: Math.round(segs.reduce((a, g) => a + (g.end - g.start), 0) * 1000) / 1000,
+      timeline,
+    };
+  }
+
+  /** 按计划截取写到 outPath；withText 时写同名 .txt。返回给界面的结果 */
+  async renderClipExport(plan: MmClipExportPlan, outPath: string, withText: boolean): Promise<{
+    path: string; durationSec: number; segments: number; from: RenderResult['from']; note?: string; textPath?: string;
+  }> {
+    if (!this.ext.renderClips) throw new Error(i18nT('这台电脑上不能导出录音（缺少音频组件）'));
+    const r = await this.ext.renderClips({ pieces: plan.pieces, sources: plan.sources, wav16k: plan.wav16k, outPath });
+    let textPath: string | undefined;
+    if (withText) {
+      textPath = /\.wav$/i.test(outPath) ? outPath.replace(/\.wav$/i, '.txt') : `${outPath}.txt`;
+      const note = r.note ? `${i18nT('说明：{p0}', { p0: r.note })}\n` : '';
+      writeFileSync(textPath, `\ufeff${note ? plan.text.replace(/\n\n/, `\n${note}\n`) : plan.text}`, 'utf8');
+    }
+    return { path: outPath, durationSec: r.durationSec, segments: plan.segments, from: r.from, ...(r.note ? { note: r.note } : {}), ...(textPath ? { textPath } : {}) };
   }
 
   /**
