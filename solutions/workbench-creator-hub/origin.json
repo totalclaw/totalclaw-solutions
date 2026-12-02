@@ -1,0 +1,98 @@
+{
+  "$comment": "来源追溯：方案源码与 qiye-app apps/desktop-shell/src 同构的文件映射（pnpm solutions:pull / solutions:sync --push 按它同步）。宿主依赖由构建脚本解析进 dist/host-modules.json。本方案直接在方案仓库新建（非从 App 迁出），baseline 为新建时的 qiye-app 提交。",
+  "baseline": {
+    "repo": "totalclaw-qiye-app",
+    "branch": "master",
+    "commit": "704d0b6543fe45e7d19766172ba4dab25411e498"
+  },
+  "missingSeeds": [],
+  "imports": {},
+  "largeAssets": [],
+  "files": [
+    {
+      "path": "src/main/ipc/creatorHub.ipc.test.ts",
+      "from": "main/ipc/creatorHub.ipc.test.ts"
+    },
+    {
+      "path": "src/main/ipc/creatorHub.ipc.ts",
+      "from": "main/ipc/creatorHub.ipc.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/download.test.ts",
+      "from": "main/services/creatorHub/download.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/download.ts",
+      "from": "main/services/creatorHub/download.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/extract.test.ts",
+      "from": "main/services/creatorHub/extract.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/extract.ts",
+      "from": "main/services/creatorHub/extract.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/service.test.ts",
+      "from": "main/services/creatorHub/service.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/service.ts",
+      "from": "main/services/creatorHub/service.ts"
+    },
+    {
+      "path": "src/renderer/views/CreatorHubWorkbenchView.vue",
+      "from": "renderer/views/CreatorHubWorkbenchView.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/AccountsStep.vue",
+      "from": "renderer/workbenches/creator-hub/AccountsStep.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/CommentsStep.vue",
+      "from": "renderer/workbenches/creator-hub/CommentsStep.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/MonitorStep.vue",
+      "from": "renderer/workbenches/creator-hub/MonitorStep.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/PublishStep.vue",
+      "from": "renderer/workbenches/creator-hub/PublishStep.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/WorksStep.vue",
+      "from": "renderer/workbenches/creator-hub/WorksStep.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/monitorRunner.test.ts",
+      "from": "renderer/workbenches/creator-hub/monitorRunner.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/monitorRunner.ts",
+      "from": "renderer/workbenches/creator-hub/monitorRunner.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pageIo.test.ts",
+      "from": "renderer/workbenches/creator-hub/pageIo.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pageIo.ts",
+      "from": "renderer/workbenches/creator-hub/pageIo.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/shared.ts",
+      "from": "renderer/workbenches/creator-hub/shared.ts"
+    },
+    {
+      "path": "src/shared/creatorHub/platforms.ts",
+      "from": "shared/creatorHub/platforms.ts"
+    },
+    {
+      "path": "src/shared/creatorHub/types.ts",
+      "from": "shared/creatorHub/types.ts"
+    }
+  ],
+  "sdkFiles": []
+}

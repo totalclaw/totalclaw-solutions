@@ -1680,6 +1680,71 @@
       "filesRef": "index/workbench-service-settlement.json"
     },
     {
+      "id": "workbench-creator-hub",
+      "name": "多平台内容运营工作台",
+      "aliases": [
+        "creator-hub",
+        "内容运营工作台",
+        "多平台运营",
+        "账号矩阵"
+      ],
+      "kind": "workbench",
+      "category": "全媒体运营",
+      "icon": "icon-solutions",
+      "order": 245,
+      "description": "抖音、小红书、快手、视频号、B 站、TikTok、YouTube 等 11 个平台的账号矩阵、本账号作品数据、评论 AI 起草回复、多平台发布与关键词 / 主页低频监控放在一个工作台：你本人登录、你本人发布，数据只存本机。",
+      "version": "1.0.0",
+      "release": {
+        "channel": "stable",
+        "rollout": 100
+      },
+      "compat": {
+        "minAppVersion": "2.0.24",
+        "hostApi": 2
+      },
+      "access": {
+        "requiresSolutionGrant": false,
+        "feature": "qiye_api_advanced",
+        "hidden": false
+      },
+      "runtime": {
+        "mode": "dynamic",
+        "runner": "workbench",
+        "route": "/workbenches/creator-hub",
+        "renderer": "src/renderer/views/CreatorHubWorkbenchView.vue",
+        "main": "src/main/ipc/creatorHub.ipc.ts",
+        "hotSwap": false,
+        "routes": [
+          {
+            "path": "/workbenches/creator-hub",
+            "name": "CreatorHubWorkbench"
+          }
+        ],
+        "entries": {
+          "renderer": "dist/renderer.mjs",
+          "style": "dist/style.css",
+          "main": "dist/main.cjs",
+          "hostModules": "dist/host-modules.json"
+        }
+      },
+      "dependsOn": [],
+      "data": {
+        "schemaVersion": 1,
+        "paths": [
+          "creator-hub/"
+        ],
+        "localStorage": []
+      },
+      "capabilities": [],
+      "path": "solutions/workbench-creator-hub",
+      "fileCount": 7,
+      "size": 222935,
+      "treeDigest": "7830bb7ed18a8c99d39a90fdc1d1484a4383f2081e223396d55265a2c94eda32",
+      "largeAssets": [],
+      "changelog": "- 首个版本：11 个平台（抖音、小红书、海外小红书、快手、视频号、TikTok、哔哩哔哩、Instagram、X、Facebook、YouTube）一个工作台，五步分步向导，进度条吸顶。\n- 账号矩阵：在内置浏览器（YouTube 在外部 Chrome）里由你本人登录，按页面检测登录态（不读 Cookie），判断不了时由你确认；登录态与宿主发布链路共用。\n- 作品与数据：读创作者后台作品列表页面上可见的内容，AI 整理成表，标题 / 数字 / 链接逐个回页面原文核对，对不上的丢弃或标「未核实」；本机记录每日数据，可导出 CSV；本账号作品可保存到本机（仅普通视频地址的平台，分段 / 加密流的平台提示用平台自带下载）。\n- 评论回复：读本账号作品的评论，AI 起草回复（不承诺价格、不引导站外、不诱导互动），逐条确认后复制并在平台页面定位那条评论，由你本人发出；没确认过的回复不能标记为已发出。\n- 多平台发布：国内四平台走宿主发布任务（你点「确认发布」才提交）；Facebook / Instagram / YouTube 复用海外广告工作台的发布链路，固定停在人工闸门；其余平台打开上传页并复制文案；可选 AI 按平台改写文案；本机保留发布记录。\n- 关键词 / 主页监控：同一条 30 分钟内最多手动查一次、自动间隔不少于 6 小时、全部监控每小时合计不超过 6 次、一次只跑一条（只在工作台打开时自动检查）；页面出现验证 / 限频提示立即暂停该平台全部监控，读取出错暂停这一条，都要人点「恢复」。\n- 「本账号」边界：作品只从创作者后台或你在第 1 步填写的本人主页（Instagram / X / 海外小红书）读取，公开视频页、首页信息流、别人的主页一律不收；下载时作品页被跳到别的作品就不保存。\n- 所有操作留本机操作记录；数据只存本机账号目录 `creator-hub/`。",
+      "filesRef": "index/workbench-creator-hub.json"
+    },
+    {
       "id": "workbench-finance-audit",
       "name": "财会审计解决方案",
       "aliases": [

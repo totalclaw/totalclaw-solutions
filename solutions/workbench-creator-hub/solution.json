@@ -1,0 +1,79 @@
+{
+  "manifestVersion": 2,
+  "schemaVersion": 1,
+  "id": "workbench-creator-hub",
+  "name": "多平台内容运营工作台",
+  "aliases": [
+    "creator-hub",
+    "内容运营工作台",
+    "多平台运营",
+    "账号矩阵"
+  ],
+  "version": "1.0.0",
+  "kind": "workbench",
+  "category": "全媒体运营",
+  "icon": "icon-solutions",
+  "order": 245,
+  "description": "抖音、小红书、快手、视频号、B 站、TikTok、YouTube 等 11 个平台的账号矩阵、本账号作品数据、评论 AI 起草回复、多平台发布与关键词 / 主页低频监控放在一个工作台：你本人登录、你本人发布，数据只存本机。",
+  "detail": "五步：① 账号矩阵——在浏览器里由你本人登录各平台，按页面检测登录态；② 作品与数据——读本账号作品列表，AI 整理成表、每个数字回页面原文核对，记录每日数据，可保存本账号作品；③ 评论回复——读本账号作品的评论，AI 起草回复，你逐条确认后在平台上亲自发出；④ 多平台发布——国内四平台自动上传填文案、Meta / YouTube 放好视频与文案，最后的「发布」都由你点；⑤ 关键词 / 主页监控——低频查看并记录新内容，遇到平台验证或限频立即暂停。不做代理池、指纹伪装、自动评论点赞私信、下载他人作品。",
+  "shortcuts": [
+    "账号矩阵",
+    "评论回复",
+    "多平台发布"
+  ],
+  "highlights": [
+    "11 个平台一个工作台",
+    "AI 起草、人工确认",
+    "数据只存本机"
+  ],
+  "access": {
+    "requiresSolutionGrant": false,
+    "feature": "qiye_api_advanced",
+    "hidden": false
+  },
+  "compat": {
+    "minAppVersion": "2.0.24",
+    "hostApi": 2
+  },
+  "runtime": {
+    "mode": "dynamic",
+    "runner": "workbench",
+    "route": "/workbenches/creator-hub",
+    "renderer": "src/renderer/views/CreatorHubWorkbenchView.vue",
+    "main": "src/main/ipc/creatorHub.ipc.ts",
+    "hotSwap": false,
+    "routes": [
+      {
+        "path": "/workbenches/creator-hub",
+        "name": "CreatorHubWorkbench"
+      }
+    ],
+    "entries": {
+      "renderer": "dist/renderer.mjs",
+      "style": "dist/style.css",
+      "main": "dist/main.cjs",
+      "hostModules": "dist/host-modules.json"
+    }
+  },
+  "dependsOn": [],
+  "data": {
+    "schemaVersion": 1,
+    "paths": [
+      "creator-hub/"
+    ],
+    "localStorage": []
+  },
+  "capabilities": [],
+  "largeAssets": [],
+  "distribution": {
+    "channel": "stable",
+    "path": "solutions/workbench-creator-hub",
+    "files": [
+      "solution.json",
+      "README.md",
+      "CHANGELOG.md",
+      "dist/",
+      "migrations/"
+    ]
+  }
+}
