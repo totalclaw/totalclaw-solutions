@@ -299,7 +299,7 @@ export function startProcessing(m: MmMeeting, actor: string, now: number, opts: 
   if (opts.reprocess && m.status !== 'failed') m.reprocessBackup = backupOf(m);
   else delete m.reprocessBackup;
   m.status = 'processing';
-  m.process = { stage: 'extract', progress: 0, startedAt: now, log: [{ at: now, text: opts.reprocess ? i18nT('重新转写（用当前的转写模型）') : opts.retry ? i18nT('重新开始处理') : i18nT('开始处理') }] };
+  m.process = { stage: 'extract', progress: 0, startedAt: now, by: actor, log: [{ at: now, text: opts.reprocess ? i18nT('重新转写（用当前的转写模型）') : opts.retry ? i18nT('重新开始处理') : i18nT('开始处理') }] };
   m.reviewStartedAt = undefined;
   m.minutesStale = undefined;
   m.speakers = [];

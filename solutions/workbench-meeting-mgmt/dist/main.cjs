@@ -185,7 +185,7 @@ var import_node_fs5 = require("node:fs");
 var import_node_path5 = require("node:path");
 var import_electron = require("electron");
 var import_ipc_contracts = require("npm:@totalclaw/ipc-contracts");
-var import_i18n17 = require("npm:@totalclaw/i18n");
+var import_i18n18 = require("npm:@totalclaw/i18n");
 var import_openPathGuarded = require("host:apps/desktop-shell/src/main/utils/openPathGuarded.ts");
 var import_userFacingError = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var import_quitRegistry = require("host:apps/desktop-shell/src/main/util/quitRegistry.ts");
@@ -194,7 +194,7 @@ var import_quitRegistry = require("host:apps/desktop-shell/src/main/util/quitReg
 var import_node_fs4 = require("node:fs");
 var import_node_path4 = require("node:path");
 var import_node_crypto6 = require("node:crypto");
-var import_i18n16 = require("npm:@totalclaw/i18n");
+var import_i18n17 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/types.ts
 var MM_DEFAULT_SETTINGS = {
@@ -694,7 +694,7 @@ function startProcessing(m, actor, now, opts = {}) {
   if (opts.reprocess && m.status !== "failed") m.reprocessBackup = backupOf(m);
   else delete m.reprocessBackup;
   m.status = "processing";
-  m.process = { stage: "extract", progress: 0, startedAt: now, log: [{ at: now, text: opts.reprocess ? (0, import_i18n.t)("\u91CD\u65B0\u8F6C\u5199\uFF08\u7528\u5F53\u524D\u7684\u8F6C\u5199\u6A21\u578B\uFF09") : opts.retry ? (0, import_i18n.t)("\u91CD\u65B0\u5F00\u59CB\u5904\u7406") : (0, import_i18n.t)("\u5F00\u59CB\u5904\u7406") }] };
+  m.process = { stage: "extract", progress: 0, startedAt: now, by: actor, log: [{ at: now, text: opts.reprocess ? (0, import_i18n.t)("\u91CD\u65B0\u8F6C\u5199\uFF08\u7528\u5F53\u524D\u7684\u8F6C\u5199\u6A21\u578B\uFF09") : opts.retry ? (0, import_i18n.t)("\u91CD\u65B0\u5F00\u59CB\u5904\u7406") : (0, import_i18n.t)("\u5F00\u59CB\u5904\u7406") }] };
   m.reviewStartedAt = void 0;
   m.minutesStale = void 0;
   m.speakers = [];
@@ -9647,6 +9647,10 @@ function noticeTypeLabel(type) {
       return (0, import_i18n12.t)("\u4EFB\u52A1\u8FDB\u5EA6\u66F4\u65B0");
     case "speech_dispute":
       return (0, import_i18n12.t)("\u53D1\u8A00\u4EBA\u8BF4\u4E0D\u662F\u672C\u4EBA");
+    case "transcribe_done":
+      return (0, import_i18n12.t)("\u8F6C\u5199\u5B8C\u6210");
+    case "transcribe_failed":
+      return (0, import_i18n12.t)("\u8F6C\u5199\u5931\u8D25");
     default:
       return (0, import_i18n12.t)("\u901A\u77E5");
   }
@@ -9672,6 +9676,7 @@ function noticeButtonText(type) {
     case "summary_review":
       return (0, import_i18n12.t)("\u53BB\u5BA1\u6838");
     case "speech_dispute":
+    case "transcribe_failed":
       return (0, import_i18n12.t)("\u53BB\u5904\u7406");
     case "task_overdue":
     case "minutes_final":
@@ -9680,6 +9685,7 @@ function noticeButtonText(type) {
     case "project_archived":
     case "task_done":
     case "task_progress":
+    case "transcribe_done":
     default:
       return (0, import_i18n12.t)("\u67E5\u770B");
   }
@@ -9712,6 +9718,17 @@ function bodyLines(n) {
       const extra = oneLine(n.summary);
       const fixed = (0, import_i18n12.t)("\u9879\u76EE\u5DF2\u5F52\u6863\uFF0C\u9879\u76EE\u5185\u5BB9\u8F6C\u4E3A\u53EA\u8BFB\uFF0C\u603B\u7ED3\u62A5\u544A\u53EF\u5728\u7CFB\u7EDF\u5185\u67E5\u770B");
       return { lines: extra && extra !== fixed ? [fixed, extra] : [fixed] };
+    }
+    case "transcribe_done":
+    case "transcribe_failed":
+    case "speech_confirm":
+    case "minutes_review": {
+      const parts = lines.flatMap((l) => l.split(/(?<=；)/)).map((x) => x.replace(/；$/, "").trim()).filter(Boolean);
+      if (parts.length <= 1) {
+        const l = oneLine(n.summary);
+        return { lines: l ? [l] : [] };
+      }
+      return { lines: parts.slice(0, 2).map((l) => clipChars(l, LINE_MAX)), ...n.type === "transcribe_failed" ? { highlight: 0 } : {} };
     }
     case "task_overdue":
     case "task_due_remind": {
@@ -9760,8 +9777,109 @@ var cardSummary = {
   }
 };
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/transcribeNotice.ts
 var import_i18n13 = require("npm:@totalclaw/i18n");
+function transcribeRecipients(m) {
+  const out = [];
+  for (const id of [m.process?.by, m.hostId]) if (id && !out.includes(id)) out.push(id);
+  return out;
+}
+function transcribeCounts(m) {
+  const unresolvedLabels = new Set(m.speakers.filter((s) => !s.personId && s.kind !== "external" && s.kind !== "ignored").map((s) => s.label));
+  const known = new Set(m.speakers.map((s) => s.label));
+  const unresolved = m.segments.filter((g) => unresolvedLabels.has(g.speakerLabel) || !known.has(g.speakerLabel)).length;
+  return { segments: m.segments.length, unresolved };
+}
+function countsText(c) {
+  return c.unresolved > 0 ? (0, import_i18n13.t)("\u5171 {n} \u6BB5\u53D1\u8A00\uFF0C{m} \u6BB5\u5F85\u786E\u8BA4", { n: c.segments, m: c.unresolved }) : (0, import_i18n13.t)("\u5171 {n} \u6BB5\u53D1\u8A00", { n: c.segments });
+}
+function nextStep(m, to, pending) {
+  const host = to === m.hostId;
+  switch (m.status) {
+    case "pending_assign":
+      return host ? (0, import_i18n13.t)("\u8BF7\u8BD5\u542C\u540E\u6307\u8BA4\u53D1\u8A00\u4EBA") : (0, import_i18n13.t)("\u7B49\u4E3B\u6301\u4EBA\u6307\u8BA4\u53D1\u8A00\u4EBA");
+    case "pending_confirm":
+      return (0, import_i18n13.t)("\u5DF2\u901A\u77E5 {n} \u4F4D\u53D1\u8A00\u4EBA\u786E\u8BA4", { n: pending.length });
+    case "pending_review":
+      return host ? (0, import_i18n13.t)("\u8BF7\u7EC8\u5BA1\u7EAA\u8981") : (0, import_i18n13.t)("\u7B49\u4E3B\u6301\u4EBA\u7EC8\u5BA1");
+    default:
+      return "";
+  }
+}
+var join22 = (a, b) => a && b ? `${a}${(0, import_i18n13.t)("\uFF1B")}${b}` : a || b;
+function planTranscribeDone(m, pending, projectName) {
+  const link = { kind: "meeting", id: m.id };
+  const counts = transcribeCounts(m);
+  const ct = countsText(counts);
+  const recipients = transcribeRecipients(m);
+  const drafts = [];
+  const merged = /* @__PURE__ */ new Set();
+  if (m.status === "pending_confirm" && pending.length) {
+    for (const to of pending) {
+      if (recipients.includes(to)) {
+        merged.add(to);
+        drafts.push({
+          to,
+          type: "speech_confirm",
+          link,
+          title: (0, import_i18n13.t)("\u8F6C\u5199\u5B8C\u6210\uFF0C\u53D1\u8A00\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: m.title }),
+          summary: join22(ct, (0, import_i18n13.t)("\u8BF7\u6838\u5BF9\u5E76\u786E\u8BA4\u4F60\u5728\u4F1A\u4E0A\u7684\u53D1\u8A00\uFF08{p0}\uFF09", { p0: projectName }))
+        });
+      } else {
+        drafts.push({
+          to,
+          type: "speech_confirm",
+          link,
+          title: (0, import_i18n13.t)("\u53D1\u8A00\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: m.title }),
+          summary: (0, import_i18n13.t)("\u8BF7\u6838\u5BF9\u5E76\u786E\u8BA4\u4F60\u5728\u4F1A\u4E0A\u7684\u53D1\u8A00\uFF08{p0}\uFF09", { p0: projectName })
+        });
+      }
+    }
+  } else if (m.status === "pending_review") {
+    merged.add(m.hostId);
+    drafts.push({
+      to: m.hostId,
+      type: "minutes_review",
+      link,
+      title: (0, import_i18n13.t)("\u8F6C\u5199\u5B8C\u6210\uFF0C\u7EAA\u8981\u5F85\u7EC8\u5BA1\uFF1A{p0}", { p0: m.title }),
+      summary: join22(ct, (0, import_i18n13.t)("\u6CA1\u6709\u8981\u5458\u5DE5\u786E\u8BA4\u7684\u53D1\u8A00\uFF0C\u8BF7\u7EC8\u5BA1\uFF08{p0}\uFF09", { p0: projectName }))
+    });
+  }
+  for (const to of recipients) {
+    if (merged.has(to)) continue;
+    drafts.push({
+      to,
+      type: "transcribe_done",
+      link,
+      title: (0, import_i18n13.t)("\u8F6C\u5199\u5B8C\u6210\uFF1A{p0}", { p0: m.title }),
+      summary: (0, import_i18n13.t)("{p0}\uFF08{p1}\uFF09", { p0: join22(ct, nextStep(m, to, pending)), p1: projectName })
+    });
+  }
+  return {
+    drafts,
+    desktop: { title: (0, import_i18n13.t)("\u300A{p0}\u300B\u8F6C\u5199\u5B8C\u6210", { p0: m.title }), body: join22(ct, nextStep(m, m.hostId, pending)), link }
+  };
+}
+function planTranscribeFailed(m, error, projectName) {
+  const link = { kind: "meeting", id: m.id };
+  const reason = (0, import_i18n13.t)("\u539F\u56E0\uFF1A{p0}", { p0: String(error || (0, import_i18n13.t)("\u5904\u7406\u5931\u8D25")).slice(0, 200) });
+  const restored = !!m.process?.restoredAt && m.status !== "failed";
+  const tail = restored ? (0, import_i18n13.t)("\u91CD\u65B0\u8F6C\u5199\u6CA1\u6709\u5B8C\u6210\uFF0C\u5DF2\u6062\u590D\u6210\u91CD\u8F6C\u524D\u7684\u7ED3\u679C") : (0, import_i18n13.t)("\u53EF\u4EE5\u5728\u4F1A\u8BAE\u8BE6\u60C5\u91CC\u91CD\u8BD5\u6216\u6362\u6587\u4EF6\u91CD\u65B0\u4E0A\u4F20");
+  const drafts = transcribeRecipients(m).map((to) => ({
+    to,
+    type: "transcribe_failed",
+    link,
+    title: (0, import_i18n13.t)("\u8F6C\u5199\u5931\u8D25\uFF1A{p0}", { p0: m.title }),
+    summary: (0, import_i18n13.t)("{p0}\uFF08{p1}\uFF09", { p0: join22(reason, tail), p1: projectName })
+  }));
+  return {
+    drafts,
+    desktop: { title: (0, import_i18n13.t)("\u300A{p0}\u300B\u8F6C\u5199\u5931\u8D25", { p0: m.title }), body: join22(reason, restored ? tail : ""), link }
+  };
+}
+
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
+var import_i18n14 = require("npm:@totalclaw/i18n");
 var WEBHOOK_SEND_URL = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send";
 var REQUEST_TIMEOUT_MS2 = 15e3;
 var WEBHOOK_MARKDOWN_MAX_BYTES = 4096;
@@ -9789,19 +9907,19 @@ function maskWebhookUrl(url) {
 function webhookErrorText(errcode, errmsg = "") {
   switch (errcode) {
     case 93e3:
-      return (0, import_i18n13.t)("\u7FA4\u673A\u5668\u4EBA\u5730\u5740\u65E0\u6548\uFF1A\u53EF\u80FD\u673A\u5668\u4EBA\u5DF2\u88AB\u79FB\u51FA\u7FA4\u804A\uFF0C\u6216 key \u5DF2\u91CD\u7F6E\u3002\u8BF7\u5728\u7FA4\u804A\u300C\u6D88\u606F\u63A8\u9001\u300D\u91CC\u91CD\u65B0\u590D\u5236\u5730\u5740");
+      return (0, import_i18n14.t)("\u7FA4\u673A\u5668\u4EBA\u5730\u5740\u65E0\u6548\uFF1A\u53EF\u80FD\u673A\u5668\u4EBA\u5DF2\u88AB\u79FB\u51FA\u7FA4\u804A\uFF0C\u6216 key \u5DF2\u91CD\u7F6E\u3002\u8BF7\u5728\u7FA4\u804A\u300C\u6D88\u606F\u63A8\u9001\u300D\u91CC\u91CD\u65B0\u590D\u5236\u5730\u5740");
     case 45009:
-      return (0, import_i18n13.t)("\u7FA4\u673A\u5668\u4EBA\u53D1\u9001\u592A\u9891\u7E41\uFF1A\u6BCF\u4E2A\u673A\u5668\u4EBA\u6BCF\u5206\u949F\u6700\u591A 20 \u6761\uFF0C\u8BF7\u7A0D\u540E\u5728\u63A8\u9001\u5931\u8D25\u8BB0\u5F55\u91CC\u91CD\u53D1");
+      return (0, import_i18n14.t)("\u7FA4\u673A\u5668\u4EBA\u53D1\u9001\u592A\u9891\u7E41\uFF1A\u6BCF\u4E2A\u673A\u5668\u4EBA\u6BCF\u5206\u949F\u6700\u591A 20 \u6761\uFF0C\u8BF7\u7A0D\u540E\u5728\u63A8\u9001\u5931\u8D25\u8BB0\u5F55\u91CC\u91CD\u53D1");
     case 93004:
-      return (0, import_i18n13.t)("\u7FA4\u673A\u5668\u4EBA\u6240\u5728\u7684\u7FA4\u5DF2\u89E3\u6563\u6216\u673A\u5668\u4EBA\u88AB\u505C\u7528");
+      return (0, import_i18n14.t)("\u7FA4\u673A\u5668\u4EBA\u6240\u5728\u7684\u7FA4\u5DF2\u89E3\u6563\u6216\u673A\u5668\u4EBA\u88AB\u505C\u7528");
     case 93008:
-      return (0, import_i18n13.t)("\u4E0D\u5728\u7FA4\u91CC\uFF0C\u4E0D\u80FD\u53D1\u6D88\u606F\uFF08\u673A\u5668\u4EBA\u5DF2\u88AB\u79FB\u51FA\u7FA4\u804A\uFF09");
+      return (0, import_i18n14.t)("\u4E0D\u5728\u7FA4\u91CC\uFF0C\u4E0D\u80FD\u53D1\u6D88\u606F\uFF08\u673A\u5668\u4EBA\u5DF2\u88AB\u79FB\u51FA\u7FA4\u804A\uFF09");
     case 40058:
-      return (0, import_i18n13.t)("\u8BF7\u6C42\u53C2\u6570\u4E0D\u5408\u6CD5\uFF1A{p0}", { p0: errmsg || String(errcode) });
+      return (0, import_i18n14.t)("\u8BF7\u6C42\u53C2\u6570\u4E0D\u5408\u6CD5\uFF1A{p0}", { p0: errmsg || String(errcode) });
     case -1:
-      return (0, import_i18n13.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7CFB\u7EDF\u7E41\u5FD9\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
+      return (0, import_i18n14.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7CFB\u7EDF\u7E41\u5FD9\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
     default:
-      return (0, import_i18n13.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u9519\u8BEF {p0}\uFF1A{p1}", { p0: errcode, p1: errmsg || "-" });
+      return (0, import_i18n14.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u9519\u8BEF {p0}\uFF1A{p1}", { p0: errcode, p1: errmsg || "-" });
   }
 }
 var utf8Bytes = (s) => Buffer.byteLength(s, "utf8");
@@ -9820,7 +9938,7 @@ function escapeMarkdown(s) {
   return String(s ?? "").replace(/[*`[\]<>#]/g, (c) => MD_LOOKALIKE[c]).replace(/\s*\r?\n+\s*/g, " ").trim();
 }
 function lanLinkNote() {
-  return (0, import_i18n13.t)("\u516C\u53F8\u5185\u7F51\u94FE\u63A5\uFF1A\u624B\u673A\u8FDE\u516C\u53F8 Wi-Fi \u624D\u80FD\u6253\u5F00\uFF0C\u7528 4G \u6253\u4E0D\u5F00");
+  return (0, import_i18n14.t)("\u516C\u53F8\u5185\u7F51\u94FE\u63A5\uFF1A\u624B\u673A\u8FDE\u516C\u53F8 Wi-Fi \u624D\u80FD\u6253\u5F00\uFF0C\u7528 4G \u6253\u4E0D\u5F00");
 }
 function buildGroupMessage(i) {
   const real = i.mentions.filter((m) => m.mobile || m.userId);
@@ -9828,8 +9946,8 @@ function buildGroupMessage(i) {
   const plain = (s) => String(s ?? "").replace(/\s*\r?\n+\s*/g, " ").trim();
   const rest = i.mentions.filter((m) => !m.mobile && !m.userId).map((m) => `@${plain(m.name)}`);
   const tail = [
-    rest.length ? (0, import_i18n13.t)("\u8BF7 {p0} \u548C\u4E0B\u9762\u88AB\u63D0\u9192\u7684\u540C\u4E8B\u5904\u7406", { p0: rest.join(" ") }) : (0, import_i18n13.t)("\u8BF7\u4E0B\u9762\u88AB\u63D0\u9192\u7684\u540C\u4E8B\u5904\u7406"),
-    i.url ? `${plain(i.buttonText)}\uFF1A${i.url}` : (0, import_i18n13.t)("\u8BF7\u5728\u7535\u8111\u7AEF\u6216\u624B\u673A\u9875\u5904\u7406"),
+    rest.length ? (0, import_i18n14.t)("\u8BF7 {p0} \u548C\u4E0B\u9762\u88AB\u63D0\u9192\u7684\u540C\u4E8B\u5904\u7406", { p0: rest.join(" ") }) : (0, import_i18n14.t)("\u8BF7\u4E0B\u9762\u88AB\u63D0\u9192\u7684\u540C\u4E8B\u5904\u7406"),
+    i.url ? `${plain(i.buttonText)}\uFF1A${i.url}` : (0, import_i18n14.t)("\u8BF7\u5728\u7535\u8111\u7AEF\u6216\u624B\u673A\u9875\u5904\u7406"),
     i.url && i.lanOnly ? `\uFF08${lanLinkNote()}\uFF09` : ""
   ].filter(Boolean).join("\n");
   const head2 = `\u3010${plain(i.label)}\u3011${plain(i.title)}`;
@@ -9847,8 +9965,8 @@ function groupMessageMarkdown(i) {
   const who = i.mentions.map((m) => `@${escapeMarkdown(m.name)}`).join(" ");
   const head2 = `**\u3010${escapeMarkdown(i.label)}\u3011**${escapeMarkdown(i.title)}`;
   const tail = [
-    who ? (0, import_i18n13.t)("\u8BF7 {p0} \u5904\u7406", { p0: who }) : "",
-    i.url ? `[${escapeMarkdown(i.buttonText)}](${i.url})` : `<font color="comment">${(0, import_i18n13.t)("\u8BF7\u5728\u7535\u8111\u7AEF\u6216\u624B\u673A\u9875\u5904\u7406")}</font>`,
+    who ? (0, import_i18n14.t)("\u8BF7 {p0} \u5904\u7406", { p0: who }) : "",
+    i.url ? `[${escapeMarkdown(i.buttonText)}](${i.url})` : `<font color="comment">${(0, import_i18n14.t)("\u8BF7\u5728\u7535\u8111\u7AEF\u6216\u624B\u673A\u9875\u5904\u7406")}</font>`,
     i.url && i.lanOnly ? `<font color="comment">${lanLinkNote()}</font>` : ""
   ].filter(Boolean).join("\n");
   const room = WEBHOOK_MARKDOWN_MAX_BYTES - utf8Bytes(head2) - utf8Bytes(tail) - 8;
@@ -9909,29 +10027,29 @@ var WecomWebhook = class {
         signal: typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(REQUEST_TIMEOUT_MS2) : void 0
       });
     } catch (e) {
-      const reason = e?.name === "TimeoutError" ? (0, import_i18n13.t)("\u8BF7\u6C42\u8D85\u65F6") : String(e?.message || "network");
-      return { ok: false, error: (0, import_i18n13.t)("\u8FDE\u4E0D\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\uFF08{p0}\uFF09\uFF1A\u8BF7\u68C0\u67E5\u672C\u673A\u7F51\u7EDC\uFF0C\u80FD\u5426\u8BBF\u95EE qyapi.weixin.qq.com", { p0: reason }) };
+      const reason = e?.name === "TimeoutError" ? (0, import_i18n14.t)("\u8BF7\u6C42\u8D85\u65F6") : String(e?.message || "network");
+      return { ok: false, error: (0, import_i18n14.t)("\u8FDE\u4E0D\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\uFF08{p0}\uFF09\uFF1A\u8BF7\u68C0\u67E5\u672C\u673A\u7F51\u7EDC\uFF0C\u80FD\u5426\u8BBF\u95EE qyapi.weixin.qq.com", { p0: reason }) };
     }
-    if (!res.ok) return { ok: false, error: (0, import_i18n13.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u8FD4\u56DE HTTP {p0}", { p0: res.status }) };
+    if (!res.ok) return { ok: false, error: (0, import_i18n14.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u8FD4\u56DE HTTP {p0}", { p0: res.status }) };
     let data;
     try {
       data = await res.json();
     } catch {
-      return { ok: false, error: (0, import_i18n13.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u7684\u5185\u5BB9\u65E0\u6CD5\u89E3\u6790") };
+      return { ok: false, error: (0, import_i18n14.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u7684\u5185\u5BB9\u65E0\u6CD5\u89E3\u6790") };
     }
     const code = Number(data?.errcode ?? 0);
     return code === 0 ? { ok: true } : { ok: false, errcode: code, error: webhookErrorText(code, String(data?.errmsg ?? "")) };
   }
   /** 设置页「测试发送」 */
   test() {
-    return this.sendMarkdown(`**${(0, import_i18n13.t)("\u6CF0\u9014\u4F1A\u8BAE\u667A\u80FD\u7BA1\u7406")}**
-${(0, import_i18n13.t)("\u7FA4\u673A\u5668\u4EBA\u5DF2\u8FDE\u63A5\uFF1A\u4F1A\u8BAE\u7EAA\u8981\u786E\u8BA4\u3001\u4EFB\u52A1\u6D3E\u53D1\u3001\u8FDB\u5EA6\u63D0\u9192\u7B49\u901A\u77E5\u4F1A\u53D1\u5230\u8FD9\u4E2A\u7FA4\u91CC\u3002")}`);
+    return this.sendMarkdown(`**${(0, import_i18n14.t)("\u6CF0\u9014\u4F1A\u8BAE\u667A\u80FD\u7BA1\u7406")}**
+${(0, import_i18n14.t)("\u7FA4\u673A\u5668\u4EBA\u5DF2\u8FDE\u63A5\uFF1A\u4F1A\u8BAE\u7EAA\u8981\u786E\u8BA4\u3001\u4EFB\u52A1\u6D3E\u53D1\u3001\u8FDB\u5EA6\u63D0\u9192\u7B49\u901A\u77E5\u4F1A\u53D1\u5230\u8FD9\u4E2A\u7FA4\u91CC\u3002")}`);
   }
 };
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgImport.ts
 var import_node_crypto3 = require("node:crypto");
-var import_i18n14 = require("npm:@totalclaw/i18n");
+var import_i18n15 = require("npm:@totalclaw/i18n");
 var COLS = {
   name: ["\u59D3\u540D", "\u540D\u5B57", "name"],
   userId: ["\u8D26\u53F7", "\u5E10\u53F7", "userid", "user id", "\u6210\u5458id", "\u4F01\u5FAE\u8D26\u53F7", "\u4F01\u4E1A\u5FAE\u4FE1\u8D26\u53F7"],
@@ -9972,13 +10090,13 @@ function findHeader(rows) {
 }
 function parseOrgTable(rows) {
   const header = findHeader(rows);
-  if (!header) throw new Error((0, import_i18n14.t)("\u6CA1\u8BA4\u51FA\u8868\u5934\uFF1A\u8868\u683C\u91CC\u8981\u6709\u4E00\u884C\u5199\u7740\u300C\u59D3\u540D\u300D\uFF0C\u4EE5\u53CA\u300C\u8D26\u53F7\u300D\u300C\u90E8\u95E8\u300D\u300C\u624B\u673A\u300D\u4E2D\u7684\u81F3\u5C11\u4E00\u5217"));
+  if (!header) throw new Error((0, import_i18n15.t)("\u6CA1\u8BA4\u51FA\u8868\u5934\uFF1A\u8868\u683C\u91CC\u8981\u6709\u4E00\u884C\u5199\u7740\u300C\u59D3\u540D\u300D\uFF0C\u4EE5\u53CA\u300C\u8D26\u53F7\u300D\u300C\u90E8\u95E8\u300D\u300C\u624B\u673A\u300D\u4E2D\u7684\u81F3\u5C11\u4E00\u5217"));
   const { col } = header;
   const at = (row, k) => col[k] >= 0 ? norm2(row[col[k]]) : "";
   const warnings = [];
   const deptByPath = /* @__PURE__ */ new Map();
   const deptOf2 = (path) => {
-    const p = path || (0, import_i18n14.t)("\u672A\u5206\u914D\u90E8\u95E8");
+    const p = path || (0, import_i18n15.t)("\u672A\u5206\u914D\u90E8\u95E8");
     let d = deptByPath.get(p);
     if (!d) {
       const parts = p.split(/[/／\\>＞]/).map((x) => x.trim()).filter(Boolean);
@@ -10001,7 +10119,7 @@ function parseOrgTable(rows) {
     if (mobileRaw && !mobile) badMobile += 1;
     const id = uid || `p_${shortHash(`${name}|${mobile}`)}`;
     if (seen.has(id)) {
-      warnings.push((0, import_i18n14.t)("\u300C{p0}\u300D\u5728\u8868\u91CC\u51FA\u73B0\u4E86\u4E0D\u6B62\u4E00\u6B21\uFF0C\u53EA\u53D6\u7B2C\u4E00\u884C", { p0: name }));
+      warnings.push((0, import_i18n15.t)("\u300C{p0}\u300D\u5728\u8868\u91CC\u51FA\u73B0\u4E86\u4E0D\u6B62\u4E00\u6B21\uFF0C\u53EA\u53D6\u7B2C\u4E00\u884C", { p0: name }));
       continue;
     }
     seen.add(id);
@@ -10013,7 +10131,7 @@ function parseOrgTable(rows) {
     if (leader) rawLeader.set(id, leader.split(/[;；,，]/)[0].trim());
     if (YES.test(at(row, "isLeader").split(/[;；,，\n]/)[0]?.trim() || "")) dept.leaderIds.push(id);
   }
-  if (!people.length) throw new Error((0, import_i18n14.t)("\u8868\u683C\u91CC\u6CA1\u6709\u8BFB\u5230\u4EBA\u5458\uFF1A\u8868\u5934\u4E0B\u9762\u6BCF\u884C\u8981\u6709\u59D3\u540D"));
+  if (!people.length) throw new Error((0, import_i18n15.t)("\u8868\u683C\u91CC\u6CA1\u6709\u8BFB\u5230\u4EBA\u5458\uFF1A\u8868\u5934\u4E0B\u9762\u6BCF\u884C\u8981\u6709\u59D3\u540D"));
   const byUid = new Map(people.filter((p) => p.wecomUserId).map((p) => [p.wecomUserId, p.id]));
   const byName = /* @__PURE__ */ new Map();
   for (const p of people) byName.set(p.name, byName.has(p.name) ? null : p.id);
@@ -10026,14 +10144,14 @@ function parseOrgTable(rows) {
   const depts = [...deptByPath.values()];
   const noLeader = depts.filter((d) => !d.leaderIds.length).map((d) => d.name);
   if (noLeader.length) {
-    warnings.push((0, import_i18n14.t)("{p0} \u4E2A\u90E8\u95E8\u6CA1\u6709\u6807\u8D1F\u8D23\u4EBA\uFF0C\u6D3E\u7ED9\u8FD9\u4E9B\u90E8\u95E8\u7684\u4EFB\u52A1\u6CA1\u4EBA\u63A5\u6536\uFF1A{p1}\u3002\u53EF\u5728\u8868\u91CC\u52A0\u4E00\u5217\u300C\u662F\u5426\u90E8\u95E8\u8D1F\u8D23\u4EBA\u300D\u586B\u300C\u662F\u300D\u540E\u91CD\u65B0\u5BFC\u5165", {
+    warnings.push((0, import_i18n15.t)("{p0} \u4E2A\u90E8\u95E8\u6CA1\u6709\u6807\u8D1F\u8D23\u4EBA\uFF0C\u6D3E\u7ED9\u8FD9\u4E9B\u90E8\u95E8\u7684\u4EFB\u52A1\u6CA1\u4EBA\u63A5\u6536\uFF1A{p1}\u3002\u53EF\u5728\u8868\u91CC\u52A0\u4E00\u5217\u300C\u662F\u5426\u90E8\u95E8\u8D1F\u8D23\u4EBA\u300D\u586B\u300C\u662F\u300D\u540E\u91CD\u65B0\u5BFC\u5165", {
       p0: noLeader.length,
-      p1: noLeader.slice(0, 8).join((0, import_i18n14.t)("\u3001")) + (noLeader.length > 8 ? "\u2026" : "")
+      p1: noLeader.slice(0, 8).join((0, import_i18n15.t)("\u3001")) + (noLeader.length > 8 ? "\u2026" : "")
     }));
   }
-  if (badMobile) warnings.push((0, import_i18n14.t)("{p0} \u4E2A\u624B\u673A\u53F7\u683C\u5F0F\u4E0D\u5BF9\uFF0C\u5DF2\u5FFD\u7565\uFF08\u7FA4\u6D88\u606F\u6309\u624B\u673A\u53F7\u63D0\u9192\u4E0D\u5230\u8FD9\u4E9B\u4EBA\uFF09", { p0: badMobile }));
+  if (badMobile) warnings.push((0, import_i18n15.t)("{p0} \u4E2A\u624B\u673A\u53F7\u683C\u5F0F\u4E0D\u5BF9\uFF0C\u5DF2\u5FFD\u7565\uFF08\u7FA4\u6D88\u606F\u6309\u624B\u673A\u53F7\u63D0\u9192\u4E0D\u5230\u8FD9\u4E9B\u4EBA\uFF09", { p0: badMobile }));
   const noMention = people.filter((p) => !p.wecomUserId && !p.mobile).length;
-  if (noMention) warnings.push((0, import_i18n14.t)("{p0} \u4EBA\u65E2\u6CA1\u6709\u4F01\u5FAE\u8D26\u53F7\u4E5F\u6CA1\u6709\u624B\u673A\u53F7\uFF1A\u7FA4\u6D88\u606F\u91CC\u53EA\u80FD\u5199\u59D3\u540D\uFF0C\u63D0\u9192\u4E0D\u5230\u672C\u4EBA", { p0: noMention }));
+  if (noMention) warnings.push((0, import_i18n15.t)("{p0} \u4EBA\u65E2\u6CA1\u6709\u4F01\u5FAE\u8D26\u53F7\u4E5F\u6CA1\u6709\u624B\u673A\u53F7\uFF1A\u7FA4\u6D88\u606F\u91CC\u53EA\u80FD\u5199\u59D3\u540D\uFF0C\u63D0\u9192\u4E0D\u5230\u672C\u4EBA", { p0: noMention }));
   return { depts, people, warnings };
 }
 
@@ -10045,7 +10163,7 @@ var import_node_crypto4 = require("node:crypto");
 var import_node_fs2 = require("node:fs");
 var import_node_os = require("node:os");
 var import_node_path2 = require("node:path");
-var import_i18n15 = require("npm:@totalclaw/i18n");
+var import_i18n16 = require("npm:@totalclaw/i18n");
 init_runtime();
 var SPEAKER_INSTALL_ID = "speaker-campplus";
 var OVERLAP_INSTALL_ID = "speaker-overlap-seg3";
@@ -10100,8 +10218,8 @@ var ALLOWED_MEETING_MODEL_IDS = /* @__PURE__ */ new Set([MEETING_ASR_IDS.sensevo
 function modelLabel(id) {
   if (id === MEETING_ASR_IDS.firered) return "FireRedASR2";
   if (id === MEETING_ASR_IDS.sensevoice) return "SenseVoice";
-  if (id === SPEAKER_INSTALL_ID) return (0, import_i18n15.t)("\u58F0\u7EB9\u6A21\u578B CAM++");
-  if (id === OVERLAP_INSTALL_ID) return (0, import_i18n15.t)("\u91CD\u53E0\u8BF4\u8BDD\u68C0\u6D4B\u6A21\u578B");
+  if (id === SPEAKER_INSTALL_ID) return (0, import_i18n16.t)("\u58F0\u7EB9\u6A21\u578B CAM++");
+  if (id === OVERLAP_INSTALL_ID) return (0, import_i18n16.t)("\u91CD\u53E0\u8BF4\u8BDD\u68C0\u6D4B\u6A21\u578B");
   return id;
 }
 async function resolveCdnTarget(id) {
@@ -10183,7 +10301,7 @@ async function downloadOneFile(url, dest, spec, opts) {
   (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(dest), { recursive: true });
   let lastErr = "";
   for (let attempt = 1; attempt <= opts.maxRetries; attempt++) {
-    if (opts.signal?.aborted) throw new Error((0, import_i18n15.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
+    if (opts.signal?.aborted) throw new Error((0, import_i18n16.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
     let offset = 0;
     try {
       if ((0, import_node_fs2.existsSync)(part)) {
@@ -10206,7 +10324,7 @@ async function downloadOneFile(url, dest, spec, opts) {
       let ws = null;
       let wsErr = null;
       try {
-        if (opts.signal?.aborted) throw new Error((0, import_i18n15.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
+        if (opts.signal?.aborted) throw new Error((0, import_i18n16.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
         bump();
         const headers = offset > 0 ? { Range: `bytes=${offset}-` } : {};
         const resp = await opts.fetchImpl(url, { headers, signal: ctrl.signal });
@@ -10291,11 +10409,11 @@ async function downloadOneFile(url, dest, spec, opts) {
           } catch {
           }
         }
-        if (opts.signal?.aborted) throw new Error((0, import_i18n15.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
+        if (opts.signal?.aborted) throw new Error((0, import_i18n16.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
         const streamErr = wsErr;
         const errno = streamErr?.code || e?.code;
         if (errno === "ENOSPC" || errno === "EDQUOT" || isDiskFullError(e)) throw diskFullError((0, import_node_path2.dirname)(dest), Math.max(0, spec.bytes - offset));
-        lastErr = streamErr ? String(streamErr.message || streamErr) : ctrl.signal.aborted ? (0, import_i18n15.t)("\u4E0B\u8F7D\u8FDE\u63A5\u8D85\u65F6") : String(e?.message || e);
+        lastErr = streamErr ? String(streamErr.message || streamErr) : ctrl.signal.aborted ? (0, import_i18n16.t)("\u4E0B\u8F7D\u8FDE\u63A5\u8D85\u65F6") : String(e?.message || e);
         if (attempt < opts.maxRetries) continue;
         throw new Error(lastErr);
       } finally {
@@ -10305,7 +10423,7 @@ async function downloadOneFile(url, dest, spec, opts) {
     }
     const actualSize = (0, import_node_fs2.existsSync)(part) ? (0, import_node_fs2.statSync)(part).size : 0;
     if (actualSize !== spec.bytes) {
-      lastErr = (0, import_i18n15.t)("\u6587\u4EF6\u4E0B\u8F7D\u4E0D\u5B8C\u6574\uFF08{p0}/{p1}\uFF09", { p0: String(actualSize), p1: String(spec.bytes) });
+      lastErr = (0, import_i18n16.t)("\u6587\u4EF6\u4E0B\u8F7D\u4E0D\u5B8C\u6574\uFF08{p0}/{p1}\uFF09", { p0: String(actualSize), p1: String(spec.bytes) });
       if (actualSize > spec.bytes) try {
         (0, import_node_fs2.unlinkSync)(part);
       } catch {
@@ -10319,7 +10437,7 @@ async function downloadOneFile(url, dest, spec, opts) {
         (0, import_node_fs2.unlinkSync)(part);
       } catch {
       }
-      lastErr = (0, import_i18n15.t)("\u6587\u4EF6\u6821\u9A8C\u4E0D\u901A\u8FC7\uFF1A{p0}", { p0: spec.file });
+      lastErr = (0, import_i18n16.t)("\u6587\u4EF6\u6821\u9A8C\u4E0D\u901A\u8FC7\uFF1A{p0}", { p0: spec.file });
       if (attempt < opts.maxRetries) continue;
       throw new Error(lastErr);
     }
@@ -10327,11 +10445,11 @@ async function downloadOneFile(url, dest, spec, opts) {
     opts.onBytes(spec.bytes);
     return;
   }
-  throw new Error(lastErr || (0, import_i18n15.t)("\u4E0B\u8F7D\u5931\u8D25"));
+  throw new Error(lastErr || (0, import_i18n16.t)("\u4E0B\u8F7D\u5931\u8D25"));
 }
 async function downloadMeetingModelFromCdn(id, opts = {}) {
   const target = opts.targetOverride ?? await resolveCdnTarget(id);
-  if (!target) return { ok: false, error: (0, import_i18n15.t)("\u4E0D\u652F\u6301\u7684\u6A21\u578B\uFF1A{p0}", { p0: id }), code: "unsupported" };
+  if (!target) return { ok: false, error: (0, import_i18n16.t)("\u4E0D\u652F\u6301\u7684\u6A21\u578B\uFF1A{p0}", { p0: id }), code: "unsupported" };
   const base = (opts.baseUrl || process.env.TOTALCLAW_MEETING_MODELS_CDN || MEETING_MODELS_CDN_BASE).replace(/\/+$/, "");
   const fetchImpl = opts.fetchImpl ?? globalThis.fetch;
   const totalBytes = target.files.reduce((s, f) => s + f.bytes, 0) || 1;
@@ -10350,7 +10468,7 @@ async function downloadMeetingModelFromCdn(id, opts = {}) {
       percent,
       bytes: got,
       totalBytes,
-      line: line ?? (0, import_i18n15.t)("\u6B63\u5728\u4E0B\u8F7D {p0}\uFF1A{p1} MB / {p2} MB\uFF08{p3}%\uFF09", {
+      line: line ?? (0, import_i18n16.t)("\u6B63\u5728\u4E0B\u8F7D {p0}\uFF1A{p1} MB / {p2} MB\uFF08{p3}%\uFF09", {
         p0: target.label,
         p1: Math.floor(got / 1048576),
         p2: Math.max(1, Math.ceil(totalBytes / 1048576)),
@@ -10360,16 +10478,16 @@ async function downloadMeetingModelFromCdn(id, opts = {}) {
   };
   try {
     (0, import_node_fs2.mkdirSync)(target.destDir, { recursive: true });
-    report(0, true, opts.force ? (0, import_i18n15.t)("\u6B63\u5728\u6838\u5BF9\u672C\u673A {p0} \u6A21\u578B\u6587\u4EF6\uFF08SHA-256\uFF09\u2026", { p0: target.label }) : void 0);
+    report(0, true, opts.force ? (0, import_i18n16.t)("\u6B63\u5728\u6838\u5BF9\u672C\u673A {p0} \u6A21\u578B\u6587\u4EF6\uFF08SHA-256\uFF09\u2026", { p0: target.label }) : void 0);
     const need = [];
     for (const f of target.files) {
-      if (opts.signal?.aborted) throw new Error((0, import_i18n15.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
+      if (opts.signal?.aborted) throw new Error((0, import_i18n16.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
       const st = await checkModelFile((0, import_node_path2.join)(target.destDir, f.file), f, !!opts.force);
       if (st === "ok") completed += f.bytes;
       else need.push(f);
     }
     if (!need.length) {
-      report(0, true, opts.force ? (0, import_i18n15.t)("{p0} \u672C\u673A\u6A21\u578B\u6587\u4EF6 SHA-256 \u6821\u9A8C\u901A\u8FC7\uFF0C\u65E0\u9700\u91CD\u65B0\u4E0B\u8F7D", { p0: target.label }) : void 0);
+      report(0, true, opts.force ? (0, import_i18n16.t)("{p0} \u672C\u673A\u6A21\u578B\u6587\u4EF6 SHA-256 \u6821\u9A8C\u901A\u8FC7\uFF0C\u65E0\u9700\u91CD\u65B0\u4E0B\u8F7D", { p0: target.label }) : void 0);
     } else {
       let partBytes = 0;
       for (const f of need) {
@@ -10769,7 +10887,9 @@ var MM_MOBILE_TEXT = {
     project_archived: "\u9879\u76EE\u5DF2\u5F52\u6863",
     task_done: "\u4EFB\u52A1\u5DF2\u5B8C\u6210",
     task_progress: "\u8FDB\u5EA6\u66F4\u65B0",
-    speech_dispute: "\u53D1\u8A00\u4EBA\u8BF4\u4E0D\u662F\u672C\u4EBA"
+    speech_dispute: "\u53D1\u8A00\u4EBA\u8BF4\u4E0D\u662F\u672C\u4EBA",
+    transcribe_done: "\u8F6C\u5199\u5B8C\u6210",
+    transcribe_failed: "\u8F6C\u5199\u5931\u8D25"
   },
   taskEvent: {
     created: "\u4E0B\u53D1\u4EFB\u52A1",
@@ -10871,7 +10991,7 @@ var MM_MOBILE_TEXT = {
     uploadDone: "\u4E0A\u4F20\u5B8C\u6210\uFF0C\u5F00\u59CB\u5904\u7406",
     uploadFailed: "\u4E0A\u4F20\u5931\u8D25\uFF1A{msg}",
     processing: "\u6B63\u5728\u5904\u7406\uFF1A{stage}",
-    processingHint: "\u5904\u7406\u9700\u8981\u4E00\u4E9B\u65F6\u95F4\uFF0C\u53EF\u4EE5\u5148\u79BB\u5F00\u8FD9\u4E2A\u9875\u9762\uFF0C\u5904\u7406\u5B8C\u6210\u540E\u4F1A\u901A\u77E5\u4F60\u3002",
+    processingHint: "\u5904\u7406\u9700\u8981\u4E00\u4E9B\u65F6\u95F4\uFF0C\u53EF\u4EE5\u5148\u79BB\u5F00\u8FD9\u4E2A\u9875\u9762\uFF1B\u8F6C\u5199\u5B8C\u6210\u6216\u5931\u8D25\u90FD\u4F1A\u901A\u77E5\u4F60\uFF08\u6D88\u606F\u4E2D\u5FC3\uFF0C\u914D\u4E86\u4F01\u5FAE\u7684\u540C\u65F6\u63A8\u5230\u4F01\u5FAE\uFF09\u3002",
     failed: "\u5904\u7406\u5931\u8D25",
     failedWait: "\u5904\u7406\u5931\u8D25\uFF0C\u7B49\u5F85\u4E3B\u6301\u4EBA\u91CD\u8BD5",
     retryBtn: "\u91CD\u65B0\u5904\u7406",
@@ -14764,10 +14884,10 @@ var MeetingMgmtService = class {
   async dispatch(actorId, action, payload, origin = "pc") {
     this.ensureInit();
     const name = String(action || "");
-    if (origin === "mobile" && MOBILE_BLOCKED.has(name)) throw new Error((0, import_i18n16.t)("\u624B\u673A\u9875\u4E0D\u80FD\u6267\u884C\u8FD9\u4E2A\u64CD\u4F5C\uFF0C\u8BF7\u5728\u7535\u8111\u7AEF\u64CD\u4F5C"));
-    if (PC_ONLY_IPC.has(name)) throw new Error((0, import_i18n16.t)("\u8FD9\u4E2A\u64CD\u4F5C\u53EA\u80FD\u5728\u7535\u8111\u7AEF\u4F7F\u7528"));
+    if (origin === "mobile" && MOBILE_BLOCKED.has(name)) throw new Error((0, import_i18n17.t)("\u624B\u673A\u9875\u4E0D\u80FD\u6267\u884C\u8FD9\u4E2A\u64CD\u4F5C\uFF0C\u8BF7\u5728\u7535\u8111\u7AEF\u64CD\u4F5C"));
+    if (PC_ONLY_IPC.has(name)) throw new Error((0, import_i18n17.t)("\u8FD9\u4E2A\u64CD\u4F5C\u53EA\u80FD\u5728\u7535\u8111\u7AEF\u4F7F\u7528"));
     const fn = Object.hasOwn(this.actions, name) ? this.actions[name] : void 0;
-    if (!fn) throw new Error((0, import_i18n16.t)("\u672A\u77E5\u64CD\u4F5C\uFF1A{p0}", { p0: name }));
+    if (!fn) throw new Error((0, import_i18n17.t)("\u672A\u77E5\u64CD\u4F5C\uFF1A{p0}", { p0: name }));
     const p = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {};
     return fn({ actorId: actorId || null, origin, now: this.nowFn() }, p);
   }
@@ -14788,7 +14908,7 @@ var MeetingMgmtService = class {
     if (!interrupted.length && !stuckPlans.length && !meBad) return;
     this.store.update((st) => {
       for (const m of st.meetings) {
-        if (interrupted.some((x) => x.id === m.id)) failProcessing(m, (0, import_i18n16.t)("\u5904\u7406\u88AB\u4E2D\u65AD\uFF08\u5E94\u7528\u9000\u51FA\u6216\u91CD\u542F\uFF09\uFF0C\u8BF7\u91CD\u8BD5"), now);
+        if (interrupted.some((x) => x.id === m.id)) failProcessing(m, (0, import_i18n17.t)("\u5904\u7406\u88AB\u4E2D\u65AD\uFF08\u5E94\u7528\u9000\u51FA\u6216\u91CD\u542F\uFF09\uFF0C\u8BF7\u91CD\u8BD5"), now);
         if (stuckPlans.some((x) => x.id === m.id)) m.taskDecision = void 0;
       }
       if (!activePerson(st.org, st.meId)) st.meId = st.settings.adminIds.find((id) => activePerson(st.org, id)) ?? null;
@@ -14808,12 +14928,12 @@ var MeetingMgmtService = class {
   }
   me(c) {
     const p = activePerson(this.s().org, c.actorId);
-    if (!p) throw new Error((0, import_i18n16.t)("\u5F53\u524D\u8EAB\u4EFD\u65E0\u6548\uFF0C\u8BF7\u5148\u9009\u62E9\u8EAB\u4EFD"));
+    if (!p) throw new Error((0, import_i18n17.t)("\u5F53\u524D\u8EAB\u4EFD\u65E0\u6548\uFF0C\u8BF7\u5148\u9009\u62E9\u8EAB\u4EFD"));
     return p;
   }
   requireAdmin(c, what) {
     const p = this.me(c);
-    if (!this.isAdmin(p.id)) throw new Error((0, import_i18n16.t)("\u53EA\u6709\u7BA1\u7406\u5458\u53EF\u4EE5{p0}", { p0: what }));
+    if (!this.isAdmin(p.id)) throw new Error((0, import_i18n17.t)("\u53EA\u6709\u7BA1\u7406\u5458\u53EF\u4EE5{p0}", { p0: what }));
     return p;
   }
   meView(id) {
@@ -14842,7 +14962,7 @@ var MeetingMgmtService = class {
   }
   assertMeetingWritable(p) {
     assertProjectNotArchived(p);
-    if (p.status === "closing") throw new Error((0, import_i18n16.t)("\u9879\u76EE\u7ED3\u9879\u4E2D\uFF0C\u4F1A\u8BAE\u53EA\u8BFB"));
+    if (p.status === "closing") throw new Error((0, import_i18n17.t)("\u9879\u76EE\u7ED3\u9879\u4E2D\uFF0C\u4F1A\u8BAE\u53EA\u8BFB"));
   }
   canDeleteMeeting(pid, m, p) {
     if (p && p.status !== "active") return false;
@@ -14853,17 +14973,17 @@ var MeetingMgmtService = class {
   }
   findProject(s, id) {
     const p = s.projects.find((x) => x.id === id);
-    if (!p) throw new Error((0, import_i18n16.t)("\u9879\u76EE\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
+    if (!p) throw new Error((0, import_i18n17.t)("\u9879\u76EE\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
     return p;
   }
   findMeeting(s, id) {
     const m = s.meetings.find((x) => x.id === id);
-    if (!m) throw new Error((0, import_i18n16.t)("\u4F1A\u8BAE\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
+    if (!m) throw new Error((0, import_i18n17.t)("\u4F1A\u8BAE\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
     return m;
   }
   findTask(s, id) {
     const t = s.tasks.find((x) => x.id === id);
-    if (!t) throw new Error((0, import_i18n16.t)("\u4EFB\u52A1\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
+    if (!t) throw new Error((0, import_i18n17.t)("\u4EFB\u52A1\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
     return t;
   }
   visibleMeeting(c, id) {
@@ -14871,7 +14991,7 @@ var MeetingMgmtService = class {
     const s = this.s();
     const m = this.findMeeting(s, id);
     const p = this.findProject(s, m.projectId);
-    if (!this.canSeeMeeting(me.id, m, p)) throw new Error((0, import_i18n16.t)("\u4F60\u6CA1\u6709\u53C2\u4E0E\u8FD9\u573A\u4F1A\u8BAE"));
+    if (!this.canSeeMeeting(me.id, m, p)) throw new Error((0, import_i18n17.t)("\u4F60\u6CA1\u6709\u53C2\u4E0E\u8FD9\u573A\u4F1A\u8BAE"));
     return { m, p };
   }
   visibleTask(c, id) {
@@ -14879,12 +14999,12 @@ var MeetingMgmtService = class {
     const s = this.s();
     const t = this.findTask(s, id);
     const p = this.findProject(s, t.projectId);
-    if (!this.canSeeTask(me.id, t, p)) throw new Error((0, import_i18n16.t)("\u4F60\u6CA1\u6709\u53C2\u4E0E\u8FD9\u4E2A\u4EFB\u52A1"));
+    if (!this.canSeeTask(me.id, t, p)) throw new Error((0, import_i18n17.t)("\u4F60\u6CA1\u6709\u53C2\u4E0E\u8FD9\u4E2A\u4EFB\u52A1"));
     return { t, p };
   }
   nameOf = (id) => personName(this.s().org, id);
   /** 多个人名用顿号连起来（任务负责人可以多位） */
-  namesOf = (ids) => ids.map((id) => this.nameOf(id)).filter(Boolean).join((0, import_i18n16.t)("\u3001"));
+  namesOf = (ids) => ids.map((id) => this.nameOf(id)).filter(Boolean).join((0, import_i18n17.t)("\u3001"));
   // ─── 令牌与链接 ─────────────────────────────────────────────────────
   /**
    * 手机页服务调用：令牌 → 人员 id；令牌不对返回 null。
@@ -15014,22 +15134,22 @@ var MeetingMgmtService = class {
       let r;
       const person = this.s().org.people.find((p) => p.id === n.to);
       if (!base) {
-        r = { ok: false, error: (0, import_i18n16.t)("\u6CA1\u6709\u53EF\u7528\u7684\u5361\u7247\u8DF3\u8F6C\u5730\u5740\uFF1A\u8BF7\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\uFF0C\u6216\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u5361\u7247\u5730\u5740") };
+        r = { ok: false, error: (0, import_i18n17.t)("\u6CA1\u6709\u53EF\u7528\u7684\u5361\u7247\u8DF3\u8F6C\u5730\u5740\uFF1A\u8BF7\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\uFF0C\u6216\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u5361\u7247\u5730\u5740") };
       } else {
         try {
           const card = this.ext.noticeCard(n, { linkFor: (pid, link) => this.personUrl(pid, { link }), footnote: this.lanOnly() ? lanLinkNote() : void 0 });
           const uid = person?.wecomUserId || n.to;
           const sent = await client.sendCard([uid], card);
-          r = sent.ok && sent.invalidUsers?.includes(uid) ? { ok: false, error: (0, import_i18n16.t)("\u63A5\u6536\u4EBA\u4E0D\u5728\u4F01\u5FAE\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\u6216\u5DF2\u79BB\u804C\uFF0C\u6536\u4E0D\u5230\u5361\u7247") } : sent;
+          r = sent.ok && sent.invalidUsers?.includes(uid) ? { ok: false, error: (0, import_i18n17.t)("\u63A5\u6536\u4EBA\u4E0D\u5728\u4F01\u5FAE\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\u6216\u5DF2\u79BB\u804C\uFF0C\u6536\u4E0D\u5230\u5361\u7247") } : sent;
         } catch (e) {
-          r = { ok: false, error: e?.message || (0, import_i18n16.t)("\u53D1\u9001\u5931\u8D25") };
+          r = { ok: false, error: e?.message || (0, import_i18n17.t)("\u53D1\u9001\u5931\u8D25") };
         }
       }
       const at = this.nowFn();
       try {
         this.store.update((s) => {
           const x = s.notices.find((y) => y.id === n.id);
-          if (x) x.wecom = r.ok ? { sentAt: at } : { error: r.error || (0, import_i18n16.t)("\u53D1\u9001\u5931\u8D25") };
+          if (x) x.wecom = r.ok ? { sentAt: at } : { error: r.error || (0, import_i18n17.t)("\u53D1\u9001\u5931\u8D25") };
         });
       } catch {
       }
@@ -15102,13 +15222,13 @@ var MeetingMgmtService = class {
           lanOnly: !!base && isLanOnlyUrl(base)
         }));
       } catch (e) {
-        r = { ok: false, error: e?.message || (0, import_i18n16.t)("\u53D1\u9001\u5931\u8D25") };
+        r = { ok: false, error: e?.message || (0, import_i18n17.t)("\u53D1\u9001\u5931\u8D25") };
       }
       const at = this.nowFn();
       const ids = new Set(g.map((n) => n.id));
       try {
         this.store.update((s) => {
-          for (const x of s.notices) if (ids.has(x.id)) x.wecom = r.ok ? { sentAt: at } : { error: r.error || (0, import_i18n16.t)("\u53D1\u9001\u5931\u8D25") };
+          for (const x of s.notices) if (ids.has(x.id)) x.wecom = r.ok ? { sentAt: at } : { error: r.error || (0, import_i18n17.t)("\u53D1\u9001\u5931\u8D25") };
         });
       } catch {
       }
@@ -15171,7 +15291,7 @@ var MeetingMgmtService = class {
     const s = this.s();
     const project = s.projects.find((p) => p.id === m.projectId);
     const done = m.confirmations.filter((c) => c.status === "confirmed").length;
-    const confirmText = m.status === "pending_confirm" ? (0, import_i18n16.t)("\u5DF2\u786E\u8BA4 {p0}/{p1}", { p0: done, p1: m.confirmations.length }) : m.status === "processing" ? m.process?.queued ? (0, import_i18n16.t)("\u6392\u961F\u4E2D") : stageText(m.process?.stage) : "";
+    const confirmText = m.status === "pending_confirm" ? (0, import_i18n17.t)("\u5DF2\u786E\u8BA4 {p0}/{p1}", { p0: done, p1: m.confirmations.length }) : m.status === "processing" ? m.process?.queued ? (0, import_i18n17.t)("\u6392\u961F\u4E2D") : stageText(m.process?.stage) : "";
     const taskCount = s.tasks.filter((t) => t.meetingId === m.id).length;
     return {
       id: m.id,
@@ -15195,7 +15315,7 @@ var MeetingMgmtService = class {
     for (const id of ids) {
       if (!id || out[id]) continue;
       const p = org.people.find((x) => x.id === id);
-      out[id] = { name: p?.name || (0, import_i18n16.t)("\u672A\u77E5\u4EBA\u5458"), deptName: p ? deptName(org, p.deptId) : "", ...!p || p.left ? { left: true } : {} };
+      out[id] = { name: p?.name || (0, import_i18n17.t)("\u672A\u77E5\u4EBA\u5458"), deptName: p ? deptName(org, p.deptId) : "", ...!p || p.left ? { left: true } : {} };
     }
     return out;
   }
@@ -15243,7 +15363,7 @@ var MeetingMgmtService = class {
     },
     // ── 配置引导（管理员）：组织、通知推送、手机端、语音模型、声纹、大模型一步步配 ──
     "setup.status": async (c) => {
-      const me = this.requireAdmin(c, (0, import_i18n16.t)("\u67E5\u770B\u914D\u7F6E\u5F15\u5BFC"));
+      const me = this.requireAdmin(c, (0, import_i18n17.t)("\u67E5\u770B\u914D\u7F6E\u5F15\u5BFC"));
       const s = this.s();
       const active = s.org.people.filter((p) => !p.left);
       let rt = null;
@@ -15293,18 +15413,18 @@ var MeetingMgmtService = class {
       };
     },
     "model.download.status": (c) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u67E5\u770B\u6A21\u578B\u4E0B\u8F7D\u72B6\u6001"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u67E5\u770B\u6A21\u578B\u4E0B\u8F7D\u72B6\u6001"));
       return this.modelDownloadSnapshot();
     },
     "model.download.start": (c, p) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u4E0B\u8F7D\u8BED\u97F3\u6A21\u578B"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u4E0B\u8F7D\u8BED\u97F3\u6A21\u578B"));
       const raw = Array.isArray(p?.ids) ? p.ids : p?.id ? [p.id] : [];
       const ids = [...new Set(raw.map((x) => String(x || "").trim()).filter((x) => ALLOWED_MEETING_MODEL_IDS.has(x)))];
-      if (!ids.length) throw new Error((0, import_i18n16.t)("\u6CA1\u6709\u53EF\u4E0B\u8F7D\u7684\u6A21\u578B"));
+      if (!ids.length) throw new Error((0, import_i18n17.t)("\u6CA1\u6709\u53EF\u4E0B\u8F7D\u7684\u6A21\u578B"));
       return this.enqueueModelDownloads(ids, { force: !!p?.force });
     },
     "setup.finish": (c) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u5B8C\u6210\u914D\u7F6E\u5F15\u5BFC"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u5B8C\u6210\u914D\u7F6E\u5F15\u5BFC"));
       const at = this.nowFn();
       this.store.update((st) => {
         st.setupDoneAt = at;
@@ -15313,11 +15433,11 @@ var MeetingMgmtService = class {
     },
     /** 试一下 App 里选的大模型能不能用（纪要整理、拆任务、写报告都靠它；不能用时按规则兜底，效果差很多） */
     "setup.llmTest": async (c) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u6D4B\u8BD5\u5927\u6A21\u578B"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u6D4B\u8BD5\u5927\u6A21\u578B"));
       const t0 = this.nowFn();
       let reply = null;
       try {
-        reply = await this.llm((0, import_i18n16.t)("\u8FD9\u662F\u8FDE\u63A5\u6D4B\u8BD5\uFF0C\u8BF7\u53EA\u56DE\u590D\u4E24\u4E2A\u5B57\uFF1A\u6536\u5230"), { timeoutMs: 45e3 });
+        reply = await this.llm((0, import_i18n17.t)("\u8FD9\u662F\u8FDE\u63A5\u6D4B\u8BD5\uFF0C\u8BF7\u53EA\u56DE\u590D\u4E24\u4E2A\u5B57\uFF1A\u6536\u5230"), { timeoutMs: 45e3 });
       } catch {
         reply = null;
       }
@@ -15325,9 +15445,9 @@ var MeetingMgmtService = class {
       return text ? { ok: true, reply: text.slice(0, 60), ms: this.nowFn() - t0 } : { ok: false };
     },
     "identity.set": (c, p) => {
-      if (!this.canSwitch(c)) throw new Error((0, import_i18n16.t)("\u53EA\u6709\u7BA1\u7406\u5458\u53EF\u4EE5\u5207\u6362\u8EAB\u4EFD"));
+      if (!this.canSwitch(c)) throw new Error((0, import_i18n17.t)("\u53EA\u6709\u7BA1\u7406\u5458\u53EF\u4EE5\u5207\u6362\u8EAB\u4EFD"));
       const s = this.s();
-      const target = requireActivePerson(s.org, str2(p.personId), (0, import_i18n16.t)("\u8981\u5207\u6362\u7684\u4EBA\u5458"));
+      const target = requireActivePerson(s.org, str2(p.personId), (0, import_i18n17.t)("\u8981\u5207\u6362\u7684\u4EBA\u5458"));
       const noAdmin = !this.hasActiveAdmin();
       const actorIsAdmin = this.isAdmin(c.actorId);
       this.store.update((st) => {
@@ -15372,7 +15492,7 @@ var MeetingMgmtService = class {
     },
     /** 企微推送失败记录（管理员）：最近 200 条 */
     "notice.push.failed": (c) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u67E5\u770B\u63A8\u9001\u5931\u8D25\u8BB0\u5F55"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u67E5\u770B\u63A8\u9001\u5931\u8D25\u8BB0\u5F55"));
       const s = this.s();
       const failed = s.notices.filter((n) => n.wecom?.error);
       return {
@@ -15390,10 +15510,10 @@ var MeetingMgmtService = class {
     },
     /** 重发失败的企微卡片（管理员）：p.ids 指定几条，或 p.all = true 全部重发；等发完返回结果 */
     "notice.push.retry": async (c, p) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u91CD\u53D1\u4F01\u5FAE\u901A\u77E5"));
-      if (!this.pushChannel()) throw new Error((0, import_i18n16.t)("\u8FD8\u6CA1\u6709\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1\uFF08\u81EA\u5EFA\u5E94\u7528\u6216\u7FA4\u673A\u5668\u4EBA\uFF09"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u91CD\u53D1\u4F01\u5FAE\u901A\u77E5"));
+      if (!this.pushChannel()) throw new Error((0, import_i18n17.t)("\u8FD8\u6CA1\u6709\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1\uFF08\u81EA\u5EFA\u5E94\u7528\u6216\u7FA4\u673A\u5668\u4EBA\uFF09"));
       const ids = Array.isArray(p.ids) ? new Set(p.ids.map(String)) : null;
-      if (!ids && p.all !== true) throw new Error((0, import_i18n16.t)("\u8BF7\u9009\u62E9\u8981\u91CD\u53D1\u7684\u901A\u77E5"));
+      if (!ids && p.all !== true) throw new Error((0, import_i18n17.t)("\u8BF7\u9009\u62E9\u8981\u91CD\u53D1\u7684\u901A\u77E5"));
       const list = this.store.update((st) => {
         const pick = st.notices.filter((n) => n.wecom?.error && (!ids || ids.has(n.id)) && activePerson(st.org, n.to));
         for (const n of pick) n.wecom = void 0;
@@ -15424,7 +15544,7 @@ var MeetingMgmtService = class {
       const me = this.me(c);
       const s = this.s();
       const project = this.findProject(s, p.id);
-      if (!this.canSeeProject(me.id, project)) throw new Error((0, import_i18n16.t)("\u4F60\u4E0D\u662F\u8FD9\u4E2A\u9879\u76EE\u7684\u6210\u5458"));
+      if (!this.canSeeProject(me.id, project)) throw new Error((0, import_i18n17.t)("\u4F60\u4E0D\u662F\u8FD9\u4E2A\u9879\u76EE\u7684\u6210\u5458"));
       const meetings = s.meetings.filter((m) => m.projectId === project.id).sort((a, b) => b.time - a.time);
       const tasks = s.tasks.filter((t) => t.projectId === project.id);
       const live = tasks.filter((t) => t.status !== "cancelled");
@@ -15467,11 +15587,11 @@ var MeetingMgmtService = class {
     "project.create": (c, p) => {
       const me = this.me(c);
       const s = this.s();
-      if (!this.meView(me.id).canCreateProject) throw new Error((0, import_i18n16.t)("\u53EA\u6709\u7BA1\u7406\u5458\u6216\u88AB\u6388\u6743\u7684\u4EBA\u53EF\u4EE5\u65B0\u5EFA\u9879\u76EE"));
+      if (!this.meView(me.id).canCreateProject) throw new Error((0, import_i18n17.t)("\u53EA\u6709\u7BA1\u7406\u5458\u6216\u88AB\u6388\u6743\u7684\u4EBA\u53EF\u4EE5\u65B0\u5EFA\u9879\u76EE"));
       const name = str2(p.name, 100);
-      if (!name) throw new Error((0, import_i18n16.t)("\u8BF7\u586B\u5199\u9879\u76EE\u540D\u79F0"));
-      const owner = requireActivePerson(s.org, str2(p.ownerId), (0, import_i18n16.t)("\u9879\u76EE\u8D1F\u8D23\u4EBA"));
-      const members = strArr(p.memberIds).map((id) => requireActivePerson(s.org, id, (0, import_i18n16.t)("\u9879\u76EE\u6210\u5458")).id);
+      if (!name) throw new Error((0, import_i18n17.t)("\u8BF7\u586B\u5199\u9879\u76EE\u540D\u79F0"));
+      const owner = requireActivePerson(s.org, str2(p.ownerId), (0, import_i18n17.t)("\u9879\u76EE\u8D1F\u8D23\u4EBA"));
+      const members = strArr(p.memberIds).map((id) => requireActivePerson(s.org, id, (0, import_i18n17.t)("\u9879\u76EE\u6210\u5458")).id);
       const project = {
         id: newId("pj"),
         name,
@@ -15495,12 +15615,12 @@ var MeetingMgmtService = class {
       const ids = strArr(p.memberIds);
       for (const id of ids) {
         const person = s.org.people.find((x) => x.id === id);
-        if (!person) throw new Error((0, import_i18n16.t)("\u6709\u6210\u5458\u4E0D\u5728\u7EC4\u7EC7\u91CC"));
+        if (!person) throw new Error((0, import_i18n17.t)("\u6709\u6210\u5458\u4E0D\u5728\u7EC4\u7EC7\u91CC"));
       }
       const project = this.store.update((st) => {
         const pj = this.findProject(st, p.id);
         const fresh = ids.filter((id) => !pj.memberIds.includes(id));
-        for (const id of fresh) requireActivePerson(st.org, id, (0, import_i18n16.t)("\u9879\u76EE\u6210\u5458"));
+        for (const id of fresh) requireActivePerson(st.org, id, (0, import_i18n17.t)("\u9879\u76EE\u6210\u5458"));
         applyMembers(pj, me.id, ids, st.meetings, st.tasks, this.nameOf);
         return pj;
       });
@@ -15529,11 +15649,11 @@ var MeetingMgmtService = class {
     "project.summary.save": (c, p) => {
       const me = this.me(c);
       const markdown = String(p.markdown ?? "");
-      if (!markdown.trim()) throw new Error((0, import_i18n16.t)("\u603B\u7ED3\u62A5\u544A\u4E0D\u80FD\u4E3A\u7A7A"));
+      if (!markdown.trim()) throw new Error((0, import_i18n17.t)("\u603B\u7ED3\u62A5\u544A\u4E0D\u80FD\u4E3A\u7A7A"));
       const summary = this.store.update((st) => {
         const pj = this.findProject(st, p.id);
         assertSummaryEditable(pj, me.id);
-        if (!pj.summary) throw new Error((0, import_i18n16.t)("\u603B\u7ED3\u62A5\u544A\u8FD8\u6CA1\u6709\u751F\u6210\u597D"));
+        if (!pj.summary) throw new Error((0, import_i18n17.t)("\u603B\u7ED3\u62A5\u544A\u8FD8\u6CA1\u6709\u751F\u6210\u597D"));
         pj.summary.markdown = markdown.slice(0, 2e5);
         pj.summary.editedAt = c.now;
         return pj.summary;
@@ -15543,7 +15663,7 @@ var MeetingMgmtService = class {
     },
     "project.summary.approve": (c, p) => {
       const me = this.me(c);
-      if (this.summaryJobs.has(String(p.id))) throw new Error((0, import_i18n16.t)("\u603B\u7ED3\u62A5\u544A\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
+      if (this.summaryJobs.has(String(p.id))) throw new Error((0, import_i18n17.t)("\u603B\u7ED3\u62A5\u544A\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
       const pj = this.store.update((st) => {
         const x = this.findProject(st, p.id);
         approveSummary(x, me.id, c.now);
@@ -15552,8 +15672,8 @@ var MeetingMgmtService = class {
       this.notify(pj.memberIds.map((to) => ({
         to,
         type: "project_archived",
-        title: (0, import_i18n16.t)("\u9879\u76EE\u5DF2\u5F52\u6863\uFF1A{p0}", { p0: pj.name }),
-        summary: (0, import_i18n16.t)("\u9879\u76EE\u5DF2\u5F52\u6863\uFF0C\u9879\u76EE\u5185\u5BB9\u8F6C\u4E3A\u53EA\u8BFB\uFF0C\u603B\u7ED3\u62A5\u544A\u53EF\u5728\u7CFB\u7EDF\u5185\u67E5\u770B"),
+        title: (0, import_i18n17.t)("\u9879\u76EE\u5DF2\u5F52\u6863\uFF1A{p0}", { p0: pj.name }),
+        summary: (0, import_i18n17.t)("\u9879\u76EE\u5DF2\u5F52\u6863\uFF0C\u9879\u76EE\u5185\u5BB9\u8F6C\u4E3A\u53EA\u8BFB\uFF0C\u603B\u7ED3\u62A5\u544A\u53EF\u5728\u7CFB\u7EDF\u5185\u67E5\u770B"),
         link: { kind: "project_summary", id: pj.id }
       })), c.now);
       this.changed("project", pj.id);
@@ -15563,7 +15683,7 @@ var MeetingMgmtService = class {
       const me = this.me(c);
       const pj = this.findProject(this.s(), p.id);
       assertProjectNotArchived(pj);
-      if (pj.ownerId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n16.t)("\u53EA\u6709\u9879\u76EE\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u751F\u6210\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A"));
+      if (pj.ownerId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n17.t)("\u53EA\u6709\u9879\u76EE\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u751F\u6210\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A"));
       return this.track(this.runWeeklyReport(pj.id, c.now));
     },
     // ── 会议 ──
@@ -15631,14 +15751,14 @@ var MeetingMgmtService = class {
       const me = this.me(c);
       const s = this.s();
       const project = this.findProject(s, p.projectId);
-      if (!(project.ownerId === me.id || project.memberIds.includes(me.id) || this.isAdmin(me.id))) throw new Error((0, import_i18n16.t)("\u4F60\u4E0D\u662F\u8FD9\u4E2A\u9879\u76EE\u7684\u6210\u5458"));
+      if (!(project.ownerId === me.id || project.memberIds.includes(me.id) || this.isAdmin(me.id))) throw new Error((0, import_i18n17.t)("\u4F60\u4E0D\u662F\u8FD9\u4E2A\u9879\u76EE\u7684\u6210\u5458"));
       assertProjectActive(project);
       const title = str2(p.title, 200);
-      if (!title) throw new Error((0, import_i18n16.t)("\u8BF7\u586B\u5199\u4F1A\u8BAE\u4E3B\u9898"));
+      if (!title) throw new Error((0, import_i18n17.t)("\u8BF7\u586B\u5199\u4F1A\u8BAE\u4E3B\u9898"));
       const time = Number(p.time) > 0 ? Number(p.time) : c.now;
       const source = ["offline", "tencent", "zoom"].includes(p.source) ? p.source : "offline";
-      const host = requireActivePerson(s.org, str2(p.hostId) || me.id, (0, import_i18n16.t)("\u4E3B\u6301\u4EBA"));
-      const attendees = strArr(p.attendeeIds).map((id) => requireActivePerson(s.org, id, (0, import_i18n16.t)("\u53C2\u4F1A\u4EBA")).id);
+      const host = requireActivePerson(s.org, str2(p.hostId) || me.id, (0, import_i18n17.t)("\u4E3B\u6301\u4EBA"));
+      const attendees = strArr(p.attendeeIds).map((id) => requireActivePerson(s.org, id, (0, import_i18n17.t)("\u53C2\u4F1A\u4EBA")).id);
       const meeting = {
         id: newId("mt"),
         projectId: project.id,
@@ -15677,7 +15797,7 @@ var MeetingMgmtService = class {
         const project = st.projects.find((x) => x.id === m.projectId);
         if (project) this.assertMeetingWritable(project);
         if (!this.canDeleteMeeting(me.id, m, project)) {
-          throw new Error((0, import_i18n16.t)("\u53EA\u6709\u4E3B\u6301\u4EBA\u3001\u521B\u5EFA\u4EBA\u3001\u9879\u76EE\u8D1F\u8D23\u4EBA\u6216\u7BA1\u7406\u5458\u53EF\u4EE5\u5220\u9664\u4F1A\u8BAE"));
+          throw new Error((0, import_i18n17.t)("\u53EA\u6709\u4E3B\u6301\u4EBA\u3001\u521B\u5EFA\u4EBA\u3001\u9879\u76EE\u8D1F\u8D23\u4EBA\u6216\u7BA1\u7406\u5458\u53EF\u4EE5\u5220\u9664\u4F1A\u8BAE"));
         }
         const linkedTaskIds = new Set(m.taskIds);
         const removedTaskIds = /* @__PURE__ */ new Set();
@@ -15744,7 +15864,7 @@ var MeetingMgmtService = class {
     "meeting.speaker.mark": (c, p) => {
       const me = this.me(c);
       const kind = p.kind === "ignored" ? "ignored" : p.kind === "external" ? "external" : "";
-      if (!kind) throw new Error((0, import_i18n16.t)("\u8BF7\u9009\u62E9\u300C\u5916\u90E8\u4EBA\u5458\u300D\u6216\u300C\u65E0\u6548 / \u6742\u97F3\u300D"));
+      if (!kind) throw new Error((0, import_i18n17.t)("\u8BF7\u9009\u62E9\u300C\u5916\u90E8\u4EBA\u5458\u300D\u6216\u300C\u65E0\u6548 / \u6742\u97F3\u300D"));
       return this.speakerEdit(c, p.id, (m) => markSpeaker(m, me.id, String(p.label ?? ""), kind === "ignored" ? { ignored: true } : { external: String(p.name ?? "") }, c.now));
     },
     /** 逐段改发言人：p.label = 改给已有的发言人；p.personId = 改给某位员工；p.external = 改给外部人员（称呼）；p.ignored = 标为杂音 */
@@ -15773,8 +15893,8 @@ var MeetingMgmtService = class {
         this.notify([{
           to: r.m.hostId,
           type: "speech_dispute",
-          title: (0, import_i18n16.t)("\u53D1\u8A00\u4EBA\u8BF4\u300C\u8FD9\u6BB5\u4E0D\u662F\u6211\u300D\uFF1A{p0}", { p0: r.m.title }),
-          summary: (0, import_i18n16.t)("{p0}\u8BF4\u6709 {n} \u6BB5\u4E0D\u662F\u672C\u4EBA\u7684\u53D1\u8A00\uFF0C\u8BF7\u6539\u53D1\u8A00\u4EBA\u6216\u786E\u8BA4\u5C31\u662F\u672C\u4EBA", { p0: me.name, n }),
+          title: (0, import_i18n17.t)("\u53D1\u8A00\u4EBA\u8BF4\u300C\u8FD9\u6BB5\u4E0D\u662F\u6211\u300D\uFF1A{p0}", { p0: r.m.title }),
+          summary: (0, import_i18n17.t)("{p0}\u8BF4\u6709 {n} \u6BB5\u4E0D\u662F\u672C\u4EBA\u7684\u53D1\u8A00\uFF0C\u8BF7\u6539\u53D1\u8A00\u4EBA\u6216\u786E\u8BA4\u5C31\u662F\u672C\u4EBA", { p0: me.name, n }),
           link: { kind: "meeting", id: r.m.id, anchor: String(p.segmentId ?? "") }
         }], c.now, { coalesce: true });
       }
@@ -15791,7 +15911,7 @@ var MeetingMgmtService = class {
     "meeting.segment.audio": (c, p) => {
       const { m } = this.visibleMeeting(c, p.id);
       const seg = m.segments.find((x) => x.id === String(p.segmentId ?? ""));
-      if (!seg) throw new Error((0, import_i18n16.t)("\u6CA1\u6709\u627E\u5230\u8FD9\u6BB5\u53D1\u8A00"));
+      if (!seg) throw new Error((0, import_i18n17.t)("\u6CA1\u6709\u627E\u5230\u8FD9\u6BB5\u53D1\u8A00"));
       const start = Math.max(0, seg.start - 0.3);
       const end = Math.min(seg.end + 0.3, start + SEGMENT_AUDIO_MAX_SEC);
       let b64 = null;
@@ -15800,16 +15920,16 @@ var MeetingMgmtService = class {
       } catch (e) {
         this.warn("segment audio failed", { error: e?.message });
       }
-      if (!b64) throw new Error((0, import_i18n16.t)("\u8FD9\u573A\u4F1A\u8BAE\u6CA1\u6709\u53EF\u64AD\u653E\u7684\u5F55\u97F3\uFF08\u6587\u5B57\u8BB0\u5F55\u5BFC\u5165\u7684\u4F1A\u8BAE\u6CA1\u6709\u539F\u58F0\uFF09"));
+      if (!b64) throw new Error((0, import_i18n17.t)("\u8FD9\u573A\u4F1A\u8BAE\u6CA1\u6709\u53EF\u64AD\u653E\u7684\u5F55\u97F3\uFF08\u6587\u5B57\u8BB0\u5F55\u5BFC\u5165\u7684\u4F1A\u8BAE\u6CA1\u6709\u539F\u58F0\uFF09"));
       return { dataUrl: `data:audio/wav;base64,${b64}`, start, end, clipped: seg.end + 0.3 > end };
     },
     "meeting.speaker.clip": async (c, p) => {
       const me = this.me(c);
       const { m } = this.visibleMeeting(c, p.id);
-      assertHost(m, me.id, (0, import_i18n16.t)("\u8BD5\u542C\u53D1\u8A00\u7247\u6BB5"));
+      assertHost(m, me.id, (0, import_i18n17.t)("\u8BD5\u542C\u53D1\u8A00\u7247\u6BB5"));
       const label = String(p.label ?? "");
       const slot = m.speakers.find((x) => x.label === label);
-      if (!slot) throw new Error((0, import_i18n16.t)("\u6CA1\u6709\u627E\u5230\u53D1\u8A00\u4EBA\u300C{p0}\u300D", { p0: label }));
+      if (!slot) throw new Error((0, import_i18n17.t)("\u6CA1\u6709\u627E\u5230\u53D1\u8A00\u4EBA\u300C{p0}\u300D", { p0: label }));
       let path = slot.clipPath && (0, import_node_fs4.existsSync)(slot.clipPath) && this.store.isInsideRoot(slot.clipPath) ? slot.clipPath : "";
       if (!path) {
         const out = await this.ext.exportSpeakerClip({ meeting: m, label, workDir: this.store.filesDir(m.id) });
@@ -15821,9 +15941,9 @@ var MeetingMgmtService = class {
           });
         }
       }
-      if (!path) throw new Error((0, import_i18n16.t)("\u8FD9\u4F4D\u53D1\u8A00\u4EBA\u6CA1\u6709\u53EF\u8BD5\u542C\u7684\u5F55\u97F3\u7247\u6BB5"));
+      if (!path) throw new Error((0, import_i18n17.t)("\u8FD9\u4F4D\u53D1\u8A00\u4EBA\u6CA1\u6709\u53EF\u8BD5\u542C\u7684\u5F55\u97F3\u7247\u6BB5"));
       const size = (0, import_node_fs4.statSync)(path).size;
-      if (size > MAX_CLIP_BYTES) throw new Error((0, import_i18n16.t)("\u8BD5\u542C\u7247\u6BB5\u592A\u5927"));
+      if (size > MAX_CLIP_BYTES) throw new Error((0, import_i18n17.t)("\u8BD5\u542C\u7247\u6BB5\u592A\u5927"));
       return { dataUrl: `data:audio/wav;base64,${(0, import_node_fs4.readFileSync)(path).toString("base64")}` };
     },
     /** 主持人定稿前改决议事项和 3 行摘要：p.decisions = [{ id?, text }]，p.summaryLines = [..] */
@@ -15844,13 +15964,13 @@ var MeetingMgmtService = class {
     /** 按当前的发言人、改过的文字让模型重新整理议题 / 决议 / 摘要（覆盖初稿，包括手改的） */
     "meeting.minutes.reorganize": async (c, p) => {
       const me = this.me(c);
-      const what = (0, import_i18n16.t)("\u91CD\u65B0\u6574\u7406\u7EAA\u8981");
+      const what = (0, import_i18n17.t)("\u91CD\u65B0\u6574\u7406\u7EAA\u8981");
       const s0 = this.s();
       const m0 = this.findMeeting(s0, p.id);
       this.assertMeetingWritable(this.findProject(s0, m0.projectId));
       assertMinutesDraftEditable(m0, me.id, what);
-      if (!m0.segments.length) throw new Error((0, import_i18n16.t)("\u8FD8\u6CA1\u6709\u53D1\u8A00\u5185\u5BB9\u53EF\u4EE5\u6574\u7406"));
-      if (this.reorganizing.has(m0.id)) throw new Error((0, import_i18n16.t)("\u6B63\u5728\u91CD\u65B0\u6574\u7406\uFF0C\u8BF7\u7A0D\u5019"));
+      if (!m0.segments.length) throw new Error((0, import_i18n17.t)("\u8FD8\u6CA1\u6709\u53D1\u8A00\u5185\u5BB9\u53EF\u4EE5\u6574\u7406"));
+      if (this.reorganizing.has(m0.id)) throw new Error((0, import_i18n17.t)("\u6B63\u5728\u91CD\u65B0\u6574\u7406\uFF0C\u8BF7\u7A0D\u5019"));
       this.reorganizing.add(m0.id);
       try {
         const snap = structuredClone(m0);
@@ -15860,7 +15980,7 @@ var MeetingMgmtService = class {
         for (const sp of snap.speakers) speakerNames[sp.label] = sp.kind === "external" ? sp.externalName || sp.label : nameOf(sp.personId) || sp.label;
         const ignored = new Set(snap.speakers.filter((x) => x.kind === "ignored").map((x) => x.label));
         const segments = snap.segments.filter((x) => !ignored.has(x.speakerLabel));
-        if (!segments.length) throw new Error((0, import_i18n16.t)("\u8FD8\u6CA1\u6709\u53D1\u8A00\u5185\u5BB9\u53EF\u4EE5\u6574\u7406"));
+        if (!segments.length) throw new Error((0, import_i18n17.t)("\u8FD8\u6CA1\u6709\u53D1\u8A00\u5185\u5BB9\u53EF\u4EE5\u6574\u7406"));
         const org = await this.ext.organizeMinutes({
           segments,
           speakerNames,
@@ -15871,7 +15991,7 @@ var MeetingMgmtService = class {
         const m = this.store.update((st) => {
           const mm = this.findMeeting(st, m0.id);
           assertMinutesDraftEditable(mm, me.id, what);
-          if (speakersSig(mm) !== sig) throw new Error((0, import_i18n16.t)("\u6574\u7406\u671F\u95F4\u53D1\u8A00\u4EBA\u53C8\u88AB\u6539\u8FC7\uFF0C\u8FD9\u6B21\u6574\u7406\u4F5C\u5E9F\uFF0C\u8BF7\u518D\u70B9\u4E00\u6B21\u300CAI \u91CD\u65B0\u6574\u7406\u300D"));
+          if (speakersSig(mm) !== sig) throw new Error((0, import_i18n17.t)("\u6574\u7406\u671F\u95F4\u53D1\u8A00\u4EBA\u53C8\u88AB\u6539\u8FC7\uFF0C\u8FD9\u6B21\u6574\u7406\u4F5C\u5E9F\uFF0C\u8BF7\u518D\u70B9\u4E00\u6B21\u300CAI \u91CD\u65B0\u6574\u7406\u300D"));
           const topicOf = new Map(org.segments.map((x) => [x.id, x.topicId]));
           for (const seg of mm.segments) seg.topicId = topicOf.get(seg.id);
           const ids = new Set(mm.segments.map((x) => x.id));
@@ -15955,7 +16075,7 @@ var MeetingMgmtService = class {
       }
       const qi = this.queue.indexOf(id);
       if (qi >= 0) this.queue.splice(qi, 1);
-      this.emit({ type: "process", meetingId: id, stage: m.process?.stage || "extract", progress: 0, text: (0, import_i18n16.t)("\u5DF2\u53D6\u6D88\u5904\u7406") });
+      this.emit({ type: "process", meetingId: id, stage: m.process?.stage || "extract", progress: 0, text: (0, import_i18n17.t)("\u5DF2\u53D6\u6D88\u5904\u7406") });
       this.changed("meeting", id);
       return this.forOrigin(m, c.origin);
     },
@@ -15968,10 +16088,10 @@ var MeetingMgmtService = class {
       const on = p.enabled === true;
       const personId = str2(p.personId) || me.id;
       const self = personId === me.id;
-      if (!self && !this.isAdmin(me.id)) throw new Error((0, import_i18n16.t)("\u53EA\u80FD\u8BBE\u7F6E\u672C\u4EBA\u7684\u58F0\u7EB9"));
-      if (!self && on) throw new Error((0, import_i18n16.t)("\u4F1A\u8BAE\u8865\u5145\u58F0\u7EB9\u53EA\u80FD\u7531\u672C\u4EBA\u5F00\u542F"));
+      if (!self && !this.isAdmin(me.id)) throw new Error((0, import_i18n17.t)("\u53EA\u80FD\u8BBE\u7F6E\u672C\u4EBA\u7684\u58F0\u7EB9"));
+      if (!self && on) throw new Error((0, import_i18n17.t)("\u4F1A\u8BAE\u8865\u5145\u58F0\u7EB9\u53EA\u80FD\u7531\u672C\u4EBA\u5F00\u542F"));
       const v = this.s().voiceprints.find((x) => x.personId === personId);
-      if (!v) throw new Error(self ? (0, import_i18n16.t)("\u8FD8\u6CA1\u6709\u91C7\u96C6\u4F60\u7684\u58F0\u7EB9\uFF0C\u8BF7\u5148\u91C7\u96C6") : (0, import_i18n16.t)("\u8FD9\u4E2A\u4EBA\u8FD8\u6CA1\u6709\u91C7\u96C6\u58F0\u7EB9"));
+      if (!v) throw new Error(self ? (0, import_i18n17.t)("\u8FD8\u6CA1\u6709\u91C7\u96C6\u4F60\u7684\u58F0\u7EB9\uFF0C\u8BF7\u5148\u91C7\u96C6") : (0, import_i18n17.t)("\u8FD9\u4E2A\u4EBA\u8FD8\u6CA1\u6709\u91C7\u96C6\u58F0\u7EB9"));
       const now = this.nowFn();
       this.store.update((st) => {
         const x = st.voiceprints.find((y) => y.personId === personId);
@@ -15992,7 +16112,7 @@ var MeetingMgmtService = class {
     "voiceprint.samples.clear": (c, p) => {
       const me = this.me(c);
       const personId = str2(p.personId) || me.id;
-      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n16.t)("\u53EA\u80FD\u5220\u9664\u672C\u4EBA\u7684\u58F0\u7EB9\u6837\u672C"));
+      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n17.t)("\u53EA\u80FD\u5220\u9664\u672C\u4EBA\u7684\u58F0\u7EB9\u6837\u672C"));
       const meetingId = str2(p.meetingId);
       const removed = this.store.update((st) => {
         const x = st.voiceprints.find((y) => y.personId === personId);
@@ -16018,8 +16138,8 @@ var MeetingMgmtService = class {
       this.notify([{
         to: personId,
         type: "speech_confirm",
-        title: (0, import_i18n16.t)("\u53D1\u8A00\u88AB\u9000\u56DE\uFF1A{p0}", { p0: m.title }),
-        summary: note || (0, import_i18n16.t)("\u4E3B\u6301\u4EBA\u9000\u56DE\u4E86\u4F60\u7684\u53D1\u8A00\uFF0C\u8BF7\u91CD\u65B0\u6838\u5BF9\u540E\u786E\u8BA4"),
+        title: (0, import_i18n17.t)("\u53D1\u8A00\u88AB\u9000\u56DE\uFF1A{p0}", { p0: m.title }),
+        summary: note || (0, import_i18n17.t)("\u4E3B\u6301\u4EBA\u9000\u56DE\u4E86\u4F60\u7684\u53D1\u8A00\uFF0C\u8BF7\u91CD\u65B0\u6838\u5BF9\u540E\u786E\u8BA4"),
         link: { kind: "meeting", id: m.id }
       }], c.now);
       this.changed("meeting", m.id);
@@ -16036,7 +16156,7 @@ var MeetingMgmtService = class {
       this.notify(m.attendeeIds.map((to) => ({
         to,
         type: "minutes_final",
-        title: (0, import_i18n16.t)("\u6B63\u5F0F\u7EAA\u8981\uFF1A{p0}", { p0: m.title }),
+        title: (0, import_i18n17.t)("\u6B63\u5F0F\u7EAA\u8981\uFF1A{p0}", { p0: m.title }),
         summary: cardSummary.minutes(m.summaryLines) || m.title,
         link: { kind: "meeting", id: m.id }
       })), c.now);
@@ -16046,7 +16166,7 @@ var MeetingMgmtService = class {
     "meeting.decide": async (c, p) => {
       const me = this.me(c);
       const id = String(p.id || "");
-      if (this.planJobs.has(id)) throw new Error((0, import_i18n16.t)("\u6267\u884C\u65B9\u6848\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
+      if (this.planJobs.has(id)) throw new Error((0, import_i18n17.t)("\u6267\u884C\u65B9\u6848\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
       const decision = p.decision === "generate" ? "generate" : p.decision === "none" ? "none" : p.decision;
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, id);
@@ -16098,8 +16218,8 @@ var MeetingMgmtService = class {
       const s = this.s();
       const raw = Array.isArray(p.ownerIds) ? p.ownerIds : [p.ownerId];
       const ids = [...new Set(raw.map((x) => str2(x)).filter(Boolean))];
-      if (!ids.length) throw new Error((0, import_i18n16.t)("\u8BF7\u81F3\u5C11\u9009\u4E00\u4F4D\u4EFB\u52A1\u8D1F\u8D23\u4EBA"));
-      const owners = ids.map((id) => requireActivePerson(s.org, id, (0, import_i18n16.t)("\u4EFB\u52A1\u8D1F\u8D23\u4EBA")).id);
+      if (!ids.length) throw new Error((0, import_i18n17.t)("\u8BF7\u81F3\u5C11\u9009\u4E00\u4F4D\u4EFB\u52A1\u8D1F\u8D23\u4EBA"));
+      const owners = ids.map((id) => requireActivePerson(s.org, id, (0, import_i18n17.t)("\u4EFB\u52A1\u8D1F\u8D23\u4EBA")).id);
       let before = [];
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
@@ -16114,7 +16234,7 @@ var MeetingMgmtService = class {
       this.notify(added.map((to) => ({
         to,
         type: "plan_confirm",
-        title: (0, import_i18n16.t)("\u6267\u884C\u65B9\u6848\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: m.title }),
+        title: (0, import_i18n17.t)("\u6267\u884C\u65B9\u6848\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: m.title }),
         summary: cardSummary.plan(m.plan?.items || []),
         link: { kind: "meeting_plan", id: m.id }
       })), c.now);
@@ -16147,7 +16267,7 @@ var MeetingMgmtService = class {
       this.notify(r.tasks.map((t) => ({
         to: t.assigneeId,
         type: "task_new",
-        title: (0, import_i18n16.t)("\u65B0\u4EFB\u52A1\u5F85\u63A5\u6536\uFF1A{p0}", { p0: t.title }),
+        title: (0, import_i18n17.t)("\u65B0\u4EFB\u52A1\u5F85\u63A5\u6536\uFF1A{p0}", { p0: t.title }),
         summary: cardSummary.task(t),
         link: { kind: "task", id: t.id }
       })), c.now);
@@ -16223,11 +16343,11 @@ var MeetingMgmtService = class {
       });
       const actor = this.me(c).id;
       const note = String(p.note ?? "").trim();
-      const summary = note ? (0, import_i18n16.t)("{p0}\u66F4\u65B0\u5230 {p1}%\uFF1A{p2}", { p0: this.nameOf(actor), p1: t.percent, p2: note }) : (0, import_i18n16.t)("{p0}\u66F4\u65B0\u5230 {p1}%", { p0: this.nameOf(actor), p1: t.percent });
+      const summary = note ? (0, import_i18n17.t)("{p0}\u66F4\u65B0\u5230 {p1}%\uFF1A{p2}", { p0: this.nameOf(actor), p1: t.percent, p2: note }) : (0, import_i18n17.t)("{p0}\u66F4\u65B0\u5230 {p1}%", { p0: this.nameOf(actor), p1: t.percent });
       this.notify(taskOwners(t).filter((to) => to !== actor).map((to) => ({
         to,
         type: "task_progress",
-        title: (0, import_i18n16.t)("\u4EFB\u52A1\u8FDB\u5EA6\u66F4\u65B0\uFF1A{p0}", { p0: t.title }),
+        title: (0, import_i18n17.t)("\u4EFB\u52A1\u8FDB\u5EA6\u66F4\u65B0\uFF1A{p0}", { p0: t.title }),
         summary,
         link: { kind: "task", id: t.id }
       })), c.now);
@@ -16240,8 +16360,8 @@ var MeetingMgmtService = class {
       this.notify(taskOwners(t).map((to) => ({
         to,
         type: "task_done",
-        title: (0, import_i18n16.t)("\u4EFB\u52A1\u5DF2\u5B8C\u6210\uFF1A{p0}", { p0: t.title }),
-        summary: (0, import_i18n16.t)("{p0}\u5DF2\u6807\u8BB0\u5B8C\u6210", { p0: this.nameOf(t.assigneeId) }),
+        title: (0, import_i18n17.t)("\u4EFB\u52A1\u5DF2\u5B8C\u6210\uFF1A{p0}", { p0: t.title }),
+        summary: (0, import_i18n17.t)("{p0}\u5DF2\u6807\u8BB0\u5B8C\u6210", { p0: this.nameOf(t.assigneeId) }),
         link: { kind: "task", id: t.id }
       })), c.now);
       return t;
@@ -16254,8 +16374,8 @@ var MeetingMgmtService = class {
       this.notify(taskOwners(t).map((to) => ({
         to,
         type: "objection_review",
-        title: o.kind === "change" ? (0, import_i18n16.t)("\u53D8\u66F4\u7533\u8BF7\u5F85\u590D\u6838\uFF1A{p0}", { p0: t.title }) : (0, import_i18n16.t)("\u5F02\u8BAE\u5F85\u590D\u6838\uFF1A{p0}", { p0: t.title }),
-        summary: (0, import_i18n16.t)("{p0}\uFF1A{p1}", { p0: this.nameOf(o.raisedBy), p1: o.reason }),
+        title: o.kind === "change" ? (0, import_i18n17.t)("\u53D8\u66F4\u7533\u8BF7\u5F85\u590D\u6838\uFF1A{p0}", { p0: t.title }) : (0, import_i18n17.t)("\u5F02\u8BAE\u5F85\u590D\u6838\uFF1A{p0}", { p0: t.title }),
+        summary: (0, import_i18n17.t)("{p0}\uFF1A{p1}", { p0: this.nameOf(o.raisedBy), p1: o.reason }),
         link: { kind: "task", id: t.id }
       })), c.now);
       return t;
@@ -16267,9 +16387,9 @@ var MeetingMgmtService = class {
         result = reviewObjection(x, me, decision, String(p.note ?? ""), p.changes, c.now);
       });
       if (result === "adopted") {
-        this.notify([{ to: t.assigneeId, type: "plan_adjusted", title: (0, import_i18n16.t)("\u8C03\u6574\u540E\u65B9\u6848\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: t.title }), summary: cardSummary.task(t), link: { kind: "task", id: t.id } }], c.now);
+        this.notify([{ to: t.assigneeId, type: "plan_adjusted", title: (0, import_i18n17.t)("\u8C03\u6574\u540E\u65B9\u6848\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: t.title }), summary: cardSummary.task(t), link: { kind: "task", id: t.id } }], c.now);
       } else if (result === "cancelled") {
-        this.notify([{ to: t.assigneeId, type: "arbitration_result", title: (0, import_i18n16.t)("\u4EFB\u52A1\u5DF2\u53D6\u6D88\uFF1A{p0}", { p0: t.title }), summary: str2(p.note, 200) || (0, import_i18n16.t)("\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u91C7\u7EB3\u4E86\u5F02\u8BAE\u5E76\u5220\u9664\u4E86\u8BE5\u4EFB\u52A1"), link: { kind: "task", id: t.id } }], c.now);
+        this.notify([{ to: t.assigneeId, type: "arbitration_result", title: (0, import_i18n17.t)("\u4EFB\u52A1\u5DF2\u53D6\u6D88\uFF1A{p0}", { p0: t.title }), summary: str2(p.note, 200) || (0, import_i18n17.t)("\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u91C7\u7EB3\u4E86\u5F02\u8BAE\u5E76\u5220\u9664\u4E86\u8BE5\u4EFB\u52A1"), link: { kind: "task", id: t.id } }], c.now);
       }
       return t;
     },
@@ -16284,8 +16404,8 @@ var MeetingMgmtService = class {
         this.notify([{
           to: project.ownerId,
           type: "arbitration",
-          title: (0, import_i18n16.t)("\u5F02\u8BAE\u5F85\u88C1\u51B3\uFF1A{p0}", { p0: t.title }),
-          summary: t.objection?.suggestedDue ? (0, import_i18n16.t)("{p0}\u4E0E{p1}\u5BF9\u622A\u6B62\u65E5\u6709\u5206\u6B67\uFF08{p2} / {p3}\uFF09", { p0: this.nameOf(t.assigneeId), p1: this.namesOf(taskOwners(t)), p2: t.due, p3: t.objection.suggestedDue }) : (0, import_i18n16.t)("{p0}\u4E0E{p1}\u5BF9\u4EFB\u52A1\u6709\u5206\u6B67\uFF0C\u8BF7\u88C1\u51B3", { p0: this.nameOf(t.assigneeId), p1: this.namesOf(taskOwners(t)) }),
+          title: (0, import_i18n17.t)("\u5F02\u8BAE\u5F85\u88C1\u51B3\uFF1A{p0}", { p0: t.title }),
+          summary: t.objection?.suggestedDue ? (0, import_i18n17.t)("{p0}\u4E0E{p1}\u5BF9\u622A\u6B62\u65E5\u6709\u5206\u6B67\uFF08{p2} / {p3}\uFF09", { p0: this.nameOf(t.assigneeId), p1: this.namesOf(taskOwners(t)), p2: t.due, p3: t.objection.suggestedDue }) : (0, import_i18n17.t)("{p0}\u4E0E{p1}\u5BF9\u4EFB\u52A1\u6709\u5206\u6B67\uFF0C\u8BF7\u88C1\u51B3", { p0: this.nameOf(t.assigneeId), p1: this.namesOf(taskOwners(t)) }),
           link: { kind: "task", id: t.id }
         }], c.now);
       }
@@ -16297,11 +16417,11 @@ var MeetingMgmtService = class {
       const t = this.taskAction(c, p.id, (x, me, pj) => {
         result = arbitrateObjection(x, me, pj.ownerId, decision, String(p.note ?? ""), p.changes, c.now);
       });
-      const summary = result === "cancelled" ? (0, import_i18n16.t)("\u88C1\u51B3\uFF1A\u5220\u9664\u8BE5\u4EFB\u52A1") : result === "adjusted" ? (0, import_i18n16.t)("\u88C1\u51B3\uFF1A\u6309\u5F02\u8BAE\u8C03\u6574\uFF08\u622A\u6B62 {p0}\uFF09", { p0: t.due }) : (0, import_i18n16.t)("\u88C1\u51B3\uFF1A\u7EF4\u6301\u539F\u65B9\u6848\uFF08\u622A\u6B62 {p0}\uFF09", { p0: t.due });
+      const summary = result === "cancelled" ? (0, import_i18n17.t)("\u88C1\u51B3\uFF1A\u5220\u9664\u8BE5\u4EFB\u52A1") : result === "adjusted" ? (0, import_i18n17.t)("\u88C1\u51B3\uFF1A\u6309\u5F02\u8BAE\u8C03\u6574\uFF08\u622A\u6B62 {p0}\uFF09", { p0: t.due }) : (0, import_i18n17.t)("\u88C1\u51B3\uFF1A\u7EF4\u6301\u539F\u65B9\u6848\uFF08\u622A\u6B62 {p0}\uFF09", { p0: t.due });
       this.notify([.../* @__PURE__ */ new Set([...taskOwners(t), t.assigneeId])].map((to) => ({
         to,
         type: "arbitration_result",
-        title: (0, import_i18n16.t)("\u88C1\u51B3\u7ED3\u679C\uFF1A{p0}", { p0: t.title }),
+        title: (0, import_i18n17.t)("\u88C1\u51B3\u7ED3\u679C\uFF1A{p0}", { p0: t.title }),
         summary,
         link: { kind: "task", id: t.id }
       })), c.now);
@@ -16309,7 +16429,7 @@ var MeetingMgmtService = class {
     },
     // ── 组织与设置 ──
     "org.sync": async (c, p) => {
-      const me = this.requireAdmin(c, (0, import_i18n16.t)("\u540C\u6B65\u901A\u8BAF\u5F55"));
+      const me = this.requireAdmin(c, (0, import_i18n17.t)("\u540C\u6B65\u901A\u8BAF\u5F55"));
       const prev = this.s().org;
       const client = p.source === "demo" ? null : this.wecomClient();
       let next;
@@ -16319,7 +16439,7 @@ var MeetingMgmtService = class {
         try {
           next = await client.fetchOrg();
         } catch (e) {
-          const result2 = { at: this.nowFn(), by: me.id, source, added: [], changed: [], left: [], error: e?.message || (0, import_i18n16.t)("\u540C\u6B65\u5931\u8D25") };
+          const result2 = { at: this.nowFn(), by: me.id, source, added: [], changed: [], left: [], error: e?.message || (0, import_i18n17.t)("\u540C\u6B65\u5931\u8D25") };
           this.store.update((st) => {
             st.org.lastSync = result2;
           });
@@ -16336,12 +16456,12 @@ var MeetingMgmtService = class {
     },
     /** 导入通讯录表格（企微后台「通讯录 → 导出成员」，或自己整理的）：没有自建应用、读不了通讯录接口时用 */
     "org.import": (c, p) => {
-      const me = this.requireAdmin(c, (0, import_i18n16.t)("\u5BFC\u5165\u901A\u8BAF\u5F55"));
+      const me = this.requireAdmin(c, (0, import_i18n17.t)("\u5BFC\u5165\u901A\u8BAF\u5F55"));
       const path = String(p.path ?? "");
-      if (!path || !(0, import_node_fs4.existsSync)(path) || !(0, import_node_fs4.statSync)(path).isFile()) throw new Error((0, import_i18n16.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
+      if (!path || !(0, import_node_fs4.existsSync)(path) || !(0, import_node_fs4.statSync)(path).isFile()) throw new Error((0, import_i18n17.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
       const wb = (0, import_spreadsheetRead.openSpreadsheetFile)(path);
       const ws = wb.Sheets[wb.SheetNames[0] || ""];
-      if (!ws) throw new Error((0, import_i18n16.t)("\u8868\u683C\u662F\u7A7A\u7684"));
+      if (!ws) throw new Error((0, import_i18n17.t)("\u8868\u683C\u662F\u7A7A\u7684"));
       const parsed = parseOrgTable((0, import_spreadsheetRead.readWorksheetData)(ws, { raw: false, defval: "" }).rows);
       const diff = this.ext.diffOrg(this.s().org, parsed);
       const result = { at: this.nowFn(), by: me.id, source: "import", ...diff, ...parsed.warnings.length ? { warnings: parsed.warnings } : {} };
@@ -16350,15 +16470,15 @@ var MeetingMgmtService = class {
     },
     /** 给某人填群里 @ 用的手机号 / 企微账号（管理员）；空串 = 清掉 */
     "org.person.contact": (c, p) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u4FEE\u6539\u4EBA\u5458\u7684\u624B\u673A\u53F7\u548C\u4F01\u5FAE\u8D26\u53F7"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u4FEE\u6539\u4EBA\u5458\u7684\u624B\u673A\u53F7\u548C\u4F01\u5FAE\u8D26\u53F7"));
       const personId = str2(p.personId);
-      requireActivePerson(this.s().org, personId, (0, import_i18n16.t)("\u4EBA\u5458"));
+      requireActivePerson(this.s().org, personId, (0, import_i18n17.t)("\u4EBA\u5458"));
       const mobileRaw = String(p.mobile ?? "").trim();
       const uidRaw = String(p.wecomUserId ?? "").trim();
       const mobile = normalizeMobile(mobileRaw);
       const uid = normalizeWecomUserId(uidRaw);
-      if (mobileRaw && !mobile) throw new Error((0, import_i18n16.t)("\u624B\u673A\u53F7\u683C\u5F0F\u4E0D\u5BF9"));
-      if (uidRaw && !uid) throw new Error((0, import_i18n16.t)("\u4F01\u5FAE\u8D26\u53F7\u683C\u5F0F\u4E0D\u5BF9\uFF1A\u53EA\u80FD\u6709\u5B57\u6BCD\u3001\u6570\u5B57\u548C\u4E0B\u5212\u7EBF\u3001\u70B9\u3001\u77ED\u6A2A\u7EBF"));
+      if (mobileRaw && !mobile) throw new Error((0, import_i18n17.t)("\u624B\u673A\u53F7\u683C\u5F0F\u4E0D\u5BF9"));
+      if (uidRaw && !uid) throw new Error((0, import_i18n17.t)("\u4F01\u5FAE\u8D26\u53F7\u683C\u5F0F\u4E0D\u5BF9\uFF1A\u53EA\u80FD\u6709\u5B57\u6BCD\u3001\u6570\u5B57\u548C\u4E0B\u5212\u7EBF\u3001\u70B9\u3001\u77ED\u6A2A\u7EBF"));
       const person = this.store.update((st) => {
         const x = st.org.people.find((y) => y.id === personId);
         if (p.mobile !== void 0) {
@@ -16381,7 +16501,7 @@ var MeetingMgmtService = class {
     },
     "settings.get": () => this.s().settings,
     "settings.save": (c, p) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u4FEE\u6539\u7CFB\u7EDF\u8BBE\u7F6E"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u4FEE\u6539\u7CFB\u7EDF\u8BBE\u7F6E"));
       const patch = p.patch && typeof p.patch === "object" ? p.patch : {};
       const settings = this.store.update((st) => {
         applySettingsPatch(st, patch);
@@ -16391,15 +16511,15 @@ var MeetingMgmtService = class {
       return settings;
     },
     "wecom.save": (c, p) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1"));
       const corpId = str2(p.corpId, 100);
       const agentId = str2(p.agentId, 50);
       const secret = String(p.secret ?? "").trim();
       const hasCardUrl = p.cardBaseUrl !== void 0;
       const cardBaseUrl = hasCardUrl ? str2(p.cardBaseUrl, 500) : "";
-      if (cardBaseUrl && !/^https?:\/\/[^\s]+$/i.test(cardBaseUrl)) throw new Error((0, import_i18n16.t)("\u5361\u7247\u5730\u5740\u8BF7\u586B\u5199 http:// \u6216 https:// \u5F00\u5934\u7684\u7F51\u5740"));
+      if (cardBaseUrl && !/^https?:\/\/[^\s]+$/i.test(cardBaseUrl)) throw new Error((0, import_i18n17.t)("\u5361\u7247\u5730\u5740\u8BF7\u586B\u5199 http:// \u6216 https:// \u5F00\u5934\u7684\u7F51\u5740"));
       if (secret) {
-        if (!this.ext.seal.can()) throw new Error((0, import_i18n16.t)("\u672C\u673A\u65E0\u6CD5\u5B89\u5168\u4FDD\u5B58\u4F01\u5FAE Secret\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09"));
+        if (!this.ext.seal.can()) throw new Error((0, import_i18n17.t)("\u672C\u673A\u65E0\u6CD5\u5B89\u5168\u4FDD\u5B58\u4F01\u5FAE Secret\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09"));
         this.store.writeSecret(this.ext.seal.seal(secret));
       }
       const clear = !corpId && !agentId;
@@ -16421,7 +16541,7 @@ var MeetingMgmtService = class {
     },
     /** 群机器人：p.url 为空 = 移除；只认 qyapi.weixin.qq.com 的 webhook 地址（或只贴 key） */
     "wecom.webhook.save": (c, p) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u914D\u7F6E\u4F01\u5FAE\u7FA4\u673A\u5668\u4EBA"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u914D\u7F6E\u4F01\u5FAE\u7FA4\u673A\u5668\u4EBA"));
       const raw = String(p.url ?? "").trim();
       if (!raw) {
         this.store.writeWebhook(null);
@@ -16434,8 +16554,8 @@ var MeetingMgmtService = class {
         return wecom2;
       }
       const url = normalizeWebhookUrl(raw);
-      if (!url) throw new Error((0, import_i18n16.t)("\u4E0D\u662F\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA\u7684\u5730\u5740\uFF1A\u5E94\u5F62\u5982 https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=\u2026"));
-      if (!this.ext.seal.can()) throw new Error((0, import_i18n16.t)("\u672C\u673A\u65E0\u6CD5\u5B89\u5168\u4FDD\u5B58\u7FA4\u673A\u5668\u4EBA\u5730\u5740\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09"));
+      if (!url) throw new Error((0, import_i18n17.t)("\u4E0D\u662F\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA\u7684\u5730\u5740\uFF1A\u5E94\u5F62\u5982 https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=\u2026"));
+      if (!this.ext.seal.can()) throw new Error((0, import_i18n17.t)("\u672C\u673A\u65E0\u6CD5\u5B89\u5168\u4FDD\u5B58\u7FA4\u673A\u5668\u4EBA\u5730\u5740\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09"));
       this.store.writeWebhook(this.ext.seal.seal(url));
       const wecom = this.store.update((st) => {
         st.settings.wecom.hasWebhook = true;
@@ -16446,16 +16566,16 @@ var MeetingMgmtService = class {
       return wecom;
     },
     "wecom.webhook.test": async (c) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u6D4B\u8BD5\u4F01\u5FAE\u7FA4\u673A\u5668\u4EBA"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u6D4B\u8BD5\u4F01\u5FAE\u7FA4\u673A\u5668\u4EBA"));
       const url = this.webhookUrl();
-      if (!url) throw new Error((0, import_i18n16.t)("\u8BF7\u5148\u586B\u5199\u7FA4\u673A\u5668\u4EBA\u7684 Webhook \u5730\u5740"));
+      if (!url) throw new Error((0, import_i18n17.t)("\u8BF7\u5148\u586B\u5199\u7FA4\u673A\u5668\u4EBA\u7684 Webhook \u5730\u5740"));
       return this.ext.createWebhook(url).test();
     },
     // ── 会议转写方式：本机模型（推荐，录音不出电脑）/ App 的 AI 服务 / 自己填的在线语音识别接口 ──
     "asr.mode.save": (c, p) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u4FEE\u6539\u4F1A\u8BAE\u8F6C\u5199\u65B9\u5F0F"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u4FEE\u6539\u4F1A\u8BAE\u8F6C\u5199\u65B9\u5F0F"));
       const mode = p.mode === "cloud" ? "cloud" : p.mode === "agent" ? "agent" : "local";
-      if (mode === "cloud" && !this.cloudAsrConfig()) throw new Error((0, import_i18n16.t)("\u5728\u7EBF\u63A5\u53E3\u8FD8\u6CA1\u586B\u5B8C\u6574\uFF08\u5730\u5740\u3001\u6A21\u578B\u3001API Key\uFF09\uFF0C\u8BF7\u5148\u4FDD\u5B58\u5728\u7EBF\u63A5\u53E3"));
+      if (mode === "cloud" && !this.cloudAsrConfig()) throw new Error((0, import_i18n17.t)("\u5728\u7EBF\u63A5\u53E3\u8FD8\u6CA1\u586B\u5B8C\u6574\uFF08\u5730\u5740\u3001\u6A21\u578B\u3001API Key\uFF09\uFF0C\u8BF7\u5148\u4FDD\u5B58\u5728\u7EBF\u63A5\u53E3"));
       const localModel = ["firered", "sensevoice", "whisper"].includes(p.localModel) ? p.localModel : "auto";
       this.store.update((st) => {
         st.settings.ai.asr = mode;
@@ -16465,7 +16585,7 @@ var MeetingMgmtService = class {
       return this.asrSettingsView();
     },
     "asr.cloud.save": (c, p) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u914D\u7F6E\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B\u63A5\u53E3"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u914D\u7F6E\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B\u63A5\u53E3"));
       if (p.clear === true) {
         this.store.writeCloudAsrKey(null);
         this.store.update((st) => {
@@ -16477,16 +16597,16 @@ var MeetingMgmtService = class {
       }
       const provider = cloudAsrPreset(str2(p.provider)).id;
       const baseUrl = normalizeBaseUrl(str2(p.baseUrl, 500) || cloudAsrPreset(provider).baseUrl);
-      if (!baseUrl) throw new Error((0, import_i18n16.t)("\u5728\u7EBF\u63A5\u53E3\u5730\u5740\u4E0D\u5BF9\uFF0C\u8BF7\u586B http:// \u6216 https:// \u5F00\u5934\u7684\u5730\u5740"));
+      if (!baseUrl) throw new Error((0, import_i18n17.t)("\u5728\u7EBF\u63A5\u53E3\u5730\u5740\u4E0D\u5BF9\uFF0C\u8BF7\u586B http:// \u6216 https:// \u5F00\u5934\u7684\u5730\u5740"));
       const model = str2(p.model, 200);
-      if (!model) throw new Error((0, import_i18n16.t)("\u8BF7\u586B\u5199\u5728\u7EBF\u63A5\u53E3\u7684\u6A21\u578B\u540D"));
+      if (!model) throw new Error((0, import_i18n17.t)("\u8BF7\u586B\u5199\u5728\u7EBF\u63A5\u53E3\u7684\u6A21\u578B\u540D"));
       const apiKey = str2(p.apiKey, 500);
       if (apiKey) {
-        if (!this.ext.seal.can()) throw new Error((0, import_i18n16.t)("\u8FD9\u53F0\u7535\u8111\u7684\u7CFB\u7EDF\u52A0\u5BC6\u5B58\u50A8\u4E0D\u53EF\u7528\uFF0CAPI Key \u6CA1\u6CD5\u5B89\u5168\u4FDD\u5B58"));
+        if (!this.ext.seal.can()) throw new Error((0, import_i18n17.t)("\u8FD9\u53F0\u7535\u8111\u7684\u7CFB\u7EDF\u52A0\u5BC6\u5B58\u50A8\u4E0D\u53EF\u7528\uFF0CAPI Key \u6CA1\u6CD5\u5B89\u5168\u4FDD\u5B58"));
         this.store.writeCloudAsrKey(this.ext.seal.seal(apiKey));
       }
       const hasKey = !!this.store.readCloudAsrKey();
-      if (!hasKey) throw new Error((0, import_i18n16.t)("\u8BF7\u586B\u5199\u5728\u7EBF\u63A5\u53E3\u7684 API Key"));
+      if (!hasKey) throw new Error((0, import_i18n17.t)("\u8BF7\u586B\u5199\u5728\u7EBF\u63A5\u53E3\u7684 API Key"));
       this.store.update((st) => {
         st.settings.ai.cloudAsr = { provider, baseUrl, model, hasKey };
       });
@@ -16495,7 +16615,7 @@ var MeetingMgmtService = class {
     },
     /** 用 1 秒静音试一下地址 / Key / 模型对不对（没填的项用已保存的） */
     "asr.cloud.test": async (c, p) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u6D4B\u8BD5\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B\u63A5\u53E3"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u6D4B\u8BD5\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B\u63A5\u53E3"));
       const saved = this.cloudAsrConfig();
       const provider = cloudAsrPreset(str2(p.provider) || saved?.provider).id;
       const cfg = {
@@ -16506,33 +16626,33 @@ var MeetingMgmtService = class {
       };
       const t0 = Date.now();
       const r = await this.ext.cloudTranscribe(cfg, silenceWav(1.2));
-      return r.ok ? { ok: true, ms: Date.now() - t0 } : { ok: false, error: r.error || (0, import_i18n16.t)("\u8FDE\u63A5\u5931\u8D25") };
+      return r.ok ? { ok: true, ms: Date.now() - t0 } : { ok: false, error: r.error || (0, import_i18n17.t)("\u8FDE\u63A5\u5931\u8D25") };
     },
     "asr.cloud.reveal": (c) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u67E5\u770B\u5728\u7EBF\u63A5\u53E3 API Key"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u67E5\u770B\u5728\u7EBF\u63A5\u53E3 API Key"));
       const sealed = this.store.readCloudAsrKey();
       if (!sealed) return { apiKey: "" };
       try {
         return { apiKey: this.ext.seal.unseal(sealed) || "" };
       } catch {
-        throw new Error((0, import_i18n16.t)("\u672C\u673A\u8BFB\u4E0D\u51FA\u5DF2\u4FDD\u5B58\u7684 API Key\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199"));
+        throw new Error((0, import_i18n17.t)("\u672C\u673A\u8BFB\u4E0D\u51FA\u5DF2\u4FDD\u5B58\u7684 API Key\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199"));
       }
     },
     /** 管理员在本机查看已保存的企微 Secret（只在电脑端；手机页调不了） */
     "wecom.secret.reveal": (c) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u67E5\u770B\u4F01\u5FAE Secret"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u67E5\u770B\u4F01\u5FAE Secret"));
       const sealed = this.store.readSecret();
       if (!sealed) return { secret: "" };
       try {
         return { secret: this.ext.seal.unseal(sealed) || "" };
       } catch {
-        throw new Error((0, import_i18n16.t)("\u672C\u673A\u8BFB\u4E0D\u51FA\u5DF2\u4FDD\u5B58\u7684 Secret\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199"));
+        throw new Error((0, import_i18n17.t)("\u672C\u673A\u8BFB\u4E0D\u51FA\u5DF2\u4FDD\u5B58\u7684 Secret\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199"));
       }
     },
     "wecom.test": async (c) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u6D4B\u8BD5\u4F01\u4E1A\u5FAE\u4FE1\u8FDE\u63A5"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u6D4B\u8BD5\u4F01\u4E1A\u5FAE\u4FE1\u8FDE\u63A5"));
       const client = this.wecomClient();
-      if (!client) throw new Error((0, import_i18n16.t)("\u8BF7\u5148\u586B\u5199\u4F01\u4E1A\u5FAE\u4FE1\u7684 CorpID\u3001AgentID \u548C Secret"));
+      if (!client) throw new Error((0, import_i18n17.t)("\u8BF7\u5148\u586B\u5199\u4F01\u4E1A\u5FAE\u4FE1\u7684 CorpID\u3001AgentID \u548C Secret"));
       return client.test();
     },
     // ── 声纹 ──
@@ -16545,7 +16665,7 @@ var MeetingMgmtService = class {
       }
       const s = this.s();
       const people = this.isAdmin(me.id) ? [...s.org.people.filter((x) => !x.left), ...s.org.people.filter((x) => x.left && s.voiceprints.some((v) => v.personId === x.id))] : [me];
-      const nameOf = (id) => id ? s.org.people.find((x) => x.id === id)?.name || (0, import_i18n16.t)("\u672A\u77E5\u4EBA\u5458") : "";
+      const nameOf = (id) => id ? s.org.people.find((x) => x.id === id)?.name || (0, import_i18n17.t)("\u672A\u77E5\u4EBA\u5458") : "";
       return people.map((person) => {
         const v = s.voiceprints.find((x) => x.personId === person.id);
         return {
@@ -16576,21 +16696,21 @@ var MeetingMgmtService = class {
     "voiceprint.enroll": async (c, p) => {
       const me = this.me(c);
       const personId = str2(p.personId) || me.id;
-      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n16.t)("\u53EA\u80FD\u91C7\u96C6\u672C\u4EBA\u7684\u58F0\u7EB9"));
-      requireActivePerson(this.s().org, personId, (0, import_i18n16.t)("\u4EBA\u5458"));
-      if (p.consent !== true) throw new Error((0, import_i18n16.t)("\u91C7\u96C6\u58F0\u7EB9\u9700\u8981\u672C\u4EBA\u6388\u6743\u540C\u610F"));
+      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n17.t)("\u53EA\u80FD\u91C7\u96C6\u672C\u4EBA\u7684\u58F0\u7EB9"));
+      requireActivePerson(this.s().org, personId, (0, import_i18n17.t)("\u4EBA\u5458"));
+      if (p.consent !== true) throw new Error((0, import_i18n17.t)("\u91C7\u96C6\u58F0\u7EB9\u9700\u8981\u672C\u4EBA\u6388\u6743\u540C\u610F"));
       const path = String(p.path ?? "");
-      if (!path || !(0, import_node_fs4.existsSync)(path) || !(0, import_node_fs4.statSync)(path).isFile()) throw new Error((0, import_i18n16.t)("\u5F55\u97F3\u6587\u4EF6\u4E0D\u5B58\u5728"));
+      if (!path || !(0, import_node_fs4.existsSync)(path) || !(0, import_node_fs4.statSync)(path).isFile()) throw new Error((0, import_i18n17.t)("\u5F55\u97F3\u6587\u4EF6\u4E0D\u5B58\u5728"));
       const fromUpload = MeetingMgmtStore.isInside(this.store.uploadsDir(), path);
-      if (c.origin === "mobile" && !fromUpload) throw new Error((0, import_i18n16.t)("\u5F55\u97F3\u6587\u4EF6\u4E0D\u5728\u4E0A\u4F20\u76EE\u5F55\u91CC"));
+      if (c.origin === "mobile" && !fromUpload) throw new Error((0, import_i18n17.t)("\u5F55\u97F3\u6587\u4EF6\u4E0D\u5728\u4E0A\u4F20\u76EE\u5F55\u91CC"));
       try {
         const r = await this.ext.enrollVoiceprint(path);
-        if (!r.ok) throw new Error(r.reason || (0, import_i18n16.t)("\u5F55\u97F3\u8D28\u91CF\u4E0D\u5408\u683C\uFF0C\u8BF7\u91CD\u5F55"));
+        if (!r.ok) throw new Error(r.reason || (0, import_i18n17.t)("\u5F55\u97F3\u8D28\u91CF\u4E0D\u5408\u683C\uFF0C\u8BF7\u91CD\u5F55"));
         const now = this.nowFn();
         this.store.update((st) => {
           const clash = enrollConflict({ vector: r.vector, vector2: r.vector2 }, st.voiceprints.filter((v) => v.personId !== personId));
           if (clash) {
-            throw new Error((0, import_i18n16.t)("\u8FD9\u6BB5\u5F55\u97F3\u548C{p0}\u5DF2\u6709\u7684\u58F0\u7EB9\u51E0\u4E4E\u4E00\u6837\uFF08\u76F8\u4F3C\u5EA6 {p1}\uFF09\uFF0C\u5F88\u53EF\u80FD\u5F55\u6210\u4E86\u522B\u4EBA\u7684\u58F0\u97F3\u3002\u8BF7\u786E\u8BA4\u662F{p2}\u672C\u4EBA\u5728\u8BF4\u8BDD\u540E\u91CD\u5F55", {
+            throw new Error((0, import_i18n17.t)("\u8FD9\u6BB5\u5F55\u97F3\u548C{p0}\u5DF2\u6709\u7684\u58F0\u7EB9\u51E0\u4E4E\u4E00\u6837\uFF08\u76F8\u4F3C\u5EA6 {p1}\uFF09\uFF0C\u5F88\u53EF\u80FD\u5F55\u6210\u4E86\u522B\u4EBA\u7684\u58F0\u97F3\u3002\u8BF7\u786E\u8BA4\u662F{p2}\u672C\u4EBA\u5728\u8BF4\u8BDD\u540E\u91CD\u5F55", {
               p0: personName(st.org, clash.personId),
               p1: clash.score.toFixed(2),
               p2: personName(st.org, personId)
@@ -16628,7 +16748,7 @@ var MeetingMgmtService = class {
     /** 电脑上现场录的声纹（配置引导 / 声纹库里「现场录音」）：录音数据落到上传目录，提完声纹即删 */
     "voiceprint.enrollData": async (c, p) => {
       const data = String(p.data ?? "");
-      if (!data || data.length > 8 * 1024 * 1024) throw new Error((0, import_i18n16.t)("\u5F55\u97F3\u6570\u636E\u65E0\u6548\uFF0C\u8BF7\u91CD\u5F55"));
+      if (!data || data.length > 8 * 1024 * 1024) throw new Error((0, import_i18n17.t)("\u5F55\u97F3\u6570\u636E\u65E0\u6548\uFF0C\u8BF7\u91CD\u5F55"));
       const ext = /^(webm|ogg|wav|m4a|mp4)$/.test(String(p.ext ?? "")) ? String(p.ext) : "webm";
       const path = (0, import_node_path4.join)(this.store.uploadsDir(), `pc-voice-${(0, import_node_crypto6.randomBytes)(6).toString("hex")}.${ext}`);
       (0, import_node_fs4.writeFileSync)(path, Buffer.from(data, "base64"));
@@ -16644,7 +16764,7 @@ var MeetingMgmtService = class {
     "voiceprint.delete": (c, p) => {
       const me = this.me(c);
       const personId = str2(p.personId) || me.id;
-      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n16.t)("\u53EA\u80FD\u64A4\u56DE\u672C\u4EBA\u7684\u58F0\u7EB9\u6388\u6743"));
+      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n17.t)("\u53EA\u80FD\u64A4\u56DE\u672C\u4EBA\u7684\u58F0\u7EB9\u6388\u6743"));
       this.store.update((st) => {
         st.voiceprints = st.voiceprints.filter((v) => v.personId !== personId);
       });
@@ -16653,7 +16773,7 @@ var MeetingMgmtService = class {
     },
     "voiceprint.link": (c) => {
       const me = this.me(c);
-      if (!this.linkBase()) throw new Error((0, import_i18n16.t)("\u8BF7\u5148\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\uFF08\u6216\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u5361\u7247\u5730\u5740\uFF09"));
+      if (!this.linkBase()) throw new Error((0, import_i18n17.t)("\u8BF7\u5148\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\uFF08\u6216\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u5361\u7247\u5730\u5740\uFF09"));
       const s = this.s();
       const people = this.isAdmin(me.id) ? s.org.people.filter((x) => !x.left) : [me];
       return {
@@ -16661,45 +16781,55 @@ var MeetingMgmtService = class {
         links: people.map((x) => ({ personId: x.id, name: x.name, deptName: deptName(s.org, x.deptId), url: this.personUrl(x.id, { page: "voiceprint" }) }))
       };
     },
-    "voiceprint.send": async (c) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u63A8\u9001\u58F0\u7EB9\u91C7\u96C6"));
+    /**
+     * 推声纹采集邀请。personIds 不传 / 空 = 发给全部还没采集的在职员工（已采集的不打扰）；
+     * 传了 = 只发给勾选的人（可以包括已采集的人：用于重录，收到的是「重新采集」邀请）。
+     * 群机器人：一条群消息 @ 这些人；自建应用：每人一张带本人令牌的卡片。
+     */
+    "voiceprint.send": async (c, p) => {
+      this.requireAdmin(c, (0, import_i18n17.t)("\u63A8\u9001\u58F0\u7EB9\u91C7\u96C6"));
       const ch = this.pushChannel();
-      if (!ch) throw new Error((0, import_i18n16.t)("\u672A\u8FDE\u63A5\u4F01\u4E1A\u5FAE\u4FE1\uFF0C\u8BF7\u5148\u5728\u8BBE\u7F6E\u91CC\u914D\u7F6E\u4F01\u5FAE\u81EA\u5EFA\u5E94\u7528\u6216\u7FA4\u673A\u5668\u4EBA"));
-      if (!this.linkBase()) throw new Error((0, import_i18n16.t)("\u8BF7\u5148\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\uFF08\u6216\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u5361\u7247\u5730\u5740\uFF09"));
+      if (!ch) throw new Error((0, import_i18n17.t)("\u672A\u8FDE\u63A5\u4F01\u4E1A\u5FAE\u4FE1\uFF0C\u8BF7\u5148\u5728\u8BBE\u7F6E\u91CC\u914D\u7F6E\u4F01\u5FAE\u81EA\u5EFA\u5E94\u7528\u6216\u7FA4\u673A\u5668\u4EBA"));
+      if (!this.linkBase()) throw new Error((0, import_i18n17.t)("\u8BF7\u5148\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\uFF08\u6216\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u5361\u7247\u5730\u5740\uFF09"));
       const s = this.s();
-      const todo = s.org.people.filter((x) => !x.left && !s.voiceprints.some((v) => v.personId === x.id));
-      if (!todo.length) return { sent: 0, failed: [], skipped: s.org.people.filter((x) => !x.left).length };
+      const picked = strArr(p.personIds).slice(0, 2e3);
+      const t = voiceprintSendTargets(s.org.people, s.voiceprints, picked);
+      if (t.mode === "missing" && !t.people.length) return { sent: 0, failed: [], skipped: s.org.people.filter((x) => !x.left).length };
+      if (!t.people.length) throw new Error((0, import_i18n17.t)("\u6240\u9009\u7684\u4EBA\u90FD\u4E0D\u5728\u7EC4\u7EC7\u91CC\u6216\u5DF2\u79BB\u804C"));
+      const todo = t.people;
       if (ch === "webhook") {
         const r = await this.ext.createWebhook(this.webhookUrl()).send(buildGroupMessage({
-          label: (0, import_i18n16.t)("\u58F0\u7EB9\u91C7\u96C6\u9080\u8BF7"),
-          title: (0, import_i18n16.t)("\u8BF7\u8FD8\u6CA1\u91C7\u96C6\u58F0\u7EB9\u7684\u540C\u4E8B\u5F55\u4E00\u6BB5 10~15 \u79D2\u7684\u58F0\u97F3"),
-          summary: (0, import_i18n16.t)("\u7528\u4E8E\u5728\u4F1A\u8BAE\u7EAA\u8981\u91CC\u81EA\u52A8\u8BC6\u522B\u4F60\u7684\u53D1\u8A00\uFF0C\u9700\u8981\u672C\u4EBA\u6388\u6743\u540C\u610F\u3002\u6CA1\u6253\u5F00\u8FC7\u4E2A\u4EBA\u4E13\u5C5E\u94FE\u63A5\u7684\u540C\u4E8B\uFF0C\u8BF7\u5148\u627E\u7BA1\u7406\u5458\u8981\u4E00\u6B21\u94FE\u63A5\u3002"),
+          label: (0, import_i18n17.t)("\u58F0\u7EB9\u91C7\u96C6\u9080\u8BF7"),
+          title: t.mode === "missing" ? (0, import_i18n17.t)("\u8BF7\u8FD8\u6CA1\u91C7\u96C6\u58F0\u7EB9\u7684\u540C\u4E8B\u5F55\u4E00\u6BB5 10~15 \u79D2\u7684\u58F0\u97F3") : t.recollect.length ? (0, import_i18n17.t)("\u8BF7\u4EE5\u4E0B\u540C\u4E8B\u5F55\uFF08\u6216\u91CD\u65B0\u5F55\uFF09\u4E00\u6BB5 10~15 \u79D2\u7684\u58F0\u97F3") : (0, import_i18n17.t)("\u8BF7\u4EE5\u4E0B\u540C\u4E8B\u5F55\u4E00\u6BB5 10~15 \u79D2\u7684\u58F0\u97F3"),
+          summary: (0, import_i18n17.t)("\u7528\u4E8E\u5728\u4F1A\u8BAE\u7EAA\u8981\u91CC\u81EA\u52A8\u8BC6\u522B\u4F60\u7684\u53D1\u8A00\uFF0C\u9700\u8981\u672C\u4EBA\u6388\u6743\u540C\u610F\u3002\u6CA1\u6253\u5F00\u8FC7\u4E2A\u4EBA\u4E13\u5C5E\u94FE\u63A5\u7684\u540C\u4E8B\uFF0C\u8BF7\u5148\u627E\u7BA1\u7406\u5458\u8981\u4E00\u6B21\u94FE\u63A5\u3002"),
           mentions: todo.map((x) => this.mentionOf(x, x.name)),
           url: buildGroupUrl(this.linkBase(), null, "voiceprint"),
-          buttonText: (0, import_i18n16.t)("\u53BB\u91C7\u96C6"),
+          buttonText: (0, import_i18n17.t)("\u53BB\u91C7\u96C6"),
           lanOnly: this.lanOnly()
         })).catch((e) => ({ ok: false, error: e?.message }));
-        return r.ok ? { sent: todo.length, failed: [], group: true } : { sent: 0, failed: todo.map((x) => ({ personId: x.id, error: r.error || (0, import_i18n16.t)("\u53D1\u9001\u5931\u8D25") })), group: true };
+        return r.ok ? { sent: todo.length, failed: [], group: true, recollect: t.recollect.length } : { sent: 0, failed: todo.map((x) => ({ personId: x.id, error: r.error || (0, import_i18n17.t)("\u53D1\u9001\u5931\u8D25") })), group: true, recollect: t.recollect.length };
       }
       const client = this.wecomClient();
-      if (!client) throw new Error((0, import_i18n16.t)("\u672A\u8FDE\u63A5\u4F01\u4E1A\u5FAE\u4FE1\uFF0C\u8BF7\u5148\u5728\u8BBE\u7F6E\u91CC\u914D\u7F6E\u4F01\u5FAE"));
+      if (!client) throw new Error((0, import_i18n17.t)("\u672A\u8FDE\u63A5\u4F01\u4E1A\u5FAE\u4FE1\uFF0C\u8BF7\u5148\u5728\u8BBE\u7F6E\u91CC\u914D\u7F6E\u4F01\u5FAE"));
       let sent = 0;
       const failed = [];
+      const again = new Set(t.recollect);
       for (const person of todo) {
+        const redo = again.has(person.id);
         const r = await client.sendCard([person.wecomUserId || person.id], {
-          title: (0, import_i18n16.t)("\u58F0\u7EB9\u91C7\u96C6\u9080\u8BF7"),
-          description: (0, import_i18n16.t)("\u4E3A\u4E86\u5728\u4F1A\u8BAE\u7EAA\u8981\u91CC\u81EA\u52A8\u8BC6\u522B\u4F60\u7684\u53D1\u8A00\uFF0C\u8BF7\u5F55 10~15 \u79D2\u58F0\u97F3\u5B8C\u6210\u58F0\u7EB9\u91C7\u96C6\uFF08\u9700\u672C\u4EBA\u6388\u6743\u540C\u610F\uFF09\u3002") + (this.lanOnly() ? `<div class="gray">${lanLinkNote()}</div>` : ""),
+          title: redo ? (0, import_i18n17.t)("\u58F0\u7EB9\u91CD\u65B0\u91C7\u96C6\u9080\u8BF7") : (0, import_i18n17.t)("\u58F0\u7EB9\u91C7\u96C6\u9080\u8BF7"),
+          description: (redo ? (0, import_i18n17.t)("\u8BF7\u91CD\u65B0\u5F55 10~15 \u79D2\u58F0\u97F3\u66F4\u65B0\u4F60\u7684\u58F0\u7EB9\uFF0C\u8BA9\u4F1A\u8BAE\u7EAA\u8981\u66F4\u51C6\u786E\u5730\u8BC6\u522B\u4F60\u7684\u53D1\u8A00\uFF08\u9700\u672C\u4EBA\u6388\u6743\u540C\u610F\uFF09\u3002") : (0, import_i18n17.t)("\u4E3A\u4E86\u5728\u4F1A\u8BAE\u7EAA\u8981\u91CC\u81EA\u52A8\u8BC6\u522B\u4F60\u7684\u53D1\u8A00\uFF0C\u8BF7\u5F55 10~15 \u79D2\u58F0\u97F3\u5B8C\u6210\u58F0\u7EB9\u91C7\u96C6\uFF08\u9700\u672C\u4EBA\u6388\u6743\u540C\u610F\uFF09\u3002")) + (this.lanOnly() ? `<div class="gray">${lanLinkNote()}</div>` : ""),
           url: this.personUrl(person.id, { page: "voiceprint" }),
-          btntxt: (0, import_i18n16.t)("\u53BB\u91C7\u96C6")
+          btntxt: (0, import_i18n17.t)("\u53BB\u91C7\u96C6")
         }).catch((e) => ({ ok: false, error: e?.message }));
         if (r.ok) sent += 1;
-        else failed.push({ personId: person.id, error: r.error || (0, import_i18n16.t)("\u53D1\u9001\u5931\u8D25") });
+        else failed.push({ personId: person.id, error: r.error || (0, import_i18n17.t)("\u53D1\u9001\u5931\u8D25") });
       }
-      return { sent, failed };
+      return { sent, failed, recollect: t.recollect.length };
     },
     // ── 手机页 ──
     "mobile.start": async (c, p) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1"));
       await this.startMobile(Number(p.port) > 0 ? Number(p.port) : void 0);
       this.store.update((st) => {
         st.mobileOn = true;
@@ -16707,7 +16837,7 @@ var MeetingMgmtService = class {
       return this.mobileStatus();
     },
     "mobile.stop": async (c) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u5173\u95ED\u624B\u673A\u9875\u670D\u52A1"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u5173\u95ED\u624B\u673A\u9875\u670D\u52A1"));
       this.store.update((st) => {
         st.mobileOn = false;
       });
@@ -16722,21 +16852,21 @@ var MeetingMgmtService = class {
     "mobile.link": (c, p) => {
       const me = this.me(c);
       const personId = str2(p.personId) || me.id;
-      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n16.t)("\u53EA\u80FD\u67E5\u770B\u672C\u4EBA\u7684\u4E13\u5C5E\u94FE\u63A5"));
-      requireActivePerson(this.s().org, personId, (0, import_i18n16.t)("\u4EBA\u5458"));
-      if (!this.linkBase()) throw new Error((0, import_i18n16.t)("\u8BF7\u5148\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\uFF08\u6216\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u5361\u7247\u5730\u5740\uFF09"));
+      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n17.t)("\u53EA\u80FD\u67E5\u770B\u672C\u4EBA\u7684\u4E13\u5C5E\u94FE\u63A5"));
+      requireActivePerson(this.s().org, personId, (0, import_i18n17.t)("\u4EBA\u5458"));
+      if (!this.linkBase()) throw new Error((0, import_i18n17.t)("\u8BF7\u5148\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\uFF08\u6216\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u5361\u7247\u5730\u5740\uFF09"));
       return { url: this.personUrl(personId, void 0, p.reset === true) };
     },
     // ── 演示数据 ──
     "demo.load": (c) => {
-      if (this.hasActiveAdmin()) this.requireAdmin(c, (0, import_i18n16.t)("\u8F7D\u5165\u6F14\u793A\u6570\u636E"));
+      if (this.hasActiveAdmin()) this.requireAdmin(c, (0, import_i18n17.t)("\u8F7D\u5165\u6F14\u793A\u6570\u636E"));
       this.abortAllJobs();
       this.loadDemo(c.now, c.actorId);
       this.changed("all");
       return { ok: true };
     },
     "demo.clear": (c) => {
-      this.requireAdmin(c, (0, import_i18n16.t)("\u6E05\u7A7A\u6F14\u793A\u6570\u636E"));
+      this.requireAdmin(c, (0, import_i18n17.t)("\u6E05\u7A7A\u6F14\u793A\u6570\u636E"));
       this.abortAllJobs();
       const ids = this.s().meetings.map((m) => m.id);
       this.store.update((st) => {
@@ -16814,7 +16944,7 @@ var MeetingMgmtService = class {
       if (this.stopped) {
         await handle.stop().catch(() => {
         });
-        throw new Error((0, import_i18n16.t)("\u5DE5\u4F5C\u53F0\u5DF2\u505C\u6B62"));
+        throw new Error((0, import_i18n17.t)("\u5DE5\u4F5C\u53F0\u5DF2\u505C\u6B62"));
       }
       this.mobile = handle;
       this.emit({ type: "mobile", running: true, url: handle.url });
@@ -16841,7 +16971,7 @@ var MeetingMgmtService = class {
     const p = st.org.people.find((x) => x.id === personId);
     if (p && !p.left) return p.id;
     if (p && (m.attendeeIds.includes(p.id) || m.speakers.some((x) => x.personId === p.id))) return p.id;
-    return requireActivePerson(st.org, personId, (0, import_i18n16.t)("\u53D1\u8A00\u4EBA")).id;
+    return requireActivePerson(st.org, personId, (0, import_i18n17.t)("\u53D1\u8A00\u4EBA")).id;
   }
   /** 这场会议的「这段不是我」都处理完了：主持人那几条通知算已处理 */
   settleDisputeNotices(st, m) {
@@ -16911,20 +17041,20 @@ var MeetingMgmtService = class {
     const m = this.findMeeting(s, id);
     const pj = this.findProject(s, m.projectId);
     assertProjectActive(pj);
-    assertHost(m, me.id, (0, import_i18n16.t)("\u4E0A\u4F20\u4F1A\u8BAE\u6587\u4EF6"));
+    assertHost(m, me.id, (0, import_i18n17.t)("\u4E0A\u4F20\u4F1A\u8BAE\u6587\u4EF6"));
     if (m.status !== "pending_upload" && m.status !== "failed") {
-      throw new Error((0, import_i18n16.t)("\u4F1A\u8BAE\u5F53\u524D\u72B6\u6001\u662F\u300C{p0}\u300D\uFF0C\u4E0D\u80FD{p1}", { p0: meetingStatusLabel(m.status), p1: (0, import_i18n16.t)("\u4E0A\u4F20\u4F1A\u8BAE\u6587\u4EF6") }));
+      throw new Error((0, import_i18n17.t)("\u4F1A\u8BAE\u5F53\u524D\u72B6\u6001\u662F\u300C{p0}\u300D\uFF0C\u4E0D\u80FD{p1}", { p0: meetingStatusLabel(m.status), p1: (0, import_i18n17.t)("\u4E0A\u4F20\u4F1A\u8BAE\u6587\u4EF6") }));
     }
-    if (this.jobs.has(id)) throw new Error((0, import_i18n16.t)("\u4F1A\u8BAE\u6B63\u5728\u5904\u7406\u4E2D"));
+    if (this.jobs.has(id)) throw new Error((0, import_i18n17.t)("\u4F1A\u8BAE\u6B63\u5728\u5904\u7406\u4E2D"));
     const paths = strArr(rawPaths);
-    if (!paths.length) throw new Error((0, import_i18n16.t)("\u8BF7\u9009\u62E9\u8981\u4E0A\u4F20\u7684\u4F1A\u8BAE\u6587\u4EF6"));
-    if (paths.length > 20) throw new Error((0, import_i18n16.t)("\u4E00\u6B21\u6700\u591A\u4E0A\u4F20 20 \u4E2A\u6587\u4EF6"));
+    if (!paths.length) throw new Error((0, import_i18n17.t)("\u8BF7\u9009\u62E9\u8981\u4E0A\u4F20\u7684\u4F1A\u8BAE\u6587\u4EF6"));
+    if (paths.length > 20) throw new Error((0, import_i18n17.t)("\u4E00\u6B21\u6700\u591A\u4E0A\u4F20 20 \u4E2A\u6587\u4EF6"));
     const silk = paths.find((x) => UNSUPPORTED_EXT.has((0, import_node_path4.extname)(x).slice(1).toLowerCase()));
-    if (silk) throw new Error((0, import_i18n16.t)("\u300C{p0}\u300D\u662F\u5FAE\u4FE1\u8BED\u97F3\u7684 SILK \u683C\u5F0F\uFF0C\u8F6C\u5199\u7EC4\u4EF6\u89E3\u4E0D\u5F00\u3002\u8BF7\u5148\u8F6C\u6210 mp3 / m4a / wav \u518D\u4E0A\u4F20", { p0: (0, import_node_path4.basename)(silk) }));
+    if (silk) throw new Error((0, import_i18n17.t)("\u300C{p0}\u300D\u662F\u5FAE\u4FE1\u8BED\u97F3\u7684 SILK \u683C\u5F0F\uFF0C\u8F6C\u5199\u7EC4\u4EF6\u89E3\u4E0D\u5F00\u3002\u8BF7\u5148\u8F6C\u6210 mp3 / m4a / wav \u518D\u4E0A\u4F20", { p0: (0, import_node_path4.basename)(silk) }));
     const uploads = this.store.uploadsDir();
     for (const src of paths) {
-      if (!(0, import_node_fs4.existsSync)(src) || !(0, import_node_fs4.statSync)(src).isFile()) throw new Error((0, import_i18n16.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: (0, import_node_path4.basename)(src) }));
-      if (c.origin === "mobile" && !MeetingMgmtStore.isInside(uploads, src)) throw new Error((0, import_i18n16.t)("\u6587\u4EF6\u4E0D\u5728\u4E0A\u4F20\u76EE\u5F55\u91CC"));
+      if (!(0, import_node_fs4.existsSync)(src) || !(0, import_node_fs4.statSync)(src).isFile()) throw new Error((0, import_i18n17.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: (0, import_node_path4.basename)(src) }));
+      if (c.origin === "mobile" && !MeetingMgmtStore.isInside(uploads, src)) throw new Error((0, import_i18n17.t)("\u6587\u4EF6\u4E0D\u5728\u4E0A\u4F20\u76EE\u5F55\u91CC"));
     }
     const dir = this.store.filesDir(id);
     const files = [];
@@ -17049,7 +17179,7 @@ var MeetingMgmtService = class {
         const mm = st.meetings.find((x) => x.id === meetingId);
         if (!mm || mm.status !== "processing" || !mm.process) return;
         mm.process.queued = on || void 0;
-        const text = on ? (0, import_i18n16.t)("\u6392\u961F\u4E2D\uFF1A\u524D\u9762\u8FD8\u6709 {n} \u573A\u4F1A\u8BAE\u5728\u5904\u7406\uFF0C\u8F6E\u5230\u4E86\u81EA\u52A8\u5F00\u59CB", { n: Math.max(1, ahead) }) : (0, import_i18n16.t)("\u8F6E\u5230\u8FD9\u573A\u4F1A\u8BAE\uFF0C\u5F00\u59CB\u5904\u7406");
+        const text = on ? (0, import_i18n17.t)("\u6392\u961F\u4E2D\uFF1A\u524D\u9762\u8FD8\u6709 {n} \u573A\u4F1A\u8BAE\u5728\u5904\u7406\uFF0C\u8F6E\u5230\u4E86\u81EA\u52A8\u5F00\u59CB", { n: Math.max(1, ahead) }) : (0, import_i18n17.t)("\u8F6E\u5230\u8FD9\u573A\u4F1A\u8BAE\uFF0C\u5F00\u59CB\u5904\u7406");
         mm.process.log = [...mm.process.log, { at: this.nowFn(), text }].slice(-200);
         if (!on) mm.process.startedAt = this.nowFn();
       });
@@ -17117,7 +17247,7 @@ ${firstDetail}`);
           const repaired = await this.repairLocalAsr(repairMode, s.settings.ai.localAsrModel, onStage, ctrl.signal);
           if (!repaired.ok) {
             if (ctrl.signal.aborted) throw firstErr;
-            if (repaired.error) onStage("transcribe", 6, repaired.skipped ? repaired.error : (0, import_i18n16.t)("\u81EA\u52A8\u4FEE\u590D\u5931\u8D25\uFF1A{p0}", { p0: repaired.error }));
+            if (repaired.error) onStage("transcribe", 6, repaired.skipped ? repaired.error : (0, import_i18n17.t)("\u81EA\u52A8\u4FEE\u590D\u5931\u8D25\uFF1A{p0}", { p0: repaired.error }));
             throw firstErr;
           }
           r = await runOnce();
@@ -17132,19 +17262,23 @@ ${firstDetail}`);
           return { m: mm, pending: res.pending, projectName: pj.name };
         });
         this.emit({ type: "process", meetingId, stage: "done", progress: 100 });
-        this.afterSpeakersSettled(out.m, out.pending, out.projectName, now);
+        this.afterTranscribed(out.m, out.pending, out.projectName, now);
       } catch (e) {
         if (ctrl.signal.aborted) return;
-        const msg = e?.message || (0, import_i18n16.t)("\u5904\u7406\u5931\u8D25");
+        const msg = e?.message || (0, import_i18n17.t)("\u5904\u7406\u5931\u8D25");
         const detail = typeof e?.detail === "string" ? e.detail.trim() : "";
         this.warn("pipeline failed", { meetingId, error: msg, ...detail ? { detail } : {} });
+        let failed = null;
         try {
-          this.store.update((st) => {
+          failed = this.store.update((st) => {
             const mm = st.meetings.find((x) => x.id === meetingId);
-            if (mm) failProcessing(mm, msg, this.nowFn(), detail || void 0);
+            if (!mm) return null;
+            failProcessing(mm, msg, this.nowFn(), detail || void 0);
+            return { m: mm, projectName: st.projects.find((p) => p.id === mm.projectId)?.name || "" };
           });
         } catch {
         }
+        if (failed) this.sendTranscribeNotices(planTranscribeFailed(failed.m, msg, failed.projectName), this.nowFn());
       } finally {
         if (this.jobs.get(meetingId) === ctrl) this.jobs.delete(meetingId);
         this.changed("meeting", meetingId);
@@ -17176,23 +17310,23 @@ ${firstDetail}`);
       if (mode !== "runtime" && rt?.speaker && !ids.includes(SPEAKER_INSTALL_ID)) ids = [...ids, SPEAKER_INSTALL_ID];
       if (mode === "verify_redownload") {
         if (!this.ext.verifyModel) {
-          return { ok: false, skipped: true, error: (0, import_i18n16.t)("\u8BED\u97F3\u6A21\u578B\u52A0\u8F7D\u5F02\u5E38\u9000\u51FA\uFF0C\u672A\u68C0\u6D4B\u5230\u6A21\u578B\u635F\u574F\uFF08\u8DF3\u8FC7\u91CD\u65B0\u4E0B\u8F7D\uFF09") };
+          return { ok: false, skipped: true, error: (0, import_i18n17.t)("\u8BED\u97F3\u6A21\u578B\u52A0\u8F7D\u5F02\u5E38\u9000\u51FA\uFF0C\u672A\u68C0\u6D4B\u5230\u6A21\u578B\u635F\u574F\uFF08\u8DF3\u8FC7\u91CD\u65B0\u4E0B\u8F7D\uFF09") };
         }
-        onStage("transcribe", 6, (0, import_i18n16.t)("\u68C0\u6D4B\u5230\u6A21\u578B\u52A0\u8F7D\u5F02\u5E38\u9000\u51FA\uFF0C\u6B63\u5728\u6838\u5BF9\u672C\u673A\u6A21\u578B\u6587\u4EF6\u5B8C\u6574\u6027\u2026"));
+        onStage("transcribe", 6, (0, import_i18n17.t)("\u68C0\u6D4B\u5230\u6A21\u578B\u52A0\u8F7D\u5F02\u5E38\u9000\u51FA\uFF0C\u6B63\u5728\u6838\u5BF9\u672C\u673A\u6A21\u578B\u6587\u4EF6\u5B8C\u6574\u6027\u2026"));
         const broken = [];
         for (const id of ids) {
-          if (signal.aborted) return { ok: false, error: (0, import_i18n16.t)("\u5904\u7406\u5DF2\u53D6\u6D88") };
+          if (signal.aborted) return { ok: false, error: (0, import_i18n17.t)("\u5904\u7406\u5DF2\u53D6\u6D88") };
           if (!await this.ext.verifyModel(id)) broken.push(id);
         }
         if (!broken.length) {
-          return { ok: false, skipped: true, error: (0, import_i18n16.t)("\u672C\u673A\u8BED\u97F3\u6A21\u578B\u6587\u4EF6 SHA-256 \u6821\u9A8C\u5747\u6B63\u5E38\uFF0C\u975E\u6A21\u578B\u635F\u574F\uFF08\u8DF3\u8FC7\u91CD\u65B0\u4E0B\u8F7D\uFF09") };
+          return { ok: false, skipped: true, error: (0, import_i18n17.t)("\u672C\u673A\u8BED\u97F3\u6A21\u578B\u6587\u4EF6 SHA-256 \u6821\u9A8C\u5747\u6B63\u5E38\uFF0C\u975E\u6A21\u578B\u635F\u574F\uFF08\u8DF3\u8FC7\u91CD\u65B0\u4E0B\u8F7D\uFF09") };
         }
         ids = broken;
       }
       const force = mode !== "runtime";
-      onStage("transcribe", 6, force ? (0, import_i18n16.t)("\u68C0\u6D4B\u5230\u672C\u5730\u8BED\u97F3\u6A21\u578B\u7F3A\u5931\u6216\u635F\u574F\uFF0C\u6B63\u5728\u81EA\u52A8\u91CD\u65B0\u4E0B\u8F7D\u4FEE\u590D\u2026") : (0, import_i18n16.t)("\u68C0\u6D4B\u5230\u672C\u5730\u8BED\u97F3\u8FD0\u884C\u7EC4\u4EF6\u7F3A\u5931\uFF0C\u6B63\u5728\u81EA\u52A8\u8865\u88C5\u4FEE\u590D\u2026"));
+      onStage("transcribe", 6, force ? (0, import_i18n17.t)("\u68C0\u6D4B\u5230\u672C\u5730\u8BED\u97F3\u6A21\u578B\u7F3A\u5931\u6216\u635F\u574F\uFF0C\u6B63\u5728\u81EA\u52A8\u91CD\u65B0\u4E0B\u8F7D\u4FEE\u590D\u2026") : (0, import_i18n17.t)("\u68C0\u6D4B\u5230\u672C\u5730\u8BED\u97F3\u8FD0\u884C\u7EC4\u4EF6\u7F3A\u5931\uFF0C\u6B63\u5728\u81EA\u52A8\u8865\u88C5\u4FEE\u590D\u2026"));
       for (const id of ids) {
-        if (signal.aborted) return { ok: false, error: (0, import_i18n16.t)("\u5904\u7406\u5DF2\u53D6\u6D88") };
+        if (signal.aborted) return { ok: false, error: (0, import_i18n17.t)("\u5904\u7406\u5DF2\u53D6\u6D88") };
         let lastBucket = -1;
         let lastText = "";
         const res = await this.ext.installModel(id, (p) => {
@@ -17205,16 +17339,35 @@ ${firstDetail}`);
             onStage("transcribe", 6, text);
           }
         }, signal, { force });
-        if (!res?.ok) return { ok: false, error: res?.error || (0, import_i18n16.t)("\u81EA\u52A8\u4FEE\u590D\u6A21\u578B\u5931\u8D25") };
+        if (!res?.ok) return { ok: false, error: res?.error || (0, import_i18n17.t)("\u81EA\u52A8\u4FEE\u590D\u6A21\u578B\u5931\u8D25") };
       }
       this.changed("settings");
-      onStage("transcribe", 7, (0, import_i18n16.t)("\u672C\u5730\u8BED\u97F3\u6A21\u578B\u5DF2\u4FEE\u590D\uFF0C\u6B63\u5728\u91CD\u65B0\u8F6C\u5199\u2026"));
+      onStage("transcribe", 7, (0, import_i18n17.t)("\u672C\u5730\u8BED\u97F3\u6A21\u578B\u5DF2\u4FEE\u590D\uFF0C\u6B63\u5728\u91CD\u65B0\u8F6C\u5199\u2026"));
       return { ok: true };
     } catch (e) {
-      return { ok: false, error: String(e?.message || e || (0, import_i18n16.t)("\u81EA\u52A8\u4FEE\u590D\u6A21\u578B\u5931\u8D25")) };
+      return { ok: false, error: String(e?.message || e || (0, import_i18n17.t)("\u81EA\u52A8\u4FEE\u590D\u6A21\u578B\u5931\u8D25")) };
     } finally {
       this.modelDownloadRunning = false;
       if (this.modelDownload.queue.length && !this.stopped) void this.track(this.runModelDownloadQueue());
+    }
+  }
+  /**
+   * 转写完成：发言待确认 / 纪要待终审照旧发，上传人和主持人另收「转写完成」——他本人就要确认 / 终审时并进那一条，不重复发
+   * （规则见 transcribeNotice.ts）；这台电脑上再弹一条系统通知。
+   */
+  afterTranscribed(m, pending, projectName, now) {
+    this.sendTranscribeNotices(planTranscribeDone(m, pending, projectName), now);
+  }
+  sendTranscribeNotices(plan, now) {
+    try {
+      this.notify(plan.drafts, now);
+    } catch (e) {
+      this.warn("transcribe notice failed", { error: e?.message });
+    }
+    try {
+      this.ext.desktopNotify?.(plan.desktop);
+    } catch (e) {
+      this.warn("desktop notification failed", { error: e?.message });
     }
   }
   /**
@@ -17226,8 +17379,8 @@ ${firstDetail}`);
       this.notify(pending.map((to) => ({
         to,
         type: "speech_confirm",
-        title: (0, import_i18n16.t)("\u53D1\u8A00\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: m.title }),
-        summary: (0, import_i18n16.t)("\u8BF7\u6838\u5BF9\u5E76\u786E\u8BA4\u4F60\u5728\u4F1A\u4E0A\u7684\u53D1\u8A00\uFF08{p0}\uFF09", { p0: projectName }),
+        title: (0, import_i18n17.t)("\u53D1\u8A00\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: m.title }),
+        summary: (0, import_i18n17.t)("\u8BF7\u6838\u5BF9\u5E76\u786E\u8BA4\u4F60\u5728\u4F1A\u4E0A\u7684\u53D1\u8A00\uFF08{p0}\uFF09", { p0: projectName }),
         link: { kind: "meeting", id: m.id }
       })), now, { coalesce });
     } else if (m.status === "pending_review") {
@@ -17238,15 +17391,15 @@ ${firstDetail}`);
     this.notify([{
       to: m.hostId,
       type: "minutes_review",
-      title: (0, import_i18n16.t)("\u7EAA\u8981\u5F85\u7EC8\u5BA1\uFF1A{p0}", { p0: m.title }),
-      summary: (0, import_i18n16.t)("\u53D1\u8A00\u4EBA\u5DF2\u5168\u90E8\u786E\u8BA4\uFF0C\u8BF7\u7EC8\u5BA1\uFF08{p0}\uFF09", { p0: projectName }),
+      title: (0, import_i18n17.t)("\u7EAA\u8981\u5F85\u7EC8\u5BA1\uFF1A{p0}", { p0: m.title }),
+      summary: (0, import_i18n17.t)("\u53D1\u8A00\u4EBA\u5DF2\u5168\u90E8\u786E\u8BA4\uFF0C\u8BF7\u7EC8\u5BA1\uFF08{p0}\uFF09", { p0: projectName }),
       link: { kind: "meeting", id: m.id }
     }], now);
   }
   /** 生成项目总结（结项通过 / 重新生成）；生成好通知项目负责人审核 */
   async runSummary(projectId, rethrow = false) {
     if (this.summaryJobs.has(projectId)) {
-      if (rethrow) throw new Error((0, import_i18n16.t)("\u603B\u7ED3\u62A5\u544A\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
+      if (rethrow) throw new Error((0, import_i18n17.t)("\u603B\u7ED3\u62A5\u544A\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
       return null;
     }
     this.summaryJobs.add(projectId);
@@ -17264,15 +17417,15 @@ ${firstDetail}`);
       });
       const pj = this.store.update((st) => {
         const x = this.findProject(st, projectId);
-        if (x.status !== "closing") throw new Error((0, import_i18n16.t)("\u9879\u76EE\u72B6\u6001\u5DF2\u53D8\u5316"));
+        if (x.status !== "closing") throw new Error((0, import_i18n17.t)("\u9879\u76EE\u72B6\u6001\u5DF2\u53D8\u5316"));
         x.summary = { ...report, kind: "summary", id: report.id || newId("rp"), generatedAt: report.generatedAt || this.nowFn() };
         return x;
       });
       this.notify([{
         to: pj.ownerId,
         type: "summary_review",
-        title: (0, import_i18n16.t)("\u603B\u7ED3\u62A5\u544A\u5F85\u5BA1\u6838\uFF1A{p0}", { p0: pj.name }),
-        summary: (0, import_i18n16.t)("AI \u5DF2\u751F\u6210\u9879\u76EE\u603B\u7ED3\u62A5\u544A\uFF0C\u8BF7\u5BA1\u6838\u540E\u5F52\u6863"),
+        title: (0, import_i18n17.t)("\u603B\u7ED3\u62A5\u544A\u5F85\u5BA1\u6838\uFF1A{p0}", { p0: pj.name }),
+        summary: (0, import_i18n17.t)("AI \u5DF2\u751F\u6210\u9879\u76EE\u603B\u7ED3\u62A5\u544A\uFF0C\u8BF7\u5BA1\u6838\u540E\u5F52\u6863"),
         link: { kind: "project_summary", id: pj.id }
       }], this.nowFn());
       return pj.summary;
@@ -17353,7 +17506,7 @@ ${firstDetail}`);
     this.notify([...new Set(to)].map((id) => ({
       to: id,
       type: "progress_report",
-      title: (0, import_i18n16.t)("\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A\uFF1A{p0}", { p0: project.name }),
+      title: (0, import_i18n17.t)("\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A\uFF1A{p0}", { p0: project.name }),
       summary: cardSummary.report(saved.stats),
       link: { kind: "report", id: projectId, anchor: saved.id }
     })), this.nowFn());
@@ -17387,8 +17540,8 @@ ${firstDetail}`);
           drafts.push({
             to: a.personId,
             type: "speech_remind",
-            title: (0, import_i18n16.t)("\u53D1\u8A00\u786E\u8BA4\u50AC\u529E\uFF1A{p0}", { p0: m.title }),
-            summary: (0, import_i18n16.t)("\u4F1A\u8BAE\u7EAA\u8981\u8FD8\u5728\u7B49\u4F60\u786E\u8BA4\u53D1\u8A00\uFF0C\u5DF2\u7B49\u5F85 {n} \u5C0F\u65F6", { n: Math.max(1, hours) }),
+            title: (0, import_i18n17.t)("\u53D1\u8A00\u786E\u8BA4\u50AC\u529E\uFF1A{p0}", { p0: m.title }),
+            summary: (0, import_i18n17.t)("\u4F1A\u8BAE\u7EAA\u8981\u8FD8\u5728\u7B49\u4F60\u786E\u8BA4\u53D1\u8A00\uFF0C\u5DF2\u7B49\u5F85 {n} \u5C0F\u65F6", { n: Math.max(1, hours) }),
             link: { kind: "meeting", id: m.id }
           });
           continue;
@@ -17399,18 +17552,18 @@ ${firstDetail}`);
         if (a.kind === "task_progress_remind") {
           t.reminders.weeklyAt = now;
           for (const to of a.notify?.length ? a.notify : [t.assigneeId]) {
-            drafts.push({ to, type: "task_progress_remind", title: (0, import_i18n16.t)("\u8BF7\u66F4\u65B0\u8FDB\u5EA6\uFF1A{p0}", { p0: t.title }), summary: (0, import_i18n16.t)("{p0} \xB7 \u5F53\u524D\u8FDB\u5EA6 {n}%", { p0: cardSummary.task(t), n: t.percent }), link });
+            drafts.push({ to, type: "task_progress_remind", title: (0, import_i18n17.t)("\u8BF7\u66F4\u65B0\u8FDB\u5EA6\uFF1A{p0}", { p0: t.title }), summary: (0, import_i18n17.t)("{p0} \xB7 \u5F53\u524D\u8FDB\u5EA6 {n}%", { p0: cardSummary.task(t), n: t.percent }), link });
           }
         } else if (a.kind === "task_due_remind") {
           t.reminders.dueAt = now;
           const left = a.daysLeft ?? Math.max(0, daysBetweenYmd(ymd(now), t.due));
-          const summary = left <= 0 ? (0, import_i18n16.t)("\u4ECA\u5929\u5230\u671F\uFF08\u622A\u6B62 {p0}\uFF09", { p0: t.due }) : (0, import_i18n16.t)("\u8FD8\u5269 {n} \u5929\u5230\u671F\uFF08\u622A\u6B62 {p0}\uFF09", { n: left, p0: t.due });
-          for (const to of a.notify?.length ? a.notify : [t.assigneeId]) drafts.push({ to, type: "task_due_remind", title: (0, import_i18n16.t)("\u5230\u671F\u63D0\u9192\uFF1A{p0}", { p0: t.title }), summary, link });
+          const summary = left <= 0 ? (0, import_i18n17.t)("\u4ECA\u5929\u5230\u671F\uFF08\u622A\u6B62 {p0}\uFF09", { p0: t.due }) : (0, import_i18n17.t)("\u8FD8\u5269 {n} \u5929\u5230\u671F\uFF08\u622A\u6B62 {p0}\uFF09", { n: left, p0: t.due });
+          for (const to of a.notify?.length ? a.notify : [t.assigneeId]) drafts.push({ to, type: "task_due_remind", title: (0, import_i18n17.t)("\u5230\u671F\u63D0\u9192\uFF1A{p0}", { p0: t.title }), summary, link });
         } else if (a.kind === "task_overdue") {
           t.reminders.overdueAt = now;
           const days = a.overdueDays ?? taskOverdueDays(t, now);
-          const summary = (0, import_i18n16.t)("\u622A\u6B62 {p0}\uFF0C\u5DF2\u903E\u671F {n} \u5929", { p0: t.due, n: Math.max(1, days) });
-          for (const to of a.notify?.length ? a.notify : [.../* @__PURE__ */ new Set([t.assigneeId, ...taskOwners(t)])]) drafts.push({ to, type: "task_overdue", title: (0, import_i18n16.t)("\u903E\u671F\u63D0\u9192\uFF1A{p0}", { p0: t.title }), summary, link });
+          const summary = (0, import_i18n17.t)("\u622A\u6B62 {p0}\uFF0C\u5DF2\u903E\u671F {n} \u5929", { p0: t.due, n: Math.max(1, days) });
+          for (const to of a.notify?.length ? a.notify : [.../* @__PURE__ */ new Set([t.assigneeId, ...taskOwners(t)])]) drafts.push({ to, type: "task_overdue", title: (0, import_i18n17.t)("\u903E\u671F\u63D0\u9192\uFF1A{p0}", { p0: t.title }), summary, link });
         }
       }
     });
@@ -17445,7 +17598,7 @@ ${firstDetail}`);
     this.modelDownload.error = "";
     if (!this.modelDownloadRunning && this.modelDownload.queue.length) {
       this.modelDownload.activeId = this.modelDownload.queue[0];
-      if (!this.modelDownload.line) this.modelDownload.line = (0, import_i18n16.t)("\u5F00\u59CB\u4E0B\u8F7D\u2026");
+      if (!this.modelDownload.line) this.modelDownload.line = (0, import_i18n17.t)("\u5F00\u59CB\u4E0B\u8F7D\u2026");
       if (this.modelDownload.percent === null) this.modelDownload.percent = 0;
       this.emitModelDownload();
       void this.track(this.runModelDownloadQueue());
@@ -17465,7 +17618,7 @@ ${firstDetail}`);
         const force = this.modelDownloadForce.delete(id);
         this.modelDownload.activeId = id;
         this.modelDownload.percent = 0;
-        this.modelDownload.line = (0, import_i18n16.t)("\u5F00\u59CB\u4E0B\u8F7D\u2026");
+        this.modelDownload.line = (0, import_i18n17.t)("\u5F00\u59CB\u4E0B\u8F7D\u2026");
         this.modelDownload.error = "";
         this.emitModelDownload();
         try {
@@ -17476,14 +17629,14 @@ ${firstDetail}`);
             this.emitModelDownload();
           }, ctrl.signal, { force });
           if (!r?.ok) {
-            this.modelDownload.error = r?.error || (0, import_i18n16.t)("\u4E0B\u8F7D\u5931\u8D25");
+            this.modelDownload.error = r?.error || (0, import_i18n17.t)("\u4E0B\u8F7D\u5931\u8D25");
             this.modelDownload.queue = [];
             this.modelDownloadForce.clear();
             break;
           }
           this.changed("settings");
         } catch (e) {
-          this.modelDownload.error = String(e?.message || e || (0, import_i18n16.t)("\u4E0B\u8F7D\u5931\u8D25"));
+          this.modelDownload.error = String(e?.message || e || (0, import_i18n17.t)("\u4E0B\u8F7D\u5931\u8D25"));
           this.modelDownload.queue = [];
           this.modelDownloadForce.clear();
           break;
@@ -17492,7 +17645,7 @@ ${firstDetail}`);
       this.modelDownload.activeId = null;
       if (!this.modelDownload.error && !ctrl.signal.aborted) {
         this.modelDownload.percent = 100;
-        this.modelDownload.line = (0, import_i18n16.t)("\u4E0B\u8F7D\u5B8C\u6210");
+        this.modelDownload.line = (0, import_i18n17.t)("\u4E0B\u8F7D\u5B8C\u6210");
       } else {
         this.modelDownload.percent = null;
       }
@@ -17511,8 +17664,8 @@ ${firstDetail}`);
     const c = { actorId, origin: "pc", now: this.nowFn() };
     const { m } = this.visibleMeeting(c, p.meetingId ?? p.id);
     const f = m.files.find((x) => x.id === p.fileId);
-    if (!f || !f.path) throw new Error((0, import_i18n16.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
-    if (!this.store.isInsideRoot(f.path) || !(0, import_node_fs4.existsSync)(f.path)) throw new Error((0, import_i18n16.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\u6216\u5DF2\u88AB\u79FB\u8D70"));
+    if (!f || !f.path) throw new Error((0, import_i18n17.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
+    if (!this.store.isInsideRoot(f.path) || !(0, import_node_fs4.existsSync)(f.path)) throw new Error((0, import_i18n17.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\u6216\u5DF2\u88AB\u79FB\u8D70"));
     return f.path;
   }
   /**
@@ -17529,8 +17682,8 @@ ${firstDetail}`);
     const safeName = (raw, fallback) => (raw || fallback).replace(/[\\/:*?"<>|\x00-\x1f]+/g, "_").replace(/^\.+|\.+$/g, "").trim() || fallback;
     if (p.fileId) {
       const f = m.files.find((x) => x.id === p.fileId);
-      if (!f || !f.path) throw new Error((0, import_i18n16.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
-      if (!this.store.isInsideRoot(f.path) || !(0, import_node_fs4.existsSync)(f.path)) throw new Error((0, import_i18n16.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\u6216\u5DF2\u88AB\u79FB\u8D70"));
+      if (!f || !f.path) throw new Error((0, import_i18n17.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
+      if (!this.store.isInsideRoot(f.path) || !(0, import_node_fs4.existsSync)(f.path)) throw new Error((0, import_i18n17.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\u6216\u5DF2\u88AB\u79FB\u8D70"));
       return { path: f.path, defaultName: safeName(f.name || (0, import_node_path4.basename)(f.path), "meeting-file") };
     }
     const existingMedia = m.files.filter((f) => (f.kind === "audio" || f.kind === "video") && !!f.path && this.store.isInsideRoot(f.path) && (0, import_node_fs4.existsSync)(f.path));
@@ -17546,9 +17699,17 @@ ${firstDetail}`);
       const f = existingMedia[0];
       return { path: f.path, defaultName: safeName(f.name || (0, import_node_path4.basename)(f.path), `${safeName(m.title, "meeting")}${(0, import_node_path4.extname)(f.path) || ".m4a"}`) };
     }
-    throw new Error((0, import_i18n16.t)("\u8FD9\u573A\u4F1A\u8BAE\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u5F55\u97F3\uFF08\u6587\u5B57\u8BB0\u5F55\u5BFC\u5165\u7684\u4F1A\u8BAE\u6CA1\u6709\u5F55\u97F3\u6587\u4EF6\uFF09"));
+    throw new Error((0, import_i18n17.t)("\u8FD9\u573A\u4F1A\u8BAE\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u5F55\u97F3\uFF08\u6587\u5B57\u8BB0\u5F55\u5BFC\u5165\u7684\u4F1A\u8BAE\u6CA1\u6709\u5F55\u97F3\u6587\u4EF6\uFF09"));
   }
 };
+function voiceprintSendTargets(people, voiceprints, picked) {
+  const has = new Set(voiceprints.map((v) => v.personId));
+  const active = people.filter((x) => !x.left);
+  if (!picked.length) return { mode: "missing", people: active.filter((x) => !has.has(x.id)), recollect: [] };
+  const want = new Set(picked);
+  const chosen = active.filter((x) => want.has(x.id));
+  return { mode: "picked", people: chosen, recollect: chosen.filter((x) => has.has(x.id)).map((x) => x.id) };
+}
 function speakersSig(m) {
   const slots = m.speakers.map((x) => `${x.label}=${x.kind || ""}:${x.personId || ""}:${x.externalName || ""}`).sort().join("|");
   const segs = m.segments.map((x) => `${x.id}>${x.speakerLabel}`).join("|");
@@ -17575,19 +17736,19 @@ function classifyLocalAsrRepair(errText) {
 function stageText(stage) {
   switch (stage) {
     case "extract":
-      return (0, import_i18n16.t)("\u63D0\u53D6\u97F3\u8F68");
+      return (0, import_i18n17.t)("\u63D0\u53D6\u97F3\u8F68");
     case "transcribe":
-      return (0, import_i18n16.t)("\u8F6C\u5199\u4E2D");
+      return (0, import_i18n17.t)("\u8F6C\u5199\u4E2D");
     case "diarize":
-      return (0, import_i18n16.t)("\u8BC6\u522B\u53D1\u8A00\u4EBA");
+      return (0, import_i18n17.t)("\u8BC6\u522B\u53D1\u8A00\u4EBA");
     case "parse":
-      return (0, import_i18n16.t)("\u89E3\u6790\u6587\u5B57\u8BB0\u5F55");
+      return (0, import_i18n17.t)("\u89E3\u6790\u6587\u5B57\u8BB0\u5F55");
     case "organize":
-      return (0, import_i18n16.t)("\u6574\u7406\u4E2D");
+      return (0, import_i18n17.t)("\u6574\u7406\u4E2D");
     case "done":
-      return (0, import_i18n16.t)("\u5904\u7406\u5B8C\u6210");
+      return (0, import_i18n17.t)("\u5904\u7406\u5B8C\u6210");
     default:
-      return (0, import_i18n16.t)("\u5904\u7406\u4E2D");
+      return (0, import_i18n17.t)("\u5904\u7406\u4E2D");
   }
 }
 var clampNum = (v, min, max, cur) => {
@@ -17600,7 +17761,7 @@ function applySettingsPatch(st, patch) {
   const active = (id) => !!activePerson(st.org, id);
   if (patch.adminIds !== void 0) {
     const ids = strArr(patch.adminIds).filter(active);
-    if (!ids.length) throw new Error((0, import_i18n16.t)("\u81F3\u5C11\u4FDD\u7559\u4E00\u4F4D\u7BA1\u7406\u5458"));
+    if (!ids.length) throw new Error((0, import_i18n17.t)("\u81F3\u5C11\u4FDD\u7559\u4E00\u4F4D\u7BA1\u7406\u5458"));
     s.adminIds = ids;
   }
   if (patch.projectCreatorIds !== void 0) s.projectCreatorIds = strArr(patch.projectCreatorIds).filter(active);
@@ -17610,7 +17771,7 @@ function applySettingsPatch(st, patch) {
   if (patch.reportCycleDays !== void 0) s.reportCycleDays = Math.round(clampNum(patch.reportCycleDays, 1, 90, s.reportCycleDays));
   if (patch.wecom && typeof patch.wecom === "object" && patch.wecom.cardBaseUrl !== void 0) {
     const url = str2(patch.wecom.cardBaseUrl, 500);
-    if (url && !/^https?:\/\/[^\s]+$/i.test(url)) throw new Error((0, import_i18n16.t)("\u5361\u7247\u5730\u5740\u8BF7\u586B\u5199 http:// \u6216 https:// \u5F00\u5934\u7684\u7F51\u5740"));
+    if (url && !/^https?:\/\/[^\s]+$/i.test(url)) throw new Error((0, import_i18n17.t)("\u5361\u7247\u5730\u5740\u8BF7\u586B\u5199 http:// \u6216 https:// \u5F00\u5934\u7684\u7F51\u5740"));
     s.wecom = { ...s.wecom, cardBaseUrl: url || void 0 };
   }
   if (patch.ai && typeof patch.ai === "object") {
@@ -17693,11 +17854,11 @@ async function installMeetingModel(id, onProgress, signal, opts, d) {
       await d.unload(id);
     } catch {
     }
-    if (signal.aborted) return { ok: false, error: (0, import_i18n17.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
+    if (signal.aborted) return { ok: false, error: (0, import_i18n18.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
   }
   const download = d.download ?? ((mid, o) => downloadMeetingModelFromCdn(mid, o));
   const cdn = await download(id, { signal, force, onProgress: (p) => onProgress({ percent: p.percent, line: p.line }) });
-  if (signal.aborted) return { ok: false, error: !cdn.ok ? cdn.error : (0, import_i18n17.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
+  if (signal.aborted) return { ok: false, error: !cdn.ok ? cdn.error : (0, import_i18n18.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
   if (!cdn.ok && cdn.code === "disk_full") return { ok: false, error: cdn.error };
   let quarantined = null;
   if (!cdn.ok) {
@@ -17705,7 +17866,7 @@ async function installMeetingModel(id, onProgress, signal, opts, d) {
     if (force && d.installer) {
       try {
         quarantined = await (d.quarantine ?? quarantineCorruptMeetingModelFiles)(id);
-        if (quarantined.moved.length) onProgress({ percent: null, line: (0, import_i18n17.t)("\u5DF2\u628A\u6821\u9A8C\u4E0D\u901A\u8FC7\u7684 {p0} \u4E2A\u6A21\u578B\u6587\u4EF6\u6682\u65F6\u79FB\u5F00\uFF0C\u6B63\u5728\u4ECE\u5907\u7528\u901A\u9053\u91CD\u65B0\u4E0B\u8F7D\u2026", { p0: quarantined.moved.length }) });
+        if (quarantined.moved.length) onProgress({ percent: null, line: (0, import_i18n18.t)("\u5DF2\u628A\u6821\u9A8C\u4E0D\u901A\u8FC7\u7684 {p0} \u4E2A\u6A21\u578B\u6587\u4EF6\u6682\u65F6\u79FB\u5F00\uFF0C\u6B63\u5728\u4ECE\u5907\u7528\u901A\u9053\u91CD\u65B0\u4E0B\u8F7D\u2026", { p0: quarantined.moved.length }) });
       } catch {
         quarantined = null;
       }
@@ -17714,7 +17875,7 @@ async function installMeetingModel(id, onProgress, signal, opts, d) {
   if (!d.installer) return cdn.ok ? { ok: true } : { ok: false, error: cdn.error };
   onProgress({
     percent: cdn.ok ? 99 : null,
-    line: cdn.ok ? (0, import_i18n17.t)("\u6A21\u578B\u5DF2\u4E0B\u8F7D\uFF0C\u6B63\u5728\u6838\u5BF9\u8FD0\u884C\u7EC4\u4EF6\u2026") : (0, import_i18n17.t)("\u6B63\u5728\u5207\u6362\u5907\u7528\u901A\u9053\u4E0B\u8F7D\u2026")
+    line: cdn.ok ? (0, import_i18n18.t)("\u6A21\u578B\u5DF2\u4E0B\u8F7D\uFF0C\u6B63\u5728\u6838\u5BF9\u8FD0\u884C\u7EC4\u4EF6\u2026") : (0, import_i18n18.t)("\u6B63\u5728\u5207\u6362\u5907\u7528\u901A\u9053\u4E0B\u8F7D\u2026")
   });
   let r;
   try {
@@ -17726,10 +17887,52 @@ async function installMeetingModel(id, onProgress, signal, opts, d) {
   }
   if (!r?.ok) {
     quarantined?.restore();
-    return { ok: false, error: r?.error || (cdn.ok ? (0, import_i18n17.t)("\u8FD0\u884C\u7EC4\u4EF6\u5B89\u88C5\u5931\u8D25") : cdn.error) };
+    return { ok: false, error: r?.error || (cdn.ok ? (0, import_i18n18.t)("\u8FD0\u884C\u7EC4\u4EF6\u5B89\u88C5\u5931\u8D25") : cdn.error) };
   }
   quarantined?.discard();
   return { ok: true };
+}
+var MM_SOLUTION_ID = "workbench-meeting-mgmt";
+var MM_ROUTE = "/workbenches/meeting-mgmt";
+function meetingOpenPath(link, nonce) {
+  return `${MM_ROUTE}?mmOpen=${encodeURIComponent(`${link.kind}:${link.id}`)}&mmN=${Math.max(0, Math.floor(nonce))}`;
+}
+function meetingOpenScript(path) {
+  return `(function(p){try{var s=window.__TOTALCLAW_SDK__;if(s&&typeof s.forSolution==='function'){s.forSolution(${JSON.stringify(MM_SOLUTION_ID)}).navigate(p);return 'sdk';}}catch(e){}location.hash='#'+p;return 'hash';})(${JSON.stringify(path)})`;
+}
+function createMeetingDesktopNotifier(d) {
+  const alive = /* @__PURE__ */ new Set();
+  const now = d.now ?? Date.now;
+  return (n) => {
+    if (!d.isSupported()) return;
+    const title = String(n.title || "").slice(0, 80);
+    const body = String(n.body || "").slice(0, 200);
+    const notice = d.create({ title, body });
+    if (alive.size >= 50) alive.delete(alive.values().next().value);
+    alive.add(notice);
+    notice.on("close", () => {
+      alive.delete(notice);
+    });
+    notice.on("failed", () => {
+      alive.delete(notice);
+    });
+    notice.on("click", () => {
+      alive.delete(notice);
+      const w = d.getWindow();
+      if (!w || w.isDestroyed()) return;
+      try {
+        if (w.isMinimized()) w.restore();
+        w.show();
+        w.focus();
+        void w.webContents.executeJavaScript(meetingOpenScript(meetingOpenPath(n.link, now()))).catch((e) => {
+          d.logger?.warn?.("meeting-mgmt", "open meeting from notification failed", { error: e?.message });
+        });
+      } catch (e) {
+        d.logger?.warn?.("meeting-mgmt", "open meeting from notification failed", { error: e?.message });
+      }
+    });
+    notice.show();
+  };
 }
 function registerMeetingMgmtHandlers(deps) {
   const logger = deps.logger;
@@ -17748,11 +17951,24 @@ function registerMeetingMgmtHandlers(deps) {
       return transcribeWavViaAgent(wavBase64, client);
     }
   });
+  const desktopNotify = createMeetingDesktopNotifier({
+    isSupported: () => {
+      try {
+        return import_electron.Notification.isSupported();
+      } catch {
+        return false;
+      }
+    },
+    create: (o) => new import_electron.Notification(o),
+    getWindow: win,
+    logger
+  });
   const service = new MeetingMgmtService({
     llm: createMeetingLlm(deps),
     emit,
     logger,
     ext: {
+      desktopNotify,
       installModel: (id, onProgress, signal, opts) => installMeetingModel(id, onProgress, signal, opts, {
         installer: deps.pyPluginInstaller ?? null,
         logger,
@@ -17777,27 +17993,27 @@ function registerMeetingMgmtHandlers(deps) {
   const handlers = {
     "meeting.pickFiles": async (p) => {
       const paths = await pick({
-        title: (0, import_i18n17.t)("\u9009\u62E9\u4F1A\u8BAE\u5F55\u97F3\u3001\u5F55\u5C4F\u6216\u6587\u5B57\u8BB0\u5F55"),
+        title: (0, import_i18n18.t)("\u9009\u62E9\u4F1A\u8BAE\u5F55\u97F3\u3001\u5F55\u5C4F\u6216\u6587\u5B57\u8BB0\u5F55"),
         properties: ["openFile", "multiSelections"],
-        filters: [{ name: (0, import_i18n17.t)("\u4F1A\u8BAE\u6587\u4EF6"), extensions: MM_PICK_EXTENSIONS }, { name: (0, import_i18n17.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
+        filters: [{ name: (0, import_i18n18.t)("\u4F1A\u8BAE\u6587\u4EF6"), extensions: MM_PICK_EXTENSIONS }, { name: (0, import_i18n18.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
       });
       if (!paths.length) return null;
       return service.dispatchPc("meeting.upload", { id: p?.id, paths });
     },
     "voiceprint.import": async (p) => {
       const paths = await pick({
-        title: (0, import_i18n17.t)("\u9009\u62E9\u4E00\u6BB5 10~15 \u79D2\u7684\u672C\u4EBA\u5F55\u97F3"),
+        title: (0, import_i18n18.t)("\u9009\u62E9\u4E00\u6BB5 10~15 \u79D2\u7684\u672C\u4EBA\u5F55\u97F3"),
         properties: ["openFile"],
-        filters: [{ name: (0, import_i18n17.t)("\u5F55\u97F3"), extensions: VOICE_EXTENSIONS }, { name: (0, import_i18n17.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
+        filters: [{ name: (0, import_i18n18.t)("\u5F55\u97F3"), extensions: VOICE_EXTENSIONS }, { name: (0, import_i18n18.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
       });
       if (!paths.length) return null;
       return service.dispatchPc("voiceprint.enroll", { personId: p?.personId, path: paths[0], consent: p?.consent === true, ...typeof p?.autoLearn === "boolean" ? { autoLearn: p.autoLearn } : {} });
     },
     "org.importFile": async () => {
       const paths = await pick({
-        title: (0, import_i18n17.t)("\u9009\u62E9\u901A\u8BAF\u5F55\u8868\u683C\uFF08\u4F01\u5FAE\u540E\u53F0\u300C\u901A\u8BAF\u5F55 \u2192 \u5BFC\u51FA\u6210\u5458\u300D\u5BFC\u51FA\u7684\u6587\u4EF6\uFF09"),
+        title: (0, import_i18n18.t)("\u9009\u62E9\u901A\u8BAF\u5F55\u8868\u683C\uFF08\u4F01\u5FAE\u540E\u53F0\u300C\u901A\u8BAF\u5F55 \u2192 \u5BFC\u51FA\u6210\u5458\u300D\u5BFC\u51FA\u7684\u6587\u4EF6\uFF09"),
         properties: ["openFile"],
-        filters: [{ name: (0, import_i18n17.t)("\u8868\u683C"), extensions: ["xlsx", "xls", "csv"] }, { name: (0, import_i18n17.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
+        filters: [{ name: (0, import_i18n18.t)("\u8868\u683C"), extensions: ["xlsx", "xls", "csv"] }, { name: (0, import_i18n18.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
       });
       if (!paths.length) return null;
       return service.dispatchPc("org.import", { path: paths[0] });
@@ -17805,18 +18021,18 @@ function registerMeetingMgmtHandlers(deps) {
     "file.open": async (p) => {
       const path = service.resolveMeetingFile(service.pcActorId(), p);
       const err = await (0, import_openPathGuarded.openPathGuarded)(path);
-      if (err) throw new Error((0, import_i18n17.t)("\u6253\u5F00\u6587\u4EF6\u5931\u8D25\uFF1A{p0}", { p0: err }));
+      if (err) throw new Error((0, import_i18n18.t)("\u6253\u5F00\u6587\u4EF6\u5931\u8D25\uFF1A{p0}", { p0: err }));
       return true;
     },
     "meeting.exportAudio": async (p) => {
       const src = service.resolveMeetingAudioExport(service.pcActorId(), p);
       const ext = (0, import_node_path5.extname)(src.defaultName).replace(/^\./, "").toLowerCase();
       const dest = await pickSave({
-        title: (0, import_i18n17.t)("\u5BFC\u51FA\u4F1A\u8BAE\u5F55\u97F3"),
+        title: (0, import_i18n18.t)("\u5BFC\u51FA\u4F1A\u8BAE\u5F55\u97F3"),
         defaultPath: src.defaultName,
         filters: [
           ...ext ? [{ name: ext.toUpperCase(), extensions: [ext] }] : [],
-          { name: (0, import_i18n17.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }
+          { name: (0, import_i18n18.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }
         ]
       });
       if (!dest) return null;

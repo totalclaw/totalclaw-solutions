@@ -11,7 +11,8 @@
     "apps/desktop-shell/src/renderer/workbenches/service-settlement/shared.ts",
     "npm:pinyin-pro",
     "npm:qrcode",
-    "npm:vue"
+    "npm:vue",
+    "npm:vue-router"
   ],
   "main": [
     "apps/desktop-shell/src/main/services/accountScope.ts",

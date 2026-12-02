@@ -106,6 +106,17 @@ export function openLink(link: MmLink): void {
   mmNav.value = { tab, link, seq: mmNav.value.seq + 1 };
 }
 
+/**
+ * 系统通知点进来时路由上带的 ?mmOpen=<kind>:<id>（主进程 meetingOpenPath 生成）→ 要打开的对象；格式不对返回 null。
+ * 只认已知的对象类型和安全的 id 字符（参数来自地址栏，不直接信任）。
+ */
+export function parseOpenParam(v: unknown): MmLink | null {
+  const raw = Array.isArray(v) ? v[0] : v;
+  if (typeof raw !== 'string') return null;
+  const m = /^(meeting|meeting_plan|task|project|project_summary|report):([A-Za-z0-9_-]{1,80})$/.exec(raw.trim());
+  return m ? { kind: m[1] as MmLink['kind'], id: m[2]! } : null;
+}
+
 // ── 标签 ─────────────────────────────────────────────
 
 export const MEETING_STATUS_LABEL: Record<MmMeetingStatus, string> = {
@@ -230,6 +241,8 @@ export const NOTICE_TYPE_LABEL: Record<MmNoticeType, string> = {
   task_done: i18nT('任务已完成'),
   task_progress: i18nT('进度更新'),
   speech_dispute: i18nT('发言人说不是本人'),
+  transcribe_done: i18nT('转写完成'),
+  transcribe_failed: i18nT('转写失败'),
 };
 
 // ── 格式 ─────────────────────────────────────────────

@@ -20,6 +20,8 @@ const h = vi.hoisted(() => ({
   quit: [] as Array<() => void>,
   stopScheduler: null as any,
   mobileStop: null as any,
+  notifs: [] as any[],
+  win: { scripts: [] as string[], shown: 0, focused: 0, restored: 0, minimized: false },
 }));
 
 vi.mock('electron', () => ({
@@ -29,6 +31,17 @@ vi.mock('electron', () => ({
     showSaveDialog: vi.fn(async (_w: unknown, o: unknown) => { h.saveDialogCalls.push(o); return h.saveDialogResult; }),
   },
   shell: { openPath: vi.fn(), showItemInFolder: vi.fn() },
+  // 系统通知替身：记下标题 / 正文、能模拟点击
+  Notification: class {
+    static isSupported(): boolean { return true; }
+    opts: { title: string; body: string };
+    handlers: Record<string, Array<() => void>> = {};
+    shown = false;
+    constructor(o: { title: string; body: string }) { this.opts = o; h.notifs.push(this); }
+    on(ev: string, fn: () => void): this { (this.handlers[ev] ||= []).push(fn); return this; }
+    show(): void { this.shown = true; }
+    emit(ev: string): void { for (const fn of this.handlers[ev] || []) fn(); }
+  },
 }));
 vi.mock('../utils/openPathGuarded', () => ({ openPathGuarded: vi.fn(async (p: string) => { h.opened.push(p); return ''; }) }));
 vi.mock('../util/quitRegistry', () => ({ onAppWillQuit: (_n: string, fn: () => void) => { h.quit.push(fn); return () => {}; } }));
@@ -58,7 +71,8 @@ vi.mock('../services/meetingMgmt/mobile/server', () => ({
 }));
 
 import { IPC_CHANNELS } from '@totalclaw/ipc-contracts';
-import { registerMeetingMgmtHandlers } from './meetingMgmt.ipc';
+import { runInNewContext } from 'node:vm';
+import { createMeetingDesktopNotifier, meetingOpenPath, meetingOpenScript, registerMeetingMgmtHandlers } from './meetingMgmt.ipc';
 import { pipelineConfig } from '../services/meetingMgmt/pipeline/runtime';
 
 const call = async <R = any>(action: string, payload?: unknown): Promise<R> => h.handler!(null, { action, payload });
@@ -68,7 +82,11 @@ beforeAll(() => {
   h.root = mkdtempSync(join(tmpdir(), 'mm-ipc-'));
   dispose = registerMeetingMgmtHandlers({
     logger: { info: vi.fn(), warn: vi.fn() },
-    getMainWindow: () => ({ webContents: { send: (c: string, ev: unknown) => h.sent.push([c, ev]) } }),
+    getMainWindow: () => ({
+      isDestroyed: () => false, isMinimized: () => h.win.minimized, restore: () => { h.win.restored += 1; h.win.minimized = false; },
+      show: () => { h.win.shown += 1; }, focus: () => { h.win.focused += 1; },
+      webContents: { send: (c: string, ev: unknown) => h.sent.push([c, ev]), executeJavaScript: async (js: string) => { h.win.scripts.push(js); return 'sdk'; } },
+    }),
     authState: { authenticated: true }, qiyeApiProc: null,
   } as any);
 });
@@ -270,5 +288,44 @@ describe('installMeetingModel：任何通道失败都不删能用的旧模型', 
     });
     expect(r.ok).toBe(false);
     expect(installer.install).not.toHaveBeenCalled();
+  });
+});
+
+describe('转写完成 / 失败的系统通知（2.0.12）', () => {
+  it('处理完弹一条系统通知；点开唤起主窗口（最小化的先还原）并跳到会议详情', async () => {
+    const n = h.notifs.find((x) => x.opts.title === '《A2 量产导入周会》转写完成');
+    expect(n).toBeTruthy();
+    expect(n.shown).toBe(true);
+    expect(n.opts.body).toMatch(/^共 \d+ 段发言/);
+    h.win.minimized = true;
+    n.emit('click');
+    await Promise.resolve();
+    expect(h.win).toMatchObject({ restored: 1, shown: 1, focused: 1 });
+    expect(h.win.scripts.at(-1)).toContain('/workbenches/meeting-mgmt?mmOpen=meeting%3Amt_a2_weekly&mmN=');
+  });
+
+  it('跳转地址与脚本：优先方案 SDK 的 navigate，没有 SDK 改 location.hash；路径整体 JSON 编码', () => {
+    expect(meetingOpenPath({ kind: 'meeting', id: 'mt_1' }, 42)).toBe('/workbenches/meeting-mgmt?mmOpen=meeting%3Amt_1&mmN=42');
+    const nav = vi.fn();
+    const ctx: any = { window: { __TOTALCLAW_SDK__: { forSolution: (id: string) => ({ navigate: (p: string) => nav(id, p) }) } }, location: { hash: '' } };
+    expect(runInNewContext(meetingOpenScript('/workbenches/meeting-mgmt?mmOpen=meeting%3Amt_1&mmN=1'), ctx)).toBe('sdk');
+    expect(nav).toHaveBeenCalledWith('workbench-meeting-mgmt', '/workbenches/meeting-mgmt?mmOpen=meeting%3Amt_1&mmN=1');
+    const bare: any = { window: {}, location: { hash: '' } };
+    expect(runInNewContext(meetingOpenScript('/workbenches/meeting-mgmt?mmOpen=meeting%3Amt_1&mmN=1'), bare)).toBe('hash');
+    expect(bare.location.hash).toBe('#/workbenches/meeting-mgmt?mmOpen=meeting%3Amt_1&mmN=1');
+    // 带引号 / 换行的内容不会跳出字符串
+    const evil = meetingOpenScript(`/x');alert(1);//\n`);
+    expect(evil).toContain(JSON.stringify(`/x');alert(1);//\n`));
+  });
+
+  it('系统不支持通知：不弹；窗口没了：点了不报错', () => {
+    const create = vi.fn();
+    createMeetingDesktopNotifier({ isSupported: () => false, create, getWindow: () => null })({ title: 't', body: 'b', link: { kind: 'meeting', id: 'm' } });
+    expect(create).not.toHaveBeenCalled();
+    const handlers: Record<string, () => void> = {};
+    const fake = { on: (ev: string, fn: () => void) => { handlers[ev] = fn; }, show: vi.fn() };
+    createMeetingDesktopNotifier({ isSupported: () => true, create: () => fake, getWindow: () => null })({ title: 't'.repeat(200), body: 'b', link: { kind: 'meeting', id: 'm' } });
+    expect(fake.show).toHaveBeenCalled();
+    expect(() => handlers.click!()).not.toThrow();
   });
 });

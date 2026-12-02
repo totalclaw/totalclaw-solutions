@@ -181,6 +181,8 @@ export const MM_MOBILE_TEXT = {
     task_done: '任务已完成',
     task_progress: '进度更新',
     speech_dispute: '发言人说不是本人',
+    transcribe_done: '转写完成',
+    transcribe_failed: '转写失败',
   },
   taskEvent: {
     created: '下发任务',
@@ -286,7 +288,7 @@ export const MM_MOBILE_TEXT = {
     uploadDone: '上传完成，开始处理',
     uploadFailed: '上传失败：{msg}',
     processing: '正在处理：{stage}',
-    processingHint: '处理需要一些时间，可以先离开这个页面，处理完成后会通知你。',
+    processingHint: '处理需要一些时间，可以先离开这个页面；转写完成或失败都会通知你（消息中心，配了企微的同时推到企微）。',
     failed: '处理失败',
     failedWait: '处理失败，等待主持人重试',
     retryBtn: '重新处理',

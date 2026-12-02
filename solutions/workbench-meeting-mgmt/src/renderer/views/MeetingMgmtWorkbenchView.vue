@@ -120,6 +120,7 @@
  * 页签组件可以 emit('role', '主持人') 告诉外壳在胶囊里显示什么角色；defineExpose({ refresh }) 的页签在数据变了时会被叫刷新。
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { t as i18nT } from '../i18n';
 import { useNotificationStore } from '../stores/notification';
 import PageBackButton from '../components/PageBackButton.vue';
@@ -129,7 +130,7 @@ import TasksTab from '../workbenches/meeting-mgmt/TasksTab.vue';
 import ProjectsTab from '../workbenches/meeting-mgmt/ProjectsTab.vue';
 import SettingsTab from '../workbenches/meeting-mgmt/SettingsTab.vue';
 import SetupWizard from '../workbenches/meeting-mgmt/SetupWizard.vue';
-import { avatarOf, errorMessage, goTab, mm, mmBoot, mmNav, mmSetupAutoShown, onMmEvent, refreshBoot, type MmTab } from '../workbenches/meeting-mgmt/shared';
+import { avatarOf, errorMessage, goTab, mm, mmBoot, mmNav, mmSetupAutoShown, onMmEvent, openLink, parseOpenParam, refreshBoot, type MmTab } from '../workbenches/meeting-mgmt/shared';
 import {
   clearPeopleCache, groupPeopleByDept, loadPeople, operatorAdminId, rememberOperatorAdmin, type MmPeople,
 } from '../workbenches/meeting-mgmt/meetingUi';
@@ -281,6 +282,20 @@ watch([active, () => me.value?.isAdmin, boot], () => {
   if (boot.value && active.value === 'settings' && !me.value?.isAdmin) goTab('home');
 });
 watch(active, (k) => { try { localStorage.setItem(TAB_KEY, k); } catch { /* 忽略 */ } });
+
+// 点了「转写完成 / 失败」的系统通知：主进程把窗口导航到 ?mmOpen=meeting:<id>，这里打开会议详情，再把参数去掉（刷新不重复打开）
+const route = useRoute();
+const router = useRouter();
+function applyRouteOpen(): void {
+  const q = (route?.query || {}) as Record<string, unknown>;
+  const link = parseOpenParam(q.mmOpen);
+  if (!link) return;
+  openLink(link);
+  const rest: Record<string, any> = {};
+  for (const [k, v] of Object.entries(q)) if (k !== 'mmOpen' && k !== 'mmN') rest[k] = v;
+  try { void Promise.resolve(router?.replace?.({ path: route.path, query: rest })).catch(() => {}); } catch { /* 测试替身没有 replace */ }
+}
+watch(() => [route?.query?.mmOpen, route?.query?.mmN], applyRouteOpen, { immediate: true });
 
 let off: (() => void) | null = null;
 onMounted(() => {

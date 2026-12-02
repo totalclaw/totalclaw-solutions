@@ -15,7 +15,7 @@ import { basename, extname, join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { t as i18nT } from '@totalclaw/i18n';
 import type {
-  MmEvent, MmLink, MmMe, MmMeeting, MmMeetingFile, MmMeetingSource, MmModelDownloadState, MmNotice, MmNoticeType, MmOrg, MmOrgSyncResult, MmPerson,
+  MmEvent, MmLink, MmMe, MmMeeting, MmMeetingFile, MmMeetingSource, MmModelDownloadState, MmNotice, MmOrg, MmOrgSyncResult, MmPerson,
   MmPlan, MmProcessStage, MmProject, MmProjectStatus, MmReport, MmSettings, MmTask, MmTaskStatus, MmTaskView, MmVoiceprint,
   MmDept, MmFileKind, MmHomeView, MmMeetingCard, MmMeetingDetail, MmPeople,
 } from '../../../shared/meetingMgmt/types';
@@ -31,6 +31,7 @@ import { cosineSim } from './pipeline/diarize';
 import { isMeetingWorkerError, localAsrRepairMode } from './pipeline/workerPool';
 import { WecomClient, diffOrg } from './wecom';
 import { cardSummary, noticeButtonText, noticeCard, noticeTypeLabel } from './notifier';
+import { planTranscribeDone, planTranscribeFailed, type DesktopNotice, type NoticeDraft } from './transcribeNotice';
 import { WecomWebhook, buildGroupMessage, lanLinkNote, maskWebhookUrl, normalizeWebhookUrl, type GroupMessage } from './wecomWebhook';
 import { normalizeMobile, normalizeWecomUserId, parseOrgTable } from './orgImport';
 import { openSpreadsheetFile, readWorksheetData } from '../spreadsheetRead';
@@ -114,6 +115,8 @@ export interface MmExternals {
   installModel(id: string, onProgress: (p: { percent: number | null; line: string }) => void, signal: AbortSignal, opts?: { force?: boolean }): Promise<{ ok: boolean; error?: string }>;
   /** 核对已下载模型文件的字节数与 SHA-256（原生崩溃时先验再决定是否重下） */
   verifyModel?(id: string): Promise<boolean>;
+  /** 在这台电脑上弹系统通知（转写完成 / 失败），点开落到会议详情；没有就不弹（单测 / 无界面环境） */
+  desktopNotify?(n: DesktopNotice): void;
 }
 
 export interface RuntimeCheck {
@@ -215,7 +218,6 @@ const SEGMENT_AUDIO_MAX_SEC = 180;
 type Origin = 'pc' | 'mobile';
 interface Ctx { actorId: string | null; origin: Origin; now: number }
 type Action = (c: Ctx, p: any) => unknown;
-interface NoticeDraft { to: string; type: MmNoticeType; title: string; summary: string; link: MmLink }
 
 export interface MeetingMgmtServiceOptions {
   store?: MeetingMgmtStore;
@@ -2155,38 +2157,53 @@ export class MeetingMgmtService {
       };
     },
 
-    'voiceprint.send': async (c) => {
+    /**
+     * 推声纹采集邀请。personIds 不传 / 空 = 发给全部还没采集的在职员工（已采集的不打扰）；
+     * 传了 = 只发给勾选的人（可以包括已采集的人：用于重录，收到的是「重新采集」邀请）。
+     * 群机器人：一条群消息 @ 这些人；自建应用：每人一张带本人令牌的卡片。
+     */
+    'voiceprint.send': async (c, p) => {
       this.requireAdmin(c, i18nT('推送声纹采集'));
       const ch = this.pushChannel();
       if (!ch) throw new Error(i18nT('未连接企业微信，请先在设置里配置企微自建应用或群机器人'));
       if (!this.linkBase()) throw new Error(i18nT('请先开启手机页服务（或在设置里填写卡片地址）'));
       const s = this.s();
-      // 已采集过的人不再打扰
-      const todo = s.org.people.filter((x) => !x.left && !s.voiceprints.some((v) => v.personId === x.id));
-      if (!todo.length) return { sent: 0, failed: [], skipped: s.org.people.filter((x) => !x.left).length };
+      const picked = strArr(p.personIds).slice(0, 2000);
+      const t = voiceprintSendTargets(s.org.people, s.voiceprints, picked);
+      if (t.mode === 'missing' && !t.people.length) return { sent: 0, failed: [], skipped: s.org.people.filter((x) => !x.left).length };
+      if (!t.people.length) throw new Error(i18nT('所选的人都不在组织里或已离职'));
+      const todo = t.people;
       if (ch === 'webhook') {
         const r = await this.ext.createWebhook(this.webhookUrl()).send(buildGroupMessage({
-          label: i18nT('声纹采集邀请'), title: i18nT('请还没采集声纹的同事录一段 10~15 秒的声音'),
+          label: i18nT('声纹采集邀请'),
+          title: t.mode === 'missing' ? i18nT('请还没采集声纹的同事录一段 10~15 秒的声音')
+            : t.recollect.length ? i18nT('请以下同事录（或重新录）一段 10~15 秒的声音') : i18nT('请以下同事录一段 10~15 秒的声音'),
           summary: i18nT('用于在会议纪要里自动识别你的发言，需要本人授权同意。没打开过个人专属链接的同事，请先找管理员要一次链接。'),
           mentions: todo.map((x) => this.mentionOf(x, x.name)),
           url: buildGroupUrl(this.linkBase(), null, 'voiceprint'), buttonText: i18nT('去采集'), lanOnly: this.lanOnly(),
         })).catch((e: Error) => ({ ok: false, error: e?.message }));
-        return r.ok ? { sent: todo.length, failed: [], group: true } : { sent: 0, failed: todo.map((x) => ({ personId: x.id, error: r.error || i18nT('发送失败') })), group: true };
+        return r.ok
+          ? { sent: todo.length, failed: [], group: true, recollect: t.recollect.length }
+          : { sent: 0, failed: todo.map((x) => ({ personId: x.id, error: r.error || i18nT('发送失败') })), group: true, recollect: t.recollect.length };
       }
       const client = this.wecomClient();
       if (!client) throw new Error(i18nT('未连接企业微信，请先在设置里配置企微'));
       let sent = 0;
       const failed: Array<{ personId: string; error: string }> = [];
+      const again = new Set(t.recollect);
       for (const person of todo) {
+        const redo = again.has(person.id);
         const r = await client.sendCard([person.wecomUserId || person.id], {
-          title: i18nT('声纹采集邀请'),
-          description: i18nT('为了在会议纪要里自动识别你的发言，请录 10~15 秒声音完成声纹采集（需本人授权同意）。') + (this.lanOnly() ? `<div class="gray">${lanLinkNote()}</div>` : ''),
+          title: redo ? i18nT('声纹重新采集邀请') : i18nT('声纹采集邀请'),
+          description: (redo
+            ? i18nT('请重新录 10~15 秒声音更新你的声纹，让会议纪要更准确地识别你的发言（需本人授权同意）。')
+            : i18nT('为了在会议纪要里自动识别你的发言，请录 10~15 秒声音完成声纹采集（需本人授权同意）。')) + (this.lanOnly() ? `<div class="gray">${lanLinkNote()}</div>` : ''),
           url: this.personUrl(person.id, { page: 'voiceprint' }),
           btntxt: i18nT('去采集'),
         }).catch((e: Error) => ({ ok: false, error: e?.message }));
         if (r.ok) sent += 1; else failed.push({ personId: person.id, error: r.error || i18nT('发送失败') });
       }
-      return { sent, failed };
+      return { sent, failed, recollect: t.recollect.length };
     },
 
     // ── 手机页 ──
@@ -2576,13 +2593,22 @@ export class MeetingMgmtService {
           return { m: mm, pending: res.pending, projectName: pj.name };
         });
         this.emit({ type: 'process', meetingId, stage: 'done', progress: 100 });
-        this.afterSpeakersSettled(out.m, out.pending, out.projectName, now);
+        this.afterTranscribed(out.m, out.pending, out.projectName, now);
       } catch (e) {
         if (ctrl.signal.aborted) return;
         const msg = (e as Error)?.message || i18nT('处理失败');
         const detail = typeof (e as any)?.detail === 'string' ? (e as any).detail.trim() : '';
         this.warn('pipeline failed', { meetingId, error: msg, ...(detail ? { detail } : {}) });
-        try { this.store.update((st) => { const mm = st.meetings.find((x) => x.id === meetingId); if (mm) R.failProcessing(mm, msg, this.nowFn(), detail || undefined); }); } catch { /* ignore */ }
+        let failed: { m: MmMeeting; projectName: string } | null = null;
+        try {
+          failed = this.store.update((st) => {
+            const mm = st.meetings.find((x) => x.id === meetingId);
+            if (!mm) return null;
+            R.failProcessing(mm, msg, this.nowFn(), detail || undefined);
+            return { m: mm, projectName: st.projects.find((p) => p.id === mm.projectId)?.name || '' };
+          });
+        } catch { /* ignore */ }
+        if (failed) this.sendTranscribeNotices(planTranscribeFailed(failed.m, msg, failed.projectName), this.nowFn());
       } finally {
         if (this.jobs.get(meetingId) === ctrl) this.jobs.delete(meetingId);
         this.changed('meeting', meetingId);
@@ -2662,6 +2688,19 @@ export class MeetingMgmtService {
       this.modelDownloadRunning = false;
       if (this.modelDownload.queue.length && !this.stopped) void this.track(this.runModelDownloadQueue());
     }
+  }
+
+  /**
+   * 转写完成：发言待确认 / 纪要待终审照旧发，上传人和主持人另收「转写完成」——他本人就要确认 / 终审时并进那一条，不重复发
+   * （规则见 transcribeNotice.ts）；这台电脑上再弹一条系统通知。
+   */
+  private afterTranscribed(m: MmMeeting, pending: string[], projectName: string, now: number): void {
+    this.sendTranscribeNotices(planTranscribeDone(m, pending, projectName), now);
+  }
+
+  private sendTranscribeNotices(plan: { drafts: NoticeDraft[]; desktop: DesktopNotice }, now: number): void {
+    try { this.notify(plan.drafts, now); } catch (e) { this.warn('transcribe notice failed', { error: (e as Error)?.message }); }
+    try { this.ext.desktopNotify?.(plan.desktop); } catch (e) { this.warn('desktop notification failed', { error: (e as Error)?.message }); }
   }
 
   /**
@@ -2975,6 +3014,21 @@ export class MeetingMgmtService {
 }
 
 /** 发言人分配的指纹（整理纪要期间有没有被改过）：每段归哪个标签 + 每个标签归谁 */
+/**
+ * 声纹采集邀请发给谁：没勾人 = 全部还没采集的在职员工（mode=missing）；勾了人 = 勾的人里在职的（mode=picked，按通讯录顺序），
+ * 其中已采集过的记进 recollect（他们收到的是重新采集邀请）。不认识 / 已离职的 id 丢掉。
+ */
+export function voiceprintSendTargets(
+  people: MmPerson[], voiceprints: Array<Pick<MmVoiceprint, 'personId'>>, picked: string[],
+): { mode: 'missing' | 'picked'; people: MmPerson[]; recollect: string[] } {
+  const has = new Set(voiceprints.map((v) => v.personId));
+  const active = people.filter((x) => !x.left);
+  if (!picked.length) return { mode: 'missing', people: active.filter((x) => !has.has(x.id)), recollect: [] };
+  const want = new Set(picked);
+  const chosen = active.filter((x) => want.has(x.id));
+  return { mode: 'picked', people: chosen, recollect: chosen.filter((x) => has.has(x.id)).map((x) => x.id) };
+}
+
 function speakersSig(m: MmMeeting): string {
   const slots = m.speakers.map((x) => `${x.label}=${x.kind || ''}:${x.personId || ''}:${x.externalName || ''}`).sort().join('|');
   const segs = m.segments.map((x) => `${x.id}>${x.speakerLabel}`).join('|');

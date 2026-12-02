@@ -266,6 +266,8 @@ export interface MmProcessState {
   cancelled?: boolean;
   /** 重新转写没成功（失败 / 取消 / 中断），已恢复成重转前的结果 */
   restoredAt?: number;
+  /** 谁开始的这次处理（上传 / 重试 / 重新转写的人）：转写完成 / 失败时通知他 */
+  by?: string;
 }
 
 /** 识别出来的一位发言人（声纹聚类 / 文字记录昵称） */
@@ -503,7 +505,9 @@ export type MmNoticeType =
   | 'project_archived' // 项目已归档
   | 'task_done' // 任务已完成（通知任务负责人）
   | 'task_progress' // 任务进度有更新（通知任务负责人）
-  | 'speech_dispute'; // 发言人标记「这段不是我」（通知主持人）
+  | 'speech_dispute' // 发言人标记「这段不是我」（通知主持人）
+  | 'transcribe_done' // 会议录音转写完成（通知上传人和主持人；要他本人确认 / 终审时并进那条通知，不单发）
+  | 'transcribe_failed'; // 会议录音转写失败（通知上传人和主持人）
 
 export type MmLinkKind = 'meeting' | 'meeting_plan' | 'task' | 'project' | 'project_summary' | 'report';
 

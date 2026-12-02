@@ -130,6 +130,24 @@ describe('会议智能管理外壳', () => {
     expect(w.find('[data-test="mm-setup-identity"]').exists()).toBe(false);
   });
 
+  it('点系统通知进来（?mmOpen=meeting:<id>）：落到会议页签并打开这场会议，参数随即去掉', async () => {
+    setup({ boot: () => boot('u1', '林晓', true) });
+    const replace = vi.fn(async () => {});
+    const w = mount(MeetingMgmtWorkbenchView, {
+      global: {
+        plugins: [createPinia()], mocks: { $t }, stubs: { MeetingsTab: true, HomeTab: true },
+        provide: {
+          [routerKey as symbol]: { push: vi.fn(), back: vi.fn(), replace },
+          [routeLocationKey as symbol]: { path: '/workbenches/meeting-mgmt', params: {}, query: { mmOpen: 'meeting:mt_a2_weekly', mmN: '7', keep: '1' } },
+        },
+      },
+    });
+    wrappers.push(w);
+    await flushPromises();
+    expect(mmNav.value).toMatchObject({ tab: 'meetings', link: { kind: 'meeting', id: 'mt_a2_weekly' } });
+    expect(replace).toHaveBeenCalledWith({ path: '/workbenches/meeting-mgmt', query: { keep: '1' } });
+  });
+
   it('boot 失败显示中文原因和重试', async () => {
     setup({ boot: () => { throw new Error("Error invoking remote method 'x': 数据目录不可写"); } });
     const w = mountShell();

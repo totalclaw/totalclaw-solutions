@@ -12,14 +12,17 @@
  * 任何通道失败都不删能用的旧模型（原来 CDN 失败时先 remove 整个模型再走备用通道，备用通道也被墙就两头落空）。
  * 设置里 AI 转写选「agent」时，流水线逐段调 agent 自己的 STT（transcribeWavViaAgent，与语音输入同一条路）；
  * agent 没就绪时流水线回落本机 Whisper。
+ * 转写完成 / 失败在这台电脑上弹系统通知（createMeetingDesktopNotifier）：点开唤起主窗口，经方案 SDK 的 navigate
+ * 跳到 /workbenches/meeting-mgmt?mmOpen=meeting:<id>，工作台读到参数打开会议详情（不用改 App）。
  * 返回的函数停掉定时提醒、手机页服务和正在跑的流水线（卸载 / 停用时由宿主调用）。
  */
 import { existsSync, promises as fsp, statSync } from 'node:fs';
 import { basename, extname, resolve } from 'node:path';
-import { dialog, ipcMain, type BrowserWindow, type OpenDialogOptions, type SaveDialogOptions } from 'electron';
+import { Notification, dialog, ipcMain, type BrowserWindow, type OpenDialogOptions, type SaveDialogOptions } from 'electron';
 import { IPC_CHANNELS } from '@totalclaw/ipc-contracts';
 import { t as i18nT } from '@totalclaw/i18n';
-import type { MmEvent } from '../../shared/meetingMgmt/types';
+import type { MmEvent, MmLink } from '../../shared/meetingMgmt/types';
+import type { DesktopNotice } from '../services/meetingMgmt/transcribeNotice';
 import type { WorkbenchIpcDeps } from './workbenchApi';
 import { openPathGuarded } from '../utils/openPathGuarded';
 import { userFacingError } from '../utils/userFacingError';
@@ -101,6 +104,70 @@ export async function installMeetingModel(
   return { ok: true };
 }
 
+/** 工作台路由与方案 id（点系统通知后跳回来用） */
+export const MM_SOLUTION_ID = 'workbench-meeting-mgmt';
+export const MM_ROUTE = '/workbenches/meeting-mgmt';
+
+/** 点通知后要跳的地址：工作台路由 + ?mmOpen=<kind>:<id>（mmN 每次不同，同一场会议再点也会重新打开） */
+export function meetingOpenPath(link: MmLink, nonce: number): string {
+  return `${MM_ROUTE}?mmOpen=${encodeURIComponent(`${link.kind}:${link.id}`)}&mmN=${Math.max(0, Math.floor(nonce))}`;
+}
+
+/**
+ * 在主窗口里执行的跳转脚本：优先用方案 SDK 的 navigate（router.push，宿主 2.0.19 起就有）；
+ * 没有 SDK 时改 location.hash（路由是 hash 模式）。路径用 JSON 编码嵌入，不拼接用户内容。
+ */
+export function meetingOpenScript(path: string): string {
+  return `(function(p){try{var s=window.__TOTALCLAW_SDK__;if(s&&typeof s.forSolution==='function'){s.forSolution(${JSON.stringify(MM_SOLUTION_ID)}).navigate(p);return 'sdk';}}catch(e){}location.hash='#'+p;return 'hash';})(${JSON.stringify(path)})`;
+}
+
+export interface NotificationLike {
+  on(event: 'click' | 'close' | 'failed', fn: (...a: unknown[]) => void): unknown;
+  show(): void;
+}
+export interface MeetingDesktopNotifierDeps {
+  isSupported(): boolean;
+  create(o: { title: string; body: string }): NotificationLike;
+  getWindow(): Pick<BrowserWindow, 'isDestroyed' | 'isMinimized' | 'restore' | 'show' | 'focus' | 'webContents'> | null;
+  now?: () => number;
+  logger?: { warn?: (scope: string, msg: string, meta?: Record<string, any>) => void } | null;
+}
+
+/**
+ * 转写完成 / 失败的系统通知：弹在运行方案的这台电脑上；点开唤起主窗口并打开会议详情。
+ * 通知对象要留着引用（被回收后 macOS 上点了没反应），点开 / 关掉后放掉，最多留 50 个。
+ */
+export function createMeetingDesktopNotifier(d: MeetingDesktopNotifierDeps): (n: DesktopNotice) => void {
+  const alive = new Set<NotificationLike>();
+  const now = d.now ?? Date.now;
+  return (n) => {
+    if (!d.isSupported()) return;
+    const title = String(n.title || '').slice(0, 80);
+    const body = String(n.body || '').slice(0, 200);
+    const notice = d.create({ title, body });
+    if (alive.size >= 50) alive.delete(alive.values().next().value!);
+    alive.add(notice);
+    notice.on('close', () => { alive.delete(notice); });
+    notice.on('failed', () => { alive.delete(notice); });
+    notice.on('click', () => {
+      alive.delete(notice);
+      const w = d.getWindow();
+      if (!w || w.isDestroyed()) return;
+      try {
+        if (w.isMinimized()) w.restore();
+        w.show();
+        w.focus();
+        void w.webContents.executeJavaScript(meetingOpenScript(meetingOpenPath(n.link, now()))).catch((e: Error) => {
+          d.logger?.warn?.('meeting-mgmt', 'open meeting from notification failed', { error: e?.message });
+        });
+      } catch (e) {
+        d.logger?.warn?.('meeting-mgmt', 'open meeting from notification failed', { error: (e as Error)?.message });
+      }
+    });
+    notice.show();
+  };
+}
+
 export function registerMeetingMgmtHandlers(deps: WorkbenchIpcDeps): () => void {
   const logger = deps.logger;
   const win = (): BrowserWindow | null => deps.getMainWindow?.() ?? null;
@@ -117,11 +184,18 @@ export function registerMeetingMgmtHandlers(deps: WorkbenchIpcDeps): () => void 
       return transcribeWavViaAgent(wavBase64, client);
     },
   });
+  const desktopNotify = createMeetingDesktopNotifier({
+    isSupported: () => { try { return Notification.isSupported(); } catch { return false; } },
+    create: (o) => new Notification(o) as unknown as NotificationLike,
+    getWindow: win,
+    logger,
+  });
   const service = new MeetingMgmtService({
     llm: createMeetingLlm(deps),
     emit,
     logger,
     ext: {
+      desktopNotify,
       installModel: (id, onProgress, signal, opts) => installMeetingModel(id, onProgress, signal, opts, {
         installer: deps.pyPluginInstaller ?? null,
         logger,

@@ -1,12 +1,12 @@
 {
   "id": "workbench-meeting-mgmt",
-  "version": "2.0.11",
-  "treeDigest": "2fa9853606358c012e057b3c762ddd46b04deb66411fab4d6ba65bc4cd82db2c",
+  "version": "2.0.12",
+  "treeDigest": "1be4d9edf6bad935b708a3da58286bac2e23c00585651155deb7eebe3cf98622",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 17028,
-      "sha256": "386438dcce985056c7b4d0e2f71de3dd01f405b1ed153db987fb70bed996a014"
+      "size": 18804,
+      "sha256": "4dbbde22638c51911b8aaab29c949c81e665f49c320b85ca72de60eb4133dee9"
     },
     {
       "path": "README.md",
@@ -15,23 +15,23 @@
     },
     {
       "path": "dist/host-modules.json",
-      "size": 1922,
-      "sha256": "866347d3a7f2116f97a5519a7e35cd65b8b1f041c2ee00439676f00b57497841"
+      "size": 1944,
+      "sha256": "00d3a45585c72a03dd5d93a623cc4981b02552bbda9b602ca0a651b4833183a2"
     },
     {
       "path": "dist/main.cjs",
-      "size": 899129,
-      "sha256": "22db13f87089c0487d29868c935a5ce2e2ae0e0a5be2e37428ab71d1dc58a77f"
+      "size": 910159,
+      "sha256": "45a28ae642402bfe7edbf03802ed26d688510e4da45a40b64d1552bd9118a805"
     },
     {
       "path": "dist/renderer.mjs",
-      "size": 860895,
-      "sha256": "d06920aea4a6b29048a8178de3e03a67eb2aa113df06fb5fe7df34836586607e"
+      "size": 868117,
+      "sha256": "239549aa000b7f36ce34039fabcab48384b5ff38559965f46830f6fafb93ace9"
     },
     {
       "path": "dist/style.css",
-      "size": 154579,
-      "sha256": "459afefa62befca964391db5365d690a54c880eaf3ab85deac2c4039d65562a4"
+      "size": 155238,
+      "sha256": "a1c112d0477c968ab4a16e3f22d447aa275e05cb61693bf08424b0e8dd8364b6"
     },
     {
       "path": "migrations/README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2679,
-      "sha256": "25ee52420f0c191f7b6e2ef3988331c165fbda5df170d8b1ff20898df491dc13"
+      "sha256": "fec77be6905bf359b0ca21251c1cbd2c81d944e887d641a4f0d1fefe4950bd38"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.12",
+      "ref": "workbench-meeting-mgmt@2.0.12",
+      "treeDigest": "1be4d9edf6bad935b708a3da58286bac2e23c00585651155deb7eebe3cf98622",
+      "filesRef": "index/workbench-meeting-mgmt/2.0.12.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.19",
+      "hostApi": 2,
+      "publishedAt": "2026-12-02"
+    },
     {
       "version": "2.0.11",
       "ref": "workbench-meeting-mgmt@2.0.11",

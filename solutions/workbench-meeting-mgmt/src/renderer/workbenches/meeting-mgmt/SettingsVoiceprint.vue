@@ -6,8 +6,8 @@
         <p>{{ $t('员工在企微里打开采集链接，授权同意后录 10～15 秒，用于会议发言人识别（只在本场参会人中比对）') }}</p>
       </div>
       <div class="ss-actions">
-        <button type="button" class="ss-btn" :disabled="busy" data-test="mm-vp-copy" @click="copyLink"><i class="ri-link"></i>{{ $t('复制采集链接') }}</button>
-        <button type="button" class="ss-btn primary" :disabled="busy || !wecomConnected" :title="wecomConnected ? '' : $t('未连接企微')" data-test="mm-vp-send" @click="sendWecom"><i class="ri-send-plane-line"></i>{{ groupMode ? $t('发送到企微群') : $t('推送到企微') }}</button>
+        <button type="button" class="ss-btn" :disabled="busy || (picking && !targets.rows.length)" data-test="mm-vp-copy" @click="copyLink"><i class="ri-link"></i>{{ copyLabel }}</button>
+        <button type="button" class="ss-btn primary" :disabled="busy || !wecomConnected || (picking && !targets.rows.length)" :title="wecomConnected ? '' : $t('未连接企微')" data-test="mm-vp-send" @click="sendWecom"><i class="ri-send-plane-line"></i>{{ sendLabel }}</button>
       </div>
     </header>
     <p v-if="!wecomConnected" class="ss-note warn"><i class="ri-information-line"></i>{{ $t('未连接企微：先在「消息推送」里配置企微自建应用或群机器人才能推送；也可以复制采集链接自己发。采集链接要先在「手机端」开启手机页服务。') }}</p>
@@ -17,6 +17,12 @@
       {{ $t('已推送 {a} 人', { a: sendResult.sent }) }}<template v-if="sendResult.failed.length">{{ $t('，{b} 人失败：{names}', { b: sendResult.failed.length, names: sendResult.failed.slice(0, 6).map((f) => $t('{p0}（{p1}）', { p0: personName(f.personId), p1: f.error })).join($t('；')) }) }}</template>
     </p>
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
+    <div v-if="picking" class="mm-sv__picked" data-test="mm-vp-picked">
+      <i class="ri-checkbox-multiple-line"></i>
+      <span>{{ $t('已选 {n} 人', { n: targets.rows.length }) }}<template v-if="targets.collected">{{ $t('（其中 {k} 人已采集，会收到重新采集邀请）', { k: targets.collected }) }}</template></span>
+      <span class="grow"></span>
+      <button type="button" class="ss-link" data-test="mm-vp-pick-clear" @click="clearPicked">{{ $t('清空选择') }}</button>
+    </div>
 
     <div class="mm-sv__cov" data-test="mm-vp-coverage">
       <div class="mm-sv__num"><b>{{ collected }}</b><span>/ {{ $t('{n} 人', { n: rows.length }) }}</span><small>{{ $t('已采集') }}</small></div>
@@ -42,13 +48,36 @@
       <table class="ss-table mm-sv__table">
         <thead>
           <tr>
+            <th class="mm-sv__ck">
+              <input
+                ref="allEl"
+                type="checkbox"
+                :checked="allState === 'all'"
+                :disabled="!pickableIds.length"
+                :aria-label="$t('全选当前筛选结果')"
+                :title="$t('全选当前筛选结果（共 {n} 人，跨分页）', { n: pickableIds.length })"
+                data-test="mm-vp-pick-all"
+                @change="toggleAll"
+              />
+            </th>
             <th>{{ $t('员工') }}</th><th>{{ $t('部门') }}</th><th>{{ $t('状态') }}</th>
             <th>{{ $t('授权时间（个保法单独同意）') }}</th><th>{{ $t('采集时间') }}</th><th class="num">{{ $t('操作') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="!paged.rows.length"><td colspan="6" class="mm-sv__empty">{{ loading ? $t('加载中…') : $t('没有符合条件的员工') }}</td></tr>
-          <tr v-for="r in paged.rows" :key="r.person.id" :data-test="`mm-vp-row-${r.person.id}`">
+          <tr v-if="!paged.rows.length"><td colspan="7" class="mm-sv__empty">{{ loading ? $t('加载中…') : $t('没有符合条件的员工') }}</td></tr>
+          <tr v-for="r in paged.rows" :key="r.person.id" :class="{ picked: picked.has(r.person.id) }" :data-test="`mm-vp-row-${r.person.id}`">
+            <td class="mm-sv__ck">
+              <input
+                type="checkbox"
+                :checked="picked.has(r.person.id)"
+                :disabled="!!r.left"
+                :aria-label="$t('选择 {name}', { name: r.person.name })"
+                :title="r.left ? $t('已离职，不能发送') : ''"
+                :data-test="`mm-vp-pick-${r.person.id}`"
+                @change="togglePick(r)"
+              />
+            </td>
             <td><PersonChip :name="r.person.name" /><span v-if="r.left" class="ss-chip warn mm-sv__left" :data-test="`mm-vp-left-${r.person.id}`">{{ $t('已离职') }}</span></td>
             <td>{{ r.deptName || '—' }}</td>
             <td>
@@ -172,7 +201,7 @@ import PersonChip from './PersonChip.vue';
 import PersonPicker from './PersonPicker.vue';
 import VoiceRecorder from './VoiceRecorder.vue';
 import { errorMessage, mm, mmBoot } from './shared';
-import { copyText, filePath, fmtMs, matchPerson, paginate, pickUrl, ratioPct } from './pagesLogic';
+import { copyText, filePath, fmtMs, matchPerson, paginate, pickUrl, ratioPct, selectAllState, toggleAllSelected, voiceprintTargets } from './pagesLogic';
 
 interface VpRow {
   person: MmPerson; deptName: string; status: 'collected' | 'missing'; consentAt?: number; enrolledAt?: number;
@@ -242,11 +271,48 @@ const filtered = computed(() => rows.value
   .sort((a, b) => (a.status === b.status ? (b.enrolledAt || 0) - (a.enrolledAt || 0) : a.status === 'missing' ? -1 : 1)));
 const paged = computed(() => paginate(filtered.value, page.value, PAGE_SIZE));
 
+// ── 勾选要通知的人：存人员 id，换页 / 换筛选 / 搜索都保留；离职的不能勾 ──
+const picked = ref<Set<string>>(new Set());
+const allEl = ref<HTMLInputElement | null>(null);
+const picking = computed(() => picked.value.size > 0);
+/** 当前筛选结果里能勾的人（跨分页） */
+const pickableIds = computed(() => filtered.value.filter((r) => !r.left).map((r) => r.person.id));
+const allState = computed(() => selectAllState(picked.value, pickableIds.value));
+watch([allState, allEl], ([st, el]) => { if (el) el.indeterminate = st === 'some'; }, { immediate: true });
+/** 推送 / 复制对谁生效：勾了人就是勾的人，没勾就是全部未采集的人 */
+const targets = computed(() => voiceprintTargets(rows.value, picked.value));
+const missingCount = computed(() => rows.value.filter((r) => !r.left && r.status === 'missing').length);
+const copyLabel = computed(() => (picking.value
+  ? i18nT('复制所选 {n} 人的链接', { n: targets.value.rows.length })
+  : missingCount.value ? i18nT('复制采集链接（未采集 {n} 人）', { n: missingCount.value }) : i18nT('复制采集链接')));
+const sendLabel = computed(() => {
+  if (picking.value) return groupMode.value ? i18nT('发到企微群（所选 {n} 人）', { n: targets.value.rows.length }) : i18nT('推送给所选 {n} 人', { n: targets.value.rows.length });
+  return groupMode.value ? i18nT('发送到企微群（未采集 {n} 人）', { n: missingCount.value }) : i18nT('推送到企微（未采集 {n} 人）', { n: missingCount.value });
+});
+function togglePick(r: VpRow): void {
+  if (r.left) return;
+  const next = new Set(picked.value);
+  if (next.has(r.person.id)) next.delete(r.person.id); else next.add(r.person.id);
+  picked.value = next;
+}
+function toggleAll(): void {
+  picked.value = toggleAllSelected(picked.value, pickableIds.value);
+}
+function clearPicked(): void {
+  picked.value = new Set();
+}
+
 async function load(): Promise<void> {
   loading.value = true;
   try {
     const r = await mm<VpRow[]>('voiceprint.list');
     rows.value = Array.isArray(r) ? r : [];
+    // 勾过的人离职 / 不在通讯录了：从选择里拿掉
+    if (picked.value.size) {
+      const ok = new Set(rows.value.filter((x) => !x.left).map((x) => x.person.id));
+      const next = new Set([...picked.value].filter((id) => ok.has(id)));
+      if (next.size !== picked.value.size) picked.value = next;
+    }
     error.value = '';
   } catch (e) {
     error.value = errorMessage(e);
@@ -281,17 +347,21 @@ async function fetchLinks(): Promise<Record<string, string>> {
   return map;
 }
 
-/** 复制采集链接：未采集的人每人一行「姓名 · 部门：链接」（都采集了就复制全部） */
+/** 复制采集链接：勾了人 = 所选的人；没勾 = 未采集的人（都采集了就复制全部）；每人一行「姓名 · 部门：链接」 */
 async function copyLink(): Promise<void> {
   busy.value = true;
   error.value = '';
   try {
     const map = await fetchLinks();
-    const missing = rows.value.filter((r) => r.status === 'missing' && map[r.person.id]);
-    const pick = missing.length ? missing : rows.value.filter((r) => map[r.person.id]);
+    const t = voiceprintTargets(rows.value, picked.value, { fallbackAll: true });
+    const pick = t.rows.filter((r) => map[r.person.id]);
+    if (!pick.length) throw new Error(i18nT('没拿到所选员工的采集链接'));
     const text = pick.map((r) => `${r.person.name}${r.deptName ? ` · ${r.deptName}` : ''}${i18nT('：')}${map[r.person.id]}`).join('\n');
-    if (await copyText(text)) notif.success(missing.length ? i18nT('已复制 {n} 位未采集员工的采集链接（每人一条，请分别发给本人）', { n: pick.length }) : i18nT('已复制 {n} 人的采集链接', { n: pick.length }));
-    else error.value = i18nT('复制失败，请重试');
+    if (await copyText(text)) {
+      notif.success(t.mode === 'picked' ? i18nT('已复制所选 {n} 人的采集链接（每人一条，请分别发给本人）', { n: pick.length })
+        : t.mode === 'missing' ? i18nT('已复制 {n} 位未采集员工的采集链接（每人一条，请分别发给本人）', { n: pick.length })
+          : i18nT('已复制 {n} 人的采集链接', { n: pick.length }));
+    } else error.value = i18nT('复制失败，请重试');
   } catch (e) {
     error.value = errorMessage(e);
   } finally {
@@ -315,18 +385,27 @@ async function copyOne(r: VpRow): Promise<void> {
 }
 
 async function sendWecom(): Promise<void> {
+  const t = targets.value;
+  const picks = t.mode === 'picked';
+  const again = picks && t.collected ? i18nT('其中 {k} 人已采集过声纹，会收到重新采集邀请。', { k: t.collected }) : '';
   const ok = await dialog.confirm({
     title: groupMode.value ? i18nT('发送到企微群') : i18nT('推送到企微'),
-    message: groupMode.value
-      ? i18nT('在企微群里发一条声纹采集邀请，点名提醒还没采集的人（已采集的不打扰）？')
-      : i18nT('给还没采集的人逐个推送声纹采集卡片（已采集的不打扰）？'),
+    message: picks
+      ? (groupMode.value
+        ? i18nT('在企微群里发一条声纹采集邀请，点名提醒所选的 {n} 人？', { n: t.rows.length })
+        : i18nT('给所选的 {n} 人逐个推送声纹采集卡片？', { n: t.rows.length })) + again
+      : groupMode.value
+        ? i18nT('在企微群里发一条声纹采集邀请，点名提醒还没采集的人（已采集的不打扰）？')
+        : i18nT('给还没采集的人逐个推送声纹采集卡片（已采集的不打扰）？'),
   });
   if (!ok) return;
   busy.value = true;
   error.value = '';
   sendResult.value = null;
   try {
-    const r = await mm<{ sent?: number; failed?: Array<{ personId: string; error: string }>; skipped?: number; group?: boolean }>('voiceprint.send');
+    const r = await mm<{ sent?: number; failed?: Array<{ personId: string; error: string }>; skipped?: number; group?: boolean }>(
+      'voiceprint.send', picks ? { personIds: t.rows.map((x) => x.person.id) } : undefined,
+    );
     sendResult.value = { sent: Number(r?.sent) || 0, failed: Array.isArray(r?.failed) ? r!.failed : [] };
     if (r?.skipped) notif.success(i18nT('所有人都已采集过声纹，不用再发'));
     else if (!sendResult.value.failed.length) notif.success(r?.group ? i18nT('采集邀请已发到企微群') : i18nT('采集卡片已推送到企微'));
@@ -491,6 +570,12 @@ async function submitRecord(): Promise<void> {
 .mm-sv__table td { height: 44px; font-size: 13px; }
 .mm-sv__table td.mono { font-variant-numeric: tabular-nums; font-family: var(--font-mono); font-size: 12.5px; }
 .mm-sv__empty { text-align: center !important; color: var(--color-text-secondary); }
+.mm-sv__ck { width: 36px; text-align: center !important; }
+.mm-sv__ck input { width: 15px; height: 15px; margin: 0; cursor: pointer; accent-color: var(--color-brand); }
+.mm-sv__ck input:disabled { cursor: not-allowed; opacity: .4; }
+.mm-sv__table tr.picked td { background: color-mix(in srgb, var(--color-brand) 6%, transparent); }
+.mm-sv__picked { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--radius-4); background: var(--color-brand-subtle, color-mix(in srgb, var(--color-brand) 10%, transparent)); color: var(--color-brand); font-size: 13px; }
+.mm-sv__picked .grow { flex: 1; }
 .ss-link.danger { color: var(--color-danger); }
 .mm-sv__foot { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--color-text-secondary); }
 .mm-sv__foot .grow { flex: 1; }

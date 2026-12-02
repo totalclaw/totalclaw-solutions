@@ -52,6 +52,8 @@ export function noticeTypeLabel(type: MmNoticeType): string {
     case 'task_done': return i18nT('任务已完成');
     case 'task_progress': return i18nT('任务进度更新');
     case 'speech_dispute': return i18nT('发言人说不是本人');
+    case 'transcribe_done': return i18nT('转写完成');
+    case 'transcribe_failed': return i18nT('转写失败');
     default: return i18nT('通知');
   }
 }
@@ -70,7 +72,8 @@ export function noticeButtonText(type: MmNoticeType): string {
     case 'objection_review': return i18nT('去复核');
     case 'arbitration': return i18nT('去裁决');
     case 'summary_review': return i18nT('去审核');
-    case 'speech_dispute': return i18nT('去处理');
+    case 'speech_dispute':
+    case 'transcribe_failed': return i18nT('去处理');
     // 逾期提醒同时发给部门负责人和任务负责人，后者只能看，统一「查看」
     case 'task_overdue':
     case 'minutes_final':
@@ -79,6 +82,7 @@ export function noticeButtonText(type: MmNoticeType): string {
     case 'project_archived':
     case 'task_done':
     case 'task_progress':
+    case 'transcribe_done':
     default: return i18nT('查看');
   }
 }
@@ -118,6 +122,19 @@ function bodyLines(n: MmNotice): { lines: string[]; highlight?: number } {
       const extra = oneLine(n.summary);
       const fixed = i18nT('项目已归档，项目内容转为只读，总结报告可在系统内查看');
       return { lines: extra && extra !== fixed ? [fixed, extra] : [fixed] };
+    }
+    // 转写完成 / 失败（以及并进了「转写完成」的发言待确认 / 纪要待终审）：摘要是「段数；下一步」或「原因；怎么办」，
+    // 按「；」拆成最多两行，一行放不下时不至于只剩半句「共 N 段发言；」
+    case 'transcribe_done':
+    case 'transcribe_failed':
+    case 'speech_confirm':
+    case 'minutes_review': {
+      const parts = lines.flatMap((l) => l.split(/(?<=；)/)).map((x) => x.replace(/；$/, '').trim()).filter(Boolean);
+      if (parts.length <= 1) {
+        const l = oneLine(n.summary);
+        return { lines: l ? [l] : [] };
+      }
+      return { lines: parts.slice(0, 2).map((l) => clipChars(l, LINE_MAX)), ...(n.type === 'transcribe_failed' ? { highlight: 0 } : {}) };
     }
     case 'task_overdue':
     case 'task_due_remind': {

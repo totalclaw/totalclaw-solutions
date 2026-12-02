@@ -266,6 +266,10 @@
       "from": "main/services/meetingMgmt/scheduler.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/service.notify12.test.ts",
+      "from": "main/services/meetingMgmt/service.notify12.test.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/service.reminders.test.ts",
       "from": "main/services/meetingMgmt/service.reminders.test.ts"
     },
@@ -308,6 +312,14 @@
     {
       "path": "src/main/services/meetingMgmt/todos.ts",
       "from": "main/services/meetingMgmt/todos.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/transcribeNotice.test.ts",
+      "from": "main/services/meetingMgmt/transcribeNotice.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/transcribeNotice.ts",
+      "from": "main/services/meetingMgmt/transcribeNotice.ts"
     },
     {
       "path": "src/main/services/meetingMgmt/wecom.test.ts",
@@ -460,6 +472,10 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/SettingsTab.vue",
       "from": "renderer/workbenches/meeting-mgmt/SettingsTab.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/SettingsVoiceprint.pick.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/SettingsVoiceprint.pick.test.ts"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/SettingsVoiceprint.vue",

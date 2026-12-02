@@ -149,3 +149,22 @@ describe('「这段不是我」通知', () => {
     expect(Array.from(noticeButtonText('speech_dispute')).length).toBeLessThanOrEqual(4);
   });
 });
+
+describe('转写完成 / 失败卡片（2.0.12）', () => {
+  const base = { id: 'n', at: 1, to: 'u1', read: false, link: { kind: 'meeting' as const, id: 'm1' } };
+  const linkFor = (pid: string, l: MmLink) => `https://x/m?t=${pid}#/${l.kind}/${l.id}`;
+  it('失败：原因一行（高亮）+ 怎么办一行，不会只剩半句', () => {
+    const c = noticeCard({ ...base, type: 'transcribe_failed', title: '转写失败：周会', summary: '原因：文件「broken.m4a」解码失败（文件可能已损坏或格式特殊）；可以在会议详情里重试或换文件重新上传（A2 项目）' }, { linkFor });
+    expect(c.description).toBe('<div class="gray">转写失败</div><div class="highlight">原因：文件「broken.m4a」解码失败（文件可能已损坏或格式特殊）</div><div class="normal">可以在会议详情里重试或换文件重新上传（A2 项目）</div>');
+    expect(c.btntxt).toBe('去处理');
+    expect(c.url).toBe('https://x/m?t=u1#/meeting/m1');
+  });
+  it('完成：段数一行 + 下一步一行；并进发言待确认的也拆两行；没有「；」的老摘要照旧一行', () => {
+    expect(noticeCard({ ...base, type: 'transcribe_done', title: '转写完成：周会', summary: '共 3 段发言，1 段待确认；请试听后指认发言人（P）' }, { linkFor }).description)
+      .toBe('<div class="gray">转写完成</div><div class="normal">共 3 段发言，1 段待确认</div><div class="normal">请试听后指认发言人（P）</div>');
+    expect(noticeCard({ ...base, type: 'speech_confirm', title: '转写完成，发言待确认：周会', summary: '共 3 段发言；请核对并确认你在会上的发言（P）' }, { linkFor }).description)
+      .toBe('<div class="gray">发言待确认</div><div class="normal">共 3 段发言</div><div class="normal">请核对并确认你在会上的发言（P）</div>');
+    expect(noticeCard({ ...base, type: 'speech_confirm', title: '发言待确认：周会', summary: '请核对并确认你在会上的发言（P）' }, { linkFor }).description)
+      .toBe('<div class="gray">发言待确认</div><div class="normal">请核对并确认你在会上的发言（P）</div>');
+  });
+});

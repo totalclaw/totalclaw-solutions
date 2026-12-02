@@ -340,6 +340,40 @@ export function matchPerson(p: { name: string; title?: string }, deptName: strin
   return [p.name, p.title, deptName].some((x) => String(x || '').toLowerCase().includes(k));
 }
 
+// ── 声纹库勾选（选择跨分页 / 筛选保留：存的是人员 id 集合，和当前页无关）────────────
+
+/** 表头「全选当前筛选结果」的状态：ids = 当前筛选结果里能勾的人（在职） */
+export function selectAllState(selected: ReadonlySet<string>, ids: string[]): 'none' | 'some' | 'all' {
+  if (!ids.length) return 'none';
+  const n = ids.filter((id) => selected.has(id)).length;
+  return n === 0 ? 'none' : n === ids.length ? 'all' : 'some';
+}
+
+/** 点表头勾选框：当前筛选结果已全选 → 取消这些人；否则把这些人都勾上（别的筛选里勾过的人不动） */
+export function toggleAllSelected(selected: ReadonlySet<string>, ids: string[]): Set<string> {
+  const next = new Set(selected);
+  if (selectAllState(selected, ids) === 'all') for (const id of ids) next.delete(id);
+  else for (const id of ids) next.add(id);
+  return next;
+}
+
+/**
+ * 「推送 / 复制链接」对谁生效：勾了人 = 勾的人里在职的（picked，collected = 其中已采集的人数，他们收到重新采集邀请）；
+ * 没勾 = 全部未采集的在职员工（missing）；都采集过了、复制链接时退到全部在职员工（all，推送时后端会提示都已采集）。
+ */
+export function voiceprintTargets<T extends { person: { id: string }; status: 'collected' | 'missing'; left?: boolean }>(
+  rows: T[], selected: ReadonlySet<string>, opts: { fallbackAll?: boolean } = {},
+): { mode: 'picked' | 'missing' | 'all'; rows: T[]; collected: number } {
+  const active = rows.filter((r) => !r.left);
+  if (selected.size) {
+    const picked = active.filter((r) => selected.has(r.person.id));
+    return { mode: 'picked', rows: picked, collected: picked.filter((r) => r.status === 'collected').length };
+  }
+  const missing = active.filter((r) => r.status === 'missing');
+  if (!missing.length && opts.fallbackAll) return { mode: 'all', rows: active, collected: active.length };
+  return { mode: 'missing', rows: missing, collected: 0 };
+}
+
 // ── 浏览器小工具（非纯函数，放这里给几个设置面板共用）────────────
 
 /** 复制到剪贴板：优先走主进程（窗口没聚焦时 navigator.clipboard 会拒绝） */
