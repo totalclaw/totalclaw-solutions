@@ -112,6 +112,7 @@ function ctlFor(key: StepKey): StepCtl {
     start: () => steps.set(key, { state: 'running', error: undefined, startedAt: Date.now(), progressAt: Date.now(), finishedAt: undefined, ...KIND[key] }),
     done: (summary?: string) => steps.set(key, { state: 'done', error: undefined, finishedAt: Date.now(), ...(summary ? { summary } : {}) }),
     fail: (e: unknown) => steps.set(key, { state: 'failed', error: errorMessage(e), finishedAt: Date.now() }),
+    idle: () => steps.set(key, { state: 'todo', error: undefined, finishedAt: undefined }),
   };
 }
 const ctl: Record<StepKey, StepCtl> = {
@@ -278,6 +279,7 @@ onBeforeUnmount(() => {
 .ch-pcard header { display: flex; align-items: center; gap: 8px; }
 .ch-pcard header strong { flex: 1; }
 .ch-pnote { margin: 0; font-size: 12px; color: var(--color-text-secondary); line-height: 1.5; }
+.ch-pnote.ch-perr { color: var(--color-danger); }
 .ch-caps { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 12px; color: var(--color-text-secondary); }
 .ch-caps i { margin-inline-end: 5px; color: var(--color-brand); }
 .ch-pcard footer { display: flex; flex-wrap: wrap; gap: 6px; }

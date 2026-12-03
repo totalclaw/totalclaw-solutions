@@ -79,6 +79,13 @@ describe('账号矩阵', () => {
   it('不认识的平台直接拒', () => {
     expect(() => svc.confirmLogin('weibo', 'logged_in')).toThrow();
   });
+  it('页面空白（脚本被代理拦住没加载出来）：提示查网络 / 代理，不让人去点「我已登录」', () => {
+    const r = svc.checkLogin('xiaohongshu', { url: 'https://creator.xiaohongshu.com/', title: '小红书创作服务平台', text: '', links: [] });
+    expect(r.account.status).toBe('unknown');
+    expect(r.account.note).toContain('页面是空白的');
+    expect(r.account.note).toContain('直连');
+    expect(r.account.note).not.toContain('我已登录');
+  });
 });
 
 describe('读页面频率闸门', () => {

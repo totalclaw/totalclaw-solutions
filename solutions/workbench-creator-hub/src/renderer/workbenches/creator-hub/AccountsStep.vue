@@ -28,6 +28,7 @@
           {{ boot.accounts[p.id]?.note || (p.browser === 'external' ? $t('在外部 Chrome 里登录') : $t('在右侧内置浏览器里登录')) }}
           <small v-if="boot.accounts[p.id]?.checkedAt">· {{ fmtTime(boot.accounts[p.id]?.checkedAt) }}</small>
         </p>
+        <p v-if="cardError[p.id]" class="ch-pnote ch-perr" role="alert" :data-test="`ch-error-${p.id}`"><i class="ri-error-warning-line"></i> {{ cardError[p.id] }}</p>
         <div v-if="p.worksOnProfile" class="ch-row">
           <input
             v-model="profiles[p.id]"
@@ -88,6 +89,8 @@ watch(() => props.boot.accounts, (acc) => {
   for (const p of props.boot.platforms) if (p.worksOnProfile && profiles[p.id] === undefined) profiles[p.id] = acc[p.id]?.profileUrl || '';
 }, { immediate: true });
 const messageBad = ref(false);
+/** 单个平台打开 / 检测出的错只记在那张卡上：一个平台打不开不算整步失败 */
+const cardError = reactive<Record<string, string>>({});
 
 function statusOf(id: string) {
   return props.boot.accounts[id]?.status || 'unknown';
@@ -98,19 +101,31 @@ function say(text: string, bad = false): void {
   messageBad.value = bad;
 }
 
+/** 某个平台出错：记在卡上；整步回到「已登录 N 个」或「待执行」，不标失败 */
+function platformFailed(p: CreatorPlatformDef, e: unknown): void {
+  const msg = errorMessage(e);
+  cardError[p.id] = msg;
+  say(`${platformName(p.id)}：${msg}`, true);
+  if (loggedCount.value > 0) props.ctl.done(i18nT('已登录 {n} 个平台', { n: loggedCount.value }));
+  else props.ctl.idle?.();
+}
+
 async function openLogin(p: CreatorPlatformDef): Promise<void> {
+  delete cardError[p.id];
   try {
     await openForUser(p.browser, p.id, p.urls.login);
     say(p.browser === 'external'
       ? i18nT('{p0} 已在弹出的 Chrome 窗口打开，请你本人完成登录，然后回来点「检测登录态」', { p0: platformName(p.id) })
       : i18nT('{p0} 已在右侧内置浏览器打开，请你本人完成登录，然后回来点「检测登录态」', { p0: platformName(p.id) }));
   } catch (e) {
+    cardError[p.id] = errorMessage(e);
     say(i18nT('无法打开 {p0}：{p1}', { p0: platformName(p.id), p1: errorMessage(e) }), true);
   }
 }
 
 async function check(p: CreatorPlatformDef): Promise<void> {
   busy.value = p.id;
+  delete cardError[p.id];
   props.ctl.start();
   try {
     // 用户可能正在扫码 / 输验证码：已经打开过就读当前页，不把页面跳走
@@ -122,8 +137,7 @@ async function check(p: CreatorPlatformDef): Promise<void> {
     say(`${platformName(p.id)}：${r.account.note || accountStatusLabel(r.account.status as any)}`, r.account.status !== 'logged_in');
     props.ctl.done(i18nT('已登录 {n} 个平台', { n: loggedCount.value + (r.account.status === 'logged_in' && statusOf(p.id) !== 'logged_in' ? 1 : 0) }));
   } catch (e) {
-    say(errorMessage(e), true);
-    props.ctl.fail(e);
+    platformFailed(p, e);
   } finally {
     busy.value = '';
   }

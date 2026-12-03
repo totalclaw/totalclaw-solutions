@@ -1,12 +1,12 @@
 {
   "id": "workbench-creator-hub",
-  "version": "1.0.0",
-  "treeDigest": "7830bb7ed18a8c99d39a90fdc1d1484a4383f2081e223396d55265a2c94eda32",
+  "version": "1.0.1",
+  "treeDigest": "225d4ea901d714f7c859a8925f4d1bdc93a9f0f22d2b4f76d573c43584b0b963",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 2099,
-      "sha256": "972061ffb1e7cc3ff1cdaf94e4f7b8f5180d8ae962231af49132411da2061e17"
+      "size": 2613,
+      "sha256": "48697095e0bcfba677db12af981c839f957d7e8650d96c534246cc26dbdd998c"
     },
     {
       "path": "README.md",
@@ -20,26 +20,37 @@
     },
     {
       "path": "dist/main.cjs",
-      "size": 76795,
-      "sha256": "95574501d92a717cbcbd6c3872a930dbb9346ad7fc2e1c798ff9c668a6d60739"
+      "size": 77153,
+      "sha256": "45da13a1be9765cc705e6a5952150e6fba802a52cb4331759e01d3ed78ad1583"
     },
     {
       "path": "dist/renderer.mjs",
-      "size": 127823,
-      "sha256": "a7e4e3906063ba7953bf31c2ae5460d1d10467cc3e41c050c719d3f018e657a9"
+      "size": 130414,
+      "sha256": "91408e9d6a16e495c0225619982b8a122d33d60d3fc52b5851f93502d9a08bd2"
     },
     {
       "path": "dist/style.css",
-      "size": 10034,
-      "sha256": "6db9832ae7819c14bd9231f6cc2ecbd2d999402cdd0beb21499a79fb04cbd6bd"
+      "size": 10078,
+      "sha256": "efa6de6b8f232db60bd8a72518a2ff370f9681c187310dd5feab66518f560fb5"
     },
     {
       "path": "solution.json",
       "size": 2676,
-      "sha256": "1d09c59e23fe8c2fdc5e06de0204648feceac848ebb38d906aaacc3f284521b8"
+      "sha256": "49759182adaaccd9114d962c0d6af414529e6bea5b1a68c0df03bcc56b5f3301"
     }
   ],
   "versions": [
+    {
+      "version": "1.0.1",
+      "ref": "workbench-creator-hub@1.0.1",
+      "treeDigest": "225d4ea901d714f7c859a8925f4d1bdc93a9f0f22d2b4f76d573c43584b0b963",
+      "filesRef": "index/workbench-creator-hub/1.0.1.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.24",
+      "hostApi": 2,
+      "publishedAt": "2026-12-03"
+    },
     {
       "version": "1.0.0",
       "ref": "workbench-creator-hub@1.0.0",

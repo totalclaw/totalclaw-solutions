@@ -82,6 +82,10 @@
       "from": "renderer/workbenches/creator-hub/pageIo.ts"
     },
     {
+      "path": "src/renderer/workbenches/creator-hub/shared.test.ts",
+      "from": "renderer/workbenches/creator-hub/shared.test.ts"
+    },
+    {
       "path": "src/renderer/workbenches/creator-hub/shared.ts",
       "from": "renderer/workbenches/creator-hub/shared.ts"
     },

@@ -34,10 +34,85 @@ export function hub<T = any>(action: string, payload?: unknown): Promise<T> {
   return sdk().invoke<T>(action, payload === undefined ? undefined : toPlain(payload));
 }
 
+/**
+ * 过桥错误的外壳与元信息尾巴（宿主 shared/ipcError.ts 的同一约定，2.0.24 起不变）。这里自己解析而不 import 宿主模块：
+ * 新增宿主模块要 App 重新打包才登记得上，方案就得抬高 minAppVersion，2.0.24 – 2.0.26 的用户装不了。
+ */
+const IPC_META_SENTINEL = '⟪totalclaw-ipc-meta⟫';
+const ERROR_WRAPPERS = [
+  /^Error invoking remote method\s+['"][^'"]+['"]:\s*/i,
+  /^Error occurred in handler for\s+['"][^'"]+['"]:\s*/i,
+  /^Uncaught(?:\s+\(in promise\))?\s+/i,
+  /^(?:Error|TypeError|RangeError|ReferenceError|AggregateError):\s*/i,
+];
+
+function stripErrorShell(raw: string): string {
+  let s = String(raw || '');
+  const at = s.indexOf(IPC_META_SENTINEL);
+  if (at >= 0) s = s.slice(0, at);
+  s = s.trim();
+  for (let pass = 0; pass < 8; pass += 1) {
+    const before = s;
+    for (const re of ERROR_WRAPPERS) s = s.replace(re, '').trim();
+    if (s === before) break;
+  }
+  return s.split(/\r?\n\s*at\s+/i, 1)[0]?.trim() || '';
+}
+
+/** 元信息里的主进程原文（宿主把认不出的错误换成「操作失败，请稍后重试」时，原因只在这里） */
+function ipcSourceMessage(raw: string): string {
+  const at = raw.indexOf(IPC_META_SENTINEL);
+  if (at < 0) return '';
+  const line = raw.slice(at + IPC_META_SENTINEL.length).split(/\r?\n/, 1)[0] || '';
+  try {
+    const v = JSON.parse(line)?.sourceMessage;
+    return typeof v === 'string' ? v : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Chromium 网络错误码：页面或它的脚本没连上（常见是系统代理 / VPN 连不上国内平台的资源域名） */
+const NET_ERROR_CODES = /\bERR_(?:TUNNEL_CONNECTION_FAILED|PROXY_CONNECTION_FAILED|PROXY_CERTIFICATE_INVALID|NAME_NOT_RESOLVED|NAME_RESOLUTION_FAILED|INTERNET_DISCONNECTED|CONNECTION_(?:TIMED_OUT|RESET|REFUSED|CLOSED|FAILED)|TIMED_OUT|NETWORK_CHANGED|ADDRESS_UNREACHABLE)\b/;
+
+/** 宿主「页面加载超过 N 秒仍未完成」按当前界面语言翻译过：取译文里 N 之前那段来认 */
+function loadTimeoutPrefix(): string {
+  const s = i18nT('页面加载超过 {p0} 秒仍未完成：{p1}', { p0: '\u0000', p1: '' });
+  const head = s.split('\u0000')[0].trim();
+  return head.length >= 4 ? head : '';
+}
+
+function isLoadTimeout(message: string): boolean {
+  const head = loadTimeoutPrefix();
+  return !!head && message.includes(head);
+}
+
+/** 浏览器里的平台页面没加载出来（网络 / 代理问题），不是平台或工作台的错 */
+export function isNetworkError(message: string): boolean {
+  return NET_ERROR_CODES.test(message) || isLoadTimeout(message) || message.includes(netHintHead());
+}
+
+/** 网络类提示的固定开头（按界面语言），用来认出已经改写过的提示 */
+function netHintHead(): string {
+  return i18nT('网页没加载出来（{p0}）：请检查网络；开着系统代理 / VPN 的，把这个平台的网址设为直连后再试', { p0: '\u0000' }).split('\u0000')[0];
+}
+
+/**
+ * 给人看的错误：先剥掉过桥外壳与给程序读的元信息尾巴（宿主把认不出的主进程错误换成「操作失败，请稍后重试」，
+ * 原文放在元信息里）；网页 / 代理类错误改写成一句能照着处理的话，错误码留在括号里方便排查。
+ */
 export function errorMessage(e: unknown): string {
   if (!e) return i18nT('未知错误');
   const raw = (e as Error)?.message || String(e);
-  return raw.replace(/^Error invoking remote method '[^']+': /, '').replace(/^Error: /, '');
+  const source = ipcSourceMessage(raw);
+  const shown = stripErrorShell(raw) || stripErrorShell(source) || i18nT('未知错误');
+  const both = `${source}\n${shown}`;
+  const code = NET_ERROR_CODES.exec(both)?.[0];
+  if (code || isLoadTimeout(both)) {
+    const timeout = isLoadTimeout(shown) ? shown : stripErrorShell(source);
+    return i18nT('网页没加载出来（{p0}）：请检查网络；开着系统代理 / VPN 的，把这个平台的网址设为直连后再试', { p0: code || timeout.slice(0, 120) });
+  }
+  return shown;
 }
 
 /** 平台显示名：按当前界面语言（写成函数，别在模块加载时求值） */
@@ -118,4 +193,6 @@ export interface StepCtl {
   start(): void;
   done(summary?: string): void;
   fail(error: unknown): void;
+  /** 回到「待执行」（单个平台出错不算整步失败时用） */
+  idle?(): void;
 }

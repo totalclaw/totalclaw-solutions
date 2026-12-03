@@ -16,7 +16,7 @@ var __copyProps = (to, from, except, desc) => {
 };
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// node_modules/.cache/solutions-build/workbench-creator-hub/entry.main.ts
+// apps/desktop-shell/node_modules/.cache/solutions-build/workbench-creator-hub/entry.main.ts
 var entry_main_exports = {};
 __export(entry_main_exports, {
   activate: () => activate,
@@ -26,7 +26,7 @@ __export(entry_main_exports, {
 });
 module.exports = __toCommonJS(entry_main_exports);
 
-// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/ipc/creatorHub.ipc.ts
+// ../totalclaw-solutions/solutions/workbench-creator-hub/src/main/ipc/creatorHub.ipc.ts
 var import_electron = require("electron");
 var import_node_fs2 = require("node:fs");
 var import_node_path3 = require("node:path");
@@ -34,7 +34,7 @@ var import_i18n3 = require("npm:@totalclaw/i18n");
 var import_workbenchLlm = require("host:apps/desktop-shell/src/main/services/workbenchLlm.ts");
 var import_accountScope = require("host:apps/desktop-shell/src/main/services/accountScope.ts");
 
-// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/shared/creatorHub/platforms.ts
+// ../totalclaw-solutions/solutions/workbench-creator-hub/src/shared/creatorHub/platforms.ts
 var CREATOR_PLATFORMS = [
   {
     id: "douyin",
@@ -337,17 +337,17 @@ function withLocalBase(defs, base) {
   }));
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/service.ts
+// ../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/service.ts
 var import_i18n = require("npm:@totalclaw/i18n");
 var import_node_path = require("node:path");
 
-// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/extract.ts
+// ../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/extract.ts
 var import_node_crypto = require("node:crypto");
 
-// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/shared/creatorHub/types.ts
+// ../totalclaw-solutions/solutions/workbench-creator-hub/src/shared/creatorHub/types.ts
 var METRIC_KEYS = ["plays", "likes", "comments", "shares", "collects"];
 
-// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/extract.ts
+// ../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/extract.ts
 var PROMPT_TEXT_LIMIT = 14e3;
 var PROMPT_LINK_LIMIT = 120;
 function stableId(...parts) {
@@ -651,7 +651,7 @@ function csvCell(v) {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/service.ts
+// ../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/service.ts
 var DATA_DIR = "creator-hub";
 var F = {
   state: `${DATA_DIR}/state.json`,
@@ -799,7 +799,7 @@ var CreatorHubService = class {
     const risk = detectRisk(page);
     const foreign = !urlBelongsToPlatform(def, page.url);
     const verdict = risk || foreign ? { status: "unknown", reason: risk ? "risk" : "foreign" } : detectLogin(page);
-    const note = foreign ? (0, import_i18n.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F {p0} \u7684\u9875\u9762\uFF08{p1}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: platformLabel(def.id), p1: String(page.url || "").slice(0, 80) }) : risk ? (0, import_i18n.t)("\u9875\u9762\u51FA\u73B0\u5E73\u53F0\u9A8C\u8BC1 / \u9650\u9891\u63D0\u793A\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u7531\u4F60\u672C\u4EBA\u5904\u7406\u540E\u518D\u68C0\u6D4B") : verdict.status === "logged_in" ? (0, import_i18n.t)("\u5DF2\u5728\u521B\u4F5C\u8005\u540E\u53F0\u9875\u9762\u770B\u5230\u767B\u5F55\u540E\u7684\u5185\u5BB9") : verdict.status === "logged_out" ? (0, import_i18n.t)("\u9875\u9762\u505C\u5728\u767B\u5F55\u9875\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u767B\u5F55\u4F60\u81EA\u5DF1\u7684\u8D26\u53F7") : (0, import_i18n.t)("\u65E0\u6CD5\u4ECE\u9875\u9762\u5224\u65AD\u662F\u5426\u5DF2\u767B\u5F55\uFF1A\u8BF7\u770B\u4E00\u773C\u6D4F\u89C8\u5668\u91CC\u7684\u9875\u9762\uFF0C\u5DF2\u767B\u5F55\u5C31\u70B9\u300C\u6211\u5DF2\u767B\u5F55\u300D");
+    const note = foreign ? (0, import_i18n.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F {p0} \u7684\u9875\u9762\uFF08{p1}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: platformLabel(def.id), p1: String(page.url || "").slice(0, 80) }) : risk ? (0, import_i18n.t)("\u9875\u9762\u51FA\u73B0\u5E73\u53F0\u9A8C\u8BC1 / \u9650\u9891\u63D0\u793A\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u7531\u4F60\u672C\u4EBA\u5904\u7406\u540E\u518D\u68C0\u6D4B") : verdict.reason === "empty" ? (0, import_i18n.t)("\u9875\u9762\u662F\u7A7A\u767D\u7684\uFF0C\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u6765\uFF1A\u8BF7\u68C0\u67E5\u7F51\u7EDC\uFF1B\u5F00\u7740\u7CFB\u7EDF\u4EE3\u7406 / VPN \u7684\uFF0C\u628A {p0} \u7684\u7F51\u5740\u8BBE\u4E3A\u76F4\u8FDE\uFF0C\u518D\u70B9\u300C\u68C0\u6D4B\u767B\u5F55\u6001\u300D", { p0: platformLabel(def.id) }) : verdict.status === "logged_in" ? (0, import_i18n.t)("\u5DF2\u5728\u521B\u4F5C\u8005\u540E\u53F0\u9875\u9762\u770B\u5230\u767B\u5F55\u540E\u7684\u5185\u5BB9") : verdict.status === "logged_out" ? (0, import_i18n.t)("\u9875\u9762\u505C\u5728\u767B\u5F55\u9875\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u767B\u5F55\u4F60\u81EA\u5DF1\u7684\u8D26\u53F7") : (0, import_i18n.t)("\u65E0\u6CD5\u4ECE\u9875\u9762\u5224\u65AD\u662F\u5426\u5DF2\u767B\u5F55\uFF1A\u8BF7\u770B\u4E00\u773C\u6D4F\u89C8\u5668\u91CC\u7684\u9875\u9762\uFF0C\u5DF2\u767B\u5F55\u5C31\u70B9\u300C\u6211\u5DF2\u767B\u5F55\u300D");
     const s = this.state();
     const account = { platform: def.id, status: verdict.status, confirmedBy: "page", checkedAt: this.now(), note, ...s.accounts[def.id]?.profileUrl ? { profileUrl: s.accounts[def.id].profileUrl } : {} };
     const prev = s.accounts[def.id];
@@ -1251,7 +1251,7 @@ function trimComments(items) {
   return kept.length <= MAX_COMMENTS ? kept : kept.slice(kept.length - MAX_COMMENTS);
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/download.ts
+// ../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/download.ts
 var import_node_fs = require("node:fs");
 var import_node_path2 = require("node:path");
 var import_node_stream = require("node:stream");
@@ -1320,7 +1320,7 @@ async function downloadMedia(fetchFn, req, opts = {}) {
   }
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/ipc/creatorHub.ipc.ts
+// ../totalclaw-solutions/solutions/workbench-creator-hub/src/main/ipc/creatorHub.ipc.ts
 function safeKey(raw) {
   return (raw || "guest").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64) || "guest";
 }
@@ -1423,7 +1423,7 @@ function registerCreatorHubHandlers(deps, ctx) {
   };
 }
 
-// node_modules/.cache/solutions-build/workbench-creator-hub/entry.main.ts
+// apps/desktop-shell/node_modules/.cache/solutions-build/workbench-creator-hub/entry.main.ts
 var hostApi = 2;
 var registerFunction = "registerCreatorHubHandlers";
 var cleanup;

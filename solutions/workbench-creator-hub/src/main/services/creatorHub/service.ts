@@ -223,6 +223,8 @@ export class CreatorHubService {
       ? i18nT('浏览器当前页面不是 {p0} 的页面（{p1}），没有读取', { p0: platformLabel(def.id), p1: String(page.url || '').slice(0, 80) })
       : risk
       ? i18nT('页面出现平台验证 / 限频提示，请在浏览器里由你本人处理后再检测')
+      : verdict.reason === 'empty'
+      ? i18nT('页面是空白的，还没加载出来：请检查网络；开着系统代理 / VPN 的，把 {p0} 的网址设为直连，再点「检测登录态」', { p0: platformLabel(def.id) })
       : verdict.status === 'logged_in'
         ? i18nT('已在创作者后台页面看到登录后的内容')
         : verdict.status === 'logged_out'
