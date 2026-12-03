@@ -15,7 +15,6 @@
           data-test="mm-wecom"
         >{{ boot.wecomConnected ? $t('企微已连接') : boot.pushChannel === 'webhook' ? $t('群机器人已连接') : $t('未连接企微') }}</span>
         <!-- 手机端：原来在首页底部的横条，收进这个按钮（点开是同一张卡：服务开关、地址、本人专属二维码） -->
-        <NoticeBell v-if="boot && me?.person" />
         <div v-if="boot" ref="mobRoot" class="mm-mobbtn">
           <button
             type="button"
@@ -149,7 +148,6 @@ import ProjectsTab from '../workbenches/meeting-mgmt/ProjectsTab.vue';
 import SettingsTab from '../workbenches/meeting-mgmt/SettingsTab.vue';
 import SetupWizard from '../workbenches/meeting-mgmt/SetupWizard.vue';
 import MobileAccessCard from '../workbenches/meeting-mgmt/MobileAccessCard.vue';
-import NoticeBell from '../workbenches/meeting-mgmt/NoticeBell.vue';
 import { avatarOf, errorMessage, goTab, mm, mmBoot, mmNav, mmSetupAutoShown, onMmEvent, openLink, parseOpenParam, refreshBoot, type MmTab } from '../workbenches/meeting-mgmt/shared';
 import {
   clearPeopleCache, groupPeopleByDept, loadPeople, operatorAdminId, rememberOperatorAdmin, type MmPeople,

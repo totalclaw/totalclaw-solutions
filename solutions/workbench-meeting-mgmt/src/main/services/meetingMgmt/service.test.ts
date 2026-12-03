@@ -23,7 +23,7 @@ vi.mock('./mobile/server', () => ({
   isLanOnlyUrl: (u: string) => /^https?:\/\/(192\.168\.|10\.|127\.|localhost)/.test(u),
 }));
 
-import type { MmEvent, MmMeeting, MmNotice, MmDept, MmPerson, MmProject, MmReport, MmTaskView } from '../../../shared/meetingMgmt/types';
+import type { MmEvent, MmMeeting, MmNotice, MmDept, MmPerson, MmProject, MmReport, MmTask, MmTaskView } from '../../../shared/meetingMgmt/types';
 import { MeetingMgmtStore } from './store';
 import { MeetingMgmtService, fileKindOf, type MmExternals, type PipelineInputLike } from './service';
 import { diffOrg } from './wecom';
@@ -896,59 +896,6 @@ describe('首页、列表、设置、演示数据', () => {
     expect((await t.call<any>('linxiao', 'notice.read', { all: true })).unread).toBe(0);
   });
 
-  it('首页「按项目」：和我有关、没归档的项目各一张卡；任务逾期 → 我的 → 截止早；会议最近的在前；归档的不出；boot 带未读数', async () => {
-    const h = await t.call<any>('linxiao', 'home.get');
-    const s = t.store.read();
-    const isMine = (x: any, me: string) => x.assigneeId === me || x.ownerId === me || (x.ownerIds || []).includes(me);
-    // 项目集合 = 我在项目里，或手上有它的任务、参加过它的会议；不含归档
-    const expected = s.projects.filter((p) => p.status !== 'archived' && (p.ownerId === 'linxiao' || p.memberIds.includes('linxiao') || p.createdBy === 'linxiao'
-      || s.tasks.some((x) => x.projectId === p.id && isMine(x, 'linxiao'))
-      || s.meetings.some((m) => m.projectId === p.id && (m.hostId === 'linxiao' || m.attendeeIds.includes('linxiao')))));
-    expect(h.projectBoards.map((b: any) => b.id).sort()).toEqual(expected.map((p) => p.id).sort());
-    expect(h.projectBoards.length).toBeGreaterThan(0);
-    for (const b of h.projectBoards) {
-      expect(b.tasks.length).toBeLessThanOrEqual(4);
-      expect(b.openTasks).toBeGreaterThanOrEqual(b.tasks.length);
-      expect(b.meetings.length).toBeLessThanOrEqual(3);
-      expect(b.meetingTotal).toBe(s.meetings.filter((m) => m.projectId === b.id).length); // 林晓是管理员，全看得到
-      for (let i = 1; i < b.meetings.length; i += 1) expect(b.meetings[i - 1].time).toBeGreaterThanOrEqual(b.meetings[i].time);
-      const rank = (x: any) => (x.overdue ? 0 : x.mine ? 1 : 2);
-      for (let i = 1; i < b.tasks.length; i += 1) {
-        expect(rank(b.tasks[i - 1])).toBeLessThanOrEqual(rank(b.tasks[i]));
-        if (rank(b.tasks[i - 1]) === rank(b.tasks[i])) expect(b.tasks[i - 1].due <= b.tasks[i].due).toBe(true);
-      }
-      // 没结束的任务才出
-      for (const x of b.tasks) expect(['done', 'cancelled']).not.toContain(s.tasks.find((y) => y.id === x.id)!.status);
-    }
-    // 有逾期的项目排在没逾期的前面（都是进行中时）
-    const active = h.projectBoards.filter((b: any) => b.status === 'active');
-    const firstClean = active.findIndex((b: any) => !b.overdue);
-    if (firstClean >= 0) expect(active.slice(firstClean).every((b: any) => !b.overdue)).toBe(true);
-
-    // 归档的项目不出
-    const victim = h.projectBoards[0].id;
-    t.store.update((st) => { st.projects.find((p) => p.id === victim)!.status = 'archived'; });
-    expect((await t.call<any>('linxiao', 'home.get')).projectBoards.some((b: any) => b.id === victim)).toBe(false);
-    t.store.update((st) => { st.projects.find((p) => p.id === victim)!.status = 'active'; });
-
-    // 不是项目成员、只是手上有任务的人：看得到这个项目，但只看到自己的任务
-    const st = t.store.read();
-    const outsider = st.tasks.map((x) => ({ x, p: st.projects.find((p) => p.id === x.projectId)! }))
-      .find(({ x, p }) => p.status !== 'archived' && !['done', 'cancelled'].includes(x.status) && x.assigneeId && p.ownerId !== x.assigneeId && !p.memberIds.includes(x.assigneeId)
-        && p.createdBy !== x.assigneeId && !st.settings.adminIds.includes(x.assigneeId));
-    if (outsider) {
-      const who = outsider.x.assigneeId;
-      const hb = (await t.call<any>(who, 'home.get')).projectBoards.find((b: any) => b.id === outsider.p.id);
-      expect(hb).toBeTruthy();
-      expect(hb.tasks.every((x: any) => x.mine)).toBe(true);
-      expect(hb.openTasks).toBe(st.tasks.filter((x) => x.projectId === outsider.p.id && !['done', 'cancelled'].includes(x.status) && isMine(x, who)).length);
-    }
-
-    // boot 的未读数 = 我的未读通知
-    const unread = t.store.read().notices.filter((n) => n.to === 'linxiao' && !n.read).length;
-    expect((await t.call<any>('linxiao', 'boot')).unread).toBe(unread);
-  });
-
   it('会议列表筛选：待我处理 / 处理中 / 已定稿；确认进度', async () => {
     const todo = await t.call<any[]>('linxiao', 'meeting.list', { filter: 'todo' });
     expect(todo.map((m) => m.title).sort()).toEqual(['A2 试产问题复盘会', '扩产规划评审会', '数字化工厂周例会']);
@@ -1400,5 +1347,190 @@ describe('删除会议（meeting.delete）', () => {
     writeFileSync(join(t.store.filesDir(mDots.id), 'audio16k.wav'), 'merged-wav');
     const exp = t.svc.resolveMeetingAudioExport('linxiao', { id: mDots.id });
     expect(exp.defaultName).toBe('meeting-录音.wav');
+  });
+});
+
+describe('首页「待跟进」与催办、「我的项目」树（2026-12-02）', () => {
+  const t = make('followup');
+  const isMine = (x: MmTask, me: string) => x.assigneeId === me || x.ownerId === me || (x.ownerIds || []).includes(me);
+  const owners = (x: MmTask) => [...new Set([x.ownerId, ...(x.ownerIds || [])].filter(Boolean))];
+
+  it('待跟进：只出我派发、等别人处理的事；带项目 / 会议；我自己要做的不算', async () => {
+    const s = t.store.read();
+    // 吴刚主持扩产规划评审会，方案等林晓确认
+    const wg = (await t.call<any>('wugang', 'home.get')).followups as any[];
+    const plan = wg.find((f) => f.id === 'plan_confirm:mt_east_plan');
+    expect(plan).toMatchObject({ type: 'plan_confirm', targets: [{ id: 'linxiao', name: '林晓' }], projectId: 'pj_east', projectName: '华东生产基地扩产', meetingId: 'mt_east_plan', meetingTitle: '扩产规划评审会', link: { kind: 'meeting_plan', id: 'mt_east_plan' } });
+    expect(plan.subtitle).toContain('等 林晓 确认执行方案');
+    // 陈立峰主持 A2 试产问题复盘会：等还没确认的发言人（不含他自己）
+    const cl = (await t.call<any>('chenlifeng', 'home.get')).followups as any[];
+    const sc = cl.find((f) => f.id === 'speech_confirm:mt_a2_review');
+    const pending = s.meetings.find((m) => m.id === 'mt_a2_review')!.confirmations.filter((c) => c.status === 'pending' && c.personId !== 'chenlifeng').map((c) => c.personId);
+    expect(pending.length).toBeGreaterThan(0);
+    expect(sc.targets.map((x: any) => x.id).sort()).toEqual([...pending].sort());
+    expect(sc.subtitle).toContain('已确认 3/5');
+    // 每个人的待跟进都满足：任务类 = 我是任务负责人且接收人不是我；会议类 = 我是主持人；都不在归档项目里；目标里没有我自己
+    for (const pid of ['linxiao', 'wugang', 'chenlifeng', 'liuyang', 'zhouting']) {
+      const fs = (await t.call<any>(pid, 'home.get')).followups as any[];
+      for (const f of fs) {
+        expect(f.targets.some((x: any) => x.id === pid)).toBe(false);
+        expect(f.targets.length).toBeGreaterThan(0);
+        expect(f.projectId).toBeTruthy();
+        expect(s.projects.find((p) => p.id === f.projectId)!.status).not.toBe('archived');
+        if (f.link.kind === 'task') {
+          const x = s.tasks.find((y) => y.id === f.link.id)!;
+          expect(owners(x)).toContain(pid);
+          expect(x.assigneeId).not.toBe(pid);
+          expect(['done', 'cancelled']).not.toContain(x.status);
+          expect(f.meetingId).toBe(x.meetingId);
+        } else {
+          expect(s.meetings.find((m) => m.id === f.link.id)!.hostId).toBe(pid);
+        }
+      }
+      // 按紧急程度排
+      const rank = { urgent: 0, today: 1, week: 2 } as const;
+      for (let i = 1; i < fs.length; i += 1) expect(rank[fs[i - 1].urgency as keyof typeof rank]).toBeLessThanOrEqual(rank[fs[i].urgency as keyof typeof rank]);
+    }
+    // 逾期任务「上线培训计划编制」：派发它的任务负责人那里是「任务逾期」，接收人（林晓）自己那里没有
+    const late = s.tasks.find((x) => x.title === '上线培训计划编制')!;
+    const lateOwner = owners(late).find((id) => id !== late.assigneeId)!;
+    const lo = (await t.call<any>(lateOwner, 'home.get')).followups as any[];
+    expect(lo.find((f) => f.id === `task_overdue:${late.id}`)).toMatchObject({ type: 'task_overdue', urgency: 'urgent', targets: [{ id: late.assigneeId }] });
+    expect(((await t.call<any>(late.assigneeId, 'home.get')).followups as any[]).some((f) => f.link.id === late.id)).toBe(false);
+    // 待处理也带上项目 / 会议（首页按项目、会议筛选用）
+    const todos = (await t.call<any>('linxiao', 'home.get')).todos as any[];
+    expect(todos.length).toBeGreaterThan(0);
+    for (const x of todos) {
+      expect(x.projectId).toBeTruthy();
+      expect(x.projectName).toBe(s.projects.find((p) => p.id === x.projectId)!.name);
+      if (x.group !== 'project') expect(x.meetingTitle).toBe(s.meetings.find((m) => m.id === x.meetingId)!.title);
+    }
+  });
+
+  it('催办：发「催办」通知给等着的人；一小时内同一件事不能再催；冷却过了能再催、次数加 1；别人的事不能催', async () => {
+    const before = t.store.read().notices.length;
+    const r = await t.call<any>('wugang', 'followup.nudge', { id: 'plan_confirm:mt_east_plan' });
+    expect(r).toMatchObject({ ok: true, sent: 1 });
+    const n = t.store.read().notices.slice(before);
+    expect(n).toHaveLength(1);
+    expect(n[0]).toMatchObject({ to: 'linxiao', type: 'nudge', read: false, link: { kind: 'meeting_plan', id: 'mt_east_plan' } });
+    expect(n[0]!.title).toContain('扩产规划评审会');
+    expect(n[0]!.summary).toContain('吴刚');
+    let f = ((await t.call<any>('wugang', 'home.get')).followups as any[]).find((x) => x.id === 'plan_confirm:mt_east_plan');
+    expect(f.nudge).toMatchObject({ count: 1, byName: '吴刚', at: t.clock.now });
+    expect(f.nextNudgeAt).toBe(t.clock.now + 60 * 60 * 1000);
+    // 冷却中
+    await expect(t.call('wugang', 'followup.nudge', { id: 'plan_confirm:mt_east_plan' })).rejects.toThrow(/刚催过，60 分钟后/);
+    expect(t.store.read().notices.length).toBe(before + 1);
+    // 不归我跟进 / 不存在
+    await expect(t.call('linxiao', 'followup.nudge', { id: 'plan_confirm:mt_east_plan' })).rejects.toThrow(/不归你跟进/);
+    await expect(t.call('wugang', 'followup.nudge', { id: 'plan_confirm:nope' })).rejects.toThrow(/不归你跟进/);
+    // 冷却过了
+    t.clock.now += 60 * 60 * 1000 + 1;
+    await t.call('wugang', 'followup.nudge', { id: 'plan_confirm:mt_east_plan' });
+    f = ((await t.call<any>('wugang', 'home.get')).followups as any[]).find((x) => x.id === 'plan_confirm:mt_east_plan');
+    expect(f.nudge.count).toBe(2);
+    expect(t.store.read().nudges['plan_confirm:mt_east_plan']).toMatchObject({ by: 'wugang', count: 2 });
+  });
+
+  it('催办任务：任务记录留一笔「催办」、算一次进度提醒；催发言确认记到「最近一次催办」；对方处理过事情又回来算新的一轮', async () => {
+    const s = t.store.read();
+    const late = s.tasks.find((x) => x.title === '上线培训计划编制')!;
+    const lateOwner = owners(late).find((id) => id !== late.assigneeId)!;
+    await t.call(lateOwner, 'followup.nudge', { id: `task_overdue:${late.id}` });
+    const after = t.store.read().tasks.find((x) => x.id === late.id)!;
+    expect(after.events.at(-1)).toMatchObject({ action: 'nudged', by: lateOwner, at: t.clock.now });
+    expect(after.reminders.weeklyAt).toBe(t.clock.now);
+    expect(t.store.read().notices.at(-1)).toMatchObject({ to: late.assigneeId, type: 'nudge', link: { kind: 'task', id: late.id } });
+
+    const targets = ((await t.call<any>('chenlifeng', 'home.get')).followups as any[]).find((f) => f.id === 'speech_confirm:mt_a2_review').targets.map((x: any) => x.id);
+    await t.call('chenlifeng', 'followup.nudge', { id: 'speech_confirm:mt_a2_review' });
+    const m = t.store.read().meetings.find((x) => x.id === 'mt_a2_review')!;
+    for (const id of targets) expect(m.confirmations.find((c) => c.personId === id)!.remindedAt).toBe(t.clock.now);
+    expect(t.store.read().notices.slice(-targets.length).map((x) => x.to).sort()).toEqual([...targets].sort());
+
+    // 等接收的任务：催过之后任务被复核调整（重新等接收）= 新的一轮，不受上一轮冷却影响、次数从 1 算
+    const acc = t.store.read().tasks.find((x) => x.status === 'to_accept' && !x.objection && owners(x).some((o) => o !== x.assigneeId))!;
+    const accOwner = owners(acc).find((o) => o !== acc.assigneeId)!;
+    await t.call(accOwner, 'followup.nudge', { id: `accept_task:${acc.id}` });
+    t.clock.now += 1000;
+    t.store.update((st) => { st.tasks.find((x) => x.id === acc.id)!.events.push({ at: t.clock.now, by: accOwner, action: 'review_adopt' }); });
+    const f = ((await t.call<any>(accOwner, 'home.get')).followups as any[]).find((x) => x.id === `accept_task:${acc.id}`);
+    expect(f.nudge).toBeUndefined();
+    expect(f.nextNudgeAt).toBeUndefined();
+    expect(f.subtitle).toContain('调整后的任务');
+    await t.call(accOwner, 'followup.nudge', { id: `accept_task:${acc.id}` });
+    expect(t.store.read().nudges[`accept_task:${acc.id}`]!.count).toBe(1);
+  });
+
+  it('我的项目：项目 → 会议 → 任务；每个没删的任务出现一次；计数、排序、说明；归档的不出', async () => {
+    const h = await t.call<any>('linxiao', 'home.get');
+    const s = t.store.read();
+    const expected = s.projects.filter((p) => p.status !== 'archived' && (p.ownerId === 'linxiao' || p.memberIds.includes('linxiao') || p.createdBy === 'linxiao'
+      || s.tasks.some((x) => x.projectId === p.id && x.status !== 'cancelled' && isMine(x, 'linxiao'))
+      || s.meetings.some((m) => m.projectId === p.id && (m.hostId === 'linxiao' || m.attendeeIds.includes('linxiao') || (m.plan?.ownerIds || []).includes('linxiao') || m.plan?.ownerId === 'linxiao'))));
+    expect(h.projectTree.map((p: any) => p.id).sort()).toEqual(expected.map((p) => p.id).sort());
+    for (const p of h.projectTree) {
+      const live = s.tasks.filter((x) => x.projectId === p.id && x.status !== 'cancelled');
+      expect([p.done, p.total, p.overdue]).toEqual([live.filter((x) => x.status === 'done').length, live.length, p.overdue]);
+      expect(p.note).toBeTruthy();
+      // 林晓是管理员：项目里的会议全看得到，新的在前
+      expect(p.meetings.map((m: any) => m.id).sort()).toEqual(s.meetings.filter((m) => m.projectId === p.id).map((m) => m.id).sort());
+      for (let i = 1; i < p.meetings.length; i += 1) expect(p.meetings[i - 1].time).toBeGreaterThanOrEqual(p.meetings[i].time);
+      // 每个没删的任务出现一次，挂在自己的会议下
+      const placed = [...p.meetings.flatMap((m: any) => m.tasks.map((x: any) => [x.id, m.id])), ...p.otherTasks.map((x: any) => [x.id, ''])];
+      expect(placed.map(([id]: any) => id).sort()).toEqual(live.map((x) => x.id).sort());
+      for (const [id, mid] of placed) if (mid) expect(s.tasks.find((x) => x.id === id)!.meetingId).toBe(mid);
+      for (const m of p.meetings) {
+        expect(m.note).toBeTruthy();
+        expect(m.total).toBe(live.filter((x) => x.meetingId === m.id).length);
+        // 没结束的在前（逾期最前），已完成的在后
+        const rank = (x: any) => (x.status === 'done' ? 2 : x.overdue ? 0 : 1);
+        for (let i = 1; i < m.tasks.length; i += 1) expect(rank(m.tasks[i - 1])).toBeLessThanOrEqual(rank(m.tasks[i]));
+        for (const x of m.tasks) expect(x.note).toBeTruthy();
+      }
+    }
+    const east = h.projectTree.find((p: any) => p.id === 'pj_east');
+    expect(east.meetings.find((m: any) => m.id === 'mt_east_plan').note).toContain('等 林晓 确认执行方案');
+    const a2 = h.projectTree.find((p: any) => p.id === 'pj_a2');
+    expect(a2.meetings.find((m: any) => m.id === 'mt_a2_review').note).toContain('已确认 3/5');
+    // 有逾期的项目排在没逾期的前面（都是进行中时）
+    const active = h.projectTree.filter((p: any) => p.status === 'active');
+    const firstClean = active.findIndex((p: any) => !p.overdue);
+    if (firstClean >= 0) expect(active.slice(firstClean).every((p: any) => !p.overdue)).toBe(true);
+    // 归档的不出
+    const victim = h.projectTree[0].id;
+    t.store.update((st) => { st.projects.find((p) => p.id === victim)!.status = 'archived'; });
+    expect((await t.call<any>('linxiao', 'home.get')).projectTree.some((p: any) => p.id === victim)).toBe(false);
+    t.store.update((st) => { st.projects.find((p) => p.id === victim)!.status = 'active'; });
+  });
+
+  it('我的项目：不是项目成员的人只看到自己的任务和自己参加的会议；会议看不到的任务放「其他任务」', async () => {
+    // 演示数据里接任务的人都在项目成员里：挑一个不是负责人 / 创建人 / 管理员的接收人，把他移出项目成员
+    const st0 = t.store.read();
+    const pick = st0.tasks.map((x) => ({ x, p: st0.projects.find((p) => p.id === x.projectId)! }))
+      .find(({ x, p }) => p.status !== 'archived' && x.status !== 'cancelled' && x.assigneeId && p.ownerId !== x.assigneeId
+        && p.createdBy !== x.assigneeId && !st0.settings.adminIds.includes(x.assigneeId) && !owners(x).includes(x.assigneeId));
+    expect(pick).toBeTruthy();
+    t.store.update((s2) => { const p = s2.projects.find((y) => y.id === pick!.p.id)!; p.memberIds = p.memberIds.filter((id) => id !== pick!.x.assigneeId); });
+    const st = t.store.read();
+    const outsider = pick!;
+    const who = outsider.x.assigneeId;
+    const node = (await t.call<any>(who, 'home.get')).projectTree.find((p: any) => p.id === outsider.p.id);
+    expect(node).toBeTruthy();
+    const seenTasks = [...node.meetings.flatMap((m: any) => m.tasks), ...node.otherTasks];
+    expect(seenTasks.length).toBeGreaterThan(0);
+    for (const x of seenTasks) expect(isMine(st.tasks.find((y) => y.id === x.id)!, who)).toBe(true);
+    for (const m of node.meetings) {
+      const mm = st.meetings.find((y) => y.id === m.id)!;
+      expect(mm.hostId === who || mm.attendeeIds.includes(who) || mm.confirmations.some((c) => c.personId === who) || (mm.plan?.ownerIds || []).includes(who) || mm.plan?.ownerId === who).toBe(true);
+    }
+    const meetingIds = new Set(node.meetings.map((m: any) => m.id));
+    for (const x of node.otherTasks) expect(meetingIds.has(st.tasks.find((y) => y.id === x.id)!.meetingId)).toBe(false);
+    // 进度按全项目算（不是只按我看得到的）
+    expect(node.total).toBe(st.tasks.filter((x) => x.projectId === outsider.p.id && x.status !== 'cancelled').length);
+    // 项目成员能看到的任务比他多（说明确实按权限收窄了）
+    const memberView = (await t.call<any>('linxiao', 'home.get')).projectTree.find((p: any) => p.id === outsider.p.id);
+    expect([...memberView.meetings.flatMap((m: any) => m.tasks), ...memberView.otherTasks].length).toBeGreaterThan(seenTasks.length);
   });
 });

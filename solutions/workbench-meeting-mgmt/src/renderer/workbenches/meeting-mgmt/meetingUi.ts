@@ -4,7 +4,7 @@
  */
 import { ref } from 'vue';
 import type {
-  MmFileKind, MmHomeView, MmMeeting, MmMeetingStatus, MmProcessStage, MmProjectStatus, MmSegment, MmSpeakerSlot, MmTaskView, MmTodo,
+  MmFileKind, MmFollowup, MmFollowupType, MmHomeView, MmMeeting, MmMeetingStatus, MmProcessStage, MmProjectStatus, MmSegment, MmSpeakerSlot, MmTaskView, MmTodo,
 } from '../../../shared/meetingMgmt/types';
 import { i18n, t as i18nT } from '../../i18n';
 import { mm, TODO_TYPE_LABEL } from './shared';
@@ -228,27 +228,62 @@ export const FILE_KIND_LABEL: Record<MmFileKind, string> = {
 
 // ── 首页：待办分组 ───────────────────────────────────
 
-export type TodoFilter = 'all' | 'meeting' | 'task' | 'project';
-
-export interface TodoGroups {
-  counts: Record<TodoFilter, number>;
-  urgent: MmTodo[];
-  today: MmTodo[];
-  week: MmTodo[];
+/** 待办 / 待跟进共有的「属于哪个项目、哪场会议」 */
+export interface ScopeTagged {
+  projectId?: string;
+  projectName?: string;
+  meetingId?: string;
+  meetingTitle?: string;
+}
+/** 首页按项目、会议筛选（空 = 全部） */
+export interface ScopeFilter {
+  projectId: string;
+  meetingId: string;
+}
+export interface ScopeOption {
+  id: string;
+  label: string;
+  count: number;
 }
 
-/** 按 全部 / 会议 / 任务 / 项目 筛选，再按 紧急 / 今天 / 本周 分组；组内按时间先后 */
-export function groupTodos(todos: MmTodo[], filter: TodoFilter): TodoGroups {
-  const list = Array.isArray(todos) ? todos : [];
-  const counts: Record<TodoFilter, number> = {
-    all: list.length,
-    meeting: list.filter((t) => t.group === 'meeting').length,
-    task: list.filter((t) => t.group === 'task').length,
-    project: list.filter((t) => t.group === 'project').length,
+/**
+ * 筛选下拉的选项（只列手上有事项的项目 / 会议，带件数，按事项里第一次出现的先后）：
+ * 会议只列所选项目下的；没选项目时会议名后面带项目名；同名会议再按出现先后编号，免得两个「周例会」分不清。
+ */
+export function scopeOptions(items: ScopeTagged[] | null | undefined, projectId: string): { projects: ScopeOption[]; meetings: ScopeOption[] } {
+  const list = Array.isArray(items) ? items : [];
+  const projects = new Map<string, ScopeOption>();
+  const meetings = new Map<string, ScopeOption & { title: string; projectName: string }>();
+  for (const x of list) {
+    if (x.projectId) {
+      const p = projects.get(x.projectId) ?? { id: x.projectId, label: x.projectName || x.projectId, count: 0 };
+      p.count += 1;
+      projects.set(x.projectId, p);
+    }
+    if (x.meetingId && (!projectId || x.projectId === projectId)) {
+      const m = meetings.get(x.meetingId) ?? { id: x.meetingId, label: '', title: x.meetingTitle || x.meetingId, projectName: x.projectName || '', count: 0 };
+      m.count += 1;
+      meetings.set(x.meetingId, m);
+    }
+  }
+  const named = [...meetings.values()].map((m) => ({ ...m, label: projectId || !m.projectName ? m.title : `${m.title} · ${m.projectName}` }));
+  const seen = new Map<string, number>();
+  for (const m of named) {
+    const n = (seen.get(m.label) ?? 0) + 1;
+    seen.set(m.label, n);
+    if (n > 1) m.label = `${m.label} (${n})`;
+  }
+  // 按出现先后：事项本来就按紧急程度排好，越急的项目 / 会议越靠前（也不受本机语言排序规则影响）
+  return {
+    projects: [...projects.values()],
+    meetings: named.map(({ id, label, count }) => ({ id, label, count })),
   };
-  const shown = filter === 'all' ? list : list.filter((t) => t.group === filter);
-  const by = (u: MmTodo['urgency']) => shown.filter((t) => t.urgency === u).sort((a, b) => (a.at || 0) - (b.at || 0));
-  return { counts, urgent: by('urgent'), today: by('today'), week: by('week') };
+}
+
+/** 按项目、会议筛选（会议筛选只认会议本身，项目类事项在选了会议时不显示） */
+export function applyScope<T extends ScopeTagged>(items: T[] | null | undefined, f: ScopeFilter): T[] {
+  const list = Array.isArray(items) ? items : [];
+  return list.filter((x) => (!f.projectId || x.projectId === f.projectId) && (!f.meetingId || x.meetingId === f.meetingId));
 }
 
 /** 首页「待我处理」按类型拆开后的一组 */
@@ -269,12 +304,11 @@ const TYPE_ORDER: Array<TodoTypeGroup['key']> = [
 const URGENCY_RANK: Record<MmTodo['urgency'], number> = { urgent: 0, today: 1, week: 2 };
 
 /**
- * 首页「待我处理」按类型拆开：每种类型一组（只出有待办的类型），组内紧急 → 今天 → 本周、同级等得久的在前；
- * 有紧急待办的组排最前，其余按流程先后。筛选（全部 / 会议 / 任务 / 项目）先过滤再分组，计数和 groupTodos 一致。
+ * 首页「待处理」按类型拆开：每种类型一组（只出有待办的类型），组内紧急 → 今天 → 本周、同级等得久的在前；
+ * 有紧急待办的组排最前，其余按流程先后。按项目 / 会议筛选在调用前做（applyScope）。
  */
-export function groupTodosByType(todos: MmTodo[], filter: TodoFilter): { counts: Record<TodoFilter, number>; groups: TodoTypeGroup[] } {
-  const { counts } = groupTodos(todos, filter);
-  const list = (Array.isArray(todos) ? todos : []).filter((t) => filter === 'all' || t.group === filter);
+export function groupTodosByType(todos: MmTodo[] | null | undefined): TodoTypeGroup[] {
+  const list = Array.isArray(todos) ? todos : [];
   const byKey = new Map<TodoTypeGroup['key'], MmTodo[]>();
   for (const t of list) {
     const key: TodoTypeGroup['key'] = t.type === 'update_progress' && t.urgency === 'urgent' ? 'overdue_task' : t.type;
@@ -289,7 +323,43 @@ export function groupTodosByType(todos: MmTodo[], filter: TodoFilter): { counts:
     items: [...items].sort((a, b) => URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency] || (a.at || 0) - (b.at || 0)),
   }));
   groups.sort((a, b) => Number(b.urgent) - Number(a.urgent) || order(a.key) - order(b.key));
-  return { counts, groups };
+  return groups;
+}
+
+/** 待跟进的类型名（站在派发人这边说：等对方做什么） */
+export const FOLLOWUP_TYPE_LABEL: Record<MmFollowupType, string> = {
+  speech_confirm: i18nT('等确认发言'),
+  plan_confirm: i18nT('等确认方案'),
+  accept_task: i18nT('等接收任务'),
+  dept_reply: i18nT('等回应驳回'),
+  task_overdue: i18nT('任务逾期'),
+  task_progress: i18nT('等更新进度'),
+};
+const FOLLOWUP_ORDER: MmFollowupType[] = ['speech_confirm', 'plan_confirm', 'accept_task', 'dept_reply', 'task_overdue', 'task_progress'];
+
+export interface FollowupGroup {
+  key: MmFollowupType;
+  title: string;
+  urgent: boolean;
+  items: MmFollowup[];
+}
+
+/** 首页「待跟进」按类型分组：有紧急的组在前，其余按流程先后；组内紧急 → 今天 → 本周、等得久的在前 */
+export function groupFollowups(list: MmFollowup[] | null | undefined): FollowupGroup[] {
+  const by = new Map<MmFollowupType, MmFollowup[]>();
+  for (const f of Array.isArray(list) ? list : []) {
+    if (!by.has(f.type)) by.set(f.type, []);
+    by.get(f.type)!.push(f);
+  }
+  const order = (k: MmFollowupType) => { const i = FOLLOWUP_ORDER.indexOf(k); return i < 0 ? FOLLOWUP_ORDER.length : i; };
+  return [...by.entries()]
+    .map(([key, items]) => ({
+      key,
+      title: FOLLOWUP_TYPE_LABEL[key] || key,
+      urgent: items.some((f) => f.urgency === 'urgent'),
+      items: [...items].sort((a, b) => URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency] || (a.since || 0) - (b.since || 0)),
+    }))
+    .sort((a, b) => Number(b.urgent) - Number(a.urgent) || order(a.key) - order(b.key));
 }
 
 /** 首页身份胶囊：我负责的项目 → 项目负责人；否则按手上的待办推断 */

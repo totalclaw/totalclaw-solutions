@@ -515,7 +515,8 @@ export type MmNoticeType =
   | 'task_progress' // 任务进度有更新（通知任务负责人）
   | 'speech_dispute' // 发言人标记「这段不是我」（通知主持人）
   | 'transcribe_done' // 会议录音转写完成（通知上传人和主持人；要他本人确认 / 终审时并进那条通知，不单发）
-  | 'transcribe_failed'; // 会议录音转写失败（通知上传人和主持人）
+  | 'transcribe_failed' // 会议录音转写失败（通知上传人和主持人）
+  | 'nudge'; // 催办（派发人在首页「待跟进」里手动催对方处理）
 
 export type MmLinkKind = 'meeting' | 'meeting_plan' | 'task' | 'project' | 'project_summary' | 'report';
 
@@ -568,7 +569,59 @@ export interface MmTodo {
   link: MmLink;
   at: number;
   group: 'meeting' | 'task' | 'project';
+  /** 属于哪个项目 / 哪场会议（首页按项目、会议筛选用；项目类待办没有会议） */
+  projectId?: string;
+  projectName?: string;
+  meetingId?: string;
+  meetingTitle?: string;
 }
+
+/**
+ * 待跟进（我派发出去、等别人处理的事）：
+ * 主持人 → 发言人确认发言、任务负责人确认方案；任务负责人 → 部门负责人接收任务 / 更新进度 / 回应异议驳回。
+ */
+export type MmFollowupType =
+  | 'speech_confirm' // 等发言人确认发言（我是主持人）
+  | 'plan_confirm' // 等任务负责人确认执行方案（我是主持人）
+  | 'accept_task' // 等部门负责人接收任务（含调整后的任务）（我是任务负责人）
+  | 'dept_reply' // 我驳回了异议，等部门负责人接受驳回或提交裁决（我是任务负责人）
+  | 'task_overdue' // 任务逾期（我是任务负责人）
+  | 'task_progress'; // 快到期 / 一个跟踪周期没更新进度（我是任务负责人）
+
+export interface MmFollowup {
+  /** `${type}:${会议或任务 id}`，催办记录按它存 */
+  id: string;
+  type: MmFollowupType;
+  title: string;
+  /** 卡在哪一步、等谁 */
+  subtitle: string;
+  /** 等谁处理（在职的人） */
+  targets: Array<{ id: string; name: string }>;
+  urgency: MmTodo['urgency'];
+  /** 「已等待 2 天」「逾期 3 天」 */
+  hint: string;
+  since: number;
+  link: MmLink;
+  projectId: string;
+  projectName: string;
+  meetingId?: string;
+  meetingTitle?: string;
+  /** 最近一次催办（谁、什么时候、一共催了几次） */
+  nudge?: { at: number; byName: string; count: number };
+  /** 冷却中：这个时间之后才能再催 */
+  nextNudgeAt?: number;
+}
+
+/** 催办记录（按待跟进 id） */
+export interface MmNudgeRecord {
+  at: number;
+  by: string;
+  count: number;
+  /** 催的是哪一轮（待跟进的起算时间）：对方处理过、事情又回来时是新的一轮，次数和冷却重新算 */
+  since?: number;
+}
+/** 同一件事两次催办至少隔多久（几个任务负责人共用，避免对方被连着催） */
+export const MM_NUDGE_COOLDOWN_MS = 60 * 60 * 1000;
 
 // ─── 视图模型（invoke 的返回）─────────────────────────────────────────
 
@@ -658,30 +711,68 @@ export interface MmHomeView {
   projects: Array<{ id: string; name: string; status: MmProjectStatus; done: number; total: number; overdue: number; ownerName: string }>;
   recentMeetings: Array<{ id: string; title: string; projectName: string; status: MmMeetingStatus; time: number }>;
   notices: MmNotice[];
-  /** 首页「按项目」：每个和我有关、没归档的项目一张卡，里面是这个项目的任务和会议 */
-  projectBoards: MmHomeProjectBoard[];
+  /** 待跟进：我派发出去、等别人处理的事 */
+  followups: MmFollowup[];
+  /** 我的项目：项目 → 会议 → 任务 三级树 */
+  projectTree: MmTreeProject[];
 }
 
-/** 首页项目卡（任务、会议按项目归拢） */
-export interface MmHomeProjectBoard {
+/** 「我的项目」树：任务（第三级） */
+export interface MmTreeTask {
+  id: string;
+  title: string;
+  status: MmTaskStatus;
+  percent: number;
+  due: string;
+  overdue: boolean;
+  overdueDays: number;
+  assigneeName: string;
+  ownerNames: string;
+  deptName: string;
+  /** 我接收的 */
+  mine: boolean;
+  /** 我派发的（我是任务负责人） */
+  byMe: boolean;
+  objectionStage?: MmObjectionStage;
+  /** 最近一次进度更新（没更新过 = 接收 / 下发时间） */
+  lastProgressAt: number;
+  doneAt?: number;
+  /** 一句话说明：现在卡在哪、等谁 */
+  note: string;
+}
+
+/** 「我的项目」树：会议（第二级） */
+export interface MmTreeMeeting {
+  id: string;
+  title: string;
+  time: number;
+  status: MmMeetingStatus;
+  hostName: string;
+  isHost: boolean;
+  /** 这场会派发的任务（不含已删除）：完成 / 总数 / 逾期 */
+  done: number;
+  total: number;
+  overdue: number;
+  note: string;
+  tasks: MmTreeTask[];
+}
+
+/** 「我的项目」树：项目（第一级） */
+export interface MmTreeProject {
   id: string;
   name: string;
   status: MmProjectStatus;
   ownerName: string;
-  /** 全项目任务（不含已取消）完成数 / 总数 / 逾期数 */
+  isOwner: boolean;
+  /** 全项目任务（不含已删除）完成 / 总数 / 逾期 */
   done: number;
   total: number;
   overdue: number;
-  /** 没结束、我看得到的任务：逾期 → 我的 → 截止早的在前，最多 MM_HOME_BOARD_TASKS 条 */
-  tasks: Array<{ id: string; title: string; due: string; percent: number; status: MmTaskStatus; overdue: boolean; overdueDays: number; mine: boolean; assigneeName: string }>;
-  /** 没结束、我看得到的任务总数（tasks 只是前几条） */
-  openTasks: number;
-  /** 我看得到的会议，最近的在前，最多 MM_HOME_BOARD_MEETINGS 条 */
-  meetings: Array<{ id: string; title: string; status: MmMeetingStatus; time: number }>;
-  meetingTotal: number;
+  note: string;
+  meetings: MmTreeMeeting[];
+  /** 会议我看不到的任务（只有任务本身和我有关） */
+  otherTasks: MmTreeTask[];
 }
-export const MM_HOME_BOARD_TASKS = 4;
-export const MM_HOME_BOARD_MEETINGS = 3;
 
 /** 本机语音模型后台下载状态（由主进程持久维护，切换页面不重置） */
 export interface MmModelDownloadState {

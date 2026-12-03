@@ -183,6 +183,7 @@ export const MM_MOBILE_TEXT = {
     speech_dispute: '发言人说不是本人',
     transcribe_done: '转写完成',
     transcribe_failed: '转写失败',
+    nudge: '催办',
   },
   taskEvent: {
     created: '下发任务',
@@ -198,6 +199,7 @@ export const MM_MOBILE_TEXT = {
     arbitrate_adjust: '裁决：按异议调整',
     cancelled: '删除任务',
     adjusted: '调整任务',
+    nudged: '催办',
   },
 
   home: {

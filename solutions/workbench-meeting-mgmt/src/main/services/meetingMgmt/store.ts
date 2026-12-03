@@ -16,7 +16,7 @@ import { accountPath } from '../accountScope';
 import { readJsonSafe, writeFileAtomicSync, writeJsonAtomic } from '../../utils/atomicJson';
 import {
   MM_DEFAULT_SETTINGS,
-  type MmMeeting, type MmNotice, type MmOrg, type MmProject, type MmSettings, type MmTask, type MmVoiceprint,
+  type MmMeeting, type MmNudgeRecord, type MmNotice, type MmOrg, type MmProject, type MmSettings, type MmTask, type MmVoiceprint,
 } from '../../../shared/meetingMgmt/types';
 
 export const MM_STATE_VERSION = 1;
@@ -44,6 +44,8 @@ export interface MmStoredState {
   mobileOn: boolean;
   /** 管理员走完（或关掉）配置引导的时间；没有 = 打开工作台时自动弹引导 */
   setupDoneAt?: number;
+  /** 首页「待跟进」的催办记录：待跟进 id → 最近一次（谁、什么时候、第几次） */
+  nudges: Record<string, MmNudgeRecord>;
 }
 
 export function newId(prefix: string): string {
@@ -63,6 +65,7 @@ export function emptyState(): MmStoredState {
     meId: null,
     operatorId: null,
     tokens: {},
+    nudges: {},
     demoLoaded: false,
     mobileOn: false,
   };
@@ -121,6 +124,11 @@ export function normalizeState(raw: unknown): MmStoredState {
     demoLoaded: r.demoLoaded === true,
     mobileOn: r.mobileOn === true,
     ...(typeof r.setupDoneAt === 'number' && r.setupDoneAt > 0 ? { setupDoneAt: r.setupDoneAt } : {}),
+    nudges: Object.fromEntries(Object.entries(obj(r.nudges)).flatMap(([k, v]) => {
+      const x = obj(v);
+      return typeof x.at === 'number' && x.at > 0 && typeof x.by === 'string' && x.by
+        ? [[k, { at: x.at, by: x.by, count: Math.max(1, Math.floor(num(x.count, 1))), ...(typeof x.since === 'number' ? { since: x.since } : {}) }]] : [];
+    })),
   };
 }
 

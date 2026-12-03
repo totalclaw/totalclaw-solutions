@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
-import type { MmHomeView, MmMeeting, MmTodo } from '../../../shared/meetingMgmt/types';
+import type { MmFollowup, MmHomeView, MmMeeting, MmTodo } from '../../../shared/meetingMgmt/types';
 import HomeTab from './HomeTab.vue';
 import MeetingDetail from './MeetingDetail.vue';
 import MeetingsTab from './MeetingsTab.vue';
@@ -59,15 +59,21 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const todo = (id: string, type: MmTodo['type'], urgency: MmTodo['urgency'], group: MmTodo['group'] = 'meeting'): MmTodo => ({
+const todo = (id: string, type: MmTodo['type'], urgency: MmTodo['urgency'], group: MmTodo['group'] = 'meeting', scope: Partial<MmTodo> = {}): MmTodo => ({
   id, type, title: `T-${id}`, subtitle: `sub-${id}`, urgency, hint: urgency === 'urgent' ? '已等待 1 天' : undefined, link: { kind: group === 'task' ? 'task' : 'meeting', id: `obj-${id}` }, at: 1, group,
+  projectId: 'p1', projectName: '数字化工厂一期', meetingId: 'm1', meetingTitle: '周例会', ...scope,
+});
+const follow = (id: string, type: MmFollowup['type'], urgency: MmFollowup['urgency'], over: Partial<MmFollowup> = {}): MmFollowup => ({
+  id: `${type}:${id}`, type, title: `F-${id}`, subtitle: `等 周婷 处理 ${id}`, targets: [{ id: 'zt', name: '周婷' }], urgency, hint: '已等待 2 天', since: 1,
+  link: { kind: type === 'speech_confirm' ? 'meeting' : type === 'plan_confirm' ? 'meeting_plan' : 'task', id: `obj-${id}` },
+  projectId: 'p1', projectName: '数字化工厂一期', meetingId: 'm1', meetingTitle: '周例会', ...over,
 });
 function homeView(over: Partial<MmHomeView> = {}): MmHomeView {
   return {
     me: { person: { id: 'u1', name: '林晓', deptId: 'd1' }, isAdmin: true, canCreateProject: true }, greetingName: '林晓',
     counts: { todos: 4, dueToday: 1, overdue: 1, unread: 1 },
     todos: [todo('a', 'arbitrate', 'urgent', 'task'), todo('b', 'confirm_speech', 'today'), todo('c', 'review_minutes', 'today'), todo('d', 'accept_task', 'week', 'task')],
-    myTasksThisWeek: [], projects: [], recentMeetings: [], projectBoards: [],
+    myTasksThisWeek: [], projects: [], recentMeetings: [], followups: [], projectTree: [],
     notices: [{ id: 'n1', at: Date.now() - 600_000, to: 'u1', type: 'arbitration_result', title: '裁决结果', summary: '按异议调整', link: { kind: 'task', id: 'tk1' }, read: false }],
     ...over,
   };
@@ -171,28 +177,83 @@ describe('企微推送失败', () => {
 });
 
 describe('首页', () => {
-  it('没有问候计数卡和通知栏；待我处理按类型拆成小卡，紧急的类型在前；筛选先过滤再分组', async () => {
+  /** 选下拉（ScopeSelect 是原生 select） */
+  async function choose(w: VueWrapper, dt: string, value: string): Promise<void> {
+    const el = w.find(`[data-test="${dt}"]`);
+    (el.element as HTMLSelectElement).value = value;
+    await el.trigger('change');
+    await flushPromises();
+  }
+  const optionTexts = (w: VueWrapper, dt: string) => w.findAll(`[data-test="${dt}"] option`).map((o) => o.text());
+
+  it('三个模块：待处理 / 待跟进 / 我的项目；没有通知栏、通知按钮、全部 / 会议 / 任务 / 项目胶囊；待处理按类型拆成小卡，紧急的类型在前', async () => {
     bootAs('u1', '林晓', true);
     setup({ 'home.get': () => homeView() });
     const w = mountIt(HomeTab);
     await flushPromises();
+    expect(w.findAll('section.mm-card').map((x) => x.attributes('data-test'))).toEqual(['mm-home-todos', 'mm-home-followups', 'mm-home-projects']);
     expect(w.find('.mm-hello').exists()).toBe(false);
     expect(w.find('[data-test="mm-home-notices"]').exists()).toBe(false);
-    expect(w.find('[data-test="mm-home-mytasks"]').exists()).toBe(false);
-    expect(w.find('[data-test="mm-home-meetings"]').exists()).toBe(false);
-    const cats = () => w.findAll('.mm-cat').map((c) => c.attributes('data-test'));
+    expect(w.find('[data-test="mm-notice-toggle"]').exists()).toBe(false);
+    expect(w.find('.mm-chip').exists()).toBe(false);
+    expect(w.find('[data-test^="mm-todo-filter-"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-todo-count"]').text()).toBe('4');
+    const cats = () => w.findAll('[data-test="mm-home-todos"] .mm-cat').map((c) => c.attributes('data-test'));
     expect(cats()).toEqual(['mm-todo-cat-arbitrate', 'mm-todo-cat-confirm_speech', 'mm-todo-cat-review_minutes', 'mm-todo-cat-accept_task']);
     expect(w.find('[data-test="mm-todo-cat-arbitrate"]').classes()).toContain('urgent');
     expect(w.find('[data-test="mm-todo-cat-arbitrate"] .mm-cat__head').text()).toBe('待裁决1');
-    expect(w.find('[data-test="mm-todo-cat-confirm_speech"] [data-test="mm-todo-b"]').exists()).toBe(true);
     expect(w.find('[data-test="mm-todo-a"]').classes()).toContain('urgent');
-    // 本周的不再默认收起
     expect(w.find('[data-test="mm-todo-d"]').exists()).toBe(true);
-    await w.find('[data-test="mm-todo-filter-task"]').trigger('click');
-    expect(cats()).toEqual(['mm-todo-cat-arbitrate', 'mm-todo-cat-accept_task']);
-    expect(w.find('[data-test="mm-todo-b"]').exists()).toBe(false);
-    await w.find('[data-test="mm-todo-filter-project"]').trigger('click');
-    expect(w.find('[data-test="mm-home-todos"]').text()).toContain('暂无待办');
+  });
+
+  it('待处理按具体项目、会议筛选：只列有事项的、带件数；会议跟着项目走；换项目清掉不属于它的会议；清除回到全部', async () => {
+    bootAs('u1', '林晓', true);
+    const todos = [
+      todo('a', 'arbitrate', 'urgent', 'task', { projectId: 'p1', projectName: '数字化工厂一期', meetingId: 'm1', meetingTitle: '周例会' }),
+      todo('b', 'confirm_speech', 'today', 'meeting', { projectId: 'p1', projectName: '数字化工厂一期', meetingId: 'm2', meetingTitle: '启动会' }),
+      todo('c', 'review_minutes', 'today', 'meeting', { projectId: 'p2', projectName: 'A2 量产导入', meetingId: 'm3', meetingTitle: '周例会' }),
+      todo('d', 'review_report', 'week', 'project', { projectId: 'p2', projectName: 'A2 量产导入', meetingId: undefined, meetingTitle: undefined }),
+    ];
+    setup({ 'home.get': () => homeView({ todos }) });
+    const w = mountIt(HomeTab);
+    await flushPromises();
+    expect(optionTexts(w, 'mm-todo-scope-project')).toEqual(['全部', '数字化工厂一期（2）', 'A2 量产导入（2）']);
+    // 没选项目时会议名带项目名（两个「周例会」分得清）
+    expect(optionTexts(w, 'mm-todo-scope-meeting')).toEqual(['全部', '周例会 · 数字化工厂一期（1）', '启动会 · 数字化工厂一期（1）', '周例会 · A2 量产导入（1）']);
+    const shown = () => w.findAll('[data-test="mm-home-todos"] .mm-todo').map((x) => x.attributes('data-test')).sort();
+    await choose(w, 'mm-todo-scope-project', 'p1');
+    expect(shown()).toEqual(['mm-todo-a', 'mm-todo-b']);
+    expect(w.find('[data-test="mm-todo-count"]').text()).toBe('2');
+    expect(optionTexts(w, 'mm-todo-scope-meeting')).toEqual(['全部', '周例会（1）', '启动会（1）']);
+    await choose(w, 'mm-todo-scope-meeting', 'm2');
+    expect(shown()).toEqual(['mm-todo-b']);
+    // 换到 A2：启动会不在 A2 里 → 会议筛选清掉
+    await choose(w, 'mm-todo-scope-project', 'p2');
+    expect((w.find('[data-test="mm-todo-scope-meeting"]').element as HTMLSelectElement).value).toBe('');
+    expect(shown()).toEqual(['mm-todo-c', 'mm-todo-d']);
+    // 选了会议时项目类待办（没有会议）不显示
+    await choose(w, 'mm-todo-scope-meeting', 'm3');
+    expect(shown()).toEqual(['mm-todo-c']);
+    await w.find('[data-test="mm-todo-scope-clear"]').trigger('click');
+    await flushPromises();
+    expect(shown()).toHaveLength(4);
+    expect(w.find('[data-test="mm-todo-scope-clear"]').exists()).toBe(false);
+  });
+
+  it('数据刷新后选中的项目没事项了：筛选自动回到全部，不会卡在空列表', async () => {
+    bootAs('u1', '林晓', true);
+    let todos = [todo('a', 'arbitrate', 'urgent', 'task', { projectId: 'p1', meetingId: 'm1' }), todo('b', 'accept_task', 'week', 'task', { projectId: 'p2', projectName: 'A2', meetingId: 'm2', meetingTitle: '复盘会' })];
+    setup({ 'home.get': () => homeView({ todos }) });
+    const w = mountIt(HomeTab);
+    await flushPromises();
+    await choose(w, 'mm-todo-scope-project', 'p1');
+    expect(w.findAll('[data-test="mm-home-todos"] .mm-todo').map((x) => x.attributes('data-test'))).toEqual(['mm-todo-a']);
+    todos = [todos[1]!];
+    await (w.vm as any).refresh();
+    await flushPromises();
+    expect((w.find('[data-test="mm-todo-scope-project"]').element as HTMLSelectElement).value).toBe('');
+    expect(w.findAll('[data-test="mm-home-todos"] .mm-todo').map((x) => x.attributes('data-test'))).toEqual(['mm-todo-b']);
+    expect(w.find('[data-test="mm-todo-empty"]').exists()).toBe(false);
   });
 
   it('一类超过 3 条：先露 3 条，「展开其余 N 项」看全部，再点收起', async () => {
@@ -222,66 +283,118 @@ describe('首页', () => {
     expect(mmNav.value.link).toEqual({ kind: 'meeting', id: 'obj-b' });
   });
 
-  it('没内容：待办、项目各一行提示', async () => {
+  it('待跟进：按类型分组（有紧急的在前）、写清等谁；催过的显示次数和谁催的；点事项去对象页', async () => {
     bootAs('u1', '林晓', true);
-    setup({ 'home.get': () => homeView({ todos: [], notices: [], projectBoards: [], counts: { todos: 0, dueToday: 0, overdue: 0, unread: 0 } }) });
+    const followups = [
+      follow('x', 'accept_task', 'week'),
+      follow('y', 'task_overdue', 'urgent', { hint: '逾期 3 天' }),
+      follow('z', 'speech_confirm', 'today', { nudge: { at: Date.now() - 2 * 3_600_000, byName: '林晓', count: 2 } }),
+    ];
+    setup({ 'home.get': () => homeView({ followups }) });
     const w = mountIt(HomeTab);
     await flushPromises();
-    expect(w.find('[data-test="mm-home-todos"]').text()).toContain('暂无待办');
-    expect(w.find('[data-test="mm-home-projects"]').text()).toContain('还没有参与的项目');
-    expect(w.find('[data-test="mm-home-brief"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-follow-count"]').text()).toBe('3');
+    expect(w.findAll('[data-test="mm-home-followups"] .mm-cat').map((c) => c.attributes('data-test'))).toEqual(['mm-follow-cat-task_overdue', 'mm-follow-cat-speech_confirm', 'mm-follow-cat-accept_task']);
+    expect(w.find('[data-test="mm-follow-cat-task_overdue"] .mm-cat__head').text()).toBe('任务逾期1');
+    expect(w.find('[data-test="mm-follow-cat-speech_confirm"] .mm-cat__head').text()).toBe('等确认发言1');
+    const y = w.find('[data-test="mm-follow-task_overdue:y"]');
+    expect(y.text()).toContain('等 周婷 处理 y');
+    expect(y.text()).toContain('逾期 3 天');
+    expect(y.find('[data-test="mm-follow-nudge-task_overdue:y"]').classes()).toContain('primary');
+    expect(w.find('[data-test="mm-follow-nudged-speech_confirm:z"]').text()).toContain('已催办 2 次');
+    expect(w.find('[data-test="mm-follow-nudged-speech_confirm:z"]').text()).toContain('林晓');
+    expect(w.find('[data-test="mm-follow-nudged-accept_task:x"]').exists()).toBe(false);
+    await w.find('[data-test="mm-follow-accept_task:x"]').trigger('click');
+    expect(mmNav.value.link).toEqual({ kind: 'task', id: 'obj-x' });
   });
 
-  it('我参与的项目：每个项目一张卡，里面是这个项目的任务和会议；超出的「还有 N 项 / 场」进项目', async () => {
+  it('催办：发 followup.nudge（不顺带打开对象页）→ 提示已催谁 → 重新拉首页；冷却中按钮置灰写「已催办」并说多久后能再催', async () => {
     bootAs('u1', '林晓', true);
-    const board = (over: Record<string, unknown> = {}) => ({
-      id: 'p1', name: '数字化工厂一期', status: 'active', ownerName: '林晓', done: 2, total: 8, overdue: 1,
-      tasks: [
-        { id: 'k1', title: '上线培训计划编制', due: '2026-11-30', percent: 30, status: 'in_progress', overdue: true, overdueDays: 2, mine: false, assigneeName: '周婷' },
-        { id: 'k2', title: '设备到货跟踪', due: '2026-12-05', percent: 50, status: 'in_progress', overdue: false, overdueDays: 0, mine: true, assigneeName: '林晓' },
-      ],
-      openTasks: 6,
-      meetings: [{ id: 'mt1', title: '数字化工厂周例会', status: 'pending_review', time: new Date(2026, 11, 1).getTime() }],
-      meetingTotal: 4,
-      ...over,
+    let nudged = false;
+    const later = Date.now() + 45 * 60_000;
+    const { calls } = setup({
+      'home.get': () => homeView({ followups: [follow('x', 'accept_task', 'week', nudged ? { nudge: { at: Date.now(), byName: '林晓', count: 1 }, nextNudgeAt: later } : {})] }),
+      'followup.nudge': () => { nudged = true; return { ok: true, sent: 1, nextNudgeAt: later }; },
     });
-    setup({ 'home.get': () => homeView({ projectBoards: [board(), board({ id: 'p2', name: '华东扩产', status: 'closing', overdue: 0, tasks: [], openTasks: 0, meetings: [], meetingTotal: 0 })] as any }) });
     const w = mountIt(HomeTab);
     await flushPromises();
-    const b1 = w.find('[data-test="mm-board-p1"]');
-    expect(b1.text()).toContain('数字化工厂一期');
-    expect(b1.text()).toContain('任务 2/8');
-    expect(b1.text()).toContain('逾期 1');
-    expect(b1.find('[data-test="mm-board-task-k1"]').text()).toContain('逾期 2 天');
-    expect(b1.find('[data-test="mm-board-task-k1"]').text()).toContain('周婷');
-    expect(b1.find('[data-test="mm-board-task-k2"]').text()).toContain('我的');
-    expect(b1.find('[data-test="mm-board-task-k2"]').text()).toContain('50%');
-    expect(b1.find('[data-test="mm-board-more-tasks-p1"]').text()).toContain('还有 4 项');
-    expect(b1.find('[data-test="mm-board-more-meetings-p1"]').text()).toContain('还有 3 场');
-    // 结项中的项目：没有任务、会议时各一行，不给新建会议
-    const b2 = w.find('[data-test="mm-board-p2"]');
-    expect(b2.text()).toContain('没有进行中的任务');
-    expect(b2.text()).toContain('还没有会议');
-    expect(b2.find('[data-test="mm-board-new-meeting-p2"]').exists()).toBe(false);
-    // 点任务 / 会议 / 项目头 / 还有 N 项 各去对应的地方
-    await b1.find('[data-test="mm-board-task-k1"]').trigger('click');
-    expect(mmNav.value.link).toEqual({ kind: 'task', id: 'k1' });
-    await b1.find('[data-test="mm-board-meeting-mt1"]').trigger('click');
-    expect(mmNav.value.link).toEqual({ kind: 'meeting', id: 'mt1' });
-    await b1.find('[data-test="mm-board-open-p1"]').trigger('click');
-    expect(mmNav.value.link).toEqual({ kind: 'project', id: 'p1' });
-    mmNav.value = { tab: 'home', seq: 0 };
-    await b1.find('[data-test="mm-board-more-tasks-p1"]').trigger('click');
-    expect(mmNav.value.link).toEqual({ kind: 'project', id: 'p1' });
+    const btn = () => w.find('[data-test="mm-follow-nudge-accept_task:x"]');
+    expect(btn().text()).toBe('催办');
+    expect(btn().attributes('title')).toContain('周婷');
+    await btn().trigger('click');
+    await flushPromises();
+    expect(calls.filter(([a]) => a === 'followup.nudge')).toEqual([['followup.nudge', { id: 'accept_task:x' }]]);
+    expect(mmNav.value.link).toBeUndefined();
+    expect(calls.filter(([a]) => a === 'home.get')).toHaveLength(2);
+    expect(w.find('[data-test="mm-follow-done"]').text()).toContain('已催办 周婷');
+    expect(btn().text()).toBe('已催办');
+    expect(btn().attributes('disabled')).toBeDefined();
+    expect(btn().attributes('title')).toMatch(/45 分钟后可以再催|44 分钟后可以再催/);
+    // 置灰时点了也不发
+    await btn().trigger('click');
+    await flushPromises();
+    expect(calls.filter(([a]) => a === 'followup.nudge')).toHaveLength(1);
+    expect(w.find('[data-test="mm-follow-nudged-accept_task:x"]').text()).toContain('已催办 1 次');
   });
 
-  it('进行中、还没开过会的项目：会议那一栏给「新建会议」', async () => {
+  it('催办失败（比如对方刚处理完）：显示原因，不显示成功提示', async () => {
     bootAs('u1', '林晓', true);
-    setup({ 'home.get': () => homeView({ projectBoards: [{ id: 'p3', name: 'A2', status: 'active', ownerName: '林晓', done: 0, total: 0, overdue: 0, tasks: [], openTasks: 0, meetings: [], meetingTotal: 0 }] as any }) });
+    setup({
+      'home.get': () => homeView({ followups: [follow('x', 'plan_confirm', 'week')] }),
+      'followup.nudge': () => { throw new Error('这件事已经处理完或不归你跟进了，刷新看看'); },
+    });
     const w = mountIt(HomeTab);
     await flushPromises();
-    await w.find('[data-test="mm-board-new-meeting-p3"]').trigger('click');
-    expect(mmNav.value.tab).toBe('meetings');
+    await w.find('[data-test="mm-follow-nudge-plan_confirm:x"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-follow-error"]').text()).toContain('已经处理完');
+    expect(w.find('[data-test="mm-follow-done"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-follow-nudge-plan_confirm:x"]').attributes('disabled')).toBeUndefined();
+  });
+
+  it('待跟进也能按项目筛选，和待处理的筛选互不影响', async () => {
+    bootAs('u1', '林晓', true);
+    setup({ 'home.get': () => homeView({ followups: [follow('x', 'accept_task', 'week'), follow('y', 'accept_task', 'week', { projectId: 'p2', projectName: 'A2', meetingId: 'm9', meetingTitle: '复盘会' })] }) });
+    const w = mountIt(HomeTab);
+    await flushPromises();
+    await choose(w, 'mm-follow-scope-project', 'p2');
+    expect(w.findAll('[data-test="mm-home-followups"] .mm-todo').map((x) => x.attributes('data-test'))).toEqual(['mm-follow-accept_task:y']);
+    expect(w.findAll('[data-test="mm-home-todos"] .mm-todo')).toHaveLength(4);
+    await choose(w, 'mm-follow-scope-project', 'p1');
+    await choose(w, 'mm-follow-scope-meeting', 'm1');
+    expect(w.findAll('[data-test="mm-home-followups"] .mm-todo').map((x) => x.attributes('data-test'))).toEqual(['mm-follow-accept_task:x']);
+  });
+
+  it('没内容：三个模块各一行提示', async () => {
+    bootAs('u1', '林晓', true);
+    setup({ 'home.get': () => homeView({ todos: [], notices: [], followups: [], projectTree: [], counts: { todos: 0, dueToday: 0, overdue: 0, unread: 0 } }) });
+    const w = mountIt(HomeTab);
+    await flushPromises();
+    expect(w.find('[data-test="mm-todo-empty"]').text()).toContain('暂无待办');
+    expect(w.find('[data-test="mm-follow-empty"]').text()).toContain('没有要跟进的事');
+    expect(w.find('[data-test="mm-home-projects"]').text()).toContain('还没有参与的项目');
+  });
+
+  it('服务端还没给新字段（旧数据）：不报错，三块都按空显示', async () => {
+    bootAs('u1', '林晓', true);
+    const old = homeView() as any;
+    delete old.followups;
+    delete old.projectTree;
+    setup({ 'home.get': () => old });
+    const w = mountIt(HomeTab);
+    await flushPromises();
+    expect(w.find('[data-test="mm-follow-empty"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-home-projects"]').text()).toContain('还没有参与的项目');
+  });
+
+  it('我的项目：颜色说明 + 项目树', async () => {
+    bootAs('u1', '林晓', true);
+    const projectTree = [{ id: 'p1', name: '数字化工厂一期', status: 'active', ownerName: '林晓', isOwner: true, done: 1, total: 2, overdue: 0, note: '1 场会议', meetings: [], otherTasks: [] }] as any;
+    setup({ 'home.get': () => homeView({ projectTree }) });
+    const w = mountIt(HomeTab);
+    await flushPromises();
+    expect(w.find('[data-test="mm-tree-legend"]').text()).toBe('已完成进行中等人处理逾期 / 失败');
+    expect(w.find('[data-test="mm-tree-p:p1"]').text()).toContain('数字化工厂一期');
   });
 
   it('上报身份胶囊角色', async () => {

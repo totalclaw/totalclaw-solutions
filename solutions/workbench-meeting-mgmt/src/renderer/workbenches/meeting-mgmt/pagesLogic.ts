@@ -180,6 +180,7 @@ export function eventText(ev: Pick<MmTaskEvent, 'action'>): string {
     case 'arbitrate_adjust': return i18nT('裁决：按异议调整');
     case 'cancelled': return i18nT('删除了该任务');
     case 'adjusted': return i18nT('调整了任务');
+    case 'nudged': return i18nT('催办');
     default: return ev.action;
   }
 }

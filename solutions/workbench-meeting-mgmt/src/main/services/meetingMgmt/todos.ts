@@ -6,8 +6,10 @@
  * 提示语：「已等待 1 天」「剩 6 小时」「逾期 2 天」。
  */
 import { t as i18nT } from '@totalclaw/i18n';
-import type {
-  MmMeeting, MmOrg, MmProject, MmSettings, MmTask, MmTaskView, MmTodo,
+import {
+  MM_NUDGE_COOLDOWN_MS,
+  type MmFollowup, type MmMeeting, type MmNudgeRecord, type MmOrg, type MmProject, type MmSettings, type MmTask, type MmTaskView, type MmTodo,
+  type MmTreeMeeting, type MmTreeProject, type MmTreeTask,
 } from '../../../shared/meetingMgmt/types';
 import {
   DAY_MS, HOUR_MS, activePerson, daysBetweenYmd, endOfDay, hasOpenObjection, isSlotResolved, isTaskOverdue, isYmd, planOwners, taskOverdueDays, taskOwners, weekRange, ymd, ymdStart,
@@ -244,7 +246,255 @@ export function computeTodos(s: TodoInput, personId: string | null, now: number)
     }
   }
 
-  return todos.sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || a.at - b.at);
+  return todos.map((x) => withScope(x, s)).sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || a.at - b.at);
+}
+
+/** 给待办 / 待跟进标上属于哪个项目、哪场会议（首页按项目、会议筛选） */
+function withScope<T extends { link: MmTodo['link'] }>(x: T, s: Pick<TodoInput, 'projects' | 'meetings' | 'tasks'>): T & Pick<MmTodo, 'projectId' | 'projectName' | 'meetingId' | 'meetingTitle'> {
+  let projectId = '';
+  let meetingId = '';
+  if (x.link.kind === 'meeting' || x.link.kind === 'meeting_plan') {
+    const m = s.meetings.find((y) => y.id === x.link.id);
+    projectId = m?.projectId || '';
+    meetingId = m?.id || '';
+  } else if (x.link.kind === 'task') {
+    const t = s.tasks.find((y) => y.id === x.link.id);
+    projectId = t?.projectId || '';
+    meetingId = t?.meetingId || '';
+  } else if (x.link.kind === 'project' || x.link.kind === 'project_summary') {
+    projectId = x.link.id;
+  }
+  const project = projectId ? s.projects.find((p) => p.id === projectId) : undefined;
+  const meeting = meetingId ? s.meetings.find((m) => m.id === meetingId) : undefined;
+  return {
+    ...x,
+    ...(project ? { projectId: project.id, projectName: project.name } : {}),
+    ...(meeting ? { meetingId: meeting.id, meetingTitle: meeting.title } : {}),
+  };
+}
+
+// ─── 待跟进：我派发出去、等别人处理的事 ───────────────────────────────
+
+/**
+ * 当前身份的待跟进（归档项目里的不算）：
+ * - 我主持的会议：发言人还没确认发言（不含我自己、已离职的人——那两种是我自己的待办）；任务负责人还没确认执行方案（不含我自己）
+ * - 我是任务负责人、接收人是别人的任务：还没接收（含调整后待重新接收）；我驳回了异议等对方回应；逾期；快到期或一个跟踪周期没更新进度
+ * 催办记录只算同一轮的（对方处理过、事情又回来就重新算次数和冷却）。按紧急程度、再按等得久的在前。
+ */
+export function computeFollowups(s: TodoInput, personId: string | null, now: number, nudges: Record<string, MmNudgeRecord> = {}): MmFollowup[] {
+  if (!personId) return [];
+  const out: Array<Omit<MmFollowup, 'projectId' | 'projectName' | 'meetingId' | 'meetingTitle' | 'nudge' | 'nextNudgeAt'>> = [];
+  const projectOf = (id: string): MmProject | undefined => s.projects.find((p) => p.id === id);
+  const live = (projectId: string): boolean => { const p = projectOf(projectId); return !!p && p.status !== 'archived'; };
+  const pname = (projectId: string): string => projectOf(projectId)?.name || '';
+  const people = (ids: string[]) => ids.map((id) => ({ id, name: personName(s.org, id) }));
+  const names = (ids: string[]) => ownerNames(s.org, ids);
+  const timeoutMs = Math.max(1, s.settings.confirmTimeoutHours) * HOUR_MS;
+
+  for (const m of s.meetings) {
+    if (!live(m.projectId) || m.hostId !== personId) continue;
+    if (m.status === 'pending_confirm') {
+      const waiting = m.confirmations.filter((c) => c.status === 'pending' && c.personId !== personId && activePerson(s.org, c.personId)).map((c) => c.personId);
+      if (waiting.length) {
+        const since = Math.min(...waiting.map((id) => confirmStartAt(m, id)));
+        const deadline = since + timeoutMs;
+        const done = m.confirmations.filter((c) => c.status === 'confirmed').length;
+        out.push({ id: `speech_confirm:${m.id}`, type: 'speech_confirm', title: m.title,
+          subtitle: i18nT('{p0} · 等 {p1} 确认发言（已确认 {c}/{n}）', { p0: pname(m.projectId), p1: names(waiting), c: done, n: m.confirmations.length }),
+          targets: people(waiting), urgency: deadline <= now ? 'urgent' : deadline <= endOfDay(now) ? 'today' : 'week',
+          hint: deadline > now ? remainHint(deadline, now) : waitedHint(since, now), since, link: { kind: 'meeting', id: m.id } });
+      }
+    }
+    if (m.status === 'plan_confirm' && m.plan) {
+      const waiting = planOwners(m.plan).filter((id) => id !== personId && activePerson(s.org, id));
+      if (waiting.length) {
+        const since = m.plan.generatedAt || m.time;
+        out.push({ id: `plan_confirm:${m.id}`, type: 'plan_confirm', title: m.title,
+          subtitle: i18nT('{p0} · 等 {p1} 确认执行方案（{n} 项任务）', { p0: pname(m.projectId), p1: names(waiting), n: m.plan.items.length }),
+          targets: people(waiting), urgency: now - since >= timeoutMs ? 'today' : 'week', hint: waitedHint(since, now), since, link: { kind: 'meeting_plan', id: m.id } });
+      }
+    }
+  }
+
+  for (const t of s.tasks) {
+    if (!live(t.projectId) || !taskOwners(t).includes(personId) || t.assigneeId === personId) continue;
+    if (t.status === 'done' || t.status === 'cancelled' || !activePerson(s.org, t.assigneeId)) continue;
+    const project = projectOf(t.projectId)!;
+    const link = { kind: 'task' as const, id: t.id };
+    const who = personName(s.org, t.assigneeId);
+    const target = people([t.assigneeId]);
+    const overdue = isTaskOverdue(t, now);
+    const o = t.objection && t.objection.stage !== 'resolved' ? t.objection : undefined;
+    if (t.status === 'to_accept' && !o) {
+      const adjustedAt = [...t.events].reverse().find((e) => e.action === 'review_adopt' || e.action === 'arbitrate_adjust')?.at;
+      const since = adjustedAt || t.createdAt;
+      out.push({ id: `accept_task:${t.id}`, type: 'accept_task', title: t.title,
+        subtitle: adjustedAt
+          ? i18nT('{p0} · 调整后的任务等 {p1} 重新接收 · 截止 {p2}', { p0: project.name, p1: who, p2: t.due })
+          : i18nT('{p0} · 等 {p1} 接收 · 截止 {p2}', { p0: project.name, p1: who, p2: t.due }),
+        targets: target, urgency: overdue ? 'urgent' : t.due === ymd(now) ? 'today' : 'week', hint: waitedHint(since, now), since, link });
+      continue;
+    }
+    if (o?.stage === 'dept_reply') {
+      const since = o.review?.at || o.raisedAt;
+      out.push({ id: `dept_reply:${t.id}`, type: 'dept_reply', title: t.title,
+        subtitle: i18nT('{p0} · 异议已驳回，等 {p1} 接受驳回或提交裁决', { p0: project.name, p1: who }),
+        targets: target, urgency: overdue ? 'urgent' : 'week', hint: waitedHint(since, now), since, link });
+      continue;
+    }
+    if (o || (t.status !== 'not_started' && t.status !== 'in_progress')) continue;
+    if (overdue) {
+      out.push({ id: `task_overdue:${t.id}`, type: 'task_overdue', title: t.title,
+        subtitle: i18nT('{p0} · {p1} · 截止 {p2} · 进度 {n}%', { p0: project.name, p1: who, p2: t.due, n: t.percent }),
+        targets: target, urgency: 'urgent', hint: overdueHint(taskOverdueDays(t, now)), since: isYmd(t.due) ? ymdStart(t.due) : t.createdAt, link });
+    } else if (needsProgressUpdate(t, s.settings, now)) {
+      const last = lastProgressAt(t);
+      const stale = now - last >= Math.max(1, s.settings.trackCycleDays) * DAY_MS;
+      out.push({ id: `task_progress:${t.id}`, type: 'task_progress', title: t.title,
+        subtitle: stale
+          ? i18nT('{p0} · {p1} · {d} 天没更新进度（{n}%）· 截止 {p2}', { p0: project.name, p1: who, d: Math.floor((now - last) / DAY_MS), n: t.percent, p2: t.due })
+          : i18nT('{p0} · {p1} · 截止 {p2} · 进度 {n}%', { p0: project.name, p1: who, p2: t.due, n: t.percent }),
+        targets: target, urgency: t.due === ymd(now) ? 'today' : 'week', hint: dueHint(t.due, now), since: last, link });
+    }
+  }
+
+  return out
+    .map((f) => {
+      const r = nudges[f.id];
+      const same = r && (r.since === undefined || r.since === f.since) ? r : undefined;
+      return {
+        ...withScope(f, s),
+        ...(same ? { nudge: { at: same.at, byName: personName(s.org, same.by), count: same.count } } : {}),
+        ...(same && now - same.at < MM_NUDGE_COOLDOWN_MS ? { nextNudgeAt: same.at + MM_NUDGE_COOLDOWN_MS } : {}),
+      } as MmFollowup;
+    })
+    .sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || a.since - b.since);
+}
+
+// ─── 我的项目：项目 → 会议 → 任务 ─────────────────────────────────────
+
+const MEETING_DONE: ReadonlySet<string> = new Set(['ended', 'dispatched']);
+
+/** 会议现在在哪一步、等谁（一句话） */
+export function meetingNote(m: MmMeeting, s: Pick<TodoInput, 'org' | 'tasks'>, now: number): string {
+  const host = personName(s.org, m.hostId);
+  switch (m.status) {
+    case 'pending_upload': return i18nT('等 {p0} 上传录音或文字记录', { p0: host });
+    case 'processing': return i18nT('正在转写、识别发言人、整理纪要');
+    case 'failed': return i18nT('处理失败：{p0}', { p0: m.process?.error || i18nT('原因未知') });
+    case 'pending_assign': return i18nT('{n} 位发言人没识别出来，等 {p0} 指认', { n: m.speakers.filter((x) => !isSlotResolved(x)).length, p0: host });
+    case 'pending_confirm': {
+      const waiting = m.confirmations.filter((c) => c.status === 'pending').map((c) => c.personId);
+      const done = m.confirmations.length - waiting.length;
+      return i18nT('等 {p0} 确认发言（已确认 {c}/{n}）', { p0: ownerNames(s.org, waiting), c: done, n: m.confirmations.length });
+    }
+    case 'pending_review': return i18nT('发言人已全部确认，等 {p0} 终审纪要', { p0: host });
+    case 'finalized': return i18nT('纪要已定稿，等 {p0} 决定是否生成任务', { p0: host });
+    case 'ended': return i18nT('纪要已定稿，这场会不需要生成任务');
+    case 'pending_owner': return i18nT('AI 已生成 {n} 项任务的方案，等 {p0} 指定任务负责人', { n: m.plan?.items.length || 0, p0: host });
+    case 'plan_confirm': return i18nT('等 {p0} 确认执行方案（{n} 项任务）', { p0: ownerNames(s.org, planOwners(m.plan)), n: m.plan?.items.length || 0 });
+    case 'dispatched': {
+      const ts = s.tasks.filter((t) => t.meetingId === m.id && t.status !== 'cancelled');
+      const done = ts.filter((t) => t.status === 'done').length;
+      const overdue = ts.filter((t) => isTaskOverdue(t, now)).length;
+      return overdue
+        ? i18nT('已派发 {n} 项任务，完成 {d} 项，{o} 项逾期', { n: ts.length, d: done, o: overdue })
+        : i18nT('已派发 {n} 项任务，完成 {d} 项', { n: ts.length, d: done });
+    }
+    default: return '';
+  }
+}
+
+/** 任务现在在哪一步、等谁（一句话） */
+export function taskNote(t: MmTask, s: Pick<TodoInput, 'org' | 'projects'>, now: number): string {
+  const who = personName(s.org, t.assigneeId);
+  const o = t.objection && t.objection.stage !== 'resolved' ? t.objection : undefined;
+  const late = isTaskOverdue(t, now) ? i18nT('逾期 {n} 天 · ', { n: Math.max(1, taskOverdueDays(t, now)) }) : '';
+  if (t.status === 'done') return i18nT('{p0} 完成', { p0: t.doneAt ? ymd(t.doneAt) : '' }).trim();
+  if (t.status === 'cancelled') return i18nT('任务已删除');
+  if (o?.stage === 'review') return late + i18nT('{p0}提出异议，等 {p1} 复核', { p0: personName(s.org, o.raisedBy), p1: ownerNames(s.org, taskOwners(t)) });
+  if (o?.stage === 'dept_reply') return late + i18nT('异议被驳回，等 {p0} 接受驳回或提交裁决', { p0: who });
+  if (o?.stage === 'arbitration') {
+    const po = s.projects.find((p) => p.id === t.projectId)?.ownerId;
+    return late + i18nT('有分歧，等项目负责人 {p0} 裁决', { p0: personName(s.org, po) });
+  }
+  if (t.status === 'to_accept') return late + i18nT('等 {p0} 接收', { p0: who });
+  if (t.status === 'not_started') return late + i18nT('{p0} 已接收，还没开始', { p0: who });
+  const days = Math.floor((now - lastProgressAt(t)) / DAY_MS);
+  return late + (days >= 1
+    ? i18nT('{p0} 负责 · 进度 {n}% · {d} 天前更新', { p0: who, n: t.percent, d: days })
+    : i18nT('{p0} 负责 · 进度 {n}% · 今天更新', { p0: who, n: t.percent }));
+}
+
+/**
+ * 「我的项目」三级树。visibility 由调用方给（权限规则在 service 里）：
+ * - 项目：和我有关（是成员 / 负责人 / 创建人，或手上有这个项目的任务、参加过它的会议）且没归档
+ * - 会议：看得到的，新的在前；任务挂在所属会议下面，会议看不到的任务放「其他任务」
+ * - 任务：不含已删除；没结束的在前（逾期 → 截止早），已完成的在后
+ * 项目排序：进行中在前 → 有逾期的在前 → 最近有会议的在前。
+ */
+export function buildProjectTree(
+  s: TodoInput,
+  personId: string,
+  now: number,
+  can: {
+    related: (p: MmProject) => boolean;
+    seeMeeting: (m: MmMeeting, p: MmProject) => boolean;
+    seeTask: (t: MmTask, p: MmProject) => boolean;
+  },
+): MmTreeProject[] {
+  const taskNode = (t: MmTask): MmTreeTask => {
+    const o = t.objection && t.objection.stage !== 'resolved' ? t.objection : undefined;
+    return {
+      id: t.id, title: t.title, status: t.status, percent: t.percent, due: t.due,
+      overdue: isTaskOverdue(t, now), overdueDays: taskOverdueDays(t, now),
+      assigneeName: personName(s.org, t.assigneeId), ownerNames: ownerNames(s.org, taskOwners(t)), deptName: deptName(s.org, t.deptId),
+      mine: t.assigneeId === personId, byMe: taskOwners(t).includes(personId),
+      ...(o ? { objectionStage: o.stage } : {}),
+      lastProgressAt: lastProgressAt(t), ...(t.doneAt ? { doneAt: t.doneAt } : {}),
+      note: taskNote(t, s, now),
+    };
+  };
+  const taskRank = (t: MmTask): number => (t.status === 'done' ? 2 : isTaskOverdue(t, now) ? 0 : 1);
+  const sortTasks = (ts: MmTask[]): MmTask[] => [...ts].sort((a, b) => taskRank(a) - taskRank(b) || a.due.localeCompare(b.due));
+  const stat = (ts: MmTask[]) => ({ done: ts.filter((t) => t.status === 'done').length, total: ts.length, overdue: ts.filter((t) => isTaskOverdue(t, now)).length });
+
+  const out: Array<MmTreeProject & { _last: number }> = [];
+  for (const p of s.projects) {
+    if (p.status === 'archived' || !can.related(p)) continue;
+    const all = s.tasks.filter((t) => t.projectId === p.id && t.status !== 'cancelled');
+    const meetings = s.meetings.filter((m) => m.projectId === p.id && can.seeMeeting(m, p)).sort((a, b) => b.time - a.time);
+    const seen = new Set(meetings.map((m) => m.id));
+    const visible = all.filter((t) => can.seeTask(t, p));
+    const st = stat(all);
+    const nodes: MmTreeMeeting[] = meetings.map((m) => {
+      const mt = all.filter((t) => t.meetingId === m.id);
+      return {
+        id: m.id, title: m.title, time: m.time, status: m.status, hostName: personName(s.org, m.hostId), isHost: m.hostId === personId,
+        ...stat(mt), note: meetingNote(m, s, now),
+        tasks: sortTasks(mt.filter((t) => can.seeTask(t, p))).map(taskNode),
+      };
+    });
+    const live = meetings.filter((m) => !MEETING_DONE.has(m.status)).length;
+    out.push({
+      id: p.id, name: p.name, status: p.status, ownerName: personName(s.org, p.ownerId), isOwner: p.ownerId === personId,
+      ...st,
+      note: p.status === 'closing'
+        ? i18nT('结项中：总结报告待 {p0} 审核后归档', { p0: personName(s.org, p.ownerId) })
+        : st.total
+          ? (st.overdue
+            ? i18nT('{n} 场会议（{l} 场还在流程中）· 任务完成 {d}/{t}，{o} 项逾期', { n: meetings.length, l: live, d: st.done, t: st.total, o: st.overdue })
+            : i18nT('{n} 场会议（{l} 场还在流程中）· 任务完成 {d}/{t}', { n: meetings.length, l: live, d: st.done, t: st.total }))
+          : i18nT('{n} 场会议（{l} 场还在流程中）· 还没有派发任务', { n: meetings.length, l: live }),
+      meetings: nodes,
+      otherTasks: sortTasks(visible.filter((t) => !seen.has(t.meetingId))).map(taskNode),
+      _last: meetings[0]?.time || p.createdAt || 0,
+    });
+  }
+  const stRank = (x: MmTreeProject['status']) => (x === 'active' ? 0 : 1);
+  return out
+    .sort((a, b) => stRank(a.status) - stRank(b.status) || (b.overdue ? 1 : 0) - (a.overdue ? 1 : 0) || b._last - a._last)
+    .map(({ _last, ...x }) => x);
 }
 
 /** 侧栏角标：首页 = 全部待办；会议 / 任务 = 各自分组的待办 */

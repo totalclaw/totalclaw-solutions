@@ -210,8 +210,7 @@ var MM_DEFAULT_SETTINGS = {
 };
 var MM_ENROLL_CONFLICT_SIM = 0.85;
 var MM_VOICEPRINT_MAX_EXTRA = 5;
-var MM_HOME_BOARD_TASKS = 4;
-var MM_HOME_BOARD_MEETINGS = 3;
+var MM_NUDGE_COOLDOWN_MS = 60 * 60 * 1e3;
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/store.ts
 var import_node_fs = require("node:fs");
@@ -237,6 +236,7 @@ function emptyState() {
     meId: null,
     operatorId: null,
     tokens: {},
+    nudges: {},
     demoLoaded: false,
     mobileOn: false
   };
@@ -304,7 +304,11 @@ function normalizeState(raw) {
     tokens: Object.fromEntries(Object.entries(obj(r.tokens)).filter(([, v]) => typeof v === "string" && v).map(([k, v]) => [k, String(v)])),
     demoLoaded: r.demoLoaded === true,
     mobileOn: r.mobileOn === true,
-    ...typeof r.setupDoneAt === "number" && r.setupDoneAt > 0 ? { setupDoneAt: r.setupDoneAt } : {}
+    ...typeof r.setupDoneAt === "number" && r.setupDoneAt > 0 ? { setupDoneAt: r.setupDoneAt } : {},
+    nudges: Object.fromEntries(Object.entries(obj(r.nudges)).flatMap(([k, v]) => {
+      const x = obj(v);
+      return typeof x.at === "number" && x.at > 0 && typeof x.by === "string" && x.by ? [[k, { at: x.at, by: x.by, count: Math.max(1, Math.floor(num(x.count, 1))), ...typeof x.since === "number" ? { since: x.since } : {} }]] : [];
+    }))
   };
 }
 var safeSeg = (s) => String(s || "").replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 80) || "_";
@@ -1819,7 +1823,277 @@ function computeTodos(s, personId, now) {
       });
     }
   }
-  return todos.sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || a.at - b.at);
+  return todos.map((x) => withScope(x, s)).sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || a.at - b.at);
+}
+function withScope(x, s) {
+  let projectId = "";
+  let meetingId = "";
+  if (x.link.kind === "meeting" || x.link.kind === "meeting_plan") {
+    const m = s.meetings.find((y) => y.id === x.link.id);
+    projectId = m?.projectId || "";
+    meetingId = m?.id || "";
+  } else if (x.link.kind === "task") {
+    const t = s.tasks.find((y) => y.id === x.link.id);
+    projectId = t?.projectId || "";
+    meetingId = t?.meetingId || "";
+  } else if (x.link.kind === "project" || x.link.kind === "project_summary") {
+    projectId = x.link.id;
+  }
+  const project = projectId ? s.projects.find((p) => p.id === projectId) : void 0;
+  const meeting = meetingId ? s.meetings.find((m) => m.id === meetingId) : void 0;
+  return {
+    ...x,
+    ...project ? { projectId: project.id, projectName: project.name } : {},
+    ...meeting ? { meetingId: meeting.id, meetingTitle: meeting.title } : {}
+  };
+}
+function computeFollowups(s, personId, now, nudges = {}) {
+  if (!personId) return [];
+  const out = [];
+  const projectOf = (id) => s.projects.find((p) => p.id === id);
+  const live = (projectId) => {
+    const p = projectOf(projectId);
+    return !!p && p.status !== "archived";
+  };
+  const pname = (projectId) => projectOf(projectId)?.name || "";
+  const people = (ids) => ids.map((id) => ({ id, name: personName(s.org, id) }));
+  const names = (ids) => ownerNames(s.org, ids);
+  const timeoutMs = Math.max(1, s.settings.confirmTimeoutHours) * HOUR_MS;
+  for (const m of s.meetings) {
+    if (!live(m.projectId) || m.hostId !== personId) continue;
+    if (m.status === "pending_confirm") {
+      const waiting = m.confirmations.filter((c) => c.status === "pending" && c.personId !== personId && activePerson(s.org, c.personId)).map((c) => c.personId);
+      if (waiting.length) {
+        const since = Math.min(...waiting.map((id) => confirmStartAt(m, id)));
+        const deadline = since + timeoutMs;
+        const done = m.confirmations.filter((c) => c.status === "confirmed").length;
+        out.push({
+          id: `speech_confirm:${m.id}`,
+          type: "speech_confirm",
+          title: m.title,
+          subtitle: (0, import_i18n2.t)("{p0} \xB7 \u7B49 {p1} \u786E\u8BA4\u53D1\u8A00\uFF08\u5DF2\u786E\u8BA4 {c}/{n}\uFF09", { p0: pname(m.projectId), p1: names(waiting), c: done, n: m.confirmations.length }),
+          targets: people(waiting),
+          urgency: deadline <= now ? "urgent" : deadline <= endOfDay(now) ? "today" : "week",
+          hint: deadline > now ? remainHint(deadline, now) : waitedHint(since, now),
+          since,
+          link: { kind: "meeting", id: m.id }
+        });
+      }
+    }
+    if (m.status === "plan_confirm" && m.plan) {
+      const waiting = planOwners(m.plan).filter((id) => id !== personId && activePerson(s.org, id));
+      if (waiting.length) {
+        const since = m.plan.generatedAt || m.time;
+        out.push({
+          id: `plan_confirm:${m.id}`,
+          type: "plan_confirm",
+          title: m.title,
+          subtitle: (0, import_i18n2.t)("{p0} \xB7 \u7B49 {p1} \u786E\u8BA4\u6267\u884C\u65B9\u6848\uFF08{n} \u9879\u4EFB\u52A1\uFF09", { p0: pname(m.projectId), p1: names(waiting), n: m.plan.items.length }),
+          targets: people(waiting),
+          urgency: now - since >= timeoutMs ? "today" : "week",
+          hint: waitedHint(since, now),
+          since,
+          link: { kind: "meeting_plan", id: m.id }
+        });
+      }
+    }
+  }
+  for (const t of s.tasks) {
+    if (!live(t.projectId) || !taskOwners(t).includes(personId) || t.assigneeId === personId) continue;
+    if (t.status === "done" || t.status === "cancelled" || !activePerson(s.org, t.assigneeId)) continue;
+    const project = projectOf(t.projectId);
+    const link = { kind: "task", id: t.id };
+    const who = personName(s.org, t.assigneeId);
+    const target = people([t.assigneeId]);
+    const overdue = isTaskOverdue(t, now);
+    const o = t.objection && t.objection.stage !== "resolved" ? t.objection : void 0;
+    if (t.status === "to_accept" && !o) {
+      const adjustedAt = [...t.events].reverse().find((e) => e.action === "review_adopt" || e.action === "arbitrate_adjust")?.at;
+      const since = adjustedAt || t.createdAt;
+      out.push({
+        id: `accept_task:${t.id}`,
+        type: "accept_task",
+        title: t.title,
+        subtitle: adjustedAt ? (0, import_i18n2.t)("{p0} \xB7 \u8C03\u6574\u540E\u7684\u4EFB\u52A1\u7B49 {p1} \u91CD\u65B0\u63A5\u6536 \xB7 \u622A\u6B62 {p2}", { p0: project.name, p1: who, p2: t.due }) : (0, import_i18n2.t)("{p0} \xB7 \u7B49 {p1} \u63A5\u6536 \xB7 \u622A\u6B62 {p2}", { p0: project.name, p1: who, p2: t.due }),
+        targets: target,
+        urgency: overdue ? "urgent" : t.due === ymd(now) ? "today" : "week",
+        hint: waitedHint(since, now),
+        since,
+        link
+      });
+      continue;
+    }
+    if (o?.stage === "dept_reply") {
+      const since = o.review?.at || o.raisedAt;
+      out.push({
+        id: `dept_reply:${t.id}`,
+        type: "dept_reply",
+        title: t.title,
+        subtitle: (0, import_i18n2.t)("{p0} \xB7 \u5F02\u8BAE\u5DF2\u9A73\u56DE\uFF0C\u7B49 {p1} \u63A5\u53D7\u9A73\u56DE\u6216\u63D0\u4EA4\u88C1\u51B3", { p0: project.name, p1: who }),
+        targets: target,
+        urgency: overdue ? "urgent" : "week",
+        hint: waitedHint(since, now),
+        since,
+        link
+      });
+      continue;
+    }
+    if (o || t.status !== "not_started" && t.status !== "in_progress") continue;
+    if (overdue) {
+      out.push({
+        id: `task_overdue:${t.id}`,
+        type: "task_overdue",
+        title: t.title,
+        subtitle: (0, import_i18n2.t)("{p0} \xB7 {p1} \xB7 \u622A\u6B62 {p2} \xB7 \u8FDB\u5EA6 {n}%", { p0: project.name, p1: who, p2: t.due, n: t.percent }),
+        targets: target,
+        urgency: "urgent",
+        hint: overdueHint(taskOverdueDays(t, now)),
+        since: isYmd(t.due) ? ymdStart(t.due) : t.createdAt,
+        link
+      });
+    } else if (needsProgressUpdate(t, s.settings, now)) {
+      const last = lastProgressAt(t);
+      const stale = now - last >= Math.max(1, s.settings.trackCycleDays) * DAY_MS;
+      out.push({
+        id: `task_progress:${t.id}`,
+        type: "task_progress",
+        title: t.title,
+        subtitle: stale ? (0, import_i18n2.t)("{p0} \xB7 {p1} \xB7 {d} \u5929\u6CA1\u66F4\u65B0\u8FDB\u5EA6\uFF08{n}%\uFF09\xB7 \u622A\u6B62 {p2}", { p0: project.name, p1: who, d: Math.floor((now - last) / DAY_MS), n: t.percent, p2: t.due }) : (0, import_i18n2.t)("{p0} \xB7 {p1} \xB7 \u622A\u6B62 {p2} \xB7 \u8FDB\u5EA6 {n}%", { p0: project.name, p1: who, p2: t.due, n: t.percent }),
+        targets: target,
+        urgency: t.due === ymd(now) ? "today" : "week",
+        hint: dueHint(t.due, now),
+        since: last,
+        link
+      });
+    }
+  }
+  return out.map((f) => {
+    const r = nudges[f.id];
+    const same = r && (r.since === void 0 || r.since === f.since) ? r : void 0;
+    return {
+      ...withScope(f, s),
+      ...same ? { nudge: { at: same.at, byName: personName(s.org, same.by), count: same.count } } : {},
+      ...same && now - same.at < MM_NUDGE_COOLDOWN_MS ? { nextNudgeAt: same.at + MM_NUDGE_COOLDOWN_MS } : {}
+    };
+  }).sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || a.since - b.since);
+}
+var MEETING_DONE = /* @__PURE__ */ new Set(["ended", "dispatched"]);
+function meetingNote(m, s, now) {
+  const host = personName(s.org, m.hostId);
+  switch (m.status) {
+    case "pending_upload":
+      return (0, import_i18n2.t)("\u7B49 {p0} \u4E0A\u4F20\u5F55\u97F3\u6216\u6587\u5B57\u8BB0\u5F55", { p0: host });
+    case "processing":
+      return (0, import_i18n2.t)("\u6B63\u5728\u8F6C\u5199\u3001\u8BC6\u522B\u53D1\u8A00\u4EBA\u3001\u6574\u7406\u7EAA\u8981");
+    case "failed":
+      return (0, import_i18n2.t)("\u5904\u7406\u5931\u8D25\uFF1A{p0}", { p0: m.process?.error || (0, import_i18n2.t)("\u539F\u56E0\u672A\u77E5") });
+    case "pending_assign":
+      return (0, import_i18n2.t)("{n} \u4F4D\u53D1\u8A00\u4EBA\u6CA1\u8BC6\u522B\u51FA\u6765\uFF0C\u7B49 {p0} \u6307\u8BA4", { n: m.speakers.filter((x) => !isSlotResolved(x)).length, p0: host });
+    case "pending_confirm": {
+      const waiting = m.confirmations.filter((c) => c.status === "pending").map((c) => c.personId);
+      const done = m.confirmations.length - waiting.length;
+      return (0, import_i18n2.t)("\u7B49 {p0} \u786E\u8BA4\u53D1\u8A00\uFF08\u5DF2\u786E\u8BA4 {c}/{n}\uFF09", { p0: ownerNames(s.org, waiting), c: done, n: m.confirmations.length });
+    }
+    case "pending_review":
+      return (0, import_i18n2.t)("\u53D1\u8A00\u4EBA\u5DF2\u5168\u90E8\u786E\u8BA4\uFF0C\u7B49 {p0} \u7EC8\u5BA1\u7EAA\u8981", { p0: host });
+    case "finalized":
+      return (0, import_i18n2.t)("\u7EAA\u8981\u5DF2\u5B9A\u7A3F\uFF0C\u7B49 {p0} \u51B3\u5B9A\u662F\u5426\u751F\u6210\u4EFB\u52A1", { p0: host });
+    case "ended":
+      return (0, import_i18n2.t)("\u7EAA\u8981\u5DF2\u5B9A\u7A3F\uFF0C\u8FD9\u573A\u4F1A\u4E0D\u9700\u8981\u751F\u6210\u4EFB\u52A1");
+    case "pending_owner":
+      return (0, import_i18n2.t)("AI \u5DF2\u751F\u6210 {n} \u9879\u4EFB\u52A1\u7684\u65B9\u6848\uFF0C\u7B49 {p0} \u6307\u5B9A\u4EFB\u52A1\u8D1F\u8D23\u4EBA", { n: m.plan?.items.length || 0, p0: host });
+    case "plan_confirm":
+      return (0, import_i18n2.t)("\u7B49 {p0} \u786E\u8BA4\u6267\u884C\u65B9\u6848\uFF08{n} \u9879\u4EFB\u52A1\uFF09", { p0: ownerNames(s.org, planOwners(m.plan)), n: m.plan?.items.length || 0 });
+    case "dispatched": {
+      const ts = s.tasks.filter((t) => t.meetingId === m.id && t.status !== "cancelled");
+      const done = ts.filter((t) => t.status === "done").length;
+      const overdue = ts.filter((t) => isTaskOverdue(t, now)).length;
+      return overdue ? (0, import_i18n2.t)("\u5DF2\u6D3E\u53D1 {n} \u9879\u4EFB\u52A1\uFF0C\u5B8C\u6210 {d} \u9879\uFF0C{o} \u9879\u903E\u671F", { n: ts.length, d: done, o: overdue }) : (0, import_i18n2.t)("\u5DF2\u6D3E\u53D1 {n} \u9879\u4EFB\u52A1\uFF0C\u5B8C\u6210 {d} \u9879", { n: ts.length, d: done });
+    }
+    default:
+      return "";
+  }
+}
+function taskNote(t, s, now) {
+  const who = personName(s.org, t.assigneeId);
+  const o = t.objection && t.objection.stage !== "resolved" ? t.objection : void 0;
+  const late = isTaskOverdue(t, now) ? (0, import_i18n2.t)("\u903E\u671F {n} \u5929 \xB7 ", { n: Math.max(1, taskOverdueDays(t, now)) }) : "";
+  if (t.status === "done") return (0, import_i18n2.t)("{p0} \u5B8C\u6210", { p0: t.doneAt ? ymd(t.doneAt) : "" }).trim();
+  if (t.status === "cancelled") return (0, import_i18n2.t)("\u4EFB\u52A1\u5DF2\u5220\u9664");
+  if (o?.stage === "review") return late + (0, import_i18n2.t)("{p0}\u63D0\u51FA\u5F02\u8BAE\uFF0C\u7B49 {p1} \u590D\u6838", { p0: personName(s.org, o.raisedBy), p1: ownerNames(s.org, taskOwners(t)) });
+  if (o?.stage === "dept_reply") return late + (0, import_i18n2.t)("\u5F02\u8BAE\u88AB\u9A73\u56DE\uFF0C\u7B49 {p0} \u63A5\u53D7\u9A73\u56DE\u6216\u63D0\u4EA4\u88C1\u51B3", { p0: who });
+  if (o?.stage === "arbitration") {
+    const po = s.projects.find((p) => p.id === t.projectId)?.ownerId;
+    return late + (0, import_i18n2.t)("\u6709\u5206\u6B67\uFF0C\u7B49\u9879\u76EE\u8D1F\u8D23\u4EBA {p0} \u88C1\u51B3", { p0: personName(s.org, po) });
+  }
+  if (t.status === "to_accept") return late + (0, import_i18n2.t)("\u7B49 {p0} \u63A5\u6536", { p0: who });
+  if (t.status === "not_started") return late + (0, import_i18n2.t)("{p0} \u5DF2\u63A5\u6536\uFF0C\u8FD8\u6CA1\u5F00\u59CB", { p0: who });
+  const days = Math.floor((now - lastProgressAt(t)) / DAY_MS);
+  return late + (days >= 1 ? (0, import_i18n2.t)("{p0} \u8D1F\u8D23 \xB7 \u8FDB\u5EA6 {n}% \xB7 {d} \u5929\u524D\u66F4\u65B0", { p0: who, n: t.percent, d: days }) : (0, import_i18n2.t)("{p0} \u8D1F\u8D23 \xB7 \u8FDB\u5EA6 {n}% \xB7 \u4ECA\u5929\u66F4\u65B0", { p0: who, n: t.percent }));
+}
+function buildProjectTree(s, personId, now, can) {
+  const taskNode = (t) => {
+    const o = t.objection && t.objection.stage !== "resolved" ? t.objection : void 0;
+    return {
+      id: t.id,
+      title: t.title,
+      status: t.status,
+      percent: t.percent,
+      due: t.due,
+      overdue: isTaskOverdue(t, now),
+      overdueDays: taskOverdueDays(t, now),
+      assigneeName: personName(s.org, t.assigneeId),
+      ownerNames: ownerNames(s.org, taskOwners(t)),
+      deptName: deptName(s.org, t.deptId),
+      mine: t.assigneeId === personId,
+      byMe: taskOwners(t).includes(personId),
+      ...o ? { objectionStage: o.stage } : {},
+      lastProgressAt: lastProgressAt(t),
+      ...t.doneAt ? { doneAt: t.doneAt } : {},
+      note: taskNote(t, s, now)
+    };
+  };
+  const taskRank = (t) => t.status === "done" ? 2 : isTaskOverdue(t, now) ? 0 : 1;
+  const sortTasks = (ts) => [...ts].sort((a, b) => taskRank(a) - taskRank(b) || a.due.localeCompare(b.due));
+  const stat = (ts) => ({ done: ts.filter((t) => t.status === "done").length, total: ts.length, overdue: ts.filter((t) => isTaskOverdue(t, now)).length });
+  const out = [];
+  for (const p of s.projects) {
+    if (p.status === "archived" || !can.related(p)) continue;
+    const all = s.tasks.filter((t) => t.projectId === p.id && t.status !== "cancelled");
+    const meetings = s.meetings.filter((m) => m.projectId === p.id && can.seeMeeting(m, p)).sort((a, b) => b.time - a.time);
+    const seen = new Set(meetings.map((m) => m.id));
+    const visible = all.filter((t) => can.seeTask(t, p));
+    const st = stat(all);
+    const nodes = meetings.map((m) => {
+      const mt = all.filter((t) => t.meetingId === m.id);
+      return {
+        id: m.id,
+        title: m.title,
+        time: m.time,
+        status: m.status,
+        hostName: personName(s.org, m.hostId),
+        isHost: m.hostId === personId,
+        ...stat(mt),
+        note: meetingNote(m, s, now),
+        tasks: sortTasks(mt.filter((t) => can.seeTask(t, p))).map(taskNode)
+      };
+    });
+    const live = meetings.filter((m) => !MEETING_DONE.has(m.status)).length;
+    out.push({
+      id: p.id,
+      name: p.name,
+      status: p.status,
+      ownerName: personName(s.org, p.ownerId),
+      isOwner: p.ownerId === personId,
+      ...st,
+      note: p.status === "closing" ? (0, import_i18n2.t)("\u7ED3\u9879\u4E2D\uFF1A\u603B\u7ED3\u62A5\u544A\u5F85 {p0} \u5BA1\u6838\u540E\u5F52\u6863", { p0: personName(s.org, p.ownerId) }) : st.total ? st.overdue ? (0, import_i18n2.t)("{n} \u573A\u4F1A\u8BAE\uFF08{l} \u573A\u8FD8\u5728\u6D41\u7A0B\u4E2D\uFF09\xB7 \u4EFB\u52A1\u5B8C\u6210 {d}/{t}\uFF0C{o} \u9879\u903E\u671F", { n: meetings.length, l: live, d: st.done, t: st.total, o: st.overdue }) : (0, import_i18n2.t)("{n} \u573A\u4F1A\u8BAE\uFF08{l} \u573A\u8FD8\u5728\u6D41\u7A0B\u4E2D\uFF09\xB7 \u4EFB\u52A1\u5B8C\u6210 {d}/{t}", { n: meetings.length, l: live, d: st.done, t: st.total }) : (0, import_i18n2.t)("{n} \u573A\u4F1A\u8BAE\uFF08{l} \u573A\u8FD8\u5728\u6D41\u7A0B\u4E2D\uFF09\xB7 \u8FD8\u6CA1\u6709\u6D3E\u53D1\u4EFB\u52A1", { n: meetings.length, l: live }),
+      meetings: nodes,
+      otherTasks: sortTasks(visible.filter((t) => !seen.has(t.meetingId))).map(taskNode),
+      _last: meetings[0]?.time || p.createdAt || 0
+    });
+  }
+  const stRank = (x) => x === "active" ? 0 : 1;
+  return out.sort((a, b) => stRank(a.status) - stRank(b.status) || (b.overdue ? 1 : 0) - (a.overdue ? 1 : 0) || b._last - a._last).map(({ _last, ...x }) => x);
 }
 function todoBadges(todos) {
   return {
@@ -9944,6 +10218,8 @@ function noticeTypeLabel(type) {
       return (0, import_i18n13.t)("\u8F6C\u5199\u5B8C\u6210");
     case "transcribe_failed":
       return (0, import_i18n13.t)("\u8F6C\u5199\u5931\u8D25");
+    case "nudge":
+      return (0, import_i18n13.t)("\u50AC\u529E");
     default:
       return (0, import_i18n13.t)("\u901A\u77E5");
   }
@@ -9970,6 +10246,7 @@ function noticeButtonText(type) {
       return (0, import_i18n13.t)("\u53BB\u5BA1\u6838");
     case "speech_dispute":
     case "transcribe_failed":
+    case "nudge":
       return (0, import_i18n13.t)("\u53BB\u5904\u7406");
     case "task_overdue":
     case "minutes_final":
@@ -11182,7 +11459,8 @@ var MM_MOBILE_TEXT = {
     task_progress: "\u8FDB\u5EA6\u66F4\u65B0",
     speech_dispute: "\u53D1\u8A00\u4EBA\u8BF4\u4E0D\u662F\u672C\u4EBA",
     transcribe_done: "\u8F6C\u5199\u5B8C\u6210",
-    transcribe_failed: "\u8F6C\u5199\u5931\u8D25"
+    transcribe_failed: "\u8F6C\u5199\u5931\u8D25",
+    nudge: "\u50AC\u529E"
   },
   taskEvent: {
     created: "\u4E0B\u53D1\u4EFB\u52A1",
@@ -11197,7 +11475,8 @@ var MM_MOBILE_TEXT = {
     arbitrate_keep: "\u88C1\u51B3\uFF1A\u7EF4\u6301\u539F\u65B9\u6848",
     arbitrate_adjust: "\u88C1\u51B3\uFF1A\u6309\u5F02\u8BAE\u8C03\u6574",
     cancelled: "\u5220\u9664\u4EFB\u52A1",
-    adjusted: "\u8C03\u6574\u4EFB\u52A1"
+    adjusted: "\u8C03\u6574\u4EFB\u52A1",
+    nudged: "\u50AC\u529E"
   },
   home: {
     title: (0, import_brand.brandText)("\u6CF0\u9014\u4F1A\u8BAE\u667A\u80FD\u7BA1\u7406"),
@@ -15592,46 +15871,19 @@ var MeetingMgmtService = class {
       meetingCount: this.s().meetings.filter((m) => m.projectId === p.id).length
     };
   }
-  /**
-   * 首页「按项目」：和我有关（是成员 / 负责人 / 创建人，或手上有这个项目的任务、参加过它的会议）且没归档的项目，
-   * 每个一张卡：项目进度 + 没结束的任务（逾期 → 我的 → 截止早的在前）+ 最近的会议。
-   * 排序：进行中在前（结项中在后）→ 有逾期的在前 → 最近有会议的在前。
-   */
-  projectBoards(pid, now) {
+  /** 「我的项目」三级树（项目 → 会议 → 任务），可见性按本模块的权限规则 */
+  projectTree(pid, now) {
     const s = this.s();
-    const out = [];
-    for (const p of s.projects) {
-      if (p.status === "archived") continue;
-      const pTasks = s.tasks.filter((t) => t.projectId === p.id);
-      const pMeetings = s.meetings.filter((m) => m.projectId === p.id);
-      const related = this.inProject(pid, p) || pTasks.some((t) => t.assigneeId === pid || taskOwners(t).includes(pid)) || pMeetings.some((m) => m.hostId === pid || m.attendeeIds.includes(pid));
-      if (!related) continue;
-      const card = this.projectCard(p, now);
-      const open = pTasks.filter((t) => !isTaskClosed(t) && this.canSeeTask(pid, t, p));
-      const mine = (t) => t.assigneeId === pid || taskOwners(t).includes(pid);
-      const rank = (t) => isTaskOverdue(t, now) ? 0 : mine(t) ? 1 : 2;
-      open.sort((a, b) => rank(a) - rank(b) || a.due.localeCompare(b.due));
-      const meetings = pMeetings.filter((m) => this.canSeeMeeting(pid, m, p)).sort((a, b) => b.time - a.time);
-      out.push({
-        id: p.id,
-        name: p.name,
-        status: p.status,
-        ownerName: card.ownerName,
-        done: card.done,
-        total: card.total,
-        overdue: card.overdue,
-        tasks: open.slice(0, MM_HOME_BOARD_TASKS).map((t) => {
-          const v = this.taskView(t, now);
-          return { id: t.id, title: t.title, due: t.due, percent: t.percent, status: t.status, overdue: v.overdue, overdueDays: v.overdueDays, mine: mine(t), assigneeName: v.assigneeName };
-        }),
-        openTasks: open.length,
-        meetings: meetings.slice(0, MM_HOME_BOARD_MEETINGS).map((m) => ({ id: m.id, title: m.title, status: m.status, time: m.time })),
-        meetingTotal: meetings.length,
-        _last: meetings[0]?.time || p.createdAt || 0
-      });
-    }
-    const stRank = (x) => x === "active" ? 0 : 1;
-    return out.sort((a, b) => stRank(a.status) - stRank(b.status) || (b.overdue ? 1 : 0) - (a.overdue ? 1 : 0) || b._last - a._last).map(({ _last, ...b }) => b);
+    return buildProjectTree(s, pid, now, {
+      related: (p) => this.inProject(pid, p) || s.tasks.some((t) => t.projectId === p.id && t.status !== "cancelled" && (t.assigneeId === pid || taskOwners(t).includes(pid))) || s.meetings.some((m) => m.projectId === p.id && (m.hostId === pid || m.attendeeIds.includes(pid) || planOwners(m.plan).includes(pid))),
+      seeMeeting: (m, p) => this.canSeeMeeting(pid, m, p),
+      seeTask: (t, p) => this.canSeeTask(pid, t, p)
+    });
+  }
+  /** 我的待跟进（带同一轮的催办记录） */
+  myFollowups(c) {
+    const s = this.s();
+    return computeFollowups(s, c.actorId, c.now, s.nudges);
   }
   meetingCard(m, needsMe, actorId) {
     const s = this.s();
@@ -15702,8 +15954,6 @@ var MeetingMgmtService = class {
         /** 发送失败的企微卡片条数（只给管理员看） */
         pushFailed: this.isAdmin(c.actorId || "") ? s.notices.filter((n) => n.wecom?.error).length : 0,
         badges: todoBadges(todos),
-        /** 我的未读通知数（右上角「通知」按钮的红点） */
-        unread: s.notices.filter((n) => n.to === c.actorId && !n.read).length,
         demoLoaded: s.demoLoaded,
         /** 管理员还没走过配置引导：界面自动弹引导 */
         setupPending: this.isAdmin(c.actorId || "") && !s.setupDoneAt
@@ -15831,8 +16081,58 @@ var MeetingMgmtService = class {
         }),
         recentMeetings: [...visibleMeetings].sort((a, b) => b.time - a.time).slice(0, 6).map((m) => ({ id: m.id, title: m.title, projectName: s.projects.find((p) => p.id === m.projectId)?.name || "", status: m.status, time: m.time })),
         notices: [...mine].sort((a, b) => b.at - a.at).slice(0, 10),
-        projectBoards: this.projectBoards(me.id, c.now)
+        followups: this.myFollowups(c),
+        projectTree: this.projectTree(me.id, c.now)
       };
+    },
+    /**
+     * 催办（首页「待跟进」）：只能催自己的待跟进里现有的那件事；同一件事 MM_NUDGE_COOLDOWN_MS 内只催一次（几位任务负责人共用）。
+     * 给等着处理的人各发一条「催办」通知（有企微配置就推卡片）；任务类在任务记录里留一笔，发言确认记到「最近一次催办」。
+     */
+    "followup.nudge": (c, p) => {
+      const me = this.me(c);
+      const id = str2(p.id, 200);
+      const f = this.myFollowups(c).find((x) => x.id === id);
+      if (!f) throw new Error((0, import_i18n18.t)("\u8FD9\u4EF6\u4E8B\u5DF2\u7ECF\u5904\u7406\u5B8C\u6216\u4E0D\u5F52\u4F60\u8DDF\u8FDB\u4E86\uFF0C\u5237\u65B0\u770B\u770B"));
+      if (f.nextNudgeAt && f.nextNudgeAt > c.now) {
+        throw new Error((0, import_i18n18.t)("\u521A\u50AC\u8FC7\uFF0C{n} \u5206\u949F\u540E\u624D\u80FD\u518D\u50AC", { n: Math.max(1, Math.ceil((f.nextNudgeAt - c.now) / 6e4)) }));
+      }
+      if (!f.targets.length) throw new Error((0, import_i18n18.t)("\u6CA1\u6709\u53EF\u4EE5\u50AC\u7684\u4EBA"));
+      const ask = {
+        speech_confirm: (0, import_i18n18.t)("\u8BF7\u786E\u8BA4\u4F60\u5728\u4F1A\u4E0A\u7684\u53D1\u8A00"),
+        plan_confirm: (0, import_i18n18.t)("\u8BF7\u786E\u8BA4\u6267\u884C\u65B9\u6848"),
+        accept_task: (0, import_i18n18.t)("\u8BF7\u63A5\u6536\u4EFB\u52A1"),
+        dept_reply: (0, import_i18n18.t)("\u8BF7\u56DE\u5E94\u5F02\u8BAE\u9A73\u56DE\uFF1A\u63A5\u53D7\u9A73\u56DE\u6216\u63D0\u4EA4\u88C1\u51B3"),
+        task_overdue: (0, import_i18n18.t)("\u4EFB\u52A1\u5DF2\u903E\u671F\uFF0C\u8BF7\u66F4\u65B0\u8FDB\u5EA6"),
+        task_progress: (0, import_i18n18.t)("\u8BF7\u66F4\u65B0\u4EFB\u52A1\u8FDB\u5EA6")
+      };
+      const link = f.link;
+      const sent = this.notify(f.targets.map((t) => ({
+        to: t.id,
+        type: "nudge",
+        title: (0, import_i18n18.t)("\u50AC\u529E\uFF1A{p0}", { p0: f.title }),
+        summary: (0, import_i18n18.t)("{p0}\u50AC\u4F60\u5904\u7406\uFF1A{p1}\uFF08{p2}\uFF09", { p0: me.name, p1: ask[f.type], p2: f.hint }),
+        link
+      })), c.now);
+      const objId = f.link.id;
+      this.store.update((st) => {
+        const prev = st.nudges[f.id];
+        const sameRound = prev && (prev.since === void 0 || prev.since === f.since);
+        st.nudges[f.id] = { at: c.now, by: me.id, count: (sameRound ? prev.count : 0) + 1, since: f.since };
+        for (const [k, v] of Object.entries(st.nudges)) if (c.now - v.at > 60 * DAY_MS) delete st.nudges[k];
+        if (f.type === "speech_confirm") {
+          const m = st.meetings.find((x) => x.id === objId);
+          for (const conf of m?.confirmations ?? []) if (f.targets.some((t) => t.id === conf.personId)) conf.remindedAt = c.now;
+        } else if (f.type !== "plan_confirm") {
+          const t = st.tasks.find((x) => x.id === objId);
+          if (t) {
+            t.events.push({ at: c.now, by: me.id, action: "nudged", note: ask[f.type] });
+            if (f.type === "task_progress" || f.type === "task_overdue") t.reminders.weeklyAt = c.now;
+          }
+        }
+      });
+      this.changed(f.type === "speech_confirm" || f.type === "plan_confirm" ? "meeting" : "task");
+      return { ok: true, sent: sent.length, nextNudgeAt: c.now + MM_NUDGE_COOLDOWN_MS };
     },
     // ── 通知 ──
     "notice.list": (c, p) => {

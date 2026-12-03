@@ -64,8 +64,6 @@ export interface MmBoot {
   /** 发送失败的企微卡片条数（只有管理员拿到非 0） */
   pushFailed?: number;
   badges: { home: number; meetings: number; tasks: number };
-  /** 我的未读通知数（右上角「通知」按钮） */
-  unread?: number;
 }
 
 export const mmBoot = ref<MmBoot | null>(null);
@@ -245,6 +243,7 @@ export const NOTICE_TYPE_LABEL: Record<MmNoticeType, string> = {
   speech_dispute: i18nT('发言人说不是本人'),
   transcribe_done: i18nT('转写完成'),
   transcribe_failed: i18nT('转写失败'),
+  nudge: i18nT('催办'),
 };
 
 // ── 格式 ─────────────────────────────────────────────

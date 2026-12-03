@@ -144,3 +144,110 @@ describe('人工环节的待办：「这段不是我」、离职发言人、外�
     expect(T.computeTodos(s, host, NOW).find((t) => t.type === 'assign_speaker')!.subtitle).toContain('有 1 位发言人');
   });
 });
+
+describe('待跟进（我派发、等别人处理）', () => {
+  const ids = (pid: string, s = input(), nudges = {}) => T.computeFollowups(s, pid, NOW, nudges).map((f) => f.id);
+
+  it('主持人：等发言人确认（不含自己、已离职的人）；全是自己 / 离职的人就没有这一项', () => {
+    const s = input();
+    const m = s.meetings.find((x) => x.id === 'mt_a2_review')!;
+    const f = T.computeFollowups(s, 'chenlifeng', NOW).find((x) => x.type === 'speech_confirm')!;
+    const pending = m.confirmations.filter((c) => c.status === 'pending').map((c) => c.personId);
+    expect(f.targets.map((x) => x.id).sort()).toEqual(pending.filter((id) => id !== 'chenlifeng').sort());
+    expect(f).toMatchObject({ projectId: 'pj_a2', projectName: 'A2 量产导入项目', meetingId: 'mt_a2_review', meetingTitle: 'A2 试产问题复盘会' });
+    // 主持人自己也是没确认的发言人：不算进「等别人」
+    m.confirmations.push({ personId: 'chenlifeng', status: 'pending', requestedAt: NOW - HOUR });
+    expect(T.computeFollowups(s, 'chenlifeng', NOW).find((x) => x.type === 'speech_confirm')!.targets.some((x) => x.id === 'chenlifeng')).toBe(false);
+    // 其余没确认的人都离职了：只剩主持人自己的「代确认」待办，没有待跟进
+    for (const id of pending) { const p = s.org.people.find((x) => x.id === id); if (p) (p as any).left = true; }
+    expect(ids('chenlifeng', s)).not.toContain('speech_confirm:mt_a2_review');
+  });
+
+  it('超过确认时限 → 紧急；还在时限内显示剩多久', () => {
+    const s = input();
+    const f = T.computeFollowups(s, 'chenlifeng', NOW).find((x) => x.type === 'speech_confirm')!;
+    expect(f.hint).toMatch(/^剩 /);
+    const later = NOW + 3 * DAY;
+    const g = T.computeFollowups(s, 'chenlifeng', later).find((x) => x.type === 'speech_confirm')!;
+    expect(g.urgency).toBe('urgent');
+    expect(g.hint).toMatch(/^已等待 /);
+  });
+
+  it('任务负责人：等接收 / 驳回待回应 / 逾期 / 一个周期没更新；接收人是我自己的任务、异议在复核或裁决中的都不算', () => {
+    const s = input();
+    const chip = s.tasks.find((t) => t.title === '主控芯片到货跟踪')!;
+    const owner = chip.ownerId;
+    // 裁决中：等项目负责人，不算我派发出去等对方的
+    expect(ids(owner, s)).not.toContain(`dept_reply:${chip.id}`);
+    expect(ids(owner, s).some((id) => id.endsWith(chip.id))).toBe(false);
+    chip.objection!.stage = 'dept_reply';
+    chip.objection!.review = { by: owner, at: NOW - 2 * HOUR, decision: 'reject', note: '' } as any;
+    const dr = T.computeFollowups(s, owner, NOW).find((f) => f.id === `dept_reply:${chip.id}`)!;
+    expect(dr).toMatchObject({ type: 'dept_reply', targets: [{ id: chip.assigneeId }], hint: '已等待 2 小时' });
+    // 进行中、不逾期、刚更新过：不用跟进；一个跟踪周期没更新：等更新进度
+    const t = s.tasks.find((x) => x.status === 'in_progress' && !x.objection && x.assigneeId !== x.ownerId)!;
+    t.due = '2026-12-31';
+    t.progressLog = [{ at: NOW - HOUR, by: t.assigneeId, percent: t.percent, note: '' } as any];
+    expect(ids(t.ownerId, s)).not.toContain(`task_progress:${t.id}`);
+    t.progressLog = [{ at: NOW - 30 * DAY, by: t.assigneeId, percent: t.percent, note: '' } as any];
+    const tp = T.computeFollowups(s, t.ownerId, NOW).find((f) => f.id === `task_progress:${t.id}`)!;
+    expect(tp.subtitle).toContain('30 天没更新进度');
+    // 接收人就是任务负责人自己：不出现在待跟进
+    t.assigneeId = t.ownerId;
+    expect(ids(t.ownerId, s)).not.toContain(`task_progress:${t.id}`);
+    // 接收人离职：催不了，不列
+    const acc = s.tasks.find((x) => x.status === 'to_accept' && !x.objection)!;
+    expect(ids(acc.ownerId, s)).toContain(`accept_task:${acc.id}`);
+    (s.org.people.find((x) => x.id === acc.assigneeId) as any).left = true;
+    expect(ids(acc.ownerId, s)).not.toContain(`accept_task:${acc.id}`);
+  });
+
+  it('归档项目里的不算；没有身份返回空', () => {
+    const s = input();
+    expect(ids('wugang', s)).toContain('plan_confirm:mt_east_plan');
+    s.projects.find((p) => p.id === 'pj_east')!.status = 'archived';
+    expect(ids('wugang', s)).not.toContain('plan_confirm:mt_east_plan');
+    expect(T.computeFollowups(s, null, NOW)).toEqual([]);
+  });
+
+  it('催办记录：同一轮才算；一小时冷却；过了冷却不再带 nextNudgeAt', () => {
+    const s = input();
+    const id = 'plan_confirm:mt_east_plan';
+    const since = s.meetings.find((m) => m.id === 'mt_east_plan')!.plan!.generatedAt;
+    const at = NOW - 10 * 60_000;
+    let f = T.computeFollowups(s, 'wugang', NOW, { [id]: { at, by: 'wugang', count: 2, since } }).find((x) => x.id === id)!;
+    expect(f.nudge).toEqual({ at, byName: '吴刚', count: 2 });
+    expect(f.nextNudgeAt).toBe(at + HOUR);
+    f = T.computeFollowups(s, 'wugang', NOW + HOUR, { [id]: { at, by: 'wugang', count: 2, since } }).find((x) => x.id === id)!;
+    expect(f.nudge?.count).toBe(2);
+    expect(f.nextNudgeAt).toBeUndefined();
+    // 上一轮的记录（since 对不上）：不算
+    f = T.computeFollowups(s, 'wugang', NOW, { [id]: { at, by: 'wugang', count: 5, since: since - 1 } }).find((x) => x.id === id)!;
+    expect(f.nudge).toBeUndefined();
+    expect(f.nextNudgeAt).toBeUndefined();
+  });
+
+  it('待办也带上项目 / 会议', () => {
+    const todos = T.computeTodos(input(), 'linxiao', NOW);
+    const plan = todos.find((t) => t.type === 'confirm_plan')!;
+    expect(plan).toMatchObject({ projectId: 'pj_east', projectName: '华东生产基地扩产', meetingId: 'mt_east_plan', meetingTitle: '扩产规划评审会' });
+    const arb = todos.find((t) => t.type === 'arbitrate')!;
+    expect(arb).toMatchObject({ projectId: 'pj_dfactory', meetingId: 'mt_df_kickoff', meetingTitle: '数字化工厂启动会' });
+  });
+});
+
+describe('我的项目树：说明文字', () => {
+  it('会议：按纪要状态说清走到哪、等谁；任务：等谁 / 进度 / 逾期 / 异议', () => {
+    const s = input();
+    const note = (id: string) => T.meetingNote(s.meetings.find((m) => m.id === id)!, s, NOW);
+    expect(note('mt_east_plan')).toBe('等 林晓 确认执行方案（3 项任务）');
+    expect(note('mt_a2_review')).toMatch(/^等 .+ 确认发言（已确认 3\/5）$/);
+    expect(note('mt_df_weekly')).toBe('发言人已全部确认，等 林晓 终审纪要');
+    const late = s.tasks.find((t) => t.title === '上线培训计划编制')!;
+    expect(T.taskNote(late, s, NOW)).toMatch(/^逾期 2 天 · 林晓 负责 · 进度 30% · /);
+    const chip = s.tasks.find((t) => t.title === '主控芯片到货跟踪')!;
+    expect(T.taskNote(chip, s, NOW)).toBe('有分歧，等项目负责人 林晓 裁决');
+    const acc = s.tasks.find((t) => t.status === 'to_accept' && !t.objection)!;
+    expect(T.taskNote(acc, s, NOW)).toMatch(/^(逾期 \d+ 天 · )?等 .+ 接收$/);
+  });
+});

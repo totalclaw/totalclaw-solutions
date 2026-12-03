@@ -4,40 +4,27 @@
     <p v-if="!home && !error" class="ss-note"><i class="ri-loader-4-line spin"></i>{{ $t('正在加载首页…') }}</p>
 
     <template v-if="home">
-      <!-- 待我处理：按类型拆开，每种类型一张小卡（2026-12-02）；通知收到右上角「通知」按钮 -->
-      <section class="mm-card mm-todos" data-test="mm-home-todos">
+      <!-- 1. 待处理：轮到我做的事，按类型拆开；可按具体项目 / 会议筛选 -->
+      <section class="mm-card" data-test="mm-home-todos">
         <header class="mm-card__head">
           <span class="mm-card__ico brand" aria-hidden="true"><i class="ri-checkbox-circle-line"></i></span>
-          <h3>{{ $t('待我处理') }}</h3>
+          <h3>{{ $t('待处理') }}</h3>
+          <span class="mm-card__n" data-test="mm-todo-count">{{ todoList.length }}</span>
+          <span class="mm-card__sub">{{ $t('轮到我做的事') }}</span>
           <span class="mm-grow"></span>
-          <div class="mm-chips">
-            <button
-              v-for="f in FILTERS"
-              :key="f.key"
-              type="button"
-              class="mm-chip"
-              :class="{ on: filter === f.key }"
-              :data-test="`mm-todo-filter-${f.key}`"
-              @click="filter = f.key"
-            >{{ f.title }} <span>{{ todoGroups.counts[f.key] }}</span></button>
-          </div>
+          <ScopeSelect v-model="todoScope" :items="allTodos" test-id="mm-todo-scope" />
         </header>
-
-        <p v-if="!todoGroups.groups.length" class="mm-empty"><i class="ri-check-double-line" aria-hidden="true"></i><span>{{ $t('暂无待办') }}</span></p>
+        <p v-if="!todoGroups.length" class="mm-empty" data-test="mm-todo-empty">
+          <i class="ri-check-double-line" aria-hidden="true"></i><span>{{ allTodos.length ? $t('这个项目 / 会议下没有待处理的事') : $t('暂无待办') }}</span>
+        </p>
         <div v-else class="mm-cats">
-          <section
-            v-for="g in todoGroups.groups"
-            :key="g.key"
-            class="mm-cat"
-            :class="{ urgent: g.urgent }"
-            :data-test="`mm-todo-cat-${g.key}`"
-          >
+          <section v-for="g in todoGroups" :key="g.key" class="mm-cat" :class="{ urgent: g.urgent }" :data-test="`mm-todo-cat-${g.key}`">
             <header class="mm-cat__head">
               <strong>{{ g.title }}</strong>
               <span class="mm-cat__n">{{ g.items.length }}</span>
             </header>
             <article
-              v-for="t in catItems(g)"
+              v-for="t in shown(`t:${g.key}`, g.items)"
               :key="t.id"
               class="mm-todo"
               :class="{ urgent: t.urgency === 'urgent' }"
@@ -53,90 +40,87 @@
                 <button type="button" class="mm-btn sm" :class="t.urgency === 'urgent' ? 'primary' : 'soft'" @click.stop="openLink(t.link)">{{ TODO_ACTION_LABEL[t.type] }}</button>
               </div>
             </article>
-            <button
-              v-if="g.items.length > CAT_LIMIT"
-              type="button"
-              class="ss-link mm-cat__more"
-              :data-test="`mm-todo-cat-more-${g.key}`"
-              @click="catOpen[g.key] = !catOpen[g.key]"
-            >
-              {{ catOpen[g.key] ? $t('收起') : $t('展开其余 {n} 项', { n: g.items.length - CAT_LIMIT }) }}<i :class="catOpen[g.key] ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'"></i>
+            <button v-if="g.items.length > CAT_LIMIT" type="button" class="ss-link mm-cat__more" :data-test="`mm-todo-cat-more-${g.key}`" @click="toggleCat(`t:${g.key}`)">
+              {{ catOpen[`t:${g.key}`] ? $t('收起') : $t('展开其余 {n} 项', { n: g.items.length - CAT_LIMIT }) }}<i :class="catOpen[`t:${g.key}`] ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'"></i>
             </button>
           </section>
         </div>
       </section>
 
-      <!-- 我参与的项目：任务和会议按项目归拢（2026-12-02 取代原来的「我的任务 / 我参与的项目 / 最近会议」三栏） -->
+      <!-- 2. 待跟进：我派发出去、等别人处理的事（主持人 → 发言人 / 任务负责人；任务负责人 → 部门负责人），可以催办 -->
+      <section class="mm-card" data-test="mm-home-followups">
+        <header class="mm-card__head">
+          <span class="mm-card__ico warn" aria-hidden="true"><i class="ri-send-plane-line"></i></span>
+          <h3>{{ $t('待跟进') }}</h3>
+          <span class="mm-card__n" data-test="mm-follow-count">{{ followList.length }}</span>
+          <span class="mm-card__sub">{{ $t('我派发出去、等别人处理的事') }}</span>
+          <span class="mm-grow"></span>
+          <ScopeSelect v-model="followScope" :items="allFollowups" test-id="mm-follow-scope" />
+        </header>
+        <p v-if="nudgeError" class="ss-note danger" data-test="mm-follow-error"><i class="ri-error-warning-line"></i><span>{{ nudgeError }}</span></p>
+        <p v-else-if="nudgeDone" class="ss-note" data-test="mm-follow-done"><i class="ri-check-line"></i><span>{{ nudgeDone }}</span></p>
+        <p v-if="!followGroups.length" class="mm-empty" data-test="mm-follow-empty">
+          <i class="ri-check-double-line" aria-hidden="true"></i>
+          <span>{{ allFollowups.length ? $t('这个项目 / 会议下没有要跟进的事') : $t('没有要跟进的事：你派发出去的都已处理，或还不到该催的时候') }}</span>
+        </p>
+        <div v-else class="mm-cats">
+          <section v-for="g in followGroups" :key="g.key" class="mm-cat" :class="{ urgent: g.urgent }" :data-test="`mm-follow-cat-${g.key}`">
+            <header class="mm-cat__head">
+              <strong>{{ g.title }}</strong>
+              <span class="mm-cat__n">{{ g.items.length }}</span>
+            </header>
+            <article
+              v-for="f in shown(`f:${g.key}`, g.items)"
+              :key="f.id"
+              class="mm-todo"
+              :class="{ urgent: f.urgency === 'urgent' }"
+              :data-test="`mm-follow-${f.id}`"
+              @click="openLink(f.link)"
+            >
+              <div class="mm-todo__main">
+                <strong :title="f.title">{{ f.title }}</strong>
+                <small :title="f.subtitle">{{ f.subtitle }}</small>
+                <small v-if="f.nudge" class="mm-nudged" :data-test="`mm-follow-nudged-${f.id}`">
+                  <i class="ri-alarm-warning-line" aria-hidden="true"></i>{{ $t('已催办 {n} 次 · 最近 {p0}（{p1}）', { n: f.nudge.count, p0: fmtAgo(f.nudge.at), p1: f.nudge.byName }) }}
+                </small>
+              </div>
+              <div class="mm-todo__side">
+                <span v-if="f.hint" class="mm-todo__hint" :class="f.urgency">{{ f.hint }}</span>
+                <button
+                  type="button"
+                  class="mm-btn sm"
+                  :class="cooling(f) ? '' : f.urgency === 'urgent' ? 'primary' : 'soft'"
+                  :disabled="cooling(f) || !!nudging[f.id]"
+                  :title="nudgeTitle(f)"
+                  :data-test="`mm-follow-nudge-${f.id}`"
+                  @click.stop="nudge(f)"
+                >{{ cooling(f) ? $t('已催办') : $t('催办') }}</button>
+              </div>
+            </article>
+            <button v-if="g.items.length > CAT_LIMIT" type="button" class="ss-link mm-cat__more" :data-test="`mm-follow-cat-more-${g.key}`" @click="toggleCat(`f:${g.key}`)">
+              {{ catOpen[`f:${g.key}`] ? $t('收起') : $t('展开其余 {n} 项', { n: g.items.length - CAT_LIMIT }) }}<i :class="catOpen[`f:${g.key}`] ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'"></i>
+            </button>
+          </section>
+        </div>
+      </section>
+
+      <!-- 3. 我的项目：项目 → 会议 → 任务 三级树，各级的进度、状态和说明 -->
       <section class="mm-card" data-test="mm-home-projects">
         <header class="mm-card__head">
-          <span class="mm-card__ico brand" aria-hidden="true"><i class="ri-folder-3-line"></i></span>
-          <h3>{{ $t('我参与的项目') }}</h3>
+          <span class="mm-card__ico brand" aria-hidden="true"><i class="ri-node-tree"></i></span>
+          <h3>{{ $t('我的项目') }}</h3>
+          <span class="mm-card__n">{{ tree.length }}</span>
+          <span class="mm-card__sub">{{ $t('项目 → 会议 → 任务，点一行看它走到哪一步、在等谁') }}</span>
           <span class="mm-grow"></span>
+          <ul class="mm-legend" :aria-label="$t('颜色说明')" data-test="mm-tree-legend">
+            <li><i class="ok"></i>{{ $t('已完成') }}</li>
+            <li><i class="brand"></i>{{ $t('进行中') }}</li>
+            <li><i class="warn"></i>{{ $t('等人处理') }}</li>
+            <li><i class="bad"></i>{{ $t('逾期 / 失败') }}</li>
+          </ul>
           <button type="button" class="ss-link" @click="goTab('projects')">{{ $t('全部项目') }}<i class="ri-arrow-right-s-line"></i></button>
         </header>
-        <p v-if="!boards.length" class="mm-empty"><i class="ri-folder-open-line" aria-hidden="true"></i><span>{{ $t('还没有参与的项目') }}</span></p>
-        <div v-else class="mm-boards">
-          <article v-for="b in boards" :key="b.id" class="mm-board" :data-test="`mm-board-${b.id}`">
-            <header
-              class="mm-board__head"
-              role="button"
-              tabindex="0"
-              :data-test="`mm-board-open-${b.id}`"
-              @click="openProject(b.id)"
-              @keydown.enter="openProject(b.id)"
-            >
-              <div class="mm-board__title">
-                <strong :title="b.name">{{ b.name }}</strong>
-                <span class="mm-tag" :class="b.status === 'active' ? 'brand' : b.status === 'closing' ? 'warn' : ''">{{ PROJECT_STATUS_LABEL[b.status] }}</span>
-                <i class="ri-arrow-right-s-line mm-board__go" aria-hidden="true"></i>
-              </div>
-              <div class="mm-board__stat">
-                <span class="mm-bar"><i :class="{ bad: b.overdue > 0 }" :style="{ width: `${b.total ? Math.round((b.done / b.total) * 100) : 0}%` }"></i></span>
-                <small>{{ $t('任务 {a}/{b}', { a: b.done, b: b.total }) }}</small>
-                <small v-if="b.overdue" class="bad">{{ $t('逾期 {n}', { n: b.overdue }) }}</small>
-              </div>
-            </header>
-
-            <div class="mm-board__sec">
-              <h4><i class="ri-task-line" aria-hidden="true"></i>{{ $t('任务') }}<span>{{ b.openTasks }}</span></h4>
-              <p v-if="!b.tasks.length" class="mm-board__none">{{ $t('没有进行中的任务') }}</p>
-              <ul v-else class="mm-board__list">
-                <li v-for="t in b.tasks" :key="t.id" :data-test="`mm-board-task-${t.id}`" @click="openLink({ kind: 'task', id: t.id })">
-                  <div class="mm-board__main">
-                    <strong :title="t.title">{{ t.title }}</strong>
-                    <small>{{ t.assigneeName }}<template v-if="t.due"> · {{ $t('截止 {d}', { d: dueDayLabel(t.due).md }) }}</template></small>
-                  </div>
-                  <span v-if="t.mine" class="mm-tag brand">{{ $t('我的') }}</span>
-                  <span v-if="t.overdue" class="mm-tag bad">{{ $t('逾期 {n} 天', { n: t.overdueDays }) }}</span>
-                  <small v-else class="mm-board__pct">{{ clampPct(t.percent) }}%</small>
-                </li>
-              </ul>
-              <button v-if="b.openTasks > b.tasks.length" type="button" class="ss-link mm-board__more" :data-test="`mm-board-more-tasks-${b.id}`" @click="openProject(b.id)">
-                {{ $t('还有 {n} 项', { n: b.openTasks - b.tasks.length }) }}<i class="ri-arrow-right-s-line"></i>
-              </button>
-            </div>
-
-            <div class="mm-board__sec">
-              <h4><i class="ri-vidicon-line" aria-hidden="true"></i>{{ $t('会议') }}<span>{{ b.meetingTotal }}</span></h4>
-              <p v-if="!b.meetings.length" class="mm-board__none">
-                {{ $t('还没有会议') }}
-                <button v-if="b.status === 'active'" type="button" class="ss-link" :data-test="`mm-board-new-meeting-${b.id}`" @click="newMeeting">{{ $t('新建会议') }}</button>
-              </p>
-              <ul v-else class="mm-board__list">
-                <li v-for="m in b.meetings" :key="m.id" :data-test="`mm-board-meeting-${m.id}`" @click="openLink({ kind: 'meeting', id: m.id })">
-                  <div class="mm-board__main">
-                    <strong :title="m.title">{{ m.title }}</strong>
-                    <small>{{ fmtMd(m.time) }}</small>
-                  </div>
-                  <span class="mm-tag" :class="MEETING_STATUS_TONE[m.status]">{{ MEETING_STATUS_LABEL[m.status] }}</span>
-                </li>
-              </ul>
-              <button v-if="b.meetingTotal > b.meetings.length" type="button" class="ss-link mm-board__more" :data-test="`mm-board-more-meetings-${b.id}`" @click="openProject(b.id)">
-                {{ $t('还有 {n} 场', { n: b.meetingTotal - b.meetings.length }) }}<i class="ri-arrow-right-s-line"></i>
-              </button>
-            </div>
-          </article>
-        </div>
+        <ProjectTree :tree="tree" />
       </section>
     </template>
   </div>
@@ -144,43 +128,45 @@
 
 <script setup lang="ts">
 /**
- * 会议智能管理 · 首页（2026-12-02 改版）。
- * 1. 待我处理：按待办类型拆开（异议复核 / 待指认 / 方案确认…），每种类型一张小卡，紧急的类型排前；
- *    上面的「全部 / 会议 / 任务 / 项目」先筛再分组；每类默认露 CAT_LIMIT 条，其余点「展开」。
- * 2. 我参与的项目：每个项目一张卡，项目进度 + 这个项目没结束的任务 + 最近的会议（任务、会议按项目归拢）。
- * 问候计数卡、通知栏、原来的三栏都已删：通知在右上角「通知」按钮，手机端在右上角「手机端」按钮。
+ * 会议智能管理 · 首页（2026-12-02 改版，三个模块）。
+ * 1. 待处理：轮到我做的事，按待办类型拆开（每类一张小卡，紧急的类型排前，每类先露 CAT_LIMIT 条）；可按具体项目、会议筛选。
+ * 2. 待跟进：我派发出去、等别人处理的事（发言确认、方案确认、任务接收、异议驳回待回应、逾期、该更新进度），能催办；同样可筛选。
+ * 3. 我的项目：项目 → 会议 → 任务 三级树（ProjectTree），各级进度、状态和一句话说明。
+ * 问候计数卡、通知栏、原来的「我的任务 / 我参与的项目 / 最近会议」都已删；手机端在右上角「手机端」按钮。
  */
-import { computed, onMounted, reactive, ref, watch } from 'vue';
-import type { MmHomeView } from '../../../shared/meetingMgmt/types';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import type { MmFollowup, MmHomeView } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
-import {
-  MEETING_STATUS_LABEL, PROJECT_STATUS_LABEL, TODO_ACTION_LABEL,
-  errorMessage, goTab, mm, openLink,
-} from './shared';
-import {
-  MEETING_STATUS_TONE, dueDayLabel, fmtMd, groupTodosByType, homeRoleLabel, pendingCreateMeeting, type TodoFilter, type TodoTypeGroup,
-} from './meetingUi';
+import { TODO_ACTION_LABEL, errorMessage, fmtAgo, goTab, mm, openLink } from './shared';
+import { applyScope, groupFollowups, groupTodosByType, homeRoleLabel, type ScopeFilter } from './meetingUi';
+import ProjectTree from './ProjectTree.vue';
+import ScopeSelect from './ScopeSelect.vue';
 
 const emit = defineEmits<{ (e: 'role', label: string): void }>();
 
-const FILTERS: Array<{ key: TodoFilter; title: string }> = [
-  { key: 'all', title: i18nT('全部') },
-  { key: 'meeting', title: i18nT('会议') },
-  { key: 'task', title: i18nT('任务') },
-  { key: 'project', title: i18nT('项目') },
-];
 /** 每类默认露几条 */
 const CAT_LIMIT = 3;
 
 const home = ref<MmHomeView | null>(null);
 const error = ref('');
-const filter = ref<TodoFilter>('all');
 const catOpen = reactive<Record<string, boolean>>({});
+const todoScope = ref<ScopeFilter>({ projectId: '', meetingId: '' });
+const followScope = ref<ScopeFilter>({ projectId: '', meetingId: '' });
 
-const todoGroups = computed(() => groupTodosByType(home.value?.todos ?? [], filter.value));
-const boards = computed(() => home.value?.projectBoards ?? []);
-const catItems = (g: TodoTypeGroup) => (catOpen[g.key] ? g.items : g.items.slice(0, CAT_LIMIT));
-const clampPct = (n: number | undefined) => Math.max(0, Math.min(100, Math.round(Number(n) || 0)));
+const allTodos = computed(() => home.value?.todos ?? []);
+const allFollowups = computed(() => home.value?.followups ?? []);
+const tree = computed(() => home.value?.projectTree ?? []);
+const todoList = computed(() => applyScope(allTodos.value, todoScope.value));
+const followList = computed(() => applyScope(allFollowups.value, followScope.value));
+const todoGroups = computed(() => groupTodosByType(todoList.value));
+const followGroups = computed(() => groupFollowups(followList.value));
+
+function shown<T>(key: string, items: T[]): T[] {
+  return catOpen[key] ? items : items.slice(0, CAT_LIMIT);
+}
+function toggleCat(key: string): void {
+  catOpen[key] = !catOpen[key];
+}
 
 async function refresh(): Promise<void> {
   try {
@@ -190,17 +176,54 @@ async function refresh(): Promise<void> {
     error.value = errorMessage(e);
   }
 }
-function openProject(id: string): void {
-  openLink({ kind: 'project', id });
+
+// ── 催办 ───────────────────────────────────────────
+
+/** 冷却按「现在」算：每 30 秒走一次，冷却到点按钮自己恢复 */
+const now = ref(Date.now());
+let tick: ReturnType<typeof setInterval> | null = null;
+const nudging = reactive<Record<string, boolean>>({});
+const nudgeError = ref('');
+const nudgeDone = ref('');
+let doneTimer: ReturnType<typeof setTimeout> | null = null;
+
+const targetNames = (f: MmFollowup) => f.targets.map((x) => x.name).join(i18nT('、'));
+function cooling(f: MmFollowup): boolean {
+  return !!f.nextNudgeAt && f.nextNudgeAt > now.value;
 }
-function newMeeting(): void {
-  pendingCreateMeeting.value = true;
-  goTab('meetings');
+function nudgeTitle(f: MmFollowup): string {
+  if (cooling(f)) return i18nT('刚催过，{n} 分钟后可以再催', { n: Math.max(1, Math.ceil((f.nextNudgeAt! - now.value) / 60_000)) });
+  return i18nT('给 {p0} 发一条催办（系统内通知；接了企微也推卡片）', { p0: targetNames(f) });
+}
+async function nudge(f: MmFollowup): Promise<void> {
+  if (cooling(f) || nudging[f.id]) return;
+  nudging[f.id] = true;
+  nudgeError.value = '';
+  try {
+    await mm('followup.nudge', { id: f.id });
+    nudgeDone.value = i18nT('已催办 {p0}：{p1}', { p0: targetNames(f), p1: f.title });
+    if (doneTimer) clearTimeout(doneTimer);
+    doneTimer = setTimeout(() => { nudgeDone.value = ''; }, 5000);
+    now.value = Date.now();
+    await refresh();
+  } catch (e) {
+    nudgeDone.value = '';
+    nudgeError.value = errorMessage(e);
+  } finally {
+    nudging[f.id] = false;
+  }
 }
 
 watch(() => homeRoleLabel(home.value), (r) => { if (r) emit('role', r); }, { immediate: true });
 
-onMounted(() => { void refresh(); });
+onMounted(() => {
+  void refresh();
+  tick = setInterval(() => { now.value = Date.now(); }, 30_000);
+});
+onBeforeUnmount(() => {
+  if (tick) clearInterval(tick);
+  if (doneTimer) clearTimeout(doneTimer);
+});
 defineExpose({ refresh });
 </script>
 
@@ -231,6 +254,22 @@ defineExpose({ refresh });
   flex: none;
 }
 .mm-card__ico.brand { background: color-mix(in srgb, var(--color-brand) 12%, transparent); color: var(--color-brand); }
+.mm-card__ico.warn { background: color-mix(in srgb, var(--color-warning) 14%, transparent); color: var(--color-warning); }
+.mm-card__n {
+  min-width: 20px; height: 20px; padding: 0 7px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--color-bg-hover); color: var(--color-text-secondary); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.mm-card__sub { color: var(--color-text-secondary); font-size: 12px; }
+.mm-card > .ss-note { margin: 0; }
+
+/* 我的项目：颜色说明 */
+.mm-legend { list-style: none; margin: 0; padding: 0; display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--color-text-secondary); font-size: 11.5px; }
+.mm-legend li { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.mm-legend i { width: 8px; height: 8px; border-radius: 50%; background: var(--color-text-secondary); }
+.mm-legend i.ok { background: var(--color-success); }
+.mm-legend i.brand { background: var(--color-brand); }
+.mm-legend i.warn { background: var(--color-warning); }
+.mm-legend i.bad { background: var(--color-danger); }
 
 .mm-grow { flex: 1; }
 .mm-empty {
@@ -247,39 +286,7 @@ defineExpose({ refresh });
 }
 .mm-empty i { font-size: 15px; opacity: .75; flex: none; }
 
-/* ── 筛选胶囊条 ── */
-.mm-chips {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-pill);
-  background: var(--color-bg-hover);
-  flex-wrap: wrap;
-}
-.mm-chip {
-  height: 26px;
-  padding: 0 11px;
-  border-radius: var(--radius-pill);
-  border: none;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color .15s, color .15s, box-shadow .15s;
-}
-.mm-chip span { opacity: .72; margin-inline-start: 2px; font-variant-numeric: tabular-nums; }
-.mm-chip:hover { color: var(--color-text-primary); }
-.mm-chip.on {
-  background: var(--color-bg-card);
-  color: var(--color-text-primary);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-text-primary) 10%, transparent);
-}
-.mm-chip.on span { color: var(--color-brand); opacity: 1; }
-
-/* ── 待我处理：按类型的小卡 ── */
+/* ── 待处理 / 待跟进：按类型的小卡 ── */
 .mm-cats {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
@@ -340,6 +347,8 @@ defineExpose({ refresh });
 .mm-todo__hint { font-size: 11.5px; white-space: nowrap; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
 .mm-todo__hint.urgent { color: var(--color-danger); font-weight: 600; }
 .mm-todo__hint.today { color: var(--color-warning); font-weight: 600; }
+.mm-todo__main .mm-nudged { display: inline-flex; align-items: center; gap: 4px; color: var(--color-warning); font-size: 11.5px; }
+.mm-btn:disabled { opacity: .55; cursor: default; filter: none; }
 
 .mm-btn {
   display: inline-flex;
@@ -371,60 +380,6 @@ defineExpose({ refresh });
 .mm-tag.warn { background: color-mix(in srgb, var(--color-warning) 14%, transparent); color: var(--color-warning); }
 .mm-tag.ok { background: color-mix(in srgb, var(--color-success) 14%, transparent); color: var(--color-success); }
 .mm-tag.brand { background: color-mix(in srgb, var(--color-brand) 12%, transparent); color: var(--color-brand); }
-
-/* ── 我参与的项目：按项目归拢任务和会议 ── */
-.mm-boards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
-  gap: 12px;
-  align-items: start;
-}
-.mm-board {
-  display: grid;
-  gap: 10px;
-  padding: 12px 14px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-5, var(--radius-4));
-  background: var(--color-bg-card);
-  min-width: 0;
-}
-.mm-board__head { display: grid; gap: 8px; padding: 2px 4px 10px; margin: 0 -4px; border-bottom: 1px solid var(--color-border); cursor: pointer; border-radius: var(--radius-3) var(--radius-3) 0 0; }
-.mm-board__head:hover .mm-board__title strong, .mm-board__head:hover .mm-board__go { color: var(--color-brand); }
-.mm-board__title { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.mm-board__title strong { font-size: 15px; font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mm-board__go { margin-inline-start: auto; color: var(--color-text-secondary); font-size: 16px; }
-.mm-board__stat { display: flex; align-items: center; gap: 10px; }
-.mm-board__stat small { color: var(--color-text-secondary); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.mm-board__stat small.bad { color: var(--color-danger); font-weight: 700; }
-.mm-bar { flex: 1; min-width: 70px; height: 6px; border-radius: 4px; background: var(--color-bg-hover); overflow: hidden; }
-.mm-bar i { display: block; height: 100%; border-radius: 4px; background: var(--color-brand); }
-.mm-bar i.bad { background: var(--color-danger); }
-
-.mm-board__sec { display: grid; gap: 4px; min-width: 0; }
-.mm-board__sec h4 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--color-text-secondary); }
-.mm-board__sec h4 i { font-size: 13px; }
-.mm-board__sec h4 span { font-weight: 600; opacity: .75; font-variant-numeric: tabular-nums; }
-.mm-board__none { margin: 0; padding: 6px 0 2px; color: var(--color-text-secondary); font-size: 12.5px; display: flex; align-items: center; gap: 8px; }
-.mm-board__none .ss-link { font-size: 12.5px; }
-.mm-board__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
-.mm-board__list li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 8px;
-  margin: 0 -8px;
-  border-radius: var(--radius-3);
-  cursor: pointer;
-  min-width: 0;
-  transition: background-color .15s;
-}
-.mm-board__list li:hover { background: var(--color-bg-hover); }
-.mm-board__list li:hover strong { color: var(--color-brand); }
-.mm-board__main { flex: 1; display: grid; gap: 1px; min-width: 0; }
-.mm-board__main strong { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mm-board__main small { color: var(--color-text-secondary); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mm-board__pct { flex: none; color: var(--color-text-secondary); font-size: 11.5px; font-variant-numeric: tabular-nums; }
-.mm-board__more { justify-self: start; display: inline-flex; align-items: center; gap: 2px; font-size: 12px; }
 
 .spin { animation: mm-spin 1s linear infinite; }
 @keyframes mm-spin { to { transform: rotate(360deg); } }

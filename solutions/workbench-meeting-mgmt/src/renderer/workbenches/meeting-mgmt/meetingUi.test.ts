@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { MmHomeView, MmMeeting, MmTodo } from '../../../shared/meetingMgmt/types';
+import type { MmFollowup, MmHomeView, MmMeeting, MmTodo } from '../../../shared/meetingMgmt/types';
 import {
-  defaultOwnFilter, dueDayLabel, fmtDuration, fmtSize, fromLocalInput, greetingOf, groupPeopleByDept, groupTodos, groupTodosByType, homeRoleLabel,
+  applyScope, defaultOwnFilter, dueDayLabel, fmtDuration, fmtSize, fromLocalInput, greetingOf, groupFollowups, groupPeopleByDept, groupTodosByType, homeRoleLabel, scopeOptions,
   isOwnSegment, lastProgressAt, meetingRoleLabel, precedingContextMap, speakerName, toLocalInput, topicBlocks, topicNo, type MmMeetingDetail,
 } from './meetingUi';
 
@@ -31,32 +31,10 @@ function detail(over: Partial<MmMeetingDetail> = {}, m: Partial<MmMeeting> = {})
   };
 }
 
-describe('首页待办分组', () => {
-  const list = [
-    todo('w1', 'task', 'week', 5), todo('u2', 'task', 'urgent', 9), todo('u1', 'project', 'urgent', 1),
-    todo('t1', 'meeting', 'today', 3), todo('t2', 'meeting', 'today', 2),
-  ];
-  it('计数按全部 / 会议 / 任务 / 项目，筛选不影响计数', () => {
-    const g = groupTodos(list, 'task');
-    expect(g.counts).toEqual({ all: 5, meeting: 2, task: 2, project: 1 });
-    expect(g.urgent.map((t) => t.id)).toEqual(['u2']);
-    expect(g.today).toEqual([]);
-    expect(g.week.map((t) => t.id)).toEqual(['w1']);
-  });
-  it('紧急 / 今天 / 本周分组，组内按时间先后', () => {
-    const g = groupTodos(list, 'all');
-    expect(g.urgent.map((t) => t.id)).toEqual(['u1', 'u2']);
-    expect(g.today.map((t) => t.id)).toEqual(['t2', 't1']);
-  });
-  it('空列表 / 非数组不炸', () => {
-    expect(groupTodos(undefined as unknown as MmTodo[], 'all').counts.all).toBe(0);
-  });
-});
-
 describe('首页身份胶囊', () => {
   const base = (over: Partial<MmHomeView>): MmHomeView => ({
     me: { person: { id: 'u1', name: '林晓', deptId: 'd1' }, isAdmin: true, canCreateProject: true }, greetingName: '林晓',
-    counts: { todos: 0, dueToday: 0, overdue: 0, unread: 0 }, todos: [], myTasksThisWeek: [], projects: [], recentMeetings: [], notices: [], projectBoards: [], ...over,
+    counts: { todos: 0, dueToday: 0, overdue: 0, unread: 0 }, todos: [], myTasksThisWeek: [], projects: [], recentMeetings: [], notices: [], followups: [], projectTree: [], ...over,
   });
   it('负责的项目优先显示项目负责人（原型 01 右上角）', () => {
     expect(homeRoleLabel(base({ projects: [{ id: 'p', name: 'A2', status: 'active', done: 0, total: 0, overdue: 0, ownerName: '林晓' }] }))).toBe('项目负责人');
@@ -186,21 +164,62 @@ describe('首页待办按类型拆开（groupTodosByType）', () => {
     todo('g', 'task', 'urgent', 7, 'arbitrate'), todo('h', 'meeting', 'week', 1, 'confirm_speech'),
   ];
   it('每种类型一组；有紧急的组在前、其余按流程先后；逾期的「更新进度」单独成「任务逾期」', () => {
-    const r = groupTodosByType(list, 'all');
-    expect(r.groups.map((g) => g.key)).toEqual(['arbitrate', 'overdue_task', 'assign_speaker', 'confirm_speech', 'review_objection', 'update_progress']);
-    expect(r.groups.map((g) => g.title)).toEqual(['待裁决', '任务逾期', '待指认', '发言确认', '异议复核', '更新进度']);
-    expect(r.groups.map((g) => g.urgent)).toEqual([true, true, false, false, false, false]);
-    expect(r.counts).toEqual({ all: 8, meeting: 4, task: 4, project: 0 });
+    const r = groupTodosByType(list);
+    expect(r.map((g) => g.key)).toEqual(['arbitrate', 'overdue_task', 'assign_speaker', 'confirm_speech', 'review_objection', 'update_progress']);
+    expect(r.map((g) => g.title)).toEqual(['待裁决', '任务逾期', '待指认', '发言确认', '异议复核', '更新进度']);
+    expect(r.map((g) => g.urgent)).toEqual([true, true, false, false, false, false]);
+    expect(r.reduce((n, g) => n + g.items.length, 0)).toBe(8);
   });
   it('组内：紧急 → 今天 → 本周，同级等得久的（at 小）在前', () => {
-    const r = groupTodosByType(list, 'all');
-    expect(r.groups.find((g) => g.key === 'confirm_speech')!.items.map((t) => t.id)).toEqual(['b', 'h', 'a']);
+    expect(groupTodosByType(list).find((g) => g.key === 'confirm_speech')!.items.map((t) => t.id)).toEqual(['b', 'h', 'a']);
   });
-  it('筛选先过滤再分组；计数不随筛选变', () => {
-    const r = groupTodosByType(list, 'task');
-    expect(r.groups.map((g) => g.key)).toEqual(['arbitrate', 'overdue_task', 'review_objection', 'update_progress']);
-    expect(r.counts.all).toBe(8);
-    expect(groupTodosByType(list, 'project').groups).toEqual([]);
-    expect(groupTodosByType(undefined as any, 'all').groups).toEqual([]);
+  it('空 / 非数组不炸', () => {
+    expect(groupTodosByType([])).toEqual([]);
+    expect(groupTodosByType(undefined)).toEqual([]);
+  });
+});
+
+describe('首页按项目、会议筛选（scopeOptions / applyScope）', () => {
+  const x = (projectId?: string, projectName?: string, meetingId?: string, meetingTitle?: string) => ({ projectId, projectName, meetingId, meetingTitle });
+  const items = [
+    x('p1', '数字化工厂', 'm1', '周例会'), x('p1', '数字化工厂', 'm1', '周例会'), x('p1', '数字化工厂', 'm2', '启动会'),
+    x('p2', 'A2', 'm3', '周例会'), x('p2', 'A2'), x(),
+  ];
+  it('项目：只列有事项的，带件数，按出现先后（事项已按紧急排好）；没项目的事项不算', () => {
+    expect(scopeOptions(items, '').projects).toEqual([{ id: 'p1', label: '数字化工厂', count: 3 }, { id: 'p2', label: 'A2', count: 2 }]);
+    expect(scopeOptions([...items].reverse(), '').projects.map((p) => p.id)).toEqual(['p2', 'p1']);
+  });
+  it('会议：没选项目时带项目名（同名会议分得清）；选了项目只列这个项目的、不带项目名', () => {
+    expect(scopeOptions(items, '').meetings).toEqual([
+      { id: 'm1', label: '周例会 · 数字化工厂', count: 2 }, { id: 'm2', label: '启动会 · 数字化工厂', count: 1 }, { id: 'm3', label: '周例会 · A2', count: 1 },
+    ]);
+    expect(scopeOptions(items, 'p1').meetings).toEqual([{ id: 'm1', label: '周例会', count: 2 }, { id: 'm2', label: '启动会', count: 1 }]);
+  });
+  it('同一个项目里两场同名会议：后面的编号', () => {
+    const same = [x('p1', 'P', 'a', '周会'), x('p1', 'P', 'b', '周会')];
+    expect(scopeOptions(same, 'p1').meetings.map((m) => m.label)).toEqual(['周会', '周会 (2)']);
+  });
+  it('applyScope：项目、会议各自过滤；选了会议时没有会议的事项不出', () => {
+    expect(applyScope(items, { projectId: '', meetingId: '' })).toHaveLength(6);
+    expect(applyScope(items, { projectId: 'p2', meetingId: '' })).toHaveLength(2);
+    expect(applyScope(items, { projectId: 'p2', meetingId: 'm3' })).toHaveLength(1);
+    expect(applyScope(items, { projectId: '', meetingId: 'm1' })).toHaveLength(2);
+    expect(applyScope(undefined, { projectId: 'p1', meetingId: '' })).toEqual([]);
+  });
+});
+
+describe('首页待跟进分组（groupFollowups）', () => {
+  const f = (id: string, type: MmFollowup['type'], urgency: MmFollowup['urgency'], since: number): MmFollowup => ({
+    id: `${type}:${id}`, type, title: id, subtitle: '', targets: [{ id: 'u', name: 'U' }], urgency, hint: '', since, link: { kind: 'task', id }, projectId: 'p', projectName: 'P',
+  });
+  it('有紧急的组在前，其余按流程（发言 → 方案 → 接收 → 驳回 → 逾期 → 进度）；组内紧急在前、等得久的在前', () => {
+    const r = groupFollowups([
+      f('a', 'task_progress', 'week', 5), f('b', 'accept_task', 'week', 9), f('c', 'accept_task', 'today', 20), f('d', 'speech_confirm', 'week', 1),
+      f('e', 'accept_task', 'week', 3), f('g', 'task_overdue', 'urgent', 2), f('h', 'plan_confirm', 'urgent', 8),
+    ]);
+    expect(r.map((g) => g.key)).toEqual(['plan_confirm', 'task_overdue', 'speech_confirm', 'accept_task', 'task_progress']);
+    expect(r.map((g) => g.title)).toEqual(['等确认方案', '任务逾期', '等确认发言', '等接收任务', '等更新进度']);
+    expect(r.find((g) => g.key === 'accept_task')!.items.map((x) => x.title)).toEqual(['c', 'e', 'b']);
+    expect(groupFollowups(undefined)).toEqual([]);
   });
 });
