@@ -1,12 +1,12 @@
 {
   "id": "workbench-creator-hub",
-  "version": "1.2.0",
-  "treeDigest": "7c8037790e3338ea1880bb124a0cd1b1ee323963588856a838f733e6f35ffdfc",
+  "version": "1.2.1",
+  "treeDigest": "f5617264968c97bebf0c186dd614dfe11a8695858b2bd10b7985638d87c8b2b2",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 10664,
-      "sha256": "8917f3d66d077489de2a9230b133520dbe14629d8cd2691e8ae43f6956321be1"
+      "size": 11146,
+      "sha256": "08c3e31a460453e34c2052a336fa4ec052fe6ec6cd2fba25f194e2925b209cdc"
     },
     {
       "path": "README.md",
@@ -34,12 +34,43 @@
       "sha256": "dfacd53e5043281aba14ec47fd8b59f80ae80af5f1f8c29161c87edaef1f46e9"
     },
     {
+      "path": "i18n/ar.json",
+      "size": 396722,
+      "sha256": "5b7937614d102e26b521aa749b3444cb929c2756d22af9077be6d1b31e8fc6e5"
+    },
+    {
+      "path": "i18n/en.json",
+      "size": 300706,
+      "sha256": "93a070479127e9ad4fb3f7724cccef4b808b9c58d661253fa2496e7bf93e8242"
+    },
+    {
+      "path": "i18n/ms.json",
+      "size": 315332,
+      "sha256": "87db6859c2cb91b882cae4ead4af48537bed47b2d3c5b6dd7fd3716e69caeff6"
+    },
+    {
+      "path": "i18n/vi.json",
+      "size": 349207,
+      "sha256": "ebc0799420c39d3af1ab78605fa38645d029078536669bd5ca12a0bab1e88dfd"
+    },
+    {
       "path": "solution.json",
-      "size": 3011,
-      "sha256": "1ca2f729fad50436cb0a273e8a172e976381f65ec17dd04292d9ff93bb818fb3"
+      "size": 3026,
+      "sha256": "7bb42782de11b9990e192d3a2197de6265d866893810c49307197f36cd5e994d"
     }
   ],
   "versions": [
+    {
+      "version": "1.2.1",
+      "ref": "workbench-creator-hub@1.2.1",
+      "treeDigest": "f5617264968c97bebf0c186dd614dfe11a8695858b2bd10b7985638d87c8b2b2",
+      "filesRef": "index/workbench-creator-hub/1.2.1.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.24",
+      "hostApi": 2,
+      "publishedAt": "2026-12-03"
+    },
     {
       "version": "1.2.0",
       "ref": "workbench-creator-hub@1.2.0",

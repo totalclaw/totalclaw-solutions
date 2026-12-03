@@ -12,6 +12,7 @@ import * as semver from '../packages/installer/src/semver.mjs';
 import { changelogSection } from './build-index.mjs';
 import { ID_RE, MAX_FILE_BYTES, REPO_ROOT, SOLUTIONS_DIR, listSolutionDirs, parseArgs, readJson, walkFiles } from './lib/common.mjs';
 import { loadRoleIds, validateLegion } from './lib/legion.mjs';
+import { validateSolutionI18n } from './lib/i18n-dir.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const errors = [];
@@ -161,6 +162,9 @@ for (const id of ids) {
 
   // CHANGELOG
   if (!changelogSection(dir, m.version || '0.0.0')) err(id, `CHANGELOG.md 缺少当前版本 ${m.version} 一节`);
+
+  // 方案自带词典（i18n/{en,ar,vi,ms}.json，规则与宿主装载时一致：tools/lib/solution-i18n.mjs）
+  for (const e of validateSolutionI18n(dir, m)) err(id, e);
 
   // 文件安全
   for (const f of walkFiles(dir)) {

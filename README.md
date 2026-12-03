@@ -19,6 +19,7 @@ solutions/<id>/          一个方案一个目录（kind=legion 的部门包清�
   src/                   源码（保持 qiye-app apps/desktop-shell/src 下的原相对路径）
   resources/             运行资源（模板 / 技能 / 演示素材）
   migrations/            数据迁移脚本
+  i18n/                  方案自带词典 {en,ar,vi,ms}.json（中文 key → 译文，宿主 2.0.27 起装载；旧宿主照常安装、不读）
 index.json               v2 目录摘要（生成物，客户端拉取）
 index/<id>.json          各方案逐文件 sha256 清单（生成物，安装时拉取）
 catalog.json             v1 目录（生成物，仅 runner/pipeline，兼容旧版 qiye-app 市场）
@@ -172,6 +173,10 @@ export default {
 4. 客户端：存量工作台下次启动时升级到新版本。新开发的方案（hostApi 1）可以热替换。
 
 共享代码（被宿主或多个方案使用的部分）属于宿主 SDK，留在 qiye-app，清单见 `apps/desktop-shell/solution-sdk.json`。修改这部分要随 App 发版。
+
+界面文字的译文放方案自己的 `i18n/{en,ar,vi,ms}.json`（不要写进 App 词典）：构建时自动加进发布范围，`npm run validate` 校验格式与四语一致；
+在 qiye-app 用 `node scripts/i18n-check-solution.mjs <id>` 核对源码用到的 key 是否齐全。宿主合并时 App 已有的 key 以 App 为准。
+规则详见 qiye-app `docs/solution-package-protocol.md` 第 8 节。
 
 ## 当前阶段说明
 

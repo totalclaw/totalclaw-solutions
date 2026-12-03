@@ -9,7 +9,7 @@
     "多平台运营",
     "账号矩阵"
   ],
-  "version": "1.2.0",
+  "version": "1.2.1",
   "kind": "workbench",
   "category": "全媒体运营",
   "icon": "icon-solutions",
@@ -75,7 +75,8 @@
       "README.md",
       "CHANGELOG.md",
       "dist/",
-      "migrations/"
+      "migrations/",
+      "i18n/"
     ]
   }
 }
