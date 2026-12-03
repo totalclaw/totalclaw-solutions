@@ -1,24 +1,25 @@
 <template>
   <div class="mm-projects" data-test="mm-projects-tab">
+    <!-- 顶栏（2026-12-02）：去掉「项目」标题；搜索对齐左侧项目列表，状态筛选对齐右侧详情 -->
     <header class="mm-pagehead">
-      <h2>{{ $t('项目') }}</h2>
-      <p>{{ $t('汇总查看项目下的会议、任务和报告') }}</p>
-      <span class="grow"></span>
-      <button v-if="mmBoot?.me.canCreateProject" type="button" class="ss-btn" data-test="mm-project-new" @click="createOpen = true"><i class="ri-add-line"></i>{{ $t('新建项目') }}</button>
-    </header>
-    <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
-
-    <div class="mm-projects__grid">
-      <aside class="mm-plist">
-        <label class="mm-search">
-          <i class="ri-search-line" aria-hidden="true"></i>
-          <input v-model="q" type="search" :placeholder="$t('搜索项目')" :aria-label="$t('搜索项目')" data-test="mm-projects-search" />
-        </label>
+      <label class="mm-search">
+        <i class="ri-search-line" aria-hidden="true"></i>
+        <input v-model="q" type="search" :placeholder="$t('搜索项目')" :aria-label="$t('搜索项目')" data-test="mm-projects-search" />
+      </label>
+      <div class="mm-pagehead__right">
         <div class="mm-plist__filters" role="tablist" :aria-label="$t('项目状态')">
           <button v-for="s in STATUSES" :key="s" type="button" role="tab" :aria-selected="status === s" :class="{ on: status === s }" :data-test="`mm-projects-filter-${s}`" @click="status = s">
             {{ PROJECT_STATUS_LABEL[s] }} <em>{{ counts[s] }}</em>
           </button>
         </div>
+        <span class="grow"></span>
+        <button v-if="mmBoot?.me.canCreateProject" type="button" class="ss-btn" data-test="mm-project-new" @click="createOpen = true"><i class="ri-add-line"></i>{{ $t('新建项目') }}</button>
+      </div>
+    </header>
+    <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
+
+    <div class="mm-projects__grid">
+      <aside class="mm-plist">
         <p v-if="loading && !cards.length" class="mm-plist__empty">{{ $t('加载中…') }}</p>
         <p v-else-if="!shown.length" class="mm-plist__empty">{{ q ? $t('没有匹配的项目') : EMPTY[status] }}</p>
         <button
@@ -59,7 +60,8 @@
 
 <script setup lang="ts">
 /**
- * 项目页签（原型 04-项目.png）：左列项目列表（搜索、进行中 / 结项中 / 已归档 筛选与计数、卡片），右侧项目详情。
+ * 项目页签（原型 04-项目.png）：顶栏 搜索（左列上方）+ 进行中 / 结项中 / 已归档 筛选与计数 + 新建项目（右侧上方）；
+ * 左列项目卡片，右侧项目详情。
  * 首页待办 / 通知点进来：mmNav.link = { kind:'project' | 'project_summary' | 'report', id } → 打开对应项目与页签。
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -239,9 +241,9 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .mm-projects { display: grid; gap: 16px; }
-.mm-pagehead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.mm-pagehead h2 { margin: 0; font-size: 22px; font-weight: 700; }
-.mm-pagehead p { margin: 0; color: var(--color-text-secondary); font-size: 13px; }
+/* 顶栏和下面两栏同一套列宽：搜索在项目列表正上方，状态筛选 + 新建项目在详情正上方 */
+.mm-pagehead { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 20px; align-items: center; }
+.mm-pagehead__right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
 .mm-pagehead .grow { flex: 1; }
 .mm-projects__grid { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
 .mm-plist { display: grid; gap: 12px; align-content: start; position: sticky; top: 0; }
@@ -274,7 +276,7 @@ onBeforeUnmount(() => {
 .mm-projects__none > i { font-size: 36px; color: var(--color-text-muted); }
 .mm-projects__none p { margin: 0; }
 @media (max-width: 1000px) {
-  .mm-projects__grid { grid-template-columns: 1fr; }
+  .mm-projects__grid, .mm-pagehead { grid-template-columns: 1fr; }
   .mm-plist { position: static; }
 }
 </style>

@@ -25,13 +25,31 @@
         </div>
       </div>
 
-      <p class="mm-dt__info">
-        <span>{{ d.projectName }}</span>
-        <span>{{ fmtMs(m.time) }}</span>
-        <span>{{ $t('主持人 {name}', { name: nameOf(m.hostId) }) }}</span>
-        <span>{{ sourceText }}</span>
-        <span v-if="m.durationSec">{{ fmtDuration(m.durationSec) }}</span>
-      </p>
+      <div class="mm-dt__inforow">
+        <p class="mm-dt__info">
+          <span>{{ d.projectName }}</span>
+          <span>{{ fmtMs(m.time) }}</span>
+          <span>{{ $t('主持人 {name}', { name: nameOf(m.hostId) }) }}</span>
+          <span>{{ sourceText }}</span>
+          <span v-if="m.durationSec">{{ fmtDuration(m.durationSec) }}</span>
+        </p>
+        <!-- 参会人（2026-12-02 从右栏挪到基本信息这一行）：主持人排第一、带圈；多了收成「+N」 -->
+        <div class="mm-dt__people" data-test="mm-meeting-attendees">
+          <span class="mm-dt__plabel">{{ $t('参会人 {n}', { n: m.attendeeIds.length }) }}<small v-if="confirmHint"> · {{ confirmHint }}</small></span>
+          <span class="mm-avatars" role="list" :aria-label="$t('参会人')">
+            <span
+              v-for="pid in shownAttendees"
+              :key="pid"
+              role="listitem"
+              class="mm-av sm"
+              :class="{ host: pid === m.hostId }"
+              :style="{ background: avatarOf(nameOf(pid)).color }"
+              :title="pid === m.hostId ? $t('{name}（主持人）', { name: nameOf(pid) }) : nameOf(pid)"
+            >{{ avatarOf(nameOf(pid)).text }}</span>
+            <span v-if="moreAttendees.length" role="listitem" class="mm-av sm more" :title="moreAttendees.map((x) => nameOf(x)).join(i18nT('、'))" data-test="mm-meeting-attendees-more">+{{ moreAttendees.length }}</span>
+          </span>
+        </div>
+      </div>
       <p v-if="d.projectStatus !== 'active'" class="ss-note warn">
         <i class="ri-lock-line"></i>{{ d.projectStatus === 'archived' ? $t('项目已归档，会议只读') : $t('项目结项中，会议只读') }}
       </p>
@@ -56,11 +74,13 @@
           ><i v-if="busy === a.key" class="ri-loader-4-line spin"></i>{{ a.label }}</button>
         </div>
       </div>
+      <!-- 指认 / 更正发言人：从提示条右侧按钮打开的弹窗（不再内嵌在纪要内容里） -->
+      <SpeakerAssignDialog v-if="speakersOpen" :detail="d" @changed="onChildChanged" @close="speakersOpen = false" />
       <p v-if="restoredNote" class="ss-note warn" data-test="mm-reprocess-restored"><i class="ri-history-line"></i>{{ restoredNote }}</p>
       <p v-if="disputeNote" class="ss-note warn" data-test="mm-dispute-note"><i class="ri-user-unfollow-line"></i>{{ disputeNote }}</p>
       <p v-if="proxyNote" class="ss-note warn" data-test="mm-proxy-note">
         <i class="ri-user-shared-2-line"></i><span>{{ proxyNote }}</span>
-        <button v-if="tab !== 'confirm'" type="button" class="ss-link" @click="tab = 'confirm'">{{ $t('去处理') }}</button>
+        <button v-if="tab !== 'confirm'" type="button" class="ss-link" @click="pickTab('confirm')">{{ $t('去处理') }}</button>
       </p>
       <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
 
@@ -74,7 +94,7 @@
           :class="{ on: tab === t.key }"
           :aria-selected="tab === t.key"
           :data-test="`mm-dtab-${t.key}`"
-          @click="tab = t.key"
+          @click="pickTab(t.key)"
         >{{ t.title }}<span v-if="t.extra" class="mm-dt__extra">{{ t.extra }}</span></button>
       </nav>
 
@@ -92,12 +112,17 @@
               @log="tab = 'files'"
               @wait="waitFrom = Date.now()"
             />
-            <SpeakerAssignPanel v-if="m.status === 'pending_assign' || (d.my.isHost && (m.status === 'pending_confirm' || m.status === 'pending_review'))" :key="`sa-${m.status}`" :detail="d" @changed="onChildChanged" />
-            <MinutesPanel v-if="m.segments.length || !['pending_upload', 'processing', 'failed'].includes(m.status)" :detail="d" :anchor="anchor" :anchor-seq="anchorSeq" @changed="onChildChanged" />
+            <!-- 纪要内容 = 决议 + 摘要 + 议题（2026-12-02 决议、摘要从右栏挪进来） -->
+            <template v-if="m.segments.length || !['pending_upload', 'processing', 'failed'].includes(m.status)">
+              <MinutesDraftSide :detail="d" wide @changed="onChildChanged" />
+              <MinutesPanel view="topics" :detail="d" @changed="onChildChanged" />
+            </template>
           </template>
 
           <!-- 发言确认 -->
           <template v-else-if="tab === 'confirm'">
+            <!-- 发言确认 = 确认进度 + 发言（我的 / 全部、对照转写原文、按发言导出录音）——2026-12-02 合并了原「转写原文」页签 -->
+            <div class="mm-dt__sub"><b>{{ $t('确认进度') }}</b><span v-if="confirmHint" class="ss-muted">{{ confirmHint }}</span></div>
             <p v-if="!m.confirmations.length" class="mm-dt__empty">{{ $t('转写和发言人识别完成后，这里显示每位发言人的确认状态') }}</p>
             <div v-else class="ss-table-wrap">
               <table class="ss-table" data-test="mm-confirm-table">
@@ -128,13 +153,10 @@
                 </tbody>
               </table>
             </div>
-            <small class="ss-muted">{{ $t('超过 {h} 小时未确认，系统自动催办（只提醒，不改状态）；全员确认后自动进入主持人终审。', { h: timeoutHours }) }}</small>
-          </template>
-
-          <!-- 转写原文 -->
-          <template v-else-if="tab === 'transcript'">
-            <!-- 2.0.13：每段可导出这段录音；勾选多段（可按发言人全选）合成一个文件导出，可带同名文字稿 -->
-            <TranscriptClips :d="d" :has-audio="hasAudio" :exporting-all="busy === 'exportAudio'" @export-audio="exportAudio()" />
+            <small v-if="m.confirmations.length" class="ss-muted">{{ $t('超过 {h} 小时未确认，系统自动催办（只提醒，不改状态）；全员确认后自动进入主持人终审。', { h: timeoutHours }) }}</small>
+            <div class="mm-dt__sub mm-dt__sub--gap"><b>{{ $t('发言') }}</b></div>
+            <p v-if="!m.segments.length" class="mm-dt__empty">{{ $t('还没有转写内容') }}</p>
+            <MinutesPanel v-else view="speeches" :detail="d" :anchor="anchor" :anchor-seq="anchorSeq" @changed="onChildChanged" />
           </template>
 
           <!-- 文件与处理记录 -->
@@ -207,23 +229,6 @@
           </template>
         </div>
 
-        <!-- 右侧栏：决议事项 + 参会人 -->
-        <aside class="mm-dt__side">
-          <MinutesDraftSide :detail="d" @changed="onChildChanged" />
-          <section class="mm-side">
-            <h5>{{ $t('参会人') }} <span>{{ m.attendeeIds.length }}</span><small v-if="confirmHint"> · {{ confirmHint }}</small></h5>
-            <div class="mm-avatars">
-              <span
-                v-for="pid in m.attendeeIds"
-                :key="pid"
-                class="mm-av"
-                :class="{ host: pid === m.hostId }"
-                :style="{ background: avatarOf(nameOf(pid)).color }"
-                :title="pid === m.hostId ? $t('{name}（主持人）', { name: nameOf(pid) }) : nameOf(pid)"
-              >{{ avatarOf(nameOf(pid)).text }}</span>
-            </div>
-          </section>
-        </aside>
       </div>
     </template>
   </section>
@@ -233,7 +238,8 @@
 /**
  * 会议智能管理 · 会议详情（原型 02-会议.png 右侧）。
  * 顶部 sticky：标题、状态、「上传—处理—发言确认—终审—定稿—方案—已派发」进度；基本信息行；当前环节的操作横幅。
- * 页签：纪要内容 / 发言确认 x/y / 转写原文 / 文件与处理记录 / 执行方案 / 关联任务；右侧：AI 识别的决议事项、参会人。
+ * 基本信息行带参会人头像。页签（2026-12-02 重排）：纪要内容（决议 + 摘要 + 议题）/ 发言确认 x/y（确认进度 + 我的 / 全部发言 +
+ * 对照转写原文 + 按发言导出录音，原「转写原文」并进来）/ 文件与处理记录 / 执行方案 / 关联任务。
  * 按钮按 meeting.get 返回的 my 和状态显示，越权由主进程再拦一次。
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -250,14 +256,13 @@ import {
   speakerPersonId, type MmMeetingDetail, type MmTone,
 } from './meetingUi';
 import UploadPanel from './UploadPanel.vue';
-import SpeakerAssignPanel from './SpeakerAssignPanel.vue';
+import SpeakerAssignDialog from './SpeakerAssignDialog.vue';
 import MinutesDraftSide from './MinutesDraftSide.vue';
 import MinutesPanel from './MinutesPanel.vue';
 import PlanPanel from './PlanPanel.vue';
-import TranscriptClips from './TranscriptClips.vue';
 
-type TabKey = 'minutes' | 'confirm' | 'transcript' | 'files' | 'plan' | 'tasks';
-type ActionKey = 'pick' | 'retry' | 'confirm' | 'approve' | 'generate' | 'none' | 'goPlan' | 'goTasks' | 'goMinutes' | 'goConfirm' | 'reprocess' | 'exportAudio' | 'cancel' | 'proxy';
+type TabKey = 'minutes' | 'confirm' | 'files' | 'plan' | 'tasks';
+type ActionKey = 'pick' | 'retry' | 'confirm' | 'approve' | 'generate' | 'none' | 'goPlan' | 'goTasks' | 'openSpeakers' | 'goConfirm' | 'reprocess' | 'exportAudio' | 'cancel' | 'proxy';
 
 const props = defineProps<{ meetingId: string; focus?: { tab?: string; anchor?: string; seq: number } | null }>();
 const emit = defineEmits<{ (e: 'changed'): void; (e: 'role', label: string): void }>();
@@ -296,6 +301,14 @@ const sourceText = computed(() => {
   const kinds = [...new Set(m.value.files.map((f) => f.kind))].map((k) => FILE_KIND_LABEL[k]).join(' / ');
   return kinds ? `${MEETING_SOURCE_LABEL[m.value.source]} ${kinds}` : MEETING_SOURCE_LABEL[m.value.source];
 });
+/** 参会人头像最多摆 12 个（主持人排第一），其余收成「+N」 */
+const MAX_ATTENDEES = 12;
+const orderedAttendees = computed(() => {
+  const ids = m.value.attendeeIds;
+  return [...ids.filter((x) => x === m.value.hostId), ...ids.filter((x) => x !== m.value.hostId)];
+});
+const shownAttendees = computed(() => (orderedAttendees.value.length > MAX_ATTENDEES ? orderedAttendees.value.slice(0, MAX_ATTENDEES - 1) : orderedAttendees.value));
+const moreAttendees = computed(() => orderedAttendees.value.slice(shownAttendees.value.length));
 const confirmHint = computed(() => {
   const c = d.value?.confirm;
   if (!c?.total) return '';
@@ -315,7 +328,7 @@ const disputeNote = computed(() => {
   const dt = d.value;
   const n = dt?.disputes || 0;
   if (!n || !dt) return '';
-  if (dt.my.isHost) return i18nT('有 {n} 段被发言人标为「不是我」（纪要里标黄的段）：改发言人，或核实后点「确认就是本人」；处理完才能终审', { n });
+  if (dt.my.isHost) return i18nT('有 {n} 段被发言人标为「不是我」（标黄的段）：改发言人，或核实后点「确认就是本人」；处理完才能终审', { n });
   return i18nT('有 {n} 段被发言人标为「不是我」，等主持人处理', { n });
 });
 /** 上次重新转写没成功（失败 / 取消 / 应用退出），已经恢复成原来的结果 */
@@ -341,7 +354,6 @@ const tabs = computed(() => {
   const list: Array<{ key: TabKey; title: string; extra?: string }> = [
     { key: 'minutes', title: i18nT('纪要内容') },
     { key: 'confirm', title: i18nT('发言确认'), extra: c?.total ? `${c.done}/${c.total}` : '' },
-    { key: 'transcript', title: i18nT('转写原文') },
     { key: 'files', title: i18nT('文件与处理记录') },
   ];
   if (m.value.plan || (['pending_owner', 'plan_confirm', 'dispatched'] as MmMeetingStatus[]).includes(m.value.status)) list.push({ key: 'plan', title: i18nT('执行方案') });
@@ -351,7 +363,25 @@ const tabs = computed(() => {
 watch(tabs, (list) => { if (list.length && !list.some((t) => t.key === tab.value)) tab.value = 'minutes'; });
 
 interface Banner { tone: MmTone; icon: string; title: string; desc?: string; actions: Array<{ key: ActionKey; label: string; kind: 'primary' | 'soft' | 'plain' }> }
+
+/** 指认 / 更正发言人弹窗（提示条右侧按钮打开） */
+const speakersOpen = ref(false);
+/** 主持人在发言确认 / 终审时可以「更正发言人」（声纹认错了整组改） */
+const canCorrectSpeakers = computed(() => !!d.value && d.value.my.isHost && d.value.projectStatus === 'active'
+  && (d.value.meeting.status === 'pending_confirm' || d.value.meeting.status === 'pending_review'));
+/** 指认完进了下一环节、或已经过了能改发言人的环节：弹窗自动关 */
+watch(() => d.value?.meeting.status, (now, before) => {
+  if (!speakersOpen.value || !before || now === before) return;
+  if (before === 'pending_assign' || !(now === 'pending_confirm' || now === 'pending_review')) speakersOpen.value = false;
+});
+watch(() => props.meetingId, () => { speakersOpen.value = false; });
+
 const banner = computed<Banner | null>(() => {
+  const b = stageBanner.value;
+  if (!b || !canCorrectSpeakers.value) return b;
+  return { ...b, actions: [...b.actions, { key: 'openSpeakers', label: i18nT('更正发言人'), kind: 'plain' }] };
+});
+const stageBanner = computed<Banner | null>(() => {
   const dt = d.value;
   if (!dt) return null;
   const mt = dt.meeting;
@@ -380,7 +410,7 @@ const banner = computed<Banner | null>(() => {
     case 'pending_assign': {
       const n = mt.speakers.filter((s) => !s.personId && !s.kind).length;
       return my.isHost
-        ? { tone: 'warn', icon: 'ri-user-search-line', title: i18nT('有 {n} 位发言人没认出来，请先指认', { n }), desc: i18nT('试听片段后从参会人里选人；客户、嘉宾标「外部人员」，杂音标「无效」；全部指认完自动进入发言确认'), actions: tab.value === 'minutes' ? [] : act('goMinutes', i18nT('去指认')) }
+        ? { tone: 'warn', icon: 'ri-user-search-line', title: i18nT('有 {n} 位发言人没认出来，请先指认', { n }), desc: i18nT('试听片段后从参会人里选人；客户、嘉宾标「外部人员」，杂音标「无效」；全部指认完自动进入发言确认'), actions: act('openSpeakers', i18nT('指认发言人')) }
         : wait(i18nT('等待主持人 {name} 指认发言人', { name: host }));
     }
     case 'pending_confirm': {
@@ -388,7 +418,7 @@ const banner = computed<Banner | null>(() => {
       if (myConf.value?.status === 'pending') {
         const mine = mt.segments.filter((s) => my.myLabels.includes(s.speakerLabel) || speakerPersonId(mt, s.speakerLabel) === meId.value).length;
         const returned = myConf.value.returnedAt ? i18nT('主持人退回了你的发言：{note}。改完后重新确认。', { note: myConf.value.returnNote || i18nT('（没有写原因）') }) : '';
-        return { tone: returned ? 'warn' : 'brand', icon: 'ri-chat-check-line', title: i18nT('请核对你的 {n} 段发言', { n: mine }), desc: returned || i18nT('有误的直接在纪要里修改；没问题就点「确认我的发言」'), actions: act('confirm', i18nT('确认我的发言')) };
+        return { tone: returned ? 'warn' : 'brand', icon: 'ri-chat-check-line', title: i18nT('请核对你的 {n} 段发言', { n: mine }), desc: returned || i18nT('在「发言确认」里核对，有误直接修改；没问题就点「确认我的发言」'), actions: act('confirm', i18nT('确认我的发言')) };
       }
       if (myConf.value?.status === 'confirmed') return { tone: 'ok', icon: 'ri-check-double-line', title: i18nT('你已确认本人发言'), desc: i18nT('其他发言人确认中（{a}/{b}），全部确认后进入主持人终审', { a: c.done, b: c.total }), actions: [] };
       return { tone: 'brand', icon: 'ri-chat-check-line', title: i18nT('发言人确认中 {a}/{b}', { a: c.done, b: c.total }), desc: my.isHost ? i18nT('全部确认后自动进入你的终审；超时未确认的系统自动催办') : i18nT('全部确认后进入主持人终审'), actions: tab.value === 'confirm' ? [] : [{ key: 'goConfirm', label: i18nT('查看确认进度'), kind: 'soft' }] };
@@ -463,8 +493,8 @@ async function exportAudio(fileId?: string): Promise<void> {
 async function runAction(key: ActionKey): Promise<void> {
   if (key === 'goPlan') { tab.value = 'plan'; return; }
   if (key === 'goTasks') { tab.value = 'tasks'; return; }
-  if (key === 'goMinutes') { tab.value = 'minutes'; return; }
-  if (key === 'goConfirm') { tab.value = 'confirm'; return; }
+  if (key === 'openSpeakers') { speakersOpen.value = true; return; }
+  if (key === 'goConfirm') { pickTab('confirm'); return; }
   if (!d.value || busy.value) return;
   const id = d.value.meeting.id;
   const rev = d.value.my.confirmRev;
@@ -541,17 +571,40 @@ async function proxy(personId: string, mode: 'confirm' | 'skip'): Promise<void> 
   }
 }
 
+// 打开时是否已指定 / 手动选过页签（见下方「打开会议时落在哪个页签」）。要在下面 immediate 的 focus 监听之前声明，
+// 否则带着 focus 打开时监听立刻执行、写它会撞上 let 的暂时性死区直接抛错。
+let tabPicked = false;
+let autoTabDone = false;
+
 // 首页 / 通知点进来：定位到页签或段落
 watch(() => props.focus?.seq, () => {
   const f = props.focus;
   if (!f) return;
-  const keys: TabKey[] = ['minutes', 'confirm', 'transcript', 'files', 'plan', 'tasks'];
-  if (f.tab && keys.includes(f.tab as TabKey)) tab.value = f.tab as TabKey;
-  if (f.anchor) {
-    if (keys.includes(f.anchor as TabKey)) tab.value = f.anchor as TabKey;
-    else { tab.value = 'minutes'; anchor.value = f.anchor; anchorSeq.value = f.seq; }
-  }
+  const keys: TabKey[] = ['minutes', 'confirm', 'files', 'plan', 'tasks'];
+  // 老链接里的「转写原文」已并进「发言确认」
+  const asTab = (k: string | undefined): TabKey | null => (k === 'transcript' ? 'confirm' : k && keys.includes(k as TabKey) ? (k as TabKey) : null);
+  const t = asTab(f.tab) ?? asTab(f.anchor);
+  if (t) { tab.value = t; tabPicked = true; }
+  // 定位到某段发言（「这段不是我」等通知）：发言都在「发言确认」里核对
+  if (f.anchor && !asTab(f.anchor)) { tab.value = 'confirm'; tabPicked = true; anchor.value = f.anchor; anchorSeq.value = f.seq; }
 }, { immediate: true });
+
+/**
+ * 打开会议时落在哪个页签（只在第一次拿到数据时定一次，之后状态变了也不把人拽走）：
+ * 还没确认本人发言的发言人直接进「发言确认」（默认只看自己的发言），其余进「纪要内容」。
+ * 通知 / 首页点进来指定了页签、或已经手动切过页签的不动。
+ */
+watch(d, (v) => {
+  if (!v || autoTabDone) return;
+  autoTabDone = true;
+  if (tabPicked) return;
+  tab.value = v.meeting.status === 'pending_confirm' && myConf.value?.status === 'pending' ? 'confirm' : 'minutes';
+});
+watch(() => props.meetingId, () => { autoTabDone = false; tabPicked = false; });
+function pickTab(k: TabKey): void {
+  tab.value = k;
+  tabPicked = true;
+}
 
 watch(() => meetingRoleLabel(d.value, meId.value), (r) => { if (r) emit('role', r); }, { immediate: true });
 
@@ -608,7 +661,11 @@ defineExpose({ refresh });
 .mm-dt__procbar i { display: block; height: 100%; background: var(--color-brand); transition: width .3s; }
 .mm-dt__procline small { color: var(--color-brand); font-size: var(--font-size-sm); white-space: nowrap; }
 
-.mm-dt__info { margin: -6px 0 0; display: flex; flex-wrap: wrap; gap: 4px 0; color: var(--color-text-secondary); font-size: var(--font-size-md); }
+.mm-dt__inforow { margin: -6px 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 24px; min-height: 30px; }
+.mm-dt__info { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 0; color: var(--color-text-secondary); font-size: var(--font-size-md); }
+.mm-dt__people { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.mm-dt__plabel { color: var(--color-text-secondary); font-size: var(--font-size-md); white-space: nowrap; }
+.mm-dt__plabel small { font-size: var(--font-size-sm); }
 .mm-dt__info span + span::before { content: '·'; margin: 0 8px; }
 
 .mm-banner { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border-radius: var(--radius-5); border: 1px solid color-mix(in srgb, var(--color-brand) 30%, var(--color-border)); background: color-mix(in srgb, var(--color-brand) 6%, var(--color-bg-card)); flex-wrap: wrap; }
@@ -641,12 +698,11 @@ defineExpose({ refresh });
 .mm-dt__tabs button:hover { color: var(--color-brand); }
 .mm-dt__extra { padding: 0 6px; border-radius: var(--radius-3); background: var(--color-bg-hover); color: var(--color-text-secondary); font-size: var(--font-size-sm); font-weight: 600; }
 
-.mm-dt__grid { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; align-items: start; }
-/* 按详情区自身宽度收成单栏（窗口里还有左侧会议列表，看视口宽度不准） */
-@container (max-width: 720px) { .mm-dt__grid > * { grid-column: 1 / -1; } }
+.mm-dt__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
 .mm-dt__main { display: grid; gap: 12px; min-width: 0; align-content: start; }
 .mm-dt__empty { margin: 0; padding: 12px 14px; border-radius: var(--radius-4); background: var(--color-bg-hover); color: var(--color-text-secondary); font-size: 12.5px; }
 .mm-dt__sub { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: var(--font-size-md); }
+.mm-dt__sub--gap { margin-top: 10px; }
 .mm-dt__note { display: block; margin-top: 2px; color: var(--color-danger); font-size: 11px; white-space: normal; }
 .mm-dt__left { margin-inline-start: 6px; }
 .mm-dt__proxy { display: inline-flex; gap: 10px; margin-inline-start: 8px; }
@@ -655,10 +711,8 @@ defineExpose({ refresh });
 .mm-av { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--color-on-accent); font-size: var(--font-size-md); font-weight: 700; flex: 0 0 auto; }
 .mm-av.sm { width: 24px; height: 24px; font-size: 11.5px; }
 
-.mm-raw, .mm-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--font-size-md); line-height: 1.6; }
-.mm-raw li { display: grid; grid-template-columns: 64px auto minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 4px 0; border-bottom: 1px dashed var(--color-border); }
-.mm-raw time, .mm-log time { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); }
-.mm-raw b { white-space: nowrap; }
+.mm-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--font-size-md); line-height: 1.6; }
+.mm-log time { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); }
 .mm-log { font-size: 12.5px; }
 .mm-log li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px; }
 .mm-log li span { overflow-wrap: anywhere; }
@@ -673,13 +727,10 @@ defineExpose({ refresh });
 .mm-tasks__bar i.bad { background: var(--color-danger); }
 .mm-tasks__pct { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; min-width: 34px; }
 
-.mm-dt__side { display: grid; gap: 14px; align-content: start; }
-.mm-side { display: grid; gap: 10px; padding: 16px 18px; border: 1px solid var(--color-border); border-radius: var(--radius-5); background: var(--color-bg-card); }
-.mm-side h5 { margin: 0; font-size: 15px; font-weight: 800; }
-.mm-side h5 span, .mm-side h5 small { color: var(--color-text-secondary); font-weight: 500; font-size: var(--font-size-sm); }
-.mm-avatars { display: flex; flex-wrap: wrap; padding-inline-start: 6px; }
-.mm-avatars .mm-av { margin-inline-start: -6px; border: 2px solid var(--color-bg-card); }
-.mm-avatars .mm-av.host { box-shadow: 0 0 0 2px var(--color-brand); }
+.mm-avatars { display: inline-flex; align-items: center; padding-inline-start: 6px; }
+.mm-avatars .mm-av { margin-inline-start: -6px; border: 2px solid var(--color-bg-card); cursor: default; }
+.mm-avatars .mm-av.host { box-shadow: 0 0 0 2px var(--color-brand); position: relative; z-index: 1; }
+.mm-avatars .mm-av.more { background: var(--color-bg-hover); color: var(--color-text-secondary); font-size: 11px; }
 .spin { animation: mm-spin 1s linear infinite; }
 @keyframes mm-spin { to { transform: rotate(360deg); } }
 </style>

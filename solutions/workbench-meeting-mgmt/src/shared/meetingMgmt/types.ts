@@ -639,6 +639,8 @@ export interface MmTaskView extends MmTask {
   deptName: string;
   assigneeName: string;
   ownerName: string;
+  /** 每位任务负责人（= 派发人）的 id 和名字，任务页按派发人筛选用；老版本主进程不带 */
+  owners?: Array<{ id: string; name: string }>;
 }
 
 /** people.list 的返回（不含已离职） */

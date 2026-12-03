@@ -7,14 +7,15 @@
 
     <p v-if="!isAdmin" class="ss-empty" data-test="mm-settings-denied">{{ $t('只有管理员可以查看和修改系统设置。如需调整，请联系管理员。') }}</p>
 
-    <div v-else class="mm-settings__grid">
+    <!-- 左侧标题和菜单一直留在原处：两栏各自滚动、外层不滚（usePaneFit；窄窗口单列时照旧整体滚） -->
+    <div v-else ref="gridEl" class="mm-settings__grid" :style="paneStyle" data-test="mm-settings-grid">
       <nav class="mm-smenu" :aria-label="$t('设置项')">
         <button v-for="m in MENU" :key="m.key" type="button" :class="{ on: active === m.key }" :aria-current="active === m.key ? 'page' : undefined" :data-test="`mm-settings-menu-${m.key}`" @click="active = m.key">
           <strong>{{ m.title }}</strong><small>{{ m.sub }}</small>
         </button>
       </nav>
 
-      <section class="mm-settings__panel">
+      <section ref="panelEl" class="mm-settings__panel" data-test="mm-settings-panel">
         <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
         <p v-if="!settings && !error" class="ss-muted">{{ $t('加载中…') }}</p>
         <template v-else-if="settings">
@@ -49,6 +50,7 @@ import SettingsParams from './SettingsParams.vue';
 import SettingsMobile from './SettingsMobile.vue';
 import SettingsDemo from './SettingsDemo.vue';
 import { errorMessage, mm, mmBoot, mmSettingsSection, onMmEvent, refreshBoot } from './shared';
+import { usePaneFit } from './usePaneFit';
 import '../service-settlement/styles.css';
 
 type MenuKey = 'voiceprint' | 'org' | 'roles' | 'ai' | 'wecom' | 'params' | 'mobile' | 'demo';
@@ -64,6 +66,13 @@ const MENU: Array<{ key: MenuKey; title: string; sub: string }> = [
 ];
 
 const active = ref<MenuKey>('voiceprint');
+
+// 左侧标题和菜单一直留在原处：只有右侧面板在自己的区域里滚（窄窗口单列时照旧整体滚）
+const gridEl = ref<HTMLElement | null>(null);
+const panelEl = ref<HTMLElement | null>(null);
+const { paneStyle } = usePaneFit(gridEl);
+// 换了设置项，右侧回到顶部（不停在上一项滚到的位置）
+watch(active, () => { if (panelEl.value) panelEl.value.scrollTop = 0; });
 // 别处点进来指定了分区（首页「推送失败」→ 消息推送）
 watch(mmSettingsSection, (v) => {
   if (v && MENU.some((m) => m.key === v)) active.value = v as MenuKey;
@@ -134,7 +143,10 @@ onBeforeUnmount(() => {
 .mm-pagehead h2 { margin: 0; font-size: 22px; font-weight: 700; }
 .mm-pagehead p { margin: 0; color: var(--color-text-secondary); font-size: 13px; }
 .mm-settings__grid { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 20px; align-items: start; }
-.mm-smenu { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-6); background: var(--color-bg-card); position: sticky; top: 0; }
+.mm-smenu { display: grid; gap: 4px; align-content: start; padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-6); background: var(--color-bg-card); }
+/* 两栏各自滚动（高度由 usePaneFit 算好放在 --mm-pane-h）：外层不滚，左侧菜单一直在原处 */
+.mm-settings__grid > .mm-smenu,
+.mm-settings__grid > .mm-settings__panel { max-height: var(--mm-pane-h, none); overflow-y: auto; overscroll-behavior: contain; }
 .mm-smenu button { display: grid; gap: 3px; padding: 11px 14px; border: none; border-radius: var(--radius-4); background: transparent; text-align: left; cursor: pointer; font: inherit; color: var(--color-text-primary); }
 .mm-smenu button:hover { background: var(--color-bg-hover); }
 .mm-smenu button.on { background: var(--color-brand-subtle); }
@@ -145,6 +157,8 @@ onBeforeUnmount(() => {
 .mm-settings__panel { min-width: 0; padding: 22px 26px 26px; border: 1px solid var(--color-border); border-radius: var(--radius-6); background: var(--color-bg-card); display: grid; gap: 16px; align-content: start; min-height: 420px; }
 @media (max-width: 900px) {
   .mm-settings__grid { grid-template-columns: 1fr; }
-  .mm-smenu { position: static; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .mm-smenu { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .mm-settings__grid > .mm-smenu,
+  .mm-settings__grid > .mm-settings__panel { max-height: none; overflow-y: visible; }
 }
 </style>

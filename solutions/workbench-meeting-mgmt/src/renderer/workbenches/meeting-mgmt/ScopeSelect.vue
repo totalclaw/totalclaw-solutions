@@ -4,7 +4,7 @@
       <span>{{ $t('项目：') }}</span>
       <select :value="modelValue.projectId" :data-test="`${testId}-project`" @change="setProject(($event.target as HTMLSelectElement).value)">
         <option value="">{{ $t('全部') }}</option>
-        <option v-for="o in options.projects" :key="o.id" :value="o.id">{{ o.label }}（{{ o.count }}）</option>
+        <option v-for="o in options.projects" :key="o.id" :value="o.id">{{ $t('{p0}（{p1}）', { p0: o.label, p1: o.count }) }}</option>
       </select>
       <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
     </label>
@@ -12,7 +12,7 @@
       <span>{{ $t('会议：') }}</span>
       <select :value="modelValue.meetingId" :disabled="!options.meetings.length" :data-test="`${testId}-meeting`" @change="setMeeting(($event.target as HTMLSelectElement).value)">
         <option value="">{{ $t('全部') }}</option>
-        <option v-for="o in options.meetings" :key="o.id" :value="o.id">{{ o.label }}（{{ o.count }}）</option>
+        <option v-for="o in options.meetings" :key="o.id" :value="o.id">{{ $t('{p0}（{p1}）', { p0: o.label, p1: o.count }) }}</option>
       </select>
       <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
     </label>

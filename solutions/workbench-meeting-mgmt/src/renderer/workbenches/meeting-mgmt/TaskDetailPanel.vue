@@ -1,5 +1,5 @@
 <template>
-  <aside class="mm-td" :aria-label="$t('任务详情')" data-test="mm-task-detail">
+  <aside class="mm-td" :class="{ flat: inDialog }" :aria-label="$t('任务详情')" data-test="mm-task-detail">
     <button type="button" class="mm-td__close" :aria-label="$t('关闭')" data-test="mm-task-detail-close" @click="emit('close')"><i class="ri-close-line"></i></button>
     <p v-if="loading && !data" class="mm-td__loading"><i class="ri-loader-4-line spin"></i>{{ $t('加载中…') }}</p>
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
@@ -146,7 +146,7 @@ import {
   type NameMap, type TaskCan,
 } from './pagesLogic';
 
-const props = withDefaults(defineProps<{ taskId: string; refreshSeq?: number }>(), { refreshSeq: 0 });
+const props = withDefaults(defineProps<{ taskId: string; refreshSeq?: number; /** 在任务页「查看详情」弹窗里：不要左边框，高度随内容 */ inDialog?: boolean }>(), { refreshSeq: 0, inDialog: false });
 const emit = defineEmits<{ (e: 'close'): void; (e: 'changed'): void; (e: 'role', label: string): void }>();
 
 interface TaskGet {
@@ -274,6 +274,7 @@ function submitRaise(): Promise<void> {
 
 <style scoped>
 .mm-td { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 100%; border-inline-start: 1px solid var(--color-border); background: var(--color-bg-card); }
+.mm-td.flat { border-inline-start: none; min-height: 0; background: transparent; }
 .mm-td__close { position: absolute; top: 14px; inset-inline-end: 14px; width: 30px; height: 30px; border-radius: var(--radius-3); border: none; background: transparent; color: var(--color-text-secondary); cursor: pointer; font-size: 18px; display: grid; place-items: center; }
 .mm-td__close:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
 .mm-td__loading { margin: 0; padding: 24px; color: var(--color-text-secondary); display: flex; gap: 6px; align-items: center; }

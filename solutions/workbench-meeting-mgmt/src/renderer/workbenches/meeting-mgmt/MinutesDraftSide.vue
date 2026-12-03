@@ -1,5 +1,5 @@
 <template>
-  <section class="mm-side" data-test="mm-decisions">
+  <section class="mm-side" :class="{ wide }" data-test="mm-decisions">
     <h5>
       {{ $t('AI 识别的决议事项') }} <span>{{ m.decisions.length }}</span>
       <span class="mm-grow"></span>
@@ -15,14 +15,19 @@
       <button type="button" class="ss-btn sm primary" :disabled="!!busy || !m.segments.length" data-test="mm-minutes-stale-reorganize" @click="reorganize"><i :class="busy === 'ai' ? 'ri-loader-4-line spin' : 'ri-sparkling-line'"></i>{{ $t('AI 重新整理') }}</button>
     </p>
     <template v-if="!editing">
-      <p v-if="!m.decisions.length" class="ss-muted">{{ isPreFinal ? $t('处理完成后在这里列出会上形成的决议') : $t('没有识别到决议事项') }}</p>
-      <ol v-else class="mm-decisions">
-        <li v-for="(x, i) in m.decisions" :key="x.id"><span>{{ i + 1 }}</span>{{ x.text }}</li>
-      </ol>
-      <template v-if="m.summaryLines.length && (!isPreFinal || editable)">
-        <h6>{{ isPreFinal ? $t('纪要摘要（草稿）') : $t('纪要摘要') }}</h6>
-        <ul class="mm-summary"><li v-for="(l, i) in m.summaryLines" :key="i">{{ l }}</li></ul>
-      </template>
+      <!-- 纪要内容页签里铺满宽度：决议在左、摘要在右（窄了上下排） -->
+      <div class="mm-side__cols">
+        <div class="mm-side__col">
+          <p v-if="!m.decisions.length" class="ss-muted">{{ isPreFinal ? $t('处理完成后在这里列出会上形成的决议') : $t('没有识别到决议事项') }}</p>
+          <ol v-else class="mm-decisions">
+            <li v-for="(x, i) in m.decisions" :key="x.id"><span>{{ i + 1 }}</span>{{ x.text }}</li>
+          </ol>
+        </div>
+        <div v-if="m.summaryLines.length && (!isPreFinal || editable)" class="mm-side__col" data-test="mm-summary">
+          <h6>{{ isPreFinal ? $t('纪要摘要（草稿）') : $t('纪要摘要') }}</h6>
+          <ul class="mm-summary"><li v-for="(l, i) in m.summaryLines" :key="i">{{ l }}</li></ul>
+        </div>
+      </div>
       <small v-if="editable" class="ss-muted">{{ $t('AI 初稿，定稿前请核对：决议会拆成任务，摘要会进纪要通知。发言人改过后可「AI 重新整理」。') }}</small>
       <small v-else-if="isPreFinal" class="ss-muted">{{ $t('终审通过后可选择「生成任务」或「无需生成任务」') }}</small>
       <small v-else-if="fixable" class="ss-muted">{{ $t('纪要已定稿：发现错字可以编辑修正，已拆出的任务不跟着变。') }}</small>
@@ -57,7 +62,7 @@ import { t as i18nT } from '../../i18n';
 import { errorMessage, mm } from './shared';
 import type { MmMeetingDetail } from './meetingUi';
 
-const props = defineProps<{ detail: MmMeetingDetail }>();
+const props = withDefaults(defineProps<{ detail: MmMeetingDetail; /** 纪要内容页签里铺满宽度（决议、摘要左右排） */ wide?: boolean }>(), { wide: false });
 const emit = defineEmits<{ (e: 'changed'): void }>();
 
 const m = computed(() => props.detail.meeting);
@@ -122,6 +127,17 @@ async function reorganize(): Promise<void> {
 .mm-side h5 > span:not(.mm-grow) { color: var(--color-text-secondary); font-weight: 500; font-size: var(--font-size-sm); }
 .mm-side h5 .ss-link { display: inline-flex; align-items: center; gap: 3px; font-weight: 500; font-size: 12.5px; }
 .mm-side h6 { margin: 12px 0 6px; font-size: 13px; }
+.mm-side__cols { display: grid; gap: 0; min-width: 0; }
+.mm-side__col { min-width: 0; }
+.mm-side.wide { padding: 18px 22px; container-type: inline-size; }
+.mm-side.wide .mm-side__cols { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; }
+.mm-side.wide .mm-side__col + .mm-side__col { padding-inline-start: 28px; border-inline-start: 1px solid var(--color-border-subtle, var(--color-border)); }
+.mm-side.wide .mm-side__col h6 { margin-top: 0; }
+@container (max-width: 640px) {
+  .mm-side.wide .mm-side__cols { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .mm-side.wide .mm-side__col + .mm-side__col { padding-inline-start: 0; border-inline-start: none; }
+  .mm-side.wide .mm-side__col h6 { margin-top: 12px; }
+}
 .mm-grow { flex: 1; }
 .mm-decisions { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: var(--font-size-md); line-height: 1.5; }
 .mm-decisions li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; }

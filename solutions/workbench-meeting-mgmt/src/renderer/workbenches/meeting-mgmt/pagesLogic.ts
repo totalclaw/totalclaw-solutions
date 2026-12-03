@@ -50,17 +50,7 @@ export function taskBucket(t: Pick<MmTaskView, 'status' | 'objection'>): TaskBuc
   return 'doing';
 }
 
-export type TaskGroupBy = 'status' | 'project' | 'dept';
-
-export interface TaskGroup {
-  key: string;
-  title: string;
-  tasks: MmTaskView[];
-  /** 默认收起（已完成） */
-  collapsedByDefault: boolean;
-}
-
-/** 组内排序：没结束的在前；逾期在前；截止日早的在前 */
+/** 同一档内排序：没结束的在前；逾期在前；截止日早的在前 */
 export function sortTasks(list: MmTaskView[]): MmTaskView[] {
   const finished = (t: MmTaskView) => (t.status === 'done' || t.status === 'cancelled' ? 1 : 0);
   return [...list].sort((a, b) =>
@@ -70,28 +60,13 @@ export function sortTasks(list: MmTaskView[]): MmTaskView[] {
     || String(a.title).localeCompare(String(b.title)));
 }
 
-export function groupTasks(tasks: MmTaskView[], by: TaskGroupBy): TaskGroup[] {
-  if (by === 'status') {
-    const defs: Array<{ key: TaskBucket; title: string }> = [
-      { key: 'action', title: i18nT('需要处理') },
-      { key: 'doing', title: i18nT('进行中') },
-      { key: 'done', title: i18nT('已完成') },
-    ];
-    return defs
-      .map((d) => ({ key: d.key, title: d.title, tasks: sortTasks(tasks.filter((t) => taskBucket(t) === d.key)), collapsedByDefault: d.key === 'done' }))
-      .filter((g) => g.tasks.length > 0);
-  }
-  const map = new Map<string, { title: string; tasks: MmTaskView[] }>();
-  for (const t of tasks) {
-    const key = by === 'project' ? t.projectId : t.deptId;
-    const title = (by === 'project' ? t.projectName : t.deptName) || i18nT('未分类');
-    const g = map.get(key) ?? { title, tasks: [] };
-    g.tasks.push(t);
-    map.set(key, g);
-  }
-  return [...map.entries()]
-    .map(([key, g]) => ({ key, title: g.title, tasks: sortTasks(g.tasks), collapsedByDefault: false }))
-    .sort((a, b) => a.title.localeCompare(b.title, 'zh-CN'));
+/**
+ * 任务表的行顺序（2026-12-02 表格去掉分组后仍按原来的先后）：需要处理（待接收 / 异议处理中）→ 进行中（未开始 / 进行中）→
+ * 已结束（已完成 / 已取消）；每档内逾期在前、截止早的在前。
+ */
+export function orderTasks(tasks: MmTaskView[]): MmTaskView[] {
+  const order: TaskBucket[] = ['action', 'doing', 'done'];
+  return order.flatMap((b) => sortTasks(tasks.filter((t) => taskBucket(t) === b)));
 }
 
 /** 关键字过滤：标题、来源会议、部门、部门负责人、任务负责人、项目 */
@@ -100,6 +75,118 @@ export function filterTasks(tasks: MmTaskView[], q: string): MmTaskView[] {
   if (!k) return tasks;
   return tasks.filter((t) => [t.title, t.meetingTitle, t.deptName, t.assigneeName, t.ownerName, t.projectName, t.standard]
     .some((x) => String(x || '').toLowerCase().includes(k)));
+}
+
+// ── 任务页筛选（2026-12-02：项目 / 会议 / 任务名称 / 负责人 / 派发人 / 截止日期区间） ──
+
+export interface TaskFilter {
+  projectId: string;
+  meetingId: string;
+  /** 任务名称，模糊匹配 */
+  name: string;
+  /** 负责人 = 部门负责人（接收人） */
+  assigneeId: string;
+  /** 派发人 = 任务负责人（确认方案、把任务下发出去的人） */
+  ownerId: string;
+  /** 截止日期区间 'YYYY-MM-DD'，空 = 不限 */
+  dueFrom: string;
+  dueTo: string;
+  /** 状态（taskStatusKey），空 = 全部；老调用方不传也行 */
+  status?: string;
+}
+export interface TaskFilterOption { id: string; label: string; count: number }
+
+const squash = (s: string): string => String(s || '').toLowerCase().replace(/\s+/g, '');
+/**
+ * 模糊匹配（忽略大小写和空白）：整串包含；或按空格拆开的每个词都包含；或字按顺序出现
+ * （「首件方案」能找到「首件检验方案」，「方案 首件」也能）。
+ */
+export function fuzzyIncludes(text: string, q: string): boolean {
+  const t = squash(text);
+  const k = squash(q);
+  if (!k) return true;
+  if (t.includes(k)) return true;
+  const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length > 1 && words.every((w) => t.includes(w))) return true;
+  let i = 0;
+  for (const ch of t) if (ch === k[i] && ++i === k.length) return true;
+  return false;
+}
+
+/** 任务负责人（派发人）的 id；老数据只有 ownerId */
+export function taskOwnerIds(t: Pick<MmTaskView, 'ownerId' | 'ownerIds'>): string[] {
+  return t.ownerIds?.length ? t.ownerIds : t.ownerId ? [t.ownerId] : [];
+}
+
+/** 本地日期往前推：近 n 天 = 今天往前 n 天（含今天）；n 为负 = 今天往后 |n| 天（含今天） */
+export function dueRangeOf(days: number, now = Date.now()): { dueFrom: string; dueTo: string } {
+  const d = new Date(now);
+  const shift = (n: number) => todayIso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime());
+  return days >= 0 ? { dueFrom: shift(-(days - 1)), dueTo: shift(0) } : { dueFrom: shift(0), dueTo: shift(-days - 1) };
+}
+
+/**
+ * 状态筛选用的键：异议处理中按阶段分开（待复核 / 待部门回应 / 待裁决），其余就是任务状态；
+ * 显示文字与表格「状态」列一致（taskShortStatus）。
+ */
+export function taskStatusKey(t: Pick<MmTaskView, 'status' | 'objection'>): string {
+  return hasOpenObjection(t) ? `objection_${t.objection!.stage}` : t.status;
+}
+/** 状态下拉的先后：按流程走（待接收 → 异议各阶段 → 未开始 → 进行中 → 已完成 → 已取消） */
+const STATUS_ORDER = ['to_accept', 'objection_review', 'objection_dept_reply', 'objection_arbitration', 'not_started', 'in_progress', 'done', 'cancelled'];
+
+type FilterKey = 'project' | 'meeting' | 'name' | 'assignee' | 'owner' | 'due' | 'status';
+/** 按筛选条件过滤；skip 用来算「除了这一项以外都满足」（下拉选项、被日期挡住的件数） */
+export function applyTaskFilter(tasks: MmTaskView[], f: TaskFilter, skip: FilterKey[] = []): MmTaskView[] {
+  const no = (k: FilterKey) => !skip.includes(k);
+  return tasks.filter((t) => {
+    if (no('project') && f.projectId && t.projectId !== f.projectId) return false;
+    if (no('meeting') && f.meetingId && t.meetingId !== f.meetingId) return false;
+    if (no('name') && f.name.trim() && !fuzzyIncludes(t.title, f.name)) return false;
+    if (no('assignee') && f.assigneeId && t.assigneeId !== f.assigneeId) return false;
+    if (no('owner') && f.ownerId && !taskOwnerIds(t).includes(f.ownerId)) return false;
+    if (no('status') && f.status && taskStatusKey(t) !== f.status) return false;
+    if (no('due') && (f.dueFrom || f.dueTo)) {
+      if (!t.due) return false;
+      const due = String(t.due).slice(0, 10);
+      if (f.dueFrom && due < f.dueFrom) return false;
+      if (f.dueTo && due > f.dueTo) return false;
+    }
+    return true;
+  });
+}
+
+function countOptions(list: MmTaskView[], pick: (t: MmTaskView) => Array<{ id: string; label: string }>): TaskFilterOption[] {
+  const map = new Map<string, TaskFilterOption>();
+  for (const t of list) {
+    for (const x of pick(t)) {
+      if (!x.id) continue;
+      const o = map.get(x.id) ?? { id: x.id, label: x.label || x.id, count: 0 };
+      o.count += 1;
+      map.set(x.id, o);
+    }
+  }
+  return [...map.values()];
+}
+
+/**
+ * 会议 / 负责人 / 派发人 / 状态下拉：只列当前范围里有任务的（带件数；人按出现先后——列表已按紧急程度排好，状态按流程先后）。
+ * 会议跟着项目走；负责人、派发人、状态跟着项目 + 会议走（不受名称、日期和彼此影响，免得下拉随手输入跳来跳去）。
+ */
+export function taskFilterOptions(tasks: MmTaskView[], f: TaskFilter): { meetings: TaskFilterOption[]; assignees: TaskFilterOption[]; owners: TaskFilterOption[]; statuses: TaskFilterOption[] } {
+  const inProject = applyTaskFilter(tasks, { ...f, meetingId: '' }, ['name', 'assignee', 'owner', 'due', 'status']);
+  const inMeeting = applyTaskFilter(tasks, f, ['name', 'assignee', 'owner', 'due', 'status']);
+  const rank = (id: string) => { const k = STATUS_ORDER.indexOf(id); return k < 0 ? STATUS_ORDER.length : k; };
+  return {
+    statuses: countOptions(inMeeting, (t) => [{ id: taskStatusKey(t), label: taskShortStatus(t) }]).sort((a, b) => rank(a.id) - rank(b.id)),
+    meetings: countOptions(inProject, (t) => [{ id: t.meetingId, label: t.meetingTitle }]),
+    assignees: countOptions(inMeeting, (t) => [{ id: t.assigneeId, label: t.deptName ? `${t.assigneeName} · ${t.deptName}` : t.assigneeName }]),
+    owners: countOptions(inMeeting, (t) => {
+      if (t.owners?.length) return t.owners.map((o) => ({ id: o.id, label: o.name }));
+      const ids = taskOwnerIds(t);
+      return ids.map((id) => ({ id, label: ids.length === 1 ? t.ownerName : id }));
+    }),
+  };
 }
 
 /** 百分比（契约里 rate / completionRate / weekRate 都是 0~100）→ 0~100 整数 */
@@ -290,7 +377,8 @@ export function blockerView(
   return { chip: overdue ? i18nT('逾期') : i18nT('未完成'), tone: overdue ? 'bad' : '', action: i18nT('查看'), link: { kind: 'task', id: item.id } };
 }
 
-export type ProjectTabKey = 'overview' | 'meetings' | 'tasks' | 'reports' | 'summary';
+/** 项目详情页签（2026-12-02 起只剩 进度报告 / 总结报告） */
+export type ProjectTabKey = 'gantt' | 'reports' | 'summary';
 
 /** 结项检查清单去重：同一任务既「未完成」又「异议处理中」时只留异议那条（原型每个任务一行） */
 export function dedupeBlockers(items: MmCloseCheckItem[] | undefined): MmCloseCheckItem[] {
@@ -307,7 +395,7 @@ export interface ProjectNavTarget {
 }
 export function resolveProjectLink(link: MmLink | undefined): ProjectNavTarget | null {
   if (!link) return null;
-  if (link.kind === 'project') return { projectId: link.id, tab: 'overview' };
+  if (link.kind === 'project') return { projectId: link.id, tab: 'gantt' };
   if (link.kind === 'project_summary') return { projectId: link.id, tab: 'summary' };
   if (link.kind === 'report') {
     // 约定 { kind:'report', id: 项目 id, anchor: 报告 id }；只给了 id 时它可能是项目 id，也可能是报告 id，由调用方再查

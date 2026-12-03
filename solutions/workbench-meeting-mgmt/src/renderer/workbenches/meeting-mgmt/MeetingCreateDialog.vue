@@ -211,7 +211,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 </script>
 
 <style scoped>
-.mm-dialog-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; background: var(--color-scrim, color-mix(in srgb, var(--color-text-primary) 40%, transparent)); }
+.mm-dialog-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, var(--color-bg-overlay) 88%, #101326 12%); backdrop-filter: var(--overlay-blur); }
 .mm-cd { width: min(720px, 100%); max-height: calc(100vh - 48px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; border-radius: var(--radius-6); background: var(--color-bg-card); border: 1px solid var(--color-border); box-shadow: 0 24px 60px color-mix(in srgb, var(--color-text-primary) 22%, transparent); }
 .mm-cd__head { display: flex; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--color-border); }
 .mm-cd__head h3 { margin: 0; font-size: 18px; flex: 1; }

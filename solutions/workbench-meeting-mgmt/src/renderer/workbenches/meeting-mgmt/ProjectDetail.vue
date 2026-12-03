@@ -7,7 +7,7 @@
       <!-- 顶部：名称 + 状态 + 进度条（sticky，滚动时始终可见） -->
       <header class="mm-pd__head">
         <div class="mm-pd__titlerow">
-          <h3>{{ p.name }}</h3>
+          <h3 :title="p.desc || undefined">{{ p.name }}</h3>
           <span class="mm-tag" :class="projectTone(p.status)" data-test="mm-project-status">{{ PROJECT_STATUS_LABEL[p.status] }}</span>
           <span class="grow"></span>
           <ol class="mm-steps" :aria-label="$t('项目状态')">
@@ -29,9 +29,23 @@
             <i :class="busy ? 'ri-loader-4-line spin' : 'ri-flag-2-line'"></i>{{ $t('发起结项') }}
           </button>
         </div>
-        <p class="mm-pd__meta">{{ $t('负责人 {owner} · {n} 位成员 · {date} 创建', { owner: d.ownerName, n: d.members.length, date: fmtDate(p.createdAt) }) }}</p>
+        <!-- 负责人 / 成员数 / 创建时间 + 成员头像（2026-12-02 从概览挪上来） -->
+        <div class="mm-pd__metarow">
+          <p class="mm-pd__meta">{{ $t('负责人 {owner} · {n} 位成员 · {date} 创建', { owner: d.ownerName, n: d.members.length, date: fmtDate(p.createdAt) }) }}</p>
+          <div v-if="d.members.length" class="mm-avs" role="list" :aria-label="$t('成员')" data-test="mm-project-members">
+            <i
+              v-for="m in shownMembers"
+              :key="m.id"
+              role="listitem"
+              :class="{ owner: m.id === p.ownerId }"
+              :style="{ background: avatarOf(m.name).color }"
+              :title="m.id === p.ownerId ? $t('{name}（负责人）', { name: m.name }) : m.name"
+              :aria-label="m.name"
+            >{{ avatarOf(m.name).text }}</i>
+            <i v-if="moreMembers.length" role="listitem" class="more" :title="moreMembers.map((m) => m.name).join(listSep)" data-test="mm-project-members-more">+{{ moreMembers.length }}</i>
+          </div>
+        </div>
       </header>
-      <p v-if="p.desc" class="mm-pd__desc">{{ p.desc }}</p>
 
       <!-- 结项检查不通过：列出未完成事项 -->
       <section v-if="closeFail" class="mm-pd__fail" data-test="mm-close-fail">
@@ -49,92 +63,13 @@
         </ul>
       </section>
 
-      <!-- 5 个统计 -->
-      <ul class="mm-pd__stats" data-test="mm-project-stats">
-        <li><b>{{ $t('{n} 场', { n: d.stats.meetings }) }}</b><small>{{ $t('会议') }}</small></li>
-        <li><b>{{ d.stats.done }} / {{ d.stats.total }}</b><small>{{ $t('任务完成') }}</small></li>
-        <li :class="{ bad: d.stats.overdue > 0 }"><b>{{ d.stats.overdue }}</b><small>{{ $t('逾期任务') }}</small></li>
-        <li :class="{ warn: d.stats.objections > 0 }"><b>{{ d.stats.objections }}</b><small>{{ $t('处理中异议') }}</small></li>
-        <li class="brand"><b>{{ pct(d.stats.weekRate) }}%</b><small>{{ $t('本周完成率') }}</small></li>
-      </ul>
-
       <nav class="mm-pd__tabs" role="tablist">
         <button v-for="tb in tabs" :key="tb.key" type="button" role="tab" :aria-selected="tab === tb.key" :class="{ on: tab === tb.key }" :data-test="`mm-pd-tab-${tb.key}`" @click="tab = tb.key">
           {{ tb.title }}<em v-if="tb.count !== undefined">{{ tb.count }}</em>
         </button>
       </nav>
 
-      <!-- 概览 -->
-      <div v-if="tab === 'overview'" class="mm-pd__ov">
-        <div class="mm-pd__ovl">
-          <section v-if="p.status === 'active' && blockers.length" class="mm-pd__blockers" data-test="mm-close-blockers">
-            <h4>{{ $t('结项前需处理 · {n} 项', { n: blockers.length }) }}</h4>
-            <ul class="mm-block-list">
-              <li v-for="it in blockers" :key="`${it.kind}-${it.id}`">
-                <span class="mm-tag" :class="blockerView(it, d.tasks, { canArbitrate: !!d.can.close }).tone">{{ blockerView(it, d.tasks, { canArbitrate: !!d.can.close }).chip }}</span>
-                <span class="t" :title="it.reason ? `${it.title} · ${it.reason}` : it.title">{{ it.title }}<small v-if="it.reason"> · {{ it.reason }}</small></span>
-                <button type="button" class="ss-link" :data-test="`mm-blocker-${it.id}`" @click="openLink(blockerView(it, d.tasks, { canArbitrate: !!d.can.close }).link)">{{ blockerView(it, d.tasks, { canArbitrate: !!d.can.close }).action }} <i class="ri-arrow-right-s-line"></i></button>
-              </li>
-            </ul>
-          </section>
-          <p v-else-if="p.status === 'active'" class="ss-note ok"><i class="ri-checkbox-circle-line"></i>{{ $t('会议、任务都已收尾，没有处理中的异议，可以发起结项。') }}</p>
-
-          <section class="mm-pd__depts">
-            <h4>{{ $t('各部门任务进度') }}</h4>
-            <p v-if="!d.deptProgress.length" class="ss-muted">{{ $t('还没有任务') }}</p>
-            <ul v-else>
-              <li v-for="dp in d.deptProgress" :key="dp.deptId">
-                <span class="n">{{ dp.name }}</span>
-                <i class="mm-bar wide"><b :style="{ width: `${ratioPct(dp.done, dp.total)}%` }"></b></i>
-                <span class="v">{{ dp.done }}/{{ dp.total }}</span>
-              </li>
-            </ul>
-          </section>
-        </div>
-        <div class="mm-pd__ovr">
-          <section class="mm-pd__decisions">
-            <h4>{{ $t('关键决策') }} <small>{{ $t('来自会议纪要') }}</small></h4>
-            <p v-if="!d.decisions.length" class="ss-muted">{{ $t('还没有定稿的决议') }}</p>
-            <ol v-else class="mm-tl">
-              <li v-for="(dc, i) in d.decisions" :key="i">
-                <i class="mm-tl__dot" aria-hidden="true"></i>
-                <div>
-                  <p>{{ dc.text }}</p>
-                  <time>{{ fmtMd(dc.at) }}<template v-if="dc.meetingTitle"> · <button v-if="dc.meetingId" type="button" class="mm-linkish" @click="openLink({ kind: 'meeting', id: dc.meetingId })">{{ dc.meetingTitle }}</button><template v-else>{{ dc.meetingTitle }}</template></template></time>
-                </div>
-              </li>
-            </ol>
-          </section>
-          <section class="mm-pd__members">
-            <h4>{{ $t('成员') }} <small>{{ d.members.length }}</small></h4>
-            <div class="mm-avs">
-              <i v-for="m in d.members" :key="m.id" :style="{ background: avatarOf(m.name).color }" :title="m.name" :aria-label="m.name">{{ avatarOf(m.name).text }}</i>
-            </div>
-          </section>
-        </div>
-      </div>
-
-      <!-- 会议 -->
-      <div v-else-if="tab === 'meetings'" class="mm-pd__list">
-        <div class="mm-pd__listbar">
-          <p class="ss-muted">{{ p.status === 'active' ? $t('项目进行中才能新建会议。') : $t('项目已结项，不能再新建会议。') }}</p>
-          <span class="grow"></span>
-          <button v-if="d.can.createMeeting" type="button" class="ss-btn primary sm" data-test="mm-project-new-meeting" @click="meetingOpen = true"><i class="ri-add-line"></i>{{ $t('新建会议') }}</button>
-        </div>
-        <p v-if="!d.meetings.length" class="ss-empty">{{ $t('这个项目还没有会议') }}</p>
-        <button v-for="m in d.meetings" :key="m.id" type="button" class="mm-mrow" :data-test="`mm-pd-meeting-${m.id}`" @click="openLink({ kind: 'meeting', id: m.id })">
-          <span class="t"><strong>{{ m.title }}</strong><small>{{ fmtMs(m.time) }}<template v-if="m.confirmText"> · {{ m.confirmText }}</template></small></span>
-          <span v-if="m.needsMe" class="mm-tag warn">{{ $t('待你处理') }}</span>
-          <span class="mm-tag" :class="meetingTone(m.status)">{{ MEETING_STATUS_LABEL[m.status] || m.status }}</span>
-          <i class="ri-arrow-right-s-line" aria-hidden="true"></i>
-        </button>
-      </div>
-
-      <!-- 任务 -->
-      <div v-else-if="tab === 'tasks'" class="mm-pd__list">
-        <TaskTable :tasks="d.tasks" group-by="status" :empty-text="$t('这个项目还没有任务')" @select="(t) => openLink({ kind: 'task', id: t.id })" />
-      </div>
-
+      <ProjectGantt v-if="tab === 'gantt'" :meetings="d.meetings" :tasks="d.tasks" />
       <ProjectReports v-else-if="tab === 'reports'" :project="p" :focus-report-id="focusReportId" :can-generate="d.can.generateReport ?? p.status !== 'archived'" @changed="onChildChanged" />
       <ProjectSummary v-else :project="p" :can="d.can" :members="d.members" :generating="!!d.summaryGenerating" :is-owner="isOwner" @changed="onChildChanged" />
     </template>
@@ -149,30 +84,29 @@
       @close="membersOpen = false"
       @saved="onMembersSaved"
     />
-    <MeetingCreateDialog v-if="d && p && meetingOpen" :project-id="p.id" @close="meetingOpen = false" @created="onMeetingCreated" />
   </section>
 </template>
 
 <script setup lang="ts">
 /**
  * 项目详情（原型 04 右侧）：名称 + 状态、sticky 状态进度条（进行中—结项中—已归档）、··· 编辑成员、发起结项；
- * 5 个统计；页签 概览 / 会议 / 任务 / 进度报告 / 总结报告。
+ * 负责人行带成员头像；页签 甘特图 / 进度报告 / 总结报告（2026-12-02：概览 / 会议 / 任务三个页签和统计条删掉，
+ * 换成甘特图——会议、任务放在一条时间轴上总览；结项检查不通过时照样列出未完成事项）。
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type {
   MmCloseCheckItem, MmMeetingStatus, MmPerson, MmProject, MmTaskView,
 } from '../../../shared/meetingMgmt/types';
-import { t as i18nT } from '../../i18n';
+import { listSeparator, t as i18nT } from '../../i18n';
 import { useDialog } from '../../composables/useDialog';
 import { useNotificationStore } from '../../stores/notification';
-import TaskTable from './TaskTable.vue';
+import ProjectGantt from './ProjectGantt.vue';
 import ProjectReports from './ProjectReports.vue';
 import ProjectSummary from './ProjectSummary.vue';
 import ProjectMembersDialog from './ProjectMembersDialog.vue';
-import MeetingCreateDialog from './MeetingCreateDialog.vue';
-import { MEETING_STATUS_LABEL, PROJECT_STATUS_LABEL, avatarOf, errorMessage, fmtDate, mm, mmBoot, openLink } from './shared';
+import { PROJECT_STATUS_LABEL, avatarOf, errorMessage, fmtDate, mm, mmBoot, openLink } from './shared';
 import {
-  PROJECT_STEPS, blockerView, dedupeBlockers, fmtMd, fmtMs, pct, projectRole, projectStepIndex, projectTone, ratioPct, type ProjectTabKey, type Tone,
+  PROJECT_STEPS, blockerView, dedupeBlockers, projectRole, projectStepIndex, projectTone, type ProjectTabKey,
 } from './pagesLogic';
 
 interface ProjectGet {
@@ -204,32 +138,31 @@ const d = ref<ProjectGet | null>(null);
 const loading = ref(false);
 const busy = ref(false);
 const error = ref('');
-const tab = ref<ProjectTabKey>('overview');
+const tab = ref<ProjectTabKey>('gantt');
 const focusReportId = ref('');
 const closeFail = ref<MmCloseCheckItem[] | null>(null);
 const menuOpen = ref(false);
 const membersOpen = ref(false);
-const meetingOpen = ref(false);
 const moreEl = ref<HTMLElement | null>(null);
 
 const p = computed(() => d.value?.project ?? null);
 const stepIdx = computed(() => (p.value ? projectStepIndex(p.value.status) : 0));
-const blockers = computed(() => dedupeBlockers(d.value?.closeBlockers));
 const isOwner = computed(() => !!p.value && p.value.ownerId === mmBoot.value?.me.person?.id);
 const tabs = computed(() => [
-  { key: 'overview' as const, title: i18nT('概览'), count: undefined as number | undefined },
-  { key: 'meetings' as const, title: i18nT('会议'), count: d.value?.meetings.length ?? 0 },
-  { key: 'tasks' as const, title: i18nT('任务'), count: d.value?.tasks.length ?? 0 },
-  { key: 'reports' as const, title: i18nT('进度报告'), count: p.value?.weeklyReports?.length ?? 0 },
-  { key: 'summary' as const, title: i18nT('总结报告'), count: undefined },
+  { key: 'gantt' as const, title: i18nT('甘特图'), count: undefined as number | undefined },
+  { key: 'reports' as const, title: i18nT('进度报告'), count: p.value?.weeklyReports?.length ?? 0 as number | undefined },
+  { key: 'summary' as const, title: i18nT('总结报告'), count: undefined as number | undefined },
 ]);
-
-function meetingTone(s: MmMeetingStatus): Tone {
-  if (s === 'failed') return 'bad';
-  if (s === 'dispatched' || s === 'ended') return 'ok';
-  if (s === 'processing') return 'brand';
-  return 'warn';
-}
+/** 头像最多摆 10 个（负责人排第一），其余收成「+N」，悬停看名字 */
+const MAX_AVATARS = 10;
+const listSep = listSeparator();
+const orderedMembers = computed(() => {
+  const list = d.value?.members ?? [];
+  const owner = p.value?.ownerId;
+  return [...list.filter((m) => m.id === owner), ...list.filter((m) => m.id !== owner)];
+});
+const shownMembers = computed(() => (orderedMembers.value.length > MAX_AVATARS ? orderedMembers.value.slice(0, MAX_AVATARS - 1) : orderedMembers.value));
+const moreMembers = computed(() => orderedMembers.value.slice(shownMembers.value.length));
 
 let reqSeq = 0;
 let unmounted = false;
@@ -256,9 +189,8 @@ watch(() => props.projectId, () => {
   closeFail.value = null;
   menuOpen.value = false;
   membersOpen.value = false;
-  meetingOpen.value = false;
   focusReportId.value = '';
-  tab.value = 'overview';
+  tab.value = 'gantt';
   void load();
 }, { immediate: true });
 watch(() => props.refreshSeq, () => { void load(); });
@@ -312,13 +244,6 @@ async function onMembersSaved(): Promise<void> {
   emit('changed');
 }
 
-/** 新建会议用会议页签同一个弹窗（MeetingCreateDialog，已带上本项目）；建好跳到会议页上传文件 */
-function onMeetingCreated(id: string): void {
-  meetingOpen.value = false;
-  emit('changed');
-  if (id) openLink({ kind: 'meeting', id });
-}
-
 function onDocClick(ev: MouseEvent): void {
   if (menuOpen.value && moreEl.value && !moreEl.value.contains(ev.target as Node)) menuOpen.value = false;
 }
@@ -334,8 +259,8 @@ onBeforeUnmount(() => { unmounted = true; document.removeEventListener('click', 
 .mm-pd__titlerow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .mm-pd__titlerow h3 { margin: 0; font-size: 21px; font-weight: 700; }
 .mm-pd__titlerow .grow { flex: 1; }
+.mm-pd__metarow { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; min-height: 28px; }
 .mm-pd__meta { margin: 0; color: var(--color-text-secondary); font-size: 13px; }
-.mm-pd__desc { margin: 0 26px; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6; white-space: pre-wrap; max-width: 90ch; }
 .mm-steps { list-style: none; margin: 0 4px 0 0; padding: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-text-muted); }
 .mm-steps__step { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .mm-steps__step i { width: 9px; height: 9px; border-radius: 50%; background: var(--color-border); display: inline-block; }
@@ -356,59 +281,23 @@ onBeforeUnmount(() => { unmounted = true; document.removeEventListener('click', 
 .mm-pd__fail header { display: flex; align-items: center; justify-content: space-between; color: var(--color-danger); }
 .mm-pd__fail .ss-muted { margin: 0; }
 .mm-x { border: none; background: none; color: var(--color-text-secondary); cursor: pointer; font-size: 16px; }
-.mm-pd__stats { list-style: none; margin: 0 26px; padding: 18px 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-radius: var(--radius-5); background: var(--color-bg-hover); }
-.mm-pd__stats li { display: grid; gap: 4px; padding: 0 24px; border-inline-start: 1px solid var(--color-border); }
-.mm-pd__stats li:first-child { border-inline-start: none; }
-.mm-pd__stats b { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
-.mm-pd__stats small { font-size: 12.5px; color: var(--color-text-secondary); }
-.mm-pd__stats li.bad b { color: var(--color-danger); }
-.mm-pd__stats li.warn b { color: var(--color-warning); }
-.mm-pd__stats li.brand b { color: var(--color-brand); }
 .mm-pd__tabs { display: flex; gap: 28px; margin: 4px 26px 0; border-bottom: 1px solid var(--color-border-subtle); }
 .mm-pd__tabs button { position: relative; height: 42px; padding: 0; border: none; background: none; font: inherit; font-size: 14px; color: var(--color-text-secondary); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .mm-pd__tabs button em { font-style: normal; font-size: 11.5px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-bg-hover); color: var(--color-text-secondary); }
 .mm-pd__tabs button.on { color: var(--color-text-primary); font-weight: 700; }
 .mm-pd__tabs button.on::after { content: ''; position: absolute; inset-inline: 0; bottom: -1px; height: 2px; border-radius: 1px; background: var(--color-brand); }
 .mm-pd__tabs + * { margin: 0 26px 26px; }
-.mm-pd__ov { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: start; }
-.mm-pd__ovl, .mm-pd__ovr { display: grid; gap: 22px; align-content: start; min-width: 0; }
-/* 嵌套的 grid 默认列宽是 auto，会被一行不换行的长标题撑开、盖到右栏上：每一层都锁成 minmax(0, 1fr) */
-.mm-pd__ovl, .mm-pd__ovr, .mm-block-list, .mm-pd__depts ul, .mm-tl { grid-template-columns: minmax(0, 1fr); }
 .mm-pd h4 { margin: 0 0 10px; font-size: 14.5px; display: flex; align-items: baseline; gap: 8px; }
 .mm-pd h4 small { font-size: 12.5px; font-weight: 400; color: var(--color-text-secondary); }
-.mm-pd__blockers { padding: 14px 18px; border-radius: var(--radius-5); border: 1px solid color-mix(in srgb, var(--color-danger) 35%, var(--color-border)); background: color-mix(in srgb, var(--color-danger) 4%, var(--color-bg-card)); }
-.mm-pd__blockers h4 { color: var(--color-danger); }
 .mm-block-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .mm-block-list li { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .mm-block-list .t { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.5; overflow-wrap: anywhere; }
 .mm-block-list .t small { color: var(--color-text-secondary); font-size: 12.5px; }
 .mm-block-list .ss-link { display: inline-flex; align-items: center; white-space: nowrap; }
-.mm-pd__depts ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-.mm-pd__depts li { display: grid; grid-template-columns: 70px minmax(0, 1fr) 40px; align-items: center; gap: 12px; font-size: 13px; }
-.mm-pd__depts .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mm-pd__depts .v { color: var(--color-text-secondary); text-align: right; font-variant-numeric: tabular-nums; }
-.mm-bar { display: block; height: 6px; border-radius: 3px; background: var(--color-bg-hover); overflow: hidden; }
-.mm-bar b { display: block; height: 100%; border-radius: 3px; background: var(--gradient-brand, var(--color-brand)); }
-.mm-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-.mm-tl li { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 10px; position: relative; }
-.mm-tl li:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: 4px; top: 14px; bottom: -14px; width: 1px; background: var(--color-border); }
-.mm-tl__dot { width: 9px; height: 9px; border-radius: 50%; background: var(--color-brand); margin-top: 5px; display: block; }
-.mm-tl p { margin: 0; font-size: 13.5px; line-height: 1.55; }
-.mm-tl time { font-size: 12px; color: var(--color-text-muted); }
-.mm-linkish { border: none; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; }
-.mm-linkish:hover { color: var(--color-brand); }
-.mm-avs { display: flex; flex-wrap: wrap; }
-.mm-avs i { width: 32px; height: 32px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font-style: normal; font-size: 13px; font-weight: 700; border: 2px solid var(--color-bg-card); margin-inline-start: -6px; }
-.mm-avs i:first-child { margin-inline-start: 0; }
-.mm-pd__list { display: grid; gap: 8px; }
-.mm-pd__listbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.mm-pd__listbar .grow { flex: 1; }
-.mm-pd__listbar .ss-muted { margin: 0; }
-.mm-mrow { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); cursor: pointer; font: inherit; color: var(--color-text-primary); text-align: left; width: 100%; }
-.mm-mrow:hover { border-color: var(--color-brand); }
-.mm-mrow .t { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.mm-mrow .t small { color: var(--color-text-secondary); font-size: 12px; }
-.mm-mrow > i { color: var(--color-text-muted); }
+.mm-avs { display: flex; align-items: center; padding-inline-start: 6px; }
+.mm-avs i { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; color: var(--color-on-accent, #fff); font-style: normal; font-size: 11.5px; font-weight: 700; border: 2px solid var(--color-bg-card); margin-inline-start: -6px; cursor: default; }
+.mm-avs i.owner { box-shadow: 0 0 0 2px var(--color-brand); position: relative; z-index: 1; }
+.mm-avs i.more { background: var(--color-bg-hover); color: var(--color-text-secondary); font-size: 11px; }
 .mm-tag { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: var(--radius-2); font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--color-bg-hover); color: var(--color-text-secondary); }
 .mm-tag.bad { background: color-mix(in srgb, var(--color-danger) 12%, transparent); color: var(--color-danger); }
 .mm-tag.warn { background: color-mix(in srgb, var(--color-warning) 16%, transparent); color: var(--color-warning); }
@@ -417,10 +306,5 @@ onBeforeUnmount(() => { unmounted = true; document.removeEventListener('click', 
 .mm-tag.muted { opacity: .8; }
 .spin { animation: mm-pd-spin 1s linear infinite; }
 @keyframes mm-pd-spin { to { transform: rotate(360deg); } }
-@media (max-width: 1100px) {
-  .mm-pd__ov { grid-template-columns: 1fr; }
-  .mm-pd__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; }
-  .mm-pd__stats li:nth-child(4) { border-inline-start: none; }
-}
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 </style>

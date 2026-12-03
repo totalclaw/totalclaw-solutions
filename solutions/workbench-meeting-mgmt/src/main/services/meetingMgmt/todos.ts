@@ -80,6 +80,7 @@ export function taskView(t: MmTask, s: Pick<TodoInput, 'org' | 'projects' | 'mee
     deptName: deptName(s.org, t.deptId),
     assigneeName: personName(s.org, t.assigneeId),
     ownerName: ownerNames(s.org, taskOwners(t)),
+    owners: taskOwners(t).map((id) => ({ id, name: personName(s.org, id) })),
   };
 }
 

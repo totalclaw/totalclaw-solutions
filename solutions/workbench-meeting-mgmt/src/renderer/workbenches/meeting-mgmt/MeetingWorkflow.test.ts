@@ -5,7 +5,7 @@
  * 打桩主进程动作，核对界面发出的动作与载荷。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import type { MmMeeting, MmPerson } from '../../../shared/meetingMgmt/types';
 
@@ -15,6 +15,7 @@ const dialogPrompt = vi.hoisted(() => vi.fn(async (_opts?: unknown): Promise<str
 vi.mock('../../composables/useDialog', () => ({ useDialog: () => ({ confirm: dialogConfirm, prompt: dialogPrompt }) }));
 
 import MeetingDetail from './MeetingDetail.vue';
+import SpeakerAssignDialog from './SpeakerAssignDialog.vue';
 import SettingsVoiceprint from './SettingsVoiceprint.vue';
 import { mmBoot } from './shared';
 import { clearPeopleCache, isOwnSegment, speakerName, speakerTag, type MmMeetingDetail } from './meetingUi';
@@ -55,6 +56,13 @@ afterEach(() => {
   clearPeopleCache();
   vi.restoreAllMocks();
 });
+
+/** 提示条右侧按钮打开「指认 / 更正发言人」弹窗（Teleport 到 body，用 findComponent 取弹窗里的内容） */
+async function openSpeakers(w: VueWrapper) {
+  await w.find('[data-test="mm-action-openSpeakers"]').trigger('click');
+  await flushPromises();
+  return new DOMWrapper(document.body.querySelector('[data-test="mm-speaker-dialog"]') as HTMLElement);
+}
 
 const PEOPLE = { depts: [{ id: 'd1', name: '运营中心', leaderIds: [] }], people: [{ id: 'u1', name: '李娜', deptId: 'd1' }, { id: 'u2', name: '赵磊', deptId: 'd1' }, { id: 'u3', name: '孙浩', deptId: 'd1' }] };
 
@@ -111,19 +119,20 @@ describe('会议详情 · 主持人指认外部人员 / 杂音', () => {
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
     expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('有 2 位发言人没认出来');
-    await w.find('[data-test="mm-speaker-mode-external-王总"]').trigger('click');
-    const input = w.find('[data-test="mm-speaker-ext-input-王总"]');
+    const dlg = await openSpeakers(w);
+    await dlg.find('[data-test="mm-speaker-mode-external-王总"]').trigger('click');
+    const input = dlg.find('[data-test="mm-speaker-ext-input-王总"]');
     expect((input.element as HTMLInputElement).value).toBe('王总');
     await input.setValue('客户 王总');
-    await w.find('[data-test="mm-speaker-ext-save-王总"]').trigger('click');
+    await dlg.find('[data-test="mm-speaker-ext-save-王总"]').trigger('click');
     await flushPromises();
     expect(h.last('meeting.speaker.mark')).toEqual({ id: 'm1', label: '王总', kind: 'external', name: '客户 王总' });
     // S4：编号不预填称呼；标无效
-    await w.find('[data-test="mm-speaker-mode-external-S4"]').trigger('click');
-    expect((w.find('[data-test="mm-speaker-ext-input-S4"]').element as HTMLInputElement).value).toBe('');
-    expect(w.find('[data-test="mm-speaker-ext-save-S4"]').attributes('disabled')).toBeDefined();
-    await w.find('[data-test="mm-speaker-mode-ignored-S4"]').trigger('click');
-    await w.find('[data-test="mm-speaker-ign-save-S4"]').trigger('click');
+    await dlg.find('[data-test="mm-speaker-mode-external-S4"]').trigger('click');
+    expect((dlg.find('[data-test="mm-speaker-ext-input-S4"]').element as HTMLInputElement).value).toBe('');
+    expect(dlg.find('[data-test="mm-speaker-ext-save-S4"]').attributes('disabled')).toBeDefined();
+    await dlg.find('[data-test="mm-speaker-mode-ignored-S4"]').trigger('click');
+    await dlg.find('[data-test="mm-speaker-ign-save-S4"]').trigger('click');
     await flushPromises();
     expect(h.last('meeting.speaker.mark')).toEqual({ id: 'm1', label: 'S4', kind: 'ignored' });
   });
@@ -133,11 +142,14 @@ describe('会议详情 · 主持人指认外部人员 / 杂音', () => {
     const h = setup({ 'meeting.get': () => detailOf(meeting(), { isHost: true, isSpeaker: true, myLabels: ['S1'] }), 'meeting.segment.speaker': () => ({ ok: true }) });
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
-    await w.find('[data-test="mm-speaker-toggle"]').trigger('click');
-    expect(w.find('[data-test="mm-speaker-ext-S3"]').text()).toContain('Mr. Lee');
-    expect(w.find('[data-test="mm-speaker-ign-S4"]').exists()).toBe(true);
-    await w.find('[data-test="mm-speaker-edit-S3"]').trigger('click');
-    expect((w.find('[data-test="mm-speaker-ext-input-S3"]').element as HTMLInputElement).value).toBe('Mr. Lee');
+    const dlg = await openSpeakers(w);
+    expect(dlg.find('[data-test="mm-speaker-ext-S3"]').text()).toContain('Mr. Lee');
+    expect(dlg.find('[data-test="mm-speaker-ign-S4"]').exists()).toBe(true);
+    await dlg.find('[data-test="mm-speaker-edit-S3"]').trigger('click');
+    expect((dlg.find('[data-test="mm-speaker-ext-input-S3"]').element as HTMLInputElement).value).toBe('Mr. Lee');
+    await dlg.find('[data-test="mm-speaker-dialog-close"]').trigger('click');
+    await flushPromises();
+    expect(w.findComponent(SpeakerAssignDialog).exists()).toBe(false);
     // 纪要里：外部人员的段写称呼 + 「外部」，杂音的段灰掉
     expect(w.find('[data-test="mm-seg-c"]').text()).toContain('Mr. Lee');
     expect(w.find('[data-test="mm-seg-c"]').text()).toContain('外部');
@@ -315,5 +327,106 @@ describe('声纹库', () => {
     expect(h.last('voiceprint.autoLearn.set')).toEqual({ enabled: false, personId: 'u2' });
     // 管理员不能替别人「开」：u3（已离职）没有开关入口，u1 是本人走本人开关
     expect(w.find('[data-test="mm-vp-learn-off-u3"]').exists()).toBe(false);
+  });
+});
+
+describe('会议详情 · 指认 / 更正发言人收进提示条右侧按钮的弹窗（2026-12-02）', () => {
+  const pendingAssign = () => meeting({
+    status: 'pending_assign', confirmations: [],
+    speakers: [{ label: 'S1', personId: 'u1', matchedBy: 'voiceprint', score: 0.8 }, { label: 'S2' }],
+    segments: [{ id: 'a', start: 0, end: 3, speakerLabel: 'S1', text: '开会' }, { id: 'b', start: 4, end: 8, speakerLabel: 'S2', text: '我来讲进度' }],
+  });
+
+  it('待指认（主持人）：纪要内容里不再内嵌指认面板；提示条右侧「指认发言人」打开弹窗；Esc / 点遮罩 / × 关闭', async () => {
+    bootAs('u1', '李娜');
+    setup({ 'meeting.get': () => detailOf(pendingAssign(), { isHost: true }) });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-speaker-assign"]').exists()).toBe(false);
+    expect(document.body.querySelector('[data-test="mm-speaker-dialog"]')).toBeNull();
+    const btn = w.find('[data-test="mm-meeting-banner"] [data-test="mm-action-openSpeakers"]');
+    expect(btn.text()).toBe('指认发言人');
+    expect(btn.classes()).toContain('primary');
+    let dlg = await openSpeakers(w);
+    expect(dlg.text()).toContain('指认发言人');
+    expect(dlg.text()).toContain('客户沟通会');
+    expect(dlg.find('[data-test="mm-speaker-S2"]').exists()).toBe(true);
+    // 弹窗里面板不再折叠、不重复标题
+    expect(dlg.find('[data-test="mm-speaker-toggle"]').exists()).toBe(false);
+    expect(dlg.find('.mm-sa__head h4').exists()).toBe(false);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await flushPromises();
+    expect(w.findComponent(SpeakerAssignDialog).exists()).toBe(false);
+    dlg = await openSpeakers(w);
+    (document.body.querySelector('[data-test="mm-speaker-dialog"]') as HTMLElement).click();
+    await flushPromises();
+    expect(w.findComponent(SpeakerAssignDialog).exists()).toBe(false);
+    // 换个页签也能打开（不必先回「纪要内容」）
+    await w.find('[data-test="mm-dtab-files"]').trigger('click');
+    dlg = await openSpeakers(w);
+    expect(dlg.exists()).toBe(true);
+  });
+
+  it('全部指认完、会议进入发言确认：弹窗自动关，提示条换成确认进度，并多一个「更正发言人」', async () => {
+    bootAs('u1', '李娜');
+    let current = pendingAssign();
+    setup({
+      'meeting.get': () => detailOf(current, { isHost: true }),
+      'meeting.speaker.mark': () => {
+        current = meeting({ ...current, status: 'pending_confirm', speakers: [current.speakers[0]!, { label: 'S2', kind: 'ignored' }], confirmations: [{ personId: 'u1', status: 'pending' }] });
+        return { ok: true };
+      },
+    });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    const dlg = await openSpeakers(w);
+    await dlg.find('[data-test="mm-speaker-mode-ignored-S2"]').trigger('click');
+    await dlg.find('[data-test="mm-speaker-ign-save-S2"]').trigger('click');
+    await flushPromises();
+    await flushPromises();
+    expect(w.findComponent(SpeakerAssignDialog).exists()).toBe(false);
+    const banner = w.find('[data-test="mm-meeting-banner"]');
+    expect(banner.text()).not.toContain('没认出来');
+    expect(banner.find('[data-test="mm-action-openSpeakers"]').text()).toBe('更正发言人');
+  });
+
+  it('更正发言人：只给主持人、项目进行中；发言确认 / 终审都有；弹窗标题是「更正发言人」', async () => {
+    bootAs('u1', '李娜');
+    setup({ 'meeting.get': () => detailOf(meeting({ status: 'pending_review', confirmations: [{ personId: 'u1', status: 'confirmed' }, { personId: 'u2', status: 'confirmed' }] }), { isHost: true }) });
+    let w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-action-approve"]').exists()).toBe(true);
+    const dlg = await openSpeakers(w);
+    expect(dlg.find('h3').text()).toBe('更正发言人');
+    expect(dlg.find('[data-test="mm-speaker-S1"]').exists()).toBe(true);
+    w.unmount();
+    // 不是主持人：没有按钮
+    bootAs('u2', '赵磊');
+    setup({ 'meeting.get': () => detailOf(meeting(), { isSpeaker: true, myLabels: ['S2'] }) });
+    w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-action-openSpeakers"]').exists()).toBe(false);
+    // 项目结项中（只读）：主持人也没有
+    bootAs('u1', '李娜');
+    setup({ 'meeting.get': () => detailOf(meeting(), { isHost: true }, { projectStatus: 'closing' }) });
+    w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-action-openSpeakers"]').exists()).toBe(false);
+    // 已定稿：没有
+    setup({ 'meeting.get': () => detailOf(meeting({ status: 'finalized' }), { isHost: true }) });
+    w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-action-openSpeakers"]').exists()).toBe(false);
+  });
+
+  it('换到另一场会议：弹窗关掉', async () => {
+    bootAs('u1', '李娜');
+    setup({ 'meeting.get': (p: any) => detailOf({ ...pendingAssign(), id: p.id }, { isHost: true }) });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    await openSpeakers(w);
+    await w.setProps({ meetingId: 'm2' });
+    await flushPromises();
+    expect(w.findComponent(SpeakerAssignDialog).exists()).toBe(false);
   });
 });

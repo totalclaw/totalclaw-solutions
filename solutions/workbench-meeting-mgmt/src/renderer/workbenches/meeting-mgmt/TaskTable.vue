@@ -1,86 +1,80 @@
 <template>
-  <div class="mm-tt">
-    <div class="mm-tt__head" aria-hidden="true">
-      <span>{{ $t('任务') }}</span>
-      <span>{{ $t('部门负责人') }}</span>
-      <span>{{ $t('截止') }}</span>
+  <div class="mm-tt" :class="{ ops: actions }">
+    <!-- 表头：各列可由调用方放筛选（任务页：任务名称 / 部门负责人 / 截止 / 状态） -->
+    <div class="mm-tt__head" data-test="mm-tt-head">
+      <span><slot name="head-title">{{ $t('任务') }}</slot></span>
+      <span><slot name="head-assignee">{{ $t('部门负责人') }}</slot></span>
+      <span><slot name="head-due">{{ $t('截止') }}</slot></span>
       <span>{{ $t('进度') }}</span>
-      <span>{{ $t('状态') }}</span>
+      <span><slot name="head-status">{{ $t('状态') }}</slot></span>
+      <span v-if="actions">{{ $t('操作') }}</span>
     </div>
-    <p v-if="!groups.length" class="mm-tt__empty">{{ emptyText || $t('没有任务') }}</p>
-    <template v-for="g in groups" :key="g.key">
-      <div class="mm-tt__group">
-        <span>{{ g.title }} · {{ g.tasks.length }}</span>
-        <button v-if="g.collapsedByDefault || collapsed[g.key]" type="button" class="mm-tt__fold" :data-test="`mm-tt-fold-${g.key}`" @click="toggle(g)">
-          {{ isCollapsed(g) ? $t('展开') : $t('收起') }}<i :class="isCollapsed(g) ? 'ri-arrow-down-s-line' : 'ri-arrow-up-s-line'" aria-hidden="true"></i>
-        </button>
-      </div>
-      <template v-if="!isCollapsed(g)">
-        <button
-          v-for="t in g.tasks"
-          :key="t.id"
-          type="button"
-          class="mm-tt__row"
-          :class="{ on: t.id === selectedId, ended: t.status === 'done' || t.status === 'cancelled' }"
-          :data-test="`mm-task-row-${t.id}`"
-          @click="emit('select', t)"
-        >
-          <span class="mm-tt__title">
-            <strong>{{ t.title }}</strong>
-            <small>{{ showProject ? `${t.projectName} · ${t.meetingTitle}` : t.meetingTitle }}</small>
-          </span>
-          <span><PersonChip :name="t.assigneeName" :dept="t.deptName" /></span>
-          <span class="mm-tt__due" :class="{ bad: t.overdue }">
-            {{ fmtDue(t.due) }}
-            <small v-if="t.overdue && t.overdueDays > 0">{{ $t('逾期 {n} 天', { n: t.overdueDays }) }}</small>
-          </span>
-          <span class="mm-tt__prog">
-            <i class="mm-bar" :class="{ bad: t.overdue }"><b :style="{ width: `${pct(t.percent)}%` }"></b></i>
-            <em>{{ pct(t.percent) }}%</em>
-          </span>
-          <span><span class="mm-tag" :class="taskTone(t)">{{ taskShortStatus(t) }}</span></span>
-        </button>
-      </template>
-    </template>
+    <p v-if="!rows.length" class="mm-tt__empty">{{ emptyText || $t('没有任务') }}</p>
+    <!-- 有操作列时整行不能再是 <button>（按钮里不能套按钮）：点行照样打开，键盘走「查看详情」 -->
+    <component
+      :is="actions ? 'div' : 'button'"
+      v-for="t in rows"
+      :key="t.id"
+      :type="actions ? undefined : 'button'"
+      class="mm-tt__row"
+      :class="{ on: t.id === selectedId, ended: t.status === 'done' || t.status === 'cancelled' }"
+      :data-test="`mm-task-row-${t.id}`"
+      @click="emit('select', t)"
+    >
+      <span class="mm-tt__title">
+        <strong>{{ t.title }}</strong>
+        <small>{{ showProject ? `${t.projectName} · ${t.meetingTitle}` : t.meetingTitle }}</small>
+      </span>
+      <span><PersonChip :name="t.assigneeName" :dept="t.deptName" /></span>
+      <span class="mm-tt__due" :class="{ bad: t.overdue }">
+        {{ fmtDue(t.due) }}
+        <small v-if="t.overdue && t.overdueDays > 0">{{ $t('逾期 {n} 天', { n: t.overdueDays }) }}</small>
+      </span>
+      <span class="mm-tt__prog">
+        <i class="mm-bar" :class="{ bad: t.overdue }"><b :style="{ width: `${pct(t.percent)}%` }"></b></i>
+        <em>{{ pct(t.percent) }}%</em>
+      </span>
+      <span><span class="mm-tag" :class="taskTone(t)">{{ taskShortStatus(t) }}</span></span>
+      <span v-if="actions" class="mm-tt__ops">
+        <button type="button" class="ss-link" :data-test="`mm-task-view-${t.id}`" @click.stop="emit('view', t)"><i class="ri-file-list-3-line" aria-hidden="true"></i>{{ $t('查看详情') }}</button>
+      </span>
+    </component>
   </div>
 </template>
 
 <script setup lang="ts">
-/** 任务表（原型 03：任务 / 部门负责人 / 截止 / 进度 / 状态，分组行可收起；已完成默认收起） */
-import { computed, reactive } from 'vue';
+/**
+ * 任务表（原型 03：任务 / 部门负责人 / 截止 / 进度 / 状态；任务页另有「操作」列）。
+ * 2026-12-02：去掉分组行，平铺一张表；顺序仍是 需要处理 → 进行中 → 已结束（orderTasks），状态按表头「状态」筛。
+ */
+import { computed } from 'vue';
 import type { MmTaskView } from '../../../shared/meetingMgmt/types';
 import PersonChip from './PersonChip.vue';
 import { fmtDue } from './shared';
-import { groupTasks, pct, taskShortStatus, taskTone, type TaskGroup, type TaskGroupBy } from './pagesLogic';
+import { orderTasks, pct, taskShortStatus, taskTone } from './pagesLogic';
 
 const props = withDefaults(defineProps<{
   tasks: MmTaskView[];
-  groupBy?: TaskGroupBy;
   selectedId?: string;
   /** 来源列带上项目名（跨项目列表） */
   showProject?: boolean;
   emptyText?: string;
-}>(), { groupBy: 'status', selectedId: '', showProject: false, emptyText: '' });
+  /** 末尾加「操作」列（查看详情）：任务页用 */
+  actions?: boolean;
+}>(), { selectedId: '', showProject: false, emptyText: '', actions: false });
 
-const emit = defineEmits<{ (e: 'select', t: MmTaskView): void }>();
+const emit = defineEmits<{ (e: 'select', t: MmTaskView): void; (e: 'view', t: MmTaskView): void }>();
 
-const groups = computed(() => groupTasks(props.tasks, props.groupBy));
-/** 用户手动切换过的分组：true = 收起 */
-const collapsed = reactive<Record<string, boolean>>({});
-const isCollapsed = (g: TaskGroup) => (g.key in collapsed ? collapsed[g.key] : g.collapsedByDefault)
-  // 选中的任务在收起的组里（从首页点进来）就展开
-  && !(props.selectedId && g.tasks.some((t) => t.id === props.selectedId) && !(g.key in collapsed));
-function toggle(g: TaskGroup): void {
-  collapsed[g.key] = !isCollapsed(g);
-}
+const rows = computed(() => orderTasks(props.tasks));
 </script>
 
 <style scoped>
 .mm-tt { display: grid; font-size: 13px; }
-.mm-tt__head, .mm-tt__row { display: grid; grid-template-columns: minmax(180px, 2.2fr) minmax(130px, 1.3fr) 92px minmax(120px, 1.1fr) 104px; align-items: center; gap: 12px; padding: 0 16px; }
+.mm-tt__head, .mm-tt__row { display: grid; grid-template-columns: minmax(180px, 2.2fr) minmax(130px, 1.3fr) minmax(92px, 150px) minmax(120px, 1.1fr) minmax(104px, 150px); align-items: center; gap: 12px; padding: 0 16px; }
+.mm-tt.ops .mm-tt__head, .mm-tt.ops .mm-tt__row { grid-template-columns: minmax(180px, 2.2fr) minmax(130px, 1.3fr) minmax(92px, 150px) minmax(120px, 1.1fr) minmax(104px, 150px) 92px; }
+.mm-tt__head > span { min-width: 0; display: flex; align-items: center; }
+.mm-tt__ops .ss-link { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 12.5px; }
 .mm-tt__head { height: 40px; color: var(--color-text-secondary); font-size: 12.5px; background: var(--color-bg-hover); border-radius: var(--radius-3) var(--radius-3) 0 0; }
-.mm-tt__group { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 16px; font-weight: 700; color: var(--color-text-secondary); background: color-mix(in srgb, var(--color-bg-hover) 60%, transparent); border-bottom: 1px solid var(--color-border-subtle); font-size: 12.5px; }
-.mm-tt__fold { border: none; background: none; color: var(--color-brand); cursor: pointer; font: inherit; font-weight: 600; display: inline-flex; align-items: center; gap: 2px; padding: 0; }
 .mm-tt__row { min-height: 62px; padding-block: 8px; border: none; border-bottom: 1px solid var(--color-border-subtle); background: var(--color-bg-card); text-align: left; cursor: pointer; font: inherit; color: var(--color-text-primary); width: 100%; transition: background-color .12s; }
 .mm-tt__row:hover { background: var(--color-bg-hover); }
 .mm-tt__row.on { background: var(--color-brand-subtle); }

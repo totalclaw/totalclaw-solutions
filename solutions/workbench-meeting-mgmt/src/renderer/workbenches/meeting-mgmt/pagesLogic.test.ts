@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { MmTaskView } from '../../../shared/meetingMgmt/types';
 import {
-  blockerView, buildChanges, dedupeBlockers, changeLog, defaultDrawerTab, eventText, filterTasks, groupTasks, initialChanges,
-  nameOf, paginate, pct, pickUrl, projectRole, projectStepIndex, ratioPct, resolveProjectLink, sortTasks, taskBucket,
-  taskLongStatus, taskRole, taskShortStatus, taskTone,
+  applyTaskFilter, blockerView, buildChanges, dedupeBlockers, changeLog, defaultDrawerTab, dueRangeOf, eventText, filterTasks, fuzzyIncludes, initialChanges, orderTasks,
+  nameOf, paginate, pct, pickUrl, projectRole, projectStepIndex, ratioPct, resolveProjectLink, sortTasks, taskBucket, taskStatusKey,
+  taskFilterOptions, taskLongStatus, taskOwnerIds, taskRole, taskShortStatus, taskTone, type TaskFilter,
 } from './pagesLogic';
 
 function task(p: Partial<MmTaskView> & { id: string }): MmTaskView {
@@ -36,30 +36,20 @@ describe('任务状态与分组', () => {
     expect(taskBucket(t)).toBe('doing');
   });
 
-  it('待接收进「需要处理」、未开始 / 进行中进「进行中」、完成 / 取消进「已完成」并默认收起', () => {
+  it('表格不分组后的行顺序：需要处理（待接收 / 异议处理中）→ 进行中（未开始 / 进行中）→ 已结束（完成 / 取消），每档内逾期在前', () => {
     const list = [
-      task({ id: 'accept', status: 'to_accept' }),
-      task({ id: 'ns', status: 'not_started' }),
-      task({ id: 'ip', status: 'in_progress' }),
       task({ id: 'done', status: 'done' }),
+      task({ id: 'ns', status: 'not_started', due: '2026-12-20' }),
       task({ id: 'cx', status: 'cancelled' }),
+      task({ id: 'ip-late', status: 'in_progress', overdue: true, due: '2026-12-30' }),
+      task({ id: 'obj', status: 'in_progress', objection: { stage: 'review' } as MmTaskView['objection'] }),
+      task({ id: 'accept', status: 'to_accept' }),
     ];
-    const g = groupTasks(list, 'status');
-    expect(g.map((x) => [x.title, x.tasks.map((t) => t.id).sort()])).toEqual([
-      ['需要处理', ['accept']],
-      ['进行中', ['ip', 'ns']],
-      ['已完成', ['cx', 'done']],
-    ]);
-    expect(g.find((x) => x.key === 'done')?.collapsedByDefault).toBe(true);
-    expect(g.find((x) => x.key === 'doing')?.collapsedByDefault).toBe(false);
-  });
-
-  it('空分组不出现；按部门 / 项目分组用名字作标题', () => {
-    const list = [task({ id: 'a', deptId: 'd2', deptName: '研发部' }), task({ id: 'b', deptId: 'd1', deptName: '采购部' })];
-    expect(groupTasks(list, 'status').map((g) => g.key)).toEqual(['doing']);
-    const byDept = groupTasks(list, 'dept');
-    expect(byDept.map((g) => g.title).sort()).toEqual(['研发部', '采购部'].sort());
-    expect(groupTasks(list, 'project')).toHaveLength(1);
+    const ids = orderTasks(list).map((t) => t.id);
+    expect(new Set(ids.slice(0, 2))).toEqual(new Set(['accept', 'obj']));
+    expect(ids.slice(2, 4)).toEqual(['ip-late', 'ns']);
+    expect(new Set(ids.slice(4))).toEqual(new Set(['done', 'cx']));
+    expect(orderTasks([])).toEqual([]);
   });
 
   it('组内排序：逾期在前，其次截止早的在前，结束的最后', () => {
@@ -169,7 +159,7 @@ describe('项目', () => {
   });
 
   it('首页链接 → 项目与页签', () => {
-    expect(resolveProjectLink({ kind: 'project', id: 'p1' })).toEqual({ projectId: 'p1', tab: 'overview' });
+    expect(resolveProjectLink({ kind: 'project', id: 'p1' })).toEqual({ projectId: 'p1', tab: 'gantt' });
     expect(resolveProjectLink({ kind: 'project_summary', id: 'p1' })).toEqual({ projectId: 'p1', tab: 'summary' });
     expect(resolveProjectLink({ kind: 'report', id: 'p1', anchor: 'r9' })).toEqual({ projectId: 'p1', reportId: 'r9', tab: 'reports' });
     expect(resolveProjectLink({ kind: 'task', id: 't1' })).toBeNull();
@@ -198,5 +188,109 @@ describe('通用', () => {
     expect(pickUrl({ url: 'http://b' })).toBe('http://b');
     expect(pickUrl({ link: 'http://c' })).toBe('http://c');
     expect(pickUrl(null)).toBe('');
+  });
+});
+
+describe('任务页筛选（2026-12-02）', () => {
+  const F = (p: Partial<TaskFilter> = {}): TaskFilter => ({ projectId: '', meetingId: '', name: '', assigneeId: '', ownerId: '', dueFrom: '', dueTo: '', status: '', ...p });
+  const list = [
+    task({ id: 'a', title: '主控芯片到货跟踪', projectId: 'p1', projectName: 'A2', meetingId: 'm1', meetingTitle: '周例会', assigneeId: 'u1', assigneeName: '周婷', deptName: '采购部', due: '2026-12-10', owners: [{ id: 'u2', name: '刘洋' }] }),
+    task({ id: 'b', title: '首件检验方案', projectId: 'p1', projectName: 'A2', meetingId: 'm2', meetingTitle: '启动会', assigneeId: 'u3', assigneeName: '孙浩', deptName: '', due: '2026-11-22', ownerId: 'u2', ownerIds: ['u2', 'u7'], owners: [{ id: 'u2', name: '刘洋' }, { id: 'u7', name: '陈立峰' }] }),
+    task({ id: 'c', title: 'Supplier audit report', projectId: 'p2', projectName: '工厂一期', meetingId: 'm3', meetingTitle: 'Kickoff', assigneeId: 'u1', assigneeName: '周婷', deptName: '采购部', due: '', ownerId: 'u9', ownerName: '林晓' }),
+  ];
+
+  it('模糊匹配：整串包含 / 每个词都包含 / 字按顺序出现；忽略大小写和空白；中英阿马越都能找', () => {
+    expect(fuzzyIncludes('首件检验方案', '检验')).toBe(true);
+    expect(fuzzyIncludes('首件检验方案', '首件方案')).toBe(true); // 按顺序出现
+    expect(fuzzyIncludes('首件检验方案', '方案 首件')).toBe(true); // 每个词都包含（顺序不限）
+    expect(fuzzyIncludes('首件检验方案', '方案首件')).toBe(false); // 连写就要按顺序
+    expect(fuzzyIncludes('首件检验方案', '首件 合同')).toBe(false);
+    expect(fuzzyIncludes('Supplier audit report', 'AUDIT  rep')).toBe(true);
+    expect(fuzzyIncludes('Supplier audit report', 'sar')).toBe(true);
+    expect(fuzzyIncludes('Supplier audit report', 'zz')).toBe(false);
+    expect(fuzzyIncludes('تقرير تدقيق المورد', 'تدقيق')).toBe(true);
+    expect(fuzzyIncludes('Laporan audit pembekal', 'laporan pembekal')).toBe(true);
+    expect(fuzzyIncludes('Báo cáo kiểm toán nhà cung cấp', 'kiểm toán')).toBe(true);
+    expect(fuzzyIncludes('anything', '   ')).toBe(true);
+  });
+
+  it('近 N 天 = 今天往前 N 天（含今天）；未来 N 天 = 今天往后；跨月、按本地日期', () => {
+    const now = new Date(2026, 11, 2, 23, 30).getTime();
+    expect(dueRangeOf(7, now)).toEqual({ dueFrom: '2026-11-26', dueTo: '2026-12-02' });
+    expect(dueRangeOf(30, now)).toEqual({ dueFrom: '2026-11-03', dueTo: '2026-12-02' });
+    expect(dueRangeOf(-7, now)).toEqual({ dueFrom: '2026-12-02', dueTo: '2026-12-08' });
+    expect(dueRangeOf(1, now)).toEqual({ dueFrom: '2026-12-02', dueTo: '2026-12-02' });
+  });
+
+  it('各项条件同时生效；截止区间两端都算；没有截止日的任务在设了区间时不算在内', () => {
+    const ids = (f: TaskFilter) => applyTaskFilter(list, f).map((t) => t.id);
+    expect(ids(F())).toEqual(['a', 'b', 'c']);
+    expect(ids(F({ projectId: 'p1' }))).toEqual(['a', 'b']);
+    expect(ids(F({ projectId: 'p1', meetingId: 'm2' }))).toEqual(['b']);
+    expect(ids(F({ assigneeId: 'u1' }))).toEqual(['a', 'c']);
+    expect(ids(F({ ownerId: 'u7' }))).toEqual(['b']); // 多位任务负责人里的任何一位
+    expect(ids(F({ ownerId: 'u9' }))).toEqual(['c']); // 老数据只有 ownerId
+    expect(ids(F({ name: '芯片 跟踪' }))).toEqual(['a']);
+    expect(ids(F({ dueFrom: '2026-11-22', dueTo: '2026-12-10' }))).toEqual(['a', 'b']);
+    expect(ids(F({ dueFrom: '2026-11-23' }))).toEqual(['a']);
+    expect(ids(F({ dueTo: '2026-11-22' }))).toEqual(['b']);
+    // skip：除了截止日期都满足的（算「被日期挡住」的件数）
+    expect(applyTaskFilter(list, F({ assigneeId: 'u1', dueFrom: '2026-12-11' }), ['due']).map((t) => t.id)).toEqual(['a', 'c']);
+    expect(taskOwnerIds(list[1]!)).toEqual(['u2', 'u7']);
+    expect(taskOwnerIds(list[2]!)).toEqual(['u9']);
+  });
+
+  it('下拉选项：会议跟着项目、负责人 / 派发人跟着项目 + 会议，带件数；名称和日期不影响选项', () => {
+    const o = taskFilterOptions(list, F({ projectId: 'p1', name: '不存在的名字', dueFrom: '2030-01-01' }));
+    expect(o.meetings).toEqual([{ id: 'm1', label: '周例会', count: 1 }, { id: 'm2', label: '启动会', count: 1 }]);
+    expect(o.assignees).toEqual([{ id: 'u1', label: '周婷 · 采购部', count: 1 }, { id: 'u3', label: '孙浩', count: 1 }]);
+    expect(o.owners).toEqual([{ id: 'u2', label: '刘洋', count: 2 }, { id: 'u7', label: '陈立峰', count: 1 }]);
+    const m2 = taskFilterOptions(list, F({ projectId: 'p1', meetingId: 'm2' }));
+    expect(m2.meetings.map((x) => x.id)).toEqual(['m1', 'm2']); // 会议下拉不被自己筛掉
+    expect(m2.assignees.map((x) => x.id)).toEqual(['u3']);
+    // 老主进程不带 owners：单个负责人用 ownerName
+    expect(taskFilterOptions(list, F({ projectId: 'p2' })).owners).toEqual([{ id: 'u9', label: '林晓', count: 1 }]);
+  });
+});
+
+describe('任务页 · 状态筛选（2026-12-02 表头「状态」）', () => {
+  const F = (p: Partial<TaskFilter> = {}): TaskFilter => ({ projectId: '', meetingId: '', name: '', assigneeId: '', ownerId: '', dueFrom: '', dueTo: '', status: '', ...p });
+  const list = [
+    task({ id: 'ip', status: 'in_progress', projectId: 'p1', meetingId: 'm1' }),
+    task({ id: 'arb', status: 'in_progress', objection: { stage: 'arbitration' } as MmTaskView['objection'], projectId: 'p1', meetingId: 'm1' }),
+    task({ id: 'rev', status: 'not_started', objection: { stage: 'review' } as MmTaskView['objection'], projectId: 'p1', meetingId: 'm2' }),
+    task({ id: 'solved', status: 'in_progress', objection: { stage: 'resolved' } as MmTaskView['objection'], projectId: 'p2', meetingId: 'm3' }),
+    task({ id: 'acc', status: 'to_accept', projectId: 'p2', meetingId: 'm3' }),
+    task({ id: 'ok', status: 'done', projectId: 'p2', meetingId: 'm3' }),
+  ];
+
+  it('状态键：异议处理中按阶段分开（和「状态」列文字一致），异议已解决按原状态', () => {
+    expect(list.map((t) => [t.id, taskStatusKey(t), taskShortStatus(t)])).toEqual([
+      ['ip', 'in_progress', '进行中'],
+      ['arb', 'objection_arbitration', '待裁决'],
+      ['rev', 'objection_review', '待复核'],
+      ['solved', 'in_progress', '进行中'],
+      ['acc', 'to_accept', '待接收'],
+      ['ok', 'done', '已完成'],
+    ]);
+  });
+
+  it('按状态筛；下拉按流程先后、带件数，跟着项目 / 会议走，不受其它条件（含自己）影响', () => {
+    expect(applyTaskFilter(list, F({ status: 'in_progress' })).map((t) => t.id)).toEqual(['ip', 'solved']);
+    expect(applyTaskFilter(list, F({ status: 'objection_review' })).map((t) => t.id)).toEqual(['rev']);
+    expect(applyTaskFilter(list, F({ status: 'in_progress' }), ['status'])).toHaveLength(list.length);
+    const all = taskFilterOptions(list, F({ status: 'done', name: 'zzz' })).statuses;
+    expect(all.map((o) => [o.id, o.label, o.count])).toEqual([
+      ['to_accept', '待接收', 1],
+      ['objection_review', '待复核', 1],
+      ['objection_arbitration', '待裁决', 1],
+      ['in_progress', '进行中', 2],
+      ['done', '已完成', 1],
+    ]);
+    expect(taskFilterOptions(list, F({ projectId: 'p1' })).statuses.map((o) => o.id)).toEqual(['objection_review', 'objection_arbitration', 'in_progress']);
+    expect(taskFilterOptions(list, F({ projectId: 'p1', meetingId: 'm2' })).statuses.map((o) => o.id)).toEqual(['objection_review']);
+    // 老调用方不带 status 字段也照常
+    const legacy = { projectId: '', meetingId: '', name: '', assigneeId: '', ownerId: '', dueFrom: '', dueTo: '' } as TaskFilter;
+    expect(applyTaskFilter(list, legacy)).toHaveLength(list.length);
   });
 });

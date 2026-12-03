@@ -1,10 +1,10 @@
 <template>
-  <section ref="rootEl" class="mm-sa" :class="{ quiet: correcting }" data-test="mm-speaker-assign">
+  <section ref="rootEl" class="mm-sa" :class="{ quiet: correcting, flat: inDialog }" data-test="mm-speaker-assign">
     <header class="mm-sa__head">
-      <h4>{{ correcting ? $t('更正发言人') : $t('指认发言人') }}</h4>
+      <h4 v-if="!inDialog">{{ correcting ? $t('更正发言人') : $t('指认发言人') }}</h4>
       <span class="ss-muted">{{ correcting ? $t('声纹认错了：试听后整组改给正确的人；只是个别段认错，在下面的纪要里逐段改') : unknown.length ? $t('{n} 位没认出来 · 试听片段后选人；客户、嘉宾标「外部人员」，杂音标「无效」', { n: unknown.length }) : $t('发言人都已认出') }}</span>
       <span class="mm-grow"></span>
-      <button v-if="correcting" type="button" class="ss-link" :aria-expanded="open" data-test="mm-speaker-toggle" @click="open = !open">{{ open ? $t('收起') : $t('展开') }}<i :class="open ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'"></i></button>
+      <button v-if="correcting && !inDialog" type="button" class="ss-link" :aria-expanded="open" data-test="mm-speaker-toggle" @click="open = !open">{{ open ? $t('收起') : $t('展开') }}<i :class="open ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'"></i></button>
     </header>
     <p v-if="!detail.my.isHost && !correcting" class="ss-note"><i class="ri-time-line"></i>{{ $t('等待主持人 {name} 指认发言人', { name: hostName }) }}</p>
 
@@ -87,7 +87,9 @@
 <script setup lang="ts">
 /**
  * 会议详情 · 指认发言人：未识别发言人试听片段（meeting.speaker.clip）后选人（meeting.speaker.assign）。
- * 待确认 / 终审时给主持人一个默认收起的「更正发言人」（声纹认错了整组改）。可选本场参会人，也可选其他员工。
+ * 待确认 / 终审时是「更正发言人」（声纹认错了整组改）。可选本场参会人，也可选其他员工。
+ * 2026-12-02 起会议详情里不再内嵌：从顶部提示条右侧的「指认发言人 / 更正发言人」按钮打开弹窗（SpeakerAssignDialog，inDialog=true：
+ * 标题在弹窗头上、不折叠、去掉外框）。
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import type { MmSpeakerSlot } from '../../../shared/meetingMgmt/types';
@@ -97,7 +99,7 @@ import { errorMessage, fmtClock, mm } from './shared';
 import { loadPeople, type MmMeetingDetail, type MmPeople } from './meetingUi';
 import PersonSearchSelect from './PersonSearchSelect.vue';
 
-const props = defineProps<{ detail: MmMeetingDetail }>();
+const props = defineProps<{ detail: MmMeetingDetail; inDialog?: boolean }>();
 const emit = defineEmits<{ (e: 'changed'): void }>();
 
 const rootEl = ref<HTMLElement | null>(null);
@@ -126,7 +128,7 @@ let unmounted = false;
 const m = computed(() => props.detail.meeting);
 /** 待确认 / 终审：更正模式（默认收起） */
 const correcting = computed(() => m.value.status !== 'pending_assign');
-const open = ref(!correcting.value);
+const open = ref(!correcting.value || !!props.inDialog);
 const canAssign = computed(() => props.detail.projectStatus === 'active' && ['pending_assign', 'pending_confirm', 'pending_review'].includes(m.value.status));
 const people = ref<MmPeople>({ depts: [], people: [] });
 onMounted(async () => { try { people.value = await loadPeople(); } catch { /* 拿不到全员名单就只列参会人 */ } });
@@ -271,6 +273,7 @@ async function assign(label: string): Promise<void> {
 .mm-sa__head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .mm-sa__head h4 { margin: 0; font-size: 15px; }
 .mm-sa.quiet { border-color: var(--color-border); background: var(--color-bg-card); }
+.mm-sa.flat { padding: 0; border: none; border-radius: 0; background: transparent; }
 .mm-sa__head .ss-link { display: inline-flex; align-items: center; gap: 2px; }
 .mm-grow { flex: 1; }
 .mm-sa__row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: var(--radius-4); background: var(--color-bg-card); border: 1px solid var(--color-border); }

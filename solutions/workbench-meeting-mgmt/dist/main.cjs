@@ -1562,7 +1562,8 @@ function taskView(t, s, now) {
     meetingTitle: s.meetings.find((m) => m.id === t.meetingId)?.title || "",
     deptName: deptName(s.org, t.deptId),
     assigneeName: personName(s.org, t.assigneeId),
-    ownerName: ownerNames(s.org, taskOwners(t))
+    ownerName: ownerNames(s.org, taskOwners(t)),
+    owners: taskOwners(t).map((id) => ({ id, name: personName(s.org, id) }))
   };
 }
 var URGENCY_ORDER = { urgent: 0, today: 1, week: 2 };

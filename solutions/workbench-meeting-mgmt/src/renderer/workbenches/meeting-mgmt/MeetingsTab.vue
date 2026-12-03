@@ -13,7 +13,7 @@
 
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i><span>{{ error }}</span><button type="button" class="ss-link" @click="refresh">{{ $t('重试') }}</button></p>
 
-    <div ref="gridEl" class="mm-meetings__grid" :style="paneH ? { '--mm-pane-h': `${paneH}px`, paddingTop: paneNudge ? `${paneNudge}px` : undefined } : undefined">
+    <div ref="gridEl" class="mm-meetings__grid" :style="paneStyle">
       <aside class="mm-mlist" data-test="mm-meeting-list-pane">
         <div class="mm-chips">
           <button
@@ -96,6 +96,7 @@
  * 首页待办 / 通知点进来时经 mmNav 直接选中会议（meeting_plan 落到「执行方案」页签）。
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { usePaneFit } from './usePaneFit';
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import { MEETING_STATUS_LABEL, errorMessage, mm, mmNav, refreshBoot } from './shared';
@@ -125,61 +126,9 @@ const focus = ref<{ tab?: string; anchor?: string; seq: number } | null>(null);
 const detailRef = ref<{ refresh?: () => Promise<void> } | null>(null);
 const lists = reactive<Record<Filter, MmMeetingCard[]>>({ all: [], todo: [], processing: [], final: [] });
 
-/*
- * 左右分开滚动：会议列表和会议详情各占「从网格顶到窗口底」这么高、各自滚动，外层页面不再整体滚。
- * 高度 = 外层滚动容器的可视高度 − 网格在容器内容里的位置 − 底部留白；窗口太矮时不低于 480（外层兜底滚）。
- * 单列布局（窄窗口）时不限高，照旧整体滚。
- */
+// 左右分开滚动：会议列表和会议详情各自滚动，外层页面不跟着滚（见 usePaneFit）
 const gridEl = ref<HTMLElement | null>(null);
-const paneH = ref(0);
-/**
- * 两栏顶边落在半个物理像素上时（1 倍屏常见，比如 240.5px），滚动内容层和吸顶头取整方向不同，
- * 吸顶头上沿会漏出一像素正在滚动的文字。网格顶部补一点内边距，让两栏顶边落在整物理像素上。
- */
-const paneNudge = ref(0);
-const PANE_BOTTOM_GAP = 20;
-function scrollParent(el: HTMLElement): HTMLElement | null {
-  for (let p = el.parentElement; p; p = p.parentElement) {
-    const oy = getComputedStyle(p).overflowY;
-    if (oy === 'auto' || oy === 'scroll') return p;
-  }
-  return null;
-}
-function fitPanes(): void {
-  const g = gridEl.value;
-  if (!g) return;
-  const sc = scrollParent(g);
-  const gr = g.getBoundingClientRect();
-  const top = sc ? gr.top - sc.getBoundingClientRect().top + sc.scrollTop : gr.top + window.scrollY;
-  const viewH = sc ? sc.clientHeight : window.innerHeight;
-  // 外层容器自己的下内边距也要扣掉，否则还会多出一截可滚
-  const padB = sc ? parseFloat(getComputedStyle(sc).paddingBottom) || 0 : 0;
-  // 内边距不改网格自己的位置，按网格顶边算就是稳定的（不会来回跳）
-  const dpr = window.devicePixelRatio || 1;
-  const dev = gr.top * dpr;
-  const nudge = (Math.ceil(dev - 0.001) - dev) / dpr;
-  paneNudge.value = nudge > 0.01 ? Math.round(nudge * 1000) / 1000 : 0;
-  paneH.value = Math.max(480, Math.floor(viewH - top - paneNudge.value - padB - PANE_BOTTOM_GAP));
-}
-let paneRo: ResizeObserver | null = null;
-onMounted(() => {
-  fitPanes();
-  const g = gridEl.value;
-  const sc = g ? scrollParent(g) : null;
-  if (typeof ResizeObserver !== 'undefined') {
-    paneRo = new ResizeObserver(() => fitPanes());
-    if (sc) paneRo.observe(sc);
-    // 网格上面的东西（标题、报错条）高度变了，网格的位置跟着变
-    const head = g?.parentElement;
-    if (head) paneRo.observe(head);
-  }
-  window.addEventListener('resize', fitPanes);
-});
-onBeforeUnmount(() => {
-  paneRo?.disconnect();
-  paneRo = null;
-  window.removeEventListener('resize', fitPanes);
-});
+const { paneStyle } = usePaneFit(gridEl);
 
 const counts = computed(() => ({ all: lists.all.length, todo: lists.todo.length, processing: lists.processing.length, final: lists.final.length }));
 const shown = computed(() => lists[filter.value]);

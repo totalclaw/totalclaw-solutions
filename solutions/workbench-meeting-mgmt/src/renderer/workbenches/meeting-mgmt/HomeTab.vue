@@ -104,13 +104,13 @@
         </div>
       </section>
 
-      <!-- 3. 我的项目：项目 → 会议 → 任务 三级树，各级的进度、状态和说明 -->
+      <!-- 3. 我的项目：项目 / 会议 / 进展 三栏联动 -->
       <section class="mm-card" data-test="mm-home-projects">
         <header class="mm-card__head">
           <span class="mm-card__ico brand" aria-hidden="true"><i class="ri-node-tree"></i></span>
           <h3>{{ $t('我的项目') }}</h3>
           <span class="mm-card__n">{{ tree.length }}</span>
-          <span class="mm-card__sub">{{ $t('项目 → 会议 → 任务，点一行看它走到哪一步、在等谁') }}</span>
+          <span class="mm-card__sub">{{ $t('选项目看它的会议，选会议看进展：走到哪一步、在等谁、任务完成得怎样') }}</span>
           <span class="mm-grow"></span>
           <ul class="mm-legend" :aria-label="$t('颜色说明')" data-test="mm-tree-legend">
             <li><i class="ok"></i>{{ $t('已完成') }}</li>
@@ -120,7 +120,7 @@
           </ul>
           <button type="button" class="ss-link" @click="goTab('projects')">{{ $t('全部项目') }}<i class="ri-arrow-right-s-line"></i></button>
         </header>
-        <ProjectTree :tree="tree" />
+        <ProjectColumns :tree="tree" />
       </section>
     </template>
   </div>
@@ -131,7 +131,7 @@
  * 会议智能管理 · 首页（2026-12-02 改版，三个模块）。
  * 1. 待处理：轮到我做的事，按待办类型拆开（每类一张小卡，紧急的类型排前，每类先露 CAT_LIMIT 条）；可按具体项目、会议筛选。
  * 2. 待跟进：我派发出去、等别人处理的事（发言确认、方案确认、任务接收、异议驳回待回应、逾期、该更新进度），能催办；同样可筛选。
- * 3. 我的项目：项目 → 会议 → 任务 三级树（ProjectTree），各级进度、状态和一句话说明。
+ * 3. 我的项目：项目 / 会议 / 进展 三栏联动（ProjectColumns）：选项目看它的会议，选会议看阶段、说明和派发的任务。
  * 问候计数卡、通知栏、原来的「我的任务 / 我参与的项目 / 最近会议」都已删；手机端在右上角「手机端」按钮。
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
@@ -139,7 +139,7 @@ import type { MmFollowup, MmHomeView } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { TODO_ACTION_LABEL, errorMessage, fmtAgo, goTab, mm, openLink } from './shared';
 import { applyScope, groupFollowups, groupTodosByType, homeRoleLabel, type ScopeFilter } from './meetingUi';
-import ProjectTree from './ProjectTree.vue';
+import ProjectColumns from './ProjectColumns.vue';
 import ScopeSelect from './ScopeSelect.vue';
 
 const emit = defineEmits<{ (e: 'role', label: string): void }>();
