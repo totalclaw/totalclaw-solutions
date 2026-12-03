@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  appearsIn, compactText, detectLogin, detectRisk, numberAppearsIn, parseCount, parseJsonLoose, verifyComments, verifyMonitorItems, verifyWorks,
+  appearsIn, compactText, detectLogin, detectRisk, normalizeLines, numberAppearsIn, parseCount, parseJsonLoose, verifyComments, verifyMonitorItems, verifyWorks,
 } from './extract';
 import type { PageCapture } from '../../../shared/creatorHub/types';
 
@@ -195,5 +195,98 @@ describe('审查回归：数字与原文核对不许误收', () => {
   });
   it('验证弹层盖在长页面上也要停', () => {
     expect(detectRisk({ url: 'https://www.douyin.com/search/x', text: `${'普通视频标题 '.repeat(600)} 请完成安全验证 拖动下方滑块完成拼图` })).toBeTruthy();
+  });
+});
+
+describe('1.2.2 审查回归：一行的数字不借上一行的', () => {
+  // 小红书笔记管理：标题、发布时间，然后 5 个只有图标的数字；模型把第 1 条的数字挪到第 2 条
+  const xhs = page([
+    '露营装备清单第一篇', '发布于 2026年11月01日 10:30', '8812', '45', '673', '120', '9',
+    '周末徒步路线推荐', '发布于 2026年11月03日 09:00', '17', '2', '5', '1', '0',
+  ].join('\n'), [], 'https://creator.xiaohongshu.com/new/note-manager');
+
+  it('布局写明数字在标题后面（小红书）：上一行的数字挪过来一个都不认，这一行自己的照收', () => {
+    const r = verifyWorks({ id: 'xiaohongshu' }, [
+      { title: '露营装备清单第一篇', plays: '8812', comments: '45', likes: '673' },
+      { title: '周末徒步路线推荐', plays: '8812', comments: '45', likes: '673', collects: '120' },
+    ], xhs, 0);
+    expect(r.items[0].metrics).toEqual({ plays: 8812, comments: 45, likes: 673 });
+    expect(r.items[1].metrics).toEqual({ plays: null, comments: null, likes: null, collects: null });
+    expect(r.items[1].unverified).toEqual(['plays', 'likes', 'comments', 'collects']);
+    const own = verifyWorks({ id: 'xiaohongshu' }, [{ title: '露营装备清单第一篇' }, { title: '周末徒步路线推荐', plays: '17', comments: '2', likes: '5', collects: '1', shares: '0' }], xhs, 0);
+    expect(own.items[1].metrics).toEqual({ plays: 17, comments: 2, likes: 5, collects: 1, shares: 0 });
+  });
+
+  it('布局没写明的平台（抖音）：往前看也不越过上一条标题（封面上的数在标题前面那种也不串行）', () => {
+    const text = '播放 100\n甲作品\n播放 300\n乙作品\n播放 500\n丙作品';
+    const r = verifyWorks({ id: 'douyin' }, [{ title: '甲作品' }, { title: '乙作品', plays: '100' }, { title: '丙作品', plays: '500' }], page(text), 0);
+    expect(r.items[1].unverified).toEqual(['plays']);
+    expect(r.items[2].metrics.plays).toBe(500);
+  });
+
+  it('抖音原来的写法照旧：一行里「播放 / 点赞 / 评论」跟在标题后面', () => {
+    const text = '作品管理\n周末露营装备清单 | 2026-11-30 发布 | 播放 1.2万 点赞 856 评论 37\n新手做咖啡的三个误区 | 2026-11-28 发布 | 播放 3,456 点赞 120 评论 8';
+    const r = verifyWorks({ id: 'douyin' }, [
+      { title: '周末露营装备清单', plays: '1.2万', likes: '856', comments: '37' },
+      { title: '新手做咖啡的三个误区', plays: '3456', likes: '120', comments: '8' },
+    ], page(text), 0);
+    expect(r.items.map((w) => w.unverified)).toEqual([[], []]);
+    expect(r.items[1].metrics).toEqual({ plays: 3456, likes: 120, comments: 8 });
+  });
+
+  it('监控：数字不借下一条 / 上一条的（以前没有行边界）', () => {
+    const next = verifyMonitorItems([{ title: '露营装备推荐', metric: '532 赞' }, { title: '轻量化徒步', metric: '532 赞' }], page('露营装备推荐 作者 山野君 1.1万 赞\n轻量化徒步 作者 阿木 532 赞'));
+    expect(next.items[0].metric).toBeUndefined();
+    expect(next.items[1].metric).toBe('532 赞');
+    const prev = verifyMonitorItems([{ title: '露营装备推荐' }, { title: '轻量化徒步', metric: '1.1万赞' }], page('1.1万赞\n露营装备推荐\n532赞\n轻量化徒步'));
+    expect(prev.items[1].metric).toBeUndefined();
+  });
+});
+
+describe('1.2.2 审查回归：单位 / 时间单位被拆到下一格', () => {
+  const cells = page('我的视频标题一\n播放\n12\n万\n点赞\n3\n万');
+  it('「播放 ⏎ 12 ⏎ 万」：12 不收（那是 12 万），12万 收下存成 120000', () => {
+    const bare = verifyWorks({ id: 'douyin' }, [{ title: '我的视频标题一', plays: '12', likes: '3' }], cells, 0);
+    expect(bare.items[0].metrics).toEqual({ plays: null, likes: null });
+    const unit = verifyWorks({ id: 'douyin' }, [{ title: '我的视频标题一', plays: '12万', likes: '3万' }], cells, 0);
+    expect(unit.items[0].metrics).toEqual({ plays: 120000, likes: 30000 });
+    expect(unit.items[0].unverified).toEqual([]);
+  });
+  it.each([
+    ['5\n天前', '5'], ['3\n小时前', '3'], ['2\nhours ago', '2'], ['12\nK', '12'], ['12\nk views', '12'], ['1.2\n万', '1.2'],
+    ['3.4\nw', '3.4'], ['12\n万次播放', '12'], ['12\t万', '12'], ['12\n\n万', '12'],
+  ])('%j：%s 不当成独立的数', (text, v) => {
+    expect(numberAppearsIn(normalizeLines(text), v)).toBe(false);
+  });
+  it('单位在下一格时带单位的写法认得出；下一格只是以「万 / 天」开头的标题不算单位', () => {
+    expect(numberAppearsIn(normalizeLines('12\nK'), '12K')).toBe(true);
+    expect(numberAppearsIn(normalizeLines('1.2\n万'), '1.2w')).toBe(true);
+    expect(numberAppearsIn(normalizeLines('37\n万圣节露营'), '37')).toBe(true);
+    expect(numberAppearsIn(normalizeLines('37\n天气真好'), '37')).toBe(true);
+    expect(numberAppearsIn(normalizeLines('37\nNgày đăng'), '37')).toBe(true);
+  });
+});
+
+describe('1.2.2 审查回归：点号千分位只在用点号作千分位的界面里认', () => {
+  it('百分比 / 金额 / 版本号 / 中文页面上的评分不当千分位', () => {
+    expect(numberAppearsIn('完播率 1.234%', '1234')).toBe(false);
+    expect(numberAppearsIn('价格 ¥1.299', '1299')).toBe(false);
+    expect(numberAppearsIn('v1.234', '1234')).toBe(false);
+    expect(numberAppearsIn('评分 4.567', '4567')).toBe(false);
+    expect(numberAppearsIn('Số lượt xem 1.234 ₫', '1234')).toBe(false);
+    expect(numberAppearsIn('Tỷ lệ 1.234%', '1234')).toBe(false);
+    expect(parseCount('1.234%')).not.toBe(1234);
+    expect(parseCount('¥1.299')).not.toBe(1299);
+    expect(parseCount('v1.234')).not.toBe(1234);
+  });
+  it('越南语 / 印尼语界面照旧认（1.234 = 一千二百三十四）；国内平台的页面一律不认', () => {
+    expect(numberAppearsIn('Số lượt xem 1.234 Bình luận 37', '1.234')).toBe(true);
+    expect(numberAppearsIn('Số lượt xem 1.234', '1234')).toBe(true);
+    expect(parseCount('1.234 lượt xem')).toBe(1234);
+    expect(parseCount('12.345.678')).toBe(12345678);
+    const vi = verifyWorks({ id: 'youtube' }, [{ title: 'Cắm trại cuối tuần', plays: '1.234' }], page('Cắm trại cuối tuần\nCông khai\t1.234\t37', [], 'https://studio.youtube.com/channel/UC/videos'), 0);
+    expect(vi.items[0].metrics.plays).toBe(1234);
+    const cn = verifyWorks({ id: 'douyin' }, [{ title: '我的视频标题一', plays: '4567' }], page('我的视频标题一 评分 4.567'), 0);
+    expect(cn.items[0].unverified).toEqual(['plays']);
   });
 });

@@ -7,11 +7,13 @@ import type { ReadDiag } from '../../../shared/creatorHub/readDiag';
 import type { PageCapture } from '../../../shared/creatorHub/types';
 import { CreatorHubError, type HubCore, type HubIo } from './core';
 import { normalizeText, numberAppearsIn, pageForms } from './extract';
-import { diagFromError, diagFromLogin, diagFromStats, F_READ_DIAG, loadDiags, sanitizeCaptureExtras, stashStats } from './readDiag';
+import { diagFromError, diagFromLogin, diagFromStats, F_READ_DIAG, loadDiags, sanitizeCaptureExtras, stashStats, takeStats } from './readDiag';
 import { loginVerdict } from './readers';
 import { traceRead, type TraceHost } from './readTrace';
 import { register as registerSelftest, selftestPlan } from './readSelftest';
 import * as F from './__fixtures__/platformPages';
+import { CreatorHubService } from './service';
+import { InteractService } from './interact/service';
 
 const def = (id: string): CreatorPlatformDef => CREATOR_PLATFORMS.find((p) => p.id === id)!;
 const NOW = Date.UTC(2026, 11, 3, 8);
@@ -260,5 +262,91 @@ describe('读取自检（只看不存）', () => {
     const t = fakeCore();
     const d: ReadDiag = await t.act('readcheck.page', { platform: 'youtube', kind: 'works', error: '当前版本未开放外部浏览器登录' });
     expect(d).toMatchObject({ stage: 'capture', message: '打开 / 读取页面这一步失败：当前版本未开放外部浏览器登录' });
+  });
+});
+
+describe('1.2.2 审查回归：读取自检走正式读取的频率闸门与评论页每小时上限', () => {
+  function setup() {
+    const io = memIo();
+    let now = NOW;
+    const svc = new CreatorHubService({ io, now: () => now, llm: async () => '{}' });
+    svc.setSettings({ scenario: 'strict' } as any);
+    svc.confirmLogin('xiaohongshu', 'logged_in');
+    const ia = new InteractService({ core: svc, llm: async () => '{}' });
+    const actions = new Map<string, (p: any) => any>();
+    const env = { use: (name: string) => (name === 'interact.takePage' ? (k: string) => ia.takePage(k) : undefined) } as any;
+    registerSelftest(svc, (a, fn) => { actions.set(a, fn); }, env);
+    return { svc, ia, act: (a: string, p: any) => actions.get(a)!(p), tick: (ms: number) => { now += ms; } };
+  }
+  const codeOf = (fn: () => unknown): string => {
+    try { fn(); return ''; } catch (e) { return String((e as any)?.code || (e as Error).message); }
+  };
+
+  it('刚正式读过作品页（严格方案 180 秒一页）：自检不放行', () => {
+    const t = setup();
+    t.svc.beginRead('xiaohongshu', 'works');
+    t.tick(130_000);
+    expect(codeOf(() => t.act('readcheck.begin', { platform: 'xiaohongshu' }))).toBe('TOO_SOON');
+    t.tick(60_000);
+    expect(codeOf(() => t.act('readcheck.begin', { platform: 'xiaohongshu' }))).toBe('');
+  });
+
+  it('自检打开的页面算数：自检之后马上正式读作品 / 资料 / 评论，同样要等间隔', () => {
+    const t = setup();
+    t.act('readcheck.begin', { platform: 'xiaohongshu' });
+    expect(codeOf(() => t.svc.beginRead('xiaohongshu', 'works'))).toBe('TOO_SOON');
+    expect(codeOf(() => t.svc.beginProfileRead('xiaohongshu'))).toBe('TOO_SOON');
+    expect(codeOf(() => t.svc.beginRead('xiaohongshu', 'comments'))).toBe('TOO_SOON');
+    expect(codeOf(() => t.ia.beginRead('xiaohongshu', 'list'))).toBe('TOO_SOON');
+  });
+
+  it('评论页这一小时已读满上限：自检不放行（不再多开一页评论）', () => {
+    const t = setup();
+    for (let i = 0; i < 40; i += 1) { t.ia.beginRead('xiaohongshu', 'list'); t.tick(31_000); }
+    expect(codeOf(() => t.act('readcheck.begin', { platform: 'xiaohongshu' }))).toBe('HOURLY_CAP');
+    // 被拦下时什么都不记：作品页的间隔没被占
+    expect(codeOf(() => t.svc.beginRead('xiaohongshu', 'works'))).toBe('');
+  });
+});
+
+describe('1.2.2 审查回归：读取诊断的核对计数按账号分开', () => {
+  it('同一平台两个账号同时在读：各自的诊断拿各自的计数，不被另一个账号清掉或拿走', async () => {
+    const io = memIo();
+    const h: TraceHost = {
+      io, now: () => NOW, def: (p) => def(String(p)), audit: () => {},
+      accountKeyFor: (p: unknown, a?: unknown) => (a ? String(a) : String(p)),
+    };
+    let releaseA!: () => void;
+    const gateA = new Promise<void>((r) => { releaseA = r; });
+    const wrapped = traceRead('works.ingest', h, async (p: any) => {
+      const acc = p.accountId || 'xiaohongshu';
+      if (acc === 'xiaohongshu') {
+        stashStats(acc, 'works', { via: 'model', found: 5, kept: 5 });
+        await gateA;
+      } else {
+        stashStats(acc, 'works', { via: 'model', found: 2, kept: 2 });
+      }
+      return { works: { items: [] } };
+    });
+    const a = wrapped({ platform: 'xiaohongshu', page: F.XHS_WORKS.page });
+    const b = await wrapped({ platform: 'xiaohongshu', accountId: 'xiaohongshu-a1b2c3', page: F.XHS_WORKS.page }) as any;
+    releaseA();
+    const ra = await a as any;
+    expect(ra.readDiag.message).toContain('读到 5 条');
+    expect(b.readDiag.message).toContain('读到 2 条');
+    expect(loadDiags(io).last['xiaohongshu:works'].message).toContain('读到 5 条');
+    expect(loadDiags(io).last['xiaohongshu-a1b2c3:works'].message).toContain('读到 2 条');
+  });
+
+  it('ingestWorks 按账号记计数（后加的账号）', async () => {
+    const io = memIo();
+    const svc = new CreatorHubService({ io, now: () => NOW, llm: async () => JSON.stringify(F.XHS_WORKS.model) });
+    const extra = svc.addAccount('xiaohongshu', { profiles: true }).id!;
+    svc.confirmLogin('xiaohongshu', 'logged_in', extra);
+    takeStats('xiaohongshu', 'works');
+    takeStats(extra, 'works');
+    await svc.ingestWorks('xiaohongshu', F.XHS_WORKS.page, 'b1', extra);
+    expect(takeStats('xiaohongshu', 'works')).toBeUndefined();
+    expect(takeStats(extra, 'works')).toMatchObject({ found: 2, kept: 2 });
   });
 });

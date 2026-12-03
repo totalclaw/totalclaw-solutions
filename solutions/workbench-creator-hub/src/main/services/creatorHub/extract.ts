@@ -9,6 +9,7 @@
  */
 import { createHash } from 'node:crypto';
 import type { CreatorPlatformDef, CreatorPlatformId } from '../../../shared/creatorHub/platforms';
+import { READ_HINTS } from '../../../shared/creatorHub/readHints';
 import {
   METRIC_KEYS, PROFILE_METRIC_KEYS, type AccountProfile, type AccountStatus, type CreatorWork, type MetricKey, type MonitorItem,
   type PageCapture, type ProfileMetricKey,
@@ -106,36 +107,93 @@ function unitPattern(units: readonly string[]): string {
 }
 const ALL_UNITS = unitPattern(COUNT_UNITS.map(([u]) => u));
 
+/** 格子 / 行边界（normalizeLines 的「 ⏎ 」）连同两边的空白 */
+const CELL_SEP = '\\s*\\u23ce\\s*';
+// i18n-ignore：页面原文里跟在数量单位后面的量词（「12 ⏎ 万次播放」）
+const COUNT_SUFFIX = '[次人个条赞播观阅粉浏]';
+/**
+ * 单位单独排在下一格（「12 ⏎ 万」「3.4 ⏎ w」「12 ⏎ K views」）：数和单位被页面拆成两格，仍是同一个数。
+ * 汉字单位要整格就是它（后面是格子边界 / 非文字 / 量词），「37 ⏎ 万圣节露营」里的「万」是下一行标题的字，不算单位。
+ */
+function unitCellPattern(units: readonly string[]): string {
+  return [...units]
+    .sort((a, b) => b.length - a.length)
+    .map((u) => (/^[一-鿿]+$/.test(u) ? `${escapeRe(u)}(?=${CELL_SEP}|$|[^\\p{L}]|${COUNT_SUFFIX})` : `${escapeRe(u)}(?!\\p{L})`))
+    .join('|');
+}
+const ALL_UNITS_CELL = unitCellPattern(COUNT_UNITS.map(([u]) => u));
+
 // 数字整段取（前后不许再接数字 / 小数点，防止「12views」被回溯成「1」）
 const NUM_TOKEN = new RegExp(`(?<![\\d.])(\\d+(?:\\.\\d+)?)(?![\\d.])\\s*(${ALL_UNITS})?(?![a-z])`, 'iu');
 const COMMA_DECIMAL = new RegExp(`(\\d),(\\d{1,2})(?=\\s?(?:${ALL_UNITS}))`, 'giu');
-const DOT_THOUSANDS = new RegExp(`(?<![\\d.,])\\d{1,3}(?:\\.\\d{3})+(?![\\d.,])(?!\\s?(?:${ALL_UNITS}))`, 'giu');
+// i18n-ignore：页面原文里的货币 / 版本号写法，按原样匹配
+const CURRENCY_MARK = '(?:[¥￥$€£₫₩₹฿]|\\b(?:rp|rm|usd|vnd|idr|myr|cny|rmb)\\b)';
+// i18n-ignore：同上
+const VERSION_MARK = '(?:\\b(?:ver|version|versi)\\b|版本|phiên bản)';
+/**
+ * 点号千分位「1.234」「12.345.678」：只在点号作千分位的界面（越南语 / 印尼语等，见 usesDotThousands）里认，
+ * 而且百分比（1.234%）、金额（¥1.299 / 1.234 ₫）、版本号（v1.234 / 版本 1.234）一律不当千分位。
+ */
+const DOT_THOUSANDS = new RegExp(
+  `(?<![\\d.,\\p{L}])(?<!${CURRENCY_MARK}\\s?)(?<!${VERSION_MARK}\\.?\\s?)\\d{1,3}(?:\\.\\d{3})+(?![\\d.,])`
+  + `(?!\\s?(?:[%‰₫]|đ(?!\\p{L})|(?:vnd|idr|rp)(?!\\p{L})|${ALL_UNITS}))`,
+  'giu',
+);
+
+/** 国内平台的页面从不用点号作千分位 */
+const DOT_NEVER_PLATFORMS: ReadonlySet<string> = new Set(['douyin', 'xiaohongshu', 'kuaishou', 'wxchannels', 'bilibili']);
+const DOT_NEVER_HOSTS = /(?:^|\.)(?:douyin|xiaohongshu|kuaishou|bilibili)\.com$|^channels\.weixin\.qq\.com$/i;
+/**
+ * 点号作千分位的界面语言的迹象：越南语特有字母、印尼语 / 德语 / 西语 / 葡语 / 意语 / 土语界面上的计数字样；
+ * 或者页面上本身就有「1,2 N」「12,5K」这样的逗号小数、「12.345.678」这样的多段点号数。
+ */
+// i18n-ignore：页面原文里的语言特征，按原样匹配
+const DOT_LOCALE_TEXT = /[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]|\b(?:ditonton|tayangan|penayangan|aufrufe|abonnenten|visualizaciones|suscriptores|visualizações|inscritos|visualizzazioni|iscritti|görüntüleme|takipçi)/iu;
+const COMMA_DECIMAL_SEEN = new RegExp(`(?<![\\d.,])\\d{1,3},\\d{1,2}\\s?(?:${ALL_UNITS})`, 'iu');
+const MULTI_DOT_GROUPS = /(?<![\d.,])\d{1,3}(?:\.\d{3}){2,}(?![\d.,])/;
 
 /**
- * 数字写法统一（页面原文与模型给的值两边都过一遍再比）：
- *   千分位逗号「1,234,567」→ 1234567；逗号小数带单位「1,2 N」「1,2K」→ 1.2；
- *   点号千分位「1.234」「12.345.678」（越南语 / 印尼语页面，后面不跟单位）→ 1234。播放量、点赞数是整数，三位小数不会是真小数。
+ * 这段文字（一整页、或者一个数字原文本身）是不是点号作千分位的界面：国内平台一律不是；
+ * 其它平台看页面语言的迹象（见 DOT_LOCALE_TEXT）。认不出就按点号是小数点处理（宁可核对不上，也不把 4.567 当成 4567）。
  */
-export function canonNumbers(s: string): string {
-  return String(s || '')
+export function usesDotThousands(text: string, platform?: string, url?: string): boolean {
+  if (platform && DOT_NEVER_PLATFORMS.has(platform)) return false;
+  if (url) {
+    try { if (DOT_NEVER_HOSTS.test(new URL(url).hostname)) return false; } catch { /* 不是地址就不看 */ }
+  }
+  const s = String(text || '').normalize('NFKC');
+  return DOT_LOCALE_TEXT.test(s) || COMMA_DECIMAL_SEEN.test(s) || MULTI_DOT_GROUPS.test(s);
+}
+
+/**
+ * 数字写法统一（页面原文与模型给的值两边都过一遍再比，两边要用同一个 dotThousands）：
+ *   千分位逗号「1,234,567」→ 1234567；逗号小数带单位「1,2 N」「1,2K」→ 1.2；
+ *   点号千分位「1.234」「12.345.678」→ 1234：只在 dotThousands 时（越南语 / 印尼语等界面；不给就看这段文字自己像不像）。
+ */
+export function canonNumbers(s: string, dotThousands?: boolean): string {
+  const str = String(s || '');
+  const out = str
     .replace(/(\d),(?=\d{3}(?!\d))/g, '$1')
-    .replace(COMMA_DECIMAL, '$1.$2')
-    .replace(DOT_THOUSANDS, (m) => m.replace(/\./g, ''));
+    .replace(COMMA_DECIMAL, '$1.$2');
+  return (dotThousands ?? usesDotThousands(str)) ? out.replace(DOT_THOUSANDS, (m) => m.replace(/\./g, '')) : out;
 }
 
 /** 文字里第一个数字（带单位）：「播放 1.2万次」→ { num: '1.2', unit: '万', mul: 10000 } */
-export function numberToken(raw: unknown): { num: string; unit: string; mul: number } | null {
-  const s = canonNumbers(normalizeText(String(raw ?? '')));
+export function numberToken(raw: unknown, dotThousands?: boolean): { num: string; unit: string; mul: number } | null {
+  const s = canonNumbers(normalizeText(String(raw ?? '')), dotThousands);
   const m = NUM_TOKEN.exec(s);
   if (!m) return null;
   const unit = m[2] || '';
   return { num: m[1], unit, mul: unit ? UNIT_MUL.get(unit.toLowerCase()) || 1 : 1 };
 }
 
-/** 「1.2万」「3.4w」「1,234」「12k」「1.5M」「2亿」「1.2B」「١٫٢ ألف」「1,2 N」→ 数字；认不出返回 null */
-export function parseCount(raw: unknown): number | null {
+/**
+ * 「1.2万」「3.4w」「1,234」「12k」「1.5M」「2亿」「1.2B」「١٫٢ ألف」「1,2 N」→ 数字；认不出返回 null。
+ * dotThousands：这个数所在页面是不是点号千分位的界面（核对时与页面用同一个判断）；不给就看这段文字自己。
+ */
+export function parseCount(raw: unknown, dotThousands?: boolean): number | null {
   if (typeof raw === 'number') return Number.isFinite(raw) && raw >= 0 ? Math.round(raw) : null;
-  const t = numberToken(raw);
+  const t = numberToken(raw, dotThousands);
   if (!t) return null;
   const n = Number(t.num);
   if (!Number.isFinite(n)) return null;
@@ -146,24 +204,33 @@ export function parseCount(raw: unknown): number | null {
  * 数字原文核对：模型给的「1.2万」必须在页面原文里以独立数字出现 —— 前后不能紧挨别的数字
  * （防止「12」借「1234」蒙混过关）；模型没带单位时，页面上那个数后面也不能跟单位
  * （防止把「12万」当成 12 收下）。千分位逗号 / 点号两边都统一后再比；同倍数的单位写法互认。
+ * 单位 / 时间单位被页面拆到下一格（「12 ⏎ 万」「5 ⏎ 天前」）也算紧跟着。
+ * dotThousands：页面是不是点号千分位的界面（不给就看这段页面文字自己像不像），模型给的值按同一个判断统一。
  */
-export function numberAppearsIn(pageNormalized: string, raw: string): boolean {
-  const t = numberToken(raw);
+export function numberAppearsIn(pageNormalized: string, raw: string, dotThousands?: boolean): boolean {
+  const page = asciiDigits(pageNormalized);
+  const dot = dotThousands ?? usesDotThousands(page);
+  const t = numberToken(raw, dot);
   if (!t) return false;
   const same = COUNT_UNITS.filter(([, m]) => m === t.mul).map(([u]) => u);
-  const unit = t.unit ? `\\s?(?:${unitPattern(same)})` : `(?!\\s?(?:${ALL_UNITS}))`;
+  const unit = t.unit
+    ? `(?:\\s?(?:${unitPattern(same)})|${CELL_SEP}(?:${unitCellPattern(same)}))`
+    : `(?!\\s?(?:${ALL_UNITS}))(?!${CELL_SEP}(?:${ALL_UNITS_CELL}))`;
   // 前后不能紧挨数字、小数点、逗号、日期 / 时间分隔符（- / :）或「空格 + 数字」（「1 234」「1,2」「2026-11-30」「12:30」里的数都不算）；
-  // 后面不能是时间单位（「5天前」里的 5 不是 5 个赞）
-  const re = new RegExp(`(?<![\\d.,\\-/:])(?<!\\d\\s)${escapeRe(t.num)}(?![\\d.,\\-/:])(?!\\s\\d)${unit}(?!\\s?${TIME_UNIT})`, 'iu');
-  return re.test(canonNumbers(asciiDigits(pageNormalized)));
+  // 后面不能是时间单位（「5天前」里的 5 不是 5 个赞），时间单位在下一格也一样
+  const re = new RegExp(
+    `(?<![\\d.,\\-/:])(?<!\\d\\s)${escapeRe(t.num)}(?![\\d.,\\-/:])(?!\\s\\d)${unit}(?!\\s?${TIME_UNIT})(?!${CELL_SEP}${TIME_UNIT_CELL})`,
+    'iu',
+  );
+  return re.test(canonNumbers(page, dot));
 }
 
 /** 一段文字里出现的数字写法（诊断用：模型给的数核对不上时，告诉人页面上附近是怎么写的） */
-export function numberSamples(text: string, max = 4): string[] {
+export function numberSamples(text: string, max = 4, dotThousands?: boolean): string[] {
   const out: string[] = [];
   const re = new RegExp(NUM_TOKEN.source, 'giu');
   let m: RegExpExecArray | null;
-  const s = canonNumbers(normalizeText(text));
+  const s = canonNumbers(normalizeText(text), dotThousands);
   while (out.length < max && (m = re.exec(s))) {
     const v = `${m[1]}${m[2] || ''}`;
     if (!out.includes(v)) out.push(v);
@@ -174,6 +241,9 @@ export function numberSamples(text: string, max = 4): string[] {
 
 // i18n-ignore：页面原文里的时间单位，按原样匹配
 const TIME_UNIT = '(?:秒|分钟|小时|天|周|个月|月|年|日|h\\b|d\\b|mins?\\b|hours?\\b|days?\\b|weeks?\\b|months?\\b|years?\\b)';
+/** 时间单位单独排在下一格（「5 ⏎ 天前」）：汉字的要整格是它或接「前 / 后 / 内」（「37 ⏎ 天气真好」里的「天」不算） */
+// i18n-ignore：同上
+const TIME_UNIT_CELL = '(?:(?:秒|分钟|小时|天|周|个月|月|年|日)(?:[前后内]|(?!\\p{L}))|h\\b|d\\b|mins?\\b|hours?\\b|days?\\b|weeks?\\b|months?\\b|years?\\b)';
 
 /**
  * 某条作品自己的那一段原文：从标题出现处往前 120 字、往后 400 字（列表里一行的数字都在标题附近）。
@@ -188,18 +258,37 @@ export function rowWindow(pageNormalized: string, title: string): string {
   return pageNormalized.slice(Math.max(0, at - 120), at + t.length + 400);
 }
 
-/** 标题在页面文字里出现的每一处各自的那一段原文（同一条作品在概览卡片和列表里各出现一次时，两处都算它的） */
-export function rowWindows(pageNormalized: string, title: string, max = 5, stops: readonly number[] = []): string[] {
+/** 一条标题在页面文字里的位置：[at, end) */
+export interface TitleSpan { at: number; end: number }
+
+export interface RowWindowOpts {
+  /** 平台布局说明写明「每一行标题在前、数字跟在后面」：这一行的原文从标题开始，不往前看（前面是上一行的数字） */
+  numbersAfterTitle?: boolean;
+}
+
+/**
+ * 标题在页面文字里出现的每一处各自的那一段原文（同一条作品在概览卡片和列表里各出现一次时，两处都算它的）。
+ * 行边界 = 模型给的各条标题在页面里的位置（stops，见 titleStops）：
+ *   往后到下一条标题为止（不借下一行的数字），最多 400 字；
+ *   往前最多 120 字，且不越过上一条标题（不借上一行的数字）；布局写明数字在标题后面的平台从标题开始。
+ */
+export function rowWindows(pageNormalized: string, title: string, max = 5, stops: ReadonlyArray<number | TitleSpan> = [], opts: RowWindowOpts = {}): string[] {
   const t = normalizeText(title);
   const probe = titleProbe(pageNormalized, t);
   if (probe.length < 2) return [];
+  const spans = stops.map((s) => (typeof s === 'number' ? { at: s, end: s } : s));
   const out: string[] = [];
   let at = pageNormalized.indexOf(probe);
   while (at >= 0 && out.length < max) {
-    // 往后到下一条作品的标题为止（不借下一行的数字），最多 400 字
-    const next = stops.find((x) => x > at);
-    const end = Math.min(at + t.length + 400, next ?? Infinity);
-    out.push(pageNormalized.slice(Math.max(0, at - 120), end));
+    let next = Infinity;
+    let prevEnd = 0;
+    for (const s of spans) {
+      if (s.at > at && s.at < next) next = s.at;
+      if (s.end <= at && s.end > prevEnd) prevEnd = s.end;
+    }
+    const start = opts.numbersAfterTitle ? at : Math.max(0, at - 120, prevEnd);
+    const end = Math.min(at + t.length + 400, next);
+    out.push(pageNormalized.slice(start, end));
     at = pageNormalized.indexOf(probe, at + probe.length);
   }
   return out;
@@ -210,20 +299,25 @@ function titleProbe(page: string, t: string): string {
   return t.length >= 2 && page.includes(t) ? t : t.slice(0, Math.min(t.length, 16));
 }
 
-/** 模型给的各条标题在页面里第一次出现的位置（排好序），用来给每一行的数字划边界 */
-export function titleStops(pageNormalized: string, titles: readonly string[]): number[] {
-  const at = new Set<number>();
+/** 模型给的各条标题在页面里出现的位置（每条最多 5 处，按位置排好序），用来给每一行的数字划边界 */
+export function titleStops(pageNormalized: string, titles: readonly string[]): TitleSpan[] {
+  const at = new Map<number, number>();
   for (const raw of titles) {
     const t = normalizeText(raw);
     const probe = titleProbe(pageNormalized, t);
     if (probe.length < 2) continue;
     let i = pageNormalized.indexOf(probe);
     for (let k = 0; i >= 0 && k < 5; k += 1) {
-      at.add(i);
+      at.set(i, Math.max(at.get(i) || 0, i + probe.length));
       i = pageNormalized.indexOf(probe, i + probe.length);
     }
   }
-  return [...at].sort((a, b) => a - b);
+  return [...at].map(([a, end]) => ({ at: a, end })).sort((a, b) => a.at - b.at);
+}
+
+/** 这个平台的作品列表是不是「每行标题在前、数字在后」（platforms 的 read.numbersAfterTitle） */
+function numbersAfterTitle(platform: string, kind: 'works'): boolean {
+  return READ_HINTS[platform]?.numbersAfterTitle?.[kind] === true;
 }
 
 /**
@@ -239,17 +333,21 @@ export function linkLabelWith(links: PageCapture['links'] | undefined, snippet: 
   return '';
 }
 
-/** 页面原文做核对用的两种形态 */
-export function pageForms(page: PageCapture): { normalized: string; lines: string; compact: string; links: Map<string, string> } {
-  const normalized = canonNumbers(normalizeText(page.text));
+/**
+ * 页面原文做核对用的几种形态。dot = 这一页是不是点号千分位的界面（按平台与页面语言判断，见 usesDotThousands），
+ * 核对模型给的数字时两边都按它统一。platform 不给就只看地址与页面文字；dotThousands 给了就用它（页面片段按整页的判断）。
+ */
+export function pageForms(page: PageCapture, platform?: string, dotThousands?: boolean): { normalized: string; lines: string; compact: string; links: Map<string, string>; dot: boolean } {
+  const dot = dotThousands ?? usesDotThousands(`${page.title || ''}\n${page.text || ''}`, platform, page.url);
+  const normalized = canonNumbers(normalizeText(page.text), dot);
   // 核对数字专用：保留行 / 格子边界（见 normalizeLines）
-  const lines = canonNumbers(normalizeLines(page.text));
+  const lines = canonNumbers(normalizeLines(page.text), dot);
   const links = new Map<string, string>();
   for (const [text, href] of page.links || []) {
     const key = stripHash(href);
     if (key && !links.has(key)) links.set(key, text);
   }
-  return { normalized, lines, compact: compactText(page.text), links };
+  return { normalized, lines, compact: compactText(page.text), links, dot };
 }
 
 function stripHash(href: string): string {
@@ -468,7 +566,7 @@ const PROFILE_LABELS: Record<ProfileMetricKey, RegExp> = {
 };
 
 export function verifyProfile(platform: CreatorPlatformId, raw: any, page: PageCapture, now: number): AccountProfile {
-  const forms = pageForms(page);
+  const forms = pageForms(page, platform);
   const metrics: AccountProfile['metrics'] = {};
   const rawOut: AccountProfile['raw'] = {};
   const unverified: ProfileMetricKey[] = [];
@@ -477,18 +575,18 @@ export function verifyProfile(platform: CreatorPlatformId, raw: any, page: PageC
     if (!v) continue;
     // 在每个标签词前后 30 个字符里找这个数字（「粉丝 1.2万」「1.2万 粉丝」「Followers 3,456」都认）
     let ok = false;
-    if (numberToken(v)) {
+    if (numberToken(v, forms.dot)) {
       const text = forms.lines;
       const re = new RegExp(PROFILE_LABELS[key].source, 'gi');
       let m: RegExpExecArray | null;
       while (!ok && (m = re.exec(text))) {
         const win = text.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30);
-        if (numberAppearsIn(win, v)) ok = true;
+        if (numberAppearsIn(win, v, forms.dot)) ok = true;
         if (m[0].length === 0) re.lastIndex += 1;
       }
     }
     if (ok) {
-      metrics[key] = parseCount(v);
+      metrics[key] = parseCount(v, forms.dot);
       rawOut[key] = v;
     } else {
       metrics[key] = null;
@@ -526,12 +624,13 @@ export function verifyWorks(
   page: PageCapture,
   now: number,
 ): { items: CreatorWork[]; dropped: number; droppedKeys: string[]; stats: VerifyStats } {
-  const forms = pageForms(page);
+  const forms = pageForms(page, def.id);
   const list = Array.isArray(rawItems) ? rawItems.slice(0, 50) : [];
   const items: CreatorWork[] = [];
   const seen = new Set<string>();
   const stats: VerifyStats = { model: list.length, titleMissing: 0, numbers: 0, numbersFailed: 0, samples: [] };
   const stops = titleStops(forms.lines, list.map((r) => tidyText(String((r as any)?.title || '')).slice(0, 200)).filter((t) => t && appearsIn(forms.compact, t)));
+  const rowOpts: RowWindowOpts = { numbersAfterTitle: numbersAfterTitle(def.id, 'works') };
   // 丢弃的条目也按收下时同一个键去重：模型把同一条编出来的作品给两次只算一条（多屏合并时跨屏也按它去重）
   const droppedKeys = new Set<string>();
   for (const r of list) {
@@ -547,20 +646,20 @@ export function verifyWorks(
     const metrics: CreatorWork['metrics'] = {};
     const raw: CreatorWork['raw'] = {};
     const unverified: MetricKey[] = [];
-    const windows = inText ? rowWindows(forms.lines, title, 5, stops) : [canonNumbers(normalizeText(label))];
+    const windows = inText ? rowWindows(forms.lines, title, 5, stops, rowOpts) : [canonNumbers(normalizeText(label), forms.dot)];
     const around = windows[0] || '';
     for (const key of METRIC_KEYS) {
       const v = tidyText(String(row[key] ?? ''));
       if (!v) continue;
       stats.numbers += 1;
-      if (windows.some((w) => numberAppearsIn(w, v))) {
-        metrics[key] = parseCount(v);
+      if (windows.some((w) => numberAppearsIn(w, v, forms.dot))) {
+        metrics[key] = parseCount(v, forms.dot);
         raw[key] = v;
       } else {
         metrics[key] = null;
         unverified.push(key);
         stats.numbersFailed += 1;
-        if (stats.samples.length < 3) stats.samples.push({ key, model: v.slice(0, 20), page: around ? numberSamples(inText ? around.slice(Math.min(around.length, 120)) : around) : [] });
+        if (stats.samples.length < 3) stats.samples.push({ key, model: v.slice(0, 20), page: around ? numberSamples(inText ? afterTitle(around, title) : around, 4, forms.dot) : [] });
       }
     }
     const publishedAt = tidyText(String(row.publishedAt || '')).slice(0, 40);
@@ -579,6 +678,13 @@ export function verifyWorks(
     });
   }
   return { items, dropped: droppedKeys.size, droppedKeys: [...droppedKeys], stats };
+}
+
+/** 一行原文里标题之后的部分（诊断样本只取这一行自己的数字） */
+function afterTitle(window: string, title: string): string {
+  const t = normalizeText(title);
+  const i = window.indexOf(titleProbe(window, t));
+  return i >= 0 ? window.slice(i) : window;
 }
 
 function verifiedLink(links: Map<string, string>, raw: unknown): string {
@@ -619,6 +725,8 @@ export function verifyMonitorItems(rawItems: unknown, page: PageCapture): { item
   const items: MonitorItem[] = [];
   const seen = new Set<string>();
   let dropped = 0;
+  // 行边界：各条标题的位置（数字不跨到上一条 / 下一条去借）
+  const stops = titleStops(forms.lines, list.map((r) => tidyText(String((r as any)?.title || '')).slice(0, 200)).filter((t) => t && appearsIn(forms.compact, t)));
   for (const r of list) {
     const row = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>;
     const title = tidyText(String(row.title || '')).slice(0, 200);
@@ -638,7 +746,7 @@ export function verifyMonitorItems(rawItems: unknown, page: PageCapture): { item
       key,
       title,
       ...(author && appearsIn(forms.compact, author) ? { author } : {}),
-      ...(metric && (inText ? rowWindows(forms.lines, title) : [canonNumbers(normalizeText(label))]).some((w) => numberAppearsIn(w, metric)) ? { metric } : {}),
+      ...(metric && (inText ? rowWindows(forms.lines, title, 5, stops) : [canonNumbers(normalizeText(label), forms.dot)]).some((w) => numberAppearsIn(w, metric, forms.dot)) ? { metric } : {}),
       ...(url ? { url } : {}),
     });
   }

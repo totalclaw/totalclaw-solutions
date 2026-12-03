@@ -40,6 +40,11 @@ export interface PlatformReadHints {
   listStart?: Partial<Record<'works' | 'comments' | 'profile', string[]>>;
   /** 给模型的布局说明（数字顺序、图标含义） */
   hints?: Partial<Record<'works' | 'comments' | 'profile', string>>;
+  /**
+   * 列表每一行「标题在前、数字跟在后面」（布局说明里写明的）：核对某一行的数字时从这一行的标题开始看，
+   * 不往前看 —— 标题前面紧挨着的是上一行的数字，模型把上一行的数挪到这一行时不能被当成核对通过。
+   */
+  numbersAfterTitle?: Partial<Record<'works', boolean>>;
   /** 页面自己的数据接口 */
   api?: Partial<Record<ReadPageKind, PlatformApiDef[]>>;
 }
@@ -64,12 +69,14 @@ export const READ_HINTS: Readonly<Record<string, PlatformReadHints>> = {
       comments: '小红书主站「通知 → 评论和@」：每条是 评论人昵称、「评论了你的笔记」之类的说明、评论内容、时间，右侧是笔记封面 / 标题；只收评论内容本身。',
     },
     api: { profile: [{ key: 'xhs.personal', url: 'https://creator.xiaohongshu.com/api/galaxy/creator/home/personal_info' }] },
+    numbersAfterTitle: { works: true },
   },
   rednote: {
     hints: {
       works: '本人主页的笔记宫格：每格是笔记标题、作者昵称、爱心图标后面的点赞数（likes）；没有播放 / 评论数就留空。',
       profile: '本人主页头部：昵称、关注（following）、粉丝（followers）、获赞与收藏（likesTotal），英文界面是 Following / Followers / Likes & Collects。',
     },
+    numbersAfterTitle: { works: true },
   },
   kuaishou: {
     loggedIn: ['作品管理', '发布作品', '我的首页'],
@@ -78,6 +85,7 @@ export const READ_HINTS: Readonly<Record<string, PlatformReadHints>> = {
       comments: '评论管理页：左边是作品列表，右边是选中作品下的评论，每条是 评论人昵称、评论内容、时间（刚刚 / N分钟前 / N天前 这样的相对时间，照抄）；作品标题取左边选中的那条。',
       profile: '「我的首页 / 总览」：昵称、粉丝、关注、获赞、作品数。',
     },
+    numbersAfterTitle: { works: true },
   },
   wxchannels: {
     loggedIn: ['发表视频', '视频号ID'],
@@ -87,6 +95,7 @@ export const READ_HINTS: Readonly<Record<string, PlatformReadHints>> = {
       profile: '首页账号卡片：昵称，「视频」后面的数字是作品数（worksCount），「关注者」后面的数字是粉丝数（followers），following 留空。',
       comments: '评论管理：左边是作品列表，右边是评论，每条是 评论人昵称、评论内容、时间。',
     },
+    numbersAfterTitle: { works: true },
   },
   tiktok: {
     loggedIn: ['Key metrics', 'Recent posts', 'Latest comments'],
@@ -97,6 +106,7 @@ export const READ_HINTS: Readonly<Record<string, PlatformReadHints>> = {
       comments: 'TikTok Studio 评论页（Manage and interact with comments）：每条是 用户名、评论内容、时间，旁边是所在视频；Reply / Delete / Show more replies 是按钮不是评论。',
       profile: 'TikTok Studio 首页：昵称，Followers（粉丝）、Following（关注）、Likes（获赞）。',
     },
+    numbersAfterTitle: { works: true },
   },
   bilibili: {
     hints: {
@@ -105,6 +115,7 @@ export const READ_HINTS: Readonly<Record<string, PlatformReadHints>> = {
       profile: '创作中心首页：昵称、粉丝数、获赞数等。',
     },
     api: { login: [BILI_NAV], works: [BILI_ARCHIVES], profile: [BILI_NAV, BILI_NAVSTAT, BILI_ARCHIVES] },
+    numbersAfterTitle: { works: true },
   },
   instagram: {
     loggedIn: ['Notifications', 'Messages', 'Professional dashboard', 'Edit profile', '通知', '编辑主页', 'الإشعارات', 'Pemberitahuan', 'Thông báo'],
@@ -122,12 +133,14 @@ export const READ_HINTS: Readonly<Record<string, PlatformReadHints>> = {
       works: 'X 本人主页的帖子列表：每条是 作者、时间（如 Oct 27 / 5h）、正文，然后一排图标数字依次是 回复、转帖、喜欢、浏览（页面显示的是 1.4K 这样截断的数）。页面文字最后附了每条帖子的完整计数行「帖子开头 ｜ N replies, N reposts, N likes, N bookmarks, N views」：优先照抄完整计数行里的数字。comments=replies，shares=reposts，likes=likes，collects=bookmarks，plays=views。title 照抄正文开头。',
       profile: '本人主页头部：「N posts」（worksCount）「N Following」（following）「N Followers」（followers）。',
     },
+    numbersAfterTitle: { works: true },
   },
   facebook: {
     hints: {
       works: 'Meta Business Suite 已发布帖子表格：每行是帖子标题或开头文字、发布日期、状态，以及 Reach（覆盖人数）、Likes and reactions（心情 / 点赞）、Comments（评论）、Shares（分享）等列 —— likes=心情和点赞，comments=评论，shares=分享；plays 留空（覆盖人数不是播放量）。',
       comments: 'Meta Business Suite 收件箱里 Facebook 评论、Instagram 评论和私信混在一起：只收评论（「commented on」/「评论了」或评论图标的），不收私信对话。',
     },
+    numbersAfterTitle: { works: true },
   },
   youtube: {
     ready: { works: ['Visibility', '公开范围', 'Views', '观看次数'] },
@@ -136,5 +149,6 @@ export const READ_HINTS: Readonly<Record<string, PlatformReadHints>> = {
       comments: 'YouTube 工作室评论页：每条是 作者 @名称、时间（如 2 days ago）、评论内容，旁边是所在视频标题。',
       profile: '工作室首页「频道分析」卡片：当前订阅人数（Current subscribers / 当前订阅人数）= followers。',
     },
+    numbersAfterTitle: { works: true },
   },
 };

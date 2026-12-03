@@ -1,7 +1,13 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { defineComponent, h, ref } from 'vue';
+import { t } from '../../i18n';
 import { CREATOR_PLATFORMS } from '../../../shared/creatorHub/platforms';
 import type { ReadDiag } from '../../../shared/creatorHub/readDiag';
 import { runReadSelftest } from './readSelftest';
+import { __setHubSdkForTests } from './shared';
+import { HUB_CTX, type HubContext, type PageId, type PlatformScope } from './console/hubContext';
+import DiagnosticsPage from './pages/DiagnosticsPage.vue';
 
 const def = (id: string) => CREATOR_PLATFORMS.find((p) => p.id === id)!;
 const diag = (kind: string, over: Partial<ReadDiag> = {}): ReadDiag => ({ platform: 'xiaohongshu', kind: kind as any, at: 1, ok: true, stage: 'done', code: 'OK', message: `${kind} ok`, selftest: true, ...over });
@@ -53,5 +59,57 @@ describe('读取自检（渲染层）', () => {
     expect(out.find((d) => d.kind === 'comments')).toMatchObject({ stage: 'capture', message: '页面加载超时' });
     expect(calls.every(([, p]) => p.accountId === 'instagram-abc123')).toBe(true);
     expect(capture.mock.calls[0][0].contextId).toBe('creator-hub-instagram-abc123');
+  });
+});
+
+describe('1.2.2 回归：日志与诊断页的读取自检带上所选账号', () => {
+  afterEach(() => { __setHubSdkForTests(null); document.body.innerHTML = ''; });
+
+  it('选了同平台后加的账号：任务带它的账号 id（和它自己的读取排队、记在它名下），不落到默认账号', async () => {
+    __setHubSdkForTests({ invoke: vi.fn(async (action: string) => {
+      if (action === 'task.list') return { items: [] };
+      if (action === 'audit.list') return { items: [] };
+      if (action === 'diag.stats') return { files: [], total: 0, count: 0 };
+      if (action === 'read.diag') return { last: {} };
+      return {};
+    }) } as any);
+    const specs: any[] = [];
+    const boot = {
+      platforms: [def('douyin')],
+      accounts: {
+        douyin: { id: 'douyin', platform: 'douyin', status: 'logged_in' },
+        'douyin-a1b2c3': { id: 'douyin-a1b2c3', platform: 'douyin', status: 'logged_in', browserProfile: 'ch-douyin-a1b2c3', createdAt: 1 },
+      },
+      accountMeta: { 'douyin-a1b2c3': { alias: '小号' } },
+      profiles: {}, tasks: [], audit: [], risk: {}, notify: { log: [] },
+    };
+    const ctx: HubContext = {
+      boot: ref(boot as any),
+      platform: ref<PlatformScope>('all'),
+      page: ref<PageId>('diagnostics' as PageId),
+      query: ref({} as any),
+      reload: vi.fn(async () => {}),
+      go: vi.fn(),
+      setPlatform: vi.fn(),
+      runTask: vi.fn(async (spec: any) => { specs.push(spec); }) as any,
+      cancelTask: vi.fn(async () => {}),
+      toast: () => {},
+      confirm: vi.fn(async () => true),
+      prompt: vi.fn(async () => null),
+      on: () => () => {},
+    };
+    const Host = defineComponent({ setup: () => () => h(DiagnosticsPage) });
+    const w = mount(Host, { global: { provide: { [HUB_CTX as symbol]: ctx }, mocks: { $t: t }, stubs: { Teleport: true } }, attachTo: document.body });
+    await flushPromises();
+    await w.find('[data-test="ch-readcheck-target"]').setValue('douyin|douyin-a1b2c3');
+    await w.find('[data-test="ch-readcheck-run"]').trigger('click');
+    await flushPromises();
+    expect(specs[0]).toMatchObject({ platform: 'douyin', accountId: 'douyin-a1b2c3' });
+    await w.find('[data-test="ch-readcheck-target"]').setValue('douyin|douyin');
+    await w.find('[data-test="ch-readcheck-run"]').trigger('click');
+    await flushPromises();
+    expect(specs[1].platform).toBe('douyin');
+    expect(specs[1].accountId).toBeUndefined();
+    w.unmount();
   });
 });

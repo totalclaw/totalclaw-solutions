@@ -396,3 +396,52 @@ describe('审查回归：本账号边界、并发写、状态机、锁', () => {
     expect(r.account.status).toBe('unknown');
   });
 });
+
+describe('1.2.2 审查回归：页面数据接口回错误码时不清空数据', () => {
+  const ARCHIVES = 'https://member.bilibili.com/platform/upload-manager/article';
+  const good: PageCapture = { url: ARCHIVES, title: '', text: '稿件管理 全部稿件 进行中 已通过\n我的第一个稿件标题\n播放 100', links: [] };
+  const blank = (status: number, body: unknown, key = 'bili.archives'): PageCapture => ({
+    url: ARCHIVES, title: '', text: '加载中', links: [], api: [{ key, url: 'x', status, body: typeof body === 'string' ? body : JSON.stringify(body) }],
+  });
+  const codeOfAsync = async (p: Promise<unknown>): Promise<string> => { try { await p; return ''; } catch (e) { return String((e as any)?.code || (e as Error).message); } };
+
+  beforeEach(() => {
+    deps.llm = vi.fn(async (module: string) => (module === 'works'
+      ? JSON.stringify({ items: [{ title: '我的第一个稿件标题', plays: '100' }] })
+      : module === 'profile' ? JSON.stringify({ nickname: '', followers: '' }) : '{}'));
+    svc = new CreatorHubService(deps);
+    svc.confirmLogin('bilibili', 'logged_in');
+  });
+
+  it('空白页 + 稿件接口回 -352（风控）：停下、进冷却，作品列表与当天快照不被清成 0；多屏读取在这一屏就停', async () => {
+    const r = await svc.ingestWorks('bilibili', good, 'b1');
+    expect(r.works.items).toHaveLength(1);
+    now += 3_600_000;
+    expect(await codeOfAsync(svc.ingestWorks('bilibili', blank(200, { code: -352, message: '-352', data: null }), 'b2'))).toBe('PLATFORM_CHALLENGE');
+    const boot = svc.boot();
+    expect(boot.works.bilibili.items).toHaveLength(1);
+    expect(boot.snapshots.filter((x) => x.platform === 'bilibili').map((x) => x.count)).toEqual([1]);
+    expect(boot.risk.bilibili.level).toBeGreaterThan(0);
+    // 冷却中：下一屏 / 下一次读取的许可不放行
+    expect(() => svc.beginRead('bilibili', 'works')).toThrow(/冷却/);
+  });
+
+  it('HTTP 412 / 429 同样当成平台拦截', async () => {
+    expect(await codeOfAsync(svc.ingestWorks('bilibili', blank(429, ''), 'b3'))).toBe('PLATFORM_CHALLENGE');
+  });
+
+  it('空白页 + 接口回 -101（没登录）等错误码：不算「接口读到了」，照旧报页面没加载出来，不清空', async () => {
+    await svc.ingestWorks('bilibili', good, 'b1');
+    now += 3_600_000;
+    expect(await codeOfAsync(svc.ingestWorks('bilibili', blank(200, { code: -101, message: '账号未登录' }), 'b4'))).toBe('EMPTY_PAGE');
+    expect(svc.boot().works.bilibili.items).toHaveLength(1);
+  });
+
+  it('读资料也一样：错误码回包不顶替空白页，-352 进冷却', async () => {
+    const home = (api: PageCapture['api']): PageCapture => ({ url: 'https://member.bilibili.com/platform/home', title: '', text: '加载中', links: [], api });
+    expect(await codeOfAsync(svc.ingestProfile('bilibili', home([{ key: 'bili.nav', url: 'x', status: 200, body: JSON.stringify({ code: -101, data: { isLogin: false } }) }])))).not.toBe('');
+    expect(svc.boot().profiles.bilibili).toBeUndefined();
+    expect(await codeOfAsync(svc.ingestProfile('bilibili', home([{ key: 'bili.navstat', url: 'x', status: 200, body: JSON.stringify({ code: -412, message: '请求被拦截' }) }])))).toBe('PLATFORM_CHALLENGE');
+    expect(svc.boot().profiles.bilibili).toBeUndefined();
+  });
+});

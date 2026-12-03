@@ -111,6 +111,7 @@ import { auditKindLabel } from '../console/auditLabels';
 import { accountName, errorMessage, fmtTime, hub as call, platformAccounts, platformName } from '../shared';
 import { copyText } from '../pageIo';
 import { kindText, runReadSelftest } from '../readSelftest';
+import { accArg } from '../accountRunner';
 
 const hub = useHub();
 const b = computed(() => hub.boot.value!);
@@ -203,7 +204,8 @@ async function runCheck(): Promise<void> {
   rcError.value = '';
   rcResult.value = [];
   try {
-    await hub.runTask({ type: 'login.check', title: i18nT('读取自检：{p0}', { p0: accountName(b.value, accountId) }), platform: p.id, estimateSec: 90, page: 'diagnostics' }, async (t) => {
+    // 带上账号：和这个账号自己的读取排队（同一个标签），任务记在这个账号名下
+    await hub.runTask({ type: 'login.check', title: i18nT('读取自检：{p0}', { p0: accountName(b.value, accountId) }), platform: p.id, ...accArg(p.id, accountId), estimateSec: 90, page: 'diagnostics' }, async (t) => {
       rcResult.value = await runReadSelftest(p, accountId, (text) => { rcBusy.value = text; t.stage(text); });
     });
   } catch (e) {

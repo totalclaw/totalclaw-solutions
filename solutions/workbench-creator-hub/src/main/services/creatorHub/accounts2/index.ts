@@ -11,14 +11,19 @@
 import { PROFILE_PREFIX, browserProfileOf, isExtraAccountId, profileKey } from '../../../../shared/creatorHub/accounts';
 import { CreatorHubError, type ActionRegistrar, type AreaEnv, type HubCore } from '../core';
 
-export function register(core: HubCore, h: ActionRegistrar, _env: AreaEnv): void {
+export function register(core: HubCore, h: ActionRegistrar, env: AreaEnv): void {
   const need = <T>(fn: T | undefined): T => {
     if (!fn) throw new CreatorHubError('UNSUPPORTED', 'accounts unavailable');
     return fn;
   };
 
   h('acct.add', (p) => need(core.addAccount).call(core, p.platform, { profiles: p.profiles === true, alias: p.alias }));
-  h('acct.remove', (p) => need(core.removeAccount).call(core, p.accountId));
+  h('acct.remove', (p) => {
+    const r = need(core.removeAccount).call(core, p.accountId);
+    // 这个账号还没准备的定时发布：改成已取消（写明原因），不再每分钟被派一次、挤掉别的排期
+    try { env?.use?.<(id: string) => number>('publish.accountRemoved')?.(r.id); } catch { /* 发布记录改不了不影响删除账号 */ }
+    return r;
+  });
   // 宿主 listProfiles 给的档案名 → 其中属于本工作台（ch- 开头）、却没有账号在用的
   h('acct.orphans', (p) => {
     const used = new Set<string>();

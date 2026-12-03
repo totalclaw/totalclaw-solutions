@@ -95,8 +95,10 @@ export function verifyFeedItems(
   delta: PageCapture,
   full: PageCapture,
 ): { items: VerifiedItem[]; dropped: number } {
-  const forms = pageForms(delta);
-  const fullLinks = pageForms(full).links;
+  // 点号千分位按整页判断（交给模型的只是其中一段，语言迹象可能不在这一段里）
+  const fullForms = pageForms(full, platform);
+  const forms = pageForms(delta, platform, fullForms.dot);
+  const fullLinks = fullForms.links;
   const hrefs = [...(full.links || []).map(([, h]) => h)];
   const list = Array.isArray(rawItems) ? rawItems.slice(0, MAX_ITEMS_PER_CALL) : [];
   const out: VerifiedItem[] = [];
@@ -120,8 +122,8 @@ export function verifyFeedItems(
     for (const f of ['likes', 'comments', 'plays'] as const) {
       const v = tidyText(String(row[f] ?? '')).slice(0, 30);
       if (!v) continue;
-      if (numberToken(v) && around && numberAppearsIn(around, v)) {
-        nums[f] = parseCount(v);
+      if (numberToken(v, forms.dot) && around && numberAppearsIn(around, v, forms.dot)) {
+        nums[f] = parseCount(v, forms.dot);
         raw[f] = v;
       } else {
         nums[f] = null;
@@ -155,7 +157,7 @@ export type VerifiedDanmaku = Omit<DanmakuRecord, 'targetId' | 'isNew' | 'at' | 
 
 /** 弹幕核对：原文对不上整条丢；时间点格式不对或原文里没有就记 null；数字核对附近原文 */
 export function verifyDanmaku(platform: DanmakuPlatform, rawItems: unknown, page: PageCapture): { items: VerifiedDanmaku[]; dropped: number } {
-  const forms = pageForms(page);
+  const forms = pageForms(page, platform);
   const list = Array.isArray(rawItems) ? rawItems.slice(0, MAX_DANMAKU_PER_CALL) : [];
   const out: VerifiedDanmaku[] = [];
   const seen = new Set<string>();
@@ -168,7 +170,7 @@ export function verifyDanmaku(platform: DanmakuPlatform, rawItems: unknown, page
     const around = rowWindow(forms.normalized, text);
     const sec = vt && around.includes(normalizeText(vt)) ? parseVideoTime(vt) : null;
     const likesRaw = tidyText(String(row.likes ?? '')).slice(0, 20);
-    const likes = likesRaw && numberToken(likesRaw) && around && numberAppearsIn(around, likesRaw) ? parseCount(likesRaw) : undefined;
+    const likes = likesRaw && numberToken(likesRaw, forms.dot) && around && numberAppearsIn(around, likesRaw, forms.dot) ? parseCount(likesRaw, forms.dot) : undefined;
     const videoTitle = tidyText(String(row.videoTitle || '')).slice(0, 200);
     const sentAt = tidyText(String(row.sentAt || '')).slice(0, 40);
     const vtitle = videoTitle && appearsIn(forms.compact, videoTitle) ? videoTitle : '';

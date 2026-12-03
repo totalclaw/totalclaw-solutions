@@ -17,6 +17,9 @@ import { register } from './index';
 
 const NOW = Date.UTC(2026, 11, 2, 2, 0, 0);
 
+/** 同平台后加的账号（删掉一个就从这里拿掉） */
+const accounts = new Set<string>();
+
 function setup(opts: { cooling?: boolean } = {}) {
   const files = new Map<string, unknown>();
   const actions = new Map<string, (p: any) => any>();
@@ -35,6 +38,7 @@ function setup(opts: { cooling?: boolean } = {}) {
     audit: () => undefined,
     notify: (event: string, title: string) => { notes.push({ event, title }); },
     def: () => ({ id: 'youtube', browser: 'external', urls: { upload: 'https://www.youtube.com/upload' } }),
+    account: (id: string) => (accounts.has(id) ? { id, platform: id.split('-')[0] } : undefined),
     llmText: async () => '“谢谢观看 https://evil.example/x”',
     llmJson: async () => ({}),
     recordPublish: (...args: unknown[]) => { mirror.push({ kind: 'record', args }); return { id: 'core-1' }; },
@@ -45,6 +49,7 @@ function setup(opts: { cooling?: boolean } = {}) {
     pickFiles: async () => [],
     dataPath: (rel: string) => `/data/${rel}`,
     use: (name: string) => provided.get(name),
+    provide: (name: string, fn: (...a: any[]) => any) => { provided.set(name, fn); },
   };
   register(core, (name, fn) => { actions.set(name, fn); }, env);
   const call = (name: string, p: any = {}) => actions.get(name)!(p);
@@ -116,5 +121,21 @@ describe('发布区 action', () => {
     const r = await s.call('pub.firstComment', { platform: 'youtube', content: { kind: 'video', title: '标题', body: '正文', media: [] } });
     expect(r.text).toBe('谢谢观看');
     await expect(s.call('pub.firstComment', { platform: 'douyin', content: { title: 't' } })).rejects.toThrow();
+  });
+});
+
+describe('1.2.2 回归：账号删除后发布区收拾它的排期', () => {
+  it('删除账号的通知（publish.accountRemoved）：这个账号已排期 / 待准备的行改成已取消并写明原因，别的账号不动', () => {
+    accounts.clear();
+    accounts.add('douyin-a1b2c3');
+    accounts.add('douyin-d4e5f6');
+    const s = setup();
+    const content = { kind: 'video', title: '标题', body: '正文', media: ['/m/a.mp4'] };
+    const p = s.call('pub.save', { content, targets: [{ platform: 'douyin', accountId: 'douyin-a1b2c3' }, { platform: 'douyin', accountId: 'douyin-d4e5f6' }], schedule: { mode: 'at', at: NOW + 3_600_000 } });
+    accounts.delete('douyin-a1b2c3');
+    expect(s.provided.get('publish.accountRemoved')!('douyin-a1b2c3')).toBe(1);
+    const post = s.call('pub.get', { id: p.id });
+    expect(post.targets.map((t: any) => [t.accountId, t.state])).toEqual([['douyin-a1b2c3', 'cancelled'], ['douyin-d4e5f6', 'scheduled']]);
+    expect(post.targets[0].note).toMatch(/已经删除/);
   });
 });

@@ -127,6 +127,28 @@ describe('同一个账号读页面的任务排队，不同账号互不等', () =
     expect(order).toEqual(['a1:start', 'b:start', 'a1:end', 'a2:start']);
   });
 
+  it('1.2.2 回归：等了 5 分钟超时的任务跳过，但排队链不断 —— 后来的任务不会和还在跑的那个同时读同一个标签', async () => {
+    vi.useFakeTimers();
+    try {
+      const holder = deferred();
+      const t1 = runTask({ type: 'works.read', title: 'holder', platform: 'douyin', accountId: EXTRA }, async () => { order.push('1:start'); await holder.p; order.push('1:end'); });
+      const t2 = runTask({ type: 'comments.read', title: 'waiter', platform: 'douyin', accountId: EXTRA }, async () => { order.push('2:start'); });
+      const t2r = t2.then(() => 'done', (e) => String((e as any)?.code || e));
+      await vi.advanceTimersByTimeAsync(5 * 60_000 + 10);
+      expect(await t2r).toBe('BUSY');
+      // 超时之后才来的第三个：第一个还在读，它必须接着等
+      const t3 = runTask({ type: 'profile.read', title: 'late', platform: 'douyin', accountId: EXTRA }, async () => { order.push('3:start'); });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(order).toEqual(['1:start']);
+      holder.resolve();
+      await t1;
+      await t3;
+      expect(order).toEqual(['1:start', '1:end', '3:start']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('前一个出错也放行后面的', async () => {
     const t1 = runTask({ type: 'login.check', title: 'x', platform: 'douyin', accountId: EXTRA }, async () => { throw new Error('boom'); });
     const t2 = runTask({ type: 'login.check', title: 'y', platform: 'douyin', accountId: EXTRA }, async () => 'ok');

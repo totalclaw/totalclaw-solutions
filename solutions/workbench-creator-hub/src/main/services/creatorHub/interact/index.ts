@@ -64,6 +64,9 @@ export function register(core: HubCore, h: ActionRegistrar, env: AreaEnv): void 
     localBase: env.isE2E ? localBaseOf(core) : '',
   });
 
+  // 读取自检打开评论页：和评论 / 私信读取共用一份「两页间隔 + 每小时上限」（按账号）
+  env.provide?.('interact.takePage', (key: string) => svc.takePage(String(key)));
+
   env.bootPart('rules', () => {
     const r = svc.listRules();
     return { rules: r.rules.filter((x) => x.enabled).length, pending: r.stats.pending + r.stats.manual };

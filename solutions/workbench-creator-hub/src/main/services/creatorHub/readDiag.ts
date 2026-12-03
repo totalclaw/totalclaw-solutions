@@ -48,14 +48,15 @@ export interface ReadStats {
 }
 
 const pending = new Map<string, ReadStats>();
-const stashKey = (platform: string, kind: ReadKind) => `${platform}:${kind}`;
+/** 键按账号（默认账号 = 平台 id）：同一平台两个账号同时在读时，各取各的计数，不会被另一个账号清掉或拿走 */
+const stashKey = (account: string, kind: ReadKind) => `${account}:${kind}`;
 
-/** readers 记下这次读取的计数（同一平台同一类读取只留最后一次，ipc 层马上取走） */
-export function stashStats(platform: string, kind: ReadKind, stats: ReadStats): void {
-  pending.set(stashKey(platform, kind), stats);
+/** readers 记下这次读取的计数（同一账号同一类读取只留最后一次，ipc 层马上取走）；account = 账号键（默认账号 = 平台 id） */
+export function stashStats(account: string, kind: ReadKind, stats: ReadStats): void {
+  pending.set(stashKey(account, kind), stats);
 }
-export function takeStats(platform: string, kind: ReadKind): ReadStats | undefined {
-  const k = stashKey(platform, kind);
+export function takeStats(account: string, kind: ReadKind): ReadStats | undefined {
+  const k = stashKey(account, kind);
   const s = pending.get(k);
   pending.delete(k);
   return s;

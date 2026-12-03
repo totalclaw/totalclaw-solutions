@@ -50,7 +50,11 @@ const TAB_TASKS = new Set<TaskType>(['login.check', 'login.main', 'profile.read'
 const TAB_WAIT_MS = 5 * 60_000;
 const tabChains = new Map<string, Promise<void>>();
 
-/** 同一个账号（默认账号 = 平台 id）的读页面任务排队；返回放行函数 */
+/**
+ * 同一个账号（默认账号 = 平台 id）的读页面任务排队；返回放行函数。
+ * 等超时的任务只是自己不跑了（记「已跳过」），排队链不断：前面那个任务还在用标签，后来的任务照样等它结束，
+ * 不会因为这一个超时就和它同时读同一个标签。整条链上的任务都结束了才删掉这条链。
+ */
 async function acquireTab(key: string, t?: { stage(text: string): void }): Promise<() => void> {
   const busy = tabChains.has(key);
   const prev = tabChains.get(key) || Promise.resolve();
@@ -58,18 +62,20 @@ async function acquireTab(key: string, t?: { stage(text: string): void }): Promi
   const mine = new Promise<void>((r) => { release = r; });
   const chain = prev.then(() => mine);
   tabChains.set(key, chain);
+  // 前面的和自己都结束了、后面也没人再排：删掉
+  void chain.then(() => { if (tabChains.get(key) === chain) tabChains.delete(key); });
   let timer: ReturnType<typeof setTimeout> | null = null;
   const waited = await Promise.race([
     prev.then(() => 'ok' as const),
     new Promise<'timeout'>((r) => { timer = setTimeout(() => r('timeout'), TAB_WAIT_MS); if (busy) t?.stage(i18nT('排队：等这个账号的上一个任务结束')); }),
   ]);
   if (timer) clearTimeout(timer);
-  const done = () => { release(); if (tabChains.get(key) === chain) tabChains.delete(key); };
   if (waited === 'timeout') {
-    done();
+    // 自己这一环放行（前面那个一结束，后面的就接上），但链不删：前面那个还在用标签
+    release();
     throw resultError(i18nT('这个账号还有别的任务在读页面，等了 5 分钟还没结束，这次先跳过'), 'BUSY');
   }
-  return done;
+  return () => release();
 }
 
 export async function runTask<T>(spec: TaskSpec, fn: (t: TaskHandle) => Promise<T>, hooks: RunnerHooks = {}): Promise<T> {

@@ -4,17 +4,17 @@
  * 只给出诊断、不写作品 / 资料 / 评论数据。诊断存 read-diag.json 并写操作记录（read.selftest）。
  *
  * 闸门照旧：风控冷却 / 只人工恢复 / 夜间休眠一律先过 gate；页面出现验证照样 trip（停下、冷却）；
- * 同一账号 READ_SELFTEST_GAP_SEC 秒内只自检一次（自检一次会打开三个页面）。
+ * 同一账号 READ_SELFTEST_GAP_SEC 秒内只自检一次（自检一次会打开三个页面）；
+ * 自检打开的页面和正式读取一样算数：同类页面的频率间隔（严格方案 180 秒一页）、评论页每小时上限都要过，过了就记下。
  */
 import { t as i18nT } from '@totalclaw/i18n';
 import type { CreatorPlatformDef } from '../../../shared/creatorHub/platforms';
 import type { ReadDiag, ReadKind } from '../../../shared/creatorHub/readDiag';
 import type { PageCapture } from '../../../shared/creatorHub/types';
 import { CreatorHubError, platformLabel, type ActionRegistrar, type AreaEnv, type HubCore } from './core';
-import { extractComments, extractProfile, extractWorks, loginVerdict, pageProblem } from './readers';
+import { extractComments, extractProfile, extractWorks, loginVerdict, pageProblem, readRisk } from './readers';
 import { diagFromError, diagFromLogin, diagFromStats, loadDiags, sanitizeCaptureExtras, takeStats } from './readDiag';
 import { recordDiag, type TraceHost } from './readTrace';
-import { detectRisk } from './extract';
 import { urlBelongsToPlatform } from '../../../shared/creatorHub/platforms';
 
 export const READ_SELFTEST_GAP_SEC = 120;
@@ -53,7 +53,7 @@ export function selftestPlan(def: CreatorPlatformDef, profileUrl: string, accoun
   };
 }
 
-export function register(core: HubCore, h: ActionRegistrar, _env: AreaEnv): void {
+export function register(core: HubCore, h: ActionRegistrar, env: AreaEnv): void {
   const last = new Map<string, number>();
   const host: TraceHost = {
     io: core.io,
@@ -64,7 +64,10 @@ export function register(core: HubCore, h: ActionRegistrar, _env: AreaEnv): void
   };
   const keyOf = (def: CreatorPlatformDef, accountId: unknown) => (core.accountKeyFor ? core.accountKeyFor(def.id, accountId) : def.id);
 
-  /** 领许可：过风控 / 休眠闸门、自检间隔；返回要打开的页 */
+  /**
+   * 领许可：过风控 / 休眠闸门、自检间隔，再过正式读取的频率闸门（同一账号同类页面的间隔）与评论页每小时上限；
+   * 全部放行才记下（自检要打开的每一页都算一次读取）。返回要打开的页。
+   */
   h('readcheck.begin', (p) => {
     const def = core.def(p.platform);
     const key = keyOf(def, p.accountId);
@@ -72,8 +75,14 @@ export function register(core: HubCore, h: ActionRegistrar, _env: AreaEnv): void
     const now = core.now();
     const wait = Math.ceil(((last.get(key) || 0) + READ_SELFTEST_GAP_SEC * 1000 - now) / 1000);
     if (wait > 0) throw new CreatorHubError('TOO_SOON', i18nT('读取自检会打开三个页面，同一账号 {p0} 秒内只做一次，请 {p1} 秒后再试', { p0: READ_SELFTEST_GAP_SEC, p1: wait }));
+    const plan = selftestPlan(def, core.account(key)?.profileUrl || '', key);
+    const kinds = plan.steps.filter((s) => !s.skip && s.url).map((s) => s.kind);
+    // 先只检查（不记），评论页再过每小时上限（这一步放行就记一页），最后把各类页面的间隔一起记下
+    core.readGuard?.(key, kinds, false);
+    if (kinds.includes('comments')) env?.use?.<(k: string) => void>('interact.takePage')?.(key);
+    core.readGuard?.(key, kinds, true);
     last.set(key, now);
-    return selftestPlan(def, core.account(key)?.profileUrl || '', key);
+    return plan;
   });
 
   /** 自检一页：只判断、只整理，不写数据；返回诊断 */
@@ -103,23 +112,23 @@ export function register(core: HubCore, h: ActionRegistrar, _env: AreaEnv): void
       }
       return finish(diagFromError(def.id, kind, page, problem.code, problem.message, now));
     }
-    takeStats(def.id, kind);
+    takeStats(key, kind);
     try {
-      if (kind === 'works') await extractWorks(core, def, page, now);
-      else if (kind === 'profile') await extractProfile(core, def, page, now);
-      else await extractComments(core, def, page);
+      if (kind === 'works') await extractWorks(core, def, page, now, key);
+      else if (kind === 'profile') await extractProfile(core, def, page, now, key);
+      else await extractComments(core, def, page, key);
     } catch (e) {
       return finish(diagFromError(def.id, kind, page, String((e as any)?.code || ''), String((e as Error)?.message || e), now));
     }
     core.readOk(key);
-    return finish(diagFromStats(def.id, kind, page, takeStats(def.id, kind), now));
+    return finish(diagFromStats(def.id, kind, page, takeStats(key, kind), now));
   });
 
   /** 自检时顺带看登录：用作品页 / 资料页判（不改账号状态，只给诊断） */
   h('readcheck.login', (p): ReadDiag => {
     const def = core.def(p.platform);
     const page = cleanPage(p.page);
-    const risk = detectRisk(page);
+    const risk = readRisk(page);
     const foreign = !urlBelongsToPlatform(def, page.url);
     return { ...diagFromLogin(def, page, loginVerdict(def, page), risk, foreign, core.now()), selftest: true };
   });

@@ -377,4 +377,52 @@ describe('发布：同一平台勾多个账号', () => {
     expect(store.busyFor(again.id, 'douyin-a1b2c3')).toBeTruthy();
     expect(store.busyFor(again.id, 'douyin')).toBeNull();
   });
+
+  it('1.2.2 回归：账号删掉后，它的定时行到点不再每分钟派一次（改成已取消、写明原因），也不再挤掉别的排期', () => {
+    const at = T0 + 120_000;
+    const stuck1 = store.upsert({ content, action: 'publish', schedule: { mode: 'at', at }, targets: [{ platform: 'douyin', accountId: 'douyin-a1b2c3', opts: {} }] });
+    const stuck2 = store.upsert({ content: { ...content, title: '第二条' }, action: 'publish', schedule: { mode: 'at', at: at + 1000 }, targets: [{ platform: 'douyin', accountId: 'douyin-a1b2c3', opts: {} }] });
+    const ok = store.upsert({ content: { ...content, title: '别的账号' }, action: 'publish', schedule: { mode: 'at', at: at + 2000 }, targets: [{ platform: 'douyin', accountId: 'douyin-d4e5f6', opts: {} }] });
+    accounts.delete('douyin-a1b2c3');
+    try {
+      t = T0 + 10 * 60_000;
+      for (let i = 0; i < 3; i += 1) {
+        // 每轮最多派 2 条：删掉的账号那两行不能占着这两个名额
+        expect(store.due().map((d) => d.id)).toEqual([ok.id]);
+        t += 60_000;
+      }
+      for (const id of [stuck1.id, stuck2.id]) {
+        const row = store.get(id).targets[0];
+        expect(row.state).toBe('cancelled');
+        expect(row.note).toMatch(/已经删除/);
+      }
+      // 已删除账号的行不能再重新排期（排上了到点也派不出去）
+      expect(codeOf(() => store.enqueue(stuck1.id, { mode: 'at', at: t + 3_600_000 }))).toBe('NO_ACCOUNT');
+    } finally {
+      accounts.add('douyin-a1b2c3');
+    }
+  });
+
+  it('1.2.2 回归：准备时发现账号已删除 —— 这一行记成未完成（写明原因），不再留在排期 / 待准备里', () => {
+    const post = store.upsert({ content, action: 'publish', schedule: { mode: 'now' }, targets: [{ platform: 'douyin', accountId: 'douyin-a1b2c3', opts: {} }] });
+    accounts.delete('douyin-a1b2c3');
+    try {
+      expect(codeOf(() => store.claim(post.id, 'douyin-a1b2c3'))).toBe('NO_ACCOUNT');
+      const row = store.get(post.id).targets[0];
+      expect(row.state).toBe('failed');
+      expect(row.note).toMatch(/已经删除/);
+    } finally {
+      accounts.add('douyin-a1b2c3');
+    }
+  });
+
+  it('1.2.2 回归：删除账号（acct.remove）时通知发布区取消它的排期', async () => {
+    const extra = svc.addAccount('douyin', { profiles: true }).id!;
+    const used: Array<[string, unknown]> = [];
+    const actions = new Map<string, (p: any) => unknown>();
+    const env = { use: (name: string) => (name === 'publish.accountRemoved' ? (id: unknown) => { used.push([name, id]); return 1; } : undefined) } as any;
+    registerAccounts2(svc, (name, fn) => actions.set(name, fn), env);
+    await actions.get('acct.remove')!({ accountId: extra });
+    expect(used).toEqual([['publish.accountRemoved', extra]]);
+  });
 });

@@ -1,6 +1,9 @@
 {
   "勾选的 {p0} 账号已经删除，请重新选择": "The selected {p0} account has been deleted. Please choose again",
   "这一行的 {p0} 账号已经删除，没有准备": "The {p0} account for this row has been deleted, so it was not prepared",
+  "账号已删除，取消 {n} 个排期": "Account deleted; cancelled {n} scheduled posts",
+  "{p0} 的这个账号已经删除，这一行的排期已取消（没有发出任何内容）；要发请在编辑里改选账号后重新排期": "This {p0} account has been deleted, so this row's schedule was cancelled (nothing was posted). To post it, edit the post, choose another account and schedule it again",
+  "这条发布勾选的 {p0} 账号里有 {n} 个已经删除，已从这条发布里去掉；保存前请确认要发到哪些账号": "{n} of the {p0} accounts selected for this post have been deleted and were removed from it. Check which accounts to post to before saving",
   "找不到这个 {p0} 账号（可能已经删除），请在「平台账号」里重新选择": "This {p0} account can't be found (it may have been deleted). Please choose again in \"Platform accounts\"",
   "账号 {n}": "Account {n}",
   "这条监控指定的账号已经删除：编辑监控换一个账号，或改成不指定账号": "The account set for this monitor has been deleted: edit the monitor to pick another account, or set it to no specific account",

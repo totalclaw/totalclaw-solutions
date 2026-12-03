@@ -62,13 +62,15 @@ var READ_HINTS = {
       profile: "\u521B\u4F5C\u8005\u9996\u9875\u7684\u8D26\u53F7\u5361\u7247\uFF1A\u6635\u79F0\uFF0C\u7C89\u4E1D\u6570\uFF08\u7C89\u4E1D\uFF09\u3001\u5173\u6CE8\u6570\uFF08\u5173\u6CE8\uFF09\u3001\u83B7\u8D5E\u4E0E\u6536\u85CF\uFF08likesTotal\uFF09\u3002",
       comments: "\u5C0F\u7EA2\u4E66\u4E3B\u7AD9\u300C\u901A\u77E5 \u2192 \u8BC4\u8BBA\u548C@\u300D\uFF1A\u6BCF\u6761\u662F \u8BC4\u8BBA\u4EBA\u6635\u79F0\u3001\u300C\u8BC4\u8BBA\u4E86\u4F60\u7684\u7B14\u8BB0\u300D\u4E4B\u7C7B\u7684\u8BF4\u660E\u3001\u8BC4\u8BBA\u5185\u5BB9\u3001\u65F6\u95F4\uFF0C\u53F3\u4FA7\u662F\u7B14\u8BB0\u5C01\u9762 / \u6807\u9898\uFF1B\u53EA\u6536\u8BC4\u8BBA\u5185\u5BB9\u672C\u8EAB\u3002"
     },
-    api: { profile: [{ key: "xhs.personal", url: "https://creator.xiaohongshu.com/api/galaxy/creator/home/personal_info" }] }
+    api: { profile: [{ key: "xhs.personal", url: "https://creator.xiaohongshu.com/api/galaxy/creator/home/personal_info" }] },
+    numbersAfterTitle: { works: true }
   },
   rednote: {
     hints: {
       works: "\u672C\u4EBA\u4E3B\u9875\u7684\u7B14\u8BB0\u5BAB\u683C\uFF1A\u6BCF\u683C\u662F\u7B14\u8BB0\u6807\u9898\u3001\u4F5C\u8005\u6635\u79F0\u3001\u7231\u5FC3\u56FE\u6807\u540E\u9762\u7684\u70B9\u8D5E\u6570\uFF08likes\uFF09\uFF1B\u6CA1\u6709\u64AD\u653E / \u8BC4\u8BBA\u6570\u5C31\u7559\u7A7A\u3002",
       profile: "\u672C\u4EBA\u4E3B\u9875\u5934\u90E8\uFF1A\u6635\u79F0\u3001\u5173\u6CE8\uFF08following\uFF09\u3001\u7C89\u4E1D\uFF08followers\uFF09\u3001\u83B7\u8D5E\u4E0E\u6536\u85CF\uFF08likesTotal\uFF09\uFF0C\u82F1\u6587\u754C\u9762\u662F Following / Followers / Likes & Collects\u3002"
-    }
+    },
+    numbersAfterTitle: { works: true }
   },
   kuaishou: {
     loggedIn: ["\u4F5C\u54C1\u7BA1\u7406", "\u53D1\u5E03\u4F5C\u54C1", "\u6211\u7684\u9996\u9875"],
@@ -76,7 +78,8 @@ var READ_HINTS = {
       works: "\u4F5C\u54C1\u7BA1\u7406\u91CC\u6BCF\u6761\u89C6\u9891\uFF1A\u6807\u9898 / \u63CF\u8FF0\u3001\u53D1\u5E03\u65F6\u95F4\u3001\u72B6\u6001\uFF1B\u7136\u540E\u662F 3 \u4E2A\u53EA\u6709\u56FE\u6807\u3001\u6CA1\u6709\u6587\u5B57\u7684\u6570\u5B57\uFF0C\u4F9D\u6B21\u662F \u64AD\u653E\u3001\u8BC4\u8BBA\u3001\u70B9\u8D5E \u2014\u2014 plays=\u7B2C 1 \u4E2A\uFF0Ccomments=\u7B2C 2 \u4E2A\uFF0Clikes=\u7B2C 3 \u4E2A\uFF1B\u6570\u5B57\u4E3A 0 \u65F6\u9875\u9762\u663E\u793A\u300C-\u300D\uFF0C\u8FD9\u65F6\u7559\u7A7A\u30021 \u4E07\u4EE5\u4E0A\u5199\u4F5C 1.2\u4E07\u3002",
       comments: "\u8BC4\u8BBA\u7BA1\u7406\u9875\uFF1A\u5DE6\u8FB9\u662F\u4F5C\u54C1\u5217\u8868\uFF0C\u53F3\u8FB9\u662F\u9009\u4E2D\u4F5C\u54C1\u4E0B\u7684\u8BC4\u8BBA\uFF0C\u6BCF\u6761\u662F \u8BC4\u8BBA\u4EBA\u6635\u79F0\u3001\u8BC4\u8BBA\u5185\u5BB9\u3001\u65F6\u95F4\uFF08\u521A\u521A / N\u5206\u949F\u524D / N\u5929\u524D \u8FD9\u6837\u7684\u76F8\u5BF9\u65F6\u95F4\uFF0C\u7167\u6284\uFF09\uFF1B\u4F5C\u54C1\u6807\u9898\u53D6\u5DE6\u8FB9\u9009\u4E2D\u7684\u90A3\u6761\u3002",
       profile: "\u300C\u6211\u7684\u9996\u9875 / \u603B\u89C8\u300D\uFF1A\u6635\u79F0\u3001\u7C89\u4E1D\u3001\u5173\u6CE8\u3001\u83B7\u8D5E\u3001\u4F5C\u54C1\u6570\u3002"
-    }
+    },
+    numbersAfterTitle: { works: true }
   },
   wxchannels: {
     loggedIn: ["\u53D1\u8868\u89C6\u9891", "\u89C6\u9891\u53F7ID"],
@@ -85,7 +88,8 @@ var READ_HINTS = {
       works: "\u89C6\u9891\u53F7\u52A9\u624B\u5185\u5BB9\u5217\u8868\u6BCF\u6761\uFF1A\u89C6\u9891\u63CF\u8FF0\uFF08\u5F53\u6807\u9898\uFF09\u3001\u53D1\u8868\u65F6\u95F4\uFF0C\u53EF\u80FD\u5E26\u300C\u4EC5\u81EA\u5DF1\u53EF\u89C1\u300D\u300C\u5DF2\u58F0\u660E\u539F\u521B\u300D\u7B49\u6807\u8BB0\uFF08status\uFF09\uFF1B\u7136\u540E\u662F 5 \u4E2A\u53EA\u6709\u56FE\u6807\u3001\u6CA1\u6709\u6587\u5B57\u7684\u6570\u5B57\uFF0C\u4F9D\u6B21\u662F \u6D4F\u89C8\u3001\u559C\u6B22\uFF08\u7231\u5FC3\uFF09\u3001\u8BC4\u8BBA\u3001\u8F6C\u53D1\u3001\u70B9\u8D5E\uFF08\u5927\u62C7\u6307\uFF09\u2014\u2014 plays=\u7B2C 1 \u4E2A\uFF0Clikes=\u7B2C 2 \u4E2A\uFF0Ccomments=\u7B2C 3 \u4E2A\uFF0Cshares=\u7B2C 4 \u4E2A\uFF0Ccollects \u7559\u7A7A\uFF08\u7B2C 5 \u4E2A\u5927\u62C7\u6307\u4E0D\u662F\u6536\u85CF\uFF09\u30021 \u4E07\u4EE5\u4E0A\u5199\u4F5C 1.2\u4E07\u3002",
       profile: "\u9996\u9875\u8D26\u53F7\u5361\u7247\uFF1A\u6635\u79F0\uFF0C\u300C\u89C6\u9891\u300D\u540E\u9762\u7684\u6570\u5B57\u662F\u4F5C\u54C1\u6570\uFF08worksCount\uFF09\uFF0C\u300C\u5173\u6CE8\u8005\u300D\u540E\u9762\u7684\u6570\u5B57\u662F\u7C89\u4E1D\u6570\uFF08followers\uFF09\uFF0Cfollowing \u7559\u7A7A\u3002",
       comments: "\u8BC4\u8BBA\u7BA1\u7406\uFF1A\u5DE6\u8FB9\u662F\u4F5C\u54C1\u5217\u8868\uFF0C\u53F3\u8FB9\u662F\u8BC4\u8BBA\uFF0C\u6BCF\u6761\u662F \u8BC4\u8BBA\u4EBA\u6635\u79F0\u3001\u8BC4\u8BBA\u5185\u5BB9\u3001\u65F6\u95F4\u3002"
-    }
+    },
+    numbersAfterTitle: { works: true }
   },
   tiktok: {
     loggedIn: ["Key metrics", "Recent posts", "Latest comments"],
@@ -95,7 +99,8 @@ var READ_HINTS = {
       works: "TikTok Studio\u300CPosts\u300D\u8868\u683C\u7684\u5217\u4F9D\u6B21\u662F\uFF1APosts (Created on)\uFF08\u6807\u9898 + \u521B\u5EFA\u65E5\u671F\uFF09\u3001Privacy\uFF08\u53EF\u89C1\u8303\u56F4\uFF09\u3001Views\uFF08\u89C2\u770B\uFF09\u3001Likes\uFF08\u70B9\u8D5E\uFF09\u3001Comments\uFF08\u8BC4\u8BBA\uFF09\u3001Actions \u2014\u2014 plays=Views\uFF0Clikes=Likes\uFF0Ccomments=Comments\uFF1B\u6570\u5B57\u662F 9,876 / 12K / 1.2M \u8FD9\u6837\u7684\u5199\u6CD5\uFF0C\u7167\u6284\u3002",
       comments: "TikTok Studio \u8BC4\u8BBA\u9875\uFF08Manage and interact with comments\uFF09\uFF1A\u6BCF\u6761\u662F \u7528\u6237\u540D\u3001\u8BC4\u8BBA\u5185\u5BB9\u3001\u65F6\u95F4\uFF0C\u65C1\u8FB9\u662F\u6240\u5728\u89C6\u9891\uFF1BReply / Delete / Show more replies \u662F\u6309\u94AE\u4E0D\u662F\u8BC4\u8BBA\u3002",
       profile: "TikTok Studio \u9996\u9875\uFF1A\u6635\u79F0\uFF0CFollowers\uFF08\u7C89\u4E1D\uFF09\u3001Following\uFF08\u5173\u6CE8\uFF09\u3001Likes\uFF08\u83B7\u8D5E\uFF09\u3002"
-    }
+    },
+    numbersAfterTitle: { works: true }
   },
   bilibili: {
     hints: {
@@ -103,7 +108,8 @@ var READ_HINTS = {
       comments: "\u8BC4\u8BBA\u7BA1\u7406\uFF1A\u6BCF\u6761\u662F \u8BC4\u8BBA\u4EBA\u6635\u79F0\u3001\u8BC4\u8BBA\u5185\u5BB9\u3001\u65F6\u95F4\uFF0C\u4EE5\u53CA\u6240\u5728\u7A3F\u4EF6\u6807\u9898\u3002",
       profile: "\u521B\u4F5C\u4E2D\u5FC3\u9996\u9875\uFF1A\u6635\u79F0\u3001\u7C89\u4E1D\u6570\u3001\u83B7\u8D5E\u6570\u7B49\u3002"
     },
-    api: { login: [BILI_NAV], works: [BILI_ARCHIVES], profile: [BILI_NAV, BILI_NAVSTAT, BILI_ARCHIVES] }
+    api: { login: [BILI_NAV], works: [BILI_ARCHIVES], profile: [BILI_NAV, BILI_NAVSTAT, BILI_ARCHIVES] },
+    numbersAfterTitle: { works: true }
   },
   instagram: {
     loggedIn: ["Notifications", "Messages", "Professional dashboard", "Edit profile", "\u901A\u77E5", "\u7F16\u8F91\u4E3B\u9875", "\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062A", "Pemberitahuan", "Th\xF4ng b\xE1o"],
@@ -120,13 +126,15 @@ var READ_HINTS = {
     hints: {
       works: "X \u672C\u4EBA\u4E3B\u9875\u7684\u5E16\u5B50\u5217\u8868\uFF1A\u6BCF\u6761\u662F \u4F5C\u8005\u3001\u65F6\u95F4\uFF08\u5982 Oct 27 / 5h\uFF09\u3001\u6B63\u6587\uFF0C\u7136\u540E\u4E00\u6392\u56FE\u6807\u6570\u5B57\u4F9D\u6B21\u662F \u56DE\u590D\u3001\u8F6C\u5E16\u3001\u559C\u6B22\u3001\u6D4F\u89C8\uFF08\u9875\u9762\u663E\u793A\u7684\u662F 1.4K \u8FD9\u6837\u622A\u65AD\u7684\u6570\uFF09\u3002\u9875\u9762\u6587\u5B57\u6700\u540E\u9644\u4E86\u6BCF\u6761\u5E16\u5B50\u7684\u5B8C\u6574\u8BA1\u6570\u884C\u300C\u5E16\u5B50\u5F00\u5934 \uFF5C N replies, N reposts, N likes, N bookmarks, N views\u300D\uFF1A\u4F18\u5148\u7167\u6284\u5B8C\u6574\u8BA1\u6570\u884C\u91CC\u7684\u6570\u5B57\u3002comments=replies\uFF0Cshares=reposts\uFF0Clikes=likes\uFF0Ccollects=bookmarks\uFF0Cplays=views\u3002title \u7167\u6284\u6B63\u6587\u5F00\u5934\u3002",
       profile: "\u672C\u4EBA\u4E3B\u9875\u5934\u90E8\uFF1A\u300CN posts\u300D\uFF08worksCount\uFF09\u300CN Following\u300D\uFF08following\uFF09\u300CN Followers\u300D\uFF08followers\uFF09\u3002"
-    }
+    },
+    numbersAfterTitle: { works: true }
   },
   facebook: {
     hints: {
       works: "Meta Business Suite \u5DF2\u53D1\u5E03\u5E16\u5B50\u8868\u683C\uFF1A\u6BCF\u884C\u662F\u5E16\u5B50\u6807\u9898\u6216\u5F00\u5934\u6587\u5B57\u3001\u53D1\u5E03\u65E5\u671F\u3001\u72B6\u6001\uFF0C\u4EE5\u53CA Reach\uFF08\u8986\u76D6\u4EBA\u6570\uFF09\u3001Likes and reactions\uFF08\u5FC3\u60C5 / \u70B9\u8D5E\uFF09\u3001Comments\uFF08\u8BC4\u8BBA\uFF09\u3001Shares\uFF08\u5206\u4EAB\uFF09\u7B49\u5217 \u2014\u2014 likes=\u5FC3\u60C5\u548C\u70B9\u8D5E\uFF0Ccomments=\u8BC4\u8BBA\uFF0Cshares=\u5206\u4EAB\uFF1Bplays \u7559\u7A7A\uFF08\u8986\u76D6\u4EBA\u6570\u4E0D\u662F\u64AD\u653E\u91CF\uFF09\u3002",
       comments: "Meta Business Suite \u6536\u4EF6\u7BB1\u91CC Facebook \u8BC4\u8BBA\u3001Instagram \u8BC4\u8BBA\u548C\u79C1\u4FE1\u6DF7\u5728\u4E00\u8D77\uFF1A\u53EA\u6536\u8BC4\u8BBA\uFF08\u300Ccommented on\u300D/\u300C\u8BC4\u8BBA\u4E86\u300D\u6216\u8BC4\u8BBA\u56FE\u6807\u7684\uFF09\uFF0C\u4E0D\u6536\u79C1\u4FE1\u5BF9\u8BDD\u3002"
-    }
+    },
+    numbersAfterTitle: { works: true }
   },
   youtube: {
     ready: { works: ["Visibility", "\u516C\u5F00\u8303\u56F4", "Views", "\u89C2\u770B\u6B21\u6570"] },
@@ -134,7 +142,8 @@ var READ_HINTS = {
       works: "YouTube \u5DE5\u4F5C\u5BA4\u300C\u5185\u5BB9\u300D\u8868\u683C\u6BCF\u884C\uFF1A\u89C6\u9891\u6807\u9898\uFF08\u4E0B\u9762\u662F\u8BF4\u660E\uFF09\u3001Visibility\uFF08\u516C\u5F00\u8303\u56F4\uFF09\u3001Notices\uFF08\u63D0\u793A\uFF09\u3001Date\uFF08\u65E5\u671F\uFF09\u3001Views\uFF08\u89C2\u770B\u6B21\u6570\uFF09\u3001Comments\uFF08\u8BC4\u8BBA\uFF09\u3001Likes (vs. dislikes)\uFF08\u767E\u5206\u6BD4\u4E0B\u9762\u662F\u70B9\u8D5E\u6570\uFF09\uFF0C\u53EF\u80FD\u8FD8\u6709\u9884\u8BA1\u6536\u5165 \u2014\u2014 plays=Views\uFF0Ccomments=Comments\uFF0Clikes=\u70B9\u8D5E\u6570\uFF08\u4E0D\u662F\u767E\u5206\u6BD4\uFF09\u3002",
       comments: "YouTube \u5DE5\u4F5C\u5BA4\u8BC4\u8BBA\u9875\uFF1A\u6BCF\u6761\u662F \u4F5C\u8005 @\u540D\u79F0\u3001\u65F6\u95F4\uFF08\u5982 2 days ago\uFF09\u3001\u8BC4\u8BBA\u5185\u5BB9\uFF0C\u65C1\u8FB9\u662F\u6240\u5728\u89C6\u9891\u6807\u9898\u3002",
       profile: "\u5DE5\u4F5C\u5BA4\u9996\u9875\u300C\u9891\u9053\u5206\u6790\u300D\u5361\u7247\uFF1A\u5F53\u524D\u8BA2\u9605\u4EBA\u6570\uFF08Current subscribers / \u5F53\u524D\u8BA2\u9605\u4EBA\u6570\uFF09= followers\u3002"
-    }
+    },
+    numbersAfterTitle: { works: true }
   }
 };
 
@@ -991,40 +1000,74 @@ function unitPattern(units) {
   return [...units].sort((a, b2) => b2.length - a.length).map((u) => /^[一-鿿]+$/.test(u) ? escapeRe(u) : `${escapeRe(u)}(?!\\p{L})`).join("|");
 }
 var ALL_UNITS = unitPattern(COUNT_UNITS.map(([u]) => u));
+var CELL_SEP = "\\s*\\u23ce\\s*";
+var COUNT_SUFFIX = "[\u6B21\u4EBA\u4E2A\u6761\u8D5E\u64AD\u89C2\u9605\u7C89\u6D4F]";
+function unitCellPattern(units) {
+  return [...units].sort((a, b2) => b2.length - a.length).map((u) => /^[一-鿿]+$/.test(u) ? `${escapeRe(u)}(?=${CELL_SEP}|$|[^\\p{L}]|${COUNT_SUFFIX})` : `${escapeRe(u)}(?!\\p{L})`).join("|");
+}
+var ALL_UNITS_CELL = unitCellPattern(COUNT_UNITS.map(([u]) => u));
 var NUM_TOKEN = new RegExp(`(?<![\\d.])(\\d+(?:\\.\\d+)?)(?![\\d.])\\s*(${ALL_UNITS})?(?![a-z])`, "iu");
 var COMMA_DECIMAL = new RegExp(`(\\d),(\\d{1,2})(?=\\s?(?:${ALL_UNITS}))`, "giu");
-var DOT_THOUSANDS = new RegExp(`(?<![\\d.,])\\d{1,3}(?:\\.\\d{3})+(?![\\d.,])(?!\\s?(?:${ALL_UNITS}))`, "giu");
-function canonNumbers(s2) {
-  return String(s2 || "").replace(/(\d),(?=\d{3}(?!\d))/g, "$1").replace(COMMA_DECIMAL, "$1.$2").replace(DOT_THOUSANDS, (m) => m.replace(/\./g, ""));
+var CURRENCY_MARK = "(?:[\xA5\uFFE5$\u20AC\xA3\u20AB\u20A9\u20B9\u0E3F]|\\b(?:rp|rm|usd|vnd|idr|myr|cny|rmb)\\b)";
+var VERSION_MARK = "(?:\\b(?:ver|version|versi)\\b|\u7248\u672C|phi\xEAn b\u1EA3n)";
+var DOT_THOUSANDS = new RegExp(
+  `(?<![\\d.,\\p{L}])(?<!${CURRENCY_MARK}\\s?)(?<!${VERSION_MARK}\\.?\\s?)\\d{1,3}(?:\\.\\d{3})+(?![\\d.,])(?!\\s?(?:[%\u2030\u20AB]|\u0111(?!\\p{L})|(?:vnd|idr|rp)(?!\\p{L})|${ALL_UNITS}))`,
+  "giu"
+);
+var DOT_NEVER_PLATFORMS = /* @__PURE__ */ new Set(["douyin", "xiaohongshu", "kuaishou", "wxchannels", "bilibili"]);
+var DOT_NEVER_HOSTS = /(?:^|\.)(?:douyin|xiaohongshu|kuaishou|bilibili)\.com$|^channels\.weixin\.qq\.com$/i;
+var DOT_LOCALE_TEXT = /[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]|\b(?:ditonton|tayangan|penayangan|aufrufe|abonnenten|visualizaciones|suscriptores|visualizações|inscritos|visualizzazioni|iscritti|görüntüleme|takipçi)/iu;
+var COMMA_DECIMAL_SEEN = new RegExp(`(?<![\\d.,])\\d{1,3},\\d{1,2}\\s?(?:${ALL_UNITS})`, "iu");
+var MULTI_DOT_GROUPS = /(?<![\d.,])\d{1,3}(?:\.\d{3}){2,}(?![\d.,])/;
+function usesDotThousands(text, platform, url) {
+  if (platform && DOT_NEVER_PLATFORMS.has(platform)) return false;
+  if (url) {
+    try {
+      if (DOT_NEVER_HOSTS.test(new URL(url).hostname)) return false;
+    } catch {
+    }
+  }
+  const s2 = String(text || "").normalize("NFKC");
+  return DOT_LOCALE_TEXT.test(s2) || COMMA_DECIMAL_SEEN.test(s2) || MULTI_DOT_GROUPS.test(s2);
 }
-function numberToken(raw) {
-  const s2 = canonNumbers(normalizeText(String(raw ?? "")));
+function canonNumbers(s2, dotThousands) {
+  const str5 = String(s2 || "");
+  const out = str5.replace(/(\d),(?=\d{3}(?!\d))/g, "$1").replace(COMMA_DECIMAL, "$1.$2");
+  return dotThousands ?? usesDotThousands(str5) ? out.replace(DOT_THOUSANDS, (m) => m.replace(/\./g, "")) : out;
+}
+function numberToken(raw, dotThousands) {
+  const s2 = canonNumbers(normalizeText(String(raw ?? "")), dotThousands);
   const m = NUM_TOKEN.exec(s2);
   if (!m) return null;
   const unit = m[2] || "";
   return { num: m[1], unit, mul: unit ? UNIT_MUL.get(unit.toLowerCase()) || 1 : 1 };
 }
-function parseCount(raw) {
+function parseCount(raw, dotThousands) {
   if (typeof raw === "number") return Number.isFinite(raw) && raw >= 0 ? Math.round(raw) : null;
-  const t = numberToken(raw);
+  const t = numberToken(raw, dotThousands);
   if (!t) return null;
   const n = Number(t.num);
   if (!Number.isFinite(n)) return null;
   return Math.round(n * t.mul);
 }
-function numberAppearsIn(pageNormalized, raw) {
-  const t = numberToken(raw);
+function numberAppearsIn(pageNormalized, raw, dotThousands) {
+  const page = asciiDigits(pageNormalized);
+  const dot = dotThousands ?? usesDotThousands(page);
+  const t = numberToken(raw, dot);
   if (!t) return false;
   const same = COUNT_UNITS.filter(([, m]) => m === t.mul).map(([u]) => u);
-  const unit = t.unit ? `\\s?(?:${unitPattern(same)})` : `(?!\\s?(?:${ALL_UNITS}))`;
-  const re = new RegExp(`(?<![\\d.,\\-/:])(?<!\\d\\s)${escapeRe(t.num)}(?![\\d.,\\-/:])(?!\\s\\d)${unit}(?!\\s?${TIME_UNIT})`, "iu");
-  return re.test(canonNumbers(asciiDigits(pageNormalized)));
+  const unit = t.unit ? `(?:\\s?(?:${unitPattern(same)})|${CELL_SEP}(?:${unitCellPattern(same)}))` : `(?!\\s?(?:${ALL_UNITS}))(?!${CELL_SEP}(?:${ALL_UNITS_CELL}))`;
+  const re = new RegExp(
+    `(?<![\\d.,\\-/:])(?<!\\d\\s)${escapeRe(t.num)}(?![\\d.,\\-/:])(?!\\s\\d)${unit}(?!\\s?${TIME_UNIT})(?!${CELL_SEP}${TIME_UNIT_CELL})`,
+    "iu"
+  );
+  return re.test(canonNumbers(page, dot));
 }
-function numberSamples(text, max = 4) {
+function numberSamples(text, max = 4, dotThousands) {
   const out = [];
   const re = new RegExp(NUM_TOKEN.source, "giu");
   let m;
-  const s2 = canonNumbers(normalizeText(text));
+  const s2 = canonNumbers(normalizeText(text), dotThousands);
   while (out.length < max && (m = re.exec(s2))) {
     const v = `${m[1]}${m[2] || ""}`;
     if (!out.includes(v)) out.push(v);
@@ -1033,6 +1076,7 @@ function numberSamples(text, max = 4) {
   return out;
 }
 var TIME_UNIT = "(?:\u79D2|\u5206\u949F|\u5C0F\u65F6|\u5929|\u5468|\u4E2A\u6708|\u6708|\u5E74|\u65E5|h\\b|d\\b|mins?\\b|hours?\\b|days?\\b|weeks?\\b|months?\\b|years?\\b)";
+var TIME_UNIT_CELL = "(?:(?:\u79D2|\u5206\u949F|\u5C0F\u65F6|\u5929|\u5468|\u4E2A\u6708|\u6708|\u5E74|\u65E5)(?:[\u524D\u540E\u5185]|(?!\\p{L}))|h\\b|d\\b|mins?\\b|hours?\\b|days?\\b|weeks?\\b|months?\\b|years?\\b)";
 function rowWindow(pageNormalized, title) {
   const t = normalizeText(title);
   const probe2 = t.slice(0, Math.min(t.length, 16));
@@ -1041,16 +1085,23 @@ function rowWindow(pageNormalized, title) {
   if (at < 0) return "";
   return pageNormalized.slice(Math.max(0, at - 120), at + t.length + 400);
 }
-function rowWindows(pageNormalized, title, max = 5, stops = []) {
+function rowWindows(pageNormalized, title, max = 5, stops = [], opts = {}) {
   const t = normalizeText(title);
   const probe2 = titleProbe(pageNormalized, t);
   if (probe2.length < 2) return [];
+  const spans = stops.map((s2) => typeof s2 === "number" ? { at: s2, end: s2 } : s2);
   const out = [];
   let at = pageNormalized.indexOf(probe2);
   while (at >= 0 && out.length < max) {
-    const next = stops.find((x) => x > at);
-    const end = Math.min(at + t.length + 400, next ?? Infinity);
-    out.push(pageNormalized.slice(Math.max(0, at - 120), end));
+    let next = Infinity;
+    let prevEnd = 0;
+    for (const s2 of spans) {
+      if (s2.at > at && s2.at < next) next = s2.at;
+      if (s2.end <= at && s2.end > prevEnd) prevEnd = s2.end;
+    }
+    const start = opts.numbersAfterTitle ? at : Math.max(0, at - 120, prevEnd);
+    const end = Math.min(at + t.length + 400, next);
+    out.push(pageNormalized.slice(start, end));
     at = pageNormalized.indexOf(probe2, at + probe2.length);
   }
   return out;
@@ -1059,18 +1110,21 @@ function titleProbe(page, t) {
   return t.length >= 2 && page.includes(t) ? t : t.slice(0, Math.min(t.length, 16));
 }
 function titleStops(pageNormalized, titles) {
-  const at = /* @__PURE__ */ new Set();
+  const at = /* @__PURE__ */ new Map();
   for (const raw of titles) {
     const t = normalizeText(raw);
     const probe2 = titleProbe(pageNormalized, t);
     if (probe2.length < 2) continue;
     let i = pageNormalized.indexOf(probe2);
     for (let k = 0; i >= 0 && k < 5; k += 1) {
-      at.add(i);
+      at.set(i, Math.max(at.get(i) || 0, i + probe2.length));
       i = pageNormalized.indexOf(probe2, i + probe2.length);
     }
   }
-  return [...at].sort((a, b2) => a - b2);
+  return [...at].map(([a, end]) => ({ at: a, end })).sort((a, b2) => a.at - b2.at);
+}
+function numbersAfterTitle(platform, kind) {
+  return READ_HINTS[platform]?.numbersAfterTitle?.[kind] === true;
 }
 function linkLabelWith(links, snippet) {
   const c = compactText(snippet);
@@ -1080,15 +1134,17 @@ function linkLabelWith(links, snippet) {
   }
   return "";
 }
-function pageForms(page) {
-  const normalized = canonNumbers(normalizeText(page.text));
-  const lines = canonNumbers(normalizeLines(page.text));
+function pageForms(page, platform, dotThousands) {
+  const dot = dotThousands ?? usesDotThousands(`${page.title || ""}
+${page.text || ""}`, platform, page.url);
+  const normalized = canonNumbers(normalizeText(page.text), dot);
+  const lines = canonNumbers(normalizeLines(page.text), dot);
   const links = /* @__PURE__ */ new Map();
   for (const [text, href] of page.links || []) {
     const key = stripHash(href);
     if (key && !links.has(key)) links.set(key, text);
   }
-  return { normalized, lines, compact: compactText(page.text), links };
+  return { normalized, lines, compact: compactText(page.text), links, dot };
 }
 function stripHash(href) {
   try {
@@ -1252,7 +1308,7 @@ var PROFILE_LABELS = {
   worksCount: /作品|帖子|笔记|视频|posts?|videos?|notes?|منشور|hantaran|siaran|bài viết/i
 };
 function verifyProfile(platform, raw, page, now) {
-  const forms = pageForms(page);
+  const forms = pageForms(page, platform);
   const metrics = {};
   const rawOut = {};
   const unverified = [];
@@ -1260,18 +1316,18 @@ function verifyProfile(platform, raw, page, now) {
     const v = tidyText(String(raw?.[key] ?? "")).slice(0, 30);
     if (!v) continue;
     let ok = false;
-    if (numberToken(v)) {
+    if (numberToken(v, forms.dot)) {
       const text = forms.lines;
       const re = new RegExp(PROFILE_LABELS[key].source, "gi");
       let m;
       while (!ok && (m = re.exec(text))) {
         const win = text.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30);
-        if (numberAppearsIn(win, v)) ok = true;
+        if (numberAppearsIn(win, v, forms.dot)) ok = true;
         if (m[0].length === 0) re.lastIndex += 1;
       }
     }
     if (ok) {
-      metrics[key] = parseCount(v);
+      metrics[key] = parseCount(v, forms.dot);
       rawOut[key] = v;
     } else {
       metrics[key] = null;
@@ -1290,12 +1346,13 @@ function verifyProfile(platform, raw, page, now) {
   };
 }
 function verifyWorks(def, rawItems, page, now) {
-  const forms = pageForms(page);
+  const forms = pageForms(page, def.id);
   const list = Array.isArray(rawItems) ? rawItems.slice(0, 50) : [];
   const items = [];
   const seen = /* @__PURE__ */ new Set();
   const stats = { model: list.length, titleMissing: 0, numbers: 0, numbersFailed: 0, samples: [] };
   const stops = titleStops(forms.lines, list.map((r) => tidyText(String(r?.title || "")).slice(0, 200)).filter((t) => t && appearsIn(forms.compact, t)));
+  const rowOpts = { numbersAfterTitle: numbersAfterTitle(def.id, "works") };
   const droppedKeys = /* @__PURE__ */ new Set();
   for (const r of list) {
     const row = r && typeof r === "object" ? r : {};
@@ -1314,20 +1371,20 @@ function verifyWorks(def, rawItems, page, now) {
     const metrics = {};
     const raw = {};
     const unverified = [];
-    const windows = inText ? rowWindows(forms.lines, title, 5, stops) : [canonNumbers(normalizeText(label))];
+    const windows = inText ? rowWindows(forms.lines, title, 5, stops, rowOpts) : [canonNumbers(normalizeText(label), forms.dot)];
     const around = windows[0] || "";
     for (const key of METRIC_KEYS) {
       const v = tidyText(String(row[key] ?? ""));
       if (!v) continue;
       stats.numbers += 1;
-      if (windows.some((w) => numberAppearsIn(w, v))) {
-        metrics[key] = parseCount(v);
+      if (windows.some((w) => numberAppearsIn(w, v, forms.dot))) {
+        metrics[key] = parseCount(v, forms.dot);
         raw[key] = v;
       } else {
         metrics[key] = null;
         unverified.push(key);
         stats.numbersFailed += 1;
-        if (stats.samples.length < 3) stats.samples.push({ key, model: v.slice(0, 20), page: around ? numberSamples(inText ? around.slice(Math.min(around.length, 120)) : around) : [] });
+        if (stats.samples.length < 3) stats.samples.push({ key, model: v.slice(0, 20), page: around ? numberSamples(inText ? afterTitle(around, title) : around, 4, forms.dot) : [] });
       }
     }
     const publishedAt = tidyText(String(row.publishedAt || "")).slice(0, 40);
@@ -1346,6 +1403,11 @@ function verifyWorks(def, rawItems, page, now) {
     });
   }
   return { items, dropped: droppedKeys.size, droppedKeys: [...droppedKeys], stats };
+}
+function afterTitle(window, title) {
+  const t = normalizeText(title);
+  const i = window.indexOf(titleProbe(window, t));
+  return i >= 0 ? window.slice(i) : window;
 }
 function verifiedLink(links, raw) {
   const key = stripHash(String(raw || "").trim());
@@ -1381,6 +1443,7 @@ function verifyMonitorItems(rawItems, page) {
   const items = [];
   const seen = /* @__PURE__ */ new Set();
   let dropped = 0;
+  const stops = titleStops(forms.lines, list.map((r) => tidyText(String(r?.title || "")).slice(0, 200)).filter((t) => t && appearsIn(forms.compact, t)));
   for (const r of list) {
     const row = r && typeof r === "object" ? r : {};
     const title = tidyText(String(row.title || "")).slice(0, 200);
@@ -1402,7 +1465,7 @@ function verifyMonitorItems(rawItems, page) {
       key,
       title,
       ...author && appearsIn(forms.compact, author) ? { author } : {},
-      ...metric && (inText ? rowWindows(forms.lines, title) : [canonNumbers(normalizeText(label))]).some((w) => numberAppearsIn(w, metric)) ? { metric } : {},
+      ...metric && (inText ? rowWindows(forms.lines, title, 5, stops) : [canonNumbers(normalizeText(label), forms.dot)]).some((w) => numberAppearsIn(w, metric, forms.dot)) ? { metric } : {},
       ...url ? { url } : {}
     });
   }
@@ -1438,12 +1501,12 @@ function bareUrl(raw) {
 var F_READ_DIAG = `${DATA_DIR}/read-diag.json`;
 var MAX_RECENT = 200;
 var pending = /* @__PURE__ */ new Map();
-var stashKey = (platform, kind) => `${platform}:${kind}`;
-function stashStats(platform, kind, stats) {
-  pending.set(stashKey(platform, kind), stats);
+var stashKey = (account, kind) => `${account}:${kind}`;
+function stashStats(account, kind, stats) {
+  pending.set(stashKey(account, kind), stats);
 }
-function takeStats(platform, kind) {
-  const k = stashKey(platform, kind);
+function takeStats(account, kind) {
+  const k = stashKey(account, kind);
   const s2 = pending.get(k);
   pending.delete(k);
   return s2;
@@ -1705,6 +1768,51 @@ function cutFacts(page, opts) {
 function fromVerify(stats, kept) {
   return { found: stats.model, kept, textMissing: stats.titleMissing, numbers: stats.numbers, numbersFailed: stats.numbersFailed, samples: stats.samples };
 }
+function parseBody(body) {
+  try {
+    return body ? JSON.parse(body) : null;
+  } catch {
+    return null;
+  }
+}
+function apiPayloadOk(key, json) {
+  if (!json || typeof json !== "object" || Array.isArray(json)) return false;
+  const k = String(key || "");
+  if (k.startsWith("bili.")) {
+    if (Number(json.code) !== 0 || !json.data || typeof json.data !== "object") return false;
+    return k === "bili.nav" ? json.data.isLogin === true : true;
+  }
+  if (k.startsWith("xhs.")) {
+    return json.success !== false && (json.code === void 0 || Number(json.code) === 0) && !!json.data && typeof json.data === "object";
+  }
+  if (json.success === false) return false;
+  return json.code === void 0 || json.code === null || Number(json.code) === 0;
+}
+var RISK_HTTP = /* @__PURE__ */ new Set([412, 429, 461, 471]);
+var BILI_RISK_CODES = /* @__PURE__ */ new Set([-352, -412, -509, -799]);
+var XHS_LOGIN_CODES = /* @__PURE__ */ new Set([-100, -101]);
+var API_RISK_MSG = /(风控|频繁|验证码|安全验证|人机验证|captcha|too many requests|rate limit|risk control|verify)/i;
+var API_LOGIN_MSG = /(登录|login|log in|sign in)/i;
+function apiRisk(page) {
+  for (const a of page.api || []) {
+    const key = String(a?.key || "");
+    if (RISK_HTTP.has(Number(a?.status))) return `api ${key} HTTP ${a.status}`;
+    const json = parseBody(String(a?.body || ""));
+    if (!json || typeof json !== "object") continue;
+    const code = Number(json.code);
+    const msg = String(json.message ?? json.msg ?? "");
+    if (key.startsWith("bili.") && BILI_RISK_CODES.has(code)) return `api ${key} code ${code}`;
+    if (key.startsWith("xhs.") && json.success === false && !XHS_LOGIN_CODES.has(code) && !API_LOGIN_MSG.test(msg)) {
+      return `api ${key} ${Number.isFinite(code) ? `code ${code}` : "success:false"}`;
+    }
+    const failed = json.success === false || json.code !== void 0 && json.code !== null && Number.isFinite(code) && code !== 0;
+    if (failed && API_RISK_MSG.test(msg)) return `api ${key} ${msg.slice(0, 40)}`;
+  }
+  return "";
+}
+function readRisk(page) {
+  return detectRisk(page) || apiRisk(page);
+}
 function apiJson(page, key) {
   const hit = (page.api || []).find((a) => a.key === key);
   if (!hit) return null;
@@ -1857,30 +1965,30 @@ function loginVerdict(def, page) {
   if (api) return { status: api.status, reason: "api" };
   return detectLogin(page, def.read);
 }
-async function extractWorks(core, def, page, now) {
+async function extractWorks(core, def, page, now, account = def.id) {
   const api = apiWorks(def, page, now);
   if (api.items) {
-    stashStats(def.id, "works", { via: "api", apiKey: api.key, found: api.items.length, kept: api.items.length });
+    stashStats(account, "works", { via: "api", apiKey: api.key, found: api.items.length, kept: api.items.length });
     return { items: api.items, dropped: 0, droppedKeys: [], stats: { model: api.items.length, titleMissing: 0, numbers: 0, numbersFailed: 0, samples: [] } };
   }
   const opts = promptOpts(def, "works");
   const json = await core.llmJson("works", worksPrompt(platformLabel(def.id), page, opts));
   const verified = verifyWorks(def, json?.items, page, now);
-  stashStats(def.id, "works", { via: "model", ...fromVerify(verified.stats, verified.items.length), ...cutFacts(page, opts), ...api.note ? { apiNote: api.note } : {} });
+  stashStats(account, "works", { via: "model", ...fromVerify(verified.stats, verified.items.length), ...cutFacts(page, opts), ...api.note ? { apiNote: api.note } : {} });
   return verified;
 }
-async function extractProfile(core, def, page, now) {
+async function extractProfile(core, def, page, now, account = def.id) {
   const api = apiProfile(def, page, now);
   if (api.profile) {
     const n = PROFILE_METRIC_KEYS.filter((k) => typeof api.profile.metrics[k] === "number").length;
-    stashStats(def.id, "profile", { via: "api", apiKey: api.key, found: n, kept: n, nickname: !!api.profile.nickname });
+    stashStats(account, "profile", { via: "api", apiKey: api.key, found: n, kept: n, nickname: !!api.profile.nickname });
     return api.profile;
   }
   const opts = promptOpts(def, "profile");
   const json = await core.llmJson("profile", profilePrompt(platformLabel(def.id), page, opts));
   const profile = verifyProfile(def.id, json, page, now);
   const kept = PROFILE_METRIC_KEYS.filter((k) => typeof profile.metrics[k] === "number").length;
-  stashStats(def.id, "profile", {
+  stashStats(account, "profile", {
     via: "model",
     found: kept + profile.unverified.length,
     kept,
@@ -1893,16 +2001,16 @@ async function extractProfile(core, def, page, now) {
   });
   return profile;
 }
-async function extractComments(core, def, page) {
+async function extractComments(core, def, page, account = def.id) {
   const opts = promptOpts(def, "comments");
   const json = await core.llmJson("comments", commentsPrompt(platformLabel(def.id), page, opts));
   const v = verifyComments(json?.items, page);
   const found = Array.isArray(json?.items) ? Math.min(60, json.items.length) : 0;
-  stashStats(def.id, "comments", { via: "model", found, kept: v.items.length, textMissing: v.dropped, ...cutFacts(page, opts) });
+  stashStats(account, "comments", { via: "model", found, kept: v.items.length, textMissing: v.dropped, ...cutFacts(page, opts) });
   return v;
 }
 function pageProblem(def, page, kind, profileUrl) {
-  const risk = detectRisk(page);
+  const risk = readRisk(page);
   if (risk) return { code: "PLATFORM_CHALLENGE", message: (0, import_i18n3.t)("\u9875\u9762\u51FA\u73B0\u5E73\u53F0\u9A8C\u8BC1 / \u9650\u9891\u63D0\u793A"), risk };
   const api = apiLogin(def, page);
   const login = detectLogin(page, def.read);
@@ -1916,13 +2024,13 @@ function pageProblem(def, page, kind, profileUrl) {
   if (!own) {
     return { code: "NOT_OWN_PAGE", message: (0, import_i18n3.t)("\u8FD9\u4E0D\u662F\u4F60\u672C\u8D26\u53F7\u7684\u9875\u9762\uFF08{p0}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: String(page.url || "").slice(0, 80) }) };
   }
-  if (compactText(page.text).length < 20 && !(page.api || []).some((a) => a.status >= 200 && a.status < 300 && a.body)) {
+  if (compactText(page.text).length < 20 && !hasApiData(page)) {
     return { code: "EMPTY_PAGE", message: (0, import_i18n3.t)("\u9875\u9762\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u5185\u5BB9\uFF08\u9875\u9762\u6587\u5B57\u5C11\u4E8E {n} \u5B57\uFF09", { n: BLANK_CHARS }) };
   }
   return null;
 }
 function hasApiData(page) {
-  return (page.api || []).some((a) => a.status >= 200 && a.status < 300 && !!a.body);
+  return (page.api || []).some((a) => a.status >= 200 && a.status < 300 && !!a.body && apiPayloadOk(a.key, parseBody(a.body)));
 }
 function assertNotLoginPage(def, page) {
   const v = loginVerdict(def, page);
@@ -2178,7 +2286,7 @@ var CreatorHubService = class {
   checkLogin(platform, page, accountId) {
     const def = this.def(platform);
     const key = this.accountKeyFor(def.id, accountId);
-    const risk = detectRisk(page);
+    const risk = readRisk(page);
     const foreign = !urlBelongsToPlatform(def, page.url);
     const verdict = risk || foreign ? { status: "unknown", reason: risk ? "risk" : "foreign" } : loginVerdict(def, page);
     const note = foreign ? (0, import_i18n4.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F {p0} \u7684\u9875\u9762\uFF08{p1}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: platformLabel(def.id), p1: String(page.url || "").slice(0, 80) }) : risk ? (0, import_i18n4.t)("\u9875\u9762\u51FA\u73B0\u5E73\u53F0\u9A8C\u8BC1 / \u9650\u9891\u63D0\u793A\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u7531\u4F60\u672C\u4EBA\u5904\u7406\u540E\u518D\u68C0\u6D4B") : verdict.reason === "empty" ? (0, import_i18n4.t)("\u9875\u9762\u662F\u7A7A\u767D\u7684\uFF0C\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u6765\uFF1A\u8BF7\u68C0\u67E5\u7F51\u7EDC\uFF1B\u5F00\u7740\u7CFB\u7EDF\u4EE3\u7406 / VPN \u7684\uFF0C\u628A {p0} \u7684\u7F51\u5740\u8BBE\u4E3A\u76F4\u8FDE\uFF0C\u518D\u70B9\u300C\u68C0\u6D4B\u767B\u5F55\u6001\u300D", { p0: platformLabel(def.id) }) : verdict.status === "logged_in" ? (0, import_i18n4.t)("\u5DF2\u5728\u521B\u4F5C\u8005\u540E\u53F0\u9875\u9762\u770B\u5230\u767B\u5F55\u540E\u7684\u5185\u5BB9") : verdict.status === "logged_out" ? (0, import_i18n4.t)("\u9875\u9762\u505C\u5728\u767B\u5F55\u9875\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u767B\u5F55\u4F60\u81EA\u5DF1\u7684\u8D26\u53F7") : (0, import_i18n4.t)("\u65E0\u6CD5\u4ECE\u9875\u9762\u5224\u65AD\u662F\u5426\u5DF2\u767B\u5F55\uFF1A\u8BF7\u770B\u4E00\u773C\u6D4F\u89C8\u5668\u91CC\u7684\u9875\u9762\uFF0C\u5DF2\u767B\u5F55\u5C31\u70B9\u300C\u6211\u5DF2\u767B\u5F55\u300D");
@@ -2259,8 +2367,25 @@ var CreatorHubService = class {
     this.saveState(fresh);
     return { url: k === "comments" ? def.urls.comments : def.worksOnProfile ? profileUrl : def.urls.works, browser: def.browser, worksOnProfile: def.worksOnProfile, accountId: acc };
   }
+  /**
+   * 正式读取的频率闸门（读取自检也走这里，自检打开的页面同样算数）：同一账号同类页面（作品 / 评论 / 资料）
+   * 方案的 readGapSec 秒内只读一次。stamp=false 只检查；stamp=true 全部放行才一起记下（不会只记一半）。
+   */
+  readGuard(accountKey2, kinds, stamp3 = true) {
+    const s2 = this.state();
+    const gap = SCENARIOS[scenarioOf(s2.settings.scenario)].readGapSec;
+    const now = this.now();
+    const list = [...new Set(kinds.filter((k) => k === "works" || k === "comments" || k === "profile"))];
+    let wait = 0;
+    for (const k of list) wait = Math.max(wait, Math.ceil(((s2.guards[`${k}:${accountKey2}`] || 0) + gap * 1e3 - now) / 1e3));
+    if (wait > 0) throw new CreatorHubError("TOO_SOON", (0, import_i18n4.t)("\u4E3A\u907F\u514D\u9891\u7E41\u8BBF\u95EE\u5E73\u53F0\uFF0C\u540C\u4E00\u9875\u9762 {p0} \u79D2\u5185\u53EA\u8BFB\u4E00\u6B21\uFF0C\u8BF7 {p1} \u79D2\u540E\u518D\u8BD5", { p0: gap, p1: wait }));
+    if (!stamp3 || !list.length) return;
+    for (const k of list) s2.guards[`${k}:${accountKey2}`] = now;
+    this.saveState(s2);
+  }
+  /** 页面出现验证 / 限频，或页面自己的数据接口回了风控码（-352 / -412 / HTTP 412 / 429 / 小红书 success:false…）：停、进冷却 */
   assertNoRisk(def, page, key = def.id) {
-    const risk = detectRisk(page);
+    const risk = readRisk(page);
     if (!risk) return;
     const why = this.trip(key, risk);
     throw new CreatorHubError("PLATFORM_CHALLENGE", why);
@@ -2304,7 +2429,7 @@ var CreatorHubService = class {
     this.assertNoRisk(def, page, acc);
     this.assertOwnPage(def, page, "works", acc);
     const now = this.now();
-    const verified = await extractWorks(this, def, page, now);
+    const verified = await extractWorks(this, def, page, now, acc);
     if (acc !== def.id) verified.items = verified.items.map((it) => ({ ...it, accountId: acc }));
     const w = this.works();
     const prev = w.byPlatform[acc];
@@ -2381,7 +2506,7 @@ var CreatorHubService = class {
     const acc = this.accountKeyFor(def.id, accountId);
     this.assertNoRisk(def, page, acc);
     this.assertOwnPage(def, page, "comments", acc);
-    const { items, dropped } = await extractComments(this, def, page);
+    const { items, dropped } = await extractComments(this, def, page, acc);
     const c = this.comments();
     const known = new Set(c.items.map((x) => x.id));
     const now = this.now();
@@ -3242,7 +3367,7 @@ var CreatorHubService = class {
     if (!own) throw new CreatorHubError("NOT_OWN_PAGE", (0, import_i18n4.t)("\u8FD9\u4E0D\u662F\u4F60\u672C\u8D26\u53F7\u7684\u9875\u9762\uFF08{p0}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: String(page.url || "").slice(0, 80) }));
     if (compactText(page.text).length < 20 && !hasApiData(page)) throw new CreatorHubError("EMPTY_PAGE", (0, import_i18n4.t)("\u9875\u9762\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u5185\u5BB9\uFF0C\u8BF7\u7B49\u9875\u9762\u663E\u793A\u51FA\u6765\u540E\u518D\u8BFB"));
     const now = this.now();
-    const profile = { ...await extractProfile(this, def, page, now), ...extraAccount(acc) };
+    const profile = { ...await extractProfile(this, def, page, now, acc), ...extraAccount(acc) };
     const s2 = this.state();
     s2.profiles[acc] = profile;
     const date = localDate(now);
@@ -13234,6 +13359,8 @@ var PublishStore = class {
     const post = this.find(f, id);
     const want = this.pick(post, platforms, ["draft", "failed", "cancelled", "drafted", "scheduled", "ready"]);
     if (!want.length) throw new PubError("EMPTY", (0, import_i18n23.t)("\u6CA1\u6709\u53EF\u4EE5\u6392\u671F\u7684\u5E73\u53F0\uFF08\u7B49\u4F60\u70B9\u53D1\u5E03\u3001\u5F85\u6838\u5BF9\u3001\u5DF2\u53D1\u51FA\u7684\u5E73\u53F0\u4E0D\u80FD\u91CD\u6392\uFF09"));
+    const gone = want.find((t) => this.accountGone(t));
+    if (gone) throw new PubError("NO_ACCOUNT", (0, import_i18n23.t)("\u52FE\u9009\u7684 {p0} \u8D26\u53F7\u5DF2\u7ECF\u5220\u9664\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9", { p0: platformLabel(gone.platform) }));
     this.schedule(want, sched.mode === "draft" ? { mode: "now" } : sched, this.d.now());
     post.archived = false;
     post.updatedAt = this.d.now();
@@ -13337,14 +13464,42 @@ var PublishStore = class {
     if (n) this.save(f);
     return n;
   }
-  /** 到点的排期（按时间先后） */
+  /** 这一行的账号还在不在（默认账号那一行没有 accountId，总是在） */
+  accountGone(t) {
+    return !!t.accountId && !this.d.accountOk?.(t.platform, t.accountId);
+  }
+  /**
+   * 账号删掉了：它还没开始准备的行（已排期 / 待准备）改成已取消，写明原因（记录里看得到）。
+   * accountId 不给 = 把所有账号已经不在的行都清掉（升级前删掉的账号留下的行，到点检查时顺带收拾）。
+   */
+  cancelForAccount(accountId) {
+    const f = this.file();
+    let n = 0;
+    for (const p of f.posts) {
+      for (const t of p.targets) {
+        if (t.state !== "scheduled" && t.state !== "ready") continue;
+        if (accountId ? t.accountId !== accountId : !this.accountGone(t)) continue;
+        this.setState(t, "cancelled", (0, import_i18n23.t)("{p0} \u7684\u8FD9\u4E2A\u8D26\u53F7\u5DF2\u7ECF\u5220\u9664\uFF0C\u8FD9\u4E00\u884C\u7684\u6392\u671F\u5DF2\u53D6\u6D88\uFF08\u6CA1\u6709\u53D1\u51FA\u4EFB\u4F55\u5185\u5BB9\uFF09\uFF1B\u8981\u53D1\u8BF7\u5728\u7F16\u8F91\u91CC\u6539\u9009\u8D26\u53F7\u540E\u91CD\u65B0\u6392\u671F", { p0: platformLabel(t.platform) }));
+        delete t.at;
+        p.updatedAt = this.d.now();
+        n += 1;
+      }
+    }
+    if (n) this.save(f);
+    return n;
+  }
+  /** 到点的排期（按时间先后）。账号已删除的行不再派出去（顺带改成已取消），免得每分钟反复派、把别的排期挤掉 */
   due() {
     this.recoverStale();
+    this.cancelForAccount();
     const now = this.d.now();
     const out = [];
     for (const p of this.file().posts) {
       if (p.archived) continue;
-      for (const t of p.targets) if (t.state === "scheduled" && t.at && t.at <= now) out.push({ id: p.id, platform: t.platform, ...t.accountId ? { accountId: t.accountId } : {}, at: t.at, title: p.content.title || p.content.body.slice(0, 30) });
+      for (const t of p.targets) {
+        if (t.state !== "scheduled" || !t.at || t.at > now || this.accountGone(t)) continue;
+        out.push({ id: p.id, platform: t.platform, ...t.accountId ? { accountId: t.accountId } : {}, at: t.at, title: p.content.title || p.content.body.slice(0, 30) });
+      }
     }
     return out.sort((a, b2) => a.at - b2.at);
   }
@@ -13388,8 +13543,13 @@ var PublishStore = class {
     if (!["scheduled", "ready", "handback", "failed", "drafted"].includes(t.state)) {
       throw new PubError("BAD_STATE", (0, import_i18n23.t)("\u8FD9\u4E2A\u5E73\u53F0\u73B0\u5728\u4E0D\u80FD\u51C6\u5907\uFF08{p0}\uFF09", { p0: stateLabel2(t.state) }));
     }
-    if (t.accountId && !this.d.accountOk?.(t.platform, t.accountId)) {
-      throw new PubError("NO_ACCOUNT", (0, import_i18n23.t)("\u8FD9\u4E00\u884C\u7684 {p0} \u8D26\u53F7\u5DF2\u7ECF\u5220\u9664\uFF0C\u6CA1\u6709\u51C6\u5907", { p0: platformLabel(t.platform) }));
+    if (this.accountGone(t)) {
+      const msg = (0, import_i18n23.t)("\u8FD9\u4E00\u884C\u7684 {p0} \u8D26\u53F7\u5DF2\u7ECF\u5220\u9664\uFF0C\u6CA1\u6709\u51C6\u5907", { p0: platformLabel(t.platform) });
+      this.setState(t, "failed", msg);
+      delete t.at;
+      post.updatedAt = this.d.now();
+      this.save(f);
+      throw new PubError("NO_ACCOUNT", msg);
     }
     this.assertValid(post, /* @__PURE__ */ new Set([targetKey(t)]), false);
     if (!force) {
@@ -13498,7 +13658,7 @@ var PublishStore = class {
       for (const t of p.targets) {
         if (t.state === "preparing") running += 1;
         if (t.state === "handback" || t.state === "review") review += 1;
-        if (t.state === "scheduled" && t.at) {
+        if (t.state === "scheduled" && t.at && !this.accountGone(t)) {
           const key = `${p.id}:${t.at}`;
           const g = groups.get(key) || { id: key, title: p.content.title || p.content.body.slice(0, 30), at: t.at, platforms: [] };
           if (!g.platforms.includes(t.platform)) g.platforms.push(t.platform);
@@ -13609,6 +13769,13 @@ function register4(core, h, env) {
     }
   };
   env.bootPart("publish", () => store.summary());
+  env.provide?.("publish.accountRemoved", (accountId) => {
+    const id = String(accountId || "");
+    if (!id) return 0;
+    const n = store.cancelForAccount(id);
+    if (n) core.audit("pub.cancel", (0, import_i18n24.t)("\u8D26\u53F7\u5DF2\u5220\u9664\uFF0C\u53D6\u6D88 {n} \u4E2A\u6392\u671F", { n }), platformOfAccountId(id) || void 0, id);
+    return n;
+  });
   h("pub.list", (p) => {
     const posts = store.list(!!p.archived);
     const f = store.file();
@@ -14178,8 +14345,9 @@ function verifiedAuthorId(raw, normalized, hrefs) {
   return inLink ? v : "";
 }
 function verifyFeedItems(platform, rawItems, delta, full) {
-  const forms = pageForms(delta);
-  const fullLinks = pageForms(full).links;
+  const fullForms = pageForms(full, platform);
+  const forms = pageForms(delta, platform, fullForms.dot);
+  const fullLinks = fullForms.links;
   const hrefs = [...(full.links || []).map(([, h]) => h)];
   const list = Array.isArray(rawItems) ? rawItems.slice(0, MAX_ITEMS_PER_CALL) : [];
   const out = [];
@@ -14206,8 +14374,8 @@ function verifyFeedItems(platform, rawItems, delta, full) {
     for (const f of ["likes", "comments", "plays"]) {
       const v = tidyText(String(row[f] ?? "")).slice(0, 30);
       if (!v) continue;
-      if (numberToken(v) && around && numberAppearsIn(around, v)) {
-        nums[f] = parseCount(v);
+      if (numberToken(v, forms.dot) && around && numberAppearsIn(around, v, forms.dot)) {
+        nums[f] = parseCount(v, forms.dot);
         raw[f] = v;
       } else {
         nums[f] = null;
@@ -14237,7 +14405,7 @@ function verifyFeedItems(platform, rawItems, delta, full) {
   return { items: out, dropped };
 }
 function verifyDanmaku(platform, rawItems, page) {
-  const forms = pageForms(page);
+  const forms = pageForms(page, platform);
   const list = Array.isArray(rawItems) ? rawItems.slice(0, MAX_DANMAKU_PER_CALL) : [];
   const out = [];
   const seen = /* @__PURE__ */ new Set();
@@ -14253,7 +14421,7 @@ function verifyDanmaku(platform, rawItems, page) {
     const around = rowWindow(forms.normalized, text);
     const sec = vt && around.includes(normalizeText(vt)) ? parseVideoTime(vt) : null;
     const likesRaw = tidyText(String(row.likes ?? "")).slice(0, 20);
-    const likes = likesRaw && numberToken(likesRaw) && around && numberAppearsIn(around, likesRaw) ? parseCount(likesRaw) : void 0;
+    const likes = likesRaw && numberToken(likesRaw, forms.dot) && around && numberAppearsIn(around, likesRaw, forms.dot) ? parseCount(likesRaw, forms.dot) : void 0;
     const videoTitle = tidyText(String(row.videoTitle || "")).slice(0, 200);
     const sentAt = tidyText(String(row.sentAt || "")).slice(0, 40);
     const vtitle = videoTitle && appearsIn(forms.compact, videoTitle) ? videoTitle : "";
@@ -17514,7 +17682,10 @@ var InteractService = class {
       throw new CreatorHubError("NOT_LOGGED_IN", (0, import_i18n34.t)("{p0} \u8FD8\u6CA1\u6709\u786E\u8BA4\u767B\u5F55\uFF1A\u8BF7\u5148\u5728\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u91CC\u767B\u5F55\u4F60\u81EA\u5DF1\u7684\u8D26\u53F7\u5E76\u68C0\u6D4B\u767B\u5F55\u6001", { p0: this.label(key) }));
     }
   }
-  /** 读页面节奏：两页之间的最短间隔 + 每小时上限（评论与私信合计）。按账号算：同平台两个账号各一份。不放行抛 TOO_SOON / HOURLY_CAP */
+  /**
+   * 读页面节奏：两页之间的最短间隔 + 每小时上限（评论与私信合计）。按账号算：同平台两个账号各一份。不放行抛 TOO_SOON / HOURLY_CAP。
+   * 读取自检打开评论页也走这里（interact.takePage），算进同一份上限。
+   */
   takePage(key) {
     const s2 = this.sync();
     const now = this.now();
@@ -17617,7 +17788,7 @@ var InteractService = class {
     }
     const json = await this.core.llmJson("comments", commentsReadPrompt(platformLabel(def.id), page, work ? { title: work.title } : void 0, work ? void 0 : promptOpts(def, "comments")));
     const verified = verifyCommentItems(json?.items, page, layout, work ? { title: work.title } : void 0);
-    stashStats(def.id, "comments", {
+    stashStats(key, "comments", {
       via: "model",
       found: Array.isArray(json?.items) ? Math.min(json.items.length, verified.items.length + verified.dropped) : 0,
       kept: verified.items.length,
@@ -18527,6 +18698,7 @@ function register6(core, h, env) {
     },
     localBase: env.isE2E ? localBaseOf(core) : ""
   });
+  env.provide?.("interact.takePage", (key) => svc.takePage(String(key)));
   env.bootPart("rules", () => {
     const r = svc.listRules();
     return { rules: r.rules.filter((x) => x.enabled).length, pending: r.stats.pending + r.stats.manual };
@@ -20777,13 +20949,20 @@ function register8(core, h, env) {
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/accounts2/index.ts
-function register9(core, h, _env) {
+function register9(core, h, env) {
   const need = (fn) => {
     if (!fn) throw new CreatorHubError("UNSUPPORTED", "accounts unavailable");
     return fn;
   };
   h("acct.add", (p) => need(core.addAccount).call(core, p.platform, { profiles: p.profiles === true, alias: p.alias }));
-  h("acct.remove", (p) => need(core.removeAccount).call(core, p.accountId));
+  h("acct.remove", (p) => {
+    const r = need(core.removeAccount).call(core, p.accountId);
+    try {
+      env?.use?.("publish.accountRemoved")?.(r.id);
+    } catch {
+    }
+    return r;
+  });
   h("acct.orphans", (p) => {
     const used = /* @__PURE__ */ new Set();
     for (const plat of core.platforms()) {
@@ -20905,7 +21084,7 @@ function verifyInsightItems(raw, page) {
     const item = { title };
     if (subtitle && appearsIn(forms.compact, subtitle)) item.subtitle = subtitle;
     if (status && win && appearsIn(compactOf(win), status)) item.status = status;
-    if (metric && win && numberToken(metric) && numberAppearsIn(win, metric)) item.metric = metric;
+    if (metric && win && numberToken(metric, forms.dot) && numberAppearsIn(win, metric, forms.dot)) item.metric = metric;
     const urlKey = stripHash4(urlRaw);
     if (urlKey && forms.links.has(urlKey)) item.url = urlKey;
     out.push(item);
@@ -21106,14 +21285,15 @@ function traceRead(action, host, handler) {
       def = null;
     }
     const platform = def?.id;
-    if (platform) takeStats(platform, kind);
     const opts = { accountId: p.accountId ? String(p.accountId) : void 0, taskId: p.taskId ? String(p.taskId) : void 0 };
+    const acc = platform ? statsKey(host, platform, opts.accountId) : "";
+    if (acc) takeStats(acc, kind);
     const later = kind === "works" && Number(p.screen) > 0;
     try {
       const r = await handler(payload);
       let d = null;
       try {
-        d = later ? null : okDiag(kind, def, page, r, host.now());
+        d = later ? null : okDiag(kind, def, page, r, host.now(), acc);
         if (d) recordDiag(host, d, opts);
       } catch {
       }
@@ -21127,16 +21307,24 @@ function traceRead(action, host, handler) {
     }
   };
 }
-function okDiag(kind, def, page, r, now) {
+function statsKey(host, platform, accountId) {
+  if (!host.accountKeyFor) return platform;
+  try {
+    return host.accountKeyFor(platform, accountId);
+  } catch {
+    return platform;
+  }
+}
+function okDiag(kind, def, page, r, now, acc) {
   if (kind === "monitor") return monitorDiag(page, r, now);
   if (!def || !page) return null;
   if (kind === "login") {
-    const risk = detectRisk(page);
+    const risk = readRisk(page);
     const foreign = !urlBelongsToPlatform(def, page.url);
     return diagFromLogin(def, page, loginVerdict(def, page), risk, foreign, now);
   }
   if (r && r.ok === false && typeof r.code === "string") return diagFromError(def.id, kind, page, r.code, String(r.message || ""), now);
-  return diagFromStats(def.id, kind, page, takeStats(def.id, kind), now);
+  return diagFromStats(def.id, kind, page, takeStats(acc || def.id, kind), now);
 }
 function monitorDiag(page, r, now) {
   const t = r?.target;
@@ -21175,7 +21363,7 @@ function selftestPlan(def, profileUrl, accountId) {
     ]
   };
 }
-function register11(core, h, _env) {
+function register11(core, h, env) {
   const last = /* @__PURE__ */ new Map();
   const host = {
     io: core.io,
@@ -21192,8 +21380,13 @@ function register11(core, h, _env) {
     const now = core.now();
     const wait = Math.ceil(((last.get(key) || 0) + READ_SELFTEST_GAP_SEC * 1e3 - now) / 1e3);
     if (wait > 0) throw new CreatorHubError("TOO_SOON", (0, import_i18n44.t)("\u8BFB\u53D6\u81EA\u68C0\u4F1A\u6253\u5F00\u4E09\u4E2A\u9875\u9762\uFF0C\u540C\u4E00\u8D26\u53F7 {p0} \u79D2\u5185\u53EA\u505A\u4E00\u6B21\uFF0C\u8BF7 {p1} \u79D2\u540E\u518D\u8BD5", { p0: READ_SELFTEST_GAP_SEC, p1: wait }));
+    const plan = selftestPlan(def, core.account(key)?.profileUrl || "", key);
+    const kinds = plan.steps.filter((s2) => !s2.skip && s2.url).map((s2) => s2.kind);
+    core.readGuard?.(key, kinds, false);
+    if (kinds.includes("comments")) env?.use?.("interact.takePage")?.(key);
+    core.readGuard?.(key, kinds, true);
     last.set(key, now);
-    return selftestPlan(def, core.account(key)?.profileUrl || "", key);
+    return plan;
   });
   h("readcheck.page", async (p) => {
     const def = core.def(p.platform);
@@ -21220,21 +21413,21 @@ function register11(core, h, _env) {
       }
       return finish(diagFromError(def.id, kind, page, problem.code, problem.message, now));
     }
-    takeStats(def.id, kind);
+    takeStats(key, kind);
     try {
-      if (kind === "works") await extractWorks(core, def, page, now);
-      else if (kind === "profile") await extractProfile(core, def, page, now);
-      else await extractComments(core, def, page);
+      if (kind === "works") await extractWorks(core, def, page, now, key);
+      else if (kind === "profile") await extractProfile(core, def, page, now, key);
+      else await extractComments(core, def, page, key);
     } catch (e) {
       return finish(diagFromError(def.id, kind, page, String(e?.code || ""), String(e?.message || e), now));
     }
     core.readOk(key);
-    return finish(diagFromStats(def.id, kind, page, takeStats(def.id, kind), now));
+    return finish(diagFromStats(def.id, kind, page, takeStats(key, kind), now));
   });
   h("readcheck.login", (p) => {
     const def = core.def(p.platform);
     const page = cleanPage4(p.page);
-    const risk = detectRisk(page);
+    const risk = readRisk(page);
     const foreign = !urlBelongsToPlatform(def, page.url);
     return { ...diagFromLogin(def, page, loginVerdict(def, page), risk, foreign, core.now()), selftest: true };
   });

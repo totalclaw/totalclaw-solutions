@@ -12,7 +12,7 @@ import type { ReadDiag, ReadKind } from '../../../shared/creatorHub/readDiag';
 import type { HubTask, PageCapture } from '../../../shared/creatorHub/types';
 import type { HubIo } from './core';
 import { detectRisk, tidyText } from './extract';
-import { loginVerdict as verdictOf } from './readers';
+import { loginVerdict as verdictOf, readRisk } from './readers';
 import { diagFromError, diagFromLogin, diagFromStats, saveDiag, sanitizeCaptureExtras, takeStats } from './readDiag';
 
 /** 要记诊断的 action → 读取类型 */
@@ -75,15 +75,17 @@ export function traceRead(action: string, host: TraceHost, handler: (payload: an
     let def: CreatorPlatformDef | null = null;
     try { def = p.platform ? host.def(p.platform) : null; } catch { def = null; }
     const platform = def?.id;
-    if (platform) takeStats(platform, kind); // 清掉上一次没被取走的
     const opts = { accountId: p.accountId ? String(p.accountId) : undefined, taskId: p.taskId ? String(p.taskId) : undefined };
+    // 核对计数按账号取（同一平台两个账号同时在读，不清掉 / 拿走另一个账号的）
+    const acc = platform ? statsKey(host, platform, opts.accountId) : '';
+    if (acc) takeStats(acc, kind); // 清掉这个账号上一次没被取走的
     // 多屏读作品：第 2 屏起只是「再往下读一点」，成功了不覆盖第 1 屏的诊断（出错照记）
     const later = kind === 'works' && Number(p.screen) > 0;
     try {
       const r: any = await handler(payload);
       let d: ReadDiag | null = null;
       try {
-        d = later ? null : okDiag(kind, def, page, r, host.now());
+        d = later ? null : okDiag(kind, def, page, r, host.now(), acc);
         if (d) recordDiag(host, d, opts);
       } catch { /* 同上 */ }
       // 结果里带上诊断（浅拷贝，不动存储里的对象），界面一条都没读到时直接说原因
@@ -97,17 +99,23 @@ export function traceRead(action: string, host: TraceHost, handler: (payload: an
   };
 }
 
-function okDiag(kind: ReadKind, def: CreatorPlatformDef | null, page: PageCapture | null, r: any, now: number): ReadDiag | null {
+/** 账号键（默认账号 = 平台 id）；账号已删除等解析不了时退回平台 id */
+function statsKey(host: TraceHost, platform: CreatorPlatformId, accountId?: string): string {
+  if (!host.accountKeyFor) return platform;
+  try { return host.accountKeyFor(platform, accountId); } catch { return platform; }
+}
+
+function okDiag(kind: ReadKind, def: CreatorPlatformDef | null, page: PageCapture | null, r: any, now: number, acc: string): ReadDiag | null {
   if (kind === 'monitor') return monitorDiag(page, r, now);
   if (!def || !page) return null;
   if (kind === 'login') {
-    const risk = detectRisk(page);
+    const risk = readRisk(page);
     const foreign = !urlBelongsToPlatform(def, page.url);
     return diagFromLogin(def, page, verdictOf(def, page), risk, foreign, now);
   }
   // 评论增强的软失败（{ ok:false, code, message }）
   if (r && r.ok === false && typeof r.code === 'string') return diagFromError(def.id, kind, page, r.code, String(r.message || ''), now);
-  return diagFromStats(def.id, kind, page, takeStats(def.id, kind), now);
+  return diagFromStats(def.id, kind, page, takeStats(acc || def.id, kind), now);
 }
 
 function monitorDiag(page: PageCapture | null, r: any, now: number): ReadDiag | null {

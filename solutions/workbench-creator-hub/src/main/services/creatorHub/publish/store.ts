@@ -436,6 +436,9 @@ export class PublishStore {
     const post = this.find(f, id);
     const want = this.pick(post, platforms, ['draft', 'failed', 'cancelled', 'drafted', 'scheduled', 'ready']);
     if (!want.length) throw new PubError('EMPTY', i18nT('没有可以排期的平台（等你点发布、待核对、已发出的平台不能重排）'));
+    // 账号已经删除的行不能再排（排上了到点也派不出去）：要发请在编辑里改选账号
+    const gone = want.find((t) => this.accountGone(t));
+    if (gone) throw new PubError('NO_ACCOUNT', i18nT('勾选的 {p0} 账号已经删除，请重新选择', { p0: platformLabel(gone.platform) }));
     this.schedule(want, sched.mode === 'draft' ? { mode: 'now' } : sched, this.d.now());
     post.archived = false;
     post.updatedAt = this.d.now();
@@ -538,14 +541,44 @@ export class PublishStore {
     return n;
   }
 
-  /** 到点的排期（按时间先后） */
+  /** 这一行的账号还在不在（默认账号那一行没有 accountId，总是在） */
+  private accountGone(t: PubTarget): boolean {
+    return !!t.accountId && !this.d.accountOk?.(t.platform, t.accountId);
+  }
+
+  /**
+   * 账号删掉了：它还没开始准备的行（已排期 / 待准备）改成已取消，写明原因（记录里看得到）。
+   * accountId 不给 = 把所有账号已经不在的行都清掉（升级前删掉的账号留下的行，到点检查时顺带收拾）。
+   */
+  cancelForAccount(accountId?: string): number {
+    const f = this.file();
+    let n = 0;
+    for (const p of f.posts) {
+      for (const t of p.targets) {
+        if (t.state !== 'scheduled' && t.state !== 'ready') continue;
+        if (accountId ? t.accountId !== accountId : !this.accountGone(t)) continue;
+        this.setState(t, 'cancelled', i18nT('{p0} 的这个账号已经删除，这一行的排期已取消（没有发出任何内容）；要发请在编辑里改选账号后重新排期', { p0: platformLabel(t.platform) }));
+        delete t.at;
+        p.updatedAt = this.d.now();
+        n += 1;
+      }
+    }
+    if (n) this.save(f);
+    return n;
+  }
+
+  /** 到点的排期（按时间先后）。账号已删除的行不再派出去（顺带改成已取消），免得每分钟反复派、把别的排期挤掉 */
   due(): DueItem[] {
     this.recoverStale();
+    this.cancelForAccount();
     const now = this.d.now();
     const out: DueItem[] = [];
     for (const p of this.file().posts) {
       if (p.archived) continue;
-      for (const t of p.targets) if (t.state === 'scheduled' && t.at && t.at <= now) out.push({ id: p.id, platform: t.platform, ...(t.accountId ? { accountId: t.accountId } : {}), at: t.at, title: p.content.title || p.content.body.slice(0, 30) });
+      for (const t of p.targets) {
+        if (t.state !== 'scheduled' || !t.at || t.at > now || this.accountGone(t)) continue;
+        out.push({ id: p.id, platform: t.platform, ...(t.accountId ? { accountId: t.accountId } : {}), at: t.at, title: p.content.title || p.content.body.slice(0, 30) });
+      }
     }
     return out.sort((a, b) => a.at - b.at);
   }
@@ -592,8 +625,14 @@ export class PublishStore {
     if (!['scheduled', 'ready', 'handback', 'failed', 'drafted'].includes(t.state)) {
       throw new PubError('BAD_STATE', i18nT('这个平台现在不能准备（{p0}）', { p0: stateLabel(t.state) }));
     }
-    if (t.accountId && !this.d.accountOk?.(t.platform, t.accountId)) {
-      throw new PubError('NO_ACCOUNT', i18nT('这一行的 {p0} 账号已经删除，没有准备', { p0: platformLabel(t.platform) }));
+    if (this.accountGone(t)) {
+      // 记成未完成（终态，写明原因）：不再留在排期里每分钟被派一次
+      const msg = i18nT('这一行的 {p0} 账号已经删除，没有准备', { p0: platformLabel(t.platform) });
+      this.setState(t, 'failed', msg);
+      delete t.at;
+      post.updatedAt = this.d.now();
+      this.save(f);
+      throw new PubError('NO_ACCOUNT', msg);
     }
     this.assertValid(post, new Set([targetKey(t)]), false);
     if (!force) {
@@ -711,7 +750,7 @@ export class PublishStore {
       for (const t of p.targets) {
         if (t.state === 'preparing') running += 1;
         if (t.state === 'handback' || t.state === 'review') review += 1;
-        if (t.state === 'scheduled' && t.at) {
+        if (t.state === 'scheduled' && t.at && !this.accountGone(t)) {
           const key = `${p.id}:${t.at}`;
           const g = groups.get(key) || { id: key, title: p.content.title || p.content.body.slice(0, 30), at: t.at, platforms: [] };
           if (!g.platforms.includes(t.platform)) g.platforms.push(t.platform);

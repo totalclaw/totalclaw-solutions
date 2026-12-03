@@ -48,10 +48,10 @@ import PublishRunPanel from '../../../components/PublishRunPanel.vue';
 import type { CreatorHubBoot } from '../../../../shared/creatorHub/types';
 import type { PubPost, YtChannel } from '../../../../main/services/creatorHub/publish/store';
 import { useHub } from '../console/hubContext';
-import { errorMessage, fmtTime, hub as call, ROUTE_PATH } from '../shared';
+import { errorMessage, fmtTime, hub as call, platformName, ROUTE_PATH } from '../shared';
 import Composer from '../publish/Composer.vue';
 import Records from '../publish/Records.vue';
-import { emptyDraft, fromPost, type DraftState, type MediaInfo } from '../publish/model';
+import { emptyDraft, fromPost, missingAccounts, type AccountExists, type DraftState, type MediaInfo } from '../publish/model';
 import '../publish/jobs';
 
 const hub = useHub();
@@ -100,8 +100,18 @@ function newPost(): void {
 async function edit(post: PubPost): Promise<void> {
   try {
     const media = post.content.media.length ? await call<MediaInfo[]>('pub.mediaInfo', { paths: post.content.media }) : [];
-    seed.value = fromPost(post, media);
-    notice.value = media.some((m) => !m.exists) ? i18nT('有媒体文件已经不在原来的位置了（红框），请重新选择') : '';
+    // 已经删除的账号不载回（编辑器里只列现有账号，载回了取消不掉、保存永远被拦），并告诉人去掉了哪些
+    const accounts = hub.boot.value?.accounts || {};
+    const exists: AccountExists = (platform, id) => accounts[id]?.platform === platform;
+    const gone = missingAccounts(post, exists);
+    seed.value = fromPost(post, media, exists);
+    const notes: string[] = [];
+    if (media.some((m) => !m.exists)) notes.push(i18nT('有媒体文件已经不在原来的位置了（红框），请重新选择'));
+    if (gone.length) {
+      const names = [...new Set(gone.map((g) => platformName(g.platform)))].join(i18nT('、'));
+      notes.push(i18nT('这条发布勾选的 {p0} 账号里有 {n} 个已经删除，已从这条发布里去掉；保存前请确认要发到哪些账号', { p0: names, n: gone.length }));
+    }
+    notice.value = notes.join(i18nT('；'));
     editing.value = true;
     seedKey.value += 1;
     tab.value = 'compose';

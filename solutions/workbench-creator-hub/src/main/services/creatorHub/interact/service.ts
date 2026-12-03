@@ -194,8 +194,11 @@ export class InteractService {
     }
   }
 
-  /** 读页面节奏：两页之间的最短间隔 + 每小时上限（评论与私信合计）。按账号算：同平台两个账号各一份。不放行抛 TOO_SOON / HOURLY_CAP */
-  private takePage(key: string): void {
+  /**
+   * 读页面节奏：两页之间的最短间隔 + 每小时上限（评论与私信合计）。按账号算：同平台两个账号各一份。不放行抛 TOO_SOON / HOURLY_CAP。
+   * 读取自检打开评论页也走这里（interact.takePage），算进同一份上限。
+   */
+  takePage(key: string): void {
     const s = this.sync();
     const now = this.now();
     const log = (s.pageLog[key] || []).filter((t) => now - t < 3_600_000);
@@ -306,7 +309,7 @@ export class InteractService {
     // 评论列表页带上平台专属的布局说明（作品页的评论区各平台差不多，不加）
     const json = await this.core.llmJson('comments', commentsReadPrompt(platformLabel(def.id), page, work ? { title: work.title } : undefined, work ? undefined : promptOpts(def, 'comments')));
     const verified = verifyCommentItems(json?.items, page, layout, work ? { title: work.title } : undefined);
-    stashStats(def.id, 'comments', {
+    stashStats(key, 'comments', {
       via: 'model', found: Array.isArray(json?.items) ? Math.min(json.items.length, verified.items.length + verified.dropped) : 0,
       kept: verified.items.length, textMissing: verified.dropped,
     });

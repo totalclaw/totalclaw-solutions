@@ -7,7 +7,7 @@ import { CREATOR_PLATFORMS, withLocalBase, type CreatorPlatformDef } from '../..
 import type { PageCapture } from '../../../shared/creatorHub/types';
 import { detectLogin, numberAppearsIn, parseCount, worksPrompt, profilePrompt } from './extract';
 import {
-  apiLogin, assertNotLoginPage, extractComments, extractProfile, extractWorks, loginVerdict, pageProblem, parseBiliArchives, promptOpts,
+  apiLogin, assertNotLoginPage, extractComments, extractProfile, extractWorks, hasApiData, loginVerdict, pageProblem, parseBiliArchives, promptOpts,
 } from './readers';
 import { takeStats } from './readDiag';
 import * as F from './__fixtures__/platformPages';
@@ -21,8 +21,8 @@ describe('数字写法（各平台、各界面语言）', () => {
     ['1.2万', 12000], ['1.2w', 12000], ['1.2萬', 12000], ['3.4亿', 340000000], ['2億', 200000000],
     ['3.4K', 3400], ['12K', 12000], ['1.1M', 1100000], ['1.2B', 1200000000],
     ['148208', 148208], ['1,234', 1234], ['1,234,567', 1234567],
-    // 越南语 / 印尼语：点号千分位、逗号小数
-    ['1.234', 1234], ['12.345.678', 12345678], ['1,2 N', 1200], ['1,2 Tr', 1200000], ['3 triệu', 3000000],
+    // 越南语 / 印尼语：点号千分位、逗号小数（单独一个「1.234」看不出是不是点号千分位的界面，见下面带页面的核对）
+    ['1.234 lượt xem', 1234], ['12.345.678', 12345678], ['1,2 N', 1200], ['1,2 Tr', 1200000], ['3 triệu', 3000000],
     // 阿语界面：阿拉伯数字 + 阿语单位
     ['١٢٣', 123], ['١٫٢ ألف', 1200], ['٣ مليون', 3000000],
     // 马来语
@@ -38,6 +38,7 @@ describe('数字写法（各平台、各界面语言）', () => {
     expect(numberAppearsIn('播放 1.2万', '12k')).toBe(false);
   });
   it('点号千分位的页面也能核对（越南语界面的 1.234）', () => {
+    expect(parseCount('1.234', true)).toBe(1234);
     expect(numberAppearsIn('Số lượt xem 1.234 Bình luận 37', '1.234')).toBe(true);
     expect(numberAppearsIn('Số lượt xem 1.234', '1234')).toBe(true);
     expect(numberAppearsIn('Số lượt xem 1.234', '234')).toBe(false);
@@ -253,5 +254,42 @@ describe('一行的数字不借下一行的', () => {
     expect(r.items[0].unverified).toEqual(['plays']);
     expect(r.items[0].metrics.comments).toBe(1);
     expect(r.items[1].metrics.plays).toBe(999);
+  });
+});
+
+describe('1.2.2 审查回归：页面数据接口回的错误码', () => {
+  const blankBili = (status: number, body: unknown, key = 'bili.archives'): PageCapture => ({
+    url: 'https://member.bilibili.com/platform/upload-manager/article', title: '', text: '加载中', links: [],
+    api: [{ key, url: 'x', status, body: typeof body === 'string' ? body : JSON.stringify(body) }],
+  });
+  const blankXhs = (status: number, body: unknown): PageCapture => ({
+    url: 'https://creator.xiaohongshu.com/new/home', title: '', text: '加载中', links: [],
+    api: [{ key: 'xhs.personal', url: 'x', status, body: typeof body === 'string' ? body : JSON.stringify(body) }],
+  });
+
+  it.each([
+    ['哔哩哔哩 -352 风控校验失败', blankBili(200, { code: -352, message: '-352', data: null })],
+    ['哔哩哔哩 -412 请求被拦截', blankBili(200, { code: -412, message: '请求被拦截' })],
+    ['HTTP 412', blankBili(412, '')],
+    ['HTTP 429', blankBili(429, '')],
+    ['小红书 success:false', blankXhs(200, { code: 300013, success: false, msg: '访问频次异常' })],
+    ['小红书 HTTP 461 要验证', blankXhs(461, '')],
+  ])('%s：和验证页一样当成平台拦截（停、进冷却），不退回读页面文字', (_name, page) => {
+    const def = page.url.includes('bilibili') ? CREATOR_PLATFORMS.find((p) => p.id === 'bilibili')! : CREATOR_PLATFORMS.find((p) => p.id === 'xiaohongshu')!;
+    expect(pageProblem(def, page, def.id === 'bilibili' ? 'works' : 'profile')?.code).toBe('PLATFORM_CHALLENGE');
+  });
+
+  it('只有成功的回包才算「接口读到了」：错误码回包不能顶替页面文字，空白页保护照旧', () => {
+    expect(hasApiData(blankBili(200, { code: -352, data: null }))).toBe(false);
+    expect(hasApiData(blankBili(200, { code: -101, message: '账号未登录' }))).toBe(false);
+    expect(hasApiData(blankXhs(200, { code: -100, success: false, msg: '登录已过期' }))).toBe(false);
+    expect(hasApiData(blankBili(200, 'not json'))).toBe(false);
+    expect(hasApiData(F.BILI_WORKS.page)).toBe(true);
+    expect(hasApiData(F.XHS_HOME.page)).toBe(true);
+    // 没登录（-101 / 登录已过期）不是风控：空白页照样报「没加载出来」
+    expect(pageProblem(def('bilibili'), blankBili(200, { code: -101, message: '账号未登录' }), 'works')?.code).toBe('EMPTY_PAGE');
+    expect(pageProblem(def('xiaohongshu'), blankXhs(200, { code: -100, success: false, msg: '登录已过期' }), 'profile')?.code).toBe('EMPTY_PAGE');
+    // 正常回包的空白页照旧能读
+    expect(pageProblem(def('bilibili'), { ...F.BILI_WORKS.page, text: '加载中' }, 'works')).toBeNull();
   });
 });

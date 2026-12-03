@@ -41,7 +41,7 @@ import {
   captionPrompt, compactText, csvCell, detectLogin, detectRisk, localDate, monitorPrompt,
   parseJsonLoose, tidyText, replyPrompt, stableId, verifyMonitorItems,
 } from './extract';
-import { assertNotLoginPage, extractComments, extractProfile, extractWorks, hasApiData, loginVerdict } from './readers';
+import { assertNotLoginPage, extractComments, extractProfile, extractWorks, hasApiData, loginVerdict, readRisk } from './readers';
 
 const F = {
   state: `${DATA_DIR}/state.json`,
@@ -360,7 +360,8 @@ export class CreatorHubService implements HubCore {
   checkLogin(platform: unknown, page: PageCapture, accountId?: unknown): { account: CreatorAccount; risk: string } {
     const def = this.def(platform);
     const key = this.accountKeyFor(def.id, accountId);
-    const risk = detectRisk(page);
+    // 页面上的验证 / 限频提示，或页面自己的数据接口说被风控（哔哩哔哩 -352 等）
+    const risk = readRisk(page);
     // 外部 Chrome 的标签与别的工作台共用：页面不是这个平台的就不判（别的网站有「退出登录」也不算这里登录了）
     const foreign = !urlBelongsToPlatform(def, page.url);
     const verdict = risk || foreign ? { status: 'unknown' as AccountStatus, reason: risk ? 'risk' : 'foreign' } : loginVerdict(def, page);
@@ -456,8 +457,26 @@ export class CreatorHubService implements HubCore {
     return { url: k === 'comments' ? def.urls.comments : def.worksOnProfile ? profileUrl : def.urls.works, browser: def.browser, worksOnProfile: def.worksOnProfile, accountId: acc };
   }
 
+  /**
+   * 正式读取的频率闸门（读取自检也走这里，自检打开的页面同样算数）：同一账号同类页面（作品 / 评论 / 资料）
+   * 方案的 readGapSec 秒内只读一次。stamp=false 只检查；stamp=true 全部放行才一起记下（不会只记一半）。
+   */
+  readGuard(accountKey: string, kinds: ReadonlyArray<string>, stamp = true): void {
+    const s = this.state();
+    const gap = SCENARIOS[scenarioOf(s.settings.scenario)].readGapSec;
+    const now = this.now();
+    const list = [...new Set(kinds.filter((k) => k === 'works' || k === 'comments' || k === 'profile'))];
+    let wait = 0;
+    for (const k of list) wait = Math.max(wait, Math.ceil(((s.guards[`${k}:${accountKey}`] || 0) + gap * 1000 - now) / 1000));
+    if (wait > 0) throw new CreatorHubError('TOO_SOON', i18nT('为避免频繁访问平台，同一页面 {p0} 秒内只读一次，请 {p1} 秒后再试', { p0: gap, p1: wait }));
+    if (!stamp || !list.length) return;
+    for (const k of list) s.guards[`${k}:${accountKey}`] = now;
+    this.saveState(s);
+  }
+
+  /** 页面出现验证 / 限频，或页面自己的数据接口回了风控码（-352 / -412 / HTTP 412 / 429 / 小红书 success:false…）：停、进冷却 */
   private assertNoRisk(def: CreatorPlatformDef, page: PageCapture, key: string = def.id): void {
-    const risk = detectRisk(page);
+    const risk = readRisk(page);
     if (!risk) return;
     const why = this.trip(key, risk);
     throw new CreatorHubError('PLATFORM_CHALLENGE', why);
@@ -509,7 +528,7 @@ export class CreatorHubService implements HubCore {
     this.assertOwnPage(def, page, 'works', acc);
     const now = this.now();
     // 页面自己的数据接口优先，其次模型整理 + 原文核对（readers.ts）；核对计数记下来给读取诊断
-    const verified = await extractWorks(this, def, page, now);
+    const verified = await extractWorks(this, def, page, now, acc);
     // 后加的账号：每条作品带上账号 id（汇总库、下载、健康提醒按账号区分）
     if (acc !== def.id) verified.items = verified.items.map((it) => ({ ...it, accountId: acc }));
     const w = this.works();
@@ -581,7 +600,7 @@ export class CreatorHubService implements HubCore {
     const acc = this.accountKeyFor(def.id, accountId);
     this.assertNoRisk(def, page, acc);
     this.assertOwnPage(def, page, 'comments', acc);
-    const { items, dropped } = await extractComments(this, def, page);
+    const { items, dropped } = await extractComments(this, def, page, acc);
     const c = this.comments();
     const known = new Set(c.items.map((x) => x.id));
     const now = this.now();
@@ -1510,7 +1529,7 @@ export class CreatorHubService implements HubCore {
     if (!own) throw new CreatorHubError('NOT_OWN_PAGE', i18nT('这不是你本账号的页面（{p0}），没有读取', { p0: String(page.url || '').slice(0, 80) }));
     if (compactText(page.text).length < 20 && !hasApiData(page)) throw new CreatorHubError('EMPTY_PAGE', i18nT('页面还没加载出内容，请等页面显示出来后再读'));
     const now = this.now();
-    const profile: AccountProfile = { ...(await extractProfile(this, def, page, now)), ...extraAccount(acc) };
+    const profile: AccountProfile = { ...(await extractProfile(this, def, page, now, acc)), ...extraAccount(acc) };
     const s = this.state();
     s.profiles[acc] = profile;
     const date = localDate(now);

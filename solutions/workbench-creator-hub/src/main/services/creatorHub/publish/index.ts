@@ -135,6 +135,14 @@ export function register(core: HubCore, h: ActionRegistrar, env: AreaEnv): void 
   };
 
   env.bootPart('publish', () => store.summary());
+  // 删除账号（acct.remove）之后：这个账号还没准备的排期行改成已取消并写明原因
+  env.provide?.('publish.accountRemoved', (accountId: unknown) => {
+    const id = String(accountId || '');
+    if (!id) return 0;
+    const n = store.cancelForAccount(id);
+    if (n) core.audit('pub.cancel', i18nT('账号已删除，取消 {n} 个排期', { n }), platformOfAccountId(id) || undefined, id);
+    return n;
+  });
 
   // ── 列表与编辑（N07 草稿、N11 记录管理） ──
   h('pub.list', (p) => {

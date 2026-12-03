@@ -45,6 +45,69 @@ function fromVerify(stats: VerifyStats, kept: number): Pick<ReadStats, 'found' |
 
 // ── 页面自己的数据接口 ─────────────────────────────
 
+function parseBody(body: string): any {
+  try { return body ? JSON.parse(body) : null; } catch { return null; }
+}
+
+/**
+ * 某个接口的回包是不是「成功、带着数据」（按各平台自己的成功标记）：
+ *   哔哩哔哩 code === 0（nav 还要 isLogin）；小红书 success 不是 false、code 是 0 或没有、带 data；
+ *   认不出的接口：带了 success:false 或非 0 的 code 都不算。
+ * 只有成功的回包才算「接口读到了」：错误回包（风控 / 未登录 / 无权限）不能替页面文字作证，空白页保护照旧。
+ */
+export function apiPayloadOk(key: string, json: any): boolean {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return false;
+  const k = String(key || '');
+  if (k.startsWith('bili.')) {
+    if (Number(json.code) !== 0 || !json.data || typeof json.data !== 'object') return false;
+    return k === 'bili.nav' ? json.data.isLogin === true : true;
+  }
+  if (k.startsWith('xhs.')) {
+    return json.success !== false && (json.code === undefined || Number(json.code) === 0) && !!json.data && typeof json.data === 'object';
+  }
+  if (json.success === false) return false;
+  return json.code === undefined || json.code === null || Number(json.code) === 0;
+}
+
+/** 平台接口的风控 / 限频 HTTP 状态：412 请求被拦截、429 太频繁、461 / 471 小红书要求验证 */
+const RISK_HTTP = new Set([412, 429, 461, 471]);
+/** 哔哩哔哩风控码：-352 风控校验失败、-412 请求被拦截、-509 / -799 请求过于频繁 */
+const BILI_RISK_CODES = new Set([-352, -412, -509, -799]);
+/** 小红书「登录已过期 / 没有登录」的错误码：这是登录问题，不是风控 */
+const XHS_LOGIN_CODES = new Set([-100, -101]);
+// i18n-ignore：平台接口回包里的原文，按原样匹配
+const API_RISK_MSG = /(风控|频繁|验证码|安全验证|人机验证|captcha|too many requests|rate limit|risk control|verify)/i;
+// i18n-ignore：同上
+const API_LOGIN_MSG = /(登录|login|log in|sign in)/i;
+
+/**
+ * 页面自己的数据接口说「被风控 / 限频 / 要验证」（哔哩哔哩 -352 / -412、HTTP 412 / 429、小红书 success:false…）：
+ * 和页面出现验证码一样处理 —— 停下、进冷却，不退回读页面文字。返回命中的依据（空 = 没有）。
+ * 「没登录」（哔哩哔哩 -101、小红书登录已过期）不算风控，由登录判定处理。
+ */
+export function apiRisk(page: Pick<PageCapture, 'api'>): string {
+  for (const a of page.api || []) {
+    const key = String(a?.key || '');
+    if (RISK_HTTP.has(Number(a?.status))) return `api ${key} HTTP ${a.status}`;
+    const json = parseBody(String(a?.body || ''));
+    if (!json || typeof json !== 'object') continue;
+    const code = Number(json.code);
+    const msg = String(json.message ?? json.msg ?? '');
+    if (key.startsWith('bili.') && BILI_RISK_CODES.has(code)) return `api ${key} code ${code}`;
+    if (key.startsWith('xhs.') && json.success === false && !XHS_LOGIN_CODES.has(code) && !API_LOGIN_MSG.test(msg)) {
+      return `api ${key} ${Number.isFinite(code) ? `code ${code}` : 'success:false'}`;
+    }
+    const failed = json.success === false || (json.code !== undefined && json.code !== null && Number.isFinite(code) && code !== 0);
+    if (failed && API_RISK_MSG.test(msg)) return `api ${key} ${msg.slice(0, 40)}`;
+  }
+  return '';
+}
+
+/** 读页面要停下的风控迹象：页面上的验证 / 限频提示，或页面自己的数据接口说被风控（见 apiRisk） */
+export function readRisk(page: Pick<PageCapture, 'url' | 'text' | 'api'>): string {
+  return detectRisk(page) || apiRisk(page);
+}
+
 /** 找到这次读取带回来的某个接口原文并解析成 JSON；状态不对 / 解析不了返回 null 并说明原因 */
 export function apiJson(page: Pick<PageCapture, 'api'>, key: string): { json: any; note?: string } | null {
   const hit = (page.api || []).find((a) => a.key === key);
@@ -221,44 +284,47 @@ export function loginVerdict(def: Pick<CreatorPlatformDef, 'id' | 'read'>, page:
 
 type LlmCore = Pick<HubCore, 'llmJson'>;
 
-export async function extractWorks(core: LlmCore, def: CreatorPlatformDef, page: PageCapture, now: number): Promise<ReturnType<typeof verifyWorks>> {
+/**
+ * account：这次读的是哪个账号（默认账号 = 平台 id）。核对计数按账号记（同一平台两个账号同时在读，诊断不串号）。
+ */
+export async function extractWorks(core: LlmCore, def: CreatorPlatformDef, page: PageCapture, now: number, account: string = def.id): Promise<ReturnType<typeof verifyWorks>> {
   const api = apiWorks(def, page, now);
   // 接口读到了就以它为准（0 条 = 账号下确实没有稿件，不再让模型从页面文字里猜）
   if (api.items) {
-    stashStats(def.id, 'works', { via: 'api', apiKey: api.key, found: api.items.length, kept: api.items.length });
+    stashStats(account, 'works', { via: 'api', apiKey: api.key, found: api.items.length, kept: api.items.length });
     return { items: api.items, dropped: 0, droppedKeys: [], stats: { model: api.items.length, titleMissing: 0, numbers: 0, numbersFailed: 0, samples: [] } };
   }
   const opts = promptOpts(def, 'works');
   const json = await core.llmJson('works', worksPrompt(platformLabel(def.id), page, opts));
   const verified = verifyWorks(def, json?.items, page, now);
-  stashStats(def.id, 'works', { via: 'model', ...fromVerify(verified.stats, verified.items.length), ...cutFacts(page, opts), ...(api.note ? { apiNote: api.note } : {}) });
+  stashStats(account, 'works', { via: 'model', ...fromVerify(verified.stats, verified.items.length), ...cutFacts(page, opts), ...(api.note ? { apiNote: api.note } : {}) });
   return verified;
 }
 
-export async function extractProfile(core: LlmCore, def: CreatorPlatformDef, page: PageCapture, now: number): Promise<AccountProfile> {
+export async function extractProfile(core: LlmCore, def: CreatorPlatformDef, page: PageCapture, now: number, account: string = def.id): Promise<AccountProfile> {
   const api = apiProfile(def, page, now);
   if (api.profile) {
     const n = PROFILE_METRIC_KEYS.filter((k) => typeof api.profile!.metrics[k] === 'number').length;
-    stashStats(def.id, 'profile', { via: 'api', apiKey: api.key, found: n, kept: n, nickname: !!api.profile.nickname });
+    stashStats(account, 'profile', { via: 'api', apiKey: api.key, found: n, kept: n, nickname: !!api.profile.nickname });
     return api.profile;
   }
   const opts = promptOpts(def, 'profile');
   const json = await core.llmJson('profile', profilePrompt(platformLabel(def.id), page, opts));
   const profile = verifyProfile(def.id, json, page, now);
   const kept = PROFILE_METRIC_KEYS.filter((k) => typeof profile.metrics[k] === 'number').length;
-  stashStats(def.id, 'profile', {
+  stashStats(account, 'profile', {
     via: 'model', found: kept + profile.unverified.length, kept, nickname: !!profile.nickname, unverifiedKeys: profile.unverified,
     numbers: kept + profile.unverified.length, numbersFailed: profile.unverified.length, ...cutFacts(page, opts), ...(api.note ? { apiNote: api.note } : {}),
   });
   return profile;
 }
 
-export async function extractComments(core: LlmCore, def: CreatorPlatformDef, page: PageCapture): Promise<ReturnType<typeof verifyComments>> {
+export async function extractComments(core: LlmCore, def: CreatorPlatformDef, page: PageCapture, account: string = def.id): Promise<ReturnType<typeof verifyComments>> {
   const opts = promptOpts(def, 'comments');
   const json = await core.llmJson('comments', commentsPrompt(platformLabel(def.id), page, opts));
   const v = verifyComments(json?.items, page);
   const found = Array.isArray(json?.items) ? Math.min(60, json.items.length) : 0;
-  stashStats(def.id, 'comments', { via: 'model', found, kept: v.items.length, textMissing: v.dropped, ...cutFacts(page, opts) });
+  stashStats(account, 'comments', { via: 'model', found, kept: v.items.length, textMissing: v.dropped, ...cutFacts(page, opts) });
   return v;
 }
 
@@ -276,7 +342,7 @@ export interface PageProblem {
  * 登录页要先于「不是本账号页面」判断：没登录时后台会跳到登录页，以前一律报「不是你本账号的页面」，让人摸不着头脑。
  */
 export function pageProblem(def: CreatorPlatformDef, page: PageCapture, kind: Kind, profileUrl?: string): PageProblem | null {
-  const risk = detectRisk(page);
+  const risk = readRisk(page);
   if (risk) return { code: 'PLATFORM_CHALLENGE', message: i18nT('页面出现平台验证 / 限频提示'), risk };
   const api = apiLogin(def, page);
   const login = detectLogin(page, def.read);
@@ -293,15 +359,18 @@ export function pageProblem(def: CreatorPlatformDef, page: PageCapture, kind: Ki
   if (!own) {
     return { code: 'NOT_OWN_PAGE', message: i18nT('这不是你本账号的页面（{p0}），没有读取', { p0: String(page.url || '').slice(0, 80) }) };
   }
-  if (compactText(page.text).length < 20 && !(page.api || []).some((a: ApiCapture) => a.status >= 200 && a.status < 300 && a.body)) {
+  if (compactText(page.text).length < 20 && !hasApiData(page)) {
     return { code: 'EMPTY_PAGE', message: i18nT('页面还没加载出内容（页面文字少于 {n} 字）', { n: BLANK_CHARS }) };
   }
   return null;
 }
 
-/** 这次读取带回了页面数据接口的正文（页面文字少也能读） */
+/**
+ * 这次读取带回了页面数据接口「成功」的回包（页面文字少也能读）。
+ * 只看 HTTP 2xx 不够：错误码回包（-352 风控、-101 没登录…）也是 200，算进来就会让空白页把作品列表和当天快照清成 0。
+ */
 export function hasApiData(page: Pick<PageCapture, 'api'>): boolean {
-  return (page.api || []).some((a) => a.status >= 200 && a.status < 300 && !!a.body);
+  return (page.api || []).some((a: ApiCapture) => a.status >= 200 && a.status < 300 && !!a.body && apiPayloadOk(a.key, parseBody(a.body)));
 }
 
 /** 读本账号作品 / 评论 / 资料之前：停在登录页就直接说（NOT_LOGGED_IN），不往下读 */

@@ -77,6 +77,11 @@ export interface HubCore {
   trip(key: CreatorPlatformId | string, risk: string): string;
   /** 读页面正常：冷却后的探测成功就恢复 */
   readOk(key: CreatorPlatformId | string): void;
+  /**
+   * 正式读取的频率闸门：同一账号同类页面（works / comments / profile）方案间隔内只读一次。
+   * 不放行抛 TOO_SOON；stamp=false 只检查，true（默认）全部放行才一起记下。
+   */
+  readGuard?(key: string, kinds: ReadonlyArray<string>, stamp?: boolean): void;
   /** 按账号 id 取账号（传平台 id = 这个平台的默认账号） */
   account(key: CreatorPlatformId | string): CreatorAccount | undefined;
   /**

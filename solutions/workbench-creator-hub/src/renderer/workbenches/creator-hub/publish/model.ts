@@ -99,10 +99,11 @@ export function rowsOf(d: DraftState): Array<{ platform: CreatorPlatformId; key:
   return d.platforms.flatMap((platform) => accountsFor(d, platform).map((key) => ({ platform, key })));
 }
 
-/** 勾选 / 取消平台：新勾的平台给默认选项；内容类型不支持的勾不上 */
+/** 勾选 / 取消平台：新勾的平台给默认选项；内容类型不支持的勾不上；取消时这个平台勾过的账号一起清掉（再勾回来从默认账号开始） */
 export function togglePlatform(d: DraftState, id: CreatorPlatformId): void {
   if (d.platforms.includes(id)) {
     d.platforms = d.platforms.filter((x) => x !== id);
+    if (d.accounts?.[id]) d.accounts = Object.fromEntries(Object.entries(d.accounts).filter(([k]) => k !== id)) as DraftState['accounts'];
     return;
   }
   if (!kindSupported(id, d.kind)) return;
@@ -133,9 +134,24 @@ export function savePayload(d: DraftState, s: ScheduleState): Record<string, unk
   };
 }
 
-/** 从记录载回编辑器（媒体信息由调用方再查一次） */
-export function fromPost(p: PubPost, media: MediaInfo[]): DraftState {
+/** 账号还在不在（平台 + 账号 id；默认账号的 id 就是平台 id）。不给 = 都当作还在（旧调用方） */
+export type AccountExists = (platform: CreatorPlatformId, accountId: string) => boolean;
+
+/** 记录里勾过、但账号已经删除的行（后加的账号才可能被删；默认账号那一行总在） */
+export function missingAccounts(p: PubPost, exists: AccountExists): Array<{ platform: CreatorPlatformId; accountId: string }> {
+  return p.targets
+    .filter((t) => !!t.accountId && t.accountId !== t.platform && !exists(t.platform, t.accountId))
+    .map((t) => ({ platform: t.platform, accountId: t.accountId! }));
+}
+
+/**
+ * 从记录载回编辑器（媒体信息由调用方再查一次）。
+ * exists：账号已经删除的行不载回（编辑器里只列现有账号，载回了既看不到也取消不掉，保存永远被拦）；
+ * 一个平台勾的账号全删了，这个平台也不勾 —— 绝不悄悄改成发到默认账号。调用方用 missingAccounts 告诉人去掉了哪些。
+ */
+export function fromPost(p: PubPost, media: MediaInfo[], exists?: AccountExists): DraftState {
   const c = p.content;
+  const targets = exists ? p.targets.filter((t) => !t.accountId || t.accountId === t.platform || exists(t.platform, t.accountId)) : p.targets;
   return {
     id: p.id,
     kind: c.kind,
@@ -148,12 +164,12 @@ export function fromPost(p: PubPost, media: MediaInfo[]): DraftState {
     coverStd: c.coverStd || '',
     coverWide: c.coverWide || '',
     thumbnail: c.thumbnail || '',
-    platforms: [...new Set(p.targets.map((t) => t.platform))],
-    accounts: p.targets.reduce<Partial<Record<CreatorPlatformId, string[]>>>((m, t) => {
+    platforms: [...new Set(targets.map((t) => t.platform))],
+    accounts: targets.reduce<Partial<Record<CreatorPlatformId, string[]>>>((m, t) => {
       m[t.platform] = [...(m[t.platform] || []), t.accountId || t.platform];
       return m;
     }, {}),
-    opts: Object.fromEntries(p.targets.map((t) => [t.platform, { ...t.opts }])),
+    opts: Object.fromEntries(targets.map((t) => [t.platform, { ...t.opts }])),
     action: p.action,
     source: p.source,
   };

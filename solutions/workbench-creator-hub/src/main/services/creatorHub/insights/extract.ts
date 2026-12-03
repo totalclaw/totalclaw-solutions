@@ -71,7 +71,7 @@ export function verifyInsightItems(raw: unknown, page: PageCapture): { items: In
     const item: InsightItem = { title };
     if (subtitle && appearsIn(forms.compact, subtitle)) item.subtitle = subtitle;
     if (status && win && appearsIn(compactOf(win), status)) item.status = status;
-    if (metric && win && numberToken(metric) && numberAppearsIn(win, metric)) item.metric = metric;
+    if (metric && win && numberToken(metric, forms.dot) && numberAppearsIn(win, metric, forms.dot)) item.metric = metric;
     const urlKey = stripHash(urlRaw);
     if (urlKey && forms.links.has(urlKey)) item.url = urlKey;
     out.push(item);

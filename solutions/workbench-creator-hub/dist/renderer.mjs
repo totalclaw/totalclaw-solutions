@@ -26,13 +26,15 @@ const zn = {
       profile: "创作者首页的账号卡片：昵称，粉丝数（粉丝）、关注数（关注）、获赞与收藏（likesTotal）。",
       comments: "小红书主站「通知 → 评论和@」：每条是 评论人昵称、「评论了你的笔记」之类的说明、评论内容、时间，右侧是笔记封面 / 标题；只收评论内容本身。"
     },
-    api: { profile: [{ key: "xhs.personal", url: "https://creator.xiaohongshu.com/api/galaxy/creator/home/personal_info" }] }
+    api: { profile: [{ key: "xhs.personal", url: "https://creator.xiaohongshu.com/api/galaxy/creator/home/personal_info" }] },
+    numbersAfterTitle: { works: !0 }
   },
   rednote: {
     hints: {
       works: "本人主页的笔记宫格：每格是笔记标题、作者昵称、爱心图标后面的点赞数（likes）；没有播放 / 评论数就留空。",
       profile: "本人主页头部：昵称、关注（following）、粉丝（followers）、获赞与收藏（likesTotal），英文界面是 Following / Followers / Likes & Collects。"
-    }
+    },
+    numbersAfterTitle: { works: !0 }
   },
   kuaishou: {
     loggedIn: ["作品管理", "发布作品", "我的首页"],
@@ -40,7 +42,8 @@ const zn = {
       works: "作品管理里每条视频：标题 / 描述、发布时间、状态；然后是 3 个只有图标、没有文字的数字，依次是 播放、评论、点赞 —— plays=第 1 个，comments=第 2 个，likes=第 3 个；数字为 0 时页面显示「-」，这时留空。1 万以上写作 1.2万。",
       comments: "评论管理页：左边是作品列表，右边是选中作品下的评论，每条是 评论人昵称、评论内容、时间（刚刚 / N分钟前 / N天前 这样的相对时间，照抄）；作品标题取左边选中的那条。",
       profile: "「我的首页 / 总览」：昵称、粉丝、关注、获赞、作品数。"
-    }
+    },
+    numbersAfterTitle: { works: !0 }
   },
   wxchannels: {
     loggedIn: ["发表视频", "视频号ID"],
@@ -49,7 +52,8 @@ const zn = {
       works: "视频号助手内容列表每条：视频描述（当标题）、发表时间，可能带「仅自己可见」「已声明原创」等标记（status）；然后是 5 个只有图标、没有文字的数字，依次是 浏览、喜欢（爱心）、评论、转发、点赞（大拇指）—— plays=第 1 个，likes=第 2 个，comments=第 3 个，shares=第 4 个，collects 留空（第 5 个大拇指不是收藏）。1 万以上写作 1.2万。",
       profile: "首页账号卡片：昵称，「视频」后面的数字是作品数（worksCount），「关注者」后面的数字是粉丝数（followers），following 留空。",
       comments: "评论管理：左边是作品列表，右边是评论，每条是 评论人昵称、评论内容、时间。"
-    }
+    },
+    numbersAfterTitle: { works: !0 }
   },
   tiktok: {
     loggedIn: ["Key metrics", "Recent posts", "Latest comments"],
@@ -59,7 +63,8 @@ const zn = {
       works: "TikTok Studio「Posts」表格的列依次是：Posts (Created on)（标题 + 创建日期）、Privacy（可见范围）、Views（观看）、Likes（点赞）、Comments（评论）、Actions —— plays=Views，likes=Likes，comments=Comments；数字是 9,876 / 12K / 1.2M 这样的写法，照抄。",
       comments: "TikTok Studio 评论页（Manage and interact with comments）：每条是 用户名、评论内容、时间，旁边是所在视频；Reply / Delete / Show more replies 是按钮不是评论。",
       profile: "TikTok Studio 首页：昵称，Followers（粉丝）、Following（关注）、Likes（获赞）。"
-    }
+    },
+    numbersAfterTitle: { works: !0 }
   },
   bilibili: {
     hints: {
@@ -67,7 +72,8 @@ const zn = {
       comments: "评论管理：每条是 评论人昵称、评论内容、时间，以及所在稿件标题。",
       profile: "创作中心首页：昵称、粉丝数、获赞数等。"
     },
-    api: { login: [On], works: [zn], profile: [On, Ra, zn] }
+    api: { login: [On], works: [zn], profile: [On, Ra, zn] },
+    numbersAfterTitle: { works: !0 }
   },
   instagram: {
     loggedIn: ["Notifications", "Messages", "Professional dashboard", "Edit profile", "通知", "编辑主页", "الإشعارات", "Pemberitahuan", "Thông báo"],
@@ -84,13 +90,15 @@ const zn = {
     hints: {
       works: "X 本人主页的帖子列表：每条是 作者、时间（如 Oct 27 / 5h）、正文，然后一排图标数字依次是 回复、转帖、喜欢、浏览（页面显示的是 1.4K 这样截断的数）。页面文字最后附了每条帖子的完整计数行「帖子开头 ｜ N replies, N reposts, N likes, N bookmarks, N views」：优先照抄完整计数行里的数字。comments=replies，shares=reposts，likes=likes，collects=bookmarks，plays=views。title 照抄正文开头。",
       profile: "本人主页头部：「N posts」（worksCount）「N Following」（following）「N Followers」（followers）。"
-    }
+    },
+    numbersAfterTitle: { works: !0 }
   },
   facebook: {
     hints: {
       works: "Meta Business Suite 已发布帖子表格：每行是帖子标题或开头文字、发布日期、状态，以及 Reach（覆盖人数）、Likes and reactions（心情 / 点赞）、Comments（评论）、Shares（分享）等列 —— likes=心情和点赞，comments=评论，shares=分享；plays 留空（覆盖人数不是播放量）。",
       comments: "Meta Business Suite 收件箱里 Facebook 评论、Instagram 评论和私信混在一起：只收评论（「commented on」/「评论了」或评论图标的），不收私信对话。"
-    }
+    },
+    numbersAfterTitle: { works: !0 }
   },
   youtube: {
     ready: { works: ["Visibility", "公开范围", "Views", "观看次数"] },
@@ -98,7 +106,8 @@ const zn = {
       works: "YouTube 工作室「内容」表格每行：视频标题（下面是说明）、Visibility（公开范围）、Notices（提示）、Date（日期）、Views（观看次数）、Comments（评论）、Likes (vs. dislikes)（百分比下面是点赞数），可能还有预计收入 —— plays=Views，comments=Comments，likes=点赞数（不是百分比）。",
       comments: "YouTube 工作室评论页：每条是 作者 @名称、时间（如 2 days ago）、评论内容，旁边是所在视频标题。",
       profile: "工作室首页「频道分析」卡片：当前订阅人数（Current subscribers / 当前订阅人数）= followers。"
-    }
+    },
+    numbersAfterTitle: { works: !0 }
   }
 }, Ka = [
   {
@@ -1380,7 +1389,7 @@ const Es = ["viewBox", "aria-label"], $s = { class: "grid" }, Ns = ["x2", "y1", 
       const M = Number(E[1].replace(/,/g, "")), O = (E[2] || "").toLowerCase(), ye = O === "万" || O === "w" ? 1e4 : O === "千" || O === "k" ? 1e3 : O === "m" ? 1e6 : O === "亿" ? 1e8 : 1;
       return Number.isFinite(M) ? M * ye : 0;
     }
-    const S = e.computed(() => {
+    const w = e.computed(() => {
       const $ = Date.now() - 2592e5, E = [];
       for (const O of o.value.monitors)
         if (!(a.value !== "all" && O.platform !== a.value)) {
@@ -2020,11 +2029,11 @@ const Es = ["viewBox", "aria-label"], $s = { class: "grid" }, Ns = ["x2", "y1", 
             /* TEXT */
           )
         ]),
-        S.value.length ? (e.openBlock(), e.createElementBlock("div", dr, [
+        w.value.length ? (e.openBlock(), e.createElementBlock("div", dr, [
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
-            e.renderList(S.value, (M) => (e.openBlock(), e.createElementBlock("a", {
+            e.renderList(w.value, (M) => (e.openBlock(), e.createElementBlock("a", {
               key: M.key,
               class: "ch-cap",
               href: M.url || void 0,
@@ -2085,19 +2094,19 @@ const Es = ["viewBox", "aria-label"], $s = { class: "grid" }, Ns = ["x2", "y1", 
       ])
     ]));
   }
-}), hr = /* @__PURE__ */ De(vr, [["__scopeId", "data-v-9ed16b5d"]]), bn = (t, n) => n || t.id, Ye = (t, n) => n && n !== t ? { accountId: n } : {};
+}), hr = /* @__PURE__ */ De(vr, [["__scopeId", "data-v-9ed16b5d"]]), bn = (t, n) => n || t.id, Je = (t, n) => n && n !== t ? { accountId: n } : {};
 async function Vn(t, n = {}) {
   const o = Oe(bn(t, n.accountId)), a = t.browser === "external" || await To(o), i = await Re({ browser: t.browser, contextId: o, ...a && !n.forceUrl ? {} : { url: t.urls.login }, timeoutMs: 15e3, read: il(t, "login") });
-  return J("account.check", { platform: t.id, page: i, ...Ye(t.id, n.accountId) });
+  return J("account.check", { platform: t.id, page: i, ...Je(t.id, n.accountId) });
 }
 async function fr(t, n) {
   if (!t.urls.main) throw new Error("no main site");
   const o = await Re({ browser: t.browser, contextId: `${Oe(bn(t, n))}-main`, url: t.urls.main, timeoutMs: 15e3 });
-  return J("account.main", { platform: t.id, page: o, ...Ye(t.id, n) });
+  return J("account.main", { platform: t.id, page: o, ...Je(t.id, n) });
 }
 async function gr(t, n = "manual", o) {
-  const a = await J("profile.begin", { platform: t.id, trigger: n, ...Ye(t.id, o) }), i = await Re({ browser: a.browser, contextId: Oe(bn(t, o)), url: a.url, timeoutMs: 2e4, read: il(t, "profile") });
-  return J("profile.ingest", { platform: t.id, page: i, ...Ye(t.id, o) });
+  const a = await J("profile.begin", { platform: t.id, trigger: n, ...Je(t.id, o) }), i = await Re({ browser: a.browser, contextId: Oe(bn(t, o)), url: a.url, timeoutMs: 2e4, read: il(t, "profile") });
+  return J("profile.ingest", { platform: t.id, page: i, ...Je(t.id, o) });
 }
 const qn = {
   "login.check": l.i18nKey("检测登录态"),
@@ -2248,7 +2257,7 @@ const yr = {
     function f(z) {
       return o.value.platforms.find((Z) => Z.id === z.platform);
     }
-    const x = (z) => o.value.accounts[z], F = (z) => y.value.find((Z) => Z.id === z) || { ...o.value.accounts[z] || { platform: z, status: "unknown" }, id: z }, C = (z) => !yl(z.id), U = (z) => C(z) && b.value && !p.value, S = (z) => o.value.accounts[z]?.status || "unknown", $ = (z) => o.value.accountMeta[z] || {}, E = (z) => o.value.groups.find((Z) => Z.id === $(z).groupId), M = (z) => o.value.profiles[z], O = (z) => Be(o.value, z), ye = (z) => dt(o.value, z.platform).length > 1 ? Be(o.value, z.id, { withPlatform: !1 }) : $(z.id).alias || "";
+    const x = (z) => o.value.accounts[z], F = (z) => y.value.find((Z) => Z.id === z) || { ...o.value.accounts[z] || { platform: z, status: "unknown" }, id: z }, C = (z) => !yl(z.id), U = (z) => C(z) && b.value && !p.value, w = (z) => o.value.accounts[z]?.status || "unknown", $ = (z) => o.value.accountMeta[z] || {}, E = (z) => o.value.groups.find((Z) => Z.id === $(z).groupId), M = (z) => o.value.profiles[z], O = (z) => Be(o.value, z), ye = (z) => dt(o.value, z.platform).length > 1 ? Be(o.value, z.id, { withPlatform: !1 }) : $(z.id).alias || "";
     function re(z) {
       const Z = o.value.risk[z];
       return !Z || Z.level <= 0 ? "" : Z.needsManual ? l.t("风控：等你解除") : l.t("风控冷却中");
@@ -2267,21 +2276,21 @@ const yr = {
       const z = y.value;
       return [
         { id: "all", label: l.t("全部"), n: z.length },
-        { id: "logged_in", label: l.t("已登录"), n: z.filter((Z) => S(Z.id) === "logged_in").length },
-        { id: "logged_out", label: l.t("未登录"), n: z.filter((Z) => S(Z.id) === "logged_out").length },
-        { id: "unknown", label: l.t("未检测"), n: z.filter((Z) => S(Z.id) === "unknown").length },
+        { id: "logged_in", label: l.t("已登录"), n: z.filter((Z) => w(Z.id) === "logged_in").length },
+        { id: "logged_out", label: l.t("未登录"), n: z.filter((Z) => w(Z.id) === "logged_out").length },
+        { id: "unknown", label: l.t("未检测"), n: z.filter((Z) => w(Z.id) === "unknown").length },
         { id: "risk", label: l.t("风控中"), n: z.filter((Z) => re(Z.id)).length }
       ];
     }), K = e.computed(() => {
       const z = r.value.trim().toLowerCase();
       return y.value.filter((Z) => {
         const le = Z.id;
-        return (s.value === "risk" ? !re(le) : s.value !== "all" && S(le) !== s.value) || (u.value === "-" ? $(le).groupId : u.value && $(le).groupId !== u.value) ? !1 : z ? [Ve(Z.platform), Z.platform, le, $(le).alias, $(le).remark, ...$(le).tags || [], M(le)?.nickname, E(le)?.name].join(" ").toLowerCase().includes(z) : !0;
+        return (s.value === "risk" ? !re(le) : s.value !== "all" && w(le) !== s.value) || (u.value === "-" ? $(le).groupId : u.value && $(le).groupId !== u.value) ? !1 : z ? [Ve(Z.platform), Z.platform, le, $(le).alias, $(le).remark, ...$(le).tags || [], M(le)?.nickname, E(le)?.name].join(" ").toLowerCase().includes(z) : !0;
       });
     }), A = { logged_out: 0, unknown: 1, logged_in: 2 }, pe = e.computed(() => [...K.value].sort((z, Z) => {
       switch (c.value) {
         case "status":
-          return (A[S(z.id)] ?? 1) - (A[S(Z.id)] ?? 1);
+          return (A[w(z.id)] ?? 1) - (A[w(Z.id)] ?? 1);
         case "followers":
           return (M(Z.id)?.metrics.followers ?? -1) - (M(z.id)?.metrics.followers ?? -1);
         case "checked":
@@ -2292,12 +2301,12 @@ const yr = {
     })), R = e.computed(() => {
       const z = [];
       for (const le of o.value.groups) {
-        const w = pe.value.filter((ee) => $(ee.id).groupId === le.id);
-        w.length && z.push({ id: le.id, name: le.name, color: le.color, purpose: le.purpose, items: w });
+        const S = pe.value.filter((ee) => $(ee.id).groupId === le.id);
+        S.length && z.push({ id: le.id, name: le.name, color: le.color, purpose: le.purpose, items: S });
       }
       const Z = pe.value.filter((le) => !E(le.id));
       return Z.length && z.push({ id: "-", name: o.value.groups.length ? l.t("未分组") : l.t("全部账号"), color: "var(--color-border)", items: Z }), z;
-    }), H = e.computed(() => y.value.filter((z) => S(z.id) === "logged_out" && !U(z)).map((z) => z.id));
+    }), H = e.computed(() => y.value.filter((z) => w(z.id) === "logged_out" && !U(z)).map((z) => z.id));
     function Q(z, Z = !1) {
       T.value = z, _.value = Z;
     }
@@ -2315,18 +2324,18 @@ const yr = {
       const Z = f(z), le = Z.worksOnProfile ? x(z.id)?.profileUrl || Z.urls.login : Z.urls.profile || Z.urls.works || Z.urls.login;
       try {
         await ze(Z.browser, Z.id, le, Z.browser === "external" ? void 0 : ce(z));
-      } catch (w) {
-        k[z.id] = G(w);
+      } catch (S) {
+        k[z.id] = G(S);
       }
     }
     async function I(z) {
       const Z = f(z), le = z.id;
       v.value = le, delete k[le];
       try {
-        const w = await n.runTask({ type: "login.check", title: l.t("检测登录态：{p0}", { p0: O(le) }), platform: Z.id, accountId: te(z), estimateSec: 15, page: "accounts" }, async (ee) => (ee.stage(l.t("读取页面")), Vn(Z, { accountId: te(z) })));
-        return i.value === "table" && Q(`${O(le)}：${w.account.note || qt(w.account.status)}`, w.account.status !== "logged_in"), w.account.status === "logged_in";
-      } catch (w) {
-        return k[le] = G(w), !1;
+        const S = await n.runTask({ type: "login.check", title: l.t("检测登录态：{p0}", { p0: O(le) }), platform: Z.id, accountId: te(z), estimateSec: 15, page: "accounts" }, async (ee) => (ee.stage(l.t("读取页面")), Vn(Z, { accountId: te(z) })));
+        return i.value === "table" && Q(`${O(le)}：${S.account.note || qt(S.account.status)}`, S.account.status !== "logged_in"), S.account.status === "logged_in";
+      } catch (S) {
+        return k[le] = G(S), !1;
       } finally {
         v.value = "", await n.reload();
       }
@@ -2336,8 +2345,8 @@ const yr = {
       v.value = `${le}:main`, delete k[le];
       try {
         await n.runTask({ type: "login.main", title: l.t("检测主站登录：{p0}", { p0: O(le) }), platform: Z.id, accountId: te(z), estimateSec: 15, page: "accounts" }, () => fr(Z, te(z)));
-      } catch (w) {
-        k[le] = G(w);
+      } catch (S) {
+        k[le] = G(S);
       } finally {
         v.value = "", await n.reload();
       }
@@ -2346,16 +2355,16 @@ const yr = {
       const Z = f(z), le = z.id;
       v.value = `${le}:profile`, delete k[le];
       try {
-        const w = await n.runTask({ type: "profile.read", title: l.t("刷新资料：{p0}", { p0: O(le) }), platform: Z.id, accountId: te(z), estimateSec: 25, page: "accounts" }, async (ee) => (ee.stage(l.t("读取页面")), gr(Z, "manual", te(z))));
-        return Q(l.t("{p0}：粉丝 {n}{u}", { p0: O(le), n: Ae(w.metrics.followers), u: w.unverified.length ? l.t("（{k} 项页面上找不到，未采用）", { k: w.unverified.length }) : "" })), !0;
-      } catch (w) {
-        return k[le] = G(w), !1;
+        const S = await n.runTask({ type: "profile.read", title: l.t("刷新资料：{p0}", { p0: O(le) }), platform: Z.id, accountId: te(z), estimateSec: 25, page: "accounts" }, async (ee) => (ee.stage(l.t("读取页面")), gr(Z, "manual", te(z))));
+        return Q(l.t("{p0}：粉丝 {n}{u}", { p0: O(le), n: Ae(S.metrics.followers), u: S.unverified.length ? l.t("（{k} 项页面上找不到，未采用）", { k: S.unverified.length }) : "" })), !0;
+      } catch (S) {
+        return k[le] = G(S), !1;
       } finally {
         v.value = "", await n.reload();
       }
     }
     async function q(z, Z) {
-      const le = z.map(F).filter((Y) => !re(Y.id) && !U(Y)), w = z.length - le.length;
+      const le = z.map(F).filter((Y) => !re(Y.id) && !U(Y)), S = z.length - le.length;
       let ee = 0;
       for (let Y = 0; Y < le.length; Y += 1) {
         const Se = le[Y];
@@ -2363,7 +2372,7 @@ const yr = {
         const tt = await I(Se);
         tt && (ee += 1), tt && Z && await B(Se);
       }
-      h.value = "", Q(l.t("检测完成：{a} 个已登录{s}", { a: ee, s: w ? l.t("，{n} 个风控中已跳过", { n: w }) : "" }));
+      h.value = "", Q(l.t("检测完成：{a} 个已登录{s}", { a: ee, s: S ? l.t("，{n} 个风控中已跳过", { n: S }) : "" }));
     }
     async function P(z, Z) {
       try {
@@ -2391,8 +2400,8 @@ const yr = {
       if (Z === null) return;
       const le = await n.prompt(l.t("说明（只在本机，可不填）"), $(z).remark || "");
       if (le === null) return;
-      const w = await n.prompt(l.t("标签，逗号分隔（最多 8 个）"), ($(z).tags || []).join(", "));
-      w !== null && await oe(z, { alias: Z, remark: le, tags: w });
+      const S = await n.prompt(l.t("标签，逗号分隔（最多 8 个）"), ($(z).tags || []).join(", "));
+      S !== null && await oe(z, { alias: Z, remark: le, tags: S });
     }
     async function he(z) {
       try {
@@ -2432,8 +2441,8 @@ const yr = {
         if (typeof le?.clearProfile == "function")
           try {
             await le.clearProfile(Z.browserProfile);
-          } catch (w) {
-            return l.t("账号记录已删除，但清理它的浏览器档案没成功：{p0}", { p0: G(w) });
+          } catch (S) {
+            return l.t("账号记录已删除，但清理它的浏览器档案没成功：{p0}", { p0: G(S) });
           }
       }
       return "";
@@ -2442,10 +2451,10 @@ const yr = {
       const Z = F(z), le = C(Z) ? l.t("删除「{p0}」？会清掉它的独立浏览器档案（Cookie、登录状态），等于在这台电脑上退出这个账号；作品、评论、发布等历史数据保留。平台上的账号本身不受影响。", { p0: O(z) }) : l.t("删除「{p0}」的账号记录与资料？它用的是 TotalClaw 的默认浏览器分区（和其它平台共用），这里不会清掉浏览器里的登录，要退出请在平台页面里退出；作品、评论、发布等历史数据保留。", { p0: O(z) });
       if (await n.confirm(le, { danger: !0 }))
         try {
-          const w = await et(z);
-          m.value = m.value.filter((ee) => ee !== z), Q(w || l.t("已删除 {p0}", { p0: O(z) }), !!w);
-        } catch (w) {
-          Q(G(w), !0);
+          const S = await et(z);
+          m.value = m.value.filter((ee) => ee !== z), Q(S || l.t("已删除 {p0}", { p0: O(z) }), !!S);
+        } catch (S) {
+          Q(G(S), !0);
         } finally {
           await n.reload();
         }
@@ -2453,15 +2462,15 @@ const yr = {
     async function L(z) {
       const Z = z.filter((ee) => !yl(ee)).length;
       if (!await n.confirm(Z ? l.t("删除 {n} 个账号的登录记录与资料？其中 {k} 个后加的账号会清掉各自的浏览器档案（在本机退出）；默认账号的浏览器登录不受影响。作品、评论、发布等历史数据会保留。", { n: z.length, k: Z }) : l.t("删除 {n} 个账号的登录记录与资料？作品、评论、发布等历史数据会保留；浏览器里的登录状态不受影响。", { n: z.length }), { danger: !0 })) return;
-      const w = [];
+      const S = [];
       for (const ee of z)
         try {
           const Y = await et(ee);
-          Y && w.push(Y);
+          Y && S.push(Y);
         } catch (Y) {
-          w.push(G(Y));
+          S.push(G(Y));
         }
-      m.value = [], w.length && Q(w.join(l.t("；")), !0), await n.reload();
+      m.value = [], S.length && Q(S.join(l.t("；")), !0), await n.reload();
     }
     const ne = e.ref(null);
     async function X() {
@@ -2515,12 +2524,12 @@ const yr = {
       const Z = Do(z);
       if (Z) return O(Z);
       const le = String(z).replace(/^creator-hub-/, "").replace(/-(main|dm|danmaku)$/, "");
-      return le === "watch" ? l.t("监控 / 采集") : o.value.platforms.some((w) => w.id === le) ? Ve(le) : le;
+      return le === "watch" ? l.t("监控 / 采集") : o.value.platforms.some((S) => S.id === le) ? Ve(le) : le;
     }
     async function Ue(z) {
       await window.electronAPI?.browserTabs?.activate?.(z), await window.electronAPI?.browserTabs?.setVisible?.(!0);
     }
-    async function Ge(z) {
+    async function Xe(z) {
       await window.electronAPI?.browserTabs?.close?.(z), await Ne();
     }
     async function ft() {
@@ -2533,24 +2542,24 @@ const yr = {
         await Ne();
       }
     }
-    const Xe = e.ref([]);
+    const Ye = e.ref([]);
     async function Qe() {
       const z = window.electronAPI?.browserTabs;
       if (!await Pt() || typeof z?.listProfiles != "function") {
-        Xe.value = [];
+        Ye.value = [];
         return;
       }
       try {
-        const Z = await z.listProfiles(), le = await J("acct.orphans", { profiles: (Array.isArray(Z) ? Z : []).map((w) => String(w?.profile || "")) });
-        Xe.value = le.orphans || [];
+        const Z = await z.listProfiles(), le = await J("acct.orphans", { profiles: (Array.isArray(Z) ? Z : []).map((S) => String(S?.profile || "")) });
+        Ye.value = le.orphans || [];
       } catch {
-        Xe.value = [];
+        Ye.value = [];
       }
     }
     async function jl() {
-      if (!await n.confirm(l.t("清理 {n} 个没有账号在用的浏览器档案？里面的登录状态会一起清掉，无法恢复。", { n: Xe.value.length }), { danger: !0 })) return;
+      if (!await n.confirm(l.t("清理 {n} 个没有账号在用的浏览器档案？里面的登录状态会一起清掉，无法恢复。", { n: Ye.value.length }), { danger: !0 })) return;
       const z = window.electronAPI?.browserTabs;
-      for (const Z of Xe.value)
+      for (const Z of Ye.value)
         try {
           await z?.clearProfile?.(Z);
         } catch {
@@ -2561,8 +2570,8 @@ const yr = {
       z === "browsers" && Ne();
     });
     const dl = ["login.check", "login.confirm", "login.main", "profile.read", "account.batch", "account.add", "account.remove", "account.retire", "risk.stop", "risk.recover", "risk.probe", "risk.clear"], It = e.ref(""), Lt = dl, ul = e.computed(() => o.value.audit.filter((z) => dl.includes(z.kind) && (!It.value || z.kind === It.value) && (n.platform.value === "all" || z.platform === n.platform.value)).slice(0, 200).map((z) => {
-      const Z = String(z.detail || ""), le = /risk:([^\s·]+)/.exec(Z)?.[1] || (z.kind === "risk.stop" ? Z.split(" · ")[0] : ""), w = z.platform ? o.value.platforms.find((ee) => ee.id === z.platform) : void 0;
-      return { ...z, result: Z.replace(/\s*·\s*risk:[^\s·]+/, ""), risk: le, channel: w ? w.browser === "external" ? l.t("外部 Chrome") : l.t("内置浏览器") : "—" };
+      const Z = String(z.detail || ""), le = /risk:([^\s·]+)/.exec(Z)?.[1] || (z.kind === "risk.stop" ? Z.split(" · ")[0] : ""), S = z.platform ? o.value.platforms.find((ee) => ee.id === z.platform) : void 0;
+      return { ...z, result: Z.replace(/\s*·\s*risk:[^\s·]+/, ""), risk: le, channel: S ? S.browser === "external" ? l.t("外部 Chrome") : l.t("内置浏览器") : "—" };
     }));
     return e.onMounted(() => {
       const z = n.query.value;
@@ -2577,7 +2586,7 @@ const yr = {
           class: "ch-btn sm",
           disabled: !!h.value,
           "data-test": "ch-check-all",
-          onClick: Z[0] || (Z[0] = (le) => q(y.value.map((w) => w.id), !0))
+          onClick: Z[0] || (Z[0] = (le) => q(y.value.map((S) => S.id), !0))
         }, [
           e.createElementVNode(
             "i",
@@ -2657,7 +2666,7 @@ const yr = {
             role: "tab",
             class: e.normalizeClass({ on: a.value === le.id }),
             "data-tab": le.id,
-            onClick: (w) => a.value = le.id
+            onClick: (S) => a.value = le.id
           }, [
             e.createTextVNode(
               e.toDisplayString(le.label),
@@ -2703,11 +2712,11 @@ const yr = {
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
-            e.renderList(ne.value.list, (le, w) => (e.openBlock(), e.createElementBlock(
+            e.renderList(ne.value.list, (le, S) => (e.openBlock(), e.createElementBlock(
               "em",
               {
                 key: le,
-                class: e.normalizeClass(ne.value.done.includes(le) ? "done" : w === ne.value.index ? "running" : "")
+                class: e.normalizeClass(ne.value.done.includes(le) ? "done" : S === ne.value.index ? "running" : "")
               },
               e.toDisplayString(O(le)),
               3
@@ -2808,7 +2817,7 @@ const yr = {
                   type: "button",
                   class: e.normalizeClass({ on: s.value === le.id }),
                   "data-filter": le.id,
-                  onClick: (w) => s.value = le.id
+                  onClick: (S) => s.value = le.id
                 }, [
                   e.createTextVNode(
                     e.toDisplayString(le.label),
@@ -3189,18 +3198,18 @@ const yr = {
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
-                      e.renderList(le.items, (w) => (e.openBlock(), e.createElementBlock("article", {
-                        key: w.id,
-                        class: e.normalizeClass(["ch-pcard", [`is-${S(w.id)}`, { sel: m.value.includes(w.id), extra: C(w) }]]),
-                        "data-platform": w.platform,
-                        "data-account": w.id,
-                        "data-status": S(w.id)
+                      e.renderList(le.items, (S) => (e.openBlock(), e.createElementBlock("article", {
+                        key: S.id,
+                        class: e.normalizeClass(["ch-pcard", [`is-${w(S.id)}`, { sel: m.value.includes(S.id), extra: C(S) }]]),
+                        "data-platform": S.platform,
+                        "data-account": S.id,
+                        "data-status": w(S.id)
                       }, [
                         e.createElementVNode("header", null, [
                           e.withDirectives(e.createElementVNode("input", {
                             "onUpdate:modelValue": Z[21] || (Z[21] = (ee) => m.value = ee),
                             type: "checkbox",
-                            value: w.id,
+                            value: S.id,
                             "aria-label": z.$t("选择")
                           }, null, 8, ui), [
                             [e.vModelCheckbox, m.value]
@@ -3209,36 +3218,36 @@ const yr = {
                             "span",
                             {
                               class: "ch-mark",
-                              style: e.normalizeStyle({ background: f(w).color })
+                              style: e.normalizeStyle({ background: f(S).color })
                             },
-                            e.toDisplayString(f(w).mark),
+                            e.toDisplayString(f(S).mark),
                             5
                             /* TEXT, STYLE */
                           ),
                           e.createElementVNode("strong", mi, [
                             e.createTextVNode(
-                              e.toDisplayString(e.unref(Ve)(w.platform)),
+                              e.toDisplayString(e.unref(Ve)(S.platform)),
                               1
                               /* TEXT */
                             ),
-                            ye(w) ? (e.openBlock(), e.createElementBlock(
+                            ye(S) ? (e.openBlock(), e.createElementBlock(
                               "small",
                               pi,
-                              " · " + e.toDisplayString(ye(w)),
+                              " · " + e.toDisplayString(ye(S)),
                               1
                               /* TEXT */
                             )) : e.createCommentVNode("v-if", !0)
                           ]),
                           e.createElementVNode("button", {
                             type: "button",
-                            class: e.normalizeClass(["ch-icon", { on: $(w.id).pinned }]),
-                            title: $(w.id).pinned ? z.$t("取消置顶") : z.$t("置顶"),
-                            onClick: (ee) => oe(w.id, { pinned: !$(w.id).pinned })
+                            class: e.normalizeClass(["ch-icon", { on: $(S.id).pinned }]),
+                            title: $(S.id).pinned ? z.$t("取消置顶") : z.$t("置顶"),
+                            onClick: (ee) => oe(S.id, { pinned: !$(S.id).pinned })
                           }, [
                             e.createElementVNode(
                               "i",
                               {
-                                class: e.normalizeClass($(w.id).pinned ? "ri-pushpin-fill" : "ri-pushpin-line")
+                                class: e.normalizeClass($(S.id).pinned ? "ri-pushpin-fill" : "ri-pushpin-line")
                               },
                               null,
                               2
@@ -3248,14 +3257,14 @@ const yr = {
                           e.createElementVNode(
                             "em",
                             {
-                              class: e.normalizeClass(["ch-chip", re(w.id) ? "warn" : S(w.id)])
+                              class: e.normalizeClass(["ch-chip", re(S.id) ? "warn" : w(S.id)])
                             },
-                            e.toDisplayString(re(w.id) || e.unref(qt)(S(w.id))),
+                            e.toDisplayString(re(S.id) || e.unref(qt)(w(S.id))),
                             3
                             /* TEXT, CLASS */
                           )
                         ]),
-                        C(w) ? (e.openBlock(), e.createElementBlock("p", {
+                        C(S) ? (e.openBlock(), e.createElementBlock("p", {
                           key: 0,
                           class: "ch-pnote ch-profchip",
                           title: z.$t("这个账号的 Cookie、登录状态只在它自己的浏览器档案里，和同平台其它账号互不影响")
@@ -3280,11 +3289,11 @@ const yr = {
                             /* TEXT */
                           )) : e.createCommentVNode("v-if", !0)
                         ], 8, hi)) : e.createCommentVNode("v-if", !0),
-                        M(w.id) ? (e.openBlock(), e.createElementBlock("div", gi, [
+                        M(S.id) ? (e.openBlock(), e.createElementBlock("div", gi, [
                           e.createElementVNode(
                             "strong",
                             null,
-                            e.toDisplayString(M(w.id).nickname || "—"),
+                            e.toDisplayString(M(S.id).nickname || "—"),
                             1
                             /* TEXT */
                           ),
@@ -3297,7 +3306,7 @@ const yr = {
                             e.createElementVNode(
                               "b",
                               null,
-                              e.toDisplayString(e.unref(Ae)(M(w.id).metrics.followers)),
+                              e.toDisplayString(e.unref(Ae)(M(S.id).metrics.followers)),
                               1
                               /* TEXT */
                             )
@@ -3311,7 +3320,7 @@ const yr = {
                             e.createElementVNode(
                               "b",
                               null,
-                              e.toDisplayString(e.unref(Ae)(M(w.id).metrics.likesTotal)),
+                              e.toDisplayString(e.unref(Ae)(M(S.id).metrics.likesTotal)),
                               1
                               /* TEXT */
                             )
@@ -3325,32 +3334,32 @@ const yr = {
                             e.createElementVNode(
                               "b",
                               null,
-                              e.toDisplayString(e.unref(Ae)(M(w.id).metrics.worksCount)),
+                              e.toDisplayString(e.unref(Ae)(M(S.id).metrics.worksCount)),
                               1
                               /* TEXT */
                             )
                           ]),
-                          M(w.id).unverified.length ? (e.openBlock(), e.createElementBlock("small", {
+                          M(S.id).unverified.length ? (e.openBlock(), e.createElementBlock("small", {
                             key: 0,
                             class: "warn",
                             title: z.$t("页面上找不到这些数字，没有采用")
-                          }, e.toDisplayString(z.$t("{n} 项未核实", { n: M(w.id).unverified.length })), 9, yi)) : e.createCommentVNode("v-if", !0)
+                          }, e.toDisplayString(z.$t("{n} 项未核实", { n: M(S.id).unverified.length })), 9, yi)) : e.createCommentVNode("v-if", !0)
                         ])) : e.createCommentVNode("v-if", !0),
                         e.createElementVNode("p", ki, [
                           e.createTextVNode(
-                            e.toDisplayString(x(w.id)?.note || (f(w).browser === "external" ? z.$t("在外部 Chrome 里登录") : z.$t("在右侧内置浏览器里登录"))) + " ",
+                            e.toDisplayString(x(S.id)?.note || (f(S).browser === "external" ? z.$t("在外部 Chrome 里登录") : z.$t("在右侧内置浏览器里登录"))) + " ",
                             1
                             /* TEXT */
                           ),
-                          x(w.id)?.checkedAt ? (e.openBlock(), e.createElementBlock(
+                          x(S.id)?.checkedAt ? (e.openBlock(), e.createElementBlock(
                             "small",
                             bi,
-                            "· " + e.toDisplayString(e.unref($e)(x(w.id)?.checkedAt)),
+                            "· " + e.toDisplayString(e.unref($e)(x(S.id)?.checkedAt)),
                             1
                             /* TEXT */
                           )) : e.createCommentVNode("v-if", !0)
                         ]),
-                        $(w.id).remark ? (e.openBlock(), e.createElementBlock("p", Vi, [
+                        $(S.id).remark ? (e.openBlock(), e.createElementBlock("p", Vi, [
                           Z[43] || (Z[43] = e.createElementVNode(
                             "i",
                             { class: "ri-sticky-note-line" },
@@ -3359,42 +3368,42 @@ const yr = {
                             /* CACHED */
                           )),
                           e.createTextVNode(
-                            " " + e.toDisplayString($(w.id).remark),
+                            " " + e.toDisplayString($(S.id).remark),
                             1
                             /* TEXT */
                           )
                         ])) : e.createCommentVNode("v-if", !0),
                         e.createCommentVNode(" A03 小红书 / 海外小红书 主站登录 "),
-                        f(w).urls.main ? (e.openBlock(), e.createElementBlock("p", Ei, [
+                        f(S).urls.main ? (e.openBlock(), e.createElementBlock("p", Ei, [
                           e.createElementVNode(
                             "span",
                             {
-                              class: e.normalizeClass(["ch-chip", x(w.id)?.mainStatus || ""])
+                              class: e.normalizeClass(["ch-chip", x(S.id)?.mainStatus || ""])
                             },
-                            e.toDisplayString(z.$t("{p0}：{p1}", { p0: z.$t("主站"), p1: e.unref(qt)(x(w.id)?.mainStatus) })),
+                            e.toDisplayString(z.$t("{p0}：{p1}", { p0: z.$t("主站"), p1: e.unref(qt)(x(S.id)?.mainStatus) })),
                             3
                             /* TEXT, CLASS */
                           ),
                           e.createElementVNode("button", {
                             type: "button",
                             class: "ch-btn xs",
-                            disabled: v.value === `${w.id}:main` || U(w),
-                            "data-test": `ch-main-${w.id}`,
-                            onClick: (ee) => me(w)
+                            disabled: v.value === `${S.id}:main` || U(S),
+                            "data-test": `ch-main-${S.id}`,
+                            onClick: (ee) => me(S)
                           }, e.toDisplayString(z.$t("检测主站登录")), 9, $i),
-                          x(w.id)?.mainNote ? (e.openBlock(), e.createElementBlock(
+                          x(S.id)?.mainNote ? (e.openBlock(), e.createElementBlock(
                             "small",
                             Ni,
-                            e.toDisplayString(x(w.id)?.mainNote),
+                            e.toDisplayString(x(S.id)?.mainNote),
                             1
                             /* TEXT */
                           )) : e.createCommentVNode("v-if", !0)
                         ])) : e.createCommentVNode("v-if", !0),
-                        k[w.id] ? (e.openBlock(), e.createElementBlock("p", {
+                        k[S.id] ? (e.openBlock(), e.createElementBlock("p", {
                           key: 4,
                           class: "ch-pnote ch-perr",
                           role: "alert",
-                          "data-test": `ch-error-${w.id}`
+                          "data-test": `ch-error-${S.id}`
                         }, [
                           Z[44] || (Z[44] = e.createElementVNode(
                             "i",
@@ -3404,27 +3413,27 @@ const yr = {
                             /* CACHED */
                           )),
                           e.createTextVNode(
-                            " " + e.toDisplayString(k[w.id]),
+                            " " + e.toDisplayString(k[S.id]),
                             1
                             /* TEXT */
                           )
                         ], 8, wi)) : e.createCommentVNode("v-if", !0),
                         e.createElementVNode("div", Si, [
-                          E(w.id) ? (e.openBlock(), e.createElementBlock(
+                          E(S.id) ? (e.openBlock(), e.createElementBlock(
                             "span",
                             {
                               key: 0,
                               class: "ch-chip",
-                              style: e.normalizeStyle({ background: `${E(w.id).color}22`, color: E(w.id).color })
+                              style: e.normalizeStyle({ background: `${E(S.id).color}22`, color: E(S.id).color })
                             },
-                            e.toDisplayString(E(w.id).name),
+                            e.toDisplayString(E(S.id).name),
                             5
                             /* TEXT, STYLE */
                           )) : e.createCommentVNode("v-if", !0),
                           (e.openBlock(!0), e.createElementBlock(
                             e.Fragment,
                             null,
-                            e.renderList($(w.id).tags || [], (ee) => (e.openBlock(), e.createElementBlock(
+                            e.renderList($(S.id).tags || [], (ee) => (e.openBlock(), e.createElementBlock(
                               "span",
                               {
                                 key: ee,
@@ -3440,8 +3449,8 @@ const yr = {
                           e.createElementVNode("button", {
                             type: "button",
                             class: "ch-btn xs ghost",
-                            "data-test": `ch-meta-${w.id}`,
-                            onClick: (ee) => fe(w.id)
+                            "data-test": `ch-meta-${S.id}`,
+                            onClick: (ee) => fe(S.id)
                           }, [
                             Z[45] || (Z[45] = e.createElementVNode(
                               "i",
@@ -3457,29 +3466,29 @@ const yr = {
                             )
                           ], 8, Di)
                         ]),
-                        f(w).worksOnProfile ? (e.openBlock(), e.createElementBlock("div", Bi, [
+                        f(S).worksOnProfile ? (e.openBlock(), e.createElementBlock("div", Bi, [
                           e.withDirectives(e.createElementVNode("input", {
-                            "onUpdate:modelValue": (ee) => g[w.id] = ee,
+                            "onUpdate:modelValue": (ee) => g[S.id] = ee,
                             class: "ch-in grow",
                             placeholder: z.$t("你自己的主页链接（读本账号作品只认它）"),
-                            "data-test": `ch-profile-${w.id}`
+                            "data-test": `ch-profile-${S.id}`
                           }, null, 8, Ci), [
-                            [e.vModelText, g[w.id]]
+                            [e.vModelText, g[S.id]]
                           ]),
                           e.createElementVNode("button", {
                             type: "button",
                             class: "ch-btn sm",
-                            disabled: !(g[w.id] || "").trim(),
-                            onClick: (ee) => ke(w)
+                            disabled: !(g[S.id] || "").trim(),
+                            onClick: (ee) => ke(S)
                           }, e.toDisplayString(z.$t("保存")), 9, Ti)
                         ])) : e.createCommentVNode("v-if", !0),
                         e.createElementVNode("footer", null, [
                           e.createElementVNode("button", {
                             type: "button",
                             class: "ch-btn sm",
-                            disabled: U(w),
-                            "data-test": `ch-login-${w.id}`,
-                            onClick: (ee) => j(w)
+                            disabled: U(S),
+                            "data-test": `ch-login-${S.id}`,
+                            onClick: (ee) => j(S)
                           }, [
                             Z[46] || (Z[46] = e.createElementVNode(
                               "i",
@@ -3497,14 +3506,14 @@ const yr = {
                           e.createElementVNode("button", {
                             type: "button",
                             class: "ch-btn sm pri",
-                            disabled: v.value === w.id || U(w),
-                            "data-test": `ch-check-${w.id}`,
-                            onClick: (ee) => I(w)
+                            disabled: v.value === S.id || U(S),
+                            "data-test": `ch-check-${S.id}`,
+                            onClick: (ee) => I(S)
                           }, [
                             e.createElementVNode(
                               "i",
                               {
-                                class: e.normalizeClass(v.value === w.id ? "ri-loader-4-line spin" : "ri-shield-check-line")
+                                class: e.normalizeClass(v.value === S.id ? "ri-loader-4-line spin" : "ri-shield-check-line")
                               },
                               null,
                               2
@@ -3519,9 +3528,9 @@ const yr = {
                           e.createElementVNode("button", {
                             type: "button",
                             class: "ch-btn sm",
-                            disabled: v.value === `${w.id}:profile` || S(w.id) !== "logged_in" || U(w),
-                            "data-test": `ch-refresh-${w.id}`,
-                            onClick: (ee) => B(w)
+                            disabled: v.value === `${S.id}:profile` || w(S.id) !== "logged_in" || U(S),
+                            "data-test": `ch-refresh-${S.id}`,
+                            onClick: (ee) => B(S)
                           }, [
                             Z[47] || (Z[47] = e.createElementVNode(
                               "i",
@@ -3539,9 +3548,9 @@ const yr = {
                           e.createElementVNode("button", {
                             type: "button",
                             class: "ch-btn sm ghost",
-                            disabled: U(w),
+                            disabled: U(S),
                             title: z.$t("打开这个账号的浏览器页面，你可以在里面手动操作"),
-                            onClick: (ee) => se(w)
+                            onClick: (ee) => se(S)
                           }, [
                             Z[48] || (Z[48] = e.createElementVNode(
                               "i",
@@ -3556,24 +3565,24 @@ const yr = {
                               /* TEXT */
                             )
                           ], 8, Ii),
-                          S(w.id) !== "logged_in" ? (e.openBlock(), e.createElementBlock("button", {
+                          w(S.id) !== "logged_in" ? (e.openBlock(), e.createElementBlock("button", {
                             key: 0,
                             type: "button",
                             class: "ch-btn sm ghost",
-                            "data-test": `ch-confirm-${w.id}`,
-                            onClick: (ee) => P(w, "logged_in")
+                            "data-test": `ch-confirm-${S.id}`,
+                            onClick: (ee) => P(S, "logged_in")
                           }, e.toDisplayString(z.$t("我已登录")), 9, Li)) : (e.openBlock(), e.createElementBlock("button", {
                             key: 1,
                             type: "button",
                             class: "ch-btn sm ghost",
-                            onClick: (ee) => P(w, "logged_out")
+                            onClick: (ee) => P(S, "logged_out")
                           }, e.toDisplayString(z.$t("标记未登录")), 9, Ai)),
-                          x(w.id) ? (e.openBlock(), e.createElementBlock("button", {
+                          x(S.id) ? (e.openBlock(), e.createElementBlock("button", {
                             key: 2,
                             type: "button",
                             class: "ch-btn sm ghost danger",
-                            "data-test": `ch-remove-${w.id}`,
-                            onClick: (ee) => ie(w.id)
+                            "data-test": `ch-remove-${S.id}`,
+                            onClick: (ee) => ie(S.id)
                           }, [
                             Z[49] || (Z[49] = e.createElementVNode(
                               "i",
@@ -3621,7 +3630,7 @@ const yr = {
                         e.createElementVNode("input", {
                           type: "checkbox",
                           checked: m.value.length === K.value.length && K.value.length > 0,
-                          onChange: Z[22] || (Z[22] = (le) => m.value = le.target.checked ? K.value.map((w) => w.id) : [])
+                          onChange: Z[22] || (Z[22] = (le) => m.value = le.target.checked ? K.value.map((S) => S.id) : [])
                         }, null, 40, zi)
                       ]),
                       e.createElementVNode(
@@ -3721,7 +3730,7 @@ const yr = {
                       }, [
                         e.createElementVNode("td", null, [
                           e.withDirectives(e.createElementVNode("input", {
-                            "onUpdate:modelValue": Z[23] || (Z[23] = (w) => m.value = w),
+                            "onUpdate:modelValue": Z[23] || (Z[23] = (S) => m.value = S),
                             type: "checkbox",
                             value: le.id
                           }, null, 8, Ri), [
@@ -3776,9 +3785,9 @@ const yr = {
                           e.createElementVNode(
                             "span",
                             {
-                              class: e.normalizeClass(["ch-chip", S(le.id)])
+                              class: e.normalizeClass(["ch-chip", w(le.id)])
                             },
-                            e.toDisplayString(e.unref(qt)(S(le.id))),
+                            e.toDisplayString(e.unref(qt)(w(le.id))),
                             3
                             /* TEXT, CLASS */
                           )
@@ -3830,19 +3839,19 @@ const yr = {
                             type: "button",
                             class: "ch-btn xs",
                             disabled: v.value === le.id || U(le),
-                            onClick: (w) => I(le)
+                            onClick: (S) => I(le)
                           }, e.toDisplayString(z.$t("检测")), 9, Wi),
                           e.createElementVNode("button", {
                             type: "button",
                             class: "ch-btn xs",
-                            disabled: S(le.id) !== "logged_in" || U(le),
-                            onClick: (w) => B(le)
+                            disabled: w(le.id) !== "logged_in" || U(le),
+                            onClick: (S) => B(le)
                           }, e.toDisplayString(z.$t("资料")), 9, Ji),
                           e.createElementVNode("button", {
                             type: "button",
                             class: "ch-btn xs ghost",
                             disabled: U(le),
-                            onClick: (w) => j(le)
+                            onClick: (S) => j(le)
                           }, e.toDisplayString(z.$t("登录")), 9, Gi)
                         ])
                       ], 8, Oi))),
@@ -4041,12 +4050,12 @@ const yr = {
                     e.createElementVNode("button", {
                       type: "button",
                       class: "ch-btn xs",
-                      onClick: (w) => Pe(le)
+                      onClick: (S) => Pe(le)
                     }, e.toDisplayString(z.$t("编辑")), 9, uc),
                     e.createElementVNode("button", {
                       type: "button",
                       class: "ch-btn xs ghost",
-                      onClick: (w) => ae(le.id, le.name)
+                      onClick: (S) => ae(le.id, le.name)
                     }, e.toDisplayString(z.$t("删除")), 9, mc)
                   ]))),
                   128
@@ -4168,12 +4177,12 @@ const yr = {
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ch-btn xs",
-                    onClick: (w) => Ue(le.id)
+                    onClick: (S) => Ue(le.id)
                   }, e.toDisplayString(z.$t("切到这个页面")), 9, Vc),
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ch-btn xs ghost",
-                    onClick: (w) => Ge(le.id)
+                    onClick: (S) => Xe(le.id)
                   }, e.toDisplayString(z.$t("关闭")), 9, Ec)
                 ]))),
                 128
@@ -4195,7 +4204,7 @@ const yr = {
               /* TEXT */
             ),
             e.createCommentVNode(" A20 孤儿档案回收 "),
-            Xe.value.length ? (e.openBlock(), e.createElementBlock("div", wc, [
+            Ye.value.length ? (e.openBlock(), e.createElementBlock("div", wc, [
               e.createElementVNode("h4", Sc, [
                 Z[57] || (Z[57] = e.createElementVNode(
                   "i",
@@ -4212,7 +4221,7 @@ const yr = {
                 e.createElementVNode(
                   "small",
                   null,
-                  e.toDisplayString(Xe.value.length),
+                  e.toDisplayString(Ye.value.length),
                   1
                   /* TEXT */
                 )
@@ -4228,7 +4237,7 @@ const yr = {
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(Xe.value, (le) => (e.openBlock(), e.createElementBlock(
+                  e.renderList(Ye.value, (le) => (e.openBlock(), e.createElementBlock(
                     "span",
                     {
                       key: le,
@@ -4376,7 +4385,7 @@ const yr = {
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(ul.value, (le, w) => (e.openBlock(), e.createElementBlock("tr", { key: w }, [
+                    e.renderList(ul.value, (le, S) => (e.openBlock(), e.createElementBlock("tr", { key: S }, [
                       e.createElementVNode(
                         "td",
                         null,
@@ -4685,24 +4694,22 @@ const Wc = /* @__PURE__ */ new Set(["login.check", "login.main", "profile.read",
 async function Gc(t, n) {
   const o = Jt.has(t), a = Jt.get(t) || Promise.resolve();
   let i;
-  const r = new Promise((N) => {
-    i = N;
+  const r = new Promise((m) => {
+    i = m;
   }), s = a.then(() => r);
-  Jt.set(t, s);
+  Jt.set(t, s), s.then(() => {
+    Jt.get(t) === s && Jt.delete(t);
+  });
   let u = null;
   const c = await Promise.race([
     a.then(() => "ok"),
-    new Promise((N) => {
-      u = setTimeout(() => N("timeout"), Jc), o && n?.stage(l.t("排队：等这个账号的上一个任务结束"));
+    new Promise((m) => {
+      u = setTimeout(() => m("timeout"), Jc), o && n?.stage(l.t("排队：等这个账号的上一个任务结束"));
     })
   ]);
-  u && clearTimeout(u);
-  const m = () => {
-    i(), Jt.get(t) === s && Jt.delete(t);
-  };
-  if (c === "timeout")
-    throw m(), Rt(l.t("这个账号还有别的任务在读页面，等了 5 分钟还没结束，这次先跳过"), "BUSY");
-  return m;
+  if (u && clearTimeout(u), c === "timeout")
+    throw i(), Rt(l.t("这个账号还有别的任务在读页面，等了 5 分钟还没结束，这次先跳过"), "BUSY");
+  return () => i();
 }
 async function Xc(t, n, o = {}) {
   let a;
@@ -4845,7 +4852,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
       return j ? l.t("每 {n} 小时", { n: j }) : l.t("只手动");
     }
     function F(j) {
-      return j === 0 ? !1 : j < m.value ? !0 : !!S.value && S.value.screens > N.value.deepScreens && j < N.value.deepMinHours;
+      return j === 0 ? !1 : j < m.value ? !0 : !!w.value && w.value.screens > N.value.deepScreens && j < N.value.deepMinHours;
     }
     function C(j) {
       const se = v(j).filters, I = [];
@@ -4856,14 +4863,14 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
       const se = j.first ? l.t("首次：读 {s} 屏，回填 {r} 条", { s: j.screens, r: j.recorded }) : l.t("读 {s} 屏，新作品 {f} 条，筛掉 {x} 条", { s: j.screens, f: j.fresh, x: j.filtered });
       return j.message && j.stop === "error" ? `${se} · ${j.message}` : se;
     }
-    const S = e.ref(null), $ = e.ref(""), E = e.ref(!1), M = e.computed(() => (r.value?.platforms || []).filter((j) => (o.kind === "profile" ? j.monitor.profile : j.monitor.keyword && !!j.urls.search) && xe(i.platform.value, j.id))), O = e.computed(() => S.value ? dt(r.value || null, S.value.platform).map((j) => ({ ...j, id: j.id || j.platform })) : []);
-    e.watch(() => S.value?.platform, () => {
-      S.value && S.value.accountId && !O.value.some((j) => j.id === S.value.accountId) && (S.value.accountId = "");
+    const w = e.ref(null), $ = e.ref(""), E = e.ref(!1), M = e.computed(() => (r.value?.platforms || []).filter((j) => (o.kind === "profile" ? j.monitor.profile : j.monitor.keyword && !!j.urls.search) && xe(i.platform.value, j.id))), O = e.computed(() => w.value ? dt(r.value || null, w.value.platform).map((j) => ({ ...j, id: j.id || j.platform })) : []);
+    e.watch(() => w.value?.platform, () => {
+      w.value && w.value.accountId && !O.value.some((j) => j.id === w.value.accountId) && (w.value.accountId = "");
     });
     function ye(j) {
       if ($.value = "", D.value = "", ue.value = "", j) {
         const I = v(j.id);
-        S.value = {
+        w.value = {
           id: j.id,
           platform: j.platform,
           accountId: j.accountId || "",
@@ -4884,7 +4891,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
         i.toast("warn", l.t("当前平台视角下没有支持这种监控的平台"));
         return;
       }
-      S.value = {
+      w.value = {
         platform: se.id,
         accountId: "",
         query: "",
@@ -4899,7 +4906,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
       };
     }
     async function re() {
-      const j = S.value;
+      const j = w.value;
       if (j) {
         E.value = !0, $.value = "";
         try {
@@ -4917,7 +4924,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
             group: j.group,
             tags: j.tags,
             filters: { ...j.filters, media: j.filters.media || void 0 }
-          }), S.value = null, i.toast("success", l.t("已保存")), await i.reload(), await V();
+          }), w.value = null, i.toast("success", l.t("已保存")), await i.reload(), await V();
         } catch (se) {
           $.value = G(se);
         } finally {
@@ -4927,10 +4934,10 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
     }
     const ue = e.ref(""), W = e.ref(!1), D = e.ref(""), K = e.ref(!1);
     async function A() {
-      if (S.value) {
+      if (w.value) {
         W.value = !0, D.value = "";
         try {
-          const j = await J("monx.detect", { text: ue.value, platform: S.value.platform });
+          const j = await J("monx.detect", { text: ue.value, platform: w.value.platform });
           if (j.kind === "work") {
             K.value = !0, D.value = l.t("这是单条作品的链接，推不出作者主页：请在作品页点进作者主页，复制主页链接再粘贴");
             return;
@@ -4939,7 +4946,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
             K.value = !0, D.value = l.t("认出是 {p0} 的主页，但当前平台视角下不能选它：先把顶栏平台切到「全部」", { p0: Ve(j.platform) });
             return;
           }
-          S.value.platform = j.platform, S.value.query = j.url, K.value = !1, D.value = j.derived ? l.t("已从作品链接换成作者主页：{p0}", { p0: j.url }) : j.via === "short" ? l.t("短链已展开：{p0}", { p0: j.url }) : l.t("已识别：{p0}", { p0: j.url });
+          w.value.platform = j.platform, w.value.query = j.url, K.value = !1, D.value = j.derived ? l.t("已从作品链接换成作者主页：{p0}", { p0: j.url }) : j.via === "short" ? l.t("短链已展开：{p0}", { p0: j.url }) : l.t("已识别：{p0}", { p0: j.url });
         } catch (j) {
           K.value = !0, D.value = G(j);
         } finally {
@@ -5091,7 +5098,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
         e.createElementVNode("button", {
           type: "button",
           class: "ch-btn sm pri",
-          disabled: !!S.value,
+          disabled: !!w.value,
           "data-test": "monx-new",
           onClick: se[3] || (se[3] = (I) => ye())
         }, [
@@ -5110,7 +5117,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
         ], 8, cd)
       ]),
       e.createCommentVNode(" 编辑 "),
-      S.value ? (e.openBlock(), e.createElementBlock("div", dd, [
+      w.value ? (e.openBlock(), e.createElementBlock("div", dd, [
         e.createElementVNode("h3", null, [
           se[30] || (se[30] = e.createElementVNode(
             "i",
@@ -5120,13 +5127,13 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
             /* CACHED */
           )),
           e.createTextVNode(
-            e.toDisplayString(S.value.id ? j.$t("编辑监控") : t.kind === "profile" ? j.$t("新建主页监控") : j.$t("新建关键词监控")),
+            e.toDisplayString(w.value.id ? j.$t("编辑监控") : t.kind === "profile" ? j.$t("新建主页监控") : j.$t("新建关键词监控")),
             1
             /* TEXT */
           )
         ]),
         e.createElementVNode("div", ud, [
-          t.kind === "profile" && !S.value.id ? (e.openBlock(), e.createElementBlock("div", md, [
+          t.kind === "profile" && !w.value.id ? (e.openBlock(), e.createElementBlock("div", md, [
             e.createElementVNode(
               "label",
               null,
@@ -5195,9 +5202,9 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                 /* TEXT */
               ),
               e.withDirectives(e.createElementVNode("select", {
-                "onUpdate:modelValue": se[5] || (se[5] = (I) => S.value.platform = I),
+                "onUpdate:modelValue": se[5] || (se[5] = (I) => w.value.platform = I),
                 class: "ch-in",
-                disabled: !!S.value.id,
+                disabled: !!w.value.id,
                 "data-test": "monx-platform"
               }, [
                 (e.openBlock(!0), e.createElementBlock(
@@ -5211,7 +5218,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                   /* KEYED_FRAGMENT */
                 ))
               ], 8, kd), [
-                [e.vModelSelect, S.value.platform]
+                [e.vModelSelect, w.value.platform]
               ])
             ]),
             e.createCommentVNode(" E07 同平台多个账号：这条监控用哪个账号的浏览器去看（各自的读页面标签与每小时上限） "),
@@ -5226,7 +5233,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
               e.withDirectives(e.createElementVNode(
                 "select",
                 {
-                  "onUpdate:modelValue": se[6] || (se[6] = (I) => S.value.accountId = I),
+                  "onUpdate:modelValue": se[6] || (se[6] = (I) => w.value.accountId = I),
                   class: "ch-in",
                   "data-test": "monx-account"
                 },
@@ -5236,7 +5243,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                     null,
                     e.renderList(O.value, (I) => (e.openBlock(), e.createElementBlock("option", {
                       key: I.id,
-                      value: I.id === S.value.platform ? "" : I.id
+                      value: I.id === w.value.platform ? "" : I.id
                     }, e.toDisplayString(e.unref(Be)(r.value, I.id, { withPlatform: !1 })), 9, Ed))),
                     128
                     /* KEYED_FRAGMENT */
@@ -5245,7 +5252,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                 512
                 /* NEED_PATCH */
               ), [
-                [e.vModelSelect, S.value.accountId]
+                [e.vModelSelect, w.value.accountId]
               ])
             ])) : e.createCommentVNode("v-if", !0),
             e.createElementVNode("div", $d, [
@@ -5257,13 +5264,13 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                 /* TEXT */
               ),
               e.withDirectives(e.createElementVNode("input", {
-                "onUpdate:modelValue": se[7] || (se[7] = (I) => S.value.query = I),
+                "onUpdate:modelValue": se[7] || (se[7] = (I) => w.value.query = I),
                 class: "ch-in",
                 maxlength: t.kind === "profile" ? 500 : 60,
                 placeholder: t.kind === "profile" ? j.$t("https://… 作者主页") : j.$t("例如：露营装备"),
                 "data-test": "monx-query"
               }, null, 8, Nd), [
-                [e.vModelText, S.value.query]
+                [e.vModelText, w.value.query]
               ])
             ])
           ]),
@@ -5279,7 +5286,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
               e.withDirectives(e.createElementVNode(
                 "select",
                 {
-                  "onUpdate:modelValue": se[8] || (se[8] = (I) => S.value.intervalHours = I),
+                  "onUpdate:modelValue": se[8] || (se[8] = (I) => w.value.intervalHours = I),
                   class: "ch-in",
                   "data-test": "monx-interval"
                 },
@@ -5301,7 +5308,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
               ), [
                 [
                   e.vModelSelect,
-                  S.value.intervalHours,
+                  w.value.intervalHours,
                   void 0,
                   { number: !0 }
                 ]
@@ -5316,7 +5323,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                 /* TEXT */
               ),
               e.withDirectives(e.createElementVNode("input", {
-                "onUpdate:modelValue": se[9] || (se[9] = (I) => S.value.screens = I),
+                "onUpdate:modelValue": se[9] || (se[9] = (I) => w.value.screens = I),
                 type: "number",
                 min: "1",
                 max: N.value.screens,
@@ -5325,7 +5332,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
               }, null, 8, Cd), [
                 [
                   e.vModelText,
-                  S.value.screens,
+                  w.value.screens,
                   void 0,
                   { number: !0 }
                 ]
@@ -5342,7 +5349,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
               e.withDirectives(e.createElementVNode(
                 "select",
                 {
-                  "onUpdate:modelValue": se[10] || (se[10] = (I) => S.value.backfill = I),
+                  "onUpdate:modelValue": se[10] || (se[10] = (I) => w.value.backfill = I),
                   class: "ch-in",
                   "data-test": "monx-backfill"
                 },
@@ -5363,7 +5370,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
               ), [
                 [
                   e.vModelSelect,
-                  S.value.backfill,
+                  w.value.backfill,
                   void 0,
                   { number: !0 }
                 ]
@@ -5373,7 +5380,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
               e.withDirectives(e.createElementVNode(
                 "input",
                 {
-                  "onUpdate:modelValue": se[11] || (se[11] = (I) => S.value.muted = I),
+                  "onUpdate:modelValue": se[11] || (se[11] = (I) => w.value.muted = I),
                   type: "checkbox",
                   "data-test": "monx-muted"
                 },
@@ -5381,7 +5388,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                 512
                 /* NEED_PATCH */
               ), [
-                [e.vModelCheckbox, S.value.muted]
+                [e.vModelCheckbox, w.value.muted]
               ]),
               e.createTextVNode(
                 e.toDisplayString(j.$t("不发提醒（静音）")),
@@ -5390,7 +5397,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
               )
             ])
           ]),
-          S.value.screens > N.value.deepScreens ? (e.openBlock(), e.createElementBlock(
+          w.value.screens > N.value.deepScreens ? (e.openBlock(), e.createElementBlock(
             "p",
             Md,
             e.toDisplayString(j.$t("每轮读 {n} 屏以上：自动检查间隔至少 {h} 小时（翻得深就查得稀），读得越深越容易触发平台验证。", { n: N.value.deepScreens, h: N.value.deepMinHours })),
@@ -5417,7 +5424,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": se[12] || (se[12] = (I) => S.value.filters.minLikes = I),
+                    "onUpdate:modelValue": se[12] || (se[12] = (I) => w.value.filters.minLikes = I),
                     type: "number",
                     min: "0",
                     class: "ch-in chm-num"
@@ -5428,7 +5435,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                 ), [
                   [
                     e.vModelText,
-                    S.value.filters.minLikes,
+                    w.value.filters.minLikes,
                     void 0,
                     { number: !0 }
                   ]
@@ -5445,7 +5452,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": se[13] || (se[13] = (I) => S.value.filters.minComments = I),
+                    "onUpdate:modelValue": se[13] || (se[13] = (I) => w.value.filters.minComments = I),
                     type: "number",
                     min: "0",
                     class: "ch-in chm-num"
@@ -5456,7 +5463,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                 ), [
                   [
                     e.vModelText,
-                    S.value.filters.minComments,
+                    w.value.filters.minComments,
                     void 0,
                     { number: !0 }
                   ]
@@ -5471,7 +5478,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                   /* TEXT */
                 ),
                 e.withDirectives(e.createElementVNode("input", {
-                  "onUpdate:modelValue": se[14] || (se[14] = (I) => S.value.filters.days = I),
+                  "onUpdate:modelValue": se[14] || (se[14] = (I) => w.value.filters.days = I),
                   type: "number",
                   min: "0",
                   class: "ch-in chm-num",
@@ -5479,7 +5486,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                 }, null, 8, jd), [
                   [
                     e.vModelText,
-                    S.value.filters.days,
+                    w.value.filters.days,
                     void 0,
                     { number: !0 }
                   ]
@@ -5496,7 +5503,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                 e.withDirectives(e.createElementVNode(
                   "select",
                   {
-                    "onUpdate:modelValue": se[15] || (se[15] = (I) => S.value.filters.media = I),
+                    "onUpdate:modelValue": se[15] || (se[15] = (I) => w.value.filters.media = I),
                     class: "ch-in"
                   },
                   [
@@ -5525,7 +5532,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                   512
                   /* NEED_PATCH */
                 ), [
-                  [e.vModelSelect, S.value.filters.media]
+                  [e.vModelSelect, w.value.filters.media]
                 ])
               ]),
               e.createElementVNode("div", Kd, [
@@ -5539,7 +5546,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": se[16] || (se[16] = (I) => S.value.filters.perRunCap = I),
+                    "onUpdate:modelValue": se[16] || (se[16] = (I) => w.value.filters.perRunCap = I),
                     type: "number",
                     min: "1",
                     max: "1000",
@@ -5552,7 +5559,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                 ), [
                   [
                     e.vModelText,
-                    S.value.filters.perRunCap,
+                    w.value.filters.perRunCap,
                     void 0,
                     { number: !0 }
                   ]
@@ -5569,11 +5576,11 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                   /* TEXT */
                 ),
                 e.withDirectives(e.createElementVNode("input", {
-                  "onUpdate:modelValue": se[17] || (se[17] = (I) => S.value.filters.include = I),
+                  "onUpdate:modelValue": se[17] || (se[17] = (I) => w.value.filters.include = I),
                   class: "ch-in",
                   placeholder: j.$t("逗号分隔")
                 }, null, 8, Wd), [
-                  [e.vModelText, S.value.filters.include]
+                  [e.vModelText, w.value.filters.include]
                 ])
               ]),
               e.createElementVNode("div", Jd, [
@@ -5585,11 +5592,11 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                   /* TEXT */
                 ),
                 e.withDirectives(e.createElementVNode("input", {
-                  "onUpdate:modelValue": se[18] || (se[18] = (I) => S.value.filters.exclude = I),
+                  "onUpdate:modelValue": se[18] || (se[18] = (I) => w.value.filters.exclude = I),
                   class: "ch-in",
                   placeholder: j.$t("逗号分隔")
                 }, null, 8, Gd), [
-                  [e.vModelText, S.value.filters.exclude]
+                  [e.vModelText, w.value.filters.exclude]
                 ])
               ])
             ])
@@ -5606,7 +5613,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
               e.withDirectives(e.createElementVNode(
                 "input",
                 {
-                  "onUpdate:modelValue": se[19] || (se[19] = (I) => S.value.note = I),
+                  "onUpdate:modelValue": se[19] || (se[19] = (I) => w.value.note = I),
                   class: "ch-in",
                   maxlength: "120"
                 },
@@ -5614,7 +5621,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                 512
                 /* NEED_PATCH */
               ), [
-                [e.vModelText, S.value.note]
+                [e.vModelText, w.value.note]
               ])
             ]),
             e.createElementVNode("div", Qd, [
@@ -5628,7 +5635,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
               e.withDirectives(e.createElementVNode(
                 "input",
                 {
-                  "onUpdate:modelValue": se[20] || (se[20] = (I) => S.value.group = I),
+                  "onUpdate:modelValue": se[20] || (se[20] = (I) => w.value.group = I),
                   class: "ch-in",
                   maxlength: "30",
                   list: "monx-groups"
@@ -5637,7 +5644,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                 512
                 /* NEED_PATCH */
               ), [
-                [e.vModelText, S.value.group]
+                [e.vModelText, w.value.group]
               ])
             ]),
             e.createElementVNode("div", Zd, [
@@ -5649,11 +5656,11 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
                 /* TEXT */
               ),
               e.withDirectives(e.createElementVNode("input", {
-                "onUpdate:modelValue": se[21] || (se[21] = (I) => S.value.tags = I),
+                "onUpdate:modelValue": se[21] || (se[21] = (I) => w.value.tags = I),
                 class: "ch-in",
                 placeholder: j.$t("逗号分隔")
               }, null, 8, eu), [
-                [e.vModelText, S.value.tags]
+                [e.vModelText, w.value.tags]
               ])
             ]),
             e.createElementVNode("datalist", tu, [
@@ -5680,7 +5687,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
             e.createElementVNode("button", {
               type: "button",
               class: "ch-btn pri",
-              disabled: E.value || !S.value.query.trim(),
+              disabled: E.value || !w.value.query.trim(),
               "data-test": "monx-save",
               onClick: re
             }, [
@@ -5702,7 +5709,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
               {
                 type: "button",
                 class: "ch-btn ghost",
-                onClick: se[22] || (se[22] = (I) => S.value = null)
+                onClick: se[22] || (se[22] = (I) => w.value = null)
               },
               e.toDisplayString(j.$t("取消")),
               1
@@ -7060,8 +7067,8 @@ const Fm = {
     const T = e.computed(() => [...new Set(V.keywords.split(/[\n,，;；]+/).map((C) => C.trim()).filter(Boolean))]), _ = e.computed(() => T.value.length), k = e.computed(() => T.value.slice(0, 5).map((C) => C.normalize("NFKC").replace(/^[#＃]+/, "").replace(/[\s#＃.,，。!！?？:：;；'"“”‘’()（）[\]【】/\\|@&*+=~`^%$<>{}-]+/g, "")).filter(Boolean));
     function g(C) {
       const U = V.keywords.split(`
-`), S = U.length - 1;
-      U[S] = `${U[S].trimEnd()}${U[S].trim() ? " " : ""}${C}`, V.keywords = U.join(`
+`), w = U.length - 1;
+      U[w] = `${U[w].trimEnd()}${U[w].trim() ? " " : ""}${C}`, V.keywords = U.join(`
 `);
     }
     const p = e.computed(() => V.platforms.map((C) => ({ id: C, notes: o.caps[C] ? Pu(o.caps[C], { sort: V.sort, period: V.period, kind: V.kind, minLikes: Number(V.minLikes) || 0 }) : [] })).filter((C) => C.notes.length)), b = e.ref(""), d = e.ref("");
@@ -7119,7 +7126,7 @@ const Fm = {
             /* TEXT */
           ),
           e.withDirectives(e.createElementVNode("input", {
-            "onUpdate:modelValue": U[0] || (U[0] = (S) => V.name = S),
+            "onUpdate:modelValue": U[0] || (U[0] = (w) => V.name = w),
             class: "ch-in",
             maxlength: "60",
             placeholder: C.$t("不填就用前几个关键词"),
@@ -7148,26 +7155,26 @@ const Fm = {
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
-            e.renderList(v.value, (S) => (e.openBlock(), e.createElementBlock("button", {
-              key: S.id,
+            e.renderList(v.value, (w) => (e.openBlock(), e.createElementBlock("button", {
+              key: w.id,
               type: "button",
-              class: e.normalizeClass(["ch-chip clf-pf", { on: V.platforms.includes(S.id), muted: !S.ok }]),
-              disabled: !S.ok,
-              title: S.ok ? "" : C.$t("没有网页版公开搜索，不能采集"),
-              "data-platform": S.id,
-              onClick: ($) => h(S.id)
+              class: e.normalizeClass(["ch-chip clf-pf", { on: V.platforms.includes(w.id), muted: !w.ok }]),
+              disabled: !w.ok,
+              title: w.ok ? "" : C.$t("没有网页版公开搜索，不能采集"),
+              "data-platform": w.id,
+              onClick: ($) => h(w.id)
             }, [
               e.createElementVNode(
                 "i",
                 {
-                  class: e.normalizeClass(V.platforms.includes(S.id) ? "ri-checkbox-line" : S.ok ? "ri-checkbox-blank-line" : "ri-forbid-line")
+                  class: e.normalizeClass(V.platforms.includes(w.id) ? "ri-checkbox-line" : w.ok ? "ri-checkbox-blank-line" : "ri-forbid-line")
                 },
                 null,
                 2
                 /* CLASS */
               ),
               e.createTextVNode(
-                e.toDisplayString(e.unref(Ve)(S.id)),
+                e.toDisplayString(e.unref(Ve)(w.id)),
                 1
                 /* TEXT */
               )
@@ -7193,7 +7200,7 @@ const Fm = {
           )
         ]),
         e.withDirectives(e.createElementVNode("textarea", {
-          "onUpdate:modelValue": U[1] || (U[1] = (S) => V.keywords = S),
+          "onUpdate:modelValue": U[1] || (U[1] = (w) => V.keywords = w),
           class: "ch-in clf-kw",
           rows: "4",
           placeholder: C.$t("一行一个关键词，例如：露营装备"),
@@ -7223,17 +7230,17 @@ const Fm = {
           (e.openBlock(), e.createElementBlock(
             e.Fragment,
             null,
-            e.renderList(m, (S) => e.createElementVNode("button", {
-              key: S.text,
+            e.renderList(m, (w) => e.createElementVNode("button", {
+              key: w.text,
               type: "button",
               class: "ch-btn xs ghost",
-              title: S.tip,
-              onClick: ($) => g(S.text)
+              title: w.tip,
+              onClick: ($) => g(w.text)
             }, [
               e.createElementVNode(
                 "code",
                 null,
-                e.toDisplayString(S.text),
+                e.toDisplayString(w.text),
                 1
                 /* TEXT */
               )
@@ -7252,13 +7259,13 @@ const Fm = {
         k.value.length ? (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           { key: 0 },
-          e.renderList(k.value, (S) => (e.openBlock(), e.createElementBlock(
+          e.renderList(k.value, (w) => (e.openBlock(), e.createElementBlock(
             "code",
             {
-              key: S,
+              key: w,
               class: "clf-tag"
             },
-            "#" + e.toDisplayString(S),
+            "#" + e.toDisplayString(w),
             1
             /* TEXT */
           ))),
@@ -7279,13 +7286,13 @@ const Fm = {
             (e.openBlock(), e.createElementBlock(
               e.Fragment,
               null,
-              e.renderList(r, (S) => e.createElementVNode("button", {
-                key: S,
+              e.renderList(r, (w) => e.createElementVNode("button", {
+                key: w,
                 type: "button",
-                class: e.normalizeClass({ on: V.sort === S }),
-                "data-sort": S,
-                onClick: ($) => V.sort = S
-              }, e.toDisplayString(e.unref(Fu)(S)), 11, tp)),
+                class: e.normalizeClass({ on: V.sort === w }),
+                "data-sort": w,
+                onClick: ($) => V.sort = w
+              }, e.toDisplayString(e.unref(Fu)(w)), 11, tp)),
               64
               /* STABLE_FRAGMENT */
             ))
@@ -7303,13 +7310,13 @@ const Fm = {
             (e.openBlock(), e.createElementBlock(
               e.Fragment,
               null,
-              e.renderList(s, (S) => e.createElementVNode("button", {
-                key: S,
+              e.renderList(s, (w) => e.createElementVNode("button", {
+                key: w,
                 type: "button",
-                class: e.normalizeClass({ on: V.period === S }),
-                "data-period": S,
-                onClick: ($) => V.period = S
-              }, e.toDisplayString(e.unref(Uu)(S)), 11, op)),
+                class: e.normalizeClass({ on: V.period === w }),
+                "data-period": w,
+                onClick: ($) => V.period = w
+              }, e.toDisplayString(e.unref(Uu)(w)), 11, op)),
               64
               /* STABLE_FRAGMENT */
             ))
@@ -7327,13 +7334,13 @@ const Fm = {
             (e.openBlock(), e.createElementBlock(
               e.Fragment,
               null,
-              e.renderList(u, (S) => e.createElementVNode("button", {
-                key: S,
+              e.renderList(u, (w) => e.createElementVNode("button", {
+                key: w,
                 type: "button",
-                class: e.normalizeClass({ on: V.kind === S }),
-                "data-kind": S,
-                onClick: ($) => V.kind = S
-              }, e.toDisplayString(e.unref(En)(S)), 11, rp)),
+                class: e.normalizeClass({ on: V.kind === w }),
+                "data-kind": w,
+                onClick: ($) => V.kind = w
+              }, e.toDisplayString(e.unref(En)(w)), 11, rp)),
               64
               /* STABLE_FRAGMENT */
             ))
@@ -7350,17 +7357,17 @@ const Fm = {
           e.withDirectives(e.createElementVNode(
             "select",
             {
-              "onUpdate:modelValue": U[2] || (U[2] = (S) => V.ytDuration = S),
+              "onUpdate:modelValue": U[2] || (U[2] = (w) => V.ytDuration = w),
               class: "ch-in"
             },
             [
               (e.openBlock(), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(c, (S) => e.createElementVNode("option", {
-                  key: S,
-                  value: S
-                }, e.toDisplayString(e.unref(ju)(S)), 9, cp)),
+                e.renderList(c, (w) => e.createElementVNode("option", {
+                  key: w,
+                  value: w
+                }, e.toDisplayString(e.unref(ju)(w)), 9, cp)),
                 64
                 /* STABLE_FRAGMENT */
               ))
@@ -7384,7 +7391,7 @@ const Fm = {
           e.withDirectives(e.createElementVNode(
             "input",
             {
-              "onUpdate:modelValue": U[3] || (U[3] = (S) => V.minLikes = S),
+              "onUpdate:modelValue": U[3] || (U[3] = (w) => V.minLikes = w),
               type: "number",
               min: "0",
               class: "ch-in clf-num",
@@ -7411,7 +7418,7 @@ const Fm = {
             /* TEXT */
           ),
           e.withDirectives(e.createElementVNode("input", {
-            "onUpdate:modelValue": U[4] || (U[4] = (S) => V.screens = S),
+            "onUpdate:modelValue": U[4] || (U[4] = (w) => V.screens = w),
             type: "number",
             min: "1",
             max: t.limits.screens,
@@ -7435,7 +7442,7 @@ const Fm = {
             /* TEXT */
           ),
           e.withDirectives(e.createElementVNode("input", {
-            "onUpdate:modelValue": U[5] || (U[5] = (S) => V.perKeyword = S),
+            "onUpdate:modelValue": U[5] || (U[5] = (w) => V.perKeyword = w),
             type: "number",
             min: "1",
             max: t.limits.perKeyword,
@@ -7457,7 +7464,7 @@ const Fm = {
           e.withDirectives(e.createElementVNode(
             "input",
             {
-              "onUpdate:modelValue": U[6] || (U[6] = (S) => V.autoResume = S),
+              "onUpdate:modelValue": U[6] || (U[6] = (w) => V.autoResume = w),
               type: "checkbox"
             },
             null,
@@ -7477,18 +7484,18 @@ const Fm = {
         (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           null,
-          e.renderList(p.value, (S) => (e.openBlock(), e.createElementBlock("li", {
-            key: S.id
+          e.renderList(p.value, (w) => (e.openBlock(), e.createElementBlock("li", {
+            key: w.id
           }, [
             e.createElementVNode(
               "span",
               yp,
-              e.toDisplayString(e.unref(Ve)(S.id)),
+              e.toDisplayString(e.unref(Ve)(w.id)),
               1
               /* TEXT */
             ),
             e.createTextVNode(
-              e.toDisplayString(S.notes.join(" · ")),
+              e.toDisplayString(w.notes.join(" · ")),
               1
               /* TEXT */
             )
@@ -7508,17 +7515,17 @@ const Fm = {
         e.withDirectives(e.createElementVNode(
           "select",
           {
-            "onUpdate:modelValue": U[7] || (U[7] = (S) => b.value = S),
+            "onUpdate:modelValue": U[7] || (U[7] = (w) => b.value = w),
             class: "ch-in clf-pv"
           },
           [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
-              e.renderList(V.platforms, (S) => (e.openBlock(), e.createElementBlock("option", {
-                key: S,
-                value: S
-              }, e.toDisplayString(e.unref(Ve)(S)), 9, Vp))),
+              e.renderList(V.platforms, (w) => (e.openBlock(), e.createElementBlock("option", {
+                key: w,
+                value: w
+              }, e.toDisplayString(e.unref(Ve)(w)), 9, Vp))),
               128
               /* KEYED_FRAGMENT */
             ))
@@ -8360,7 +8367,7 @@ const vv = {
       b.set("cl-setup", { state: "done", summary: l.t("{k} 个关键词 × {p} 个平台", { k: te.keywords.length, p: te.platforms.length }), error: void 0 }), te.state === "running" ? b.set("cl-run", { state: "running", error: void 0, startedAt: d["cl-run"].startedAt || Date.now(), estimateSec: 60 * te.units.filter((j) => j.state === "todo").length, progressAt: Date.now() }) : te.state === "done" ? b.set("cl-run", { state: "done", summary: te.message || l.t("已收 {n} 条", { n: te.items }), error: void 0 }) : te.state === "stopped" ? b.set("cl-run", { state: "failed", error: te.message || l.t("已停止") }) : b.set("cl-run", { state: "todo", error: void 0, summary: void 0, startedAt: void 0 }), x.value[te.id] ? b.set("cl-review", { state: "done", summary: l.t("{n} 条", { n: te.items }), error: void 0 }) : b.reset("cl-review"), F.value[te.id] || b.reset("cl-export");
     }
     e.watch(v, U, { deep: !0 });
-    function S(te) {
+    function w(te) {
       if (c.value === te) return;
       c.value = te, M.value = "";
       const j = s.value.find((se) => se.id === te);
@@ -8452,13 +8459,13 @@ const vv = {
     return e.onMounted(async () => {
       await Promise.all([_(), k()]);
       const te = n.query.value.job;
-      te && s.value.some((j) => j.id === te) ? S(te) : s.value[0] ? S(s.value[0].id) : U(), ce = setInterval(() => {
+      te && s.value.some((j) => j.id === te) ? w(te) : s.value[0] ? w(s.value[0].id) : U(), ce = setInterval(() => {
         s.value.some((j) => j.state === "running") && _();
       }, 4e3);
     }), e.onBeforeUnmount(() => {
       ce && clearInterval(ce);
     }), e.watch(() => n.query.value.job, (te) => {
-      te && (o.value = "jobs", _().then(() => S(te)));
+      te && (o.value = "jobs", _().then(() => w(te)));
     }), (te, j) => (e.openBlock(), e.createElementBlock("section", vv, [
       (e.openBlock(), e.createBlock(e.Teleport, {
         defer: "",
@@ -8631,7 +8638,7 @@ const vv = {
               type: "button",
               class: e.normalizeClass(["clp-job", { on: se.id === c.value }]),
               "data-job": se.id,
-              onClick: (I) => S(se.id)
+              onClick: (I) => w(se.id)
             }, [
               e.createElementVNode(
                 "strong",
@@ -9425,34 +9432,34 @@ const th = {
   __name: "CommentsPage",
   setup(t) {
     const n = Ce(), o = e.computed(() => n.boot.value), a = e.computed(() => n.platform.value), i = ["new", "drafted", "approved", "sent", "skipped"], r = e.ref("flow"), s = e.ref(""), u = e.ref(""), c = e.ref(!1);
-    function m(w, ee = !1) {
-      u.value = w, c.value = ee;
+    function m(S, ee = !1) {
+      u.value = S, c.value = ee;
     }
-    const N = (w) => wl(o.value, w).length ? "logged_in" : o.value.accounts[w]?.status || "unknown", V = e.computed(() => o.value.comments.filter((w) => xe(a.value, w.platform))), v = e.computed(() => wl(o.value, a.value).map((w) => ({ id: w.id || w.platform, platform: w.platform, def: o.value.platforms.find((ee) => ee.id === w.platform) })).filter((w) => !!w.def)), h = e.ref({}), T = e.reactive({}), _ = e.ref(3), k = e.ref(10), g = e.ref({}), p = e.ref([]), b = e.computed(() => o.value.platforms.filter((w) => xe(a.value, w.id)));
+    const N = (S) => wl(o.value, S).length ? "logged_in" : o.value.accounts[S]?.status || "unknown", V = e.computed(() => o.value.comments.filter((S) => xe(a.value, S.platform))), v = e.computed(() => wl(o.value, a.value).map((S) => ({ id: S.id || S.platform, platform: S.platform, def: o.value.platforms.find((ee) => ee.id === S.platform) })).filter((S) => !!S.def)), h = e.ref({}), T = e.reactive({}), _ = e.ref(3), k = e.ref(10), g = e.ref({}), p = e.ref([]), b = e.computed(() => o.value.platforms.filter((S) => xe(a.value, S.id)));
     async function d() {
       try {
-        const w = await J("cm.params");
-        h.value = w.params;
-        for (const [ee, Y] of Object.entries(w.params)) T[ee] = { ...Y };
-        _.value = w.minIntervalHours, k.value = w.gapSec, g.value = w.lastSyncAt, p.value = w.runs.filter((ee) => xe(a.value, ee.platform));
-      } catch (w) {
-        m(G(w), !0);
+        const S = await J("cm.params");
+        h.value = S.params;
+        for (const [ee, Y] of Object.entries(S.params)) T[ee] = { ...Y };
+        _.value = S.minIntervalHours, k.value = S.gapSec, g.value = S.lastSyncAt, p.value = S.runs.filter((ee) => xe(a.value, ee.platform));
+      } catch (S) {
+        m(G(S), !0);
       }
     }
-    async function y(w) {
+    async function y(S) {
       try {
-        const ee = await J("cm.params.save", { platform: w, params: T[w] });
-        T[w] = { ...ee }, h.value = { ...h.value, [w]: ee }, m(l.t("{p0} 的读取设置已保存", { p0: Ve(w) }));
+        const ee = await J("cm.params.save", { platform: S, params: T[S] });
+        T[S] = { ...ee }, h.value = { ...h.value, [S]: ee }, m(l.t("{p0} 的读取设置已保存", { p0: Ve(S) }));
       } catch (ee) {
         m(G(ee), !0);
       }
     }
-    function f(w) {
-      const ee = o.value.works[w];
+    function f(S) {
+      const ee = o.value.works[S];
       return ee ? ee.items.filter((Y) => !!Y.url).length : 0;
     }
-    function x(w) {
-      const ee = g.value[w];
+    function x(S) {
+      const ee = g.value[S];
       return ee ? l.t("上次读取 {p0}", { p0: $e(ee) }) : l.t("还没读过");
     }
     const F = e.ref({});
@@ -9460,46 +9467,46 @@ const th = {
       if (!s.value) {
         s.value = "read", F.value = {}, m("");
         try {
-          for (const w of v.value)
+          for (const S of v.value)
             try {
-              const ee = Ye(w.platform, w.id), Y = await n.runTask({ type: "comments.read", title: l.t("读取评论：{p0}", { p0: Be(o.value, w.id) }), platform: w.platform, ...ee, estimateSec: 30 * (1 + (h.value[w.platform]?.recentWorks ?? 5)), page: "comments" }, (Se) => Jo(w.platform, "manual", Se, ee));
-              F.value = { ...F.value, [w.id]: Y };
+              const ee = Je(S.platform, S.id), Y = await n.runTask({ type: "comments.read", title: l.t("读取评论：{p0}", { p0: Be(o.value, S.id) }), platform: S.platform, ...ee, estimateSec: 30 * (1 + (h.value[S.platform]?.recentWorks ?? 5)), page: "comments" }, (Se) => Jo(S.platform, "manual", Se, ee));
+              F.value = { ...F.value, [S.id]: Y };
             } catch (ee) {
-              if (F.value = { ...F.value, [w.id]: { pages: 0, added: 0, dropped: 0, skipped: [], error: ee instanceof Ie ? l.t("已取消") : G(ee) } }, ee instanceof Ie) break;
+              if (F.value = { ...F.value, [S.id]: { pages: 0, added: 0, dropped: 0, skipped: [], error: ee instanceof Ie ? l.t("已取消") : G(ee) } }, ee instanceof Ie) break;
             }
         } finally {
           s.value = "", await Promise.all([n.reload(), d()]);
         }
       }
     }
-    const U = e.ref(""), S = e.ref("list"), $ = e.computed(() => {
-      const w = o.value.works[U.value];
-      return w ? w.items.filter((ee) => !!ee.url).slice(0, 30) : [];
+    const U = e.ref(""), w = e.ref("list"), $ = e.computed(() => {
+      const S = o.value.works[U.value];
+      return S ? S.items.filter((ee) => !!ee.url).slice(0, 30) : [];
     });
-    e.watch(v, (w) => {
-      w.some((ee) => ee.id === U.value) || (U.value = w[0]?.id || "");
+    e.watch(v, (S) => {
+      S.some((ee) => ee.id === U.value) || (U.value = S[0]?.id || "");
     }, { immediate: !0 }), e.watch(U, () => {
-      S.value = "list";
+      w.value = "list";
     });
-    const E = () => v.value.find((w) => w.id === U.value)?.def;
+    const E = () => v.value.find((S) => S.id === U.value)?.def;
     async function M() {
-      const w = E();
-      if (!w) return;
-      const ee = S.value === "list" ? w.urls.comments : $.value.find((Y) => Y.id === S.value)?.url;
+      const S = E();
+      if (!S) return;
+      const ee = w.value === "list" ? S.urls.comments : $.value.find((Y) => Y.id === w.value)?.url;
       if (ee)
         try {
-          await ze(w.browser, w.id, ee, Oe(U.value));
+          await ze(S.browser, S.id, ee, Oe(U.value));
         } catch (Y) {
           m(G(Y), !0);
         }
     }
     async function O() {
-      const w = E();
-      if (!w || s.value) return;
+      const S = E();
+      if (!S || s.value) return;
       s.value = "current";
       const ee = U.value;
       try {
-        const Y = await n.runTask({ type: "comments.read", title: l.t("读当前页评论：{p0}", { p0: Be(o.value, ee) }), platform: w.id, ...Ye(w.id, ee), estimateSec: 30, page: "comments" }, async (Se) => (Se.stage(l.t("读取页面")), Zv(w, S.value, ee)));
+        const Y = await n.runTask({ type: "comments.read", title: l.t("读当前页评论：{p0}", { p0: Be(o.value, ee) }), platform: S.id, ...Je(S.id, ee), estimateSec: 30, page: "comments" }, async (Se) => (Se.stage(l.t("读取页面")), Zv(S, w.value, ee)));
         it(Y) ? m(Y.message, !0) : m(l.t("新增 {p0} 条评论，丢弃 {p1} 条对不上原文的", { p0: Y.added, p1: Y.dropped }));
       } catch (Y) {
         m(G(Y), !0);
@@ -9507,14 +9514,14 @@ const th = {
         s.value = "", await n.reload();
       }
     }
-    const ye = e.ref([]), re = e.ref(""), ue = e.ref(""), W = e.ref(""), D = e.ref("all"), K = e.ref([]), A = e.computed(() => V.value.filter((w) => w.status === "new")), pe = e.computed(() => A.value.filter((w) => D.value === "all" || (w.level || "unknown") === D.value)), R = e.computed(() => [
+    const ye = e.ref([]), re = e.ref(""), ue = e.ref(""), W = e.ref(""), D = e.ref("all"), K = e.ref([]), A = e.computed(() => V.value.filter((S) => S.status === "new")), pe = e.computed(() => A.value.filter((S) => D.value === "all" || (S.level || "unknown") === D.value)), R = e.computed(() => [
       { id: "all", label: l.t("全部"), n: A.value.length },
-      { id: "top", label: l.t("主评"), n: A.value.filter((w) => w.level === "top").length },
-      { id: "reply", label: l.t("楼中楼"), n: A.value.filter((w) => w.level === "reply").length },
-      { id: "unknown", label: l.t("未识别"), n: A.value.filter((w) => !w.level).length }
-    ]), H = e.computed(() => K.value.filter((w) => pe.value.some((ee) => ee.id === w)).slice(0, 20)), Q = e.computed(() => pe.value.length > 0 && pe.value.slice(0, 20).every((w) => K.value.includes(w.id)));
-    function ce(w) {
-      K.value = w ? pe.value.slice(0, 20).map((ee) => ee.id) : [];
+      { id: "top", label: l.t("主评"), n: A.value.filter((S) => S.level === "top").length },
+      { id: "reply", label: l.t("楼中楼"), n: A.value.filter((S) => S.level === "reply").length },
+      { id: "unknown", label: l.t("未识别"), n: A.value.filter((S) => !S.level).length }
+    ]), H = e.computed(() => K.value.filter((S) => pe.value.some((ee) => ee.id === S)).slice(0, 20)), Q = e.computed(() => pe.value.length > 0 && pe.value.slice(0, 20).every((S) => K.value.includes(S.id)));
+    function ce(S) {
+      K.value = S ? pe.value.slice(0, 20).map((ee) => ee.id) : [];
     }
     async function te() {
       try {
@@ -9527,10 +9534,10 @@ const th = {
       if (!(!H.value.length || s.value)) {
         s.value = "draft";
         try {
-          const w = await J("cm.draft", { ids: H.value, personaId: re.value, personaText: ue.value, hint: W.value });
-          K.value = [], m(w.flagged ? l.t("起草了 {p0} 条，其中 {p1} 条没过草稿检查，请在下一步逐条看", { p0: w.drafted, p1: w.flagged }) : l.t("起草了 {p0} 条，请在下一步确认", { p0: w.drafted })), await n.reload();
-        } catch (w) {
-          m(G(w), !0);
+          const S = await J("cm.draft", { ids: H.value, personaId: re.value, personaText: ue.value, hint: W.value });
+          K.value = [], m(S.flagged ? l.t("起草了 {p0} 条，其中 {p1} 条没过草稿检查，请在下一步逐条看", { p0: S.drafted, p1: S.flagged }) : l.t("起草了 {p0} 条，请在下一步确认", { p0: S.drafted })), await n.reload();
+        } catch (S) {
+          m(G(S), !0);
         } finally {
           s.value = "";
         }
@@ -9540,55 +9547,55 @@ const th = {
       if (!s.value) {
         s.value = "rules";
         try {
-          const w = await n.runTask({ type: "rules.run", title: l.t("按规则起草评论回复"), estimateSec: 40, page: "comments" }, async (ee) => (ee.stage(l.t("匹配规则并起草（不发送）")), J("rules.run", { source: "comments", ...a.value !== "all" ? { platform: a.value } : {} })));
-          m(l.t("规则命中 {p0} 条：起草 {p1} 条，交给你写 {p2} 条，跳过 {p3} 条（都未发送）", { p0: w.matched, p1: w.drafted, p2: w.manual, p3: w.skipped })), await n.reload();
-        } catch (w) {
-          m(G(w), !0);
+          const S = await n.runTask({ type: "rules.run", title: l.t("按规则起草评论回复"), estimateSec: 40, page: "comments" }, async (ee) => (ee.stage(l.t("匹配规则并起草（不发送）")), J("rules.run", { source: "comments", ...a.value !== "all" ? { platform: a.value } : {} })));
+          m(l.t("规则命中 {p0} 条：起草 {p1} 条，交给你写 {p2} 条，跳过 {p3} 条（都未发送）", { p0: S.matched, p1: S.drafted, p2: S.manual, p3: S.skipped })), await n.reload();
+        } catch (S) {
+          m(G(S), !0);
         } finally {
           s.value = "";
         }
       }
     }
-    async function I(w) {
-      const ee = await n.prompt(l.t("写给「{p0}」的回复（确认后由你在平台上发出）", { p0: w.author }), w.final || w.draft || "");
-      ee === null || !ee.trim() || await Te(w, ee.trim());
+    async function I(S) {
+      const ee = await n.prompt(l.t("写给「{p0}」的回复（确认后由你在平台上发出）", { p0: S.author }), S.final || S.draft || "");
+      ee === null || !ee.trim() || await Te(S, ee.trim());
     }
-    async function me(w) {
+    async function me(S) {
       try {
-        await J("cm.update", { id: w.id, status: "skipped" }), await n.reload();
+        await J("cm.update", { id: S.id, status: "skipped" }), await n.reload();
       } catch (ee) {
         m(G(ee), !0);
       }
     }
-    const B = e.computed(() => V.value.filter((w) => w.status === "drafted")), q = e.reactive({});
-    e.watch(B, (w) => {
-      for (const ee of w) q[ee.id] === void 0 && (q[ee.id] = ee.final ?? ee.draft ?? "");
+    const B = e.computed(() => V.value.filter((S) => S.status === "drafted")), q = e.reactive({});
+    e.watch(B, (S) => {
+      for (const ee of S) q[ee.id] === void 0 && (q[ee.id] = ee.final ?? ee.draft ?? "");
     }, { immediate: !0 });
-    const P = e.ref([]), ke = e.computed(() => B.value.length > 0 && B.value.every((w) => P.value.includes(w.id)));
-    function oe(w) {
-      P.value = w ? B.value.map((ee) => ee.id) : [];
+    const P = e.ref([]), ke = e.computed(() => B.value.length > 0 && B.value.every((S) => P.value.includes(S.id)));
+    function oe(S) {
+      P.value = S ? B.value.map((ee) => ee.id) : [];
     }
-    function fe(w) {
-      return Array.isArray(w.draftIssues) ? w.draftIssues : [];
+    function fe(S) {
+      return Array.isArray(S.draftIssues) ? S.draftIssues : [];
     }
-    function he(w) {
-      return w.ruleName ? l.t("规则「{p0}」· {p1}", { p0: w.ruleName, p1: w.draftOrigin === "template" ? l.t("模板") : l.t("AI 起草") }) : w.draftOrigin === "manual" ? l.t("你写的") : l.t("AI 起草");
+    function he(S) {
+      return S.ruleName ? l.t("规则「{p0}」· {p1}", { p0: S.ruleName, p1: S.draftOrigin === "template" ? l.t("模板") : l.t("AI 起草") }) : S.draftOrigin === "manual" ? l.t("你写的") : l.t("AI 起草");
     }
-    async function Te(w, ee, Y = !1) {
+    async function Te(S, ee, Y = !1) {
       try {
-        const Se = await J("cm.update", { id: w.id, status: "approved", final: ee, force: Y });
+        const Se = await J("cm.update", { id: S.id, status: "approved", final: ee, force: Y });
         if (Se.ok === !1) {
-          await n.confirm(l.t("这条回复没过草稿检查：{p0}。仍要确认吗？", { p0: (Se.issues || []).map(Bt).join("、") }), { danger: !0 }) && await Te(w, ee, !0);
+          await n.confirm(l.t("这条回复没过草稿检查：{p0}。仍要确认吗？", { p0: (Se.issues || []).map(Bt).join("、") }), { danger: !0 }) && await Te(S, ee, !0);
           return;
         }
-        delete q[w.id], await n.reload();
+        delete q[S.id], await n.reload();
       } catch (Se) {
         m(G(Se), !0);
       }
     }
-    async function je(w) {
-      const ee = (q[w.id] || "").trim();
-      ee && await Te(w, ee);
+    async function je(S) {
+      const ee = (q[S.id] || "").trim();
+      ee && await Te(S, ee);
     }
     async function Ze() {
       try {
@@ -9596,18 +9603,18 @@ const th = {
           const Y = B.value.find((tt) => tt.id === ee), Se = (q[ee] || "").trim();
           Y && Se && Se !== (Y.final ?? Y.draft ?? "") && await J("cm.update", { id: ee, final: Se });
         }
-        const w = await J("cm.approveBatch", { ids: P.value });
-        P.value = w.held.map((ee) => ee.id), m(w.held.length ? l.t("确认了 {p0} 条；{p1} 条没过草稿检查，留着让你逐条看", { p0: w.approved, p1: w.held.length }) : l.t("确认了 {p0} 条", { p0: w.approved }), w.held.length > 0), await n.reload();
-      } catch (w) {
-        m(G(w), !0);
+        const S = await J("cm.approveBatch", { ids: P.value });
+        P.value = S.held.map((ee) => ee.id), m(S.held.length ? l.t("确认了 {p0} 条；{p1} 条没过草稿检查，留着让你逐条看", { p0: S.approved, p1: S.held.length }) : l.t("确认了 {p0} 条", { p0: S.approved }), S.held.length > 0), await n.reload();
+      } catch (S) {
+        m(G(S), !0);
       }
     }
-    async function et(w) {
+    async function et(S) {
       if (!s.value) {
-        s.value = `rw:${w.id}`;
+        s.value = `rw:${S.id}`;
         try {
-          const ee = await J("cm.rewrite", { id: w.id, hint: W.value, ...re.value ? { personaId: re.value, personaText: ue.value } : {} });
-          q[w.id] = ee.draft || "", await n.reload();
+          const ee = await J("cm.rewrite", { id: S.id, hint: W.value, ...re.value ? { personaId: re.value, personaText: ue.value } : {} });
+          q[S.id] = ee.draft || "", await n.reload();
         } catch (ee) {
           m(G(ee), !0);
         } finally {
@@ -9615,22 +9622,22 @@ const th = {
         }
       }
     }
-    const ie = e.computed(() => V.value.filter((w) => w.status === "approved")), L = e.computed(() => V.value.filter((w) => w.status === "sent").sort((w, ee) => (ee.sentAt || 0) - (w.sentAt || 0)).slice(0, 8));
-    async function ne(w) {
-      const ee = await Go(o.value, w);
+    const ie = e.computed(() => V.value.filter((S) => S.status === "approved")), L = e.computed(() => V.value.filter((S) => S.status === "sent").sort((S, ee) => (ee.sentAt || 0) - (S.sentAt || 0)).slice(0, 8));
+    async function ne(S) {
+      const ee = await Go(o.value, S);
       m(ee.text, ee.bad);
     }
-    async function X(w) {
+    async function X(S) {
       if (await n.confirm(l.t("确认你已经在平台上亲自发出了这条回复？")))
         try {
-          await J("cm.update", { id: w.id, status: "sent" }), await n.reload();
+          await J("cm.update", { id: S.id, status: "sent" }), await n.reload();
         } catch (ee) {
           m(G(ee), !0);
         }
     }
-    async function ge(w) {
+    async function ge(S) {
       try {
-        await J("cm.update", { id: w.id, status: "new" }), q[w.id] = w.final || w.draft || "", await n.reload();
+        await J("cm.update", { id: S.id, status: "new" }), q[S.id] = S.final || S.draft || "", await n.reload();
       } catch (ee) {
         m(G(ee), !0);
       }
@@ -9640,39 +9647,39 @@ const th = {
       { key: "draft", title: l.t("起草"), hint: l.t("勾选评论让 AI 起草，或按规则起草；也可以自己写") },
       { key: "confirm", title: l.t("确认"), hint: l.t("逐条看、改，确认要发的文字；没过草稿检查的会标出来") },
       { key: "send", title: l.t("你发出"), hint: l.t("复制回复、打开那条评论，你在平台上亲自发出") }
-    ], _e = e.reactive({ read: { state: "todo" }, draft: { state: "todo" }, confirm: { state: "todo" }, send: { state: "todo" } }), Pe = e.computed(() => Object.values(F.value).find((w) => w.error)?.error || ""), Ke = e.computed(() => V.value.some((w) => w.status === "sent"));
-    function ae(w, ee) {
-      const Y = ee.state === "running" && _e[w].state === "running" ? _e[w].startedAt : void 0;
-      Object.assign(_e[w], { error: void 0, summary: void 0, ...ee }, Y ? { startedAt: Y } : {});
+    ], _e = e.reactive({ read: { state: "todo" }, draft: { state: "todo" }, confirm: { state: "todo" }, send: { state: "todo" } }), Pe = e.computed(() => Object.values(F.value).find((S) => S.error)?.error || ""), Ke = e.computed(() => V.value.some((S) => S.status === "sent"));
+    function ae(S, ee) {
+      const Y = ee.state === "running" && _e[S].state === "running" ? _e[S].startedAt : void 0;
+      Object.assign(_e[S], { error: void 0, summary: void 0, ...ee }, Y ? { startedAt: Y } : {});
     }
     e.watch([s, V, F, g], () => {
-      const w = V.value.length > 0, ee = A.value.length, Y = B.value.length, Se = ie.value.length, tt = Object.keys(g.value).some((za) => xe(a.value, za));
-      s.value === "read" || s.value === "current" ? ae("read", { state: "running", startedAt: Date.now() }) : Pe.value && !w ? ae("read", { state: "failed", error: Pe.value }) : w || tt ? ae("read", { state: "done", summary: l.t("共 {p0} 条评论，{p1} 条待处理", { p0: V.value.length, p1: ee + Y }) }) : ae("read", { state: "todo" }), s.value === "draft" || s.value === "rules" ? ae("draft", { state: "running", startedAt: Date.now() }) : w && ee === 0 ? ae("draft", { state: "done", summary: l.t("没有待起草的新评论") }) : ae("draft", { state: "todo" }), w && ee === 0 && Y === 0 && (Se > 0 || Ke.value) ? ae("confirm", { state: "done", summary: l.t("草稿都处理完了") }) : ae("confirm", { state: "todo" }), w && Se === 0 && Y === 0 && Ke.value ? ae("send", { state: "done", summary: l.t("确认过的回复都已发出") }) : ae("send", { state: "todo" });
+      const S = V.value.length > 0, ee = A.value.length, Y = B.value.length, Se = ie.value.length, tt = Object.keys(g.value).some((za) => xe(a.value, za));
+      s.value === "read" || s.value === "current" ? ae("read", { state: "running", startedAt: Date.now() }) : Pe.value && !S ? ae("read", { state: "failed", error: Pe.value }) : S || tt ? ae("read", { state: "done", summary: l.t("共 {p0} 条评论，{p1} 条待处理", { p0: V.value.length, p1: ee + Y }) }) : ae("read", { state: "todo" }), s.value === "draft" || s.value === "rules" ? ae("draft", { state: "running", startedAt: Date.now() }) : S && ee === 0 ? ae("draft", { state: "done", summary: l.t("没有待起草的新评论") }) : ae("draft", { state: "todo" }), S && ee === 0 && Y === 0 && (Se > 0 || Ke.value) ? ae("confirm", { state: "done", summary: l.t("草稿都处理完了") }) : ae("confirm", { state: "todo" }), S && Se === 0 && Y === 0 && Ke.value ? ae("send", { state: "done", summary: l.t("确认过的回复都已发出") }) : ae("send", { state: "todo" });
     }, { immediate: !0 });
-    const ve = e.computed(() => s.value === "read" || s.value === "current" || !V.value.length ? "read" : ie.value.length ? "send" : B.value.length ? "confirm" : A.value.length ? "draft" : "read"), de = e.reactive({ status: "", level: "", region: "", work: "", q: "" }), Ne = e.computed(() => [...new Set(V.value.map((w) => w.region).filter((w) => !!w))].sort().slice(0, 100)), Me = e.computed(() => [...new Set(V.value.map((w) => w.workTitle).filter((w) => !!w))].slice(0, 100)), Ue = e.computed(() => {
-      const w = de.q.trim().toLowerCase();
-      return V.value.filter((ee) => !((de.status === "todo" ? ee.status !== "new" && ee.status !== "drafted" : de.status && ee.status !== de.status) || de.level && (ee.level || "unknown") !== de.level || de.region && ee.region !== de.region || de.work && ee.workTitle !== de.work || w && ![ee.author, ee.text, ee.final || ee.draft || ""].some((Y) => Y.toLowerCase().includes(w)))).sort((ee, Y) => Y.fetchedAt - ee.fetchedAt);
-    }), Ge = e.ref(0), ft = e.computed(() => Math.max(1, Math.ceil(Ue.value.length / pl))), Xe = e.computed(() => Ue.value.slice(Ge.value * pl, (Ge.value + 1) * pl));
+    const ve = e.computed(() => s.value === "read" || s.value === "current" || !V.value.length ? "read" : ie.value.length ? "send" : B.value.length ? "confirm" : A.value.length ? "draft" : "read"), de = e.reactive({ status: "", level: "", region: "", work: "", q: "" }), Ne = e.computed(() => [...new Set(V.value.map((S) => S.region).filter((S) => !!S))].sort().slice(0, 100)), Me = e.computed(() => [...new Set(V.value.map((S) => S.workTitle).filter((S) => !!S))].slice(0, 100)), Ue = e.computed(() => {
+      const S = de.q.trim().toLowerCase();
+      return V.value.filter((ee) => !((de.status === "todo" ? ee.status !== "new" && ee.status !== "drafted" : de.status && ee.status !== de.status) || de.level && (ee.level || "unknown") !== de.level || de.region && ee.region !== de.region || de.work && ee.workTitle !== de.work || S && ![ee.author, ee.text, ee.final || ee.draft || ""].some((Y) => Y.toLowerCase().includes(S)))).sort((ee, Y) => Y.fetchedAt - ee.fetchedAt);
+    }), Xe = e.ref(0), ft = e.computed(() => Math.max(1, Math.ceil(Ue.value.length / pl))), Ye = e.computed(() => Ue.value.slice(Xe.value * pl, (Xe.value + 1) * pl));
     e.watch([() => JSON.stringify(de), a], () => {
-      Ge.value = 0;
+      Xe.value = 0;
     });
-    const Qe = e.ref([]), jl = e.computed(() => Xe.value.length > 0 && Xe.value.every((w) => Qe.value.includes(w.id)));
-    function dl(w) {
-      Qe.value = w ? Xe.value.map((ee) => ee.id) : [];
+    const Qe = e.ref([]), jl = e.computed(() => Ye.value.length > 0 && Ye.value.every((S) => Qe.value.includes(S.id)));
+    function dl(S) {
+      Qe.value = S ? Ye.value.map((ee) => ee.id) : [];
     }
     async function It() {
       if (await n.confirm(l.t("删除勾选的 {n} 条评论记录？只删本机记录，不影响平台。", { n: Qe.value.length }), { danger: !0 }))
         try {
-          const w = await J("cm.delete", { ids: Qe.value });
-          Qe.value = [], m(l.t("删除了 {n} 条（已确认待你发出的不删）", { n: w.removed })), await n.reload();
-        } catch (w) {
-          m(G(w), !0);
+          const S = await J("cm.delete", { ids: Qe.value });
+          Qe.value = [], m(l.t("删除了 {n} 条（已确认待你发出的不删）", { n: S.removed })), await n.reload();
+        } catch (S) {
+          m(G(S), !0);
         }
     }
     const Lt = e.ref("sent");
     async function ul() {
-      const w = zl(Lt.value);
-      if (await n.confirm(l.t("清理所有「{p0}」的评论记录？只删本机记录。", { p0: w }), { danger: !0 }))
+      const S = zl(Lt.value);
+      if (await n.confirm(l.t("清理所有「{p0}」的评论记录？只删本机记录。", { p0: S }), { danger: !0 }))
         try {
           const ee = await J("cm.delete", { status: Lt.value, ...a.value !== "all" ? { platform: a.value } : {} });
           m(l.t("清理了 {n} 条", { n: ee.removed })), await n.reload();
@@ -9682,18 +9689,18 @@ const th = {
     }
     async function z() {
       try {
-        const w = await J("cm.export", { pick: !0, filter: { ids: Ue.value.map((ee) => ee.id), ...a.value !== "all" ? { platform: a.value } : {} } });
-        w.file && m(l.t("已导出 {n} 条：{p0}", { n: w.rows, p0: w.file }));
-      } catch (w) {
-        m(G(w), !0);
+        const S = await J("cm.export", { pick: !0, filter: { ids: Ue.value.map((ee) => ee.id), ...a.value !== "all" ? { platform: a.value } : {} } });
+        S.file && m(l.t("已导出 {n} 条：{p0}", { n: S.rows, p0: S.file }));
+      } catch (S) {
+        m(G(S), !0);
       }
     }
     async function Z() {
       try {
-        const w = await J("cm.tombstones.clear");
-        m(l.t("已恢复：{n} 条删过的评论下次读到时会重新出现", { n: w.cleared }));
-      } catch (w) {
-        m(G(w), !0);
+        const S = await J("cm.tombstones.clear");
+        m(l.t("已恢复：{n} 条删过的评论下次读到时会重新出现", { n: S.cleared }));
+      } catch (S) {
+        m(G(S), !0);
       }
     }
     const le = e.computed(() => [
@@ -9701,13 +9708,13 @@ const th = {
       { id: "records", label: l.t("评论记录"), n: V.value.length },
       { id: "settings", label: l.t("读取设置") }
     ]);
-    return e.watch(() => n.query.value?.title, (w) => {
-      w && (r.value = "records", de.work = String(w));
+    return e.watch(() => n.query.value?.title, (S) => {
+      S && (r.value = "records", de.work = String(S));
     }, { immediate: !0 }), e.watch(a, () => {
       d();
     }), e.onMounted(() => {
       d(), te();
-    }), (w, ee) => (e.openBlock(), e.createElementBlock("section", th, [
+    }), (S, ee) => (e.openBlock(), e.createElementBlock("section", th, [
       (e.openBlock(), e.createBlock(e.Teleport, {
         defer: "",
         to: "#ch-page-actions"
@@ -9729,7 +9736,7 @@ const th = {
             /* CLASS */
           ),
           e.createTextVNode(
-            e.toDisplayString(w.$t("读取评论")),
+            e.toDisplayString(S.$t("读取评论")),
             1
             /* TEXT */
           )
@@ -9747,7 +9754,7 @@ const th = {
             /* CACHED */
           )),
           e.createTextVNode(
-            e.toDisplayString(w.$t("自动评论规则")),
+            e.toDisplayString(S.$t("自动评论规则")),
             1
             /* TEXT */
           )
@@ -9800,7 +9807,7 @@ const th = {
         { key: 1 },
         [
           e.createVNode(Mt, {
-            title: w.$t("评论回复流程"),
+            title: S.$t("评论回复流程"),
             metas: we,
             runtime: _e,
             "current-key": ve.value
@@ -9841,7 +9848,7 @@ const th = {
                     e.createElementVNode(
                       "small",
                       null,
-                      e.toDisplayString(e.unref(nn)(h.value[Y.platform]?.intervalHours || 0)) + " · " + e.toDisplayString((h.value[Y.platform]?.recentWorks ?? 5) === 0 ? w.$t("只读评论列表页") : w.$t("近 {n} 条作品", { n: h.value[Y.platform]?.recentWorks ?? 5 })),
+                      e.toDisplayString(e.unref(nn)(h.value[Y.platform]?.intervalHours || 0)) + " · " + e.toDisplayString((h.value[Y.platform]?.recentWorks ?? 5) === 0 ? S.$t("只读评论列表页") : S.$t("近 {n} 条作品", { n: h.value[Y.platform]?.recentWorks ?? 5 })),
                       1
                       /* TEXT */
                     )
@@ -9853,7 +9860,7 @@ const th = {
               v.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
                 "p",
                 ch,
-                e.toDisplayString(w.$t("当前视角下没有已登录的平台：先在「平台账号」里登录你自己的账号")),
+                e.toDisplayString(S.$t("当前视角下没有已登录的平台：先在「平台账号」里登录你自己的账号")),
                 1
                 /* TEXT */
               )),
@@ -9875,7 +9882,7 @@ const th = {
                     /* CLASS */
                   ),
                   e.createTextVNode(
-                    e.toDisplayString(w.$t("按读取设置读取（列表页 + 近期作品页）")),
+                    e.toDisplayString(S.$t("按读取设置读取（列表页 + 近期作品页）")),
                     1
                     /* TEXT */
                   )
@@ -9893,7 +9900,7 @@ const th = {
                     /* CACHED */
                   )),
                   e.createTextVNode(
-                    e.toDisplayString(w.$t("读取设置")),
+                    e.toDisplayString(S.$t("读取设置")),
                     1
                     /* TEXT */
                   )
@@ -9918,7 +9925,7 @@ const th = {
                         e.createElementVNode(
                           "span",
                           vh,
-                          e.toDisplayString(w.$t("停下")),
+                          e.toDisplayString(S.$t("停下")),
                           1
                           /* TEXT */
                         ),
@@ -9939,7 +9946,7 @@ const th = {
                         e.createElementVNode(
                           "span",
                           fh,
-                          e.toDisplayString(w.$t("读了 {p0} 页，新增 {p1} 条，丢弃 {p2} 条对不上原文的", { p0: Y.pages, p1: Y.added, p2: Y.dropped })),
+                          e.toDisplayString(S.$t("读了 {p0} 页，新增 {p1} 条，丢弃 {p2} 条对不上原文的", { p0: Y.pages, p1: Y.added, p2: Y.dropped })),
                           1
                           /* TEXT */
                         ),
@@ -9952,7 +9959,7 @@ const th = {
                               key: tt.target,
                               class: "warn"
                             },
-                            e.toDisplayString(w.$t("{p0}：{p1}", { p0: tt.target, p1: tt.reason })),
+                            e.toDisplayString(S.$t("{p0}：{p1}", { p0: tt.target, p1: tt.reason })),
                             1
                             /* TEXT */
                           ))),
@@ -9972,14 +9979,14 @@ const th = {
                 e.createElementVNode(
                   "summary",
                   null,
-                  e.toDisplayString(w.$t("只读右侧浏览器当前停着的页面")),
+                  e.toDisplayString(S.$t("只读右侧浏览器当前停着的页面")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "p",
                   yh,
-                  e.toDisplayString(w.$t("想读到更多楼中楼回复：先点「打开」，在右侧页面里自己展开回复、翻到想要的位置，再点「读当前页」。")),
+                  e.toDisplayString(S.$t("想读到更多楼中楼回复：先点「打开」，在右侧页面里自己展开回复、翻到想要的位置，再点「读当前页」。")),
                   1
                   /* TEXT */
                 ),
@@ -9988,7 +9995,7 @@ const th = {
                     e.createElementVNode(
                       "span",
                       null,
-                      e.toDisplayString(w.$t("平台")),
+                      e.toDisplayString(S.$t("平台")),
                       1
                       /* TEXT */
                     ),
@@ -10020,21 +10027,21 @@ const th = {
                     e.createElementVNode(
                       "span",
                       null,
-                      e.toDisplayString(w.$t("页面")),
+                      e.toDisplayString(S.$t("页面")),
                       1
                       /* TEXT */
                     ),
                     e.withDirectives(e.createElementVNode(
                       "select",
                       {
-                        "onUpdate:modelValue": ee[5] || (ee[5] = (Y) => S.value = Y),
+                        "onUpdate:modelValue": ee[5] || (ee[5] = (Y) => w.value = Y),
                         class: "ch-in"
                       },
                       [
                         e.createElementVNode(
                           "option",
                           $h,
-                          e.toDisplayString(w.$t("评论列表页")),
+                          e.toDisplayString(S.$t("评论列表页")),
                           1
                           /* TEXT */
                         ),
@@ -10052,7 +10059,7 @@ const th = {
                       512
                       /* NEED_PATCH */
                     ), [
-                      [e.vModelSelect, S.value]
+                      [e.vModelSelect, w.value]
                     ])
                   ]),
                   e.createElementVNode("button", {
@@ -10069,7 +10076,7 @@ const th = {
                       /* CACHED */
                     )),
                     e.createTextVNode(
-                      e.toDisplayString(w.$t("打开")),
+                      e.toDisplayString(S.$t("打开")),
                       1
                       /* TEXT */
                     )
@@ -10091,7 +10098,7 @@ const th = {
                       /* CLASS */
                     ),
                     e.createTextVNode(
-                      e.toDisplayString(w.$t("读当前页")),
+                      e.toDisplayString(S.$t("读当前页")),
                       1
                       /* TEXT */
                     )
@@ -10101,7 +10108,7 @@ const th = {
               e.createElementVNode(
                 "p",
                 Dh,
-                e.toDisplayString(w.$t("只读你本人账号的评论页和你自己作品的作品页；每条评论回页面原文核对，对不上的丢弃；主评 / 楼中楼按页面缩进与「回复 @」字样判断，判断不了标「未识别」。两页之间至少间隔 {n} 秒。", { n: k.value })),
+                e.toDisplayString(S.$t("只读你本人账号的评论页和你自己作品的作品页；每条评论回页面原文核对，对不上的丢弃；主评 / 楼中楼按页面缩进与「回复 @」字样判断，判断不了标「未识别」。两页之间至少间隔 {n} 秒。", { n: k.value })),
                 1
                 /* TEXT */
               )
@@ -10153,7 +10160,7 @@ const th = {
                     onChange: ee[8] || (ee[8] = (Y) => ce(Y.target.checked))
                   }, null, 40, xh),
                   e.createTextVNode(
-                    e.toDisplayString(w.$t("全选")),
+                    e.toDisplayString(S.$t("全选")),
                     1
                     /* TEXT */
                   )
@@ -10161,12 +10168,12 @@ const th = {
                 e.withDirectives(e.createElementVNode("select", {
                   "onUpdate:modelValue": ee[9] || (ee[9] = (Y) => re.value = Y),
                   class: "ch-in narrow",
-                  "aria-label": w.$t("回复人设")
+                  "aria-label": S.$t("回复人设")
                 }, [
                   e.createElementVNode(
                     "option",
                     Ih,
-                    e.toDisplayString(w.$t("按平台默认人设")),
+                    e.toDisplayString(S.$t("按平台默认人设")),
                     1
                     /* TEXT */
                   ),
@@ -10183,7 +10190,7 @@ const th = {
                   e.createElementVNode(
                     "option",
                     Ah,
-                    e.toDisplayString(w.$t("自定义一句话…")),
+                    e.toDisplayString(S.$t("自定义一句话…")),
                     1
                     /* TEXT */
                   )
@@ -10194,7 +10201,7 @@ const th = {
                   key: 0,
                   "onUpdate:modelValue": ee[10] || (ee[10] = (Y) => ue.value = Y),
                   class: "ch-in",
-                  placeholder: w.$t("例如：像朋友聊天，简短，带一点幽默"),
+                  placeholder: S.$t("例如：像朋友聊天，简短，带一点幽默"),
                   maxlength: "200"
                 }, null, 8, Fh)), [
                   [e.vModelText, ue.value]
@@ -10202,7 +10209,7 @@ const th = {
                 e.withDirectives(e.createElementVNode("input", {
                   "onUpdate:modelValue": ee[11] || (ee[11] = (Y) => W.value = Y),
                   class: "ch-in",
-                  placeholder: w.$t("补充要求（可空），例如：提到下周更新"),
+                  placeholder: S.$t("补充要求（可空），例如：提到下周更新"),
                   maxlength: "200"
                 }, null, 8, Uh), [
                   [e.vModelText, W.value]
@@ -10226,7 +10233,7 @@ const th = {
                     /* CLASS */
                   ),
                   e.createTextVNode(
-                    e.toDisplayString(w.$t("AI 起草勾选的（{n} 条）", { n: H.value.length })),
+                    e.toDisplayString(S.$t("AI 起草勾选的（{n} 条）", { n: H.value.length })),
                     1
                     /* TEXT */
                   )
@@ -10235,7 +10242,7 @@ const th = {
                   type: "button",
                   class: "ch-btn",
                   disabled: !!s.value || !o.value.ext?.rules?.rules,
-                  title: o.value.ext?.rules?.rules ? "" : w.$t("还没有启用的规则"),
+                  title: o.value.ext?.rules?.rules ? "" : S.$t("还没有启用的规则"),
                   onClick: ee[13] || (ee[13] = (Y) => se())
                 }, [
                   e.createElementVNode(
@@ -10248,7 +10255,7 @@ const th = {
                     /* CLASS */
                   ),
                   e.createTextVNode(
-                    e.toDisplayString(w.$t("按规则起草")),
+                    e.toDisplayString(S.$t("按规则起草")),
                     1
                     /* TEXT */
                   )
@@ -10256,7 +10263,7 @@ const th = {
                 e.createElementVNode(
                   "span",
                   Oh,
-                  e.toDisplayString(w.$t("只起草，不会发送。")),
+                  e.toDisplayString(S.$t("只起草，不会发送。")),
                   1
                   /* TEXT */
                 )
@@ -10274,7 +10281,7 @@ const th = {
                         "onUpdate:modelValue": ee[14] || (ee[14] = (Se) => K.value = Se),
                         type: "checkbox",
                         value: Y.id,
-                        "aria-label": w.$t("勾选")
+                        "aria-label": S.$t("勾选")
                       }, null, 8, Hh), [
                         [e.vModelCheckbox, K.value]
                       ]),
@@ -10304,7 +10311,7 @@ const th = {
                       Y.replyTo ? (e.openBlock(), e.createElementBlock(
                         "small",
                         Jh,
-                        e.toDisplayString(w.$t("回复 {p0}", { p0: Y.replyTo })),
+                        e.toDisplayString(S.$t("回复 {p0}", { p0: Y.replyTo })),
                         1
                         /* TEXT */
                       )) : e.createCommentVNode("v-if", !0),
@@ -10318,7 +10325,7 @@ const th = {
                       Y.workTitle ? (e.openBlock(), e.createElementBlock(
                         "small",
                         Xh,
-                        e.toDisplayString(w.$t("《{p0}》", { p0: Y.workTitle.slice(0, 30) })),
+                        e.toDisplayString(S.$t("《{p0}》", { p0: Y.workTitle.slice(0, 30) })),
                         1
                         /* TEXT */
                       )) : e.createCommentVNode("v-if", !0),
@@ -10339,7 +10346,7 @@ const th = {
                     ),
                     Y.ruleName ? (e.openBlock(), e.createElementBlock("p", Qh, [
                       e.createTextVNode(
-                        e.toDisplayString(w.$t("规则「{p0}」命中，交给你来写", { p0: Y.ruleName })),
+                        e.toDisplayString(S.$t("规则「{p0}」命中，交给你来写", { p0: Y.ruleName })),
                         1
                         /* TEXT */
                       ),
@@ -10348,7 +10355,7 @@ const th = {
                         { key: 0 },
                         [
                           e.createTextVNode(
-                            e.toDisplayString(w.$t("：{p0}", { p0: Y.draftNote })),
+                            e.toDisplayString(S.$t("：{p0}", { p0: Y.draftNote })),
                             1
                             /* TEXT */
                           )
@@ -10371,7 +10378,7 @@ const th = {
                           /* CACHED */
                         )),
                         e.createTextVNode(
-                          e.toDisplayString(w.$t("自己写并确认")),
+                          e.toDisplayString(S.$t("自己写并确认")),
                           1
                           /* TEXT */
                         )
@@ -10380,7 +10387,7 @@ const th = {
                         type: "button",
                         class: "ch-btn xs ghost",
                         onClick: (Se) => me(Y)
-                      }, e.toDisplayString(w.$t("不回复")), 9, tf)
+                      }, e.toDisplayString(S.$t("不回复")), 9, tf)
                     ])
                   ], 8, Kh))),
                   128
@@ -10390,7 +10397,7 @@ const th = {
               pe.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
                 "p",
                 lf,
-                e.toDisplayString(w.$t("没有待处理的新评论")),
+                e.toDisplayString(S.$t("没有待处理的新评论")),
                 1
                 /* TEXT */
               ))
@@ -10415,7 +10422,7 @@ const th = {
                     onChange: ee[15] || (ee[15] = (Y) => oe(Y.target.checked))
                   }, null, 40, af),
                   e.createTextVNode(
-                    e.toDisplayString(w.$t("全选")),
+                    e.toDisplayString(S.$t("全选")),
                     1
                     /* TEXT */
                   )
@@ -10435,7 +10442,7 @@ const th = {
                     /* CACHED */
                   )),
                   e.createTextVNode(
-                    e.toDisplayString(w.$t("批量确认勾选的（{n} 条）", { n: P.value.length })),
+                    e.toDisplayString(S.$t("批量确认勾选的（{n} 条）", { n: P.value.length })),
                     1
                     /* TEXT */
                   )
@@ -10443,7 +10450,7 @@ const th = {
                 e.createElementVNode(
                   "span",
                   rf,
-                  e.toDisplayString(w.$t("批量确认只确认过了草稿检查的；没过的留着让你逐条看。")),
+                  e.toDisplayString(S.$t("批量确认只确认过了草稿检查的；没过的留着让你逐条看。")),
                   1
                   /* TEXT */
                 )
@@ -10461,7 +10468,7 @@ const th = {
                         "onUpdate:modelValue": ee[17] || (ee[17] = (Se) => P.value = Se),
                         type: "checkbox",
                         value: Y.id,
-                        "aria-label": w.$t("勾选")
+                        "aria-label": S.$t("勾选")
                       }, null, 8, mf), [
                         [e.vModelCheckbox, P.value]
                       ]),
@@ -10491,7 +10498,7 @@ const th = {
                       Y.workTitle ? (e.openBlock(), e.createElementBlock(
                         "small",
                         vf,
-                        e.toDisplayString(w.$t("《{p0}》", { p0: Y.workTitle.slice(0, 30) })),
+                        e.toDisplayString(S.$t("《{p0}》", { p0: Y.workTitle.slice(0, 30) })),
                         1
                         /* TEXT */
                       )) : e.createCommentVNode("v-if", !0),
@@ -10514,8 +10521,8 @@ const th = {
                       "onUpdate:modelValue": (Se) => q[Y.id] = Se,
                       class: "ch-in",
                       rows: "2",
-                      placeholder: w.$t("回复内容"),
-                      "aria-label": w.$t("回复内容")
+                      placeholder: S.$t("回复内容"),
+                      "aria-label": S.$t("回复内容")
                     }, null, 8, ff), [
                       [e.vModelText, q[Y.id]]
                     ]),
@@ -10560,7 +10567,7 @@ const th = {
                           /* CACHED */
                         )),
                         e.createTextVNode(
-                          e.toDisplayString(w.$t("确认这条回复")),
+                          e.toDisplayString(S.$t("确认这条回复")),
                           1
                           /* TEXT */
                         )
@@ -10581,7 +10588,7 @@ const th = {
                           /* CLASS */
                         ),
                         e.createTextVNode(
-                          e.toDisplayString(w.$t("AI 重写")),
+                          e.toDisplayString(S.$t("AI 重写")),
                           1
                           /* TEXT */
                         )
@@ -10590,7 +10597,7 @@ const th = {
                         type: "button",
                         class: "ch-btn xs ghost",
                         onClick: (Se) => me(Y)
-                      }, e.toDisplayString(w.$t("不回复")), 9, Ef)
+                      }, e.toDisplayString(S.$t("不回复")), 9, Ef)
                     ])
                   ], 8, df))),
                   128
@@ -10600,7 +10607,7 @@ const th = {
               B.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
                 "p",
                 $f,
-                e.toDisplayString(w.$t("没有等你确认的草稿")),
+                e.toDisplayString(S.$t("没有等你确认的草稿")),
                 1
                 /* TEXT */
               ))
@@ -10626,7 +10633,7 @@ const th = {
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString(w.$t("工作台不会替你发出任何回复：点「复制并打开」后，回复已在剪贴板，右侧打开那条评论所在页面并描出它；你在平台上粘贴、亲自点发送，再回来点「我已在平台发出」。")),
+                  e.toDisplayString(S.$t("工作台不会替你发出任何回复：点「复制并打开」后，回复已在剪贴板，右侧打开那条评论所在页面并描出它；你在平台上粘贴、亲自点发送，再回来点「我已在平台发出」。")),
                   1
                   /* TEXT */
                 )
@@ -10658,14 +10665,14 @@ const th = {
                       Y.workTitle ? (e.openBlock(), e.createElementBlock(
                         "small",
                         Cf,
-                        e.toDisplayString(w.$t("《{p0}》", { p0: Y.workTitle.slice(0, 30) })),
+                        e.toDisplayString(S.$t("《{p0}》", { p0: Y.workTitle.slice(0, 30) })),
                         1
                         /* TEXT */
                       )) : e.createCommentVNode("v-if", !0),
                       e.createElementVNode(
                         "span",
                         Tf,
-                        e.toDisplayString(w.$t("已确认，待你发出")),
+                        e.toDisplayString(S.$t("已确认，待你发出")),
                         1
                         /* TEXT */
                       )
@@ -10705,7 +10712,7 @@ const th = {
                           /* CACHED */
                         )),
                         e.createTextVNode(
-                          e.toDisplayString(w.$t("复制并打开")),
+                          e.toDisplayString(S.$t("复制并打开")),
                           1
                           /* TEXT */
                         )
@@ -10724,7 +10731,7 @@ const th = {
                           /* CACHED */
                         )),
                         e.createTextVNode(
-                          e.toDisplayString(w.$t("我已在平台发出")),
+                          e.toDisplayString(S.$t("我已在平台发出")),
                           1
                           /* TEXT */
                         )
@@ -10733,7 +10740,7 @@ const th = {
                         type: "button",
                         class: "ch-btn xs ghost",
                         onClick: (Se) => ge(Y)
-                      }, e.toDisplayString(w.$t("改回复")), 9, Af)
+                      }, e.toDisplayString(S.$t("改回复")), 9, Af)
                     ])
                   ], 8, Sf))),
                   128
@@ -10743,7 +10750,7 @@ const th = {
               ie.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
                 "p",
                 Ff,
-                e.toDisplayString(w.$t("没有等你发出的回复")),
+                e.toDisplayString(S.$t("没有等你发出的回复")),
                 1
                 /* TEXT */
               )),
@@ -10754,7 +10761,7 @@ const th = {
                   e.createElementVNode(
                     "h4",
                     Uf,
-                    e.toDisplayString(w.$t("最近发出的")),
+                    e.toDisplayString(S.$t("最近发出的")),
                     1
                     /* TEXT */
                   ),
@@ -10818,19 +10825,19 @@ const th = {
             e.withDirectives(e.createElementVNode("select", {
               "onUpdate:modelValue": ee[18] || (ee[18] = (Y) => de.status = Y),
               class: "ch-in narrow",
-              "aria-label": w.$t("状态")
+              "aria-label": S.$t("状态")
             }, [
               e.createElementVNode(
                 "option",
                 Kf,
-                e.toDisplayString(w.$t("全部状态")),
+                e.toDisplayString(S.$t("全部状态")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
                 qf,
-                e.toDisplayString(w.$t("待处理（新 + 已起草）")),
+                e.toDisplayString(S.$t("待处理（新 + 已起草）")),
                 1
                 /* TEXT */
               ),
@@ -10850,33 +10857,33 @@ const th = {
             e.withDirectives(e.createElementVNode("select", {
               "onUpdate:modelValue": ee[19] || (ee[19] = (Y) => de.level = Y),
               class: "ch-in narrow",
-              "aria-label": w.$t("层级")
+              "aria-label": S.$t("层级")
             }, [
               e.createElementVNode(
                 "option",
                 Jf,
-                e.toDisplayString(w.$t("全部层级")),
+                e.toDisplayString(S.$t("全部层级")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
                 Gf,
-                e.toDisplayString(w.$t("主评")),
+                e.toDisplayString(S.$t("主评")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
                 Xf,
-                e.toDisplayString(w.$t("楼中楼")),
+                e.toDisplayString(S.$t("楼中楼")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
                 Yf,
-                e.toDisplayString(w.$t("未识别")),
+                e.toDisplayString(S.$t("未识别")),
                 1
                 /* TEXT */
               )
@@ -10886,12 +10893,12 @@ const th = {
             e.withDirectives(e.createElementVNode("select", {
               "onUpdate:modelValue": ee[20] || (ee[20] = (Y) => de.region = Y),
               class: "ch-in narrow",
-              "aria-label": w.$t("地区")
+              "aria-label": S.$t("地区")
             }, [
               e.createElementVNode(
                 "option",
                 Zf,
-                e.toDisplayString(w.$t("全部地区")),
+                e.toDisplayString(S.$t("全部地区")),
                 1
                 /* TEXT */
               ),
@@ -10911,12 +10918,12 @@ const th = {
             e.withDirectives(e.createElementVNode("select", {
               "onUpdate:modelValue": ee[21] || (ee[21] = (Y) => de.work = Y),
               class: "ch-in narrow",
-              "aria-label": w.$t("作品")
+              "aria-label": S.$t("作品")
             }, [
               e.createElementVNode(
                 "option",
                 lg,
-                e.toDisplayString(w.$t("全部作品")),
+                e.toDisplayString(S.$t("全部作品")),
                 1
                 /* TEXT */
               ),
@@ -10936,14 +10943,14 @@ const th = {
             e.withDirectives(e.createElementVNode("input", {
               "onUpdate:modelValue": ee[22] || (ee[22] = (Y) => de.q = Y),
               class: "ch-in search",
-              placeholder: w.$t("搜索作者 / 内容 / 回复")
+              placeholder: S.$t("搜索作者 / 内容 / 回复")
             }, null, 8, og), [
               [e.vModelText, de.q]
             ]),
             e.createElementVNode(
               "span",
               ag,
-              e.toDisplayString(w.$t("共 {n} 条", { n: Ue.value.length })),
+              e.toDisplayString(S.$t("共 {n} 条", { n: Ue.value.length })),
               1
               /* TEXT */
             )
@@ -10956,7 +10963,7 @@ const th = {
                 onChange: ee[23] || (ee[23] = (Y) => dl(Y.target.checked))
               }, null, 40, ig),
               e.createTextVNode(
-                e.toDisplayString(w.$t("全选本页")),
+                e.toDisplayString(S.$t("全选本页")),
                 1
                 /* TEXT */
               )
@@ -10976,7 +10983,7 @@ const th = {
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString(w.$t("删除勾选的（{n} 条）", { n: Qe.value.length })),
+                e.toDisplayString(S.$t("删除勾选的（{n} 条）", { n: Qe.value.length })),
                 1
                 /* TEXT */
               )
@@ -10984,33 +10991,33 @@ const th = {
             e.withDirectives(e.createElementVNode("select", {
               "onUpdate:modelValue": ee[25] || (ee[25] = (Y) => Lt.value = Y),
               class: "ch-in narrow",
-              "aria-label": w.$t("按状态清理")
+              "aria-label": S.$t("按状态清理")
             }, [
               e.createElementVNode(
                 "option",
                 ug,
-                e.toDisplayString(w.$t("清理：已发出")),
+                e.toDisplayString(S.$t("清理：已发出")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
                 mg,
-                e.toDisplayString(w.$t("清理：已跳过")),
+                e.toDisplayString(S.$t("清理：已跳过")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
                 pg,
-                e.toDisplayString(w.$t("清理：新评论")),
+                e.toDisplayString(S.$t("清理：新评论")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
                 vg,
-                e.toDisplayString(w.$t("清理：已起草")),
+                e.toDisplayString(S.$t("清理：已起草")),
                 1
                 /* TEXT */
               )
@@ -11030,7 +11037,7 @@ const th = {
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString(w.$t("按状态清理")),
+                e.toDisplayString(S.$t("按状态清理")),
                 1
                 /* TEXT */
               )
@@ -11050,7 +11057,7 @@ const th = {
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString(w.$t("导出 Excel")),
+                e.toDisplayString(S.$t("导出 Excel")),
                 1
                 /* TEXT */
               )
@@ -11062,7 +11069,7 @@ const th = {
                 class: "ch-btn sm ghost",
                 onClick: ee[28] || (ee[28] = (Y) => Z())
               },
-              e.toDisplayString(w.$t("允许删过的评论重新出现")),
+              e.toDisplayString(S.$t("允许删过的评论重新出现")),
               1
               /* TEXT */
             )
@@ -11081,63 +11088,63 @@ const th = {
                   e.createElementVNode(
                     "th",
                     null,
-                    e.toDisplayString(w.$t("平台")),
+                    e.toDisplayString(S.$t("平台")),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "th",
                     null,
-                    e.toDisplayString(w.$t("作者")),
+                    e.toDisplayString(S.$t("作者")),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "th",
                     null,
-                    e.toDisplayString(w.$t("层级")),
+                    e.toDisplayString(S.$t("层级")),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "th",
                     null,
-                    e.toDisplayString(w.$t("地区")),
+                    e.toDisplayString(S.$t("地区")),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "th",
                     null,
-                    e.toDisplayString(w.$t("作品")),
+                    e.toDisplayString(S.$t("作品")),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "th",
                     null,
-                    e.toDisplayString(w.$t("评论内容")),
+                    e.toDisplayString(S.$t("评论内容")),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "th",
                     null,
-                    e.toDisplayString(w.$t("回复")),
+                    e.toDisplayString(S.$t("回复")),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "th",
                     null,
-                    e.toDisplayString(w.$t("状态")),
+                    e.toDisplayString(S.$t("状态")),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "th",
                     null,
-                    e.toDisplayString(w.$t("读取时间")),
+                    e.toDisplayString(S.$t("读取时间")),
                     1
                     /* TEXT */
                   )
@@ -11147,7 +11154,7 @@ const th = {
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(Xe.value, (Y) => (e.openBlock(), e.createElementBlock("tr", {
+                  e.renderList(Ye.value, (Y) => (e.openBlock(), e.createElementBlock("tr", {
                     key: Y.id,
                     "data-comment": Y.id
                   }, [
@@ -11156,7 +11163,7 @@ const th = {
                         "onUpdate:modelValue": ee[29] || (ee[29] = (Se) => Qe.value = Se),
                         type: "checkbox",
                         value: Y.id,
-                        "aria-label": w.$t("勾选")
+                        "aria-label": S.$t("勾选")
                       }, null, 8, kg), [
                         [e.vModelCheckbox, Qe.value]
                       ])
@@ -11239,34 +11246,34 @@ const th = {
             e.createElementVNode("button", {
               type: "button",
               class: "ch-btn xs",
-              disabled: Ge.value === 0,
-              onClick: ee[30] || (ee[30] = (Y) => Ge.value -= 1)
-            }, e.toDisplayString(w.$t("上一页")), 9, Ng),
+              disabled: Xe.value === 0,
+              onClick: ee[30] || (ee[30] = (Y) => Xe.value -= 1)
+            }, e.toDisplayString(S.$t("上一页")), 9, Ng),
             e.createElementVNode(
               "span",
               wg,
-              e.toDisplayString(Ge.value + 1) + " / " + e.toDisplayString(ft.value),
+              e.toDisplayString(Xe.value + 1) + " / " + e.toDisplayString(ft.value),
               1
               /* TEXT */
             ),
             e.createElementVNode("button", {
               type: "button",
               class: "ch-btn xs",
-              disabled: Ge.value + 1 >= ft.value,
-              onClick: ee[31] || (ee[31] = (Y) => Ge.value += 1)
-            }, e.toDisplayString(w.$t("下一页")), 9, Sg)
+              disabled: Xe.value + 1 >= ft.value,
+              onClick: ee[31] || (ee[31] = (Y) => Xe.value += 1)
+            }, e.toDisplayString(S.$t("下一页")), 9, Sg)
           ])) : e.createCommentVNode("v-if", !0),
           Ue.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
             "p",
             Dg,
-            e.toDisplayString(V.value.length ? w.$t("没有符合筛选条件的评论") : w.$t("还没有评论记录：先在「回复流程」里读取")),
+            e.toDisplayString(V.value.length ? S.$t("没有符合筛选条件的评论") : S.$t("还没有评论记录：先在「回复流程」里读取")),
             1
             /* TEXT */
           )),
           e.createElementVNode(
             "p",
             Bg,
-            e.toDisplayString(w.$t("删除只删本机记录，不影响平台上的评论；删过的评论下次读到也不会再加回来（可在上面恢复）。「已确认、待你发出」的回复不会被批量删除。最多保留 600 条，先淘汰最早的已处理记录。")),
+            e.toDisplayString(S.$t("删除只删本机记录，不影响平台上的评论；删过的评论下次读到也不会再加回来（可在上面恢复）。「已确认、待你发出」的回复不会被批量删除。最多保留 600 条，先淘汰最早的已处理记录。")),
             1
             /* TEXT */
           )
@@ -11288,7 +11295,7 @@ const th = {
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString(w.$t("逐作品读取设置")),
+                e.toDisplayString(S.$t("逐作品读取设置")),
                 1
                 /* TEXT */
               )
@@ -11296,7 +11303,7 @@ const th = {
             e.createElementVNode(
               "p",
               Tg,
-              e.toDisplayString(w.$t("每个平台单独设置：读最近几条作品、只读多少天内发布的、每页往下滚几屏、多久自动读一次。自动读取不低于当前风控方案的下限（{n} 小时），夜间休眠时段不读。", { n: _.value })),
+              e.toDisplayString(S.$t("每个平台单独设置：读最近几条作品、只读多少天内发布的、每页往下滚几屏、多久自动读一次。自动读取不低于当前风控方案的下限（{n} 小时），夜间休眠时段不读。", { n: _.value })),
               1
               /* TEXT */
             ),
@@ -11307,49 +11314,49 @@ const th = {
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(w.$t("平台")),
+                      e.toDisplayString(S.$t("平台")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(w.$t("读评论列表页")),
+                      e.toDisplayString(S.$t("读评论列表页")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(w.$t("最近几条作品")),
+                      e.toDisplayString(S.$t("最近几条作品")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(w.$t("只读多少天内的")),
+                      e.toDisplayString(S.$t("只读多少天内的")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(w.$t("每页滚几屏")),
+                      e.toDisplayString(S.$t("每页滚几屏")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(w.$t("自动读取")),
+                      e.toDisplayString(S.$t("自动读取")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(w.$t("可读作品")),
+                      e.toDisplayString(S.$t("可读作品")),
                       1
                       /* TEXT */
                     ),
@@ -11379,7 +11386,7 @@ const th = {
                         N(Y.id) !== "logged_in" ? (e.openBlock(), e.createElementBlock(
                           "small",
                           Ig,
-                          " · " + e.toDisplayString(w.$t("未登录")),
+                          " · " + e.toDisplayString(S.$t("未登录")),
                           1
                           /* TEXT */
                         )) : e.createCommentVNode("v-if", !0)
@@ -11392,7 +11399,7 @@ const th = {
                             e.withDirectives(e.createElementVNode("input", {
                               "onUpdate:modelValue": (Se) => T[Y.id].includeList = Se,
                               type: "checkbox",
-                              "aria-label": w.$t("读评论列表页")
+                              "aria-label": S.$t("读评论列表页")
                             }, null, 8, Lg), [
                               [e.vModelCheckbox, T[Y.id].includeList]
                             ])
@@ -11404,7 +11411,7 @@ const th = {
                               min: "0",
                               max: "20",
                               class: "ch-in tiny",
-                              title: w.$t("0 = 不逐条打开作品页，只读评论列表页"),
+                              title: S.$t("0 = 不逐条打开作品页，只读评论列表页"),
                               "data-test": `ch-cm-recent-${Y.id}`
                             }, null, 8, Ag), [
                               [
@@ -11422,7 +11429,7 @@ const th = {
                               min: "0",
                               max: "90",
                               class: "ch-in tiny",
-                              title: w.$t("0 = 不限")
+                              title: S.$t("0 = 不限")
                             }, null, 8, Fg), [
                               [
                                 e.vModelText,
@@ -11486,7 +11493,7 @@ const th = {
                               class: "ch-btn xs",
                               "data-test": `ch-cm-params-save-${Y.id}`,
                               onClick: (Se) => y(Y.id)
-                            }, e.toDisplayString(w.$t("保存")), 9, zg)
+                            }, e.toDisplayString(S.$t("保存")), 9, zg)
                           ])
                         ],
                         64
@@ -11494,7 +11501,7 @@ const th = {
                       )) : (e.openBlock(), e.createElementBlock(
                         "td",
                         Og,
-                        e.toDisplayString(w.$t("加载中…")),
+                        e.toDisplayString(S.$t("加载中…")),
                         1
                         /* TEXT */
                       ))
@@ -11508,14 +11515,14 @@ const th = {
             e.createElementVNode(
               "p",
               Rg,
-              e.toDisplayString(w.$t("「最近几条作品」填 0 = 不逐条打开作品页，只读评论列表页（这时要勾上「读评论列表页」）。")),
+              e.toDisplayString(S.$t("「最近几条作品」填 0 = 不逐条打开作品页，只读评论列表页（这时要勾上「读评论列表页」）。")),
               1
               /* TEXT */
             ),
             e.createElementVNode(
               "p",
               Kg,
-              e.toDisplayString(w.$t("作品页链接来自「本账号作品」：没有链接的作品读不了评论区，先去那里读一次作品。")),
+              e.toDisplayString(S.$t("作品页链接来自「本账号作品」：没有链接的作品读不了评论区，先去那里读一次作品。")),
               1
               /* TEXT */
             )
@@ -11530,7 +11537,7 @@ const th = {
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString(w.$t("最近的读取")),
+                e.toDisplayString(S.$t("最近的读取")),
                 1
                 /* TEXT */
               )
@@ -11552,14 +11559,14 @@ const th = {
                   e.createElementVNode(
                     "span",
                     Jg,
-                    e.toDisplayString(Y.trigger === "auto" ? w.$t("自动") : w.$t("手动")),
+                    e.toDisplayString(Y.trigger === "auto" ? S.$t("自动") : S.$t("手动")),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "span",
                     Gg,
-                    e.toDisplayString(w.$t("读了 {p0} 页，新增 {p1} 条，丢弃 {p2} 条对不上原文的", { p0: Y.pages, p1: Y.added, p2: Y.dropped })),
+                    e.toDisplayString(S.$t("读了 {p0} 页，新增 {p1} 条，丢弃 {p2} 条对不上原文的", { p0: Y.pages, p1: Y.added, p2: Y.dropped })),
                     1
                     /* TEXT */
                   ),
@@ -11585,7 +11592,7 @@ const th = {
             p.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
               "p",
               Yg,
-              e.toDisplayString(w.$t("还没有读取记录")),
+              e.toDisplayString(S.$t("还没有读取记录")),
               1
               /* TEXT */
             ))
@@ -11696,7 +11703,7 @@ const th = {
           _.fail("dm-open", oe);
         }
     }
-    async function S() {
+    async function w() {
       if (m.value) {
         f.value = !0, _.start("dm-page");
         try {
@@ -12054,7 +12061,7 @@ const th = {
               hint: T[1].hint,
               runtime: e.unref(k)["dm-page"],
               "is-current": e.unref(g) === "dm-page",
-              retry: m.value ? S : void 0,
+              retry: m.value ? w : void 0,
               "retry-label": oe.$t("重新核对当前页")
             }, {
               default: e.withCtx(() => [
@@ -12064,7 +12071,7 @@ const th = {
                     class: "ch-btn pri",
                     disabled: !m.value || f.value,
                     "data-test": "dm-check",
-                    onClick: S
+                    onClick: w
                   }, [
                     e.createElementVNode(
                       "i",
@@ -13220,7 +13227,7 @@ const th = {
       const P = k(B);
       r.value = r.value || B;
       try {
-        const ke = await n.runTask({ type: "dm.read", title: l.t("读取私信：{p0}", { p0: Be(o.value, B) }), platform: P, ...Ye(P, B), estimateSec: 30, page: "dm" }, async (oe) => (oe.stage(l.t("读取私信收件箱")), Yo(o.value, P, "manual", q, B)));
+        const ke = await n.runTask({ type: "dm.read", title: l.t("读取私信：{p0}", { p0: Be(o.value, B) }), platform: P, ...Je(P, B), estimateSec: 30, page: "dm" }, async (oe) => (oe.stage(l.t("读取私信收件箱")), Yo(o.value, P, "manual", q, B)));
         return it(ke) ? (c(ke.message, !0), !1) : (c(l.t("{p0}：{p1} 个会话，{p2} 条未读（丢弃 {p3} 个对不上原文的）", { p0: Be(o.value, B), p1: ke.conversations, p2: ke.unread, p3: ke.dropped })), !0);
       } catch (ke) {
         return c(ke instanceof Ie ? l.t("已取消") : G(ke), !0), !1;
@@ -13260,7 +13267,7 @@ const th = {
       const B = y.value.trim().toLowerCase();
       return m.value.conversations.filter((q) => xe(a.value, q.platform)).filter((q) => !f.value || q.unread > 0 && F(q)).filter((q) => !B || q.name.toLowerCase().includes(B) || (q.lastMessage || "").toLowerCase().includes(B));
     }), U = e.computed(() => m.value.conversations.filter((B) => xe(a.value, B.platform) && !F(B)).map((B) => B.id));
-    async function S() {
+    async function w() {
       if (await n.confirm(l.t("清掉 {n} 个不在最近一次收件箱里的会话记录？只删本机记录。", { n: U.value.length })))
         try {
           await J("dm.remove", { ids: U.value }), await N();
@@ -13302,7 +13309,7 @@ const th = {
       if (!r.value) {
         r.value = `t:${B.id}`;
         try {
-          const q = await n.runTask({ type: "dm.read", title: l.t("读取会话：{p0}", { p0: B.name.slice(0, 20) }), platform: B.platform, ...Ye(B.platform, B.accountId), estimateSec: 30, page: "dm" }, async (P) => (P.stage(l.t("读取会话消息")), eh(o.value, B)));
+          const q = await n.runTask({ type: "dm.read", title: l.t("读取会话：{p0}", { p0: B.name.slice(0, 20) }), platform: B.platform, ...Je(B.platform, B.accountId), estimateSec: 30, page: "dm" }, async (P) => (P.stage(l.t("读取会话消息")), eh(o.value, B)));
           it(q) ? c(q.message, !0) : c(l.t("读到 {n} 条消息", { n: q.messages?.length || 0 }));
         } catch (q) {
           c(G(q), !0);
@@ -13774,7 +13781,7 @@ const th = {
                   type: "button",
                   class: "ch-btn xs ghost",
                   disabled: !U.value.length,
-                  onClick: q[4] || (q[4] = (P) => S())
+                  onClick: q[4] || (q[4] = (P) => w())
                 }, e.toDisplayString(B.$t("清掉不在最近一次收件箱里的会话（{n}）", { n: U.value.length })), 9, c1)
               ])
             ]),
@@ -14522,7 +14529,7 @@ const ob = [
     e.watch([s, u, c, a], () => {
       m.value = 0;
     });
-    const S = e.computed(() => [
+    const w = e.computed(() => [
       { id: "list", label: l.t("作品墙"), n: p.value.length },
       { id: "health", label: l.t("作品健康"), n: d.value.length },
       { id: "trend", label: l.t("粉丝与数据趋势") },
@@ -14530,7 +14537,7 @@ const ob = [
       { id: "insights", label: l.t("平台专属数据"), n: me.value.length }
     ]), $ = e.computed(() => wl(o.value, a.value).map((L) => ({ def: _(L.platform), accountId: L.id || L.platform })).filter((L) => !!L.def));
     async function E(L, ne = L.id) {
-      const X = Ye(L.id, ne);
+      const X = Je(L.id, ne);
       return n.runTask({ type: "works.read", title: l.t("读本账号作品：{p0}", { p0: Be(o.value, ne) }), platform: L.id, ...X, estimateSec: 40, page: "works" }, async (ge) => {
         const we = await J("read.begin", { platform: L.id, kind: "works", ...X }), _e = we.browser === "external" ? 1 : Math.max(1, Math.min(8, o.value.settings.worksScreens || 3)), Pe = `b${Date.now().toString(36)}`, Ke = il(L, "works");
         let ae = 0, ve = 0, de = "";
@@ -14580,7 +14587,7 @@ const ob = [
     async function re(L, ne, X, ge) {
       if (V.value) return;
       V.value = ne;
-      const we = Ye(L, ge);
+      const we = Je(L, ge);
       try {
         const _e = await n.runTask({ type: "download", title: l.t("保存本账号作品"), platform: L, ...we, estimateSec: 30, page: "works" }, async (Pe) => {
           Pe.stage(l.t("打开作品页"));
@@ -14760,7 +14767,7 @@ const ob = [
         (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           null,
-          e.renderList(S.value, (X) => (e.openBlock(), e.createElementBlock("button", {
+          e.renderList(w.value, (X) => (e.openBlock(), e.createElementBlock("button", {
             key: X.id,
             type: "button",
             role: "tab",
@@ -16232,7 +16239,7 @@ const HV = ["aria-label"], WV = { class: "chl-modal" }, JV = { class: "chl-head"
     function U(I) {
       return I === "images" ? l.t("图集") : I === "text" ? l.t("图文") : l.t("视频");
     }
-    function S(I) {
+    function w(I) {
       return h.value.has(I.id);
     }
     function $(I) {
@@ -16755,7 +16762,7 @@ const HV = ["aria-label"], WV = { class: "chl-modal" }, JV = { class: "chl-head"
                   1
                   /* TEXT */
                 ),
-                S(B) ? (e.openBlock(), e.createElementBlock(
+                w(B) ? (e.openBlock(), e.createElementBlock(
                   "span",
                   YE,
                   e.toDisplayString(I.$t("已提文案")),
@@ -16969,7 +16976,7 @@ const HV = ["aria-label"], WV = { class: "chl-modal" }, JV = { class: "chl-head"
                     class: "ri-checkbox-circle-fill chl-ok",
                     title: I.$t("已在本机")
                   }, null, 8, v$)) : (e.openBlock(), e.createElementBlock("span", h$, "—")),
-                  S(B) ? (e.openBlock(), e.createElementBlock(
+                  w(B) ? (e.openBlock(), e.createElementBlock(
                     "span",
                     f$,
                     e.toDisplayString(I.$t("文案")),
@@ -17059,7 +17066,7 @@ const HV = ["aria-label"], WV = { class: "chl-modal" }, JV = { class: "chl-head"
                 1
                 /* TEXT */
               ),
-              S(p.value) ? (e.openBlock(), e.createElementBlock(
+              w(p.value) ? (e.openBlock(), e.createElementBlock(
                 "span",
                 S$,
                 e.toDisplayString(I.$t("已提文案")),
@@ -18013,7 +18020,7 @@ const q$ = {
   setup(t, { expose: n, emit: o }) {
     const a = t, i = o, r = e.ref("local"), s = e.ref(!1), u = e.ref(!1), c = e.ref(""), m = e.ref([]), N = e.ref([]), V = e.ref(!1), v = e.ref(""), h = e.ref(""), T = e.computed(() => m.value.filter((U) => xe(a.scope, U.platform))), _ = e.computed(() => N.value.filter((U) => xe(a.scope, U.platform))), k = e.computed(() => {
       const U = a.boot;
-      return U ? ["twitter", "facebook"].filter((S) => xe(a.scope, S)).flatMap((S) => U.works?.[S]?.items || []).filter((S) => typeof S.title == "string" && S.title.trim().length >= 4).slice(0, 200) : [];
+      return U ? ["twitter", "facebook"].filter((w) => xe(a.scope, w)).flatMap((w) => U.works?.[w]?.items || []).filter((w) => typeof w.title == "string" && w.title.trim().length >= 4).slice(0, 200) : [];
     }), g = e.computed(() => [
       { id: "local", icon: "ri-hard-drive-2-line", label: l.t("本地文件") },
       { id: "downloads", icon: "ri-download-2-line", label: l.t("下载记录"), count: T.value.length },
@@ -18028,7 +18035,7 @@ const q$ = {
       return U === "images" || U === "image" ? "ri-image-2-line" : U === "text" ? "ri-file-text-line" : U === "audio" ? "ri-music-2-line" : "ri-film-line";
     }
     function d(U) {
-      return a.modelValue.some((S) => S.key === U);
+      return a.modelValue.some((w) => w.key === U);
     }
     function y(U) {
       if (!d(U.key)) {
@@ -18040,17 +18047,17 @@ const q$ = {
       }
     }
     function f(U) {
-      i("update:modelValue", a.modelValue.filter((S) => S.key !== U));
+      i("update:modelValue", a.modelValue.filter((w) => w.key !== U));
     }
     async function x() {
       s.value = !0, c.value = "";
       try {
-        const U = await Fe.pick(), S = [...a.modelValue];
+        const U = await Fe.pick(), w = [...a.modelValue];
         for (const $ of U.files) {
           const E = `f:${$.path}`;
-          S.some((M) => M.key === E) || S.length >= 50 || S.push({ key: E, label: $.name, kind: $.kind, src: { mediaPath: $.path } });
+          w.some((M) => M.key === E) || w.length >= 50 || w.push({ key: E, label: $.name, kind: $.kind, src: { mediaPath: $.path } });
         }
-        i("update:modelValue", S), U.skipped && (c.value = l.t("{n} 个文件不支持或读不到，已跳过", { n: U.skipped }));
+        i("update:modelValue", w), U.skipped && (c.value = l.t("{n} 个文件不支持或读不到，已跳过", { n: U.skipped }));
       } catch (U) {
         c.value = G(U);
       } finally {
@@ -18060,8 +18067,8 @@ const q$ = {
     function F() {
       const U = h.value.trim();
       if (!U) return;
-      const S = `t:${Date.now()}`;
-      y({ key: S, label: v.value.trim() || U.slice(0, 30), kind: "text", src: { text: U, title: v.value.trim() } }), h.value = "", v.value = "";
+      const w = `t:${Date.now()}`;
+      y({ key: w, label: v.value.trim() || U.slice(0, 30), kind: "text", src: { text: U, title: v.value.trim() } }), h.value = "", v.value = "";
     }
     async function C() {
       u.value = !0;
@@ -18076,7 +18083,7 @@ const q$ = {
     }
     return e.onMounted(() => {
       C();
-    }), n({ reload: C }), (U, S) => (e.openBlock(), e.createElementBlock("div", yN, [
+    }), n({ reload: C }), (U, w) => (e.openBlock(), e.createElementBlock("div", yN, [
       e.createElementVNode("div", {
         class: "ch-seg wrap",
         "aria-label": U.$t("素材来源")
@@ -18127,7 +18134,7 @@ const q$ = {
       e.createCommentVNode(" 本地文件 "),
       r.value === "local" ? (e.openBlock(), e.createElementBlock("div", $N, [
         e.createElementVNode("div", NN, [
-          S[3] || (S[3] = e.createElementVNode(
+          w[3] || (w[3] = e.createElementVNode(
             "i",
             { class: "ri-folder-open-line" },
             null,
@@ -18253,7 +18260,7 @@ const q$ = {
                           1
                           /* TEXT */
                         )) : e.createCommentVNode("v-if", !0),
-                        S[4] || (S[4] = e.createTextVNode()),
+                        w[4] || (w[4] = e.createTextVNode()),
                         e.createElementVNode(
                           "span",
                           ON,
@@ -18372,7 +18379,7 @@ const q$ = {
               e.withDirectives(e.createElementVNode(
                 "input",
                 {
-                  "onUpdate:modelValue": S[0] || (S[0] = ($) => v.value = $),
+                  "onUpdate:modelValue": w[0] || (w[0] = ($) => v.value = $),
                   class: "ch-in",
                   maxlength: "200"
                 },
@@ -18394,7 +18401,7 @@ const q$ = {
               e.withDirectives(e.createElementVNode(
                 "textarea",
                 {
-                  "onUpdate:modelValue": S[1] || (S[1] = ($) => h.value = $),
+                  "onUpdate:modelValue": w[1] || (w[1] = ($) => h.value = $),
                   class: "ch-in",
                   rows: "6",
                   maxlength: "20000",
@@ -18414,7 +18421,7 @@ const q$ = {
                 disabled: !h.value.trim(),
                 onClick: F
               }, [
-                S[5] || (S[5] = e.createElementVNode(
+                w[5] || (w[5] = e.createElementVNode(
                   "i",
                   { class: "ri-add-line" },
                   null,
@@ -18450,7 +18457,7 @@ const q$ = {
             1
             /* TEXT */
           ),
-          S[6] || (S[6] = e.createElementVNode(
+          w[6] || (w[6] = e.createElementVNode(
             "span",
             { class: "grow" },
             null,
@@ -18463,7 +18470,7 @@ const q$ = {
               key: 0,
               type: "button",
               class: "ch-btn xs ghost",
-              onClick: S[2] || (S[2] = ($) => i("update:modelValue", []))
+              onClick: w[2] || (w[2] = ($) => i("update:modelValue", []))
             },
             e.toDisplayString(U.$t("清空")),
             1
@@ -18496,7 +18503,7 @@ const q$ = {
                 class: "trp-x",
                 "aria-label": U.$t("移除"),
                 onClick: (E) => f($.key)
-              }, [...S[7] || (S[7] = [
+              }, [...w[7] || (w[7] = [
                 e.createElementVNode(
                   "i",
                   { class: "ri-close-line" },
@@ -18568,17 +18575,17 @@ const q$ = {
   setup(t, { expose: n, emit: o }) {
     const a = t, i = o, r = e.ref(""), s = e.ref(""), u = e.ref([]), c = e.ref(!1), m = e.ref(""), N = e.ref(-1), V = e.ref(0), v = e.ref(!1), h = e.ref(null);
     function T() {
-      r.value = a.item.title, s.value = a.item.polished || "", u.value = (a.item.raw?.segments || []).map((S) => ({ ...S })), c.value = !1;
+      r.value = a.item.title, s.value = a.item.polished || "", u.value = (a.item.raw?.segments || []).map((w) => ({ ...w })), c.value = !1;
     }
     e.watch(() => [a.item.id, a.item.updatedAt], () => {
       T(), v.value = !1, V.value = 0;
     }, { immediate: !0 });
     const _ = e.computed(() => !!a.item.raw?.timed), k = e.computed(() => (a.item.kind === "video" || a.item.kind === "audio") && !!g.value && !v.value), g = e.computed(() => rt(a.item.mediaPath)), p = e.computed(() => rt(a.item.images?.[V.value] || a.item.mediaPath)), b = e.computed(() => {
       if (r.value !== a.item.title || s.value !== (a.item.polished || "")) return !0;
-      const S = a.item.raw?.segments || [];
-      return u.value.length !== S.length || u.value.some(($, E) => $.text !== S[E]?.text);
+      const w = a.item.raw?.segments || [];
+      return u.value.length !== w.length || u.value.some(($, E) => $.text !== w[E]?.text);
     });
-    e.watch(b, (S) => i("dirty", S), { immediate: !0 });
+    e.watch(b, (w) => i("dirty", w), { immediate: !0 });
     const d = e.computed(() => {
       switch (a.item.polishedBy) {
         case "ai":
@@ -18591,8 +18598,8 @@ const q$ = {
           return "";
       }
     });
-    function y(S) {
-      switch (S) {
+    function y(w) {
+      switch (w) {
         case "subtitle":
           return l.t("字幕直读");
         case "asr":
@@ -18605,40 +18612,40 @@ const q$ = {
           return "—";
       }
     }
-    function f(S) {
-      const $ = Math.max(0, Math.floor(S || 0)), E = Math.floor($ / 3600), M = Math.floor($ / 60) % 60, O = String($ % 60).padStart(2, "0");
+    function f(w) {
+      const $ = Math.max(0, Math.floor(w || 0)), E = Math.floor($ / 3600), M = Math.floor($ / 60) % 60, O = String($ % 60).padStart(2, "0");
       return E ? `${E}:${String(M).padStart(2, "0")}:${O}` : `${M}:${O}`;
     }
-    function x(S) {
+    function x(w) {
       const $ = h.value;
       if ($)
         try {
-          $.currentTime = Math.max(0, S), $.play().catch(() => {
+          $.currentTime = Math.max(0, w), $.play().catch(() => {
           });
         } catch {
         }
     }
     function F() {
-      const S = h.value?.currentTime ?? 0, $ = u.value;
+      const w = h.value?.currentTime ?? 0, $ = u.value;
       let E = -1;
-      for (let M = 0; M < $.length && $[M].start <= S + 0.05; M += 1)
+      for (let M = 0; M < $.length && $[M].start <= w + 0.05; M += 1)
         E = M;
       N.value = E;
     }
     function C() {
-      s.value = u.value.map((S) => S.text).join(`
+      s.value = u.value.map((w) => w.text).join(`
 `);
     }
     function U() {
-      i("save", { title: r.value, polished: s.value, segments: u.value.map((S) => ({ ...S })) });
+      i("save", { title: r.value, polished: s.value, segments: u.value.map((w) => ({ ...w })) });
     }
-    return n({ dirty: b, resetForm: T }), (S, $) => (e.openBlock(), e.createElementBlock("div", pw, [
+    return n({ dirty: b, resetForm: T }), (w, $) => (e.openBlock(), e.createElementBlock("div", pw, [
       e.createElementVNode("div", vw, [
         e.withDirectives(e.createElementVNode("input", {
           "onUpdate:modelValue": $[0] || ($[0] = (E) => r.value = E),
           class: "ch-in tre-title",
           maxlength: "200",
-          "aria-label": S.$t("标题"),
+          "aria-label": w.$t("标题"),
           "data-test": "tr-title"
         }, null, 8, hw), [
           [e.vModelText, r.value]
@@ -18674,7 +18681,7 @@ const q$ = {
         t.item.raw?.reusedFrom ? (e.openBlock(), e.createElementBlock(
           "span",
           bw,
-          e.toDisplayString(S.$t("复用了同一文件之前的结果")),
+          e.toDisplayString(w.$t("复用了同一文件之前的结果")),
           1
           /* TEXT */
         )) : e.createCommentVNode("v-if", !0)
@@ -18748,7 +18755,7 @@ const q$ = {
             v.value ? (e.openBlock(), e.createElementBlock(
               "p",
               Tw,
-              e.toDisplayString(S.$t("这个格式不能在页面里预览（不影响文案）")),
+              e.toDisplayString(w.$t("这个格式不能在页面里预览（不影响文案）")),
               1
               /* TEXT */
             )) : e.createCommentVNode("v-if", !0)
@@ -18757,14 +18764,14 @@ const q$ = {
             e.createElementVNode(
               "strong",
               null,
-              e.toDisplayString(t.item.method === "ocr" ? S.$t("画面文字") : S.$t("逐字稿")),
+              e.toDisplayString(t.item.method === "ocr" ? w.$t("画面文字") : w.$t("逐字稿")),
               1
               /* TEXT */
             ),
             e.createElementVNode(
               "small",
               xw,
-              e.toDisplayString(S.$t("{n} 段", { n: u.value.length })),
+              e.toDisplayString(w.$t("{n} 段", { n: u.value.length })),
               1
               /* TEXT */
             ),
@@ -18792,7 +18799,7 @@ const q$ = {
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString(c.value ? S.$t("完成编辑") : S.$t("改逐字稿")),
+                  e.toDisplayString(c.value ? w.$t("完成编辑") : w.$t("改逐字稿")),
                   1
                   /* TEXT */
                 )
@@ -18804,7 +18811,7 @@ const q$ = {
           _.value && k.value ? (e.openBlock(), e.createElementBlock(
             "p",
             Mw,
-            e.toDisplayString(S.$t("点时间跳到视频那一处播放")),
+            e.toDisplayString(w.$t("点时间跳到视频那一处播放")),
             1
             /* TEXT */
           )) : e.createCommentVNode("v-if", !0),
@@ -18856,7 +18863,7 @@ const q$ = {
             e.createElementVNode(
               "strong",
               null,
-              e.toDisplayString(S.$t("精校文案")),
+              e.toDisplayString(w.$t("精校文案")),
               1
               /* TEXT */
             ),
@@ -18877,7 +18884,7 @@ const q$ = {
             e.createElementVNode(
               "small",
               zw,
-              e.toDisplayString(S.$t("{n} 字", { n: s.value.replace(/\s+/g, "").length })),
+              e.toDisplayString(w.$t("{n} 字", { n: s.value.replace(/\s+/g, "").length })),
               1
               /* TEXT */
             )
@@ -18887,7 +18894,7 @@ const q$ = {
             class: "ch-in tre-polished",
             rows: "16",
             "data-test": "tr-polished",
-            placeholder: S.$t("还没有精校稿：可以点「重新精校」，或直接在这里写")
+            placeholder: w.$t("还没有精校稿：可以点「重新精校」，或直接在这里写")
           }, null, 8, Ow), [
             [e.vModelText, s.value]
           ]),
@@ -18896,7 +18903,7 @@ const q$ = {
               "onUpdate:modelValue": $[5] || ($[5] = (E) => m.value = E),
               class: "ch-in grow",
               maxlength: "300",
-              placeholder: S.$t("精校补充要求（可不填，如：保留口头禅）")
+              placeholder: w.$t("精校补充要求（可不填，如：保留口头禅）")
             }, null, 8, Kw), [
               [e.vModelText, m.value]
             ]),
@@ -18917,7 +18924,7 @@ const q$ = {
                 /* CLASS */
               ),
               e.createTextVNode(
-                e.toDisplayString(S.$t("重新精校")),
+                e.toDisplayString(w.$t("重新精校")),
                 1
                 /* TEXT */
               )
@@ -18927,7 +18934,7 @@ const q$ = {
               class: "ch-btn sm ghost",
               disabled: t.busy,
               onClick: C
-            }, e.toDisplayString(S.$t("用逐字稿覆盖")), 9, Hw)
+            }, e.toDisplayString(w.$t("用逐字稿覆盖")), 9, Hw)
           ]),
           e.createElementVNode("div", Ww, [
             e.createElementVNode("button", {
@@ -18945,7 +18952,7 @@ const q$ = {
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString(S.$t("保存修改")),
+                e.toDisplayString(w.$t("保存修改")),
                 1
                 /* TEXT */
               )
@@ -18956,11 +18963,11 @@ const q$ = {
               class: "ch-btn sm ghost",
               disabled: t.busy,
               onClick: T
-            }, e.toDisplayString(S.$t("放弃修改")), 9, Gw)) : e.createCommentVNode("v-if", !0),
+            }, e.toDisplayString(w.$t("放弃修改")), 9, Gw)) : e.createCommentVNode("v-if", !0),
             b.value ? (e.openBlock(), e.createElementBlock(
               "small",
               Xw,
-              e.toDisplayString(S.$t("有没保存的修改")),
+              e.toDisplayString(w.$t("有没保存的修改")),
               1
               /* TEXT */
             )) : e.createCommentVNode("v-if", !0)
@@ -19560,9 +19567,9 @@ const Zw = {
       { id: "srt", label: l.t("SRT 字幕"), icon: "ri-closed-captioning-line" },
       { id: "md", label: "Markdown", icon: "ri-markdown-line" },
       { id: "json", label: "JSON", icon: "ri-braces-line" }
-    ]), U = e.computed(() => i.value.filter((ae) => xe(n.platform.value, ae.platform))), S = e.computed(() => U.value.filter((ae) => ae.status === "done")), $ = e.computed(() => y.value.filter((ae) => S.value.some((ve) => ve.id === ae))), E = e.computed(() => ({
+    ]), U = e.computed(() => i.value.filter((ae) => xe(n.platform.value, ae.platform))), w = e.computed(() => U.value.filter((ae) => ae.status === "done")), $ = e.computed(() => y.value.filter((ae) => w.value.some((ve) => ve.id === ae))), E = e.computed(() => ({
       active: U.value.filter(We).length,
-      done: S.value.length,
+      done: w.value.length,
       failed: U.value.filter((ae) => ae.status === "failed").length
     })), M = e.computed(() => {
       const ae = x.value.trim().toLowerCase();
@@ -19645,8 +19652,8 @@ const Zw = {
           for (const Me of ve) {
             const Ue = i.value.find((ft) => ft.id === Me.id);
             Ue && We(Ue) && !We(Me) && (de = !0);
-            const Ge = i.value.findIndex((ft) => ft.id === Me.id);
-            Ge >= 0 && i.value.splice(Ge, 1, Me);
+            const Xe = i.value.findIndex((ft) => ft.id === Me.id);
+            Xe >= 0 && i.value.splice(Xe, 1, Me);
           }
           const Ne = ae.filter((Me) => !ve.some((Ue) => Ue.id === Me));
           Ne.length && (i.value = i.value.filter((Me) => !Ne.includes(Me.id))), de && await ce();
@@ -19857,7 +19864,7 @@ const Zw = {
     async function Pe() {
       p.value = !0;
       try {
-        const ae = $.value.length ? $.value : S.value.map((de) => de.id), ve = await n.runTask({ type: "export", title: l.t("导出文案总表"), estimateSec: 5, page: "transcripts" }, async () => Fe.exportXlsx(ae));
+        const ae = $.value.length ? $.value : w.value.map((de) => de.id), ve = await n.runTask({ type: "export", title: l.t("导出文案总表"), estimateSec: 5, page: "transcripts" }, async () => Fe.exportXlsx(ae));
         ve.file && n.toast("success", l.t("已导出 {n} 条：{p0}", { n: ve.rows, p0: ve.file }));
       } catch (ae) {
         n.toast("error", G(ae));
@@ -19909,7 +19916,7 @@ const Zw = {
         e.createElementVNode("button", {
           type: "button",
           class: "ch-btn sm",
-          disabled: !S.value.length || p.value,
+          disabled: !w.value.length || p.value,
           "data-test": "tr-export-xlsx",
           onClick: Pe
         }, [
@@ -20549,7 +20556,7 @@ const Zw = {
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(S.value, (de) => (e.openBlock(), e.createElementBlock("option", {
+                    e.renderList(w.value, (de) => (e.openBlock(), e.createElementBlock("option", {
                       key: de.id,
                       value: de.id
                     }, e.toDisplayString(de.title || de.id) + " · " + e.toDisplayString(e.unref($e)(de.updatedAt)), 9, H0))),
@@ -20588,7 +20595,7 @@ const Zw = {
             )) : (e.openBlock(), e.createElementBlock(
               "p",
               W0,
-              e.toDisplayString(S.value.length ? ae.$t("从上面选一条，或在第 2 步的记录里点「整理」") : ae.$t("还没有提取完成的文案")),
+              e.toDisplayString(w.value.length ? ae.$t("从上面选一条，或在第 2 步的记录里点「整理」") : ae.$t("还没有提取完成的文案")),
               1
               /* TEXT */
             ))
@@ -20753,7 +20760,7 @@ const Zw = {
 function Ee(t, n) {
   return J(`remix.${t}`, n);
 }
-function Je(t) {
+function Ge(t) {
   const n = String(t || "");
   return n ? `totalclaw-media://local/${encodeURIComponent(n)}` : "";
 }
@@ -21184,7 +21191,7 @@ ${d.body}`).join(`
               e.createElementVNode("div", $D, [
                 f.image ? (e.openBlock(), e.createElementBlock("img", {
                   key: 0,
-                  src: e.unref(Je)(f.image),
+                  src: e.unref(Ge)(f.image),
                   alt: ""
                 }, null, 8, ND)) : f.frame ? (e.openBlock(), e.createElementBlock(
                   "small",
@@ -21248,7 +21255,7 @@ ${d.body}`).join(`
               null,
               e.renderList(T.value, (f) => (e.openBlock(), e.createElementBlock("img", {
                 key: f,
-                src: e.unref(Je)(f),
+                src: e.unref(Ge)(f),
                 alt: ""
               }, null, 8, TD))),
               128
@@ -21758,7 +21765,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
       const { entries: A } = xn(a.project);
       if (!A.length) return null;
       const pe = A.find((j) => a.time >= j.start && a.time < j.start + j.dur) || A[A.length - 1], R = pe.shot, H = R.visual || R.src, Q = R.visual ? R.visualKind || "video" : R.kind, ce = Math.max(0, a.time - pe.start) * (R.visual ? 1 : R.speed), te = (R.visual ? R.visualIn || 0 : R.in) + ce;
-      return { file: H, kind: Q, at: te, url: Je(H), playable: ol(H), fit: R.fit, zoom: R.zoom, fx: R.focusX, fy: R.focusY, color: R.color };
+      return { file: H, kind: Q, at: te, url: Ge(H), playable: ol(H), fit: R.fit, zoom: R.zoom, fx: R.focusX, fy: R.focusY, color: R.color };
     }), y = e.computed(() => {
       switch (d.value?.color) {
         case "vivid":
@@ -21818,24 +21825,24 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
     function U(A, pe) {
       return { left: C(A), top: C(pe) };
     }
-    let S = null;
+    let w = null;
     function $(A) {
       const pe = a.project;
       return A === "title" ? pe.title : A === "subs" ? pe.subtitles.style : pe.layers.find((R) => R.id === A) || null;
     }
     function E(A, pe) {
       const R = $(pe);
-      !R || A.button !== 0 || (N.value = pe, S = { key: pe, sx: A.clientX, sy: A.clientY, ox: R.x, oy: R.y }, A.currentTarget.setPointerCapture?.(A.pointerId));
+      !R || A.button !== 0 || (N.value = pe, w = { key: pe, sx: A.clientX, sy: A.clientY, ox: R.x, oy: R.y }, A.currentTarget.setPointerCapture?.(A.pointerId));
     }
     function M(A) {
-      if (!S || !r.value) return;
-      const pe = r.value.getBoundingClientRect(), R = $(S.key);
+      if (!w || !r.value) return;
+      const pe = r.value.getBoundingClientRect(), R = $(w.key);
       if (!R) return;
-      const H = ao(Math.max(0.02, Math.min(0.98, S.ox + (A.clientX - S.sx) / pe.width))), Q = ao(Math.max(0.02, Math.min(0.98, S.oy + (A.clientY - S.sy) / pe.height)));
+      const H = ao(Math.max(0.02, Math.min(0.98, w.ox + (A.clientX - w.sx) / pe.width))), Q = ao(Math.max(0.02, Math.min(0.98, w.oy + (A.clientY - w.sy) / pe.height)));
       R.x = Math.round(H.v * 1e4) / 1e4, R.y = Math.round(Q.v * 1e4) / 1e4, V.value = H.snapped, v.value = Q.snapped;
     }
     function O() {
-      S && i("changed"), S = null, V.value = !1, v.value = !1;
+      w && i("changed"), w = null, V.value = !1, v.value = !1;
     }
     function ye(A, pe) {
       const R = a.project;
@@ -22080,7 +22087,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
               }, [
                 R.image ? (e.openBlock(), e.createElementBlock("img", {
                   key: 0,
-                  src: e.unref(Je)(R.image),
+                  src: e.unref(Ge)(R.image),
                   alt: "",
                   style: e.normalizeStyle({ height: R.kind === "image" ? "auto" : F(e.unref(oo)("badge", T.value.w, T.value.h, R.scale) * 1.8), width: R.kind === "image" ? F(e.unref(cB)(T.value.w, R.scale)) : "auto" })
                 }, null, 12, kB)) : e.createCommentVNode("v-if", !0),
@@ -22289,10 +22296,10 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
           i.toast("error", G(re));
         }
     }
-    const U = e.ref(""), S = e.ref(""), $ = e.ref(""), E = e.ref("https://api.minimax.chat");
+    const U = e.ref(""), w = e.ref(""), $ = e.ref(""), E = e.ref("https://api.minimax.chat");
     async function M(O) {
       try {
-        await Ee("voice.setKey", O === "elevenlabs" ? { provider: O, key: U.value } : { provider: O, key: S.value, groupId: $.value, base: E.value }), O === "elevenlabs" ? U.value = "" : S.value = "", i.toast("success", l.t("密钥已加密保存在本机")), a("reload");
+        await Ee("voice.setKey", O === "elevenlabs" ? { provider: O, key: U.value } : { provider: O, key: w.value, groupId: $.value, base: E.value }), O === "elevenlabs" ? U.value = "" : w.value = "", i.toast("success", l.t("密钥已加密保存在本机")), a("reload");
       } catch (ye) {
         i.toast("error", G(ye));
       }
@@ -22659,13 +22666,13 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
               )
             ]),
             e.withDirectives(e.createElementVNode("input", {
-              "onUpdate:modelValue": ye[4] || (ye[4] = (re) => S.value = re),
+              "onUpdate:modelValue": ye[4] || (ye[4] = (re) => w.value = re),
               class: "ch-in",
               type: "password",
               autocomplete: "off",
               disabled: !t.listing.keys.canSeal
             }, null, 8, s2), [
-              [e.vModelText, S.value]
+              [e.vModelText, w.value]
             ])
           ]),
           e.createElementVNode("label", r2, [
@@ -22725,7 +22732,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
           e.createElementVNode("button", {
             type: "button",
             class: "ch-btn sm",
-            disabled: !t.listing.keys.canSeal || !S.value.trim(),
+            disabled: !t.listing.keys.canSeal || !w.value.trim(),
             onClick: ye[7] || (ye[7] = (re) => M("minimax"))
           }, e.toDisplayString(O.$t("保存")), 9, v2)
         ])
@@ -22805,7 +22812,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
           rate: E.rate,
           gender: E.gender
         });
-        T.value = Je(O.file), _.value = O.note || "", await e.nextTick();
+        T.value = Ge(O.file), _.value = O.note || "", await e.nextTick();
         const ye = k.value;
         ye && (ye.load(), ye.play().catch(() => {
         }));
@@ -22832,7 +22839,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
       o.project.audio.voice.provider = "clone", o.project.audio.voice.voiceId = E, o.project.audio.voice.enabled = !0, c.value = !1;
     }
     const y = e.ref(!1), f = e.ref("en-US"), x = e.ref(2), F = e.ref(!1), C = e.ref([]), U = e.ref([]);
-    async function S() {
+    async function w() {
       F.value = !0;
       try {
         await Ee("save", { project: o.project });
@@ -22950,7 +22957,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
           )) : e.createCommentVNode("v-if", !0),
           r.value.bgm.path ? (e.openBlock(), e.createElementBlock("audio", {
             key: 1,
-            src: e.unref(Je)(r.value.bgm.path),
+            src: e.unref(Ge)(r.value.bgm.path),
             controls: "",
             preload: "none",
             class: "rx-audio"
@@ -23887,7 +23894,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
                 class: "ch-btn sm pri",
                 disabled: F.value || !t.project.subtitles.cues.length,
                 "data-test": "rx-dub-go",
-                onClick: S
+                onClick: w
               }, [
                 e.createElementVNode(
                   "i",
@@ -24593,7 +24600,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
   },
   emits: ["close"],
   setup(t, { emit: n }) {
-    const o = t, a = n, i = e.ref("side"), r = e.ref(null), s = e.ref(null), u = e.ref(!1), c = e.ref(!1), m = e.ref(50), N = e.ref(0), V = e.ref(0), v = e.computed(() => o.original && ol(o.original) ? Je(o.original) : ""), h = e.computed(() => o.result && ol(o.result) ? Je(o.result) : "");
+    const o = t, a = n, i = e.ref("side"), r = e.ref(null), s = e.ref(null), u = e.ref(!1), c = e.ref(!1), m = e.ref(50), N = e.ref(0), V = e.ref(0), v = e.computed(() => o.original && ol(o.original) ? Ge(o.original) : ""), h = e.computed(() => o.result && ol(o.result) ? Ge(o.result) : "");
     function T() {
       s.value && (V.value = s.value.duration || 0), r.value && s.value && (r.value.currentTime = o.originalIn + s.value.currentTime);
     }
@@ -24888,8 +24895,8 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
       k.value = C;
       try {
         await Ee("save", { project: o.project });
-        const U = await na(i, o.project, C, o.time), S = await Ee("get", { id: o.project.id });
-        o.project.outputs = S.outputs, C === "full" && i.toast("success", l.t("成片已生成：{p0}", { p0: He(U.output || "") })), a("reload");
+        const U = await na(i, o.project, C, o.time), w = await Ee("get", { id: o.project.id });
+        o.project.outputs = w.outputs, C === "full" && i.toast("success", l.t("成片已生成：{p0}", { p0: He(U.output || "") })), a("reload");
       } catch (U) {
         U instanceof Ie || V(U);
       } finally {
@@ -24975,7 +24982,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
             class: "ch-btn sm",
             disabled: !!k.value,
             "data-test": "rx-preview",
-            onClick: U[0] || (U[0] = (S) => g("preview"))
+            onClick: U[0] || (U[0] = (w) => g("preview"))
           }, [
             e.createElementVNode(
               "i",
@@ -24997,7 +25004,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
             class: "ch-btn sm pri",
             disabled: !!k.value,
             "data-test": "rx-render",
-            onClick: U[1] || (U[1] = (S) => g("full"))
+            onClick: U[1] || (U[1] = (w) => g("full"))
           }, [
             e.createElementVNode(
               "i",
@@ -25026,13 +25033,13 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
-            e.renderList(T.value, (S, $) => (e.openBlock(), e.createElementBlock(
+            e.renderList(T.value, (w, $) => (e.openBlock(), e.createElementBlock(
               "li",
               {
                 key: $,
                 class: "ch-msg bad"
               },
-              e.toDisplayString(S),
+              e.toDisplayString(w),
               1
               /* TEXT */
             ))),
@@ -25048,7 +25055,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
         )) : e.createCommentVNode("v-if", !0),
         u.value ? (e.openBlock(), e.createElementBlock("div", P3, [
           e.createElementVNode("video", {
-            src: e.unref(Je)(u.value.path),
+            src: e.unref(Ge)(u.value.path),
             controls: "",
             class: "rx-out-video",
             "data-test": "rx-preview-video"
@@ -25083,7 +25090,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
             class: "ch-btn sm",
             disabled: !s.value,
             "data-test": "rx-compare-open",
-            onClick: U[2] || (U[2] = (S) => N.value = !0)
+            onClick: U[2] || (U[2] = (w) => N.value = !0)
           }, [
             U[9] || (U[9] = e.createElementVNode(
               "i",
@@ -25109,8 +25116,8 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
         (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           null,
-          e.renderList(r.value, (S) => (e.openBlock(), e.createElementBlock("div", {
-            key: S.path,
+          e.renderList(r.value, (w) => (e.openBlock(), e.createElementBlock("div", {
+            key: w.path,
             class: "rx-out-row",
             "data-test": "rx-output"
           }, [
@@ -25123,30 +25130,30 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
             )),
             e.createElementVNode("span", {
               class: "grow",
-              title: S.path
-            }, e.toDisplayString(e.unref(He)(S.path)), 9, W3),
+              title: w.path
+            }, e.toDisplayString(e.unref(He)(w.path)), 9, W3),
             e.createElementVNode(
               "small",
               J3,
-              e.toDisplayString(e.unref(vt)(S.sec)) + " · " + e.toDisplayString(S.encoder) + " · " + e.toDisplayString(e.unref($e)(S.at)),
+              e.toDisplayString(e.unref(vt)(w.sec)) + " · " + e.toDisplayString(w.encoder) + " · " + e.toDisplayString(e.unref($e)(w.at)),
               1
               /* TEXT */
             ),
             e.createElementVNode("button", {
               type: "button",
               class: "ch-btn xs ghost",
-              onClick: ($) => e.unref(Ee)("open", { path: S.path }).catch(V)
+              onClick: ($) => e.unref(Ee)("open", { path: w.path }).catch(V)
             }, e.toDisplayString(C.$t("播放")), 9, G3),
             e.createElementVNode("button", {
               type: "button",
               class: "ch-btn xs ghost",
-              onClick: ($) => e.unref(Ee)("reveal", { path: S.path }).catch(V)
+              onClick: ($) => e.unref(Ee)("reveal", { path: w.path }).catch(V)
             }, e.toDisplayString(C.$t("打开所在文件夹")), 9, X3),
             e.createElementVNode("button", {
               type: "button",
               class: "ch-btn xs pri",
               "data-test": "rx-send-publish",
-              onClick: ($) => F(S.path)
+              onClick: ($) => F(w.path)
             }, [
               U[11] || (U[11] = e.createElementVNode(
                 "i",
@@ -25176,7 +25183,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
           e.withDirectives(e.createElementVNode(
             "textarea",
             {
-              "onUpdate:modelValue": U[3] || (U[3] = (S) => t.project.caption = S),
+              "onUpdate:modelValue": U[3] || (U[3] = (w) => t.project.caption = w),
               class: "ch-in",
               rows: "3",
               maxlength: "3000",
@@ -25218,7 +25225,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
               class: "ch-in",
               value: t.listing.settings.encoder,
               "data-test": "rx-encoder",
-              onChange: U[4] || (U[4] = (S) => d(S.target.value))
+              onChange: U[4] || (U[4] = (w) => d(w.target.value))
             }, [
               e.createElementVNode(
                 "option",
@@ -25237,10 +25244,10 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(m.value?.usable.filter((S) => S !== "libx264") || [], (S) => (e.openBlock(), e.createElementBlock("option", {
-                  key: S,
-                  value: S
-                }, e.toDisplayString(S), 9, s8))),
+                e.renderList(m.value?.usable.filter((w) => w !== "libx264") || [], (w) => (e.openBlock(), e.createElementBlock("option", {
+                  key: w,
+                  value: w
+                }, e.toDisplayString(w), 9, s8))),
                 128
                 /* KEYED_FRAGMENT */
               ))
@@ -25278,7 +25285,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
-            e.renderList(m.value.errors, (S, $) => (e.openBlock(), e.createElementBlock(
+            e.renderList(m.value.errors, (w, $) => (e.openBlock(), e.createElementBlock(
               e.Fragment,
               { key: $ },
               [
@@ -25290,7 +25297,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString($) + ": " + e.toDisplayString(S),
+                  e.toDisplayString($) + ": " + e.toDisplayString(w),
                   1
                   /* TEXT */
                 )
@@ -25344,7 +25351,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
             {
               type: "button",
               class: "ch-btn sm ghost",
-              onClick: U[5] || (U[5] = (S) => x(!0))
+              onClick: U[5] || (U[5] = (w) => x(!0))
             },
             e.toDisplayString(C.$t("换目录")),
             1
@@ -25355,7 +25362,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
             class: "ch-btn sm",
             disabled: y.value,
             "data-test": "rx-jianying",
-            onClick: U[6] || (U[6] = (S) => x(!1))
+            onClick: U[6] || (U[6] = (w) => x(!1))
           }, [
             e.createElementVNode(
               "i",
@@ -25386,7 +25393,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
         original: c.value?.src || "",
         "original-in": c.value?.in || 0,
         result: s.value?.path || "",
-        onClose: U[7] || (U[7] = (S) => N.value = !1)
+        onClose: U[7] || (U[7] = (w) => N.value = !1)
       }, null, 8, ["open", "original", "original-in", "result"])
     ]));
   }
@@ -26462,7 +26469,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
       return Cl(H) ? "image" : ol(H) ? "video" : "";
     }
     function _(R) {
-      return Je(R.visual || R.src);
+      return Ge(R.visual || R.src);
     }
     function k(R) {
       return Object.entries(lo).reduce((Q, ce) => Math.abs(ce[1] - R) < Math.abs(Q[1] - R) ? ce : Q)[0];
@@ -26510,13 +26517,13 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
           i.toast("error", G(ce));
         }
     }
-    const F = e.ref(!1), C = e.ref(o.listing.settings.brollDir || ""), U = e.ref(!1), S = e.ref(!1), $ = e.ref(""), E = e.ref(null);
+    const F = e.ref(!1), C = e.ref(o.listing.settings.brollDir || ""), U = e.ref(!1), w = e.ref(!1), $ = e.ref(""), E = e.ref(null);
     async function M() {
       const R = await Ee("pick", { kind: "folder" }).catch(() => ({ paths: [] }));
       R.paths[0] && (C.value = R.paths[0]);
     }
     async function O() {
-      S.value = !0, $.value = "";
+      w.value = !0, $.value = "";
       try {
         await Ee("save", { project: o.project });
         const R = await nt(i, l.t("匹配空镜"), "broll.match", { id: o.project.id, dir: C.value, useAi: U.value }, o.project.id);
@@ -26524,7 +26531,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
       } catch (R) {
         i.toast("error", G(R));
       } finally {
-        S.value = !1;
+        w.value = !1;
       }
     }
     async function ye() {
@@ -27271,14 +27278,14 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
               e.createElementVNode("button", {
                 type: "button",
                 class: "ch-btn sm pri",
-                disabled: !C.value || S.value,
+                disabled: !C.value || w.value,
                 "data-test": "rx-broll-match",
                 onClick: O
               }, [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(S.value ? "ri-loader-4-line spin" : "ri-search-line")
+                    class: e.normalizeClass(w.value ? "ri-loader-4-line spin" : "ri-search-line")
                   },
                   null,
                   2
@@ -29384,11 +29391,11 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
             }, [
               g.cover && e.unref(Cl)(g.cover) ? (e.openBlock(), e.createElementBlock("img", {
                 key: 0,
-                src: e.unref(Je)(g.cover),
+                src: e.unref(Ge)(g.cover),
                 alt: ""
               }, null, 8, t6)) : g.cover && e.unref(ol)(g.cover) ? (e.openBlock(), e.createElementBlock("video", {
                 key: 1,
-                src: e.unref(Je)(g.cover),
+                src: e.unref(Ge)(g.cover),
                 muted: "",
                 preload: "metadata"
               }, null, 8, l6)) : (e.openBlock(), e.createElementBlock("i", n6)),
@@ -29681,7 +29688,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
         }
       }
     }
-    async function S() {
+    async function w() {
       if (!(!h.value || !k.value)) {
         try {
           await Ee("save", { project: { ...h.value, caption: g.value } });
@@ -30283,7 +30290,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
               ]),
               _.value ? (e.openBlock(), e.createElementBlock("video", {
                 key: 0,
-                src: e.unref(Je)(_.value),
+                src: e.unref(Ge)(_.value),
                 controls: "",
                 class: "rx-quick-video",
                 "data-test": "rx-quick-preview-video"
@@ -30317,7 +30324,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
             { key: 1 },
             [
               e.createElementVNode("video", {
-                src: e.unref(Je)(k.value),
+                src: e.unref(Ge)(k.value),
                 controls: "",
                 class: "rx-quick-video",
                 "data-test": "rx-quick-output"
@@ -30393,7 +30400,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
                   type: "button",
                   class: "ch-btn sm pri",
                   "data-test": "rx-quick-send",
-                  onClick: S
+                  onClick: w
                 }, [
                   E[34] || (E[34] = e.createElementVNode(
                     "i",
@@ -31757,12 +31764,12 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
       const Q = H.finishedAt || (H.state === "running" ? i.value : H.startedAt), ce = Math.max(0, Math.round((Q - H.startedAt) / 1e3));
       return ce < 60 ? `${ce}s` : `${Math.floor(ce / 60)}m${String(ce % 60).padStart(2, "0")}s`;
     }
-    function S(H) {
+    function w(H) {
       const Q = /^page:([a-z]+)/.exec(H.note || "");
       return Q && Dt.some((ce) => ce.id === Q[1]) ? Q[1] : "";
     }
     function $(H) {
-      const Q = S(H);
+      const Q = w(H);
       Q && n.go(Q, H.platform ? { platform: H.platform } : {});
     }
     async function E() {
@@ -32298,7 +32305,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
                     64
                     /* STABLE_FRAGMENT */
                   )) : e.createCommentVNode("v-if", !0),
-                  S(ce) ? (e.openBlock(), e.createElementBlock("button", {
+                  w(ce) ? (e.openBlock(), e.createElementBlock("button", {
                     key: 2,
                     type: "button",
                     class: "ch-btn xs ghost",
@@ -33399,7 +33406,7 @@ function Qt(t) {
 }
 function tI(t, n) {
   if (t.platforms.includes(n)) {
-    t.platforms = t.platforms.filter((o) => o !== n);
+    t.platforms = t.platforms.filter((o) => o !== n), t.accounts?.[n] && (t.accounts = Object.fromEntries(Object.entries(t.accounts).filter(([o]) => o !== n)));
     return;
   }
   yt(n, t.kind) && (t.platforms = [...t.platforms, n], t.opts[n] || (t.opts[n] = x9(n, t.kind)));
@@ -33424,60 +33431,63 @@ function lI(t, n) {
   };
 }
 function nI(t, n) {
-  const o = t.content;
+  return t.targets.filter((o) => !!o.accountId && o.accountId !== o.platform && !n(o.platform, o.accountId)).map((o) => ({ platform: o.platform, accountId: o.accountId }));
+}
+function oI(t, n, o) {
+  const a = t.content, i = o ? t.targets.filter((r) => !r.accountId || r.accountId === r.platform || o(r.platform, r.accountId)) : t.targets;
   return {
     id: t.id,
-    kind: o.kind,
-    title: o.title,
-    body: o.body,
-    topics: o.topics.map((a) => `#${a}`).join(" "),
-    mentions: o.mentions.map((a) => `@${a}`).join(" "),
+    kind: a.kind,
+    title: a.title,
+    body: a.body,
+    topics: a.topics.map((r) => `#${r}`).join(" "),
+    mentions: a.mentions.map((r) => `@${r}`).join(" "),
     media: n,
-    cover: o.cover || "",
-    coverStd: o.coverStd || "",
-    coverWide: o.coverWide || "",
-    thumbnail: o.thumbnail || "",
-    platforms: [...new Set(t.targets.map((a) => a.platform))],
-    accounts: t.targets.reduce((a, i) => (a[i.platform] = [...a[i.platform] || [], i.accountId || i.platform], a), {}),
-    opts: Object.fromEntries(t.targets.map((a) => [a.platform, { ...a.opts }])),
+    cover: a.cover || "",
+    coverStd: a.coverStd || "",
+    coverWide: a.coverWide || "",
+    thumbnail: a.thumbnail || "",
+    platforms: [...new Set(i.map((r) => r.platform))],
+    accounts: i.reduce((r, s) => (r[s.platform] = [...r[s.platform] || [], s.accountId || s.platform], r), {}),
+    opts: Object.fromEntries(i.map((r) => [r.platform, { ...r.opts }])),
     action: t.action,
     source: t.source
   };
 }
-const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
+const aI = ["data-platform"], sI = { class: "ch-form" }, rI = {
   key: 0,
   class: "ch-field"
-}, rI = { class: "ch-muted" }, iI = ["placeholder"], cI = { class: "ch-field" }, dI = { class: "ch-muted" }, uI = ["placeholder"], mI = { class: "ch-row wrap" }, pI = {
+}, iI = { class: "ch-muted" }, cI = ["placeholder"], dI = { class: "ch-field" }, uI = { class: "ch-muted" }, mI = ["placeholder"], pI = { class: "ch-row wrap" }, vI = {
   key: 0,
   class: "ch-field po-inline"
-}, vI = ["value"], hI = {
+}, hI = ["value"], fI = {
   key: 1,
   class: "ch-check"
-}, fI = { class: "ch-check" }, gI = { class: "ch-check" }, yI = { class: "ch-check" }, kI = { class: "ch-check" }, bI = { class: "ch-field po-inline" }, VI = ["value"], EI = {
+}, gI = { class: "ch-check" }, yI = { class: "ch-check" }, kI = { class: "ch-check" }, bI = { class: "ch-check" }, VI = { class: "ch-field po-inline" }, EI = ["value"], $I = {
   key: 1,
   class: "ch-row wrap"
-}, $I = { class: "ch-field po-inline" }, NI = ["placeholder"], wI = { class: "ch-field po-inline" }, SI = ["placeholder"], DI = { class: "ch-row wrap" }, BI = { class: "ch-field po-inline" }, CI = { value: void 0 }, TI = ["label"], _I = ["value"], xI = ["aria-label"], MI = {
+}, NI = { class: "ch-field po-inline" }, wI = ["placeholder"], SI = { class: "ch-field po-inline" }, DI = ["placeholder"], BI = { class: "ch-row wrap" }, CI = { class: "ch-field po-inline" }, TI = { value: void 0 }, _I = ["label"], xI = ["value"], MI = ["aria-label"], II = {
   key: 0,
   class: "ch-field po-inline grow"
-}, II = ["placeholder"], LI = { class: "ch-row wrap" }, AI = { class: "ch-field po-inline" }, FI = ["disabled"], UI = ["value"], jI = { class: "ch-check" }, PI = { class: "ch-check" }, zI = { class: "ch-field po-inline" }, OI = ["value"], RI = { class: "ch-field" }, KI = ["value", "placeholder"], qI = {
+}, LI = ["placeholder"], AI = { class: "ch-row wrap" }, FI = { class: "ch-field po-inline" }, UI = ["disabled"], jI = ["value"], PI = { class: "ch-check" }, zI = { class: "ch-check" }, OI = { class: "ch-field po-inline" }, RI = ["value"], KI = { class: "ch-field" }, qI = ["value", "placeholder"], HI = {
   key: 3,
   class: "ch-row wrap"
-}, HI = { class: "ch-field po-inline" }, WI = ["value"], JI = {
+}, WI = { class: "ch-field po-inline" }, JI = ["value"], GI = {
   key: 0,
   class: "ch-check"
-}, GI = { class: "ch-row wrap" }, XI = { class: "ch-field po-inline" }, YI = ["value"], QI = {
+}, XI = { class: "ch-row wrap" }, YI = { class: "ch-field po-inline" }, QI = ["value"], ZI = {
   key: 0,
-  class: "ch-field po-inline grow"
-}, ZI = {
-  key: 1,
   class: "ch-field po-inline grow"
 }, eL = {
+  key: 1,
+  class: "ch-field po-inline grow"
+}, tL = {
   key: 0,
   class: "ch-muted"
-}, tL = { class: "ch-row wrap" }, lL = ["aria-label"], nL = { class: "ch-field po-inline" }, oL = { value: "" }, aL = ["value"], sL = { class: "ch-row wrap" }, rL = { class: "ch-field po-inline grow" }, iL = ["placeholder"], cL = { class: "ch-check" }, dL = ["disabled"], uL = { class: "ch-row wrap" }, mL = { class: "po-req" }, pL = { class: "ch-check" }, vL = { class: "ch-check" }, hL = { class: "ch-row wrap" }, fL = { class: "ch-check" }, gL = { class: "ch-check" }, yL = { class: "ch-check" }, kL = {
+}, lL = { class: "ch-row wrap" }, nL = ["aria-label"], oL = { class: "ch-field po-inline" }, aL = { value: "" }, sL = ["value"], rL = { class: "ch-row wrap" }, iL = { class: "ch-field po-inline grow" }, cL = ["placeholder"], dL = { class: "ch-check" }, uL = ["disabled"], mL = { class: "ch-row wrap" }, pL = { class: "po-req" }, vL = { class: "ch-check" }, hL = { class: "ch-check" }, fL = { class: "ch-row wrap" }, gL = { class: "ch-check" }, yL = { class: "ch-check" }, kL = { class: "ch-check" }, bL = {
   key: 6,
   class: "ch-field"
-}, bL = ["disabled"], VL = /* @__PURE__ */ e.defineComponent({
+}, VL = ["disabled"], EL = /* @__PURE__ */ e.defineComponent({
   __name: "PlatformOptions",
   props: {
     platform: {},
@@ -33522,8 +33532,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
       "data-platform": t.platform,
       "data-test": "pub-options"
     }, [
-      e.createElementVNode("div", aI, [
-        a.value.title ? (e.openBlock(), e.createElementBlock("label", sI, [
+      e.createElementVNode("div", sI, [
+        a.value.title ? (e.openBlock(), e.createElementBlock("label", rI, [
           e.createElementVNode("span", null, [
             e.createTextVNode(
               e.toDisplayString(t.platform === "wxchannels" ? k.$t("标题（同时用作短标题）") : k.$t("标题")) + " ",
@@ -33532,7 +33542,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             ),
             e.createElementVNode(
               "small",
-              rI,
+              iI,
               e.toDisplayString(k.$t("留空 = 用共用标题")),
               1
               /* TEXT */
@@ -33543,7 +33553,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             class: "ch-in",
             placeholder: t.content.title,
             "data-test": "pub-opt-title"
-          }, null, 8, iI), [
+          }, null, 8, cI), [
             [e.vModelText, t.opts.title]
           ]),
           e.createElementVNode(
@@ -33556,7 +33566,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             /* TEXT, CLASS */
           )
         ])) : e.createCommentVNode("v-if", !0),
-        e.createElementVNode("label", cI, [
+        e.createElementVNode("label", dI, [
           e.createElementVNode("span", null, [
             e.createTextVNode(
               e.toDisplayString(k.$t("正文 / 描述")) + " ",
@@ -33565,7 +33575,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             ),
             e.createElementVNode(
               "small",
-              dI,
+              uI,
               e.toDisplayString(k.$t("留空 = 用共用正文")),
               1
               /* TEXT */
@@ -33577,7 +33587,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             rows: "4",
             placeholder: t.content.body,
             "data-test": "pub-opt-body"
-          }, null, 8, uI), [
+          }, null, 8, mI), [
             [e.vModelText, t.opts.body]
           ]),
           e.createElementVNode(
@@ -33590,8 +33600,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             /* TEXT, CLASS */
           )
         ]),
-        e.createElementVNode("div", mI, [
-          i.value.length ? (e.openBlock(), e.createElementBlock("label", pI, [
+        e.createElementVNode("div", pI, [
+          i.value.length ? (e.openBlock(), e.createElementBlock("label", vI, [
             e.createElementVNode(
               "span",
               null,
@@ -33613,7 +33623,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   e.renderList(i.value, (p) => (e.openBlock(), e.createElementBlock("option", {
                     key: p,
                     value: p
-                  }, e.toDisplayString(e.unref(Da)(p)), 9, vI))),
+                  }, e.toDisplayString(e.unref(Da)(p)), 9, hI))),
                   128
                   /* KEYED_FRAGMENT */
                 ))
@@ -33625,7 +33635,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             ])
           ])) : e.createCommentVNode("v-if", !0),
           e.createCommentVNode(" 抖音 "),
-          t.platform === "douyin" ? (e.openBlock(), e.createElementBlock("label", hI, [
+          t.platform === "douyin" ? (e.openBlock(), e.createElementBlock("label", fI, [
             e.withDirectives(e.createElementVNode(
               "input",
               {
@@ -33649,7 +33659,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             e.Fragment,
             { key: 2 },
             [
-              e.createElementVNode("label", fI, [
+              e.createElementVNode("label", gI, [
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
@@ -33668,7 +33678,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   /* TEXT */
                 )
               ]),
-              e.createElementVNode("label", gI, [
+              e.createElementVNode("label", yI, [
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
@@ -33687,7 +33697,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   /* TEXT */
                 )
               ]),
-              e.createElementVNode("label", yI, [
+              e.createElementVNode("label", kI, [
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
@@ -33715,7 +33725,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             e.Fragment,
             { key: 3 },
             [
-              e.createElementVNode("label", kI, [
+              e.createElementVNode("label", bI, [
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
@@ -33735,7 +33745,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   /* TEXT */
                 )
               ]),
-              e.createElementVNode("label", bI, [
+              e.createElementVNode("label", VI, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -33756,7 +33766,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                       e.renderList(e.unref(g9), (p) => (e.openBlock(), e.createElementBlock("option", {
                         key: p,
                         value: p
-                      }, e.toDisplayString(e.unref(Ca)(p)), 9, VI))),
+                      }, e.toDisplayString(e.unref(Ca)(p)), 9, EI))),
                       128
                       /* KEYED_FRAGMENT */
                     ))
@@ -33773,8 +33783,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
           )) : e.createCommentVNode("v-if", !0)
         ]),
         e.createCommentVNode(" 视频号 "),
-        t.platform === "wxchannels" ? (e.openBlock(), e.createElementBlock("div", EI, [
-          e.createElementVNode("label", $I, [
+        t.platform === "wxchannels" ? (e.openBlock(), e.createElementBlock("div", $I, [
+          e.createElementVNode("label", NI, [
             e.createElementVNode(
               "span",
               null,
@@ -33786,11 +33796,11 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
               "onUpdate:modelValue": g[9] || (g[9] = (p) => t.opts.shortTitle = p),
               class: "ch-in",
               placeholder: r.value.shortTitle
-            }, null, 8, NI), [
+            }, null, 8, wI), [
               [e.vModelText, t.opts.shortTitle]
             ])
           ]),
-          e.createElementVNode("label", wI, [
+          e.createElementVNode("label", SI, [
             e.createElementVNode(
               "span",
               null,
@@ -33802,7 +33812,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
               "onUpdate:modelValue": g[10] || (g[10] = (p) => t.opts.location = p),
               class: "ch-in",
               placeholder: k.$t("不填 = 不显示位置")
-            }, null, 8, SI), [
+            }, null, 8, DI), [
               [e.vModelText, t.opts.location]
             ])
           ])
@@ -33812,8 +33822,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
           e.Fragment,
           { key: 2 },
           [
-            e.createElementVNode("div", DI, [
-              e.createElementVNode("label", BI, [
+            e.createElementVNode("div", BI, [
+              e.createElementVNode("label", CI, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -33831,7 +33841,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   [
                     e.createElementVNode(
                       "option",
-                      CI,
+                      TI,
                       e.toDisplayString(k.$t("请选择")),
                       1
                       /* TEXT */
@@ -33849,11 +33859,11 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                           e.renderList(p.zones, (b) => (e.openBlock(), e.createElementBlock("option", {
                             key: b.tid,
                             value: b.tid
-                          }, e.toDisplayString(b.name), 9, _I))),
+                          }, e.toDisplayString(b.name), 9, xI))),
                           128
                           /* KEYED_FRAGMENT */
                         ))
-                      ], 8, TI))),
+                      ], 8, _I))),
                       128
                       /* KEYED_FRAGMENT */
                     ))
@@ -33896,8 +33906,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   3
                   /* TEXT, CLASS */
                 )
-              ], 8, xI),
-              t.opts.copyright === "repost" ? (e.openBlock(), e.createElementBlock("label", MI, [
+              ], 8, MI),
+              t.opts.copyright === "repost" ? (e.openBlock(), e.createElementBlock("label", II, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -33909,13 +33919,13 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   "onUpdate:modelValue": g[14] || (g[14] = (p) => t.opts.source = p),
                   class: "ch-in",
                   placeholder: k.$t("原作者 / 原链接")
-                }, null, 8, II), [
+                }, null, 8, LI), [
                   [e.vModelText, t.opts.source]
                 ])
               ])) : e.createCommentVNode("v-if", !0)
             ]),
-            e.createElementVNode("div", LI, [
-              e.createElementVNode("label", AI, [
+            e.createElementVNode("div", AI, [
+              e.createElementVNode("label", FI, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -33934,11 +33944,11 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                     e.renderList(c.value, (p) => (e.openBlock(), e.createElementBlock("option", {
                       key: p.value,
                       value: p.value
-                    }, e.toDisplayString(p.label), 9, UI))),
+                    }, e.toDisplayString(p.label), 9, jI))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
-                ], 8, FI), [
+                ], 8, UI), [
                   [
                     e.vModelSelect,
                     t.opts.statement,
@@ -33947,7 +33957,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   ]
                 ])
               ]),
-              e.createElementVNode("label", jI, [
+              e.createElementVNode("label", PI, [
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
@@ -33966,7 +33976,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   /* TEXT */
                 )
               ]),
-              e.createElementVNode("label", PI, [
+              e.createElementVNode("label", zI, [
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
@@ -33985,7 +33995,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   /* TEXT */
                 )
               ]),
-              e.createElementVNode("label", zI, [
+              e.createElementVNode("label", OI, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -33998,10 +34008,10 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   type: "datetime-local",
                   class: "ch-in",
                   onChange: g[18] || (g[18] = (p) => v(p.target.value))
-                }, null, 40, OI)
+                }, null, 40, RI)
               ])
             ]),
-            e.createElementVNode("label", RI, [
+            e.createElementVNode("label", KI, [
               e.createElementVNode(
                 "span",
                 null,
@@ -34014,15 +34024,15 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 class: "ch-in",
                 placeholder: t.content.topics.join(" "),
                 onChange: g[19] || (g[19] = (p) => h(p.target.value))
-              }, null, 40, KI)
+              }, null, 40, qI)
             ])
           ],
           64
           /* STABLE_FRAGMENT */
         )) : e.createCommentVNode("v-if", !0),
         e.createCommentVNode(" Instagram "),
-        t.platform === "instagram" ? (e.openBlock(), e.createElementBlock("div", qI, [
-          e.createElementVNode("label", HI, [
+        t.platform === "instagram" ? (e.openBlock(), e.createElementBlock("div", HI, [
+          e.createElementVNode("label", WI, [
             e.createElementVNode(
               "span",
               null,
@@ -34044,7 +34054,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   e.renderList(u.value, (p) => (e.openBlock(), e.createElementBlock("option", {
                     key: p,
                     value: p
-                  }, e.toDisplayString(e.unref(Un)(p)), 9, WI))),
+                  }, e.toDisplayString(e.unref(Un)(p)), 9, JI))),
                   128
                   /* KEYED_FRAGMENT */
                 ))
@@ -34055,7 +34065,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
               [e.vModelSelect, t.opts.igKind]
             ])
           ]),
-          (t.opts.igKind || "reel") === "reel" && t.kind === "video" ? (e.openBlock(), e.createElementBlock("label", JI, [
+          (t.opts.igKind || "reel") === "reel" && t.kind === "video" ? (e.openBlock(), e.createElementBlock("label", GI, [
             e.withDirectives(e.createElementVNode(
               "input",
               {
@@ -34080,8 +34090,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
           e.Fragment,
           { key: 4 },
           [
-            e.createElementVNode("div", GI, [
-              e.createElementVNode("label", XI, [
+            e.createElementVNode("div", XI, [
+              e.createElementVNode("label", YI, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -34103,7 +34113,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                       e.renderList(e.unref(f9), (p) => (e.openBlock(), e.createElementBlock("option", {
                         key: p,
                         value: p
-                      }, e.toDisplayString(e.unref(Ba)(p)), 9, YI))),
+                      }, e.toDisplayString(e.unref(Ba)(p)), 9, QI))),
                       128
                       /* KEYED_FRAGMENT */
                     ))
@@ -34114,7 +34124,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   [e.vModelSelect, t.opts.fbTarget]
                 ])
               ]),
-              (t.opts.fbTarget || "page") === "page" ? (e.openBlock(), e.createElementBlock("label", QI, [
+              (t.opts.fbTarget || "page") === "page" ? (e.openBlock(), e.createElementBlock("label", ZI, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -34135,7 +34145,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   [e.vModelText, t.opts.pageName]
                 ])
               ])) : e.createCommentVNode("v-if", !0),
-              t.opts.fbTarget === "group" ? (e.openBlock(), e.createElementBlock("label", ZI, [
+              t.opts.fbTarget === "group" ? (e.openBlock(), e.createElementBlock("label", eL, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -34160,7 +34170,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             ]),
             (t.opts.fbTarget || "page") === "page" ? (e.openBlock(), e.createElementBlock(
               "p",
-              eL,
+              tL,
               e.toDisplayString(k.$t("以公共主页身份发帖：在 Business Suite 里选好主页再发，不用切换个人账号。")),
               1
               /* TEXT */
@@ -34174,7 +34184,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
           e.Fragment,
           { key: 5 },
           [
-            e.createElementVNode("div", tL, [
+            e.createElementVNode("div", lL, [
               e.createElementVNode("div", {
                 class: "ch-seg",
                 role: "radiogroup",
@@ -34202,8 +34212,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   2
                   /* CLASS */
                 )
-              ], 8, lL),
-              e.createElementVNode("label", nL, [
+              ], 8, nL),
+              e.createElementVNode("label", oL, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -34221,7 +34231,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   [
                     e.createElementVNode(
                       "option",
-                      oL,
+                      aL,
                       e.toDisplayString(t.ytCurrent ? k.$t("当前频道（{p0}）", { p0: t.ytCurrent }) : k.$t("当前频道")),
                       1
                       /* TEXT */
@@ -34232,7 +34242,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                       e.renderList(t.ytChannels, (p) => (e.openBlock(), e.createElementBlock("option", {
                         key: p.name,
                         value: p.name
-                      }, e.toDisplayString(p.name) + e.toDisplayString(p.handle ? ` · ${p.handle}` : ""), 9, aL))),
+                      }, e.toDisplayString(p.name) + e.toDisplayString(p.handle ? ` · ${p.handle}` : ""), 9, sL))),
                       128
                       /* KEYED_FRAGMENT */
                     ))
@@ -34263,8 +34273,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 )
               ])
             ]),
-            e.createElementVNode("div", sL, [
-              e.createElementVNode("label", rL, [
+            e.createElementVNode("div", rL, [
+              e.createElementVNode("label", iL, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -34276,16 +34286,16 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   "onUpdate:modelValue": g[29] || (g[29] = (p) => t.opts.playlist = p),
                   class: "ch-in",
                   placeholder: k.$t("不加入播放列表可不填")
-                }, null, 8, iL), [
+                }, null, 8, cL), [
                   [e.vModelText, t.opts.playlist]
                 ])
               ]),
-              e.createElementVNode("label", cL, [
+              e.createElementVNode("label", dL, [
                 e.withDirectives(e.createElementVNode("input", {
                   "onUpdate:modelValue": g[30] || (g[30] = (p) => t.opts.newPlaylist = p),
                   type: "checkbox",
                   disabled: !t.opts.playlist
-                }, null, 8, dL), [
+                }, null, 8, uL), [
                   [e.vModelCheckbox, t.opts.newPlaylist]
                 ]),
                 e.createTextVNode(
@@ -34295,15 +34305,15 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 )
               ])
             ]),
-            e.createElementVNode("div", uL, [
+            e.createElementVNode("div", mL, [
               e.createElementVNode(
                 "span",
-                mL,
+                pL,
                 e.toDisplayString(k.$t("是否为儿童打造（必选）")),
                 1
                 /* TEXT */
               ),
-              e.createElementVNode("label", pL, [
+              e.createElementVNode("label", vL, [
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
@@ -34324,7 +34334,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   /* TEXT */
                 )
               ]),
-              e.createElementVNode("label", vL, [
+              e.createElementVNode("label", hL, [
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
@@ -34345,8 +34355,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 )
               ])
             ]),
-            e.createElementVNode("div", hL, [
-              e.createElementVNode("label", fL, [
+            e.createElementVNode("div", fL, [
+              e.createElementVNode("label", gL, [
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
@@ -34365,7 +34375,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   /* TEXT */
                 )
               ]),
-              e.createElementVNode("label", gL, [
+              e.createElementVNode("label", yL, [
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
@@ -34384,7 +34394,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   /* TEXT */
                 )
               ]),
-              e.createElementVNode("label", yL, [
+              e.createElementVNode("label", kL, [
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
@@ -34409,7 +34419,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
           /* STABLE_FRAGMENT */
         )) : e.createCommentVNode("v-if", !0),
         e.createCommentVNode(" 首评（IG / X / FB / YT）：AI 起草，发布后由你贴出 "),
-        e.unref(Mn).includes(t.platform) ? (e.openBlock(), e.createElementBlock("label", kL, [
+        e.unref(Mn).includes(t.platform) ? (e.openBlock(), e.createElementBlock("label", bL, [
           e.createElementVNode("span", null, [
             e.createTextVNode(
               e.toDisplayString(k.$t("首条评论（发布后由你贴出，可不填）")) + " ",
@@ -34437,7 +34447,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 1
                 /* TEXT */
               )
-            ], 8, bL)
+            ], 8, VL)
           ]),
           e.withDirectives(e.createElementVNode(
             "textarea",
@@ -34454,31 +34464,31 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
           ])
         ])) : e.createCommentVNode("v-if", !0)
       ])
-    ], 8, oI));
+    ], 8, aI));
   }
-}), EL = /* @__PURE__ */ De(VL, [["__scopeId", "data-v-1f1a668d"]]), $L = ["data-platform"], NL = { class: "pv-head" }, wL = { class: "ch-chip" }, SL = {
+}), $L = /* @__PURE__ */ De(EL, [["__scopeId", "data-v-1f1a668d"]]), NL = ["data-platform"], wL = { class: "pv-head" }, SL = { class: "ch-chip" }, DL = {
   key: 0,
   class: "pv-media"
-}, DL = ["src"], BL = ["src"], CL = {
+}, BL = ["src"], CL = ["src"], TL = {
   key: 2,
   class: "pv-more"
-}, TL = {
+}, _L = {
   key: 1,
   class: "pv-title"
-}, _L = { class: "pv-body" }, xL = {
+}, xL = { class: "pv-body" }, ML = {
   key: 2,
   class: "pv-tags"
-}, ML = { class: "pv-counts ch-muted" }, IL = { key: 0 }, LL = {
+}, IL = { class: "pv-counts ch-muted" }, LL = { key: 0 }, AL = {
   key: 3,
   class: "pv-issues"
-}, AL = ["data-code"], FL = {
+}, FL = ["data-code"], UL = {
   key: 0,
   class: "warn",
   "data-code": "duplicate"
-}, UL = {
+}, jL = {
   key: 4,
   class: "pv-ok"
-}, jL = /* @__PURE__ */ e.defineComponent({
+}, PL = /* @__PURE__ */ e.defineComponent({
   __name: "PreviewCard",
   props: {
     platform: {},
@@ -34499,7 +34509,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
       "data-platform": t.platform,
       "data-test": "pub-preview"
     }, [
-      e.createElementVNode("header", NL, [
+      e.createElementVNode("header", wL, [
         e.createElementVNode(
           "span",
           {
@@ -34519,26 +34529,26 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
         ),
         e.createElementVNode(
           "span",
-          wL,
+          SL,
           e.toDisplayString(e.unref(jn)(r.value, t.action)),
           1
           /* TEXT */
         )
       ]),
-      t.content.kind !== "text" && t.media.length ? (e.openBlock(), e.createElementBlock("div", SL, [
+      t.content.kind !== "text" && t.media.length ? (e.openBlock(), e.createElementBlock("div", DL, [
         t.media[0].type === "video" && t.media[0].url ? (e.openBlock(), e.createElementBlock("video", {
           key: 0,
           src: t.media[0].url,
           muted: "",
           preload: "metadata"
-        }, null, 8, DL)) : t.media[0].url ? (e.openBlock(), e.createElementBlock("img", {
+        }, null, 8, BL)) : t.media[0].url ? (e.openBlock(), e.createElementBlock("img", {
           key: 1,
           src: t.coverUrl || t.media[0].url,
           alt: ""
-        }, null, 8, BL)) : e.createCommentVNode("v-if", !0),
+        }, null, 8, CL)) : e.createCommentVNode("v-if", !0),
         t.media.length > 1 ? (e.openBlock(), e.createElementBlock(
           "span",
-          CL,
+          TL,
           "+" + e.toDisplayString(t.media.length - 1),
           1
           /* TEXT */
@@ -34546,19 +34556,19 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
       ])) : e.createCommentVNode("v-if", !0),
       a.value.title || a.value.shortTitle ? (e.openBlock(), e.createElementBlock(
         "h4",
-        TL,
+        _L,
         e.toDisplayString(t.platform === "wxchannels" ? a.value.shortTitle : a.value.title),
         1
         /* TEXT */
       )) : e.createCommentVNode("v-if", !0),
       e.createElementVNode(
         "p",
-        _L,
+        xL,
         e.toDisplayString(a.value.caption || c.$t("（没有正文）")),
         1
         /* TEXT */
       ),
-      a.value.tags.length ? (e.openBlock(), e.createElementBlock("p", xL, [
+      a.value.tags.length ? (e.openBlock(), e.createElementBlock("p", ML, [
         (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           null,
@@ -34576,10 +34586,10 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
           /* KEYED_FRAGMENT */
         ))
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("p", ML, [
+      e.createElementVNode("p", IL, [
         o.value.title ? (e.openBlock(), e.createElementBlock(
           "span",
-          IL,
+          LL,
           e.toDisplayString(c.$t("标题 {n} / {max}", { n: a.value.titleCount, max: o.value.title.max })),
           1
           /* TEXT */
@@ -34592,7 +34602,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
           /* TEXT */
         )
       ]),
-      t.issues.length || t.dup ? (e.openBlock(), e.createElementBlock("ul", LL, [
+      t.issues.length || t.dup ? (e.openBlock(), e.createElementBlock("ul", AL, [
         (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           null,
@@ -34615,11 +34625,11 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
               1
               /* TEXT */
             )
-          ], 10, AL))),
+          ], 10, FL))),
           128
           /* KEYED_FRAGMENT */
         )),
-        t.dup ? (e.openBlock(), e.createElementBlock("li", FL, [
+        t.dup ? (e.openBlock(), e.createElementBlock("li", UL, [
           m[0] || (m[0] = e.createElementVNode(
             "i",
             { class: "ri-file-copy-2-line" },
@@ -34633,7 +34643,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             /* TEXT */
           )
         ])) : e.createCommentVNode("v-if", !0)
-      ])) : (e.openBlock(), e.createElementBlock("p", UL, [
+      ])) : (e.openBlock(), e.createElementBlock("p", jL, [
         m[1] || (m[1] = e.createElementVNode(
           "i",
           { class: "ri-checkbox-circle-line" },
@@ -34647,31 +34657,31 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
           /* TEXT */
         )
       ]))
-    ], 10, $L));
+    ], 10, NL));
   }
-}), PL = /* @__PURE__ */ De(jL, [["__scopeId", "data-v-49a73c0a"]]), zL = ["data-platform", "data-account", "data-state"], OL = { class: "tc-head" }, RL = {
+}), zL = /* @__PURE__ */ De(PL, [["__scopeId", "data-v-49a73c0a"]]), OL = ["data-platform", "data-account", "data-state"], RL = { class: "tc-head" }, KL = {
   key: 0,
   class: "ch-muted"
-}, KL = { class: "ch-muted grow" }, qL = {
+}, qL = { class: "ch-muted grow" }, HL = {
   key: 0,
   class: "ch-note warn"
-}, HL = {
+}, WL = {
   key: 1,
   class: "ch-muted tc-note"
-}, WL = ["open"], JL = ["data-field"], GL = { class: "tc-k" }, XL = { key: 0 }, YL = ["title"], QL = {
+}, JL = ["open"], GL = ["data-field"], XL = { class: "tc-k" }, YL = { key: 0 }, QL = ["title"], ZL = {
   key: 0,
   class: "ch-chip ok"
-}, ZL = ["onClick"], e7 = {
+}, e7 = ["onClick"], t7 = {
   key: 3,
   class: "tc-fc"
-}, t7 = { class: "ch-field" }, l7 = { class: "ch-row" }, n7 = ["disabled"], o7 = ["disabled"], a7 = {
+}, l7 = { class: "ch-field" }, n7 = { class: "ch-row" }, o7 = ["disabled"], a7 = ["disabled"], s7 = {
   key: 4,
   class: "tc-diag",
   "data-test": "pub-diag"
-}, s7 = { class: "ch-msg bad" }, r7 = {
+}, r7 = { class: "ch-msg bad" }, i7 = {
   key: 0,
   class: "ch-muted"
-}, i7 = ["src"], c7 = { key: 2 }, d7 = { class: "ch-row wrap tc-actions" }, u7 = ["disabled"], m7 = ["disabled"], p7 = { class: "ch-muted" }, v7 = ["disabled"], h7 = /* @__PURE__ */ e.defineComponent({
+}, c7 = ["src"], d7 = { key: 2 }, u7 = { class: "ch-row wrap tc-actions" }, m7 = ["disabled"], p7 = ["disabled"], v7 = { class: "ch-muted" }, h7 = ["disabled"], f7 = /* @__PURE__ */ e.defineComponent({
   __name: "TargetCard",
   props: {
     post: {},
@@ -34703,7 +34713,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
     async function g() {
       const C = r.value;
       if (!C || await mn(C, o.target.route, o.target.accountId)) return;
-      const U = Tt(C.id, o.post.content, o.target.opts), S = Na(C.id, o.post.content.kind, o.target.opts), $ = C.id === "facebook" && o.target.opts.fbTarget === "group" && o.target.opts.groupUrl ? o.target.opts.groupUrl : $a(C, S, { text: C.id === "twitter" ? ba(U.caption, o.target.opts.premium ? 4e3 : 280) : "" });
+      const U = Tt(C.id, o.post.content, o.target.opts), w = Na(C.id, o.post.content.kind, o.target.opts), $ = C.id === "facebook" && o.target.opts.fbTarget === "group" && o.target.opts.groupUrl ? o.target.opts.groupUrl : $a(C, w, { text: C.id === "twitter" ? ba(U.caption, o.target.opts.premium ? 4e3 : 280) : "" });
       try {
         await ze(C.browser, C.id, $, sl(C, "manual", o.target.accountId).contextId);
       } catch (E) {
@@ -34722,8 +34732,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
     async function b(C, U) {
       try {
         await J("pub.mark", { id: o.post.id, platform: s.value, state: C, ...U ? { note: U } : {} }), a("changed");
-      } catch (S) {
-        i.toast("error", G(S));
+      } catch (w) {
+        i.toast("error", G(w));
       }
     }
     async function d() {
@@ -34746,16 +34756,16 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
           ref: o.post.id,
           page: "publish",
           estimateSec: 45
-        }, (S) => Pn(o.post.id, [s.value], {
+        }, (w) => Pn(o.post.id, [s.value], {
           boot: o.boot,
           trigger: "manual",
           ignoreBusy: C,
           confirm: ($, E) => i.confirm($, { danger: E }),
-          stage: ($) => S.stage($),
+          stage: ($) => w.stage($),
           onRun: ($) => a("run", $)
         }));
-        for (const S of U.skipped) i.toast("warn", `${Be(o.boot, String(S.platform))}：${S.reason}`);
-        for (const S of U.results) S.state === "failed" && i.toast("error", `${Be(o.boot, String(S.platform))}：${S.note}`);
+        for (const w of U.skipped) i.toast("warn", `${Be(o.boot, String(w.platform))}：${w.reason}`);
+        for (const w of U.results) w.state === "failed" && i.toast("error", `${Be(o.boot, String(w.platform))}：${w.note}`);
       } catch (U) {
         i.toast("error", G(U));
       } finally {
@@ -34792,7 +34802,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
       "data-state": t.target.state,
       "data-test": "pub-target"
     }, [
-      e.createElementVNode("header", OL, [
+      e.createElementVNode("header", RL, [
         e.createElementVNode(
           "strong",
           null,
@@ -34812,14 +34822,14 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
         ),
         t.target.at && t.target.state === "scheduled" ? (e.openBlock(), e.createElementBlock(
           "small",
-          RL,
+          KL,
           e.toDisplayString(C.$t("计划 {p0}", { p0: e.unref($e)(t.target.at) })),
           1
           /* TEXT */
         )) : e.createCommentVNode("v-if", !0),
         e.createElementVNode(
           "small",
-          KL,
+          qL,
           e.toDisplayString(e.unref(jn)(t.target.route, t.post.action)),
           1
           /* TEXT */
@@ -34847,13 +34857,13 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
       ]),
       t.target.waitReason && t.target.state === "scheduled" ? (e.openBlock(), e.createElementBlock(
         "p",
-        qL,
+        HL,
         e.toDisplayString(t.target.waitReason),
         1
         /* TEXT */
       )) : t.target.note ? (e.openBlock(), e.createElementBlock(
         "p",
-        HL,
+        WL,
         e.toDisplayString(t.target.note),
         1
         /* TEXT */
@@ -34875,20 +34885,20 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
-            e.renderList(u.value, (S) => (e.openBlock(), e.createElementBlock("li", {
-              key: S.key,
-              class: e.normalizeClass({ auto: S.auto }),
-              "data-field": S.key
+            e.renderList(u.value, (w) => (e.openBlock(), e.createElementBlock("li", {
+              key: w.key,
+              class: e.normalizeClass({ auto: w.auto }),
+              "data-field": w.key
             }, [
-              e.createElementVNode("span", GL, [
+              e.createElementVNode("span", XL, [
                 e.createTextVNode(
-                  e.toDisplayString(e.unref(mo)(S.key)),
+                  e.toDisplayString(e.unref(mo)(w.key)),
                   1
                   /* TEXT */
                 ),
-                S.after ? (e.openBlock(), e.createElementBlock(
+                w.after ? (e.openBlock(), e.createElementBlock(
                   "em",
-                  XL,
+                  YL,
                   e.toDisplayString(C.$t("发布后")),
                   1
                   /* TEXT */
@@ -34896,11 +34906,11 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
               ]),
               e.createElementVNode("span", {
                 class: "tc-v",
-                title: S.value
-              }, e.toDisplayString(e.unref(un)(t.target.platform, S)), 9, YL),
-              S.auto ? (e.openBlock(), e.createElementBlock(
+                title: w.value
+              }, e.toDisplayString(e.unref(un)(t.target.platform, w)), 9, QL),
+              w.auto ? (e.openBlock(), e.createElementBlock(
                 "span",
-                QL,
+                ZL,
                 e.toDisplayString(C.$t("已自动填")),
                 1
                 /* TEXT */
@@ -34909,7 +34919,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 type: "button",
                 class: "ch-btn xs",
                 "data-test": "pub-copy",
-                onClick: ($) => _(S)
+                onClick: ($) => _(w)
               }, [
                 U[8] || (U[8] = e.createElementVNode(
                   "i",
@@ -34923,16 +34933,16 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   1
                   /* TEXT */
                 )
-              ], 8, ZL))
-            ], 10, JL))),
+              ], 8, e7))
+            ], 10, GL))),
             128
             /* KEYED_FRAGMENT */
           ))
         ])
-      ], 8, WL)) : e.createCommentVNode("v-if", !0),
+      ], 8, JL)) : e.createCommentVNode("v-if", !0),
       e.createCommentVNode(" 首评（发布后由你贴出） "),
-      V.value ? (e.openBlock(), e.createElementBlock("div", e7, [
-        e.createElementVNode("label", t7, [
+      V.value ? (e.openBlock(), e.createElementBlock("div", t7, [
+        e.createElementVNode("label", l7, [
           e.createElementVNode(
             "span",
             null,
@@ -34943,7 +34953,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
           e.withDirectives(e.createElementVNode(
             "textarea",
             {
-              "onUpdate:modelValue": U[0] || (U[0] = (S) => h.value = S),
+              "onUpdate:modelValue": U[0] || (U[0] = (w) => h.value = w),
               class: "ch-in",
               rows: "2"
             },
@@ -34954,7 +34964,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             [e.vModelText, h.value]
           ])
         ]),
-        e.createElementVNode("div", l7, [
+        e.createElementVNode("div", n7, [
           e.createElementVNode("button", {
             type: "button",
             class: "ch-btn xs ghost",
@@ -34975,7 +34985,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
               1
               /* TEXT */
             )
-          ], 8, n7),
+          ], 8, o7),
           e.createElementVNode("button", {
             type: "button",
             class: "ch-btn xs",
@@ -34994,11 +35004,11 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
               1
               /* TEXT */
             )
-          ], 8, o7)
+          ], 8, a7)
         ])
       ])) : e.createCommentVNode("v-if", !0),
       e.createCommentVNode(" 诊断快照 "),
-      t.target.diag ? (e.openBlock(), e.createElementBlock("details", a7, [
+      t.target.diag ? (e.openBlock(), e.createElementBlock("details", s7, [
         e.createElementVNode(
           "summary",
           null,
@@ -35008,14 +35018,14 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
         ),
         e.createElementVNode(
           "p",
-          s7,
+          r7,
           e.toDisplayString(t.target.diag.reason),
           1
           /* TEXT */
         ),
         t.target.diag.url ? (e.openBlock(), e.createElementBlock(
           "p",
-          r7,
+          i7,
           e.toDisplayString(t.target.diag.url),
           1
           /* TEXT */
@@ -35025,16 +35035,16 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
           src: T.value,
           alt: "",
           class: "tc-shot"
-        }, null, 8, i7)) : e.createCommentVNode("v-if", !0),
+        }, null, 8, c7)) : e.createCommentVNode("v-if", !0),
         t.target.diag.text ? (e.openBlock(), e.createElementBlock(
           "pre",
-          c7,
+          d7,
           e.toDisplayString(t.target.diag.text.slice(0, 1500)),
           1
           /* TEXT */
         )) : e.createCommentVNode("v-if", !0)
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("footer", d7, [
+      e.createElementVNode("footer", u7, [
         ["ready", "scheduled", "failed", "drafted", "cancelled", "draft"].includes(t.target.state) ? (e.openBlock(), e.createElementBlock(
           e.Fragment,
           { key: 0 },
@@ -35044,7 +35054,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
               class: "ch-btn sm pri",
               disabled: !!v.value,
               "data-test": "pub-prepare",
-              onClick: U[1] || (U[1] = (S) => y(!1))
+              onClick: U[1] || (U[1] = (w) => y(!1))
             }, [
               e.createElementVNode(
                 "i",
@@ -35060,15 +35070,15 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 1
                 /* TEXT */
               )
-            ], 8, u7),
+            ], 8, m7),
             t.target.waitReason && t.target.state === "scheduled" ? (e.openBlock(), e.createElementBlock("button", {
               key: 0,
               type: "button",
               class: "ch-btn sm",
               disabled: !!v.value,
               "data-test": "pub-prepare-anyway",
-              onClick: U[2] || (U[2] = (S) => y(!0))
-            }, e.toDisplayString(C.$t("已处理，继续准备")), 9, m7)) : e.createCommentVNode("v-if", !0)
+              onClick: U[2] || (U[2] = (w) => y(!0))
+            }, e.toDisplayString(C.$t("已处理，继续准备")), 9, p7)) : e.createCommentVNode("v-if", !0)
           ],
           64
           /* STABLE_FRAGMENT */
@@ -35082,7 +35092,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
               type: "button",
               class: "ch-btn sm pri",
               "data-test": "pub-mark-drafted",
-              onClick: U[3] || (U[3] = (S) => b("drafted"))
+              onClick: U[3] || (U[3] = (w) => b("drafted"))
             }, [
               U[10] || (U[10] = e.createElementVNode(
                 "i",
@@ -35101,7 +35111,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
               type: "button",
               class: "ch-btn sm pri",
               "data-test": "pub-mark-review",
-              onClick: U[4] || (U[4] = (S) => b("review"))
+              onClick: U[4] || (U[4] = (w) => b("review"))
             }, [
               U[11] || (U[11] = e.createElementVNode(
                 "i",
@@ -35156,7 +35166,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
           [
             e.createElementVNode(
               "span",
-              p7,
+              v7,
               e.toDisplayString(C.$t("去平台的作品管理里看一眼：")),
               1
               /* TEXT */
@@ -35183,7 +35193,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
               type: "button",
               class: "ch-btn sm pri",
               "data-test": "pub-mark-published",
-              onClick: U[5] || (U[5] = (S) => b("published"))
+              onClick: U[5] || (U[5] = (w) => b("published"))
             }, [
               U[14] || (U[14] = e.createElementVNode(
                 "i",
@@ -35204,7 +35214,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 type: "button",
                 class: "ch-btn sm",
                 "data-test": "pub-mark-not",
-                onClick: U[6] || (U[6] = (S) => b("handback", C.$t("核对时平台上没看到，回到等你点发布")))
+                onClick: U[6] || (U[6] = (w) => b("handback", C.$t("核对时平台上没看到，回到等你点发布")))
               },
               e.toDisplayString(C.$t("没发出去")),
               1
@@ -35233,71 +35243,71 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             1
             /* TEXT */
           )
-        ], 8, v7)) : e.createCommentVNode("v-if", !0)
+        ], 8, h7)) : e.createCommentVNode("v-if", !0)
       ])
-    ], 8, zL));
+    ], 8, OL));
   }
-}), xa = /* @__PURE__ */ De(h7, [["__scopeId", "data-v-bfb48776"]]), f7 = {
+}), xa = /* @__PURE__ */ De(f7, [["__scopeId", "data-v-bfb48776"]]), g7 = {
   class: "pc",
   "data-test": "pub-composer"
-}, g7 = { class: "ch-form" }, y7 = { class: "ch-row wrap" }, k7 = ["aria-label"], b7 = ["data-kind", "onClick"], V7 = { class: "ch-muted" }, E7 = { class: "pc-media" }, $7 = ["src"], N7 = ["src"], w7 = ["title"], S7 = ["aria-label", "onClick"], D7 = { class: "ch-muted" }, B7 = { class: "ch-field" }, C7 = { class: "ch-field" }, T7 = { class: "ch-row wrap" }, _7 = { class: "ch-field grow" }, x7 = ["placeholder"], M7 = { class: "ch-field grow" }, I7 = {
+}, y7 = { class: "ch-form" }, k7 = { class: "ch-row wrap" }, b7 = ["aria-label"], V7 = ["data-kind", "onClick"], E7 = { class: "ch-muted" }, $7 = { class: "pc-media" }, N7 = ["src"], w7 = ["src"], S7 = ["title"], D7 = ["aria-label", "onClick"], B7 = { class: "ch-muted" }, C7 = { class: "ch-field" }, T7 = { class: "ch-field" }, _7 = { class: "ch-row wrap" }, x7 = { class: "ch-field grow" }, M7 = ["placeholder"], I7 = { class: "ch-field grow" }, L7 = {
   key: 1,
   class: "pc-covers"
-}, L7 = { class: "pc-cover" }, A7 = ["src"], F7 = { class: "ch-row" }, U7 = ["disabled"], j7 = { class: "pc-cover" }, P7 = ["src"], z7 = { class: "ch-row" }, O7 = ["disabled"], R7 = { class: "pc-cover" }, K7 = ["src"], q7 = { class: "ch-row" }, H7 = ["disabled"], W7 = {
+}, A7 = { class: "pc-cover" }, F7 = ["src"], U7 = { class: "ch-row" }, j7 = ["disabled"], P7 = { class: "pc-cover" }, z7 = ["src"], O7 = { class: "ch-row" }, R7 = ["disabled"], K7 = { class: "pc-cover" }, q7 = ["src"], H7 = { class: "ch-row" }, W7 = ["disabled"], J7 = {
   key: 1,
   class: "pc-cover"
-}, J7 = ["src"], G7 = { class: "ch-row" }, X7 = ["disabled"], Y7 = {
+}, G7 = ["src"], X7 = { class: "ch-row" }, Y7 = ["disabled"], Q7 = {
   key: 2,
   class: "ch-note warn"
-}, Q7 = { class: "ch-row pc-next" }, Z7 = ["disabled"], eA = {
+}, Z7 = { class: "ch-row pc-next" }, eA = ["disabled"], tA = {
   class: "pc-plats",
   "data-test": "pub-platforms"
-}, tA = ["disabled", "title", "data-platform", "onClick"], lA = {
+}, lA = ["disabled", "title", "data-platform", "onClick"], nA = {
   key: 0,
   class: "ch-muted"
-}, nA = {
+}, oA = {
   key: 0,
   class: "ch-note warn"
-}, oA = ["data-platform"], aA = ["data-account"], sA = ["checked", "onChange"], rA = {
+}, aA = ["data-platform"], sA = ["data-account"], rA = ["checked", "onChange"], iA = {
   key: 0,
   class: "ch-muted"
-}, iA = {
+}, cA = {
   key: 0,
   class: "ch-muted"
-}, cA = { class: "ch-row wrap" }, dA = { class: "ch-tabs pc-ptabs" }, uA = ["data-platform", "onClick"], mA = {
+}, dA = { class: "ch-row wrap" }, uA = { class: "ch-tabs pc-ptabs" }, mA = ["data-platform", "onClick"], pA = {
   key: 0,
   class: "ri-error-warning-fill pc-err"
-}, pA = ["disabled"], vA = { class: "ch-row pc-next" }, hA = ["disabled"], fA = { class: "pc-previews" }, gA = {
+}, vA = ["disabled"], hA = { class: "ch-row pc-next" }, fA = ["disabled"], gA = { class: "pc-previews" }, yA = {
   key: 0,
   class: "ch-msg bad"
-}, yA = { class: "ch-row pc-next" }, kA = ["disabled"], bA = { class: "ch-form" }, VA = { class: "ch-row wrap" }, EA = { class: "pc-lbl" }, $A = {
+}, kA = { class: "ch-row pc-next" }, bA = ["disabled"], VA = { class: "ch-form" }, EA = { class: "ch-row wrap" }, $A = { class: "pc-lbl" }, NA = {
   class: "ch-seg",
   "data-test": "pub-action"
-}, NA = { class: "ch-row wrap" }, wA = { class: "pc-lbl" }, SA = {
+}, wA = { class: "ch-row wrap" }, SA = { class: "pc-lbl" }, DA = {
   class: "ch-seg",
   "data-test": "pub-schedule"
-}, DA = {
+}, BA = {
   key: 0,
   class: "ch-row wrap"
-}, BA = { class: "ch-field" }, CA = {
+}, CA = { class: "ch-field" }, TA = {
   key: 0,
   class: "ch-field"
-}, TA = {
+}, _A = {
   key: 1,
   class: "pc-plan"
-}, _A = { class: "ch-note" }, xA = {
+}, xA = { class: "ch-note" }, MA = {
   key: 2,
   class: "pc-routes"
-}, MA = {
+}, IA = {
   key: 3,
   class: "pc-overseas"
-}, IA = { class: "ch-muted" }, LA = {
+}, LA = { class: "ch-muted" }, AA = {
   key: 4,
   class: "pc-skipped"
-}, AA = { class: "ch-row pc-next" }, FA = ["disabled"], UA = {
+}, FA = { class: "ch-row pc-next" }, UA = ["disabled"], jA = {
   key: 0,
   class: "ch-empty"
-}, jA = { class: "ch-note" }, PA = { class: "pc-targets" }, zA = { class: "ch-row pc-next" }, OA = /* @__PURE__ */ e.defineComponent({
+}, PA = { class: "ch-note" }, zA = { class: "pc-targets" }, OA = { class: "ch-row pc-next" }, RA = /* @__PURE__ */ e.defineComponent({
   __name: "Composer",
   props: {
     boot: {},
@@ -35314,7 +35324,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
       { key: "preview", title: l.t("预览核对"), hint: l.t("按各平台真实上限核对字数、媒体数量、必填项与重复") },
       { key: "prepare", title: l.t("准备发布"), hint: l.t("现在准备、定时、错峰，或只存本地草稿") },
       { key: "verify", title: l.t("你点发布 / 核对结果"), hint: l.t("在平台页面上由你点发布，回来核对是否发出") }
-    ], u = qe.useSteps(s), c = e.reactive(xl()), m = e.reactive({ mode: "now", at: Il(Date.now() + 36e5), gapMin: 30 }), N = e.ref(""), V = e.ref(!1), v = e.ref(!1), h = e.ref(""), T = e.ref(!1), _ = e.ref(null), k = e.reactive({}), g = e.reactive({}), p = e.ref([]), b = e.computed(() => c.platforms.filter((B) => dt(a.boot, B).length > 1)), d = e.reactive({}), y = e.computed(() => _a(c)), f = e.computed(() => c.kind === "video" && c.media.some((B) => B.type === "video")), x = e.computed(() => !!(c.title.trim() || c.body.trim() || c.media.length)), F = e.computed(() => new Set(So(a.boot).map((B) => B.id))), C = (B) => a.boot.platforms.find((q) => q.id === B), U = (B) => B.split(/[\\/]/).pop() || B, S = e.computed(() => c.kind === "video" ? l.t("一个视频（mp4 / mov / m4v / webm，X 也可以发 GIF）") : c.kind === "images" ? l.t("多张图片（Instagram 轮播可混入视频）") : l.t("只有文字：B 站动态、X、Facebook"));
+    ], u = qe.useSteps(s), c = e.reactive(xl()), m = e.reactive({ mode: "now", at: Il(Date.now() + 36e5), gapMin: 30 }), N = e.ref(""), V = e.ref(!1), v = e.ref(!1), h = e.ref(""), T = e.ref(!1), _ = e.ref(null), k = e.reactive({}), g = e.reactive({}), p = e.ref([]), b = e.computed(() => c.platforms.filter((B) => dt(a.boot, B).length > 1)), d = e.reactive({}), y = e.computed(() => _a(c)), f = e.computed(() => c.kind === "video" && c.media.some((B) => B.type === "video")), x = e.computed(() => !!(c.title.trim() || c.body.trim() || c.media.length)), F = e.computed(() => new Set(So(a.boot).map((B) => B.id))), C = (B) => a.boot.platforms.find((q) => q.id === B), U = (B) => B.split(/[\\/]/).pop() || B, w = e.computed(() => c.kind === "video" ? l.t("一个视频（mp4 / mov / m4v / webm，X 也可以发 GIF）") : c.kind === "images" ? l.t("多张图片（Instagram 轮播可混入视频）") : l.t("只有文字：B 站动态、X、Facebook"));
     function $(B) {
       const q = m.mode === "at" || m.mode === "stagger" ? rl(m.at) : void 0;
       return A9(B, y.value, Yt(c, B), { now: Date.now(), at: Number.isFinite(q) ? q : void 0, action: c.action });
@@ -35514,7 +35524,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
         for (const B of ["preview", "prepare", "verify"]) (u.runtime[B].state === "done" || u.runtime[B].state === "failed") && u.reset(B);
         u.runtime.platforms.state === "done" && !c.platforms.length && u.reset("platforms");
       }
-    }), n({ reset: me }), (B, q) => (e.openBlock(), e.createElementBlock("div", f7, [
+    }), n({ reset: me }), (B, q) => (e.openBlock(), e.createElementBlock("div", g7, [
       e.createVNode(Mt, {
         title: c.id ? B.$t("编辑发布") : B.$t("新建发布"),
         metas: s,
@@ -35532,8 +35542,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
         "is-current": e.unref(u).currentKey.value === "content"
       }, {
         default: e.withCtx(() => [
-          e.createElementVNode("div", g7, [
-            e.createElementVNode("div", y7, [
+          e.createElementVNode("div", y7, [
+            e.createElementVNode("div", k7, [
               e.createElementVNode("div", {
                 class: "ch-seg",
                 role: "radiogroup",
@@ -35549,15 +35559,15 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                     class: e.normalizeClass({ on: c.kind === P }),
                     "data-kind": P,
                     onClick: (ke) => ue(P)
-                  }, e.toDisplayString(e.unref(Nt)(P)), 11, b7))),
+                  }, e.toDisplayString(e.unref(Nt)(P)), 11, V7))),
                   128
                   /* KEYED_FRAGMENT */
                 ))
-              ], 8, k7),
+              ], 8, b7),
               e.createElementVNode(
                 "small",
-                V7,
-                e.toDisplayString(S.value),
+                E7,
+                e.toDisplayString(w.value),
                 1
                 /* TEXT */
               )
@@ -35573,7 +35583,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 onDrop: e.withModifiers(A, ["prevent"])
               },
               [
-                e.createElementVNode("div", E7, [
+                e.createElementVNode("div", $7, [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
@@ -35589,14 +35599,14 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                           src: P.url,
                           muted: "",
                           preload: "metadata"
-                        }, null, 8, $7)) : P.url ? (e.openBlock(), e.createElementBlock("img", {
+                        }, null, 8, N7)) : P.url ? (e.openBlock(), e.createElementBlock("img", {
                           key: 1,
                           src: P.url,
                           alt: ""
-                        }, null, 8, N7)) : e.createCommentVNode("v-if", !0),
+                        }, null, 8, w7)) : e.createCommentVNode("v-if", !0),
                         e.createElementVNode("figcaption", {
                           title: P.path
-                        }, e.toDisplayString(U(P.path)), 9, w7),
+                        }, e.toDisplayString(U(P.path)), 9, S7),
                         e.createElementVNode("button", {
                           type: "button",
                           class: "pc-x",
@@ -35610,7 +35620,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                             -1
                             /* CACHED */
                           )
-                        ])], 8, S7)
+                        ])], 8, D7)
                       ],
                       2
                       /* CLASS */
@@ -35640,7 +35650,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 ]),
                 e.createElementVNode(
                   "small",
-                  D7,
+                  B7,
                   e.toDisplayString(B.$t("也可以把文件拖到这里。只用你自己的作品：汇总库里「本账号作品 / 链接下载 / 本地上传」可以直接带过来。")),
                   1
                   /* TEXT */
@@ -35649,7 +35659,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
               34
               /* CLASS, NEED_HYDRATION */
             )) : e.createCommentVNode("v-if", !0),
-            e.createElementVNode("label", B7, [
+            e.createElementVNode("label", C7, [
               e.createElementVNode(
                 "span",
                 null,
@@ -35672,7 +35682,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 [e.vModelText, c.title]
               ])
             ]),
-            e.createElementVNode("label", C7, [
+            e.createElementVNode("label", T7, [
               e.createElementVNode(
                 "span",
                 null,
@@ -35695,8 +35705,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 [e.vModelText, c.body]
               ])
             ]),
-            e.createElementVNode("div", T7, [
-              e.createElementVNode("label", _7, [
+            e.createElementVNode("div", _7, [
+              e.createElementVNode("label", x7, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -35709,11 +35719,11 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   class: "ch-in",
                   placeholder: B.$t("#旅行 #周末"),
                   "data-test": "pub-topics"
-                }, null, 8, x7), [
+                }, null, 8, M7), [
                   [e.vModelText, c.topics]
                 ])
               ]),
-              e.createElementVNode("label", M7, [
+              e.createElementVNode("label", I7, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -35737,8 +35747,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
               ])
             ]),
             e.createCommentVNode(" 封面 "),
-            c.kind !== "text" ? (e.openBlock(), e.createElementBlock("div", I7, [
-              e.createElementVNode("div", L7, [
+            c.kind !== "text" ? (e.openBlock(), e.createElementBlock("div", L7, [
+              e.createElementVNode("div", A7, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -35750,8 +35760,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   key: 0,
                   src: d.cover,
                   alt: ""
-                }, null, 8, A7)) : e.createCommentVNode("v-if", !0),
-                e.createElementVNode("div", F7, [
+                }, null, 8, F7)) : e.createCommentVNode("v-if", !0),
+                e.createElementVNode("div", U7, [
                   e.createElementVNode(
                     "button",
                     {
@@ -35785,7 +35795,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                       1
                       /* TEXT */
                     )
-                  ], 8, U7)) : e.createCommentVNode("v-if", !0),
+                  ], 8, j7)) : e.createCommentVNode("v-if", !0),
                   c.cover ? (e.openBlock(), e.createElementBlock(
                     "button",
                     {
@@ -35804,7 +35814,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 e.Fragment,
                 { key: 0 },
                 [
-                  e.createElementVNode("div", j7, [
+                  e.createElementVNode("div", P7, [
                     e.createElementVNode(
                       "span",
                       null,
@@ -35816,8 +35826,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                       key: 0,
                       src: d.coverStd,
                       alt: ""
-                    }, null, 8, P7)) : e.createCommentVNode("v-if", !0),
-                    e.createElementVNode("div", z7, [
+                    }, null, 8, z7)) : e.createCommentVNode("v-if", !0),
+                    e.createElementVNode("div", O7, [
                       e.createElementVNode(
                         "button",
                         {
@@ -35835,10 +35845,10 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                         disabled: !!h.value,
                         "data-test": "pub-cover-43",
                         onClick: q[11] || (q[11] = (P) => R("coverStd", "4:3"))
-                      }, e.toDisplayString(B.$t("从视频截取 4:3")), 9, O7)
+                      }, e.toDisplayString(B.$t("从视频截取 4:3")), 9, R7)
                     ])
                   ]),
-                  e.createElementVNode("div", R7, [
+                  e.createElementVNode("div", K7, [
                     e.createElementVNode(
                       "span",
                       null,
@@ -35850,8 +35860,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                       key: 0,
                       src: d.coverWide,
                       alt: ""
-                    }, null, 8, K7)) : e.createCommentVNode("v-if", !0),
-                    e.createElementVNode("div", q7, [
+                    }, null, 8, q7)) : e.createCommentVNode("v-if", !0),
+                    e.createElementVNode("div", H7, [
                       e.createElementVNode(
                         "button",
                         {
@@ -35869,14 +35879,14 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                         disabled: !!h.value,
                         "data-test": "pub-cover-169",
                         onClick: q[13] || (q[13] = (P) => R("coverWide", "16:9"))
-                      }, e.toDisplayString(B.$t("从视频截取 16:9")), 9, H7)
+                      }, e.toDisplayString(B.$t("从视频截取 16:9")), 9, W7)
                     ])
                   ])
                 ],
                 64
                 /* STABLE_FRAGMENT */
               )) : e.createCommentVNode("v-if", !0),
-              f.value && c.platforms.includes("youtube") ? (e.openBlock(), e.createElementBlock("div", W7, [
+              f.value && c.platforms.includes("youtube") ? (e.openBlock(), e.createElementBlock("div", J7, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -35888,8 +35898,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   key: 0,
                   src: d.thumbnail,
                   alt: ""
-                }, null, 8, J7)) : e.createCommentVNode("v-if", !0),
-                e.createElementVNode("div", G7, [
+                }, null, 8, G7)) : e.createCommentVNode("v-if", !0),
+                e.createElementVNode("div", X7, [
                   e.createElementVNode(
                     "button",
                     {
@@ -35906,25 +35916,25 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                     class: "ch-btn xs ghost",
                     disabled: !!h.value,
                     onClick: q[15] || (q[15] = (P) => R("thumbnail", "16:9"))
-                  }, e.toDisplayString(B.$t("从视频截取 16:9")), 9, X7)
+                  }, e.toDisplayString(B.$t("从视频截取 16:9")), 9, Y7)
                 ])
               ])) : e.createCommentVNode("v-if", !0)
             ])) : e.createCommentVNode("v-if", !0),
             t.notice ? (e.openBlock(), e.createElementBlock(
               "p",
-              Y7,
+              Q7,
               e.toDisplayString(t.notice),
               1
               /* TEXT */
             )) : e.createCommentVNode("v-if", !0),
-            e.createElementVNode("div", Q7, [
+            e.createElementVNode("div", Z7, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "ch-btn pri",
                 disabled: !x.value,
                 "data-test": "pub-next-content",
                 onClick: q[16] || (q[16] = (P) => te("content"))
-              }, e.toDisplayString(B.$t("下一步：选平台")), 9, Z7)
+              }, e.toDisplayString(B.$t("下一步：选平台")), 9, eA)
             ])
           ])
         ]),
@@ -35941,7 +35951,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
         "is-current": e.unref(u).currentKey.value === "platforms"
       }, {
         default: e.withCtx(() => [
-          e.createElementVNode("div", eA, [
+          e.createElementVNode("div", tA, [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
@@ -35971,19 +35981,19 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 ),
                 F.value.has(P.id) ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
                   "small",
-                  lA,
+                  nA,
                   e.toDisplayString(B.$t("未登录")),
                   1
                   /* TEXT */
                 ))
-              ], 10, tA))),
+              ], 10, lA))),
               128
               /* KEYED_FRAGMENT */
             ))
           ]),
           c.platforms.some((P) => !F.value.has(P)) ? (e.openBlock(), e.createElementBlock(
             "p",
-            nA,
+            oA,
             e.toDisplayString(B.$t("有平台还没登录：准备时会打开它的发布页，请先在那一页登录你自己的账号。")),
             1
             /* TEXT */
@@ -36027,7 +36037,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                     type: "checkbox",
                     checked: e.unref(Ml)(c, P).includes(ke.id || P),
                     onChange: (oe) => e.unref(eI)(c, P, ke.id || P)
-                  }, null, 40, sA),
+                  }, null, 40, rA),
                   e.createTextVNode(
                     " " + e.toDisplayString(e.unref(Be)(t.boot, ke.id || P, { withPlatform: !1 })) + " ",
                     1
@@ -36035,23 +36045,23 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   ),
                   ke.status !== "logged_in" ? (e.openBlock(), e.createElementBlock(
                     "small",
-                    rA,
+                    iA,
                     e.toDisplayString(B.$t("未登录")),
                     1
                     /* TEXT */
                   )) : e.createCommentVNode("v-if", !0)
-                ], 8, aA))),
+                ], 8, sA))),
                 128
                 /* KEYED_FRAGMENT */
               )),
               e.unref(Ml)(c, P).some((ke) => ke !== P) ? (e.openBlock(), e.createElementBlock(
                 "small",
-                iA,
+                cA,
                 e.toDisplayString(B.$t("后加的账号走「打开发布页 + 照清单填」，由你在它自己的页面里点发布")),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
-            ], 8, oA))),
+            ], 8, aA))),
             128
             /* KEYED_FRAGMENT */
           )),
@@ -36059,8 +36069,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             e.Fragment,
             { key: 1 },
             [
-              e.createElementVNode("div", cA, [
-                e.createElementVNode("nav", dA, [
+              e.createElementVNode("div", dA, [
+                e.createElementVNode("nav", uA, [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
@@ -36076,8 +36086,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                         1
                         /* TEXT */
                       ),
-                      E(P) ? (e.openBlock(), e.createElementBlock("i", mA)) : e.createCommentVNode("v-if", !0)
-                    ], 10, uA))),
+                      E(P) ? (e.openBlock(), e.createElementBlock("i", pA)) : e.createCommentVNode("v-if", !0)
+                    ], 10, mA))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -36110,9 +36120,9 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                     1
                     /* TEXT */
                   )
-                ], 8, pA)
+                ], 8, vA)
               ]),
-              N.value && c.opts[N.value] ? (e.openBlock(), e.createBlock(EL, {
+              N.value && c.opts[N.value] ? (e.openBlock(), e.createBlock($L, {
                 key: N.value,
                 platform: N.value,
                 kind: c.kind,
@@ -36126,7 +36136,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             64
             /* STABLE_FRAGMENT */
           )) : e.createCommentVNode("v-if", !0),
-          e.createElementVNode("div", vA, [
+          e.createElementVNode("div", hA, [
             e.createElementVNode(
               "button",
               {
@@ -36144,7 +36154,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
               disabled: !c.platforms.length,
               "data-test": "pub-next-platforms",
               onClick: q[18] || (q[18] = (P) => te("platforms"))
-            }, e.toDisplayString(B.$t("下一步：预览核对")), 9, hA)
+            }, e.toDisplayString(B.$t("下一步：预览核对")), 9, fA)
           ])
         ]),
         _: 1
@@ -36160,11 +36170,11 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
         "is-current": e.unref(u).currentKey.value === "preview"
       }, {
         default: e.withCtx(() => [
-          e.createElementVNode("div", fA, [
+          e.createElementVNode("div", gA, [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
-              e.renderList(c.platforms, (P) => (e.openBlock(), e.createBlock(PL, {
+              e.renderList(c.platforms, (P) => (e.openBlock(), e.createBlock(zL, {
                 key: P,
                 platform: P,
                 mark: C(P)?.mark || "",
@@ -36183,12 +36193,12 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
           ]),
           M.value ? (e.openBlock(), e.createElementBlock(
             "p",
-            gA,
+            yA,
             e.toDisplayString(B.$t("还有 {n} 处要改（红色），改好才能准备或排期", { n: M.value })),
             1
             /* TEXT */
           )) : e.createCommentVNode("v-if", !0),
-          e.createElementVNode("div", yA, [
+          e.createElementVNode("div", kA, [
             e.createElementVNode(
               "button",
               {
@@ -36206,7 +36216,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
               disabled: !!M.value,
               "data-test": "pub-next-preview",
               onClick: q[20] || (q[20] = (P) => te("preview"))
-            }, e.toDisplayString(B.$t("下一步：准备发布")), 9, kA),
+            }, e.toDisplayString(B.$t("下一步：准备发布")), 9, bA),
             e.createElementVNode(
               "button",
               {
@@ -36234,16 +36244,16 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
         "is-current": e.unref(u).currentKey.value === "prepare"
       }, {
         default: e.withCtx(() => [
-          e.createElementVNode("div", bA, [
-            e.createElementVNode("div", VA, [
+          e.createElementVNode("div", VA, [
+            e.createElementVNode("div", EA, [
               e.createElementVNode(
                 "span",
-                EA,
+                $A,
                 e.toDisplayString(B.$t("这次要")),
                 1
                 /* TEXT */
               ),
-              e.createElementVNode("div", $A, [
+              e.createElementVNode("div", NA, [
                 e.createElementVNode(
                   "button",
                   {
@@ -36269,15 +36279,15 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 )
               ])
             ]),
-            e.createElementVNode("div", NA, [
+            e.createElementVNode("div", wA, [
               e.createElementVNode(
                 "span",
-                wA,
+                SA,
                 e.toDisplayString(B.$t("什么时候")),
                 1
                 /* TEXT */
               ),
-              e.createElementVNode("div", SA, [
+              e.createElementVNode("div", DA, [
                 e.createElementVNode(
                   "button",
                   {
@@ -36329,8 +36339,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 )
               ])
             ]),
-            m.mode === "at" || m.mode === "stagger" ? (e.openBlock(), e.createElementBlock("div", DA, [
-              e.createElementVNode("label", BA, [
+            m.mode === "at" || m.mode === "stagger" ? (e.openBlock(), e.createElementBlock("div", BA, [
+              e.createElementVNode("label", CA, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -36353,7 +36363,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   [e.vModelText, m.at]
                 ])
               ]),
-              m.mode === "stagger" ? (e.openBlock(), e.createElementBlock("label", CA, [
+              m.mode === "stagger" ? (e.openBlock(), e.createElementBlock("label", TA, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -36384,7 +36394,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 ])
               ])) : e.createCommentVNode("v-if", !0)
             ])) : e.createCommentVNode("v-if", !0),
-            m.mode === "stagger" && O.value.length ? (e.openBlock(), e.createElementBlock("ul", TA, [
+            m.mode === "stagger" && O.value.length ? (e.openBlock(), e.createElementBlock("ul", _A, [
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
@@ -36403,12 +36413,12 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             ])) : e.createCommentVNode("v-if", !0),
             e.createElementVNode(
               "p",
-              _A,
+              xA,
               e.toDisplayString(ye.value),
               1
               /* TEXT */
             ),
-            c.platforms.length ? (e.openBlock(), e.createElementBlock("ul", xA, [
+            c.platforms.length ? (e.openBlock(), e.createElementBlock("ul", MA, [
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
@@ -36432,7 +36442,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 /* KEYED_FRAGMENT */
               ))
             ])) : e.createCommentVNode("v-if", !0),
-            Object.keys(g).length ? (e.openBlock(), e.createElementBlock("div", MA, [
+            Object.keys(g).length ? (e.openBlock(), e.createElementBlock("div", IA, [
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
@@ -36465,7 +36475,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   )),
                   e.createElementVNode(
                     "small",
-                    IA,
+                    LA,
                     e.toDisplayString(P.detail),
                     1
                     /* TEXT */
@@ -36475,7 +36485,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 /* KEYED_FRAGMENT */
               ))
             ])) : e.createCommentVNode("v-if", !0),
-            p.value.length ? (e.openBlock(), e.createElementBlock("ul", LA, [
+            p.value.length ? (e.openBlock(), e.createElementBlock("ul", AA, [
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
@@ -36493,7 +36503,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 /* KEYED_FRAGMENT */
               ))
             ])) : e.createCommentVNode("v-if", !0),
-            e.createElementVNode("div", AA, [
+            e.createElementVNode("div", FA, [
               e.createElementVNode(
                 "button",
                 {
@@ -36526,7 +36536,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   1
                   /* TEXT */
                 )
-              ], 8, FA)
+              ], 8, UA)
             ])
           ])
         ]),
@@ -36549,12 +36559,12 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             [
               e.createElementVNode(
                 "p",
-                jA,
+                PA,
                 e.toDisplayString(B.$t("每个平台在它自己的页面上由你点发布；点完回来点「我已点发布」，再去作品管理里核对是否发出。国内平台的视频在页面下方「发布预览」里点「确认发布」。")),
                 1
                 /* TEXT */
               ),
-              e.createElementVNode("div", PA, [
+              e.createElementVNode("div", zA, [
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
@@ -36570,7 +36580,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                   /* KEYED_FRAGMENT */
                 ))
               ]),
-              e.createElementVNode("div", zA, [
+              e.createElementVNode("div", OA, [
                 e.createElementVNode(
                   "button",
                   {
@@ -36600,7 +36610,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             /* STABLE_FRAGMENT */
           )) : (e.openBlock(), e.createElementBlock(
             "p",
-            UA,
+            jA,
             e.toDisplayString(B.$t("先在上一步保存或准备")),
             1
             /* TEXT */
@@ -36611,24 +36621,24 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
       }, 8, ["title", "hint", "runtime", "is-current"])
     ]));
   }
-}), RA = /* @__PURE__ */ De(OA, [["__scopeId", "data-v-3ce4f8ea"]]), KA = {
+}), KA = /* @__PURE__ */ De(RA, [["__scopeId", "data-v-3ce4f8ea"]]), qA = {
   class: "rec",
   "data-test": "pub-records"
-}, qA = { class: "ch-row wrap" }, HA = ["aria-label"], WA = ["data-filter", "onClick"], JA = ["aria-label"], GA = { value: "" }, XA = { value: "done" }, YA = { value: "failed" }, QA = { value: "cancelled" }, ZA = ["disabled"], eF = ["disabled"], tF = {
+}, HA = { class: "ch-row wrap" }, WA = ["aria-label"], JA = ["data-filter", "onClick"], GA = ["aria-label"], XA = { value: "" }, YA = { value: "done" }, QA = { value: "failed" }, ZA = { value: "cancelled" }, eF = ["disabled"], tF = ["disabled"], lF = {
   key: 0,
   class: "ch-note rec-batch"
-}, lF = {
+}, nF = {
   key: 1,
   class: "ch-msg bad",
   role: "alert"
-}, nF = {
+}, oF = {
   key: 2,
   class: "ch-empty",
   "data-test": "pub-rec-empty"
-}, oF = { class: "rec-list" }, aF = ["data-id"], sF = { class: "rec-row" }, rF = ["checked", "aria-label", "onChange"], iF = ["onClick"], cF = { class: "ch-muted" }, dF = { class: "rec-chips" }, uF = ["data-platform", "data-account"], mF = { class: "rec-actions" }, pF = ["onClick"], vF = ["onClick"], hF = ["onClick"], fF = ["onClick"], gF = ["onClick"], yF = {
+}, aF = { class: "rec-list" }, sF = ["data-id"], rF = { class: "rec-row" }, iF = ["checked", "aria-label", "onChange"], cF = ["onClick"], dF = { class: "ch-muted" }, uF = { class: "rec-chips" }, mF = ["data-platform", "data-account"], pF = { class: "rec-actions" }, vF = ["onClick"], hF = ["onClick"], fF = ["onClick"], gF = ["onClick"], yF = ["onClick"], kF = {
   key: 0,
   class: "rec-targets"
-}, kF = /* @__PURE__ */ e.defineComponent({
+}, bF = /* @__PURE__ */ e.defineComponent({
   __name: "Records",
   props: {
     boot: {},
@@ -36702,7 +36712,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
       const D = rl(W.trim().replace(" ", "T"));
       return Number.isFinite(D) ? D : (r.toast("error", l.t("时间格式不对")), null);
     }
-    async function S(W) {
+    async function w(W) {
       const D = await U();
       D !== null && await F(() => J("pub.enqueue", { id: W.id, schedule: { mode: "at", at: D } }), l.t("已排期"));
     }
@@ -36755,8 +36765,8 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
       f();
     }), e.watch(() => a.focus, (W) => {
       W && (N.value = W);
-    }, { immediate: !0 }), e.onMounted(f), n({ load: f }), (W, D) => (e.openBlock(), e.createElementBlock("div", KA, [
-      e.createElementVNode("div", qA, [
+    }, { immediate: !0 }), e.onMounted(f), n({ load: f }), (W, D) => (e.openBlock(), e.createElementBlock("div", qA, [
+      e.createElementVNode("div", HA, [
         e.createElementVNode("div", {
           class: "ch-seg wrap",
           "aria-label": W.$t("筛选"),
@@ -36784,11 +36794,11 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 1
                 /* TEXT */
               )
-            ], 10, WA))),
+            ], 10, JA))),
             128
             /* KEYED_FRAGMENT */
           ))
-        ], 8, HA),
+        ], 8, WA),
         D[3] || (D[3] = e.createElementVNode(
           "span",
           { class: "grow" },
@@ -36807,33 +36817,33 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             }, [
               e.createElementVNode(
                 "option",
-                GA,
+                XA,
                 e.toDisplayString(W.$t("按状态清理…")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
-                XA,
+                YA,
                 e.toDisplayString(W.$t("归档已发布 / 已存草稿的")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
-                YA,
+                QA,
                 e.toDisplayString(W.$t("归档未完成的")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
-                QA,
+                ZA,
                 e.toDisplayString(W.$t("归档已取消的")),
                 1
                 /* TEXT */
               )
-            ], 8, JA), [
+            ], 8, GA), [
               [e.vModelSelect, v.value]
             ]),
             e.createElementVNode("button", {
@@ -36842,7 +36852,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
               disabled: !v.value,
               "data-test": "pub-rec-clean",
               onClick: re
-            }, e.toDisplayString(W.$t("归档")), 9, ZA)
+            }, e.toDisplayString(W.$t("归档")), 9, eF)
           ],
           64
           /* STABLE_FRAGMENT */
@@ -36853,9 +36863,9 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
           disabled: !s.value.length,
           "data-test": "pub-rec-purge",
           onClick: ue
-        }, e.toDisplayString(W.$t("清空归档")), 9, eF))
+        }, e.toDisplayString(W.$t("清空归档")), 9, tF))
       ]),
-      V.size ? (e.openBlock(), e.createElementBlock("div", tF, [
+      V.size ? (e.openBlock(), e.createElementBlock("div", lF, [
         e.createElementVNode(
           "span",
           null,
@@ -36931,19 +36941,19 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
       ])) : e.createCommentVNode("v-if", !0),
       c.value ? (e.openBlock(), e.createElementBlock(
         "p",
-        lF,
+        nF,
         e.toDisplayString(c.value),
         1
         /* TEXT */
       )) : e.createCommentVNode("v-if", !0),
       !u.value && !g.value.length ? (e.openBlock(), e.createElementBlock(
         "p",
-        nF,
+        oF,
         e.toDisplayString(m.value === "archived" ? W.$t("归档是空的") : W.$t("还没有这类发布记录")),
         1
         /* TEXT */
       )) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("ul", oF, [
+      e.createElementVNode("ul", aF, [
         (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           null,
@@ -36952,13 +36962,13 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
             class: "ch-card rec-item",
             "data-id": K.id
           }, [
-            e.createElementVNode("div", sF, [
+            e.createElementVNode("div", rF, [
               e.createElementVNode("input", {
                 type: "checkbox",
                 checked: V.has(K.id),
                 "aria-label": W.$t("选择"),
                 onChange: (A) => x(K.id)
-              }, null, 40, rF),
+              }, null, 40, iF),
               e.createElementVNode("div", {
                 class: "rec-main",
                 onClick: (A) => N.value = N.value === K.id ? "" : K.id
@@ -36972,12 +36982,12 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 ),
                 e.createElementVNode(
                   "small",
-                  cF,
+                  dF,
                   e.toDisplayString(e.unref(Nt)(K.content.kind)) + " · " + e.toDisplayString(K.action === "draft" ? W.$t("存到平台草稿箱") : W.$t("发布")) + " · " + e.toDisplayString(e.unref($e)(K.updatedAt)),
                   1
                   /* TEXT */
                 ),
-                e.createElementVNode("span", dF, [
+                e.createElementVNode("span", uF, [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
@@ -37005,13 +37015,13 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                         64
                         /* STABLE_FRAGMENT */
                       )) : e.createCommentVNode("v-if", !0)
-                    ], 10, uF))),
+                    ], 10, mF))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
                 ])
-              ], 8, iF),
-              e.createElementVNode("div", mF, [
+              ], 8, cF),
+              e.createElementVNode("div", pF, [
                 d(K) ? (e.openBlock(), e.createElementBlock("button", {
                   key: 0,
                   type: "button",
@@ -37031,7 +37041,7 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                     1
                     /* TEXT */
                   )
-                ], 8, pF)) : e.createCommentVNode("v-if", !0),
+                ], 8, vF)) : e.createCommentVNode("v-if", !0),
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ch-btn xs ghost",
@@ -37050,13 +37060,13 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                     1
                     /* TEXT */
                   )
-                ], 8, vF),
+                ], 8, hF),
                 y(K) ? (e.openBlock(), e.createElementBlock("button", {
                   key: 1,
                   type: "button",
                   class: "ch-btn xs ghost",
                   "data-test": "pub-rec-requeue",
-                  onClick: (A) => S(K)
+                  onClick: (A) => w(K)
                 }, [
                   D[6] || (D[6] = e.createElementVNode(
                     "i",
@@ -37070,13 +37080,13 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                     1
                     /* TEXT */
                   )
-                ], 8, hF)) : e.createCommentVNode("v-if", !0),
+                ], 8, fF)) : e.createCommentVNode("v-if", !0),
                 K.targets.some((A) => A.state === "scheduled") ? (e.openBlock(), e.createElementBlock("button", {
                   key: 2,
                   type: "button",
                   class: "ch-btn xs ghost",
                   onClick: (A) => E(K)
-                }, e.toDisplayString(W.$t("取消排期")), 9, fF)) : e.createCommentVNode("v-if", !0),
+                }, e.toDisplayString(W.$t("取消排期")), 9, gF)) : e.createCommentVNode("v-if", !0),
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ch-btn xs ghost",
@@ -37091,10 +37101,10 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                     2
                     /* CLASS */
                   )
-                ], 8, gF)
+                ], 8, yF)
               ])
             ]),
-            N.value === K.id ? (e.openBlock(), e.createElementBlock("div", yF, [
+            N.value === K.id ? (e.openBlock(), e.createElementBlock("div", kF, [
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
@@ -37110,14 +37120,14 @@ const oI = ["data-platform"], aI = { class: "ch-form" }, sI = {
                 /* KEYED_FRAGMENT */
               ))
             ])) : e.createCommentVNode("v-if", !0)
-          ], 8, aF))),
+          ], 8, sF))),
           128
           /* KEYED_FRAGMENT */
         ))
       ])
     ]));
   }
-}), bF = /* @__PURE__ */ De(kF, [["__scopeId", "data-v-bfbefc61"]]), VF = 2;
+}), VF = /* @__PURE__ */ De(bF, [["__scopeId", "data-v-bfbefc61"]]), EF = 2;
 ht({
   id: "publish.due",
   label: l.t("定时发布"),
@@ -37135,7 +37145,7 @@ ht({
     }
     let i = 0;
     for (const [r, s] of a) {
-      if (i >= VF) break;
+      if (i >= EF) break;
       i += 1;
       try {
         await t.runTask({
@@ -37157,31 +37167,31 @@ ht({
     await t.reload();
   }
 });
-const EF = {
+const $F = {
   class: "ch-page",
   "data-test": "ch-publish"
-}, $F = ["disabled"], NF = {
+}, NF = ["disabled"], wF = {
   key: 0,
   class: "ch-kpis"
-}, wF = { class: "ch-kpi" }, SF = { class: "ch-kpi" }, DF = {
+}, SF = { class: "ch-kpi" }, DF = { class: "ch-kpi" }, BF = {
   key: 0,
   class: "ch-kpi"
-}, BF = { class: "pp-next" }, CF = {
+}, CF = { class: "pp-next" }, TF = {
   class: "ch-tabs",
   role: "tablist"
-}, TF = {
+}, _F = {
   key: 0,
   class: "pp-badge"
-}, _F = {
+}, xF = {
   key: 1,
   class: "ch-msg bad",
   role: "alert"
-}, xF = /* @__PURE__ */ e.defineComponent({
+}, MF = /* @__PURE__ */ e.defineComponent({
   __name: "PublishPage",
   setup(t) {
     const n = Ce(), o = e.ref("compose"), a = e.ref(!1), i = e.ref(""), r = e.ref(null), s = e.ref(0), u = e.ref(""), c = e.ref({ channels: [] }), m = e.ref(""), N = e.ref(0), V = e.ref(""), v = e.ref(!1), h = e.ref(null), T = e.computed(() => n.boot.value), _ = e.computed(() => {
-      const F = n.boot.value?.ext?.publish, C = (F?.scheduled || []).slice().sort((U, S) => U.at - S.at);
-      return { review: F?.review || 0, scheduled: C.reduce((U, S) => U + S.platforms.length, 0), next: C[0] || null };
+      const F = n.boot.value?.ext?.publish, C = (F?.scheduled || []).slice().sort((U, w) => U.at - w.at);
+      return { review: F?.review || 0, scheduled: C.reduce((U, w) => U + w.platforms.length, 0), next: C[0] || null };
     });
     async function k() {
       a.value = !0, i.value = "";
@@ -37199,8 +37209,14 @@ const EF = {
     }
     async function p(F) {
       try {
-        const C = F.content.media.length ? await J("pub.mediaInfo", { paths: F.content.media }) : [];
-        r.value = nI(F, C), u.value = C.some((U) => !U.exists) ? l.t("有媒体文件已经不在原来的位置了（红框），请重新选择") : "", v.value = !0, s.value += 1, o.value = "compose";
+        const C = F.content.media.length ? await J("pub.mediaInfo", { paths: F.content.media }) : [], U = n.boot.value?.accounts || {}, w = (M, O) => U[O]?.platform === M, $ = nI(F, w);
+        r.value = oI(F, C, w);
+        const E = [];
+        if (C.some((M) => !M.exists) && E.push(l.t("有媒体文件已经不在原来的位置了（红框），请重新选择")), $.length) {
+          const M = [...new Set($.map((O) => Ve(O.platform)))].join(l.t("、"));
+          E.push(l.t("这条发布勾选的 {p0} 账号里有 {n} 个已经删除，已从这条发布里去掉；保存前请确认要发到哪些账号", { p0: M, n: $.length }));
+        }
+        u.value = E.join(l.t("；")), v.value = !0, s.value += 1, o.value = "compose";
       } catch (C) {
         n.toast("error", G(C));
       }
@@ -37240,7 +37256,7 @@ const EF = {
       await k(), await x();
     }), e.watch(() => n.query.value, (F, C) => {
       F !== C && x();
-    }), (F, C) => (e.openBlock(), e.createElementBlock("section", EF, [
+    }), (F, C) => (e.openBlock(), e.createElementBlock("section", $F, [
       (e.openBlock(), e.createBlock(e.Teleport, {
         defer: "",
         to: "#ch-page-actions"
@@ -37284,10 +37300,10 @@ const EF = {
             1
             /* TEXT */
           )
-        ], 8, $F)
+        ], 8, NF)
       ])),
-      _.value.review || _.value.scheduled ? (e.openBlock(), e.createElementBlock("div", NF, [
-        e.createElementVNode("div", wF, [
+      _.value.review || _.value.scheduled ? (e.openBlock(), e.createElementBlock("div", wF, [
+        e.createElementVNode("div", SF, [
           e.createElementVNode(
             "small",
             null,
@@ -37303,7 +37319,7 @@ const EF = {
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", SF, [
+        e.createElementVNode("div", DF, [
           e.createElementVNode(
             "small",
             null,
@@ -37319,7 +37335,7 @@ const EF = {
             /* TEXT */
           )
         ]),
-        _.value.next ? (e.openBlock(), e.createElementBlock("div", DF, [
+        _.value.next ? (e.openBlock(), e.createElementBlock("div", BF, [
           e.createElementVNode(
             "small",
             null,
@@ -37329,14 +37345,14 @@ const EF = {
           ),
           e.createElementVNode(
             "strong",
-            BF,
+            CF,
             e.toDisplayString(e.unref($e)(_.value.next.at)) + " · " + e.toDisplayString(_.value.next.title),
             1
             /* TEXT */
           )
         ])) : e.createCommentVNode("v-if", !0)
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("nav", CF, [
+      e.createElementVNode("nav", TF, [
         e.createElementVNode(
           "button",
           {
@@ -37387,7 +37403,7 @@ const EF = {
             ),
             _.value.review ? (e.openBlock(), e.createElementBlock(
               "small",
-              TF,
+              _F,
               e.toDisplayString(_.value.review),
               1
               /* TEXT */
@@ -37399,7 +37415,7 @@ const EF = {
       ]),
       i.value ? (e.openBlock(), e.createElementBlock(
         "p",
-        _F,
+        xF,
         e.toDisplayString(i.value),
         1
         /* TEXT */
@@ -37408,7 +37424,7 @@ const EF = {
         e.Fragment,
         { key: 2 },
         [
-          e.withDirectives(e.createVNode(RA, {
+          e.withDirectives(e.createVNode(KA, {
             boot: T.value,
             seed: r.value,
             "seed-key": s.value,
@@ -37421,7 +37437,7 @@ const EF = {
           }, null, 8, ["boot", "seed", "seed-key", "notice", "yt"]), [
             [e.vShow, o.value === "compose"]
           ]),
-          o.value === "records" ? (e.openBlock(), e.createBlock(bF, {
+          o.value === "records" ? (e.openBlock(), e.createBlock(VF, {
             key: 0,
             boot: T.value,
             "refresh-key": N.value,
@@ -37454,52 +37470,52 @@ const EF = {
       )
     ]));
   }
-}), MF = /* @__PURE__ */ De(xF, [["__scopeId", "data-v-86f7ba09"]]), IF = {
+}), IF = /* @__PURE__ */ De(MF, [["__scopeId", "data-v-0341ef46"]]), LF = {
   class: "ch-card ri-editor",
   "data-test": "ch-rule-editor"
-}, LF = { class: "ch-form" }, AF = { class: "ch-form inline" }, FF = { class: "ch-field" }, UF = ["placeholder"], jF = { class: "ch-field" }, PF = { value: "comments" }, zF = { value: "dm" }, OF = { class: "ch-field" }, RF = ["value"], KF = { class: "ch-check" }, qF = {
+}, AF = { class: "ch-form" }, FF = { class: "ch-form inline" }, UF = { class: "ch-field" }, jF = ["placeholder"], PF = { class: "ch-field" }, zF = { value: "comments" }, OF = { value: "dm" }, RF = { class: "ch-field" }, KF = ["value"], qF = { class: "ch-check" }, HF = {
   key: 0,
   class: "ri-set"
-}, HF = { class: "ch-form inline" }, WF = { class: "ch-check" }, JF = {
+}, WF = { class: "ch-form inline" }, JF = { class: "ch-check" }, GF = {
   key: 0,
   class: "ch-field"
-}, GF = { class: "ch-check" }, XF = { class: "ch-field" }, YF = { value: "all" }, QF = { value: "top" }, ZF = { value: "reply" }, eU = {
+}, XF = { class: "ch-check" }, YF = { class: "ch-field" }, QF = { value: "all" }, ZF = { value: "top" }, eU = { value: "reply" }, tU = {
   key: 0,
   class: "ri-works"
-}, tU = ["value"], lU = {
+}, lU = ["value"], nU = {
   key: 0,
   class: "ch-muted"
-}, nU = { class: "ri-set" }, oU = { class: "ch-seg" }, aU = ["onClick"], sU = { class: "ch-cols" }, rU = { class: "ch-field" }, iU = { class: "ch-field" }, cU = { class: "ch-form inline" }, dU = { class: "ch-field" }, uU = { class: "ch-field" }, mU = {
+}, oU = { class: "ri-set" }, aU = { class: "ch-seg" }, sU = ["onClick"], rU = { class: "ch-cols" }, iU = { class: "ch-field" }, cU = { class: "ch-field" }, dU = { class: "ch-form inline" }, uU = { class: "ch-field" }, mU = { class: "ch-field" }, pU = {
   key: 0,
   class: "ch-field"
-}, pU = {
+}, vU = {
   key: 0,
   class: "ch-muted"
-}, vU = { class: "ri-set" }, hU = { class: "ch-field" }, fU = { value: "template" }, gU = { value: "ai_fallback" }, yU = { value: "ai_draft" }, kU = { value: "ai_skip" }, bU = {
+}, hU = { class: "ri-set" }, fU = { class: "ch-field" }, gU = { value: "template" }, yU = { value: "ai_fallback" }, kU = { value: "ai_draft" }, bU = { value: "ai_skip" }, VU = {
   key: 0,
   class: "ch-field"
-}, VU = {
+}, EU = {
   key: 1,
   class: "ch-form inline"
-}, EU = { class: "ch-field" }, $U = ["value"], NU = { value: "custom" }, wU = {
+}, $U = { class: "ch-field" }, NU = ["value"], wU = { value: "custom" }, SU = {
   key: 0,
   class: "ch-field grow"
-}, SU = { class: "ch-field" }, DU = {
+}, DU = { class: "ch-field" }, BU = {
   key: 1,
   class: "ch-field"
-}, BU = { value: "" }, CU = ["value"], TU = {
+}, CU = { value: "" }, TU = ["value"], _U = {
   key: 1,
   class: "ch-msg bad",
   role: "alert",
   "data-test": "ch-rule-error"
-}, _U = { class: "ch-row" }, xU = ["disabled"], MU = ["disabled"], IU = ["disabled"], LU = { class: "ch-muted" }, AU = {
+}, xU = { class: "ch-row" }, MU = ["disabled"], IU = ["disabled"], LU = ["disabled"], AU = { class: "ch-muted" }, FU = {
   key: 0,
   class: "ch-sub",
   "data-test": "ch-rule-preview-rows"
-}, FU = { class: "ch-h4" }, UU = { class: "ch-table-wrap" }, jU = { class: "ch-table compact" }, PU = { class: "title" }, zU = { class: "title" }, OU = { key: 0 }, RU = {
+}, UU = { class: "ch-h4" }, jU = { class: "ch-table-wrap" }, PU = { class: "ch-table compact" }, zU = { class: "title" }, OU = { class: "title" }, RU = { key: 0 }, KU = {
   key: 0,
   class: "ch-empty"
-}, KU = /* @__PURE__ */ e.defineComponent({
+}, qU = /* @__PURE__ */ e.defineComponent({
   __name: "RuleEditor",
   props: {
     rule: {},
@@ -37602,7 +37618,7 @@ const EF = {
         u.value = !1;
       }
     }
-    return (g, p) => (e.openBlock(), e.createElementBlock("div", IF, [
+    return (g, p) => (e.openBlock(), e.createElementBlock("div", LF, [
       e.createElementVNode("h3", null, [
         p[24] || (p[24] = e.createElementVNode(
           "i",
@@ -37617,9 +37633,9 @@ const EF = {
           /* TEXT */
         )
       ]),
-      e.createElementVNode("div", LF, [
-        e.createElementVNode("div", AF, [
-          e.createElementVNode("label", FF, [
+      e.createElementVNode("div", AF, [
+        e.createElementVNode("div", FF, [
+          e.createElementVNode("label", UF, [
             e.createElementVNode(
               "span",
               null,
@@ -37633,11 +37649,11 @@ const EF = {
               maxlength: "40",
               placeholder: g.$t("例如：问价格的评论"),
               "data-test": "ch-rule-name"
-            }, null, 8, UF), [
+            }, null, 8, jF), [
               [e.vModelText, s.name]
             ])
           ]),
-          e.createElementVNode("label", jF, [
+          e.createElementVNode("label", PF, [
             e.createElementVNode(
               "span",
               null,
@@ -37655,14 +37671,14 @@ const EF = {
               [
                 e.createElementVNode(
                   "option",
-                  PF,
+                  zF,
                   e.toDisplayString(g.$t("本账号作品下的评论")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "option",
-                  zF,
+                  OF,
                   e.toDisplayString(g.$t("你本人收到的私信")),
                   1
                   /* TEXT */
@@ -37674,7 +37690,7 @@ const EF = {
               [e.vModelSelect, s.source]
             ])
           ]),
-          e.createElementVNode("label", OF, [
+          e.createElementVNode("label", RF, [
             e.createElementVNode(
               "span",
               null,
@@ -37696,7 +37712,7 @@ const EF = {
                   e.renderList(N.value, (b) => (e.openBlock(), e.createElementBlock("option", {
                     key: b,
                     value: b
-                  }, e.toDisplayString(e.unref(Ve)(b)), 9, RF))),
+                  }, e.toDisplayString(e.unref(Ve)(b)), 9, KF))),
                   128
                   /* KEYED_FRAGMENT */
                 ))
@@ -37707,7 +37723,7 @@ const EF = {
               [e.vModelSelect, s.platform]
             ])
           ]),
-          e.createElementVNode("label", KF, [
+          e.createElementVNode("label", qF, [
             e.withDirectives(e.createElementVNode(
               "input",
               {
@@ -37727,7 +37743,7 @@ const EF = {
             )
           ])
         ]),
-        s.source === "comments" ? (e.openBlock(), e.createElementBlock("fieldset", qF, [
+        s.source === "comments" ? (e.openBlock(), e.createElementBlock("fieldset", HF, [
           e.createElementVNode(
             "legend",
             null,
@@ -37735,8 +37751,8 @@ const EF = {
             1
             /* TEXT */
           ),
-          e.createElementVNode("div", HF, [
-            e.createElementVNode("label", WF, [
+          e.createElementVNode("div", WF, [
+            e.createElementVNode("label", JF, [
               e.withDirectives(e.createElementVNode(
                 "input",
                 {
@@ -37756,7 +37772,7 @@ const EF = {
                 /* TEXT */
               )
             ]),
-            s.scope === "recent" ? (e.openBlock(), e.createElementBlock("label", JF, [
+            s.scope === "recent" ? (e.openBlock(), e.createElementBlock("label", GF, [
               e.createElementVNode(
                 "span",
                 null,
@@ -37785,7 +37801,7 @@ const EF = {
                 ]
               ])
             ])) : e.createCommentVNode("v-if", !0),
-            e.createElementVNode("label", GF, [
+            e.createElementVNode("label", XF, [
               e.withDirectives(e.createElementVNode(
                 "input",
                 {
@@ -37805,7 +37821,7 @@ const EF = {
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("label", XF, [
+            e.createElementVNode("label", YF, [
               e.createElementVNode(
                 "span",
                 null,
@@ -37822,21 +37838,21 @@ const EF = {
                 [
                   e.createElementVNode(
                     "option",
-                    YF,
+                    QF,
                     e.toDisplayString(g.$t("主评和楼中楼")),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "option",
-                    QF,
+                    ZF,
                     e.toDisplayString(g.$t("只回主评")),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "option",
-                    ZF,
+                    eU,
                     e.toDisplayString(g.$t("只回楼中楼")),
                     1
                     /* TEXT */
@@ -37849,7 +37865,7 @@ const EF = {
               ])
             ])
           ]),
-          s.scope === "works" ? (e.openBlock(), e.createElementBlock("div", eU, [
+          s.scope === "works" ? (e.openBlock(), e.createElementBlock("div", tU, [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
@@ -37861,7 +37877,7 @@ const EF = {
                   "onUpdate:modelValue": p[8] || (p[8] = (d) => s.works = d),
                   type: "checkbox",
                   value: b.id
-                }, null, 8, tU), [
+                }, null, 8, lU), [
                   [e.vModelCheckbox, s.works]
                 ]),
                 e.createTextVNode(
@@ -37875,14 +37891,14 @@ const EF = {
             )),
             V.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
               "p",
-              lU,
+              nU,
               e.toDisplayString(g.$t("还没读过这个平台的本账号作品：先在「本账号作品」里读取")),
               1
               /* TEXT */
             ))
           ])) : e.createCommentVNode("v-if", !0)
         ])) : e.createCommentVNode("v-if", !0),
-        e.createElementVNode("fieldset", nU, [
+        e.createElementVNode("fieldset", oU, [
           e.createElementVNode(
             "legend",
             null,
@@ -37890,7 +37906,7 @@ const EF = {
             1
             /* TEXT */
           ),
-          e.createElementVNode("div", oU, [
+          e.createElementVNode("div", aU, [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
@@ -37899,13 +37915,13 @@ const EF = {
                 type: "button",
                 class: e.normalizeClass({ on: s.match === b.id }),
                 onClick: (d) => s.match = b.id
-              }, e.toDisplayString(b.label), 11, aU))),
+              }, e.toDisplayString(b.label), 11, sU))),
               128
               /* KEYED_FRAGMENT */
             ))
           ]),
-          e.createElementVNode("div", sU, [
-            e.createElementVNode("label", rU, [
+          e.createElementVNode("div", rU, [
+            e.createElementVNode("label", iU, [
               e.createElementVNode(
                 "span",
                 null,
@@ -37928,7 +37944,7 @@ const EF = {
                 [e.vModelText, s.includeText]
               ])
             ]),
-            e.createElementVNode("label", iU, [
+            e.createElementVNode("label", cU, [
               e.createElementVNode(
                 "span",
                 null,
@@ -37951,8 +37967,8 @@ const EF = {
               ])
             ])
           ]),
-          e.createElementVNode("div", cU, [
-            e.createElementVNode("label", dU, [
+          e.createElementVNode("div", dU, [
+            e.createElementVNode("label", uU, [
               e.createElementVNode(
                 "span",
                 null,
@@ -37981,7 +37997,7 @@ const EF = {
                 ]
               ])
             ]),
-            e.createElementVNode("label", uU, [
+            e.createElementVNode("label", mU, [
               e.createElementVNode(
                 "span",
                 null,
@@ -38010,7 +38026,7 @@ const EF = {
                 ]
               ])
             ]),
-            s.source === "dm" ? (e.openBlock(), e.createElementBlock("label", mU, [
+            s.source === "dm" ? (e.openBlock(), e.createElementBlock("label", pU, [
               e.createElementVNode(
                 "span",
                 null,
@@ -38042,13 +38058,13 @@ const EF = {
           ]),
           s.match === "regex" ? (e.openBlock(), e.createElementBlock(
             "p",
-            pU,
+            vU,
             e.toDisplayString(g.$t("正则不区分大小写；不能用反向引用和「量词套量词」，保存前会实测，可能卡住的写法会被拒绝。")),
             1
             /* TEXT */
           )) : e.createCommentVNode("v-if", !0)
         ]),
-        e.createElementVNode("fieldset", vU, [
+        e.createElementVNode("fieldset", hU, [
           e.createElementVNode(
             "legend",
             null,
@@ -38056,7 +38072,7 @@ const EF = {
             1
             /* TEXT */
           ),
-          e.createElementVNode("label", hU, [
+          e.createElementVNode("label", fU, [
             e.createElementVNode(
               "span",
               null,
@@ -38074,28 +38090,28 @@ const EF = {
               [
                 e.createElementVNode(
                   "option",
-                  fU,
+                  gU,
                   e.toDisplayString(g.$t("仅模板")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "option",
-                  gU,
+                  yU,
                   e.toDisplayString(g.$t("AI 优先，失败或没过检查用模板")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "option",
-                  yU,
+                  kU,
                   e.toDisplayString(g.$t("仅 AI，失败留空交给你写")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "option",
-                  kU,
+                  bU,
                   e.toDisplayString(g.$t("仅 AI，失败就跳过")),
                   1
                   /* TEXT */
@@ -38107,7 +38123,7 @@ const EF = {
               [e.vModelSelect, s.textMode]
             ])
           ]),
-          s.textMode === "template" || s.textMode === "ai_fallback" ? (e.openBlock(), e.createElementBlock("label", bU, [
+          s.textMode === "template" || s.textMode === "ai_fallback" ? (e.openBlock(), e.createElementBlock("label", VU, [
             e.createElementVNode(
               "span",
               null,
@@ -38130,8 +38146,8 @@ const EF = {
               [e.vModelText, s.templatesText]
             ])
           ])) : e.createCommentVNode("v-if", !0),
-          s.textMode !== "template" ? (e.openBlock(), e.createElementBlock("div", VU, [
-            e.createElementVNode("label", EU, [
+          s.textMode !== "template" ? (e.openBlock(), e.createElementBlock("div", EU, [
+            e.createElementVNode("label", $U, [
               e.createElementVNode(
                 "span",
                 null,
@@ -38152,13 +38168,13 @@ const EF = {
                     e.renderList(t.personas, (b) => (e.openBlock(), e.createElementBlock("option", {
                       key: b.id,
                       value: b.id
-                    }, e.toDisplayString(b.name), 9, $U))),
+                    }, e.toDisplayString(b.name), 9, NU))),
                     128
                     /* KEYED_FRAGMENT */
                   )),
                   e.createElementVNode(
                     "option",
-                    NU,
+                    wU,
                     e.toDisplayString(g.$t("自定义一句话…")),
                     1
                     /* TEXT */
@@ -38170,7 +38186,7 @@ const EF = {
                 [e.vModelSelect, s.personaId]
               ])
             ]),
-            s.personaId === "custom" ? (e.openBlock(), e.createElementBlock("label", wU, [
+            s.personaId === "custom" ? (e.openBlock(), e.createElementBlock("label", SU, [
               e.createElementVNode(
                 "span",
                 null,
@@ -38192,7 +38208,7 @@ const EF = {
                 [e.vModelText, s.personaText]
               ])
             ])) : e.createCommentVNode("v-if", !0),
-            e.createElementVNode("label", SU, [
+            e.createElementVNode("label", DU, [
               e.createElementVNode(
                 "span",
                 null,
@@ -38221,7 +38237,7 @@ const EF = {
                 ]
               ])
             ]),
-            t.modelOptions.length > 1 ? (e.openBlock(), e.createElementBlock("label", DU, [
+            t.modelOptions.length > 1 ? (e.openBlock(), e.createElementBlock("label", BU, [
               e.createElementVNode(
                 "span",
                 null,
@@ -38238,7 +38254,7 @@ const EF = {
                 [
                   e.createElementVNode(
                     "option",
-                    BU,
+                    CU,
                     e.toDisplayString(g.$t("默认（{p0}）", { p0: t.defaultModelLabel })),
                     1
                     /* TEXT */
@@ -38249,7 +38265,7 @@ const EF = {
                     e.renderList(t.modelOptions, (b) => (e.openBlock(), e.createElementBlock("option", {
                       key: b.value,
                       value: b.value
-                    }, e.toDisplayString(b.label), 9, CU))),
+                    }, e.toDisplayString(b.label), 9, TU))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -38264,12 +38280,12 @@ const EF = {
         ]),
         c.value ? (e.openBlock(), e.createElementBlock(
           "p",
-          TU,
+          _U,
           e.toDisplayString(c.value),
           1
           /* TEXT */
         )) : e.createCommentVNode("v-if", !0),
-        e.createElementVNode("div", _U, [
+        e.createElementVNode("div", xU, [
           e.createElementVNode("button", {
             type: "button",
             class: "ch-btn pri",
@@ -38289,7 +38305,7 @@ const EF = {
               1
               /* TEXT */
             )
-          ], 8, xU),
+          ], 8, MU),
           e.createElementVNode("button", {
             type: "button",
             class: "ch-btn",
@@ -38309,7 +38325,7 @@ const EF = {
               1
               /* TEXT */
             )
-          ], 8, MU),
+          ], 8, IU),
           e.createElementVNode("button", {
             type: "button",
             class: "ch-btn",
@@ -38330,7 +38346,7 @@ const EF = {
               1
               /* TEXT */
             )
-          ], 8, IU),
+          ], 8, LU),
           e.createElementVNode(
             "button",
             {
@@ -38345,22 +38361,22 @@ const EF = {
         ]),
         e.createElementVNode(
           "p",
-          LU,
+          AU,
           e.toDisplayString(g.$t("规则只起草回复，进审核队列等你确认；确认后由你在平台上亲自发出。试跑不保存、不起草、不发送。")),
           1
           /* TEXT */
         )
       ]),
-      m.value ? (e.openBlock(), e.createElementBlock("div", AU, [
+      m.value ? (e.openBlock(), e.createElementBlock("div", FU, [
         e.createElementVNode(
           "h4",
-          FU,
+          UU,
           e.toDisplayString(g.$t("试跑结果：看了 {p0} 条，命中 {p1} 条", { p0: m.value.length, p1: m.value.filter((b) => b.matched).length })),
           1
           /* TEXT */
         ),
-        e.createElementVNode("div", UU, [
-          e.createElementVNode("table", jU, [
+        e.createElementVNode("div", jU, [
+          e.createElementVNode("table", PU, [
             e.createElementVNode("thead", null, [
               e.createElementVNode("tr", null, [
                 e.createElementVNode(
@@ -38420,12 +38436,12 @@ const EF = {
                   ),
                   e.createElementVNode(
                     "td",
-                    PU,
+                    zU,
                     e.toDisplayString(b.text),
                     1
                     /* TEXT */
                   ),
-                  e.createElementVNode("td", zU, [
+                  e.createElementVNode("td", OU, [
                     b.outcome === "skip" ? (e.openBlock(), e.createElementBlock(
                       e.Fragment,
                       { key: 0 },
@@ -38449,7 +38465,7 @@ const EF = {
                         ),
                         b.note ? (e.openBlock(), e.createElementBlock(
                           "small",
-                          OU,
+                          RU,
                           " · " + e.toDisplayString(b.note),
                           1
                           /* TEXT */
@@ -38503,7 +38519,7 @@ const EF = {
         ]),
         m.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
           "p",
-          RU,
+          KU,
           e.toDisplayString(s.source === "dm" ? g.$t("没有可以试跑的私信：先在「私信」里读一次收件箱") : g.$t("没有待处理的评论可以试跑：先在「评论监控」里读取")),
           1
           /* TEXT */
@@ -38511,22 +38527,22 @@ const EF = {
       ])) : e.createCommentVNode("v-if", !0)
     ]));
   }
-}), qU = /* @__PURE__ */ De(KU, [["__scopeId", "data-v-9f7e59ea"]]), HU = {
+}), HU = /* @__PURE__ */ De(qU, [["__scopeId", "data-v-9f7e59ea"]]), WU = {
   class: "rq",
   "data-test": "ch-review-queue"
-}, WU = { class: "ch-tiles" }, JU = ["data-state", "onClick", "onKeydown"], GU = { class: "ch-row ch-toolbar" }, XU = { class: "ch-check" }, YU = ["checked"], QU = ["disabled"], ZU = ["disabled"], ej = ["disabled"], tj = ["disabled"], lj = ["disabled"], nj = { class: "ch-comments" }, oj = ["data-queue"], aj = { class: "ch-chead" }, sj = ["value", "aria-label"], rj = { class: "ch-chip" }, ij = { class: "ch-chip" }, cj = { key: 0 }, dj = { class: "ch-ctext" }, uj = ["onUpdate:modelValue", "placeholder", "aria-label"], mj = {
+}, JU = { class: "ch-tiles" }, GU = ["data-state", "onClick", "onKeydown"], XU = { class: "ch-row ch-toolbar" }, YU = { class: "ch-check" }, QU = ["checked"], ZU = ["disabled"], ej = ["disabled"], tj = ["disabled"], lj = ["disabled"], nj = ["disabled"], oj = { class: "ch-comments" }, aj = ["data-queue"], sj = { class: "ch-chead" }, rj = ["value", "aria-label"], ij = { class: "ch-chip" }, cj = { class: "ch-chip" }, dj = { key: 0 }, uj = { class: "ch-ctext" }, mj = ["onUpdate:modelValue", "placeholder", "aria-label"], pj = {
   key: 0,
   class: "ch-row"
-}, pj = {
+}, vj = {
   key: 0,
   class: "warn"
-}, vj = { class: "ch-row" }, hj = ["disabled", "onClick"], fj = ["disabled", "onClick"], gj = ["disabled", "onClick"], yj = { class: "ch-ctext" }, kj = { class: "ch-row" }, bj = ["onClick"], Vj = ["onClick"], Ej = ["onClick"], $j = {
+}, hj = { class: "ch-row" }, fj = ["disabled", "onClick"], gj = ["disabled", "onClick"], yj = ["disabled", "onClick"], kj = { class: "ch-ctext" }, bj = { class: "ch-row" }, Vj = ["onClick"], Ej = ["onClick"], $j = ["onClick"], Nj = {
   key: 2,
   class: "ch-ctext"
-}, Nj = { key: 0 }, wj = {
+}, wj = { key: 0 }, Sj = {
   key: 1,
   class: "ch-empty"
-}, Sj = { class: "ch-muted" }, Dj = /* @__PURE__ */ e.defineComponent({
+}, Dj = { class: "ch-muted" }, Bj = /* @__PURE__ */ e.defineComponent({
   __name: "ReviewQueue",
   emits: ["changed"],
   setup(t, { expose: n, emit: o }) {
@@ -38581,7 +38597,7 @@ const EF = {
       const D = await C("approve", [T(re)], { text: W, force: ue });
       D && D.held.length && await i.confirm(l.t("这条回复没过草稿检查：{p0}。仍要通过吗？", { p0: D.held[0].issues.map(Bt).join("、") }), { danger: !0 }) && await U(re, !0);
     }
-    async function S(re) {
+    async function w(re) {
       c.value = T(re);
       try {
         const ue = await J("rules.queue.rewrite", { kind: re.kind, id: re.id });
@@ -38651,8 +38667,8 @@ const EF = {
       x().then(() => {
         !s.value.pending && s.value.manual && (u.value = "manual");
       });
-    }), n({ load: x }), (re, ue) => (e.openBlock(), e.createElementBlock("div", HU, [
-      e.createElementVNode("div", WU, [
+    }), n({ load: x }), (re, ue) => (e.openBlock(), e.createElementBlock("div", WU, [
+      e.createElementVNode("div", JU, [
         (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           null,
@@ -38679,18 +38695,18 @@ const EF = {
               1
               /* TEXT */
             )
-          ], 42, JU))),
+          ], 42, GU))),
           128
           /* KEYED_FRAGMENT */
         ))
       ]),
-      e.createElementVNode("div", GU, [
-        e.createElementVNode("label", XU, [
+      e.createElementVNode("div", XU, [
+        e.createElementVNode("label", YU, [
           e.createElementVNode("input", {
             type: "checkbox",
             checked: g.value,
             onChange: ue[0] || (ue[0] = (W) => p(W.target.checked))
-          }, null, 40, YU),
+          }, null, 40, QU),
           e.createTextVNode(
             e.toDisplayString(re.$t("全选")),
             1
@@ -38720,13 +38736,13 @@ const EF = {
                 1
                 /* TEXT */
               )
-            ], 8, QU),
+            ], 8, ZU),
             e.createElementVNode("button", {
               type: "button",
               class: "ch-btn sm",
               disabled: !k.value.length || !!c.value,
               onClick: ue[2] || (ue[2] = (W) => C("cancel", k.value))
-            }, e.toDisplayString(re.$t("取消")), 9, ZU)
+            }, e.toDisplayString(re.$t("取消")), 9, ej)
           ],
           64
           /* STABLE_FRAGMENT */
@@ -38737,7 +38753,7 @@ const EF = {
           class: "ch-btn sm",
           disabled: !k.value.length || !!c.value,
           onClick: ue[3] || (ue[3] = (W) => C("restore", k.value))
-        }, e.toDisplayString(re.$t("恢复为待审核")), 9, ej)) : e.createCommentVNode("v-if", !0),
+        }, e.toDisplayString(re.$t("恢复为待审核")), 9, tj)) : e.createCommentVNode("v-if", !0),
         e.createElementVNode("button", {
           type: "button",
           class: "ch-btn sm ghost",
@@ -38756,7 +38772,7 @@ const EF = {
             1
             /* TEXT */
           )
-        ], 8, tj),
+        ], 8, lj),
         e.createElementVNode("button", {
           type: "button",
           class: "ch-btn sm ghost",
@@ -38775,7 +38791,7 @@ const EF = {
             1
             /* TEXT */
           )
-        ], 8, lj)
+        ], 8, nj)
       ]),
       m.value ? (e.openBlock(), e.createElementBlock(
         "p",
@@ -38788,7 +38804,7 @@ const EF = {
         3
         /* TEXT, CLASS */
       )) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("ul", nj, [
+      e.createElementVNode("ul", oj, [
         (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           null,
@@ -38797,25 +38813,25 @@ const EF = {
             class: e.normalizeClass({ "is-approved": W.state === "approved", "is-sent": W.state === "sent", "is-skipped": W.state === "cancelled" }),
             "data-queue": W.id
           }, [
-            e.createElementVNode("div", aj, [
+            e.createElementVNode("div", sj, [
               e.withDirectives(e.createElementVNode("input", {
                 "onUpdate:modelValue": ue[6] || (ue[6] = (D) => v.value = D),
                 type: "checkbox",
                 value: T(W),
                 "aria-label": re.$t("勾选")
-              }, null, 8, sj), [
+              }, null, 8, rj), [
                 [e.vModelCheckbox, v.value]
               ]),
               e.createElementVNode(
                 "span",
-                rj,
+                ij,
                 e.toDisplayString(W.kind === "dm" ? re.$t("私信") : re.$t("评论")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "span",
-                ij,
+                cj,
                 e.toDisplayString(e.unref(Ve)(W.platform)),
                 1
                 /* TEXT */
@@ -38829,7 +38845,7 @@ const EF = {
               ),
               W.workTitle ? (e.openBlock(), e.createElementBlock(
                 "small",
-                cj,
+                dj,
                 e.toDisplayString(re.$t("《{p0}》", { p0: W.workTitle.slice(0, 30) })),
                 1
                 /* TEXT */
@@ -38853,7 +38869,7 @@ const EF = {
             ]),
             e.createElementVNode(
               "p",
-              dj,
+              uj,
               e.toDisplayString(W.source),
               1
               /* TEXT */
@@ -38868,10 +38884,10 @@ const EF = {
                   rows: "2",
                   placeholder: re.$t("回复内容"),
                   "aria-label": re.$t("回复内容")
-                }, null, 8, uj), [
+                }, null, 8, mj), [
                   [e.vModelText, h[T(W)]]
                 ]),
-                W.issues.length || W.note ? (e.openBlock(), e.createElementBlock("div", mj, [
+                W.issues.length || W.note ? (e.openBlock(), e.createElementBlock("div", pj, [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
@@ -38890,13 +38906,13 @@ const EF = {
                   )),
                   W.note ? (e.openBlock(), e.createElementBlock(
                     "small",
-                    pj,
+                    vj,
                     e.toDisplayString(W.note),
                     1
                     /* TEXT */
                   )) : e.createCommentVNode("v-if", !0)
                 ])) : e.createCommentVNode("v-if", !0),
-                e.createElementVNode("div", vj, [
+                e.createElementVNode("div", hj, [
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ch-btn xs pri",
@@ -38915,12 +38931,12 @@ const EF = {
                       1
                       /* TEXT */
                     )
-                  ], 8, hj),
+                  ], 8, fj),
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ch-btn xs",
                     disabled: !!c.value,
-                    onClick: (D) => S(W)
+                    onClick: (D) => w(W)
                   }, [
                     e.createElementVNode(
                       "i",
@@ -38936,13 +38952,13 @@ const EF = {
                       1
                       /* TEXT */
                     )
-                  ], 8, fj),
+                  ], 8, gj),
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ch-btn xs ghost",
                     disabled: !!c.value,
                     onClick: (D) => C("cancel", [T(W)])
-                  }, e.toDisplayString(re.$t("取消")), 9, gj)
+                  }, e.toDisplayString(re.$t("取消")), 9, yj)
                 ])
               ],
               64
@@ -38951,7 +38967,7 @@ const EF = {
               e.Fragment,
               { key: 1 },
               [
-                e.createElementVNode("p", yj, [
+                e.createElementVNode("p", kj, [
                   ue[11] || (ue[11] = e.createElementVNode(
                     "i",
                     { class: "ri-reply-line" },
@@ -38965,7 +38981,7 @@ const EF = {
                     /* TEXT */
                   )
                 ]),
-                e.createElementVNode("div", kj, [
+                e.createElementVNode("div", bj, [
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ch-btn xs pri",
@@ -38983,7 +38999,7 @@ const EF = {
                       1
                       /* TEXT */
                     )
-                  ], 8, bj),
+                  ], 8, Vj),
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ch-btn xs",
@@ -39001,17 +39017,17 @@ const EF = {
                       1
                       /* TEXT */
                     )
-                  ], 8, Vj),
+                  ], 8, Ej),
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ch-btn xs ghost",
                     onClick: (D) => ye(W)
-                  }, e.toDisplayString(re.$t("改回复")), 9, Ej)
+                  }, e.toDisplayString(re.$t("改回复")), 9, $j)
                 ])
               ],
               64
               /* STABLE_FRAGMENT */
-            )) : W.text ? (e.openBlock(), e.createElementBlock("p", $j, [
+            )) : W.text ? (e.openBlock(), e.createElementBlock("p", Nj, [
               ue[14] || (ue[14] = e.createElementVNode(
                 "i",
                 { class: "ri-reply-line" },
@@ -39026,55 +39042,55 @@ const EF = {
               ),
               W.sentAt ? (e.openBlock(), e.createElementBlock(
                 "small",
-                Nj,
+                wj,
                 " · " + e.toDisplayString(e.unref($e)(W.sentAt)),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
             ])) : e.createCommentVNode("v-if", !0)
-          ], 10, oj))),
+          ], 10, aj))),
           128
           /* KEYED_FRAGMENT */
         ))
       ]),
       _.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
         "p",
-        wj,
+        Sj,
         e.toDisplayString(re.$t("这一类是空的")),
         1
         /* TEXT */
       )),
       e.createElementVNode(
         "p",
-        Sj,
+        Dj,
         e.toDisplayString(re.$t("队列里只有规则起草的回复。通过 = 确认文字，仍要你复制、打开平台页面亲自发出；批量通过会跳过没过草稿检查的。移出队列后规则不会再给同一条起草。")),
         1
         /* TEXT */
       )
     ]));
   }
-}), Bj = /* @__PURE__ */ De(Dj, [["__scopeId", "data-v-a8087b46"]]), Cj = {
+}), Cj = /* @__PURE__ */ De(Bj, [["__scopeId", "data-v-a8087b46"]]), Tj = {
   class: "ch-page",
   "data-test": "ch-rules"
-}, Tj = ["disabled"], _j = { class: "ch-note" }, xj = {
+}, _j = ["disabled"], xj = { class: "ch-note" }, Mj = {
   class: "ch-tabs",
   role: "tablist"
-}, Mj = ["data-tab", "onClick"], Ij = { key: 0 }, Lj = {
+}, Ij = ["data-tab", "onClick"], Lj = { key: 0 }, Aj = {
   class: "ch-monitors",
   "data-test": "ch-rule-list"
-}, Aj = ["data-rule"], Fj = { class: "ch-row" }, Uj = { class: "ch-chip" }, jj = { class: "ch-chip" }, Pj = { class: "grow" }, zj = { class: "ch-check" }, Oj = ["checked", "data-test", "onChange"], Rj = { class: "ch-pnote" }, Kj = {
+}, Fj = ["data-rule"], Uj = { class: "ch-row" }, jj = { class: "ch-chip" }, Pj = { class: "ch-chip" }, zj = { class: "grow" }, Oj = { class: "ch-check" }, Rj = ["checked", "data-test", "onChange"], Kj = { class: "ch-pnote" }, qj = {
   key: 0,
   class: "ch-pnote"
-}, qj = { class: "ch-row" }, Hj = ["onClick"], Wj = ["disabled", "onClick"], Jj = ["onClick"], Gj = ["onClick"], Xj = {
+}, Hj = { class: "ch-row" }, Wj = ["onClick"], Jj = ["disabled", "onClick"], Gj = ["onClick"], Xj = ["onClick"], Yj = {
   key: 1,
   class: "ch-sub"
-}, Yj = { class: "ch-row" }, Qj = ["value"], Zj = { class: "ch-row" }, eP = ["disabled", "onClick"], tP = { class: "ch-muted" }, lP = {
+}, Qj = { class: "ch-row" }, Zj = ["value"], eP = { class: "ch-row" }, tP = ["disabled", "onClick"], lP = { class: "ch-muted" }, nP = {
   key: 1,
   class: "ch-empty"
-}, nP = { class: "ch-grid" }, oP = ["data-persona"], aP = { class: "ch-muted" }, sP = { class: "ch-pnote" }, rP = {
+}, oP = { class: "ch-grid" }, aP = ["data-persona"], sP = { class: "ch-muted" }, rP = { class: "ch-pnote" }, iP = {
   key: 0,
   class: "ch-row"
-}, iP = ["onClick"], cP = ["onClick"], dP = { class: "ch-card" }, uP = { class: "ch-form" }, mP = { class: "ch-form inline" }, pP = { class: "ch-field" }, vP = { class: "ch-field" }, hP = { class: "ch-field" }, fP = { class: "ch-field" }, gP = { value: "auto" }, yP = { value: "zh" }, kP = { value: "en" }, bP = { class: "ch-field" }, VP = ["placeholder"], EP = { class: "ch-row" }, $P = /* @__PURE__ */ e.defineComponent({
+}, cP = ["onClick"], dP = ["onClick"], uP = { class: "ch-card" }, mP = { class: "ch-form" }, pP = { class: "ch-form inline" }, vP = { class: "ch-field" }, hP = { class: "ch-field" }, fP = { class: "ch-field" }, gP = { class: "ch-field" }, yP = { value: "auto" }, kP = { value: "zh" }, bP = { value: "en" }, VP = { class: "ch-field" }, EP = ["placeholder"], $P = { class: "ch-row" }, NP = /* @__PURE__ */ e.defineComponent({
   __name: "RulesPage",
   setup(t) {
     const n = Ce(), o = e.computed(() => n.platform.value), a = e.ref("queue"), i = e.ref(""), r = e.ref(""), s = e.ref(!1);
@@ -39152,7 +39168,7 @@ const EF = {
         u(G(K), !0);
       }
     }
-    async function S(D, K) {
+    async function w(D, K) {
       if (!i.value) {
         i.value = K;
         try {
@@ -39166,10 +39182,10 @@ const EF = {
       }
     }
     function $() {
-      return S(o.value !== "all" ? { platform: o.value } : {}, "run");
+      return w(o.value !== "all" ? { platform: o.value } : {}, "run");
     }
     function E(D) {
-      return S({ id: D.id }, D.id);
+      return w({ id: D.id }, D.id);
     }
     const M = e.reactive({ id: "", name: "", description: "", style: "", maxChars: 60, lang: "auto" });
     function O(D) {
@@ -39200,7 +39216,7 @@ const EF = {
     }
     return e.onMounted(() => {
       h(), T();
-    }), (D, K) => (e.openBlock(), e.createElementBlock("section", Cj, [
+    }), (D, K) => (e.openBlock(), e.createElementBlock("section", Tj, [
       (e.openBlock(), e.createBlock(e.Teleport, {
         defer: "",
         to: "#ch-page-actions"
@@ -39245,9 +39261,9 @@ const EF = {
             1
             /* TEXT */
           )
-        ], 8, Tj)
+        ], 8, _j)
       ])),
-      e.createElementVNode("p", _j, [
+      e.createElementVNode("p", xj, [
         K[13] || (K[13] = e.createElementVNode(
           "i",
           { class: "ri-shield-check-line" },
@@ -39261,7 +39277,7 @@ const EF = {
           /* TEXT */
         )
       ]),
-      e.createElementVNode("nav", xj, [
+      e.createElementVNode("nav", Mj, [
         (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           null,
@@ -39280,12 +39296,12 @@ const EF = {
             ),
             A.n ? (e.openBlock(), e.createElementBlock(
               "small",
-              Ij,
+              Lj,
               e.toDisplayString(A.n),
               1
               /* TEXT */
             )) : e.createCommentVNode("v-if", !0)
-          ], 10, Mj))),
+          ], 10, Ij))),
           128
           /* KEYED_FRAGMENT */
         ))
@@ -39303,7 +39319,7 @@ const EF = {
         /* TEXT, CLASS */
       )) : e.createCommentVNode("v-if", !0),
       a.value === "queue" ? (e.openBlock(), e.createBlock(
-        Bj,
+        Cj,
         {
           key: 1,
           ref_key: "queueRef",
@@ -39317,7 +39333,7 @@ const EF = {
         e.Fragment,
         { key: 2 },
         [
-          k.value !== void 0 ? (e.openBlock(), e.createBlock(qU, {
+          k.value !== void 0 ? (e.openBlock(), e.createBlock(HU, {
             key: k.value?.id || "new",
             rule: k.value,
             personas: m.personas,
@@ -39328,7 +39344,7 @@ const EF = {
             onSaved: p,
             onCancel: K[3] || (K[3] = (A) => k.value = void 0)
           }, null, 8, ["rule", "personas", "supported", "model-options", "default-model-label", "default-platform"])) : e.createCommentVNode("v-if", !0),
-          e.createElementVNode("ul", Lj, [
+          e.createElementVNode("ul", Aj, [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
@@ -39337,35 +39353,35 @@ const EF = {
                 class: e.normalizeClass({ paused: !A.enabled }),
                 "data-rule": A.id
               }, [
-                e.createElementVNode("header", Fj, [
+                e.createElementVNode("header", Uj, [
                   e.createElementVNode(
                     "span",
-                    Uj,
+                    jj,
                     e.toDisplayString(e.unref(Ve)(A.platform)),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "span",
-                    jj,
+                    Pj,
                     e.toDisplayString(A.source === "dm" ? D.$t("私信") : D.$t("评论")),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "strong",
-                    Pj,
+                    zj,
                     e.toDisplayString(A.name),
                     1
                     /* TEXT */
                   ),
-                  e.createElementVNode("label", zj, [
+                  e.createElementVNode("label", Oj, [
                     e.createElementVNode("input", {
                       type: "checkbox",
                       checked: A.enabled,
                       "data-test": `ch-rule-toggle-${A.id}`,
                       onChange: (pe) => y(A, pe.target.checked)
-                    }, null, 40, Oj),
+                    }, null, 40, Rj),
                     e.createTextVNode(
                       e.toDisplayString(D.$t("启用")),
                       1
@@ -39375,19 +39391,19 @@ const EF = {
                 ]),
                 e.createElementVNode(
                   "p",
-                  Rj,
+                  Kj,
                   e.toDisplayString(d(A)),
                   1
                   /* TEXT */
                 ),
                 m.runs[A.id] ? (e.openBlock(), e.createElementBlock(
                   "p",
-                  Kj,
+                  qj,
                   e.toDisplayString(D.$t("上次 {p0}：命中 {p1}，起草 {p2}，交给你写 {p3}，跳过 {p4}", { p0: e.unref($e)(m.runs[A.id].at), p1: m.runs[A.id].matched, p2: m.runs[A.id].drafted, p3: m.runs[A.id].manual, p4: m.runs[A.id].skipped })),
                   1
                   /* TEXT */
                 )) : e.createCommentVNode("v-if", !0),
-                e.createElementVNode("div", qj, [
+                e.createElementVNode("div", Hj, [
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ch-btn xs",
@@ -39405,7 +39421,7 @@ const EF = {
                       1
                       /* TEXT */
                     )
-                  ], 8, Hj),
+                  ], 8, Wj),
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ch-btn xs",
@@ -39426,7 +39442,7 @@ const EF = {
                       1
                       /* TEXT */
                     )
-                  ], 8, Wj),
+                  ], 8, Jj),
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ch-btn xs",
@@ -39444,7 +39460,7 @@ const EF = {
                       1
                       /* TEXT */
                     )
-                  ], 8, Jj),
+                  ], 8, Gj),
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ch-btn xs ghost",
@@ -39462,10 +39478,10 @@ const EF = {
                       1
                       /* TEXT */
                     )
-                  ], 8, Gj)
+                  ], 8, Xj)
                 ]),
-                x.value === A.id ? (e.openBlock(), e.createElementBlock("div", Xj, [
-                  e.createElementVNode("div", Yj, [
+                x.value === A.id ? (e.openBlock(), e.createElementBlock("div", Yj, [
+                  e.createElementVNode("div", Qj, [
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
@@ -39477,7 +39493,7 @@ const EF = {
                           "onUpdate:modelValue": K[4] || (K[4] = (R) => F.value = R),
                           type: "checkbox",
                           value: pe
-                        }, null, 8, Qj), [
+                        }, null, 8, Zj), [
                           [e.vModelCheckbox, F.value]
                         ]),
                         e.createTextVNode(
@@ -39490,31 +39506,31 @@ const EF = {
                       /* KEYED_FRAGMENT */
                     ))
                   ]),
-                  e.createElementVNode("div", Zj, [
+                  e.createElementVNode("div", eP, [
                     e.createElementVNode("button", {
                       type: "button",
                       class: "ch-btn xs pri",
                       disabled: !F.value.length,
                       "data-test": "ch-rule-copy",
                       onClick: (pe) => U(A)
-                    }, e.toDisplayString(D.$t("复制（复制出的规则默认停用）")), 9, eP)
+                    }, e.toDisplayString(D.$t("复制（复制出的规则默认停用）")), 9, tP)
                   ]),
                   e.createElementVNode(
                     "p",
-                    tP,
+                    lP,
                     e.toDisplayString(D.$t("「指定作品」是平台专属的，复制后改成「近期作品」；复制出的规则先停用，检查后再启用。")),
                     1
                     /* TEXT */
                   )
                 ])) : e.createCommentVNode("v-if", !0)
-              ], 10, Aj))),
+              ], 10, Fj))),
               128
               /* KEYED_FRAGMENT */
             ))
           ]),
           !V.value.length && k.value === void 0 ? (e.openBlock(), e.createElementBlock(
             "p",
-            lP,
+            nP,
             e.toDisplayString(D.$t("还没有规则：点右上角「新建规则」")),
             1
             /* TEXT */
@@ -39526,7 +39542,7 @@ const EF = {
         e.Fragment,
         { key: 3 },
         [
-          e.createElementVNode("div", nP, [
+          e.createElementVNode("div", oP, [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
@@ -39551,36 +39567,36 @@ const EF = {
                 ]),
                 e.createElementVNode(
                   "p",
-                  aP,
+                  sP,
                   e.toDisplayString(A.description || A.style),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "p",
-                  sP,
+                  rP,
                   e.toDisplayString(D.$t("默认字数上限 {n}", { n: A.maxChars })) + " · " + e.toDisplayString(O(A.lang)),
                   1
                   /* TEXT */
                 ),
-                A.builtin ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("div", rP, [
+                A.builtin ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("div", iP, [
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ch-btn xs",
                     onClick: (pe) => ye(A)
-                  }, e.toDisplayString(D.$t("编辑")), 9, iP),
+                  }, e.toDisplayString(D.$t("编辑")), 9, cP),
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ch-btn xs ghost",
                     onClick: (pe) => W(A)
-                  }, e.toDisplayString(D.$t("删除")), 9, cP)
+                  }, e.toDisplayString(D.$t("删除")), 9, dP)
                 ]))
-              ], 8, oP))),
+              ], 8, aP))),
               128
               /* KEYED_FRAGMENT */
             ))
           ]),
-          e.createElementVNode("div", dP, [
+          e.createElementVNode("div", uP, [
             e.createElementVNode("h3", null, [
               K[17] || (K[17] = e.createElementVNode(
                 "i",
@@ -39595,9 +39611,9 @@ const EF = {
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("div", uP, [
-              e.createElementVNode("div", mP, [
-                e.createElementVNode("label", pP, [
+            e.createElementVNode("div", mP, [
+              e.createElementVNode("div", pP, [
+                e.createElementVNode("label", vP, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -39620,7 +39636,7 @@ const EF = {
                     [e.vModelText, M.name]
                   ])
                 ]),
-                e.createElementVNode("label", vP, [
+                e.createElementVNode("label", hP, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -39642,7 +39658,7 @@ const EF = {
                     [e.vModelText, M.description]
                   ])
                 ]),
-                e.createElementVNode("label", hP, [
+                e.createElementVNode("label", fP, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -39671,7 +39687,7 @@ const EF = {
                     ]
                   ])
                 ]),
-                e.createElementVNode("label", fP, [
+                e.createElementVNode("label", gP, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -39688,21 +39704,21 @@ const EF = {
                     [
                       e.createElementVNode(
                         "option",
-                        gP,
+                        yP,
                         e.toDisplayString(O("auto")),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "option",
-                        yP,
+                        kP,
                         e.toDisplayString(O("zh")),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "option",
-                        kP,
+                        bP,
                         e.toDisplayString(O("en")),
                         1
                         /* TEXT */
@@ -39715,7 +39731,7 @@ const EF = {
                   ])
                 ])
               ]),
-              e.createElementVNode("label", bP, [
+              e.createElementVNode("label", VP, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -39730,11 +39746,11 @@ const EF = {
                   maxlength: "600",
                   "data-test": "ch-persona-style",
                   placeholder: D.$t("例如：像店长和熟客聊天，热情但不夸张，不用感叹号刷屏")
-                }, null, 8, VP), [
+                }, null, 8, EP), [
                   [e.vModelText, M.style]
                 ])
               ]),
-              e.createElementVNode("div", EP, [
+              e.createElementVNode("div", $P, [
                 e.createElementVNode(
                   "button",
                   {
@@ -39768,7 +39784,7 @@ const EF = {
       ))
     ]));
   }
-}), NP = `(() => {
+}), wP = `(() => {
   const clip = (s, n) => String(s || '').replace(/\\s+/g, ' ').trim().slice(0, n);
   // 空地址不能补成当前页地址（否则「没有封面 / 没有视频地址」会被当成页面本身）
   const abs = (u) => { if (!u) return ''; try { return new URL(u, location.href).href; } catch (e) { return ''; } };
@@ -39867,7 +39883,7 @@ const EF = {
   const cover = abs(meta('meta[property="og:image"]') || meta('meta[property="og:image:url"]') || meta('meta[name="twitter:image"]')) || (main && main.type === 'video' ? main.poster : '');
   const title = clip(meta('meta[property="og:title"]') || document.title, 300);
   return JSON.stringify({ url: location.href, items, cover, title, mainType: main ? main.type : '', hints: { links: hintLinks, texts: hintTexts, meta: metaAuthors } });
-})()`, wP = (t) => new Promise((n) => setTimeout(n, t));
+})()`, SP = (t) => new Promise((n) => setTimeout(n, t));
 async function vo(t, n) {
   const o = window.electronAPI?.browserTabs;
   if (!o?.command) throw new Error(l.t("内置浏览器接口不可用"));
@@ -39881,7 +39897,7 @@ async function vo(t, n) {
     return i;
   }
 }
-function SP(t, n) {
+function DP(t, n) {
   try {
     const o = new URL(t), a = new URL(n);
     return o.origin === a.origin && o.pathname.replace(/\/+$/, "") === a.pathname.replace(/\/+$/, "");
@@ -39893,96 +39909,96 @@ async function ho(t) {
   t.onStage?.(t.url ? l.t("正在打开作品页…") : l.t("正在读取当前页面…")), await Re({ browser: "embedded", contextId: t.contextId, ...t.url ? { url: t.url } : {}, waitVideo: t.expectVideo, timeoutMs: t.expectVideo ? 2e4 : 15e3 }), t.onStage?.(l.t("正在找页面上的视频 / 图片…"));
   let n = null;
   for (let a = 0; a < 8 && !t.cancelled?.(); a += 1) {
-    const i = await vo(t.contextId, NP).catch(() => null);
+    const i = await vo(t.contextId, wP).catch(() => null);
     i && typeof i == "object" && (n = i);
     const r = n?.items?.some((u) => /^https?:/i.test(String(u.src || ""))), s = !!n?.items?.length && !r;
     if (r || s && a >= 3) break;
-    await wP(1500);
+    await SP(1500);
   }
   const o = await vo(t.contextId, kn);
   if (!o || typeof o != "object") throw new Error(l.t("没能读到页面内容"));
-  if (n || (n = { url: String(o.url || ""), items: [], cover: "", title: "", mainType: "", hints: { links: [], texts: [], meta: [] } }), n.url && !SP(n.url, String(o.url || "")))
+  if (n || (n = { url: String(o.url || ""), items: [], cover: "", title: "", mainType: "", hints: { links: [], texts: [], meta: [] } }), n.url && !DP(n.url, String(o.url || "")))
     throw new Error(l.t("页面在读取时跳到了别的作品（可能是自动连播）：请在浏览器里暂停后点「按当前页面保存」"));
   return { page: o, extra: n };
 }
-const DP = {
+const BP = {
   class: "ch-page",
   "data-test": "ch-downloads"
-}, BP = ["disabled"], CP = ["aria-label"], TP = { key: 0 }, _P = { class: "chd-save" }, xP = {
+}, CP = ["disabled"], TP = ["aria-label"], _P = { key: 0 }, xP = { class: "chd-save" }, MP = {
   class: "ch-note",
   "data-test": "dl-rules"
-}, MP = {
+}, IP = {
   class: "ch-row chd-caps",
   "data-test": "dl-platforms"
-}, IP = { class: "ch-muted" }, LP = ["title", "data-platform"], AP = { class: "chd-steps" }, FP = { class: "ch-form" }, UP = ["placeholder"], jP = { class: "ch-row" }, PP = ["disabled"], zP = ["disabled"], OP = ["aria-label"], RP = ["value"], KP = ["disabled", "title"], qP = {
+}, LP = { class: "ch-muted" }, AP = ["title", "data-platform"], FP = { class: "chd-steps" }, UP = { class: "ch-form" }, jP = ["placeholder"], PP = { class: "ch-row" }, zP = ["disabled"], OP = ["disabled"], RP = ["aria-label"], KP = ["value"], qP = ["disabled", "title"], HP = {
   key: 0,
   class: "chd-parsed",
   "data-test": "dl-parsed"
-}, HP = { class: "ch-row" }, WP = {
+}, WP = { class: "ch-row" }, JP = {
   key: 0,
   class: "ch-chip"
-}, JP = {
+}, GP = {
   key: 1,
   class: "ch-chip"
-}, GP = ["title"], XP = {
+}, XP = ["title"], YP = {
   key: 1,
   class: "ch-muted"
-}, YP = {
+}, QP = {
   key: 2,
   class: "ch-note warn"
-}, QP = {
+}, ZP = {
   key: 0,
   class: "chd-check",
   "data-test": "dl-check-result"
-}, ZP = { class: "chd-title" }, ez = { class: "ch-row" }, tz = { class: "ch-chip" }, lz = { class: "ch-chip logged_in" }, nz = { class: "ch-chip" }, oz = ["title"], az = {
+}, ez = { class: "chd-title" }, tz = { class: "ch-row" }, lz = { class: "ch-chip" }, nz = { class: "ch-chip logged_in" }, oz = { class: "ch-chip" }, az = ["title"], sz = {
   key: 0,
   class: "ch-list chd-notes"
-}, sz = {
+}, rz = {
   key: 1,
   class: "ch-note warn"
-}, rz = { class: "ch-muted" }, iz = { class: "ch-row" }, cz = ["disabled"], dz = {
+}, iz = { class: "ch-muted" }, cz = { class: "ch-row" }, dz = ["disabled"], uz = {
   key: 1,
   class: "ch-muted"
-}, uz = {
+}, mz = {
   key: 0,
   class: "chd-progress",
   "data-test": "dl-progress"
-}, mz = { class: "chd-bar" }, pz = {
+}, pz = { class: "chd-bar" }, vz = {
   key: 1,
   class: "chd-result",
   "data-test": "dl-result"
-}, vz = { class: "ch-row" }, hz = { class: "grow ellipsis" }, fz = { class: "ch-muted" }, gz = { class: "ch-list chd-files" }, yz = ["title"], kz = ["title"], bz = {
+}, hz = { class: "ch-row" }, fz = { class: "grow ellipsis" }, gz = { class: "ch-muted" }, yz = { class: "ch-list chd-files" }, kz = ["title"], bz = ["title"], Vz = {
   key: 1,
   class: "ch-muted"
-}, Vz = ["title", "onClick"], Ez = {
+}, Ez = ["title", "onClick"], $z = {
   key: 0,
   class: "ch-list chd-notes"
-}, $z = {
+}, Nz = {
   key: 1,
   class: "ch-muted"
-}, Nz = { class: "ch-row" }, wz = {
+}, wz = { class: "ch-row" }, Sz = {
   key: 2,
   class: "ch-muted"
-}, Sz = {
+}, Dz = {
   class: "chd-history",
   "data-test": "dl-history"
-}, Dz = { class: "ch-row ch-toolbar" }, Bz = ["placeholder"], Cz = ["aria-label"], Tz = { value: "" }, _z = { value: "done" }, xz = { value: "partial" }, Mz = { value: "failed" }, Iz = { value: "running" }, Lz = { value: "missing" }, Az = { class: "ch-muted" }, Fz = ["title"], Uz = ["disabled"], jz = ["disabled"], Pz = {
+}, Bz = { class: "ch-row ch-toolbar" }, Cz = ["placeholder"], Tz = ["aria-label"], _z = { value: "" }, xz = { value: "done" }, Mz = { value: "partial" }, Iz = { value: "failed" }, Lz = { value: "running" }, Az = { value: "missing" }, Fz = { class: "ch-muted" }, Uz = ["title"], jz = ["disabled"], Pz = ["disabled"], zz = {
   key: 0,
   class: "ch-muted chd-dir"
-}, zz = {
+}, Oz = {
   key: 1,
   class: "ch-msg bad",
   role: "alert"
-}, Oz = {
+}, Rz = {
   key: 2,
   class: "ch-empty"
-}, Rz = {
+}, Kz = {
   key: 3,
   class: "ch-table-wrap"
-}, Kz = {
+}, qz = {
   class: "ch-table compact",
   "data-test": "dl-history-table"
-}, qz = ["checked", "aria-label"], Hz = { class: "wide" }, Wz = { class: "wide" }, Jz = ["data-id"], Gz = ["value"], Xz = { class: "title" }, Yz = ["onClick"], Qz = { key: 1 }, Zz = { class: "ch-muted" }, eO = ["title"], tO = ["title"], lO = { class: "ops" }, nO = ["onClick"], oO = ["title", "onClick"], aO = ["disabled", "onClick"], sO = ["title", "onClick"], rO = { class: "chd-dl" }, iO = { class: "chd-path" }, cO = ["title"], dO = 3 * 60 * 1e3, uO = /* @__PURE__ */ e.defineComponent({
+}, Hz = ["checked", "aria-label"], Wz = { class: "wide" }, Jz = { class: "wide" }, Gz = ["data-id"], Xz = ["value"], Yz = { class: "title" }, Qz = ["onClick"], Zz = { key: 1 }, eO = { class: "ch-muted" }, tO = ["title"], lO = ["title"], nO = { class: "ops" }, oO = ["onClick"], aO = ["title", "onClick"], sO = ["disabled", "onClick"], rO = ["title", "onClick"], iO = { class: "chd-dl" }, cO = { class: "chd-path" }, dO = ["title"], uO = 3 * 60 * 1e3, mO = /* @__PURE__ */ e.defineComponent({
   __name: "DownloadsPage",
   setup(t) {
     const n = Ce(), o = e.ref("save"), a = [
@@ -40016,7 +40032,7 @@ const DP = {
     function U(ie) {
       return ie === "done" ? "logged_in" : ie === "partial" ? "warn" : ie === "running" ? "" : "failed";
     }
-    function S(ie, L) {
+    function w(ie, L) {
       try {
         const ne = new URL(ie), X = new URL(L);
         return ne.origin === X.origin && ne.pathname.replace(/\/+$/, "") === X.pathname.replace(/\/+$/, "");
@@ -40080,9 +40096,9 @@ const DP = {
         }, async (_e) => {
           g.value = _e.id;
           let { page: Pe, extra: Ke } = L;
-          if (Date.now() - L.at > dO) {
+          if (Date.now() - L.at > uO) {
             const de = await ho({ contextId: L.contextId, expectVideo: h.value?.kind === "video", onStage: (Ne) => _e.stage(Ne), cancelled: () => _e.cancelled() });
-            if (!S(String(de.page.url || ""), String(L.page.url || "")))
+            if (!w(String(de.page.url || ""), String(L.page.url || "")))
               throw new Error(l.t("内置浏览器里的页面已经换成别的作品了，请重新核对"));
             Pe = de.page, Ke = de.extra;
           }
@@ -40231,7 +40247,7 @@ const DP = {
       window.addEventListener("keydown", Ze), await q(), et();
     }), e.onBeforeUnmount(() => {
       window.removeEventListener("keydown", Ze);
-    }), (ie, L) => (e.openBlock(), e.createElementBlock("section", DP, [
+    }), (ie, L) => (e.openBlock(), e.createElementBlock("section", BP, [
       (e.openBlock(), e.createBlock(e.Teleport, {
         defer: "",
         to: "#ch-page-actions"
@@ -40256,7 +40272,7 @@ const DP = {
             1
             /* TEXT */
           )
-        ], 8, BP)
+        ], 8, CP)
       ])),
       e.createElementVNode("nav", {
         class: "ch-tabs",
@@ -40310,7 +40326,7 @@ const DP = {
             ),
             W.value.length ? (e.openBlock(), e.createElementBlock(
               "small",
-              TP,
+              _P,
               e.toDisplayString(W.value.length),
               1
               /* TEXT */
@@ -40319,13 +40335,13 @@ const DP = {
           2
           /* CLASS */
         )
-      ], 8, CP),
+      ], 8, TP),
       e.createCommentVNode(" 保存作品 "),
       e.withDirectives(e.createElementVNode(
         "div",
-        _P,
+        xP,
         [
-          e.createElementVNode("div", xP, [
+          e.createElementVNode("div", MP, [
             e.createElementVNode(
               "p",
               null,
@@ -40341,10 +40357,10 @@ const DP = {
               /* TEXT */
             )
           ]),
-          e.createElementVNode("div", MP, [
+          e.createElementVNode("div", IP, [
             e.createElementVNode(
               "span",
-              IP,
+              LP,
               e.toDisplayString(ie.$t("可保存的平台：")),
               1
               /* TEXT */
@@ -40372,12 +40388,12 @@ const DP = {
                   1
                   /* TEXT */
                 )
-              ], 10, LP))),
+              ], 10, AP))),
               128
               /* KEYED_FRAGMENT */
             ))
           ]),
-          e.createElementVNode("div", AP, [
+          e.createElementVNode("div", FP, [
             e.createVNode(Mt, {
               title: ie.$t("保存你本人的作品"),
               metas: a,
@@ -40394,7 +40410,7 @@ const DP = {
               "is-current": e.unref(s) === "dl-parse"
             }, {
               default: e.withCtx(() => [
-                e.createElementVNode("div", FP, [
+                e.createElementVNode("div", UP, [
                   e.withDirectives(e.createElementVNode("textarea", {
                     "onUpdate:modelValue": L[2] || (L[2] = (ne) => c.value = ne),
                     class: "ch-in chd-text",
@@ -40402,10 +40418,10 @@ const DP = {
                     maxlength: 4e3,
                     placeholder: ie.$t("粘贴作品链接，或整段分享文案（例如「复制此链接，打开抖音搜索…」）"),
                     "data-test": "dl-text"
-                  }, null, 8, UP), [
+                  }, null, 8, jP), [
                     [e.vModelText, c.value]
                   ]),
-                  e.createElementVNode("div", jP, [
+                  e.createElementVNode("div", PP, [
                     e.createElementVNode("button", {
                       type: "button",
                       class: "ch-btn pri",
@@ -40425,7 +40441,7 @@ const DP = {
                         1
                         /* TEXT */
                       )
-                    ], 8, PP),
+                    ], 8, zP),
                     e.createElementVNode("button", {
                       type: "button",
                       class: "ch-btn",
@@ -40445,7 +40461,7 @@ const DP = {
                         1
                         /* TEXT */
                       )
-                    ], 8, zP),
+                    ], 8, OP),
                     L[24] || (L[24] = e.createElementVNode(
                       "span",
                       { class: "grow" },
@@ -40465,11 +40481,11 @@ const DP = {
                         e.renderList(V.value, (ne) => (e.openBlock(), e.createElementBlock("option", {
                           key: ne.id,
                           value: ne.id
-                        }, e.toDisplayString(e.unref(Ve)(ne.id)), 9, RP))),
+                        }, e.toDisplayString(e.unref(Ve)(ne.id)), 9, KP))),
                         128
                         /* KEYED_FRAGMENT */
                       ))
-                    ], 8, OP), [
+                    ], 8, RP), [
                       [e.vModelSelect, v.value]
                     ]),
                     e.createElementVNode("button", {
@@ -40492,21 +40508,21 @@ const DP = {
                         1
                         /* TEXT */
                       )
-                    ], 8, KP)
+                    ], 8, qP)
                   ])
                 ]),
-                m.value ? (e.openBlock(), e.createElementBlock("div", qP, [
-                  e.createElementVNode("p", HP, [
+                m.value ? (e.openBlock(), e.createElementBlock("div", HP, [
+                  e.createElementVNode("p", WP, [
                     m.value.platform ? (e.openBlock(), e.createElementBlock(
                       "span",
-                      WP,
+                      JP,
                       e.toDisplayString(e.unref(Ve)(m.value.platform)),
                       1
                       /* TEXT */
                     )) : e.createCommentVNode("v-if", !0),
                     m.value.kind ? (e.openBlock(), e.createElementBlock(
                       "span",
-                      JP,
+                      GP,
                       e.toDisplayString(x(m.value.kind)),
                       1
                       /* TEXT */
@@ -40514,7 +40530,7 @@ const DP = {
                     e.createElementVNode("code", {
                       class: "ellipsis grow",
                       title: m.value.url
-                    }, e.toDisplayString(m.value.url || m.value.original), 9, GP)
+                    }, e.toDisplayString(m.value.url || m.value.original), 9, XP)
                   ]),
                   m.value.reason ? (e.openBlock(), e.createElementBlock(
                     "p",
@@ -40528,12 +40544,12 @@ const DP = {
                   )) : e.createCommentVNode("v-if", !0),
                   m.value.others ? (e.openBlock(), e.createElementBlock(
                     "p",
-                    XP,
+                    YP,
                     e.toDisplayString(ie.$t("文字里还有 {n} 个链接，一次只保存第一条作品", { n: m.value.others })),
                     1
                     /* TEXT */
                   )) : e.createCommentVNode("v-if", !0),
-                  m.value.existing ? (e.openBlock(), e.createElementBlock("p", YP, [
+                  m.value.existing ? (e.openBlock(), e.createElementBlock("p", QP, [
                     e.createTextVNode(
                       e.toDisplayString(ie.$t("这条作品之前已经保存过。")) + " ",
                       1
@@ -40568,23 +40584,23 @@ const DP = {
               "retry-label": ie.$t("重新打开并核对")
             }, {
               default: e.withCtx(() => [
-                h.value ? (e.openBlock(), e.createElementBlock("div", QP, [
+                h.value ? (e.openBlock(), e.createElementBlock("div", ZP, [
                   e.createElementVNode(
                     "p",
-                    ZP,
+                    ez,
                     e.toDisplayString(h.value.title),
                     1
                     /* TEXT */
                   ),
-                  e.createElementVNode("p", ez, [
+                  e.createElementVNode("p", tz, [
                     e.createElementVNode(
                       "span",
-                      tz,
+                      lz,
                       e.toDisplayString(e.unref(Ve)(h.value.platform)),
                       1
                       /* TEXT */
                     ),
-                    e.createElementVNode("span", lz, [
+                    e.createElementVNode("span", nz, [
                       L[25] || (L[25] = e.createElementVNode(
                         "i",
                         { class: "ri-shield-user-line" },
@@ -40600,7 +40616,7 @@ const DP = {
                     ]),
                     e.createElementVNode(
                       "span",
-                      nz,
+                      oz,
                       e.toDisplayString(h.value.kind === "images" ? ie.$t("图集 {n} 张", { n: h.value.images }) : h.value.images ? ie.$t("轮播：视频 {v} 个、图片 {i} 张", { v: h.value.videos, i: h.value.images }) : ie.$t("视频")),
                       1
                       /* TEXT */
@@ -40609,8 +40625,8 @@ const DP = {
                   e.createElementVNode("p", {
                     class: "ch-muted ellipsis",
                     title: h.value.url
-                  }, e.toDisplayString(h.value.url), 9, oz),
-                  h.value.notes.length ? (e.openBlock(), e.createElementBlock("ul", az, [
+                  }, e.toDisplayString(h.value.url), 9, az),
+                  h.value.notes.length ? (e.openBlock(), e.createElementBlock("ul", sz, [
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
@@ -40634,19 +40650,19 @@ const DP = {
                   ])) : e.createCommentVNode("v-if", !0),
                   h.value.existing ? (e.openBlock(), e.createElementBlock(
                     "p",
-                    sz,
+                    rz,
                     e.toDisplayString(ie.$t("这条作品之前已经保存过；再点保存会补齐缺的文件，已在本机的不重复下载。")),
                     1
                     /* TEXT */
                   )) : e.createCommentVNode("v-if", !0),
                   e.createElementVNode(
                     "p",
-                    rz,
+                    iz,
                     e.toDisplayString(ie.$t("作品页已在内置浏览器里打开。要换清晰度或翻完轮播，在页面上操作后点「按当前页面保存」。")),
                     1
                     /* TEXT */
                   ),
-                  e.createElementVNode("div", iz, [
+                  e.createElementVNode("div", cz, [
                     e.createElementVNode("button", {
                       type: "button",
                       class: "ch-btn pri",
@@ -40666,11 +40682,11 @@ const DP = {
                         1
                         /* TEXT */
                       )
-                    ], 8, cz)
+                    ], 8, dz)
                   ])
                 ])) : (e.openBlock(), e.createElementBlock(
                   "p",
-                  dz,
+                  uz,
                   e.toDisplayString(ie.$t("识别出链接后，会在你本人登录的内置浏览器里打开作品页，核对是你本人的作品，再看页面上有没有能直接保存的视频 / 图片。")),
                   1
                   /* TEXT */
@@ -40691,7 +40707,7 @@ const DP = {
               "retry-label": ie.$t("接着下")
             }, {
               default: e.withCtx(() => [
-                e.unref(r)["dl-save"].state === "running" ? (e.openBlock(), e.createElementBlock("div", uz, [
+                e.unref(r)["dl-save"].state === "running" ? (e.openBlock(), e.createElementBlock("div", mz, [
                   e.createElementVNode(
                     "p",
                     null,
@@ -40699,7 +40715,7 @@ const DP = {
                     1
                     /* TEXT */
                   ),
-                  e.createElementVNode("div", mz, [
+                  e.createElementVNode("div", pz, [
                     e.createElementVNode(
                       "span",
                       {
@@ -40729,8 +40745,8 @@ const DP = {
                     )
                   ])
                 ])) : e.createCommentVNode("v-if", !0),
-                _.value ? (e.openBlock(), e.createElementBlock("div", pz, [
-                  e.createElementVNode("p", vz, [
+                _.value ? (e.openBlock(), e.createElementBlock("div", vz, [
+                  e.createElementVNode("p", hz, [
                     e.createElementVNode(
                       "span",
                       {
@@ -40742,20 +40758,20 @@ const DP = {
                     ),
                     e.createElementVNode(
                       "strong",
-                      hz,
+                      fz,
                       e.toDisplayString(_.value.title),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "small",
-                      fz,
+                      gz,
                       e.toDisplayString(e.unref(gt)(_.value.bytes)),
                       1
                       /* TEXT */
                     )
                   ]),
-                  e.createElementVNode("ul", gz, [
+                  e.createElementVNode("ul", yz, [
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
@@ -40774,14 +40790,14 @@ const DP = {
                         e.createElementVNode("span", {
                           class: "ellipsis grow",
                           title: ne.path
-                        }, e.toDisplayString(ne.path ? e.unref(Bl)(ne.path) : `#${ne.index}`), 9, yz),
+                        }, e.toDisplayString(ne.path ? e.unref(Bl)(ne.path) : `#${ne.index}`), 9, kz),
                         ne.error ? (e.openBlock(), e.createElementBlock("small", {
                           key: 0,
                           class: "chd-bad ellipsis",
                           title: ne.error
-                        }, e.toDisplayString(ne.error), 9, kz)) : (e.openBlock(), e.createElementBlock(
+                        }, e.toDisplayString(ne.error), 9, bz)) : (e.openBlock(), e.createElementBlock(
                           "small",
-                          bz,
+                          Vz,
                           e.toDisplayString(e.unref(gt)(ne.bytes)),
                           1
                           /* TEXT */
@@ -40800,13 +40816,13 @@ const DP = {
                             -1
                             /* CACHED */
                           )
-                        ])], 8, Vz)) : e.createCommentVNode("v-if", !0)
+                        ])], 8, Ez)) : e.createCommentVNode("v-if", !0)
                       ]))),
                       128
                       /* KEYED_FRAGMENT */
                     ))
                   ]),
-                  _.value.notes?.length ? (e.openBlock(), e.createElementBlock("ul", Ez, [
+                  _.value.notes?.length ? (e.openBlock(), e.createElementBlock("ul", $z, [
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
@@ -40830,12 +40846,12 @@ const DP = {
                   ])) : e.createCommentVNode("v-if", !0),
                   _.value.cover && _.value.kind === "video" ? (e.openBlock(), e.createElementBlock(
                     "p",
-                    $z,
+                    Nz,
                     e.toDisplayString(ie.$t("封面：{p0}", { p0: e.unref(Bl)(_.value.cover) })),
                     1
                     /* TEXT */
                   )) : e.createCommentVNode("v-if", !0),
-                  e.createElementVNode("div", Nz, [
+                  e.createElementVNode("div", wz, [
                     e.createElementVNode("button", {
                       type: "button",
                       class: "ch-btn sm",
@@ -40875,7 +40891,7 @@ const DP = {
                   ])
                 ])) : e.unref(r)["dl-save"].state !== "running" ? (e.openBlock(), e.createElementBlock(
                   "p",
-                  wz,
+                  Sz,
                   e.toDisplayString(ie.$t("按页面顺序保存到下载目录：视频一个文件；图集 / 轮播按顺序编号放在同一个文件夹里。中途断了可以接着下。")),
                   1
                   /* TEXT */
@@ -40894,14 +40910,14 @@ const DP = {
       e.createCommentVNode(" 下载历史 "),
       e.withDirectives(e.createElementVNode(
         "div",
-        Sz,
+        Dz,
         [
-          e.createElementVNode("div", Dz, [
+          e.createElementVNode("div", Bz, [
             e.withDirectives(e.createElementVNode("input", {
               "onUpdate:modelValue": L[7] || (L[7] = (ne) => pe.value = ne),
               class: "ch-in search",
               placeholder: ie.$t("搜索标题、链接、平台")
-            }, null, 8, Bz), [
+            }, null, 8, Cz), [
               [e.vModelText, pe.value]
             ]),
             e.withDirectives(e.createElementVNode("select", {
@@ -40911,52 +40927,52 @@ const DP = {
             }, [
               e.createElementVNode(
                 "option",
-                Tz,
+                _z,
                 e.toDisplayString(ie.$t("全部状态")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
-                _z,
+                xz,
                 e.toDisplayString(ie.$t("已完成")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
-                xz,
+                Mz,
                 e.toDisplayString(ie.$t("没下完")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
-                Mz,
+                Iz,
                 e.toDisplayString(ie.$t("失败")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
-                Iz,
+                Lz,
                 e.toDisplayString(ie.$t("进行中")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
-                Lz,
+                Az,
                 e.toDisplayString(ie.$t("文件已不在")),
                 1
                 /* TEXT */
               )
-            ], 8, Cz), [
+            ], 8, Tz), [
               [e.vModelSelect, R.value]
             ]),
             e.createElementVNode(
               "span",
-              Az,
+              Fz,
               e.toDisplayString(ie.$t("共 {n} 条", { n: te.value.length })),
               1
               /* TEXT */
@@ -40990,7 +41006,7 @@ const DP = {
                 1
                 /* TEXT */
               )
-            ], 8, Fz),
+            ], 8, Uz),
             e.createElementVNode("button", {
               type: "button",
               class: "ch-btn sm ghost chd-danger",
@@ -41010,7 +41026,7 @@ const DP = {
                 1
                 /* TEXT */
               )
-            ], 8, Uz),
+            ], 8, jz),
             e.createElementVNode("button", {
               type: "button",
               class: "ch-btn sm",
@@ -41030,31 +41046,31 @@ const DP = {
                 1
                 /* TEXT */
               )
-            ], 8, jz)
+            ], 8, Pz)
           ]),
           D.value ? (e.openBlock(), e.createElementBlock(
             "p",
-            Pz,
+            zz,
             e.toDisplayString(ie.$t("保存位置：{p0}", { p0: D.value })),
             1
             /* TEXT */
           )) : e.createCommentVNode("v-if", !0),
           A.value ? (e.openBlock(), e.createElementBlock(
             "p",
-            zz,
+            Oz,
             e.toDisplayString(A.value),
             1
             /* TEXT */
           )) : e.createCommentVNode("v-if", !0),
           !K.value && !te.value.length ? (e.openBlock(), e.createElementBlock(
             "p",
-            Oz,
+            Rz,
             e.toDisplayString(W.value.length ? ie.$t("没有符合条件的记录") : ie.$t("还没有下载记录")),
             1
             /* TEXT */
           )) : e.createCommentVNode("v-if", !0),
-          te.value.length ? (e.openBlock(), e.createElementBlock("div", Rz, [
-            e.createElementVNode("table", Kz, [
+          te.value.length ? (e.openBlock(), e.createElementBlock("div", Kz, [
+            e.createElementVNode("table", qz, [
               e.createElementVNode("thead", null, [
                 e.createElementVNode("tr", null, [
                   e.createElementVNode("th", null, [
@@ -41063,7 +41079,7 @@ const DP = {
                       checked: j.value,
                       "aria-label": ie.$t("全选"),
                       onChange: P
-                    }, null, 40, qz)
+                    }, null, 40, Hz)
                   ]),
                   e.createElementVNode(
                     "th",
@@ -41081,7 +41097,7 @@ const DP = {
                   ),
                   e.createElementVNode(
                     "th",
-                    Hz,
+                    Wz,
                     e.toDisplayString(ie.$t("标题")),
                     1
                     /* TEXT */
@@ -41116,7 +41132,7 @@ const DP = {
                   ),
                   e.createElementVNode(
                     "th",
-                    Wz,
+                    Jz,
                     e.toDisplayString(ie.$t("说明")),
                     1
                     /* TEXT */
@@ -41144,7 +41160,7 @@ const DP = {
                         "onUpdate:modelValue": L[11] || (L[11] = (ge) => H.value = ge),
                         type: "checkbox",
                         value: ne.id
-                      }, null, 8, Gz), [
+                      }, null, 8, Xz), [
                         [e.vModelCheckbox, H.value]
                       ])
                     ]),
@@ -41162,14 +41178,14 @@ const DP = {
                       1
                       /* TEXT */
                     ),
-                    e.createElementVNode("td", Xz, [
+                    e.createElementVNode("td", Yz, [
                       ne.files.length ? (e.openBlock(), e.createElementBlock("a", {
                         key: 0,
                         href: "#",
                         onClick: e.withModifiers((ge) => ce.value = X, ["prevent"])
-                      }, e.toDisplayString(ne.title), 9, Yz)) : (e.openBlock(), e.createElementBlock(
+                      }, e.toDisplayString(ne.title), 9, Qz)) : (e.openBlock(), e.createElementBlock(
                         "span",
-                        Qz,
+                        Zz,
                         e.toDisplayString(ne.title),
                         1
                         /* TEXT */
@@ -41208,7 +41224,7 @@ const DP = {
                       ),
                       e.createElementVNode(
                         "small",
-                        Zz,
+                        eO,
                         " · " + e.toDisplayString(e.unref(gt)(ne.bytes)),
                         1
                         /* TEXT */
@@ -41217,20 +41233,20 @@ const DP = {
                         key: 0,
                         class: "chd-bad",
                         title: ie.$t("记录里有、但本机已经找不到的文件")
-                      }, " · " + e.toDisplayString(ie.$t("缺 {n}", { n: ne.missing })), 9, eO)) : e.createCommentVNode("v-if", !0)
+                      }, " · " + e.toDisplayString(ie.$t("缺 {n}", { n: ne.missing })), 9, tO)) : e.createCommentVNode("v-if", !0)
                     ]),
                     e.createElementVNode("td", {
                       class: "ellipsis",
                       title: [ne.error, ...ne.notes || []].filter(Boolean).join(`
 `)
-                    }, e.toDisplayString(ne.error || (ne.notes || [])[0] || ""), 9, tO),
-                    e.createElementVNode("td", lO, [
+                    }, e.toDisplayString(ne.error || (ne.notes || [])[0] || ""), 9, lO),
+                    e.createElementVNode("td", nO, [
                       ne.files.length ? (e.openBlock(), e.createElementBlock("button", {
                         key: 0,
                         type: "button",
                         class: "ch-btn xs",
                         onClick: (ge) => ce.value = X
-                      }, e.toDisplayString(ie.$t("预览")), 9, nO)) : e.createCommentVNode("v-if", !0),
+                      }, e.toDisplayString(ie.$t("预览")), 9, oO)) : e.createCommentVNode("v-if", !0),
                       ne.files.length ? (e.openBlock(), e.createElementBlock("button", {
                         key: 1,
                         type: "button",
@@ -41245,7 +41261,7 @@ const DP = {
                           -1
                           /* CACHED */
                         )
-                      ])], 8, oO)) : e.createCommentVNode("v-if", !0),
+                      ])], 8, aO)) : e.createCommentVNode("v-if", !0),
                       ne.retryable ? (e.openBlock(), e.createElementBlock("button", {
                         key: 2,
                         type: "button",
@@ -41253,7 +41269,7 @@ const DP = {
                         disabled: d.value,
                         "data-test": "dl-retry",
                         onClick: (ge) => he(ne)
-                      }, e.toDisplayString(ie.$t("重试")), 9, aO)) : e.createCommentVNode("v-if", !0),
+                      }, e.toDisplayString(ie.$t("重试")), 9, sO)) : e.createCommentVNode("v-if", !0),
                       e.createElementVNode("button", {
                         type: "button",
                         class: "ch-btn xs ghost chd-danger",
@@ -41267,9 +41283,9 @@ const DP = {
                           -1
                           /* CACHED */
                         )
-                      ])], 8, sO)
+                      ])], 8, rO)
                     ])
-                  ], 10, Jz))),
+                  ], 10, Gz))),
                   128
                   /* KEYED_FRAGMENT */
                 ))
@@ -41292,7 +41308,7 @@ const DP = {
         onNext: L[18] || (L[18] = (ne) => je(1))
       }, {
         info: e.withCtx(() => [
-          e.createElementVNode("dl", rO, [
+          e.createElementVNode("dl", iO, [
             e.createElementVNode(
               "dt",
               null,
@@ -41362,7 +41378,7 @@ const DP = {
                 ),
                 e.createElementVNode(
                   "dd",
-                  iO,
+                  cO,
                   e.toDisplayString(se.value.url),
                   1
                   /* TEXT */
@@ -41382,7 +41398,7 @@ const DP = {
               class: "chd-path",
               title: se.value.files.join(`
 `)
-            }, e.toDisplayString(se.value.files.length > 1 ? ie.$t("{n} 个文件", { n: se.value.files.length }) : se.value.files[0]), 9, cO)
+            }, e.toDisplayString(se.value.files.length > 1 ? ie.$t("{n} 个文件", { n: se.value.files.length }) : se.value.files[0]), 9, dO)
           ])
         ]),
         actions: e.withCtx(() => [
@@ -41464,43 +41480,43 @@ const DP = {
       }, 8, ["item", "index", "total"])) : e.createCommentVNode("v-if", !0)
     ]));
   }
-}), mO = /* @__PURE__ */ De(uO, [["__scopeId", "data-v-29e1f852"]]), pO = {
+}), pO = /* @__PURE__ */ De(mO, [["__scopeId", "data-v-29e1f852"]]), vO = {
   class: "ch-page",
   "data-test": "ch-notify"
-}, vO = {
+}, hO = {
   class: "ch-tabs",
   role: "tablist"
-}, hO = ["data-tab", "onClick"], fO = { key: 0 }, gO = {
+}, fO = ["data-tab", "onClick"], gO = { key: 0 }, yO = {
   key: 0,
   class: "ch-cols"
-}, yO = { class: "ch-card" }, kO = ["data-event"], bO = ["checked", "onChange"], VO = { class: "ch-muted" }, EO = { class: "ch-muted" }, $O = { class: "ch-card" }, NO = ["disabled"], wO = { class: "ch-list" }, SO = ["data-channel"], DO = { class: "ch-chip" }, BO = { class: "grow ellipsis" }, CO = {
+}, kO = { class: "ch-card" }, bO = ["data-event"], VO = ["checked", "onChange"], EO = { class: "ch-muted" }, $O = { class: "ch-muted" }, NO = { class: "ch-card" }, wO = ["disabled"], SO = { class: "ch-list" }, DO = ["data-channel"], BO = { class: "ch-chip" }, CO = { class: "grow ellipsis" }, TO = {
   key: 0,
   class: "ch-muted"
-}, TO = { class: "ch-switch" }, _O = ["checked", "onChange"], xO = ["onClick"], MO = ["onClick"], IO = ["onClick"], LO = { class: "ch-form" }, AO = { class: "ch-seg" }, FO = ["disabled", "data-kind", "onClick"], UO = { class: "ch-field" }, jO = ["placeholder"], PO = { class: "ch-field" }, zO = { class: "ch-field" }, OO = { class: "ch-field" }, RO = ["placeholder"], KO = {
+}, _O = { class: "ch-switch" }, xO = ["checked", "onChange"], MO = ["onClick"], IO = ["onClick"], LO = ["onClick"], AO = { class: "ch-form" }, FO = { class: "ch-seg" }, UO = ["disabled", "data-kind", "onClick"], jO = { class: "ch-field" }, PO = ["placeholder"], zO = { class: "ch-field" }, OO = { class: "ch-field" }, RO = { class: "ch-field" }, KO = ["placeholder"], qO = {
   key: 0,
   class: "ch-field"
-}, qO = { class: "ch-row" }, HO = { class: "ch-muted" }, WO = {
+}, HO = { class: "ch-row" }, WO = { class: "ch-muted" }, JO = {
   class: "ch-card",
   "data-test": "ch-notify-log"
-}, JO = { class: "ch-table-wrap" }, GO = { class: "ch-table compact" }, XO = { class: "title" }, YO = ["title"], QO = {
+}, GO = { class: "ch-table-wrap" }, XO = { class: "ch-table compact" }, YO = { class: "title" }, QO = ["title"], ZO = {
   key: 0,
   class: "ch-empty"
-}, ZO = { class: "ch-cols" }, eR = {
+}, eR = { class: "ch-cols" }, tR = {
   class: "ch-card",
   "data-test": "ch-webhooks"
-}, tR = { class: "ch-list" }, lR = ["data-sub"], nR = { class: "grow ellipsis" }, oR = { class: "ch-muted" }, aR = { class: "ch-chip" }, sR = {
+}, lR = { class: "ch-list" }, nR = ["data-sub"], oR = { class: "grow ellipsis" }, aR = { class: "ch-muted" }, sR = { class: "ch-chip" }, rR = {
   key: 0,
   class: "ch-chip"
-}, rR = { class: "ch-switch" }, iR = ["checked", "onChange"], cR = ["onClick"], dR = ["onClick"], uR = ["onClick"], mR = {
+}, iR = { class: "ch-switch" }, cR = ["checked", "onChange"], dR = ["onClick"], uR = ["onClick"], mR = ["onClick"], pR = {
   key: 0,
   class: "ch-empty"
-}, pR = { class: "ch-card" }, vR = { class: "ch-form" }, hR = { class: "ch-field" }, fR = ["placeholder"], gR = { class: "ch-field" }, yR = { class: "ch-field" }, kR = { class: "ch-events" }, bR = ["value"], VR = { class: "ch-row" }, ER = { class: "ch-muted" }, $R = {
+}, vR = { class: "ch-card" }, hR = { class: "ch-form" }, fR = { class: "ch-field" }, gR = ["placeholder"], yR = { class: "ch-field" }, kR = { class: "ch-field" }, bR = { class: "ch-events" }, VR = ["value"], ER = { class: "ch-row" }, $R = { class: "ch-muted" }, NR = {
   class: "ch-card",
   "data-test": "ch-deliveries"
-}, NR = { value: "" }, wR = { value: "pending" }, SR = { value: "sent" }, DR = { value: "failed" }, BR = ["disabled"], CR = { class: "ch-table-wrap" }, TR = { class: "ch-table compact" }, _R = ["data-state"], xR = { class: "title" }, MR = ["onClick"], IR = {
+}, wR = { value: "" }, SR = { value: "pending" }, DR = { value: "sent" }, BR = { value: "failed" }, CR = ["disabled"], TR = { class: "ch-table-wrap" }, _R = { class: "ch-table compact" }, xR = ["data-state"], MR = { class: "title" }, IR = ["onClick"], LR = {
   key: 0,
   class: "ch-empty"
-}, LR = /* @__PURE__ */ e.defineComponent({
+}, AR = /* @__PURE__ */ e.defineComponent({
   __name: "NotifyPage",
   setup(t) {
     const n = Ce(), o = e.computed(() => n.boot.value), a = e.ref("channels"), i = ["dingtalk", "wecom", "feishu", "bark", "telegram"], r = e.computed(() => [
@@ -41586,7 +41602,7 @@ const DP = {
       }
     }
     const U = e.reactive({ id: "", name: "", url: "", secret: "", events: [...vl] });
-    function S() {
+    function w() {
       Object.assign(U, { id: "", name: "", url: "", secret: "", events: [...vl] });
     }
     function $(D) {
@@ -41594,7 +41610,7 @@ const DP = {
     }
     async function E() {
       try {
-        await J("wh.save", { ...U, id: U.id || void 0 }), S(), await C(), await n.reload();
+        await J("wh.save", { ...U, id: U.id || void 0 }), w(), await C(), await n.reload();
       } catch (D) {
         n.toast("error", G(D));
       }
@@ -41644,8 +41660,8 @@ const DP = {
       D === "webhooks" && C();
     }), e.onMounted(() => {
       n.query.value.tab && ["channels", "log", "webhooks"].includes(n.query.value.tab) && (a.value = n.query.value.tab), a.value === "webhooks" && C();
-    }), (D, K) => (e.openBlock(), e.createElementBlock("section", pO, [
-      e.createElementVNode("nav", vO, [
+    }), (D, K) => (e.openBlock(), e.createElementBlock("section", vO, [
+      e.createElementVNode("nav", hO, [
         (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           null,
@@ -41664,19 +41680,19 @@ const DP = {
             ),
             A.n ? (e.openBlock(), e.createElementBlock(
               "small",
-              fO,
+              gO,
               e.toDisplayString(A.n),
               1
               /* TEXT */
             )) : e.createCommentVNode("v-if", !0)
-          ], 10, hO))),
+          ], 10, fO))),
           128
           /* KEYED_FRAGMENT */
         ))
       ]),
       e.createCommentVNode(" W01 W02 提醒渠道与事件 "),
-      a.value === "channels" ? (e.openBlock(), e.createElementBlock("div", gO, [
-        e.createElementVNode("div", yO, [
+      a.value === "channels" ? (e.openBlock(), e.createElementBlock("div", yO, [
+        e.createElementVNode("div", kO, [
           e.createElementVNode("h3", null, [
             K[10] || (K[10] = e.createElementVNode(
               "i",
@@ -41703,7 +41719,7 @@ const DP = {
                 type: "checkbox",
                 checked: o.value.settings.notifyEvents?.[A] !== !1,
                 onChange: (pe) => N(A, pe.target.checked)
-              }, null, 40, bO),
+              }, null, 40, VO),
               e.createElementVNode(
                 "strong",
                 null,
@@ -41713,24 +41729,24 @@ const DP = {
               ),
               e.createElementVNode(
                 "small",
-                VO,
+                EO,
                 e.toDisplayString(u(A)),
                 1
                 /* TEXT */
               )
-            ], 8, kO))),
+            ], 8, bO))),
             128
             /* KEYED_FRAGMENT */
           )),
           e.createElementVNode(
             "p",
-            EO,
+            $O,
             e.toDisplayString(D.$t("同一件事 30 分钟内只提醒一次。弹幕提醒算在「新评论」里。")),
             1
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", $O, [
+        e.createElementVNode("div", NO, [
           e.createElementVNode("h3", null, [
             K[12] || (K[12] = e.createElementVNode(
               "i",
@@ -41769,9 +41785,9 @@ const DP = {
                 1
                 /* TEXT */
               )
-            ], 8, NO)
+            ], 8, wO)
           ]),
-          e.createElementVNode("ul", wO, [
+          e.createElementVNode("ul", SO, [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
@@ -41781,12 +41797,12 @@ const DP = {
               }, [
                 e.createElementVNode(
                   "span",
-                  DO,
+                  BO,
                   e.toDisplayString(c(A.kind)),
                   1
                   /* TEXT */
                 ),
-                e.createElementVNode("strong", BO, [
+                e.createElementVNode("strong", CO, [
                   e.createTextVNode(
                     e.toDisplayString(A.name),
                     1
@@ -41794,18 +41810,18 @@ const DP = {
                   ),
                   A.url ? (e.openBlock(), e.createElementBlock(
                     "small",
-                    CO,
+                    TO,
                     " · " + e.toDisplayString(A.url),
                     1
                     /* TEXT */
                   )) : e.createCommentVNode("v-if", !0)
                 ]),
-                e.createElementVNode("label", TO, [
+                e.createElementVNode("label", _O, [
                   e.createElementVNode("input", {
                     type: "checkbox",
                     checked: A.enabled,
                     onChange: (pe) => _(A, pe.target.checked)
-                  }, null, 40, _O),
+                  }, null, 40, xO),
                   e.createTextVNode(
                     e.toDisplayString(A.enabled ? D.$t("开") : D.$t("关")),
                     1
@@ -41816,20 +41832,20 @@ const DP = {
                   type: "button",
                   class: "ch-btn xs",
                   onClick: (pe) => g(A.id)
-                }, e.toDisplayString(D.$t("测试")), 9, xO),
+                }, e.toDisplayString(D.$t("测试")), 9, MO),
                 A.kind !== "desktop" ? (e.openBlock(), e.createElementBlock("button", {
                   key: 0,
                   type: "button",
                   class: "ch-btn xs",
                   onClick: (pe) => h(A)
-                }, e.toDisplayString(D.$t("编辑")), 9, MO)) : e.createCommentVNode("v-if", !0),
+                }, e.toDisplayString(D.$t("编辑")), 9, IO)) : e.createCommentVNode("v-if", !0),
                 A.kind !== "desktop" ? (e.openBlock(), e.createElementBlock("button", {
                   key: 1,
                   type: "button",
                   class: "ch-btn xs ghost",
                   onClick: (pe) => k(A)
-                }, e.toDisplayString(D.$t("删除")), 9, IO)) : e.createCommentVNode("v-if", !0)
-              ], 8, SO))),
+                }, e.toDisplayString(D.$t("删除")), 9, LO)) : e.createCommentVNode("v-if", !0)
+              ], 8, DO))),
               128
               /* KEYED_FRAGMENT */
             ))
@@ -41841,8 +41857,8 @@ const DP = {
             1
             /* TEXT */
           ),
-          e.createElementVNode("div", LO, [
-            e.createElementVNode("div", AO, [
+          e.createElementVNode("div", AO, [
+            e.createElementVNode("div", FO, [
               (e.openBlock(), e.createElementBlock(
                 e.Fragment,
                 null,
@@ -41853,12 +41869,12 @@ const DP = {
                   disabled: !!V.id,
                   "data-kind": A,
                   onClick: (pe) => V.kind = A
-                }, e.toDisplayString(c(A)), 11, FO)),
+                }, e.toDisplayString(c(A)), 11, UO)),
                 64
                 /* STABLE_FRAGMENT */
               ))
             ]),
-            e.createElementVNode("label", UO, [
+            e.createElementVNode("label", jO, [
               e.createElementVNode(
                 "span",
                 null,
@@ -41870,7 +41886,7 @@ const DP = {
                 "onUpdate:modelValue": K[0] || (K[0] = (A) => V.name = A),
                 class: "ch-in",
                 placeholder: c(V.kind)
-              }, null, 8, jO), [
+              }, null, 8, PO), [
                 [e.vModelText, V.name]
               ])
             ]),
@@ -41878,7 +41894,7 @@ const DP = {
               e.Fragment,
               { key: 0 },
               [
-                e.createElementVNode("label", PO, [
+                e.createElementVNode("label", zO, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -41901,7 +41917,7 @@ const DP = {
                     [e.vModelText, V.token]
                   ])
                 ]),
-                e.createElementVNode("label", zO, [
+                e.createElementVNode("label", OO, [
                   K[14] || (K[14] = e.createElementVNode(
                     "span",
                     null,
@@ -41930,7 +41946,7 @@ const DP = {
               e.Fragment,
               { key: 1 },
               [
-                e.createElementVNode("label", OO, [
+                e.createElementVNode("label", RO, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -41944,11 +41960,11 @@ const DP = {
                     autocomplete: "off",
                     placeholder: m(V.kind),
                     "data-test": "ch-channel-url"
-                  }, null, 8, RO), [
+                  }, null, 8, KO), [
                     [e.vModelText, V.url]
                   ])
                 ]),
-                V.kind === "dingtalk" || V.kind === "feishu" ? (e.openBlock(), e.createElementBlock("label", KO, [
+                V.kind === "dingtalk" || V.kind === "feishu" ? (e.openBlock(), e.createElementBlock("label", qO, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -41974,7 +41990,7 @@ const DP = {
               64
               /* STABLE_FRAGMENT */
             )),
-            e.createElementVNode("div", qO, [
+            e.createElementVNode("div", HO, [
               e.createElementVNode(
                 "button",
                 {
@@ -42002,7 +42018,7 @@ const DP = {
             ]),
             e.createElementVNode(
               "p",
-              HO,
+              WO,
               e.toDisplayString(D.$t("机器人地址与密钥只保存在本机（系统钥匙串加密），界面上只显示打码后的样子。只接受各家官方域名的 https 地址。")),
               1
               /* TEXT */
@@ -42014,7 +42030,7 @@ const DP = {
         { key: 1 },
         [
           e.createCommentVNode(" 发送记录 "),
-          e.createElementVNode("div", WO, [
+          e.createElementVNode("div", JO, [
             e.createElementVNode("h3", null, [
               K[15] || (K[15] = e.createElementVNode(
                 "i",
@@ -42029,8 +42045,8 @@ const DP = {
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("div", JO, [
-              e.createElementVNode("table", GO, [
+            e.createElementVNode("div", GO, [
+              e.createElementVNode("table", XO, [
                 e.createElementVNode("thead", null, [
                   e.createElementVNode("tr", null, [
                     e.createElementVNode(
@@ -42084,7 +42100,7 @@ const DP = {
                       ),
                       e.createElementVNode(
                         "td",
-                        XO,
+                        YO,
                         e.toDisplayString(A.title),
                         1
                         /* TEXT */
@@ -42097,7 +42113,7 @@ const DP = {
                             key: H,
                             class: e.normalizeClass(["ch-chip", R.ok ? "logged_in" : "failed"]),
                             title: R.error || ""
-                          }, e.toDisplayString(R.channel) + e.toDisplayString(R.ok ? " ✓" : " ✗"), 11, YO))),
+                          }, e.toDisplayString(R.channel) + e.toDisplayString(R.ok ? " ✓" : " ✗"), 11, QO))),
                           128
                           /* KEYED_FRAGMENT */
                         ))
@@ -42111,7 +42127,7 @@ const DP = {
             ]),
             o.value.notify.log.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
               "p",
-              QO,
+              ZO,
               e.toDisplayString(D.$t("还没有发过提醒")),
               1
               /* TEXT */
@@ -42125,8 +42141,8 @@ const DP = {
         { key: 2 },
         [
           e.createCommentVNode(" W03 Webhook 订阅 "),
-          e.createElementVNode("div", ZO, [
-            e.createElementVNode("div", eR, [
+          e.createElementVNode("div", eR, [
+            e.createElementVNode("div", tR, [
               e.createElementVNode("h3", null, [
                 K[16] || (K[16] = e.createElementVNode(
                   "i",
@@ -42148,7 +42164,7 @@ const DP = {
                   /* TEXT */
                 )
               ]),
-              e.createElementVNode("ul", tR, [
+              e.createElementVNode("ul", lR, [
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
@@ -42156,7 +42172,7 @@ const DP = {
                     key: A.id,
                     "data-sub": A.id
                   }, [
-                    e.createElementVNode("strong", nR, [
+                    e.createElementVNode("strong", oR, [
                       e.createTextVNode(
                         e.toDisplayString(A.name),
                         1
@@ -42164,7 +42180,7 @@ const DP = {
                       ),
                       e.createElementVNode(
                         "small",
-                        oR,
+                        aR,
                         " · " + e.toDisplayString(A.url),
                         1
                         /* TEXT */
@@ -42172,24 +42188,24 @@ const DP = {
                     ]),
                     e.createElementVNode(
                       "span",
-                      aR,
+                      sR,
                       e.toDisplayString(D.$t("{n} 个事件", { n: A.events.length })),
                       1
                       /* TEXT */
                     ),
                     A.secret ? (e.openBlock(), e.createElementBlock(
                       "span",
-                      sR,
+                      rR,
                       e.toDisplayString(D.$t("已签名")),
                       1
                       /* TEXT */
                     )) : e.createCommentVNode("v-if", !0),
-                    e.createElementVNode("label", rR, [
+                    e.createElementVNode("label", iR, [
                       e.createElementVNode("input", {
                         type: "checkbox",
                         checked: A.enabled,
                         onChange: (pe) => M(A, pe.target.checked)
-                      }, null, 40, iR),
+                      }, null, 40, cR),
                       e.createTextVNode(
                         e.toDisplayString(A.enabled ? D.$t("开") : D.$t("关")),
                         1
@@ -42200,31 +42216,31 @@ const DP = {
                       type: "button",
                       class: "ch-btn xs",
                       onClick: (pe) => ye(A.id)
-                    }, e.toDisplayString(D.$t("测试")), 9, cR),
+                    }, e.toDisplayString(D.$t("测试")), 9, dR),
                     e.createElementVNode("button", {
                       type: "button",
                       class: "ch-btn xs",
                       onClick: (pe) => $(A)
-                    }, e.toDisplayString(D.$t("编辑")), 9, dR),
+                    }, e.toDisplayString(D.$t("编辑")), 9, uR),
                     e.createElementVNode("button", {
                       type: "button",
                       class: "ch-btn xs ghost",
                       onClick: (pe) => O(A)
-                    }, e.toDisplayString(D.$t("删除")), 9, uR)
-                  ], 8, lR))),
+                    }, e.toDisplayString(D.$t("删除")), 9, mR)
+                  ], 8, nR))),
                   128
                   /* KEYED_FRAGMENT */
                 ))
               ]),
               b.subs.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
                 "p",
-                mR,
+                pR,
                 e.toDisplayString(D.$t("还没有订阅")),
                 1
                 /* TEXT */
               ))
             ]),
-            e.createElementVNode("div", pR, [
+            e.createElementVNode("div", vR, [
               e.createElementVNode(
                 "h3",
                 null,
@@ -42232,8 +42248,8 @@ const DP = {
                 1
                 /* TEXT */
               ),
-              e.createElementVNode("div", vR, [
-                e.createElementVNode("label", hR, [
+              e.createElementVNode("div", hR, [
+                e.createElementVNode("label", fR, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -42245,11 +42261,11 @@ const DP = {
                     "onUpdate:modelValue": K[5] || (K[5] = (A) => U.name = A),
                     class: "ch-in",
                     placeholder: D.$t("如 n8n / Zapier / 自建服务")
-                  }, null, 8, fR), [
+                  }, null, 8, gR), [
                     [e.vModelText, U.name]
                   ])
                 ]),
-                e.createElementVNode("label", gR, [
+                e.createElementVNode("label", yR, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -42273,7 +42289,7 @@ const DP = {
                     [e.vModelText, U.url]
                   ])
                 ]),
-                e.createElementVNode("label", yR, [
+                e.createElementVNode("label", kR, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -42295,7 +42311,7 @@ const DP = {
                     [e.vModelText, U.secret]
                   ])
                 ]),
-                e.createElementVNode("fieldset", kR, [
+                e.createElementVNode("fieldset", bR, [
                   e.createElementVNode(
                     "legend",
                     null,
@@ -42314,7 +42330,7 @@ const DP = {
                         "onUpdate:modelValue": K[8] || (K[8] = (pe) => U.events = pe),
                         type: "checkbox",
                         value: A
-                      }, null, 8, bR), [
+                      }, null, 8, VR), [
                         [e.vModelCheckbox, U.events]
                       ]),
                       e.createTextVNode(
@@ -42327,7 +42343,7 @@ const DP = {
                     /* KEYED_FRAGMENT */
                   ))
                 ]),
-                e.createElementVNode("div", VR, [
+                e.createElementVNode("div", ER, [
                   e.createElementVNode(
                     "button",
                     {
@@ -42346,14 +42362,14 @@ const DP = {
                       key: 0,
                       type: "button",
                       class: "ch-btn ghost",
-                      onClick: S
+                      onClick: w
                     },
                     e.toDisplayString(D.$t("取消")),
                     1
                     /* TEXT */
                   )) : e.createCommentVNode("v-if", !0)
                 ]),
-                e.createElementVNode("details", ER, [
+                e.createElementVNode("details", $R, [
                   e.createElementVNode(
                     "summary",
                     null,
@@ -42379,7 +42395,7 @@ const DP = {
               ])
             ])
           ]),
-          e.createElementVNode("div", $R, [
+          e.createElementVNode("div", NR, [
             e.createElementVNode("h3", null, [
               K[17] || (K[17] = e.createElementVNode(
                 "i",
@@ -42409,28 +42425,28 @@ const DP = {
                 [
                   e.createElementVNode(
                     "option",
-                    NR,
+                    wR,
                     e.toDisplayString(D.$t("全部")),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "option",
-                    wR,
+                    SR,
                     e.toDisplayString(D.$t("待发")),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "option",
-                    SR,
+                    DR,
                     e.toDisplayString(D.$t("已发出")),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "option",
-                    DR,
+                    BR,
                     e.toDisplayString(D.$t("失败")),
                     1
                     /* TEXT */
@@ -42446,7 +42462,7 @@ const DP = {
                 class: "ch-btn sm",
                 disabled: !f.value,
                 onClick: ue
-              }, e.toDisplayString(D.$t("立即派发待发（{n}）", { n: f.value })), 9, BR),
+              }, e.toDisplayString(D.$t("立即派发待发（{n}）", { n: f.value })), 9, CR),
               e.createElementVNode(
                 "button",
                 {
@@ -42459,8 +42475,8 @@ const DP = {
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("div", CR, [
-              e.createElementVNode("table", TR, [
+            e.createElementVNode("div", TR, [
+              e.createElementVNode("table", _R, [
                 e.createElementVNode("thead", null, [
                   e.createElementVNode("tr", null, [
                     e.createElementVNode(
@@ -42563,7 +42579,7 @@ const DP = {
                       ),
                       e.createElementVNode(
                         "td",
-                        xR,
+                        MR,
                         e.toDisplayString(A.state === "sent" ? `HTTP ${A.status ?? ""}` : A.lastError || (A.nextAt ? D.$t("下次 {t}", { t: e.unref($e)(A.nextAt) }) : "")),
                         1
                         /* TEXT */
@@ -42574,9 +42590,9 @@ const DP = {
                           type: "button",
                           class: "ch-btn xs",
                           onClick: (pe) => re(A.id)
-                        }, e.toDisplayString(D.$t("重发")), 9, MR)) : e.createCommentVNode("v-if", !0)
+                        }, e.toDisplayString(D.$t("重发")), 9, IR)) : e.createCommentVNode("v-if", !0)
                       ])
-                    ], 8, _R))),
+                    ], 8, xR))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -42585,7 +42601,7 @@ const DP = {
             ]),
             y.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
               "p",
-              IR,
+              LR,
               e.toDisplayString(D.$t("还没有投递")),
               1
               /* TEXT */
@@ -42597,20 +42613,20 @@ const DP = {
       ))
     ]));
   }
-}), AR = /* @__PURE__ */ De(LR, [["__scopeId", "data-v-95609cc9"]]), FR = {
+}), FR = /* @__PURE__ */ De(AR, [["__scopeId", "data-v-95609cc9"]]), UR = {
   class: "ch-page",
   "data-test": "ch-reports"
-}, UR = {
+}, jR = {
   class: "ch-card",
   "data-test": "ch-series"
-}, jR = { class: "ch-seg" }, PR = ["data-days", "onClick"], zR = { class: "sub" }, OR = { class: "ch-table-wrap" }, RR = { class: "ch-table compact" }, KR = {
+}, PR = { class: "ch-seg" }, zR = ["data-days", "onClick"], OR = { class: "sub" }, RR = { class: "ch-table-wrap" }, KR = { class: "ch-table compact" }, qR = {
   class: "ch-card",
   "data-test": "ch-report-export"
-}, qR = { class: "ch-row" }, HR = { class: "ch-muted" }, WR = { class: "ch-grid" }, JR = ["data-sheet"], GR = ["value"], XR = { class: "ch-row" }, YR = ["disabled"], QR = ["disabled"], ZR = {
+}, HR = { class: "ch-row" }, WR = { class: "ch-muted" }, JR = { class: "ch-grid" }, GR = ["data-sheet"], XR = ["value"], YR = { class: "ch-row" }, QR = ["disabled"], ZR = ["disabled"], eK = {
   key: 0,
   class: "ch-msg",
   role: "status"
-}, eK = { class: "ch-muted" }, tK = { class: "ch-card" }, lK = { class: "ch-quick" }, nK = ["onClick"], oK = /* @__PURE__ */ e.defineComponent({
+}, tK = { class: "ch-muted" }, lK = { class: "ch-card" }, nK = { class: "ch-quick" }, oK = ["onClick"], aK = /* @__PURE__ */ e.defineComponent({
   __name: "ReportsPage",
   setup(t) {
     const n = Ce(), o = e.computed(() => n.boot.value), a = e.ref(30), i = e.ref(!1), r = e.ref(""), s = e.ref(0), u = e.computed(() => n.platform.value), c = e.computed(() => u.value === "all" ? l.t("全部平台") : Ve(u.value)), m = (k) => xe(u.value, k), N = e.computed(() => {
@@ -42669,9 +42685,9 @@ const DP = {
         n.toast("error", G(g));
       }
     }
-    return (k, g) => (e.openBlock(), e.createElementBlock("section", FR, [
+    return (k, g) => (e.openBlock(), e.createElementBlock("section", UR, [
       e.createCommentVNode(" X02 统计序列 "),
-      e.createElementVNode("div", UR, [
+      e.createElementVNode("div", jR, [
         e.createElementVNode("h3", null, [
           g[6] || (g[6] = e.createElementVNode(
             "i",
@@ -42699,7 +42715,7 @@ const DP = {
             -1
             /* CACHED */
           )),
-          e.createElementVNode("div", jR, [
+          e.createElementVNode("div", PR, [
             (e.openBlock(), e.createElementBlock(
               e.Fragment,
               null,
@@ -42709,7 +42725,7 @@ const DP = {
                 class: e.normalizeClass({ on: a.value === p }),
                 "data-days": p,
                 onClick: (b) => a.value = p
-              }, e.toDisplayString(k.$t("{n} 天", { n: p })), 11, PR)),
+              }, e.toDisplayString(k.$t("{n} 天", { n: p })), 11, zR)),
               64
               /* STABLE_FRAGMENT */
             ))
@@ -42726,7 +42742,7 @@ const DP = {
           [
             e.createElementVNode(
               "h4",
-              zR,
+              OR,
               e.toDisplayString(k.$t("粉丝合计（有读数的日子）")),
               1
               /* TEXT */
@@ -42740,8 +42756,8 @@ const DP = {
           64
           /* STABLE_FRAGMENT */
         )) : e.createCommentVNode("v-if", !0),
-        e.createElementVNode("div", OR, [
-          e.createElementVNode("table", RR, [
+        e.createElementVNode("div", RR, [
+          e.createElementVNode("table", KR, [
             e.createElementVNode("thead", null, [
               e.createElementVNode("tr", null, [
                 e.createElementVNode(
@@ -42798,7 +42814,7 @@ const DP = {
         ])
       ]),
       e.createCommentVNode(" X01 Excel 报表 "),
-      e.createElementVNode("div", KR, [
+      e.createElementVNode("div", qR, [
         e.createElementVNode("h3", null, [
           g[8] || (g[8] = e.createElementVNode(
             "i",
@@ -42813,7 +42829,7 @@ const DP = {
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", qR, [
+        e.createElementVNode("div", HR, [
           e.createElementVNode(
             "button",
             {
@@ -42838,13 +42854,13 @@ const DP = {
           ),
           e.createElementVNode(
             "span",
-            HR,
+            WR,
             e.toDisplayString(k.$t("范围：{p0}；每日类表取近 {n} 天", { p0: c.value, n: a.value })),
             1
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", WR, [
+        e.createElementVNode("div", JR, [
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
@@ -42857,7 +42873,7 @@ const DP = {
                 "onUpdate:modelValue": g[2] || (g[2] = (b) => v.value = b),
                 type: "checkbox",
                 value: p.id
-              }, null, 8, GR), [
+              }, null, 8, XR), [
                 [e.vModelCheckbox, v.value]
               ]),
               e.createElementVNode(
@@ -42881,12 +42897,12 @@ const DP = {
                 1
                 /* TEXT */
               )
-            ], 10, JR))),
+            ], 10, GR))),
             128
             /* KEYED_FRAGMENT */
           ))
         ]),
-        e.createElementVNode("div", XR, [
+        e.createElementVNode("div", YR, [
           e.createElementVNode("button", {
             type: "button",
             class: "ch-btn pri",
@@ -42906,7 +42922,7 @@ const DP = {
               1
               /* TEXT */
             )
-          ], 8, YR),
+          ], 8, QR),
           e.createElementVNode("button", {
             type: "button",
             class: "ch-btn",
@@ -42925,9 +42941,9 @@ const DP = {
               1
               /* TEXT */
             )
-          ], 8, QR)
+          ], 8, ZR)
         ]),
-        r.value ? (e.openBlock(), e.createElementBlock("p", ZR, [
+        r.value ? (e.openBlock(), e.createElementBlock("p", eK, [
           e.createTextVNode(
             e.toDisplayString(k.$t("已导出 {n} 行：{p0}", { n: s.value, p0: r.value })) + " ",
             1
@@ -42947,14 +42963,14 @@ const DP = {
         ])) : e.createCommentVNode("v-if", !0),
         e.createElementVNode(
           "p",
-          eK,
+          tK,
           e.toDisplayString(k.$t("以 =、+、-、@ 开头的文字会在前面加单引号，打开时不会被当成公式；不可见的控制字符会被清掉。")),
           1
           /* TEXT */
         )
       ]),
       e.createCommentVNode(" 其他功能区的导出 "),
-      e.createElementVNode("div", tK, [
+      e.createElementVNode("div", lK, [
         e.createElementVNode("h3", null, [
           g[11] || (g[11] = e.createElementVNode(
             "i",
@@ -42969,7 +42985,7 @@ const DP = {
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", lK, [
+        e.createElementVNode("div", nK, [
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
@@ -42993,7 +43009,7 @@ const DP = {
                 1
                 /* TEXT */
               )
-            ], 8, nK))),
+            ], 8, oK))),
             128
             /* KEYED_FRAGMENT */
           ))
@@ -43001,8 +43017,8 @@ const DP = {
       ])
     ]));
   }
-}), aK = /* @__PURE__ */ De(oK, [["__scopeId", "data-v-0f553a85"]]), Ma = "creator-hub.assistant";
-function sK() {
+}), sK = /* @__PURE__ */ De(aK, [["__scopeId", "data-v-0f553a85"]]), Ma = "creator-hub.assistant";
+function rK() {
   try {
     const t = JSON.parse(localStorage.getItem(Ma) || "{}");
     return {
@@ -43015,7 +43031,7 @@ function sK() {
     return { currentId: "", draft: "", mode: "chat", taskId: "" };
   }
 }
-const gl = sK(), be = e.reactive({
+const gl = rK(), be = e.reactive({
   loaded: !1,
   loading: !1,
   error: "",
@@ -43036,17 +43052,17 @@ function ct() {
   }
 }
 let Gt = 0, Jl = [];
-function rK(t) {
+function iK(t) {
   if (!t || typeof t.turnId != "string") return;
   be.running[t.turnId] = { turnId: t.turnId, conversationId: t.conversationId, partial: String(t.partial || ""), stage: String(t.stage || ""), startedAt: be.running[t.turnId]?.startedAt || Date.now() };
   const n = be.current?.id === t.conversationId ? be.current.turns.find((o) => o.id === t.turnId) : void 0;
   n && (n.partial = String(t.partial || ""));
 }
-function iK(t) {
+function cK(t) {
   !t || typeof t.turnId != "string" || (delete be.running[t.turnId], be.current?.id === t.conversationId && _t(t.conversationId), Kt(!1));
 }
 function Ia(t) {
-  return Gt += 1, Gt === 1 && (Jl = [t("ai.progress", rK), t("ai.done", iK)]), Kt(!0), () => {
+  return Gt += 1, Gt === 1 && (Jl = [t("ai.progress", iK), t("ai.done", cK)]), Kt(!0), () => {
     Gt -= 1, Gt <= 0 && (Gt = 0, Jl.forEach((n) => n()), Jl = []);
   };
 }
@@ -43073,11 +43089,11 @@ async function _t(t) {
 function xt() {
   be.current = null, be.currentId = "", ct();
 }
-function cK() {
+function dK() {
   const t = be.current;
   return t && t.turns.find((o) => o.status === "running" && be.running[o.id])?.id || "";
 }
-async function dK(t, n) {
+async function uK(t, n) {
   be.sending = !0;
   try {
     const o = await J("ai.ask", {
@@ -43095,10 +43111,10 @@ async function dK(t, n) {
 async function La(t) {
   await J("ai.stop", { turnId: t }), delete be.running[t], be.currentId && await _t(be.currentId);
 }
-async function uK(t) {
+async function mK(t) {
   await J("ai.conversation.remove", { id: t }), be.currentId === t && xt(), await Kt(!1);
 }
-async function mK() {
+async function pK() {
   const t = await J("ai.history.clear");
   return be.currentId && !be.conversations.some((n) => n.id === be.currentId && n.running) && xt(), await Kt(!1), t.count;
 }
@@ -43110,7 +43126,7 @@ function Gl(t, n) {
   let o = el(t);
   return o = o.replace(/`([^`]+)`/g, "<code>$1</code>"), o = o.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>"), o = o.replace(/\[(E\d{1,2})\]/g, '<span class="cite">$1</span>'), o = o.split(el(Aa)).join(`<mark class="unv">${el(n)}</mark>`), o;
 }
-function pK(t, n) {
+function vK(t, n) {
   const o = String(t || "").replace(/\r\n/g, `
 `).split(`
 `), a = [];
@@ -43144,7 +43160,7 @@ function pK(t, n) {
   return r && a.push(`<pre><code>${el(r.join(`
 `))}</code></pre>`), s(), a.join("");
 }
-function vK(t, n) {
+function hK(t, n) {
   return String(t || "").split(Aa).join(` (${n})`);
 }
 function fo(t) {
@@ -43153,22 +43169,22 @@ function fo(t) {
   const a = new RegExp(`</${o[1]}>`, "i").exec(n);
   return a ? { reasoning: n.slice(o[0].length, a.index).trim(), answer: n.slice(a.index + a[0].length).replace(/^\s+/, "") } : { reasoning: n.slice(o[0].length).trim(), answer: "" };
 }
-const hK = {
+const fK = {
   class: "ai-wf",
   "data-test": "ai-workflow"
-}, fK = { class: "ai-wf-head" }, gK = { class: "grow ellipsis" }, yK = { class: "ch-muted" }, kK = { class: "ch-note" }, bK = { class: "ai-wf-steps" }, VK = ["data-step"], EK = { class: "ai-wf-body" }, $K = { class: "ai-wf-title" }, NK = { class: "ellipsis" }, wK = {
+}, gK = { class: "ai-wf-head" }, yK = { class: "grow ellipsis" }, kK = { class: "ch-muted" }, bK = { class: "ch-note" }, VK = { class: "ai-wf-steps" }, EK = ["data-step"], $K = { class: "ai-wf-body" }, NK = { class: "ai-wf-title" }, wK = { class: "ellipsis" }, SK = {
   key: 0,
   class: "ch-muted"
-}, SK = {
+}, DK = {
   key: 1,
   class: "ch-msg bad"
-}, DK = { class: "ai-wf-ops" }, BK = ["disabled", "data-test", "onClick"], CK = ["disabled", "onClick"], TK = ["onClick"], _K = {
+}, BK = { class: "ai-wf-ops" }, CK = ["disabled", "data-test", "onClick"], TK = ["disabled", "onClick"], _K = ["onClick"], xK = {
   key: 0,
   class: "ai-wf-extra"
-}, xK = {
+}, MK = {
   key: 1,
   class: "ai-wf-extra warn"
-}, MK = /* @__PURE__ */ e.defineComponent({
+}, IK = /* @__PURE__ */ e.defineComponent({
   __name: "WorkflowCards",
   props: {
     conversationId: {},
@@ -43222,8 +43238,8 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
         r.value = -1;
       }
     }
-    return (h, T) => (e.openBlock(), e.createElementBlock("div", hK, [
-      e.createElementVNode("header", fK, [
+    return (h, T) => (e.openBlock(), e.createElementBlock("div", fK, [
+      e.createElementVNode("header", gK, [
         T[0] || (T[0] = e.createElementVNode(
           "i",
           { class: "ri-flow-chart" },
@@ -43233,20 +43249,20 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
         )),
         e.createElementVNode(
           "strong",
-          gK,
+          yK,
           e.toDisplayString(s.value.title),
           1
           /* TEXT */
         ),
         e.createElementVNode(
           "small",
-          yK,
+          kK,
           e.toDisplayString(h.$t("{p0} 步 · 已创建 {p1}", { p0: s.value.steps.length, p1: u.value })),
           1
           /* TEXT */
         )
       ]),
-      e.createElementVNode("p", kK, [
+      e.createElementVNode("p", bK, [
         T[1] || (T[1] = e.createElementVNode(
           "i",
           { class: "ri-information-line" },
@@ -43262,7 +43278,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
           /* TEXT */
         )
       ]),
-      e.createElementVNode("ol", bK, [
+      e.createElementVNode("ol", VK, [
         (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           null,
@@ -43271,8 +43287,8 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
             class: e.normalizeClass(c(k)),
             "data-step": k
           }, [
-            e.createElementVNode("div", EK, [
-              e.createElementVNode("p", $K, [
+            e.createElementVNode("div", $K, [
+              e.createElementVNode("p", NK, [
                 e.createElementVNode(
                   "span",
                   {
@@ -43397,7 +43413,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                     ),
                     e.createElementVNode(
                       "dd",
-                      NK,
+                      wK,
                       e.toDisplayString(_.query),
                       1
                       /* TEXT */
@@ -43423,20 +43439,20 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
               ]),
               _.why ? (e.openBlock(), e.createElementBlock(
                 "p",
-                wK,
+                SK,
                 e.toDisplayString(_.why),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0),
               s.value.stepStates[k]?.error ? (e.openBlock(), e.createElementBlock(
                 "p",
-                SK,
+                DK,
                 e.toDisplayString(s.value.stepStates[k]?.error),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
             ]),
-            e.createElementVNode("div", DK, [
+            e.createElementVNode("div", BK, [
               c(k) !== "done" ? (e.openBlock(), e.createElementBlock(
                 e.Fragment,
                 { key: 0 },
@@ -43462,14 +43478,14 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                       1
                       /* TEXT */
                     )
-                  ], 8, BK),
+                  ], 8, CK),
                   c(k) !== "skipped" ? (e.openBlock(), e.createElementBlock("button", {
                     key: 0,
                     type: "button",
                     class: "ch-btn sm ghost",
                     disabled: r.value !== -1,
                     onClick: (g) => V(k, "skipped")
-                  }, e.toDisplayString(h.$t("跳过")), 9, CK)) : e.createCommentVNode("v-if", !0)
+                  }, e.toDisplayString(h.$t("跳过")), 9, TK)) : e.createCommentVNode("v-if", !0)
                 ],
                 64
                 /* STABLE_FRAGMENT */
@@ -43491,14 +43507,14 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                   1
                   /* TEXT */
                 )
-              ], 8, TK))
+              ], 8, _K))
             ])
-          ], 10, VK))),
+          ], 10, EK))),
           128
           /* KEYED_FRAGMENT */
         ))
       ]),
-      s.value.notes.length ? (e.openBlock(), e.createElementBlock("div", _K, [
+      s.value.notes.length ? (e.openBlock(), e.createElementBlock("div", xK, [
         e.createElementVNode(
           "strong",
           null,
@@ -43522,7 +43538,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
           ))
         ])
       ])) : e.createCommentVNode("v-if", !0),
-      s.value.unsupported.length ? (e.openBlock(), e.createElementBlock("div", xK, [
+      s.value.unsupported.length ? (e.openBlock(), e.createElementBlock("div", MK, [
         e.createElementVNode(
           "strong",
           null,
@@ -43548,39 +43564,39 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
       ])) : e.createCommentVNode("v-if", !0)
     ]));
   }
-}), IK = /* @__PURE__ */ De(MK, [["__scopeId", "data-v-d744cd7b"]]), LK = ["data-turn", "data-status"], AK = { class: "ai-q" }, FK = { class: "bubble" }, UK = { class: "ch-muted" }, jK = { class: "ai-a" }, PK = ["open"], zK = { class: "ch-muted" }, OK = { class: "ai-pre" }, RK = { class: "ai-stage" }, KK = ["onClick"], qK = ["innerHTML"], HK = ["innerHTML"], WK = ["innerHTML"], JK = {
+}), LK = /* @__PURE__ */ De(IK, [["__scopeId", "data-v-d744cd7b"]]), AK = ["data-turn", "data-status"], FK = { class: "ai-q" }, UK = { class: "bubble" }, jK = { class: "ch-muted" }, PK = { class: "ai-a" }, zK = ["open"], OK = { class: "ch-muted" }, RK = { class: "ai-pre" }, KK = { class: "ai-stage" }, qK = ["onClick"], HK = ["innerHTML"], WK = ["innerHTML"], JK = ["innerHTML"], GK = {
   key: 4,
   class: "ch-note warn"
-}, GK = {
+}, XK = {
   key: 5,
   class: "ch-note warn"
-}, XK = {
+}, YK = {
   key: 6,
   class: "ch-msg bad"
-}, YK = {
+}, QK = {
   key: 7,
   class: "ch-note warn",
   "data-test": "ai-unverified"
-}, QK = {
+}, ZK = {
   key: 8,
   class: "ch-note warn"
-}, ZK = {
+}, eq = {
   key: 10,
   class: "ai-meta"
-}, eq = {
+}, tq = {
   key: 0,
   "data-test": "ai-usage"
-}, tq = { key: 1 }, lq = { key: 2 }, nq = ["onClick"], oq = ["onClick"], aq = {
+}, lq = { key: 1 }, nq = { key: 2 }, oq = ["onClick"], aq = ["onClick"], sq = {
   key: 11,
   class: "ai-fold",
   "data-test": "ai-evidence"
-}, sq = { class: "cite" }, rq = {
+}, rq = { class: "cite" }, iq = {
   key: 0,
   class: "ch-muted"
-}, iq = { class: "ai-pre" }, cq = {
+}, cq = { class: "ai-pre" }, dq = {
   key: 12,
   class: "ch-muted"
-}, dq = /* @__PURE__ */ e.defineComponent({
+}, uq = /* @__PURE__ */ e.defineComponent({
   __name: "ChatThread",
   props: {
     turns: {},
@@ -43591,7 +43607,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
   setup(t, { emit: n }) {
     const o = n, a = Ce();
     function i(k) {
-      return pK(k, l.t("未核实"));
+      return vK(k, l.t("未核实"));
     }
     function r(k) {
       return be.running[k.id];
@@ -43629,7 +43645,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
       }
     }
     async function _(k) {
-      const g = await $t(vK(k.answer, l.t("未核实")));
+      const g = await $t(hK(k.answer, l.t("未核实")));
       a.toast(g ? "success" : "error", g ? l.t("已复制") : l.t("复制失败"));
     }
     return (k, g) => (e.openBlock(), e.createElementBlock(
@@ -43648,15 +43664,15 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
             "data-turn": p.id,
             "data-status": p.status
           }, [
-            e.createElementVNode("div", AK, [
+            e.createElementVNode("div", FK, [
               e.createElementVNode(
                 "p",
-                FK,
+                UK,
                 e.toDisplayString(p.question),
                 1
                 /* TEXT */
               ),
-              e.createElementVNode("small", UK, [
+              e.createElementVNode("small", jK, [
                 e.createTextVNode(
                   e.toDisplayString(m(p.mode)) + " · " + e.toDisplayString(N(p.scope)),
                   1
@@ -43682,7 +43698,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                 )
               ])
             ]),
-            e.createElementVNode("div", jK, [
+            e.createElementVNode("div", PK, [
               c(p) ? (e.openBlock(), e.createElementBlock("details", {
                 key: 0,
                 class: "ai-fold",
@@ -43703,7 +43719,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                   ),
                   e.createElementVNode(
                     "small",
-                    zK,
+                    OK,
                     e.toDisplayString(k.$t("模型公开返回的思考，不是执行记录")),
                     1
                     /* TEXT */
@@ -43711,17 +43727,17 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                 ]),
                 e.createElementVNode(
                   "pre",
-                  OK,
+                  RK,
                   e.toDisplayString(c(p)),
                   1
                   /* TEXT */
                 )
-              ], 8, PK)) : e.createCommentVNode("v-if", !0),
+              ], 8, zK)) : e.createCommentVNode("v-if", !0),
               p.status === "running" ? (e.openBlock(), e.createElementBlock(
                 e.Fragment,
                 { key: 1 },
                 [
-                  e.createElementVNode("p", RK, [
+                  e.createElementVNode("p", KK, [
                     g[3] || (g[3] = e.createElementVNode(
                       "i",
                       { class: "ri-loader-4-line spin" },
@@ -43752,13 +43768,13 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                         1
                         /* TEXT */
                       )
-                    ], 8, KK)
+                    ], 8, qK)
                   ]),
                   u(p) ? (e.openBlock(), e.createElementBlock("div", {
                     key: 0,
                     class: "ai-md partial",
                     innerHTML: i(u(p))
-                  }, null, 8, qK)) : e.createCommentVNode("v-if", !0)
+                  }, null, 8, HK)) : e.createCommentVNode("v-if", !0)
                 ],
                 64
                 /* STABLE_FRAGMENT */
@@ -43767,12 +43783,12 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                 class: "ai-md",
                 "data-test": "ai-answer",
                 innerHTML: i(p.answer)
-              }, null, 8, HK)) : p.partial ? (e.openBlock(), e.createElementBlock("div", {
+              }, null, 8, WK)) : p.partial ? (e.openBlock(), e.createElementBlock("div", {
                 key: 3,
                 class: "ai-md partial",
                 innerHTML: i(p.partial)
-              }, null, 8, WK)) : e.createCommentVNode("v-if", !0),
-              p.status === "stopped" ? (e.openBlock(), e.createElementBlock("p", JK, [
+              }, null, 8, JK)) : e.createCommentVNode("v-if", !0),
+              p.status === "stopped" ? (e.openBlock(), e.createElementBlock("p", GK, [
                 g[4] || (g[4] = e.createElementVNode(
                   "i",
                   { class: "ri-stop-circle-line" },
@@ -43787,7 +43803,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                   1
                   /* TEXT */
                 )
-              ])) : p.status === "interrupted" ? (e.openBlock(), e.createElementBlock("p", GK, [
+              ])) : p.status === "interrupted" ? (e.openBlock(), e.createElementBlock("p", XK, [
                 g[5] || (g[5] = e.createElementVNode(
                   "i",
                   { class: "ri-error-warning-line" },
@@ -43804,12 +43820,12 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                 )
               ])) : p.status === "failed" ? (e.openBlock(), e.createElementBlock(
                 "p",
-                XK,
+                YK,
                 e.toDisplayString(p.error || k.$t("回答失败")),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0),
-              p.check?.unverified.length ? (e.openBlock(), e.createElementBlock("p", YK, [
+              p.check?.unverified.length ? (e.openBlock(), e.createElementBlock("p", QK, [
                 g[6] || (g[6] = e.createElementVNode(
                   "i",
                   { class: "ri-error-warning-line" },
@@ -43825,7 +43841,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                   /* TEXT */
                 )
               ])) : e.createCommentVNode("v-if", !0),
-              p.check?.removed ? (e.openBlock(), e.createElementBlock("p", QK, [
+              p.check?.removed ? (e.openBlock(), e.createElementBlock("p", ZK, [
                 g[7] || (g[7] = e.createElementVNode(
                   "i",
                   { class: "ri-shield-check-line" },
@@ -43841,30 +43857,30 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                   /* TEXT */
                 )
               ])) : e.createCommentVNode("v-if", !0),
-              p.workflow && p.status === "done" ? (e.openBlock(), e.createBlock(IK, {
+              p.workflow && p.status === "done" ? (e.openBlock(), e.createBlock(LK, {
                 key: 9,
                 "conversation-id": t.conversationId,
                 turn: p,
                 onChanged: g[0] || (g[0] = (b) => o("changed"))
               }, null, 8, ["conversation-id", "turn"])) : e.createCommentVNode("v-if", !0),
-              p.status !== "running" ? (e.openBlock(), e.createElementBlock("footer", ZK, [
+              p.status !== "running" ? (e.openBlock(), e.createElementBlock("footer", eq, [
                 p.usage ? (e.openBlock(), e.createElementBlock(
                   "span",
-                  eq,
+                  tq,
                   e.toDisplayString(h(p)),
                   1
                   /* TEXT */
                 )) : e.createCommentVNode("v-if", !0),
                 p.model ? (e.openBlock(), e.createElementBlock(
                   "span",
-                  tq,
+                  lq,
                   e.toDisplayString(k.$t("模型：{p0}", { p0: p.model })),
                   1
                   /* TEXT */
                 )) : e.createCommentVNode("v-if", !0),
                 p.finishedAt && p.startedAt ? (e.openBlock(), e.createElementBlock(
                   "span",
-                  lq,
+                  nq,
                   e.toDisplayString(k.$t("用时 {p0} 秒", { p0: Math.max(1, Math.round((p.finishedAt - p.startedAt) / 1e3)) })),
                   1
                   /* TEXT */
@@ -43894,7 +43910,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                     1
                     /* TEXT */
                   )
-                ], 8, nq)) : e.createCommentVNode("v-if", !0),
+                ], 8, oq)) : e.createCommentVNode("v-if", !0),
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ch-btn xs ghost",
@@ -43912,9 +43928,9 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                     1
                     /* TEXT */
                   )
-                ], 8, oq)
+                ], 8, aq)
               ])) : e.createCommentVNode("v-if", !0),
-              p.evidence.length ? (e.openBlock(), e.createElementBlock("details", aq, [
+              p.evidence.length ? (e.openBlock(), e.createElementBlock("details", sq, [
                 e.createElementVNode("summary", null, [
                   g[11] || (g[11] = e.createElementVNode(
                     "i",
@@ -43939,7 +43955,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                     e.createElementVNode("summary", null, [
                       e.createElementVNode(
                         "span",
-                        sq,
+                        rq,
                         e.toDisplayString(b.id),
                         1
                         /* TEXT */
@@ -43951,7 +43967,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                       ),
                       b.truncated ? (e.openBlock(), e.createElementBlock(
                         "small",
-                        rq,
+                        iq,
                         e.toDisplayString(k.$t("（篇幅所限已截短）")),
                         1
                         /* TEXT */
@@ -43959,7 +43975,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                     ]),
                     e.createElementVNode(
                       "pre",
-                      iq,
+                      cq,
                       e.toDisplayString(T(b.text)),
                       1
                       /* TEXT */
@@ -43970,13 +43986,13 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                 ))
               ])) : p.evidenceTrimmed ? (e.openBlock(), e.createElementBlock(
                 "p",
-                cq,
+                dq,
                 e.toDisplayString(k.$t("这条较早回答的证据已按保存上限清理")),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
             ])
-          ], 8, LK))),
+          ], 8, AK))),
           128
           /* KEYED_FRAGMENT */
         ))
@@ -43985,16 +44001,16 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
       /* CLASS */
     ));
   }
-}), Fa = /* @__PURE__ */ De(dq, [["__scopeId", "data-v-d6fa1e09"]]), uq = { class: "ai-comp-row" }, mq = {
+}), Fa = /* @__PURE__ */ De(uq, [["__scopeId", "data-v-d6fa1e09"]]), mq = { class: "ai-comp-row" }, pq = {
   class: "ch-seg",
   role: "tablist"
-}, pq = ["title", "data-test", "onClick"], vq = ["title"], hq = {
+}, vq = ["title", "data-test", "onClick"], hq = ["title"], fq = {
   key: 0,
   class: "ch-field ai-task"
-}, fq = { value: "" }, gq = ["value"], yq = { class: "ai-input" }, kq = ["rows", "placeholder"], bq = { class: "ai-send" }, Vq = ["disabled"], Eq = {
+}, gq = { value: "" }, yq = ["value"], kq = { class: "ai-input" }, bq = ["rows", "placeholder"], Vq = { class: "ai-send" }, Eq = ["disabled"], $q = {
   key: 1,
   class: "ch-muted ai-hint"
-}, $q = /* @__PURE__ */ e.defineComponent({
+}, Nq = /* @__PURE__ */ e.defineComponent({
   __name: "Composer",
   props: {
     compact: { type: Boolean }
@@ -44005,7 +44021,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
       { id: "chat", icon: "ri-bar-chart-box-line", label: l.t("问数据"), tip: l.t("用本机已读到的账号、作品、评论统计、监控与操作记录回答") },
       { id: "diagnose", icon: "ri-stethoscope-line", label: l.t("任务诊断"), tip: l.t("看某个任务为什么失败 / 在等，你能做什么") },
       { id: "workflow", icon: "ri-flow-chart", label: l.t("工作流草稿"), tip: l.t("起草关键词采集与监控（最多 5 步），每步由你确认后才创建") }
-    ]), c = e.computed(() => i.platform.value === "all" ? l.t("范围：全部平台") : l.t("范围：{p0}", { p0: Ve(i.platform.value) })), m = e.computed(() => cK()), N = { failed: 0, waiting: 1, skipped: 1, review: 2, running: 3, queued: 4, cancelled: 5, done: 6 }, V = e.computed(() => {
+    ]), c = e.computed(() => i.platform.value === "all" ? l.t("范围：全部平台") : l.t("范围：{p0}", { p0: Ve(i.platform.value) })), m = e.computed(() => dK()), N = { failed: 0, waiting: 1, skipped: 1, review: 2, running: 3, queued: 4, cancelled: 5, done: 6 }, V = e.computed(() => {
       const d = i.boot.value?.tasks || [], y = i.platform.value;
       return [...d.filter((x) => y === "all" || x.platform === y || x.id === be.taskId)].sort((x, F) => (N[x.state] ?? 9) - (N[F.state] ?? 9) || F.createdAt - x.createdAt).slice(0, 80);
     });
@@ -44037,7 +44053,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
         return;
       }
       try {
-        const d = await dK(be.draft.trim(), i.platform.value);
+        const d = await uK(be.draft.trim(), i.platform.value);
         d.note && i.toast("info", d.note), a("sent");
       } catch (d) {
         i.toast("error", G(d));
@@ -44053,8 +44069,8 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
         "data-test": "ai-composer"
       },
       [
-        e.createElementVNode("div", uq, [
-          e.createElementVNode("div", mq, [
+        e.createElementVNode("div", mq, [
+          e.createElementVNode("div", pq, [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
@@ -44080,7 +44096,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                   1
                   /* TEXT */
                 )
-              ], 10, pq))),
+              ], 10, vq))),
               128
               /* KEYED_FRAGMENT */
             ))
@@ -44101,9 +44117,9 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
               1
               /* TEXT */
             )
-          ], 8, vq)
+          ], 8, hq)
         ]),
-        e.unref(be).mode === "diagnose" ? (e.openBlock(), e.createElementBlock("label", hq, [
+        e.unref(be).mode === "diagnose" ? (e.openBlock(), e.createElementBlock("label", fq, [
           e.createElementVNode(
             "span",
             null,
@@ -44122,7 +44138,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
             [
               e.createElementVNode(
                 "option",
-                fq,
+                gq,
                 e.toDisplayString(d.$t("选一个任务…")),
                 1
                 /* TEXT */
@@ -44133,7 +44149,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                 e.renderList(V.value, (f) => (e.openBlock(), e.createElementBlock("option", {
                   key: f.id,
                   value: f.id
-                }, e.toDisplayString(h(f)), 9, gq))),
+                }, e.toDisplayString(h(f)), 9, yq))),
                 128
                 /* KEYED_FRAGMENT */
               ))
@@ -44144,7 +44160,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
             [e.vModelSelect, e.unref(be).taskId]
           ])
         ])) : e.createCommentVNode("v-if", !0),
-        e.createElementVNode("div", yq, [
+        e.createElementVNode("div", kq, [
           e.withDirectives(e.createElementVNode("textarea", {
             ref_key: "box",
             ref: r,
@@ -44158,10 +44174,10 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
             onKeydown: g,
             onCompositionstart: y[4] || (y[4] = (f) => s.value = !0),
             onCompositionend: y[5] || (y[5] = (f) => s.value = !1)
-          }, null, 40, kq), [
+          }, null, 40, bq), [
             [e.vModelText, e.unref(be).draft]
           ]),
-          e.createElementVNode("div", bq, [
+          e.createElementVNode("div", Vq, [
             m.value ? (e.openBlock(), e.createElementBlock("button", {
               key: 0,
               type: "button",
@@ -44203,12 +44219,12 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                 1
                 /* TEXT */
               )
-            ], 8, Vq))
+            ], 8, Eq))
           ])
         ]),
         t.compact ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
           "small",
-          Eq,
+          $q,
           e.toDisplayString(d.$t("Enter 发送，Shift+Enter 换行。只用本机已读到的数据回答；数字逐个回核，找不到的标「未核实」。")),
           1
           /* TEXT */
@@ -44218,25 +44234,25 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
       /* CLASS */
     ));
   }
-}), Ua = /* @__PURE__ */ De($q, [["__scopeId", "data-v-44b105a9"]]), Nq = {
+}), Ua = /* @__PURE__ */ De(Nq, [["__scopeId", "data-v-44b105a9"]]), wq = {
   class: "ch-cols ai-mcp",
   "data-test": "ai-mcp"
-}, wq = { class: "ch-card" }, Sq = { class: "ch-muted" }, Dq = { class: "ai-mcp-rules" }, Bq = {
+}, Sq = { class: "ch-card" }, Dq = { class: "ch-muted" }, Bq = { class: "ai-mcp-rules" }, Cq = {
   key: 0,
   class: "ch-note warn"
-}, Cq = { class: "ai-mcp-ops" }, Tq = ["disabled"], _q = ["disabled"], xq = ["disabled"], Mq = ["disabled"], Iq = { class: "ch-muted" }, Lq = {
+}, Tq = { class: "ai-mcp-ops" }, _q = ["disabled"], xq = ["disabled"], Mq = ["disabled"], Iq = ["disabled"], Lq = { class: "ch-muted" }, Aq = {
   key: 0,
   class: "ch-muted"
-}, Aq = {
+}, Fq = {
   key: 1,
   class: "ch-msg bad"
-}, Fq = { class: "ch-card" }, Uq = { class: "ch-muted" }, jq = {
+}, Uq = { class: "ch-card" }, jq = { class: "ch-muted" }, Pq = {
   class: "ai-mcp-cfg",
   "data-test": "ai-mcp-config"
-}, Pq = { class: "ai-mcp-ops" }, zq = { class: "ai-mcp-paths" }, Oq = ["title"], Rq = ["title"], Kq = {
+}, zq = { class: "ai-mcp-ops" }, Oq = { class: "ai-mcp-paths" }, Rq = ["title"], Kq = ["title"], qq = {
   key: 1,
   class: "ch-empty"
-}, qq = { class: "ch-list ai-mcp-tools" }, Hq = { class: "ch-muted" }, Wq = /* @__PURE__ */ e.defineComponent({
+}, Hq = { class: "ch-list ai-mcp-tools" }, Wq = { class: "ch-muted" }, Jq = /* @__PURE__ */ e.defineComponent({
   __name: "McpPanel",
   setup(t) {
     const n = Ce(), o = e.ref(!1), a = e.ref(!1), i = e.computed(() => be.mcp), r = e.computed(() => i.value?.lastTest || null), s = e.computed(() => [
@@ -44292,8 +44308,8 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
       const h = await $t(v);
       n.toast(h ? "success" : "error", h ? l.t("已复制") : l.t("复制失败"));
     }
-    return (v, h) => (e.openBlock(), e.createElementBlock("div", Nq, [
-      e.createElementVNode("section", wq, [
+    return (v, h) => (e.openBlock(), e.createElementBlock("div", wq, [
+      e.createElementVNode("section", Sq, [
         e.createElementVNode("h3", null, [
           h[1] || (h[1] = e.createElementVNode(
             "i",
@@ -44320,12 +44336,12 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
         ]),
         e.createElementVNode(
           "p",
-          Sq,
+          Dq,
           e.toDisplayString(v.$t("让本机其它 AI 客户端（支持 MCP 的编辑器、桌面助手等）读取这里的账号、任务、指标、风控记录和文案。服务是一个本机脚本，通过标准输入输出通信，不开网络端口。")),
           1
           /* TEXT */
         ),
-        e.createElementVNode("ul", Dq, [
+        e.createElementVNode("ul", Bq, [
           e.createElementVNode("li", null, [
             h[2] || (h[2] = e.createElementVNode(
               "i",
@@ -44369,7 +44385,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
             )
           ])
         ]),
-        i.value?.outdated ? (e.openBlock(), e.createElementBlock("p", Bq, [
+        i.value?.outdated ? (e.openBlock(), e.createElementBlock("p", Cq, [
           h[5] || (h[5] = e.createElementVNode(
             "i",
             { class: "ri-error-warning-line" },
@@ -44385,7 +44401,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
             /* TEXT */
           )
         ])) : e.createCommentVNode("v-if", !0),
-        e.createElementVNode("div", Cq, [
+        e.createElementVNode("div", Tq, [
           !i.value?.enabled || i.value?.outdated ? (e.openBlock(), e.createElementBlock("button", {
             key: 0,
             type: "button",
@@ -44408,7 +44424,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
               1
               /* TEXT */
             )
-          ], 8, Tq)) : e.createCommentVNode("v-if", !0),
+          ], 8, _q)) : e.createCommentVNode("v-if", !0),
           i.value?.enabled ? (e.openBlock(), e.createElementBlock("button", {
             key: 1,
             type: "button",
@@ -44431,7 +44447,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
               1
               /* TEXT */
             )
-          ], 8, _q)) : e.createCommentVNode("v-if", !0),
+          ], 8, xq)) : e.createCommentVNode("v-if", !0),
           i.value?.enabled ? (e.openBlock(), e.createElementBlock("button", {
             key: 2,
             type: "button",
@@ -44451,7 +44467,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
               1
               /* TEXT */
             )
-          ], 8, xq)) : e.createCommentVNode("v-if", !0),
+          ], 8, Mq)) : e.createCommentVNode("v-if", !0),
           i.value?.enabled ? (e.openBlock(), e.createElementBlock("button", {
             key: 3,
             type: "button",
@@ -44472,7 +44488,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
               1
               /* TEXT */
             )
-          ], 8, Mq)) : e.createCommentVNode("v-if", !0)
+          ], 8, Iq)) : e.createCommentVNode("v-if", !0)
         ]),
         r.value ? (e.openBlock(), e.createElementBlock(
           "div",
@@ -44501,7 +44517,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
               ),
               e.createElementVNode(
                 "small",
-                Iq,
+                Lq,
                 e.toDisplayString(e.unref($e)(r.value.at)) + " · " + e.toDisplayString(v.$t("{p0} 毫秒", { p0: r.value.ms })),
                 1
                 /* TEXT */
@@ -44509,14 +44525,14 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
             ]),
             r.value.ok ? (e.openBlock(), e.createElementBlock(
               "p",
-              Lq,
+              Aq,
               e.toDisplayString(v.$t("服务 {p0} · 协议 {p1} · {p2} 个工具", { p0: r.value.serverName || "-", p1: r.value.protocolVersion || "-", p2: r.value.tools.length })),
               1
               /* TEXT */
             )) : e.createCommentVNode("v-if", !0),
             r.value.error ? (e.openBlock(), e.createElementBlock(
               "p",
-              Aq,
+              Fq,
               e.toDisplayString(r.value.error),
               1
               /* TEXT */
@@ -44526,7 +44542,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
           /* CLASS */
         )) : e.createCommentVNode("v-if", !0)
       ]),
-      e.createElementVNode("section", Fq, [
+      e.createElementVNode("section", Uq, [
         e.createElementVNode("h3", null, [
           h[8] || (h[8] = e.createElementVNode(
             "i",
@@ -44547,19 +44563,19 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
           [
             e.createElementVNode(
               "p",
-              Uq,
+              jq,
               e.toDisplayString(v.$t("复制到客户端的 MCP 配置里（多数客户端是 mcpServers 这一段）。命令用的是本应用自带的运行时，不需要另装 Node。")),
               1
               /* TEXT */
             ),
             e.createElementVNode(
               "pre",
-              jq,
+              Pq,
               e.toDisplayString(i.value.config),
               1
               /* TEXT */
             ),
-            e.createElementVNode("div", Pq, [
+            e.createElementVNode("div", zq, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "ch-btn sm",
@@ -44580,7 +44596,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                 )
               ])
             ]),
-            e.createElementVNode("dl", zq, [
+            e.createElementVNode("dl", Oq, [
               e.createElementVNode(
                 "dt",
                 null,
@@ -44591,7 +44607,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
               e.createElementVNode("dd", {
                 class: "ellipsis",
                 title: i.value.scriptPath
-              }, e.toDisplayString(i.value.scriptPath), 9, Oq),
+              }, e.toDisplayString(i.value.scriptPath), 9, Rq),
               e.createElementVNode(
                 "dt",
                 null,
@@ -44602,14 +44618,14 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
               e.createElementVNode("dd", {
                 class: "ellipsis",
                 title: i.value.dataDir
-              }, e.toDisplayString(i.value.dataDir), 9, Rq)
+              }, e.toDisplayString(i.value.dataDir), 9, Kq)
             ])
           ],
           64
           /* STABLE_FRAGMENT */
         )) : (e.openBlock(), e.createElementBlock(
           "p",
-          Kq,
+          qq,
           e.toDisplayString(v.$t("启用后这里给出可直接粘贴的配置")),
           1
           /* TEXT */
@@ -44621,7 +44637,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
           1
           /* TEXT */
         ),
-        e.createElementVNode("ul", qq, [
+        e.createElementVNode("ul", Hq, [
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
@@ -44637,7 +44653,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
               ),
               e.createElementVNode(
                 "span",
-                Hq,
+                Wq,
                 e.toDisplayString(T.desc),
                 1
                 /* TEXT */
@@ -44650,36 +44666,36 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
       ])
     ]));
   }
-}), Jq = /* @__PURE__ */ De(Wq, [["__scopeId", "data-v-caa6058c"]]), Gq = {
+}), Gq = /* @__PURE__ */ De(Jq, [["__scopeId", "data-v-caa6058c"]]), Xq = {
   class: "ch-page ai-page",
   "data-test": "ai-page"
-}, Xq = ["disabled"], Yq = {
+}, Yq = ["disabled"], Qq = {
   class: "ch-tabs",
   role: "tablist"
-}, Qq = { key: 0 }, Zq = { key: 0 }, eH = {
+}, Zq = { key: 0 }, eH = { key: 0 }, tH = {
   key: 0,
   class: "ch-msg bad",
   role: "alert"
-}, tH = {
+}, lH = {
   key: 2,
   class: "ai-layout"
-}, lH = {
+}, nH = {
   class: "ch-card ai-history",
   "data-test": "ai-history"
-}, nH = ["placeholder"], oH = {
+}, oH = ["placeholder"], aH = {
   key: 0,
   class: "ai-conv-list"
-}, aH = ["data-conv"], sH = ["onClick"], rH = { class: "ellipsis" }, iH = { class: "ch-muted ellipsis" }, cH = {
+}, sH = ["data-conv"], rH = ["onClick"], iH = { class: "ellipsis" }, cH = { class: "ch-muted ellipsis" }, dH = {
   key: 0,
   class: "ri-loader-4-line spin"
-}, dH = ["title", "disabled", "onClick"], uH = {
+}, uH = ["title", "disabled", "onClick"], mH = {
   key: 1,
   class: "ch-empty"
-}, mH = { class: "ch-muted" }, pH = { class: "ch-card ai-main" }, vH = {
+}, pH = { class: "ch-muted" }, vH = { class: "ch-card ai-main" }, hH = {
   key: 1,
   class: "ai-welcome",
   "data-test": "ai-welcome"
-}, hH = { class: "ch-muted" }, fH = { class: "ai-samples" }, gH = ["onClick"], yH = /* @__PURE__ */ e.defineComponent({
+}, fH = { class: "ch-muted" }, gH = { class: "ai-samples" }, yH = ["onClick"], kH = /* @__PURE__ */ e.defineComponent({
   __name: "AssistantPage",
   setup(t) {
     const n = Ce(), o = e.ref("chat"), a = e.ref(""), i = e.ref(null), r = e.ref(null), s = e.computed(() => {
@@ -44722,7 +44738,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
     async function _(b) {
       if (await n.confirm(l.t("删除这条对话？"), { danger: !0 }))
         try {
-          await uK(b);
+          await mK(b);
         } catch (d) {
           n.toast("error", G(d));
         }
@@ -44730,7 +44746,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
     async function k() {
       if (await n.confirm(l.t("清空全部历史对话？正在生成的会保留。"), { danger: !0 }))
         try {
-          const b = await mK();
+          const b = await pK();
           n.toast("success", l.t("已清空 {p0} 条对话", { p0: b }));
         } catch (b) {
           n.toast("error", G(b));
@@ -44750,7 +44766,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
     let p = null;
     return e.onMounted(() => {
       p = Ia(n.on), g();
-    }), e.onBeforeUnmount(() => p?.()), e.watch(() => n.query.value.task, g), e.watch(() => be.current?.turns.length, c), (b, d) => (e.openBlock(), e.createElementBlock("section", Gq, [
+    }), e.onBeforeUnmount(() => p?.()), e.watch(() => n.query.value.task, g), e.watch(() => be.current?.turns.length, c), (b, d) => (e.openBlock(), e.createElementBlock("section", Xq, [
       (e.openBlock(), e.createBlock(e.Teleport, {
         defer: "",
         to: "#ch-page-actions"
@@ -44794,9 +44810,9 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
             1
             /* TEXT */
           )
-        ], 8, Xq)
+        ], 8, Yq)
       ])),
-      e.createElementVNode("nav", Yq, [
+      e.createElementVNode("nav", Qq, [
         e.createElementVNode(
           "button",
           {
@@ -44814,7 +44830,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
             ),
             e.unref(be).conversations.length ? (e.openBlock(), e.createElementBlock(
               "small",
-              Qq,
+              Zq,
               e.toDisplayString(e.unref(be).conversations.length),
               1
               /* TEXT */
@@ -44840,7 +44856,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
             ),
             e.unref(be).mcp?.enabled ? (e.openBlock(), e.createElementBlock(
               "small",
-              Zq,
+              eH,
               e.toDisplayString(b.$t("已启用")),
               1
               /* TEXT */
@@ -44852,13 +44868,13 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
       ]),
       e.unref(be).error ? (e.openBlock(), e.createElementBlock(
         "p",
-        eH,
+        tH,
         e.toDisplayString(e.unref(be).error),
         1
         /* TEXT */
       )) : e.createCommentVNode("v-if", !0),
-      o.value === "mcp" ? (e.openBlock(), e.createBlock(Jq, { key: 1 })) : (e.openBlock(), e.createElementBlock("div", tH, [
-        e.createElementVNode("aside", lH, [
+      o.value === "mcp" ? (e.openBlock(), e.createBlock(Gq, { key: 1 })) : (e.openBlock(), e.createElementBlock("div", lH, [
+        e.createElementVNode("aside", nH, [
           e.createElementVNode("h3", null, [
             d[5] || (d[5] = e.createElementVNode(
               "i",
@@ -44890,10 +44906,10 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
             "onUpdate:modelValue": d[3] || (d[3] = (y) => a.value = y),
             class: "ch-in",
             placeholder: b.$t("搜索标题或最后一问")
-          }, null, 8, nH), [
+          }, null, 8, oH), [
             [e.vModelText, a.value]
           ]),
-          s.value.length ? (e.openBlock(), e.createElementBlock("ul", oH, [
+          s.value.length ? (e.openBlock(), e.createElementBlock("ul", aH, [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
@@ -44909,20 +44925,20 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                 }, [
                   e.createElementVNode(
                     "strong",
-                    rH,
+                    iH,
                     e.toDisplayString(y.title),
                     1
                     /* TEXT */
                   ),
-                  e.createElementVNode("small", iH, [
-                    y.running ? (e.openBlock(), e.createElementBlock("i", cH)) : e.createCommentVNode("v-if", !0),
+                  e.createElementVNode("small", cH, [
+                    y.running ? (e.openBlock(), e.createElementBlock("i", dH)) : e.createCommentVNode("v-if", !0),
                     e.createTextVNode(
                       " " + e.toDisplayString(y.scope === "all" ? b.$t("全部平台") : e.unref(Ve)(y.scope)) + " · " + e.toDisplayString(b.$t("{p0} 问", { p0: y.turns })) + " · " + e.toDisplayString(e.unref($e)(y.updatedAt)),
                       1
                       /* TEXT */
                     )
                   ])
-                ], 8, sH),
+                ], 8, rH),
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ch-btn xs ghost",
@@ -44937,27 +44953,27 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                     -1
                     /* CACHED */
                   )
-                ])], 8, dH)
-              ], 10, aH))),
+                ])], 8, uH)
+              ], 10, sH))),
               128
               /* KEYED_FRAGMENT */
             ))
           ])) : (e.openBlock(), e.createElementBlock(
             "p",
-            uH,
+            mH,
             e.toDisplayString(a.value ? b.$t("没有匹配的对话") : b.$t("还没有对话")),
             1
             /* TEXT */
           )),
           e.createElementVNode(
             "small",
-            mH,
+            pH,
             e.toDisplayString(b.$t("最多保留 {p0} 条对话、每条 {p1} 问，只存在这台电脑上", { p0: 40, p1: 30 })),
             1
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", pH, [
+        e.createElementVNode("div", vH, [
           e.createElementVNode(
             "div",
             {
@@ -44973,15 +44989,15 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                 onStop: v,
                 onEdit: h,
                 onChanged: V
-              }, null, 8, ["turns", "conversation-id"])) : (e.openBlock(), e.createElementBlock("div", vH, [
+              }, null, 8, ["turns", "conversation-id"])) : (e.openBlock(), e.createElementBlock("div", hH, [
                 e.createElementVNode(
                   "p",
-                  hH,
+                  fH,
                   e.toDisplayString(b.$t("用本机已读到的数据回答，不联网查平台，也不替你发任何东西。数字逐个回核，找不到出处的会标「未核实」。")),
                   1
                   /* TEXT */
                 ),
-                e.createElementVNode("div", fH, [
+                e.createElementVNode("div", gH, [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
@@ -45005,7 +45021,7 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
                         1
                         /* TEXT */
                       )
-                    ], 8, gH))),
+                    ], 8, yH))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -45031,32 +45047,32 @@ ${G(g)}`, b = g?.code === "NO_SUCH_ACTION" || p.includes(T.action) && /NO_SUCH_A
       ]))
     ]));
   }
-}), kH = /* @__PURE__ */ De(yH, [["__scopeId", "data-v-1598bc12"]]), ut = {
+}), bH = /* @__PURE__ */ De(kH, [["__scopeId", "data-v-1598bc12"]]), ut = {
   manual: { readGapSec: 60, monitorHourlyCap: 6, minIntervalHours: 6, ladderMin: [], forceQuiet: !1 },
   light: { readGapSec: 60, monitorHourlyCap: 10, minIntervalHours: 1, ladderMin: [15, 60, 180, 720], forceQuiet: !1 },
   steady: { readGapSec: 60, monitorHourlyCap: 6, minIntervalHours: 3, ladderMin: [30, 120, 360, 1440], forceQuiet: !1 },
   strict: { readGapSec: 180, monitorHourlyCap: 3, minIntervalHours: 6, ladderMin: [120, 360, 1440, 4320], forceQuiet: !0 }
-}, bH = "steady", ja = ["manual", "light", "steady", "strict"];
+}, VH = "steady", ja = ["manual", "light", "steady", "strict"];
 function Pa(t) {
-  return ja.includes(String(t)) ? t : bH;
+  return ja.includes(String(t)) ? t : VH;
 }
-const VH = {
+const EH = {
   class: "ch-page",
   "data-test": "ch-settings"
-}, EH = { class: "ch-cols" }, $H = {
+}, $H = { class: "ch-cols" }, NH = {
   class: "ch-card",
   "data-test": "ch-settings-download"
-}, NH = { class: "ch-field" }, wH = { class: "ch-row" }, SH = ["title"], DH = { class: "ch-check" }, BH = ["checked"], CH = { class: "ch-field inline" }, TH = ["value"], _H = { value: "date-title" }, xH = { value: "title" }, MH = { class: "ch-field inline" }, IH = ["value"], LH = { value: "rename" }, AH = { value: "skip" }, FH = { class: "ch-check" }, UH = ["checked"], jH = { class: "ch-muted" }, PH = {
+}, wH = { class: "ch-field" }, SH = { class: "ch-row" }, DH = ["title"], BH = { class: "ch-check" }, CH = ["checked"], TH = { class: "ch-field inline" }, _H = ["value"], xH = { value: "date-title" }, MH = { value: "title" }, IH = { class: "ch-field inline" }, LH = ["value"], AH = { value: "rename" }, FH = { value: "skip" }, UH = { class: "ch-check" }, jH = ["checked"], PH = { class: "ch-muted" }, zH = {
   class: "ch-card",
   "data-test": "ch-settings-run"
-}, zH = { class: "ch-field inline" }, OH = { class: "ch-field inline" }, RH = ["value"], KH = { class: "ch-field inline" }, qH = ["value"], HH = { value: "0" }, WH = { value: "6" }, JH = { value: "12" }, GH = { value: "24" }, XH = { class: "ch-field inline" }, YH = ["value"], QH = { class: "ch-check" }, ZH = ["checked"], eW = { class: "ch-check" }, tW = ["checked"], lW = { class: "ch-facts" }, nW = { class: "ch-cols" }, oW = {
+}, OH = { class: "ch-field inline" }, RH = { class: "ch-field inline" }, KH = ["value"], qH = { class: "ch-field inline" }, HH = ["value"], WH = { value: "0" }, JH = { value: "6" }, GH = { value: "12" }, XH = { value: "24" }, YH = { class: "ch-field inline" }, QH = ["value"], ZH = { class: "ch-check" }, eW = ["checked"], tW = { class: "ch-check" }, lW = ["checked"], nW = { class: "ch-facts" }, oW = { class: "ch-cols" }, aW = {
   class: "ch-card",
   "data-test": "ch-settings-config"
-}, aW = { class: "ch-muted" }, sW = { class: "ch-row" }, rW = {
+}, sW = { class: "ch-muted" }, rW = { class: "ch-row" }, iW = {
   key: 0,
   class: "ch-msg",
   role: "status"
-}, iW = { class: "ch-card" }, cW = { class: "ch-muted" }, dW = { class: "sub" }, uW = { class: "ch-card" }, mW = { class: "ch-muted" }, pW = /* @__PURE__ */ e.defineComponent({
+}, cW = { class: "ch-card" }, dW = { class: "ch-muted" }, uW = { class: "sub" }, mW = { class: "ch-card" }, pW = { class: "ch-muted" }, vW = /* @__PURE__ */ e.defineComponent({
   __name: "SettingsPage",
   setup(t) {
     const n = Ce(), o = e.computed(() => n.boot.value), a = e.computed(() => nb(o.value.settings.downloadOptions)), i = e.ref(""), r = e.computed(() => ({ manual: l.t("只人工恢复"), light: l.t("轻度"), steady: l.t("稳妥"), strict: l.t("严格") })[Pa(o.value.settings.scenario)]), s = (k) => k.target.checked, u = (k) => k.target.value, c = (k) => Number(k.target.value);
@@ -45104,10 +45120,10 @@ const VH = {
           n.toast("error", G(k));
         }
     }
-    return (k, g) => (e.openBlock(), e.createElementBlock("section", VH, [
-      e.createElementVNode("div", EH, [
+    return (k, g) => (e.openBlock(), e.createElementBlock("section", EH, [
+      e.createElementVNode("div", $H, [
         e.createCommentVNode(" Z01 下载设置 "),
-        e.createElementVNode("div", $H, [
+        e.createElementVNode("div", NH, [
           e.createElementVNode("h3", null, [
             g[13] || (g[13] = e.createElementVNode(
               "i",
@@ -45122,7 +45138,7 @@ const VH = {
               /* TEXT */
             )
           ]),
-          e.createElementVNode("div", NH, [
+          e.createElementVNode("div", wH, [
             e.createElementVNode(
               "span",
               null,
@@ -45130,11 +45146,11 @@ const VH = {
               1
               /* TEXT */
             ),
-            e.createElementVNode("div", wH, [
+            e.createElementVNode("div", SH, [
               e.createElementVNode("code", {
                 class: "grow ellipsis",
                 title: o.value.downloadDir
-              }, e.toDisplayString(o.value.downloadDir), 9, SH),
+              }, e.toDisplayString(o.value.downloadDir), 9, DH),
               e.createElementVNode("button", {
                 type: "button",
                 class: "ch-btn sm",
@@ -45178,19 +45194,19 @@ const VH = {
               )) : e.createCommentVNode("v-if", !0)
             ])
           ]),
-          e.createElementVNode("label", DH, [
+          e.createElementVNode("label", BH, [
             e.createElementVNode("input", {
               type: "checkbox",
               checked: a.value.byPlatform,
               onChange: g[1] || (g[1] = (p) => N({ byPlatform: s(p) }))
-            }, null, 40, BH),
+            }, null, 40, CH),
             e.createTextVNode(
               e.toDisplayString(k.$t("按平台建子文件夹")),
               1
               /* TEXT */
             )
           ]),
-          e.createElementVNode("label", CH, [
+          e.createElementVNode("label", TH, [
             e.createElementVNode(
               "span",
               null,
@@ -45205,21 +45221,21 @@ const VH = {
             }, [
               e.createElementVNode(
                 "option",
-                _H,
+                xH,
                 e.toDisplayString(k.$t("日期-标题")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
-                xH,
+                MH,
                 e.toDisplayString(k.$t("标题")),
                 1
                 /* TEXT */
               )
-            ], 40, TH)
+            ], 40, _H)
           ]),
-          e.createElementVNode("label", MH, [
+          e.createElementVNode("label", IH, [
             e.createElementVNode(
               "span",
               null,
@@ -45234,26 +45250,26 @@ const VH = {
             }, [
               e.createElementVNode(
                 "option",
-                LH,
+                AH,
                 e.toDisplayString(k.$t("自动加序号")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
-                AH,
+                FH,
                 e.toDisplayString(k.$t("跳过不下载")),
                 1
                 /* TEXT */
               )
-            ], 40, IH)
+            ], 40, LH)
           ]),
-          e.createElementVNode("label", FH, [
+          e.createElementVNode("label", UH, [
             e.createElementVNode("input", {
               type: "checkbox",
               checked: a.value.saveCover,
               onChange: g[4] || (g[4] = (p) => N({ saveCover: s(p) }))
-            }, null, 40, UH),
+            }, null, 40, jH),
             e.createTextVNode(
               e.toDisplayString(k.$t("页面上能看到封面时，旁边存一份封面图")),
               1
@@ -45262,14 +45278,14 @@ const VH = {
           ]),
           e.createElementVNode(
             "p",
-            jH,
+            PH,
             e.toDisplayString(k.$t("只保存你本人的作品，保存的是页面本身播放的文件；画质以平台页面提供的为准，工作台不去水印、不换清晰度。")),
             1
             /* TEXT */
           )
         ]),
         e.createCommentVNode(" Z02 采集与运行设置 "),
-        e.createElementVNode("div", PH, [
+        e.createElementVNode("div", zH, [
           e.createElementVNode("h3", null, [
             g[15] || (g[15] = e.createElementVNode(
               "i",
@@ -45284,7 +45300,7 @@ const VH = {
               /* TEXT */
             )
           ]),
-          e.createElementVNode("label", zH, [
+          e.createElementVNode("label", OH, [
             e.createElementVNode(
               "span",
               null,
@@ -45311,7 +45327,7 @@ const VH = {
               ))
             ])
           ]),
-          e.createElementVNode("label", OH, [
+          e.createElementVNode("label", RH, [
             e.createElementVNode(
               "span",
               null,
@@ -45326,9 +45342,9 @@ const VH = {
               class: "ch-in tiny",
               value: o.value.settings.worksScreens || 3,
               onChange: g[6] || (g[6] = (p) => m({ worksScreens: c(p) }))
-            }, null, 40, RH)
+            }, null, 40, KH)
           ]),
-          e.createElementVNode("label", KH, [
+          e.createElementVNode("label", qH, [
             e.createElementVNode(
               "span",
               null,
@@ -45343,35 +45359,35 @@ const VH = {
             }, [
               e.createElementVNode(
                 "option",
-                HH,
+                WH,
                 e.toDisplayString(k.$t("不巡检")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
-                WH,
+                JH,
                 e.toDisplayString(k.$t("每 6 小时")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
-                JH,
+                GH,
                 e.toDisplayString(k.$t("每 12 小时")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
-                GH,
+                XH,
                 e.toDisplayString(k.$t("每天")),
                 1
                 /* TEXT */
               )
-            ], 40, qH)
+            ], 40, HH)
           ]),
-          e.createElementVNode("label", XH, [
+          e.createElementVNode("label", YH, [
             e.createElementVNode(
               "span",
               null,
@@ -45386,33 +45402,33 @@ const VH = {
               class: "ch-in tiny",
               value: o.value.settings.zeroPlayHours || 24,
               onChange: g[8] || (g[8] = (p) => m({ zeroPlayHours: c(p) }))
-            }, null, 40, YH)
+            }, null, 40, QH)
           ]),
-          e.createElementVNode("label", QH, [
+          e.createElementVNode("label", ZH, [
             e.createElementVNode("input", {
               type: "checkbox",
               checked: !!o.value.settings.background,
               onChange: g[9] || (g[9] = (p) => V(s(p)))
-            }, null, 40, ZH),
+            }, null, 40, eW),
             e.createTextVNode(
               e.toDisplayString(k.$t("应用开着就按计划查看（不必一直开着工作台）")),
               1
               /* TEXT */
             )
           ]),
-          e.createElementVNode("label", eW, [
+          e.createElementVNode("label", tW, [
             e.createElementVNode("input", {
               type: "checkbox",
               checked: !!o.value.settings.closeTabsAfterRead,
               onChange: g[10] || (g[10] = (p) => m({ closeTabsAfterRead: s(p) }))
-            }, null, 40, tW),
+            }, null, 40, lW),
             e.createTextVNode(
               e.toDisplayString(k.$t("读完的平台标签空闲 5 分钟后自动关闭（登录状态保留）")),
               1
               /* TEXT */
             )
           ]),
-          e.createElementVNode("dl", lW, [
+          e.createElementVNode("dl", nW, [
             e.createElementVNode("div", null, [
               e.createElementVNode(
                 "dt",
@@ -45496,9 +45512,9 @@ const VH = {
           ])
         ])
       ]),
-      e.createElementVNode("div", nW, [
+      e.createElementVNode("div", oW, [
         e.createCommentVNode(" Z05 配置备份 "),
-        e.createElementVNode("div", oW, [
+        e.createElementVNode("div", aW, [
           e.createElementVNode("h3", null, [
             g[17] || (g[17] = e.createElementVNode(
               "i",
@@ -45515,12 +45531,12 @@ const VH = {
           ]),
           e.createElementVNode(
             "p",
-            aW,
+            sW,
             e.toDisplayString(k.$t("导出的 JSON 包含设置、人设组、账号备注与标签、本人主页链接、监控目标；不含登录状态、通知渠道密钥和任何作品 / 评论数据。")),
             1
             /* TEXT */
           ),
-          e.createElementVNode("div", sW, [
+          e.createElementVNode("div", rW, [
             e.createElementVNode("button", {
               type: "button",
               class: "ch-btn",
@@ -45562,14 +45578,14 @@ const VH = {
           ]),
           i.value ? (e.openBlock(), e.createElementBlock(
             "p",
-            rW,
+            iW,
             e.toDisplayString(i.value),
             1
             /* TEXT */
           )) : e.createCommentVNode("v-if", !0)
         ]),
         e.createCommentVNode(" Z04 平台能力 "),
-        e.createElementVNode("div", iW, [
+        e.createElementVNode("div", cW, [
           e.createElementVNode("h3", null, [
             g[20] || (g[20] = e.createElementVNode(
               "i",
@@ -45586,7 +45602,7 @@ const VH = {
           ]),
           e.createElementVNode(
             "p",
-            cW,
+            dW,
             e.toDisplayString(k.$t("每个平台用哪个浏览器、作品从哪里读、发布走哪条路线、能否采集 / 监控 / 保存。")),
             1
             /* TEXT */
@@ -45602,7 +45618,7 @@ const VH = {
             1
             /* TEXT */
           ),
-          e.createElementVNode("h3", dW, [
+          e.createElementVNode("h3", uW, [
             g[21] || (g[21] = e.createElementVNode(
               "i",
               { class: "ri-stethoscope-line" },
@@ -45629,7 +45645,7 @@ const VH = {
           )
         ])
       ]),
-      e.createElementVNode("div", uW, [
+      e.createElementVNode("div", mW, [
         e.createElementVNode("h3", null, [
           g[22] || (g[22] = e.createElementVNode(
             "i",
@@ -45646,7 +45662,7 @@ const VH = {
         ]),
         e.createElementVNode(
           "p",
-          mW,
+          pW,
           e.toDisplayString(k.$t("多平台内容运营工作台 · 应用版本 {v}。只操作你本人登录的账号与页面上能看到的内容；最后的发布、发送都由你点。", { v: o.value.appVersion || "—" })),
           1
           /* TEXT */
@@ -45654,37 +45670,37 @@ const VH = {
       ])
     ]));
   }
-}), vW = /* @__PURE__ */ De(pW, [["__scopeId", "data-v-18f11287"]]), hW = {
+}), hW = /* @__PURE__ */ De(vW, [["__scopeId", "data-v-18f11287"]]), fW = {
   class: "ch-page",
   "data-test": "ch-risk"
-}, fW = { class: "ch-note" }, gW = {
+}, gW = { class: "ch-note" }, yW = {
   class: "ch-card",
   "data-test": "ch-scenarios"
-}, yW = { class: "ch-grid" }, kW = ["data-scenario", "onClick"], bW = {
+}, kW = { class: "ch-grid" }, bW = ["data-scenario", "onClick"], VW = {
   key: 0,
   class: "ri-checkbox-circle-fill"
-}, VW = { key: 0 }, EW = {
+}, EW = { key: 0 }, $W = {
   class: "ch-card",
   "data-test": "ch-risk-platforms"
-}, $W = { class: "ch-check small" }, NW = { class: "ch-grid wide" }, wW = ["data-platform", "data-account", "data-level"], SW = { key: 0 }, DW = ["disabled", "onClick"], BW = ["disabled", "data-test", "onClick"], CW = ["data-test", "onClick"], TW = { key: 1 }, _W = { class: "ch-timeline" }, xW = {
+}, NW = { class: "ch-check small" }, wW = { class: "ch-grid wide" }, SW = ["data-platform", "data-account", "data-level"], DW = { key: 0 }, BW = ["disabled", "onClick"], CW = ["disabled", "data-test", "onClick"], TW = ["data-test", "onClick"], _W = { key: 1 }, xW = { class: "ch-timeline" }, MW = {
   key: 0,
   class: "ch-empty"
-}, MW = {
+}, IW = {
   class: "ch-card",
   "data-test": "ch-quiet"
-}, IW = {
+}, LW = {
   key: 0,
   class: "ch-chip"
-}, LW = { class: "ch-row" }, AW = { class: "ch-check" }, FW = ["disabled"], UW = ["aria-label"], jW = ["aria-label"], PW = {
+}, AW = { class: "ch-row" }, FW = { class: "ch-check" }, UW = ["disabled"], jW = ["aria-label"], PW = ["aria-label"], zW = {
   key: 0,
   class: "ch-muted"
-}, zW = {
+}, OW = {
   class: "ch-card",
   "data-test": "ch-risk-audit"
-}, OW = { class: "ch-list" }, RW = { class: "ch-chip" }, KW = { class: "grow ellipsis ch-muted" }, qW = {
+}, RW = { class: "ch-list" }, KW = { class: "ch-chip" }, qW = { class: "grow ellipsis ch-muted" }, HW = {
   key: 0,
   class: "ch-empty"
-}, HW = /* @__PURE__ */ e.defineComponent({
+}, WW = /* @__PURE__ */ e.defineComponent({
   __name: "RiskPage",
   setup(t) {
     const n = Ce(), o = e.computed(() => n.boot.value), a = e.computed(() => Pa(o.value.settings.scenario)), i = e.ref(!1), r = e.ref(""), s = e.ref(Date.now());
@@ -45717,7 +45733,7 @@ const VH = {
       return x <= 0 ? l.t("已到点，下次读取先探测") : x < 3600 ? l.t("还要 {n} 分钟", { n: Math.ceil(x / 60) }) : l.t("还要 {h} 小时 {m} 分", { h: Math.floor(x / 3600), m: Math.round(x % 3600 / 60) });
     }
     const v = e.computed(() => o.value.platforms.filter((f) => xe(n.platform.value, f.id)).flatMap((f) => dt(o.value, f.id).map((x) => ({ id: x.id || f.id, platform: f.id }))).map(({ id: f, platform: x }) => {
-      const F = o.value.risk[f], C = F?.level || 0, U = ut[a.value].ladderMin, S = C ? o.value.tasks.filter(($) => ($.accountId || $.platform) === f && ($.state === "waiting" || $.state === "skipped" && ($.finishedAt || $.createdAt) >= (F?.since || 0))).length : 0;
+      const F = o.value.risk[f], C = F?.level || 0, U = ut[a.value].ladderMin, w = C ? o.value.tasks.filter(($) => ($.accountId || $.platform) === f && ($.state === "waiting" || $.state === "skipped" && ($.finishedAt || $.createdAt) >= (F?.since || 0))).length : 0;
       return {
         id: f,
         platform: x,
@@ -45728,7 +45744,7 @@ const VH = {
         since: F?.since,
         cooldownUntil: F?.cooldownUntil,
         progress: C ? F?.needsManual ? l.t("需要你处理后解除") : U.length ? l.t("第 {a} / {b} 级", { a: C, b: U.length }) : "—" : "—",
-        blocked: S ? l.t("{n} 个任务被拦下", { n: S }) : "—",
+        blocked: w ? l.t("{n} 个任务被拦下", { n: w }) : "—",
         events: F?.events || []
       };
     }).filter((f) => !i.value || f.level > 0).sort((f, x) => x.level - f.level)), h = e.computed(() => o.value.audit.filter((f) => f.kind.startsWith("risk.") && xe(n.platform.value, f.platform)).slice(0, 80));
@@ -45754,7 +45770,7 @@ const VH = {
       const x = _(f);
       if (!x) return;
       r.value = f;
-      const F = Ye(x.id, f);
+      const F = Je(x.id, f);
       try {
         await J("risk.probe", { platform: x.id, ...F });
         const C = await n.runTask({ type: "login.check", title: l.t("风控探测：{p0}", { p0: Be(o.value, f) }), platform: x.id, ...F, estimateSec: 20, page: "risk" }, async (U) => (U.stage(l.t("读取页面")), Vn(x, F)));
@@ -45769,7 +45785,7 @@ const VH = {
       const x = _(f);
       if (x && await n.confirm(l.t("确认你已经在 {p0} 上处理好验证 / 限制？解除后下一次读取立即恢复。", { p0: Be(o.value, f) })))
         try {
-          await J("risk.clear", { platform: x.id, ...Ye(x.id, f) }), await n.reload();
+          await J("risk.clear", { platform: x.id, ...Je(x.id, f) }), await n.reload();
         } catch (F) {
           n.toast("error", G(F));
         }
@@ -45792,8 +45808,8 @@ const VH = {
       }, 15e3);
     }), e.onBeforeUnmount(() => {
       y && clearInterval(y);
-    }), (f, x) => (e.openBlock(), e.createElementBlock("section", hW, [
-      e.createElementVNode("p", fW, [
+    }), (f, x) => (e.openBlock(), e.createElementBlock("section", fW, [
+      e.createElementVNode("p", gW, [
         x[4] || (x[4] = e.createElementVNode(
           "i",
           { class: "ri-shield-check-line" },
@@ -45810,7 +45826,7 @@ const VH = {
         )
       ]),
       e.createCommentVNode(" T02 场景方案 "),
-      e.createElementVNode("div", gW, [
+      e.createElementVNode("div", yW, [
         e.createElementVNode("h3", null, [
           x[5] || (x[5] = e.createElementVNode(
             "i",
@@ -45832,7 +45848,7 @@ const VH = {
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", yW, [
+        e.createElementVNode("div", kW, [
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
@@ -45851,7 +45867,7 @@ const VH = {
                   1
                   /* TEXT */
                 ),
-                a.value === F ? (e.openBlock(), e.createElementBlock("i", bW)) : e.createCommentVNode("v-if", !0)
+                a.value === F ? (e.openBlock(), e.createElementBlock("i", VW)) : e.createCommentVNode("v-if", !0)
               ]),
               e.createElementVNode(
                 "p",
@@ -45891,20 +45907,20 @@ const VH = {
                 ),
                 e.unref(ut)[F].forceQuiet ? (e.openBlock(), e.createElementBlock(
                   "li",
-                  VW,
+                  EW,
                   e.toDisplayString(f.$t("强制夜间休眠")),
                   1
                   /* TEXT */
                 )) : e.createCommentVNode("v-if", !0)
               ])
-            ], 10, kW))),
+            ], 10, bW))),
             128
             /* KEYED_FRAGMENT */
           ))
         ])
       ]),
       e.createCommentVNode(" T01 T03 T10 各平台风控状态 "),
-      e.createElementVNode("div", EW, [
+      e.createElementVNode("div", $W, [
         e.createElementVNode("h3", null, [
           x[6] || (x[6] = e.createElementVNode(
             "i",
@@ -45918,7 +45934,7 @@ const VH = {
             1
             /* TEXT */
           ),
-          e.createElementVNode("label", $W, [
+          e.createElementVNode("label", NW, [
             e.withDirectives(e.createElementVNode(
               "input",
               {
@@ -45938,7 +45954,7 @@ const VH = {
             )
           ])
         ]),
-        e.createElementVNode("div", NW, [
+        e.createElementVNode("div", wW, [
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
@@ -46065,7 +46081,7 @@ const VH = {
                   )
                 ])
               ]),
-              F.level ? (e.openBlock(), e.createElementBlock("footer", SW, [
+              F.level ? (e.openBlock(), e.createElementBlock("footer", DW, [
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ch-btn sm",
@@ -46084,7 +46100,7 @@ const VH = {
                     1
                     /* TEXT */
                   )
-                ], 8, DW),
+                ], 8, BW),
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ch-btn sm pri",
@@ -46106,15 +46122,15 @@ const VH = {
                     1
                     /* TEXT */
                   )
-                ], 8, BW),
+                ], 8, CW),
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ch-btn sm ghost",
                   "data-test": `ch-clear-${F.id}`,
                   onClick: (C) => p(F.id)
-                }, e.toDisplayString(f.$t("我已处理好，解除")), 9, CW)
+                }, e.toDisplayString(f.$t("我已处理好，解除")), 9, TW)
               ])) : e.createCommentVNode("v-if", !0),
-              F.events.length ? (e.openBlock(), e.createElementBlock("details", TW, [
+              F.events.length ? (e.openBlock(), e.createElementBlock("details", _W, [
                 e.createElementVNode(
                   "summary",
                   null,
@@ -46122,7 +46138,7 @@ const VH = {
                   1
                   /* TEXT */
                 ),
-                e.createElementVNode("ol", _W, [
+                e.createElementVNode("ol", xW, [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
@@ -46158,21 +46174,21 @@ const VH = {
                   ))
                 ])
               ])) : e.createCommentVNode("v-if", !0)
-            ], 10, wW))),
+            ], 10, SW))),
             128
             /* KEYED_FRAGMENT */
           ))
         ]),
         v.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
           "p",
-          xW,
+          MW,
           e.toDisplayString(f.$t("所有平台都正常")),
           1
           /* TEXT */
         ))
       ]),
       e.createCommentVNode(" T06 夜间休眠 "),
-      e.createElementVNode("div", MW, [
+      e.createElementVNode("div", IW, [
         e.createElementVNode("h3", null, [
           x[8] || (x[8] = e.createElementVNode(
             "i",
@@ -46188,19 +46204,19 @@ const VH = {
           ),
           o.value.quietNow ? (e.openBlock(), e.createElementBlock(
             "small",
-            IW,
+            LW,
             e.toDisplayString(f.$t("休眠中")),
             1
             /* TEXT */
           )) : e.createCommentVNode("v-if", !0)
         ]),
-        e.createElementVNode("div", LW, [
-          e.createElementVNode("label", AW, [
+        e.createElementVNode("div", AW, [
+          e.createElementVNode("label", FW, [
             e.withDirectives(e.createElementVNode("input", {
               "onUpdate:modelValue": x[1] || (x[1] = (F) => b.enabled = F),
               type: "checkbox",
               disabled: e.unref(ut)[a.value].forceQuiet
-            }, null, 8, FW), [
+            }, null, 8, UW), [
               [e.vModelCheckbox, b.enabled]
             ]),
             e.createTextVNode(
@@ -46214,7 +46230,7 @@ const VH = {
             type: "time",
             class: "ch-in tiny",
             "aria-label": f.$t("开始")
-          }, null, 8, UW), [
+          }, null, 8, jW), [
             [e.vModelText, b.start]
           ]),
           x[9] || (x[9] = e.createElementVNode(
@@ -46229,7 +46245,7 @@ const VH = {
             type: "time",
             class: "ch-in tiny",
             "aria-label": f.$t("结束")
-          }, null, 8, jW), [
+          }, null, 8, PW), [
             [e.vModelText, b.end]
           ]),
           e.createElementVNode(
@@ -46246,14 +46262,14 @@ const VH = {
         ]),
         e.unref(ut)[a.value].forceQuiet ? (e.openBlock(), e.createElementBlock(
           "p",
-          PW,
+          zW,
           e.toDisplayString(f.$t("「严格」方案强制夜间休眠。")),
           1
           /* TEXT */
         )) : e.createCommentVNode("v-if", !0)
       ]),
       e.createCommentVNode(" T10 规则修改与人工处理记录 "),
-      e.createElementVNode("div", zW, [
+      e.createElementVNode("div", OW, [
         e.createElementVNode("h3", null, [
           x[10] || (x[10] = e.createElementVNode(
             "i",
@@ -46268,7 +46284,7 @@ const VH = {
             /* TEXT */
           )
         ]),
-        e.createElementVNode("ul", OW, [
+        e.createElementVNode("ul", RW, [
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
@@ -46282,7 +46298,7 @@ const VH = {
               ),
               e.createElementVNode(
                 "span",
-                RW,
+                KW,
                 e.toDisplayString(F.platform ? e.unref(Be)(o.value, F.accountId || F.platform) : f.$t("全局")),
                 1
                 /* TEXT */
@@ -46296,7 +46312,7 @@ const VH = {
               ),
               e.createElementVNode(
                 "span",
-                KW,
+                qW,
                 e.toDisplayString(F.detail),
                 1
                 /* TEXT */
@@ -46308,7 +46324,7 @@ const VH = {
         ]),
         h.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
           "p",
-          qW,
+          HW,
           e.toDisplayString(f.$t("还没有记录")),
           1
           /* TEXT */
@@ -46316,16 +46332,16 @@ const VH = {
       ])
     ]));
   }
-}), WW = /* @__PURE__ */ De(HW, [["__scopeId", "data-v-0bfeb95f"]]), JW = {
+}), JW = /* @__PURE__ */ De(WW, [["__scopeId", "data-v-0bfeb95f"]]), GW = {
   class: "ch-page",
   "data-test": "ch-audit"
-}, GW = { class: "ch-row ch-toolbar" }, XW = ["placeholder"], YW = ["aria-label"], QW = { value: "" }, ZW = ["value"], eJ = { class: "ch-muted" }, tJ = { class: "ch-table-wrap" }, lJ = { class: "ch-table compact" }, nJ = { class: "title" }, oJ = {
+}, XW = { class: "ch-row ch-toolbar" }, YW = ["placeholder"], QW = ["aria-label"], ZW = { value: "" }, eJ = ["value"], tJ = { class: "ch-muted" }, lJ = { class: "ch-table-wrap" }, nJ = { class: "ch-table compact" }, oJ = { class: "title" }, aJ = {
   key: 0,
   class: "ch-row"
-}, aJ = ["disabled"], sJ = { class: "ch-muted" }, rJ = ["disabled"], iJ = {
+}, sJ = ["disabled"], rJ = { class: "ch-muted" }, iJ = ["disabled"], cJ = {
   key: 1,
   class: "ch-empty"
-}, Xt = 100, cJ = /* @__PURE__ */ e.defineComponent({
+}, Xt = 100, dJ = /* @__PURE__ */ e.defineComponent({
   __name: "AuditPage",
   setup(t) {
     const n = Ce(), o = e.ref([...n.boot.value?.audit || []]), a = e.ref(""), i = e.ref(""), r = e.ref(0), s = [
@@ -46359,7 +46375,7 @@ const VH = {
         n.toast("error", G(v));
       }
     }
-    return e.onMounted(N), (v, h) => (e.openBlock(), e.createElementBlock("section", JW, [
+    return e.onMounted(N), (v, h) => (e.openBlock(), e.createElementBlock("section", GW, [
       (e.openBlock(), e.createBlock(e.Teleport, {
         defer: "",
         to: "#ch-page-actions"
@@ -46383,12 +46399,12 @@ const VH = {
           )
         ])
       ])),
-      e.createElementVNode("div", GW, [
+      e.createElementVNode("div", XW, [
         e.withDirectives(e.createElementVNode("input", {
           "onUpdate:modelValue": h[0] || (h[0] = (T) => a.value = T),
           class: "ch-in search",
           placeholder: v.$t("搜索动作、详情")
-        }, null, 8, XW), [
+        }, null, 8, YW), [
           [e.vModelText, a.value]
         ]),
         e.withDirectives(e.createElementVNode("select", {
@@ -46398,7 +46414,7 @@ const VH = {
         }, [
           e.createElementVNode(
             "option",
-            QW,
+            ZW,
             e.toDisplayString(v.$t("全部类别")),
             1
             /* TEXT */
@@ -46409,23 +46425,23 @@ const VH = {
             e.renderList(e.unref(u), (T) => (e.openBlock(), e.createElementBlock("option", {
               key: T.id,
               value: T.id
-            }, e.toDisplayString(T.label), 9, ZW))),
+            }, e.toDisplayString(T.label), 9, eJ))),
             128
             /* KEYED_FRAGMENT */
           ))
-        ], 8, YW), [
+        ], 8, QW), [
           [e.vModelSelect, i.value]
         ]),
         e.createElementVNode(
           "span",
-          eJ,
+          tJ,
           e.toDisplayString(v.$t("共 {n} 条（最多保留最近 300 条）", { n: c.value.length })),
           1
           /* TEXT */
         )
       ]),
-      e.createElementVNode("div", tJ, [
-        e.createElementVNode("table", lJ, [
+      e.createElementVNode("div", lJ, [
+        e.createElementVNode("table", nJ, [
           e.createElementVNode("thead", null, [
             e.createElementVNode("tr", null, [
               e.createElementVNode(
@@ -46486,7 +46502,7 @@ const VH = {
                 ),
                 e.createElementVNode(
                   "td",
-                  nJ,
+                  oJ,
                   e.toDisplayString(T.detail),
                   1
                   /* TEXT */
@@ -46498,16 +46514,16 @@ const VH = {
           ])
         ])
       ]),
-      c.value.length > Xt ? (e.openBlock(), e.createElementBlock("div", oJ, [
+      c.value.length > Xt ? (e.openBlock(), e.createElementBlock("div", aJ, [
         e.createElementVNode("button", {
           type: "button",
           class: "ch-btn xs",
           disabled: r.value === 0,
           onClick: h[2] || (h[2] = (T) => r.value -= 1)
-        }, e.toDisplayString(v.$t("上一页")), 9, aJ),
+        }, e.toDisplayString(v.$t("上一页")), 9, sJ),
         e.createElementVNode(
           "span",
-          sJ,
+          rJ,
           e.toDisplayString(r.value + 1) + " / " + e.toDisplayString(Math.ceil(c.value.length / Xt)),
           1
           /* TEXT */
@@ -46517,27 +46533,27 @@ const VH = {
           class: "ch-btn xs",
           disabled: (r.value + 1) * Xt >= c.value.length,
           onClick: h[3] || (h[3] = (T) => r.value += 1)
-        }, e.toDisplayString(v.$t("下一页")), 9, rJ)
+        }, e.toDisplayString(v.$t("下一页")), 9, iJ)
       ])) : e.createCommentVNode("v-if", !0),
       c.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
         "p",
-        iJ,
+        cJ,
         e.toDisplayString(v.$t("还没有记录")),
         1
         /* TEXT */
       ))
     ]));
   }
-}), dJ = /* @__PURE__ */ De(cJ, [["__scopeId", "data-v-d127cfe4"]]), uJ = (t) => new Promise((n) => setTimeout(n, t));
-function mJ(t, n, o) {
+}), uJ = /* @__PURE__ */ De(dJ, [["__scopeId", "data-v-d127cfe4"]]), mJ = (t) => new Promise((n) => setTimeout(n, t));
+function pJ(t, n, o) {
   return { platform: t.id, kind: n, at: Date.now(), ok: !1, stage: "login", code: "SKIPPED", message: o, selftest: !0 };
 }
-async function pJ(t, n, o, a = {}) {
+async function vJ(t, n, o, a = {}) {
   const i = a.capture || Re, r = a.call || J, s = n && n !== t.id ? { accountId: n } : {}, u = await r("readcheck.begin", { platform: t.id, ...s }), c = u.browser === "external" ? Et : Oe(n || t.id), m = [];
   let N = "", V = null, v = !1;
   for (const h of u.steps) {
     if (h.skip) {
-      m.push(mJ(t, h.kind, h.skip));
+      m.push(pJ(t, h.kind, h.skip));
       continue;
     }
     if (!h.url) continue;
@@ -46552,7 +46568,7 @@ async function pJ(t, n, o, a = {}) {
     N = h.url, V = T, v || (v = !0, m.push(await r("readcheck.login", { platform: t.id, page: T, ...s }))), o?.(l.t("自检：整理并核对{p0}", { p0: Ll(h.kind) }));
     const _ = await r("readcheck.page", { platform: t.id, kind: h.kind, page: T, ...s });
     if (m.push(_), _.stage === "risk") break;
-    await uJ(a.gapMs ?? 3e3);
+    await mJ(a.gapMs ?? 3e3);
   }
   return m;
 }
@@ -46570,51 +46586,51 @@ function Ll(t) {
       return l.t("监控");
   }
 }
-const vJ = {
+const hJ = {
   class: "ch-page",
   "data-test": "ch-diagnostics"
-}, hJ = { class: "ch-kpis" }, fJ = { class: "ch-kpi" }, gJ = { class: "ch-kpi" }, yJ = { class: "ch-kpi" }, kJ = { class: "ch-kpi" }, bJ = { class: "ch-kpi" }, VJ = {
+}, fJ = { class: "ch-kpis" }, gJ = { class: "ch-kpi" }, yJ = { class: "ch-kpi" }, kJ = { class: "ch-kpi" }, bJ = { class: "ch-kpi" }, VJ = { class: "ch-kpi" }, EJ = {
   class: "ch-card",
   "data-test": "ch-readcheck"
-}, EJ = ["aria-label"], $J = ["value"], NJ = ["disabled"], wJ = { class: "ch-muted" }, SJ = {
+}, $J = ["aria-label"], NJ = ["value"], wJ = ["disabled"], SJ = { class: "ch-muted" }, DJ = {
   key: 0,
   class: "ch-msg",
   role: "status"
-}, DJ = {
+}, BJ = {
   key: 1,
   class: "ch-msg warn",
   role: "status"
-}, BJ = {
+}, CJ = {
   key: 2,
   class: "ch-list",
   "data-test": "ch-readcheck-result"
-}, CJ = ["data-kind", "data-code"], TJ = { class: "grow" }, _J = { class: "ch-sub-h" }, xJ = { class: "ch-table-wrap" }, MJ = {
+}, TJ = ["data-kind", "data-code"], _J = { class: "grow" }, xJ = { class: "ch-sub-h" }, MJ = { class: "ch-table-wrap" }, IJ = {
   class: "ch-table compact",
   "data-test": "ch-readdiag-table"
-}, IJ = { class: "ch-chip" }, LJ = {
+}, LJ = { class: "ch-chip" }, AJ = {
   key: 0,
   class: "ch-muted"
-}, AJ = {
+}, FJ = {
   key: 3,
   class: "ch-empty"
-}, FJ = { class: "ch-cols" }, UJ = { class: "ch-card" }, jJ = { class: "ch-list" }, PJ = { class: "grow" }, zJ = { class: "ch-chip failed" }, OJ = {
+}, UJ = { class: "ch-cols" }, jJ = { class: "ch-card" }, PJ = { class: "ch-list" }, zJ = { class: "grow" }, OJ = { class: "ch-chip failed" }, RJ = {
   key: 0,
   class: "ch-empty"
-}, RJ = { class: "ch-card" }, KJ = { class: "ch-list compact" }, qJ = { class: "grow ellipsis" }, HJ = {
+}, KJ = { class: "ch-card" }, qJ = { class: "ch-list compact" }, HJ = { class: "grow ellipsis" }, WJ = {
   class: "ch-card",
   "data-test": "ch-diag-log"
-}, WJ = { class: "ch-seg" }, JJ = ["data-level", "onClick"], GJ = ["placeholder"], XJ = { class: "ch-log" }, YJ = { class: "t" }, QJ = { class: "lv" }, ZJ = { class: "src" }, eG = { class: "msg" }, tG = {
+}, JJ = { class: "ch-seg" }, GJ = ["data-level", "onClick"], XJ = ["placeholder"], YJ = { class: "ch-log" }, QJ = { class: "t" }, ZJ = { class: "lv" }, eG = { class: "src" }, tG = { class: "msg" }, lG = {
   key: 0,
   class: "ch-empty"
-}, lG = { class: "ch-row" }, nG = { class: "ch-field inline" }, oG = { class: "ch-muted" }, aG = {
+}, nG = { class: "ch-row" }, oG = { class: "ch-field inline" }, aG = { class: "ch-muted" }, sG = {
   key: 0,
   class: "ch-msg",
   role: "status"
-}, sG = { class: "ch-muted" }, rG = 24 * 36e5, iG = /* @__PURE__ */ e.defineComponent({
+}, rG = { class: "ch-muted" }, iG = 24 * 36e5, cG = /* @__PURE__ */ e.defineComponent({
   __name: "DiagnosticsPage",
   setup(t) {
     const n = Ce(), o = e.computed(() => n.boot.value), a = ["ALL", "INFO", "WARN", "ERROR"], i = e.ref("ALL"), r = e.ref(""), s = e.ref(""), u = e.ref(30), c = e.ref([...o.value.tasks || []]), m = e.ref([...o.value.audit || []]), N = e.ref({ files: [], total: 0, count: 0 }), V = e.computed(() => {
-      const S = Date.now() - rG, $ = c.value.filter((ue) => (ue.finishedAt || ue.createdAt) >= S), E = $.filter((ue) => ue.state === "done"), M = $.filter((ue) => ue.state === "failed"), O = E.filter((ue) => ue.startedAt && ue.finishedAt).map((ue) => (ue.finishedAt - ue.startedAt) / 1e3), ye = /* @__PURE__ */ new Map();
+      const w = Date.now() - iG, $ = c.value.filter((ue) => (ue.finishedAt || ue.createdAt) >= w), E = $.filter((ue) => ue.state === "done"), M = $.filter((ue) => ue.state === "failed"), O = E.filter((ue) => ue.startedAt && ue.finishedAt).map((ue) => (ue.finishedAt - ue.startedAt) / 1e3), ye = /* @__PURE__ */ new Map();
       for (const ue of M) ye.set(ue.type, (ye.get(ue.type) || 0) + 1);
       const re = (ue) => ue < 60 ? `${Math.round(ue)}s` : `${Math.floor(ue / 60)}m${String(Math.round(ue % 60)).padStart(2, "0")}s`;
       return {
@@ -46626,41 +46642,41 @@ const vJ = {
         avg: O.length ? re(O.reduce((ue, W) => ue + W, 0) / O.length) : "—",
         max: O.length ? re(Math.max(...O)) : "—",
         risk: Object.values(o.value.risk).filter((ue) => ue.level > 0).length,
-        riskEvents: Object.values(o.value.risk).reduce((ue, W) => ue + W.events.filter((D) => D.kind === "challenge" && D.at >= S).length, 0),
+        riskEvents: Object.values(o.value.risk).reduce((ue, W) => ue + W.events.filter((D) => D.kind === "challenge" && D.at >= w).length, 0),
         failByType: [...ye.entries()].sort((ue, W) => W[1] - ue[1]).map(([ue, W]) => ({ type: ue, n: W, label: ue }))
       };
     }), v = e.computed(() => {
-      const S = [];
+      const w = [];
       for (const E of m.value) {
         if (!xe(n.platform.value, E.platform)) continue;
         const M = /^risk\.(stop)|pause|fail|^read\.diag/.test(E.kind);
-        S.push({ at: E.at, level: M ? "WARN" : "INFO", source: E.platform ? Ve(E.platform) : "—", text: `${Ot(E.kind)} · ${E.detail}` });
+        w.push({ at: E.at, level: M ? "WARN" : "INFO", source: E.platform ? Ve(E.platform) : "—", text: `${Ot(E.kind)} · ${E.detail}` });
       }
       for (const E of c.value)
-        xe(n.platform.value, E.platform) && (E.state === "failed" ? S.push({ at: E.finishedAt || E.createdAt, level: "ERROR", source: E.platform ? Ve(E.platform) : "—", text: `${E.title} · ${E.error || ""}` }) : (E.state === "waiting" || E.state === "skipped") && S.push({ at: E.finishedAt || E.startedAt || E.createdAt, level: "WARN", source: E.platform ? Ve(E.platform) : "—", text: `${E.title} · ${E.waitReason || ""}` }));
+        xe(n.platform.value, E.platform) && (E.state === "failed" ? w.push({ at: E.finishedAt || E.createdAt, level: "ERROR", source: E.platform ? Ve(E.platform) : "—", text: `${E.title} · ${E.error || ""}` }) : (E.state === "waiting" || E.state === "skipped") && w.push({ at: E.finishedAt || E.startedAt || E.createdAt, level: "WARN", source: E.platform ? Ve(E.platform) : "—", text: `${E.title} · ${E.waitReason || ""}` }));
       for (const E of o.value.notify.log)
-        for (const M of E.results) M.ok || S.push({ at: E.at, level: "ERROR", source: l.t("通知"), text: `${M.channel} · ${M.error || ""} · ${E.title}` });
+        for (const M of E.results) M.ok || w.push({ at: E.at, level: "ERROR", source: l.t("通知"), text: `${M.channel} · ${M.error || ""} · ${E.title}` });
       const $ = r.value.trim().toLowerCase();
-      return S.filter((E) => (i.value === "ALL" || E.level === i.value) && (!$ || E.text.toLowerCase().includes($))).sort((E, M) => M.at - E.at).slice(0, 400);
+      return w.filter((E) => (i.value === "ALL" || E.level === i.value) && (!$ || E.text.toLowerCase().includes($))).sort((E, M) => M.at - E.at).slice(0, 400);
     });
-    function h(S) {
-      return S < 1024 ? `${S} B` : S < 1024 * 1024 ? `${(S / 1024).toFixed(1)} KB` : `${(S / 1024 / 1024).toFixed(1)} MB`;
+    function h(w) {
+      return w < 1024 ? `${w} B` : w < 1024 * 1024 ? `${(w / 1024).toFixed(1)} KB` : `${(w / 1024 / 1024).toFixed(1)} MB`;
     }
-    const T = e.ref({}), _ = e.ref(""), k = e.ref(""), g = e.ref([]), p = e.computed(() => o.value.platforms.filter((S) => xe(n.platform.value, S.id)).flatMap((S) => {
-      const $ = dt(o.value, S.id);
-      return ($.length ? $.map((M) => M.id || M.platform) : [S.id]).map((M) => ({ value: `${S.id}|${M}`, label: Be(o.value, M) }));
+    const T = e.ref({}), _ = e.ref(""), k = e.ref(""), g = e.ref([]), p = e.computed(() => o.value.platforms.filter((w) => xe(n.platform.value, w.id)).flatMap((w) => {
+      const $ = dt(o.value, w.id);
+      return ($.length ? $.map((M) => M.id || M.platform) : [w.id]).map((M) => ({ value: `${w.id}|${M}`, label: Be(o.value, M) }));
     })), b = e.ref("");
-    e.watch(p, (S) => {
-      S.some(($) => $.value === b.value) || (b.value = S[0]?.value || "");
+    e.watch(p, (w) => {
+      w.some(($) => $.value === b.value) || (b.value = w[0]?.value || "");
     }, { immediate: !0 });
-    const d = e.computed(() => Object.entries(T.value).map(([S, $]) => ({ key: S, d: $, account: S.split(":")[0] })).filter((S) => S.d && xe(n.platform.value, S.d.platform)).sort((S, $) => $.d.at - S.d.at).slice(0, 60));
+    const d = e.computed(() => Object.entries(T.value).map(([w, $]) => ({ key: w, d: $, account: w.split(":")[0] })).filter((w) => w.d && xe(n.platform.value, w.d.platform)).sort((w, $) => $.d.at - w.d.at).slice(0, 60));
     async function y() {
-      const [S, $] = b.value.split("|"), E = o.value.platforms.find((M) => M.id === S);
+      const [w, $] = b.value.split("|"), E = o.value.platforms.find((M) => M.id === w);
       if (E) {
         k.value = "", g.value = [];
         try {
-          await n.runTask({ type: "login.check", title: l.t("读取自检：{p0}", { p0: Be(o.value, $) }), platform: E.id, estimateSec: 90, page: "diagnostics" }, async (M) => {
-            g.value = await pJ(E, $, (O) => {
+          await n.runTask({ type: "login.check", title: l.t("读取自检：{p0}", { p0: Be(o.value, $) }), platform: E.id, ...Je(E.id, $), estimateSec: 90, page: "diagnostics" }, async (M) => {
+            g.value = await vJ(E, $, (O) => {
               _.value = O, M.stage(O);
             });
           });
@@ -46673,14 +46689,14 @@ const vJ = {
     }
     async function f() {
       try {
-        const [S, $, E] = await Promise.all([
+        const [w, $, E] = await Promise.all([
           J("task.list"),
           J("audit.list"),
           J("diag.stats")
         ]);
-        c.value = S.items, m.value = $.items, N.value = E;
-      } catch (S) {
-        s.value = G(S);
+        c.value = w.items, m.value = $.items, N.value = E;
+      } catch (w) {
+        s.value = G(w);
       }
       try {
         T.value = (await J("read.diag")).last || {};
@@ -46689,39 +46705,39 @@ const vJ = {
     }
     async function x() {
       try {
-        const S = await J("diag.summary"), $ = await $t(S.summary);
+        const w = await J("diag.summary"), $ = await $t(w.summary);
         n.toast($ ? "success" : "warn", $ ? l.t("排查摘要已复制（Markdown）") : l.t("复制失败"));
-      } catch (S) {
-        n.toast("error", G(S));
+      } catch (w) {
+        n.toast("error", G(w));
       }
     }
     async function F() {
       try {
-        const S = await J("diag.export");
-        S.file && (s.value = l.t("诊断包已保存：{p0}", { p0: S.file }), await J("file.reveal", { path: S.file }).catch(() => {
+        const w = await J("diag.export");
+        w.file && (s.value = l.t("诊断包已保存：{p0}", { p0: w.file }), await J("file.reveal", { path: w.file }).catch(() => {
         }));
-      } catch (S) {
-        n.toast("error", G(S));
+      } catch (w) {
+        n.toast("error", G(w));
       }
     }
     async function C() {
       try {
-        const S = await J("diag.paths");
-        await J("file.open", { path: S.dataDir });
-      } catch (S) {
-        n.toast("error", G(S));
+        const w = await J("diag.paths");
+        await J("file.open", { path: w.dataDir });
+      } catch (w) {
+        n.toast("error", G(w));
       }
     }
     async function U() {
       if (await n.confirm(l.t("清理 {n} 天前的操作记录与已结束的任务？", { n: u.value }), { danger: !0 }))
         try {
-          const S = await J("diag.clear", { days: u.value });
-          s.value = l.t("已清理：操作记录 {a} 条，任务 {b} 条", { a: S.audit, b: S.tasks }), await f(), await n.reload();
-        } catch (S) {
-          n.toast("error", G(S));
+          const w = await J("diag.clear", { days: u.value });
+          s.value = l.t("已清理：操作记录 {a} 条，任务 {b} 条", { a: w.audit, b: w.tasks }), await f(), await n.reload();
+        } catch (w) {
+          n.toast("error", G(w));
         }
     }
-    return e.onMounted(f), (S, $) => (e.openBlock(), e.createElementBlock("section", vJ, [
+    return e.onMounted(f), (w, $) => (e.openBlock(), e.createElementBlock("section", hJ, [
       (e.openBlock(), e.createBlock(e.Teleport, {
         defer: "",
         to: "#ch-page-actions"
@@ -46740,7 +46756,7 @@ const vJ = {
             /* CACHED */
           )),
           e.createTextVNode(
-            e.toDisplayString(S.$t("复制排查摘要")),
+            e.toDisplayString(w.$t("复制排查摘要")),
             1
             /* TEXT */
           )
@@ -46759,19 +46775,19 @@ const vJ = {
             /* CACHED */
           )),
           e.createTextVNode(
-            e.toDisplayString(S.$t("导出诊断包")),
+            e.toDisplayString(w.$t("导出诊断包")),
             1
             /* TEXT */
           )
         ])
       ])),
       e.createCommentVNode(" 运行指标 "),
-      e.createElementVNode("div", hJ, [
-        e.createElementVNode("div", fJ, [
+      e.createElementVNode("div", fJ, [
+        e.createElementVNode("div", gJ, [
           e.createElementVNode(
             "small",
             null,
-            e.toDisplayString(S.$t("24 小时任务")),
+            e.toDisplayString(w.$t("24 小时任务")),
             1
             /* TEXT */
           ),
@@ -46785,16 +46801,16 @@ const vJ = {
           e.createElementVNode(
             "em",
             null,
-            e.toDisplayString(S.$t("成功 {a} · 失败 {b}", { a: V.value.done, b: V.value.failed })),
+            e.toDisplayString(w.$t("成功 {a} · 失败 {b}", { a: V.value.done, b: V.value.failed })),
             1
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", gJ, [
+        e.createElementVNode("div", yJ, [
           e.createElementVNode(
             "small",
             null,
-            e.toDisplayString(S.$t("成功率")),
+            e.toDisplayString(w.$t("成功率")),
             1
             /* TEXT */
           ),
@@ -46808,16 +46824,16 @@ const vJ = {
           e.createElementVNode(
             "em",
             null,
-            e.toDisplayString(S.$t("等待中 {n}", { n: V.value.waiting })),
+            e.toDisplayString(w.$t("等待中 {n}", { n: V.value.waiting })),
             1
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", yJ, [
+        e.createElementVNode("div", kJ, [
           e.createElementVNode(
             "small",
             null,
-            e.toDisplayString(S.$t("平均耗时")),
+            e.toDisplayString(w.$t("平均耗时")),
             1
             /* TEXT */
           ),
@@ -46831,16 +46847,16 @@ const vJ = {
           e.createElementVNode(
             "em",
             null,
-            e.toDisplayString(S.$t("最长 {n}", { n: V.value.max })),
+            e.toDisplayString(w.$t("最长 {n}", { n: V.value.max })),
             1
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", kJ, [
+        e.createElementVNode("div", bJ, [
           e.createElementVNode(
             "small",
             null,
-            e.toDisplayString(S.$t("风控中平台")),
+            e.toDisplayString(w.$t("风控中平台")),
             1
             /* TEXT */
           ),
@@ -46854,16 +46870,16 @@ const vJ = {
           e.createElementVNode(
             "em",
             null,
-            e.toDisplayString(S.$t("24 小时触发 {n} 次", { n: V.value.riskEvents })),
+            e.toDisplayString(w.$t("24 小时触发 {n} 次", { n: V.value.riskEvents })),
             1
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", bJ, [
+        e.createElementVNode("div", VJ, [
           e.createElementVNode(
             "small",
             null,
-            e.toDisplayString(S.$t("本机数据")),
+            e.toDisplayString(w.$t("本机数据")),
             1
             /* TEXT */
           ),
@@ -46877,14 +46893,14 @@ const vJ = {
           e.createElementVNode(
             "em",
             null,
-            e.toDisplayString(S.$t("{n} 个文件", { n: N.value.count })),
+            e.toDisplayString(w.$t("{n} 个文件", { n: N.value.count })),
             1
             /* TEXT */
           )
         ])
       ]),
       e.createCommentVNode(" 读取自检：每个平台为什么读不到数据，一步一步说清楚 "),
-      e.createElementVNode("div", VJ, [
+      e.createElementVNode("div", EJ, [
         e.createElementVNode("h3", null, [
           $[5] || ($[5] = e.createElementVNode(
             "i",
@@ -46894,7 +46910,7 @@ const vJ = {
             /* CACHED */
           )),
           e.createTextVNode(
-            e.toDisplayString(S.$t("读取自检")) + " ",
+            e.toDisplayString(w.$t("读取自检")) + " ",
             1
             /* TEXT */
           ),
@@ -46908,7 +46924,7 @@ const vJ = {
           e.withDirectives(e.createElementVNode("select", {
             "onUpdate:modelValue": $[0] || ($[0] = (E) => b.value = E),
             class: "ch-in narrow",
-            "aria-label": S.$t("账号"),
+            "aria-label": w.$t("账号"),
             "data-test": "ch-readcheck-target"
           }, [
             (e.openBlock(!0), e.createElementBlock(
@@ -46917,11 +46933,11 @@ const vJ = {
               e.renderList(p.value, (E) => (e.openBlock(), e.createElementBlock("option", {
                 key: E.value,
                 value: E.value
-              }, e.toDisplayString(E.label), 9, $J))),
+              }, e.toDisplayString(E.label), 9, NJ))),
               128
               /* KEYED_FRAGMENT */
             ))
-          ], 8, EJ), [
+          ], 8, $J), [
             [e.vModelSelect, b.value]
           ]),
           e.createElementVNode("button", {
@@ -46941,20 +46957,20 @@ const vJ = {
               /* CLASS */
             ),
             e.createTextVNode(
-              e.toDisplayString(S.$t("开始自检")),
+              e.toDisplayString(w.$t("开始自检")),
               1
               /* TEXT */
             )
-          ], 8, NJ)
+          ], 8, wJ)
         ]),
         e.createElementVNode(
           "p",
-          wJ,
-          e.toDisplayString(S.$t("按正式读取的步骤把作品页、资料页、评论页各读一遍，逐步说明读到了什么、停在哪一步、为什么；只给结论，不写入作品 / 资料 / 评论。页面出现验证就停。")),
+          SJ,
+          e.toDisplayString(w.$t("按正式读取的步骤把作品页、资料页、评论页各读一遍，逐步说明读到了什么、停在哪一步、为什么；只给结论，不写入作品 / 资料 / 评论。页面出现验证就停。")),
           1
           /* TEXT */
         ),
-        _.value ? (e.openBlock(), e.createElementBlock("p", SJ, [
+        _.value ? (e.openBlock(), e.createElementBlock("p", DJ, [
           $[7] || ($[7] = e.createElementVNode(
             "i",
             { class: "ri-loader-4-line spin" },
@@ -46970,12 +46986,12 @@ const vJ = {
         ])) : e.createCommentVNode("v-if", !0),
         k.value ? (e.openBlock(), e.createElementBlock(
           "p",
-          DJ,
+          BJ,
           e.toDisplayString(k.value),
           1
           /* TEXT */
         )) : e.createCommentVNode("v-if", !0),
-        g.value.length ? (e.openBlock(), e.createElementBlock("ul", BJ, [
+        g.value.length ? (e.openBlock(), e.createElementBlock("ul", CJ, [
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
@@ -46995,52 +47011,52 @@ const vJ = {
               ),
               e.createElementVNode(
                 "span",
-                TJ,
+                _J,
                 e.toDisplayString(E.message),
                 1
                 /* TEXT */
               )
-            ], 8, CJ))),
+            ], 8, TJ))),
             128
             /* KEYED_FRAGMENT */
           ))
         ])) : e.createCommentVNode("v-if", !0),
         e.createElementVNode(
           "h4",
-          _J,
-          e.toDisplayString(S.$t("各平台最近一次读取")),
+          xJ,
+          e.toDisplayString(w.$t("各平台最近一次读取")),
           1
           /* TEXT */
         ),
-        e.createElementVNode("div", xJ, [
-          e.createElementVNode("table", MJ, [
+        e.createElementVNode("div", MJ, [
+          e.createElementVNode("table", IJ, [
             e.createElementVNode("thead", null, [
               e.createElementVNode("tr", null, [
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(S.$t("账号")),
+                  e.toDisplayString(w.$t("账号")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(S.$t("读取")),
+                  e.toDisplayString(w.$t("读取")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(S.$t("时间")),
+                  e.toDisplayString(w.$t("时间")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(S.$t("结论")),
+                  e.toDisplayString(w.$t("结论")),
                   1
                   /* TEXT */
                 )
@@ -47060,7 +47076,7 @@ const vJ = {
                     e.createElementVNode("td", null, [
                       e.createElementVNode(
                         "span",
-                        IJ,
+                        LJ,
                         e.toDisplayString(e.unref(Be)(o.value, E.account)),
                         1
                         /* TEXT */
@@ -47074,8 +47090,8 @@ const vJ = {
                       ),
                       E.d.selftest ? (e.openBlock(), e.createElementBlock(
                         "small",
-                        LJ,
-                        " · " + e.toDisplayString(S.$t("自检")),
+                        AJ,
+                        " · " + e.toDisplayString(w.$t("自检")),
                         1
                         /* TEXT */
                       )) : e.createCommentVNode("v-if", !0)
@@ -47106,14 +47122,14 @@ const vJ = {
         ]),
         d.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
           "p",
-          AJ,
-          e.toDisplayString(S.$t("还没有读取记录")),
+          FJ,
+          e.toDisplayString(w.$t("还没有读取记录")),
           1
           /* TEXT */
         ))
       ]),
-      e.createElementVNode("div", FJ, [
-        e.createElementVNode("div", UJ, [
+      e.createElementVNode("div", UJ, [
+        e.createElementVNode("div", jJ, [
           e.createElementVNode("h3", null, [
             $[8] || ($[8] = e.createElementVNode(
               "i",
@@ -47123,12 +47139,12 @@ const vJ = {
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(S.$t("失败最多的动作（24 小时）")),
+              e.toDisplayString(w.$t("失败最多的动作（24 小时）")),
               1
               /* TEXT */
             )
           ]),
-          e.createElementVNode("ul", jJ, [
+          e.createElementVNode("ul", PJ, [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
@@ -47137,14 +47153,14 @@ const vJ = {
               }, [
                 e.createElementVNode(
                   "strong",
-                  PJ,
+                  zJ,
                   e.toDisplayString(E.label),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "span",
-                  zJ,
+                  OJ,
                   e.toDisplayString(E.n),
                   1
                   /* TEXT */
@@ -47156,13 +47172,13 @@ const vJ = {
           ]),
           V.value.failByType.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
             "p",
-            OJ,
-            e.toDisplayString(S.$t("24 小时内没有失败")),
+            RJ,
+            e.toDisplayString(w.$t("24 小时内没有失败")),
             1
             /* TEXT */
           ))
         ]),
-        e.createElementVNode("div", RJ, [
+        e.createElementVNode("div", KJ, [
           e.createElementVNode("h3", null, [
             $[9] || ($[9] = e.createElementVNode(
               "i",
@@ -47172,7 +47188,7 @@ const vJ = {
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(S.$t("本机数据文件")) + " ",
+              e.toDisplayString(w.$t("本机数据文件")) + " ",
               1
               /* TEXT */
             ),
@@ -47190,12 +47206,12 @@ const vJ = {
                 class: "ch-btn sm ghost",
                 onClick: C
               },
-              e.toDisplayString(S.$t("打开目录")),
+              e.toDisplayString(w.$t("打开目录")),
               1
               /* TEXT */
             )
           ]),
-          e.createElementVNode("ul", KJ, [
+          e.createElementVNode("ul", qJ, [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
@@ -47204,7 +47220,7 @@ const vJ = {
               }, [
                 e.createElementVNode(
                   "code",
-                  qJ,
+                  HJ,
                   e.toDisplayString(E.name),
                   1
                   /* TEXT */
@@ -47231,7 +47247,7 @@ const vJ = {
         ])
       ]),
       e.createCommentVNode(" 日志 "),
-      e.createElementVNode("div", HJ, [
+      e.createElementVNode("div", WJ, [
         e.createElementVNode("h3", null, [
           $[11] || ($[11] = e.createElementVNode(
             "i",
@@ -47241,7 +47257,7 @@ const vJ = {
             /* CACHED */
           )),
           e.createTextVNode(
-            e.toDisplayString(S.$t("运行日志")) + " ",
+            e.toDisplayString(w.$t("运行日志")) + " ",
             1
             /* TEXT */
           ),
@@ -47252,7 +47268,7 @@ const vJ = {
             -1
             /* CACHED */
           )),
-          e.createElementVNode("div", WJ, [
+          e.createElementVNode("div", JJ, [
             (e.openBlock(), e.createElementBlock(
               e.Fragment,
               null,
@@ -47262,7 +47278,7 @@ const vJ = {
                 class: e.normalizeClass({ on: i.value === E }),
                 "data-level": E,
                 onClick: (M) => i.value = E
-              }, e.toDisplayString(E), 11, JJ)),
+              }, e.toDisplayString(E), 11, GJ)),
               64
               /* STABLE_FRAGMENT */
             ))
@@ -47270,12 +47286,12 @@ const vJ = {
           e.withDirectives(e.createElementVNode("input", {
             "onUpdate:modelValue": $[1] || ($[1] = (E) => r.value = E),
             class: "ch-in narrow",
-            placeholder: S.$t("搜索")
-          }, null, 8, GJ), [
+            placeholder: w.$t("搜索")
+          }, null, 8, XJ), [
             [e.vModelText, r.value]
           ])
         ]),
-        e.createElementVNode("div", XJ, [
+        e.createElementVNode("div", YJ, [
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
@@ -47288,28 +47304,28 @@ const vJ = {
               [
                 e.createElementVNode(
                   "span",
-                  YJ,
+                  QJ,
                   e.toDisplayString(e.unref($e)(E.at)),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "span",
-                  QJ,
+                  ZJ,
                   e.toDisplayString(E.level),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "span",
-                  ZJ,
+                  eG,
                   e.toDisplayString(E.source),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "span",
-                  eG,
+                  tG,
                   e.toDisplayString(E.text),
                   1
                   /* TEXT */
@@ -47323,18 +47339,18 @@ const vJ = {
           )),
           v.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
             "p",
-            tG,
-            e.toDisplayString(S.$t("这个级别下没有日志")),
+            lG,
+            e.toDisplayString(w.$t("这个级别下没有日志")),
             1
             /* TEXT */
           ))
         ]),
-        e.createElementVNode("div", lG, [
-          e.createElementVNode("label", nG, [
+        e.createElementVNode("div", nG, [
+          e.createElementVNode("label", oG, [
             e.createElementVNode(
               "span",
               null,
-              e.toDisplayString(S.$t("清理多少天前的记录")),
+              e.toDisplayString(w.$t("清理多少天前的记录")),
               1
               /* TEXT */
             ),
@@ -47372,15 +47388,15 @@ const vJ = {
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(S.$t("清理")),
+              e.toDisplayString(w.$t("清理")),
               1
               /* TEXT */
             )
           ]),
           e.createElementVNode(
             "span",
-            oG,
-            e.toDisplayString(S.$t("清掉旧的操作记录与已结束的任务；进行中 / 等待 / 待核对的任务不动。")),
+            aG,
+            e.toDisplayString(w.$t("清掉旧的操作记录与已结束的任务；进行中 / 等待 / 待核对的任务不动。")),
             1
             /* TEXT */
           )
@@ -47388,27 +47404,27 @@ const vJ = {
       ]),
       s.value ? (e.openBlock(), e.createElementBlock(
         "p",
-        aG,
+        sG,
         e.toDisplayString(s.value),
         1
         /* TEXT */
       )) : e.createCommentVNode("v-if", !0),
       e.createElementVNode(
         "p",
-        sG,
-        e.toDisplayString(S.$t("诊断包里只有：版本、设置（不含密钥与目录）、各平台登录 / 风控状态、计数、最近失败的原因（地址去掉查询串）。没有作品标题、评论原文、昵称。")),
+        rG,
+        e.toDisplayString(w.$t("诊断包里只有：版本、设置（不含密钥与目录）、各平台登录 / 风控状态、计数、最近失败的原因（地址去掉查询串）。没有作品标题、评论原文、昵称。")),
         1
         /* TEXT */
       )
     ]));
   }
-}), cG = /* @__PURE__ */ De(iG, [["__scopeId", "data-v-7f9cd313"]]), go = [
+}), dG = /* @__PURE__ */ De(cG, [["__scopeId", "data-v-6f390d67"]]), go = [
   { id: "ops", title: () => l.t("采集与监控") },
   { id: "own", title: () => l.t("本账号管理") },
   { id: "content", title: () => l.t("内容") },
   { id: "tools", title: () => l.t("运营工具") },
   { id: "safety", title: () => l.t("安全") }
-], dG = ["douyin", "bilibili"], uG = ["douyin", "xiaohongshu", "bilibili", "instagram", "twitter", "facebook"], vn = ["douyin", "xiaohongshu", "rednote", "kuaishou", "tiktok", "bilibili", "instagram", "twitter", "facebook", "youtube"], Xl = (t, n) => n === "all" ? t : t.filter((o) => o.platform === n), Dt = [
+], uG = ["douyin", "bilibili"], mG = ["douyin", "xiaohongshu", "bilibili", "instagram", "twitter", "facebook"], vn = ["douyin", "xiaohongshu", "rednote", "kuaishou", "tiktok", "bilibili", "instagram", "twitter", "facebook", "youtube"], Xl = (t, n) => n === "all" ? t : t.filter((o) => o.platform === n), Dt = [
   { id: "overview", group: "ops", icon: "ri-dashboard-3-line", title: () => l.t("工作概览"), hint: () => l.t("先处理这些：登录失效、风控冷却、待回复评论、失败任务；再看各平台态势与近 7 天趋势"), comp: e.markRaw(hr) },
   {
     id: "accounts",
@@ -47454,7 +47470,7 @@ const vJ = {
     title: () => l.t("弹幕监控"),
     hint: () => l.t("读本账号作品的弹幕（抖音、B 站创作中心），按视频时间点排列、筛选、导出"),
     comp: e.markRaw(Mk),
-    platforms: dG,
+    platforms: uG,
     badge: (t) => t.ext?.danmaku?.fresh ? { n: t.ext.danmaku.fresh } : void 0
   },
   {
@@ -47464,7 +47480,7 @@ const vJ = {
     title: () => l.t("私信"),
     hint: () => l.t("汇总你本人各平台私信页的会话；AI 起草回复，你确认后在平台上亲自发出"),
     comp: e.markRaw(tb),
-    platforms: uG,
+    platforms: mG,
     badge: (t) => t.ext?.dm?.unread ? { n: t.ext.dm.unread, warn: !0 } : void 0
   },
   {
@@ -47500,7 +47516,7 @@ const vJ = {
     icon: "ri-send-plane-line",
     title: () => l.t("发布"),
     hint: () => l.t("一份内容准备到多个平台：按平台核对字数、可见范围、封面与话题；定时、草稿、错峰；最后的「发布」由你点"),
-    comp: e.markRaw(MF),
+    comp: e.markRaw(IF),
     badge: (t) => t.ext?.publish?.review ? { n: t.ext.publish.review, warn: !0 } : void 0
   },
   {
@@ -47509,30 +47525,30 @@ const vJ = {
     icon: "ri-robot-2-line",
     title: () => l.t("自动评论"),
     hint: () => l.t("按规则给你本账号作品下的评论 / 私信自动起草回复，你逐条或批量确认后亲自发出；不自动发送"),
-    comp: e.markRaw($P),
+    comp: e.markRaw(NP),
     badge: (t) => t.ext?.rules?.pending ? { n: t.ext.rules.pending } : void 0
   },
-  { id: "downloads", group: "tools", icon: "ri-download-2-line", title: () => l.t("链接下载"), hint: () => l.t("粘贴你本人作品的链接或分享文案即保存（视频 / 图集 / 封面）；下载历史、失败重试"), comp: e.markRaw(mO) },
-  { id: "notify", group: "tools", icon: "ri-notification-3-line", title: () => l.t("通知"), hint: () => l.t("桌面通知与你自己配置的钉钉 / 企业微信 / 飞书 / Bark / Telegram 机器人；Webhook 订阅"), comp: e.markRaw(AR) },
-  { id: "reports", group: "tools", icon: "ri-file-excel-2-line", title: () => l.t("报表导出"), hint: () => l.t("作品、评论、监控、采集、发布、下载、任务、操作记录导出 Excel（防公式注入）"), comp: e.markRaw(aK) },
-  { id: "assistant", group: "tools", icon: "ri-sparkling-2-line", title: () => l.t("AI 助手"), hint: () => l.t("用本机数据回答「哪个平台涨粉最快」之类的问题、诊断任务、起草采集 / 监控方案；另可开本机只读 MCP"), comp: e.markRaw(kH) },
-  { id: "settings", group: "tools", icon: "ri-settings-3-line", title: () => l.t("设置"), hint: () => l.t("下载目录、运行方案、巡检、配置导出导入、平台能力一览"), comp: e.markRaw(vW) },
+  { id: "downloads", group: "tools", icon: "ri-download-2-line", title: () => l.t("链接下载"), hint: () => l.t("粘贴你本人作品的链接或分享文案即保存（视频 / 图集 / 封面）；下载历史、失败重试"), comp: e.markRaw(pO) },
+  { id: "notify", group: "tools", icon: "ri-notification-3-line", title: () => l.t("通知"), hint: () => l.t("桌面通知与你自己配置的钉钉 / 企业微信 / 飞书 / Bark / Telegram 机器人；Webhook 订阅"), comp: e.markRaw(FR) },
+  { id: "reports", group: "tools", icon: "ri-file-excel-2-line", title: () => l.t("报表导出"), hint: () => l.t("作品、评论、监控、采集、发布、下载、任务、操作记录导出 Excel（防公式注入）"), comp: e.markRaw(sK) },
+  { id: "assistant", group: "tools", icon: "ri-sparkling-2-line", title: () => l.t("AI 助手"), hint: () => l.t("用本机数据回答「哪个平台涨粉最快」之类的问题、诊断任务、起草采集 / 监控方案；另可开本机只读 MCP"), comp: e.markRaw(bH) },
+  { id: "settings", group: "tools", icon: "ri-settings-3-line", title: () => l.t("设置"), hint: () => l.t("下载目录、运行方案、巡检、配置导出导入、平台能力一览"), comp: e.markRaw(hW) },
   {
     id: "risk",
     group: "safety",
     icon: "ri-shield-check-line",
     title: () => l.t("风控中心"),
     hint: () => l.t("遇到验证 / 限频即停，按方案阶梯冷却、到点探测；夜间休眠；人工探测与解除都留记录"),
-    comp: e.markRaw(WW),
+    comp: e.markRaw(JW),
     badge: (t, n, o) => {
       const a = bl(t, t.settings.zeroPlayHours || 24, o, n), i = a.riskCooling + a.riskManual;
       return i ? { n: i, warn: !0 } : void 0;
     }
   },
-  { id: "audit", group: "safety", icon: "ri-history-line", title: () => l.t("操作记录"), hint: () => l.t("每次读页面、确认、发出、下载、规则修改都留记录，可按平台 / 类型筛选"), comp: e.markRaw(dJ) },
-  { id: "diagnostics", group: "safety", icon: "ri-stethoscope-line", title: () => l.t("日志与诊断"), hint: () => l.t("运行指标、最近的报错、导出脱敏诊断包、复制排查摘要"), comp: e.markRaw(cG) }
+  { id: "audit", group: "safety", icon: "ri-history-line", title: () => l.t("操作记录"), hint: () => l.t("每次读页面、确认、发出、下载、规则修改都留记录，可按平台 / 类型筛选"), comp: e.markRaw(uJ) },
+  { id: "diagnostics", group: "safety", icon: "ri-stethoscope-line", title: () => l.t("日志与诊断"), hint: () => l.t("运行指标、最近的报错、导出脱敏诊断包、复制排查摘要"), comp: e.markRaw(dG) }
 ];
-function mG(t) {
+function pG(t) {
   return Dt.find((n) => n.id === t) || Dt[0];
 }
 function yo(t, n, o) {
@@ -47566,7 +47582,7 @@ ht({
     const n = t.boot();
     if (!n || n.quietNow) return;
     const o = await J("patrol.due"), a = await Pt(), i = o.find((u) => !(n.risk[u]?.level > 0) && (a || !!n.platforms.find((c) => c.id === u))), r = i ? n.accounts[i] : void 0, s = r ? n.platforms.find((u) => u.id === r.platform) : void 0;
-    !s || !i || (await t.runTask({ type: "login.check", title: l.t("登录态巡检：{p0}", { p0: Be(n, i) }), platform: s.id, ...Ye(s.id, i), trigger: "patrol", estimateSec: 20, page: "accounts" }, async (u) => {
+    !s || !i || (await t.runTask({ type: "login.check", title: l.t("登录态巡检：{p0}", { p0: Be(n, i) }), platform: s.id, ...Je(s.id, i), trigger: "patrol", estimateSec: 20, page: "accounts" }, async (u) => {
       u.stage(l.t("读取页面")), await Vn(s, { accountId: i });
     }).catch(() => {
     }), await t.reload());
@@ -47582,20 +47598,20 @@ ht({
     t.boot()?.settings.closeTabsAfterRead && await us(5 * 6e4);
   }
 });
-const pG = {
+const vG = {
   key: 0,
   class: "ai-float",
   "data-test": "ai-float"
-}, vG = ["aria-label"], hG = { class: "ai-drawer-head" }, fG = { class: "grow ellipsis" }, gG = ["title"], yG = ["title"], kG = {
+}, hG = ["aria-label"], fG = { class: "ai-drawer-head" }, gG = { class: "grow ellipsis" }, yG = ["title"], kG = ["title"], bG = {
   key: 1,
   class: "ch-muted ai-drawer-empty"
-}, bG = {
+}, VG = {
   key: 2,
   class: "ch-muted ai-more"
-}, VG = {
+}, EG = {
   key: 0,
   class: "ch-msg bad"
-}, EG = ["title", "aria-expanded"], ko = 6, $G = /* @__PURE__ */ e.defineComponent({
+}, $G = ["title", "aria-expanded"], ko = 6, NG = /* @__PURE__ */ e.defineComponent({
   __name: "AssistantFloat",
   setup(t) {
     const n = Ce(), o = e.ref(!1), a = e.ref(null), i = e.ref(null), r = e.computed(() => be.current ? be.current.turns.slice(-ko) : []), s = e.computed(() => Math.max(0, (be.current?.turns.length || 0) - ko)), u = e.computed(() => Object.keys(be.running).length);
@@ -47631,7 +47647,7 @@ const pG = {
       o.value && c();
     }), e.watch(() => n.page.value, (_) => {
       _ === "assistant" && (o.value = !1);
-    }), (_, k) => e.unref(n).page.value !== "assistant" ? (e.openBlock(), e.createElementBlock("div", pG, [
+    }), (_, k) => e.unref(n).page.value !== "assistant" ? (e.openBlock(), e.createElementBlock("div", vG, [
       o.value ? (e.openBlock(), e.createElementBlock("div", {
         key: 0,
         class: "ai-drawer ai-drawer-overlay",
@@ -47640,7 +47656,7 @@ const pG = {
         "data-test": "ai-drawer",
         onKeydown: k[2] || (k[2] = e.withKeys((g) => o.value = !1, ["esc"]))
       }, [
-        e.createElementVNode("header", hG, [
+        e.createElementVNode("header", fG, [
           k[6] || (k[6] = e.createElementVNode(
             "i",
             { class: "ri-sparkling-2-line" },
@@ -47650,7 +47666,7 @@ const pG = {
           )),
           e.createElementVNode(
             "strong",
-            fG,
+            gG,
             e.toDisplayString(e.unref(be).current?.title || _.$t("AI 助手")),
             1
             /* TEXT */
@@ -47668,7 +47684,7 @@ const pG = {
               -1
               /* CACHED */
             )
-          ])], 8, gG),
+          ])], 8, yG),
           e.createElementVNode("button", {
             type: "button",
             class: "ch-btn xs ghost",
@@ -47702,7 +47718,7 @@ const pG = {
               -1
               /* CACHED */
             )
-          ])], 8, yG)
+          ])], 8, kG)
         ]),
         e.createElementVNode(
           "div",
@@ -47722,14 +47738,14 @@ const pG = {
               onChanged: V
             }, null, 8, ["turns", "conversation-id"])) : (e.openBlock(), e.createElementBlock(
               "p",
-              kG,
+              bG,
               e.toDisplayString(_.$t("问问本机数据，比如「最近 7 天哪个平台涨粉最快？」。只用这台电脑上已读到的数据回答，数字会逐个回核。")),
               1
               /* TEXT */
             )),
             s.value > 0 ? (e.openBlock(), e.createElementBlock(
               "p",
-              bG,
+              VG,
               e.toDisplayString(_.$t("更早的 {p0} 问在完整页面里看", { p0: s.value })),
               1
               /* TEXT */
@@ -47740,7 +47756,7 @@ const pG = {
         ),
         e.unref(be).error ? (e.openBlock(), e.createElementBlock(
           "p",
-          VG,
+          EG,
           e.toDisplayString(e.unref(be).error),
           1
           /* TEXT */
@@ -47759,7 +47775,7 @@ const pG = {
           512
           /* NEED_PATCH */
         )
-      ], 40, vG)) : e.createCommentVNode("v-if", !0),
+      ], 40, hG)) : e.createCommentVNode("v-if", !0),
       e.createElementVNode("button", {
         type: "button",
         class: e.normalizeClass(["ai-fab", { on: o.value, busy: u.value > 0 }]),
@@ -47777,29 +47793,29 @@ const pG = {
           2
           /* CLASS */
         )
-      ], 10, EG)
+      ], 10, $G)
     ])) : e.createCommentVNode("v-if", !0);
   }
-}), NG = /* @__PURE__ */ De($G, [["__scopeId", "data-v-88510293"]]), wG = {
+}), wG = /* @__PURE__ */ De(NG, [["__scopeId", "data-v-88510293"]]), SG = {
   class: "ch-wb ch-console",
   "data-test": "creator-hub"
-}, SG = { class: "ch-top" }, DG = { class: "ch-brand" }, BG = { class: "ch-brand-text" }, CG = ["aria-label"], TG = { key: 0 }, _G = ["data-scope", "title", "onClick"], xG = { class: "ch-top-actions" }, MG = ["title"], IG = ["disabled"], LG = {
+}, DG = { class: "ch-top" }, BG = { class: "ch-brand" }, CG = { class: "ch-brand-text" }, TG = ["aria-label"], _G = { key: 0 }, xG = ["data-scope", "title", "onClick"], MG = { class: "ch-top-actions" }, IG = ["title"], LG = ["disabled"], AG = {
   key: 0,
   class: "ch-msg bad",
   role: "alert"
-}, AG = { class: "ch-body" }, FG = ["aria-label"], UG = { class: "ch-nav-title" }, jG = ["data-page", "title", "aria-current", "onClick"], PG = { class: "grow ellipsis" }, zG = { class: "ch-rules-mini" }, OG = {
+}, FG = { class: "ch-body" }, UG = ["aria-label"], jG = { class: "ch-nav-title" }, PG = ["data-page", "title", "aria-current", "onClick"], zG = { class: "grow ellipsis" }, OG = { class: "ch-rules-mini" }, RG = {
   class: "ch-main",
   "data-test": "page-main"
-}, RG = { class: "ch-phead" }, KG = { class: "grow" }, qG = { class: "ch-crumb" }, HG = { "data-test": "page-title" }, WG = { class: "subtitle" }, JG = {
+}, KG = { class: "ch-phead" }, qG = { class: "grow" }, HG = { class: "ch-crumb" }, WG = { "data-test": "page-title" }, JG = { class: "subtitle" }, GG = {
   key: 0,
   class: "ch-note warn"
-}, GG = {
+}, XG = {
   key: 2,
   class: "ch-empty"
-}, XG = ["aria-label"], YG = ["placeholder"], QG = ["onMouseenter", "onClick"], ZG = { class: "ellipsis" }, eX = {
+}, YG = ["aria-label"], QG = ["placeholder"], ZG = ["onMouseenter", "onClick"], eX = { class: "ellipsis" }, tX = {
   key: 0,
   class: "empty"
-}, bo = "creator-hub.console", tX = /* @__PURE__ */ e.defineComponent({
+}, bo = "creator-hub.console", lX = /* @__PURE__ */ e.defineComponent({
   __name: "CreatorHubWorkbenchView",
   setup(t) {
     const n = e.ref(null), o = e.ref(!1), a = e.ref(""), i = (() => {
@@ -47815,7 +47831,7 @@ const pG = {
       } catch {
       }
     });
-    const V = e.computed(() => mG(s.value)), v = e.computed(() => yo(V.value, r.value, Ve)), h = e.computed(() => So(n.value).length), T = e.computed(() => go.map((W) => ({
+    const V = e.computed(() => pG(s.value)), v = e.computed(() => yo(V.value, r.value, Ve)), h = e.computed(() => So(n.value).length), T = e.computed(() => go.map((W) => ({
       id: W.id,
       title: W.title,
       items: Dt.filter((D) => D.group === W.id).map((D) => ({
@@ -47892,15 +47908,15 @@ const pG = {
       }
     };
     e.provide(Lo, C);
-    const U = e.ref(!1), S = e.ref(""), $ = e.ref(0), E = e.ref(null), M = e.computed(() => {
-      const W = S.value.trim().toLowerCase();
+    const U = e.ref(!1), w = e.ref(""), $ = e.ref(0), E = e.ref(null), M = e.computed(() => {
+      const W = w.value.trim().toLowerCase();
       return W ? Dt.filter((D) => `${D.title()} ${D.hint()} ${D.id}`.toLowerCase().includes(W)) : Dt;
     });
-    e.watch(S, () => {
+    e.watch(w, () => {
       $.value = 0;
     });
     function O() {
-      U.value = !0, S.value = "", e.nextTick(() => E.value?.focus());
+      U.value = !0, w.value = "", e.nextTick(() => E.value?.focus());
     }
     function ye(W) {
       W && (U.value = !1, d(W.id));
@@ -47915,9 +47931,9 @@ const pG = {
       }, 3e4), mv({ boot: () => n.value, reload: y, runTask: C.runTask });
     }), e.onBeforeUnmount(() => {
       window.removeEventListener("keydown", re), ue && clearInterval(ue), f && clearTimeout(f), pv();
-    }), (W, D) => (e.openBlock(), e.createElementBlock("div", wG, [
-      e.createElementVNode("header", SG, [
-        e.createElementVNode("div", DG, [
+    }), (W, D) => (e.openBlock(), e.createElementBlock("div", SG, [
+      e.createElementVNode("header", DG, [
+        e.createElementVNode("div", BG, [
           e.createVNode(Oa),
           D[7] || (D[7] = e.createElementVNode(
             "span",
@@ -47928,7 +47944,7 @@ const pG = {
             -1
             /* CACHED */
           )),
-          e.createElementVNode("div", BG, [
+          e.createElementVNode("div", CG, [
             e.createElementVNode(
               "strong",
               null,
@@ -47973,7 +47989,7 @@ const pG = {
               ),
               n.value ? (e.openBlock(), e.createElementBlock(
                 "small",
-                TG,
+                _G,
                 e.toDisplayString(h.value) + "/" + e.toDisplayString(n.value.platforms.length),
                 1
                 /* TEXT */
@@ -48007,12 +48023,12 @@ const pG = {
                 1
                 /* TEXT */
               )
-            ], 10, _G))),
+            ], 10, xG))),
             128
             /* KEYED_FRAGMENT */
           ))
-        ], 8, CG),
-        e.createElementVNode("div", xG, [
+        ], 8, TG),
+        e.createElementVNode("div", MG, [
           e.createElementVNode("button", {
             type: "button",
             class: "ch-btn sm ghost",
@@ -48034,7 +48050,7 @@ const pG = {
               1
               /* TEXT */
             )
-          ], 8, MG),
+          ], 8, IG),
           e.createElementVNode("button", {
             type: "button",
             class: "ch-btn sm",
@@ -48055,17 +48071,17 @@ const pG = {
               1
               /* TEXT */
             )
-          ], 8, IG)
+          ], 8, LG)
         ])
       ]),
       a.value ? (e.openBlock(), e.createElementBlock(
         "p",
-        LG,
+        AG,
         e.toDisplayString(a.value),
         1
         /* TEXT */
       )) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("div", AG, [
+      e.createElementVNode("div", FG, [
         e.createElementVNode("aside", {
           class: "ch-nav",
           "aria-label": W.$t("功能菜单")
@@ -48079,7 +48095,7 @@ const pG = {
             }, [
               e.createElementVNode(
                 "p",
-                UG,
+                jG,
                 e.toDisplayString(K.title()),
                 1
                 /* TEXT */
@@ -48107,7 +48123,7 @@ const pG = {
                   ),
                   e.createElementVNode(
                     "span",
-                    PG,
+                    zG,
                     e.toDisplayString(A.def.title()),
                     1
                     /* TEXT */
@@ -48122,7 +48138,7 @@ const pG = {
                     3
                     /* TEXT, CLASS */
                   )) : e.createCommentVNode("v-if", !0)
-                ], 10, jG))),
+                ], 10, PG))),
                 128
                 /* KEYED_FRAGMENT */
               ))
@@ -48130,7 +48146,7 @@ const pG = {
             128
             /* KEYED_FRAGMENT */
           )),
-          e.createElementVNode("ul", zG, [
+          e.createElementVNode("ul", OG, [
             e.createElementVNode("li", null, [
               D[10] || (D[10] = e.createElementVNode(
                 "i",
@@ -48188,11 +48204,11 @@ const pG = {
               )
             ])
           ])
-        ], 8, FG),
-        e.createElementVNode("main", OG, [
-          e.createElementVNode("header", RG, [
-            e.createElementVNode("div", KG, [
-              e.createElementVNode("p", qG, [
+        ], 8, UG),
+        e.createElementVNode("main", RG, [
+          e.createElementVNode("header", KG, [
+            e.createElementVNode("div", qG, [
+              e.createElementVNode("p", HG, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -48231,14 +48247,14 @@ const pG = {
               ]),
               e.createElementVNode(
                 "h1",
-                HG,
+                WG,
                 e.toDisplayString(V.value.title()),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "p",
-                WG,
+                JG,
                 e.toDisplayString(V.value.hint()),
                 1
                 /* TEXT */
@@ -48255,7 +48271,7 @@ const pG = {
               /* CACHED */
             ))
           ]),
-          v.value ? (e.openBlock(), e.createElementBlock("p", JG, [
+          v.value ? (e.openBlock(), e.createElementBlock("p", GG, [
             D[17] || (D[17] = e.createElementVNode(
               "i",
               { class: "ri-information-line" },
@@ -48273,7 +48289,7 @@ const pG = {
           ])) : e.createCommentVNode("v-if", !0),
           n.value ? (e.openBlock(), e.createBlock(e.resolveDynamicComponent(V.value.comp), {
             key: V.value.id
-          })) : o.value ? (e.openBlock(), e.createElementBlock("p", GG, [
+          })) : o.value ? (e.openBlock(), e.createElementBlock("p", XG, [
             D[18] || (D[18] = e.createElementVNode(
               "i",
               { class: "ri-loader-4-line spin" },
@@ -48303,7 +48319,7 @@ const pG = {
           e.withDirectives(e.createElementVNode("input", {
             ref_key: "paletteInput",
             ref: E,
-            "onUpdate:modelValue": D[1] || (D[1] = (K) => S.value = K),
+            "onUpdate:modelValue": D[1] || (D[1] = (K) => w.value = K),
             class: "ch-in",
             placeholder: W.$t("输入功能名，如「发布」「风控」「粉丝」"),
             onKeydown: [
@@ -48312,8 +48328,8 @@ const pG = {
               D[4] || (D[4] = e.withKeys(e.withModifiers((K) => ye(M.value[$.value]), ["prevent"]), ["enter"])),
               D[5] || (D[5] = e.withKeys((K) => U.value = !1, ["esc"]))
             ]
-          }, null, 40, YG), [
-            [e.vModelText, S.value]
+          }, null, 40, QG), [
+            [e.vModelText, w.value]
           ]),
           e.createElementVNode("ul", null, [
             (e.openBlock(!0), e.createElementBlock(
@@ -48343,29 +48359,29 @@ const pG = {
                 ),
                 e.createElementVNode(
                   "small",
-                  ZG,
+                  eX,
                   e.toDisplayString(K.hint()),
                   1
                   /* TEXT */
                 )
-              ], 42, QG))),
+              ], 42, ZG))),
               128
               /* KEYED_FRAGMENT */
             )),
             M.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
               "li",
-              eX,
+              tX,
               e.toDisplayString(W.$t("没有匹配的功能")),
               1
               /* TEXT */
             ))
           ])
-        ], 8, XG)
+        ], 8, YG)
       ])) : e.createCommentVNode("v-if", !0),
-      n.value ? (e.openBlock(), e.createBlock(NG, { key: 2 })) : e.createCommentVNode("v-if", !0)
+      n.value ? (e.openBlock(), e.createBlock(wG, { key: 2 })) : e.createCommentVNode("v-if", !0)
     ]));
   }
 });
 export {
-  tX as default
+  lX as default
 };
