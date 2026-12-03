@@ -48,6 +48,12 @@ export interface CreatorPlatformUrls {
   upload: string;
   /** 公开搜索页模板，{q} 换成关键词；没有网页搜索的平台为空 */
   search: string;
+  /** 主站（小红书 / 海外小红书：看笔记、评论通知要登录主站，与创作者后台是两套登录） */
+  main?: string;
+  /** 能看到本账号昵称与粉丝数的后台首页（不填 = login 页；作品在本人主页的平台读本人主页） */
+  profile?: string;
+  /** 本人后台里的数据页 / 管理页入口（作品 · 平台专属页读取用），键见 insights.ts */
+  insights?: Record<string, string>;
 }
 
 export interface CreatorPlatformDef {
@@ -104,6 +110,8 @@ export const CREATOR_PLATFORMS: readonly CreatorPlatformDef[] = [
       comments: 'https://www.xiaohongshu.com/notification',
       upload: 'https://creator.xiaohongshu.com/publish/publish',
       search: 'https://www.xiaohongshu.com/search_result?keyword={q}',
+      main: 'https://www.xiaohongshu.com/explore',
+      insights: { notes: 'https://creator.xiaohongshu.com/new/note-manager' },
     },
     consolePrefix: 'https://creator.xiaohongshu.com/', worksOnProfile: false, publish: 'publishRun', monitor: { keyword: true, profile: true }, download: 'direct',
   },
@@ -116,6 +124,7 @@ export const CREATOR_PLATFORMS: readonly CreatorPlatformDef[] = [
       comments: 'https://www.rednote.com/notification',
       upload: 'https://www.rednote.com/',
       search: 'https://www.rednote.com/search_result?keyword={q}',
+      main: 'https://www.rednote.com/explore',
     },
     consolePrefix: '', worksOnProfile: true, publish: 'manual', monitor: { keyword: true, profile: true }, download: 'direct',
   },
@@ -165,6 +174,7 @@ export const CREATOR_PLATFORMS: readonly CreatorPlatformDef[] = [
       comments: 'https://member.bilibili.com/platform/comment/article',
       upload: 'https://member.bilibili.com/platform/upload/video/frame',
       search: 'https://search.bilibili.com/all?keyword={q}',
+      insights: { video: 'https://member.bilibili.com/platform/upload-manager/article' },
     },
     consolePrefix: 'https://member.bilibili.com/', worksOnProfile: false, publish: 'manual', monitor: { keyword: true, profile: true }, download: 'platform',
   },
@@ -201,6 +211,7 @@ export const CREATOR_PLATFORMS: readonly CreatorPlatformDef[] = [
       comments: 'https://business.facebook.com/latest/inbox/all',
       upload: 'https://business.facebook.com/latest/composer',
       search: 'https://www.facebook.com/search/posts?q={q}',
+      insights: { pages: 'https://www.facebook.com/pages/?category=your_pages', groups: 'https://www.facebook.com/groups/joins/?nav_source=tab&ordering=viewer_added' },
     },
     consolePrefix: 'https://business.facebook.com/', worksOnProfile: false, publish: 'meta', monitor: { keyword: true, profile: true }, download: 'platform',
   },
@@ -213,6 +224,7 @@ export const CREATOR_PLATFORMS: readonly CreatorPlatformDef[] = [
       comments: 'https://studio.youtube.com/',
       upload: 'https://www.youtube.com/upload',
       search: 'https://www.youtube.com/results?search_query={q}',
+      insights: { analytics: 'https://studio.youtube.com/' },
     },
     consolePrefix: 'https://studio.youtube.com/', worksOnProfile: false, publish: 'youtube', monitor: { keyword: true, profile: true }, download: 'platform',
   },
@@ -302,6 +314,9 @@ export function withLocalBase(defs: readonly CreatorPlatformDef[], base: string)
       comments: `${b}/${d.id}/comments`,
       upload: `${b}/${d.id}/upload`,
       search: d.urls.search ? `${b}/${d.id}/search?q={q}` : '',
+      ...(d.urls.main ? { main: `${b}/${d.id}/main` } : {}),
+      profile: `${b}/${d.id}/home`,
+      ...(d.urls.insights ? { insights: Object.fromEntries(Object.keys(d.urls.insights).map((k) => [k, `${b}/${d.id}/insights/${k}`])) } : {}),
     },
   }));
 }

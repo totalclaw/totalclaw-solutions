@@ -1,156 +1,192 @@
 <template>
-  <div class="ch-wb" data-test="creator-hub">
-    <header class="workbench-header">
-      <div class="heading">
+  <div class="ch-wb ch-console" data-test="creator-hub">
+    <header class="ch-top">
+      <div class="ch-brand">
         <PageBackButton />
-        <span class="heading-icon"><i class="ri-apps-2-line"></i></span>
-        <div>
-          <p class="eyebrow">{{ $t('行业工作台') }}</p>
-          <h1>{{ $t('多平台内容运营工作台') }}</h1>
-          <p class="subtitle">{{ $t('抖音、小红书、快手、视频号、B 站、TikTok、YouTube 等 11 个平台的账号、作品数据、评论回复、多平台发布与低频监控放在一个工作台：你本人登录、你本人发布，数据只存在这台电脑上。') }}</p>
+        <span class="heading-icon sm"><i class="ri-apps-2-line"></i></span>
+        <div class="ch-brand-text">
+          <strong>{{ $t('多平台内容运营工作台') }}</strong>
+          <small>{{ $t('你本人登录、你本人发布，数据只存在这台电脑上') }}</small>
         </div>
       </div>
-      <div class="header-actions">
-        <button type="button" class="ch-btn" :disabled="loading" @click="load"><i :class="loading ? 'ri-loader-4-line spin' : 'ri-refresh-line'"></i>{{ $t('刷新') }}</button>
+      <nav class="ch-scope" :aria-label="$t('平台视角')" data-test="scope-bar">
+        <button type="button" :class="{ on: platform === 'all' }" data-scope="all" @click="setPlatform('all')">
+          <i class="ri-apps-line"></i>{{ $t('全部') }}<small v-if="boot">{{ loggedCount }}/{{ boot.platforms.length }}</small>
+        </button>
+        <button
+          v-for="p in boot?.platforms || []"
+          :key="p.id"
+          type="button"
+          :class="{ on: platform === p.id }"
+          :data-scope="p.id"
+          :title="scopeTitle(p.id)"
+          @click="setPlatform(p.id)"
+        >
+          <span class="ch-dot" :class="scopeDot(p.id)"></span>{{ platformName(p.id) }}
+        </button>
+      </nav>
+      <div class="ch-top-actions">
+        <button type="button" class="ch-btn sm ghost" data-test="palette-open" :title="$t('搜索功能（Ctrl / ⌘ + K）')" @click="openPalette"><i class="ri-search-line"></i><kbd>{{ isMac ? '⌘K' : 'Ctrl K' }}</kbd></button>
+        <button type="button" class="ch-btn sm" :disabled="loading" @click="load"><i :class="loading ? 'ri-loader-4-line spin' : 'ri-refresh-line'"></i>{{ $t('刷新') }}</button>
       </div>
     </header>
 
-    <section class="ch-rules" :aria-label="$t('使用边界')">
-      <span><i class="ri-user-follow-line"></i>{{ $t('只用你本人登录的账号') }}</span>
-      <span><i class="ri-hand-coin-line"></i>{{ $t('评论与发布由你确认、由你点发出') }}</span>
-      <span><i class="ri-timer-line"></i>{{ $t('低频查看，遇到验证 / 限频立即停') }}</span>
-      <span><i class="ri-download-cloud-2-line"></i>{{ $t('只下载本账号作品') }}</span>
-      <span><i class="ri-hard-drive-2-line"></i>{{ $t('数据只存本机，不上传') }}</span>
-    </section>
-
     <p v-if="loadError" class="ch-msg bad" role="alert">{{ loadError }}</p>
 
-    <StickyProgress :title="$t('多平台内容运营')" :metas="metas" :runtime="steps.runtime" :current-key="steps.currentKey.value" @jump="(k: string) => (steps.currentKey.value = k)" />
-
-    <template v-if="boot">
-      <StepCard
-        v-for="(m, i) in metas"
-        :key="m.key"
-        :step-key="m.key"
-        :index="i"
-        :title="m.title"
-        :hint="m.hint"
-        :runtime="steps.runtime[m.key]"
-        :is-current="steps.currentKey.value === m.key"
-      >
-        <AccountsStep v-if="m.key === 'accounts'" :boot="boot" :ctl="ctl.accounts" @changed="load" />
-        <WorksStep v-else-if="m.key === 'works'" :boot="boot" :ctl="ctl.works" @changed="load" />
-        <CommentsStep v-else-if="m.key === 'comments'" :boot="boot" :ctl="ctl.comments" @changed="load" />
-        <PublishStep v-else-if="m.key === 'publish'" :boot="boot" :ctl="ctl.publish" @changed="load" />
-        <MonitorStep v-else-if="m.key === 'monitor'" :boot="boot" :ctl="ctl.monitor" @changed="load" />
-      </StepCard>
-
-      <section class="ch-audit">
-        <button type="button" class="ch-btn sm ghost" @click="showAudit = !showAudit">
-          <i class="ri-history-line"></i>{{ showAudit ? $t('收起操作记录') : $t('操作记录（{n}）', { n: boot.audit.length }) }}
-        </button>
-        <ul v-if="showAudit" class="ch-list">
-          <li v-for="(a, i) in boot.audit.slice(0, 60)" :key="i">
-            <small>{{ fmtTime(a.at) }}</small>
-            <strong>{{ auditLabel(a.kind) }}</strong>
-            <span v-if="a.platform" class="ch-chip">{{ platformName(a.platform) }}</span>
-            <span class="ellipsis">{{ a.detail }}</span>
-          </li>
+    <div class="ch-body">
+      <aside class="ch-nav" :aria-label="$t('功能菜单')">
+        <div v-for="g in groups" :key="g.id" class="ch-nav-group">
+          <p class="ch-nav-title">{{ g.title() }}</p>
+          <button
+            v-for="it in g.items"
+            :key="it.def.id"
+            type="button"
+            class="ch-nav-item"
+            :class="{ on: page === it.def.id, blocked: !!it.blocked }"
+            :data-page="it.def.id"
+            :title="it.blocked || it.def.hint()"
+            :aria-current="page === it.def.id ? 'page' : undefined"
+            @click="go(it.def.id)"
+          >
+            <i :class="it.def.icon"></i>
+            <span class="grow ellipsis">{{ it.def.title() }}</span>
+            <em v-if="it.badge" class="ch-badge" :class="{ warn: it.badge.warn }">{{ it.badge.n > 99 ? '99+' : it.badge.n }}</em>
+          </button>
+        </div>
+        <ul class="ch-rules-mini">
+          <li><i class="ri-user-follow-line"></i>{{ $t('只用你本人登录的账号') }}</li>
+          <li><i class="ri-hand-coin-line"></i>{{ $t('评论与发布由你确认、由你点发出') }}</li>
+          <li><i class="ri-timer-line"></i>{{ $t('低频查看，遇到验证 / 限频立即停') }}</li>
+          <li><i class="ri-hard-drive-2-line"></i>{{ $t('数据只存本机，不上传') }}</li>
         </ul>
-      </section>
-    </template>
+      </aside>
+
+      <main class="ch-main" data-test="page-main">
+        <header class="ch-phead">
+          <div class="grow">
+            <p class="ch-crumb">
+              <span>{{ platform === 'all' ? $t('全部平台') : platformName(platform) }}</span>
+              <i class="ri-arrow-right-s-line"></i>
+              <span>{{ groupTitle(current.group) }}</span>
+              <i class="ri-arrow-right-s-line"></i>
+              <strong>{{ current.title() }}</strong>
+            </p>
+            <h1 data-test="page-title">{{ current.title() }}</h1>
+            <p class="subtitle">{{ current.hint() }}</p>
+          </div>
+          <div id="ch-page-actions" class="ch-page-actions"></div>
+        </header>
+        <p v-if="blockedHere" class="ch-note warn"><i class="ri-information-line"></i><span>{{ blockedHere }}</span></p>
+        <template v-if="boot">
+          <component :is="current.comp" :key="current.id" />
+        </template>
+        <p v-else-if="loading" class="ch-empty"><i class="ri-loader-4-line spin"></i> {{ $t('加载中…') }}</p>
+      </main>
+    </div>
+
+    <div v-if="palette" class="ch-palette-overlay" data-test="palette" @click.self="palette = false">
+      <div class="ch-palette" role="dialog" :aria-label="$t('搜索功能')">
+        <input ref="paletteInput" v-model="paletteQ" class="ch-in" :placeholder="$t('输入功能名，如「发布」「风控」「粉丝」')" @keydown.down.prevent="paletteIdx = Math.min(paletteIdx + 1, paletteHits.length - 1)" @keydown.up.prevent="paletteIdx = Math.max(paletteIdx - 1, 0)" @keydown.enter.prevent="pickPalette(paletteHits[paletteIdx])" @keydown.esc="palette = false" />
+        <ul>
+          <li v-for="(h, i) in paletteHits" :key="h.id" :class="{ on: i === paletteIdx }" @mouseenter="paletteIdx = i" @click="pickPalette(h)">
+            <i :class="h.icon"></i><strong>{{ h.title() }}</strong><small class="ellipsis">{{ h.hint() }}</small>
+          </li>
+          <li v-if="!paletteHits.length" class="empty">{{ $t('没有匹配的功能') }}</li>
+        </ul>
+      </div>
+    </div>
+
+    <AssistantFloat v-if="boot" />
   </div>
 </template>
 
 <script setup lang="ts">
 /**
- * 多平台内容运营工作台（方案 workbench-creator-hub）。
+ * 多平台内容运营工作台（方案 workbench-creator-hub）· 控制台外壳。
  *
- * 五步：① 账号矩阵 ② 作品与数据 ③ 评论回复 ④ 多平台发布 ⑤ 关键词 / 主页监控。
- * 每步独立状态（待执行 / 进行中 / 完成 / 失败，失败原因写在那一步上），进度条吸顶（docs/solution-workbench-ux-guidelines.md）。
- * 这不是严格先后的流水线：登录过的平台随时可以去任一步，进度条可以点选跳转。
+ * 顶栏平台视角（全部 / 单个平台，带登录状态点）+ 左侧分组菜单（角标）+ 页头（面包屑、标题、说明、页面操作）+ 页面区。
+ * 页面登记在 console/pages.ts；页面通过 useHub() 拿 boot、视角、跳页、任务执行。控制台本身不是流水线：
+ * 真正有先后的操作（发布、评论回复、文案提取、关键词采集）在各自页面里用吸顶步骤条，每步独立状态
+ * （docs/solution-workbench-ux-guidelines.md）。
  *
- * 功能设计参考了开源项目 CreatorHub（github.com/3441293738/creatorhub，源码公开但限制商用的自定义协议），
- * 只参考功能划分，代码全部自写；并刻意不做它的代理池、指纹伪装、签名逆向、自动评论 / 点赞 / 私信、去水印下载他人作品。
+ * 功能划分参考了开源项目 CreatorHub（github.com/3441293738/creatorhub，源码公开但限制商用的自定义协议），
+ * 只参考功能与界面组织，代码全部自写；刻意不做它的代理池、指纹伪装、签名逆向、自动评论 / 点赞 / 私信陌生人、
+ * 去水印下载他人作品、批量采集评论者 / 粉丝名单（见 docs/creator-hub-gap-review.md 第 3 节）。
  */
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { t as i18nT } from '../i18n';
+import { useDialog } from '../composables/useDialog';
 import PageBackButton from '../components/PageBackButton.vue';
-import StickyProgress from '../workbenches/service-settlement/StickyProgress.vue';
-import StepCard from '../workbenches/service-settlement/StepCard.vue';
-import { useSteps, type StepMeta } from '../workbenches/service-settlement/shared';
-import type { CreatorHubBoot } from '../../shared/creatorHub/types';
-import AccountsStep from '../workbenches/creator-hub/AccountsStep.vue';
-import WorksStep from '../workbenches/creator-hub/WorksStep.vue';
-import CommentsStep from '../workbenches/creator-hub/CommentsStep.vue';
-import PublishStep from '../workbenches/creator-hub/PublishStep.vue';
-import MonitorStep from '../workbenches/creator-hub/MonitorStep.vue';
-import { errorMessage, fmtTime, hub, platformName, type StepCtl } from '../workbenches/creator-hub/shared';
-import { runMonitor } from '../workbenches/creator-hub/monitorRunner';
-
-type StepKey = 'accounts' | 'works' | 'comments' | 'publish' | 'monitor';
-
-const metas: StepMeta[] = [
-  { key: 'accounts', title: i18nT('账号矩阵'), hint: i18nT('在浏览器里登录你自己的各平台账号，按页面检测登录态') },
-  { key: 'works', title: i18nT('作品与数据'), hint: i18nT('读本账号作品列表与数据，数字逐个回页面原文核对；可保存本账号作品') },
-  { key: 'comments', title: i18nT('评论回复'), hint: i18nT('读本账号作品的评论 → AI 起草 → 你逐条确认后亲自发出') },
-  { key: 'publish', title: i18nT('多平台发布'), hint: i18nT('一条视频准备到多个平台，最后的「发布」由你在平台上点') },
-  { key: 'monitor', title: i18nT('关键词 / 主页监控'), hint: i18nT('低频查看指定关键词与公开主页，记录新出现的内容；遇到验证即停') },
-];
-const steps = useSteps(metas);
-const KIND: Record<StepKey, { kind: 'scan' | 'llm' | 'publish'; estimateSec: number }> = {
-  accounts: { kind: 'scan', estimateSec: 20 },
-  works: { kind: 'llm', estimateSec: 90 },
-  comments: { kind: 'llm', estimateSec: 90 },
-  publish: { kind: 'publish', estimateSec: 300 },
-  monitor: { kind: 'llm', estimateSec: 90 },
-};
-
-/** 每步的状态控制：不自动跳到下一步（这是一个可以随时切换的工作台，不是一次性流水线） */
-function ctlFor(key: StepKey): StepCtl {
-  return {
-    start: () => steps.set(key, { state: 'running', error: undefined, startedAt: Date.now(), progressAt: Date.now(), finishedAt: undefined, ...KIND[key] }),
-    done: (summary?: string) => steps.set(key, { state: 'done', error: undefined, finishedAt: Date.now(), ...(summary ? { summary } : {}) }),
-    fail: (e: unknown) => steps.set(key, { state: 'failed', error: errorMessage(e), finishedAt: Date.now() }),
-    idle: () => steps.set(key, { state: 'todo', error: undefined, finishedAt: undefined }),
-  };
-}
-const ctl: Record<StepKey, StepCtl> = {
-  accounts: ctlFor('accounts'),
-  works: ctlFor('works'),
-  comments: ctlFor('comments'),
-  publish: ctlFor('publish'),
-  monitor: ctlFor('monitor'),
-};
+import type { CreatorHubBoot, HandoffQuery } from '../../shared/creatorHub/types';
+import type { CreatorPlatformId } from '../../shared/creatorHub/platforms';
+import { errorMessage, hub, platformName } from '../workbenches/creator-hub/shared';
+import { GROUPS, PAGES, pageBlockedReason, pageDef, type GroupId, type PageDef } from '../workbenches/creator-hub/console/pages';
+import { HUB_CTX, type HubContext, type PageId, type PlatformScope, type TaskHandle, type TaskSpec } from '../workbenches/creator-hub/console/hubContext';
+import { markCancelled, runTask as runTaskImpl } from '../workbenches/creator-hub/console/taskRunner';
+import { attachScheduler, detachScheduler, setBackground } from '../workbenches/creator-hub/console/scheduler';
+import '../workbenches/creator-hub/console/coreJobs';
+import AssistantFloat from '../workbenches/creator-hub/assistant/AssistantFloat.vue';
 
 const boot = ref<CreatorHubBoot | null>(null);
 const loading = ref(false);
 const loadError = ref('');
-const showAudit = ref(false);
-let firstLoad = true;
+const LS_KEY = 'creator-hub.console';
+const saved = (() => { try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch { return {}; } })();
+const platform = ref<PlatformScope>(typeof saved.platform === 'string' ? saved.platform : 'all');
+const page = ref<PageId>(PAGES.some((p) => p.id === saved.page) ? saved.page : 'overview');
+const query = ref<HandoffQuery & Record<string, string | undefined>>({});
+const now = ref(Date.now());
+const isMac = /Mac/i.test(navigator.platform || navigator.userAgent || '');
+const dialog = useDialog();
 
-/** 按已有数据给每步一个结果摘要（不动正在跑 / 失败的步骤） */
-function syncSteps(b: CreatorHubBoot): void {
-  const set = (key: StepKey, ok: boolean, summary: string) => {
-    const r = steps.runtime[key];
-    if (r.state === 'running' || r.state === 'failed') return;
-    if (ok) steps.set(key, { state: 'done', summary });
-    else if (r.state === 'done') steps.set(key, { state: 'todo', summary: undefined });
-  };
-  const logged = b.platforms.filter((p) => b.accounts[p.id]?.status === 'logged_in').length;
-  set('accounts', logged > 0, i18nT('已登录 {n} 个平台', { n: logged }));
-  const wp = Object.values(b.works);
-  set('works', wp.length > 0, i18nT('已读取 {n} 个平台、{m} 条作品', { n: wp.length, m: wp.reduce((a, w) => a + w.items.length, 0) }));
-  const pending = b.comments.filter((c) => c.status === 'new' || c.status === 'drafted' || c.status === 'approved').length;
-  const sent = b.comments.filter((c) => c.status === 'sent').length;
-  set('comments', b.comments.length > 0, i18nT('待处理 {n} 条 · 已发出 {m} 条', { n: pending, m: sent }));
-  set('publish', b.publishes.length > 0, i18nT('发布记录 {n} 条', { n: b.publishes.length }));
-  const ran = b.monitors.filter((m) => m.runs.length > 0).length;
-  set('monitor', ran > 0, i18nT('{n} 条监控，{m} 条已有记录', { n: b.monitors.length, m: ran }));
-  if (firstLoad) {
-    firstLoad = false;
-    steps.currentKey.value = logged > 0 ? (wp.length ? 'comments' : 'works') : 'accounts';
-  }
+watch([platform, page], () => {
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ platform: platform.value, page: page.value })); } catch { /* 隐私模式 */ }
+});
+
+const current = computed<PageDef>(() => pageDef(page.value));
+const blockedHere = computed(() => pageBlockedReason(current.value, platform.value, platformName));
+const loggedCount = computed(() => (boot.value ? boot.value.platforms.filter((p) => boot.value!.accounts[p.id]?.status === 'logged_in').length : 0));
+
+const groups = computed(() => GROUPS.map((g) => ({
+  id: g.id,
+  title: g.title,
+  items: PAGES.filter((p) => p.group === g.id).map((def) => ({
+    def,
+    blocked: pageBlockedReason(def, platform.value, platformName),
+    badge: boot.value && def.badge ? def.badge(boot.value, platform.value, now.value) : undefined,
+  })),
+})));
+
+function groupTitle(id: GroupId): string {
+  return GROUPS.find((g) => g.id === id)?.title() || '';
+}
+
+function scopeDot(id: CreatorPlatformId): string {
+  const b = boot.value;
+  if (!b) return '';
+  const r = b.risk[id];
+  if (r && r.level > 0) return 'risk';
+  return b.accounts[id]?.status || 'unknown';
+}
+
+function scopeTitle(id: CreatorPlatformId): string {
+  const b = boot.value;
+  if (!b) return '';
+  const r = b.risk[id];
+  if (r && r.level > 0) return r.needsManual ? i18nT('风控：等你解除') : i18nT('风控冷却中');
+  const s = b.accounts[id]?.status;
+  return s === 'logged_in' ? i18nT('已登录') : s === 'logged_out' ? i18nT('未登录') : i18nT('未检测');
+}
+
+function setPlatform(p: PlatformScope): void {
+  platform.value = p;
+}
+
+function go(id: PageId, q?: HandoffQuery & Record<string, string | undefined>): void {
+  query.value = q ? { ...q } : {};
+  if (q?.platform && boot.value?.platforms.some((p) => p.id === q.platform)) platform.value = q.platform as CreatorPlatformId;
+  page.value = id;
+  void nextTick(() => document.querySelector('.ch-main')?.scrollTo({ top: 0 }));
 }
 
 async function load(): Promise<void> {
@@ -158,8 +194,9 @@ async function load(): Promise<void> {
   try {
     const b = await hub<CreatorHubBoot>('boot');
     boot.value = b;
+    now.value = Date.now();
     loadError.value = '';
-    syncSteps(b);
+    setBackground(!!b.settings.background);
   } catch (e) {
     loadError.value = i18nT('加载失败：{p0}', { p0: errorMessage(e) });
   } finally {
@@ -167,53 +204,86 @@ async function load(): Promise<void> {
   }
 }
 
-function auditLabel(kind: string): string {
-  const map: Record<string, string> = {
-    'login.check': i18nT('检测登录态'),
-    'login.confirm': i18nT('确认登录态'),
-    'works.read': i18nT('读取作品'),
-    'works.export': i18nT('导出作品数据'),
-    'comments.read': i18nT('读取评论'),
-    'comments.draft': i18nT('AI 起草回复'),
-    'comment.approved': i18nT('确认回复'),
-    'comment.sent': i18nT('回复已发出'),
-    'comment.skipped': i18nT('跳过评论'),
-    'monitor.save': i18nT('保存监控'),
-    'monitor.remove': i18nT('删除监控'),
-    'monitor.run': i18nT('监控查看'),
-    'monitor.pause': i18nT('监控暂停'),
-    'monitor.resume': i18nT('监控恢复'),
-    'publish.start': i18nT('准备发布'),
-    'publish.update': i18nT('发布进度'),
-    'risk.stop': i18nT('遇到平台验证，已停止'),
-    download: i18nT('下载作品'),
-  };
-  return map[kind] || kind;
+/** 任务状态一变就轻量刷新（防抖），队列角标与概览跟着变 */
+let reloadTimer: ReturnType<typeof setTimeout> | null = null;
+function softReload(): void {
+  if (reloadTimer) clearTimeout(reloadTimer);
+  reloadTimer = setTimeout(() => { reloadTimer = null; void load(); }, 400);
 }
 
-/** 工作台打开期间的低频自动检查：每 5 分钟问一次哪些监控到点了，一次只跑一条；关掉工作台就停 */
-let timer: ReturnType<typeof setInterval> | null = null;
-let firstTick: ReturnType<typeof setTimeout> | null = null;
-let alive = true;
-async function tick(): Promise<void> {
-  if (!alive || !boot.value) return;
-  try {
-    const due = await hub<string[]>('monitor.due');
-    if (!due[0] || !alive) return;
-    const r = await runMonitor(boot.value, due[0], 'schedule', ctl.monitor);
-    if (r.ran) await load();
-  } catch { /* 自动检查出错不打扰，「立即查看」时会看到原因 */ }
+function sdkNotify(): any {
+  return (globalThis as any).__TOTALCLAW_SDK__?.forSolution?.('workbench-creator-hub')?.notify;
 }
 
+const ctx: HubContext = {
+  boot,
+  platform,
+  page,
+  query,
+  reload: load,
+  go,
+  setPlatform,
+  runTask: <T,>(spec: TaskSpec, fn: (t: TaskHandle) => Promise<T>) => runTaskImpl(spec, fn, { changed: softReload }),
+  async cancelTask(id: string) {
+    markCancelled(id);
+    await hub('task.cancel', { id });
+    softReload();
+  },
+  toast(kind, text) {
+    const n = sdkNotify();
+    const fn = n?.[kind] || n?.info;
+    if (typeof fn === 'function') fn(text);
+  },
+  confirm: (text, opts) => dialog.confirm({ message: text, ...(opts?.title ? { title: opts.title } : {}), ...(opts?.danger ? { danger: true } : {}) } as any),
+  prompt: (text, defaultValue) => dialog.prompt(text, defaultValue),
+  on(event, fn) {
+    const sdk = (globalThis as any).__TOTALCLAW_SDK__?.forSolution?.('workbench-creator-hub');
+    return typeof sdk?.on === 'function' ? sdk.on(event, fn) : () => {};
+  },
+};
+provide(HUB_CTX, ctx);
+
+// ── Ctrl / ⌘ + K 搜索功能 ──
+const palette = ref(false);
+const paletteQ = ref('');
+const paletteIdx = ref(0);
+const paletteInput = ref<HTMLInputElement | null>(null);
+const paletteHits = computed(() => {
+  const q = paletteQ.value.trim().toLowerCase();
+  if (!q) return PAGES;
+  return PAGES.filter((p) => `${p.title()} ${p.hint()} ${p.id}`.toLowerCase().includes(q));
+});
+watch(paletteQ, () => { paletteIdx.value = 0; });
+function openPalette(): void {
+  palette.value = true;
+  paletteQ.value = '';
+  void nextTick(() => paletteInput.value?.focus());
+}
+function pickPalette(p?: PageDef): void {
+  if (!p) return;
+  palette.value = false;
+  go(p.id);
+}
+function onKey(e: KeyboardEvent): void {
+  if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
+    e.preventDefault();
+    if (palette.value) palette.value = false;
+    else openPalette();
+  }
+}
+
+let clock: ReturnType<typeof setInterval> | null = null;
 onMounted(() => {
   void load();
-  timer = setInterval(() => { void tick(); }, 5 * 60_000);
-  firstTick = setTimeout(() => { void tick(); }, 20_000);
+  window.addEventListener('keydown', onKey);
+  clock = setInterval(() => { now.value = Date.now(); }, 30_000);
+  attachScheduler({ boot: () => boot.value, reload: load, runTask: ctx.runTask });
 });
 onBeforeUnmount(() => {
-  alive = false;
-  if (timer) clearInterval(timer);
-  if (firstTick) clearTimeout(firstTick);
+  window.removeEventListener('keydown', onKey);
+  if (clock) clearInterval(clock);
+  if (reloadTimer) clearTimeout(reloadTimer);
+  detachScheduler();
 });
 </script>
 
@@ -243,6 +313,8 @@ onBeforeUnmount(() => {
 .ch-note.warn i { color: var(--color-warning); }
 .ch-msg { margin: 0; padding: 8px 12px; border-radius: var(--radius-4); font-size: 12.5px; line-height: 1.6; background: color-mix(in srgb, var(--color-success) 10%, transparent); color: var(--color-text-primary); white-space: pre-wrap; }
 .ch-msg.bad { background: color-mix(in srgb, var(--color-danger) 10%, transparent); color: var(--color-danger); }
+/* 被闸门拦下（频率间隔 / 风控冷却 / 夜间休眠 / 每小时上限）：这次没做，不是坏了 —— 提醒色，不用成功的绿底 */
+.ch-msg.warn { background: color-mix(in srgb, var(--color-warning) 14%, transparent); color: var(--color-text-primary); }
 .ch-h4, .ch-sub h4 { margin: 4px 0 0; font-size: 13.5px; }
 .ch-sub { display: grid; gap: 8px; }
 /* 通用小工具类也挂在 .ch-wb 下：本样式不 scoped，裸 .ellipsis / .grow 会漏到整个 App */
@@ -346,4 +418,81 @@ textarea.ch-in { resize: vertical; line-height: 1.5; }
 .ch-audit { display: grid; gap: 8px; }
 .ch-wb .spin { animation: ch-spin 1s linear infinite; }
 @keyframes ch-spin { to { transform: rotate(360deg); } }
+
+/* ── 控制台外壳 ── */
+.ch-console { max-width: none; padding: 0; gap: 0; overflow: hidden; display: flex; flex-direction: column; }
+.ch-top { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--color-border); background: var(--color-bg-card); flex: 0 0 auto; }
+.ch-brand { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.ch-brand-text { display: grid; line-height: 1.3; }
+.ch-brand-text strong { font-size: 15px; }
+.ch-brand-text small { color: var(--color-text-secondary); font-size: 11.5px; }
+.ch-wb .heading-icon.sm { width: 34px; height: 34px; font-size: 18px; }
+.ch-scope { display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; padding: 2px; }
+.ch-scope button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; background: transparent; color: var(--color-text-secondary); padding: 5px 10px; border-radius: var(--radius-pill); font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.ch-scope button:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
+.ch-scope button.on { background: color-mix(in srgb, var(--color-brand) 12%, transparent); border-color: color-mix(in srgb, var(--color-brand) 40%, transparent); color: var(--color-brand); font-weight: 700; }
+.ch-scope small { color: inherit; opacity: .75; }
+.ch-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--color-border); flex: 0 0 auto; }
+.ch-dot.logged_in { background: var(--color-success); }
+.ch-dot.logged_out { background: var(--color-danger); }
+.ch-dot.risk { background: var(--color-warning); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-warning) 30%, transparent); }
+.ch-top-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+.ch-top-actions kbd { font: inherit; font-size: 11px; color: var(--color-text-secondary); }
+.ch-body { display: grid; grid-template-columns: 216px minmax(0, 1fr); flex: 1; min-height: 0; }
+.ch-nav { border-inline-end: 1px solid var(--color-border); overflow-y: auto; padding: 10px 8px 16px; display: grid; align-content: start; gap: 10px; background: color-mix(in srgb, var(--color-bg-card) 60%, transparent); }
+.ch-nav-group { display: grid; gap: 1px; }
+.ch-nav-title { margin: 0 0 3px; padding: 0 10px; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: var(--color-text-secondary); text-transform: uppercase; }
+.ch-nav-item { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: var(--radius-4); border: 0; background: transparent; color: var(--color-text-primary); font: inherit; font-size: 13px; cursor: pointer; text-align: start; }
+.ch-nav-item i { font-size: 16px; color: var(--color-text-secondary); }
+.ch-nav-item:hover { background: var(--color-bg-hover); }
+.ch-nav-item.on { background: color-mix(in srgb, var(--color-brand) 12%, transparent); color: var(--color-brand); font-weight: 700; }
+.ch-nav-item.on i { color: var(--color-brand); }
+.ch-nav-item.blocked { opacity: .45; }
+.ch-badge { font-style: normal; font-size: 11px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: var(--color-bg-hover); color: var(--color-text-secondary); font-weight: 700; }
+.ch-badge.warn { background: var(--color-danger); color: #fff; }
+.ch-rules-mini { list-style: none; margin: 8px 0 0; padding: 10px; border-top: 1px dashed var(--color-border); display: grid; gap: 5px; font-size: 11.5px; color: var(--color-text-secondary); line-height: 1.45; }
+.ch-rules-mini i { color: var(--color-brand); margin-inline-end: 5px; }
+.ch-main { overflow-y: auto; padding: 16px 22px 40px; display: grid; align-content: start; gap: 14px; min-width: 0; position: relative; }
+.ch-phead { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.ch-crumb { margin: 0; display: flex; align-items: center; gap: 2px; font-size: 12px; color: var(--color-text-secondary); }
+.ch-crumb strong { color: var(--color-text-primary); font-weight: 600; }
+.ch-phead h1 { margin: 2px 0 2px; font-size: 20px; }
+.ch-phead .subtitle { font-size: 12.5px; }
+.ch-page-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.ch-page { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.ch-palette-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, .35); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; z-index: 50; }
+.ch-palette { width: min(560px, 92vw); background: var(--color-bg-card); border: 1px solid var(--color-border); border-radius: var(--radius-6); box-shadow: var(--shadow-card); padding: 10px; display: grid; gap: 8px; }
+.ch-palette ul { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; display: grid; gap: 2px; }
+.ch-palette li { display: grid; grid-template-columns: 22px auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 7px 10px; border-radius: var(--radius-4); cursor: pointer; font-size: 13px; }
+.ch-palette li small { color: var(--color-text-secondary); font-size: 12px; }
+.ch-palette li.on { background: color-mix(in srgb, var(--color-brand) 10%, transparent); }
+.ch-palette li.empty { grid-template-columns: 1fr; color: var(--color-text-secondary); cursor: default; }
+/* 页内常用：页签、卡片、指标 */
+.ch-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--color-border); flex-wrap: wrap; }
+.ch-tabs button { border: 0; background: transparent; padding: 8px 14px; font: inherit; font-size: 13px; color: var(--color-text-secondary); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.ch-tabs button.on { color: var(--color-brand); border-bottom-color: var(--color-brand); font-weight: 700; }
+.ch-tabs button small { margin-inline-start: 4px; }
+.ch-card { border: 1px solid var(--color-border); border-radius: var(--radius-5); background: var(--color-bg-card); padding: 14px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.ch-card > h3 { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.ch-card > h3 small { font-weight: 400; color: var(--color-text-secondary); font-size: 12px; }
+.ch-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; align-items: start; }
+.ch-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+.ch-kpi { border: 1px solid var(--color-border); border-radius: var(--radius-5); padding: 12px 14px; background: var(--color-bg-card); display: grid; gap: 4px; }
+.ch-kpi small { color: var(--color-text-secondary); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+.ch-kpi strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.ch-kpi em { font-style: normal; font-size: 11.5px; color: var(--color-text-secondary); }
+.ch-kpi em.up { color: var(--color-success); }
+.ch-kpi em.down { color: var(--color-danger); }
+.ch-alerts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ch-alert { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--color-border); background: var(--color-bg-card); border-radius: var(--radius-pill); padding: 5px 12px; font: inherit; font-size: 12.5px; cursor: pointer; color: var(--color-text-primary); }
+.ch-alert strong { font-variant-numeric: tabular-nums; }
+.ch-alert.warn { border-color: color-mix(in srgb, var(--color-danger) 45%, var(--color-border)); background: color-mix(in srgb, var(--color-danger) 7%, var(--color-bg-card)); }
+.ch-alert.warn i { color: var(--color-danger); }
+.ch-alert.calm { color: var(--color-text-secondary); cursor: default; }
+@media (max-width: 900px) {
+  .ch-body { grid-template-columns: 1fr; }
+  .ch-nav { display: flex; overflow-x: auto; border-inline-end: 0; border-bottom: 1px solid var(--color-border); }
+  .ch-nav-group { display: flex; }
+  .ch-nav-title, .ch-rules-mini { display: none; }
+}
 </style>

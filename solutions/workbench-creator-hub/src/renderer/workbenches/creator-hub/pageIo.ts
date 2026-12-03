@@ -100,6 +100,31 @@ async function showPanel(): Promise<void> {
   try { await (window as any).electronAPI?.browserTabs?.setVisible?.(true); } catch { /* 面板不可用就算了 */ }
 }
 
+/** 读页面时由工作台打开 / 导航过的内置浏览器标签：contextId → 最后一次使用时间（空闲回收用） */
+const readTabs = new Map<string, number>();
+
+/**
+ * 空闲回收（设置里开了「读完自动关闭标签」时由外壳定时调用）：关掉读页面用过、空闲超过 maxIdleMs 的标签；
+ * 用户自己打开的（登录 / 看作品）和当前正显示的标签不关。登录状态在浏览器分区里，关标签不影响。
+ */
+export async function sweepReadTabs(maxIdleMs: number, now = Date.now()): Promise<number> {
+  const api = (window as any).electronAPI?.browserTabs;
+  if (!api?.list || !api?.close || !readTabs.size) return 0;
+  let snap: any;
+  try { snap = await api.list(); } catch { return 0; }
+  const tabsList: any[] = Array.isArray(snap?.tabs) ? snap.tabs : [];
+  let closed = 0;
+  for (const [ctx, at] of [...readTabs]) {
+    if (now - at < maxIdleMs) continue;
+    const tab = tabsList.find((t) => t?.contextId === ctx);
+    if (!tab) { readTabs.delete(ctx); continue; }
+    if (snap.visible && snap.activeTabId === tab.id) continue;
+    try { await api.close(tab.id); closed += 1; } catch { /* 已经关了 */ }
+    readTabs.delete(ctx);
+  }
+  return closed;
+}
+
 /** 给用户打开一个页面（登录 / 上传 / 看作品）；不读、不操作 */
 export async function openForUser(browser: BrowserKind, platform: CreatorPlatformId | string, url: string, contextId?: string): Promise<void> {
   if (browser === 'external') {
@@ -108,7 +133,9 @@ export async function openForUser(browser: BrowserKind, platform: CreatorPlatfor
     await open({ contextId: YOUTUBE_CONTEXT, url, browserKey: FOREGROUND_SHARED_BROWSER_KEY });
     return;
   }
-  await tabs().create({ url, contextId: contextId || contextFor(platform), source: 'agent', activate: true });
+  const ctx = contextId || contextFor(platform);
+  readTabs.delete(ctx); // 用户要在这个标签里操作：不自动关
+  await tabs().create({ url, contextId: ctx, source: 'agent', activate: true });
   await showPanel();
 }
 
@@ -161,6 +188,8 @@ export async function capturePage(opts: CaptureOptions): Promise<PageCapture> {
     await sleep(1500);
   }
   const page = await evalIn(opts.contextId, CAPTURE_SCRIPT);
+  if (opts.url) readTabs.set(opts.contextId, Date.now());
+  else if (readTabs.has(opts.contextId)) readTabs.set(opts.contextId, Date.now());
   if (!page || typeof page !== 'object') throw new Error(i18nT('没能读到页面内容'));
   return page as PageCapture;
 }

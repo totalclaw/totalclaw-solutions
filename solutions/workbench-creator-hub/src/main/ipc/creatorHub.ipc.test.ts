@@ -2,8 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({
   BrowserWindow: class {},
-  dialog: { showOpenDialog: vi.fn(async () => ({ canceled: true, filePaths: [] })) },
+  Notification: class { static isSupported() { return false; } show() { /* 测试里不弹 */ } },
+  app: { getVersion: () => '9.9.9' },
+  dialog: { showOpenDialog: vi.fn(async () => ({ canceled: true, filePaths: [] })), showSaveDialog: vi.fn(async () => ({ canceled: true })) },
+  safeStorage: { isEncryptionAvailable: () => false },
   session: { fromPartition: vi.fn(() => ({ fetch: vi.fn() })) },
+  shell: { showItemInFolder: vi.fn(), openPath: vi.fn(async () => '') },
 }));
 vi.mock('../services/workbenchLlm', () => ({
   createWorkbenchLlm: () => ({ llm: vi.fn(async () => ({ text: '{}', model: 'stub' })) }),
@@ -37,16 +41,32 @@ describe('registerCreatorHubHandlers', () => {
   it('注册全部 action；boot 返回 11 个真实平台', async () => {
     const ctx = fakeCtx();
     registerCreatorHubHandlers({ logger: { info: vi.fn() } } as any, ctx);
-    expect([...ctx.handlers.keys()].sort()).toEqual([
+    // 1.0 就有的 action 一个都不能少（渲染层老代码还在用）；新加的另有清单
+    expect([...ctx.handlers.keys()]).toEqual(expect.arrayContaining([
       'account.check', 'account.confirm', 'account.profile', 'boot', 'comments.draft', 'comments.ingest', 'comments.update',
       'download.ensureDir', 'download.pickDir', 'download.work', 'media.pick',
       'monitor.begin', 'monitor.due', 'monitor.fail', 'monitor.ingest', 'monitor.remove', 'monitor.resume', 'monitor.save',
       'publish.captions', 'publish.record', 'publish.update', 'read.begin', 'settings.save', 'works.export', 'works.ingest',
-    ].sort());
+      'account.main', 'account.meta', 'account.batch', 'account.retire', 'group.save', 'group.remove', 'profile.begin', 'profile.ingest',
+      'patrol.due', 'risk.probe', 'risk.clear', 'notify.save', 'notify.remove', 'notify.test',
+      'task.upsert', 'task.cancel', 'task.cancelAll', 'task.resolve', 'task.clear',
+      'report.export', 'config.export', 'config.import', 'diag.export', 'diag.summary', 'file.reveal', 'file.open',
+    ]));
     const boot: any = await ctx.handlers.get('boot')!({});
     expect(boot.platforms).toHaveLength(11);
     expect(boot.platforms.find((p: any) => p.id === 'douyin').urls.works).toBe('https://creator.douyin.com/creator-micro/content/manage');
     expect(boot.downloadDir).toBe('/data/creator-hub/downloads');
+    expect(boot.appVersion).toBe('9.9.9');
+    expect(boot.notify.channels.map((c: any) => c.kind)).toEqual(['desktop']);
+    expect(boot.settings.scenario).toBe('steady');
+  });
+
+  it('file.open / file.reveal 只认本工作台自己的目录', async () => {
+    const ctx = fakeCtx();
+    registerCreatorHubHandlers({} as any, ctx);
+    const call = (a: string, p: unknown) => Promise.resolve().then(() => ctx.handlers.get(a)!(p));
+    await expect(call('file.reveal', { path: '/etc/passwd' })).rejects.toThrow(/只能打开/);
+    await expect(call('file.open', { path: '/data/creator-hub/downloads/../../../etc/hosts' })).rejects.toThrow(/只能打开/);
   });
 
   it('E2E 本机假页面只在 TOTALCLAW_E2E=1 且是回环地址时生效', async () => {

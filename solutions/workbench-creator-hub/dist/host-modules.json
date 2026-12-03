@@ -3,9 +3,12 @@
   "renderer": [
     "apps/desktop-shell/src/renderer/components/PageBackButton.vue",
     "apps/desktop-shell/src/renderer/components/PublishRunPanel.vue",
+    "apps/desktop-shell/src/renderer/components/TModal.vue",
     "apps/desktop-shell/src/renderer/composables/overseasPublish.ts",
+    "apps/desktop-shell/src/renderer/composables/useDialog.ts",
     "apps/desktop-shell/src/renderer/i18n.ts",
     "apps/desktop-shell/src/renderer/utils/ipcPlain.ts",
+    "apps/desktop-shell/src/renderer/utils/markdown.ts",
     "apps/desktop-shell/src/renderer/workbenches/service-settlement/StepCard.vue",
     "apps/desktop-shell/src/renderer/workbenches/service-settlement/StickyProgress.vue",
     "apps/desktop-shell/src/renderer/workbenches/service-settlement/shared.ts",
@@ -13,7 +16,21 @@
   ],
   "main": [
     "apps/desktop-shell/src/main/services/accountScope.ts",
+    "apps/desktop-shell/src/main/services/charityContent/media.ts",
+    "apps/desktop-shell/src/main/services/ffmpegPath.ts",
+    "apps/desktop-shell/src/main/services/localAsr.ts",
+    "apps/desktop-shell/src/main/services/localTts.ts",
+    "apps/desktop-shell/src/main/services/media/ttsRouter.ts",
+    "apps/desktop-shell/src/main/services/mediaModelConfig.ts",
+    "apps/desktop-shell/src/main/services/mediaProtocol.ts",
+    "apps/desktop-shell/src/main/services/pdfOcr.ts",
+    "apps/desktop-shell/src/main/services/qiyeApiBridge.ts",
+    "apps/desktop-shell/src/main/services/whisperModels.ts",
     "apps/desktop-shell/src/main/services/workbenchLlm.ts",
-    "npm:@totalclaw/i18n"
+    "apps/desktop-shell/src/main/utils/atomicJson.ts",
+    "npm:@napi-rs/canvas",
+    "npm:@totalclaw/i18n",
+    "npm:adm-zip",
+    "npm:xlsx"
   ]
 }

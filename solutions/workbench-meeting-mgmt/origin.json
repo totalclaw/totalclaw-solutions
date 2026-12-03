@@ -362,6 +362,10 @@
       "from": "renderer/workbenches/meeting-mgmt/AsrModelPicker.vue"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/FilterMenu.vue",
+      "from": "renderer/workbenches/meeting-mgmt/FilterMenu.vue"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/HomeAndMeetings.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/HomeAndMeetings.test.ts"
     },
@@ -422,12 +426,24 @@
       "from": "renderer/workbenches/meeting-mgmt/PlanPanel.vue"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/ProjectColumns.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/ProjectColumns.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/ProjectColumns.vue",
+      "from": "renderer/workbenches/meeting-mgmt/ProjectColumns.vue"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/ProjectCreateDialog.vue",
       "from": "renderer/workbenches/meeting-mgmt/ProjectCreateDialog.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/ProjectDetail.vue",
       "from": "renderer/workbenches/meeting-mgmt/ProjectDetail.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/ProjectGantt.vue",
+      "from": "renderer/workbenches/meeting-mgmt/ProjectGantt.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/ProjectMembersDialog.vue",
@@ -452,6 +468,10 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/ReportView.vue",
       "from": "renderer/workbenches/meeting-mgmt/ReportView.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/ScopeSelect.vue",
+      "from": "renderer/workbenches/meeting-mgmt/ScopeSelect.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/SegmentSpeakerPicker.vue",
@@ -506,8 +526,24 @@
       "from": "renderer/workbenches/meeting-mgmt/SetupWizard.vue"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/SpeakerAssignDialog.vue",
+      "from": "renderer/workbenches/meeting-mgmt/SpeakerAssignDialog.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/SpeakerAssignPanel.export.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/SpeakerAssignPanel.export.test.ts"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/SpeakerAssignPanel.vue",
       "from": "renderer/workbenches/meeting-mgmt/SpeakerAssignPanel.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/SpeechClips.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/SpeechClips.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/TaskDetailDialog.vue",
+      "from": "renderer/workbenches/meeting-mgmt/TaskDetailDialog.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/TaskDetailPanel.vue",
@@ -542,6 +578,10 @@
       "from": "renderer/workbenches/meeting-mgmt/WorkbenchShell.test.ts"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/dialogBackdrop.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/dialogBackdrop.test.ts"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/meetingUi.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/meetingUi.test.ts"
     },
@@ -562,8 +602,24 @@
       "from": "renderer/workbenches/meeting-mgmt/pagesLogic.ts"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/projectGantt.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/projectGantt.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/projectGantt.ts",
+      "from": "renderer/workbenches/meeting-mgmt/projectGantt.ts"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/shared.ts",
       "from": "renderer/workbenches/meeting-mgmt/shared.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/useClipExport.ts",
+      "from": "renderer/workbenches/meeting-mgmt/useClipExport.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/usePaneFit.ts",
+      "from": "renderer/workbenches/meeting-mgmt/usePaneFit.ts"
     },
     {
       "path": "src/shared/meetingMgmt/types.ts",

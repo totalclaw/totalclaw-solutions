@@ -18,6 +18,146 @@
       "from": "main/ipc/creatorHub.ipc.ts"
     },
     {
+      "path": "src/main/services/creatorHub/accounts2/index.ts",
+      "from": "main/services/creatorHub/accounts2/index.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/assistant/__fixtures__/data.ts",
+      "from": "main/services/creatorHub/assistant/__fixtures__/data.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/assistant/evidence.test.ts",
+      "from": "main/services/creatorHub/assistant/evidence.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/assistant/evidence.ts",
+      "from": "main/services/creatorHub/assistant/evidence.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/assistant/index.ts",
+      "from": "main/services/creatorHub/assistant/index.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/assistant/mcp.test.ts",
+      "from": "main/services/creatorHub/assistant/mcp.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/assistant/mcp.ts",
+      "from": "main/services/creatorHub/assistant/mcp.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/assistant/mcpScript.ts",
+      "from": "main/services/creatorHub/assistant/mcpScript.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/assistant/privacy.ts",
+      "from": "main/services/creatorHub/assistant/privacy.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/assistant/prompts.ts",
+      "from": "main/services/creatorHub/assistant/prompts.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/assistant/runner.test.ts",
+      "from": "main/services/creatorHub/assistant/runner.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/assistant/runner.ts",
+      "from": "main/services/creatorHub/assistant/runner.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/assistant/store.ts",
+      "from": "main/services/creatorHub/assistant/store.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/assistant/types.ts",
+      "from": "main/services/creatorHub/assistant/types.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/assistant/verify.test.ts",
+      "from": "main/services/creatorHub/assistant/verify.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/assistant/verify.ts",
+      "from": "main/services/creatorHub/assistant/verify.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/assistant/workflow.test.ts",
+      "from": "main/services/creatorHub/assistant/workflow.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/assistant/workflow.ts",
+      "from": "main/services/creatorHub/assistant/workflow.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/collect/danmaku.test.ts",
+      "from": "main/services/creatorHub/collect/danmaku.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/collect/danmaku.ts",
+      "from": "main/services/creatorHub/collect/danmaku.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/collect/delta.ts",
+      "from": "main/services/creatorHub/collect/delta.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/collect/excel.ts",
+      "from": "main/services/creatorHub/collect/excel.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/collect/extractItems.ts",
+      "from": "main/services/creatorHub/collect/extractItems.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/collect/filters.ts",
+      "from": "main/services/creatorHub/collect/filters.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/collect/index.ts",
+      "from": "main/services/creatorHub/collect/index.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/collect/jobs.test.ts",
+      "from": "main/services/creatorHub/collect/jobs.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/collect/jobs.ts",
+      "from": "main/services/creatorHub/collect/jobs.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/collect/monx.test.ts",
+      "from": "main/services/creatorHub/collect/monx.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/collect/monx.ts",
+      "from": "main/services/creatorHub/collect/monx.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/collect/page.ts",
+      "from": "main/services/creatorHub/collect/page.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/collect/parse.ts",
+      "from": "main/services/creatorHub/collect/parse.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/collect/pure.test.ts",
+      "from": "main/services/creatorHub/collect/pure.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/collect/searchUrls.ts",
+      "from": "main/services/creatorHub/collect/searchUrls.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/collect/types.ts",
+      "from": "main/services/creatorHub/collect/types.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/core.ts",
+      "from": "main/services/creatorHub/core.ts"
+    },
+    {
       "path": "src/main/services/creatorHub/download.test.ts",
       "from": "main/services/creatorHub/download.test.ts"
     },
@@ -34,12 +174,352 @@
       "from": "main/services/creatorHub/extract.ts"
     },
     {
+      "path": "src/main/services/creatorHub/insights/extract.ts",
+      "from": "main/services/creatorHub/insights/extract.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/insights/index.ts",
+      "from": "main/services/creatorHub/insights/index.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/interact/comments.ts",
+      "from": "main/services/creatorHub/interact/comments.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/interact/dm.ts",
+      "from": "main/services/creatorHub/interact/dm.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/interact/drafts.ts",
+      "from": "main/services/creatorHub/interact/drafts.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/interact/index.ts",
+      "from": "main/services/creatorHub/interact/index.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/interact/pure.test.ts",
+      "from": "main/services/creatorHub/interact/pure.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/interact/rules.ts",
+      "from": "main/services/creatorHub/interact/rules.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/interact/safeRegex.ts",
+      "from": "main/services/creatorHub/interact/safeRegex.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/interact/service.test.ts",
+      "from": "main/services/creatorHub/interact/service.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/interact/service.ts",
+      "from": "main/services/creatorHub/interact/service.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/interact/text.ts",
+      "from": "main/services/creatorHub/interact/text.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/library/covers.ts",
+      "from": "main/services/creatorHub/library/covers.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/library/dto.ts",
+      "from": "main/services/creatorHub/library/dto.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/library/fetcher.test.ts",
+      "from": "main/services/creatorHub/library/fetcher.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/library/fetcher.ts",
+      "from": "main/services/creatorHub/library/fetcher.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/library/history.test.ts",
+      "from": "main/services/creatorHub/library/history.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/library/history.ts",
+      "from": "main/services/creatorHub/library/history.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/library/index.ts",
+      "from": "main/services/creatorHub/library/index.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/library/items.test.ts",
+      "from": "main/services/creatorHub/library/items.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/library/items.ts",
+      "from": "main/services/creatorHub/library/items.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/library/linkDownload.test.ts",
+      "from": "main/services/creatorHub/library/linkDownload.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/library/linkDownload.ts",
+      "from": "main/services/creatorHub/library/linkDownload.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/library/ownWork.test.ts",
+      "from": "main/services/creatorHub/library/ownWork.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/library/ownWork.ts",
+      "from": "main/services/creatorHub/library/ownWork.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/library/sanitize.ts",
+      "from": "main/services/creatorHub/library/sanitize.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/library/shareLink.test.ts",
+      "from": "main/services/creatorHub/library/shareLink.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/library/shareLink.ts",
+      "from": "main/services/creatorHub/library/shareLink.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/notify.test.ts",
+      "from": "main/services/creatorHub/notify.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/notify.ts",
+      "from": "main/services/creatorHub/notify.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/publish/biliZones.ts",
+      "from": "main/services/creatorHub/publish/biliZones.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/publish/extractPub.test.ts",
+      "from": "main/services/creatorHub/publish/extractPub.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/publish/extractPub.ts",
+      "from": "main/services/creatorHub/publish/extractPub.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/publish/index.test.ts",
+      "from": "main/services/creatorHub/publish/index.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/publish/index.ts",
+      "from": "main/services/creatorHub/publish/index.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/publish/media.ts",
+      "from": "main/services/creatorHub/publish/media.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/publish/rules.test.ts",
+      "from": "main/services/creatorHub/publish/rules.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/publish/rules.ts",
+      "from": "main/services/creatorHub/publish/rules.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/publish/store.test.ts",
+      "from": "main/services/creatorHub/publish/store.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/publish/store.ts",
+      "from": "main/services/creatorHub/publish/store.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/ai.ts",
+      "from": "main/services/creatorHub/remix/ai.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/analysis.test.ts",
+      "from": "main/services/creatorHub/remix/analysis.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/analysis.ts",
+      "from": "main/services/creatorHub/remix/analysis.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/asr.ts",
+      "from": "main/services/creatorHub/remix/asr.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/dubbing.ts",
+      "from": "main/services/creatorHub/remix/dubbing.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/encoders.ts",
+      "from": "main/services/creatorHub/remix/encoders.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/exports.ts",
+      "from": "main/services/creatorHub/remix/exports.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/index.ts",
+      "from": "main/services/creatorHub/remix/index.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/jianying.ts",
+      "from": "main/services/creatorHub/remix/jianying.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/layout.ts",
+      "from": "main/services/creatorHub/remix/layout.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/model.test.ts",
+      "from": "main/services/creatorHub/remix/model.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/model.ts",
+      "from": "main/services/creatorHub/remix/model.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/overlay.ts",
+      "from": "main/services/creatorHub/remix/overlay.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/patch.test.ts",
+      "from": "main/services/creatorHub/remix/patch.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/patch.ts",
+      "from": "main/services/creatorHub/remix/patch.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/plan.test.ts",
+      "from": "main/services/creatorHub/remix/plan.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/plan.ts",
+      "from": "main/services/creatorHub/remix/plan.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/prompts.ts",
+      "from": "main/services/creatorHub/remix/prompts.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/runner.ts",
+      "from": "main/services/creatorHub/remix/runner.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/store.ts",
+      "from": "main/services/creatorHub/remix/store.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/subtitles.test.ts",
+      "from": "main/services/creatorHub/remix/subtitles.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/subtitles.ts",
+      "from": "main/services/creatorHub/remix/subtitles.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/tools.ts",
+      "from": "main/services/creatorHub/remix/tools.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/remix/voice.ts",
+      "from": "main/services/creatorHub/remix/voice.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/reports.ts",
+      "from": "main/services/creatorHub/reports.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/service.hub.test.ts",
+      "from": "main/services/creatorHub/service.hub.test.ts"
+    },
+    {
       "path": "src/main/services/creatorHub/service.test.ts",
       "from": "main/services/creatorHub/service.test.ts"
     },
     {
       "path": "src/main/services/creatorHub/service.ts",
       "from": "main/services/creatorHub/service.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/transcripts/analyze.test.ts",
+      "from": "main/services/creatorHub/transcripts/analyze.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/transcripts/analyze.ts",
+      "from": "main/services/creatorHub/transcripts/analyze.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/transcripts/engines.ts",
+      "from": "main/services/creatorHub/transcripts/engines.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/transcripts/exporters.test.ts",
+      "from": "main/services/creatorHub/transcripts/exporters.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/transcripts/exporters.ts",
+      "from": "main/services/creatorHub/transcripts/exporters.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/transcripts/index.test.ts",
+      "from": "main/services/creatorHub/transcripts/index.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/transcripts/index.ts",
+      "from": "main/services/creatorHub/transcripts/index.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/transcripts/media.ts",
+      "from": "main/services/creatorHub/transcripts/media.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/transcripts/pipeline.ts",
+      "from": "main/services/creatorHub/transcripts/pipeline.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/transcripts/segments.test.ts",
+      "from": "main/services/creatorHub/transcripts/segments.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/transcripts/segments.ts",
+      "from": "main/services/creatorHub/transcripts/segments.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/transcripts/setupTest.ts",
+      "from": "main/services/creatorHub/transcripts/setupTest.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/transcripts/store.test.ts",
+      "from": "main/services/creatorHub/transcripts/store.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/transcripts/store.ts",
+      "from": "main/services/creatorHub/transcripts/store.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/transcripts/subtitle.test.ts",
+      "from": "main/services/creatorHub/transcripts/subtitle.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/transcripts/subtitle.ts",
+      "from": "main/services/creatorHub/transcripts/subtitle.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/transcripts/types.ts",
+      "from": "main/services/creatorHub/transcripts/types.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/webhooks/index.ts",
+      "from": "main/services/creatorHub/webhooks/index.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/webhooks/outbox.ts",
+      "from": "main/services/creatorHub/webhooks/outbox.ts"
     },
     {
       "path": "src/renderer/views/CreatorHubWorkbenchView.vue",
@@ -66,6 +546,154 @@
       "from": "renderer/workbenches/creator-hub/WorksStep.vue"
     },
     {
+      "path": "src/renderer/workbenches/creator-hub/accountRunner.ts",
+      "from": "renderer/workbenches/creator-hub/accountRunner.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/assistant/AssistantFloat.vue",
+      "from": "renderer/workbenches/creator-hub/assistant/AssistantFloat.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/assistant/ChatThread.vue",
+      "from": "renderer/workbenches/creator-hub/assistant/ChatThread.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/assistant/Composer.vue",
+      "from": "renderer/workbenches/creator-hub/assistant/Composer.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/assistant/McpPanel.vue",
+      "from": "renderer/workbenches/creator-hub/assistant/McpPanel.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/assistant/WorkflowCards.vue",
+      "from": "renderer/workbenches/creator-hub/assistant/WorkflowCards.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/assistant/assistant.ui.test.ts",
+      "from": "renderer/workbenches/creator-hub/assistant/assistant.ui.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/assistant/assistantState.ts",
+      "from": "renderer/workbenches/creator-hub/assistant/assistantState.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/assistant/markdown.test.ts",
+      "from": "renderer/workbenches/creator-hub/assistant/markdown.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/assistant/markdown.ts",
+      "from": "renderer/workbenches/creator-hub/assistant/markdown.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/collect/CollectJobForm.vue",
+      "from": "renderer/workbenches/creator-hub/collect/CollectJobForm.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/collect/CollectResults.vue",
+      "from": "renderer/workbenches/creator-hub/collect/CollectResults.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/collect/MonitorList.vue",
+      "from": "renderer/workbenches/creator-hub/collect/MonitorList.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/collect/MonitorRecords.vue",
+      "from": "renderer/workbenches/creator-hub/collect/MonitorRecords.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/collect/collectRunner.ts",
+      "from": "renderer/workbenches/creator-hub/collect/collectRunner.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/collect/danmakuRunner.ts",
+      "from": "renderer/workbenches/creator-hub/collect/danmakuRunner.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/collect/labels.test.ts",
+      "from": "renderer/workbenches/creator-hub/collect/labels.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/collect/labels.ts",
+      "from": "renderer/workbenches/creator-hub/collect/labels.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/collect/schedule.ts",
+      "from": "renderer/workbenches/creator-hub/collect/schedule.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/console/MiniChart.vue",
+      "from": "renderer/workbenches/creator-hub/console/MiniChart.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/console/auditLabels.ts",
+      "from": "renderer/workbenches/creator-hub/console/auditLabels.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/console/coreJobs.ts",
+      "from": "renderer/workbenches/creator-hub/console/coreJobs.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/console/hubContext.ts",
+      "from": "renderer/workbenches/creator-hub/console/hubContext.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/console/pages.ts",
+      "from": "renderer/workbenches/creator-hub/console/pages.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/console/scheduler.ts",
+      "from": "renderer/workbenches/creator-hub/console/scheduler.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/console/taskRunner.ts",
+      "from": "renderer/workbenches/creator-hub/console/taskRunner.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/interact/ReviewQueue.vue",
+      "from": "renderer/workbenches/creator-hub/interact/ReviewQueue.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/interact/RuleEditor.vue",
+      "from": "renderer/workbenches/creator-hub/interact/RuleEditor.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/interact/api.ts",
+      "from": "renderer/workbenches/creator-hub/interact/api.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/interact/jobs.ts",
+      "from": "renderer/workbenches/creator-hub/interact/jobs.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/library/MediaPreview.vue",
+      "from": "renderer/workbenches/creator-hub/library/MediaPreview.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/library/filter.test.ts",
+      "from": "renderer/workbenches/creator-hub/library/filter.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/library/filter.ts",
+      "from": "renderer/workbenches/creator-hub/library/filter.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/library/media.ts",
+      "from": "renderer/workbenches/creator-hub/library/media.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/library/workCapture.ts",
+      "from": "renderer/workbenches/creator-hub/library/workCapture.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/library/workScript.test.ts",
+      "from": "renderer/workbenches/creator-hub/library/workScript.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/library/workScript.ts",
+      "from": "renderer/workbenches/creator-hub/library/workScript.ts"
+    },
+    {
       "path": "src/renderer/workbenches/creator-hub/monitorRunner.test.ts",
       "from": "renderer/workbenches/creator-hub/monitorRunner.test.ts"
     },
@@ -82,6 +710,218 @@
       "from": "renderer/workbenches/creator-hub/pageIo.ts"
     },
     {
+      "path": "src/renderer/workbenches/creator-hub/pages/AccountsPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/AccountsPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/AssistantPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/AssistantPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/AuditPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/AuditPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/CollectPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/CollectPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/CommentsPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/CommentsPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/DanmakuPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/DanmakuPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/DiagnosticsPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/DiagnosticsPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/DmPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/DmPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/DownloadsPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/DownloadsPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/LibraryPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/LibraryPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/MonitorPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/MonitorPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/NotifyPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/NotifyPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/OverviewPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/OverviewPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/PublishPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/PublishPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/QueuePage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/QueuePage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/RemixPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/RemixPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/ReportsPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/ReportsPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/RiskPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/RiskPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/RulesPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/RulesPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/SettingsPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/SettingsPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/TranscriptsPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/TranscriptsPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/pages/WorksPage.vue",
+      "from": "renderer/workbenches/creator-hub/pages/WorksPage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/publish/Composer.vue",
+      "from": "renderer/workbenches/creator-hub/publish/Composer.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/publish/PlatformOptions.vue",
+      "from": "renderer/workbenches/creator-hub/publish/PlatformOptions.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/publish/PreviewCard.vue",
+      "from": "renderer/workbenches/creator-hub/publish/PreviewCard.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/publish/Records.vue",
+      "from": "renderer/workbenches/creator-hub/publish/Records.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/publish/TargetCard.vue",
+      "from": "renderer/workbenches/creator-hub/publish/TargetCard.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/publish/flow.ts",
+      "from": "renderer/workbenches/creator-hub/publish/flow.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/publish/jobs.ts",
+      "from": "renderer/workbenches/creator-hub/publish/jobs.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/publish/labels.ts",
+      "from": "renderer/workbenches/creator-hub/publish/labels.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/publish/model.test.ts",
+      "from": "renderer/workbenches/creator-hub/publish/model.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/publish/model.ts",
+      "from": "renderer/workbenches/creator-hub/publish/model.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/publish/routes.ts",
+      "from": "renderer/workbenches/creator-hub/publish/routes.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/AiPanel.vue",
+      "from": "renderer/workbenches/creator-hub/remix/AiPanel.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/CanvasStage.vue",
+      "from": "renderer/workbenches/creator-hub/remix/CanvasStage.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/CardsModal.vue",
+      "from": "renderer/workbenches/creator-hub/remix/CardsModal.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/CompareModal.vue",
+      "from": "renderer/workbenches/creator-hub/remix/CompareModal.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/Editor.vue",
+      "from": "renderer/workbenches/creator-hub/remix/Editor.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/HighlightsModal.vue",
+      "from": "renderer/workbenches/creator-hub/remix/HighlightsModal.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/NarrateModal.vue",
+      "from": "renderer/workbenches/creator-hub/remix/NarrateModal.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/ProjectList.vue",
+      "from": "renderer/workbenches/creator-hub/remix/ProjectList.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/QuickFlow.vue",
+      "from": "renderer/workbenches/creator-hub/remix/QuickFlow.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/RenderQueue.vue",
+      "from": "renderer/workbenches/creator-hub/remix/RenderQueue.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/ReplicaModal.vue",
+      "from": "renderer/workbenches/creator-hub/remix/ReplicaModal.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/TabAudio.vue",
+      "from": "renderer/workbenches/creator-hub/remix/TabAudio.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/TabCanvas.vue",
+      "from": "renderer/workbenches/creator-hub/remix/TabCanvas.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/TabExport.vue",
+      "from": "renderer/workbenches/creator-hub/remix/TabExport.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/TabFormat.vue",
+      "from": "renderer/workbenches/creator-hub/remix/TabFormat.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/TabShots.vue",
+      "from": "renderer/workbenches/creator-hub/remix/TabShots.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/TabSubs.vue",
+      "from": "renderer/workbenches/creator-hub/remix/TabSubs.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/Teleprompter.vue",
+      "from": "renderer/workbenches/creator-hub/remix/Teleprompter.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/VoicePanel.vue",
+      "from": "renderer/workbenches/creator-hub/remix/VoicePanel.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/remix/api.ts",
+      "from": "renderer/workbenches/creator-hub/remix/api.ts"
+    },
+    {
       "path": "src/renderer/workbenches/creator-hub/shared.test.ts",
       "from": "renderer/workbenches/creator-hub/shared.test.ts"
     },
@@ -90,8 +930,56 @@
       "from": "renderer/workbenches/creator-hub/shared.ts"
     },
     {
+      "path": "src/renderer/workbenches/creator-hub/transcripts/AnalysisPanel.vue",
+      "from": "renderer/workbenches/creator-hub/transcripts/AnalysisPanel.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/transcripts/SetupPanel.vue",
+      "from": "renderer/workbenches/creator-hub/transcripts/SetupPanel.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/transcripts/SourcePicker.vue",
+      "from": "renderer/workbenches/creator-hub/transcripts/SourcePicker.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/transcripts/TranscriptEditor.vue",
+      "from": "renderer/workbenches/creator-hub/transcripts/TranscriptEditor.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/transcripts/api.test.ts",
+      "from": "renderer/workbenches/creator-hub/transcripts/api.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/transcripts/api.ts",
+      "from": "renderer/workbenches/creator-hub/transcripts/api.ts"
+    },
+    {
+      "path": "src/shared/creatorHub/insights.ts",
+      "from": "shared/creatorHub/insights.ts"
+    },
+    {
+      "path": "src/shared/creatorHub/interact/types.ts",
+      "from": "shared/creatorHub/interact/types.ts"
+    },
+    {
       "path": "src/shared/creatorHub/platforms.ts",
       "from": "shared/creatorHub/platforms.ts"
+    },
+    {
+      "path": "src/shared/creatorHub/risk.test.ts",
+      "from": "shared/creatorHub/risk.test.ts"
+    },
+    {
+      "path": "src/shared/creatorHub/risk.ts",
+      "from": "shared/creatorHub/risk.ts"
+    },
+    {
+      "path": "src/shared/creatorHub/stats.test.ts",
+      "from": "shared/creatorHub/stats.test.ts"
+    },
+    {
+      "path": "src/shared/creatorHub/stats.ts",
+      "from": "shared/creatorHub/stats.ts"
     },
     {
       "path": "src/shared/creatorHub/types.ts",

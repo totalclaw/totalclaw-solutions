@@ -109,6 +109,24 @@ describe('作品与数据', () => {
     await svc.ingestWorks('douyin', WORKS_PAGE);
     expect(svc.boot().snapshots.filter((s) => s.platform === 'douyin')).toHaveLength(1);
   });
+  it('多屏读取：同一条编出来的作品每屏都被丢弃，也只算丢弃一条（按条目去重，不跨屏累加）', async () => {
+    const fake = { title: '凭空编出来的爆款作品', publishedAt: '2026-11-20', plays: '99万' };
+    deps.llm = llmFor({ works: { items: [
+      { title: '周末露营装备清单', publishedAt: '2026-11-30', plays: '1.2万', url: 'https://www.douyin.com/video/111' },
+      fake, { ...fake },
+    ] } });
+    const s = new CreatorHubService(deps);
+    const first = await s.ingestWorks('douyin', WORKS_PAGE, 'b1');
+    expect(first.works.dropped).toBe(1);
+    const second = await s.ingestWorks('douyin', WORKS_PAGE, 'b1');
+    expect(second.works.screens).toBe(2);
+    expect(second.works.dropped).toBe(1);
+    // 换一批（重新读）从零算；同批里新出现的另一条编造作品才加一
+    deps.llm = llmFor({ works: { items: [fake, { title: '另一条编出来的' }] } });
+    const s2 = new CreatorHubService(deps);
+    expect((await s2.ingestWorks('douyin', WORKS_PAGE, 'b1')).works.dropped).toBe(2);
+    expect((await s2.ingestWorks('douyin', WORKS_PAGE, 'b2')).works.dropped).toBe(2);
+  });
   it('验证页 / 别的网站 / 空页面不读、不调模型', async () => {
     await expect(svc.ingestWorks('douyin', { ...WORKS_PAGE, url: 'https://www.douyin.com/captcha' })).rejects.toThrow(/验证/);
     await expect(svc.ingestWorks('douyin', { ...WORKS_PAGE, url: 'https://evil.example/x' })).rejects.toThrow(/不是/);
@@ -162,7 +180,9 @@ describe('监控：低频、出错就停、遇验证暂停整个平台', () => {
   it('校验平台能力与主页域名', () => {
     expect(() => svc.saveMonitor({ platform: 'wxchannels', kind: 'keyword', query: '露营' })).toThrow(/没有网页版公开搜索/);
     expect(() => svc.saveMonitor({ platform: 'douyin', kind: 'profile', query: 'https://evil.example/u/1' })).toThrow(/不是/);
-    expect(svc.saveMonitor({ platform: 'douyin', kind: 'profile', query: 'https://www.douyin.com/user/abc', intervalHours: 3 }).intervalHours).toBe(0);
+    // 只认 0/1/3/6/12/24；低于当前风控方案下限（稳妥 = 3 小时）的抬到下限
+    expect(svc.saveMonitor({ platform: 'douyin', kind: 'profile', query: 'https://www.douyin.com/user/abc', intervalHours: 5 }).intervalHours).toBe(0);
+    expect(svc.saveMonitor({ platform: 'douyin', kind: 'profile', query: 'https://www.douyin.com/user/abc1', intervalHours: 1 }).intervalHours).toBe(3);
     expect(() => svc.saveMonitor({ platform: 'douyin', kind: 'profile', query: 'https://www.douyin.com/user/abc' })).toThrow(/一样/);
   });
 
@@ -196,20 +216,44 @@ describe('监控：低频、出错就停、遇验证暂停整个平台', () => {
     expect(() => svc.beginMonitor(ids[MONITOR_HOURLY_CAP], 'manual')).not.toThrow();
   });
 
-  it('平台出现验证：暂停该平台全部监控，要人恢复；其它平台不受影响', async () => {
+  it('平台出现验证：整个平台进入风控冷却（监控 / 作品 / 评论都停），其它平台不受影响；冷却到点探测正常才恢复', async () => {
     const a = svc.saveMonitor({ platform: 'douyin', kind: 'keyword', query: '露营' });
     const b = svc.saveMonitor({ platform: 'douyin', kind: 'keyword', query: '徒步' });
     const c = svc.saveMonitor({ platform: 'bilibili', kind: 'keyword', query: '露营' });
+    login();
     svc.beginMonitor(a.id, 'manual');
     const r = await svc.ingestMonitor(a.id, { ...SEARCH_PAGE, text: '访问过于频繁，请稍后再试' });
-    expect(r.paused).toBeTruthy();
-    const ms = svc.boot().monitors;
-    expect(ms.find((x) => x.id === b.id)?.pausedReason).toBeTruthy();
-    expect(ms.find((x) => x.id === c.id)?.pausedReason).toBeUndefined();
-    expect(() => svc.beginMonitor(b.id, 'manual')).toThrow(/已暂停/);
+    expect(r.paused).toMatch(/冷却 30 分钟/);
+    expect(svc.boot().risk.douyin).toMatchObject({ level: 1 });
+    expect(() => svc.beginMonitor(b.id, 'manual')).toThrow(/风控冷却中/);
+    expect(() => svc.beginRead('douyin', 'works')).toThrow(/风控冷却中/);
+    expect(() => svc.beginMonitor(c.id, 'manual')).not.toThrow();
     expect(deps.llm).not.toHaveBeenCalled();
-    svc.resumeMonitor(b.id);
-    expect(() => svc.beginMonitor(b.id, 'manual')).not.toThrow();
+    // 冷却到点：下一次读取算探测，正常就恢复
+    now += 31 * 60_000;
+    svc.failMonitor(c.id, 'x');
+    svc.beginMonitor(b.id, 'manual');
+    await svc.ingestMonitor(b.id, SEARCH_PAGE);
+    expect(svc.boot().risk.douyin.level).toBe(0);
+  });
+
+  it('风控方案「只人工恢复」：停了就一直停，人点解除才继续；解除留记录', async () => {
+    svc.setSettings({ scenario: 'manual' });
+    const a = svc.saveMonitor({ platform: 'douyin', kind: 'keyword', query: '露营' });
+    svc.beginMonitor(a.id, 'manual');
+    await svc.ingestMonitor(a.id, { ...SEARCH_PAGE, text: '请完成安全验证' });
+    now += 7 * 24 * 3_600_000;
+    expect(() => svc.beginMonitor(a.id, 'manual')).toThrow(/解除/);
+    svc.riskClear('douyin');
+    expect(() => svc.beginMonitor(a.id, 'manual')).not.toThrow();
+    expect(svc.boot().audit.map((x) => x.kind)).toEqual(expect.arrayContaining(['risk.stop', 'risk.clear', 'risk.scenario']));
+  });
+
+  it('夜间休眠只拦自动读取，手动照常', () => {
+    svc.setSettings({ quietHours: { enabled: true, start: '00:00', end: '23:59' } });
+    const a = svc.saveMonitor({ platform: 'douyin', kind: 'keyword', query: '露营', intervalHours: 6 });
+    expect(() => svc.beginMonitor(a.id, 'schedule')).toThrow(/夜间休眠/);
+    expect(() => svc.beginMonitor(a.id, 'manual')).not.toThrow();
   });
 
   it('读到别的网站 → 这一条暂停；模型挂了不算平台出错、不暂停', async () => {

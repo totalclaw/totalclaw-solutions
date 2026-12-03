@@ -8,8 +8,11 @@
  * 不做的事：不调平台私有接口、不算签名、不读 Cookie / localStorage。
  */
 import { createHash } from 'node:crypto';
-import type { CreatorPlatformDef } from '../../../shared/creatorHub/platforms';
-import { METRIC_KEYS, type AccountStatus, type CreatorWork, type MetricKey, type MonitorItem, type PageCapture } from '../../../shared/creatorHub/types';
+import type { CreatorPlatformDef, CreatorPlatformId } from '../../../shared/creatorHub/platforms';
+import {
+  METRIC_KEYS, PROFILE_METRIC_KEYS, type AccountProfile, type AccountStatus, type CreatorWork, type MetricKey, type MonitorItem,
+  type PageCapture, type ProfileMetricKey,
+} from '../../../shared/creatorHub/types';
 
 /** 给模型看的页面文字上限（字符）：创作者后台一屏作品列表远小于这个数 */
 export const PROMPT_TEXT_LIMIT = 14_000;
@@ -88,6 +91,7 @@ export function numberAppearsIn(pageNormalized: string, raw: string): boolean {
   const t = numberToken(raw);
   if (!t) return false;
   const latin = /^[a-z]$/i.test(t.unit);
+  // i18n-ignore：页面原文里的数量单位，按原样匹配
   const unit = t.unit ? `\\s?${escapeRe(t.unit)}${latin ? '(?![a-z])' : ''}` : '(?!\\s?(?:万|亿|千|[wkm](?![a-z])))';
   // 前后不能紧挨数字、小数点、逗号、日期 / 时间分隔符（- / :）或「空格 + 数字」（「1 234」「1,2」「2026-11-30」「12:30」里的数都不算）；
   // 后面不能是时间单位（「5天前」里的 5 不是 5 个赞）
@@ -199,6 +203,7 @@ function pagePromptBlock(page: PageCapture): string {
     .slice(0, PROMPT_LINK_LIMIT)
     .map(([t, h], i) => `${i + 1}. ${normalizeText(t).slice(0, 80)} | ${h}`)
     .join('\n');
+  // i18n-ignore：给模型的提示词（模型可见内容），界面语言不影响它
   return `页面地址：${page.url}\n页面标题：${normalizeText(page.title)}\n\n页面文字（原样）：\n<<<\n${text}\n>>>\n\n页面链接清单（文字 | 地址）：\n${links || '（无）'}`;
 }
 
@@ -207,7 +212,7 @@ export function worksPrompt(platformName: string, page: PageCapture): string {
   return [
     `你在帮一位创作者整理「他自己账号」在${platformName}后台页面上能看到的作品数据。`,
     '只依据下面的页面文字，不要编造、不要估算、不要换算单位。页面上没有的字段留空字符串。',
-    '输出 JSON：{"items":[{"title":"作品标题或描述开头（页面原文）","publishedAt":"发布时间原文","plays":"播放 / 观看量原文，如 1.2万","likes":"点赞原文","comments":"评论数原文","shares":"分享 / 转发原文","collects":"收藏原文","url":"作品链接，只能从链接清单里原样选，没有就空"}]}',
+    '输出 JSON：{"items":[{"title":"作品标题或描述开头（页面原文）","publishedAt":"发布时间原文","plays":"播放 / 观看量原文，如 1.2万","likes":"点赞原文","comments":"评论数原文","shares":"分享 / 转发原文","collects":"收藏原文","status":"页面上写着的作品状态原文（如 审核中 / 已发布 / 已下架 / 违规 / 仅自己可见），没有就空","url":"作品链接，只能从链接清单里原样选，没有就空"}]}',
     '最多 50 条，按页面顺序。只输出 JSON，不要解释。',
     '',
     pagePromptBlock(page),
@@ -267,24 +272,85 @@ export function captionPrompt(title: string, brief: string, platforms: Array<{ i
   ].join('\n');
 }
 
+// i18n-ignore：给模型的提示词
+export function profilePrompt(platformName: string, page: PageCapture): string {
+  return [
+    `下面是一位创作者在${platformName}「他自己账号」的后台首页 / 本人主页上能看到的文字。请找出账号资料。`,
+    '只依据页面文字，数字照抄原文（如 1.2万、3,456），不要换算、不要估算；页面上没有的留空字符串。',
+    '输出 JSON：{"nickname":"账号昵称原文","followers":"粉丝 / 关注者 / 订阅者数原文","following":"关注数原文","likesTotal":"获赞 / 总点赞原文","worksCount":"作品 / 帖子数原文"}',
+    '只输出 JSON，不要解释。',
+    '',
+    pagePromptBlock(page),
+  ].join('\n');
+}
+
+/** 资料数字：要在页面上「标签附近」出现过才收（防止把别的数字当粉丝数） */
+const PROFILE_LABELS: Record<ProfileMetricKey, RegExp> = {
+  followers: /粉丝|关注者|订阅者|订阅|followers?|subscribers?|fans/i,
+  following: /关注|following/i,
+  likesTotal: /获赞|赞|点赞|likes?/i,
+  worksCount: /作品|帖子|笔记|视频|posts?|videos?|notes?/i,
+};
+
+export function verifyProfile(platform: CreatorPlatformId, raw: any, page: PageCapture, now: number): AccountProfile {
+  const forms = pageForms(page);
+  const metrics: AccountProfile['metrics'] = {};
+  const rawOut: AccountProfile['raw'] = {};
+  const unverified: ProfileMetricKey[] = [];
+  for (const key of PROFILE_METRIC_KEYS) {
+    const v = tidyText(String(raw?.[key] ?? '')).slice(0, 30);
+    if (!v) continue;
+    // 在每个标签词前后 30 个字符里找这个数字（「粉丝 1.2万」「1.2万 粉丝」「Followers 3,456」都认）
+    let ok = false;
+    if (numberToken(v)) {
+      const text = forms.normalized;
+      const re = new RegExp(PROFILE_LABELS[key].source, 'gi');
+      let m: RegExpExecArray | null;
+      while (!ok && (m = re.exec(text))) {
+        const win = text.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30);
+        if (numberAppearsIn(win, v)) ok = true;
+        if (m[0].length === 0) re.lastIndex += 1;
+      }
+    }
+    if (ok) {
+      metrics[key] = parseCount(v);
+      rawOut[key] = v;
+    } else {
+      metrics[key] = null;
+      unverified.push(key);
+    }
+  }
+  const nick = tidyText(String(raw?.nickname || '')).slice(0, 60);
+  return {
+    platform,
+    ...(nick && appearsIn(forms.compact, nick) ? { nickname: nick } : {}),
+    metrics,
+    raw: rawOut,
+    unverified,
+    fetchedAt: now,
+    sourceUrl: String(page.url || ''),
+  };
+}
+
 /** 模型整理出的作品 → 核对后的作品；标题对不上原文的整条丢弃 */
 export function verifyWorks(
   def: Pick<CreatorPlatformDef, 'id'>,
   rawItems: unknown,
   page: PageCapture,
   now: number,
-): { items: CreatorWork[]; dropped: number } {
+): { items: CreatorWork[]; dropped: number; droppedKeys: string[] } {
   const forms = pageForms(page);
   const list = Array.isArray(rawItems) ? rawItems.slice(0, 50) : [];
   const items: CreatorWork[] = [];
   const seen = new Set<string>();
-  let dropped = 0;
+  // 丢弃的条目也按收下时同一个键去重：模型把同一条编出来的作品给两次只算一条（多屏合并时跨屏也按它去重）
+  const droppedKeys = new Set<string>();
   for (const r of list) {
     const row = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>;
     const title = tidyText(String(row.title || '')).slice(0, 200);
-    if (!title || !appearsIn(forms.compact, title)) { dropped += 1; continue; }
     const url = verifiedLink(forms.links, row.url);
     const id = stableId(def.id, url || compactText(title).slice(0, 40), normalizeText(String(row.publishedAt || '')));
+    if (!title || !appearsIn(forms.compact, title)) { droppedKeys.add(id); continue; }
     if (seen.has(id)) continue;
     seen.add(id);
     const metrics: CreatorWork['metrics'] = {};
@@ -303,11 +369,13 @@ export function verifyWorks(
       }
     }
     const publishedAt = tidyText(String(row.publishedAt || '')).slice(0, 40);
+    const status = tidyText(String(row.status || '')).slice(0, 30);
     items.push({
       id,
       platform: def.id,
       title,
       ...(publishedAt && appearsIn(forms.compact, publishedAt) ? { publishedAt } : {}),
+      ...(status && around && appearsIn(compactText(around), status) ? { status } : {}),
       ...(url ? { url } : {}),
       metrics,
       raw,
@@ -315,7 +383,7 @@ export function verifyWorks(
       fetchedAt: now,
     });
   }
-  return { items, dropped };
+  return { items, dropped: droppedKeys.size, droppedKeys: [...droppedKeys] };
 }
 
 function verifiedLink(links: Map<string, string>, raw: unknown): string {

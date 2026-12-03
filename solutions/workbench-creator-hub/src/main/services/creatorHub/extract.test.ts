@@ -118,7 +118,15 @@ describe('verifyWorks（模型输出逐项回原文核对）', () => {
   it('同一作品重复给两次只留一条；非数组输入不炸', () => {
     const dup = { title: '周末露营装备清单', url: 'https://www.douyin.com/video/111' };
     expect(verifyWorks({ id: 'douyin' }, [dup, dup], page(text, links), 1).items).toHaveLength(1);
-    expect(verifyWorks({ id: 'douyin' }, null, page(text), 1)).toEqual({ items: [], dropped: 0 });
+    expect(verifyWorks({ id: 'douyin' }, null, page(text), 1)).toEqual({ items: [], dropped: 0, droppedKeys: [] });
+  });
+
+  it('同一条对不上原文的作品给两次只算丢弃一条；丢弃键与收下时的 id 同一算法', () => {
+    const fake = { title: '模型编出来的作品', publishedAt: '2026-11-20', plays: '10万' };
+    const r = verifyWorks({ id: 'douyin' }, [fake, { ...fake }, { title: '另一条编的' }], page(text, links), 1);
+    expect(r.dropped).toBe(2);
+    expect(r.droppedKeys).toHaveLength(2);
+    expect(new Set(r.droppedKeys).size).toBe(2);
   });
 });
 
