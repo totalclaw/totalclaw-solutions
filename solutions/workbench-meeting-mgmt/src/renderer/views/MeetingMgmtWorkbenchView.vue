@@ -14,6 +14,24 @@
           :title="boot.wecomConnected ? $t('通讯录与消息卡片走企业微信') : boot.pushChannel === 'webhook' ? $t('通知发到企微群（群机器人）') : $t('没有配置企业微信：通知只进系统内消息中心')"
           data-test="mm-wecom"
         >{{ boot.wecomConnected ? $t('企微已连接') : boot.pushChannel === 'webhook' ? $t('群机器人已连接') : $t('未连接企微') }}</span>
+        <!-- 手机端：原来在首页底部的横条，收进这个按钮（点开是同一张卡：服务开关、地址、本人专属二维码） -->
+        <NoticeBell v-if="boot && me?.person" />
+        <div v-if="boot" ref="mobRoot" class="mm-mobbtn">
+          <button
+            type="button"
+            class="ss-btn sm"
+            :class="{ on: mobileOpen }"
+            :aria-expanded="mobileOpen"
+            :title="boot.mobile?.running ? $t('手机页服务运行中，点开扫码') : $t('手机页服务未开启')"
+            data-test="mm-mobile-toggle"
+            @click="mobileOpen = !mobileOpen"
+          >
+            <i class="ri-smartphone-line"></i>{{ $t('手机端') }}<i class="mm-mobbtn__dot" :class="{ on: boot.mobile?.running }" aria-hidden="true"></i>
+          </button>
+          <div v-if="mobileOpen" class="mm-mobbtn__panel" role="dialog" :aria-label="$t('手机端')" data-test="mm-mobile-panel">
+            <MobileAccessCard />
+          </div>
+        </div>
         <button v-if="boot && (me?.isAdmin || needPickMe)" type="button" class="ss-btn sm" data-test="mm-setup-open" @click="setupOpen = true"><i class="ri-settings-4-line"></i>{{ $t('配置引导') }}</button>
         <div ref="idRoot" class="mm-id">
           <button
@@ -130,6 +148,8 @@ import TasksTab from '../workbenches/meeting-mgmt/TasksTab.vue';
 import ProjectsTab from '../workbenches/meeting-mgmt/ProjectsTab.vue';
 import SettingsTab from '../workbenches/meeting-mgmt/SettingsTab.vue';
 import SetupWizard from '../workbenches/meeting-mgmt/SetupWizard.vue';
+import MobileAccessCard from '../workbenches/meeting-mgmt/MobileAccessCard.vue';
+import NoticeBell from '../workbenches/meeting-mgmt/NoticeBell.vue';
 import { avatarOf, errorMessage, goTab, mm, mmBoot, mmNav, mmSetupAutoShown, onMmEvent, openLink, parseOpenParam, refreshBoot, type MmTab } from '../workbenches/meeting-mgmt/shared';
 import {
   clearPeopleCache, groupPeopleByDept, loadPeople, operatorAdminId, rememberOperatorAdmin, type MmPeople,
@@ -219,7 +239,16 @@ async function switchTo(personId: string): Promise<void> {
     switching.value = false;
   }
 }
+// ── 手机端（右上角按钮弹出） ──────────────────────
+const mobRoot = ref<HTMLElement | null>(null);
+const mobileOpen = ref(false);
+function onDocKey(ev: KeyboardEvent): void {
+  if (ev.key === 'Escape' && mobileOpen.value) mobileOpen.value = false;
+}
+
 function onDocDown(ev: MouseEvent): void {
+  // 二维码放大层 Teleport 到 body，不在 mobRoot 里：点它不算点外面
+  if (mobileOpen.value && ev.target instanceof Element && !mobRoot.value?.contains(ev.target) && !ev.target.closest('.mm-mob-modal')) mobileOpen.value = false;
   if (!switcherOpen.value) return;
   const root = idRoot.value;
   if (root && ev.target instanceof Node && root.contains(ev.target)) return;
@@ -316,11 +345,13 @@ onMounted(() => {
     }
   });
   document.addEventListener('mousedown', onDocDown);
+  document.addEventListener('keydown', onDocKey);
 });
 onBeforeUnmount(() => {
   off?.();
   if (timer) clearTimeout(timer);
   document.removeEventListener('mousedown', onDocDown);
+  document.removeEventListener('keydown', onDocKey);
 });
 </script>
 
@@ -336,6 +367,12 @@ onBeforeUnmount(() => {
 .mm-wecom { font-size: var(--font-size-md); color: var(--color-text-secondary); white-space: nowrap; }
 .mm-wecom:not(.on) { color: var(--color-warning); }
 
+.mm-mobbtn { position: relative; }
+.mm-mobbtn > .ss-btn.on { border-color: var(--color-brand); color: var(--color-brand); }
+.mm-mobbtn__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--color-text-tertiary, var(--color-border)); margin-inline-start: 2px; }
+.mm-mobbtn__dot.on { background: var(--color-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-success) 18%, transparent); }
+.mm-mobbtn__panel { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 40; width: min(440px, calc(100vw - 48px)); max-height: min(640px, calc(100vh - 140px)); overflow-y: auto; border-radius: var(--radius-6); box-shadow: 0 12px 32px color-mix(in srgb, var(--color-text-primary) 16%, transparent); }
+.mm-mobbtn__panel :deep(.mm-mob) { margin: 0; }
 .mm-id { position: relative; }
 .mm-id__pill { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 14px; border-radius: var(--radius-pill); border: none; background: color-mix(in srgb, var(--color-brand) 12%, transparent); color: var(--color-brand); font: inherit; font-size: var(--font-size-md); font-weight: 700; white-space: nowrap; cursor: default; }
 .mm-id__pill.switchable { cursor: pointer; }

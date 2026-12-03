@@ -105,6 +105,48 @@ describe('会议智能管理外壳', () => {
     expect(w.find('[data-test="mm-no-org"]').exists()).toBe(false);
   });
 
+  it('手机端收进右上角按钮：首页不再有横条；圆点按服务状态；点开是同一张卡，Esc / 点外面关掉', async () => {
+    setup({
+      boot: () => boot('u1', '林晓', true, { mobile: { running: true, url: 'http://192.168.1.10:8280' } }),
+      'home.get': () => home('林晓', '林晓'),
+      'mobile.status': () => ({ running: true, url: 'http://192.168.1.10:8280' }),
+      'mobile.link': () => ({ url: 'http://192.168.1.10:8280/m?t=abc' }),
+    });
+    const w = mountShell();
+    await flushPromises();
+    // 首页（默认页签）里不再放手机端横条
+    expect(w.find('[data-test="mm-home"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-home"] [data-test="mm-mobile"]').exists()).toBe(false);
+    const btn = w.find('[data-test="mm-mobile-toggle"]');
+    expect(btn.exists()).toBe(true);
+    expect(btn.find('.mm-mobbtn__dot').classes()).toContain('on');
+    expect(w.find('[data-test="mm-mobile-panel"]').exists()).toBe(false);
+    await btn.trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-mobile-panel"] [data-test="mm-mobile"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-mobile-url"]').text()).toBe('http://192.168.1.10:8280');
+    expect(w.find('[data-test="mm-mobile-stop"]').exists()).toBe(true); // 管理员能在这里停服务
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await flushPromises();
+    expect(w.find('[data-test="mm-mobile-panel"]').exists()).toBe(false);
+    // 再打开，点面板里面不关、点外面关
+    await btn.trigger('click');
+    await flushPromises();
+    w.find('[data-test="mm-mobile-panel"]').element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    await flushPromises();
+    expect(w.find('[data-test="mm-mobile-panel"]').exists()).toBe(true);
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    await flushPromises();
+    expect(w.find('[data-test="mm-mobile-panel"]').exists()).toBe(false);
+  });
+
+  it('手机端服务没开：圆点灰', async () => {
+    setup({ boot: () => boot('u1', '林晓', true), 'home.get': () => home('林晓', '林晓') });
+    const w = mountShell();
+    await flushPromises();
+    expect(w.find('[data-test="mm-mobile-toggle"] .mm-mobbtn__dot').classes()).not.toContain('on');
+  });
+
   it('通讯录换了、当前身份不在里面：一进来就弹配置引导，第一屏是「你是哪一位」，选完就能用', async () => {
     let picked = '';
     const calls = setup({

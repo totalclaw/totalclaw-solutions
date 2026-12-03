@@ -658,7 +658,30 @@ export interface MmHomeView {
   projects: Array<{ id: string; name: string; status: MmProjectStatus; done: number; total: number; overdue: number; ownerName: string }>;
   recentMeetings: Array<{ id: string; title: string; projectName: string; status: MmMeetingStatus; time: number }>;
   notices: MmNotice[];
+  /** 首页「按项目」：每个和我有关、没归档的项目一张卡，里面是这个项目的任务和会议 */
+  projectBoards: MmHomeProjectBoard[];
 }
+
+/** 首页项目卡（任务、会议按项目归拢） */
+export interface MmHomeProjectBoard {
+  id: string;
+  name: string;
+  status: MmProjectStatus;
+  ownerName: string;
+  /** 全项目任务（不含已取消）完成数 / 总数 / 逾期数 */
+  done: number;
+  total: number;
+  overdue: number;
+  /** 没结束、我看得到的任务：逾期 → 我的 → 截止早的在前，最多 MM_HOME_BOARD_TASKS 条 */
+  tasks: Array<{ id: string; title: string; due: string; percent: number; status: MmTaskStatus; overdue: boolean; overdueDays: number; mine: boolean; assigneeName: string }>;
+  /** 没结束、我看得到的任务总数（tasks 只是前几条） */
+  openTasks: number;
+  /** 我看得到的会议，最近的在前，最多 MM_HOME_BOARD_MEETINGS 条 */
+  meetings: Array<{ id: string; title: string; status: MmMeetingStatus; time: number }>;
+  meetingTotal: number;
+}
+export const MM_HOME_BOARD_TASKS = 4;
+export const MM_HOME_BOARD_MEETINGS = 3;
 
 /** 本机语音模型后台下载状态（由主进程持久维护，切换页面不重置） */
 export interface MmModelDownloadState {

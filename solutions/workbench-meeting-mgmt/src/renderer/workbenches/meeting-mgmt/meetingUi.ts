@@ -7,7 +7,7 @@ import type {
   MmFileKind, MmHomeView, MmMeeting, MmMeetingStatus, MmProcessStage, MmProjectStatus, MmSegment, MmSpeakerSlot, MmTaskView, MmTodo,
 } from '../../../shared/meetingMgmt/types';
 import { i18n, t as i18nT } from '../../i18n';
-import { mm } from './shared';
+import { mm, TODO_TYPE_LABEL } from './shared';
 
 // ── 视图模型（docs 3.2 meeting.list / meeting.get 的返回；契约里没有具名类型，先在这里写）──
 
@@ -249,6 +249,47 @@ export function groupTodos(todos: MmTodo[], filter: TodoFilter): TodoGroups {
   const shown = filter === 'all' ? list : list.filter((t) => t.group === filter);
   const by = (u: MmTodo['urgency']) => shown.filter((t) => t.urgency === u).sort((a, b) => (a.at || 0) - (b.at || 0));
   return { counts, urgent: by('urgent'), today: by('today'), week: by('week') };
+}
+
+/** 首页「待我处理」按类型拆开后的一组 */
+export interface TodoTypeGroup {
+  /** 待办类型；逾期的「更新进度」单独成「任务逾期」一组（key = overdue_task） */
+  key: MmTodo['type'] | 'overdue_task';
+  title: string;
+  /** 组里有紧急的（标红、排在前面） */
+  urgent: boolean;
+  items: MmTodo[];
+}
+
+/** 类型的先后：按一场会议往后走的流程排（会议 → 方案 → 任务 → 项目），紧急的组再整体提前 */
+const TYPE_ORDER: Array<TodoTypeGroup['key']> = [
+  'retry_process', 'assign_speaker', 'resolve_dispute', 'proxy_confirm', 'confirm_speech', 'review_minutes', 'decide_tasks', 'assign_owner',
+  'confirm_plan', 'review_objection', 'arbitrate', 'dept_reply', 'accept_task', 'overdue_task', 'update_progress', 'review_report',
+];
+const URGENCY_RANK: Record<MmTodo['urgency'], number> = { urgent: 0, today: 1, week: 2 };
+
+/**
+ * 首页「待我处理」按类型拆开：每种类型一组（只出有待办的类型），组内紧急 → 今天 → 本周、同级等得久的在前；
+ * 有紧急待办的组排最前，其余按流程先后。筛选（全部 / 会议 / 任务 / 项目）先过滤再分组，计数和 groupTodos 一致。
+ */
+export function groupTodosByType(todos: MmTodo[], filter: TodoFilter): { counts: Record<TodoFilter, number>; groups: TodoTypeGroup[] } {
+  const { counts } = groupTodos(todos, filter);
+  const list = (Array.isArray(todos) ? todos : []).filter((t) => filter === 'all' || t.group === filter);
+  const byKey = new Map<TodoTypeGroup['key'], MmTodo[]>();
+  for (const t of list) {
+    const key: TodoTypeGroup['key'] = t.type === 'update_progress' && t.urgency === 'urgent' ? 'overdue_task' : t.type;
+    if (!byKey.has(key)) byKey.set(key, []);
+    byKey.get(key)!.push(t);
+  }
+  const order = (k: TodoTypeGroup['key']) => { const i = TYPE_ORDER.indexOf(k); return i < 0 ? TYPE_ORDER.length : i; };
+  const groups: TodoTypeGroup[] = [...byKey.entries()].map(([key, items]) => ({
+    key,
+    title: key === 'overdue_task' ? i18nT('任务逾期') : TODO_TYPE_LABEL[key] || key,
+    urgent: items.some((t) => t.urgency === 'urgent'),
+    items: [...items].sort((a, b) => URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency] || (a.at || 0) - (b.at || 0)),
+  }));
+  groups.sort((a, b) => Number(b.urgent) - Number(a.urgent) || order(a.key) - order(b.key));
+  return { counts, groups };
 }
 
 /** 首页身份胶囊：我负责的项目 → 项目负责人；否则按手上的待办推断 */

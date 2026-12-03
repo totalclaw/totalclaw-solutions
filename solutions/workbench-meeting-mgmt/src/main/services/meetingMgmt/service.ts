@@ -17,9 +17,9 @@ import { t as i18nT } from '@totalclaw/i18n';
 import type {
   MmEvent, MmLink, MmMe, MmMeeting, MmMeetingFile, MmMeetingSource, MmModelDownloadState, MmNotice, MmOrg, MmOrgSyncResult, MmPerson,
   MmPlan, MmProcessStage, MmProject, MmProjectStatus, MmReport, MmSettings, MmTask, MmTaskStatus, MmTaskView, MmVoiceprint,
-  MmDept, MmFileKind, MmHomeView, MmMeetingCard, MmMeetingDetail, MmPeople,
+  MmDept, MmFileKind, MmHomeProjectBoard, MmHomeView, MmMeetingCard, MmMeetingDetail, MmPeople,
 } from '../../../shared/meetingMgmt/types';
-import { MM_VOICEPRINT_MAX_EXTRA, type MmVoiceprintQuality, type MmVoiceprintSample } from '../../../shared/meetingMgmt/types';
+import { MM_HOME_BOARD_MEETINGS, MM_HOME_BOARD_TASKS, MM_VOICEPRINT_MAX_EXTRA, type MmVoiceprintQuality, type MmVoiceprintSample } from '../../../shared/meetingMgmt/types';
 import { MeetingMgmtStore, newId, type MmStoredState } from './store';
 import * as R from './rules';
 import * as T from './todos';
@@ -777,6 +777,46 @@ export class MeetingMgmtService {
     };
   }
 
+  /**
+   * 首页「按项目」：和我有关（是成员 / 负责人 / 创建人，或手上有这个项目的任务、参加过它的会议）且没归档的项目，
+   * 每个一张卡：项目进度 + 没结束的任务（逾期 → 我的 → 截止早的在前）+ 最近的会议。
+   * 排序：进行中在前（结项中在后）→ 有逾期的在前 → 最近有会议的在前。
+   */
+  private projectBoards(pid: string, now: number): MmHomeProjectBoard[] {
+    const s = this.s();
+    const out: Array<MmHomeProjectBoard & { _last: number }> = [];
+    for (const p of s.projects) {
+      if (p.status === 'archived') continue;
+      const pTasks = s.tasks.filter((t) => t.projectId === p.id);
+      const pMeetings = s.meetings.filter((m) => m.projectId === p.id);
+      const related = this.inProject(pid, p)
+        || pTasks.some((t) => t.assigneeId === pid || R.taskOwners(t).includes(pid))
+        || pMeetings.some((m) => m.hostId === pid || m.attendeeIds.includes(pid));
+      if (!related) continue;
+      const card = this.projectCard(p, now);
+      const open = pTasks.filter((t) => !R.isTaskClosed(t) && this.canSeeTask(pid, t, p));
+      const mine = (t: MmTask) => t.assigneeId === pid || R.taskOwners(t).includes(pid);
+      const rank = (t: MmTask) => (R.isTaskOverdue(t, now) ? 0 : mine(t) ? 1 : 2);
+      open.sort((a, b) => rank(a) - rank(b) || a.due.localeCompare(b.due));
+      const meetings = pMeetings.filter((m) => this.canSeeMeeting(pid, m, p)).sort((a, b) => b.time - a.time);
+      out.push({
+        id: p.id, name: p.name, status: p.status, ownerName: card.ownerName, done: card.done, total: card.total, overdue: card.overdue,
+        tasks: open.slice(0, MM_HOME_BOARD_TASKS).map((t) => {
+          const v = this.taskView(t, now);
+          return { id: t.id, title: t.title, due: t.due, percent: t.percent, status: t.status, overdue: v.overdue, overdueDays: v.overdueDays, mine: mine(t), assigneeName: v.assigneeName };
+        }),
+        openTasks: open.length,
+        meetings: meetings.slice(0, MM_HOME_BOARD_MEETINGS).map((m) => ({ id: m.id, title: m.title, status: m.status, time: m.time })),
+        meetingTotal: meetings.length,
+        _last: meetings[0]?.time || p.createdAt || 0,
+      });
+    }
+    const stRank = (x: MmProjectStatus) => (x === 'active' ? 0 : 1);
+    return out
+      .sort((a, b) => stRank(a.status) - stRank(b.status) || (b.overdue ? 1 : 0) - (a.overdue ? 1 : 0) || b._last - a._last)
+      .map(({ _last, ...b }) => b);
+  }
+
   private meetingCard(m: MmMeeting, needsMe: Set<string>, actorId: string): MmMeetingCard {
     const s = this.s();
     const project = s.projects.find((p) => p.id === m.projectId);
@@ -847,6 +887,8 @@ export class MeetingMgmtService {
         /** 发送失败的企微卡片条数（只给管理员看） */
         pushFailed: this.isAdmin(c.actorId || '') ? s.notices.filter((n) => n.wecom?.error).length : 0,
         badges: T.todoBadges(todos),
+        /** 我的未读通知数（右上角「通知」按钮的红点） */
+        unread: s.notices.filter((n) => n.to === c.actorId && !n.read).length,
         demoLoaded: s.demoLoaded,
         /** 管理员还没走过配置引导：界面自动弹引导 */
         setupPending: this.isAdmin(c.actorId || '') && !s.setupDoneAt,
@@ -959,6 +1001,7 @@ export class MeetingMgmtService {
         recentMeetings: [...visibleMeetings].sort((a, b) => b.time - a.time).slice(0, 6)
           .map((m) => ({ id: m.id, title: m.title, projectName: s.projects.find((p) => p.id === m.projectId)?.name || '', status: m.status, time: m.time })),
         notices: [...mine].sort((a, b) => b.at - a.at).slice(0, 10),
+        projectBoards: this.projectBoards(me.id, c.now),
       };
     },
 

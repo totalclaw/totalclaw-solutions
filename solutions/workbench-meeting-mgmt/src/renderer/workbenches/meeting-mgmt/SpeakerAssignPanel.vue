@@ -22,6 +22,16 @@
         <button type="button" class="ss-btn sm" :disabled="!!clipBusy[s.label]" :data-test="`mm-speaker-clip-${s.label}`" @click="listen(s.label)">
           <i :class="clipBusy[s.label] ? 'ri-loader-4-line spin' : 'ri-play-circle-line'"></i>{{ $t('试听') }}
         </button>
+        <button
+          type="button"
+          class="ss-btn sm"
+          :disabled="!hasAudio || !!exporting || !s.count"
+          :title="hasAudio ? $t('导出这位发言人的全部 {n} 段录音（按时间顺序合成一个文件）', { n: s.count }) : $t('这场会议是文字记录导入的，没有录音可以导出')"
+          :data-test="`mm-speaker-export-${s.label}`"
+          @click="exportSpeaker(s.label)"
+        >
+          <i :class="exporting === s.label ? 'ri-loader-4-line spin' : 'ri-scissors-cut-line'"></i>{{ $t('导出') }}
+        </button>
         <template v-if="isResolved(s) && editing !== s.label">
           <span v-if="s.kind === 'external'" class="ss-chip brand" :data-test="`mm-speaker-ext-${s.label}`">{{ $t('外部人员 · {name}', { name: s.externalName || s.label }) }}</span>
           <span v-else-if="s.kind === 'ignored'" class="ss-chip muted" :data-test="`mm-speaker-ign-${s.label}`">{{ $t('无效 / 杂音') }}</span>
@@ -67,6 +77,7 @@
         <span v-else class="ss-chip warn">{{ $t('未识别') }}</span>
       </div>
     </article>
+    <p v-if="exported" class="ss-note ok" data-test="mm-speaker-export-result"><i class="ri-checkbox-circle-line"></i><span>{{ $t('已导出 {name}（{n} 段，时长 {t}）', { name: exported.name, n: exported.segments, t: fmtClock(exported.durationSec) }) }}</span><small v-if="exported.note" class="ss-muted">{{ exported.note }}</small></p>
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
     <small class="ss-muted">{{ correcting ? $t('改给别人后，新的发言人要重新确认，其他人的确认保留；外部人员和杂音不用确认，也不会拿来学声纹。') : $t('只和本场参会人比对声纹；没来得及加进参会人的人也能直接选。客户、嘉宾等外部人员填个称呼即可；杂音、空调声标「无效」。全部指认完自动进入发言确认，系统通知每位员工发言人核对本人发言。') }}</small>
     </template>
@@ -81,6 +92,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import type { MmSpeakerSlot } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
+import { useNotificationStore } from '../../stores/notification';
 import { errorMessage, fmtClock, mm } from './shared';
 import { loadPeople, type MmMeetingDetail, type MmPeople } from './meetingUi';
 import PersonSearchSelect from './PersonSearchSelect.vue';
@@ -103,6 +115,10 @@ const modes = reactive<Record<string, Mode>>({});
 const extNames = reactive<Record<string, string>>({});
 const clipBusy = reactive<Record<string, boolean>>({});
 const busy = ref('');
+/** 正在导出哪位发言人的录音（label） */
+const exporting = ref('');
+const exported = ref<{ name: string; segments: number; durationSec: number; note?: string } | null>(null);
+const notif = useNotificationStore();
 const editing = ref('');
 const error = ref('');
 let unmounted = false;
@@ -128,6 +144,8 @@ function segSig(label: string): string {
 watch(() => m.value.speakers.map((s) => `${s.label}:${segSig(s.label)}`).join('|'), () => {
   for (const label of Object.keys(clips)) if (clipSig[label] !== segSig(label)) { delete clips[label]; delete clipSig[label]; }
 });
+/** 有录音文件才能导出（文字记录导入的会议没有） */
+const hasAudio = computed(() => m.value.files.some((f) => (f.kind === 'audio' || f.kind === 'video') && !!f.path));
 const hostName = computed(() => props.detail.names[m.value.hostId]?.name || '');
 const nameOf = (id: string) => props.detail.names[id]?.name || id;
 
@@ -194,6 +212,28 @@ async function listen(label: string): Promise<void> {
     delete clipBusy[label];
   }
 }
+/**
+ * 导出这位发言人的全部片段：和「转写原文 → 选择发言导出」同一条主进程通道（meeting.exportClips），
+ * 从原始录音按时间轴截取、按时间顺序合成一个文件，先弹保存框。方便把认不出的人发给同事听。
+ */
+async function exportSpeaker(label: string): Promise<void> {
+  if (!hasAudio.value || exporting.value) return;
+  const segmentIds = m.value.segments.filter((x) => x.speakerLabel === label).sort((a, b) => a.start - b.start).map((x) => x.id);
+  if (!segmentIds.length) return;
+  exporting.value = label;
+  error.value = '';
+  try {
+    const r = await mm<{ name: string; segments: number; durationSec: number; note?: string } | null>('meeting.exportClips', { id: m.value.id, segmentIds, withText: false });
+    if (!r) return; // 保存框取消
+    exported.value = r;
+    notif.success(i18nT('已导出：{name}', { name: r.name }));
+  } catch (e) {
+    error.value = errorMessage(e);
+  } finally {
+    exporting.value = '';
+  }
+}
+
 async function mark(label: string, kind: 'external' | 'ignored'): Promise<void> {
   const name = (extNames[label] || '').trim();
   if (kind === 'external' && !name) return;

@@ -64,6 +64,8 @@ export interface MmBoot {
   /** 发送失败的企微卡片条数（只有管理员拿到非 0） */
   pushFailed?: number;
   badges: { home: number; meetings: number; tasks: number };
+  /** 我的未读通知数（右上角「通知」按钮） */
+  unread?: number;
 }
 
 export const mmBoot = ref<MmBoot | null>(null);

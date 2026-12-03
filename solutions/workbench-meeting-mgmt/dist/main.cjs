@@ -210,6 +210,8 @@ var MM_DEFAULT_SETTINGS = {
 };
 var MM_ENROLL_CONFLICT_SIM = 0.85;
 var MM_VOICEPRINT_MAX_EXTRA = 5;
+var MM_HOME_BOARD_TASKS = 4;
+var MM_HOME_BOARD_MEETINGS = 3;
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/store.ts
 var import_node_fs = require("node:fs");
@@ -11065,7 +11067,7 @@ var MM_MOBILE_TEXT = {
     title: (0, import_brand.brandText)("\u6CF0\u9014\u4F1A\u8BAE\u667A\u80FD\u7BA1\u7406"),
     opening: "\u6B63\u5728\u6253\u5F00\u2026",
     need: "\u8FD9\u662F\u53D1\u5728\u7FA4\u91CC\u7684\u94FE\u63A5\uFF0C\u9700\u8981\u5148\u8BA4\u51FA\u4F60\u662F\u8C01\u3002",
-    how: "\u8BF7\u5148\u6253\u5F00\u4E00\u6B21\u4F60\u7684\u4E2A\u4EBA\u4E13\u5C5E\u94FE\u63A5\uFF08\u7535\u8111\u7AEF\u9996\u9875\u300C\u624B\u673A\u7AEF\u300D\u626B\u7801\uFF0C\u6216\u627E\u7BA1\u7406\u5458\u8981\uFF09\uFF0C\u4E4B\u540E\u7FA4\u91CC\u7684\u94FE\u63A5\u70B9\u5F00\u5C31\u80FD\u76F4\u63A5\u8FDB\u5165\u3002"
+    how: "\u8BF7\u5148\u6253\u5F00\u4E00\u6B21\u4F60\u7684\u4E2A\u4EBA\u4E13\u5C5E\u94FE\u63A5\uFF08\u7535\u8111\u7AEF\u53F3\u4E0A\u89D2\u300C\u624B\u673A\u7AEF\u300D\u626B\u7801\uFF0C\u6216\u627E\u7BA1\u7406\u5458\u8981\uFF09\uFF0C\u4E4B\u540E\u7FA4\u91CC\u7684\u94FE\u63A5\u70B9\u5F00\u5C31\u80FD\u76F4\u63A5\u8FDB\u5165\u3002"
   },
   nav: { home: "\u9996\u9875", meetings: "\u4F1A\u8BAE", tasks: "\u4EFB\u52A1", projects: "\u9879\u76EE", me: "\u6211\u7684" },
   time: {
@@ -15590,6 +15592,47 @@ var MeetingMgmtService = class {
       meetingCount: this.s().meetings.filter((m) => m.projectId === p.id).length
     };
   }
+  /**
+   * 首页「按项目」：和我有关（是成员 / 负责人 / 创建人，或手上有这个项目的任务、参加过它的会议）且没归档的项目，
+   * 每个一张卡：项目进度 + 没结束的任务（逾期 → 我的 → 截止早的在前）+ 最近的会议。
+   * 排序：进行中在前（结项中在后）→ 有逾期的在前 → 最近有会议的在前。
+   */
+  projectBoards(pid, now) {
+    const s = this.s();
+    const out = [];
+    for (const p of s.projects) {
+      if (p.status === "archived") continue;
+      const pTasks = s.tasks.filter((t) => t.projectId === p.id);
+      const pMeetings = s.meetings.filter((m) => m.projectId === p.id);
+      const related = this.inProject(pid, p) || pTasks.some((t) => t.assigneeId === pid || taskOwners(t).includes(pid)) || pMeetings.some((m) => m.hostId === pid || m.attendeeIds.includes(pid));
+      if (!related) continue;
+      const card = this.projectCard(p, now);
+      const open = pTasks.filter((t) => !isTaskClosed(t) && this.canSeeTask(pid, t, p));
+      const mine = (t) => t.assigneeId === pid || taskOwners(t).includes(pid);
+      const rank = (t) => isTaskOverdue(t, now) ? 0 : mine(t) ? 1 : 2;
+      open.sort((a, b) => rank(a) - rank(b) || a.due.localeCompare(b.due));
+      const meetings = pMeetings.filter((m) => this.canSeeMeeting(pid, m, p)).sort((a, b) => b.time - a.time);
+      out.push({
+        id: p.id,
+        name: p.name,
+        status: p.status,
+        ownerName: card.ownerName,
+        done: card.done,
+        total: card.total,
+        overdue: card.overdue,
+        tasks: open.slice(0, MM_HOME_BOARD_TASKS).map((t) => {
+          const v = this.taskView(t, now);
+          return { id: t.id, title: t.title, due: t.due, percent: t.percent, status: t.status, overdue: v.overdue, overdueDays: v.overdueDays, mine: mine(t), assigneeName: v.assigneeName };
+        }),
+        openTasks: open.length,
+        meetings: meetings.slice(0, MM_HOME_BOARD_MEETINGS).map((m) => ({ id: m.id, title: m.title, status: m.status, time: m.time })),
+        meetingTotal: meetings.length,
+        _last: meetings[0]?.time || p.createdAt || 0
+      });
+    }
+    const stRank = (x) => x === "active" ? 0 : 1;
+    return out.sort((a, b) => stRank(a.status) - stRank(b.status) || (b.overdue ? 1 : 0) - (a.overdue ? 1 : 0) || b._last - a._last).map(({ _last, ...b }) => b);
+  }
   meetingCard(m, needsMe, actorId) {
     const s = this.s();
     const project = s.projects.find((p) => p.id === m.projectId);
@@ -15659,6 +15702,8 @@ var MeetingMgmtService = class {
         /** 发送失败的企微卡片条数（只给管理员看） */
         pushFailed: this.isAdmin(c.actorId || "") ? s.notices.filter((n) => n.wecom?.error).length : 0,
         badges: todoBadges(todos),
+        /** 我的未读通知数（右上角「通知」按钮的红点） */
+        unread: s.notices.filter((n) => n.to === c.actorId && !n.read).length,
         demoLoaded: s.demoLoaded,
         /** 管理员还没走过配置引导：界面自动弹引导 */
         setupPending: this.isAdmin(c.actorId || "") && !s.setupDoneAt
@@ -15785,7 +15830,8 @@ var MeetingMgmtService = class {
           return { id: x.id, name: x.name, status: x.status, done: x.done, total: x.total, overdue: x.overdue, ownerName: x.ownerName };
         }),
         recentMeetings: [...visibleMeetings].sort((a, b) => b.time - a.time).slice(0, 6).map((m) => ({ id: m.id, title: m.title, projectName: s.projects.find((p) => p.id === m.projectId)?.name || "", status: m.status, time: m.time })),
-        notices: [...mine].sort((a, b) => b.at - a.at).slice(0, 10)
+        notices: [...mine].sort((a, b) => b.at - a.at).slice(0, 10),
+        projectBoards: this.projectBoards(me.id, c.now)
       };
     },
     // ── 通知 ──
@@ -18507,7 +18553,7 @@ var hostApi = 2;
 var registerFunction = "registerMeetingMgmtHandlers";
 var cleanup;
 function activate(ctx) {
-  cleanup = registerMeetingMgmtHandlers(ctx.host.deps);
+  cleanup = registerMeetingMgmtHandlers(ctx.host.deps, ctx);
 }
 async function deactivate() {
   const c = cleanup;

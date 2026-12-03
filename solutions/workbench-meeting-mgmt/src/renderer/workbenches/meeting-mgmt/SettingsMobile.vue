@@ -67,7 +67,7 @@
 </template>
 
 <script setup lang="ts">
-/** 手机端设置：服务状态（开关和本人二维码在首页 MobileAccessCard）、每人专属链接（mobile.link）与可选二维码、重置 */
+/** 手机端设置：服务状态（开关和本人二维码在右上角「手机端」按钮里的 MobileAccessCard）、每人专属链接（mobile.link）与可选二维码、重置 */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import QRCode from 'qrcode';
 import type { MmDept, MmPerson } from '../../../shared/meetingMgmt/types';

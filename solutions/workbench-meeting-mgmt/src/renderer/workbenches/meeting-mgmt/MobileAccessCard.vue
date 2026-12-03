@@ -24,7 +24,7 @@
             <span class="mm-mob__pill">
               <small>{{ $t('局域网地址') }}</small>
               <b v-if="status.running && status.url" class="mono" data-test="mm-mobile-url">{{ status.url }}</b>
-              <b v-else class="muted">{{ isAdmin ? $t('服务未开启') : $t('服务未开启，请管理员在首页开启') }}</b>
+              <b v-else class="muted">{{ isAdmin ? $t('服务未开启') : $t('服务未开启，请管理员点右上角「手机端」开启') }}</b>
             </span>
 
             <span v-if="status.publicBase && !(status.running && status.lanOnly)" class="mm-mob__pill info" data-test="mm-mobile-public">
@@ -77,7 +77,7 @@
       <div class="mm-mob__addr">
         <small>{{ $t('局域网地址') }}</small>
         <b v-if="status.running && status.url" class="mono" data-test="mm-mobile-url">{{ status.url }}</b>
-        <b v-else class="muted">{{ isAdmin ? $t('服务未开启') : $t('服务未开启，请管理员在首页开启') }}</b>
+        <b v-else class="muted">{{ isAdmin ? $t('服务未开启') : $t('服务未开启，请管理员点右上角「手机端」开启') }}</b>
       </div>
 
       <div v-if="status.running" class="mm-mob__qr">
@@ -122,7 +122,7 @@
 <script setup lang="ts">
 /**
  * 会议智能管理 · 首页的「手机端」卡片：手机页服务开关（管理员）、局域网地址、本人专属链接二维码。
- * 支持 compact 横条模式（首页底部，不抢主工作区高度）与默认竖卡模式（配置引导）。
+ * 支持 compact 横条模式与默认竖卡模式（右上角「手机端」弹出、配置引导）。
  * 每人专属链接的列表（给别人发链接、重置）还在 设置 → 手机端。
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
