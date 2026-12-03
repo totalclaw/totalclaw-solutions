@@ -1,7 +1,7 @@
 <template>
   <section class="ch-page" data-test="ch-accounts">
     <Teleport defer to="#ch-page-actions">
-      <button type="button" class="ch-btn sm" :disabled="!!batchRun" data-test="ch-check-all" @click="batchCheck(visible.map((p) => p.id), true)">
+      <button type="button" class="ch-btn sm" :disabled="!!batchRun" data-test="ch-check-all" @click="batchCheck(visible.map((a) => a.id), true)">
         <i :class="batchRun ? 'ri-loader-4-line spin' : 'ri-shield-check-line'"></i>{{ $t('逐个检测并刷新资料') }}
       </button>
       <button v-if="invalidList.length" type="button" class="ch-btn sm pri" data-test="ch-relogin" @click="startRelogin"><i class="ri-login-circle-line"></i>{{ $t('逐个补登（{n}）', { n: invalidList.length }) }}</button>
@@ -9,7 +9,10 @@
 
     <p class="ch-note">
       <i class="ri-shield-user-line"></i>
-      <span>{{ $t('登录由你本人在浏览器里完成（扫码 / 密码 / 验证码），工作台不保存账号密码。内置浏览器按 TotalClaw 账号保存登录状态，同一平台同时只能登录一个账号；YouTube 因 Google 限制在外部 Chrome 里登录。') }}</span>
+      <span>{{ $t('登录由你本人在浏览器里完成（扫码 / 密码 / 验证码），工作台不保存账号密码。每个平台的第一个账号用 TotalClaw 账号的默认浏览器分区；同一平台再加的账号各用一个独立浏览器档案（Cookie 与登录互相隔离，只是普通的会话隔离，不改指纹、不换代理）。YouTube 因 Google 限制在外部 Chrome 里登录，只支持一个账号。') }}</span>
+    </p>
+    <p v-if="multiChecked && !multiOk" class="ch-note warn" data-test="ch-multi-unsupported">
+      <i class="ri-information-line"></i><span>{{ multiAccountNote() }}</span>
     </p>
 
     <nav class="ch-tabs" role="tablist">
@@ -20,11 +23,11 @@
     <div v-if="relogin" class="ch-card ch-relogin" data-test="ch-relogin-wizard">
       <h3><i class="ri-login-circle-line"></i>{{ $t('逐个补登失效账号') }}<small>{{ $t('第 {a} / {b} 个', { a: relogin.index + 1, b: relogin.list.length }) }}</small></h3>
       <div class="ch-steps-inline">
-        <em v-for="(id, i) in relogin.list" :key="id" :class="relogin.done.includes(id) ? 'done' : i === relogin.index ? 'running' : ''">{{ platformName(id) }}</em>
+        <em v-for="(id, i) in relogin.list" :key="id" :class="relogin.done.includes(id) ? 'done' : i === relogin.index ? 'running' : ''">{{ nameOf(id) }}</em>
       </div>
-      <p class="ch-muted">{{ $t('已在浏览器打开 {p0} 的登录页：请你本人扫码或输入验证码完成登录，然后点「检测并下一个」。', { p0: platformName(relogin.list[relogin.index]) }) }}</p>
+      <p class="ch-muted">{{ $t('已在浏览器打开 {p0} 的登录页：请你本人扫码或输入验证码完成登录，然后点「检测并下一个」。', { p0: nameOf(relogin.list[relogin.index]) }) }}</p>
       <div class="ch-row">
-        <button type="button" class="ch-btn sm" @click="openLogin(def(relogin.list[relogin.index]))"><i class="ri-external-link-line"></i>{{ $t('重新打开登录页') }}</button>
+        <button type="button" class="ch-btn sm" @click="openLogin(accOf(relogin.list[relogin.index]))"><i class="ri-external-link-line"></i>{{ $t('重新打开登录页') }}</button>
         <button type="button" class="ch-btn sm pri" :disabled="busy === relogin.list[relogin.index]" @click="reloginNext(true)"><i class="ri-shield-check-line"></i>{{ $t('检测并下一个') }}</button>
         <button type="button" class="ch-btn sm ghost" @click="reloginNext(false)">{{ $t('跳过这个') }}</button>
         <button type="button" class="ch-btn sm ghost" @click="relogin = null">{{ $t('结束') }}</button>
@@ -55,6 +58,19 @@
         </div>
       </div>
 
+      <!-- A10 添加同平台的另一个账号 -->
+      <div class="ch-row ch-addbar" data-test="ch-add-account">
+        <i class="ri-user-add-line"></i>
+        <span>{{ $t('同一平台再登录一个账号：') }}</span>
+        <select v-model="addPlatform" class="ch-in narrow" :aria-label="$t('平台')" data-test="ch-add-platform">
+          <option v-for="p in addablePlatforms" :key="p.id" :value="p.id">{{ platformName(p.id) }}</option>
+        </select>
+        <button type="button" class="ch-btn sm pri" :disabled="!addPlatform || !!busy || !multiOk" data-test="ch-add-account-btn" :title="multiOk ? '' : multiAccountNote()" @click="addAccount(addPlatform)">
+          <i class="ri-add-line"></i>{{ $t('添加账号') }}
+        </button>
+        <small class="ch-muted">{{ $t('新账号用自己的独立浏览器档案，登录后和这个平台的其它账号互不影响。') }}</small>
+      </div>
+
       <!-- A15 批量操作 -->
       <div v-if="selected.length" class="ch-batchbar" data-test="ch-batchbar">
         <strong>{{ $t('已选 {n} 个', { n: selected.length }) }}</strong>
@@ -69,7 +85,7 @@
         <button type="button" class="ch-btn sm" :disabled="!batchTags.trim()" @click="applyBatch({ removeTags: batchTags })">{{ $t('去标签') }}</button>
         <button type="button" class="ch-btn sm" @click="applyBatch({ pinned: true })"><i class="ri-pushpin-line"></i>{{ $t('置顶') }}</button>
         <button type="button" class="ch-btn sm" :disabled="!!batchRun" @click="batchCheck(selected, true)"><i class="ri-shield-check-line"></i>{{ $t('检测并刷新资料') }}</button>
-        <button type="button" class="ch-btn sm danger" @click="retireMany(selected)"><i class="ri-delete-bin-line"></i>{{ $t('删除账号记录') }}</button>
+        <button type="button" class="ch-btn sm danger" @click="removeMany(selected)"><i class="ri-delete-bin-line"></i>{{ $t('删除账号记录') }}</button>
         <button type="button" class="ch-btn sm ghost" @click="selected = []">{{ $t('取消选择') }}</button>
       </div>
 
@@ -80,56 +96,63 @@
           <h4 class="ch-ghead"><span class="ch-gdot" :style="{ background: g.color }"></span>{{ g.name }}<small v-if="g.purpose">{{ g.purpose }}</small><small>{{ g.items.length }}</small></h4>
           <div class="ch-grid">
             <article
-              v-for="p in g.items"
-              :key="p.id"
+              v-for="a in g.items"
+              :key="a.id"
               class="ch-pcard"
-              :class="[`is-${statusOf(p.id)}`, { sel: selected.includes(p.id) }]"
-              :data-platform="p.id"
-              :data-status="statusOf(p.id)"
+              :class="[`is-${statusOf(a.id)}`, { sel: selected.includes(a.id), extra: isExtra(a) }]"
+              :data-platform="a.platform"
+              :data-account="a.id"
+              :data-status="statusOf(a.id)"
             >
               <header>
-                <input v-model="selected" type="checkbox" :value="p.id" :aria-label="$t('选择')" />
-                <span class="ch-mark" :style="{ background: p.color }">{{ p.mark }}</span>
-                <strong class="ellipsis">{{ platformName(p.id) }}<small v-if="meta(p.id).alias"> · {{ meta(p.id).alias }}</small></strong>
-                <button type="button" class="ch-icon" :class="{ on: meta(p.id).pinned }" :title="meta(p.id).pinned ? $t('取消置顶') : $t('置顶')" @click="setMeta(p.id, { pinned: !meta(p.id).pinned })"><i :class="meta(p.id).pinned ? 'ri-pushpin-fill' : 'ri-pushpin-line'"></i></button>
-                <em class="ch-chip" :class="riskOf(p.id) ? 'warn' : statusOf(p.id)">{{ riskOf(p.id) || accountStatusLabel(statusOf(p.id)) }}</em>
+                <input v-model="selected" type="checkbox" :value="a.id" :aria-label="$t('选择')" />
+                <span class="ch-mark" :style="{ background: defOf(a).color }">{{ defOf(a).mark }}</span>
+                <strong class="ellipsis">{{ platformName(a.platform) }}<small v-if="cardLabel(a)"> · {{ cardLabel(a) }}</small></strong>
+                <button type="button" class="ch-icon" :class="{ on: meta(a.id).pinned }" :title="meta(a.id).pinned ? $t('取消置顶') : $t('置顶')" @click="setMeta(a.id, { pinned: !meta(a.id).pinned })"><i :class="meta(a.id).pinned ? 'ri-pushpin-fill' : 'ri-pushpin-line'"></i></button>
+                <em class="ch-chip" :class="riskOf(a.id) ? 'warn' : statusOf(a.id)">{{ riskOf(a.id) || accountStatusLabel(statusOf(a.id)) }}</em>
               </header>
-              <div v-if="profileOf(p.id)" class="ch-profile">
-                <strong>{{ profileOf(p.id)!.nickname || '—' }}</strong>
-                <span>{{ $t('粉丝') }} <b>{{ fmtNum(profileOf(p.id)!.metrics.followers) }}</b></span>
-                <span>{{ $t('获赞') }} <b>{{ fmtNum(profileOf(p.id)!.metrics.likesTotal) }}</b></span>
-                <span>{{ $t('作品') }} <b>{{ fmtNum(profileOf(p.id)!.metrics.worksCount) }}</b></span>
-                <small v-if="profileOf(p.id)!.unverified.length" class="warn" :title="$t('页面上找不到这些数字，没有采用')">{{ $t('{n} 项未核实', { n: profileOf(p.id)!.unverified.length }) }}</small>
+              <p v-if="isExtra(a)" class="ch-pnote ch-profchip" :title="$t('这个账号的 Cookie、登录状态只在它自己的浏览器档案里，和同平台其它账号互不影响')">
+                <i class="ri-fingerprint-line"></i>{{ $t('独立浏览器档案') }}
+                <span v-if="multiChecked && !multiOk" class="ch-chip warn">{{ $t('需要 App {p0}+', { p0: MULTI_ACCOUNT_MIN_APP }) }}</span>
+              </p>
+              <div v-if="profileOf(a.id)" class="ch-profile">
+                <strong>{{ profileOf(a.id)!.nickname || '—' }}</strong>
+                <span>{{ $t('粉丝') }} <b>{{ fmtNum(profileOf(a.id)!.metrics.followers) }}</b></span>
+                <span>{{ $t('获赞') }} <b>{{ fmtNum(profileOf(a.id)!.metrics.likesTotal) }}</b></span>
+                <span>{{ $t('作品') }} <b>{{ fmtNum(profileOf(a.id)!.metrics.worksCount) }}</b></span>
+                <small v-if="profileOf(a.id)!.unverified.length" class="warn" :title="$t('页面上找不到这些数字，没有采用')">{{ $t('{n} 项未核实', { n: profileOf(a.id)!.unverified.length }) }}</small>
               </div>
               <p class="ch-pnote">
-                {{ b.accounts[p.id]?.note || (p.browser === 'external' ? $t('在外部 Chrome 里登录') : $t('在右侧内置浏览器里登录')) }}
-                <small v-if="b.accounts[p.id]?.checkedAt">· {{ fmtTime(b.accounts[p.id]?.checkedAt) }}</small>
+                {{ accRec(a.id)?.note || (defOf(a).browser === 'external' ? $t('在外部 Chrome 里登录') : $t('在右侧内置浏览器里登录')) }}
+                <small v-if="accRec(a.id)?.checkedAt">· {{ fmtTime(accRec(a.id)?.checkedAt) }}</small>
               </p>
+              <p v-if="meta(a.id).remark" class="ch-pnote ch-remark"><i class="ri-sticky-note-line"></i> {{ meta(a.id).remark }}</p>
               <!-- A03 小红书 / 海外小红书 主站登录 -->
-              <p v-if="p.urls.main" class="ch-pnote">
-                <span class="ch-chip" :class="b.accounts[p.id]?.mainStatus || ''">{{ $t('{p0}：{p1}', { p0: $t('主站'), p1: accountStatusLabel(b.accounts[p.id]?.mainStatus) }) }}</span>
-                <button type="button" class="ch-btn xs" :disabled="busy === `${p.id}:main`" :data-test="`ch-main-${p.id}`" @click="checkMain(p)">{{ $t('检测主站登录') }}</button>
-                <small v-if="b.accounts[p.id]?.mainNote">{{ b.accounts[p.id]?.mainNote }}</small>
+              <p v-if="defOf(a).urls.main" class="ch-pnote">
+                <span class="ch-chip" :class="accRec(a.id)?.mainStatus || ''">{{ $t('{p0}：{p1}', { p0: $t('主站'), p1: accountStatusLabel(accRec(a.id)?.mainStatus) }) }}</span>
+                <button type="button" class="ch-btn xs" :disabled="busy === `${a.id}:main` || blockedExtra(a)" :data-test="`ch-main-${a.id}`" @click="checkMain(a)">{{ $t('检测主站登录') }}</button>
+                <small v-if="accRec(a.id)?.mainNote">{{ accRec(a.id)?.mainNote }}</small>
               </p>
-              <p v-if="cardError[p.id]" class="ch-pnote ch-perr" role="alert" :data-test="`ch-error-${p.id}`"><i class="ri-error-warning-line"></i> {{ cardError[p.id] }}</p>
+              <p v-if="cardError[a.id]" class="ch-pnote ch-perr" role="alert" :data-test="`ch-error-${a.id}`"><i class="ri-error-warning-line"></i> {{ cardError[a.id] }}</p>
               <div class="ch-tagrow">
-                <span v-if="groupOf(p.id)" class="ch-chip" :style="{ background: `${groupOf(p.id)!.color}22`, color: groupOf(p.id)!.color }">{{ groupOf(p.id)!.name }}</span>
-                <span v-for="t in meta(p.id).tags || []" :key="t" class="ch-chip">#{{ t }}</span>
-                <button type="button" class="ch-btn xs ghost" @click="editMeta(p.id)"><i class="ri-edit-line"></i>{{ $t('备注 / 标签') }}</button>
+                <span v-if="groupOf(a.id)" class="ch-chip" :style="{ background: `${groupOf(a.id)!.color}22`, color: groupOf(a.id)!.color }">{{ groupOf(a.id)!.name }}</span>
+                <span v-for="t in meta(a.id).tags || []" :key="t" class="ch-chip">#{{ t }}</span>
+                <button type="button" class="ch-btn xs ghost" :data-test="`ch-meta-${a.id}`" @click="editMeta(a.id)"><i class="ri-edit-line"></i>{{ $t('备注 / 标签') }}</button>
               </div>
-              <div v-if="p.worksOnProfile" class="ch-row">
-                <input v-model="profiles[p.id]" class="ch-in grow" :placeholder="$t('你自己的主页链接（读本账号作品只认它）')" :data-test="`ch-profile-${p.id}`" />
-                <button type="button" class="ch-btn sm" :disabled="!(profiles[p.id] || '').trim()" @click="saveProfile(p)">{{ $t('保存') }}</button>
+              <div v-if="defOf(a).worksOnProfile" class="ch-row">
+                <input v-model="profiles[a.id]" class="ch-in grow" :placeholder="$t('你自己的主页链接（读本账号作品只认它）')" :data-test="`ch-profile-${a.id}`" />
+                <button type="button" class="ch-btn sm" :disabled="!(profiles[a.id] || '').trim()" @click="saveProfile(a)">{{ $t('保存') }}</button>
               </div>
               <footer>
-                <button type="button" class="ch-btn sm" :data-test="`ch-login-${p.id}`" @click="openLogin(p)"><i class="ri-login-box-line"></i>{{ $t('打开登录页') }}</button>
-                <button type="button" class="ch-btn sm pri" :disabled="busy === p.id" :data-test="`ch-check-${p.id}`" @click="check(p)">
-                  <i :class="busy === p.id ? 'ri-loader-4-line spin' : 'ri-shield-check-line'"></i>{{ $t('检测登录态') }}
+                <button type="button" class="ch-btn sm" :disabled="blockedExtra(a)" :data-test="`ch-login-${a.id}`" @click="openLogin(a)"><i class="ri-login-box-line"></i>{{ $t('打开登录页') }}</button>
+                <button type="button" class="ch-btn sm pri" :disabled="busy === a.id || blockedExtra(a)" :data-test="`ch-check-${a.id}`" @click="check(a)">
+                  <i :class="busy === a.id ? 'ri-loader-4-line spin' : 'ri-shield-check-line'"></i>{{ $t('检测登录态') }}
                 </button>
-                <button type="button" class="ch-btn sm" :disabled="busy === `${p.id}:profile` || statusOf(p.id) !== 'logged_in'" :data-test="`ch-refresh-${p.id}`" @click="refreshProfile(p)"><i class="ri-user-shared-line"></i>{{ $t('刷新资料') }}</button>
-                <button type="button" class="ch-btn sm ghost" :title="$t('打开这个账号的浏览器页面，你可以在里面手动操作')" @click="openAccountBrowser(p)"><i class="ri-window-line"></i>{{ $t('打开账号浏览器') }}</button>
-                <button v-if="statusOf(p.id) !== 'logged_in'" type="button" class="ch-btn sm ghost" @click="confirmLogin(p, 'logged_in')">{{ $t('我已登录') }}</button>
-                <button v-else type="button" class="ch-btn sm ghost" @click="confirmLogin(p, 'logged_out')">{{ $t('标记未登录') }}</button>
+                <button type="button" class="ch-btn sm" :disabled="busy === `${a.id}:profile` || statusOf(a.id) !== 'logged_in' || blockedExtra(a)" :data-test="`ch-refresh-${a.id}`" @click="refreshProfile(a)"><i class="ri-user-shared-line"></i>{{ $t('刷新资料') }}</button>
+                <button type="button" class="ch-btn sm ghost" :disabled="blockedExtra(a)" :title="$t('打开这个账号的浏览器页面，你可以在里面手动操作')" @click="openAccountBrowser(a)"><i class="ri-window-line"></i>{{ $t('打开账号浏览器') }}</button>
+                <button v-if="statusOf(a.id) !== 'logged_in'" type="button" class="ch-btn sm ghost" :data-test="`ch-confirm-${a.id}`" @click="confirmLogin(a, 'logged_in')">{{ $t('我已登录') }}</button>
+                <button v-else type="button" class="ch-btn sm ghost" @click="confirmLogin(a, 'logged_out')">{{ $t('标记未登录') }}</button>
+                <button v-if="accRec(a.id)" type="button" class="ch-btn sm ghost danger" :data-test="`ch-remove-${a.id}`" @click="removeOne(a.id)"><i class="ri-delete-bin-line"></i>{{ $t('删除账号') }}</button>
               </footer>
             </article>
           </div>
@@ -142,35 +165,35 @@
         <table class="ch-table compact">
           <thead>
             <tr>
-              <th><input type="checkbox" :checked="selected.length === filtered.length && filtered.length > 0" @change="selected = ($event.target as HTMLInputElement).checked ? filtered.map((p) => p.id) : []" /></th>
+              <th><input type="checkbox" :checked="selected.length === filtered.length && filtered.length > 0" @change="selected = ($event.target as HTMLInputElement).checked ? filtered.map((a) => a.id) : []" /></th>
               <th>{{ $t('平台') }}</th><th>{{ $t('备注') }}</th><th>{{ $t('人设组') }}</th><th>{{ $t('标签') }}</th><th>{{ $t('登录') }}</th><th>{{ $t('主站') }}</th>
               <th>{{ $t('昵称') }}</th><th>{{ $t('粉丝') }}</th><th>{{ $t('7 天净增') }}</th><th>{{ $t('风控') }}</th><th>{{ $t('最近检测') }}</th><th></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="p in sorted" :key="p.id" :data-platform="p.id">
-              <td><input v-model="selected" type="checkbox" :value="p.id" /></td>
-              <td><span class="ch-mark sm" :style="{ background: p.color }">{{ p.mark }}</span> {{ platformName(p.id) }}<i v-if="meta(p.id).pinned" class="ri-pushpin-fill pin"></i></td>
-              <td>{{ meta(p.id).alias || '—' }}</td>
-              <td>{{ groupOf(p.id)?.name || '—' }}</td>
-              <td>{{ (meta(p.id).tags || []).join($t('、')) || '—' }}</td>
-              <td><span class="ch-chip" :class="statusOf(p.id)">{{ accountStatusLabel(statusOf(p.id)) }}</span></td>
-              <td>{{ p.urls.main ? accountStatusLabel(b.accounts[p.id]?.mainStatus) : '—' }}</td>
-              <td>{{ profileOf(p.id)?.nickname || '—' }}</td>
-              <td>{{ fmtNum(profileOf(p.id)?.metrics.followers) }}</td>
-              <td>{{ delta(p.id) }}</td>
-              <td>{{ riskOf(p.id) || '—' }}</td>
-              <td>{{ fmtTime(b.accounts[p.id]?.checkedAt) }}</td>
+            <tr v-for="a in sorted" :key="a.id" :data-platform="a.platform" :data-account="a.id">
+              <td><input v-model="selected" type="checkbox" :value="a.id" /></td>
+              <td><span class="ch-mark sm" :style="{ background: defOf(a).color }">{{ defOf(a).mark }}</span> {{ platformName(a.platform) }}<i v-if="meta(a.id).pinned" class="ri-pushpin-fill pin"></i><i v-if="isExtra(a)" class="ri-fingerprint-line pin" :title="$t('独立浏览器档案')"></i></td>
+              <td>{{ cardLabel(a) || '—' }}</td>
+              <td>{{ groupOf(a.id)?.name || '—' }}</td>
+              <td>{{ (meta(a.id).tags || []).join($t('、')) || '—' }}</td>
+              <td><span class="ch-chip" :class="statusOf(a.id)">{{ accountStatusLabel(statusOf(a.id)) }}</span></td>
+              <td>{{ defOf(a).urls.main ? accountStatusLabel(accRec(a.id)?.mainStatus) : '—' }}</td>
+              <td>{{ profileOf(a.id)?.nickname || '—' }}</td>
+              <td>{{ fmtNum(profileOf(a.id)?.metrics.followers) }}</td>
+              <td>{{ delta(a.id) }}</td>
+              <td>{{ riskOf(a.id) || '—' }}</td>
+              <td>{{ fmtTime(accRec(a.id)?.checkedAt) }}</td>
               <td class="ops">
-                <button type="button" class="ch-btn xs" :disabled="busy === p.id" @click="check(p)">{{ $t('检测') }}</button>
-                <button type="button" class="ch-btn xs" :disabled="statusOf(p.id) !== 'logged_in'" @click="refreshProfile(p)">{{ $t('资料') }}</button>
-                <button type="button" class="ch-btn xs ghost" @click="openLogin(p)">{{ $t('登录') }}</button>
+                <button type="button" class="ch-btn xs" :disabled="busy === a.id || blockedExtra(a)" @click="check(a)">{{ $t('检测') }}</button>
+                <button type="button" class="ch-btn xs" :disabled="statusOf(a.id) !== 'logged_in' || blockedExtra(a)" @click="refreshProfile(a)">{{ $t('资料') }}</button>
+                <button type="button" class="ch-btn xs ghost" :disabled="blockedExtra(a)" @click="openLogin(a)">{{ $t('登录') }}</button>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p v-if="message" class="ch-msg" :class="{ bad: messageBad }" role="status">{{ message }}</p>
+      <p v-if="message" class="ch-msg" :class="{ bad: messageBad }" role="status" data-test="ch-accounts-msg">{{ message }}</p>
     </template>
 
     <!-- A11 人设组 -->
@@ -186,7 +209,7 @@
             <button v-if="editingGroup.id" type="button" class="ch-btn ghost" @click="resetGroup">{{ $t('取消') }}</button>
           </div>
         </div>
-        <p class="ch-muted">{{ $t('把同一人设的多平台账号归一组，概览、筛选、批量操作都能按组来。分配代理、切换内核这类功能不提供。') }}</p>
+        <p class="ch-muted">{{ $t('把同一人设的多平台账号归一组（同一平台的几个账号可以分到不同的组），概览、筛选、批量操作都能按组来。分配代理、切换内核这类功能不提供。') }}</p>
       </div>
       <div class="ch-card">
         <h3><i class="ri-list-unordered"></i>{{ $t('已有人设组') }}<small>{{ b.groups.length }}</small></h3>
@@ -224,6 +247,15 @@
       </ul>
       <p v-if="!openTabs.length" class="ch-empty">{{ $t('现在没有打开的平台页面') }}</p>
       <p class="ch-muted">{{ $t('YouTube 在外部 Chrome 里，请直接在那个窗口里关闭。') }}</p>
+      <!-- A20 孤儿档案回收 -->
+      <div v-if="orphans.length" class="ch-sub" data-test="ch-orphan-profiles">
+        <h4 class="ch-ghead"><i class="ri-delete-bin-6-line"></i>{{ $t('没有账号在用的浏览器档案') }}<small>{{ orphans.length }}</small></h4>
+        <p class="ch-muted">{{ $t('这些是本工作台以前给账号建的独立浏览器档案，账号已经删除了，档案（含登录状态）还留在这台电脑上。清理后无法恢复。') }}</p>
+        <div class="ch-row">
+          <span v-for="o in orphans" :key="o" class="ch-chip">{{ o }}</span>
+          <button type="button" class="ch-btn sm danger" @click="clearOrphans"><i class="ri-delete-bin-line"></i>{{ $t('全部清理') }}</button>
+        </div>
+      </div>
     </div>
 
     <!-- A23 账号级操作日志 -->
@@ -241,7 +273,7 @@
           <tbody>
             <tr v-for="(a, i) in accountLog" :key="i">
               <td>{{ fmtTime(a.at) }}</td>
-              <td>{{ a.platform ? platformName(a.platform) : '—' }}</td>
+              <td>{{ a.platform ? accountName(b, a.accountId || a.platform) : '—' }}</td>
               <td>{{ auditKindLabel(a.kind) }}</td>
               <td class="title">{{ a.result }}</td>
               <td>{{ a.channel }}</td>
@@ -256,9 +288,9 @@
     <!-- Z04 平台能力一览 -->
     <div v-else class="ch-table-wrap" data-test="ch-capabilities">
       <table class="ch-table">
-        <thead><tr><th>{{ $t('平台') }}</th><th>{{ $t('登录在') }}</th><th>{{ $t('本账号作品') }}</th><th>{{ $t('发布路线') }}</th><th>{{ $t('关键词采集') }}</th><th>{{ $t('主页监控') }}</th><th>{{ $t('作品保存') }}</th></tr></thead>
+        <thead><tr><th>{{ $t('平台') }}</th><th>{{ $t('登录在') }}</th><th>{{ $t('本账号作品') }}</th><th>{{ $t('发布路线') }}</th><th>{{ $t('关键词采集') }}</th><th>{{ $t('主页监控') }}</th><th>{{ $t('作品保存') }}</th><th>{{ $t('多个账号') }}</th></tr></thead>
         <tbody>
-          <tr v-for="p in visible" :key="p.id">
+          <tr v-for="p in visiblePlatforms" :key="p.id">
             <td><span class="ch-mark sm" :style="{ background: p.color }">{{ p.mark }}</span> {{ platformName(p.id) }}</td>
             <td>{{ p.browser === 'external' ? $t('外部 Chrome') : $t('内置浏览器') }}</td>
             <td>{{ p.worksOnProfile ? $t('读你填写的本人主页') : $t('读创作者后台') }}</td>
@@ -266,6 +298,7 @@
             <td>{{ p.monitor.keyword ? '✓' : '—' }}</td>
             <td>{{ p.monitor.profile ? '✓' : '—' }}</td>
             <td>{{ p.download === 'direct' ? $t('可保存本账号作品') : $t('下载请用平台后台自带功能') }}</td>
+            <td>{{ p.browser === 'external' ? $t('只支持一个') : $t('每个账号一个独立浏览器档案') }}</td>
           </tr>
         </tbody>
       </table>
@@ -275,17 +308,22 @@
 
 <script setup lang="ts">
 /**
- * 平台账号（A03 A05 A08 A09 A11–A15 A18 A19 A21 A23，Z04）。
- * 登录由用户本人完成；只按页面可见内容判断登录态、读资料，数字回原文核对。批量动作一次一个平台、不并发。
+ * 平台账号（A03 A05 A08–A15 A18–A21 A23，Z04）。
+ * 登录由用户本人完成；只按页面可见内容判断登录态、读资料，数字回原文核对。批量动作一次一个账号、不并发。
+ *
+ * 同一平台多个账号（A10 / A20 / U08）：每张卡片是一个账号。每个平台的默认账号（id = 平台 id，旧版本迁移来的那个）
+ * 用默认浏览器分区；「添加账号」给新账号一个独立浏览器档案，它的登录页、检测、读资料都开在自己的档案里。
+ * 删除后加的账号时一并清掉它的档案（= 在本机退出这个账号）。宿主不支持独立档案时不让加，已加的也打不开（不串号）。
  */
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { t as i18nT } from '../../../i18n';
 import type { CreatorPlatformDef, CreatorPlatformId } from '../../../../shared/creatorHub/platforms';
-import type { AccountMeta, PersonaGroup } from '../../../../shared/creatorHub/types';
+import type { AccountMeta, CreatorAccount, PersonaGroup } from '../../../../shared/creatorHub/types';
+import { MULTI_ACCOUNT_MIN_APP, isDefaultAccountId } from '../../../../shared/creatorHub/accounts';
 import { followerDelta } from '../../../../shared/creatorHub/stats';
 import { inScope, useHub } from '../console/hubContext';
-import { accountStatusLabel, errorMessage, fmtNum, fmtTime, hub as call, platformName, routeLabel } from '../shared';
-import { openForUser, contextFor } from '../pageIo';
+import { accountName, accountStatusLabel, errorMessage, fmtNum, fmtTime, hub as call, platformAccounts, platformName, routeLabel } from '../shared';
+import { accountIdInContext, contextFor, multiAccountNote, openForUser, profilesSupported } from '../pageIo';
 import { checkLoginOnce, checkMainLoginOnce, readProfileOnce } from '../accountRunner';
 import { auditKindLabel } from '../console/auditLabels';
 
@@ -299,7 +337,8 @@ const q = ref('');
 const statusFilter = ref<'all' | 'logged_in' | 'logged_out' | 'unknown' | 'risk'>('all');
 const groupFilter = ref('');
 const sortKey = ref<'pinned' | 'status' | 'followers' | 'checked'>('pinned');
-const selected = ref<CreatorPlatformId[]>([]);
+/** 勾选的账号 id（默认账号的 id 就是平台 id） */
+const selected = ref<string[]>([]);
 const batchGroup = ref('');
 const batchTags = ref('');
 const busy = ref('');
@@ -309,21 +348,44 @@ const messageBad = ref(false);
 const cardError = reactive<Record<string, string>>({});
 const profiles = reactive<Record<string, string>>({});
 
-watch(() => b.value.accounts, (acc) => {
-  for (const p of b.value.platforms) if (p.worksOnProfile && profiles[p.id] === undefined) profiles[p.id] = acc[p.id]?.profileUrl || '';
+// ── 宿主是否支持同平台多账号（独立浏览器档案） ──
+const multiOk = ref(false);
+const multiChecked = ref(false);
+onMounted(async () => {
+  multiOk.value = await profilesSupported();
+  multiChecked.value = true;
+});
+
+/** 界面里的账号一律带 id（默认账号的 id = 平台 id） */
+type Acc = CreatorAccount & { id: string };
+/** 视角内的账号卡：每个平台的默认账号（没记录也给一张，和旧版本一样）+ 后加的账号 */
+const visiblePlatforms = computed(() => b.value.platforms.filter((p) => inScope(hub.platform.value, p.id)));
+const visible = computed<Acc[]>(() => visiblePlatforms.value.flatMap((p) => platformAccounts(b.value, p.id)).map((a) => ({ ...a, id: a.id || a.platform })));
+
+watch(() => b.value.accounts, () => {
+  for (const a of visible.value) if (defOf(a).worksOnProfile && profiles[a.id] === undefined) profiles[a.id] = b.value.accounts[a.id]?.profileUrl || '';
 }, { immediate: true });
 
-const visible = computed(() => b.value.platforms.filter((p) => inScope(hub.platform.value, p.id)));
+// 函数声明（会提升）：上面的 immediate watcher 首次运行就要用它，写成 const 箭头函数会撞「初始化前访问」
+function defOf(a: Pick<CreatorAccount, 'platform'>): CreatorPlatformDef { return b.value.platforms.find((p) => p.id === a.platform)!; }
+const accRec = (id: string): CreatorAccount | undefined => b.value.accounts[id];
+const accOf = (id: string): Acc => visible.value.find((a) => a.id === id) || { ...(b.value.accounts[id] || { platform: id as CreatorPlatformId, status: 'unknown' as const }), id };
+const isExtra = (a: Pick<CreatorAccount, 'id'>) => !isDefaultAccountId(a.id);
+/** 后加的账号在不支持独立档案的 App 上：打不开它的页面（免得和默认账号共用一个登录） */
+const blockedExtra = (a: Pick<CreatorAccount, 'id'>) => isExtra(a) && multiChecked.value && !multiOk.value;
 const statusOf = (id: string) => b.value.accounts[id]?.status || 'unknown';
 const meta = (id: string): AccountMeta => b.value.accountMeta[id] || {};
 const groupOf = (id: string): PersonaGroup | undefined => b.value.groups.find((g) => g.id === meta(id).groupId);
 const profileOf = (id: string) => b.value.profiles[id];
+const nameOf = (id: string) => accountName(b.value, id);
+/** 卡片标题后面的称呼：同平台只有一个账号时只显示备注（和旧版本一样），多个账号时总带上区分 */
+const cardLabel = (a: Acc) => (platformAccounts(b.value, a.platform).length > 1 ? accountName(b.value, a.id, { withPlatform: false }) : meta(a.id).alias || '');
 function riskOf(id: string): string {
   const r = b.value.risk[id];
   if (!r || r.level <= 0) return '';
   return r.needsManual ? i18nT('风控：等你解除') : i18nT('风控冷却中');
 }
-function delta(id: CreatorPlatformId): string {
+function delta(id: string): string {
   const d = followerDelta(b.value.followerSnapshots, id, 7, Date.now());
   return d === null ? '—' : d > 0 ? `+${fmtNum(d)}` : d < 0 ? `-${fmtNum(-d)}` : '0';
 }
@@ -340,20 +402,21 @@ const statusFilters = computed(() => {
   const list = visible.value;
   return [
     { id: 'all' as const, label: i18nT('全部'), n: list.length },
-    { id: 'logged_in' as const, label: i18nT('已登录'), n: list.filter((p) => statusOf(p.id) === 'logged_in').length },
-    { id: 'logged_out' as const, label: i18nT('未登录'), n: list.filter((p) => statusOf(p.id) === 'logged_out').length },
-    { id: 'unknown' as const, label: i18nT('未检测'), n: list.filter((p) => statusOf(p.id) === 'unknown').length },
-    { id: 'risk' as const, label: i18nT('风控中'), n: list.filter((p) => riskOf(p.id)).length },
+    { id: 'logged_in' as const, label: i18nT('已登录'), n: list.filter((a) => statusOf(a.id) === 'logged_in').length },
+    { id: 'logged_out' as const, label: i18nT('未登录'), n: list.filter((a) => statusOf(a.id) === 'logged_out').length },
+    { id: 'unknown' as const, label: i18nT('未检测'), n: list.filter((a) => statusOf(a.id) === 'unknown').length },
+    { id: 'risk' as const, label: i18nT('风控中'), n: list.filter((a) => riskOf(a.id)).length },
   ];
 });
 
 const filtered = computed(() => {
   const needle = q.value.trim().toLowerCase();
-  return visible.value.filter((p) => {
-    if (statusFilter.value === 'risk' ? !riskOf(p.id) : statusFilter.value !== 'all' && statusOf(p.id) !== statusFilter.value) return false;
-    if (groupFilter.value === '-' ? !!meta(p.id).groupId : groupFilter.value && meta(p.id).groupId !== groupFilter.value) return false;
+  return visible.value.filter((a) => {
+    const id = a.id;
+    if (statusFilter.value === 'risk' ? !riskOf(id) : statusFilter.value !== 'all' && statusOf(id) !== statusFilter.value) return false;
+    if (groupFilter.value === '-' ? !!meta(id).groupId : groupFilter.value && meta(id).groupId !== groupFilter.value) return false;
     if (!needle) return true;
-    const hay = [platformName(p.id), p.id, meta(p.id).alias, ...(meta(p.id).tags || []), profileOf(p.id)?.nickname, groupOf(p.id)?.name].join(' ').toLowerCase();
+    const hay = [platformName(a.platform), a.platform, id, meta(id).alias, meta(id).remark, ...(meta(id).tags || []), profileOf(id)?.nickname, groupOf(id)?.name].join(' ').toLowerCase();
     return hay.includes(needle);
   });
 });
@@ -363,66 +426,73 @@ const sorted = computed(() => [...filtered.value].sort((x, y) => {
   switch (sortKey.value) {
     case 'status': return (STATUS_RANK[statusOf(x.id)] ?? 1) - (STATUS_RANK[statusOf(y.id)] ?? 1);
     case 'followers': return (profileOf(y.id)?.metrics.followers ?? -1) - (profileOf(x.id)?.metrics.followers ?? -1);
-    case 'checked': return (b.value.accounts[y.id]?.checkedAt || 0) - (b.value.accounts[x.id]?.checkedAt || 0);
+    case 'checked': return (accRec(y.id)?.checkedAt || 0) - (accRec(x.id)?.checkedAt || 0);
     default: return Number(!!meta(y.id).pinned) - Number(!!meta(x.id).pinned);
   }
 }));
 
 const grouped = computed(() => {
-  const out: Array<{ id: string; name: string; color: string; purpose?: string; items: CreatorPlatformDef[] }> = [];
+  const out: Array<{ id: string; name: string; color: string; purpose?: string; items: Acc[] }> = [];
   for (const g of b.value.groups) {
-    const items = sorted.value.filter((p) => meta(p.id).groupId === g.id);
+    const items = sorted.value.filter((a) => meta(a.id).groupId === g.id);
     if (items.length) out.push({ id: g.id, name: g.name, color: g.color, purpose: g.purpose, items });
   }
-  const rest = sorted.value.filter((p) => !groupOf(p.id));
+  const rest = sorted.value.filter((a) => !groupOf(a.id));
   if (rest.length) out.push({ id: '-', name: b.value.groups.length ? i18nT('未分组') : i18nT('全部账号'), color: 'var(--color-border)', items: rest });
   return out;
 });
 
-const invalidList = computed(() => visible.value.filter((p) => statusOf(p.id) === 'logged_out').map((p) => p.id));
-const def = (id: CreatorPlatformId) => b.value.platforms.find((p) => p.id === id)!;
+const invalidList = computed(() => visible.value.filter((a) => statusOf(a.id) === 'logged_out' && !blockedExtra(a)).map((a) => a.id));
 
 function say(text: string, bad = false): void {
   message.value = text;
   messageBad.value = bad;
 }
 
-async function openLogin(p: CreatorPlatformDef): Promise<void> {
-  delete cardError[p.id];
+/** 这个账号的标签上下文（默认账号 = creator-hub-<平台>；后加的账号 = creator-hub-<账号 id>，开在它自己的浏览器档案里） */
+const ctxOf = (a: Acc) => contextFor(a.id || a.platform);
+const accIdArg = (a: Acc) => (isExtra(a) ? a.id : undefined);
+
+async function openLogin(a: Acc): Promise<void> {
+  const p = defOf(a);
+  delete cardError[a.id];
   try {
-    await openForUser(p.browser, p.id, p.urls.login);
+    await openForUser(p.browser, p.id, p.urls.login, p.browser === 'external' ? undefined : ctxOf(a));
     say(p.browser === 'external'
-      ? i18nT('{p0} 已在弹出的 Chrome 窗口打开，请你本人完成登录，然后回来点「检测登录态」', { p0: platformName(p.id) })
-      : i18nT('{p0} 已在右侧内置浏览器打开，请你本人完成登录，然后回来点「检测登录态」', { p0: platformName(p.id) }));
+      ? i18nT('{p0} 已在弹出的 Chrome 窗口打开，请你本人完成登录，然后回来点「检测登录态」', { p0: nameOf(a.id) })
+      : i18nT('{p0} 已在右侧内置浏览器打开，请你本人完成登录，然后回来点「检测登录态」', { p0: nameOf(a.id) }));
   } catch (e) {
-    cardError[p.id] = errorMessage(e);
+    cardError[a.id] = errorMessage(e);
   }
 }
 
 /** A21 打开账号浏览器：创作者后台首页（作品在本人主页的平台打开本人主页） */
-async function openAccountBrowser(p: CreatorPlatformDef): Promise<void> {
-  const url = p.worksOnProfile ? b.value.accounts[p.id]?.profileUrl || p.urls.login : p.urls.profile || p.urls.works || p.urls.login;
+async function openAccountBrowser(a: Acc): Promise<void> {
+  const p = defOf(a);
+  const url = p.worksOnProfile ? accRec(a.id)?.profileUrl || p.urls.login : p.urls.profile || p.urls.works || p.urls.login;
   try {
-    await openForUser(p.browser, p.id, url);
+    await openForUser(p.browser, p.id, url, p.browser === 'external' ? undefined : ctxOf(a));
   } catch (e) {
-    cardError[p.id] = errorMessage(e);
+    cardError[a.id] = errorMessage(e);
   }
 }
 
-async function check(p: CreatorPlatformDef): Promise<boolean> {
-  busy.value = p.id;
-  delete cardError[p.id];
+async function check(a: Acc): Promise<boolean> {
+  const p = defOf(a);
+  const id = a.id;
+  busy.value = id;
+  delete cardError[id];
   try {
-    const r = await hub.runTask({ type: 'login.check', title: i18nT('检测登录态：{p0}', { p0: platformName(p.id) }), platform: p.id, estimateSec: 15, page: 'accounts' }, async (t) => {
+    const r = await hub.runTask({ type: 'login.check', title: i18nT('检测登录态：{p0}', { p0: nameOf(id) }), platform: p.id, accountId: accIdArg(a), estimateSec: 15, page: 'accounts' }, async (t) => {
       t.stage(i18nT('读取页面'));
-      return checkLoginOnce(p);
+      return checkLoginOnce(p, { accountId: accIdArg(a) });
     });
-    // 结果（状态 + 说明，例如「页面是空白的，查网络 / 代理」）已经写在这个平台的卡片上，卡片视图里不在底部状态行再说一遍；
+    // 结果（状态 + 说明，例如「页面是空白的，查网络 / 代理」）已经写在这个账号的卡片上，卡片视图里不在底部状态行再说一遍；
     // 运维总表没有说明列，才在状态行给出来
-    if (view.value === 'table') say(`${platformName(p.id)}：${r.account.note || accountStatusLabel(r.account.status)}`, r.account.status !== 'logged_in');
+    if (view.value === 'table') say(`${nameOf(id)}：${r.account.note || accountStatusLabel(r.account.status)}`, r.account.status !== 'logged_in');
     return r.account.status === 'logged_in';
   } catch (e) {
-    cardError[p.id] = errorMessage(e);
+    cardError[id] = errorMessage(e);
     return false;
   } finally {
     busy.value = '';
@@ -430,31 +500,35 @@ async function check(p: CreatorPlatformDef): Promise<boolean> {
   }
 }
 
-async function checkMain(p: CreatorPlatformDef): Promise<void> {
-  busy.value = `${p.id}:main`;
-  delete cardError[p.id];
+async function checkMain(a: Acc): Promise<void> {
+  const p = defOf(a);
+  const id = a.id;
+  busy.value = `${id}:main`;
+  delete cardError[id];
   try {
-    await hub.runTask({ type: 'login.main', title: i18nT('检测主站登录：{p0}', { p0: platformName(p.id) }), platform: p.id, estimateSec: 15, page: 'accounts' }, () => checkMainLoginOnce(p));
+    await hub.runTask({ type: 'login.main', title: i18nT('检测主站登录：{p0}', { p0: nameOf(id) }), platform: p.id, accountId: accIdArg(a), estimateSec: 15, page: 'accounts' }, () => checkMainLoginOnce(p, accIdArg(a)));
   } catch (e) {
-    cardError[p.id] = errorMessage(e);
+    cardError[id] = errorMessage(e);
   } finally {
     busy.value = '';
     await hub.reload();
   }
 }
 
-async function refreshProfile(p: CreatorPlatformDef): Promise<boolean> {
-  busy.value = `${p.id}:profile`;
-  delete cardError[p.id];
+async function refreshProfile(a: Acc): Promise<boolean> {
+  const p = defOf(a);
+  const id = a.id;
+  busy.value = `${id}:profile`;
+  delete cardError[id];
   try {
-    const prof = await hub.runTask({ type: 'profile.read', title: i18nT('刷新资料：{p0}', { p0: platformName(p.id) }), platform: p.id, estimateSec: 25, page: 'accounts' }, async (t) => {
+    const prof = await hub.runTask({ type: 'profile.read', title: i18nT('刷新资料：{p0}', { p0: nameOf(id) }), platform: p.id, accountId: accIdArg(a), estimateSec: 25, page: 'accounts' }, async (t) => {
       t.stage(i18nT('读取页面'));
-      return readProfileOnce(p);
+      return readProfileOnce(p, 'manual', accIdArg(a));
     });
-    say(i18nT('{p0}：粉丝 {n}{u}', { p0: platformName(p.id), n: fmtNum(prof.metrics.followers), u: prof.unverified.length ? i18nT('（{k} 项页面上找不到，未采用）', { k: prof.unverified.length }) : '' }));
+    say(i18nT('{p0}：粉丝 {n}{u}', { p0: nameOf(id), n: fmtNum(prof.metrics.followers), u: prof.unverified.length ? i18nT('（{k} 项页面上找不到，未采用）', { k: prof.unverified.length }) : '' }));
     return true;
   } catch (e) {
-    cardError[p.id] = errorMessage(e);
+    cardError[id] = errorMessage(e);
     return false;
   } finally {
     busy.value = '';
@@ -462,42 +536,42 @@ async function refreshProfile(p: CreatorPlatformDef): Promise<boolean> {
   }
 }
 
-/** A18 批量顺序探活 / 刷新资料：一次一个平台，不并发；风控中的跳过 */
-async function batchCheck(ids: CreatorPlatformId[], withProfile: boolean): Promise<void> {
-  const list = ids.filter((id) => !riskOf(id));
+/** A18 批量顺序探活 / 刷新资料：一次一个账号，不并发；风控中的、当前 App 打不开的跳过 */
+async function batchCheck(ids: string[], withProfile: boolean): Promise<void> {
+  const list = ids.map(accOf).filter((a) => !riskOf(a.id) && !blockedExtra(a));
   const skipped = ids.length - list.length;
   let ok = 0;
   for (let i = 0; i < list.length; i += 1) {
-    const p = def(list[i]);
-    batchRun.value = i18nT('正在检测 {p0}（{a} / {b}）', { p0: platformName(p.id), a: i + 1, b: list.length });
-    const logged = await check(p);
+    const a = list[i];
+    batchRun.value = i18nT('正在检测 {p0}（{a} / {b}）', { p0: nameOf(a.id), a: i + 1, b: list.length });
+    const logged = await check(a);
     if (logged) ok += 1;
-    if (logged && withProfile) await refreshProfile(p);
+    if (logged && withProfile) await refreshProfile(a);
   }
   batchRun.value = '';
   say(i18nT('检测完成：{a} 个已登录{s}', { a: ok, s: skipped ? i18nT('，{n} 个风控中已跳过', { n: skipped }) : '' }));
 }
 
-async function confirmLogin(p: CreatorPlatformDef, status: 'logged_in' | 'logged_out'): Promise<void> {
+async function confirmLogin(a: Acc, status: 'logged_in' | 'logged_out'): Promise<void> {
   try {
-    await call('account.confirm', { platform: p.id, status });
+    await call('account.confirm', { platform: a.platform, status, ...(isExtra(a) ? { accountId: a.id } : {}) });
     await hub.reload();
   } catch (e) {
     say(errorMessage(e), true);
   }
 }
 
-async function saveProfile(p: CreatorPlatformDef): Promise<void> {
+async function saveProfile(a: Acc): Promise<void> {
   try {
-    await call('account.profile', { platform: p.id, url: (profiles[p.id] || '').trim() });
+    await call('account.profile', { platform: a.platform, url: (profiles[a.id] || '').trim(), ...(isExtra(a) ? { accountId: a.id } : {}) });
     await hub.reload();
-    say(i18nT('已记下你的 {p0} 主页：读本账号作品时只读这个主页', { p0: platformName(p.id) }));
+    say(i18nT('已记下你的 {p0} 主页：读本账号作品时只读这个主页', { p0: nameOf(a.id) }));
   } catch (e) {
     say(errorMessage(e), true);
   }
 }
 
-async function setMeta(id: CreatorPlatformId, patch: Partial<AccountMeta>): Promise<void> {
+async function setMeta(id: string, patch: Partial<AccountMeta>): Promise<void> {
   try {
     await call('account.meta', { platform: id, patch });
     await hub.reload();
@@ -506,12 +580,15 @@ async function setMeta(id: CreatorPlatformId, patch: Partial<AccountMeta>): Prom
   }
 }
 
-async function editMeta(id: CreatorPlatformId): Promise<void> {
-  const alias = await hub.prompt(i18nT('{p0} 的备注（如「主号」「采集小号」）', { p0: platformName(id) }), meta(id).alias || '');
+/** 备注名（区分同平台的几个账号）/ 说明 / 标签 */
+async function editMeta(id: string): Promise<void> {
+  const alias = await hub.prompt(i18nT('{p0} 的备注（如「主号」「采集小号」）', { p0: nameOf(id) }), meta(id).alias || '');
   if (alias === null) return;
+  const remark = await hub.prompt(i18nT('说明（只在本机，可不填）'), meta(id).remark || '');
+  if (remark === null) return;
   const tags = await hub.prompt(i18nT('标签，逗号分隔（最多 8 个）'), (meta(id).tags || []).join(', '));
   if (tags === null) return;
-  await setMeta(id, { alias, tags: tags as any });
+  await setMeta(id, { alias, remark, tags: tags as any });
 }
 
 async function applyBatch(op: Record<string, unknown>): Promise<void> {
@@ -526,32 +603,100 @@ async function applyBatch(op: Record<string, unknown>): Promise<void> {
   }
 }
 
-/** A19 删除账号记录（退役）：登录记录与资料删掉，作品 / 评论 / 发布等历史保留 */
-async function retireMany(ids: CreatorPlatformId[]): Promise<void> {
-  const ok = await hub.confirm(i18nT('删除 {n} 个账号的登录记录与资料？作品、评论、发布等历史数据会保留；浏览器里的登录状态不受影响。', { n: ids.length }), { danger: true });
+// ── A10 添加同平台的另一个账号 ──
+const addablePlatforms = computed(() => visiblePlatforms.value.filter((p) => p.browser !== 'external'));
+const addPlatform = ref('');
+watch(addablePlatforms, (list) => { if (!list.some((p) => p.id === addPlatform.value)) addPlatform.value = list[0]?.id || ''; }, { immediate: true });
+
+async function addAccount(platform: string): Promise<void> {
+  if (!platform) return;
+  if (!(await profilesSupported())) {
+    multiOk.value = false;
+    say(multiAccountNote(), true);
+    return;
+  }
+  const alias = await hub.prompt(i18nT('给新的 {p0} 账号起个备注（如「小号」「门店号」，可不填）', { p0: platformName(platform) }), '');
+  if (alias === null) return;
+  busy.value = 'add';
+  try {
+    const acc = await call<CreatorAccount>('acct.add', { platform, profiles: true, alias });
+    await hub.reload();
+    // 新账号的登录页开在它自己的独立浏览器档案里（空白会话，和这个平台已登录的账号不相干）
+    await openLogin({ ...acc, id: acc.id || '' } as Acc);
+    say(i18nT('已添加 {p0}：右侧打开的是它自己的浏览器页面，请登录另一个账号，然后点这张卡片上的「检测登录态」', { p0: nameOf(acc.id || '') }));
+  } catch (e) {
+    say(errorMessage(e), true);
+  } finally {
+    busy.value = '';
+  }
+}
+
+// ── A19 删除账号 ──
+/** 删一个账号：记录删掉；后加的账号顺带清掉它的浏览器档案（= 在本机退出这个账号） */
+async function removeAccountNow(id: string): Promise<string> {
+  const r = await call<{ id: string; browserProfile?: string }>('acct.remove', { accountId: id });
+  if (r.browserProfile) {
+    const api = (window as any).electronAPI?.browserTabs;
+    if (typeof api?.clearProfile === 'function') {
+      try { await api.clearProfile(r.browserProfile); } catch (e) { return i18nT('账号记录已删除，但清理它的浏览器档案没成功：{p0}', { p0: errorMessage(e) }); }
+    }
+  }
+  return '';
+}
+
+async function removeOne(id: string): Promise<void> {
+  const a = accOf(id);
+  const text = isExtra(a)
+    ? i18nT('删除「{p0}」？会清掉它的独立浏览器档案（Cookie、登录状态），等于在这台电脑上退出这个账号；作品、评论、发布等历史数据保留。平台上的账号本身不受影响。', { p0: nameOf(id) })
+    : i18nT('删除「{p0}」的账号记录与资料？它用的是 TotalClaw 的默认浏览器分区（和其它平台共用），这里不会清掉浏览器里的登录，要退出请在平台页面里退出；作品、评论、发布等历史数据保留。', { p0: nameOf(id) });
+  if (!(await hub.confirm(text, { danger: true }))) return;
+  try {
+    const warn = await removeAccountNow(id);
+    selected.value = selected.value.filter((x) => x !== id);
+    say(warn || i18nT('已删除 {p0}', { p0: nameOf(id) }), !!warn);
+  } catch (e) {
+    say(errorMessage(e), true);
+  } finally {
+    await hub.reload();
+  }
+}
+
+/** A19 批量删除：登录记录与资料删掉，后加的账号清掉浏览器档案；作品 / 评论 / 发布等历史保留 */
+async function removeMany(ids: string[]): Promise<void> {
+  const extra = ids.filter((id) => !isDefaultAccountId(id)).length;
+  const ok = await hub.confirm(extra
+    ? i18nT('删除 {n} 个账号的登录记录与资料？其中 {k} 个后加的账号会清掉各自的浏览器档案（在本机退出）；默认账号的浏览器登录不受影响。作品、评论、发布等历史数据会保留。', { n: ids.length, k: extra })
+    : i18nT('删除 {n} 个账号的登录记录与资料？作品、评论、发布等历史数据会保留；浏览器里的登录状态不受影响。', { n: ids.length }), { danger: true });
   if (!ok) return;
+  const warns: string[] = [];
   for (const id of ids) {
-    try { await call('account.retire', { platform: id }); } catch (e) { say(errorMessage(e), true); }
+    try {
+      const w = await removeAccountNow(id);
+      if (w) warns.push(w);
+    } catch (e) {
+      warns.push(errorMessage(e));
+    }
   }
   selected.value = [];
+  if (warns.length) say(warns.join(i18nT('；')), true);
   await hub.reload();
 }
 
 // ── A08 连续补登 ──
-const relogin = ref<{ list: CreatorPlatformId[]; index: number; done: CreatorPlatformId[] } | null>(null);
+const relogin = ref<{ list: string[]; index: number; done: string[] } | null>(null);
 async function startRelogin(): Promise<void> {
   if (!invalidList.value.length) return;
   relogin.value = { list: [...invalidList.value], index: 0, done: [] };
-  await openLogin(def(relogin.value.list[0]));
+  await openLogin(accOf(relogin.value.list[0]));
 }
 async function reloginNext(checkFirst: boolean): Promise<void> {
   const r = relogin.value;
   if (!r) return;
   const id = r.list[r.index];
   if (checkFirst) {
-    const ok = await check(def(id));
+    const ok = await check(accOf(id));
     if (!ok) {
-      say(i18nT('{p0} 还没有登录成功，请在浏览器里完成登录后再点一次', { p0: platformName(id) }), true);
+      say(i18nT('{p0} 还没有登录成功，请在浏览器里完成登录后再点一次', { p0: nameOf(id) }), true);
       return;
     }
     r.done.push(id);
@@ -562,7 +707,7 @@ async function reloginNext(checkFirst: boolean): Promise<void> {
     return;
   }
   r.index += 1;
-  await openLogin(def(r.list[r.index]));
+  await openLogin(accOf(r.list[r.index]));
 }
 
 // ── A11 人设组 ──
@@ -587,7 +732,8 @@ async function removeGroup(id: string, name: string): Promise<void> {
   await call('group.remove', { id });
   await hub.reload();
 }
-const countInGroup = (gid: string) => Object.values(b.value.accountMeta).filter((m) => m.groupId === gid).length;
+/** 组里的账号数：只数还存在的账号（同平台的几个账号分别计） */
+const countInGroup = (gid: string) => Object.entries(b.value.accountMeta).filter(([id, m]) => m.groupId === gid && (isDefaultAccountId(id) || !!b.value.accounts[id])).length;
 
 // ── A14 浏览器运行墙 ──
 interface TabInfo { id: string; contextId: string; title: string; url: string; loading: boolean }
@@ -599,9 +745,13 @@ async function refreshTabs(): Promise<void> {
   } catch {
     openTabs.value = [];
   }
+  void refreshOrphans();
 }
 function tabPlatform(contextId: string): string {
-  const id = String(contextId).replace(/^creator-hub-/, '').replace(/-main$/, '');
+  // 后加账号的标签：上下文名里带着账号 id
+  const acc = accountIdInContext(contextId);
+  if (acc) return nameOf(acc);
+  const id = String(contextId).replace(/^creator-hub-/, '').replace(/-(main|dm|danmaku)$/, '');
   if (id === 'watch') return i18nT('监控 / 采集');
   return b.value.platforms.some((p) => p.id === id) ? platformName(id) : id;
 }
@@ -620,10 +770,32 @@ async function closeAllTabs(): Promise<void> {
   }
   await refreshTabs();
 }
+
+// ── A20 孤儿档案：本工作台建过、但已没有账号在用的浏览器档案 ──
+const orphans = ref<string[]>([]);
+async function refreshOrphans(): Promise<void> {
+  const api = (window as any).electronAPI?.browserTabs;
+  if (!(await profilesSupported()) || typeof api?.listProfiles !== 'function') { orphans.value = []; return; }
+  try {
+    const list = await api.listProfiles();
+    const r = await call<{ orphans: string[] }>('acct.orphans', { profiles: (Array.isArray(list) ? list : []).map((x: any) => String(x?.profile || '')) });
+    orphans.value = r.orphans || [];
+  } catch {
+    orphans.value = [];
+  }
+}
+async function clearOrphans(): Promise<void> {
+  if (!(await hub.confirm(i18nT('清理 {n} 个没有账号在用的浏览器档案？里面的登录状态会一起清掉，无法恢复。', { n: orphans.value.length }), { danger: true }))) return;
+  const api = (window as any).electronAPI?.browserTabs;
+  for (const o of orphans.value) {
+    try { await api?.clearProfile?.(o); } catch { /* 下次再清 */ }
+  }
+  await refreshOrphans();
+}
 watch(tab, (t) => { if (t === 'browsers') void refreshTabs(); });
 
 // ── A23 账号级操作日志 ──
-const ACCOUNT_KINDS = ['login.check', 'login.confirm', 'login.main', 'profile.read', 'account.batch', 'account.retire', 'risk.stop', 'risk.recover', 'risk.probe', 'risk.clear'];
+const ACCOUNT_KINDS = ['login.check', 'login.confirm', 'login.main', 'profile.read', 'account.batch', 'account.add', 'account.remove', 'account.retire', 'risk.stop', 'risk.recover', 'risk.probe', 'risk.clear'];
 const logKind = ref('');
 const logKinds = ACCOUNT_KINDS;
 const accountLog = computed(() => b.value.audit
@@ -640,23 +812,26 @@ const accountLog = computed(() => b.value.audit
 onMounted(() => {
   const qy = hub.query.value;
   if (qy.filter === 'logged_out') statusFilter.value = 'logged_out';
-  if (qy.action === 'checkAll') void batchCheck(visible.value.map((p) => p.id), true);
+  if (qy.action === 'checkAll') void batchCheck(visible.value.map((a) => a.id), true);
+  if (qy.action === 'add' && qy.platform) void addAccount(qy.platform);
   if (qy.tab && ['matrix', 'groups', 'browsers', 'log', 'caps'].includes(qy.tab)) tab.value = qy.tab as Tab;
   void refreshTabs();
 });
-
-// contextFor 保留引用：运行墙按它的命名规则识别本工作台的标签
-void contextFor;
 </script>
 
 <style scoped>
 .ch-toolbar .search { width: 220px; }
 .ch-in.narrow { width: auto; min-width: 120px; }
+.ch-addbar { align-items: center; gap: 8px; padding: 8px 12px; border: 1px dashed var(--color-border); border-radius: var(--radius-4); }
+.ch-addbar > i { color: var(--color-brand); font-size: 16px; }
 .ch-batchbar { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--color-brand) 40%, var(--color-border)); border-radius: var(--radius-4); background: color-mix(in srgb, var(--color-brand) 6%, var(--color-bg-card)); }
 .ch-btn.danger { color: var(--color-danger); }
 .ch-btn.danger:hover:not(:disabled) { border-color: var(--color-danger); color: var(--color-danger); }
 .ch-pcard.sel { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand) 35%, transparent); }
+.ch-pcard.extra { border-style: dashed; }
 .ch-pcard header strong small { font-weight: 400; color: var(--color-text-secondary); }
+.ch-profchip { display: flex; align-items: center; gap: 6px; color: var(--color-text-secondary); }
+.ch-remark { color: var(--color-text-secondary); }
 .ch-icon { border: 0; background: transparent; color: var(--color-text-secondary); cursor: pointer; padding: 2px; font-size: 15px; }
 .ch-icon.on { color: var(--color-brand); }
 .ch-profile { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 12.5px; }

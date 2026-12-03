@@ -119,7 +119,8 @@ import { useDialog } from '../composables/useDialog';
 import PageBackButton from '../components/PageBackButton.vue';
 import type { CreatorHubBoot, HandoffQuery } from '../../shared/creatorHub/types';
 import type { CreatorPlatformId } from '../../shared/creatorHub/platforms';
-import { errorMessage, hub, platformName } from '../workbenches/creator-hub/shared';
+import { errorMessage, hub, loggedInPlatforms, platformAccounts, platformName } from '../workbenches/creator-hub/shared';
+import { registerAccounts } from '../workbenches/creator-hub/pageIo';
 import { GROUPS, PAGES, pageBlockedReason, pageDef, type GroupId, type PageDef } from '../workbenches/creator-hub/console/pages';
 import { HUB_CTX, type HubContext, type PageId, type PlatformScope, type TaskHandle, type TaskSpec } from '../workbenches/creator-hub/console/hubContext';
 import { markCancelled, runTask as runTaskImpl } from '../workbenches/creator-hub/console/taskRunner';
@@ -145,7 +146,7 @@ watch([platform, page], () => {
 
 const current = computed<PageDef>(() => pageDef(page.value));
 const blockedHere = computed(() => pageBlockedReason(current.value, platform.value, platformName));
-const loggedCount = computed(() => (boot.value ? boot.value.platforms.filter((p) => boot.value!.accounts[p.id]?.status === 'logged_in').length : 0));
+const loggedCount = computed(() => loggedInPlatforms(boot.value).length);
 
 const groups = computed(() => GROUPS.map((g) => ({
   id: g.id,
@@ -161,21 +162,25 @@ function groupTitle(id: GroupId): string {
   return GROUPS.find((g) => g.id === id)?.title() || '';
 }
 
-function scopeDot(id: CreatorPlatformId): string {
+/** 平台的状态点：同平台多个账号时，任一个在风控就提示风控；任一个已登录就算已登录 */
+function scopeStatus(id: CreatorPlatformId): { risk: '' | 'manual' | 'cooling'; status: string; n: number } {
   const b = boot.value;
-  if (!b) return '';
-  const r = b.risk[id];
-  if (r && r.level > 0) return 'risk';
-  return b.accounts[id]?.status || 'unknown';
+  if (!b) return { risk: '', status: '', n: 0 };
+  const list = platformAccounts(b, id);
+  const risks = list.map((a) => b.risk[a.id || id]).filter((r) => r && r.level > 0);
+  const status = list.some((a) => a.status === 'logged_in') ? 'logged_in' : list.some((a) => a.status === 'logged_out') ? 'logged_out' : 'unknown';
+  return { risk: risks.length ? (risks.some((r) => r!.needsManual) ? 'manual' : 'cooling') : '', status, n: list.length };
+}
+
+function scopeDot(id: CreatorPlatformId): string {
+  const s = scopeStatus(id);
+  return s.risk ? 'risk' : s.status;
 }
 
 function scopeTitle(id: CreatorPlatformId): string {
-  const b = boot.value;
-  if (!b) return '';
-  const r = b.risk[id];
-  if (r && r.level > 0) return r.needsManual ? i18nT('风控：等你解除') : i18nT('风控冷却中');
-  const s = b.accounts[id]?.status;
-  return s === 'logged_in' ? i18nT('已登录') : s === 'logged_out' ? i18nT('未登录') : i18nT('未检测');
+  const s = scopeStatus(id);
+  const head = s.risk ? (s.risk === 'manual' ? i18nT('风控：等你解除') : i18nT('风控冷却中')) : s.status === 'logged_in' ? i18nT('已登录') : s.status === 'logged_out' ? i18nT('未登录') : i18nT('未检测');
+  return s.n > 1 ? i18nT('{p0} · {n} 个账号', { p0: head, n: s.n }) : head;
 }
 
 function setPlatform(p: PlatformScope): void {
@@ -193,6 +198,8 @@ async function load(): Promise<void> {
   loading.value = true;
   try {
     const b = await hub<CreatorHubBoot>('boot');
+    // 同平台多账号：登记每个后加账号的浏览器档案（读页面 / 打开页面时按账号开在它自己的档案里）
+    registerAccounts(b.accountList || Object.values(b.accounts || {}));
     boot.value = b;
     now.value = Date.now();
     loadError.value = '';

@@ -9,6 +9,8 @@ const KIND_LABELS: Record<string, string> = {
   'profile.read': i18nKey('刷新账号资料'),
   'account.batch': i18nKey('批量修改账号'),
   'account.retire': i18nKey('删除账号记录'),
+  'account.add': i18nKey('添加账号'),
+  'account.remove': i18nKey('删除账号'),
   'risk.stop': i18nKey('触发风控停止'),
   'risk.recover': i18nKey('风控冷却后恢复'),
   'risk.probe': i18nKey('风控探测'),
@@ -33,6 +35,8 @@ const KIND_LABELS: Record<string, string> = {
   'config.export': i18nKey('导出配置'),
   'config.import': i18nKey('导入配置'),
   'diag.export': i18nKey('导出诊断包'),
+  'read.diag': i18nKey('读取诊断'),
+  'read.selftest': i18nKey('读取自检'),
 };
 
 const PREFIX_LABELS: Record<string, string> = {

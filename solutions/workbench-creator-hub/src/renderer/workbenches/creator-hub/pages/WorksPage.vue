@@ -29,7 +29,7 @@
         <span class="ch-muted">{{ $t('共 {n} 条', { n: rows.length }) }}</span>
       </div>
       <div v-for="s in sources" :key="s.id" class="ch-srcline">
-        <span class="ch-chip">{{ platformName(s.id) }}</span>
+        <span class="ch-chip">{{ accountName(b, s.id) }}</span>
         <span>{{ $t('{n} 条，读了 {k} 屏 · {t}', { n: s.count, k: s.screens, t: fmtTime(s.at) }) }}</span>
         <span v-if="s.dropped" class="warn">{{ $t('丢弃 {n} 条对不上原文的', { n: s.dropped }) }}</span>
         <span v-if="s.unverified" class="warn">{{ $t('{n} 个数字未核实（不计入合计）', { n: s.unverified }) }}</span>
@@ -44,8 +44,8 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="w in paged" :key="`${w.platform}:${w.id}`" :class="{ bad: issueOf(w) }" :data-work="w.id">
-              <td><span class="ch-chip">{{ platformName(w.platform) }}</span></td>
+            <tr v-for="w in paged" :key="`${w.accountId || w.platform}:${w.id}`" :class="{ bad: issueOf(w) }" :data-work="w.id" :data-account="w.accountId || w.platform">
+              <td><span class="ch-chip">{{ accountName(b, w.accountId || w.platform) }}</span></td>
               <td class="title">{{ w.title }}</td>
               <td>{{ w.publishedAt || '—' }}</td>
               <td v-for="k in metricKeys" :key="k" :class="{ unv: w.unverified.includes(k) }" :title="w.unverified.includes(k) ? $t('页面上找不到这个数字，没有采用') : w.raw[k] || ''">
@@ -53,9 +53,9 @@
               </td>
               <td><span v-if="w.status" class="ch-chip" :class="issueOf(w) ? 'failed' : ''">{{ w.status }}</span><span v-else-if="issueOf(w) === 'zero_play'" class="ch-chip failed">{{ $t('0 播放') }}</span></td>
               <td class="ops">
-                <button v-if="w.url" type="button" class="ch-btn xs" @click="openWork(w.platform, w.url)">{{ $t('打开') }}</button>
+                <button v-if="w.url" type="button" class="ch-btn xs" @click="openWork(w.platform, w.url, w.accountId)">{{ $t('打开') }}</button>
                 <button v-if="w.url && w.platform === 'rednote'" type="button" class="ch-btn xs" :title="$t('在笔记页右上角「…」里由你切换公开 / 仅自己可见或删除')" @click="manageNote(w.url)">{{ $t('管理') }}</button>
-                <button v-if="w.url && def(w.platform)?.download === 'direct'" type="button" class="ch-btn xs" :disabled="!!downloading" @click="download(w.platform, w.id, w.url)">
+                <button v-if="w.url && def(w.platform)?.download === 'direct'" type="button" class="ch-btn xs" :disabled="!!downloading" @click="download(w.platform, w.id, w.url, w.accountId)">
                   <i :class="downloading === w.id ? 'ri-loader-4-line spin' : 'ri-download-2-line'"></i>{{ $t('保存') }}
                 </button>
                 <button type="button" class="ch-btn xs ghost" @click="hub.go('comments', { platform: w.platform, title: w.title })">{{ $t('评论') }}</button>
@@ -102,8 +102,8 @@
     <!-- J03 J04 趋势 -->
     <template v-else-if="tab === 'trend'">
       <div class="ch-row ch-toolbar">
-        <select v-model="trendPlatform" class="ch-in narrow" :aria-label="$t('平台')">
-          <option v-for="p in trendPlatforms" :key="p" :value="p">{{ platformName(p) }}</option>
+        <select v-model="trendPlatform" class="ch-in narrow" :aria-label="$t('账号')">
+          <option v-for="p in trendPlatforms" :key="p" :value="p">{{ accountName(b, p) }}</option>
         </select>
         <div class="ch-seg">
           <button v-for="d in [30, 90, 180]" :key="d" type="button" :class="{ on: trendDays === d }" @click="trendDays = d">{{ $t('近 {n} 天', { n: d }) }}</button>
@@ -132,23 +132,23 @@
         </div>
       </div>
       <div class="ch-card">
-        <MiniChart kind="bar" :labels="rankRows.map((r) => platformName(r.platform))" :series="[{ name: rankKeys.find((k) => k.id === rankKey)!.label, color: '#6366f1', values: rankRows.map((r) => rankKey === 'works' ? r.works : r[rankKey]) }]" />
+        <MiniChart kind="bar" :labels="rankRows.map((r) => accountName(b, r.accountId))" :series="[{ name: rankKeys.find((k) => k.id === rankKey)!.label, color: '#6366f1', values: rankRows.map((r) => rankKey === 'works' ? r.works : r[rankKey]) }]" />
       </div>
       <div class="ch-table-wrap">
         <table class="ch-table compact" data-test="ch-rank">
           <thead><tr><th>#</th><th>{{ $t('平台') }}</th><th>{{ $t('备注') }}</th><th>{{ $t('粉丝') }}</th><th>{{ $t('作品') }}</th><th>{{ $t('播放') }}</th><th>{{ $t('点赞') }}</th><th>{{ $t('评论') }}</th><th>{{ $t('读取时间') }}</th></tr></thead>
           <tbody>
-            <tr v-for="(r, i) in rankRows" :key="r.platform">
+            <tr v-for="(r, i) in rankRows" :key="r.accountId" :data-account="r.accountId">
               <td>{{ i + 1 }}</td>
-              <td>{{ platformName(r.platform) }}</td>
-              <td>{{ b.accountMeta[r.platform]?.alias || '—' }}</td>
+              <td>{{ accountName(b, r.accountId) }}</td>
+              <td>{{ b.accountMeta[r.accountId]?.alias || '—' }}</td>
               <td>{{ fmtNum(r.followers) }}</td><td>{{ r.works }}</td><td>{{ fmtNum(r.plays) }}</td><td>{{ fmtNum(r.likes) }}</td><td>{{ fmtNum(r.comments) }}</td>
               <td>{{ fmtTime(r.fetchedAt) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="ch-muted">{{ $t('同一平台一个账号。没读到的数字显示「—」，排在最后，不按 0 算。') }}</p>
+      <p class="ch-muted">{{ $t('每个账号一行（同一平台多个账号分开比）。没读到的数字显示「—」，排在最后，不按 0 算。') }}</p>
     </template>
 
     <!-- J08–J12 平台专属页 -->
@@ -213,8 +213,10 @@ import { INSIGHT_PAGES, type InsightPageDef, type InsightRead } from '../../../.
 import { inScope, TaskCancelled, useHub } from '../console/hubContext';
 import { outcomeOf, worstOutcome, type ActionOutcome } from '../console/taskRunner';
 import MiniChart from '../console/MiniChart.vue';
-import { errorMessage, fmtNum, fmtTime, hub as call, platformName } from '../shared';
-import { capturePage, contextFor, openForUser, YOUTUBE_CONTEXT } from '../pageIo';
+import { accountName, errorMessage, fmtNum, fmtTime, hub as call, loggedInAccounts, platformName } from '../shared';
+import { accArg } from '../accountRunner';
+import { apiPage, capturePage, contextFor, openForUser, readOptions, YOUTUBE_CONTEXT } from '../pageIo';
+import type { ReadDiag } from '../../../../shared/creatorHub/readDiag';
 
 const hub = useHub();
 const b = computed(() => hub.boot.value!);
@@ -236,7 +238,8 @@ const messageLevel = ref<'ok' | 'warn' | 'bad'>('ok');
 function say(text: string, level: boolean | 'warn' = false): void { message.value = text; messageLevel.value = level === 'warn' ? 'warn' : level ? 'bad' : 'ok'; }
 
 const def = (id: string): CreatorPlatformDef | undefined => b.value.platforms.find((p) => p.id === id);
-const statusOf = (id: string) => b.value.accounts[id]?.status || 'unknown';
+/** 平台登录状态：同平台多个账号时任一个登录了就算已登录 */
+const statusOf = (id: string) => (loggedInAccounts(b.value, id as CreatorPlatformId).length ? 'logged_in' : b.value.accounts[id]?.status || 'unknown');
 function metricLabel(k: MetricKey): string {
   return ({ plays: i18nT('播放'), likes: i18nT('点赞'), comments: i18nT('评论'), shares: i18nT('分享'), collects: i18nT('收藏') } as Record<MetricKey, string>)[k];
 }
@@ -246,10 +249,11 @@ const allWorks = computed<CreatorWork[]>(() => Object.values(b.value.works as Re
   .flatMap((w) => w.items));
 const sources = computed(() => Object.values(b.value.works as Record<string, PlatformWorks>)
   .filter((w) => inScope(scope.value, w.platform))
-  .map((w) => ({ id: w.platform, count: w.items.length, screens: (w as any).screens || 1, at: w.fetchedAt, dropped: w.dropped || 0, unverified: w.items.reduce((n, it) => n + it.unverified.length, 0) })));
+  .map((w) => ({ id: w.accountId || w.platform, count: w.items.length, screens: (w as any).screens || 1, at: w.fetchedAt, dropped: w.dropped || 0, unverified: w.items.reduce((n, it) => n + it.unverified.length, 0) })));
 
 const issues = computed(() => healthIssues(b.value.works, b.value.settings.zeroPlayHours || 24, Date.now()).filter((i) => inScope(scope.value, i.platform)));
 const issueMap = computed(() => new Map(issues.value.map((i) => [`${i.platform}:${i.workId}`, i.kind])));
+// 同一作品 id 只在同一账号内唯一；健康提醒按平台 + 作品 id 对上（跨账号同 id 的作品极少，按同一条显示）
 const issueOf = (w: CreatorWork) => issueMap.value.get(`${w.platform}:${w.id}`) || '';
 
 const healthFilters = computed(() => [
@@ -292,31 +296,41 @@ const tabs = computed(() => [
 ]);
 
 // ── J01 多屏读取 ──
-const readable = computed(() => b.value.platforms.filter((p) => inScope(scope.value, p.id) && statusOf(p.id) === 'logged_in'));
+/** 视角内已登录的账号（同平台多个账号逐个读，各用各的标签与浏览器档案） */
+const readable = computed(() => loggedInAccounts(b.value, scope.value).map((a) => ({ def: def(a.platform)!, accountId: a.id || a.platform })).filter((x) => !!x.def));
 
-async function readOne(p: CreatorPlatformDef): Promise<string> {
-  return hub.runTask({ type: 'works.read', title: i18nT('读本账号作品：{p0}', { p0: platformName(p.id) }), platform: p.id, estimateSec: 40, page: 'works' }, async (t) => {
-    const permit = await call<{ url: string; browser: 'embedded' | 'external' }>('read.begin', { platform: p.id, kind: 'works' });
+async function readOne(p: CreatorPlatformDef, accountId: string = p.id): Promise<string> {
+  const acc = accArg(p.id, accountId);
+  return hub.runTask({ type: 'works.read', title: i18nT('读本账号作品：{p0}', { p0: accountName(b.value, accountId) }), platform: p.id, ...acc, estimateSec: 40, page: 'works' }, async (t) => {
+    const permit = await call<{ url: string; browser: 'embedded' | 'external' }>('read.begin', { platform: p.id, kind: 'works', ...acc });
     const screens = permit.browser === 'external' ? 1 : Math.max(1, Math.min(8, b.value.settings.worksScreens || 3));
     const batch = `b${Date.now().toString(36)}`;
+    // 平台读法：列表字样 / 页面自己的数据接口（有接口的平台按页码翻，不滚屏）
+    const ro = readOptions(p, 'works');
     let total = 0;
     let added = 0;
+    let diag = '';
     for (let i = 0; i < screens; i += 1) {
       t.throwIfCancelled();
       t.stage(i18nT('读第 {a} / {b} 屏', { a: i + 1, b: screens }), i / screens);
       const page = await capturePage({
         browser: permit.browser,
-        contextId: permit.browser === 'external' ? YOUTUBE_CONTEXT : contextFor(p.id),
+        contextId: permit.browser === 'external' ? YOUTUBE_CONTEXT : contextFor(accountId),
         ...(i === 0 ? { url: permit.url } : {}),
-        scrolls: i === 0 ? 0 : 1,
+        scrolls: i === 0 || ro.api ? 0 : 1,
+        // 第 2 屏起列表早就出来了，不再等列表字样；有接口的按页码翻
+        read: { ...ro, ...(i > 0 ? { ready: undefined, empty: undefined } : {}), ...(ro.api ? { api: apiPage(ro.api, i + 1) } : {}) },
       });
-      const r = await call<{ works: PlatformWorks; added: number; newInBatch: number }>('works.ingest', { platform: p.id, page, batch });
+      const r = await call<{ works: PlatformWorks; added: number; newInBatch: number; readDiag?: ReadDiag }>('works.ingest', { platform: p.id, page, batch, screen: i, taskId: t.id, ...acc });
       total = r.works.items.length;
       added += r.added;
+      if (i === 0 && r.readDiag) diag = r.readDiag.message;
       if (i > 0 && r.newInBatch === 0) break; // 到底了 / 没加载出新内容
       if (total >= 300) break;
     }
-    return i18nT('{p0}：{n} 条作品（新增 {k} 条）', { p0: platformName(p.id), n: total, k: added });
+    // 一条都没读到：直接把读取诊断（停在哪一步、为什么）告诉人
+    if (!total && diag) return `${i18nT('{p0}：{n} 条作品（新增 {k} 条）', { p0: accountName(b.value, accountId), n: total, k: added })}${i18nT('；')}${diag}`;
+    return i18nT('{p0}：{n} 条作品（新增 {k} 条）', { p0: accountName(b.value, accountId), n: total, k: added });
   });
 }
 
@@ -326,12 +340,13 @@ async function readAll(): Promise<void> {
   // 每个平台的结果按动作本身判定（做成 / 被闸门拦下 / 出错），配色跟着它走，不看文案里有没有数字
   const outcomes: ActionOutcome[] = [];
   for (let i = 0; i < list.length; i += 1) {
-    reading.value = i18nT('正在读 {p0}（{a} / {b}）', { p0: platformName(list[i].id), a: i + 1, b: list.length });
+    const who = accountName(b.value, list[i].accountId);
+    reading.value = i18nT('正在读 {p0}（{a} / {b}）', { p0: who, a: i + 1, b: list.length });
     try {
-      done.push(await readOne(list[i]));
+      done.push(await readOne(list[i].def, list[i].accountId));
       outcomes.push('ok');
     } catch (e) {
-      done.push(`${platformName(list[i].id)}：${e instanceof TaskCancelled ? i18nT('已取消') : errorMessage(e)}`);
+      done.push(`${who}：${e instanceof TaskCancelled ? i18nT('已取消') : errorMessage(e)}`);
       outcomes.push(outcomeOf(e));
     }
     await hub.reload();
@@ -341,10 +356,11 @@ async function readAll(): Promise<void> {
   say(done.join(i18nT('；')), worst === 'error' ? true : worst === 'blocked' ? 'warn' : false);
 }
 
-async function openWork(platform: CreatorPlatformId, url: string): Promise<void> {
+async function openWork(platform: CreatorPlatformId, url: string, accountId?: string): Promise<void> {
   const p = def(platform);
   if (!p) return;
-  try { await openForUser(p.browser, p.id, url); } catch (e) { say(errorMessage(e), true); }
+  // 作品属于哪个账号就在哪个账号的标签里打开（它自己的登录）
+  try { await openForUser(p.browser, p.id, url, p.browser === 'external' ? undefined : contextFor(accountId || p.id)); } catch (e) { say(errorMessage(e), true); }
 }
 
 async function manageNote(url: string): Promise<void> {
@@ -352,15 +368,17 @@ async function manageNote(url: string): Promise<void> {
   say(i18nT('已打开这篇笔记：在笔记页右上角「…」里由你切换公开 / 仅自己可见或删除'));
 }
 
-async function download(platform: CreatorPlatformId, workId: string, url: string): Promise<void> {
+async function download(platform: CreatorPlatformId, workId: string, url: string, accountId?: string): Promise<void> {
   if (downloading.value) return;
   downloading.value = workId;
+  const acc = accArg(platform, accountId);
   try {
-    const rec = await hub.runTask({ type: 'download', title: i18nT('保存本账号作品'), platform, estimateSec: 30, page: 'works' }, async (t) => {
+    const rec = await hub.runTask({ type: 'download', title: i18nT('保存本账号作品'), platform, ...acc, estimateSec: 30, page: 'works' }, async (t) => {
       t.stage(i18nT('打开作品页'));
-      const page = await capturePage({ browser: 'embedded', contextId: contextFor(platform), url, waitVideo: true, timeoutMs: 20_000 });
+      // 用这个作品所属账号的标签与登录会话
+      const page = await capturePage({ browser: 'embedded', contextId: contextFor(accountId || platform), url, waitVideo: true, timeoutMs: 20_000 });
       t.stage(i18nT('保存视频'), 0.5);
-      return call<DownloadRecord>('download.work', { platform, workId, page });
+      return call<DownloadRecord>('download.work', { platform, workId, page, ...acc });
     });
     if (rec.state === 'done') say(i18nT('已保存到：{p0}', { p0: rec.path || '' }));
     else say(rec.error || i18nT('没有保存'), true);
@@ -395,10 +413,14 @@ async function saveZeroHours(): Promise<void> {
 
 // ── J03 J04 ──
 const trendDays = ref(30);
-const trendPlatforms = computed(() => b.value.platforms.map((p) => p.id).filter((id) => inScope(scope.value, id)
-  && (b.value.snapshots.some((s) => s.platform === id) || b.value.followerSnapshots.some((s) => s.platform === id))));
-const trendPlatform = ref<CreatorPlatformId | ''>('');
-watch(trendPlatforms, (list) => { if (!list.includes(trendPlatform.value as CreatorPlatformId)) trendPlatform.value = list[0] || ''; }, { immediate: true });
+/** 有趋势数据的账号（账号 id；默认账号 = 平台 id），按平台顺序 */
+const trendPlatforms = computed(() => {
+  const keys = new Set<string>([...b.value.snapshots.map((s) => s.accountId || s.platform), ...b.value.followerSnapshots.map((s) => s.accountId || s.platform)]);
+  const order = (k: string) => b.value.platforms.findIndex((p) => p.id === (b.value.accounts[k]?.platform || k.split('-')[0]));
+  return [...keys].filter((k) => inScope(scope.value, b.value.accounts[k]?.platform || k.split('-')[0])).sort((x, y) => order(x) - order(y) || x.localeCompare(y));
+});
+const trendPlatform = ref<string>('');
+watch(trendPlatforms, (list) => { if (!list.includes(trendPlatform.value)) trendPlatform.value = list[0] || ''; }, { immediate: true });
 const trendDates = computed(() => lastDays(trendDays.value, Date.now()));
 const trendLabels = computed(() => trendDates.value.map((d) => d.slice(5)));
 const followerValues = computed(() => (trendPlatform.value ? followerSeries(b.value.followerSnapshots, trendPlatform.value, trendDays.value, Date.now()).map((x) => x.followers) : []));
@@ -408,7 +430,7 @@ const followerDeltaText = computed(() => {
   return d === null ? i18nT('净增：至少要两天的读数') : i18nT('{n} 天净增 {d}', { n: trendDays.value, d: d > 0 ? `+${fmtNum(d)}` : fmtNum(d) });
 });
 const worksSeries = computed(() => {
-  const by = new Map(b.value.snapshots.filter((s) => s.platform === trendPlatform.value).map((s) => [s.date, s]));
+  const by = new Map(b.value.snapshots.filter((s) => (s.accountId || s.platform) === trendPlatform.value).map((s) => [s.date, s]));
   const pick = (k: 'plays' | 'likes' | 'comments' | 'count') => trendDates.value.map((d) => (by.has(d) ? by.get(d)![k] : null));
   return [
     { name: i18nT('播放'), color: '#6366f1', values: pick('plays') },

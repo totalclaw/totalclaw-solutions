@@ -144,7 +144,7 @@ function stripKnown(window: string, parts: string[]): string {
 /**
  * 并进本机会话记录：同 id 更新预览 / 未读；最后一条消息变了记下变化时刻；这次没看到的保留（未读汇总只算这次看到的）。
  */
-export function mergeInbox(prev: DmConversation[], platform: CreatorPlatformId, items: VerifiedConv[], now: number): { list: DmConversation[]; added: number; changed: number } {
+export function mergeInbox(prev: DmConversation[], platform: CreatorPlatformId, items: VerifiedConv[], now: number, accountId?: string): { list: DmConversation[]; added: number; changed: number } {
   const byId = new Map(prev.map((c) => [c.id, c]));
   let added = 0;
   let changed = 0;
@@ -152,7 +152,7 @@ export function mergeInbox(prev: DmConversation[], platform: CreatorPlatformId, 
     const old = byId.get(it.id);
     if (!old) {
       byId.set(it.id, {
-        id: it.id, platform, name: it.name, ...(it.lastMessage ? { lastMessage: it.lastMessage } : {}), ...(it.time ? { lastTime: it.time } : {}),
+        id: it.id, platform, ...(accountId ? { accountId } : {}), name: it.name, ...(it.lastMessage ? { lastMessage: it.lastMessage } : {}), ...(it.time ? { lastTime: it.time } : {}),
         unread: it.unread, ...(it.url ? { url: it.url } : {}), seenAt: now, firstSeenAt: now, changedAt: now,
       });
       added += 1;
@@ -180,7 +180,8 @@ export function inboxSummary(list: DmConversation[], reads: Record<string, { at:
   let unread = 0;
   let conversations = 0;
   for (const c of list) {
-    const at = reads[c.platform]?.at;
+    // 收件箱按账号读：默认账号的键是平台 id，后加的账号用账号 id
+    const at = reads[c.accountId || c.platform]?.at;
     if (!at || c.seenAt !== at) continue;
     const b = byPlatform[c.platform] || (byPlatform[c.platform] = { unread: 0, conversations: 0 });
     b.conversations += 1;

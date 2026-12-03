@@ -17,25 +17,32 @@ import type { CreatorHubBoot, PageCapture } from '../../../../shared/creatorHub/
 import { effective, manualPage, pageUrl, runInput, xTruncate } from '../../../../main/services/creatorHub/publish/rules';
 import type { PubPost, PubTarget } from '../../../../main/services/creatorHub/publish/store';
 import { capturePage, copyText, openForUser, YOUTUBE_CONTEXT } from '../pageIo';
-import { errorMessage, hub, platformName, ROUTE_PATH } from '../shared';
+import { accountName, errorMessage, hub, platformName, ROUTE_PATH } from '../shared';
 
 export type PrepState = 'handback' | 'failed' | 'busy';
 export interface PrepResult {
-  platform: CreatorPlatformId;
+  /** 行 key：平台 id（默认账号）或账号 id（同平台后加的账号） */
+  platform: CreatorPlatformId | string;
   state: PrepState;
   note: string;
   runId?: string;
 }
 
-/** 手动路线的发布页标签（每个平台一个，和读作品的标签分开，免得把你填到一半的页面换掉） */
+/**
+ * 手动路线的发布页标签（每个账号一个，和读作品的标签分开，免得把你填到一半的页面换掉）。
+ * key = 账号 id（默认账号 = 平台 id）；同平台后加的账号开在它自己的浏览器档案里（pageIo 按上下文里的账号 id 配档案）。
+ */
 export const pubContext = (platform: CreatorPlatformId | string): string => `creator-hub-pub-${platform}`;
 
-/** 这个平台的发布页在哪个浏览器 / 标签里（publishRun 的标签归宿主管，返回 ''） */
-export function tabOf(def: Pick<CreatorPlatformDef, 'id' | 'browser'>, route: PubTarget['route']): { browser: 'embedded' | 'external'; contextId: string } {
+/** 发布行的 key：账号 id（同平台后加的账号）或平台 id（默认账号） */
+export const rowKey = (t: Pick<PubTarget, 'platform' | 'accountId'>): string => t.accountId || t.platform;
+
+/** 这个平台 / 账号的发布页在哪个浏览器 / 标签里（publishRun 的标签归宿主管，返回 ''） */
+export function tabOf(def: Pick<CreatorPlatformDef, 'id' | 'browser'>, route: PubTarget['route'], accountId?: string): { browser: 'embedded' | 'external'; contextId: string } {
   if (route === 'youtube' || def.browser === 'external') return { browser: 'external', contextId: YOUTUBE_CONTEXT };
   if (route === 'meta') return { browser: 'embedded', contextId: `ads-publish-${def.id}` };
   if (route === 'publishRun') return { browser: 'embedded', contextId: '' };
-  return { browser: 'embedded', contextId: pubContext(def.id) };
+  return { browser: 'embedded', contextId: pubContext(accountId || def.id) };
 }
 
 /** 宿主的「同一页还有一条没结束的发布」报错（i18n-ignore：匹配宿主报错原文，不是给人看的文案） */
@@ -54,14 +61,17 @@ export interface PrepOptions {
   stage?: (text: string) => void;
 }
 
-/** 准备这条发布里的若干平台（已由主进程 pub.claim 领走、处于「准备中」） */
-export async function preparePlatforms(post: PubPost, platforms: CreatorPlatformId[], o: PrepOptions): Promise<PrepResult[]> {
+/**
+ * 准备这条发布里的若干行（已由主进程 pub.claim 领走、处于「准备中」）。platforms = 行 key（平台 id / 后加账号的 id）。
+ * 同平台后加的账号只走手动路线（主进程定路线时就这样定）：打开它自己档案里的发布页，照清单填，由你点发布。
+ */
+export async function preparePlatforms(post: PubPost, platforms: Array<CreatorPlatformId | string>, o: PrepOptions): Promise<PrepResult[]> {
   const out: PrepResult[] = [];
-  const targets = platforms.map((id) => post.targets.find((t) => t.platform === id)).filter((t): t is PubTarget => !!t);
+  const targets = platforms.map((id) => post.targets.find((t) => rowKey(t) === id)).filter((t): t is PubTarget => !!t);
   const defOf = (id: CreatorPlatformId) => o.boot.platforms.find((p) => p.id === id);
 
-  // ── 宿主发布任务：正文相同的平台合成一次；一页同时只能开一条，其余等下一轮 ──
-  const runTargets = targets.filter((t) => t.route === 'publishRun');
+  // ── 宿主发布任务：正文相同的平台合成一次；一页同时只能开一条，其余等下一轮（只有默认账号的行会走这条路线） ──
+  const runTargets = targets.filter((t) => t.route === 'publishRun' && !t.accountId);
   if (runTargets.length) {
     const groups = new Map<string, { caption: string; topics: Record<string, string>; ids: CreatorPlatformId[] }>();
     for (const t of runTargets) {
@@ -98,7 +108,7 @@ export async function preparePlatforms(post: PubPost, platforms: CreatorPlatform
   }
 
   // ── 海外路线（Meta / YouTube）：只放入视频，停在人工闸门 ──
-  for (const t of targets.filter((x) => x.route === 'meta' || x.route === 'youtube')) {
+  for (const t of targets.filter((x) => (x.route === 'meta' || x.route === 'youtube') && !x.accountId)) {
     const def = defOf(t.platform);
     if (!def) { out.push({ platform: t.platform, state: 'failed', note: i18nT('平台不可用') }); continue; }
     const id = t.platform as 'facebook' | 'instagram' | 'youtube';
@@ -127,32 +137,32 @@ export async function preparePlatforms(post: PubPost, platforms: CreatorPlatform
     }
   }
 
-  // ── 手动路线：打开发布页，照清单逐项复制 ──
-  for (const t of targets.filter((x) => x.route === 'manual')) {
+  // ── 手动路线：打开发布页，照清单逐项复制（同平台后加的账号一律这样：开在它自己的浏览器档案里） ──
+  for (const t of targets.filter((x) => x.route === 'manual' || !!x.accountId)) {
     const def = defOf(t.platform);
-    if (!def) { out.push({ platform: t.platform, state: 'failed', note: i18nT('平台不可用') }); continue; }
+    if (!def) { out.push({ platform: rowKey(t), state: 'failed', note: i18nT('平台不可用') }); continue; }
     const e = effective(t.platform, post.content, t.opts);
     const page = manualPage(t.platform, post.content.kind, t.opts);
     // X：正文经官方发帖链接参数带入（不是往页面里填）；超长按保链规则截断
     const intentText = t.platform === 'twitter' ? xTruncate(e.caption, t.opts.premium ? 4000 : 280) : '';
     const url = t.platform === 'facebook' && t.opts.fbTarget === 'group' && t.opts.groupUrl ? t.opts.groupUrl : pageUrl(def, page, { text: intentText });
-    o.stage?.(i18nT('{p0}：打开发布页', { p0: platformName(t.platform) }));
+    o.stage?.(i18nT('{p0}：打开发布页', { p0: accountName(o.boot, rowKey(t)) }));
     try {
-      await openForUser(def.browser, t.platform, url, tabOf(def, 'manual').contextId);
+      await openForUser(def.browser, t.platform, url, tabOf(def, 'manual', t.accountId).contextId);
       if (o.trigger === 'manual' && t.platform !== 'twitter') await copyText(e.title && t.platform !== 'wxchannels' ? e.title : e.caption);
-      out.push({ platform: t.platform, state: 'handback', note: o.trigger === 'manual'
+      out.push({ platform: rowKey(t), state: 'handback', note: o.trigger === 'manual'
         ? i18nT('已打开发布页（第一项已复制）：照清单逐项填好，由你点发布')
         : i18nT('已打开发布页：照清单逐项填好，由你点发布') });
     } catch (e2) {
-      out.push({ platform: t.platform, state: 'failed', note: errorMessage(e2) });
+      out.push({ platform: rowKey(t), state: 'failed', note: errorMessage(e2) });
     }
   }
   return out;
 }
 
-/** 把这个平台的发布页调到前面（内置浏览器标签）；外部 Chrome / 宿主发布任务返回 false，由界面说明去哪找 */
-export async function bringForward(def: Pick<CreatorPlatformDef, 'id' | 'browser'>, route: PubTarget['route']): Promise<boolean> {
-  const tab = tabOf(def, route);
+/** 把这个平台 / 账号的发布页调到前面（内置浏览器标签）；外部 Chrome / 宿主发布任务返回 false，由界面说明去哪找 */
+export async function bringForward(def: Pick<CreatorPlatformDef, 'id' | 'browser'>, route: PubTarget['route'], accountId?: string): Promise<boolean> {
+  const tab = tabOf(def, route, accountId);
   if (tab.browser === 'external' || !tab.contextId) return false;
   try {
     const api = (window as any).electronAPI?.browserTabs;
@@ -176,9 +186,9 @@ export async function captureDiag(post: PubPost, target: PubTarget, boot: Creato
   let page: PageCapture | null = null;
   let shot = '';
   if (def && target.route !== 'publishRun') {
-    const tab = tabOf(def, target.route);
+    const tab = tabOf(def, target.route, target.accountId);
     try {
-      const { path } = await hub<{ path: string }>('pub.diagPath', { id: post.id, platform: target.platform });
+      const { path } = await hub<{ path: string }>('pub.diagPath', { id: post.id, platform: rowKey(target) });
       page = await capturePage({ browser: tab.browser, contextId: tab.contextId, timeoutMs: 6000 });
       if (tab.browser === 'embedded') {
         try {
@@ -189,6 +199,6 @@ export async function captureDiag(post: PubPost, target: PubTarget, boot: Creato
     } catch { /* 冷却中 / 页面已关：只记原因 */ }
   }
   try {
-    await hub('pub.diag', { id: post.id, platform: target.platform, reason, page, shot });
+    await hub('pub.diag', { id: post.id, platform: rowKey(target), reason, page, shot });
   } catch { /* 诊断写不进去不影响主流程 */ }
 }

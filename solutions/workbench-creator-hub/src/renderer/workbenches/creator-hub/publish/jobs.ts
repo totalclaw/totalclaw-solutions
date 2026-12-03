@@ -8,7 +8,7 @@ import { t as i18nT } from '../../../i18n';
 import type { CreatorPlatformId } from '../../../../shared/creatorHub/platforms';
 import type { DueItem } from '../../../../main/services/creatorHub/publish/store';
 import { registerJob } from '../console/scheduler';
-import { hub, platformName } from '../shared';
+import { accountName, hub } from '../shared';
 import { prepareAndRecord } from './flow';
 
 /** 一次最多处理几条发布（每条可能要开几个平台的页面，别一次开一屏） */
@@ -24,10 +24,11 @@ registerJob({
     if (!boot) return;
     const due = await hub<DueItem[]>('pub.due');
     if (!due.length) return;
-    const byPost = new Map<string, { title: string; platforms: CreatorPlatformId[] }>();
+    // 行 key：平台 id（默认账号）或同平台后加账号的 id（矩阵多号错峰：每个账号各一行）
+    const byPost = new Map<string, { title: string; platforms: string[] }>();
     for (const d of due) {
       const g = byPost.get(d.id) || { title: d.title, platforms: [] };
-      g.platforms.push(d.platform);
+      g.platforms.push(d.accountId || d.platform);
       byPost.set(d.id, g);
     }
     let n = 0;
@@ -37,8 +38,8 @@ registerJob({
       try {
         await ctx.runTask({
           type: 'publish',
-          title: i18nT('定时发布：{p0}（{p1}）', { p0: g.title || i18nT('未命名'), p1: g.platforms.map(platformName).join(' / ') }),
-          platform: g.platforms.length === 1 ? g.platforms[0] : undefined,
+          title: i18nT('定时发布：{p0}（{p1}）', { p0: g.title || i18nT('未命名'), p1: g.platforms.map((k) => accountName(boot, k)).join(' / ') }),
+          platform: g.platforms.length === 1 ? ((boot.accounts[g.platforms[0]]?.platform || g.platforms[0]) as CreatorPlatformId) : undefined,
           trigger: 'schedule',
           ref: id,
           page: 'publish',

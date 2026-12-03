@@ -1,7 +1,7 @@
 <template>
-  <article class="tc ch-card" :data-platform="target.platform" :data-state="target.state" data-test="pub-target">
+  <article class="tc ch-card" :data-platform="target.platform" :data-account="key" :data-state="target.state" data-test="pub-target">
     <header class="tc-head">
-      <strong>{{ platformName(target.platform) }}</strong>
+      <strong>{{ accountName(boot, key) }}</strong>
       <span class="ch-chip" :class="stateTone(target.state)" data-test="pub-target-state">{{ stateLabel(target.state) }}</span>
       <small v-if="target.at && target.state === 'scheduled'" class="ch-muted">{{ $t('计划 {p0}', { p0: fmtTime(target.at) }) }}</small>
       <small class="ch-muted grow">{{ routeHint(target.route, post.action) }}</small>
@@ -75,21 +75,23 @@ import type { CreatorHubBoot } from '../../../../shared/creatorHub/types';
 import { FIRST_COMMENT_PLATFORMS, effective, fieldsFor, manualPage, pageUrl, xTruncate, type ChecklistField } from '../../../../main/services/creatorHub/publish/rules';
 import type { PubPost, PubTarget, TargetState } from '../../../../main/services/creatorHub/publish/store';
 import { useHub } from '../console/hubContext';
-import { copyText, openForUser } from '../pageIo';
-import { errorMessage, fmtTime, hub, platformName } from '../shared';
+import { contextFor, copyText, openForUser } from '../pageIo';
+import { accountName, errorMessage, fmtTime, hub } from '../shared';
 import { prepareAndRecord } from './flow';
 import { copyValue, fieldLabel, fieldText, routeHint, stateLabel, stateTone } from './labels';
-import { bringForward, captureDiag, tabOf } from './routes';
+import { bringForward, captureDiag, rowKey, tabOf } from './routes';
 
 const props = defineProps<{ post: PubPost; target: PubTarget; boot: CreatorHubBoot }>();
 const emit = defineEmits<{ changed: []; run: [runId: string] }>();
 const ctx = useHub();
 
 const def = computed(() => props.boot.platforms.find((p) => p.id === props.target.platform));
+/** 这一行的 key：默认账号 = 平台 id；同平台后加的账号 = 账号 id（主进程按它找到这一行） */
+const key = computed(() => rowKey(props.target));
 const fields = computed<ChecklistField[]>(() => fieldsFor(props.target.platform, props.post.content, props.target.opts, props.target.route));
 const manualCount = computed(() => fields.value.filter((f) => !f.auto).length);
 const showChecklist = computed(() => !['published', 'cancelled'].includes(props.target.state));
-const canFront = computed(() => !!def.value && props.target.state === 'handback' && tabOf(def.value, props.target.route).browser === 'embedded' && props.target.route !== 'publishRun');
+const canFront = computed(() => !!def.value && props.target.state === 'handback' && tabOf(def.value, props.target.route, props.target.accountId).browser === 'embedded' && props.target.route !== 'publishRun');
 const firstCommentShown = computed(() => FIRST_COMMENT_PLATFORMS.includes(props.target.platform) && ['handback', 'review', 'published'].includes(props.target.state));
 
 const busy = ref<'' | 'prep' | 'fc' | 'diag'>('');
@@ -113,20 +115,20 @@ async function copy(f: ChecklistField): Promise<void> {
 
 async function front(): Promise<void> {
   if (!def.value) return;
-  if (!(await bringForward(def.value, props.target.route))) ctx.toast('warn', i18nT('没找到那一页：它可能已经关了，点「重新打开发布页」'));
+  if (!(await bringForward(def.value, props.target.route, props.target.accountId))) ctx.toast('warn', i18nT('没找到那一页：它可能已经关了，点「重新打开发布页」'));
 }
 
 async function reopen(): Promise<void> {
   const d = def.value;
   if (!d) return;
-  if (await bringForward(d, props.target.route)) return;
+  if (await bringForward(d, props.target.route, props.target.accountId)) return;
   const e = effective(d.id, props.post.content, props.target.opts);
   const page = manualPage(d.id, props.post.content.kind, props.target.opts);
   const url = d.id === 'facebook' && props.target.opts.fbTarget === 'group' && props.target.opts.groupUrl
     ? props.target.opts.groupUrl
     : pageUrl(d, page, { text: d.id === 'twitter' ? xTruncate(e.caption, props.target.opts.premium ? 4000 : 280) : '' });
   try {
-    await openForUser(d.browser, d.id, url, tabOf(d, 'manual').contextId);
+    await openForUser(d.browser, d.id, url, tabOf(d, 'manual', props.target.accountId).contextId);
   } catch (err) {
     ctx.toast('error', errorMessage(err));
   }
@@ -136,7 +138,8 @@ async function openWorks(): Promise<void> {
   const d = def.value;
   if (!d) return;
   try {
-    await openForUser(d.browser, d.id, d.urls.works);
+    // 这一行是哪个账号发的，就在哪个账号的标签里看作品管理
+    await openForUser(d.browser, d.id, d.urls.works, d.browser === 'external' ? undefined : contextFor(key.value));
   } catch (err) {
     ctx.toast('error', errorMessage(err));
   }
@@ -144,7 +147,7 @@ async function openWorks(): Promise<void> {
 
 async function mark(state: TargetState, note?: string): Promise<void> {
   try {
-    await hub('pub.mark', { id: props.post.id, platform: props.target.platform, state, ...(note ? { note } : {}) });
+    await hub('pub.mark', { id: props.post.id, platform: key.value, state, ...(note ? { note } : {}) });
     emit('changed');
   } catch (e) {
     ctx.toast('error', errorMessage(e));
@@ -152,9 +155,9 @@ async function mark(state: TargetState, note?: string): Promise<void> {
 }
 
 async function giveUp(): Promise<void> {
-  if (!(await ctx.confirm(i18nT('确定这次不在 {p0} 发了吗？已打开的发布页请你自己关掉（工作台不替你点任何按钮）。', { p0: platformName(props.target.platform) })))) return;
+  if (!(await ctx.confirm(i18nT('确定这次不在 {p0} 发了吗？已打开的发布页请你自己关掉（工作台不替你点任何按钮）。', { p0: accountName(props.boot, key.value) })))) return;
   try {
-    await hub('pub.cancel', { id: props.post.id, platforms: [props.target.platform] });
+    await hub('pub.cancel', { id: props.post.id, platforms: [key.value] });
     emit('changed');
   } catch (e) {
     ctx.toast('error', errorMessage(e));
@@ -165,16 +168,17 @@ async function prepare(ignoreBusy: boolean): Promise<void> {
   busy.value = 'prep';
   try {
     if (['draft', 'failed', 'cancelled', 'drafted', 'scheduled'].includes(props.target.state)) {
-      await hub('pub.now', { id: props.post.id, platforms: [props.target.platform] });
+      await hub('pub.now', { id: props.post.id, platforms: [key.value] });
     }
     const out = await ctx.runTask({
       type: 'publish',
-      title: i18nT('准备发布：{p0}（{p1}）', { p0: props.post.content.title || props.post.content.body.slice(0, 20), p1: platformName(props.target.platform) }),
+      title: i18nT('准备发布：{p0}（{p1}）', { p0: props.post.content.title || props.post.content.body.slice(0, 20), p1: accountName(props.boot, key.value) }),
       platform: props.target.platform,
+      ...(props.target.accountId ? { accountId: props.target.accountId } : {}),
       ref: props.post.id,
       page: 'publish',
       estimateSec: 45,
-    }, (t) => prepareAndRecord(props.post.id, [props.target.platform], {
+    }, (t) => prepareAndRecord(props.post.id, [key.value], {
       boot: props.boot,
       trigger: 'manual',
       ignoreBusy,
@@ -182,8 +186,8 @@ async function prepare(ignoreBusy: boolean): Promise<void> {
       stage: (s) => t.stage(s),
       onRun: (id) => emit('run', id),
     }));
-    for (const s of out.skipped) ctx.toast('warn', `${platformName(s.platform)}：${s.reason}`);
-    for (const r of out.results) if (r.state === 'failed') ctx.toast('error', `${platformName(r.platform)}：${r.note}`);
+    for (const s of out.skipped) ctx.toast('warn', `${accountName(props.boot, String(s.platform))}：${s.reason}`);
+    for (const r of out.results) if (r.state === 'failed') ctx.toast('error', `${accountName(props.boot, String(r.platform))}：${r.note}`);
   } catch (e) {
     ctx.toast('error', errorMessage(e));
   } finally {

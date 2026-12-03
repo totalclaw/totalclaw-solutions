@@ -3,6 +3,7 @@
  */
 import type { PageCapture } from '../../../../shared/creatorHub/types';
 import { PROMPT_LINK_LIMIT, PROMPT_TEXT_LIMIT, compactText, normalizeText } from '../extract';
+import { sanitizeCaptureExtras } from '../readDiag';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -153,5 +154,7 @@ export function cleanPage(raw: unknown): PageCapture {
       .filter((l): l is [unknown, unknown] => Array.isArray(l) && l.length >= 2)
       .slice(0, 200)
       .map(([t, h]) => [String(t || '').slice(0, 200), String(h || '').slice(0, 2000)] as [string, string]),
+    // 读页面的过程事实（读取诊断用）
+    ...sanitizeCaptureExtras(p),
   };
 }

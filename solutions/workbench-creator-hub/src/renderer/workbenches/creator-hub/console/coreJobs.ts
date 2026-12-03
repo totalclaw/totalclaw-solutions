@@ -3,10 +3,10 @@
  * 功能区自己的计划（定时发布、采集续跑、弹幕、规则…）在各自模块里 registerJob。
  */
 import { t as i18nT } from '../../../i18n';
-import { hub, platformName } from '../shared';
+import { accountName, hub } from '../shared';
 import { runMonitor } from '../monitorRunner';
-import { checkLoginOnce } from '../accountRunner';
-import { sweepReadTabs } from '../pageIo';
+import { accArg, checkLoginOnce } from '../accountRunner';
+import { profilesSupported, sweepReadTabs } from '../pageIo';
 import { registerJob } from './scheduler';
 import { resultError } from './taskRunner';
 
@@ -23,7 +23,7 @@ registerJob({
     const id = due[0];
     const m = id ? b.monitors.find((x) => x.id === id) : undefined;
     if (!m) return;
-    await ctx.runTask({ type: 'monitor.run', title: i18nT('定时监控：{p0}', { p0: m.query }), platform: m.platform, trigger: 'schedule', ref: m.id, estimateSec: 40, page: m.kind === 'keyword' ? 'collect' : 'monitor' }, async (t) => {
+    await ctx.runTask({ type: 'monitor.run', title: i18nT('定时监控：{p0}', { p0: m.query }), platform: m.platform, ...(m.accountId ? { accountId: m.accountId } : {}), trigger: 'schedule', ref: m.id, estimateSec: 40, page: m.kind === 'keyword' ? 'collect' : 'monitor' }, async (t) => {
       t.stage(i18nT('读取页面'));
       const r = await runMonitor(b, m.id, 'schedule');
       // 没跑成（闸门没放行）也要让队列知道：带着错误码抛出，记成「已跳过」而不是「完成」
@@ -42,13 +42,16 @@ registerJob({
   async run(ctx) {
     const b = ctx.boot();
     if (!b || b.quietNow) return;
+    // 返回账号 id（默认账号 = 平台 id）；同平台后加的账号在宿主不支持独立档案时跳过（打不开它的页面）
     const due = await hub<string[]>('patrol.due');
-    const id = due.find((x) => !(b.risk[x]?.level > 0));
-    const p = id ? b.platforms.find((x) => x.id === id) : undefined;
-    if (!p) return;
-    await ctx.runTask({ type: 'login.check', title: i18nT('登录态巡检：{p0}', { p0: platformName(p.id) }), platform: p.id, trigger: 'patrol', estimateSec: 20, page: 'accounts' }, async (t) => {
+    const multi = await profilesSupported();
+    const id = due.find((x) => !(b.risk[x]?.level > 0) && (multi || !!b.platforms.find((p) => p.id === x)));
+    const acc = id ? b.accounts[id] : undefined;
+    const p = acc ? b.platforms.find((x) => x.id === acc.platform) : undefined;
+    if (!p || !id) return;
+    await ctx.runTask({ type: 'login.check', title: i18nT('登录态巡检：{p0}', { p0: accountName(b, id) }), platform: p.id, ...accArg(p.id, id), trigger: 'patrol', estimateSec: 20, page: 'accounts' }, async (t) => {
       t.stage(i18nT('读取页面'));
-      await checkLoginOnce(p);
+      await checkLoginOnce(p, { accountId: id });
     }).catch(() => {});
     await ctx.reload();
   },

@@ -8,10 +8,25 @@
 import { t as i18nT } from '../../../i18n';
 import { DM_RULE_PLATFORMS } from '../../../../shared/creatorHub/interact/types';
 import type { CreatorPlatformId } from '../../../../shared/creatorHub/platforms';
+import type { CreatorHubBoot } from '../../../../shared/creatorHub/types';
 import { registerJob } from '../console/scheduler';
 import { resultError } from '../console/taskRunner';
-import { hub, platformName } from '../shared';
+import { accountName, hub, platformName } from '../shared';
+import { profilesSupported } from '../pageIo';
 import { isSoft, readDmInbox, syncPlatform } from './api';
+
+/** 到点的账号里挑一个：风控中的跳过；同平台后加的账号在宿主不支持独立档案时跳过（打不开它的页面） */
+async function pickDue(b: CreatorHubBoot, due: string[]): Promise<{ key: string; platform: CreatorPlatformId } | null> {
+  const multi = await profilesSupported();
+  for (const key of due) {
+    if (b.risk[key]?.level > 0) continue;
+    const platform = (b.accounts[key]?.platform || key) as CreatorPlatformId;
+    if (!b.platforms.some((p) => p.id === platform)) continue;
+    if (key !== platform && !multi) continue;
+    return { key, platform };
+  }
+  return null;
+}
 
 registerJob({
   id: 'interact.comments',
@@ -22,11 +37,13 @@ registerJob({
   async run(ctx) {
     const b = ctx.boot();
     if (!b || b.quietNow) return;
-    const due = await hub<CreatorPlatformId[]>('cm.due');
-    const p = due.find((x) => !(b.risk[x]?.level > 0));
-    if (!p) return;
-    const ok = await ctx.runTask({ type: 'comments.read', title: i18nT('定时读取评论：{p0}', { p0: platformName(p) }), platform: p, trigger: 'schedule', estimateSec: 120, page: 'comments' }, async (t) => {
-      await syncPlatform(p, 'auto', t);
+    // 返回账号 id（默认账号 = 平台 id）：同平台多个账号各读各的
+    const pick = await pickDue(b, await hub<string[]>('cm.due'));
+    if (!pick) return;
+    const p = pick.platform;
+    const acc = pick.key !== p ? { accountId: pick.key } : {};
+    const ok = await ctx.runTask({ type: 'comments.read', title: i18nT('定时读取评论：{p0}', { p0: accountName(b, pick.key) }), platform: p, ...acc, trigger: 'schedule', estimateSec: 120, page: 'comments' }, async (t) => {
+      await syncPlatform(p, 'auto', t, acc);
       return true;
     }).catch(() => false);
     if (ok && (b.ext?.rules?.rules || 0) > 0) {
@@ -48,12 +65,13 @@ registerJob({
   async run(ctx) {
     const b = ctx.boot();
     if (!b || b.quietNow) return;
-    const due = await hub<CreatorPlatformId[]>('dm.due');
-    const p = due.find((x) => !(b.risk[x]?.level > 0));
-    if (!p) return;
-    const ok = await ctx.runTask({ type: 'dm.read', title: i18nT('定时读取私信：{p0}', { p0: platformName(p) }), platform: p, trigger: 'schedule', estimateSec: 40, page: 'dm' }, async (t) => {
+    const pick = await pickDue(b, await hub<string[]>('dm.due'));
+    if (!pick) return;
+    const p = pick.platform;
+    const acc = pick.key !== p ? { accountId: pick.key } : {};
+    const ok = await ctx.runTask({ type: 'dm.read', title: i18nT('定时读取私信：{p0}', { p0: accountName(b, pick.key) }), platform: p, ...acc, trigger: 'schedule', estimateSec: 40, page: 'dm' }, async (t) => {
       t.stage(i18nT('读取私信收件箱'));
-      const r = await readDmInbox(b, p, 'auto');
+      const r = await readDmInbox(b, p, 'auto', false, acc.accountId);
       if (isSoft(r)) throw resultError(r.message, r.code);
       return true;
     }).catch(() => false);

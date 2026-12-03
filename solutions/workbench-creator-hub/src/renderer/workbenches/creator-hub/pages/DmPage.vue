@@ -17,8 +17,8 @@
 
     <template v-if="tab === 'inbox'">
       <div class="ch-tiles">
-        <div v-for="p in dmPlatforms" :key="p.id" class="ch-tile" :data-platform="p.id">
-          <small>{{ platformName(p.id) }}<template v-if="statusOf(p.id) !== 'logged_in'"> · {{ $t('未登录') }}</template></small>
+        <div v-for="p in dmTiles" :key="p.id" class="ch-tile" :data-platform="p.platform" :data-account="p.id">
+          <small>{{ accountName(b, p.id) }}<template v-if="p.status !== 'logged_in'"> · {{ $t('未登录') }}</template></small>
           <strong class="sm">
             <template v-if="st.reads[p.id]?.pin">{{ $t('等你输入 PIN') }}</template>
             <template v-else-if="st.reads[p.id]?.at">{{ $t('{p0} 个会话，{p1} 条未读', { p0: st.reads[p.id].count, p1: st.reads[p.id].unread }) }}</template>
@@ -27,14 +27,14 @@
           <small v-if="st.reads[p.id]?.at">{{ fmtTime(st.reads[p.id].at) }}</small>
           <div class="ch-row">
             <button type="button" class="ch-btn xs" @click="openInbox(p.id)"><i class="ri-external-link-line"></i>{{ $t('打开私信页') }}</button>
-            <button type="button" class="ch-btn xs pri" :disabled="!!busy || statusOf(p.id) !== 'logged_in'" :data-test="`ch-dm-read-${p.id}`" @click="readOne(p.id, false)">
+            <button type="button" class="ch-btn xs pri" :disabled="!!busy || p.status !== 'logged_in'" :data-test="`ch-dm-read-${p.id}`" @click="readOne(p.id, false)">
               <i :class="busy === p.id ? 'ri-loader-4-line spin' : 'ri-file-search-line'"></i>{{ $t('读取') }}
             </button>
-            <button type="button" class="ch-btn xs ghost" :disabled="!!busy || statusOf(p.id) !== 'logged_in'" :title="$t('读右侧私信页当前的样子（你自己翻到想看的位置后用）')" @click="readOne(p.id, true)">{{ $t('读当前页') }}</button>
+            <button type="button" class="ch-btn xs ghost" :disabled="!!busy || p.status !== 'logged_in'" :title="$t('读右侧私信页当前的样子（你自己翻到想看的位置后用）')" @click="readOne(p.id, true)">{{ $t('读当前页') }}</button>
           </div>
         </div>
       </div>
-      <div v-for="p in pinPlatforms" :key="p" class="ch-note warn" :data-pin="p"><i class="ri-lock-password-line"></i>{{ st.pinHelp?.[p] }}</div>
+      <div v-for="p in pinPlatforms" :key="p" class="ch-note warn" :data-pin="p"><i class="ri-lock-password-line"></i>{{ st.pinHelp?.[platformOfKey(p)] }}</div>
       <p v-if="!dmPlatforms.length" class="ch-empty">{{ $t('当前视角下的平台没有可以在网页上查看的私信') }}</p>
 
       <div class="ch-cols dm-cols">
@@ -46,7 +46,7 @@
           </div>
           <ul class="ch-list dm-list" data-test="ch-dm-convs">
             <li v-for="c in convs" :key="c.id" :class="{ on: c.id === selectedId, stale: !isCurrent(c) }" role="button" tabindex="0" :data-conv="c.id" @click="selectedId = c.id" @keydown.enter="selectedId = c.id">
-              <span class="ch-chip">{{ platformName(c.platform) }}</span>
+              <span class="ch-chip">{{ accountName(b, c.accountId || c.platform) }}</span>
               <strong class="ellipsis">{{ c.name }}</strong>
               <span v-if="c.unread" class="ch-badge warn">{{ c.unread }}</span>
               <span v-if="openReplyOf(c.id)" class="ch-chip" :class="openReplyOf(c.id)!.state">{{ replyStateText(openReplyOf(c.id)!.state) }}</span>
@@ -62,7 +62,7 @@
 
         <div v-if="sel" class="ch-card" data-test="ch-dm-thread">
           <h3>
-            <span class="ch-chip">{{ platformName(sel.platform) }}</span>{{ sel.name }}
+            <span class="ch-chip">{{ accountName(b, sel.accountId || sel.platform) }}</span>{{ sel.name }}
             <small v-if="sel.threadAt">{{ $t('会话读于 {p0}', { p0: fmtTime(sel.threadAt) }) }}</small>
           </h3>
           <div class="ch-steps-inline" :aria-label="$t('回复进度')">
@@ -170,7 +170,8 @@ import { t as i18nT } from '../../../i18n';
 import type { CreatorPlatformId } from '../../../../shared/creatorHub/platforms';
 import { DM_PLATFORMS, SYNC_INTERVALS, type DmConversation, type DmReply, type DmReplyState, type DmState, type DraftIssue, type PersonaPreset, type SyncInterval } from '../../../../shared/creatorHub/interact/types';
 import { inScope, TaskCancelled, useHub } from '../console/hubContext';
-import { errorMessage, fmtTime, hub as call, platformName } from '../shared';
+import { accountName, errorMessage, fmtTime, hub as call, platformAccounts, platformName } from '../shared';
+import { accArg } from '../accountRunner';
 import { openForUser } from '../pageIo';
 import { dmContext, intervalText, isSoft, issueText, prepareDmSend, readDmInbox, readDmThread } from '../interact/api';
 import '../interact/jobs';
@@ -195,11 +196,13 @@ async function load(): Promise<void> {
     say(errorMessage(e), true);
   }
 }
-const statusOf = (id: string) => b.value.accounts[id]?.status || 'unknown';
 const allDm = DM_PLATFORMS;
 const dmPlatforms = computed(() => b.value.platforms.filter((p) => DM_PLATFORMS.includes(p.id) && inScope(scope.value, p.id)));
-const readable = computed(() => dmPlatforms.value.filter((p) => statusOf(p.id) === 'logged_in'));
-const pinPlatforms = computed(() => dmPlatforms.value.map((p) => p.id).filter((p) => st.value.reads[p]?.pin));
+/** 每个账号一格（id = 账号 id，默认账号 = 平台 id）：同平台多个账号的收件箱各读各的 */
+const dmTiles = computed(() => dmPlatforms.value.flatMap((p) => platformAccounts(b.value, p.id).map((a) => ({ id: a.id || p.id, platform: p.id, status: a.status }))));
+const readable = computed(() => dmTiles.value.filter((p) => p.status === 'logged_in'));
+const pinPlatforms = computed(() => dmTiles.value.map((p) => p.id).filter((p) => st.value.reads[p]?.pin));
+const platformOfKey = (key: string): CreatorPlatformId => (b.value.accounts[key]?.platform || key) as CreatorPlatformId;
 
 const tabs = computed(() => [
   { id: 'inbox' as Tab, label: i18nT('收件箱'), n: st.value.conversations.filter((c) => inScope(scope.value, c.platform) && isCurrent(c)).reduce((n, c) => n + c.unread, 0) },
@@ -207,21 +210,23 @@ const tabs = computed(() => [
 ]);
 
 // ── 读取收件箱（H01 / H02 / H08） ──
-async function readOne(p: CreatorPlatformId, current: boolean): Promise<boolean> {
-  busy.value = busy.value || p;
+/** key：账号 id（默认账号 = 平台 id） */
+async function readOne(key: string, current: boolean): Promise<boolean> {
+  const p = platformOfKey(key);
+  busy.value = busy.value || key;
   try {
-    const r = await hub.runTask({ type: 'dm.read', title: i18nT('读取私信：{p0}', { p0: platformName(p) }), platform: p, estimateSec: 30, page: 'dm' }, async (t) => {
+    const r = await hub.runTask({ type: 'dm.read', title: i18nT('读取私信：{p0}', { p0: accountName(b.value, key) }), platform: p, ...accArg(p, key), estimateSec: 30, page: 'dm' }, async (t) => {
       t.stage(i18nT('读取私信收件箱'));
-      return readDmInbox(b.value, p, 'manual', current);
+      return readDmInbox(b.value, p, 'manual', current, key);
     });
     if (isSoft(r)) { say(r.message, true); return false; }
-    say(i18nT('{p0}：{p1} 个会话，{p2} 条未读（丢弃 {p3} 个对不上原文的）', { p0: platformName(p), p1: r.conversations, p2: r.unread, p3: r.dropped }));
+    say(i18nT('{p0}：{p1} 个会话，{p2} 条未读（丢弃 {p3} 个对不上原文的）', { p0: accountName(b.value, key), p1: r.conversations, p2: r.unread, p3: r.dropped }));
     return true;
   } catch (e) {
     say(e instanceof TaskCancelled ? i18nT('已取消') : errorMessage(e), true);
     return false;
   } finally {
-    if (busy.value === p) busy.value = '';
+    if (busy.value === key) busy.value = '';
     await load();
     await hub.reload();
   }
@@ -242,11 +247,12 @@ async function readAll(): Promise<void> {
     say(lines.join('\n'), bad);
   }
 }
-async function openInbox(p: CreatorPlatformId): Promise<void> {
+async function openInbox(key: string): Promise<void> {
+  const p = platformOfKey(key);
   const def = b.value.platforms.find((x) => x.id === p);
   const url = st.value.dmUrls[p];
   if (!def || !url) return;
-  try { await openForUser(def.browser, p, url, dmContext(p)); } catch (e) { say(errorMessage(e), true); }
+  try { await openForUser(def.browser, p, url, dmContext(key)); } catch (e) { say(errorMessage(e), true); }
 }
 
 // ── 会话列表 ──
@@ -254,7 +260,7 @@ const q = ref('');
 const unreadOnly = ref(false);
 const selectedId = ref('');
 function isCurrent(c: DmConversation): boolean {
-  return c.seenAt === st.value.reads[c.platform]?.at;
+  return c.seenAt === st.value.reads[c.accountId || c.platform]?.at;
 }
 const convs = computed(() => {
   const needle = q.value.trim().toLowerCase();
@@ -298,13 +304,13 @@ async function openConv(c: DmConversation): Promise<void> {
   const def = b.value.platforms.find((x) => x.id === c.platform);
   const url = c.url || st.value.dmUrls[c.platform];
   if (!def || !url) return;
-  try { await openForUser(def.browser, c.platform, url, dmContext(c.platform)); } catch (e) { say(errorMessage(e), true); }
+  try { await openForUser(def.browser, c.platform, url, dmContext(c.accountId || c.platform)); } catch (e) { say(errorMessage(e), true); }
 }
 async function readThread(c: DmConversation): Promise<void> {
   if (busy.value) return;
   busy.value = `t:${c.id}`;
   try {
-    const r = await hub.runTask({ type: 'dm.read', title: i18nT('读取会话：{p0}', { p0: c.name.slice(0, 20) }), platform: c.platform, estimateSec: 30, page: 'dm' }, async (t) => {
+    const r = await hub.runTask({ type: 'dm.read', title: i18nT('读取会话：{p0}', { p0: c.name.slice(0, 20) }), platform: c.platform, ...accArg(c.platform, c.accountId), estimateSec: 30, page: 'dm' }, async (t) => {
       t.stage(i18nT('读取会话消息'));
       return readDmThread(b.value, c);
     });

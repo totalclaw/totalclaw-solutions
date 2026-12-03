@@ -40,13 +40,108 @@ module.exports = __toCommonJS(entry_main_exports);
 var import_electron3 = require("electron");
 var import_node_fs26 = require("node:fs");
 var import_node_path27 = require("node:path");
-var import_i18n41 = require("npm:@totalclaw/i18n");
+var import_i18n45 = require("npm:@totalclaw/i18n");
 var import_workbenchLlm3 = require("host:apps/desktop-shell/src/main/services/workbenchLlm.ts");
 var import_accountScope = require("host:apps/desktop-shell/src/main/services/accountScope.ts");
+
+// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/shared/creatorHub/readHints.ts
+var BILI_ARCHIVES = {
+  key: "bili.archives",
+  url: "https://member.bilibili.com/x/web/archives?status=is_pubing%2Cpubed%2Cnot_pubed&pn=1&ps=10&coop=1&interactive=1"
+};
+var BILI_NAV = { key: "bili.nav", url: "https://api.bilibili.com/x/web-interface/nav" };
+var BILI_NAVSTAT = { key: "bili.navstat", url: "https://api.bilibili.com/x/web-interface/nav/stat" };
+var READ_HINTS = {
+  douyin: {},
+  xiaohongshu: {
+    loggedIn: ["\u7B14\u8BB0\u7BA1\u7406", "\u53D1\u5E03\u7B14\u8BB0", "\u6570\u636E\u770B\u677F"],
+    ready: { works: ["\u53D1\u5E03\u4E8E"] },
+    listStart: { works: ["\u7B14\u8BB0\u7BA1\u7406"] },
+    hints: {
+      works: "\u7B14\u8BB0\u7BA1\u7406\u91CC\u6BCF\u7BC7\u7B14\u8BB0\uFF1A\u6807\u9898\uFF0C\u300C\u53D1\u5E03\u4E8E 2026\u5E7401\u670801\u65E5 10:30\u300D\u8FD9\u6837\u7684\u53D1\u5E03\u65F6\u95F4\uFF0C\u72B6\u6001\uFF08\u5BA1\u6838\u4E2D / \u4EC5\u81EA\u5DF1\u53EF\u89C1 \u7B49\uFF09\u5199\u5728\u6807\u9898\u9644\u8FD1\uFF1B\u7136\u540E\u662F 5 \u4E2A\u53EA\u6709\u56FE\u6807\u3001\u6CA1\u6709\u6587\u5B57\u7684\u6570\u5B57\uFF0C\u4F9D\u6B21\u662F \u89C2\u770B\u3001\u8BC4\u8BBA\u3001\u70B9\u8D5E\u3001\u6536\u85CF\u3001\u5206\u4EAB \u2014\u2014 plays=\u7B2C 1 \u4E2A\uFF0Ccomments=\u7B2C 2 \u4E2A\uFF0Clikes=\u7B2C 3 \u4E2A\uFF0Ccollects=\u7B2C 4 \u4E2A\uFF0Cshares=\u7B2C 5 \u4E2A\u3002",
+      profile: "\u521B\u4F5C\u8005\u9996\u9875\u7684\u8D26\u53F7\u5361\u7247\uFF1A\u6635\u79F0\uFF0C\u7C89\u4E1D\u6570\uFF08\u7C89\u4E1D\uFF09\u3001\u5173\u6CE8\u6570\uFF08\u5173\u6CE8\uFF09\u3001\u83B7\u8D5E\u4E0E\u6536\u85CF\uFF08likesTotal\uFF09\u3002",
+      comments: "\u5C0F\u7EA2\u4E66\u4E3B\u7AD9\u300C\u901A\u77E5 \u2192 \u8BC4\u8BBA\u548C@\u300D\uFF1A\u6BCF\u6761\u662F \u8BC4\u8BBA\u4EBA\u6635\u79F0\u3001\u300C\u8BC4\u8BBA\u4E86\u4F60\u7684\u7B14\u8BB0\u300D\u4E4B\u7C7B\u7684\u8BF4\u660E\u3001\u8BC4\u8BBA\u5185\u5BB9\u3001\u65F6\u95F4\uFF0C\u53F3\u4FA7\u662F\u7B14\u8BB0\u5C01\u9762 / \u6807\u9898\uFF1B\u53EA\u6536\u8BC4\u8BBA\u5185\u5BB9\u672C\u8EAB\u3002"
+    },
+    api: { profile: [{ key: "xhs.personal", url: "https://creator.xiaohongshu.com/api/galaxy/creator/home/personal_info" }] }
+  },
+  rednote: {
+    hints: {
+      works: "\u672C\u4EBA\u4E3B\u9875\u7684\u7B14\u8BB0\u5BAB\u683C\uFF1A\u6BCF\u683C\u662F\u7B14\u8BB0\u6807\u9898\u3001\u4F5C\u8005\u6635\u79F0\u3001\u7231\u5FC3\u56FE\u6807\u540E\u9762\u7684\u70B9\u8D5E\u6570\uFF08likes\uFF09\uFF1B\u6CA1\u6709\u64AD\u653E / \u8BC4\u8BBA\u6570\u5C31\u7559\u7A7A\u3002",
+      profile: "\u672C\u4EBA\u4E3B\u9875\u5934\u90E8\uFF1A\u6635\u79F0\u3001\u5173\u6CE8\uFF08following\uFF09\u3001\u7C89\u4E1D\uFF08followers\uFF09\u3001\u83B7\u8D5E\u4E0E\u6536\u85CF\uFF08likesTotal\uFF09\uFF0C\u82F1\u6587\u754C\u9762\u662F Following / Followers / Likes & Collects\u3002"
+    }
+  },
+  kuaishou: {
+    loggedIn: ["\u4F5C\u54C1\u7BA1\u7406", "\u53D1\u5E03\u4F5C\u54C1", "\u6211\u7684\u9996\u9875"],
+    hints: {
+      works: "\u4F5C\u54C1\u7BA1\u7406\u91CC\u6BCF\u6761\u89C6\u9891\uFF1A\u6807\u9898 / \u63CF\u8FF0\u3001\u53D1\u5E03\u65F6\u95F4\u3001\u72B6\u6001\uFF1B\u7136\u540E\u662F 3 \u4E2A\u53EA\u6709\u56FE\u6807\u3001\u6CA1\u6709\u6587\u5B57\u7684\u6570\u5B57\uFF0C\u4F9D\u6B21\u662F \u64AD\u653E\u3001\u8BC4\u8BBA\u3001\u70B9\u8D5E \u2014\u2014 plays=\u7B2C 1 \u4E2A\uFF0Ccomments=\u7B2C 2 \u4E2A\uFF0Clikes=\u7B2C 3 \u4E2A\uFF1B\u6570\u5B57\u4E3A 0 \u65F6\u9875\u9762\u663E\u793A\u300C-\u300D\uFF0C\u8FD9\u65F6\u7559\u7A7A\u30021 \u4E07\u4EE5\u4E0A\u5199\u4F5C 1.2\u4E07\u3002",
+      comments: "\u8BC4\u8BBA\u7BA1\u7406\u9875\uFF1A\u5DE6\u8FB9\u662F\u4F5C\u54C1\u5217\u8868\uFF0C\u53F3\u8FB9\u662F\u9009\u4E2D\u4F5C\u54C1\u4E0B\u7684\u8BC4\u8BBA\uFF0C\u6BCF\u6761\u662F \u8BC4\u8BBA\u4EBA\u6635\u79F0\u3001\u8BC4\u8BBA\u5185\u5BB9\u3001\u65F6\u95F4\uFF08\u521A\u521A / N\u5206\u949F\u524D / N\u5929\u524D \u8FD9\u6837\u7684\u76F8\u5BF9\u65F6\u95F4\uFF0C\u7167\u6284\uFF09\uFF1B\u4F5C\u54C1\u6807\u9898\u53D6\u5DE6\u8FB9\u9009\u4E2D\u7684\u90A3\u6761\u3002",
+      profile: "\u300C\u6211\u7684\u9996\u9875 / \u603B\u89C8\u300D\uFF1A\u6635\u79F0\u3001\u7C89\u4E1D\u3001\u5173\u6CE8\u3001\u83B7\u8D5E\u3001\u4F5C\u54C1\u6570\u3002"
+    }
+  },
+  wxchannels: {
+    loggedIn: ["\u53D1\u8868\u89C6\u9891", "\u89C6\u9891\u53F7ID"],
+    loggedOut: ["\u5FAE\u4FE1\u626B\u7801\u767B\u5F55"],
+    hints: {
+      works: "\u89C6\u9891\u53F7\u52A9\u624B\u5185\u5BB9\u5217\u8868\u6BCF\u6761\uFF1A\u89C6\u9891\u63CF\u8FF0\uFF08\u5F53\u6807\u9898\uFF09\u3001\u53D1\u8868\u65F6\u95F4\uFF0C\u53EF\u80FD\u5E26\u300C\u4EC5\u81EA\u5DF1\u53EF\u89C1\u300D\u300C\u5DF2\u58F0\u660E\u539F\u521B\u300D\u7B49\u6807\u8BB0\uFF08status\uFF09\uFF1B\u7136\u540E\u662F 5 \u4E2A\u53EA\u6709\u56FE\u6807\u3001\u6CA1\u6709\u6587\u5B57\u7684\u6570\u5B57\uFF0C\u4F9D\u6B21\u662F \u6D4F\u89C8\u3001\u559C\u6B22\uFF08\u7231\u5FC3\uFF09\u3001\u8BC4\u8BBA\u3001\u8F6C\u53D1\u3001\u70B9\u8D5E\uFF08\u5927\u62C7\u6307\uFF09\u2014\u2014 plays=\u7B2C 1 \u4E2A\uFF0Clikes=\u7B2C 2 \u4E2A\uFF0Ccomments=\u7B2C 3 \u4E2A\uFF0Cshares=\u7B2C 4 \u4E2A\uFF0Ccollects \u7559\u7A7A\uFF08\u7B2C 5 \u4E2A\u5927\u62C7\u6307\u4E0D\u662F\u6536\u85CF\uFF09\u30021 \u4E07\u4EE5\u4E0A\u5199\u4F5C 1.2\u4E07\u3002",
+      profile: "\u9996\u9875\u8D26\u53F7\u5361\u7247\uFF1A\u6635\u79F0\uFF0C\u300C\u89C6\u9891\u300D\u540E\u9762\u7684\u6570\u5B57\u662F\u4F5C\u54C1\u6570\uFF08worksCount\uFF09\uFF0C\u300C\u5173\u6CE8\u8005\u300D\u540E\u9762\u7684\u6570\u5B57\u662F\u7C89\u4E1D\u6570\uFF08followers\uFF09\uFF0Cfollowing \u7559\u7A7A\u3002",
+      comments: "\u8BC4\u8BBA\u7BA1\u7406\uFF1A\u5DE6\u8FB9\u662F\u4F5C\u54C1\u5217\u8868\uFF0C\u53F3\u8FB9\u662F\u8BC4\u8BBA\uFF0C\u6BCF\u6761\u662F \u8BC4\u8BBA\u4EBA\u6635\u79F0\u3001\u8BC4\u8BBA\u5185\u5BB9\u3001\u65F6\u95F4\u3002"
+    }
+  },
+  tiktok: {
+    loggedIn: ["Key metrics", "Recent posts", "Latest comments"],
+    ready: { works: ["Posts (Created on)", "Privacy", "Views"], comments: ["Manage and interact with comments"] },
+    listStart: { works: ["Posts (Created on)"] },
+    hints: {
+      works: "TikTok Studio\u300CPosts\u300D\u8868\u683C\u7684\u5217\u4F9D\u6B21\u662F\uFF1APosts (Created on)\uFF08\u6807\u9898 + \u521B\u5EFA\u65E5\u671F\uFF09\u3001Privacy\uFF08\u53EF\u89C1\u8303\u56F4\uFF09\u3001Views\uFF08\u89C2\u770B\uFF09\u3001Likes\uFF08\u70B9\u8D5E\uFF09\u3001Comments\uFF08\u8BC4\u8BBA\uFF09\u3001Actions \u2014\u2014 plays=Views\uFF0Clikes=Likes\uFF0Ccomments=Comments\uFF1B\u6570\u5B57\u662F 9,876 / 12K / 1.2M \u8FD9\u6837\u7684\u5199\u6CD5\uFF0C\u7167\u6284\u3002",
+      comments: "TikTok Studio \u8BC4\u8BBA\u9875\uFF08Manage and interact with comments\uFF09\uFF1A\u6BCF\u6761\u662F \u7528\u6237\u540D\u3001\u8BC4\u8BBA\u5185\u5BB9\u3001\u65F6\u95F4\uFF0C\u65C1\u8FB9\u662F\u6240\u5728\u89C6\u9891\uFF1BReply / Delete / Show more replies \u662F\u6309\u94AE\u4E0D\u662F\u8BC4\u8BBA\u3002",
+      profile: "TikTok Studio \u9996\u9875\uFF1A\u6635\u79F0\uFF0CFollowers\uFF08\u7C89\u4E1D\uFF09\u3001Following\uFF08\u5173\u6CE8\uFF09\u3001Likes\uFF08\u83B7\u8D5E\uFF09\u3002"
+    }
+  },
+  bilibili: {
+    hints: {
+      works: "\u7A3F\u4EF6\u7BA1\u7406\u6BCF\u6761\u7A3F\u4EF6\uFF1A\u6807\u9898\u3001\u53D1\u5E03\u65F6\u95F4\u3001\u72B6\u6001\uFF1B\u4E0B\u9762\u7684\u6570\u5B57\u591A\u534A\u53EA\u6709\u56FE\u6807\u6CA1\u6709\u6587\u5B57\uFF0C\u770B\u4E0D\u51FA\u662F\u54EA\u4E00\u9879\u7684\u5C31\u7559\u7A7A\u3002",
+      comments: "\u8BC4\u8BBA\u7BA1\u7406\uFF1A\u6BCF\u6761\u662F \u8BC4\u8BBA\u4EBA\u6635\u79F0\u3001\u8BC4\u8BBA\u5185\u5BB9\u3001\u65F6\u95F4\uFF0C\u4EE5\u53CA\u6240\u5728\u7A3F\u4EF6\u6807\u9898\u3002",
+      profile: "\u521B\u4F5C\u4E2D\u5FC3\u9996\u9875\uFF1A\u6635\u79F0\u3001\u7C89\u4E1D\u6570\u3001\u83B7\u8D5E\u6570\u7B49\u3002"
+    },
+    api: { login: [BILI_NAV], works: [BILI_ARCHIVES], profile: [BILI_NAV, BILI_NAVSTAT, BILI_ARCHIVES] }
+  },
+  instagram: {
+    loggedIn: ["Notifications", "Messages", "Professional dashboard", "Edit profile", "\u901A\u77E5", "\u7F16\u8F91\u4E3B\u9875", "\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062A", "Pemberitahuan", "Th\xF4ng b\xE1o"],
+    loggedOut: ["Don't have an account?", "Don\u2019t have an account?", "Sign up for Instagram"],
+    hints: {
+      works: "Instagram \u672C\u4EBA\u4E3B\u9875\uFF1A\u4E0A\u65B9\u662F posts / followers / following\uFF1B\u4E0B\u9762\u662F\u5E16\u5B50\u5BAB\u683C\uFF0C\u6BCF\u683C\u662F\u4E00\u4E2A\u94FE\u63A5\uFF0C\u94FE\u63A5\u6587\u5B57\u91CC\u6709\u5E16\u5B50\u8BF4\u660E\uFF08\u56FE\u7247\u63CF\u8FF0\uFF09\u548C\u683C\u5B50\u4E0A\u663E\u793A\u7684\u64AD\u653E\u6570\uFF08plays\uFF09\uFF1B\u5BAB\u683C\u4E0A\u901A\u5E38\u6CA1\u6709\u70B9\u8D5E / \u8BC4\u8BBA\u6570\uFF08\u9F20\u6807\u60AC\u505C\u624D\u663E\u793A\uFF09\uFF0C\u6CA1\u6709\u5C31\u7559\u7A7A\u3002title \u7167\u6284\u94FE\u63A5\u6587\u5B57\u91CC\u5E16\u5B50\u8BF4\u660E\u7684\u5F00\u5934\u3002",
+      profile: "\u672C\u4EBA\u4E3B\u9875\u5934\u90E8\uFF1A\u300CN posts\u300D\uFF08worksCount\uFF09\u300CN followers\u300D\uFF08followers\uFF09\u300CN following\u300D\uFF08following\uFF09\uFF0C\u6570\u5B57\u53EF\u80FD\u662F 47.3K \u8FD9\u6837\u7684\u7F29\u5199\u3002",
+      comments: "Meta Business Suite \u6536\u4EF6\u7BB1\u91CC Facebook \u8BC4\u8BBA\u3001Instagram \u8BC4\u8BBA\u548C\u79C1\u4FE1\u6DF7\u5728\u4E00\u8D77\uFF1A\u53EA\u6536\u8BC4\u8BBA\uFF08\u300Ccommented on\u300D/\u300C\u8BC4\u8BBA\u4E86\u300D\u6216\u8BC4\u8BBA\u56FE\u6807\u7684\uFF09\uFF0C\u4E0D\u6536\u79C1\u4FE1\u5BF9\u8BDD\u3002"
+    }
+  },
+  twitter: {
+    loggedIn: ["Bookmarks", "Communities", "Edit profile", "\u4E66\u7B7E", "\u7F16\u8F91\u4E2A\u4EBA\u8D44\u6599"],
+    loggedOut: ["Log in or sign up", "Don\u2019t miss what\u2019s happening", "Don't miss what's happening", "New to X?"],
+    hints: {
+      works: "X \u672C\u4EBA\u4E3B\u9875\u7684\u5E16\u5B50\u5217\u8868\uFF1A\u6BCF\u6761\u662F \u4F5C\u8005\u3001\u65F6\u95F4\uFF08\u5982 Oct 27 / 5h\uFF09\u3001\u6B63\u6587\uFF0C\u7136\u540E\u4E00\u6392\u56FE\u6807\u6570\u5B57\u4F9D\u6B21\u662F \u56DE\u590D\u3001\u8F6C\u5E16\u3001\u559C\u6B22\u3001\u6D4F\u89C8\uFF08\u9875\u9762\u663E\u793A\u7684\u662F 1.4K \u8FD9\u6837\u622A\u65AD\u7684\u6570\uFF09\u3002\u9875\u9762\u6587\u5B57\u6700\u540E\u9644\u4E86\u6BCF\u6761\u5E16\u5B50\u7684\u5B8C\u6574\u8BA1\u6570\u884C\u300C\u5E16\u5B50\u5F00\u5934 \uFF5C N replies, N reposts, N likes, N bookmarks, N views\u300D\uFF1A\u4F18\u5148\u7167\u6284\u5B8C\u6574\u8BA1\u6570\u884C\u91CC\u7684\u6570\u5B57\u3002comments=replies\uFF0Cshares=reposts\uFF0Clikes=likes\uFF0Ccollects=bookmarks\uFF0Cplays=views\u3002title \u7167\u6284\u6B63\u6587\u5F00\u5934\u3002",
+      profile: "\u672C\u4EBA\u4E3B\u9875\u5934\u90E8\uFF1A\u300CN posts\u300D\uFF08worksCount\uFF09\u300CN Following\u300D\uFF08following\uFF09\u300CN Followers\u300D\uFF08followers\uFF09\u3002"
+    }
+  },
+  facebook: {
+    hints: {
+      works: "Meta Business Suite \u5DF2\u53D1\u5E03\u5E16\u5B50\u8868\u683C\uFF1A\u6BCF\u884C\u662F\u5E16\u5B50\u6807\u9898\u6216\u5F00\u5934\u6587\u5B57\u3001\u53D1\u5E03\u65E5\u671F\u3001\u72B6\u6001\uFF0C\u4EE5\u53CA Reach\uFF08\u8986\u76D6\u4EBA\u6570\uFF09\u3001Likes and reactions\uFF08\u5FC3\u60C5 / \u70B9\u8D5E\uFF09\u3001Comments\uFF08\u8BC4\u8BBA\uFF09\u3001Shares\uFF08\u5206\u4EAB\uFF09\u7B49\u5217 \u2014\u2014 likes=\u5FC3\u60C5\u548C\u70B9\u8D5E\uFF0Ccomments=\u8BC4\u8BBA\uFF0Cshares=\u5206\u4EAB\uFF1Bplays \u7559\u7A7A\uFF08\u8986\u76D6\u4EBA\u6570\u4E0D\u662F\u64AD\u653E\u91CF\uFF09\u3002",
+      comments: "Meta Business Suite \u6536\u4EF6\u7BB1\u91CC Facebook \u8BC4\u8BBA\u3001Instagram \u8BC4\u8BBA\u548C\u79C1\u4FE1\u6DF7\u5728\u4E00\u8D77\uFF1A\u53EA\u6536\u8BC4\u8BBA\uFF08\u300Ccommented on\u300D/\u300C\u8BC4\u8BBA\u4E86\u300D\u6216\u8BC4\u8BBA\u56FE\u6807\u7684\uFF09\uFF0C\u4E0D\u6536\u79C1\u4FE1\u5BF9\u8BDD\u3002"
+    }
+  },
+  youtube: {
+    ready: { works: ["Visibility", "\u516C\u5F00\u8303\u56F4", "Views", "\u89C2\u770B\u6B21\u6570"] },
+    hints: {
+      works: "YouTube \u5DE5\u4F5C\u5BA4\u300C\u5185\u5BB9\u300D\u8868\u683C\u6BCF\u884C\uFF1A\u89C6\u9891\u6807\u9898\uFF08\u4E0B\u9762\u662F\u8BF4\u660E\uFF09\u3001Visibility\uFF08\u516C\u5F00\u8303\u56F4\uFF09\u3001Notices\uFF08\u63D0\u793A\uFF09\u3001Date\uFF08\u65E5\u671F\uFF09\u3001Views\uFF08\u89C2\u770B\u6B21\u6570\uFF09\u3001Comments\uFF08\u8BC4\u8BBA\uFF09\u3001Likes (vs. dislikes)\uFF08\u767E\u5206\u6BD4\u4E0B\u9762\u662F\u70B9\u8D5E\u6570\uFF09\uFF0C\u53EF\u80FD\u8FD8\u6709\u9884\u8BA1\u6536\u5165 \u2014\u2014 plays=Views\uFF0Ccomments=Comments\uFF0Clikes=\u70B9\u8D5E\u6570\uFF08\u4E0D\u662F\u767E\u5206\u6BD4\uFF09\u3002",
+      comments: "YouTube \u5DE5\u4F5C\u5BA4\u8BC4\u8BBA\u9875\uFF1A\u6BCF\u6761\u662F \u4F5C\u8005 @\u540D\u79F0\u3001\u65F6\u95F4\uFF08\u5982 2 days ago\uFF09\u3001\u8BC4\u8BBA\u5185\u5BB9\uFF0C\u65C1\u8FB9\u662F\u6240\u5728\u89C6\u9891\u6807\u9898\u3002",
+      profile: "\u5DE5\u4F5C\u5BA4\u9996\u9875\u300C\u9891\u9053\u5206\u6790\u300D\u5361\u7247\uFF1A\u5F53\u524D\u8BA2\u9605\u4EBA\u6570\uFF08Current subscribers / \u5F53\u524D\u8BA2\u9605\u4EBA\u6570\uFF09= followers\u3002"
+    }
+  }
+};
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/shared/creatorHub/platforms.ts
 var CREATOR_PLATFORMS = [
   {
+    read: READ_HINTS.douyin,
     id: "douyin",
     region: "cn",
     mark: "D",
@@ -68,6 +163,7 @@ var CREATOR_PLATFORMS = [
     download: "direct"
   },
   {
+    read: READ_HINTS.xiaohongshu,
     id: "xiaohongshu",
     region: "cn",
     mark: "R",
@@ -82,7 +178,8 @@ var CREATOR_PLATFORMS = [
       upload: "https://creator.xiaohongshu.com/publish/publish",
       search: "https://www.xiaohongshu.com/search_result?keyword={q}",
       main: "https://www.xiaohongshu.com/explore",
-      insights: { notes: "https://creator.xiaohongshu.com/new/note-manager" }
+      insights: { notes: "https://creator.xiaohongshu.com/new/note-manager" },
+      profile: "https://creator.xiaohongshu.com/new/home"
     },
     consolePrefix: "https://creator.xiaohongshu.com/",
     worksOnProfile: false,
@@ -91,6 +188,7 @@ var CREATOR_PLATFORMS = [
     download: "direct"
   },
   {
+    read: READ_HINTS.rednote,
     id: "rednote",
     region: "global",
     mark: "RN",
@@ -113,6 +211,7 @@ var CREATOR_PLATFORMS = [
     download: "direct"
   },
   {
+    read: READ_HINTS.kuaishou,
     id: "kuaishou",
     region: "cn",
     mark: "K",
@@ -123,9 +222,10 @@ var CREATOR_PLATFORMS = [
     urls: {
       login: "https://cp.kuaishou.com/",
       works: "https://cp.kuaishou.com/article/manage/video",
-      comments: "https://cp.kuaishou.com/interaction/comment",
+      comments: "https://cp.kuaishou.com/article/comment",
       upload: "https://cp.kuaishou.com/article/publish/video",
-      search: "https://www.kuaishou.com/search/video?searchKey={q}"
+      search: "https://www.kuaishou.com/search/video?searchKey={q}",
+      profile: "https://cp.kuaishou.com/profile"
     },
     consolePrefix: "https://cp.kuaishou.com/",
     worksOnProfile: false,
@@ -134,6 +234,7 @@ var CREATOR_PLATFORMS = [
     download: "direct"
   },
   {
+    read: READ_HINTS.wxchannels,
     id: "wxchannels",
     region: "cn",
     mark: "W",
@@ -156,6 +257,7 @@ var CREATOR_PLATFORMS = [
     download: "platform"
   },
   {
+    read: READ_HINTS.tiktok,
     id: "tiktok",
     region: "global",
     mark: "T",
@@ -177,6 +279,7 @@ var CREATOR_PLATFORMS = [
     download: "direct"
   },
   {
+    read: READ_HINTS.bilibili,
     id: "bilibili",
     region: "cn",
     mark: "B",
@@ -199,6 +302,7 @@ var CREATOR_PLATFORMS = [
     download: "platform"
   },
   {
+    read: READ_HINTS.instagram,
     id: "instagram",
     region: "global",
     mark: "IG",
@@ -220,6 +324,7 @@ var CREATOR_PLATFORMS = [
     download: "direct"
   },
   {
+    read: READ_HINTS.twitter,
     id: "twitter",
     region: "global",
     mark: "X",
@@ -241,6 +346,7 @@ var CREATOR_PLATFORMS = [
     download: "platform"
   },
   {
+    read: READ_HINTS.facebook,
     id: "facebook",
     region: "global",
     mark: "F",
@@ -263,6 +369,7 @@ var CREATOR_PLATFORMS = [
     download: "platform"
   },
   {
+    read: READ_HINTS.youtube,
     id: "youtube",
     region: "global",
     mark: "Y",
@@ -272,8 +379,9 @@ var CREATOR_PLATFORMS = [
     domains: ["youtube.com", "youtu.be"],
     urls: {
       login: "https://studio.youtube.com/",
-      works: "https://studio.youtube.com/",
-      comments: "https://studio.youtube.com/",
+      // YouTube 自己用的「当前频道」占位地址（youtube.com/my_videos 就跳到这里），工作室会换成你的频道 id
+      works: "https://studio.youtube.com/channel/UC/videos",
+      comments: "https://studio.youtube.com/channel/UC/comments",
       upload: "https://www.youtube.com/upload",
       search: "https://www.youtube.com/results?search_query={q}",
       insights: { analytics: "https://studio.youtube.com/" }
@@ -339,6 +447,8 @@ function withLocalBase(defs, base) {
   const b2 = String(base || "").replace(/\/+$/, "");
   return defs.map((d) => ({
     ...d,
+    // 本机假页面没有平台的数据接口，也不会出现平台的列表字样：不读接口、不多等
+    ...d.read ? { read: { ...d.read, api: void 0, ready: void 0 } } : {},
     browser: "embedded",
     monitorBrowser: "embedded",
     domains: [...d.domains, "127.0.0.1", "localhost"],
@@ -356,8 +466,79 @@ function withLocalBase(defs, base) {
   }));
 }
 
+// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/shared/creatorHub/accounts.ts
+var PROFILE_PREFIX = "ch-";
+var MAX_ACCOUNTS_PER_PLATFORM = 10;
+var MULTI_ACCOUNT_MIN_APP = "2.0.27";
+var SHORT_RE = /^[a-z0-9]{6}$/;
+function profileKey(raw) {
+  return String(raw ?? "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+}
+function isDefaultAccountId(id) {
+  return isCreatorPlatformId(id);
+}
+function isExtraAccountId(id, platform) {
+  const s2 = String(id ?? "");
+  const at = s2.lastIndexOf("-");
+  if (at <= 0) return false;
+  const p = s2.slice(0, at);
+  if (!isCreatorPlatformId(p) || platform && p !== platform) return false;
+  return SHORT_RE.test(s2.slice(at + 1));
+}
+function platformOfAccountId(id) {
+  const s2 = String(id ?? "");
+  if (isCreatorPlatformId(s2)) return s2;
+  return isExtraAccountId(s2) ? s2.slice(0, s2.lastIndexOf("-")) : null;
+}
+function accountKey(x) {
+  return String(x?.accountId || x?.platform || "");
+}
+function newAccountIds(platform, short) {
+  const s2 = String(short || "").toLowerCase().replace(/[^a-z0-9]/g, "").padEnd(6, "0").slice(0, 6);
+  return { id: `${platform}-${s2}`, browserProfile: profileKey(`${PROFILE_PREFIX}${platform}-${s2}`) };
+}
+function normalizeAccounts(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  const usedProfiles = /* @__PURE__ */ new Set();
+  for (const [key, v] of Object.entries(raw)) {
+    if (!v || typeof v !== "object") continue;
+    const a = v;
+    if (isCreatorPlatformId(key)) {
+      const { browserProfile: _drop, ...rest } = a;
+      out[key] = { ...rest, id: key, platform: key, status: normStatus(a.status) };
+      continue;
+    }
+    const platform = platformOfAccountId(key);
+    if (!platform || !isExtraAccountId(key, platform)) continue;
+    const prof = profileKey(a.browserProfile);
+    if (!prof || usedProfiles.has(prof)) continue;
+    usedProfiles.add(prof);
+    out[key] = { ...a, id: key, platform, browserProfile: prof, status: normStatus(a.status) };
+  }
+  return out;
+}
+function normStatus(s2) {
+  return s2 === "logged_in" || s2 === "logged_out" ? s2 : "unknown";
+}
+function accountsOf(accounts, platform, withDefault = false) {
+  const list = Object.values(accounts).filter((a) => a.platform === platform && a.id !== platform).sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0) || String(x.id).localeCompare(String(y.id)));
+  const def = accounts[platform] || (withDefault ? { id: platform, platform, status: "unknown" } : void 0);
+  return def ? [def, ...list] : list;
+}
+function accountList(accounts, platforms, withDefault = false) {
+  return platforms.flatMap((p) => accountsOf(accounts, p, withDefault));
+}
+function browserProfileOf(acc) {
+  if (!acc || isDefaultAccountId(acc.id)) return "";
+  return profileKey(acc.browserProfile);
+}
+function accountNickname(meta, profile) {
+  return String(meta?.alias || profile?.nickname || "").trim();
+}
+
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/service.ts
-var import_i18n2 = require("npm:@totalclaw/i18n");
+var import_i18n4 = require("npm:@totalclaw/i18n");
 var import_node_path = require("node:path");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/shared/creatorHub/types.ts
@@ -523,7 +704,7 @@ function dailySeries(b2, days, now, platform) {
   return keys.map((k) => map.get(k));
 }
 function followerSeries(snaps, platform, days, now) {
-  const by = new Map(snaps.filter((s2) => s2.platform === platform).map((s2) => [s2.date, s2.followers]));
+  const by = new Map(snaps.filter((s2) => (s2.accountId || s2.platform) === platform).map((s2) => [s2.date, s2.followers]));
   return lastDays(days, now).map((date) => ({ date, followers: by.has(date) ? by.get(date) ?? null : null }));
 }
 function followerDelta(snaps, platform, days, now) {
@@ -748,8 +929,15 @@ var PROMPT_LINK_LIMIT = 120;
 function stableId(...parts) {
   return (0, import_node_crypto2.createHash)("sha1").update(parts.join("")).digest("hex").slice(0, 12);
 }
+function asciiDigits(s2) {
+  return s2.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776)).replace(/٫/g, ".").replace(/٬/g, ",");
+}
 function normalizeText(s2) {
-  return String(s2 || "").normalize("NFKC").replace(/[​-‏⁠﻿]/g, "").replace(/\s+/g, " ").trim();
+  return asciiDigits(String(s2 || "").normalize("NFKC")).replace(/[​-‏⁠﻿]/g, "").replace(/\s+/g, " ").trim();
+}
+var CELL_BREAK = " \u23CE ";
+function normalizeLines(s2) {
+  return asciiDigits(String(s2 || "").normalize("NFKC")).replace(/[\u200b-\u200f\u2060\ufeff]/g, "").replace(/[^\S\n\r\t\v\f\u2028\u2029]*[\n\r\t\v\f\u2028\u2029]\s*/g, CELL_BREAK).replace(/[^\S\n]+/g, " ").trim();
 }
 function tidyText(s2) {
   return String(s2 || "").replace(/[\u200b-\u200f\u2060\ufeff]/g, "").replace(/\s+/g, " ").trim();
@@ -769,11 +957,52 @@ function appearsIn(pageCompact, snippet) {
   const tailAt = pageCompact.indexOf(c.slice(-80), midAt);
   return tailAt >= 0 && tailAt - head <= c.length + 200;
 }
-var NUM_TOKEN = /(?<![\d.])(\d+(?:\.\d+)?)(?![\d.])\s*(万|w|亿|千|k|m)?(?![a-z])/i;
+function escapeRe(s2) {
+  return s2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+var COUNT_UNITS = [
+  ["\u4E07", 1e4],
+  ["\u842C", 1e4],
+  ["w", 1e4],
+  ["\u4EBF", 1e8],
+  ["\u5104", 1e8],
+  ["\u5343", 1e3],
+  ["k", 1e3],
+  ["m", 1e6],
+  ["b", 1e9],
+  ["\u0623\u0644\u0641", 1e3],
+  ["\u0622\u0644\u0627\u0641", 1e3],
+  ["\u0645\u0644\u064A\u0648\u0646", 1e6],
+  ["\u0645\u0644\u0627\u064A\u064A\u0646", 1e6],
+  ["\u0645\u0644\u064A\u0627\u0631", 1e9],
+  ["ribu", 1e3],
+  ["rb", 1e3],
+  ["juta", 1e6],
+  ["jt", 1e6],
+  ["ngh\xECn", 1e3],
+  ["ng\xE0n", 1e3],
+  ["n", 1e3],
+  ["tri\u1EC7u", 1e6],
+  ["tr", 1e6],
+  ["t\u1EF7", 1e9]
+];
+var UNIT_MUL = new Map(COUNT_UNITS.map(([u, m]) => [u.toLowerCase(), m]));
+function unitPattern(units) {
+  return [...units].sort((a, b2) => b2.length - a.length).map((u) => /^[一-鿿]+$/.test(u) ? escapeRe(u) : `${escapeRe(u)}(?!\\p{L})`).join("|");
+}
+var ALL_UNITS = unitPattern(COUNT_UNITS.map(([u]) => u));
+var NUM_TOKEN = new RegExp(`(?<![\\d.])(\\d+(?:\\.\\d+)?)(?![\\d.])\\s*(${ALL_UNITS})?(?![a-z])`, "iu");
+var COMMA_DECIMAL = new RegExp(`(\\d),(\\d{1,2})(?=\\s?(?:${ALL_UNITS}))`, "giu");
+var DOT_THOUSANDS = new RegExp(`(?<![\\d.,])\\d{1,3}(?:\\.\\d{3})+(?![\\d.,])(?!\\s?(?:${ALL_UNITS}))`, "giu");
+function canonNumbers(s2) {
+  return String(s2 || "").replace(/(\d),(?=\d{3}(?!\d))/g, "$1").replace(COMMA_DECIMAL, "$1.$2").replace(DOT_THOUSANDS, (m) => m.replace(/\./g, ""));
+}
 function numberToken(raw) {
-  const s2 = normalizeText(String(raw ?? "")).replace(/(\d),(?=\d{3}(?!\d))/g, "$1");
+  const s2 = canonNumbers(normalizeText(String(raw ?? "")));
   const m = NUM_TOKEN.exec(s2);
-  return m ? { num: m[1], unit: m[2] || "" } : null;
+  if (!m) return null;
+  const unit = m[2] || "";
+  return { num: m[1], unit, mul: unit ? UNIT_MUL.get(unit.toLowerCase()) || 1 : 1 };
 }
 function parseCount(raw) {
   if (typeof raw === "number") return Number.isFinite(raw) && raw >= 0 ? Math.round(raw) : null;
@@ -781,20 +1010,27 @@ function parseCount(raw) {
   if (!t) return null;
   const n = Number(t.num);
   if (!Number.isFinite(n)) return null;
-  const unit = t.unit.toLowerCase();
-  const mul = unit === "\u4E07" || unit === "w" ? 1e4 : unit === "\u4EBF" ? 1e8 : unit === "\u5343" || unit === "k" ? 1e3 : unit === "m" ? 1e6 : 1;
-  return Math.round(n * mul);
-}
-function escapeRe(s2) {
-  return s2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return Math.round(n * t.mul);
 }
 function numberAppearsIn(pageNormalized, raw) {
   const t = numberToken(raw);
   if (!t) return false;
-  const latin = /^[a-z]$/i.test(t.unit);
-  const unit = t.unit ? `\\s?${escapeRe(t.unit)}${latin ? "(?![a-z])" : ""}` : "(?!\\s?(?:\u4E07|\u4EBF|\u5343|[wkm](?![a-z])))";
-  const re = new RegExp(`(?<![\\d.,\\-/:])(?<!\\d\\s)${escapeRe(t.num)}(?![\\d.,\\-/:])(?!\\s\\d)${unit}(?!\\s?${TIME_UNIT})`, "i");
-  return re.test(pageNormalized);
+  const same = COUNT_UNITS.filter(([, m]) => m === t.mul).map(([u]) => u);
+  const unit = t.unit ? `\\s?(?:${unitPattern(same)})` : `(?!\\s?(?:${ALL_UNITS}))`;
+  const re = new RegExp(`(?<![\\d.,\\-/:])(?<!\\d\\s)${escapeRe(t.num)}(?![\\d.,\\-/:])(?!\\s\\d)${unit}(?!\\s?${TIME_UNIT})`, "iu");
+  return re.test(canonNumbers(asciiDigits(pageNormalized)));
+}
+function numberSamples(text, max = 4) {
+  const out = [];
+  const re = new RegExp(NUM_TOKEN.source, "giu");
+  let m;
+  const s2 = canonNumbers(normalizeText(text));
+  while (out.length < max && (m = re.exec(s2))) {
+    const v = `${m[1]}${m[2] || ""}`;
+    if (!out.includes(v)) out.push(v);
+    if (m[0].length === 0) re.lastIndex += 1;
+  }
+  return out;
 }
 var TIME_UNIT = "(?:\u79D2|\u5206\u949F|\u5C0F\u65F6|\u5929|\u5468|\u4E2A\u6708|\u6708|\u5E74|\u65E5|h\\b|d\\b|mins?\\b|hours?\\b|days?\\b|weeks?\\b|months?\\b|years?\\b)";
 function rowWindow(pageNormalized, title) {
@@ -805,14 +1041,54 @@ function rowWindow(pageNormalized, title) {
   if (at < 0) return "";
   return pageNormalized.slice(Math.max(0, at - 120), at + t.length + 400);
 }
+function rowWindows(pageNormalized, title, max = 5, stops = []) {
+  const t = normalizeText(title);
+  const probe2 = titleProbe(pageNormalized, t);
+  if (probe2.length < 2) return [];
+  const out = [];
+  let at = pageNormalized.indexOf(probe2);
+  while (at >= 0 && out.length < max) {
+    const next = stops.find((x) => x > at);
+    const end = Math.min(at + t.length + 400, next ?? Infinity);
+    out.push(pageNormalized.slice(Math.max(0, at - 120), end));
+    at = pageNormalized.indexOf(probe2, at + probe2.length);
+  }
+  return out;
+}
+function titleProbe(page, t) {
+  return t.length >= 2 && page.includes(t) ? t : t.slice(0, Math.min(t.length, 16));
+}
+function titleStops(pageNormalized, titles) {
+  const at = /* @__PURE__ */ new Set();
+  for (const raw of titles) {
+    const t = normalizeText(raw);
+    const probe2 = titleProbe(pageNormalized, t);
+    if (probe2.length < 2) continue;
+    let i = pageNormalized.indexOf(probe2);
+    for (let k = 0; i >= 0 && k < 5; k += 1) {
+      at.add(i);
+      i = pageNormalized.indexOf(probe2, i + probe2.length);
+    }
+  }
+  return [...at].sort((a, b2) => a - b2);
+}
+function linkLabelWith(links, snippet) {
+  const c = compactText(snippet);
+  if (c.length < 2) return "";
+  for (const [label] of links || []) {
+    if (compactText(label).includes(c)) return String(label);
+  }
+  return "";
+}
 function pageForms(page) {
-  const normalized = normalizeText(page.text).replace(/(\d),(?=\d{3}(?!\d))/g, "$1");
+  const normalized = canonNumbers(normalizeText(page.text));
+  const lines = canonNumbers(normalizeLines(page.text));
   const links = /* @__PURE__ */ new Map();
   for (const [text, href] of page.links || []) {
     const key = stripHash(href);
     if (key && !links.has(key)) links.set(key, text);
   }
-  return { normalized, compact: compactText(page.text), links };
+  return { normalized, lines, compact: compactText(page.text), links };
 }
 function stripHash(href) {
   try {
@@ -847,22 +1123,46 @@ function detectRisk(page) {
   return "";
 }
 var LOGIN_URL = /(passport\.|\/passport\/|\/login|signin|sign_in|sign-in|accounts\.google\.com|\/i\/flow\/login|\/sso\b|\/oauth)/i;
-var LOGIN_STRONG = /(扫码登录|密码登录|验证码登录|手机号登录|短信登录|登录\/注册|立即登录|请先登录|log in to|sign in to|create new account|forgot password)/i;
-var LOGGED_IN_HINT = /(退出登录|发布作品|作品管理|内容管理|数据中心|创作者服务|数据概览|我的作品|评论管理|上传视频|发布视频|发布笔记|创作中心|稿件管理|内容创作|log out|sign out|dashboard|channel content|analytics|your posts|insights|upload)/i;
-function detectLogin(page) {
+var LOGIN_STRONG = /(扫码登录|密码登录|验证码登录|手机号登录|短信登录|登录\/注册|立即登录|请先登录|log in to|sign in to|create new account|forgot password|نسيت كلمة|تسجيل الدخول إلى|lupa kata laluan|log masuk ke|quên mật khẩu|đăng nhập vào)/i;
+var LOGGED_IN_HINT = /(退出登录|发布作品|作品管理|内容管理|数据中心|创作者服务|数据概览|我的作品|评论管理|上传视频|发布视频|发布笔记|创作中心|稿件管理|内容创作|log out|sign out|dashboard|channel content|analytics|your posts|insights|upload|تسجيل الخروج|لوحة التحكم|log keluar|papan pemuka|đăng xuất|trang tổng quan)/i;
+function detectLogin(page, hints) {
   const url = String(page.url || "");
   const text = normalizeText(page.text);
   if (!url || url === "about:blank") return { status: "unknown", reason: "blank" };
   if (LOGIN_URL.test(url)) return { status: "logged_out", reason: "login_url" };
   if (compactText(text).length < 6) return { status: "unknown", reason: "empty" };
-  const strong = LOGIN_STRONG.test(text);
-  const inHint = LOGGED_IN_HINT.test(text);
-  if (inHint && !strong) return { status: "logged_in", reason: "console" };
-  if (strong && !inHint) return { status: "logged_out", reason: "login_prompt" };
-  return { status: "unknown", reason: strong ? "mixed" : "no_hint" };
+  const lower = text.toLowerCase();
+  const own = (list) => (list || []).find((w) => w && lower.includes(normalizeText(w).toLowerCase()));
+  const strongM = LOGIN_STRONG.exec(text);
+  const inM = LOGGED_IN_HINT.exec(text);
+  const strong = strongM?.[1] || own(hints?.loggedOut);
+  const inHint = inM?.[1] || own(hints?.loggedIn);
+  if (inHint && !strong) return { status: "logged_in", reason: "console", hit: inHint };
+  if (strong && !inHint) return { status: "logged_out", reason: "login_prompt", hit: strong };
+  if (strong && inHint) {
+    const ownIn = own(hints?.loggedIn);
+    const ownOut = own(hints?.loggedOut);
+    if (ownIn && !ownOut) return { status: "logged_in", reason: "console", hit: ownIn };
+    if (ownOut && !ownIn) return { status: "logged_out", reason: "login_prompt", hit: ownOut };
+  }
+  return { status: "unknown", reason: strong ? "mixed" : "no_hint", ...strong ? { hit: strong } : {} };
 }
-function pagePromptBlock(page) {
-  const text = normalizeText(page.text).slice(0, PROMPT_TEXT_LIMIT);
+function focusText(raw, starts, limit = PROMPT_TEXT_LIMIT) {
+  const text = normalizeText(raw);
+  if (text.length <= limit) return { text, from: 0, total: text.length, cut: false };
+  let at = -1;
+  for (const s2 of starts || []) {
+    const i = s2 ? text.indexOf(normalizeText(s2)) : -1;
+    if (i >= 0 && (at < 0 || i < at)) at = i;
+  }
+  const from = at > 200 ? at - 200 : 0;
+  return { text: text.slice(from, from + limit), from, total: text.length, cut: true };
+}
+function hintLines(opts) {
+  return opts?.hint ? [`\u8FD9\u4E2A\u5E73\u53F0\u9875\u9762\u7684\u5E03\u5C40\u8BF4\u660E\uFF08\u636E\u6B64\u5BF9\u5E94\u5B57\u6BB5\uFF0C\u4ECD\u7136\u53EA\u7167\u6284\u9875\u9762\u539F\u6587\uFF09\uFF1A${opts.hint}`] : [];
+}
+function pagePromptBlock(page, opts) {
+  const text = focusText(page.text, opts?.starts).text;
   const links = (page.links || []).filter(([t, h]) => /^https?:/i.test(h) && String(t || "").trim()).slice(0, PROMPT_LINK_LIMIT).map(([t, h], i) => `${i + 1}. ${normalizeText(t).slice(0, 80)} | ${h}`).join("\n");
   return `\u9875\u9762\u5730\u5740\uFF1A${page.url}
 \u9875\u9762\u6807\u9898\uFF1A${normalizeText(page.title)}
@@ -875,24 +1175,27 @@ ${text}
 \u9875\u9762\u94FE\u63A5\u6E05\u5355\uFF08\u6587\u5B57 | \u5730\u5740\uFF09\uFF1A
 ${links || "\uFF08\u65E0\uFF09"}`;
 }
-function worksPrompt(platformName, page) {
+function worksPrompt(platformName, page, opts) {
   return [
     `\u4F60\u5728\u5E2E\u4E00\u4F4D\u521B\u4F5C\u8005\u6574\u7406\u300C\u4ED6\u81EA\u5DF1\u8D26\u53F7\u300D\u5728${platformName}\u540E\u53F0\u9875\u9762\u4E0A\u80FD\u770B\u5230\u7684\u4F5C\u54C1\u6570\u636E\u3002`,
     "\u53EA\u4F9D\u636E\u4E0B\u9762\u7684\u9875\u9762\u6587\u5B57\uFF0C\u4E0D\u8981\u7F16\u9020\u3001\u4E0D\u8981\u4F30\u7B97\u3001\u4E0D\u8981\u6362\u7B97\u5355\u4F4D\u3002\u9875\u9762\u4E0A\u6CA1\u6709\u7684\u5B57\u6BB5\u7559\u7A7A\u5B57\u7B26\u4E32\u3002",
     '\u8F93\u51FA JSON\uFF1A{"items":[{"title":"\u4F5C\u54C1\u6807\u9898\u6216\u63CF\u8FF0\u5F00\u5934\uFF08\u9875\u9762\u539F\u6587\uFF09","publishedAt":"\u53D1\u5E03\u65F6\u95F4\u539F\u6587","plays":"\u64AD\u653E / \u89C2\u770B\u91CF\u539F\u6587\uFF0C\u5982 1.2\u4E07","likes":"\u70B9\u8D5E\u539F\u6587","comments":"\u8BC4\u8BBA\u6570\u539F\u6587","shares":"\u5206\u4EAB / \u8F6C\u53D1\u539F\u6587","collects":"\u6536\u85CF\u539F\u6587","status":"\u9875\u9762\u4E0A\u5199\u7740\u7684\u4F5C\u54C1\u72B6\u6001\u539F\u6587\uFF08\u5982 \u5BA1\u6838\u4E2D / \u5DF2\u53D1\u5E03 / \u5DF2\u4E0B\u67B6 / \u8FDD\u89C4 / \u4EC5\u81EA\u5DF1\u53EF\u89C1\uFF09\uFF0C\u6CA1\u6709\u5C31\u7A7A","url":"\u4F5C\u54C1\u94FE\u63A5\uFF0C\u53EA\u80FD\u4ECE\u94FE\u63A5\u6E05\u5355\u91CC\u539F\u6837\u9009\uFF0C\u6CA1\u6709\u5C31\u7A7A"}]}',
+    "\u6570\u5B57\u7167\u6284\u9875\u9762\u4E0A\u7684\u5199\u6CD5\uFF081.2\u4E07 / 1.2w / 3.4K / 1,234 \u539F\u6837\u5199\uFF09\uFF0C\u9875\u9762\u4E0A\u6CA1\u6709\u6587\u5B57\u6807\u7B7E\u3001\u53C8\u8BF4\u4E0D\u6E05\u662F\u54EA\u4E00\u9879\u7684\u6570\u5B57\u5B81\u53EF\u7559\u7A7A\u3002",
+    ...hintLines(opts),
     "\u6700\u591A 50 \u6761\uFF0C\u6309\u9875\u9762\u987A\u5E8F\u3002\u53EA\u8F93\u51FA JSON\uFF0C\u4E0D\u8981\u89E3\u91CA\u3002",
     "",
-    pagePromptBlock(page)
+    pagePromptBlock(page, opts)
   ].join("\n");
 }
-function commentsPrompt(platformName, page) {
+function commentsPrompt(platformName, page, opts) {
   return [
     `\u4F60\u5728\u5E2E\u4E00\u4F4D\u521B\u4F5C\u8005\u6574\u7406\u300C\u4ED6\u81EA\u5DF1\u4F5C\u54C1\u300D\u5728${platformName}\u6536\u5230\u7684\u8BC4\u8BBA\u3002\u4E0B\u9762\u662F\u8BC4\u8BBA\u7BA1\u7406 / \u901A\u77E5\u9875\u9762\u4E0A\u80FD\u770B\u5230\u7684\u6587\u5B57\u3002`,
     "\u53EA\u4F9D\u636E\u9875\u9762\u6587\u5B57\uFF0C\u8BC4\u8BBA\u5185\u5BB9\u5FC5\u987B\u9010\u5B57\u7167\u6284\u539F\u6587\uFF08\u4E0D\u8981\u6539\u5199\u3001\u4E0D\u8981\u7FFB\u8BD1\u3001\u4E0D\u8981\u5408\u5E76\uFF09\uFF0C\u770B\u4E0D\u51FA\u662F\u8BC4\u8BBA\u7684\u5185\u5BB9\u4E0D\u8981\u6536\u3002",
     '\u8F93\u51FA JSON\uFF1A{"items":[{"author":"\u8BC4\u8BBA\u4EBA\u6635\u79F0\u539F\u6587","text":"\u8BC4\u8BBA\u539F\u6587","time":"\u65F6\u95F4\u539F\u6587","workTitle":"\u8BC4\u8BBA\u6240\u5728\u4F5C\u54C1\u7684\u6807\u9898\u539F\u6587\uFF0C\u770B\u4E0D\u51FA\u5C31\u7A7A"}]}',
+    ...hintLines(opts),
     "\u6700\u591A 60 \u6761\u3002\u53EA\u8F93\u51FA JSON\uFF0C\u4E0D\u8981\u89E3\u91CA\u3002",
     "",
-    pagePromptBlock(page)
+    pagePromptBlock(page, opts)
   ].join("\n");
 }
 function monitorPrompt(platformName, kind, query, page) {
@@ -930,21 +1233,23 @@ function captionPrompt(title, brief, platforms) {
     `\u5E73\u53F0\uFF1A${platforms.map((p) => `${p.id}=${p.name}`).join("\uFF0C")}`
   ].join("\n");
 }
-function profilePrompt(platformName, page) {
+function profilePrompt(platformName, page, opts) {
   return [
     `\u4E0B\u9762\u662F\u4E00\u4F4D\u521B\u4F5C\u8005\u5728${platformName}\u300C\u4ED6\u81EA\u5DF1\u8D26\u53F7\u300D\u7684\u540E\u53F0\u9996\u9875 / \u672C\u4EBA\u4E3B\u9875\u4E0A\u80FD\u770B\u5230\u7684\u6587\u5B57\u3002\u8BF7\u627E\u51FA\u8D26\u53F7\u8D44\u6599\u3002`,
     "\u53EA\u4F9D\u636E\u9875\u9762\u6587\u5B57\uFF0C\u6570\u5B57\u7167\u6284\u539F\u6587\uFF08\u5982 1.2\u4E07\u30013,456\uFF09\uFF0C\u4E0D\u8981\u6362\u7B97\u3001\u4E0D\u8981\u4F30\u7B97\uFF1B\u9875\u9762\u4E0A\u6CA1\u6709\u7684\u7559\u7A7A\u5B57\u7B26\u4E32\u3002",
     '\u8F93\u51FA JSON\uFF1A{"nickname":"\u8D26\u53F7\u6635\u79F0\u539F\u6587","followers":"\u7C89\u4E1D / \u5173\u6CE8\u8005 / \u8BA2\u9605\u8005\u6570\u539F\u6587","following":"\u5173\u6CE8\u6570\u539F\u6587","likesTotal":"\u83B7\u8D5E / \u603B\u70B9\u8D5E\u539F\u6587","worksCount":"\u4F5C\u54C1 / \u5E16\u5B50\u6570\u539F\u6587"}',
+    ...hintLines(opts),
     "\u53EA\u8F93\u51FA JSON\uFF0C\u4E0D\u8981\u89E3\u91CA\u3002",
     "",
-    pagePromptBlock(page)
+    pagePromptBlock(page, opts)
   ].join("\n");
 }
 var PROFILE_LABELS = {
-  followers: /粉丝|关注者|订阅者|订阅|followers?|subscribers?|fans/i,
-  following: /关注|following/i,
-  likesTotal: /获赞|赞|点赞|likes?/i,
-  worksCount: /作品|帖子|笔记|视频|posts?|videos?|notes?/i
+  // 阿语 / 马来语 / 越南语界面的平台页面也认（Instagram、TikTok、YouTube 跟着浏览器语言显示）
+  followers: /粉丝|关注者|订阅者|订阅|followers?|subscribers?|fans|متابِع|متابع|المتابعين|مشترك|pengikut|pelanggan|người theo dõi|người đăng ký/i,
+  following: /关注|following|يتابع|mengikuti|đang theo dõi/i,
+  likesTotal: /获赞|赞|点赞|likes?|إعجاب|suka|lượt thích|thích/i,
+  worksCount: /作品|帖子|笔记|视频|posts?|videos?|notes?|منشور|hantaran|siaran|bài viết/i
 };
 function verifyProfile(platform, raw, page, now) {
   const forms = pageForms(page);
@@ -956,7 +1261,7 @@ function verifyProfile(platform, raw, page, now) {
     if (!v) continue;
     let ok = false;
     if (numberToken(v)) {
-      const text = forms.normalized;
+      const text = forms.lines;
       const re = new RegExp(PROFILE_LABELS[key].source, "gi");
       let m;
       while (!ok && (m = re.exec(text))) {
@@ -989,14 +1294,19 @@ function verifyWorks(def, rawItems, page, now) {
   const list = Array.isArray(rawItems) ? rawItems.slice(0, 50) : [];
   const items = [];
   const seen = /* @__PURE__ */ new Set();
+  const stats = { model: list.length, titleMissing: 0, numbers: 0, numbersFailed: 0, samples: [] };
+  const stops = titleStops(forms.lines, list.map((r) => tidyText(String(r?.title || "")).slice(0, 200)).filter((t) => t && appearsIn(forms.compact, t)));
   const droppedKeys = /* @__PURE__ */ new Set();
   for (const r of list) {
     const row = r && typeof r === "object" ? r : {};
     const title = tidyText(String(row.title || "")).slice(0, 200);
     const url = verifiedLink(forms.links, row.url);
     const id = stableId(def.id, url || compactText(title).slice(0, 40), normalizeText(String(row.publishedAt || "")));
-    if (!title || !appearsIn(forms.compact, title)) {
+    const inText = !!title && appearsIn(forms.compact, title);
+    const label = title && !inText ? linkLabelWith(page.links, title) : "";
+    if (!title || !inText && !label) {
       droppedKeys.add(id);
+      stats.titleMissing += 1;
       continue;
     }
     if (seen.has(id)) continue;
@@ -1004,16 +1314,20 @@ function verifyWorks(def, rawItems, page, now) {
     const metrics = {};
     const raw = {};
     const unverified = [];
-    const around = rowWindow(forms.normalized, title);
+    const windows = inText ? rowWindows(forms.lines, title, 5, stops) : [canonNumbers(normalizeText(label))];
+    const around = windows[0] || "";
     for (const key of METRIC_KEYS) {
       const v = tidyText(String(row[key] ?? ""));
       if (!v) continue;
-      if (around && numberAppearsIn(around, v)) {
+      stats.numbers += 1;
+      if (windows.some((w) => numberAppearsIn(w, v))) {
         metrics[key] = parseCount(v);
         raw[key] = v;
       } else {
         metrics[key] = null;
         unverified.push(key);
+        stats.numbersFailed += 1;
+        if (stats.samples.length < 3) stats.samples.push({ key, model: v.slice(0, 20), page: around ? numberSamples(inText ? around.slice(Math.min(around.length, 120)) : around) : [] });
       }
     }
     const publishedAt = tidyText(String(row.publishedAt || "")).slice(0, 40);
@@ -1031,7 +1345,7 @@ function verifyWorks(def, rawItems, page, now) {
       fetchedAt: now
     });
   }
-  return { items, dropped: droppedKeys.size, droppedKeys: [...droppedKeys] };
+  return { items, dropped: droppedKeys.size, droppedKeys: [...droppedKeys], stats };
 }
 function verifiedLink(links, raw) {
   const key = stripHash(String(raw || "").trim());
@@ -1070,7 +1384,9 @@ function verifyMonitorItems(rawItems, page) {
   for (const r of list) {
     const row = r && typeof r === "object" ? r : {};
     const title = tidyText(String(row.title || "")).slice(0, 200);
-    if (!title || !appearsIn(forms.compact, title)) {
+    const inText = !!title && appearsIn(forms.compact, title);
+    const label = title && !inText ? linkLabelWith(page.links, title) : "";
+    if (!title || !inText && !label) {
       dropped += 1;
       continue;
     }
@@ -1086,7 +1402,7 @@ function verifyMonitorItems(rawItems, page) {
       key,
       title,
       ...author && appearsIn(forms.compact, author) ? { author } : {},
-      ...metric && numberAppearsIn(rowWindow(forms.normalized, title), metric) ? { metric } : {},
+      ...metric && (inText ? rowWindows(forms.lines, title) : [canonNumbers(normalizeText(label))]).some((w) => numberAppearsIn(w, metric)) ? { metric } : {},
       ...url ? { url } : {}
     });
   }
@@ -1100,6 +1416,519 @@ function localDate(ts5) {
 function csvCell(v) {
   const s2 = v == null ? "" : String(v);
   return /[",\n\r]/.test(s2) ? `"${s2.replace(/"/g, '""')}"` : s2;
+}
+
+// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/readers.ts
+var import_i18n3 = require("npm:@totalclaw/i18n");
+
+// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/readDiag.ts
+var import_i18n2 = require("npm:@totalclaw/i18n");
+
+// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/shared/creatorHub/readDiag.ts
+function bareUrl(raw) {
+  try {
+    const u = new URL(String(raw || ""));
+    return `${u.origin}${u.pathname}`;
+  } catch {
+    return String(raw || "").split(/[?#]/)[0].slice(0, 200);
+  }
+}
+
+// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/readDiag.ts
+var F_READ_DIAG = `${DATA_DIR}/read-diag.json`;
+var MAX_RECENT = 200;
+var pending = /* @__PURE__ */ new Map();
+var stashKey = (platform, kind) => `${platform}:${kind}`;
+function stashStats(platform, kind, stats) {
+  pending.set(stashKey(platform, kind), stats);
+}
+function takeStats(platform, kind) {
+  const k = stashKey(platform, kind);
+  const s2 = pending.get(k);
+  pending.delete(k);
+  return s2;
+}
+var secs = (ms) => Math.max(0, Math.round((ms || 0) / 1e3));
+function captureFacts(page) {
+  const m = page.meta || {};
+  const parts = [];
+  if (m.waitedMs !== void 0) parts.push((0, import_i18n2.t)("\u7B49\u4E86 {n} \u79D2", { n: secs(m.waitedMs) }));
+  if (m.scrolls) parts.push((0, import_i18n2.t)("\u6EDA\u4E86 {n} \u6B21", { n: m.scrolls }));
+  parts.push((0, import_i18n2.t)("\u9875\u9762\u6587\u5B57 {n} \u5B57", { n: normalizeText(page.text).length }));
+  if (m.shadowChars) parts.push((0, import_i18n2.t)("\u5176\u4E2D {n} \u5B57\u4ECE\u9875\u9762\u5185\u5D4C\u7EC4\u4EF6\uFF08shadow DOM\uFF09\u91CC\u8865\u8BFB", { n: m.shadowChars }));
+  if (m.frameChars) parts.push((0, import_i18n2.t)("{n} \u5B57\u4ECE\u5185\u5D4C\u6846\u67B6\u91CC\u8865\u8BFB", { n: m.frameChars }));
+  if (m.blockedFrames) parts.push((0, import_i18n2.t)("{n} \u4E2A\u8DE8\u57DF\u5185\u5D4C\u6846\u67B6\u8BFB\u4E0D\u5230", { n: m.blockedFrames }));
+  if (m.source === "foreground-short") parts.push((0, import_i18n2.t)("\u5916\u90E8 Chrome \u53EA\u8BFB\u5230\u4E86\u9875\u9762\u5F00\u5934 2400 \u5B57"));
+  return parts.join((0, import_i18n2.t)("\uFF0C"));
+}
+function factsOf(page) {
+  const m = page.meta || {};
+  const f = { chars: normalizeText(page.text).length };
+  if (m.waitedMs !== void 0) f.waitedSec = secs(m.waitedMs);
+  if (m.scrolls !== void 0) f.scrolls = m.scrolls;
+  if (m.ready) f.ready = m.ready;
+  if (m.shadowChars) f.shadowChars = m.shadowChars;
+  if (m.frameChars) f.frameChars = m.frameChars;
+  if (m.blockedFrames) f.blockedFrames = m.blockedFrames;
+  if (m.source) f.source = m.source;
+  for (const a of m.api || []) f[`api:${a.key}`] = a.ok ? a.status : `${a.status || 0}${a.error ? ` ${a.error.slice(0, 40)}` : ""}`;
+  return f;
+}
+function kindWhat(kind) {
+  switch (kind) {
+    case "works":
+      return (0, import_i18n2.t)("\u4F5C\u54C1\u5217\u8868");
+    case "comments":
+      return (0, import_i18n2.t)("\u8BC4\u8BBA\u5217\u8868");
+    case "profile":
+      return (0, import_i18n2.t)("\u8D26\u53F7\u8D44\u6599");
+    case "monitor":
+      return (0, import_i18n2.t)("\u76D1\u63A7\u9875\u9762");
+    default:
+      return (0, import_i18n2.t)("\u9875\u9762");
+  }
+}
+var PROFILE_FIELD = {
+  followers: () => (0, import_i18n2.t)("\u7C89\u4E1D\u6570"),
+  following: () => (0, import_i18n2.t)("\u5173\u6CE8\u6570"),
+  likesTotal: () => (0, import_i18n2.t)("\u83B7\u8D5E\u6570"),
+  worksCount: () => (0, import_i18n2.t)("\u4F5C\u54C1\u6570")
+};
+var BLANK_CHARS = 40;
+function diagFromError(platform, kind, page, code, message, now) {
+  const facts = page ? factsOf(page) : {};
+  const where = page ? captureFacts(page) : "";
+  const add = (s2) => where ? `${s2}\uFF08${where}\uFF09` : s2;
+  let stage = "capture";
+  let text = message;
+  switch (code) {
+    case "PLATFORM_CHALLENGE":
+      stage = "risk";
+      text = (0, import_i18n2.t)("\u9875\u9762\u88AB\u5E73\u53F0\u62E6\u622A\uFF08\u6ED1\u5757 / \u9A8C\u8BC1 / \u9650\u9891\uFF09\uFF1A{p0}", { p0: message });
+      break;
+    case "NOT_LOGGED_IN":
+      stage = "login";
+      text = add((0, import_i18n2.t)("\u505C\u5728\u767B\u5F55\u9875\uFF08\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u767B\u5F55\u4F60\u81EA\u5DF1\u7684\u8D26\u53F7\uFF09"));
+      break;
+    case "NOT_OWN_PAGE":
+    case "WRONG_PAGE":
+      stage = "own";
+      text = (0, import_i18n2.t)("\u9875\u9762\u4E0D\u662F\u672C\u8D26\u53F7\u7684\u540E\u53F0\u9875\uFF0C\u6CA1\u6709\u8BFB\u53D6\uFF1A\u6D4F\u89C8\u5668\u505C\u5728 {p0}", { p0: page ? bareUrl(page.url) : "" });
+      break;
+    case "EMPTY_PAGE":
+      stage = "page";
+      text = add((0, import_i18n2.t)("\u9875\u9762\u6587\u5B57\u592A\u5C11\uFF0C\u50CF\u7A7A\u767D\u9875\uFF1A\u9875\u9762\u6CA1\u52A0\u8F7D\u51FA\u6765\uFF08\u68C0\u67E5\u7F51\u7EDC\uFF1B\u5F00\u7740\u4EE3\u7406 / VPN \u7684\u628A\u8FD9\u4E2A\u5E73\u53F0\u8BBE\u4E3A\u76F4\u8FDE\uFF09"));
+      break;
+    case "LLM_ERROR":
+    case "LLM_FORMAT":
+      stage = "model";
+      text = (0, import_i18n2.t)("\u9875\u9762\u8BFB\u5230\u4E86\uFF0C\u6574\u7406\u8FD9\u4E00\u6B65\u51FA\u9519\uFF1A{p0}", { p0: message });
+      break;
+    case "NO_PROFILE":
+    case "NOT_LOGGED_IN_STATE":
+      stage = "login";
+      break;
+    default:
+      stage = page ? "verify" : "capture";
+      text = page ? add(message) : (0, import_i18n2.t)("\u6253\u5F00 / \u8BFB\u53D6\u9875\u9762\u8FD9\u4E00\u6B65\u5931\u8D25\uFF1A{p0}", { p0: message });
+  }
+  return { platform, kind, at: now, ok: false, stage, code: code || "ERROR", message: text, ...page ? { url: bareUrl(page.url) } : {}, facts };
+}
+function diagFromStats(platform, kind, page, stats, now) {
+  const facts = { ...factsOf(page) };
+  const base = { platform, kind, at: now, url: bareUrl(page.url) };
+  const where = captureFacts(page);
+  if (!stats) return { ...base, ok: true, stage: "done", code: "OK", message: (0, import_i18n2.t)("\u8BFB\u5B8C\u4E86\uFF08{p0}\uFF09", { p0: where }), facts };
+  facts.via = stats.via;
+  facts.found = stats.found;
+  facts.kept = stats.kept;
+  if (stats.numbers !== void 0) {
+    facts.numbers = stats.numbers;
+    facts.numbersFailed = stats.numbersFailed || 0;
+  }
+  if (stats.cutFrom !== void 0) {
+    facts.cutFrom = stats.cutFrom;
+    facts.totalChars = stats.totalChars || 0;
+  }
+  const meta = page.meta || {};
+  const what = kindWhat(kind);
+  const tail = [];
+  if (stats.apiNote) tail.push(stats.apiNote);
+  if (stats.numbersFailed) {
+    const s2 = stats.samples?.[0];
+    tail.push(s2 ? (0, import_i18n2.t)("{n} \u4E2A\u6570\u5B57\u5728\u9875\u9762\u4E0A\u627E\u4E0D\u5230\uFF0C\u6CA1\u6709\u91C7\u7528\uFF08\u4F8B\uFF1A\u6A21\u578B\u7ED9\u300C{a}\u300D\uFF0C\u9875\u9762\u9644\u8FD1\u7684\u5199\u6CD5\u662F\u300C{b}\u300D\uFF09", { n: stats.numbersFailed, a: s2.model, b: s2.page.slice(0, 3).join(" / ") || "\u2014" }) : (0, import_i18n2.t)("{n} \u4E2A\u6570\u5B57\u5728\u9875\u9762\u4E0A\u627E\u4E0D\u5230\uFF0C\u6CA1\u6709\u91C7\u7528", { n: stats.numbersFailed }));
+  }
+  if (stats.cutFrom !== void 0 && stats.totalChars) tail.push((0, import_i18n2.t)("\u9875\u9762\u6587\u5B57 {a} \u5B57\u592A\u957F\uFF0C\u6A21\u578B\u53EA\u770B\u4E86\u5176\u4E2D\u4E00\u6BB5", { a: stats.totalChars }));
+  const extra = tail.length ? `${(0, import_i18n2.t)("\uFF1B")}${tail.join((0, import_i18n2.t)("\uFF1B"))}` : "";
+  if (kind === "profile" && (stats.kept > 0 || stats.nickname)) {
+    const missing = (stats.unverifiedKeys || []).map((k) => PROFILE_FIELD[k]?.() || k);
+    const msg = stats.via === "api" ? (0, import_i18n2.t)("\u901A\u8FC7\u9875\u9762\u81EA\u5DF1\u7684\u6570\u636E\u63A5\u53E3\u8BFB\u5230\u8D26\u53F7\u8D44\u6599\uFF08{n} \u9879\u6570\u5B57\uFF0C\u76F4\u63A5\u53D6\u81EA\u63A5\u53E3\u539F\u6587\uFF09", { n: stats.kept }) : (0, import_i18n2.t)("\u8BFB\u5230\u8D26\u53F7\u8D44\u6599\uFF1A{n} \u9879\u6570\u5B57\u6838\u5BF9\u901A\u8FC7", { n: stats.kept });
+    const miss = missing.length ? `${(0, import_i18n2.t)("\uFF1B")}${(0, import_i18n2.t)("{p0} \u5728\u9875\u9762\u4E0A\u6CA1\u6838\u5BF9\u4E0A\uFF0C\u6CA1\u6709\u91C7\u7528", { p0: missing.join((0, import_i18n2.t)("\u3001")) })}` : "";
+    const apiNote = stats.apiNote ? `${(0, import_i18n2.t)("\uFF1B")}${stats.apiNote}` : "";
+    return { ...base, ok: true, stage: "done", code: missing.length ? "OK_PARTIAL" : "OK", message: `${msg}${miss}${apiNote}`, facts };
+  }
+  if (stats.kept > 0) {
+    const msg = stats.via === "api" ? (0, import_i18n2.t)("\u901A\u8FC7\u9875\u9762\u81EA\u5DF1\u7684\u6570\u636E\u63A5\u53E3\u8BFB\u5230 {n} \u6761\uFF08\u6570\u5B57\u76F4\u63A5\u53D6\u81EA\u63A5\u53E3\u539F\u6587\uFF09", { n: stats.kept }) : (0, import_i18n2.t)("\u8BFB\u5230 {k} \u6761\uFF08\u6A21\u578B\u8BA4\u51FA {m} \u6761\uFF0C\u6838\u5BF9\u901A\u8FC7 {k} \u6761\uFF09", { k: stats.kept, m: stats.found });
+    return { ...base, ok: true, stage: "done", code: stats.numbersFailed ? "OK_PARTIAL" : "OK", message: `${msg}${extra}`, facts };
+  }
+  if (stats.via === "api") {
+    return { ...base, ok: true, stage: "list", code: "LIST_EMPTY", message: `${(0, import_i18n2.t)("\u9875\u9762\u81EA\u5DF1\u7684\u6570\u636E\u63A5\u53E3\u8FD4\u56DE 0 \u6761\uFF08\u8D26\u53F7\u4E0B\u8FD8\u6CA1\u6709\uFF09")}${extra}`, facts };
+  }
+  if (kind === "profile") {
+    const msg = stats.nickname ? (0, import_i18n2.t)("\u8BFB\u5230\u6635\u79F0\uFF0C\u4F46\u7C89\u4E1D / \u83B7\u8D5E / \u4F5C\u54C1\u6570\u90FD\u6CA1\u6838\u5BF9\u4E0A\uFF08{p0}\uFF09", { p0: where }) : (0, import_i18n2.t)("\u6CA1\u8BFB\u51FA\u8D26\u53F7\u8D44\u6599\uFF1A\u9875\u9762\u4E0A\u6CA1\u627E\u5230\u6635\u79F0\u548C\u7C89\u4E1D\u6570\uFF08{p0}\uFF09", { p0: where });
+    return { ...base, ok: false, stage: "verify", code: "PROFILE_UNVERIFIED", message: `${msg}${extra}`, facts };
+  }
+  if (meta.ready === "empty") {
+    return { ...base, ok: true, stage: "list", code: "LIST_EMPTY", message: (0, import_i18n2.t)("{p0}\u662F\u7A7A\u7684\uFF1A\u9875\u9762\u4E0A\u5199\u7740\u300C{p1}\u300D", { p0: what, p1: meta.readyMark || "" }), facts };
+  }
+  if (stats.found > 0) {
+    const why = stats.textMissing && stats.textMissing >= stats.found ? (0, import_i18n2.t)("\u6807\u9898 / \u6B63\u6587\u5728\u9875\u9762\u4E0A\u627E\u4E0D\u5230\uFF08\u6A21\u578B\u53EF\u80FD\u6539\u5199\u4E86\u539F\u6587\uFF09") : (0, import_i18n2.t)("\u6838\u5BF9\u6CA1\u901A\u8FC7");
+    return { ...base, ok: false, stage: "verify", code: "VERIFY_DROPPED_ALL", message: `${(0, import_i18n2.t)("\u6A21\u578B\u8BFB\u51FA {m} \u6761\uFF0C\u6838\u5BF9\u901A\u8FC7 0 \u6761\uFF1A{p0}", { m: stats.found, p0: why })}${extra}`, facts };
+  }
+  const chars = normalizeText(page.text).length;
+  if (chars < BLANK_CHARS) {
+    return { ...base, ok: false, stage: "page", code: "BLANK_PAGE", message: (0, import_i18n2.t)("\u9875\u9762\u6587\u5B57\u53EA\u6709 {n} \u5B57\uFF0C\u50CF\u7A7A\u767D\u9875\uFF08{p0}\uFF09", { n: chars, p0: where }), facts };
+  }
+  if (meta.ready === "missing") {
+    return {
+      ...base,
+      ok: false,
+      stage: "list",
+      code: "LIST_NOT_READY",
+      message: `${(0, import_i18n2.t)("{p0}\u6CA1\u52A0\u8F7D\u51FA\u6765\uFF08\u7B49\u4E86 {s} \u79D2\u3001\u6EDA\u4E86 {n} \u6B21\uFF0C\u9875\u9762\u4E0A\u4E00\u76F4\u6CA1\u51FA\u73B0\u5217\u8868\uFF09", { p0: what, s: secs(meta.waitedMs), n: meta.scrolls || 0 })}${extra}`,
+      facts
+    };
+  }
+  return {
+    ...base,
+    ok: false,
+    stage: "model",
+    code: "MODEL_FOUND_NONE",
+    message: `${(0, import_i18n2.t)("\u9875\u9762\u8BFB\u5230\u4E86\uFF0C\u4F46\u6CA1\u4ECE\u9875\u9762\u6587\u5B57\u91CC\u8BA4\u51FA{p0}\uFF08{p1}\uFF09\uFF1A\u53EF\u80FD\u5217\u8868\u5728\u9875\u9762\u4E0B\u65B9\u8FD8\u6CA1\u52A0\u8F7D\uFF0C\u6216\u5E73\u53F0\u6539\u4E86\u9875\u9762\u5E03\u5C40", { p0: what, p1: where })}${extra}`,
+    facts
+  };
+}
+function diagFromLogin(def, page, verdict, risk, foreign, now) {
+  const base = { platform: def.id, kind: "login", at: now, url: bareUrl(page.url), facts: factsOf(page) };
+  const where = captureFacts(page);
+  if (risk) return { ...base, ok: false, stage: "risk", code: "CHALLENGE", message: (0, import_i18n2.t)("\u9875\u9762\u88AB\u5E73\u53F0\u62E6\u622A\uFF08\u6ED1\u5757 / \u9A8C\u8BC1 / \u9650\u9891\uFF09\uFF0C\u6CA1\u6709\u5224\u65AD\u767B\u5F55") };
+  if (foreign) return { ...base, ok: false, stage: "own", code: "FOREIGN", message: (0, import_i18n2.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F {p0} \u7684\u9875\u9762\uFF0C\u6CA1\u6709\u5224\u65AD", { p0: platformLabel(def.id) }) };
+  if (verdict.status === "logged_in") {
+    const msg = verdict.reason === "api" ? (0, import_i18n2.t)("\u5DF2\u767B\u5F55\uFF08\u9875\u9762\u81EA\u5DF1\u7684\u8D26\u53F7\u4FE1\u606F\u63A5\u53E3\u786E\u8BA4\uFF09") : verdict.hit ? (0, import_i18n2.t)("\u5DF2\u767B\u5F55\uFF1A\u9875\u9762\u4E0A\u6709\u300C{p0}\u300D", { p0: verdict.hit }) : (0, import_i18n2.t)("\u5DF2\u767B\u5F55");
+    return { ...base, ok: true, stage: "done", code: "LOGGED_IN", message: msg };
+  }
+  if (verdict.status === "logged_out") {
+    return {
+      ...base,
+      ok: false,
+      stage: "login",
+      code: "LOGIN_PAGE",
+      message: verdict.reason === "api" ? (0, import_i18n2.t)("\u6CA1\u6709\u767B\u5F55\uFF08\u9875\u9762\u81EA\u5DF1\u7684\u8D26\u53F7\u4FE1\u606F\u63A5\u53E3\u8BF4\u672A\u767B\u5F55\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u767B\u5F55\uFF09") : verdict.reason === "login_url" ? (0, import_i18n2.t)("\u505C\u5728\u767B\u5F55\u9875\uFF08\u5730\u5740\u662F\u767B\u5F55\u9875\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u767B\u5F55\uFF09") : (0, import_i18n2.t)("\u505C\u5728\u767B\u5F55\u9875\uFF08\u9875\u9762\u4E0A\u6709\u300C{p0}\u300D\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u767B\u5F55\uFF09", { p0: verdict.hit || "" })
+    };
+  }
+  if (verdict.reason === "empty" || compactText(page.text).length < BLANK_CHARS) {
+    return { ...base, ok: false, stage: "page", code: "BLANK_PAGE", message: (0, import_i18n2.t)("\u9875\u9762\u6587\u5B57\u592A\u5C11\uFF0C\u50CF\u7A7A\u767D\u9875\uFF08{p0}\uFF09\uFF1A\u68C0\u67E5\u7F51\u7EDC / \u4EE3\u7406\u540E\u518D\u8BD5", { p0: where }) };
+  }
+  return {
+    ...base,
+    ok: false,
+    stage: "login",
+    code: "LOGIN_UNKNOWN",
+    message: verdict.reason === "mixed" ? (0, import_i18n2.t)("\u5224\u65AD\u4E0D\u4E86\uFF1A\u9875\u9762\u4E0A\u540C\u65F6\u6709\u540E\u53F0\u5B57\u6837\u548C\u767B\u5F55\u5B57\u6837\uFF08\u300C{p0}\u300D\uFF09\uFF08{p1}\uFF09", { p0: verdict.hit || "", p1: where }) : (0, import_i18n2.t)("\u5224\u65AD\u4E0D\u4E86\uFF1A\u9875\u9762\u4E0A\u6CA1\u6709\u540E\u53F0\u5B57\u6837\u4E5F\u6CA1\u6709\u767B\u5F55\u5B57\u6837\uFF08{p0}\uFF09", { p0: where })
+  };
+}
+function loadDiags(io) {
+  const raw = io.read(F_READ_DIAG, {});
+  return {
+    last: raw.last && typeof raw.last === "object" ? raw.last : {},
+    recent: Array.isArray(raw.recent) ? raw.recent : []
+  };
+}
+function saveDiag(io, d, accountKey2) {
+  const f = loadDiags(io);
+  const key = `${accountKey2 || d.platform}:${d.kind}${d.selftest ? ":selftest" : ""}`;
+  f.last[key] = d;
+  f.recent = [...f.recent, d].slice(-MAX_RECENT);
+  io.write(F_READ_DIAG, f);
+}
+var API_BODY_LIMIT = 4e5;
+function sanitizeCaptureExtras(raw) {
+  const p = raw && typeof raw === "object" ? raw : {};
+  const out = {};
+  const m = p.meta && typeof p.meta === "object" ? p.meta : null;
+  if (m) {
+    const n = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.min(Math.round(v), 1e7) : void 0;
+    const meta = {};
+    for (const k of ["waitedMs", "scrolls", "bodyChars", "shadowChars", "frameChars", "blockedFrames", "ariaChars"]) {
+      const v = n(m[k]);
+      if (v !== void 0) meta[k] = v;
+    }
+    if (typeof m.stable === "boolean") meta.stable = m.stable;
+    if (["found", "empty", "missing", ""].includes(m.ready)) meta.ready = m.ready;
+    if (typeof m.readyMark === "string") meta.readyMark = m.readyMark.slice(0, 60);
+    if (["dom", "foreground", "foreground-short"].includes(m.source)) meta.source = m.source;
+    if (Array.isArray(m.api)) {
+      meta.api = m.api.slice(0, 6).map((a) => ({
+        key: String(a?.key || "").slice(0, 40),
+        status: n(a?.status) ?? 0,
+        ok: !!a?.ok,
+        bytes: n(a?.bytes) ?? 0,
+        ...a?.error ? { error: String(a.error).slice(0, 200) } : {}
+      }));
+    }
+    out.meta = meta;
+  }
+  if (Array.isArray(p.api)) {
+    out.api = p.api.slice(0, 6).map((a) => ({
+      key: String(a?.key || "").slice(0, 40),
+      url: String(a?.url || "").slice(0, 2e3),
+      status: typeof a?.status === "number" && Number.isFinite(a.status) ? a.status : 0,
+      body: String(a?.body || "").slice(0, API_BODY_LIMIT),
+      ...a?.error ? { error: String(a.error).slice(0, 200) } : {}
+    }));
+  }
+  return out;
+}
+
+// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/readers.ts
+function promptOpts(def, kind) {
+  const r = def.read;
+  return {
+    ...r?.hints?.[kind] ? { hint: r.hints[kind] } : {},
+    ...r?.listStart?.[kind]?.length ? { starts: r.listStart[kind] } : {}
+  };
+}
+function cutFacts(page, opts) {
+  const f = focusText(page.text, opts.starts);
+  return f.cut ? { cutFrom: f.from, totalChars: f.total } : {};
+}
+function fromVerify(stats, kept) {
+  return { found: stats.model, kept, textMissing: stats.titleMissing, numbers: stats.numbers, numbersFailed: stats.numbersFailed, samples: stats.samples };
+}
+function apiJson(page, key) {
+  const hit = (page.api || []).find((a) => a.key === key);
+  if (!hit) return null;
+  if (!(hit.status >= 200 && hit.status < 300) || !hit.body) {
+    return { json: null, note: (0, import_i18n3.t)("\u9875\u9762\u6570\u636E\u63A5\u53E3\u6CA1\u8BFB\u5230\uFF08{p0}\uFF09\uFF0C\u6539\u4E3A\u8BFB\u9875\u9762\u6587\u5B57", { p0: hit.error ? hit.error.slice(0, 60) : `HTTP ${hit.status}` }) };
+  }
+  try {
+    return { json: JSON.parse(hit.body) };
+  } catch {
+    return { json: null, note: (0, import_i18n3.t)("\u9875\u9762\u6570\u636E\u63A5\u53E3\u8FD4\u56DE\u7684\u4E0D\u662F JSON\uFF0C\u6539\u4E3A\u8BFB\u9875\u9762\u6587\u5B57") };
+  }
+}
+var num = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.round(v) : null;
+var str = (v, n = 200) => tidyText(typeof v === "string" || typeof v === "number" ? String(v) : "").slice(0, n);
+function fmtTime(sec) {
+  const n = num(sec);
+  if (!n) return "";
+  const d = new Date(n * 1e3);
+  const p = (x) => String(x).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function parseBiliArchives(platform, json, now) {
+  const code = Number(json?.code);
+  if (code !== 0) return { items: [], total: null, code: Number.isFinite(code) ? code : -1 };
+  const list = Array.isArray(json?.data?.arc_audits) ? json.data.arc_audits : [];
+  const items = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const row of list.slice(0, 50)) {
+    const a = row?.Archive || row?.archive || {};
+    const s2 = row?.stat || {};
+    const title = str(a.title);
+    const bvid = /^BV[0-9A-Za-z]{10}$/.test(String(a.bvid || "")) ? String(a.bvid) : "";
+    if (!title) continue;
+    const id = stableId(platform, bvid ? `https://www.bilibili.com/video/${bvid}` : compactText(title).slice(0, 40), fmtTime(a.ptime));
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const metrics = {};
+    const raw = {};
+    const put = (k, v) => {
+      const n = num(v);
+      if (n === null) return;
+      metrics[k] = n;
+      raw[k] = String(n);
+    };
+    put("plays", s2.view);
+    put("likes", s2.like);
+    put("comments", s2.reply);
+    put("shares", s2.share);
+    put("collects", s2.favorite);
+    const status = str(a.state_desc, 30);
+    const published = fmtTime(a.ptime);
+    items.push({
+      id,
+      platform,
+      title,
+      ...published ? { publishedAt: published } : {},
+      ...status ? { status } : {},
+      ...bvid ? { url: `https://www.bilibili.com/video/${bvid}` } : {},
+      metrics,
+      raw,
+      unverified: [],
+      fetchedAt: now
+    });
+  }
+  const total = num(json?.data?.page?.count);
+  return { items, total, code };
+}
+function apiWorks(def, page, now) {
+  if (def.id === "bilibili") {
+    const r = apiJson(page, "bili.archives");
+    if (!r) return { items: null };
+    if (!r.json) return { items: null, note: r.note };
+    const parsed = parseBiliArchives(def.id, r.json, now);
+    if (parsed.code !== 0) return { items: null, note: (0, import_i18n3.t)("\u9875\u9762\u6570\u636E\u63A5\u53E3\u8BF4\u6CA1\u6709\u767B\u5F55\u6216\u65E0\u6743\u9650\uFF08code {p0}\uFF09\uFF0C\u6539\u4E3A\u8BFB\u9875\u9762\u6587\u5B57", { p0: parsed.code }) };
+    return { items: parsed.items, key: "bili.archives" };
+  }
+  return { items: null };
+}
+function apiProfile(def, page, now) {
+  if (def.id === "xiaohongshu") return xhsProfile(def.id, page, now);
+  if (def.id !== "bilibili") return { profile: null };
+  const nav = apiJson(page, "bili.nav");
+  const stat = apiJson(page, "bili.navstat");
+  if (!nav && !stat) return { profile: null };
+  if (!nav?.json || Number(nav.json?.code) !== 0 || nav.json?.data?.isLogin !== true) {
+    return { profile: null, note: nav?.note || (0, import_i18n3.t)("\u9875\u9762\u6570\u636E\u63A5\u53E3\u8BF4\u6CA1\u6709\u767B\u5F55\uFF08code {p0}\uFF09\uFF0C\u6539\u4E3A\u8BFB\u9875\u9762\u6587\u5B57", { p0: String(nav?.json?.code ?? "-") }) };
+  }
+  const metrics = {};
+  const raw = {};
+  const put = (k, v) => {
+    const n = num(v);
+    if (n === null) return;
+    metrics[k] = n;
+    raw[k] = String(n);
+  };
+  if (stat?.json && Number(stat.json?.code) === 0) {
+    put("followers", stat.json?.data?.follower);
+    put("following", stat.json?.data?.following);
+  }
+  const arch = apiJson(page, "bili.archives");
+  if (arch?.json && Number(arch.json?.code) === 0) put("worksCount", arch.json?.data?.page?.count);
+  const nickname = str(nav.json?.data?.uname, 60);
+  return {
+    profile: {
+      platform: def.id,
+      ...nickname ? { nickname } : {},
+      metrics,
+      raw,
+      unverified: [],
+      fetchedAt: now,
+      sourceUrl: String(page.url || "")
+    },
+    key: "bili.nav"
+  };
+}
+function xhsProfile(platform, page, now) {
+  const r = apiJson(page, "xhs.personal");
+  if (!r) return { profile: null };
+  if (!r.json) return { profile: null, note: r.note };
+  const d = r.json?.data;
+  const okCode = r.json?.success !== false && (r.json?.code === void 0 || Number(r.json.code) === 0);
+  if (!okCode || !d || typeof d !== "object" || num(d.fans_count) === null) {
+    return { profile: null, note: (0, import_i18n3.t)("\u9875\u9762\u6570\u636E\u63A5\u53E3\u8BF4\u6CA1\u6709\u767B\u5F55\u6216\u65E0\u6743\u9650\uFF08code {p0}\uFF09\uFF0C\u6539\u4E3A\u8BFB\u9875\u9762\u6587\u5B57", { p0: String(r.json?.code ?? "-") }) };
+  }
+  const metrics = {};
+  const raw = {};
+  const put = (k, v) => {
+    const n = num(v);
+    if (n === null) return;
+    metrics[k] = n;
+    raw[k] = String(n);
+  };
+  put("followers", d.fans_count);
+  put("following", d.follow_count);
+  put("likesTotal", d.faved_count);
+  const nickname = str(d.name, 60);
+  return { profile: { platform, ...nickname ? { nickname } : {}, metrics, raw, unverified: [], fetchedAt: now, sourceUrl: String(page.url || "") }, key: "xhs.personal" };
+}
+function apiLogin(def, page) {
+  if (def.id !== "bilibili") return null;
+  const nav = apiJson(page, "bili.nav");
+  if (!nav?.json) return null;
+  const code = Number(nav.json?.code);
+  if (code === -101 || nav.json?.data?.isLogin === false) return { status: "logged_out" };
+  if (code === 0 && nav.json?.data?.isLogin === true) return { status: "logged_in", ...nav.json?.data?.uname ? { name: str(nav.json.data.uname, 60) } : {} };
+  return null;
+}
+function loginVerdict(def, page) {
+  const api = apiLogin(def, page);
+  if (api) return { status: api.status, reason: "api" };
+  return detectLogin(page, def.read);
+}
+async function extractWorks(core, def, page, now) {
+  const api = apiWorks(def, page, now);
+  if (api.items) {
+    stashStats(def.id, "works", { via: "api", apiKey: api.key, found: api.items.length, kept: api.items.length });
+    return { items: api.items, dropped: 0, droppedKeys: [], stats: { model: api.items.length, titleMissing: 0, numbers: 0, numbersFailed: 0, samples: [] } };
+  }
+  const opts = promptOpts(def, "works");
+  const json = await core.llmJson("works", worksPrompt(platformLabel(def.id), page, opts));
+  const verified = verifyWorks(def, json?.items, page, now);
+  stashStats(def.id, "works", { via: "model", ...fromVerify(verified.stats, verified.items.length), ...cutFacts(page, opts), ...api.note ? { apiNote: api.note } : {} });
+  return verified;
+}
+async function extractProfile(core, def, page, now) {
+  const api = apiProfile(def, page, now);
+  if (api.profile) {
+    const n = PROFILE_METRIC_KEYS.filter((k) => typeof api.profile.metrics[k] === "number").length;
+    stashStats(def.id, "profile", { via: "api", apiKey: api.key, found: n, kept: n, nickname: !!api.profile.nickname });
+    return api.profile;
+  }
+  const opts = promptOpts(def, "profile");
+  const json = await core.llmJson("profile", profilePrompt(platformLabel(def.id), page, opts));
+  const profile = verifyProfile(def.id, json, page, now);
+  const kept = PROFILE_METRIC_KEYS.filter((k) => typeof profile.metrics[k] === "number").length;
+  stashStats(def.id, "profile", {
+    via: "model",
+    found: kept + profile.unverified.length,
+    kept,
+    nickname: !!profile.nickname,
+    unverifiedKeys: profile.unverified,
+    numbers: kept + profile.unverified.length,
+    numbersFailed: profile.unverified.length,
+    ...cutFacts(page, opts),
+    ...api.note ? { apiNote: api.note } : {}
+  });
+  return profile;
+}
+async function extractComments(core, def, page) {
+  const opts = promptOpts(def, "comments");
+  const json = await core.llmJson("comments", commentsPrompt(platformLabel(def.id), page, opts));
+  const v = verifyComments(json?.items, page);
+  const found = Array.isArray(json?.items) ? Math.min(60, json.items.length) : 0;
+  stashStats(def.id, "comments", { via: "model", found, kept: v.items.length, textMissing: v.dropped, ...cutFacts(page, opts) });
+  return v;
+}
+function pageProblem(def, page, kind, profileUrl) {
+  const risk = detectRisk(page);
+  if (risk) return { code: "PLATFORM_CHALLENGE", message: (0, import_i18n3.t)("\u9875\u9762\u51FA\u73B0\u5E73\u53F0\u9A8C\u8BC1 / \u9650\u9891\u63D0\u793A"), risk };
+  const api = apiLogin(def, page);
+  const login = detectLogin(page, def.read);
+  if (api?.status === "logged_out" || login.status === "logged_out" && api?.status !== "logged_in") {
+    return { code: "NOT_LOGGED_IN", message: (0, import_i18n3.t)("\u9875\u9762\u505C\u5728\u767B\u5F55\u9875\uFF1A\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u767B\u5F55\u4F60\u81EA\u5DF1\u7684 {p0} \u8D26\u53F7\u540E\u518D\u8BFB", { p0: platformLabel(def.id) }) };
+  }
+  if (!urlBelongsToPlatform(def, page.url)) {
+    return { code: "WRONG_PAGE", message: (0, import_i18n3.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F {p0} \u7684\u9875\u9762\uFF08{p1}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: platformLabel(def.id), p1: String(page.url || "").slice(0, 80) }) };
+  }
+  const own = kind === "profile" ? def.worksOnProfile ? urlHasPrefix(page.url, profileUrl || "") : urlHasPrefix(page.url, def.consolePrefix) || urlHasPrefix(page.url, def.urls.profile || "") : (def.worksOnProfile ? urlHasPrefix(page.url, profileUrl || "") : urlHasPrefix(page.url, def.consolePrefix)) || kind === "comments" && (urlHasPrefix(page.url, def.consolePrefix) || urlHasPrefix(page.url, commentsPrefix(def)));
+  if (!own) {
+    return { code: "NOT_OWN_PAGE", message: (0, import_i18n3.t)("\u8FD9\u4E0D\u662F\u4F60\u672C\u8D26\u53F7\u7684\u9875\u9762\uFF08{p0}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: String(page.url || "").slice(0, 80) }) };
+  }
+  if (compactText(page.text).length < 20 && !(page.api || []).some((a) => a.status >= 200 && a.status < 300 && a.body)) {
+    return { code: "EMPTY_PAGE", message: (0, import_i18n3.t)("\u9875\u9762\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u5185\u5BB9\uFF08\u9875\u9762\u6587\u5B57\u5C11\u4E8E {n} \u5B57\uFF09", { n: BLANK_CHARS }) };
+  }
+  return null;
+}
+function hasApiData(page) {
+  return (page.api || []).some((a) => a.status >= 200 && a.status < 300 && !!a.body);
+}
+function assertNotLoginPage(def, page) {
+  const v = loginVerdict(def, page);
+  if (v.status === "logged_out") {
+    throw new CreatorHubError("NOT_LOGGED_IN", (0, import_i18n3.t)("\u9875\u9762\u505C\u5728\u767B\u5F55\u9875\uFF1A\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u767B\u5F55\u4F60\u81EA\u5DF1\u7684 {p0} \u8D26\u53F7\u540E\u518D\u8BFB", { p0: platformLabel(def.id) }));
+  }
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/service.ts
@@ -1135,7 +1964,8 @@ var CreatorHubService = class {
     this.writeText = deps.writeText;
     this.download = deps.download;
   }
-  monitorLock = null;
+  /** 一次监控读取的锁，按浏览器身份（'' = 默认分区；后加的账号各一把） */
+  monitorLocks = /* @__PURE__ */ new Map();
   io;
   writeText;
   download;
@@ -1146,20 +1976,22 @@ var CreatorHubService = class {
     return this.deps.platforms ? this.deps.platforms() : CREATOR_PLATFORMS.map((p) => ({ ...p }));
   }
   def(platform) {
-    if (!isCreatorPlatformId(platform)) throw new CreatorHubError("BAD_PLATFORM", (0, import_i18n2.t)("\u4E0D\u8BA4\u8BC6\u7684\u5E73\u53F0\uFF1A{p0}", { p0: String(platform) }));
+    if (!isCreatorPlatformId(platform)) throw new CreatorHubError("BAD_PLATFORM", (0, import_i18n4.t)("\u4E0D\u8BA4\u8BC6\u7684\u5E73\u53F0\uFF1A{p0}", { p0: String(platform) }));
     const d = this.platforms().find((p) => p.id === platform);
-    if (!d) throw new CreatorHubError("BAD_PLATFORM", (0, import_i18n2.t)("\u4E0D\u8BA4\u8BC6\u7684\u5E73\u53F0\uFF1A{p0}", { p0: String(platform) }));
+    if (!d) throw new CreatorHubError("BAD_PLATFORM", (0, import_i18n4.t)("\u4E0D\u8BA4\u8BC6\u7684\u5E73\u53F0\uFF1A{p0}", { p0: String(platform) }));
     return d;
   }
   // ── 存储 ──────────────────────────────────────────────
   state() {
     const s2 = this.deps.io.read(F.state, {});
     return {
-      accounts: s2.accounts && typeof s2.accounts === "object" ? s2.accounts : {},
+      // 旧版本 { 平台: 账号 } 原样成为各平台的默认账号（见 shared/creatorHub/accounts.ts normalizeAccounts）
+      accounts: normalizeAccounts(s2.accounts),
       settings: s2.settings && typeof s2.settings === "object" ? s2.settings : {},
       audit: Array.isArray(s2.audit) ? s2.audit : [],
       guards: s2.guards && typeof s2.guards === "object" ? s2.guards : {},
       monitorLog: Array.isArray(s2.monitorLog) ? s2.monitorLog : [],
+      monitorLogs: s2.monitorLogs && typeof s2.monitorLogs === "object" ? s2.monitorLogs : {},
       meta: s2.meta && typeof s2.meta === "object" ? s2.meta : {},
       groups: Array.isArray(s2.groups) ? s2.groups : [],
       profiles: s2.profiles && typeof s2.profiles === "object" ? s2.profiles : {},
@@ -1190,9 +2022,9 @@ var CreatorHubService = class {
     const a = this.deps.io.read(F.activity, {});
     return { publishes: Array.isArray(a.publishes) ? a.publishes : [], downloads: Array.isArray(a.downloads) ? a.downloads : [] };
   }
-  audit(kind, detail, platform) {
+  audit(kind, detail, platform, accountId) {
     const s2 = this.state();
-    s2.audit.push({ at: this.now(), kind, detail, ...platform ? { platform } : {} });
+    s2.audit.push({ at: this.now(), kind, detail, ...platform ? { platform } : {}, ...extraAccount(accountId) });
     this.saveState(s2);
   }
   /** 操作审计全量（最多 300 条，新的在前） */
@@ -1207,7 +2039,7 @@ var CreatorHubService = class {
     const a0 = s2.audit.length;
     s2.audit = s2.audit.filter((x) => x.at >= cut2);
     const removedAudit = a0 - s2.audit.length;
-    s2.audit.push({ at: this.now(), kind: "diag.clear", detail: (0, import_i18n2.t)("\u6E05\u7406 {n} \u5929\u524D\u7684\u8BB0\u5F55\uFF1A\u64CD\u4F5C {a} \u6761", { n: d, a: removedAudit }) });
+    s2.audit.push({ at: this.now(), kind: "diag.clear", detail: (0, import_i18n4.t)("\u6E05\u7406 {n} \u5929\u524D\u7684\u8BB0\u5F55\uFF1A\u64CD\u4F5C {a} \u6761", { n: d, a: removedAudit }) });
     this.saveState(s2);
     const t = this.tasks();
     const t0 = t.items.length;
@@ -1229,6 +2061,7 @@ var CreatorHubService = class {
     return {
       platforms: this.platforms(),
       accounts: s2.accounts,
+      accountList: accountList(s2.accounts, this.platforms().map((p) => p.id)),
       accountMeta: s2.meta,
       groups: s2.groups,
       profiles: s2.profiles,
@@ -1277,8 +2110,36 @@ var CreatorHubService = class {
     const q = normalizeQuiet(st.quietHours ?? DEFAULT_QUIET);
     return SCENARIOS[scenarioOf(st.scenario)].forceQuiet ? { ...q, enabled: true } : q;
   }
-  account(platform) {
-    return this.state().accounts[platform];
+  /** 按账号 id 取账号（传平台 id = 这个平台的默认账号） */
+  account(key) {
+    return this.state().accounts[String(key)];
+  }
+  accountsOf(platform) {
+    return accountsOf(this.state().accounts, platform);
+  }
+  /**
+   * 「平台 + 可选账号 id」→ 账号键。没给账号 id = 这个平台的默认账号（键就是平台 id，可以还没有记录）；
+   * 给了就必须是这个平台现有的账号 —— 已删除 / 不是这个平台的一律报错，绝不回落到默认账号（免得用错登录身份）。
+   */
+  accountKeyFor(platform, accountId) {
+    const def = this.def(platform);
+    const id = accountId === void 0 || accountId === null || accountId === "" ? def.id : String(accountId);
+    if (id === def.id) return id;
+    const acc = this.state().accounts[id];
+    if (!acc || acc.platform !== def.id) throw new CreatorHubError("NO_ACCOUNT", (0, import_i18n4.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A {p0} \u8D26\u53F7\uFF08\u53EF\u80FD\u5DF2\u7ECF\u5220\u9664\uFF09\uFF0C\u8BF7\u5728\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u91CC\u91CD\u65B0\u9009\u62E9", { p0: platformLabel(def.id) }));
+    return id;
+  }
+  /** 给人看的账号称呼：平台名；同一平台有多个账号时带上备注 / 昵称（没有就「账号 N」） */
+  accountLabel(key) {
+    const s2 = this.state();
+    const platform = s2.accounts[key]?.platform || platformOfAccountId(key) || key;
+    const base = platformLabel(platform);
+    if (!isCreatorPlatformId(platform)) return base;
+    const list = accountsOf(s2.accounts, platform, true);
+    if (list.length <= 1 && isDefaultAccountId(key)) return base;
+    const idx2 = list.findIndex((a) => a.id === key);
+    const nick = accountNickname(s2.meta[key], s2.profiles[key]) || (0, import_i18n4.t)("\u8D26\u53F7 {n}", { n: idx2 >= 0 ? idx2 + 1 : "?" });
+    return (0, import_i18n4.t)("{p0}\uFF08{p1}\uFF09", { p0: base, p1: nick });
   }
   setSettings(patch) {
     const s2 = this.state();
@@ -1314,53 +2175,57 @@ var CreatorHubService = class {
   }
   // ── 账号矩阵 ──────────────────────────────────────────
   /** 按页面判定登录态（页面来自用户本人登录的浏览器标签） */
-  checkLogin(platform, page) {
+  checkLogin(platform, page, accountId) {
     const def = this.def(platform);
+    const key = this.accountKeyFor(def.id, accountId);
     const risk = detectRisk(page);
     const foreign = !urlBelongsToPlatform(def, page.url);
-    const verdict = risk || foreign ? { status: "unknown", reason: risk ? "risk" : "foreign" } : detectLogin(page);
-    const note = foreign ? (0, import_i18n2.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F {p0} \u7684\u9875\u9762\uFF08{p1}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: platformLabel(def.id), p1: String(page.url || "").slice(0, 80) }) : risk ? (0, import_i18n2.t)("\u9875\u9762\u51FA\u73B0\u5E73\u53F0\u9A8C\u8BC1 / \u9650\u9891\u63D0\u793A\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u7531\u4F60\u672C\u4EBA\u5904\u7406\u540E\u518D\u68C0\u6D4B") : verdict.reason === "empty" ? (0, import_i18n2.t)("\u9875\u9762\u662F\u7A7A\u767D\u7684\uFF0C\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u6765\uFF1A\u8BF7\u68C0\u67E5\u7F51\u7EDC\uFF1B\u5F00\u7740\u7CFB\u7EDF\u4EE3\u7406 / VPN \u7684\uFF0C\u628A {p0} \u7684\u7F51\u5740\u8BBE\u4E3A\u76F4\u8FDE\uFF0C\u518D\u70B9\u300C\u68C0\u6D4B\u767B\u5F55\u6001\u300D", { p0: platformLabel(def.id) }) : verdict.status === "logged_in" ? (0, import_i18n2.t)("\u5DF2\u5728\u521B\u4F5C\u8005\u540E\u53F0\u9875\u9762\u770B\u5230\u767B\u5F55\u540E\u7684\u5185\u5BB9") : verdict.status === "logged_out" ? (0, import_i18n2.t)("\u9875\u9762\u505C\u5728\u767B\u5F55\u9875\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u767B\u5F55\u4F60\u81EA\u5DF1\u7684\u8D26\u53F7") : (0, import_i18n2.t)("\u65E0\u6CD5\u4ECE\u9875\u9762\u5224\u65AD\u662F\u5426\u5DF2\u767B\u5F55\uFF1A\u8BF7\u770B\u4E00\u773C\u6D4F\u89C8\u5668\u91CC\u7684\u9875\u9762\uFF0C\u5DF2\u767B\u5F55\u5C31\u70B9\u300C\u6211\u5DF2\u767B\u5F55\u300D");
-    if (risk) this.trip(def.id, risk);
+    const verdict = risk || foreign ? { status: "unknown", reason: risk ? "risk" : "foreign" } : loginVerdict(def, page);
+    const note = foreign ? (0, import_i18n4.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F {p0} \u7684\u9875\u9762\uFF08{p1}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: platformLabel(def.id), p1: String(page.url || "").slice(0, 80) }) : risk ? (0, import_i18n4.t)("\u9875\u9762\u51FA\u73B0\u5E73\u53F0\u9A8C\u8BC1 / \u9650\u9891\u63D0\u793A\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u7531\u4F60\u672C\u4EBA\u5904\u7406\u540E\u518D\u68C0\u6D4B") : verdict.reason === "empty" ? (0, import_i18n4.t)("\u9875\u9762\u662F\u7A7A\u767D\u7684\uFF0C\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u6765\uFF1A\u8BF7\u68C0\u67E5\u7F51\u7EDC\uFF1B\u5F00\u7740\u7CFB\u7EDF\u4EE3\u7406 / VPN \u7684\uFF0C\u628A {p0} \u7684\u7F51\u5740\u8BBE\u4E3A\u76F4\u8FDE\uFF0C\u518D\u70B9\u300C\u68C0\u6D4B\u767B\u5F55\u6001\u300D", { p0: platformLabel(def.id) }) : verdict.status === "logged_in" ? (0, import_i18n4.t)("\u5DF2\u5728\u521B\u4F5C\u8005\u540E\u53F0\u9875\u9762\u770B\u5230\u767B\u5F55\u540E\u7684\u5185\u5BB9") : verdict.status === "logged_out" ? (0, import_i18n4.t)("\u9875\u9762\u505C\u5728\u767B\u5F55\u9875\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u767B\u5F55\u4F60\u81EA\u5DF1\u7684\u8D26\u53F7") : (0, import_i18n4.t)("\u65E0\u6CD5\u4ECE\u9875\u9762\u5224\u65AD\u662F\u5426\u5DF2\u767B\u5F55\uFF1A\u8BF7\u770B\u4E00\u773C\u6D4F\u89C8\u5668\u91CC\u7684\u9875\u9762\uFF0C\u5DF2\u767B\u5F55\u5C31\u70B9\u300C\u6211\u5DF2\u767B\u5F55\u300D");
+    if (risk) this.trip(key, risk);
     const s2 = this.state();
-    const prev = s2.accounts[def.id];
-    const account = { ...prev || {}, platform: def.id, status: verdict.status, confirmedBy: "page", checkedAt: this.now(), note };
-    if (!(verdict.status === "unknown" && prev?.status === "logged_in" && prev.confirmedBy === "user")) s2.accounts[def.id] = account;
-    s2.audit.push({ at: this.now(), kind: "login.check", platform: def.id, detail: `${verdict.status}${risk ? ` \xB7 risk:${risk}` : ""}` });
+    const prev = s2.accounts[key];
+    const account = { ...prev || {}, id: key, platform: def.id, status: verdict.status, confirmedBy: "page", checkedAt: this.now(), note };
+    if (!(verdict.status === "unknown" && prev?.status === "logged_in" && prev.confirmedBy === "user")) s2.accounts[key] = account;
+    s2.audit.push({ at: this.now(), kind: "login.check", platform: def.id, ...extraAccount(key), detail: `${verdict.status}${risk ? ` \xB7 risk:${risk}` : ""}` });
     this.saveState(s2);
-    if (!risk && !foreign) this.readOk(def.id);
-    if (prev?.status === "logged_in" && s2.accounts[def.id].status === "logged_out") {
-      this.notify("login_invalid", (0, import_i18n2.t)("{p0} \u767B\u5F55\u5DF2\u5931\u6548", { p0: platformLabel(def.id) }), (0, import_i18n2.t)("\u8BF7\u5728\u5DE5\u4F5C\u53F0\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u91CC\u91CD\u65B0\u767B\u5F55\u4F60\u7684\u8D26\u53F7"), def.id);
+    if (!risk && !foreign) this.readOk(key);
+    if (prev?.status === "logged_in" && s2.accounts[key].status === "logged_out") {
+      this.notify("login_invalid", (0, import_i18n4.t)("{p0} \u767B\u5F55\u5DF2\u5931\u6548", { p0: this.accountLabel(key) }), (0, import_i18n4.t)("\u8BF7\u5728\u5DE5\u4F5C\u53F0\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u91CC\u91CD\u65B0\u767B\u5F55\u4F60\u7684\u8D26\u53F7"), key);
     }
-    return { account: s2.accounts[def.id], risk };
+    return { account: s2.accounts[key], risk };
   }
   /** 用户看过页面后自己确认（页面判断不了时的兜底） */
-  confirmLogin(platform, status) {
+  confirmLogin(platform, status, accountId) {
     const def = this.def(platform);
+    const key = this.accountKeyFor(def.id, accountId);
     const st = status === "logged_out" ? "logged_out" : "logged_in";
     const s2 = this.state();
-    s2.accounts[def.id] = {
-      ...s2.accounts[def.id] || {},
+    s2.accounts[key] = {
+      ...s2.accounts[key] || {},
+      id: key,
       platform: def.id,
       status: st,
       confirmedBy: "user",
       checkedAt: this.now(),
-      note: st === "logged_in" ? (0, import_i18n2.t)("\u4F60\u5DF2\u786E\u8BA4\u5728\u6D4F\u89C8\u5668\u91CC\u767B\u5F55") : (0, import_i18n2.t)("\u4F60\u5DF2\u6807\u8BB0\u4E3A\u672A\u767B\u5F55")
+      note: st === "logged_in" ? (0, import_i18n4.t)("\u4F60\u5DF2\u786E\u8BA4\u5728\u6D4F\u89C8\u5668\u91CC\u767B\u5F55") : (0, import_i18n4.t)("\u4F60\u5DF2\u6807\u8BB0\u4E3A\u672A\u767B\u5F55")
     };
-    s2.audit.push({ at: this.now(), kind: "login.confirm", platform: def.id, detail: st });
+    s2.audit.push({ at: this.now(), kind: "login.confirm", platform: def.id, ...extraAccount(key), detail: st });
     this.saveState(s2);
-    return s2.accounts[def.id];
+    return s2.accounts[key];
   }
   /** 作品在本人主页上的平台：记下用户自己的主页链接（读本账号作品只认它） */
-  setProfile(platform, url) {
+  setProfile(platform, url, accountId) {
     const def = this.def(platform);
-    if (!def.worksOnProfile) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n2.t)("{p0} \u7684\u4F5C\u54C1\u5728\u521B\u4F5C\u8005\u540E\u53F0\u8BFB\u53D6\uFF0C\u4E0D\u9700\u8981\u586B\u4E3B\u9875", { p0: platformLabel(def.id) }));
+    const key = this.accountKeyFor(def.id, accountId);
+    if (!def.worksOnProfile) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n4.t)("{p0} \u7684\u4F5C\u54C1\u5728\u521B\u4F5C\u8005\u540E\u53F0\u8BFB\u53D6\uFF0C\u4E0D\u9700\u8981\u586B\u4E3B\u9875", { p0: platformLabel(def.id) }));
     const u = tidyText(String(url || "")).slice(0, 500);
-    if (!urlBelongsToPlatform(def, u)) throw new CreatorHubError("BAD_URL", (0, import_i18n2.t)("\u8FD9\u4E0D\u662F {p0} \u7684\u4E3B\u9875\u5730\u5740", { p0: platformLabel(def.id) }));
+    if (!urlBelongsToPlatform(def, u)) throw new CreatorHubError("BAD_URL", (0, import_i18n4.t)("\u8FD9\u4E0D\u662F {p0} \u7684\u4E3B\u9875\u5730\u5740", { p0: platformLabel(def.id) }));
     const s2 = this.state();
-    s2.accounts[def.id] = { ...s2.accounts[def.id] || { platform: def.id, status: "unknown" }, profileUrl: u };
-    s2.audit.push({ at: this.now(), kind: "login.profile", platform: def.id, detail: u });
+    s2.accounts[key] = { ...s2.accounts[key] || { platform: def.id, status: "unknown" }, id: key, profileUrl: u };
+    s2.audit.push({ at: this.now(), kind: "login.profile", platform: def.id, ...extraAccount(key), detail: u });
     this.saveState(s2);
-    return s2.accounts[def.id];
+    return s2.accounts[key];
   }
   /**
    * 「本账号」的页面：创作者后台（只有登录者本人进得去）或用户自己填的本人主页；评论另认平台的评论 / 通知页。
@@ -1371,46 +2236,48 @@ var CreatorHubService = class {
     return kind === "comments" && (urlHasPrefix(url, def.consolePrefix) || urlHasPrefix(url, commentsPrefix(def)));
   }
   // ── 读页面许可（频率闸门） ────────────────────────────
-  beginRead(platform, kind, trigger) {
+  beginRead(platform, kind, trigger, accountId) {
     const def = this.def(platform);
+    const acc = this.accountKeyFor(def.id, accountId);
     const k = kind === "comments" ? "comments" : "works";
     const s2 = this.state();
-    if (s2.accounts[def.id]?.status !== "logged_in") {
-      throw new CreatorHubError("NOT_LOGGED_IN", (0, import_i18n2.t)("{p0} \u8FD8\u6CA1\u6709\u786E\u8BA4\u767B\u5F55\uFF1A\u8BF7\u5148\u5728\u7B2C 1 \u6B65\u767B\u5F55\u4F60\u81EA\u5DF1\u7684\u8D26\u53F7\u5E76\u68C0\u6D4B\u767B\u5F55\u6001", { p0: platformLabel(def.id) }));
+    if (s2.accounts[acc]?.status !== "logged_in") {
+      throw new CreatorHubError("NOT_LOGGED_IN", (0, import_i18n4.t)("{p0} \u8FD8\u6CA1\u6709\u786E\u8BA4\u767B\u5F55\uFF1A\u8BF7\u5148\u5728\u7B2C 1 \u6B65\u767B\u5F55\u4F60\u81EA\u5DF1\u7684\u8D26\u53F7\u5E76\u68C0\u6D4B\u767B\u5F55\u6001", { p0: this.accountLabel(acc) }));
     }
-    const profileUrl = s2.accounts[def.id]?.profileUrl || "";
+    const profileUrl = s2.accounts[acc]?.profileUrl || "";
     if (k === "works" && def.worksOnProfile && !profileUrl) {
-      throw new CreatorHubError("NO_PROFILE", (0, import_i18n2.t)("{p0} \u7684\u4F5C\u54C1\u5728\u4F60\u672C\u4EBA\u4E3B\u9875\u4E0A\uFF1A\u8BF7\u5148\u5728\u7B2C 1 \u6B65\u586B\u5199\u4F60\u81EA\u5DF1\u7684\u4E3B\u9875\u94FE\u63A5", { p0: platformLabel(def.id) }));
+      throw new CreatorHubError("NO_PROFILE", (0, import_i18n4.t)("{p0} \u7684\u4F5C\u54C1\u5728\u4F60\u672C\u4EBA\u4E3B\u9875\u4E0A\uFF1A\u8BF7\u5148\u5728\u7B2C 1 \u6B65\u586B\u5199\u4F60\u81EA\u5DF1\u7684\u4E3B\u9875\u94FE\u63A5", { p0: this.accountLabel(acc) }));
     }
-    this.gate(def.id, trigger === "auto" ? "auto" : "manual");
+    this.gate(acc, trigger === "auto" ? "auto" : "manual");
     const gap = SCENARIOS[scenarioOf(s2.settings.scenario)].readGapSec;
-    const key = `${k}:${def.id}`;
+    const key = `${k}:${acc}`;
     const last = s2.guards[key] || 0;
     const wait = Math.ceil((last + gap * 1e3 - this.now()) / 1e3);
-    if (wait > 0) throw new CreatorHubError("TOO_SOON", (0, import_i18n2.t)("\u4E3A\u907F\u514D\u9891\u7E41\u8BBF\u95EE\u5E73\u53F0\uFF0C\u540C\u4E00\u9875\u9762 {p0} \u79D2\u5185\u53EA\u8BFB\u4E00\u6B21\uFF0C\u8BF7 {p1} \u79D2\u540E\u518D\u8BD5", { p0: gap, p1: wait }));
+    if (wait > 0) throw new CreatorHubError("TOO_SOON", (0, import_i18n4.t)("\u4E3A\u907F\u514D\u9891\u7E41\u8BBF\u95EE\u5E73\u53F0\uFF0C\u540C\u4E00\u9875\u9762 {p0} \u79D2\u5185\u53EA\u8BFB\u4E00\u6B21\uFF0C\u8BF7 {p1} \u79D2\u540E\u518D\u8BD5", { p0: gap, p1: wait }));
     const fresh = this.state();
     fresh.guards[key] = this.now();
     this.saveState(fresh);
-    return { url: k === "comments" ? def.urls.comments : def.worksOnProfile ? profileUrl : def.urls.works, browser: def.browser, worksOnProfile: def.worksOnProfile };
+    return { url: k === "comments" ? def.urls.comments : def.worksOnProfile ? profileUrl : def.urls.works, browser: def.browser, worksOnProfile: def.worksOnProfile, accountId: acc };
   }
-  assertNoRisk(def, page) {
+  assertNoRisk(def, page, key = def.id) {
     const risk = detectRisk(page);
     if (!risk) return;
-    const why = this.trip(def.id, risk);
+    const why = this.trip(key, risk);
     throw new CreatorHubError("PLATFORM_CHALLENGE", why);
   }
-  assertOwnPage(def, page, kind) {
-    const profileUrl = this.state().accounts[def.id]?.profileUrl;
+  assertOwnPage(def, page, kind, key = def.id) {
+    const profileUrl = this.state().accounts[key]?.profileUrl;
+    assertNotLoginPage(def, page);
     if (!this.isOwnPage(def, page.url, kind, profileUrl)) {
-      throw new CreatorHubError("NOT_OWN_PAGE", (0, import_i18n2.t)("\u8FD9\u4E0D\u662F\u4F60\u672C\u8D26\u53F7\u7684\u9875\u9762\uFF08{p0}\uFF09\uFF1A\u672C\u8D26\u53F7\u4F5C\u54C1\u4E0E\u8BC4\u8BBA\u53EA\u4ECE\u521B\u4F5C\u8005\u540E\u53F0\u3001\u8BC4\u8BBA\u9875\u6216\u4F60\u5728\u7B2C 1 \u6B65\u586B\u5199\u7684\u672C\u4EBA\u4E3B\u9875\u8BFB\u53D6\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: String(page.url || "").slice(0, 80) }));
+      throw new CreatorHubError("NOT_OWN_PAGE", (0, import_i18n4.t)("\u8FD9\u4E0D\u662F\u4F60\u672C\u8D26\u53F7\u7684\u9875\u9762\uFF08{p0}\uFF09\uFF1A\u672C\u8D26\u53F7\u4F5C\u54C1\u4E0E\u8BC4\u8BBA\u53EA\u4ECE\u521B\u4F5C\u8005\u540E\u53F0\u3001\u8BC4\u8BBA\u9875\u6216\u4F60\u5728\u7B2C 1 \u6B65\u586B\u5199\u7684\u672C\u4EBA\u4E3B\u9875\u8BFB\u53D6\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: String(page.url || "").slice(0, 80) }));
     }
-    if (compactText(page.text).length < 20) throw new CreatorHubError("EMPTY_PAGE", (0, import_i18n2.t)("\u9875\u9762\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u5185\u5BB9\uFF0C\u8BF7\u7B49\u9875\u9762\u663E\u793A\u51FA\u5217\u8868\u540E\u518D\u8BFB"));
+    if (compactText(page.text).length < 20 && !hasApiData(page)) throw new CreatorHubError("EMPTY_PAGE", (0, import_i18n4.t)("\u9875\u9762\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u5185\u5BB9\uFF0C\u8BF7\u7B49\u9875\u9762\u663E\u793A\u51FA\u5217\u8868\u540E\u518D\u8BFB"));
   }
   async llmText(module2, prompt, timeoutMs = 18e4) {
     try {
       return await this.deps.llm(module2, prompt, timeoutMs);
     } catch (e) {
-      throw new CreatorHubError("LLM_ERROR", (0, import_i18n2.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: e?.message || String(e) }));
+      throw new CreatorHubError("LLM_ERROR", (0, import_i18n4.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: e?.message || String(e) }));
     }
   }
   async llmJson(module2, prompt, timeoutMs = 18e4) {
@@ -1418,12 +2285,12 @@ var CreatorHubService = class {
     try {
       text = await this.deps.llm(module2, prompt, timeoutMs);
     } catch (e) {
-      throw new CreatorHubError("LLM_ERROR", (0, import_i18n2.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: e?.message || String(e) }));
+      throw new CreatorHubError("LLM_ERROR", (0, import_i18n4.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: e?.message || String(e) }));
     }
     try {
       return parseJsonLoose(text);
     } catch {
-      throw new CreatorHubError("LLM_FORMAT", (0, import_i18n2.t)("\u6A21\u578B\u6CA1\u6709\u6309\u8981\u6C42\u8FD4\u56DE\u7ED3\u6784\u5316\u7ED3\u679C\uFF0C\u8BF7\u91CD\u8BD5"));
+      throw new CreatorHubError("LLM_FORMAT", (0, import_i18n4.t)("\u6A21\u578B\u6CA1\u6709\u6309\u8981\u6C42\u8FD4\u56DE\u7ED3\u6784\u5316\u7ED3\u679C\uFF0C\u8BF7\u91CD\u8BD5"));
     }
   }
   // ── 作品与数据 ────────────────────────────────────────
@@ -1431,15 +2298,16 @@ var CreatorHubService = class {
    * 收一屏作品。batch 相同的几屏合并成一份（多屏读取：第 1 屏替换旧列表，后面几屏按 id 追加）；
    * 返回 newInBatch = 这一屏新认出几条（0 说明列表到底了或没加载出新内容，渲染层就停）。
    */
-  async ingestWorks(platform, page, batch) {
+  async ingestWorks(platform, page, batch, accountId) {
     const def = this.def(platform);
-    this.assertNoRisk(def, page);
-    this.assertOwnPage(def, page, "works");
-    const json = await this.llmJson("works", worksPrompt(platformLabel(def.id), page));
+    const acc = this.accountKeyFor(def.id, accountId);
+    this.assertNoRisk(def, page, acc);
+    this.assertOwnPage(def, page, "works", acc);
     const now = this.now();
-    const verified = verifyWorks(def, json?.items, page, now);
+    const verified = await extractWorks(this, def, page, now);
+    if (acc !== def.id) verified.items = verified.items.map((it) => ({ ...it, accountId: acc }));
     const w = this.works();
-    const prev = w.byPlatform[def.id];
+    const prev = w.byPlatform[acc];
     const prevIds = new Set((prev?.items || []).map((x) => x.id));
     const batchId = batch ? String(batch).slice(0, 60) : "";
     const sameBatch = !!batchId && prev?.batch === batchId;
@@ -1455,31 +2323,32 @@ var CreatorHubService = class {
     const prevKeys = sameBatch ? prev.droppedKeys : [];
     const droppedKeys = [.../* @__PURE__ */ new Set([...prevKeys || [], ...verified.droppedKeys])].filter((k) => !keptIds.has(k)).slice(-MAX_WORKS);
     const dropped = sameBatch && !prevKeys ? prev.dropped + verified.dropped : droppedKeys.length;
-    const works = { platform: def.id, fetchedAt: now, sourceUrl: String(page.url || ""), items, dropped, droppedKeys, ...batchId ? { batch: batchId, screens: (sameBatch ? prev.screens || 1 : 0) + 1 } : {} };
+    const works = { platform: def.id, ...extraAccount(acc), fetchedAt: now, sourceUrl: String(page.url || ""), items, dropped, droppedKeys, ...batchId ? { batch: batchId, screens: (sameBatch ? prev.screens || 1 : 0) + 1 } : {} };
     const beforeIssues = new Set(healthIssues(w.byPlatform, this.settings().zeroPlayHours || 24, now).map((i) => `${i.workId}:${i.kind}`));
-    w.byPlatform[def.id] = works;
-    const sum2 = (k) => items.reduce((acc, it) => acc + (typeof it.metrics[k] === "number" ? it.metrics[k] : 0), 0);
-    const snapshot = { platform: def.id, date: localDate(now), count: items.length, plays: sum2("plays"), likes: sum2("likes"), comments: sum2("comments"), shares: sum2("shares") };
-    w.snapshots = [...w.snapshots.filter((x) => !(x.platform === def.id && x.date === snapshot.date)), snapshot].sort((a, b2) => a.date.localeCompare(b2.date)).slice(-MAX_SNAPSHOT_DAYS * 11);
+    w.byPlatform[acc] = works;
+    const sum2 = (k) => items.reduce((n, it) => n + (typeof it.metrics[k] === "number" ? it.metrics[k] : 0), 0);
+    const snapshot = { platform: def.id, ...extraAccount(acc), date: localDate(now), count: items.length, plays: sum2("plays"), likes: sum2("likes"), comments: sum2("comments"), shares: sum2("shares") };
+    w.snapshots = [...w.snapshots.filter((x) => !(accountKey(x) === acc && x.date === snapshot.date)), snapshot].sort((a, b2) => a.date.localeCompare(b2.date)).slice(-MAX_SNAPSHOT_DAYS * this.snapshotSlots());
     this.deps.io.write(F.works, w);
-    const unverified = items.reduce((acc, it) => acc + it.unverified.length, 0);
-    this.audit("works.read", (0, import_i18n2.t)("\u8BFB\u53D6 {p0} \u6761\u4F5C\u54C1\uFF08\u4E22\u5F03 {p1} \u6761\u5BF9\u4E0D\u4E0A\u539F\u6587\u7684\uFF0C{p2} \u4E2A\u6570\u5B57\u672A\u6838\u5B9E\uFF09", { p0: items.length, p1: dropped, p2: unverified }), def.id);
-    this.readOk(def.id);
-    const issues = healthIssues({ [def.id]: works }, this.settings().zeroPlayHours || 24, now).filter((i) => !beforeIssues.has(`${i.workId}:${i.kind}`));
+    const unverified = items.reduce((n, it) => n + it.unverified.length, 0);
+    this.audit("works.read", (0, import_i18n4.t)("\u8BFB\u53D6 {p0} \u6761\u4F5C\u54C1\uFF08\u4E22\u5F03 {p1} \u6761\u5BF9\u4E0D\u4E0A\u539F\u6587\u7684\uFF0C{p2} \u4E2A\u6570\u5B57\u672A\u6838\u5B9E\uFF09", { p0: items.length, p1: dropped, p2: unverified }), def.id, acc);
+    this.readOk(acc);
+    const issues = healthIssues({ [acc]: works }, this.settings().zeroPlayHours || 24, now).filter((i) => !beforeIssues.has(`${i.workId}:${i.kind}`));
     if (issues.length) {
       this.notify(
         "work_health",
-        (0, import_i18n2.t)("{p0} \u6709 {p1} \u6761\u4F5C\u54C1\u9700\u8981\u5173\u6CE8", { p0: platformLabel(def.id), p1: issues.length }),
-        issues.slice(0, 3).map((i) => `\xB7 ${i.title.slice(0, 30)}\uFF08${i.kind === "zero_play" ? (0, import_i18n2.t)("\u53D1\u5E03\u540E\u4ECD 0 \u64AD\u653E") : i.detail}\uFF09`).join("\n"),
-        `${def.id}:${issues.map((i) => i.workId).join(",").slice(0, 80)}`
+        (0, import_i18n4.t)("{p0} \u6709 {p1} \u6761\u4F5C\u54C1\u9700\u8981\u5173\u6CE8", { p0: this.accountLabel(acc), p1: issues.length }),
+        issues.slice(0, 3).map((i) => `\xB7 ${i.title.slice(0, 30)}\uFF08${i.kind === "zero_play" ? (0, import_i18n4.t)("\u53D1\u5E03\u540E\u4ECD 0 \u64AD\u653E") : i.detail}\uFF09`).join("\n"),
+        `${acc}:${issues.map((i) => i.workId).join(",").slice(0, 80)}`
       );
     }
     return { works, added: items.filter((x) => !prevIds.has(x.id)).length, unverified, snapshot, newInBatch };
   }
   exportWorks(platform) {
     const w = this.works();
-    const ids3 = platform ? [this.def(platform).id] : Object.keys(w.byPlatform);
-    const rows = [[(0, import_i18n2.t)("\u5E73\u53F0"), (0, import_i18n2.t)("\u6807\u9898"), (0, import_i18n2.t)("\u53D1\u5E03\u65F6\u95F4"), (0, import_i18n2.t)("\u64AD\u653E"), (0, import_i18n2.t)("\u70B9\u8D5E"), (0, import_i18n2.t)("\u8BC4\u8BBA"), (0, import_i18n2.t)("\u5206\u4EAB"), (0, import_i18n2.t)("\u6536\u85CF"), (0, import_i18n2.t)("\u94FE\u63A5"), (0, import_i18n2.t)("\u672A\u6838\u5B9E"), (0, import_i18n2.t)("\u8BFB\u53D6\u65F6\u95F4")].map(csvCell).join(",")];
+    const only = platform ? this.def(platform).id : "";
+    const ids3 = Object.keys(w.byPlatform).filter((k) => !only || w.byPlatform[k]?.platform === only);
+    const rows = [[(0, import_i18n4.t)("\u5E73\u53F0"), (0, import_i18n4.t)("\u6807\u9898"), (0, import_i18n4.t)("\u53D1\u5E03\u65F6\u95F4"), (0, import_i18n4.t)("\u64AD\u653E"), (0, import_i18n4.t)("\u70B9\u8D5E"), (0, import_i18n4.t)("\u8BC4\u8BBA"), (0, import_i18n4.t)("\u5206\u4EAB"), (0, import_i18n4.t)("\u6536\u85CF"), (0, import_i18n4.t)("\u94FE\u63A5"), (0, import_i18n4.t)("\u672A\u6838\u5B9E"), (0, import_i18n4.t)("\u8BFB\u53D6\u65F6\u95F4"), (0, import_i18n4.t)("\u8D26\u53F7")].map(csvCell).join(",")];
     for (const id of ids3) {
       for (const it of w.byPlatform[id]?.items || []) {
         rows.push([
@@ -1493,12 +2362,13 @@ var CreatorHubService = class {
           it.metrics.collects ?? "",
           it.url || "",
           it.unverified.join(" "),
-          new Date(it.fetchedAt).toISOString()
+          new Date(it.fetchedAt).toISOString(),
+          this.accountLabel(id)
         ].map(csvCell).join(","));
       }
     }
-    if (rows.length === 1) throw new CreatorHubError("NO_DATA", (0, import_i18n2.t)("\u8FD8\u6CA1\u6709\u8BFB\u53D6\u8FC7\u4F5C\u54C1\u6570\u636E"));
-    const file = (0, import_node_path.join)(this.downloadDir(), `${(0, import_i18n2.t)("\u4F5C\u54C1\u6570\u636E")}-${localDate(this.now())}-${this.now() % 1e5}.csv`);
+    if (rows.length === 1) throw new CreatorHubError("NO_DATA", (0, import_i18n4.t)("\u8FD8\u6CA1\u6709\u8BFB\u53D6\u8FC7\u4F5C\u54C1\u6570\u636E"));
+    const file = (0, import_node_path.join)(this.downloadDir(), `${(0, import_i18n4.t)("\u4F5C\u54C1\u6570\u636E")}-${localDate(this.now())}-${this.now() % 1e5}.csv`);
     if (!this.deps.writeText) throw new CreatorHubError("NO_WRITER", "writer unavailable");
     this.deps.writeText(file, `\uFEFF${rows.join("\r\n")}\r
 `);
@@ -1506,36 +2376,36 @@ var CreatorHubService = class {
     return file;
   }
   // ── 评论查看与回复 ────────────────────────────────────
-  async ingestComments(platform, page) {
+  async ingestComments(platform, page, accountId) {
     const def = this.def(platform);
-    this.assertNoRisk(def, page);
-    this.assertOwnPage(def, page, "comments");
-    const json = await this.llmJson("comments", commentsPrompt(platformLabel(def.id), page));
-    const { items, dropped } = verifyComments(json?.items, page);
+    const acc = this.accountKeyFor(def.id, accountId);
+    this.assertNoRisk(def, page, acc);
+    this.assertOwnPage(def, page, "comments", acc);
+    const { items, dropped } = await extractComments(this, def, page);
     const c = this.comments();
     const known = new Set(c.items.map((x) => x.id));
     const now = this.now();
     let added = 0;
     for (const it of items) {
-      const id = stableId(def.id, compactText(it.author), compactText(it.text));
+      const id = stableId(acc, compactText(it.author), compactText(it.text));
       if (known.has(id)) continue;
       known.add(id);
       added += 1;
-      c.items.push({ id, platform: def.id, author: it.author, text: it.text, ...it.time ? { time: it.time } : {}, ...it.workTitle ? { workTitle: it.workTitle } : {}, fetchedAt: now, status: "new" });
+      c.items.push({ id, platform: def.id, ...extraAccount(acc), author: it.author, text: it.text, ...it.time ? { time: it.time } : {}, ...it.workTitle ? { workTitle: it.workTitle } : {}, fetchedAt: now, status: "new" });
     }
     c.items = trimComments(c.items);
     this.deps.io.write(F.comments, c);
-    this.audit("comments.read", (0, import_i18n2.t)("\u65B0\u589E {p0} \u6761\u8BC4\u8BBA\uFF08\u4E22\u5F03 {p1} \u6761\u5BF9\u4E0D\u4E0A\u539F\u6587\u7684\uFF09", { p0: added, p1: dropped }), def.id);
-    this.readOk(def.id);
-    if (added > 0) this.notify("comment_new", (0, import_i18n2.t)("{p0} \u65B0\u589E {p1} \u6761\u8BC4\u8BBA", { p0: platformLabel(def.id), p1: added }), (0, import_i18n2.t)("\u5728\u5DE5\u4F5C\u53F0\u300C\u8BC4\u8BBA\u76D1\u63A7\u300D\u91CC\u8D77\u8349\u56DE\u590D\uFF0C\u786E\u8BA4\u540E\u7531\u4F60\u5728\u5E73\u53F0\u4E0A\u53D1\u51FA"), `${def.id}:${now}`);
-    return { added, dropped, total: c.items.filter((x) => x.platform === def.id).length };
+    this.audit("comments.read", (0, import_i18n4.t)("\u65B0\u589E {p0} \u6761\u8BC4\u8BBA\uFF08\u4E22\u5F03 {p1} \u6761\u5BF9\u4E0D\u4E0A\u539F\u6587\u7684\uFF09", { p0: added, p1: dropped }), def.id, acc);
+    this.readOk(acc);
+    if (added > 0) this.notify("comment_new", (0, import_i18n4.t)("{p0} \u65B0\u589E {p1} \u6761\u8BC4\u8BBA", { p0: this.accountLabel(acc), p1: added }), (0, import_i18n4.t)("\u5728\u5DE5\u4F5C\u53F0\u300C\u8BC4\u8BBA\u76D1\u63A7\u300D\u91CC\u8D77\u8349\u56DE\u590D\uFF0C\u786E\u8BA4\u540E\u7531\u4F60\u5728\u5E73\u53F0\u4E0A\u53D1\u51FA"), `${acc}:${now}`);
+    return { added, dropped, total: c.items.filter((x) => accountKey(x) === acc).length };
   }
   async draftReplies(ids3, persona) {
     const want = new Set((Array.isArray(ids3) ? ids3 : []).map(String).slice(0, 20));
-    if (!want.size) throw new CreatorHubError("NO_SELECTION", (0, import_i18n2.t)("\u5148\u52FE\u9009\u8981\u8D77\u8349\u56DE\u590D\u7684\u8BC4\u8BBA\uFF08\u4E00\u6B21\u6700\u591A 20 \u6761\uFF09"));
+    if (!want.size) throw new CreatorHubError("NO_SELECTION", (0, import_i18n4.t)("\u5148\u52FE\u9009\u8981\u8D77\u8349\u56DE\u590D\u7684\u8BC4\u8BBA\uFF08\u4E00\u6B21\u6700\u591A 20 \u6761\uFF09"));
     const c = this.comments();
     const picked = c.items.filter((x) => want.has(x.id) && x.status !== "sent");
-    if (!picked.length) throw new CreatorHubError("NO_SELECTION", (0, import_i18n2.t)("\u52FE\u9009\u7684\u8BC4\u8BBA\u90FD\u5DF2\u5904\u7406\u8FC7"));
+    if (!picked.length) throw new CreatorHubError("NO_SELECTION", (0, import_i18n4.t)("\u52FE\u9009\u7684\u8BC4\u8BBA\u90FD\u5DF2\u5904\u7406\u8FC7"));
     const s2 = this.state();
     const p = persona !== void 0 ? tidyText(String(persona)).slice(0, 200) : s2.settings.replyPersona || "";
     if (persona !== void 0) {
@@ -1563,7 +2433,7 @@ var CreatorHubService = class {
       applied += 1;
     }
     this.deps.io.write(F.comments, fresh);
-    this.audit("comments.draft", (0, import_i18n2.t)("AI \u8D77\u8349 {p0} \u6761\u56DE\u590D\uFF08\u672A\u53D1\u9001\uFF09", { p0: applied }));
+    this.audit("comments.draft", (0, import_i18n4.t)("AI \u8D77\u8349 {p0} \u6761\u56DE\u590D\uFF08\u672A\u53D1\u9001\uFF09", { p0: applied }));
     return fresh.items.filter((x) => want.has(x.id));
   }
   /**
@@ -1573,19 +2443,19 @@ var CreatorHubService = class {
   updateComment(id, patch) {
     const c = this.comments();
     const it = c.items.find((x) => x.id === String(id));
-    if (!it) throw new CreatorHubError("NOT_FOUND", (0, import_i18n2.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u8BC4\u8BBA"));
+    if (!it) throw new CreatorHubError("NOT_FOUND", (0, import_i18n4.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u8BC4\u8BBA"));
     const next = String(patch.status || "");
     const editable = it.status === "new" || it.status === "drafted";
-    if (it.status === "sent") throw new CreatorHubError("ALREADY_SENT", (0, import_i18n2.t)("\u8FD9\u6761\u56DE\u590D\u5DF2\u7ECF\u53D1\u51FA\uFF0C\u4E0D\u80FD\u518D\u4FEE\u6539"));
+    if (it.status === "sent") throw new CreatorHubError("ALREADY_SENT", (0, import_i18n4.t)("\u8FD9\u6761\u56DE\u590D\u5DF2\u7ECF\u53D1\u51FA\uFF0C\u4E0D\u80FD\u518D\u4FEE\u6539"));
     if (next === "sent") {
       const incoming = patch.final === void 0 ? it.final : tidyText(String(patch.final)).slice(0, 500);
-      if (it.status !== "approved" || !it.final || incoming !== it.final) throw new CreatorHubError("NOT_APPROVED", (0, import_i18n2.t)("\u5148\u786E\u8BA4\u56DE\u590D\u6587\u5B57\uFF0C\u518D\u5230\u5E73\u53F0\u9875\u9762\u53D1\u51FA"));
+      if (it.status !== "approved" || !it.final || incoming !== it.final) throw new CreatorHubError("NOT_APPROVED", (0, import_i18n4.t)("\u5148\u786E\u8BA4\u56DE\u590D\u6587\u5B57\uFF0C\u518D\u5230\u5E73\u53F0\u9875\u9762\u53D1\u51FA"));
       it.status = "sent";
       it.sentAt = this.now();
     } else if (next === "approved") {
-      if (!editable && it.status !== "approved") throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n2.t)("\u8FD9\u6761\u8BC4\u8BBA\u5DF2\u8DF3\u8FC7\uFF0C\u5148\u6539\u56DE\u5F85\u5904\u7406\u518D\u786E\u8BA4"));
+      if (!editable && it.status !== "approved") throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n4.t)("\u8FD9\u6761\u8BC4\u8BBA\u5DF2\u8DF3\u8FC7\uFF0C\u5148\u6539\u56DE\u5F85\u5904\u7406\u518D\u786E\u8BA4"));
       const text = patch.final === void 0 ? it.final || "" : tidyText(String(patch.final)).slice(0, 500);
-      if (!text) throw new CreatorHubError("EMPTY_REPLY", (0, import_i18n2.t)("\u56DE\u590D\u5185\u5BB9\u662F\u7A7A\u7684\uFF0C\u5199\u597D\u518D\u786E\u8BA4"));
+      if (!text) throw new CreatorHubError("EMPTY_REPLY", (0, import_i18n4.t)("\u56DE\u590D\u5185\u5BB9\u662F\u7A7A\u7684\uFF0C\u5199\u597D\u518D\u786E\u8BA4"));
       it.final = text;
       it.status = "approved";
     } else if (next === "skipped") {
@@ -1593,7 +2463,7 @@ var CreatorHubService = class {
     } else if (next === "new") {
       it.status = it.draft !== void 0 ? "drafted" : "new";
     } else if (patch.final !== void 0) {
-      if (!editable) throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n2.t)("\u786E\u8BA4\u8FC7\u7684\u56DE\u590D\u8981\u5148\u70B9\u300C\u6539\u56DE\u590D\u300D\u518D\u4FEE\u6539"));
+      if (!editable) throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n4.t)("\u786E\u8BA4\u8FC7\u7684\u56DE\u590D\u8981\u5148\u70B9\u300C\u6539\u56DE\u590D\u300D\u518D\u4FEE\u6539"));
       it.final = tidyText(String(patch.final)).slice(0, 500);
     }
     this.deps.io.write(F.comments, c);
@@ -1603,13 +2473,16 @@ var CreatorHubService = class {
   // ── 关键词 / 指定主页监控 ────────────────────────────
   saveMonitor(input) {
     const def = this.def(input.platform);
+    const keepAccount = input.accountId === void 0;
+    const acc = keepAccount ? def.id : this.accountKeyFor(def.id, input.accountId);
+    const accountId = acc !== def.id ? acc : void 0;
     const kind = input.kind === "profile" ? "profile" : "keyword";
     const query = tidyText(String(input.query || "")).slice(0, kind === "profile" ? 500 : 60);
-    if (!query) throw new CreatorHubError("EMPTY", kind === "profile" ? (0, import_i18n2.t)("\u8BF7\u586B\u5199\u516C\u5F00\u4E3B\u9875\u5730\u5740") : (0, import_i18n2.t)("\u8BF7\u586B\u5199\u5173\u952E\u8BCD"));
-    if (kind === "keyword" && (!def.monitor.keyword || !def.urls.search)) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n2.t)("{p0} \u6CA1\u6709\u7F51\u9875\u7248\u516C\u5F00\u641C\u7D22\uFF0C\u6682\u4E0D\u652F\u6301\u5173\u952E\u8BCD\u76D1\u63A7", { p0: platformLabel(def.id) }));
+    if (!query) throw new CreatorHubError("EMPTY", kind === "profile" ? (0, import_i18n4.t)("\u8BF7\u586B\u5199\u516C\u5F00\u4E3B\u9875\u5730\u5740") : (0, import_i18n4.t)("\u8BF7\u586B\u5199\u5173\u952E\u8BCD"));
+    if (kind === "keyword" && (!def.monitor.keyword || !def.urls.search)) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n4.t)("{p0} \u6CA1\u6709\u7F51\u9875\u7248\u516C\u5F00\u641C\u7D22\uFF0C\u6682\u4E0D\u652F\u6301\u5173\u952E\u8BCD\u76D1\u63A7", { p0: platformLabel(def.id) }));
     if (kind === "profile") {
-      if (!def.monitor.profile) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n2.t)("{p0} \u6682\u4E0D\u652F\u6301\u4E3B\u9875\u76D1\u63A7", { p0: platformLabel(def.id) }));
-      if (!urlBelongsToPlatform(def, query)) throw new CreatorHubError("BAD_URL", (0, import_i18n2.t)("\u8FD9\u4E0D\u662F {p0} \u7684\u4E3B\u9875\u5730\u5740", { p0: platformLabel(def.id) }));
+      if (!def.monitor.profile) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n4.t)("{p0} \u6682\u4E0D\u652F\u6301\u4E3B\u9875\u76D1\u63A7", { p0: platformLabel(def.id) }));
+      if (!urlBelongsToPlatform(def, query)) throw new CreatorHubError("BAD_URL", (0, import_i18n4.t)("\u8FD9\u4E0D\u662F {p0} \u7684\u4E3B\u9875\u5730\u5740", { p0: platformLabel(def.id) }));
     }
     let intervalHours = MONITOR_INTERVALS.includes(Number(input.intervalHours)) ? Number(input.intervalHours) : 0;
     const minH = SCENARIOS[scenarioOf(this.state().settings.scenario)].minIntervalHours;
@@ -1618,11 +2491,15 @@ var CreatorHubService = class {
     const id = input.id ? String(input.id) : "";
     const existing = id ? m.items.find((x) => x.id === id) : void 0;
     if (existing) {
+      if (!keepAccount || existing.platform !== def.id) {
+        if (accountId) existing.accountId = accountId;
+        else delete existing.accountId;
+      }
       Object.assign(existing, { platform: def.id, kind, query, intervalHours });
     } else {
-      if (m.items.length >= MAX_MONITORS) throw new CreatorHubError("TOO_MANY", (0, import_i18n2.t)("\u6700\u591A {p0} \u6761\u76D1\u63A7\uFF0C\u5148\u5220\u6389\u4E0D\u7528\u7684", { p0: MAX_MONITORS }));
-      if (m.items.some((x) => x.platform === def.id && x.kind === kind && x.query === query)) throw new CreatorHubError("DUPLICATE", (0, import_i18n2.t)("\u5DF2\u7ECF\u6709\u4E00\u6837\u7684\u76D1\u63A7\u4E86"));
-      m.items.push({ id: stableId(def.id, kind, query, String(this.now())), platform: def.id, kind, query, intervalHours, createdAt: this.now(), runs: [] });
+      if (m.items.length >= MAX_MONITORS) throw new CreatorHubError("TOO_MANY", (0, import_i18n4.t)("\u6700\u591A {p0} \u6761\u76D1\u63A7\uFF0C\u5148\u5220\u6389\u4E0D\u7528\u7684", { p0: MAX_MONITORS }));
+      if (m.items.some((x) => x.platform === def.id && x.kind === kind && x.query === query && (x.accountId || "") === (accountId || ""))) throw new CreatorHubError("DUPLICATE", (0, import_i18n4.t)("\u5DF2\u7ECF\u6709\u4E00\u6837\u7684\u76D1\u63A7\u4E86"));
+      m.items.push({ id: stableId(def.id, kind, query, String(this.now()), ...accountId ? [accountId] : []), platform: def.id, ...accountId ? { accountId } : {}, kind, query, intervalHours, createdAt: this.now(), runs: [] });
     }
     this.deps.io.write(F.monitors, m);
     const saved = existing || m.items[m.items.length - 1];
@@ -1647,52 +2524,65 @@ var CreatorHubService = class {
     const now = this.now();
     return this.monitors().items.filter((t) => !t.pausedReason && t.intervalHours > 0 && (!t.lastRunAt || now - t.lastRunAt >= t.intervalHours * 36e5)).sort((a, b2) => (a.lastRunAt || 0) - (b2.lastRunAt || 0)).map((t) => t.id);
   }
+  /** 监控用哪个浏览器身份：指定了后加的账号 = 它的档案；否则默认分区（''）。账号已删除 → 报错，不回落 */
+  monitorIdentity(t) {
+    if (!t.accountId) return { key: t.platform, identity: "" };
+    const acc = this.state().accounts[t.accountId];
+    if (!acc || acc.platform !== t.platform) throw new CreatorHubError("NO_ACCOUNT", (0, import_i18n4.t)("\u8FD9\u6761\u76D1\u63A7\u6307\u5B9A\u7684\u8D26\u53F7\u5DF2\u7ECF\u5220\u9664\uFF1A\u7F16\u8F91\u76D1\u63A7\u6362\u4E00\u4E2A\u8D26\u53F7\uFF0C\u6216\u6539\u6210\u4E0D\u6307\u5B9A\u8D26\u53F7"));
+    return { key: t.accountId, identity: browserProfileOf(acc) };
+  }
   beginMonitor(id, trigger) {
     const m = this.monitors();
     const t = m.items.find((x) => x.id === String(id));
-    if (!t) throw new CreatorHubError("NOT_FOUND", (0, import_i18n2.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u76D1\u63A7"));
+    if (!t) throw new CreatorHubError("NOT_FOUND", (0, import_i18n4.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u76D1\u63A7"));
     const def = this.def(t.platform);
     const now = this.now();
-    if (t.pausedReason) throw new CreatorHubError("PAUSED", (0, import_i18n2.t)("\u8FD9\u6761\u76D1\u63A7\u5DF2\u6682\u505C\uFF1A{p0}\u3002\u786E\u8BA4\u95EE\u9898\u5DF2\u5904\u7406\u540E\u70B9\u300C\u6062\u590D\u300D", { p0: t.pausedReason }));
-    this.gate(def.id, trigger === "schedule" ? "auto" : "manual");
-    if (this.monitorLock && this.monitorLock.until > now && this.monitorLock.id !== t.id) throw new CreatorHubError("BUSY", (0, import_i18n2.t)("\u4E0A\u4E00\u6761\u76D1\u63A7\u8FD8\u5728\u8BFB\u53D6\uFF0C\u7B49\u5B83\u7ED3\u675F\u518D\u8BD5"));
+    if (t.pausedReason) throw new CreatorHubError("PAUSED", (0, import_i18n4.t)("\u8FD9\u6761\u76D1\u63A7\u5DF2\u6682\u505C\uFF1A{p0}\u3002\u786E\u8BA4\u95EE\u9898\u5DF2\u5904\u7406\u540E\u70B9\u300C\u6062\u590D\u300D", { p0: t.pausedReason }));
+    const who = this.monitorIdentity(t);
+    this.gate(who.key, trigger === "schedule" ? "auto" : "manual");
+    const lock = this.monitorLocks.get(who.identity);
+    if (lock && lock.until > now && lock.id !== t.id) throw new CreatorHubError("BUSY", (0, import_i18n4.t)("\u4E0A\u4E00\u6761\u76D1\u63A7\u8FD8\u5728\u8BFB\u53D6\uFF0C\u7B49\u5B83\u7ED3\u675F\u518D\u8BD5"));
     if (trigger === "schedule") {
-      if (!(t.intervalHours > 0) || t.lastRunAt && now - t.lastRunAt < t.intervalHours * 36e5) throw new CreatorHubError("NOT_DUE", (0, import_i18n2.t)("\u8FD8\u6CA1\u5230\u8FD9\u6761\u76D1\u63A7\u7684\u68C0\u67E5\u65F6\u95F4"));
+      if (!(t.intervalHours > 0) || t.lastRunAt && now - t.lastRunAt < t.intervalHours * 36e5) throw new CreatorHubError("NOT_DUE", (0, import_i18n4.t)("\u8FD8\u6CA1\u5230\u8FD9\u6761\u76D1\u63A7\u7684\u68C0\u67E5\u65F6\u95F4"));
     } else if (t.lastRunAt && now - t.lastRunAt < MONITOR_MANUAL_GAP_MIN * 6e4) {
       const wait = Math.ceil((t.lastRunAt + MONITOR_MANUAL_GAP_MIN * 6e4 - now) / 6e4);
-      throw new CreatorHubError("TOO_SOON", (0, import_i18n2.t)("\u540C\u4E00\u6761\u76D1\u63A7 {p0} \u5206\u949F\u5185\u53EA\u67E5\u4E00\u6B21\uFF0C\u8FD8\u8981\u7B49 {p1} \u5206\u949F", { p0: MONITOR_MANUAL_GAP_MIN, p1: wait }));
+      throw new CreatorHubError("TOO_SOON", (0, import_i18n4.t)("\u540C\u4E00\u6761\u76D1\u63A7 {p0} \u5206\u949F\u5185\u53EA\u67E5\u4E00\u6B21\uFF0C\u8FD8\u8981\u7B49 {p1} \u5206\u949F", { p0: MONITOR_MANUAL_GAP_MIN, p1: wait }));
     }
     const s2 = this.state();
     const cap = SCENARIOS[scenarioOf(s2.settings.scenario)].monitorHourlyCap;
-    s2.monitorLog = s2.monitorLog.filter((x) => now - x < 36e5);
-    if (s2.monitorLog.length >= cap) throw new CreatorHubError("HOURLY_CAP", (0, import_i18n2.t)("\u5168\u90E8\u76D1\u63A7\u6BCF\u5C0F\u65F6\u6700\u591A\u67E5 {p0} \u6B21\uFF0C\u8FD9\u4E2A\u5C0F\u65F6\u5DF2\u7ECF\u7528\u5B8C\uFF0C\u7A0D\u540E\u518D\u8BD5", { p0: cap }));
-    s2.monitorLog.push(now);
+    const log = (who.identity ? s2.monitorLogs[who.identity] || [] : s2.monitorLog).filter((x) => now - x < 36e5);
+    if (log.length >= cap) {
+      throw new CreatorHubError("HOURLY_CAP", who.identity ? (0, import_i18n4.t)("{p0} \u7684\u76D1\u63A7\u6BCF\u5C0F\u65F6\u6700\u591A\u67E5 {p1} \u6B21\uFF0C\u8FD9\u4E2A\u5C0F\u65F6\u5DF2\u7ECF\u7528\u5B8C\uFF0C\u7A0D\u540E\u518D\u8BD5", { p0: this.accountLabel(who.key), p1: cap }) : (0, import_i18n4.t)("\u5168\u90E8\u76D1\u63A7\u6BCF\u5C0F\u65F6\u6700\u591A\u67E5 {p0} \u6B21\uFF0C\u8FD9\u4E2A\u5C0F\u65F6\u5DF2\u7ECF\u7528\u5B8C\uFF0C\u7A0D\u540E\u518D\u8BD5", { p0: cap }));
+    }
+    if (who.identity) s2.monitorLogs[who.identity] = [...log, now];
+    else s2.monitorLog = [...log, now];
     this.saveState(s2);
     const url = this.monitorUrl(def, t);
-    if (!url) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n2.t)("{p0} \u6682\u4E0D\u652F\u6301\u8FD9\u79CD\u76D1\u63A7", { p0: platformLabel(def.id) }));
+    if (!url) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n4.t)("{p0} \u6682\u4E0D\u652F\u6301\u8FD9\u79CD\u76D1\u63A7", { p0: platformLabel(def.id) }));
     t.lastRunAt = now;
     this.deps.io.write(F.monitors, m);
-    this.monitorLock = { id: t.id, until: now + MONITOR_LOCK_MS };
-    return { url, browser: def.monitorBrowser };
+    this.monitorLocks.set(who.identity, { id: t.id, until: now + MONITOR_LOCK_MS });
+    return { url, browser: def.monitorBrowser, ...t.accountId ? { accountId: t.accountId } : {} };
   }
   releaseMonitorLock(id) {
-    if (this.monitorLock?.id === id) this.monitorLock = null;
+    for (const [k, v] of this.monitorLocks) if (v.id === id) this.monitorLocks.delete(k);
   }
   async ingestMonitor(id, page) {
     const m = this.monitors();
     const t = m.items.find((x) => x.id === String(id));
     if (!t) {
       this.releaseMonitorLock(String(id));
-      throw new CreatorHubError("NOT_FOUND", (0, import_i18n2.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u76D1\u63A7"));
+      throw new CreatorHubError("NOT_FOUND", (0, import_i18n4.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u76D1\u63A7"));
     }
     const def = this.def(t.platform);
+    const key = t.accountId || def.id;
     try {
       const risk = detectRisk(page);
       if (risk) {
-        const reason = this.trip(def.id, risk);
+        const reason = this.trip(key, risk);
         return { target: t, paused: reason };
       }
-      if (!urlBelongsToPlatform(def, page.url)) throw new CreatorHubError("WRONG_PAGE", (0, import_i18n2.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F {p0} \u7684\u9875\u9762\uFF08{p1}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: platformLabel(def.id), p1: String(page.url || "").slice(0, 80) }));
+      if (!urlBelongsToPlatform(def, page.url)) throw new CreatorHubError("WRONG_PAGE", (0, import_i18n4.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F {p0} \u7684\u9875\u9762\uFF08{p1}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: platformLabel(def.id), p1: String(page.url || "").slice(0, 80) }));
       const json = await this.llmJson("monitor", monitorPrompt(platformLabel(def.id), t.kind, t.query, page));
       const { items } = verifyMonitorItems(json?.items, page);
       const titleKey = (title) => `t:${compactText(title).slice(0, 60)}`;
@@ -1704,13 +2594,13 @@ var CreatorHubService = class {
       if (!target) return { target: t };
       target.runs = [...target.runs, { at: this.now(), url: String(page.url || ""), count: items.length, newCount: items.filter((x) => x.isNew).length, items }].slice(-MAX_RUNS_PER_MONITOR);
       this.deps.io.write(F.monitors, fresh);
-      this.audit("monitor.run", `${t.query} \xB7 ${items.length} / ${items.filter((x) => x.isNew).length}`, def.id);
-      this.readOk(def.id);
+      this.audit("monitor.run", `${t.query} \xB7 ${items.length} / ${items.filter((x) => x.isNew).length}`, def.id, t.accountId);
+      this.readOk(key);
       const fresh2 = items.filter((x) => x.isNew);
       if (fresh2.length) {
         this.notify(
           "monitor_new",
-          (0, import_i18n2.t)("{p0}\u300C{p1}\u300D\u51FA\u73B0 {p2} \u6761\u65B0\u5185\u5BB9", { p0: platformLabel(def.id), p1: t.query.slice(0, 30), p2: fresh2.length }),
+          (0, import_i18n4.t)("{p0}\u300C{p1}\u300D\u51FA\u73B0 {p2} \u6761\u65B0\u5185\u5BB9", { p0: platformLabel(def.id), p1: t.query.slice(0, 30), p2: fresh2.length }),
           fresh2.slice(0, 3).map((x) => `\xB7 ${x.title.slice(0, 40)}`).join("\n"),
           `${t.id}:${this.now()}`
         );
@@ -1729,9 +2619,9 @@ var CreatorHubService = class {
     const t = m.items.find((x) => x.id === String(id));
     if (!t) {
       this.releaseMonitorLock(String(id));
-      throw new CreatorHubError("NOT_FOUND", (0, import_i18n2.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u76D1\u63A7"));
+      throw new CreatorHubError("NOT_FOUND", (0, import_i18n4.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u76D1\u63A7"));
     }
-    t.pausedReason = (0, import_i18n2.t)("\u8BFB\u53D6\u51FA\u9519\uFF1A{p0}", { p0: tidyText(String(error || "")).slice(0, 160) || (0, import_i18n2.t)("\u672A\u77E5\u9519\u8BEF") });
+    t.pausedReason = (0, import_i18n4.t)("\u8BFB\u53D6\u51FA\u9519\uFF1A{p0}", { p0: tidyText(String(error || "")).slice(0, 160) || (0, import_i18n4.t)("\u672A\u77E5\u9519\u8BEF") });
     this.deps.io.write(F.monitors, m);
     this.releaseMonitorLock(t.id);
     this.audit("monitor.pause", t.pausedReason, t.platform);
@@ -1740,7 +2630,7 @@ var CreatorHubService = class {
   resumeMonitor(id) {
     const m = this.monitors();
     const t = m.items.find((x) => x.id === String(id));
-    if (!t) throw new CreatorHubError("NOT_FOUND", (0, import_i18n2.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u76D1\u63A7"));
+    if (!t) throw new CreatorHubError("NOT_FOUND", (0, import_i18n4.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u76D1\u63A7"));
     delete t.pausedReason;
     this.deps.io.write(F.monitors, m);
     this.audit("monitor.resume", t.query, t.platform);
@@ -1749,9 +2639,9 @@ var CreatorHubService = class {
   // ── 多平台发布（只留记录；真正的上传 / 提交走宿主现成发布链路，最后一步由人点） ──
   async suggestCaptions(title, brief, platforms) {
     const t = tidyText(String(title || "")).slice(0, 120);
-    if (!t) throw new CreatorHubError("EMPTY", (0, import_i18n2.t)("\u5148\u586B\u6807\u9898"));
+    if (!t) throw new CreatorHubError("EMPTY", (0, import_i18n4.t)("\u5148\u586B\u6807\u9898"));
     const ids3 = (Array.isArray(platforms) ? platforms : []).filter(isCreatorPlatformId);
-    if (!ids3.length) throw new CreatorHubError("EMPTY", (0, import_i18n2.t)("\u5148\u52FE\u9009\u8981\u53D1\u5E03\u7684\u5E73\u53F0"));
+    if (!ids3.length) throw new CreatorHubError("EMPTY", (0, import_i18n4.t)("\u5148\u52FE\u9009\u8981\u53D1\u5E03\u7684\u5E73\u53F0"));
     const json = await this.llmJson("captions", captionPrompt(t, tidyText(String(brief || "")).slice(0, 1e3), ids3.map((id) => ({ id, name: platformLabel(id) }))));
     const out = {};
     for (const id of ids3) {
@@ -1761,8 +2651,11 @@ var CreatorHubService = class {
     return out;
   }
   recordPublish(input) {
-    const list = (Array.isArray(input.platforms) ? input.platforms : []).filter((p) => p && isCreatorPlatformId(p.id)).map((p) => ({ id: p.id, route: this.def(p.id).publish, state: "prepared", ...p.note ? { note: String(p.note).slice(0, 300) } : {} }));
-    if (!list.length) throw new CreatorHubError("EMPTY", (0, import_i18n2.t)("\u5148\u52FE\u9009\u8981\u53D1\u5E03\u7684\u5E73\u53F0"));
+    const list = (Array.isArray(input.platforms) ? input.platforms : []).filter((p) => p && isCreatorPlatformId(p.id)).map((p) => {
+      const acc = this.accountKeyFor(p.id, p.accountId);
+      return { id: p.id, ...extraAccount(acc), route: this.def(p.id).publish, state: "prepared", ...p.note ? { note: String(p.note).slice(0, 300) } : {} };
+    });
+    if (!list.length) throw new CreatorHubError("EMPTY", (0, import_i18n4.t)("\u5148\u52FE\u9009\u8981\u53D1\u5E03\u7684\u5E73\u53F0"));
     const rec = {
       id: stableId("publish", String(this.now()), String(input.mediaPath || "")),
       at: this.now(),
@@ -1777,12 +2670,13 @@ var CreatorHubService = class {
     this.audit("publish.start", `${rec.title} \u2192 ${list.map((x) => x.id).join(",")}`);
     return rec;
   }
-  updatePublish(id, platform, state, note) {
+  updatePublish(id, platform, state, note, accountId) {
     const a = this.activity();
     const rec = a.publishes.find((x) => x.id === String(id));
-    if (!rec) throw new CreatorHubError("NOT_FOUND", (0, import_i18n2.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u53D1\u5E03\u8BB0\u5F55"));
-    const row = rec.platforms.find((x) => x.id === platform);
-    if (!row) throw new CreatorHubError("NOT_FOUND", (0, import_i18n2.t)("\u8FD9\u6761\u53D1\u5E03\u8BB0\u5F55\u91CC\u6CA1\u6709\u8BE5\u5E73\u53F0"));
+    if (!rec) throw new CreatorHubError("NOT_FOUND", (0, import_i18n4.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u53D1\u5E03\u8BB0\u5F55"));
+    const want = String(accountId || platform || "");
+    const row = rec.platforms.find((x) => x.id === platform && (x.accountId || x.id) === want);
+    if (!row) throw new CreatorHubError("NOT_FOUND", (0, import_i18n4.t)("\u8FD9\u6761\u53D1\u5E03\u8BB0\u5F55\u91CC\u6CA1\u6709\u8BE5\u5E73\u53F0"));
     const allowed = ["prepared", "handback", "submitted", "failed", "manual"];
     if (allowed.includes(state)) row.state = state;
     if (note !== void 0) row.note = String(note || "").slice(0, 300);
@@ -1802,24 +2696,26 @@ var CreatorHubService = class {
     if (o.onExists === "skip" && this.deps.baseExists?.(dir, base)) return "";
     return (0, import_node_path.join)(dir, base);
   }
-  async downloadWork(platform, workId, page) {
+  async downloadWork(platform, workId, page, accountId) {
     const def = this.def(platform);
-    const work = this.works().byPlatform[def.id]?.items.find((x) => x.id === String(workId));
-    if (!work) throw new CreatorHubError("NOT_OWN_WORK", (0, import_i18n2.t)("\u53EA\u80FD\u4E0B\u8F7D\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u5217\u8868\u91CC\u7684\u4F5C\u54C1\uFF0C\u8BF7\u5148\u5728\u7B2C 2 \u6B65\u8BFB\u53D6\u4F5C\u54C1\u5217\u8868"));
-    if (def.download !== "direct") throw new CreatorHubError("UNSUPPORTED", (0, import_i18n2.t)("{p0} \u7684\u64AD\u653E\u5668\u662F\u5206\u6BB5 / \u52A0\u5BC6\u89C6\u9891\u6D41\uFF0C\u5DE5\u4F5C\u53F0\u4E0D\u4FDD\u5B58\uFF1B\u8BF7\u7528\u5E73\u53F0\u540E\u53F0\u81EA\u5E26\u7684\u4E0B\u8F7D\u529F\u80FD", { p0: platformLabel(def.id) }));
+    const acc = this.accountKeyFor(def.id, accountId);
+    const work = this.works().byPlatform[acc]?.items.find((x) => x.id === String(workId));
+    if (!work) throw new CreatorHubError("NOT_OWN_WORK", (0, import_i18n4.t)("\u53EA\u80FD\u4E0B\u8F7D\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u5217\u8868\u91CC\u7684\u4F5C\u54C1\uFF0C\u8BF7\u5148\u5728\u7B2C 2 \u6B65\u8BFB\u53D6\u4F5C\u54C1\u5217\u8868"));
+    if (def.download !== "direct") throw new CreatorHubError("UNSUPPORTED", (0, import_i18n4.t)("{p0} \u7684\u64AD\u653E\u5668\u662F\u5206\u6BB5 / \u52A0\u5BC6\u89C6\u9891\u6D41\uFF0C\u5DE5\u4F5C\u53F0\u4E0D\u4FDD\u5B58\uFF1B\u8BF7\u7528\u5E73\u53F0\u540E\u53F0\u81EA\u5E26\u7684\u4E0B\u8F7D\u529F\u80FD", { p0: platformLabel(def.id) }));
     if (!work.url || !samePage(page.url, work.url)) {
-      throw new CreatorHubError("WRONG_PAGE", (0, import_i18n2.t)("\u4F5C\u54C1\u9875\u5DF2\u7ECF\u8DF3\u5230\u522B\u7684\u9875\u9762\uFF08{p0}\uFF09\uFF0C\u6CA1\u6709\u4FDD\u5B58", { p0: String(page.url || "").slice(0, 80) }));
+      throw new CreatorHubError("WRONG_PAGE", (0, import_i18n4.t)("\u4F5C\u54C1\u9875\u5DF2\u7ECF\u8DF3\u5230\u522B\u7684\u9875\u9762\uFF08{p0}\uFF09\uFF0C\u6CA1\u6709\u4FDD\u5B58", { p0: String(page.url || "").slice(0, 80) }));
     }
     const media = (page.media || []).map(String).find((u) => /^https?:\/\//i.test(u));
-    const record = { id: stableId("dl", work.id, String(this.now())), at: this.now(), platform: def.id, workId: work.id, title: work.title, state: "failed" };
+    const record = { id: stableId("dl", work.id, String(this.now())), at: this.now(), platform: def.id, ...extraAccount(acc), workId: work.id, title: work.title, state: "failed" };
     try {
       if (!media) {
-        throw new CreatorHubError("NO_MEDIA", (page.media || []).some((u) => /^blob:/i.test(String(u))) ? (0, import_i18n2.t)("\u8FD9\u4E2A\u4F5C\u54C1\u9875\u7528\u7684\u662F\u5206\u6BB5\u89C6\u9891\u6D41\uFF08blob\uFF09\uFF0C\u6CA1\u6709\u53EF\u76F4\u63A5\u4FDD\u5B58\u7684\u6587\u4EF6\uFF1B\u8BF7\u7528\u5E73\u53F0\u540E\u53F0\u81EA\u5E26\u7684\u4E0B\u8F7D\u529F\u80FD") : (0, import_i18n2.t)("\u4F5C\u54C1\u9875\u91CC\u6CA1\u6709\u627E\u5230\u89C6\u9891\u5730\u5740\uFF08\u53EF\u80FD\u662F\u56FE\u6587\u4F5C\u54C1\u6216\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u64AD\u653E\u5668\uFF09"));
+        throw new CreatorHubError("NO_MEDIA", (page.media || []).some((u) => /^blob:/i.test(String(u))) ? (0, import_i18n4.t)("\u8FD9\u4E2A\u4F5C\u54C1\u9875\u7528\u7684\u662F\u5206\u6BB5\u89C6\u9891\u6D41\uFF08blob\uFF09\uFF0C\u6CA1\u6709\u53EF\u76F4\u63A5\u4FDD\u5B58\u7684\u6587\u4EF6\uFF1B\u8BF7\u7528\u5E73\u53F0\u540E\u53F0\u81EA\u5E26\u7684\u4E0B\u8F7D\u529F\u80FD") : (0, import_i18n4.t)("\u4F5C\u54C1\u9875\u91CC\u6CA1\u6709\u627E\u5230\u89C6\u9891\u5730\u5740\uFF08\u53EF\u80FD\u662F\u56FE\u6587\u4F5C\u54C1\u6216\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u64AD\u653E\u5668\uFF09"));
       }
       if (!this.deps.download) throw new CreatorHubError("NO_DOWNLOADER", "downloader unavailable");
       const destBase = this.downloadBase(def.id, `${safeFileName(work.title)}-${work.id}`);
-      if (!destBase) throw new CreatorHubError("EXISTS", (0, import_i18n2.t)("\u540C\u540D\u6587\u4EF6\u5DF2\u7ECF\u5B58\u5728\uFF0C\u6309\u300C\u8BBE\u7F6E \u2192 \u4E0B\u8F7D\u300D\u8DF3\u8FC7\u4E86"));
-      const r = await this.deps.download({ url: media, destBase, referer: String(page.url || "") });
+      if (!destBase) throw new CreatorHubError("EXISTS", (0, import_i18n4.t)("\u540C\u540D\u6587\u4EF6\u5DF2\u7ECF\u5B58\u5728\uFF0C\u6309\u300C\u8BBE\u7F6E \u2192 \u4E0B\u8F7D\u300D\u8DF3\u8FC7\u4E86"));
+      const profile = browserProfileOf(this.state().accounts[acc]);
+      const r = await this.deps.download({ url: media, destBase, referer: String(page.url || ""), ...profile ? { profile } : {} });
       record.state = "done";
       record.path = r.path;
       record.bytes = r.bytes;
@@ -1829,66 +2725,77 @@ var CreatorHubService = class {
     const a = this.activity();
     a.downloads = [record, ...a.downloads].slice(0, 200);
     this.deps.io.write(F.activity, a);
-    this.audit("download", record.state === "done" ? `${work.title} \u2192 ${record.path}` : `${work.title} \xB7 ${record.error}`, def.id);
+    this.audit("download", record.state === "done" ? `${work.title} \u2192 ${record.path}` : `${work.title} \xB7 ${record.error}`, def.id, acc);
     return record;
   }
   // ── 风控：冷却 / 探测 / 夜间休眠 ─────────────────────
-  gate(platform, trigger) {
+  /** key：账号 id（默认账号 = 平台 id）。风控按账号分开，夜间休眠全局 */
+  gate(key, trigger) {
+    const platform = String(key);
     const now = this.now();
     if (trigger === "auto") {
       const q = this.quiet();
       const at = new Date(now);
       if (inQuietHours(q, at)) {
         const ends = quietEndsAt(q, at);
-        throw new CreatorHubError("QUIET", (0, import_i18n2.t)("\u591C\u95F4\u4F11\u7720\u65F6\u6BB5\uFF08{p0}\u2013{p1}\uFF09\u4E0D\u505A\u81EA\u52A8\u8BFB\u53D6\uFF0C{p2} \u540E\u7EE7\u7EED", { p0: q.start, p1: q.end, p2: fmtClock(ends) }));
+        throw new CreatorHubError("QUIET", (0, import_i18n4.t)("\u591C\u95F4\u4F11\u7720\u65F6\u6BB5\uFF08{p0}\u2013{p1}\uFF09\u4E0D\u505A\u81EA\u52A8\u8BFB\u53D6\uFF0C{p2} \u540E\u7EE7\u7EED", { p0: q.start, p1: q.end, p2: fmtClock(ends) }));
       }
     }
     const r = this.state().risk[platform];
     const g = riskGate(r, now);
     if (g.ok) return { probe: g.probe };
     if (g.reason === "manual") {
-      throw new CreatorHubError("RISK_MANUAL", (0, import_i18n2.t)("{p0} \u4E4B\u524D\u51FA\u73B0\u8FC7\u5E73\u53F0\u9A8C\u8BC1\uFF0C\u5F53\u524D\u65B9\u6848\u8981\u4F60\u786E\u8BA4\u5904\u7406\u597D\u540E\u5728\u300C\u98CE\u63A7\u4E2D\u5FC3\u300D\u70B9\u300C\u6211\u5DF2\u5904\u7406\u597D\uFF0C\u89E3\u9664\u300D\u624D\u7EE7\u7EED\u8BFB\u53D6", { p0: platformLabel(platform) }));
+      throw new CreatorHubError("RISK_MANUAL", (0, import_i18n4.t)("{p0} \u4E4B\u524D\u51FA\u73B0\u8FC7\u5E73\u53F0\u9A8C\u8BC1\uFF0C\u5F53\u524D\u65B9\u6848\u8981\u4F60\u786E\u8BA4\u5904\u7406\u597D\u540E\u5728\u300C\u98CE\u63A7\u4E2D\u5FC3\u300D\u70B9\u300C\u6211\u5DF2\u5904\u7406\u597D\uFF0C\u89E3\u9664\u300D\u624D\u7EE7\u7EED\u8BFB\u53D6", { p0: this.accountLabel(platform) }));
     }
     const mins = Math.max(1, Math.ceil(g.waitMs / 6e4));
-    throw new CreatorHubError("COOLING", (0, import_i18n2.t)("{p0} \u98CE\u63A7\u51B7\u5374\u4E2D\uFF08\u7B2C {p1} \u7EA7\uFF09\uFF0C\u8FD8\u8981 {p2} \u5206\u949F\uFF1B\u5230\u70B9\u540E\u4E0B\u4E00\u6B21\u8BFB\u53D6\u4F1A\u5148\u63A2\u6D4B\u4E00\u6B21", { p0: platformLabel(platform), p1: r?.level || 1, p2: mins }));
+    throw new CreatorHubError("COOLING", (0, import_i18n4.t)("{p0} \u98CE\u63A7\u51B7\u5374\u4E2D\uFF08\u7B2C {p1} \u7EA7\uFF09\uFF0C\u8FD8\u8981 {p2} \u5206\u949F\uFF1B\u5230\u70B9\u540E\u4E0B\u4E00\u6B21\u8BFB\u53D6\u4F1A\u5148\u63A2\u6D4B\u4E00\u6B21", { p0: this.accountLabel(platform), p1: r?.level || 1, p2: mins }));
   }
-  trip(platform, risk) {
+  /** 新建一个账号的风控记录（后加的账号带 accountId） */
+  riskOf(s2, key) {
+    if (s2.risk[key]) return s2.risk[key];
+    const platform = s2.accounts[key]?.platform || platformOfAccountId(key) || key;
+    return { ...emptyRisk(platform), ...key !== platform ? { accountId: key } : {} };
+  }
+  trip(key, risk) {
     const s2 = this.state();
     const scenario = scenarioOf(s2.settings.scenario);
-    const next = tripRisk(s2.risk[platform] || emptyRisk(platform), scenario, risk, this.now());
-    s2.risk[platform] = next;
-    const why = next.needsManual ? (0, import_i18n2.t)("{p0} \u9875\u9762\u51FA\u73B0\u4E86\u9A8C\u8BC1 / \u8BBF\u95EE\u9891\u7E41\u63D0\u793A\uFF0C\u5DF2\u505C\u6B62\u8BE5\u5E73\u53F0\u7684\u5168\u90E8\u8BFB\u53D6\u3002\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u7531\u4F60\u672C\u4EBA\u5904\u7406\uFF08\u5982\u5B8C\u6210\u9A8C\u8BC1\uFF09\uFF0C\u518D\u5230\u300C\u98CE\u63A7\u4E2D\u5FC3\u300D\u70B9\u300C\u6211\u5DF2\u5904\u7406\u597D\uFF0C\u89E3\u9664\u300D\uFF1B\u5DE5\u4F5C\u53F0\u4E0D\u4F1A\u81EA\u52A8\u91CD\u8BD5\u6216\u7ED5\u8FC7\u3002", { p0: platformLabel(platform) }) : (0, import_i18n2.t)("{p0} \u9875\u9762\u51FA\u73B0\u4E86\u9A8C\u8BC1 / \u8BBF\u95EE\u9891\u7E41\u63D0\u793A\uFF0C\u5DF2\u505C\u6B62\u8BE5\u5E73\u53F0\u7684\u5168\u90E8\u8BFB\u53D6\uFF0C\u51B7\u5374 {p1} \u5206\u949F\uFF08\u7B2C {p2} \u7EA7\uFF09\u3002\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u7531\u4F60\u672C\u4EBA\u5904\u7406\uFF1B\u51B7\u5374\u7ED3\u675F\u540E\u5148\u63A2\u6D4B\u4E00\u6B21\uFF0C\u6B63\u5E38\u624D\u6062\u590D\uFF0C\u5DE5\u4F5C\u53F0\u4E0D\u4F1A\u7ED5\u8FC7\u3002", { p0: platformLabel(platform), p1: SCENARIOS[scenario].ladderMin[next.level - 1], p2: next.level });
-    s2.audit.push({ at: this.now(), kind: "risk.stop", platform, detail: `${risk} \xB7 L${next.level}` });
+    const prev = this.riskOf(s2, key);
+    const next = tripRisk(prev, scenario, risk, this.now());
+    s2.risk[key] = next;
+    const who = this.accountLabel(key);
+    const why = next.needsManual ? (0, import_i18n4.t)("{p0} \u9875\u9762\u51FA\u73B0\u4E86\u9A8C\u8BC1 / \u8BBF\u95EE\u9891\u7E41\u63D0\u793A\uFF0C\u5DF2\u505C\u6B62\u8BE5\u5E73\u53F0\u7684\u5168\u90E8\u8BFB\u53D6\u3002\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u7531\u4F60\u672C\u4EBA\u5904\u7406\uFF08\u5982\u5B8C\u6210\u9A8C\u8BC1\uFF09\uFF0C\u518D\u5230\u300C\u98CE\u63A7\u4E2D\u5FC3\u300D\u70B9\u300C\u6211\u5DF2\u5904\u7406\u597D\uFF0C\u89E3\u9664\u300D\uFF1B\u5DE5\u4F5C\u53F0\u4E0D\u4F1A\u81EA\u52A8\u91CD\u8BD5\u6216\u7ED5\u8FC7\u3002", { p0: who }) : (0, import_i18n4.t)("{p0} \u9875\u9762\u51FA\u73B0\u4E86\u9A8C\u8BC1 / \u8BBF\u95EE\u9891\u7E41\u63D0\u793A\uFF0C\u5DF2\u505C\u6B62\u8BE5\u5E73\u53F0\u7684\u5168\u90E8\u8BFB\u53D6\uFF0C\u51B7\u5374 {p1} \u5206\u949F\uFF08\u7B2C {p2} \u7EA7\uFF09\u3002\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u7531\u4F60\u672C\u4EBA\u5904\u7406\uFF1B\u51B7\u5374\u7ED3\u675F\u540E\u5148\u63A2\u6D4B\u4E00\u6B21\uFF0C\u6B63\u5E38\u624D\u6062\u590D\uFF0C\u5DE5\u4F5C\u53F0\u4E0D\u4F1A\u7ED5\u8FC7\u3002", { p0: who, p1: SCENARIOS[scenario].ladderMin[next.level - 1], p2: next.level });
+    s2.audit.push({ at: this.now(), kind: "risk.stop", platform: prev.platform, ...extraAccount(key), detail: `${risk} \xB7 L${next.level}` });
     this.saveState(s2);
-    this.notify("risk", (0, import_i18n2.t)("{p0} \u89E6\u53D1\u5E73\u53F0\u9A8C\u8BC1\uFF0C\u5DF2\u6682\u505C\u8BFB\u53D6", { p0: platformLabel(platform) }), why, `${platform}:${next.level}`);
+    this.notify("risk", (0, import_i18n4.t)("{p0} \u89E6\u53D1\u5E73\u53F0\u9A8C\u8BC1\uFF0C\u5DF2\u6682\u505C\u8BFB\u53D6", { p0: who }), why, `${key}:${next.level}`);
     return why;
   }
-  readOk(platform) {
+  readOk(key) {
     const s2 = this.state();
-    const r = s2.risk[platform];
+    const r = s2.risk[key];
     if (!r || r.level <= 0 || r.needsManual || (r.cooldownUntil || 0) > this.now()) return;
-    s2.risk[platform] = riskProbeOk(r, this.now());
-    s2.audit.push({ at: this.now(), kind: "risk.recover", platform, detail: (0, import_i18n2.t)("\u51B7\u5374\u540E\u63A2\u6D4B\u6B63\u5E38\uFF0C\u5DF2\u6062\u590D") });
+    s2.risk[key] = riskProbeOk(r, this.now());
+    s2.audit.push({ at: this.now(), kind: "risk.recover", platform: r.platform, ...extraAccount(key), detail: (0, import_i18n4.t)("\u51B7\u5374\u540E\u63A2\u6D4B\u6B63\u5E38\uFF0C\u5DF2\u6062\u590D") });
     this.saveState(s2);
   }
   /** 风控中心：现在就探测一次（下一次读取就是探测） */
-  riskProbeNow(platform) {
+  riskProbeNow(platform, accountId) {
     const def = this.def(platform);
+    const key = this.accountKeyFor(def.id, accountId);
     const s2 = this.state();
-    const r = s2.risk[def.id] || emptyRisk(def.id);
-    s2.risk[def.id] = riskManualProbe(r, this.now(), "user");
-    s2.audit.push({ at: this.now(), kind: "risk.probe", platform: def.id, detail: (0, import_i18n2.t)("\u4EBA\u5DE5\u53D1\u8D77\u63A2\u6D4B") });
+    s2.risk[key] = riskManualProbe(this.riskOf(s2, key), this.now(), "user");
+    s2.audit.push({ at: this.now(), kind: "risk.probe", platform: def.id, ...extraAccount(key), detail: (0, import_i18n4.t)("\u4EBA\u5DE5\u53D1\u8D77\u63A2\u6D4B") });
     this.saveState(s2);
-    return s2.risk[def.id];
+    return s2.risk[key];
   }
   /** 风控中心：人工解除（留记录） */
-  riskClear(platform) {
+  riskClear(platform, accountId) {
     const def = this.def(platform);
+    const key = this.accountKeyFor(def.id, accountId);
     const s2 = this.state();
-    s2.risk[def.id] = riskManualClear(s2.risk[def.id] || emptyRisk(def.id), this.now(), "user");
-    s2.audit.push({ at: this.now(), kind: "risk.clear", platform: def.id, detail: (0, import_i18n2.t)("\u4EBA\u5DE5\u89E3\u9664\u98CE\u63A7") });
+    s2.risk[key] = riskManualClear(this.riskOf(s2, key), this.now(), "user");
+    s2.audit.push({ at: this.now(), kind: "risk.clear", platform: def.id, ...extraAccount(key), detail: (0, import_i18n4.t)("\u4EBA\u5DE5\u89E3\u9664\u98CE\u63A7") });
     this.saveState(s2);
-    return s2.risk[def.id];
+    return s2.risk[key];
   }
   // ── 通知 ──────────────────────────────────────────────
   sealChannel(ch) {
@@ -1917,13 +2824,13 @@ var CreatorHubService = class {
     const existing = id ? s2.notifyChannels.find((c) => c.id === id) : void 0;
     const old = existing ? this.openChannel(existing) : void 0;
     const kind = existing?.kind || (kinds.includes(String(input.kind)) ? input.kind : "");
-    if (!kind) throw new CreatorHubError("BAD_CHANNEL", (0, import_i18n2.t)("\u4E0D\u8BA4\u8BC6\u7684\u901A\u77E5\u6E20\u9053"));
-    if (kind === "desktop" && !existing) throw new CreatorHubError("BAD_CHANNEL", (0, import_i18n2.t)("\u684C\u9762\u901A\u77E5\u5DF2\u7ECF\u6709\u4E86"));
+    if (!kind) throw new CreatorHubError("BAD_CHANNEL", (0, import_i18n4.t)("\u4E0D\u8BA4\u8BC6\u7684\u901A\u77E5\u6E20\u9053"));
+    if (kind === "desktop" && !existing) throw new CreatorHubError("BAD_CHANNEL", (0, import_i18n4.t)("\u684C\u9762\u901A\u77E5\u5DF2\u7ECF\u6709\u4E86"));
     const masked = old ? maskChannel(old) : void 0;
     const keep = (field, v) => {
-      const str4 = v === void 0 ? void 0 : String(v).trim();
-      if (str4 === void 0 || masked && str4 === masked[field]) return old?.[field];
-      return str4 || void 0;
+      const str5 = v === void 0 ? void 0 : String(v).trim();
+      if (str5 === void 0 || masked && str5 === masked[field]) return old?.[field];
+      return str5 || void 0;
     };
     const ch = {
       id: existing?.id || stableId("ch", kind, String(this.now())),
@@ -1944,7 +2851,7 @@ var CreatorHubService = class {
   }
   removeChannel(id) {
     const s2 = this.state();
-    if (String(id) === "desktop") throw new CreatorHubError("BAD_CHANNEL", (0, import_i18n2.t)("\u684C\u9762\u901A\u77E5\u4E0D\u80FD\u5220\u9664\uFF0C\u53EF\u4EE5\u5173\u95ED"));
+    if (String(id) === "desktop") throw new CreatorHubError("BAD_CHANNEL", (0, import_i18n4.t)("\u684C\u9762\u901A\u77E5\u4E0D\u80FD\u5220\u9664\uFF0C\u53EF\u4EE5\u5173\u95ED"));
     s2.notifyChannels = s2.notifyChannels.filter((c) => c.id !== String(id));
     this.saveState(s2);
   }
@@ -1952,9 +2859,9 @@ var CreatorHubService = class {
   async testNotify(id) {
     const s2 = this.state();
     const list = s2.notifyChannels.filter((c) => id ? c.id === String(id) : c.enabled).map((c) => ({ ...this.openChannel(c), enabled: true }));
-    if (!list.length) throw new CreatorHubError("NO_CHANNEL", (0, import_i18n2.t)("\u6CA1\u6709\u53EF\u7528\u7684\u901A\u77E5\u6E20\u9053"));
+    if (!list.length) throw new CreatorHubError("NO_CHANNEL", (0, import_i18n4.t)("\u6CA1\u6709\u53EF\u7528\u7684\u901A\u77E5\u6E20\u9053"));
     if (!this.deps.sendNotify) throw new CreatorHubError("NO_SENDER", "sender unavailable");
-    const entry = await this.deps.sendNotify(list, { event: "test", title: (0, import_i18n2.t)("TotalClaw \u6D4B\u8BD5\u901A\u77E5"), body: (0, import_i18n2.t)("\u591A\u5E73\u53F0\u5185\u5BB9\u8FD0\u8425\u5DE5\u4F5C\u53F0\u7684\u901A\u77E5\u6E20\u9053\u5DF2\u8FDE\u901A") });
+    const entry = await this.deps.sendNotify(list, { event: "test", title: (0, import_i18n4.t)("TotalClaw \u6D4B\u8BD5\u901A\u77E5"), body: (0, import_i18n4.t)("\u591A\u5E73\u53F0\u5185\u5BB9\u8FD0\u8425\u5DE5\u4F5C\u53F0\u7684\u901A\u77E5\u6E20\u9053\u5DF2\u8FDE\u901A") });
     this.pushNotifyLog(entry);
     return entry;
   }
@@ -2041,6 +2948,7 @@ var CreatorHubService = class {
       ...base,
       ...input.type && !existing ? { type: input.type } : {},
       ...input.platform !== void 0 ? isCreatorPlatformId(input.platform) ? { platform: input.platform } : {} : {},
+      ...input.accountId !== void 0 && platformOfAccountId(input.accountId) && !isDefaultAccountId(input.accountId) ? { accountId: String(input.accountId) } : {},
       ...input.title !== void 0 ? { title: tidyText(String(input.title)).slice(0, 120) } : {},
       ...input.trigger ? { trigger: ["manual", "schedule", "patrol", "batch"].includes(input.trigger) ? input.trigger : "manual" } : {},
       ...input.ref !== void 0 ? { ref: String(input.ref).slice(0, 120) } : {},
@@ -2050,6 +2958,7 @@ var CreatorHubService = class {
     if (input.stage !== void 0) next.stage = tidyText(String(input.stage)).slice(0, 120);
     if (input.progress !== void 0) next.progress = Math.max(0, Math.min(1, Number(input.progress) || 0));
     if (input.note !== void 0) next.note = tidyText(String(input.note)).slice(0, 300);
+    if (input.diag !== void 0) next.diag = tidyText(String(input.diag)).slice(0, 400);
     if (state === "running" && !next.startedAt) next.startedAt = now;
     if (state === "waiting" || state === "skipped") {
       next.waitReason = tidyText(String(input.waitReason || next.waitReason || "")).slice(0, 200);
@@ -2063,7 +2972,7 @@ var CreatorHubService = class {
     t.items = existing ? t.items.map((x) => x.id === next.id ? next : x) : [...t.items, next];
     this.saveTasks(t);
     if (state === "failed" && existing?.state !== "failed" && next.trigger !== "manual") {
-      this.notify("task_failed", (0, import_i18n2.t)("\u540E\u53F0\u4EFB\u52A1\u5931\u8D25\uFF1A{p0}", { p0: next.title }), next.error || "", next.id);
+      this.notify("task_failed", (0, import_i18n4.t)("\u540E\u53F0\u4EFB\u52A1\u5931\u8D25\uFF1A{p0}", { p0: next.title }), next.error || "", next.id);
     }
     return next;
   }
@@ -2089,18 +2998,18 @@ var CreatorHubService = class {
       }
     }
     this.saveTasks(t);
-    if (n) this.audit("task.cancel", (0, import_i18n2.t)("\u6279\u91CF\u505C\u6B62 {p0} \u6761\u4EFB\u52A1", { p0: n }));
+    if (n) this.audit("task.cancel", (0, import_i18n4.t)("\u6279\u91CF\u505C\u6B62 {p0} \u6761\u4EFB\u52A1", { p0: n }));
     return n;
   }
   /** 结果不确定的任务由人核对：done = 确认完成，failed = 没完成 */
   resolveTask(id, outcome, note) {
     const t = this.tasks();
     const it = t.items.find((x) => x.id === String(id));
-    if (!it) throw new CreatorHubError("NOT_FOUND", (0, import_i18n2.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u4EFB\u52A1"));
+    if (!it) throw new CreatorHubError("NOT_FOUND", (0, import_i18n4.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u4EFB\u52A1"));
     it.state = outcome === "done" ? "done" : "failed";
     it.finishedAt = this.now();
     if (note !== void 0) it.note = tidyText(String(note)).slice(0, 300);
-    if (it.state === "failed" && !it.error) it.error = (0, import_i18n2.t)("\u4EBA\u5DE5\u6838\u5BF9\uFF1A\u672A\u5B8C\u6210");
+    if (it.state === "failed" && !it.error) it.error = (0, import_i18n4.t)("\u4EBA\u5DE5\u6838\u5BF9\uFF1A\u672A\u5B8C\u6210");
     this.saveTasks(t);
     this.audit("task.resolve", `${it.title} \xB7 ${it.state}`, it.platform);
     return it;
@@ -2125,7 +3034,7 @@ var CreatorHubService = class {
     let skipped = 0;
     let failed = 0;
     const now = this.now();
-    const restartReason = (0, import_i18n2.t)("\u5E94\u7528\u91CD\u542F\u65F6\u8FD9\u6B21\u6CA1\u8DD1\u5B8C\uFF1A\u4E0D\u4F1A\u81EA\u52A8\u8865\u8DD1\uFF0C\u5230\u70B9\u4F1A\u7531\u540E\u53F0\u8BA1\u5212\u91CD\u65B0\u53D1\u8D77");
+    const restartReason = (0, import_i18n4.t)("\u5E94\u7528\u91CD\u542F\u65F6\u8FD9\u6B21\u6CA1\u8DD1\u5B8C\uFF1A\u4E0D\u4F1A\u81EA\u52A8\u8865\u8DD1\uFF0C\u5230\u70B9\u4F1A\u7531\u540E\u53F0\u8BA1\u5212\u91CD\u65B0\u53D1\u8D77");
     for (const it of t.items) {
       if (it.state === "waiting" || it.state === "queued") {
         it.state = "skipped";
@@ -2146,7 +3055,7 @@ var CreatorHubService = class {
         skipped += 1;
       } else {
         it.state = "failed";
-        it.error = (0, import_i18n2.t)("\u5E94\u7528\u5173\u95ED\u65F6\u4EFB\u52A1\u8FD8\u6CA1\u8DD1\u5B8C\uFF0C\u5DF2\u4E2D\u65AD");
+        it.error = (0, import_i18n4.t)("\u5E94\u7528\u5173\u95ED\u65F6\u4EFB\u52A1\u8FD8\u6CA1\u8DD1\u5B8C\uFF0C\u5DF2\u4E2D\u65AD");
         it.finishedAt = now;
         failed += 1;
       }
@@ -2155,30 +3064,38 @@ var CreatorHubService = class {
     return { skipped, failed };
   }
   // ── 账号矩阵：备注 / 标签 / 置顶 / 人设组 / 退役 ─────
+  /** 备注 / 标签 / 置顶 / 人设组都按账号（传平台 id = 这个平台的默认账号） */
+  metaKey(raw, s2 = this.state()) {
+    const id = String(raw ?? "");
+    if (isCreatorPlatformId(id)) return id;
+    if (s2.accounts[id]) return id;
+    throw new CreatorHubError("NO_ACCOUNT", (0, import_i18n4.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u8D26\u53F7\uFF08\u53EF\u80FD\u5DF2\u7ECF\u5220\u9664\uFF09"));
+  }
   setAccountMeta(platform, patch) {
-    const def = this.def(platform);
     const s2 = this.state();
-    const cur = { ...s2.meta[def.id] || {} };
+    const key = this.metaKey(platform, s2);
+    const cur = { ...s2.meta[key] || {} };
     if (patch.alias !== void 0) cur.alias = tidyText(String(patch.alias)).slice(0, 40) || void 0;
+    if (patch.remark !== void 0) cur.remark = tidyText(String(patch.remark)).slice(0, 200) || void 0;
     if (patch.tags !== void 0) cur.tags = normalizeTags(patch.tags);
     if (patch.pinned !== void 0) cur.pinned = !!patch.pinned;
     if (patch.groupId !== void 0) {
       const gid = String(patch.groupId || "");
-      if (gid && !s2.groups.some((g) => g.id === gid)) throw new CreatorHubError("NOT_FOUND", (0, import_i18n2.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u4EBA\u8BBE\u7EC4"));
+      if (gid && !s2.groups.some((g) => g.id === gid)) throw new CreatorHubError("NOT_FOUND", (0, import_i18n4.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u4EBA\u8BBE\u7EC4"));
       cur.groupId = gid || void 0;
     }
-    s2.meta[def.id] = cur;
+    s2.meta[key] = cur;
     this.saveState(s2);
     return cur;
   }
-  /** 批量：划组 / 加标签 / 去标签 / 置顶 */
+  /** 批量：划组 / 加标签 / 去标签 / 置顶（ids 是账号 id；默认账号的 id 就是平台 id） */
   batchAccountMeta(platforms, op) {
-    const ids3 = (Array.isArray(platforms) ? platforms : []).filter(isCreatorPlatformId);
-    if (!ids3.length) throw new CreatorHubError("NO_SELECTION", (0, import_i18n2.t)("\u5148\u52FE\u9009\u8D26\u53F7"));
     const s2 = this.state();
+    const ids3 = [...new Set((Array.isArray(platforms) ? platforms : []).map(String))].filter((id) => isCreatorPlatformId(id) || !!s2.accounts[id]);
+    if (!ids3.length) throw new CreatorHubError("NO_SELECTION", (0, import_i18n4.t)("\u5148\u52FE\u9009\u8D26\u53F7"));
     const add = op.addTags !== void 0 ? normalizeTags(op.addTags) : [];
     const remove = new Set(op.removeTags !== void 0 ? normalizeTags(op.removeTags) : []);
-    if (op.groupId !== void 0 && op.groupId && !s2.groups.some((g) => g.id === String(op.groupId))) throw new CreatorHubError("NOT_FOUND", (0, import_i18n2.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u4EBA\u8BBE\u7EC4"));
+    if (op.groupId !== void 0 && op.groupId && !s2.groups.some((g) => g.id === String(op.groupId))) throw new CreatorHubError("NOT_FOUND", (0, import_i18n4.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u4EBA\u8BBE\u7EC4"));
     for (const id of ids3) {
       const cur = { ...s2.meta[id] || {} };
       if (op.groupId !== void 0) cur.groupId = String(op.groupId || "") || void 0;
@@ -2193,11 +3110,11 @@ var CreatorHubService = class {
   saveGroup(input) {
     const s2 = this.state();
     const name = tidyText(String(input.name || "")).slice(0, 30);
-    if (!name) throw new CreatorHubError("EMPTY", (0, import_i18n2.t)("\u8BF7\u586B\u5199\u7EC4\u540D"));
+    if (!name) throw new CreatorHubError("EMPTY", (0, import_i18n4.t)("\u8BF7\u586B\u5199\u7EC4\u540D"));
     const color2 = /^#[0-9a-f]{6}$/i.test(String(input.color || "")) ? String(input.color) : "#6366f1";
     const existing = input.id ? s2.groups.find((g2) => g2.id === String(input.id)) : void 0;
-    if (!existing && s2.groups.length >= MAX_GROUPS) throw new CreatorHubError("TOO_MANY", (0, import_i18n2.t)("\u6700\u591A {p0} \u4E2A\u4EBA\u8BBE\u7EC4", { p0: MAX_GROUPS }));
-    if (s2.groups.some((g2) => g2.name === name && g2.id !== existing?.id)) throw new CreatorHubError("DUPLICATE", (0, import_i18n2.t)("\u5DF2\u7ECF\u6709\u540C\u540D\u7684\u7EC4\u4E86"));
+    if (!existing && s2.groups.length >= MAX_GROUPS) throw new CreatorHubError("TOO_MANY", (0, import_i18n4.t)("\u6700\u591A {p0} \u4E2A\u4EBA\u8BBE\u7EC4", { p0: MAX_GROUPS }));
+    if (s2.groups.some((g2) => g2.name === name && g2.id !== existing?.id)) throw new CreatorHubError("DUPLICATE", (0, import_i18n4.t)("\u5DF2\u7ECF\u6709\u540C\u540D\u7684\u7EC4\u4E86"));
     const g = { id: existing?.id || stableId("group", name, String(this.now())), name, color: color2, purpose: tidyText(String(input.purpose || "")).slice(0, 120) || void 0, createdAt: existing?.createdAt || this.now() };
     s2.groups = existing ? s2.groups.map((x) => x.id === g.id ? g : x) : [...s2.groups, g];
     this.saveState(s2);
@@ -2209,81 +3126,147 @@ var CreatorHubService = class {
     for (const m of Object.values(s2.meta)) if (m.groupId === String(id)) delete m.groupId;
     this.saveState(s2);
   }
-  /** 退役：删掉账号登录记录与资料（作品 / 评论 / 发布等历史保留） */
+  /** 退役：删掉账号登录记录与资料（作品 / 评论 / 发布等历史保留）。旧 action，等同 removeAccount */
   retireAccount(platform) {
+    this.removeAccount(platform);
+  }
+  /**
+   * 添加同一平台的另一个账号（A10）：给它一个新的独立浏览器档案，登录由你本人在那个档案的页面里完成。
+   * profiles = 宿主内置浏览器支持独立档案（渲染层按 backendStatus 判断后传来）；不支持就不加 ——
+   * 绝不让两个「账号」共用同一个登录会话。外部 Chrome 的平台（YouTube）只支持一个账号。
+   */
+  addAccount(platform, opts = {}) {
     const def = this.def(platform);
+    if (opts.profiles !== true) {
+      throw new CreatorHubError("PROFILES_UNSUPPORTED", (0, import_i18n4.t)("\u5F53\u524D App \u7684\u5185\u7F6E\u6D4F\u89C8\u5668\u8FD8\u4E0D\u652F\u6301\u72EC\u7ACB\u6D4F\u89C8\u5668\u6863\u6848\uFF0C\u540C\u4E00\u5E73\u53F0\u53EA\u80FD\u767B\u5F55\u4E00\u4E2A\u8D26\u53F7\uFF1B\u5347\u7EA7\u5230 App {p0} \u53CA\u4EE5\u4E0A\u540E\u518D\u6DFB\u52A0", { p0: MULTI_ACCOUNT_MIN_APP }));
+    }
+    if (def.browser === "external") {
+      throw new CreatorHubError("UNSUPPORTED", (0, import_i18n4.t)("{p0} \u5728\u5916\u90E8 Chrome \u91CC\u767B\u5F55\uFF0C\u6682\u65F6\u53EA\u652F\u6301\u4E00\u4E2A\u8D26\u53F7", { p0: platformLabel(def.id) }));
+    }
     const s2 = this.state();
-    delete s2.accounts[def.id];
-    delete s2.profiles[def.id];
-    s2.audit.push({ at: this.now(), kind: "account.retire", platform: def.id, detail: (0, import_i18n2.t)("\u5220\u9664\u8D26\u53F7\u8BB0\u5F55\uFF08\u5386\u53F2\u6570\u636E\u4FDD\u7559\uFF09") });
+    const list = accountsOf(s2.accounts, def.id, true);
+    if (list.length >= MAX_ACCOUNTS_PER_PLATFORM) throw new CreatorHubError("TOO_MANY", (0, import_i18n4.t)("\u4E00\u4E2A\u5E73\u53F0\u6700\u591A {p0} \u4E2A\u8D26\u53F7", { p0: MAX_ACCOUNTS_PER_PLATFORM }));
+    const usedProfiles = new Set(Object.values(s2.accounts).map((a) => a.browserProfile).filter(Boolean));
+    let ids3 = newAccountIds(def.id, randomShort());
+    for (let i = 0; i < 20 && (s2.accounts[ids3.id] || usedProfiles.has(ids3.browserProfile)); i += 1) ids3 = newAccountIds(def.id, randomShort());
+    if (s2.accounts[ids3.id]) throw new CreatorHubError("BUSY", (0, import_i18n4.t)("\u6CA1\u80FD\u751F\u6210\u65B0\u8D26\u53F7\uFF0C\u8BF7\u518D\u8BD5\u4E00\u6B21"));
+    const now = this.now();
+    const createdAt = Math.max(now, ...list.map((a) => (a.createdAt || 0) + 1));
+    const acc = {
+      id: ids3.id,
+      platform: def.id,
+      browserProfile: ids3.browserProfile,
+      createdAt,
+      status: "unknown",
+      note: (0, import_i18n4.t)("\u65B0\u8D26\u53F7\uFF1A\u70B9\u300C\u6253\u5F00\u767B\u5F55\u9875\u300D\uFF0C\u5728\u5B83\u81EA\u5DF1\u7684\u6D4F\u89C8\u5668\u9875\u9762\u91CC\u767B\u5F55")
+    };
+    s2.accounts[acc.id] = acc;
+    const alias = tidyText(String(opts.alias || "")).slice(0, 40);
+    if (alias) s2.meta[acc.id] = { ...s2.meta[acc.id] || {}, alias };
+    s2.audit.push({ at: now, kind: "account.add", platform: def.id, accountId: acc.id, detail: (0, import_i18n4.t)("\u6DFB\u52A0\u8D26\u53F7\uFF08\u72EC\u7ACB\u6D4F\u89C8\u5668\u6863\u6848 {p0}\uFF09", { p0: ids3.browserProfile }) });
     this.saveState(s2);
+    return acc;
+  }
+  /**
+   * 删除账号（A19）：登录记录、资料、备注、风控与频率记录删掉；作品 / 评论 / 发布等历史保留。
+   * 返回它的浏览器档案名（后加的账号才有）：渲染层接着清掉这个档案 = 这个账号在本机退出登录。
+   * 默认账号用的是默认分区（和其它平台共用），这里不清，说明里写清楚。
+   */
+  removeAccount(raw) {
+    const s2 = this.state();
+    const id = String(raw ?? "");
+    const platform = s2.accounts[id]?.platform || platformOfAccountId(id);
+    if (!platform || !isCreatorPlatformId(id) && !s2.accounts[id]) throw new CreatorHubError("NO_ACCOUNT", (0, import_i18n4.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u8D26\u53F7\uFF08\u53EF\u80FD\u5DF2\u7ECF\u5220\u9664\uFF09"));
+    const profile = browserProfileOf(s2.accounts[id]);
+    delete s2.accounts[id];
+    delete s2.profiles[id];
+    if (!isDefaultAccountId(id)) {
+      delete s2.meta[id];
+      delete s2.risk[id];
+      for (const k of Object.keys(s2.guards)) if (k.endsWith(`:${id}`)) delete s2.guards[k];
+      if (profile) delete s2.monitorLogs[profile];
+    }
+    s2.audit.push({ at: this.now(), kind: isDefaultAccountId(id) ? "account.retire" : "account.remove", platform, ...extraAccount(id), detail: (0, import_i18n4.t)("\u5220\u9664\u8D26\u53F7\u8BB0\u5F55\uFF08\u5386\u53F2\u6570\u636E\u4FDD\u7559\uFF09") });
+    this.saveState(s2);
+    return { id, platform, ...profile ? { browserProfile: profile } : {} };
   }
   // ── 小红书 / 海外小红书：主站登录单独检测 ──────────────
-  checkMainLogin(platform, page) {
+  checkMainLogin(platform, page, accountId) {
     const def = this.def(platform);
-    if (!def.urls.main) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n2.t)("{p0} \u6CA1\u6709\u5355\u72EC\u7684\u4E3B\u7AD9\u767B\u5F55", { p0: platformLabel(def.id) }));
+    if (!def.urls.main) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n4.t)("{p0} \u6CA1\u6709\u5355\u72EC\u7684\u4E3B\u7AD9\u767B\u5F55", { p0: platformLabel(def.id) }));
+    const key = this.accountKeyFor(def.id, accountId);
     const risk = detectRisk(page);
-    if (risk) this.trip(def.id, risk);
+    if (risk) this.trip(key, risk);
     const foreign = !urlBelongsToPlatform(def, page.url);
     const verdict = risk || foreign ? { status: "unknown", reason: "risk" } : detectLogin(page);
     const s2 = this.state();
-    const prev = s2.accounts[def.id] || { platform: def.id, status: "unknown" };
-    s2.accounts[def.id] = {
+    const prev = s2.accounts[key] || { platform: def.id, status: "unknown" };
+    s2.accounts[key] = {
       ...prev,
+      id: key,
       mainStatus: verdict.status,
       mainCheckedAt: this.now(),
-      mainNote: verdict.status === "logged_in" ? (0, import_i18n2.t)("\u4E3B\u7AD9\u5DF2\u767B\u5F55\uFF08\u53EF\u4EE5\u770B\u7B14\u8BB0\u4E0E\u8BC4\u8BBA\u901A\u77E5\uFF09") : verdict.status === "logged_out" ? (0, import_i18n2.t)("\u4E3B\u7AD9\u672A\u767B\u5F55\uFF1A\u8BC4\u8BBA\u901A\u77E5\u9875\u8981\u767B\u5F55\u4E3B\u7AD9\u624D\u770B\u5F97\u5230") : (0, import_i18n2.t)("\u65E0\u6CD5\u4ECE\u4E3B\u7AD9\u9875\u9762\u5224\u65AD\u662F\u5426\u5DF2\u767B\u5F55")
+      mainNote: verdict.status === "logged_in" ? (0, import_i18n4.t)("\u4E3B\u7AD9\u5DF2\u767B\u5F55\uFF08\u53EF\u4EE5\u770B\u7B14\u8BB0\u4E0E\u8BC4\u8BBA\u901A\u77E5\uFF09") : verdict.status === "logged_out" ? (0, import_i18n4.t)("\u4E3B\u7AD9\u672A\u767B\u5F55\uFF1A\u8BC4\u8BBA\u901A\u77E5\u9875\u8981\u767B\u5F55\u4E3B\u7AD9\u624D\u770B\u5F97\u5230") : (0, import_i18n4.t)("\u65E0\u6CD5\u4ECE\u4E3B\u7AD9\u9875\u9762\u5224\u65AD\u662F\u5426\u5DF2\u767B\u5F55")
     };
-    s2.audit.push({ at: this.now(), kind: "login.main", platform: def.id, detail: verdict.status });
+    s2.audit.push({ at: this.now(), kind: "login.main", platform: def.id, ...extraAccount(key), detail: verdict.status });
     this.saveState(s2);
-    if (!risk && !foreign) this.readOk(def.id);
-    return s2.accounts[def.id];
+    if (!risk && !foreign) this.readOk(key);
+    return s2.accounts[key];
   }
   // ── 账号资料与粉丝数（A09 / J03 / J04） ────────────────
-  beginProfileRead(platform, trigger) {
+  beginProfileRead(platform, trigger, accountId) {
     const def = this.def(platform);
+    const acc = this.accountKeyFor(def.id, accountId);
     const s2 = this.state();
-    if (s2.accounts[def.id]?.status !== "logged_in") {
-      throw new CreatorHubError("NOT_LOGGED_IN", (0, import_i18n2.t)("{p0} \u8FD8\u6CA1\u6709\u786E\u8BA4\u767B\u5F55\uFF1A\u8BF7\u5148\u5728\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u767B\u5F55\u4F60\u81EA\u5DF1\u7684\u8D26\u53F7\u5E76\u68C0\u6D4B\u767B\u5F55\u6001", { p0: platformLabel(def.id) }));
+    if (s2.accounts[acc]?.status !== "logged_in") {
+      throw new CreatorHubError("NOT_LOGGED_IN", (0, import_i18n4.t)("{p0} \u8FD8\u6CA1\u6709\u786E\u8BA4\u767B\u5F55\uFF1A\u8BF7\u5148\u5728\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u767B\u5F55\u4F60\u81EA\u5DF1\u7684\u8D26\u53F7\u5E76\u68C0\u6D4B\u767B\u5F55\u6001", { p0: this.accountLabel(acc) }));
     }
-    const url = def.worksOnProfile ? s2.accounts[def.id]?.profileUrl || "" : def.urls.profile || def.urls.login;
-    if (!url) throw new CreatorHubError("NO_PROFILE", (0, import_i18n2.t)("{p0} \u7684\u8D44\u6599\u5728\u4F60\u672C\u4EBA\u4E3B\u9875\u4E0A\uFF1A\u8BF7\u5148\u5728\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u586B\u5199\u4F60\u81EA\u5DF1\u7684\u4E3B\u9875\u94FE\u63A5", { p0: platformLabel(def.id) }));
-    this.gate(def.id, trigger === "auto" ? "auto" : "manual");
+    const url = def.worksOnProfile ? s2.accounts[acc]?.profileUrl || "" : def.urls.profile || def.urls.login;
+    if (!url) throw new CreatorHubError("NO_PROFILE", (0, import_i18n4.t)("{p0} \u7684\u8D44\u6599\u5728\u4F60\u672C\u4EBA\u4E3B\u9875\u4E0A\uFF1A\u8BF7\u5148\u5728\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u586B\u5199\u4F60\u81EA\u5DF1\u7684\u4E3B\u9875\u94FE\u63A5", { p0: this.accountLabel(acc) }));
+    this.gate(acc, trigger === "auto" ? "auto" : "manual");
     const gap = SCENARIOS[scenarioOf(s2.settings.scenario)].readGapSec;
-    const key = `profile:${def.id}`;
+    const key = `profile:${acc}`;
     const wait = Math.ceil(((s2.guards[key] || 0) + gap * 1e3 - this.now()) / 1e3);
-    if (wait > 0) throw new CreatorHubError("TOO_SOON", (0, import_i18n2.t)("\u4E3A\u907F\u514D\u9891\u7E41\u8BBF\u95EE\u5E73\u53F0\uFF0C\u540C\u4E00\u9875\u9762 {p0} \u79D2\u5185\u53EA\u8BFB\u4E00\u6B21\uFF0C\u8BF7 {p1} \u79D2\u540E\u518D\u8BD5", { p0: gap, p1: wait }));
+    if (wait > 0) throw new CreatorHubError("TOO_SOON", (0, import_i18n4.t)("\u4E3A\u907F\u514D\u9891\u7E41\u8BBF\u95EE\u5E73\u53F0\uFF0C\u540C\u4E00\u9875\u9762 {p0} \u79D2\u5185\u53EA\u8BFB\u4E00\u6B21\uFF0C\u8BF7 {p1} \u79D2\u540E\u518D\u8BD5", { p0: gap, p1: wait }));
     s2.guards[key] = this.now();
     this.saveState(s2);
-    return { url, browser: def.browser };
+    return { url, browser: def.browser, accountId: acc };
   }
-  async ingestProfile(platform, page) {
+  async ingestProfile(platform, page, accountId) {
     const def = this.def(platform);
-    this.assertNoRisk(def, page);
-    const profileUrl = this.state().accounts[def.id]?.profileUrl || "";
+    const acc = this.accountKeyFor(def.id, accountId);
+    this.assertNoRisk(def, page, acc);
+    const profileUrl = this.state().accounts[acc]?.profileUrl || "";
+    assertNotLoginPage(def, page);
     const own = def.worksOnProfile ? urlHasPrefix(page.url, profileUrl) : urlHasPrefix(page.url, def.consolePrefix) || urlHasPrefix(page.url, def.urls.profile || "");
-    if (!own) throw new CreatorHubError("NOT_OWN_PAGE", (0, import_i18n2.t)("\u8FD9\u4E0D\u662F\u4F60\u672C\u8D26\u53F7\u7684\u9875\u9762\uFF08{p0}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: String(page.url || "").slice(0, 80) }));
-    if (compactText(page.text).length < 20) throw new CreatorHubError("EMPTY_PAGE", (0, import_i18n2.t)("\u9875\u9762\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u5185\u5BB9\uFF0C\u8BF7\u7B49\u9875\u9762\u663E\u793A\u51FA\u6765\u540E\u518D\u8BFB"));
-    const json = await this.llmJson("profile", profilePrompt(platformLabel(def.id), page));
+    if (!own) throw new CreatorHubError("NOT_OWN_PAGE", (0, import_i18n4.t)("\u8FD9\u4E0D\u662F\u4F60\u672C\u8D26\u53F7\u7684\u9875\u9762\uFF08{p0}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: String(page.url || "").slice(0, 80) }));
+    if (compactText(page.text).length < 20 && !hasApiData(page)) throw new CreatorHubError("EMPTY_PAGE", (0, import_i18n4.t)("\u9875\u9762\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u5185\u5BB9\uFF0C\u8BF7\u7B49\u9875\u9762\u663E\u793A\u51FA\u6765\u540E\u518D\u8BFB"));
     const now = this.now();
-    const profile = verifyProfile(def.id, json, page, now);
+    const profile = { ...await extractProfile(this, def, page, now), ...extraAccount(acc) };
     const s2 = this.state();
-    s2.profiles[def.id] = profile;
+    s2.profiles[acc] = profile;
     const date = localDate(now);
-    s2.followerSnapshots = [...s2.followerSnapshots.filter((x) => !(x.platform === def.id && x.date === date)), { platform: def.id, date, followers: profile.metrics.followers ?? null }].sort((a, b2) => a.date.localeCompare(b2.date)).slice(-MAX_SNAPSHOT_DAYS * 11);
-    s2.audit.push({ at: now, kind: "profile.read", platform: def.id, detail: PROFILE_METRIC_KEYS.map((k) => `${k}=${profile.raw[k] ?? "-"}`).join(" ") });
+    s2.followerSnapshots = [...s2.followerSnapshots.filter((x) => !(accountKey(x) === acc && x.date === date)), { platform: def.id, ...extraAccount(acc), date, followers: profile.metrics.followers ?? null }].sort((a, b2) => a.date.localeCompare(b2.date)).slice(-MAX_SNAPSHOT_DAYS * this.snapshotSlots());
+    s2.audit.push({ at: now, kind: "profile.read", platform: def.id, ...extraAccount(acc), detail: PROFILE_METRIC_KEYS.map((k) => `${k}=${profile.raw[k] ?? "-"}`).join(" ") });
     this.saveState(s2);
-    this.readOk(def.id);
+    this.readOk(acc);
     return profile;
   }
-  /** 登录态巡检：该查的平台（之前确认过登录、超过巡检间隔没查过的），一次一个由渲染层跑 */
+  /** 每日快照保留条数：每个账号 180 天（至少按 11 个平台算） */
+  snapshotSlots() {
+    return Math.max(11, Object.keys(this.state().accounts).length);
+  }
+  /**
+   * 登录态巡检：该查的账号（之前确认过登录、超过巡检间隔没查过的），一次一个由渲染层跑。
+   * 返回账号 id（默认账号的 id 就是平台 id）。
+   */
   patrolDue() {
     const st = this.settings();
     const hours = Number(st.patrolHours) || 0;
     if (!hours) return [];
     const now = this.now();
     const s2 = this.state();
-    return this.platforms().filter((p) => s2.accounts[p.id]?.status === "logged_in" && now - (s2.accounts[p.id]?.checkedAt || 0) >= hours * 36e5).sort((a, b2) => (s2.accounts[a.id]?.checkedAt || 0) - (s2.accounts[b2.id]?.checkedAt || 0)).map((p) => p.id);
+    return accountList(s2.accounts, this.platforms().map((p) => p.id)).filter((a) => a.status === "logged_in" && now - (a.checkedAt || 0) >= hours * 36e5).sort((a, b2) => (a.checkedAt || 0) - (b2.checkedAt || 0)).map((a) => a.id);
   }
   // ── 配置导出 / 导入（Z05）：不含登录状态、不含密钥 ─────
   exportConfig() {
@@ -2302,7 +3285,7 @@ var CreatorHubService = class {
   }
   importConfig(raw) {
     const cfg = raw && typeof raw === "object" ? raw : {};
-    if (cfg.kind !== "totalclaw-creator-hub-config") throw new CreatorHubError("BAD_CONFIG", (0, import_i18n2.t)("\u8FD9\u4E0D\u662F\u591A\u5E73\u53F0\u5185\u5BB9\u8FD0\u8425\u5DE5\u4F5C\u53F0\u5BFC\u51FA\u7684\u914D\u7F6E\u6587\u4EF6"));
+    if (cfg.kind !== "totalclaw-creator-hub-config") throw new CreatorHubError("BAD_CONFIG", (0, import_i18n4.t)("\u8FD9\u4E0D\u662F\u591A\u5E73\u53F0\u5185\u5BB9\u8FD0\u8425\u5DE5\u4F5C\u53F0\u5BFC\u51FA\u7684\u914D\u7F6E\u6587\u4EF6"));
     let settings = false;
     if (cfg.settings && typeof cfg.settings === "object") {
       const { downloadDir: _ignore, ...rest } = cfg.settings;
@@ -2321,7 +3304,7 @@ var CreatorHubService = class {
       }
     }
     for (const [pid, m] of Object.entries(cfg.accountMeta && typeof cfg.accountMeta === "object" ? cfg.accountMeta : {})) {
-      if (!isCreatorPlatformId(pid)) continue;
+      if (!isCreatorPlatformId(pid) && !this.state().accounts[pid]) continue;
       const meta = m || {};
       try {
         this.setAccountMeta(pid, { alias: meta.alias, tags: meta.tags, pinned: meta.pinned, groupId: meta.groupId ? idMap.get(meta.groupId) || "" : "" });
@@ -2330,7 +3313,7 @@ var CreatorHubService = class {
     }
     for (const [pid, url] of Object.entries(cfg.profileUrls && typeof cfg.profileUrls === "object" ? cfg.profileUrls : {})) {
       try {
-        this.setProfile(pid, url);
+        this.setProfile(platformOfAccountId(pid) || pid, url, pid);
       } catch {
       }
     }
@@ -2362,6 +3345,14 @@ function normalizeTags(raw) {
   const list = Array.isArray(raw) ? raw : String(raw || "").split(/[,，、\s]+/);
   return [...new Set(list.map((x) => tidyText(String(x || "")).slice(0, 16)).filter(Boolean))].slice(0, MAX_TAGS);
 }
+function extraAccount(key) {
+  return key && !isDefaultAccountId(key) && platformOfAccountId(key) ? { accountId: key } : {};
+}
+function randomShort() {
+  let out = "";
+  while (out.length < 6) out += Math.random().toString(36).slice(2);
+  return out.replace(/[^a-z0-9]/g, "").slice(0, 6).padEnd(6, "0");
+}
 function fmtClock(ts5) {
   const d = new Date(ts5);
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -2369,15 +3360,15 @@ function fmtClock(ts5) {
 function channelError(code) {
   switch (code) {
     case "not_https":
-      return (0, import_i18n2.t)("\u5730\u5740\u5FC5\u987B\u662F https");
+      return (0, import_i18n4.t)("\u5730\u5740\u5FC5\u987B\u662F https");
     case "not_official":
-      return (0, import_i18n2.t)("\u5730\u5740\u4E0D\u662F\u8FD9\u5BB6\u673A\u5668\u4EBA\u7684\u5B98\u65B9\u57DF\u540D\uFF0C\u8BF7\u7C98\u8D34\u673A\u5668\u4EBA\u8BBE\u7F6E\u91CC\u7ED9\u7684 Webhook \u5730\u5740");
+      return (0, import_i18n4.t)("\u5730\u5740\u4E0D\u662F\u8FD9\u5BB6\u673A\u5668\u4EBA\u7684\u5B98\u65B9\u57DF\u540D\uFF0C\u8BF7\u7C98\u8D34\u673A\u5668\u4EBA\u8BBE\u7F6E\u91CC\u7ED9\u7684 Webhook \u5730\u5740");
     case "bad_token":
-      return (0, import_i18n2.t)("Telegram \u673A\u5668\u4EBA token \u683C\u5F0F\u4E0D\u5BF9");
+      return (0, import_i18n4.t)("Telegram \u673A\u5668\u4EBA token \u683C\u5F0F\u4E0D\u5BF9");
     case "bad_chat":
-      return (0, import_i18n2.t)("Telegram chat id \u683C\u5F0F\u4E0D\u5BF9");
+      return (0, import_i18n4.t)("Telegram chat id \u683C\u5F0F\u4E0D\u5BF9");
     default:
-      return (0, import_i18n2.t)("\u5730\u5740\u683C\u5F0F\u4E0D\u5BF9");
+      return (0, import_i18n4.t)("\u5730\u5740\u683C\u5F0F\u4E0D\u5BF9");
   }
 }
 
@@ -2386,7 +3377,7 @@ var import_node_fs = require("node:fs");
 var import_node_path2 = require("node:path");
 var import_node_stream = require("node:stream");
 var import_promises = require("node:stream/promises");
-var import_i18n3 = require("npm:@totalclaw/i18n");
+var import_i18n5 = require("npm:@totalclaw/i18n");
 var MAX_DOWNLOAD_BYTES = 2 * 1024 ** 3;
 var TYPE_EXT = [
   [/video\/mp4/i, ".mp4"],
@@ -2416,18 +3407,18 @@ function uniquePath(path) {
   return `${stem}-${Date.now()}${ext}`;
 }
 async function downloadMedia(fetchFn, req, opts = {}) {
-  if (!/^https?:\/\//i.test(req.url)) throw new Error((0, import_i18n3.t)("\u4E0D\u662F\u53EF\u4FDD\u5B58\u7684\u7F51\u7EDC\u5730\u5740"));
+  if (!/^https?:\/\//i.test(req.url)) throw new Error((0, import_i18n5.t)("\u4E0D\u662F\u53EF\u4FDD\u5B58\u7684\u7F51\u7EDC\u5730\u5740"));
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 10 * 6e4);
   const max = opts.maxBytes ?? MAX_DOWNLOAD_BYTES;
   let part = "";
   try {
     const res = await fetchFn(req.url, { signal: ctrl.signal, ...req.referer ? { referrer: req.referer } : {} });
-    if (!res.ok || !res.body) throw new Error((0, import_i18n3.t)("\u5E73\u53F0\u8FD4\u56DE {p0}\uFF0C\u6CA1\u6709\u4FDD\u5B58", { p0: res.status }));
+    if (!res.ok || !res.body) throw new Error((0, import_i18n5.t)("\u5E73\u53F0\u8FD4\u56DE {p0}\uFF0C\u6CA1\u6709\u4FDD\u5B58", { p0: res.status }));
     const type = res.headers.get("content-type") || "";
-    if (/text\/html|application\/json|text\/plain|application\/xml/i.test(type)) throw new Error((0, import_i18n3.t)("\u5730\u5740\u8FD4\u56DE\u7684\u4E0D\u662F\u89C6\u9891 / \u56FE\u7247\u6587\u4EF6\uFF0C\u6CA1\u6709\u4FDD\u5B58"));
+    if (/text\/html|application\/json|text\/plain|application\/xml/i.test(type)) throw new Error((0, import_i18n5.t)("\u5730\u5740\u8FD4\u56DE\u7684\u4E0D\u662F\u89C6\u9891 / \u56FE\u7247\u6587\u4EF6\uFF0C\u6CA1\u6709\u4FDD\u5B58"));
     const declared = Number(res.headers.get("content-length") || 0);
-    if (declared > max) throw new Error((0, import_i18n3.t)("\u6587\u4EF6\u8D85\u8FC7 {p0} GB\uFF0C\u6CA1\u6709\u4FDD\u5B58", { p0: Math.round(max / 1024 ** 3) }));
+    if (declared > max) throw new Error((0, import_i18n5.t)("\u6587\u4EF6\u8D85\u8FC7 {p0} GB\uFF0C\u6CA1\u6709\u4FDD\u5B58", { p0: Math.round(max / 1024 ** 3) }));
     const path = uniquePath(`${req.destBase}${extFor(type, req.url)}`);
     (0, import_node_fs.mkdirSync)((0, import_node_path2.dirname)(path), { recursive: true });
     part = `${path}.part`;
@@ -2435,12 +3426,12 @@ async function downloadMedia(fetchFn, req, opts = {}) {
     const counter = new import_node_stream.Transform({
       transform(chunk, _enc, cb) {
         bytes += chunk.length;
-        if (bytes > max) cb(new Error((0, import_i18n3.t)("\u6587\u4EF6\u8D85\u8FC7 {p0} GB\uFF0C\u6CA1\u6709\u4FDD\u5B58", { p0: Math.round(max / 1024 ** 3) })));
+        if (bytes > max) cb(new Error((0, import_i18n5.t)("\u6587\u4EF6\u8D85\u8FC7 {p0} GB\uFF0C\u6CA1\u6709\u4FDD\u5B58", { p0: Math.round(max / 1024 ** 3) })));
         else cb(null, chunk);
       }
     });
     await (0, import_promises.pipeline)(import_node_stream.Readable.fromWeb(res.body), counter, (0, import_node_fs.createWriteStream)(part));
-    if (bytes === 0) throw new Error((0, import_i18n3.t)("\u4E0B\u8F7D\u5230\u7684\u6587\u4EF6\u662F\u7A7A\u7684"));
+    if (bytes === 0) throw new Error((0, import_i18n5.t)("\u4E0B\u8F7D\u5230\u7684\u6587\u4EF6\u662F\u7A7A\u7684"));
     (0, import_node_fs.renameSync)(part, path);
     part = "";
     return { path, bytes };
@@ -2453,7 +3444,7 @@ async function downloadMedia(fetchFn, req, opts = {}) {
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/reports.ts
 var XLSX = __toESM(require("npm:xlsx"));
 var import_adm_zip = __toESM(require("npm:adm-zip"));
-var import_i18n4 = require("npm:@totalclaw/i18n");
+var import_i18n6 = require("npm:@totalclaw/i18n");
 var REPORT_SHEETS = ["works", "profiles", "comments", "monitors", "publishes", "downloads", "tasks", "audit", "daily", "followers", "snapshots"];
 var BAD_XML = /[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g;
 function safeCell(v) {
@@ -2472,31 +3463,32 @@ function ts(n) {
 function sheetName(k) {
   switch (k) {
     case "works":
-      return (0, import_i18n4.t)("\u4F5C\u54C1");
+      return (0, import_i18n6.t)("\u4F5C\u54C1");
     case "profiles":
-      return (0, import_i18n4.t)("\u8D26\u53F7\u8D44\u6599");
+      return (0, import_i18n6.t)("\u8D26\u53F7\u8D44\u6599");
     case "comments":
-      return (0, import_i18n4.t)("\u8BC4\u8BBA");
+      return (0, import_i18n6.t)("\u8BC4\u8BBA");
     case "monitors":
-      return (0, import_i18n4.t)("\u76D1\u63A7\u7ED3\u679C");
+      return (0, import_i18n6.t)("\u76D1\u63A7\u7ED3\u679C");
     case "publishes":
-      return (0, import_i18n4.t)("\u53D1\u5E03\u8BB0\u5F55");
+      return (0, import_i18n6.t)("\u53D1\u5E03\u8BB0\u5F55");
     case "downloads":
-      return (0, import_i18n4.t)("\u4E0B\u8F7D\u8BB0\u5F55");
+      return (0, import_i18n6.t)("\u4E0B\u8F7D\u8BB0\u5F55");
     case "tasks":
-      return (0, import_i18n4.t)("\u4EFB\u52A1");
+      return (0, import_i18n6.t)("\u4EFB\u52A1");
     case "audit":
-      return (0, import_i18n4.t)("\u64CD\u4F5C\u8BB0\u5F55");
+      return (0, import_i18n6.t)("\u64CD\u4F5C\u8BB0\u5F55");
     case "followers":
-      return (0, import_i18n4.t)("\u7C89\u4E1D\u6BCF\u65E5");
+      return (0, import_i18n6.t)("\u7C89\u4E1D\u6BCF\u65E5");
     case "snapshots":
-      return (0, import_i18n4.t)("\u4F5C\u54C1\u6BCF\u65E5\u5408\u8BA1");
+      return (0, import_i18n6.t)("\u4F5C\u54C1\u6BCF\u65E5\u5408\u8BA1");
     default:
-      return (0, import_i18n4.t)("\u6BCF\u65E5\u8D8B\u52BF");
+      return (0, import_i18n6.t)("\u6BCF\u65E5\u8D8B\u52BF");
   }
 }
 function reportRows(b2, k, now, opts = {}) {
   const P = (id) => id ? platformLabel(id) : "";
+  const PA = (platform, accountId) => accountId && accountId !== platform ? (0, import_i18n6.t)("{p0}\uFF08{p1}\uFF09", { p0: P(platform), p1: b2.accountMeta?.[accountId]?.alias || b2.profiles?.[accountId]?.nickname || accountId }) : P(platform);
   const rows = [];
   const only = opts.platform && opts.platform !== "all" ? opts.platform : "";
   const keep = (id) => !only || id === only;
@@ -2504,53 +3496,53 @@ function reportRows(b2, k, now, opts = {}) {
   const dates = new Set(lastDays(days, now));
   switch (k) {
     case "works":
-      rows.push([(0, import_i18n4.t)("\u5E73\u53F0"), (0, import_i18n4.t)("\u6807\u9898"), (0, import_i18n4.t)("\u53D1\u5E03\u65F6\u95F4"), (0, import_i18n4.t)("\u72B6\u6001"), (0, import_i18n4.t)("\u64AD\u653E"), (0, import_i18n4.t)("\u70B9\u8D5E"), (0, import_i18n4.t)("\u8BC4\u8BBA"), (0, import_i18n4.t)("\u5206\u4EAB"), (0, import_i18n4.t)("\u6536\u85CF"), (0, import_i18n4.t)("\u94FE\u63A5"), (0, import_i18n4.t)("\u672A\u6838\u5B9E"), (0, import_i18n4.t)("\u8BFB\u53D6\u65F6\u95F4")]);
+      rows.push([(0, import_i18n6.t)("\u5E73\u53F0"), (0, import_i18n6.t)("\u6807\u9898"), (0, import_i18n6.t)("\u53D1\u5E03\u65F6\u95F4"), (0, import_i18n6.t)("\u72B6\u6001"), (0, import_i18n6.t)("\u64AD\u653E"), (0, import_i18n6.t)("\u70B9\u8D5E"), (0, import_i18n6.t)("\u8BC4\u8BBA"), (0, import_i18n6.t)("\u5206\u4EAB"), (0, import_i18n6.t)("\u6536\u85CF"), (0, import_i18n6.t)("\u94FE\u63A5"), (0, import_i18n6.t)("\u672A\u6838\u5B9E"), (0, import_i18n6.t)("\u8BFB\u53D6\u65F6\u95F4")]);
       for (const w of Object.values(b2.works)) for (const it of w.items) {
         if (!keep(it.platform)) continue;
-        rows.push([P(it.platform), it.title, it.publishedAt || "", it.status || "", it.metrics.plays ?? "", it.metrics.likes ?? "", it.metrics.comments ?? "", it.metrics.shares ?? "", it.metrics.collects ?? "", it.url || "", it.unverified.join(" "), ts(it.fetchedAt)]);
+        rows.push([PA(it.platform, it.accountId || w.accountId), it.title, it.publishedAt || "", it.status || "", it.metrics.plays ?? "", it.metrics.likes ?? "", it.metrics.comments ?? "", it.metrics.shares ?? "", it.metrics.collects ?? "", it.url || "", it.unverified.join(" "), ts(it.fetchedAt)]);
       }
       break;
     case "profiles":
-      rows.push([(0, import_i18n4.t)("\u5E73\u53F0"), (0, import_i18n4.t)("\u6635\u79F0"), (0, import_i18n4.t)("\u7C89\u4E1D"), (0, import_i18n4.t)("\u5173\u6CE8"), (0, import_i18n4.t)("\u83B7\u8D5E"), (0, import_i18n4.t)("\u4F5C\u54C1\u6570"), (0, import_i18n4.t)("\u672A\u6838\u5B9E"), (0, import_i18n4.t)("\u8BFB\u53D6\u65F6\u95F4")]);
-      for (const p of Object.values(b2.profiles)) if (keep(p.platform)) rows.push([P(p.platform), p.nickname || "", p.metrics.followers ?? "", p.metrics.following ?? "", p.metrics.likesTotal ?? "", p.metrics.worksCount ?? "", p.unverified.join(" "), ts(p.fetchedAt)]);
+      rows.push([(0, import_i18n6.t)("\u5E73\u53F0"), (0, import_i18n6.t)("\u6635\u79F0"), (0, import_i18n6.t)("\u7C89\u4E1D"), (0, import_i18n6.t)("\u5173\u6CE8"), (0, import_i18n6.t)("\u83B7\u8D5E"), (0, import_i18n6.t)("\u4F5C\u54C1\u6570"), (0, import_i18n6.t)("\u672A\u6838\u5B9E"), (0, import_i18n6.t)("\u8BFB\u53D6\u65F6\u95F4")]);
+      for (const p of Object.values(b2.profiles)) if (keep(p.platform)) rows.push([PA(p.platform, p.accountId), p.nickname || "", p.metrics.followers ?? "", p.metrics.following ?? "", p.metrics.likesTotal ?? "", p.metrics.worksCount ?? "", p.unverified.join(" "), ts(p.fetchedAt)]);
       break;
     case "comments":
-      rows.push([(0, import_i18n4.t)("\u5E73\u53F0"), (0, import_i18n4.t)("\u4F5C\u54C1"), (0, import_i18n4.t)("\u8BC4\u8BBA\u4EBA"), (0, import_i18n4.t)("\u8BC4\u8BBA"), (0, import_i18n4.t)("\u65F6\u95F4"), (0, import_i18n4.t)("\u72B6\u6001"), (0, import_i18n4.t)("\u56DE\u590D"), (0, import_i18n4.t)("\u8BFB\u53D6\u65F6\u95F4"), (0, import_i18n4.t)("\u53D1\u51FA\u65F6\u95F4")]);
-      for (const c of b2.comments) if (keep(c.platform)) rows.push([P(c.platform), c.workTitle || "", c.author, c.text, c.time || "", c.status, c.final || c.draft || "", ts(c.fetchedAt), ts(c.sentAt)]);
+      rows.push([(0, import_i18n6.t)("\u5E73\u53F0"), (0, import_i18n6.t)("\u4F5C\u54C1"), (0, import_i18n6.t)("\u8BC4\u8BBA\u4EBA"), (0, import_i18n6.t)("\u8BC4\u8BBA"), (0, import_i18n6.t)("\u65F6\u95F4"), (0, import_i18n6.t)("\u72B6\u6001"), (0, import_i18n6.t)("\u56DE\u590D"), (0, import_i18n6.t)("\u8BFB\u53D6\u65F6\u95F4"), (0, import_i18n6.t)("\u53D1\u51FA\u65F6\u95F4")]);
+      for (const c of b2.comments) if (keep(c.platform)) rows.push([PA(c.platform, c.accountId), c.workTitle || "", c.author, c.text, c.time || "", c.status, c.final || c.draft || "", ts(c.fetchedAt), ts(c.sentAt)]);
       break;
     case "monitors":
-      rows.push([(0, import_i18n4.t)("\u5E73\u53F0"), (0, import_i18n4.t)("\u7C7B\u578B"), (0, import_i18n4.t)("\u5173\u952E\u8BCD / \u4E3B\u9875"), (0, import_i18n4.t)("\u67E5\u770B\u65F6\u95F4"), (0, import_i18n4.t)("\u6807\u9898"), (0, import_i18n4.t)("\u4F5C\u8005"), (0, import_i18n4.t)("\u6570\u636E"), (0, import_i18n4.t)("\u65B0\u5185\u5BB9"), (0, import_i18n4.t)("\u94FE\u63A5")]);
+      rows.push([(0, import_i18n6.t)("\u5E73\u53F0"), (0, import_i18n6.t)("\u7C7B\u578B"), (0, import_i18n6.t)("\u5173\u952E\u8BCD / \u4E3B\u9875"), (0, import_i18n6.t)("\u67E5\u770B\u65F6\u95F4"), (0, import_i18n6.t)("\u6807\u9898"), (0, import_i18n6.t)("\u4F5C\u8005"), (0, import_i18n6.t)("\u6570\u636E"), (0, import_i18n6.t)("\u65B0\u5185\u5BB9"), (0, import_i18n6.t)("\u94FE\u63A5")]);
       for (const m of b2.monitors) for (const r of m.runs) for (const it of r.items) {
         if (!keep(m.platform)) continue;
-        rows.push([P(m.platform), m.kind === "keyword" ? (0, import_i18n4.t)("\u5173\u952E\u8BCD") : (0, import_i18n4.t)("\u516C\u5F00\u4E3B\u9875"), m.query, ts(r.at), it.title, it.author || "", it.metric || "", it.isNew ? (0, import_i18n4.t)("\u662F") : "", it.url || ""]);
+        rows.push([P(m.platform), m.kind === "keyword" ? (0, import_i18n6.t)("\u5173\u952E\u8BCD") : (0, import_i18n6.t)("\u516C\u5F00\u4E3B\u9875"), m.query, ts(r.at), it.title, it.author || "", it.metric || "", it.isNew ? (0, import_i18n6.t)("\u662F") : "", it.url || ""]);
       }
       break;
     case "publishes":
-      rows.push([(0, import_i18n4.t)("\u65F6\u95F4"), (0, import_i18n4.t)("\u6807\u9898"), (0, import_i18n4.t)("\u5E73\u53F0"), (0, import_i18n4.t)("\u72B6\u6001"), (0, import_i18n4.t)("\u8BF4\u660E"), (0, import_i18n4.t)("\u89C6\u9891\u6587\u4EF6")]);
+      rows.push([(0, import_i18n6.t)("\u65F6\u95F4"), (0, import_i18n6.t)("\u6807\u9898"), (0, import_i18n6.t)("\u5E73\u53F0"), (0, import_i18n6.t)("\u72B6\u6001"), (0, import_i18n6.t)("\u8BF4\u660E"), (0, import_i18n6.t)("\u89C6\u9891\u6587\u4EF6")]);
       for (const p of b2.publishes) for (const x of p.platforms) if (keep(x.id)) rows.push([ts(p.at), p.title, P(x.id), x.state, x.note || "", p.mediaPath]);
       break;
     case "downloads":
-      rows.push([(0, import_i18n4.t)("\u65F6\u95F4"), (0, import_i18n4.t)("\u5E73\u53F0"), (0, import_i18n4.t)("\u6807\u9898"), (0, import_i18n4.t)("\u7ED3\u679C"), (0, import_i18n4.t)("\u6587\u4EF6"), (0, import_i18n4.t)("\u5927\u5C0F\uFF08\u5B57\u8282\uFF09"), (0, import_i18n4.t)("\u539F\u56E0")]);
+      rows.push([(0, import_i18n6.t)("\u65F6\u95F4"), (0, import_i18n6.t)("\u5E73\u53F0"), (0, import_i18n6.t)("\u6807\u9898"), (0, import_i18n6.t)("\u7ED3\u679C"), (0, import_i18n6.t)("\u6587\u4EF6"), (0, import_i18n6.t)("\u5927\u5C0F\uFF08\u5B57\u8282\uFF09"), (0, import_i18n6.t)("\u539F\u56E0")]);
       for (const d of b2.downloads) if (keep(d.platform)) rows.push([ts(d.at), P(d.platform), d.title, d.state, d.path || "", d.bytes ?? "", d.error || ""]);
       break;
     case "tasks":
-      rows.push([(0, import_i18n4.t)("\u521B\u5EFA\u65F6\u95F4"), (0, import_i18n4.t)("\u4EFB\u52A1"), (0, import_i18n4.t)("\u5E73\u53F0"), (0, import_i18n4.t)("\u89E6\u53D1"), (0, import_i18n4.t)("\u72B6\u6001"), (0, import_i18n4.t)("\u7B49\u5F85\u539F\u56E0"), (0, import_i18n4.t)("\u51FA\u9519\u539F\u56E0"), (0, import_i18n4.t)("\u5F00\u59CB"), (0, import_i18n4.t)("\u7ED3\u675F")]);
+      rows.push([(0, import_i18n6.t)("\u521B\u5EFA\u65F6\u95F4"), (0, import_i18n6.t)("\u4EFB\u52A1"), (0, import_i18n6.t)("\u5E73\u53F0"), (0, import_i18n6.t)("\u89E6\u53D1"), (0, import_i18n6.t)("\u72B6\u6001"), (0, import_i18n6.t)("\u7B49\u5F85\u539F\u56E0"), (0, import_i18n6.t)("\u51FA\u9519\u539F\u56E0"), (0, import_i18n6.t)("\u5F00\u59CB"), (0, import_i18n6.t)("\u7ED3\u675F")]);
       for (const t of b2.tasks) if (!only || t.platform === only) rows.push([ts(t.createdAt), t.title, P(t.platform), t.trigger, t.state, t.waitReason || "", t.error || "", ts(t.startedAt), ts(t.finishedAt)]);
       break;
     case "audit":
-      rows.push([(0, import_i18n4.t)("\u65F6\u95F4"), (0, import_i18n4.t)("\u52A8\u4F5C"), (0, import_i18n4.t)("\u5E73\u53F0"), (0, import_i18n4.t)("\u8BE6\u60C5")]);
+      rows.push([(0, import_i18n6.t)("\u65F6\u95F4"), (0, import_i18n6.t)("\u52A8\u4F5C"), (0, import_i18n6.t)("\u5E73\u53F0"), (0, import_i18n6.t)("\u8BE6\u60C5")]);
       for (const a of b2.audit) if (!only || a.platform === only) rows.push([ts(a.at), a.kind, P(a.platform), a.detail]);
       break;
     case "followers":
-      rows.push([(0, import_i18n4.t)("\u65E5\u671F"), (0, import_i18n4.t)("\u5E73\u53F0"), (0, import_i18n4.t)("\u7C89\u4E1D")]);
+      rows.push([(0, import_i18n6.t)("\u65E5\u671F"), (0, import_i18n6.t)("\u5E73\u53F0"), (0, import_i18n6.t)("\u7C89\u4E1D")]);
       for (const f of b2.followerSnapshots) if (keep(f.platform) && dates.has(f.date)) rows.push([f.date, P(f.platform), f.followers]);
       break;
     case "snapshots":
-      rows.push([(0, import_i18n4.t)("\u65E5\u671F"), (0, import_i18n4.t)("\u5E73\u53F0"), (0, import_i18n4.t)("\u4F5C\u54C1\u6570"), (0, import_i18n4.t)("\u64AD\u653E"), (0, import_i18n4.t)("\u70B9\u8D5E"), (0, import_i18n4.t)("\u8BC4\u8BBA"), (0, import_i18n4.t)("\u5206\u4EAB")]);
+      rows.push([(0, import_i18n6.t)("\u65E5\u671F"), (0, import_i18n6.t)("\u5E73\u53F0"), (0, import_i18n6.t)("\u4F5C\u54C1\u6570"), (0, import_i18n6.t)("\u64AD\u653E"), (0, import_i18n6.t)("\u70B9\u8D5E"), (0, import_i18n6.t)("\u8BC4\u8BBA"), (0, import_i18n6.t)("\u5206\u4EAB")]);
       for (const x of b2.snapshots) if (keep(x.platform) && dates.has(x.date)) rows.push([x.date, P(x.platform), x.count, x.plays, x.likes, x.comments, x.shares]);
       break;
     default:
-      rows.push([(0, import_i18n4.t)("\u65E5\u671F"), (0, import_i18n4.t)("\u76D1\u63A7\u65B0\u5185\u5BB9"), (0, import_i18n4.t)("\u65B0\u8BC4\u8BBA"), (0, import_i18n4.t)("\u53D1\u5E03\uFF08\u5E73\u53F0\u6B21\uFF09"), (0, import_i18n4.t)("\u4FDD\u5B58\u4F5C\u54C1")]);
+      rows.push([(0, import_i18n6.t)("\u65E5\u671F"), (0, import_i18n6.t)("\u76D1\u63A7\u65B0\u5185\u5BB9"), (0, import_i18n6.t)("\u65B0\u8BC4\u8BBA"), (0, import_i18n6.t)("\u53D1\u5E03\uFF08\u5E73\u53F0\u6B21\uFF09"), (0, import_i18n6.t)("\u4FDD\u5B58\u4F5C\u54C1")]);
       for (const d of dailySeries(b2, days, now, only || "all")) rows.push([d.date, d.captured, d.comments, d.published, d.downloads]);
   }
   return rows.map((r) => r.map(safeCell));
@@ -2578,24 +3570,25 @@ function stripUrl(raw) {
 }
 function diagnosticsSummary(b2, now) {
   const lines = [];
-  lines.push(`# ${(0, import_i18n4.t)("\u591A\u5E73\u53F0\u5185\u5BB9\u8FD0\u8425\u5DE5\u4F5C\u53F0 \xB7 \u6392\u67E5\u6458\u8981")}`, "");
-  lines.push(`- ${(0, import_i18n4.t)("\u751F\u6210\u65F6\u95F4")}: ${new Date(now).toISOString()}`);
-  if (b2.appVersion) lines.push(`- ${(0, import_i18n4.t)("\u5E94\u7528\u7248\u672C")}: ${b2.appVersion}`);
-  lines.push(`- ${(0, import_i18n4.t)("\u98CE\u63A7\u65B9\u6848")}: ${b2.settings.scenario} \xB7 ${(0, import_i18n4.t)("\u591C\u95F4\u4F11\u7720")}: ${b2.settings.quietHours?.enabled ? `${b2.settings.quietHours.start}-${b2.settings.quietHours.end}` : "off"}`);
-  lines.push("", `## ${(0, import_i18n4.t)("\u5E73\u53F0\u72B6\u6001")}`, "", `| ${(0, import_i18n4.t)("\u5E73\u53F0")} | ${(0, import_i18n4.t)("\u767B\u5F55")} | ${(0, import_i18n4.t)("\u98CE\u63A7")} | ${(0, import_i18n4.t)("\u4F5C\u54C1")} | ${(0, import_i18n4.t)("\u6700\u8FD1\u68C0\u6D4B")} |`, "|---|---|---|---|---|");
-  for (const p of b2.platforms) {
-    const a = b2.accounts[p.id];
-    const r = b2.risk[p.id];
-    lines.push(`| ${p.id} | ${a?.status || "-"}${a?.mainStatus ? ` / main:${a.mainStatus}` : ""} | ${r?.level ? `L${r.level}${r.needsManual ? " manual" : ""}` : "-"} | ${b2.works[p.id]?.items.length ?? "-"} | ${ts(a?.checkedAt)} |`);
+  lines.push(`# ${(0, import_i18n6.t)("\u591A\u5E73\u53F0\u5185\u5BB9\u8FD0\u8425\u5DE5\u4F5C\u53F0 \xB7 \u6392\u67E5\u6458\u8981")}`, "");
+  lines.push(`- ${(0, import_i18n6.t)("\u751F\u6210\u65F6\u95F4")}: ${new Date(now).toISOString()}`);
+  if (b2.appVersion) lines.push(`- ${(0, import_i18n6.t)("\u5E94\u7528\u7248\u672C")}: ${b2.appVersion}`);
+  lines.push(`- ${(0, import_i18n6.t)("\u98CE\u63A7\u65B9\u6848")}: ${b2.settings.scenario} \xB7 ${(0, import_i18n6.t)("\u591C\u95F4\u4F11\u7720")}: ${b2.settings.quietHours?.enabled ? `${b2.settings.quietHours.start}-${b2.settings.quietHours.end}` : "off"}`);
+  lines.push("", `## ${(0, import_i18n6.t)("\u5E73\u53F0\u72B6\u6001")}`, "", `| ${(0, import_i18n6.t)("\u5E73\u53F0")} | ${(0, import_i18n6.t)("\u767B\u5F55")} | ${(0, import_i18n6.t)("\u98CE\u63A7")} | ${(0, import_i18n6.t)("\u4F5C\u54C1")} | ${(0, import_i18n6.t)("\u6700\u8FD1\u68C0\u6D4B")} |`, "|---|---|---|---|---|");
+  const keys = b2.platforms.flatMap((p) => [p.id, ...Object.values(b2.accounts || {}).filter((a) => a.platform === p.id && a.id && a.id !== p.id).map((a) => a.id)]);
+  for (const id of keys) {
+    const a = b2.accounts[id];
+    const r = b2.risk[id];
+    lines.push(`| ${id}${a?.browserProfile ? " (profile)" : ""} | ${a?.status || "-"}${a?.mainStatus ? ` / main:${a.mainStatus}` : ""} | ${r?.level ? `L${r.level}${r.needsManual ? " manual" : ""}` : "-"} | ${b2.works[id]?.items.length ?? "-"} | ${ts(a?.checkedAt)} |`);
   }
-  lines.push("", `## ${(0, import_i18n4.t)("\u8BA1\u6570")}`, "");
-  lines.push(`- ${(0, import_i18n4.t)("\u8BC4\u8BBA")}: ${b2.comments.length} \xB7 ${(0, import_i18n4.t)("\u76D1\u63A7")}: ${b2.monitors.length} \xB7 ${(0, import_i18n4.t)("\u53D1\u5E03\u8BB0\u5F55")}: ${b2.publishes.length} \xB7 ${(0, import_i18n4.t)("\u4E0B\u8F7D\u8BB0\u5F55")}: ${b2.downloads.length} \xB7 ${(0, import_i18n4.t)("\u4EFB\u52A1")}: ${b2.tasks.length}`);
-  lines.push(`- ${(0, import_i18n4.t)("\u901A\u77E5\u6E20\u9053")}: ${b2.notify.channels.map((c) => `${c.kind}${c.enabled ? "" : "(off)"}`).join(", ")}`);
+  lines.push("", `## ${(0, import_i18n6.t)("\u8BA1\u6570")}`, "");
+  lines.push(`- ${(0, import_i18n6.t)("\u8BC4\u8BBA")}: ${b2.comments.length} \xB7 ${(0, import_i18n6.t)("\u76D1\u63A7")}: ${b2.monitors.length} \xB7 ${(0, import_i18n6.t)("\u53D1\u5E03\u8BB0\u5F55")}: ${b2.publishes.length} \xB7 ${(0, import_i18n6.t)("\u4E0B\u8F7D\u8BB0\u5F55")}: ${b2.downloads.length} \xB7 ${(0, import_i18n6.t)("\u4EFB\u52A1")}: ${b2.tasks.length}`);
+  lines.push(`- ${(0, import_i18n6.t)("\u901A\u77E5\u6E20\u9053")}: ${b2.notify.channels.map((c) => `${c.kind}${c.enabled ? "" : "(off)"}`).join(", ")}`);
   const errs = b2.tasks.filter((t) => t.state === "failed").slice(-20);
-  lines.push("", `## ${(0, import_i18n4.t)("\u6700\u8FD1\u5931\u8D25\u7684\u4EFB\u52A1")}`, "");
+  lines.push("", `## ${(0, import_i18n6.t)("\u6700\u8FD1\u5931\u8D25\u7684\u4EFB\u52A1")}`, "");
   for (const t of errs) lines.push(`- ${ts(t.finishedAt)} ${t.type} ${t.platform || ""}: ${String(t.error || "").replace(/https?:\/\/\S+/g, (m) => stripUrl(m))}`);
   const risky = b2.audit.filter((a) => /risk|pause|fail|error/.test(a.kind)).slice(0, 30);
-  lines.push("", `## ${(0, import_i18n4.t)("\u6700\u8FD1\u7684\u98CE\u63A7\u4E0E\u62A5\u9519\u8BB0\u5F55")}`, "");
+  lines.push("", `## ${(0, import_i18n6.t)("\u6700\u8FD1\u7684\u98CE\u63A7\u4E0E\u62A5\u9519\u8BB0\u5F55")}`, "");
   for (const a of risky) lines.push(`- ${ts(a.at)} ${a.kind} ${a.platform || ""}: ${String(a.detail || "").replace(/https?:\/\/\S+/g, (m) => stripUrl(m)).slice(0, 200)}`);
   return `${lines.join("\n")}
 `;
@@ -2616,7 +3609,7 @@ var import_node_fs5 = require("node:fs");
 var import_node_path6 = require("node:path");
 var import_electron = require("electron");
 var XLSX2 = __toESM(require("npm:xlsx"));
-var import_i18n8 = require("npm:@totalclaw/i18n");
+var import_i18n10 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/library/covers.ts
 var import_node_crypto3 = require("node:crypto");
@@ -2677,14 +3670,14 @@ function writeCoverSideFile(videoPath, cachedCover) {
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/library/history.ts
-var import_i18n5 = require("npm:@totalclaw/i18n");
+var import_i18n7 = require("npm:@totalclaw/i18n");
 var MAX_LINK_RECORDS = 500;
 function settleRecords(list, active2) {
   const arr3 = Array.isArray(list) ? list : [];
   return arr3.filter((r) => r && typeof r === "object" && typeof r.id === "string" && Array.isArray(r.files)).map((r) => {
     if (r.state !== "running" || active2.has(r.id)) return r;
     const any = r.files.some((f) => f.done || f.bytes > 0);
-    return { ...r, state: any ? "partial" : "failed", error: r.error || (0, import_i18n5.t)("\u4E0A\u6B21\u6CA1\u4E0B\u5B8C\uFF08\u5E94\u7528\u5173\u95ED\u6216\u4E2D\u65AD\uFF09\uFF0C\u53EF\u4EE5\u91CD\u8BD5\u63A5\u7740\u4E0B") };
+    return { ...r, state: any ? "partial" : "failed", error: r.error || (0, import_i18n7.t)("\u4E0A\u6B21\u6CA1\u4E0B\u5B8C\uFF08\u5E94\u7528\u5173\u95ED\u6216\u4E2D\u65AD\uFF09\uFF0C\u53EF\u4EE5\u91CD\u8BD5\u63A5\u7740\u4E0B") };
   });
 }
 function upsertRecord(list, rec) {
@@ -2757,13 +3750,13 @@ function splitRowIds(ids3) {
 function stateLabel(s2) {
   switch (s2) {
     case "done":
-      return (0, import_i18n5.t)("\u5DF2\u5B8C\u6210");
+      return (0, import_i18n7.t)("\u5DF2\u5B8C\u6210");
     case "partial":
-      return (0, import_i18n5.t)("\u90E8\u5206\u5B8C\u6210");
+      return (0, import_i18n7.t)("\u90E8\u5206\u5B8C\u6210");
     case "running":
-      return (0, import_i18n5.t)("\u4E0B\u8F7D\u4E2D");
+      return (0, import_i18n7.t)("\u4E0B\u8F7D\u4E2D");
     default:
-      return (0, import_i18n5.t)("\u5931\u8D25");
+      return (0, import_i18n7.t)("\u5931\u8D25");
   }
 }
 function ts2(n) {
@@ -2774,31 +3767,31 @@ function ts2(n) {
 }
 function historySheet(rows) {
   const out = [[
-    (0, import_i18n5.t)("\u65F6\u95F4"),
-    (0, import_i18n5.t)("\u5E73\u53F0"),
-    (0, import_i18n5.t)("\u6807\u9898"),
-    (0, import_i18n5.t)("\u7C7B\u578B"),
-    (0, import_i18n5.t)("\u6765\u6E90"),
-    (0, import_i18n5.t)("\u72B6\u6001"),
-    (0, import_i18n5.t)("\u6587\u4EF6\u6570"),
-    (0, import_i18n5.t)("\u5927\u5C0F\uFF08MB\uFF09"),
-    (0, import_i18n5.t)("\u4FDD\u5B58\u4F4D\u7F6E"),
-    (0, import_i18n5.t)("\u4F5C\u54C1\u94FE\u63A5"),
-    (0, import_i18n5.t)("\u8BF4\u660E")
+    (0, import_i18n7.t)("\u65F6\u95F4"),
+    (0, import_i18n7.t)("\u5E73\u53F0"),
+    (0, import_i18n7.t)("\u6807\u9898"),
+    (0, import_i18n7.t)("\u7C7B\u578B"),
+    (0, import_i18n7.t)("\u6765\u6E90"),
+    (0, import_i18n7.t)("\u72B6\u6001"),
+    (0, import_i18n7.t)("\u6587\u4EF6\u6570"),
+    (0, import_i18n7.t)("\u5927\u5C0F\uFF08MB\uFF09"),
+    (0, import_i18n7.t)("\u4FDD\u5B58\u4F4D\u7F6E"),
+    (0, import_i18n7.t)("\u4F5C\u54C1\u94FE\u63A5"),
+    (0, import_i18n7.t)("\u8BF4\u660E")
   ]];
   for (const r of rows) {
     out.push([
       ts2(r.at),
       platformLabel(r.platform),
       r.title,
-      r.kind === "images" ? (0, import_i18n5.t)("\u56FE\u96C6") : (0, import_i18n5.t)("\u89C6\u9891"),
-      r.source === "link" ? (0, import_i18n5.t)("\u94FE\u63A5\u4E0B\u8F7D") : (0, import_i18n5.t)("\u672C\u8D26\u53F7\u4F5C\u54C1\u5217\u8868"),
+      r.kind === "images" ? (0, import_i18n7.t)("\u56FE\u96C6") : (0, import_i18n7.t)("\u89C6\u9891"),
+      r.source === "link" ? (0, import_i18n7.t)("\u94FE\u63A5\u4E0B\u8F7D") : (0, import_i18n7.t)("\u672C\u8D26\u53F7\u4F5C\u54C1\u5217\u8868"),
       stateLabel(r.state),
       r.files.length,
       r.bytes ? Math.round(r.bytes / 1024 ** 2 * 100) / 100 : 0,
       r.files.join("\n"),
       r.url || "",
-      [r.error || "", ...r.notes || [], r.missing ? (0, import_i18n5.t)("{n} \u4E2A\u6587\u4EF6\u5728\u672C\u673A\u5DF2\u627E\u4E0D\u5230", { n: r.missing }) : ""].filter(Boolean).join((0, import_i18n5.t)("\uFF1B"))
+      [r.error || "", ...r.notes || [], r.missing ? (0, import_i18n7.t)("{n} \u4E2A\u6587\u4EF6\u5728\u672C\u673A\u5DF2\u627E\u4E0D\u5230", { n: r.missing }) : ""].filter(Boolean).join((0, import_i18n7.t)("\uFF1B"))
     ]);
   }
   return out;
@@ -2988,22 +3981,22 @@ function sanitizeLibraryItem(raw, forceSource) {
   if (!id || !title) return null;
   const source = forceSource || (["own", "collect", "monitor", "download", "upload"].includes(o.source) ? o.source : "collect");
   const kind = o.kind === "images" || o.kind === "text" ? o.kind : "video";
-  const str4 = (v, n) => v === void 0 || v === null || v === "" ? void 0 : String(v).slice(0, n);
-  const url = str4(o.url, 2e3);
+  const str5 = (v, n) => v === void 0 || v === null || v === "" ? void 0 : String(v).slice(0, n);
+  const url = str5(o.url, 2e3);
   return {
     id,
     source,
     ...isCreatorPlatformId(o.platform) ? { platform: o.platform } : {},
     title,
-    ...str4(o.author, 120) ? { author: str4(o.author, 120) } : {},
+    ...str5(o.author, 120) ? { author: str5(o.author, 120) } : {},
     ...url && /^https?:\/\//i.test(url) ? { url } : {},
     kind,
     ...typeof o.localPath === "string" && isAbs(o.localPath) ? { localPath: o.localPath.slice(0, 2e3) } : {},
     ...Array.isArray(o.images) ? { images: o.images.filter((p) => typeof p === "string" && isAbs(p)).slice(0, 40) } : {},
     ...typeof o.cover === "string" && isAbs(o.cover) ? { cover: o.cover.slice(0, 2e3) } : {},
-    ...str4(o.metric, 60) ? { metric: str4(o.metric, 60) } : {},
+    ...str5(o.metric, 60) ? { metric: str5(o.metric, 60) } : {},
     likes: typeof o.likes === "number" && Number.isFinite(o.likes) ? o.likes : null,
-    ...str4(o.publishedAt, 40) ? { publishedAt: str4(o.publishedAt, 40) } : {},
+    ...str5(o.publishedAt, 40) ? { publishedAt: str5(o.publishedAt, 40) } : {},
     at: Number(o.at) || 0
   };
 }
@@ -3174,14 +4167,14 @@ function ownWorkUrls(works, platform) {
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/library/linkDownload.ts
 var import_node_fs4 = require("node:fs");
 var import_node_path5 = require("node:path");
-var import_i18n7 = require("npm:@totalclaw/i18n");
+var import_i18n9 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/library/fetcher.ts
 var import_node_fs3 = require("node:fs");
 var import_node_path4 = require("node:path");
 var import_node_stream2 = require("node:stream");
 var import_promises2 = require("node:stream/promises");
-var import_i18n6 = require("npm:@totalclaw/i18n");
+var import_i18n8 = require("npm:@totalclaw/i18n");
 var DownloadFailed = class extends Error {
   constructor(message, dest, bytes, total, cancelled = false) {
     super(message);
@@ -3228,7 +4221,7 @@ function parseContentRange(v) {
 }
 var NOT_MEDIA = /text\/html|application\/json|text\/plain|application\/xml|text\/xml|application\/javascript/i;
 async function fetchFile(fetchFn, input, opts) {
-  if (!/^https?:\/\//i.test(input.url)) throw new DownloadFailed((0, import_i18n6.t)("\u4E0D\u662F\u53EF\u4FDD\u5B58\u7684\u7F51\u7EDC\u5730\u5740"), input.dest || "", 0);
+  if (!/^https?:\/\//i.test(input.url)) throw new DownloadFailed((0, import_i18n8.t)("\u4E0D\u662F\u53EF\u4FDD\u5B58\u7684\u7F51\u7EDC\u5730\u5740"), input.dest || "", 0);
   const ctrl = new AbortController();
   const onAbort = () => ctrl.abort();
   opts.signal?.addEventListener("abort", onAbort);
@@ -3244,17 +4237,17 @@ async function fetchFile(fetchFn, input, opts) {
     try {
       res = await fetchFn(input.url, { signal: ctrl.signal, headers, ...input.referer ? { referrer: input.referer } : {} });
     } catch (e) {
-      throw new DownloadFailed(opts.signal?.aborted ? (0, import_i18n6.t)("\u5DF2\u53D6\u6D88") : (0, import_i18n6.t)("\u8FDE\u4E0D\u4E0A\u6587\u4EF6\u5730\u5740\uFF1A{p0}", { p0: e?.message || String(e) }), dest, partBytes, input.expectedTotal, !!opts.signal?.aborted);
+      throw new DownloadFailed(opts.signal?.aborted ? (0, import_i18n8.t)("\u5DF2\u53D6\u6D88") : (0, import_i18n8.t)("\u8FDE\u4E0D\u4E0A\u6587\u4EF6\u5730\u5740\uFF1A{p0}", { p0: e?.message || String(e) }), dest, partBytes, input.expectedTotal, !!opts.signal?.aborted);
     }
     if (res.status === 416 && partBytes > 0 && dest) {
       (0, import_node_fs3.renameSync)(`${dest}.part`, dest);
       return { path: dest, bytes: partBytes, total: partBytes, resumed: true };
     }
-    if (!res.ok || !res.body) throw new DownloadFailed((0, import_i18n6.t)("\u5E73\u53F0\u8FD4\u56DE {p0}\uFF0C\u6CA1\u6709\u4FDD\u5B58\uFF08\u5730\u5740\u53EF\u80FD\u5DF2\u8FC7\u671F\uFF0C\u91CD\u65B0\u6253\u5F00\u4F5C\u54C1\u9875\u518D\u8BD5\uFF09", { p0: res.status }), dest, partBytes, input.expectedTotal);
+    if (!res.ok || !res.body) throw new DownloadFailed((0, import_i18n8.t)("\u5E73\u53F0\u8FD4\u56DE {p0}\uFF0C\u6CA1\u6709\u4FDD\u5B58\uFF08\u5730\u5740\u53EF\u80FD\u5DF2\u8FC7\u671F\uFF0C\u91CD\u65B0\u6253\u5F00\u4F5C\u54C1\u9875\u518D\u8BD5\uFF09", { p0: res.status }), dest, partBytes, input.expectedTotal);
     const type = res.headers.get("content-type") || "";
-    if (NOT_MEDIA.test(type)) throw new DownloadFailed((0, import_i18n6.t)("\u5730\u5740\u8FD4\u56DE\u7684\u4E0D\u662F\u89C6\u9891 / \u56FE\u7247\u6587\u4EF6\uFF0C\u6CA1\u6709\u4FDD\u5B58"), dest, partBytes, input.expectedTotal);
-    if (input.accept === "video" && /^image\//i.test(type)) throw new DownloadFailed((0, import_i18n6.t)("\u5730\u5740\u8FD4\u56DE\u7684\u662F\u56FE\u7247\uFF0C\u4E0D\u662F\u89C6\u9891"), dest, partBytes, input.expectedTotal);
-    if (input.accept === "image" && /^video\//i.test(type)) throw new DownloadFailed((0, import_i18n6.t)("\u5730\u5740\u8FD4\u56DE\u7684\u662F\u89C6\u9891\uFF0C\u4E0D\u662F\u56FE\u7247"), dest, partBytes, input.expectedTotal);
+    if (NOT_MEDIA.test(type)) throw new DownloadFailed((0, import_i18n8.t)("\u5730\u5740\u8FD4\u56DE\u7684\u4E0D\u662F\u89C6\u9891 / \u56FE\u7247\u6587\u4EF6\uFF0C\u6CA1\u6709\u4FDD\u5B58"), dest, partBytes, input.expectedTotal);
+    if (input.accept === "video" && /^image\//i.test(type)) throw new DownloadFailed((0, import_i18n8.t)("\u5730\u5740\u8FD4\u56DE\u7684\u662F\u56FE\u7247\uFF0C\u4E0D\u662F\u89C6\u9891"), dest, partBytes, input.expectedTotal);
+    if (input.accept === "image" && /^video\//i.test(type)) throw new DownloadFailed((0, import_i18n8.t)("\u5730\u5740\u8FD4\u56DE\u7684\u662F\u89C6\u9891\uFF0C\u4E0D\u662F\u56FE\u7247"), dest, partBytes, input.expectedTotal);
     let append = false;
     if (res.status === 206 && partBytes > 0) {
       const cr = parseContentRange(res.headers.get("content-range"));
@@ -3276,7 +4269,7 @@ async function fetchFile(fetchFn, input, opts) {
       const declared = Number(res.headers.get("content-length") || 0);
       total = declared > 0 ? declared : void 0;
     }
-    if ((total ?? 0) > opts.maxBytes) throw new DownloadFailed((0, import_i18n6.t)("\u6587\u4EF6\u8D85\u8FC7 {p0} MB\uFF0C\u6CA1\u6709\u4FDD\u5B58", { p0: Math.round(opts.maxBytes / 1024 ** 2) }), dest, 0);
+    if ((total ?? 0) > opts.maxBytes) throw new DownloadFailed((0, import_i18n8.t)("\u6587\u4EF6\u8D85\u8FC7 {p0} MB\uFF0C\u6CA1\u6709\u4FDD\u5B58", { p0: Math.round(opts.maxBytes / 1024 ** 2) }), dest, 0);
     if (!dest) {
       const ext = extForType(type, input.url, input.fallbackExt || (input.accept === "image" ? ".jpg" : ".mp4"));
       dest = uniquePath2(`${input.destBase}${ext}`);
@@ -3290,7 +4283,7 @@ async function fetchFile(fetchFn, input, opts) {
       transform(chunk, _enc, cb) {
         bytes += chunk.length;
         if (bytes > opts.maxBytes) {
-          cb(new Error((0, import_i18n6.t)("\u6587\u4EF6\u8D85\u8FC7 {p0} MB\uFF0C\u6CA1\u6709\u4FDD\u5B58", { p0: Math.round(opts.maxBytes / 1024 ** 2) })));
+          cb(new Error((0, import_i18n8.t)("\u6587\u4EF6\u8D85\u8FC7 {p0} MB\uFF0C\u6CA1\u6709\u4FDD\u5B58", { p0: Math.round(opts.maxBytes / 1024 ** 2) })));
           return;
         }
         const now = Date.now();
@@ -3305,15 +4298,15 @@ async function fetchFile(fetchFn, input, opts) {
       await (0, import_promises2.pipeline)(import_node_stream2.Readable.fromWeb(res.body), counter, (0, import_node_fs3.createWriteStream)(part, { flags: append ? "a" : "w" }));
     } catch (e) {
       const cancelled = !!opts.signal?.aborted;
-      const msg = cancelled ? (0, import_i18n6.t)("\u5DF2\u53D6\u6D88") : e?.message || String(e);
+      const msg = cancelled ? (0, import_i18n8.t)("\u5DF2\u53D6\u6D88") : e?.message || String(e);
       if (bytes > opts.maxBytes) (0, import_node_fs3.rmSync)(part, { force: true });
       throw new DownloadFailed(msg, dest, bytes > opts.maxBytes ? 0 : bytes, total, cancelled);
     }
     if (bytes === 0) {
       (0, import_node_fs3.rmSync)(part, { force: true });
-      throw new DownloadFailed((0, import_i18n6.t)("\u4E0B\u8F7D\u5230\u7684\u6587\u4EF6\u662F\u7A7A\u7684"), dest, 0);
+      throw new DownloadFailed((0, import_i18n8.t)("\u4E0B\u8F7D\u5230\u7684\u6587\u4EF6\u662F\u7A7A\u7684"), dest, 0);
     }
-    if (total !== void 0 && bytes < total) throw new DownloadFailed((0, import_i18n6.t)("\u6587\u4EF6\u6CA1\u4E0B\u5B8C\uFF08{p0} / {p1} \u5B57\u8282\uFF09\uFF0C\u53EF\u4EE5\u91CD\u8BD5\u63A5\u7740\u4E0B", { p0: bytes, p1: total }), dest, bytes, total);
+    if (total !== void 0 && bytes < total) throw new DownloadFailed((0, import_i18n8.t)("\u6587\u4EF6\u6CA1\u4E0B\u5B8C\uFF08{p0} / {p1} \u5B57\u8282\uFF09\uFF0C\u53EF\u4EE5\u91CD\u8BD5\u63A5\u7740\u4E0B", { p0: bytes, p1: total }), dest, bytes, total);
     (0, import_node_fs3.renameSync)(part, dest);
     opts.onProgress?.(bytes, total ?? bytes);
     return { path: dest, bytes, total: total ?? bytes, resumed: start > 0 };
@@ -3393,10 +4386,10 @@ function sameSite(a, b2) {
 }
 function sanitizeHints(raw) {
   const o = raw && typeof raw === "object" ? raw : {};
-  const str4 = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-  const links = (Array.isArray(o.links) ? o.links : []).filter((l) => Array.isArray(l) && l.length >= 2).slice(0, 12).map(([t, h]) => [str4(t, 120), str4(h, 1e3)]).filter(([, h]) => /^https?:\/\//i.test(h));
-  const texts = (Array.isArray(o.texts) ? o.texts : []).slice(0, 12).map((t) => str4(t, 120)).filter(Boolean);
-  const meta = (Array.isArray(o.meta) ? o.meta : []).slice(0, 4).map((t) => str4(t, 120)).filter(Boolean);
+  const str5 = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  const links = (Array.isArray(o.links) ? o.links : []).filter((l) => Array.isArray(l) && l.length >= 2).slice(0, 12).map(([t, h]) => [str5(t, 120), str5(h, 1e3)]).filter(([, h]) => /^https?:\/\//i.test(h));
+  const texts = (Array.isArray(o.texts) ? o.texts : []).slice(0, 12).map((t) => str5(t, 120)).filter(Boolean);
+  const meta = (Array.isArray(o.meta) ? o.meta : []).slice(0, 4).map((t) => str5(t, 120)).filter(Boolean);
   return { links, texts, meta };
 }
 
@@ -3433,13 +4426,13 @@ function mediaUrlOk(raw, allowLoopback) {
   }
 }
 function unsupportedReason(platform) {
-  if (platform === "wxchannels") return (0, import_i18n7.t)("\u89C6\u9891\u53F7\u7684\u89C6\u9891\u662F\u52A0\u5BC6\u6D41\uFF0C\u5DE5\u4F5C\u53F0\u4E0D\u4FDD\u5B58\uFF1B\u4F60\u672C\u4EBA\u7684\u4F5C\u54C1\u8BF7\u7528\u89C6\u9891\u53F7\u52A9\u624B\u81EA\u5E26\u7684\u4E0B\u8F7D");
-  return (0, import_i18n7.t)("{p0} \u7684\u89C6\u9891\u662F\u5206\u6BB5\u6D41 / \u7B7E\u540D\u53D6\u6D41\uFF0C\u5DE5\u4F5C\u53F0\u4E0D\u4FDD\u5B58\uFF1B\u4F60\u672C\u4EBA\u7684\u4F5C\u54C1\u8BF7\u7528\u5E73\u53F0\u540E\u53F0\u81EA\u5E26\u7684\u4E0B\u8F7D\u529F\u80FD", { p0: platformLabel(platform) });
+  if (platform === "wxchannels") return (0, import_i18n9.t)("\u89C6\u9891\u53F7\u7684\u89C6\u9891\u662F\u52A0\u5BC6\u6D41\uFF0C\u5DE5\u4F5C\u53F0\u4E0D\u4FDD\u5B58\uFF1B\u4F60\u672C\u4EBA\u7684\u4F5C\u54C1\u8BF7\u7528\u89C6\u9891\u53F7\u52A9\u624B\u81EA\u5E26\u7684\u4E0B\u8F7D");
+  return (0, import_i18n9.t)("{p0} \u7684\u89C6\u9891\u662F\u5206\u6BB5\u6D41 / \u7B7E\u540D\u53D6\u6D41\uFF0C\u5DE5\u4F5C\u53F0\u4E0D\u4FDD\u5B58\uFF1B\u4F60\u672C\u4EBA\u7684\u4F5C\u54C1\u8BF7\u7528\u5E73\u53F0\u540E\u53F0\u81EA\u5E26\u7684\u4E0B\u8F7D\u529F\u80FD", { p0: platformLabel(platform) });
 }
 async function parseShare(text, deps) {
   const raw = String(text ?? "").slice(0, SHARE_TEXT_LIMIT);
   const urls = extractUrls(raw);
-  if (!urls.length) return { url: "", original: "", platform: "", supported: false, reason: (0, import_i18n7.t)("\u6CA1\u5728\u7C98\u8D34\u7684\u5185\u5BB9\u91CC\u627E\u5230\u94FE\u63A5"), others: 0 };
+  if (!urls.length) return { url: "", original: "", platform: "", supported: false, reason: (0, import_i18n9.t)("\u6CA1\u5728\u7C98\u8D34\u7684\u5185\u5BB9\u91CC\u627E\u5230\u94FE\u63A5"), others: 0 };
   const first = urls.find((u) => detectPlatform(u, deps.defs)) || urls[0];
   const others = urls.length - 1;
   let url = first;
@@ -3450,14 +4443,14 @@ async function parseShare(text, deps) {
     else unresolved = true;
   }
   const platform = detectPlatform(url, deps.defs) || detectPlatform(first, deps.defs);
-  if (!platform) return { url, original: first, platform: "", supported: false, reason: (0, import_i18n7.t)("\u8BA4\u4E0D\u51FA\u8FD9\u662F\u54EA\u4E2A\u5E73\u53F0\u7684\u94FE\u63A5"), others };
+  if (!platform) return { url, original: first, platform: "", supported: false, reason: (0, import_i18n9.t)("\u8BA4\u4E0D\u51FA\u8FD9\u662F\u54EA\u4E2A\u5E73\u53F0\u7684\u94FE\u63A5"), others };
   if (!LINK_DOWNLOAD_PLATFORMS.includes(platform)) return { url, original: first, platform, supported: false, reason: unsupportedReason(platform), others };
   if (unresolved) {
-    return { url, original: first, platform, supported: true, unresolved: true, reason: (0, import_i18n7.t)("\u77ED\u94FE\u63A5\u8FD8\u6CA1\u5C55\u5F00\uFF0C\u6253\u5F00\u9875\u9762\u65F6\u518D\u6838\u5BF9\u662F\u4E0D\u662F\u4F5C\u54C1\u9875"), others };
+    return { url, original: first, platform, supported: true, unresolved: true, reason: (0, import_i18n9.t)("\u77ED\u94FE\u63A5\u8FD8\u6CA1\u5C55\u5F00\uFF0C\u6253\u5F00\u9875\u9762\u65F6\u518D\u6838\u5BF9\u662F\u4E0D\u662F\u4F5C\u54C1\u9875"), others };
   }
   const info = classifyWorkUrl(platform, url);
   if (!info.ok) {
-    return { url, original: first, platform, supported: false, reason: (0, import_i18n7.t)("\u8FD9\u4E0D\u662F\u4F5C\u54C1\u9875\u94FE\u63A5\uFF08\u4E3B\u9875\u3001\u641C\u7D22\u9875\u3001\u540E\u53F0\u9875\u4E0D\u80FD\u4FDD\u5B58\uFF09\uFF0C\u8BF7\u590D\u5236\u4F5C\u54C1\u672C\u8EAB\u7684\u5206\u4EAB\u94FE\u63A5"), others };
+    return { url, original: first, platform, supported: false, reason: (0, import_i18n9.t)("\u8FD9\u4E0D\u662F\u4F5C\u54C1\u9875\u94FE\u63A5\uFF08\u4E3B\u9875\u3001\u641C\u7D22\u9875\u3001\u540E\u53F0\u9875\u4E0D\u80FD\u4FDD\u5B58\uFF09\uFF0C\u8BF7\u590D\u5236\u4F5C\u54C1\u672C\u8EAB\u7684\u5206\u4EAB\u94FE\u63A5"), others };
   }
   const existing = deps.findExisting?.(platform, workKey(platform, info), info.url || url);
   return {
@@ -3513,7 +4506,7 @@ function identityFor(core, platform) {
   };
 }
 function noIdentityMessage(platform) {
-  return (0, import_i18n7.t)("\u8FD8\u4E0D\u77E5\u9053\u4F60\u5728 {p0} \u7684\u6635\u79F0\u6216\u4E3B\u9875\uFF0C\u6CA1\u6CD5\u6838\u5BF9\u662F\u4E0D\u662F\u4F60\u672C\u4EBA\u7684\u4F5C\u54C1\uFF1A\u8BF7\u5148\u5230\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u8BFB\u53D6\u4E00\u6B21\u8D44\u6599\uFF08\u6216\u586B\u5199\u672C\u4EBA\u4E3B\u9875\u94FE\u63A5\uFF09\uFF0C\u6216\u5230\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u8BFB\u53D6\u4E00\u6B21\u4F5C\u54C1\u5217\u8868", { p0: platformLabel(platform) });
+  return (0, import_i18n9.t)("\u8FD8\u4E0D\u77E5\u9053\u4F60\u5728 {p0} \u7684\u6635\u79F0\u6216\u4E3B\u9875\uFF0C\u6CA1\u6CD5\u6838\u5BF9\u662F\u4E0D\u662F\u4F60\u672C\u4EBA\u7684\u4F5C\u54C1\uFF1A\u8BF7\u5148\u5230\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u8BFB\u53D6\u4E00\u6B21\u8D44\u6599\uFF08\u6216\u586B\u5199\u672C\u4EBA\u4E3B\u9875\u94FE\u63A5\uFF09\uFF0C\u6216\u5230\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u8BFB\u53D6\u4E00\u6B21\u4F5C\u54C1\u5217\u8868", { p0: platformLabel(platform) });
 }
 var active = /* @__PURE__ */ new Map();
 function activeIds() {
@@ -3536,7 +4529,7 @@ function pickMedia(page, extra, allowLoopback) {
   extra.items.forEach((it, i) => {
     if (/^blob:/i.test(it.src)) {
       blob += 1;
-      if (extra.items.length > 1) notes.push((0, import_i18n7.t)("\u7B2C {n} \u9879\u662F\u5206\u6BB5\u89C6\u9891\u6D41\uFF0C\u6CA1\u6709\u53EF\u76F4\u63A5\u4FDD\u5B58\u7684\u6587\u4EF6\uFF0C\u5DF2\u8DF3\u8FC7", { n: i + 1 }));
+      if (extra.items.length > 1) notes.push((0, import_i18n9.t)("\u7B2C {n} \u9879\u662F\u5206\u6BB5\u89C6\u9891\u6D41\uFF0C\u6CA1\u6709\u53EF\u76F4\u63A5\u4FDD\u5B58\u7684\u6587\u4EF6\uFF0C\u5DF2\u8DF3\u8FC7", { n: i + 1 }));
       return;
     }
     if (!mediaUrlOk(it.src, allowLoopback) || seen.has(it.src)) return;
@@ -3559,7 +4552,7 @@ function pickMedia(page, extra, allowLoopback) {
   if (!hasImage) {
     return { kind: "video", files: files.slice(0, 1), notes, blobOnly: !files.length && blob > 0 };
   }
-  if (files.length > MAX_IMAGES) notes.push((0, import_i18n7.t)("\u56FE\u96C6\u8D85\u8FC7 {n} \u5F20\uFF0C\u53EA\u4FDD\u5B58\u524D {n} \u5F20", { n: MAX_IMAGES }));
+  if (files.length > MAX_IMAGES) notes.push((0, import_i18n9.t)("\u56FE\u96C6\u8D85\u8FC7 {n} \u5F20\uFF0C\u53EA\u4FDD\u5B58\u524D {n} \u5F20", { n: MAX_IMAGES }));
   return { kind: "images", files: files.slice(0, MAX_IMAGES), notes, blobOnly: false };
 }
 function exists(p) {
@@ -3577,7 +4570,7 @@ function checkLinkWork(core, input, allowLoopback) {
   if (risk) throw new CreatorHubError("RISK", core.trip(def.id, risk));
   const info = classifyWorkUrl(def.id, page.url);
   if (detectPlatform(page.url, core.platforms()) !== def.id || !info.ok) {
-    throw new CreatorHubError("WRONG_PAGE", (0, import_i18n7.t)("\u6253\u5F00\u540E\u7684\u9875\u9762\u4E0D\u662F {p0} \u7684\u4F5C\u54C1\u9875\uFF08{p1}\uFF09\uFF0C\u6CA1\u6709\u4FDD\u5B58\uFF1B\u53EF\u80FD\u9700\u8981\u5148\u767B\u5F55\uFF0C\u6216\u94FE\u63A5\u5DF2\u5931\u6548", { p0: platformLabel(def.id), p1: String(page.url || "").slice(0, 100) }));
+    throw new CreatorHubError("WRONG_PAGE", (0, import_i18n9.t)("\u6253\u5F00\u540E\u7684\u9875\u9762\u4E0D\u662F {p0} \u7684\u4F5C\u54C1\u9875\uFF08{p1}\uFF09\uFF0C\u6CA1\u6709\u4FDD\u5B58\uFF1B\u53EF\u80FD\u9700\u8981\u5148\u767B\u5F55\uFF0C\u6216\u94FE\u63A5\u5DF2\u5931\u6548", { p0: platformLabel(def.id), p1: String(page.url || "").slice(0, 100) }));
   }
   core.readOk(def.id);
   const id = identityFor(core, def.id);
@@ -3585,11 +4578,11 @@ function checkLinkWork(core, input, allowLoopback) {
   const own = verifyOwnWork({ pageUrl: page.url, workId: info.workId, hints: input.extra.hints, identity: id });
   if (!own.ok) {
     core.audit("library.dl.refuse", `${String(page.url).slice(0, 160)}`, def.id);
-    throw new CreatorHubError("NOT_OWN", (0, import_i18n7.t)("\u53EA\u9650\u4F60\u672C\u4EBA\u7684\u4F5C\u54C1\uFF1A\u8FD9\u4E2A\u4F5C\u54C1\u9875\u7684\u4F5C\u8005\u680F\u91CC\u6CA1\u6709\u4F60\u7684\u6635\u79F0\u6216\u672C\u4EBA\u4E3B\u9875\u94FE\u63A5\uFF0C\u6CA1\u6709\u4FDD\u5B58\u3002\u82E5\u786E\u5B9E\u662F\u4F60\u7684\u4F5C\u54C1\uFF0C\u8BF7\u5148\u5230\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u8BFB\u53D6\u4E00\u6B21\u4F5C\u54C1\u5217\u8868\u518D\u8BD5"));
+    throw new CreatorHubError("NOT_OWN", (0, import_i18n9.t)("\u53EA\u9650\u4F60\u672C\u4EBA\u7684\u4F5C\u54C1\uFF1A\u8FD9\u4E2A\u4F5C\u54C1\u9875\u7684\u4F5C\u8005\u680F\u91CC\u6CA1\u6709\u4F60\u7684\u6635\u79F0\u6216\u672C\u4EBA\u4E3B\u9875\u94FE\u63A5\uFF0C\u6CA1\u6709\u4FDD\u5B58\u3002\u82E5\u786E\u5B9E\u662F\u4F60\u7684\u4F5C\u54C1\uFF0C\u8BF7\u5148\u5230\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u8BFB\u53D6\u4E00\u6B21\u4F5C\u54C1\u5217\u8868\u518D\u8BD5"));
   }
   const media = pickMedia(page, input.extra, allowLoopback);
   if (!media.files.length) {
-    throw new CreatorHubError("NO_MEDIA", media.blobOnly ? (0, import_i18n7.t)("\u8FD9\u4E2A\u4F5C\u54C1\u9875\u7528\u7684\u662F\u5206\u6BB5\u89C6\u9891\u6D41\uFF08blob\uFF09\uFF0C\u6CA1\u6709\u53EF\u76F4\u63A5\u4FDD\u5B58\u7684\u6587\u4EF6\uFF1B\u8BF7\u7528\u5E73\u53F0\u540E\u53F0\u81EA\u5E26\u7684\u4E0B\u8F7D\u529F\u80FD") : (0, import_i18n7.t)("\u4F5C\u54C1\u9875\u91CC\u6CA1\u6709\u627E\u5230\u89C6\u9891\u6216\u56FE\u7247\u5730\u5740\uFF08\u53EF\u80FD\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u6765\uFF09\uFF1A\u7B49\u9875\u9762\u663E\u793A\u5B8C\u6574\u540E\u70B9\u300C\u6309\u5F53\u524D\u9875\u9762\u4FDD\u5B58\u300D"));
+    throw new CreatorHubError("NO_MEDIA", media.blobOnly ? (0, import_i18n9.t)("\u8FD9\u4E2A\u4F5C\u54C1\u9875\u7528\u7684\u662F\u5206\u6BB5\u89C6\u9891\u6D41\uFF08blob\uFF09\uFF0C\u6CA1\u6709\u53EF\u76F4\u63A5\u4FDD\u5B58\u7684\u6587\u4EF6\uFF1B\u8BF7\u7528\u5E73\u53F0\u540E\u53F0\u81EA\u5E26\u7684\u4E0B\u8F7D\u529F\u80FD") : (0, import_i18n9.t)("\u4F5C\u54C1\u9875\u91CC\u6CA1\u6709\u627E\u5230\u89C6\u9891\u6216\u56FE\u7247\u5730\u5740\uFF08\u53EF\u80FD\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u6765\uFF09\uFF1A\u7B49\u9875\u9762\u663E\u793A\u5B8C\u6574\u540E\u70B9\u300C\u6309\u5F53\u524D\u9875\u9762\u4FDD\u5B58\u300D"));
   }
   const pageUrl2 = info.url || page.url;
   const workTitle = own.proof === "works" ? (id.works?.items || []).find((w) => w.url && pageKey(w.url) === pageKey(pageUrl2))?.title : "";
@@ -3598,7 +4591,7 @@ function checkLinkWork(core, input, allowLoopback) {
     pageUrl: pageUrl2,
     workId: info.workId || "",
     key: workKey(def.id, info),
-    title: (workTitle || tidyWorkTitle(input.extra.title || page.title) || info.workId || (0, import_i18n7.t)("\u4F5C\u54C1")).slice(0, 120),
+    title: (workTitle || tidyWorkTitle(input.extra.title || page.title) || info.workId || (0, import_i18n9.t)("\u4F5C\u54C1")).slice(0, 120),
     proof: own.proof,
     kind: media.kind,
     files: media.files,
@@ -3608,7 +4601,7 @@ function checkLinkWork(core, input, allowLoopback) {
 async function runLinkDownload(deps, input) {
   const { core } = deps;
   const chk = checkLinkWork(core, input, deps.allowLoopback);
-  if (active.size) throw new CreatorHubError("BUSY", (0, import_i18n7.t)("\u6B63\u5728\u4FDD\u5B58\u53E6\u4E00\u6761\u4F5C\u54C1\uFF0C\u7B49\u5B83\u5B8C\u6210\u540E\u518D\u6765"));
+  if (active.size) throw new CreatorHubError("BUSY", (0, import_i18n9.t)("\u6B63\u5728\u4FDD\u5B58\u53E6\u4E00\u6761\u4F5C\u54C1\uFF0C\u7B49\u5B83\u5B8C\u6210\u540E\u518D\u6765"));
   const { pageUrl: pageUrl2, key, title, platform } = chk;
   const media = { kind: chk.kind, files: chk.files, notes: [...chk.notes] };
   const now = deps.now();
@@ -3617,7 +4610,7 @@ async function runLinkDownload(deps, input) {
   if (rec && pageKey(rec.url) !== pageKey(pageUrl2) && !(rec.workId && rec.workId === chk.workId)) rec = void 0;
   if (!rec && !input.force) {
     const done = list.find((r) => r.state === "done" && r.platform === platform && (pageKey(r.url) === pageKey(pageUrl2) || !!r.workId && r.workId === chk.workId) && r.files.every((f) => exists(f.path)));
-    if (done) return { ...done, notes: [...done.notes || [], (0, import_i18n7.t)("\u8FD9\u6761\u4F5C\u54C1\u4E4B\u524D\u5DF2\u7ECF\u4FDD\u5B58\u8FC7\uFF0C\u6CA1\u6709\u91CD\u590D\u4E0B\u8F7D")] };
+    if (done) return { ...done, notes: [...done.notes || [], (0, import_i18n9.t)("\u8FD9\u6761\u4F5C\u54C1\u4E4B\u524D\u5DF2\u7ECF\u4FDD\u5B58\u8FC7\uFF0C\u6CA1\u6709\u91CD\u590D\u4E0B\u8F7D")] };
   }
   const plan = media.files.map((f, i) => {
     const old = rec?.kind === media.kind ? rec.files.find((x) => x.index === i + 1 && x.kind === f.kind) : void 0;
@@ -3627,7 +4620,7 @@ async function runLinkDownload(deps, input) {
   if (!base && plan.some((f) => !f.path)) {
     const name = `${safeFileName2(title, 50)}-${safeFileName2(chk.workId || stableId(pageUrl2), 40)}`;
     base = core.downloadBase ? core.downloadBase(platform, name) : (0, import_node_path5.join)(core.downloadDir(), safeFileName2(platformLabel(platform), 30), name);
-    if (!base) throw new CreatorHubError("EXISTS", (0, import_i18n7.t)("\u540C\u540D\u6587\u4EF6\u5DF2\u7ECF\u5B58\u5728\uFF0C\u6309\u300C\u8BBE\u7F6E \u2192 \u4E0B\u8F7D\u300D\u7684\u300C\u540C\u540D\u65F6\u8DF3\u8FC7\u300D\u6CA1\u6709\u518D\u5B58\uFF1B\u8981\u518D\u5B58\u4E00\u4EFD\uFF0C\u8BF7\u628A\u8BBE\u7F6E\u6539\u6210\u300C\u81EA\u52A8\u6539\u540D\u300D"));
+    if (!base) throw new CreatorHubError("EXISTS", (0, import_i18n9.t)("\u540C\u540D\u6587\u4EF6\u5DF2\u7ECF\u5B58\u5728\uFF0C\u6309\u300C\u8BBE\u7F6E \u2192 \u4E0B\u8F7D\u300D\u7684\u300C\u540C\u540D\u65F6\u8DF3\u8FC7\u300D\u6CA1\u6709\u518D\u5B58\uFF1B\u8981\u518D\u5B58\u4E00\u4EFD\uFF0C\u8BF7\u628A\u8BBE\u7F6E\u6539\u6210\u300C\u81EA\u52A8\u6539\u540D\u300D"));
   }
   rec = {
     id: rec?.id || stableId("linkdl", key, String(now)),
@@ -3722,11 +4715,11 @@ async function runLinkDownload(deps, input) {
   rec.bytes = plan.reduce((a, f) => a + (f.done ? f.bytes : 0), 0);
   rec.state = recordState(plan);
   const errors = plan.filter((f) => !f.done && f.error).map((f) => plan.length > 1 ? `#${f.index} ${f.error}` : String(f.error));
-  rec.error = ctrl.signal.aborted ? (0, import_i18n7.t)("\u5DF2\u53D6\u6D88\uFF08\u6CA1\u4E0B\u5B8C\u7684\u90E8\u5206\u53EF\u4EE5\u91CD\u8BD5\u63A5\u7740\u4E0B\uFF09") : errors.length ? errors.slice(0, 3).join((0, import_i18n7.t)("\uFF1B")) : void 0;
+  rec.error = ctrl.signal.aborted ? (0, import_i18n9.t)("\u5DF2\u53D6\u6D88\uFF08\u6CA1\u4E0B\u5B8C\u7684\u90E8\u5206\u53EF\u4EE5\u91CD\u8BD5\u63A5\u7740\u4E0B\uFF09") : errors.length ? errors.slice(0, 3).join((0, import_i18n9.t)("\uFF1B")) : void 0;
   rec.updatedAt = deps.now();
   deps.writeRecords(upsertRecord(deps.readRecords(), rec));
   core.audit("library.dl", `${rec.title} \xB7 ${rec.state} \xB7 ${rec.files.filter((f) => f.done).length}/${rec.files.length}`, platform);
-  if (ctrl.signal.aborted) throw new CreatorHubError("CANCELLED", rec.error || (0, import_i18n7.t)("\u5DF2\u53D6\u6D88"));
+  if (ctrl.signal.aborted) throw new CreatorHubError("CANCELLED", rec.error || (0, import_i18n9.t)("\u5DF2\u53D6\u6D88"));
   return rec;
 }
 function insideRoots(path, roots) {
@@ -3858,8 +4851,8 @@ function register(core, h, env) {
   h("library.upload", async (p) => {
     const kind = p.kind === "images" ? "images" : "video";
     const picked = await env.pickFiles({
-      title: kind === "images" ? (0, import_i18n8.t)("\u9009\u62E9\u4E00\u7EC4\u56FE\u7247\uFF08\u4F5C\u4E3A\u4E00\u4E2A\u56FE\u96C6\uFF09") : (0, import_i18n8.t)("\u9009\u62E9\u672C\u5730\u89C6\u9891\uFF08\u53EF\u591A\u9009\uFF09"),
-      filters: [kind === "images" ? { name: (0, import_i18n8.t)("\u56FE\u7247"), extensions: IMAGE_EXT } : { name: (0, import_i18n8.t)("\u89C6\u9891"), extensions: VIDEO_EXT }],
+      title: kind === "images" ? (0, import_i18n10.t)("\u9009\u62E9\u4E00\u7EC4\u56FE\u7247\uFF08\u4F5C\u4E3A\u4E00\u4E2A\u56FE\u96C6\uFF09") : (0, import_i18n10.t)("\u9009\u62E9\u672C\u5730\u89C6\u9891\uFF08\u53EF\u591A\u9009\uFF09"),
+      filters: [kind === "images" ? { name: (0, import_i18n10.t)("\u56FE\u7247"), extensions: IMAGE_EXT } : { name: (0, import_i18n10.t)("\u89C6\u9891"), extensions: VIDEO_EXT }],
       multi: true
     });
     const allowed = kind === "images" ? IMAGE_EXT : VIDEO_EXT;
@@ -3886,9 +4879,9 @@ function register(core, h, env) {
   h("library.reveal", (p) => {
     const it = items().find((x) => x.id === String(p.id || ""));
     const path = String(p.path || "") || it?.localPath || "";
-    if (!it || !path) throw new CreatorHubError("NO_LOCAL", (0, import_i18n8.t)("\u8FD9\u6761\u8FD8\u6CA1\u6709\u4FDD\u5B58\u5230\u672C\u673A"));
+    if (!it || !path) throw new CreatorHubError("NO_LOCAL", (0, import_i18n10.t)("\u8FD9\u6761\u8FD8\u6CA1\u6709\u4FDD\u5B58\u5230\u672C\u673A"));
     const known = [it.localPath, ...it.images || [], it.cover].filter(Boolean);
-    if (!known.includes(path) || !exists2(path)) throw new CreatorHubError("NO_LOCAL", (0, import_i18n8.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: path }));
+    if (!known.includes(path) || !exists2(path)) throw new CreatorHubError("NO_LOCAL", (0, import_i18n10.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: path }));
     if (it.source === "upload") import_electron.shell.showItemInFolder(path);
     else env.reveal(path);
     return { ok: true };
@@ -3916,11 +4909,11 @@ function register(core, h, env) {
     const current = p.current === true;
     const url = current ? "" : String(p.url || "").trim().slice(0, 2e3);
     const short = isShortLink(url);
-    if (!current && !short && detectPlatform(url, core.platforms()) !== def.id) throw new CreatorHubError("BAD_URL", (0, import_i18n8.t)("\u94FE\u63A5\u4E0D\u662F {p0} \u7684", { p0: platformLabel(def.id) }));
+    if (!current && !short && detectPlatform(url, core.platforms()) !== def.id) throw new CreatorHubError("BAD_URL", (0, import_i18n10.t)("\u94FE\u63A5\u4E0D\u662F {p0} \u7684", { p0: platformLabel(def.id) }));
     const info = current || short ? null : classifyWorkUrl(def.id, url);
-    if (info && !info.ok) throw new CreatorHubError("BAD_URL", (0, import_i18n8.t)("\u8FD9\u4E0D\u662F\u4F5C\u54C1\u9875\u94FE\u63A5\uFF08\u4E3B\u9875\u3001\u641C\u7D22\u9875\u3001\u540E\u53F0\u9875\u4E0D\u80FD\u4FDD\u5B58\uFF09\uFF0C\u8BF7\u590D\u5236\u4F5C\u54C1\u672C\u8EAB\u7684\u5206\u4EAB\u94FE\u63A5"));
+    if (info && !info.ok) throw new CreatorHubError("BAD_URL", (0, import_i18n10.t)("\u8FD9\u4E0D\u662F\u4F5C\u54C1\u9875\u94FE\u63A5\uFF08\u4E3B\u9875\u3001\u641C\u7D22\u9875\u3001\u540E\u53F0\u9875\u4E0D\u80FD\u4FDD\u5B58\uFF09\uFF0C\u8BF7\u590D\u5236\u4F5C\u54C1\u672C\u8EAB\u7684\u5206\u4EAB\u94FE\u63A5"));
     if (!hasIdentity(identityFor(core, def.id))) throw new CreatorHubError("NO_IDENTITY", noIdentityMessage(def.id));
-    if (busy()) throw new CreatorHubError("BUSY", (0, import_i18n8.t)("\u6B63\u5728\u4FDD\u5B58\u53E6\u4E00\u6761\u4F5C\u54C1\uFF0C\u7B49\u5B83\u5B8C\u6210\u540E\u518D\u6765"));
+    if (busy()) throw new CreatorHubError("BUSY", (0, import_i18n10.t)("\u6B63\u5728\u4FDD\u5B58\u53E6\u4E00\u6761\u4F5C\u54C1\uFF0C\u7B49\u5B83\u5B8C\u6210\u540E\u518D\u6765"));
     core.gate(def.id, "manual");
     return { platform: def.id, url: info?.url || url, contextId: `creator-hub-${def.id}`, browser: "embedded", expectVideo: info?.kind === "video" };
   });
@@ -4026,20 +5019,20 @@ function register(core, h, env) {
   h("dl.reveal", (p) => {
     const path = String(p.path || "");
     const known = rows().some((r) => r.files.includes(path) || r.cover === path);
-    if (!known || !exists2(path)) throw new CreatorHubError("NO_LOCAL", (0, import_i18n8.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: path }));
+    if (!known || !exists2(path)) throw new CreatorHubError("NO_LOCAL", (0, import_i18n10.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: path }));
     env.reveal(path);
     return { ok: true };
   });
   h("dl.export", async (p) => {
     const wanted = new Set((Array.isArray(p.ids) ? p.ids : []).map(String));
     const list = rows().filter((r) => !wanted.size || wanted.has(r.id));
-    const name = `${(0, import_i18n8.t)("\u4E0B\u8F7D\u8BB0\u5F55")}-${localDate(core.now())}-${core.now() % 1e5}.xlsx`;
-    const file = p.pick === false ? (0, import_node_path6.join)(core.downloadDir(), name) : await env.savePath((0, import_i18n8.t)("\u5BFC\u51FA\u4E0B\u8F7D\u8BB0\u5F55"), name, "xlsx", "Excel");
+    const name = `${(0, import_i18n10.t)("\u4E0B\u8F7D\u8BB0\u5F55")}-${localDate(core.now())}-${core.now() % 1e5}.xlsx`;
+    const file = p.pick === false ? (0, import_node_path6.join)(core.downloadDir(), name) : await env.savePath((0, import_i18n10.t)("\u5BFC\u51FA\u4E0B\u8F7D\u8BB0\u5F55"), name, "xlsx", "Excel");
     if (!file) return { file: "", rows: 0 };
     (0, import_node_fs5.mkdirSync)((0, import_node_path6.dirname)(file), { recursive: true });
     const ws = XLSX2.utils.aoa_to_sheet(historySheet(list).map((r) => r.map(safeCell)));
     const wb = XLSX2.utils.book_new();
-    XLSX2.utils.book_append_sheet(wb, ws, (0, import_i18n8.t)("\u4E0B\u8F7D\u8BB0\u5F55").slice(0, 31));
+    XLSX2.utils.book_append_sheet(wb, ws, (0, import_i18n10.t)("\u4E0B\u8F7D\u8BB0\u5F55").slice(0, 31));
     XLSX2.writeFile(wb, file);
     core.audit("library.dl.export", `${list.length} \u2192 ${file}`);
     return { file, rows: list.length };
@@ -4050,10 +5043,10 @@ function register(core, h, env) {
 var import_node_fs9 = require("node:fs");
 var import_node_path11 = require("node:path");
 var XLSX3 = __toESM(require("npm:xlsx"));
-var import_i18n13 = require("npm:@totalclaw/i18n");
+var import_i18n15 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/transcripts/analyze.ts
-var import_i18n9 = require("npm:@totalclaw/i18n");
+var import_i18n11 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/transcripts/segments.ts
 function parseFfmpegInfo(stderr) {
@@ -4477,13 +5470,13 @@ ${s2.text.trim()}
 function templateName(t) {
   switch (t) {
     case "polish":
-      return (0, import_i18n9.t)("\u53E3\u64AD\u7CBE\u6821\u7EAF\u6587\u6848");
+      return (0, import_i18n11.t)("\u53E3\u64AD\u7CBE\u6821\u7EAF\u6587\u6848");
     case "viral":
-      return (0, import_i18n9.t)("\u7206\u6B3E\u7ED3\u6784\u62C6\u89E3");
+      return (0, import_i18n11.t)("\u7206\u6B3E\u7ED3\u6784\u62C6\u89E3");
     case "shots":
-      return (0, import_i18n9.t)("\u5206\u955C\u9010\u5B57\u811A\u672C\u8868");
+      return (0, import_i18n11.t)("\u5206\u955C\u9010\u5B57\u811A\u672C\u8868");
     case "rewrite":
-      return (0, import_i18n9.t)("\u8DE8\u5E73\u53F0\u4E8C\u521B\u6539\u5199");
+      return (0, import_i18n11.t)("\u8DE8\u5E73\u53F0\u4E8C\u521B\u6539\u5199");
     default:
       return String(t);
   }
@@ -4625,7 +5618,7 @@ var QuoteChecker = class {
     return this.sources.some((src) => appearsIn(src, q));
   }
 };
-function str(v, max) {
+function str2(v, max) {
   return tidyText(typeof v === "string" ? v : v === null || v === void 0 ? "" : String(v)).slice(0, max);
 }
 function arr(v, max) {
@@ -4651,18 +5644,18 @@ function verifyViral(json, ctx) {
   let badRanges = 0;
   let badComments = 0;
   const h = json?.hook && typeof json.hook === "object" ? json.hook : {};
-  let hookQuote = str(h.quote, 300) || null;
+  let hookQuote = str2(h.quote, 300) || null;
   if (hookQuote && !hookSrc.ok(hookQuote)) {
     hookQuote = null;
     badQuotes += 1;
   }
   const painPoints = arr(json?.painPoints, 5).map((p) => {
-    let quote = str(p?.quote, 300) || null;
+    let quote = str2(p?.quote, 300) || null;
     if (quote && !qc.ok(quote)) {
       quote = null;
       badQuotes += 1;
     }
-    return { point: str(p?.point, 200), quote };
+    return { point: str2(p?.point, 200), quote };
   }).filter((p) => p.point);
   const structure2 = [];
   for (const s2 of arr(json?.structure, 8)) {
@@ -4671,7 +5664,7 @@ function verifyViral(json, ctx) {
       badRanges += 1;
       continue;
     }
-    structure2.push({ part: str(s2?.part, 40), summary: str(s2?.summary, 300), ...r });
+    structure2.push({ part: str2(s2?.part, 40), summary: str2(s2?.summary, 300), ...r });
   }
   const shots = [];
   for (const s2 of arr(json?.shots, 12)) {
@@ -4680,26 +5673,26 @@ function verifyViral(json, ctx) {
       badRanges += 1;
       continue;
     }
-    shots.push({ scene: str(s2?.scene, 200), purpose: str(s2?.purpose, 120), ...r });
+    shots.push({ scene: str2(s2?.scene, 200), purpose: str2(s2?.purpose, 120), ...r });
   }
   const pool = ctx.comments.map((c) => ({ c, k: compactText(c) }));
   const comments = [];
   for (const c of arr(json?.comments, 8)) {
-    const k = compactText(str(c?.comment, 400));
+    const k = compactText(str2(c?.comment, 400));
     const hit = k.length >= 2 ? pool.find((p) => p.k === k || p.k.includes(k)) : void 0;
     if (!hit) {
       badComments += 1;
       continue;
     }
     if (comments.some((x) => x.comment === hit.c)) continue;
-    comments.push({ comment: hit.c, insight: str(c?.insight, 200) });
+    comments.push({ comment: hit.c, insight: str2(c?.insight, 200) });
   }
-  const takeaways = arr(json?.takeaways, 5).map((t) => str(t, 200)).filter(Boolean);
+  const takeaways = arr(json?.takeaways, 5).map((t) => str2(t, 200)).filter(Boolean);
   const warnings = [];
-  if (badQuotes) warnings.push((0, import_i18n9.t)("{n} \u5904\u5F15\u7528\u7684\u539F\u8BDD\u5728\u9010\u5B57\u7A3F\u91CC\u627E\u4E0D\u5230\uFF0C\u5DF2\u53BB\u6389", { n: badQuotes }));
-  if (badRanges) warnings.push((0, import_i18n9.t)("{n} \u5904\u6BB5\u53F7\u4E0D\u5BF9\uFF0C\u5DF2\u53BB\u6389", { n: badRanges }));
-  if (badComments) warnings.push((0, import_i18n9.t)("{n} \u6761\u8BC4\u8BBA\u4E0D\u662F\u4F60\u4F5C\u54C1\u4E0B\u8BFB\u5230\u7684\u539F\u6587\uFF0C\u5DF2\u53BB\u6389", { n: badComments }));
-  return { data: { hook: { summary: str(h.summary, 300), quote: hookQuote }, painPoints, structure: structure2, shots, comments, takeaways }, warnings };
+  if (badQuotes) warnings.push((0, import_i18n11.t)("{n} \u5904\u5F15\u7528\u7684\u539F\u8BDD\u5728\u9010\u5B57\u7A3F\u91CC\u627E\u4E0D\u5230\uFF0C\u5DF2\u53BB\u6389", { n: badQuotes }));
+  if (badRanges) warnings.push((0, import_i18n11.t)("{n} \u5904\u6BB5\u53F7\u4E0D\u5BF9\uFF0C\u5DF2\u53BB\u6389", { n: badRanges }));
+  if (badComments) warnings.push((0, import_i18n11.t)("{n} \u6761\u8BC4\u8BBA\u4E0D\u662F\u4F60\u4F5C\u54C1\u4E0B\u8BFB\u5230\u7684\u539F\u6587\uFF0C\u5DF2\u53BB\u6389", { n: badComments }));
+  return { data: { hook: { summary: str2(h.summary, 300), quote: hookQuote }, painPoints, structure: structure2, shots, comments, takeaways }, warnings };
 }
 function verifyShots(json, segs) {
   const rows = [];
@@ -4710,7 +5703,7 @@ function verifyShots(json, segs) {
       bad += 1;
       continue;
     }
-    rows.push({ shot: str(s2?.shot, 20), scene: str(s2?.scene, 200), camera: str(s2?.camera, 40), note: str(s2?.note, 120), ...r });
+    rows.push({ shot: str2(s2?.shot, 20), scene: str2(s2?.scene, 200), camera: str2(s2?.camera, 40), note: str2(s2?.note, 120), ...r });
   }
   rows.sort((a, b2) => a.from - b2.from || a.to - b2.to);
   const out = [];
@@ -4725,7 +5718,7 @@ function verifyShots(json, segs) {
     next = r.to + 1;
   }
   for (let k = next; k < segs.length; k += 1) out.push(blankShot(segs, k));
-  const warnings = bad ? [(0, import_i18n9.t)("{n} \u4E2A\u955C\u5934\u7684\u6BB5\u53F7\u4E0D\u5BF9\u6216\u91CD\u53E0\uFF0C\u5DF2\u6309\u539F\u8BDD\u8865\u9F50", { n: bad })] : [];
+  const warnings = bad ? [(0, import_i18n11.t)("{n} \u4E2A\u955C\u5934\u7684\u6BB5\u53F7\u4E0D\u5BF9\u6216\u91CD\u53E0\uFF0C\u5DF2\u6309\u539F\u8BDD\u8865\u9F50", { n: bad })] : [];
   return { data: { shots: out }, warnings };
 }
 function blankShot(segs, k) {
@@ -4747,19 +5740,19 @@ function verifyRewrite(json, platforms, sourceText, nameOf) {
   const versions = [];
   const warnings = [];
   for (const v of arr(json?.versions, 20)) {
-    const platform = str(v?.platform, 20).toLowerCase();
+    const platform = str2(v?.platform, 20).toLowerCase();
     if (!platforms.includes(platform) || versions.some((x) => x.platform === platform)) continue;
-    const title = str(v?.title, 200);
+    const title = str2(v?.title, 200);
     const body = String(typeof v?.body === "string" ? v.body : "").replace(/\r\n?/g, "\n").trim().slice(0, 3e3);
-    const tags = arr(v?.tags, 10).map((t) => str(t, 30).replace(/^#+/, "")).filter(Boolean);
+    const tags = arr(v?.tags, 10).map((t) => str2(t, 30).replace(/^#+/, "")).filter(Boolean);
     if (!title && !body) continue;
     const unverifiedNumbers = numbersNotIn(`${title}
 ${body}`, sourceText);
-    if (unverifiedNumbers.length) warnings.push((0, import_i18n9.t)("{p0} \u7248\u672C\u91CC\u6709\u539F\u6587\u6CA1\u6709\u7684\u6570\u5B57\uFF1A{p1}\uFF0C\u53D1\u5E03\u524D\u8BF7\u6838\u5BF9", { p0: nameOf(platform), p1: unverifiedNumbers.join("\u3001") }));
+    if (unverifiedNumbers.length) warnings.push((0, import_i18n11.t)("{p0} \u7248\u672C\u91CC\u6709\u539F\u6587\u6CA1\u6709\u7684\u6570\u5B57\uFF1A{p1}\uFF0C\u53D1\u5E03\u524D\u8BF7\u6838\u5BF9", { p0: nameOf(platform), p1: unverifiedNumbers.join("\u3001") }));
     versions.push({ platform, title, body, tags, unverifiedNumbers });
   }
   const missing = platforms.filter((p) => !versions.some((v) => v.platform === p));
-  if (missing.length) warnings.push((0, import_i18n9.t)("\u6A21\u578B\u6CA1\u6709\u7ED9\u51FA\u8FD9\u4E9B\u5E73\u53F0\u7684\u7248\u672C\uFF1A{p0}", { p0: missing.map(nameOf).join("\u3001") }));
+  if (missing.length) warnings.push((0, import_i18n11.t)("\u6A21\u578B\u6CA1\u6709\u7ED9\u51FA\u8FD9\u4E9B\u5E73\u53F0\u7684\u7248\u672C\uFF1A{p0}", { p0: missing.map(nameOf).join("\u3001") }));
   return { data: { versions }, warnings };
 }
 function verifyFreeText(text, qc, sourceText) {
@@ -4767,12 +5760,12 @@ function verifyFreeText(text, qc, sourceText) {
   const out = String(text || "").replace(/「([^「」\n]{1,400})」/g, (m, q) => {
     if (qc.ok(q)) return m;
     bad += 1;
-    return (0, import_i18n9.t)("\u3014\u5F15\u6587\u672A\u6838\u5B9E\uFF0C\u5DF2\u5220\u9664\u3015");
+    return (0, import_i18n11.t)("\u3014\u5F15\u6587\u672A\u6838\u5B9E\uFF0C\u5DF2\u5220\u9664\u3015");
   }).trim().slice(0, 2e4);
   const warnings = [];
-  if (bad) warnings.push((0, import_i18n9.t)("{n} \u5904\u5F15\u7528\u7684\u539F\u8BDD\u5728\u9010\u5B57\u7A3F\u91CC\u627E\u4E0D\u5230\uFF0C\u5DF2\u53BB\u6389", { n: bad }));
+  if (bad) warnings.push((0, import_i18n11.t)("{n} \u5904\u5F15\u7528\u7684\u539F\u8BDD\u5728\u9010\u5B57\u7A3F\u91CC\u627E\u4E0D\u5230\uFF0C\u5DF2\u53BB\u6389", { n: bad }));
   const nums = numbersNotIn(out, sourceText);
-  if (nums.length) warnings.push((0, import_i18n9.t)("\u7ED3\u679C\u91CC\u6709\u539F\u6587\u6CA1\u6709\u7684\u6570\u5B57\uFF1A{p0}\uFF0C\u8BF7\u6838\u5BF9", { p0: nums.join("\u3001") }));
+  if (nums.length) warnings.push((0, import_i18n11.t)("\u7ED3\u679C\u91CC\u6709\u539F\u6587\u6CA1\u6709\u7684\u6570\u5B57\uFF1A{p0}\uFF0C\u8BF7\u6838\u5BF9", { p0: nums.join("\u3001") }));
   return { text: out, warnings };
 }
 function fidelity(raw, polished) {
@@ -4839,32 +5832,32 @@ function timeRange(timed, start, end) {
 }
 function renderViralMd(d, timed) {
   const L2 = [];
-  L2.push(`### ${(0, import_i18n9.t)("\u524D 3 \u79D2\u94A9\u5B50")}`, d.hook.summary || "\u2014");
-  if (d.hook.quote) L2.push(`> ${(0, import_i18n9.t)("\u539F\u8BDD")}\uFF1A\u300C${d.hook.quote}\u300D`);
+  L2.push(`### ${(0, import_i18n11.t)("\u524D 3 \u79D2\u94A9\u5B50")}`, d.hook.summary || "\u2014");
+  if (d.hook.quote) L2.push(`> ${(0, import_i18n11.t)("\u539F\u8BDD")}\uFF1A\u300C${d.hook.quote}\u300D`);
   if (d.painPoints.length) {
-    L2.push("", `### ${(0, import_i18n9.t)("\u75DB\u70B9 / \u9700\u6C42")}`);
+    L2.push("", `### ${(0, import_i18n11.t)("\u75DB\u70B9 / \u9700\u6C42")}`);
     for (const p of d.painPoints) L2.push(`- ${p.point}${p.quote ? ` \u2014\u300C${p.quote}\u300D` : ""}`);
   }
   if (d.structure.length) {
-    L2.push("", `### ${(0, import_i18n9.t)("\u5185\u5BB9\u7ED3\u6784")}`, `| ${(0, import_i18n9.t)("\u6BB5\u843D")} | ${(0, import_i18n9.t)("\u65F6\u95F4")} | ${(0, import_i18n9.t)("\u505A\u4E86\u4EC0\u4E48")} | ${(0, import_i18n9.t)("\u539F\u8BDD")} |`, "|---|---|---|---|");
+    L2.push("", `### ${(0, import_i18n11.t)("\u5185\u5BB9\u7ED3\u6784")}`, `| ${(0, import_i18n11.t)("\u6BB5\u843D")} | ${(0, import_i18n11.t)("\u65F6\u95F4")} | ${(0, import_i18n11.t)("\u505A\u4E86\u4EC0\u4E48")} | ${(0, import_i18n11.t)("\u539F\u8BDD")} |`, "|---|---|---|---|");
     for (const s2 of d.structure) L2.push(`| ${cell(s2.part)} | ${timeRange(timed, s2.start, s2.end)} | ${cell(s2.summary)} | ${cell(s2.text)} |`);
   }
   if (d.shots.length) {
-    L2.push("", `### ${(0, import_i18n9.t)("\u5206\u955C")}`, `| # | ${(0, import_i18n9.t)("\u65F6\u95F4")} | ${(0, import_i18n9.t)("\u753B\u9762")} | ${(0, import_i18n9.t)("\u4F5C\u7528")} | ${(0, import_i18n9.t)("\u539F\u8BDD")} |`, "|---|---|---|---|---|");
+    L2.push("", `### ${(0, import_i18n11.t)("\u5206\u955C")}`, `| # | ${(0, import_i18n11.t)("\u65F6\u95F4")} | ${(0, import_i18n11.t)("\u753B\u9762")} | ${(0, import_i18n11.t)("\u4F5C\u7528")} | ${(0, import_i18n11.t)("\u539F\u8BDD")} |`, "|---|---|---|---|---|");
     d.shots.forEach((s2, i) => L2.push(`| ${i + 1} | ${timeRange(timed, s2.start, s2.end)} | ${cell(s2.scene)} | ${cell(s2.purpose)} | ${cell(s2.text)} |`));
   }
   if (d.comments.length) {
-    L2.push("", `### ${(0, import_i18n9.t)("\u8BC4\u8BBA\u5BF9\u7167")}`);
+    L2.push("", `### ${(0, import_i18n11.t)("\u8BC4\u8BBA\u5BF9\u7167")}`);
     for (const c of d.comments) L2.push(`- \u300C${c.comment}\u300D${c.insight ? ` \u2192 ${c.insight}` : ""}`);
   }
   if (d.takeaways.length) {
-    L2.push("", `### ${(0, import_i18n9.t)("\u53EF\u590D\u7528\u7684\u505A\u6CD5")}`);
+    L2.push("", `### ${(0, import_i18n11.t)("\u53EF\u590D\u7528\u7684\u505A\u6CD5")}`);
     for (const t of d.takeaways) L2.push(`- ${t}`);
   }
   return L2.join("\n");
 }
 function renderShotsMd(rows, timed) {
-  const L2 = [`| # | ${(0, import_i18n9.t)("\u65F6\u95F4")} | ${(0, import_i18n9.t)("\u666F\u522B")} | ${(0, import_i18n9.t)("\u753B\u9762")} | ${(0, import_i18n9.t)("\u8FD0\u955C")} | ${(0, import_i18n9.t)("\u53F0\u8BCD\uFF08\u539F\u8BDD\uFF09")} | ${(0, import_i18n9.t)("\u5907\u6CE8")} |`, "|---|---|---|---|---|---|---|"];
+  const L2 = [`| # | ${(0, import_i18n11.t)("\u65F6\u95F4")} | ${(0, import_i18n11.t)("\u666F\u522B")} | ${(0, import_i18n11.t)("\u753B\u9762")} | ${(0, import_i18n11.t)("\u8FD0\u955C")} | ${(0, import_i18n11.t)("\u53F0\u8BCD\uFF08\u539F\u8BDD\uFF09")} | ${(0, import_i18n11.t)("\u5907\u6CE8")} |`, "|---|---|---|---|---|---|---|"];
   rows.forEach((r, i) => L2.push(`| ${i + 1} | ${timeRange(timed, r.start, r.end)} | ${cell(r.shot)} | ${cell(r.scene)} | ${cell(r.camera)} | ${cell(r.text)} | ${cell(r.note)} |`));
   return L2.join("\n");
 }
@@ -4875,7 +5868,7 @@ function renderRewriteMd(versions, nameOf) {
     if (v.title) L2.push(`**${v.title}**`, "");
     if (v.body) L2.push(v.body);
     if (v.tags.length) L2.push("", v.tags.map((t) => `#${t}`).join(" "));
-    if (v.unverifiedNumbers.length) L2.push("", `> ${(0, import_i18n9.t)("\u539F\u6587\u6CA1\u6709\u7684\u6570\u5B57\uFF1A{p0}", { p0: v.unverifiedNumbers.join("\u3001") })}`);
+    if (v.unverifiedNumbers.length) L2.push("", `> ${(0, import_i18n11.t)("\u539F\u6587\u6CA1\u6709\u7684\u6570\u5B57\uFF1A{p0}", { p0: v.unverifiedNumbers.join("\u3001") })}`);
     L2.push("");
   }
   return L2.join("\n").trim();
@@ -4979,18 +5972,18 @@ function hostEngines(isE2E) {
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/transcripts/exporters.ts
 var import_node_path7 = require("node:path");
-var import_i18n10 = require("npm:@totalclaw/i18n");
+var import_i18n12 = require("npm:@totalclaw/i18n");
 var EXPORT_FORMATS = ["txt", "srt", "md", "json"];
 function methodLabel(m) {
   switch (m) {
     case "subtitle":
-      return (0, import_i18n10.t)("\u5B57\u5E55\u76F4\u8BFB");
+      return (0, import_i18n12.t)("\u5B57\u5E55\u76F4\u8BFB");
     case "asr":
-      return (0, import_i18n10.t)("\u672C\u673A\u8BED\u97F3\u8F6C\u5199");
+      return (0, import_i18n12.t)("\u672C\u673A\u8BED\u97F3\u8F6C\u5199");
     case "ocr":
-      return (0, import_i18n10.t)("\u672C\u673A\u753B\u9762\u8BC6\u522B");
+      return (0, import_i18n12.t)("\u672C\u673A\u753B\u9762\u8BC6\u522B");
     case "text":
-      return (0, import_i18n10.t)("\u539F\u6587\u6587\u5B57");
+      return (0, import_i18n12.t)("\u539F\u6587\u6587\u5B57");
     default:
       return "";
   }
@@ -5012,19 +6005,19 @@ function ts3(n) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 function toMarkdown(item) {
-  const L2 = [`# ${item.title || (0, import_i18n10.t)("\u672A\u547D\u540D")}`, ""];
+  const L2 = [`# ${item.title || (0, import_i18n12.t)("\u672A\u547D\u540D")}`, ""];
   const meta = [];
-  if (item.platform) meta.push(`${(0, import_i18n10.t)("\u5E73\u53F0")}\uFF1A${platformLabel(item.platform)}`);
-  if (item.mediaPath) meta.push(`${(0, import_i18n10.t)("\u6587\u4EF6")}\uFF1A${(0, import_node_path7.basename)(item.mediaPath)}`);
-  if (item.method) meta.push(`${(0, import_i18n10.t)("\u63D0\u53D6\u65B9\u5F0F")}\uFF1A${methodLabel(item.method)}`);
-  if (item.raw?.model) meta.push(`${(0, import_i18n10.t)("\u8BED\u97F3\u6A21\u578B")}\uFF1A${item.raw.model}`);
-  if (item.raw?.durationSec) meta.push(`${(0, import_i18n10.t)("\u65F6\u957F")}\uFF1A${fmtClock2(item.raw.durationSec)}`);
-  meta.push(`${(0, import_i18n10.t)("\u63D0\u53D6\u65F6\u95F4")}\uFF1A${ts3(item.updatedAt)}`);
+  if (item.platform) meta.push(`${(0, import_i18n12.t)("\u5E73\u53F0")}\uFF1A${platformLabel(item.platform)}`);
+  if (item.mediaPath) meta.push(`${(0, import_i18n12.t)("\u6587\u4EF6")}\uFF1A${(0, import_node_path7.basename)(item.mediaPath)}`);
+  if (item.method) meta.push(`${(0, import_i18n12.t)("\u63D0\u53D6\u65B9\u5F0F")}\uFF1A${methodLabel(item.method)}`);
+  if (item.raw?.model) meta.push(`${(0, import_i18n12.t)("\u8BED\u97F3\u6A21\u578B")}\uFF1A${item.raw.model}`);
+  if (item.raw?.durationSec) meta.push(`${(0, import_i18n12.t)("\u65F6\u957F")}\uFF1A${fmtClock2(item.raw.durationSec)}`);
+  meta.push(`${(0, import_i18n12.t)("\u63D0\u53D6\u65F6\u95F4")}\uFF1A${ts3(item.updatedAt)}`);
   L2.push(...meta.map((m) => `- ${m}`), "");
-  if (item.polished?.trim()) L2.push(`## ${(0, import_i18n10.t)("\u7CBE\u6821\u6587\u6848")}`, "", item.polished.trim(), "");
+  if (item.polished?.trim()) L2.push(`## ${(0, import_i18n12.t)("\u7CBE\u6821\u6587\u6848")}`, "", item.polished.trim(), "");
   const segs = item.raw?.segments || [];
   if (segs.length) {
-    L2.push(`## ${item.method === "ocr" ? (0, import_i18n10.t)("\u753B\u9762\u6587\u5B57") : (0, import_i18n10.t)("\u9010\u5B57\u7A3F")}`, "");
+    L2.push(`## ${item.method === "ocr" ? (0, import_i18n12.t)("\u753B\u9762\u6587\u5B57") : (0, import_i18n12.t)("\u9010\u5B57\u7A3F")}`, "");
     for (const s2 of segs) L2.push(item.raw?.timed ? `- [${fmtClock2(s2.start)}] ${s2.text}` : `- ${s2.text}`);
     L2.push("");
   }
@@ -5056,7 +6049,7 @@ function safeName(s2, fallback = "transcript") {
   return String(s2 || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || fallback;
 }
 function xlsxRows(items) {
-  const head = [(0, import_i18n10.t)("\u6807\u9898"), (0, import_i18n10.t)("\u5E73\u53F0"), (0, import_i18n10.t)("\u6587\u4EF6"), (0, import_i18n10.t)("\u63D0\u53D6\u65B9\u5F0F"), (0, import_i18n10.t)("\u65F6\u957F\uFF08\u79D2\uFF09"), (0, import_i18n10.t)("\u5B57\u6570"), (0, import_i18n10.t)("\u7CBE\u6821\u6587\u6848"), (0, import_i18n10.t)("\u9010\u5B57\u7A3F"), (0, import_i18n10.t)("AI \u62C6\u89E3"), (0, import_i18n10.t)("\u63D0\u53D6\u65F6\u95F4")];
+  const head = [(0, import_i18n12.t)("\u6807\u9898"), (0, import_i18n12.t)("\u5E73\u53F0"), (0, import_i18n12.t)("\u6587\u4EF6"), (0, import_i18n12.t)("\u63D0\u53D6\u65B9\u5F0F"), (0, import_i18n12.t)("\u65F6\u957F\uFF08\u79D2\uFF09"), (0, import_i18n12.t)("\u5B57\u6570"), (0, import_i18n12.t)("\u7CBE\u6821\u6587\u6848"), (0, import_i18n12.t)("\u9010\u5B57\u7A3F"), (0, import_i18n12.t)("AI \u62C6\u89E3"), (0, import_i18n12.t)("\u63D0\u53D6\u65F6\u95F4")];
   const rows = [head];
   for (const it of items) {
     const raw = segmentsText(it.raw?.segments || []);
@@ -5064,7 +6057,7 @@ function xlsxRows(items) {
     const latest = (it.analyses || [])[0];
     rows.push([
       it.title,
-      it.platform ? platformLabel(it.platform) : (0, import_i18n10.t)("\u672C\u5730\u6587\u4EF6"),
+      it.platform ? platformLabel(it.platform) : (0, import_i18n12.t)("\u672C\u5730\u6587\u4EF6"),
       it.mediaPath || "",
       methodLabel(it.method),
       it.raw?.durationSec ? Math.round(it.raw.durationSec) : "",
@@ -5290,7 +6283,7 @@ function readWavSlice(file, h, start, end) {
 var import_node_fs7 = require("node:fs");
 var import_node_os = require("node:os");
 var import_node_path9 = require("node:path");
-var import_i18n11 = require("npm:@totalclaw/i18n");
+var import_i18n13 = require("npm:@totalclaw/i18n");
 function methodOrder(kind, mode) {
   if (kind === "text") return ["text"];
   if (kind === "image") return ["ocr"];
@@ -5310,19 +6303,19 @@ async function extractItem(item, settings, deps) {
   const notes = [];
   const { signal, report, engines } = deps;
   const order = methodOrder(item.kind, item.mode);
-  if (!order.length) throw new CreatorHubError("BAD_MODE", (0, import_i18n11.t)("\u97F3\u9891\u6CA1\u6709\u753B\u9762\uFF0C\u4E0D\u80FD\u7528\u753B\u9762\u8BC6\u522B\uFF1B\u8BF7\u6362\u6210\u300C\u81EA\u52A8\u300D\u6216\u300C\u672C\u673A\u8BED\u97F3\u8F6C\u5199\u300D"));
+  if (!order.length) throw new CreatorHubError("BAD_MODE", (0, import_i18n13.t)("\u97F3\u9891\u6CA1\u6709\u753B\u9762\uFF0C\u4E0D\u80FD\u7528\u753B\u9762\u8BC6\u522B\uFF1B\u8BF7\u6362\u6210\u300C\u81EA\u52A8\u300D\u6216\u300C\u672C\u673A\u8BED\u97F3\u8F6C\u5199\u300D"));
   if (item.kind === "text") {
     const segments = textSegments(item.textInput || item.title);
-    if (!segments.length) throw new CreatorHubError("NO_TEXT", (0, import_i18n11.t)("\u8FD9\u6761\u7D20\u6750\u6CA1\u6709\u6587\u5B57"));
+    if (!segments.length) throw new CreatorHubError("NO_TEXT", (0, import_i18n13.t)("\u8FD9\u6761\u7D20\u6750\u6CA1\u6709\u6587\u5B57"));
     return { method: "text", raw: { segments, timed: false }, notes };
   }
   if (item.kind === "image") {
     const images = (item.images?.length ? item.images : [item.mediaPath || ""]).filter(Boolean);
-    if (!engines.ocrAvailable()) throw new CreatorHubError("NO_OCR", (0, import_i18n11.t)("\u672C\u673A\u753B\u9762\u8BC6\u522B\u76EE\u524D\u53EA\u5728 macOS \u4E0A\u53EF\u7528\uFF08\u7528\u7CFB\u7EDF\u81EA\u5E26\u7684\u6587\u5B57\u8BC6\u522B\uFF09\uFF1B\u8FD9\u53F0\u7535\u8111\u4E0A\u56FE\u7247\u63D0\u4E0D\u4E86\u6587\u5B57"));
+    if (!engines.ocrAvailable()) throw new CreatorHubError("NO_OCR", (0, import_i18n13.t)("\u672C\u673A\u753B\u9762\u8BC6\u522B\u76EE\u524D\u53EA\u5728 macOS \u4E0A\u53EF\u7528\uFF08\u7528\u7CFB\u7EDF\u81EA\u5E26\u7684\u6587\u5B57\u8BC6\u522B\uFF09\uFF1B\u8FD9\u53F0\u7535\u8111\u4E0A\u56FE\u7247\u63D0\u4E0D\u4E86\u6587\u5B57"));
     const segments = [];
     for (let i = 0; i < images.length; i += OCR_BATCH) {
       signal.throwIfCancelled();
-      report((0, import_i18n11.t)("\u672C\u673A\u753B\u9762\u8BC6\u522B {a}/{b}", { a: Math.min(images.length, i + OCR_BATCH), b: images.length }), i / images.length);
+      report((0, import_i18n13.t)("\u672C\u673A\u753B\u9762\u8BC6\u522B {a}/{b}", { a: Math.min(images.length, i + OCR_BATCH), b: images.length }), i / images.length);
       const batch = images.slice(i, i + OCR_BATCH);
       const map = await engines.ocrImages(batch);
       for (const p of batch) {
@@ -5330,67 +6323,67 @@ async function extractItem(item, settings, deps) {
         if (t) segments.push({ start: 0, end: 0, text: t });
       }
     }
-    if (!enoughText(segments)) throw new CreatorHubError("NO_TEXT", (0, import_i18n11.t)("\u56FE\u7247\u4E0A\u6CA1\u6709\u8BC6\u522B\u5230\u6587\u5B57"));
+    if (!enoughText(segments)) throw new CreatorHubError("NO_TEXT", (0, import_i18n13.t)("\u56FE\u7247\u4E0A\u6CA1\u6709\u8BC6\u522B\u5230\u6587\u5B57"));
     return { method: "ocr", raw: { segments, timed: false }, notes };
   }
   const file = item.mediaPath || "";
   const tools = await engines.tools();
-  if (!tools.ffmpeg) throw new CreatorHubError("NO_FFMPEG", (0, import_i18n11.t)("\u627E\u4E0D\u5230 ffmpeg\uFF08\u672C\u673A\u5904\u7406\u97F3\u89C6\u9891\u8981\u7528\uFF09\uFF1A\u8BF7\u91CD\u65B0\u5B89\u88C5\u5E94\u7528\uFF0C\u6216\u5728\u7535\u8111\u4E0A\u88C5\u597D ffmpeg \u540E\u91CD\u542F"));
+  if (!tools.ffmpeg) throw new CreatorHubError("NO_FFMPEG", (0, import_i18n13.t)("\u627E\u4E0D\u5230 ffmpeg\uFF08\u672C\u673A\u5904\u7406\u97F3\u89C6\u9891\u8981\u7528\uFF09\uFF1A\u8BF7\u91CD\u65B0\u5B89\u88C5\u5E94\u7528\uFF0C\u6216\u5728\u7535\u8111\u4E0A\u88C5\u597D ffmpeg \u540E\u91CD\u542F"));
   signal.throwIfCancelled();
-  report((0, import_i18n11.t)("\u8BFB\u53D6\u5A92\u4F53\u4FE1\u606F"), 0.02);
+  report((0, import_i18n13.t)("\u8BFB\u53D6\u5A92\u4F53\u4FE1\u606F"), 0.02);
   const info = await probeMedia(tools.ffmpeg, file, signal);
-  if (!info.streams.length) throw new CreatorHubError("BAD_MEDIA", (0, import_i18n11.t)("\u8BFB\u4E0D\u51FA\u8FD9\u4E2A\u6587\u4EF6\u91CC\u7684\u97F3\u89C6\u9891\uFF0C\u6587\u4EF6\u53EF\u80FD\u635F\u574F\u6216\u683C\u5F0F\u4E0D\u652F\u6301"));
+  if (!info.streams.length) throw new CreatorHubError("BAD_MEDIA", (0, import_i18n13.t)("\u8BFB\u4E0D\u51FA\u8FD9\u4E2A\u6587\u4EF6\u91CC\u7684\u97F3\u89C6\u9891\uFF0C\u6587\u4EF6\u53EF\u80FD\u635F\u574F\u6216\u683C\u5F0F\u4E0D\u652F\u6301"));
   const duration = info.durationSec;
   for (const step of order) {
     signal.throwIfCancelled();
     if (step === "subtitle") {
       const r = await trySubtitles(tools.ffmpeg, file, info, deps);
       if (r) return { method: "subtitle", raw: { ...r, durationSec: duration || void 0 }, notes };
-      notes.push((0, import_i18n11.t)("\u6CA1\u6709\u5185\u5C01\u5B57\u5E55\uFF0C\u4E5F\u6CA1\u6709\u540C\u540D\u5B57\u5E55\u6587\u4EF6"));
+      notes.push((0, import_i18n13.t)("\u6CA1\u6709\u5185\u5C01\u5B57\u5E55\uFF0C\u4E5F\u6CA1\u6709\u540C\u540D\u5B57\u5E55\u6587\u4EF6"));
       continue;
     }
     if (step === "asr") {
       if (!hasAudio(info)) {
-        notes.push((0, import_i18n11.t)("\u6587\u4EF6\u91CC\u6CA1\u6709\u97F3\u8F68"));
+        notes.push((0, import_i18n13.t)("\u6587\u4EF6\u91CC\u6CA1\u6709\u97F3\u8F68"));
         continue;
       }
       const status = await engines.status(settings.model);
       if (!status.asrRuntime) {
-        notes.push((0, import_i18n11.t)("\u672C\u673A\u8BED\u97F3\u8F6C\u5199\u8FD0\u884C\u65F6\u4E0D\u53EF\u7528"));
+        notes.push((0, import_i18n13.t)("\u672C\u673A\u8BED\u97F3\u8F6C\u5199\u8FD0\u884C\u65F6\u4E0D\u53EF\u7528"));
         continue;
       }
       if (!status.model) {
-        notes.push((0, import_i18n11.t)("\u8FD8\u6CA1\u6709\u53EF\u7528\u7684\u672C\u673A\u8BED\u97F3\u6A21\u578B"));
+        notes.push((0, import_i18n13.t)("\u8FD8\u6CA1\u6709\u53EF\u7528\u7684\u672C\u673A\u8BED\u97F3\u6A21\u578B"));
         continue;
       }
       const r = await runAsr(tools.ffmpeg, file, settings, deps);
       if (enoughText(r.segments)) return { method: "asr", raw: { ...r, durationSec: duration || r.durationSec }, notes: [...notes, ...r.notes] };
-      notes.push(...r.notes, (0, import_i18n11.t)("\u6CA1\u6709\u542C\u5230\u4EBA\u58F0\uFF08\u53EF\u80FD\u662F\u7EAF\u97F3\u4E50\u6216\u7A7A\u955C\uFF09"));
+      notes.push(...r.notes, (0, import_i18n13.t)("\u6CA1\u6709\u542C\u5230\u4EBA\u58F0\uFF08\u53EF\u80FD\u662F\u7EAF\u97F3\u4E50\u6216\u7A7A\u955C\uFF09"));
       continue;
     }
     if (step === "ocr") {
       if (!hasRealVideo(info)) {
-        notes.push((0, import_i18n11.t)("\u6CA1\u6709\u753B\u9762\u53EF\u8BC6\u522B"));
+        notes.push((0, import_i18n13.t)("\u6CA1\u6709\u753B\u9762\u53EF\u8BC6\u522B"));
         continue;
       }
       if (!engines.ocrAvailable()) {
-        notes.push((0, import_i18n11.t)("\u672C\u673A\u753B\u9762\u8BC6\u522B\u76EE\u524D\u53EA\u5728 macOS \u4E0A\u53EF\u7528"));
+        notes.push((0, import_i18n13.t)("\u672C\u673A\u753B\u9762\u8BC6\u522B\u76EE\u524D\u53EA\u5728 macOS \u4E0A\u53EF\u7528"));
         continue;
       }
       const segs = await runVideoOcr(tools.ffmpeg, file, duration, deps);
       if (enoughText(segs)) return { method: "ocr", raw: { segments: segs, timed: true, durationSec: duration || void 0 }, notes };
-      notes.push((0, import_i18n11.t)("\u753B\u9762\u4E0A\u6CA1\u6709\u8BC6\u522B\u5230\u6587\u5B57"));
+      notes.push((0, import_i18n13.t)("\u753B\u9762\u4E0A\u6CA1\u6709\u8BC6\u522B\u5230\u6587\u5B57"));
     }
   }
-  throw new CreatorHubError("NO_TEXT", (0, import_i18n11.t)("\u6CA1\u6709\u63D0\u5230\u6587\u5B57\uFF1A{p0}", { p0: [...new Set(notes)].join("\uFF1B") || (0, import_i18n11.t)("\u539F\u56E0\u4E0D\u660E") }));
+  throw new CreatorHubError("NO_TEXT", (0, import_i18n13.t)("\u6CA1\u6709\u63D0\u5230\u6587\u5B57\uFF1A{p0}", { p0: [...new Set(notes)].join("\uFF1B") || (0, import_i18n13.t)("\u539F\u56E0\u4E0D\u660E") }));
 }
 async function trySubtitles(ffmpeg, file, info, deps) {
   const track = pickSubtitleStream(info.streams);
   if (track) {
-    deps.report((0, import_i18n11.t)("\u8BFB\u53D6\u5185\u5C01\u5B57\u5E55"), 0.05);
+    deps.report((0, import_i18n13.t)("\u8BFB\u53D6\u5185\u5C01\u5B57\u5E55"), 0.05);
     try {
       const segs = await extractSubtitleTrack(ffmpeg, file, track.index, deps.signal);
-      if (enoughText(segs)) return { segments: segs, timed: true, subtitleSource: (0, import_i18n11.t)("\u5185\u5C01\u5B57\u5E55\u8F68 #{n}{p0}", { n: track.index, p0: track.lang ? ` (${track.lang})` : "" }) };
+      if (enoughText(segs)) return { segments: segs, timed: true, subtitleSource: (0, import_i18n13.t)("\u5185\u5C01\u5B57\u5E55\u8F68 #{n}{p0}", { n: track.index, p0: track.lang ? ` (${track.lang})` : "" }) };
     } catch (e) {
       if (e?.message === "cancelled") throw e;
     }
@@ -5406,7 +6399,7 @@ async function trySubtitles(ffmpeg, file, info, deps) {
       if ((0, import_node_fs7.statSync)(cand).size > MAX_SUB_FILE) continue;
       const segs = parseSubtitle((0, import_node_fs7.readFileSync)(cand, "utf8"));
       if (enoughText(segs)) {
-        deps.report((0, import_i18n11.t)("\u8BFB\u53D6\u540C\u540D\u5B57\u5E55\u6587\u4EF6"), 0.05);
+        deps.report((0, import_i18n13.t)("\u8BFB\u53D6\u540C\u540D\u5B57\u5E55\u6587\u4EF6"), 0.05);
         return { segments: segs, timed: true, subtitleSource: cand };
       }
     } catch {
@@ -5419,14 +6412,14 @@ async function runAsr(ffmpeg, file, settings, deps) {
   const dir = (0, import_node_fs7.mkdtempSync)((0, import_node_path9.join)((0, import_node_os.tmpdir)(), "ch-tr-"));
   const notes = [];
   try {
-    report((0, import_i18n11.t)("\u63D0\u53D6\u97F3\u8F68"), 0.05);
+    report((0, import_i18n13.t)("\u63D0\u53D6\u97F3\u8F68"), 0.05);
     const wav = (0, import_node_path9.join)(dir, "audio.wav");
     await extractAudioWav(ffmpeg, file, wav, signal);
     signal.throwIfCancelled();
     const h = readWavHeader(wav);
-    if (!h || h.bitsPerSample !== 16) throw new CreatorHubError("BAD_MEDIA", (0, import_i18n11.t)("\u97F3\u8F68\u8F6C\u6362\u5931\u8D25"));
+    if (!h || h.bitsPerSample !== 16) throw new CreatorHubError("BAD_MEDIA", (0, import_i18n13.t)("\u97F3\u8F68\u8F6C\u6362\u5931\u8D25"));
     const durationSec = h.dataLength / (h.sampleRate * h.channels * 2);
-    report((0, import_i18n11.t)("\u6309\u505C\u987F\u5207\u5206"), 0.08);
+    report((0, import_i18n13.t)("\u6309\u505C\u987F\u5207\u5206"), 0.08);
     const chunks = planChunks(durationSec, silencesFromFrames(wavEnergyFrames(wav, h)));
     const segments = [];
     let model;
@@ -5437,7 +6430,7 @@ async function runAsr(ffmpeg, file, settings, deps) {
     for (let i = 0; i < chunks.length; i += 1) {
       signal.throwIfCancelled();
       const c = chunks[i];
-      report((0, import_i18n11.t)("\u672C\u673A\u8BED\u97F3\u8F6C\u5199 {a}/{b}", { a: i + 1, b: chunks.length }), 0.1 + 0.85 * i / Math.max(1, chunks.length));
+      report((0, import_i18n13.t)("\u672C\u673A\u8BED\u97F3\u8F6C\u5199 {a}/{b}", { a: i + 1, b: chunks.length }), 0.1 + 0.85 * i / Math.max(1, chunks.length));
       const r = await engines.transcribe(readWavSlice(wav, h, c.start, c.end), {
         model: settings.model,
         language: settings.language,
@@ -5445,9 +6438,9 @@ async function runAsr(ffmpeg, file, settings, deps) {
         timeoutMs: i === 0 ? 18e4 : 12e4
       });
       if (!r.ok) {
-        if (r.unavailable) throw new CreatorHubError("ASR_UNAVAILABLE", (0, import_i18n11.t)("\u672C\u673A\u8BED\u97F3\u8F6C\u5199\u4E0D\u53EF\u7528\uFF1A{p0}", { p0: r.error || "" }));
+        if (r.unavailable) throw new CreatorHubError("ASR_UNAVAILABLE", (0, import_i18n13.t)("\u672C\u673A\u8BED\u97F3\u8F6C\u5199\u4E0D\u53EF\u7528\uFF1A{p0}", { p0: r.error || "" }));
         failures += 1;
-        if (failures >= 3) throw new CreatorHubError("ASR_FAILED", (0, import_i18n11.t)("\u672C\u673A\u8BED\u97F3\u8F6C\u5199\u8FDE\u7EED\u51FA\u9519\uFF1A{p0}", { p0: r.error || "" }));
+        if (failures >= 3) throw new CreatorHubError("ASR_FAILED", (0, import_i18n13.t)("\u672C\u673A\u8BED\u97F3\u8F6C\u5199\u8FDE\u7EED\u51FA\u9519\uFF1A{p0}", { p0: r.error || "" }));
         continue;
       }
       failures = 0;
@@ -5457,7 +6450,7 @@ async function runAsr(ffmpeg, file, settings, deps) {
       if (r.uncertain) uncertain = true;
       segments.push(...splitSentences(r.text || "", c.start, c.end));
     }
-    if (downgradedFrom && model) notes.push((0, import_i18n11.t)("{p0} \u6A21\u578B\u8FD8\u6CA1\u4E0B\u8F7D\uFF0C\u8FD9\u6B21\u7528\u7684\u662F {p1}\uFF08\u51C6\u786E\u5EA6\u4F4E\u4E00\u4E9B\uFF09", { p0: downgradedFrom, p1: model }));
+    if (downgradedFrom && model) notes.push((0, import_i18n13.t)("{p0} \u6A21\u578B\u8FD8\u6CA1\u4E0B\u8F7D\uFF0C\u8FD9\u6B21\u7528\u7684\u662F {p1}\uFF08\u51C6\u786E\u5EA6\u4F4E\u4E00\u4E9B\uFF09", { p0: downgradedFrom, p1: model }));
     return { segments: tidySegments(segments), timed: true, durationSec, model, downgradedFrom, language, ...uncertain ? { uncertain } : {}, notes };
   } finally {
     (0, import_node_fs7.rmSync)(dir, { recursive: true, force: true });
@@ -5468,12 +6461,12 @@ async function runVideoOcr(ffmpeg, file, duration, deps) {
   const dir = (0, import_node_fs7.mkdtempSync)((0, import_node_path9.join)((0, import_node_os.tmpdir)(), "ch-ocr-"));
   try {
     const step = ocrStep(duration);
-    report((0, import_i18n11.t)("\u62BD\u53D6\u5173\u952E\u5E27"), 0.1);
+    report((0, import_i18n13.t)("\u62BD\u53D6\u5173\u952E\u5E27"), 0.1);
     const frames = await sampleFrames(ffmpeg, file, dir, step, MAX_FRAMES, signal);
     const texts = [];
     for (let i = 0; i < frames.length; i += OCR_BATCH) {
       signal.throwIfCancelled();
-      report((0, import_i18n11.t)("\u672C\u673A\u753B\u9762\u8BC6\u522B {a}/{b}", { a: Math.min(frames.length, i + OCR_BATCH), b: frames.length }), 0.15 + 0.8 * i / Math.max(1, frames.length));
+      report((0, import_i18n13.t)("\u672C\u673A\u753B\u9762\u8BC6\u522B {a}/{b}", { a: Math.min(frames.length, i + OCR_BATCH), b: frames.length }), 0.15 + 0.8 * i / Math.max(1, frames.length));
       const batch = frames.slice(i, i + OCR_BATCH);
       const map = await engines.ocrImages(batch.map((f) => f.path));
       for (const f of batch) texts.push({ t: f.t, text: map.get(f.path) || "" });
@@ -5488,7 +6481,7 @@ async function runVideoOcr(ffmpeg, file, duration, deps) {
 var import_node_fs8 = require("node:fs");
 var import_node_os2 = require("node:os");
 var import_node_path10 = require("node:path");
-var import_i18n12 = require("npm:@totalclaw/i18n");
+var import_i18n14 = require("npm:@totalclaw/i18n");
 function errText(e) {
   return String(e?.message || e || "").slice(0, 200);
 }
@@ -5500,26 +6493,26 @@ async function runSetupTest(engines, settings) {
     (0, import_node_fs8.writeFileSync)(tone, toneWav(1.5));
     let ffmpeg;
     if (!tools.ffmpeg) {
-      ffmpeg = { ok: false, detail: (0, import_i18n12.t)("\u627E\u4E0D\u5230 ffmpeg\uFF1A\u5B57\u5E55\u76F4\u8BFB\u3001\u8BED\u97F3\u8F6C\u5199\u3001\u5173\u952E\u5E27\u8BC6\u522B\u90FD\u8981\u7528\u5B83\u3002\u8BF7\u91CD\u65B0\u5B89\u88C5\u5E94\u7528\uFF0C\u6216\u5728\u7535\u8111\u4E0A\u88C5\u597D ffmpeg \u540E\u91CD\u542F") };
+      ffmpeg = { ok: false, detail: (0, import_i18n14.t)("\u627E\u4E0D\u5230 ffmpeg\uFF1A\u5B57\u5E55\u76F4\u8BFB\u3001\u8BED\u97F3\u8F6C\u5199\u3001\u5173\u952E\u5E27\u8BC6\u522B\u90FD\u8981\u7528\u5B83\u3002\u8BF7\u91CD\u65B0\u5B89\u88C5\u5E94\u7528\uFF0C\u6216\u5728\u7535\u8111\u4E0A\u88C5\u597D ffmpeg \u540E\u91CD\u542F") };
     } else {
       const t0 = Date.now();
       try {
         await extractAudioWav(tools.ffmpeg, tone, (0, import_node_path10.join)(dir, "tone16.wav"));
         const h = readWavHeader((0, import_node_path10.join)(dir, "tone16.wav"));
         const ver = await ffmpegVersion(tools.ffmpeg).catch(() => "");
-        ffmpeg = h && h.sampleRate === 16e3 ? { ok: true, detail: (0, import_i18n12.t)("\u6B63\u5E38\uFF1A{p0}", { p0: ver || tools.ffmpeg }), ms: Date.now() - t0 } : { ok: false, detail: (0, import_i18n12.t)("ffmpeg \u8F6C\u6362\u6D4B\u8BD5\u97F3\u5931\u8D25") };
+        ffmpeg = h && h.sampleRate === 16e3 ? { ok: true, detail: (0, import_i18n14.t)("\u6B63\u5E38\uFF1A{p0}", { p0: ver || tools.ffmpeg }), ms: Date.now() - t0 } : { ok: false, detail: (0, import_i18n14.t)("ffmpeg \u8F6C\u6362\u6D4B\u8BD5\u97F3\u5931\u8D25") };
       } catch (e) {
-        ffmpeg = { ok: false, detail: (0, import_i18n12.t)("ffmpeg \u8F6C\u6362\u6D4B\u8BD5\u97F3\u5931\u8D25\uFF1A{p0}", { p0: errText(e) }) };
+        ffmpeg = { ok: false, detail: (0, import_i18n14.t)("ffmpeg \u8F6C\u6362\u6D4B\u8BD5\u97F3\u5931\u8D25\uFF1A{p0}", { p0: errText(e) }) };
       }
     }
     let asr;
     const status = await engines.status(settings.model);
     if (!status.asrRuntime) {
-      asr = { ok: false, detail: (0, import_i18n12.t)("\u672C\u673A\u8BED\u97F3\u8F6C\u5199\u8FD0\u884C\u65F6\u4E0D\u53EF\u7528\uFF08Python + faster-whisper\uFF09\uFF1A\u8BF7\u5728\u300C\u8BBE\u7F6E \u2192 AI \u6A21\u578B \u2192 \u8BED\u97F3\u8BC6\u522B\u300D\u91CC\u68C0\u67E5\uFF0C\u6216\u91CD\u65B0\u5B89\u88C5\u5E94\u7528") };
+      asr = { ok: false, detail: (0, import_i18n14.t)("\u672C\u673A\u8BED\u97F3\u8F6C\u5199\u8FD0\u884C\u65F6\u4E0D\u53EF\u7528\uFF08Python + faster-whisper\uFF09\uFF1A\u8BF7\u5728\u300C\u8BBE\u7F6E \u2192 AI \u6A21\u578B \u2192 \u8BED\u97F3\u8BC6\u522B\u300D\u91CC\u68C0\u67E5\uFF0C\u6216\u91CD\u65B0\u5B89\u88C5\u5E94\u7528") };
     } else if (!status.model) {
-      asr = { ok: false, detail: (0, import_i18n12.t)("\u8FD8\u6CA1\u6709\u53EF\u7528\u7684\u672C\u673A\u8BED\u97F3\u6A21\u578B\uFF1A\u8BF7\u5230\u300C\u8BBE\u7F6E \u2192 AI \u6A21\u578B \u2192 \u8BED\u97F3\u8BC6\u522B\u300D\u4E0B\u8F7D\uFF08\u63A8\u8350 large-v3\uFF0C\u6700\u5C11 base\uFF09") };
+      asr = { ok: false, detail: (0, import_i18n14.t)("\u8FD8\u6CA1\u6709\u53EF\u7528\u7684\u672C\u673A\u8BED\u97F3\u6A21\u578B\uFF1A\u8BF7\u5230\u300C\u8BBE\u7F6E \u2192 AI \u6A21\u578B \u2192 \u8BED\u97F3\u8BC6\u522B\u300D\u4E0B\u8F7D\uFF08\u63A8\u8350 large-v3\uFF0C\u6700\u5C11 base\uFF09") };
     } else {
-      const zh = (0, import_i18n12.getLocale)() === "zh-CN";
+      const zh = (0, import_i18n14.getLocale)() === "zh-CN";
       const phrase = zh ? "\u4F60\u597D\uFF0C\u8FD9\u662F\u6587\u6848\u63D0\u53D6\u7684\u6D4B\u8BD5\u8BED\u97F3\u3002" : "Hello, this is a transcript test.";
       const speech = await engines.tts(phrase, zh ? "zh-CN" : "en-US");
       const src = (0, import_node_path10.join)(dir, "speech.wav");
@@ -5538,21 +6531,21 @@ async function runSetupTest(engines, settings) {
         }
         const r = await engines.transcribe(wav, { model: settings.model, language: "", timeoutMs: 18e4 });
         const model = r.model || status.model;
-        if (!r.ok) asr = { ok: false, detail: (0, import_i18n12.t)("\u672C\u673A\u8BED\u97F3\u8F6C\u5199\u5931\u8D25\uFF1A{p0}", { p0: r.error || "" }) };
-        else if (!speech) asr = { ok: true, detail: (0, import_i18n12.t)("\u94FE\u8DEF\u80FD\u8DD1\u901A\uFF08\u6A21\u578B {p0}\uFF09\uFF1B\u8FD9\u53F0\u7535\u8111\u6CA1\u6709\u7CFB\u7EDF\u6717\u8BFB\uFF0C\u6D4B\u8BD5\u7528\u7684\u662F\u4E00\u6BB5\u6D4B\u8BD5\u97F3\uFF0C\u6240\u4EE5\u6CA1\u6709\u6587\u5B57", { p0: model }), ms: Date.now() - t0 };
-        else if (r.text?.trim()) asr = { ok: true, text: r.text.trim(), detail: (0, import_i18n12.t)("\u8BC6\u522B\u51FA\uFF1A\u300C{p0}\u300D\uFF08\u6A21\u578B {p1}\uFF09", { p0: r.text.trim().slice(0, 60), p1: model }), ms: Date.now() - t0 };
-        else asr = { ok: false, detail: (0, import_i18n12.t)("\u94FE\u8DEF\u80FD\u8DD1\u901A\uFF0C\u4F46\u6D4B\u8BD5\u8BED\u97F3\u6CA1\u8BC6\u522B\u51FA\u6587\u5B57\uFF08\u6A21\u578B {p0}\uFF09", { p0: model }) };
+        if (!r.ok) asr = { ok: false, detail: (0, import_i18n14.t)("\u672C\u673A\u8BED\u97F3\u8F6C\u5199\u5931\u8D25\uFF1A{p0}", { p0: r.error || "" }) };
+        else if (!speech) asr = { ok: true, detail: (0, import_i18n14.t)("\u94FE\u8DEF\u80FD\u8DD1\u901A\uFF08\u6A21\u578B {p0}\uFF09\uFF1B\u8FD9\u53F0\u7535\u8111\u6CA1\u6709\u7CFB\u7EDF\u6717\u8BFB\uFF0C\u6D4B\u8BD5\u7528\u7684\u662F\u4E00\u6BB5\u6D4B\u8BD5\u97F3\uFF0C\u6240\u4EE5\u6CA1\u6709\u6587\u5B57", { p0: model }), ms: Date.now() - t0 };
+        else if (r.text?.trim()) asr = { ok: true, text: r.text.trim(), detail: (0, import_i18n14.t)("\u8BC6\u522B\u51FA\uFF1A\u300C{p0}\u300D\uFF08\u6A21\u578B {p1}\uFF09", { p0: r.text.trim().slice(0, 60), p1: model }), ms: Date.now() - t0 };
+        else asr = { ok: false, detail: (0, import_i18n14.t)("\u94FE\u8DEF\u80FD\u8DD1\u901A\uFF0C\u4F46\u6D4B\u8BD5\u8BED\u97F3\u6CA1\u8BC6\u522B\u51FA\u6587\u5B57\uFF08\u6A21\u578B {p0}\uFF09", { p0: model }) };
       } catch (e) {
-        asr = { ok: false, detail: (0, import_i18n12.t)("\u672C\u673A\u8BED\u97F3\u8F6C\u5199\u5931\u8D25\uFF1A{p0}", { p0: errText(e) }) };
+        asr = { ok: false, detail: (0, import_i18n14.t)("\u672C\u673A\u8BED\u97F3\u8F6C\u5199\u5931\u8D25\uFF1A{p0}", { p0: errText(e) }) };
       }
     }
     let ocr;
     if (!engines.ocrAvailable()) {
-      ocr = { ok: false, detail: (0, import_i18n12.t)("\u672C\u673A\u753B\u9762\u8BC6\u522B\u76EE\u524D\u53EA\u5728 macOS \u4E0A\u53EF\u7528\uFF08\u7CFB\u7EDF\u81EA\u5E26\u7684\u6587\u5B57\u8BC6\u522B\uFF09\uFF1B\u8FD9\u53F0\u7535\u8111\u4E0A\u89C6\u9891\u53EA\u80FD\u9760\u5B57\u5E55\u548C\u8BED\u97F3\u63D0\u6587\u6848\uFF0C\u56FE\u7247\u63D0\u4E0D\u4E86") };
+      ocr = { ok: false, detail: (0, import_i18n14.t)("\u672C\u673A\u753B\u9762\u8BC6\u522B\u76EE\u524D\u53EA\u5728 macOS \u4E0A\u53EF\u7528\uFF08\u7CFB\u7EDF\u81EA\u5E26\u7684\u6587\u5B57\u8BC6\u522B\uFF09\uFF1B\u8FD9\u53F0\u7535\u8111\u4E0A\u89C6\u9891\u53EA\u80FD\u9760\u5B57\u5E55\u548C\u8BED\u97F3\u63D0\u6587\u6848\uFF0C\u56FE\u7247\u63D0\u4E0D\u4E86") };
     } else {
       const png = await engines.testImage(["TotalClaw OCR 2026", "\u6587\u6848\u63D0\u53D6 \u6D4B\u8BD5"]);
       if (!png) {
-        ocr = { ok: false, detail: (0, import_i18n12.t)("\u751F\u6210\u6D4B\u8BD5\u56FE\u5931\u8D25") };
+        ocr = { ok: false, detail: (0, import_i18n14.t)("\u751F\u6210\u6D4B\u8BD5\u56FE\u5931\u8D25") };
       } else {
         const t0 = Date.now();
         try {
@@ -5564,9 +6557,9 @@ async function runSetupTest(engines, settings) {
             if (r.code === 0) img = jpg;
           }
           const text = ((await engines.ocrImages([img])).get(img) || "").replace(/\s+/g, " ").trim();
-          ocr = /2026|totalclaw/i.test(text) ? { ok: true, text, detail: (0, import_i18n12.t)("\u8BC6\u522B\u51FA\uFF1A\u300C{p0}\u300D", { p0: text.slice(0, 60) }), ms: Date.now() - t0 } : { ok: false, text, detail: text ? (0, import_i18n12.t)("\u8BC6\u522B\u7ED3\u679C\u4E0D\u5BF9\uFF1A\u300C{p0}\u300D", { p0: text.slice(0, 60) }) : (0, import_i18n12.t)("\u6D4B\u8BD5\u56FE\u6CA1\u6709\u8BC6\u522B\u51FA\u6587\u5B57") };
+          ocr = /2026|totalclaw/i.test(text) ? { ok: true, text, detail: (0, import_i18n14.t)("\u8BC6\u522B\u51FA\uFF1A\u300C{p0}\u300D", { p0: text.slice(0, 60) }), ms: Date.now() - t0 } : { ok: false, text, detail: text ? (0, import_i18n14.t)("\u8BC6\u522B\u7ED3\u679C\u4E0D\u5BF9\uFF1A\u300C{p0}\u300D", { p0: text.slice(0, 60) }) : (0, import_i18n14.t)("\u6D4B\u8BD5\u56FE\u6CA1\u6709\u8BC6\u522B\u51FA\u6587\u5B57") };
         } catch (e) {
-          ocr = { ok: false, detail: (0, import_i18n12.t)("\u672C\u673A\u753B\u9762\u8BC6\u522B\u5931\u8D25\uFF1A{p0}", { p0: errText(e) }) };
+          ocr = { ok: false, detail: (0, import_i18n14.t)("\u672C\u673A\u753B\u9762\u8BC6\u522B\u5931\u8D25\uFF1A{p0}", { p0: errText(e) }) };
         }
       }
     }
@@ -5598,10 +6591,10 @@ var DEFAULT_SETTINGS = {
   sidecar: true,
   sidecarLocal: false
 };
-function str2(v, max) {
+function str3(v, max) {
   return typeof v === "string" ? v.slice(0, max) : "";
 }
-function num(v) {
+function num2(v) {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
 }
@@ -5613,26 +6606,26 @@ function sanitizeSegments(v) {
   const out = [];
   for (const s2 of v.slice(0, MAX_SEGMENTS)) {
     if (!s2 || typeof s2 !== "object") continue;
-    const text = str2(s2.text, 2e3).trim();
+    const text = str3(s2.text, 2e3).trim();
     if (!text) continue;
-    const start = Math.max(0, num(s2.start));
-    out.push({ start, end: Math.max(start, num(s2.end)), text });
+    const start = Math.max(0, num2(s2.start));
+    out.push({ start, end: Math.max(start, num2(s2.end)), text });
   }
   return out;
 }
 function sanitizeAnalysis(v) {
   if (!v || typeof v !== "object") return null;
   const a = v;
-  const text = str2(a.text, 4e4);
-  const template = str2(a.template, 60);
+  const text = str3(a.text, 4e4);
+  const template = str3(a.template, 60);
   if (!template || !text) return null;
   return {
-    id: str2(a.id, 40) || `${template}-${num(a.at)}`,
+    id: str3(a.id, 40) || `${template}-${num2(a.at)}`,
     template,
-    name: str2(a.name, 80) || template,
+    name: str3(a.name, 80) || template,
     text,
     ...a.data !== void 0 ? { data: a.data } : {},
-    at: num(a.at),
+    at: num2(a.at),
     ...typeof a.extra === "string" && a.extra ? { extra: a.extra.slice(0, 1e3) } : {},
     ...Array.isArray(a.warnings) ? { warnings: a.warnings.filter((w) => typeof w === "string").slice(0, 10) } : {}
   };
@@ -5640,14 +6633,14 @@ function sanitizeAnalysis(v) {
 function sanitizeItem(v) {
   if (!v || typeof v !== "object") return null;
   const r = v;
-  const id = str2(r.id, 40);
+  const id = str3(r.id, 40);
   if (!/^[A-Za-z0-9_-]{4,40}$/.test(id)) return null;
   const raw = r.raw && typeof r.raw === "object" ? r.raw : null;
   const item = {
     id,
-    title: str2(r.title, 300),
-    createdAt: num(r.createdAt),
-    updatedAt: num(r.updatedAt),
+    title: str3(r.title, 300),
+    createdAt: num2(r.createdAt),
+    updatedAt: num2(r.updatedAt),
     status: oneOf(r.status, STATUSES, "failed"),
     kind: oneOf(r.kind, KINDS, "video"),
     source: oneOf(r.source, SOURCES, "local"),
@@ -5672,7 +6665,7 @@ function sanitizeItem(v) {
       ...typeof raw.language === "string" ? { language: raw.language.slice(0, 20) } : {},
       ...typeof raw.model === "string" ? { model: raw.model.slice(0, 40) } : {},
       ...typeof raw.downgradedFrom === "string" ? { downgradedFrom: raw.downgradedFrom.slice(0, 40) } : {},
-      ...num(raw.durationSec) > 0 ? { durationSec: num(raw.durationSec) } : {},
+      ...num2(raw.durationSec) > 0 ? { durationSec: num2(raw.durationSec) } : {},
       ...typeof raw.subtitleSource === "string" ? { subtitleSource: raw.subtitleSource.slice(0, 2e3) } : {},
       ...typeof raw.reusedFrom === "string" ? { reusedFrom: raw.reusedFrom.slice(0, 40) } : {},
       ...raw.uncertain === true ? { uncertain: true } : {}
@@ -5700,11 +6693,11 @@ function sanitizeSettings(v, base = DEFAULT_SETTINGS) {
 function sanitizePreset(v) {
   if (!v || typeof v !== "object") return null;
   const r = v;
-  const id = str2(r.id, 40);
-  const name = str2(r.name, 40).trim();
-  const instruction = str2(r.instruction, 2e3).trim();
+  const id = str3(r.id, 40);
+  const name = str3(r.name, 40).trim();
+  const instruction = str3(r.instruction, 2e3).trim();
   if (!/^[A-Za-z0-9_-]{4,40}$/.test(id) || !name || !instruction) return null;
-  return { id, name, instruction, createdAt: num(r.createdAt) };
+  return { id, name, instruction, createdAt: num2(r.createdAt) };
 }
 function loadIndex(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
@@ -5816,11 +6809,11 @@ function register2(core, h, env) {
       persist();
     }, 3e3);
   };
-  if (requeueInterrupted(idx2.items, core.now(), (0, import_i18n13.t)("\u5E94\u7528\u91CD\u542F\u540E\u7B49\u5F85\u7EE7\u7EED"))) persist();
+  if (requeueInterrupted(idx2.items, core.now(), (0, import_i18n15.t)("\u5E94\u7528\u91CD\u542F\u540E\u7B49\u5F85\u7EE7\u7EED"))) persist();
   const find = (id) => idx2.items.find((x) => x.id === String(id || ""));
   const must = (id) => {
     const it = find(id);
-    if (!it) throw new CreatorHubError("NOT_FOUND", (0, import_i18n13.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u6587\u6848\u8BB0\u5F55\uFF08\u53EF\u80FD\u5DF2\u5220\u9664\uFF09"));
+    if (!it) throw new CreatorHubError("NOT_FOUND", (0, import_i18n15.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u6587\u6848\u8BB0\u5F55\uFF08\u53EF\u80FD\u5DF2\u5220\u9664\uFF09"));
     return it;
   };
   const lastEmit = /* @__PURE__ */ new Map();
@@ -5852,21 +6845,21 @@ function register2(core, h, env) {
   const allowedPath = (p) => picked.has(p) || under(p, downloadRoot()) || under(p, (0, import_node_path11.resolve)(env.dataPath("creator-hub"))) || downloadRecords().some((d) => d.path === p);
   const checkMedia = (raw, trusted) => {
     const s2 = typeof raw === "string" ? raw : "";
-    if (!s2 || s2.length > 2e3 || !(0, import_node_path11.isAbsolute)(s2)) throw new CreatorHubError("BAD_PATH", (0, import_i18n13.t)("\u6587\u4EF6\u8DEF\u5F84\u4E0D\u5BF9"));
+    if (!s2 || s2.length > 2e3 || !(0, import_node_path11.isAbsolute)(s2)) throw new CreatorHubError("BAD_PATH", (0, import_i18n15.t)("\u6587\u4EF6\u8DEF\u5F84\u4E0D\u5BF9"));
     const p = (0, import_node_path11.resolve)(s2);
     const kind = kindOfPath(p);
-    if (!kind) throw new CreatorHubError("BAD_TYPE", (0, import_i18n13.t)("\u4E0D\u652F\u6301\u8FD9\u79CD\u6587\u4EF6\uFF1A{p0}\uFF08\u652F\u6301 MP4 / MOV / MP3 / M4A / WAV / JPG / PNG \u7B49\uFF09", { p0: (0, import_node_path11.basename)(p) }));
-    if (!trusted && !allowedPath(p)) throw new CreatorHubError("NOT_ALLOWED", (0, import_i18n13.t)("\u8FD9\u4E2A\u6587\u4EF6\u4E0D\u662F\u5728\u672C\u9875\u9009\u7684\uFF0C\u4E5F\u4E0D\u5728\u5DE5\u4F5C\u53F0\u7684\u4E0B\u8F7D\u76EE\u5F55\u91CC\uFF1A\u8BF7\u70B9\u300C\u9009\u62E9\u672C\u5730\u6587\u4EF6\u300D\u91CD\u65B0\u9009\u4E00\u6B21"));
+    if (!kind) throw new CreatorHubError("BAD_TYPE", (0, import_i18n15.t)("\u4E0D\u652F\u6301\u8FD9\u79CD\u6587\u4EF6\uFF1A{p0}\uFF08\u652F\u6301 MP4 / MOV / MP3 / M4A / WAV / JPG / PNG \u7B49\uFF09", { p0: (0, import_node_path11.basename)(p) }));
+    if (!trusted && !allowedPath(p)) throw new CreatorHubError("NOT_ALLOWED", (0, import_i18n15.t)("\u8FD9\u4E2A\u6587\u4EF6\u4E0D\u662F\u5728\u672C\u9875\u9009\u7684\uFF0C\u4E5F\u4E0D\u5728\u5DE5\u4F5C\u53F0\u7684\u4E0B\u8F7D\u76EE\u5F55\u91CC\uFF1A\u8BF7\u70B9\u300C\u9009\u62E9\u672C\u5730\u6587\u4EF6\u300D\u91CD\u65B0\u9009\u4E00\u6B21"));
     let size = 0;
     try {
       const st = (0, import_node_fs9.statSync)(p);
       if (!st.isFile()) throw new Error("not file");
       size = st.size;
     } catch {
-      throw new CreatorHubError("NO_FILE", (0, import_i18n13.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: p }));
+      throw new CreatorHubError("NO_FILE", (0, import_i18n15.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: p }));
     }
-    if (size <= 0) throw new CreatorHubError("NO_FILE", (0, import_i18n13.t)("\u6587\u4EF6\u662F\u7A7A\u7684\uFF1A{p0}", { p0: (0, import_node_path11.basename)(p) }));
-    if (size > MAX_MEDIA_BYTES) throw new CreatorHubError("TOO_BIG", (0, import_i18n13.t)("\u6587\u4EF6\u592A\u5927\uFF08\u8D85\u8FC7 4GB\uFF09\uFF1A{p0}", { p0: (0, import_node_path11.basename)(p) }));
+    if (size <= 0) throw new CreatorHubError("NO_FILE", (0, import_i18n15.t)("\u6587\u4EF6\u662F\u7A7A\u7684\uFF1A{p0}", { p0: (0, import_node_path11.basename)(p) }));
+    if (size > MAX_MEDIA_BYTES) throw new CreatorHubError("TOO_BIG", (0, import_i18n15.t)("\u6587\u4EF6\u592A\u5927\uFF08\u8D85\u8FC7 4GB\uFF09\uFF1A{p0}", { p0: (0, import_node_path11.basename)(p) }));
     return { path: p, kind, size };
   };
   const libraryItems = async () => {
@@ -5903,9 +6896,9 @@ function register2(core, h, env) {
     const title = tidyText(String(src.title || "")).slice(0, 200);
     if (typeof src.itemId === "string" && src.itemId) {
       const li = await libraryGet(src.itemId.slice(0, 200));
-      if (!li) throw new CreatorHubError("NOT_FOUND", (0, import_i18n13.t)("\u6C47\u603B\u5E93\u91CC\u627E\u4E0D\u5230\u8FD9\u6761\u7D20\u6750\uFF08\u53EF\u80FD\u5DF2\u5220\u9664\uFF0C\u6216\u6C47\u603B\u5E93\u8FD8\u6CA1\u5C31\u7EEA\uFF09"));
+      if (!li) throw new CreatorHubError("NOT_FOUND", (0, import_i18n15.t)("\u6C47\u603B\u5E93\u91CC\u627E\u4E0D\u5230\u8FD9\u6761\u7D20\u6750\uFF08\u53EF\u80FD\u5DF2\u5220\u9664\uFF0C\u6216\u6C47\u603B\u5E93\u8FD8\u6CA1\u5C31\u7EEA\uFF09"));
       if (li.source === "collect" || li.source === "monitor") {
-        throw new CreatorHubError("NOT_OWN", (0, import_i18n13.t)("\u53EA\u80FD\u63D0\u53D6\u4F60\u672C\u4EBA\u4F5C\u54C1\u6216\u672C\u673A\u6587\u4EF6\u7684\u6587\u6848\uFF1B\u8FD9\u6761\u6765\u81EA\u5173\u952E\u8BCD\u91C7\u96C6 / \u4E3B\u9875\u76D1\u63A7\uFF08\u522B\u4EBA\u7684\u4F5C\u54C1\uFF09"));
+        throw new CreatorHubError("NOT_OWN", (0, import_i18n15.t)("\u53EA\u80FD\u63D0\u53D6\u4F60\u672C\u4EBA\u4F5C\u54C1\u6216\u672C\u673A\u6587\u4EF6\u7684\u6587\u6848\uFF1B\u8FD9\u6761\u6765\u81EA\u5173\u952E\u8BCD\u91C7\u96C6 / \u4E3B\u9875\u76D1\u63A7\uFF08\u522B\u4EBA\u7684\u4F5C\u54C1\uFF09"));
       }
       const base = {
         title: tidyText(li.title || "").slice(0, 200) || title,
@@ -5916,7 +6909,7 @@ function register2(core, h, env) {
         ...li.metric ? { metric: String(li.metric).slice(0, 80) } : {}
       };
       if (li.kind === "text") {
-        if (!li.title?.trim()) throw new CreatorHubError("NO_TEXT", (0, import_i18n13.t)("\u8FD9\u6761\u7D20\u6750\u6CA1\u6709\u6587\u5B57"));
+        if (!li.title?.trim()) throw new CreatorHubError("NO_TEXT", (0, import_i18n15.t)("\u8FD9\u6761\u7D20\u6750\u6CA1\u6709\u6587\u5B57"));
         return { ...base, kind: "text", textInput: li.title.slice(0, 2e4) };
       }
       if (li.kind === "images") {
@@ -5927,25 +6920,25 @@ function register2(core, h, env) {
             return false;
           }
         }).map((p) => (0, import_node_path11.resolve)(p));
-        if (!imgs.length) throw new CreatorHubError("NOT_LOCAL", (0, import_i18n13.t)("\u8FD9\u6761\u56FE\u96C6\u8FD8\u6CA1\u4FDD\u5B58\u5230\u672C\u673A\uFF1A\u5148\u5728\u6C47\u603B\u5E93\u6216\u4E0B\u8F7D\u8BB0\u5F55\u91CC\u4FDD\u5B58"));
+        if (!imgs.length) throw new CreatorHubError("NOT_LOCAL", (0, import_i18n15.t)("\u8FD9\u6761\u56FE\u96C6\u8FD8\u6CA1\u4FDD\u5B58\u5230\u672C\u673A\uFF1A\u5148\u5728\u6C47\u603B\u5E93\u6216\u4E0B\u8F7D\u8BB0\u5F55\u91CC\u4FDD\u5B58"));
         return { ...base, kind: "image", mediaPath: imgs[0], images: imgs.slice(0, 60) };
       }
-      if (!li.localPath) throw new CreatorHubError("NOT_LOCAL", (0, import_i18n13.t)("\u8FD9\u6761\u4F5C\u54C1\u8FD8\u6CA1\u4FDD\u5B58\u5230\u672C\u673A\uFF1A\u5148\u5728\u6C47\u603B\u5E93\u6216\u4E0B\u8F7D\u8BB0\u5F55\u91CC\u4FDD\u5B58"));
+      if (!li.localPath) throw new CreatorHubError("NOT_LOCAL", (0, import_i18n15.t)("\u8FD9\u6761\u4F5C\u54C1\u8FD8\u6CA1\u4FDD\u5B58\u5230\u672C\u673A\uFF1A\u5148\u5728\u6C47\u603B\u5E93\u6216\u4E0B\u8F7D\u8BB0\u5F55\u91CC\u4FDD\u5B58"));
       const m = checkMedia(li.localPath, true);
       return { ...base, kind: m.kind, mediaPath: m.path, ...m.kind === "image" ? { images: [m.path] } : {} };
     }
     if (typeof src.downloadId === "string" && src.downloadId) {
       const d = downloadRecords().find((x) => x.id === src.downloadId);
-      if (!d) throw new CreatorHubError("NOT_FOUND", (0, import_i18n13.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u4E0B\u8F7D\u8BB0\u5F55"));
+      if (!d) throw new CreatorHubError("NOT_FOUND", (0, import_i18n15.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u4E0B\u8F7D\u8BB0\u5F55"));
       const m = checkMedia(d.path, true);
       return { title: d.title || (0, import_node_path11.basename)(d.path), kind: m.kind, mediaPath: m.path, source: "download", ...m.kind === "image" ? { images: [m.path] } : {}, ...d.platform ? { platform: d.platform } : {} };
     }
     if (typeof src.workId === "string" && src.workId) {
-      if (!isCreatorPlatformId(src.platform)) throw new CreatorHubError("BAD_PLATFORM", (0, import_i18n13.t)("\u5E73\u53F0\u4E0D\u5BF9"));
+      if (!isCreatorPlatformId(src.platform)) throw new CreatorHubError("BAD_PLATFORM", (0, import_i18n15.t)("\u5E73\u53F0\u4E0D\u5BF9"));
       const works = core.io.read("creator-hub/works.json", {});
       const list = works?.byPlatform?.[src.platform]?.items;
       const w = (Array.isArray(list) ? list : []).find((x) => x && x.id === src.workId);
-      if (!w || typeof w.title !== "string" || !w.title.trim()) throw new CreatorHubError("NOT_FOUND", (0, import_i18n13.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u672C\u8D26\u53F7\u4F5C\u54C1\uFF08\u5148\u5728\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u91CC\u8BFB\u4E00\u6B21\uFF09"));
+      if (!w || typeof w.title !== "string" || !w.title.trim()) throw new CreatorHubError("NOT_FOUND", (0, import_i18n15.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u672C\u8D26\u53F7\u4F5C\u54C1\uFF08\u5148\u5728\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u91CC\u8BFB\u4E00\u6B21\uFF09"));
       return { title: tidyText(w.title).slice(0, 200), kind: "text", source: "work", textInput: String(w.title).slice(0, 2e4), workId: String(w.id).slice(0, 80), platform: src.platform };
     }
     if (typeof src.text === "string" && src.text.trim()) {
@@ -5955,7 +6948,7 @@ function register2(core, h, env) {
     if (typeof src.mediaPath === "string" && src.mediaPath) {
       const asked = (0, import_node_path11.isAbsolute)(src.mediaPath) ? (0, import_node_path11.resolve)(src.mediaPath) : "";
       const owner = asked && !allowedPath(asked) ? await libraryOwner(asked) : null;
-      if (owner === "other") throw new CreatorHubError("NOT_OWN", (0, import_i18n13.t)("\u53EA\u80FD\u63D0\u53D6\u4F60\u672C\u4EBA\u4F5C\u54C1\u6216\u672C\u673A\u6587\u4EF6\u7684\u6587\u6848\uFF1B\u8FD9\u6761\u6765\u81EA\u5173\u952E\u8BCD\u91C7\u96C6 / \u4E3B\u9875\u76D1\u63A7\uFF08\u522B\u4EBA\u7684\u4F5C\u54C1\uFF09"));
+      if (owner === "other") throw new CreatorHubError("NOT_OWN", (0, import_i18n15.t)("\u53EA\u80FD\u63D0\u53D6\u4F60\u672C\u4EBA\u4F5C\u54C1\u6216\u672C\u673A\u6587\u4EF6\u7684\u6587\u6848\uFF1B\u8FD9\u6761\u6765\u81EA\u5173\u952E\u8BCD\u91C7\u96C6 / \u4E3B\u9875\u76D1\u63A7\uFF08\u522B\u4EBA\u7684\u4F5C\u54C1\uFF09"));
       const m = checkMedia(src.mediaPath, owner === "own");
       const fromDl = downloadRecords().find((d) => d.path === m.path);
       return {
@@ -5967,7 +6960,7 @@ function register2(core, h, env) {
         ...fromDl?.platform ? { platform: fromDl.platform } : isCreatorPlatformId(src.platform) ? { platform: src.platform } : {}
       };
     }
-    throw new CreatorHubError("BAD_SOURCE", (0, import_i18n13.t)("\u6CA1\u6709\u53EF\u63D0\u53D6\u7684\u7D20\u6750"));
+    throw new CreatorHubError("BAD_SOURCE", (0, import_i18n15.t)("\u6CA1\u6709\u53EF\u63D0\u53D6\u7684\u7D20\u6750"));
   };
   const sameSource = (a, d) => !!d.itemId && a.itemId === d.itemId || !!d.workId && a.workId === d.workId && a.platform === d.platform || !d.itemId && !d.workId && !!d.mediaPath && a.mediaPath === d.mediaPath && a.kind === d.kind;
   const ctxFor = (it, extra) => {
@@ -5981,13 +6974,13 @@ function register2(core, h, env) {
       ...it.polished ? { polished: it.polished } : {},
       ...it.metric ? { metric: it.metric } : {},
       comments: commentsFile ? matchComments(Array.isArray(commentsFile?.items) ? commentsFile.items : [], it.title, it.platform) : [],
-      outLang: langName((0, import_i18n13.getLocale)()),
+      outLang: langName((0, import_i18n15.getLocale)()),
       ...extra ? { extra } : {}
     };
   };
   const polishText = async (it, signal, extra) => {
     const chunks = polishChunks(it.raw?.segments || []);
-    if (!chunks.length) throw new CreatorHubError("NO_TEXT", (0, import_i18n13.t)("\u8FD8\u6CA1\u6709\u9010\u5B57\u7A3F\uFF0C\u5148\u63D0\u53D6"));
+    if (!chunks.length) throw new CreatorHubError("NO_TEXT", (0, import_i18n15.t)("\u8FD8\u6CA1\u6709\u9010\u5B57\u7A3F\uFF0C\u5148\u63D0\u53D6"));
     const out = [];
     let rejected = 0;
     let loose = 0;
@@ -6004,8 +6997,8 @@ function register2(core, h, env) {
       if (f < 0.6) loose += 1;
     }
     const notes = [];
-    if (rejected) notes.push((0, import_i18n13.t)("{n} \u6BB5\u7CBE\u6821\u7A3F\u548C\u539F\u8BDD\u5DEE\u522B\u592A\u5927\uFF0C\u5DF2\u4FDD\u7559\u539F\u8BDD", { n: rejected }));
-    if (loose) notes.push((0, import_i18n13.t)("{n} \u6BB5\u7CBE\u6821\u6539\u52A8\u8F83\u591A\uFF0C\u8BF7\u5BF9\u7167\u9010\u5B57\u7A3F\u6838\u5BF9", { n: loose }));
+    if (rejected) notes.push((0, import_i18n15.t)("{n} \u6BB5\u7CBE\u6821\u7A3F\u548C\u539F\u8BDD\u5DEE\u522B\u592A\u5927\uFF0C\u5DF2\u4FDD\u7559\u539F\u8BDD", { n: rejected }));
+    if (loose) notes.push((0, import_i18n15.t)("{n} \u6BB5\u7CBE\u6821\u6539\u52A8\u8F83\u591A\uFF0C\u8BF7\u5BF9\u7167\u9010\u5B57\u7A3F\u6838\u5BF9", { n: loose }));
     return { text: out.join("\n\n").slice(0, MAX_POLISHED), notes };
   };
   const rewriteTargets = (it, raw) => {
@@ -6016,7 +7009,7 @@ function register2(core, h, env) {
     return (logged.length ? logged : fallback).slice(0, 4);
   };
   const runAnalysis = async (it, template, opts) => {
-    if (!it.raw?.segments.length) throw new CreatorHubError("NO_TEXT", (0, import_i18n13.t)("\u8FD8\u6CA1\u6709\u9010\u5B57\u7A3F\uFF0C\u5148\u63D0\u53D6"));
+    if (!it.raw?.segments.length) throw new CreatorHubError("NO_TEXT", (0, import_i18n15.t)("\u8FD8\u6CA1\u6709\u9010\u5B57\u7A3F\uFF0C\u5148\u63D0\u53D6"));
     const extra = opts.extra ? tidyText(opts.extra).slice(0, 1e3) : void 0;
     const ctx = ctxFor(it, extra);
     const sourceText = `${it.title}
@@ -6038,23 +7031,23 @@ ${it.polished || ""}`;
       text = renderShotsMd(r.data.shots, ctx.timed);
     } else if (template === "rewrite") {
       const targets = rewriteTargets(it, opts.platforms);
-      if (!targets.length) throw new CreatorHubError("NO_TARGET", (0, import_i18n13.t)("\u9009\u51E0\u4E2A\u8981\u6539\u5199\u7684\u5E73\u53F0"));
+      if (!targets.length) throw new CreatorHubError("NO_TARGET", (0, import_i18n15.t)("\u9009\u51E0\u4E2A\u8981\u6539\u5199\u7684\u5E73\u53F0"));
       const r = verifyRewrite(await core.llmJson("transcript.rewrite", rewritePrompt(ctx, targets)), targets, sourceText, platformLabel);
-      if (!r.data.versions.length) throw new CreatorHubError("LLM_FORMAT", (0, import_i18n13.t)("\u6A21\u578B\u6CA1\u6709\u7ED9\u51FA\u53EF\u7528\u7684\u6539\u5199\u7A3F\uFF0C\u8BF7\u91CD\u8BD5"));
+      if (!r.data.versions.length) throw new CreatorHubError("LLM_FORMAT", (0, import_i18n15.t)("\u6A21\u578B\u6CA1\u6709\u7ED9\u51FA\u53EF\u7528\u7684\u6539\u5199\u7A3F\uFF0C\u8BF7\u91CD\u8BD5"));
       data = r.data;
       warnings = r.warnings;
       text = renderRewriteMd(r.data.versions, platformLabel);
     } else if (template.startsWith("preset:")) {
       const preset = idx2.presets.find((p) => `preset:${p.id}` === template);
-      if (!preset) throw new CreatorHubError("NOT_FOUND", (0, import_i18n13.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u81EA\u5B9A\u4E49\u9884\u8BBE\uFF08\u53EF\u80FD\u5DF2\u5220\u9664\uFF09"));
+      if (!preset) throw new CreatorHubError("NOT_FOUND", (0, import_i18n15.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u81EA\u5B9A\u4E49\u9884\u8BBE\uFF08\u53EF\u80FD\u5DF2\u5220\u9664\uFF09"));
       name = preset.name;
       const raw = await core.llmText("transcript.custom", customPrompt(ctx, preset.name, preset.instruction), 18e4);
       const r = verifyFreeText(raw.replace(/^```[a-z]*\s*|```\s*$/gi, ""), new QuoteChecker(ctx.segments, it.polished), sourceText);
-      if (!r.text) throw new CreatorHubError("LLM_FORMAT", (0, import_i18n13.t)("\u6A21\u578B\u6CA1\u6709\u8FD4\u56DE\u5185\u5BB9\uFF0C\u8BF7\u91CD\u8BD5"));
+      if (!r.text) throw new CreatorHubError("LLM_FORMAT", (0, import_i18n15.t)("\u6A21\u578B\u6CA1\u6709\u8FD4\u56DE\u5185\u5BB9\uFF0C\u8BF7\u91CD\u8BD5"));
       text = r.text;
       warnings = r.warnings;
     } else {
-      throw new CreatorHubError("BAD_TEMPLATE", (0, import_i18n13.t)("\u6CA1\u6709\u8FD9\u4E2A\u6A21\u677F"));
+      throw new CreatorHubError("BAD_TEMPLATE", (0, import_i18n15.t)("\u6CA1\u6709\u8FD9\u4E2A\u6A21\u677F"));
     }
     const a = {
       id: `an-${stableId(it.id, template, String(core.now()), String(Math.random()))}`,
@@ -6073,7 +7066,7 @@ ${it.polished || ""}`;
   const writeSidecars = (it, manual) => {
     const p = it.mediaPath;
     if (!p || it.kind === "text" || it.status !== "done") {
-      if (manual) throw new CreatorHubError("NO_MEDIA", (0, import_i18n13.t)("\u8FD9\u6761\u6CA1\u6709\u672C\u673A\u5A92\u4F53\u6587\u4EF6\uFF0C\u5199\u4E0D\u4E86\u65C1\u8DEF\u6587\u4EF6"));
+      if (manual) throw new CreatorHubError("NO_MEDIA", (0, import_i18n15.t)("\u8FD9\u6761\u6CA1\u6709\u672C\u673A\u5A92\u4F53\u6587\u4EF6\uFF0C\u5199\u4E0D\u4E86\u65C1\u8DEF\u6587\u4EF6"));
       return [];
     }
     const inDownloads = under((0, import_node_path11.resolve)(p), downloadRoot());
@@ -6095,7 +7088,7 @@ ${it.polished || ""}`;
   const runJob = async (it) => {
     const signal = new JobSignal();
     current = { id: it.id, signal };
-    Object.assign(it, { status: "running", stage: (0, import_i18n13.t)("\u51C6\u5907\u4E2D"), progress: 0, updatedAt: core.now() });
+    Object.assign(it, { status: "running", stage: (0, import_i18n15.t)("\u51C6\u5907\u4E2D"), progress: 0, updatedAt: core.now() });
     delete it.error;
     delete it.cancelled;
     persist();
@@ -6110,15 +7103,15 @@ ${it.polished || ""}`;
     const notes = [];
     try {
       if (it.mediaPath && it.kind !== "text") {
-        if (!(0, import_node_fs9.existsSync)(it.mediaPath)) throw new CreatorHubError("NO_FILE", (0, import_i18n13.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: it.mediaPath }));
-        report((0, import_i18n13.t)("\u8BA1\u7B97\u6587\u4EF6\u6307\u7EB9"), 0.01);
+        if (!(0, import_node_fs9.existsSync)(it.mediaPath)) throw new CreatorHubError("NO_FILE", (0, import_i18n15.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: it.mediaPath }));
+        report((0, import_i18n15.t)("\u8BA1\u7B97\u6587\u4EF6\u6307\u7EB9"), 0.01);
         it.sha256 = await sha256File(it.mediaPath, signal);
       }
       const sameShape = idx2.items.filter((x) => x.kind === it.kind && (x.images?.length || 0) === (it.images?.length || 0));
       const reuse = !it.force && it.sha256 ? findReusable(sameShape, it.sha256, it) : void 0;
       let result;
       if (reuse?.raw && reuse.method) {
-        report((0, import_i18n13.t)("\u540C\u4E00\u6587\u4EF6\u4E4B\u524D\u63D0\u53D6\u8FC7\uFF0C\u76F4\u63A5\u590D\u7528\u7ED3\u679C"), 0.6);
+        report((0, import_i18n15.t)("\u540C\u4E00\u6587\u4EF6\u4E4B\u524D\u63D0\u53D6\u8FC7\uFF0C\u76F4\u63A5\u590D\u7528\u7ED3\u679C"), 0.6);
         result = { method: reuse.method, raw: { ...clone(reuse.raw), reusedFrom: reuse.id }, notes: [] };
         if (!it.polished && reuse.polished) {
           it.polished = reuse.polished;
@@ -6135,7 +7128,7 @@ ${it.polished || ""}`;
         if (it.kind === "text" || !idx2.settings.autoPolish && it.template !== "polish") {
           it.polishedBy = "raw";
         } else {
-          report((0, import_i18n13.t)("\u6574\u7406\u7CBE\u6821\u6587\u6848"), 0.95);
+          report((0, import_i18n15.t)("\u6574\u7406\u7CBE\u6821\u6587\u6848"), 0.95);
           try {
             const r = await polishText(it, signal);
             it.polished = r.text;
@@ -6144,17 +7137,17 @@ ${it.polished || ""}`;
           } catch (e) {
             if (e instanceof JobCancelled) throw e;
             it.polishedBy = "raw";
-            notes.push((0, import_i18n13.t)("\u7CBE\u6821\u6CA1\u5B8C\u6210\uFF08{p0}\uFF09\uFF0C\u53EF\u4EE5\u7A0D\u540E\u70B9\u300C\u91CD\u65B0\u7CBE\u6821\u300D", { p0: errMsg(e) }));
+            notes.push((0, import_i18n15.t)("\u7CBE\u6821\u6CA1\u5B8C\u6210\uFF08{p0}\uFF09\uFF0C\u53EF\u4EE5\u7A0D\u540E\u70B9\u300C\u91CD\u65B0\u7CBE\u6821\u300D", { p0: errMsg(e) }));
           }
         }
       }
       if (it.template && it.template !== "polish") {
         signal.throwIfCancelled();
-        report((0, import_i18n13.t)("\u5957\u7528\u6A21\u677F\uFF1A{p0}", { p0: templateName(it.template) }), 0.97);
+        report((0, import_i18n15.t)("\u5957\u7528\u6A21\u677F\uFF1A{p0}", { p0: templateName(it.template) }), 0.97);
         try {
           await runAnalysis(it, it.template, {});
         } catch (e) {
-          notes.push((0, import_i18n13.t)("\u6A21\u677F\u5206\u6790\u6CA1\u5B8C\u6210\uFF1A{p0}", { p0: errMsg(e) }));
+          notes.push((0, import_i18n15.t)("\u6A21\u677F\u5206\u6790\u6CA1\u5B8C\u6210\uFF1A{p0}", { p0: errMsg(e) }));
         }
       }
       Object.assign(it, { status: "done", progress: 1, updatedAt: core.now() });
@@ -6162,13 +7155,13 @@ ${it.polished || ""}`;
       try {
         writeSidecars(it, false);
       } catch (e) {
-        notes.push((0, import_i18n13.t)("\u65C1\u8DEF\u6587\u4EF6\u6CA1\u5199\u6210\uFF1A{p0}", { p0: errMsg(e) }));
+        notes.push((0, import_i18n15.t)("\u65C1\u8DEF\u6587\u4EF6\u6CA1\u5199\u6210\uFF1A{p0}", { p0: errMsg(e) }));
       }
       it.notes = [...new Set(notes)].slice(0, 10);
       core.audit("transcript.done", `${it.title} \xB7 ${it.method}${it.raw?.reusedFrom ? " (reused)" : ""}`, it.platform);
     } catch (e) {
       const cancelled = signal.cancelled || e instanceof JobCancelled;
-      Object.assign(it, { status: "failed", updatedAt: core.now(), error: cancelled ? (0, import_i18n13.t)("\u5DF2\u53D6\u6D88") : errMsg(e) || (0, import_i18n13.t)("\u63D0\u53D6\u5931\u8D25") });
+      Object.assign(it, { status: "failed", updatedAt: core.now(), error: cancelled ? (0, import_i18n15.t)("\u5DF2\u53D6\u6D88") : errMsg(e) || (0, import_i18n15.t)("\u63D0\u53D6\u5931\u8D25") });
       if (cancelled) it.cancelled = true;
       delete it.stage;
       delete it.progress;
@@ -6226,8 +7219,8 @@ ${it.polished || ""}`;
   h("tr.test", () => runSetupTest(engines, idx2.settings));
   h("tr.pick", async () => {
     const paths = await env.pickFiles({
-      title: (0, import_i18n13.t)("\u9009\u62E9\u8981\u63D0\u6587\u6848\u7684\u6587\u4EF6"),
-      filters: [{ name: (0, import_i18n13.t)("\u89C6\u9891 / \u97F3\u9891 / \u56FE\u7247"), extensions: PICK_EXTENSIONS }],
+      title: (0, import_i18n15.t)("\u9009\u62E9\u8981\u63D0\u6587\u6848\u7684\u6587\u4EF6"),
+      filters: [{ name: (0, import_i18n15.t)("\u89C6\u9891 / \u97F3\u9891 / \u56FE\u7247"), extensions: PICK_EXTENSIONS }],
       multi: true
     });
     const files = [];
@@ -6260,8 +7253,8 @@ ${it.polished || ""}`;
   });
   h("tr.enqueue", async (p) => {
     const sources = (Array.isArray(p.sources) ? p.sources : []).slice(0, MAX_BATCH);
-    if (!sources.length) throw new CreatorHubError("BAD_SOURCE", (0, import_i18n13.t)("\u5148\u9009\u8981\u63D0\u6587\u6848\u7684\u7D20\u6750"));
-    if (active2().length + sources.length > MAX_QUEUED) throw new CreatorHubError("QUEUE_FULL", (0, import_i18n13.t)("\u6392\u961F\u7684\u592A\u591A\u4E86\uFF08\u6700\u591A {n} \u6761\uFF09\uFF0C\u7B49\u524D\u9762\u7684\u8DD1\u5B8C\u518D\u52A0", { n: MAX_QUEUED }));
+    if (!sources.length) throw new CreatorHubError("BAD_SOURCE", (0, import_i18n15.t)("\u5148\u9009\u8981\u63D0\u6587\u6848\u7684\u7D20\u6750"));
+    if (active2().length + sources.length > MAX_QUEUED) throw new CreatorHubError("QUEUE_FULL", (0, import_i18n15.t)("\u6392\u961F\u7684\u592A\u591A\u4E86\uFF08\u6700\u591A {n} \u6761\uFF09\uFF0C\u7B49\u524D\u9762\u7684\u8DD1\u5B8C\u518D\u52A0", { n: MAX_QUEUED }));
     const mode = MODES.includes(p.mode) ? p.mode : idx2.settings.mode;
     const templates = [...BUILTIN_TEMPLATES, ...idx2.presets.map((x) => `preset:${x.id}`)];
     const template = typeof p.template === "string" && templates.includes(p.template) ? p.template : void 0;
@@ -6291,7 +7284,7 @@ ${it.polished || ""}`;
         continue;
       }
       if (same && same.status === "failed") {
-        Object.assign(same, { status: "queued", mode, updatedAt: now, stage: (0, import_i18n13.t)("\u6392\u961F\u4E2D") });
+        Object.assign(same, { status: "queued", mode, updatedAt: now, stage: (0, import_i18n15.t)("\u6392\u961F\u4E2D") });
         if (template) same.template = template;
         if (force) same.force = true;
         delete same.error;
@@ -6305,7 +7298,7 @@ ${it.polished || ""}`;
         createdAt: now,
         updatedAt: now,
         status: "queued",
-        stage: (0, import_i18n13.t)("\u6392\u961F\u4E2D"),
+        stage: (0, import_i18n15.t)("\u6392\u961F\u4E2D"),
         mode,
         ...template ? { template } : {},
         ...force ? { force: true } : {}
@@ -6314,7 +7307,7 @@ ${it.polished || ""}`;
       out.push(it.id);
     }
     persist();
-    if (out.length) core.audit("transcript.enqueue", (0, import_i18n13.t)("\u63D0\u6587\u6848 {n} \u6761", { n: out.length }));
+    if (out.length) core.audit("transcript.enqueue", (0, import_i18n15.t)("\u63D0\u6587\u6848 {n} \u6761", { n: out.length }));
     kick();
     return { ids: out, existing, errors };
   });
@@ -6329,7 +7322,7 @@ ${it.polished || ""}`;
       const it = find(id);
       if (!it) continue;
       if (it.status === "queued") {
-        Object.assign(it, { status: "failed", cancelled: true, error: (0, import_i18n13.t)("\u5DF2\u53D6\u6D88"), updatedAt: core.now() });
+        Object.assign(it, { status: "failed", cancelled: true, error: (0, import_i18n15.t)("\u5DF2\u53D6\u6D88"), updatedAt: core.now() });
         delete it.stage;
         emitProgress(it, true);
         n += 1;
@@ -6346,7 +7339,7 @@ ${it.polished || ""}`;
     for (const id of ids(p.ids)) {
       const it = find(id);
       if (!it || it.status !== "failed") continue;
-      Object.assign(it, { status: "queued", stage: (0, import_i18n13.t)("\u6392\u961F\u4E2D"), updatedAt: core.now() });
+      Object.assign(it, { status: "queued", stage: (0, import_i18n15.t)("\u6392\u961F\u4E2D"), updatedAt: core.now() });
       delete it.error;
       delete it.cancelled;
       if (p.force === true) it.force = true;
@@ -6369,12 +7362,12 @@ ${it.polished || ""}`;
     idx2.items = idx2.items.filter((x) => !want.has(x.id));
     n += before - idx2.items.length;
     persist();
-    if (n) core.audit("transcript.remove", (0, import_i18n13.t)("\u5220\u9664\u6587\u6848\u8BB0\u5F55 {n} \u6761", { n }));
+    if (n) core.audit("transcript.remove", (0, import_i18n15.t)("\u5220\u9664\u6587\u6848\u8BB0\u5F55 {n} \u6761", { n }));
     return { count: n };
   });
   h("tr.save", (p) => {
     const it = must(p.id);
-    if (it.status !== "done") throw new CreatorHubError("NOT_DONE", (0, import_i18n13.t)("\u63D0\u53D6\u5B8C\u6210\u540E\u624D\u80FD\u7F16\u8F91"));
+    if (it.status !== "done") throw new CreatorHubError("NOT_DONE", (0, import_i18n15.t)("\u63D0\u53D6\u5B8C\u6210\u540E\u624D\u80FD\u7F16\u8F91"));
     if (typeof p.title === "string" && tidyText(p.title)) it.title = tidyText(p.title).slice(0, 200);
     if (typeof p.polished === "string") {
       it.polished = p.polished.replace(/\r\n?/g, "\n").slice(0, MAX_POLISHED);
@@ -6396,10 +7389,10 @@ ${it.polished || ""}`;
   });
   h("tr.polish", async (p) => {
     const it = must(p.id);
-    if (it.status !== "done") throw new CreatorHubError("NOT_DONE", (0, import_i18n13.t)("\u63D0\u53D6\u5B8C\u6210\u540E\u624D\u80FD\u7CBE\u6821"));
+    if (it.status !== "done") throw new CreatorHubError("NOT_DONE", (0, import_i18n15.t)("\u63D0\u53D6\u5B8C\u6210\u540E\u624D\u80FD\u7CBE\u6821"));
     const r = await polishText(it, void 0, typeof p.extra === "string" ? tidyText(p.extra).slice(0, 1e3) : void 0);
     const fresh = find(it.id);
-    if (!fresh) throw new CreatorHubError("NOT_FOUND", (0, import_i18n13.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u6587\u6848\u8BB0\u5F55\uFF08\u53EF\u80FD\u5DF2\u5220\u9664\uFF09"));
+    if (!fresh) throw new CreatorHubError("NOT_FOUND", (0, import_i18n15.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u6587\u6848\u8BB0\u5F55\uFF08\u53EF\u80FD\u5DF2\u5220\u9664\uFF09"));
     fresh.polished = r.text;
     fresh.polishedBy = "ai";
     fresh.notes = r.notes.slice(0, 10);
@@ -6413,7 +7406,7 @@ ${it.polished || ""}`;
   });
   h("tr.analyze", async (p) => {
     const it = must(p.id);
-    if (it.status !== "done") throw new CreatorHubError("NOT_DONE", (0, import_i18n13.t)("\u63D0\u53D6\u5B8C\u6210\u540E\u624D\u80FD\u5957\u7528\u6A21\u677F"));
+    if (it.status !== "done") throw new CreatorHubError("NOT_DONE", (0, import_i18n15.t)("\u63D0\u53D6\u5B8C\u6210\u540E\u624D\u80FD\u5957\u7528\u6A21\u677F"));
     const a = await runAnalysis(it, String(p.template || ""), { extra: typeof p.extra === "string" ? p.extra : void 0, platforms: p.platforms });
     try {
       writeSidecars(it, false);
@@ -6435,11 +7428,11 @@ ${it.polished || ""}`;
   });
   h("tr.export", async (p) => {
     const it = must(p.id);
-    if (it.status !== "done") throw new CreatorHubError("NOT_DONE", (0, import_i18n13.t)("\u63D0\u53D6\u5B8C\u6210\u540E\u624D\u80FD\u5BFC\u51FA"));
+    if (it.status !== "done") throw new CreatorHubError("NOT_DONE", (0, import_i18n15.t)("\u63D0\u53D6\u5B8C\u6210\u540E\u624D\u80FD\u5BFC\u51FA"));
     const format = EXPORT_FORMATS.includes(p.format) ? p.format : "txt";
-    if (format === "srt" && !canSrt(it)) throw new CreatorHubError("NO_TIMING", (0, import_i18n13.t)("\u8FD9\u6761\u6CA1\u6709\u65F6\u95F4\u8F74\uFF08\u56FE\u7247 / \u6587\u5B57\u7D20\u6750\uFF09\uFF0C\u4E0D\u80FD\u5BFC\u51FA SRT"));
-    const label = format === "txt" ? (0, import_i18n13.t)("\u6587\u672C") : format === "srt" ? (0, import_i18n13.t)("\u5B57\u5E55") : format === "md" ? "Markdown" : "JSON";
-    const file = await env.savePath((0, import_i18n13.t)("\u5BFC\u51FA\u6587\u6848"), `${safeName(it.title)}.${format}`, format, label);
+    if (format === "srt" && !canSrt(it)) throw new CreatorHubError("NO_TIMING", (0, import_i18n15.t)("\u8FD9\u6761\u6CA1\u6709\u65F6\u95F4\u8F74\uFF08\u56FE\u7247 / \u6587\u5B57\u7D20\u6750\uFF09\uFF0C\u4E0D\u80FD\u5BFC\u51FA SRT"));
+    const label = format === "txt" ? (0, import_i18n15.t)("\u6587\u672C") : format === "srt" ? (0, import_i18n15.t)("\u5B57\u5E55") : format === "md" ? "Markdown" : "JSON";
+    const file = await env.savePath((0, import_i18n15.t)("\u5BFC\u51FA\u6587\u6848"), `${safeName(it.title)}.${format}`, format, label);
     if (!file) return { file: "" };
     (0, import_node_fs9.writeFileSync)(file, exportContent(it, format), "utf8");
     core.audit("transcript.export", `${format} \u2192 ${file}`, it.platform);
@@ -6448,14 +7441,14 @@ ${it.polished || ""}`;
   h("tr.exportXlsx", async (p) => {
     const want = ids(p.ids, 500);
     const list = idx2.items.filter((x) => x.status === "done" && (!want.length || want.includes(x.id))).sort((a, b2) => b2.updatedAt - a.updatedAt);
-    if (!list.length) throw new CreatorHubError("EMPTY", (0, import_i18n13.t)("\u6CA1\u6709\u63D0\u53D6\u5B8C\u6210\u7684\u6587\u6848\u53EF\u4EE5\u5BFC\u51FA"));
-    const file = await env.savePath((0, import_i18n13.t)("\u5BFC\u51FA\u6587\u6848\u603B\u8868"), `${(0, import_i18n13.t)("\u6587\u6848\u603B\u8868")}-${localDate(core.now())}.xlsx`, "xlsx", "Excel");
+    if (!list.length) throw new CreatorHubError("EMPTY", (0, import_i18n15.t)("\u6CA1\u6709\u63D0\u53D6\u5B8C\u6210\u7684\u6587\u6848\u53EF\u4EE5\u5BFC\u51FA"));
+    const file = await env.savePath((0, import_i18n15.t)("\u5BFC\u51FA\u6587\u6848\u603B\u8868"), `${(0, import_i18n15.t)("\u6587\u6848\u603B\u8868")}-${localDate(core.now())}.xlsx`, "xlsx", "Excel");
     if (!file) return { file: "", rows: 0 };
     const rows = xlsxRows(list);
     const wb = XLSX3.utils.book_new();
     const ws = XLSX3.utils.aoa_to_sheet(rows);
     ws["!cols"] = [30, 10, 40, 12, 10, 8, 60, 60, 60, 18].map((wch) => ({ wch }));
-    XLSX3.utils.book_append_sheet(wb, ws, safeName((0, import_i18n13.t)("\u6587\u6848\u603B\u8868"), "Transcripts").replace(/[[\]*?:/\\]/g, " ").slice(0, 31));
+    XLSX3.utils.book_append_sheet(wb, ws, safeName((0, import_i18n15.t)("\u6587\u6848\u603B\u8868"), "Transcripts").replace(/[[\]*?:/\\]/g, " ").slice(0, 31));
     XLSX3.writeFile(wb, file);
     core.audit("transcript.export", `xlsx ${list.length} \u2192 ${file}`);
     return { file, rows: list.length };
@@ -6475,12 +7468,12 @@ ${it.polished || ""}`;
   h("tr.preset.save", (p) => {
     const name = tidyText(String(p.name || "")).slice(0, 40);
     const instruction = String(p.instruction || "").replace(/\r\n?/g, "\n").trim().slice(0, 2e3);
-    if (!name || !instruction) throw new CreatorHubError("BAD_PRESET", (0, import_i18n13.t)("\u9884\u8BBE\u8981\u6709\u540D\u79F0\u548C\u8981\u6C42"));
+    if (!name || !instruction) throw new CreatorHubError("BAD_PRESET", (0, import_i18n15.t)("\u9884\u8BBE\u8981\u6709\u540D\u79F0\u548C\u8981\u6C42"));
     const id = typeof p.id === "string" && idx2.presets.some((x) => x.id === p.id) ? p.id : "";
     if (id) {
       idx2.presets = idx2.presets.map((x) => x.id === id ? { ...x, name, instruction } : x);
     } else {
-      if (idx2.presets.length >= MAX_PRESETS) throw new CreatorHubError("TOO_MANY", (0, import_i18n13.t)("\u81EA\u5B9A\u4E49\u9884\u8BBE\u6700\u591A {n} \u4E2A", { n: MAX_PRESETS }));
+      if (idx2.presets.length >= MAX_PRESETS) throw new CreatorHubError("TOO_MANY", (0, import_i18n15.t)("\u81EA\u5B9A\u4E49\u9884\u8BBE\u6700\u591A {n} \u4E2A", { n: MAX_PRESETS }));
       idx2.presets.push({ id: `ps-${stableId(name, String(core.now()), String(Math.random()))}`, name, instruction, createdAt: core.now() });
     }
     persist();
@@ -6496,12 +7489,12 @@ ${it.polished || ""}`;
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/remix/index.ts
 var import_node_fs18 = require("node:fs");
 var import_node_path20 = require("node:path");
-var import_i18n19 = require("npm:@totalclaw/i18n");
+var import_i18n21 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/remix/ai.ts
 var import_node_fs13 = require("node:fs");
 var import_node_path14 = require("node:path");
-var import_i18n15 = require("npm:@totalclaw/i18n");
+var import_i18n17 = require("npm:@totalclaw/i18n");
 var import_qiyeApiBridge = require("host:apps/desktop-shell/src/main/services/qiyeApiBridge.ts");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/remix/model.ts
@@ -6585,12 +7578,12 @@ function round4(n) {
 function round32(n) {
   return Math.round(n * 1e3) / 1e3;
 }
-function num2(v, def, lo, hi) {
+function num3(v, def, lo, hi) {
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
   if (!Number.isFinite(n)) return def;
   return Math.min(hi, Math.max(lo, n));
 }
-function str3(v, max, def = "") {
+function str4(v, max, def = "") {
   if (typeof v !== "string") return def;
   return v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").slice(0, max);
 }
@@ -6680,8 +7673,8 @@ function normShot(raw) {
   const src = absPath(raw?.src);
   if (!src) return null;
   const kind = raw?.kind === "image" ? "image" : "video";
-  const inS = num2(raw?.in, 0, 0, LIMITS.maxSec);
-  let outS = num2(raw?.out, inS + (kind === "image" ? 3 : 5), 0, LIMITS.maxSec);
+  const inS = num3(raw?.in, 0, 0, LIMITS.maxSec);
+  let outS = num3(raw?.out, inS + (kind === "image" ? 3 : 5), 0, LIMITS.maxSec);
   if (outS - inS < 0.1) outS = inS + 0.1;
   const visual = absPath(raw?.visual);
   const s2 = {
@@ -6691,38 +7684,38 @@ function normShot(raw) {
     in: round32(inS),
     out: round32(outS),
     fit: pick(raw?.fit, FIT_MODES, "blur"),
-    focusX: round4(num2(raw?.focusX, 0.5, 0, 1)),
-    focusY: round4(num2(raw?.focusY, 0.5, 0, 1)),
-    zoom: round32(num2(raw?.zoom, 1, 1, 2)),
+    focusX: round4(num3(raw?.focusX, 0.5, 0, 1)),
+    focusY: round4(num3(raw?.focusY, 0.5, 0, 1)),
+    zoom: round32(num3(raw?.zoom, 1, 1, 2)),
     motion: pick(raw?.motion, MOTIONS, "none"),
-    speed: round32(num2(raw?.speed, 1, 0.25, 4)),
+    speed: round32(num3(raw?.speed, 1, 0.25, 4)),
     color: pick(raw?.color, COLOR_GRADES, "none"),
     transition: pick(raw?.transition, TRANSITIONS, "none"),
-    transitionSec: round32(num2(raw?.transitionSec, 0.5, 0.1, 2)),
+    transitionSec: round32(num3(raw?.transitionSec, 0.5, 0.1, 2)),
     mute: raw?.mute === true,
-    volume: round32(num2(raw?.volume, 1, 0, 2)),
-    text: str3(raw?.text, LIMITS.text),
-    note: str3(raw?.note, 600),
+    volume: round32(num3(raw?.volume, 1, 0, 2)),
+    text: str4(raw?.text, LIMITS.text),
+    note: str4(raw?.note, 600),
     enabled: raw?.enabled !== false
   };
   if (visual) {
     s2.visual = visual;
     s2.visualKind = raw?.visualKind === "image" || mediaKindOf(visual) === "image" ? "image" : "video";
-    s2.visualIn = round32(num2(raw?.visualIn, 0, 0, LIMITS.maxSec));
+    s2.visualIn = round32(num3(raw?.visualIn, 0, 0, LIMITS.maxSec));
   }
   return s2;
 }
 function normCue(raw) {
-  const start = num2(raw?.start, NaN, 0, LIMITS.maxSec);
-  const end = num2(raw?.end, NaN, 0, LIMITS.maxSec);
-  const text = str3(raw?.text, 500).trim();
-  const text2 = str3(raw?.text2, 500).trim();
+  const start = num3(raw?.start, NaN, 0, LIMITS.maxSec);
+  const end = num3(raw?.end, NaN, 0, LIMITS.maxSec);
+  const text = str4(raw?.text, 500).trim();
+  const text2 = str4(raw?.text2, 500).trim();
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || !text && !text2) return null;
   return { start: round32(start), end: round32(end), text, ...text2 ? { text2 } : {} };
 }
 function normLayer(raw) {
   const kind = pick(raw?.kind, ["badge", "guide", "text", "image"], "text");
-  const text = str3(raw?.text, 200);
+  const text = str4(raw?.text, 200);
   const image = absPath(raw?.image);
   if (!text.trim() && !image) return null;
   return {
@@ -6730,25 +7723,25 @@ function normLayer(raw) {
     kind,
     text,
     image,
-    x: round4(num2(raw?.x, 0.5, 0, 1)),
-    y: round4(num2(raw?.y, 0.5, 0, 1)),
-    scale: round32(num2(raw?.scale, 1, 0.3, 4)),
+    x: round4(num3(raw?.x, 0.5, 0, 1)),
+    y: round4(num3(raw?.y, 0.5, 0, 1)),
+    scale: round32(num3(raw?.scale, 1, 0.3, 4)),
     color: color(raw?.color, "#FFFFFF"),
     bg: color(raw?.bg, "#000000"),
-    opacity: round32(num2(raw?.opacity, 1, 0.1, 1)),
+    opacity: round32(num3(raw?.opacity, 1, 0.1, 1)),
     visible: raw?.visible !== false
   };
 }
 function normSegment(raw) {
-  const text = str3(raw?.text, 800).trim();
+  const text = str4(raw?.text, 800).trim();
   if (!text) return null;
   const file = absPath(raw?.file);
-  const dur = num2(raw?.dur, NaN, 0, 600);
-  const slot = num2(raw?.slot, NaN, 0, 600);
-  const tempo = num2(raw?.tempo, NaN, 0.8, 1.25);
+  const dur = num3(raw?.dur, NaN, 0, 600);
+  const slot = num3(raw?.slot, NaN, 0, 600);
+  const tempo = num3(raw?.tempo, NaN, 0.8, 1.25);
   return {
     id: idOf(raw?.id, "v"),
-    start: round32(num2(raw?.start, 0, 0, LIMITS.maxSec)),
+    start: round32(num3(raw?.start, 0, 0, LIMITS.maxSec)),
     text,
     ...file ? { file } : {},
     ...Number.isFinite(dur) ? { dur: round32(dur) } : {},
@@ -6770,31 +7763,31 @@ function normalizeProject(raw, now) {
   const out = {
     v: 1,
     id: idOf(p.id, "p"),
-    name: str3(p.name, LIMITS.name).trim() || "Remix",
-    createdAt: num2(p.createdAt, now, 0, 9e15),
-    updatedAt: num2(p.updatedAt, now, 0, 9e15),
+    name: str4(p.name, LIMITS.name).trim() || "Remix",
+    createdAt: num3(p.createdAt, now, 0, 9e15),
+    updatedAt: num3(p.updatedAt, now, 0, 9e15),
     platform,
     aspect: pick(p.aspect, ASPECTS, RECOMMENDED_ASPECT[platform]),
     shots,
     title: {
       enabled: t.enabled === true,
-      text: str3(t.text, 120),
-      sub: str3(t.sub, 120),
-      x: round4(num2(t.x, base.title.x, 0, 1)),
-      y: round4(num2(t.y, base.title.y, 0, 1)),
-      scale: round32(num2(t.scale, 1, 0.4, 3)),
+      text: str4(t.text, 120),
+      sub: str4(t.sub, 120),
+      x: round4(num3(t.x, base.title.x, 0, 1)),
+      y: round4(num3(t.y, base.title.y, 0, 1)),
+      scale: round32(num3(t.scale, 1, 0.4, 3)),
       color: color(t.color, base.title.color),
       bg: color(t.bg, base.title.bg),
       style: pick(t.style, ["bar", "card", "plain"], "bar"),
-      durationSec: round32(num2(t.durationSec, 0, 0, LIMITS.maxSec))
+      durationSec: round32(num3(t.durationSec, 0, 0, LIMITS.maxSec))
     },
     subtitles: {
       style: {
         enabled: ss.enabled !== false,
         mode: pick(ss.mode, ["plain", "karaoke", "bilingual"], "karaoke"),
-        x: round4(num2(ss.x, 0.5, 0, 1)),
-        y: round4(num2(ss.y, base.subtitles.style.y, 0, 1)),
-        scale: round32(num2(ss.scale, 1, 0.4, 3)),
+        x: round4(num3(ss.x, 0.5, 0, 1)),
+        y: round4(num3(ss.y, base.subtitles.style.y, 0, 1)),
+        scale: round32(num3(ss.scale, 1, 0.4, 3)),
         color: color(ss.color, "#FFFFFF"),
         highlight: color(ss.highlight, "#FFD400"),
         outline: color(ss.outline, "#000000"),
@@ -6804,47 +7797,47 @@ function normalizeProject(raw, now) {
       cues
     },
     audio: {
-      originalVolume: round32(num2(a.originalVolume, 1, 0, 2)),
+      originalVolume: round32(num3(a.originalVolume, 1, 0, 2)),
       loudnorm: a.loudnorm !== false,
       bgm: {
         path: absPath(b2.path),
-        volume: round32(num2(b2.volume, 0.25, 0, 1.5)),
+        volume: round32(num3(b2.volume, 0.25, 0, 1.5)),
         duck: b2.duck !== false,
-        fadeIn: round32(num2(b2.fadeIn, 1, 0, 10)),
-        fadeOut: round32(num2(b2.fadeOut, 2, 0, 10)),
-        offset: round32(num2(b2.offset, 0, 0, LIMITS.maxSec))
+        fadeIn: round32(num3(b2.fadeIn, 1, 0, 10)),
+        fadeOut: round32(num3(b2.fadeOut, 2, 0, 10)),
+        offset: round32(num3(b2.offset, 0, 0, LIMITS.maxSec))
       },
       voice: {
         enabled: v.enabled === true,
         source: v.source === "cues" ? "cues" : "shots",
         field: v.field === "text2" ? "text2" : "text",
         provider: pick(v.provider, VOICE_PROVIDERS, "auto"),
-        voiceId: str3(v.voiceId, 200),
+        voiceId: str4(v.voiceId, 200),
         lang: typeof v.lang === "string" && /^(auto|[a-z]{2,3}(-[A-Za-z0-9]{2,8})?)$/.test(v.lang) ? v.lang : "auto",
-        rate: round32(num2(v.rate, 1, 0.5, 2)),
+        rate: round32(num3(v.rate, 1, 0.5, 2)),
         gender: v.gender === "male" ? "male" : "female",
-        volume: round32(num2(v.volume, 1, 0, 2)),
-        duckOriginal: round32(num2(v.duckOriginal, 0.2, 0, 1)),
+        volume: round32(num3(v.volume, 1, 0, 2)),
+        duckOriginal: round32(num3(v.duckOriginal, 0.2, 0, 1)),
         subtitlesFollow: v.subtitlesFollow !== false,
         segments: (Array.isArray(v.segments) ? v.segments : []).slice(0, LIMITS.segments).map(normSegment).filter((x) => !!x).sort((x, y) => x.start - y.start)
       }
     },
     layers: (Array.isArray(p.layers) ? p.layers : []).slice(0, LIMITS.layers).map(normLayer).filter((x) => !!x),
     clean: p.clean === true,
-    caption: str3(p.caption, LIMITS.caption),
+    caption: str4(p.caption, LIMITS.caption),
     outputs: (Array.isArray(p.outputs) ? p.outputs : []).map((o) => ({
       path: absPath(o?.path),
-      at: num2(o?.at, 0, 0, 9e15),
+      at: num3(o?.at, 0, 0, 9e15),
       kind: o?.kind === "preview" ? "preview" : "full",
-      sec: round32(num2(o?.sec, 0, 0, LIMITS.maxSec)),
-      encoder: str3(o?.encoder, 40)
+      sec: round32(num3(o?.sec, 0, 0, LIMITS.maxSec)),
+      encoder: str4(o?.encoder, 40)
     })).filter((o) => !!o.path).slice(-LIMITS.outputs)
   };
   if (p.origin && typeof p.origin === "object") {
     out.origin = {
       kind: pick(p.origin.kind, ["blank", "quick", "replica", "highlight", "narrate", "hook", "recipe", "dub"], "blank"),
-      ...typeof p.origin.ref === "string" ? { ref: str3(p.origin.ref, 200) } : {},
-      ...typeof p.origin.note === "string" ? { note: str3(p.origin.note, 400) } : {}
+      ...typeof p.origin.ref === "string" ? { ref: str4(p.origin.ref, 200) } : {},
+      ...typeof p.origin.note === "string" ? { note: str4(p.origin.note, 400) } : {}
     };
   }
   if (typeof p.hookGroup === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(p.hookGroup)) out.hookGroup = p.hookGroup;
@@ -6942,7 +7935,7 @@ function recipeFromProject(p, name, now) {
   const { segments: _seg, ...voice } = p.audio.voice;
   return {
     id: newId("r"),
-    name: str3(name, LIMITS.name).trim() || p.name,
+    name: str4(name, LIMITS.name).trim() || p.name,
     createdAt: now,
     platform: p.platform,
     aspect: p.aspect,
@@ -6970,8 +7963,8 @@ function normalizeRecipe(raw, now) {
   const { segments: _seg, ...voice } = asProject.audio.voice;
   return {
     id: idOf(raw.id, "r"),
-    name: str3(raw.name, LIMITS.name).trim() || "Recipe",
-    createdAt: num2(raw.createdAt, now, 0, 9e15),
+    name: str4(raw.name, LIMITS.name).trim() || "Recipe",
+    createdAt: num3(raw.createdAt, now, 0, 9e15),
     platform: asProject.platform,
     aspect: asProject.aspect,
     title: asProject.title,
@@ -6997,13 +7990,13 @@ function applyRecipe(p, r) {
 }
 function normalizeBrandKit(raw) {
   if (!raw || typeof raw !== "object") return null;
-  const badgeText = str3(raw.badgeText, 40).trim();
+  const badgeText = str4(raw.badgeText, 40).trim();
   const badgeImage = absPath(raw.badgeImage);
-  const guideText = str3(raw.guideText, 60).trim();
+  const guideText = str4(raw.guideText, 60).trim();
   if (!badgeText && !badgeImage && !guideText) return null;
   return {
     id: idOf(raw.id, "b"),
-    name: str3(raw.name, 40).trim() || badgeText || "Brand",
+    name: str4(raw.name, 40).trim() || badgeText || "Brand",
     badgeText,
     badgeImage,
     corner: pick(raw.corner, ["tl", "tr", "bl", "br"], "tl"),
@@ -8559,7 +9552,7 @@ function dirSize(dir) {
 var import_node_crypto5 = require("node:crypto");
 var import_node_fs12 = require("node:fs");
 var import_node_path13 = require("node:path");
-var import_i18n14 = require("npm:@totalclaw/i18n");
+var import_i18n16 = require("npm:@totalclaw/i18n");
 var import_ttsRouter = require("host:apps/desktop-shell/src/main/services/media/ttsRouter.ts");
 var import_localTts = require("host:apps/desktop-shell/src/main/services/localTts.ts");
 var import_mediaModelConfig = require("host:apps/desktop-shell/src/main/services/mediaModelConfig.ts");
@@ -8578,7 +9571,7 @@ function rawKey(o, text) {
 }
 async function synthLine(d, text, o, tempo = 1) {
   const clean = text.replace(/\s+/g, " ").trim();
-  if (!clean) throw new CreatorHubError("EMPTY_TEXT", (0, import_i18n14.t)("\u8FD9\u4E00\u53E5\u6CA1\u6709\u6587\u5B57"));
+  if (!clean) throw new CreatorHubError("EMPTY_TEXT", (0, import_i18n16.t)("\u8FD9\u4E00\u53E5\u6CA1\u6709\u6587\u5B57"));
   const dir = d.store.dir("tts-cache");
   const key = cacheKey(o, clean, tempo);
   const out = (0, import_node_path13.join)(dir, `${key}.wav`);
@@ -8621,7 +9614,7 @@ async function synthLine(d, text, o, tempo = 1) {
       (0, import_node_fs12.unlinkSync)(raw);
     } catch {
     }
-    throw new CreatorHubError("TTS_DECODE", (0, import_i18n14.t)("\u914D\u97F3\u97F3\u9891\u8F6C\u6362\u5931\u8D25"));
+    throw new CreatorHubError("TTS_DECODE", (0, import_i18n16.t)("\u914D\u97F3\u97F3\u9891\u8F6C\u6362\u5931\u8D25"));
   }
   (0, import_node_fs12.writeFileSync)(metaFile, JSON.stringify({ provider, note }));
   return { file: out, dur: wavDuration(out), provider, note, cached: false };
@@ -8630,8 +9623,8 @@ async function fetchAudio(d, text, o) {
   const lang = resolveLang(o.lang, text);
   if (o.provider === "clone") {
     const prof = d.store.index().voices.find((v) => v.id === o.voiceId);
-    if (!prof) throw new CreatorHubError("NO_VOICE", (0, import_i18n14.t)("\u6CA1\u6709\u627E\u5230\u8FD9\u4E2A\u672C\u4EBA\u97F3\u8272\uFF0C\u8BF7\u5148\u5728\u300C\u914D\u97F3\u4E0E\u97F3\u4E50\u300D\u91CC\u767B\u8BB0"));
-    if (!prof.provider || !prof.providerVoiceId) throw new CreatorHubError("VOICE_NOT_READY", (0, import_i18n14.t)("\u8FD9\u4E2A\u672C\u4EBA\u97F3\u8272\u8FD8\u6CA1\u5728\u914D\u97F3\u670D\u52A1\u4E0A\u5EFA\u597D\uFF0C\u8BF7\u5148\u70B9\u300C\u5EFA\u7ACB\u590D\u523B\u97F3\u8272\u300D"));
+    if (!prof) throw new CreatorHubError("NO_VOICE", (0, import_i18n16.t)("\u6CA1\u6709\u627E\u5230\u8FD9\u4E2A\u672C\u4EBA\u97F3\u8272\uFF0C\u8BF7\u5148\u5728\u300C\u914D\u97F3\u4E0E\u97F3\u4E50\u300D\u91CC\u767B\u8BB0"));
+    if (!prof.provider || !prof.providerVoiceId) throw new CreatorHubError("VOICE_NOT_READY", (0, import_i18n16.t)("\u8FD9\u4E2A\u672C\u4EBA\u97F3\u8272\u8FD8\u6CA1\u5728\u914D\u97F3\u670D\u52A1\u4E0A\u5EFA\u597D\uFF0C\u8BF7\u5148\u70B9\u300C\u5EFA\u7ACB\u590D\u523B\u97F3\u8272\u300D"));
     const bytes = await cloneSpeak(d.store, prof, text, lang);
     return { bytes, ext: "mp3", provider: `clone:${prof.provider}` };
   }
@@ -8643,7 +9636,7 @@ async function fetchAudio(d, text, o) {
   if (o.provider === "local") {
     const r2 = await (0, import_localTts.synthesizeLocalSpeech)({ text, voice: o.voiceId || void 0, lang, rate: o.rate });
     if (!r2.ok || !r2.wavBase64) {
-      throw new CreatorHubError("TTS_LOCAL", r2.unavailable ? (0, import_i18n14.t)("\u672C\u673A\u6CA1\u6709\u53EF\u7528\u7684\u7CFB\u7EDF\u5408\u6210\u97F3\u8272") : (0, import_i18n14.t)("\u672C\u673A\u5408\u6210\u5931\u8D25\uFF1A{p0}", { p0: r2.error || "" }));
+      throw new CreatorHubError("TTS_LOCAL", r2.unavailable ? (0, import_i18n16.t)("\u672C\u673A\u6CA1\u6709\u53EF\u7528\u7684\u7CFB\u7EDF\u5408\u6210\u97F3\u8272") : (0, import_i18n16.t)("\u672C\u673A\u5408\u6210\u5931\u8D25\uFF1A{p0}", { p0: r2.error || "" }));
     }
     return { bytes: Buffer.from(r2.wavBase64, "base64"), ext: "wav", provider: "local" };
   }
@@ -8654,7 +9647,7 @@ async function fetchAudio(d, text, o) {
     return { audioBase64: loc.wavBase64, mimeType: "audio/wav", provider: "local" };
   });
   if (!r.ok || !r.audioBase64) {
-    throw new CreatorHubError("TTS_FAILED", r.unavailable ? (0, import_i18n14.t)("\u914D\u97F3\u901A\u9053\u4E0D\u53EF\u7528\uFF1A\u6CA1\u6709\u914D\u7F6E\u914D\u97F3\u670D\u52A1\uFF0C\u672C\u673A\u5408\u6210\u4E5F\u4E0D\u53EF\u7528") : (0, import_i18n14.t)("\u914D\u97F3\u5931\u8D25\uFF1A{p0}", { p0: r.error || "" }));
+    throw new CreatorHubError("TTS_FAILED", r.unavailable ? (0, import_i18n16.t)("\u914D\u97F3\u901A\u9053\u4E0D\u53EF\u7528\uFF1A\u6CA1\u6709\u914D\u7F6E\u914D\u97F3\u670D\u52A1\uFF0C\u672C\u673A\u5408\u6210\u4E5F\u4E0D\u53EF\u7528") : (0, import_i18n16.t)("\u914D\u97F3\u5931\u8D25\uFF1A{p0}", { p0: r.error || "" }));
   }
   const ext = EXT_OF[(r.mimeType || "").toLowerCase()] || "mp3";
   const note = r.degraded ? (0, import_ttsRouter.narrationDegradedNote)(r.degradedReason, (0, import_ttsRouter.ttsRouterDeps)().agentHome?.()) : void 0;
@@ -8704,7 +9697,7 @@ async function failText(res) {
 }
 async function cloneRegister(store, prof, provider, fetchFn = fetch) {
   const k = cloneKeys(store, provider);
-  if (!k.key) throw new CreatorHubError("NO_KEY", provider === "elevenlabs" ? (0, import_i18n14.t)("\u6CA1\u6709\u914D\u7F6E ElevenLabs \u5BC6\u94A5") : (0, import_i18n14.t)("\u6CA1\u6709\u914D\u7F6E MiniMax \u5BC6\u94A5"));
+  if (!k.key) throw new CreatorHubError("NO_KEY", provider === "elevenlabs" ? (0, import_i18n16.t)("\u6CA1\u6709\u914D\u7F6E ElevenLabs \u5BC6\u94A5") : (0, import_i18n16.t)("\u6CA1\u6709\u914D\u7F6E MiniMax \u5BC6\u94A5"));
   const sample = (0, import_node_fs12.readFileSync)(prof.sample);
   if (provider === "elevenlabs") {
     const fd2 = new FormData();
@@ -8712,9 +9705,9 @@ async function cloneRegister(store, prof, provider, fetchFn = fetch) {
     fd2.append("description", "Self voice registered by the account owner (self-declared).");
     fd2.append("files", new Blob([sample], { type: "audio/wav" }), "sample.wav");
     const res = await fetchFn(`${ELEVEN}/voices/add`, { method: "POST", headers: { "xi-api-key": k.key }, body: fd2 });
-    if (!res.ok) throw new CreatorHubError("CLONE_FAILED", (0, import_i18n14.t)("ElevenLabs \u5EFA\u7ACB\u97F3\u8272\u5931\u8D25\uFF1A{p0}", { p0: await failText(res) }));
+    if (!res.ok) throw new CreatorHubError("CLONE_FAILED", (0, import_i18n16.t)("ElevenLabs \u5EFA\u7ACB\u97F3\u8272\u5931\u8D25\uFF1A{p0}", { p0: await failText(res) }));
     const j = await res.json();
-    if (!j?.voice_id) throw new CreatorHubError("CLONE_FAILED", (0, import_i18n14.t)("ElevenLabs \u6CA1\u6709\u8FD4\u56DE\u97F3\u8272 id"));
+    if (!j?.voice_id) throw new CreatorHubError("CLONE_FAILED", (0, import_i18n16.t)("ElevenLabs \u6CA1\u6709\u8FD4\u56DE\u97F3\u8272 id"));
     return String(j.voice_id);
   }
   const q = k.group ? `?GroupId=${encodeURIComponent(k.group)}` : "";
@@ -8722,32 +9715,32 @@ async function cloneRegister(store, prof, provider, fetchFn = fetch) {
   fd.append("purpose", "voice_clone");
   fd.append("file", new Blob([sample], { type: "audio/wav" }), "sample.wav");
   const up = await fetchFn(`${k.base}/v1/files/upload${q}`, { method: "POST", headers: { Authorization: `Bearer ${k.key}` }, body: fd });
-  if (!up.ok) throw new CreatorHubError("CLONE_FAILED", (0, import_i18n14.t)("MiniMax \u4E0A\u4F20\u6837\u672C\u5931\u8D25\uFF1A{p0}", { p0: await failText(up) }));
+  if (!up.ok) throw new CreatorHubError("CLONE_FAILED", (0, import_i18n16.t)("MiniMax \u4E0A\u4F20\u6837\u672C\u5931\u8D25\uFF1A{p0}", { p0: await failText(up) }));
   const uj = await up.json();
   const fileId = uj?.file?.file_id;
-  if (!fileId) throw new CreatorHubError("CLONE_FAILED", (0, import_i18n14.t)("MiniMax \u4E0A\u4F20\u6837\u672C\u5931\u8D25\uFF1A{p0}", { p0: String(uj?.base_resp?.status_msg || "") }));
+  if (!fileId) throw new CreatorHubError("CLONE_FAILED", (0, import_i18n16.t)("MiniMax \u4E0A\u4F20\u6837\u672C\u5931\u8D25\uFF1A{p0}", { p0: String(uj?.base_resp?.status_msg || "") }));
   const voiceId = `TcSelf${prof.id.replace(/[^A-Za-z0-9]/g, "")}`.slice(0, 40);
   const cl = await fetchFn(`${k.base}/v1/voice_clone${q}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${k.key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ file_id: fileId, voice_id: voiceId })
   });
-  if (!cl.ok) throw new CreatorHubError("CLONE_FAILED", (0, import_i18n14.t)("MiniMax \u5EFA\u7ACB\u97F3\u8272\u5931\u8D25\uFF1A{p0}", { p0: await failText(cl) }));
+  if (!cl.ok) throw new CreatorHubError("CLONE_FAILED", (0, import_i18n16.t)("MiniMax \u5EFA\u7ACB\u97F3\u8272\u5931\u8D25\uFF1A{p0}", { p0: await failText(cl) }));
   const cj = await cl.json();
-  if (cj?.base_resp && Number(cj.base_resp.status_code) !== 0) throw new CreatorHubError("CLONE_FAILED", (0, import_i18n14.t)("MiniMax \u5EFA\u7ACB\u97F3\u8272\u5931\u8D25\uFF1A{p0}", { p0: String(cj.base_resp.status_msg || "") }));
+  if (cj?.base_resp && Number(cj.base_resp.status_code) !== 0) throw new CreatorHubError("CLONE_FAILED", (0, import_i18n16.t)("MiniMax \u5EFA\u7ACB\u97F3\u8272\u5931\u8D25\uFF1A{p0}", { p0: String(cj.base_resp.status_msg || "") }));
   return voiceId;
 }
 async function cloneSpeak(store, prof, text, lang, fetchFn = fetch) {
   const provider = prof.provider;
   const k = cloneKeys(store, provider);
-  if (!k.key) throw new CreatorHubError("NO_KEY", provider === "elevenlabs" ? (0, import_i18n14.t)("\u6CA1\u6709\u914D\u7F6E ElevenLabs \u5BC6\u94A5") : (0, import_i18n14.t)("\u6CA1\u6709\u914D\u7F6E MiniMax \u5BC6\u94A5"));
+  if (!k.key) throw new CreatorHubError("NO_KEY", provider === "elevenlabs" ? (0, import_i18n16.t)("\u6CA1\u6709\u914D\u7F6E ElevenLabs \u5BC6\u94A5") : (0, import_i18n16.t)("\u6CA1\u6709\u914D\u7F6E MiniMax \u5BC6\u94A5"));
   if (provider === "elevenlabs") {
     const res2 = await fetchFn(`${ELEVEN}/text-to-speech/${encodeURIComponent(prof.providerVoiceId || "")}?output_format=mp3_44100_128`, {
       method: "POST",
       headers: { "xi-api-key": k.key, "Content-Type": "application/json", Accept: "audio/mpeg" },
       body: JSON.stringify({ text, model_id: "eleven_multilingual_v2", voice_settings: { stability: 0.5, similarity_boost: 0.85 } })
     });
-    if (!res2.ok) throw new CreatorHubError("TTS_FAILED", (0, import_i18n14.t)("ElevenLabs \u5408\u6210\u5931\u8D25\uFF1A{p0}", { p0: await failText(res2) }));
+    if (!res2.ok) throw new CreatorHubError("TTS_FAILED", (0, import_i18n16.t)("ElevenLabs \u5408\u6210\u5931\u8D25\uFF1A{p0}", { p0: await failText(res2) }));
     return Buffer.from(await res2.arrayBuffer());
   }
   const q = k.group ? `?GroupId=${encodeURIComponent(k.group)}` : "";
@@ -8763,10 +9756,10 @@ async function cloneSpeak(store, prof, text, lang, fetchFn = fetch) {
       ...lang.startsWith("zh") ? { language_boost: "Chinese" } : lang.startsWith("en") ? { language_boost: "English" } : lang.startsWith("ar") ? { language_boost: "Arabic" } : {}
     })
   });
-  if (!res.ok) throw new CreatorHubError("TTS_FAILED", (0, import_i18n14.t)("MiniMax \u5408\u6210\u5931\u8D25\uFF1A{p0}", { p0: await failText(res) }));
+  if (!res.ok) throw new CreatorHubError("TTS_FAILED", (0, import_i18n16.t)("MiniMax \u5408\u6210\u5931\u8D25\uFF1A{p0}", { p0: await failText(res) }));
   const j = await res.json();
   const hex = j?.data?.audio;
-  if (!hex || j?.base_resp && Number(j.base_resp.status_code) !== 0) throw new CreatorHubError("TTS_FAILED", (0, import_i18n14.t)("MiniMax \u5408\u6210\u5931\u8D25\uFF1A{p0}", { p0: String(j?.base_resp?.status_msg || "") }));
+  if (!hex || j?.base_resp && Number(j.base_resp.status_code) !== 0) throw new CreatorHubError("TTS_FAILED", (0, import_i18n16.t)("MiniMax \u5408\u6210\u5931\u8D25\uFF1A{p0}", { p0: String(j?.base_resp?.status_msg || "") }));
   return Buffer.from(String(hex), "hex");
 }
 async function cloneDelete(store, prof, fetchFn = fetch) {
@@ -8789,7 +9782,7 @@ function voiceDir(store, id) {
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/remix/ai.ts
 var MODULE = "remix";
 function platformNameOf(p) {
-  return p === "generic" ? (0, import_i18n15.t)("\u901A\u7528") : platformLabel(p);
+  return p === "generic" ? (0, import_i18n17.t)("\u901A\u7528") : platformLabel(p);
 }
 function projectSource(p) {
   return [p.name, p.title.text, p.title.sub, p.caption, ...p.shots.map((s2) => `${s2.text} ${s2.note}`), ...p.subtitles.cues.map((c) => `${c.text} ${c.text2 || ""}`)].join("\n");
@@ -8809,7 +9802,7 @@ async function vision(imageFile, prompt, maxTokens = 1800) {
   const b642 = (0, import_node_fs13.readFileSync)(imageFile).toString("base64");
   const r = await import_qiyeApiBridge.qiyeApiBridge.chatCompletionsForVision({ imageDataUrl: `data:image/jpeg;base64,${b642}`, prompt, timeoutMs: 18e4, maxTokens });
   const j = parseLooseJson(r?.text || "");
-  if (!j) throw new CreatorHubError("LLM_FORMAT", (0, import_i18n15.t)("\u770B\u56FE\u6A21\u578B\u8FD4\u56DE\u7684\u683C\u5F0F\u4E0D\u5BF9"));
+  if (!j) throw new CreatorHubError("LLM_FORMAT", (0, import_i18n17.t)("\u770B\u56FE\u6A21\u578B\u8FD4\u56DE\u7684\u683C\u5F0F\u4E0D\u5BF9"));
   return j;
 }
 async function aiEdit(ctx, p, instruction) {
@@ -8852,7 +9845,7 @@ async function aiLook(ctx, p) {
   const tools = ctx.tools();
   const { entries } = timeline(p);
   const pick3 = entries.slice(0, 16);
-  if (!pick3.length) throw new CreatorHubError("NO_SHOTS", (0, import_i18n15.t)("\u5DE5\u7A0B\u91CC\u6CA1\u6709\u53EF\u7528\u7684\u955C\u5934"));
+  if (!pick3.length) throw new CreatorHubError("NO_SHOTS", (0, import_i18n17.t)("\u5DE5\u7A0B\u91CC\u6CA1\u6709\u53EF\u7528\u7684\u955C\u5934"));
   const dir = (0, import_node_path14.join)(ctx.store.root(), "frames", `look-${p.id}`);
   (0, import_node_fs13.rmSync)(dir, { recursive: true, force: true });
   (0, import_node_fs13.mkdirSync)(dir, { recursive: true });
@@ -8869,14 +9862,14 @@ async function aiLook(ctx, p) {
     const f = (0, import_node_path14.join)(dir, `s${e.index}.jpg`);
     if (await frameAt(tools, file, at, f, 360, ctx.registry)) frames.push({ file: f, sec: e.start });
   }
-  if (frames.length !== pick3.length) throw new CreatorHubError("FRAME_FAILED", (0, import_i18n15.t)("\u6709\u955C\u5934\u62BD\u4E0D\u51FA\u753B\u9762\uFF0C\u8BF7\u68C0\u67E5\u7D20\u6750"));
+  if (frames.length !== pick3.length) throw new CreatorHubError("FRAME_FAILED", (0, import_i18n17.t)("\u6709\u955C\u5934\u62BD\u4E0D\u51FA\u753B\u9762\uFF0C\u8BF7\u68C0\u67E5\u7D20\u6750"));
   const sheet = (0, import_node_path14.join)(dir, "sheet.jpg");
   await drawContactSheet(frames, 4, 320, sheet);
   let raw;
   try {
     raw = await vision(sheet, lookPrompt(frames.length));
   } catch (e) {
-    return { available: false, reason: (0, import_i18n15.t)("\u770B\u56FE\u6A21\u578B\u4E0D\u53EF\u7528\uFF08{p0}\uFF09\uFF1A\u8BF7\u5728\u300C\u8BBE\u7F6E \u2192 \u6A21\u578B\u300D\u91CC\u914D\u4E00\u4E2A\u652F\u6301\u770B\u56FE\u7684\u6A21\u578B\uFF1B\u6CA1\u6709\u770B\u56FE\u80FD\u529B\u65F6\uFF0CAI \u5BFC\u6F14\u53EA\u80FD\u4F9D\u636E\u53F0\u8BCD\u548C\u5B57\u5E55\u7ED9\u5EFA\u8BAE", { p0: String(e?.message || e).slice(0, 120) }) };
+    return { available: false, reason: (0, import_i18n17.t)("\u770B\u56FE\u6A21\u578B\u4E0D\u53EF\u7528\uFF08{p0}\uFF09\uFF1A\u8BF7\u5728\u300C\u8BBE\u7F6E \u2192 \u6A21\u578B\u300D\u91CC\u914D\u4E00\u4E2A\u652F\u6301\u770B\u56FE\u7684\u6A21\u578B\uFF1B\u6CA1\u6709\u770B\u56FE\u80FD\u529B\u65F6\uFF0CAI \u5BFC\u6F14\u53EA\u80FD\u4F9D\u636E\u53F0\u8BCD\u548C\u5B57\u5E55\u7ED9\u5EFA\u8BAE", { p0: String(e?.message || e).slice(0, 120) }) };
   } finally {
     (0, import_node_fs13.rmSync)(dir, { recursive: true, force: true });
   }
@@ -8893,7 +9886,7 @@ async function aiLook(ctx, p) {
 }
 async function aiTitles(ctx, p) {
   const text = [...p.shots.map((s2) => s2.text), ...p.subtitles.cues.map((c) => c.text)].filter(Boolean).join("\n");
-  if (!text.trim()) throw new CreatorHubError("NO_TEXT", (0, import_i18n15.t)("\u5DE5\u7A0B\u91CC\u8FD8\u6CA1\u6709\u53F0\u8BCD\u6216\u5B57\u5E55\uFF0C\u6CA1\u6CD5\u636E\u6B64\u8D77\u6807\u9898"));
+  if (!text.trim()) throw new CreatorHubError("NO_TEXT", (0, import_i18n17.t)("\u5DE5\u7A0B\u91CC\u8FD8\u6CA1\u6709\u53F0\u8BCD\u6216\u5B57\u5E55\uFF0C\u6CA1\u6CD5\u636E\u6B64\u8D77\u6807\u9898"));
   const raw = await ctx.core.llmJson(MODULE, titlesPrompt(text, platformNameOf(p.platform)), 6e4);
   const all = (Array.isArray(raw?.titles) ? raw.titles : []).map((x) => String(x || "").trim().slice(0, 30)).filter(Boolean);
   const src = projectSource(p);
@@ -8901,11 +9894,11 @@ async function aiTitles(ctx, p) {
   return { titles: [...new Set(titles)].slice(0, 6), dropped: all.length - titles.length };
 }
 async function replicaAnalyze(ctx, reference, topic, footage, maxSec) {
-  if (reference.trim().length < 20) throw new CreatorHubError("NO_REFERENCE", (0, import_i18n15.t)("\u53C2\u8003\u7A3F\u592A\u77ED\uFF1A\u8BF7\u5E26\u5165\u4E00\u6761\u5DF2\u63D0\u53D6\u7684\u6587\u6848\uFF0C\u6216\u7C98\u8D34\u53C2\u8003\u9010\u5B57\u7A3F"));
-  if (!topic.trim()) throw new CreatorHubError("NO_TOPIC", (0, import_i18n15.t)("\u8BF7\u5199\u4E00\u53E5\u4F60\u8FD9\u6761\u89C6\u9891\u8981\u8BB2\u4EC0\u4E48"));
+  if (reference.trim().length < 20) throw new CreatorHubError("NO_REFERENCE", (0, import_i18n17.t)("\u53C2\u8003\u7A3F\u592A\u77ED\uFF1A\u8BF7\u5E26\u5165\u4E00\u6761\u5DF2\u63D0\u53D6\u7684\u6587\u6848\uFF0C\u6216\u7C98\u8D34\u53C2\u8003\u9010\u5B57\u7A3F"));
+  if (!topic.trim()) throw new CreatorHubError("NO_TOPIC", (0, import_i18n17.t)("\u8BF7\u5199\u4E00\u53E5\u4F60\u8FD9\u6761\u89C6\u9891\u8981\u8BB2\u4EC0\u4E48"));
   const raw = await ctx.core.llmJson(MODULE, replicaPrompt(reference, topic, footage.map((f) => (0, import_node_path14.basename)(f)), maxSec), 12e4);
   const sk = verifySkeleton(raw, maxSec);
-  if (!sk.shots.length) throw new CreatorHubError("LLM_FORMAT", (0, import_i18n15.t)("\u6A21\u578B\u6CA1\u7ED9\u51FA\u53EF\u7528\u7684\u7ED3\u6784\uFF0C\u8BF7\u91CD\u8BD5"));
+  if (!sk.shots.length) throw new CreatorHubError("LLM_FORMAT", (0, import_i18n17.t)("\u6A21\u578B\u6CA1\u7ED9\u51FA\u53EF\u7528\u7684\u7ED3\u6784\uFF0C\u8BF7\u91CD\u8BD5"));
   const purposes = Array.isArray(raw?.shots) ? raw.shots : [];
   let cleared = 0;
   const shots = sk.shots.map((s2, i) => {
@@ -8920,7 +9913,7 @@ async function replicaAnalyze(ctx, reference, topic, footage, maxSec) {
 function replicaProject(draft, media, probes, platform, name, now, ref) {
   const p = blankProject(name, now, platform);
   const usable = media.filter((m) => probes[m]?.hasVideo);
-  if (!usable.length) throw new CreatorHubError("NO_MEDIA", (0, import_i18n15.t)("\u8BF7\u5148\u9009\u51E0\u6BB5\u4F60\u81EA\u5DF1\u7684\u89C6\u9891\u6216\u56FE\u7247\u4F5C\u4E3A\u7D20\u6750"));
+  if (!usable.length) throw new CreatorHubError("NO_MEDIA", (0, import_i18n17.t)("\u8BF7\u5148\u9009\u51E0\u6BB5\u4F60\u81EA\u5DF1\u7684\u89C6\u9891\u6216\u56FE\u7247\u4F5C\u4E3A\u7D20\u6750"));
   const cursor = /* @__PURE__ */ new Map();
   draft.shots.forEach((s2, i) => {
     const src = usable[i % usable.length];
@@ -8943,14 +9936,14 @@ function replicaProject(draft, media, probes, platform, name, now, ref) {
   });
   if (draft.hook) p.title = { ...p.title, enabled: true, text: draft.hook.slice(0, 40), durationSec: Math.min(4, draft.shots[0]?.sec || 3) };
   p.audio.voice = { ...p.audio.voice, enabled: p.shots.some((s2) => s2.text), source: "shots" };
-  p.origin = { kind: "replica", ref, note: (0, import_i18n15.t)("\u6309\u53C2\u8003\u7ED3\u6784\u8D77\u8349\u7684\u539F\u521B\u811A\u672C\uFF0C\u53F0\u8BCD\u8BF7\u81EA\u5DF1\u8FC7\u4E00\u904D") };
+  p.origin = { kind: "replica", ref, note: (0, import_i18n17.t)("\u6309\u53C2\u8003\u7ED3\u6784\u8D77\u8349\u7684\u539F\u521B\u811A\u672C\uFF0C\u53F0\u8BCD\u8BF7\u81EA\u5DF1\u8FC7\u4E00\u904D") };
   return p;
 }
 async function highlightScore(ctx, cues, total) {
   const chapters = chapterize(cues, total);
-  if (!chapters.length) throw new CreatorHubError("TOO_SHORT", (0, import_i18n15.t)("\u89C6\u9891\u592A\u77ED\uFF0C\u4E0D\u7528\u62C6"));
+  if (!chapters.length) throw new CreatorHubError("TOO_SHORT", (0, import_i18n17.t)("\u89C6\u9891\u592A\u77ED\uFF0C\u4E0D\u7528\u62C6"));
   if (!cues.length) {
-    return { chapters: chapters.map((c) => ({ ...c, score: null, title: "", reason: "" })), scored: false, reason: (0, import_i18n15.t)("\u6CA1\u6709\u5B57\u5E55 / \u9010\u5B57\u7A3F\uFF1A\u53EA\u6309\u65F6\u95F4\u5207\u4E86\u7AE0\u8282\uFF0C\u6CA1\u6253\u5206") };
+    return { chapters: chapters.map((c) => ({ ...c, score: null, title: "", reason: "" })), scored: false, reason: (0, import_i18n17.t)("\u6CA1\u6709\u5B57\u5E55 / \u9010\u5B57\u7A3F\uFF1A\u53EA\u6309\u65F6\u95F4\u5207\u4E86\u7AE0\u8282\uFF0C\u6CA1\u6253\u5206") };
   }
   try {
     const raw = await ctx.core.llmJson(MODULE, highlightPrompt(chapters), 12e4);
@@ -8958,7 +9951,7 @@ async function highlightScore(ctx, cues, total) {
     const scored = verifyChapterScores(chapters, raw).map((c) => unsupportedNumbers(c.title, src).length ? { ...c, title: "" } : c);
     return { chapters: scored, scored: true };
   } catch (e) {
-    return { chapters: chapters.map((c) => ({ ...c, score: null, title: "", reason: "" })), scored: false, reason: (0, import_i18n15.t)("\u6A21\u578B\u4E0D\u53EF\u7528\uFF0C\u6CA1\u6253\u5206\uFF1A{p0}", { p0: String(e?.message || e).slice(0, 120) }) };
+    return { chapters: chapters.map((c) => ({ ...c, score: null, title: "", reason: "" })), scored: false, reason: (0, import_i18n17.t)("\u6A21\u578B\u4E0D\u53EF\u7528\uFF0C\u6CA1\u6253\u5206\uFF1A{p0}", { p0: String(e?.message || e).slice(0, 120) }) };
   }
 }
 async function personFocus(tools, file, start, end, dir, registry) {
@@ -9021,14 +10014,14 @@ async function narrate(ctx, file, total, lang, style, platform, name) {
     raw = await vision(sheet, narrationPrompt(total, frames.length, lang || "zh", charsPerSec(lang || "zh"), style), 2500);
   } catch (e) {
     even2();
-    return { project: p, vision: false, reason: (0, import_i18n15.t)("\u770B\u56FE\u6A21\u578B\u4E0D\u53EF\u7528\uFF08{p0}\uFF09\uFF1A\u5DF2\u6309 4 \u79D2\u5207\u597D\u955C\u5934\uFF0C\u8BF7\u5728\u300C\u5206\u955C\u53F0\u672C\u300D\u91CC\u81EA\u5DF1\u5199\u65C1\u767D", { p0: String(e?.message || e).slice(0, 120) }), withNumbers: 0 };
+    return { project: p, vision: false, reason: (0, import_i18n17.t)("\u770B\u56FE\u6A21\u578B\u4E0D\u53EF\u7528\uFF08{p0}\uFF09\uFF1A\u5DF2\u6309 4 \u79D2\u5207\u597D\u955C\u5934\uFF0C\u8BF7\u5728\u300C\u5206\u955C\u53F0\u672C\u300D\u91CC\u81EA\u5DF1\u5199\u65C1\u767D", { p0: String(e?.message || e).slice(0, 120) }), withNumbers: 0 };
   } finally {
     (0, import_node_fs13.rmSync)(dir, { recursive: true, force: true });
   }
   const shots = verifyNarration(raw, total, charsPerSec(lang || "zh"));
   if (!shots.length) {
     even2();
-    return { project: p, vision: false, reason: (0, import_i18n15.t)("\u6A21\u578B\u6CA1\u7ED9\u51FA\u53EF\u7528\u7684\u5206\u955C\uFF1A\u5DF2\u6309 4 \u79D2\u5207\u597D\u955C\u5934\uFF0C\u8BF7\u81EA\u5DF1\u5199\u65C1\u767D"), withNumbers: 0 };
+    return { project: p, vision: false, reason: (0, import_i18n17.t)("\u6A21\u578B\u6CA1\u7ED9\u51FA\u53EF\u7528\u7684\u5206\u955C\uFF1A\u5DF2\u6309 4 \u79D2\u5207\u597D\u955C\u5934\uFF0C\u8BF7\u81EA\u5DF1\u5199\u65C1\u767D"), withNumbers: 0 };
   }
   let withNumbers = 0;
   for (const s2 of shots) {
@@ -9038,7 +10031,7 @@ async function narrate(ctx, file, total, lang, style, platform, name) {
     shot.note = s2.visual;
     if (/\d/.test(s2.line)) {
       withNumbers += 1;
-      shot.note = `${(0, import_i18n15.t)("\u3010\u65C1\u767D\u542B\u6570\u5B57\uFF0C\u672A\u6838\u5B9E\u3011")}${s2.visual}`.slice(0, 200);
+      shot.note = `${(0, import_i18n17.t)("\u3010\u65C1\u767D\u542B\u6570\u5B57\uFF0C\u672A\u6838\u5B9E\u3011")}${s2.visual}`.slice(0, 200);
     }
     p.shots.push(shot);
   }
@@ -9078,10 +10071,10 @@ function scanFolder(dir, max = 800) {
   return out;
 }
 async function brollMatch(ctx, p, dir, useAi) {
-  if (!dir || !(0, import_node_fs13.existsSync)(dir)) throw new CreatorHubError("NO_DIR", (0, import_i18n15.t)("\u8BF7\u9009\u62E9\u5B58\u653E\u4F60\u81EA\u5DF1\u7A7A\u955C\u7D20\u6750\u7684\u6587\u4EF6\u5939"));
+  if (!dir || !(0, import_node_fs13.existsSync)(dir)) throw new CreatorHubError("NO_DIR", (0, import_i18n17.t)("\u8BF7\u9009\u62E9\u5B58\u653E\u4F60\u81EA\u5DF1\u7A7A\u955C\u7D20\u6750\u7684\u6587\u4EF6\u5939"));
   const used = new Set(p.shots.flatMap((s2) => [s2.src, s2.visual || ""]));
   const cands = scanFolder(dir).filter((c) => !used.has(c.path));
-  if (!cands.length) throw new CreatorHubError("NO_MEDIA", (0, import_i18n15.t)("\u8FD9\u4E2A\u6587\u4EF6\u5939\u91CC\u6CA1\u6709\u89C6\u9891\u6216\u56FE\u7247"));
+  if (!cands.length) throw new CreatorHubError("NO_MEDIA", (0, import_i18n17.t)("\u8FD9\u4E2A\u6587\u4EF6\u5939\u91CC\u6CA1\u6709\u89C6\u9891\u6216\u56FE\u7247"));
   const texts = p.shots.map((s2) => s2.enabled && !s2.visual ? `${s2.text} ${s2.note}`.trim() : "");
   const kw = assignBroll(texts, cands);
   const picks = kw.flatMap((r, i) => r ? [{ shot: i, path: r.path, score: Math.round(r.score * 100) / 100, by: "keyword" }] : []);
@@ -9104,7 +10097,7 @@ async function brollMatch(ctx, p, dir, useAi) {
     }
     return { picks: aiPicks, candidates: cands.length, ai: true };
   } catch (e) {
-    return { picks, candidates: cands.length, ai: false, reason: (0, import_i18n15.t)("\u6A21\u578B\u4E0D\u53EF\u7528\uFF0C\u6539\u7528\u5173\u952E\u8BCD\u5339\u914D\uFF1A{p0}", { p0: String(e?.message || e).slice(0, 120) }) };
+    return { picks, candidates: cands.length, ai: false, reason: (0, import_i18n17.t)("\u6A21\u578B\u4E0D\u53EF\u7528\uFF0C\u6539\u7528\u5173\u952E\u8BCD\u5339\u914D\uFF1A{p0}", { p0: String(e?.message || e).slice(0, 120) }) };
   }
 }
 function applyBroll(p, picks) {
@@ -9120,7 +10113,7 @@ function applyBroll(p, picks) {
 }
 async function hookVariants(ctx, p, count) {
   const { entries } = timeline(p);
-  if (!entries.length) throw new CreatorHubError("NO_SHOTS", (0, import_i18n15.t)("\u5DE5\u7A0B\u91CC\u6CA1\u6709\u53EF\u7528\u7684\u955C\u5934"));
+  if (!entries.length) throw new CreatorHubError("NO_SHOTS", (0, import_i18n17.t)("\u5DE5\u7A0B\u91CC\u6CA1\u6709\u53EF\u7528\u7684\u955C\u5934"));
   const raw = await ctx.core.llmJson(MODULE, hooksPrompt(entries.map((e) => ({ n: e.index, text: e.shot.text, note: e.shot.note, sec: e.dur })), count, platformNameOf(p.platform)), 9e4);
   const all = verifyHooks(raw, entries.length, count);
   const src = projectSource(p);
@@ -9133,7 +10126,7 @@ function hookProjects(p, hooks, now) {
   return hooks.map((h, i) => {
     const base = enabled[h.shot] || enabled[0];
     const lenSrc = Math.min(base.out - base.in, h.sec * base.speed);
-    const hookShot = { ...base, id: newId("s"), out: round32(base.in + lenSrc), text: h.hook, transition: "fade", transitionSec: 0.25, note: (0, import_i18n15.t)("\u94A9\u5B50\u5F00\u5934") };
+    const hookShot = { ...base, id: newId("s"), out: round32(base.in + lenSrc), text: h.hook, transition: "fade", transitionSec: 0.25, note: (0, import_i18n17.t)("\u94A9\u5B50\u5F00\u5934") };
     const copy = JSON.parse(JSON.stringify(p));
     copy.id = newId("p");
     copy.name = `${p.name} \xB7 ${String.fromCharCode(65 + i)}`.slice(0, LIMITS.name);
@@ -9151,7 +10144,7 @@ function hookProjects(p, hooks, now) {
   });
 }
 async function cardsDraft(ctx, text, count, kind) {
-  if (text.trim().length < 10) throw new CreatorHubError("NO_TEXT", (0, import_i18n15.t)("\u6CA1\u6709\u53EF\u6574\u7406\u7684\u6587\u5B57\uFF1A\u5148\u7ED9\u955C\u5934\u5199\u53F0\u8BCD\u3001\u751F\u6210\u5B57\u5E55\uFF0C\u6216\u5E26\u5165\u4E00\u6761\u5DF2\u63D0\u53D6\u7684\u6587\u6848"));
+  if (text.trim().length < 10) throw new CreatorHubError("NO_TEXT", (0, import_i18n17.t)("\u6CA1\u6709\u53EF\u6574\u7406\u7684\u6587\u5B57\uFF1A\u5148\u7ED9\u955C\u5934\u5199\u53F0\u8BCD\u3001\u751F\u6210\u5B57\u5E55\uFF0C\u6216\u5E26\u5165\u4E00\u6761\u5DF2\u63D0\u53D6\u7684\u6587\u6848"));
   const raw = await ctx.core.llmJson(MODULE, cardsPrompt(text, count, kind), 9e4);
   const list = Array.isArray(raw?.cards) ? raw.cards : [];
   let dropped = 0;
@@ -9163,7 +10156,7 @@ async function cardsDraft(ctx, text, count, kind) {
   return { cards, dropped };
 }
 async function translateCues(ctx, cues, lang) {
-  if (!cues.length) throw new CreatorHubError("NO_CUES", (0, import_i18n15.t)("\u8FD8\u6CA1\u6709\u5B57\u5E55"));
+  if (!cues.length) throw new CreatorHubError("NO_CUES", (0, import_i18n17.t)("\u8FD8\u6CA1\u6709\u5B57\u5E55"));
   const out = cues.map((c) => ({ ...c }));
   let missing = 0;
   for (let i = 0; i < cues.length; i += 60) {
@@ -9183,9 +10176,9 @@ async function dub(ctx, p, lang, rounds, onStage) {
   if (!cues.length) {
     cues = timeline(p).entries.filter((e) => e.shot.text.trim()).map((e) => ({ start: round32(e.start + 0.15), end: round32(e.start + e.dur - 0.1), text: e.shot.text.trim() }));
   }
-  if (!cues.length) throw new CreatorHubError("NO_LINES", (0, import_i18n15.t)("\u6CA1\u6709\u53EF\u8BD1\u7684\u53E5\u5B50\uFF1A\u5148\u751F\u6210\u5B57\u5E55\u6216\u5199\u5206\u955C\u53F0\u8BCD"));
+  if (!cues.length) throw new CreatorHubError("NO_LINES", (0, import_i18n17.t)("\u6CA1\u6709\u53EF\u8BD1\u7684\u53E5\u5B50\uFF1A\u5148\u751F\u6210\u5B57\u5E55\u6216\u5199\u5206\u955C\u53F0\u8BCD"));
   const items = cues.map((c, i) => ({ id: `cu-${i}`, idx: i, source: c.text, slot: Math.max(0.6, c.end - c.start) }));
-  onStage((0, import_i18n15.t)("\u7FFB\u8BD1\u4E2D"), 0.05);
+  onStage((0, import_i18n17.t)("\u7FFB\u8BD1\u4E2D"), 0.05);
   const trans = /* @__PURE__ */ new Map();
   for (let i = 0; i < items.length; i += 40) {
     const chunk = items.slice(i, i + 40);
@@ -9205,12 +10198,12 @@ async function dub(ctx, p, lang, rounds, onStage) {
     l.tempo = tempo;
     files.set(l.id, r.file);
   };
-  let pending = lines.filter((l) => l.text);
-  for (let round = 0; round <= rounds && pending.length; round += 1) {
+  let pending2 = lines.filter((l) => l.text);
+  for (let round = 0; round <= rounds && pending2.length; round += 1) {
     const over = [];
-    for (const [k, l] of pending.entries()) {
-      if (ctx.registry?.signal.aborted) throw new CreatorHubError("CANCELLED", (0, import_i18n15.t)("\u5DF2\u53D6\u6D88"));
-      onStage((0, import_i18n15.t)("\u914D\u97F3\u5E76\u6D4B\u65F6\u957F\uFF08\u7B2C {r} \u8F6E\uFF09{i}/{n}", { r: round + 1, i: k + 1, n: pending.length }), 0.1 + 0.8 * ((round + k / pending.length) / (rounds + 1)));
+    for (const [k, l] of pending2.entries()) {
+      if (ctx.registry?.signal.aborted) throw new CreatorHubError("CANCELLED", (0, import_i18n17.t)("\u5DF2\u53D6\u6D88"));
+      onStage((0, import_i18n17.t)("\u914D\u97F3\u5E76\u6D4B\u65F6\u957F\uFF08\u7B2C {r} \u8F6E\uFF09{i}/{n}", { r: round + 1, i: k + 1, n: pending2.length }), 0.1 + 0.8 * ((round + k / pending2.length) / (rounds + 1)));
       await measure(l, 1);
       const verdict = judgeFit(l.dur, l.slot, speechLength(l.text, lang), rounds - round);
       if (verdict.kind === "fits") l.status = "fits";
@@ -9221,7 +10214,7 @@ async function dub(ctx, p, lang, rounds, onStage) {
       }
     }
     if (!over.length) break;
-    onStage((0, import_i18n15.t)("\u7CBE\u70BC\u8D85\u957F\u7684\u53E5\u5B50"), 0.1 + 0.8 * ((round + 1) / (rounds + 1)));
+    onStage((0, import_i18n17.t)("\u7CBE\u70BC\u8D85\u957F\u7684\u53E5\u5B50"), 0.1 + 0.8 * ((round + 1) / (rounds + 1)));
     const raw = await ctx.core.llmJson(MODULE, condensePrompt(over.map((o) => ({ id: o.l.id, text: o.l.text, source: o.l.source, max: o.budget })), lang), 12e4).catch(() => null);
     const got = raw ? verifyLines(raw, over.map((o) => o.l.id)) : /* @__PURE__ */ new Map();
     for (const o of over) {
@@ -9229,7 +10222,7 @@ async function dub(ctx, p, lang, rounds, onStage) {
       if (t && speechLength(t, lang) < speechLength(o.l.text, lang)) o.l.text = t;
       o.l.rounds += 1;
     }
-    pending = over.map((o) => o.l);
+    pending2 = over.map((o) => o.l);
   }
   for (const l of lines) if (l.text && !files.has(l.id)) await measure(l, 1);
   for (const l of lines) cues[Number(l.id.slice(3))].text2 = l.text || void 0;
@@ -9249,7 +10242,7 @@ async function dub(ctx, p, lang, rounds, onStage) {
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/remix/asr.ts
 var import_node_fs14 = require("node:fs");
 var import_node_path15 = require("node:path");
-var import_i18n16 = require("npm:@totalclaw/i18n");
+var import_i18n18 = require("npm:@totalclaw/i18n");
 var import_localAsr2 = require("host:apps/desktop-shell/src/main/services/localAsr.ts");
 async function transcribeSpan(tools, file, from, to, workDir, opts) {
   const silences = await detectSilence(tools, file, opts.registry);
@@ -9258,14 +10251,14 @@ async function transcribeSpan(tools, file, from, to, workDir, opts) {
   let model;
   let downgradedFrom;
   for (let i = 0; i < all.length; i += 1) {
-    if (opts.registry?.signal.aborted) throw new CreatorHubError("CANCELLED", (0, import_i18n16.t)("\u5DF2\u53D6\u6D88"));
+    if (opts.registry?.signal.aborted) throw new CreatorHubError("CANCELLED", (0, import_i18n18.t)("\u5DF2\u53D6\u6D88"));
     opts.onProgress?.(i, all.length);
     const g = all[i];
     const wav = (0, import_node_path15.join)(workDir, `asr-${i}.wav`);
     if (!await cutWav(tools, file, g.start, g.end - g.start, wav, opts.registry)) continue;
     const r = await (0, import_localAsr2.transcribeWavLocal)((0, import_node_fs14.readFileSync)(wav).toString("base64"), { language: opts.language || void 0, timeoutMs: 12e4 });
     (0, import_node_fs14.rmSync)(wav, { force: true });
-    if (r.unavailable) throw new CreatorHubError("ASR_UNAVAILABLE", (0, import_i18n16.t)("\u672C\u673A\u8BED\u97F3\u8BC6\u522B\u4E0D\u53EF\u7528\uFF1A\u8BF7\u5148\u5728\u300C\u6587\u6848\u63D0\u53D6\u300D\u91CC\u4E0B\u8F7D\u8BED\u97F3\u6A21\u578B\uFF0C\u6216\u5BFC\u5165\u73B0\u6210\u7684 SRT / VTT \u5B57\u5E55"));
+    if (r.unavailable) throw new CreatorHubError("ASR_UNAVAILABLE", (0, import_i18n18.t)("\u672C\u673A\u8BED\u97F3\u8BC6\u522B\u4E0D\u53EF\u7528\uFF1A\u8BF7\u5148\u5728\u300C\u6587\u6848\u63D0\u53D6\u300D\u91CC\u4E0B\u8F7D\u8BED\u97F3\u6A21\u578B\uFF0C\u6216\u5BFC\u5165\u73B0\u6210\u7684 SRT / VTT \u5B57\u5E55"));
     if (!r.ok) continue;
     model = r.model || model;
     downgradedFrom = r.downgradedFrom || downgradedFrom;
@@ -9280,7 +10273,7 @@ var import_node_crypto6 = require("node:crypto");
 var import_node_fs15 = require("node:fs");
 var import_node_os3 = require("node:os");
 var import_node_path16 = require("node:path");
-var import_i18n17 = require("npm:@totalclaw/i18n");
+var import_i18n19 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/remix/jianying.ts
 var US = 1e6;
@@ -9696,7 +10689,7 @@ function stamp(now) {
   return `${z(d.getMonth() + 1)}${z(d.getDate())}${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
 }
 function writeJianyingDraft(p, probes, root, now) {
-  if (!root || !(0, import_node_fs15.existsSync)(root)) throw new CreatorHubError("NO_DIR", (0, import_i18n17.t)("\u526A\u6620\u8349\u7A3F\u76EE\u5F55\u4E0D\u5B58\u5728"));
+  if (!root || !(0, import_node_fs15.existsSync)(root)) throw new CreatorHubError("NO_DIR", (0, import_i18n19.t)("\u526A\u6620\u8349\u7A3F\u76EE\u5F55\u4E0D\u5B58\u5728"));
   const name = safeDraftName(p.name, stamp(now));
   const dir = (0, import_node_path16.join)(root, name);
   (0, import_node_fs15.mkdirSync)((0, import_node_path16.join)(dir, "materials"), { recursive: true });
@@ -9729,7 +10722,7 @@ function writeJianyingDraft(p, probes, root, now) {
   return { dir, total };
 }
 async function renderCards(tools, cards, aspect, accent, badge, outRoot, now, registry) {
-  if (!cards.length) throw new CreatorHubError("NO_CARDS", (0, import_i18n17.t)("\u8FD8\u6CA1\u6709\u5361\u7247"));
+  if (!cards.length) throw new CreatorHubError("NO_CARDS", (0, import_i18n19.t)("\u8FD8\u6CA1\u6709\u5361\u7247"));
   const w = 1080;
   const h = aspect === "3:4" ? 1440 : 1350;
   const dir = (0, import_node_path16.join)(outRoot, `cards-${stamp(now)}`);
@@ -9764,7 +10757,7 @@ function cardFramesOf(p, count) {
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/remix/runner.ts
 var import_node_fs16 = require("node:fs");
 var import_node_path18 = require("node:path");
-var import_i18n18 = require("npm:@totalclaw/i18n");
+var import_i18n20 = require("npm:@totalclaw/i18n");
 var import_media5 = require("host:apps/desktop-shell/src/main/services/charityContent/media.ts");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/remix/plan.ts
@@ -10183,7 +11176,7 @@ function createRegistry() {
 }
 function requireTools() {
   const t = resolveTools();
-  if (!t) throw new CreatorHubError("NO_FFMPEG", (0, import_i18n18.t)("\u672C\u673A\u6CA1\u6709\u627E\u5230 ffmpeg\uFF1A\u8BF7\u5728\u300C\u8BBE\u7F6E \u2192 \u8FD0\u884C\u73AF\u5883\u300D\u91CC\u5B89\u88C5\u591A\u5A92\u4F53\u7EC4\u4EF6\uFF0C\u6216\u628A ffmpeg \u52A0\u5230\u7CFB\u7EDF PATH"));
+  if (!t) throw new CreatorHubError("NO_FFMPEG", (0, import_i18n20.t)("\u672C\u673A\u6CA1\u6709\u627E\u5230 ffmpeg\uFF1A\u8BF7\u5728\u300C\u8BBE\u7F6E \u2192 \u8FD0\u884C\u73AF\u5883\u300D\u91CC\u5B89\u88C5\u591A\u5A92\u4F53\u7EC4\u4EF6\uFF0C\u6216\u628A ffmpeg \u52A0\u5230\u7CFB\u7EDF PATH"));
   return t;
 }
 async function probeAll(tools, p, registry) {
@@ -10203,9 +11196,9 @@ async function probeAll(tools, p, registry) {
 function sourceProblems(p, probes) {
   return checkSources(p, probes).map((x) => {
     const n = x.index + 1;
-    if (x.problem === "missing") return (0, import_i18n18.t)("\u7B2C {n} \u955C\u7684\u7D20\u6750\u627E\u4E0D\u5230\u6216\u8BFB\u4E0D\u4E86", { n });
-    if (x.problem === "no_video") return (0, import_i18n18.t)("\u7B2C {n} \u955C\u7684\u7D20\u6750\u6CA1\u6709\u753B\u9762", { n });
-    return (0, import_i18n18.t)("\u7B2C {n} \u955C\u7684\u5165\u70B9\u8D85\u8FC7\u4E86\u7D20\u6750\u65F6\u957F", { n });
+    if (x.problem === "missing") return (0, import_i18n20.t)("\u7B2C {n} \u955C\u7684\u7D20\u6750\u627E\u4E0D\u5230\u6216\u8BFB\u4E0D\u4E86", { n });
+    if (x.problem === "no_video") return (0, import_i18n20.t)("\u7B2C {n} \u955C\u7684\u7D20\u6750\u6CA1\u6709\u753B\u9762", { n });
+    return (0, import_i18n20.t)("\u7B2C {n} \u955C\u7684\u5165\u70B9\u8D85\u8FC7\u4E86\u7D20\u6750\u65F6\u957F", { n });
   });
 }
 function voiceLines(p) {
@@ -10215,14 +11208,14 @@ function voiceLines(p) {
 async function synthVoice(store, tools, p, registry, onLine) {
   const v = p.audio.voice;
   const lines = voiceLines(p);
-  if (!lines.length) throw new CreatorHubError("NO_LINES", v.source === "cues" ? (0, import_i18n18.t)("\u5B57\u5E55\u91CC\u6CA1\u6709\u53EF\u5FF5\u7684\u53E5\u5B50") : (0, import_i18n18.t)("\u5206\u955C\u91CC\u8FD8\u6CA1\u6709\u53F0\u8BCD\uFF1A\u5148\u5728\u300C\u5206\u955C\u53F0\u672C\u300D\u91CC\u7ED9\u955C\u5934\u5199\u53F0\u8BCD"));
+  if (!lines.length) throw new CreatorHubError("NO_LINES", v.source === "cues" ? (0, import_i18n20.t)("\u5B57\u5E55\u91CC\u6CA1\u6709\u53EF\u5FF5\u7684\u53E5\u5B50") : (0, import_i18n20.t)("\u5206\u955C\u91CC\u8FD8\u6CA1\u6709\u53F0\u8BCD\uFF1A\u5148\u5728\u300C\u5206\u955C\u53F0\u672C\u300D\u91CC\u7ED9\u955C\u5934\u5199\u53F0\u8BCD"));
   const prev = new Map(v.segments.map((s2) => [s2.id, s2]));
   const segs = [];
   const notes = /* @__PURE__ */ new Set();
   let synthesized = 0;
   let cached2 = 0;
   for (let i = 0; i < lines.length; i += 1) {
-    if (registry?.signal.aborted) throw new CreatorHubError("CANCELLED", (0, import_i18n18.t)("\u5DF2\u53D6\u6D88"));
+    if (registry?.signal.aborted) throw new CreatorHubError("CANCELLED", (0, import_i18n20.t)("\u5DF2\u53D6\u6D88"));
     onLine?.(i, lines.length);
     const l = lines[i];
     const tempo = prev.get(l.id)?.text === l.text ? prev.get(l.id)?.tempo || 1 : 1;
@@ -10372,7 +11365,7 @@ var RenderQueue = class {
       job.rec.state = cancelled ? "cancelled" : "failed";
       if (!cancelled) {
         job.rec.error = String(e?.message || e).slice(0, 600);
-        if (job.rec.kind === "full") this.d.notifyFailed((0, import_i18n18.t)("\u89C6\u9891\u4E8C\u521B\u6E32\u67D3\u5931\u8D25"), `${job.rec.projectName}\uFF1A${job.rec.error}`);
+        if (job.rec.kind === "full") this.d.notifyFailed((0, import_i18n20.t)("\u89C6\u9891\u4E8C\u521B\u6E32\u67D3\u5931\u8D25"), `${job.rec.projectName}\uFF1A${job.rec.error}`);
       }
     } finally {
       job.rec.finishedAt = this.d.now();
@@ -10393,17 +11386,17 @@ var RenderQueue = class {
     const isPreview = job.input.kind === "preview";
     const tools = requireTools();
     let p = store.get(job.input.projectId);
-    if (!p) throw new CreatorHubError("NOT_FOUND", (0, import_i18n18.t)("\u5DE5\u7A0B\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
-    this.stage(job, (0, import_i18n18.t)("\u68C0\u67E5\u7D20\u6750"), 0.01);
+    if (!p) throw new CreatorHubError("NOT_FOUND", (0, import_i18n20.t)("\u5DE5\u7A0B\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
+    this.stage(job, (0, import_i18n20.t)("\u68C0\u67E5\u7D20\u6750"), 0.01);
     const probes = await probeAll(tools, p, reg);
     const problems = sourceProblems(p, probes);
-    if (problems.length) throw new CreatorHubError("BAD_SOURCE", problems.slice(0, 5).join((0, import_i18n18.t)("\uFF1B")));
+    if (problems.length) throw new CreatorHubError("BAD_SOURCE", problems.slice(0, 5).join((0, import_i18n20.t)("\uFF1B")));
     if (voiceStale(p)) {
-      this.stage(job, (0, import_i18n18.t)("\u5408\u6210\u914D\u97F3"), 0.02);
-      const r = await synthVoice(store, tools, p, reg, (i, n) => this.stage(job, (0, import_i18n18.t)("\u5408\u6210\u914D\u97F3 {i}/{n}", { i: i + 1, n }), 0.02 + 0.08 * (i / n)));
+      this.stage(job, (0, import_i18n20.t)("\u5408\u6210\u914D\u97F3"), 0.02);
+      const r = await synthVoice(store, tools, p, reg, (i, n) => this.stage(job, (0, import_i18n20.t)("\u5408\u6210\u914D\u97F3 {i}/{n}", { i: i + 1, n }), 0.02 + 0.08 * (i / n)));
       p = store.save(r.project);
     }
-    if (reg.signal.aborted) throw new CreatorHubError("CANCELLED", (0, import_i18n18.t)("\u5DF2\u53D6\u6D88"));
+    if (reg.signal.aborted) throw new CreatorHubError("CANCELLED", (0, import_i18n20.t)("\u5DF2\u53D6\u6D88"));
     const full = p;
     if (isPreview) {
       const total = projectDuration(full);
@@ -10432,10 +11425,10 @@ var RenderQueue = class {
     let voiceTrack = "";
     const segs = p.audio.voice.enabled ? p.audio.voice.segments.filter((s2) => s2.file && s2.dur && (0, import_node_fs16.existsSync)(s2.file)) : [];
     if (segs.length) {
-      this.stage(job, (0, import_i18n18.t)("\u6392\u914D\u97F3\u8F68"));
+      this.stage(job, (0, import_i18n20.t)("\u6392\u914D\u97F3\u8F68"));
       voiceTrack = (0, import_node_path18.join)(workDir, "voice.wav");
       const r = await (0, import_media5.runProc)(tools.ffmpeg, voiceTrackArgs(segs.map((s2) => s2.file), segs.map((s2) => s2.start), segs.map((s2) => s2.dur), voiceTrack), { registry: reg, timeoutMs: 6e5 });
-      if (r.code !== 0) throw new CreatorHubError("VOICE_TRACK", (0, import_media5.describeFailure)((0, import_i18n18.t)("\u914D\u97F3\u8F68"), r));
+      if (r.code !== 0) throw new CreatorHubError("VOICE_TRACK", (0, import_media5.describeFailure)((0, import_i18n20.t)("\u914D\u97F3\u8F68"), r));
     }
     const settings = store.index().settings;
     let enc = "libx264";
@@ -10460,12 +11453,12 @@ var RenderQueue = class {
     try {
       plan = mk(enc);
     } catch (e) {
-      if (e instanceof PlanError) throw new CreatorHubError(e.code, e.code === "NO_SHOTS" ? (0, import_i18n18.t)("\u5DE5\u7A0B\u91CC\u6CA1\u6709\u53EF\u7528\u7684\u955C\u5934") : (0, import_i18n18.t)("\u6210\u7247\u592A\u77ED"));
+      if (e instanceof PlanError) throw new CreatorHubError(e.code, e.code === "NO_SHOTS" ? (0, import_i18n20.t)("\u5DE5\u7A0B\u91CC\u6CA1\u6709\u53EF\u7528\u7684\u955C\u5934") : (0, import_i18n20.t)("\u6210\u7247\u592A\u77ED"));
       throw e;
     }
     const weights = plan.steps.map((s2) => Math.max(0.2, s2.sec) * (s2.kind === "compose" ? 1.6 : s2.kind === "join" ? 0.5 : 1));
     const base = segs.length || voiceStale(full) ? 0.1 : 0.03;
-    const label = (k, i, n) => k === "shot" ? (0, import_i18n18.t)("\u5904\u7406\u955C\u5934 {i}/{n}", { i: i + 1, n }) : k === "join" ? (0, import_i18n18.t)("\u62FC\u63A5\u4E0E\u8F6C\u573A") : (0, import_i18n18.t)("\u5408\u6210\u5B57\u5E55\u3001\u56FE\u5C42\u4E0E\u6DF7\u97F3");
+    const label = (k, i, n) => k === "shot" ? (0, import_i18n20.t)("\u5904\u7406\u955C\u5934 {i}/{n}", { i: i + 1, n }) : k === "join" ? (0, import_i18n20.t)("\u62FC\u63A5\u4E0E\u8F6C\u573A") : (0, import_i18n20.t)("\u5408\u6210\u5B57\u5E55\u3001\u56FE\u5C42\u4E0E\u6DF7\u97F3");
     const shotCount = plan.steps.filter((s2) => s2.kind === "shot").length;
     for (let i = 0; i < plan.steps.length; i += 1) {
       const step = plan.steps[i];
@@ -10474,20 +11467,20 @@ var RenderQueue = class {
       this.stage(job, text, base + (1 - base) * overallProgress(weights, i, 0));
       const onSec = (sec) => this.stage(job, text, base + (1 - base) * overallProgress(weights, i, step.sec > 0 ? sec / step.sec : 0));
       let r = await runWithProgress(tools, step.args, { registry: reg, cwd: step.cwd, onSec });
-      if (r.aborted || reg.signal.aborted) throw new CreatorHubError("CANCELLED", (0, import_i18n18.t)("\u5DF2\u53D6\u6D88"));
+      if (r.aborted || reg.signal.aborted) throw new CreatorHubError("CANCELLED", (0, import_i18n20.t)("\u5DF2\u53D6\u6D88"));
       if (r.code !== 0 && step.kind === "compose" && enc !== "libx264") {
-        this.stage(job, (0, import_i18n18.t)("\u786C\u4EF6\u7F16\u7801\u5931\u8D25\uFF0C\u6539\u7528\u8F6F\u4EF6\u7F16\u7801\u91CD\u8BD5"));
+        this.stage(job, (0, import_i18n20.t)("\u786C\u4EF6\u7F16\u7801\u5931\u8D25\uFF0C\u6539\u7528\u8F6F\u4EF6\u7F16\u7801\u91CD\u8BD5"));
         enc = "libx264";
         const again = mk("libx264").steps[plan.steps.length - 1];
         r = await runWithProgress(tools, again.args, { registry: reg, cwd: again.cwd, onSec });
-        if (r.aborted || reg.signal.aborted) throw new CreatorHubError("CANCELLED", (0, import_i18n18.t)("\u5DF2\u53D6\u6D88"));
+        if (r.aborted || reg.signal.aborted) throw new CreatorHubError("CANCELLED", (0, import_i18n20.t)("\u5DF2\u53D6\u6D88"));
       }
       if (r.code !== 0) {
         try {
           if ((0, import_node_fs16.existsSync)(output)) (0, import_node_fs16.unlinkSync)(output);
         } catch {
         }
-        throw new CreatorHubError("FFMPEG", (0, import_media5.describeFailure)(text, r) + (tools.legacy ? (0, import_i18n18.t)("\uFF08\u672C\u673A ffmpeg \u7248\u672C\u8F83\u65E7\uFF1A{p0}\uFF0C\u5EFA\u8BAE\u5B89\u88C5\u65B0\u7248\uFF09", { p0: tools.major }) : ""));
+        throw new CreatorHubError("FFMPEG", (0, import_media5.describeFailure)(text, r) + (tools.legacy ? (0, import_i18n20.t)("\uFF08\u672C\u673A ffmpeg \u7248\u672C\u8F83\u65E7\uFF1A{p0}\uFF0C\u5EFA\u8BAE\u5B89\u88C5\u65B0\u7248\uFF09", { p0: tools.major }) : ""));
       }
     }
     if (!isPreview) (0, import_node_fs16.rmSync)(workDir, { recursive: true, force: true });
@@ -10689,7 +11682,7 @@ var VIDEO_EXT4 = ["mp4", "mov", "m4v", "webm", "mkv", "avi"];
 var IMAGE_EXT4 = ["jpg", "jpeg", "png", "webp"];
 var AUDIO_EXT3 = ["mp3", "m4a", "wav", "aac", "flac", "ogg", "opus"];
 var MAX_MEDIA = 60;
-var declarationText = () => (0, import_i18n19.t)("\u6211\u786E\u8BA4\u8FD9\u6BB5\u6837\u672C\u662F\u6211\u672C\u4EBA\u7684\u58F0\u97F3\uFF0C\u53EA\u7528\u4E8E\u7ED9\u6211\u81EA\u5DF1\u7684\u4F5C\u54C1\u914D\u97F3\uFF1B\u4E0D\u7528\u5B83\u6A21\u4EFF\u4EFB\u4F55\u5176\u4ED6\u4EBA\u3002");
+var declarationText = () => (0, import_i18n21.t)("\u6211\u786E\u8BA4\u8FD9\u6BB5\u6837\u672C\u662F\u6211\u672C\u4EBA\u7684\u58F0\u97F3\uFF0C\u53EA\u7528\u4E8E\u7ED9\u6211\u81EA\u5DF1\u7684\u4F5C\u54C1\u914D\u97F3\uFF1B\u4E0D\u7528\u5B83\u6A21\u4EFF\u4EFB\u4F55\u5176\u4ED6\u4EBA\u3002");
 function absList(v, max = MAX_MEDIA) {
   const arr3 = Array.isArray(v) ? v : typeof v === "string" ? v.split("\n") : [];
   return [...new Set(arr3.map((x) => String(x || "").trim()).filter((x) => x && (0, import_node_path20.isAbsolute)(x) && !/[\r\n]/.test(x)))].slice(0, max);
@@ -10699,7 +11692,7 @@ function oneAbs(v) {
 }
 function idOf2(v) {
   const s2 = String(v || "");
-  if (!/^[A-Za-z0-9_-]{1,40}$/.test(s2)) throw new CreatorHubError("BAD_ID", (0, import_i18n19.t)("\u53C2\u6570\u4E0D\u5BF9"));
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(s2)) throw new CreatorHubError("BAD_ID", (0, import_i18n21.t)("\u53C2\u6570\u4E0D\u5BF9"));
   return s2;
 }
 function langOf(v, def = "auto") {
@@ -10735,13 +11728,13 @@ function register3(core, h, env) {
   store.update((ix) => {
     for (const r of ix.renders) if (r.state === "running" || r.state === "queued") {
       r.state = "failed";
-      r.error = (0, import_i18n19.t)("\u5E94\u7528\u5173\u95ED\u65F6\u4E2D\u65AD\uFF0C\u8BF7\u91CD\u65B0\u6E32\u67D3");
+      r.error = (0, import_i18n21.t)("\u5E94\u7528\u5173\u95ED\u65F6\u4E2D\u65AD\uFF0C\u8BF7\u91CD\u65B0\u6E32\u67D3");
     }
   });
   env.bootPart("remix", () => ({ projects: store.index().projects.length, rendering: queue.running() }));
   const must = (id) => {
     const p = store.get(idOf2(id));
-    if (!p) throw new CreatorHubError("NOT_FOUND", (0, import_i18n19.t)("\u5DE5\u7A0B\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
+    if (!p) throw new CreatorHubError("NOT_FOUND", (0, import_i18n21.t)("\u5DE5\u7A0B\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
     return p;
   };
   const renders = () => [...queue.list(), ...store.index().renders.filter((r) => r.state !== "running" && r.state !== "queued").reverse()].slice(0, 40);
@@ -10774,7 +11767,7 @@ function register3(core, h, env) {
     return get ? await get(id) : void 0;
   }
   async function referenceText(p) {
-    let text = str3(p.text, 2e4);
+    let text = str4(p.text, 2e4);
     if (!text.trim() && p.transcriptId) {
       const tr = await transcriptOf(String(p.transcriptId));
       text = String(tr?.polished || (tr?.raw?.segments || []).map((s2) => s2.text).join("\n") || "");
@@ -10785,7 +11778,7 @@ function register3(core, h, env) {
     const ix = store.index();
     const tools = resolveTools();
     return {
-      projects: searchProjects(ix.projects, str3(p.q, 80)).slice(0, 300),
+      projects: searchProjects(ix.projects, str4(p.q, 80)).slice(0, 300),
       recipes: ix.recipes,
       brandKits: ix.brandKits,
       voices: ix.voices.map(({ sample: _s, ...v }) => v),
@@ -10802,7 +11795,7 @@ function register3(core, h, env) {
   h("remix.create", async (p) => {
     const platform = platformOf(p.platform);
     const media = absList(p.media);
-    let proj = blankProject(str3(p.name, LIMITS.name).trim() || (0, import_i18n19.t)("\u672A\u547D\u540D\u4E8C\u521B"), core.now(), platform);
+    let proj = blankProject(str4(p.name, LIMITS.name).trim() || (0, import_i18n21.t)("\u672A\u547D\u540D\u4E8C\u521B"), core.now(), platform);
     if (p.aspect) proj.aspect = pick(p.aspect, ASPECTS, proj.aspect);
     let skipped = [];
     if (media.length) {
@@ -10834,12 +11827,12 @@ function register3(core, h, env) {
   });
   h("remix.duplicate", (p) => {
     const src = must(p.id);
-    const copy = { ...JSON.parse(JSON.stringify(src)), id: newId("p"), name: `${src.name} ${(0, import_i18n19.t)("\u526F\u672C")}`.slice(0, LIMITS.name), createdAt: core.now(), updatedAt: core.now(), outputs: [] };
+    const copy = { ...JSON.parse(JSON.stringify(src)), id: newId("p"), name: `${src.name} ${(0, import_i18n21.t)("\u526F\u672C")}`.slice(0, LIMITS.name), createdAt: core.now(), updatedAt: core.now(), outputs: [] };
     return store.save(copy);
   });
   h("remix.delete", (p) => {
     const id = idOf2(p.id);
-    if (queue.busyProjects().has(id)) throw new CreatorHubError("BUSY", (0, import_i18n19.t)("\u8FD9\u4E2A\u5DE5\u7A0B\u6B63\u5728\u6E32\u67D3\uFF0C\u5148\u53D6\u6D88\u518D\u5220\u9664"));
+    if (queue.busyProjects().has(id)) throw new CreatorHubError("BUSY", (0, import_i18n21.t)("\u8FD9\u4E2A\u5DE5\u7A0B\u6B63\u5728\u6E32\u67D3\uFF0C\u5148\u53D6\u6D88\u518D\u5220\u9664"));
     const name = store.get(id)?.name || id;
     const r = store.remove(id, p.cleanOutputs === true);
     core.audit("remix.delete", `${name}${r.removedFiles ? ` (+${r.removedFiles})` : ""}`);
@@ -10847,13 +11840,13 @@ function register3(core, h, env) {
   });
   h("remix.pick", async (p) => {
     const kind = String(p.kind || "media");
-    if (kind === "folder") return { paths: [await env.pickDir((0, import_i18n19.t)("\u9009\u62E9\u6587\u4EF6\u5939"))].filter(Boolean) };
+    if (kind === "folder") return { paths: [await env.pickDir((0, import_i18n21.t)("\u9009\u62E9\u6587\u4EF6\u5939"))].filter(Boolean) };
     const map = {
-      media: { title: (0, import_i18n19.t)("\u9009\u62E9\u4F60\u81EA\u5DF1\u7684\u89C6\u9891\u6216\u56FE\u7247"), name: (0, import_i18n19.t)("\u89C6\u9891 / \u56FE\u7247"), ext: [...VIDEO_EXT4, ...IMAGE_EXT4], multi: true },
-      video: { title: (0, import_i18n19.t)("\u9009\u62E9\u4F60\u81EA\u5DF1\u7684\u89C6\u9891"), name: (0, import_i18n19.t)("\u89C6\u9891"), ext: VIDEO_EXT4, multi: p.multi === true },
-      image: { title: (0, import_i18n19.t)("\u9009\u62E9\u56FE\u7247"), name: (0, import_i18n19.t)("\u56FE\u7247"), ext: IMAGE_EXT4, multi: p.multi === true },
-      audio: { title: (0, import_i18n19.t)("\u9009\u62E9\u97F3\u9891"), name: (0, import_i18n19.t)("\u97F3\u9891"), ext: AUDIO_EXT3, multi: false },
-      subtitle: { title: (0, import_i18n19.t)("\u9009\u62E9\u5B57\u5E55\u6587\u4EF6"), name: "SRT / VTT", ext: ["srt", "vtt"], multi: false }
+      media: { title: (0, import_i18n21.t)("\u9009\u62E9\u4F60\u81EA\u5DF1\u7684\u89C6\u9891\u6216\u56FE\u7247"), name: (0, import_i18n21.t)("\u89C6\u9891 / \u56FE\u7247"), ext: [...VIDEO_EXT4, ...IMAGE_EXT4], multi: true },
+      video: { title: (0, import_i18n21.t)("\u9009\u62E9\u4F60\u81EA\u5DF1\u7684\u89C6\u9891"), name: (0, import_i18n21.t)("\u89C6\u9891"), ext: VIDEO_EXT4, multi: p.multi === true },
+      image: { title: (0, import_i18n21.t)("\u9009\u62E9\u56FE\u7247"), name: (0, import_i18n21.t)("\u56FE\u7247"), ext: IMAGE_EXT4, multi: p.multi === true },
+      audio: { title: (0, import_i18n21.t)("\u9009\u62E9\u97F3\u9891"), name: (0, import_i18n21.t)("\u97F3\u9891"), ext: AUDIO_EXT3, multi: false },
+      subtitle: { title: (0, import_i18n21.t)("\u9009\u62E9\u5B57\u5E55\u6587\u4EF6"), name: "SRT / VTT", ext: ["srt", "vtt"], multi: false }
     };
     const m = map[kind] || map.media;
     return { paths: await env.pickFiles({ title: m.title, filters: [{ name: m.name, extensions: m.ext }], multi: m.multi }) };
@@ -10867,7 +11860,7 @@ function register3(core, h, env) {
   h("remix.addMedia", async (p) => {
     const proj = must(p.id);
     const r = await shotsFromMedia(absList(p.paths));
-    if (proj.shots.length + r.shots.length > LIMITS.shots) throw new CreatorHubError("TOO_MANY", (0, import_i18n19.t)("\u4E00\u4E2A\u5DE5\u7A0B\u6700\u591A {n} \u4E2A\u955C\u5934", { n: LIMITS.shots }));
+    if (proj.shots.length + r.shots.length > LIMITS.shots) throw new CreatorHubError("TOO_MANY", (0, import_i18n21.t)("\u4E00\u4E2A\u5DE5\u7A0B\u6700\u591A {n} \u4E2A\u955C\u5934", { n: LIMITS.shots }));
     const at = typeof p.at === "number" ? Math.max(0, Math.min(proj.shots.length, Math.floor(p.at))) : proj.shots.length;
     proj.shots.splice(at, 0, ...r.shots);
     return { project: store.save(proj), skipped: r.skipped };
@@ -10883,12 +11876,12 @@ function register3(core, h, env) {
   });
   h("remix.subs.import", async (p) => {
     const proj = must(p.id);
-    const file = oneAbs(p.path) || (await env.pickFiles({ title: (0, import_i18n19.t)("\u9009\u62E9\u5B57\u5E55\u6587\u4EF6"), filters: [{ name: "SRT / VTT", extensions: ["srt", "vtt"] }] }))[0];
+    const file = oneAbs(p.path) || (await env.pickFiles({ title: (0, import_i18n21.t)("\u9009\u62E9\u5B57\u5E55\u6587\u4EF6"), filters: [{ name: "SRT / VTT", extensions: ["srt", "vtt"] }] }))[0];
     if (!file) return { project: proj, count: 0 };
     const cues = parseSubtitleFile((0, import_node_fs18.readFileSync)(file, "utf8")).slice(0, LIMITS.cues);
-    if (!cues.length) throw new CreatorHubError("BAD_SUBS", (0, import_i18n19.t)("\u6CA1\u6709\u8BFB\u5230\u5B57\u5E55\uFF08\u53EA\u8BA4 SRT / VTT\uFF09"));
+    if (!cues.length) throw new CreatorHubError("BAD_SUBS", (0, import_i18n21.t)("\u6CA1\u6709\u8BFB\u5230\u5B57\u5E55\uFF08\u53EA\u8BA4 SRT / VTT\uFF09"));
     if (p.mode === "second") {
-      if (!proj.subtitles.cues.length) throw new CreatorHubError("NO_CUES", (0, import_i18n19.t)("\u5148\u5BFC\u5165\u6216\u751F\u6210\u539F\u6587\u5B57\u5E55\uFF0C\u518D\u5BFC\u5165\u8BD1\u6587"));
+      if (!proj.subtitles.cues.length) throw new CreatorHubError("NO_CUES", (0, import_i18n21.t)("\u5148\u5BFC\u5165\u6216\u751F\u6210\u539F\u6587\u5B57\u5E55\uFF0C\u518D\u5BFC\u5165\u8BD1\u6587"));
       let matched = 0;
       proj.subtitles.cues = proj.subtitles.cues.map((c) => {
         let best = null;
@@ -10924,8 +11917,8 @@ function register3(core, h, env) {
     const proj = must(p.id);
     const kind = p.kind === "vtt" ? "vtt" : "srt";
     const which = p.which === "text" || p.which === "text2" ? p.which : "both";
-    if (!proj.subtitles.cues.length) throw new CreatorHubError("NO_CUES", (0, import_i18n19.t)("\u8FD8\u6CA1\u6709\u5B57\u5E55"));
-    const file = await env.savePath((0, import_i18n19.t)("\u5BFC\u51FA\u5B57\u5E55"), `${proj.name}.${kind}`, kind, kind.toUpperCase());
+    if (!proj.subtitles.cues.length) throw new CreatorHubError("NO_CUES", (0, import_i18n21.t)("\u8FD8\u6CA1\u6709\u5B57\u5E55"));
+    const file = await env.savePath((0, import_i18n21.t)("\u5BFC\u51FA\u5B57\u5E55"), `${proj.name}.${kind}`, kind, kind.toUpperCase());
     if (!file) return { file: "" };
     (0, import_node_fs18.writeFileSync)(file, formatSubtitleFile(proj.subtitles.cues, kind, which), "utf8");
     return { file };
@@ -10957,7 +11950,7 @@ function register3(core, h, env) {
         const r = await transcribeSpan(tools, src, from, to, workDir, {
           language: language === "auto" ? void 0 : language,
           registry: reg,
-          onProgress: (i, n) => opStage(opId, (0, import_i18n19.t)("\u8BC6\u522B {a}/{b} \xB7 \u7B2C {i}/{n} \u53E5", { a: k + 1, b: srcs.length, i: i + 1, n }), (k + i / Math.max(1, n)) / Math.max(1, srcs.length))
+          onProgress: (i, n) => opStage(opId, (0, import_i18n21.t)("\u8BC6\u522B {a}/{b} \xB7 \u7B2C {i}/{n} \u53E5", { a: k + 1, b: srcs.length, i: i + 1, n }), (k + i / Math.max(1, n)) / Math.max(1, srcs.length))
         });
         model = r.model || model;
         downgraded = r.downgradedFrom || downgraded;
@@ -10988,17 +11981,17 @@ function register3(core, h, env) {
   }));
   h("remix.voice.synth", (p) => withOp(p.opId, async (reg, opId) => {
     const proj = must(p.id);
-    const r = await synthVoice(store, requireTools(), proj, reg, (i, n) => opStage(opId, (0, import_i18n19.t)("\u5408\u6210\u914D\u97F3 {i}/{n}", { i: i + 1, n }), i / n));
+    const r = await synthVoice(store, requireTools(), proj, reg, (i, n) => opStage(opId, (0, import_i18n21.t)("\u5408\u6210\u914D\u97F3 {i}/{n}", { i: i + 1, n }), i / n));
     const saved = store.save(r.project);
     core.audit("remix.voice", `${saved.name}: ${r.report.synthesized}/${r.report.segments.length}`);
     return { project: saved, ...r.report };
   }));
   h("remix.voice.preview", async (p) => {
-    const text = str3(p.text, 300).trim() || (0, import_i18n19.t)("\u4F60\u597D\uFF0C\u8FD9\u662F\u914D\u97F3\u8BD5\u542C\u3002");
+    const text = str4(p.text, 300).trim() || (0, import_i18n21.t)("\u4F60\u597D\uFF0C\u8FD9\u662F\u914D\u97F3\u8BD5\u542C\u3002");
     const provider = pick(p.provider, VOICE_PROVIDERS, "auto");
     const r = await synthLine({ store, tools: requireTools }, text, {
       provider,
-      voiceId: str3(p.voiceId, 120),
+      voiceId: str4(p.voiceId, 120),
       lang: langOf(p.lang),
       rate: Math.max(0.5, Math.min(2, Number(p.rate) || 1)),
       gender: p.gender === "male" ? "male" : "female"
@@ -11007,8 +12000,8 @@ function register3(core, h, env) {
   });
   h("remix.voice.localVoices", () => localVoices());
   h("remix.voice.enroll", async (p) => {
-    if (p.declareSelf !== true) throw new CreatorHubError("NEED_DECLARATION", (0, import_i18n19.t)("\u8BF7\u5148\u52FE\u9009\u300C\u8FD9\u662F\u6211\u672C\u4EBA\u7684\u58F0\u97F3\u300D\u58F0\u660E\uFF1B\u53EA\u80FD\u590D\u523B\u4F60\u81EA\u5DF1\u7684\u58F0\u97F3"));
-    const name = str3(p.name, 40).trim() || (0, import_i18n19.t)("\u6211\u7684\u58F0\u97F3");
+    if (p.declareSelf !== true) throw new CreatorHubError("NEED_DECLARATION", (0, import_i18n21.t)("\u8BF7\u5148\u52FE\u9009\u300C\u8FD9\u662F\u6211\u672C\u4EBA\u7684\u58F0\u97F3\u300D\u58F0\u660E\uFF1B\u53EA\u80FD\u590D\u523B\u4F60\u81EA\u5DF1\u7684\u58F0\u97F3"));
+    const name = str4(p.name, 40).trim() || (0, import_i18n21.t)("\u6211\u7684\u58F0\u97F3");
     const tools = requireTools();
     const id = newId("v");
     const dir = voiceDir(store, id);
@@ -11018,14 +12011,14 @@ function register3(core, h, env) {
       const buf = Buffer.from(p.dataBase64, "base64");
       if (buf.length > 20 * 1024 * 1024) {
         (0, import_node_fs18.rmSync)(dir, { recursive: true, force: true });
-        throw new CreatorHubError("TOO_BIG", (0, import_i18n19.t)("\u6837\u672C\u592A\u5927"));
+        throw new CreatorHubError("TOO_BIG", (0, import_i18n21.t)("\u6837\u672C\u592A\u5927"));
       }
       src = (0, import_node_path20.join)(dir, `recorded.${ext}`);
       (0, import_node_fs18.writeFileSync)(src, buf);
     }
     if (!src || !(0, import_node_fs18.existsSync)(src)) {
       (0, import_node_fs18.rmSync)(dir, { recursive: true, force: true });
-      throw new CreatorHubError("NO_SAMPLE", (0, import_i18n19.t)("\u8BF7\u9009\u62E9\u6216\u5F55\u4E00\u6BB5\u4F60\u81EA\u5DF1\u7684\u58F0\u97F3"));
+      throw new CreatorHubError("NO_SAMPLE", (0, import_i18n21.t)("\u8BF7\u9009\u62E9\u6216\u5F55\u4E00\u6BB5\u4F60\u81EA\u5DF1\u7684\u58F0\u97F3"));
     }
     const sample = (0, import_node_path20.join)(dir, "sample.wav");
     const ok = await toWav48(tools, src, sample);
@@ -11033,7 +12026,7 @@ function register3(core, h, env) {
     const dur = ok ? wavDuration(sample) : 0;
     if (!ok || dur < 3 || dur > 15.5) {
       (0, import_node_fs18.rmSync)(dir, { recursive: true, force: true });
-      throw new CreatorHubError("BAD_SAMPLE", ok ? (0, import_i18n19.t)("\u6837\u672C\u8981 3\u201315 \u79D2\uFF08\u73B0\u5728 {p0} \u79D2\uFF09", { p0: dur.toFixed(1) }) : (0, import_i18n19.t)("\u8BFB\u4E0D\u4E86\u8FD9\u4E2A\u97F3\u9891"));
+      throw new CreatorHubError("BAD_SAMPLE", ok ? (0, import_i18n21.t)("\u6837\u672C\u8981 3\u201315 \u79D2\uFF08\u73B0\u5728 {p0} \u79D2\uFF09", { p0: dur.toFixed(1) }) : (0, import_i18n21.t)("\u8BFB\u4E0D\u4E86\u8FD9\u4E2A\u97F3\u9891"));
     }
     const prof = { id, name, sample, durationSec: round32(dur), declaredSelf: true, declaredAt: core.now(), declaration: declarationText() };
     store.update((ix) => {
@@ -11047,7 +12040,7 @@ function register3(core, h, env) {
     const id = idOf2(p.id);
     const provider = pick(p.provider, ["elevenlabs", "minimax"], "elevenlabs");
     const prof = store.index().voices.find((v) => v.id === id);
-    if (!prof) throw new CreatorHubError("NOT_FOUND", (0, import_i18n19.t)("\u6CA1\u6709\u627E\u5230\u8FD9\u4E2A\u97F3\u8272"));
+    if (!prof) throw new CreatorHubError("NOT_FOUND", (0, import_i18n21.t)("\u6CA1\u6709\u627E\u5230\u8FD9\u4E2A\u97F3\u8272"));
     let providerVoiceId = "";
     let error = "";
     try {
@@ -11079,11 +12072,11 @@ function register3(core, h, env) {
   });
   h("remix.voice.setKey", (p) => {
     const provider = pick(p.provider, ["elevenlabs", "minimax"], "elevenlabs");
-    if (!store.canSeal()) throw new CreatorHubError("NO_SEAL", (0, import_i18n19.t)("\u672C\u673A\u52A0\u5BC6\u5B58\u50A8\u4E0D\u53EF\u7528\uFF0C\u65E0\u6CD5\u4FDD\u5B58\u5BC6\u94A5"));
-    store.setSecret(provider, str3(p.key, 300).trim());
+    if (!store.canSeal()) throw new CreatorHubError("NO_SEAL", (0, import_i18n21.t)("\u672C\u673A\u52A0\u5BC6\u5B58\u50A8\u4E0D\u53EF\u7528\uFF0C\u65E0\u6CD5\u4FDD\u5B58\u5BC6\u94A5"));
+    store.setSecret(provider, str4(p.key, 300).trim());
     if (provider === "minimax") {
-      store.setSecret("minimax_group", str3(p.groupId, 80).trim());
-      const base = str3(p.base, 120).trim();
+      store.setSecret("minimax_group", str4(p.groupId, 80).trim());
+      const base = str4(p.base, 120).trim();
       store.setSecret("minimax_base", /^https:\/\/api\.minimax(i)?\.(com|io|chat)$/.test(base) ? base : "");
     }
     core.audit("remix.voice.key", provider);
@@ -11092,7 +12085,7 @@ function register3(core, h, env) {
   h("remix.dub", (p) => withOp(p.opId, async (reg, opId) => {
     const proj = must(p.id);
     const target = langOf(p.lang, "en");
-    if (target === "auto") throw new CreatorHubError("BAD_LANG", (0, import_i18n19.t)("\u8BF7\u9009\u62E9\u8981\u8BD1\u6210\u7684\u8BED\u8A00"));
+    if (target === "auto") throw new CreatorHubError("BAD_LANG", (0, import_i18n21.t)("\u8BF7\u9009\u62E9\u8981\u8BD1\u6210\u7684\u8BED\u8A00"));
     const r = await dub(ai(reg), proj, target, Math.max(0, Math.min(3, Math.floor(Number(p.rounds ?? 2)))), (s2, f) => opStage(opId, s2, f));
     const saved = store.save(r.project);
     core.audit("remix.dub", `${saved.name} \u2192 ${target}`);
@@ -11101,7 +12094,7 @@ function register3(core, h, env) {
   h("remix.render", (p) => {
     const proj = must(p.id);
     const kind = p.kind === "preview" ? "preview" : "full";
-    if (!proj.shots.some((s2) => s2.enabled)) throw new CreatorHubError("NO_SHOTS", (0, import_i18n19.t)("\u5DE5\u7A0B\u91CC\u6CA1\u6709\u53EF\u7528\u7684\u955C\u5934"));
+    if (!proj.shots.some((s2) => s2.enabled)) throw new CreatorHubError("NO_SHOTS", (0, import_i18n21.t)("\u5DE5\u7A0B\u91CC\u6CA1\u6709\u53EF\u7528\u7684\u955C\u5934"));
     requireTools();
     return queue.enqueue({ kind, projectId: proj.id, at: Math.max(0, Number(p.at) || 0) }, proj.name);
   });
@@ -11158,7 +12151,7 @@ function register3(core, h, env) {
   });
   h("remix.recipe.save", (p) => {
     const proj = must(p.id);
-    const r = recipeFromProject(proj, str3(p.name, LIMITS.name), core.now());
+    const r = recipeFromProject(proj, str4(p.name, LIMITS.name), core.now());
     store.update((ix) => {
       ix.recipes = [...ix.recipes.filter((x) => x.name !== r.name), r].slice(-100);
     });
@@ -11167,7 +12160,7 @@ function register3(core, h, env) {
   h("remix.recipe.apply", (p) => {
     const proj = must(p.id);
     const r = store.index().recipes.find((x) => x.id === String(p.recipeId));
-    if (!r) throw new CreatorHubError("NOT_FOUND", (0, import_i18n19.t)("\u914D\u65B9\u4E0D\u5B58\u5728"));
+    if (!r) throw new CreatorHubError("NOT_FOUND", (0, import_i18n21.t)("\u914D\u65B9\u4E0D\u5B58\u5728"));
     return store.save(applyRecipe(proj, r));
   });
   h("remix.recipe.delete", (p) => {
@@ -11181,24 +12174,24 @@ function register3(core, h, env) {
     const ids3 = Array.isArray(p.recipeIds) ? p.recipeIds.map(String) : null;
     const recipes = ids3 ? ix.recipes.filter((r) => ids3.includes(r.id)) : ix.recipes;
     const brandKits = ix.brandKits.map((k) => ({ ...k, badgeImage: "" }));
-    const file = await env.savePath((0, import_i18n19.t)("\u5BFC\u51FA\u914D\u65B9"), "remix-recipes.json", "json", "JSON");
+    const file = await env.savePath((0, import_i18n21.t)("\u5BFC\u51FA\u914D\u65B9"), "remix-recipes.json", "json", "JSON");
     if (!file) return { file: "", recipes: 0, brandKits: 0 };
     (0, import_node_fs18.writeFileSync)(file, JSON.stringify({ kind: "totalclaw-remix-recipes", v: 1, recipes, brandKits }, null, 2), "utf8");
     return { file, recipes: recipes.length, brandKits: brandKits.length };
   });
   h("remix.recipe.import", async (p) => {
-    const file = oneAbs(p.path) || (await env.pickFiles({ title: (0, import_i18n19.t)("\u9009\u62E9\u914D\u65B9\u6587\u4EF6"), filters: [{ name: "JSON", extensions: ["json"] }] }))[0];
+    const file = oneAbs(p.path) || (await env.pickFiles({ title: (0, import_i18n21.t)("\u9009\u62E9\u914D\u65B9\u6587\u4EF6"), filters: [{ name: "JSON", extensions: ["json"] }] }))[0];
     if (!file) return { recipes: 0, brandKits: 0 };
     let raw;
     try {
       raw = JSON.parse((0, import_node_fs18.readFileSync)(file, "utf8"));
     } catch {
-      throw new CreatorHubError("BAD_FILE", (0, import_i18n19.t)("\u4E0D\u662F\u6709\u6548\u7684\u914D\u65B9\u6587\u4EF6"));
+      throw new CreatorHubError("BAD_FILE", (0, import_i18n21.t)("\u4E0D\u662F\u6709\u6548\u7684\u914D\u65B9\u6587\u4EF6"));
     }
     const now = core.now();
     const recipes = (Array.isArray(raw?.recipes) ? raw.recipes : []).map((r) => normalizeRecipe(r, now)).filter((r) => !!r).map((r) => ({ ...r, id: newId("r") }));
     const kits = (Array.isArray(raw?.brandKits) ? raw.brandKits : []).map(normalizeBrandKit).filter((k) => !!k).map((k) => ({ ...k, id: newId("b"), badgeImage: "" }));
-    if (!recipes.length && !kits.length) throw new CreatorHubError("BAD_FILE", (0, import_i18n19.t)("\u4E0D\u662F\u6709\u6548\u7684\u914D\u65B9\u6587\u4EF6"));
+    if (!recipes.length && !kits.length) throw new CreatorHubError("BAD_FILE", (0, import_i18n21.t)("\u4E0D\u662F\u6709\u6548\u7684\u914D\u65B9\u6587\u4EF6"));
     store.update((ix) => {
       ix.recipes = [...ix.recipes, ...recipes].slice(-100);
       ix.brandKits = [...ix.brandKits, ...kits].slice(-30);
@@ -11214,7 +12207,7 @@ function register3(core, h, env) {
       raw.badgeImage = dst;
     }
     const kit = normalizeBrandKit(raw);
-    if (!kit) throw new CreatorHubError("BAD_KIT", (0, import_i18n19.t)("\u54C1\u724C\u5957\u4EF6\u81F3\u5C11\u8981\u6709\u89D2\u6807\u6587\u5B57\u3001\u89D2\u6807\u56FE\u7247\u6216\u5F15\u5BFC\u8BED\u4E4B\u4E00"));
+    if (!kit) throw new CreatorHubError("BAD_KIT", (0, import_i18n21.t)("\u54C1\u724C\u5957\u4EF6\u81F3\u5C11\u8981\u6709\u89D2\u6807\u6587\u5B57\u3001\u89D2\u6807\u56FE\u7247\u6216\u5F15\u5BFC\u8BED\u4E4B\u4E00"));
     store.update((ix) => {
       ix.brandKits = [...ix.brandKits.filter((k) => k.id !== kit.id), kit].slice(-30);
     });
@@ -11229,7 +12222,7 @@ function register3(core, h, env) {
   h("remix.brand.apply", (p) => {
     const proj = must(p.id);
     const kit = store.index().brandKits.find((k) => k.id === String(p.kitId));
-    if (!kit) throw new CreatorHubError("NOT_FOUND", (0, import_i18n19.t)("\u54C1\u724C\u5957\u4EF6\u4E0D\u5B58\u5728"));
+    if (!kit) throw new CreatorHubError("NOT_FOUND", (0, import_i18n21.t)("\u54C1\u724C\u5957\u4EF6\u4E0D\u5B58\u5728"));
     const layers = brandLayers(kit, safeAreaFor(proj.platform, proj.aspect));
     proj.layers = [...proj.layers.filter((l) => l.kind !== "badge" && l.kind !== "guide"), ...layers].slice(0, LIMITS.layers);
     if (proj.title.enabled) proj.title.bg = kit.titleBg;
@@ -11237,8 +12230,8 @@ function register3(core, h, env) {
   });
   h("remix.ai.edit", async (p) => {
     const proj = must(p.id);
-    const text = str3(p.instruction, 1e3).trim();
-    if (!text) throw new CreatorHubError("NO_TEXT", (0, import_i18n19.t)("\u8BF7\u8BF4\u4E00\u4E0B\u60F3\u600E\u4E48\u6539"));
+    const text = str4(p.instruction, 1e3).trim();
+    if (!text) throw new CreatorHubError("NO_TEXT", (0, import_i18n21.t)("\u8BF7\u8BF4\u4E00\u4E0B\u60F3\u600E\u4E48\u6539"));
     return aiEdit(ai(), proj, text);
   });
   h("remix.ai.director", async (p) => ({ suggestions: await aiDirector(ai(), must(p.id)) }));
@@ -11247,16 +12240,16 @@ function register3(core, h, env) {
   h("remix.ai.titles", async (p) => aiTitles(ai(), must(p.id)));
   h("remix.quick", async (p) => {
     const media = absList(p.media);
-    if (!media.length) throw new CreatorHubError("NO_MEDIA", (0, import_i18n19.t)("\u8BF7\u5148\u9009\u62E9\u4F60\u81EA\u5DF1\u7684\u89C6\u9891\u6216\u56FE\u7247"));
+    if (!media.length) throw new CreatorHubError("NO_MEDIA", (0, import_i18n21.t)("\u8BF7\u5148\u9009\u62E9\u4F60\u81EA\u5DF1\u7684\u89C6\u9891\u6216\u56FE\u7247"));
     const platform = platformOf(p.platform);
-    const proj = blankProject(str3(p.name, LIMITS.name).trim() || str3(p.title, 40).trim() || (0, import_node_path20.basename)(media[0], (0, import_node_path20.extname)(media[0])), core.now(), platform);
+    const proj = blankProject(str4(p.name, LIMITS.name).trim() || str4(p.title, 40).trim() || (0, import_node_path20.basename)(media[0], (0, import_node_path20.extname)(media[0])), core.now(), platform);
     proj.aspect = pick(p.aspect, ASPECTS, RECOMMENDED_ASPECT[platform]);
     const r = await shotsFromMedia(media);
-    if (!r.shots.length) throw new CreatorHubError("NO_MEDIA", (0, import_i18n19.t)("\u9009\u7684\u6587\u4EF6\u90FD\u8BFB\u4E0D\u4E86\uFF1A{p0}", { p0: r.skipped.join("\u3001") }));
+    if (!r.shots.length) throw new CreatorHubError("NO_MEDIA", (0, import_i18n21.t)("\u9009\u7684\u6587\u4EF6\u90FD\u8BFB\u4E0D\u4E86\uFF1A{p0}", { p0: r.skipped.join("\u3001") }));
     const color2 = pick(p.color, COLOR_GRADES, "vivid");
     const transition = pick(p.transition, TRANSITIONS, "fade");
     proj.shots = r.shots.map((s2, i, all) => ({ ...s2, fit: "blur", color: color2, transition: i < all.length - 1 ? transition : "none", transitionSec: 0.4 }));
-    const title = str3(p.title, 40).trim();
+    const title = str4(p.title, 40).trim();
     if (title) proj.title = { ...proj.title, enabled: true, text: title, durationSec: 3, style: "bar" };
     proj.subtitles.style = { ...proj.subtitles.style, enabled: p.subtitles !== false, mode: "karaoke" };
     proj.audio.loudnorm = true;
@@ -11266,12 +12259,12 @@ function register3(core, h, env) {
       const kit = store.index().brandKits.find((k) => k.id === String(p.kitId));
       if (kit) proj.layers = brandLayers(kit, safeAreaFor(proj.platform, proj.aspect));
     }
-    proj.origin = { kind: "quick", ...p.itemId ? { ref: str3(p.itemId, 120) } : {} };
+    proj.origin = { kind: "quick", ...p.itemId ? { ref: str4(p.itemId, 120) } : {} };
     const saved = store.save(proj);
     core.audit("remix.quick", saved.name);
     return { project: saved, skipped: r.skipped };
   });
-  h("remix.replica.analyze", (p) => withOp(p.opId, async (reg) => replicaAnalyze(ai(reg), await referenceText(p), str3(p.topic, 500), absList(p.media), Math.max(10, Math.min(180, Number(p.maxSec) || 60)))));
+  h("remix.replica.analyze", (p) => withOp(p.opId, async (reg) => replicaAnalyze(ai(reg), await referenceText(p), str4(p.topic, 500), absList(p.media), Math.max(10, Math.min(180, Number(p.maxSec) || 60)))));
   h("remix.replica.create", async (p) => {
     const media = absList(p.media);
     const tools = requireTools();
@@ -11283,12 +12276,12 @@ function register3(core, h, env) {
     const draft = p.draft || {};
     const shots = (Array.isArray(draft.shots) ? draft.shots : []).slice(0, 40).map((s2) => ({
       sec: Math.max(1, Math.min(30, Number(s2?.sec) || 3)),
-      line: str3(s2?.line, 300),
-      visual: str3(s2?.visual, 200),
-      purpose: str3(s2?.purpose, 120)
+      line: str4(s2?.line, 300),
+      visual: str4(s2?.visual, 200),
+      purpose: str4(s2?.purpose, 120)
     }));
-    if (shots.length < 2) throw new CreatorHubError("BAD_DRAFT", (0, import_i18n19.t)("\u811A\u672C\u81F3\u5C11\u8981\u4E24\u955C"));
-    const proj = replicaProject({ hook: str3(draft.hook, 200), shots }, media, probes, platformOf(p.platform), str3(p.name, LIMITS.name) || (0, import_i18n19.t)("\u7ED3\u6784\u590D\u523B"), core.now(), str3(p.ref, 120));
+    if (shots.length < 2) throw new CreatorHubError("BAD_DRAFT", (0, import_i18n21.t)("\u811A\u672C\u81F3\u5C11\u8981\u4E24\u955C"));
+    const proj = replicaProject({ hook: str4(draft.hook, 200), shots }, media, probes, platformOf(p.platform), str4(p.name, LIMITS.name) || (0, import_i18n21.t)("\u7ED3\u6784\u590D\u523B"), core.now(), str4(p.ref, 120));
     const saved = store.save(proj);
     core.audit("remix.replica", saved.name);
     return saved;
@@ -11297,7 +12290,7 @@ function register3(core, h, env) {
     const file = oneAbs(p.path);
     const tools = requireTools();
     const pr = file ? await probe(tools, file, reg) : null;
-    if (!pr?.hasVideo || pr.duration < 30) throw new CreatorHubError("TOO_SHORT", (0, import_i18n19.t)("\u8BF7\u9009\u62E9\u4E00\u6761 30 \u79D2\u4EE5\u4E0A\u7684\u89C6\u9891"));
+    if (!pr?.hasVideo || pr.duration < 30) throw new CreatorHubError("TOO_SHORT", (0, import_i18n21.t)("\u8BF7\u9009\u62E9\u4E00\u6761 30 \u79D2\u4EE5\u4E0A\u7684\u89C6\u9891"));
     let segs = [];
     let source = "none";
     let asrNote = "";
@@ -11309,7 +12302,7 @@ function register3(core, h, env) {
     if (!segs.length && p.asr !== false && pr.hasAudio) {
       const dir = store.dir("work", "_hl");
       try {
-        segs = (await transcribeSpan(tools, file, 0, pr.duration, dir, { registry: reg, onProgress: (i, n) => opStage(opId, (0, import_i18n19.t)("\u8BC6\u522B \u7B2C {i}/{n} \u53E5", { i: i + 1, n }), i / n * 0.8) })).segments;
+        segs = (await transcribeSpan(tools, file, 0, pr.duration, dir, { registry: reg, onProgress: (i, n) => opStage(opId, (0, import_i18n21.t)("\u8BC6\u522B \u7B2C {i}/{n} \u53E5", { i: i + 1, n }), i / n * 0.8) })).segments;
         source = segs.length ? "asr" : "none";
       } catch (e) {
         if (e?.code !== "ASR_UNAVAILABLE") throw e;
@@ -11318,21 +12311,21 @@ function register3(core, h, env) {
         (0, import_node_fs18.rmSync)(dir, { recursive: true, force: true });
       }
     }
-    opStage(opId, (0, import_i18n19.t)("\u7ED9\u7AE0\u8282\u6253\u5206"), 0.85);
+    opStage(opId, (0, import_i18n21.t)("\u7ED9\u7AE0\u8282\u6253\u5206"), 0.85);
     const cues = segs.map((s2) => ({ start: s2.start, end: s2.end, text: s2.text }));
     const r = await highlightScore(ai(reg), cues, pr.duration);
-    return { ...r, reason: [asrNote, r.reason].filter(Boolean).join((0, import_i18n19.t)("\uFF1B")) || void 0, duration: pr.duration, cues, source };
+    return { ...r, reason: [asrNote, r.reason].filter(Boolean).join((0, import_i18n21.t)("\uFF1B")) || void 0, duration: pr.duration, cues, source };
   }));
   h("remix.highlights.create", (p) => withOp(p.opId, async (reg) => {
     const file = oneAbs(p.path);
-    if (!file) throw new CreatorHubError("NO_MEDIA", (0, import_i18n19.t)("\u8BF7\u9009\u62E9\u89C6\u9891"));
+    if (!file) throw new CreatorHubError("NO_MEDIA", (0, import_i18n21.t)("\u8BF7\u9009\u62E9\u89C6\u9891"));
     const picks = (Array.isArray(p.chapters) ? p.chapters : []).slice(0, 20).map((c) => ({
       start: Math.max(0, Number(c?.start) || 0),
       end: Math.max(0, Number(c?.end) || 0),
-      title: str3(c?.title, 40).trim()
+      title: str4(c?.title, 40).trim()
     })).filter((c) => c.end - c.start >= 3);
-    if (!picks.length) throw new CreatorHubError("NO_PICK", (0, import_i18n19.t)("\u8BF7\u81F3\u5C11\u52FE\u9009\u4E00\u7AE0"));
-    const cues = (Array.isArray(p.cues) ? p.cues : []).slice(0, LIMITS.cues).map((c) => ({ start: Number(c?.start) || 0, end: Number(c?.end) || 0, text: str3(c?.text, 500) })).filter((c) => c.end > c.start && c.text);
+    if (!picks.length) throw new CreatorHubError("NO_PICK", (0, import_i18n21.t)("\u8BF7\u81F3\u5C11\u52FE\u9009\u4E00\u7AE0"));
+    const cues = (Array.isArray(p.cues) ? p.cues : []).slice(0, LIMITS.cues).map((c) => ({ start: Number(c?.start) || 0, end: Number(c?.end) || 0, text: str4(c?.text, 500) })).filter((c) => c.end > c.start && c.text);
     const aspect = pick(p.aspect, ASPECTS, "9:16");
     const r = await highlightProjects(ai(reg), file, picks, cues, platformOf(p.platform), aspect);
     const saved = r.projects.map((x) => store.save(x));
@@ -11343,9 +12336,9 @@ function register3(core, h, env) {
     const file = oneAbs(p.path);
     const tools = requireTools();
     const pr = file ? await probe(tools, file, reg) : null;
-    if (!pr?.hasVideo || pr.duration < 3) throw new CreatorHubError("BAD_SOURCE", (0, import_i18n19.t)("\u8BF7\u9009\u62E9\u4E00\u6761\u89C6\u9891"));
-    opStage(opId, (0, import_i18n19.t)("\u62BD\u5E27\u5E76\u770B\u7247"), 0.2);
-    const r = await narrate(ai(reg), file, pr.duration, langOf(p.lang, "zh-CN"), str3(p.style, 200), platformOf(p.platform), str3(p.name, LIMITS.name) || (0, import_node_path20.basename)(file, (0, import_node_path20.extname)(file)));
+    if (!pr?.hasVideo || pr.duration < 3) throw new CreatorHubError("BAD_SOURCE", (0, import_i18n21.t)("\u8BF7\u9009\u62E9\u4E00\u6761\u89C6\u9891"));
+    opStage(opId, (0, import_i18n21.t)("\u62BD\u5E27\u5E76\u770B\u7247"), 0.2);
+    const r = await narrate(ai(reg), file, pr.duration, langOf(p.lang, "zh-CN"), str4(p.style, 200), platformOf(p.platform), str4(p.name, LIMITS.name) || (0, import_node_path20.basename)(file, (0, import_node_path20.extname)(file)));
     const saved = store.save(r.project);
     core.audit("remix.narrate", saved.name);
     return { project: saved, vision: r.vision, reason: r.reason, withNumbers: r.withNumbers };
@@ -11367,12 +12360,12 @@ function register3(core, h, env) {
   h("remix.hooks.create", (p) => {
     const proj = must(p.id);
     const hooks = (Array.isArray(p.hooks) ? p.hooks : []).slice(0, 5).map((x) => ({
-      hook: str3(x?.hook, 120).trim(),
-      title: str3(x?.title, 40).trim(),
+      hook: str4(x?.hook, 120).trim(),
+      title: str4(x?.title, 40).trim(),
       shot: Math.max(0, Math.floor(Number(x?.shot) || 0)),
       sec: Math.max(1.5, Math.min(3, Number(x?.sec) || 3))
     })).filter((x) => x.hook);
-    if (!hooks.length) throw new CreatorHubError("NO_PICK", (0, import_i18n19.t)("\u8BF7\u81F3\u5C11\u4FDD\u7559\u4E00\u4E2A\u94A9\u5B50"));
+    if (!hooks.length) throw new CreatorHubError("NO_PICK", (0, import_i18n21.t)("\u8BF7\u81F3\u5C11\u4FDD\u7559\u4E00\u4E2A\u94A9\u5B50"));
     const list = hookProjects(proj, hooks, core.now()).map((x) => store.save(x));
     core.audit("remix.hooks", `${proj.name} \u2192 ${list.length}`);
     return { projects: list.map((x) => ({ id: x.id, name: x.name })) };
@@ -11383,20 +12376,20 @@ function register3(core, h, env) {
     if (!text && proj) text = [proj.title.text, ...proj.shots.map((s2) => s2.text), ...proj.subtitles.cues.map((c) => c.text)].filter(Boolean).join("\n");
     const count = Math.max(3, Math.min(9, Math.floor(Number(p.count) || 5)));
     const aspect = p.aspect === "4:5" ? "4:5" : "3:4";
-    const r = await cardsDraft(ai(), text, count, aspect === "3:4" ? (0, import_i18n19.t)("\u5C0F\u7EA2\u4E66\u79CD\u8349") : "Instagram Reels / Carousel");
+    const r = await cardsDraft(ai(), text, count, aspect === "3:4" ? (0, import_i18n21.t)("\u5C0F\u7EA2\u4E66\u79CD\u8349") : "Instagram Reels / Carousel");
     const frames = proj ? cardFramesOf(proj, r.cards.length) : [];
     return { cards: r.cards.map((c, i) => ({ ...c, image: frames[i]?.image || "", ...frames[i]?.frame ? { frame: frames[i].frame } : {} })), dropped: r.dropped };
   });
   h("remix.cards.render", async (p) => {
     const list = (Array.isArray(p.cards) ? p.cards : []).slice(0, 12).map((c) => ({
-      title: str3(c?.title, 40).trim(),
-      body: str3(c?.body, 300).trim(),
+      title: str4(c?.title, 40).trim(),
+      body: str4(c?.body, 300).trim(),
       image: oneAbs(c?.image),
       ...c?.frame && oneAbs(c.frame.src) ? { frame: { src: oneAbs(c.frame.src), sec: Math.max(0, Number(c.frame.sec) || 0) } } : {}
     })).filter((c) => c.title || c.body);
     const aspect = p.aspect === "4:5" ? "4:5" : "3:4";
     const accent = /^#[0-9a-f]{6}$/i.test(String(p.accent)) ? String(p.accent) : "#FF2D55";
-    const r = await renderCards(resolveTools(), list, aspect, accent, str3(p.badge, 30).trim(), store.outputDir(), core.now());
+    const r = await renderCards(resolveTools(), list, aspect, accent, str4(p.badge, 30).trim(), store.outputDir(), core.now());
     core.audit("remix.cards", `${r.files.length}`);
     return r;
   });
@@ -11404,7 +12397,7 @@ function register3(core, h, env) {
     const proj = must(p.id);
     let root = oneAbs(p.dir) || store.index().settings.jianyingDir || detectJianyingDir();
     if (!root || !(0, import_node_fs18.existsSync)(root) || p.choose === true) {
-      root = await env.pickDir((0, import_i18n19.t)("\u9009\u62E9\u526A\u6620\u8349\u7A3F\u76EE\u5F55\uFF08com.lveditor.draft\uFF09"));
+      root = await env.pickDir((0, import_i18n21.t)("\u9009\u62E9\u526A\u6620\u8349\u7A3F\u76EE\u5F55\uFF08com.lveditor.draft\uFF09"));
       if (!root) return { dir: "", total: 0 };
     }
     store.update((ix) => {
@@ -11413,7 +12406,7 @@ function register3(core, h, env) {
     const tools = requireTools();
     const probes = await probeAll(tools, proj);
     const problems = sourceProblems(proj, probes);
-    if (problems.length) throw new CreatorHubError("BAD_SOURCE", problems.slice(0, 5).join((0, import_i18n19.t)("\uFF1B")));
+    if (problems.length) throw new CreatorHubError("BAD_SOURCE", problems.slice(0, 5).join((0, import_i18n21.t)("\uFF1B")));
     const r = writeJianyingDraft(proj, probes, root, core.now());
     core.audit("remix.jianying", `${proj.name} \u2192 ${r.dir}`);
     return r;
@@ -11425,7 +12418,7 @@ function register3(core, h, env) {
 var import_electron2 = require("electron");
 var import_node_fs20 = require("node:fs");
 var import_node_path23 = require("node:path");
-var import_i18n22 = require("npm:@totalclaw/i18n");
+var import_i18n24 = require("npm:@totalclaw/i18n");
 var import_mediaProtocol = require("host:apps/desktop-shell/src/main/services/mediaProtocol.ts");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/publish/rules.ts
@@ -11876,7 +12869,7 @@ function tidyFirstComment(raw, source, platform) {
 var import_node_child_process3 = require("node:child_process");
 var import_node_fs19 = require("node:fs");
 var import_node_path21 = require("node:path");
-var import_i18n20 = require("npm:@totalclaw/i18n");
+var import_i18n22 = require("npm:@totalclaw/i18n");
 var import_ffmpegPath2 = require("host:apps/desktop-shell/src/main/services/ffmpegPath.ts");
 var COVER_ASPECTS = ["source", "4:3", "16:9"];
 function aspectFilter(aspect) {
@@ -11923,16 +12916,16 @@ function run(bin, args, timeoutMs) {
   });
 }
 async function makeCover(input, outDir, aspect, opts) {
-  if (!(0, import_node_fs19.existsSync)(input) || !(0, import_node_fs19.statSync)(input).isFile()) throw new CreatorHubError("NOT_FOUND", (0, import_i18n20.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: input }));
+  if (!(0, import_node_fs19.existsSync)(input) || !(0, import_node_fs19.statSync)(input).isFile()) throw new CreatorHubError("NOT_FOUND", (0, import_i18n22.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: input }));
   const type = mediaTypeOf(input);
-  if (type !== "video" && type !== "image") throw new CreatorHubError("BAD_FILE", (0, import_i18n20.t)("\u53EA\u80FD\u4ECE\u89C6\u9891\u6216\u56FE\u7247\u505A\u5C01\u9762"));
+  if (type !== "video" && type !== "image") throw new CreatorHubError("BAD_FILE", (0, import_i18n22.t)("\u53EA\u80FD\u4ECE\u89C6\u9891\u6216\u56FE\u7247\u505A\u5C01\u9762"));
   const ffmpeg = (0, import_ffmpegPath2.resolveFfmpegBinary)(opts.resourcesDir, "ffmpeg");
-  if (!ffmpeg) throw new CreatorHubError("NO_FFMPEG", (0, import_i18n20.t)("\u6CA1\u6709\u627E\u5230 ffmpeg\uFF0C\u65E0\u6CD5\u63D0\u53D6\u5C01\u9762\uFF1B\u53EF\u4EE5\u76F4\u63A5\u9009\u62E9\u4E00\u5F20\u5C01\u9762\u56FE\u7247"));
+  if (!ffmpeg) throw new CreatorHubError("NO_FFMPEG", (0, import_i18n22.t)("\u6CA1\u6709\u627E\u5230 ffmpeg\uFF0C\u65E0\u6CD5\u63D0\u53D6\u5C01\u9762\uFF1B\u53EF\u4EE5\u76F4\u63A5\u9009\u62E9\u4E00\u5F20\u5C01\u9762\u56FE\u7247"));
   const out = coverOutPath(outDir, input, aspect, opts.now);
   (0, import_node_fs19.mkdirSync)((0, import_node_path21.dirname)(out), { recursive: true });
   const r = await run(ffmpeg, frameArgs(input, out, aspect, opts.atSec || 0), 6e4);
   if (r.code !== 0 || !(0, import_node_fs19.existsSync)(out)) {
-    throw new CreatorHubError("FFMPEG", (0, import_i18n20.t)("\u63D0\u53D6\u5C01\u9762\u5931\u8D25\uFF1A{p0}", { p0: r.stderr.trim().split("\n").pop() || String(r.code) }));
+    throw new CreatorHubError("FFMPEG", (0, import_i18n22.t)("\u63D0\u53D6\u5C01\u9762\u5931\u8D25\uFF1A{p0}", { p0: r.stderr.trim().split("\n").pop() || String(r.code) }));
   }
   return out;
 }
@@ -11940,7 +12933,7 @@ async function makeCover(input, outDir, aspect, opts) {
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/publish/store.ts
 var import_node_crypto7 = require("node:crypto");
 var import_node_path22 = require("node:path");
-var import_i18n21 = require("npm:@totalclaw/i18n");
+var import_i18n23 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/publish/biliZones.ts
 var BILI_STATEMENTS = [
@@ -11979,25 +12972,25 @@ var NEXT = {
 function stateLabel2(st) {
   switch (st) {
     case "draft":
-      return (0, import_i18n21.t)("\u672C\u5730\u8349\u7A3F");
+      return (0, import_i18n23.t)("\u672C\u5730\u8349\u7A3F");
     case "scheduled":
-      return (0, import_i18n21.t)("\u5DF2\u6392\u671F");
+      return (0, import_i18n23.t)("\u5DF2\u6392\u671F");
     case "ready":
-      return (0, import_i18n21.t)("\u5F85\u51C6\u5907");
+      return (0, import_i18n23.t)("\u5F85\u51C6\u5907");
     case "preparing":
-      return (0, import_i18n21.t)("\u51C6\u5907\u4E2D");
+      return (0, import_i18n23.t)("\u51C6\u5907\u4E2D");
     case "handback":
-      return (0, import_i18n21.t)("\u7B49\u4F60\u70B9\u53D1\u5E03");
+      return (0, import_i18n23.t)("\u7B49\u4F60\u70B9\u53D1\u5E03");
     case "review":
-      return (0, import_i18n21.t)("\u5F85\u6838\u5BF9");
+      return (0, import_i18n23.t)("\u5F85\u6838\u5BF9");
     case "published":
-      return (0, import_i18n21.t)("\u5DF2\u53D1\u5E03");
+      return (0, import_i18n23.t)("\u5DF2\u53D1\u5E03");
     case "drafted":
-      return (0, import_i18n21.t)("\u5DF2\u5B58\u5E73\u53F0\u8349\u7A3F");
+      return (0, import_i18n23.t)("\u5DF2\u5B58\u5E73\u53F0\u8349\u7A3F");
     case "failed":
-      return (0, import_i18n21.t)("\u672A\u5B8C\u6210");
+      return (0, import_i18n23.t)("\u672A\u5B8C\u6210");
     default:
-      return (0, import_i18n21.t)("\u5DF2\u53D6\u6D88");
+      return (0, import_i18n23.t)("\u5DF2\u53D6\u6D88");
   }
 }
 var PubError = class extends Error {
@@ -12077,6 +13070,9 @@ function contentHash(platform, c, opts) {
   const key = JSON.stringify([platform, c.kind, e.title.trim(), e.caption.replace(/\s+/g, " ").trim(), [...c.media].sort()]);
   return (0, import_node_crypto7.createHash)("sha1").update(key).digest("hex").slice(0, 16);
 }
+function targetKey(t) {
+  return t.accountId || t.platform;
+}
 var PublishStore = class {
   constructor(d) {
     this.d = d;
@@ -12100,12 +13096,13 @@ var PublishStore = class {
   }
   find(f, id) {
     const p = f.posts.find((x) => x.id === String(id || ""));
-    if (!p) throw new PubError("NOT_FOUND", (0, import_i18n21.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u53D1\u5E03"));
+    if (!p) throw new PubError("NOT_FOUND", (0, import_i18n23.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u53D1\u5E03"));
     return p;
   }
-  target(p, platform) {
-    const t = p.targets.find((x) => x.platform === platform);
-    if (!t) throw new PubError("NOT_FOUND", (0, import_i18n21.t)("\u8FD9\u6761\u53D1\u5E03\u91CC\u6CA1\u6709\u8BE5\u5E73\u53F0"));
+  /** key = 账号 id（后加的账号）或平台 id（默认账号） */
+  target(p, key) {
+    const t = p.targets.find((x) => targetKey(x) === key);
+    if (!t) throw new PubError("NOT_FOUND", (0, import_i18n23.t)("\u8FD9\u6761\u53D1\u5E03\u91CC\u6CA1\u6709\u8BE5\u5E73\u53F0"));
     return t;
   }
   setState(t, state, note) {
@@ -12125,7 +13122,7 @@ var PublishStore = class {
   }
   /** 按排期模式给每个平台定时间与状态 */
   schedule(targets, sched, now) {
-    const ids3 = targets.map((t) => t.platform);
+    const ids3 = targets.map(targetKey);
     if (sched.mode === "draft") {
       for (const t of targets) {
         this.setState(t, "draft");
@@ -12141,12 +13138,12 @@ var PublishStore = class {
       return;
     }
     const at = Number(sched.at);
-    if (!Number.isFinite(at) || at < now - 6e4) throw new PubError("BAD_TIME", (0, import_i18n21.t)("\u8BA1\u5212\u65F6\u95F4\u8981\u665A\u4E8E\u73B0\u5728"));
-    if (at > now + 90 * 864e5) throw new PubError("BAD_TIME", (0, import_i18n21.t)("\u8BA1\u5212\u65F6\u95F4\u6700\u591A\u6392\u5230 90 \u5929\u540E"));
+    if (!Number.isFinite(at) || at < now - 6e4) throw new PubError("BAD_TIME", (0, import_i18n23.t)("\u8BA1\u5212\u65F6\u95F4\u8981\u665A\u4E8E\u73B0\u5728"));
+    if (at > now + 90 * 864e5) throw new PubError("BAD_TIME", (0, import_i18n23.t)("\u8BA1\u5212\u65F6\u95F4\u6700\u591A\u6392\u5230 90 \u5929\u540E"));
     const times = sched.mode === "stagger" ? staggerTimes(at, ids3, Number(sched.gapMin) || 0) : Object.fromEntries(ids3.map((id) => [id, at]));
     for (const t of targets) {
       this.setState(t, "scheduled");
-      t.at = times[t.platform];
+      t.at = times[targetKey(t)];
     }
   }
   /** 每个平台的核对结果（error 拦住不让排期 / 准备） */
@@ -12156,10 +13153,10 @@ var PublishStore = class {
   }
   /** withTime=false：到点准备时不再核对「计划时间已过」（排期本来就是这个时刻） */
   assertValid(p, only, withTime = true) {
-    const list = p.targets.filter((t) => !only || only.has(t.platform)).map((t) => ({ platform: t.platform, opts: t.opts, at: withTime ? t.at : void 0 }));
+    const list = p.targets.filter((t) => !only || only.has(targetKey(t))).map((t) => ({ platform: t.platform, opts: t.opts, at: withTime ? t.at : void 0 }));
     const bad = this.check(p.content, list, p.action).filter((r) => r.issues.some((i) => i.level === "error"));
     if (bad.length) {
-      throw new PubError("INVALID", (0, import_i18n21.t)("\u8FD8\u6709 {n} \u4E2A\u5E73\u53F0\u7684\u5185\u5BB9\u6CA1\u8FC7\u6838\u5BF9\uFF08{p0}\uFF09\uFF0C\u5148\u5728\u300C\u9884\u89C8\u6838\u5BF9\u300D\u91CC\u6539\u597D", { n: bad.length, p0: bad.map((r) => platformLabel(r.platform)).join("\u3001") }), bad);
+      throw new PubError("INVALID", (0, import_i18n23.t)("\u8FD8\u6709 {n} \u4E2A\u5E73\u53F0\u7684\u5185\u5BB9\u6CA1\u8FC7\u6838\u5BF9\uFF08{p0}\uFF09\uFF0C\u5148\u5728\u300C\u9884\u89C8\u6838\u5BF9\u300D\u91CC\u6539\u597D", { n: bad.length, p0: bad.map((r) => platformLabel(r.platform)).join("\u3001") }), bad);
     }
   }
   /** 新建 / 修改一条发布（草稿、立即、定时、错峰） */
@@ -12177,14 +13174,19 @@ var PublishStore = class {
     const targets = [];
     for (const t of Array.isArray(raw.targets) ? raw.targets : []) {
       const platform = t?.platform;
-      if (!isCreatorPlatformId(platform) || seen.has(platform)) continue;
-      seen.add(platform);
+      if (!isCreatorPlatformId(platform)) continue;
+      const want = String(t?.accountId || "");
+      const accountId = want && want !== platform && this.d.accountOk?.(platform, want) ? want : void 0;
+      if (want && want !== platform && !accountId) throw new PubError("NO_ACCOUNT", (0, import_i18n23.t)("\u52FE\u9009\u7684 {p0} \u8D26\u53F7\u5DF2\u7ECF\u5220\u9664\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9", { p0: platformLabel(platform) }));
+      const key = accountId || platform;
+      if (seen.has(key)) continue;
+      seen.add(key);
       const opts = normalizeOpts(platform, t?.opts);
-      targets.push({ platform, opts, state: "draft", route: routeFor(platform, content.kind, opts, action), updatedAt: now, history: [] });
+      targets.push({ platform, ...accountId ? { accountId } : {}, opts, state: "draft", route: routeOf(platform, accountId, content.kind, opts, action), updatedAt: now, history: [] });
     }
-    if (!targets.length) throw new PubError("EMPTY", (0, import_i18n21.t)("\u5148\u52FE\u9009\u8981\u53D1\u5E03\u7684\u5E73\u53F0"));
+    if (!targets.length) throw new PubError("EMPTY", (0, import_i18n23.t)("\u5148\u52FE\u9009\u8981\u53D1\u5E03\u7684\u5E73\u53F0"));
     const hasText = content.title || content.body || content.media.length;
-    if (!hasText) throw new PubError("EMPTY", (0, import_i18n21.t)("\u5185\u5BB9\u662F\u7A7A\u7684\uFF1A\u5148\u586B\u6807\u9898\u3001\u6B63\u6587\u6216\u9009\u62E9\u5A92\u4F53"));
+    if (!hasText) throw new PubError("EMPTY", (0, import_i18n23.t)("\u5185\u5BB9\u662F\u7A7A\u7684\uFF1A\u5148\u586B\u6807\u9898\u3001\u6B63\u6587\u6216\u9009\u62E9\u5A92\u4F53"));
     const rawSource = raw.source && typeof raw.source === "object" ? raw.source : {};
     const source = {};
     for (const k of ["item", "transcript", "url", "platform"]) if (typeof rawSource[k] === "string" && rawSource[k]) source[k] = s(rawSource[k], 500);
@@ -12192,7 +13194,7 @@ var PublishStore = class {
     if (raw.id) {
       post = this.find(f, raw.id);
       const locked = post.targets.filter((t) => !["draft", "scheduled", "ready", "failed", "cancelled"].includes(t.state));
-      if (locked.length) throw new PubError("LOCKED", (0, import_i18n21.t)("\u8FD9\u6761\u53D1\u5E03\u5DF2\u6709\u5E73\u53F0\u5728\u51C6\u5907\u6216\u5DF2\u53D1\u51FA\uFF0C\u4E0D\u80FD\u518D\u6539\u5185\u5BB9\uFF1B\u53EF\u4EE5\u300C\u590D\u5236\u4E3A\u65B0\u5185\u5BB9\u300D\u540E\u518D\u6539"));
+      if (locked.length) throw new PubError("LOCKED", (0, import_i18n23.t)("\u8FD9\u6761\u53D1\u5E03\u5DF2\u6709\u5E73\u53F0\u5728\u51C6\u5907\u6216\u5DF2\u53D1\u51FA\uFF0C\u4E0D\u80FD\u518D\u6539\u5185\u5BB9\uFF1B\u53EF\u4EE5\u300C\u590D\u5236\u4E3A\u65B0\u5185\u5BB9\u300D\u540E\u518D\u6539"));
       post.content = content;
       post.action = action;
       post.targets = targets;
@@ -12219,7 +13221,7 @@ var PublishStore = class {
       updatedAt: now,
       content: JSON.parse(JSON.stringify(src.content)),
       action: src.action,
-      targets: src.targets.map((t) => ({ platform: t.platform, opts: JSON.parse(JSON.stringify(t.opts)), state: "draft", route: t.route, updatedAt: now, history: [] })),
+      targets: src.targets.filter((t) => !t.accountId || this.d.accountOk?.(t.platform, t.accountId)).map((t) => ({ platform: t.platform, ...t.accountId ? { accountId: t.accountId } : {}, opts: JSON.parse(JSON.stringify(t.opts)), state: "draft", route: t.route, updatedAt: now, history: [] })),
       ...src.source ? { source: { ...src.source } } : {}
     };
     f.posts.unshift(post);
@@ -12231,11 +13233,11 @@ var PublishStore = class {
     const f = this.file();
     const post = this.find(f, id);
     const want = this.pick(post, platforms, ["draft", "failed", "cancelled", "drafted", "scheduled", "ready"]);
-    if (!want.length) throw new PubError("EMPTY", (0, import_i18n21.t)("\u6CA1\u6709\u53EF\u4EE5\u6392\u671F\u7684\u5E73\u53F0\uFF08\u7B49\u4F60\u70B9\u53D1\u5E03\u3001\u5F85\u6838\u5BF9\u3001\u5DF2\u53D1\u51FA\u7684\u5E73\u53F0\u4E0D\u80FD\u91CD\u6392\uFF09"));
+    if (!want.length) throw new PubError("EMPTY", (0, import_i18n23.t)("\u6CA1\u6709\u53EF\u4EE5\u6392\u671F\u7684\u5E73\u53F0\uFF08\u7B49\u4F60\u70B9\u53D1\u5E03\u3001\u5F85\u6838\u5BF9\u3001\u5DF2\u53D1\u51FA\u7684\u5E73\u53F0\u4E0D\u80FD\u91CD\u6392\uFF09"));
     this.schedule(want, sched.mode === "draft" ? { mode: "now" } : sched, this.d.now());
     post.archived = false;
     post.updatedAt = this.d.now();
-    this.assertValid(post, new Set(want.map((t) => t.platform)));
+    this.assertValid(post, new Set(want.map(targetKey)));
     this.save(f);
     return post;
   }
@@ -12248,7 +13250,7 @@ var PublishStore = class {
     const f = this.file();
     const post = this.find(f, id);
     const want = this.pick(post, platforms, ["draft", "scheduled", "ready", "handback", "failed"]);
-    if (!want.length) throw new PubError("EMPTY", (0, import_i18n21.t)("\u6CA1\u6709\u53EF\u4EE5\u53D6\u6D88\u7684\u5E73\u53F0"));
+    if (!want.length) throw new PubError("EMPTY", (0, import_i18n23.t)("\u6CA1\u6709\u53EF\u4EE5\u53D6\u6D88\u7684\u5E73\u53F0"));
     for (const t of want) {
       this.setState(t, "cancelled");
       delete t.at;
@@ -12257,9 +13259,10 @@ var PublishStore = class {
     this.save(f);
     return post;
   }
+  /** platforms：行的 key（平台 id = 默认账号那一行；账号 id = 后加的账号那一行） */
   pick(post, platforms, states) {
     const only = Array.isArray(platforms) && platforms.length ? new Set(platforms.map(String)) : null;
-    return post.targets.filter((t) => (!only || only.has(t.platform)) && states.includes(t.state));
+    return post.targets.filter((t) => (!only || only.has(targetKey(t))) && states.includes(t.state));
   }
   /** 批量删除：还在准备 / 等你点发布 / 待核对的不删（结果没落定的记录要留着） */
   remove(ids3) {
@@ -12282,7 +13285,7 @@ var PublishStore = class {
   /** 按状态清理（软归档）：所有平台都处在所选状态的发布移到「已归档」，可恢复 */
   archiveByState(states) {
     const want = new Set((Array.isArray(states) ? states : []).filter((x) => DONE_STATES.includes(x) || x === "draft"));
-    if (!want.size) throw new PubError("EMPTY", (0, import_i18n21.t)("\u5148\u9009\u8981\u6E05\u7406\u7684\u72B6\u6001"));
+    if (!want.size) throw new PubError("EMPTY", (0, import_i18n23.t)("\u5148\u9009\u8981\u6E05\u7406\u7684\u72B6\u6001"));
     const f = this.file();
     let n = 0;
     for (const p of f.posts) {
@@ -12326,7 +13329,7 @@ var PublishStore = class {
     for (const p of f.posts) {
       for (const t of p.targets) {
         if (t.state === "preparing" && now - (t.preparedAt || t.updatedAt) > PREPARING_STALE_MS) {
-          this.setState(t, "failed", (0, import_i18n21.t)("\u51C6\u5907\u8FC7\u7A0B\u4E2D\u65AD\uFF08\u5E94\u7528\u88AB\u5173\u95ED\u6216\u754C\u9762\u5237\u65B0\uFF09\uFF0C\u6CA1\u6709\u63D0\u4EA4\u4EFB\u4F55\u5185\u5BB9\uFF1B\u53EF\u4EE5\u91CD\u65B0\u51C6\u5907"));
+          this.setState(t, "failed", (0, import_i18n23.t)("\u51C6\u5907\u8FC7\u7A0B\u4E2D\u65AD\uFF08\u5E94\u7528\u88AB\u5173\u95ED\u6216\u754C\u9762\u5237\u65B0\uFF09\uFF0C\u6CA1\u6709\u63D0\u4EA4\u4EFB\u4F55\u5185\u5BB9\uFF1B\u53EF\u4EE5\u91CD\u65B0\u51C6\u5907"));
           n += 1;
         }
       }
@@ -12341,20 +13344,22 @@ var PublishStore = class {
     const out = [];
     for (const p of this.file().posts) {
       if (p.archived) continue;
-      for (const t of p.targets) if (t.state === "scheduled" && t.at && t.at <= now) out.push({ id: p.id, platform: t.platform, at: t.at, title: p.content.title || p.content.body.slice(0, 30) });
+      for (const t of p.targets) if (t.state === "scheduled" && t.at && t.at <= now) out.push({ id: p.id, platform: t.platform, ...t.accountId ? { accountId: t.accountId } : {}, at: t.at, title: p.content.title || p.content.body.slice(0, 30) });
     }
     return out.sort((a, b2) => a.at - b2.at);
   }
   /** 同一平台、同一份内容最近准备过 / 发过（别的发布记录里；excludeId = 本条自己） */
-  dupFor(content, platform, opts, excludeId) {
+  /** 防重按账号：同一个账号 24 小时内发过同样内容才算重复（矩阵里不同账号发同一条是正常的） */
+  dupFor(content, platform, opts, excludeId, accountId) {
     const hash = contentHash(platform, content, opts);
     const now = this.d.now();
+    const key = accountId || platform;
     for (const p of this.file().posts) {
       if (p.id === excludeId) continue;
       for (const x of p.targets) {
-        if (x.platform !== platform || !DUP_STATES.includes(x.state) || x.hash !== hash) continue;
+        if (targetKey(x) !== key || !DUP_STATES.includes(x.state) || x.hash !== hash) continue;
         const at = x.preparedAt || x.updatedAt;
-        if (now - at <= DUP_WINDOW_MS) return { id: p.id, title: p.content.title || p.content.body.slice(0, 30), platform: x.platform, state: x.state, at };
+        if (now - at <= DUP_WINDOW_MS) return { id: p.id, title: p.content.title || p.content.body.slice(0, 30), platform: x.platform, ...x.accountId ? { accountId: x.accountId } : {}, state: x.state, at };
       }
     }
     return null;
@@ -12363,10 +13368,11 @@ var PublishStore = class {
    * 发布页被占（N15）：同一平台上另一条发布正在准备 / 等你点发布 —— 它的发布页（同一个标签 / 同一个外部 Chrome 窗口）还开着，
    * 这时再准备会把你填到一半的页面换掉。'review'（你已经点了发布）不算占用。
    */
-  busyFor(id, platform) {
+  /** key：账号 id / 平台 id —— 每个账号有自己的发布页标签，只和同一个账号的别的发布冲突 */
+  busyFor(id, key) {
     for (const p of this.file().posts) {
       if (p.id === id || p.archived) continue;
-      const t = p.targets.find((x) => x.platform === platform && (x.state === "preparing" || x.state === "handback"));
+      const t = p.targets.find((x) => targetKey(x) === key && (x.state === "preparing" || x.state === "handback"));
       if (t) return { id: p.id, title: p.content.title || p.content.body.slice(0, 30), state: t.state, route: t.route };
     }
     return null;
@@ -12380,18 +13386,21 @@ var PublishStore = class {
     const post = this.find(f, id);
     const t = this.target(post, platform);
     if (!["scheduled", "ready", "handback", "failed", "drafted"].includes(t.state)) {
-      throw new PubError("BAD_STATE", (0, import_i18n21.t)("\u8FD9\u4E2A\u5E73\u53F0\u73B0\u5728\u4E0D\u80FD\u51C6\u5907\uFF08{p0}\uFF09", { p0: stateLabel2(t.state) }));
+      throw new PubError("BAD_STATE", (0, import_i18n23.t)("\u8FD9\u4E2A\u5E73\u53F0\u73B0\u5728\u4E0D\u80FD\u51C6\u5907\uFF08{p0}\uFF09", { p0: stateLabel2(t.state) }));
     }
-    this.assertValid(post, /* @__PURE__ */ new Set([t.platform]), false);
+    if (t.accountId && !this.d.accountOk?.(t.platform, t.accountId)) {
+      throw new PubError("NO_ACCOUNT", (0, import_i18n23.t)("\u8FD9\u4E00\u884C\u7684 {p0} \u8D26\u53F7\u5DF2\u7ECF\u5220\u9664\uFF0C\u6CA1\u6709\u51C6\u5907", { p0: platformLabel(t.platform) }));
+    }
+    this.assertValid(post, /* @__PURE__ */ new Set([targetKey(t)]), false);
     if (!force) {
-      const dup = this.dupFor(post.content, t.platform, t.opts, post.id);
+      const dup = this.dupFor(post.content, t.platform, t.opts, post.id, t.accountId);
       if (dup) return { ok: false, duplicate: dup };
     }
-    t.route = routeFor(t.platform, post.content.kind, t.opts, post.action);
+    t.route = routeOf(t.platform, t.accountId, post.content.kind, t.opts, post.action);
     t.hash = contentHash(t.platform, post.content, t.opts);
     t.preparedAt = this.d.now();
     delete t.diag;
-    this.setState(t, "preparing", force ? (0, import_i18n21.t)("\u4F60\u786E\u8BA4\u4E86\u8981\u518D\u51C6\u5907\u4E00\u6B21") : void 0);
+    this.setState(t, "preparing", force ? (0, import_i18n23.t)("\u4F60\u786E\u8BA4\u4E86\u8981\u518D\u51C6\u5907\u4E00\u6B21") : void 0);
     post.updatedAt = this.d.now();
     this.save(f);
     return { ok: true, post, target: t };
@@ -12402,9 +13411,9 @@ var PublishStore = class {
     const post = this.find(f, id);
     const t = this.target(post, platform);
     const next = oneOf2(state, TARGET_STATES);
-    if (!next || next === "preparing") throw new PubError("BAD_STATE", (0, import_i18n21.t)("\u72B6\u6001\u4E0D\u5BF9"));
+    if (!next || next === "preparing") throw new PubError("BAD_STATE", (0, import_i18n23.t)("\u72B6\u6001\u4E0D\u5BF9"));
     if (next !== t.state && !NEXT[t.state].includes(next)) {
-      throw new PubError("BAD_STATE", (0, import_i18n21.t)("{p0} \u73B0\u5728\u662F\u300C{p1}\u300D\uFF0C\u4E0D\u80FD\u76F4\u63A5\u6539\u6210\u300C{p2}\u300D", { p0: platformLabel(t.platform), p1: stateLabel2(t.state), p2: stateLabel2(next) }));
+      throw new PubError("BAD_STATE", (0, import_i18n23.t)("{p0} \u73B0\u5728\u662F\u300C{p1}\u300D\uFF0C\u4E0D\u80FD\u76F4\u63A5\u6539\u6210\u300C{p2}\u300D", { p0: platformLabel(t.platform), p1: stateLabel2(t.state), p2: stateLabel2(next) }));
     }
     const note = extra.note === void 0 ? void 0 : s(extra.note, 500);
     if (next !== t.state || note !== void 0) this.setState(t, next, note);
@@ -12433,7 +13442,7 @@ var PublishStore = class {
     let n = 0;
     for (const p of f.posts) {
       for (const t of p.targets) {
-        if (t.runId !== id) continue;
+        if (t.runId !== id || t.accountId) continue;
         const row = list.find((r) => r && r.id === t.platform);
         if (!row) continue;
         const map = { published: "published", unconfirmed: "review", failed: "failed" };
@@ -12474,7 +13483,7 @@ var PublishStore = class {
   setYtCurrent(name) {
     const f = this.file();
     const n = String(name || "");
-    if (!f.yt.channels.some((c) => c.name === n)) throw new PubError("NOT_FOUND", (0, import_i18n21.t)("\u9891\u9053\u5217\u8868\u91CC\u6CA1\u6709\u8FD9\u4E2A\u9891\u9053\uFF0C\u5148\u8BFB\u53D6\u4E00\u6B21\u9891\u9053\u5217\u8868"));
+    if (!f.yt.channels.some((c) => c.name === n)) throw new PubError("NOT_FOUND", (0, import_i18n23.t)("\u9891\u9053\u5217\u8868\u91CC\u6CA1\u6709\u8FD9\u4E2A\u9891\u9053\uFF0C\u5148\u8BFB\u53D6\u4E00\u6B21\u9891\u9053\u5217\u8868"));
     f.yt.current = n;
     this.save(f);
     return f.yt;
@@ -12492,7 +13501,7 @@ var PublishStore = class {
         if (t.state === "scheduled" && t.at) {
           const key = `${p.id}:${t.at}`;
           const g = groups.get(key) || { id: key, title: p.content.title || p.content.body.slice(0, 30), at: t.at, platforms: [] };
-          g.platforms.push(t.platform);
+          if (!g.platforms.includes(t.platform)) g.platforms.push(t.platform);
           groups.set(key, g);
         }
       }
@@ -12500,6 +13509,9 @@ var PublishStore = class {
     return { scheduled: [...groups.values()].sort((a, b2) => a.at - b2.at).slice(0, 12), running, review };
   }
 };
+function routeOf(platform, accountId, kind, opts, action) {
+  return accountId ? "manual" : routeFor(platform, kind, opts, action);
+}
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/publish/index.ts
 var DIAG_DIR = "creator-hub/publish/diag";
@@ -12534,8 +13546,15 @@ function wrap(fn) {
   }
 }
 var platformOf2 = (v) => {
-  if (!isCreatorPlatformId(v)) throw new CreatorHubError("BAD_PLATFORM", (0, import_i18n22.t)("\u4E0D\u8BA4\u8BC6\u7684\u5E73\u53F0\uFF1A{p0}", { p0: String(v) }));
+  if (!isCreatorPlatformId(v)) throw new CreatorHubError("BAD_PLATFORM", (0, import_i18n24.t)("\u4E0D\u8BA4\u8BC6\u7684\u5E73\u53F0\uFF1A{p0}", { p0: String(v) }));
   return v;
+};
+var rowOf = (p) => {
+  const raw = String(p.platform ?? "");
+  const viaKey = !isCreatorPlatformId(raw) && isExtraAccountId(raw) ? raw : "";
+  const platform = platformOf2(viaKey ? platformOfAccountId(viaKey) : raw);
+  const acc = typeof p.accountId === "string" && p.accountId && p.accountId !== platform ? p.accountId : viaKey;
+  return { platform, key: acc || platform };
 };
 function resourcesDir() {
   try {
@@ -12566,23 +13585,25 @@ function register4(core, h, env) {
       } catch {
         return false;
       }
-    }
+    },
+    accountOk: (platform, accountId) => core.account(accountId)?.platform === platform && accountId !== platform
   });
   const recorder = core;
+  const who = (key) => core.accountLabel ? core.accountLabel(key) : platformLabel(key);
   const mirror = (post, platform) => {
     if (typeof recorder.recordPublish !== "function" || typeof recorder.updatePublish !== "function") return;
     if (!post.targets.some((t) => !["draft", "scheduled", "ready"].includes(t.state))) return;
     try {
       let id = post.mirrorId;
       if (!id) {
-        const rec = recorder.recordPublish({ title: post.content.title || post.content.body.slice(0, 60), caption: post.content.body, mediaPath: post.content.media[0] || "", platforms: post.targets.map((t) => ({ id: t.platform })) });
+        const rec = recorder.recordPublish({ title: post.content.title || post.content.body.slice(0, 60), caption: post.content.body, mediaPath: post.content.media[0] || "", platforms: post.targets.map((t) => ({ id: t.platform, ...t.accountId ? { accountId: t.accountId } : {} })) });
         id = rec.id;
         store.setMirror(post.id, id);
         post.mirrorId = id;
       }
       for (const t of post.targets) {
-        if (platform && t.platform !== platform) continue;
-        recorder.updatePublish(id, t.platform, MIRROR_STATE[t.state], t.note || "");
+        if (platform && targetKey(t) !== platform) continue;
+        recorder.updatePublish(id, t.platform, MIRROR_STATE[t.state], t.note || "", t.accountId);
       }
     } catch {
     }
@@ -12631,77 +13652,78 @@ function register4(core, h, env) {
   h("pub.dupCheck", (p) => {
     const content = normalizeContent(p.content);
     const out = [];
-    for (const t of Array.isArray(p.targets) ? p.targets.slice(0, 11) : []) {
+    for (const t of Array.isArray(p.targets) ? p.targets.slice(0, 60) : []) {
       if (!isCreatorPlatformId(t?.platform)) continue;
-      out.push({ platform: t.platform, dup: store.dupFor(content, t.platform, normalizeOpts(t.platform, t.opts), typeof p.id === "string" ? p.id : void 0) });
+      const acc = typeof t.accountId === "string" && t.accountId !== t.platform ? t.accountId : void 0;
+      out.push({ platform: t.platform, ...acc ? { accountId: acc } : {}, dup: store.dupFor(content, t.platform, normalizeOpts(t.platform, t.opts), typeof p.id === "string" ? p.id : void 0, acc) });
     }
     return out;
   });
   h("pub.due", () => store.due());
   h("pub.claim", (p) => wrap(() => {
-    const platform = platformOf2(p.platform);
+    const { platform, key } = rowOf(p);
     try {
-      core.gate(platform, "manual");
+      core.gate(key, "manual");
     } catch (e) {
       const reason = e?.message || String(e);
-      store.setWait(p.id, platform, reason);
+      store.setWait(p.id, key, reason);
       return { ok: false, wait: reason };
     }
-    const busy2 = p.ignoreBusy === true ? null : store.busyFor(p.id, platform);
+    const busy2 = p.ignoreBusy === true ? null : store.busyFor(p.id, key);
     if (busy2) {
-      const reason = (0, import_i18n22.t)("{p0} \u7684\u53D1\u5E03\u9875\u6B63\u88AB\u300C{p1}\u300D\u5360\u7740\uFF08{p2}\uFF09\uFF1A\u5148\u5728\u90A3\u4E00\u9875\u70B9\u5B8C\u53D1\u5E03\u6216\u5173\u6389\uFF0C\u518D\u51C6\u5907\u8FD9\u4E00\u6761", { p0: platformLabel(platform), p1: busy2.title, p2: stateLabel2(busy2.state) });
-      if (p.trigger === "schedule") store.setWait(p.id, platform, reason);
+      const reason = (0, import_i18n24.t)("{p0} \u7684\u53D1\u5E03\u9875\u6B63\u88AB\u300C{p1}\u300D\u5360\u7740\uFF08{p2}\uFF09\uFF1A\u5148\u5728\u90A3\u4E00\u9875\u70B9\u5B8C\u53D1\u5E03\u6216\u5173\u6389\uFF0C\u518D\u51C6\u5907\u8FD9\u4E00\u6761", { p0: who(key), p1: busy2.title, p2: stateLabel2(busy2.state) });
+      if (p.trigger === "schedule") store.setWait(p.id, key, reason);
       return { ok: false, busy: { ...busy2, reason } };
     }
-    const r = store.claim(p.id, platform, p.force === true);
+    const r = store.claim(p.id, key, p.force === true);
     if (!r.ok) {
       if (p.trigger === "schedule") {
-        const post = store.mark(p.id, platform, "failed", { note: (0, import_i18n22.t)("24 \u5C0F\u65F6\u5185\u5DF2\u51C6\u5907\u8FC7 / \u53D1\u8FC7\u540C\u6837\u7684\u5185\u5BB9\uFF08\u300C{p0}\u300D\uFF09\uFF0C\u5DF2\u62E6\u4E0B\u6CA1\u6709\u518D\u51C6\u5907\uFF1B\u786E\u8BA4\u8981\u518D\u53D1\u8BF7\u5728\u8BB0\u5F55\u91CC\u70B9\u300C\u51C6\u5907\u53D1\u5E03\u300D", { p0: r.duplicate.title }) });
-        mirror(post, platform);
-        core.notify("task_failed", (0, import_i18n22.t)("{p0} \u5B9A\u65F6\u53D1\u5E03\u88AB\u62E6\u4E0B\uFF1A\u5185\u5BB9\u91CD\u590D", { p0: platformLabel(platform) }), (0, import_i18n22.t)("\u300C{p0}\u300D24 \u5C0F\u65F6\u5185\u5DF2\u51C6\u5907\u8FC7\u540C\u6837\u5185\u5BB9\uFF0C\u6CA1\u6709\u518D\u51C6\u5907", { p0: r.duplicate.title }), `${p.id}:${platform}`);
+        const post = store.mark(p.id, key, "failed", { note: (0, import_i18n24.t)("24 \u5C0F\u65F6\u5185\u5DF2\u51C6\u5907\u8FC7 / \u53D1\u8FC7\u540C\u6837\u7684\u5185\u5BB9\uFF08\u300C{p0}\u300D\uFF09\uFF0C\u5DF2\u62E6\u4E0B\u6CA1\u6709\u518D\u51C6\u5907\uFF1B\u786E\u8BA4\u8981\u518D\u53D1\u8BF7\u5728\u8BB0\u5F55\u91CC\u70B9\u300C\u51C6\u5907\u53D1\u5E03\u300D", { p0: r.duplicate.title }) });
+        mirror(post, key);
+        core.notify("task_failed", (0, import_i18n24.t)("{p0} \u5B9A\u65F6\u53D1\u5E03\u88AB\u62E6\u4E0B\uFF1A\u5185\u5BB9\u91CD\u590D", { p0: who(key) }), (0, import_i18n24.t)("\u300C{p0}\u300D24 \u5C0F\u65F6\u5185\u5DF2\u51C6\u5907\u8FC7\u540C\u6837\u5185\u5BB9\uFF0C\u6CA1\u6709\u518D\u51C6\u5907", { p0: r.duplicate.title }), `${p.id}:${key}`);
       }
       return r;
     }
-    core.audit("pub.claim", `${r.post.id} \xB7 ${platform}${p.force ? " \xB7 force" : ""}${p.trigger === "schedule" ? " \xB7 schedule" : ""}`, platform);
-    mirror(r.post, platform);
+    core.audit("pub.claim", `${r.post.id} \xB7 ${key}${p.force ? " \xB7 force" : ""}${p.trigger === "schedule" ? " \xB7 schedule" : ""}`, platform, key !== platform ? key : void 0);
+    mirror(r.post, key);
     return r;
   }));
   h("pub.mark", (p) => wrap(() => {
-    const platform = platformOf2(p.platform);
-    if (!TARGET_STATES.includes(p.state)) throw new CreatorHubError("BAD_STATE", (0, import_i18n22.t)("\u72B6\u6001\u4E0D\u5BF9"));
-    const post = store.mark(p.id, platform, p.state, { note: p.note, runId: p.runId, waitReason: p.waitReason });
-    core.audit("pub.mark", `${post.id} \xB7 ${platform} \u2192 ${p.state}${p.note ? ` \xB7 ${String(p.note).slice(0, 80)}` : ""}`, platform);
-    mirror(post, platform);
+    const { platform, key } = rowOf(p);
+    if (!TARGET_STATES.includes(p.state)) throw new CreatorHubError("BAD_STATE", (0, import_i18n24.t)("\u72B6\u6001\u4E0D\u5BF9"));
+    const post = store.mark(p.id, key, p.state, { note: p.note, runId: p.runId, waitReason: p.waitReason });
+    core.audit("pub.mark", `${post.id} \xB7 ${key} \u2192 ${p.state}${p.note ? ` \xB7 ${String(p.note).slice(0, 80)}` : ""}`, platform, key !== platform ? key : void 0);
+    mirror(post, key);
     const title = post.content.title || post.content.body.slice(0, 30);
     if (p.notify === "ready" && p.state === "handback") {
       core.notify(
         "publish_ready",
-        (0, import_i18n22.t)("{p0} \u5DF2\u51C6\u5907\u597D\uFF0C\u7B49\u4F60\u70B9\u53D1\u5E03", { p0: platformLabel(platform) }),
-        (0, import_i18n22.t)("\u300C{p0}\u300D\u7684\u53D1\u5E03\u9875\u5DF2\u6253\u5F00\u5E76\u586B\u597D\u80FD\u81EA\u52A8\u586B\u7684\u90E8\u5206\uFF1B\u8BF7\u5230\u5DE5\u4F5C\u53F0\u300C\u53D1\u5E03\u300D\u9010\u9879\u6838\u5BF9\u540E\uFF0C\u7531\u4F60\u5728\u5E73\u53F0\u4E0A\u70B9\u53D1\u5E03", { p0: title }),
-        `${post.id}:${platform}`
+        (0, import_i18n24.t)("{p0} \u5DF2\u51C6\u5907\u597D\uFF0C\u7B49\u4F60\u70B9\u53D1\u5E03", { p0: who(key) }),
+        (0, import_i18n24.t)("\u300C{p0}\u300D\u7684\u53D1\u5E03\u9875\u5DF2\u6253\u5F00\u5E76\u586B\u597D\u80FD\u81EA\u52A8\u586B\u7684\u90E8\u5206\uFF1B\u8BF7\u5230\u5DE5\u4F5C\u53F0\u300C\u53D1\u5E03\u300D\u9010\u9879\u6838\u5BF9\u540E\uFF0C\u7531\u4F60\u5728\u5E73\u53F0\u4E0A\u70B9\u53D1\u5E03", { p0: title }),
+        `${post.id}:${key}`
       );
     } else if (p.notify === "failed" && p.state === "failed") {
-      core.notify("task_failed", (0, import_i18n22.t)("{p0} \u5B9A\u65F6\u53D1\u5E03\u6CA1\u51C6\u5907\u597D", { p0: platformLabel(platform) }), `${title}\uFF1A${String(p.note || "").slice(0, 120)}`, `${post.id}:${platform}`);
+      core.notify("task_failed", (0, import_i18n24.t)("{p0} \u5B9A\u65F6\u53D1\u5E03\u6CA1\u51C6\u5907\u597D", { p0: who(key) }), `${title}\uFF1A${String(p.note || "").slice(0, 120)}`, `${post.id}:${key}`);
     }
     return post;
   }));
   h("pub.syncRun", (p) => {
     const n = store.syncRun(p.runId, p.platforms);
     if (n) {
-      for (const post of store.list(false)) for (const t of post.targets) if (t.runId === p.runId) mirror(post, t.platform);
+      for (const post of store.list(false)) for (const t of post.targets) if (t.runId === p.runId) mirror(post, targetKey(t));
     }
     return { count: n };
   });
   h("pub.diagPath", (p) => {
-    const platform = platformOf2(p.platform);
-    core.gate(platform, "manual");
+    const { platform, key } = rowOf(p);
+    core.gate(key, "manual");
     const safe = String(p.id || "x").replace(/[^\w-]+/g, "").slice(0, 40) || "x";
     const file = env.dataPath(`${DIAG_DIR}/${safe}-${platform}-${core.now()}.png`);
     (0, import_node_fs20.mkdirSync)((0, import_node_path23.dirname)(file), { recursive: true });
     return { path: file };
   });
   h("pub.diag", (p) => wrap(() => {
-    const platform = platformOf2(p.platform);
+    const { platform, key } = rowOf(p);
     const page = cleanPage(p.page);
     const root = (0, import_node_path23.resolve)(env.dataPath(DIAG_DIR));
     const shotRaw = typeof p.shot === "string" && p.shot ? (0, import_node_path23.resolve)(p.shot) : "";
@@ -12710,27 +13732,27 @@ function register4(core, h, env) {
     const risk = page.text || page.url ? detectRisk(page) : "";
     const join22 = (head) => `${head}${reason ? ` \xB7 ${reason}` : ""}`;
     if (risk) {
-      reason = join22(core.trip(platform, risk));
+      reason = join22(core.trip(key, risk));
     } else {
-      if (page.text) core.readOk(platform);
-      if (page.url && detectLogin(page).status === "logged_out") reason = join22((0, import_i18n22.t)("\u53D1\u5E03\u9875\u663E\u793A\u672A\u767B\u5F55\uFF1A\u8BF7\u5148\u5728\u6253\u5F00\u7684\u9875\u9762\u91CC\u767B\u5F55\u4F60\u7684\u8D26\u53F7"));
+      if (page.text) core.readOk(key);
+      if (page.url && detectLogin(page).status === "logged_out") reason = join22((0, import_i18n24.t)("\u53D1\u5E03\u9875\u663E\u793A\u672A\u767B\u5F55\uFF1A\u8BF7\u5148\u5728\u6253\u5F00\u7684\u9875\u9762\u91CC\u767B\u5F55\u4F60\u7684\u8D26\u53F7"));
     }
     const diag = { at: core.now(), url: page.url, title: page.title, text: page.text.slice(0, 4e3), ...shot ? { shot } : {}, reason };
-    const post = store.setDiag(p.id, platform, diag);
-    core.audit("pub.diag", `${post.id} \xB7 ${platform} \xB7 ${reason.slice(0, 80)}`, platform);
+    const post = store.setDiag(p.id, key, diag);
+    core.audit("pub.diag", `${post.id} \xB7 ${key} \xB7 ${reason.slice(0, 80)}`, platform, key !== platform ? key : void 0);
     return { diag, risk: !!risk, shotUrl: shot ? (0, import_mediaProtocol.buildLocalMediaUrl)(shot) : "" };
   }));
   h("pub.pickMedia", async (p) => {
     const kind = p.kind === "images" ? "images" : p.kind === "cover" ? "cover" : "video";
-    const filters = kind === "cover" ? [{ name: (0, import_i18n22.t)("\u5C01\u9762\u56FE\u7247"), extensions: COVER_EXTS }] : kind === "images" ? [{ name: (0, import_i18n22.t)("\u56FE\u7247\uFF08Instagram \u8F6E\u64AD\u53EF\u6DF7\u5165\u89C6\u9891\uFF09"), extensions: [...IMAGE_EXTS, ...VIDEO_EXTS] }] : [{ name: (0, import_i18n22.t)("\u89C6\u9891 / GIF"), extensions: [...VIDEO_EXTS, "gif"] }];
-    const title = kind === "cover" ? (0, import_i18n22.t)("\u9009\u62E9\u5C01\u9762") : kind === "images" ? (0, import_i18n22.t)("\u9009\u62E9\u56FE\u7247") : (0, import_i18n22.t)("\u9009\u62E9\u8981\u53D1\u5E03\u7684\u89C6\u9891");
+    const filters = kind === "cover" ? [{ name: (0, import_i18n24.t)("\u5C01\u9762\u56FE\u7247"), extensions: COVER_EXTS }] : kind === "images" ? [{ name: (0, import_i18n24.t)("\u56FE\u7247\uFF08Instagram \u8F6E\u64AD\u53EF\u6DF7\u5165\u89C6\u9891\uFF09"), extensions: [...IMAGE_EXTS, ...VIDEO_EXTS] }] : [{ name: (0, import_i18n24.t)("\u89C6\u9891 / GIF"), extensions: [...VIDEO_EXTS, "gif"] }];
+    const title = kind === "cover" ? (0, import_i18n24.t)("\u9009\u62E9\u5C01\u9762") : kind === "images" ? (0, import_i18n24.t)("\u9009\u62E9\u56FE\u7247") : (0, import_i18n24.t)("\u9009\u62E9\u8981\u53D1\u5E03\u7684\u89C6\u9891");
     const files = await env.pickFiles({ title, filters, multi: kind === "images" });
     return files.slice(0, 35).map(mediaInfo);
   });
   h("pub.mediaInfo", (p) => (Array.isArray(p.paths) ? p.paths : []).slice(0, 40).map(String).filter((x) => (0, import_node_path23.isAbsolute)(x)).map(mediaInfo));
   h("pub.cover", async (p) => {
     const input = String(p.input || "");
-    if (!(0, import_node_path23.isAbsolute)(input)) throw new CreatorHubError("BAD_FILE", (0, import_i18n22.t)("\u6587\u4EF6\u8DEF\u5F84\u4E0D\u5BF9"));
+    if (!(0, import_node_path23.isAbsolute)(input)) throw new CreatorHubError("BAD_FILE", (0, import_i18n24.t)("\u6587\u4EF6\u8DEF\u5F84\u4E0D\u5BF9"));
     const aspect = COVER_ASPECTS.includes(p.aspect) ? p.aspect : "source";
     const at = Math.max(0, Math.min(600, Number(p.atSec) || 0));
     const out = await makeCover(input, env.dataPath(COVER_DIR), aspect, { resourcesDir: resourcesDir(), atSec: at, now: core.now() });
@@ -12741,24 +13763,24 @@ function register4(core, h, env) {
     if (trId) {
       const getTr = env.use("transcripts.get");
       const tr = getTr?.(trId);
-      if (!tr) throw new CreatorHubError("NOT_FOUND", (0, import_i18n22.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u6587\u6848\u63D0\u53D6\u7ED3\u679C"));
+      if (!tr) throw new CreatorHubError("NOT_FOUND", (0, import_i18n24.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u6587\u6848\u63D0\u53D6\u7ED3\u679C"));
       const text = String(tr.polished || (tr.raw?.segments || []).map((x) => x?.text || "").join("\n") || tr.textInput || "").trim().slice(0, 2e4);
       const get = env.use("library.get");
       const item = tr.itemId && get ? get(tr.itemId) : void 0;
       const others = !!item && (item.source === "collect" || item.source === "monitor");
-      return { kind: "video", media: [], title: String(tr.title || "").slice(0, 200), body: text, cover: "", source: { transcript: tr.id }, notice: others ? (0, import_i18n22.t)("\u8FD9\u6BB5\u6587\u5B57\u63D0\u53D6\u81EA\u522B\u4EBA\u7684\u4F5C\u54C1\uFF0C\u53EA\u4F5C\u53C2\u8003\uFF1A\u8BF7\u6539\u5199\u6210\u4F60\u81EA\u5DF1\u7684\u5185\u5BB9\u518D\u53D1") : "" };
+      return { kind: "video", media: [], title: String(tr.title || "").slice(0, 200), body: text, cover: "", source: { transcript: tr.id }, notice: others ? (0, import_i18n24.t)("\u8FD9\u6BB5\u6587\u5B57\u63D0\u53D6\u81EA\u522B\u4EBA\u7684\u4F5C\u54C1\uFF0C\u53EA\u4F5C\u53C2\u8003\uFF1A\u8BF7\u6539\u5199\u6210\u4F60\u81EA\u5DF1\u7684\u5185\u5BB9\u518D\u53D1") : "" };
     }
     const itemId = typeof p.item === "string" ? p.item.slice(0, 300) : "";
     if (itemId) {
       const get = env.use("library.get");
-      if (!get) throw new CreatorHubError("NOT_READY", (0, import_i18n22.t)("\u6C47\u603B\u9884\u89C8\u5E93\u8FD8\u6CA1\u5C31\u7EEA\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5"));
+      if (!get) throw new CreatorHubError("NOT_READY", (0, import_i18n24.t)("\u6C47\u603B\u9884\u89C8\u5E93\u8FD8\u6CA1\u5C31\u7EEA\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5"));
       const item = get(itemId);
-      if (!item) throw new CreatorHubError("NOT_FOUND", (0, import_i18n22.t)("\u6C47\u603B\u5E93\u91CC\u627E\u4E0D\u5230\u8FD9\u6761\u7D20\u6750"));
+      if (!item) throw new CreatorHubError("NOT_FOUND", (0, import_i18n24.t)("\u6C47\u603B\u5E93\u91CC\u627E\u4E0D\u5230\u8FD9\u6761\u7D20\u6750"));
       if (item.source === "collect" || item.source === "monitor") {
-        throw new CreatorHubError("NOT_OWN", (0, import_i18n22.t)("\u8FD9\u6761\u6765\u81EA\u5173\u952E\u8BCD\u91C7\u96C6 / \u4E3B\u9875\u76D1\u63A7\uFF0C\u662F\u522B\u4EBA\u7684\u4F5C\u54C1\uFF0C\u4E0D\u80FD\u8F6C\u53D1\uFF1B\u53EA\u80FD\u8F6C\u53D1\u4F60\u672C\u4EBA\u7684\u4F5C\u54C1"));
+        throw new CreatorHubError("NOT_OWN", (0, import_i18n24.t)("\u8FD9\u6761\u6765\u81EA\u5173\u952E\u8BCD\u91C7\u96C6 / \u4E3B\u9875\u76D1\u63A7\uFF0C\u662F\u522B\u4EBA\u7684\u4F5C\u54C1\uFF0C\u4E0D\u80FD\u8F6C\u53D1\uFF1B\u53EA\u80FD\u8F6C\u53D1\u4F60\u672C\u4EBA\u7684\u4F5C\u54C1"));
       }
       const files = (item.kind === "images" ? item.images || [] : [item.localPath || ""]).filter((f) => f && (0, import_node_path23.isAbsolute)(f) && (0, import_node_fs20.existsSync)(f));
-      if (item.kind !== "text" && !files.length) throw new CreatorHubError("NO_FILE", (0, import_i18n22.t)("\u8FD9\u6761\u4F5C\u54C1\u8FD8\u6CA1\u4FDD\u5B58\u5230\u672C\u673A\uFF1A\u5148\u5728\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u6216\u300C\u94FE\u63A5\u4E0B\u8F7D\u300D\u91CC\u4FDD\u5B58\uFF0C\u518D\u8F6C\u53D1"));
+      if (item.kind !== "text" && !files.length) throw new CreatorHubError("NO_FILE", (0, import_i18n24.t)("\u8FD9\u6761\u4F5C\u54C1\u8FD8\u6CA1\u4FDD\u5B58\u5230\u672C\u673A\uFF1A\u5148\u5728\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u6216\u300C\u94FE\u63A5\u4E0B\u8F7D\u300D\u91CC\u4FDD\u5B58\uFF0C\u518D\u8F6C\u53D1"));
       const cover = item.cover && (0, import_node_path23.isAbsolute)(item.cover) && (0, import_node_fs20.existsSync)(item.cover) && COVER_EXTS.includes(extOf(item.cover)) ? item.cover : "";
       return {
         kind: item.kind,
@@ -12775,15 +13797,15 @@ function register4(core, h, env) {
   });
   h("pub.firstComment", async (p) => {
     const platform = platformOf2(p.platform);
-    if (!FIRST_COMMENT_PLATFORMS.includes(platform)) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n22.t)("{p0} \u4E0D\u9700\u8981\u9996\u8BC4", { p0: platformLabel(platform) }));
+    if (!FIRST_COMMENT_PLATFORMS.includes(platform)) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n24.t)("{p0} \u4E0D\u9700\u8981\u9996\u8BC4", { p0: platformLabel(platform) }));
     const content = normalizeContent(p.content);
     const e = effective(platform, content, normalizeOpts(platform, p.opts));
     const source = `${e.title}
 ${e.caption}`;
-    if (!source.trim()) throw new CreatorHubError("EMPTY", (0, import_i18n22.t)("\u5148\u5199\u6807\u9898\u6216\u6B63\u6587\uFF0CAI \u624D\u77E5\u9053\u8FD9\u6761\u8BB2\u4EC0\u4E48"));
+    if (!source.trim()) throw new CreatorHubError("EMPTY", (0, import_i18n24.t)("\u5148\u5199\u6807\u9898\u6216\u6B63\u6587\uFF0CAI \u624D\u77E5\u9053\u8FD9\u6761\u8BB2\u4EC0\u4E48"));
     const raw = await core.llmText("publish", firstCommentPrompt(platformLabel(platform), e.title, e.caption), 6e4);
     const text = tidyFirstComment(raw, source, platform);
-    if (!text) throw new CreatorHubError("LLM_FORMAT", (0, import_i18n22.t)("\u6A21\u578B\u6CA1\u7ED9\u51FA\u53EF\u7528\u7684\u9996\u8BC4\uFF0C\u8BF7\u518D\u8BD5\u4E00\u6B21\u6216\u81EA\u5DF1\u5199"));
+    if (!text) throw new CreatorHubError("LLM_FORMAT", (0, import_i18n24.t)("\u6A21\u578B\u6CA1\u7ED9\u51FA\u53EF\u7528\u7684\u9996\u8BC4\uFF0C\u8BF7\u518D\u8BD5\u4E00\u6B21\u6216\u81EA\u5DF1\u5199"));
     return { text };
   });
   h("pub.yt.begin", () => {
@@ -12795,7 +13817,7 @@ ${e.caption}`;
     const page = cleanPage(p.page);
     const risk = detectRisk(page);
     if (risk) throw new CreatorHubError("RISK", core.trip("youtube", risk));
-    if (detectLogin(page).status === "logged_out") throw new CreatorHubError("NOT_LOGGED_IN", (0, import_i18n22.t)("YouTube \u8FD8\u6CA1\u767B\u5F55\uFF1A\u8BF7\u5728\u6253\u5F00\u7684 Chrome \u91CC\u767B\u5F55\u4F60\u7684\u8D26\u53F7\u540E\u518D\u8BFB"));
+    if (detectLogin(page).status === "logged_out") throw new CreatorHubError("NOT_LOGGED_IN", (0, import_i18n24.t)("YouTube \u8FD8\u6CA1\u767B\u5F55\uFF1A\u8BF7\u5728\u6253\u5F00\u7684 Chrome \u91CC\u767B\u5F55\u4F60\u7684\u8D26\u53F7\u540E\u518D\u8BFB"));
     let channels = parseChannelSwitcher(page);
     if (!channels.length && page.text.trim().length > 20) {
       try {
@@ -12805,7 +13827,7 @@ ${e.caption}`;
       }
     }
     core.readOk("youtube");
-    if (!channels.length) throw new CreatorHubError("EMPTY", (0, import_i18n22.t)("\u9875\u9762\u4E0A\u6CA1\u8BA4\u51FA\u9891\u9053\uFF1A\u8BF7\u786E\u8BA4\u6253\u5F00\u7684\u662F\u300C\u5207\u6362\u9891\u9053\u300D\u9875\u5E76\u5DF2\u767B\u5F55"));
+    if (!channels.length) throw new CreatorHubError("EMPTY", (0, import_i18n24.t)("\u9875\u9762\u4E0A\u6CA1\u8BA4\u51FA\u9891\u9053\uFF1A\u8BF7\u786E\u8BA4\u6253\u5F00\u7684\u662F\u300C\u5207\u6362\u9891\u9053\u300D\u9875\u5E76\u5DF2\u767B\u5F55"));
     const yt = store.setYtChannels(channels);
     core.audit("pub.yt.channels", String(channels.length), "youtube");
     return yt;
@@ -12816,11 +13838,11 @@ ${e.caption}`;
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/collect/index.ts
 var import_node_fs23 = require("node:fs");
 var import_node_path24 = require("node:path");
-var import_i18n27 = require("npm:@totalclaw/i18n");
+var import_i18n29 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/collect/danmaku.ts
 var import_node_fs21 = require("node:fs");
-var import_i18n23 = require("npm:@totalclaw/i18n");
+var import_i18n25 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/collect/delta.ts
 var ANCHOR = 6;
@@ -13554,13 +14576,13 @@ var DanmakuService = class {
   }
   target(id) {
     const t = this.load().targets.find((x) => x.id === String(id));
-    if (!t) throw new CreatorHubError("NOT_FOUND", (0, import_i18n23.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u5F39\u5E55\u76D1\u63A7"));
+    if (!t) throw new CreatorHubError("NOT_FOUND", (0, import_i18n25.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u5F39\u5E55\u76D1\u63A7"));
     return t;
   }
   patch(id, fn) {
     const f = this.load();
     const t = f.targets.find((x) => x.id === id);
-    if (!t) throw new CreatorHubError("NOT_FOUND", (0, import_i18n23.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u5F39\u5E55\u76D1\u63A7"));
+    if (!t) throw new CreatorHubError("NOT_FOUND", (0, import_i18n25.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u5F39\u5E55\u76D1\u63A7"));
     fn(t);
     this.store(f);
     return t;
@@ -13598,34 +14620,34 @@ var DanmakuService = class {
   }
   /** 打开哪一页让你自己点进「弹幕管理」：创作中心的互动 / 评论管理（弹幕管理就在旁边的菜单里） */
   entry(platform) {
-    if (!isDanmakuPlatform(platform)) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n23.t)("\u5F39\u5E55\u53EA\u652F\u6301\u6296\u97F3\u3001B \u7AD9"));
+    if (!isDanmakuPlatform(platform)) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n25.t)("\u5F39\u5E55\u53EA\u652F\u6301\u6296\u97F3\u3001B \u7AD9"));
     const def = this.core.def(platform);
     return { url: def.urls.comments, browser: def.browser, contextId: danmakuContext(def.id) };
   }
   /** 读「当前停着的页面」之前领许可（风控闸门）；返回要读的标签 */
   peek(platform) {
-    if (!isDanmakuPlatform(platform)) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n23.t)("\u5F39\u5E55\u53EA\u652F\u6301\u6296\u97F3\u3001B \u7AD9"));
+    if (!isDanmakuPlatform(platform)) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n25.t)("\u5F39\u5E55\u53EA\u652F\u6301\u6296\u97F3\u3001B \u7AD9"));
     const def = this.core.def(platform);
     this.core.gate(def.id, "manual");
     return { browser: def.browser, contextId: danmakuContext(def.id) };
   }
   /** 「用当前页」：页面要在你本人的创作中心里、看起来是弹幕管理页 */
   checkPage(platform, page) {
-    if (!isDanmakuPlatform(platform)) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n23.t)("\u5F39\u5E55\u53EA\u652F\u6301\u6296\u97F3\u3001B \u7AD9"));
+    if (!isDanmakuPlatform(platform)) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n25.t)("\u5F39\u5E55\u53EA\u652F\u6301\u6296\u97F3\u3001B \u7AD9"));
     const def = this.core.def(platform);
     const risk = detectRisk(page);
     if (risk) return { ok: false, url: page.url, reason: this.core.trip(def.id, risk) };
-    if (!inCreatorConsole(def, page.url)) return { ok: false, url: page.url, reason: (0, import_i18n23.t)("\u8FD9\u4E0D\u662F\u4F60\u672C\u4EBA {p0} \u521B\u4F5C\u4E2D\u5FC3\u91CC\u7684\u9875\u9762", { p0: platformLabel(def.id) }) };
-    if (!DANMAKU_PAGE.test(normalizeText(page.text))) return { ok: false, url: page.url, reason: (0, import_i18n23.t)("\u5F53\u524D\u9875\u9762\u4E0D\u50CF\u5F39\u5E55\u7BA1\u7406\u9875\uFF1A\u8BF7\u5728\u521B\u4F5C\u4E2D\u5FC3\u5DE6\u4FA7\u83DC\u5355\u70B9\u8FDB\u300C\u5F39\u5E55\u7BA1\u7406\u300D\uFF0C\u9009\u5230\u4F60\u7684\u89C6\u9891\u540E\u518D\u8BD5") };
+    if (!inCreatorConsole(def, page.url)) return { ok: false, url: page.url, reason: (0, import_i18n25.t)("\u8FD9\u4E0D\u662F\u4F60\u672C\u4EBA {p0} \u521B\u4F5C\u4E2D\u5FC3\u91CC\u7684\u9875\u9762", { p0: platformLabel(def.id) }) };
+    if (!DANMAKU_PAGE.test(normalizeText(page.text))) return { ok: false, url: page.url, reason: (0, import_i18n25.t)("\u5F53\u524D\u9875\u9762\u4E0D\u50CF\u5F39\u5E55\u7BA1\u7406\u9875\uFF1A\u8BF7\u5728\u521B\u4F5C\u4E2D\u5FC3\u5DE6\u4FA7\u83DC\u5355\u70B9\u8FDB\u300C\u5F39\u5E55\u7BA1\u7406\u300D\uFF0C\u9009\u5230\u4F60\u7684\u89C6\u9891\u540E\u518D\u8BD5") };
     this.core.readOk(def.id);
     return { ok: true, url: page.url };
   }
   save(input) {
-    if (!isDanmakuPlatform(input.platform)) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n23.t)("\u5F39\u5E55\u53EA\u652F\u6301\u6296\u97F3\u3001B \u7AD9"));
+    if (!isDanmakuPlatform(input.platform)) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n25.t)("\u5F39\u5E55\u53EA\u652F\u6301\u6296\u97F3\u3001B \u7AD9"));
     const def = this.core.def(input.platform);
     const pageUrl2 = tidyText(String(input.pageUrl || "")).slice(0, 1e3);
     if (!inCreatorConsole(def, pageUrl2)) {
-      throw new CreatorHubError("BAD_URL", (0, import_i18n23.t)("\u5F39\u5E55\u9875\u5730\u5740\u8981\u662F\u4F60\u672C\u4EBA {p0} \u521B\u4F5C\u4E2D\u5FC3\u91CC\u7684\u9875\u9762\uFF08\u4E0D\u8BFB\u516C\u5F00\u89C6\u9891\u7684\u5F39\u5E55\uFF09", { p0: platformLabel(def.id) }));
+      throw new CreatorHubError("BAD_URL", (0, import_i18n25.t)("\u5F39\u5E55\u9875\u5730\u5740\u8981\u662F\u4F60\u672C\u4EBA {p0} \u521B\u4F5C\u4E2D\u5FC3\u91CC\u7684\u9875\u9762\uFF08\u4E0D\u8BFB\u516C\u5F00\u89C6\u9891\u7684\u5F39\u5E55\uFF09", { p0: platformLabel(def.id) }));
     }
     let intervalHours = INTERVALS.includes(Number(input.intervalHours)) ? Number(input.intervalHours) : 0;
     const min = SCENARIOS[scenarioOf(this.core.settings().scenario)].minIntervalHours;
@@ -13633,8 +14655,8 @@ var DanmakuService = class {
     const f = this.load();
     const id = input.id ? String(input.id) : "";
     const existing = id ? f.targets.find((x) => x.id === id) : void 0;
-    if (id && !existing) throw new CreatorHubError("NOT_FOUND", (0, import_i18n23.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u5F39\u5E55\u76D1\u63A7"));
-    if (!existing && f.targets.length >= MAX_TARGETS) throw new CreatorHubError("TOO_MANY", (0, import_i18n23.t)("\u6700\u591A {n} \u4E2A\u5F39\u5E55\u76D1\u63A7\uFF0C\u5148\u5220\u6389\u4E0D\u7528\u7684", { n: MAX_TARGETS }));
+    if (id && !existing) throw new CreatorHubError("NOT_FOUND", (0, import_i18n25.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u5F39\u5E55\u76D1\u63A7"));
+    if (!existing && f.targets.length >= MAX_TARGETS) throw new CreatorHubError("TOO_MANY", (0, import_i18n25.t)("\u6700\u591A {n} \u4E2A\u5F39\u5E55\u76D1\u63A7\uFF0C\u5148\u5220\u6389\u4E0D\u7528\u7684", { n: MAX_TARGETS }));
     const now = this.core.now();
     const videoTitle = tidyText(String(input.videoTitle || "")).slice(0, 200);
     const note = tidyText(String(input.note || "")).slice(0, 60);
@@ -13659,7 +14681,7 @@ var DanmakuService = class {
   }
   remove(ids3, withRecords) {
     const want = new Set((Array.isArray(ids3) ? ids3 : [ids3]).map(String));
-    for (const id of want) if (this.runs.has(id)) throw new CreatorHubError("BUSY", (0, import_i18n23.t)("\u8FD9\u4E2A\u5F39\u5E55\u76D1\u63A7\u6B63\u5728\u8BFB\u53D6\uFF0C\u7B49\u5B83\u7ED3\u675F\u518D\u5220"));
+    for (const id of want) if (this.runs.has(id)) throw new CreatorHubError("BUSY", (0, import_i18n25.t)("\u8FD9\u4E2A\u5F39\u5E55\u76D1\u63A7\u6B63\u5728\u8BFB\u53D6\uFF0C\u7B49\u5B83\u7ED3\u675F\u518D\u5220"));
     const f = this.load();
     const before = f.targets.length;
     f.targets = f.targets.filter((t) => !want.has(t.id));
@@ -13710,19 +14732,19 @@ var DanmakuService = class {
   /** 读之前领许可：风控闸门 + 频率；返回要打开的页面 */
   begin(id, trigger) {
     const t = this.target(id);
-    if (this.runs.has(t.id)) throw new CreatorHubError("BUSY", (0, import_i18n23.t)("\u8FD9\u4E2A\u5F39\u5E55\u76D1\u63A7\u6B63\u5728\u8BFB\u53D6"));
-    if (t.pausedReason) throw new CreatorHubError("PAUSED", (0, import_i18n23.t)("\u8FD9\u4E2A\u5F39\u5E55\u76D1\u63A7\u5DF2\u6682\u505C\uFF1A{p0}\u3002\u5904\u7406\u597D\u540E\u70B9\u300C\u6062\u590D\u300D", { p0: t.pausedReason }));
+    if (this.runs.has(t.id)) throw new CreatorHubError("BUSY", (0, import_i18n25.t)("\u8FD9\u4E2A\u5F39\u5E55\u76D1\u63A7\u6B63\u5728\u8BFB\u53D6"));
+    if (t.pausedReason) throw new CreatorHubError("PAUSED", (0, import_i18n25.t)("\u8FD9\u4E2A\u5F39\u5E55\u76D1\u63A7\u5DF2\u6682\u505C\uFF1A{p0}\u3002\u5904\u7406\u597D\u540E\u70B9\u300C\u6062\u590D\u300D", { p0: t.pausedReason }));
     const def = this.core.def(t.platform);
     const now = this.core.now();
     const auto = trigger === "schedule";
     this.core.gate(def.id, auto ? "auto" : "manual");
     if (auto) {
       if (!t.enabled || !(t.intervalHours > 0) || t.lastRunAt && now - t.lastRunAt < t.intervalHours * 36e5) {
-        throw new CreatorHubError("NOT_DUE", (0, import_i18n23.t)("\u8FD8\u6CA1\u5230\u8FD9\u4E2A\u5F39\u5E55\u76D1\u63A7\u7684\u68C0\u67E5\u65F6\u95F4"));
+        throw new CreatorHubError("NOT_DUE", (0, import_i18n25.t)("\u8FD8\u6CA1\u5230\u8FD9\u4E2A\u5F39\u5E55\u76D1\u63A7\u7684\u68C0\u67E5\u65F6\u95F4"));
       }
     } else if (t.lastRunAt && now - t.lastRunAt < DANMAKU_MANUAL_GAP_MIN * 6e4) {
       const wait = Math.ceil((t.lastRunAt + DANMAKU_MANUAL_GAP_MIN * 6e4 - now) / 6e4);
-      throw new CreatorHubError("TOO_SOON", (0, import_i18n23.t)("\u540C\u4E00\u4E2A\u5F39\u5E55\u76D1\u63A7 {p0} \u5206\u949F\u5185\u53EA\u8BFB\u4E00\u6B21\uFF0C\u8FD8\u8981\u7B49 {p1} \u5206\u949F", { p0: DANMAKU_MANUAL_GAP_MIN, p1: wait }));
+      throw new CreatorHubError("TOO_SOON", (0, import_i18n25.t)("\u540C\u4E00\u4E2A\u5F39\u5E55\u76D1\u63A7 {p0} \u5206\u949F\u5185\u53EA\u8BFB\u4E00\u6B21\uFF0C\u8FD8\u8981\u7B49 {p1} \u5206\u949F", { p0: DANMAKU_MANUAL_GAP_MIN, p1: wait }));
     }
     const first = t.runs === 0 && !t.total;
     this.patch(t.id, (x) => {
@@ -13734,7 +14756,7 @@ var DanmakuService = class {
   async ingest(id, screen, page) {
     const t = this.target(id);
     const run2 = this.runs.get(t.id);
-    if (!run2) throw new CreatorHubError("BAD_STATE", (0, import_i18n23.t)("\u8FD9\u4E00\u8F6E\u5DF2\u7ECF\u7ED3\u675F"));
+    if (!run2) throw new CreatorHubError("BAD_STATE", (0, import_i18n25.t)("\u8FD9\u4E00\u8F6E\u5DF2\u7ECF\u7ED3\u675F"));
     const def = this.core.def(t.platform);
     const risk = detectRisk(page);
     if (risk) {
@@ -13744,7 +14766,7 @@ var DanmakuService = class {
     }
     if (!inCreatorConsole(def, page.url)) {
       run2.stop = "error";
-      run2.message = (0, import_i18n23.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u5728\u4F60\u672C\u4EBA\u7684\u521B\u4F5C\u4E2D\u5FC3\u91CC\uFF08\u53EF\u80FD\u767B\u5F55\u5931\u6548\u4E86\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6");
+      run2.message = (0, import_i18n25.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u5728\u4F60\u672C\u4EBA\u7684\u521B\u4F5C\u4E2D\u5FC3\u91CC\uFF08\u53EF\u80FD\u767B\u5F55\u5931\u6548\u4E86\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6");
       return { recorded: run2.recorded, fresh: run2.fresh, stop: "error", message: run2.message };
     }
     const s2 = Math.max(1, Math.floor(Number(screen)) || 1);
@@ -13840,14 +14862,14 @@ var DanmakuService = class {
       x.runs += 1;
       x.total = total;
       x.lastSummary = { at: now, read: run2.read, recorded: run2.recorded, fresh: run2.fresh, filtered: run2.filtered };
-      if (err && run2.stop !== "risk") x.pausedReason = (0, import_i18n23.t)("\u8BFB\u53D6\u51FA\u9519\uFF1A{p0}", { p0: err });
-      else if (run2.stop === "error" && run2.message) x.pausedReason = (0, import_i18n23.t)("\u8BFB\u53D6\u51FA\u9519\uFF1A{p0}", { p0: run2.message.slice(0, 160) });
+      if (err && run2.stop !== "risk") x.pausedReason = (0, import_i18n25.t)("\u8BFB\u53D6\u51FA\u9519\uFF1A{p0}", { p0: err });
+      else if (run2.stop === "error" && run2.message) x.pausedReason = (0, import_i18n25.t)("\u8BFB\u53D6\u51FA\u9519\uFF1A{p0}", { p0: run2.message.slice(0, 160) });
     });
     if (run2.fresh > 0 && !updated.muted) {
       const latest = this.records(tid).filter((r) => r.isNew).sort((a, b2) => b2.at - a.at).slice(0, 3);
       this.core.notify(
         "comment_new",
-        (0, import_i18n23.t)("{p0} \u4F5C\u54C1\u300C{p1}\u300D\u6709 {n} \u6761\u65B0\u5F39\u5E55", { p0: platformLabel(t.platform), p1: (t.videoTitle || t.note || "").slice(0, 30), n: run2.fresh }),
+        (0, import_i18n25.t)("{p0} \u4F5C\u54C1\u300C{p1}\u300D\u6709 {n} \u6761\u65B0\u5F39\u5E55", { p0: platformLabel(t.platform), p1: (t.videoTitle || t.note || "").slice(0, 30), n: run2.fresh }),
         latest.map((x) => `\xB7 ${x.text.slice(0, 40)}`).join("\n"),
         `danmaku:${tid}:${now}`
       );
@@ -13869,7 +14891,7 @@ function danmakuContext(platform) {
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/collect/excel.ts
 var XLSX4 = __toESM(require("npm:xlsx"));
-var import_i18n24 = require("npm:@totalclaw/i18n");
+var import_i18n26 = require("npm:@totalclaw/i18n");
 function ts4(n) {
   if (!n) return "";
   const d = new Date(n);
@@ -13877,24 +14899,24 @@ function ts4(n) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 function kindLabel(k) {
-  return k === "video" ? (0, import_i18n24.t)("\u89C6\u9891") : k === "images" ? (0, import_i18n24.t)("\u56FE\u96C6") : (0, import_i18n24.t)("\u672A\u786E\u8BA4");
+  return k === "video" ? (0, import_i18n26.t)("\u89C6\u9891") : k === "images" ? (0, import_i18n26.t)("\u56FE\u96C6") : (0, import_i18n26.t)("\u672A\u786E\u8BA4");
 }
-var num3 = (v) => typeof v === "number" ? v : "";
+var num4 = (v) => typeof v === "number" ? v : "";
 function collectRows(items) {
   const rows = [[
-    (0, import_i18n24.t)("\u5E73\u53F0"),
-    (0, import_i18n24.t)("\u5173\u952E\u8BCD"),
-    (0, import_i18n24.t)("\u6807\u9898"),
-    (0, import_i18n24.t)("\u4F5C\u8005"),
-    (0, import_i18n24.t)("\u4F5C\u8005 ID"),
-    (0, import_i18n24.t)("\u70B9\u8D5E"),
-    (0, import_i18n24.t)("\u8BC4\u8BBA"),
-    (0, import_i18n24.t)("\u64AD\u653E"),
-    (0, import_i18n24.t)("\u53D1\u5E03\u65F6\u95F4"),
-    (0, import_i18n24.t)("\u7C7B\u578B"),
-    (0, import_i18n24.t)("\u94FE\u63A5"),
-    (0, import_i18n24.t)("\u672A\u6838\u5B9E"),
-    (0, import_i18n24.t)("\u91C7\u96C6\u65F6\u95F4")
+    (0, import_i18n26.t)("\u5E73\u53F0"),
+    (0, import_i18n26.t)("\u5173\u952E\u8BCD"),
+    (0, import_i18n26.t)("\u6807\u9898"),
+    (0, import_i18n26.t)("\u4F5C\u8005"),
+    (0, import_i18n26.t)("\u4F5C\u8005 ID"),
+    (0, import_i18n26.t)("\u70B9\u8D5E"),
+    (0, import_i18n26.t)("\u8BC4\u8BBA"),
+    (0, import_i18n26.t)("\u64AD\u653E"),
+    (0, import_i18n26.t)("\u53D1\u5E03\u65F6\u95F4"),
+    (0, import_i18n26.t)("\u7C7B\u578B"),
+    (0, import_i18n26.t)("\u94FE\u63A5"),
+    (0, import_i18n26.t)("\u672A\u6838\u5B9E"),
+    (0, import_i18n26.t)("\u91C7\u96C6\u65F6\u95F4")
   ]];
   for (const it of items) {
     rows.push([
@@ -13903,9 +14925,9 @@ function collectRows(items) {
       it.title,
       it.author || "",
       it.authorId || "",
-      num3(it.likes),
-      num3(it.comments),
-      num3(it.plays),
+      num4(it.likes),
+      num4(it.comments),
+      num4(it.plays),
       it.publishedAt || "",
       kindLabel(it.kind),
       it.url || "",
@@ -13917,19 +14939,19 @@ function collectRows(items) {
 }
 function monitorRows(items) {
   const rows = [[
-    (0, import_i18n24.t)("\u5E73\u53F0"),
-    (0, import_i18n24.t)("\u76D1\u63A7\u5BF9\u8C61"),
-    (0, import_i18n24.t)("\u6807\u9898"),
-    (0, import_i18n24.t)("\u4F5C\u8005"),
-    (0, import_i18n24.t)("\u4F5C\u8005 ID"),
-    (0, import_i18n24.t)("\u70B9\u8D5E"),
-    (0, import_i18n24.t)("\u8BC4\u8BBA"),
-    (0, import_i18n24.t)("\u64AD\u653E"),
-    (0, import_i18n24.t)("\u53D1\u5E03\u65F6\u95F4"),
-    (0, import_i18n24.t)("\u7C7B\u578B"),
-    (0, import_i18n24.t)("\u65B0 / \u5386\u53F2"),
-    (0, import_i18n24.t)("\u94FE\u63A5"),
-    (0, import_i18n24.t)("\u53D1\u73B0\u65F6\u95F4")
+    (0, import_i18n26.t)("\u5E73\u53F0"),
+    (0, import_i18n26.t)("\u76D1\u63A7\u5BF9\u8C61"),
+    (0, import_i18n26.t)("\u6807\u9898"),
+    (0, import_i18n26.t)("\u4F5C\u8005"),
+    (0, import_i18n26.t)("\u4F5C\u8005 ID"),
+    (0, import_i18n26.t)("\u70B9\u8D5E"),
+    (0, import_i18n26.t)("\u8BC4\u8BBA"),
+    (0, import_i18n26.t)("\u64AD\u653E"),
+    (0, import_i18n26.t)("\u53D1\u5E03\u65F6\u95F4"),
+    (0, import_i18n26.t)("\u7C7B\u578B"),
+    (0, import_i18n26.t)("\u65B0 / \u5386\u53F2"),
+    (0, import_i18n26.t)("\u94FE\u63A5"),
+    (0, import_i18n26.t)("\u53D1\u73B0\u65F6\u95F4")
   ]];
   for (const r of items) {
     rows.push([
@@ -13938,12 +14960,12 @@ function monitorRows(items) {
       r.title,
       r.author || "",
       r.authorId || "",
-      num3(r.likes),
-      num3(r.comments),
-      num3(r.plays),
+      num4(r.likes),
+      num4(r.comments),
+      num4(r.plays),
       r.publishedAt || "",
       kindLabel(r.media),
-      r.isNew ? (0, import_i18n24.t)("\u65B0") : (0, import_i18n24.t)("\u5386\u53F2"),
+      r.isNew ? (0, import_i18n26.t)("\u65B0") : (0, import_i18n26.t)("\u5386\u53F2"),
       r.url || "",
       ts4(r.at)
     ]);
@@ -13951,9 +14973,9 @@ function monitorRows(items) {
   return rows;
 }
 function danmakuRows(items) {
-  const rows = [[(0, import_i18n24.t)("\u5E73\u53F0"), (0, import_i18n24.t)("\u89C6\u9891"), (0, import_i18n24.t)("\u89C6\u9891\u5185\u65F6\u95F4"), (0, import_i18n24.t)("\u5F39\u5E55"), (0, import_i18n24.t)("\u70B9\u8D5E"), (0, import_i18n24.t)("\u53D1\u9001\u65F6\u95F4"), (0, import_i18n24.t)("\u65B0\u5F39\u5E55"), (0, import_i18n24.t)("\u8BB0\u5F55\u65F6\u95F4")]];
+  const rows = [[(0, import_i18n26.t)("\u5E73\u53F0"), (0, import_i18n26.t)("\u89C6\u9891"), (0, import_i18n26.t)("\u89C6\u9891\u5185\u65F6\u95F4"), (0, import_i18n26.t)("\u5F39\u5E55"), (0, import_i18n26.t)("\u70B9\u8D5E"), (0, import_i18n26.t)("\u53D1\u9001\u65F6\u95F4"), (0, import_i18n26.t)("\u65B0\u5F39\u5E55"), (0, import_i18n26.t)("\u8BB0\u5F55\u65F6\u95F4")]];
   for (const d of items) {
-    rows.push([platformLabel(d.platform), d.videoTitle || "", fmtVideoTime(d.videoSec), d.text, num3(d.likes), d.sentAt || "", d.isNew ? (0, import_i18n24.t)("\u662F") : "", ts4(d.at)]);
+    rows.push([platformLabel(d.platform), d.videoTitle || "", fmtVideoTime(d.videoSec), d.text, num4(d.likes), d.sentAt || "", d.isNew ? (0, import_i18n26.t)("\u662F") : "", ts4(d.at)]);
   }
   return rows;
 }
@@ -13969,7 +14991,7 @@ function writeSheet(file, sheetName2, rows) {
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/collect/jobs.ts
 var import_node_fs22 = require("node:fs");
-var import_i18n25 = require("npm:@totalclaw/i18n");
+var import_i18n27 = require("npm:@totalclaw/i18n");
 var F_JOBS = `${DATA_DIR}/collect.json`;
 var itemsFile = (id) => `${DATA_DIR}/collect/${id.replace(/[^a-z0-9_-]/gi, "")}.json`;
 var MAX_JOBS = 50;
@@ -14032,7 +15054,7 @@ var CollectService = class {
   patch(id, fn) {
     const f = this.load();
     const j = f.jobs.find((x) => x.id === id);
-    if (!j) throw new CreatorHubError("NOT_FOUND", (0, import_i18n25.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u91C7\u96C6\u4EFB\u52A1"));
+    if (!j) throw new CreatorHubError("NOT_FOUND", (0, import_i18n27.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u91C7\u96C6\u4EFB\u52A1"));
     fn(j);
     j.updatedAt = this.core.now();
     this.save(f);
@@ -14040,7 +15062,7 @@ var CollectService = class {
   }
   job(id) {
     const j = this.load().jobs.find((x) => x.id === String(id));
-    if (!j) throw new CreatorHubError("NOT_FOUND", (0, import_i18n25.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u91C7\u96C6\u4EFB\u52A1"));
+    if (!j) throw new CreatorHubError("NOT_FOUND", (0, import_i18n27.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u91C7\u96C6\u4EFB\u52A1"));
     return j;
   }
   list() {
@@ -14065,7 +15087,7 @@ var CollectService = class {
       if (j.state !== "running") continue;
       j.state = "stopped";
       j.stopReason = "interrupted";
-      j.message = (0, import_i18n25.t)("\u5E94\u7528\u4E0A\u6B21\u9000\u51FA\u65F6\u4EFB\u52A1\u8FD8\u6CA1\u8DD1\u5B8C\uFF0C\u8FDB\u5EA6\u5DF2\u4FDD\u5B58\uFF0C\u53EF\u4EE5\u63A5\u7740\u91C7");
+      j.message = (0, import_i18n27.t)("\u5E94\u7528\u4E0A\u6B21\u9000\u51FA\u65F6\u4EFB\u52A1\u8FD8\u6CA1\u8DD1\u5B8C\uFF0C\u8FDB\u5EA6\u5DF2\u4FDD\u5B58\uFF0C\u53EF\u4EE5\u63A5\u7740\u91C7");
       for (const u of j.units) if (u.state === "running") u.state = "todo";
       changed = true;
     }
@@ -14084,13 +15106,13 @@ var CollectService = class {
       else unsupported.push(platformLabel(p));
     }
     if (!platforms.length) {
-      throw new CreatorHubError("EMPTY", unsupported.length ? (0, import_i18n25.t)("{p0} \u6CA1\u6709\u7F51\u9875\u7248\u516C\u5F00\u641C\u7D22\uFF0C\u4E0D\u80FD\u91C7\u96C6\uFF1B\u8BF7\u9009\u522B\u7684\u5E73\u53F0", { p0: unsupported.join("\u3001") }) : (0, import_i18n25.t)("\u8BF7\u81F3\u5C11\u9009\u4E00\u4E2A\u5E73\u53F0"));
+      throw new CreatorHubError("EMPTY", unsupported.length ? (0, import_i18n27.t)("{p0} \u6CA1\u6709\u7F51\u9875\u7248\u516C\u5F00\u641C\u7D22\uFF0C\u4E0D\u80FD\u91C7\u96C6\uFF1B\u8BF7\u9009\u522B\u7684\u5E73\u53F0", { p0: unsupported.join("\u3001") }) : (0, import_i18n27.t)("\u8BF7\u81F3\u5C11\u9009\u4E00\u4E2A\u5E73\u53F0"));
     }
     const keywords = parseKeywords(input.keywords);
-    if (!keywords.length) throw new CreatorHubError("EMPTY", (0, import_i18n25.t)("\u8BF7\u81F3\u5C11\u586B\u5199\u4E00\u4E2A\u5173\u952E\u8BCD"));
-    if (keywords.length > MAX_KEYWORDS) throw new CreatorHubError("TOO_MANY", (0, import_i18n25.t)("\u4E00\u4E2A\u4EFB\u52A1\u6700\u591A {n} \u4E2A\u5173\u952E\u8BCD", { n: MAX_KEYWORDS }));
+    if (!keywords.length) throw new CreatorHubError("EMPTY", (0, import_i18n27.t)("\u8BF7\u81F3\u5C11\u586B\u5199\u4E00\u4E2A\u5173\u952E\u8BCD"));
+    if (keywords.length > MAX_KEYWORDS) throw new CreatorHubError("TOO_MANY", (0, import_i18n27.t)("\u4E00\u4E2A\u4EFB\u52A1\u6700\u591A {n} \u4E2A\u5173\u952E\u8BCD", { n: MAX_KEYWORDS }));
     const long = keywords.find((k) => [...k].length > MAX_KEYWORD_LEN);
-    if (long) throw new CreatorHubError("TOO_LONG", (0, import_i18n25.t)("\u5173\u952E\u8BCD\u4E0D\u80FD\u8D85\u8FC7 {n} \u4E2A\u5B57\uFF1A{p0}", { n: MAX_KEYWORD_LEN, p0: long.slice(0, 20) }));
+    if (long) throw new CreatorHubError("TOO_LONG", (0, import_i18n27.t)("\u5173\u952E\u8BCD\u4E0D\u80FD\u8D85\u8FC7 {n} \u4E2A\u5B57\uFF1A{p0}", { n: MAX_KEYWORD_LEN, p0: long.slice(0, 20) }));
     const sort = pick2(input.sort, SORTS, "default");
     const period = pick2(input.period, PERIODS, "any");
     const kind = pick2(input.kind, KINDS2, "any");
@@ -14102,9 +15124,9 @@ var CollectService = class {
     const f = this.load();
     const id = input.id ? String(input.id) : "";
     const existing = id ? f.jobs.find((x) => x.id === id) : void 0;
-    if (id && !existing) throw new CreatorHubError("NOT_FOUND", (0, import_i18n25.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u91C7\u96C6\u4EFB\u52A1"));
-    if (existing?.state === "running") throw new CreatorHubError("BUSY", (0, import_i18n25.t)("\u4EFB\u52A1\u6B63\u5728\u91C7\u96C6\uFF0C\u5148\u505C\u6B62\u518D\u4FEE\u6539"));
-    if (!existing && f.jobs.length >= MAX_JOBS) throw new CreatorHubError("TOO_MANY", (0, import_i18n25.t)("\u6700\u591A\u4FDD\u7559 {n} \u4E2A\u91C7\u96C6\u4EFB\u52A1\uFF0C\u5148\u5220\u6389\u4E0D\u7528\u7684", { n: MAX_JOBS }));
+    if (id && !existing) throw new CreatorHubError("NOT_FOUND", (0, import_i18n27.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u91C7\u96C6\u4EFB\u52A1"));
+    if (existing?.state === "running") throw new CreatorHubError("BUSY", (0, import_i18n27.t)("\u4EFB\u52A1\u6B63\u5728\u91C7\u96C6\uFF0C\u5148\u505C\u6B62\u518D\u4FEE\u6539"));
+    if (!existing && f.jobs.length >= MAX_JOBS) throw new CreatorHubError("TOO_MANY", (0, import_i18n27.t)("\u6700\u591A\u4FDD\u7559 {n} \u4E2A\u91C7\u96C6\u4EFB\u52A1\uFF0C\u5148\u5220\u6389\u4E0D\u7528\u7684", { n: MAX_JOBS }));
     const filtersChanged = !!existing && (existing.sort !== sort || existing.period !== period || existing.kind !== kind || existing.minLikes !== minLikes || existing.screens !== screens || existing.perKeyword !== perKeyword || existing.ytDuration !== ytDuration);
     const jobId = existing?.id || stableId("collect", keywords.join("|"), platforms.join("|"), String(now));
     const items = existing ? this.items(jobId) : [];
@@ -14157,7 +15179,7 @@ var CollectService = class {
     const want = new Set((Array.isArray(ids3) ? ids3 : [ids3]).map(String));
     const f = this.load();
     const running = f.jobs.find((j) => want.has(j.id) && j.state === "running" && this.isActive(j.id));
-    if (running) throw new CreatorHubError("BUSY", (0, import_i18n25.t)("\u300C{p0}\u300D\u6B63\u5728\u91C7\u96C6\uFF0C\u5148\u505C\u6B62\u518D\u5220\u9664", { p0: running.name }));
+    if (running) throw new CreatorHubError("BUSY", (0, import_i18n27.t)("\u300C{p0}\u300D\u6B63\u5728\u91C7\u96C6\uFF0C\u5148\u505C\u6B62\u518D\u5220\u9664", { p0: running.name }));
     const keep = f.jobs.filter((j) => !want.has(j.id));
     const n = f.jobs.length - keep.length;
     for (const id of want) {
@@ -14196,7 +15218,7 @@ var CollectService = class {
     const job = this.job(id);
     if (this.active && this.active.id !== job.id && this.core.now() - this.active.beat < STALE_MS) {
       const other = this.load().jobs.find((j2) => j2.id === this.active.id);
-      throw new CreatorHubError("BUSY", (0, import_i18n25.t)("\u53E6\u4E00\u4E2A\u91C7\u96C6\u4EFB\u52A1\u6B63\u5728\u8FD0\u884C\uFF08{p0}\uFF09\uFF0C\u4E00\u6B21\u53EA\u8DD1\u4E00\u4E2A\uFF0C\u7B49\u5B83\u7ED3\u675F\u6216\u5148\u505C\u6B62\u5B83", { p0: other?.name || "" }));
+      throw new CreatorHubError("BUSY", (0, import_i18n27.t)("\u53E6\u4E00\u4E2A\u91C7\u96C6\u4EFB\u52A1\u6B63\u5728\u8FD0\u884C\uFF08{p0}\uFF09\uFF0C\u4E00\u6B21\u53EA\u8DD1\u4E00\u4E2A\uFF0C\u7B49\u5B83\u7ED3\u675F\u6216\u5148\u505C\u6B62\u5B83", { p0: other?.name || "" }));
     }
     const m = mode === "retry" || mode === "restart" ? mode : "resume";
     const now = this.core.now();
@@ -14209,7 +15231,7 @@ var CollectService = class {
       if (m === "restart") x.skipped = {};
       if (!x.units.some((u) => u.state === "todo")) {
         x.state = "done";
-        x.message = x.units.some((u) => u.state === "failed") ? (0, import_i18n25.t)("\u6CA1\u6709\u5F85\u91C7\u7684\u8BCD\u4E86\uFF1B\u6709\u5931\u8D25\u7684\u8BCD\u53EF\u4EE5\u70B9\u300C\u91CD\u8BD5\u5931\u8D25\u7684\u300D") : (0, import_i18n25.t)("\u5168\u90E8\u91C7\u5B8C\u4E86");
+        x.message = x.units.some((u) => u.state === "failed") ? (0, import_i18n27.t)("\u6CA1\u6709\u5F85\u91C7\u7684\u8BCD\u4E86\uFF1B\u6709\u5931\u8D25\u7684\u8BCD\u53EF\u4EE5\u70B9\u300C\u91CD\u8BD5\u5931\u8D25\u7684\u300D") : (0, import_i18n27.t)("\u5168\u90E8\u91C7\u5B8C\u4E86");
         return;
       }
       x.state = "running";
@@ -14232,7 +15254,7 @@ var CollectService = class {
       if (j.state !== "running") return;
       j.state = "stopped";
       j.stopReason = r;
-      j.message = tidyText(String(message || "")).slice(0, 300) || (r === "cancel" ? (0, import_i18n25.t)("\u5DF2\u53D6\u6D88\uFF0C\u5DF2\u91C7\u5230\u7684\u7ED3\u679C\u90FD\u4FDD\u7559\u7740\uFF0C\u53EF\u4EE5\u63A5\u7740\u91C7") : "");
+      j.message = tidyText(String(message || "")).slice(0, 300) || (r === "cancel" ? (0, import_i18n27.t)("\u5DF2\u53D6\u6D88\uFF0C\u5DF2\u91C7\u5230\u7684\u7ED3\u679C\u90FD\u4FDD\u7559\u7740\uFF0C\u53EF\u4EE5\u63A5\u7740\u91C7") : "");
       for (const u of j.units) if (u.state === "running") u.state = "todo";
     });
     for (const k of [...this.mem.keys()]) if (k.startsWith(`${job.id}:`)) this.mem.delete(k);
@@ -14254,15 +15276,15 @@ var CollectService = class {
     return Math.max(0, last + this.pace().screenGapSec * 1e3 - now);
   }
   waitOrStop(id, ms, platform) {
-    if (ms <= MAX_INLINE_WAIT) return { kind: "wait", ms, reason: (0, import_i18n25.t)("{p0} \u9650\u901F\uFF1A{n} \u79D2\u540E\u8BFB\u4E0B\u4E00\u9875", { p0: platformLabel(platform), n: Math.ceil(ms / 1e3) }) };
-    const msg = (0, import_i18n25.t)("{p0} \u8FD9\u4E2A\u5C0F\u65F6\u7684\u641C\u7D22\u9875\u6B21\u6570\u7528\u5B8C\u4E86\uFF0C\u7EA6 {n} \u5206\u949F\u540E\u63A5\u7740\u91C7\uFF08\u5F00\u7740\u5E94\u7528\u4F1A\u81EA\u52A8\u7EE7\u7EED\uFF09", { p0: platformLabel(platform), n: Math.ceil(ms / 6e4) });
+    if (ms <= MAX_INLINE_WAIT) return { kind: "wait", ms, reason: (0, import_i18n27.t)("{p0} \u9650\u901F\uFF1A{n} \u79D2\u540E\u8BFB\u4E0B\u4E00\u9875", { p0: platformLabel(platform), n: Math.ceil(ms / 1e3) }) };
+    const msg = (0, import_i18n27.t)("{p0} \u8FD9\u4E2A\u5C0F\u65F6\u7684\u641C\u7D22\u9875\u6B21\u6570\u7528\u5B8C\u4E86\uFF0C\u7EA6 {n} \u5206\u949F\u540E\u63A5\u7740\u91C7\uFF08\u5F00\u7740\u5E94\u7528\u4F1A\u81EA\u52A8\u7EE7\u7EED\uFF09", { p0: platformLabel(platform), n: Math.ceil(ms / 6e4) });
     this.stop(id, "wait", msg);
     return { kind: "stop", reason: "wait", message: msg };
   }
   /** 下一步读什么（先过风控闸门，再按限速；不放行就告诉渲染层等多久或停下） */
   next(id, trigger) {
     const job = this.job(id);
-    if (job.state !== "running") return { kind: "stop", reason: job.stopReason || "cancel", message: job.message || (0, import_i18n25.t)("\u4EFB\u52A1\u6CA1\u6709\u5728\u8FD0\u884C") };
+    if (job.state !== "running") return { kind: "stop", reason: job.stopReason || "cancel", message: job.message || (0, import_i18n27.t)("\u4EFB\u52A1\u6CA1\u6709\u5728\u8FD0\u884C") };
     this.beat(job.id);
     const now = this.core.now();
     let idx2 = job.units.findIndex((u) => u.state === "running");
@@ -14273,7 +15295,7 @@ var CollectService = class {
           x.state = "done";
           x.finishedAt = now;
           const failed = x.units.filter((u) => u.state === "failed").length;
-          x.message = failed ? (0, import_i18n25.t)("\u91C7\u5B8C\u4E86\uFF1A\u6536\u4E0B {n} \u6761\uFF0C{k} \u4E2A\u8BCD\u5931\u8D25\uFF08\u53EF\u4EE5\u91CD\u8BD5\uFF09", { n: x.items, k: failed }) : (0, import_i18n25.t)("\u91C7\u5B8C\u4E86\uFF1A\u6536\u4E0B {n} \u6761", { n: x.items });
+          x.message = failed ? (0, import_i18n27.t)("\u91C7\u5B8C\u4E86\uFF1A\u6536\u4E0B {n} \u6761\uFF0C{k} \u4E2A\u8BCD\u5931\u8D25\uFF08\u53EF\u4EE5\u91CD\u8BD5\uFF09", { n: x.items, k: failed }) : (0, import_i18n27.t)("\u91C7\u5B8C\u4E86\uFF1A\u6536\u4E0B {n} \u6761", { n: x.items });
         });
         if (this.active?.id === j.id) this.active = null;
         this.core.audit("collect.done", `${j.name} \xB7 ${j.items}`);
@@ -14309,7 +15331,7 @@ var CollectService = class {
     const opening = this.tabUnit !== key || !this.mem.has(key);
     const screen = unit.screensDone + 1;
     const w = opening ? this.openWait(def.id, now) : this.screenWait(def.id, now);
-    if (w > 0) return opening ? this.waitOrStop(job.id, w, def.id) : { kind: "wait", ms: w, reason: (0, import_i18n25.t)("\u8BFB\u4E0B\u4E00\u5C4F\u524D\u7A0D\u7B49 {n} \u79D2", { n: Math.ceil(w / 1e3) }) };
+    if (w > 0) return opening ? this.waitOrStop(job.id, w, def.id) : { kind: "wait", ms: w, reason: (0, import_i18n27.t)("\u8BFB\u4E0B\u4E00\u5C4F\u524D\u7A0D\u7B49 {n} \u79D2", { n: Math.ceil(w / 1e3) }) };
     let url;
     if (opening) {
       url = buildSearchUrl(def, unit.keyword, job, now);
@@ -14345,7 +15367,7 @@ var CollectService = class {
   /** 读页面失败（浏览器打不开、超时）：这个词标失败，任务接着跑别的词 */
   fail(id, unit, error) {
     const idx2 = Math.floor(Number(unit));
-    const msg = tidyText(String(error || "")).slice(0, 200) || (0, import_i18n25.t)("\u672A\u77E5\u9519\u8BEF");
+    const msg = tidyText(String(error || "")).slice(0, 200) || (0, import_i18n27.t)("\u672A\u77E5\u9519\u8BEF");
     const job = this.patch(String(id), (j) => {
       const u = j.units[idx2];
       if (!u || u.state !== "running") return;
@@ -14375,7 +15397,7 @@ var CollectService = class {
     const u = job.units[idx2];
     const s2 = Math.floor(Number(screen));
     if (!u || job.state !== "running" || u.state !== "running" || s2 !== u.screensDone + 1) {
-      throw new CreatorHubError("BAD_STATE", (0, import_i18n25.t)("\u8FD9\u4E00\u6B65\u5DF2\u7ECF\u7ED3\u675F\u6216\u4EFB\u52A1\u5DF2\u505C\u6B62"));
+      throw new CreatorHubError("BAD_STATE", (0, import_i18n27.t)("\u8FD9\u4E00\u6B65\u5DF2\u7ECF\u7ED3\u675F\u6216\u4EFB\u52A1\u5DF2\u505C\u6B62"));
     }
     this.beat(job.id);
     const def = this.core.def(u.platform);
@@ -14387,7 +15409,7 @@ var CollectService = class {
       return { added: 0, found: u.found, unitDone: false, stop: "risk", message: why };
     }
     if (!urlBelongsToPlatform(def, page.url)) {
-      const msg = detectLogin(page).status === "logged_out" ? (0, import_i18n25.t)("{p0} \u7684\u641C\u7D22\u9875\u8981\u6C42\u767B\u5F55\uFF1A\u8BF7\u5148\u5728\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u91CC\u767B\u5F55\u4F60\u672C\u4EBA\u7684\u8D26\u53F7", { p0: platformLabel(def.id) }) : (0, import_i18n25.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F {p0} \u7684\u9875\u9762\uFF08{p1}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: platformLabel(def.id), p1: String(page.url || "").slice(0, 80) });
+      const msg = detectLogin(page).status === "logged_out" ? (0, import_i18n27.t)("{p0} \u7684\u641C\u7D22\u9875\u8981\u6C42\u767B\u5F55\uFF1A\u8BF7\u5148\u5728\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u91CC\u767B\u5F55\u4F60\u672C\u4EBA\u7684\u8D26\u53F7", { p0: platformLabel(def.id) }) : (0, import_i18n27.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F {p0} \u7684\u9875\u9762\uFF08{p1}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: platformLabel(def.id), p1: String(page.url || "").slice(0, 80) });
       this.fail(job.id, idx2, msg);
       return { added: 0, found: u.found, unitDone: true, why: "failed", message: msg };
     }
@@ -14425,7 +15447,7 @@ var CollectService = class {
           this.patch(job.id, (j) => {
             Object.assign(j.units[idx2], { state: "todo", screensDone: 0 });
           });
-          this.stop(job.id, "error", (0, import_i18n25.t)("\u6A21\u578B\u8C03\u7528\u5931\u8D25\uFF0C\u5DF2\u505C\u4E0B\uFF1A{p0}", { p0: msg.slice(0, 160) }));
+          this.stop(job.id, "error", (0, import_i18n27.t)("\u6A21\u578B\u8C03\u7528\u5931\u8D25\uFF0C\u5DF2\u505C\u4E0B\uFF1A{p0}", { p0: msg.slice(0, 160) }));
           return { added: 0, found: u.found, unitDone: false, stop: "error", message: msg };
         }
         failedMsg = msg;
@@ -14546,7 +15568,7 @@ function toLibrary(it) {
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/collect/monx.ts
-var import_i18n26 = require("npm:@totalclaw/i18n");
+var import_i18n28 = require("npm:@totalclaw/i18n");
 var F_MONX = `${DATA_DIR}/monx.json`;
 var F_RECORDS = `${DATA_DIR}/monx-records.json`;
 var F_CORE_MONITORS = `${DATA_DIR}/monitors.json`;
@@ -14592,7 +15614,7 @@ var MonitorPlus = class {
   }
   monitor(id) {
     const m = this.monitors().find((x) => x.id === String(id));
-    if (!m) throw new CreatorHubError("NOT_FOUND", (0, import_i18n26.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u76D1\u63A7"));
+    if (!m) throw new CreatorHubError("NOT_FOUND", (0, import_i18n28.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u76D1\u63A7"));
     return m;
   }
   extra(id) {
@@ -14606,7 +15628,7 @@ var MonitorPlus = class {
   }
   api() {
     if (typeof this.core.saveMonitor !== "function" || typeof this.core.removeMonitor !== "function") {
-      throw new CreatorHubError("UNAVAILABLE", (0, import_i18n26.t)("\u76D1\u63A7\u5E95\u5EA7\u4E0D\u53EF\u7528\uFF0C\u8BF7\u5347\u7EA7\u5DE5\u4F5C\u53F0"));
+      throw new CreatorHubError("UNAVAILABLE", (0, import_i18n28.t)("\u76D1\u63A7\u5E95\u5EA7\u4E0D\u53EF\u7528\uFF0C\u8BF7\u5347\u7EA7\u5DE5\u4F5C\u53F0"));
     }
     return this.core;
   }
@@ -14640,9 +15662,9 @@ var MonitorPlus = class {
     const active2 = input.active === void 0 ? prev?.active ?? true : !!input.active;
     const screens = Math.min(MAX_SCREENS2, Math.max(1, Math.floor(Number(input.screens)) || prev?.screens || 1));
     if (screens > DEEP_SCREENS && requested > 0 && requested < DEEP_MIN_HOURS) {
-      throw new CreatorHubError("TOO_DEEP", (0, import_i18n26.t)("\u6BCF\u8F6E\u8BFB {n} \u5C4F\u4EE5\u4E0A\u7684\u76D1\u63A7\uFF0C\u81EA\u52A8\u68C0\u67E5\u95F4\u9694\u81F3\u5C11 {h} \u5C0F\u65F6\uFF08\u7FFB\u5F97\u6DF1\u5C31\u67E5\u5F97\u7A00\uFF09", { n: DEEP_SCREENS, h: DEEP_MIN_HOURS }));
+      throw new CreatorHubError("TOO_DEEP", (0, import_i18n28.t)("\u6BCF\u8F6E\u8BFB {n} \u5C4F\u4EE5\u4E0A\u7684\u76D1\u63A7\uFF0C\u81EA\u52A8\u68C0\u67E5\u95F4\u9694\u81F3\u5C11 {h} \u5C0F\u65F6\uFF08\u7FFB\u5F97\u6DF1\u5C31\u67E5\u5F97\u7A00\uFF09", { n: DEEP_SCREENS, h: DEEP_MIN_HOURS }));
     }
-    const t = api.saveMonitor({ id: id || void 0, platform: input.platform, kind: input.kind, query: input.query, intervalHours: active2 ? requested : 0 });
+    const t = api.saveMonitor({ id: id || void 0, platform: input.platform, kind: input.kind, query: input.query, intervalHours: active2 ? requested : 0, ...input.accountId !== void 0 ? { accountId: input.accountId } : {} });
     const tags = splitWords(input.tags, 8).map((x) => x.slice(0, 20));
     const extra = {
       ...prev || defaultExtra(t.id),
@@ -14709,7 +15731,7 @@ var MonitorPlus = class {
     const list = new Set((Array.isArray(ids3) ? ids3 : [ids3]).map(String));
     let n = 0;
     for (const id of list) {
-      if (this.runs.has(id)) throw new CreatorHubError("BUSY", (0, import_i18n26.t)("\u8FD9\u6761\u76D1\u63A7\u6B63\u5728\u8BFB\u53D6\uFF0C\u7B49\u5B83\u7ED3\u675F\u518D\u5220"));
+      if (this.runs.has(id)) throw new CreatorHubError("BUSY", (0, import_i18n28.t)("\u8FD9\u6761\u76D1\u63A7\u6B63\u5728\u8BFB\u53D6\uFF0C\u7B49\u5B83\u7ED3\u675F\u518D\u5220"));
       api.removeMonitor(id);
       n += 1;
     }
@@ -14758,28 +15780,28 @@ var MonitorPlus = class {
   /** 往下读下一屏之前：过风控闸门 + 屏间隔 */
   screen(id, trigger) {
     const run2 = this.runs.get(String(id));
-    if (!run2) throw new CreatorHubError("BAD_STATE", (0, import_i18n26.t)("\u8FD9\u8F6E\u76D1\u63A7\u5DF2\u7ECF\u7ED3\u675F"));
+    if (!run2) throw new CreatorHubError("BAD_STATE", (0, import_i18n28.t)("\u8FD9\u8F6E\u76D1\u63A7\u5DF2\u7ECF\u7ED3\u675F"));
     const m = this.monitor(id);
-    this.core.gate(m.platform, trigger === "schedule" ? "auto" : "manual");
+    this.core.gate(m.accountId || m.platform, trigger === "schedule" ? "auto" : "manual");
     const wait = run2.lastScreenAt + SCREEN_GAP_MS - this.core.now();
     return wait > 0 ? { waitMs: wait } : { ok: true };
   }
   async ingest(id, page, screen) {
     const run2 = this.runs.get(String(id));
-    if (!run2) throw new CreatorHubError("BAD_STATE", (0, import_i18n26.t)("\u8FD9\u8F6E\u76D1\u63A7\u5DF2\u7ECF\u7ED3\u675F"));
+    if (!run2) throw new CreatorHubError("BAD_STATE", (0, import_i18n28.t)("\u8FD9\u8F6E\u76D1\u63A7\u5DF2\u7ECF\u7ED3\u675F"));
     const m = this.monitor(id);
     const def = this.core.def(m.platform);
     const ex = this.extra(m.id);
     const risk = detectRisk(page);
     if (risk) {
-      const why = this.core.trip(def.id, risk);
+      const why = this.core.trip(m.accountId || def.id, risk);
       run2.stop = "risk";
       run2.message = why;
       return { recorded: run2.recorded, fresh: run2.fresh, stop: "risk", message: why };
     }
     if (!urlBelongsToPlatform(def, page.url)) {
       run2.stop = "error";
-      run2.message = (0, import_i18n26.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F {p0} \u7684\u9875\u9762\uFF08{p1}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: platformLabel(def.id), p1: String(page.url || "").slice(0, 80) });
+      run2.message = (0, import_i18n28.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F {p0} \u7684\u9875\u9762\uFF08{p1}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: platformLabel(def.id), p1: String(page.url || "").slice(0, 80) });
       return { recorded: run2.recorded, fresh: run2.fresh, stop: "error", message: run2.message };
     }
     const s2 = Math.max(1, Math.floor(Number(screen)) || 1);
@@ -14912,7 +15934,7 @@ var MonitorPlus = class {
         const fresh = this.records().filter((r) => r.monitorId === mid && r.isNew).slice(0, 3);
         this.core.notify(
           "monitor_new",
-          (0, import_i18n26.t)("{p0}\u300C{p1}\u300D\u51FA\u73B0 {n} \u6761\u65B0\u4F5C\u54C1", { p0: platformLabel(m.platform), p1: m.query.slice(0, 30), n: run2.fresh }),
+          (0, import_i18n28.t)("{p0}\u300C{p1}\u300D\u51FA\u73B0 {n} \u6761\u65B0\u4F5C\u54C1", { p0: platformLabel(m.platform), p1: m.query.slice(0, 30), n: run2.fresh }),
           fresh.map((x) => `\xB7 ${x.title.slice(0, 40)}`).join("\n"),
           `monx:${mid}:${summary.at}`
         );
@@ -14938,34 +15960,38 @@ var MonitorPlus = class {
    */
   forward(id) {
     const r = this.records().find((x) => x.id === String(id));
-    if (!r) throw new CreatorHubError("NOT_FOUND", (0, import_i18n26.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u8BB0\u5F55"));
+    if (!r) throw new CreatorHubError("NOT_FOUND", (0, import_i18n28.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u8BB0\u5F55"));
     if (!this.isOwn(r)) {
-      throw new CreatorHubError("NOT_OWN", (0, import_i18n26.t)("\u53EA\u80FD\u5E26\u53BB\u53D1\u5E03\u4F60\u672C\u4EBA\u8D26\u53F7\u7684\u4F5C\u54C1\uFF1A\u8FD9\u6761\u4E0D\u5728\u4F60\u7684\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u91CC\uFF0C\u4E5F\u4E0D\u662F\u4F60\u672C\u4EBA\u4E3B\u9875\u4E0A\u7684\u3002\u522B\u4EBA\u7684\u4F5C\u54C1\u4E0D\u80FD\u8F6C\u53D1\u3001\u4E0D\u80FD\u4E0B\u8F7D\u3002"));
+      throw new CreatorHubError("NOT_OWN", (0, import_i18n28.t)("\u53EA\u80FD\u5E26\u53BB\u53D1\u5E03\u4F60\u672C\u4EBA\u8D26\u53F7\u7684\u4F5C\u54C1\uFF1A\u8FD9\u6761\u4E0D\u5728\u4F60\u7684\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u91CC\uFF0C\u4E5F\u4E0D\u662F\u4F60\u672C\u4EBA\u4E3B\u9875\u4E0A\u7684\u3002\u522B\u4EBA\u7684\u4F5C\u54C1\u4E0D\u80FD\u8F6C\u53D1\u3001\u4E0D\u80FD\u4E0B\u8F7D\u3002"));
     }
     this.core.audit("monx.forward", r.title.slice(0, 60), r.platform);
     return { platform: r.platform, ...r.url ? { url: r.url } : {}, title: r.title };
   }
   isOwn(r) {
     const m = this.monitors().find((x) => x.id === r.monitorId);
-    const profileUrl = this.core.account(r.platform)?.profileUrl;
-    if (m?.kind === "profile" && profileUrl && (samePage(m.query, profileUrl) || urlHasPrefix(m.query, profileUrl))) return true;
-    const works = this.core.io.read(F_CORE_WORKS, {}).byPlatform?.[r.platform]?.items || [];
+    const accounts = this.core.accountsOf ? this.core.accountsOf(r.platform) : [this.core.account(r.platform)].filter(Boolean);
+    for (const a of accounts) {
+      const profileUrl = a?.profileUrl;
+      if (m?.kind === "profile" && profileUrl && (samePage(m.query, profileUrl) || urlHasPrefix(m.query, profileUrl))) return true;
+    }
+    const by = this.core.io.read(F_CORE_WORKS, {}).byPlatform || {};
+    const works = Object.entries(by).filter(([k, v]) => k === r.platform || v?.platform === r.platform).flatMap(([, v]) => v?.items || []);
     return works.some((w) => r.url ? !!w.url && samePage(w.url, r.url) : compactText(w.title) === compactText(r.title));
   }
   // ── 识别目标（E11） ──
   async detect(text, platformHint) {
     const raw = String(text || "").trim().slice(0, 2e3);
-    if (!raw) throw new CreatorHubError("EMPTY", (0, import_i18n26.t)("\u8BF7\u7C98\u8D34\u4E3B\u9875\u94FE\u63A5\u3001\u5206\u4EAB\u6587\u6848\u6216 @\u7528\u6237\u540D"));
+    if (!raw) throw new CreatorHubError("EMPTY", (0, import_i18n28.t)("\u8BF7\u7C98\u8D34\u4E3B\u9875\u94FE\u63A5\u3001\u5206\u4EAB\u6587\u6848\u6216 @\u7528\u6237\u540D"));
     const defs = this.core.platforms();
     const hint = isCreatorPlatformId(platformHint) ? this.core.def(platformHint) : null;
     if (/^@[A-Za-z0-9_.-]{1,60}$/.test(raw)) {
-      if (!hint) throw new CreatorHubError("NEED_PLATFORM", (0, import_i18n26.t)("@\u7528\u6237\u540D\u8981\u5148\u9009\u5E73\u53F0"));
+      if (!hint) throw new CreatorHubError("NEED_PLATFORM", (0, import_i18n28.t)("@\u7528\u6237\u540D\u8981\u5148\u9009\u5E73\u53F0"));
       const url = handleToProfile(hint, raw);
-      if (!url) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n26.t)("{p0} \u4E0D\u80FD\u6309 @\u7528\u6237\u540D\u76F4\u8FBE\u4E3B\u9875\uFF0C\u8BF7\u7C98\u8D34\u4E3B\u9875\u94FE\u63A5", { p0: platformLabel(hint.id) }));
+      if (!url) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n28.t)("{p0} \u4E0D\u80FD\u6309 @\u7528\u6237\u540D\u76F4\u8FBE\u4E3B\u9875\uFF0C\u8BF7\u7C98\u8D34\u4E3B\u9875\u94FE\u63A5", { p0: platformLabel(hint.id) }));
       return { platform: hint.id, url, kind: "profile", via: "handle" };
     }
     const urls = extractUrls2(raw);
-    if (!urls.length) throw new CreatorHubError("NO_URL", (0, import_i18n26.t)("\u6CA1\u8BA4\u51FA\u94FE\u63A5\uFF1A\u8BF7\u7C98\u8D34\u4E3B\u9875\u94FE\u63A5\u3001\u5206\u4EAB\u6587\u6848\uFF0C\u6216 @\u7528\u6237\u540D\uFF08TikTok / Instagram / X / YouTube\uFF09"));
+    if (!urls.length) throw new CreatorHubError("NO_URL", (0, import_i18n28.t)("\u6CA1\u8BA4\u51FA\u94FE\u63A5\uFF1A\u8BF7\u7C98\u8D34\u4E3B\u9875\u94FE\u63A5\u3001\u5206\u4EAB\u6587\u6848\uFF0C\u6216 @\u7528\u6237\u540D\uFF08TikTok / Instagram / X / YouTube\uFF09"));
     let target = urls.find((u) => !isShortLink2(u) && platformOfUrl(defs, u)) || urls[0];
     let via = "link";
     if (isShortLink2(target)) {
@@ -14973,19 +15999,19 @@ var MonitorPlus = class {
       via = "short";
     }
     const clean = cleanShareUrl(target);
-    if (!clean) throw new CreatorHubError("BAD_URL", (0, import_i18n26.t)("\u94FE\u63A5\u65E0\u6548"));
+    if (!clean) throw new CreatorHubError("BAD_URL", (0, import_i18n28.t)("\u94FE\u63A5\u65E0\u6548"));
     const platform = platformOfUrl(defs, clean) || hint?.id || "";
-    if (!platform) throw new CreatorHubError("BAD_URL", (0, import_i18n26.t)("\u8BA4\u4E0D\u51FA\u662F\u54EA\u4E2A\u5E73\u53F0\u7684\u94FE\u63A5"));
+    if (!platform) throw new CreatorHubError("BAD_URL", (0, import_i18n28.t)("\u8BA4\u4E0D\u51FA\u662F\u54EA\u4E2A\u5E73\u53F0\u7684\u94FE\u63A5"));
     const def = this.core.def(platform);
-    if (!urlBelongsToPlatform(def, clean)) throw new CreatorHubError("BAD_URL", (0, import_i18n26.t)("\u8FD9\u4E0D\u662F {p0} \u7684\u94FE\u63A5", { p0: platformLabel(def.id) }));
-    if (!def.monitor.profile) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n26.t)("{p0} \u6682\u4E0D\u652F\u6301\u4E3B\u9875\u76D1\u63A7", { p0: platformLabel(def.id) }));
+    if (!urlBelongsToPlatform(def, clean)) throw new CreatorHubError("BAD_URL", (0, import_i18n28.t)("\u8FD9\u4E0D\u662F {p0} \u7684\u94FE\u63A5", { p0: platformLabel(def.id) }));
+    if (!def.monitor.profile) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n28.t)("{p0} \u6682\u4E0D\u652F\u6301\u4E3B\u9875\u76D1\u63A7", { p0: platformLabel(def.id) }));
     const c = classifyTarget(def.id, clean);
     if (c.kind === "work" && c.profile && urlBelongsToPlatform(def, c.profile)) return { platform: def.id, url: c.profile, kind: "profile", via, derived: true };
     return { platform: def.id, url: clean, kind: c.kind, via };
   }
   /** 短链：只跟跳转、看落到哪（不读内容） */
   async follow(url) {
-    if (!this.fetchUrl) throw new CreatorHubError("UNAVAILABLE", (0, import_i18n26.t)("\u5F53\u524D\u7248\u672C\u4E0D\u80FD\u89E3\u6790\u77ED\u94FE\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u6253\u5F00\u540E\u590D\u5236\u5B8C\u6574\u5730\u5740"));
+    if (!this.fetchUrl) throw new CreatorHubError("UNAVAILABLE", (0, import_i18n28.t)("\u5F53\u524D\u7248\u672C\u4E0D\u80FD\u89E3\u6790\u77ED\u94FE\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u6253\u5F00\u540E\u590D\u5236\u5B8C\u6574\u5730\u5740"));
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 8e3);
     try {
@@ -14998,7 +16024,7 @@ var MonitorPlus = class {
       if (!/^https?:\/\//i.test(final)) throw new Error("no url");
       return final;
     } catch {
-      throw new CreatorHubError("SHORT_LINK", (0, import_i18n26.t)("\u77ED\u94FE\u6CA1\u89E3\u6790\u51FA\u6765\uFF1A\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u6253\u5F00\u5B83\uFF0C\u518D\u590D\u5236\u5730\u5740\u680F\u91CC\u7684\u5B8C\u6574\u5730\u5740"));
+      throw new CreatorHubError("SHORT_LINK", (0, import_i18n28.t)("\u77ED\u94FE\u6CA1\u89E3\u6790\u51FA\u6765\uFF1A\u8BF7\u5728\u6D4F\u89C8\u5668\u91CC\u6253\u5F00\u5B83\uFF0C\u518D\u590D\u5236\u5730\u5740\u680F\u91CC\u7684\u5B8C\u6574\u5730\u5740"));
     } finally {
       clearTimeout(timer);
     }
@@ -15126,9 +16152,9 @@ function register5(core, h, env) {
     const job = collect.job(p.id);
     const want = new Set(ids2(p.ids));
     const list = collect.items(job.id).filter((x) => !want.size || want.has(x.id));
-    if (!list.length) throw new CreatorHubError("EMPTY", (0, import_i18n27.t)("\u8FD8\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u7ED3\u679C"));
-    const base = `${(0, import_i18n27.t)("\u5173\u952E\u8BCD\u91C7\u96C6")}-${job.name.replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 30)}`;
-    const r = await exportRows2(p, (0, import_i18n27.t)("\u5BFC\u51FA\u91C7\u96C6\u7ED3\u679C"), base, (0, import_i18n27.t)("\u91C7\u96C6\u7ED3\u679C"), collectRows(list));
+    if (!list.length) throw new CreatorHubError("EMPTY", (0, import_i18n29.t)("\u8FD8\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u7ED3\u679C"));
+    const base = `${(0, import_i18n29.t)("\u5173\u952E\u8BCD\u91C7\u96C6")}-${job.name.replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 30)}`;
+    const r = await exportRows2(p, (0, import_i18n29.t)("\u5BFC\u51FA\u91C7\u96C6\u7ED3\u679C"), base, (0, import_i18n29.t)("\u91C7\u96C6\u7ED3\u679C"), collectRows(list));
     if (r.file) core.audit("collect.export", `${job.name} \xB7 ${r.rows}`);
     return r;
   });
@@ -15171,8 +16197,8 @@ function register5(core, h, env) {
   h("monx.records.remove", (p) => ({ removed: monx.removeRecords(ids2(p.ids)) }));
   h("monx.export", async (p) => {
     const list = filterRecords(p || {});
-    if (!list.length) throw new CreatorHubError("EMPTY", (0, import_i18n27.t)("\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u4F5C\u54C1\u8BB0\u5F55"));
-    const r = await exportRows2(p, (0, import_i18n27.t)("\u5BFC\u51FA\u4F5C\u54C1\u8BB0\u5F55"), (0, import_i18n27.t)("\u76D1\u63A7\u4F5C\u54C1\u8BB0\u5F55"), (0, import_i18n27.t)("\u4F5C\u54C1\u8BB0\u5F55"), monitorRows(list));
+    if (!list.length) throw new CreatorHubError("EMPTY", (0, import_i18n29.t)("\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u4F5C\u54C1\u8BB0\u5F55"));
+    const r = await exportRows2(p, (0, import_i18n29.t)("\u5BFC\u51FA\u4F5C\u54C1\u8BB0\u5F55"), (0, import_i18n29.t)("\u76D1\u63A7\u4F5C\u54C1\u8BB0\u5F55"), (0, import_i18n29.t)("\u4F5C\u54C1\u8BB0\u5F55"), monitorRows(list));
     if (r.file) core.audit("monx.export", String(r.rows));
     return r;
   });
@@ -15203,8 +16229,8 @@ function register5(core, h, env) {
     let list = danmaku.records(p?.targetId || void 0);
     const want = new Set(ids2(p?.ids));
     if (want.size) list = list.filter((r2) => want.has(`${r2.targetId}:${r2.id}`) || want.has(r2.id));
-    if (!list.length) throw new CreatorHubError("EMPTY", (0, import_i18n27.t)("\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u5F39\u5E55"));
-    const r = await exportRows2(p || {}, (0, import_i18n27.t)("\u5BFC\u51FA\u5F39\u5E55"), (0, import_i18n27.t)("\u4F5C\u54C1\u5F39\u5E55"), (0, import_i18n27.t)("\u5F39\u5E55"), danmakuRows(list));
+    if (!list.length) throw new CreatorHubError("EMPTY", (0, import_i18n29.t)("\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u5F39\u5E55"));
+    const r = await exportRows2(p || {}, (0, import_i18n29.t)("\u5BFC\u51FA\u5F39\u5E55"), (0, import_i18n29.t)("\u4F5C\u54C1\u5F39\u5E55"), (0, import_i18n29.t)("\u5F39\u5E55"), danmakuRows(list));
     if (r.file) core.audit("danmaku.export", String(r.rows));
     return r;
   });
@@ -15237,12 +16263,12 @@ function register5(core, h, env) {
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/interact/index.ts
 var import_node_path25 = require("node:path");
 var import_node_fs24 = require("node:fs");
-var import_i18n33 = require("npm:@totalclaw/i18n");
+var import_i18n35 = require("npm:@totalclaw/i18n");
 var import_workbenchLlm = require("host:apps/desktop-shell/src/main/services/workbenchLlm.ts");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/interact/service.ts
 var XLSX5 = __toESM(require("npm:xlsx"));
-var import_i18n32 = require("npm:@totalclaw/i18n");
+var import_i18n34 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/shared/creatorHub/interact/types.ts
 var SYNC_INTERVALS = [0, 1, 3, 6, 12, 24];
@@ -15252,7 +16278,7 @@ var COMMENT_RULE_PLATFORMS = ["douyin", "xiaohongshu", "kuaishou", "bilibili", "
 var DM_PIN_PLATFORMS = ["twitter", "facebook", "instagram"];
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/interact/comments.ts
-var import_i18n28 = require("npm:@totalclaw/i18n");
+var import_i18n30 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/interact/text.ts
 var MIN2 = 6e4;
@@ -15375,7 +16401,9 @@ function cleanPage3(raw) {
     url: String(p.url || "").slice(0, 2e3),
     title: String(p.title || "").slice(0, 300),
     text: String(p.text || "").slice(0, TEXT_LIMIT3),
-    links: links.filter((l) => Array.isArray(l) && l.length >= 2).slice(0, 200).map(([t, h]) => [String(t || "").slice(0, 200), String(h || "").slice(0, 2e3)])
+    links: links.filter((l) => Array.isArray(l) && l.length >= 2).slice(0, 200).map(([t, h]) => [String(t || "").slice(0, 200), String(h || "").slice(0, 2e3)]),
+    // 读页面的过程事实（读取诊断用）
+    ...sanitizeCaptureExtras(p)
   };
 }
 
@@ -15429,13 +16457,14 @@ function isOwnCommentsPage(def, pageUrl2, profileUrl) {
   if (def.worksOnProfile && profileUrl && urlHasPrefix(pageUrl2, profileUrl)) return true;
   return urlHasPrefix(pageUrl2, def.consolePrefix) || urlHasPrefix(pageUrl2, commentsPrefix(def));
 }
-function commentsReadPrompt(platformName, page, work) {
+function commentsReadPrompt(platformName, page, work, opts) {
   return [
     work ? `\u4F60\u5728\u5E2E\u4E00\u4F4D\u521B\u4F5C\u8005\u6574\u7406\u300C\u4ED6\u81EA\u5DF1\u7684\u4F5C\u54C1\u300D\u300A${work.title}\u300B\u5728${platformName}\u4F5C\u54C1\u9875\u8BC4\u8BBA\u533A\u91CC\u80FD\u770B\u5230\u7684\u8BC4\u8BBA\u3002` : `\u4F60\u5728\u5E2E\u4E00\u4F4D\u521B\u4F5C\u8005\u6574\u7406\u300C\u4ED6\u81EA\u5DF1\u4F5C\u54C1\u300D\u5728${platformName}\u6536\u5230\u7684\u8BC4\u8BBA\u3002\u4E0B\u9762\u662F\u8BC4\u8BBA\u7BA1\u7406 / \u901A\u77E5\u9875\u9762\u4E0A\u80FD\u770B\u5230\u7684\u6587\u5B57\u3002`,
     "\u53EA\u4F9D\u636E\u9875\u9762\u6587\u5B57\uFF0C\u8BC4\u8BBA\u5185\u5BB9\u5FC5\u987B\u9010\u5B57\u7167\u6284\u539F\u6587\uFF08\u4E0D\u8981\u6539\u5199\u3001\u4E0D\u8981\u7FFB\u8BD1\u3001\u4E0D\u8981\u5408\u5E76\uFF09\uFF0C\u770B\u4E0D\u51FA\u662F\u8BC4\u8BBA\u7684\u5185\u5BB9\u4E0D\u8981\u6536\uFF08\u4F5C\u54C1\u7B80\u4ECB\u3001\u6309\u94AE\u6587\u5B57\u3001\u63A8\u8350\u5185\u5BB9\u90FD\u4E0D\u662F\u8BC4\u8BBA\uFF09\u3002",
     "level\uFF1A\u4E3B\u8BC4\uFF08\u76F4\u63A5\u8BC4\u8BBA\u4F5C\u54C1\uFF09\u5199 top\uFF1B\u697C\u4E2D\u697C\uFF08\u56DE\u590D\u522B\u4EBA\u8BC4\u8BBA\u7684\uFF0C\u901A\u5E38\u524D\u9762\u6709\u300C\u56DE\u590D @\u67D0\u67D0\u300D\u6216\u5728\u67D0\u6761\u8BC4\u8BBA\u4E0B\u9762\u7F29\u8FDB\u5C55\u793A\uFF09\u5199 reply\uFF1B\u770B\u4E0D\u51FA\u5199\u7A7A\u3002",
     "replyTo\uFF1A\u697C\u4E2D\u697C\u56DE\u590D\u7684\u5BF9\u8C61\u6635\u79F0\u539F\u6587\uFF0C\u770B\u4E0D\u51FA\u5C31\u7A7A\u3002region\uFF1A\u8BC4\u8BBA\u65C1\u8FB9\u663E\u793A\u7684\u5730\u533A\uFF08\u5982\u300CIP\u5C5E\u5730\uFF1A\u5E7F\u4E1C\u300D\u91CC\u7684\u300C\u5E7F\u4E1C\u300D\uFF09\uFF0C\u6CA1\u6709\u5C31\u7A7A\u3002",
     `\u8F93\u51FA JSON\uFF1A{"items":[{"author":"\u8BC4\u8BBA\u4EBA\u6635\u79F0\u539F\u6587","text":"\u8BC4\u8BBA\u539F\u6587","time":"\u65F6\u95F4\u539F\u6587","level":"top|reply|","replyTo":"","region":""${work ? "" : ',"workTitle":"\u8BC4\u8BBA\u6240\u5728\u4F5C\u54C1\u7684\u6807\u9898\u539F\u6587\uFF0C\u770B\u4E0D\u51FA\u5C31\u7A7A"'}}]}`,
+    ...opts?.hint ? [`\u8FD9\u4E2A\u5E73\u53F0\u9875\u9762\u7684\u5E03\u5C40\u8BF4\u660E\uFF08\u636E\u6B64\u5BF9\u5E94\u5B57\u6BB5\uFF0C\u4ECD\u7136\u53EA\u7167\u6284\u9875\u9762\u539F\u6587\uFF09\uFF1A${opts.hint}`] : [],
     `\u6700\u591A ${MAX_PER_PAGE} \u6761\uFF0C\u6309\u9875\u9762\u987A\u5E8F\u3002\u53EA\u8F93\u51FA JSON\uFF0C\u4E0D\u8981\u89E3\u91CA\u3002`,
     "",
     pageBlock(page)
@@ -15521,7 +16550,7 @@ function mergeComments(items, incoming, meta, tombstones) {
   const byId = new Map(items.map((x) => [x.id, x]));
   const res = { added: 0, updated: 0, dropped: 0, tombstoned: 0, addedIds: [] };
   for (const it of incoming) {
-    const id = commentId(meta.platform, it.author, it.text);
+    const id = commentId(meta.accountId || meta.platform, it.author, it.text);
     if (tombstones.has(id)) {
       res.tombstoned += 1;
       continue;
@@ -15556,6 +16585,7 @@ function mergeComments(items, incoming, meta, tombstones) {
     const c = {
       id,
       platform: meta.platform,
+      ...meta.accountId ? { accountId: meta.accountId } : {},
       author: it.author,
       text: it.text,
       ...it.time ? { time: it.time } : {},
@@ -15610,37 +16640,37 @@ function removeComments(items, pick3) {
   return { kept, removed };
 }
 function levelLabel(l) {
-  return l === "top" ? (0, import_i18n28.t)("\u4E3B\u8BC4") : l === "reply" ? (0, import_i18n28.t)("\u697C\u4E2D\u697C") : "";
+  return l === "top" ? (0, import_i18n30.t)("\u4E3B\u8BC4") : l === "reply" ? (0, import_i18n30.t)("\u697C\u4E2D\u697C") : "";
 }
 function statusText(s2) {
   switch (s2) {
     case "new":
-      return (0, import_i18n28.t)("\u5F85\u5904\u7406");
+      return (0, import_i18n30.t)("\u5F85\u5904\u7406");
     case "drafted":
-      return (0, import_i18n28.t)("AI \u5DF2\u8D77\u8349");
+      return (0, import_i18n30.t)("AI \u5DF2\u8D77\u8349");
     case "approved":
-      return (0, import_i18n28.t)("\u5DF2\u786E\u8BA4\uFF0C\u5F85\u4F60\u53D1\u51FA");
+      return (0, import_i18n30.t)("\u5DF2\u786E\u8BA4\uFF0C\u5F85\u4F60\u53D1\u51FA");
     case "sent":
-      return (0, import_i18n28.t)("\u5DF2\u53D1\u51FA");
+      return (0, import_i18n30.t)("\u5DF2\u53D1\u51FA");
     default:
-      return (0, import_i18n28.t)("\u5DF2\u8DF3\u8FC7");
+      return (0, import_i18n30.t)("\u5DF2\u8DF3\u8FC7");
   }
 }
 function exportRows(items, label, fmt) {
   const rows = [[
-    (0, import_i18n28.t)("\u5E73\u53F0"),
-    (0, import_i18n28.t)("\u4F5C\u54C1"),
-    (0, import_i18n28.t)("\u8BC4\u8BBA\u4EBA"),
-    (0, import_i18n28.t)("\u5C42\u7EA7"),
-    (0, import_i18n28.t)("\u56DE\u590D\u5BF9\u8C61"),
-    (0, import_i18n28.t)("\u5730\u533A"),
-    (0, import_i18n28.t)("\u8BC4\u8BBA"),
-    (0, import_i18n28.t)("\u65F6\u95F4"),
-    (0, import_i18n28.t)("\u72B6\u6001"),
-    (0, import_i18n28.t)("\u56DE\u590D"),
-    (0, import_i18n28.t)("\u89C4\u5219"),
-    (0, import_i18n28.t)("\u8BFB\u53D6\u65F6\u95F4"),
-    (0, import_i18n28.t)("\u53D1\u51FA\u65F6\u95F4")
+    (0, import_i18n30.t)("\u5E73\u53F0"),
+    (0, import_i18n30.t)("\u4F5C\u54C1"),
+    (0, import_i18n30.t)("\u8BC4\u8BBA\u4EBA"),
+    (0, import_i18n30.t)("\u5C42\u7EA7"),
+    (0, import_i18n30.t)("\u56DE\u590D\u5BF9\u8C61"),
+    (0, import_i18n30.t)("\u5730\u533A"),
+    (0, import_i18n30.t)("\u8BC4\u8BBA"),
+    (0, import_i18n30.t)("\u65F6\u95F4"),
+    (0, import_i18n30.t)("\u72B6\u6001"),
+    (0, import_i18n30.t)("\u56DE\u590D"),
+    (0, import_i18n30.t)("\u89C4\u5219"),
+    (0, import_i18n30.t)("\u8BFB\u53D6\u65F6\u95F4"),
+    (0, import_i18n30.t)("\u53D1\u51FA\u65F6\u95F4")
   ]];
   for (const c of items) {
     rows.push([
@@ -15663,7 +16693,7 @@ function exportRows(items, label, fmt) {
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/interact/dm.ts
-var import_i18n29 = require("npm:@totalclaw/i18n");
+var import_i18n31 = require("npm:@totalclaw/i18n");
 var DM_URLS = {
   douyin: "https://creator.douyin.com/creator-micro/data/following/chat",
   xiaohongshu: "https://www.xiaohongshu.com/chat",
@@ -15694,12 +16724,12 @@ function detectPinPrompt(page, conversationsFound) {
 }
 function pinGuidance(platform) {
   if (platform === "twitter") {
-    return (0, import_i18n29.t)("X \u7684\u52A0\u5BC6\u79C1\u4FE1\u8981\u5148\u8F93\u5165\u4F60\u81EA\u5DF1\u8BBE\u7F6E\u7684 4 \u4F4D Passcode \u624D\u80FD\u770B\u5230\u4F1A\u8BDD\uFF1A\u8BF7\u4F60\u672C\u4EBA\u5728\u53F3\u4FA7\u9875\u9762\u8F93\u5165\uFF08\u5DE5\u4F5C\u53F0\u4E0D\u4F1A\u4EE3\u586B\u3001\u4E0D\u4F1A\u4FDD\u5B58 PIN\uFF09\uFF0C\u80FD\u770B\u5230\u4F1A\u8BDD\u5217\u8868\u540E\u518D\u70B9\u300C\u8BFB\u53D6\u79C1\u4FE1\u300D\u3002\u5FD8\u4E86 Passcode \u53EF\u4EE5\u5728 X \u7684\u300C\u8BBE\u7F6E \u2192 \u79C1\u4FE1\u300D\u91CC\u91CD\u7F6E\uFF0C\u91CD\u7F6E\u4F1A\u6E05\u6389\u52A0\u5BC6\u79C1\u4FE1\u7684\u5386\u53F2\u3002");
+    return (0, import_i18n31.t)("X \u7684\u52A0\u5BC6\u79C1\u4FE1\u8981\u5148\u8F93\u5165\u4F60\u81EA\u5DF1\u8BBE\u7F6E\u7684 4 \u4F4D Passcode \u624D\u80FD\u770B\u5230\u4F1A\u8BDD\uFF1A\u8BF7\u4F60\u672C\u4EBA\u5728\u53F3\u4FA7\u9875\u9762\u8F93\u5165\uFF08\u5DE5\u4F5C\u53F0\u4E0D\u4F1A\u4EE3\u586B\u3001\u4E0D\u4F1A\u4FDD\u5B58 PIN\uFF09\uFF0C\u80FD\u770B\u5230\u4F1A\u8BDD\u5217\u8868\u540E\u518D\u70B9\u300C\u8BFB\u53D6\u79C1\u4FE1\u300D\u3002\u5FD8\u4E86 Passcode \u53EF\u4EE5\u5728 X \u7684\u300C\u8BBE\u7F6E \u2192 \u79C1\u4FE1\u300D\u91CC\u91CD\u7F6E\uFF0C\u91CD\u7F6E\u4F1A\u6E05\u6389\u52A0\u5BC6\u79C1\u4FE1\u7684\u5386\u53F2\u3002");
   }
   if (platform === "facebook") {
-    return (0, import_i18n29.t)("Messenger \u7684\u7AEF\u5230\u7AEF\u52A0\u5BC6\u804A\u5929\u8981\u8F93\u5165 PIN \u624D\u80FD\u6062\u590D\u804A\u5929\u8BB0\u5F55\uFF1A\u8BF7\u4F60\u672C\u4EBA\u5728\u53F3\u4FA7\u9875\u9762\u8F93\u5165\uFF08\u5DE5\u4F5C\u53F0\u4E0D\u4F1A\u4EE3\u586B\u3001\u4E0D\u4F1A\u4FDD\u5B58 PIN\uFF09\uFF0C\u804A\u5929\u8BB0\u5F55\u51FA\u6765\u540E\u518D\u70B9\u300C\u8BFB\u53D6\u79C1\u4FE1\u300D\u3002\u6CA1\u8BBE\u8FC7 PIN \u7684\uFF0C\u6309\u9875\u9762\u63D0\u793A\u7531\u4F60\u81EA\u5DF1\u8BBE\u7F6E\u3002");
+    return (0, import_i18n31.t)("Messenger \u7684\u7AEF\u5230\u7AEF\u52A0\u5BC6\u804A\u5929\u8981\u8F93\u5165 PIN \u624D\u80FD\u6062\u590D\u804A\u5929\u8BB0\u5F55\uFF1A\u8BF7\u4F60\u672C\u4EBA\u5728\u53F3\u4FA7\u9875\u9762\u8F93\u5165\uFF08\u5DE5\u4F5C\u53F0\u4E0D\u4F1A\u4EE3\u586B\u3001\u4E0D\u4F1A\u4FDD\u5B58 PIN\uFF09\uFF0C\u804A\u5929\u8BB0\u5F55\u51FA\u6765\u540E\u518D\u70B9\u300C\u8BFB\u53D6\u79C1\u4FE1\u300D\u3002\u6CA1\u8BBE\u8FC7 PIN \u7684\uFF0C\u6309\u9875\u9762\u63D0\u793A\u7531\u4F60\u81EA\u5DF1\u8BBE\u7F6E\u3002");
   }
-  return (0, import_i18n29.t)("Instagram \u7684\u52A0\u5BC6\u804A\u5929\u9700\u8981\u4F60\u5728\u9875\u9762\u4E0A\u9A8C\u8BC1\u540E\u624D\u663E\u793A\uFF1A\u8BF7\u4F60\u672C\u4EBA\u5728\u53F3\u4FA7\u9875\u9762\u5B8C\u6210\uFF0C\u4F1A\u8BDD\u51FA\u6765\u540E\u518D\u70B9\u300C\u8BFB\u53D6\u79C1\u4FE1\u300D\u3002\u5DE5\u4F5C\u53F0\u4E0D\u4F1A\u4EE3\u586B\u3001\u4E0D\u4F1A\u4FDD\u5B58\u4EFB\u4F55\u5BC6\u7801\u3002");
+  return (0, import_i18n31.t)("Instagram \u7684\u52A0\u5BC6\u804A\u5929\u9700\u8981\u4F60\u5728\u9875\u9762\u4E0A\u9A8C\u8BC1\u540E\u624D\u663E\u793A\uFF1A\u8BF7\u4F60\u672C\u4EBA\u5728\u53F3\u4FA7\u9875\u9762\u5B8C\u6210\uFF0C\u4F1A\u8BDD\u51FA\u6765\u540E\u518D\u70B9\u300C\u8BFB\u53D6\u79C1\u4FE1\u300D\u3002\u5DE5\u4F5C\u53F0\u4E0D\u4F1A\u4EE3\u586B\u3001\u4E0D\u4F1A\u4FDD\u5B58\u4EFB\u4F55\u5BC6\u7801\u3002");
 }
 function inboxPrompt(platformName, page) {
   return [
@@ -15755,7 +16785,7 @@ function stripKnown(window, parts) {
   }
   return w;
 }
-function mergeInbox(prev, platform, items, now) {
+function mergeInbox(prev, platform, items, now, accountId) {
   const byId = new Map(prev.map((c) => [c.id, c]));
   let added = 0;
   let changed = 0;
@@ -15765,6 +16795,7 @@ function mergeInbox(prev, platform, items, now) {
       byId.set(it.id, {
         id: it.id,
         platform,
+        ...accountId ? { accountId } : {},
         name: it.name,
         ...it.lastMessage ? { lastMessage: it.lastMessage } : {},
         ...it.time ? { lastTime: it.time } : {},
@@ -15797,7 +16828,7 @@ function inboxSummary(list, reads) {
   let unread = 0;
   let conversations = 0;
   for (const c of list) {
-    const at = reads[c.platform]?.at;
+    const at = reads[c.accountId || c.platform]?.at;
     if (!at || c.seenAt !== at) continue;
     const b2 = byPlatform[c.platform] || (byPlatform[c.platform] = { unread: 0, conversations: 0 });
     b2.conversations += 1;
@@ -15865,7 +16896,7 @@ function dmReplyPrompt(input) {
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/interact/drafts.ts
-var import_i18n30 = require("npm:@totalclaw/i18n");
+var import_i18n32 = require("npm:@totalclaw/i18n");
 var REPLY_LIMIT = {
   douyin: 100,
   xiaohongshu: 200,
@@ -15919,15 +16950,15 @@ function checkDraft(text, opts) {
 function issueLabel(i) {
   switch (i) {
     case "empty":
-      return (0, import_i18n30.t)("\u5185\u5BB9\u662F\u7A7A\u7684");
+      return (0, import_i18n32.t)("\u5185\u5BB9\u662F\u7A7A\u7684");
     case "too_long":
-      return (0, import_i18n30.t)("\u8D85\u8FC7\u8FD9\u4E2A\u5E73\u53F0\u5355\u6761\u56DE\u590D\u7684\u5EFA\u8BAE\u5B57\u6570");
+      return (0, import_i18n32.t)("\u8D85\u8FC7\u8FD9\u4E2A\u5E73\u53F0\u5355\u6761\u56DE\u590D\u7684\u5EFA\u8BAE\u5B57\u6570");
     case "price":
-      return (0, import_i18n30.t)("\u50CF\u662F\u5728\u627F\u8BFA\u4EF7\u683C / \u4F18\u60E0 / \u6548\u679C");
+      return (0, import_i18n32.t)("\u50CF\u662F\u5728\u627F\u8BFA\u4EF7\u683C / \u4F18\u60E0 / \u6548\u679C");
     case "contact":
-      return (0, import_i18n30.t)("\u50CF\u662F\u5728\u5F15\u5BFC\u5230\u7AD9\u5916\u8054\u7CFB\uFF08\u5FAE\u4FE1\u3001\u7535\u8BDD\u3001\u94FE\u63A5\u7B49\uFF09");
+      return (0, import_i18n32.t)("\u50CF\u662F\u5728\u5F15\u5BFC\u5230\u7AD9\u5916\u8054\u7CFB\uFF08\u5FAE\u4FE1\u3001\u7535\u8BDD\u3001\u94FE\u63A5\u7B49\uFF09");
     default:
-      return (0, import_i18n30.t)("\u50CF\u662F\u5728\u8BF1\u5BFC\u5173\u6CE8 / \u70B9\u8D5E / \u62BD\u5956");
+      return (0, import_i18n32.t)("\u50CF\u662F\u5728\u8BF1\u5BFC\u5173\u6CE8 / \u70B9\u8D5E / \u62BD\u5956");
   }
 }
 function renderTemplate(tpl, vars) {
@@ -15946,8 +16977,8 @@ function builtinPersonas() {
       builtin: true,
       maxChars: 45,
       lang: "auto",
-      name: (0, import_i18n30.t)("\u81EA\u7136\u53E3\u8BED\u4E92\u52A8"),
-      description: (0, import_i18n30.t)("\u50CF\u672C\u4EBA\u968F\u624B\u56DE\u590D\uFF1A\u77ED\u3001\u771F\u8BDA\u3001\u63A5\u4F4F\u5BF9\u65B9\u8BF4\u7684\u5177\u4F53\u5185\u5BB9"),
+      name: (0, import_i18n32.t)("\u81EA\u7136\u53E3\u8BED\u4E92\u52A8"),
+      description: (0, import_i18n32.t)("\u50CF\u672C\u4EBA\u968F\u624B\u56DE\u590D\uFF1A\u77ED\u3001\u771F\u8BDA\u3001\u63A5\u4F4F\u5BF9\u65B9\u8BF4\u7684\u5177\u4F53\u5185\u5BB9"),
       style: STYLE.natural
     },
     {
@@ -15955,8 +16986,8 @@ function builtinPersonas() {
       builtin: true,
       maxChars: 75,
       lang: "auto",
-      name: (0, import_i18n30.t)("\u4EB2\u5207\u5BA2\u670D\u7B54\u7591"),
-      description: (0, import_i18n30.t)("\u56DE\u7B54\u63D0\u95EE\u3001\u54A8\u8BE2\uFF1A\u5148\u56DE\u5E94\u95EE\u9898\u518D\u81F4\u8C22\uFF0C\u8BF4\u4E0D\u6E05\u7684\u8BF7\u5BF9\u65B9\u79C1\u4FE1\u7EC6\u8282"),
+      name: (0, import_i18n32.t)("\u4EB2\u5207\u5BA2\u670D\u7B54\u7591"),
+      description: (0, import_i18n32.t)("\u56DE\u7B54\u63D0\u95EE\u3001\u54A8\u8BE2\uFF1A\u5148\u56DE\u5E94\u95EE\u9898\u518D\u81F4\u8C22\uFF0C\u8BF4\u4E0D\u6E05\u7684\u8BF7\u5BF9\u65B9\u79C1\u4FE1\u7EC6\u8282"),
       style: STYLE.service
     },
     {
@@ -15964,8 +16995,8 @@ function builtinPersonas() {
       builtin: true,
       maxChars: 55,
       lang: "zh",
-      name: (0, import_i18n30.t)("\u5C0F\u7EA2\u4E66\u79CD\u8349\u5171\u9E23"),
-      description: (0, import_i18n30.t)("\u8F7B\u677E\u5206\u4EAB\u611F\u53D7\u3001\u627E\u5171\u9E23\uFF0C\u6700\u591A\u4E00\u4E2A\u8868\u60C5\uFF0C\u4E0D\u5806\u8BDD\u9898\u6807\u7B7E"),
+      name: (0, import_i18n32.t)("\u5C0F\u7EA2\u4E66\u79CD\u8349\u5171\u9E23"),
+      description: (0, import_i18n32.t)("\u8F7B\u677E\u5206\u4EAB\u611F\u53D7\u3001\u627E\u5171\u9E23\uFF0C\u6700\u591A\u4E00\u4E2A\u8868\u60C5\uFF0C\u4E0D\u5806\u8BDD\u9898\u6807\u7B7E"),
       style: STYLE.xhs
     },
     {
@@ -15973,8 +17004,8 @@ function builtinPersonas() {
       builtin: true,
       maxChars: 55,
       lang: "zh",
-      name: (0, import_i18n30.t)("B \u7AD9\u8F7B\u677E\u73A9\u6897"),
-      description: (0, import_i18n30.t)("\u8BC4\u8BBA\u533A\u63A5\u8BDD\u3001\u5E26\u70B9\u5E7D\u9ED8\uFF0C\u4E0D\u5192\u72AF\u3001\u4E0D\u8BF4\u6559"),
+      name: (0, import_i18n32.t)("B \u7AD9\u8F7B\u677E\u73A9\u6897"),
+      description: (0, import_i18n32.t)("\u8BC4\u8BBA\u533A\u63A5\u8BDD\u3001\u5E26\u70B9\u5E7D\u9ED8\uFF0C\u4E0D\u5192\u72AF\u3001\u4E0D\u8BF4\u6559"),
       style: STYLE.bili
     },
     {
@@ -15982,8 +17013,8 @@ function builtinPersonas() {
       builtin: true,
       maxChars: 120,
       lang: "auto",
-      name: (0, import_i18n30.t)("\u6D77\u5916\u793E\u5A92\u81EA\u7136\u4E92\u52A8"),
-      description: (0, import_i18n30.t)("Instagram / X / Facebook / YouTube\uFF1A\u8DDF\u968F\u539F\u6587\u8BED\u8A00\uFF0C\u53E3\u8BED\u3001\u7B80\u77ED"),
+      name: (0, import_i18n32.t)("\u6D77\u5916\u793E\u5A92\u81EA\u7136\u4E92\u52A8"),
+      description: (0, import_i18n32.t)("Instagram / X / Facebook / YouTube\uFF1A\u8DDF\u968F\u539F\u6587\u8BED\u8A00\uFF0C\u53E3\u8BED\u3001\u7B80\u77ED"),
       style: STYLE.global
     }
   ];
@@ -16003,9 +17034,9 @@ function defaultPersonaFor(platform) {
 }
 function normalizePersona(raw, now) {
   const name = tidyText(String(raw?.name || "")).slice(0, 30);
-  if (!name) throw new CreatorHubError("BAD_PERSONA", (0, import_i18n30.t)("\u4EBA\u8BBE\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A"));
+  if (!name) throw new CreatorHubError("BAD_PERSONA", (0, import_i18n32.t)("\u4EBA\u8BBE\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A"));
   const style = tidyText(String(raw?.style || "")).slice(0, 600);
-  if (!style) throw new CreatorHubError("BAD_PERSONA", (0, import_i18n30.t)("\u8BF7\u5199\u4E00\u53E5\u8FD9\u4E2A\u4EBA\u8BBE\u7684\u8BED\u6C14\u8981\u6C42"));
+  if (!style) throw new CreatorHubError("BAD_PERSONA", (0, import_i18n32.t)("\u8BF7\u5199\u4E00\u53E5\u8FD9\u4E2A\u4EBA\u8BBE\u7684\u8BED\u6C14\u8981\u6C42"));
   const idRaw = String(raw?.id || "").trim();
   const id = /^c-[a-z0-9-]{4,40}$/.test(idRaw) ? idRaw : `c-${stableId("persona", name, String(now))}`;
   const maxChars = Math.min(300, Math.max(15, Math.round(Number(raw?.maxChars) || 60)));
@@ -16014,7 +17045,7 @@ function normalizePersona(raw, now) {
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/interact/rules.ts
-var import_i18n31 = require("npm:@totalclaw/i18n");
+var import_i18n33 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/interact/safeRegex.ts
 var REGEX_MAX_LEN = 120;
@@ -16122,50 +17153,50 @@ function terms(raw, itemLimit, regex = false) {
 function regexErrorLabel(e) {
   switch (e) {
     case "too_long":
-      return (0, import_i18n31.t)("\u6B63\u5219\u592A\u957F\uFF08\u6700\u591A 120 \u4E2A\u5B57\u7B26\uFF09");
+      return (0, import_i18n33.t)("\u6B63\u5219\u592A\u957F\uFF08\u6700\u591A 120 \u4E2A\u5B57\u7B26\uFF09");
     case "syntax":
-      return (0, import_i18n31.t)("\u6B63\u5219\u5199\u6CD5\u6709\u8BEF");
+      return (0, import_i18n33.t)("\u6B63\u5219\u5199\u6CD5\u6709\u8BEF");
     case "backref":
-      return (0, import_i18n31.t)("\u6B63\u5219\u91CC\u4E0D\u80FD\u7528\u53CD\u5411\u5F15\u7528");
+      return (0, import_i18n33.t)("\u6B63\u5219\u91CC\u4E0D\u80FD\u7528\u53CD\u5411\u5F15\u7528");
     case "nested":
-      return (0, import_i18n31.t)("\u6B63\u5219\u91CC\u6709\u300C\u91CF\u8BCD\u5957\u91CF\u8BCD\u300D\uFF0C\u53EF\u80FD\u5361\u4F4F\uFF0C\u6362\u4E2A\u5199\u6CD5");
+      return (0, import_i18n33.t)("\u6B63\u5219\u91CC\u6709\u300C\u91CF\u8BCD\u5957\u91CF\u8BCD\u300D\uFF0C\u53EF\u80FD\u5361\u4F4F\uFF0C\u6362\u4E2A\u5199\u6CD5");
     case "too_many":
-      return (0, import_i18n31.t)("\u6B63\u5219\u91CC\u7684\u91CF\u8BCD\u592A\u591A");
+      return (0, import_i18n33.t)("\u6B63\u5219\u91CC\u7684\u91CF\u8BCD\u592A\u591A");
     case "slow":
-      return (0, import_i18n31.t)("\u8FD9\u4E2A\u6B63\u5219\u5339\u914D\u592A\u6162\uFF0C\u6362\u4E2A\u66F4\u7B80\u5355\u7684\u5199\u6CD5");
+      return (0, import_i18n33.t)("\u8FD9\u4E2A\u6B63\u5219\u5339\u914D\u592A\u6162\uFF0C\u6362\u4E2A\u66F4\u7B80\u5355\u7684\u5199\u6CD5");
     default:
-      return (0, import_i18n31.t)("\u6B63\u5219\u662F\u7A7A\u7684");
+      return (0, import_i18n33.t)("\u6B63\u5219\u662F\u7A7A\u7684");
   }
 }
 function normalizeRule(raw, ctx) {
   const platform = raw?.platform;
-  if (!isCreatorPlatformId(platform)) throw new CreatorHubError("BAD_PLATFORM", (0, import_i18n31.t)("\u4E0D\u8BA4\u8BC6\u7684\u5E73\u53F0\uFF1A{p0}", { p0: String(platform) }));
+  if (!isCreatorPlatformId(platform)) throw new CreatorHubError("BAD_PLATFORM", (0, import_i18n33.t)("\u4E0D\u8BA4\u8BC6\u7684\u5E73\u53F0\uFF1A{p0}", { p0: String(platform) }));
   const source = raw?.source === "dm" ? "dm" : "comments";
   const allowed = source === "dm" ? DM_RULE_PLATFORMS : COMMENT_RULE_PLATFORMS;
   if (!allowed.includes(platform)) {
-    throw new CreatorHubError("UNSUPPORTED", source === "dm" ? (0, import_i18n31.t)("\u79C1\u4FE1\u89C4\u5219\u76EE\u524D\u53EA\u652F\u6301\u5C0F\u7EA2\u4E66\u548C\u54D4\u54E9\u54D4\u54E9") : (0, import_i18n31.t)("\u8FD9\u4E2A\u5E73\u53F0\u6CA1\u6709\u8BC4\u8BBA\u56DE\u590D\u89C4\u5219\uFF08\u89C6\u9891\u53F7\u3001TikTok\u3001\u6D77\u5916\u5C0F\u7EA2\u4E66\u8BF7\u5728\u8BC4\u8BBA\u76D1\u63A7\u91CC\u9010\u6761\u5904\u7406\uFF09"));
+    throw new CreatorHubError("UNSUPPORTED", source === "dm" ? (0, import_i18n33.t)("\u79C1\u4FE1\u89C4\u5219\u76EE\u524D\u53EA\u652F\u6301\u5C0F\u7EA2\u4E66\u548C\u54D4\u54E9\u54D4\u54E9") : (0, import_i18n33.t)("\u8FD9\u4E2A\u5E73\u53F0\u6CA1\u6709\u8BC4\u8BBA\u56DE\u590D\u89C4\u5219\uFF08\u89C6\u9891\u53F7\u3001TikTok\u3001\u6D77\u5916\u5C0F\u7EA2\u4E66\u8BF7\u5728\u8BC4\u8BBA\u76D1\u63A7\u91CC\u9010\u6761\u5904\u7406\uFF09"));
   }
   const match = MATCH_MODES.includes(raw?.match) ? raw.match : "any";
   const include = terms(raw?.include, match === "regex" ? 120 : 40, match === "regex");
   const exclude = terms(raw?.exclude, 40);
   if (match === "regex") {
-    if (!include.length) throw new CreatorHubError("BAD_RULE", (0, import_i18n31.t)("\u6B63\u5219\u6A21\u5F0F\u81F3\u5C11\u8981\u5199\u4E00\u6761\u6B63\u5219"));
+    if (!include.length) throw new CreatorHubError("BAD_RULE", (0, import_i18n33.t)("\u6B63\u5219\u6A21\u5F0F\u81F3\u5C11\u8981\u5199\u4E00\u6761\u6B63\u5219"));
     for (const p of include) {
       const r = compileSafeRegex(p);
-      if ("error" in r) throw new CreatorHubError("BAD_REGEX", (0, import_i18n31.t)("\u6B63\u5219\u300C{p0}\u300D\u4E0D\u80FD\u7528\uFF1A{p1}", { p0: p.slice(0, 40), p1: regexErrorLabel(r.error) }));
+      if ("error" in r) throw new CreatorHubError("BAD_REGEX", (0, import_i18n33.t)("\u6B63\u5219\u300C{p0}\u300D\u4E0D\u80FD\u7528\uFF1A{p1}", { p0: p.slice(0, 40), p1: regexErrorLabel(r.error) }));
     }
   }
-  if (match === "all" && !include.length) throw new CreatorHubError("BAD_RULE", (0, import_i18n31.t)("\u300C\u5168\u90E8\u8BCD\u90FD\u8981\u51FA\u73B0\u300D\u81F3\u5C11\u8981\u5199\u4E00\u4E2A\u5173\u952E\u8BCD"));
+  if (match === "all" && !include.length) throw new CreatorHubError("BAD_RULE", (0, import_i18n33.t)("\u300C\u5168\u90E8\u8BCD\u90FD\u8981\u51FA\u73B0\u300D\u81F3\u5C11\u8981\u5199\u4E00\u4E2A\u5173\u952E\u8BCD"));
   const textMode = TEXT_MODES.includes(raw?.textMode) ? raw.textMode : "ai_fallback";
   const templates = (Array.isArray(raw?.templates) ? raw.templates : String(raw?.templates ?? "").split("\n")).map((x) => tidyText(String(x ?? "")).slice(0, 300)).filter(Boolean).slice(0, MAX_TEMPLATES);
   if ((textMode === "template" || textMode === "ai_fallback") && !templates.length) {
-    throw new CreatorHubError("BAD_RULE", (0, import_i18n31.t)("\u300C\u4EC5\u6A21\u677F\u300D\u548C\u300CAI \u4F18\u5148\u3001\u5931\u8D25\u7528\u6A21\u677F\u300D\u90FD\u8981\u81F3\u5C11\u5199\u4E00\u6761\u6A21\u677F"));
+    throw new CreatorHubError("BAD_RULE", (0, import_i18n33.t)("\u300C\u4EC5\u6A21\u677F\u300D\u548C\u300CAI \u4F18\u5148\u3001\u5931\u8D25\u7528\u6A21\u677F\u300D\u90FD\u8981\u81F3\u5C11\u5199\u4E00\u6761\u6A21\u677F"));
   }
   const maxChars = Math.min(300, Math.max(0, Math.round(Number(raw?.maxChars) || 0)));
   for (const tpl of templates) {
     const c = checkDraft(tpl.replace(/\{author\}|\{work\}/g, ""), { platform, maxChars: maxChars || void 0, dm: source === "dm" });
     const bad = c.issues.filter((x) => x !== "empty");
-    if (bad.length) throw new CreatorHubError("BAD_TEMPLATE", (0, import_i18n31.t)("\u6A21\u677F\u300C{p0}\u300D\u6CA1\u8FC7\u8349\u7A3F\u68C0\u67E5\uFF1A{p1}", { p0: tpl.slice(0, 30), p1: bad.map(issueLabel).join("\u3001") }));
+    if (bad.length) throw new CreatorHubError("BAD_TEMPLATE", (0, import_i18n33.t)("\u6A21\u677F\u300C{p0}\u300D\u6CA1\u8FC7\u8349\u7A3F\u68C0\u67E5\uFF1A{p1}", { p0: tpl.slice(0, 30), p1: bad.map(issueLabel).join("\u3001") }));
   }
   const scope = source === "comments" && raw?.scope === "works" ? "works" : "recent";
   const works = [];
@@ -16175,15 +17206,15 @@ function normalizeRule(raw, ctx) {
       const title = ctx.workTitleOf(platform, id2);
       if (title && !works.some((x) => x.id === id2)) works.push({ id: id2, title });
     }
-    if (!works.length) throw new CreatorHubError("BAD_RULE", (0, import_i18n31.t)("\u300C\u6307\u5B9A\u4F5C\u54C1\u300D\u81F3\u5C11\u9009\u4E00\u6761\u672C\u8D26\u53F7\u4F5C\u54C1\uFF08\u5148\u5728\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u91CC\u8BFB\u53D6\u4F5C\u54C1\u5217\u8868\uFF09"));
+    if (!works.length) throw new CreatorHubError("BAD_RULE", (0, import_i18n33.t)("\u300C\u6307\u5B9A\u4F5C\u54C1\u300D\u81F3\u5C11\u9009\u4E00\u6761\u672C\u8D26\u53F7\u4F5C\u54C1\uFF08\u5148\u5728\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u91CC\u8BFB\u53D6\u4F5C\u54C1\u5217\u8868\uFF09"));
   }
   const personaId = ctx.personaIds.includes(String(raw?.personaId)) ? String(raw.personaId) : raw?.personaId === "custom" ? "custom" : ctx.personaIds[0] || "natural";
   const personaText = personaId === "custom" ? tidyText(String(raw?.personaText || "")).slice(0, 300) : void 0;
-  if (personaId === "custom" && !personaText && textMode !== "template") throw new CreatorHubError("BAD_RULE", (0, import_i18n31.t)("\u9009\u4E86\u300C\u81EA\u5B9A\u4E49\u4EBA\u8BBE\u300D\u5C31\u8981\u5199\u4E00\u53E5\u8BED\u6C14\u8981\u6C42"));
+  if (personaId === "custom" && !personaText && textMode !== "template") throw new CreatorHubError("BAD_RULE", (0, import_i18n33.t)("\u9009\u4E86\u300C\u81EA\u5B9A\u4E49\u4EBA\u8BBE\u300D\u5C31\u8981\u5199\u4E00\u53E5\u8BED\u6C14\u8981\u6C42"));
   const model = tidyText(String(raw?.model || "")).slice(0, 160);
-  if (model && !/^[\w.:@-]+\/[\w.:@/+-]+$/.test(model)) throw new CreatorHubError("BAD_RULE", (0, import_i18n31.t)("\u6A21\u578B\u5199\u6CD5\u4E0D\u5BF9"));
+  if (model && !/^[\w.:@-]+\/[\w.:@/+-]+$/.test(model)) throw new CreatorHubError("BAD_RULE", (0, import_i18n33.t)("\u6A21\u578B\u5199\u6CD5\u4E0D\u5BF9"));
   const id = /^r-[a-f0-9]{12}$/.test(String(raw?.id || "")) ? String(raw.id) : `r-${stableId("rule", platform, String(ctx.now), String(Math.random()))}`;
-  const name = tidyText(String(raw?.name || "")).slice(0, 40) || (source === "dm" ? (0, import_i18n31.t)("\u79C1\u4FE1\u81EA\u52A8\u8D77\u8349") : (0, import_i18n31.t)("\u8BC4\u8BBA\u81EA\u52A8\u8D77\u8349"));
+  const name = tidyText(String(raw?.name || "")).slice(0, 40) || (source === "dm" ? (0, import_i18n33.t)("\u79C1\u4FE1\u81EA\u52A8\u8D77\u8349") : (0, import_i18n33.t)("\u8BC4\u8BBA\u81EA\u52A8\u8D77\u8349"));
   return {
     id,
     name,
@@ -16259,36 +17290,36 @@ function matchRule(c, item, ctx) {
 function missLabel(r) {
   switch (r) {
     case "platform":
-      return (0, import_i18n31.t)("\u4E0D\u662F\u8FD9\u4E2A\u5E73\u53F0");
+      return (0, import_i18n33.t)("\u4E0D\u662F\u8FD9\u4E2A\u5E73\u53F0");
     case "source":
-      return (0, import_i18n31.t)("\u6765\u6E90\u4E0D\u5BF9\uFF08\u8BC4\u8BBA / \u79C1\u4FE1\uFF09");
+      return (0, import_i18n33.t)("\u6765\u6E90\u4E0D\u5BF9\uFF08\u8BC4\u8BBA / \u79C1\u4FE1\uFF09");
     case "work":
-      return (0, import_i18n31.t)("\u4E0D\u5728\u89C4\u5219\u6307\u5B9A\u7684\u4F5C\u54C1\u91CC");
+      return (0, import_i18n33.t)("\u4E0D\u5728\u89C4\u5219\u6307\u5B9A\u7684\u4F5C\u54C1\u91CC");
     case "level":
-      return (0, import_i18n31.t)("\u5C42\u7EA7\u4E0D\u7B26\uFF08\u4E3B\u8BC4 / \u56DE\u590D\uFF09");
+      return (0, import_i18n33.t)("\u5C42\u7EA7\u4E0D\u7B26\uFF08\u4E3B\u8BC4 / \u56DE\u590D\uFF09");
     case "length":
-      return (0, import_i18n31.t)("\u539F\u6587\u592A\u77ED");
+      return (0, import_i18n33.t)("\u539F\u6587\u592A\u77ED");
     case "age":
-      return (0, import_i18n31.t)("\u8D85\u8FC7\u6700\u5927\u65F6\u6548");
+      return (0, import_i18n33.t)("\u8D85\u8FC7\u6700\u5927\u65F6\u6548");
     case "exclude":
-      return (0, import_i18n31.t)("\u542B\u6392\u9664\u8BCD");
+      return (0, import_i18n33.t)("\u542B\u6392\u9664\u8BCD");
     case "include":
-      return (0, import_i18n31.t)("\u6CA1\u547D\u4E2D\u5173\u952E\u8BCD / \u6B63\u5219");
+      return (0, import_i18n33.t)("\u6CA1\u547D\u4E2D\u5173\u952E\u8BCD / \u6B63\u5219");
     case "cooldown":
-      return (0, import_i18n31.t)("\u8FD9\u4E2A\u4F1A\u8BDD\u8FD8\u5728\u51B7\u5374\u65F6\u95F4\u5185");
+      return (0, import_i18n33.t)("\u8FD9\u4E2A\u4F1A\u8BDD\u8FD8\u5728\u51B7\u5374\u65F6\u95F4\u5185");
     default:
-      return (0, import_i18n31.t)("\u5DF2\u7ECF\u5904\u7406\u8FC7");
+      return (0, import_i18n33.t)("\u5DF2\u7ECF\u5904\u7406\u8FC7");
   }
 }
 function decideOutcome(mode, ai, template, check) {
   if (mode === "template") {
     return { kind: template ? "draft" : "manual", text: template, origin: "template", issues: template ? check(template) : ["empty"] };
   }
-  if (ai?.skip) return { kind: mode === "ai_skip" ? "skip" : "manual", text: "", issues: [], note: (0, import_i18n31.t)("AI \u5224\u65AD\u8FD9\u6761\u4E0D\u5B9C\u81EA\u52A8\u56DE\u590D\uFF08\u8FB1\u9A82 / \u5E7F\u544A / \u65E0\u5173\uFF09\uFF0C\u4EA4\u7ED9\u4F60\u51B3\u5B9A") };
+  if (ai?.skip) return { kind: mode === "ai_skip" ? "skip" : "manual", text: "", issues: [], note: (0, import_i18n33.t)("AI \u5224\u65AD\u8FD9\u6761\u4E0D\u5B9C\u81EA\u52A8\u56DE\u590D\uFF08\u8FB1\u9A82 / \u5E7F\u544A / \u65E0\u5173\uFF09\uFF0C\u4EA4\u7ED9\u4F60\u51B3\u5B9A") };
   const aiText = tidyText(ai?.text || "");
   const aiIssues = aiText ? check(aiText) : ["empty"];
   if (aiText && !aiIssues.length) return { kind: "draft", text: aiText, origin: "ai", issues: [] };
-  const why = ai?.error ? (0, import_i18n31.t)("AI \u6CA1\u5199\u51FA\u6765\uFF1A{p0}", { p0: ai.error.slice(0, 80) }) : aiText ? (0, import_i18n31.t)("AI \u8349\u7A3F\u6CA1\u8FC7\u68C0\u67E5\uFF1A{p0}", { p0: aiIssues.join(", ") }) : (0, import_i18n31.t)("AI \u6CA1\u7ED9\u51FA\u56DE\u590D");
+  const why = ai?.error ? (0, import_i18n33.t)("AI \u6CA1\u5199\u51FA\u6765\uFF1A{p0}", { p0: ai.error.slice(0, 80) }) : aiText ? (0, import_i18n33.t)("AI \u8349\u7A3F\u6CA1\u8FC7\u68C0\u67E5\uFF1A{p0}", { p0: aiIssues.join(", ") }) : (0, import_i18n33.t)("AI \u6CA1\u7ED9\u51FA\u56DE\u590D");
   if (mode === "ai_fallback" && template) return { kind: "draft", text: template, origin: "template", issues: check(template), note: why };
   if (mode === "ai_skip") return { kind: "skip", text: "", issues: [], note: why };
   return { kind: "manual", text: "", issues: [], note: why };
@@ -16313,6 +17344,7 @@ function buildQueue(comments, replies) {
       kind: "comment",
       id: c.id,
       platform: c.platform,
+      ...c.accountId ? { accountId: c.accountId } : {},
       ruleId: c.ruleId,
       ruleName: c.ruleName || "",
       author: c.author,
@@ -16333,6 +17365,7 @@ function buildQueue(comments, replies) {
       kind: "dm",
       id: r.id,
       platform: r.platform,
+      ...r.accountId ? { accountId: r.accountId } : {},
       ruleId: r.ruleId,
       ruleName: r.ruleName || "",
       author: r.name,
@@ -16403,10 +17436,27 @@ var InteractService = class {
   saveComments(items) {
     this.core.io.write(FILES.comments, { items: trimComments2(items) });
   }
-  works(platform) {
+  /** 一个账号的本账号作品（key = 账号 id；默认账号 = 平台 id） */
+  works(key) {
     const w = this.core.io.read(FILES.works, {});
-    const items = w.byPlatform?.[platform]?.items;
+    const items = w.byPlatform?.[key]?.items;
     return Array.isArray(items) ? items : [];
+  }
+  /** 一个平台全部账号的作品（规则匹配「近期作品」用） */
+  worksOfPlatform(platform) {
+    const w = this.core.io.read(FILES.works, {});
+    return Object.entries(w.byPlatform || {}).filter(([k, v]) => k === platform || v?.platform === platform).flatMap(([, v]) => Array.isArray(v?.items) ? v.items : []);
+  }
+  /** 平台 + 可选账号 id → 账号键（同平台多账号；默认账号 = 平台 id）；给了不存在的账号就报错，不回落 */
+  keyOf(platform, account) {
+    return this.core.accountKeyFor ? this.core.accountKeyFor(platform, account) : platform;
+  }
+  label(key) {
+    return this.core.accountLabel ? this.core.accountLabel(key) : platformLabel(key);
+  }
+  /** 后加的账号才写 accountId（默认账号的数据与旧版本一样） */
+  extra(platform, key) {
+    return key && key !== platform ? { accountId: key } : {};
   }
   sync() {
     const s2 = this.core.io.read(FILES.sync, {});
@@ -16459,35 +17509,35 @@ var InteractService = class {
   scenario() {
     return SCENARIOS[scenarioOf(this.core.settings().scenario)];
   }
-  requireLogin(platform) {
-    if (this.core.account(platform)?.status !== "logged_in") {
-      throw new CreatorHubError("NOT_LOGGED_IN", (0, import_i18n32.t)("{p0} \u8FD8\u6CA1\u6709\u786E\u8BA4\u767B\u5F55\uFF1A\u8BF7\u5148\u5728\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u91CC\u767B\u5F55\u4F60\u81EA\u5DF1\u7684\u8D26\u53F7\u5E76\u68C0\u6D4B\u767B\u5F55\u6001", { p0: platformLabel(platform) }));
+  requireLogin(key) {
+    if (this.core.account(key)?.status !== "logged_in") {
+      throw new CreatorHubError("NOT_LOGGED_IN", (0, import_i18n34.t)("{p0} \u8FD8\u6CA1\u6709\u786E\u8BA4\u767B\u5F55\uFF1A\u8BF7\u5148\u5728\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u91CC\u767B\u5F55\u4F60\u81EA\u5DF1\u7684\u8D26\u53F7\u5E76\u68C0\u6D4B\u767B\u5F55\u6001", { p0: this.label(key) }));
     }
   }
-  /** 读页面节奏：两页之间的最短间隔 + 每小时上限（评论与私信合计）。不放行抛 TOO_SOON / HOURLY_CAP */
-  takePage(platform) {
+  /** 读页面节奏：两页之间的最短间隔 + 每小时上限（评论与私信合计）。按账号算：同平台两个账号各一份。不放行抛 TOO_SOON / HOURLY_CAP */
+  takePage(key) {
     const s2 = this.sync();
     const now = this.now();
-    const log = (s2.pageLog[platform] || []).filter((t) => now - t < 36e5);
+    const log = (s2.pageLog[key] || []).filter((t) => now - t < 36e5);
     const gap = pageGapSec(this.scenario().readGapSec);
     const last = log[log.length - 1] || 0;
     const wait = Math.ceil((last + gap * 1e3 - now) / 1e3);
-    if (wait > 0) throw Object.assign(new CreatorHubError("TOO_SOON", (0, import_i18n32.t)("\u4E3A\u907F\u514D\u9891\u7E41\u8BBF\u95EE\u5E73\u53F0\uFF0C\u4E24\u6B21\u8BFB\u9875\u9762\u81F3\u5C11\u95F4\u9694 {p0} \u79D2\uFF0C\u8BF7 {p1} \u79D2\u540E\u518D\u8BD5", { p0: gap, p1: wait })), { waitSec: wait });
+    if (wait > 0) throw Object.assign(new CreatorHubError("TOO_SOON", (0, import_i18n34.t)("\u4E3A\u907F\u514D\u9891\u7E41\u8BBF\u95EE\u5E73\u53F0\uFF0C\u4E24\u6B21\u8BFB\u9875\u9762\u81F3\u5C11\u95F4\u9694 {p0} \u79D2\uFF0C\u8BF7 {p1} \u79D2\u540E\u518D\u8BD5", { p0: gap, p1: wait })), { waitSec: wait });
     if (log.length >= PAGES_PER_HOUR) {
       const mins = Math.max(1, Math.ceil((log[0] + 36e5 - now) / 6e4));
-      throw new CreatorHubError("HOURLY_CAP", (0, import_i18n32.t)("{p0} \u8FD9\u4E00\u5C0F\u65F6\u5DF2\u8BFB\u4E86 {p1} \u9875\uFF08\u4E0A\u9650\uFF09\uFF0C{p2} \u5206\u949F\u540E\u518D\u7EE7\u7EED", { p0: platformLabel(platform), p1: log.length, p2: mins }));
+      throw new CreatorHubError("HOURLY_CAP", (0, import_i18n34.t)("{p0} \u8FD9\u4E00\u5C0F\u65F6\u5DF2\u8BFB\u4E86 {p1} \u9875\uFF08\u4E0A\u9650\uFF09\uFF0C{p2} \u5206\u949F\u540E\u518D\u7EE7\u7EED", { p0: this.label(key), p1: log.length, p2: mins }));
     }
-    s2.pageLog[platform] = [...log, now];
+    s2.pageLog[key] = [...log, now];
     this.saveSync(s2);
   }
   /** 页面出现验证就停；停在登录页就报未登录 */
-  assertPageOk(platform, page) {
+  assertPageOk(key, page, def) {
     const risk = detectRisk(page);
-    if (risk) throw new CreatorHubError("PLATFORM_CHALLENGE", this.core.trip(platform, risk));
-    if (detectLogin(page).status === "logged_out") {
-      throw new CreatorHubError("NOT_LOGGED_IN", (0, import_i18n32.t)("\u9875\u9762\u505C\u5728\u767B\u5F55\u9875\uFF1A\u8BF7\u5728\u53F3\u4FA7\u6D4F\u89C8\u5668\u91CC\u767B\u5F55\u4F60\u81EA\u5DF1\u7684 {p0} \u8D26\u53F7\u540E\u518D\u8BFB", { p0: platformLabel(platform) }));
+    if (risk) throw new CreatorHubError("PLATFORM_CHALLENGE", this.core.trip(key, risk));
+    if (detectLogin(page, def?.read).status === "logged_out") {
+      throw new CreatorHubError("NOT_LOGGED_IN", (0, import_i18n34.t)("\u9875\u9762\u505C\u5728\u767B\u5F55\u9875\uFF1A\u8BF7\u5728\u53F3\u4FA7\u6D4F\u89C8\u5668\u91CC\u767B\u5F55\u4F60\u81EA\u5DF1\u7684 {p0} \u8D26\u53F7\u540E\u518D\u8BFB", { p0: this.label(key) }));
     }
-    if (compactText(page.text).length < 20) throw new CreatorHubError("EMPTY_PAGE", (0, import_i18n32.t)("\u9875\u9762\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u5185\u5BB9\uFF0C\u8BF7\u7B49\u9875\u9762\u663E\u793A\u51FA\u6765\u540E\u518D\u8BFB"));
+    if (compactText(page.text).length < 20) throw new CreatorHubError("EMPTY_PAGE", (0, import_i18n34.t)("\u9875\u9762\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u5185\u5BB9\uFF0C\u8BF7\u7B49\u9875\u9762\u663E\u793A\u51FA\u6765\u540E\u518D\u8BFB"));
   }
   // ── 逐作品读取（F02 / F03 / F04） ─────────────────────
   syncParams() {
@@ -16501,7 +17551,7 @@ var InteractService = class {
     const def = this.core.def(platform);
     const next = normalizeSyncParams(raw, this.scenario().minIntervalHours);
     if (!next.includeList && next.recentWorks === 0) {
-      throw new CreatorHubError("NOTHING_TO_READ", (0, import_i18n32.t)("\u8BC4\u8BBA\u5217\u8868\u9875\u548C\u4F5C\u54C1\u9875\u81F3\u5C11\u8981\u8BFB\u4E00\u79CD\uFF1A\u52FE\u4E0A\u300C\u8BFB\u8BC4\u8BBA\u5217\u8868\u9875\u300D\uFF0C\u6216\u628A\u300C\u6700\u8FD1\u51E0\u6761\u4F5C\u54C1\u300D\u8BBE\u6210 1 \u4EE5\u4E0A"));
+      throw new CreatorHubError("NOTHING_TO_READ", (0, import_i18n34.t)("\u8BC4\u8BBA\u5217\u8868\u9875\u548C\u4F5C\u54C1\u9875\u81F3\u5C11\u8981\u8BFB\u4E00\u79CD\uFF1A\u52FE\u4E0A\u300C\u8BFB\u8BC4\u8BBA\u5217\u8868\u9875\u300D\uFF0C\u6216\u628A\u300C\u6700\u8FD1\u51E0\u6761\u4F5C\u54C1\u300D\u8BBE\u6210 1 \u4EE5\u4E0A"));
     }
     const s2 = this.sync();
     s2.params[def.id] = next;
@@ -16509,10 +17559,11 @@ var InteractService = class {
     this.core.audit("comments.params", JSON.stringify(s2.params[def.id]), def.id);
     return s2.params[def.id];
   }
-  plan(platform) {
+  plan(platform, account) {
     const def = this.core.def(platform);
+    const key = this.keyOf(def.id, account);
     const params = normalizeSyncParams(this.sync().params[def.id] || DEFAULT_SYNC, this.scenario().minIntervalHours);
-    const works = this.works(def.id);
+    const works = this.works(key);
     return {
       params,
       items: syncPlan(works, params, this.now()),
@@ -16520,69 +17571,81 @@ var InteractService = class {
       withUrl: works.filter((w) => !!w.url).length,
       listUrl: def.urls.comments,
       browser: def.browser,
-      gapSec: pageGapSec(this.scenario().readGapSec)
+      gapSec: pageGapSec(this.scenario().readGapSec),
+      // 评论列表页的读法（列表字样等），渲染层照做
+      ...def.read ? { read: def.read } : {}
     };
   }
   /** 读一页评论之前领许可：登录、风控闸门、读页面节奏；返回要打开的地址 */
-  beginRead(platform, target, trigger) {
+  beginRead(platform, target, trigger, account) {
     const def = this.core.def(platform);
-    this.requireLogin(def.id);
+    const key = this.keyOf(def.id, account);
+    this.requireLogin(key);
     const t = String(target || "list");
     let url = def.urls.comments;
     let title;
     if (t !== "list") {
-      const w = this.works(def.id).find((x) => x.id === t);
-      if (!w?.url) throw new CreatorHubError("NO_WORK", (0, import_i18n32.t)("\u672C\u8D26\u53F7\u4F5C\u54C1\u5217\u8868\u91CC\u6CA1\u6709\u8FD9\u6761\u4F5C\u54C1\u6216\u5B83\u6CA1\u6709\u4F5C\u54C1\u9875\u94FE\u63A5\uFF1A\u5148\u5728\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u91CC\u91CD\u65B0\u8BFB\u53D6"));
+      const w = this.works(key).find((x) => x.id === t);
+      if (!w?.url) throw new CreatorHubError("NO_WORK", (0, import_i18n34.t)("\u672C\u8D26\u53F7\u4F5C\u54C1\u5217\u8868\u91CC\u6CA1\u6709\u8FD9\u6761\u4F5C\u54C1\u6216\u5B83\u6CA1\u6709\u4F5C\u54C1\u9875\u94FE\u63A5\uFF1A\u5148\u5728\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u91CC\u91CD\u65B0\u8BFB\u53D6"));
       url = w.url;
       title = w.title;
     }
-    this.core.gate(def.id, trigger === "auto" ? "auto" : "manual");
-    this.takePage(def.id);
+    this.core.gate(key, trigger === "auto" ? "auto" : "manual");
+    this.takePage(key);
     const params = normalizeSyncParams(this.sync().params[def.id] || DEFAULT_SYNC, this.scenario().minIntervalHours);
     return { url, browser: def.browser, scrolls: params.pageDepth, target: t, ...title ? { title } : {} };
   }
   /** 收一页评论（列表页或某条本账号作品的作品页）：原文核对、层级 / 地区核对、并入记录、提醒 */
-  async ingest(platform, target, rawPage, rawLayout) {
+  async ingest(platform, target, rawPage, rawLayout, account) {
     const def = this.core.def(platform);
+    const key = this.keyOf(def.id, account);
     const page = cleanPage3(rawPage);
     const layout = sanitizeLayout(rawLayout);
     const t = String(target || "list");
-    this.assertPageOk(def.id, page);
+    this.assertPageOk(key, page, def);
     let work;
     if (t === "list") {
-      if (!isOwnCommentsPage(def, page.url, this.core.account(def.id)?.profileUrl)) {
-        throw new CreatorHubError("NOT_OWN_PAGE", (0, import_i18n32.t)("\u8FD9\u4E0D\u662F\u4F60\u672C\u8D26\u53F7\u7684\u8BC4\u8BBA\u9875\uFF08{p0}\uFF09\uFF1A\u8BC4\u8BBA\u53EA\u4ECE\u521B\u4F5C\u8005\u540E\u53F0\u3001\u8BC4\u8BBA / \u901A\u77E5\u9875\u6216\u4F60\u586B\u5199\u7684\u672C\u4EBA\u4E3B\u9875\u8BFB\u53D6\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: page.url.slice(0, 80) }));
+      if (!isOwnCommentsPage(def, page.url, this.core.account(key)?.profileUrl)) {
+        throw new CreatorHubError("NOT_OWN_PAGE", (0, import_i18n34.t)("\u8FD9\u4E0D\u662F\u4F60\u672C\u8D26\u53F7\u7684\u8BC4\u8BBA\u9875\uFF08{p0}\uFF09\uFF1A\u8BC4\u8BBA\u53EA\u4ECE\u521B\u4F5C\u8005\u540E\u53F0\u3001\u8BC4\u8BBA / \u901A\u77E5\u9875\u6216\u4F60\u586B\u5199\u7684\u672C\u4EBA\u4E3B\u9875\u8BFB\u53D6\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: page.url.slice(0, 80) }));
       }
     } else {
-      work = this.works(def.id).find((x) => x.id === t);
-      if (!work?.url) throw new CreatorHubError("NO_WORK", (0, import_i18n32.t)("\u672C\u8D26\u53F7\u4F5C\u54C1\u5217\u8868\u91CC\u6CA1\u6709\u8FD9\u6761\u4F5C\u54C1\u6216\u5B83\u6CA1\u6709\u4F5C\u54C1\u9875\u94FE\u63A5\uFF1A\u5148\u5728\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u91CC\u91CD\u65B0\u8BFB\u53D6"));
+      work = this.works(key).find((x) => x.id === t);
+      if (!work?.url) throw new CreatorHubError("NO_WORK", (0, import_i18n34.t)("\u672C\u8D26\u53F7\u4F5C\u54C1\u5217\u8868\u91CC\u6CA1\u6709\u8FD9\u6761\u4F5C\u54C1\u6216\u5B83\u6CA1\u6709\u4F5C\u54C1\u9875\u94FE\u63A5\uFF1A\u5148\u5728\u300C\u672C\u8D26\u53F7\u4F5C\u54C1\u300D\u91CC\u91CD\u65B0\u8BFB\u53D6"));
       if (!isWorkPage(def, work.url, page.url)) {
-        throw new CreatorHubError("NOT_OWN_PAGE", (0, import_i18n32.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F\u8FD9\u6761\u4F5C\u54C1\u7684\u4F5C\u54C1\u9875\uFF08{p0}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: page.url.slice(0, 80) }));
+        throw new CreatorHubError("NOT_OWN_PAGE", (0, import_i18n34.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F\u8FD9\u6761\u4F5C\u54C1\u7684\u4F5C\u54C1\u9875\uFF08{p0}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: page.url.slice(0, 80) }));
       }
     }
-    const json = await this.core.llmJson("comments", commentsReadPrompt(platformLabel(def.id), page, work ? { title: work.title } : void 0));
+    const json = await this.core.llmJson("comments", commentsReadPrompt(platformLabel(def.id), page, work ? { title: work.title } : void 0, work ? void 0 : promptOpts(def, "comments")));
     const verified = verifyCommentItems(json?.items, page, layout, work ? { title: work.title } : void 0);
+    stashStats(def.id, "comments", {
+      via: "model",
+      found: Array.isArray(json?.items) ? Math.min(json.items.length, verified.items.length + verified.dropped) : 0,
+      kept: verified.items.length,
+      textMissing: verified.dropped
+    });
     const items = this.comments();
     const tomb = new Set(this.sync().tombstones);
     const now = this.now();
-    const r = mergeComments(items, verified.items, { platform: def.id, now, via: work ? "work" : "list", ...work ? { workId: work.id, workUrl: work.url } : {} }, tomb);
+    const r = mergeComments(items, verified.items, { platform: def.id, ...this.extra(def.id, key), now, via: work ? "work" : "list", ...work ? { workId: work.id, workUrl: work.url } : {} }, tomb);
     this.saveComments(items);
     const levels = { top: 0, reply: 0, unknown: 0 };
     for (const v of verified.items) levels[v.level || "unknown"] += 1;
-    this.core.audit("comments.read", (0, import_i18n32.t)("{p0}\uFF1A\u65B0\u589E {p1} \u6761\u8BC4\u8BBA\uFF0C\u8865\u5168 {p2} \u6761\uFF08\u4E22\u5F03 {p3} \u6761\u5BF9\u4E0D\u4E0A\u539F\u6587\u7684\uFF09", { p0: work ? work.title.slice(0, 30) : (0, import_i18n32.t)("\u8BC4\u8BBA\u5217\u8868"), p1: r.added, p2: r.updated, p3: verified.dropped }), def.id);
-    this.core.readOk(def.id);
+    this.core.audit("comments.read", (0, import_i18n34.t)("{p0}\uFF1A\u65B0\u589E {p1} \u6761\u8BC4\u8BBA\uFF0C\u8865\u5168 {p2} \u6761\uFF08\u4E22\u5F03 {p3} \u6761\u5BF9\u4E0D\u4E0A\u539F\u6587\u7684\uFF09", { p0: work ? work.title.slice(0, 30) : (0, import_i18n34.t)("\u8BC4\u8BBA\u5217\u8868"), p1: r.added, p2: r.updated, p3: verified.dropped }), def.id, this.extra(def.id, key).accountId);
+    this.core.readOk(key);
     if (r.added > 0) {
-      this.core.notify("comment_new", (0, import_i18n32.t)("{p0} \u65B0\u589E {p1} \u6761\u8BC4\u8BBA", { p0: platformLabel(def.id), p1: r.added }), (0, import_i18n32.t)("\u5728\u5DE5\u4F5C\u53F0\u300C\u8BC4\u8BBA\u76D1\u63A7\u300D\u91CC\u8D77\u8349\u56DE\u590D\uFF0C\u786E\u8BA4\u540E\u7531\u4F60\u5728\u5E73\u53F0\u4E0A\u53D1\u51FA"), `${def.id}:${work?.id || "list"}:${localDate(now)}:${r.addedIds[0] || ""}`);
+      this.core.notify("comment_new", (0, import_i18n34.t)("{p0} \u65B0\u589E {p1} \u6761\u8BC4\u8BBA", { p0: this.label(key), p1: r.added }), (0, import_i18n34.t)("\u5728\u5DE5\u4F5C\u53F0\u300C\u8BC4\u8BBA\u76D1\u63A7\u300D\u91CC\u8D77\u8349\u56DE\u590D\uFF0C\u786E\u8BA4\u540E\u7531\u4F60\u5728\u5E73\u53F0\u4E0A\u53D1\u51FA"), `${key}:${work?.id || "list"}:${localDate(now)}:${r.addedIds[0] || ""}`);
     }
-    return { added: r.added, updated: r.updated, dropped: verified.dropped, total: this.comments().filter((x) => x.platform === def.id).length, levels };
+    return { added: r.added, updated: r.updated, dropped: verified.dropped, total: this.comments().filter((x) => (x.accountId || x.platform) === key).length, levels };
   }
   /** 一次读取（含多页）结束：记下时间（自动检查的间隔从这里算）与结果 */
-  finishSync(platform, raw) {
+  finishSync(platform, raw, account) {
     const def = this.core.def(platform);
+    const key = this.keyOf(def.id, account ?? raw?.accountId);
     const s2 = this.sync();
     const run2 = {
       at: this.now(),
       platform: def.id,
+      ...this.extra(def.id, key),
       trigger: raw?.trigger === "auto" ? "auto" : "manual",
       pages: Math.max(0, Math.min(100, Math.round(Number(raw?.pages) || 0))),
       added: Math.max(0, Math.round(Number(raw?.added) || 0)),
@@ -16590,16 +17653,29 @@ var InteractService = class {
       ...raw?.error ? { error: tidyText(String(raw.error)).slice(0, 200) } : {}
     };
     s2.runs.push(run2);
-    if (run2.pages > 0) s2.lastSyncAt[def.id] = run2.at;
+    if (run2.pages > 0) s2.lastSyncAt[key] = run2.at;
     this.saveSync(s2);
     return run2;
   }
-  /** 到点该自动读取的平台（只算已登录、设了间隔的；风控与夜间休眠由 gate 再拦） */
+  /** 已登录的账号（默认账号的键 = 平台 id），按平台顺序 */
+  loggedAccounts(only) {
+    const out = [];
+    for (const p of this.core.platforms()) {
+      if (only && !only(p.id)) continue;
+      const list = this.core.accountsOf ? this.core.accountsOf(p.id) : [this.core.account(p.id)].filter(Boolean);
+      for (const a of list) if (a?.status === "logged_in") out.push({ key: a.id || p.id, platform: p.id });
+    }
+    return out;
+  }
+  /**
+   * 到点该自动读取的账号（只算已登录、设了间隔的；风控与夜间休眠由 gate 再拦）。
+   * 返回账号 id（默认账号的 id 就是平台 id）；读取间隔按平台设，每个账号各自计时。
+   */
   dueSync() {
     const s2 = this.sync();
     const now = this.now();
     const min = this.scenario().minIntervalHours;
-    return this.core.platforms().filter((p) => this.core.account(p.id)?.status === "logged_in").map((p) => ({ p: p.id, params: normalizeSyncParams(s2.params[p.id] || DEFAULT_SYNC, min), last: s2.lastSyncAt[p.id] || 0 })).filter((x) => x.params.intervalHours > 0 && now - x.last >= x.params.intervalHours * 36e5).sort((a, b2) => a.last - b2.last).map((x) => x.p);
+    return this.loggedAccounts().map((x) => ({ key: x.key, params: normalizeSyncParams(s2.params[x.platform] || DEFAULT_SYNC, min), last: s2.lastSyncAt[x.key] || 0 })).filter((x) => x.params.intervalHours > 0 && now - x.last >= x.params.intervalHours * 36e5).sort((a, b2) => a.last - b2.last).map((x) => x.key);
   }
   // ── 评论起草与确认（含人设预设、草稿检查） ────────────
   personas() {
@@ -16607,7 +17683,7 @@ var InteractService = class {
   }
   resolvePersona(id, text, platform, maxChars) {
     const custom = tidyText(String(text || "")).slice(0, 300);
-    if (id === "custom" || !id && custom) return { style: custom || (0, import_i18n32.t)("\u771F\u8BDA\u3001\u7B80\u77ED\u3001\u793C\u8C8C"), maxChars: maxChars || 60, lang: "auto" };
+    if (id === "custom" || !id && custom) return { style: custom || (0, import_i18n34.t)("\u771F\u8BDA\u3001\u7B80\u77ED\u3001\u793C\u8C8C"), maxChars: maxChars || 60, lang: "auto" };
     const list = this.personas();
     const p = list.find((x) => x.id === id) || list.find((x) => x.id === defaultPersonaFor(platform)) || list[0];
     return { style: p.style, maxChars: maxChars || p.maxChars, lang: p.lang };
@@ -16636,9 +17712,9 @@ var InteractService = class {
   /** 人工勾选的评论 AI 起草（不经规则）：人设预设 + 草稿检查；只给仍在待处理的填草稿 */
   async draft(ids3, personaId, personaText, hint) {
     const want = [...new Set((Array.isArray(ids3) ? ids3 : []).map(String))].slice(0, 20);
-    if (!want.length) throw new CreatorHubError("NO_SELECTION", (0, import_i18n32.t)("\u5148\u52FE\u9009\u8981\u8D77\u8349\u56DE\u590D\u7684\u8BC4\u8BBA\uFF08\u4E00\u6B21\u6700\u591A 20 \u6761\uFF09"));
+    if (!want.length) throw new CreatorHubError("NO_SELECTION", (0, import_i18n34.t)("\u5148\u52FE\u9009\u8981\u8D77\u8349\u56DE\u590D\u7684\u8BC4\u8BBA\uFF08\u4E00\u6B21\u6700\u591A 20 \u6761\uFF09"));
     const picked = this.comments().filter((c) => want.includes(c.id) && (c.status === "new" || c.status === "drafted"));
-    if (!picked.length) throw new CreatorHubError("NO_SELECTION", (0, import_i18n32.t)("\u52FE\u9009\u7684\u8BC4\u8BBA\u90FD\u5DF2\u5904\u7406\u8FC7"));
+    if (!picked.length) throw new CreatorHubError("NO_SELECTION", (0, import_i18n34.t)("\u52FE\u9009\u7684\u8BC4\u8BBA\u90FD\u5DF2\u5904\u7406\u8FC7"));
     const results = /* @__PURE__ */ new Map();
     const byPlatform = /* @__PURE__ */ new Map();
     for (const c of picked) byPlatform.set(c.platform, [...byPlatform.get(c.platform) || [], c]);
@@ -16649,7 +17725,7 @@ var InteractService = class {
         const r = ai.get(c.id);
         const text = r?.skip ? "" : tidyText(r?.text || "");
         const issues = text ? checkDraft(text, { platform: pid, maxChars: persona.maxChars }).issues : [];
-        results.set(c.id, { text, issues, ...r?.skip ? { note: (0, import_i18n32.t)("AI \u5224\u65AD\u8FD9\u6761\u4E0D\u5B9C\u81EA\u52A8\u56DE\u590D\uFF08\u8FB1\u9A82 / \u5E7F\u544A / \u65E0\u5173\uFF09\uFF0C\u4EA4\u7ED9\u4F60\u51B3\u5B9A") } : r?.error ? { note: (0, import_i18n32.t)("AI \u6CA1\u5199\u51FA\u6765\uFF1A{p0}", { p0: r.error.slice(0, 80) }) } : {} });
+        results.set(c.id, { text, issues, ...r?.skip ? { note: (0, import_i18n34.t)("AI \u5224\u65AD\u8FD9\u6761\u4E0D\u5B9C\u81EA\u52A8\u56DE\u590D\uFF08\u8FB1\u9A82 / \u5E7F\u544A / \u65E0\u5173\uFF09\uFF0C\u4EA4\u7ED9\u4F60\u51B3\u5B9A") } : r?.error ? { note: (0, import_i18n34.t)("AI \u6CA1\u5199\u51FA\u6765\uFF1A{p0}", { p0: r.error.slice(0, 80) }) } : {} });
       }
     }
     const fresh = this.comments();
@@ -16671,7 +17747,7 @@ var InteractService = class {
       if (r.issues.length) flagged += 1;
     }
     this.saveComments(fresh);
-    this.core.audit("comments.draft", (0, import_i18n32.t)("AI \u8D77\u8349 {p0} \u6761\u56DE\u590D\uFF08\u672A\u53D1\u9001\uFF1B{p1} \u6761\u6CA1\u8FC7\u8349\u7A3F\u68C0\u67E5\uFF09", { p0: drafted, p1: flagged }));
+    this.core.audit("comments.draft", (0, import_i18n34.t)("AI \u8D77\u8349 {p0} \u6761\u56DE\u590D\uFF08\u672A\u53D1\u9001\uFF1B{p1} \u6761\u6CA1\u8FC7\u8349\u7A3F\u68C0\u67E5\uFF09", { p0: drafted, p1: flagged }));
     return { drafted, flagged, items: fresh.filter((c) => want.includes(c.id)) };
   }
   /**
@@ -16681,7 +17757,7 @@ var InteractService = class {
   updateComment(id, patch) {
     const items = this.comments();
     const it = items.find((x) => x.id === String(id));
-    if (!it) throw new CreatorHubError("NOT_FOUND", (0, import_i18n32.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u8BC4\u8BBA"));
+    if (!it) throw new CreatorHubError("NOT_FOUND", (0, import_i18n34.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u8BC4\u8BBA"));
     const r = applyUpdate(it, patch, this.now(), (text) => checkDraft(text, { platform: it.platform }).issues);
     if (!r.ok) return r;
     this.saveComments(items);
@@ -16704,30 +17780,30 @@ var InteractService = class {
       else held.push({ id: it.id, issues: r.issues });
     }
     this.saveComments(items);
-    if (approved) this.core.audit("comment.approved", (0, import_i18n32.t)("\u6279\u91CF\u786E\u8BA4 {p0} \u6761\u56DE\u590D\uFF08\u672A\u53D1\u9001\uFF09", { p0: approved }));
+    if (approved) this.core.audit("comment.approved", (0, import_i18n34.t)("\u6279\u91CF\u786E\u8BA4 {p0} \u6761\u56DE\u590D\uFF08\u672A\u53D1\u9001\uFF09", { p0: approved }));
     return { approved, held };
   }
   /** 单条 AI 重写（Q09）：规则起草的用规则的人设与模型 */
   async rewrite(id, opts) {
     const c = this.comments().find((x) => x.id === String(id));
-    if (!c) throw new CreatorHubError("NOT_FOUND", (0, import_i18n32.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u8BC4\u8BBA"));
-    if (c.status !== "new" && c.status !== "drafted") throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n32.t)("\u786E\u8BA4\u8FC7\u7684\u56DE\u590D\u8981\u5148\u70B9\u300C\u6539\u56DE\u590D\u300D\u518D\u91CD\u5199"));
+    if (!c) throw new CreatorHubError("NOT_FOUND", (0, import_i18n34.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u8BC4\u8BBA"));
+    if (c.status !== "new" && c.status !== "drafted") throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n34.t)("\u786E\u8BA4\u8FC7\u7684\u56DE\u590D\u8981\u5148\u70B9\u300C\u6539\u56DE\u590D\u300D\u518D\u91CD\u5199"));
     const rule = c.ruleId ? this.rulesFile().rules.find((r2) => r2.id === c.ruleId) : void 0;
     const persona = rule && opts.personaId === void 0 ? this.rulePersona(rule) : this.resolvePersona(opts.personaId, opts.personaText, c.platform);
     const ai = await this.aiReplies(c.platform, persona, [{ id: c.id, author: c.author, text: c.text, workTitle: c.workTitle, level: c.level }], rule?.model, tidyText(String(opts.hint || "")).slice(0, 200));
     const r = ai.get(c.id);
-    if (r?.error) throw new CreatorHubError("LLM_ERROR", (0, import_i18n32.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: r.error }));
+    if (r?.error) throw new CreatorHubError("LLM_ERROR", (0, import_i18n34.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: r.error }));
     const text = r?.skip ? "" : tidyText(r?.text || "");
     const fresh = this.comments();
     const it = fresh.find((x) => x.id === c.id);
-    if (!it || it.status !== "new" && it.status !== "drafted") throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n32.t)("\u8FD9\u6761\u8BC4\u8BBA\u521A\u88AB\u5904\u7406\u8FC7\uFF0C\u6CA1\u6709\u6539\u52A8"));
+    if (!it || it.status !== "new" && it.status !== "drafted") throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n34.t)("\u8FD9\u6761\u8BC4\u8BBA\u521A\u88AB\u5904\u7406\u8FC7\uFF0C\u6CA1\u6709\u6539\u52A8"));
     it.draft = text;
     delete it.final;
     it.status = "drafted";
     it.draftOrigin = "ai";
     it.draftedAt = this.now();
     it.draftIssues = text ? checkDraft(text, { platform: it.platform, maxChars: persona.maxChars }).issues : [];
-    if (r?.skip) it.draftNote = (0, import_i18n32.t)("AI \u5224\u65AD\u8FD9\u6761\u4E0D\u5B9C\u81EA\u52A8\u56DE\u590D\uFF08\u8FB1\u9A82 / \u5E7F\u544A / \u65E0\u5173\uFF09\uFF0C\u4EA4\u7ED9\u4F60\u51B3\u5B9A");
+    if (r?.skip) it.draftNote = (0, import_i18n34.t)("AI \u5224\u65AD\u8FD9\u6761\u4E0D\u5B9C\u81EA\u52A8\u56DE\u590D\uFF08\u8FB1\u9A82 / \u5E7F\u544A / \u65E0\u5173\uFF09\uFF0C\u4EA4\u7ED9\u4F60\u51B3\u5B9A");
     else delete it.draftNote;
     this.saveComments(fresh);
     this.core.audit("comments.rewrite", `${it.author}: ${it.text.slice(0, 40)}`, it.platform);
@@ -16737,7 +17813,7 @@ var InteractService = class {
   deleteComments(pick3) {
     const ids3 = Array.isArray(pick3.ids) ? pick3.ids.map(String).slice(0, 1e3) : void 0;
     const status = pick3.status === void 0 ? void 0 : String(pick3.status);
-    if (!ids3?.length && !status) throw new CreatorHubError("NO_SELECTION", (0, import_i18n32.t)("\u5148\u52FE\u9009\u8981\u5220\u9664\u7684\u8BC4\u8BBA\uFF0C\u6216\u9009\u4E00\u4E2A\u72B6\u6001"));
+    if (!ids3?.length && !status) throw new CreatorHubError("NO_SELECTION", (0, import_i18n34.t)("\u5148\u52FE\u9009\u8981\u5220\u9664\u7684\u8BC4\u8BBA\uFF0C\u6216\u9009\u4E00\u4E2A\u72B6\u6001"));
     const platform = pick3.platform ? String(pick3.platform) : void 0;
     const r = removeComments(this.comments(), { ids: ids3, status, platform, includeApproved: !!pick3.includeApproved });
     if (!r.removed.length) return { removed: 0 };
@@ -16745,7 +17821,7 @@ var InteractService = class {
     const s2 = this.sync();
     s2.tombstones = [.../* @__PURE__ */ new Set([...s2.tombstones, ...r.removed])];
     this.saveSync(s2);
-    this.core.audit("comments.delete", (0, import_i18n32.t)("\u5220\u9664 {p0} \u6761\u8BC4\u8BBA\u8BB0\u5F55\uFF08\u53EA\u5220\u672C\u673A\u8BB0\u5F55\uFF0C\u4E0D\u5F71\u54CD\u5E73\u53F0\uFF09", { p0: r.removed.length }));
+    this.core.audit("comments.delete", (0, import_i18n34.t)("\u5220\u9664 {p0} \u6761\u8BC4\u8BBA\u8BB0\u5F55\uFF08\u53EA\u5220\u672C\u673A\u8BB0\u5F55\uFF0C\u4E0D\u5F71\u54CD\u5E73\u53F0\uFF09", { p0: r.removed.length }));
     return { removed: r.removed.length };
   }
   /** 清空墓碑：删过的评论下次读到会重新出现 */
@@ -16767,12 +17843,12 @@ var InteractService = class {
       work: f.work ? String(f.work) : void 0,
       q: f.q ? String(f.q) : void 0
     }).filter((c) => !ids3 || ids3.has(c.id));
-    if (!list.length) throw new CreatorHubError("NO_DATA", (0, import_i18n32.t)("\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u8BC4\u8BBA"));
+    if (!list.length) throw new CreatorHubError("NO_DATA", (0, import_i18n34.t)("\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u8BC4\u8BBA"));
     const rows = exportRows(list, (p) => platformLabel(p), fmtTs).map((r) => r.map(safeCell));
     const wb = XLSX5.utils.book_new();
     const ws = XLSX5.utils.aoa_to_sheet(rows);
     ws["!cols"] = rows[0].map((_, i) => ({ wch: Math.min(60, Math.max(8, ...rows.slice(0, 200).map((r) => String(r[i] ?? "").length + 2))) }));
-    XLSX5.utils.book_append_sheet(wb, ws, (0, import_i18n32.t)("\u8BC4\u8BBA").slice(0, 31));
+    XLSX5.utils.book_append_sheet(wb, ws, (0, import_i18n34.t)("\u8BC4\u8BBA").slice(0, 31));
     XLSX5.writeFile(wb, file);
     this.core.audit("comments.export", `${list.length} \u2192 ${file}`);
     return { file, rows: list.length };
@@ -16795,7 +17871,7 @@ var InteractService = class {
     const at = f.rules.findIndex((x) => x.id === rule.id);
     if (at >= 0) f.rules[at] = { ...rule, createdAt: f.rules[at].createdAt };
     else {
-      if (f.rules.length >= MAX_RULES) throw new CreatorHubError("TOO_MANY", (0, import_i18n32.t)("\u89C4\u5219\u6700\u591A {p0} \u6761", { p0: MAX_RULES }));
+      if (f.rules.length >= MAX_RULES) throw new CreatorHubError("TOO_MANY", (0, import_i18n34.t)("\u89C4\u5219\u6700\u591A {p0} \u6761", { p0: MAX_RULES }));
       f.rules.push(rule);
     }
     this.saveRules(f);
@@ -16805,7 +17881,7 @@ var InteractService = class {
   removeRule(id) {
     const f = this.rulesFile();
     const r = f.rules.find((x) => x.id === String(id));
-    if (!r) throw new CreatorHubError("NOT_FOUND", (0, import_i18n32.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u89C4\u5219"));
+    if (!r) throw new CreatorHubError("NOT_FOUND", (0, import_i18n34.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u89C4\u5219"));
     f.rules = f.rules.filter((x) => x.id !== r.id);
     delete f.runs[r.id];
     this.saveRules(f);
@@ -16815,7 +17891,7 @@ var InteractService = class {
   toggleRule(id, enabled) {
     const f = this.rulesFile();
     const r = f.rules.find((x) => x.id === String(id));
-    if (!r) throw new CreatorHubError("NOT_FOUND", (0, import_i18n32.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u89C4\u5219"));
+    if (!r) throw new CreatorHubError("NOT_FOUND", (0, import_i18n34.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u89C4\u5219"));
     r.enabled = !!enabled;
     r.updatedAt = this.now();
     this.saveRules(f);
@@ -16825,7 +17901,7 @@ var InteractService = class {
   /** 复制到别的平台（每个平台一个账号）：逐个平台校验，不支持的平台说明原因 */
   copyRule(id, platforms) {
     const src = this.rulesFile().rules.find((x) => x.id === String(id));
-    if (!src) throw new CreatorHubError("NOT_FOUND", (0, import_i18n32.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u89C4\u5219"));
+    if (!src) throw new CreatorHubError("NOT_FOUND", (0, import_i18n34.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u89C4\u5219"));
     const out = [];
     for (const p of [...new Set((Array.isArray(platforms) ? platforms : []).map(String))].slice(0, 11)) {
       if (p === src.platform) continue;
@@ -16844,7 +17920,7 @@ var InteractService = class {
     const at = f.personas.findIndex((x) => x.id === p.id);
     if (at >= 0) f.personas[at] = p;
     else {
-      if (f.personas.length >= MAX_PERSONAS) throw new CreatorHubError("TOO_MANY", (0, import_i18n32.t)("\u81EA\u5B9A\u4E49\u4EBA\u8BBE\u6700\u591A {p0} \u4E2A", { p0: MAX_PERSONAS }));
+      if (f.personas.length >= MAX_PERSONAS) throw new CreatorHubError("TOO_MANY", (0, import_i18n34.t)("\u81EA\u5B9A\u4E49\u4EBA\u8BBE\u6700\u591A {p0} \u4E2A", { p0: MAX_PERSONAS }));
       f.personas.push(p);
     }
     this.saveRules(f);
@@ -16868,8 +17944,7 @@ var InteractService = class {
       return this.comments().filter((c) => c.platform === rule.platform && c.status === "new" && !c.ruleId && c.draft === void 0 && !handled.has(`comment:${c.id}`)).map((c) => ({ key: `comment:${c.id}`, id: c.id, platform: c.platform, kind: "comment", author: c.author, text: c.text, ...c.time ? { time: c.time } : {}, fetchedAt: c.fetchedAt, ...c.level ? { level: c.level } : {}, ...c.workId ? { workId: c.workId } : {}, ...c.workTitle ? { workTitle: c.workTitle } : {} }));
     }
     const d = this.dm();
-    const readAt = d.reads[rule.platform]?.at;
-    return d.conversations.filter((c) => c.platform === rule.platform && c.unread > 0 && c.seenAt === readAt).filter((c) => !d.replies.some((r) => r.convId === c.id && (r.state === "drafted" || r.state === "approved"))).map((c) => {
+    return d.conversations.filter((c) => c.platform === rule.platform && c.unread > 0 && c.seenAt === d.reads[c.accountId || c.platform]?.at).filter((c) => !d.replies.some((r) => r.convId === c.id && (r.state === "drafted" || r.state === "approved"))).map((c) => {
       const incoming = incomingOf(c);
       const last = d.replies.filter((r) => r.convId === c.id).reduce((m, r) => Math.max(m, r.createdAt), 0);
       return { key: `dm:${c.id}:${stableId(incoming)}`, id: c.id, platform: c.platform, kind: "dm", author: c.name, text: incoming, ...c.lastTime ? { time: c.lastTime } : {}, fetchedAt: c.changedAt, ...last ? { lastDraftAt: last } : {} };
@@ -16887,18 +17962,18 @@ var InteractService = class {
     const out = /* @__PURE__ */ new Map();
     for (const it of items) {
       if (rule.textMode !== "template" && !withAi) continue;
-      out.set(it.id, decideOutcome(rule.textMode, ai.get(it.id) || (rule.textMode === "template" ? void 0 : { error: (0, import_i18n32.t)("\u6A21\u578B\u6CA1\u6709\u8FD4\u56DE\u8FD9\u4E00\u6761") }), tplFor(it), check));
+      out.set(it.id, decideOutcome(rule.textMode, ai.get(it.id) || (rule.textMode === "template" ? void 0 : { error: (0, import_i18n34.t)("\u6A21\u578B\u6CA1\u6709\u8FD4\u56DE\u8FD9\u4E00\u6761") }), tplFor(it), check));
     }
     return out;
   }
   /** 试跑预览（Q05）：不落库、不发送；规则可以是还没保存的 */
   async preview(raw, withAi, limit) {
     const src = raw && typeof raw === "object" && raw.id && !raw.platform ? this.rulesFile().rules.find((x) => x.id === String(raw.id)) : raw;
-    if (!src) throw new CreatorHubError("NOT_FOUND", (0, import_i18n32.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u89C4\u5219"));
+    if (!src) throw new CreatorHubError("NOT_FOUND", (0, import_i18n34.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u89C4\u5219"));
     const rule = normalizeRule(src, this.ruleCtx());
     const compiled = compileRule(rule);
     const handled = new Set(this.rulesFile().handled);
-    const recent = recentWorks(this.works(rule.platform));
+    const recent = recentWorks(this.worksOfPlatform(rule.platform));
     const all = this.candidates(rule, /* @__PURE__ */ new Set());
     const max = Math.min(8, Math.max(1, Math.round(Number(limit) || 5)));
     const rows = [];
@@ -16931,13 +18006,13 @@ var InteractService = class {
     const f = this.rulesFile();
     const id = opts.id ? String(opts.id) : "";
     const list = f.rules.filter((r) => (id ? r.id === id : r.enabled) && (!opts.platform || r.platform === opts.platform) && (!opts.source || r.source === opts.source));
-    if (id && !list.length) throw new CreatorHubError("NOT_FOUND", (0, import_i18n32.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u89C4\u5219"));
+    if (id && !list.length) throw new CreatorHubError("NOT_FOUND", (0, import_i18n34.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u89C4\u5219"));
     const total = { rules: list.length, matched: 0, drafted: 0, manual: 0, skipped: 0, failed: 0 };
     const trigger = opts.trigger === "auto" ? "auto" : "manual";
     for (const rule of list) {
       const compiled = compileRule(rule);
       const handled = new Set(this.rulesFile().handled);
-      const recent = recentWorks(this.works(rule.platform));
+      const recent = recentWorks(this.worksOfPlatform(rule.platform));
       const hits = this.candidates(rule, handled).filter((it) => matchRule(compiled, it, { now: this.now(), recentWorks: recent }).ok).slice(0, 30);
       const outcomes = await this.compose(rule, hits, true);
       const stat = { at: this.now(), matched: hits.length, drafted: 0, manual: 0, skipped: 0, failed: 0, trigger };
@@ -16952,7 +18027,7 @@ var InteractService = class {
       total.manual += stat.manual;
       total.skipped += stat.skipped;
       total.failed += stat.failed;
-      if (hits.length) this.core.audit("rules.run", (0, import_i18n32.t)("\u89C4\u5219\u300C{p0}\u300D\uFF1A\u5339\u914D {p1} \u6761\uFF0C\u8D77\u8349 {p2} \u6761\uFF0C\u4EA4\u7ED9\u4F60\u5199 {p3} \u6761\uFF0C\u8DF3\u8FC7 {p4} \u6761\uFF08\u90FD\u672A\u53D1\u9001\uFF09", { p0: rule.name, p1: stat.matched, p2: stat.drafted, p3: stat.manual, p4: stat.skipped }), rule.platform);
+      if (hits.length) this.core.audit("rules.run", (0, import_i18n34.t)("\u89C4\u5219\u300C{p0}\u300D\uFF1A\u5339\u914D {p1} \u6761\uFF0C\u8D77\u8349 {p2} \u6761\uFF0C\u4EA4\u7ED9\u4F60\u5199 {p3} \u6761\uFF0C\u8DF3\u8FC7 {p4} \u6761\uFF08\u90FD\u672A\u53D1\u9001\uFF09", { p0: rule.name, p1: stat.matched, p2: stat.drafted, p3: stat.manual, p4: stat.skipped }), rule.platform);
     }
     return total;
   }
@@ -17005,6 +18080,7 @@ var InteractService = class {
         id: `dr-${stableId("dmr", c.id, String(now), h.key)}`,
         convId: c.id,
         platform: c.platform,
+        ...c.accountId ? { accountId: c.accountId } : {},
         name: c.name,
         source: h.text,
         draft: o.kind === "draft" ? o.text : "",
@@ -17032,7 +18108,7 @@ var InteractService = class {
    */
   queueAct(op, targets, extra) {
     const list = (Array.isArray(targets) ? targets : []).slice(0, 200).map((t) => ({ kind: t?.kind === "dm" ? "dm" : "comment", id: String(t?.id || "") })).filter((t) => t.id);
-    if (!list.length) throw new CreatorHubError("NO_SELECTION", (0, import_i18n32.t)("\u5148\u9009\u8981\u5904\u7406\u7684\u6761\u76EE"));
+    if (!list.length) throw new CreatorHubError("NO_SELECTION", (0, import_i18n34.t)("\u5148\u9009\u8981\u5904\u7406\u7684\u6761\u76EE"));
     const action = String(op);
     const single = list.length === 1;
     const held = [];
@@ -17081,13 +18157,13 @@ var InteractService = class {
       }
       this.saveDm(d);
     }
-    if (done) this.core.audit(`rules.queue.${action}`, (0, import_i18n32.t)("\u5BA1\u6838\u961F\u5217\uFF1A{p0} \u6761", { p0: done }));
+    if (done) this.core.audit(`rules.queue.${action}`, (0, import_i18n34.t)("\u5BA1\u6838\u961F\u5217\uFF1A{p0} \u6761", { p0: done }));
     return { done, held };
   }
   /** 按状态清理队列：已发出 / 已取消 = 只移出队列（记录保留）；待审 / 待你写 = 丢掉草稿 */
   queueClean(state, platform) {
     const st = String(state);
-    if (!["manual", "pending", "approved", "sent", "cancelled"].includes(st)) throw new CreatorHubError("BAD_STATE", (0, import_i18n32.t)("\u9009\u4E00\u4E2A\u8981\u6E05\u7406\u7684\u72B6\u6001"));
+    if (!["manual", "pending", "approved", "sent", "cancelled"].includes(st)) throw new CreatorHubError("BAD_STATE", (0, import_i18n34.t)("\u9009\u4E00\u4E2A\u8981\u6E05\u7406\u7684\u72B6\u6001"));
     const targets = this.queue(platform).items.filter((x) => x.state === st).map((x) => ({ kind: x.kind, id: x.id }));
     if (!targets.length) return { cleaned: 0 };
     return { cleaned: this.queueAct("delete", targets, {}).done };
@@ -17131,104 +18207,109 @@ var InteractService = class {
     this.saveDm(d);
     return d.settings;
   }
+  /** 到点该读私信的账号（返回账号 id；默认账号 = 平台 id）。勾选按平台，每个已登录账号各自计时 */
   dueDm() {
     const d = this.dm();
     if (!d.settings.intervalHours) return [];
     const now = this.now();
-    return d.settings.platforms.filter((p) => this.core.account(p)?.status === "logged_in").filter((p) => now - (d.reads[p]?.at || 0) >= d.settings.intervalHours * 36e5).sort((a, b2) => (d.reads[a]?.at || 0) - (d.reads[b2]?.at || 0));
+    return this.loggedAccounts((p) => d.settings.platforms.includes(p)).map((x) => x.key).filter((k) => now - (d.reads[k]?.at || 0) >= d.settings.intervalHours * 36e5).sort((a, b2) => (d.reads[a]?.at || 0) - (d.reads[b2]?.at || 0));
   }
   /** 读私信页之前领许可；convId 给了就打开那个会话（只认核对过的会话链接，没有就打开收件箱） */
-  beginDm(platform, convId, trigger) {
+  beginDm(platform, convId, trigger, account) {
     const def = this.core.def(platform);
-    if (!DM_PLATFORMS.includes(def.id)) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n32.t)("{p0} \u7684\u79C1\u4FE1\u4E0D\u80FD\u5728\u7F51\u9875\u7248\u67E5\u770B", { p0: platformLabel(def.id) }));
-    this.requireLogin(def.id);
-    let url = this.dmUrl(def.id);
+    if (!DM_PLATFORMS.includes(def.id)) throw new CreatorHubError("UNSUPPORTED", (0, import_i18n34.t)("{p0} \u7684\u79C1\u4FE1\u4E0D\u80FD\u5728\u7F51\u9875\u7248\u67E5\u770B", { p0: platformLabel(def.id) }));
     let conv;
     if (convId) {
       conv = this.dm().conversations.find((c) => c.id === String(convId) && c.platform === def.id);
-      if (!conv) throw new CreatorHubError("NOT_FOUND", (0, import_i18n32.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u4F1A\u8BDD\uFF0C\u8BF7\u5148\u8BFB\u53D6\u6536\u4EF6\u7BB1"));
-      if (conv.url && this.isDm(def.id)(conv.url)) url = conv.url;
+      if (!conv) throw new CreatorHubError("NOT_FOUND", (0, import_i18n34.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u4F1A\u8BDD\uFF0C\u8BF7\u5148\u8BFB\u53D6\u6536\u4EF6\u7BB1"));
     }
-    this.core.gate(def.id, trigger === "auto" ? "auto" : "manual");
-    this.takePage(def.id);
+    const key = conv ? this.keyOf(def.id, conv.accountId) : this.keyOf(def.id, account);
+    this.requireLogin(key);
+    let url = this.dmUrl(def.id);
+    if (conv?.url && this.isDm(def.id)(conv.url)) url = conv.url;
+    this.core.gate(key, trigger === "auto" ? "auto" : "manual");
+    this.takePage(key);
     return { url, browser: def.browser, ...conv ? { conv: conv.id, name: conv.name } : {} };
   }
   /** 收件箱（H01 / H02）：会话名、最后一条、未读逐项核对；停在 PIN 输入处就停下并说明（H08） */
-  async ingestInbox(platform, rawPage) {
+  async ingestInbox(platform, rawPage, account) {
     const def = this.core.def(platform);
+    const key = this.keyOf(def.id, account);
     const page = cleanPage3(rawPage);
     const risk = detectRisk(page);
-    if (risk) throw new CreatorHubError("PLATFORM_CHALLENGE", this.core.trip(def.id, risk));
+    if (risk) throw new CreatorHubError("PLATFORM_CHALLENGE", this.core.trip(key, risk));
     if (!this.isDm(def.id)(page.url)) {
-      throw new CreatorHubError("NOT_DM_PAGE", (0, import_i18n32.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F\u4F60\u672C\u4EBA\u7684\u79C1\u4FE1\u9875\uFF08{p0}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: page.url.slice(0, 80) }));
+      throw new CreatorHubError("NOT_DM_PAGE", (0, import_i18n34.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F\u4F60\u672C\u4EBA\u7684\u79C1\u4FE1\u9875\uFF08{p0}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: page.url.slice(0, 80) }));
     }
     if (detectLogin(page).status === "logged_out") {
-      throw new CreatorHubError("NOT_LOGGED_IN", (0, import_i18n32.t)("\u9875\u9762\u505C\u5728\u767B\u5F55\u9875\uFF1A\u8BF7\u5728\u53F3\u4FA7\u6D4F\u89C8\u5668\u91CC\u767B\u5F55\u4F60\u81EA\u5DF1\u7684 {p0} \u8D26\u53F7\u540E\u518D\u8BFB", { p0: platformLabel(def.id) }));
+      throw new CreatorHubError("NOT_LOGGED_IN", (0, import_i18n34.t)("\u9875\u9762\u505C\u5728\u767B\u5F55\u9875\uFF1A\u8BF7\u5728\u53F3\u4FA7\u6D4F\u89C8\u5668\u91CC\u767B\u5F55\u4F60\u81EA\u5DF1\u7684 {p0} \u8D26\u53F7\u540E\u518D\u8BFB", { p0: this.label(key) }));
     }
     const now = this.now();
     const pinCheck = () => {
       if (!detectPinPrompt(page, 0)) return;
       const d2 = this.dm();
-      const prev = d2.reads[def.id];
+      const prev = d2.reads[key];
       const mark = { at: prev?.at || 0, url: page.url, count: prev?.count || 0, unread: prev?.unread || 0, pin: true, error: "pin" };
-      d2.reads[def.id] = mark;
+      d2.reads[key] = mark;
       this.saveDm(d2);
-      this.core.audit("dm.pin", (0, import_i18n32.t)("\u79C1\u4FE1\u9875\u505C\u5728\u52A0\u5BC6 PIN \u8F93\u5165\u5904\uFF0C\u5DF2\u505C\u4E0B\u7B49\u4F60\u672C\u4EBA\u5904\u7406"), def.id);
+      this.core.audit("dm.pin", (0, import_i18n34.t)("\u79C1\u4FE1\u9875\u505C\u5728\u52A0\u5BC6 PIN \u8F93\u5165\u5904\uFF0C\u5DF2\u505C\u4E0B\u7B49\u4F60\u672C\u4EBA\u5904\u7406"), def.id, this.extra(def.id, key).accountId);
       throw new CreatorHubError("DM_PIN", pinGuidance(def.id));
     };
     if (compactText(page.text).length < 10) {
       pinCheck();
-      throw new CreatorHubError("EMPTY_PAGE", (0, import_i18n32.t)("\u9875\u9762\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u5185\u5BB9\uFF0C\u8BF7\u7B49\u9875\u9762\u663E\u793A\u51FA\u6765\u540E\u518D\u8BFB"));
+      throw new CreatorHubError("EMPTY_PAGE", (0, import_i18n34.t)("\u9875\u9762\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u5185\u5BB9\uFF0C\u8BF7\u7B49\u9875\u9762\u663E\u793A\u51FA\u6765\u540E\u518D\u8BFB"));
     }
     const json = await this.core.llmJson("dm", inboxPrompt(platformLabel(def.id), page));
     const v = verifyInbox(def.id, json?.conversations, page, this.isDm(def.id));
     if (!v.items.length) pinCheck();
+    const items = key === def.id ? v.items : v.items.map((it) => ({ ...it, id: stableId("dm", key, it.id) }));
     const d = this.dm();
-    const m = mergeInbox(d.conversations, def.id, v.items, now);
+    const m = mergeInbox(d.conversations, def.id, items, now, this.extra(def.id, key).accountId);
     d.conversations = m.list;
-    const unread = v.items.reduce((s2, c) => s2 + c.unread, 0);
-    const prevUnread = d.reads[def.id]?.unread ?? 0;
-    d.reads[def.id] = { at: now, url: page.url, count: v.items.length, unread };
+    const unread = items.reduce((s2, c) => s2 + c.unread, 0);
+    const prevUnread = d.reads[key]?.unread ?? 0;
+    d.reads[key] = { at: now, url: page.url, count: items.length, unread };
     this.saveDm(d);
     if (unread > prevUnread) {
       this.core.notify(
         "dm_new",
-        (0, import_i18n32.t)("{p0} \u6709 {p1} \u6761\u672A\u8BFB\u79C1\u4FE1", { p0: platformLabel(def.id), p1: unread }),
-        (0, import_i18n32.t)("\u5230\u5DE5\u4F5C\u53F0\u300C\u79C1\u4FE1\u300D\u67E5\u770B\uFF1B\u56DE\u590D\u5148\u8D77\u8349\uFF0C\u7531\u4F60\u786E\u8BA4\u540E\u5728\u5E73\u53F0\u4E0A\u4EB2\u81EA\u53D1\u51FA"),
-        `${def.id}:${unread}`
+        (0, import_i18n34.t)("{p0} \u6709 {p1} \u6761\u672A\u8BFB\u79C1\u4FE1", { p0: this.label(key), p1: unread }),
+        (0, import_i18n34.t)("\u5230\u5DE5\u4F5C\u53F0\u300C\u79C1\u4FE1\u300D\u67E5\u770B\uFF1B\u56DE\u590D\u5148\u8D77\u8349\uFF0C\u7531\u4F60\u786E\u8BA4\u540E\u5728\u5E73\u53F0\u4E0A\u4EB2\u81EA\u53D1\u51FA"),
+        `${key}:${unread}`
       );
     }
-    this.core.audit("dm.read", (0, import_i18n32.t)("\u8BFB\u53D6\u79C1\u4FE1\uFF1A{p0} \u4E2A\u4F1A\u8BDD\uFF0C{p1} \u6761\u672A\u8BFB\uFF08\u4E22\u5F03 {p2} \u4E2A\u5BF9\u4E0D\u4E0A\u539F\u6587\u7684\uFF09", { p0: v.items.length, p1: unread, p2: v.dropped }), def.id);
-    this.core.readOk(def.id);
-    return { conversations: v.items.length, added: m.added, changed: m.changed, unread, dropped: v.dropped };
+    this.core.audit("dm.read", (0, import_i18n34.t)("\u8BFB\u53D6\u79C1\u4FE1\uFF1A{p0} \u4E2A\u4F1A\u8BDD\uFF0C{p1} \u6761\u672A\u8BFB\uFF08\u4E22\u5F03 {p2} \u4E2A\u5BF9\u4E0D\u4E0A\u539F\u6587\u7684\uFF09", { p0: items.length, p1: unread, p2: v.dropped }), def.id, this.extra(def.id, key).accountId);
+    this.core.readOk(key);
+    return { conversations: items.length, added: m.added, changed: m.changed, unread, dropped: v.dropped };
   }
   /** 读一个会话里看得到的消息（H01 历史，只读可见部分） */
   async ingestThread(platform, convId, rawPage, rawLayout) {
     const def = this.core.def(platform);
     const page = cleanPage3(rawPage);
-    const risk = detectRisk(page);
-    if (risk) throw new CreatorHubError("PLATFORM_CHALLENGE", this.core.trip(def.id, risk));
-    if (!this.isDm(def.id)(page.url)) throw new CreatorHubError("NOT_DM_PAGE", (0, import_i18n32.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F\u4F60\u672C\u4EBA\u7684\u79C1\u4FE1\u9875\uFF08{p0}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: page.url.slice(0, 80) }));
     const conv = this.dm().conversations.find((c2) => c2.id === String(convId) && c2.platform === def.id);
-    if (!conv) throw new CreatorHubError("NOT_FOUND", (0, import_i18n32.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u4F1A\u8BDD\uFF0C\u8BF7\u5148\u8BFB\u53D6\u6536\u4EF6\u7BB1"));
+    const key = conv?.accountId && this.core.account(conv.accountId) ? conv.accountId : def.id;
+    const risk = detectRisk(page);
+    if (risk) throw new CreatorHubError("PLATFORM_CHALLENGE", this.core.trip(key, risk));
+    if (!this.isDm(def.id)(page.url)) throw new CreatorHubError("NOT_DM_PAGE", (0, import_i18n34.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F\u4F60\u672C\u4EBA\u7684\u79C1\u4FE1\u9875\uFF08{p0}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6", { p0: page.url.slice(0, 80) }));
+    if (!conv) throw new CreatorHubError("NOT_FOUND", (0, import_i18n34.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u4F1A\u8BDD\uFF0C\u8BF7\u5148\u8BFB\u53D6\u6536\u4EF6\u7BB1"));
     if (detectPinPrompt(page, 1) && compactText(page.text).length < 400) throw new CreatorHubError("DM_PIN", pinGuidance(def.id));
     const json = await this.core.llmJson("dm", threadPrompt(platformLabel(def.id), conv.name, page));
     const v = verifyThread(json?.messages, page, sanitizeLayout(rawLayout), this.now());
-    if (!v.messages.length) throw new CreatorHubError("EMPTY_THREAD", (0, import_i18n32.t)("\u6CA1\u5728\u9875\u9762\u4E0A\u8BA4\u51FA\u8FD9\u4E2A\u4F1A\u8BDD\u7684\u6D88\u606F\uFF1A\u8BF7\u786E\u8BA4\u53F3\u4FA7\u9875\u9762\u6253\u5F00\u7684\u662F\u548C\u300C{p0}\u300D\u7684\u5BF9\u8BDD", { p0: conv.name }));
+    if (!v.messages.length) throw new CreatorHubError("EMPTY_THREAD", (0, import_i18n34.t)("\u6CA1\u5728\u9875\u9762\u4E0A\u8BA4\u51FA\u8FD9\u4E2A\u4F1A\u8BDD\u7684\u6D88\u606F\uFF1A\u8BF7\u786E\u8BA4\u53F3\u4FA7\u9875\u9762\u6253\u5F00\u7684\u662F\u548C\u300C{p0}\u300D\u7684\u5BF9\u8BDD", { p0: conv.name }));
     const d = this.dm();
     const c = d.conversations.find((x) => x.id === conv.id);
     c.messages = v.messages.slice(-40);
     c.threadAt = this.now();
     this.saveDm(d);
-    this.core.audit("dm.thread", (0, import_i18n32.t)("\u8BFB\u53D6\u4F1A\u8BDD\u300C{p0}\u300D\uFF1A{p1} \u6761\u6D88\u606F", { p0: conv.name.slice(0, 30), p1: v.messages.length }), def.id);
-    this.core.readOk(def.id);
+    this.core.audit("dm.thread", (0, import_i18n34.t)("\u8BFB\u53D6\u4F1A\u8BDD\u300C{p0}\u300D\uFF1A{p1} \u6761\u6D88\u606F", { p0: conv.name.slice(0, 30), p1: v.messages.length }), def.id, this.extra(def.id, key).accountId);
+    this.core.readOk(key);
     return c;
   }
   /** 回复已有会话（H04）：AI 起草（只起草，人确认后亲自发出） */
   async draftDm(convId, opts) {
     const d0 = this.dm();
     const conv = d0.conversations.find((c) => c.id === String(convId));
-    if (!conv) throw new CreatorHubError("NOT_FOUND", (0, import_i18n32.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u4F1A\u8BDD\uFF0C\u8BF7\u5148\u8BFB\u53D6\u6536\u4EF6\u7BB1"));
+    if (!conv) throw new CreatorHubError("NOT_FOUND", (0, import_i18n34.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u4F1A\u8BDD\uFF0C\u8BF7\u5148\u8BFB\u53D6\u6536\u4EF6\u7BB1"));
     const incoming = incomingOf(conv);
     const persona = this.resolvePersona(opts.personaId, opts.personaText, conv.platform);
     let text = "";
@@ -17237,23 +18318,23 @@ var InteractService = class {
     if (opts.text !== void 0) {
       text = tidyText(String(opts.text)).slice(0, 1e3);
     } else {
-      if (!incoming) throw new CreatorHubError("NO_MESSAGE", (0, import_i18n32.t)("\u8FD8\u6CA1\u770B\u5230\u5BF9\u65B9\u53D1\u6765\u7684\u6D88\u606F\uFF1A\u5148\u8BFB\u4E00\u4E0B\u8FD9\u4E2A\u4F1A\u8BDD"));
+      if (!incoming) throw new CreatorHubError("NO_MESSAGE", (0, import_i18n34.t)("\u8FD8\u6CA1\u770B\u5230\u5BF9\u65B9\u53D1\u6765\u7684\u6D88\u606F\uFF1A\u5148\u8BFB\u4E00\u4E0B\u8FD9\u4E2A\u4F1A\u8BDD"));
       const raw = await this.d.llm("dm", dmReplyPrompt({ platformName: platformLabel(conv.platform), name: conv.name, style: persona.style, maxChars: persona.maxChars, lang: persona.lang, history: conv.messages || [], incoming, hint: tidyText(String(opts.hint || "")).slice(0, 200) }));
       let json;
       try {
         json = parseJsonLoose(raw);
       } catch {
-        throw new CreatorHubError("LLM_FORMAT", (0, import_i18n32.t)("\u6A21\u578B\u6CA1\u6709\u6309\u8981\u6C42\u8FD4\u56DE\u7ED3\u6784\u5316\u7ED3\u679C\uFF0C\u8BF7\u91CD\u8BD5"));
+        throw new CreatorHubError("LLM_FORMAT", (0, import_i18n34.t)("\u6A21\u578B\u6CA1\u6709\u6309\u8981\u6C42\u8FD4\u56DE\u7ED3\u6784\u5316\u7ED3\u679C\uFF0C\u8BF7\u91CD\u8BD5"));
       }
       origin = "ai";
-      if (json?.skip === true) note = (0, import_i18n32.t)("AI \u5224\u65AD\u8FD9\u6761\u4E0D\u5B9C\u81EA\u52A8\u56DE\u590D\uFF08\u8FB1\u9A82 / \u5E7F\u544A / \u65E0\u5173\uFF09\uFF0C\u4EA4\u7ED9\u4F60\u51B3\u5B9A");
+      if (json?.skip === true) note = (0, import_i18n34.t)("AI \u5224\u65AD\u8FD9\u6761\u4E0D\u5B9C\u81EA\u52A8\u56DE\u590D\uFF08\u8FB1\u9A82 / \u5E7F\u544A / \u65E0\u5173\uFF09\uFF0C\u4EA4\u7ED9\u4F60\u51B3\u5B9A");
       else text = tidyText(String(json?.reply || "")).slice(0, 1e3);
     }
     const d = this.dm();
     const now = this.now();
     let rep = d.replies.find((r) => r.convId === conv.id && r.state === "drafted");
     if (!rep) {
-      rep = { id: `dr-${stableId("dmr", conv.id, String(now))}`, convId: conv.id, platform: conv.platform, name: conv.name, source: incoming, draft: "", state: "drafted", origin, issues: [], createdAt: now };
+      rep = { id: `dr-${stableId("dmr", conv.id, String(now))}`, convId: conv.id, platform: conv.platform, ...conv.accountId ? { accountId: conv.accountId } : {}, name: conv.name, source: incoming, draft: "", state: "drafted", origin, issues: [], createdAt: now };
       d.replies.push(rep);
     }
     rep.draft = text;
@@ -17264,7 +18345,7 @@ var InteractService = class {
     if (note) rep.note = note;
     else delete rep.note;
     this.saveDm(d);
-    this.core.audit("dm.draft", (0, import_i18n32.t)("\u8D77\u8349\u79C1\u4FE1\u56DE\u590D\uFF08\u672A\u53D1\u9001\uFF09\uFF1A{p0}", { p0: conv.name.slice(0, 30) }), conv.platform);
+    this.core.audit("dm.draft", (0, import_i18n34.t)("\u8D77\u8349\u79C1\u4FE1\u56DE\u590D\uFF08\u672A\u53D1\u9001\uFF09\uFF1A{p0}", { p0: conv.name.slice(0, 30) }), conv.platform);
     return rep;
   }
   /** 审核队列里单条 AI 重写（Q09）：评论走 rewrite；私信用规则的人设与模型重写这条回复 */
@@ -17275,8 +18356,8 @@ var InteractService = class {
     }
     const d0 = this.dm();
     const rep = d0.replies.find((r) => r.id === String(id));
-    if (!rep) throw new CreatorHubError("NOT_FOUND", (0, import_i18n32.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u56DE\u590D"));
-    if (rep.state !== "drafted") throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n32.t)("\u786E\u8BA4\u8FC7\u7684\u56DE\u590D\u8981\u5148\u70B9\u300C\u6539\u56DE\u590D\u300D\u518D\u91CD\u5199"));
+    if (!rep) throw new CreatorHubError("NOT_FOUND", (0, import_i18n34.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u56DE\u590D"));
+    if (rep.state !== "drafted") throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n34.t)("\u786E\u8BA4\u8FC7\u7684\u56DE\u590D\u8981\u5148\u70B9\u300C\u6539\u56DE\u590D\u300D\u518D\u91CD\u5199"));
     const conv = d0.conversations.find((c) => c.id === rep.convId);
     const rule = rep.ruleId ? this.rulesFile().rules.find((r) => r.id === rep.ruleId) : void 0;
     const persona = rule ? this.rulePersona(rule) : this.resolvePersona("", "", rep.platform);
@@ -17285,17 +18366,17 @@ var InteractService = class {
     try {
       json = parseJsonLoose(raw);
     } catch {
-      throw new CreatorHubError("LLM_FORMAT", (0, import_i18n32.t)("\u6A21\u578B\u6CA1\u6709\u6309\u8981\u6C42\u8FD4\u56DE\u7ED3\u6784\u5316\u7ED3\u679C\uFF0C\u8BF7\u91CD\u8BD5"));
+      throw new CreatorHubError("LLM_FORMAT", (0, import_i18n34.t)("\u6A21\u578B\u6CA1\u6709\u6309\u8981\u6C42\u8FD4\u56DE\u7ED3\u6784\u5316\u7ED3\u679C\uFF0C\u8BF7\u91CD\u8BD5"));
     }
     const text = json?.skip === true ? "" : tidyText(String(json?.reply || "")).slice(0, 1e3);
     const d = this.dm();
     const it = d.replies.find((r) => r.id === rep.id);
-    if (!it || it.state !== "drafted") throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n32.t)("\u8FD9\u6761\u56DE\u590D\u521A\u88AB\u5904\u7406\u8FC7\uFF0C\u6CA1\u6709\u6539\u52A8"));
+    if (!it || it.state !== "drafted") throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n34.t)("\u8FD9\u6761\u56DE\u590D\u521A\u88AB\u5904\u7406\u8FC7\uFF0C\u6CA1\u6709\u6539\u52A8"));
     it.draft = text;
     delete it.final;
     it.origin = "ai";
     it.issues = text ? checkDraft(text, { platform: it.platform, maxChars: persona.maxChars, dm: true }).issues : [];
-    if (json?.skip === true) it.note = (0, import_i18n32.t)("AI \u5224\u65AD\u8FD9\u6761\u4E0D\u5B9C\u81EA\u52A8\u56DE\u590D\uFF08\u8FB1\u9A82 / \u5E7F\u544A / \u65E0\u5173\uFF09\uFF0C\u4EA4\u7ED9\u4F60\u51B3\u5B9A");
+    if (json?.skip === true) it.note = (0, import_i18n34.t)("AI \u5224\u65AD\u8FD9\u6761\u4E0D\u5B9C\u81EA\u52A8\u56DE\u590D\uFF08\u8FB1\u9A82 / \u5E7F\u544A / \u65E0\u5173\uFF09\uFF0C\u4EA4\u7ED9\u4F60\u51B3\u5B9A");
     else delete it.note;
     this.saveDm(d);
     return { text, issues: it.issues };
@@ -17303,7 +18384,7 @@ var InteractService = class {
   updateDm(id, patch) {
     const d = this.dm();
     const rep = d.replies.find((r2) => r2.id === String(id));
-    if (!rep) throw new CreatorHubError("NOT_FOUND", (0, import_i18n32.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u56DE\u590D"));
+    if (!rep) throw new CreatorHubError("NOT_FOUND", (0, import_i18n34.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u56DE\u590D"));
     const r = applyDmUpdate(rep, patch, this.now());
     if (!r.ok) return r;
     if (rep.state === "sent") {
@@ -17328,16 +18409,16 @@ var InteractService = class {
 function applyUpdate(it, patch, now, check) {
   const next = String(patch.status || "");
   const editable = it.status === "new" || it.status === "drafted";
-  if (it.status === "sent") throw new CreatorHubError("ALREADY_SENT", (0, import_i18n32.t)("\u8FD9\u6761\u56DE\u590D\u5DF2\u7ECF\u53D1\u51FA\uFF0C\u4E0D\u80FD\u518D\u4FEE\u6539"));
+  if (it.status === "sent") throw new CreatorHubError("ALREADY_SENT", (0, import_i18n34.t)("\u8FD9\u6761\u56DE\u590D\u5DF2\u7ECF\u53D1\u51FA\uFF0C\u4E0D\u80FD\u518D\u4FEE\u6539"));
   if (next === "sent") {
     const incoming = patch.final === void 0 ? it.final : tidyText(String(patch.final)).slice(0, 500);
-    if (it.status !== "approved" || !it.final || incoming !== it.final) throw new CreatorHubError("NOT_APPROVED", (0, import_i18n32.t)("\u5148\u786E\u8BA4\u56DE\u590D\u6587\u5B57\uFF0C\u518D\u5230\u5E73\u53F0\u9875\u9762\u53D1\u51FA"));
+    if (it.status !== "approved" || !it.final || incoming !== it.final) throw new CreatorHubError("NOT_APPROVED", (0, import_i18n34.t)("\u5148\u786E\u8BA4\u56DE\u590D\u6587\u5B57\uFF0C\u518D\u5230\u5E73\u53F0\u9875\u9762\u53D1\u51FA"));
     it.status = "sent";
     it.sentAt = now;
   } else if (next === "approved") {
-    if (!editable && it.status !== "approved") throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n32.t)("\u8FD9\u6761\u8BC4\u8BBA\u5DF2\u8DF3\u8FC7\uFF0C\u5148\u6539\u56DE\u5F85\u5904\u7406\u518D\u786E\u8BA4"));
+    if (!editable && it.status !== "approved") throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n34.t)("\u8FD9\u6761\u8BC4\u8BBA\u5DF2\u8DF3\u8FC7\uFF0C\u5148\u6539\u56DE\u5F85\u5904\u7406\u518D\u786E\u8BA4"));
     const text = patch.final === void 0 ? it.final || it.draft || "" : tidyText(String(patch.final)).slice(0, 500);
-    if (!text) throw new CreatorHubError("EMPTY_REPLY", (0, import_i18n32.t)("\u56DE\u590D\u5185\u5BB9\u662F\u7A7A\u7684\uFF0C\u5199\u597D\u518D\u786E\u8BA4"));
+    if (!text) throw new CreatorHubError("EMPTY_REPLY", (0, import_i18n34.t)("\u56DE\u590D\u5185\u5BB9\u662F\u7A7A\u7684\uFF0C\u5199\u597D\u518D\u786E\u8BA4"));
     const issues = check(text).filter((x) => x !== "empty");
     if (issues.length && !patch.force) return { ok: false, issues, labels: issues.map(issueLabel) };
     it.final = text;
@@ -17348,7 +18429,7 @@ function applyUpdate(it, patch, now, check) {
   } else if (next === "new") {
     it.status = it.draft !== void 0 ? "drafted" : "new";
   } else if (patch.final !== void 0) {
-    if (!editable) throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n32.t)("\u786E\u8BA4\u8FC7\u7684\u56DE\u590D\u8981\u5148\u70B9\u300C\u6539\u56DE\u590D\u300D\u518D\u4FEE\u6539"));
+    if (!editable) throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n34.t)("\u786E\u8BA4\u8FC7\u7684\u56DE\u590D\u8981\u5148\u70B9\u300C\u6539\u56DE\u590D\u300D\u518D\u4FEE\u6539"));
     it.final = tidyText(String(patch.final)).slice(0, 500);
     it.draftIssues = it.final ? check(it.final) : [];
   }
@@ -17356,17 +18437,17 @@ function applyUpdate(it, patch, now, check) {
 }
 function applyDmUpdate(rep, patch, now) {
   const next = String(patch.status || "");
-  if (rep.state === "sent") throw new CreatorHubError("ALREADY_SENT", (0, import_i18n32.t)("\u8FD9\u6761\u56DE\u590D\u5DF2\u7ECF\u53D1\u51FA\uFF0C\u4E0D\u80FD\u518D\u4FEE\u6539"));
+  if (rep.state === "sent") throw new CreatorHubError("ALREADY_SENT", (0, import_i18n34.t)("\u8FD9\u6761\u56DE\u590D\u5DF2\u7ECF\u53D1\u51FA\uFF0C\u4E0D\u80FD\u518D\u4FEE\u6539"));
   const check = (text) => checkDraft(text, { platform: rep.platform, dm: true }).issues.filter((x) => x !== "empty");
   if (next === "sent") {
     const incoming = patch.final === void 0 ? rep.final : tidyText(String(patch.final)).slice(0, 1e3);
-    if (rep.state !== "approved" || !rep.final || incoming !== rep.final) throw new CreatorHubError("NOT_APPROVED", (0, import_i18n32.t)("\u5148\u786E\u8BA4\u56DE\u590D\u6587\u5B57\uFF0C\u518D\u5230\u5E73\u53F0\u9875\u9762\u53D1\u51FA"));
+    if (rep.state !== "approved" || !rep.final || incoming !== rep.final) throw new CreatorHubError("NOT_APPROVED", (0, import_i18n34.t)("\u5148\u786E\u8BA4\u56DE\u590D\u6587\u5B57\uFF0C\u518D\u5230\u5E73\u53F0\u9875\u9762\u53D1\u51FA"));
     rep.state = "sent";
     rep.sentAt = now;
   } else if (next === "approved") {
-    if (rep.state === "skipped") throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n32.t)("\u8FD9\u6761\u5DF2\u8DF3\u8FC7\uFF0C\u5148\u6539\u56DE\u5F85\u5904\u7406\u518D\u786E\u8BA4"));
+    if (rep.state === "skipped") throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n34.t)("\u8FD9\u6761\u5DF2\u8DF3\u8FC7\uFF0C\u5148\u6539\u56DE\u5F85\u5904\u7406\u518D\u786E\u8BA4"));
     const text = patch.final === void 0 ? rep.final || rep.draft : tidyText(String(patch.final)).slice(0, 1e3);
-    if (!text) throw new CreatorHubError("EMPTY_REPLY", (0, import_i18n32.t)("\u56DE\u590D\u5185\u5BB9\u662F\u7A7A\u7684\uFF0C\u5199\u597D\u518D\u786E\u8BA4"));
+    if (!text) throw new CreatorHubError("EMPTY_REPLY", (0, import_i18n34.t)("\u56DE\u590D\u5185\u5BB9\u662F\u7A7A\u7684\uFF0C\u5199\u597D\u518D\u786E\u8BA4"));
     const issues = check(text);
     if (issues.length && !patch.force) return { ok: false, issues, labels: issues.map(issueLabel) };
     rep.final = text;
@@ -17377,7 +18458,7 @@ function applyDmUpdate(rep, patch, now) {
   } else if (next === "drafted" || next === "new") {
     rep.state = "drafted";
   } else if (patch.final !== void 0) {
-    if (rep.state !== "drafted") throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n32.t)("\u786E\u8BA4\u8FC7\u7684\u56DE\u590D\u8981\u5148\u70B9\u300C\u6539\u56DE\u590D\u300D\u518D\u4FEE\u6539"));
+    if (rep.state !== "drafted") throw new CreatorHubError("NOT_EDITABLE", (0, import_i18n34.t)("\u786E\u8BA4\u8FC7\u7684\u56DE\u590D\u8981\u5148\u70B9\u300C\u6539\u56DE\u590D\u300D\u518D\u4FEE\u6539"));
     rep.draft = tidyText(String(patch.final)).slice(0, 1e3);
     delete rep.final;
     rep.issues = rep.draft ? check(rep.draft) : [];
@@ -17441,7 +18522,7 @@ function register6(core, h, env) {
       try {
         return (await llmHost().llm(`${MODEL_MODULE}${model}`, prompt)).text;
       } catch (e) {
-        throw new CreatorHubError("LLM_ERROR", (0, import_i18n33.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: e?.message || String(e) }));
+        throw new CreatorHubError("LLM_ERROR", (0, import_i18n35.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: e?.message || String(e) }));
       }
     },
     localBase: env.isE2E ? localBaseOf(core) : ""
@@ -17453,10 +18534,10 @@ function register6(core, h, env) {
   env.bootPart("dm", () => svc.dmSummary());
   h("cm.params", () => svc.syncParams());
   h("cm.params.save", (p) => svc.saveSyncParams(p.platform, p.params));
-  h("cm.plan", (p) => svc.plan(p.platform));
-  h("cm.begin", (p) => soft(() => svc.beginRead(p.platform, p.target, p.trigger)));
-  h("cm.ingest", (p) => soft(() => svc.ingest(p.platform, p.target, p.page, p.layout)));
-  h("cm.finish", (p) => svc.finishSync(p.platform, p));
+  h("cm.plan", (p) => svc.plan(p.platform, p.accountId));
+  h("cm.begin", (p) => soft(() => svc.beginRead(p.platform, p.target, p.trigger, p.accountId)));
+  h("cm.ingest", (p) => soft(() => svc.ingest(p.platform, p.target, p.page, p.layout, p.accountId)));
+  h("cm.finish", (p) => svc.finishSync(p.platform, p, p.accountId));
   h("cm.due", () => svc.dueSync());
   h("cm.draft", (p) => svc.draft(p.ids, p.personaId, p.personaText, p.hint));
   h("cm.update", (p) => svc.updateComment(p.id, { status: p.status, final: p.final, force: p.force }));
@@ -17465,8 +18546,8 @@ function register6(core, h, env) {
   h("cm.delete", (p) => svc.deleteComments({ ids: p.ids, status: p.status, platform: p.platform, includeApproved: p.includeApproved }));
   h("cm.tombstones.clear", () => svc.clearTombstones());
   h("cm.export", async (p) => {
-    const name = `${(0, import_i18n33.t)("\u8BC4\u8BBA\u8BB0\u5F55")}-${localDate(Date.now())}-${Date.now() % 1e5}.xlsx`;
-    const file = p.pick ? await env.savePath((0, import_i18n33.t)("\u5BFC\u51FA\u8BC4\u8BBA\u8BB0\u5F55"), name, "xlsx", "Excel") : (0, import_node_path25.join)(core.downloadDir(), name);
+    const name = `${(0, import_i18n35.t)("\u8BC4\u8BBA\u8BB0\u5F55")}-${localDate(Date.now())}-${Date.now() % 1e5}.xlsx`;
+    const file = p.pick ? await env.savePath((0, import_i18n35.t)("\u5BFC\u51FA\u8BC4\u8BBA\u8BB0\u5F55"), name, "xlsx", "Excel") : (0, import_node_path25.join)(core.downloadDir(), name);
     if (!file) return { file: "", rows: 0 };
     (0, import_node_fs24.mkdirSync)(core.downloadDir(), { recursive: true });
     return svc.exportComments(file, p.filter);
@@ -17495,8 +18576,8 @@ function register6(core, h, env) {
   h("dm.state", () => svc.dmState());
   h("dm.settings", (p) => svc.saveDmSettings(p));
   h("dm.due", () => svc.dueDm());
-  h("dm.begin", (p) => soft(() => svc.beginDm(p.platform, p.convId, p.trigger)));
-  h("dm.ingest", (p) => svc.ingestInbox(p.platform, p.page));
+  h("dm.begin", (p) => soft(() => svc.beginDm(p.platform, p.convId, p.trigger, p.accountId)));
+  h("dm.ingest", (p) => svc.ingestInbox(p.platform, p.page, p.accountId));
   h("dm.thread", (p) => soft(() => svc.ingestThread(p.platform, p.convId, p.page, p.layout)));
   h("dm.draft", (p) => svc.draftDm(p.convId, { personaId: p.personaId, personaText: p.personaText, hint: p.hint, ...p.text !== void 0 ? { text: p.text } : {} }));
   h("dm.update", (p) => svc.updateDm(p.id, { status: p.status, final: p.final, force: p.force }));
@@ -17504,11 +18585,11 @@ function register6(core, h, env) {
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/assistant/index.ts
-var import_i18n38 = require("npm:@totalclaw/i18n");
+var import_i18n40 = require("npm:@totalclaw/i18n");
 var import_workbenchLlm2 = require("host:apps/desktop-shell/src/main/services/workbenchLlm.ts");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/assistant/evidence.ts
-var import_i18n34 = require("npm:@totalclaw/i18n");
+var import_i18n36 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/assistant/privacy.ts
 var SECRET_KEY = /secret|token|password|passwd|cookie|authorization|api[_-]?key|credential|sealed|session[_-]?id|signature/i;
@@ -17718,7 +18799,7 @@ function buildDataPack(d, opts) {
   const nextId = () => `E${++n}`;
   const accountsIn = plats.map((p) => d.accounts[p]);
   const risks = Object.values(d.risk).filter((r) => r && inScope(scope, r.platform) && r.level > 0);
-  items.push(section(nextId(), (0, import_i18n34.t)("\u6982\u51B5"), () => ({
+  items.push(section(nextId(), (0, import_i18n36.t)("\u6982\u51B5"), () => ({
     scope,
     now: fmtAt(now),
     windowDays: [7, 30],
@@ -17731,7 +18812,7 @@ function buildDataPack(d, opts) {
     scenario: scenarioOf(d.settings.scenario),
     quietNow: quietNow(d.settings, now)
   }), 1));
-  items.push(section(nextId(), (0, import_i18n34.t)("\u8D26\u53F7\u4E0E\u8D44\u6599"), () => plats.map((p) => {
+  items.push(section(nextId(), (0, import_i18n36.t)("\u8D26\u53F7\u4E0E\u8D44\u6599"), () => plats.map((p) => {
     const a = d.accounts[p];
     const m = d.meta[p] || {};
     const pr = d.profiles[p];
@@ -17774,7 +18855,7 @@ function buildDataPack(d, opts) {
   if (fans.length) {
     const rank = [...fans].filter((f) => f.delta7d !== null).sort((a, b2) => b2.delta7d - a.delta7d).map((f) => f.platform);
     const total = fans.reduce((t, f) => t + (f.latestFollowers || 0), 0);
-    items.push(section(nextId(), (0, import_i18n34.t)("\u7C89\u4E1D\u8D8B\u52BF"), (k) => ({
+    items.push(section(nextId(), (0, import_i18n36.t)("\u7C89\u4E1D\u8D8B\u52BF"), (k) => ({
       note: "delta = last reading minus first reading in the window; null = fewer than 2 readings",
       totalLatestFollowers: total,
       rankByDelta7d: rank,
@@ -17802,7 +18883,7 @@ function buildDataPack(d, opts) {
     };
   });
   if (worksRows.length) {
-    items.push(section(nextId(), (0, import_i18n34.t)("\u672C\u8D26\u53F7\u4F5C\u54C1"), (k) => ({
+    items.push(section(nextId(), (0, import_i18n36.t)("\u672C\u8D26\u53F7\u4F5C\u54C1"), (k) => ({
       note: "sums are over the works list last read from your own creator console, not all-time platform totals",
       rankByPlays: [...worksRows].filter((r) => r.plays !== null).sort((a, b2) => b2.plays - a.plays).map((r) => r.platform),
       platforms: worksRows.map(({ list, ...r }) => ({
@@ -17820,7 +18901,7 @@ function buildDataPack(d, opts) {
   }
   const snaps = d.worksSnapshots.filter((s2) => s2 && inScope(scope, s2.platform));
   if (snaps.length) {
-    items.push(section(nextId(), (0, import_i18n34.t)("\u4F5C\u54C1\u6BCF\u65E5\u5FEB\u7167"), (k) => {
+    items.push(section(nextId(), (0, import_i18n36.t)("\u4F5C\u54C1\u6BCF\u65E5\u5FEB\u7167"), (k) => {
       const byP = {};
       for (const p of plats) {
         const rows = snaps.filter((s2) => s2.platform === p).sort((a, b2) => a.date.localeCompare(b2.date)).slice(-k);
@@ -17833,7 +18914,7 @@ function buildDataPack(d, opts) {
   const cms = d.comments.filter((c) => c && inScope(scope, c.platform));
   if (cms.length) {
     const since7 = now - 7 * 864e5;
-    items.push(section(nextId(), (0, import_i18n34.t)("\u8BC4\u8BBA\u7EDF\u8BA1"), (k) => {
+    items.push(section(nextId(), (0, import_i18n36.t)("\u8BC4\u8BBA\u7EDF\u8BA1"), (k) => {
       const byPlatform = {};
       for (const c of cms) {
         const b2 = byPlatform[c.platform] ||= { total: 0, new: 0, drafted: 0, approved: 0, sent: 0, skipped: 0, last7d: 0 };
@@ -17854,7 +18935,7 @@ function buildDataPack(d, opts) {
   const mons = d.monitors.filter((m) => m && inScope(scope, m.platform));
   if (mons.length) {
     const since7 = now - 7 * 864e5;
-    items.push(section(nextId(), (0, import_i18n34.t)("\u5173\u952E\u8BCD\u4E0E\u4E3B\u9875\u76D1\u63A7"), (k) => ({
+    items.push(section(nextId(), (0, import_i18n36.t)("\u5173\u952E\u8BCD\u4E0E\u4E3B\u9875\u76D1\u63A7"), (k) => ({
       count: mons.length,
       monitors: mons.slice(0, 20).map((m) => {
         const runs = arr2(m.runs);
@@ -17877,7 +18958,7 @@ function buildDataPack(d, opts) {
   const pubs = d.publishes.filter((p) => p && arr2(p.platforms).some((x) => inScope(scope, x.id)));
   const dls = d.downloads.filter((x) => x && inScope(scope, x.platform));
   if (pubs.length || dls.length) {
-    items.push(section(nextId(), (0, import_i18n34.t)("\u53D1\u5E03\u4E0E\u4E0B\u8F7D"), (k) => {
+    items.push(section(nextId(), (0, import_i18n36.t)("\u53D1\u5E03\u4E0E\u4E0B\u8F7D"), (k) => {
       const pubStates = {};
       for (const p of pubs) for (const x of p.platforms) if (inScope(scope, x.id)) pubStates[x.state] = (pubStates[x.state] || 0) + 1;
       const dl = {};
@@ -17896,7 +18977,7 @@ function buildDataPack(d, opts) {
   }
   const tasks = d.tasks.filter((t) => t && (scope === "all" || t.platform === scope));
   if (tasks.length) {
-    items.push(section(nextId(), (0, import_i18n34.t)("\u4EFB\u52A1\u961F\u5217"), (k) => {
+    items.push(section(nextId(), (0, import_i18n36.t)("\u4EFB\u52A1\u961F\u5217"), (k) => {
       const byState = {};
       const byType = {};
       for (const t of tasks) {
@@ -17908,16 +18989,16 @@ function buildDataPack(d, opts) {
   }
   const riskRows = plats.map((p) => d.risk[p]).filter((r) => !!r && (r.level > 0 || arr2(r.events).length > 0));
   if (riskRows.length) {
-    items.push(section(nextId(), (0, import_i18n34.t)("\u98CE\u63A7\u72B6\u6001"), (k) => riskRows.map((r) => riskRow(r, k)), 8));
+    items.push(section(nextId(), (0, import_i18n36.t)("\u98CE\u63A7\u72B6\u6001"), (k) => riskRows.map((r) => riskRow(r, k)), 8));
   }
-  items.push(section(nextId(), (0, import_i18n34.t)("\u8BBE\u7F6E\u4E0E\u9891\u7387\u9650\u5236"), () => settingsBlock(d.settings, now), 1));
+  items.push(section(nextId(), (0, import_i18n36.t)("\u8BBE\u7F6E\u4E0E\u9891\u7387\u9650\u5236"), () => settingsBlock(d.settings, now), 1));
   const audit = d.audit.filter((e) => e && (scope === "all" || e.platform === scope));
   if (audit.length) {
-    items.push(section(nextId(), (0, import_i18n34.t)("\u6700\u8FD1\u64CD\u4F5C\u8BB0\u5F55"), (k) => audit.slice(-k).reverse().map((e) => ({ at: fmtAt(e.at), kind: e.kind, ...e.platform ? { platform: e.platform } : {}, detail: clip(redactText(e.detail), 100) })), 25));
+    items.push(section(nextId(), (0, import_i18n36.t)("\u6700\u8FD1\u64CD\u4F5C\u8BB0\u5F55"), (k) => audit.slice(-k).reverse().map((e) => ({ at: fmtAt(e.at), kind: e.kind, ...e.platform ? { platform: e.platform } : {}, detail: clip(redactText(e.detail), 100) })), 25));
   }
   const trs = d.transcripts.filter((t) => scope === "all" || t.platform === scope);
   if (trs.length) {
-    items.push(section(nextId(), (0, import_i18n34.t)("\u6587\u6848\u63D0\u53D6"), (k) => {
+    items.push(section(nextId(), (0, import_i18n36.t)("\u6587\u6848\u63D0\u53D6"), (k) => {
       const byStatus = {};
       for (const t of trs) byStatus[t.status || "unknown"] = (byStatus[t.status || "unknown"] || 0) + 1;
       return { total: trs.length, byStatus, recent: [...trs].sort((a, b2) => b2.createdAt - a.createdAt).slice(0, k).map((t) => ({ title: clip(t.title, 40), platform: t.platform ?? null, status: t.status, created: fmtAt(t.createdAt) })) };
@@ -17936,24 +19017,24 @@ var TRIAGE = [
 ];
 function triageTask(t) {
   const text = `${t.error || ""} ${t.waitReason || ""} ${t.note || ""}`;
-  const basis = (0, import_i18n34.t)("\u6309\u4EFB\u52A1\u91CC\u8BB0\u4E0B\u7684\u9519\u8BEF / \u7B49\u5F85\u539F\u56E0\u6587\u5B57\u505A\u7684\u89C4\u5219\u521D\u5224\uFF0C\u4E0D\u7B49\u4E8E\u786E\u8BA4\u4E86\u6839\u56E0");
+  const basis = (0, import_i18n36.t)("\u6309\u4EFB\u52A1\u91CC\u8BB0\u4E0B\u7684\u9519\u8BEF / \u7B49\u5F85\u539F\u56E0\u6587\u5B57\u505A\u7684\u89C4\u5219\u521D\u5224\uFF0C\u4E0D\u7B49\u4E8E\u786E\u8BA4\u4E86\u6839\u56E0");
   if (!text.trim()) {
     if (t.state === "queued" || t.state === "running" || t.state === "waiting") {
-      return { classification: "in_progress", basis, checks: [(0, import_i18n34.t)("\u4EFB\u52A1\u8FD8\u6CA1\u7ED3\u675F\uFF1A\u5148\u770B\u5B83\u5728\u7B49\u4EC0\u4E48\u3001\u9884\u8BA1\u4EC0\u4E48\u65F6\u5019\u5F00\u59CB"), (0, import_i18n34.t)("\u4E0D\u8981\u91CD\u590D\u63D0\u4EA4\u540C\u4E00\u4E2A\u4EFB\u52A1\uFF0C\u4EE5\u514D\u6392\u51FA\u91CD\u590D\u7684\u8BFB\u53D6")] };
+      return { classification: "in_progress", basis, checks: [(0, import_i18n36.t)("\u4EFB\u52A1\u8FD8\u6CA1\u7ED3\u675F\uFF1A\u5148\u770B\u5B83\u5728\u7B49\u4EC0\u4E48\u3001\u9884\u8BA1\u4EC0\u4E48\u65F6\u5019\u5F00\u59CB"), (0, import_i18n36.t)("\u4E0D\u8981\u91CD\u590D\u63D0\u4EA4\u540C\u4E00\u4E2A\u4EFB\u52A1\uFF0C\u4EE5\u514D\u6392\u51FA\u91CD\u590D\u7684\u8BFB\u53D6")] };
     }
-    return { classification: "no_error_recorded", basis, checks: [(0, import_i18n34.t)("\u4EFB\u52A1\u6CA1\u6709\u8BB0\u4E0B\u9519\u8BEF\uFF1A\u5230\u5BF9\u5E94\u9875\u9762\u6838\u5BF9\u7ED3\u679C\u662F\u5426\u5DF2\u7ECF\u51FA\u6765")] };
+    return { classification: "no_error_recorded", basis, checks: [(0, import_i18n36.t)("\u4EFB\u52A1\u6CA1\u6709\u8BB0\u4E0B\u9519\u8BEF\uFF1A\u5230\u5BF9\u5E94\u9875\u9762\u6838\u5BF9\u7ED3\u679C\u662F\u5426\u5DF2\u7ECF\u51FA\u6765")] };
   }
   const hit = TRIAGE.find(([, re]) => re.test(text));
   const cls = hit ? hit[0] : "other";
   const checks = {
-    risk: [(0, import_i18n34.t)("\u5E73\u53F0\u51FA\u73B0\u4E86\u9A8C\u8BC1 / \u9650\u9891\uFF1A\u5728\u98CE\u63A7\u4E2D\u5FC3\u770B\u51B7\u5374\u5230\u4EC0\u4E48\u65F6\u5019"), (0, import_i18n34.t)("\u5728\u6D4F\u89C8\u5668\u91CC\u7531\u4F60\u672C\u4EBA\u5B8C\u6210\u5E73\u53F0\u7684\u9A8C\u8BC1\uFF0C\u7B49\u51B7\u5374\u7ED3\u675F\u540E\u518D\u8BFB\uFF1B\u4E0D\u8981\u6362\u7F51\u7EDC\u6216\u6362\u8BBE\u5907\u53BB\u7ED5\u5F00")],
-    quiet: [(0, import_i18n34.t)("\u73B0\u5728\u662F\u591C\u95F4\u4F11\u7720\u65F6\u6BB5\uFF1A\u81EA\u52A8\u8BFB\u53D6\u4F1A\u7B49\u5230\u4F11\u7720\u7ED3\u675F\uFF1B\u6025\u7528\u53EF\u4EE5\u624B\u52A8\u89E6\u53D1")],
-    login: [(0, import_i18n34.t)("\u5230\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u68C0\u6D4B\u767B\u5F55\u6001\uFF0C\u5FC5\u8981\u65F6\u5728\u6D4F\u89C8\u5668\u91CC\u91CD\u65B0\u767B\u5F55\u4F60\u81EA\u5DF1\u7684\u8D26\u53F7")],
-    gap: [(0, import_i18n34.t)("\u540C\u4E00\u9875\u9762\u8BFB\u5F97\u592A\u52E4\u88AB\u9891\u7387\u95F8\u95E8\u6321\u4E0B\uFF1A\u6309\u63D0\u793A\u7684\u65F6\u95F4\u540E\u518D\u8BD5\uFF0C\u6216\u5728\u8BBE\u7F6E\u91CC\u6362\u66F4\u7A33\u59A5\u7684\u65B9\u6848")],
-    network: [(0, import_i18n34.t)("\u68C0\u67E5\u672C\u673A\u7F51\u7EDC\uFF1B\u5F00\u7740\u7CFB\u7EDF\u4EE3\u7406 / VPN \u7684\uFF0C\u628A\u8FD9\u4E2A\u5E73\u53F0\u7684\u7F51\u5740\u8BBE\u4E3A\u76F4\u8FDE\u540E\u518D\u8BD5")],
-    model: [(0, import_i18n34.t)("\u6A21\u578B\u901A\u9053\u51FA\u9519\uFF0C\u4E0D\u662F\u5E73\u53F0\u95EE\u9898\uFF1A\u68C0\u67E5\u6A21\u578B\u8BBE\u7F6E\u540E\u91CD\u8BD5")],
-    page: [(0, import_i18n34.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F\u4F60\u672C\u8D26\u53F7\u7684\u9875\u9762\uFF1A\u5148\u6253\u5F00\u521B\u4F5C\u8005\u540E\u53F0\u6216\u4F60\u586B\u5199\u7684\u672C\u4EBA\u4E3B\u9875\u518D\u8BFB")],
-    other: [(0, import_i18n34.t)("\u770B\u4EFB\u52A1\u7684\u9519\u8BEF\u539F\u6587\u4E0E\u540C\u4E00\u65F6\u95F4\u7684\u64CD\u4F5C\u8BB0\u5F55\uFF0C\u518D\u51B3\u5B9A\u662F\u5426\u91CD\u8BD5")]
+    risk: [(0, import_i18n36.t)("\u5E73\u53F0\u51FA\u73B0\u4E86\u9A8C\u8BC1 / \u9650\u9891\uFF1A\u5728\u98CE\u63A7\u4E2D\u5FC3\u770B\u51B7\u5374\u5230\u4EC0\u4E48\u65F6\u5019"), (0, import_i18n36.t)("\u5728\u6D4F\u89C8\u5668\u91CC\u7531\u4F60\u672C\u4EBA\u5B8C\u6210\u5E73\u53F0\u7684\u9A8C\u8BC1\uFF0C\u7B49\u51B7\u5374\u7ED3\u675F\u540E\u518D\u8BFB\uFF1B\u4E0D\u8981\u6362\u7F51\u7EDC\u6216\u6362\u8BBE\u5907\u53BB\u7ED5\u5F00")],
+    quiet: [(0, import_i18n36.t)("\u73B0\u5728\u662F\u591C\u95F4\u4F11\u7720\u65F6\u6BB5\uFF1A\u81EA\u52A8\u8BFB\u53D6\u4F1A\u7B49\u5230\u4F11\u7720\u7ED3\u675F\uFF1B\u6025\u7528\u53EF\u4EE5\u624B\u52A8\u89E6\u53D1")],
+    login: [(0, import_i18n36.t)("\u5230\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u68C0\u6D4B\u767B\u5F55\u6001\uFF0C\u5FC5\u8981\u65F6\u5728\u6D4F\u89C8\u5668\u91CC\u91CD\u65B0\u767B\u5F55\u4F60\u81EA\u5DF1\u7684\u8D26\u53F7")],
+    gap: [(0, import_i18n36.t)("\u540C\u4E00\u9875\u9762\u8BFB\u5F97\u592A\u52E4\u88AB\u9891\u7387\u95F8\u95E8\u6321\u4E0B\uFF1A\u6309\u63D0\u793A\u7684\u65F6\u95F4\u540E\u518D\u8BD5\uFF0C\u6216\u5728\u8BBE\u7F6E\u91CC\u6362\u66F4\u7A33\u59A5\u7684\u65B9\u6848")],
+    network: [(0, import_i18n36.t)("\u68C0\u67E5\u672C\u673A\u7F51\u7EDC\uFF1B\u5F00\u7740\u7CFB\u7EDF\u4EE3\u7406 / VPN \u7684\uFF0C\u628A\u8FD9\u4E2A\u5E73\u53F0\u7684\u7F51\u5740\u8BBE\u4E3A\u76F4\u8FDE\u540E\u518D\u8BD5")],
+    model: [(0, import_i18n36.t)("\u6A21\u578B\u901A\u9053\u51FA\u9519\uFF0C\u4E0D\u662F\u5E73\u53F0\u95EE\u9898\uFF1A\u68C0\u67E5\u6A21\u578B\u8BBE\u7F6E\u540E\u91CD\u8BD5")],
+    page: [(0, import_i18n36.t)("\u6D4F\u89C8\u5668\u5F53\u524D\u9875\u9762\u4E0D\u662F\u4F60\u672C\u8D26\u53F7\u7684\u9875\u9762\uFF1A\u5148\u6253\u5F00\u521B\u4F5C\u8005\u540E\u53F0\u6216\u4F60\u586B\u5199\u7684\u672C\u4EBA\u4E3B\u9875\u518D\u8BFB")],
+    other: [(0, import_i18n36.t)("\u770B\u4EFB\u52A1\u7684\u9519\u8BEF\u539F\u6587\u4E0E\u540C\u4E00\u65F6\u95F4\u7684\u64CD\u4F5C\u8BB0\u5F55\uFF0C\u518D\u51B3\u5B9A\u662F\u5426\u91CD\u8BD5")]
   };
   return { classification: cls, basis, checks: checks[cls] || checks.other };
 }
@@ -17964,20 +19045,20 @@ function buildTaskPack(d, opts) {
   const items = [];
   let n = 0;
   const nextId = () => `E${++n}`;
-  items.push(section(nextId(), (0, import_i18n34.t)("\u4EFB\u52A1"), () => ({ ...taskRow(t), ...t.ref ? { ref: t.ref } : {}, ...t.estimateSec ? { estimateSec: t.estimateSec } : {}, ...typeof t.progress === "number" ? { progressPct: Math.round(t.progress * 100) } : {} }), 1));
+  items.push(section(nextId(), (0, import_i18n36.t)("\u4EFB\u52A1"), () => ({ ...taskRow(t), ...t.ref ? { ref: t.ref } : {}, ...t.estimateSec ? { estimateSec: t.estimateSec } : {}, ...typeof t.progress === "number" ? { progressPct: Math.round(t.progress * 100) } : {} }), 1));
   const from = t.createdAt - 10 * 6e4;
   const to = (t.finishedAt || now) + 10 * 6e4;
   const related = d.audit.filter((e) => e && e.at >= from && e.at <= to && (!t.platform || !e.platform || e.platform === t.platform));
-  items.push(section(nextId(), (0, import_i18n34.t)("\u4EFB\u52A1\u524D\u540E\u7684\u64CD\u4F5C\u8BB0\u5F55"), (k) => ({
+  items.push(section(nextId(), (0, import_i18n36.t)("\u4EFB\u52A1\u524D\u540E\u7684\u64CD\u4F5C\u8BB0\u5F55"), (k) => ({
     window: [fmtAt(from), fmtAt(to)],
     count: related.length,
     entries: related.slice(-k).map((e) => ({ at: fmtAt(e.at), kind: e.kind, ...e.platform ? { platform: e.platform } : {}, detail: clip(redactText(e.detail), 120) }))
   }), 30));
   if (t.platform) {
     const r = d.risk[t.platform];
-    items.push(section(nextId(), (0, import_i18n34.t)("\u8FD9\u4E2A\u5E73\u53F0\u7684\u98CE\u63A7\u72B6\u6001"), (k) => r ? riskRow(r, k) : { platform: t.platform, level: 0, needsManual: false, events: [] }, 10));
+    items.push(section(nextId(), (0, import_i18n36.t)("\u8FD9\u4E2A\u5E73\u53F0\u7684\u98CE\u63A7\u72B6\u6001"), (k) => r ? riskRow(r, k) : { platform: t.platform, level: 0, needsManual: false, events: [] }, 10));
     const a = d.accounts[t.platform];
-    items.push(section(nextId(), (0, import_i18n34.t)("\u8FD9\u4E2A\u5E73\u53F0\u7684\u8D26\u53F7"), () => ({
+    items.push(section(nextId(), (0, import_i18n36.t)("\u8FD9\u4E2A\u5E73\u53F0\u7684\u8D26\u53F7"), () => ({
       platform: t.platform,
       login: a?.status || "unknown",
       ...a?.checkedAt ? { checked: fmtAt(a.checkedAt) } : {},
@@ -17987,11 +19068,11 @@ function buildTaskPack(d, opts) {
       ...a?.profileUrl ? { ownProfile: stripUrl2(a.profileUrl) } : {}
     }), 1));
   }
-  items.push(section(nextId(), (0, import_i18n34.t)("\u8BBE\u7F6E\u4E0E\u9891\u7387\u9650\u5236"), () => settingsBlock(d.settings, now), 1));
-  items.push(section(nextId(), (0, import_i18n34.t)("\u89C4\u5219\u521D\u5224"), () => triageTask(t), 1));
+  items.push(section(nextId(), (0, import_i18n36.t)("\u8BBE\u7F6E\u4E0E\u9891\u7387\u9650\u5236"), () => settingsBlock(d.settings, now), 1));
+  items.push(section(nextId(), (0, import_i18n36.t)("\u89C4\u5219\u521D\u5224"), () => triageTask(t), 1));
   const peers = d.tasks.filter((x) => x && x.id !== t.id && x.platform === t.platform).sort((a, b2) => b2.createdAt - a.createdAt);
   if (peers.length) {
-    items.push(section(nextId(), (0, import_i18n34.t)("\u540C\u5E73\u53F0\u6700\u8FD1\u7684\u5176\u5B83\u4EFB\u52A1"), (k) => peers.slice(0, k).map(taskRow), 10));
+    items.push(section(nextId(), (0, import_i18n36.t)("\u540C\u5E73\u53F0\u6700\u8FD1\u7684\u5176\u5B83\u4EFB\u52A1"), (k) => peers.slice(0, k).map(taskRow), 10));
   }
   return fitBudget(items);
 }
@@ -18021,7 +19102,7 @@ ${it.text}`).join("\n\n");
 var import_node_child_process4 = require("node:child_process");
 var import_node_fs25 = require("node:fs");
 var import_node_path26 = require("node:path");
-var import_i18n35 = require("npm:@totalclaw/i18n");
+var import_i18n37 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/assistant/mcpScript.ts
 var MCP_SCRIPT_VERSION = "1.0.0";
@@ -18441,7 +19522,7 @@ function probeMcp(o) {
       }
       resolve5({ ...r, ms: Date.now() - started });
     };
-    const timer = setTimeout(() => done({ ok: false, tools: [], error: (0, import_i18n35.t)("{p0} \u79D2\u5185\u6CA1\u6709\u54CD\u5E94", { p0: Math.round((o.timeoutMs ?? 1e4) / 1e3) }) + (stderr ? ` \xB7 ${stderr.slice(-300)}` : "") }), o.timeoutMs ?? 1e4);
+    const timer = setTimeout(() => done({ ok: false, tools: [], error: (0, import_i18n37.t)("{p0} \u79D2\u5185\u6CA1\u6709\u54CD\u5E94", { p0: Math.round((o.timeoutMs ?? 1e4) / 1e3) }) + (stderr ? ` \xB7 ${stderr.slice(-300)}` : "") }), o.timeoutMs ?? 1e4);
     const request = (id, method, params) => new Promise((res) => {
       waiters.set(id, res);
       child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, ...params ? { params } : {} })}
@@ -18463,7 +19544,7 @@ function probeMcp(o) {
             w(msg);
           }
         } catch {
-          done({ ok: false, tools: [], error: (0, import_i18n35.t)("\u670D\u52A1\u8F93\u51FA\u4E86\u4E0D\u662F JSON \u7684\u5185\u5BB9\uFF1A{p0}", { p0: line.slice(0, 120) }) });
+          done({ ok: false, tools: [], error: (0, import_i18n37.t)("\u670D\u52A1\u8F93\u51FA\u4E86\u4E0D\u662F JSON \u7684\u5185\u5BB9\uFF1A{p0}", { p0: line.slice(0, 120) }) });
         }
       }
     });
@@ -18471,8 +19552,8 @@ function probeMcp(o) {
     child.stderr.on("data", (c) => {
       stderr = (stderr + c).slice(-2e3);
     });
-    child.on("error", (e) => done({ ok: false, tools: [], error: (0, import_i18n35.t)("\u542F\u52A8\u5931\u8D25\uFF1A{p0}", { p0: e.message }) }));
-    child.on("exit", (code) => done({ ok: false, tools: [], error: (0, import_i18n35.t)("\u670D\u52A1\u63D0\u524D\u9000\u51FA\uFF08\u9000\u51FA\u7801 {p0}\uFF09", { p0: String(code) }) + (stderr ? ` \xB7 ${stderr.slice(-300)}` : "") }));
+    child.on("error", (e) => done({ ok: false, tools: [], error: (0, import_i18n37.t)("\u542F\u52A8\u5931\u8D25\uFF1A{p0}", { p0: e.message }) }));
+    child.on("exit", (code) => done({ ok: false, tools: [], error: (0, import_i18n37.t)("\u670D\u52A1\u63D0\u524D\u9000\u51FA\uFF08\u9000\u51FA\u7801 {p0}\uFF09", { p0: String(code) }) + (stderr ? ` \xB7 ${stderr.slice(-300)}` : "") }));
     void (async () => {
       const init = await request(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "totalclaw-self-test", version: "1" } });
       if (init?.error || !init?.result) return done({ ok: false, tools: [], error: String(init?.error?.message || "initialize failed") });
@@ -18486,7 +19567,7 @@ function probeMcp(o) {
         protocolVersion: String(init.result.protocolVersion || ""),
         serverName: String(init.result.serverInfo?.name || ""),
         tools,
-        ...tools.length ? {} : { error: (0, import_i18n35.t)("\u670D\u52A1\u6CA1\u6709\u8FD4\u56DE\u5DE5\u5177\u6E05\u5355") }
+        ...tools.length ? {} : { error: (0, import_i18n37.t)("\u670D\u52A1\u6CA1\u6709\u8FD4\u56DE\u5DE5\u5177\u6E05\u5355") }
       });
     })();
   });
@@ -18562,7 +19643,7 @@ var McpManager = class {
   }
   async test(timeoutMs = 1e4) {
     if (!(0, import_node_fs25.existsSync)(this.o.scriptPath)) {
-      return { ok: false, at: this.o.now(), ms: 0, tools: [], error: (0, import_i18n35.t)("\u8FD8\u6CA1\u6709\u542F\u7528\u672C\u673A MCP") };
+      return { ok: false, at: this.o.now(), ms: 0, tools: [], error: (0, import_i18n37.t)("\u8FD8\u6CA1\u6709\u542F\u7528\u672C\u673A MCP") };
     }
     const r = await probeMcp({ command: this.o.execPath, args: [this.o.scriptPath, this.o.dataDir], env: childEnv(), timeoutMs });
     const result = { ...r, at: this.o.now() };
@@ -18575,7 +19656,7 @@ var McpManager = class {
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/assistant/runner.ts
 var import_node_crypto9 = require("node:crypto");
-var import_i18n37 = require("npm:@totalclaw/i18n");
+var import_i18n39 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/assistant/prompts.ts
 var PLATFORM_ZH = {
@@ -18690,7 +19771,7 @@ function workflowPrompt(question, scope, platforms, minIntervalHours, evidence, 
 var UNVERIFIED_MARK = "\u27E6?\u27E7";
 var D = "0-9\u0660-\u0669\u06F0-\u06F9\uFF10-\uFF19";
 var DIGIT = `[${D}]`;
-function asciiDigits(s2) {
+function asciiDigits2(s2) {
   return s2.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 1776)).replace(/[０-９]/g, (c) => String(c.charCodeAt(0) - 65296)).replace(/٫/g, ".").replace(/٬/g, ",");
 }
 var UNITS = [
@@ -18716,7 +19797,7 @@ function unitOf(rest) {
   return null;
 }
 function readings(rawToken) {
-  const s2 = asciiDigits(rawToken).replace(/^[-+]/, "");
+  const s2 = asciiDigits2(rawToken).replace(/^[-+]/, "");
   const out = [];
   const add = (txt) => {
     const v = Number(txt);
@@ -18743,7 +19824,7 @@ function readings(rawToken) {
   return out;
 }
 function indexNumbers(corpus) {
-  const text = asciiDigits(corpus);
+  const text = asciiDigits2(corpus);
   const values = /* @__PURE__ */ new Set();
   const re = /\d+(?:[.,]\d+)*/g;
   let m;
@@ -18789,20 +19870,20 @@ function verifyNumbers(answer, corpus) {
   const fullDate = new RegExp(`(${DIGIT}{4})[-/.\u5E74](${DIGIT}{1,2})[-/.\u6708](${DIGIT}{1,2})\u65E5?`, "g");
   while (m = fullDate.exec(src)) {
     if (skipped(m.index)) continue;
-    const [y, mo, d] = [m[1], m[2], m[3]].map(asciiDigits);
+    const [y, mo, d] = [m[1], m[2], m[3]].map(asciiDigits2);
     const ok = idx2.dates.has(`${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`);
     spans.push({ start: m.index, end: m.index + m[0].length, ok, raw: m[0] });
   }
   const monthDay = new RegExp(`(?<![${D}])(${DIGIT}{1,2})\u6708(${DIGIT}{1,2})[\u65E5\u53F7]`, "g");
   while (m = monthDay.exec(src)) {
     if (skipped(m.index) || covered(m.index, m.index + m[0].length)) continue;
-    const ok = idx2.monthDays.has(`${Number(asciiDigits(m[1]))}-${Number(asciiDigits(m[2]))}`);
+    const ok = idx2.monthDays.has(`${Number(asciiDigits2(m[1]))}-${Number(asciiDigits2(m[2]))}`);
     spans.push({ start: m.index, end: m.index + m[0].length, ok, raw: m[0] });
   }
   const timeRe = new RegExp(`(?<![${D}:])(${DIGIT}{1,2}):(${DIGIT}{2})(?![${D}])`, "g");
   while (m = timeRe.exec(src)) {
     if (skipped(m.index) || covered(m.index, m.index + m[0].length)) continue;
-    const ok = idx2.times.has(`${Number(asciiDigits(m[1]))}:${asciiDigits(m[2])}`);
+    const ok = idx2.times.has(`${Number(asciiDigits2(m[1]))}:${asciiDigits2(m[2])}`);
     spans.push({ start: m.index, end: m.index + m[0].length, ok, raw: m[0] });
   }
   const numRe = new RegExp(`(?<![A-Za-z_.${D}])[-+]?${DIGIT}+(?:[.,\u066B\u066C]${DIGIT}+)*`, "g");
@@ -18863,7 +19944,7 @@ function stripBypass(text) {
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/assistant/workflow.ts
 var import_node_crypto8 = require("node:crypto");
-var import_i18n36 = require("npm:@totalclaw/i18n");
+var import_i18n38 = require("npm:@totalclaw/i18n");
 var MAX_STEPS = 5;
 var INTERVALS3 = [0, 1, 3, 6, 12, 24];
 var MAX_KEYWORDS2 = 10;
@@ -18891,7 +19972,7 @@ function validateDraft(raw, ctx) {
   const unsupported = (Array.isArray(r.unsupported) ? r.unsupported : []).slice(0, 6).map((x) => clip(redactText(tidy(x)), 200)).filter(Boolean);
   const notes = (Array.isArray(r.notes) ? r.notes : []).slice(0, 5).map((x) => clip(redactText(tidy(x)), 200)).filter(Boolean);
   const rawSteps = Array.isArray(r.steps) ? r.steps : [];
-  if (rawSteps.length > MAX_STEPS) unsupported.push((0, import_i18n36.t)("\u8349\u7A3F\u8D85\u8FC7 {p0} \u6B65\uFF0C\u591A\u51FA\u7684\u6B65\u9AA4\u6CA1\u6709\u6536", { p0: MAX_STEPS }));
+  if (rawSteps.length > MAX_STEPS) unsupported.push((0, import_i18n38.t)("\u8349\u7A3F\u8D85\u8FC7 {p0} \u6B65\uFF0C\u591A\u51FA\u7684\u6B65\u9AA4\u6CA1\u6709\u6536", { p0: MAX_STEPS }));
   const steps = [];
   const seen = /* @__PURE__ */ new Set();
   const existing = new Set(ctx.existingMonitors.map((m) => `${m.platform}|${m.kind}|${m.query}`));
@@ -18904,11 +19985,11 @@ function validateDraft(raw, ctx) {
     if (s2.action === "monitor") {
       const pid = String(s2.platform || "");
       if (!isCreatorPlatformId(pid) || !defs.has(pid)) {
-        drop((0, import_i18n36.t)("\u4E0D\u8BA4\u8BC6\u7684\u5E73\u53F0\uFF1A{p0}", { p0: clip(pid, 20) }));
+        drop((0, import_i18n38.t)("\u4E0D\u8BA4\u8BC6\u7684\u5E73\u53F0\uFF1A{p0}", { p0: clip(pid, 20) }));
         continue;
       }
       if (!inScope2(ctx.scope, pid)) {
-        drop((0, import_i18n36.t)("{p0} \u4E0D\u5728\u5F53\u524D\u9009\u7684\u5E73\u53F0\u8303\u56F4\u5185\uFF0C\u6CA1\u6709\u6536", { p0: ctx.label(pid) }));
+        drop((0, import_i18n38.t)("{p0} \u4E0D\u5728\u5F53\u524D\u9009\u7684\u5E73\u53F0\u8303\u56F4\u5185\uFF0C\u6CA1\u6709\u6536", { p0: ctx.label(pid) }));
         continue;
       }
       const def = defs.get(pid);
@@ -18916,18 +19997,18 @@ function validateDraft(raw, ctx) {
       if (kind === "keyword") {
         const q = cut(tidy(s2.query), 60);
         if (!q || /^https?:/i.test(q)) {
-          drop((0, import_i18n36.t)("{p0} \u7684\u5173\u952E\u8BCD\u76D1\u63A7\u7F3A\u5C11\u5173\u952E\u8BCD", { p0: ctx.label(pid) }));
+          drop((0, import_i18n38.t)("{p0} \u7684\u5173\u952E\u8BCD\u76D1\u63A7\u7F3A\u5C11\u5173\u952E\u8BCD", { p0: ctx.label(pid) }));
           continue;
         }
         if (!keywordCapable(def)) {
-          drop((0, import_i18n36.t)("{p0} \u6CA1\u6709\u7F51\u9875\u7248\u516C\u5F00\u641C\u7D22\uFF0C\u4E0D\u80FD\u505A\u5173\u952E\u8BCD\u76D1\u63A7", { p0: ctx.label(pid) }));
+          drop((0, import_i18n38.t)("{p0} \u6CA1\u6709\u7F51\u9875\u7248\u516C\u5F00\u641C\u7D22\uFF0C\u4E0D\u80FD\u505A\u5173\u952E\u8BCD\u76D1\u63A7", { p0: ctx.label(pid) }));
           continue;
         }
         pushStep({ action: "monitor", platform: pid, kind, query: q, intervalHours: intervalAtLeast(s2.intervalHours, ctx.minIntervalHours), ...why ? { why } : {} });
       } else {
         const url = tidy(s2.query).slice(0, 500);
         if (!def.monitor.profile) {
-          drop((0, import_i18n36.t)("{p0} \u6682\u4E0D\u652F\u6301\u4E3B\u9875\u76D1\u63A7", { p0: ctx.label(pid) }));
+          drop((0, import_i18n38.t)("{p0} \u6682\u4E0D\u652F\u6301\u4E3B\u9875\u76D1\u63A7", { p0: ctx.label(pid) }));
           continue;
         }
         let ok = false;
@@ -18937,7 +20018,7 @@ function validateDraft(raw, ctx) {
           ok = false;
         }
         if (!ok) {
-          drop((0, import_i18n36.t)("{p0} \u7684\u4E3B\u9875\u76D1\u63A7\u9700\u8981\u4F60\u63D0\u4F9B\u5B8C\u6574\u7684 {p0} \u4E3B\u9875\u94FE\u63A5\uFF08https\uFF09", { p0: ctx.label(pid) }));
+          drop((0, import_i18n38.t)("{p0} \u7684\u4E3B\u9875\u76D1\u63A7\u9700\u8981\u4F60\u63D0\u4F9B\u5B8C\u6574\u7684 {p0} \u4E3B\u9875\u94FE\u63A5\uFF08https\uFF09", { p0: ctx.label(pid) }));
           continue;
         }
         pushStep({ action: "monitor", platform: pid, kind, query: url.replace(/#.*$/, ""), intervalHours: intervalAtLeast(s2.intervalHours, ctx.minIntervalHours), ...why ? { why } : {} });
@@ -18949,15 +20030,15 @@ function validateDraft(raw, ctx) {
       for (const pid of asked) {
         platformDropped = true;
         if (!isCreatorPlatformId(pid) || !defs.has(pid)) {
-          drop((0, import_i18n36.t)("\u4E0D\u8BA4\u8BC6\u7684\u5E73\u53F0\uFF1A{p0}", { p0: clip(pid, 20) }));
+          drop((0, import_i18n38.t)("\u4E0D\u8BA4\u8BC6\u7684\u5E73\u53F0\uFF1A{p0}", { p0: clip(pid, 20) }));
           continue;
         }
         if (!inScope2(ctx.scope, pid)) {
-          drop((0, import_i18n36.t)("{p0} \u4E0D\u5728\u5F53\u524D\u9009\u7684\u5E73\u53F0\u8303\u56F4\u5185\uFF0C\u6CA1\u6709\u6536", { p0: ctx.label(pid) }));
+          drop((0, import_i18n38.t)("{p0} \u4E0D\u5728\u5F53\u524D\u9009\u7684\u5E73\u53F0\u8303\u56F4\u5185\uFF0C\u6CA1\u6709\u6536", { p0: ctx.label(pid) }));
           continue;
         }
         if (!keywordCapable(defs.get(pid))) {
-          drop((0, import_i18n36.t)("{p0} \u6CA1\u6709\u7F51\u9875\u7248\u516C\u5F00\u641C\u7D22\uFF0C\u4E0D\u80FD\u505A\u5173\u952E\u8BCD\u91C7\u96C6", { p0: ctx.label(pid) }));
+          drop((0, import_i18n38.t)("{p0} \u6CA1\u6709\u7F51\u9875\u7248\u516C\u5F00\u641C\u7D22\uFF0C\u4E0D\u80FD\u505A\u5173\u952E\u8BCD\u91C7\u96C6", { p0: ctx.label(pid) }));
           continue;
         }
         platformDropped = false;
@@ -18972,7 +20053,7 @@ function validateDraft(raw, ctx) {
       }
       if (keywords.length > MAX_KEYWORDS2) keywords.length = MAX_KEYWORDS2;
       if (!platforms.length || !keywords.length) {
-        drop((0, import_i18n36.t)("\u6709\u4E00\u6B65\u5173\u952E\u8BCD\u91C7\u96C6\u7F3A\u5C11\u53EF\u7528\u7684\u5E73\u53F0\u6216\u5173\u952E\u8BCD\uFF0C\u6CA1\u6709\u6536"));
+        drop((0, import_i18n38.t)("\u6709\u4E00\u6B65\u5173\u952E\u8BCD\u91C7\u96C6\u7F3A\u5C11\u53EF\u7528\u7684\u5E73\u53F0\u6216\u5173\u952E\u8BCD\uFF0C\u6CA1\u6709\u6536"));
         continue;
       }
       const minLikes = Number(s2.minLikes);
@@ -18986,7 +20067,7 @@ function validateDraft(raw, ctx) {
         ...why ? { why } : {}
       });
     } else {
-      drop((0, import_i18n36.t)("\u53EA\u80FD\u8D77\u8349\u5173\u952E\u8BCD\u91C7\u96C6\u3001\u5173\u952E\u8BCD\u76D1\u63A7\u548C\u4E3B\u9875\u76D1\u63A7\uFF0C\u5176\u5B83\u6B65\u9AA4\u6CA1\u6709\u6536"));
+      drop((0, import_i18n38.t)("\u53EA\u80FD\u8D77\u8349\u5173\u952E\u8BCD\u91C7\u96C6\u3001\u5173\u952E\u8BCD\u76D1\u63A7\u548C\u4E3B\u9875\u76D1\u63A7\uFF0C\u5176\u5B83\u6B65\u9AA4\u6CA1\u6709\u6536"));
     }
   }
   function pushStep(step) {
@@ -18994,12 +20075,12 @@ function validateDraft(raw, ctx) {
     if (seen.has(key)) return;
     seen.add(key);
     if (step.action === "monitor" && existing.has(`${step.platform}|${step.kind}|${step.query}`)) {
-      drop((0, import_i18n36.t)("\u5DF2\u7ECF\u6709\u4E00\u6837\u7684\u76D1\u63A7\u4E86\uFF1A{p0}", { p0: clip(step.query, 40) }));
+      drop((0, import_i18n38.t)("\u5DF2\u7ECF\u6709\u4E00\u6837\u7684\u76D1\u63A7\u4E86\uFF1A{p0}", { p0: clip(step.query, 40) }));
       return;
     }
     steps.push(step);
   }
-  const title = clip(redactText(tidy(r.title)), 60) || (0, import_i18n36.t)("\u91C7\u96C6\u4E0E\u76D1\u63A7\u65B9\u6848");
+  const title = clip(redactText(tidy(r.title)), 60) || (0, import_i18n38.t)("\u91C7\u96C6\u4E0E\u76D1\u63A7\u65B9\u6848");
   const draft = { title, steps, notes, unsupported };
   return { ...draft, hash: draftHash(draft), stepStates: steps.map(() => ({ state: "pending" })) };
 }
@@ -19046,19 +20127,19 @@ var AssistantRunner = class {
   }
   ask(input) {
     const question = String(input.question ?? "").replace(/\r\n/g, "\n").trim();
-    if (!question) throw new CreatorHubError("EMPTY", (0, import_i18n37.t)("\u8BF7\u5148\u8F93\u5165\u95EE\u9898"));
-    if (question.length > MAX_QUESTION) throw new CreatorHubError("TOO_LONG", (0, import_i18n37.t)("\u95EE\u9898\u592A\u957F\u4E86\uFF0C\u8BF7\u63A7\u5236\u5728 {p0} \u5B57\u4EE5\u5185", { p0: MAX_QUESTION }));
+    if (!question) throw new CreatorHubError("EMPTY", (0, import_i18n39.t)("\u8BF7\u5148\u8F93\u5165\u95EE\u9898"));
+    if (question.length > MAX_QUESTION) throw new CreatorHubError("TOO_LONG", (0, import_i18n39.t)("\u95EE\u9898\u592A\u957F\u4E86\uFF0C\u8BF7\u63A7\u5236\u5728 {p0} \u5B57\u4EE5\u5185", { p0: MAX_QUESTION }));
     const mode = MODES2.includes(String(input.mode)) ? input.mode : "chat";
     const scope = input.scope === "all" || input.scope === void 0 ? "all" : isCreatorPlatformId(input.scope) ? input.scope : (() => {
-      throw new CreatorHubError("BAD_PLATFORM", (0, import_i18n37.t)("\u4E0D\u8BA4\u8BC6\u7684\u5E73\u53F0\uFF1A{p0}", { p0: String(input.scope) }));
+      throw new CreatorHubError("BAD_PLATFORM", (0, import_i18n39.t)("\u4E0D\u8BA4\u8BC6\u7684\u5E73\u53F0\uFF1A{p0}", { p0: String(input.scope) }));
     })();
     const taskId = mode === "diagnose" ? String(input.taskId ?? "").trim().slice(0, 80) : "";
-    if (mode === "diagnose" && !taskId) throw new CreatorHubError("NO_TASK", (0, import_i18n37.t)("\u4EFB\u52A1\u8BCA\u65AD\u8981\u5148\u9009\u4E00\u4E2A\u4EFB\u52A1"));
-    if (this.live.size >= MAX_RUNNING) throw new CreatorHubError("BUSY", (0, import_i18n37.t)("\u5DF2\u7ECF\u6709 {p0} \u4E2A\u56DE\u7B54\u5728\u751F\u6210\uFF0C\u8BF7\u7B49\u5B83\u4EEC\u5B8C\u6210\u6216\u5148\u505C\u6B62", { p0: MAX_RUNNING }));
+    if (mode === "diagnose" && !taskId) throw new CreatorHubError("NO_TASK", (0, import_i18n39.t)("\u4EFB\u52A1\u8BCA\u65AD\u8981\u5148\u9009\u4E00\u4E2A\u4EFB\u52A1"));
+    if (this.live.size >= MAX_RUNNING) throw new CreatorHubError("BUSY", (0, import_i18n39.t)("\u5DF2\u7ECF\u6709 {p0} \u4E2A\u56DE\u7B54\u5728\u751F\u6210\uFF0C\u8BF7\u7B49\u5B83\u4EEC\u5B8C\u6210\u6216\u5148\u505C\u6B62", { p0: MAX_RUNNING }));
     const now = this.d.now();
     const data = this.d.loadData();
     const pack = mode === "diagnose" ? buildTaskPack(data, { scope, now, mode, taskId }) : buildDataPack(data, { scope, now, mode });
-    if (!pack) throw new CreatorHubError("NOT_FOUND", (0, import_i18n37.t)("\u4EFB\u52A1\u961F\u5217\u91CC\u6CA1\u6709\u627E\u5230\u8FD9\u4E2A\u4EFB\u52A1\uFF0C\u53EF\u80FD\u5DF2\u7ECF\u88AB\u6E05\u7406"));
+    if (!pack) throw new CreatorHubError("NOT_FOUND", (0, import_i18n39.t)("\u4EFB\u52A1\u961F\u5217\u91CC\u6CA1\u6709\u627E\u5230\u8FD9\u4E2A\u4EFB\u52A1\uFF0C\u53EF\u80FD\u5DF2\u7ECF\u88AB\u6E05\u7406"));
     const evidenceText = packText(pack.items);
     const turnId = (0, import_node_crypto9.randomUUID)();
     let note = "";
@@ -19066,11 +20147,11 @@ var AssistantRunner = class {
       const wantId = typeof input.conversationId === "string" ? input.conversationId : "";
       let conv = wantId ? f.conversations.find((c) => c.id === wantId) : void 0;
       if (conv && conv.scope !== scope) {
-        note = (0, import_i18n37.t)("\u5E73\u53F0\u8303\u56F4\u53D8\u4E86\uFF0C\u5DF2\u53E6\u5F00\u4E00\u6761\u5BF9\u8BDD\uFF08\u4E4B\u524D\u7684\u95EE\u7B54\u4E0D\u5E26\u5230\u65B0\u8303\u56F4\uFF09");
+        note = (0, import_i18n39.t)("\u5E73\u53F0\u8303\u56F4\u53D8\u4E86\uFF0C\u5DF2\u53E6\u5F00\u4E00\u6761\u5BF9\u8BDD\uFF08\u4E4B\u524D\u7684\u95EE\u7B54\u4E0D\u5E26\u5230\u65B0\u8303\u56F4\uFF09");
         conv = void 0;
       }
       if (conv && conv.turns.some((t) => t.status === "running" && this.live.has(t.id))) {
-        throw new CreatorHubError("BUSY", (0, import_i18n37.t)("\u8FD9\u6761\u5BF9\u8BDD\u8FD8\u6709\u56DE\u7B54\u5728\u751F\u6210\uFF0C\u8BF7\u7B49\u5B83\u5B8C\u6210\u6216\u5148\u505C\u6B62"));
+        throw new CreatorHubError("BUSY", (0, import_i18n39.t)("\u8FD9\u6761\u5BF9\u8BDD\u8FD8\u6709\u56DE\u7B54\u5728\u751F\u6210\uFF0C\u8BF7\u7B49\u5B83\u5B8C\u6210\u6216\u5148\u505C\u6B62"));
       }
       const fresh = !conv;
       if (!conv) {
@@ -19096,7 +20177,7 @@ var AssistantRunner = class {
       return { conv, history, fresh };
     });
     const prompt = mode === "diagnose" ? diagnosePrompt(question, evidenceText, res.history) : mode === "workflow" ? workflowPrompt(question, scope, this.d.platforms(), this.d.minIntervalHours(), evidenceText, res.history) : chatPrompt(question, scope, evidenceText, res.history);
-    const live = { conversationId: res.conv.id, partial: "", stage: (0, import_i18n37.t)("\u6A21\u578B\u6B63\u5728\u601D\u8003"), startedAt: now, stopped: false, lastEmit: 0, done: Promise.resolve() };
+    const live = { conversationId: res.conv.id, partial: "", stage: (0, import_i18n39.t)("\u6A21\u578B\u6B63\u5728\u601D\u8003"), startedAt: now, stopped: false, lastEmit: 0, done: Promise.resolve() };
     this.live.set(turnId, live);
     live.done = this.run(turnId, live, { prompt, mode, scope, question, corpus: `${evidenceText}
 ${question}` });
@@ -19116,7 +20197,7 @@ ${question}` });
       status: "stopped",
       partial: answer,
       finishedAt: this.d.now(),
-      error: (0, import_i18n37.t)("\u4F60\u505C\u6B62\u4E86\u8FD9\u6B21\u56DE\u7B54\u3002\u5DF2\u6536\u5230\u7684\u90E8\u5206\u4FDD\u7559\uFF1B\u6A21\u578B\u90A3\u8FB9\u8FD9\u6B21\u8C03\u7528\u53EF\u80FD\u4ECD\u4F1A\u8DD1\u5B8C\uFF0C\u7ED3\u679C\u4E0D\u518D\u91C7\u7528")
+      error: (0, import_i18n39.t)("\u4F60\u505C\u6B62\u4E86\u8FD9\u6B21\u56DE\u7B54\u3002\u5DF2\u6536\u5230\u7684\u90E8\u5206\u4FDD\u7559\uFF1B\u6A21\u578B\u90A3\u8FB9\u8FD9\u6B21\u8C03\u7528\u53EF\u80FD\u4ECD\u4F1A\u8DD1\u5B8C\uFF0C\u7ED3\u679C\u4E0D\u518D\u91C7\u7528")
     }, this.d.now());
     this.d.emit("ai.done", { turnId: id, conversationId: l.conversationId, status: "stopped" });
     return { ok: true };
@@ -19144,7 +20225,7 @@ ${question}` });
     let timer = null;
     try {
       const timeout = new Promise((_, rej) => {
-        timer = setTimeout(() => rej(new CreatorHubError("TIMEOUT", (0, import_i18n37.t)("\u8D85\u8FC7 {p0} \u79D2\u6CA1\u6709\u5B8C\u6210\uFF0C\u5DF2\u653E\u5F03\u8FD9\u6B21\u56DE\u7B54", { p0: RUN_TIMEOUT_MS / 1e3 }))), RUN_TIMEOUT_MS);
+        timer = setTimeout(() => rej(new CreatorHubError("TIMEOUT", (0, import_i18n39.t)("\u8D85\u8FC7 {p0} \u79D2\u6CA1\u6709\u5B8C\u6210\uFF0C\u5DF2\u653E\u5F03\u8FD9\u6B21\u56DE\u7B54", { p0: RUN_TIMEOUT_MS / 1e3 }))), RUN_TIMEOUT_MS);
       });
       const call = this.d.llm(job.prompt, {
         timeoutMs: RUN_TIMEOUT_MS,
@@ -19152,13 +20233,13 @@ ${question}` });
           if (l.stopped) return;
           l.partial = soFar;
           const sp = splitReasoning(soFar);
-          l.stage = sp.answer ? (0, import_i18n37.t)("\u6A21\u578B\u6B63\u5728\u56DE\u7B54") : (0, import_i18n37.t)("\u6A21\u578B\u6B63\u5728\u601D\u8003");
+          l.stage = sp.answer ? (0, import_i18n39.t)("\u6A21\u578B\u6B63\u5728\u56DE\u7B54") : (0, import_i18n39.t)("\u6A21\u578B\u6B63\u5728\u601D\u8003");
           this.progress(turnId, l);
         }
       });
       const r = await Promise.race([call, timeout]);
       if (l.stopped) return;
-      l.stage = (0, import_i18n37.t)("\u6B63\u5728\u6838\u5BF9\u6570\u5B57");
+      l.stage = (0, import_i18n39.t)("\u6B63\u5728\u6838\u5BF9\u6570\u5B57");
       this.progress(turnId, l, true);
       const { reasoning, answer: rawAnswer } = splitReasoning(String(r.text || ""));
       let body = rawAnswer.trim();
@@ -19168,7 +20249,7 @@ ${question}` });
         try {
           json = parseJsonLoose(body);
         } catch {
-          throw new CreatorHubError("LLM_FORMAT", (0, import_i18n37.t)("\u6A21\u578B\u6CA1\u6709\u6309\u8981\u6C42\u8FD4\u56DE\u65B9\u6848\u8349\u7A3F\uFF0C\u8BF7\u6362\u4E2A\u8BF4\u6CD5\u518D\u8BD5"));
+          throw new CreatorHubError("LLM_FORMAT", (0, import_i18n39.t)("\u6A21\u578B\u6CA1\u6709\u6309\u8981\u6C42\u8FD4\u56DE\u65B9\u6848\u8349\u7A3F\uFF0C\u8BF7\u6362\u4E2A\u8BF4\u6CD5\u518D\u8BD5"));
         }
         workflow = validateDraft(json, {
           scope: job.scope,
@@ -19177,7 +20258,7 @@ ${question}` });
           existingMonitors: this.d.loadData().monitors.map((m) => ({ platform: m.platform, kind: m.kind, query: m.query })),
           label: this.d.label
         });
-        body = String(json?.reply || "").trim() || (workflow.steps.length ? (0, import_i18n37.t)("\u8D77\u8349\u4E86 {p0} \u6B65\uFF0C\u8BF7\u9010\u6B65\u6838\u5BF9\u540E\u786E\u8BA4\u521B\u5EFA", { p0: workflow.steps.length }) : (0, import_i18n37.t)("\u8FD9\u6B21\u6CA1\u6709\u80FD\u521B\u5EFA\u7684\u6B65\u9AA4\uFF0C\u539F\u56E0\u89C1\u4E0B\u65B9"));
+        body = String(json?.reply || "").trim() || (workflow.steps.length ? (0, import_i18n39.t)("\u8D77\u8349\u4E86 {p0} \u6B65\uFF0C\u8BF7\u9010\u6B65\u6838\u5BF9\u540E\u786E\u8BA4\u521B\u5EFA", { p0: workflow.steps.length }) : (0, import_i18n39.t)("\u8FD9\u6B21\u6CA1\u6709\u80FD\u521B\u5EFA\u7684\u6B65\u9AA4\uFF0C\u539F\u56E0\u89C1\u4E0B\u65B9"));
       }
       const safe = stripBypass(body);
       const checked = verifyNumbers(safe.text, job.corpus);
@@ -19208,7 +20289,7 @@ ${question}` });
     } catch (e) {
       if (l.stopped || !this.live.has(turnId)) return;
       this.live.delete(turnId);
-      const msg = e instanceof CreatorHubError ? e.message : (0, import_i18n37.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: e?.message || String(e) });
+      const msg = e instanceof CreatorHubError ? e.message : (0, import_i18n39.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: e?.message || String(e) });
       const fin = this.d.now();
       this.d.store.updateTurn(l.conversationId, turnId, { status: "failed", partial: splitReasoning(l.partial).answer, error: clip(msg, 500), finishedAt: fin }, fin);
       this.d.emit("ai.done", { turnId, conversationId: l.conversationId, status: "failed" });
@@ -19356,7 +20437,7 @@ function register7(core, h, env) {
   env.bootPart("assistant", () => ({ conversations: store.count() }));
   const idOf3 = (v, what) => {
     const s2 = typeof v === "string" ? v.trim() : "";
-    if (!s2 || s2.length > 80) throw new CreatorHubError("BAD_ID", (0, import_i18n38.t)("\u7F3A\u5C11{p0}", { p0: what }));
+    if (!s2 || s2.length > 80) throw new CreatorHubError("BAD_ID", (0, import_i18n40.t)("\u7F3A\u5C11{p0}", { p0: what }));
     return s2;
   };
   const withLive = (c) => {
@@ -19365,18 +20446,18 @@ function register7(core, h, env) {
   };
   h("ai.state", () => ({ conversations: store.summaries(runner.runningIds()), running: runner.running(), mcp: mcp.status() }));
   h("ai.conversation", (p) => {
-    const c = store.get(idOf3(p.id, (0, import_i18n38.t)("\u5BF9\u8BDD\u7F16\u53F7")));
-    if (!c) throw new CreatorHubError("NOT_FOUND", (0, import_i18n38.t)("\u8FD9\u6761\u5BF9\u8BDD\u5DF2\u7ECF\u4E0D\u5728\u4E86"));
+    const c = store.get(idOf3(p.id, (0, import_i18n40.t)("\u5BF9\u8BDD\u7F16\u53F7")));
+    if (!c) throw new CreatorHubError("NOT_FOUND", (0, import_i18n40.t)("\u8FD9\u6761\u5BF9\u8BDD\u5DF2\u7ECF\u4E0D\u5728\u4E86"));
     return withLive(c);
   });
   h("ai.ask", (p) => runner.ask({ conversationId: p.conversationId, question: p.question, mode: p.mode, scope: p.scope, taskId: p.taskId }));
   h("ai.stop", (p) => runner.stop(p.turnId));
   h("ai.conversation.remove", (p) => {
-    const id = idOf3(p.id, (0, import_i18n38.t)("\u5BF9\u8BDD\u7F16\u53F7"));
+    const id = idOf3(p.id, (0, import_i18n40.t)("\u5BF9\u8BDD\u7F16\u53F7"));
     const running = runner.runningIds();
     store.mutate((f) => {
       const c = f.conversations.find((x) => x.id === id);
-      if (c?.turns.some((t) => running.has(t.id))) throw new CreatorHubError("BUSY", (0, import_i18n38.t)("\u8FD9\u6761\u5BF9\u8BDD\u8FD8\u6709\u56DE\u7B54\u5728\u751F\u6210\uFF0C\u5148\u505C\u6B62\u518D\u5220\u9664"));
+      if (c?.turns.some((t) => running.has(t.id))) throw new CreatorHubError("BUSY", (0, import_i18n40.t)("\u8FD9\u6761\u5BF9\u8BDD\u8FD8\u6709\u56DE\u7B54\u5728\u751F\u6210\uFF0C\u5148\u505C\u6B62\u518D\u5220\u9664"));
       f.conversations = f.conversations.filter((x) => x.id !== id);
     });
     return { ok: true };
@@ -19392,25 +20473,25 @@ function register7(core, h, env) {
     return { count: removed };
   });
   h("ai.workflow.step", (p) => {
-    const c = store.get(idOf3(p.conversationId, (0, import_i18n38.t)("\u5BF9\u8BDD\u7F16\u53F7")));
+    const c = store.get(idOf3(p.conversationId, (0, import_i18n40.t)("\u5BF9\u8BDD\u7F16\u53F7")));
     const t = c?.turns.find((x) => x.id === p.turnId);
     const wf = t?.workflow;
     const i = Number(p.index);
-    if (!wf || !Number.isInteger(i) || i < 0 || i >= wf.steps.length) throw new CreatorHubError("NOT_FOUND", (0, import_i18n38.t)("\u627E\u4E0D\u5230\u8FD9\u4E00\u6B65\u8349\u7A3F"));
-    if (p.hash !== wf.hash) throw new CreatorHubError("CHANGED", (0, import_i18n38.t)("\u8349\u7A3F\u5185\u5BB9\u548C\u4F60\u770B\u5230\u7684\u4E0D\u4E00\u81F4\uFF0C\u8BF7\u5237\u65B0\u540E\u518D\u786E\u8BA4"));
-    if (wf.stepStates[i]?.state === "done") throw new CreatorHubError("DONE", (0, import_i18n38.t)("\u8FD9\u4E00\u6B65\u5DF2\u7ECF\u521B\u5EFA\u8FC7\u4E86"));
+    if (!wf || !Number.isInteger(i) || i < 0 || i >= wf.steps.length) throw new CreatorHubError("NOT_FOUND", (0, import_i18n40.t)("\u627E\u4E0D\u5230\u8FD9\u4E00\u6B65\u8349\u7A3F"));
+    if (p.hash !== wf.hash) throw new CreatorHubError("CHANGED", (0, import_i18n40.t)("\u8349\u7A3F\u5185\u5BB9\u548C\u4F60\u770B\u5230\u7684\u4E0D\u4E00\u81F4\uFF0C\u8BF7\u5237\u65B0\u540E\u518D\u786E\u8BA4"));
+    if (wf.stepStates[i]?.state === "done") throw new CreatorHubError("DONE", (0, import_i18n40.t)("\u8FD9\u4E00\u6B65\u5DF2\u7ECF\u521B\u5EFA\u8FC7\u4E86"));
     return stepAction(wf.steps[i]);
   });
   h("ai.workflow.mark", (p) => {
-    const convId = idOf3(p.conversationId, (0, import_i18n38.t)("\u5BF9\u8BDD\u7F16\u53F7"));
+    const convId = idOf3(p.conversationId, (0, import_i18n40.t)("\u5BF9\u8BDD\u7F16\u53F7"));
     const state = STEP_STATES.includes(String(p.state)) ? p.state : null;
-    if (!state) throw new CreatorHubError("BAD_STATE", (0, import_i18n38.t)("\u6B65\u9AA4\u72B6\u6001\u4E0D\u5BF9"));
+    if (!state) throw new CreatorHubError("BAD_STATE", (0, import_i18n40.t)("\u6B65\u9AA4\u72B6\u6001\u4E0D\u5BF9"));
     const i = Number(p.index);
     const out = store.mutate((f) => {
       const c = f.conversations.find((x) => x.id === convId);
       const t = c?.turns.find((x) => x.id === p.turnId);
       const wf = t?.workflow;
-      if (!c || !wf || !Number.isInteger(i) || i < 0 || i >= wf.steps.length) throw new CreatorHubError("NOT_FOUND", (0, import_i18n38.t)("\u627E\u4E0D\u5230\u8FD9\u4E00\u6B65\u8349\u7A3F"));
+      if (!c || !wf || !Number.isInteger(i) || i < 0 || i >= wf.steps.length) throw new CreatorHubError("NOT_FOUND", (0, import_i18n40.t)("\u627E\u4E0D\u5230\u8FD9\u4E00\u6B65\u8349\u7A3F"));
       wf.stepStates[i] = {
         state,
         at: core.now(),
@@ -19437,7 +20518,7 @@ function register7(core, h, env) {
   h("ai.mcp.test", async () => ({ result: await mcp.test(), status: mcp.status() }));
   h("ai.mcp.reveal", () => {
     const s2 = mcp.status();
-    if (!s2.enabled) throw new CreatorHubError("NOT_ENABLED", (0, import_i18n38.t)("\u8FD8\u6CA1\u6709\u542F\u7528\u672C\u673A MCP"));
+    if (!s2.enabled) throw new CreatorHubError("NOT_ENABLED", (0, import_i18n40.t)("\u8FD8\u6CA1\u6709\u542F\u7528\u672C\u673A MCP"));
     env.reveal(s2.scriptPath);
     return { ok: true };
   });
@@ -19445,7 +20526,7 @@ function register7(core, h, env) {
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/webhooks/index.ts
 var import_node_crypto11 = require("node:crypto");
-var import_i18n39 = require("npm:@totalclaw/i18n");
+var import_i18n41 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/webhooks/outbox.ts
 var import_node_crypto10 = require("node:crypto");
@@ -19525,9 +20606,9 @@ function dueDeliveries(file, now) {
 }
 function trim(file) {
   if (file.deliveries.length <= MAX_DELIVERIES) return;
-  const pending = file.deliveries.filter((d) => d.state === "pending");
+  const pending2 = file.deliveries.filter((d) => d.state === "pending");
   const rest = file.deliveries.filter((d) => d.state !== "pending").sort((a, b2) => a.createdAt - b2.createdAt);
-  file.deliveries = [...rest.slice(-Math.max(0, MAX_DELIVERIES - pending.length)), ...pending].sort((a, b2) => a.createdAt - b2.createdAt);
+  file.deliveries = [...rest.slice(-Math.max(0, MAX_DELIVERIES - pending2.length)), ...pending2].sort((a, b2) => a.createdAt - b2.createdAt);
 }
 function maskSecret(v) {
   return v ? "\u2022\u2022\u2022\u2022\u2022\u2022" : "";
@@ -19555,17 +20636,17 @@ function createWebhooks(core, opts = {}) {
   function saveSub(input) {
     const f = load();
     const prev = input.id ? f.subs.find((s2) => s2.id === input.id) : void 0;
-    if (!prev && f.subs.length >= MAX_SUBS) throw new CreatorHubError("TOO_MANY", (0, import_i18n39.t)("\u6700\u591A {n} \u4E2A Webhook \u8BA2\u9605", { n: MAX_SUBS }));
+    if (!prev && f.subs.length >= MAX_SUBS) throw new CreatorHubError("TOO_MANY", (0, import_i18n41.t)("\u6700\u591A {n} \u4E2A Webhook \u8BA2\u9605", { n: MAX_SUBS }));
     const urlIn = String(input.url || "").trim();
     const keepUrl = !!prev && (!urlIn || urlIn === maskUrl(open(prev.url)));
     const url = keepUrl ? open(prev.url) : urlIn;
     if (validateWebhookUrl(url, !!opts.allowLoopback)) {
-      throw new CreatorHubError("BAD_URL", (0, import_i18n39.t)("\u5730\u5740\u4E0D\u5BF9\uFF1A\u53EA\u6536 http / https\uFF0C\u4E0D\u80FD\u5E26\u8D26\u53F7\u5BC6\u7801\uFF0C\u4E5F\u4E0D\u80FD\u662F\u672C\u673A\u56DE\u73AF\u5730\u5740"));
+      throw new CreatorHubError("BAD_URL", (0, import_i18n41.t)("\u5730\u5740\u4E0D\u5BF9\uFF1A\u53EA\u6536 http / https\uFF0C\u4E0D\u80FD\u5E26\u8D26\u53F7\u5BC6\u7801\uFF0C\u4E5F\u4E0D\u80FD\u662F\u672C\u673A\u56DE\u73AF\u5730\u5740"));
     }
     const secretIn = String(input.secret ?? "");
     const secret = prev && secretIn === maskSecret(prev.secret) ? prev.secret : secretIn ? seal(secretIn) : void 0;
     const events = normalizeEvents(input.events);
-    if (!events.length) throw new CreatorHubError("NO_EVENTS", (0, import_i18n39.t)("\u81F3\u5C11\u52FE\u4E00\u4E2A\u4E8B\u4EF6"));
+    if (!events.length) throw new CreatorHubError("NO_EVENTS", (0, import_i18n41.t)("\u81F3\u5C11\u52FE\u4E00\u4E2A\u4E8B\u4EF6"));
     const sub = {
       id: prev?.id || (0, import_node_crypto11.randomUUID)(),
       name: tidyText(String(input.name || "")).slice(0, 40) || "Webhook",
@@ -19592,7 +20673,7 @@ function createWebhooks(core, opts = {}) {
     const now = core.now();
     let result;
     if (!sub) {
-      result = { ok: false, error: (0, import_i18n39.t)("\u8BA2\u9605\u5DF2\u5220\u9664") };
+      result = { ok: false, error: (0, import_i18n41.t)("\u8BA2\u9605\u5DF2\u5220\u9664") };
     } else {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), SEND_TIMEOUT_MS);
@@ -19600,7 +20681,7 @@ function createWebhooks(core, opts = {}) {
         const res = await doFetch(open(sub.url), { method: "POST", headers: headersFor(d, open(sub.secret), now), body: d.body, signal: ctrl.signal });
         result = res.ok ? { ok: true, status: res.status } : { ok: false, status: res.status };
       } catch (e) {
-        result = { ok: false, error: e?.name === "AbortError" ? (0, import_i18n39.t)("10 \u79D2\u6CA1\u6709\u54CD\u5E94") : String(e?.message || e) };
+        result = { ok: false, error: e?.name === "AbortError" ? (0, import_i18n41.t)("10 \u79D2\u6CA1\u6709\u54CD\u5E94") : String(e?.message || e) };
       } finally {
         clearTimeout(timer);
       }
@@ -19633,14 +20714,14 @@ function createWebhooks(core, opts = {}) {
   }
   async function resend(id) {
     const d = load().deliveries.find((x) => x.id === String(id));
-    if (!d) throw new CreatorHubError("NOT_FOUND", (0, import_i18n39.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u6295\u9012"));
+    if (!d) throw new CreatorHubError("NOT_FOUND", (0, import_i18n41.t)("\u627E\u4E0D\u5230\u8FD9\u6761\u6295\u9012"));
     return sendOne(d, true);
   }
   async function test(subId) {
     const f = load();
     const sub = f.subs.find((s2) => s2.id === String(subId));
-    if (!sub) throw new CreatorHubError("NOT_FOUND", (0, import_i18n39.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u8BA2\u9605"));
-    const [d] = enqueue(f, { event: "test", title: (0, import_i18n39.t)("\u6D4B\u8BD5\u6D88\u606F"), body: (0, import_i18n39.t)("\u8FD9\u662F\u4E00\u6761\u6765\u81EA\u591A\u5E73\u53F0\u5185\u5BB9\u8FD0\u8425\u5DE5\u4F5C\u53F0\u7684\u6D4B\u8BD5\u6D88\u606F"), at: core.now() }, opts.appVersion || "", sub.id);
+    if (!sub) throw new CreatorHubError("NOT_FOUND", (0, import_i18n41.t)("\u627E\u4E0D\u5230\u8FD9\u4E2A\u8BA2\u9605"));
+    const [d] = enqueue(f, { event: "test", title: (0, import_i18n41.t)("\u6D4B\u8BD5\u6D88\u606F"), body: (0, import_i18n41.t)("\u8FD9\u662F\u4E00\u6761\u6765\u81EA\u591A\u5E73\u53F0\u5185\u5BB9\u8FD0\u8425\u5DE5\u4F5C\u53F0\u7684\u6D4B\u8BD5\u6D88\u606F"), at: core.now() }, opts.appVersion || "", sub.id);
     save(f);
     return sendOne(d, true);
   }
@@ -19696,11 +20777,29 @@ function register8(core, h, env) {
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/accounts2/index.ts
-function register9(_core, _h, _env) {
+function register9(core, h, _env) {
+  const need = (fn) => {
+    if (!fn) throw new CreatorHubError("UNSUPPORTED", "accounts unavailable");
+    return fn;
+  };
+  h("acct.add", (p) => need(core.addAccount).call(core, p.platform, { profiles: p.profiles === true, alias: p.alias }));
+  h("acct.remove", (p) => need(core.removeAccount).call(core, p.accountId));
+  h("acct.orphans", (p) => {
+    const used = /* @__PURE__ */ new Set();
+    for (const plat of core.platforms()) {
+      for (const a of core.accountsOf ? core.accountsOf(plat.id) : []) {
+        const prof = browserProfileOf(a);
+        if (prof) used.add(prof);
+      }
+    }
+    const names = (Array.isArray(p.profiles) ? p.profiles : []).map((x) => profileKey(x)).filter(Boolean);
+    const ours = (n) => n.startsWith(PROFILE_PREFIX) && isExtraAccountId(n.slice(PROFILE_PREFIX.length));
+    return { orphans: [...new Set(names)].filter((n) => ours(n) && !used.has(n)) };
+  });
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/insights/index.ts
-var import_i18n40 = require("npm:@totalclaw/i18n");
+var import_i18n42 = require("npm:@totalclaw/i18n");
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/shared/creatorHub/insights.ts
 var INSIGHT_PAGES = [
@@ -19777,8 +20876,8 @@ function verifyInsightMetrics(raw, page) {
       continue;
     }
     seen.add(label);
-    const num4 = parseValue(value);
-    out.push({ label, value, ...num4 !== null ? { num: num4 } : {} });
+    const num5 = parseValue(value);
+    out.push({ label, value, ...num5 !== null ? { num: num5 } : {} });
     if (out.length >= MAX_INSIGHT_METRICS) break;
   }
   return { metrics: out, dropped };
@@ -19883,29 +20982,29 @@ function createInsights(core) {
   }
   function begin(id) {
     const def = insightDef(id);
-    if (!def) throw new CreatorHubError("BAD_INSIGHT", (0, import_i18n40.t)("\u4E0D\u8BA4\u8BC6\u8FD9\u4E2A\u9875\u9762"));
+    if (!def) throw new CreatorHubError("BAD_INSIGHT", (0, import_i18n42.t)("\u4E0D\u8BA4\u8BC6\u8FD9\u4E2A\u9875\u9762"));
     const p = core.def(def.platform);
     core.gate(p.id, "manual");
     const url = insightUrl(def, p, profileUrl(p.id));
-    if (!url) throw new CreatorHubError("NO_PROFILE", (0, import_i18n40.t)("\u5148\u5728\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u91CC\u586B\u5199\u4F60\u81EA\u5DF1\u7684 {p0} \u4E3B\u9875\u94FE\u63A5", { p0: platformLabel(p.id) }));
+    if (!url) throw new CreatorHubError("NO_PROFILE", (0, import_i18n42.t)("\u5148\u5728\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u91CC\u586B\u5199\u4F60\u81EA\u5DF1\u7684 {p0} \u4E3B\u9875\u94FE\u63A5", { p0: platformLabel(p.id) }));
     return { url, browser: p.browser };
   }
   async function ingest(id, page) {
     const def = insightDef(id);
-    if (!def) throw new CreatorHubError("BAD_INSIGHT", (0, import_i18n40.t)("\u4E0D\u8BA4\u8BC6\u8FD9\u4E2A\u9875\u9762"));
+    if (!def) throw new CreatorHubError("BAD_INSIGHT", (0, import_i18n42.t)("\u4E0D\u8BA4\u8BC6\u8FD9\u4E2A\u9875\u9762"));
     const p = core.def(def.platform);
     const risk = detectRisk(page);
     if (risk) throw new CreatorHubError("PLATFORM_CHALLENGE", core.trip(p.id, risk));
     const entry = insightUrl(def, p, profileUrl(p.id));
     if (!insightPageAllowed(def, entry, page.url)) {
-      throw new CreatorHubError("NOT_OWN_PAGE", (0, import_i18n40.t)("\u8FD9\u4E0D\u662F\u300C{p0}\u300D\u7684\u9875\u9762\uFF08{p1}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6\u3002\u8BF7\u5728\u6253\u5F00\u7684\u9875\u9762\u91CC\u64CD\u4F5C\uFF0C\u4E0D\u8981\u8DF3\u5230\u522B\u7684\u7F51\u7AD9", { p0: (0, import_i18n40.t)(def.title), p1: String(page.url || "").slice(0, 80) }));
+      throw new CreatorHubError("NOT_OWN_PAGE", (0, import_i18n42.t)("\u8FD9\u4E0D\u662F\u300C{p0}\u300D\u7684\u9875\u9762\uFF08{p1}\uFF09\uFF0C\u6CA1\u6709\u8BFB\u53D6\u3002\u8BF7\u5728\u6253\u5F00\u7684\u9875\u9762\u91CC\u64CD\u4F5C\uFF0C\u4E0D\u8981\u8DF3\u5230\u522B\u7684\u7F51\u7AD9", { p0: (0, import_i18n42.t)(def.title), p1: String(page.url || "").slice(0, 80) }));
     }
-    if (normalizeText(page.text).length < 20) throw new CreatorHubError("EMPTY_PAGE", (0, import_i18n40.t)("\u9875\u9762\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u5185\u5BB9\uFF0C\u8BF7\u7B49\u6570\u5B57\u663E\u793A\u51FA\u6765\u540E\u518D\u8BFB"));
+    if (normalizeText(page.text).length < 20) throw new CreatorHubError("EMPTY_PAGE", (0, import_i18n42.t)("\u9875\u9762\u8FD8\u6CA1\u52A0\u8F7D\u51FA\u5185\u5BB9\uFF0C\u8BF7\u7B49\u6570\u5B57\u663E\u793A\u51FA\u6765\u540E\u518D\u8BFB"));
     const json = await core.llmJson("insights", insightPrompt(platformLabel(p.id), def, page));
     const m = def.kind === "metrics" ? verifyInsightMetrics(json, page) : { metrics: [], dropped: 0 };
     const l = def.kind === "list" ? verifyInsightItems(json, page) : { items: [], dropped: 0 };
     if (!m.metrics.length && !l.items.length) {
-      throw new CreatorHubError("NOTHING_VERIFIED", (0, import_i18n40.t)("\u9875\u9762\u4E0A\u6CA1\u6709\u627E\u5230\u80FD\u6838\u5BF9\u4E0A\u7684{p0}\uFF08\u4E22\u5F03 {p1} \u6761\u5BF9\u4E0D\u4E0A\u539F\u6587\u7684\uFF09\uFF0C\u8BF7\u7B49\u9875\u9762\u5B8C\u5168\u663E\u793A\u540E\u518D\u8BFB", { p0: def.kind === "metrics" ? (0, import_i18n40.t)("\u6570\u5B57") : (0, import_i18n40.t)("\u6761\u76EE"), p1: m.dropped + l.dropped }));
+      throw new CreatorHubError("NOTHING_VERIFIED", (0, import_i18n42.t)("\u9875\u9762\u4E0A\u6CA1\u6709\u627E\u5230\u80FD\u6838\u5BF9\u4E0A\u7684{p0}\uFF08\u4E22\u5F03 {p1} \u6761\u5BF9\u4E0D\u4E0A\u539F\u6587\u7684\uFF09\uFF0C\u8BF7\u7B49\u9875\u9762\u5B8C\u5168\u663E\u793A\u540E\u518D\u8BFB", { p0: def.kind === "metrics" ? (0, import_i18n42.t)("\u6570\u5B57") : (0, import_i18n42.t)("\u6761\u76EE"), p1: m.dropped + l.dropped }));
     }
     const read = {
       id: def.id,
@@ -19920,7 +21019,7 @@ function createInsights(core) {
     f.byId[def.id] = [...f.byId[def.id] || [], read].slice(-MAX_INSIGHT_READS);
     save(f);
     core.readOk(p.id);
-    core.audit(`insight.read`, (0, import_i18n40.t)("\u8BFB\u53D6\u300C{p0}\u300D\uFF1A{p1} \u9879\uFF08\u4E22\u5F03 {p2} \u9879\u5BF9\u4E0D\u4E0A\u539F\u6587\u7684\uFF09", { p0: (0, import_i18n40.t)(def.title), p1: read.metrics.length + read.items.length, p2: read.dropped }), p.id);
+    core.audit(`insight.read`, (0, import_i18n42.t)("\u8BFB\u53D6\u300C{p0}\u300D\uFF1A{p1} \u9879\uFF08\u4E22\u5F03 {p2} \u9879\u5BF9\u4E0D\u4E0A\u539F\u6587\u7684\uFF09", { p0: (0, import_i18n42.t)(def.title), p1: read.metrics.length + read.items.length, p2: read.dropped }), p.id);
     return read;
   }
   function list() {
@@ -19949,6 +21048,199 @@ function register10(core, h, env) {
   });
 }
 
+// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/readSelftest.ts
+var import_i18n44 = require("npm:@totalclaw/i18n");
+
+// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/readTrace.ts
+var import_i18n43 = require("npm:@totalclaw/i18n");
+var TRACED_ACTIONS = {
+  "account.check": "login",
+  "profile.ingest": "profile",
+  "works.ingest": "works",
+  "comments.ingest": "comments",
+  "cm.ingest": "comments",
+  "monitor.ingest": "monitor"
+};
+function kindLabel2(kind) {
+  switch (kind) {
+    case "login":
+      return (0, import_i18n43.t)("\u68C0\u6D4B\u767B\u5F55");
+    case "profile":
+      return (0, import_i18n43.t)("\u8BFB\u8D26\u53F7\u8D44\u6599");
+    case "works":
+      return (0, import_i18n43.t)("\u8BFB\u4F5C\u54C1");
+    case "comments":
+      return (0, import_i18n43.t)("\u8BFB\u8BC4\u8BBA");
+    default:
+      return (0, import_i18n43.t)("\u76D1\u63A7");
+  }
+}
+function pageOf(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const p = raw;
+  return { url: String(p.url || "").slice(0, 2e3), title: String(p.title || "").slice(0, 300), text: String(p.text || "").slice(0, 6e4), links: [], ...sanitizeCaptureExtras(p) };
+}
+function recordDiag(host, d, opts = {}) {
+  try {
+    const key = host.accountKeyFor ? host.accountKeyFor(d.platform, opts.accountId) : d.platform;
+    saveDiag(host.io, d, key);
+    if (!d.ok || d.code === "OK_PARTIAL" || d.selftest) {
+      host.audit(d.selftest ? "read.selftest" : "read.diag", `${kindLabel2(d.kind)} \xB7 ${d.message}`.slice(0, 400), d.platform, key !== d.platform ? key : void 0);
+    }
+    if (opts.taskId && host.upsertTask) {
+      host.upsertTask({ id: String(opts.taskId).slice(0, 80), diag: d.message.slice(0, 400) });
+    }
+  } catch {
+  }
+}
+function traceRead(action, host, handler) {
+  const kind = TRACED_ACTIONS[action];
+  if (!kind) return handler;
+  return async (payload) => {
+    const p = payload && typeof payload === "object" ? payload : {};
+    const page = pageOf(p.page);
+    let def = null;
+    try {
+      def = p.platform ? host.def(p.platform) : null;
+    } catch {
+      def = null;
+    }
+    const platform = def?.id;
+    if (platform) takeStats(platform, kind);
+    const opts = { accountId: p.accountId ? String(p.accountId) : void 0, taskId: p.taskId ? String(p.taskId) : void 0 };
+    const later = kind === "works" && Number(p.screen) > 0;
+    try {
+      const r = await handler(payload);
+      let d = null;
+      try {
+        d = later ? null : okDiag(kind, def, page, r, host.now());
+        if (d) recordDiag(host, d, opts);
+      } catch {
+      }
+      return d && r && typeof r === "object" && !Array.isArray(r) ? { ...r, readDiag: d } : r;
+    } catch (e) {
+      try {
+        if (platform) recordDiag(host, diagFromError(platform, kind, page, String(e?.code || ""), tidyText(String(e?.message || e)), host.now()), opts);
+      } catch {
+      }
+      throw e;
+    }
+  };
+}
+function okDiag(kind, def, page, r, now) {
+  if (kind === "monitor") return monitorDiag(page, r, now);
+  if (!def || !page) return null;
+  if (kind === "login") {
+    const risk = detectRisk(page);
+    const foreign = !urlBelongsToPlatform(def, page.url);
+    return diagFromLogin(def, page, loginVerdict(def, page), risk, foreign, now);
+  }
+  if (r && r.ok === false && typeof r.code === "string") return diagFromError(def.id, kind, page, r.code, String(r.message || ""), now);
+  return diagFromStats(def.id, kind, page, takeStats(def.id, kind), now);
+}
+function monitorDiag(page, r, now) {
+  const t = r?.target;
+  if (!t?.platform || !page) return null;
+  if (r?.paused) {
+    return diagFromError(t.platform, "monitor", page, detectRisk(page) ? "PLATFORM_CHALLENGE" : "MONITOR_PAUSED", String(r.paused), now);
+  }
+  const run2 = Array.isArray(t.runs) ? t.runs[t.runs.length - 1] : null;
+  const count = Number(run2?.count) || 0;
+  return diagFromStats(t.platform, "monitor", page, { via: "model", found: count, kept: count }, now);
+}
+
+// ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/readSelftest.ts
+var READ_SELFTEST_GAP_SEC = 120;
+function cleanPage4(raw) {
+  const p = raw && typeof raw === "object" ? raw : {};
+  const links = Array.isArray(p.links) ? p.links : [];
+  return {
+    url: String(p.url || "").slice(0, 2e3),
+    title: String(p.title || "").slice(0, 300),
+    text: String(p.text || "").slice(0, 6e4),
+    links: links.filter((l) => Array.isArray(l) && l.length >= 2).slice(0, 200).map(([t, h]) => [String(t || "").slice(0, 200), String(h || "").slice(0, 2e3)]),
+    ...sanitizeCaptureExtras(p)
+  };
+}
+function selftestPlan(def, profileUrl, accountId) {
+  const needProfile = def.worksOnProfile && !profileUrl;
+  const skip = needProfile ? (0, import_i18n44.t)("{p0} \u7684\u4F5C\u54C1\u5728\u4F60\u672C\u4EBA\u4E3B\u9875\u4E0A\uFF1A\u5148\u5728\u300C\u5E73\u53F0\u8D26\u53F7\u300D\u586B\u5199\u4F60\u81EA\u5DF1\u7684\u4E3B\u9875\u94FE\u63A5", { p0: platformLabel(def.id) }) : "";
+  return {
+    browser: def.browser,
+    accountId,
+    steps: [
+      { kind: "works", url: def.worksOnProfile ? profileUrl : def.urls.works, ...skip ? { skip } : {} },
+      { kind: "profile", url: def.worksOnProfile ? profileUrl : def.urls.profile || def.urls.login, ...skip ? { skip } : {} },
+      { kind: "comments", url: def.urls.comments }
+    ]
+  };
+}
+function register11(core, h, _env) {
+  const last = /* @__PURE__ */ new Map();
+  const host = {
+    io: core.io,
+    now: () => core.now(),
+    def: (p) => core.def(p),
+    audit: (k, d, p, a) => core.audit(k, d, p, a),
+    ...core.accountKeyFor ? { accountKeyFor: (p, a) => core.accountKeyFor(p, a) } : {}
+  };
+  const keyOf = (def, accountId) => core.accountKeyFor ? core.accountKeyFor(def.id, accountId) : def.id;
+  h("readcheck.begin", (p) => {
+    const def = core.def(p.platform);
+    const key = keyOf(def, p.accountId);
+    core.gate(key, "manual");
+    const now = core.now();
+    const wait = Math.ceil(((last.get(key) || 0) + READ_SELFTEST_GAP_SEC * 1e3 - now) / 1e3);
+    if (wait > 0) throw new CreatorHubError("TOO_SOON", (0, import_i18n44.t)("\u8BFB\u53D6\u81EA\u68C0\u4F1A\u6253\u5F00\u4E09\u4E2A\u9875\u9762\uFF0C\u540C\u4E00\u8D26\u53F7 {p0} \u79D2\u5185\u53EA\u505A\u4E00\u6B21\uFF0C\u8BF7 {p1} \u79D2\u540E\u518D\u8BD5", { p0: READ_SELFTEST_GAP_SEC, p1: wait }));
+    last.set(key, now);
+    return selftestPlan(def, core.account(key)?.profileUrl || "", key);
+  });
+  h("readcheck.page", async (p) => {
+    const def = core.def(p.platform);
+    const key = keyOf(def, p.accountId);
+    const kind = p.kind === "profile" || p.kind === "comments" ? p.kind : "works";
+    const now = core.now();
+    const opts = { accountId: key !== def.id ? key : void 0 };
+    if (p.error) {
+      const d = { ...diagFromError(def.id, kind, null, "CAPTURE", String(p.error).slice(0, 300), now), selftest: true };
+      recordDiag(host, d, opts);
+      return d;
+    }
+    const page = cleanPage4(p.page);
+    const finish = (d) => {
+      const out = { ...d, selftest: true };
+      recordDiag(host, out, opts);
+      return out;
+    };
+    const problem = pageProblem(def, page, kind, core.account(key)?.profileUrl || "");
+    if (problem) {
+      if (problem.code === "PLATFORM_CHALLENGE") {
+        const why = core.trip(key, problem.risk || "challenge");
+        return finish(diagFromError(def.id, kind, page, problem.code, why, now));
+      }
+      return finish(diagFromError(def.id, kind, page, problem.code, problem.message, now));
+    }
+    takeStats(def.id, kind);
+    try {
+      if (kind === "works") await extractWorks(core, def, page, now);
+      else if (kind === "profile") await extractProfile(core, def, page, now);
+      else await extractComments(core, def, page);
+    } catch (e) {
+      return finish(diagFromError(def.id, kind, page, String(e?.code || ""), String(e?.message || e), now));
+    }
+    core.readOk(key);
+    return finish(diagFromStats(def.id, kind, page, takeStats(def.id, kind), now));
+  });
+  h("readcheck.login", (p) => {
+    const def = core.def(p.platform);
+    const page = cleanPage4(p.page);
+    const risk = detectRisk(page);
+    const foreign = !urlBelongsToPlatform(def, page.url);
+    return { ...diagFromLogin(def, page, loginVerdict(def, page), risk, foreign, core.now()), selftest: true };
+  });
+  h("read.diag", () => loadDiags(core.io));
+}
+
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/ipc/creatorHub.ipc.ts
 var AREAS = [
   ["library", register],
@@ -19960,13 +21252,16 @@ var AREAS = [
   ["assistant", register7],
   ["webhooks", register8],
   ["accounts2", register9],
-  ["insights", register10]
+  ["insights", register10],
+  ["readcheck", register11]
 ];
 function safeKey(raw) {
   return (raw || "guest").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64) || "guest";
 }
-function embeddedBrowserPartition(accountKey) {
-  return `persist:totalclaw-browser-${safeKey(accountKey || "guest")}`;
+function embeddedBrowserPartition(accountKey2, profile) {
+  const base = `persist:totalclaw-browser-${safeKey(accountKey2 || "guest")}`;
+  const prof = profileKey(profile);
+  return prof ? `${base}--p-${prof}` : base;
 }
 var TEXT_LIMIT4 = 6e4;
 function sanitizePage2(raw) {
@@ -19977,7 +21272,9 @@ function sanitizePage2(raw) {
     title: String(p.title || "").slice(0, 300),
     text: String(p.text || "").slice(0, TEXT_LIMIT4),
     links: links.filter((l) => Array.isArray(l) && l.length >= 2).slice(0, 200).map(([t, h]) => [String(t || "").slice(0, 200), String(h || "").slice(0, 2e3)]),
-    media: (Array.isArray(p.media) ? p.media : []).slice(0, 10).map((u) => String(u || "").slice(0, 4e3))
+    media: (Array.isArray(p.media) ? p.media : []).slice(0, 10).map((u) => String(u || "").slice(0, 4e3)),
+    // 读页面的过程事实与页面自己的数据接口原文（读取诊断 / readers 用）
+    ...sanitizeCaptureExtras(p)
   };
 }
 function platformsForRun() {
@@ -19986,7 +21283,7 @@ function platformsForRun() {
 }
 function registerCreatorHubHandlers(deps, ctx) {
   if (!ctx || typeof ctx.handle !== "function") {
-    throw new Error((0, import_i18n41.t)("\u591A\u5E73\u53F0\u5185\u5BB9\u8FD0\u8425\u5DE5\u4F5C\u53F0\u9700\u8981\u5BBF\u4E3B\u4F20\u5165\u65B9\u6848\u4E0A\u4E0B\u6587\uFF08ctx\uFF09\uFF0C\u8BF7\u7528\u652F\u6301\u7684\u6784\u5EFA\u811A\u672C\u91CD\u5EFA\u65B9\u6848\u5305"));
+    throw new Error((0, import_i18n45.t)("\u591A\u5E73\u53F0\u5185\u5BB9\u8FD0\u8425\u5DE5\u4F5C\u53F0\u9700\u8981\u5BBF\u4E3B\u4F20\u5165\u65B9\u6848\u4E0A\u4E0B\u6587\uFF08ctx\uFF09\uFF0C\u8BF7\u7528\u652F\u6301\u7684\u6784\u5EFA\u811A\u672C\u91CD\u5EFA\u65B9\u6848\u5305"));
   }
   const wl = (0, import_workbenchLlm3.createWorkbenchLlm)(deps, { logTag: "creator-hub", moduleModel: () => "" });
   const service = new CreatorHubService({
@@ -19998,7 +21295,7 @@ function registerCreatorHubHandlers(deps, ctx) {
     llm: async (module2, prompt, timeoutMs) => (await wl.llm(module2, prompt, timeoutMs)).text,
     platforms: platformsForRun,
     download: (req) => downloadMedia(
-      (url, init) => import_electron3.session.fromPartition(embeddedBrowserPartition((0, import_accountScope.getActiveAccountKey)())).fetch(url, init),
+      (url, init) => import_electron3.session.fromPartition(embeddedBrowserPartition((0, import_accountScope.getActiveAccountKey)(), req.profile)).fetch(url, init),
       req
     ),
     writeText: (path, text) => {
@@ -20038,14 +21335,14 @@ function registerCreatorHubHandlers(deps, ctx) {
     const w = deps.getMainWindow?.();
     return w && !w.isDestroyed?.() ? w : void 0;
   };
-  const h = (action, fn) => ctx.handle(action, (payload) => fn(payload && typeof payload === "object" ? payload : {}));
+  const h = (action, fn) => ctx.handle(action, traceRead(action, service, (payload) => fn(payload && typeof payload === "object" ? payload : {})));
   const userFiles = /* @__PURE__ */ new Set();
   const userRoots = /* @__PURE__ */ new Set();
   const ownFile = (raw) => {
     const f = (0, import_node_path27.resolve)(String(raw || ""));
     const roots = [service.downloadDir(), ctx.dataPath(DATA_DIR), ...userRoots].map((r) => (0, import_node_path27.resolve)(r));
-    if (!userFiles.has(f) && !roots.some((r) => f === r || f.startsWith(r + import_node_path27.sep))) throw new Error((0, import_i18n41.t)("\u53EA\u80FD\u6253\u5F00\u672C\u5DE5\u4F5C\u53F0\u4FDD\u5B58\u7684\u6587\u4EF6"));
-    if (!(0, import_node_fs26.existsSync)(f)) throw new Error((0, import_i18n41.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: f }));
+    if (!userFiles.has(f) && !roots.some((r) => f === r || f.startsWith(r + import_node_path27.sep))) throw new Error((0, import_i18n45.t)("\u53EA\u80FD\u6253\u5F00\u672C\u5DE5\u4F5C\u53F0\u4FDD\u5B58\u7684\u6587\u4EF6"));
+    if (!(0, import_node_fs26.existsSync)(f)) throw new Error((0, import_i18n45.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: f }));
     return f;
   };
   const savePath = async (title, name, ext, label) => {
@@ -20133,14 +21430,14 @@ function registerCreatorHubHandlers(deps, ctx) {
   };
   h("boot", () => ({ ...service.boot(), ext: bootExt() }));
   h("settings.save", (p) => service.setSettings(p));
-  h("account.check", (p) => service.checkLogin(p.platform, sanitizePage2(p.page)));
-  h("account.confirm", (p) => service.confirmLogin(p.platform, p.status));
-  h("account.profile", (p) => service.setProfile(p.platform, p.url));
-  h("account.main", (p) => service.checkMainLogin(p.platform, sanitizePage2(p.page)));
-  h("account.meta", (p) => service.setAccountMeta(p.platform, p.patch || {}));
-  h("account.batch", (p) => ({ count: service.batchAccountMeta(p.platforms, p.op || {}) }));
+  h("account.check", (p) => service.checkLogin(p.platform, sanitizePage2(p.page), p.accountId));
+  h("account.confirm", (p) => service.confirmLogin(p.platform, p.status, p.accountId));
+  h("account.profile", (p) => service.setProfile(p.platform, p.url, p.accountId));
+  h("account.main", (p) => service.checkMainLogin(p.platform, sanitizePage2(p.page), p.accountId));
+  h("account.meta", (p) => service.setAccountMeta(p.accountId || p.platform, p.patch || {}));
+  h("account.batch", (p) => ({ count: service.batchAccountMeta(p.accounts || p.platforms, p.op || {}) }));
   h("account.retire", (p) => {
-    service.retireAccount(p.platform);
+    service.retireAccount(p.accountId || p.platform);
     return { ok: true };
   });
   h("group.save", (p) => service.saveGroup(p));
@@ -20148,11 +21445,11 @@ function registerCreatorHubHandlers(deps, ctx) {
     service.removeGroup(p.id);
     return { ok: true };
   });
-  h("profile.begin", (p) => service.beginProfileRead(p.platform, p.trigger));
-  h("profile.ingest", (p) => service.ingestProfile(p.platform, sanitizePage2(p.page)));
+  h("profile.begin", (p) => service.beginProfileRead(p.platform, p.trigger, p.accountId));
+  h("profile.ingest", (p) => service.ingestProfile(p.platform, sanitizePage2(p.page), p.accountId));
   h("patrol.due", () => service.patrolDue());
-  h("risk.probe", (p) => service.riskProbeNow(p.platform));
-  h("risk.clear", (p) => service.riskClear(p.platform));
+  h("risk.probe", (p) => service.riskProbeNow(p.platform, p.accountId));
+  h("risk.clear", (p) => service.riskClear(p.platform, p.accountId));
   h("notify.save", (p) => service.saveChannel(p));
   h("notify.remove", (p) => {
     service.removeChannel(p.id);
@@ -20167,8 +21464,8 @@ function registerCreatorHubHandlers(deps, ctx) {
   h("task.clear", () => ({ count: service.clearFinishedTasks() }));
   h("report.export", async (p) => {
     const sheets = (Array.isArray(p.sheets) ? p.sheets : []).filter((x) => REPORT_SHEETS.includes(x));
-    const name = `${(0, import_i18n41.t)("\u5185\u5BB9\u8FD0\u8425\u62A5\u8868")}-${stamp3()}.xlsx`;
-    const file = p.pick ? await savePath((0, import_i18n41.t)("\u4FDD\u5B58\u62A5\u8868"), name, "xlsx", "Excel") : (0, import_node_path27.join)(service.downloadDir(), name);
+    const name = `${(0, import_i18n45.t)("\u5185\u5BB9\u8FD0\u8425\u62A5\u8868")}-${stamp3()}.xlsx`;
+    const file = p.pick ? await savePath((0, import_i18n45.t)("\u4FDD\u5B58\u62A5\u8868"), name, "xlsx", "Excel") : (0, import_node_path27.join)(service.downloadDir(), name);
     if (!file) return { file: "", rows: 0 };
     (0, import_node_fs26.mkdirSync)((0, import_node_path27.dirname)(file), { recursive: true });
     const r = writeReport(service.boot(), sheets, file, Date.now(), { platform: p.platform, days: p.days });
@@ -20176,14 +21473,14 @@ function registerCreatorHubHandlers(deps, ctx) {
     return r;
   });
   h("config.export", async () => {
-    const file = await savePath((0, import_i18n41.t)("\u5BFC\u51FA\u914D\u7F6E"), `${(0, import_i18n41.t)("\u5185\u5BB9\u8FD0\u8425\u914D\u7F6E")}-${stamp3()}.json`, "json", "JSON");
+    const file = await savePath((0, import_i18n45.t)("\u5BFC\u51FA\u914D\u7F6E"), `${(0, import_i18n45.t)("\u5185\u5BB9\u8FD0\u8425\u914D\u7F6E")}-${stamp3()}.json`, "json", "JSON");
     if (!file) return { file: "" };
     (0, import_node_fs26.writeFileSync)(file, JSON.stringify(service.exportConfig(), null, 2), "utf8");
     service.audit("config.export", file);
     return { file };
   });
   h("config.import", async () => {
-    const opts = { title: (0, import_i18n41.t)("\u5BFC\u5165\u914D\u7F6E"), properties: ["openFile"], filters: [{ name: "JSON", extensions: ["json"] }] };
+    const opts = { title: (0, import_i18n45.t)("\u5BFC\u5165\u914D\u7F6E"), properties: ["openFile"], filters: [{ name: "JSON", extensions: ["json"] }] };
     const w = win();
     const r = w ? await import_electron3.dialog.showOpenDialog(w, opts) : await import_electron3.dialog.showOpenDialog(opts);
     if (r.canceled || !r.filePaths[0]) return { cancelled: true };
@@ -20191,12 +21488,12 @@ function registerCreatorHubHandlers(deps, ctx) {
     try {
       raw = JSON.parse((0, import_node_fs26.readFileSync)(r.filePaths[0], "utf8"));
     } catch {
-      throw new Error((0, import_i18n41.t)("\u914D\u7F6E\u6587\u4EF6\u4E0D\u662F\u6709\u6548\u7684 JSON"));
+      throw new Error((0, import_i18n45.t)("\u914D\u7F6E\u6587\u4EF6\u4E0D\u662F\u6709\u6548\u7684 JSON"));
     }
     return service.importConfig(raw);
   });
   h("diag.export", async () => {
-    const file = await savePath((0, import_i18n41.t)("\u5BFC\u51FA\u8BCA\u65AD\u5305"), `creator-hub-diagnostics-${stamp3()}.zip`, "zip", "ZIP");
+    const file = await savePath((0, import_i18n45.t)("\u5BFC\u51FA\u8BCA\u65AD\u5305"), `creator-hub-diagnostics-${stamp3()}.zip`, "zip", "ZIP");
     if (!file) return { file: "", summary: "" };
     const summary = writeDiagnostics(service.boot(), file, Date.now());
     service.audit("diag.export", file);
@@ -20244,10 +21541,10 @@ function registerCreatorHubHandlers(deps, ctx) {
     if (err) throw new Error(err);
     return { ok: true };
   });
-  h("read.begin", (p) => service.beginRead(p.platform, p.kind, p.trigger));
-  h("works.ingest", (p) => service.ingestWorks(p.platform, sanitizePage2(p.page), p.batch));
+  h("read.begin", (p) => service.beginRead(p.platform, p.kind, p.trigger, p.accountId));
+  h("works.ingest", (p) => service.ingestWorks(p.platform, sanitizePage2(p.page), p.batch, p.accountId));
   h("works.export", (p) => ({ path: service.exportWorks(p.platform || void 0) }));
-  h("comments.ingest", (p) => service.ingestComments(p.platform, sanitizePage2(p.page)));
+  h("comments.ingest", (p) => service.ingestComments(p.platform, sanitizePage2(p.page), p.accountId));
   h("comments.draft", (p) => service.draftReplies(p.ids, p.persona));
   h("comments.update", (p) => service.updateComment(p.id, { status: p.status, final: p.final }));
   h("monitor.save", (p) => service.saveMonitor(p));
@@ -20262,25 +21559,25 @@ function registerCreatorHubHandlers(deps, ctx) {
   h("monitor.resume", (p) => service.resumeMonitor(p.id));
   h("publish.captions", (p) => service.suggestCaptions(p.title, p.brief, p.platforms));
   h("publish.record", (p) => service.recordPublish(p));
-  h("publish.update", (p) => service.updatePublish(p.id, p.platform, p.state, p.note));
+  h("publish.update", (p) => service.updatePublish(p.id, p.platform, p.state, p.note, p.accountId));
   h("media.pick", async () => {
     const opts = {
-      title: (0, import_i18n41.t)("\u9009\u62E9\u8981\u53D1\u5E03\u7684\u89C6\u9891"),
+      title: (0, import_i18n45.t)("\u9009\u62E9\u8981\u53D1\u5E03\u7684\u89C6\u9891"),
       properties: ["openFile"],
-      filters: [{ name: (0, import_i18n41.t)("\u89C6\u9891"), extensions: ["mp4", "mov", "m4v", "webm"] }]
+      filters: [{ name: (0, import_i18n45.t)("\u89C6\u9891"), extensions: ["mp4", "mov", "m4v", "webm"] }]
     };
     const w = win();
     const r = w ? await import_electron3.dialog.showOpenDialog(w, opts) : await import_electron3.dialog.showOpenDialog(opts);
     return { path: r.canceled ? "" : r.filePaths[0] || "" };
   });
-  h("download.work", (p) => service.downloadWork(p.platform, p.workId, sanitizePage2(p.page)));
+  h("download.work", (p) => service.downloadWork(p.platform, p.workId, sanitizePage2(p.page), p.accountId));
   h("download.ensureDir", () => {
     const dir = service.downloadDir();
     (0, import_node_fs26.mkdirSync)(dir, { recursive: true });
     return { dir };
   });
   h("download.pickDir", async () => {
-    const opts = { title: (0, import_i18n41.t)("\u9009\u62E9\u4F5C\u54C1\u4FDD\u5B58\u4F4D\u7F6E"), properties: ["openDirectory", "createDirectory"] };
+    const opts = { title: (0, import_i18n45.t)("\u9009\u62E9\u4F5C\u54C1\u4FDD\u5B58\u4F4D\u7F6E"), properties: ["openDirectory", "createDirectory"] };
     const w = win();
     const r = w ? await import_electron3.dialog.showOpenDialog(w, opts) : await import_electron3.dialog.showOpenDialog(opts);
     if (r.canceled || !r.filePaths[0]) return { dir: service.downloadDir(), changed: false };

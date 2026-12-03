@@ -36,6 +36,13 @@
               <option v-for="p in platformOptions" :key="p.id" :value="p.id">{{ platformName(p.id) }}</option>
             </select>
           </div>
+          <!-- E07 同平台多个账号：这条监控用哪个账号的浏览器去看（各自的读页面标签与每小时上限） -->
+          <div v-if="editAccounts.length > 1" class="ch-field">
+            <label>{{ $t('用哪个账号看') }}</label>
+            <select v-model="editing.accountId" class="ch-in" data-test="monx-account">
+              <option v-for="a in editAccounts" :key="a.id" :value="a.id === editing.platform ? '' : a.id">{{ accountName(b, a.id, { withPlatform: false }) }}</option>
+            </select>
+          </div>
           <div class="ch-field grow">
             <label>{{ kind === 'profile' ? $t('公开主页地址') : $t('关键词') }}</label>
             <input v-model="editing.query" class="ch-in" :maxlength="kind === 'profile' ? 500 : 60" :placeholder="kind === 'profile' ? $t('https://… 作者主页') : $t('例如：露营装备')" data-test="monx-query" />
@@ -123,7 +130,7 @@
         <tbody>
           <tr v-for="m in list" :key="m.id" :class="{ off: !ex(m.id).active }" :data-monitor="m.id">
             <td><input v-model="selected" type="checkbox" :value="m.id" /></td>
-            <td><span class="ch-chip">{{ platformName(m.platform) }}</span></td>
+            <td><span class="ch-chip">{{ accountName(b, m.accountId || m.platform) }}</span></td>
             <td class="chm-q">
               <a href="#" class="ellipsis" :title="m.query" @click.prevent="openTarget(m)">{{ m.query }}</a>
               <small v-if="m.pausedReason" class="ch-msg bad">{{ m.pausedReason }} <button type="button" class="ch-btn xs" @click="resume(m.id)">{{ $t('恢复') }}</button></small>
@@ -172,7 +179,7 @@ import { t as i18nT } from '../../../i18n';
 import { searchUrl, type CreatorPlatformId } from '../../../../shared/creatorHub/platforms';
 import type { MonitorInterval, MonitorKind, MonitorTarget } from '../../../../shared/creatorHub/types';
 import { inScope, useHub } from '../console/hubContext';
-import { errorMessage, fmtTime, hub as call, platformName } from '../shared';
+import { accountName, errorMessage, fmtTime, hub as call, platformAccounts, platformName } from '../shared';
 import { contextFor, openForUser } from '../pageIo';
 import { monitorRunning, runMonitor } from '../monitorRunner';
 import { resultError } from '../console/taskRunner';
@@ -269,6 +276,8 @@ function summaryText(s: MonitorRunSummary): string {
 interface Draft {
   id?: string;
   platform: CreatorPlatformId;
+  /** 用哪个账号的浏览器去看（同平台后加的账号；'' = 默认浏览器分区） */
+  accountId: string;
   query: string;
   intervalHours: number;
   screens: number;
@@ -283,6 +292,9 @@ const editing = ref<Draft | null>(null);
 const editMsg = ref('');
 const saving = ref(false);
 const platformOptions = computed(() => (b.value?.platforms || []).filter((p) => (props.kind === 'profile' ? p.monitor.profile : p.monitor.keyword && !!p.urls.search) && inScope(hub.platform.value, p.id)));
+/** 编辑中的平台有几个账号（不止一个才让选） */
+const editAccounts = computed(() => (editing.value ? platformAccounts(b.value || null, editing.value.platform).map((a) => ({ ...a, id: a.id || a.platform })) : []));
+watch(() => editing.value?.platform, () => { if (editing.value && editing.value.accountId && !editAccounts.value.some((a) => a.id === editing.value!.accountId)) editing.value.accountId = ''; });
 
 function openEditor(m?: MonitorTarget): void {
   editMsg.value = '';
@@ -291,7 +303,7 @@ function openEditor(m?: MonitorTarget): void {
   if (m) {
     const e = ex(m.id);
     editing.value = {
-      id: m.id, platform: m.platform, query: m.query, intervalHours: e.active ? m.intervalHours : e.pausedInterval ?? m.intervalHours, screens: e.screens, backfill: e.backfill,
+      id: m.id, platform: m.platform, accountId: m.accountId || '', query: m.query, intervalHours: e.active ? m.intervalHours : e.pausedInterval ?? m.intervalHours, screens: e.screens, backfill: e.backfill,
       muted: e.muted, note: e.note || '', group: e.group || '', tags: (e.tags || []).join(i18nT('，')),
       filters: { ...e.filters, media: e.filters.media || '', include: (e.filters.include || []).join(i18nT('，')), exclude: (e.filters.exclude || []).join(i18nT('，')) },
     };
@@ -303,7 +315,7 @@ function openEditor(m?: MonitorTarget): void {
     return;
   }
   editing.value = {
-    platform: first.id, query: '', intervalHours: Math.max(minInterval.value, 6), screens: 1, backfill: 10, muted: false, note: '', group: '', tags: '',
+    platform: first.id, accountId: '', query: '', intervalHours: Math.max(minInterval.value, 6), screens: 1, backfill: 10, muted: false, note: '', group: '', tags: '',
     filters: { media: '', include: '', exclude: '' },
   };
 }
@@ -315,7 +327,7 @@ async function save(): Promise<void> {
   editMsg.value = '';
   try {
     await call('monx.save', {
-      id: d.id, platform: d.platform, kind: props.kind, query: d.query.trim(), intervalHours: d.intervalHours, screens: d.screens, backfill: d.backfill,
+      id: d.id, platform: d.platform, accountId: d.accountId || '', kind: props.kind, query: d.query.trim(), intervalHours: d.intervalHours, screens: d.screens, backfill: d.backfill,
       muted: d.muted, note: d.note, group: d.group, tags: d.tags,
       filters: { ...d.filters, media: d.filters.media || undefined },
     });
@@ -410,7 +422,8 @@ async function openTarget(m: MonitorTarget): Promise<void> {
   if (!def) return;
   const url = m.kind === 'profile' ? m.query : searchUrl(def, m.query);
   try {
-    await openForUser(def.monitorBrowser, m.platform, url, contextFor(m.platform, 'watch'));
+    // 指定了账号的监控在那个账号的浏览器档案里打开
+    await openForUser(def.monitorBrowser, m.platform, url, contextFor(m.accountId || m.platform, 'watch'));
   } catch (e) {
     hub.toast('error', errorMessage(e));
   }
@@ -419,7 +432,7 @@ async function runNow(m: MonitorTarget): Promise<void> {
   const boot = b.value;
   if (!boot) return;
   try {
-    const r = await hub.runTask({ type: 'monitor.run', title: i18nT('立即查看：{p0}', { p0: m.query }), platform: m.platform, ref: m.id, estimateSec: 20 + 10 * ex(m.id).screens, page: props.kind === 'keyword' ? 'collect' : 'monitor' }, async (t) => {
+    const r = await hub.runTask({ type: 'monitor.run', title: i18nT('立即查看：{p0}', { p0: m.query }), platform: m.platform, ...(m.accountId ? { accountId: m.accountId } : {}), ref: m.id, estimateSec: 20 + 10 * ex(m.id).screens, page: props.kind === 'keyword' ? 'collect' : 'monitor' }, async (t) => {
       const res = await runMonitor(boot, m.id, 'manual', undefined, undefined, t);
       if (!res.ran || !res.ok) throw resultError(res.message, res.code);
       return res;

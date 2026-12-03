@@ -11,9 +11,9 @@ import type { OverseasPublishRun } from '../../../composables/overseasPublish';
 import type { CreatorPlatformId, PublishRoute } from '../../../../shared/creatorHub/platforms';
 import type { CreatorHubBoot } from '../../../../shared/creatorHub/types';
 import type { DupInfo, PubPost } from '../../../../main/services/creatorHub/publish/store';
-import { hub, platformName } from '../shared';
+import { accountName, hub } from '../shared';
 import { dupText } from './labels';
-import { bringForward, captureDiag, preparePlatforms, type PrepResult } from './routes';
+import { bringForward, captureDiag, preparePlatforms, rowKey, type PrepResult } from './routes';
 
 export interface BusyInfo { id: string; title: string; state: string; route: PublishRoute; reason: string }
 type ClaimReply =
@@ -37,17 +37,22 @@ export interface FlowHooks {
 
 export interface FlowOutcome {
   results: PrepResult[];
-  /** 没开始准备的平台与原因（冷却 / 重复 / 页面被占 / 你取消） */
-  skipped: Array<{ platform: CreatorPlatformId; reason: string }>;
+  /** 没开始准备的行与原因（冷却 / 重复 / 页面被占 / 你取消）；platform = 行 key（平台 id / 后加账号的 id） */
+  skipped: Array<{ platform: CreatorPlatformId | string; reason: string }>;
 }
 
-async function claimOne(postId: string, platform: CreatorPlatformId, h: FlowHooks): Promise<{ ok: boolean; reason?: string }> {
-  let r = await hub<ClaimReply>('pub.claim', { id: postId, platform, trigger: h.trigger, ignoreBusy: h.ignoreBusy === true });
+/** 行 key → 平台（后加账号的 id 查账号表；默认账号的 key 就是平台 id） */
+const platformOfRow = (boot: CreatorHubBoot, key: string): CreatorPlatformId => (boot.accounts[key]?.platform || key) as CreatorPlatformId;
+
+/** key：行 key（平台 id = 默认账号那一行；账号 id = 同平台后加的账号那一行） */
+async function claimOne(postId: string, key: string, h: FlowHooks): Promise<{ ok: boolean; reason?: string }> {
+  const platform = platformOfRow(h.boot, key);
+  let r = await hub<ClaimReply>('pub.claim', { id: postId, platform: key, trigger: h.trigger, ignoreBusy: h.ignoreBusy === true });
   if (!r.ok && 'busy' in r) {
     // 页面被占（N15）：不覆盖你填到一半的那一页；说明原因，你同意就把那一页调到前面
     const def = h.boot.platforms.find((p) => p.id === platform);
     if (h.confirm && def && (await h.confirm(`${r.busy.reason}\n\n${i18nT('要把那一页调到前面吗？处理完后在这条记录上点「已处理，继续准备」。')}`))) {
-      if (!(await bringForward(def, r.busy.route))) {
+      if (!(await bringForward(def, r.busy.route, key !== platform ? key : undefined))) {
         return { ok: false, reason: r.busy.route === 'youtube' || def.browser === 'external'
           ? i18nT('那一页在外部 Chrome 窗口里，请切到那个窗口处理')
           : r.busy.route === 'publishRun' ? i18nT('那一条在「发布」页下方的发布预览里') : r.busy.reason };
@@ -57,18 +62,18 @@ async function claimOne(postId: string, platform: CreatorPlatformId, h: FlowHook
   }
   if (!r.ok && 'duplicate' in r) {
     if (!h.confirm) return { ok: false, reason: dupText(r.duplicate) };
-    const again = await h.confirm(i18nT('{p0}：{p1}。确定还要再准备一次吗？平台上可能会出现两条一样的内容。', { p0: platformName(platform), p1: dupText(r.duplicate) }), true);
+    const again = await h.confirm(i18nT('{p0}：{p1}。确定还要再准备一次吗？平台上可能会出现两条一样的内容。', { p0: accountName(h.boot, key), p1: dupText(r.duplicate) }), true);
     if (!again) return { ok: false, reason: i18nT('你取消了：内容重复') };
-    r = await hub<ClaimReply>('pub.claim', { id: postId, platform, trigger: h.trigger, force: true, ignoreBusy: h.ignoreBusy === true });
+    r = await hub<ClaimReply>('pub.claim', { id: postId, platform: key, trigger: h.trigger, force: true, ignoreBusy: h.ignoreBusy === true });
   }
   if (!r.ok) return { ok: false, reason: 'wait' in r ? r.wait : 'busy' in r ? r.busy.reason : 'duplicate' in r ? dupText(r.duplicate) : '' };
   return { ok: true };
 }
 
-/** 领取并准备这条发布的若干平台，结果写回记录 */
-export async function prepareAndRecord(postId: string, platforms: CreatorPlatformId[], h: FlowHooks): Promise<FlowOutcome> {
+/** 领取并准备这条发布的若干行（platforms = 行 key：平台 id / 同平台后加账号的 id），结果写回记录 */
+export async function prepareAndRecord(postId: string, platforms: Array<CreatorPlatformId | string>, h: FlowHooks): Promise<FlowOutcome> {
   const skipped: FlowOutcome['skipped'] = [];
-  const claimed: CreatorPlatformId[] = [];
+  const claimed: string[] = [];
   for (const id of platforms) {
     try {
       const c = await claimOne(postId, id, h);
@@ -82,7 +87,7 @@ export async function prepareAndRecord(postId: string, platforms: CreatorPlatfor
   const post = await hub<PubPost>('pub.get', { id: postId });
   const results = await preparePlatforms(post, claimed, { boot: h.boot, trigger: h.trigger, onOverseas: h.onOverseas, stage: h.stage });
   for (const r of results) {
-    const target = post.targets.find((t) => t.platform === r.platform)!;
+    const target = post.targets.find((t) => rowKey(t) === r.platform)!;
     try {
       if (r.state === 'handback') {
         await hub('pub.mark', { id: postId, platform: r.platform, state: 'handback', note: r.note, runId: r.runId, notify: h.trigger === 'schedule' ? 'ready' : undefined });
@@ -93,7 +98,7 @@ export async function prepareAndRecord(postId: string, platforms: CreatorPlatfor
         await hub('pub.mark', { id: postId, platform: r.platform, state: back, note: r.note, waitReason: r.note });
         skipped.push({ platform: r.platform, reason: r.note });
       } else {
-        h.stage?.(i18nT('{p0}：留诊断快照', { p0: platformName(r.platform) }));
+        h.stage?.(i18nT('{p0}：留诊断快照', { p0: accountName(h.boot, String(r.platform)) }));
         await captureDiag(post, target, h.boot, r.note);
         await hub('pub.mark', { id: postId, platform: r.platform, state: 'failed', note: r.note, notify: h.trigger === 'schedule' ? 'failed' : undefined });
       }

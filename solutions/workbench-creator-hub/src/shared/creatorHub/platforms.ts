@@ -5,12 +5,17 @@
  * 主进程报错文案里用 i18nT 包同一个中文名（写成常量会在模块加载那一刻把语言定死）。
  *
  * 接入方式一律是「用户本人在浏览器里正常登录自己的账号 → 我们打开平台自己的创作者后台页 →
- * 读页面上正常可见的文字」。不碰签名算法、不调平台私有接口、不伪造指纹、不轮换代理。
+ * 读页面上正常可见的文字」。不碰签名算法、不伪造指纹、不轮换代理；唯一的例外是少数平台在你本人已登录的页面里
+ * 读页面自己本来就在调的同源数据（普通请求、你自己的会话、不需要签名，见 readHints.ts 的 api），读不到就退回读页面文字。
  *
  * 登录态：内置浏览器按 TotalClaw 账号共用一个浏览器分区（不是按标签页隔离），所以同一个 TotalClaw 账号下
  * 每个平台同时只有一个登录身份；同一平台多个账号需要宿主提供按标签页的独立分区（见 docs/creator-hub-workbench.md）。
  * YouTube 的登录被 Google 封锁内嵌浏览器，走外部系统 Chrome，与海外广告工作台共用同一个 Chrome 实例。
  */
+
+import { READ_HINTS, type PlatformReadHints } from './readHints';
+
+export type { PlatformReadHints } from './readHints';
 
 export type CreatorPlatformId =
   | 'douyin'
@@ -86,10 +91,16 @@ export interface CreatorPlatformDef {
    * platform = 播放器是分段流 / 加密流，只能用平台后台自带的下载功能。
    */
   download: 'direct' | 'platform';
+  /**
+   * 怎么读（readHints.ts）：平台专属的登录字样、列表就绪 / 空列表字样、给模型的布局说明、页面自己的数据接口。
+   * 不给 = 只用通用规则。
+   */
+  read?: PlatformReadHints;
 }
 
 export const CREATOR_PLATFORMS: readonly CreatorPlatformDef[] = [
   {
+    read: READ_HINTS.douyin,
     id: 'douyin', region: 'cn', mark: 'D', color: '#111827', browser: 'embedded', monitorBrowser: 'embedded',
     domains: ['douyin.com', 'iesdouyin.com'],
     urls: {
@@ -102,6 +113,7 @@ export const CREATOR_PLATFORMS: readonly CreatorPlatformDef[] = [
     consolePrefix: 'https://creator.douyin.com/', worksOnProfile: false, publish: 'publishRun', monitor: { keyword: true, profile: true }, download: 'direct',
   },
   {
+    read: READ_HINTS.xiaohongshu,
     id: 'xiaohongshu', region: 'cn', mark: 'R', color: '#ff2442', browser: 'embedded', monitorBrowser: 'embedded',
     domains: ['xiaohongshu.com', 'xhslink.com'],
     urls: {
@@ -112,10 +124,12 @@ export const CREATOR_PLATFORMS: readonly CreatorPlatformDef[] = [
       search: 'https://www.xiaohongshu.com/search_result?keyword={q}',
       main: 'https://www.xiaohongshu.com/explore',
       insights: { notes: 'https://creator.xiaohongshu.com/new/note-manager' },
+      profile: 'https://creator.xiaohongshu.com/new/home',
     },
     consolePrefix: 'https://creator.xiaohongshu.com/', worksOnProfile: false, publish: 'publishRun', monitor: { keyword: true, profile: true }, download: 'direct',
   },
   {
+    read: READ_HINTS.rednote,
     id: 'rednote', region: 'global', mark: 'RN', color: '#e11d48', browser: 'embedded', monitorBrowser: 'embedded',
     domains: ['rednote.com'],
     urls: {
@@ -129,18 +143,21 @@ export const CREATOR_PLATFORMS: readonly CreatorPlatformDef[] = [
     consolePrefix: '', worksOnProfile: true, publish: 'manual', monitor: { keyword: true, profile: true }, download: 'direct',
   },
   {
+    read: READ_HINTS.kuaishou,
     id: 'kuaishou', region: 'cn', mark: 'K', color: '#ff5000', browser: 'embedded', monitorBrowser: 'embedded',
     domains: ['kuaishou.com', 'chenzhongtech.com'],
     urls: {
       login: 'https://cp.kuaishou.com/',
       works: 'https://cp.kuaishou.com/article/manage/video',
-      comments: 'https://cp.kuaishou.com/interaction/comment',
+      comments: 'https://cp.kuaishou.com/article/comment',
       upload: 'https://cp.kuaishou.com/article/publish/video',
       search: 'https://www.kuaishou.com/search/video?searchKey={q}',
+      profile: 'https://cp.kuaishou.com/profile',
     },
     consolePrefix: 'https://cp.kuaishou.com/', worksOnProfile: false, publish: 'publishRun', monitor: { keyword: true, profile: true }, download: 'direct',
   },
   {
+    read: READ_HINTS.wxchannels,
     id: 'wxchannels', region: 'cn', mark: 'W', color: '#07c160', browser: 'embedded', monitorBrowser: 'embedded',
     domains: ['channels.weixin.qq.com'],
     urls: {
@@ -154,6 +171,7 @@ export const CREATOR_PLATFORMS: readonly CreatorPlatformDef[] = [
     consolePrefix: 'https://channels.weixin.qq.com/platform', worksOnProfile: false, publish: 'publishRun', monitor: { keyword: false, profile: false }, download: 'platform',
   },
   {
+    read: READ_HINTS.tiktok,
     id: 'tiktok', region: 'global', mark: 'T', color: '#000000', browser: 'embedded', monitorBrowser: 'embedded',
     domains: ['tiktok.com'],
     urls: {
@@ -166,6 +184,7 @@ export const CREATOR_PLATFORMS: readonly CreatorPlatformDef[] = [
     consolePrefix: 'https://www.tiktok.com/tiktokstudio', worksOnProfile: false, publish: 'manual', monitor: { keyword: true, profile: true }, download: 'direct',
   },
   {
+    read: READ_HINTS.bilibili,
     id: 'bilibili', region: 'cn', mark: 'B', color: '#00a1d6', browser: 'embedded', monitorBrowser: 'embedded',
     domains: ['bilibili.com', 'b23.tv'],
     urls: {
@@ -179,6 +198,7 @@ export const CREATOR_PLATFORMS: readonly CreatorPlatformDef[] = [
     consolePrefix: 'https://member.bilibili.com/', worksOnProfile: false, publish: 'manual', monitor: { keyword: true, profile: true }, download: 'platform',
   },
   {
+    read: READ_HINTS.instagram,
     id: 'instagram', region: 'global', mark: 'IG', color: '#d62976', browser: 'embedded', monitorBrowser: 'embedded',
     domains: ['instagram.com'],
     urls: {
@@ -191,6 +211,7 @@ export const CREATOR_PLATFORMS: readonly CreatorPlatformDef[] = [
     consolePrefix: '', worksOnProfile: true, publish: 'meta', monitor: { keyword: true, profile: true }, download: 'direct',
   },
   {
+    read: READ_HINTS.twitter,
     id: 'twitter', region: 'global', mark: 'X', color: '#0f1419', browser: 'embedded', monitorBrowser: 'embedded',
     domains: ['x.com', 'twitter.com'],
     urls: {
@@ -203,6 +224,7 @@ export const CREATOR_PLATFORMS: readonly CreatorPlatformDef[] = [
     consolePrefix: '', worksOnProfile: true, publish: 'manual', monitor: { keyword: true, profile: true }, download: 'platform',
   },
   {
+    read: READ_HINTS.facebook,
     id: 'facebook', region: 'global', mark: 'F', color: '#1877f2', browser: 'embedded', monitorBrowser: 'embedded',
     domains: ['facebook.com', 'fb.com'],
     urls: {
@@ -216,12 +238,14 @@ export const CREATOR_PLATFORMS: readonly CreatorPlatformDef[] = [
     consolePrefix: 'https://business.facebook.com/', worksOnProfile: false, publish: 'meta', monitor: { keyword: true, profile: true }, download: 'platform',
   },
   {
+    read: READ_HINTS.youtube,
     id: 'youtube', region: 'global', mark: 'Y', color: '#ff0000', browser: 'external', monitorBrowser: 'embedded',
     domains: ['youtube.com', 'youtu.be'],
     urls: {
       login: 'https://studio.youtube.com/',
-      works: 'https://studio.youtube.com/',
-      comments: 'https://studio.youtube.com/',
+      // YouTube 自己用的「当前频道」占位地址（youtube.com/my_videos 就跳到这里），工作室会换成你的频道 id
+      works: 'https://studio.youtube.com/channel/UC/videos',
+      comments: 'https://studio.youtube.com/channel/UC/comments',
       upload: 'https://www.youtube.com/upload',
       search: 'https://www.youtube.com/results?search_query={q}',
       insights: { analytics: 'https://studio.youtube.com/' },
@@ -304,6 +328,8 @@ export function withLocalBase(defs: readonly CreatorPlatformDef[], base: string)
   const b = String(base || '').replace(/\/+$/, '');
   return defs.map((d) => ({
     ...d,
+    // 本机假页面没有平台的数据接口，也不会出现平台的列表字样：不读接口、不多等
+    ...(d.read ? { read: { ...d.read, api: undefined, ready: undefined } } : {}),
     browser: 'embedded',
     monitorBrowser: 'embedded',
     domains: [...d.domains, '127.0.0.1', 'localhost'],

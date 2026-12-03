@@ -59,6 +59,8 @@
               <small v-else-if="t.state === 'failed'" class="bad">{{ t.error }}</small>
               <small v-else-if="t.state === 'review'">{{ t.note && !t.note.startsWith('page:') ? t.note : $t('结果要你到平台上核对后标记') }}</small>
               <small v-else-if="t.note && !t.note.startsWith('page:')">{{ t.note }}</small>
+              <!-- 读页面诊断：这次读取走到哪一步、为什么停 -->
+              <small v-if="t.diag && t.state !== 'running' && t.diag !== t.error" class="ch-taskdiag" data-test="ch-task-diag"><i class="ri-stethoscope-line"></i> {{ t.diag }}</small>
             </td>
             <td>{{ fmtTime(t.startedAt || t.createdAt) }}</td>
             <td>{{ duration(t) }}</td>
@@ -289,4 +291,5 @@ onBeforeUnmount(() => {
 td.wide { min-width: 220px; }
 small.warn { color: var(--color-warning); }
 small.bad { color: var(--color-danger); }
+.ch-taskdiag { display: block; margin-top: 2px; color: var(--color-text-secondary); }
 </style>

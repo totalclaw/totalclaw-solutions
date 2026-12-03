@@ -60,7 +60,8 @@ export async function runMonitor(
     } catch {
       plan = null;
     }
-    const contextId = contextFor(m.platform, 'watch');
+    // 指定了账号的监控开在那个账号自己的浏览器档案里（默认账号 / 不指定 = 默认分区共用的监控标签）
+    const contextId = contextFor(m.accountId || m.platform, 'watch');
     let page: PageCapture;
     try {
       task?.stage(i18nT('读取页面'), 0);

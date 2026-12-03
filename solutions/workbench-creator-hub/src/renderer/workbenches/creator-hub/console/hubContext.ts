@@ -25,6 +25,8 @@ export interface TaskSpec {
   type: TaskType;
   title: string;
   platform?: CreatorPlatformId;
+  /** 同平台后加的账号（默认账号不用给）：同一个账号读页面的任务一个接一个跑（共用一个标签），不同账号互不等 */
+  accountId?: string;
   /** 预计耗时（秒），队列里显示剩余时间用 */
   estimateSec?: number;
   trigger?: TaskTrigger;

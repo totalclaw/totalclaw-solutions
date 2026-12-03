@@ -5,7 +5,7 @@
  * 模型的每一个输出都回页面原文核对 —— 标题 / 评论原文找不到就丢弃；数字找不到就不采用、标「未核实」；
  * 链接只认页面链接清单里真实存在的。模型只做「从一大段文字里把表格认出来」，不让它算数、不让它补全。
  *
- * 不做的事：不调平台私有接口、不算签名、不读 Cookie / localStorage。
+ * 不做的事：不算签名、不读 Cookie / localStorage。（少数平台页面自己在调的同源数据由 readers.ts 解析，见那里的说明。）
  */
 import { createHash } from 'node:crypto';
 import type { CreatorPlatformDef, CreatorPlatformId } from '../../../shared/creatorHub/platforms';
@@ -22,9 +22,32 @@ export function stableId(...parts: string[]): string {
   return createHash('sha1').update(parts.join('\u0001')).digest('hex').slice(0, 12);
 }
 
-/** 全角转半角、统一空白 */
+/** 阿拉伯 / 波斯数字（阿语界面的平台页面）→ 0-9，阿语小数点 / 千分位 → . / , */
+function asciiDigits(s: string): string {
+  return s
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/٫/g, '.')
+    .replace(/٬/g, ',');
+}
+
+/** 全角转半角、统一空白（阿拉伯 / 波斯数字转成 0-9） */
 export function normalizeText(s: string): string {
-  return String(s || '').normalize('NFKC').replace(/[​-‏⁠﻿]/g, '').replace(/\s+/g, ' ').trim();
+  return asciiDigits(String(s || '').normalize('NFKC')).replace(/[​-‏⁠﻿]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * 核对数字用的页面文字：同一行里的空白收成一个空格，换行 / 制表符（不同的格子、不同的行）收成「 ⏎ 」。
+ * 只有图标没有文字标签的列表（小红书 / 快手 / 视频号）和表格（TikTok / YouTube / Business Suite）里，数字一格一行，
+ * 以前全收成空格后「37 856 120」看着像「1 234」这种空格分组的大数，每个数都被当成别的数的一部分，核对全部不通过。
+ */
+export const CELL_BREAK = ' \u23ce ';
+export function normalizeLines(s: string): string {
+  return asciiDigits(String(s || '').normalize('NFKC'))
+    .replace(/[\u200b-\u200f\u2060\ufeff]/g, '')
+    .replace(/[^\S\n\r\t\v\f\u2028\u2029]*[\n\r\t\v\f\u2028\u2029]\s*/g, CELL_BREAK)
+    .replace(/[^\S\n]+/g, ' ')
+    .trim();
 }
 
 /** 存储用：只收拢空白、去零宽字符，保留原文的全角标点（展示给用户的是页面原文） */
@@ -56,47 +79,97 @@ export function appearsIn(pageCompact: string, snippet: string): boolean {
   return tailAt >= 0 && tailAt - head <= c.length + 200;
 }
 
-// 数字整段取（前后不许再接数字 / 小数点，防止「12views」被回溯成「1」）；单位后面不能紧跟字母（「12min」不是 12 百万）
-const NUM_TOKEN = /(?<![\d.])(\d+(?:\.\d+)?)(?![\d.])\s*(万|w|亿|千|k|m)?(?![a-z])/i;
-
-/** 文字里第一个数字（带单位）：「播放 1.2万次」→ { num: '1.2', unit: '万' } */
-export function numberToken(raw: unknown): { num: string; unit: string } | null {
-  const s = normalizeText(String(raw ?? '')).replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
-  const m = NUM_TOKEN.exec(s);
-  return m ? { num: m[1], unit: m[2] || '' } : null;
+function escapeRe(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** 「1.2万」「3.4w」「1,234」「12k」「1.5M」「2亿」→ 数字；认不出返回 null */
+/**
+ * 数量单位（页面原文写法）→ 倍数。同一倍数的写法互认（「1.2万」与「1.2w」「1.2萬」是同一个写法），
+ * 不同倍数不互认（模型把「1.2万」写成「12k」算改写，不收）。
+ * 覆盖中文（万 / w / 亿 / 千，繁体萬 / 億）、英文（K / M / B）、阿语、马来语、越南语界面的平台页面。
+ */
+// i18n-ignore：页面原文里的数量单位，按原样匹配
+const COUNT_UNITS: ReadonlyArray<readonly [string, number]> = [
+  ['万', 1e4], ['萬', 1e4], ['w', 1e4], ['亿', 1e8], ['億', 1e8], ['千', 1e3],
+  ['k', 1e3], ['m', 1e6], ['b', 1e9],
+  ['ألف', 1e3], ['آلاف', 1e3], ['مليون', 1e6], ['ملايين', 1e6], ['مليار', 1e9],
+  ['ribu', 1e3], ['rb', 1e3], ['juta', 1e6], ['jt', 1e6],
+  ['nghìn', 1e3], ['ngàn', 1e3], ['n', 1e3], ['triệu', 1e6], ['tr', 1e6], ['tỷ', 1e9],
+];
+const UNIT_MUL = new Map(COUNT_UNITS.map(([u, m]) => [u.toLowerCase(), m] as const));
+/** 单位的正则写法：汉字单位直接接后文（「1.2万次」）；字母单位后面不能再接字母（「12min」不是 12 百万，「12 trạng」不是 12 triệu） */
+function unitPattern(units: readonly string[]): string {
+  return [...units]
+    .sort((a, b) => b.length - a.length)
+    .map((u) => (/^[一-鿿]+$/.test(u) ? escapeRe(u) : `${escapeRe(u)}(?!\\p{L})`))
+    .join('|');
+}
+const ALL_UNITS = unitPattern(COUNT_UNITS.map(([u]) => u));
+
+// 数字整段取（前后不许再接数字 / 小数点，防止「12views」被回溯成「1」）
+const NUM_TOKEN = new RegExp(`(?<![\\d.])(\\d+(?:\\.\\d+)?)(?![\\d.])\\s*(${ALL_UNITS})?(?![a-z])`, 'iu');
+const COMMA_DECIMAL = new RegExp(`(\\d),(\\d{1,2})(?=\\s?(?:${ALL_UNITS}))`, 'giu');
+const DOT_THOUSANDS = new RegExp(`(?<![\\d.,])\\d{1,3}(?:\\.\\d{3})+(?![\\d.,])(?!\\s?(?:${ALL_UNITS}))`, 'giu');
+
+/**
+ * 数字写法统一（页面原文与模型给的值两边都过一遍再比）：
+ *   千分位逗号「1,234,567」→ 1234567；逗号小数带单位「1,2 N」「1,2K」→ 1.2；
+ *   点号千分位「1.234」「12.345.678」（越南语 / 印尼语页面，后面不跟单位）→ 1234。播放量、点赞数是整数，三位小数不会是真小数。
+ */
+export function canonNumbers(s: string): string {
+  return String(s || '')
+    .replace(/(\d),(?=\d{3}(?!\d))/g, '$1')
+    .replace(COMMA_DECIMAL, '$1.$2')
+    .replace(DOT_THOUSANDS, (m) => m.replace(/\./g, ''));
+}
+
+/** 文字里第一个数字（带单位）：「播放 1.2万次」→ { num: '1.2', unit: '万', mul: 10000 } */
+export function numberToken(raw: unknown): { num: string; unit: string; mul: number } | null {
+  const s = canonNumbers(normalizeText(String(raw ?? '')));
+  const m = NUM_TOKEN.exec(s);
+  if (!m) return null;
+  const unit = m[2] || '';
+  return { num: m[1], unit, mul: unit ? UNIT_MUL.get(unit.toLowerCase()) || 1 : 1 };
+}
+
+/** 「1.2万」「3.4w」「1,234」「12k」「1.5M」「2亿」「1.2B」「١٫٢ ألف」「1,2 N」→ 数字；认不出返回 null */
 export function parseCount(raw: unknown): number | null {
   if (typeof raw === 'number') return Number.isFinite(raw) && raw >= 0 ? Math.round(raw) : null;
   const t = numberToken(raw);
   if (!t) return null;
   const n = Number(t.num);
   if (!Number.isFinite(n)) return null;
-  const unit = t.unit.toLowerCase();
-  const mul = unit === '万' || unit === 'w' ? 1e4 : unit === '亿' ? 1e8 : unit === '千' || unit === 'k' ? 1e3 : unit === 'm' ? 1e6 : 1;
-  return Math.round(n * mul);
-}
-
-function escapeRe(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return Math.round(n * t.mul);
 }
 
 /**
  * 数字原文核对：模型给的「1.2万」必须在页面原文里以独立数字出现 —— 前后不能紧挨别的数字
  * （防止「12」借「1234」蒙混过关）；模型没带单位时，页面上那个数后面也不能跟单位
- * （防止把「12万」当成 12 收下）。千分位逗号两边都去掉再比。
+ * （防止把「12万」当成 12 收下）。千分位逗号 / 点号两边都统一后再比；同倍数的单位写法互认。
  */
 export function numberAppearsIn(pageNormalized: string, raw: string): boolean {
   const t = numberToken(raw);
   if (!t) return false;
-  const latin = /^[a-z]$/i.test(t.unit);
-  // i18n-ignore：页面原文里的数量单位，按原样匹配
-  const unit = t.unit ? `\\s?${escapeRe(t.unit)}${latin ? '(?![a-z])' : ''}` : '(?!\\s?(?:万|亿|千|[wkm](?![a-z])))';
+  const same = COUNT_UNITS.filter(([, m]) => m === t.mul).map(([u]) => u);
+  const unit = t.unit ? `\\s?(?:${unitPattern(same)})` : `(?!\\s?(?:${ALL_UNITS}))`;
   // 前后不能紧挨数字、小数点、逗号、日期 / 时间分隔符（- / :）或「空格 + 数字」（「1 234」「1,2」「2026-11-30」「12:30」里的数都不算）；
   // 后面不能是时间单位（「5天前」里的 5 不是 5 个赞）
-  const re = new RegExp(`(?<![\\d.,\\-/:])(?<!\\d\\s)${escapeRe(t.num)}(?![\\d.,\\-/:])(?!\\s\\d)${unit}(?!\\s?${TIME_UNIT})`, 'i');
-  return re.test(pageNormalized);
+  const re = new RegExp(`(?<![\\d.,\\-/:])(?<!\\d\\s)${escapeRe(t.num)}(?![\\d.,\\-/:])(?!\\s\\d)${unit}(?!\\s?${TIME_UNIT})`, 'iu');
+  return re.test(canonNumbers(asciiDigits(pageNormalized)));
+}
+
+/** 一段文字里出现的数字写法（诊断用：模型给的数核对不上时，告诉人页面上附近是怎么写的） */
+export function numberSamples(text: string, max = 4): string[] {
+  const out: string[] = [];
+  const re = new RegExp(NUM_TOKEN.source, 'giu');
+  let m: RegExpExecArray | null;
+  const s = canonNumbers(normalizeText(text));
+  while (out.length < max && (m = re.exec(s))) {
+    const v = `${m[1]}${m[2] || ''}`;
+    if (!out.includes(v)) out.push(v);
+    if (m[0].length === 0) re.lastIndex += 1;
+  }
+  return out;
 }
 
 // i18n-ignore：页面原文里的时间单位，按原样匹配
@@ -115,15 +188,68 @@ export function rowWindow(pageNormalized: string, title: string): string {
   return pageNormalized.slice(Math.max(0, at - 120), at + t.length + 400);
 }
 
+/** 标题在页面文字里出现的每一处各自的那一段原文（同一条作品在概览卡片和列表里各出现一次时，两处都算它的） */
+export function rowWindows(pageNormalized: string, title: string, max = 5, stops: readonly number[] = []): string[] {
+  const t = normalizeText(title);
+  const probe = titleProbe(pageNormalized, t);
+  if (probe.length < 2) return [];
+  const out: string[] = [];
+  let at = pageNormalized.indexOf(probe);
+  while (at >= 0 && out.length < max) {
+    // 往后到下一条作品的标题为止（不借下一行的数字），最多 400 字
+    const next = stops.find((x) => x > at);
+    const end = Math.min(at + t.length + 400, next ?? Infinity);
+    out.push(pageNormalized.slice(Math.max(0, at - 120), end));
+    at = pageNormalized.indexOf(probe, at + probe.length);
+  }
+  return out;
+}
+
+/** 先按整个标题找（同一系列「…第1集」「…第2集」开头一样，只看开头会定位错行），找不到再按开头 16 字找 */
+function titleProbe(page: string, t: string): string {
+  return t.length >= 2 && page.includes(t) ? t : t.slice(0, Math.min(t.length, 16));
+}
+
+/** 模型给的各条标题在页面里第一次出现的位置（排好序），用来给每一行的数字划边界 */
+export function titleStops(pageNormalized: string, titles: readonly string[]): number[] {
+  const at = new Set<number>();
+  for (const raw of titles) {
+    const t = normalizeText(raw);
+    const probe = titleProbe(pageNormalized, t);
+    if (probe.length < 2) continue;
+    let i = pageNormalized.indexOf(probe);
+    for (let k = 0; i >= 0 && k < 5; k += 1) {
+      at.add(i);
+      i = pageNormalized.indexOf(probe, i + probe.length);
+    }
+  }
+  return [...at].sort((a, b) => a - b);
+}
+
+/**
+ * 页面文字里没有、但某条链接的文字（含 aria-label / title / 图片 alt）里有这段：返回那条链接的文字。
+ * Instagram 宫格的帖子说明只在图片 alt 里、播放数在格子上，这种就用整条链接文字当这一条的原文。
+ */
+export function linkLabelWith(links: PageCapture['links'] | undefined, snippet: string): string {
+  const c = compactText(snippet);
+  if (c.length < 2) return '';
+  for (const [label] of links || []) {
+    if (compactText(label).includes(c)) return String(label);
+  }
+  return '';
+}
+
 /** 页面原文做核对用的两种形态 */
-export function pageForms(page: PageCapture): { normalized: string; compact: string; links: Map<string, string> } {
-  const normalized = normalizeText(page.text).replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+export function pageForms(page: PageCapture): { normalized: string; lines: string; compact: string; links: Map<string, string> } {
+  const normalized = canonNumbers(normalizeText(page.text));
+  // 核对数字专用：保留行 / 格子边界（见 normalizeLines）
+  const lines = canonNumbers(normalizeLines(page.text));
   const links = new Map<string, string>();
   for (const [text, href] of page.links || []) {
     const key = stripHash(href);
     if (key && !links.has(key)) links.set(key, text);
   }
-  return { normalized, compact: compactText(page.text), links };
+  return { normalized, lines, compact: compactText(page.text), links };
 }
 
 function stripHash(href: string): string {
@@ -174,30 +300,74 @@ export function detectRisk(page: Pick<PageCapture, 'url' | 'text'>): string {
 // i18n-ignore：平台页面上的原文（登录页 / 后台页的固定字样），按原样匹配
 const LOGIN_URL = /(passport\.|\/passport\/|\/login|signin|sign_in|sign-in|accounts\.google\.com|\/i\/flow\/login|\/sso\b|\/oauth)/i;
 // i18n-ignore：同上
-const LOGIN_STRONG = /(扫码登录|密码登录|验证码登录|手机号登录|短信登录|登录\/注册|立即登录|请先登录|log in to|sign in to|create new account|forgot password)/i;
+const LOGIN_STRONG = /(扫码登录|密码登录|验证码登录|手机号登录|短信登录|登录\/注册|立即登录|请先登录|log in to|sign in to|create new account|forgot password|نسيت كلمة|تسجيل الدخول إلى|lupa kata laluan|log masuk ke|quên mật khẩu|đăng nhập vào)/i;
 // i18n-ignore：同上
-const LOGGED_IN_HINT = /(退出登录|发布作品|作品管理|内容管理|数据中心|创作者服务|数据概览|我的作品|评论管理|上传视频|发布视频|发布笔记|创作中心|稿件管理|内容创作|log out|sign out|dashboard|channel content|analytics|your posts|insights|upload)/i;
+const LOGGED_IN_HINT = /(退出登录|发布作品|作品管理|内容管理|数据中心|创作者服务|数据概览|我的作品|评论管理|上传视频|发布视频|发布笔记|创作中心|稿件管理|内容创作|log out|sign out|dashboard|channel content|analytics|your posts|insights|upload|تسجيل الخروج|لوحة التحكم|log keluar|papan pemuka|đăng xuất|trang tổng quan)/i;
 
 /**
  * 登录态判定（只看页面，不读 Cookie）：
  *   地址是登录页 → 未登录；页面有后台字样且没有强登录提示 → 已登录；只有登录字样 → 未登录；其余 → 判断不了，
  *   界面请用户看一眼页面后自己确认。
  */
-export function detectLogin(page: Pick<PageCapture, 'url' | 'text'>): { status: AccountStatus; reason: string } {
+export function detectLogin(
+  page: Pick<PageCapture, 'url' | 'text'>,
+  hints?: { loggedIn?: readonly string[]; loggedOut?: readonly string[] },
+): { status: AccountStatus; reason: string; hit?: string } {
   const url = String(page.url || '');
   const text = normalizeText(page.text);
   if (!url || url === 'about:blank') return { status: 'unknown', reason: 'blank' };
   if (LOGIN_URL.test(url)) return { status: 'logged_out', reason: 'login_url' };
   if (compactText(text).length < 6) return { status: 'unknown', reason: 'empty' };
-  const strong = LOGIN_STRONG.test(text);
-  const inHint = LOGGED_IN_HINT.test(text);
-  if (inHint && !strong) return { status: 'logged_in', reason: 'console' };
-  if (strong && !inHint) return { status: 'logged_out', reason: 'login_prompt' };
-  return { status: 'unknown', reason: strong ? 'mixed' : 'no_hint' };
+  // 平台专属字样（platforms 的 read.loggedIn / loggedOut）：通用字样认不出的界面（X 首页、Instagram 首页…）靠它
+  const lower = text.toLowerCase();
+  const own = (list?: readonly string[]) => (list || []).find((w) => w && lower.includes(normalizeText(w).toLowerCase()));
+  const strongM = LOGIN_STRONG.exec(text);
+  const inM = LOGGED_IN_HINT.exec(text);
+  const strong = strongM?.[1] || own(hints?.loggedOut);
+  const inHint = inM?.[1] || own(hints?.loggedIn);
+  if (inHint && !strong) return { status: 'logged_in', reason: 'console', hit: inHint };
+  if (strong && !inHint) return { status: 'logged_out', reason: 'login_prompt', hit: strong };
+  // 两种字样都有：平台专属的「已登录」字样比通用登录字样可靠（后台页脚里常有「登录」链接），反过来同理
+  if (strong && inHint) {
+    const ownIn = own(hints?.loggedIn);
+    const ownOut = own(hints?.loggedOut);
+    if (ownIn && !ownOut) return { status: 'logged_in', reason: 'console', hit: ownIn };
+    if (ownOut && !ownIn) return { status: 'logged_out', reason: 'login_prompt', hit: ownOut };
+  }
+  return { status: 'unknown', reason: strong ? 'mixed' : 'no_hint', ...(strong ? { hit: strong } : {}) };
 }
 
-function pagePromptBlock(page: PageCapture): string {
-  const text = normalizeText(page.text).slice(0, PROMPT_TEXT_LIMIT);
+/**
+ * 给模型看的那一段：页面文字不超过上限就整段给；超了就从列表开始的字样处往前留 200 字截（跳过前面的导航 / 公告），
+ * 找不到字样就从头截。返回截取起点与有没有被截掉（诊断里告诉人「模型只看到了前 N 字」）。
+ */
+export function focusText(raw: string, starts?: readonly string[], limit = PROMPT_TEXT_LIMIT): { text: string; from: number; total: number; cut: boolean } {
+  const text = normalizeText(raw);
+  if (text.length <= limit) return { text, from: 0, total: text.length, cut: false };
+  let at = -1;
+  for (const s of starts || []) {
+    const i = s ? text.indexOf(normalizeText(s)) : -1;
+    if (i >= 0 && (at < 0 || i < at)) at = i;
+  }
+  const from = at > 200 ? at - 200 : 0;
+  return { text: text.slice(from, from + limit), from, total: text.length, cut: true };
+}
+
+/** 平台专属的读法说明（platforms 的 read.hints）拼进提示词 */
+export interface PromptOpts {
+  /** 这个平台这类页面的布局说明（每行数字的顺序、图标代表什么…） */
+  hint?: string;
+  /** 列表开始处的字样：页面太长时从这里截给模型 */
+  starts?: readonly string[];
+}
+
+function hintLines(opts?: PromptOpts): string[] {
+  // i18n-ignore：给模型的提示词（模型可见内容）
+  return opts?.hint ? [`这个平台页面的布局说明（据此对应字段，仍然只照抄页面原文）：${opts.hint}`] : [];
+}
+
+function pagePromptBlock(page: PageCapture, opts?: PromptOpts): string {
+  const text = focusText(page.text, opts?.starts).text;
   const links = (page.links || [])
     .filter(([t, h]) => /^https?:/i.test(h) && String(t || '').trim())
     .slice(0, PROMPT_LINK_LIMIT)
@@ -208,26 +378,29 @@ function pagePromptBlock(page: PageCapture): string {
 }
 
 // i18n-ignore：以下是给模型的提示词（模型可见内容），界面语言不影响它
-export function worksPrompt(platformName: string, page: PageCapture): string {
+export function worksPrompt(platformName: string, page: PageCapture, opts?: PromptOpts): string {
   return [
     `你在帮一位创作者整理「他自己账号」在${platformName}后台页面上能看到的作品数据。`,
     '只依据下面的页面文字，不要编造、不要估算、不要换算单位。页面上没有的字段留空字符串。',
     '输出 JSON：{"items":[{"title":"作品标题或描述开头（页面原文）","publishedAt":"发布时间原文","plays":"播放 / 观看量原文，如 1.2万","likes":"点赞原文","comments":"评论数原文","shares":"分享 / 转发原文","collects":"收藏原文","status":"页面上写着的作品状态原文（如 审核中 / 已发布 / 已下架 / 违规 / 仅自己可见），没有就空","url":"作品链接，只能从链接清单里原样选，没有就空"}]}',
+    '数字照抄页面上的写法（1.2万 / 1.2w / 3.4K / 1,234 原样写），页面上没有文字标签、又说不清是哪一项的数字宁可留空。',
+    ...hintLines(opts),
     '最多 50 条，按页面顺序。只输出 JSON，不要解释。',
     '',
-    pagePromptBlock(page),
+    pagePromptBlock(page, opts),
   ].join('\n');
 }
 
 // i18n-ignore：给模型的提示词
-export function commentsPrompt(platformName: string, page: PageCapture): string {
+export function commentsPrompt(platformName: string, page: PageCapture, opts?: PromptOpts): string {
   return [
     `你在帮一位创作者整理「他自己作品」在${platformName}收到的评论。下面是评论管理 / 通知页面上能看到的文字。`,
     '只依据页面文字，评论内容必须逐字照抄原文（不要改写、不要翻译、不要合并），看不出是评论的内容不要收。',
     '输出 JSON：{"items":[{"author":"评论人昵称原文","text":"评论原文","time":"时间原文","workTitle":"评论所在作品的标题原文，看不出就空"}]}',
+    ...hintLines(opts),
     '最多 60 条。只输出 JSON，不要解释。',
     '',
-    pagePromptBlock(page),
+    pagePromptBlock(page, opts),
   ].join('\n');
 }
 
@@ -273,23 +446,25 @@ export function captionPrompt(title: string, brief: string, platforms: Array<{ i
 }
 
 // i18n-ignore：给模型的提示词
-export function profilePrompt(platformName: string, page: PageCapture): string {
+export function profilePrompt(platformName: string, page: PageCapture, opts?: PromptOpts): string {
   return [
     `下面是一位创作者在${platformName}「他自己账号」的后台首页 / 本人主页上能看到的文字。请找出账号资料。`,
     '只依据页面文字，数字照抄原文（如 1.2万、3,456），不要换算、不要估算；页面上没有的留空字符串。',
     '输出 JSON：{"nickname":"账号昵称原文","followers":"粉丝 / 关注者 / 订阅者数原文","following":"关注数原文","likesTotal":"获赞 / 总点赞原文","worksCount":"作品 / 帖子数原文"}',
+    ...hintLines(opts),
     '只输出 JSON，不要解释。',
     '',
-    pagePromptBlock(page),
+    pagePromptBlock(page, opts),
   ].join('\n');
 }
 
 /** 资料数字：要在页面上「标签附近」出现过才收（防止把别的数字当粉丝数） */
 const PROFILE_LABELS: Record<ProfileMetricKey, RegExp> = {
-  followers: /粉丝|关注者|订阅者|订阅|followers?|subscribers?|fans/i,
-  following: /关注|following/i,
-  likesTotal: /获赞|赞|点赞|likes?/i,
-  worksCount: /作品|帖子|笔记|视频|posts?|videos?|notes?/i,
+  // 阿语 / 马来语 / 越南语界面的平台页面也认（Instagram、TikTok、YouTube 跟着浏览器语言显示）
+  followers: /粉丝|关注者|订阅者|订阅|followers?|subscribers?|fans|متابِع|متابع|المتابعين|مشترك|pengikut|pelanggan|người theo dõi|người đăng ký/i,
+  following: /关注|following|يتابع|mengikuti|đang theo dõi/i,
+  likesTotal: /获赞|赞|点赞|likes?|إعجاب|suka|lượt thích|thích/i,
+  worksCount: /作品|帖子|笔记|视频|posts?|videos?|notes?|منشور|hantaran|siaran|bài viết/i,
 };
 
 export function verifyProfile(platform: CreatorPlatformId, raw: any, page: PageCapture, now: number): AccountProfile {
@@ -303,7 +478,7 @@ export function verifyProfile(platform: CreatorPlatformId, raw: any, page: PageC
     // 在每个标签词前后 30 个字符里找这个数字（「粉丝 1.2万」「1.2万 粉丝」「Followers 3,456」都认）
     let ok = false;
     if (numberToken(v)) {
-      const text = forms.normalized;
+      const text = forms.lines;
       const re = new RegExp(PROFILE_LABELS[key].source, 'gi');
       let m: RegExpExecArray | null;
       while (!ok && (m = re.exec(text))) {
@@ -332,17 +507,31 @@ export function verifyProfile(platform: CreatorPlatformId, raw: any, page: PageC
   };
 }
 
+/**
+ * 核对过程的计数（诊断用）：模型给了几条、标题对不上几条、数字核对了几个 / 没通过几个，
+ * 没通过的数字留几个「模型给的写法 → 页面附近的写法」样本（只有数字，没有标题）。
+ */
+export interface VerifyStats {
+  model: number;
+  titleMissing: number;
+  numbers: number;
+  numbersFailed: number;
+  samples: Array<{ key: string; model: string; page: string[] }>;
+}
+
 /** 模型整理出的作品 → 核对后的作品；标题对不上原文的整条丢弃 */
 export function verifyWorks(
   def: Pick<CreatorPlatformDef, 'id'>,
   rawItems: unknown,
   page: PageCapture,
   now: number,
-): { items: CreatorWork[]; dropped: number; droppedKeys: string[] } {
+): { items: CreatorWork[]; dropped: number; droppedKeys: string[]; stats: VerifyStats } {
   const forms = pageForms(page);
   const list = Array.isArray(rawItems) ? rawItems.slice(0, 50) : [];
   const items: CreatorWork[] = [];
   const seen = new Set<string>();
+  const stats: VerifyStats = { model: list.length, titleMissing: 0, numbers: 0, numbersFailed: 0, samples: [] };
+  const stops = titleStops(forms.lines, list.map((r) => tidyText(String((r as any)?.title || '')).slice(0, 200)).filter((t) => t && appearsIn(forms.compact, t)));
   // 丢弃的条目也按收下时同一个键去重：模型把同一条编出来的作品给两次只算一条（多屏合并时跨屏也按它去重）
   const droppedKeys = new Set<string>();
   for (const r of list) {
@@ -350,22 +539,28 @@ export function verifyWorks(
     const title = tidyText(String(row.title || '')).slice(0, 200);
     const url = verifiedLink(forms.links, row.url);
     const id = stableId(def.id, url || compactText(title).slice(0, 40), normalizeText(String(row.publishedAt || '')));
-    if (!title || !appearsIn(forms.compact, title)) { droppedKeys.add(id); continue; }
+    const inText = !!title && appearsIn(forms.compact, title);
+    const label = title && !inText ? linkLabelWith(page.links, title) : '';
+    if (!title || (!inText && !label)) { droppedKeys.add(id); stats.titleMissing += 1; continue; }
     if (seen.has(id)) continue;
     seen.add(id);
     const metrics: CreatorWork['metrics'] = {};
     const raw: CreatorWork['raw'] = {};
     const unverified: MetricKey[] = [];
-    const around = rowWindow(forms.normalized, title);
+    const windows = inText ? rowWindows(forms.lines, title, 5, stops) : [canonNumbers(normalizeText(label))];
+    const around = windows[0] || '';
     for (const key of METRIC_KEYS) {
       const v = tidyText(String(row[key] ?? ''));
       if (!v) continue;
-      if (around && numberAppearsIn(around, v)) {
+      stats.numbers += 1;
+      if (windows.some((w) => numberAppearsIn(w, v))) {
         metrics[key] = parseCount(v);
         raw[key] = v;
       } else {
         metrics[key] = null;
         unverified.push(key);
+        stats.numbersFailed += 1;
+        if (stats.samples.length < 3) stats.samples.push({ key, model: v.slice(0, 20), page: around ? numberSamples(inText ? around.slice(Math.min(around.length, 120)) : around) : [] });
       }
     }
     const publishedAt = tidyText(String(row.publishedAt || '')).slice(0, 40);
@@ -383,7 +578,7 @@ export function verifyWorks(
       fetchedAt: now,
     });
   }
-  return { items, dropped: droppedKeys.size, droppedKeys: [...droppedKeys] };
+  return { items, dropped: droppedKeys.size, droppedKeys: [...droppedKeys], stats };
 }
 
 function verifiedLink(links: Map<string, string>, raw: unknown): string {
@@ -427,7 +622,9 @@ export function verifyMonitorItems(rawItems: unknown, page: PageCapture): { item
   for (const r of list) {
     const row = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>;
     const title = tidyText(String(row.title || '')).slice(0, 200);
-    if (!title || !appearsIn(forms.compact, title)) { dropped += 1; continue; }
+    const inText = !!title && appearsIn(forms.compact, title);
+    const label = title && !inText ? linkLabelWith(page.links, title) : '';
+    if (!title || (!inText && !label)) { dropped += 1; continue; }
     const url = verifiedLink(forms.links, row.url);
     const titleKey = `t:${compactText(title).slice(0, 60)}`;
     const key = url || titleKey;
@@ -441,7 +638,7 @@ export function verifyMonitorItems(rawItems: unknown, page: PageCapture): { item
       key,
       title,
       ...(author && appearsIn(forms.compact, author) ? { author } : {}),
-      ...(metric && numberAppearsIn(rowWindow(forms.normalized, title), metric) ? { metric } : {}),
+      ...(metric && (inText ? rowWindows(forms.lines, title) : [canonNumbers(normalizeText(label))]).some((w) => numberAppearsIn(w, metric)) ? { metric } : {}),
       ...(url ? { url } : {}),
     });
   }

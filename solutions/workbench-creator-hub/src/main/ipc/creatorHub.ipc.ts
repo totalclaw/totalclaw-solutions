@@ -19,6 +19,7 @@ import type { WorkbenchIpcDeps } from './workbenchApi';
 import { createWorkbenchLlm } from '../services/workbenchLlm';
 import { getActiveAccountKey } from '../services/accountScope';
 import { CREATOR_PLATFORMS, withLocalBase } from '../../shared/creatorHub/platforms';
+import { profileKey } from '../../shared/creatorHub/accounts';
 import type { PageCapture } from '../../shared/creatorHub/types';
 import { CreatorHubService, DATA_DIR } from '../services/creatorHub/service';
 import { downloadMedia } from '../services/creatorHub/download';
@@ -37,6 +38,9 @@ import { register as registerAssistant } from '../services/creatorHub/assistant'
 import { register as registerWebhooks } from '../services/creatorHub/webhooks';
 import { register as registerAccounts2 } from '../services/creatorHub/accounts2';
 import { register as registerInsights } from '../services/creatorHub/insights';
+import { register as registerReadSelftest } from '../services/creatorHub/readSelftest';
+import { traceRead } from '../services/creatorHub/readTrace';
+import { sanitizeCaptureExtras } from '../services/creatorHub/readDiag';
 
 /** 功能区（顺序无关：互相提供的能力是用到时才取） */
 const AREAS: Array<[string, AreaRegister]> = [
@@ -50,6 +54,7 @@ const AREAS: Array<[string, AreaRegister]> = [
   ['webhooks', registerWebhooks],
   ['accounts2', registerAccounts2],
   ['insights', registerInsights],
+  ['readcheck', registerReadSelftest],
 ];
 
 /** 宿主 SolutionContext 里本方案用到的部分 */
@@ -65,8 +70,11 @@ export interface CreatorHubCtx {
 function safeKey(raw: string): string {
   return (raw || 'guest').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64) || 'guest';
 }
-export function embeddedBrowserPartition(accountKey: string | null): string {
-  return `persist:totalclaw-browser-${safeKey(accountKey || 'guest')}`;
+export function embeddedBrowserPartition(accountKey: string | null, profile?: string): string {
+  const base = `persist:totalclaw-browser-${safeKey(accountKey || 'guest')}`;
+  // 同平台后加的账号：宿主独立浏览器档案的分区 = 默认分区 + --p-<档案名>（与 embeddedBrowserTabs.partitionFor 同一规则）
+  const prof = profileKey(profile);
+  return prof ? `${base}--p-${prof}` : base;
 }
 
 const TEXT_LIMIT = 60_000;
@@ -83,6 +91,8 @@ export function sanitizePage(raw: unknown): PageCapture {
       .slice(0, 200)
       .map(([t, h]) => [String(t || '').slice(0, 200), String(h || '').slice(0, 2000)] as [string, string]),
     media: (Array.isArray(p.media) ? p.media : []).slice(0, 10).map((u) => String(u || '').slice(0, 4000)),
+    // 读页面的过程事实与页面自己的数据接口原文（读取诊断 / readers 用）
+    ...sanitizeCaptureExtras(p),
   };
 }
 
@@ -106,7 +116,7 @@ export function registerCreatorHubHandlers(deps: WorkbenchIpcDeps, ctx?: Creator
     llm: async (module, prompt, timeoutMs) => (await wl.llm(module, prompt, timeoutMs)).text,
     platforms: platformsForRun,
     download: (req) => downloadMedia(
-      (url, init) => session.fromPartition(embeddedBrowserPartition(getActiveAccountKey())).fetch(url, init as any),
+      (url, init) => session.fromPartition(embeddedBrowserPartition(getActiveAccountKey(), req.profile)).fetch(url, init as any),
       req,
     ),
     writeText: (path, text) => {
@@ -135,7 +145,8 @@ export function registerCreatorHubHandlers(deps: WorkbenchIpcDeps, ctx?: Creator
     const w = (deps as any).getMainWindow?.();
     return w && !w.isDestroyed?.() ? w : undefined;
   };
-  const h = (action: string, fn: (p: any) => unknown) => ctx.handle(action, (payload) => fn(payload && typeof payload === 'object' ? payload : {}));
+  // 读页面的几个 action（检测登录 / 资料 / 作品 / 评论 / 监控）统一包一层读取诊断（readTrace.ts），其余原样
+  const h = (action: string, fn: (p: any) => unknown) => ctx.handle(action, traceRead(action, service, (payload) => fn(payload && typeof payload === 'object' ? payload : {})));
 
   /** 只允许打开 / 定位本工作台自己的文件（下载目录、数据目录、报表） */
   // 本次启动里用户在系统对话框里亲自选过 / 存到的文件与目录：可以「在文件夹中显示 / 打开」
@@ -217,21 +228,23 @@ export function registerCreatorHubHandlers(deps: WorkbenchIpcDeps, ctx?: Creator
   h('boot', () => ({ ...service.boot(), ext: bootExt() }));
   h('settings.save', (p) => service.setSettings(p));
 
-  h('account.check', (p) => service.checkLogin(p.platform, sanitizePage(p.page)));
-  h('account.confirm', (p) => service.confirmLogin(p.platform, p.status));
-  h('account.profile', (p) => service.setProfile(p.platform, p.url));
-  h('account.main', (p) => service.checkMainLogin(p.platform, sanitizePage(p.page)));
-  h('account.meta', (p) => service.setAccountMeta(p.platform, p.patch || {}));
-  h('account.batch', (p) => ({ count: service.batchAccountMeta(p.platforms, p.op || {}) }));
-  h('account.retire', (p) => { service.retireAccount(p.platform); return { ok: true }; });
+  // 账号类 action 都认可选的 accountId（同平台后加的账号）；不给 = 这个平台的默认账号（旧版本的行为）
+  h('account.check', (p) => service.checkLogin(p.platform, sanitizePage(p.page), p.accountId));
+  h('account.confirm', (p) => service.confirmLogin(p.platform, p.status, p.accountId));
+  h('account.profile', (p) => service.setProfile(p.platform, p.url, p.accountId));
+  h('account.main', (p) => service.checkMainLogin(p.platform, sanitizePage(p.page), p.accountId));
+  // meta / batch：platform 传账号 id（默认账号的 id 就是平台 id）
+  h('account.meta', (p) => service.setAccountMeta(p.accountId || p.platform, p.patch || {}));
+  h('account.batch', (p) => ({ count: service.batchAccountMeta(p.accounts || p.platforms, p.op || {}) }));
+  h('account.retire', (p) => { service.retireAccount(p.accountId || p.platform); return { ok: true }; });
   h('group.save', (p) => service.saveGroup(p));
   h('group.remove', (p) => { service.removeGroup(p.id); return { ok: true }; });
-  h('profile.begin', (p) => service.beginProfileRead(p.platform, p.trigger));
-  h('profile.ingest', (p) => service.ingestProfile(p.platform, sanitizePage(p.page)));
+  h('profile.begin', (p) => service.beginProfileRead(p.platform, p.trigger, p.accountId));
+  h('profile.ingest', (p) => service.ingestProfile(p.platform, sanitizePage(p.page), p.accountId));
   h('patrol.due', () => service.patrolDue());
 
-  h('risk.probe', (p) => service.riskProbeNow(p.platform));
-  h('risk.clear', (p) => service.riskClear(p.platform));
+  h('risk.probe', (p) => service.riskProbeNow(p.platform, p.accountId));
+  h('risk.clear', (p) => service.riskClear(p.platform, p.accountId));
 
   h('notify.save', (p) => service.saveChannel(p));
   h('notify.remove', (p) => { service.removeChannel(p.id); return { ok: true }; });
@@ -307,11 +320,11 @@ export function registerCreatorHubHandlers(deps: WorkbenchIpcDeps, ctx?: Creator
   h('file.reveal', (p) => { shell.showItemInFolder(ownFile(p.path)); return { ok: true }; });
   h('file.open', async (p) => { const err = await shell.openPath(ownFile(p.path)); if (err) throw new Error(err); return { ok: true }; });
 
-  h('read.begin', (p) => service.beginRead(p.platform, p.kind, p.trigger));
-  h('works.ingest', (p) => service.ingestWorks(p.platform, sanitizePage(p.page), p.batch));
+  h('read.begin', (p) => service.beginRead(p.platform, p.kind, p.trigger, p.accountId));
+  h('works.ingest', (p) => service.ingestWorks(p.platform, sanitizePage(p.page), p.batch, p.accountId));
   h('works.export', (p) => ({ path: service.exportWorks(p.platform || undefined) }));
 
-  h('comments.ingest', (p) => service.ingestComments(p.platform, sanitizePage(p.page)));
+  h('comments.ingest', (p) => service.ingestComments(p.platform, sanitizePage(p.page), p.accountId));
   h('comments.draft', (p) => service.draftReplies(p.ids, p.persona));
   h('comments.update', (p) => service.updateComment(p.id, { status: p.status, final: p.final }));
 
@@ -325,7 +338,7 @@ export function registerCreatorHubHandlers(deps: WorkbenchIpcDeps, ctx?: Creator
 
   h('publish.captions', (p) => service.suggestCaptions(p.title, p.brief, p.platforms));
   h('publish.record', (p) => service.recordPublish(p));
-  h('publish.update', (p) => service.updatePublish(p.id, p.platform, p.state, p.note));
+  h('publish.update', (p) => service.updatePublish(p.id, p.platform, p.state, p.note, p.accountId));
   h('media.pick', async () => {
     const opts = {
       title: i18nT('选择要发布的视频'),
@@ -337,7 +350,7 @@ export function registerCreatorHubHandlers(deps: WorkbenchIpcDeps, ctx?: Creator
     return { path: r.canceled ? '' : r.filePaths[0] || '' };
   });
 
-  h('download.work', (p) => service.downloadWork(p.platform, p.workId, sanitizePage(p.page)));
+  h('download.work', (p) => service.downloadWork(p.platform, p.workId, sanitizePage(p.page), p.accountId));
   h('download.ensureDir', () => {
     const dir = service.downloadDir();
     mkdirSync(dir, { recursive: true });

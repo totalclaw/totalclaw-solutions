@@ -14,6 +14,44 @@
       <div class="ch-kpi"><small>{{ $t('本机数据') }}</small><strong>{{ fmtBytes(stats.total) }}</strong><em>{{ $t('{n} 个文件', { n: stats.count }) }}</em></div>
     </div>
 
+    <!-- 读取自检：每个平台为什么读不到数据，一步一步说清楚 -->
+    <div class="ch-card" data-test="ch-readcheck">
+      <h3>
+        <i class="ri-stethoscope-line"></i>{{ $t('读取自检') }}
+        <span class="grow"></span>
+        <select v-model="rcTarget" class="ch-in narrow" :aria-label="$t('账号')" data-test="ch-readcheck-target">
+          <option v-for="o in rcOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+        </select>
+        <button type="button" class="ch-btn sm pri" :disabled="!!rcBusy || !rcTarget" data-test="ch-readcheck-run" @click="runCheck">
+          <i :class="rcBusy ? 'ri-loader-4-line spin' : 'ri-play-line'"></i>{{ $t('开始自检') }}
+        </button>
+      </h3>
+      <p class="ch-muted">{{ $t('按正式读取的步骤把作品页、资料页、评论页各读一遍，逐步说明读到了什么、停在哪一步、为什么；只给结论，不写入作品 / 资料 / 评论。页面出现验证就停。') }}</p>
+      <p v-if="rcBusy" class="ch-msg" role="status"><i class="ri-loader-4-line spin"></i> {{ rcBusy }}</p>
+      <p v-if="rcError" class="ch-msg warn" role="status">{{ rcError }}</p>
+      <ul v-if="rcResult.length" class="ch-list" data-test="ch-readcheck-result">
+        <li v-for="(d, i) in rcResult" :key="i" :data-kind="d.kind" :data-code="d.code">
+          <span class="ch-chip" :class="d.ok ? 'logged_in' : 'failed'">{{ kindText(d.kind) }}</span>
+          <span class="grow">{{ d.message }}</span>
+        </li>
+      </ul>
+      <h4 class="ch-sub-h">{{ $t('各平台最近一次读取') }}</h4>
+      <div class="ch-table-wrap">
+        <table class="ch-table compact" data-test="ch-readdiag-table">
+          <thead><tr><th>{{ $t('账号') }}</th><th>{{ $t('读取') }}</th><th>{{ $t('时间') }}</th><th>{{ $t('结论') }}</th></tr></thead>
+          <tbody>
+            <tr v-for="r in lastReads" :key="r.key" :class="{ bad: !r.d.ok }">
+              <td><span class="ch-chip">{{ accountName(b, r.account) }}</span></td>
+              <td>{{ kindText(r.d.kind) }}<small v-if="r.d.selftest" class="ch-muted"> · {{ $t('自检') }}</small></td>
+              <td>{{ fmtTime(r.d.at) }}</td>
+              <td>{{ r.d.message }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p v-if="!lastReads.length" class="ch-empty">{{ $t('还没有读取记录') }}</p>
+    </div>
+
     <div class="ch-cols">
       <div class="ch-card">
         <h3><i class="ri-error-warning-line"></i>{{ $t('失败最多的动作（24 小时）') }}</h3>
@@ -64,13 +102,15 @@
 
 <script setup lang="ts">
 /** 日志与诊断（Z06 Z07）：运行指标、分级日志（INFO / WARN / ERROR，来自操作记录、任务与通知）、清理、打开目录、脱敏诊断包与排查摘要。 */
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { t as i18nT } from '../../../i18n';
 import type { AuditEntry, HubTask } from '../../../../shared/creatorHub/types';
+import type { ReadDiag } from '../../../../shared/creatorHub/readDiag';
 import { inScope, useHub } from '../console/hubContext';
 import { auditKindLabel } from '../console/auditLabels';
-import { errorMessage, fmtTime, hub as call, platformName } from '../shared';
+import { accountName, errorMessage, fmtTime, hub as call, platformAccounts, platformName } from '../shared';
 import { copyText } from '../pageIo';
+import { kindText, runReadSelftest } from '../readSelftest';
 
 const hub = useHub();
 const b = computed(() => hub.boot.value!);
@@ -112,7 +152,7 @@ const logs = computed<LogLine[]>(() => {
   const out: LogLine[] = [];
   for (const a of audit.value) {
     if (!inScope(hub.platform.value, a.platform)) continue;
-    const warn = /^risk\.(stop)|pause|fail/.test(a.kind);
+    const warn = /^risk\.(stop)|pause|fail|^read\.diag/.test(a.kind);
     out.push({ at: a.at, level: warn ? 'WARN' : 'INFO', source: a.platform ? platformName(a.platform) : '—', text: `${auditKindLabel(a.kind)} · ${a.detail}` });
   }
   for (const t of tasks.value) {
@@ -136,6 +176,44 @@ function fmtBytes(n: number): string {
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
+// ── 读取自检 ──
+const diags = ref<Record<string, ReadDiag>>({});
+const rcBusy = ref('');
+const rcError = ref('');
+const rcResult = ref<ReadDiag[]>([]);
+const rcOptions = computed(() => b.value.platforms
+  .filter((p) => inScope(hub.platform.value, p.id))
+  .flatMap((p) => {
+    const list = platformAccounts(b.value, p.id);
+    const ids = list.length ? list.map((a) => (a as any).id || a.platform) : [p.id];
+    return ids.map((id: string) => ({ value: `${p.id}|${id}`, label: accountName(b.value, id) }));
+  }));
+const rcTarget = ref('');
+watch(rcOptions, (list) => { if (!list.some((o) => o.value === rcTarget.value)) rcTarget.value = list[0]?.value || ''; }, { immediate: true });
+const lastReads = computed(() => Object.entries(diags.value)
+  .map(([key, d]) => ({ key, d, account: key.split(':')[0] }))
+  .filter((r) => r.d && inScope(hub.platform.value, r.d.platform))
+  .sort((x, y) => y.d.at - x.d.at)
+  .slice(0, 60));
+
+async function runCheck(): Promise<void> {
+  const [pid, accountId] = rcTarget.value.split('|');
+  const p = b.value.platforms.find((x) => x.id === pid);
+  if (!p) return;
+  rcError.value = '';
+  rcResult.value = [];
+  try {
+    await hub.runTask({ type: 'login.check', title: i18nT('读取自检：{p0}', { p0: accountName(b.value, accountId) }), platform: p.id, estimateSec: 90, page: 'diagnostics' }, async (t) => {
+      rcResult.value = await runReadSelftest(p, accountId, (text) => { rcBusy.value = text; t.stage(text); });
+    });
+  } catch (e) {
+    rcError.value = errorMessage(e);
+  } finally {
+    rcBusy.value = '';
+    await load();
+  }
+}
+
 async function load(): Promise<void> {
   try {
     const [t, a, s] = await Promise.all([
@@ -149,6 +227,9 @@ async function load(): Promise<void> {
   } catch (e) {
     msg.value = errorMessage(e);
   }
+  try {
+    diags.value = (await call<{ last: Record<string, ReadDiag> }>('read.diag')).last || {};
+  } catch { /* 旧版本主进程没有这个动作 */ }
 }
 
 async function copySummary(): Promise<void> {
@@ -204,4 +285,5 @@ onMounted(load);
 .ch-log .row.warn .lv { color: var(--color-warning); }
 .ch-log .row.error .lv { color: var(--color-danger); }
 .ch-list.compact li { padding: 3px 0; }
+.ch-sub-h { margin: 12px 0 6px; font-size: 13px; }
 </style>

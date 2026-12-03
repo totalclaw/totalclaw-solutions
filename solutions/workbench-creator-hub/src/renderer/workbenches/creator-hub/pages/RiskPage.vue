@@ -30,9 +30,9 @@
         <label class="ch-check small"><input v-model="onlyRisk" type="checkbox" />{{ $t('只看风控中') }}</label>
       </h3>
       <div class="ch-grid wide">
-        <article v-for="r in rows" :key="r.id" class="ch-riskcard" :class="r.cls" :data-platform="r.id" :data-level="r.level">
+        <article v-for="r in rows" :key="r.id" class="ch-riskcard" :class="r.cls" :data-platform="r.platform" :data-account="r.id" :data-level="r.level">
           <header>
-            <strong>{{ platformName(r.id) }}</strong>
+            <strong>{{ accountName(b, r.id) }}</strong>
             <span class="ch-chip" :class="r.level ? 'failed' : 'logged_in'">{{ r.label }}</span>
           </header>
           <dl>
@@ -80,7 +80,7 @@
       <ul class="ch-list">
         <li v-for="(a, i) in riskAudit" :key="i">
           <small>{{ fmtTime(a.at) }}</small>
-          <span class="ch-chip">{{ a.platform ? platformName(a.platform) : $t('全局') }}</span>
+          <span class="ch-chip">{{ a.platform ? accountName(b, a.accountId || a.platform) : $t('全局') }}</span>
           <strong>{{ auditKindLabel(a.kind) }}</strong>
           <span class="grow ellipsis ch-muted">{{ a.detail }}</span>
         </li>
@@ -99,9 +99,9 @@ import type { RiskEventKind, RiskScenario } from '../../../../shared/creatorHub/
 import { SCENARIOS, SCENARIO_IDS, scenarioOf } from '../../../../shared/creatorHub/risk';
 import { inScope, useHub } from '../console/hubContext';
 import { auditKindLabel } from '../console/auditLabels';
-import { errorMessage, fmtTime, hub as call, platformName } from '../shared';
-import { openForUser } from '../pageIo';
-import { checkLoginOnce } from '../accountRunner';
+import { accountName, errorMessage, fmtTime, hub as call, platformAccounts } from '../shared';
+import { contextFor, openForUser } from '../pageIo';
+import { accArg, checkLoginOnce } from '../accountRunner';
 
 const hub = useHub();
 const b = computed(() => hub.boot.value!);
@@ -137,16 +137,19 @@ function countdown(until: number): string {
   return i18nT('还要 {h} 小时 {m} 分', { h: Math.floor(s / 3600), m: Math.round((s % 3600) / 60) });
 }
 
+/** 风控按账号：每个账号一张卡（默认账号的 id = 平台 id；同平台后加的账号各一张，冷却互不影响） */
 const rows = computed(() => b.value.platforms
   .filter((p) => inScope(hub.platform.value, p.id))
-  .map((p) => {
-    const r = b.value.risk[p.id];
+  .flatMap((p) => platformAccounts(b.value, p.id).map((a) => ({ id: a.id || p.id, platform: p.id })))
+  .map(({ id, platform }) => {
+    const r = b.value.risk[id];
     const level = r?.level || 0;
     const ladder = SCENARIOS[current.value].ladderMin;
-    // 受阻任务：这次风控开始以后，这个平台被闸门拦下（记成「已跳过」）或仍在等的任务
-    const blocked = !level ? 0 : b.value.tasks.filter((t) => t.platform === p.id && (t.state === 'waiting' || (t.state === 'skipped' && (t.finishedAt || t.createdAt) >= (r?.since || 0)))).length;
+    // 受阻任务：这次风控开始以后，这个账号被闸门拦下（记成「已跳过」）或仍在等的任务
+    const blocked = !level ? 0 : b.value.tasks.filter((t) => (t.accountId || t.platform) === id && (t.state === 'waiting' || (t.state === 'skipped' && (t.finishedAt || t.createdAt) >= (r?.since || 0)))).length;
     return {
-      id: p.id as CreatorPlatformId,
+      id,
+      platform: platform as CreatorPlatformId,
       level,
       cls: level ? (r?.needsManual ? 'manual' : 'cooling') : 'ok',
       label: !level ? i18nT('正常') : r?.needsManual ? i18nT('等你解除') : i18nT('冷却中（第 {n} 级）', { n: level }),
@@ -175,24 +178,29 @@ async function applyScenario(id: RiskScenario): Promise<void> {
   }
 }
 
-async function openPlatform(id: CreatorPlatformId): Promise<void> {
-  const p = b.value.platforms.find((x) => x.id === id);
+/** id：账号 id（默认账号 = 平台 id） */
+const platformOfRow = (id: string) => b.value.platforms.find((x) => x.id === (b.value.accounts[id]?.platform || id));
+
+async function openPlatform(id: string): Promise<void> {
+  const p = platformOfRow(id);
   if (!p) return;
-  try { await openForUser(p.browser, p.id, p.urls.login); } catch (e) { hub.toast('error', errorMessage(e)); }
+  // 在这个账号自己的标签（浏览器档案）里打开
+  try { await openForUser(p.browser, p.id, p.urls.login, p.browser === 'external' ? undefined : contextFor(id)); } catch (e) { hub.toast('error', errorMessage(e)); }
 }
 
 /** 人工探测：把冷却截到现在，再读一次登录页（这一次就是探测；正常即恢复，仍异常继续冷却） */
-async function probe(id: CreatorPlatformId): Promise<void> {
-  const p = b.value.platforms.find((x) => x.id === id);
+async function probe(id: string): Promise<void> {
+  const p = platformOfRow(id);
   if (!p) return;
   busy.value = id;
+  const acc = accArg(p.id, id);
   try {
-    await call('risk.probe', { platform: id });
-    const r = await hub.runTask({ type: 'login.check', title: i18nT('风控探测：{p0}', { p0: platformName(id) }), platform: id, estimateSec: 20, page: 'risk' }, async (t) => {
+    await call('risk.probe', { platform: p.id, ...acc });
+    const r = await hub.runTask({ type: 'login.check', title: i18nT('风控探测：{p0}', { p0: accountName(b.value, id) }), platform: p.id, ...acc, estimateSec: 20, page: 'risk' }, async (t) => {
       t.stage(i18nT('读取页面'));
-      return checkLoginOnce(p);
+      return checkLoginOnce(p, acc);
     });
-    hub.toast(r.risk ? 'warn' : 'success', r.risk ? i18nT('{p0} 仍有验证 / 限频提示，继续冷却', { p0: platformName(id) }) : i18nT('{p0} 探测正常，已恢复', { p0: platformName(id) }));
+    hub.toast(r.risk ? 'warn' : 'success', r.risk ? i18nT('{p0} 仍有验证 / 限频提示，继续冷却', { p0: accountName(b.value, id) }) : i18nT('{p0} 探测正常，已恢复', { p0: accountName(b.value, id) }));
   } catch (e) {
     hub.toast('error', errorMessage(e));
   } finally {
@@ -201,10 +209,12 @@ async function probe(id: CreatorPlatformId): Promise<void> {
   }
 }
 
-async function clear(id: CreatorPlatformId): Promise<void> {
-  if (!(await hub.confirm(i18nT('确认你已经在 {p0} 上处理好验证 / 限制？解除后下一次读取立即恢复。', { p0: platformName(id) })))) return;
+async function clear(id: string): Promise<void> {
+  const p = platformOfRow(id);
+  if (!p) return;
+  if (!(await hub.confirm(i18nT('确认你已经在 {p0} 上处理好验证 / 限制？解除后下一次读取立即恢复。', { p0: accountName(b.value, id) })))) return;
   try {
-    await call('risk.clear', { platform: id });
+    await call('risk.clear', { platform: p.id, ...accArg(p.id, id) });
     await hub.reload();
   } catch (e) {
     hub.toast('error', errorMessage(e));

@@ -28,16 +28,20 @@ import {
 } from '../../../shared/creatorHub/risk';
 import { healthIssues } from '../../../shared/creatorHub/stats';
 import {
+  MAX_ACCOUNTS_PER_PLATFORM, MULTI_ACCOUNT_MIN_APP, accountKey, accountList, accountNickname, accountsOf, browserProfileOf, isDefaultAccountId,
+  newAccountIds, normalizeAccounts, platformOfAccountId,
+} from '../../../shared/creatorHub/accounts';
+import {
   CreatorHubError, DATA_DIR, platformLabel, type DownloadRequest, type HubCore, type HubEvent, type HubIo, type ReadTrigger,
 } from './core';
 import { DEDUPE_MS, MAX_LOG, maskChannel, validateChannel, type NotifyMessage } from './notify';
 export { CreatorHubError, DATA_DIR, platformLabel };
 export type { DownloadRequest, HubIo };
 import {
-  captionPrompt, commentsPrompt, compactText, csvCell, detectLogin, detectRisk, localDate, monitorPrompt,
-  parseJsonLoose, profilePrompt, tidyText, replyPrompt, stableId, verifyComments, verifyMonitorItems, verifyProfile, verifyWorks,
-  worksPrompt,
+  captionPrompt, compactText, csvCell, detectLogin, detectRisk, localDate, monitorPrompt,
+  parseJsonLoose, tidyText, replyPrompt, stableId, verifyMonitorItems,
 } from './extract';
+import { assertNotLoginPage, extractComments, extractProfile, extractWorks, hasApiData, loginVerdict } from './readers';
 
 const F = {
   state: `${DATA_DIR}/state.json`,
@@ -95,8 +99,10 @@ interface StateFile {
   audit: AuditEntry[];
   /** 读页面频率闸门：key → 上次放行时刻 */
   guards: Record<string, number>;
-  /** 最近一小时内监控放行的时刻（每小时合计上限） */
+  /** 最近一小时内监控放行的时刻（每小时合计上限）：默认浏览器分区（各平台默认账号与没指定账号的监控） */
   monitorLog: number[];
+  /** 同上，按独立浏览器档案（同平台后加的账号）各一份：两个账号不共用一份上限 */
+  monitorLogs: Record<string, number[]>;
   meta: Record<string, AccountMeta>;
   groups: PersonaGroup[];
   profiles: Record<string, AccountProfile>;
@@ -121,7 +127,8 @@ function safeFileName(s: string): string {
 }
 
 export class CreatorHubService implements HubCore {
-  private monitorLock: { id: string; until: number } | null = null;
+  /** 一次监控读取的锁，按浏览器身份（'' = 默认分区；后加的账号各一把） */
+  private monitorLocks = new Map<string, { id: string; until: number }>();
   readonly io: HubIo;
   readonly writeText?: HubDeps['writeText'];
   readonly download?: HubDeps['download'];
@@ -152,11 +159,13 @@ export class CreatorHubService implements HubCore {
   private state(): StateFile {
     const s = this.deps.io.read<Partial<StateFile>>(F.state, {});
     return {
-      accounts: s.accounts && typeof s.accounts === 'object' ? s.accounts : {},
+      // 旧版本 { 平台: 账号 } 原样成为各平台的默认账号（见 shared/creatorHub/accounts.ts normalizeAccounts）
+      accounts: normalizeAccounts(s.accounts),
       settings: s.settings && typeof s.settings === 'object' ? s.settings : {},
       audit: Array.isArray(s.audit) ? s.audit : [],
       guards: s.guards && typeof s.guards === 'object' ? s.guards : {},
       monitorLog: Array.isArray(s.monitorLog) ? s.monitorLog : [],
+      monitorLogs: s.monitorLogs && typeof s.monitorLogs === 'object' ? s.monitorLogs : {},
       meta: s.meta && typeof s.meta === 'object' ? s.meta : {},
       groups: Array.isArray(s.groups) ? s.groups : [],
       profiles: s.profiles && typeof s.profiles === 'object' ? s.profiles : {},
@@ -188,9 +197,9 @@ export class CreatorHubService implements HubCore {
     return { publishes: Array.isArray(a.publishes) ? a.publishes : [], downloads: Array.isArray(a.downloads) ? a.downloads : [] };
   }
 
-  audit(kind: string, detail: string, platform?: CreatorPlatformId): void {
+  audit(kind: string, detail: string, platform?: CreatorPlatformId, accountId?: string): void {
     const s = this.state();
-    s.audit.push({ at: this.now(), kind, detail, ...(platform ? { platform } : {}) });
+    s.audit.push({ at: this.now(), kind, detail, ...(platform ? { platform } : {}), ...extraAccount(accountId) });
     this.saveState(s);
   }
 
@@ -231,6 +240,7 @@ export class CreatorHubService implements HubCore {
     return {
       platforms: this.platforms(),
       accounts: s.accounts,
+      accountList: accountList(s.accounts, this.platforms().map((p) => p.id)),
       accountMeta: s.meta,
       groups: s.groups,
       profiles: s.profiles,
@@ -278,8 +288,39 @@ export class CreatorHubService implements HubCore {
     return SCENARIOS[scenarioOf(st.scenario)].forceQuiet ? { ...q, enabled: true } : q;
   }
 
-  account(platform: CreatorPlatformId): CreatorAccount | undefined {
-    return this.state().accounts[platform];
+  /** 按账号 id 取账号（传平台 id = 这个平台的默认账号） */
+  account(key: CreatorPlatformId | string): CreatorAccount | undefined {
+    return this.state().accounts[String(key)];
+  }
+
+  accountsOf(platform: CreatorPlatformId): CreatorAccount[] {
+    return accountsOf(this.state().accounts, platform);
+  }
+
+  /**
+   * 「平台 + 可选账号 id」→ 账号键。没给账号 id = 这个平台的默认账号（键就是平台 id，可以还没有记录）；
+   * 给了就必须是这个平台现有的账号 —— 已删除 / 不是这个平台的一律报错，绝不回落到默认账号（免得用错登录身份）。
+   */
+  accountKeyFor(platform: unknown, accountId?: unknown): string {
+    const def = this.def(platform);
+    const id = accountId === undefined || accountId === null || accountId === '' ? def.id : String(accountId);
+    if (id === def.id) return id;
+    const acc = this.state().accounts[id];
+    if (!acc || acc.platform !== def.id) throw new CreatorHubError('NO_ACCOUNT', i18nT('找不到这个 {p0} 账号（可能已经删除），请在「平台账号」里重新选择', { p0: platformLabel(def.id) }));
+    return id;
+  }
+
+  /** 给人看的账号称呼：平台名；同一平台有多个账号时带上备注 / 昵称（没有就「账号 N」） */
+  accountLabel(key: string): string {
+    const s = this.state();
+    const platform = s.accounts[key]?.platform || platformOfAccountId(key) || key;
+    const base = platformLabel(platform);
+    if (!isCreatorPlatformId(platform)) return base;
+    const list = accountsOf(s.accounts, platform, true);
+    if (list.length <= 1 && isDefaultAccountId(key)) return base;
+    const idx = list.findIndex((a) => a.id === key);
+    const nick = accountNickname(s.meta[key], s.profiles[key]) || i18nT('账号 {n}', { n: idx >= 0 ? idx + 1 : '?' });
+    return i18nT('{p0}（{p1}）', { p0: base, p1: nick });
   }
 
   setSettings(patch: Partial<CreatorHubSettings>): CreatorHubSettings {
@@ -316,12 +357,13 @@ export class CreatorHubService implements HubCore {
   // ── 账号矩阵 ──────────────────────────────────────────
 
   /** 按页面判定登录态（页面来自用户本人登录的浏览器标签） */
-  checkLogin(platform: unknown, page: PageCapture): { account: CreatorAccount; risk: string } {
+  checkLogin(platform: unknown, page: PageCapture, accountId?: unknown): { account: CreatorAccount; risk: string } {
     const def = this.def(platform);
+    const key = this.accountKeyFor(def.id, accountId);
     const risk = detectRisk(page);
     // 外部 Chrome 的标签与别的工作台共用：页面不是这个平台的就不判（别的网站有「退出登录」也不算这里登录了）
     const foreign = !urlBelongsToPlatform(def, page.url);
-    const verdict = risk || foreign ? { status: 'unknown' as AccountStatus, reason: risk ? 'risk' : 'foreign' } : detectLogin(page);
+    const verdict = risk || foreign ? { status: 'unknown' as AccountStatus, reason: risk ? 'risk' : 'foreign' } : loginVerdict(def, page);
     const note = foreign
       ? i18nT('浏览器当前页面不是 {p0} 的页面（{p1}），没有读取', { p0: platformLabel(def.id), p1: String(page.url || '').slice(0, 80) })
       : risk
@@ -333,47 +375,49 @@ export class CreatorHubService implements HubCore {
         : verdict.status === 'logged_out'
           ? i18nT('页面停在登录页，请在浏览器里登录你自己的账号')
           : i18nT('无法从页面判断是否已登录：请看一眼浏览器里的页面，已登录就点「我已登录」');
-    if (risk) this.trip(def.id, risk);
+    if (risk) this.trip(key, risk);
     const s = this.state();
-    const prev = s.accounts[def.id];
-    const account: CreatorAccount = { ...(prev || {}), platform: def.id, status: verdict.status, confirmedBy: 'page', checkedAt: this.now(), note };
+    const prev = s.accounts[key];
+    const account: CreatorAccount = { ...(prev || {}), id: key, platform: def.id, status: verdict.status, confirmedBy: 'page', checkedAt: this.now(), note };
     // 用户亲自确认过的「已登录」不被一次「判断不了」覆盖
-    if (!(verdict.status === 'unknown' && prev?.status === 'logged_in' && prev.confirmedBy === 'user')) s.accounts[def.id] = account;
-    s.audit.push({ at: this.now(), kind: 'login.check', platform: def.id, detail: `${verdict.status}${risk ? ` · risk:${risk}` : ''}` });
+    if (!(verdict.status === 'unknown' && prev?.status === 'logged_in' && prev.confirmedBy === 'user')) s.accounts[key] = account;
+    s.audit.push({ at: this.now(), kind: 'login.check', platform: def.id, ...extraAccount(key), detail: `${verdict.status}${risk ? ` · risk:${risk}` : ''}` });
     this.saveState(s);
-    if (!risk && !foreign) this.readOk(def.id);
-    if (prev?.status === 'logged_in' && s.accounts[def.id].status === 'logged_out') {
-      this.notify('login_invalid', i18nT('{p0} 登录已失效', { p0: platformLabel(def.id) }), i18nT('请在工作台「平台账号」里重新登录你的账号'), def.id);
+    if (!risk && !foreign) this.readOk(key);
+    if (prev?.status === 'logged_in' && s.accounts[key].status === 'logged_out') {
+      this.notify('login_invalid', i18nT('{p0} 登录已失效', { p0: this.accountLabel(key) }), i18nT('请在工作台「平台账号」里重新登录你的账号'), key);
     }
-    return { account: s.accounts[def.id], risk };
+    return { account: s.accounts[key], risk };
   }
 
   /** 用户看过页面后自己确认（页面判断不了时的兜底） */
-  confirmLogin(platform: unknown, status: unknown): CreatorAccount {
+  confirmLogin(platform: unknown, status: unknown, accountId?: unknown): CreatorAccount {
     const def = this.def(platform);
+    const key = this.accountKeyFor(def.id, accountId);
     const st: AccountStatus = status === 'logged_out' ? 'logged_out' : 'logged_in';
     const s = this.state();
-    s.accounts[def.id] = {
-      ...(s.accounts[def.id] || {}),
-      platform: def.id, status: st, confirmedBy: 'user', checkedAt: this.now(),
+    s.accounts[key] = {
+      ...(s.accounts[key] || {}),
+      id: key, platform: def.id, status: st, confirmedBy: 'user', checkedAt: this.now(),
       note: st === 'logged_in' ? i18nT('你已确认在浏览器里登录') : i18nT('你已标记为未登录'),
     };
-    s.audit.push({ at: this.now(), kind: 'login.confirm', platform: def.id, detail: st });
+    s.audit.push({ at: this.now(), kind: 'login.confirm', platform: def.id, ...extraAccount(key), detail: st });
     this.saveState(s);
-    return s.accounts[def.id];
+    return s.accounts[key];
   }
 
   /** 作品在本人主页上的平台：记下用户自己的主页链接（读本账号作品只认它） */
-  setProfile(platform: unknown, url: unknown): CreatorAccount {
+  setProfile(platform: unknown, url: unknown, accountId?: unknown): CreatorAccount {
     const def = this.def(platform);
+    const key = this.accountKeyFor(def.id, accountId);
     if (!def.worksOnProfile) throw new CreatorHubError('UNSUPPORTED', i18nT('{p0} 的作品在创作者后台读取，不需要填主页', { p0: platformLabel(def.id) }));
     const u = tidyText(String(url || '')).slice(0, 500);
     if (!urlBelongsToPlatform(def, u)) throw new CreatorHubError('BAD_URL', i18nT('这不是 {p0} 的主页地址', { p0: platformLabel(def.id) }));
     const s = this.state();
-    s.accounts[def.id] = { ...(s.accounts[def.id] || { platform: def.id, status: 'unknown' as AccountStatus }), profileUrl: u };
-    s.audit.push({ at: this.now(), kind: 'login.profile', platform: def.id, detail: u });
+    s.accounts[key] = { ...(s.accounts[key] || { platform: def.id, status: 'unknown' as AccountStatus }), id: key, profileUrl: u };
+    s.audit.push({ at: this.now(), kind: 'login.profile', platform: def.id, ...extraAccount(key), detail: u });
     this.saveState(s);
-    return s.accounts[def.id];
+    return s.accounts[key];
   }
 
   /**
@@ -387,42 +431,46 @@ export class CreatorHubService implements HubCore {
 
   // ── 读页面许可（频率闸门） ────────────────────────────
 
-  beginRead(platform: unknown, kind: unknown, trigger?: unknown): { url: string; browser: CreatorPlatformDef['browser']; worksOnProfile: boolean } {
+  beginRead(platform: unknown, kind: unknown, trigger?: unknown, accountId?: unknown): { url: string; browser: CreatorPlatformDef['browser']; worksOnProfile: boolean; accountId: string } {
     const def = this.def(platform);
+    const acc = this.accountKeyFor(def.id, accountId);
     const k = kind === 'comments' ? 'comments' : 'works';
     const s = this.state();
-    if (s.accounts[def.id]?.status !== 'logged_in') {
-      throw new CreatorHubError('NOT_LOGGED_IN', i18nT('{p0} 还没有确认登录：请先在第 1 步登录你自己的账号并检测登录态', { p0: platformLabel(def.id) }));
+    if (s.accounts[acc]?.status !== 'logged_in') {
+      throw new CreatorHubError('NOT_LOGGED_IN', i18nT('{p0} 还没有确认登录：请先在第 1 步登录你自己的账号并检测登录态', { p0: this.accountLabel(acc) }));
     }
-    const profileUrl = s.accounts[def.id]?.profileUrl || '';
+    const profileUrl = s.accounts[acc]?.profileUrl || '';
     if (k === 'works' && def.worksOnProfile && !profileUrl) {
-      throw new CreatorHubError('NO_PROFILE', i18nT('{p0} 的作品在你本人主页上：请先在第 1 步填写你自己的主页链接', { p0: platformLabel(def.id) }));
+      throw new CreatorHubError('NO_PROFILE', i18nT('{p0} 的作品在你本人主页上：请先在第 1 步填写你自己的主页链接', { p0: this.accountLabel(acc) }));
     }
-    this.gate(def.id, trigger === 'auto' ? 'auto' : 'manual');
+    this.gate(acc, trigger === 'auto' ? 'auto' : 'manual');
     const gap = SCENARIOS[scenarioOf(s.settings.scenario)].readGapSec;
-    const key = `${k}:${def.id}`;
+    // 频率闸门按账号：同一平台两个账号各读各的，不共用一份间隔
+    const key = `${k}:${acc}`;
     const last = s.guards[key] || 0;
     const wait = Math.ceil((last + gap * 1000 - this.now()) / 1000);
     if (wait > 0) throw new CreatorHubError('TOO_SOON', i18nT('为避免频繁访问平台，同一页面 {p0} 秒内只读一次，请 {p1} 秒后再试', { p0: gap, p1: wait }));
     const fresh = this.state();
     fresh.guards[key] = this.now();
     this.saveState(fresh);
-    return { url: k === 'comments' ? def.urls.comments : def.worksOnProfile ? profileUrl : def.urls.works, browser: def.browser, worksOnProfile: def.worksOnProfile };
+    return { url: k === 'comments' ? def.urls.comments : def.worksOnProfile ? profileUrl : def.urls.works, browser: def.browser, worksOnProfile: def.worksOnProfile, accountId: acc };
   }
 
-  private assertNoRisk(def: CreatorPlatformDef, page: PageCapture): void {
+  private assertNoRisk(def: CreatorPlatformDef, page: PageCapture, key: string = def.id): void {
     const risk = detectRisk(page);
     if (!risk) return;
-    const why = this.trip(def.id, risk);
+    const why = this.trip(key, risk);
     throw new CreatorHubError('PLATFORM_CHALLENGE', why);
   }
 
-  private assertOwnPage(def: CreatorPlatformDef, page: PageCapture, kind: 'works' | 'comments'): void {
-    const profileUrl = this.state().accounts[def.id]?.profileUrl;
+  private assertOwnPage(def: CreatorPlatformDef, page: PageCapture, kind: 'works' | 'comments', key: string = def.id): void {
+    const profileUrl = this.state().accounts[key]?.profileUrl;
+    // 没登录时后台会跳到登录页：先说「停在登录页」，别报成「不是你本账号的页面」
+    assertNotLoginPage(def, page);
     if (!this.isOwnPage(def, page.url, kind, profileUrl)) {
       throw new CreatorHubError('NOT_OWN_PAGE', i18nT('这不是你本账号的页面（{p0}）：本账号作品与评论只从创作者后台、评论页或你在第 1 步填写的本人主页读取，没有读取', { p0: String(page.url || '').slice(0, 80) }));
     }
-    if (compactText(page.text).length < 20) throw new CreatorHubError('EMPTY_PAGE', i18nT('页面还没加载出内容，请等页面显示出列表后再读'));
+    if (compactText(page.text).length < 20 && !hasApiData(page)) throw new CreatorHubError('EMPTY_PAGE', i18nT('页面还没加载出内容，请等页面显示出列表后再读'));
   }
 
   async llmText(module: string, prompt: string, timeoutMs = 180_000): Promise<string> {
@@ -454,15 +502,18 @@ export class CreatorHubService implements HubCore {
    * 收一屏作品。batch 相同的几屏合并成一份（多屏读取：第 1 屏替换旧列表，后面几屏按 id 追加）；
    * 返回 newInBatch = 这一屏新认出几条（0 说明列表到底了或没加载出新内容，渲染层就停）。
    */
-  async ingestWorks(platform: unknown, page: PageCapture, batch?: unknown): Promise<{ works: PlatformWorks; added: number; unverified: number; snapshot: WorksSnapshot; newInBatch: number }> {
+  async ingestWorks(platform: unknown, page: PageCapture, batch?: unknown, accountId?: unknown): Promise<{ works: PlatformWorks; added: number; unverified: number; snapshot: WorksSnapshot; newInBatch: number }> {
     const def = this.def(platform);
-    this.assertNoRisk(def, page);
-    this.assertOwnPage(def, page, 'works');
-    const json = await this.llmJson('works', worksPrompt(platformLabel(def.id), page));
+    const acc = this.accountKeyFor(def.id, accountId);
+    this.assertNoRisk(def, page, acc);
+    this.assertOwnPage(def, page, 'works', acc);
     const now = this.now();
-    const verified = verifyWorks(def, json?.items, page, now);
+    // 页面自己的数据接口优先，其次模型整理 + 原文核对（readers.ts）；核对计数记下来给读取诊断
+    const verified = await extractWorks(this, def, page, now);
+    // 后加的账号：每条作品带上账号 id（汇总库、下载、健康提醒按账号区分）
+    if (acc !== def.id) verified.items = verified.items.map((it) => ({ ...it, accountId: acc }));
     const w = this.works();
-    const prev = w.byPlatform[def.id];
+    const prev = w.byPlatform[acc];
     const prevIds = new Set((prev?.items || []).map((x) => x.id));
     const batchId = batch ? String(batch).slice(0, 60) : '';
     const sameBatch = !!batchId && prev?.batch === batchId;
@@ -480,36 +531,38 @@ export class CreatorHubService implements HubCore {
     const droppedKeys = [...new Set([...(prevKeys || []), ...verified.droppedKeys])].filter((k) => !keptIds.has(k)).slice(-MAX_WORKS);
     // 旧数据（同一批次但还没记丢弃键）：沿用记下的条数再加这一屏的
     const dropped = sameBatch && !prevKeys ? prev!.dropped + verified.dropped : droppedKeys.length;
-    const works: PlatformWorks = { platform: def.id, fetchedAt: now, sourceUrl: String(page.url || ''), items, dropped, droppedKeys, ...(batchId ? { batch: batchId, screens: (sameBatch ? prev!.screens || 1 : 0) + 1 } : {}) };
+    const works: PlatformWorks = { platform: def.id, ...extraAccount(acc), fetchedAt: now, sourceUrl: String(page.url || ''), items, dropped, droppedKeys, ...(batchId ? { batch: batchId, screens: (sameBatch ? prev!.screens || 1 : 0) + 1 } : {}) };
     const beforeIssues = new Set(healthIssues(w.byPlatform, this.settings().zeroPlayHours || 24, now).map((i) => `${i.workId}:${i.kind}`));
-    w.byPlatform[def.id] = works;
-    const sum = (k: 'plays' | 'likes' | 'comments' | 'shares') => items.reduce((acc, it) => acc + (typeof it.metrics[k] === 'number' ? (it.metrics[k] as number) : 0), 0);
-    const snapshot: WorksSnapshot = { platform: def.id, date: localDate(now), count: items.length, plays: sum('plays'), likes: sum('likes'), comments: sum('comments'), shares: sum('shares') };
-    w.snapshots = [...w.snapshots.filter((x) => !(x.platform === def.id && x.date === snapshot.date)), snapshot]
+    w.byPlatform[acc] = works;
+    const sum = (k: 'plays' | 'likes' | 'comments' | 'shares') => items.reduce((n, it) => n + (typeof it.metrics[k] === 'number' ? (it.metrics[k] as number) : 0), 0);
+    const snapshot: WorksSnapshot = { platform: def.id, ...extraAccount(acc), date: localDate(now), count: items.length, plays: sum('plays'), likes: sum('likes'), comments: sum('comments'), shares: sum('shares') };
+    w.snapshots = [...w.snapshots.filter((x) => !(accountKey(x) === acc && x.date === snapshot.date)), snapshot]
       .sort((a, b) => a.date.localeCompare(b.date))
-      .slice(-MAX_SNAPSHOT_DAYS * 11);
+      .slice(-MAX_SNAPSHOT_DAYS * this.snapshotSlots());
     this.deps.io.write(F.works, w);
-    const unverified = items.reduce((acc, it) => acc + it.unverified.length, 0);
-    this.audit('works.read', i18nT('读取 {p0} 条作品（丢弃 {p1} 条对不上原文的，{p2} 个数字未核实）', { p0: items.length, p1: dropped, p2: unverified }), def.id);
-    this.readOk(def.id);
-    const issues = healthIssues({ [def.id]: works }, this.settings().zeroPlayHours || 24, now).filter((i) => !beforeIssues.has(`${i.workId}:${i.kind}`));
+    const unverified = items.reduce((n, it) => n + it.unverified.length, 0);
+    this.audit('works.read', i18nT('读取 {p0} 条作品（丢弃 {p1} 条对不上原文的，{p2} 个数字未核实）', { p0: items.length, p1: dropped, p2: unverified }), def.id, acc);
+    this.readOk(acc);
+    const issues = healthIssues({ [acc]: works }, this.settings().zeroPlayHours || 24, now).filter((i) => !beforeIssues.has(`${i.workId}:${i.kind}`));
     if (issues.length) {
-      this.notify('work_health', i18nT('{p0} 有 {p1} 条作品需要关注', { p0: platformLabel(def.id), p1: issues.length }),
-        issues.slice(0, 3).map((i) => `· ${i.title.slice(0, 30)}（${i.kind === 'zero_play' ? i18nT('发布后仍 0 播放') : i.detail}）`).join('\n'), `${def.id}:${issues.map((i) => i.workId).join(',').slice(0, 80)}`);
+      this.notify('work_health', i18nT('{p0} 有 {p1} 条作品需要关注', { p0: this.accountLabel(acc), p1: issues.length }),
+        issues.slice(0, 3).map((i) => `· ${i.title.slice(0, 30)}（${i.kind === 'zero_play' ? i18nT('发布后仍 0 播放') : i.detail}）`).join('\n'), `${acc}:${issues.map((i) => i.workId).join(',').slice(0, 80)}`);
     }
     return { works, added: items.filter((x) => !prevIds.has(x.id)).length, unverified, snapshot, newInBatch };
   }
 
   exportWorks(platform?: unknown): string {
     const w = this.works();
-    const ids = platform ? [this.def(platform).id] : Object.keys(w.byPlatform);
-    const rows: string[] = [[i18nT('平台'), i18nT('标题'), i18nT('发布时间'), i18nT('播放'), i18nT('点赞'), i18nT('评论'), i18nT('分享'), i18nT('收藏'), i18nT('链接'), i18nT('未核实'), i18nT('读取时间')].map(csvCell).join(',')];
+    // 按账号存：指定平台时导出这个平台的全部账号
+    const only = platform ? this.def(platform).id : '';
+    const ids = Object.keys(w.byPlatform).filter((k) => !only || w.byPlatform[k]?.platform === only);
+    const rows: string[] = [[i18nT('平台'), i18nT('标题'), i18nT('发布时间'), i18nT('播放'), i18nT('点赞'), i18nT('评论'), i18nT('分享'), i18nT('收藏'), i18nT('链接'), i18nT('未核实'), i18nT('读取时间'), i18nT('账号')].map(csvCell).join(',')];
     for (const id of ids) {
       for (const it of w.byPlatform[id]?.items || []) {
         rows.push([
           platformLabel(it.platform), it.title, it.publishedAt || '',
           it.metrics.plays ?? '', it.metrics.likes ?? '', it.metrics.comments ?? '', it.metrics.shares ?? '', it.metrics.collects ?? '',
-          it.url || '', it.unverified.join(' '), new Date(it.fetchedAt).toISOString(),
+          it.url || '', it.unverified.join(' '), new Date(it.fetchedAt).toISOString(), this.accountLabel(id),
         ].map(csvCell).join(','));
       }
     }
@@ -523,29 +576,30 @@ export class CreatorHubService implements HubCore {
 
   // ── 评论查看与回复 ────────────────────────────────────
 
-  async ingestComments(platform: unknown, page: PageCapture): Promise<{ added: number; dropped: number; total: number }> {
+  async ingestComments(platform: unknown, page: PageCapture, accountId?: unknown): Promise<{ added: number; dropped: number; total: number }> {
     const def = this.def(platform);
-    this.assertNoRisk(def, page);
-    this.assertOwnPage(def, page, 'comments');
-    const json = await this.llmJson('comments', commentsPrompt(platformLabel(def.id), page));
-    const { items, dropped } = verifyComments(json?.items, page);
+    const acc = this.accountKeyFor(def.id, accountId);
+    this.assertNoRisk(def, page, acc);
+    this.assertOwnPage(def, page, 'comments', acc);
+    const { items, dropped } = await extractComments(this, def, page);
     const c = this.comments();
     const known = new Set(c.items.map((x) => x.id));
     const now = this.now();
     let added = 0;
     for (const it of items) {
-      const id = stableId(def.id, compactText(it.author), compactText(it.text));
+      // 默认账号的 id 与旧版本一致（按平台算）；后加的账号按账号算，两个账号下同样的评论各记各的
+      const id = stableId(acc, compactText(it.author), compactText(it.text));
       if (known.has(id)) continue;
       known.add(id);
       added += 1;
-      c.items.push({ id, platform: def.id, author: it.author, text: it.text, ...(it.time ? { time: it.time } : {}), ...(it.workTitle ? { workTitle: it.workTitle } : {}), fetchedAt: now, status: 'new' });
+      c.items.push({ id, platform: def.id, ...extraAccount(acc), author: it.author, text: it.text, ...(it.time ? { time: it.time } : {}), ...(it.workTitle ? { workTitle: it.workTitle } : {}), fetchedAt: now, status: 'new' });
     }
     c.items = trimComments(c.items);
     this.deps.io.write(F.comments, c);
-    this.audit('comments.read', i18nT('新增 {p0} 条评论（丢弃 {p1} 条对不上原文的）', { p0: added, p1: dropped }), def.id);
-    this.readOk(def.id);
-    if (added > 0) this.notify('comment_new', i18nT('{p0} 新增 {p1} 条评论', { p0: platformLabel(def.id), p1: added }), i18nT('在工作台「评论监控」里起草回复，确认后由你在平台上发出'), `${def.id}:${now}`);
-    return { added, dropped, total: c.items.filter((x) => x.platform === def.id).length };
+    this.audit('comments.read', i18nT('新增 {p0} 条评论（丢弃 {p1} 条对不上原文的）', { p0: added, p1: dropped }), def.id, acc);
+    this.readOk(acc);
+    if (added > 0) this.notify('comment_new', i18nT('{p0} 新增 {p1} 条评论', { p0: this.accountLabel(acc), p1: added }), i18nT('在工作台「评论监控」里起草回复，确认后由你在平台上发出'), `${acc}:${now}`);
+    return { added, dropped, total: c.items.filter((x) => accountKey(x) === acc).length };
   }
 
   async draftReplies(ids: unknown, persona?: unknown): Promise<CreatorComment[]> {
@@ -625,8 +679,13 @@ export class CreatorHubService implements HubCore {
 
   // ── 关键词 / 指定主页监控 ────────────────────────────
 
-  saveMonitor(input: { id?: unknown; platform?: unknown; kind?: unknown; query?: unknown; intervalHours?: unknown }): MonitorTarget {
+  saveMonitor(input: { id?: unknown; platform?: unknown; kind?: unknown; query?: unknown; intervalHours?: unknown; accountId?: unknown }): MonitorTarget {
     const def = this.def(input.platform);
+    // 用哪个账号的浏览器去看：只记后加的账号（默认账号就是默认分区，和不指定一样）。
+    // 没传 accountId（暂停 / 启用这类只改间隔的保存）= 不动原来指定的账号
+    const keepAccount = input.accountId === undefined;
+    const acc = keepAccount ? def.id : this.accountKeyFor(def.id, input.accountId);
+    const accountId = acc !== def.id ? acc : undefined;
     const kind: MonitorKind = input.kind === 'profile' ? 'profile' : 'keyword';
     const query = tidyText(String(input.query || '')).slice(0, kind === 'profile' ? 500 : 60);
     if (!query) throw new CreatorHubError('EMPTY', kind === 'profile' ? i18nT('请填写公开主页地址') : i18nT('请填写关键词'));
@@ -642,11 +701,16 @@ export class CreatorHubService implements HubCore {
     const id = input.id ? String(input.id) : '';
     const existing = id ? m.items.find((x) => x.id === id) : undefined;
     if (existing) {
+      if (!keepAccount || existing.platform !== def.id) {
+        if (accountId) existing.accountId = accountId;
+        else delete existing.accountId;
+      }
       Object.assign(existing, { platform: def.id, kind, query, intervalHours });
     } else {
       if (m.items.length >= MAX_MONITORS) throw new CreatorHubError('TOO_MANY', i18nT('最多 {p0} 条监控，先删掉不用的', { p0: MAX_MONITORS }));
-      if (m.items.some((x) => x.platform === def.id && x.kind === kind && x.query === query)) throw new CreatorHubError('DUPLICATE', i18nT('已经有一样的监控了'));
-      m.items.push({ id: stableId(def.id, kind, query, String(this.now())), platform: def.id, kind, query, intervalHours, createdAt: this.now(), runs: [] });
+      if (m.items.some((x) => x.platform === def.id && x.kind === kind && x.query === query && (x.accountId || '') === (accountId || ''))) throw new CreatorHubError('DUPLICATE', i18nT('已经有一样的监控了'));
+      // 同一时刻给两个账号建同样的监控：id 带上账号，免得撞成一条
+      m.items.push({ id: stableId(def.id, kind, query, String(this.now()), ...(accountId ? [accountId] : [])), platform: def.id, ...(accountId ? { accountId } : {}), kind, query, intervalHours, createdAt: this.now(), runs: [] });
     }
     this.deps.io.write(F.monitors, m);
     const saved = existing || m.items[m.items.length - 1];
@@ -678,15 +742,26 @@ export class CreatorHubService implements HubCore {
       .map((t) => t.id);
   }
 
-  beginMonitor(id: unknown, trigger: unknown): { url: string; browser: CreatorPlatformDef['browser'] } {
+  /** 监控用哪个浏览器身份：指定了后加的账号 = 它的档案；否则默认分区（''）。账号已删除 → 报错，不回落 */
+  private monitorIdentity(t: MonitorTarget): { key: string; identity: string } {
+    if (!t.accountId) return { key: t.platform, identity: '' };
+    const acc = this.state().accounts[t.accountId];
+    if (!acc || acc.platform !== t.platform) throw new CreatorHubError('NO_ACCOUNT', i18nT('这条监控指定的账号已经删除：编辑监控换一个账号，或改成不指定账号'));
+    return { key: t.accountId, identity: browserProfileOf(acc) };
+  }
+
+  beginMonitor(id: unknown, trigger: unknown): { url: string; browser: CreatorPlatformDef['browser']; accountId?: string } {
     const m = this.monitors();
     const t = m.items.find((x) => x.id === String(id));
     if (!t) throw new CreatorHubError('NOT_FOUND', i18nT('找不到这条监控'));
     const def = this.def(t.platform);
     const now = this.now();
     if (t.pausedReason) throw new CreatorHubError('PAUSED', i18nT('这条监控已暂停：{p0}。确认问题已处理后点「恢复」', { p0: t.pausedReason }));
-    this.gate(def.id, trigger === 'schedule' ? 'auto' : 'manual');
-    if (this.monitorLock && this.monitorLock.until > now && this.monitorLock.id !== t.id) throw new CreatorHubError('BUSY', i18nT('上一条监控还在读取，等它结束再试'));
+    const who = this.monitorIdentity(t);
+    this.gate(who.key, trigger === 'schedule' ? 'auto' : 'manual');
+    // 同一个浏览器身份同一时刻只跑一条（共用一个读页面标签）；不同账号各用各的标签
+    const lock = this.monitorLocks.get(who.identity);
+    if (lock && lock.until > now && lock.id !== t.id) throw new CreatorHubError('BUSY', i18nT('上一条监控还在读取，等它结束再试'));
     if (trigger === 'schedule') {
       if (!(t.intervalHours > 0) || (t.lastRunAt && now - t.lastRunAt < t.intervalHours * 3_600_000)) throw new CreatorHubError('NOT_DUE', i18nT('还没到这条监控的检查时间'));
     } else if (t.lastRunAt && now - t.lastRunAt < MONITOR_MANUAL_GAP_MIN * 60_000) {
@@ -695,21 +770,27 @@ export class CreatorHubService implements HubCore {
     }
     const s = this.state();
     const cap = SCENARIOS[scenarioOf(s.settings.scenario)].monitorHourlyCap;
-    s.monitorLog = s.monitorLog.filter((x) => now - x < 3_600_000);
-    if (s.monitorLog.length >= cap) throw new CreatorHubError('HOURLY_CAP', i18nT('全部监控每小时最多查 {p0} 次，这个小时已经用完，稍后再试', { p0: cap }));
-    s.monitorLog.push(now);
+    // 每小时上限按浏览器身份：默认分区一份（与旧版本一样是全部监控合计），后加的账号各一份
+    const log = (who.identity ? s.monitorLogs[who.identity] || [] : s.monitorLog).filter((x) => now - x < 3_600_000);
+    if (log.length >= cap) {
+      throw new CreatorHubError('HOURLY_CAP', who.identity
+        ? i18nT('{p0} 的监控每小时最多查 {p1} 次，这个小时已经用完，稍后再试', { p0: this.accountLabel(who.key), p1: cap })
+        : i18nT('全部监控每小时最多查 {p0} 次，这个小时已经用完，稍后再试', { p0: cap }));
+    }
+    if (who.identity) s.monitorLogs[who.identity] = [...log, now];
+    else s.monitorLog = [...log, now];
     this.saveState(s);
     const url = this.monitorUrl(def, t);
     if (!url) throw new CreatorHubError('UNSUPPORTED', i18nT('{p0} 暂不支持这种监控', { p0: platformLabel(def.id) }));
     // 先记 lastRunAt：失败也算查过一次（出错就停，不会因为失败被立刻重试）
     t.lastRunAt = now;
     this.deps.io.write(F.monitors, m);
-    this.monitorLock = { id: t.id, until: now + MONITOR_LOCK_MS };
-    return { url, browser: def.monitorBrowser };
+    this.monitorLocks.set(who.identity, { id: t.id, until: now + MONITOR_LOCK_MS });
+    return { url, browser: def.monitorBrowser, ...(t.accountId ? { accountId: t.accountId } : {}) };
   }
 
   private releaseMonitorLock(id: string): void {
-    if (this.monitorLock?.id === id) this.monitorLock = null;
+    for (const [k, v] of this.monitorLocks) if (v.id === id) this.monitorLocks.delete(k);
   }
 
   async ingestMonitor(id: unknown, page: PageCapture): Promise<{ target: MonitorTarget; paused?: string }> {
@@ -721,11 +802,12 @@ export class CreatorHubService implements HubCore {
       throw new CreatorHubError('NOT_FOUND', i18nT('找不到这条监控'));
     }
     const def = this.def(t.platform);
+    const key = t.accountId || def.id;
     try {
       const risk = detectRisk(page);
       if (risk) {
-        // 不再一条条暂停：整个平台进入风控冷却（按方案阶梯，到点探测；「只人工恢复」方案要人解除）
-        const reason = this.trip(def.id, risk);
+        // 不再一条条暂停：这个账号（浏览器身份）进入风控冷却（按方案阶梯，到点探测；「只人工恢复」方案要人解除）
+        const reason = this.trip(key, risk);
         return { target: t, paused: reason };
       }
       if (!urlBelongsToPlatform(def, page.url)) throw new CreatorHubError('WRONG_PAGE', i18nT('浏览器当前页面不是 {p0} 的页面（{p1}），没有读取', { p0: platformLabel(def.id), p1: String(page.url || '').slice(0, 80) }));
@@ -742,8 +824,8 @@ export class CreatorHubService implements HubCore {
       if (!target) return { target: t };
       target.runs = [...target.runs, { at: this.now(), url: String(page.url || ''), count: items.length, newCount: items.filter((x) => x.isNew).length, items }].slice(-MAX_RUNS_PER_MONITOR);
       this.deps.io.write(F.monitors, fresh);
-      this.audit('monitor.run', `${t.query} · ${items.length} / ${items.filter((x) => x.isNew).length}`, def.id);
-      this.readOk(def.id);
+      this.audit('monitor.run', `${t.query} · ${items.length} / ${items.filter((x) => x.isNew).length}`, def.id, t.accountId);
+      this.readOk(key);
       const fresh2 = items.filter((x) => x.isNew);
       if (fresh2.length) {
         this.notify('monitor_new', i18nT('{p0}「{p1}」出现 {p2} 条新内容', { p0: platformLabel(def.id), p1: t.query.slice(0, 30), p2: fresh2.length }),
@@ -802,7 +884,10 @@ export class CreatorHubService implements HubCore {
   recordPublish(input: { title?: unknown; caption?: unknown; mediaPath?: unknown; platforms?: unknown }): PublishRecord {
     const list = (Array.isArray(input.platforms) ? input.platforms : [])
       .filter((p: any) => p && isCreatorPlatformId(p.id))
-      .map((p: any) => ({ id: p.id as CreatorPlatformId, route: this.def(p.id).publish, state: 'prepared' as PublishPlatformState, ...(p.note ? { note: String(p.note).slice(0, 300) } : {}) }));
+      .map((p: any) => {
+        const acc = this.accountKeyFor(p.id, p.accountId);
+        return { id: p.id as CreatorPlatformId, ...extraAccount(acc), route: this.def(p.id).publish, state: 'prepared' as PublishPlatformState, ...(p.note ? { note: String(p.note).slice(0, 300) } : {}) };
+      });
     if (!list.length) throw new CreatorHubError('EMPTY', i18nT('先勾选要发布的平台'));
     const rec: PublishRecord = {
       id: stableId('publish', String(this.now()), String(input.mediaPath || '')),
@@ -819,11 +904,12 @@ export class CreatorHubService implements HubCore {
     return rec;
   }
 
-  updatePublish(id: unknown, platform: unknown, state: unknown, note?: unknown): PublishRecord {
+  updatePublish(id: unknown, platform: unknown, state: unknown, note?: unknown, accountId?: unknown): PublishRecord {
     const a = this.activity();
     const rec = a.publishes.find((x) => x.id === String(id));
     if (!rec) throw new CreatorHubError('NOT_FOUND', i18nT('找不到这条发布记录'));
-    const row = rec.platforms.find((x) => x.id === platform);
+    const want = String(accountId || platform || '');
+    const row = rec.platforms.find((x) => x.id === platform && (x.accountId || x.id) === want);
     if (!row) throw new CreatorHubError('NOT_FOUND', i18nT('这条发布记录里没有该平台'));
     const allowed: PublishPlatformState[] = ['prepared', 'handback', 'submitted', 'failed', 'manual'];
     if (allowed.includes(state as PublishPlatformState)) row.state = state as PublishPlatformState;
@@ -847,9 +933,10 @@ export class CreatorHubService implements HubCore {
     return join(dir, base);
   }
 
-  async downloadWork(platform: unknown, workId: unknown, page: PageCapture): Promise<DownloadRecord> {
+  async downloadWork(platform: unknown, workId: unknown, page: PageCapture, accountId?: unknown): Promise<DownloadRecord> {
     const def = this.def(platform);
-    const work = this.works().byPlatform[def.id]?.items.find((x) => x.id === String(workId));
+    const acc = this.accountKeyFor(def.id, accountId);
+    const work = this.works().byPlatform[acc]?.items.find((x) => x.id === String(workId));
     if (!work) throw new CreatorHubError('NOT_OWN_WORK', i18nT('只能下载「本账号作品」列表里的作品，请先在第 2 步读取作品列表'));
     if (def.download !== 'direct') throw new CreatorHubError('UNSUPPORTED', i18nT('{p0} 的播放器是分段 / 加密视频流，工作台不保存；请用平台后台自带的下载功能', { p0: platformLabel(def.id) }));
     // 作品页必须还是这条作品本身：页面被重定向 / 自动连播到下一条时不保存（那可能是别人的作品）
@@ -857,7 +944,7 @@ export class CreatorHubService implements HubCore {
       throw new CreatorHubError('WRONG_PAGE', i18nT('作品页已经跳到别的页面（{p0}），没有保存', { p0: String(page.url || '').slice(0, 80) }));
     }
     const media = (page.media || []).map(String).find((u) => /^https?:\/\//i.test(u));
-    const record: DownloadRecord = { id: stableId('dl', work.id, String(this.now())), at: this.now(), platform: def.id, workId: work.id, title: work.title, state: 'failed' };
+    const record: DownloadRecord = { id: stableId('dl', work.id, String(this.now())), at: this.now(), platform: def.id, ...extraAccount(acc), workId: work.id, title: work.title, state: 'failed' };
     try {
       if (!media) {
         throw new CreatorHubError('NO_MEDIA', (page.media || []).some((u) => /^blob:/i.test(String(u)))
@@ -867,7 +954,9 @@ export class CreatorHubService implements HubCore {
       if (!this.deps.download) throw new CreatorHubError('NO_DOWNLOADER', 'downloader unavailable');
       const destBase = this.downloadBase(def.id, `${safeFileName(work.title)}-${work.id}`);
       if (!destBase) throw new CreatorHubError('EXISTS', i18nT('同名文件已经存在，按「设置 → 下载」跳过了'));
-      const r = await this.deps.download({ url: media, destBase, referer: String(page.url || '') });
+      // 用这个账号自己的浏览器档案（登录会话）去取；默认账号 = 默认分区
+      const profile = browserProfileOf(this.state().accounts[acc]);
+      const r = await this.deps.download({ url: media, destBase, referer: String(page.url || ''), ...(profile ? { profile } : {}) });
       record.state = 'done';
       record.path = r.path;
       record.bytes = r.bytes;
@@ -877,12 +966,14 @@ export class CreatorHubService implements HubCore {
     const a = this.activity();
     a.downloads = [record, ...a.downloads].slice(0, 200);
     this.deps.io.write(F.activity, a);
-    this.audit('download', record.state === 'done' ? `${work.title} → ${record.path}` : `${work.title} · ${record.error}`, def.id);
+    this.audit('download', record.state === 'done' ? `${work.title} → ${record.path}` : `${work.title} · ${record.error}`, def.id, acc);
     return record;
   }
   // ── 风控：冷却 / 探测 / 夜间休眠 ─────────────────────
 
-  gate(platform: CreatorPlatformId, trigger: ReadTrigger): { probe: boolean } {
+  /** key：账号 id（默认账号 = 平台 id）。风控按账号分开，夜间休眠全局 */
+  gate(key: CreatorPlatformId | string, trigger: ReadTrigger): { probe: boolean } {
+    const platform = String(key);
     const now = this.now();
     if (trigger === 'auto') {
       const q = this.quiet();
@@ -896,54 +987,64 @@ export class CreatorHubService implements HubCore {
     const g = riskGate(r, now);
     if (g.ok) return { probe: g.probe };
     if (g.reason === 'manual') {
-      throw new CreatorHubError('RISK_MANUAL', i18nT('{p0} 之前出现过平台验证，当前方案要你确认处理好后在「风控中心」点「我已处理好，解除」才继续读取', { p0: platformLabel(platform) }));
+      throw new CreatorHubError('RISK_MANUAL', i18nT('{p0} 之前出现过平台验证，当前方案要你确认处理好后在「风控中心」点「我已处理好，解除」才继续读取', { p0: this.accountLabel(platform) }));
     }
     const mins = Math.max(1, Math.ceil(g.waitMs / 60_000));
-    throw new CreatorHubError('COOLING', i18nT('{p0} 风控冷却中（第 {p1} 级），还要 {p2} 分钟；到点后下一次读取会先探测一次', { p0: platformLabel(platform), p1: r?.level || 1, p2: mins }));
+    throw new CreatorHubError('COOLING', i18nT('{p0} 风控冷却中（第 {p1} 级），还要 {p2} 分钟；到点后下一次读取会先探测一次', { p0: this.accountLabel(platform), p1: r?.level || 1, p2: mins }));
   }
 
-  trip(platform: CreatorPlatformId, risk: string): string {
+  /** 新建一个账号的风控记录（后加的账号带 accountId） */
+  private riskOf(s: StateFile, key: string): PlatformRisk {
+    if (s.risk[key]) return s.risk[key];
+    const platform = (s.accounts[key]?.platform || platformOfAccountId(key) || key) as CreatorPlatformId;
+    return { ...emptyRisk(platform), ...(key !== platform ? { accountId: key } : {}) };
+  }
+
+  trip(key: CreatorPlatformId | string, risk: string): string {
     const s = this.state();
     const scenario = scenarioOf(s.settings.scenario);
-    const next = tripRisk(s.risk[platform] || emptyRisk(platform), scenario, risk, this.now());
-    s.risk[platform] = next;
+    const prev = this.riskOf(s, key);
+    const next = tripRisk(prev, scenario, risk, this.now());
+    s.risk[key] = next;
+    const who = this.accountLabel(key);
     const why = next.needsManual
-      ? i18nT('{p0} 页面出现了验证 / 访问频繁提示，已停止该平台的全部读取。请在浏览器里由你本人处理（如完成验证），再到「风控中心」点「我已处理好，解除」；工作台不会自动重试或绕过。', { p0: platformLabel(platform) })
-      : i18nT('{p0} 页面出现了验证 / 访问频繁提示，已停止该平台的全部读取，冷却 {p1} 分钟（第 {p2} 级）。请在浏览器里由你本人处理；冷却结束后先探测一次，正常才恢复，工作台不会绕过。', { p0: platformLabel(platform), p1: SCENARIOS[scenario].ladderMin[next.level - 1], p2: next.level });
-    s.audit.push({ at: this.now(), kind: 'risk.stop', platform, detail: `${risk} · L${next.level}` });
+      ? i18nT('{p0} 页面出现了验证 / 访问频繁提示，已停止该平台的全部读取。请在浏览器里由你本人处理（如完成验证），再到「风控中心」点「我已处理好，解除」；工作台不会自动重试或绕过。', { p0: who })
+      : i18nT('{p0} 页面出现了验证 / 访问频繁提示，已停止该平台的全部读取，冷却 {p1} 分钟（第 {p2} 级）。请在浏览器里由你本人处理；冷却结束后先探测一次，正常才恢复，工作台不会绕过。', { p0: who, p1: SCENARIOS[scenario].ladderMin[next.level - 1], p2: next.level });
+    s.audit.push({ at: this.now(), kind: 'risk.stop', platform: prev.platform, ...extraAccount(key), detail: `${risk} · L${next.level}` });
     this.saveState(s);
-    this.notify('risk', i18nT('{p0} 触发平台验证，已暂停读取', { p0: platformLabel(platform) }), why, `${platform}:${next.level}`);
+    this.notify('risk', i18nT('{p0} 触发平台验证，已暂停读取', { p0: who }), why, `${key}:${next.level}`);
     return why;
   }
 
-  readOk(platform: CreatorPlatformId): void {
+  readOk(key: CreatorPlatformId | string): void {
     const s = this.state();
-    const r = s.risk[platform];
+    const r = s.risk[key];
     if (!r || r.level <= 0 || r.needsManual || (r.cooldownUntil || 0) > this.now()) return;
-    s.risk[platform] = riskProbeOk(r, this.now());
-    s.audit.push({ at: this.now(), kind: 'risk.recover', platform, detail: i18nT('冷却后探测正常，已恢复') });
+    s.risk[key] = riskProbeOk(r, this.now());
+    s.audit.push({ at: this.now(), kind: 'risk.recover', platform: r.platform, ...extraAccount(key), detail: i18nT('冷却后探测正常，已恢复') });
     this.saveState(s);
   }
 
   /** 风控中心：现在就探测一次（下一次读取就是探测） */
-  riskProbeNow(platform: unknown): PlatformRisk {
+  riskProbeNow(platform: unknown, accountId?: unknown): PlatformRisk {
     const def = this.def(platform);
+    const key = this.accountKeyFor(def.id, accountId);
     const s = this.state();
-    const r = s.risk[def.id] || emptyRisk(def.id);
-    s.risk[def.id] = riskManualProbe(r, this.now(), 'user');
-    s.audit.push({ at: this.now(), kind: 'risk.probe', platform: def.id, detail: i18nT('人工发起探测') });
+    s.risk[key] = riskManualProbe(this.riskOf(s, key), this.now(), 'user');
+    s.audit.push({ at: this.now(), kind: 'risk.probe', platform: def.id, ...extraAccount(key), detail: i18nT('人工发起探测') });
     this.saveState(s);
-    return s.risk[def.id];
+    return s.risk[key];
   }
 
   /** 风控中心：人工解除（留记录） */
-  riskClear(platform: unknown): PlatformRisk {
+  riskClear(platform: unknown, accountId?: unknown): PlatformRisk {
     const def = this.def(platform);
+    const key = this.accountKeyFor(def.id, accountId);
     const s = this.state();
-    s.risk[def.id] = riskManualClear(s.risk[def.id] || emptyRisk(def.id), this.now(), 'user');
-    s.audit.push({ at: this.now(), kind: 'risk.clear', platform: def.id, detail: i18nT('人工解除风控') });
+    s.risk[key] = riskManualClear(this.riskOf(s, key), this.now(), 'user');
+    s.audit.push({ at: this.now(), kind: 'risk.clear', platform: def.id, ...extraAccount(key), detail: i18nT('人工解除风控') });
     this.saveState(s);
-    return s.risk[def.id];
+    return s.risk[key];
   }
 
   // ── 通知 ──────────────────────────────────────────────
@@ -1095,6 +1196,7 @@ export class CreatorHubService implements HubCore {
       ...base,
       ...(input.type && !existing ? { type: input.type } : {}),
       ...(input.platform !== undefined ? (isCreatorPlatformId(input.platform) ? { platform: input.platform } : {}) : {}),
+      ...(input.accountId !== undefined && platformOfAccountId(input.accountId) && !isDefaultAccountId(input.accountId) ? { accountId: String(input.accountId) } : {}),
       ...(input.title !== undefined ? { title: tidyText(String(input.title)).slice(0, 120) } : {}),
       ...(input.trigger ? { trigger: (['manual', 'schedule', 'patrol', 'batch'].includes(input.trigger) ? input.trigger : 'manual') as HubTask['trigger'] } : {}),
       ...(input.ref !== undefined ? { ref: String(input.ref).slice(0, 120) } : {}),
@@ -1104,6 +1206,7 @@ export class CreatorHubService implements HubCore {
     if (input.stage !== undefined) next.stage = tidyText(String(input.stage)).slice(0, 120);
     if (input.progress !== undefined) next.progress = Math.max(0, Math.min(1, Number(input.progress) || 0));
     if (input.note !== undefined) next.note = tidyText(String(input.note)).slice(0, 300);
+    if (input.diag !== undefined) next.diag = tidyText(String(input.diag)).slice(0, 400);
     if (state === 'running' && !next.startedAt) next.startedAt = now;
     if (state === 'waiting' || state === 'skipped') {
       next.waitReason = tidyText(String(input.waitReason || next.waitReason || '')).slice(0, 200);
@@ -1216,11 +1319,20 @@ export class CreatorHubService implements HubCore {
 
   // ── 账号矩阵：备注 / 标签 / 置顶 / 人设组 / 退役 ─────
 
+  /** 备注 / 标签 / 置顶 / 人设组都按账号（传平台 id = 这个平台的默认账号） */
+  private metaKey(raw: unknown, s: StateFile = this.state()): string {
+    const id = String(raw ?? '');
+    if (isCreatorPlatformId(id)) return id;
+    if (s.accounts[id]) return id;
+    throw new CreatorHubError('NO_ACCOUNT', i18nT('找不到这个账号（可能已经删除）'));
+  }
+
   setAccountMeta(platform: unknown, patch: Partial<AccountMeta>): AccountMeta {
-    const def = this.def(platform);
     const s = this.state();
-    const cur: AccountMeta = { ...(s.meta[def.id] || {}) };
+    const key = this.metaKey(platform, s);
+    const cur: AccountMeta = { ...(s.meta[key] || {}) };
     if (patch.alias !== undefined) cur.alias = tidyText(String(patch.alias)).slice(0, 40) || undefined;
+    if (patch.remark !== undefined) cur.remark = tidyText(String(patch.remark)).slice(0, 200) || undefined;
     if (patch.tags !== undefined) cur.tags = normalizeTags(patch.tags);
     if (patch.pinned !== undefined) cur.pinned = !!patch.pinned;
     if (patch.groupId !== undefined) {
@@ -1228,16 +1340,16 @@ export class CreatorHubService implements HubCore {
       if (gid && !s.groups.some((g) => g.id === gid)) throw new CreatorHubError('NOT_FOUND', i18nT('找不到这个人设组'));
       cur.groupId = gid || undefined;
     }
-    s.meta[def.id] = cur;
+    s.meta[key] = cur;
     this.saveState(s);
     return cur;
   }
 
-  /** 批量：划组 / 加标签 / 去标签 / 置顶 */
+  /** 批量：划组 / 加标签 / 去标签 / 置顶（ids 是账号 id；默认账号的 id 就是平台 id） */
   batchAccountMeta(platforms: unknown, op: { groupId?: unknown; addTags?: unknown; removeTags?: unknown; pinned?: unknown }): number {
-    const ids = (Array.isArray(platforms) ? platforms : []).filter(isCreatorPlatformId);
-    if (!ids.length) throw new CreatorHubError('NO_SELECTION', i18nT('先勾选账号'));
     const s = this.state();
+    const ids = [...new Set((Array.isArray(platforms) ? platforms : []).map(String))].filter((id) => isCreatorPlatformId(id) || !!s.accounts[id]);
+    if (!ids.length) throw new CreatorHubError('NO_SELECTION', i18nT('先勾选账号'));
     const add = op.addTags !== undefined ? normalizeTags(op.addTags) : [];
     const remove = new Set(op.removeTags !== undefined ? normalizeTags(op.removeTags) : []);
     if (op.groupId !== undefined && op.groupId && !s.groups.some((g) => g.id === String(op.groupId))) throw new CreatorHubError('NOT_FOUND', i18nT('找不到这个人设组'));
@@ -1274,29 +1386,85 @@ export class CreatorHubService implements HubCore {
     this.saveState(s);
   }
 
-  /** 退役：删掉账号登录记录与资料（作品 / 评论 / 发布等历史保留） */
+  /** 退役：删掉账号登录记录与资料（作品 / 评论 / 发布等历史保留）。旧 action，等同 removeAccount */
   retireAccount(platform: unknown): void {
+    this.removeAccount(platform);
+  }
+
+  /**
+   * 添加同一平台的另一个账号（A10）：给它一个新的独立浏览器档案，登录由你本人在那个档案的页面里完成。
+   * profiles = 宿主内置浏览器支持独立档案（渲染层按 backendStatus 判断后传来）；不支持就不加 ——
+   * 绝不让两个「账号」共用同一个登录会话。外部 Chrome 的平台（YouTube）只支持一个账号。
+   */
+  addAccount(platform: unknown, opts: { profiles?: unknown; alias?: unknown } = {}): CreatorAccount {
     const def = this.def(platform);
+    if (opts.profiles !== true) {
+      throw new CreatorHubError('PROFILES_UNSUPPORTED', i18nT('当前 App 的内置浏览器还不支持独立浏览器档案，同一平台只能登录一个账号；升级到 App {p0} 及以上后再添加', { p0: MULTI_ACCOUNT_MIN_APP }));
+    }
+    if (def.browser === 'external') {
+      throw new CreatorHubError('UNSUPPORTED', i18nT('{p0} 在外部 Chrome 里登录，暂时只支持一个账号', { p0: platformLabel(def.id) }));
+    }
     const s = this.state();
-    delete s.accounts[def.id];
-    delete s.profiles[def.id];
-    s.audit.push({ at: this.now(), kind: 'account.retire', platform: def.id, detail: i18nT('删除账号记录（历史数据保留）') });
+    const list = accountsOf(s.accounts, def.id, true);
+    if (list.length >= MAX_ACCOUNTS_PER_PLATFORM) throw new CreatorHubError('TOO_MANY', i18nT('一个平台最多 {p0} 个账号', { p0: MAX_ACCOUNTS_PER_PLATFORM }));
+    const usedProfiles = new Set(Object.values(s.accounts).map((a) => a.browserProfile).filter(Boolean));
+    let ids = newAccountIds(def.id, randomShort());
+    for (let i = 0; i < 20 && (s.accounts[ids.id] || usedProfiles.has(ids.browserProfile)); i += 1) ids = newAccountIds(def.id, randomShort());
+    if (s.accounts[ids.id]) throw new CreatorHubError('BUSY', i18nT('没能生成新账号，请再试一次'));
+    const now = this.now();
+    // 添加时间严格递增：同一平台「账号 N」的编号按添加先后，不会因为同一毫秒加了两个而前后颠倒
+    const createdAt = Math.max(now, ...list.map((a) => (a.createdAt || 0) + 1));
+    const acc: CreatorAccount = {
+      id: ids.id, platform: def.id, browserProfile: ids.browserProfile, createdAt, status: 'unknown',
+      note: i18nT('新账号：点「打开登录页」，在它自己的浏览器页面里登录'),
+    };
+    s.accounts[acc.id!] = acc;
+    const alias = tidyText(String(opts.alias || '')).slice(0, 40);
+    if (alias) s.meta[acc.id!] = { ...(s.meta[acc.id!] || {}), alias };
+    s.audit.push({ at: now, kind: 'account.add', platform: def.id, accountId: acc.id, detail: i18nT('添加账号（独立浏览器档案 {p0}）', { p0: ids.browserProfile }) });
     this.saveState(s);
+    return acc;
+  }
+
+  /**
+   * 删除账号（A19）：登录记录、资料、备注、风控与频率记录删掉；作品 / 评论 / 发布等历史保留。
+   * 返回它的浏览器档案名（后加的账号才有）：渲染层接着清掉这个档案 = 这个账号在本机退出登录。
+   * 默认账号用的是默认分区（和其它平台共用），这里不清，说明里写清楚。
+   */
+  removeAccount(raw: unknown): { id: string; platform: CreatorPlatformId; browserProfile?: string } {
+    const s = this.state();
+    const id = String(raw ?? '');
+    const platform = (s.accounts[id]?.platform || platformOfAccountId(id)) as CreatorPlatformId | null;
+    if (!platform || (!isCreatorPlatformId(id) && !s.accounts[id])) throw new CreatorHubError('NO_ACCOUNT', i18nT('找不到这个账号（可能已经删除）'));
+    const profile = browserProfileOf(s.accounts[id]);
+    delete s.accounts[id];
+    delete s.profiles[id];
+    if (!isDefaultAccountId(id)) {
+      delete s.meta[id];
+      delete s.risk[id];
+      for (const k of Object.keys(s.guards)) if (k.endsWith(`:${id}`)) delete s.guards[k];
+      if (profile) delete s.monitorLogs[profile];
+    }
+    s.audit.push({ at: this.now(), kind: isDefaultAccountId(id) ? 'account.retire' : 'account.remove', platform, ...extraAccount(id), detail: i18nT('删除账号记录（历史数据保留）') });
+    this.saveState(s);
+    return { id, platform, ...(profile ? { browserProfile: profile } : {}) };
   }
 
   // ── 小红书 / 海外小红书：主站登录单独检测 ──────────────
 
-  checkMainLogin(platform: unknown, page: PageCapture): CreatorAccount {
+  checkMainLogin(platform: unknown, page: PageCapture, accountId?: unknown): CreatorAccount {
     const def = this.def(platform);
     if (!def.urls.main) throw new CreatorHubError('UNSUPPORTED', i18nT('{p0} 没有单独的主站登录', { p0: platformLabel(def.id) }));
+    const key = this.accountKeyFor(def.id, accountId);
     const risk = detectRisk(page);
-    if (risk) this.trip(def.id, risk);
+    if (risk) this.trip(key, risk);
     const foreign = !urlBelongsToPlatform(def, page.url);
     const verdict = risk || foreign ? { status: 'unknown' as AccountStatus, reason: 'risk' } : detectLogin(page);
     const s = this.state();
-    const prev = s.accounts[def.id] || { platform: def.id, status: 'unknown' as AccountStatus };
-    s.accounts[def.id] = {
+    const prev = s.accounts[key] || { platform: def.id, status: 'unknown' as AccountStatus };
+    s.accounts[key] = {
       ...prev,
+      id: key,
       mainStatus: verdict.status,
       mainCheckedAt: this.now(),
       mainNote: verdict.status === 'logged_in'
@@ -1305,65 +1473,75 @@ export class CreatorHubService implements HubCore {
           ? i18nT('主站未登录：评论通知页要登录主站才看得到')
           : i18nT('无法从主站页面判断是否已登录'),
     };
-    s.audit.push({ at: this.now(), kind: 'login.main', platform: def.id, detail: verdict.status });
+    s.audit.push({ at: this.now(), kind: 'login.main', platform: def.id, ...extraAccount(key), detail: verdict.status });
     this.saveState(s);
-    if (!risk && !foreign) this.readOk(def.id);
-    return s.accounts[def.id];
+    if (!risk && !foreign) this.readOk(key);
+    return s.accounts[key];
   }
 
   // ── 账号资料与粉丝数（A09 / J03 / J04） ────────────────
 
-  beginProfileRead(platform: unknown, trigger?: unknown): { url: string; browser: CreatorPlatformDef['browser'] } {
+  beginProfileRead(platform: unknown, trigger?: unknown, accountId?: unknown): { url: string; browser: CreatorPlatformDef['browser']; accountId: string } {
     const def = this.def(platform);
+    const acc = this.accountKeyFor(def.id, accountId);
     const s = this.state();
-    if (s.accounts[def.id]?.status !== 'logged_in') {
-      throw new CreatorHubError('NOT_LOGGED_IN', i18nT('{p0} 还没有确认登录：请先在「平台账号」登录你自己的账号并检测登录态', { p0: platformLabel(def.id) }));
+    if (s.accounts[acc]?.status !== 'logged_in') {
+      throw new CreatorHubError('NOT_LOGGED_IN', i18nT('{p0} 还没有确认登录：请先在「平台账号」登录你自己的账号并检测登录态', { p0: this.accountLabel(acc) }));
     }
-    const url = def.worksOnProfile ? s.accounts[def.id]?.profileUrl || '' : def.urls.profile || def.urls.login;
-    if (!url) throw new CreatorHubError('NO_PROFILE', i18nT('{p0} 的资料在你本人主页上：请先在「平台账号」填写你自己的主页链接', { p0: platformLabel(def.id) }));
-    this.gate(def.id, trigger === 'auto' ? 'auto' : 'manual');
+    const url = def.worksOnProfile ? s.accounts[acc]?.profileUrl || '' : def.urls.profile || def.urls.login;
+    if (!url) throw new CreatorHubError('NO_PROFILE', i18nT('{p0} 的资料在你本人主页上：请先在「平台账号」填写你自己的主页链接', { p0: this.accountLabel(acc) }));
+    this.gate(acc, trigger === 'auto' ? 'auto' : 'manual');
     const gap = SCENARIOS[scenarioOf(s.settings.scenario)].readGapSec;
-    const key = `profile:${def.id}`;
+    const key = `profile:${acc}`;
     const wait = Math.ceil(((s.guards[key] || 0) + gap * 1000 - this.now()) / 1000);
     if (wait > 0) throw new CreatorHubError('TOO_SOON', i18nT('为避免频繁访问平台，同一页面 {p0} 秒内只读一次，请 {p1} 秒后再试', { p0: gap, p1: wait }));
     s.guards[key] = this.now();
     this.saveState(s);
-    return { url, browser: def.browser };
+    return { url, browser: def.browser, accountId: acc };
   }
 
-  async ingestProfile(platform: unknown, page: PageCapture): Promise<AccountProfile> {
+  async ingestProfile(platform: unknown, page: PageCapture, accountId?: unknown): Promise<AccountProfile> {
     const def = this.def(platform);
-    this.assertNoRisk(def, page);
-    const profileUrl = this.state().accounts[def.id]?.profileUrl || '';
+    const acc = this.accountKeyFor(def.id, accountId);
+    this.assertNoRisk(def, page, acc);
+    const profileUrl = this.state().accounts[acc]?.profileUrl || '';
+    assertNotLoginPage(def, page);
     const own = def.worksOnProfile ? urlHasPrefix(page.url, profileUrl) : urlHasPrefix(page.url, def.consolePrefix) || urlHasPrefix(page.url, def.urls.profile || '');
     if (!own) throw new CreatorHubError('NOT_OWN_PAGE', i18nT('这不是你本账号的页面（{p0}），没有读取', { p0: String(page.url || '').slice(0, 80) }));
-    if (compactText(page.text).length < 20) throw new CreatorHubError('EMPTY_PAGE', i18nT('页面还没加载出内容，请等页面显示出来后再读'));
-    const json = await this.llmJson('profile', profilePrompt(platformLabel(def.id), page));
+    if (compactText(page.text).length < 20 && !hasApiData(page)) throw new CreatorHubError('EMPTY_PAGE', i18nT('页面还没加载出内容，请等页面显示出来后再读'));
     const now = this.now();
-    const profile = verifyProfile(def.id, json, page, now);
+    const profile: AccountProfile = { ...(await extractProfile(this, def, page, now)), ...extraAccount(acc) };
     const s = this.state();
-    s.profiles[def.id] = profile;
+    s.profiles[acc] = profile;
     const date = localDate(now);
-    s.followerSnapshots = [...s.followerSnapshots.filter((x) => !(x.platform === def.id && x.date === date)), { platform: def.id, date, followers: profile.metrics.followers ?? null }]
+    s.followerSnapshots = [...s.followerSnapshots.filter((x) => !(accountKey(x) === acc && x.date === date)), { platform: def.id, ...extraAccount(acc), date, followers: profile.metrics.followers ?? null }]
       .sort((a, b) => a.date.localeCompare(b.date))
-      .slice(-MAX_SNAPSHOT_DAYS * 11);
-    s.audit.push({ at: now, kind: 'profile.read', platform: def.id, detail: PROFILE_METRIC_KEYS.map((k) => `${k}=${profile.raw[k] ?? '-'}`).join(' ') });
+      .slice(-MAX_SNAPSHOT_DAYS * this.snapshotSlots());
+    s.audit.push({ at: now, kind: 'profile.read', platform: def.id, ...extraAccount(acc), detail: PROFILE_METRIC_KEYS.map((k) => `${k}=${profile.raw[k] ?? '-'}`).join(' ') });
     this.saveState(s);
-    this.readOk(def.id);
+    this.readOk(acc);
     return profile;
   }
 
-  /** 登录态巡检：该查的平台（之前确认过登录、超过巡检间隔没查过的），一次一个由渲染层跑 */
-  patrolDue(): CreatorPlatformId[] {
+  /** 每日快照保留条数：每个账号 180 天（至少按 11 个平台算） */
+  private snapshotSlots(): number {
+    return Math.max(11, Object.keys(this.state().accounts).length);
+  }
+
+  /**
+   * 登录态巡检：该查的账号（之前确认过登录、超过巡检间隔没查过的），一次一个由渲染层跑。
+   * 返回账号 id（默认账号的 id 就是平台 id）。
+   */
+  patrolDue(): string[] {
     const st = this.settings();
     const hours = Number(st.patrolHours) || 0;
     if (!hours) return [];
     const now = this.now();
     const s = this.state();
-    return this.platforms()
-      .filter((p) => s.accounts[p.id]?.status === 'logged_in' && now - (s.accounts[p.id]?.checkedAt || 0) >= hours * 3_600_000)
-      .sort((a, b) => (s.accounts[a.id]?.checkedAt || 0) - (s.accounts[b.id]?.checkedAt || 0))
-      .map((p) => p.id);
+    return accountList(s.accounts, this.platforms().map((p) => p.id))
+      .filter((a) => a.status === 'logged_in' && now - (a.checkedAt || 0) >= hours * 3_600_000)
+      .sort((a, b) => (a.checkedAt || 0) - (b.checkedAt || 0))
+      .map((a) => a.id!);
   }
 
   // ── 配置导出 / 导入（Z05）：不含登录状态、不含密钥 ─────
@@ -1402,13 +1580,14 @@ export class CreatorHubService implements HubCore {
         if (!exist) groups += 1;
       } catch { /* 坏的跳过 */ }
     }
+    // 按账号 id：默认账号（= 平台 id）一定能对上；后加的账号只有这台电脑上也有同一个账号时才对得上，对不上就跳过
     for (const [pid, m] of Object.entries(cfg.accountMeta && typeof cfg.accountMeta === 'object' ? cfg.accountMeta : {})) {
-      if (!isCreatorPlatformId(pid)) continue;
+      if (!isCreatorPlatformId(pid) && !this.state().accounts[pid]) continue;
       const meta = (m || {}) as AccountMeta;
       try { this.setAccountMeta(pid, { alias: meta.alias, tags: meta.tags, pinned: meta.pinned, groupId: meta.groupId ? idMap.get(meta.groupId) || '' : '' }); } catch { /* 跳过 */ }
     }
     for (const [pid, url] of Object.entries(cfg.profileUrls && typeof cfg.profileUrls === 'object' ? cfg.profileUrls : {})) {
-      try { this.setProfile(pid, url); } catch { /* 跳过 */ }
+      try { this.setProfile(platformOfAccountId(pid) || pid, url, pid); } catch { /* 跳过 */ }
     }
     let monitors = 0;
     let skipped = 0;
@@ -1437,6 +1616,17 @@ function nextInterval(min: number): MonitorInterval {
 function normalizeTags(raw: unknown): string[] {
   const list = Array.isArray(raw) ? raw : String(raw || '').split(/[,，、\s]+/);
   return [...new Set(list.map((x) => tidyText(String(x || '')).slice(0, 16)).filter(Boolean))].slice(0, MAX_TAGS);
+}
+
+/** 后加的账号才写 accountId（默认账号的数据与旧版本一模一样，不多一个字段） */
+function extraAccount(key: string | undefined): { accountId?: string } {
+  return key && !isDefaultAccountId(key) && platformOfAccountId(key) ? { accountId: key } : {};
+}
+
+function randomShort(): string {
+  let out = '';
+  while (out.length < 6) out += Math.random().toString(36).slice(2);
+  return out.replace(/[^a-z0-9]/g, '').slice(0, 6).padEnd(6, '0');
 }
 
 function fmtClock(ts: number): string {

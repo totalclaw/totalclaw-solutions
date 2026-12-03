@@ -79,7 +79,7 @@ export function isOwnCommentsPage(def: CreatorPlatformDef, pageUrl: string, prof
 }
 
 // i18n-ignore：给模型的提示词
-export function commentsReadPrompt(platformName: string, page: PageCapture, work?: { title: string }): string {
+export function commentsReadPrompt(platformName: string, page: PageCapture, work?: { title: string }, opts?: { hint?: string }): string {
   return [
     work
       ? `你在帮一位创作者整理「他自己的作品」《${work.title}》在${platformName}作品页评论区里能看到的评论。`
@@ -88,6 +88,7 @@ export function commentsReadPrompt(platformName: string, page: PageCapture, work
     'level：主评（直接评论作品）写 top；楼中楼（回复别人评论的，通常前面有「回复 @某某」或在某条评论下面缩进展示）写 reply；看不出写空。',
     'replyTo：楼中楼回复的对象昵称原文，看不出就空。region：评论旁边显示的地区（如「IP属地：广东」里的「广东」），没有就空。',
     `输出 JSON：{"items":[{"author":"评论人昵称原文","text":"评论原文","time":"时间原文","level":"top|reply|","replyTo":"","region":""${work ? '' : ',"workTitle":"评论所在作品的标题原文，看不出就空"'}}]}`,
+    ...(opts?.hint ? [`这个平台页面的布局说明（据此对应字段，仍然只照抄页面原文）：${opts.hint}`] : []),
     `最多 ${MAX_PER_PAGE} 条，按页面顺序。只输出 JSON，不要解释。`,
     '',
     pageBlock(page),
@@ -211,13 +212,14 @@ export function commentId(platform: CreatorPlatformId, author: string, text: str
 export function mergeComments(
   items: RichComment[],
   incoming: VerifiedComment[],
-  meta: { platform: CreatorPlatformId; now: number; via: 'list' | 'work'; workId?: string; workUrl?: string },
+  meta: { platform: CreatorPlatformId; accountId?: string; now: number; via: 'list' | 'work'; workId?: string; workUrl?: string },
   tombstones: Set<string>,
 ): IngestResult {
   const byId = new Map(items.map((x) => [x.id, x]));
   const res: IngestResult = { added: 0, updated: 0, dropped: 0, tombstoned: 0, addedIds: [] };
   for (const it of incoming) {
-    const id = commentId(meta.platform, it.author, it.text);
+    // 默认账号按平台算（与旧版本同一个 id）；同平台后加的账号按账号算，两个账号下同样的评论各记各的
+    const id = commentId((meta.accountId || meta.platform) as CreatorPlatformId, it.author, it.text);
     if (tombstones.has(id)) { res.tombstoned += 1; continue; }
     const prev = byId.get(id);
     const extra = {
@@ -238,7 +240,7 @@ export function mergeComments(
       continue;
     }
     const c: RichComment = {
-      id, platform: meta.platform, author: it.author, text: it.text,
+      id, platform: meta.platform, ...(meta.accountId ? { accountId: meta.accountId } : {}), author: it.author, text: it.text,
       ...(it.time ? { time: it.time } : {}), ...(it.workTitle ? { workTitle: it.workTitle } : {}),
       fetchedAt: meta.now, status: 'new', via: meta.via, ...extra,
     };

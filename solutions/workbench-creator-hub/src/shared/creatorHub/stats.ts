@@ -66,14 +66,17 @@ export function dailySeries(b: ActivityLike, days: number, now: number, platform
   return keys.map((k) => map.get(k)!);
 }
 
-/** 某平台粉丝趋势（近 n 天，没读过的日子是 null） */
-export function followerSeries(snaps: FollowerSnapshot[], platform: CreatorPlatformId, days: number, now: number): Array<{ date: string; followers: number | null }> {
-  const by = new Map(snaps.filter((s) => s.platform === platform).map((s) => [s.date, s.followers]));
+/**
+ * 某个账号的粉丝趋势（近 n 天，没读过的日子是 null）。key = 账号 id；默认账号的 id 就是平台 id，
+ * 所以传平台 id = 这个平台默认账号的趋势（同平台后加的账号各有各的，不混在一起）。
+ */
+export function followerSeries(snaps: FollowerSnapshot[], platform: CreatorPlatformId | string, days: number, now: number): Array<{ date: string; followers: number | null }> {
+  const by = new Map(snaps.filter((s) => (s.accountId || s.platform) === platform).map((s) => [s.date, s.followers]));
   return lastDays(days, now).map((date) => ({ date, followers: by.has(date) ? (by.get(date) ?? null) : null }));
 }
 
 /** 粉丝净增：区间内最早与最晚一次读数之差；不足两次读数返回 null */
-export function followerDelta(snaps: FollowerSnapshot[], platform: CreatorPlatformId, days: number, now: number): number | null {
+export function followerDelta(snaps: FollowerSnapshot[], platform: CreatorPlatformId | string, days: number, now: number): number | null {
   const pts = followerSeries(snaps, platform, days, now).filter((p) => typeof p.followers === 'number') as Array<{ date: string; followers: number }>;
   if (pts.length < 2) return null;
   return pts[pts.length - 1].followers - pts[0].followers;
@@ -91,6 +94,8 @@ function sumMetric(items: CreatorWork[], key: 'plays' | 'likes' | 'comments' | '
 
 export interface RankRow {
   platform: CreatorPlatformId;
+  /** 账号 id（默认账号 = 平台 id） */
+  accountId: string;
   followers: number | null;
   works: number;
   plays: number | null;
@@ -99,19 +104,24 @@ export interface RankRow {
   fetchedAt?: number;
 }
 
-/** 全矩阵账号对比（每个平台一行），按 key 降序，null 排最后 */
+/** 全矩阵账号对比（每个账号一行；works / profiles 按账号 id 存，默认账号 = 平台 id），按 key 降序，null 排最后 */
 export function ranking(
   b: Pick<CreatorHubBoot, 'platforms' | 'works' | 'profiles'>,
   key: 'followers' | 'plays' | 'likes' | 'works' = 'plays',
 ): RankRow[] {
-  const rows: RankRow[] = b.platforms
-    .filter((p) => b.works[p.id] || b.profiles[p.id])
-    .map((p) => {
-      const w: PlatformWorks | undefined = b.works[p.id];
+  const known = new Set(b.platforms.map((p) => p.id as string));
+  const platformOf = (k: string): string => b.works[k]?.platform || b.profiles[k]?.platform || k;
+  const keys = [...new Set([...Object.keys(b.works), ...Object.keys(b.profiles)])].filter((k) => known.has(platformOf(k)));
+  const order = (k: string) => b.platforms.findIndex((p) => p.id === platformOf(k));
+  keys.sort((x, y) => order(x) - order(y) || Number(x !== platformOf(x)) - Number(y !== platformOf(y)) || x.localeCompare(y));
+  const rows: RankRow[] = keys
+    .map((k) => {
+      const w: PlatformWorks | undefined = b.works[k];
       const items = w?.items || [];
       return {
-        platform: p.id,
-        followers: b.profiles[p.id]?.metrics.followers ?? null,
+        platform: platformOf(k) as CreatorPlatformId,
+        accountId: k,
+        followers: b.profiles[k]?.metrics.followers ?? null,
         works: items.length,
         plays: sumMetric(items, 'plays'),
         likes: sumMetric(items, 'likes'),
@@ -211,7 +221,8 @@ export function alertCounts(b: CreatorHubBoot, zeroPlayHours: number, now: numbe
   const risks = Object.values(b.risk).filter((r) => pick(r.platform) && r.level > 0);
   const issues = healthIssues(b.works, zeroPlayHours, now).filter((i) => pick(i.platform));
   return {
-    loginInvalid: b.platforms.filter((p) => pick(p.id) && b.accounts[p.id]?.status === 'logged_out').length,
+    // 按账号数（同平台多个账号各算各的）
+    loginInvalid: Object.values(b.accounts).filter((a) => pick(a.platform) && a.status === 'logged_out').length,
     riskCooling: risks.filter((r) => !r.needsManual && (r.cooldownUntil || 0) > now).length,
     riskManual: risks.filter((r) => r.needsManual).length,
     pendingComments: b.comments.filter((c) => pick(c.platform) && (c.status === 'new' || c.status === 'drafted')).length,

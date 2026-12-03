@@ -283,7 +283,7 @@ export function buildQueue(comments: RichComment[], replies: DmReply[]): QueueIt
   for (const c of comments) {
     if (!c.ruleId) continue;
     out.push({
-      kind: 'comment', id: c.id, platform: c.platform, ruleId: c.ruleId, ruleName: c.ruleName || '',
+      kind: 'comment', id: c.id, platform: c.platform, ...(c.accountId ? { accountId: c.accountId } : {}), ruleId: c.ruleId, ruleName: c.ruleName || '',
       author: c.author, source: c.text, ...(c.workTitle ? { workTitle: c.workTitle } : {}),
       text: c.final ?? c.draft ?? '',
       ...(c.draftOrigin ? { origin: c.draftOrigin } : {}), issues: c.draftIssues || [], ...(c.draftNote ? { note: c.draftNote } : {}),
@@ -293,7 +293,7 @@ export function buildQueue(comments: RichComment[], replies: DmReply[]): QueueIt
   for (const r of replies) {
     if (!r.ruleId) continue;
     out.push({
-      kind: 'dm', id: r.id, platform: r.platform, ruleId: r.ruleId, ruleName: r.ruleName || '', author: r.name, source: r.source,
+      kind: 'dm', id: r.id, platform: r.platform, ...(r.accountId ? { accountId: r.accountId } : {}), ruleId: r.ruleId, ruleName: r.ruleName || '', author: r.name, source: r.source,
       text: r.final ?? r.draft, origin: r.origin, issues: r.issues, ...(r.note ? { note: r.note } : {}), state: dmQueueState(r),
       at: r.createdAt, ...(r.sentAt ? { sentAt: r.sentAt } : {}),
     });

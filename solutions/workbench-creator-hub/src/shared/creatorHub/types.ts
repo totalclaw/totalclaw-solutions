@@ -13,12 +13,25 @@ export interface PageCapture {
   links: Array<[string, string]>;
   /** 页面里 <video> 的地址与 og:video（下载本账号作品时用） */
   media?: string[];
+  /** 读页面的过程事实（等了多久、滚了几次、补读 shadow DOM / 同源框架多少字…），诊断用 */
+  meta?: import('./readDiag').CaptureMeta;
+  /** 页面自己的数据接口（同源 JSON，你本人的登录会话）读回的原文；只认 readers 认识的键 */
+  api?: Array<import('./readDiag').ApiCapture>;
 }
 
 export type AccountStatus = 'unknown' | 'logged_in' | 'logged_out';
 
 export interface CreatorAccount {
+  /**
+   * 账号 id（稳定）：每个平台的默认账号 = 平台 id（旧版本迁移来的那个，用默认浏览器分区）；
+   * 后加的账号 = <平台>-<6 位>，用自己的独立浏览器档案（见 shared/creatorHub/accounts.ts）。读存储时一律补齐。
+   */
+  id?: string;
   platform: CreatorPlatformId;
+  /** 独立浏览器档案名（只有后加的账号有；默认账号用 TotalClaw 账号的默认分区） */
+  browserProfile?: string;
+  /** 添加时间（默认账号没有） */
+  createdAt?: number;
   status: AccountStatus;
   /** page = 按页面判定；user = 用户在页面上看过后自己确认 */
   confirmedBy?: 'page' | 'user';
@@ -35,7 +48,10 @@ export interface CreatorAccount {
 
 /** 账号的本地备注（只在本机，不同步到平台） */
 export interface AccountMeta {
+  /** 备注名（如「主号」「采集小号」） */
   alias?: string;
+  /** 更长的说明（只在本机） */
+  remark?: string;
   tags?: string[];
   pinned?: boolean;
   /** 人设组 */
@@ -57,6 +73,8 @@ export const PROFILE_METRIC_KEYS: readonly ProfileMetricKey[] = ['followers', 'f
 /** 账号资料：读你本人主页 / 创作者后台首页上可见的内容，数字回原文核对 */
 export interface AccountProfile {
   platform: CreatorPlatformId;
+  /** 后加的账号（默认账号不带） */
+  accountId?: string;
   nickname?: string;
   metrics: Partial<Record<ProfileMetricKey, number | null>>;
   raw: Partial<Record<ProfileMetricKey, string>>;
@@ -68,6 +86,8 @@ export interface AccountProfile {
 /** 每平台每天一条粉丝快照（同一天多次读取取最后一次） */
 export interface FollowerSnapshot {
   platform: CreatorPlatformId;
+  /** 后加的账号（默认账号不带）；每个账号每天一条 */
+  accountId?: string;
   date: string;
   followers: number | null;
 }
@@ -85,6 +105,8 @@ export const METRIC_KEYS: readonly MetricKey[] = ['plays', 'likes', 'comments', 
 export interface CreatorWork {
   id: string;
   platform: CreatorPlatformId;
+  /** 后加的账号（默认账号不带） */
+  accountId?: string;
   title: string;
   publishedAt?: string;
   /** 作品页地址（只取页面链接清单里真实存在的） */
@@ -101,6 +123,8 @@ export interface CreatorWork {
 
 export interface WorksSnapshot {
   platform: CreatorPlatformId;
+  /** 后加的账号（默认账号不带）；每个账号每天一条 */
+  accountId?: string;
   /** 本地日期 YYYY-MM-DD，每平台每天一条（同一天多次读取取最后一次） */
   date: string;
   count: number;
@@ -112,6 +136,8 @@ export interface WorksSnapshot {
 
 export interface PlatformWorks {
   platform: CreatorPlatformId;
+  /** 后加的账号（默认账号不带）。boot.works 按账号 id 存（默认账号的键就是平台 id） */
+  accountId?: string;
   fetchedAt: number;
   sourceUrl: string;
   items: CreatorWork[];
@@ -129,6 +155,8 @@ export type CommentStatus = 'new' | 'drafted' | 'approved' | 'sent' | 'skipped';
 export interface CreatorComment {
   id: string;
   platform: CreatorPlatformId;
+  /** 后加的账号（默认账号不带） */
+  accountId?: string;
   author: string;
   text: string;
   time?: string;
@@ -167,6 +195,11 @@ export interface MonitorRun {
 export interface MonitorTarget {
   id: string;
   platform: CreatorPlatformId;
+  /**
+   * 用哪个账号的浏览器去看（后加的账号才写；不写 = 默认浏览器分区）。
+   * 同一个账号（浏览器身份）的监控共用一个读页面标签、一份每小时上限，不同账号各自一份。
+   */
+  accountId?: string;
   kind: MonitorKind;
   /** 关键词，或公开主页地址 */
   query: string;
@@ -186,13 +219,14 @@ export interface PublishRecord {
   title: string;
   caption: string;
   mediaPath: string;
-  platforms: Array<{ id: CreatorPlatformId; route: PublishRoute; state: PublishPlatformState; note?: string }>;
+  platforms: Array<{ id: CreatorPlatformId; accountId?: string; route: PublishRoute; state: PublishPlatformState; note?: string }>;
 }
 
 export interface DownloadRecord {
   id: string;
   at: number;
   platform: CreatorPlatformId;
+  accountId?: string;
   workId: string;
   title: string;
   path?: string;
@@ -205,6 +239,8 @@ export interface AuditEntry {
   at: number;
   kind: string;
   platform?: CreatorPlatformId;
+  /** 后加的账号（默认账号不带） */
+  accountId?: string;
   detail: string;
 }
 
@@ -224,6 +260,8 @@ export interface RiskEvent {
 /** 每个平台的风控状态 */
 export interface PlatformRisk {
   platform: CreatorPlatformId;
+  /** 后加的账号（默认账号不带）。boot.risk 按账号 id 存：同一平台两个账号的冷却、阶梯、待解除互不影响 */
+  accountId?: string;
   /** 0 = 正常；1–4 = 冷却阶梯第几级（24 小时内第几次触发） */
   level: number;
   reason?: string;
@@ -330,6 +368,8 @@ export interface HubTask {
   id: string;
   type: TaskType;
   platform?: CreatorPlatformId;
+  /** 后加的账号（默认账号不带） */
+  accountId?: string;
   title: string;
   state: TaskState;
   trigger: TaskTrigger;
@@ -346,6 +386,8 @@ export interface HubTask {
   estimateSec?: number;
   note?: string;
   error?: string;
+  /** 读页面诊断：这次读取走到哪一步、为什么停（人话，见 readDiag.ts） */
+  diag?: string;
   createdAt: number;
   startedAt?: number;
   finishedAt?: number;
@@ -355,9 +397,14 @@ export interface HubTask {
 
 export interface CreatorHubBoot {
   platforms: CreatorPlatformDef[];
+  /** 全部账号，按账号 id（默认账号的 id 就是平台 id，所以 accounts[平台] 仍是这个平台的默认账号） */
   accounts: Record<string, CreatorAccount>;
+  /** 同一份账号，按平台顺序排好（每个平台默认账号在前；只含有记录的） */
+  accountList?: CreatorAccount[];
+  /** 按账号 id */
   accountMeta: Record<string, AccountMeta>;
   groups: PersonaGroup[];
+  /** 按账号 id */
   profiles: Record<string, AccountProfile>;
   followerSnapshots: FollowerSnapshot[];
   risk: Record<string, PlatformRisk>;

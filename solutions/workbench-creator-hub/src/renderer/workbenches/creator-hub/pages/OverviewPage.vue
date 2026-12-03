@@ -63,6 +63,7 @@
           <header>
             <span class="ch-dot" :class="p.dot"></span>
             <strong>{{ platformName(p.id) }}</strong>
+            <small v-if="p.accounts > 1" class="ch-muted">{{ $t('{n} 个账号', { n: p.accounts }) }}</small>
             <span class="ch-chip" :class="p.status">{{ p.statusText }}</span>
           </header>
           <dl>
@@ -101,7 +102,7 @@ import type { CreatorPlatformId } from '../../../../shared/creatorHub/platforms'
 import { alertCounts, dailySeries, followerDelta, localDay } from '../../../../shared/creatorHub/stats';
 import { useHub, type PageId } from '../console/hubContext';
 import MiniChart from '../console/MiniChart.vue';
-import { fmtNum, fmtTime, platformName } from '../shared';
+import { fmtNum, fmtTime, platformAccounts, platformName } from '../shared';
 import { openForUser } from '../pageIo';
 
 const hub = useHub();
@@ -112,13 +113,17 @@ const hideEmpty = ref(true);
 
 const scopePlatforms = computed(() => b.value.platforms.filter((p) => scope.value === 'all' || p.id === scope.value));
 const counts = computed(() => alertCounts(b.value, b.value.settings.zeroPlayHours || 24, Date.now(), scope.value));
-const logged = computed(() => scopePlatforms.value.filter((p) => b.value.accounts[p.id]?.status === 'logged_in').length);
-const riskCount = computed(() => scopePlatforms.value.filter((p) => (b.value.risk[p.id]?.level || 0) > 0).length);
+/** 某平台全部账号的 id（同平台多账号：概览按平台汇总各账号） */
+const accIds = (p: CreatorPlatformId): string[] => platformAccounts(b.value, p).map((a) => a.id || p);
+/** 视角内全部账号的 id */
+const scopeAccIds = computed(() => scopePlatforms.value.flatMap((p) => accIds(p.id)));
+const logged = computed(() => scopePlatforms.value.filter((p) => accIds(p.id).some((id) => b.value.accounts[id]?.status === 'logged_in')).length);
+const riskCount = computed(() => scopeAccIds.value.filter((id) => (b.value.risk[id]?.level || 0) > 0).length);
 const followersTotal = computed(() => {
   let any = false;
   let n = 0;
-  for (const p of scopePlatforms.value) {
-    const f = b.value.profiles[p.id]?.metrics.followers;
+  for (const id of scopeAccIds.value) {
+    const f = b.value.profiles[id]?.metrics.followers;
     if (typeof f === 'number') { any = true; n += f; }
   }
   return any ? n : null;
@@ -126,17 +131,17 @@ const followersTotal = computed(() => {
 const followers7 = computed(() => {
   let any = false;
   let n = 0;
-  for (const p of scopePlatforms.value) {
-    const d = followerDelta(b.value.followerSnapshots, p.id, 7, now);
+  for (const id of scopeAccIds.value) {
+    const d = followerDelta(b.value.followerSnapshots, id, 7, now);
     if (d !== null) { any = true; n += d; }
   }
   return any ? n : null;
 });
-const worksCount = computed(() => scopePlatforms.value.reduce((n, p) => n + (b.value.works[p.id]?.items.length || 0), 0));
+const worksCount = computed(() => scopeAccIds.value.reduce((n, id) => n + (b.value.works[id]?.items.length || 0), 0));
 const playsTotal = computed(() => {
   let any = false;
   let n = 0;
-  for (const p of scopePlatforms.value) for (const w of b.value.works[p.id]?.items || []) if (typeof w.metrics.plays === 'number') { any = true; n += w.metrics.plays; }
+  for (const id of scopeAccIds.value) for (const w of b.value.works[id]?.items || []) if (typeof w.metrics.plays === 'number') { any = true; n += w.metrics.plays; }
   return any ? n : null;
 });
 const today = computed(() => dailySeries(b.value, 1, Date.now(), scope.value)[0]);
@@ -203,24 +208,30 @@ const matrix = computed(() => {
   const t = Date.now();
   const day = localDay(t);
   return scopePlatforms.value.map((p) => {
-    const acc = b.value.accounts[p.id];
-    const risk = b.value.risk[p.id];
-    const followers = b.value.profiles[p.id]?.metrics.followers ?? null;
+    // 同一平台多个账号：登录看任一个、风控看任一个、粉丝 / 作品 / 净增按账号加总
+    const ids = accIds(p.id);
+    const accs = ids.map((id) => b.value.accounts[id]).filter(Boolean);
+    const risks = ids.map((id) => b.value.risk[id]).filter((r) => r && r.level > 0);
+    const risk = risks.find((r) => r!.needsManual) || risks.sort((x, y) => (y!.cooldownUntil || 0) - (x!.cooldownUntil || 0))[0];
+    const sum = (vals: Array<number | null | undefined>): number | null => (vals.some((v) => typeof v === 'number') ? vals.reduce<number>((n, v) => n + (typeof v === 'number' ? v : 0), 0) : null);
+    const followers = sum(ids.map((id) => b.value.profiles[id]?.metrics.followers));
     const todayN = b.value.monitors.filter((m) => m.platform === p.id).reduce((n, m) => n + m.runs.filter((r) => localDay(r.at) === day).reduce((k, r) => k + r.newCount, 0), 0)
       + b.value.comments.filter((c) => c.platform === p.id && localDay(c.fetchedAt) === day).length;
-    const status = acc?.status || 'unknown';
+    const status = accs.some((a) => a!.status === 'logged_in') ? 'logged_in' : accs.some((a) => a!.status === 'logged_out') ? 'logged_out' : 'unknown';
+    const works = ids.reduce((n, id) => n + (b.value.works[id]?.items.length || 0), 0);
     return {
       id: p.id as CreatorPlatformId,
+      accounts: ids.length,
       status,
       statusText: status === 'logged_in' ? i18nT('已登录') : status === 'logged_out' ? i18nT('未登录') : i18nT('未检测'),
-      dot: risk && risk.level > 0 ? 'risk' : status,
+      dot: risk ? 'risk' : status,
       followers,
-      delta: followerDelta(b.value.followerSnapshots, p.id, 7, t),
-      works: b.value.works[p.id]?.items.length || 0,
+      delta: sum(ids.map((id) => followerDelta(b.value.followerSnapshots, id, 7, t))),
+      works,
       monitors: b.value.monitors.filter((m) => m.platform === p.id && !m.pausedReason).length,
       today: todayN,
-      risk: risk && risk.level > 0 ? (risk.needsManual ? i18nT('风控：等你解除') : i18nT('风控冷却到 {t}', { t: fmtTime(risk.cooldownUntil) })) : '',
-      empty: status !== 'logged_in' && !b.value.works[p.id] && followers === null && !b.value.monitors.some((m) => m.platform === p.id),
+      risk: risk ? (risk.needsManual ? i18nT('风控：等你解除') : i18nT('风控冷却到 {t}', { t: fmtTime(risk.cooldownUntil) })) : '',
+      empty: status !== 'logged_in' && !works && followers === null && !b.value.monitors.some((m) => m.platform === p.id),
     };
   }).filter((p) => !hideEmpty.value || scope.value !== 'all' || !p.empty);
 });

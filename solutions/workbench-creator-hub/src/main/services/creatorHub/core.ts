@@ -24,6 +24,8 @@ export interface DownloadRequest {
   /** 目标文件（不含扩展名，下载器按内容类型补） */
   destBase: string;
   referer: string;
+  /** 用哪个账号的浏览器档案（同平台后加的账号）的登录会话去取；不给 = 默认分区 */
+  profile?: string;
 }
 
 export class CreatorHubError extends Error {
@@ -58,7 +60,8 @@ export interface HubCore {
   platforms(): CreatorPlatformDef[];
   /** 不认识的平台直接抛 BAD_PLATFORM */
   def(platform: unknown): CreatorPlatformDef;
-  audit(kind: string, detail: string, platform?: CreatorPlatformId): void;
+  /** accountId：后加的账号（默认账号不用给） */
+  audit(kind: string, detail: string, platform?: CreatorPlatformId, accountId?: string): void;
   llmText(module: string, prompt: string, timeoutMs?: number): Promise<string>;
   /** 模型返回 JSON（宽松解析）；模型通道出错 = LLM_ERROR，格式不对 = LLM_FORMAT */
   llmJson(module: string, prompt: string, timeoutMs?: number): Promise<any>;
@@ -67,13 +70,28 @@ export interface HubCore {
   /**
    * 读平台页面之前：风控冷却 / 只人工恢复 / 夜间休眠（auto 才受休眠限制）。不放行就抛 CreatorHubError（code = COOLING / RISK_MANUAL / QUIET）。
    * 返回 probe=true 表示冷却刚过、这一次读取算探测。
+   * key：账号 id（风控按账号分开；默认账号的 id 就是平台 id，所以传平台 id = 这个平台的默认账号）。
    */
-  gate(platform: CreatorPlatformId, trigger: ReadTrigger): { probe: boolean };
-  /** 页面出现验证 / 限频：进入冷却并留痕、提醒；返回给人看的原因 */
-  trip(platform: CreatorPlatformId, risk: string): string;
+  gate(key: CreatorPlatformId | string, trigger: ReadTrigger): { probe: boolean };
+  /** 页面出现验证 / 限频：这个账号进入冷却并留痕、提醒；返回给人看的原因 */
+  trip(key: CreatorPlatformId | string, risk: string): string;
   /** 读页面正常：冷却后的探测成功就恢复 */
-  readOk(platform: CreatorPlatformId): void;
-  account(platform: CreatorPlatformId): CreatorAccount | undefined;
+  readOk(key: CreatorPlatformId | string): void;
+  /** 按账号 id 取账号（传平台 id = 这个平台的默认账号） */
+  account(key: CreatorPlatformId | string): CreatorAccount | undefined;
+  /**
+   * 同平台多账号：把「平台 + 可选账号 id」解析成账号键（默认账号 = 平台 id）。
+   * 给了账号 id 但不是这个平台的 / 已删除的就抛 NOT_FOUND，绝不回落到默认账号（免得用错登录身份）。
+   */
+  accountKeyFor?(platform: unknown, accountId?: unknown): string;
+  /** 某平台的全部账号（默认账号在前） */
+  accountsOf?(platform: CreatorPlatformId): CreatorAccount[];
+  /** 给人看的账号称呼：平台名，同平台有多个账号时再带上备注 / 昵称 */
+  accountLabel?(key: string): string;
+  /** 添加同平台的另一个账号（独立浏览器档案）；profiles = 宿主支持独立档案 */
+  addAccount?(platform: unknown, opts?: { profiles?: unknown; alias?: unknown }): CreatorAccount;
+  /** 删除账号记录；返回它的浏览器档案名（后加的账号才有），由渲染层清掉 */
+  removeAccount?(id: unknown): { id: string; platform: CreatorPlatformId; browserProfile?: string };
   settings(): CreatorHubSettings;
   downloadDir(): string;
   /** 按「设置 → 下载」算保存位置（不含扩展名）；同名已存在且设了跳过时返回 '' */

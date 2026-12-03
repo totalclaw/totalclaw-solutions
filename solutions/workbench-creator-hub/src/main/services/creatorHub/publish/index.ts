@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, resolve, sep } from 'node:path';
 import { t as i18nT } from '@totalclaw/i18n';
 import { isCreatorPlatformId, type CreatorPlatformId } from '../../../../shared/creatorHub/platforms';
+import { isExtraAccountId, platformOfAccountId } from '../../../../shared/creatorHub/accounts';
 import type { LibraryItem, PageCapture, PublishPlatformState } from '../../../../shared/creatorHub/types';
 import { buildLocalMediaUrl } from '../../mediaProtocol';
 import { CreatorHubError, platformLabel, type ActionRegistrar, type AreaEnv, type HubCore } from '../core';
@@ -19,7 +20,7 @@ import { detectLogin, detectRisk } from '../extract';
 import { channelsPrompt, firstCommentPrompt, parseChannelSwitcher, tidyFirstComment, verifyChannels } from './extractPub';
 import { COVER_ASPECTS, makeCover, type CoverAspect } from './media';
 import { COVER_EXTS, FIRST_COMMENT_PLATFORMS, IMAGE_EXTS, VIDEO_EXTS, effective, extOf, mediaTypeOf, pageUrl } from './rules';
-import { PubError, PublishStore, TARGET_STATES, normalizeContent, normalizeOpts, stateLabel, type PubDiag, type PubPost, type TargetState } from './store';
+import { PubError, PublishStore, TARGET_STATES, normalizeContent, normalizeOpts, stateLabel, targetKey, type PubDiag, type PubPost, type TargetState } from './store';
 
 const DIAG_DIR = 'creator-hub/publish/diag';
 
@@ -56,7 +57,7 @@ const MIRROR_STATE: Record<TargetState, PublishPlatformState> = {
 
 type CoreRecorder = {
   recordPublish?: (input: { title?: unknown; caption?: unknown; mediaPath?: unknown; platforms?: unknown }) => { id: string };
-  updatePublish?: (id: unknown, platform: unknown, state: unknown, note?: unknown) => unknown;
+  updatePublish?: (id: unknown, platform: unknown, state: unknown, note?: unknown, accountId?: unknown) => unknown;
 };
 
 /** 给人看的错：PubError 转成工作台统一的 CreatorHubError */
@@ -72,6 +73,18 @@ function wrap<T>(fn: () => T): T {
 const platformOf = (v: unknown): CreatorPlatformId => {
   if (!isCreatorPlatformId(v)) throw new CreatorHubError('BAD_PLATFORM', i18nT('不认识的平台：{p0}', { p0: String(v) }));
   return v;
+};
+
+/**
+ * 一条发布里的哪一行 → { 平台, 行 key }（默认账号那一行 = 平台 id；同平台后加的账号 = 账号 id）。
+ * 认两种写法：platform + accountId，或者 platform 直接给行 key（账号 id，渲染层按行操作时这样传）。
+ */
+const rowOf = (p: { platform?: unknown; accountId?: unknown }): { platform: CreatorPlatformId; key: string } => {
+  const raw = String(p.platform ?? '');
+  const viaKey = !isCreatorPlatformId(raw) && isExtraAccountId(raw) ? raw : '';
+  const platform = platformOf(viaKey ? platformOfAccountId(viaKey) : raw);
+  const acc = typeof p.accountId === 'string' && p.accountId && p.accountId !== platform ? p.accountId : viaKey;
+  return { platform, key: acc || platform };
 };
 
 /** 打包版用安装包里的 ffmpeg；开发态返回 null，走系统 ffmpeg */
@@ -96,24 +109,27 @@ export function register(core: HubCore, h: ActionRegistrar, env: AreaEnv): void 
     write: (rel, value) => core.io.write(rel, value),
     now: () => core.now(),
     exists: (p) => { try { return statSync(p).isFile(); } catch { return false; } },
+    accountOk: (platform, accountId) => core.account(accountId)?.platform === platform && accountId !== platform,
   });
   const recorder = core as unknown as CoreRecorder;
+  const who = (key: string): string => (core.accountLabel ? core.accountLabel(key) : platformLabel(key));
 
   /** 同步一份到核心发布记录：第一次真正开始准备时建，之后逐平台更新 */
-  const mirror = (post: PubPost, platform?: CreatorPlatformId): void => {
+  /** platform：行 key（平台 id / 后加账号的 id）；不给 = 全部行 */
+  const mirror = (post: PubPost, platform?: string): void => {
     if (typeof recorder.recordPublish !== 'function' || typeof recorder.updatePublish !== 'function') return;
     if (!post.targets.some((t) => !['draft', 'scheduled', 'ready'].includes(t.state))) return;
     try {
       let id = post.mirrorId;
       if (!id) {
-        const rec = recorder.recordPublish({ title: post.content.title || post.content.body.slice(0, 60), caption: post.content.body, mediaPath: post.content.media[0] || '', platforms: post.targets.map((t) => ({ id: t.platform })) });
+        const rec = recorder.recordPublish({ title: post.content.title || post.content.body.slice(0, 60), caption: post.content.body, mediaPath: post.content.media[0] || '', platforms: post.targets.map((t) => ({ id: t.platform, ...(t.accountId ? { accountId: t.accountId } : {}) })) });
         id = rec.id;
         store.setMirror(post.id, id);
         post.mirrorId = id;
       }
       for (const t of post.targets) {
-        if (platform && t.platform !== platform) continue;
-        recorder.updatePublish(id, t.platform, MIRROR_STATE[t.state], t.note || '');
+        if (platform && targetKey(t) !== platform) continue;
+        recorder.updatePublish(id, t.platform, MIRROR_STATE[t.state], t.note || '', t.accountId);
       }
     } catch { /* 核心记录写不进去不影响发布本身 */ }
   };
@@ -166,9 +182,10 @@ export function register(core: HubCore, h: ActionRegistrar, env: AreaEnv): void 
   h('pub.dupCheck', (p) => {
     const content = normalizeContent(p.content);
     const out: Array<{ platform: CreatorPlatformId; dup: ReturnType<PublishStore['dupFor']> }> = [];
-    for (const t of Array.isArray(p.targets) ? p.targets.slice(0, 11) : []) {
+    for (const t of Array.isArray(p.targets) ? p.targets.slice(0, 60) : []) {
       if (!isCreatorPlatformId(t?.platform)) continue;
-      out.push({ platform: t.platform, dup: store.dupFor(content, t.platform, normalizeOpts(t.platform, t.opts), typeof p.id === 'string' ? p.id : undefined) });
+      const acc = typeof t.accountId === 'string' && t.accountId !== t.platform ? t.accountId : undefined;
+      out.push({ platform: t.platform, ...(acc ? { accountId: acc } : {}), dup: store.dupFor(content, t.platform, normalizeOpts(t.platform, t.opts), typeof p.id === 'string' ? p.id : undefined, acc) } as any);
     }
     return out;
   });
@@ -180,70 +197,71 @@ export function register(core: HubCore, h: ActionRegistrar, env: AreaEnv): void 
    * 返回 wait = 暂时不能准备（原因写进排期）；duplicate = 最近准备过 / 发过同样内容，要你确认。
    */
   h('pub.claim', (p) => wrap(() => {
-    const platform = platformOf(p.platform);
+    // 行 key：默认账号 = 平台 id；同平台后加的账号 = 账号 id（风控、发布页占用、防重都按账号）
+    const { platform, key } = rowOf(p);
     try {
-      core.gate(platform, 'manual');
+      core.gate(key, 'manual');
     } catch (e) {
       const reason = (e as Error)?.message || String(e);
-      store.setWait(p.id, platform, reason);
+      store.setWait(p.id, key, reason);
       return { ok: false, wait: reason };
     }
-    // 发布页被占（N15）：别的发布在这个平台的页面还没处理完 —— 定时的就等下一轮，手动的说明原因并给你把那一页调到前面
-    const busy = p.ignoreBusy === true ? null : store.busyFor(p.id, platform);
+    // 发布页被占（N15）：别的发布在这个账号的发布页还没处理完 —— 定时的就等下一轮，手动的说明原因并给你把那一页调到前面
+    const busy = p.ignoreBusy === true ? null : store.busyFor(p.id, key);
     if (busy) {
-      const reason = i18nT('{p0} 的发布页正被「{p1}」占着（{p2}）：先在那一页点完发布或关掉，再准备这一条', { p0: platformLabel(platform), p1: busy.title, p2: stateLabel(busy.state) });
-      if (p.trigger === 'schedule') store.setWait(p.id, platform, reason);
+      const reason = i18nT('{p0} 的发布页正被「{p1}」占着（{p2}）：先在那一页点完发布或关掉，再准备这一条', { p0: who(key), p1: busy.title, p2: stateLabel(busy.state) });
+      if (p.trigger === 'schedule') store.setWait(p.id, key, reason);
       return { ok: false, busy: { ...busy, reason } };
     }
-    const r = store.claim(p.id, platform, p.force === true);
+    const r = store.claim(p.id, key, p.force === true);
     if (!r.ok) {
       if (p.trigger === 'schedule') {
         // 到点自动准备遇到重复：不再准备，标未完成并写明原因，等你决定
-        const post = store.mark(p.id, platform, 'failed', { note: i18nT('24 小时内已准备过 / 发过同样的内容（「{p0}」），已拦下没有再准备；确认要再发请在记录里点「准备发布」', { p0: r.duplicate.title }) });
-        mirror(post, platform);
-        core.notify('task_failed', i18nT('{p0} 定时发布被拦下：内容重复', { p0: platformLabel(platform) }), i18nT('「{p0}」24 小时内已准备过同样内容，没有再准备', { p0: r.duplicate.title }), `${p.id}:${platform}`);
+        const post = store.mark(p.id, key, 'failed', { note: i18nT('24 小时内已准备过 / 发过同样的内容（「{p0}」），已拦下没有再准备；确认要再发请在记录里点「准备发布」', { p0: r.duplicate.title }) });
+        mirror(post, key);
+        core.notify('task_failed', i18nT('{p0} 定时发布被拦下：内容重复', { p0: who(key) }), i18nT('「{p0}」24 小时内已准备过同样内容，没有再准备', { p0: r.duplicate.title }), `${p.id}:${key}`);
       }
       return r;
     }
-    core.audit('pub.claim', `${r.post.id} · ${platform}${p.force ? ' · force' : ''}${p.trigger === 'schedule' ? ' · schedule' : ''}`, platform);
-    mirror(r.post, platform);
+    core.audit('pub.claim', `${r.post.id} · ${key}${p.force ? ' · force' : ''}${p.trigger === 'schedule' ? ' · schedule' : ''}`, platform, key !== platform ? key : undefined);
+    mirror(r.post, key);
     return r;
   }));
   /** 状态推进：准备结果（handback / failed / 回排期）、你点了发布（review）、核对结果（published / drafted / handback） */
   h('pub.mark', (p) => wrap(() => {
-    const platform = platformOf(p.platform);
+    const { platform, key } = rowOf(p);
     if (!TARGET_STATES.includes(p.state)) throw new CreatorHubError('BAD_STATE', i18nT('状态不对'));
-    const post = store.mark(p.id, platform, p.state, { note: p.note, runId: p.runId, waitReason: p.waitReason });
-    core.audit('pub.mark', `${post.id} · ${platform} → ${p.state}${p.note ? ` · ${String(p.note).slice(0, 80)}` : ''}`, platform);
-    mirror(post, platform);
+    const post = store.mark(p.id, key, p.state, { note: p.note, runId: p.runId, waitReason: p.waitReason });
+    core.audit('pub.mark', `${post.id} · ${key} → ${p.state}${p.note ? ` · ${String(p.note).slice(0, 80)}` : ''}`, platform, key !== platform ? key : undefined);
+    mirror(post, key);
     const title = post.content.title || post.content.body.slice(0, 30);
     if (p.notify === 'ready' && p.state === 'handback') {
-      core.notify('publish_ready', i18nT('{p0} 已准备好，等你点发布', { p0: platformLabel(platform) }),
-        i18nT('「{p0}」的发布页已打开并填好能自动填的部分；请到工作台「发布」逐项核对后，由你在平台上点发布', { p0: title }), `${post.id}:${platform}`);
+      core.notify('publish_ready', i18nT('{p0} 已准备好，等你点发布', { p0: who(key) }),
+        i18nT('「{p0}」的发布页已打开并填好能自动填的部分；请到工作台「发布」逐项核对后，由你在平台上点发布', { p0: title }), `${post.id}:${key}`);
     } else if (p.notify === 'failed' && p.state === 'failed') {
-      core.notify('task_failed', i18nT('{p0} 定时发布没准备好', { p0: platformLabel(platform) }), `${title}：${String(p.note || '').slice(0, 120)}`, `${post.id}:${platform}`);
+      core.notify('task_failed', i18nT('{p0} 定时发布没准备好', { p0: who(key) }), `${title}：${String(p.note || '').slice(0, 120)}`, `${post.id}:${key}`);
     }
     return post;
   }));
   /** 宿主发布任务（国内四平台）的平台结果同步回来 */
   h('pub.syncRun', (p) => {
     const n = store.syncRun(p.runId, p.platforms);
-    if (n) for (const post of store.list(false)) for (const t of post.targets) if (t.runId === p.runId) mirror(post, t.platform);
+    if (n) for (const post of store.list(false)) for (const t of post.targets) if (t.runId === p.runId) mirror(post, targetKey(t));
     return { count: n };
   });
 
   // ── 诊断快照（N14）：准备失败时留下发布页的可见文字与截图 ──
   h('pub.diagPath', (p) => {
-    const platform = platformOf(p.platform);
-    // 读页面前过风控闸门：冷却中就不读，诊断只记原因
-    core.gate(platform, 'manual');
+    const { platform, key } = rowOf(p);
+    // 读页面前过风控闸门（按账号）：冷却中就不读，诊断只记原因
+    core.gate(key, 'manual');
     const safe = String(p.id || 'x').replace(/[^\w-]+/g, '').slice(0, 40) || 'x';
     const file = env.dataPath(`${DIAG_DIR}/${safe}-${platform}-${core.now()}.png`);
     mkdirSync(dirname(file), { recursive: true });
     return { path: file };
   });
   h('pub.diag', (p) => wrap(() => {
-    const platform = platformOf(p.platform);
+    const { platform, key } = rowOf(p);
     const page = cleanPage(p.page);
     const root = resolve(env.dataPath(DIAG_DIR));
     const shotRaw = typeof p.shot === 'string' && p.shot ? resolve(p.shot) : '';
@@ -252,14 +270,14 @@ export function register(core: HubCore, h: ActionRegistrar, env: AreaEnv): void 
     const risk = page.text || page.url ? detectRisk(page) : '';
     const join = (head: string) => `${head}${reason ? ` · ${reason}` : ''}`;
     if (risk) {
-      reason = join(core.trip(platform, risk));
+      reason = join(core.trip(key, risk));
     } else {
-      if (page.text) core.readOk(platform);
+      if (page.text) core.readOk(key);
       if (page.url && detectLogin(page).status === 'logged_out') reason = join(i18nT('发布页显示未登录：请先在打开的页面里登录你的账号'));
     }
     const diag: PubDiag = { at: core.now(), url: page.url, title: page.title, text: page.text.slice(0, 4000), ...(shot ? { shot } : {}), reason };
-    const post = store.setDiag(p.id, platform, diag);
-    core.audit('pub.diag', `${post.id} · ${platform} · ${reason.slice(0, 80)}`, platform);
+    const post = store.setDiag(p.id, key, diag);
+    core.audit('pub.diag', `${post.id} · ${key} · ${reason.slice(0, 80)}`, platform, key !== platform ? key : undefined);
     return { diag, risk: !!risk, shotUrl: shot ? buildLocalMediaUrl(shot) : '' };
   }));
 

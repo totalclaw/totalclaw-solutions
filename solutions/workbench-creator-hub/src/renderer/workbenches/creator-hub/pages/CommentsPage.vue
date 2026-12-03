@@ -19,10 +19,10 @@
 
       <StepCard step-key="read" :index="0" :title="metas[0].title" :hint="metas[0].hint" :runtime="runtime.read" :is-current="currentKey === 'read'">
         <div class="ch-tiles">
-          <div v-for="p in readable" :key="p.id" class="ch-tile" :data-platform="p.id">
-            <small>{{ platformName(p.id) }}</small>
+          <div v-for="p in readable" :key="p.id" class="ch-tile" :data-platform="p.platform" :data-account="p.id">
+            <small>{{ accountName(b, p.id) }}</small>
             <strong class="sm">{{ lastSyncText(p.id) }}</strong>
-            <small>{{ intervalText(params[p.id]?.intervalHours || 0) }} · {{ (params[p.id]?.recentWorks ?? 5) === 0 ? $t('只读评论列表页') : $t('近 {n} 条作品', { n: params[p.id]?.recentWorks ?? 5 }) }}</small>
+            <small>{{ intervalText(params[p.platform]?.intervalHours || 0) }} · {{ (params[p.platform]?.recentWorks ?? 5) === 0 ? $t('只读评论列表页') : $t('近 {n} 条作品', { n: params[p.platform]?.recentWorks ?? 5 }) }}</small>
           </div>
         </div>
         <p v-if="!readable.length" class="ch-empty">{{ $t('当前视角下没有已登录的平台：先在「平台账号」里登录你自己的账号') }}</p>
@@ -34,7 +34,7 @@
         </div>
         <ul v-if="Object.keys(readResults).length" class="ch-list" data-test="ch-cm-read-results">
           <li v-for="(r, pid) in readResults" :key="pid">
-            <span class="ch-chip">{{ platformName(String(pid)) }}</span>
+            <span class="ch-chip">{{ accountName(b, String(pid)) }}</span>
             <template v-if="r.error"><span class="ch-chip failed">{{ $t('停下') }}</span><span class="grow">{{ r.error }}</span></template>
             <template v-else>
               <span class="grow">{{ $t('读了 {p0} 页，新增 {p1} 条，丢弃 {p2} 条对不上原文的', { p0: r.pages, p1: r.added, p2: r.dropped }) }}</span>
@@ -48,7 +48,7 @@
           <div class="ch-form inline">
             <label class="ch-field"><span>{{ $t('平台') }}</span>
               <select v-model="manualPlatform" class="ch-in">
-                <option v-for="p in readable" :key="p.id" :value="p.id">{{ platformName(p.id) }}</option>
+                <option v-for="p in readable" :key="p.id" :value="p.id">{{ accountName(b, p.id) }}</option>
               </select>
             </label>
             <label class="ch-field"><span>{{ $t('页面') }}</span>
@@ -93,7 +93,7 @@
           <li v-for="c in newList" :key="c.id" :data-comment="c.id">
             <div class="ch-chead">
               <input v-model="pickedIds" type="checkbox" :value="c.id" :aria-label="$t('勾选')" />
-              <span class="ch-chip">{{ platformName(c.platform) }}</span>
+              <span class="ch-chip">{{ accountName(b, c.accountId || c.platform) }}</span>
               <strong>{{ c.author }}</strong>
               <span class="ch-chip" :class="c.level === 'reply' ? 'warn' : ''">{{ levelText(c.level) }}</span>
               <small v-if="c.replyTo">{{ $t('回复 {p0}', { p0: c.replyTo }) }}</small>
@@ -124,7 +124,7 @@
           <li v-for="c in draftedList" :key="c.id" :data-comment="c.id">
             <div class="ch-chead">
               <input v-model="confirmPicked" type="checkbox" :value="c.id" :aria-label="$t('勾选')" />
-              <span class="ch-chip">{{ platformName(c.platform) }}</span>
+              <span class="ch-chip">{{ accountName(b, c.accountId || c.platform) }}</span>
               <strong>{{ c.author }}</strong>
               <span class="ch-chip" :class="c.level === 'reply' ? 'warn' : ''">{{ levelText(c.level) }}</span>
               <small v-if="c.workTitle">{{ $t('《{p0}》', { p0: c.workTitle.slice(0, 30) }) }}</small>
@@ -151,7 +151,7 @@
         <ul class="ch-comments" data-test="ch-cm-approved">
           <li v-for="c in approvedList" :key="c.id" class="is-approved" :data-comment="c.id">
             <div class="ch-chead">
-              <span class="ch-chip">{{ platformName(c.platform) }}</span>
+              <span class="ch-chip">{{ accountName(b, c.accountId || c.platform) }}</span>
               <strong>{{ c.author }}</strong>
               <small v-if="c.workTitle">{{ $t('《{p0}》', { p0: c.workTitle.slice(0, 30) }) }}</small>
               <span class="ch-chip approved">{{ $t('已确认，待你发出') }}</span>
@@ -169,7 +169,7 @@
         <template v-if="recentSent.length">
           <h4 class="ch-h4">{{ $t('最近发出的') }}</h4>
           <ul class="ch-list">
-            <li v-for="c in recentSent" :key="c.id"><span class="ch-chip sent">{{ platformName(c.platform) }}</span><strong>{{ c.author }}</strong><span class="grow ellipsis">{{ c.final }}</span><small>{{ fmtTime(c.sentAt) }}</small></li>
+            <li v-for="c in recentSent" :key="c.id"><span class="ch-chip sent">{{ accountName(b, c.accountId || c.platform) }}</span><strong>{{ c.author }}</strong><span class="grow ellipsis">{{ c.final }}</span><small>{{ fmtTime(c.sentAt) }}</small></li>
           </ul>
         </template>
       </StepCard>
@@ -219,7 +219,7 @@
           <tbody>
             <tr v-for="c in recPage" :key="c.id" :data-comment="c.id">
               <td><input v-model="recPicked" type="checkbox" :value="c.id" :aria-label="$t('勾选')" /></td>
-              <td>{{ platformName(c.platform) }}</td>
+              <td>{{ accountName(b, c.accountId || c.platform) }}</td>
               <td>{{ c.author }}</td>
               <td>{{ levelText(c.level) }}</td>
               <td>{{ c.region || '—' }}</td>
@@ -300,11 +300,12 @@ import { t as i18nT } from '../../../i18n';
 import StickyProgress from '../../service-settlement/StickyProgress.vue';
 import StepCard from '../../service-settlement/StepCard.vue';
 import type { StepMeta, StepRuntime } from '../../service-settlement/shared';
-import type { CreatorPlatformDef } from '../../../../shared/creatorHub/platforms';
+import type { CreatorPlatformDef, CreatorPlatformId } from '../../../../shared/creatorHub/platforms';
 import type { CommentStatus, PlatformWorks } from '../../../../shared/creatorHub/types';
 import { SYNC_INTERVALS, type DraftIssue, type PersonaPreset, type RichComment, type SyncParams, type SyncRun } from '../../../../shared/creatorHub/interact/types';
 import { inScope, TaskCancelled, useHub } from '../console/hubContext';
-import { commentStatusLabel, errorMessage, fmtTime, hub as call, platformName } from '../shared';
+import { accountName, commentStatusLabel, errorMessage, fmtTime, hub as call, loggedInAccounts, platformName } from '../shared';
+import { accArg } from '../accountRunner';
 import { contextFor, openForUser } from '../pageIo';
 import { intervalText, isSoft, issueText, levelText, prepareCommentSend, readCurrentPage, syncPlatform, type SyncOutcome } from '../interact/api';
 import '../interact/jobs';
@@ -322,9 +323,13 @@ const message = ref('');
 const messageBad = ref(false);
 function say(text: string, bad = false): void { message.value = text; messageBad.value = bad; }
 
-const statusOf = (id: string) => b.value.accounts[id]?.status || 'unknown';
+/** 平台登录状态：同平台多个账号时任一个登录了就算已登录 */
+const statusOf = (id: string) => (loggedInAccounts(b.value, id as CreatorPlatformId).length ? 'logged_in' : b.value.accounts[id]?.status || 'unknown');
 const allComments = computed<RichComment[]>(() => (b.value.comments as RichComment[]).filter((c) => inScope(scope.value, c.platform)));
-const readable = computed<CreatorPlatformDef[]>(() => b.value.platforms.filter((p) => inScope(scope.value, p.id) && statusOf(p.id) === 'logged_in'));
+/** 视角内已登录的账号（id = 账号 id，默认账号 = 平台 id）：同平台多个账号各读各的评论 */
+const readable = computed<Array<{ id: string; platform: CreatorPlatformId; def: CreatorPlatformDef }>>(() => loggedInAccounts(b.value, scope.value)
+  .map((a) => ({ id: a.id || a.platform, platform: a.platform, def: b.value.platforms.find((p) => p.id === a.platform)! }))
+  .filter((x) => !!x.def));
 
 // ── 读取设置（F04） ──
 const params = ref<Record<string, SyncParams>>({});
@@ -376,7 +381,8 @@ async function readAll(): Promise<void> {
   try {
     for (const p of readable.value) {
       try {
-        const r = await hub.runTask({ type: 'comments.read', title: i18nT('读取评论：{p0}', { p0: platformName(p.id) }), platform: p.id, estimateSec: 30 * (1 + (params.value[p.id]?.recentWorks ?? 5)), page: 'comments' }, (t) => syncPlatform(p.id, 'manual', t));
+        const acc = accArg(p.platform, p.id);
+        const r = await hub.runTask({ type: 'comments.read', title: i18nT('读取评论：{p0}', { p0: accountName(b.value, p.id) }), platform: p.platform, ...acc, estimateSec: 30 * (1 + (params.value[p.platform]?.recentWorks ?? 5)), page: 'comments' }, (t) => syncPlatform(p.platform, 'manual', t, acc));
         readResults.value = { ...readResults.value, [p.id]: r };
       } catch (e) {
         readResults.value = { ...readResults.value, [p.id]: { pages: 0, added: 0, dropped: 0, skipped: [], error: e instanceof TaskCancelled ? i18nT('已取消') : errorMessage(e) } };
@@ -390,27 +396,30 @@ async function readAll(): Promise<void> {
 }
 const manualPlatform = ref('');
 const manualTarget = ref('list');
+// manualPlatform：账号 id（默认账号 = 平台 id）
 const manualWorks = computed(() => {
   const w = (b.value.works as Record<string, PlatformWorks>)[manualPlatform.value];
   return w ? w.items.filter((x) => !!x.url).slice(0, 30) : [];
 });
 watch(readable, (list) => { if (!list.some((p) => p.id === manualPlatform.value)) manualPlatform.value = list[0]?.id || ''; }, { immediate: true });
 watch(manualPlatform, () => { manualTarget.value = 'list'; });
+const manualDef = () => readable.value.find((p) => p.id === manualPlatform.value)?.def;
 async function openManual(): Promise<void> {
-  const def = b.value.platforms.find((p) => p.id === manualPlatform.value);
+  const def = manualDef();
   if (!def) return;
   const url = manualTarget.value === 'list' ? def.urls.comments : manualWorks.value.find((w) => w.id === manualTarget.value)?.url;
   if (!url) return;
-  try { await openForUser(def.browser, def.id, url, contextFor(def.id)); } catch (e) { say(errorMessage(e), true); }
+  try { await openForUser(def.browser, def.id, url, contextFor(manualPlatform.value)); } catch (e) { say(errorMessage(e), true); }
 }
 async function readManual(): Promise<void> {
-  const def = b.value.platforms.find((p) => p.id === manualPlatform.value);
+  const def = manualDef();
   if (!def || busy.value) return;
   busy.value = 'current';
+  const key = manualPlatform.value;
   try {
-    const r = await hub.runTask({ type: 'comments.read', title: i18nT('读当前页评论：{p0}', { p0: platformName(def.id) }), platform: def.id, estimateSec: 30, page: 'comments' }, async (t) => {
+    const r = await hub.runTask({ type: 'comments.read', title: i18nT('读当前页评论：{p0}', { p0: accountName(b.value, key) }), platform: def.id, ...accArg(def.id, key), estimateSec: 30, page: 'comments' }, async (t) => {
       t.stage(i18nT('读取页面'));
-      return readCurrentPage(def, manualTarget.value);
+      return readCurrentPage(def, manualTarget.value, key);
     });
     if (isSoft(r)) say(r.message, true);
     else say(i18nT('新增 {p0} 条评论，丢弃 {p1} 条对不上原文的', { p0: r.added, p1: r.dropped }));

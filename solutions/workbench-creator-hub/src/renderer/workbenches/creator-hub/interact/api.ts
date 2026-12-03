@@ -13,7 +13,7 @@ import type {
   DmConversation, DmReply, DmState, DraftIssue, LayoutLine, QueueState, RichComment, SyncParams, SyncPlanItem,
 } from '../../../../shared/creatorHub/interact/types';
 import { errorMessage, hub, platformName } from '../shared';
-import { capturePage, contextFor, copyText, highlightInPage, openForUser } from '../pageIo';
+import { capturePage, contextFor, copyText, highlightInPage, openForUser, readOptions } from '../pageIo';
 import type { TaskHandle } from '../console/hubContext';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -58,9 +58,13 @@ export async function captureLayout(contextId: string): Promise<LayoutLine[]> {
   }
 }
 
+/** 私信标签：key = 账号 id（默认账号 = 平台 id），每个账号一个，开在它自己的浏览器档案里 */
 export function dmContext(platform: string): string {
   return `${contextFor(platform)}-dm`;
 }
+
+/** 发给主进程的账号参数：默认账号不带 */
+const accOf = (platform: string, accountId?: string): { accountId?: string } => (accountId && accountId !== platform ? { accountId } : {});
 
 // ── 逐作品读取（F02） ─────────────────────────────────
 
@@ -72,6 +76,8 @@ export interface SyncPlan {
   listUrl: string;
   browser: 'embedded' | 'external';
   gapSec: number;
+  /** 评论列表页的读法（platforms 的 read 提示） */
+  read?: CreatorPlatformDef['read'];
 }
 
 export interface SyncOutcome {
@@ -86,8 +92,9 @@ export interface SyncOutcome {
  * 读一个平台：评论列表页（可选）+ 近期本账号作品逐条打开作品页读评论区。两页之间按主进程给的间隔等；
  * 单页读不成（作品页跳走 / 空白）记下原因读下一页；遇到验证 / 未登录 / 冷却就整次停下。
  */
-export async function syncPlatform(platform: CreatorPlatformId, trigger: 'manual' | 'auto', t?: TaskHandle, opts: { only?: string[] } = {}): Promise<SyncOutcome> {
-  const plan = await hub<SyncPlan>('cm.plan', { platform });
+export async function syncPlatform(platform: CreatorPlatformId, trigger: 'manual' | 'auto', t?: TaskHandle, opts: { only?: string[]; accountId?: string } = {}): Promise<SyncOutcome> {
+  const acc = accOf(platform, opts.accountId);
+  const plan = await hub<SyncPlan>('cm.plan', { platform, ...acc });
   let targets = [...(plan.params.includeList ? ['list'] : []), ...plan.items.map((i) => i.workId)];
   if (opts.only?.length) targets = targets.filter((x) => opts.only!.includes(x));
   const titleOf = (id: string) => (id === 'list' ? i18nT('评论列表页') : plan.items.find((i) => i.workId === id)?.title || id);
@@ -98,18 +105,18 @@ export async function syncPlatform(platform: CreatorPlatformId, trigger: 'manual
       const target = targets[i];
       t?.stage(i18nT('第 {p0}/{p1} 页：{p2}', { p0: i + 1, p1: targets.length, p2: titleOf(target).slice(0, 24) }), i / Math.max(1, targets.length));
       if (i > 0) await sleep(plan.gapSec * 1000 + 500);
-      let permit = await hub<any>('cm.begin', { platform, target, trigger });
+      let permit = await hub<any>('cm.begin', { platform, target, trigger, ...acc });
       if (isSoft(permit) && permit.code === 'TOO_SOON') {
         await sleep(((permit.waitSec || plan.gapSec) + 1) * 1000);
         t?.throwIfCancelled();
-        permit = await hub<any>('cm.begin', { platform, target, trigger });
+        permit = await hub<any>('cm.begin', { platform, target, trigger, ...acc });
       }
       if (isSoft(permit)) { out.skipped.push({ target: titleOf(target), reason: permit.message }); continue; }
-      const ctx = contextFor(platform);
-      const page: PageCapture = await capturePage({ browser: permit.browser, contextId: ctx, url: permit.url, scrolls: permit.scrolls });
+      const ctx = contextFor(opts.accountId || platform);
+      const page: PageCapture = await capturePage({ browser: permit.browser, contextId: ctx, url: permit.url, scrolls: permit.scrolls, ...(target === 'list' ? { read: readOptions(plan, 'comments') } : {}) });
       const layout = permit.browser === 'embedded' ? await captureLayout(ctx) : [];
       t?.stage(i18nT('模型整理并核对原文：{p0}', { p0: titleOf(target).slice(0, 24) }), (i + 0.5) / Math.max(1, targets.length));
-      const r = await hub<any>('cm.ingest', { platform, target, page, layout });
+      const r = await hub<any>('cm.ingest', { platform, target, page, layout, ...(t?.id ? { taskId: t.id } : {}), ...acc });
       if (isSoft(r)) { out.skipped.push({ target: titleOf(target), reason: r.message }); continue; }
       out.pages += 1;
       out.added += r.added;
@@ -117,21 +124,22 @@ export async function syncPlatform(platform: CreatorPlatformId, trigger: 'manual
     }
   } catch (e) {
     out.stopped = errorMessage(e);
-    await hub('cm.finish', { platform, trigger, pages: out.pages, added: out.added, dropped: out.dropped, error: out.stopped }).catch(() => {});
+    await hub('cm.finish', { platform, trigger, pages: out.pages, added: out.added, dropped: out.dropped, error: out.stopped, ...acc }).catch(() => {});
     throw e;
   }
-  await hub('cm.finish', { platform, trigger, pages: out.pages, added: out.added, dropped: out.dropped, ...(out.skipped.length ? { error: out.skipped.map((s) => s.reason).join(i18nT('；')).slice(0, 200) } : {}) }).catch(() => {});
+  await hub('cm.finish', { platform, trigger, pages: out.pages, added: out.added, dropped: out.dropped, ...acc, ...(out.skipped.length ? { error: out.skipped.map((s) => s.reason).join(i18nT('；')).slice(0, 200) } : {}) }).catch(() => {});
   return out;
 }
 
 /** 只读浏览器里这个平台标签当前停在的页面（用户自己点到某条作品 / 评论页时用） */
-export async function readCurrentPage(platform: CreatorPlatformDef, target: string): Promise<{ added: number; dropped: number } | SoftFail> {
-  const permit = await hub<any>('cm.begin', { platform: platform.id, target, trigger: 'manual' });
+export async function readCurrentPage(platform: CreatorPlatformDef, target: string, accountId?: string): Promise<{ added: number; dropped: number } | SoftFail> {
+  const acc = accOf(platform.id, accountId);
+  const permit = await hub<any>('cm.begin', { platform: platform.id, target, trigger: 'manual', ...acc });
   if (isSoft(permit)) return permit;
-  const ctx = contextFor(platform.id);
+  const ctx = contextFor(accountId || platform.id);
   const page = await capturePage({ browser: platform.browser, contextId: ctx });
   const layout = platform.browser === 'embedded' ? await captureLayout(ctx) : [];
-  return hub('cm.ingest', { platform: platform.id, target, page, layout });
+  return hub('cm.ingest', { platform: platform.id, target, page, layout, ...acc });
 }
 
 // ── 发出前：复制 + 打开 + 定位（人亲手发出） ─────────
@@ -147,9 +155,11 @@ export async function prepareCommentSend(boot: CreatorHubBoot, c: RichComment): 
       await openForUser('external', def.id, url);
       return { text: copied ? i18nT('回复已复制。请在弹出的 Chrome 里找到这条评论，粘贴并由你发出，然后回来点「我已在平台发出」。') : i18nT('复制失败，请手动复制上面的回复文字。'), bad: !copied };
     }
-    await openForUser('embedded', def.id, url);
+    // 在这条评论所属账号自己的标签里打开（同平台多账号：回复要用收到评论的那个账号发）
+    const ctx = contextFor(c.accountId || def.id);
+    await openForUser('embedded', def.id, url, ctx);
     await sleep(2500);
-    const found = await highlightInPage(contextFor(def.id), c.text);
+    const found = await highlightInPage(ctx, c.text);
     return {
       text: [
         copied ? i18nT('回复已复制。') : i18nT('复制失败，请手动复制上面的回复文字。'),
@@ -171,7 +181,7 @@ export async function prepareDmSend(boot: CreatorHubBoot, st: DmState, r: DmRepl
   const url = conv?.url || st.dmUrls[r.platform];
   if (!url) return { text: i18nT('这个平台没有可打开的私信页'), bad: true };
   try {
-    const ctx = dmContext(def.id);
+    const ctx = dmContext(r.accountId || def.id);
     await openForUser(def.browser, def.id, url, ctx);
     await sleep(2500);
     const found = def.browser === 'embedded' && !conv?.url ? await highlightInPage(ctx, r.name) : !!conv?.url;
@@ -189,13 +199,14 @@ export async function prepareDmSend(boot: CreatorHubBoot, st: DmState, r: DmRepl
 
 // ── 私信读取（H01 / H02） ─────────────────────────────
 
-export async function readDmInbox(boot: CreatorHubBoot, platform: CreatorPlatformId, trigger: 'manual' | 'auto', current = false): Promise<{ conversations: number; unread: number; dropped: number } | SoftFail> {
+export async function readDmInbox(boot: CreatorHubBoot, platform: CreatorPlatformId, trigger: 'manual' | 'auto', current = false, accountId?: string): Promise<{ conversations: number; unread: number; dropped: number } | SoftFail> {
   const def = boot.platforms.find((p) => p.id === platform);
   if (!def) throw new Error(i18nT('不认识的平台'));
-  const permit = await hub<any>('dm.begin', { platform, trigger });
+  const acc = accOf(platform, accountId);
+  const permit = await hub<any>('dm.begin', { platform, trigger, ...acc });
   if (isSoft(permit)) return permit;
-  const page = await capturePage({ browser: permit.browser, contextId: dmContext(platform), ...(current ? {} : { url: permit.url }), timeoutMs: 20_000 });
-  return hub('dm.ingest', { platform, page });
+  const page = await capturePage({ browser: permit.browser, contextId: dmContext(accountId || platform), ...(current ? {} : { url: permit.url }), timeoutMs: 20_000 });
+  return hub('dm.ingest', { platform, page, ...acc });
 }
 
 export async function readDmThread(boot: CreatorHubBoot, conv: DmConversation): Promise<DmConversation | SoftFail> {
@@ -203,7 +214,8 @@ export async function readDmThread(boot: CreatorHubBoot, conv: DmConversation): 
   if (!def) throw new Error(i18nT('不认识的平台'));
   const permit = await hub<any>('dm.begin', { platform: conv.platform, convId: conv.id, trigger: 'manual' });
   if (isSoft(permit)) return permit;
-  const ctx = dmContext(conv.platform);
+  // 会话属于哪个账号就在哪个账号的私信标签里读
+  const ctx = dmContext(conv.accountId || conv.platform);
   // 有会话链接就打开它；没有就读当前停着的页（你在右侧点开这个会话后再读）
   const opened = !!conv.url && permit.url === conv.url;
   const page = await capturePage({ browser: permit.browser, contextId: ctx, ...(opened ? { url: permit.url } : {}), timeoutMs: 20_000 });

@@ -44,7 +44,7 @@ const INTERVALS: readonly MonitorInterval[] = [0, 1, 3, 6, 12, 24];
 
 /** 公共底座里本区用到的监控方法（CreatorHubService 上都有） */
 export interface MonitorCoreApi {
-  saveMonitor(input: { id?: unknown; platform?: unknown; kind?: unknown; query?: unknown; intervalHours?: unknown }): MonitorTarget;
+  saveMonitor(input: { id?: unknown; platform?: unknown; kind?: unknown; query?: unknown; intervalHours?: unknown; accountId?: unknown }): MonitorTarget;
   removeMonitor(id: unknown): void;
 }
 
@@ -164,7 +164,8 @@ export class MonitorPlus {
     if (screens > DEEP_SCREENS && requested > 0 && requested < DEEP_MIN_HOURS) {
       throw new CreatorHubError('TOO_DEEP', i18nT('每轮读 {n} 屏以上的监控，自动检查间隔至少 {h} 小时（翻得深就查得稀）', { n: DEEP_SCREENS, h: DEEP_MIN_HOURS }));
     }
-    const t = api.saveMonitor({ id: id || undefined, platform: input.platform, kind: input.kind, query: input.query, intervalHours: active ? requested : 0 });
+    // accountId：用哪个账号的浏览器去看（同平台后加的账号）；没传 = 不改原来的
+    const t = api.saveMonitor({ id: id || undefined, platform: input.platform, kind: input.kind, query: input.query, intervalHours: active ? requested : 0, ...(input.accountId !== undefined ? { accountId: input.accountId } : {}) });
     const tags = splitWords(input.tags, 8).map((x) => x.slice(0, 20));
     const extra: MonitorExtra = {
       ...(prev || defaultExtra(t.id)),
@@ -274,7 +275,8 @@ export class MonitorPlus {
     const run = this.runs.get(String(id));
     if (!run) throw new CreatorHubError('BAD_STATE', i18nT('这轮监控已经结束'));
     const m = this.monitor(id);
-    this.core.gate(m.platform, trigger === 'schedule' ? 'auto' : 'manual');
+    // 指定了账号的监控：风控按那个账号算（同平台两个账号互不影响）
+    this.core.gate(m.accountId || m.platform, trigger === 'schedule' ? 'auto' : 'manual');
     const wait = run.lastScreenAt + SCREEN_GAP_MS - this.core.now();
     return wait > 0 ? { waitMs: wait } : { ok: true };
   }
@@ -287,7 +289,7 @@ export class MonitorPlus {
     const ex = this.extra(m.id);
     const risk = detectRisk(page);
     if (risk) {
-      const why = this.core.trip(def.id, risk);
+      const why = this.core.trip(m.accountId || def.id, risk);
       run.stop = 'risk';
       run.message = why;
       return { recorded: run.recorded, fresh: run.fresh, stop: 'risk', message: why };
@@ -455,9 +457,14 @@ export class MonitorPlus {
 
   isOwn(r: Pick<MonitorRecord, 'platform' | 'monitorId' | 'url' | 'title'>): boolean {
     const m = this.monitors().find((x) => x.id === r.monitorId);
-    const profileUrl = this.core.account(r.platform)?.profileUrl;
-    if (m?.kind === 'profile' && profileUrl && (samePage(m.query, profileUrl) || urlHasPrefix(m.query, profileUrl))) return true;
-    const works = this.core.io.read<{ byPlatform?: Record<string, { items?: CreatorWork[] }> }>(F_CORE_WORKS, {}).byPlatform?.[r.platform]?.items || [];
+    // 本人作品：这个平台任一个账号（同平台多账号）的本人主页 / 本账号作品
+    const accounts = this.core.accountsOf ? this.core.accountsOf(r.platform) : [this.core.account(r.platform)].filter(Boolean);
+    for (const a of accounts) {
+      const profileUrl = a?.profileUrl;
+      if (m?.kind === 'profile' && profileUrl && (samePage(m.query, profileUrl) || urlHasPrefix(m.query, profileUrl))) return true;
+    }
+    const by = this.core.io.read<{ byPlatform?: Record<string, { platform?: string; items?: CreatorWork[] }> }>(F_CORE_WORKS, {}).byPlatform || {};
+    const works = Object.entries(by).filter(([k, v]) => k === r.platform || v?.platform === r.platform).flatMap(([, v]) => v?.items || []);
     return works.some((w) => (r.url ? !!w.url && samePage(w.url, r.url) : compactText(w.title) === compactText(r.title)));
   }
 

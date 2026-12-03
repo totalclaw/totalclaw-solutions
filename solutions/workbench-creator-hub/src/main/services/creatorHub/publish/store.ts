@@ -76,6 +76,11 @@ export interface PubDiag {
 
 export interface PubTarget {
   platform: CreatorPlatformId;
+  /**
+   * 同一平台后加的账号（默认账号不带）。一条发布里同一个平台可以勾多个账号，每个账号一行（N09 矩阵多号）；
+   * 后加的账号只能走「打开发布页 + 照清单填」（宿主的自动上传 / Meta 放视频用的是默认浏览器分区，不能代它登录）。
+   */
+  accountId?: string;
   opts: PubOpts;
   state: TargetState;
   route: PublishRoute;
@@ -159,6 +164,8 @@ export interface StoreDeps {
   read<T>(rel: string, fallback: T): T;
   write(rel: string, value: unknown): void;
   now(): number;
+  /** 这个账号 id 是不是这个平台现有的后加账号（同平台多账号；不给 = 不认任何后加账号） */
+  accountOk?(platform: CreatorPlatformId, accountId: string): boolean;
   /** 本机文件是否存在（测试注入） */
   exists?(path: string): boolean;
 }
@@ -240,9 +247,15 @@ export function contentHash(platform: CreatorPlatformId, c: PubContent, opts: Pu
   return createHash('sha1').update(key).digest('hex').slice(0, 16);
 }
 
+/** 一条发布里的一行：账号 id（后加的账号）或平台 id（默认账号） */
+export function targetKey(t: { platform: CreatorPlatformId; accountId?: string }): string {
+  return t.accountId || t.platform;
+}
+
 export interface DueItem {
   id: string;
   platform: CreatorPlatformId;
+  accountId?: string;
   at: number;
   title: string;
 }
@@ -251,6 +264,7 @@ export interface DupInfo {
   id: string;
   title: string;
   platform: CreatorPlatformId;
+  accountId?: string;
   state: TargetState;
   at: number;
 }
@@ -288,8 +302,9 @@ export class PublishStore {
     return p;
   }
 
-  private target(p: PubPost, platform: unknown): PubTarget {
-    const t = p.targets.find((x) => x.platform === platform);
+  /** key = 账号 id（后加的账号）或平台 id（默认账号） */
+  private target(p: PubPost, key: unknown): PubTarget {
+    const t = p.targets.find((x) => targetKey(x) === key);
     if (!t) throw new PubError('NOT_FOUND', i18nT('这条发布里没有该平台'));
     return t;
   }
@@ -314,14 +329,15 @@ export class PublishStore {
 
   /** 按排期模式给每个平台定时间与状态 */
   private schedule(targets: PubTarget[], sched: ScheduleInput, now: number): void {
-    const ids = targets.map((t) => t.platform);
+    // 错峰按行排：同一平台的几个账号也一个接一个
+    const ids = targets.map(targetKey) as CreatorPlatformId[];
     if (sched.mode === 'draft') { for (const t of targets) { this.setState(t, 'draft'); delete t.at; } return; }
     if (sched.mode === 'now') { for (const t of targets) { this.setState(t, 'ready'); delete t.at; } return; }
     const at = Number(sched.at);
     if (!Number.isFinite(at) || at < now - 60_000) throw new PubError('BAD_TIME', i18nT('计划时间要晚于现在'));
     if (at > now + 90 * 86_400_000) throw new PubError('BAD_TIME', i18nT('计划时间最多排到 90 天后'));
     const times = sched.mode === 'stagger' ? staggerTimes(at, ids, Number(sched.gapMin) || 0) : Object.fromEntries(ids.map((id) => [id, at]));
-    for (const t of targets) { this.setState(t, 'scheduled'); t.at = times[t.platform]; }
+    for (const t of targets) { this.setState(t, 'scheduled'); t.at = times[targetKey(t)]; }
   }
 
   /** 每个平台的核对结果（error 拦住不让排期 / 准备） */
@@ -331,8 +347,8 @@ export class PublishStore {
   }
 
   /** withTime=false：到点准备时不再核对「计划时间已过」（排期本来就是这个时刻） */
-  private assertValid(p: PubPost, only?: Set<CreatorPlatformId>, withTime = true): void {
-    const list = p.targets.filter((t) => !only || only.has(t.platform)).map((t) => ({ platform: t.platform, opts: t.opts, at: withTime ? t.at : undefined }));
+  private assertValid(p: PubPost, only?: Set<string>, withTime = true): void {
+    const list = p.targets.filter((t) => !only || only.has(targetKey(t))).map((t) => ({ platform: t.platform, opts: t.opts, at: withTime ? t.at : undefined }));
     const bad = this.check(p.content, list, p.action).filter((r) => r.issues.some((i) => i.level === 'error'));
     if (bad.length) {
       throw new PubError('INVALID', i18nT('还有 {n} 个平台的内容没过核对（{p0}），先在「预览核对」里改好', { n: bad.length, p0: bad.map((r) => platformLabel(r.platform)).join('、') }), bad);
@@ -354,10 +370,16 @@ export class PublishStore {
     const targets: PubTarget[] = [];
     for (const t of Array.isArray(raw.targets) ? raw.targets : []) {
       const platform = (t as any)?.platform;
-      if (!isCreatorPlatformId(platform) || seen.has(platform)) continue;
-      seen.add(platform);
+      if (!isCreatorPlatformId(platform)) continue;
+      // 同平台后加的账号：只认这个平台现有的；默认账号（= 平台 id）不写 accountId
+      const want = String((t as any)?.accountId || '');
+      const accountId = want && want !== platform && this.d.accountOk?.(platform, want) ? want : undefined;
+      if (want && want !== platform && !accountId) throw new PubError('NO_ACCOUNT', i18nT('勾选的 {p0} 账号已经删除，请重新选择', { p0: platformLabel(platform) }));
+      const key = accountId || platform;
+      if (seen.has(key)) continue;
+      seen.add(key);
       const opts = normalizeOpts(platform, (t as any)?.opts);
-      targets.push({ platform, opts, state: 'draft', route: routeFor(platform, content.kind, opts, action), updatedAt: now, history: [] });
+      targets.push({ platform, ...(accountId ? { accountId } : {}), opts, state: 'draft', route: routeOf(platform, accountId, content.kind, opts, action), updatedAt: now, history: [] });
     }
     if (!targets.length) throw new PubError('EMPTY', i18nT('先勾选要发布的平台'));
     const hasText = content.title || content.body || content.media.length;
@@ -398,7 +420,9 @@ export class PublishStore {
       updatedAt: now,
       content: JSON.parse(JSON.stringify(src.content)),
       action: src.action,
-      targets: src.targets.map((t) => ({ platform: t.platform, opts: JSON.parse(JSON.stringify(t.opts)), state: 'draft', route: t.route, updatedAt: now, history: [] })),
+      targets: src.targets
+        .filter((t) => !t.accountId || this.d.accountOk?.(t.platform, t.accountId))
+        .map((t) => ({ platform: t.platform, ...(t.accountId ? { accountId: t.accountId } : {}), opts: JSON.parse(JSON.stringify(t.opts)), state: 'draft' as TargetState, route: t.route, updatedAt: now, history: [] })),
       ...(src.source ? { source: { ...src.source } } : {}),
     };
     f.posts.unshift(post);
@@ -415,7 +439,7 @@ export class PublishStore {
     this.schedule(want, sched.mode === 'draft' ? { mode: 'now' } : sched, this.d.now());
     post.archived = false;
     post.updatedAt = this.d.now();
-    this.assertValid(post, new Set(want.map((t) => t.platform)));
+    this.assertValid(post, new Set(want.map(targetKey)));
     this.save(f);
     return post;
   }
@@ -437,9 +461,10 @@ export class PublishStore {
     return post;
   }
 
+  /** platforms：行的 key（平台 id = 默认账号那一行；账号 id = 后加的账号那一行） */
   private pick(post: PubPost, platforms: unknown, states: readonly TargetState[]): PubTarget[] {
     const only = Array.isArray(platforms) && platforms.length ? new Set(platforms.map(String)) : null;
-    return post.targets.filter((t) => (!only || only.has(t.platform)) && states.includes(t.state));
+    return post.targets.filter((t) => (!only || only.has(targetKey(t))) && states.includes(t.state));
   }
 
   /** 批量删除：还在准备 / 等你点发布 / 待核对的不删（结果没落定的记录要留着） */
@@ -520,21 +545,23 @@ export class PublishStore {
     const out: DueItem[] = [];
     for (const p of this.file().posts) {
       if (p.archived) continue;
-      for (const t of p.targets) if (t.state === 'scheduled' && t.at && t.at <= now) out.push({ id: p.id, platform: t.platform, at: t.at, title: p.content.title || p.content.body.slice(0, 30) });
+      for (const t of p.targets) if (t.state === 'scheduled' && t.at && t.at <= now) out.push({ id: p.id, platform: t.platform, ...(t.accountId ? { accountId: t.accountId } : {}), at: t.at, title: p.content.title || p.content.body.slice(0, 30) });
     }
     return out.sort((a, b) => a.at - b.at);
   }
 
   /** 同一平台、同一份内容最近准备过 / 发过（别的发布记录里；excludeId = 本条自己） */
-  dupFor(content: PubContent, platform: CreatorPlatformId, opts: PubOpts, excludeId?: string): DupInfo | null {
+  /** 防重按账号：同一个账号 24 小时内发过同样内容才算重复（矩阵里不同账号发同一条是正常的） */
+  dupFor(content: PubContent, platform: CreatorPlatformId, opts: PubOpts, excludeId?: string, accountId?: string): DupInfo | null {
     const hash = contentHash(platform, content, opts);
     const now = this.d.now();
+    const key = accountId || platform;
     for (const p of this.file().posts) {
       if (p.id === excludeId) continue;
       for (const x of p.targets) {
-        if (x.platform !== platform || !DUP_STATES.includes(x.state) || x.hash !== hash) continue;
+        if (targetKey(x) !== key || !DUP_STATES.includes(x.state) || x.hash !== hash) continue;
         const at = x.preparedAt || x.updatedAt;
-        if (now - at <= DUP_WINDOW_MS) return { id: p.id, title: p.content.title || p.content.body.slice(0, 30), platform: x.platform, state: x.state, at };
+        if (now - at <= DUP_WINDOW_MS) return { id: p.id, title: p.content.title || p.content.body.slice(0, 30), platform: x.platform, ...(x.accountId ? { accountId: x.accountId } : {}), state: x.state, at };
       }
     }
     return null;
@@ -544,10 +571,11 @@ export class PublishStore {
    * 发布页被占（N15）：同一平台上另一条发布正在准备 / 等你点发布 —— 它的发布页（同一个标签 / 同一个外部 Chrome 窗口）还开着，
    * 这时再准备会把你填到一半的页面换掉。'review'（你已经点了发布）不算占用。
    */
-  busyFor(id: unknown, platform: CreatorPlatformId): { id: string; title: string; state: TargetState; route: PublishRoute } | null {
+  /** key：账号 id / 平台 id —— 每个账号有自己的发布页标签，只和同一个账号的别的发布冲突 */
+  busyFor(id: unknown, key: CreatorPlatformId | string): { id: string; title: string; state: TargetState; route: PublishRoute } | null {
     for (const p of this.file().posts) {
       if (p.id === id || p.archived) continue;
-      const t = p.targets.find((x) => x.platform === platform && (x.state === 'preparing' || x.state === 'handback'));
+      const t = p.targets.find((x) => targetKey(x) === key && (x.state === 'preparing' || x.state === 'handback'));
       if (t) return { id: p.id, title: p.content.title || p.content.body.slice(0, 30), state: t.state, route: t.route };
     }
     return null;
@@ -564,12 +592,15 @@ export class PublishStore {
     if (!['scheduled', 'ready', 'handback', 'failed', 'drafted'].includes(t.state)) {
       throw new PubError('BAD_STATE', i18nT('这个平台现在不能准备（{p0}）', { p0: stateLabel(t.state) }));
     }
-    this.assertValid(post, new Set([t.platform]), false);
+    if (t.accountId && !this.d.accountOk?.(t.platform, t.accountId)) {
+      throw new PubError('NO_ACCOUNT', i18nT('这一行的 {p0} 账号已经删除，没有准备', { p0: platformLabel(t.platform) }));
+    }
+    this.assertValid(post, new Set([targetKey(t)]), false);
     if (!force) {
-      const dup = this.dupFor(post.content, t.platform, t.opts, post.id);
+      const dup = this.dupFor(post.content, t.platform, t.opts, post.id, t.accountId);
       if (dup) return { ok: false, duplicate: dup };
     }
-    t.route = routeFor(t.platform, post.content.kind, t.opts, post.action);
+    t.route = routeOf(t.platform, t.accountId, post.content.kind, t.opts, post.action);
     t.hash = contentHash(t.platform, post.content, t.opts);
     t.preparedAt = this.d.now();
     delete t.diag;
@@ -618,7 +649,8 @@ export class PublishStore {
     let n = 0;
     for (const p of f.posts) {
       for (const t of p.targets) {
-        if (t.runId !== id) continue;
+        // 宿主发布任务只用默认浏览器分区：只同步默认账号那一行
+        if (t.runId !== id || t.accountId) continue;
         const row = list.find((r) => r && r.id === t.platform);
         if (!row) continue;
         const map: Record<string, TargetState> = { published: 'published', unconfirmed: 'review', failed: 'failed' };
@@ -682,11 +714,19 @@ export class PublishStore {
         if (t.state === 'scheduled' && t.at) {
           const key = `${p.id}:${t.at}`;
           const g = groups.get(key) || { id: key, title: p.content.title || p.content.body.slice(0, 30), at: t.at, platforms: [] };
-          g.platforms.push(t.platform);
+          if (!g.platforms.includes(t.platform)) g.platforms.push(t.platform);
           groups.set(key, g);
         }
       }
     }
     return { scheduled: [...groups.values()].sort((a, b) => a.at - b.at).slice(0, 12), running, review };
   }
+}
+
+/**
+ * 这一行走哪条发布路线：默认账号照平台规则；同平台后加的账号一律「打开发布页 + 照清单填」——
+ * 宿主的自动上传（publishRun）与 Meta 放视频都在默认浏览器分区里跑，不能代后加的账号登录，绝不拿默认账号去发。
+ */
+export function routeOf(platform: CreatorPlatformId, accountId: string | undefined, kind: PubContent['kind'], opts: PubOpts, action: PubAction): PublishRoute {
+  return accountId ? 'manual' : routeFor(platform, kind, opts, action);
 }

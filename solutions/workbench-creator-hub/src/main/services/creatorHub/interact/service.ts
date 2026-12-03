@@ -12,8 +12,8 @@
  */
 import * as XLSX from 'xlsx';
 import { t as i18nT } from '@totalclaw/i18n';
-import type { CreatorPlatformId } from '../../../../shared/creatorHub/platforms';
-import type { CommentStatus, CreatorWork, PageCapture } from '../../../../shared/creatorHub/types';
+import type { CreatorPlatformDef, CreatorPlatformId } from '../../../../shared/creatorHub/platforms';
+import type { CommentStatus, CreatorAccount, CreatorWork, PageCapture } from '../../../../shared/creatorHub/types';
 import {
   COMMENT_RULE_PLATFORMS, DM_PIN_PLATFORMS, DM_PLATFORMS, DM_RULE_PLATFORMS, SYNC_INTERVALS, type DmConversation, type DmRead, type DmReply,
   type DmState, type DraftIssue, type LayoutLine, type PersonaPreset, type PreviewRow, type QueueItem, type ReplyRule,
@@ -37,6 +37,8 @@ import {
   type AiResult, type MatchItem, type Outcome,
 } from './rules';
 import { cleanPage, sanitizeLayout } from './text';
+import { promptOpts } from '../readers';
+import { stashStats } from '../readDiag';
 
 export const FILES = {
   comments: `${DATA_DIR}/comments.json`,
@@ -108,10 +110,30 @@ export class InteractService {
   private saveComments(items: RichComment[]): void {
     this.core.io.write(FILES.comments, { items: trimComments(items) });
   }
-  private works(platform: CreatorPlatformId): CreatorWork[] {
+  /** 一个账号的本账号作品（key = 账号 id；默认账号 = 平台 id） */
+  private works(key: string): CreatorWork[] {
     const w = this.core.io.read<WorksFile>(FILES.works, {});
-    const items = w.byPlatform?.[platform]?.items;
+    const items = w.byPlatform?.[key]?.items;
     return Array.isArray(items) ? items : [];
+  }
+  /** 一个平台全部账号的作品（规则匹配「近期作品」用） */
+  private worksOfPlatform(platform: CreatorPlatformId): CreatorWork[] {
+    const w = this.core.io.read<WorksFile & { byPlatform?: Record<string, { platform?: string; items?: CreatorWork[] }> }>(FILES.works, {});
+    return Object.entries(w.byPlatform || {})
+      .filter(([k, v]) => k === platform || v?.platform === platform)
+      .flatMap(([, v]) => (Array.isArray(v?.items) ? v!.items! : []));
+  }
+
+  /** 平台 + 可选账号 id → 账号键（同平台多账号；默认账号 = 平台 id）；给了不存在的账号就报错，不回落 */
+  private keyOf(platform: CreatorPlatformId, account?: unknown): string {
+    return this.core.accountKeyFor ? this.core.accountKeyFor(platform, account) : platform;
+  }
+  private label(key: string): string {
+    return this.core.accountLabel ? this.core.accountLabel(key) : platformLabel(key);
+  }
+  /** 后加的账号才写 accountId（默认账号的数据与旧版本一样） */
+  private extra(platform: CreatorPlatformId, key: string): { accountId?: string } {
+    return key && key !== platform ? { accountId: key } : {};
   }
   private sync(): SyncFile {
     const s = this.core.io.read<Partial<SyncFile>>(FILES.sync, {});
@@ -166,35 +188,36 @@ export class InteractService {
     return SCENARIOS[scenarioOf(this.core.settings().scenario)];
   }
 
-  private requireLogin(platform: CreatorPlatformId): void {
-    if (this.core.account(platform)?.status !== 'logged_in') {
-      throw new CreatorHubError('NOT_LOGGED_IN', i18nT('{p0} 还没有确认登录：请先在「平台账号」里登录你自己的账号并检测登录态', { p0: platformLabel(platform) }));
+  private requireLogin(key: string): void {
+    if (this.core.account(key)?.status !== 'logged_in') {
+      throw new CreatorHubError('NOT_LOGGED_IN', i18nT('{p0} 还没有确认登录：请先在「平台账号」里登录你自己的账号并检测登录态', { p0: this.label(key) }));
     }
   }
 
-  /** 读页面节奏：两页之间的最短间隔 + 每小时上限（评论与私信合计）。不放行抛 TOO_SOON / HOURLY_CAP */
-  private takePage(platform: CreatorPlatformId): void {
+  /** 读页面节奏：两页之间的最短间隔 + 每小时上限（评论与私信合计）。按账号算：同平台两个账号各一份。不放行抛 TOO_SOON / HOURLY_CAP */
+  private takePage(key: string): void {
     const s = this.sync();
     const now = this.now();
-    const log = (s.pageLog[platform] || []).filter((t) => now - t < 3_600_000);
+    const log = (s.pageLog[key] || []).filter((t) => now - t < 3_600_000);
     const gap = pageGapSec(this.scenario().readGapSec);
     const last = log[log.length - 1] || 0;
     const wait = Math.ceil((last + gap * 1000 - now) / 1000);
     if (wait > 0) throw Object.assign(new CreatorHubError('TOO_SOON', i18nT('为避免频繁访问平台，两次读页面至少间隔 {p0} 秒，请 {p1} 秒后再试', { p0: gap, p1: wait })), { waitSec: wait });
     if (log.length >= PAGES_PER_HOUR) {
       const mins = Math.max(1, Math.ceil((log[0] + 3_600_000 - now) / 60_000));
-      throw new CreatorHubError('HOURLY_CAP', i18nT('{p0} 这一小时已读了 {p1} 页（上限），{p2} 分钟后再继续', { p0: platformLabel(platform), p1: log.length, p2: mins }));
+      throw new CreatorHubError('HOURLY_CAP', i18nT('{p0} 这一小时已读了 {p1} 页（上限），{p2} 分钟后再继续', { p0: this.label(key), p1: log.length, p2: mins }));
     }
-    s.pageLog[platform] = [...log, now];
+    s.pageLog[key] = [...log, now];
     this.saveSync(s);
   }
 
   /** 页面出现验证就停；停在登录页就报未登录 */
-  private assertPageOk(platform: CreatorPlatformId, page: PageCapture): void {
+  private assertPageOk(key: string, page: PageCapture, def?: CreatorPlatformDef): void {
     const risk = detectRisk(page);
-    if (risk) throw new CreatorHubError('PLATFORM_CHALLENGE', this.core.trip(platform, risk));
-    if (detectLogin(page).status === 'logged_out') {
-      throw new CreatorHubError('NOT_LOGGED_IN', i18nT('页面停在登录页：请在右侧浏览器里登录你自己的 {p0} 账号后再读', { p0: platformLabel(platform) }));
+    if (risk) throw new CreatorHubError('PLATFORM_CHALLENGE', this.core.trip(key, risk));
+    // 平台专属的登录 / 已登录字样（platforms 的 read 提示）一起判
+    if (detectLogin(page, def?.read).status === 'logged_out') {
+      throw new CreatorHubError('NOT_LOGGED_IN', i18nT('页面停在登录页：请在右侧浏览器里登录你自己的 {p0} 账号后再读', { p0: this.label(key) }));
     }
     if (compactText(page.text).length < 20) throw new CreatorHubError('EMPTY_PAGE', i18nT('页面还没加载出内容，请等页面显示出来后再读'));
   }
@@ -222,10 +245,11 @@ export class InteractService {
     return s.params[def.id];
   }
 
-  plan(platform: unknown): { params: SyncParams; items: SyncPlanItem[]; worksTotal: number; withUrl: number; listUrl: string; browser: 'embedded' | 'external'; gapSec: number } {
+  plan(platform: unknown, account?: unknown): { params: SyncParams; items: SyncPlanItem[]; worksTotal: number; withUrl: number; listUrl: string; browser: 'embedded' | 'external'; gapSec: number; read?: CreatorPlatformDef['read'] } {
     const def = this.core.def(platform);
+    const key = this.keyOf(def.id, account);
     const params = normalizeSyncParams(this.sync().params[def.id] || DEFAULT_SYNC, this.scenario().minIntervalHours);
-    const works = this.works(def.id);
+    const works = this.works(key);
     return {
       params,
       items: syncPlan(works, params, this.now()),
@@ -234,93 +258,116 @@ export class InteractService {
       listUrl: def.urls.comments,
       browser: def.browser,
       gapSec: pageGapSec(this.scenario().readGapSec),
+      // 评论列表页的读法（列表字样等），渲染层照做
+      ...(def.read ? { read: def.read } : {}),
     };
   }
 
   /** 读一页评论之前领许可：登录、风控闸门、读页面节奏；返回要打开的地址 */
-  beginRead(platform: unknown, target: unknown, trigger?: unknown): { url: string; browser: 'embedded' | 'external'; scrolls: number; target: string; title?: string } {
+  beginRead(platform: unknown, target: unknown, trigger?: unknown, account?: unknown): { url: string; browser: 'embedded' | 'external'; scrolls: number; target: string; title?: string } {
     const def = this.core.def(platform);
-    this.requireLogin(def.id);
+    const key = this.keyOf(def.id, account);
+    this.requireLogin(key);
     const t = String(target || 'list');
     let url = def.urls.comments;
     let title: string | undefined;
     if (t !== 'list') {
-      const w = this.works(def.id).find((x) => x.id === t);
+      const w = this.works(key).find((x) => x.id === t);
       if (!w?.url) throw new CreatorHubError('NO_WORK', i18nT('本账号作品列表里没有这条作品或它没有作品页链接：先在「本账号作品」里重新读取'));
       url = w.url;
       title = w.title;
     }
-    this.core.gate(def.id, trigger === 'auto' ? 'auto' : 'manual');
-    this.takePage(def.id);
+    this.core.gate(key, trigger === 'auto' ? 'auto' : 'manual');
+    this.takePage(key);
     const params = normalizeSyncParams(this.sync().params[def.id] || DEFAULT_SYNC, this.scenario().minIntervalHours);
     return { url, browser: def.browser, scrolls: params.pageDepth, target: t, ...(title ? { title } : {}) };
   }
 
   /** 收一页评论（列表页或某条本账号作品的作品页）：原文核对、层级 / 地区核对、并入记录、提醒 */
-  async ingest(platform: unknown, target: unknown, rawPage: unknown, rawLayout?: unknown): Promise<{ added: number; updated: number; dropped: number; total: number; levels: { top: number; reply: number; unknown: number } }> {
+  async ingest(platform: unknown, target: unknown, rawPage: unknown, rawLayout?: unknown, account?: unknown): Promise<{ added: number; updated: number; dropped: number; total: number; levels: { top: number; reply: number; unknown: number } }> {
     const def = this.core.def(platform);
+    const key = this.keyOf(def.id, account);
     const page = cleanPage(rawPage);
     const layout = sanitizeLayout(rawLayout);
     const t = String(target || 'list');
-    this.assertPageOk(def.id, page);
+    this.assertPageOk(key, page, def);
     let work: CreatorWork | undefined;
     if (t === 'list') {
-      if (!isOwnCommentsPage(def, page.url, this.core.account(def.id)?.profileUrl)) {
+      if (!isOwnCommentsPage(def, page.url, this.core.account(key)?.profileUrl)) {
         throw new CreatorHubError('NOT_OWN_PAGE', i18nT('这不是你本账号的评论页（{p0}）：评论只从创作者后台、评论 / 通知页或你填写的本人主页读取，没有读取', { p0: page.url.slice(0, 80) }));
       }
     } else {
-      work = this.works(def.id).find((x) => x.id === t);
+      work = this.works(key).find((x) => x.id === t);
       if (!work?.url) throw new CreatorHubError('NO_WORK', i18nT('本账号作品列表里没有这条作品或它没有作品页链接：先在「本账号作品」里重新读取'));
       if (!isWorkPage(def, work.url, page.url)) {
         throw new CreatorHubError('NOT_OWN_PAGE', i18nT('浏览器当前页面不是这条作品的作品页（{p0}），没有读取', { p0: page.url.slice(0, 80) }));
       }
     }
-    const json = await this.core.llmJson('comments', commentsReadPrompt(platformLabel(def.id), page, work ? { title: work.title } : undefined));
+    // 评论列表页带上平台专属的布局说明（作品页的评论区各平台差不多，不加）
+    const json = await this.core.llmJson('comments', commentsReadPrompt(platformLabel(def.id), page, work ? { title: work.title } : undefined, work ? undefined : promptOpts(def, 'comments')));
     const verified = verifyCommentItems(json?.items, page, layout, work ? { title: work.title } : undefined);
+    stashStats(def.id, 'comments', {
+      via: 'model', found: Array.isArray(json?.items) ? Math.min(json.items.length, verified.items.length + verified.dropped) : 0,
+      kept: verified.items.length, textMissing: verified.dropped,
+    });
     // 等模型的这段时间里记录可能变过：重新读一遍再并入
     const items = this.comments();
     const tomb = new Set(this.sync().tombstones);
     const now = this.now();
-    const r = mergeComments(items, verified.items, { platform: def.id, now, via: work ? 'work' : 'list', ...(work ? { workId: work.id, workUrl: work.url } : {}) }, tomb);
+    const r = mergeComments(items, verified.items, { platform: def.id, ...this.extra(def.id, key), now, via: work ? 'work' : 'list', ...(work ? { workId: work.id, workUrl: work.url } : {}) }, tomb);
     this.saveComments(items);
     const levels = { top: 0, reply: 0, unknown: 0 };
     for (const v of verified.items) levels[v.level || 'unknown'] += 1;
-    this.core.audit('comments.read', i18nT('{p0}：新增 {p1} 条评论，补全 {p2} 条（丢弃 {p3} 条对不上原文的）', { p0: work ? work.title.slice(0, 30) : i18nT('评论列表'), p1: r.added, p2: r.updated, p3: verified.dropped }), def.id);
-    this.core.readOk(def.id);
+    this.core.audit('comments.read', i18nT('{p0}：新增 {p1} 条评论，补全 {p2} 条（丢弃 {p3} 条对不上原文的）', { p0: work ? work.title.slice(0, 30) : i18nT('评论列表'), p1: r.added, p2: r.updated, p3: verified.dropped }), def.id, this.extra(def.id, key).accountId);
+    this.core.readOk(key);
     if (r.added > 0) {
-      this.core.notify('comment_new', i18nT('{p0} 新增 {p1} 条评论', { p0: platformLabel(def.id), p1: r.added }), i18nT('在工作台「评论监控」里起草回复，确认后由你在平台上发出'), `${def.id}:${work?.id || 'list'}:${localDate(now)}:${r.addedIds[0] || ''}`);
+      this.core.notify('comment_new', i18nT('{p0} 新增 {p1} 条评论', { p0: this.label(key), p1: r.added }), i18nT('在工作台「评论监控」里起草回复，确认后由你在平台上发出'), `${key}:${work?.id || 'list'}:${localDate(now)}:${r.addedIds[0] || ''}`);
     }
-    return { added: r.added, updated: r.updated, dropped: verified.dropped, total: this.comments().filter((x) => x.platform === def.id).length, levels };
+    return { added: r.added, updated: r.updated, dropped: verified.dropped, total: this.comments().filter((x) => (x.accountId || x.platform) === key).length, levels };
   }
 
   /** 一次读取（含多页）结束：记下时间（自动检查的间隔从这里算）与结果 */
-  finishSync(platform: unknown, raw: any): SyncRun {
+  finishSync(platform: unknown, raw: any, account?: unknown): SyncRun {
     const def = this.core.def(platform);
+    const key = this.keyOf(def.id, account ?? raw?.accountId);
     const s = this.sync();
     const run: SyncRun = {
-      at: this.now(), platform: def.id, trigger: raw?.trigger === 'auto' ? 'auto' : 'manual',
+      at: this.now(), platform: def.id, ...this.extra(def.id, key), trigger: raw?.trigger === 'auto' ? 'auto' : 'manual',
       pages: Math.max(0, Math.min(100, Math.round(Number(raw?.pages) || 0))),
       added: Math.max(0, Math.round(Number(raw?.added) || 0)),
       dropped: Math.max(0, Math.round(Number(raw?.dropped) || 0)),
       ...(raw?.error ? { error: tidyText(String(raw.error)).slice(0, 200) } : {}),
     };
     s.runs.push(run);
-    if (run.pages > 0) s.lastSyncAt[def.id] = run.at;
+    if (run.pages > 0) s.lastSyncAt[key] = run.at;
     this.saveSync(s);
     return run;
   }
 
-  /** 到点该自动读取的平台（只算已登录、设了间隔的；风控与夜间休眠由 gate 再拦） */
-  dueSync(): CreatorPlatformId[] {
+  /** 已登录的账号（默认账号的键 = 平台 id），按平台顺序 */
+  private loggedAccounts(only?: (p: CreatorPlatformId) => boolean): Array<{ key: string; platform: CreatorPlatformId }> {
+    const out: Array<{ key: string; platform: CreatorPlatformId }> = [];
+    for (const p of this.core.platforms()) {
+      if (only && !only(p.id)) continue;
+      const list = this.core.accountsOf ? this.core.accountsOf(p.id) : [this.core.account(p.id)].filter(Boolean) as CreatorAccount[];
+      for (const a of list) if (a?.status === 'logged_in') out.push({ key: a.id || p.id, platform: p.id });
+    }
+    return out;
+  }
+
+  /**
+   * 到点该自动读取的账号（只算已登录、设了间隔的；风控与夜间休眠由 gate 再拦）。
+   * 返回账号 id（默认账号的 id 就是平台 id）；读取间隔按平台设，每个账号各自计时。
+   */
+  dueSync(): string[] {
     const s = this.sync();
     const now = this.now();
     const min = this.scenario().minIntervalHours;
-    return this.core.platforms()
-      .filter((p) => this.core.account(p.id)?.status === 'logged_in')
-      .map((p) => ({ p: p.id, params: normalizeSyncParams(s.params[p.id] || DEFAULT_SYNC, min), last: s.lastSyncAt[p.id] || 0 }))
+    return this.loggedAccounts()
+      .map((x) => ({ key: x.key, params: normalizeSyncParams(s.params[x.platform] || DEFAULT_SYNC, min), last: s.lastSyncAt[x.key] || 0 }))
       .filter((x) => x.params.intervalHours > 0 && now - x.last >= x.params.intervalHours * 3_600_000)
       .sort((a, b) => a.last - b.last)
-      .map((x) => x.p);
+      .map((x) => x.key);
   }
 
   // ── 评论起草与确认（含人设预设、草稿检查） ────────────
@@ -610,9 +657,9 @@ export class InteractService {
         .map((c) => ({ key: `comment:${c.id}`, id: c.id, platform: c.platform, kind: 'comment' as const, author: c.author, text: c.text, ...(c.time ? { time: c.time } : {}), fetchedAt: c.fetchedAt, ...(c.level ? { level: c.level } : {}), ...(c.workId ? { workId: c.workId } : {}), ...(c.workTitle ? { workTitle: c.workTitle } : {}) }));
     }
     const d = this.dm();
-    const readAt = d.reads[rule.platform]?.at;
+    // 每个账号只看它最近一次读到的会话（同平台多个账号的收件箱各算各的）
     return d.conversations
-      .filter((c) => c.platform === rule.platform && c.unread > 0 && c.seenAt === readAt)
+      .filter((c) => c.platform === rule.platform && c.unread > 0 && c.seenAt === d.reads[c.accountId || c.platform]?.at)
       .filter((c) => !d.replies.some((r) => r.convId === c.id && (r.state === 'drafted' || r.state === 'approved')))
       .map((c) => {
         const incoming = incomingOf(c);
@@ -648,7 +695,7 @@ export class InteractService {
     const rule = normalizeRule(src, this.ruleCtx());
     const compiled = compileRule(rule);
     const handled = new Set(this.rulesFile().handled);
-    const recent = recentWorks(this.works(rule.platform));
+    const recent = recentWorks(this.worksOfPlatform(rule.platform));
     // 预览不看「处理过」：把所有待处理的都拿来对一遍，处理过的标出来
     const all = this.candidates(rule, new Set());
     const max = Math.min(8, Math.max(1, Math.round(Number(limit) || 5)));
@@ -689,7 +736,7 @@ export class InteractService {
     for (const rule of list) {
       const compiled = compileRule(rule);
       const handled = new Set(this.rulesFile().handled);
-      const recent = recentWorks(this.works(rule.platform));
+      const recent = recentWorks(this.worksOfPlatform(rule.platform));
       const hits = this.candidates(rule, handled).filter((it) => matchRule(compiled, it, { now: this.now(), recentWorks: recent }).ok).slice(0, 30);
       const outcomes = await this.compose(rule, hits, true);
       const stat: RuleRunStat = { at: this.now(), matched: hits.length, drafted: 0, manual: 0, skipped: 0, failed: 0, trigger };
@@ -745,7 +792,7 @@ export class InteractService {
       if (!o || !c || d.replies.some((r) => r.convId === c.id && (r.state === 'drafted' || r.state === 'approved'))) { stat.failed += o ? 1 : 0; continue; }
       if (o.kind === 'skip') { stat.skipped += 1; continue; }
       d.replies.push({
-        id: `dr-${stableId('dmr', c.id, String(now), h.key)}`, convId: c.id, platform: c.platform, name: c.name, source: h.text,
+        id: `dr-${stableId('dmr', c.id, String(now), h.key)}`, convId: c.id, platform: c.platform, ...(c.accountId ? { accountId: c.accountId } : {}), name: c.name, source: h.text,
         draft: o.kind === 'draft' ? o.text : '', state: 'drafted', ruleId: rule.id, ruleName: rule.name,
         origin: o.origin || 'manual', issues: o.kind === 'draft' ? o.issues : [], ...(o.note ? { note: o.note } : {}), createdAt: now,
       });
@@ -865,86 +912,94 @@ export class InteractService {
     return d.settings;
   }
 
-  dueDm(): CreatorPlatformId[] {
+  /** 到点该读私信的账号（返回账号 id；默认账号 = 平台 id）。勾选按平台，每个已登录账号各自计时 */
+  dueDm(): string[] {
     const d = this.dm();
     if (!d.settings.intervalHours) return [];
     const now = this.now();
-    return d.settings.platforms
-      .filter((p) => this.core.account(p)?.status === 'logged_in')
-      .filter((p) => now - (d.reads[p]?.at || 0) >= d.settings.intervalHours * 3_600_000)
+    return this.loggedAccounts((p) => d.settings.platforms.includes(p))
+      .map((x) => x.key)
+      .filter((k) => now - (d.reads[k]?.at || 0) >= d.settings.intervalHours * 3_600_000)
       .sort((a, b) => (d.reads[a]?.at || 0) - (d.reads[b]?.at || 0));
   }
 
   /** 读私信页之前领许可；convId 给了就打开那个会话（只认核对过的会话链接，没有就打开收件箱） */
-  beginDm(platform: unknown, convId?: unknown, trigger?: unknown): { url: string; browser: 'embedded' | 'external'; conv?: string; name?: string } {
+  beginDm(platform: unknown, convId?: unknown, trigger?: unknown, account?: unknown): { url: string; browser: 'embedded' | 'external'; conv?: string; name?: string } {
     const def = this.core.def(platform);
     if (!DM_PLATFORMS.includes(def.id)) throw new CreatorHubError('UNSUPPORTED', i18nT('{p0} 的私信不能在网页版查看', { p0: platformLabel(def.id) }));
-    this.requireLogin(def.id);
-    let url = this.dmUrl(def.id);
     let conv: DmConversation | undefined;
     if (convId) {
       conv = this.dm().conversations.find((c) => c.id === String(convId) && c.platform === def.id);
       if (!conv) throw new CreatorHubError('NOT_FOUND', i18nT('找不到这个会话，请先读取收件箱'));
-      if (conv.url && this.isDm(def.id)(conv.url)) url = conv.url;
     }
-    this.core.gate(def.id, trigger === 'auto' ? 'auto' : 'manual');
-    this.takePage(def.id);
+    // 会话属于哪个账号就用哪个账号（不看传来的账号，免得用别的账号的登录去打开）
+    const key = conv ? this.keyOf(def.id, conv.accountId) : this.keyOf(def.id, account);
+    this.requireLogin(key);
+    let url = this.dmUrl(def.id);
+    if (conv?.url && this.isDm(def.id)(conv.url)) url = conv.url;
+    this.core.gate(key, trigger === 'auto' ? 'auto' : 'manual');
+    this.takePage(key);
     return { url, browser: def.browser, ...(conv ? { conv: conv.id, name: conv.name } : {}) };
   }
 
   /** 收件箱（H01 / H02）：会话名、最后一条、未读逐项核对；停在 PIN 输入处就停下并说明（H08） */
-  async ingestInbox(platform: unknown, rawPage: unknown): Promise<{ conversations: number; added: number; changed: number; unread: number; dropped: number }> {
+  async ingestInbox(platform: unknown, rawPage: unknown, account?: unknown): Promise<{ conversations: number; added: number; changed: number; unread: number; dropped: number }> {
     const def = this.core.def(platform);
+    const key = this.keyOf(def.id, account);
     const page = cleanPage(rawPage);
     const risk = detectRisk(page);
-    if (risk) throw new CreatorHubError('PLATFORM_CHALLENGE', this.core.trip(def.id, risk));
+    if (risk) throw new CreatorHubError('PLATFORM_CHALLENGE', this.core.trip(key, risk));
     if (!this.isDm(def.id)(page.url)) {
       throw new CreatorHubError('NOT_DM_PAGE', i18nT('浏览器当前页面不是你本人的私信页（{p0}），没有读取', { p0: page.url.slice(0, 80) }));
     }
     if (detectLogin(page).status === 'logged_out') {
-      throw new CreatorHubError('NOT_LOGGED_IN', i18nT('页面停在登录页：请在右侧浏览器里登录你自己的 {p0} 账号后再读', { p0: platformLabel(def.id) }));
+      throw new CreatorHubError('NOT_LOGGED_IN', i18nT('页面停在登录页：请在右侧浏览器里登录你自己的 {p0} 账号后再读', { p0: this.label(key) }));
     }
     const now = this.now();
     const pinCheck = () => {
       if (!detectPinPrompt(page, 0)) return;
       const d = this.dm();
-      const prev = d.reads[def.id];
+      const prev = d.reads[key];
       // 只记「停在 PIN 处」，不动上次读取的时刻（收件箱汇总仍按上次看到的算）
       const mark: DmRead = { at: prev?.at || 0, url: page.url, count: prev?.count || 0, unread: prev?.unread || 0, pin: true, error: 'pin' };
-      d.reads[def.id] = mark;
+      d.reads[key] = mark;
       this.saveDm(d);
-      this.core.audit('dm.pin', i18nT('私信页停在加密 PIN 输入处，已停下等你本人处理'), def.id);
+      this.core.audit('dm.pin', i18nT('私信页停在加密 PIN 输入处，已停下等你本人处理'), def.id, this.extra(def.id, key).accountId);
       throw new CreatorHubError('DM_PIN', pinGuidance(def.id));
     };
     if (compactText(page.text).length < 10) { pinCheck(); throw new CreatorHubError('EMPTY_PAGE', i18nT('页面还没加载出内容，请等页面显示出来后再读')); }
     const json = await this.core.llmJson('dm', inboxPrompt(platformLabel(def.id), page));
     const v = verifyInbox(def.id, json?.conversations, page, this.isDm(def.id));
     if (!v.items.length) pinCheck();
+    // 后加的账号：会话 id 按账号算（同平台两个账号和同一个人的会话各是各的）
+    const items = key === def.id ? v.items : v.items.map((it) => ({ ...it, id: stableId('dm', key, it.id) }));
     const d = this.dm();
-    const m = mergeInbox(d.conversations, def.id, v.items, now);
+    const m = mergeInbox(d.conversations, def.id, items, now, this.extra(def.id, key).accountId);
     d.conversations = m.list;
-    const unread = v.items.reduce((s, c) => s + c.unread, 0);
-    const prevUnread = d.reads[def.id]?.unread ?? 0;
-    d.reads[def.id] = { at: now, url: page.url, count: v.items.length, unread };
+    const unread = items.reduce((s, c) => s + c.unread, 0);
+    const prevUnread = d.reads[key]?.unread ?? 0;
+    d.reads[key] = { at: now, url: page.url, count: items.length, unread };
     this.saveDm(d);
     // 未读比上次读到的多：提醒（按「设置 → 提醒」的开关；同一条数 30 分钟内只提醒一次）
     if (unread > prevUnread) {
-      this.core.notify('dm_new', i18nT('{p0} 有 {p1} 条未读私信', { p0: platformLabel(def.id), p1: unread }),
-        i18nT('到工作台「私信」查看；回复先起草，由你确认后在平台上亲自发出'), `${def.id}:${unread}`);
+      this.core.notify('dm_new', i18nT('{p0} 有 {p1} 条未读私信', { p0: this.label(key), p1: unread }),
+        i18nT('到工作台「私信」查看；回复先起草，由你确认后在平台上亲自发出'), `${key}:${unread}`);
     }
-    this.core.audit('dm.read', i18nT('读取私信：{p0} 个会话，{p1} 条未读（丢弃 {p2} 个对不上原文的）', { p0: v.items.length, p1: unread, p2: v.dropped }), def.id);
-    this.core.readOk(def.id);
-    return { conversations: v.items.length, added: m.added, changed: m.changed, unread, dropped: v.dropped };
+    this.core.audit('dm.read', i18nT('读取私信：{p0} 个会话，{p1} 条未读（丢弃 {p2} 个对不上原文的）', { p0: items.length, p1: unread, p2: v.dropped }), def.id, this.extra(def.id, key).accountId);
+    this.core.readOk(key);
+    return { conversations: items.length, added: m.added, changed: m.changed, unread, dropped: v.dropped };
   }
 
   /** 读一个会话里看得到的消息（H01 历史，只读可见部分） */
   async ingestThread(platform: unknown, convId: unknown, rawPage: unknown, rawLayout?: unknown): Promise<DmConversation> {
     const def = this.core.def(platform);
     const page = cleanPage(rawPage);
-    const risk = detectRisk(page);
-    if (risk) throw new CreatorHubError('PLATFORM_CHALLENGE', this.core.trip(def.id, risk));
-    if (!this.isDm(def.id)(page.url)) throw new CreatorHubError('NOT_DM_PAGE', i18nT('浏览器当前页面不是你本人的私信页（{p0}），没有读取', { p0: page.url.slice(0, 80) }));
     const conv = this.dm().conversations.find((c) => c.id === String(convId) && c.platform === def.id);
+    // 会话属于哪个账号，风控就记在哪个账号上
+    const key = conv?.accountId && this.core.account(conv.accountId) ? conv.accountId : def.id;
+    const risk = detectRisk(page);
+    if (risk) throw new CreatorHubError('PLATFORM_CHALLENGE', this.core.trip(key, risk));
+    if (!this.isDm(def.id)(page.url)) throw new CreatorHubError('NOT_DM_PAGE', i18nT('浏览器当前页面不是你本人的私信页（{p0}），没有读取', { p0: page.url.slice(0, 80) }));
     if (!conv) throw new CreatorHubError('NOT_FOUND', i18nT('找不到这个会话，请先读取收件箱'));
     if (detectPinPrompt(page, 1) && compactText(page.text).length < 400) throw new CreatorHubError('DM_PIN', pinGuidance(def.id));
     const json = await this.core.llmJson('dm', threadPrompt(platformLabel(def.id), conv.name, page));
@@ -955,8 +1010,8 @@ export class InteractService {
     c.messages = v.messages.slice(-40);
     c.threadAt = this.now();
     this.saveDm(d);
-    this.core.audit('dm.thread', i18nT('读取会话「{p0}」：{p1} 条消息', { p0: conv.name.slice(0, 30), p1: v.messages.length }), def.id);
-    this.core.readOk(def.id);
+    this.core.audit('dm.thread', i18nT('读取会话「{p0}」：{p1} 条消息', { p0: conv.name.slice(0, 30), p1: v.messages.length }), def.id, this.extra(def.id, key).accountId);
+    this.core.readOk(key);
     return c;
   }
 
@@ -985,7 +1040,7 @@ export class InteractService {
     const now = this.now();
     let rep = d.replies.find((r) => r.convId === conv.id && r.state === 'drafted');
     if (!rep) {
-      rep = { id: `dr-${stableId('dmr', conv.id, String(now))}`, convId: conv.id, platform: conv.platform, name: conv.name, source: incoming, draft: '', state: 'drafted', origin, issues: [], createdAt: now };
+      rep = { id: `dr-${stableId('dmr', conv.id, String(now))}`, convId: conv.id, platform: conv.platform, ...(conv.accountId ? { accountId: conv.accountId } : {}), name: conv.name, source: incoming, draft: '', state: 'drafted', origin, issues: [], createdAt: now };
       d.replies.push(rep);
     }
     rep.draft = text;

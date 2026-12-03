@@ -18,6 +18,10 @@
       "from": "main/ipc/creatorHub.ipc.ts"
     },
     {
+      "path": "src/main/services/creatorHub/__fixtures__/platformPages.ts",
+      "from": "main/services/creatorHub/__fixtures__/platformPages.ts"
+    },
+    {
       "path": "src/main/services/creatorHub/accounts2/index.ts",
       "from": "main/services/creatorHub/accounts2/index.ts"
     },
@@ -334,6 +338,30 @@
       "from": "main/services/creatorHub/publish/store.ts"
     },
     {
+      "path": "src/main/services/creatorHub/readDiag.test.ts",
+      "from": "main/services/creatorHub/readDiag.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/readDiag.ts",
+      "from": "main/services/creatorHub/readDiag.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/readSelftest.ts",
+      "from": "main/services/creatorHub/readSelftest.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/readTrace.ts",
+      "from": "main/services/creatorHub/readTrace.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/readers.test.ts",
+      "from": "main/services/creatorHub/readers.test.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/readers.ts",
+      "from": "main/services/creatorHub/readers.ts"
+    },
+    {
       "path": "src/main/services/creatorHub/remix/ai.ts",
       "from": "main/services/creatorHub/remix/ai.ts"
     },
@@ -432,6 +460,10 @@
     {
       "path": "src/main/services/creatorHub/reports.ts",
       "from": "main/services/creatorHub/reports.ts"
+    },
+    {
+      "path": "src/main/services/creatorHub/service.accounts.test.ts",
+      "from": "main/services/creatorHub/service.accounts.test.ts"
     },
     {
       "path": "src/main/services/creatorHub/service.hub.test.ts",
@@ -544,6 +576,10 @@
     {
       "path": "src/renderer/workbenches/creator-hub/WorksStep.vue",
       "from": "renderer/workbenches/creator-hub/WorksStep.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/accounts.ui.test.ts",
+      "from": "renderer/workbenches/creator-hub/accounts.ui.test.ts"
     },
     {
       "path": "src/renderer/workbenches/creator-hub/accountRunner.ts",
@@ -842,6 +878,14 @@
       "from": "renderer/workbenches/creator-hub/publish/routes.ts"
     },
     {
+      "path": "src/renderer/workbenches/creator-hub/readSelftest.test.ts",
+      "from": "renderer/workbenches/creator-hub/readSelftest.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/creator-hub/readSelftest.ts",
+      "from": "renderer/workbenches/creator-hub/readSelftest.ts"
+    },
+    {
       "path": "src/renderer/workbenches/creator-hub/remix/AiPanel.vue",
       "from": "renderer/workbenches/creator-hub/remix/AiPanel.vue"
     },
@@ -954,6 +998,14 @@
       "from": "renderer/workbenches/creator-hub/transcripts/api.ts"
     },
     {
+      "path": "src/shared/creatorHub/accounts.test.ts",
+      "from": "shared/creatorHub/accounts.test.ts"
+    },
+    {
+      "path": "src/shared/creatorHub/accounts.ts",
+      "from": "shared/creatorHub/accounts.ts"
+    },
+    {
       "path": "src/shared/creatorHub/insights.ts",
       "from": "shared/creatorHub/insights.ts"
     },
@@ -964,6 +1016,14 @@
     {
       "path": "src/shared/creatorHub/platforms.ts",
       "from": "shared/creatorHub/platforms.ts"
+    },
+    {
+      "path": "src/shared/creatorHub/readDiag.ts",
+      "from": "shared/creatorHub/readDiag.ts"
+    },
+    {
+      "path": "src/shared/creatorHub/readHints.ts",
+      "from": "shared/creatorHub/readHints.ts"
     },
     {
       "path": "src/shared/creatorHub/risk.test.ts",

@@ -29,6 +29,11 @@ export interface DraftState {
   coverWide: string;
   thumbnail: string;
   platforms: CreatorPlatformId[];
+  /**
+   * 同一平台发到哪几个账号（N09 矩阵多号）：平台 → 账号 id 列表（默认账号的 id 就是平台 id）。
+   * 没写的平台 = 只发默认账号（和旧版本一样）。同一平台的几个账号共用这个平台的选项。
+   */
+  accounts?: Partial<Record<CreatorPlatformId, string[]>>;
   opts: Partial<Record<CreatorPlatformId, PubOpts>>;
   action: PubAction;
   source?: PubSource;
@@ -76,6 +81,24 @@ export function optsFor(d: DraftState, id: CreatorPlatformId): PubOpts {
   return cleanOpts(d.opts[id]);
 }
 
+/** 这个平台要发的账号（没选过 = 只有默认账号） */
+export function accountsFor(d: DraftState, id: CreatorPlatformId): string[] {
+  const list = (d.accounts?.[id] || []).filter(Boolean);
+  return list.length ? [...new Set(list)] : [id];
+}
+
+/** 勾选 / 取消同一平台的某个账号；至少留一个（全取消就回到默认账号） */
+export function toggleAccount(d: DraftState, platform: CreatorPlatformId, accountId: string): void {
+  const cur = accountsFor(d, platform);
+  const next = cur.includes(accountId) ? cur.filter((x) => x !== accountId) : [...cur, accountId];
+  d.accounts = { ...(d.accounts || {}), [platform]: next.length ? next : [platform] };
+}
+
+/** 全部要发的行（行 key：默认账号 = 平台 id，后加账号 = 账号 id），按平台顺序 */
+export function rowsOf(d: DraftState): Array<{ platform: CreatorPlatformId; key: string }> {
+  return d.platforms.flatMap((platform) => accountsFor(d, platform).map((key) => ({ platform, key })));
+}
+
 /** 勾选 / 取消平台：新勾的平台给默认选项；内容类型不支持的勾不上 */
 export function togglePlatform(d: DraftState, id: CreatorPlatformId): void {
   if (d.platforms.includes(id)) {
@@ -103,7 +126,8 @@ export function savePayload(d: DraftState, s: ScheduleState): Record<string, unk
     ...(d.id ? { id: d.id } : {}),
     content: toContent(d),
     action: d.action,
-    targets: d.platforms.map((platform) => ({ platform, opts: optsFor(d, platform) })),
+    // 同一平台的每个账号一行（默认账号不带 accountId，和旧版本一样）
+    targets: rowsOf(d).map(({ platform, key }) => ({ platform, ...(key !== platform ? { accountId: key } : {}), opts: optsFor(d, platform) })),
     schedule: { mode: s.mode, at: s.mode === 'at' || s.mode === 'stagger' ? parseLocal(s.at) : undefined, gapMin: s.gapMin },
     ...(d.source ? { source: d.source } : {}),
   };
@@ -124,7 +148,11 @@ export function fromPost(p: PubPost, media: MediaInfo[]): DraftState {
     coverStd: c.coverStd || '',
     coverWide: c.coverWide || '',
     thumbnail: c.thumbnail || '',
-    platforms: p.targets.map((t) => t.platform),
+    platforms: [...new Set(p.targets.map((t) => t.platform))],
+    accounts: p.targets.reduce<Partial<Record<CreatorPlatformId, string[]>>>((m, t) => {
+      m[t.platform] = [...(m[t.platform] || []), t.accountId || t.platform];
+      return m;
+    }, {}),
     opts: Object.fromEntries(p.targets.map((t) => [t.platform, { ...t.opts }])),
     action: p.action,
     source: p.source,

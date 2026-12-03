@@ -43,8 +43,8 @@
             <strong>{{ p.content.title || p.content.body.slice(0, 40) || $t('未命名') }}</strong>
             <small class="ch-muted">{{ kindLabel(p.content.kind) }} · {{ p.action === 'draft' ? $t('存到平台草稿箱') : $t('发布') }} · {{ fmtTime(p.updatedAt) }}</small>
             <span class="rec-chips">
-              <span v-for="t in p.targets" :key="t.platform" class="ch-chip" :class="stateTone(t.state)" :data-platform="t.platform">
-                {{ platformName(t.platform) }} · {{ stateLabel(t.state) }}<template v-if="t.state === 'scheduled' && t.at"> · {{ fmtTime(t.at) }}</template>
+              <span v-for="t in p.targets" :key="t.accountId || t.platform" class="ch-chip" :class="stateTone(t.state)" :data-platform="t.platform" :data-account="t.accountId || t.platform">
+                {{ accountName(boot, t.accountId || t.platform) }} · {{ stateLabel(t.state) }}<template v-if="t.state === 'scheduled' && t.at"> · {{ fmtTime(t.at) }}</template>
               </span>
             </span>
           </div>
@@ -57,7 +57,7 @@
           </div>
         </div>
         <div v-if="open === p.id" class="rec-targets">
-          <TargetCard v-for="t in p.targets" :key="t.platform" :post="p" :target="t" :boot="boot" @changed="load" @run="(id) => $emit('run', id)" />
+          <TargetCard v-for="t in p.targets" :key="t.accountId || t.platform" :post="p" :target="t" :boot="boot" @changed="load" @run="(id) => $emit('run', id)" />
         </div>
       </li>
     </ul>
@@ -70,7 +70,7 @@ import { t as i18nT } from '../../../i18n';
 import type { CreatorHubBoot } from '../../../../shared/creatorHub/types';
 import type { PubPost, TargetState } from '../../../../main/services/creatorHub/publish/store';
 import { inScope, useHub } from '../console/hubContext';
-import { errorMessage, fmtTime, hub, platformName } from '../shared';
+import { accountName, errorMessage, fmtTime, hub } from '../shared';
 import { kindLabel, stateLabel, stateTone } from './labels';
 import { parseLocal, toLocalInput } from './model';
 import TargetCard from './TargetCard.vue';
@@ -189,7 +189,7 @@ async function requeueSel(): Promise<void> {
 }
 
 async function cancel(p: PubPost): Promise<void> {
-  const platforms = p.targets.filter((t) => t.state === 'scheduled').map((t) => t.platform);
+  const platforms = p.targets.filter((t) => t.state === 'scheduled').map((t) => t.accountId || t.platform);
   await act(() => hub('pub.cancel', { id: p.id, platforms }), i18nT('已取消排期'));
 }
 

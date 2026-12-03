@@ -58,6 +58,8 @@ export interface SyncParams {
 export interface SyncRun {
   at: number;
   platform: CreatorPlatformId;
+  /** 后加的账号（默认账号不带） */
+  accountId?: string;
   trigger: 'manual' | 'auto';
   pages: number;
   added: number;
@@ -147,6 +149,7 @@ export interface QueueItem {
   kind: 'comment' | 'dm';
   id: string;
   platform: CreatorPlatformId;
+  accountId?: string;
   ruleId: string;
   ruleName: string;
   author: string;
@@ -189,6 +192,8 @@ export interface DmMessage {
 export interface DmConversation {
   id: string;
   platform: CreatorPlatformId;
+  /** 后加的账号（默认账号不带）：私信收件箱按账号分开 */
+  accountId?: string;
   /** 页面上显示的会话名（原样） */
   name: string;
   lastMessage?: string;
@@ -211,6 +216,7 @@ export interface DmReply {
   id: string;
   convId: string;
   platform: CreatorPlatformId;
+  accountId?: string;
   name: string;
   /** 要回复的那条消息（原文） */
   source: string;

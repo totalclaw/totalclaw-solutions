@@ -60,6 +60,8 @@ function sheetName(k: ReportSheet): string {
 /** 每张表的行（第一行是表头）。纯函数，单测直接核对 */
 export function reportRows(b: CreatorHubBoot, k: ReportSheet, now: number, opts: ReportOpts = {}): Array<Array<string | number>> {
   const P = (id?: string) => (id ? platformLabel(id) : '');
+  /** 同平台后加的账号：平台名后带上备注（没有备注带账号 id），默认账号只写平台名 */
+  const PA = (platform?: string, accountId?: string) => (accountId && accountId !== platform ? i18nT('{p0}（{p1}）', { p0: P(platform), p1: b.accountMeta?.[accountId]?.alias || b.profiles?.[accountId]?.nickname || accountId }) : P(platform));
   const rows: unknown[][] = [];
   const only = opts.platform && opts.platform !== 'all' ? opts.platform : '';
   const keep = (id?: string) => !only || id === only;
@@ -70,16 +72,16 @@ export function reportRows(b: CreatorHubBoot, k: ReportSheet, now: number, opts:
       rows.push([i18nT('平台'), i18nT('标题'), i18nT('发布时间'), i18nT('状态'), i18nT('播放'), i18nT('点赞'), i18nT('评论'), i18nT('分享'), i18nT('收藏'), i18nT('链接'), i18nT('未核实'), i18nT('读取时间')]);
       for (const w of Object.values(b.works)) for (const it of w.items) {
         if (!keep(it.platform)) continue;
-        rows.push([P(it.platform), it.title, it.publishedAt || '', it.status || '', it.metrics.plays ?? '', it.metrics.likes ?? '', it.metrics.comments ?? '', it.metrics.shares ?? '', it.metrics.collects ?? '', it.url || '', it.unverified.join(' '), ts(it.fetchedAt)]);
+        rows.push([PA(it.platform, it.accountId || w.accountId), it.title, it.publishedAt || '', it.status || '', it.metrics.plays ?? '', it.metrics.likes ?? '', it.metrics.comments ?? '', it.metrics.shares ?? '', it.metrics.collects ?? '', it.url || '', it.unverified.join(' '), ts(it.fetchedAt)]);
       }
       break;
     case 'profiles':
       rows.push([i18nT('平台'), i18nT('昵称'), i18nT('粉丝'), i18nT('关注'), i18nT('获赞'), i18nT('作品数'), i18nT('未核实'), i18nT('读取时间')]);
-      for (const p of Object.values(b.profiles)) if (keep(p.platform)) rows.push([P(p.platform), p.nickname || '', p.metrics.followers ?? '', p.metrics.following ?? '', p.metrics.likesTotal ?? '', p.metrics.worksCount ?? '', p.unverified.join(' '), ts(p.fetchedAt)]);
+      for (const p of Object.values(b.profiles)) if (keep(p.platform)) rows.push([PA(p.platform, p.accountId), p.nickname || '', p.metrics.followers ?? '', p.metrics.following ?? '', p.metrics.likesTotal ?? '', p.metrics.worksCount ?? '', p.unverified.join(' '), ts(p.fetchedAt)]);
       break;
     case 'comments':
       rows.push([i18nT('平台'), i18nT('作品'), i18nT('评论人'), i18nT('评论'), i18nT('时间'), i18nT('状态'), i18nT('回复'), i18nT('读取时间'), i18nT('发出时间')]);
-      for (const c of b.comments) if (keep(c.platform)) rows.push([P(c.platform), c.workTitle || '', c.author, c.text, c.time || '', c.status, c.final || c.draft || '', ts(c.fetchedAt), ts(c.sentAt)]);
+      for (const c of b.comments) if (keep(c.platform)) rows.push([PA(c.platform, c.accountId), c.workTitle || '', c.author, c.text, c.time || '', c.status, c.final || c.draft || '', ts(c.fetchedAt), ts(c.sentAt)]);
       break;
     case 'monitors':
       rows.push([i18nT('平台'), i18nT('类型'), i18nT('关键词 / 主页'), i18nT('查看时间'), i18nT('标题'), i18nT('作者'), i18nT('数据'), i18nT('新内容'), i18nT('链接')]);
@@ -150,10 +152,12 @@ export function diagnosticsSummary(b: CreatorHubBoot, now: number): string {
   if (b.appVersion) lines.push(`- ${i18nT('应用版本')}: ${b.appVersion}`);
   lines.push(`- ${i18nT('风控方案')}: ${b.settings.scenario} · ${i18nT('夜间休眠')}: ${b.settings.quietHours?.enabled ? `${b.settings.quietHours.start}-${b.settings.quietHours.end}` : 'off'}`);
   lines.push('', `## ${i18nT('平台状态')}`, '', `| ${i18nT('平台')} | ${i18nT('登录')} | ${i18nT('风控')} | ${i18nT('作品')} | ${i18nT('最近检测')} |`, '|---|---|---|---|---|');
-  for (const p of b.platforms) {
-    const a = b.accounts[p.id];
-    const r = b.risk[p.id];
-    lines.push(`| ${p.id} | ${a?.status || '-'}${a?.mainStatus ? ` / main:${a.mainStatus}` : ''} | ${r?.level ? `L${r.level}${r.needsManual ? ' manual' : ''}` : '-'} | ${b.works[p.id]?.items.length ?? '-'} | ${ts(a?.checkedAt)} |`);
+  // 每个账号一行（默认账号的 id 就是平台 id；同平台后加的账号 id = <平台>-<6 位>，带独立浏览器档案）
+  const keys = b.platforms.flatMap((p) => [p.id as string, ...Object.values(b.accounts || {}).filter((a) => a.platform === p.id && a.id && a.id !== p.id).map((a) => a.id!)]);
+  for (const id of keys) {
+    const a = b.accounts[id];
+    const r = b.risk[id];
+    lines.push(`| ${id}${a?.browserProfile ? ' (profile)' : ''} | ${a?.status || '-'}${a?.mainStatus ? ` / main:${a.mainStatus}` : ''} | ${r?.level ? `L${r.level}${r.needsManual ? ' manual' : ''}` : '-'} | ${b.works[id]?.items.length ?? '-'} | ${ts(a?.checkedAt)} |`);
   }
   lines.push('', `## ${i18nT('计数')}`, '');
   lines.push(`- ${i18nT('评论')}: ${b.comments.length} · ${i18nT('监控')}: ${b.monitors.length} · ${i18nT('发布记录')}: ${b.publishes.length} · ${i18nT('下载记录')}: ${b.downloads.length} · ${i18nT('任务')}: ${b.tasks.length}`);

@@ -1,0 +1,42 @@
+{
+  "id": "workbench-creator-hub",
+  "version": "1.2.0",
+  "treeDigest": "7c8037790e3338ea1880bb124a0cd1b1ee323963588856a838f733e6f35ffdfc",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 10664,
+      "sha256": "8917f3d66d077489de2a9230b133520dbe14629d8cd2691e8ae43f6956321be1"
+    },
+    {
+      "path": "README.md",
+      "size": 2726,
+      "sha256": "e9b4d86b5fde2bebcda3c467907d603eb140c7e03977545a030c6756ffe15fa9"
+    },
+    {
+      "path": "dist/host-modules.json",
+      "size": 1683,
+      "sha256": "d13d94b64db06ad2b5c297b849a1ad5a4f395b074808dfa7b5222647e5205631"
+    },
+    {
+      "path": "dist/main.cjs",
+      "size": 1084169,
+      "sha256": "147f64346686baf1dda382dff3749d005cf797ff664b1fbc2aadfac01164f03c"
+    },
+    {
+      "path": "dist/renderer.mjs",
+      "size": 1843533,
+      "sha256": "d20492bc8b4e1e732ac64614de661e359ebe7ab37fc90489c1590bbde564a033"
+    },
+    {
+      "path": "dist/style.css",
+      "size": 82686,
+      "sha256": "dfacd53e5043281aba14ec47fd8b59f80ae80af5f1f8c29161c87edaef1f46e9"
+    },
+    {
+      "path": "solution.json",
+      "size": 3011,
+      "sha256": "1ca2f729fad50436cb0a273e8a172e976381f65ec17dd04292d9ff93bb818fb3"
+    }
+  ]
+}

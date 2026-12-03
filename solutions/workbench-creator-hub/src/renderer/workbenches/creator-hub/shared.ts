@@ -7,7 +7,8 @@
 import { i18n, t as i18nT } from '../../i18n';
 import { toPlain } from '../../utils/ipcPlain';
 import type { CreatorPlatformDef, CreatorPlatformId, PublishRoute } from '../../../shared/creatorHub/platforms';
-import type { AccountStatus, CommentStatus, CreatorHubBoot } from '../../../shared/creatorHub/types';
+import type { AccountStatus, CommentStatus, CreatorAccount, CreatorHubBoot } from '../../../shared/creatorHub/types';
+import { accountNickname, accountsOf } from '../../../shared/creatorHub/accounts';
 
 export const SOLUTION_ID = 'workbench-creator-hub';
 export const ROUTE_PATH = '/workbenches/creator-hub';
@@ -183,9 +184,49 @@ export function fmtTime(ts?: number): string {
   return `${d.getMonth() + 1}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+/** 有已登录账号的平台（同平台多个账号时，任一个登录了就算） */
 export function loggedInPlatforms(boot: CreatorHubBoot | null): CreatorPlatformDef[] {
   if (!boot) return [];
-  return boot.platforms.filter((p) => boot.accounts[p.id]?.status === 'logged_in');
+  return boot.platforms.filter((p) => accountsOf(boot.accounts, p.id).some((a) => a.status === 'logged_in'));
+}
+
+/** 某平台的账号（默认账号在前；默认账号没有记录也给一个占位，和旧版本「每个平台一张卡」一致） */
+export function platformAccounts(boot: CreatorHubBoot | null, platform: CreatorPlatformId): CreatorAccount[] {
+  if (!boot) return [];
+  return accountsOf(boot.accounts, platform, true);
+}
+
+/** 已登录的账号（scope = 'all' 或某个平台），按平台顺序 */
+export function loggedInAccounts(boot: CreatorHubBoot | null, scope: CreatorPlatformId | 'all' = 'all'): CreatorAccount[] {
+  if (!boot) return [];
+  return boot.platforms
+    .filter((p) => scope === 'all' || p.id === scope)
+    .flatMap((p) => accountsOf(boot.accounts, p.id))
+    .filter((a) => a.status === 'logged_in');
+}
+
+/**
+ * 账号的称呼：平台名；同一平台有多个账号时带上「备注 / 昵称 / 账号 N」。
+ * 默认账号的 id 就是平台 id，所以给平台 id 也行。
+ */
+export function accountName(boot: CreatorHubBoot | null, id: string | undefined, opts: { withPlatform?: boolean } = {}): string {
+  const key = String(id || '');
+  const acc = boot?.accounts[key];
+  const platform = (acc?.platform || key.split('-')[0]) as CreatorPlatformId;
+  const base = platformName(platform);
+  if (!boot) return base;
+  const list = accountsOf(boot.accounts, platform, true);
+  const nick = accountNickname(boot.accountMeta[key], boot.profiles[key]);
+  if (list.length <= 1 && key === platform) return opts.withPlatform === false ? nick || base : base;
+  const idx = list.findIndex((a) => a.id === key);
+  const short = nick || i18nT('账号 {n}', { n: idx >= 0 ? idx + 1 : '?' });
+  return opts.withPlatform === false ? short : i18nT('{p0}（{p1}）', { p0: base, p1: short });
+}
+
+/** 某平台有不止一个账号（界面上才需要区分账号） */
+export function hasManyAccounts(boot: CreatorHubBoot | null, platform: string | undefined): boolean {
+  if (!boot || !platform) return false;
+  return accountsOf(boot.accounts, platform as CreatorPlatformId).filter((a) => a.id !== platform).length > 0;
 }
 
 /** 步骤控制（由外层视图给每一步一份） */

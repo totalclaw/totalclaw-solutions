@@ -9,7 +9,7 @@
 import { t as i18nT } from '../../../i18n';
 import { errorMessage, hub } from '../shared';
 import { TaskCancelled, type TaskHandle, type TaskSpec } from './hubContext';
-import type { HubTask } from '../../../../shared/creatorHub/types';
+import type { HubTask, TaskType } from '../../../../shared/creatorHub/types';
 
 const cancelledIds = new Set<string>();
 /** 主进程闸门的错误码（CreatorHubError.code，经 SDK invoke 原样带回渲染层） */
@@ -44,11 +44,39 @@ export interface RunnerHooks {
   changed?: () => void;
 }
 
+/** 要打开 / 读这个账号自己标签的任务类型：同一个账号的这类任务排队跑，不并发（两个任务抢一个标签会读串） */
+const TAB_TASKS = new Set<TaskType>(['login.check', 'login.main', 'profile.read', 'works.read', 'comments.read', 'dm.read', 'download']);
+/** 等同一账号上一个任务最多多久；等不到就记「已跳过」（BUSY），不永远挂着 */
+const TAB_WAIT_MS = 5 * 60_000;
+const tabChains = new Map<string, Promise<void>>();
+
+/** 同一个账号（默认账号 = 平台 id）的读页面任务排队；返回放行函数 */
+async function acquireTab(key: string, t?: { stage(text: string): void }): Promise<() => void> {
+  const busy = tabChains.has(key);
+  const prev = tabChains.get(key) || Promise.resolve();
+  let release!: () => void;
+  const mine = new Promise<void>((r) => { release = r; });
+  const chain = prev.then(() => mine);
+  tabChains.set(key, chain);
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const waited = await Promise.race([
+    prev.then(() => 'ok' as const),
+    new Promise<'timeout'>((r) => { timer = setTimeout(() => r('timeout'), TAB_WAIT_MS); if (busy) t?.stage(i18nT('排队：等这个账号的上一个任务结束')); }),
+  ]);
+  if (timer) clearTimeout(timer);
+  const done = () => { release(); if (tabChains.get(key) === chain) tabChains.delete(key); };
+  if (waited === 'timeout') {
+    done();
+    throw resultError(i18nT('这个账号还有别的任务在读页面，等了 5 分钟还没结束，这次先跳过'), 'BUSY');
+  }
+  return done;
+}
+
 export async function runTask<T>(spec: TaskSpec, fn: (t: TaskHandle) => Promise<T>, hooks: RunnerHooks = {}): Promise<T> {
   let task: HubTask;
   try {
     task = await hub<HubTask>('task.upsert', {
-      type: spec.type, title: spec.title, platform: spec.platform, trigger: spec.trigger || 'manual',
+      type: spec.type, title: spec.title, platform: spec.platform, ...(spec.accountId ? { accountId: spec.accountId } : {}), trigger: spec.trigger || 'manual',
       ref: spec.ref, estimateSec: spec.estimateSec, state: 'running', note: spec.page ? `page:${spec.page}` : undefined,
     });
   } catch {
@@ -79,7 +107,10 @@ export async function runTask<T>(spec: TaskSpec, fn: (t: TaskHandle) => Promise<
       if (cancelledIds.has(task.id)) throw new TaskCancelled();
     },
   };
+  let releaseTab: (() => void) | null = null;
   try {
+    const tabKey = spec.platform && TAB_TASKS.has(spec.type) ? spec.accountId || spec.platform : '';
+    if (tabKey) releaseTab = await acquireTab(tabKey, handle);
     const r = await fn(handle);
     if (flushTimer) clearTimeout(flushTimer);
     await hub('task.upsert', { id: task.id, state: cancelledIds.has(task.id) ? 'cancelled' : 'done', progress: 1 }).catch(() => {});
@@ -95,6 +126,7 @@ export async function runTask<T>(spec: TaskSpec, fn: (t: TaskHandle) => Promise<
     }
     throw e;
   } finally {
+    releaseTab?.();
     cancelledIds.delete(task.id);
     hooks.changed?.();
   }

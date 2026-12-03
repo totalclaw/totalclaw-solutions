@@ -111,6 +111,17 @@
         </button>
       </div>
       <p v-if="draft.platforms.some((p) => !loggedIn.has(p))" class="ch-note warn">{{ $t('有平台还没登录：准备时会打开它的发布页，请先在那一页登录你自己的账号。') }}</p>
+      <!-- N09 同一平台发到几个账号：每个账号一行，各自在自己的浏览器档案里打开发布页 -->
+      <div v-for="id in multiPlatforms" :key="`acc-${id}`" class="pc-accs" :data-platform="id" data-test="pub-accounts">
+        <span class="pc-mark" :style="{ background: defOf(id)?.color }">{{ defOf(id)?.mark }}</span>
+        <strong>{{ $t('{p0} 发到：', { p0: platformName(id) }) }}</strong>
+        <label v-for="a in platformAccounts(boot, id)" :key="a.id" class="ch-check" :data-account="a.id">
+          <input type="checkbox" :checked="accountsFor(draft, id).includes(a.id || id)" @change="toggleAccount(draft, id, a.id || id)" />
+          {{ accountName(boot, a.id || id, { withPlatform: false }) }}
+          <small v-if="a.status !== 'logged_in'" class="ch-muted">{{ $t('未登录') }}</small>
+        </label>
+        <small v-if="accountsFor(draft, id).some((k) => k !== id)" class="ch-muted">{{ $t('后加的账号走「打开发布页 + 照清单填」，由你在它自己的页面里点发布') }}</small>
+      </div>
 
       <template v-if="draft.platforms.length">
         <div class="ch-row wrap">
@@ -181,7 +192,7 @@
           <div class="ch-seg" data-test="pub-schedule">
             <button type="button" :class="{ on: sched.mode === 'now' }" data-mode="now" @click="sched.mode = 'now'">{{ $t('现在准备') }}</button>
             <button type="button" :class="{ on: sched.mode === 'at' }" data-mode="at" @click="sched.mode = 'at'">{{ $t('定时') }}</button>
-            <button v-if="draft.platforms.length > 1" type="button" :class="{ on: sched.mode === 'stagger' }" data-mode="stagger" @click="sched.mode = 'stagger'">{{ $t('错峰') }}</button>
+            <button v-if="rowsOf(draft).length > 1" type="button" :class="{ on: sched.mode === 'stagger' }" data-mode="stagger" @click="sched.mode = 'stagger'">{{ $t('错峰') }}</button>
             <button type="button" :class="{ on: sched.mode === 'draft' }" data-mode="draft" @click="sched.mode = 'draft'">{{ $t('只存本地草稿') }}</button>
           </div>
         </div>
@@ -196,11 +207,11 @@
           </label>
         </div>
         <ul v-if="sched.mode === 'stagger' && staggerPlan.length" class="pc-plan">
-          <li v-for="s in staggerPlan" :key="s.id">{{ platformName(s.id) }} · {{ fmtTime(s.at) }}</li>
+          <li v-for="s in staggerPlan" :key="s.id">{{ accountName(boot, s.id) }} · {{ fmtTime(s.at) }}</li>
         </ul>
         <p class="ch-note">{{ scheduleHint }}</p>
         <ul v-if="draft.platforms.length" class="pc-routes">
-          <li v-for="id in draft.platforms" :key="id"><strong>{{ platformName(id) }}</strong>{{ $t('：{p0}', { p0: routeHint(routeFor(id, draft.kind, optsFor(draft, id), draft.action), draft.action) }) }}</li>
+          <li v-for="r in rowsOf(draft)" :key="r.key"><strong>{{ accountName(boot, r.key) }}</strong>{{ $t('：{p0}', { p0: routeHint(r.key !== r.platform ? 'manual' : routeFor(r.platform, draft.kind, optsFor(draft, r.platform), draft.action), draft.action) }) }}</li>
         </ul>
         <div v-if="Object.keys(overseas).length" class="pc-overseas">
           <div v-for="(r, id) in overseas" :key="id" class="pc-orun">
@@ -210,7 +221,7 @@
           </div>
         </div>
         <ul v-if="skipped.length" class="pc-skipped">
-          <li v-for="s in skipped" :key="s.platform" class="ch-note warn">{{ $t('{p0}：{p1}', { p0: platformName(s.platform), p1: s.reason }) }}</li>
+          <li v-for="s in skipped" :key="s.platform" class="ch-note warn">{{ $t('{p0}：{p1}', { p0: accountName(boot, s.platform), p1: s.reason }) }}</li>
         </ul>
         <div class="ch-row pc-next">
           <button type="button" class="ch-btn ghost" @click="steps.currentKey.value = 'preview'">{{ $t('上一步') }}</button>
@@ -227,7 +238,7 @@
       <template v-else>
         <p class="ch-note">{{ $t('每个平台在它自己的页面上由你点发布；点完回来点「我已点发布」，再去作品管理里核对是否发出。国内平台的视频在页面下方「发布预览」里点「确认发布」。') }}</p>
         <div class="pc-targets">
-          <TargetCard v-for="t in saved.targets" :key="t.platform" :post="saved" :target="t" :boot="boot" @changed="refreshSaved" @run="(id) => $emit('run', id)" />
+          <TargetCard v-for="t in saved.targets" :key="t.accountId || t.platform" :post="saved" :target="t" :boot="boot" @changed="refreshSaved" @run="(id) => $emit('run', id)" />
         </div>
         <div class="ch-row pc-next">
           <button type="button" class="ch-btn" data-test="pub-new" @click="reset">{{ $t('再发一条') }}</button>
@@ -251,10 +262,10 @@ import { PUB_KINDS, kindSupported, routeFor, staggerTimes, validate, type PubKin
 import type { DupInfo, PubPost, YtChannel } from '../../../../main/services/creatorHub/publish/store';
 import { useHub } from '../console/hubContext';
 import { capturePage } from '../pageIo';
-import { errorMessage, fmtTime, hub, loggedInPlatforms, platformName } from '../shared';
+import { accountName, errorMessage, fmtTime, hub, loggedInPlatforms, platformAccounts, platformName } from '../shared';
 import { prepareAndRecord } from './flow';
 import { kindLabel, routeHint } from './labels';
-import { emptyDraft, optsFor, parseLocal, savePayload, toContent, toLocalInput, togglePlatform, type DraftState, type MediaInfo, type ScheduleState } from './model';
+import { accountsFor, emptyDraft, optsFor, parseLocal, rowsOf, savePayload, toContent, toLocalInput, toggleAccount, togglePlatform, type DraftState, type MediaInfo, type ScheduleState } from './model';
 import PlatformOptions from './PlatformOptions.vue';
 import PreviewCard from './PreviewCard.vue';
 import TargetCard from './TargetCard.vue';
@@ -289,7 +300,9 @@ const saving = ref(false);
 const saved = ref<PubPost | null>(null);
 const dups = reactive<Partial<Record<CreatorPlatformId, DupInfo | null>>>({});
 const overseas = reactive<Record<string, OverseasPublishRun>>({});
-const skipped = ref<Array<{ platform: CreatorPlatformId; reason: string }>>([]);
+const skipped = ref<Array<{ platform: CreatorPlatformId | string; reason: string }>>([]);
+/** 勾上的平台里有不止一个账号的（要选发到哪几个账号） */
+const multiPlatforms = computed(() => draft.platforms.filter((id) => platformAccounts(props.boot, id).length > 1));
 const coverUrls = reactive<Record<string, string>>({});
 
 const content = computed(() => toContent(draft));
@@ -313,8 +326,10 @@ const totalErrors = computed(() => draft.platforms.reduce((n, id) => n + errorsO
 const staggerPlan = computed(() => {
   const at = parseLocal(sched.at);
   if (!Number.isFinite(at)) return [];
-  const times = staggerTimes(at, draft.platforms, sched.gapMin || 0);
-  return draft.platforms.map((id) => ({ id, at: times[id] }));
+  // 错峰按行排：同一平台的几个账号也一个接一个
+  const keys = rowsOf(draft).map((r) => r.key) as CreatorPlatformId[];
+  const times = staggerTimes(at, keys, sched.gapMin || 0);
+  return keys.map((id) => ({ id, at: times[id] }));
 });
 const scheduleHint = computed(() => {
   switch (sched.mode) {
@@ -462,8 +477,10 @@ async function next(key: 'content' | 'platforms' | 'preview'): Promise<void> {
 async function checkDups(): Promise<void> {
   for (const k of Object.keys(dups)) delete dups[k as CreatorPlatformId];
   try {
-    const r = await hub<Array<{ platform: CreatorPlatformId; dup: DupInfo | null }>>('pub.dupCheck', { id: draft.id, content: content.value, targets: draft.platforms.map((platform) => ({ platform, opts: optsFor(draft, platform) })) });
-    for (const x of r) dups[x.platform] = x.dup;
+    // 按行查（同一平台的每个账号各查各的：矩阵里不同账号发同一条不算重复）；同平台任一账号重复就在这个平台的预览上提示
+    const rows = rowsOf(draft).map(({ platform, key }) => ({ platform, ...(key !== platform ? { accountId: key } : {}), opts: optsFor(draft, platform) }));
+    const r = await hub<Array<{ platform: CreatorPlatformId; dup: DupInfo | null }>>('pub.dupCheck', { id: draft.id, content: content.value, targets: rows });
+    for (const x of r) dups[x.platform] = dups[x.platform] || x.dup;
   } catch { /* 预检失败不拦：准备时主进程还会再查一次 */ }
 }
 
@@ -488,7 +505,7 @@ async function save(mode: ScheduleState['mode']): Promise<void> {
       ref: post.id,
       page: 'publish',
       estimateSec: 45 * post.targets.length,
-    }, (t) => prepareAndRecord(post.id, post.targets.map((x) => x.platform), {
+    }, (t) => prepareAndRecord(post.id, post.targets.map((x) => x.accountId || x.platform), {
       boot: props.boot,
       trigger: 'manual',
       confirm: (text, danger) => ctx.confirm(text, { danger }),
@@ -569,6 +586,7 @@ defineExpose({ reset });
 .pc-cover img { width: 160px; max-height: 120px; object-fit: contain; border: 1px solid var(--color-border); border-radius: var(--radius-4); }
 .pc-next { justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .pc-plats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.pc-accs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; padding: 6px 10px; border: 1px dashed var(--color-border); border-radius: var(--radius-4); }
 .pc-plat { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-bg-card); cursor: pointer; }
 .pc-plat.on { border-color: var(--color-brand); box-shadow: 0 0 0 1px var(--color-brand) inset; }
 .pc-plat.off { opacity: 0.45; cursor: not-allowed; }

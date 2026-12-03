@@ -73,10 +73,11 @@ export function register(core: HubCore, h: ActionRegistrar, env: AreaEnv): void 
   // ── 评论（F02–F05） ──
   h('cm.params', () => svc.syncParams());
   h('cm.params.save', (p) => svc.saveSyncParams(p.platform, p.params));
-  h('cm.plan', (p) => svc.plan(p.platform));
-  h('cm.begin', (p) => soft(() => svc.beginRead(p.platform, p.target, p.trigger)));
-  h('cm.ingest', (p) => soft(() => svc.ingest(p.platform, p.target, p.page, p.layout)));
-  h('cm.finish', (p) => svc.finishSync(p.platform, p));
+  // accountId：同平台后加的账号（不给 = 这个平台的默认账号）
+  h('cm.plan', (p) => svc.plan(p.platform, p.accountId));
+  h('cm.begin', (p) => soft(() => svc.beginRead(p.platform, p.target, p.trigger, p.accountId)));
+  h('cm.ingest', (p) => soft(() => svc.ingest(p.platform, p.target, p.page, p.layout, p.accountId)));
+  h('cm.finish', (p) => svc.finishSync(p.platform, p, p.accountId));
   h('cm.due', () => svc.dueSync());
   h('cm.draft', (p) => svc.draft(p.ids, p.personaId, p.personaText, p.hint));
   h('cm.update', (p) => svc.updateComment(p.id, { status: p.status, final: p.final, force: p.force }));
@@ -119,8 +120,8 @@ export function register(core: HubCore, h: ActionRegistrar, env: AreaEnv): void 
   h('dm.state', () => svc.dmState());
   h('dm.settings', (p) => svc.saveDmSettings(p));
   h('dm.due', () => svc.dueDm());
-  h('dm.begin', (p) => soft(() => svc.beginDm(p.platform, p.convId, p.trigger)));
-  h('dm.ingest', (p) => svc.ingestInbox(p.platform, p.page));
+  h('dm.begin', (p) => soft(() => svc.beginDm(p.platform, p.convId, p.trigger, p.accountId)));
+  h('dm.ingest', (p) => svc.ingestInbox(p.platform, p.page, p.accountId));
   h('dm.thread', (p) => soft(() => svc.ingestThread(p.platform, p.convId, p.page, p.layout)));
   h('dm.draft', (p) => svc.draftDm(p.convId, { personaId: p.personaId, personaText: p.personaText, hint: p.hint, ...(p.text !== undefined ? { text: p.text } : {}) }));
   h('dm.update', (p) => svc.updateDm(p.id, { status: p.status, final: p.final, force: p.force }));
