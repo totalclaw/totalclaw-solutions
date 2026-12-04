@@ -106,7 +106,7 @@
           <b class="grow">{{ m.name }}</b>
           <span v-if="m.status === 'parsing'" class="chip warn">{{ $t('解析中…') }}</span>
           <span v-else-if="m.status === 'failed'" class="chip bad">{{ $t('解析失败') }}</span>
-          <span v-else class="chip ok num">{{ $t('{pages} 页 · {kchars}k 字', { pages: m.pages, kchars: Math.round(m.chars / 1000) }) }}</span>
+          <span v-else class="chip ok num">{{ materialSizeLabel(m) }}</span>
           <button v-if="m.status === 'failed'" type="button" class="eh-retry" :disabled="reparsing.has(m.id)" @click="reparse(m)">
             {{ reparsing.has(m.id) ? $t('重新解析中…') : $t('重新解析') }}
           </button>
@@ -284,8 +284,8 @@
                     </tr>
                   </tbody>
                 </table>
-                <h4>{{ $t('学生要点（{n} 节，带来源页码）', { n: l.studentDigest.length }) }}</h4>
-                <div v-for="(s, i) in l.studentDigest" :key="i" class="eh-digest">
+                <h4>{{ $t('学生要点（{n} 节，带来源页码）', { n: digestOf(l).length }) }}</h4>
+                <div v-for="(s, i) in digestOf(l)" :key="i" class="eh-digest">
                   <b>{{ s.sectionTitle }}</b>
                   <span v-if="s.sourcePages.length" class="chip src num">P.{{ s.sourcePages.join(',') }}</span>
                   <ul><li v-for="(b, j) in s.bullets" :key="j">{{ b }}</li></ul>
@@ -935,6 +935,23 @@ async function reparse(m: EduHubMaterial): Promise<void> {
   } finally {
     const left = new Set(reparsing.value); left.delete(m.id); reparsing.value = left;
   }
+}
+/**
+ * 资料卡片上的页数与字数：不足 1000 字照实写（原来按 k 取整，220 字显示成「0k 字」，像没读到内容）。
+ */
+function materialSizeLabel(m: EduHubMaterial): string {
+  const chars = Number(m.chars) || 0;
+  return chars < 1000
+    ? i18nT('{pages} 页 · {n} 字', { pages: String(m.pages), n: String(chars) })
+    : i18nT('{pages} 页 · {kchars}k 字', { pages: String(m.pages), kchars: (chars / 1000).toFixed(chars < 10000 ? 1 : 0) });
+}
+/**
+ * 「学生要点」：现在的生成把要点放在分节课件（sections）里，studentDigest 是旧格式、新教案为空，
+ * 原来审核内容里一直显示「学生要点（0 节）」。没有旧格式时按分节课件展示每节标题、要点与来源页。
+ */
+function digestOf(l: EduHubLesson): Array<{ sectionTitle: string; bullets: string[]; sourcePages: number[] }> {
+  if (l.studentDigest?.length) return l.studentDigest;
+  return (l.sections || []).map((sec) => ({ sectionTitle: sec.title, bullets: sec.bullets || [], sourcePages: sec.sourcePages || [] }));
 }
 function lessonsOf(materialId: string): EduHubLesson[] {
   return lessons.value.filter((l) => l.materialId === materialId);

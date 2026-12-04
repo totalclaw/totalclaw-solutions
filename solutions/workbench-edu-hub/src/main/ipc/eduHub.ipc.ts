@@ -253,7 +253,9 @@ export function registerEduHubHandlers(deps: IpcDeps): () => void {
     async (_e, payload: { materialId: string; grade?: string; durationMinutes?: number; lang?: 'zh-CN' | 'en-US' | 'ar'; mode?: 'fast' | 'rich' }) => {
       rateLimit('EDU_HUB_GENERATE', 6);
       const { store: s } = ensure(deps);
-      const grade = String(payload?.grade || '').trim() || i18nT('初中');
+      // 学段必须由老师选（判不出时界面会要求选）：原来空值悄悄按「初中」生成，教案难度可能整份偏掉
+      const grade = String(payload?.grade || '').trim();
+      if (!grade) throw new Error(i18nT('请先选择学段，再生成教案'));
       const durationMinutes = Math.max(15, Math.min(180, Number(payload?.durationMinutes) || 45));
       const lang = payload?.lang === 'en-US' || payload?.lang === 'ar' ? payload.lang : 'zh-CN';
       const mode = payload?.mode === 'fast' ? 'fast' : 'rich';

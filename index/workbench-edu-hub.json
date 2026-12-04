@@ -1,12 +1,12 @@
 {
   "id": "workbench-edu-hub",
-  "version": "2.0.4",
-  "treeDigest": "d0f42a908ffaf53a51acb6ca2a1b1d3ca23dd35c5329b5b9f6719c5adacc6e62",
+  "version": "2.0.5",
+  "treeDigest": "0c8d8aea8e7036e292dbb54ba83cee9418a978a48a1d598e11b446309a22678c",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 1656,
-      "sha256": "4b646f7a81092b218aa142b57a23ac5487e912517a118753ad7b669d9af0311e"
+      "size": 2510,
+      "sha256": "ed433a38b6f2fe927564e5b039cffb8b5042538489da19ae9ce45856cf2cd636"
     },
     {
       "path": "README.md",
@@ -20,18 +20,18 @@
     },
     {
       "path": "dist/main.cjs",
-      "size": 89312,
-      "sha256": "485811c23fc9b1ddcc9a3b61181247e2aaeac5bfccfbc7a12a2c303ccabc4164"
+      "size": 92246,
+      "sha256": "b92ae848bfc98c5ac397f6c9a8a1752946835f4dca993ef8c6306e74b043bf01"
     },
     {
       "path": "dist/renderer.mjs",
-      "size": 111744,
-      "sha256": "0baee59a05293c2e0a823f5e192028f8adc75e747d7b4195a786067a0537c4b1"
+      "size": 112113,
+      "sha256": "de99e90f5493e23375e5a50fe4cfe84ce78834973e5ff10e374825cc4480d5df"
     },
     {
       "path": "dist/style.css",
       "size": 27488,
-      "sha256": "238cfc99ac0ef9161d91df53b437a34eada6dc948091b558311992bc8dce22f9"
+      "sha256": "0b5249222f5eca0fc367e911ef8ae97bfe5bb02d2447abbe13aa47ec6ec0d2b9"
     },
     {
       "path": "migrations/README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2070,
-      "sha256": "ee0e417da868aff0b003a165b729d3deca067cf7abb396e7447d09de7c8057c1"
+      "sha256": "d7eb54d8a3a9174fe3d6a61e3f409ecc2094a96da3fb6d5ef99f008f1f819e32"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.5",
+      "ref": "workbench-edu-hub@2.0.5",
+      "treeDigest": "0c8d8aea8e7036e292dbb54ba83cee9418a978a48a1d598e11b446309a22678c",
+      "filesRef": "index/workbench-edu-hub/2.0.5.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.6",
+      "hostApi": 2,
+      "publishedAt": "2026-12-04"
+    },
     {
       "version": "2.0.4",
       "ref": "workbench-edu-hub@2.0.4",

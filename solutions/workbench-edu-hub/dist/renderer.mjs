@@ -1,18 +1,18 @@
 const e = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue"];
 if (!e) throw new Error("宿主模块未就绪：npm:vue");
 e.default;
-const ze = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:qrcode"];
-if (!ze) throw new Error("宿主模块未就绪：npm:qrcode");
-const vt = ze.default, Ke = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/PageBackButton.vue"];
-if (!Ke) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/PageBackButton.vue");
-const kt = Ke.default, We = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/StepRunAlert.vue"];
-if (!We) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/StepRunAlert.vue");
-const Me = We.default, O = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useStepWatchdog.ts"];
+const Ke = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:qrcode"];
+if (!Ke) throw new Error("宿主模块未就绪：npm:qrcode");
+const _t = Ke.default, We = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/PageBackButton.vue"];
+if (!We) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/PageBackButton.vue");
+const yt = We.default, Oe = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/StepRunAlert.vue"];
+if (!Oe) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/StepRunAlert.vue");
+const ze = Oe.default, O = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useStepWatchdog.ts"];
 if (!O) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/useStepWatchdog.ts");
 O.default;
-const s = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/i18n.ts"];
-if (!s) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/i18n.ts");
-s.default;
+const o = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/i18n.ts"];
+if (!o) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/i18n.ts");
+o.default;
 const J = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/eduHubProgress.ts"];
 if (!J) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/eduHubProgress.ts");
 J.default;
@@ -22,178 +22,178 @@ d.default;
 const he = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useDialog.ts"];
 if (!he) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/useDialog.ts");
 he.default;
-const Oe = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/workbenches/quran-teaching/QuranPlatform.vue"];
-if (!Oe) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/workbenches/quran-teaching/QuranPlatform.vue");
-const _t = Oe.default, ge = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/workbenches/solutionAccess.ts"];
+const Pe = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/workbenches/quran-teaching/QuranPlatform.vue"];
+if (!Pe) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/workbenches/quran-teaching/QuranPlatform.vue");
+const Et = Pe.default, ge = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/workbenches/solutionAccess.ts"];
 if (!ge) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/workbenches/solutionAccess.ts");
 ge.default;
 const Z = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue-router"];
 if (!Z) throw new Error("宿主模块未就绪：npm:vue-router");
 Z.default;
-const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-title" }, Nt = ["aria-label"], Vt = ["aria-selected", "onClick"], St = {
+const ft = { class: "eh-page" }, Nt = { class: "eh-head" }, Vt = { class: "eh-title" }, St = ["aria-label"], Bt = ["aria-selected", "onClick"], Dt = {
   key: 1,
   class: "eh-notice",
   role: "status"
-}, Bt = ["aria-label"], Dt = {
+}, bt = ["aria-label"], Ct = {
   key: 2,
   class: "eh-banner",
   role: "alert"
-}, bt = ["aria-label"], Ct = { class: "eh-steps" }, $t = ["onClick"], wt = { class: "n" }, Tt = {
+}, $t = ["aria-label"], Tt = { class: "eh-steps" }, wt = ["onClick"], Lt = { class: "n" }, At = {
   key: 0,
   class: "ri-check-line",
   "aria-hidden": "true"
-}, Lt = { class: "tx" }, At = { class: "eh-pane" }, Mt = { class: "eh-svc" }, zt = { class: "eh-card" }, Kt = {
+}, Mt = { class: "tx" }, zt = { class: "eh-pane" }, Kt = { class: "eh-svc" }, Wt = { class: "eh-card" }, Ot = {
   key: 0,
   class: "eh-url"
-}, Wt = {
+}, Pt = {
   key: 1,
   class: "eh-hint"
-}, Ot = { class: "eh-btns" }, Pt = ["disabled"], It = ["disabled"], Ft = { class: "eh-hint" }, qt = { class: "eh-card eh-qr-card" }, Ht = ["src"], Ut = {
+}, It = { class: "eh-btns" }, Ft = ["disabled"], qt = ["disabled"], Ht = { class: "eh-hint" }, Ut = { class: "eh-card eh-qr-card" }, Rt = ["src"], Qt = {
   key: 1,
   class: "eh-qr eh-qr-empty"
-}, Rt = { class: "eh-code" }, Qt = { class: "k" }, Xt = { class: "eh-btns" }, Gt = { class: "k num" }, jt = {
+}, Xt = { class: "eh-code" }, Gt = { class: "k" }, jt = { class: "eh-btns" }, Yt = { class: "k num" }, Jt = {
   key: 0,
   class: "eh-codehist"
-}, Yt = { class: "eh-codehist-code" }, Jt = {
+}, Zt = { class: "eh-codehist-code" }, xt = {
   key: 0,
   class: "chip ok"
-}, Zt = {
+}, en = {
   key: 1,
   class: "k"
-}, xt = {
+}, tn = {
   key: 2,
   class: "k"
-}, en = ["onClick"], tn = {
+}, nn = ["onClick"], an = {
   key: 0,
   class: "k"
-}, nn = { class: "eh-pane" }, an = { class: "eh-row" }, ln = { class: "k" }, on = { class: "eh-mat-head" }, sn = { class: "grow" }, rn = {
+}, ln = { class: "eh-pane" }, sn = { class: "eh-row" }, on = { class: "k" }, rn = { class: "eh-mat-head" }, cn = { class: "grow" }, dn = {
   key: 0,
   class: "chip warn"
-}, cn = {
+}, un = {
   key: 1,
   class: "chip bad"
-}, dn = {
+}, mn = {
   key: 2,
   class: "chip ok num"
-}, un = ["disabled", "onClick"], mn = ["onUpdate:modelValue", "aria-label"], pn = {
+}, pn = ["disabled", "onClick"], hn = ["onUpdate:modelValue", "aria-label"], gn = {
   value: "",
   disabled: ""
-}, hn = ["value"], gn = ["onUpdate:modelValue", "aria-label"], vn = { value: 40 }, kn = { value: 45 }, _n = { value: 90 }, yn = ["onUpdate:modelValue", "aria-label"], En = { value: "zh-CN" }, fn = ["aria-label"], Nn = ["title", "onClick"], Vn = ["title", "onClick"], Sn = ["disabled", "title", "onClick"], Bn = ["title", "onClick"], Dn = {
+}, vn = ["value"], kn = ["onUpdate:modelValue", "aria-label"], _n = { value: 40 }, yn = { value: 45 }, En = { value: 90 }, fn = ["onUpdate:modelValue", "aria-label"], Nn = { value: "zh-CN" }, Vn = ["aria-label"], Sn = ["title", "onClick"], Bn = ["title", "onClick"], Dn = ["disabled", "title", "onClick"], bn = ["title", "onClick"], Cn = {
   key: 0,
   class: "eh-err"
-}, bn = {
+}, $n = {
   key: 1,
   class: "k eh-suggest"
-}, Cn = {
+}, Tn = {
   key: 2,
   class: "k eh-mode-hint"
-}, $n = { class: "eh-lesson-head" }, wn = { class: "grow" }, Tn = {
+}, wn = { class: "eh-lesson-head" }, Ln = { class: "grow" }, An = {
   key: 0,
   class: "chip warn",
   "data-test": "eh-gen-chip"
-}, Ln = ["title"], An = ["title"], Mn = ["disabled", "onClick"], zn = {
+}, Mn = ["title"], zn = ["title"], Kn = ["disabled", "onClick"], Wn = {
   key: 0,
   class: "ri-loader-4-line eh-spin",
   "aria-hidden": "true"
-}, Kn = {
+}, On = {
   key: 0,
   class: "chip warn"
-}, Wn = ["title"], On = {
+}, Pn = ["title"], In = {
   key: 2,
   class: "chip mut"
-}, Pn = {
+}, Fn = {
   key: 3,
   class: "chip ok"
-}, In = ["onClick"], Fn = ["disabled", "onClick"], qn = {
+}, qn = ["onClick"], Hn = ["disabled", "onClick"], Un = {
   key: 5,
   class: "chip warn",
   "data-test": "eh-avatar-chip"
-}, Hn = ["disabled", "onClick"], Un = ["onClick"], Rn = ["title", "onClick"], Qn = {
+}, Rn = ["disabled", "onClick"], Qn = ["onClick"], Xn = ["title", "onClick"], Gn = {
   key: 2,
   class: "eh-err"
-}, Xn = ["onClick"], Gn = ["onClick"], jn = {
+}, jn = ["onClick"], Yn = ["onClick"], Jn = {
   key: 3,
   class: "eh-detail"
-}, Yn = ["innerHTML"], Jn = ["innerHTML"], Zn = {
+}, Zn = ["innerHTML"], xn = ["innerHTML"], ea = {
   class: "k",
   style: { margin: "0 0 8px" }
-}, xn = { class: "eh-ills" }, ea = ["src", "alt"], ta = ["title"], na = { class: "eh-ill-cap-in" }, aa = ["disabled", "onClick"], la = {
+}, ta = { class: "eh-ills" }, na = ["src", "alt"], aa = ["title"], la = { class: "eh-ill-cap-in" }, sa = ["disabled", "onClick"], oa = {
   key: 2,
   class: "eh-ill-cap"
-}, oa = {
+}, ia = {
   key: 0,
   class: "chip src num"
-}, sa = {
+}, ra = {
   key: 0,
   class: "k"
-}, ia = {
+}, ca = {
   key: 1,
   class: "eh-avs"
-}, ra = { class: "eh-av-h" }, ca = ["src"], da = {
+}, da = { class: "eh-av-h" }, ua = ["src"], ma = {
   key: 2,
   class: "k"
-}, ua = { class: "eh-cols" }, ma = { class: "eh-body" }, pa = { class: "eh-table" }, ha = {
+}, pa = { class: "eh-cols" }, ha = { class: "eh-body" }, ga = { class: "eh-table" }, va = {
   class: "num",
   style: { "white-space": "nowrap" }
-}, ga = { class: "k" }, va = {
+}, ka = { class: "k" }, _a = {
   key: 0,
   class: "chip src num"
-}, ka = { class: "eh-opts" }, _a = { class: "k" }, ya = {
+}, ya = { class: "eh-opts" }, Ea = { class: "k" }, fa = {
   key: 0,
   class: "chip src num"
-}, Ea = {
+}, Na = {
   key: 0,
   class: "eh-card eh-hint"
-}, fa = { class: "eh-pane" }, Na = { class: "eh-row" }, Va = { class: "k" }, Sa = { class: "ehs-summary" }, Ba = { class: "ehs-sum" }, Da = { class: "v" }, ba = { class: "l" }, Ca = { class: "ehs-sum" }, $a = { class: "v ehs-online" }, wa = { class: "l" }, Ta = { class: "ehs-sum" }, La = { class: "v" }, Aa = { class: "l" }, Ma = { class: "ehs-sum" }, za = { class: "l" }, Ka = { class: "ehs-sum grow" }, Wa = { class: "v" }, Oa = { class: "l" }, Pa = {
+}, Va = { class: "eh-pane" }, Sa = { class: "eh-row" }, Ba = { class: "k" }, Da = { class: "ehs-summary" }, ba = { class: "ehs-sum" }, Ca = { class: "v" }, $a = { class: "l" }, Ta = { class: "ehs-sum" }, wa = { class: "v ehs-online" }, La = { class: "l" }, Aa = { class: "ehs-sum" }, Ma = { class: "v" }, za = { class: "l" }, Ka = { class: "ehs-sum" }, Wa = { class: "l" }, Oa = { class: "ehs-sum grow" }, Pa = { class: "v" }, Ia = { class: "l" }, Fa = {
   key: 0,
   class: "ehs-list"
-}, Ia = ["onClick", "onKeydown"], Fa = { class: "ehs-rid" }, qa = ["title"], Ha = { class: "ehs-seen" }, Ua = {
+}, qa = ["onClick", "onKeydown"], Ha = { class: "ehs-rid" }, Ua = ["title"], Ra = { class: "ehs-seen" }, Qa = {
   key: 0,
   class: "ehs-no"
-}, Ra = { class: "ehs-rbar" }, Qa = { class: "ehs-rbar-track" }, Xa = ["aria-label"], Ga = ["title"], ja = { class: "ehs-rstats" }, Ya = ["title"], Ja = ["title"], Za = { class: "ehs-rstat" }, xa = { class: "ehs-rpct" }, el = ["title", "onClick"], tl = {
+}, Xa = { class: "ehs-rbar" }, Ga = { class: "ehs-rbar-track" }, ja = ["aria-label"], Ya = ["title"], Ja = { class: "ehs-rstats" }, Za = ["title"], xa = ["title"], el = { class: "ehs-rstat" }, tl = { class: "ehs-rpct" }, nl = ["title", "onClick"], al = {
   key: 1,
   class: "eh-card k"
-}, nl = { class: "ehs-sheet" }, al = ["aria-label"], ll = { class: "ehs-sheet-head" }, ol = { class: "ehs-sheet-id" }, sl = { class: "ehs-sheet-name" }, il = {
+}, ll = { class: "ehs-sheet" }, sl = ["aria-label"], ol = { class: "ehs-sheet-head" }, il = { class: "ehs-sheet-id" }, rl = { class: "ehs-sheet-name" }, cl = {
   key: 0,
   class: "ehs-sheet-no k"
-}, rl = { class: "ehs-sheet-seen k" }, cl = { class: "ehs-kpis" }, dl = { class: "ehs-kpi" }, ul = { class: "v" }, ml = { class: "l" }, pl = { class: "ehs-kpi" }, hl = { class: "v" }, gl = { class: "l" }, vl = { class: "ehs-kpi" }, kl = { class: "v" }, _l = { class: "l" }, yl = { class: "ehs-kpi" }, El = { class: "l" }, fl = { class: "ehs-sec" }, Nl = { class: "ehs-lessons" }, Vl = ["title"], Sl = { key: 0 }, Bl = {
+}, dl = { class: "ehs-sheet-seen k" }, ul = { class: "ehs-kpis" }, ml = { class: "ehs-kpi" }, pl = { class: "v" }, hl = { class: "l" }, gl = { class: "ehs-kpi" }, vl = { class: "v" }, kl = { class: "l" }, _l = { class: "ehs-kpi" }, yl = { class: "v" }, El = { class: "l" }, fl = { class: "ehs-kpi" }, Nl = { class: "l" }, Vl = { class: "ehs-sec" }, Sl = { class: "ehs-lessons" }, Bl = ["title"], Dl = { key: 0 }, bl = {
   key: 0,
   class: "k"
-}, Dl = { class: "ehs-sec" }, bl = {
+}, Cl = { class: "ehs-sec" }, $l = {
   key: 0,
   class: "k"
-}, Cl = {
+}, Tl = {
   key: 1,
   class: "ehs-timeline"
-}, $l = { class: "ehs-tl-body" }, wl = ["title"], Tl = ["title"], Ll = { class: "ehs-tl-at k" }, Al = {
+}, wl = { class: "ehs-tl-body" }, Ll = ["title"], Al = ["title"], Ml = { class: "ehs-tl-at k" }, zl = {
   key: 2,
   class: "k"
-}, Ml = {
+}, Kl = {
   key: 0,
   class: "ehs-sec"
-}, zl = { class: "ehs-q-q" }, Kl = {
+}, Wl = { class: "ehs-q-q" }, Ol = {
   key: 0,
   class: "chip mut"
-}, Wl = { class: "ehs-q-a k" }, Ol = {
+}, Pl = { class: "ehs-q-a k" }, Il = {
   class: "eh-row",
   style: { "margin-top": "18px" }
-}, Pl = { class: "grow" }, Il = { class: "eh-card eh-scroll" }, Fl = { class: "eh-qa-h" }, ql = { class: "k" }, Hl = {
+}, Fl = { class: "grow" }, ql = { class: "eh-card eh-scroll" }, Hl = { class: "eh-qa-h" }, Ul = { class: "k" }, Rl = {
   key: 0,
   class: "chip mut"
-}, Ul = ["title", "onClick"], Rl = { class: "eh-qa-q" }, Ql = { class: "k eh-qa-a" }, Xl = {
+}, Ql = ["title", "onClick"], Xl = { class: "eh-qa-q" }, Gl = { class: "k eh-qa-a" }, jl = {
   key: 0,
   class: "k"
-}, Gl = /* @__PURE__ */ e.defineComponent({
+}, Yl = /* @__PURE__ */ e.defineComponent({
   __name: "EduHubWorkbenchView",
   setup(x) {
-    const r = window?.electronAPI?.workbenches?.eduHub, k = he.useDialog(), f = Z.useRoute(), ee = Z.useRouter(), v = e.ref(f.query.direction === "quran" ? "quran" : "lesson"), N = e.ref(!1), Pe = e.computed(() => [
-      { key: "lesson", label: s.t("文档生成教案"), icon: "ri-file-text-line" },
-      { key: "quran", label: s.t("古兰经教学平台"), icon: "ri-book-open-line" }
+    const r = window?.electronAPI?.workbenches?.eduHub, k = he.useDialog(), f = Z.useRoute(), ee = Z.useRouter(), v = e.ref(f.query.direction === "quran" ? "quran" : "lesson"), N = e.ref(!1), Ie = e.computed(() => [
+      { key: "lesson", label: o.t("文档生成教案"), icon: "ri-file-text-line" },
+      { key: "quran", label: o.t("古兰经教学平台"), icon: "ri-book-open-line" }
     ]);
-    function Ie(t) {
-      v.value !== t && (v.value = t, ee.replace({ path: f.path, query: t === "quran" ? { ...f.query, direction: "quran" } : Fe(f.query) }));
-    }
     function Fe(t) {
+      v.value !== t && (v.value = t, ee.replace({ path: f.path, query: t === "quran" ? { ...f.query, direction: "quran" } : qe(f.query) }));
+    }
+    function qe(t) {
       const { direction: a, ...n } = t || {};
       return n;
     }
@@ -221,45 +221,45 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
       }
       return a;
     }
-    const P = e.ref(""), le = e.ref(""), b = e.reactive({}), oe = e.ref("");
+    const P = e.ref(""), le = e.ref(""), b = e.reactive({}), se = e.ref("");
     async function ve(t, a = !1) {
       if (!(!a && b[t.id])) {
-        oe.value = t.id;
+        se.value = t.id;
         try {
           const n = await r.avatarMedia({ id: t.id });
           b[t.id] = n?.items || [];
         } catch {
           b[t.id] = [];
         } finally {
-          oe.value = "";
+          se.value = "";
         }
       }
     }
-    const I = e.ref(""), qe = ["primary", "primary_upper", "junior", "senior", "vocational", "university"];
+    const I = e.ref(""), He = ["primary", "primary_upper", "junior", "senior", "vocational", "university"];
     function ke(t) {
       switch (t) {
         case "primary":
-          return s.t("小学");
+          return o.t("小学");
         case "primary_upper":
-          return s.t("小学高年级");
+          return o.t("小学高年级");
         case "junior":
-          return s.t("初中");
+          return o.t("初中");
         case "senior":
-          return s.t("高中");
+          return o.t("高中");
         case "vocational":
-          return s.t("中职/高职");
+          return o.t("中职/高职");
         case "university":
-          return s.t("大学/本科");
+          return o.t("大学/本科");
         default:
           return t;
       }
     }
-    const He = e.computed(() => qe.map((t) => ({ key: t, label: ke(t) })));
-    function Ue(t) {
+    const Ue = e.computed(() => He.map((t) => ({ key: t, label: ke(t) })));
+    function Re(t) {
       const a = t.suggest;
       if (!a) return "";
-      const n = a.lang === "zh-CN" ? s.t("中文") : a.lang === "ar" ? s.t("阿拉伯文") : s.t("英文");
-      return a.gradeKey ? s.t("按文档判定：{lang} · {grade} · 约 {min} 分钟（可改）", { lang: n, grade: ke(a.gradeKey), min: String(a.durationMinutes) }) : s.t("按文档判定：{lang} · 约 {min} 分钟；学段没判出来，请你选一个", { lang: n, min: String(a.durationMinutes) });
+      const n = a.lang === "zh-CN" ? o.t("中文") : a.lang === "ar" ? o.t("阿拉伯文") : o.t("英文");
+      return a.gradeKey ? o.t("按文档判定：{lang} · {grade} · 约 {min} 分钟（可改）", { lang: n, grade: ke(a.gradeKey), min: String(a.durationMinutes) }) : o.t("按文档判定：{lang} · 约 {min} 分钟；学段没判出来，请你选一个", { lang: n, min: String(a.durationMinutes) });
     }
     const u = e.ref({ running: !1, url: null, port: null, classCode: "—", onlineStudents: 0, totalStudents: 0 }), p = e.ref([]);
     e.watch(p, (t) => {
@@ -268,7 +268,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
         !n || !a.suggest || !n.grade && a.suggest.gradeKey && (n.grade = a.suggest.gradeKey);
       }
     }, { deep: !0 });
-    const c = e.ref([]), _e = e.ref([]), C = e.ref([]), F = e.ref(""), ye = e.computed(() => new Set(c.value.filter((t) => t.status === "generating").map((t) => t.materialId))), se = e.computed(() => c.value.filter((t) => t.status === "published")), Ee = {
+    const c = e.ref([]), _e = e.ref([]), C = e.ref([]), F = e.ref(""), ye = e.computed(() => new Set(c.value.filter((t) => t.status === "generating").map((t) => t.materialId))), oe = e.computed(() => c.value.filter((t) => t.status === "published")), Ee = {
       // 主进程里单次模型调用上限 5 分钟、格式修正可能再来一轮，且中途只在每轮开头推事件：
       // 默认 4 分钟无进度上限会把正常的「精美」生成误判成卡住，按 预计 + 5 分钟 = 9 分钟放宽
       lesson: { kind: "llm", estimateMs: 24e4, stallMs: 9 * 6e4 },
@@ -283,7 +283,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
       for (const a of c.value)
         a.status === "generating" && t.push($("lesson", a.id)), H(a) && t.push($("avatar", a.id));
       return t;
-    }), Re = O.useStepWatchdog({ running: () => fe.value.length > 0, kind: "llm" });
+    }), Qe = O.useStepWatchdog({ running: () => fe.value.length > 0, kind: "llm" });
     e.watch(fe, (t, a) => {
       for (const n of t) q[n] || (q[n] = Math.min(Date.now(), M[n] || 1 / 0));
       for (const n of a || []) t.includes(n) || (delete q[n], delete M[n], delete ie[n]);
@@ -291,19 +291,19 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
     function Ne(t, a) {
       const n = $(t, a), l = q[n];
       if (!l) return null;
-      const o = Ee[t];
+      const s = Ee[t];
       return O.evaluateWatchdog({
         startedAt: l,
-        estimateMs: o.estimateMs,
-        kind: o.kind,
-        stallMs: o.stallMs,
+        estimateMs: s.estimateMs,
+        kind: s.kind,
+        stallMs: s.stallMs,
         lastHeartbeatAt: M[n] ?? null,
         waitExtendedAt: ie[n] ?? null
-      }, Re.now.value);
+      }, Qe.now.value);
     }
     function Ve(t, a) {
       const n = Ne(t, a);
-      return n ? s.t("已用 {p0}", { p0: O.formatStepDuration(n.elapsedMs / 1e3) }) : "";
+      return n ? o.t("已用 {p0}", { p0: O.formatStepDuration(n.elapsedMs / 1e3) }) : "";
     }
     function U(t, a) {
       const n = Ne(t, a);
@@ -317,15 +317,15 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
       ie[$(t, a)] = Date.now();
     }
     const R = e.computed(() => {
-      const t = se.value.map((a) => ({
+      const t = oe.value.map((a) => ({
         id: a.id,
-        title: a.plan?.title || a.materialName || s.t("未命名课程")
+        title: a.plan?.title || a.materialName || o.t("未命名课程")
       }));
       return _e.value.map((a) => {
-        const n = J.aggregateStudentProgress(a, t), l = C.value.filter((o) => o.studentName && o.studentName === a.name).map((o) => ({ id: o.id, q: o.q, a: o.a, grounded: o.grounded, at: o.at }));
+        const n = J.aggregateStudentProgress(a, t), l = C.value.filter((s) => s.studentName && s.studentName === a.name).map((s) => ({ id: s.id, q: s.q, a: s.a, grounded: s.grounded, at: s.at }));
         return { ...n, questions: l };
       });
-    }), w = e.computed(() => ({
+    }), T = e.computed(() => ({
       ...J.summarizeClass(R.value),
       online: u.value.onlineStudents || 0
     })), Q = e.ref(null), h = e.computed(() => R.value.find((t) => t.studentId === Q.value) || null), z = e.ref([]), re = e.ref(!1);
@@ -341,14 +341,14 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
     function ce() {
       Q.value = null, z.value = [];
     }
-    const Qe = {
-      open: s.t("阅读"),
-      test: s.t("测试"),
-      practice: s.t("练习"),
-      note: s.t("笔记"),
-      ask: s.t("提问")
+    const Xe = {
+      open: o.t("阅读"),
+      test: o.t("测试"),
+      practice: o.t("练习"),
+      note: o.t("笔记"),
+      ask: o.t("提问")
     };
-    function Xe(t) {
+    function Ge(t) {
       return t.total && t.total > 0 ? Math.round((t.score || 0) / t.total * 100) : null;
     }
     function De(t) {
@@ -363,14 +363,14 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
     function K(t) {
       return t == null ? "" : t >= 80 ? "good" : t >= 60 ? "mid" : "low";
     }
-    function Ge(t) {
-      const a = t.status === "quiz" ? s.t("已学完 · 小测 {s}/{t}", { s: t.score ?? 0, t: t.total ?? 0 }) : t.status === "read" ? s.t("在学 · 小测未交") : s.t("未开始");
+    function je(t) {
+      const a = t.status === "quiz" ? o.t("已学完 · 小测 {s}/{t}", { s: t.score ?? 0, t: t.total ?? 0 }) : t.status === "read" ? o.t("在学 · 小测未交") : o.t("未开始");
       return `${t.title} · ${a}`;
     }
-    const je = [
-      { id: 1, n: "1", label: s.t("服务与班级"), done: () => u.value.running, sub: () => u.value.running ? s.t("{n} 人在线", { n: u.value.onlineStudents }) : s.t("待启动") },
-      { id: 2, n: "2", label: s.t("资料与教案"), done: () => se.value.length > 0, sub: () => s.t("{m} 份资料 · {l} 份教案", { m: p.value.length, l: c.value.length }) },
-      { id: 3, n: "3", label: s.t("学情看板"), done: () => !1, sub: () => s.t("{n} 名学生", { n: u.value.totalStudents }) }
+    const Ye = [
+      { id: 1, n: "1", label: o.t("服务与班级"), done: () => u.value.running, sub: () => u.value.running ? o.t("{n} 人在线", { n: u.value.onlineStudents }) : o.t("待启动") },
+      { id: 2, n: "2", label: o.t("资料与教案"), done: () => oe.value.length > 0, sub: () => o.t("{m} 份资料 · {l} 份教案", { m: p.value.length, l: c.value.length }) },
+      { id: 3, n: "3", label: o.t("学情看板"), done: () => !1, sub: () => o.t("{n} 名学生", { n: u.value.totalStudents }) }
     ];
     let de = null, X = null, G = !1;
     e.onMounted(async () => {
@@ -387,10 +387,10 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
         }
       if (!G) {
         if (v.value === "quran" && !N.value && (v.value = "lesson"), !r) {
-          i.value = s.t("工作台桥接未就绪");
+          i.value = o.t("工作台桥接未就绪");
           return;
         }
-        await Ye(), !G && (u.value.running || await $e(), !G && (de = r.onEvent((t) => {
+        await Je(), !G && (u.value.running || await $e(), !G && (de = r.onEvent((t) => {
           if (t.kind === "material" && t.phase === "deleted") {
             p.value = p.value.filter((a) => a.id !== t.id), c.value = c.value.filter((a) => a.materialId !== t.id);
             return;
@@ -412,77 +412,77 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
             a >= 0 ? c.value[a] = t.lesson : c.value.unshift(t.lesson);
           }
         }), X = setInterval(() => {
-          T(), _.value === 3 && y();
+          w(), _.value === 3 && y();
         }, 1e4)));
       }
     }), e.onUnmounted(() => {
       G = !0, de?.(), de = null, X && (clearInterval(X), X = null);
     }), e.watch(_, (t) => {
-      t === 3 && (y(), ue(), T());
+      t === 3 && (y(), ue(), w());
     });
-    async function Ye() {
-      i.value = "", await Promise.all([T(), Ce(), Je(), y()]);
+    async function Je() {
+      i.value = "", await Promise.all([w(), Ce(), Ze(), y()]);
     }
-    async function T() {
+    async function w() {
       try {
-        u.value = await r.status(), F.value = u.value.url ? await vt.toDataURL(u.value.url, { margin: 1, width: 176 }) : "";
+        u.value = await r.status(), F.value = u.value.url ? await _t.toDataURL(u.value.url, { margin: 1, width: 176 }) : "";
       } catch (t) {
-        i.value = d.humanizeErrorMessage(t, s.t("读取校内服务状态失败"));
+        i.value = d.humanizeErrorMessage(t, o.t("读取校内服务状态失败"));
       }
     }
     async function Ce() {
       try {
         p.value = await r.materials();
       } catch (t) {
-        i.value = d.humanizeErrorMessage(t, s.t("读取教材失败"));
+        i.value = d.humanizeErrorMessage(t, o.t("读取教材失败"));
       }
     }
-    async function Je() {
+    async function Ze() {
       try {
         c.value = await r.lessons();
       } catch (t) {
-        i.value = d.humanizeErrorMessage(t, s.t("读取课程失败"));
+        i.value = d.humanizeErrorMessage(t, o.t("读取课程失败"));
       }
     }
     async function y() {
       try {
         _e.value = await r.progress();
       } catch (t) {
-        i.value = d.humanizeErrorMessage(t, s.t("读取学习进展失败"));
+        i.value = d.humanizeErrorMessage(t, o.t("读取学习进展失败"));
       }
     }
     async function ue() {
       try {
         C.value = await r.questions();
       } catch (t) {
-        i.value = d.humanizeErrorMessage(t, s.t("读取学生提问失败"));
+        i.value = d.humanizeErrorMessage(t, o.t("读取学生提问失败"));
       }
     }
     async function $e() {
       V.value = !0, i.value = "";
       try {
-        u.value = await r.start(), await T();
+        u.value = await r.start(), await w();
       } catch (t) {
-        i.value = d.humanizeErrorMessage(t, s.t("校内服务启动失败"));
-      } finally {
-        V.value = !1;
-      }
-    }
-    async function Ze() {
-      V.value = !0, i.value = "";
-      try {
-        u.value = await r.stop(), F.value = "";
-      } catch (t) {
-        i.value = d.humanizeErrorMessage(t, s.t("停止服务失败"));
+        i.value = d.humanizeErrorMessage(t, o.t("校内服务启动失败"));
       } finally {
         V.value = !1;
       }
     }
     async function xe() {
+      V.value = !0, i.value = "";
+      try {
+        u.value = await r.stop(), F.value = "";
+      } catch (t) {
+        i.value = d.humanizeErrorMessage(t, o.t("停止服务失败"));
+      } finally {
+        V.value = !1;
+      }
+    }
+    async function et() {
       try {
         u.value = await r.rotateCode(), L.value && await pe();
       } catch (t) {
-        i.value = d.humanizeErrorMessage(t, s.t("班级码轮换失败"));
+        i.value = d.humanizeErrorMessage(t, o.t("班级码轮换失败"));
       }
     }
     const L = e.ref(!1), me = e.ref([]);
@@ -490,62 +490,62 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
       try {
         me.value = await r.codeHistory();
       } catch (t) {
-        i.value = d.humanizeErrorMessage(t, s.t("读取班级码历史失败"));
+        i.value = d.humanizeErrorMessage(t, o.t("读取班级码历史失败"));
       }
     }
-    async function et() {
+    async function tt() {
       L.value = !L.value, L.value && await pe();
     }
-    async function tt(t) {
+    async function nt(t) {
       if (await k.confirm({
-        message: s.t("把班级码换回 {code}？当前那枚会立即失效，正在用它登录的学生需要重新输入。", { code: t })
+        message: o.t("把班级码换回 {code}？当前那枚会立即失效，正在用它登录的学生需要重新输入。", { code: t })
       }))
         try {
-          u.value = await r.restoreCode({ code: t }), await pe(), await T();
+          u.value = await r.restoreCode({ code: t }), await pe(), await w();
         } catch (a) {
-          i.value = d.humanizeErrorMessage(a, s.t("恢复班级码失败"));
+          i.value = d.humanizeErrorMessage(a, o.t("恢复班级码失败"));
         }
     }
-    async function we(t) {
+    async function Te(t) {
       const a = t.plan?.title || t.materialName;
       if (await k.confirm({
-        message: s.t("删除教案《{title}》？学生对它的学习进度、小测成绩、笔记和提问会一并删除，不可恢复。", { title: a }),
+        message: o.t("删除教案《{title}》？学生对它的学习进度、小测成绩、笔记和提问会一并删除，不可恢复。", { title: a }),
         danger: !0
       }))
         try {
           await r.deleteLesson({ id: t.id }), c.value = c.value.filter((n) => n.id !== t.id), await Promise.all([Ce(), y()]);
         } catch (n) {
-          i.value = d.humanizeErrorMessage(n, s.t("删除教案失败"));
+          i.value = d.humanizeErrorMessage(n, o.t("删除教案失败"));
         }
     }
-    async function nt(t) {
+    async function at(t) {
       const a = c.value.filter((n) => n.materialId === t.id).length;
       if (await k.confirm({
-        message: a ? s.t("删除资料《{name}》？它名下的 {n} 份教案、学生对这些教案的学习进度、小测成绩、笔记和提问，以及导入的原文件都会一并删除，不可恢复。", { name: t.name, n: String(a) }) : s.t("删除资料《{name}》？导入的原文件和解析结果会一并删除，不可恢复。", { name: t.name }),
+        message: a ? o.t("删除资料《{name}》？它名下的 {n} 份教案、学生对这些教案的学习进度、小测成绩、笔记和提问，以及导入的原文件都会一并删除，不可恢复。", { name: t.name, n: String(a) }) : o.t("删除资料《{name}》？导入的原文件和解析结果会一并删除，不可恢复。", { name: t.name }),
         danger: !0
       }))
         try {
           await r.deleteMaterial({ id: t.id }), p.value = p.value.filter((n) => n.id !== t.id), c.value = c.value.filter((n) => n.materialId !== t.id), await y();
         } catch (n) {
-          i.value = d.humanizeErrorMessage(n, s.t("删除资料失败"));
-        }
-    }
-    async function at(t) {
-      if (await k.confirm({
-        message: s.t("删除学生「{name}」？他的学习进度、小测成绩、练习、笔记和提问会一并删除，不可恢复。", { name: t.name }),
-        danger: !0
-      }))
-        try {
-          await r.deleteStudent({ studentId: t.studentId }), Q.value === t.studentId && ce(), await Promise.all([y(), ue(), T()]);
-        } catch (a) {
-          i.value = d.humanizeErrorMessage(a, s.t("删除学生失败"));
+          i.value = d.humanizeErrorMessage(n, o.t("删除资料失败"));
         }
     }
     async function lt(t) {
+      if (await k.confirm({
+        message: o.t("删除学生「{name}」？他的学习进度、小测成绩、练习、笔记和提问会一并删除，不可恢复。", { name: t.name }),
+        danger: !0
+      }))
+        try {
+          await r.deleteStudent({ studentId: t.studentId }), Q.value === t.studentId && ce(), await Promise.all([y(), ue(), w()]);
+        } catch (a) {
+          i.value = d.humanizeErrorMessage(a, o.t("删除学生失败"));
+        }
+    }
+    async function st(t) {
       try {
         await r.deleteQuestion({ id: t.id }), C.value = C.value.filter((a) => a.id !== t.id);
       } catch (a) {
-        i.value = d.humanizeErrorMessage(a, s.t("删除提问失败"));
+        i.value = d.humanizeErrorMessage(a, o.t("删除提问失败"));
       }
     }
     function ot() {
@@ -553,111 +553,118 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
         te.value = !1;
       }, 1500));
     }
-    async function st() {
+    async function it() {
       try {
         const t = await r.import();
         for (const a of t?.imported || [])
           p.value.some((n) => n.id === a.id) || p.value.unshift(a);
       } catch (t) {
-        i.value = d.humanizeErrorMessage(t, s.t("导入失败"));
+        i.value = d.humanizeErrorMessage(t, o.t("导入失败"));
       }
     }
     const E = e.ref(/* @__PURE__ */ new Set());
-    async function it(t) {
+    async function rt(t) {
       if (!E.value.has(t.id)) {
         E.value = /* @__PURE__ */ new Set([...E.value, t.id]), i.value = "";
         try {
           const n = (await r.reparse({ id: t.id }))?.material;
           if (n) {
-            const l = p.value.findIndex((o) => o.id === n.id);
-            l >= 0 ? p.value[l] = n : p.value.unshift(n), n.status !== "ready" && (i.value = n.error || s.t("重新解析仍未成功"));
+            const l = p.value.findIndex((s) => s.id === n.id);
+            l >= 0 ? p.value[l] = n : p.value.unshift(n), n.status !== "ready" && (i.value = n.error || o.t("重新解析仍未成功"));
           }
         } catch (a) {
-          i.value = d.humanizeErrorMessage(a, s.t("重新解析失败"));
+          i.value = d.humanizeErrorMessage(a, o.t("重新解析失败"));
         } finally {
           const a = new Set(E.value);
           a.delete(t.id), E.value = a;
         }
       }
     }
-    function rt(t) {
+    function ct(t) {
+      const a = Number(t.chars) || 0;
+      return a < 1e3 ? o.t("{pages} 页 · {n} 字", { pages: String(t.pages), n: String(a) }) : o.t("{pages} 页 · {kchars}k 字", { pages: String(t.pages), kchars: (a / 1e3).toFixed(a < 1e4 ? 1 : 0) });
+    }
+    function we(t) {
+      return t.studentDigest?.length ? t.studentDigest : (t.sections || []).map((a) => ({ sectionTitle: a.title, bullets: a.bullets || [], sourcePages: a.sourcePages || [] }));
+    }
+    function dt(t) {
       return c.value.filter((a) => a.materialId === t);
     }
-    async function Te(t) {
+    async function Le(t) {
       B();
       try {
         const a = g(t.id), n = await r.generate({ materialId: t.id, grade: a.grade, durationMinutes: a.minutes, lang: a.lang, mode: a.mode });
         c.value.some((l) => l.id === n.id) || c.value.unshift(n);
       } catch (a) {
-        i.value = d.humanizeErrorMessage(a, s.t("生成失败"));
+        i.value = d.humanizeErrorMessage(a, o.t("生成失败"));
       }
     }
-    async function ct(t, a) {
+    async function ut(t, a) {
       B(), P.value = `${t.id}:${a}`;
       try {
-        const n = await r.genIllustration({ id: t.id, index: a }), l = c.value.findIndex((o) => o.id === t.id);
+        const n = await r.genIllustration({ id: t.id, index: a }), l = c.value.findIndex((s) => s.id === t.id);
         l >= 0 && (c.value[l] = n);
       } catch (n) {
-        i.value = d.humanizeErrorMessage(n, s.t("生成配图失败"));
+        i.value = d.humanizeErrorMessage(n, o.t("生成配图失败"));
       } finally {
         P.value = "";
       }
     }
-    const Le = [
-      { value: "zh-CN", label: s.t("中文") },
+    const Ae = [
+      { value: "zh-CN", label: o.t("中文") },
       { value: "en-US", label: "English" },
       { value: "ar", label: "العربية" }
     ];
-    function Ae(t) {
-      return Le.find((a) => a.value === t)?.label || t || "";
+    function Me(t) {
+      return Ae.find((a) => a.value === t)?.label || t || "";
     }
-    async function dt(t, a) {
+    async function mt(t, a) {
       if (!((t.lang || "zh-CN") === a || t.langStatus === "switching")) {
         B();
         try {
-          const n = await r.switchLang({ id: t.id, lang: a }), l = c.value.findIndex((o) => o.id === t.id);
-          l >= 0 && (c.value[l] = n), n.langStatus === "switching" && ne(s.t("正在生成 {lang} 版教案，完成后自动切换（已发布的教案学生端届时同步更新）。", { lang: Ae(a) }), 0);
+          const n = await r.switchLang({ id: t.id, lang: a }), l = c.value.findIndex((s) => s.id === t.id);
+          l >= 0 && (c.value[l] = n), n.langStatus === "switching" && ne(o.t("正在生成 {lang} 版教案，完成后自动切换（已发布的教案学生端届时同步更新）。", { lang: Me(a) }), 0);
         } catch (n) {
-          i.value = d.humanizeErrorMessage(n, s.t("切换语言失败"));
+          i.value = d.humanizeErrorMessage(n, o.t("切换语言失败"));
         }
       }
     }
-    async function ut(t) {
+    async function pt(t) {
       const a = p.value.find((n) => n.id === t.materialId);
-      a && await Te(a);
+      a && await Le(a);
     }
-    function mt(t) {
+    function ht(t) {
       if (D.value = D.value === t ? "" : t, D.value === t) {
         const a = c.value.find((n) => n.id === t);
         a && a.avatarStatus === "ready" && ve(a);
       }
     }
-    async function pt(t, a) {
+    async function gt(t, a) {
       B();
       try {
-        const n = await r.publish({ id: t.id, on: a }), l = c.value.findIndex((o) => o.id === t.id);
+        const n = await r.publish({ id: t.id, on: a }), l = c.value.findIndex((s) => s.id === t.id);
         l >= 0 && (c.value[l] = n);
       } catch (n) {
-        i.value = d.humanizeErrorMessage(n, s.t("发布操作失败"));
+        i.value = d.humanizeErrorMessage(n, o.t("发布操作失败"));
       }
     }
-    async function ht(t) {
+    async function vt(t) {
       B(), le.value = t.id;
       try {
         const a = await r.genAvatar({ id: t.id });
-        ne(s.t("数字人讲解已生成 {ok}/{total} 节；下方可直接预览，发布后学生端可见。", { ok: a.ok, total: a.total })), D.value === t.id ? ve(t, !0) : delete b[t.id];
+        ne(o.t("数字人讲解已生成 {ok}/{total} 节；下方可直接预览，发布后学生端可见。", { ok: a.ok, total: a.total })), D.value === t.id ? ve(t, !0) : delete b[t.id];
       } catch (a) {
-        i.value = d.humanizeErrorMessage(a, s.t("生成数字人讲解失败"));
+        i.value = d.humanizeErrorMessage(a, o.t("生成数字人讲解失败"));
       } finally {
         le.value = "";
       }
     }
-    async function gt(t) {
+    async function kt(t) {
       B(), I.value = t.id;
       try {
-        await r.genAudio({ id: t.id }), ne(s.t("音频总结已生成；发布后学生端可播放。"));
+        await r.genAudio({ id: t.id }), ne(o.t("音频总结已生成；发布后学生端可播放。"));
       } catch (a) {
-        i.value = d.humanizeErrorMessage(a, s.t("生成音频总结失败"));
+        i.value = d.humanizeErrorMessage(a, o.t("生成音频总结失败"));
       } finally {
         I.value = "";
       }
@@ -665,12 +672,12 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
     function W(t) {
       if (!t) return "—";
       const a = Date.now() - t;
-      return a < 6e4 ? s.t("刚刚") : a < 36e5 ? s.t("{p0} 分钟前", { p0: Math.floor(a / 6e4) }) : a < 864e5 ? s.t("{p0} 小时前", { p0: Math.floor(a / 36e5) }) : new Date(t).toLocaleDateString();
+      return a < 6e4 ? o.t("刚刚") : a < 36e5 ? o.t("{p0} 分钟前", { p0: Math.floor(a / 6e4) }) : a < 864e5 ? o.t("{p0} 小时前", { p0: Math.floor(a / 36e5) }) : new Date(t).toLocaleDateString();
     }
-    return (t, a) => (e.openBlock(), e.createElementBlock("div", yt, [
-      e.createElementVNode("header", Et, [
-        e.createVNode(kt),
-        e.createElementVNode("div", ft, [
+    return (t, a) => (e.openBlock(), e.createElementBlock("div", ft, [
+      e.createElementVNode("header", Nt, [
+        e.createVNode(yt),
+        e.createElementVNode("div", Vt, [
           e.createElementVNode(
             "h2",
             null,
@@ -723,13 +730,13 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
         (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           null,
-          e.renderList(Pe.value, (n) => (e.openBlock(), e.createElementBlock("button", {
+          e.renderList(Ie.value, (n) => (e.openBlock(), e.createElementBlock("button", {
             key: n.key,
             type: "button",
             role: "tab",
             class: e.normalizeClass(["eh-dir", { on: v.value === n.key }]),
             "aria-selected": v.value === n.key ? "true" : "false",
-            onClick: (l) => Ie(n.key)
+            onClick: (l) => Fe(n.key)
           }, [
             e.createElementVNode(
               "i",
@@ -745,13 +752,13 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
               1
               /* TEXT */
             )
-          ], 10, Vt))),
+          ], 10, Bt))),
           128
           /* KEYED_FRAGMENT */
         ))
-      ], 8, Nt)) : e.createCommentVNode("v-if", !0),
+      ], 8, St)) : e.createCommentVNode("v-if", !0),
       e.createCommentVNode(" 全局错误条：任一步骤的操作失败都在此可见（不只 step 1） "),
-      S.value ? (e.openBlock(), e.createElementBlock("div", St, [
+      S.value ? (e.openBlock(), e.createElementBlock("div", Dt, [
         e.createElementVNode(
           "span",
           null,
@@ -763,9 +770,9 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
           class: "eh-notice-x",
           "aria-label": t.$t("关闭"),
           onClick: a[0] || (a[0] = (n) => S.value = "")
-        }, "×", 8, Bt)
+        }, "×", 8, bt)
       ])) : e.createCommentVNode("v-if", !0),
-      i.value ? (e.openBlock(), e.createElementBlock("div", Dt, [
+      i.value ? (e.openBlock(), e.createElementBlock("div", Ct, [
         e.createElementVNode(
           "span",
           null,
@@ -777,25 +784,25 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
           class: "eh-banner-x",
           "aria-label": t.$t("关闭"),
           onClick: a[1] || (a[1] = (n) => i.value = "")
-        }, "×", 8, bt)
+        }, "×", 8, $t)
       ])) : e.createCommentVNode("v-if", !0),
       e.createCommentVNode(" 古兰经方向：整块正文换成它自己的三入口（教师端九步主线 / 学生端 / 管理层） "),
-      v.value === "quran" ? (e.openBlock(), e.createBlock(_t, { key: 3 })) : e.createCommentVNode("v-if", !0),
+      v.value === "quran" ? (e.openBlock(), e.createBlock(Et, { key: 3 })) : e.createCommentVNode("v-if", !0),
       e.createCommentVNode(" 步骤条：sticky 常驻视口（解决方案工作台硬规则） "),
       e.withDirectives(e.createElementVNode(
         "nav",
-        Ct,
+        Tt,
         [
           (e.openBlock(), e.createElementBlock(
             e.Fragment,
             null,
-            e.renderList(je, (n) => e.createElementVNode("button", {
+            e.renderList(Ye, (n) => e.createElementVNode("button", {
               key: n.id,
               class: e.normalizeClass(["eh-step", _.value === n.id && "on", n.done() && "done"]),
               onClick: (l) => _.value = n.id
             }, [
-              e.createElementVNode("span", wt, [
-                n.done() ? (e.openBlock(), e.createElementBlock("i", Tt)) : (e.openBlock(), e.createElementBlock(
+              e.createElementVNode("span", Lt, [
+                n.done() ? (e.openBlock(), e.createElementBlock("i", At)) : (e.openBlock(), e.createElementBlock(
                   e.Fragment,
                   { key: 1 },
                   [
@@ -809,7 +816,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                   /* STABLE_FRAGMENT */
                 ))
               ]),
-              e.createElementVNode("span", Lt, [
+              e.createElementVNode("span", Mt, [
                 e.createTextVNode(
                   e.toDisplayString(n.label),
                   1
@@ -823,7 +830,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                   /* TEXT */
                 )
               ])
-            ], 10, $t)),
+            ], 10, wt)),
             64
             /* STABLE_FRAGMENT */
           ))
@@ -836,10 +843,10 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
       e.createCommentVNode(" ① 服务与班级 "),
       e.withDirectives(e.createElementVNode(
         "section",
-        At,
+        zt,
         [
-          e.createElementVNode("div", Mt, [
-            e.createElementVNode("div", zt, [
+          e.createElementVNode("div", Kt, [
+            e.createElementVNode("div", Wt, [
               e.createElementVNode(
                 "h3",
                 null,
@@ -849,18 +856,18 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
               ),
               u.value.running ? (e.openBlock(), e.createElementBlock(
                 "div",
-                Kt,
+                Ot,
                 e.toDisplayString(u.value.url),
                 1
                 /* TEXT */
               )) : (e.openBlock(), e.createElementBlock(
                 "div",
-                Wt,
+                Pt,
                 e.toDisplayString(t.$t("启动后学生用浏览器/扫码进入，无需安装任何应用。")),
                 1
                 /* TEXT */
               )),
-              e.createElementVNode("div", Ot, [
+              e.createElementVNode("div", It, [
                 u.value.running ? (e.openBlock(), e.createElementBlock(
                   e.Fragment,
                   { key: 1 },
@@ -868,8 +875,8 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                     e.createElementVNode("button", {
                       class: "btn danger",
                       disabled: V.value,
-                      onClick: Ze
-                    }, e.toDisplayString(t.$t("停止服务")), 9, It),
+                      onClick: xe
+                    }, e.toDisplayString(t.$t("停止服务")), 9, qt),
                     e.createElementVNode(
                       "button",
                       {
@@ -888,33 +895,33 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                   class: "btn pri",
                   disabled: V.value,
                   onClick: $e
-                }, e.toDisplayString(t.$t("启动校内服务")), 9, Pt))
+                }, e.toDisplayString(t.$t("启动校内服务")), 9, Ft))
               ]),
               e.createElementVNode(
                 "p",
-                Ft,
+                Ht,
                 e.toDisplayString(t.$t("随本解决方案启停；退出应用自动停止。学生数据保存在本机，AI 请求经本机代理。")),
                 1
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("div", qt, [
+            e.createElementVNode("div", Ut, [
               F.value ? (e.openBlock(), e.createElementBlock("img", {
                 key: 0,
                 src: F.value,
                 class: "eh-qr",
                 alt: "QR"
-              }, null, 8, Ht)) : (e.openBlock(), e.createElementBlock(
+              }, null, 8, Rt)) : (e.openBlock(), e.createElementBlock(
                 "div",
-                Ut,
+                Qt,
                 e.toDisplayString(t.$t("启动后生成二维码")),
                 1
                 /* TEXT */
               )),
-              e.createElementVNode("div", Rt, [
+              e.createElementVNode("div", Xt, [
                 e.createElementVNode(
                   "span",
-                  Qt,
+                  Gt,
                   e.toDisplayString(t.$t("班级码（学生登录用）")),
                   1
                   /* TEXT */
@@ -926,12 +933,12 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                   1
                   /* TEXT */
                 ),
-                e.createElementVNode("div", Xt, [
+                e.createElementVNode("div", jt, [
                   e.createElementVNode(
                     "button",
                     {
                       class: "btn sm",
-                      onClick: xe
+                      onClick: et
                     },
                     e.toDisplayString(t.$t("换一枚")),
                     1
@@ -941,7 +948,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                     "button",
                     {
                       class: "btn sm",
-                      onClick: et
+                      onClick: tt
                     },
                     e.toDisplayString(L.value ? t.$t("收起历史") : t.$t("历史班级码")),
                     1
@@ -950,13 +957,13 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                 ]),
                 e.createElementVNode(
                   "span",
-                  Gt,
+                  Yt,
                   e.toDisplayString(t.$t("在线 {online} / 共 {total} 名学生", { online: u.value.onlineStudents, total: u.value.totalStudents })),
                   1
                   /* TEXT */
                 ),
                 e.createCommentVNode(" 换码前发出去的那枚不再蒸发：留痕 + 可一键恢复（用户实拍：刷新完就找不回来了） "),
-                L.value ? (e.openBlock(), e.createElementBlock("div", jt, [
+                L.value ? (e.openBlock(), e.createElementBlock("div", Jt, [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
@@ -966,27 +973,27 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                     }, [
                       e.createElementVNode(
                         "b",
-                        Yt,
+                        Zt,
                         e.toDisplayString(n.code),
                         1
                         /* TEXT */
                       ),
                       n.retiredAt ? (e.openBlock(), e.createElementBlock(
                         "span",
-                        Zt,
+                        en,
                         e.toDisplayString(t.$t("{t} 停用", { t: W(n.retiredAt) })),
                         1
                         /* TEXT */
                       )) : (e.openBlock(), e.createElementBlock(
                         "span",
-                        Jt,
+                        xt,
                         e.toDisplayString(t.$t("在用")),
                         1
                         /* TEXT */
                       )),
                       n.students ? (e.openBlock(), e.createElementBlock(
                         "span",
-                        xt,
+                        tn,
                         e.toDisplayString(t.$t("{n} 人", { n: n.students })),
                         1
                         /* TEXT */
@@ -1001,15 +1008,15 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                       n.retiredAt ? (e.openBlock(), e.createElementBlock("button", {
                         key: 3,
                         class: "btn sm",
-                        onClick: (l) => tt(n.code)
-                      }, e.toDisplayString(t.$t("设为当前")), 9, en)) : e.createCommentVNode("v-if", !0)
+                        onClick: (l) => nt(n.code)
+                      }, e.toDisplayString(t.$t("设为当前")), 9, nn)) : e.createCommentVNode("v-if", !0)
                     ]))),
                     128
                     /* KEYED_FRAGMENT */
                   )),
                   me.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
                     "div",
-                    tn,
+                    an,
                     e.toDisplayString(t.$t("还没有换过班级码。")),
                     1
                     /* TEXT */
@@ -1027,14 +1034,14 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
       e.createCommentVNode(" ② 资料与教案 "),
       e.withDirectives(e.createElementVNode(
         "section",
-        nn,
+        ln,
         [
-          e.createElementVNode("div", an, [
+          e.createElementVNode("div", sn, [
             e.createElementVNode(
               "button",
               {
                 class: "btn pri",
-                onClick: st
+                onClick: it
               },
               e.toDisplayString(t.$t("导入资料（PDF / DOCX / PPTX / TXT）")),
               1
@@ -1042,7 +1049,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
             ),
             e.createElementVNode(
               "span",
-              ln,
+              on,
               e.toDisplayString(t.$t("导入即解析；解析完成后可一键生成教案，同一文档重复生成走缓存秒回。")),
               1
               /* TEXT */
@@ -1055,30 +1062,30 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
               key: n.id,
               class: "eh-card eh-mat"
             }, [
-              e.createElementVNode("div", on, [
+              e.createElementVNode("div", rn, [
                 e.createElementVNode(
                   "b",
-                  sn,
+                  cn,
                   e.toDisplayString(n.name),
                   1
                   /* TEXT */
                 ),
                 n.status === "parsing" ? (e.openBlock(), e.createElementBlock(
                   "span",
-                  rn,
+                  dn,
                   e.toDisplayString(t.$t("解析中…")),
                   1
                   /* TEXT */
                 )) : n.status === "failed" ? (e.openBlock(), e.createElementBlock(
                   "span",
-                  cn,
+                  un,
                   e.toDisplayString(t.$t("解析失败")),
                   1
                   /* TEXT */
                 )) : (e.openBlock(), e.createElementBlock(
                   "span",
-                  dn,
-                  e.toDisplayString(t.$t("{pages} 页 · {kchars}k 字", { pages: n.pages, kchars: Math.round(n.chars / 1e3) })),
+                  mn,
+                  e.toDisplayString(ct(n)),
                   1
                   /* TEXT */
                 )),
@@ -1087,8 +1094,8 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                   type: "button",
                   class: "eh-retry",
                   disabled: E.value.has(n.id),
-                  onClick: (l) => it(n)
-                }, e.toDisplayString(E.value.has(n.id) ? t.$t("重新解析中…") : t.$t("重新解析")), 9, un)) : e.createCommentVNode("v-if", !0),
+                  onClick: (l) => rt(n)
+                }, e.toDisplayString(E.value.has(n.id) ? t.$t("重新解析中…") : t.$t("重新解析")), 9, pn)) : e.createCommentVNode("v-if", !0),
                 n.status === "ready" ? (e.openBlock(), e.createElementBlock(
                   e.Fragment,
                   { key: 4 },
@@ -1100,7 +1107,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                     }, [
                       e.createElementVNode(
                         "option",
-                        pn,
+                        gn,
                         e.toDisplayString(t.$t("请选择学段")),
                         1
                         /* TEXT */
@@ -1108,14 +1115,14 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
-                        e.renderList(He.value, (l) => (e.openBlock(), e.createElementBlock("option", {
+                        e.renderList(Ue.value, (l) => (e.openBlock(), e.createElementBlock("option", {
                           key: l.key,
                           value: l.key
-                        }, e.toDisplayString(l.label), 9, hn))),
+                        }, e.toDisplayString(l.label), 9, vn))),
                         128
                         /* KEYED_FRAGMENT */
                       ))
-                    ], 10, mn), [
+                    ], 10, hn), [
                       [e.vModelSelect, g(n.id).grade]
                     ]),
                     e.withDirectives(e.createElementVNode("select", {
@@ -1125,26 +1132,26 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                     }, [
                       e.createElementVNode(
                         "option",
-                        vn,
+                        _n,
                         "40 " + e.toDisplayString(t.$t("分钟")),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "option",
-                        kn,
+                        yn,
                         "45 " + e.toDisplayString(t.$t("分钟")),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "option",
-                        _n,
+                        En,
                         "90 " + e.toDisplayString(t.$t("分钟")),
                         1
                         /* TEXT */
                       )
-                    ], 8, gn), [
+                    ], 8, kn), [
                       [
                         e.vModelSelect,
                         g(n.id).minutes,
@@ -1159,7 +1166,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                     }, [
                       e.createElementVNode(
                         "option",
-                        En,
+                        Nn,
                         e.toDisplayString(t.$t("中文")),
                         1
                         /* TEXT */
@@ -1178,7 +1185,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                         -1
                         /* CACHED */
                       ))
-                    ], 8, yn), [
+                    ], 8, fn), [
                       [e.vModelSelect, g(n.id).lang]
                     ]),
                     e.createElementVNode("div", {
@@ -1191,20 +1198,20 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                         class: e.normalizeClass(["eh-seg-b", { on: g(n.id).mode === "rich" }]),
                         title: t.$t("大模型直出整页，最精美，约几分钟"),
                         onClick: (l) => g(n.id).mode = "rich"
-                      }, e.toDisplayString(t.$t("精美")), 11, Nn),
+                      }, e.toDisplayString(t.$t("精美")), 11, Sn),
                       e.createElementVNode("button", {
                         type: "button",
                         class: e.normalizeClass(["eh-seg-b", { on: g(n.id).mode === "fast" }]),
                         title: t.$t("代码排版整页，约 1 分钟"),
                         onClick: (l) => g(n.id).mode = "fast"
-                      }, e.toDisplayString(t.$t("快速")), 11, Vn)
-                    ], 8, fn),
+                      }, e.toDisplayString(t.$t("快速")), 11, Bn)
+                    ], 8, Vn),
                     e.createElementVNode("button", {
                       class: "btn pri sm",
                       disabled: ye.value.has(n.id) || !g(n.id).grade,
                       title: g(n.id).grade ? "" : t.$t("先选学段：这份文档没判出来，猜错了整份教案的难度都会偏"),
-                      onClick: (l) => Te(n)
-                    }, e.toDisplayString(ye.value.has(n.id) ? t.$t("生成中…") : t.$t("生成教案")), 9, Sn)
+                      onClick: (l) => Le(n)
+                    }, e.toDisplayString(ye.value.has(n.id) ? t.$t("生成中…") : t.$t("生成教案")), 9, Dn)
                   ],
                   64
                   /* STABLE_FRAGMENT */
@@ -1212,7 +1219,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                 e.createElementVNode("button", {
                   class: "eh-del",
                   title: t.$t("删除这份资料及其教案"),
-                  onClick: (l) => nt(n)
+                  onClick: (l) => at(n)
                 }, [...a[6] || (a[6] = [
                   e.createElementVNode(
                     "i",
@@ -1221,9 +1228,9 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                     -1
                     /* CACHED */
                   )
-                ])], 8, Bn)
+                ])], 8, bn)
               ]),
-              n.status === "failed" ? (e.openBlock(), e.createElementBlock("p", Dn, [
+              n.status === "failed" ? (e.openBlock(), e.createElementBlock("p", Cn, [
                 a[7] || (a[7] = e.createElementVNode(
                   "i",
                   { class: "ri-error-warning-line" },
@@ -1237,7 +1244,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                   /* TEXT */
                 )
               ])) : e.createCommentVNode("v-if", !0),
-              n.status === "ready" && n.suggest ? (e.openBlock(), e.createElementBlock("p", bn, [
+              n.status === "ready" && n.suggest ? (e.openBlock(), e.createElementBlock("p", $n, [
                 a[8] || (a[8] = e.createElementVNode(
                   "i",
                   { class: "ri-search-eye-line" },
@@ -1246,14 +1253,14 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString(Ue(n)),
+                  e.toDisplayString(Re(n)),
                   1
                   /* TEXT */
                 )
               ])) : e.createCommentVNode("v-if", !0),
               n.status === "ready" ? (e.openBlock(), e.createElementBlock(
                 "p",
-                Cn,
+                Tn,
                 e.toDisplayString(g(n.id).mode === "rich" ? t.$t("精美：大模型亲自设计整页（版式更丰富），约几分钟。") : t.$t("快速：代码排版整页（示意图统一渲染），约 1 分钟。")),
                 1
                 /* TEXT */
@@ -1262,21 +1269,21 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(rt(n.id), (l) => (e.openBlock(), e.createElementBlock("div", {
+                e.renderList(dt(n.id), (l) => (e.openBlock(), e.createElementBlock("div", {
                   key: l.id,
                   class: "eh-lesson"
                 }, [
-                  e.createElementVNode("div", $n, [
+                  e.createElementVNode("div", wn, [
                     e.createElementVNode(
                       "b",
-                      wn,
+                      Ln,
                       e.toDisplayString(l.plan?.title || l.materialName),
                       1
                       /* TEXT */
                     ),
                     l.status === "generating" ? (e.openBlock(), e.createElementBlock(
                       "span",
-                      Tn,
+                      An,
                       e.toDisplayString(t.$t("AI 生成中…")) + " · " + e.toDisplayString(Ve("lesson", l.id)),
                       1
                       /* TEXT */
@@ -1284,7 +1291,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                       key: 1,
                       class: "chip bad",
                       title: l.error
-                    }, e.toDisplayString(t.$t("生成失败")), 9, Ln)) : (e.openBlock(), e.createElementBlock(
+                    }, e.toDisplayString(t.$t("生成失败")), 9, Mn)) : (e.openBlock(), e.createElementBlock(
                       e.Fragment,
                       { key: 2 },
                       [
@@ -1297,38 +1304,38 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                           (e.openBlock(), e.createElementBlock(
                             e.Fragment,
                             null,
-                            e.renderList(Le, (o) => e.createElementVNode("button", {
-                              key: o.value,
+                            e.renderList(Ae, (s) => e.createElementVNode("button", {
+                              key: s.value,
                               type: "button",
-                              class: e.normalizeClass(["eh-lang-btn", { active: (l.lang || "zh-CN") === o.value, ready: !!l.variants?.[o.value]?.plan }]),
+                              class: e.normalizeClass(["eh-lang-btn", { active: (l.lang || "zh-CN") === s.value, ready: !!l.variants?.[s.value]?.plan }]),
                               disabled: l.langStatus === "switching",
-                              onClick: (m) => dt(l, o.value)
+                              onClick: (m) => mt(l, s.value)
                             }, [
-                              l.langStatus === "switching" && l.langTarget === o.value ? (e.openBlock(), e.createElementBlock("i", zn)) : e.createCommentVNode("v-if", !0),
+                              l.langStatus === "switching" && l.langTarget === s.value ? (e.openBlock(), e.createElementBlock("i", Wn)) : e.createCommentVNode("v-if", !0),
                               e.createTextVNode(
-                                " " + e.toDisplayString(o.label),
+                                " " + e.toDisplayString(s.label),
                                 1
                                 /* TEXT */
                               )
-                            ], 10, Mn)),
+                            ], 10, Kn)),
                             64
                             /* STABLE_FRAGMENT */
                           ))
-                        ], 8, An),
+                        ], 8, zn),
                         l.langStatus === "switching" ? (e.openBlock(), e.createElementBlock(
                           "span",
-                          Kn,
-                          e.toDisplayString(t.$t("正在生成 {lang} 版…", { lang: Ae(l.langTarget) })),
+                          On,
+                          e.toDisplayString(t.$t("正在生成 {lang} 版…", { lang: Me(l.langTarget) })),
                           1
                           /* TEXT */
                         )) : l.langStatus === "failed" ? (e.openBlock(), e.createElementBlock("span", {
                           key: 1,
                           class: "chip bad",
                           title: l.langError
-                        }, e.toDisplayString(t.$t("语言切换失败")), 9, Wn)) : e.createCommentVNode("v-if", !0),
+                        }, e.toDisplayString(t.$t("语言切换失败")), 9, Pn)) : e.createCommentVNode("v-if", !0),
                         l.mode ? (e.openBlock(), e.createElementBlock(
                           "span",
-                          On,
+                          In,
                           e.toDisplayString(l.mode === "fast" ? t.$t("快速") : t.$t("精美")),
                           1
                           /* TEXT */
@@ -1345,24 +1352,24 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                         ),
                         l.avatarStatus === "ready" ? (e.openBlock(), e.createElementBlock(
                           "span",
-                          Pn,
+                          Fn,
                           e.toDisplayString(t.$t("数字人讲解已生成")),
                           1
                           /* TEXT */
                         )) : e.createCommentVNode("v-if", !0),
                         e.createElementVNode("button", {
                           class: "btn sm",
-                          onClick: (o) => mt(l.id)
-                        }, e.toDisplayString(D.value === l.id ? t.$t("收起") : t.$t("审核内容")), 9, In),
+                          onClick: (s) => ht(l.id)
+                        }, e.toDisplayString(D.value === l.id ? t.$t("收起") : t.$t("审核内容")), 9, qn),
                         l.sections && l.sections.length ? (e.openBlock(), e.createElementBlock("button", {
                           key: 4,
                           class: "btn sm",
                           disabled: H(l),
-                          onClick: (o) => ht(l)
-                        }, e.toDisplayString(H(l) ? t.$t("数字人生成中…") : l.avatarStatus === "ready" ? t.$t("重生数字人") : t.$t("生成数字人讲解")), 9, Fn)) : e.createCommentVNode("v-if", !0),
+                          onClick: (s) => vt(l)
+                        }, e.toDisplayString(H(l) ? t.$t("数字人生成中…") : l.avatarStatus === "ready" ? t.$t("重生数字人") : t.$t("生成数字人讲解")), 9, Hn)) : e.createCommentVNode("v-if", !0),
                         H(l) ? (e.openBlock(), e.createElementBlock(
                           "span",
-                          qn,
+                          Un,
                           e.toDisplayString(Ve("avatar", l.id)),
                           1
                           /* TEXT */
@@ -1370,16 +1377,16 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                         e.createElementVNode("button", {
                           class: "btn sm",
                           disabled: I.value === l.id,
-                          onClick: (o) => gt(l)
-                        }, e.toDisplayString(I.value === l.id ? t.$t("音频生成中…") : t.$t("生成音频总结")), 9, Hn),
+                          onClick: (s) => kt(l)
+                        }, e.toDisplayString(I.value === l.id ? t.$t("音频生成中…") : t.$t("生成音频总结")), 9, Rn),
                         e.createElementVNode("button", {
                           class: e.normalizeClass(["btn sm", l.status === "published" ? "" : "pri"]),
-                          onClick: (o) => pt(l, l.status !== "published")
-                        }, e.toDisplayString(l.status === "published" ? t.$t("结束授课") : t.$t("发布到学生端")), 11, Un),
+                          onClick: (s) => gt(l, l.status !== "published")
+                        }, e.toDisplayString(l.status === "published" ? t.$t("结束授课") : t.$t("发布到学生端")), 11, Qn),
                         e.createElementVNode("button", {
                           class: "eh-del",
                           title: t.$t("删除这份教案"),
-                          onClick: (o) => we(l)
+                          onClick: (s) => Te(l)
                         }, [...a[9] || (a[9] = [
                           e.createElementVNode(
                             "i",
@@ -1388,7 +1395,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                             -1
                             /* CACHED */
                           )
-                        ])], 8, Rn)
+                        ])], 8, Xn)
                       ],
                       64
                       /* STABLE_FRAGMENT */
@@ -1398,25 +1405,25 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
             很久没收到主进程事件 → 「可能已超时」：没有取消通道，只给 继续等待 / 查看日志
             （失败由主进程判定后走下面既有的「重试」，它会另起一份教案）。
           `),
-                  U("lesson", l.id) ? (e.openBlock(), e.createBlock(Me, e.mergeProps({
+                  U("lesson", l.id) ? (e.openBlock(), e.createBlock(ze, e.mergeProps({
                     key: 0,
                     ref_for: !0
                   }, U("lesson", l.id), {
                     state: "suspect",
                     "hide-retry": "",
                     title: t.$t("教案生成可能已超时"),
-                    onKeepWaiting: (o) => Se("lesson", l.id)
+                    onKeepWaiting: (s) => Se("lesson", l.id)
                   }), null, 16, ["title", "onKeepWaiting"])) : e.createCommentVNode("v-if", !0),
-                  U("avatar", l.id) ? (e.openBlock(), e.createBlock(Me, e.mergeProps({
+                  U("avatar", l.id) ? (e.openBlock(), e.createBlock(ze, e.mergeProps({
                     key: 1,
                     ref_for: !0
                   }, U("avatar", l.id), {
                     state: "suspect",
                     "hide-retry": "",
                     title: t.$t("数字人讲解可能已超时"),
-                    onKeepWaiting: (o) => Se("avatar", l.id)
+                    onKeepWaiting: (s) => Se("avatar", l.id)
                   }), null, 16, ["title", "onKeepWaiting"])) : e.createCommentVNode("v-if", !0),
-                  l.status === "failed" ? (e.openBlock(), e.createElementBlock("p", Qn, [
+                  l.status === "failed" ? (e.openBlock(), e.createElementBlock("p", Gn, [
                     e.createTextVNode(
                       e.toDisplayString(l.error) + " ",
                       1
@@ -1424,15 +1431,15 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                     ),
                     e.createElementVNode("button", {
                       class: "btn sm",
-                      onClick: (o) => ut(l)
-                    }, e.toDisplayString(t.$t("重试")), 9, Xn),
+                      onClick: (s) => pt(l)
+                    }, e.toDisplayString(t.$t("重试")), 9, jn),
                     e.createElementVNode("button", {
                       class: "btn sm",
-                      onClick: (o) => we(l)
-                    }, e.toDisplayString(t.$t("删除")), 9, Gn)
+                      onClick: (s) => Te(l)
+                    }, e.toDisplayString(t.$t("删除")), 9, Yn)
                   ])) : e.createCommentVNode("v-if", !0),
                   e.createCommentVNode(" 审核展开：图文学习页（学生所见）+ 教案 + 小测 "),
-                  D.value === l.id && l.plan ? (e.openBlock(), e.createElementBlock("div", jn, [
+                  D.value === l.id && l.plan ? (e.openBlock(), e.createElementBlock("div", Jn, [
                     l.lessonHtml ? (e.openBlock(), e.createElementBlock(
                       e.Fragment,
                       { key: 0 },
@@ -1448,7 +1455,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                         e.createElementVNode("div", {
                           class: "eh-doc-wrap",
                           innerHTML: l.lessonHtml
-                        }, null, 8, Yn)
+                        }, null, 8, Zn)
                       ],
                       64
                       /* STABLE_FRAGMENT */
@@ -1468,7 +1475,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                         e.createElementVNode("div", {
                           class: "eh-map",
                           innerHTML: l.knowledgeMapSvg
-                        }, null, 8, Jn)
+                        }, null, 8, xn)
                       ],
                       64
                       /* STABLE_FRAGMENT */
@@ -1486,28 +1493,28 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                         ),
                         e.createElementVNode(
                           "p",
-                          Zn,
+                          ea,
                           e.toDisplayString(t.$t("每张配图 AI 已按内容拟好画面，点「生成配图」用图像模型出图（需在设置里启用图像生成）。")),
                           1
                           /* TEXT */
                         ),
-                        e.createElementVNode("div", xn, [
+                        e.createElementVNode("div", ta, [
                           (e.openBlock(!0), e.createElementBlock(
                             e.Fragment,
                             null,
-                            e.renderList(l.illustrations, (o, m) => (e.openBlock(), e.createElementBlock("div", {
+                            e.renderList(l.illustrations, (s, m) => (e.openBlock(), e.createElementBlock("div", {
                               key: m,
                               class: "eh-ill"
                             }, [
-                              o.imageDataUrl ? (e.openBlock(), e.createElementBlock("img", {
+                              s.imageDataUrl ? (e.openBlock(), e.createElementBlock("img", {
                                 key: 0,
-                                src: o.imageDataUrl,
-                                alt: o.caption,
+                                src: s.imageDataUrl,
+                                alt: s.caption,
                                 class: "eh-ill-img"
-                              }, null, 8, ea)) : (e.openBlock(), e.createElementBlock("div", {
+                              }, null, 8, na)) : (e.openBlock(), e.createElementBlock("div", {
                                 key: 1,
                                 class: "eh-ill-ph",
-                                title: o.prompt
+                                title: s.prompt
                               }, [
                                 a[10] || (a[10] = e.createElementVNode(
                                   "span",
@@ -1523,27 +1530,27 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                                 )),
                                 e.createElementVNode(
                                   "span",
-                                  na,
-                                  e.toDisplayString(o.caption),
+                                  la,
+                                  e.toDisplayString(s.caption),
                                   1
                                   /* TEXT */
                                 ),
                                 e.createElementVNode("button", {
                                   class: "btn sm pri",
                                   disabled: P.value === l.id + ":" + m,
-                                  onClick: (j) => ct(l, m)
-                                }, e.toDisplayString(P.value === l.id + ":" + m ? t.$t("生成中…") : t.$t("生成配图")), 9, aa)
-                              ], 8, ta)),
-                              o.imageDataUrl ? (e.openBlock(), e.createElementBlock("div", la, [
+                                  onClick: (j) => ut(l, m)
+                                }, e.toDisplayString(P.value === l.id + ":" + m ? t.$t("生成中…") : t.$t("生成配图")), 9, sa)
+                              ], 8, aa)),
+                              s.imageDataUrl ? (e.openBlock(), e.createElementBlock("div", oa, [
                                 e.createTextVNode(
-                                  e.toDisplayString(o.caption) + " ",
+                                  e.toDisplayString(s.caption) + " ",
                                   1
                                   /* TEXT */
                                 ),
-                                o.sourcePage ? (e.openBlock(), e.createElementBlock(
+                                s.sourcePage ? (e.openBlock(), e.createElementBlock(
                                   "span",
-                                  oa,
-                                  "P." + e.toDisplayString(o.sourcePage),
+                                  ia,
+                                  "P." + e.toDisplayString(s.sourcePage),
                                   1
                                   /* TEXT */
                                 )) : e.createCommentVNode("v-if", !0)
@@ -1568,21 +1575,21 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                           1
                           /* TEXT */
                         ),
-                        oe.value === l.id ? (e.openBlock(), e.createElementBlock(
+                        se.value === l.id ? (e.openBlock(), e.createElementBlock(
                           "div",
-                          sa,
+                          ra,
                           e.toDisplayString(t.$t("载入数字人预览…")),
                           1
                           /* TEXT */
-                        )) : (b[l.id] || []).length ? (e.openBlock(), e.createElementBlock("div", ia, [
+                        )) : (b[l.id] || []).length ? (e.openBlock(), e.createElementBlock("div", ca, [
                           (e.openBlock(!0), e.createElementBlock(
                             e.Fragment,
                             null,
-                            e.renderList(b[l.id], (o) => (e.openBlock(), e.createElementBlock("div", {
-                              key: o.sec,
+                            e.renderList(b[l.id], (s) => (e.openBlock(), e.createElementBlock("div", {
+                              key: s.sec,
                               class: "eh-av"
                             }, [
-                              e.createElementVNode("div", ra, [
+                              e.createElementVNode("div", da, [
                                 a[11] || (a[11] = e.createElementVNode(
                                   "i",
                                   {
@@ -1594,7 +1601,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                                   /* CACHED */
                                 )),
                                 e.createTextVNode(
-                                  " " + e.toDisplayString(o.title),
+                                  " " + e.toDisplayString(s.title),
                                   1
                                   /* TEXT */
                                 )
@@ -1604,15 +1611,15 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                                 controls: "",
                                 preload: "metadata",
                                 playsinline: "",
-                                src: o.url
-                              }, null, 8, ca)
+                                src: s.url
+                              }, null, 8, ua)
                             ]))),
                             128
                             /* KEYED_FRAGMENT */
                           ))
                         ])) : (e.openBlock(), e.createElementBlock(
                           "div",
-                          da,
+                          ma,
                           e.toDisplayString(t.$t("未取到数字人成片（可能已过期或未就绪），可点上方「重生数字人」。")),
                           1
                           /* TEXT */
@@ -1621,7 +1628,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                       64
                       /* STABLE_FRAGMENT */
                     )) : e.createCommentVNode("v-if", !0),
-                    e.createElementVNode("div", ua, [
+                    e.createElementVNode("div", pa, [
                       e.createElementVNode("div", null, [
                         e.createElementVNode(
                           "h4",
@@ -1634,10 +1641,10 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                           (e.openBlock(!0), e.createElementBlock(
                             e.Fragment,
                             null,
-                            e.renderList(l.plan.objectives, (o, m) => (e.openBlock(), e.createElementBlock(
+                            e.renderList(l.plan.objectives, (s, m) => (e.openBlock(), e.createElementBlock(
                               "li",
                               { key: m },
-                              e.toDisplayString(o),
+                              e.toDisplayString(s),
                               1
                               /* TEXT */
                             ))),
@@ -1656,10 +1663,10 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                           (e.openBlock(!0), e.createElementBlock(
                             e.Fragment,
                             null,
-                            e.renderList(l.plan.keyPoints, (o, m) => (e.openBlock(), e.createElementBlock(
+                            e.renderList(l.plan.keyPoints, (s, m) => (e.openBlock(), e.createElementBlock(
                               "li",
                               { key: m },
-                              e.toDisplayString(o),
+                              e.toDisplayString(s),
                               1
                               /* TEXT */
                             ))),
@@ -1678,10 +1685,10 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                           (e.openBlock(!0), e.createElementBlock(
                             e.Fragment,
                             null,
-                            e.renderList(l.plan.difficulties, (o, m) => (e.openBlock(), e.createElementBlock(
+                            e.renderList(l.plan.difficulties, (s, m) => (e.openBlock(), e.createElementBlock(
                               "li",
                               { key: m },
-                              e.toDisplayString(o),
+                              e.toDisplayString(s),
                               1
                               /* TEXT */
                             ))),
@@ -1700,10 +1707,10 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                           (e.openBlock(!0), e.createElementBlock(
                             e.Fragment,
                             null,
-                            e.renderList(l.plan.boardNotes, (o, m) => (e.openBlock(), e.createElementBlock(
+                            e.renderList(l.plan.boardNotes, (s, m) => (e.openBlock(), e.createElementBlock(
                               "li",
                               { key: m },
-                              e.toDisplayString(o),
+                              e.toDisplayString(s),
                               1
                               /* TEXT */
                             ))),
@@ -1720,7 +1727,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                         ),
                         e.createElementVNode(
                           "p",
-                          ma,
+                          ha,
                           e.toDisplayString(l.plan.homework),
                           1
                           /* TEXT */
@@ -1734,16 +1741,16 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                           1
                           /* TEXT */
                         ),
-                        e.createElementVNode("table", pa, [
+                        e.createElementVNode("table", ga, [
                           e.createElementVNode("tbody", null, [
                             (e.openBlock(!0), e.createElementBlock(
                               e.Fragment,
                               null,
-                              e.renderList(l.plan.schedule, (o, m) => (e.openBlock(), e.createElementBlock("tr", { key: m }, [
+                              e.renderList(l.plan.schedule, (s, m) => (e.openBlock(), e.createElementBlock("tr", { key: m }, [
                                 e.createElementVNode(
                                   "td",
-                                  ha,
-                                  e.toDisplayString(o.minutes) + "′",
+                                  va,
+                                  e.toDisplayString(s.minutes) + "′",
                                   1
                                   /* TEXT */
                                 ),
@@ -1751,7 +1758,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                                   e.createElementVNode(
                                     "b",
                                     null,
-                                    e.toDisplayString(o.phase),
+                                    e.toDisplayString(s.phase),
                                     1
                                     /* TEXT */
                                   ),
@@ -1764,8 +1771,8 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                                   )),
                                   e.createElementVNode(
                                     "span",
-                                    ga,
-                                    e.toDisplayString(o.activity),
+                                    ka,
+                                    e.toDisplayString(s.activity),
                                     1
                                     /* TEXT */
                                   )
@@ -1779,28 +1786,28 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                         e.createElementVNode(
                           "h4",
                           null,
-                          e.toDisplayString(t.$t("学生要点（{n} 节，带来源页码）", { n: l.studentDigest.length })),
+                          e.toDisplayString(t.$t("学生要点（{n} 节，带来源页码）", { n: we(l).length })),
                           1
                           /* TEXT */
                         ),
                         (e.openBlock(!0), e.createElementBlock(
                           e.Fragment,
                           null,
-                          e.renderList(l.studentDigest, (o, m) => (e.openBlock(), e.createElementBlock("div", {
+                          e.renderList(we(l), (s, m) => (e.openBlock(), e.createElementBlock("div", {
                             key: m,
                             class: "eh-digest"
                           }, [
                             e.createElementVNode(
                               "b",
                               null,
-                              e.toDisplayString(o.sectionTitle),
+                              e.toDisplayString(s.sectionTitle),
                               1
                               /* TEXT */
                             ),
-                            o.sourcePages.length ? (e.openBlock(), e.createElementBlock(
+                            s.sourcePages.length ? (e.openBlock(), e.createElementBlock(
                               "span",
-                              va,
-                              "P." + e.toDisplayString(o.sourcePages.join(",")),
+                              _a,
+                              "P." + e.toDisplayString(s.sourcePages.join(",")),
                               1
                               /* TEXT */
                             )) : e.createCommentVNode("v-if", !0),
@@ -1808,7 +1815,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                               (e.openBlock(!0), e.createElementBlock(
                                 e.Fragment,
                                 null,
-                                e.renderList(o.bullets, (j, Y) => (e.openBlock(), e.createElementBlock(
+                                e.renderList(s.bullets, (j, Y) => (e.openBlock(), e.createElementBlock(
                                   "li",
                                   { key: Y },
                                   e.toDisplayString(j),
@@ -1835,26 +1842,26 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
-                      e.renderList(l.quiz, (o, m) => (e.openBlock(), e.createElementBlock("div", {
+                      e.renderList(l.quiz, (s, m) => (e.openBlock(), e.createElementBlock("div", {
                         key: m,
                         class: "eh-quiz"
                       }, [
                         e.createElementVNode(
                           "b",
                           null,
-                          e.toDisplayString(m + 1) + ". " + e.toDisplayString(o.q),
+                          e.toDisplayString(m + 1) + ". " + e.toDisplayString(s.q),
                           1
                           /* TEXT */
                         ),
-                        e.createElementVNode("div", ka, [
+                        e.createElementVNode("div", ya, [
                           (e.openBlock(!0), e.createElementBlock(
                             e.Fragment,
                             null,
-                            e.renderList(o.options, (j, Y) => (e.openBlock(), e.createElementBlock(
+                            e.renderList(s.options, (j, Y) => (e.openBlock(), e.createElementBlock(
                               "span",
                               {
                                 key: Y,
-                                class: e.normalizeClass(["eh-opt", Y === o.answer && "right"])
+                                class: e.normalizeClass(["eh-opt", Y === s.answer && "right"])
                               },
                               e.toDisplayString(j),
                               3
@@ -1864,16 +1871,16 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                             /* KEYED_FRAGMENT */
                           ))
                         ]),
-                        e.createElementVNode("span", _a, [
+                        e.createElementVNode("span", Ea, [
                           e.createTextVNode(
-                            e.toDisplayString(t.$t("解析：")) + e.toDisplayString(o.explain) + " ",
+                            e.toDisplayString(t.$t("解析：")) + e.toDisplayString(s.explain) + " ",
                             1
                             /* TEXT */
                           ),
-                          o.sourcePage ? (e.openBlock(), e.createElementBlock(
+                          s.sourcePage ? (e.openBlock(), e.createElementBlock(
                             "span",
-                            ya,
-                            "P." + e.toDisplayString(o.sourcePage),
+                            fa,
+                            "P." + e.toDisplayString(s.sourcePage),
                             1
                             /* TEXT */
                           )) : e.createCommentVNode("v-if", !0)
@@ -1893,7 +1900,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
           )),
           p.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
             "div",
-            Ea,
+            Na,
             e.toDisplayString(t.$t("还没有资料。点上方「导入资料」，从教材或讲义开始。")),
             1
             /* TEXT */
@@ -1907,12 +1914,12 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
       e.createCommentVNode(" ③ 学情看板：每个学生 × 每节课 三态（未开始 / 已阅读 / 成绩） "),
       e.withDirectives(e.createElementVNode(
         "section",
-        fa,
+        Va,
         [
-          e.createElementVNode("div", Na, [
+          e.createElementVNode("div", Sa, [
             e.createElementVNode(
               "span",
-              Va,
+              Ba,
               e.toDisplayString(t.$t("每个学生对每节已发布课程的进展：未开始 → 在学（打开了但小测没交）→ 已学完（交了小测）。10 秒自动刷新。")),
               1
               /* TEXT */
@@ -1929,35 +1936,19 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
             )
           ]),
           e.createCommentVNode(" 班级汇总条 "),
-          e.createElementVNode("div", Sa, [
-            e.createElementVNode("div", Ba, [
+          e.createElementVNode("div", Da, [
+            e.createElementVNode("div", ba, [
               e.createElementVNode(
                 "span",
-                Da,
-                e.toDisplayString(w.value.n),
+                Ca,
+                e.toDisplayString(T.value.n),
                 1
                 /* TEXT */
               ),
-              e.createElementVNode(
-                "span",
-                ba,
-                e.toDisplayString(t.$t("学生")),
-                1
-                /* TEXT */
-              )
-            ]),
-            e.createElementVNode("div", Ca, [
               e.createElementVNode(
                 "span",
                 $a,
-                e.toDisplayString(w.value.online),
-                1
-                /* TEXT */
-              ),
-              e.createElementVNode(
-                "span",
-                wa,
-                e.toDisplayString(t.$t("在线")),
+                e.toDisplayString(t.$t("学生")),
                 1
                 /* TEXT */
               )
@@ -1965,33 +1956,31 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
             e.createElementVNode("div", Ta, [
               e.createElementVNode(
                 "span",
-                La,
-                e.toDisplayString(w.value.avgDone) + "%",
+                wa,
+                e.toDisplayString(T.value.online),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "span",
-                Aa,
-                e.toDisplayString(t.$t("平均进度")),
+                La,
+                e.toDisplayString(t.$t("在线")),
                 1
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("div", Ma, [
+            e.createElementVNode("div", Aa, [
               e.createElementVNode(
                 "span",
-                {
-                  class: e.normalizeClass(["v", K(w.value.avgScore)])
-                },
-                e.toDisplayString(w.value.avgScore == null ? "—" : w.value.avgScore + "%"),
-                3
-                /* TEXT, CLASS */
+                Ma,
+                e.toDisplayString(T.value.avgDone) + "%",
+                1
+                /* TEXT */
               ),
               e.createElementVNode(
                 "span",
                 za,
-                e.toDisplayString(t.$t("平均得分")),
+                e.toDisplayString(t.$t("平均进度")),
                 1
                 /* TEXT */
               )
@@ -1999,14 +1988,32 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
             e.createElementVNode("div", Ka, [
               e.createElementVNode(
                 "span",
+                {
+                  class: e.normalizeClass(["v", K(T.value.avgScore)])
+                },
+                e.toDisplayString(T.value.avgScore == null ? "—" : T.value.avgScore + "%"),
+                3
+                /* TEXT, CLASS */
+              ),
+              e.createElementVNode(
+                "span",
                 Wa,
-                e.toDisplayString(se.value.length),
+                e.toDisplayString(t.$t("平均得分")),
+                1
+                /* TEXT */
+              )
+            ]),
+            e.createElementVNode("div", Oa, [
+              e.createElementVNode(
+                "span",
+                Pa,
+                e.toDisplayString(oe.value.length),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "span",
-                Oa,
+                Ia,
                 e.toDisplayString(t.$t("已发布课程")),
                 1
                 /* TEXT */
@@ -2014,7 +2021,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
             ])
           ]),
           e.createCommentVNode(" 学生列表：一人一行，点开看详情 "),
-          R.value.length ? (e.openBlock(), e.createElementBlock("div", Pa, [
+          R.value.length ? (e.openBlock(), e.createElementBlock("div", Fa, [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
@@ -2036,15 +2043,15 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                   5
                   /* TEXT, STYLE */
                 ),
-                e.createElementVNode("div", Fa, [
+                e.createElementVNode("div", Ha, [
                   e.createElementVNode("b", {
                     class: "ehs-name",
                     title: n.name
-                  }, e.toDisplayString(n.name), 9, qa),
-                  e.createElementVNode("span", Ha, [
+                  }, e.toDisplayString(n.name), 9, Ua),
+                  e.createElementVNode("span", Ra, [
                     n.studentNo ? (e.openBlock(), e.createElementBlock(
                       "span",
-                      Ua,
+                      Qa,
                       e.toDisplayString(t.$t("学号")) + " " + e.toDisplayString(n.studentNo),
                       1
                       /* TEXT */
@@ -2056,8 +2063,8 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                     )
                   ])
                 ]),
-                e.createElementVNode("div", Ra, [
-                  e.createElementVNode("div", Qa, [
+                e.createElementVNode("div", Xa, [
+                  e.createElementVNode("div", Ga, [
                     e.createElementVNode(
                       "span",
                       {
@@ -2078,14 +2085,14 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                       e.renderList(n.perLesson, (l) => (e.openBlock(), e.createElementBlock("span", {
                         key: l.id,
                         class: e.normalizeClass(["ehs-seg2", l.status]),
-                        title: Ge(l)
-                      }, null, 10, Ga))),
+                        title: je(l)
+                      }, null, 10, Ya))),
                       128
                       /* KEYED_FRAGMENT */
                     ))
-                  ], 8, Xa)
+                  ], 8, ja)
                 ]),
-                e.createElementVNode("div", ja, [
+                e.createElementVNode("div", Ja, [
                   e.createElementVNode("span", {
                     class: "ehs-rstat",
                     title: t.$t("交了小测才算学完")
@@ -2111,7 +2118,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                       1
                       /* TEXT */
                     )
-                  ], 8, Ya),
+                  ], 8, Za),
                   e.createElementVNode("span", {
                     class: "ehs-rstat",
                     title: t.$t("点开过但小测还没交")
@@ -2132,8 +2139,8 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                       1
                       /* TEXT */
                     )
-                  ], 8, Ja),
-                  e.createElementVNode("span", Za, [
+                  ], 8, xa),
+                  e.createElementVNode("span", el, [
                     e.createElementVNode(
                       "b",
                       {
@@ -2152,7 +2159,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                     )
                   ])
                 ]),
-                e.createElementVNode("div", xa, [
+                e.createElementVNode("div", tl, [
                   e.createElementVNode(
                     "b",
                     null,
@@ -2163,7 +2170,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                   e.createElementVNode("button", {
                     class: "eh-del",
                     title: t.$t("删除这个学生账号及其全部学习记录"),
-                    onClick: e.withModifiers((l) => at(n), ["stop"])
+                    onClick: e.withModifiers((l) => lt(n), ["stop"])
                   }, [...a[13] || (a[13] = [
                     e.createElementVNode(
                       "i",
@@ -2172,7 +2179,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                       -1
                       /* CACHED */
                     )
-                  ])], 8, el),
+                  ])], 8, nl),
                   a[14] || (a[14] = e.createElementVNode(
                     "span",
                     {
@@ -2184,13 +2191,13 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                     /* CACHED */
                   ))
                 ])
-              ], 40, Ia))),
+              ], 40, qa))),
               128
               /* KEYED_FRAGMENT */
             ))
           ])) : (e.openBlock(), e.createElementBlock(
             "div",
-            tl,
+            al,
             e.toDisplayString(t.$t("还没有学生登录。让学生扫码或输入班级码进入。")),
             1
             /* TEXT */
@@ -2206,7 +2213,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                 "data-native-browser-hide": "true",
                 onClick: e.withModifiers(ce, ["self"])
               }, [
-                e.createElementVNode("div", nl, [
+                e.createElementVNode("div", ll, [
                   e.createElementVNode("button", {
                     class: "ehs-x",
                     "aria-label": t.$t("关闭"),
@@ -2222,8 +2229,8 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                       -1
                       /* CACHED */
                     )
-                  ])], 8, al),
-                  e.createElementVNode("div", ll, [
+                  ])], 8, sl),
+                  e.createElementVNode("div", ol, [
                     e.createElementVNode(
                       "div",
                       {
@@ -2234,80 +2241,80 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                       5
                       /* TEXT, STYLE */
                     ),
-                    e.createElementVNode("div", ol, [
+                    e.createElementVNode("div", il, [
                       e.createElementVNode(
                         "b",
-                        sl,
+                        rl,
                         e.toDisplayString(h.value.name),
                         1
                         /* TEXT */
                       ),
                       h.value.studentNo ? (e.openBlock(), e.createElementBlock(
                         "div",
-                        il,
+                        cl,
                         e.toDisplayString(t.$t("学号")) + " " + e.toDisplayString(h.value.studentNo),
                         1
                         /* TEXT */
                       )) : e.createCommentVNode("v-if", !0),
                       e.createElementVNode(
                         "div",
-                        rl,
+                        dl,
                         e.toDisplayString(t.$t("最近活跃 {t}", { t: W(h.value.lastSeenAt) })),
                         1
                         /* TEXT */
                       )
                     ])
                   ]),
-                  e.createElementVNode("div", cl, [
-                    e.createElementVNode("div", dl, [
+                  e.createElementVNode("div", ul, [
+                    e.createElementVNode("div", ml, [
                       e.createElementVNode(
                         "span",
-                        ul,
+                        pl,
                         e.toDisplayString(h.value.donePct) + "%",
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "span",
-                        ml,
+                        hl,
                         e.toDisplayString(t.$t("学习进度")),
                         1
                         /* TEXT */
                       )
                     ]),
-                    e.createElementVNode("div", pl, [
+                    e.createElementVNode("div", gl, [
                       e.createElementVNode(
                         "span",
-                        hl,
+                        vl,
                         e.toDisplayString(h.value.doneCount) + "/" + e.toDisplayString(h.value.total),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "span",
-                        gl,
+                        kl,
                         e.toDisplayString(t.$t("已学完（交了小测）")),
                         1
                         /* TEXT */
                       )
                     ]),
-                    e.createElementVNode("div", vl, [
+                    e.createElementVNode("div", _l, [
                       e.createElementVNode(
                         "span",
-                        kl,
+                        yl,
                         e.toDisplayString(h.value.readingCount),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "span",
-                        _l,
+                        El,
                         e.toDisplayString(t.$t("在学（未交小测）")),
                         1
                         /* TEXT */
                       )
                     ]),
-                    e.createElementVNode("div", yl, [
+                    e.createElementVNode("div", fl, [
                       e.createElementVNode(
                         "span",
                         {
@@ -2319,14 +2326,14 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                       ),
                       e.createElementVNode(
                         "span",
-                        El,
+                        Nl,
                         e.toDisplayString(t.$t("平均得分")),
                         1
                         /* TEXT */
                       )
                     ])
                   ]),
-                  e.createElementVNode("div", fl, [
+                  e.createElementVNode("div", Vl, [
                     e.createElementVNode(
                       "h5",
                       null,
@@ -2334,7 +2341,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                       1
                       /* TEXT */
                     ),
-                    e.createElementVNode("ul", Nl, [
+                    e.createElementVNode("ul", Sl, [
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
@@ -2354,7 +2361,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                           e.createElementVNode("span", {
                             class: "ehs-ltitle",
                             title: n.title
-                          }, e.toDisplayString(n.title), 9, Vl),
+                          }, e.toDisplayString(n.title), 9, Bl),
                           e.createElementVNode(
                             "span",
                             {
@@ -2376,7 +2383,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                                   ),
                                   n.pct != null ? (e.openBlock(), e.createElementBlock(
                                     "i",
-                                    Sl,
+                                    Dl,
                                     " · " + e.toDisplayString(n.pct) + "%",
                                     1
                                     /* TEXT */
@@ -2419,14 +2426,14 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                       )),
                       h.value.perLesson.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
                         "li",
-                        Bl,
+                        bl,
                         e.toDisplayString(t.$t("还没有已发布的课程。")),
                         1
                         /* TEXT */
                       ))
                     ])
                   ]),
-                  e.createElementVNode("div", Dl, [
+                  e.createElementVNode("div", Cl, [
                     e.createElementVNode(
                       "h5",
                       null,
@@ -2436,11 +2443,11 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                     ),
                     re.value ? (e.openBlock(), e.createElementBlock(
                       "div",
-                      bl,
+                      $l,
                       e.toDisplayString(t.$t("加载中…")),
                       1
                       /* TEXT */
-                    )) : z.value.length ? (e.openBlock(), e.createElementBlock("ul", Cl, [
+                    )) : z.value.length ? (e.openBlock(), e.createElementBlock("ul", Tl, [
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
@@ -2456,20 +2463,20 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                               {
                                 class: e.normalizeClass(["ehs-tl-kind", n.kind])
                               },
-                              e.toDisplayString(Qe[n.kind]),
+                              e.toDisplayString(Xe[n.kind]),
                               3
                               /* TEXT, CLASS */
                             ),
-                            e.createElementVNode("span", $l, [
+                            e.createElementVNode("span", wl, [
                               e.createElementVNode("span", {
                                 class: "ehs-tl-title",
                                 title: n.title
-                              }, e.toDisplayString(n.title), 9, wl),
+                              }, e.toDisplayString(n.title), 9, Ll),
                               n.kind === "test" || n.kind === "practice" ? (e.openBlock(), e.createElementBlock(
                                 "b",
                                 {
                                   key: 0,
-                                  class: e.normalizeClass(K(Xe(n)))
+                                  class: e.normalizeClass(K(Ge(n)))
                                 },
                                 e.toDisplayString(n.score) + "/" + e.toDisplayString(n.total),
                                 3
@@ -2478,11 +2485,11 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                                 key: 1,
                                 class: "ehs-tl-text",
                                 title: n.text
-                              }, e.toDisplayString(n.text), 9, Tl)) : e.createCommentVNode("v-if", !0)
+                              }, e.toDisplayString(n.text), 9, Al)) : e.createCommentVNode("v-if", !0)
                             ]),
                             e.createElementVNode(
                               "span",
-                              Ll,
+                              Ml,
                               e.toDisplayString(W(n.at)),
                               1
                               /* TEXT */
@@ -2496,13 +2503,13 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                       ))
                     ])) : (e.openBlock(), e.createElementBlock(
                       "div",
-                      Al,
+                      zl,
                       e.toDisplayString(t.$t("暂无学习记录")),
                       1
                       /* TEXT */
                     ))
                   ]),
-                  h.value.questions.length ? (e.openBlock(), e.createElementBlock("div", Ml, [
+                  h.value.questions.length ? (e.openBlock(), e.createElementBlock("div", Kl, [
                     e.createElementVNode(
                       "h5",
                       null,
@@ -2517,7 +2524,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                         key: n.id,
                         class: "ehs-q"
                       }, [
-                        e.createElementVNode("div", zl, [
+                        e.createElementVNode("div", Wl, [
                           e.createTextVNode(
                             e.toDisplayString(t.$t("Q：{p0}", { p0: n.q })),
                             1
@@ -2525,7 +2532,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                           ),
                           n.grounded ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
                             "span",
-                            Kl,
+                            Ol,
                             e.toDisplayString(t.$t("超范围")),
                             1
                             /* TEXT */
@@ -2533,7 +2540,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                         ]),
                         e.createElementVNode(
                           "div",
-                          Wl,
+                          Pl,
                           e.toDisplayString(t.$t("A：{p0}", { p0: n.a })),
                           1
                           /* TEXT */
@@ -2550,10 +2557,10 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
             /* STABLE */
           }),
           e.createCommentVNode(" 学生受限提问记录（AI 答案锚定本课） "),
-          e.createElementVNode("div", Ol, [
+          e.createElementVNode("div", Il, [
             e.createElementVNode(
               "b",
-              Pl,
+              Fl,
               e.toDisplayString(t.$t("学生提问（AI 只答本课内容）")),
               1
               /* TEXT */
@@ -2569,7 +2576,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
               /* TEXT */
             )
           ]),
-          e.createElementVNode("div", Il, [
+          e.createElementVNode("div", ql, [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
@@ -2577,7 +2584,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                 key: n.id,
                 class: "eh-qa"
               }, [
-                e.createElementVNode("div", Fl, [
+                e.createElementVNode("div", Hl, [
                   e.createElementVNode(
                     "b",
                     null,
@@ -2587,14 +2594,14 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                   ),
                   e.createElementVNode(
                     "span",
-                    ql,
+                    Ul,
                     e.toDisplayString(W(n.at)),
                     1
                     /* TEXT */
                   ),
                   n.grounded ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
                     "span",
-                    Hl,
+                    Rl,
                     e.toDisplayString(t.$t("超范围")),
                     1
                     /* TEXT */
@@ -2609,7 +2616,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                   e.createElementVNode("button", {
                     class: "eh-del",
                     title: t.$t("删除这条提问"),
-                    onClick: (l) => lt(n)
+                    onClick: (l) => st(n)
                   }, [...a[16] || (a[16] = [
                     e.createElementVNode(
                       "i",
@@ -2618,18 +2625,18 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
                       -1
                       /* CACHED */
                     )
-                  ])], 8, Ul)
+                  ])], 8, Ql)
                 ]),
                 e.createElementVNode(
                   "div",
-                  Rl,
+                  Xl,
                   e.toDisplayString(t.$t("Q：{p0}", { p0: n.q })),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "div",
-                  Ql,
+                  Gl,
                   e.toDisplayString(t.$t("A：{p0}", { p0: n.a })),
                   1
                   /* TEXT */
@@ -2640,7 +2647,7 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
             )),
             C.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
               "div",
-              Xl,
+              jl,
               e.toDisplayString(t.$t("还没有学生提问。")),
               1
               /* TEXT */
@@ -2654,12 +2661,12 @@ const yt = { class: "eh-page" }, Et = { class: "eh-head" }, ft = { class: "eh-ti
       ])
     ]));
   }
-}), jl = (x, r) => {
+}), Jl = (x, r) => {
   const k = x.__vccOpts || x;
   for (const [f, ee] of r)
     k[f] = ee;
   return k;
-}, Yl = /* @__PURE__ */ jl(Gl, [["__scopeId", "data-v-c89b61fe"]]);
+}, Zl = /* @__PURE__ */ Jl(Yl, [["__scopeId", "data-v-fe510caf"]]);
 export {
-  Yl as default
+  Zl as default
 };

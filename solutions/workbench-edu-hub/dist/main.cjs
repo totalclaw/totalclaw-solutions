@@ -26,19 +26,19 @@ __export(entry_main_exports, {
 });
 module.exports = __toCommonJS(entry_main_exports);
 
-// ../../../totalclaw-solutions/solutions/workbench-edu-hub/src/main/ipc/eduHub.ipc.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-edu-hub/src/main/ipc/eduHub.ipc.ts
 var import_electron = require("electron");
 var import_ipc_contracts = require("npm:@totalclaw/ipc-contracts");
 var import_shared = require("host:apps/desktop-shell/src/main/ipc/shared.ts");
 var import_qiyeApiClient = require("host:apps/desktop-shell/src/main/services/qiyeApiClient.ts");
 var import_eduHubStore = require("host:apps/desktop-shell/src/main/services/eduHubStore.ts");
 
-// ../../../totalclaw-solutions/solutions/workbench-edu-hub/src/main/services/eduHubProc.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-edu-hub/src/main/services/eduHubProc.ts
 var import_i18n = require("npm:@totalclaw/i18n");
 
-// ../../../totalclaw-solutions/solutions/workbench-edu-hub/src/main/services/eduHubStudentPage.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-edu-hub/src/main/services/eduHubStudentPage.ts
 var STUDENT_PAGE_HTML = `<!DOCTYPE html>
-<html lang="en">
+<html lang="zh">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -211,6 +211,7 @@ color:var(--ink);border-radius:10px;padding:10px 14px;font-size:14px;margin-bott
 'use strict';
 var I18N = {
   en: {appName:'AI Learning Hub', enterCode:'Enter your class code', yourName:'Your name',
+    codeLabel:'Class code (from your teacher)', noLabel:'Student number', nameLabel:'Name', badCodeEmpty:'Please enter the class code your teacher gave you', lcodeEmpty:'Please enter your learning code',
     studentNoPh:'Student number', badNo:'Please enter your student number', badMatch:'Student number and name do not match',
     join:'Enter my workspace', served:'Served by your school \xB7 data stays on campus', badCode:'Wrong class code',
     badName:'Please enter your name', myLessons:'My lessons', noLessons:'No published lessons yet \u2014 ask your teacher.',
@@ -222,6 +223,7 @@ var I18N = {
     hi:'Hi', weekProgress:'This week', todayLearning:"Today's learning", continue:'Continue', allDone:'All caught up \u{1F389}', allDoneSub:'No new lessons right now.', todayReview:'Suggested review today', startReview:'Start review', noReview:'Nothing to review \u2014 great!', minutes:'min', mistakesN:'mistakes', weakN:'weak points', myCourses:'My courses', statusNew:'Not started', statusReading:'In progress', statusDone:'Completed', learningCode:'Your learning code', learningCodeTip:'Note it to resume on another device.', resumeQ:'Have a learning code? Resume here', resumeTitle:'Resume with learning code', learningCodePh:'Your learning code', resumeBtn:'Resume', backToJoin:'New student? Join', codeNotFound:'Learning code not found',
     quickTools:'Quick tools', reviewCards:'Review cards', learningMemory:'Learning memory', flashcards:'Flashcards', showBack:'Show answer', rateUnknown:"Don't know", rateFuzzy:'Unsure', rateKnown:'Got it', noCards:'No cards to review \u2014 great!', reviewDone:'Review done \u{1F389}', cardsDue:'cards due', markKnown:'Mark mastered', markWeak:'Mark weak', mapTapHint:'Tap a topic to see key points', mastered:'Mastered', weakChip:'Weak', practice:'Practice', chooseMode:'Choose a mode', modeQuick:'Quick check', modeChapter:'Chapter test', modeExam:'Mock exam', retake:'Practice again', weakPoints:'Weak points', addNote:'Add note', notePh:'Write a note for this section\u2026', myNotes:'My notes', saveNote:'Save', del:'Delete', noMemory:'Your learning story starts here.', memOpen:'Opened', memTest:'Test', memPractice:'Practice', memNote:'Note', memAsk:'Asked', knowledgeMapView:'Knowledge map', audioSummary:'Audio summary'},
   ar: {appName:'\u0645\u0631\u0643\u0632 \u0627\u0644\u062A\u0639\u0644\u0651\u0645 \u0627\u0644\u0630\u0643\u064A', enterCode:'\u0623\u062F\u062E\u0644 \u0631\u0645\u0632 \u0627\u0644\u0635\u0641', yourName:'\u0627\u0633\u0645\u0643',
+    codeLabel:'\u0631\u0645\u0632 \u0627\u0644\u0635\u0641 (\u0645\u0646 \u0645\u0639\u0644\u0645\u0643)', noLabel:'\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0623\u0643\u0627\u062F\u064A\u0645\u064A', nameLabel:'\u0627\u0644\u0627\u0633\u0645', badCodeEmpty:'\u064A\u0631\u062C\u0649 \u0625\u062F\u062E\u0627\u0644 \u0631\u0645\u0632 \u0627\u0644\u0635\u0641 \u0627\u0644\u0630\u064A \u0623\u0639\u0637\u0627\u0643 \u0625\u064A\u0627\u0647 \u0645\u0639\u0644\u0645\u0643', lcodeEmpty:'\u064A\u0631\u062C\u0649 \u0625\u062F\u062E\u0627\u0644 \u0631\u0645\u0632 \u0627\u0644\u062A\u0639\u0644\u0651\u0645',
     studentNoPh:'\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0623\u0643\u0627\u062F\u064A\u0645\u064A', badNo:'\u064A\u0631\u062C\u0649 \u0625\u062F\u062E\u0627\u0644 \u0631\u0642\u0645\u0643 \u0627\u0644\u0623\u0643\u0627\u062F\u064A\u0645\u064A', badMatch:'\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0623\u0643\u0627\u062F\u064A\u0645\u064A \u0648\u0627\u0644\u0627\u0633\u0645 \u063A\u064A\u0631 \u0645\u062A\u0637\u0627\u0628\u0642\u064A\u0646',
     join:'\u0627\u062F\u062E\u0644 \u0645\u0633\u0627\u062D\u0629 \u0627\u0644\u062A\u0639\u0644\u0645', served:'\u062A\u0642\u062F\u0645\u0647 \u0645\u062F\u0631\u0633\u062A\u0643 \xB7 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u062A\u0628\u0642\u0649 \u062F\u0627\u062E\u0644 \u0627\u0644\u062D\u0631\u0645', badCode:'\u0631\u0645\u0632 \u0627\u0644\u0635\u0641 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D',
     badName:'\u064A\u0631\u062C\u0649 \u0625\u062F\u062E\u0627\u0644 \u0627\u0644\u0627\u0633\u0645', myLessons:'\u062F\u0631\u0648\u0633\u064A', noLessons:'\u0644\u0627 \u062A\u0648\u062C\u062F \u062F\u0631\u0648\u0633 \u0645\u0646\u0634\u0648\u0631\u0629 \u0628\u0639\u062F \u2014 \u0627\u0633\u0623\u0644 \u0645\u0639\u0644\u0645\u0643.',
@@ -233,6 +235,8 @@ var I18N = {
     hi:'\u0645\u0631\u062D\u0628\u0627\u064B', weekProgress:'\u0647\u0630\u0627 \u0627\u0644\u0623\u0633\u0628\u0648\u0639', todayLearning:'\u062A\u0639\u0644\u0651\u0645 \u0627\u0644\u064A\u0648\u0645', continue:'\u0645\u062A\u0627\u0628\u0639\u0629', allDone:'\u0623\u0646\u062C\u0632\u062A \u0643\u0644 \u0634\u064A\u0621 \u{1F389}', allDoneSub:'\u0644\u0627 \u062F\u0631\u0648\u0633 \u062C\u062F\u064A\u062F\u0629 \u0627\u0644\u0622\u0646.', todayReview:'\u0645\u0631\u0627\u062C\u0639\u0629 \u0627\u0644\u064A\u0648\u0645 \u0627\u0644\u0645\u0642\u062A\u0631\u062D\u0629', startReview:'\u0627\u0628\u062F\u0623 \u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629', noReview:'\u0644\u0627 \u0634\u064A\u0621 \u0644\u0644\u0645\u0631\u0627\u062C\u0639\u0629 \u2014 \u0645\u0645\u062A\u0627\u0632!', minutes:'\u062F\u0642\u064A\u0642\u0629', mistakesN:'\u0623\u062E\u0637\u0627\u0621', weakN:'\u0646\u0642\u0627\u0637 \u0636\u0639\u0641', myCourses:'\u062F\u0648\u0631\u0627\u062A\u064A', statusNew:'\u0644\u0645 \u064A\u0628\u062F\u0623', statusReading:'\u0642\u064A\u062F \u0627\u0644\u062A\u0642\u062F\u0651\u0645', statusDone:'\u0645\u0643\u062A\u0645\u0644', learningCode:'\u0631\u0645\u0632 \u062A\u0639\u0644\u0651\u0645\u0643', learningCodeTip:'\u0627\u062D\u062A\u0641\u0638 \u0628\u0647 \u0644\u0644\u0627\u0633\u062A\u0626\u0646\u0627\u0641 \u0639\u0644\u0649 \u062C\u0647\u0627\u0632 \u0622\u062E\u0631.', resumeQ:'\u0644\u062F\u064A\u0643 \u0631\u0645\u0632 \u062A\u0639\u0644\u0651\u0645\u061F \u0627\u0633\u062A\u0623\u0646\u0641 \u0647\u0646\u0627', resumeTitle:'\u0627\u0644\u0627\u0633\u062A\u0626\u0646\u0627\u0641 \u0628\u0631\u0645\u0632 \u0627\u0644\u062A\u0639\u0644\u0651\u0645', learningCodePh:'\u0631\u0645\u0632 \u062A\u0639\u0644\u0651\u0645\u0643', resumeBtn:'\u0627\u0633\u062A\u0626\u0646\u0627\u0641', backToJoin:'\u0637\u0627\u0644\u0628 \u062C\u062F\u064A\u062F\u061F \u0627\u0646\u0636\u0645', codeNotFound:'\u0631\u0645\u0632 \u0627\u0644\u062A\u0639\u0644\u0651\u0645 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F',
     quickTools:'\u0623\u062F\u0648\u0627\u062A \u0633\u0631\u064A\u0639\u0629', reviewCards:'\u0645\u0631\u0627\u062C\u0639\u0629 \u0627\u0644\u0628\u0637\u0627\u0642\u0627\u062A', learningMemory:'\u0630\u0627\u0643\u0631\u0629 \u0627\u0644\u062A\u0639\u0644\u0651\u0645', flashcards:'\u0627\u0644\u0628\u0637\u0627\u0642\u0627\u062A', showBack:'\u0627\u0639\u0631\u0636 \u0627\u0644\u0625\u062C\u0627\u0628\u0629', rateUnknown:'\u0644\u0627 \u0623\u0639\u0631\u0641', rateFuzzy:'\u063A\u064A\u0631 \u0645\u062A\u0623\u0643\u062F', rateKnown:'\u0623\u062A\u0642\u0646\u062A', noCards:'\u0644\u0627 \u0628\u0637\u0627\u0642\u0627\u062A \u0644\u0644\u0645\u0631\u0627\u062C\u0639\u0629 \u2014 \u0645\u0645\u062A\u0627\u0632!', reviewDone:'\u0627\u0646\u062A\u0647\u062A \u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629 \u{1F389}', cardsDue:'\u0628\u0637\u0627\u0642\u0627\u062A \u0645\u0633\u062A\u062D\u0642\u0629', markKnown:'\u0648\u0633\u0645\u0647\u0627 \u0645\u062A\u0642\u0646\u0629', markWeak:'\u0648\u0633\u0645\u0647\u0627 \u0636\u0639\u064A\u0641\u0629', mapTapHint:'\u0627\u0636\u063A\u0637 \u0645\u0648\u0636\u0648\u0639\u0627\u064B \u0644\u0631\u0624\u064A\u0629 \u0627\u0644\u0646\u0642\u0627\u0637', mastered:'\u0645\u062A\u0642\u0646', weakChip:'\u0636\u0639\u064A\u0641', practice:'\u062A\u062F\u0631\u0651\u0628', chooseMode:'\u0627\u062E\u062A\u0631 \u0646\u0645\u0637\u0627\u064B', modeQuick:'\u0641\u062D\u0635 \u0633\u0631\u064A\u0639', modeChapter:'\u0627\u062E\u062A\u0628\u0627\u0631 \u0627\u0644\u0641\u0635\u0644', modeExam:'\u0645\u062D\u0627\u0643\u0627\u0629 \u0627\u0644\u0627\u0645\u062A\u062D\u0627\u0646', retake:'\u062A\u062F\u0631\u0651\u0628 \u0645\u062C\u062F\u062F\u0627\u064B', weakPoints:'\u0646\u0642\u0627\u0637 \u0627\u0644\u0636\u0639\u0641', addNote:'\u0623\u0636\u0641 \u0645\u0644\u0627\u062D\u0638\u0629', notePh:'\u0627\u0643\u062A\u0628 \u0645\u0644\u0627\u062D\u0638\u0629 \u0644\u0647\u0630\u0627 \u0627\u0644\u0642\u0633\u0645\u2026', myNotes:'\u0645\u0644\u0627\u062D\u0638\u0627\u062A\u064A', saveNote:'\u062D\u0641\u0638', del:'\u062D\u0630\u0641', noMemory:'\u062A\u0628\u062F\u0623 \u0642\u0635\u0629 \u062A\u0639\u0644\u0651\u0645\u0643 \u0647\u0646\u0627.', memOpen:'\u0641\u062A\u062D\u062A', memTest:'\u0627\u062E\u062A\u0628\u0627\u0631', memPractice:'\u062A\u062F\u0631\u0651\u0628', memNote:'\u0645\u0644\u0627\u062D\u0638\u0629', memAsk:'\u0633\u0624\u0627\u0644', knowledgeMapView:'\u0627\u0644\u062E\u0631\u064A\u0637\u0629 \u0627\u0644\u0645\u0639\u0631\u0641\u064A\u0629', audioSummary:'\u0645\u0644\u062E\u0635 \u0635\u0648\u062A\u064A'},
   zh: {appName:'AI \u5B66\u4E60\u4E2D\u5FC3', enterCode:'\u8F93\u5165\u8001\u5E08\u7ED9\u7684\u73ED\u7EA7\u7801', yourName:'\u4F60\u7684\u59D3\u540D',
+    codeLabel:'\u73ED\u7EA7\u7801\uFF08\u8001\u5E08\u7ED9\u7684\uFF09', noLabel:'\u5B66\u53F7', nameLabel:'\u59D3\u540D', badCodeEmpty:'\u8BF7\u5148\u586B\u8001\u5E08\u7ED9\u7684\u73ED\u7EA7\u7801', lcodeEmpty:'\u8BF7\u586B\u4F60\u7684\u5B66\u4E60\u7801',
+    badName:'\u8BF7\u8F93\u5165\u59D3\u540D', myLessons:'\u6211\u7684\u8BFE\u7A0B', noLessons:'\u8FD8\u6CA1\u6709\u53D1\u5E03\u7684\u8BFE\u7A0B\uFF0C\u53EF\u4EE5\u95EE\u95EE\u8001\u5E08\u3002',
     studentNoPh:'\u5B66\u53F7', badNo:'\u8BF7\u8F93\u5165\u5B66\u53F7', badMatch:'\u5B66\u53F7\u4E0E\u59D3\u540D\u4E0D\u5339\u914D',
     join:'\u8FDB\u5165\u6211\u7684\u5B66\u4E60\u7A7A\u95F4', served:'\u672C\u6821\u6559\u5E08\u7AEF\u63D0\u4F9B \xB7 \u6570\u636E\u4E0D\u51FA\u6821\u56ED', badCode:'\u73ED\u7EA7\u7801\u4E0D\u5BF9',
     sections:' \u8282', quiz:' \u9898', myScore:'\u6211\u7684\u6210\u7EE9\uFF1A', start:'\u8FDB\u5165', keyPoints:'\u672C\u8BFE\u8981\u70B9',
@@ -243,8 +247,12 @@ var I18N = {
     hi:'\u4F60\u597D', weekProgress:'\u672C\u5468\u5B66\u4E60\u8FDB\u5EA6', todayLearning:'\u4ECA\u5929\u7684\u5B66\u4E60', continue:'\u7EE7\u7EED\u5B66\u4E60', allDone:'\u5168\u90E8\u5B66\u5B8C\u5566 \u{1F389}', allDoneSub:'\u6682\u65F6\u6CA1\u6709\u65B0\u8BFE\u7A0B\u3002', todayReview:'\u4ECA\u5929\u5EFA\u8BAE\u590D\u4E60', startReview:'\u5F00\u59CB\u590D\u4E60', noReview:'\u6682\u65E0\u9700\u590D\u4E60\uFF0C\u5F88\u68D2\uFF01', minutes:'\u5206\u949F', mistakesN:'\u9053\u9519\u9898', weakN:'\u4E2A\u8584\u5F31\u70B9', myCourses:'\u6211\u7684\u8BFE\u7A0B', statusNew:'\u672A\u5F00\u59CB', statusReading:'\u5B66\u4E60\u4E2D', statusDone:'\u5DF2\u5B8C\u6210', learningCode:'\u4F60\u7684\u5B66\u4E60\u7801', learningCodeTip:'\u8BB0\u4E0B\u5B83\uFF0C\u6362\u8BBE\u5907\u4E5F\u80FD\u63A5\u7740\u5B66\u3002', resumeQ:'\u6709\u5B66\u4E60\u7801\uFF1F\u6362\u8BBE\u5907\u63A5\u7EED', resumeTitle:'\u7528\u5B66\u4E60\u7801\u63A5\u7EED', learningCodePh:'\u4F60\u7684\u5B66\u4E60\u7801', resumeBtn:'\u63A5\u7EED', backToJoin:'\u65B0\u540C\u5B66\uFF1F\u76F4\u63A5\u8FDB\u5165', codeNotFound:'\u5B66\u4E60\u7801\u4E0D\u5B58\u5728',
     quickTools:'\u5FEB\u901F\u5DE5\u5177', reviewCards:'\u590D\u4E60\u5361\u7247', learningMemory:'\u5B66\u4E60\u8BB0\u5FC6', flashcards:'\u8BB0\u5FC6\u5361', showBack:'\u770B\u7B54\u6848', rateUnknown:'\u4E0D\u4F1A', rateFuzzy:'\u6A21\u7CCA', rateKnown:'\u5DF2\u638C\u63E1', noCards:'\u6CA1\u6709\u8981\u590D\u4E60\u7684\u5361\u7247\uFF0C\u5F88\u68D2\uFF01', reviewDone:'\u590D\u4E60\u5B8C\u6210 \u{1F389}', cardsDue:'\u5F20\u5361\u5F85\u590D\u4E60', markKnown:'\u6807\u8BB0\u5DF2\u638C\u63E1', markWeak:'\u6807\u8BB0\u8584\u5F31', mapTapHint:'\u70B9\u4E00\u4E2A\u4E3B\u9898\u770B\u8981\u70B9', mastered:'\u5DF2\u638C\u63E1', weakChip:'\u8584\u5F31', practice:'\u7EC3\u4E60', chooseMode:'\u9009\u62E9\u6A21\u5F0F', modeQuick:'\u5FEB\u901F\u68C0\u6D4B', modeChapter:'\u7AE0\u8282\u6D4B\u8BD5', modeExam:'\u8003\u524D\u6A21\u62DF', retake:'\u518D\u7EC3\u4E00\u6B21', weakPoints:'\u8584\u5F31\u70B9', addNote:'\u8BB0\u7B14\u8BB0', notePh:'\u7ED9\u672C\u8282\u8BB0\u6761\u7B14\u8BB0\u2026', myNotes:'\u6211\u7684\u7B14\u8BB0', saveNote:'\u4FDD\u5B58', del:'\u5220\u9664', noMemory:'\u4F60\u7684\u5B66\u4E60\u8F68\u8FF9\u4ECE\u8FD9\u91CC\u5F00\u59CB\u3002', memOpen:'\u6253\u5F00\u4E86', memTest:'\u6D4B\u8BD5', memPractice:'\u7EC3\u4E60', memNote:'\u7B14\u8BB0', memAsk:'\u63D0\u95EE', knowledgeMapView:'\u77E5\u8BC6\u5BFC\u56FE', audioSummary:'\u97F3\u9891\u603B\u7ED3'}
 };
-var lang = localStorage.getItem('eh_lang') || 'en';
-var T = function(k){ return (I18N[lang]||I18N.en)[k] || k; };
+// \u9ED8\u8BA4\u8BED\u8A00\uFF1A\u7528\u6237\u9009\u8FC7\u7684\u4F18\u5148\uFF1B\u5426\u5219\u8DDF\u6D4F\u89C8\u5668 / \u624B\u673A\u7CFB\u7EDF\u8BED\u8A00\uFF08\u4E2D\u6587\u8BBE\u5907\u8FDB\u6765\u5C31\u662F\u4E2D\u6587\uFF0C\u539F\u6765\u4E00\u5F8B\u82F1\u6587\uFF09
+var lang = localStorage.getItem('eh_lang') || (function(){
+  var l = String((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
+  return l.indexOf('ar') === 0 ? 'ar' : l.indexOf('en') === 0 ? 'en' : 'zh';
+})();
+var T = function(k){ var d = I18N[lang] || I18N.zh; return d[k] || I18N.en[k] || k; };
 var token = localStorage.getItem('eh_token') || '';
 var app = document.getElementById('app');
 
@@ -285,9 +293,11 @@ var routes = {
         '<div class="err" id="err"></div>'+
         '<button class="btn pri" id="go" style="width:100%">'+T('resumeBtn')+'</button>'+
         '<div class="center" style="margin-top:12px"><a href="#" id="toggle" class="ws-link">'+T('backToJoin')+'</a></div>'
-      : '<div class="k" style="margin-bottom:6px">'+T('enterCode')+'</div>'+
+      : '<label class="k" for="code" style="display:block;margin-bottom:4px">'+T('codeLabel')+'</label>'+
         '<input id="code" autocapitalize="characters" autocomplete="off" placeholder="ABC-123" />'+
+        '<label class="k" for="sno" style="display:block;margin-bottom:4px">'+T('noLabel')+'</label>'+
         '<input id="sno" inputmode="numeric" autocomplete="off" placeholder="'+T('studentNoPh')+'" />'+
+        '<label class="k" for="name" style="display:block;margin-bottom:4px">'+T('nameLabel')+'</label>'+
         '<input id="name" placeholder="'+T('yourName')+'" />'+
         '<div class="err" id="err"></div>'+
         '<button class="btn pri" id="go" style="width:100%">'+T('join')+'</button>'+
@@ -305,6 +315,10 @@ var routes = {
       var path, body;
       if(resume){ path='/api/resume'; body={code:code, learningCode:(v.querySelector('#lcode').value||'').trim()}; }
       else { path='/api/join'; body={code:code, studentNo:(v.querySelector('#sno').value||'').trim(), name:v.querySelector('#name').value}; }
+      // \u5148\u5728\u672C\u673A\u6838\u5BF9\u5FC5\u586B\u9879\uFF0C\u6307\u51FA\u662F\u54EA\u4E00\u683C\u6CA1\u586B\uFF08\u539F\u6765\u53EA\u586B\u7B2C\u4E00\u683C\u5C31\u63D0\u4EA4\uFF0C\u56DE\u6765\u7684\u662F\u5185\u90E8\u952E\u540D\u300CbadName\u300D\uFF09
+      var miss = !String(code||'').trim() ? ['code','badCodeEmpty'] : resume ? (!body.learningCode ? ['lcode','lcodeEmpty'] : null)
+        : !body.studentNo ? ['sno','badNo'] : !String(body.name||'').trim() ? ['name','badName'] : null;
+      if (miss){ errEl.textContent = T(miss[1]); var f = v.querySelector('#'+miss[0]); if (f) f.focus(); return; }
       btn.disabled=true;
       // \u88F8 fetch\uFF1Ajoin/resume \u7684 error \u662F\u767B\u5F55\u6001\u53CD\u9988\uFF08BAD_CODE/NOT_FOUND/CLASS_FULL/TOO_MANY\uFF09\uFF0C\u4E0D\u8D70 api() \u629B\u9519
       fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
@@ -681,7 +695,7 @@ rerender();
 </body>
 </html>`;
 
-// ../../../totalclaw-solutions/solutions/workbench-edu-hub/src/main/services/eduHubProc.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-edu-hub/src/main/services/eduHubProc.ts
 var import_lanServer = require("host:apps/desktop-shell/src/main/services/lanServer.ts");
 var JOIN_FAIL_LIMIT = 10;
 var JOIN_LOCK_MS = 6e4;
@@ -845,8 +859,9 @@ var EduHubProc = class {
           }
           try {
             c.json(200, s.rateCard(c.principal.id, String(body?.cardId || ""), rating));
-          } catch {
-            c.json(404, { error: "NOT_FOUND" });
+          } catch (e) {
+            const code = e?.message === "FORBIDDEN" ? 403 : 404;
+            c.json(code, { error: code === 403 ? "FORBIDDEN" : "NOT_FOUND" });
           }
         }
       },
@@ -880,8 +895,9 @@ var EduHubProc = class {
           const answers = Array.isArray(body?.answers) ? body.answers.map((n) => Number(n)) : [];
           try {
             c.json(200, s.practiceQuiz(c.principal.id, c.params[0], String(body?.mode || "chapter"), answers));
-          } catch {
-            c.json(404, { error: "NOT_FOUND" });
+          } catch (e) {
+            const code = e?.message === "NOT_SUBMITTED" ? 403 : 404;
+            c.json(code, { error: code === 403 ? "NOT_SUBMITTED" : "NOT_FOUND" });
           }
         }
       },
@@ -913,7 +929,7 @@ var EduHubProc = class {
   }
 };
 
-// ../../../totalclaw-solutions/solutions/workbench-edu-hub/src/main/ipc/eduHub.ipc.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-edu-hub/src/main/ipc/eduHub.ipc.ts
 var import_digitalHumanProc = require("host:apps/desktop-shell/src/main/services/digitalHumanProc.ts");
 var import_councilChatRouter = require("host:apps/desktop-shell/src/main/services/councilChatRouter.ts");
 var import_accountScope = require("host:apps/desktop-shell/src/main/services/accountScope.ts");
@@ -1129,7 +1145,8 @@ function registerEduHubHandlers(deps) {
     async (_e, payload) => {
       (0, import_shared.rateLimit)("EDU_HUB_GENERATE", 6);
       const { store: s } = ensure(deps);
-      const grade = String(payload?.grade || "").trim() || (0, import_i18n2.t)("\u521D\u4E2D");
+      const grade = String(payload?.grade || "").trim();
+      if (!grade) throw new Error((0, import_i18n2.t)("\u8BF7\u5148\u9009\u62E9\u5B66\u6BB5\uFF0C\u518D\u751F\u6210\u6559\u6848"));
       const durationMinutes = Math.max(15, Math.min(180, Number(payload?.durationMinutes) || 45));
       const lang = payload?.lang === "en-US" || payload?.lang === "ar" ? payload.lang : "zh-CN";
       const mode = payload?.mode === "fast" ? "fast" : "rich";
@@ -1224,7 +1241,7 @@ var hostApi = 2;
 var registerFunction = "registerEduHubHandlers";
 var cleanup;
 function activate(ctx) {
-  cleanup = registerEduHubHandlers(ctx.host.deps);
+  cleanup = registerEduHubHandlers(ctx.host.deps, ctx);
 }
 async function deactivate() {
   const c = cleanup;

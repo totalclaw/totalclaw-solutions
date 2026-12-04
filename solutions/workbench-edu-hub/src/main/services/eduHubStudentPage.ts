@@ -6,7 +6,7 @@
  * 三语（EN/AR/中文）内置小词典，AR 全 RTL；不出现开放聊天框（受控原则）。
  */
 export const STUDENT_PAGE_HTML = `<!DOCTYPE html>
-<html lang="en">
+<html lang="zh">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -179,6 +179,7 @@ color:var(--ink);border-radius:10px;padding:10px 14px;font-size:14px;margin-bott
 'use strict';
 var I18N = {
   en: {appName:'AI Learning Hub', enterCode:'Enter your class code', yourName:'Your name',
+    codeLabel:'Class code (from your teacher)', noLabel:'Student number', nameLabel:'Name', badCodeEmpty:'Please enter the class code your teacher gave you', lcodeEmpty:'Please enter your learning code',
     studentNoPh:'Student number', badNo:'Please enter your student number', badMatch:'Student number and name do not match',
     join:'Enter my workspace', served:'Served by your school · data stays on campus', badCode:'Wrong class code',
     badName:'Please enter your name', myLessons:'My lessons', noLessons:'No published lessons yet — ask your teacher.',
@@ -190,6 +191,7 @@ var I18N = {
     hi:'Hi', weekProgress:'This week', todayLearning:"Today's learning", continue:'Continue', allDone:'All caught up 🎉', allDoneSub:'No new lessons right now.', todayReview:'Suggested review today', startReview:'Start review', noReview:'Nothing to review — great!', minutes:'min', mistakesN:'mistakes', weakN:'weak points', myCourses:'My courses', statusNew:'Not started', statusReading:'In progress', statusDone:'Completed', learningCode:'Your learning code', learningCodeTip:'Note it to resume on another device.', resumeQ:'Have a learning code? Resume here', resumeTitle:'Resume with learning code', learningCodePh:'Your learning code', resumeBtn:'Resume', backToJoin:'New student? Join', codeNotFound:'Learning code not found',
     quickTools:'Quick tools', reviewCards:'Review cards', learningMemory:'Learning memory', flashcards:'Flashcards', showBack:'Show answer', rateUnknown:"Don't know", rateFuzzy:'Unsure', rateKnown:'Got it', noCards:'No cards to review — great!', reviewDone:'Review done 🎉', cardsDue:'cards due', markKnown:'Mark mastered', markWeak:'Mark weak', mapTapHint:'Tap a topic to see key points', mastered:'Mastered', weakChip:'Weak', practice:'Practice', chooseMode:'Choose a mode', modeQuick:'Quick check', modeChapter:'Chapter test', modeExam:'Mock exam', retake:'Practice again', weakPoints:'Weak points', addNote:'Add note', notePh:'Write a note for this section…', myNotes:'My notes', saveNote:'Save', del:'Delete', noMemory:'Your learning story starts here.', memOpen:'Opened', memTest:'Test', memPractice:'Practice', memNote:'Note', memAsk:'Asked', knowledgeMapView:'Knowledge map', audioSummary:'Audio summary'},
   ar: {appName:'مركز التعلّم الذكي', enterCode:'أدخل رمز الصف', yourName:'اسمك',
+    codeLabel:'رمز الصف (من معلمك)', noLabel:'الرقم الأكاديمي', nameLabel:'الاسم', badCodeEmpty:'يرجى إدخال رمز الصف الذي أعطاك إياه معلمك', lcodeEmpty:'يرجى إدخال رمز التعلّم',
     studentNoPh:'الرقم الأكاديمي', badNo:'يرجى إدخال رقمك الأكاديمي', badMatch:'الرقم الأكاديمي والاسم غير متطابقين',
     join:'ادخل مساحة التعلم', served:'تقدمه مدرستك · البيانات تبقى داخل الحرم', badCode:'رمز الصف غير صحيح',
     badName:'يرجى إدخال الاسم', myLessons:'دروسي', noLessons:'لا توجد دروس منشورة بعد — اسأل معلمك.',
@@ -201,6 +203,8 @@ var I18N = {
     hi:'مرحباً', weekProgress:'هذا الأسبوع', todayLearning:'تعلّم اليوم', continue:'متابعة', allDone:'أنجزت كل شيء 🎉', allDoneSub:'لا دروس جديدة الآن.', todayReview:'مراجعة اليوم المقترحة', startReview:'ابدأ المراجعة', noReview:'لا شيء للمراجعة — ممتاز!', minutes:'دقيقة', mistakesN:'أخطاء', weakN:'نقاط ضعف', myCourses:'دوراتي', statusNew:'لم يبدأ', statusReading:'قيد التقدّم', statusDone:'مكتمل', learningCode:'رمز تعلّمك', learningCodeTip:'احتفظ به للاستئناف على جهاز آخر.', resumeQ:'لديك رمز تعلّم؟ استأنف هنا', resumeTitle:'الاستئناف برمز التعلّم', learningCodePh:'رمز تعلّمك', resumeBtn:'استئناف', backToJoin:'طالب جديد؟ انضم', codeNotFound:'رمز التعلّم غير موجود',
     quickTools:'أدوات سريعة', reviewCards:'مراجعة البطاقات', learningMemory:'ذاكرة التعلّم', flashcards:'البطاقات', showBack:'اعرض الإجابة', rateUnknown:'لا أعرف', rateFuzzy:'غير متأكد', rateKnown:'أتقنت', noCards:'لا بطاقات للمراجعة — ممتاز!', reviewDone:'انتهت المراجعة 🎉', cardsDue:'بطاقات مستحقة', markKnown:'وسمها متقنة', markWeak:'وسمها ضعيفة', mapTapHint:'اضغط موضوعاً لرؤية النقاط', mastered:'متقن', weakChip:'ضعيف', practice:'تدرّب', chooseMode:'اختر نمطاً', modeQuick:'فحص سريع', modeChapter:'اختبار الفصل', modeExam:'محاكاة الامتحان', retake:'تدرّب مجدداً', weakPoints:'نقاط الضعف', addNote:'أضف ملاحظة', notePh:'اكتب ملاحظة لهذا القسم…', myNotes:'ملاحظاتي', saveNote:'حفظ', del:'حذف', noMemory:'تبدأ قصة تعلّمك هنا.', memOpen:'فتحت', memTest:'اختبار', memPractice:'تدرّب', memNote:'ملاحظة', memAsk:'سؤال', knowledgeMapView:'الخريطة المعرفية', audioSummary:'ملخص صوتي'},
   zh: {appName:'AI 学习中心', enterCode:'输入老师给的班级码', yourName:'你的姓名',
+    codeLabel:'班级码（老师给的）', noLabel:'学号', nameLabel:'姓名', badCodeEmpty:'请先填老师给的班级码', lcodeEmpty:'请填你的学习码',
+    badName:'请输入姓名', myLessons:'我的课程', noLessons:'还没有发布的课程，可以问问老师。',
     studentNoPh:'学号', badNo:'请输入学号', badMatch:'学号与姓名不匹配',
     join:'进入我的学习空间', served:'本校教师端提供 · 数据不出校园', badCode:'班级码不对',
     sections:' 节', quiz:' 题', myScore:'我的成绩：', start:'进入', keyPoints:'本课要点',
@@ -211,8 +215,12 @@ var I18N = {
     hi:'你好', weekProgress:'本周学习进度', todayLearning:'今天的学习', continue:'继续学习', allDone:'全部学完啦 🎉', allDoneSub:'暂时没有新课程。', todayReview:'今天建议复习', startReview:'开始复习', noReview:'暂无需复习，很棒！', minutes:'分钟', mistakesN:'道错题', weakN:'个薄弱点', myCourses:'我的课程', statusNew:'未开始', statusReading:'学习中', statusDone:'已完成', learningCode:'你的学习码', learningCodeTip:'记下它，换设备也能接着学。', resumeQ:'有学习码？换设备接续', resumeTitle:'用学习码接续', learningCodePh:'你的学习码', resumeBtn:'接续', backToJoin:'新同学？直接进入', codeNotFound:'学习码不存在',
     quickTools:'快速工具', reviewCards:'复习卡片', learningMemory:'学习记忆', flashcards:'记忆卡', showBack:'看答案', rateUnknown:'不会', rateFuzzy:'模糊', rateKnown:'已掌握', noCards:'没有要复习的卡片，很棒！', reviewDone:'复习完成 🎉', cardsDue:'张卡待复习', markKnown:'标记已掌握', markWeak:'标记薄弱', mapTapHint:'点一个主题看要点', mastered:'已掌握', weakChip:'薄弱', practice:'练习', chooseMode:'选择模式', modeQuick:'快速检测', modeChapter:'章节测试', modeExam:'考前模拟', retake:'再练一次', weakPoints:'薄弱点', addNote:'记笔记', notePh:'给本节记条笔记…', myNotes:'我的笔记', saveNote:'保存', del:'删除', noMemory:'你的学习轨迹从这里开始。', memOpen:'打开了', memTest:'测试', memPractice:'练习', memNote:'笔记', memAsk:'提问', knowledgeMapView:'知识导图', audioSummary:'音频总结'}
 };
-var lang = localStorage.getItem('eh_lang') || 'en';
-var T = function(k){ return (I18N[lang]||I18N.en)[k] || k; };
+// 默认语言：用户选过的优先；否则跟浏览器 / 手机系统语言（中文设备进来就是中文，原来一律英文）
+var lang = localStorage.getItem('eh_lang') || (function(){
+  var l = String((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
+  return l.indexOf('ar') === 0 ? 'ar' : l.indexOf('en') === 0 ? 'en' : 'zh';
+})();
+var T = function(k){ var d = I18N[lang] || I18N.zh; return d[k] || I18N.en[k] || k; };
 var token = localStorage.getItem('eh_token') || '';
 var app = document.getElementById('app');
 
@@ -253,9 +261,11 @@ var routes = {
         '<div class="err" id="err"></div>'+
         '<button class="btn pri" id="go" style="width:100%">'+T('resumeBtn')+'</button>'+
         '<div class="center" style="margin-top:12px"><a href="#" id="toggle" class="ws-link">'+T('backToJoin')+'</a></div>'
-      : '<div class="k" style="margin-bottom:6px">'+T('enterCode')+'</div>'+
+      : '<label class="k" for="code" style="display:block;margin-bottom:4px">'+T('codeLabel')+'</label>'+
         '<input id="code" autocapitalize="characters" autocomplete="off" placeholder="ABC-123" />'+
+        '<label class="k" for="sno" style="display:block;margin-bottom:4px">'+T('noLabel')+'</label>'+
         '<input id="sno" inputmode="numeric" autocomplete="off" placeholder="'+T('studentNoPh')+'" />'+
+        '<label class="k" for="name" style="display:block;margin-bottom:4px">'+T('nameLabel')+'</label>'+
         '<input id="name" placeholder="'+T('yourName')+'" />'+
         '<div class="err" id="err"></div>'+
         '<button class="btn pri" id="go" style="width:100%">'+T('join')+'</button>'+
@@ -273,6 +283,10 @@ var routes = {
       var path, body;
       if(resume){ path='/api/resume'; body={code:code, learningCode:(v.querySelector('#lcode').value||'').trim()}; }
       else { path='/api/join'; body={code:code, studentNo:(v.querySelector('#sno').value||'').trim(), name:v.querySelector('#name').value}; }
+      // 先在本机核对必填项，指出是哪一格没填（原来只填第一格就提交，回来的是内部键名「badName」）
+      var miss = !String(code||'').trim() ? ['code','badCodeEmpty'] : resume ? (!body.learningCode ? ['lcode','lcodeEmpty'] : null)
+        : !body.studentNo ? ['sno','badNo'] : !String(body.name||'').trim() ? ['name','badName'] : null;
+      if (miss){ errEl.textContent = T(miss[1]); var f = v.querySelector('#'+miss[0]); if (f) f.focus(); return; }
       btn.disabled=true;
       // 裸 fetch：join/resume 的 error 是登录态反馈（BAD_CODE/NOT_FOUND/CLASS_FULL/TOO_MANY），不走 api() 抛错
       fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
