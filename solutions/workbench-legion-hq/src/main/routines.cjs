@@ -43,6 +43,13 @@ function dueKey(schedule, d) {
   return null;
 }
 
+const p2 = (n) => String(n).padStart(2, '0');
+/** 表格「上次」：月-日 时:分（本地时间） */
+function fmtAt(ms) {
+  const d = new Date(ms);
+  return Number.isFinite(d.getTime()) ? `${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}` : null;
+}
+
 function describe(schedule) {
   const wd = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
   if (schedule.kind === 'daily') return `每天 ${schedule.time}`;
@@ -68,12 +75,13 @@ class RoutineScheduler {
 
   state() {
     const s = this.read() || {};
-    return { enabled: s.enabled || {}, lastRun: s.lastRun || {} };
+    // lastRun：周期 key（防同周期重复触发）；lastAt：实际触发时刻（到点或「现在试一次」都记，表格「上次」显示它）
+    return { enabled: s.enabled || {}, lastRun: s.lastRun || {}, lastAt: s.lastAt || {} };
   }
 
   list() {
     const s = this.state();
-    return LIBRARY.map((r) => ({ ...r, when: describe(r.schedule), enabled: !!s.enabled[r.id], lastRun: s.lastRun[r.id] || null }));
+    return LIBRARY.map((r) => ({ ...r, when: describe(r.schedule), enabled: !!s.enabled[r.id], lastRun: s.lastAt[r.id] ? fmtAt(s.lastAt[r.id]) : s.lastRun[r.id] || null }));
   }
 
   setEnabled(id, on) {
@@ -94,6 +102,7 @@ class RoutineScheduler {
       const key = dueKey(r.schedule, d);
       if (!key || s.lastRun[r.id] === key) continue;
       s.lastRun[r.id] = key;
+      s.lastAt[r.id] = d.getTime();
       fired.push(r.id);
       try {
         this.fire(r);
@@ -109,7 +118,12 @@ class RoutineScheduler {
   runNow(id) {
     const r = LIBRARY.find((x) => x.id === id);
     if (!r) throw new Error('没有这条例行事务');
-    return this.fire(r);
+    const out = this.fire(r);
+    // 试跑也算「上次」（原来只记到点触发，试完表格里仍是「—」，B-160）；不动 lastRun，不影响到点照常触发
+    const s = this.state();
+    s.lastAt[r.id] = this.now().getTime();
+    this.write(s);
+    return out;
   }
 
   start() {
@@ -124,4 +138,4 @@ class RoutineScheduler {
   }
 }
 
-module.exports = { RoutineScheduler, LIBRARY, dueKey, describe };
+module.exports = { RoutineScheduler, LIBRARY, dueKey, describe, fmtAt };

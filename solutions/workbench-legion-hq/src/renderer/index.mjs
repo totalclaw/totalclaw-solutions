@@ -7,7 +7,115 @@
  *
  * 不 import 'vue'：用 sdk.vue（与宿主同一实例）。所有数据经 sdk.invoke 取主进程，sdk.on 收推送。
  */
-export default function createSolution(sdk) {
+/**
+ * 传给宿主前把参数剥成普通数据：Vue 的 ref / reactive（如 forced.value 是响应式数组）过 contextBridge 时
+ * 结构化克隆会直接抛「An object could not be cloned.」，下令必失败（B-158）。能直接克隆的原样传。
+ */
+export function plainPayload(p) {
+  if (p == null || typeof p !== 'object') return p;
+  try {
+    structuredClone(p);
+    return p;
+  } catch {
+    return JSON.parse(JSON.stringify(p));
+  }
+}
+
+/** 宿主 / 传输层的英文技术报错翻成人话（其余原样） */
+export function humanInvokeError(e, t) {
+  const msg = String((e && e.message) || e || '');
+  if (/could not be cloned|DataCloneError/i.test(msg)) return new Error(t('数据没能交给后台处理，请刷新页面后重试；一直这样请升级到最新版'));
+  return e instanceof Error ? e : new Error(msg);
+}
+
+const MD_ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const mdEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => MD_ESC[c]);
+const mdInline = (s) => mdEsc(s)
+  .replace(/`([^`]+)`/g, '<code>$1</code>')
+  .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+  .replace(/__(.+?)__/g, '<strong>$1</strong>');
+const mdCells = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+const MD_SEP = /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+
+/**
+ * 部门产出（模型写的 Markdown）转成安全的 HTML：先整体转义再认标题 / 列表 / 表格 / 加粗 / 行内代码，
+ * 不认 HTML 与链接（产出里不该有可点的东西）。查看产出不再露 `##`、`**`、表格竖线（B-098 / B-160）。
+ */
+export function mdToHtml(src) {
+  const lines = String(src || '').replace(/\r\n?/g, '\n').split('\n');
+  const out = [];
+  let para = [];
+  let list = null;
+  const flushPara = () => {
+    if (para.length) out.push(`<p>${para.map(mdInline).join('<br>')}</p>`);
+    para = [];
+  };
+  const flushList = () => {
+    if (list) out.push(`<${list.tag}>${list.items.map((x) => `<li>${mdInline(x)}</li>`).join('')}</${list.tag}>`);
+    list = null;
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const tr = lines[i].trim();
+    if (!tr) { flushPara(); flushList(); continue; }
+    if (/^```/.test(tr)) {
+      flushPara(); flushList();
+      const buf = [];
+      for (i++; i < lines.length && !/^```/.test(lines[i].trim()); i++) buf.push(lines[i]);
+      out.push(`<pre><code>${mdEsc(buf.join('\n'))}</code></pre>`);
+      continue;
+    }
+    const hd = /^(#{1,6})\s+(.*)$/.exec(tr);
+    if (hd) {
+      flushPara(); flushList();
+      const lv = Math.min(6, hd[1].length + 2);
+      out.push(`<h${lv}>${mdInline(hd[2].replace(/\s+#+$/, ''))}</h${lv}>`);
+      continue;
+    }
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(tr)) { flushPara(); flushList(); out.push('<hr>'); continue; }
+    if (tr.startsWith('|') && i + 1 < lines.length && MD_SEP.test(lines[i + 1].trim())) {
+      flushPara(); flushList();
+      const head = mdCells(tr);
+      const rows = [];
+      for (i += 2; i < lines.length && lines[i].trim().startsWith('|'); i++) rows.push(mdCells(lines[i]));
+      i--;
+      out.push(`<table><thead><tr>${head.map((c) => `<th>${mdInline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${mdInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+      continue;
+    }
+    const li = /^([-*+]|\d+[.、)])\s+(.*)$/.exec(tr);
+    if (li) {
+      flushPara();
+      const tag = /^\d/.test(li[1]) ? 'ol' : 'ul';
+      if (!list || list.tag !== tag) { flushList(); list = { tag, items: [] }; }
+      list.items.push(li[2]);
+      continue;
+    }
+    flushList();
+    const q = /^>\s?(.*)$/.exec(tr);
+    para.push(q ? q[1] : tr);
+  }
+  flushPara();
+  flushList();
+  return out.join('');
+}
+
+/** 去掉 Markdown 符号后比较两段产出是否同一份（只有一个部门时「结果」和部门产出往往一模一样） */
+export function sameOutput(a, b) {
+  const n = (s) => String(s || '').replace(/[#*_`>|:\-\s]/g, '');
+  return !!n(a) && n(a) === n(b);
+}
+
+export default function createSolution(hostSdk) {
+  // 所有 sdk.invoke 统一剥响应式代理 + 翻译传输层报错（B-158：下令、示例指令按钮全部失败）
+  const sdk = {
+    ...hostSdk,
+    invoke: async (action, payload) => {
+      try {
+        return await hostSdk.invoke(action, plainPayload(payload));
+      } catch (e) {
+        throw humanInvokeError(e, (s, p) => hostSdk.t(s, p));
+      }
+    },
+  };
   const { defineComponent, h, ref, reactive, computed, onMounted, onUnmounted } = sdk.vue;
   const t = (s, p) => sdk.t(s, p);
 
@@ -98,6 +206,12 @@ export default function createSolution(sdk) {
 .lhq-task .tt{display:flex;gap:8px;align-items:center;font-weight:600}
 .lhq-task .tt .s{margin-left:auto;font-weight:400;font-size:12px}
 .lhq-out{white-space:pre-wrap;background:var(--color-bg-subtle,#f8fafc);border-radius:8px;padding:10px;margin-top:8px;max-height:360px;overflow:auto;font-size:13px;line-height:1.6}
+.lhq-out.lhq-md{white-space:normal}
+.lhq-md p{margin:0 0 8px}.lhq-md h3,.lhq-md h4,.lhq-md h5,.lhq-md h6{margin:10px 0 6px;font-size:14px}.lhq-md h3{font-size:15px}
+.lhq-md ul,.lhq-md ol{margin:0 0 8px;padding-left:20px}.lhq-md li{margin:2px 0}
+.lhq-md table{border-collapse:collapse;margin:6px 0 10px;font-size:12.5px}.lhq-md th,.lhq-md td{border:1px solid var(--color-border,#e5e7eb);padding:4px 8px;text-align:left}.lhq-md th{background:var(--color-bg-card,#fff)}
+.lhq-md code{font-family:Menlo,Consolas,monospace;font-size:12px}.lhq-md pre{white-space:pre-wrap;margin:6px 0}.lhq-md hr{border:none;border-top:1px solid var(--color-border,#e5e7eb);margin:8px 0}
+.lhq-ask{border:1px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:13px}
 .lhq-empty{color:var(--color-text-secondary,#6b7280);font-size:13px;padding:6px 0}
 .lhq-big{border:2px solid;border-radius:14px;padding:18px 20px;margin-bottom:12px}
 .lhq-big .n{font-size:13px;color:var(--color-text-secondary,#6b7280)}
@@ -113,6 +227,8 @@ export default function createSolution(sdk) {
   };
   const SOURCE = { boss: '老板下令', cron: '定时例行', customer: '客户消息', mail: '来信', script: '剧本' };
   const ACTIVE = new Set(['triaging', 'planning', 'running', 'summarizing', 'awaiting']);
+  // 要看原文才能办的示例（审合同）：没附文件时先让用户选文件，不让 AI 去找一份不存在的合同（B-160）
+  const PRESET_NEEDS_FILE = new Set(['审一下这份采购合同的风险']);
   const PRESETS = ['审一下这份采购合同的风险', '做一份新品推广方案', '客户投诉发货延迟怎么处理', '核算这个月的项目成本', '招聘两名前端开发', '下季度新品上市，全公司全面准备'];
 
   return defineComponent({
@@ -589,6 +705,16 @@ export default function createSolution(sdk) {
           /* err */
         }
       }
+      async function sendPreset(p) {
+        if (PRESET_NEEDS_FILE.has(p) && !atts.value.length) {
+          try { await pickAtt(); } catch (_) { /* 错误显示在 errLine */ }
+          if (!atts.value.length) {
+            sdk.notify.warn(t('这件事要看合同原文：先点「附件」选上合同文件再下令'));
+            return;
+          }
+        }
+        await send(p);
+      }
       async function confirm(taskId, approve) {
         let comment = '';
         if (!approve) {
@@ -608,7 +734,30 @@ export default function createSolution(sdk) {
       }
       async function openDetail(taskId) {
         const r = await sdk.invoke('tasks.get', { taskId });
-        detail.value = r ? { ...r, _reject: '', _rejecting: false } : null;
+        detail.value = r ? { ...r, _reject: '', _rejecting: false, _exportAsk: false, _exported: '' } : null;
+      }
+      // 导出 Word：公司信息没填先问；存到用户能找到的位置（默认「下载」），导出后给打开 / 在文件夹中显示（B-099 / B-100）
+      async function exportTask(d, force = false) {
+        if (!force && companyFrom.value !== 'local' && !touched.company) {
+          d._exportAsk = true;
+          return;
+        }
+        d._exportAsk = false;
+        busy[`x-${d.id}`] = true;
+        try {
+          const r = await sdk.invoke('tasks.export', { taskId: d.id });
+          if (!r.canceled) {
+            d._exported = r.path;
+            sdk.notify.success(t('已导出 Word'));
+          }
+        } catch (e) {
+          sdk.notify.warn(e.message);
+        } finally {
+          busy[`x-${d.id}`] = false;
+        }
+      }
+      async function openExported(path, reveal) {
+        try { await sdk.invoke('exports.open', { path, reveal }); } catch (e) { sdk.notify.warn(e.message); }
       }
 
       // ── 视图 ──
@@ -895,8 +1044,8 @@ export default function createSolution(sdk) {
             h('button', { class: 'lhq-btn', onClick: () => openDetail(x.id) }, t('查看产出')),
             x.status === 'awaiting' ? h('button', { class: 'lhq-btn warn', disabled: busy[`c-${x.id}`], onClick: () => confirm(x.id, true) }, t('批准')) : null,
             x.status === 'awaiting' ? h('button', { class: 'lhq-btn', onClick: () => confirm(x.id, false) }, t('驳回')) : null,
-            ACTIVE.has(x.status) ? h('button', { class: 'lhq-btn danger', onClick: () => sdk.invoke('cancel', { taskId: x.id }) }, t('中止')) : null,
-            x.status === 'failed' && (x.steps || []).length ? h('button', { class: 'lhq-btn warn', onClick: async () => { try { const r = await sdk.invoke('retry', { taskId: x.id }); sdk.notify.info(t('已重新派出 {p0} 步，已交上来的部门成果保留', { p0: r.steps })); } catch (e) { sdk.notify.warn(e.message); } } }, t('重办没办成的部分')) : null,
+            ACTIVE.has(x.status) && !x.restored ? h('button', { class: 'lhq-btn danger', onClick: () => sdk.invoke('cancel', { taskId: x.id }) }, t('中止')) : null,
+            x.status === 'failed' && !x.restored && (x.steps || []).length ? h('button', { class: 'lhq-btn warn', onClick: async () => { try { const r = await sdk.invoke('retry', { taskId: x.id }); sdk.notify.info(t('已重新派出 {p0} 步，已交上来的部门成果保留', { p0: r.steps })); } catch (e) { sdk.notify.warn(e.message); } } }, t('重办没办成的部分')) : null,
           ]),
         ]);
       }
@@ -910,9 +1059,11 @@ export default function createSolution(sdk) {
           d.decision ? h('p', { class: 'lhq-sub' }, t('判定：{p0}（{p1}）', { p0: d.decision.reason, p1: d.decision.via === 'model' ? t('AI 总经理') : d.decision.via === 'forced' ? t('指定') : t('关键词规则') }) + (d.decision.fallbackReason ? ` · ${t('模型判定未用上：{p0}', { p0: d.decision.fallbackReason })}` : '')) : null,
           ...(d.plan?.steps || []).map((s) => {
             const o = d.outputs?.[s.id] || {};
+            // 只有一个部门时「结果」就是这个部门的产出：下面已整段显示，这里不再重复一遍（B-098）
+            const dup = !o.error && o.text && d.summary && sameOutput(o.text, d.summary);
             return h('div', { style: 'margin-top:10px' }, [
               h('div', [L[s.legionId] ? chip(L[s.legionId], false) : null, h('b', s.goal), o.machine ? h('span', { class: 'lhq-sub' }, ` · ${o.machine}${o.ms ? ` · ${Math.round(o.ms / 1000)}s` : ''}`) : null]),
-              o.error ? h('div', { class: 'lhq-err' }, o.error) : o.text ? h('div', { class: 'lhq-out' }, o.text) : h('div', { class: 'lhq-empty' }, t('还没有产出')),
+              o.error ? h('div', { class: 'lhq-err' }, o.error) : dup ? h('div', { class: 'lhq-sub', style: 'margin:4px 0 0' }, t('产出见下方「结果」')) : o.text ? h('div', { class: 'lhq-out lhq-md', innerHTML: mdToHtml(o.text) }) : h('div', { class: 'lhq-empty' }, t('还没有产出')),
               // 部门交付的文件（合同审查出的意见书 / 修订稿等）：直接打开或在文件夹里显示
               (o.files || []).length
                 ? h('div', { class: 'lhq-row' }, o.files.map((f, i) => h('span', { style: 'display:inline-flex;gap:4px;align-items:center' }, [
@@ -922,8 +1073,28 @@ export default function createSolution(sdk) {
                 : null,
             ]);
           }),
-          d.summary ? h('div', { style: 'margin-top:12px' }, [h('b', d.plan?.summary ? t('AI 总经理汇总') : t('结果')), h('div', { class: 'lhq-out' }, d.summary)]) : null,
-          d.summary ? h('div', { class: 'lhq-row' }, [h('button', { class: 'lhq-btn', onClick: async () => { try { const r = await sdk.invoke('tasks.export', { taskId: d.id }); if (!r.canceled) sdk.notify.success(t('已导出：{p0}', { p0: r.path })); } catch (e) { sdk.notify.warn(e.message); } } }, t('导出 Word（带公司抬头）'))]) : null,
+          d.summary ? h('div', { style: 'margin-top:12px' }, [h('b', d.plan?.summary ? t('AI 总经理汇总') : t('结果')), h('div', { class: 'lhq-out lhq-md', innerHTML: mdToHtml(d.summary) })]) : null,
+          d.summary ? h('div', { class: 'lhq-row' }, [h('button', { class: 'lhq-btn', disabled: busy[`x-${d.id}`], onClick: () => exportTask(d) }, t('导出 Word（带公司抬头）'))]) : null,
+          // 第 2 步「公司信息」没填：抬头会用账号里的名称（可能是团队昵称）或默认名，先问一句（B-099）
+          d._exportAsk
+            ? h('div', { class: 'lhq-ask', 'data-test': 'lhq-export-ask' }, [
+                h('div', companyFrom.value === 'host'
+                  ? t('还没在第 2 步「公司信息」里填公司：抬头会用账号里的名称「{p0}」。', { p0: company.name })
+                  : t('还没在第 2 步「公司信息」里填公司：导出的 Word 不带公司抬头。')),
+                h('div', { class: 'lhq-row' }, [
+                  h('button', { class: 'lhq-btn pri', onClick: () => { d._exportAsk = false; go('s2'); } }, t('去填公司信息')),
+                  h('button', { class: 'lhq-btn', onClick: () => exportTask(d, true) }, t('仍然导出')),
+                  h('button', { class: 'lhq-btn', onClick: () => { d._exportAsk = false; } }, t('取消')),
+                ]),
+              ])
+            : null,
+          d._exported
+            ? h('div', { class: 'lhq-row', 'data-test': 'lhq-exported' }, [
+                h('span', { class: 'lhq-sub', style: 'margin:0' }, t('已导出到：{p0}', { p0: d._exported })),
+                h('button', { class: 'lhq-btn', onClick: () => openExported(d._exported, false) }, t('打开文件')),
+                h('button', { class: 'lhq-btn', onClick: () => openExported(d._exported, true) }, t('在文件夹中显示')),
+              ])
+            : null,
           d.status === 'awaiting' && d._rejecting
             ? h('div', { class: 'lhq-row', style: 'margin-top:10px' }, [
                 h('input', { class: 'lhq-in', style: 'flex:1', placeholder: t('驳回意见（会带着意见重做一次）'), value: d._reject, onInput: (e) => (d._reject = e.target.value) }),
@@ -950,7 +1121,7 @@ export default function createSolution(sdk) {
                   h('button', { class: 'lhq-x', title: t('移除'), onClick: () => { atts.value = atts.value.filter((_, j) => j !== i); } }, '✕'),
                 ])))
             : null,
-          h('div', { class: 'lhq-row' }, PRESETS.map((p) => h('button', { class: 'lhq-btn', onClick: () => send(p) }, t(p)))),
+          h('div', { class: 'lhq-row' }, PRESETS.map((p) => h('button', { class: 'lhq-btn', onClick: () => sendPreset(p), title: PRESET_NEEDS_FILE.has(p) && !atts.value.length ? t('先选要审的合同文件') : undefined }, t(p)))),
           h('label', { class: 'lhq-row', style: 'cursor:pointer;gap:6px', 'data-test': 'lhq-foreground' }, [
             h('input', { type: 'checkbox', checked: info.value?.settings?.foregroundRun !== false, onChange: (e) => saveSettings({ foregroundRun: e.target.checked }) }),
             t('真实运行时在执行的机器上前台展示：自动打开该部门对应的工作台，逐字显示执行过程和结果（演示模式不弹）'),
@@ -1018,7 +1189,7 @@ export default function createSolution(sdk) {
                 h('td', t(r.when)),
                 h('td', r.legions.map((id) => (legionById.value[id] ? chip(legionById.value[id], false) : null))),
                 h('td', r.lastRun || '—'),
-                h('td', h('button', { class: 'lhq-btn', onClick: async () => { await sdk.invoke('routines.runNow', { id: r.id }); sdk.notify.info(t('已下发')); } }, t('现在试一次'))),
+                h('td', h('button', { class: 'lhq-btn', onClick: async () => { try { await sdk.invoke('routines.runNow', { id: r.id }); routines.value = await sdk.invoke('routines.list'); sdk.notify.info(t('已下发')); } catch (e) { sdk.notify.warn(e.message); } } }, t('现在试一次'))),
               ]),
             ),
           ]),

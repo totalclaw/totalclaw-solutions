@@ -205,6 +205,57 @@ function applyEvent(state, ev) {
   }
 }
 
+const INTERRUPTED = '应用重启时这件事还没办完；已交上来的部门成果在「查看产出」里，需要的话请重新下令';
+
+/**
+ * 应用重启后从落盘的任务记录（tasks/*.json，runner.record 的格式）恢复「公司事务」列表、今日完成数与各部门累计（B-159）。
+ * 原来快照只在内存里，重启后列表清空、「今日完成 0」，而统计与成本看板还在，三处对不上。
+ * 重启前还在办（含等老板拍板）的事执行已经中断，恢复成「未完成」并说明原因；恢复的事带 restored 标记（不能中止 / 重办）。
+ */
+function restoreTasks(state, records, now = Date.now()) {
+  const day = new Date(now).toISOString().slice(0, 10);
+  const recs = (records || [])
+    .filter((r) => r && typeof r.id === 'string' && !state.tasks.some((t) => t.id === r.id))
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    .slice(0, MAX_FINISHED);
+  if (state.day !== day) {
+    state.day = day;
+    state.doneToday = 0;
+  }
+  for (const r of recs) {
+    const interrupted = ACTIVE.has(r.status);
+    const status = interrupted ? 'failed' : ['done', 'failed', 'cancelled'].includes(r.status) ? r.status : 'failed';
+    const finishedAt = r.finishedAt || r.createdAt || now;
+    const steps = (r.plan?.steps || []).map((s) => {
+      const o = r.outputs?.[s.id] || {};
+      const st = o.error ? 'failed' : o.text ? 'done' : 'skipped';
+      return { id: s.id, legionId: s.legionId, goal: short(s.goal, 40), dependsOn: s.dependsOn || [], status: st, machine: o.machine || null, phase: '', startedAt: null, endedAt: null };
+    });
+    const legions = r.decision?.legions?.length ? r.decision.legions : [...new Set(steps.map((s) => s.legionId))];
+    const firstLine = String(r.summary || '').split('\n').map((x) => x.replace(/^[#>*\-\s]+/, '').trim()).find(Boolean) || '';
+    state.tasks.push({
+      id: r.id,
+      no: r.no,
+      title: short(r.title, 30),
+      source: r.source || 'boss',
+      status,
+      createdAt: r.createdAt || finishedAt,
+      finishedAt,
+      legions,
+      steps,
+      handoffs: [],
+      triage: r.decision ? { mode: r.decision.mode, reason: short(r.decision.reason, 60), via: r.decision.via, at: r.createdAt } : null,
+      approval: null,
+      result: status === 'done' ? short(firstLine, 80) : null,
+      error: interrupted ? INTERRUPTED : status === 'failed' ? short(r.error, 60) : null,
+      restored: true,
+    });
+    if (status === 'done' && new Date(finishedAt).toISOString().slice(0, 10) === day) state.doneToday++;
+    for (const s of steps) if (s.status === 'done') state.stats[s.legionId] = { done: (state.stats[s.legionId]?.done || 0) + 1 };
+  }
+  return recs.length;
+}
+
 /** 对外快照（大屏 / 控制台）：派生计数，任务按「进行中在前、新的在前」 */
 function snapshot(state) {
   const active = state.tasks.filter((t) => ACTIVE.has(t.status)).sort((a, b) => b.createdAt - a.createdAt);
@@ -240,4 +291,4 @@ function snapshot(state) {
   };
 }
 
-module.exports = { createState, applyEvent, snapshot, ACTIVE, SOURCE_LABEL };
+module.exports = { createState, applyEvent, snapshot, restoreTasks, ACTIVE, SOURCE_LABEL };

@@ -1560,3 +1560,101 @@ test('AI 实时思考：事情结束 / 大屏重置时把残留的逐字输出�
   ap({ type: 'screen:reset' });
   assert.equal(snapshot(st).streams.length, 0);
 });
+
+// ── 2026-12 全功能测试报告修复（B-158 / B-159 / B-160 / B-098 / B-099 / B-100）──
+
+test('B-158 下令参数：响应式代理先剥成普通数据再传（原来 forced.value 过桥报 could not be cloned）；英文传输报错翻成人话', async () => {
+  const { plainPayload, humanInvokeError } = await import(join(DIR, 'src', 'renderer', 'index.mjs'));
+  const proxied = new Proxy(['legion-cs'], {});
+  assert.throws(() => structuredClone({ legions: proxied }));
+  const out = plainPayload({ text: '下令', legions: proxied });
+  assert.deepEqual(structuredClone(out), { text: '下令', legions: ['legion-cs'] });
+  const plain = { a: 1 };
+  assert.equal(plainPayload(plain), plain, '能直接克隆的原样传');
+  assert.equal(plainPayload(undefined), undefined);
+  const e = humanInvokeError(new Error('An object could not be cloned.'), (s) => s);
+  assert.doesNotMatch(e.message, /cloned/);
+  assert.match(e.message, /刷新页面/);
+});
+
+test('B-098 查看产出：Markdown 渲染成标题 / 表格 / 加粗且先转义；单部门结果与产出相同时判为同一份', async () => {
+  const { mdToHtml, sameOutput } = await import(join(DIR, 'src', 'renderer', 'index.mjs'));
+  const html = mdToHtml('# 区域销售简报\n## 一、概况\n华东**增长**<script>x</script>\n\n| 区域 | 上月 |\n|---|---|\n| 华东 | 46000 |\n\n- 第一\n- 第二');
+  assert.match(html, /<h3>区域销售简报<\/h3>/);
+  assert.match(html, /<strong>增长<\/strong>/);
+  assert.match(html, /<table>.*<th>区域<\/th>.*<td>46000<\/td>/s);
+  assert.match(html, /<ul><li>第一<\/li><li>第二<\/li><\/ul>/);
+  assert.doesNotMatch(html, /<script>|\*\*|##|\|---/);
+  assert.equal(sameOutput('## 结论\n**合计** 增长', '结论 合计 增长'), true);
+  assert.equal(sameOutput('a', 'b'), false);
+  assert.equal(sameOutput('', ''), false);
+});
+
+test('B-098 / B-099 导出 Word：Markdown 变真正的标题、表格、加粗；标题取产出第一个标题，没有就到第一个标点，不在数字中间截断', () => {
+  const { markdownToBlocks, reportTitle } = require('./mdBlocks.cjs');
+  const { buildDocx } = require('./docx.cjs');
+  const md = '# 区域销售简报\n## 一、概况\n华东**增长**明显\n\n| 区域 | 上月 | 本月 |\n|---|---|---|\n| 华东 | 46000 | 52000 |\n\n- 第一条\n1. 编号一';
+  const blocks = markdownToBlocks(md);
+  assert.deepEqual(blocks.slice(0, 2).map((b) => b.style), ['h2', 'h2']);
+  assert.deepEqual(blocks.find((b) => b.table).table, [['区域', '上月', '本月'], ['华东', '46000', '52000']]);
+  const xml = buildDocx(blocks).toString('latin1');
+  assert.ok(xml.length > 0);
+  const flat = JSON.stringify(blocks);
+  assert.doesNotMatch(flat, /\*\*|##|\|---/);
+  assert.match(flat, /<w:b\/>.*增长/);
+  assert.equal(reportTitle({ title: 'x', summary: md }), '区域销售简报');
+  assert.equal(reportTitle({ title: '根据这组数据写一份区域销售简报：华东本月52000元、上月46000元' }), '根据这组数据写一份区域销售简报');
+  const long = reportTitle({ title: '把华东华南华北西南西北东北六个大区的数据全部汇总一下给我看12345678' });
+  assert.ok(!/\d…$/.test(long) || /[^\d]…$/.test(long));
+});
+
+test('B-160 例行事务「现在试一次」后「上次」显示试跑时刻，不影响到点照常触发', () => {
+  let store = {};
+  const fired = [];
+  const now = new Date(2026, 11, 4, 10, 5);
+  const r = new RoutineScheduler({ read: () => store, write: (s) => (store = s), fire: (x) => fired.push(x.id), now: () => now });
+  const id = LIBRARY[1].id;
+  assert.equal(r.list().find((x) => x.id === id).lastRun, null);
+  r.runNow(id);
+  assert.deepEqual(fired, [id]);
+  assert.equal(r.list().find((x) => x.id === id).lastRun, '12-04 10:05');
+  assert.equal(store.lastRun?.[id], undefined, '试跑不写周期 key，到点照常触发');
+});
+
+test('B-159 重启后恢复公司事务：列表、今日完成、各部门累计都回来；在办的标「未完成」并说明；编号接着往下排', async () => {
+  const { restoreTasks } = require('./screenState.cjs');
+  const now = Date.now();
+  const recs = [
+    { id: 't-00000001', no: 1, title: '客户投诉发货延迟', source: 'boss', status: 'done', createdAt: now - 5000, finishedAt: now - 1000, decision: { legions: ['legion-cs'], mode: 'one', reason: '客服处理', via: 'model' }, plan: { steps: [{ id: 's1', legionId: 'legion-cs', goal: '回复客户' }] }, outputs: { s1: { text: '## 结论\n已道歉' } }, summary: '## 结论\n已道歉' },
+    { id: 't-00000002', no: 2, title: '做推广方案', source: 'boss', status: 'running', createdAt: now - 3000, plan: { steps: [{ id: 's1', legionId: 'legion-ops', goal: '写方案' }] }, outputs: {} },
+  ];
+  const st = createState();
+  assert.equal(restoreTasks(st, recs, now), 2);
+  const snap = snapshot(st);
+  assert.equal(snap.tasks.length, 2);
+  assert.equal(snap.counters.doneToday, 1);
+  assert.equal(snap.counters.running, 0, '重启前在办的不能显示成还在执行');
+  const t2 = snap.tasks.find((x) => x.id === 't-00000002');
+  assert.equal(t2.status, 'failed');
+  assert.match(t2.error, /重启/);
+  assert.equal(t2.restored, true);
+  assert.equal(snap.legionLoad['legion-cs'], undefined); // 没有 legions 注册时不出现
+  assert.equal(st.stats['legion-cs'].done, 1);
+  assert.equal(restoreTasks(st, recs, now), 0, '重复恢复不叠加');
+
+  // 激活时恢复 + 编号续号
+  const { ctx, call } = legionCtx('lhq-restore-', { demoRun: false });
+  for (const r of recs) ctx.writeJson(`legion-hq/tasks/${r.id}.json`, r);
+  const mod = require('./index.cjs');
+  await mod.activate(ctx);
+  try {
+    const s1 = await call('state');
+    assert.deepEqual(s1.tasks.map((x) => x.no).sort(), [1, 2]);
+    assert.equal((await call('tasks.get', { taskId: 't-00000002' })).status, 'failed');
+    await call('fleet.assign', { legionId: 'legion-finance', machineId: (await call('fleet.list'))[0].id, on: true });
+    const r = await call('command', { text: '算一下成本', legions: ['legion-finance'] });
+    assert.equal(r.no, 3, '新任务接着最大编号往下排，不再从 #1 重来撞号');
+  } finally {
+    await mod.deactivate();
+  }
+});

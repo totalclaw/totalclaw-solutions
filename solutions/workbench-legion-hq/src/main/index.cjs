@@ -15,7 +15,7 @@ const { join } = require('node:path');
 const { listInstalledLegions, normalizeCustomLegion, CUSTOM_PREFIX, publicLegion } = require('./legions.cjs');
 const { parseJsonLoose } = require('./triage.cjs');
 const { LegionBus, Recorder } = require('./bus.cjs');
-const { createState, applyEvent, snapshot } = require('./screenState.cjs');
+const { createState, applyEvent, snapshot, restoreTasks, ACTIVE: ACTIVE_STATUS } = require('./screenState.cjs');
 const { resolveProfile, displayProfile, clean: cleanCompany } = require('./company.cjs');
 const { Fleet, cleanWorkbench, planPlacement } = require('./fleet.cjs');
 const { TaskRunner } = require('./runner.cjs');
@@ -26,6 +26,7 @@ const { ScreenServer, filePages } = require('./screenServer.cjs');
 const { EmployeeWatch } = require('./employee.cjs');
 const X = require('./extras.cjs');
 const { buildDocx } = require('./docx.cjs');
+const { markdownToBlocks, reportTitle } = require('./mdBlocks.cjs');
 const { Storage } = require('./storage.cjs');
 const { Attachments } = require('./attachments.cjs');
 
@@ -263,6 +264,15 @@ module.exports = {
         }
       },
     });
+    // B-159：重启后从任务记录恢复「公司事务」列表与今日完成数，编号接着已有的最大编号往下排（原来从 #1 重来、与旧任务撞号）
+    try {
+      const dir = taskDir(ctx);
+      const recs = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => ctx.readJson(`${D}/tasks/${f}`, null)).filter(Boolean) : [];
+      restoreTasks(state, recs);
+      runner.seqNo = Math.max(runner.seqNo, ...recs.map((r) => Number(r.no) || 0));
+    } catch (e) {
+      ctx.log.warn(`任务记录恢复失败：${e.message}`);
+    }
     // D6 演示公司资料包：开启后作为「公司资料」附进各部门提示词
     let demoPackText = null;
     runner.extraContext = () => {
@@ -686,7 +696,14 @@ module.exports = {
     h('machineConfig.save', async (p) => needCfg().save(String(p?.scope || ''), p?.desired || {}));
     h('machineConfig.clear', async (p) => needCfg().clearNode(String(p?.nodeId || '')));
     h('tasks.list', () => listTaskFiles(ctx));
-    h('tasks.get', (p) => runner.get(String(p?.taskId)) || ctx.readJson(`${D}/tasks/${String(p?.taskId).replace(/[^\w-]/g, '')}.json`, null));
+    h('tasks.get', (p) => {
+      const live = runner.get(String(p?.taskId));
+      if (live) return live;
+      const rec = ctx.readJson(`${D}/tasks/${String(p?.taskId).replace(/[^\w-]/g, '')}.json`, null);
+      // 记录里还是「在办」但内存里没有：应用重启时中断了，别显示成还在执行
+      if (rec && ACTIVE_STATUS.has(rec.status)) return { ...rec, status: 'failed', error: rec.error || '应用重启时这件事还没办完，请重新下令' };
+      return rec;
+    });
 
     // L11 现场造一个新部门：一句话 → AI 起草（只能从已有角色里选人）→ 人确认 → 保存后即可分配到机器、被派任务
     const knownRoleList = () => [...new Set(legions.filter((L) => !L.custom).flatMap((L) => L.roles.map((r) => ({ id: r, dept: L.short }))).map((x) => JSON.stringify(x)))].map((x) => JSON.parse(x));
@@ -1020,31 +1037,71 @@ module.exports = {
     // ── O3 产出导出：带公司抬头的 Word ──
     /** 一件事的完整报告 Word（汇总 + 各部门产出 + 交付文件清单）：App 导出与大屏下载共用 */
     const taskReport = (t) => {
-      const co = displayProfile(profile(), !!settings().demoMode);
+      const prof = profile();
+      const co = displayProfile(prof, !!settings().demoMode);
+      // 没填公司信息又没从账号拿到公司名时，不把默认的「北京泰途科技有限公司」印成抬头（那是软件厂商，不是用户的公司）
+      const coName = co.demo || prof.from !== 'default' ? co.name : '';
+      const coShort = co.demo || prof.from !== 'default' ? co.short || co.name : '';
       const name = (id) => legions.find((L) => L.id === id)?.name || id;
+      const steps = t.plan?.steps || [];
+      const single = steps.length === 1 ? t.outputs?.[steps[0].id] : null;
+      const docTitle = reportTitle(t);
+      // 产出开头的大标题已经当文档标题用了，正文里不再重复一遍
+      const body = (md, o) => {
+        const b = markdownToBlocks(md, o);
+        if (b[0] && b[0].style && b[0].text === docTitle) b.shift();
+        return b;
+      };
       const blocks = [
-        { text: `${co.name}`, style: 'note' },
-        { text: `${t.title}`, style: 'title' },
+        coName ? { text: coName, style: 'note' } : null,
+        { text: docTitle, style: 'title' },
         { text: `来源：${{ boss: '老板下令', cron: '定时例行', customer: '客户消息', mail: '来信', script: '剧本' }[t.source] || t.source}　编号 #${t.no}　${new Date(t.createdAt).toLocaleString('zh-CN')}`, style: 'note' },
+        t.text && t.text !== docTitle ? { text: `交办内容：${t.text}`, style: 'note' } : null,
         t.decision ? { text: `AI 总经理判定：${t.decision.reason}`, style: 'note' } : null,
         t.summary ? { text: t.plan?.summary ? '一、汇总结论' : '结果', style: 'h1' } : null,
-        t.summary ? { text: t.summary } : null,
-        (t.plan?.steps || []).length > 1 ? { text: '二、各部门产出', style: 'h1' } : null,
-        ...((t.plan?.steps || []).length > 1
-          ? t.plan.steps.flatMap((s) => [{ text: `${name(s.legionId)}：${s.goal}`, style: 'h2' }, { text: t.outputs?.[s.id]?.error ? `（未完成：${t.outputs[s.id].error}）` : t.outputs?.[s.id]?.text || '' }])
+        ...(t.summary ? body(t.summary) : []),
+        steps.length > 1 ? { text: '二、各部门产出', style: 'h1' } : null,
+        ...(steps.length > 1
+          ? steps.flatMap((st) => [{ text: `${name(st.legionId)}：${st.goal}`, style: 'h2' }, ...(t.outputs?.[st.id]?.error ? [{ text: `（未完成：${t.outputs[st.id].error}）` }] : markdownToBlocks(t.outputs?.[st.id]?.text || '', { baseLevel: 3 }))])
           : []),
         // 只有一个部门、又没有汇总时，正文就是这个部门的产出
-        !t.summary && (t.plan?.steps || []).length === 1 ? { text: t.outputs?.[t.plan.steps[0].id]?.text || '' } : null,
+        !t.summary && single ? { text: '结果', style: 'h1' } : null,
+        ...(!t.summary && single ? body(single.text || '') : []),
         ...(() => {
-          const fs = (t.plan?.steps || []).flatMap((s) => (t.outputs?.[s.id]?.files || []).map((f) => `${name(s.legionId)}：${f.name}`));
+          const fs = steps.flatMap((st) => (t.outputs?.[st.id]?.files || []).map((f) => `${name(st.legionId)}：${f.name}`));
           return fs.length ? [{ text: '附：部门交付文件', style: 'h1' }, { text: fs.join('\n') }] : [];
         })(),
-        { text: `由「${co.short || co.name} · 运营中心」生成；涉及付款、签约、对外发布、录用的最终动作需老板确认。`, style: 'note' },
+        { text: `由「${coShort ? `${coShort} · ` : ''}运营中心」生成；涉及付款、签约、对外发布、录用的最终动作需老板确认。`, style: 'note' },
       ].filter(Boolean);
       const buf = buildDocx(blocks);
-      const fileName = `${(co.short || co.name).replace(/[\\/:*?"<>|]/g, '')}-${t.title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 30)}.docx`;
+      const safeName = (x) => String(x || '').replace(/[\\/:*?"<>|\r\n\t]/g, '_').trim();
+      const fileName = `${coShort ? `${safeName(coShort)}-` : ''}${safeName(docTitle).slice(0, 40) || `任务${t.no}`}.docx`;
       return { buf, fileName };
     };
+    // 导出默认存到「下载」（用户在访达 / 资源管理器里找得到）；在第 ① 步「产物存放位置」改过根目录的，存到那里的「导出」（B-100）
+    const exportDefaultDir = () => {
+      if (settings().storageRoot) {
+        mkdirSync(storage.exportsDir(), { recursive: true });
+        return storage.exportsDir();
+      }
+      try {
+        return require('electron').app.getPath('downloads');
+      } catch {
+        mkdirSync(storage.exportsDir(), { recursive: true });
+        return storage.exportsDir();
+      }
+    };
+    // 本次运行导出过的文件：只允许打开 / 显示这些（不收任意路径）
+    const exported = new Set();
+    h('exports.open', async (p) => {
+      const path = String(p?.path || '');
+      if (!exported.has(path) || !existsSync(path)) throw new Error('文件不存在或已移走');
+      const { shell } = require('electron');
+      if (p?.reveal) { shell.showItemInFolder(path); return { ok: true }; }
+      const err = await shell.openPath(path);
+      if (err) throw new Error(err);
+      return { ok: true };
+    });
     const loadTask = (id) => {
       const tid = String(id || '').replace(/[^\w-]/g, '');
       return (tid && (runner.get(tid) || ctx.readJson(`${D}/tasks/${tid}.json`, null))) || null;
@@ -1066,11 +1123,11 @@ module.exports = {
       if (!t) throw new Error('找不到这件事');
       const { buf, fileName } = taskReport(t);
       try {
-        const { dialog, app, shell } = require('electron');
-        const r = await dialog.showSaveDialog(deps?.getMainWindow?.() || undefined, { defaultPath: (mkdirSync(storage.exportsDir(), { recursive: true }), join(storage.exportsDir(), fileName)), filters: [{ name: 'Word', extensions: ['docx'] }] });
+        const { dialog } = require('electron');
+        const r = await dialog.showSaveDialog(deps?.getMainWindow?.() || undefined, { title: '导出 Word', defaultPath: join(exportDefaultDir(), fileName), filters: [{ name: 'Word', extensions: ['docx'] }] });
         if (r.canceled || !r.filePath) return { canceled: true };
         writeFileSync(r.filePath, buf);
-        shell.showItemInFolder(r.filePath);
+        exported.add(r.filePath);
         return { path: r.filePath };
       } catch (e) {
         if (e && e.message && !/Cannot find module|electron/.test(e.message)) throw e;
@@ -1112,9 +1169,10 @@ module.exports = {
       const rep = X.examReport(exam(), examResults(), JSON.parse(readFileSync(ctx.packagePath('resources/coverage.json'), 'utf8')));
       try {
         const { dialog, app } = require('electron');
-        const r = await dialog.showSaveDialog(deps?.getMainWindow?.() || undefined, { defaultPath: (mkdirSync(storage.exportsDir(), { recursive: true }), join(storage.exportsDir(), 'opc-coverage-report.md')), filters: [{ name: 'Markdown', extensions: ['md'] }] });
+        const r = await dialog.showSaveDialog(deps?.getMainWindow?.() || undefined, { defaultPath: join(exportDefaultDir(), 'opc-coverage-report.md'), filters: [{ name: 'Markdown', extensions: ['md'] }] });
         if (r.canceled || !r.filePath) return { canceled: true };
         writeFileSync(r.filePath, rep.markdown);
+        exported.add(r.filePath);
         return { path: r.filePath };
       } catch {
         const target = join(storage.exportsDir(), 'opc-coverage-report.md');

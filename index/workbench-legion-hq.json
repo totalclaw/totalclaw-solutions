@@ -1,12 +1,12 @@
 {
   "id": "workbench-legion-hq",
-  "version": "1.0.12",
-  "treeDigest": "8d97a04aa1412fa2cc44aed5e10d59d4cd8019d73328556eb88dedf625facbf4",
+  "version": "1.0.13",
+  "treeDigest": "df15513ddd14aa869efe32e707832a0f0475f1df88ef1371aba5476a267f3ccb",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 9073,
-      "sha256": "d0730e57e3970ab21dfc9e5c9871ce7025780b5d500553324f93f91436a8d3e3"
+      "size": 10599,
+      "sha256": "8d67b81737229fa7f15dda56e3f4b73e0b56faf82702a4fdd8340062068f59d9"
     },
     {
       "path": "README.md",
@@ -81,7 +81,7 @@
     {
       "path": "solution.json",
       "size": 3067,
-      "sha256": "b21ca45e849a879fd2782e2a18bb7a96c6645983278c99a70e4dba07e25eabb2"
+      "sha256": "81a39fa84682b39a2a13884ca2ef1807aa213cc3098ee0ea2c3b7c5767d3b6b4"
     },
     {
       "path": "src/host-modules.json",
@@ -145,13 +145,18 @@
     },
     {
       "path": "src/main/index.cjs",
-      "size": 62744,
-      "sha256": "f03dd6f717c0ee2dd68bd302e20ee4f03eac1d9ea70111627ed0278ed9fd51e3"
+      "size": 65811,
+      "sha256": "68d6f8006585d20e314bffbd1ada7f7f240c8483fe3cf09a6d735283e9f1d6c2"
     },
     {
       "path": "src/main/legions.cjs",
       "size": 6024,
       "sha256": "581b0a4fa21c7919394e733dc7a7641e8eb6c0cd7e5087120e9d2f77c2d7a5bd"
+    },
+    {
+      "path": "src/main/mdBlocks.cjs",
+      "size": 4679,
+      "sha256": "307c26c3c80446ff60326a797acd361ed8f6050cf669f5315ffa3018c151e929"
     },
     {
       "path": "src/main/planner.cjs",
@@ -165,8 +170,8 @@
     },
     {
       "path": "src/main/routines.cjs",
-      "size": 6392,
-      "sha256": "2e4f360e15e9dd84357d24993ec23501753029d1b2c6ffb9fc2eb596175bd114"
+      "size": 7214,
+      "sha256": "7bfb3c7e5c964868bda1c1f28b11b3e7022016ba4699be448a8109355fc5606a"
     },
     {
       "path": "src/main/runner.cjs",
@@ -180,8 +185,8 @@
     },
     {
       "path": "src/main/screenState.cjs",
-      "size": 11002,
-      "sha256": "c25bb498e69686f344b95594f8b52f21c047fd191f0458bf15aa625a47dcc15c"
+      "size": 13748,
+      "sha256": "091074a509783829b153ecb07459bf32fa054841bca325be37203276c8a6d9e2"
     },
     {
       "path": "src/main/storage.cjs",
@@ -200,11 +205,22 @@
     },
     {
       "path": "src/renderer/index.mjs",
-      "size": 97305,
-      "sha256": "dbcae96a56056a7f6cd5253b2ebfbc38d0729d063ae28f4e8efd612e367ab465"
+      "size": 106115,
+      "sha256": "f6a988ecd53649a007bad13177e177be167ed4d9e4ba1a865fa4932c7447967b"
     }
   ],
   "versions": [
+    {
+      "version": "1.0.13",
+      "ref": "workbench-legion-hq@1.0.13",
+      "treeDigest": "df15513ddd14aa869efe32e707832a0f0475f1df88ef1371aba5476a267f3ccb",
+      "filesRef": "index/workbench-legion-hq/1.0.13.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-04"
+    },
     {
       "version": "1.0.12",
       "ref": "workbench-legion-hq@1.0.12",
