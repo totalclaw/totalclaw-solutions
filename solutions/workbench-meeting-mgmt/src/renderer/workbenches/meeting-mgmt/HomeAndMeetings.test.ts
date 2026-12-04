@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+const dialogConfirm = vi.hoisted(() => vi.fn(async (_o?: unknown) => true));
+vi.mock('../../composables/useDialog', () => ({ useDialog: () => ({ confirm: dialogConfirm, prompt: vi.fn(async () => '') }) }));
 import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import type { MmFollowup, MmHomeView, MmMeeting, MmTodo } from '../../../shared/meetingMgmt/types';
@@ -434,7 +436,7 @@ describe('会议详情', () => {
     bootAs('u1', '李娜');
     let current = detailOf(meeting(), { isHost: true, isSpeaker: true, myLabels: ['S1'] });
     const h = setup({ 'meeting.get': () => current, 'meeting.review.approve': () => { current = detailOf(meeting({ status: 'finalized' }), { isHost: true }); return { ok: true }; } });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    dialogConfirm.mockResolvedValue(true);
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
     expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('2 位发言人已全部确认，等你终审');
@@ -546,7 +548,7 @@ describe('会议详情', () => {
     bootAs('u1', '李娜');
     const m = meeting({ summaryLines: ['S2 本周五前给接口文档'] });
     const h = setup({ 'meeting.get': () => detailOf(m, { isHost: true }), 'meeting.minutes.save': () => ({ ok: true }), 'meeting.minutes.reorganize': () => ({ note: '' }) });
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmSpy = dialogConfirm.mockResolvedValue(false);
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
     expect(w.find('[data-test="mm-decisions"]').text()).toContain('纪要摘要（草稿）');
@@ -563,7 +565,7 @@ describe('会议详情', () => {
     await w.find('[data-test="mm-minutes-reorganize"]').trigger('click');
     expect(confirmSpy).toHaveBeenCalled();
     expect(h.names()).not.toContain('meeting.minutes.reorganize'); // 没确认就不跑
-    confirmSpy.mockReturnValue(true);
+    confirmSpy.mockResolvedValue(true);
     await w.find('[data-test="mm-minutes-reorganize"]').trigger('click');
     await flushPromises();
     expect(h.names()).toContain('meeting.minutes.reorganize');
@@ -815,7 +817,7 @@ describe('会议详情', () => {
   it('调用失败显示中文原因', async () => {
     bootAs('u1', '李娜');
     setup({ 'meeting.get': () => detailOf(meeting(), { isHost: true }), 'meeting.review.approve': () => { throw new Error("Error invoking remote method 'x': Error: 还有发言人没确认"); } });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    dialogConfirm.mockResolvedValue(true);
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
     await w.find('[data-test="mm-action-approve"]').trigger('click');
@@ -948,7 +950,7 @@ describe('会议列表', () => {
       'meeting.delete': (p: any) => { cards = cards.filter((c) => c.id !== p.id); return { ok: true, id: p.id, deletedTasks: 2 }; },
       'boot': () => mmBoot.value,
     });
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const confirmSpy = dialogConfirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     const w = mountIt(MeetingsTab);
     await flushPromises();
     expect(w.find('[data-test="mm-meeting-delete-m1"]').exists()).toBe(true);
@@ -956,7 +958,7 @@ describe('会议列表', () => {
     // 取消确认：不发请求
     await w.find('[data-test="mm-meeting-delete-m1"]').trigger('click');
     await flushPromises();
-    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('2 项任务'));
+    expect(confirmSpy).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('2 项任务'), danger: true }));
     expect(h.names()).not.toContain('meeting.delete');
     // 确认删除：调 meeting.delete，列表刷新且选中切到 m2
     await w.find('[data-test="mm-meeting-delete-m1"]').trigger('click');

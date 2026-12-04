@@ -147,6 +147,7 @@ import type { MmModelDownloadState } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import { errorMessage, mm, onMmEvent, openExternalUrl } from './shared';
+import { mmConfirm } from './mmConfirm';
 
 type Engine = 'firered' | 'sensevoice';
 type Provider = 'dashscope' | 'siliconflow' | 'openai' | 'custom';
@@ -305,8 +306,8 @@ function saveCloud(): Promise<void> {
     emit('changed');
   });
 }
-function clearCloud(): Promise<void> {
-  if (!window.confirm(i18nT('清除在线接口和保存的 API Key？会议转写会改回本机模型。'))) return Promise.resolve();
+async function clearCloud(): Promise<void> {
+  if (!(await mmConfirm(i18nT('清除在线接口和保存的 API Key？会议转写会改回本机模型。'), { danger: true }))) return;
   return act('clear', async () => {
     const v = await mm<AsrView>('asr.cloud.save', { clear: true });
     if (st.value && v) { st.value.asr = v; fillFrom(st.value); }

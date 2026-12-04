@@ -199,6 +199,7 @@ import { defaultOwnFilter, isIgnoredLabel, isOwnSegment, precedingContextMap, sp
 import SegmentSpeakerPicker from './SegmentSpeakerPicker.vue';
 import { useClipExport } from './useClipExport';
 import { visibleSegments } from './pagesLogic';
+import { mmConfirm } from './mmConfirm';
 
 const props = withDefaults(defineProps<{ detail: MmMeetingDetail; anchor?: string; anchorSeq?: number; view?: 'topics' | 'speeches' }>(), { anchor: '', anchorSeq: 0, view: 'topics' });
 const emit = defineEmits<{ (e: 'changed'): void }>();
@@ -507,7 +508,7 @@ async function keepDisputed(sid: string): Promise<void> {
   if (busy.value) return;
   const pid = speakerPersonId(m.value, segLabel(sid));
   const name = (pid && props.detail.names[pid]?.name) || '';
-  if (!window.confirm(i18nT('核实过了，这段就是 {name} 说的？{name} 需要重新确认本人发言。', { name }))) return;
+  if (!(await mmConfirm(i18nT('核实过了，这段就是 {name} 说的？{name} 需要重新确认本人发言。', { name })))) return;
   busy.value = true;
   error.value = '';
   try {
@@ -523,7 +524,7 @@ async function doReturn(sid: string): Promise<void> {
   const personId = speakerPersonId(m.value, segLabel(sid));
   if (!personId || busy.value) return;
   const name = props.detail.names[personId]?.name || '';
-  if (!window.confirm(i18nT('把这段退回给 {name} 重新确认？只有 {name} 需要重新确认。', { name }))) return;
+  if (!(await mmConfirm(i18nT('把这段退回给 {name} 重新确认？只有 {name} 需要重新确认。', { name })))) return;
   busy.value = true;
   error.value = '';
   try {

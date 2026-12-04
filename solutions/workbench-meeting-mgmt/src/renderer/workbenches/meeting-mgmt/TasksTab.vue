@@ -87,7 +87,7 @@
 <script setup lang="ts">
 /**
  * 任务页签（原型 03-任务.png）：三种视图（我接收的 / 我分派的 / 全部任务，与手机端同名）；
- * 筛选（2026-12-02）：项目、会议、派发人（任务负责人）在顶部一行；任务名称（模糊匹配）、部门负责人、截止日期区间（默认近 7 天）、状态在表头；
+ * 筛选（2026-12-02）：项目、会议、派发人（任务负责人）在顶部一行；任务名称（模糊匹配）、部门负责人、截止日期区间（默认近 7 天起，B-104）、状态在表头；
  * 两处是同一个筛选控件（FilterMenu）。表格不分组，按 需要处理 → 进行中 → 已结束 平铺。
  * 表格末尾「操作 → 查看详情」和点整行都打开任务详情弹窗。
  * 首页待办 / 通知点进来：mmNav.link = { kind:'task', id } → 直接打开对应任务的详情弹窗（不受筛选影响）。
@@ -115,9 +115,14 @@ const EMPTY: Record<ViewKey, string> = {
   assigned: i18nT('你还没有下发过任务'),
 };
 
-/** 截止日期快捷范围：近 N 天 = 今天往前 N 天（含今天）；未来 N 天 = 今天往后 */
-type DuePreset = 'last7' | 'last30' | 'next7' | 'next30' | 'any' | 'custom';
+/**
+ * 截止日期快捷范围：近 N 天 = 今天往前 N 天（含今天）；未来 N 天 = 今天往后；
+ * 默认「近 7 天起」= 今天往前 6 天、往后不限：刚派发、截止在以后的任务都看得到，只收掉早就过了截止的旧任务。
+ * 原来默认「近 7 天」截到今天，会后刚派的任务（截止 12-05 / 12-07 / 12-10）一个都不显示（B-104）。
+ */
+type DuePreset = 'since7' | 'last7' | 'last30' | 'next7' | 'next30' | 'any' | 'custom';
 const DUE_PRESETS: Array<{ key: Exclude<DuePreset, 'custom'>; label: string; days: number }> = [
+  { key: 'since7', label: i18nT('近 7 天起'), days: 7 },
   { key: 'last7', label: i18nT('近 7 天'), days: 7 },
   { key: 'last30', label: i18nT('近 30 天'), days: 30 },
   { key: 'next7', label: i18nT('未来 7 天'), days: -7 },
@@ -127,10 +132,12 @@ const DUE_PRESETS: Array<{ key: Exclude<DuePreset, 'custom'>; label: string; day
 function presetRange(key: DuePreset): { dueFrom: string; dueTo: string } | null {
   const p = DUE_PRESETS.find((x) => x.key === key);
   if (!p) return null;
-  return p.key === 'any' ? { dueFrom: '', dueTo: '' } : dueRangeOf(p.days);
+  if (p.key === 'any') return { dueFrom: '', dueTo: '' };
+  if (p.key === 'since7') return { dueFrom: dueRangeOf(p.days).dueFrom, dueTo: '' };
+  return dueRangeOf(p.days);
 }
 function initialFilter(): TaskFilter {
-  return { projectId: '', meetingId: '', name: '', assigneeId: '', ownerId: '', status: '', ...presetRange('last7')! };
+  return { projectId: '', meetingId: '', name: '', assigneeId: '', ownerId: '', status: '', ...presetRange('since7')! };
 }
 
 const view = ref<ViewKey>('all');
@@ -155,7 +162,7 @@ const projectOptions = computed(() => {
   return [...map.values()];
 });
 const shown = computed(() => applyTaskFilter(tasks.value, filter));
-/** 其它条件都满足、只被截止日期挡住的件数（默认近 7 天，别让人以为任务没了） */
+/** 其它条件都满足、只被截止日期挡住的件数（别让人以为任务没了） */
 const hiddenByDue = computed(() => {
   if (!filter.dueFrom && !filter.dueTo) return 0;
   return applyTaskFilter(tasks.value, filter, ['due']).length - shown.value.length;

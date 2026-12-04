@@ -29,7 +29,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts
 var runtime_exports = {};
 __export(runtime_exports, {
   FIRERED_LANGS: () => FIRERED_LANGS,
@@ -159,7 +159,7 @@ function autoParallelism(model, override, hw) {
 }
 var import_os, SENSEVOICE_LANGS, FIRERED_LANGS, FIRERED_MIN_MEM_GB, SV_LANG_LOCK, config, MEETING_ASR_MODEL;
 var init_runtime = __esm({
-  "../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts"() {
+  "../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts"() {
     import_os = require("os");
     SENSEVOICE_LANGS = ["zh", "yue", "en", "ja", "ko"];
     FIRERED_LANGS = ["zh", "yue", "en"];
@@ -180,7 +180,7 @@ __export(entry_main_exports, {
 });
 module.exports = __toCommonJS(entry_main_exports);
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
 var import_node_fs6 = require("node:fs");
 var import_node_path6 = require("node:path");
 var import_electron = require("electron");
@@ -190,13 +190,13 @@ var import_openPathGuarded = require("host:apps/desktop-shell/src/main/utils/ope
 var import_userFacingError = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var import_quitRegistry = require("host:apps/desktop-shell/src/main/util/quitRegistry.ts");
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_node_fs5 = require("node:fs");
 var import_node_path5 = require("node:path");
 var import_node_crypto6 = require("node:crypto");
 var import_i18n18 = require("npm:@totalclaw/i18n");
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/types.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/types.ts
 var MM_DEFAULT_SETTINGS = {
   adminIds: [],
   projectCreatorIds: [],
@@ -212,7 +212,7 @@ var MM_ENROLL_CONFLICT_SIM = 0.85;
 var MM_VOICEPRINT_MAX_EXTRA = 5;
 var MM_NUDGE_COOLDOWN_MS = 60 * 60 * 1e3;
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/store.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/store.ts
 var import_node_fs = require("node:fs");
 var import_node_path = require("node:path");
 var import_node_crypto = require("node:crypto");
@@ -464,7 +464,7 @@ var MeetingMgmtStore = class _MeetingMgmtStore {
   }
 };
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/rules.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/rules.ts
 var import_i18n = require("npm:@totalclaw/i18n");
 var DAY_MS = 864e5;
 var HOUR_MS = 36e5;
@@ -872,6 +872,7 @@ function applyPipelineResult(m, r, now, opts = {}) {
   m.decisions = Array.isArray(r.decisions) ? r.decisions : [];
   m.summaryLines = Array.isArray(r.summaryLines) ? r.summaryLines.map(String).slice(0, 3) : [];
   if (typeof r.durationSec === "number") m.durationSec = r.durationSec;
+  if (typeof r.meetingTime === "number" && r.meetingTime > 0 && Math.abs(m.time - m.createdAt) <= 36e5) m.time = r.meetingTime;
   if (Array.isArray(r.audioTimeline) && r.audioTimeline.length) m.audioTimeline = r.audioTimeline.map((x) => ({ fileId: String(x.fileId), offsetSec: Number(x.offsetSec) || 0, durationSec: Number(x.durationSec) || 0 }));
   else delete m.audioTimeline;
   m.labelSeq = Math.max(prevSeq, maxLabelNo(m));
@@ -1520,7 +1521,7 @@ function arbitrateObjection(t, actor, projectOwnerId, decision, note, changes, n
   fail((0, import_i18n.t)("\u8BF7\u9009\u62E9\u300C\u7EF4\u6301\u539F\u65B9\u6848\u300D\u6216\u300C\u6309\u5F02\u8BAE\u8C03\u6574\u300D"));
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/todos.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/todos.ts
 var import_i18n2 = require("npm:@totalclaw/i18n");
 var ownerNames = (org, ids) => ids.map((id) => personName(org, id)).filter(Boolean).join((0, import_i18n2.t)("\u3001"));
 function waitedHint(since, now) {
@@ -2130,7 +2131,7 @@ function homeCounts(todos, s, personId, unread, now) {
   };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/demo.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/demo.ts
 var DAY = 864e5;
 var HOUR = 36e5;
 var DEMO_ADMIN_ID = "linxiao";
@@ -2708,13 +2709,13 @@ var DEMO_TRANSCRIPT = `\u6797\u6653 00:00:05
 \u8C03\u8BD5\u53C2\u6570\u521D\u7248\u51FA\u6765\u540E\uFF0C\u6211\u7EA6\u751F\u4EA7\u4E00\u8D77\u8FC7\u4E00\u904D\u3002
 `;
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 var import_fs5 = require("fs");
 var import_path5 = require("path");
 var import_t2cn = require("npm:opencc-js/t2cn");
 var import_i18n10 = require("npm:@totalclaw/i18n");
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/audio.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/audio.ts
 var import_child_process = require("child_process");
 var import_fs = require("fs");
 var import_path = require("path");
@@ -3373,7 +3374,7 @@ function pcmFrameDb(pcm, hopMs = 10) {
   return out;
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/slice.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/slice.ts
 var DEFAULT_SLICE_OPTIONS = {
   hopSec: 0.01,
   minPauseSec: 0.15,
@@ -3629,7 +3630,7 @@ function round3(x) {
   return Math.round(x * 1e3) / 1e3;
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/cloudAsr.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/cloudAsr.ts
 var import_i18n4 = require("npm:@totalclaw/i18n");
 var CLOUD_ASR_PRESETS = [
   // 百炼新开的工作空间也可能给形如 https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1 的地址，界面上可以改
@@ -3828,10 +3829,10 @@ function silenceWav(seconds = 1) {
   return buf;
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 init_runtime();
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
 var import_child_process2 = require("child_process");
 var import_crypto = require("crypto");
 var import_fs2 = require("fs");
@@ -3840,7 +3841,7 @@ var import_path2 = require("path");
 var import_node_runtime2 = require("npm:@totalclaw/node-runtime");
 var import_i18n5 = require("npm:@totalclaw/i18n");
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/worker.py.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/worker.py.ts
 var MEETING_WORKER_PY = `
 import sys, json, os, re, struct, time, traceback, warnings
 from contextlib import contextmanager
@@ -4613,7 +4614,7 @@ for line in sys.stdin:
         emit({"id": rid, "done": True, "error": str(e)[:300], "etype": type(e).__name__})
 `;
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
 var cachedWorkerScript = null;
 function ensureWorkerScriptFile() {
   try {
@@ -5416,7 +5417,7 @@ async function detectLanguage(spec, wavPath, sample, createWorker, signal) {
   }
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/diarize.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/diarize.ts
 var DEFAULT_DIARIZE_OPTIONS = {
   reliableSec: 1.5,
   clusterSim: 0.58,
@@ -6326,7 +6327,7 @@ function diarize(input) {
   return { labels: Array.from(groupOf, (gi) => labelOf.get(gi) || "S1"), speakers, model: { cluster: clusterModel, match: matchModel } };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/segment.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/segment.ts
 function splitAtOverlaps(slices, overlaps, mask, minSideSec = 0.8) {
   if (!overlaps.length) return { slices, cuts: 0 };
   const out = [];
@@ -6842,10 +6843,10 @@ async function splitIslands(cur, mask, spec, wavPath, scanOptsBase, origCount, o
   return done({ slices, embs, emb2s }, islands);
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
 var import_i18n6 = require("npm:@totalclaw/i18n");
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/matchWords.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/matchWords.ts
 var DECISION_WORDS = [
   // 用户给的六个词，加上意思同样明确的几个；「安排 / 推进 / 下周」这类太泛，议程介绍里也到处是，不收
   "\u51B3\u5B9A",
@@ -6877,6 +6878,10 @@ var TRANSCRIPT_META_LABELS = [
   "\u4F1A\u8BAE\u540D\u79F0",
   "\u53C2\u4F1A\u4EBA",
   "\u53C2\u4F1A\u4EBA\u5458",
+  "\u53C2\u4F1A",
+  "\u4E0E\u4F1A\u4EBA\u5458",
+  "\u4E3B\u6301\u4EBA",
+  "\u4E3B\u6301",
   "\u51FA\u5E2D",
   "\u51FA\u5E2D\u4EBA\u5458",
   "\u5217\u5E2D",
@@ -6953,7 +6958,7 @@ function cnNumberWithUnitRe(units) {
   return new RegExp(`(^|[^\u7B2C])([\u96F6\u3007\u4E00\u4E8C\u4E24\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341\u767E\u5343\u4E07]+)(?=[${units}])`, "g");
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/prompts.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/prompts.ts
 function asrInitialPrompt(lang, names) {
   if (lang && !lang.startsWith("zh")) return names.filter((n) => /[A-Za-z]/.test(n)).slice(0, 20).join(", ");
   const list = names.filter(Boolean).slice(0, 30).join("\u3001");
@@ -7065,7 +7070,7 @@ function summaryNarrativePrompt(facts, custom) {
   ].join("\n");
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/util.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/util.ts
 function parseLlmJson(raw) {
   if (!raw) return null;
   let s = String(raw).replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
@@ -7219,7 +7224,7 @@ function randomId(prefix) {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
 function transcriptForLlm(segments, names, budget = 6e4) {
   const lines = segments.map((s, k) => ({ head: `#${k + 1} [${fmtClock(s.start)}] ${names[s.speakerLabel] || s.speakerLabel}: `, text: s.text.replace(/\s+/g, " ") }));
   const total = lines.reduce((a, l) => a + l.head.length + l.text.length + 1, 0);
@@ -7440,9 +7445,29 @@ async function organizeMinutes(i) {
   };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/transcriptParse.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/transcriptParse.ts
 var import_fs3 = require("fs");
 var import_path3 = require("path");
+function parseDeclaredTime(text) {
+  const head2 = text.replace(/\r\n?/g, "\n").split("\n").slice(0, 6).join("\n");
+  const m = /(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?(?:\s*[（(]?[周星期][^）)\s]{1,3}[）)]?)?\s*(\d{1,2})\s*[:：]\s*(\d{2})(?:\s*[-~～—–至到]\s*(\d{1,2})\s*[:：]\s*(\d{2}))?/.exec(head2);
+  if (!m) return {};
+  const [y, mo, d, h, mi] = [m[1], m[2], m[3], m[4], m[5]].map(Number);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return {};
+  const start = new Date(y, mo - 1, d, h, mi, 0, 0);
+  if (start.getMonth() !== mo - 1) return {};
+  const out = { meetingTime: start.getTime() };
+  if (m[6] !== void 0) {
+    const eh = Number(m[6]);
+    const em = Number(m[7]);
+    if (eh <= 23 && em <= 59) {
+      let sec = (eh * 60 + em - (h * 60 + mi)) * 60;
+      if (sec <= 0) sec += 24 * 3600;
+      if (sec > 0 && sec <= 12 * 3600) out.declaredDurationSec = sec;
+    }
+  }
+  return out;
+}
 function parseClock(s) {
   const m = /^\s*(?:(\d{1,3}):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?\s*$/.exec(s);
   if (!m) return null;
@@ -7637,6 +7662,15 @@ function buildFromEntries(entries, o) {
     if (isMetaLabel(name)) continue;
     if (matchNickname(name, o.attendees) || c >= 2 || GENERIC_SPEAKER_RE.test(name)) accepted.add(name);
   }
+  if (accepted.size) {
+    const corpus = entries.map((e) => e.text || "").join("\n");
+    for (const [name, c] of counts) {
+      if (accepted.has(name) || c !== 1 || isMetaLabel(name)) continue;
+      const n = name.trim();
+      if (n.length < 2 || n.length > 12 || /\d/.test(n)) continue;
+      if (corpus.includes(n)) accepted.add(name);
+    }
+  }
   const labeled = entries.some((e) => e.speaker && accepted.has(e.speaker));
   const items = entries.map((e) => e.speaker && !accepted.has(e.speaker) ? { ...e, speaker: void 0, text: e.text ? `${e.speaker}\uFF1A${e.text}` : e.speaker } : e);
   const drafts = [];
@@ -7733,7 +7767,7 @@ function parseTranscriptText(text, ext, o = { attendees: [] }) {
   if (e === ".srt" || e === ".vtt" || /^WEBVTT/.test(body) || /\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}\s*-->/.test(body)) entries = parseCues(body);
   else if (e === ".json" || /^\s*[[{]/.test(body)) entries = parseJson(body);
   else entries = parsePlain(body);
-  return buildFromEntries(entries, o);
+  return { ...buildFromEntries(entries, o), ...parseDeclaredTime(body) };
 }
 function decodeText(buf) {
   if (buf[0] === 255 && buf[1] === 254) return buf.subarray(2).toString("utf16le");
@@ -7754,7 +7788,7 @@ function decodeText(buf) {
   return utf8.replace(/^﻿/, "");
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/proofread.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/proofread.ts
 var SPECIAL_TOKEN_RE = /<\|[^|]*\|>|<(?:sil|unk|sos|eos|blank|pad|noise)>/gi;
 var PHRASE_LOOP_RE = /(.{2,12}?)\1{2,}/g;
 var HAS_WORD_CHAR_RE = /[\u3400-\u9fffA-Za-z]/;
@@ -8174,7 +8208,7 @@ async function proofreadSegments(input) {
   return { segments: out, corrected, rejected, llmAvailable: true };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/voiceprint.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/voiceprint.ts
 var import_fs4 = require("fs");
 var import_os3 = require("os");
 var import_path4 = require("path");
@@ -8450,7 +8484,7 @@ async function meetingVoiceSample(workDir, ranges) {
   return { ...vector ? { vector } : {}, ...vector2 ? { vector2 } : {}, seconds: Math.round(total * 10) / 10 };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/plan.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/plan.ts
 var import_i18n8 = require("npm:@totalclaw/i18n");
 var DEPT_SUFFIX = /(部门|事业部|中心|部|组|室|处|科|办公室|办|团队|小组)$/;
 function deptAliases(d) {
@@ -8634,7 +8668,7 @@ async function generatePlan(i) {
   return { generatedAt: Date.now(), summary, items };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/reports.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/reports.ts
 var import_i18n9 = require("npm:@totalclaw/i18n");
 function isTaskOverdue2(t, now) {
   return (t.status === "not_started" || t.status === "in_progress") && isDateStr(t.due) && now > endOfDayMs(t.due);
@@ -8879,7 +8913,7 @@ async function generateProjectSummary(i) {
   return { id: randomId("rpt"), kind: "summary", generatedAt: now, markdown: md.join("\n"), stats };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 init_runtime();
 var MERGE_MAX_SEC = 120;
 var MERGE_MAX_CHARS = 600;
@@ -9044,10 +9078,14 @@ async function runTranscripts(input, files, report) {
   const segments = [];
   const speakers = [];
   let offset = 0;
+  let meetingTime;
+  let declared = 0;
   for (let k = 0; k < files.length; k++) {
     checkAbort(input.signal);
     const f = files[k];
     const parsed = await parseTranscriptFile(f.path, f.name, { attendees: input.attendees });
+    if (meetingTime === void 0 && parsed.meetingTime) meetingTime = parsed.meetingTime;
+    declared = parsed.declaredDurationSec && declared >= 0 ? declared + parsed.declaredDurationSec : -1;
     for (const s of parsed.segments) segments.push({ ...s, id: `seg_${segments.length + 1}`, start: round2(s.start + offset), end: round2(s.end + offset) });
     for (const sp of parsed.speakers) if (!speakers.some((x) => x.label === sp.label)) speakers.push(sp);
     offset += (parsed.durationSec || 0) + (parsed.segments.length ? 1 : 0);
@@ -9056,7 +9094,9 @@ async function runTranscripts(input, files, report) {
   if (!segments.length) throw new Error((0, import_i18n10.t)("\u6587\u5B57\u8BB0\u5F55\u91CC\u6CA1\u6709\u53EF\u8BC6\u522B\u7684\u53D1\u8A00\u5185\u5BB9"));
   const matched = speakers.filter((s) => s.personId).length;
   report("parse", 50, (0, import_i18n10.t)("\u89E3\u6790\u51FA {p0} \u6BB5\u53D1\u8A00\u3001{p1} \u4F4D\u53D1\u8A00\u4EBA\uFF0C\u5176\u4E2D {p2} \u4F4D\u5DF2\u6309\u6635\u79F0\u5339\u914D\u5230\u5458\u5DE5", { p0: segments.length, p1: speakers.length, p2: matched }));
-  return finish(input, segments, speakers, offset > 0 ? Math.round(offset) : void 0, report, 50);
+  const durationSec = declared > 0 ? declared : offset > 0 ? Math.round(offset) : void 0;
+  const r = await finish(input, segments, speakers, durationSec, report, 50);
+  return meetingTime ? { ...r, meetingTime } : r;
 }
 async function finish(input, segments, speakers, durationSec, report, from) {
   checkAbort(input.signal);
@@ -9499,7 +9539,7 @@ async function agentTranscribeAll(wav, slices, rt, par, signal, onProgress, repo
   return out;
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/clipExport.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/clipExport.ts
 var import_node_fs2 = require("node:fs");
 var import_node_os = require("node:os");
 var import_node_path2 = require("node:path");
@@ -9778,7 +9818,7 @@ async function renderClips(o) {
   return { durationSec: Math.round(info.duration * 1e3) / 1e3, sampleRate: info.sampleRate, channels: info.channels, from, ...note ? { note } : {} };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecom.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecom.ts
 var import_node_crypto2 = require("node:crypto");
 var import_i18n12 = require("npm:@totalclaw/i18n");
 var WECOM_API_BASE = "https://qyapi.weixin.qq.com/cgi-bin";
@@ -10171,7 +10211,7 @@ function diffOrg(prev, next) {
   return { added, changed, left };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/notifier.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/notifier.ts
 var import_i18n13 = require("npm:@totalclaw/i18n");
 var LINE_MAX = 60;
 var PLAN_LINES = 3;
@@ -10348,7 +10388,7 @@ var cardSummary = {
   }
 };
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/transcribeNotice.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/transcribeNotice.ts
 var import_i18n14 = require("npm:@totalclaw/i18n");
 function transcribeRecipients(m) {
   const out = [];
@@ -10449,7 +10489,7 @@ function planTranscribeFailed(m, error, projectName) {
   };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
 var import_i18n15 = require("npm:@totalclaw/i18n");
 var WEBHOOK_SEND_URL = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send";
 var REQUEST_TIMEOUT_MS2 = 15e3;
@@ -10618,7 +10658,7 @@ ${(0, import_i18n15.t)("\u7FA4\u673A\u5668\u4EBA\u5DF2\u8FDE\u63A5\uFF1A\u4F1A\u
   }
 };
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgImport.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgImport.ts
 var import_node_crypto3 = require("node:crypto");
 var import_i18n16 = require("npm:@totalclaw/i18n");
 var COLS = {
@@ -10726,10 +10766,10 @@ function parseOrgTable(rows) {
   return { depts, people, warnings };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_spreadsheetRead = require("host:apps/desktop-shell/src/main/services/spreadsheetRead.ts");
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/setupCheck.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/setupCheck.ts
 var import_node_crypto4 = require("node:crypto");
 var import_node_fs3 = require("node:fs");
 var import_node_os2 = require("node:os");
@@ -11134,7 +11174,7 @@ async function verifyMeetingModelIntegrity(id, opts = {}) {
   return !!insp && insp.files.every((f) => f.status === "ok");
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/scheduler.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/scheduler.ts
 var ownersOf = (t) => Array.isArray(t.ownerIds) && t.ownerIds.length ? t.ownerIds : t.ownerId ? [t.ownerId] : [];
 var MEETING_SCHEDULER_INTERVAL_MS = 10 * 60 * 1e3;
 var MEETING_SCHEDULER_FIRST_TICK_MS = 30 * 1e3;
@@ -11288,14 +11328,14 @@ function startMeetingScheduler(tick, intervalMs = MEETING_SCHEDULER_INTERVAL_MS)
   };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
 var import_node_crypto5 = require("node:crypto");
 var import_node_fs4 = require("node:fs");
 var import_node_path4 = require("node:path");
 var import_node_zlib = require("node:zlib");
 var import_lanServer = require("host:apps/desktop-shell/src/main/services/lanServer.ts");
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/text.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/text.ts
 var import_brand = require("host:apps/desktop-shell/src/main/services/brand.ts");
 var MM_MOBILE_TEXT = {
   appTitle: (0, import_brand.brandText)("\u6CF0\u9014\u4F1A\u8BAE\u667A\u80FD\u7BA1\u7406"),
@@ -11965,7 +12005,7 @@ function mmText(path, vars) {
   return vars ? v.replace(/\{(\w+)\}/g, (_m, k) => vars[k] == null ? "" : String(vars[k])) : v;
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/styles.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/styles.ts
 var MM_MOBILE_CSS = String.raw`
 :root{--pri:#5b5bf0;--pri2:#7c4dff;--priSoft:#eef0ff;--priLine:#d9dcff;--ink:#1f2329;--ink2:#4e5561;--ink3:#8f959e;
 --bg:#f5f6fa;--card:#fff;--line:#eceef3;--bad:#e5484d;--badSoft:#fdeeee;--warn:#d97706;--warnSoft:#fdf3e2;
@@ -12164,7 +12204,7 @@ input[type=range]{width:100%;accent-color:var(--pri)}
 audio{width:100%;margin:8px 0}
 `;
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/clientCommon.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/clientCommon.ts
 var MM_CLIENT_COMMON_JS = String.raw`
 var TOKEN = '';
 try { TOKEN = new URLSearchParams(location.search).get('t') || ''; } catch (e) { TOKEN = ''; }
@@ -12504,7 +12544,7 @@ function splitBlocks(src) {
 function joinBlocks(blocks) { return blocks.map(function (b) { return String(b).trim(); }).filter(Boolean).join('\n\n') + '\n'; }
 `;
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/appScript.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/appScript.ts
 var MM_APP_JS = String.raw`
 var APP = document.getElementById('app');
 var BOOT = null;
@@ -14340,7 +14380,7 @@ async function start() {
 window.__mmApp = { route: route, linkHash: linkHash, parseHash: parseHash, md: md, splitBlocks: splitBlocks, joinBlocks: joinBlocks, ready: start() };
 `;
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/voiceScript.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/voiceScript.ts
 var MM_VOICE_JS = String.raw`
 var ROOT = document.getElementById('app');
 var V = { step: 'loading', me: null, deptName: '', agreed: false, file: null, url: '', dur: 0, recSecs: 0, err: '', result: null, existing: null, rec: null, starting: false, micFailed: false, progress: 0, checking: false };
@@ -14610,7 +14650,7 @@ async function startVoice() {
 window.__mmVoice = { state: V, ready: startVoice() };
 `;
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/pages.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/pages.ts
 var LS = String.fromCharCode(8232);
 var PS = String.fromCharCode(8233);
 function scriptSafeJson(v) {
@@ -14638,7 +14678,7 @@ var MEETING_MOBILE_EXPIRED_HTML = `${head(mmText("expired.title"))}${expiredBody
 var MEETING_MOBILE_EXPIRED_CLEAR_HTML = `${head(mmText("expired.title"))}${expiredBody}<script>try{localStorage.removeItem(${JSON.stringify(MM_TOKEN_STORAGE_KEY)})}catch(e){}</script></body></html>`;
 var MEETING_GROUP_ENTRY_HTML = `${head(mmText("group.title"))}<body><div id="app"><div class="expired"><p id="g-open">${escHtml(mmText("group.opening"))}</p><div id="g-need" style="display:none"><div class="ic">i</div><h1>${escHtml(mmText("group.need"))}</h1><p class="muted">${escHtml(mmText("group.how"))}</p></div></div></div><script>(function(){var t='';try{t=localStorage.getItem(${JSON.stringify(MM_TOKEN_STORAGE_KEY)})||''}catch(e){}var p='m';try{if(new URLSearchParams(location.search).get('p')==='v')p='v'}catch(e){}if(t){location.replace(p+'?t='+encodeURIComponent(t)+location.hash);return}document.getElementById('g-open').style.display='none';document.getElementById('g-need').style.display='block'})();</script></body></html>`;
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
 var MM_MOBILE_DEFAULT_PORT = 8280;
 var MM_MOBILE_MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024;
 var JSON_BODY_LIMIT = 2 * 1024 * 1024;
@@ -15262,7 +15302,7 @@ ${label}`;
   };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_sealedSecret = require("host:apps/desktop-shell/src/main/services/sealedSecret.ts");
 function defaultExternals() {
   return {
@@ -18545,7 +18585,7 @@ function applySettingsPatch(st, patch) {
   }
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/llm.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/llm.ts
 var import_councilChatRouter = require("host:apps/desktop-shell/src/main/services/councilChatRouter.ts");
 var import_llmReply = require("host:apps/desktop-shell/src/main/services/bidWriter/llmReply.ts");
 var MM_LLM_DEFAULT_TIMEOUT_MS = 12e4;
@@ -18600,7 +18640,7 @@ function createMeetingLlm(deps, opts = {}) {
   };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
+// ../../../totalclaw-solutions-fix/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
 init_runtime();
 var VOICE_EXTENSIONS = ["wav", "mp3", "m4a", "aac", "amr", "flac", "ogg", "opus", "webm", "caf", "aiff", "wma"];
 async function installMeetingModel(id, onProgress, signal, opts, d) {

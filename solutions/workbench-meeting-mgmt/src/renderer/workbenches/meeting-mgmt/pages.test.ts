@@ -100,7 +100,7 @@ const taskHandlers = (can: Record<string, boolean> = {}): Handlers => ({
 });
 
 describe('任务页签', () => {
-  // 截止日期默认「近 7 天」：钉住今天（只假 Date，不动定时器），夹具里的截止日 12-15 落在 12-10 ~ 12-16 里
+  // 截止日期默认「近 7 天起」（12-10 起、往后不限）：钉住今天（只假 Date，不动定时器），夹具里的截止日 12-15 落在范围里
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 11, 16, 10)); });
   afterEach(() => { vi.useRealTimers(); });
 
@@ -271,29 +271,35 @@ describe('任务页签 · 筛选与详情弹窗（2026-12-02）', () => {
     // 全部是同一个筛选控件（不再混用原生 select / 日期框 / 搜索框）
     expect(w.findAll('select')).toHaveLength(0);
     expect(w.findAllComponents(FilterMenu)).toHaveLength(7);
-    // 默认只有截止日期是筛上的：表头显示「近 7 天」、漏斗实心
-    expect(B().find('[data-test="mm-tasks-due-value"]').text()).toBe('近 7 天');
+    // 默认只有截止日期是筛上的：表头显示「近 7 天起」、漏斗实心
+    expect(B().find('[data-test="mm-tasks-due-value"]').text()).toBe('近 7 天起');
     expect(B().find('[data-test="mm-tasks-due"] i').classes()).toContain('ri-filter-3-fill');
     expect(B().find('[data-test="mm-tasks-status-value"]').exists()).toBe(false);
     expect(B().find('[data-test="mm-tasks-status"] i').classes()).toContain('ri-filter-3-line');
   });
 
-  it('截止日期默认近 7 天（含今天）；被日期挡住的有提示，「不限日期」全部显示；快捷范围与两个日期框联动', async () => {
+  it('截止日期默认近 7 天起（含今天、往后不限：刚派发、截止在以后的任务也显示，B-104）；被日期挡住的有提示，「不限日期」全部显示；快捷范围与两个日期框联动', async () => {
     install(handlers());
     const w = mountReal(TasksTab);
     await flushPromises();
     let p = await openF(w, 'due');
     expect(val(w, 'mm-tasks-due-from')).toBe('2026-12-10');
-    expect(val(w, 'mm-tasks-due-to')).toBe('2026-12-16');
-    expect(p.find('[data-test="mm-tasks-due-preset-last7"]').attributes('aria-selected')).toBe('true');
-    expect(rowsB()).toEqual(['a', 'c']);
-    expect(B().find('[data-test="mm-tasks-due-hidden"]').text()).toContain('另有 2 项任务的截止日期不在所选范围');
+    expect(val(w, 'mm-tasks-due-to')).toBe('');
+    expect(p.find('[data-test="mm-tasks-due-preset-since7"]').attributes('aria-selected')).toBe('true');
+    expect(rowsB()).toEqual(['a', 'c', 'd']); // d 截止 12-20（在今天之后）默认就能看到
+    expect(B().find('[data-test="mm-tasks-due-hidden"]').text()).toContain('另有 1 项任务的截止日期不在所选范围');
     expect(B().find('[data-test="mm-tasks-reset"]').exists()).toBe(false); // 默认条件不算改过
     await B().find('[data-test="mm-tasks-due-clear"]').trigger('click');
     expect(rowsB()).toEqual(['a', 'b', 'c', 'd']);
     expect(B().find('[data-test="mm-tasks-due-hidden"]').exists()).toBe(false);
     expect(val(w, 'mm-tasks-due-from')).toBe('');
     expect(B().find('[data-test="mm-tasks-due-value"]').exists()).toBe(false); // 不限 = 没筛上
+    // 「近 7 天」仍可选：截到今天为止
+    await p.find('[data-test="mm-tasks-due-preset-last7"]').trigger('click');
+    await flushPromises();
+    expect(B().find('[data-test="mm-tasks-due-value"]').text()).toBe('近 7 天');
+    expect(rowsB()).toEqual(['a', 'c']);
+    p = await openF(w, 'due');
     // 未来 7 天：12-16 ~ 12-22（选快捷范围后弹层收起）
     await p.find('[data-test="mm-tasks-due-preset-next7"]').trigger('click');
     await flushPromises();
@@ -307,10 +313,10 @@ describe('任务页签 · 筛选与详情弹窗（2026-12-02）', () => {
     expect(p.find('[aria-selected="true"]').exists()).toBe(false);
     expect(B().find('[data-test="mm-tasks-due-value"]').text()).toBe('11-01 ~ 12-22');
     expect(rowsB()).toEqual(['a', 'b', 'c', 'd']);
-    // 重置回默认（近 7 天）
+    // 重置回默认（近 7 天起）
     await B().find('[data-test="mm-tasks-reset"]').trigger('click');
-    expect(rowsB()).toEqual(['a', 'c']);
-    expect(B().find('[data-test="mm-tasks-due-value"]').text()).toBe('近 7 天');
+    expect(rowsB()).toEqual(['a', 'c', 'd']);
+    expect(B().find('[data-test="mm-tasks-due-value"]').text()).toBe('近 7 天起');
   });
 
   it('项目 → 会议级联；负责人 / 派发人（多位任务负责人任一位）；状态；任务名称模糊匹配；换项目清掉不在范围里的会议', async () => {
@@ -433,8 +439,8 @@ describe('任务页签 · 筛选与详情弹窗（2026-12-02）', () => {
     const w = mountIt(TasksTab);
     await flushPromises();
     expect(w.find('[data-test="mm-task-detail"]').text()).toContain('首件检验方案');
-    expect(rows(w)).toEqual(['a', 'c']); // b 截止 11-22，不在近 7 天，但弹窗照样打开
-    expect(w.find('[data-test="mm-tasks-due-value"]').text()).toBe('近 7 天');
+    expect(rows(w)).toEqual(['a', 'c', 'd']); // b 截止 11-22，不在近 7 天起，但弹窗照样打开
+    expect(w.find('[data-test="mm-tasks-due-value"]').text()).toBe('近 7 天起');
   });
 });
 

@@ -232,7 +232,7 @@ describe('会议详情 · 「这段不是我」与确认版本', () => {
       'meeting.get': () => detailOf(m, { isHost: true, isSpeaker: true, myLabels: ['S1'] }, { disputes: 1, can: { proxy: true } as any }),
       'meeting.segment.dispute.keep': () => ({ ok: true }), 'meeting.confirm.proxy': () => ({ ok: true }), 'meeting.minutes.reorganize': () => ({ note: '' }),
     });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    dialogConfirm.mockResolvedValue(true);
     dialogPrompt.mockResolvedValueOnce('已离职，联系不上');
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
@@ -260,14 +260,17 @@ describe('会议详情 · 处理排队、取消、重转失败', () => {
     bootAs('u1', '李娜');
     const m = meeting({ status: 'processing', process: { stage: 'extract', progress: 0, queued: true, log: [] }, speakers: [], segments: [], confirmations: [] });
     const h = setup({ 'meeting.get': () => detailOf(m, { isHost: true }, { queue: { ahead: 2 }, can: { cancel: true } as any }), 'meeting.process.cancel': () => ({ ok: true }) });
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    dialogConfirm.mockResolvedValue(false);
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
     expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('前面还有 2 场');
     expect(w.find('[data-test="mm-process-queued"]').text()).toContain('前面还有 2 场');
     await w.find('[data-test="mm-process-cancel"]').trigger('click');
+    await flushPromises();
     expect(h.names()).not.toContain('meeting.process.cancel');
-    confirmSpy.mockReturnValue(true);
+    // 用的是 App 自己的确认框，不是浏览器原生 window.confirm（B-105）
+    expect(dialogConfirm).toHaveBeenLastCalledWith(expect.objectContaining({ message: expect.stringContaining('取消这场会议的处理') }));
+    dialogConfirm.mockResolvedValue(true);
     await w.find('[data-test="mm-action-cancel"]').trigger('click');
     await flushPromises();
     expect(h.last('meeting.process.cancel')).toEqual({ id: 'm1' });

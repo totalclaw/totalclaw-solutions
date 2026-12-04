@@ -379,6 +379,8 @@ export interface PipelineOutput {
   summaryLines: string[];
   durationSec?: number;
   audioTimeline?: Array<{ fileId: string; offsetSec: number; durationSec: number }>;
+  /** 文字记录开头写明的会议开始时间（毫秒） */
+  meetingTime?: number;
 }
 
 /** 本场会议的发言人：识别 / 指认到的员工（去重，按首次出现排序）；外部人员、杂音不算 */
@@ -516,6 +518,8 @@ export function applyPipelineResult(m: MmMeeting, r: PipelineOutput, now: number
   m.decisions = Array.isArray(r.decisions) ? r.decisions : [];
   m.summaryLines = Array.isArray(r.summaryLines) ? r.summaryLines.map(String).slice(0, 3) : [];
   if (typeof r.durationSec === 'number') m.durationSec = r.durationSec;
+  // 文字记录写明了会议时间，而会议时间还是建会议时默认的创建时刻（前后 1 小时内）：改用记录里的（B-105）
+  if (typeof r.meetingTime === 'number' && r.meetingTime > 0 && Math.abs(m.time - m.createdAt) <= 3600_000) m.time = r.meetingTime;
   // 录音会议记下每份文件在时间轴上的位置（按发言导出用）；文字记录会议没有
   if (Array.isArray(r.audioTimeline) && r.audioTimeline.length) m.audioTimeline = r.audioTimeline.map((x) => ({ fileId: String(x.fileId), offsetSec: Number(x.offsetSec) || 0, durationSec: Number(x.durationSec) || 0 }));
   else delete m.audioTimeline;

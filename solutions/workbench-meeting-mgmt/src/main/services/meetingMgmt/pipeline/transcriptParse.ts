@@ -17,6 +17,35 @@ export interface ParsedTranscript {
   segments: MmSegment[];
   speakers: MmSpeakerSlot[];
   durationSec?: number;
+  /** 文字记录开头写明的会议开始时间（本地时间，毫秒），如「项目周会 2026-12-01 14:00-14:40」 */
+  meetingTime?: number;
+  /** 开头写明了起止时刻（14:00-14:40）时的会议时长（秒）；没写的按字数估 */
+  declaredDurationSec?: number;
+}
+
+/**
+ * 文字记录开头（前几行）写的会议日期与起止时刻：「2026-12-01 14:00-14:40」「2026年12月1日 14:00~14:40」「2026/12/1 14:00」。
+ * 认不出返回空对象。
+ */
+export function parseDeclaredTime(text: string): { meetingTime?: number; declaredDurationSec?: number } {
+  const head = text.replace(/\r\n?/g, '\n').split('\n').slice(0, 6).join('\n');
+  const m = /(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?(?:\s*[（(]?[周星期][^）)\s]{1,3}[）)]?)?\s*(\d{1,2})\s*[:：]\s*(\d{2})(?:\s*[-~～—–至到]\s*(\d{1,2})\s*[:：]\s*(\d{2}))?/.exec(head);
+  if (!m) return {};
+  const [y, mo, d, h, mi] = [m[1], m[2], m[3], m[4], m[5]].map(Number) as [number, number, number, number, number];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return {};
+  const start = new Date(y, mo - 1, d, h, mi, 0, 0);
+  if (start.getMonth() !== mo - 1) return {};
+  const out: { meetingTime?: number; declaredDurationSec?: number } = { meetingTime: start.getTime() };
+  if (m[6] !== undefined) {
+    const eh = Number(m[6]);
+    const em = Number(m[7]);
+    if (eh <= 23 && em <= 59) {
+      let sec = (eh * 60 + em - (h * 60 + mi)) * 60;
+      if (sec <= 0) sec += 24 * 3600; // 跨零点
+      if (sec > 0 && sec <= 12 * 3600) out.declaredDurationSec = sec;
+    }
+  }
+  return out;
 }
 
 interface Entry {
@@ -237,6 +266,18 @@ export function buildFromEntries(entries: Entry[], o: ParseOptions): ParsedTrans
     if (isMetaLabel(name)) continue;
     if (matchNickname(name, o.attendees) || c >= 2 || GENERIC_SPEAKER_RE.test(name)) accepted.add(name);
   }
+  // 只发言一次的人：文档已经是「姓名：内容」的发言记录（上面认出了发言人），且这个名字在别处也出现过
+  // （开头的「参会：王经理、李工、张会计」、别人发言里点名「李工负责…」）就也算发言人。
+  // 原来只发言一次又不在参会名单里的人被还原成普通文字，整篇并进第一个人的发言里（B-101）
+  if (accepted.size) {
+    const corpus = entries.map(e => e.text || '').join('\n');
+    for (const [name, c] of counts) {
+      if (accepted.has(name) || c !== 1 || isMetaLabel(name)) continue;
+      const n = name.trim();
+      if (n.length < 2 || n.length > 12 || /\d/.test(n)) continue;
+      if (corpus.includes(n)) accepted.add(name);
+    }
+  }
   const labeled = entries.some(e => e.speaker && accepted.has(e.speaker));
   // 不认的标签还原成普通文字
   const items: Entry[] = entries.map(e => (e.speaker && !accepted.has(e.speaker)
@@ -345,7 +386,7 @@ export function parseTranscriptText(text: string, ext: string, o: ParseOptions =
   if (e === '.srt' || e === '.vtt' || /^WEBVTT/.test(body) || /\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}\s*-->/.test(body)) entries = parseCues(body);
   else if (e === '.json' || /^\s*[[{]/.test(body)) entries = parseJson(body);
   else entries = parsePlain(body);
-  return buildFromEntries(entries, o);
+  return { ...buildFromEntries(entries, o), ...parseDeclaredTime(body) };
 }
 
 /** UTF-8 / UTF-16（带 BOM）/ GB18030 */

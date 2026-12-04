@@ -43,4 +43,6 @@ export interface PipelineResult {
   durationSec?: number;
   /** 录音会议：每份音视频文件在转写时间轴上的起点与长度（文字记录会议没有） */
   audioTimeline?: Array<{ fileId: string; offsetSec: number; durationSec: number }>;
+  /** 文字记录开头写明的会议开始时间（毫秒）；录音会议没有 */
+  meetingTime?: number;
 }

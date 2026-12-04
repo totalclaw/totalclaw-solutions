@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import type { MmPerson } from '../../../../shared/meetingMgmt/types';
-import { decodeText, matchNickname, parseClock, parseTranscriptFile, parseTranscriptText } from './transcriptParse';
+import { decodeText, matchNickname, parseClock, parseDeclaredTime, parseTranscriptFile, parseTranscriptText } from './transcriptParse';
 
 const people: MmPerson[] = [
   { id: 'u1', name: '林晓', deptId: 'd1' },
@@ -179,5 +179,42 @@ describe('parseTranscriptFile', () => {
     expect(r.segments[0]).toMatchObject({ speakerLabel: '张三', text: '测试再测' });
     const beOdd = Buffer.from([0xfe, 0xff, 0x00, 0x41, 0x00, 0x42, 0x99]);
     expect(decodeText(beOdd)).toBe('AB');
+  });
+});
+
+describe('B-101 / B-105：每行「姓名：」的会议记录', () => {
+  const text = [
+    '项目周会 2026-12-01 14:00-14:40',
+    '主持人：王经理；参会：王经理、李工、张会计',
+    '王经理：本周要把青绿茶铺的小程序上线。',
+    '李工：小程序前端已完成，还差支付接口联调，预计 12 月 5 日完成。',
+    '张会计：12 月 10 日前需要把 11 月的项目费用报销单提交。',
+    '王经理：决议一，李工负责支付联调，12 月 5 日前完成；决议二，张会计负责 11 月费用报销汇总，12 月 10 日前完成；决议三，下周一上午 10 点开上线评审会，王经理组织。',
+  ].join('\n');
+
+  it('只发言一次、但在参会名单 / 别人发言里出现过的人也按「姓名：」分开（原来整篇算给王经理一个人）', () => {
+    const r = parseTranscriptText(text, '.txt', { attendees: [] });
+    expect(r.speakers.map(s => s.label)).toEqual(['王经理', '李工', '张会计']);
+    expect(r.segments.map(s => s.speakerLabel)).toEqual(['王经理', '李工', '张会计', '王经理']);
+    expect(r.segments[1]!.text).toContain('支付接口联调');
+    // 标题行、主持人 / 参会行不当发言
+    expect(r.segments.some(s => s.text.includes('参会：'))).toBe(false);
+  });
+
+  it('开头写的会议日期与起止时刻 → 会议时间、时长（40 分钟，不是按字数估的 1 分钟）', () => {
+    const r = parseTranscriptText(text, '.txt', { attendees: [] });
+    expect(r.meetingTime).toBe(new Date(2026, 11, 1, 14, 0).getTime());
+    expect(r.declaredDurationSec).toBe(2400);
+    expect(parseDeclaredTime('2026年12月1日（周二） 9:30~11:00 例会').declaredDurationSec).toBe(5400);
+    expect(parseDeclaredTime('2026/12/01 23:30-00:30').declaredDurationSec).toBe(3600);
+    expect(parseDeclaredTime('2026-12-01 14:00')).toEqual({ meetingTime: new Date(2026, 11, 1, 14, 0).getTime() });
+    expect(parseDeclaredTime('王经理：本周上线')).toEqual({});
+    expect(parseDeclaredTime('2026-02-30 10:00')).toEqual({});
+  });
+
+  it('只出现一次、别处也没提到的标签照旧当普通文字（不把「备忘：…」之类当发言人）', () => {
+    const r = parseTranscriptText(['王经理：开始', '李工：好的', '王经理：散会', '李工：收到', '提醒：明天交表'].join('\n'), '.txt', { attendees: [] });
+    expect(r.speakers.map(s => s.label)).toEqual(['王经理', '李工']);
+    expect(r.segments.at(-1)!.text).toContain('提醒：明天交表');
   });
 });

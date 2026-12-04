@@ -19,7 +19,8 @@
         <audio v-if="clips[s.label]" :src="clips[s.label]" controls autoplay preload="auto" class="mm-sa__audio" @play="pauseOtherAudio($event.target)"></audio>
       </div>
       <div class="mm-sa__ops">
-        <button type="button" class="ss-btn sm" :disabled="!!clipBusy[s.label]" :data-test="`mm-speaker-clip-${s.label}`" @click="listen(s.label)">
+        <!-- 文字记录导入的会议没有录音，不给「试听」（B-105） -->
+        <button v-if="hasAudio" type="button" class="ss-btn sm" :disabled="!!clipBusy[s.label]" :data-test="`mm-speaker-clip-${s.label}`" @click="listen(s.label)">
           <i :class="clipBusy[s.label] ? 'ri-loader-4-line spin' : 'ri-play-circle-line'"></i>{{ $t('试听') }}
         </button>
         <button

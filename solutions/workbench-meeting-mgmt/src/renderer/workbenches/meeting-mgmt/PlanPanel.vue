@@ -134,6 +134,7 @@ import { useNotificationStore } from '../../stores/notification';
 import { errorMessage, mm } from './shared';
 import { fmtMs, loadPeople, ymd, type MmMeetingDetail, type MmPeople } from './meetingUi';
 import PersonSearchSelect from './PersonSearchSelect.vue';
+import { mmConfirm } from './mmConfirm';
 
 const props = defineProps<{ detail: MmMeetingDetail }>();
 const emit = defineEmits<{ (e: 'changed'): void }>();
@@ -260,7 +261,7 @@ async function save(silent = false): Promise<boolean> {
 async function confirmPlan(): Promise<void> {
   showProblems.value = true;
   if (problems.value.length) { error.value = i18nT('还有没填完的任务，先补齐再确认'); return; }
-  if (!window.confirm(i18nT('确认后将生成 {n} 项任务，按「下发给」一栏下发，方案不能再改。确定？', { n: items.value.length }))) return;
+  if (!(await mmConfirm(i18nT('确认后将生成 {n} 项任务，按「下发给」一栏下发，方案不能再改。确定？', { n: items.value.length })))) return;
   if (dirty.value && !(await save(true))) return;
   busy.value = 'confirm';
   error.value = '';

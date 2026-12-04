@@ -82,6 +82,7 @@
         <i class="ri-user-shared-2-line"></i><span>{{ proxyNote }}</span>
         <button v-if="tab !== 'confirm'" type="button" class="ss-link" @click="pickTab('confirm')">{{ $t('去处理') }}</button>
       </p>
+      <p v-if="busyNote" class="ss-note" role="status" aria-live="polite" data-test="mm-busy-note"><i class="ri-loader-4-line spin"></i>{{ busyNote }}</p>
       <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
 
       <!-- 内容页签 -->
@@ -260,6 +261,7 @@ import SpeakerAssignDialog from './SpeakerAssignDialog.vue';
 import MinutesDraftSide from './MinutesDraftSide.vue';
 import MinutesPanel from './MinutesPanel.vue';
 import PlanPanel from './PlanPanel.vue';
+import { mmConfirm } from './mmConfirm';
 
 type TabKey = 'minutes' | 'confirm' | 'files' | 'plan' | 'tasks';
 type ActionKey = 'pick' | 'retry' | 'confirm' | 'approve' | 'generate' | 'none' | 'goPlan' | 'goTasks' | 'openSpeakers' | 'goConfirm' | 'reprocess' | 'exportAudio' | 'cancel' | 'proxy';
@@ -272,6 +274,32 @@ const dialog = useDialog();
 const d = ref<MmMeetingDetail | null>(null);
 const error = ref('');
 const busy = ref<ActionKey | ''>('');
+/**
+ * 慢动作的进度提示（B-105）：生成执行方案要等大模型拆任务（实测 20 秒上下），原来只有按钮上一个小转圈，
+ * 看着像卡住了。超过 2 秒就在横幅下面写明在做什么、已经等了多久。
+ */
+const SLOW_ACTION_TEXT: Partial<Record<ActionKey, string>> = {
+  generate: i18nT('AI 正在按纪要拆解执行方案，通常要半分钟左右'),
+  approve: i18nT('正在定稿并通知参会人'),
+  pick: i18nT('正在上传文件'),
+  reprocess: i18nT('正在准备重新转写'),
+  retry: i18nT('正在重新开始处理'),
+  exportAudio: i18nT('正在导出录音'),
+};
+const busySec = ref(0);
+let busyTimer: ReturnType<typeof setInterval> | null = null;
+watch(busy, (v) => {
+  if (busyTimer) clearInterval(busyTimer);
+  busyTimer = null;
+  busySec.value = 0;
+  if (!v) return;
+  const start = Date.now();
+  busyTimer = setInterval(() => { busySec.value = Math.floor((Date.now() - start) / 1000); }, 1000);
+});
+const busyNote = computed(() => {
+  const text = busy.value ? SLOW_ACTION_TEXT[busy.value] : '';
+  return text && busySec.value >= 2 ? i18nT('{text}…已等 {n} 秒', { text, n: busySec.value }) : '';
+});
 const tab = ref<TabKey>('minutes');
 const anchor = ref('');
 const anchorSeq = ref(0);
@@ -498,12 +526,12 @@ async function runAction(key: ActionKey): Promise<void> {
   if (!d.value || busy.value) return;
   const id = d.value.meeting.id;
   const rev = d.value.my.confirmRev;
-  if (key === 'approve' && !window.confirm(d.value.meeting.minutesStale
+  if (key === 'approve' && !(await mmConfirm(d.value.meeting.minutesStale
     ? i18nT('发言人改过后还没有重新整理纪要，决议和摘要里可能还写着原来的人。仍然审核通过？通过后纪要锁定、不能再改，并通知全部参会人。')
-    : i18nT('审核通过后纪要锁定，不能再改，并通知全部参会人。确定通过？'))) return;
-  if (key === 'none' && !window.confirm(i18nT('确定无需生成任务？会议将直接结束。'))) return;
-  if (key === 'reprocess' && !window.confirm(i18nT('用当前的转写模型把这场会议重新转写一遍？成功后发言人识别、确认状态和对纪要的修改都会换成新结果、重新走确认；重转失败或取消会保留现在的结果。'))) return;
-  if (key === 'cancel' && !window.confirm(i18nT('取消这场会议的处理？重新转写的会保留原来的结果；第一次处理的可以之后重试或换文件。'))) return;
+    : i18nT('审核通过后纪要锁定，不能再改，并通知全部参会人。确定通过？')))) return;
+  if (key === 'none' && !(await mmConfirm(i18nT('确定无需生成任务？会议将直接结束。')))) return;
+  if (key === 'reprocess' && !(await mmConfirm(i18nT('用当前的转写模型把这场会议重新转写一遍？成功后发言人识别、确认状态和对纪要的修改都会换成新结果、重新走确认；重转失败或取消会保留现在的结果。')))) return;
+  if (key === 'cancel' && !(await mmConfirm(i18nT('取消这场会议的处理？重新转写的会保留原来的结果；第一次处理的可以之后重试或换文件。')))) return;
   busy.value = key;
   error.value = '';
   try {
@@ -633,6 +661,7 @@ onBeforeUnmount(() => {
   off?.();
   if (refreshTimer) clearTimeout(refreshTimer);
   if (ticker) clearInterval(ticker);
+  if (busyTimer) clearInterval(busyTimer);
 });
 defineExpose({ refresh });
 </script>

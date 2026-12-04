@@ -368,3 +368,21 @@ describe('改发言人时不改主持人手写的纪要（2026-12-01 独立审�
     expect(edited.decisions[0].text).toBe('李四下周报价');
   });
 });
+
+describe('B-105：文字记录里写的会议时间', () => {
+  const at = new Date(2026, 11, 1, 14, 0).getTime();
+  const out = { segments: segs([['S1', '开始']]), speakers: [{ label: 'S1', personId: 'linxiao' }], topics: [], decisions: [], summaryLines: [], durationSec: 2400, meetingTime: at };
+  it('会议时间还是建会议时默认的创建时刻：改用记录里写的；时长按记录里的起止', () => {
+    const m = meeting({ time: NOW - 7200_000 + 30_000 });
+    R.startProcessing(m, 'linxiao', NOW, { files: [{ id: 'f1', name: 'a.txt', kind: 'transcript', size: 1, path: '/x/a.txt', uploadedAt: NOW }] });
+    R.applyPipelineResult(m, out, NOW + 1);
+    expect(m.time).toBe(at);
+    expect(m.durationSec).toBe(2400);
+  });
+  it('建会议时专门填过别的时间：不覆盖', () => {
+    const m = meeting({ time: NOW - 3 * 86400_000 });
+    R.startProcessing(m, 'linxiao', NOW, { files: [{ id: 'f1', name: 'a.txt', kind: 'transcript', size: 1, path: '/x/a.txt', uploadedAt: NOW }] });
+    R.applyPipelineResult(m, out, NOW + 1);
+    expect(m.time).toBe(NOW - 3 * 86400_000);
+  });
+});

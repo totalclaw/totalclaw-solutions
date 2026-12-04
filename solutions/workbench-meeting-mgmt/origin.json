@@ -590,6 +590,10 @@
       "from": "renderer/workbenches/meeting-mgmt/meetingUi.ts"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/mmConfirm.ts",
+      "from": "renderer/workbenches/meeting-mgmt/mmConfirm.ts"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/pages.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/pages.test.ts"
     },

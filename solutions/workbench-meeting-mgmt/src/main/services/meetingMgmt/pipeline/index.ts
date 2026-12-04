@@ -252,10 +252,15 @@ async function runTranscripts(input: PipelineInput, files: MmMeetingFile[], repo
   const segments: MmSegment[] = [];
   const speakers: MmSpeakerSlot[] = [];
   let offset = 0;
+  let meetingTime: number | undefined;
+  let declared = 0;
   for (let k = 0; k < files.length; k++) {
     checkAbort(input.signal);
     const f = files[k]!;
     const parsed = await parseTranscriptFile(f.path, f.name, { attendees: input.attendees });
+    // 开头写了「2026-12-01 14:00-14:40」：会议时间与时长按它，不按创建时刻 / 字数估（B-105）
+    if (meetingTime === undefined && parsed.meetingTime) meetingTime = parsed.meetingTime;
+    declared = parsed.declaredDurationSec && declared >= 0 ? declared + parsed.declaredDurationSec : -1;
     for (const s of parsed.segments) segments.push({ ...s, id: `seg_${segments.length + 1}`, start: round2(s.start + offset), end: round2(s.end + offset) });
     for (const sp of parsed.speakers) if (!speakers.some(x => x.label === sp.label)) speakers.push(sp);
     offset += (parsed.durationSec || 0) + (parsed.segments.length ? 1 : 0);
@@ -264,7 +269,9 @@ async function runTranscripts(input: PipelineInput, files: MmMeetingFile[], repo
   if (!segments.length) throw new Error(i18nT('文字记录里没有可识别的发言内容'));
   const matched = speakers.filter(s => s.personId).length;
   report('parse', 50, i18nT('解析出 {p0} 段发言、{p1} 位发言人，其中 {p2} 位已按昵称匹配到员工', { p0: segments.length, p1: speakers.length, p2: matched }));
-  return finish(input, segments, speakers, offset > 0 ? Math.round(offset) : undefined, report, 50);
+  const durationSec = declared > 0 ? declared : offset > 0 ? Math.round(offset) : undefined;
+  const r = await finish(input, segments, speakers, durationSec, report, 50);
+  return meetingTime ? { ...r, meetingTime } : r;
 }
 
 async function finish(input: PipelineInput, segments: MmSegment[], speakers: MmSpeakerSlot[], durationSec: number | undefined, report: Report, from: number): Promise<PipelineResult> {

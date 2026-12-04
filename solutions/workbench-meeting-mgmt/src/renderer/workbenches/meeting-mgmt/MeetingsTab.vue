@@ -103,6 +103,7 @@ import { MEETING_STATUS_LABEL, errorMessage, mm, mmNav, refreshBoot } from './sh
 import { MEETING_STATUS_TONE, fmtMd, lastMeetingId, pendingCreateMeeting, type MmMeetingCard } from './meetingUi';
 import MeetingDetail from './MeetingDetail.vue';
 import MeetingCreateDialog from './MeetingCreateDialog.vue';
+import { mmConfirm } from './mmConfirm';
 
 type Filter = 'all' | 'todo' | 'processing' | 'final';
 const FILTERS: Array<{ key: Filter; title: string }> = [
@@ -186,7 +187,7 @@ async function removeMeeting(c: MmMeetingCard): Promise<void> {
   const tip = c.taskCount
     ? i18nT('确定删除会议「{title}」？该会议的文件、纪要以及关联的 {n} 项任务和通知都会一并删除，无法恢复。', { title: c.title, n: c.taskCount })
     : i18nT('确定删除会议「{title}」？该会议的文件、纪要和相关通知都会一并删除，无法恢复。', { title: c.title });
-  if (!window.confirm(tip)) return;
+  if (!(await mmConfirm(tip, { danger: true, okText: i18nT('删除') }))) return;
   deletingId.value = c.id;
   try {
     await mm('meeting.delete', { id: c.id });

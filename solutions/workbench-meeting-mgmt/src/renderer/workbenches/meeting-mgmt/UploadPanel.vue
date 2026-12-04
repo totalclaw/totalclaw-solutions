@@ -81,6 +81,7 @@ import { useNotificationStore } from '../../stores/notification';
 import { t as i18nT } from '../../i18n';
 import { errorMessage, mm } from './shared';
 import { PROCESS_STALL_MS, STAGE_LABEL, fmtElapsed, lastProgressAt, type MmMeetingDetail } from './meetingUi';
+import { mmConfirm } from './mmConfirm';
 
 const props = defineProps<{
   detail: MmMeetingDetail;
@@ -122,7 +123,7 @@ const canCancel = computed(() => !!props.detail.my.isHost && !!props.detail.can?
 /** 取消处理：重新转写的保留原结果；第一次处理的变成「处理失败（已取消）」，可重试或换文件 */
 async function cancel(): Promise<void> {
   if (busy.value) return;
-  if (!window.confirm(i18nT('取消这场会议的处理？重新转写的会保留原来的结果；第一次处理的可以之后重试或换文件。'))) return;
+  if (!(await mmConfirm(i18nT('取消这场会议的处理？重新转写的会保留原来的结果；第一次处理的可以之后重试或换文件。')))) return;
   busy.value = true;
   error.value = '';
   try {
