@@ -32,6 +32,7 @@ export default function createSolution(sdk) {
     demoMeeting: null,
     demo: null,
     modalErr: null, // 弹窗里显示的失败原因
+    kbPick: null, // 知识库选文件弹窗：{ title, multiple, sel, q, only, resolve }
   });
   const ui = makeUi(sdk, store);
 
@@ -100,7 +101,46 @@ export default function createSolution(sdk) {
     return null;
   }
 
-  const app = { sdk, store, ui, t, run, call, openRecord, go, jump, initView, refreshMeta, refreshDash, refreshKb, refreshRegs, refreshAgents };
+  /**
+   * 从知识库选文件（各功能页「从知识库选择」按钮共用）：弹窗可筛选，单选 / 多选。
+   * 返回选中的 id 数组；取消返回 null。o.only(d) 可再限定可选范围（默认排除已废止）。
+   */
+  function pickKb(o = {}) {
+    void refreshKb();
+    return new Promise((resolve) => {
+      if (store.kbPick) store.kbPick.resolve(null);
+      store.kbPick = { title: o.title || t('从知识库选择文件'), multiple: !!o.multiple, sel: [...(o.selected || [])], q: '', only: o.only || null, resolve };
+    });
+  }
+  const kbDoc = (id) => store.kbDocs.find((d) => d.id === id) || null;
+  const kbLabel = (id) => {
+    const d = kbDoc(id);
+    return d ? `${t('知识库')}：${d.title}${d.number ? `（${d.number}）` : ''}` : `${t('知识库')}：${id}`;
+  };
+  function kbPickerView() {
+    const k = store.kbPick;
+    if (!k) return null;
+    const done = (v) => { store.kbPick = null; k.resolve(v); };
+    const q = k.q.trim().toLowerCase();
+    const docs = store.kbDocs
+      .filter((d) => (k.only ? k.only(d) : d.status !== '废止'))
+      .filter((d) => !q || `${d.title} ${d.number} ${d.fileName} ${d.docType} ${d.product || ''}`.toLowerCase().includes(q));
+    const sub = (d) => [d.number, d.version ? `V${d.version}` : '', d.docType, d.status].filter(Boolean).join(' · ');
+    const list = !store.kbDocs.length
+      ? h('div', { class: 'gxp-warn' }, [t('知识库还没有文件。'), ui.btn(t('去知识库上传'), () => { done(null); jump({ nav: 'kb', tab: 'files' }); }, { sm: true })])
+      : !docs.length
+        ? h('div', { class: 'gxp-note', style: 'padding:6px 0' }, t('没有匹配的文件'))
+        : k.multiple
+          ? ui.multi(k, 'sel', docs.map((d) => ({ value: d.id, label: d.title, sub: sub(d) })), { maxH: 360 })
+          : h('div', { class: 'gxp-list', style: 'max-height:360px' }, docs.map((d) => h('label', null, [h('input', { type: 'radio', name: 'gxp-kbpick', checked: k.sel[0] === d.id, onChange: () => { k.sel = [d.id]; }, onDblclick: () => done([d.id]) }), h('span', null, [d.title, h('small', { class: 'gxp-note' }, ` ${sub(d)}`)])])));
+    return ui.modal(k.title, [
+      h('input', { class: 'gxp-in', placeholder: t('按名称 / 编号 / 类型筛选'), value: k.q, onInput: (e) => { k.q = e.target.value; } }),
+      list,
+      h('p', { class: 'gxp-note' }, k.multiple ? t('已选 {p0} 份。', { p0: k.sel.length }) : t('选一份文件；出处可追溯到段落。')),
+    ], [ui.btn(t('取消'), () => done(null)), ui.btn(t('确定'), () => done([...k.sel]), { pri: true, disabled: !k.multiple && !k.sel.length })], () => done(null));
+  }
+
+  const app = { sdk, store, ui, t, run, call, openRecord, go, jump, initView, pickKb, kbDoc, kbLabel, refreshMeta, refreshDash, refreshKb, refreshRegs, refreshAgents };
   app.demo = makeDemo(app);
 
   const NAV = [
@@ -169,7 +209,7 @@ export default function createSolution(sdk) {
             ]),
             h('div', { class: 'gxp-op' }, [h('span', { class: 'av' }, (op.name || '?').slice(-1)), h('div', null, [h('b', null, op.name || t('未设置操作人')), `${op.dept || t('未设部门')} · ${op.role === 'admin' ? t('管理员') : t('普通用户')}`])]),
           ]),
-          h('main', { class: 'gxp-main' }, [h('div', { class: 'gxp-page' }, store.meta ? [app.demo ? app.demo.banner() : null, h(Search), store.openId ? h(RecordView, { key: `${store.openId}` }) : h(PAGES[store.nav], { key: `${store.nav}-${store.navSeq}` })] : [h('p', { class: 'gxp-note' }, t('加载中…'))])]),
+          h('main', { class: 'gxp-main' }, [h('div', { class: 'gxp-page' }, store.meta ? [app.demo ? app.demo.banner() : null, h(Search), store.openId ? h(RecordView, { key: `${store.openId}` }) : h(PAGES[store.nav], { key: `${store.nav}-${store.navSeq}` }), kbPickerView()] : [h('p', { class: 'gxp-note' }, t('加载中…'))])]),
         ]);
       };
     },

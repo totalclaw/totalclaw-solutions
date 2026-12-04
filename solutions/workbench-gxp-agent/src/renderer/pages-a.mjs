@@ -250,7 +250,17 @@ export function agentsPage(app) {
         const controls = a.inputs.map((i) => {
           if (i.type === 'text' || i.type === 'textarea') return field(t(i.label), input(s.form, i.key, { rows: i.type === 'textarea' ? 4 : 0, ph: i.hint ? t(i.hint) : '' }), { req: i.required, wide: i.type === 'textarea' });
           if (i.type === 'kbdoc') return field(t(i.label), select(s.form, i.key, [{ value: '', label: t('请选择') }, ...store.kbDocs.filter((d) => d.status !== '废止').map((d) => ({ value: d.id, label: `${d.title} ${d.number} V${d.version}` }))]), { req: i.required, wide: true });
-          if (i.type === 'files') return field(t(i.label), h('div', null, [h('div', { class: 'gxp-row' }, [fileBtn(t('上传'), (fs) => s.files.push(...fs), { multiple: true }), h('span', { class: 'gxp-note' }, t('或在下方从知识库选择'))]), chips(s.files, (k) => s.files.splice(k, 1))]), { req: i.required, wide: true });
+          if (i.type === 'files') {
+            const picked = s.kbDocIds.map((id) => store.kbDocs.find((d) => d.id === id)).filter(Boolean);
+            return field(t(i.label), h('div', null, [
+              h('div', { class: 'gxp-row' }, [
+                fileBtn(t('上传'), (fs) => s.files.push(...fs), { multiple: true }),
+                btn(t('从知识库选择'), async () => { const ids = await app.pickKb({ multiple: true, title: t('从知识库选择：{p0}', { p0: t(i.label) }), selected: s.kbDocIds }); if (ids) s.kbDocIds = ids; }),
+                s.files.length || picked.length ? null : h('span', { class: 'gxp-note' }, t('上传文件，或直接选知识库里已有的文件')),
+              ]),
+              chips([...s.files, ...picked.map((d) => ({ name: app.kbLabel(d.id) }))], (k) => (k < s.files.length ? s.files.splice(k, 1) : s.kbDocIds.splice(s.kbDocIds.indexOf(picked[k - s.files.length].id), 1))),
+            ]), { req: i.required, wide: true });
+          }
           if (i.type === 'tables') return field(t(i.label), h('div', null, [h('div', { class: 'gxp-row' }, [fileBtn(t('上传数据表'), (fs) => s.tables.push(...fs), { multiple: true, accept: '.xlsx,.csv' }), datasets.value.length ? h('select', { class: 'gxp-in', style: 'max-width:320px', value: '', onChange: (e) => { const d = datasets.value.find((x) => x.id === e.target.value); if (d) s.tables.push({ datasetId: d.id, name: `${d.system}·${d.name}` }); e.target.value = ''; } }, [h('option', { value: '' }, t('或选对接来的数据集（LIMS / MES / QMS…）')), ...datasets.value.map((d) => h('option', { value: d.id }, `${d.system} · ${d.name}`))]) : null]), chips(s.tables, (k) => s.tables.splice(k, 1)), ['pqr', 'utility-review', 'supplier-review'].includes(a.id) ? h('small', { class: 'gxp-note' }, t('数值指标会自动做趋势分析（控制限、连续同侧 / 升降、超标），结果并入数据汇总。')) : null]), { req: i.required, wide: true });
           return null;
         });

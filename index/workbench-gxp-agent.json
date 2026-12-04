@@ -1,12 +1,12 @@
 {
   "id": "workbench-gxp-agent",
-  "version": "1.0.1",
-  "treeDigest": "9248611dd225bbb6d84d32829cea65563b32c8aed3b632e05dc11a7e74617065",
+  "version": "1.0.2",
+  "treeDigest": "85d41537b8ec661a9500aeddf8e52dc89eb520686765243348665e7925d05107",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 4851,
-      "sha256": "e203cd1d7ee0acb5fb96bdee061b3c379cde75f67735ae7e5898b3d71868c0d3"
+      "size": 6005,
+      "sha256": "9a62f235b25c5e02f10418e8f99519736290a29ea59d29641392b8baec98172a"
     },
     {
       "path": "README.md",
@@ -111,7 +111,7 @@
     {
       "path": "solution.json",
       "size": 3001,
-      "sha256": "5bb0035d21a0ef7e14cf06b5ea7f2ed69a7b46995c32e8b014d928c7b121cb65"
+      "sha256": "74baa7068902c9a84483246fcde06586a8359be60219fe2e1a70889003b7933b"
     },
     {
       "path": "src/host-modules.json",
@@ -125,8 +125,8 @@
     },
     {
       "path": "src/main/api-docs.cjs",
-      "size": 45691,
-      "sha256": "64b140dd2d4af190e84cad689d1e1d80acb49cf591deb1911cabbcd04f881ed4"
+      "size": 45782,
+      "sha256": "22a84b8885872ef820a149c01d35a047955c780b2dce0cef8155de4fc5afd65b"
     },
     {
       "path": "src/main/api-kb.cjs",
@@ -235,18 +235,18 @@
     },
     {
       "path": "src/renderer/index.mjs",
-      "size": 7969,
-      "sha256": "86e41acdbdbb0a4a51863da97071582632013776ca13ff92f1d01190462beb2e"
+      "size": 10753,
+      "sha256": "43aa4d007234d617ea0ca0707063cd2717899fb7f630c11d15f4fb7b5652b9bc"
     },
     {
       "path": "src/renderer/pages-a.mjs",
-      "size": 36043,
-      "sha256": "f5cbc6d349881f071f28f1f4880ff81272c054fc6e23aad742e699b8b8c03fc8"
+      "size": 36708,
+      "sha256": "6db57e79c092feca4d5a1e46f98e2828bc5266aee4ed045a7e16cd59371a5e32"
     },
     {
       "path": "src/renderer/pages-b.mjs",
-      "size": 51179,
-      "sha256": "062c7c12bebf59a746d002335f901880039a5c4a06ccc55542528b657aa9a0c0"
+      "size": 51463,
+      "sha256": "8f2fbffaa7fba1c9bd36e511d06fa8a0c03a576b536e36ea01804b9fb7a99504"
     },
     {
       "path": "src/renderer/pages-c.mjs",
@@ -260,8 +260,8 @@
     },
     {
       "path": "src/renderer/record.mjs",
-      "size": 43037,
-      "sha256": "6e0bacc66e5412dba2acb711f5ef30e9208d419d33809a5379fec19f0ab90025"
+      "size": 43346,
+      "sha256": "4c6e5acf5cf56d3e696f8f9ddf169f3ac6b2df1c6d9609a9a705b72f704aa008"
     },
     {
       "path": "src/renderer/search.mjs",
@@ -275,6 +275,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.0.2",
+      "ref": "workbench-gxp-agent@1.0.2",
+      "treeDigest": "85d41537b8ec661a9500aeddf8e52dc89eb520686765243348665e7925d05107",
+      "filesRef": "index/workbench-gxp-agent/1.0.2.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-04"
+    },
     {
       "version": "1.0.1",
       "ref": "workbench-gxp-agent@1.0.1",

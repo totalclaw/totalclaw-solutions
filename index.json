@@ -2264,7 +2264,7 @@
       "order": 280,
       "description": "面向制药企业文件与质量工作：按公司受控模板起草 SOP、质量标准、质量协议、年度回顾、自检、偏差、变更风险评估等文件；知识库溯源问答、法规差距分析与条款原文引用、包材校稿、关键参数联动校对、批记录异常审核、库房验证统计、双语翻译与专用英文库。AI 输出一律为草稿，人工审核批准后生效，全程审计追踪。",
       "descriptionEn": "AI workbench for pharmaceutical document and quality work: drafts SOPs, specifications, quality agreements, annual reviews, self-inspection, deviation and change risk assessments on controlled company templates; traceable knowledge-base Q&A, regulatory gap analysis with verbatim clause citations, packaging proofreading, cross-document parameter checks, batch-record anomaly review, warehouse mapping statistics and bilingual translation with a term base. AI output is always a draft until a person approves it; every step is in a hash-chained audit trail.",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2308,10 +2308,10 @@
       "capabilities": [],
       "path": "solutions/workbench-gxp-agent",
       "fileCount": 54,
-      "size": 955852,
-      "treeDigest": "9248611dd225bbb6d84d32829cea65563b32c8aed3b632e05dc11a7e74617065",
+      "size": 961139,
+      "treeDigest": "85d41537b8ec661a9500aeddf8e52dc89eb520686765243348665e7925d05107",
       "largeAssets": [],
-      "changelog": "- 新增：工作台顶部「搜索 / 说需求」框（⌘K / Ctrl+K）。可搜功能、受控记录、知识库文件、智能体，也可直接写需求（如「把说明书和印刷样稿对一下」「写一份验证方案」），回车直达对应页面与页签；都对不上时可一键带着问题去知识库溯源问答。纯本地匹配，不调模型。\n- 修复：双语 Word 内容不全。① Word 段内换行（软回车）的段落整段送去翻译，模型常只译第一行——现在段内换行拆成独立的行逐行翻译；② 一批 40 段、长段多时模型输出超长被截断，后面的段没有译文——改为按字数分批（≤ 1800 字 / ≤ 30 段），模型漏掉的段单独补译一次；③ 提示词要求逐条完整译出；译文明显短于原文的标「可能没译完整」，缺失的标「没有译文」；④ 导出时首段是长段落也不再当成标题塞进页眉（页眉被撑满、正文被挤走），标题改用文件名；没有译文的段也照常导出并标「译文缺失，待人工补充」。翻译记录页英文列加宽，不再被挤成两三个字母宽。旧的翻译记录请重新翻译一次。\n- 优化：弹窗遮罩改为半透明 + 虚化，弹窗浮在原页面上方，原页面隔着遮罩可见（之前用了宿主的不透明底色，整页被盖成一块深色）。\n- 修复：受控记录「签署批准」点「确认签署」没有反馈。签署被拒（姓名与当前操作人不一致、未设置操作人、口令不对、批准人不能与提交人相同等）时，失败原因只走宿主通知条，而通知条（z-index 49）被弹窗遮罩（60）挡住。现在弹窗开着时失败原因直接显示在弹窗里；退回 / 作废 / 升版 / 重写章节 / 会议确认与定稿等弹窗同样受益。",
+      "changelog": "- 新增：所有要选文件的功能都有「从知识库选择」按钮，点开是统一的知识库选文件弹窗（按名称 / 编号 / 类型筛选；单选或多选；知识库为空时可直接去上传），选中的文件以「知识库：文件名（编号）」标签显示，可单独移除：\n  - 文档智能体起草的资料型输入项（如「注册标准 → 质量标准与检验记录」的「注册标准（docx / pdf）」），多选，满足必填项，与下方「从知识库选参考文件」是同一份清单。之前只有一句「或在下方从知识库选择」，入口折叠在表单底部，找不到。\n  - 翻译 · 待翻译、译文核查 · 双语文件、包材校稿 · 批准稿 / 印刷样稿、异常审核 · 待审核文件、差距分析 · 待分析文件、一键审核 · 待审核文件：原来的「或从知识库选择」下拉框换成按钮 + 弹窗。\n  - 受控记录「以上一版为基线重新生成」：可从知识库补充本期资料（并入上一版已用的知识库资料）。\n  - 参数联动校对本来就是知识库文件勾选清单，不变。",
       "filesRef": "index/workbench-gxp-agent.json"
     },
     {

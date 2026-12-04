@@ -2,7 +2,7 @@
  * 页面：翻译与英文库 · 法规与标准 · 审核校对 · 数据分析 · 会议纪要 · 审计追踪 · 平台与设置
  */
 
-/** 文件或粘贴文字二选一的输入块 */
+/** 文件、知识库文件或粘贴文字三选一的输入块（o.app 给出时有「从知识库选择」按钮） */
 function sourceInput(ui, model, key, label, o = {}) {
   const { h, fileBtn, chips, btn, t } = ui;
   const v = model[key] || (model[key] = { file: null, text: '', docId: '' });
@@ -10,8 +10,9 @@ function sourceInput(ui, model, key, label, o = {}) {
     h('div', { class: 'gxp-row' }, [
       h('b', { style: 'font-size:13px' }, label),
       fileBtn(t('上传文件'), (fs) => { v.file = fs[0]; v.text = ''; v.docId = ''; }),
+      o.app ? btn(t('从知识库选择'), async () => { const ids = await o.app.pickKb({ title: t('从知识库选择：{p0}', { p0: label }), selected: v.docId ? [v.docId] : [] }); if (ids && ids[0]) { v.docId = ids[0]; v.file = null; v.text = ''; } }) : null,
       v.file ? chips([v.file], () => { v.file = null; }) : null,
-      o.kbDocs ? h('select', { class: 'gxp-in', style: 'max-width:300px', value: v.docId, onChange: (e) => { v.docId = e.target.value; if (e.target.value) v.file = null; } }, [h('option', { value: '' }, t('或从知识库选择')), ...o.kbDocs.map((d) => h('option', { value: d.id }, `${d.title} ${d.number}`))]) : null,
+      v.docId && o.app ? chips([{ name: o.app.kbLabel(v.docId) }], () => { v.docId = ''; }) : null,
       o.demo ? btn(t('用示例'), o.demo, { sm: true }) : null,
     ]),
     !v.file && !v.docId && o.paste !== false ? h('textarea', { class: 'gxp-in', rows: o.rows || 4, placeholder: t('或直接粘贴文字'), value: v.text, onInput: (e) => { v.text = e.target.value; } }) : null,
@@ -38,7 +39,7 @@ export function translatePage(app) {
       const translateTab = () => [
         card(t('翻译'), [
           h('p', { class: 'gxp-sub' }, t('与已完成的双语文件对照：翻译记忆完全匹配的句子直接复用；其余交模型，强制使用已批准术语，程序逐句核对术语是否按库翻译。译文作为草稿进入受控记录，可逐句修改后导出双语 Word（中文黑 / 英文蓝；标题英文接中文后；正文英文另起一行首行缩进 2 字符）。')),
-          sourceInput(ui, s, 'src', t('待翻译'), { kbDocs: store.kbDocs }),
+          sourceInput(ui, s, 'src', t('待翻译'), { app }),
           h('div', { class: 'gxp-row' }, [h('span', { class: 'gxp-note' }, t('或翻译已生成的文件：')), h('select', { class: 'gxp-in', style: 'max-width:360px', value: s.recId, onChange: (e) => { s.recId = e.target.value; } }, [h('option', { value: '' }, t('不选')), ...docs.value.map((r) => h('option', { value: r.id }, `${r.title} V${r.version}（${r.statusLabel}）`))])]),
           btn(t('开始翻译'), async () => { const r = await run('tr', 'translate.run', s.recId ? { recordId: s.recId } : srcPayload(s.src)); if (r) openRecord(r); }, { pri: true, busy: 'tr', disabled: !store.meta.hasModel }),
         ]),
@@ -46,7 +47,7 @@ export function translatePage(app) {
       const checkTab = () => [
         card(t('译文核查'), [
           h('p', { class: 'gxp-sub' }, t('上传已有的双语文件：程序检查术语是否按英文库、同一中文是否多种译法；模型复核不精准、不符合制药行业习惯的译文并给出建议。采纳建议时可一键固化进专用英文库。')),
-          sourceInput(ui, s, 'chk', t('双语文件'), { kbDocs: store.kbDocs, demo: async () => { s.chk.file = await call('demo.file', { name: '双语文件（示例）.txt' }); } }),
+          sourceInput(ui, s, 'chk', t('双语文件'), { app, demo: async () => { s.chk.file = await call('demo.file', { name: '双语文件（示例）.txt' }); } }),
           btn(t('开始核查'), async () => { const r = await run('tc', 'translate.check', srcPayload(s.chk)); if (r) openRecord(r); }, { pri: true, busy: 'tc' }),
         ]),
       ];
@@ -98,7 +99,7 @@ export function regsPage(app) {
       const gapTab = () => [
         card(t('差距分析'), [
           h('p', { class: 'gxp-sub' }, t('选择 SOP / 验证方案，与所选法规逐条对照：每个差距对应一条法规条款并摘抄原文（程序核对），注明文件现状位置，给出整改方案；差距逐条由人确认采纳。')),
-          h('div', { class: 'gxp-row' }, [h('b', { style: 'font-size:13px' }, t('待分析文件')), h('select', { class: 'gxp-in', style: 'max-width:360px', value: s.gap.docId, onChange: (e) => { s.gap.docId = e.target.value; s.gap.file = null; } }, [h('option', { value: '' }, t('从知识库选择')), ...store.kbDocs.filter((d) => d.status !== '废止').map((d) => h('option', { value: d.id }, `${d.title} ${d.number} V${d.version}`))]), fileBtn(t('或上传'), (fs) => { s.gap.file = fs[0]; s.gap.docId = ''; }), s.gap.file ? chips([s.gap.file], () => { s.gap.file = null; }) : null]),
+          h('div', { class: 'gxp-row' }, [h('b', { style: 'font-size:13px' }, t('待分析文件')), btn(t('从知识库选择'), async () => { const ids = await app.pickKb({ title: t('选择待分析文件'), selected: s.gap.docId ? [s.gap.docId] : [] }); if (ids && ids[0]) { s.gap.docId = ids[0]; s.gap.file = null; s.gap.stdDocIds = s.gap.stdDocIds.filter((x) => x !== ids[0]); } }), fileBtn(t('或上传'), (fs) => { s.gap.file = fs[0]; s.gap.docId = ''; }), s.gap.docId ? chips([{ name: app.kbLabel(s.gap.docId) }], () => { s.gap.docId = ''; }) : null, s.gap.file ? chips([s.gap.file], () => { s.gap.file = null; }) : null]),
           field(t('对照公司内部现行标准（知识库中的 SOP / SMP / 工艺规程等，按条拆分后逐条核对）'), multi(s.gap, 'stdDocIds', store.kbDocs.filter((d) => d.status === '生效' && d.id !== s.gap.docId).map((d) => ({ value: d.id, label: d.title, sub: `${d.number} V${d.version} · ${d.docType}` })), { maxH: 160 })),
           field(t('对照法规（可与内部标准同时选）'), multi(s.gap, 'regIds', store.regs.map((r) => ({ value: r.id, label: r.name, sub: `${r.authority} ${r.version}` })), { empty: t('法规库为空，请先导入'), maxH: 160 })),
           field(t('关注重点（可选）'), input(s.gap, 'focus', { ph: t('如：数据完整性、清洁消毒频次') })),
@@ -147,7 +148,7 @@ export function regsPage(app) {
 export function checkPage(app) {
   const { sdk, store, ui, t, run, call, openRecord } = app;
   const { defineComponent, h, reactive } = sdk.vue;
-  const { btn, card, field, input, check, multi, head, tabs } = ui;
+  const { btn, card, field, input, check, multi, head, tabs, chips } = ui;
   return defineComponent({
     setup() {
       const s = reactive({ tab: 'flow', a: null, b: null, ignorePunct: false, title: '', docIds: [], product: '', an: null, useAi: true, flow: { docId: '', stdDocIds: [], regIds: [], focus: '' }, flowRes: null });
@@ -159,7 +160,7 @@ export function checkPage(app) {
       const flowTab = () => [
         card(t('一键文件审核工作流'), [
           h('p', { class: 'gxp-sub' }, t('封装好的流程，按顺序执行：① 编号 / 版本 / 引用核对（程序）→ ② 按公司内部现行标准（及所选法规）逐条审核，条款原文程序核对 → ③ 异常审核（程序规则 + 模型）。每步各出一条受控记录，步骤写进审计；某步出错即中断转人工，已完成的步骤保留。')),
-          field(t('待审核文件'), h('select', { class: 'gxp-in', value: s.flow.docId, onChange: (e) => { s.flow.docId = e.target.value; } }, [h('option', { value: '' }, t('从知识库选择')), ...store.kbDocs.filter((d) => d.status !== '废止').map((d) => h('option', { value: d.id }, `${d.title} ${d.number} V${d.version}`))])),
+          field(t('待审核文件'), h('div', { class: 'gxp-row' }, [btn(t('从知识库选择'), async () => { const ids = await app.pickKb({ title: t('选择待审核文件'), selected: s.flow.docId ? [s.flow.docId] : [] }); if (ids && ids[0]) { s.flow.docId = ids[0]; s.flow.stdDocIds = s.flow.stdDocIds.filter((x) => x !== ids[0]); } }), s.flow.docId ? chips([{ name: app.kbLabel(s.flow.docId) }], () => { s.flow.docId = ''; }) : h('span', { class: 'gxp-note' }, t('待审核文件须先入知识库'))]), { req: true }),
           field(t('作为审核依据的内部现行标准'), multi(s.flow, 'stdDocIds', store.kbDocs.filter((d) => d.status === '生效' && d.id !== s.flow.docId).map((d) => ({ value: d.id, label: d.title, sub: `${d.number} · ${d.docType}` })), { maxH: 150 })),
           field(t('同时对照法规（可选）'), multi(s.flow, 'regIds', store.regs.map((r) => ({ value: r.id, label: r.name })), { maxH: 120, empty: t('法规库为空') })),
           btn(t('运行工作流'), async () => { s.flowRes = await run('flow', 'flow.reviewDoc', { ...s.flow, useAi: s.useAi }); }, { pri: true, busy: 'flow', disabled: !s.flow.docId }),
@@ -176,7 +177,7 @@ export function checkPage(app) {
         ]),
       ];
       function sourceInputLocal(key, label, demo) {
-        return sourceInput(ui, s, key, label, { kbDocs: store.kbDocs, demo: async () => { s[key].file = await call('demo.file', { name: demo }); } });
+        return sourceInput(ui, s, key, label, { app, demo: async () => { s[key].file = await call('demo.file', { name: demo }); } });
       }
       const paramTab = () => [
         card(t('同类产品关键参数联动校对'), [
@@ -189,7 +190,7 @@ export function checkPage(app) {
       const anomalyTab = () => [
         card(t('文件 / 批记录异常审核'), [
           h('p', { class: 'gxp-sub' }, t('程序规则先查：空项、签名缺失、无效或未来日期、结果超出标准范围；模型再查计算错误（物料平衡、收率）、前后矛盾、与工艺不符等，模型给的原文位置由程序核对。每条异常须审核人确认「属实 / 不属实」并写意见，全部确认后才能提交审核。')),
-          sourceInput(ui, s, 'an', t('待审核文件'), { kbDocs: store.kbDocs, demo: async () => { s.an.file = await call('demo.file', { name: 'BPR-2601 维生素C片批生产记录（示例，含异常）.txt' }); } }),
+          sourceInput(ui, s, 'an', t('待审核文件'), { app, demo: async () => { s.an.file = await call('demo.file', { name: 'BPR-2601 维生素C片批生产记录（示例，含异常）.txt' }); } }),
           check(s, 'useAi', t('同时用模型审查（只用程序规则可不勾）')),
           btn(t('开始审核'), async () => { const r = await run('an', 'anomaly.run', { ...srcPayload(s.an), useAi: s.useAi }); if (r) openRecord(r); }, { pri: true, busy: 'an' }),
         ]),

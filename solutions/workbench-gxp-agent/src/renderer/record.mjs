@@ -26,7 +26,7 @@ export function recordView(app) {
     setup() {
       const rec = ref(null);
       const hist = ref(null);
-      const dlg = reactive({ kind: null, name: '', pin: '', reason: '', meaning: '批准', instruction: '', keys: [], files: [], tables: [] });
+      const dlg = reactive({ kind: null, name: '', pin: '', reason: '', meaning: '批准', instruction: '', keys: [], files: [], tables: [], kbDocIds: [] });
       const edit = reactive({ key: null, index: -1, text: '', cells: [] });
       const dec = reactive({}); // 逐条确认的备注输入
       const extra = reactive({ acc: null, fmt: '', confirm: null });
@@ -117,9 +117,9 @@ export function recordView(app) {
         if (dlg.kind === 'rebase')
           return modal(t('以上一版为基线重新生成'), [
             h('p', { class: 'gxp-note' }, t('周期性回顾：保留上一版结构与仍有效的表述，只更新数据与变化部分，程序给出逐章节变更对照。可补充本期的新数据表与资料。')),
-            h('div', { class: 'gxp-row' }, [fileBtn(t('添加本期数据表'), (fs) => dlg.tables.push(...fs), { multiple: true, accept: '.xlsx,.csv' }), fileBtn(t('添加资料'), (fs) => dlg.files.push(...fs), { multiple: true })]),
-            chips([...dlg.tables, ...dlg.files]),
-          ], [btn(t('取消'), close), btn(t('重新生成'), async () => { if (await act('rebase', 'doc.generate', { intoId: rec.value.id, tables: dlg.tables, files: dlg.files }, { ok: t('已按上一版升版') })) { dlg.files = []; dlg.tables = []; close(); } }, { pri: true, busy: 'rebase' })], close);
+            h('div', { class: 'gxp-row' }, [fileBtn(t('添加本期数据表'), (fs) => dlg.tables.push(...fs), { multiple: true, accept: '.xlsx,.csv' }), fileBtn(t('添加资料'), (fs) => dlg.files.push(...fs), { multiple: true }), btn(t('从知识库选择'), async () => { const ids = await app.pickKb({ multiple: true, title: t('从知识库选择本期资料'), selected: dlg.kbDocIds }); if (ids) dlg.kbDocIds = ids; })]),
+            chips([...dlg.tables, ...dlg.files, ...dlg.kbDocIds.map((id) => ({ name: app.kbLabel(id) }))]),
+          ], [btn(t('取消'), close), btn(t('重新生成'), async () => { if (await act('rebase', 'doc.generate', { intoId: rec.value.id, tables: dlg.tables, files: dlg.files, kbDocIds: dlg.kbDocIds }, { ok: t('已按上一版升版') })) { dlg.files = []; dlg.tables = []; dlg.kbDocIds = []; close(); } }, { pri: true, busy: 'rebase' })], close);
         return null;
       }
 
