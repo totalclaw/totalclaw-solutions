@@ -26,7 +26,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../../../../../../../../../Users/mac02/Desktop/work/new-work/totalclaw-qiye-app/apps/desktop-shell/node_modules/.cache/solutions-build/rd-workflow/entry.main.ts
+// node_modules/.cache/solutions-build/rd-workflow/entry.main.ts
 var entry_main_exports = {};
 __export(entry_main_exports, {
   activate: () => activate,
@@ -36,7 +36,7 @@ __export(entry_main_exports, {
 });
 module.exports = __toCommonJS(entry_main_exports);
 
-// ../../../../../../../../../Users/mac02/Desktop/work/new-work/totalclaw-solutions/solutions/rd-workflow/src/main/ipc/rdWorkflow.ipc.ts
+// ../../../totalclaw-solutions-fix/solutions/rd-workflow/src/main/ipc/rdWorkflow.ipc.ts
 var import_electron = require("electron");
 var import_path = require("path");
 var import_fs = require("fs");
@@ -89,12 +89,12 @@ ${f.text}`).join("\n\n");
   });
 }
 
-// ../../../../../../../../../Users/mac02/Desktop/work/new-work/totalclaw-qiye-app/apps/desktop-shell/node_modules/.cache/solutions-build/rd-workflow/entry.main.ts
+// node_modules/.cache/solutions-build/rd-workflow/entry.main.ts
 var hostApi = 2;
 var registerFunction = "registerRdWorkflowHandlers";
 var cleanup;
 function activate(ctx) {
-  cleanup = registerRdWorkflowHandlers(ctx.host.deps);
+  cleanup = registerRdWorkflowHandlers(ctx.host.deps, ctx);
 }
 async function deactivate() {
   const c = cleanup;

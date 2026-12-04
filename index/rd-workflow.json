@@ -1,12 +1,12 @@
 {
   "id": "rd-workflow",
-  "version": "2.0.2",
-  "treeDigest": "556bc644c5c80505e15fafff296b30483e54141d881e71df4e9c8b3a4233d776",
+  "version": "2.0.3",
+  "treeDigest": "20e64c077acf119cacf0eba02911752e6e6c2134bdb5db6dce999f05c784576d",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 1399,
-      "sha256": "525ae702d582d4c5ba890bdec3060d35e6dc71b4e958b7fe71171688dd2f7d2f"
+      "size": 1986,
+      "sha256": "0317bd260f2735ac7585c4068d42294e3cfdccb24039e73d37f099c4470732d4"
     },
     {
       "path": "README.md",
@@ -15,23 +15,23 @@
     },
     {
       "path": "dist/host-modules.json",
-      "size": 553,
-      "sha256": "f3822cdfa54ab38b1bf8ffc0519b5b384997d9a4fbd04cfc9a63815d610ead92"
+      "size": 610,
+      "sha256": "9b0f960953dc984755b20a069a2bfd1be63fc48c068889949bf0ae620d803e7b"
     },
     {
       "path": "dist/main.cjs",
-      "size": 5257,
-      "sha256": "953eec451c6aaa8cd22215d1c4143ad80fdbc45bc2d5ad9984dc773f86fd9856"
+      "size": 5016,
+      "sha256": "0f3df357f26f8ecaa237f9b8d4dedc6bd87ce8f232ef31870823f1bd0f9f7623"
     },
     {
       "path": "dist/renderer.mjs",
-      "size": 60200,
-      "sha256": "d26035b35fb403c52a20c74abf8a3382ecc3643dbb0a36b500a9772eb0f66ba4"
+      "size": 61243,
+      "sha256": "d0c57935522bbff8bf4872252d5c8aa988bea55143f7d0cfa4ea3b2b59e6ca97"
     },
     {
       "path": "dist/style.css",
-      "size": 27353,
-      "sha256": "558922d926dcfec6cd44340f327da8afdb061eb2b4cbceaf3c48f46cce6d380e"
+      "size": 28062,
+      "sha256": "9e4503e964cbef809842442f3d91906348aca67477def20a37218ae346fc7806"
     },
     {
       "path": "migrations/README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2066,
-      "sha256": "005417071c2a1540770678a141cb6770dee16b1bc491b2094a51919781670bd9"
+      "sha256": "a32d11316a554e6dbbe01b4d97103e15e08f7de02b52c2e281eb0ed7c10d5f42"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.3",
+      "ref": "rd-workflow@2.0.3",
+      "treeDigest": "20e64c077acf119cacf0eba02911752e6e6c2134bdb5db6dce999f05c784576d",
+      "filesRef": "index/rd-workflow/2.0.3.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-04"
+    },
     {
       "version": "2.0.2",
       "ref": "rd-workflow@2.0.2",

@@ -119,8 +119,9 @@
             <span class="rdw-node-badge">{{ statusLabel(stateOf(n.id).status) }}</span>
             <span v-if="stateOf(n.id).status === 'running'" class="rdw-node-elapsed">⏱ {{ elapsedSec(n.id) }}s</span>
             <span class="rdw-node-metrics">
-              <template v-if="stateOf(n.id).output.length">{{ stateOf(n.id).output.length }} {{ $t('字') }}</template>
-              <template v-if="stateOf(n.id).files.length"> · <i class="ri-file-text-line" aria-hidden="true"></i> {{ stateOf(n.id).files.length }} · +{{ addedLines(n.id) }} {{ $t('行') }}</template>
+              <template v-if="stateOf(n.id).output.length">{{ $t('{n} 字', { n: stateOf(n.id).output.length }) }}</template>
+              <!-- 原来写成「📄 1 · +206 行」，中间的数字没说明是什么（B-082） -->
+              <template v-if="stateOf(n.id).files.length"> · <i class="ri-file-text-line" aria-hidden="true"></i> {{ $t('{n} 个文件', { n: stateOf(n.id).files.length }) }} · +{{ addedLines(n.id) }} {{ $t('行') }}</template>
             </span>
           </div>
           <div class="rdw-node-duty">{{ $t(n.duty) }}</div>
@@ -130,9 +131,11 @@
           </div>
 
           <!-- 人在环：该节点等待用户拍板/补料 -->
-          <div v-if="stateOf(n.id).status === 'paused' && confirm && confirm.nodeId === n.id" class="rdw-confirm" :data-human-confirm="`${runId}:${confirm.nodeId}`">
+          <!-- 「确认产品方向」是 PM 后面的人工节点，不在卡片列表里：原来条件只认 confirm.nodeId === n.id，
+               选项永远显示不出来，只能去宿主的「跨页面待处理」浮层里选，浮层还盖住方案正文（B-083）→ 挂到 PM 卡片下 -->
+          <div v-if="confirm && confirmHostId === n.id" class="rdw-confirm" :data-human-confirm="`${runId}:${confirm.nodeId}`">
             <div class="rdw-confirm-q">{{ confirm.question }}</div>
-            <div v-if="confirm.detail" class="rdw-confirm-detail">{{ confirm.detail }}</div>
+            <div v-if="confirm.detail" class="rdw-confirm-detail rdw-md" v-html="renderMarkdown(confirm.detail)"></div>
             <div v-if="confirm.options?.length" class="rdw-opts">
               <label v-for="(op, i) in confirm.options" :key="i" class="rdw-opt" :class="{ on: confirm.selected === op }">
                 <input type="radio" :value="op" v-model="confirm.selected" /> {{ op }}
@@ -146,7 +149,8 @@
           </div>
 
           <!-- 实时活动输出 -->
-          <div v-if="!collapsed.has(n.id) && stateOf(n.id).output" class="rdw-node-output">{{ stateOf(n.id).output }}</div>
+          <!-- 节点产出按 Markdown 渲染（B-082：原来直接显示 ** 【需要补充】 **、## 1. 结论 等原始符号） -->
+          <div v-if="!collapsed.has(n.id) && stateOf(n.id).output" class="rdw-node-output rdw-md" v-html="renderMarkdown(stateOf(n.id).output)"></div>
 
           <!-- 编辑了哪些文件（Codex 式 diff） -->
           <div v-if="!collapsed.has(n.id) && stateOf(n.id).files.length" class="rdw-node-changes">
@@ -167,6 +171,7 @@ import StepRunAlert from '../components/StepRunAlert.vue';
 import { useStepWatchdog } from '../composables/useStepWatchdog';
 import FileDiffViewer, { type RdFileChange } from '../components/rd/FileDiffViewer.vue';
 import { t as i18nT } from '../i18n';
+import { renderMarkdown } from '../utils/markdown';
 import { RD_DEV_TYPES, RD_NODE_METAS, FIXED_RD_WORKFLOW_ID, buildRdWorkflow } from '../composables/rdWorkflow';
 
 const api = () => (window as any).electronAPI;
@@ -297,8 +302,16 @@ let offSub: null | (() => void) = null;
 
 const techStackPlaceholder = computed(() => {
   const d = devTypes.find((x) => x.id === form.devType);
-  return d?.stackHint ? i18nT('留空则默认：') + d.stackHint : i18nT('如 React + TS / FastAPI …');
+  return d?.stackHint ? i18nT('留空则由 AI 按需求选择，常见如：') + d.stackHint : i18nT('如 React + TS / FastAPI …');
 });
+/** 没填技术栈就明说「没指定」，不把开发类型的常见栈当成用户偏好写进去：
+ *  原来留空会写入「Vue/React + 移动端适配」，和需求里「不依赖任何外部库」冲突，PM 还把它列成待确认问题（B-081） */
+function effectiveTechStack(): string {
+  return form.techStack.trim() || i18nT('未指定（按需求和开发类型选择；需求里写的限制优先，例如不用外部库就用原生实现）');
+}
+
+/** 确认卡挂在哪张节点卡片下：确认节点本身在列表里就挂它，否则（brainstorm）挂到 PM */
+const confirmHostId = computed(() => (!confirm.value ? '' : states[confirm.value.nodeId] ? confirm.value.nodeId : 'pm'));
 
 const runStatusLabel = computed(() => ({ running: i18nT('执行中'), paused: i18nT('等待补充'), done: i18nT('已完成'), failed: i18nT('失败'), cancelled: i18nT('已取消') }[runStatus.value]));
 function statusLabel(s: NodeStatus): string {
@@ -353,7 +366,7 @@ async function start() {
       requirement: form.requirement.trim(),
       projectName: projName,
       devType: i18nT(devTypeLabel),
-      techStack: form.techStack.trim() || (devTypes.find((d) => d.id === form.devType)?.stackHint || ''),
+      techStack: effectiveTechStack(),
       constraints: form.constraints.trim() || i18nT('（无特殊约束）'),
       outputDir: outDir,
     });
@@ -377,7 +390,7 @@ async function start() {
     currentNode = 'pm';
     const res = await api().runWorkflow({ workflowId: FIXED_RD_WORKFLOW_ID, input: {
       requirement: form.requirement.trim(), projectName: projName,
-      devType: i18nT(devTypeLabel), techStack: form.techStack.trim() || (devTypes.find((d) => d.id === form.devType)?.stackHint || ''),
+      devType: i18nT(devTypeLabel), techStack: effectiveTechStack(),
       constraints: form.constraints.trim() || i18nT('（无特殊约束）'),
       outputDir: outDir,
     } });
@@ -1082,6 +1095,14 @@ onBeforeUnmount(unsubscribe);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.rdw-node-output.rdw-md, .rdw-confirm-detail.rdw-md { white-space: normal; }
+.rdw-md :deep(p) { margin: 0 0 8px; }
+.rdw-md :deep(h1), .rdw-md :deep(h2), .rdw-md :deep(h3), .rdw-md :deep(h4) { margin: 10px 0 6px; font-size: 13.5px; line-height: 1.45; }
+.rdw-md :deep(ul), .rdw-md :deep(ol) { margin: 0 0 8px; padding-inline-start: 20px; }
+.rdw-md :deep(pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
+.rdw-md :deep(table) { border-collapse: collapse; margin: 6px 0; }
+.rdw-md :deep(th), .rdw-md :deep(td) { border: 1px solid var(--rdw-border); padding: 3px 6px; }
+.rdw-md > :deep(:last-child) { margin-bottom: 0; }
 .rdw-node-changes { margin: 14px 0 0; display: flex; flex-direction: column; gap: 9px; }
 
 /* 人在环确认 */
