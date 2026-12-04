@@ -23,26 +23,48 @@ const srcPayload = (v) => (v?.docId ? { docId: v.docId } : v?.file ? { file: v.f
 export function translatePage(app) {
   const { sdk, store, ui, t, run, call, openRecord } = app;
   const { defineComponent, h, reactive, ref, onMounted } = sdk.vue;
-  const { btn, card, table, badge, field, input, select, fileBtn, head, tabs, time } = ui;
+  const { btn, card, table, badge, field, input, select, fileBtn, head, tabs, time, check } = ui;
   return defineComponent({
     setup() {
-      const s = reactive({ tab: 'translate', src: null, recId: '', chk: null, q: '', status: '', term: { zh: '', en: '', cat: '' }, sel: [] });
+      const s = reactive({ autoExport: true, tab: 'translate', src: null, recId: '', chk: null, q: '', status: '', term: { zh: '', en: '', cat: '' }, sel: [] });
       const jv = app.initView('translate');
       if (jv?.tab) s.tab = jv.tab;
       const terms = ref([]);
       const docs = ref([]);
+      const trs = ref([]); // 最近的翻译记录
       const loadTerms = async () => { terms.value = await call('terms.list', { q: s.q, status: s.status }); };
+      const loadTrs = async () => { trs.value = ((await call('records.list', { kind: 'translate' }).catch(() => [])) || []).filter((r) => r.status !== 'void').slice(0, 20); };
       onMounted(async () => {
         await loadTerms();
         docs.value = await call('records.list', { kind: 'doc' });
+        await loadTrs();
       });
+      const exportBi = (id, key = `bi-${id}`) => run(key, 'record.export', { id, format: 'bilingual' }, { ok: (x) => (x && x.path ? t('双语 Word 已保存：{p0}', { p0: x.path }) : t('已取消导出')) });
       const translateTab = () => [
         card(t('翻译'), [
           h('p', { class: 'gxp-sub' }, t('与已完成的双语文件对照：翻译记忆完全匹配的句子直接复用；其余交模型，强制使用已批准术语，程序逐句核对术语是否按库翻译。译文作为草稿进入受控记录，可逐句修改后导出双语 Word（中文黑 / 英文蓝；标题英文接中文后；正文英文另起一行首行缩进 2 字符）。')),
           sourceInput(ui, s, 'src', t('待翻译'), { app }),
           h('div', { class: 'gxp-row' }, [h('span', { class: 'gxp-note' }, t('或翻译已生成的文件：')), h('select', { class: 'gxp-in', style: 'max-width:360px', value: s.recId, onChange: (e) => { s.recId = e.target.value; } }, [h('option', { value: '' }, t('不选')), ...docs.value.map((r) => h('option', { value: r.id }, `${r.title} V${r.version}（${r.statusLabel}）`))])]),
-          btn(t('开始翻译'), async () => { const r = await run('tr', 'translate.run', s.recId ? { recordId: s.recId } : srcPayload(s.src)); if (r) openRecord(r); }, { pri: true, busy: 'tr', disabled: !store.meta.hasModel }),
+          check(s, 'autoExport', t('翻译完成后直接导出双语 Word（之后仍可在记录里逐句修改并重新导出）')),
+          h('div', { class: 'gxp-row' }, [
+            btn(s.autoExport ? t('翻译并导出双语 Word') : t('开始翻译'), async () => {
+              const r = await run('tr', 'translate.run', s.recId ? { recordId: s.recId } : srcPayload(s.src));
+              if (!r) return;
+              if (s.autoExport) await exportBi(r.id, 'tr-ex');
+              openRecord(r);
+            }, { pri: true, busy: 'tr', disabled: !store.meta.hasModel || store.busy['tr-ex'] }),
+            store.busy.tr ? h('span', { class: 'gxp-note' }, t('正在逐句翻译，长文件可能需要一两分钟…')) : null,
+          ]),
         ]),
+        card(t('最近的翻译'), trs.value.length
+          ? table([t('译文'), t('版本'), t('状态'), t('时间'), ''], trs.value.map((r) => [
+              r.title,
+              `V${r.version}`,
+              ui.status(r),
+              time(r.updatedAt || r.createdAt),
+              h('div', { class: 'gxp-row', style: 'margin:0;flex-wrap:nowrap' }, [btn(t('导出双语 Word'), () => exportBi(r.id), { sm: true, pri: true, busy: `bi-${r.id}` }), btn(t('打开逐句修改'), () => openRecord(r), { sm: true })]),
+            ]))
+          : h('p', { class: 'gxp-note' }, t('还没有翻译记录。翻译完成后会出现在这里，可随时导出双语 Word。'))),
       ];
       const checkTab = () => [
         card(t('译文核查'), [

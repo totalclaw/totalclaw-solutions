@@ -2264,7 +2264,7 @@
       "order": 280,
       "description": "面向制药企业文件与质量工作：按公司受控模板起草 SOP、质量标准、质量协议、年度回顾、自检、偏差、变更风险评估等文件；知识库溯源问答、法规差距分析与条款原文引用、包材校稿、关键参数联动校对、批记录异常审核、库房验证统计、双语翻译与专用英文库。AI 输出一律为草稿，人工审核批准后生效，全程审计追踪。",
       "descriptionEn": "AI workbench for pharmaceutical document and quality work: drafts SOPs, specifications, quality agreements, annual reviews, self-inspection, deviation and change risk assessments on controlled company templates; traceable knowledge-base Q&A, regulatory gap analysis with verbatim clause citations, packaging proofreading, cross-document parameter checks, batch-record anomaly review, warehouse mapping statistics and bilingual translation with a term base. AI output is always a draft until a person approves it; every step is in a hash-chained audit trail.",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2308,10 +2308,10 @@
       "capabilities": [],
       "path": "solutions/workbench-gxp-agent",
       "fileCount": 58,
-      "size": 986769,
-      "treeDigest": "f8435d4f9251f8f9b2b7f5df39e11852536f95735a1528c63a0e753cd8377e7d",
+      "size": 989009,
+      "treeDigest": "8c16fb363eccda931067aa25e304ca3be0a9a8ecda19625aea5360cf6c828b12",
       "largeAssets": [],
-      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，项目工作台列表里本方案的名称、简介、分类与亮点不再显示中文：方案自带四种语言的词典（App 2.0.27 起生效，更早的 App 照常显示中文）。工作台内部界面暂仍为中文。",
+      "changelog": "- 新增：「翻译与英文库 › 翻译」页可直接导出双语 Word。原来页面上没有导出按钮，要翻译完进到受控记录里才找得到「导出双语 Word」。\n  - 勾选「翻译完成后直接导出双语 Word」（默认勾选），按钮变为「翻译并导出双语 Word」：翻译完先弹出保存，再打开记录供逐句修改（改完可重新导出）。\n  - 新增「最近的翻译」列表（不含已作废），每条可「导出双语 Word」或「打开逐句修改」。",
       "filesRef": "index/workbench-gxp-agent.json"
     },
     {
