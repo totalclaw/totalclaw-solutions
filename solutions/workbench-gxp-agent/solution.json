@@ -4,7 +4,7 @@
   "id": "workbench-gxp-agent",
   "name": "GxP AI 智能体平台",
   "aliases": ["GxP 智能体", "药企文件智能体", "GxP AI Agent Platform", "gxp-agent"],
-  "version": "1.0.4",
+  "version": "1.0.5",
   "kind": "workbench",
   "category": "医药合规",
   "icon": "icon-solutions",
@@ -32,6 +32,6 @@
   "distribution": {
     "channel": "stable",
     "path": "solutions/workbench-gxp-agent",
-    "files": ["solution.json", "README.md", "CHANGELOG.md", "docs/", "src/main/", "src/renderer/", "src/host-modules.json", "resources/"]
+    "files": ["solution.json", "README.md", "CHANGELOG.md", "docs/", "src/main/", "src/renderer/", "src/host-modules.json", "resources/", "i18n/"]
   }
 }
