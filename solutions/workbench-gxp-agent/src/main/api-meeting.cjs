@@ -73,10 +73,11 @@ ${m.agenda ? `议程：${m.agenda}\n` : ''}${m.linkedNo ? `关联：${m.linkedNo
 ${m.segments.map((s) => `${s.id}｜${s.speaker || '未知'}：${s.text}`).join('\n').slice(0, 40000)}
 
 要求：
-1. items：按议题整理，每个议题写讨论要点与结论；quote 从记录中逐字摘抄支持结论的原文（8–60 字）。
-2. actions：会上明确的行动项；owner 必须是参会人之一，没有明确负责人写空；due 只写记录里出现的期限（YYYY-MM-DD），没有写空；type 为「纠正措施 / 预防措施 / 跟进事项」；quote 为记录原文。
-3. risks：会上提出但未决的问题。
-只输出 JSON：{"summary": "会议概要", "items": [{"topic": "", "discussion": "", "conclusion": "", "quote": ""}], "actions": [{"task": "", "owner": "", "due": "", "type": "", "quote": ""}], "risks": [""]}`;
+1. speakers：逐人总结每位发言人在会上的发言要点（提出的事实与数据、判断、意见、承诺），每人 1–6 条，每条一句话，数字与日期照抄记录；没有发言的人不列。
+2. items：按议题整理，每个议题写讨论要点与结论；quote 从记录中逐字摘抄支持结论的原文（8–60 字）。
+3. actions：会上明确的行动项；owner 必须是参会人之一，没有明确负责人写空；due 只写记录里出现的期限（YYYY-MM-DD），没有写空；type 为「纠正措施 / 预防措施 / 跟进事项」；quote 为记录原文。
+4. risks：会上提出但未决的问题。
+只输出 JSON：{"summary": "会议概要", "speakers": [{"name": "发言人", "points": ["要点"]}], "items": [{"topic": "", "discussion": "", "conclusion": "", "quote": ""}], "actions": [{"task": "", "owner": "", "due": "", "type": "", "quote": ""}], "risks": [""]}`;
 }
 
 module.exports = function registerMeeting(env) {
@@ -194,10 +195,11 @@ module.exports = function registerMeeting(env) {
     return save(m, 'confirm', { detail: { speaker: sp, self, edits }, reason: p.note || null });
   });
 
-  /** AI 生成纪要草稿：结论 / 行动项的原文由程序核对；负责人只能是参会人 */
-  h('meeting.generate', async (p) => {
-    const m = get(p?.id);
-    mustStatus(m, ['pending_minutes', 'pending_review'], '生成纪要');
+  /**
+   * AI 整理纪要：概要、逐人发言要点、议题与结论、行动项、未决事项。
+   * 结论 / 行动项的原文由程序核对；负责人只能是参会人；发言要点只收真实发言人，附其发言段号。
+   */
+  async function buildMinutes(m) {
     const paras = m.segments.map((s, i) => ({ i, page: null, text: s.text, segId: s.id }));
     const r = await llmJson(minutesPrompt(m));
     const loc = (q) => {
@@ -210,9 +212,21 @@ module.exports = function registerMeeting(env) {
       const owner = names.has(String(x.owner || '').trim()) ? String(x.owner).trim() : '';
       return { id: `a${k + 1}`, task: String(x.task || '').slice(0, 300), owner, dept: m.attendees.find((a) => a.name === owner)?.dept || '', due: /^\d{4}-\d{2}-\d{2}$/.test(String(x.due || '')) ? x.due : '', type: TASK_TYPES.includes(x.type) ? x.type : '跟进事项', quote: String(x.quote || '').slice(0, 200), segId: loc(x.quote), ownerGuessed: !!x.owner && !owner };
     }).filter((a) => a.task);
-    m.minutes = { summary: String(r.data?.summary || '').slice(0, 2000), items, actions, risks: (Array.isArray(r.data?.risks) ? r.data.risks : []).map(String).filter(Boolean).slice(0, 20), model: r.model, masked: r.masked, promptSha256: r.promptSha256, at: Date.now(), unverified: items.filter((x) => !x.segId).length + actions.filter((x) => !x.segId).length };
+    const minutes = { summary: String(r.data?.summary || '').slice(0, 2000), items, actions, risks: (Array.isArray(r.data?.risks) ? r.data.risks : []).map(String).filter(Boolean).slice(0, 20), model: r.model, masked: r.masked, promptSha256: r.promptSha256, at: Date.now(), unverified: items.filter((x) => !x.segId).length + actions.filter((x) => !x.segId).length };
+    const segOf = new Map();
+    for (const sg of m.segments) if (sg.speaker) segOf.set(sg.speaker, [...(segOf.get(sg.speaker) || []), sg.id]);
+    const got = new Map((Array.isArray(r.data?.speakers) ? r.data.speakers : []).map((x) => [String(x?.name || '').trim(), (Array.isArray(x?.points) ? x.points : []).map((y) => String(y || '').trim()).filter(Boolean).slice(0, 8).map((y) => y.slice(0, 300))]));
+    // 每位发言人都列出（顺序按首次发言）；模型漏掉的人标出，交人工补
+    minutes.speakers = [...segOf.keys()].map((name) => ({ name, dept: m.attendees.find((a) => a.name === name)?.dept || '', points: got.get(name) || [], segIds: segOf.get(name), missing: !(got.get(name) || []).length }));
+    return minutes;
+  }
+
+  h('meeting.generate', async (p) => {
+    const m = get(p?.id);
+    mustStatus(m, ['pending_minutes', 'pending_review'], '生成纪要');
+    m.minutes = await buildMinutes(m);
     m.status = 'pending_review';
-    return save(m, 'generate', { detail: { items: items.length, actions: actions.length, unverified: m.minutes.unverified, model: r.model } });
+    return save(m, 'generate', { detail: { items: m.minutes.items.length, actions: m.minutes.actions.length, speakers: m.minutes.speakers.length, unverified: m.minutes.unverified, model: m.minutes.model } });
   });
 
   /** 主持人终审前修改纪要（议题 / 行动项） */
@@ -258,7 +272,7 @@ module.exports = function registerMeeting(env) {
     const rec = records.create({
       kind: 'minutes',
       title: `会议纪要：${m.title}`,
-      content: { meetingId: m.id, meetingTitle: m.title, attendees: m.attendees.map((a) => `${a.name}${a.dept ? `（${a.dept}）` : ''}`).join('、'), date: m.date, summary: mi.summary, items: mi.items.map((x) => ({ topic: x.topic, discussion: x.discussion, conclusion: x.conclusion, quote: x.quote, verified: !!x.segId })), actions: mi.actions.map((x) => ({ task: x.task, owner: x.owner, due: x.due, quote: x.quote, verified: !!x.segId })), transcript: m.segments.map((s) => `${s.speaker}：${s.text}`).join('\n'), engine: m.transcript?.engine || '文字稿', type: m.type, host: m.host, confirmations: m.confirmations },
+      content: { meetingId: m.id, meetingTitle: m.title, attendees: m.attendees.map((a) => `${a.name}${a.dept ? `（${a.dept}）` : ''}`).join('、'), date: m.date, summary: mi.summary, speakers: (mi.speakers || []).map((x) => ({ name: x.name, dept: x.dept, points: x.points, segIds: x.segIds })), items: mi.items.map((x) => ({ topic: x.topic, discussion: x.discussion, conclusion: x.conclusion, quote: x.quote, verified: !!x.segId })), actions: mi.actions.map((x) => ({ task: x.task, owner: x.owner, due: x.due, quote: x.quote, verified: !!x.segId })), transcript: m.segments.map((s) => `${s.speaker}：${s.text}`).join('\n'), engine: m.transcript?.engine || '文字稿', type: m.type, host: m.host, confirmations: m.confirmations },
       inputs: [{ name: m.transcript?.audioName || '会议记录', sha256: m.transcript?.sha256 || '' }],
       trace: { model: mi.model, promptSha256: mi.promptSha256, masked: mi.masked, meetingId: m.id },
     });
@@ -389,24 +403,63 @@ module.exports = function registerMeeting(env) {
     return save(m, 'archive', { detail: { tasks: m.tasks.length } });
   });
 
+  /**
+   * 导出会议纪要 / 闭环报告。还没有纪要时先由 AI 整理：
+   * - 待生成纪要：整理后保存（同点「生成纪要」，进入待主持人终审）；
+   * - 发言尚未全部确认：只用于本次导出，文件里注明「基于未确认记录的 AI 草稿」，不改会议状态。
+   */
   h('meeting.export', async (p) => {
     const m = get(p?.id);
     const st = settings();
+    if (!(m.segments || []).length) throw new Error('还没有会议记录，请先上传录音或粘贴文字稿');
+    let mi = m.minutes;
+    let note = '';
+    let generated = '';
+    if (!mi) {
+      mi = await buildMinutes(m);
+      if (m.status === 'pending_minutes') {
+        m.minutes = mi;
+        m.status = 'pending_review';
+        generated = 'saved';
+        save(m, 'generate', { detail: { items: mi.items.length, actions: mi.actions.length, speakers: mi.speakers.length, unverified: mi.unverified, model: mi.model, via: 'export' } });
+      } else {
+        generated = 'draft';
+        note = `注意：会议当前是「${STATUS[m.status]}」，发言尚未全部确认，以下纪要为基于未确认记录的 AI 草稿，以主持人终审定稿版本为准。`;
+      }
+    }
+    const speakers = mi.speakers || [];
+    const risks = mi.risks || [];
     const blocks = [
-      { text: `${m.title} · 会议闭环报告`, style: 'title' },
-      { table: [['会议类型', m.type], ['日期', m.date], ['主持人', m.host], ['参会人', m.attendees.map((a) => `${a.name}${a.dept ? `（${a.dept}）` : ''}`).join('、')], ['关联', m.linkedNo || '—'], ['状态', STATUS[m.status]]], headRow: false },
-      { text: '一、会议纪要', style: 'h1' },
-      { text: m.minutes?.summary || '—', style: 'p' },
-      { table: [['议题', '结论', '原文核对'], ...(m.minutes?.items || []).map((x) => [x.topic, x.conclusion, x.segId ? `已核对（${x.segId}）` : '未找到原文'])] },
-      { text: '二、发言确认', style: 'h1' },
-      { table: [['发言人', '确认人', '方式', '修改段数', '时间'], ...Object.entries(m.confirmations || {}).map(([sp, c]) => [sp, c.by, c.self ? '本人确认' : `代为确认：${c.note}`, String(c.edits || 0), new Date(c.at).toLocaleString('zh-CN')])] },
-      { text: '三、行动项与闭环', style: 'h1' },
-      { table: [['行动项', '类型', '负责人', '期限', '状态', '进度 / 完成情况', '异议与裁决', '有效性'], ...(m.tasks || []).map((t) => [t.task, t.type, t.owner, t.due, t.status, t.completion ? t.completion.note : t.progress.length ? `${t.progress[t.progress.length - 1].pct}% ${t.progress[t.progress.length - 1].note}` : '—', t.objection ? `${t.objection.reason}${t.objection.ruling ? ` → ${t.objection.ruling.decision}：${t.objection.ruling.note}` : ''}` : '—', t.effectiveness ? `${t.effectiveness.result}：${t.effectiveness.note}` : '—'])] },
-    ];
-    const out = buildControlledDocx({ header: { company: st.company || '', title: `${m.title} 会议闭环报告`, number: m.linkedNo || '', version: '01' }, draft: m.status !== 'closed', blocks, signatures: [{ role: '主持人', name: m.host, meaning: '终审定稿', date: m.finalizedAt ? new Date(m.finalizedAt).toISOString().slice(0, 10) : '' }], rules: st.bilingual });
-    const res = await env.saveFile(`${m.title}-会议闭环报告.docx`.replace(/[\\/:*?"<>|]/g, '_'), out);
-    if (!res.canceled) log('meeting.export', { type: 'meeting', id: m.id, title: m.title });
-    return res;
+      { text: `${m.title} · 会议纪要`, style: 'title' },
+      { table: [['会议类型', m.type], ['日期', m.date], ['主持人', m.host], ['参会人', m.attendees.map((a) => `${a.name}${a.dept ? `（${a.dept}）` : ''}`).join('、')], ['议程', m.agenda || '—'], ['关联', m.linkedNo || '—'], ['状态', STATUS[m.status]]], headRow: false },
+      note ? { text: note, style: 'warn' } : null,
+      { text: '一、会议概要', style: 'h1' },
+      { text: mi.summary || '—', style: 'p' },
+      { text: '二、各发言人发言要点', style: 'h1' },
+      speakers.length
+        ? { table: [['发言人', '发言要点', '依据（发言段）'], ...speakers.map((x) => [`${x.name}${x.dept ? `（${x.dept}）` : ''}`, x.points.length ? x.points.map((y, n) => `${n + 1}. ${y}`).join('\n') : '（模型未总结，请人工补充）', (x.segIds || []).join('、')])] }
+        : { text: '（这份纪要生成于旧版本，没有逐人要点；重新生成纪要即可补上）', style: 'note' },
+      { text: '三、议题、讨论与结论', style: 'h1' },
+      { table: [['议题', '讨论要点', '结论', '原文核对'], ...(mi.items || []).map((x) => [x.topic, x.discussion || '—', x.conclusion, x.segId ? `已核对（${x.segId}）` : '未找到原文'])] },
+      { text: '四、行动项', style: 'h1' },
+      (m.tasks || []).length
+        ? { table: [['行动项', '类型', '负责人', '期限', '状态', '进度 / 完成情况', '异议与裁决', '有效性'], ...(m.tasks || []).map((t) => [t.task, t.type, t.owner, t.due, t.status, t.completion ? t.completion.note : t.progress.length ? `${t.progress[t.progress.length - 1].pct}% ${t.progress[t.progress.length - 1].note}` : '—', t.objection ? `${t.objection.reason}${t.objection.ruling ? ` → ${t.objection.ruling.decision}：${t.objection.ruling.note}` : ''}` : '—', t.effectiveness ? `${t.effectiveness.result}：${t.effectiveness.note}` : '—'])] }
+        : { table: [['行动项', '类型', '负责人', '期限', '原文核对'], ...(mi.actions || []).map((x) => [x.task, x.type, x.owner || '待定', x.due || '待定', x.segId ? `已核对（${x.segId}）` : x.added ? '人工新增' : '未找到原文'])] },
+      risks.length ? { text: '五、未决事项', style: 'h1' } : null,
+      ...risks.map((x, n) => ({ text: `${n + 1}. ${x}`, style: 'p' })),
+      { text: `${risks.length ? '六' : '五'}、发言确认`, style: 'h1' },
+      Object.keys(m.confirmations || {}).length
+        ? { table: [['发言人', '确认人', '方式', '修改段数', '时间'], ...Object.entries(m.confirmations || {}).map(([sp, c]) => [sp, c.by, c.self ? '本人确认' : `代为确认：${c.note}`, String(c.edits || 0), new Date(c.at).toLocaleString('zh-CN')])] }
+        : { text: '尚无人确认发言。', style: 'note' },
+      { text: '附：会议记录', style: 'h1' },
+      { table: [['段', '发言人', '内容'], ...m.segments.map((x) => [x.id, x.speaker || x.label || '未指认', x.text])] },
+      { text: `纪要由 AI 依据会议记录整理（${mi.model || '模型'}），结论与行动项逐条核对记录原文；${['finalized', 'closed'].includes(m.status) ? '已经主持人终审定稿。' : '尚未经主持人终审定稿，不得作为正式纪要使用。'}`, style: 'note' },
+    ].filter(Boolean);
+    const name = (m.tasks || []).length ? '会议闭环报告' : '会议纪要';
+    const out = buildControlledDocx({ header: { company: st.company || '', title: `${m.title} ${name}`, number: m.linkedNo || '', version: '01' }, draft: !['finalized', 'closed'].includes(m.status), blocks, signatures: [{ role: '主持人', name: m.host, meaning: '终审定稿', date: m.finalizedAt ? new Date(m.finalizedAt).toISOString().slice(0, 10) : '' }], rules: st.bilingual });
+    const res = await env.saveFile(`${m.title}-${name}.docx`.replace(/[\\/:*?"<>|]/g, '_'), out);
+    if (!res.canceled) log('meeting.export', { type: 'meeting', id: m.id, title: m.title }, { detail: { generated: generated || null } });
+    return { ...res, generated, meeting: generated === 'saved' ? view(m) : null };
   });
 };
 

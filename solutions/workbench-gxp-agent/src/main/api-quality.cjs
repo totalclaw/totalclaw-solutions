@@ -617,10 +617,12 @@ ${paras.map((x) => x.text).join('\n').slice(0, 40000)}
       { table: [['会议主题', c.meetingTitle || '—'], ['日期', c.date || '—'], ['参会人', c.attendees || '—'], ['记录来源', c.engine]], headRow: false },
       { text: '一、会议概要', style: 'h1' },
       { text: c.summary || '—', style: 'p' },
-      { text: '二、议题与结论', style: 'h1' },
+      ...(c.speakers?.length ? [{ text: '二、各发言人发言要点', style: 'h1' }, { table: [['发言人', '发言要点', '依据（发言段）'], ...c.speakers.map((x) => [`${x.name}${x.dept ? `（${x.dept}）` : ''}`, x.points.length ? x.points.map((y, n) => `${n + 1}. ${y}`).join('\n') : '—', (x.segIds || []).join('、')])] }] : []),
+      { text: `${c.speakers?.length ? '三' : '二'}、议题与结论`, style: 'h1' },
       { table: [['议题', '讨论要点', '结论', '原文核对'], ...c.items.map((x) => [x.topic, x.discussion, x.conclusion, x.verified ? '已核对' : '未找到原文'])] },
-      { text: '三、行动项', style: 'h1' },
+      { text: `${c.speakers?.length ? '四' : '三'}、行动项`, style: 'h1' },
       { table: [['行动项', '负责人', '期限'], ...c.actions.map((x) => [x.task, x.owner, x.due])] },
+      ...(c.transcript ? [{ text: '附：会议记录', style: 'h1' }, { text: c.transcript.slice(0, 100000), style: 'p' }] : []),
     ];
     return { name: fileName(r), buffer: controlled(r, blocks) };
   };

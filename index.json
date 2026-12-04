@@ -2264,7 +2264,7 @@
       "order": 280,
       "description": "面向制药企业文件与质量工作：按公司受控模板起草 SOP、质量标准、质量协议、年度回顾、自检、偏差、变更风险评估等文件；知识库溯源问答、法规差距分析与条款原文引用、包材校稿、关键参数联动校对、批记录异常审核、库房验证统计、双语翻译与专用英文库。AI 输出一律为草稿，人工审核批准后生效，全程审计追踪。",
       "descriptionEn": "AI workbench for pharmaceutical document and quality work: drafts SOPs, specifications, quality agreements, annual reviews, self-inspection, deviation and change risk assessments on controlled company templates; traceable knowledge-base Q&A, regulatory gap analysis with verbatim clause citations, packaging proofreading, cross-document parameter checks, batch-record anomaly review, warehouse mapping statistics and bilingual translation with a term base. AI output is always a draft until a person approves it; every step is in a hash-chained audit trail.",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2308,10 +2308,10 @@
       "capabilities": [],
       "path": "solutions/workbench-gxp-agent",
       "fileCount": 54,
-      "size": 961139,
-      "treeDigest": "85d41537b8ec661a9500aeddf8e52dc89eb520686765243348665e7925d05107",
+      "size": 968469,
+      "treeDigest": "fa896efdd1580881e9a249414f9a7bd5dc346aa6e9bd462a415548314ea5d2d8",
       "largeAssets": [],
-      "changelog": "- 新增：所有要选文件的功能都有「从知识库选择」按钮，点开是统一的知识库选文件弹窗（按名称 / 编号 / 类型筛选；单选或多选；知识库为空时可直接去上传），选中的文件以「知识库：文件名（编号）」标签显示，可单独移除：\n  - 文档智能体起草的资料型输入项（如「注册标准 → 质量标准与检验记录」的「注册标准（docx / pdf）」），多选，满足必填项，与下方「从知识库选参考文件」是同一份清单。之前只有一句「或在下方从知识库选择」，入口折叠在表单底部，找不到。\n  - 翻译 · 待翻译、译文核查 · 双语文件、包材校稿 · 批准稿 / 印刷样稿、异常审核 · 待审核文件、差距分析 · 待分析文件、一键审核 · 待审核文件：原来的「或从知识库选择」下拉框换成按钮 + 弹窗。\n  - 受控记录「以上一版为基线重新生成」：可从知识库补充本期资料（并入上一版已用的知识库资料）。\n  - 参数联动校对本来就是知识库文件勾选清单，不变。",
+      "changelog": "- 修复：质量会议导出的纪要是空白模板。原来「导出」只把已有的纪要填进去，还没点「生成纪要」时概要、议题、行动项全是「—」/ 空表。现在导出时没有纪要就先由 AI 按会议记录整理：会议在「待生成纪要」时整理后保存（同点「生成纪要」，进入主持人终审）；发言还没全部确认时只用于本次导出，文件里注明「基于未确认记录的 AI 草稿」，不改会议状态。没有会议记录时提示先上传。\n- 新增：纪要逐人总结每位发言人的发言要点（事实与数据、判断、意见、承诺），附依据的发言段号；只收真实发言人，模型漏掉的人标「请重新生成」。会议页纪要卡片、导出文件、定稿生成的「会议纪要」受控记录及其导出都有这一节。\n- 导出内容补全：会议信息（含议程）、会议概要、各发言人发言要点、议题 / 讨论要点 / 结论（原文核对）、行动项（定稿前取纪要里的行动项，定稿后为闭环跟进表）、未决事项、发言确认、附会议记录全文。按钮在有行动项前叫「导出会议纪要」，之后叫「导出闭环报告」；整理中显示「正在整理纪要…」。",
       "filesRef": "index/workbench-gxp-agent.json"
     },
     {

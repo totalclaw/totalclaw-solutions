@@ -1,12 +1,12 @@
 {
   "id": "workbench-gxp-agent",
-  "version": "1.0.2",
-  "treeDigest": "85d41537b8ec661a9500aeddf8e52dc89eb520686765243348665e7925d05107",
+  "version": "1.0.3",
+  "treeDigest": "fa896efdd1580881e9a249414f9a7bd5dc346aa6e9bd462a415548314ea5d2d8",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 6005,
-      "sha256": "9a62f235b25c5e02f10418e8f99519736290a29ea59d29641392b8baec98172a"
+      "size": 7296,
+      "sha256": "0e73506945effcfd3a9325f48d66cc61ca975dbf7182f7236cc729f8b433f479"
     },
     {
       "path": "README.md",
@@ -111,7 +111,7 @@
     {
       "path": "solution.json",
       "size": 3001,
-      "sha256": "74baa7068902c9a84483246fcde06586a8359be60219fe2e1a70889003b7933b"
+      "sha256": "9f75c57bf52ab9a357e516c936c2886513a753b304de59f48f52023aacb66320"
     },
     {
       "path": "src/host-modules.json",
@@ -135,13 +135,13 @@
     },
     {
       "path": "src/main/api-meeting.cjs",
-      "size": 27441,
-      "sha256": "2aed31e18a1349b9e590883ca21e82614c28cee755884c5fb33847aa84182057"
+      "size": 32013,
+      "sha256": "f45b758706e01af38cb811c92fadb9f6f07cddaee5fed943cde40ade33fefdd9"
     },
     {
       "path": "src/main/api-quality.cjs",
-      "size": 44641,
-      "sha256": "f169b653fbe1e1d5c1123ff9a9eec01c9cde055a0f6f16c9115441eb6714b7a4"
+      "size": 45189,
+      "sha256": "1f30b99bab225497dd476ae03592012eddd67d775be0584564839a22d600505d"
     },
     {
       "path": "src/main/api-trial.cjs",
@@ -255,8 +255,8 @@
     },
     {
       "path": "src/renderer/pages-meeting.mjs",
-      "size": 24502,
-      "sha256": "191f03df08dc7b9c72290f7982427c822189479187c171b31fcc911a9ceaa2a5"
+      "size": 25421,
+      "sha256": "39893b50f1d69d11c945883159c70999abf0056d16ea4e0f4abb39ec394354d0"
     },
     {
       "path": "src/renderer/record.mjs",
@@ -275,6 +275,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.0.3",
+      "ref": "workbench-gxp-agent@1.0.3",
+      "treeDigest": "fa896efdd1580881e9a249414f9a7bd5dc346aa6e9bd462a415548314ea5d2d8",
+      "filesRef": "index/workbench-gxp-agent/1.0.3.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-04"
+    },
     {
       "version": "1.0.2",
       "ref": "workbench-gxp-agent@1.0.2",

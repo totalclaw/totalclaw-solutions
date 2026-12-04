@@ -304,7 +304,7 @@ function fakeLlm(prompt) {
     const conflicts = other ? [{ topic: '电导率要求', sides: [{ c: blocks[0][1], quote: blocks[0][3].slice(0, 10), claim: 'A' }, { c: other[1], quote: other[3].slice(0, 10), claim: 'B' }] }] : [];
     return JSON.stringify({ found: true, answer: [{ text: '答案', cites: [{ c: 'C1', quote: t.slice(0, 15) }] }], conflicts });
   }
-  if (prompt.includes('质量会议的记录员')) return JSON.stringify({ summary: '偏差调查', items: [{ topic: '水分超标', discussion: 'd', conclusion: '返工重新干燥', quote: '本批颗粒返工重新干燥' }, { topic: '编的', conclusion: 'x', quote: '会上没说过的话' }], actions: [{ task: '修订工艺规程', owner: '李工', due: '2026-12-15', type: '纠正措施', quote: '李工负责在 2026-12-15 前修订工艺规程' }, { task: '复测水分', owner: '赵质检', due: '2026-12-10', type: '跟进事项', quote: '完成返工后颗粒水分复测' }, { task: '无主任务', owner: '路人甲', due: '', type: '预防措施', quote: '' }], risks: ['物料平衡'] });
+  if (prompt.includes('质量会议的记录员')) return JSON.stringify({ summary: '偏差调查', speakers: [{ name: '王主任', points: ['颗粒水分 4.1% 超标，结论返工重新干燥'] }, { name: '李工', points: ['干燥温度 63℃ 在批记录范围内，工艺规程写的是 60～70℃', '负责修订工艺规程'] }, { name: '路人甲', points: ['不是发言人'] }], items: [{ topic: '水分超标', discussion: 'd', conclusion: '返工重新干燥', quote: '本批颗粒返工重新干燥' }, { topic: '编的', conclusion: 'x', quote: '会上没说过的话' }], actions: [{ task: '修订工艺规程', owner: '李工', due: '2026-12-15', type: '纠正措施', quote: '李工负责在 2026-12-15 前修订工艺规程' }, { task: '复测水分', owner: '赵质检', due: '2026-12-10', type: '跟进事项', quote: '完成返工后颗粒水分复测' }, { task: '无主任务', owner: '路人甲', due: '', type: '预防措施', quote: '' }], risks: ['物料平衡'] });
   if (prompt.includes('格式调整要求')) return JSON.stringify({ bodySize: 12, lineSpacing: 1.5, firstLineIndentChars: 9, evil: 1 });
   if (prompt.includes('GMP 文件起草助手')) {
     const keys = [...prompt.matchAll(/^- ([\w-]+)「[^」]+」：(表格|正文)/gm)].map((m) => [m[1], m[2]]);
@@ -820,4 +820,57 @@ test('翻译：段内换行逐行译、漏译补译、不完整标出；双语 W
   assert.equal(blocks[0].text, '某文件');
   assert.equal(blocks[1].bi.en, '【译文缺失，待人工补充】');
   assert.equal(blocks.length, 3);
+});
+
+test('质量会议：还没生成纪要就导出 → 先按每个人的发言整理纪要，文件有逐人要点、议题结论、行动项与会议记录', async () => {
+  const mod = req('./index.cjs');
+  const saved = [];
+  mod.__setLlmForTests(async (p) => fakeLlm(p));
+  mod.__setSaveForTests((name, buf) => (saved.push({ name, buf }), { path: `/tmp/${name}` }));
+  mod.__setHostApiForTests({ mask: async () => null, restore: async (s, t) => t, mirrorAudit: () => {}, reviewSubmit: async () => null, reviewDecide: async () => null, info: () => ({}) });
+  const { call, ctx } = fakeCtx();
+  mod.activate(ctx);
+  await call('settings.save', { operator: { name: '王主任', dept: 'QA', role: 'user' } });
+  const m0 = await call('meeting.create', { title: '偏差调查会', type: '偏差调查会', attendees: '李工/生产部\n赵质检/QC' });
+  await assert.rejects(call('meeting.export', { id: m0.id }), /还没有会议记录/);
+  const text = readFileSync(demo('偏差调查会-会议记录（示例）.txt'), 'utf8');
+  let m = await call('meeting.setTranscript', { id: m0.id, text });
+  assert.equal(m.status, 'pending_confirm');
+
+  // 发言未全部确认：导出 AI 草稿，不改会议状态、不保存纪要
+  let x = await call('meeting.export', { id: m.id });
+  assert.equal(x.generated, 'draft');
+  let doc = docxParagraphs(saved.pop().buf).join('\n');
+  assert.match(doc, /发言尚未全部确认/);
+  assert.match(doc, /各发言人发言要点/);
+  m = await call('meeting.get', { id: m.id });
+  assert.equal(m.minutes, null);
+  assert.equal(m.status, 'pending_confirm');
+
+  for (const sp of m.speakers) await call('meeting.confirm', { id: m.id, speaker: sp, ...(sp === '王主任' ? {} : { note: '本人已口头确认' }) });
+  m = await call('meeting.get', { id: m.id });
+  assert.equal(m.status, 'pending_minutes');
+
+  // 待生成纪要：导出时整理并保存（同「生成纪要」）
+  x = await call('meeting.export', { id: m.id });
+  assert.equal(x.generated, 'saved');
+  assert.equal(x.meeting.status, 'pending_review');
+  const out = saved.pop();
+  assert.match(out.name, /会议纪要\.docx$/);
+  doc = docxParagraphs(out.buf).join('\n');
+  for (const s of ['一、会议概要', '偏差调查', '二、各发言人发言要点', '干燥温度 63℃ 在批记录范围内', '负责修订工艺规程', '三、议题、讨论与结论', '返工重新干燥', '四、行动项', '修订工艺规程', '附：会议记录']) assert.ok(doc.includes(s), `导出缺：${s}`);
+  assert.doesNotMatch(doc, /不是发言人/, '非发言人的要点不收');
+  m = await call('meeting.get', { id: m.id });
+  const sp = Object.fromEntries(m.minutes.speakers.map((y) => [y.name, y]));
+  assert.equal(sp['李工'].points.length, 2);
+  assert.ok(sp['李工'].segIds.length > 0);
+  assert.equal(sp['赵质检'].missing, true, '模型漏掉的发言人标出');
+
+  // 已有纪要再导出：不再调模型
+  const before = (await call('audit.list', { action: 'meeting.generate' })).length;
+  await call('meeting.export', { id: m.id });
+  assert.equal((await call('audit.list', { action: 'meeting.generate' })).length, before);
+  mod.__setLlmForTests(null);
+  mod.__setSaveForTests(null);
+  mod.__setHostApiForTests(null);
 });

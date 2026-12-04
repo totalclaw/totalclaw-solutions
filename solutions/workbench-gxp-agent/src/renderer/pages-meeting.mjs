@@ -84,7 +84,7 @@ export function meetingPage(app) {
         const v = m.value;
         const host = v.host === me() || store.meta.settings.operator.role === 'admin';
         return [
-          h('div', { class: 'gxp-head' }, [btn(`← ${t('会议列表')}`, () => { s.open = null; m.value = null; }, { sm: true }), h('h2', null, v.title), badge(v.statusLabel, ST_TONE[v.status]), badge(v.type, 'gray'), v.linkedNo ? badge(v.linkedNo, 'blue') : null, h('span', { class: 'gxp-grow', style: 'flex:1' }), btn(t('导出闭环报告'), () => run('mex', 'meeting.export', { id: v.id }, { ok: (x) => (x?.path ? t('已保存：{p0}', { p0: x.path }) : t('已取消')) }), { sm: true, busy: 'mex' })]),
+          h('div', { class: 'gxp-head' }, [btn(`← ${t('会议列表')}`, () => { s.open = null; m.value = null; }, { sm: true }), h('h2', null, v.title), badge(v.statusLabel, ST_TONE[v.status]), badge(v.type, 'gray'), v.linkedNo ? badge(v.linkedNo, 'blue') : null, h('span', { class: 'gxp-grow', style: 'flex:1' }), btn(store.busy.mex ? t('正在整理纪要…') : (v.tasks || []).length ? t('导出闭环报告') : t('导出会议纪要'), async () => { const x = await run('mex', 'meeting.export', { id: v.id }, { ok: (y) => (y?.path ? (y.generated === 'draft' ? t('已保存（发言未全部确认，纪要为 AI 草稿）：{p0}', { p0: y.path }) : t('已保存：{p0}', { p0: y.path })) : t('已取消')) }); if (x?.meeting) m.value = x.meeting; }, { sm: true, busy: 'mex', disabled: !(v.segments || []).length, title: (v.segments || []).length ? (v.minutes ? '' : t('还没有纪要：导出时先由 AI 按每个人的发言整理纪要')) : t('先上传会议记录') })]),
           h('p', { class: 'gxp-lead' }, t('{p0} · 主持 {p1} · 参会 {p2}', { p0: v.date, p1: v.host, p2: v.attendees.map((a) => `${a.name}${a.dept ? `（${a.dept}）` : ''}`).join('、') })),
           stepsBar(v),
           v.status === 'pending_upload' || v.status === 'pending_assign' || v.status === 'pending_confirm' ? uploadCard(v) : null,
@@ -133,6 +133,8 @@ export function meetingPage(app) {
         return card(t('会议纪要'), [
           h('div', { class: 'gxp-row' }, [mi.unverified ? badge(t('{p0} 条未找到记录原文', { p0: mi.unverified }), 'red') : badge(t('结论与行动项均已核对记录原文'), 'green'), mi.masked ? badge(t('经 App 脱敏'), 'blue') : null, v.minutesRecordId ? btn(t('打开受控纪要记录'), () => openRecord({ id: v.minutesRecordId }), { sm: true }) : null]),
           review ? h('textarea', { class: 'gxp-in', rows: 3, value: mi.summary, onChange: (e) => act('me', 'meeting.editMinutes', { summary: e.target.value }) }) : h('p', null, mi.summary),
+          mi.speakers?.length ? h('h4', null, t('各发言人发言要点')) : null,
+          mi.speakers?.length ? table([t('发言人'), t('发言要点'), t('依据')], mi.speakers.map((x) => [x.name, x.points.length ? h('ol', { style: 'margin:0;padding-left:18px' }, x.points.map((y) => h('li', null, y))) : badge(t('模型未总结，请重新生成'), 'amber'), h('span', { class: 'gxp-note' }, (x.segIds || []).join('、'))])) : null,
           h('h4', null, t('议题与结论')),
           table([t('议题'), t('讨论要点'), t('结论'), t('记录原文')], mi.items.map((x) => [x.topic, x.discussion, review ? h('textarea', { class: 'gxp-in', rows: 2, value: x.conclusion, onChange: (e) => act('me', 'meeting.editMinutes', { item: { id: x.id, conclusion: e.target.value } }) }) : x.conclusion, x.segId ? h('span', { class: 'gxp-cite', title: x.quote }, x.segId) : badge(t('未找到原文'), 'red')])),
           h('h4', null, t('行动项')),
