@@ -768,3 +768,56 @@ test('系统对接：网页系统（密码加密、只在本域名自动登录�
   mod.__setBrowserForTests(null, null);
   mod.__setHostApiForTests(null);
 });
+
+test('翻译：段内换行逐行译、漏译补译、不完整标出；双语 Word 每段都在，页眉标题不用长段落', async () => {
+  const mod = req('./index.cjs');
+  const saved = [];
+  const prompts = [];
+  // 假模型：只认「#编号｜」开头的行（真模型对段内换行后的内容常常漏译）；多段一批时故意漏掉第 2 条
+  mod.__setLlmForTests(async (p) => {
+    prompts.push(p);
+    if (!p.includes('专业译员')) return '{}';
+    const items = [...p.matchAll(/^#(\d+)｜(.+)$/gm)].map((m) => ({ i: Number(m[1]), en: `EN${m[1]} ${'w'.repeat([...m[2]].length * 2)}` }));
+    return JSON.stringify({ items: items.length > 1 ? items.filter((_, k) => k !== 1) : items });
+  });
+  mod.__setSaveForTests((name, buf) => (saved.push({ name, buf }), { path: `/tmp/${name}` }));
+  mod.__setHostApiForTests({ info: () => ({}), mirrorAudit: () => {}, ocrPdf: async () => [] });
+  const { call, ctx } = fakeCtx();
+  mod.activate(ctx);
+  await call('settings.save', { operator: { name: '质量员甲', dept: 'QA' } });
+
+  const long = '1.在AI办公上，这个当下没有技术壁垒\n专业回答：我们理解这个看法。市面上很多产品功能看着相似，但产品能力落地能力不同。\n简易回答：单点技术没有壁垒，落地和持续稳定的工程能力，才是壁垒。';
+  const src = buildControlledDocx({ draft: false, blocks: [{ text: long }, { text: '别人可以抄功能，但抄不走我们在行业里沉淀的场景经验和踩坑积累。' }, { text: '能快速做出Demo不难\n难的是长期稳定、低成本、规模化交付' }] });
+  const tr = await call('translate.run', { file: { name: '销售问题知识库.docx', base64: src.toString('base64') } });
+  const zhs = tr.content.pairs.map((x) => x.zh);
+  assert.ok(zhs.includes('专业回答：我们理解这个看法。市面上很多产品功能看着相似，但产品能力落地能力不同。'), '段内换行拆成独立的行');
+  assert.ok(zhs.every((z) => !z.includes('\n')));
+  assert.ok(tr.content.pairs.every((x) => x.en && x.from === 'model'), `每行都有译文（漏译的单独补译）：${JSON.stringify(tr.content.pairs.map((x) => x.from))}`);
+  assert.match(prompts.find((p) => p.includes('专业译员')), /完整译出全部内容/);
+
+  // 不完整的译文被标出
+  assert.equal(req('./terms.cjs').completenessIssues('市面上很多产品功能看着相似，但产品能力落地能力不同。', 'Many products.')[0].type, 'incomplete');
+  assert.equal(req('./terms.cjs').translateBatches(Array.from({ length: 10 }, () => ({ zh: '字'.repeat(500) }))).length, 4, '按字数分批');
+
+  // 双语 Word：每一行中英都在；页眉标题 = 文件名，不是第一段长文
+  await call('record.export', { id: tr.id, format: 'bilingual' });
+  const out = saved.pop();
+  const xml = readZip(out.buf).get('word/document.xml').toString();
+  const hdr = readZip(out.buf).get('word/header1.xml').toString();
+  const plain = docxParagraphs(out.buf).join('\n');
+  for (const p of tr.content.pairs) {
+    assert.ok(plain.includes(p.zh), `导出缺中文：${p.zh}`);
+    assert.ok(plain.includes(p.en.slice(0, 20)), `导出缺英文：${p.i}`);
+  }
+  assert.match(hdr, /销售问题知识库/);
+  assert.doesNotMatch(hdr, /技术壁垒/);
+  assert.match(xml, /0070C0/);
+
+  // 没有译文的段也导出（标「译文缺失」），不会从文件里消失
+  const T = req('./terms.cjs');
+  const blocks = T.bilingualBlocks([{ zh: '很长的第一段'.repeat(10), en: '' }, { zh: '第二段', en: 'Para 2' }], '某文件');
+  assert.equal(blocks[0].style, 'title');
+  assert.equal(blocks[0].text, '某文件');
+  assert.equal(blocks[1].bi.en, '【译文缺失，待人工补充】');
+  assert.equal(blocks.length, 3);
+});

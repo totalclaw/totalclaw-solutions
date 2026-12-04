@@ -29,6 +29,8 @@ export function connectPage(app) {
   return defineComponent({
     setup() {
       const s = reactive({ tab: 'conn', item: null, sysUp: 'LIMS' });
+      const jv = app.initView('connect');
+      if (jv?.tab) s.tab = jv.tab;
       const list = ref({ systems: [], items: [] });
       const ds = ref([]);
       const load = async () => {
@@ -161,6 +163,8 @@ export function trialPage(app) {
   return defineComponent({
     setup() {
       const s = reactive({ tab: 'plan', plan: { name: '', start: '', end: '', depts: '', goals: '', criteria: [] }, fb: null, filter: '' });
+      const jv = app.initView('trial');
+      if (jv?.tab) s.tab = jv.tab;
       const data = ref(null);
       const load = async () => {
         data.value = await call('trial.get');

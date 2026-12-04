@@ -80,9 +80,12 @@ export function kbPage(app) {
       const qa = ref(null);
       const history = ref([]);
       const sync = ref(null);
-      if (store.demoView?.nav === 'kb') {
-        s.tab = store.demoView.tab || s.tab;
-        if (store.demoView.payload) qa.value = store.demoView.payload;
+      const jv = app.initView('kb');
+      if (jv) {
+        s.tab = jv.tab || s.tab;
+        if (jv.payload) qa.value = jv.payload;
+        if (jv.ask) s.ask = jv.ask;
+        if (jv.q) s.q = jv.q;
       }
       onMounted(async () => {
         await app.refreshKb();
@@ -214,6 +217,9 @@ export function agentsPage(app) {
   return defineComponent({
     setup() {
       const s = reactive({ tab: 'draft', id: 'sop', form: {}, files: [], tables: [], kbDocIds: [], regIds: [], useExemplars: true, header: { title: '', number: '', effectiveDate: '' }, tpl: null, tplNote: '', custom: null, skills: null, skillText: '' });
+      const jv = app.initView('agents');
+      if (jv?.tab) s.tab = jv.tab;
+      if (jv?.agentId) s.id = jv.agentId;
       const agent = ref(null);
       const datasets = ref([]);
       const pick = async (id) => {

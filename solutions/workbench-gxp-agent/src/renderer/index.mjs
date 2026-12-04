@@ -9,6 +9,7 @@ import { translatePage, regsPage, checkPage, dataPage, auditPage, platformPage }
 import { connectPage, trialPage } from './pages-c.mjs';
 import { meetingPage } from './pages-meeting.mjs';
 import { makeDemo } from './demo.mjs';
+import { searchBox } from './search.mjs';
 
 export default function createSolution(sdk) {
   const { defineComponent, h, reactive, onMounted, onUnmounted } = sdk.vue;
@@ -27,20 +28,26 @@ export default function createSolution(sdk) {
     tick: 0, // 记录变化时 +1，列表页据此刷新
     navSeq: 0, // 演示模式切页时 +1，强制重建页面
     demoView: null, // 演示模式：{ nav, tab, payload } 让页面打开指定页签 / 结果
+    jump: null, // 搜索框跳转：{ nav, tab, agentId, ask, q }，目标页面 setup 时取走一次
     demoMeeting: null,
     demo: null,
+    modalErr: null, // 弹窗里显示的失败原因
   });
   const ui = makeUi(sdk, store);
 
   /** 调主进程：busy 标记 + 失败提示；返回结果或 undefined */
   async function run(key, action, payload, o = {}) {
     store.busy[key] = true;
+    store.modalErr = null;
     try {
       const r = await sdk.invoke(action, payload ? JSON.parse(JSON.stringify(payload)) : payload);
       if (o.ok) sdk.notify.success(typeof o.ok === 'function' ? o.ok(r) : o.ok);
       return r;
     } catch (e) {
-      sdk.notify.error((e && e.message) || String(e));
+      const msg = (e && e.message) || String(e);
+      sdk.notify.error(msg);
+      // 弹窗开着时宿主通知条被遮罩挡住，原因再写进弹窗里（ui.modal 显示）
+      if (typeof document !== 'undefined' && document.querySelector('.gxp-mask')) store.modalErr = msg;
       if (o.throw) throw e;
       return undefined;
     } finally {
@@ -75,8 +82,25 @@ export default function createSolution(sdk) {
     store.openId = null;
     store.nav = nav;
   }
+  /** 跳到某页的某个页签（搜索框用）：navSeq+1 强制重建页面，页面 setup 里 initView 取走参数 */
+  function jump(v) {
+    store.jump = { ...v };
+    store.openId = null;
+    store.nav = v.nav;
+    store.navSeq = (store.navSeq || 0) + 1;
+  }
+  /** 页面 setup 时取本页的初始视图：演示模式的 demoView 优先，其次搜索框的 jump（取一次即清掉） */
+  function initView(nav) {
+    if (store.demoView?.nav === nav) return store.demoView;
+    if (store.jump?.nav === nav) {
+      const v = store.jump;
+      store.jump = null;
+      return v;
+    }
+    return null;
+  }
 
-  const app = { sdk, store, ui, t, run, call, openRecord, go, refreshMeta, refreshDash, refreshKb, refreshRegs, refreshAgents };
+  const app = { sdk, store, ui, t, run, call, openRecord, go, jump, initView, refreshMeta, refreshDash, refreshKb, refreshRegs, refreshAgents };
   app.demo = makeDemo(app);
 
   const NAV = [
@@ -101,6 +125,7 @@ export default function createSolution(sdk) {
     platform: platformPage(app),
   };
   const RecordView = recordView(app);
+  const Search = searchBox(app);
 
   return defineComponent({
     name: 'GxpAgentWorkbench',
@@ -144,7 +169,7 @@ export default function createSolution(sdk) {
             ]),
             h('div', { class: 'gxp-op' }, [h('span', { class: 'av' }, (op.name || '?').slice(-1)), h('div', null, [h('b', null, op.name || t('未设置操作人')), `${op.dept || t('未设部门')} · ${op.role === 'admin' ? t('管理员') : t('普通用户')}`])]),
           ]),
-          h('main', { class: 'gxp-main' }, [h('div', { class: 'gxp-page' }, store.meta ? [app.demo ? app.demo.banner() : null, store.openId ? h(RecordView, { key: `${store.openId}` }) : h(PAGES[store.nav], { key: `${store.nav}-${store.navSeq}` })] : [h('p', { class: 'gxp-note' }, t('加载中…'))])]),
+          h('main', { class: 'gxp-main' }, [h('div', { class: 'gxp-page' }, store.meta ? [app.demo ? app.demo.banner() : null, h(Search), store.openId ? h(RecordView, { key: `${store.openId}` }) : h(PAGES[store.nav], { key: `${store.nav}-${store.navSeq}` })] : [h('p', { class: 'gxp-note' }, t('加载中…'))])]),
         ]);
       };
     },

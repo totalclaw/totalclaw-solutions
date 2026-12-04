@@ -2264,7 +2264,7 @@
       "order": 280,
       "description": "面向制药企业文件与质量工作：按公司受控模板起草 SOP、质量标准、质量协议、年度回顾、自检、偏差、变更风险评估等文件；知识库溯源问答、法规差距分析与条款原文引用、包材校稿、关键参数联动校对、批记录异常审核、库房验证统计、双语翻译与专用英文库。AI 输出一律为草稿，人工审核批准后生效，全程审计追踪。",
       "descriptionEn": "AI workbench for pharmaceutical document and quality work: drafts SOPs, specifications, quality agreements, annual reviews, self-inspection, deviation and change risk assessments on controlled company templates; traceable knowledge-base Q&A, regulatory gap analysis with verbatim clause citations, packaging proofreading, cross-document parameter checks, batch-record anomaly review, warehouse mapping statistics and bilingual translation with a term base. AI output is always a draft until a person approves it; every step is in a hash-chained audit trail.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2307,11 +2307,11 @@
       },
       "capabilities": [],
       "path": "solutions/workbench-gxp-agent",
-      "fileCount": 53,
-      "size": 934168,
-      "treeDigest": "6509fe6db81ae2791438c09aa695ac3c897b3b133b0679b42dc8b3fe0f5ec1e5",
+      "fileCount": 54,
+      "size": 955852,
+      "treeDigest": "9248611dd225bbb6d84d32829cea65563b32c8aed3b632e05dc11a7e74617065",
       "largeAssets": [],
-      "changelog": "- 首版，对应 URS V0.2 34 条需求：知识库与溯源问答、16 个内置文档智能体与自建智能体、受控模板版本、翻译与专用英文库、法规库与条款原文核对、差距分析、可接受标准合集、包材校稿、关键参数联动校对、批记录异常审核、库房验证统计、表单总结、异常因素分析、会议纪要、审计哈希链、受控记录生命周期（草稿 → 待审核 → 已批准 → 升版）、平台与设置、需求追溯页。\n- 客户关注点：按企业内部现行标准条款审核与一键审核工作流；公司 docx 模板保真导出（页眉 LOGO / 样式 / 编号 / 占位符）与口述格式微调；幻觉管控策略（严格模式、管理员锁定、策略文件统一下发）、验收检查、重复生成一致性测试、生成分步留痕与出错中断转人工；升版改动占比与未改段逐字核对；知识库条款冲突交人工裁定；DMS / TMS / QMS / LIMS / MES / 数采对接（目录 / HTTP 拉取与批准后推送）、数据集、部门可见范围、趋势分析（控制限、Nelson 规则、Cpk）；试用计划、指标自动统计与各部门反馈汇总。\n- 质量会议（功能设计参考「泰途会议智能管理」）：会议 → 记录转写（录音 / 文字稿，自动识别发言人，认不出的由主持人指认）→ 发言人逐人确认（可改错、改动留痕；主持人代确认须写理由）→ AI 生成纪要（结论与行动项须有记录原文、负责人只能是参会人）→ 主持人签署定稿（同时生成并批准受控纪要）→ 行动项接收 / 进度 / 异议与裁决 / 完成，纠正与预防措施须有效性确认 → 归档并出闭环报告；待我处理与行动项跟进汇总。\n- 演示模式：一键自动操作 15 个场景（问答、起草并审批、一键审核、校稿、参数联动、差距分析、验证统计、趋势、异常因素、译文核查、会议闭环、审计校验、试用指标），可暂停 / 停止，可选只跑不调模型的快速演示；地址带 demo=1 自动打开。\n- 界面：配色全部取自 App 主题变量（亮 / 暗主题一致），侧栏分组加图标。\n- 系统对接：每个系统一张卡片，可直接「接入拉取 / 接入推送 / 接入网页」；网页版系统只需保存网址、账号、密码（系统钥匙串加密、界面不回显），在 App 内置浏览器打开并自动填写登录（只在保存的域名上填，验证码与点登录由人完成），可把当前页存入知识库、把页面表格存为数据集。\n- 按账号开通（requiresSolutionGrant）：totalclaw-web 方案目录登记 workbench-gxp-agent，管理员给账号开通后可用。\n- 接入 qiye-app 底层能力：模型、文档抽取与 OCR、数据脱敏、合规复核与合规审计、多智能体动态工作流、App 技能、语音转写、App 知识库、App 治理审计。",
+      "changelog": "- 新增：工作台顶部「搜索 / 说需求」框（⌘K / Ctrl+K）。可搜功能、受控记录、知识库文件、智能体，也可直接写需求（如「把说明书和印刷样稿对一下」「写一份验证方案」），回车直达对应页面与页签；都对不上时可一键带着问题去知识库溯源问答。纯本地匹配，不调模型。\n- 修复：双语 Word 内容不全。① Word 段内换行（软回车）的段落整段送去翻译，模型常只译第一行——现在段内换行拆成独立的行逐行翻译；② 一批 40 段、长段多时模型输出超长被截断，后面的段没有译文——改为按字数分批（≤ 1800 字 / ≤ 30 段），模型漏掉的段单独补译一次；③ 提示词要求逐条完整译出；译文明显短于原文的标「可能没译完整」，缺失的标「没有译文」；④ 导出时首段是长段落也不再当成标题塞进页眉（页眉被撑满、正文被挤走），标题改用文件名；没有译文的段也照常导出并标「译文缺失，待人工补充」。翻译记录页英文列加宽，不再被挤成两三个字母宽。旧的翻译记录请重新翻译一次。\n- 优化：弹窗遮罩改为半透明 + 虚化，弹窗浮在原页面上方，原页面隔着遮罩可见（之前用了宿主的不透明底色，整页被盖成一块深色）。\n- 修复：受控记录「签署批准」点「确认签署」没有反馈。签署被拒（姓名与当前操作人不一致、未设置操作人、口令不对、批准人不能与提交人相同等）时，失败原因只走宿主通知条，而通知条（z-index 49）被弹窗遮罩（60）挡住。现在弹窗开着时失败原因直接显示在弹窗里；退回 / 作废 / 升版 / 重写章节 / 会议确认与定稿等弹窗同样受益。",
       "filesRef": "index/workbench-gxp-agent.json"
     },
     {

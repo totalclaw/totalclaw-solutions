@@ -26,6 +26,8 @@ export function translatePage(app) {
   return defineComponent({
     setup() {
       const s = reactive({ tab: 'translate', src: null, recId: '', chk: null, q: '', status: '', term: { zh: '', en: '', cat: '' }, sel: [] });
+      const jv = app.initView('translate');
+      if (jv?.tab) s.tab = jv.tab;
       const terms = ref([]);
       const docs = ref([]);
       const loadTerms = async () => { terms.value = await call('terms.list', { q: s.q, status: s.status }); };
@@ -74,7 +76,8 @@ export function regsPage(app) {
     setup() {
       const s = reactive({ tab: 'lib', file: [], meta: { name: '', short: '', authority: 'NMPA', version: '', effectiveDate: '', source: '' }, view: null, vq: '', gap: { docId: '', file: null, regIds: [], stdDocIds: [], focus: '' }, cq: '', item: null, extractDoc: '', rmReason: '' });
       const crit = ref([]);
-      if (store.demoView?.nav === 'regs' && store.demoView.tab) s.tab = store.demoView.tab;
+      const jv = app.initView('regs');
+      if (jv?.tab) s.tab = jv.tab;
       const loadCrit = async () => { crit.value = await call('criteria.list', { q: s.cq }); };
       onMounted(async () => { await app.refreshRegs(); await loadCrit(); });
       const libTab = () => [
@@ -148,9 +151,10 @@ export function checkPage(app) {
   return defineComponent({
     setup() {
       const s = reactive({ tab: 'flow', a: null, b: null, ignorePunct: false, title: '', docIds: [], product: '', an: null, useAi: true, flow: { docId: '', stdDocIds: [], regIds: [], focus: '' }, flowRes: null });
-      if (store.demoView?.nav === 'check') {
-        s.tab = store.demoView.tab || s.tab;
-        if (store.demoView.payload) s.flowRes = store.demoView.payload;
+      const jv = app.initView('check');
+      if (jv) {
+        s.tab = jv.tab || s.tab;
+        if (jv.payload) s.flowRes = jv.payload;
       }
       const flowTab = () => [
         card(t('一键文件审核工作流'), [
@@ -204,6 +208,8 @@ export function dataPage(app) {
       const ds = sdk.vue.ref([]);
       sdk.vue.onMounted(async () => { ds.value = (await call('datasets.list').catch(() => [])) || []; });
       const s = reactive({ tr: { datasetId: '', ref: null, name: '', specs: {}, cols: [], head: [] }, tab: 'trend', pv: null, sheet: '', o: { timeCol: '', probeCols: [], centerCol: '', setpoint: '', lower: '', upper: '', decimals: store.meta.settings.mapping.decimals }, title: '', ff: [], cols: [], target: { col: '', rule: 'lt', value: '', batches: '' } });
+      const jv = app.initView('data');
+      if (jv?.tab) s.tab = jv.tab;
       const sheetOf = () => s.pv?.sheets.find((x) => x.name === s.sheet) || s.pv?.sheets[0];
       async function preview(file) {
         const r = await run('pv', 'stats.preview', { file });

@@ -132,9 +132,26 @@ label.gxp-row{color:var(--g-text2)}
 .gxp-agent b{font-size:13px;font-weight:600}.gxp-agent small{display:block;color:var(--g-muted);font-size:11.5px;margin-top:2px}
 .gxp-grp{font-size:11.5px;color:var(--g-muted);margin:12px 2px 6px;font-weight:600;letter-spacing:.04em}
 /* 弹窗 */
-.gxp-mask{position:fixed;inset:0;background:var(--color-scrim,rgba(15,23,42,.45));z-index:60;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+.gxp-mask{position:fixed;inset:0;background:color-mix(in srgb,var(--color-bg-overlay,rgba(0,0,0,.4)) 88%,#101326 12%);z-index:60;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+/* 遮罩不能用 --color-scrim：宿主里它是不透明底色（#0f172a），会把整页盖成一块深色；按宿主统一遮罩半透明 + 虚化，原页面隔着遮罩可见 */
 .gxp-modal{background:var(--color-bg-elevated,var(--g-card));border:1px solid var(--g-line);border-radius:16px;padding:20px 22px;width:min(540px,92vw);max-height:86vh;overflow:auto;box-shadow:var(--shadow-xl,0 16px 40px rgba(0,0,0,.2))}
 .gxp-modal h3{margin:0 0 10px;font-size:16px}
+.gxp-cmd{position:relative;margin:0 0 16px;z-index:25}
+.gxp-cmd-box{display:flex;align-items:center;gap:8px;background:var(--g-card);border:1px solid var(--g-line);border-radius:10px;padding:0 12px;box-shadow:var(--g-shadow)}
+.gxp-cmd-box:focus-within{border-color:color-mix(in srgb,var(--g-brand) 60%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--g-brand) 14%,transparent)}
+.gxp-cmd-box>i{color:var(--g-muted);font-size:16px}
+.gxp-cmd-box input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--g-text);font:inherit;padding:10px 0}
+.gxp-cmd-box input::placeholder{color:var(--g-muted)}
+.gxp-cmd-box kbd{font:11px/1 inherit;color:var(--g-muted);border:1px solid var(--g-line);border-radius:5px;padding:3px 6px;white-space:nowrap}
+.gxp-cmd-list{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--color-bg-elevated,var(--g-card));border:1px solid var(--g-line);border-radius:12px;box-shadow:var(--shadow-xl,0 16px 40px rgba(0,0,0,.18));padding:6px;max-height:min(420px,60vh);overflow:auto}
+.gxp-cmd-hint{font-size:11.5px;color:var(--g-muted);padding:4px 10px}
+.gxp-cmd-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer}
+.gxp-cmd-item.cur{background:var(--g-hover)}
+.gxp-cmd-item>i{font-size:16px;color:var(--g-brand);width:18px;text-align:center}
+.gxp-cmd-item .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.gxp-cmd-item .tx b{font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gxp-cmd-item .tx span{font-size:12px;color:var(--g-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gxp-cmd-item em{font-style:normal;font-size:11px;color:var(--g-muted);border:1px solid var(--g-line);border-radius:6px;padding:0 6px}
 .gxp-spin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:gxp-spin .8s linear infinite;vertical-align:-2px}
 @keyframes gxp-spin{to{transform:rotate(360deg)}}
 /* 系统对接卡片 */
@@ -235,7 +252,9 @@ export function makeUi(sdk, store) {
     ]);
   /** 已选文件小标签，可移除 */
   const chips = (list, onRemove) => h('div', { class: 'gxp-row' }, list.map((f, i) => h('span', { class: 'gxp-badge blue' }, [f.name, onRemove ? h('a', { style: 'cursor:pointer;margin-left:6px', onClick: () => onRemove(i) }, '×') : null])));
-  const modal = (title, body, actions, onClose) => h('div', { class: 'gxp-mask', onClick: (e) => { if (e.target === e.currentTarget && onClose) onClose(); } }, h('div', { class: 'gxp-modal' }, [h('h3', null, title), ...[].concat(body), h('div', { class: 'gxp-row', style: 'justify-content:flex-end;margin-top:14px' }, actions)]));
+  /** 弹窗。宿主通知条 z-index 49 低于本遮罩（60），弹窗开着时操作失败的提示会被挡住：失败原因同时写进弹窗（store.modalErr，run 负责写入） */
+  const clearErr = () => { store.modalErr = null; };
+  const modal = (title, body, actions, onClose) => h('div', { class: 'gxp-mask', onVnodeMounted: clearErr, onVnodeUnmounted: clearErr, onClick: (e) => { if (e.target === e.currentTarget && onClose) onClose(); } }, h('div', { class: 'gxp-modal' }, [h('h3', null, title), ...[].concat(body), store.modalErr ? h('div', { class: 'gxp-err', role: 'alert' }, store.modalErr) : null, h('div', { class: 'gxp-row', style: 'justify-content:flex-end;margin-top:14px' }, actions)]));
   const tabs = (model, key, items) => h('div', { class: 'gxp-tabs' }, items.map(([v, label]) => h('button', { class: model[key] === v ? 'cur' : '', onClick: () => { model[key] = v; } }, label)));
   const head = (title, lead, extra = []) => [h('div', { class: 'gxp-head' }, [h('h2', null, title), ...extra]), lead ? h('p', { class: 'gxp-lead' }, lead) : null];
   const urs = (ids) => h('span', { class: 'gxp-row', style: 'margin:0;gap:4px' }, ids.map((x) => badge(x, 'gray')));

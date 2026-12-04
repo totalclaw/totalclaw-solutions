@@ -114,24 +114,40 @@ module.exports = function registerQuality(env) {
 
   // ───────── 翻译（F-04/05） ─────────
 
+  /**
+   * 翻译。段内换行（Word 软回车）拆成独立的行逐行翻译：整段塞进「#编号｜原文」一行时，模型常只译换行前的第一行。
+   * 按字数分批（长段多的文件一批 40 段会让输出超长被截断，后面的段就没有译文）；没返回的段单独补译一次；
+   * 译文明显短于原文的标出「可能不完整」交人工确认。
+   */
   async function translatePairs(zhParas) {
     const terms = termsAll();
     const tm = new Map(tmAll().map((x) => [x.zh, x.en]));
-    const pairs = zhParas.map((p) => ({ i: p.i, zh: p.text, en: tm.get(p.text) || '', from: tm.has(p.text) ? 'tm' : null }));
+    const pairs = T.splitLines(zhParas).map((text, i) => ({ i, zh: text, en: tm.get(text) || '', from: tm.has(text) ? 'tm' : null }));
     const todo = pairs.filter((x) => !x.en && /[一-鿿]/.test(x.zh));
     let model = '';
     let masked = false;
     const sums = [];
-    for (let k = 0; k < todo.length; k += 40) {
-      const batch = todo.slice(k, k + 40);
+    const ask = async (batch) => {
       const r = await llmJson(T.translatePrompt(batch, terms));
       model = r.model;
       masked = masked || r.masked;
       sums.push(r.promptSha256);
       const got = new Map((Array.isArray(r.data?.items) ? r.data.items : []).map((x) => [Number(x.i), String(x.en || '').trim()]));
       for (const x of batch) {
-        x.en = got.get(x.i) || '';
-        x.from = x.en ? 'model' : 'missing';
+        const en = got.get(x.i) || '';
+        if (en) {
+          x.en = en;
+          x.from = 'model';
+        } else if (!x.en) x.from = 'missing';
+      }
+    };
+    for (const batch of T.translateBatches(todo)) await ask(batch);
+    // 模型漏掉的段：每段单独再译一次（不重试整批，避免重复花费）
+    for (const x of todo.filter((y) => !y.en).slice(0, 60)) {
+      try {
+        await ask([x]);
+      } catch {
+        /* 仍然缺失，标为缺失交人工 */
       }
     }
     for (const x of pairs) {
@@ -139,7 +155,7 @@ module.exports = function registerQuality(env) {
         x.en = x.zh;
         x.from = 'copy';
       }
-      x.issues = T.termIssues(x.zh, x.en, terms);
+      x.issues = [...T.termIssues(x.zh, x.en, terms), ...T.completenessIssues(x.zh, x.en)];
     }
     return { pairs, model, masked, promptSha256: sums };
   }
@@ -258,8 +274,9 @@ module.exports = function registerQuality(env) {
       ];
       return { name: fileName(r, '-核查报告'), buffer: controlled(r, blocks) };
     }
-    const blocks = T.bilingualBlocks(pairs);
-    return { name: fileName(r, '-双语'), buffer: buildControlledDocx({ header: { company: settings().company || '', title: pairs[0]?.zh || r.title, version: String(r.version).padStart(2, '0') }, draft: r.status !== 'approved', blocks, signatures: env.sigRows(r), rules: settings().bilingual }) };
+    const docTitle = String(r.title || '').replace(/^(翻译|译文核查)：/, '');
+    const blocks = T.bilingualBlocks(pairs, docTitle);
+    return { name: fileName(r, '-双语'), buffer: buildControlledDocx({ header: { company: settings().company || '', title: docTitle.slice(0, 60), version: String(r.version).padStart(2, '0') }, draft: r.status !== 'approved', blocks, signatures: env.sigRows(r), rules: settings().bilingual }) };
   };
 
   // ───────── 包材校稿（F-10） ─────────

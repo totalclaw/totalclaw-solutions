@@ -98,7 +98,7 @@ ${glossary.size ? `\n【必须使用的术语】（中文 → 英文，必须原
 【待翻译】（每行前是编号）
 ${items.map((it) => `#${it.i}｜${it.zh}`).join('\n')}
 
-要求：编号、数字、单位、文件编号原样保留；标题译成标题式大写；不要增删内容。
+要求：每一条都要完整译出全部内容，不得省略、概括或只译开头；每个编号都要返回；编号、数字、单位、文件编号原样保留；标题译成标题式大写；不要增删内容。
 只输出 JSON：{"items": [{"i": 编号, "en": "译文"}]}`;
 }
 
@@ -117,13 +117,57 @@ function normalizeReview(raw, pairs) {
     .map((x, k) => ({ id: `r${k + 1}`, i: Number(x.i), problem: String(x.problem || '').slice(0, 300), suggestion: String(x.suggestion).trim().slice(0, 1500), term: x.term && x.term.zh && x.term.en && CJK.test(x.term.zh) ? { zh: String(x.term.zh).slice(0, 40), en: String(x.term.en).slice(0, 120) } : null, decision: null }));
 }
 
-/** 双语 Word 块：首段标题，编号短句为小标题，其余正文 */
-function bilingualBlocks(pairs) {
-  return pairs.map((p, k) => {
-    const zh = p.zh.trim();
-    const style = k === 0 ? 'title' : /^(第[一二三四五六七八九十\d]+章|\d+(\.\d+)?[.、\s])/.test(zh) && [...zh].length <= 30 ? (/^\d+\.\d+/.test(zh) ? 'h2' : 'h1') : 'p';
-    return { bi: { zh, en: p.en || '' }, style };
-  });
+const MISSING_EN = '【译文缺失，待人工补充】';
+
+/**
+ * 双语 Word 块：首段是短标题（≤ 40 字）才当标题，否则用文件名作标题、首段照常当正文；编号短句为小标题，其余正文。
+ * 每一段都输出（没有译文的标「译文缺失」，不让整段从文件里消失）。
+ */
+function bilingualBlocks(pairs, docTitle = '') {
+  const firstIsTitle = pairs.length > 0 && [...pairs[0].zh.trim()].length <= 40 && !pairs[0].zh.includes('\n');
+  const head = !firstIsTitle && docTitle ? [{ text: docTitle, style: 'title' }] : [];
+  return [
+    ...head,
+    ...pairs.map((p, k) => {
+      const zh = p.zh.trim();
+      const style = k === 0 && firstIsTitle ? 'title' : /^(第[一二三四五六七八九十\d]+章|\d+(\.\d+)?[.、\s])/.test(zh) && [...zh].length <= 30 ? (/^\d+\.\d+/.test(zh) ? 'h2' : 'h1') : 'p';
+      const en = String(p.en || '').trim() || (CJK.test(zh) ? MISSING_EN : '');
+      return { bi: { zh, en }, style };
+    }),
+  ];
 }
 
-module.exports = { alignBilingual, termCandidates, applicableTerms, termIssues, inconsistencies, translatePrompt, reviewPrompt, normalizeReview, bilingualBlocks, isEn, splitMixed, stripNo, normEn };
+/** 段内换行拆成独立的行（翻译单位），去掉空行 */
+function splitLines(paras) {
+  return paras.flatMap((p) => String(p.text ?? p).split(/\r?\n|\u2028|\u2029/)).map((x) => x.trim()).filter(Boolean);
+}
+
+/** 按字数分批：每批 ≤ 1800 字、≤ 30 段，让模型输出不至于超长被截断 */
+function translateBatches(items, { maxChars = 1800, maxItems = 30 } = {}) {
+  const out = [];
+  let cur = [];
+  let n = 0;
+  for (const it of items) {
+    const len = [...it.zh].length;
+    if (cur.length && (n + len > maxChars || cur.length >= maxItems)) {
+      out.push(cur);
+      cur = [];
+      n = 0;
+    }
+    cur.push(it);
+    n += len;
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+
+/** 译文完整性：中文 ≥ 15 字而英文不到中文字数的 0.9 倍（正常译文约 1.5~3 倍字符），多半只译了一部分 */
+function completenessIssues(zh, en) {
+  const cjk = (String(zh).match(/[一-鿿]/g) || []).length;
+  const e = String(en || '').trim();
+  if (!e) return CJK.test(zh) ? [{ type: 'missing', msg: '没有译文，请人工补充' }] : [];
+  if (cjk >= 15 && e.length < cjk * 0.9) return [{ type: 'incomplete', msg: '译文明显短于原文，可能没译完整，请核对' }];
+  return [];
+}
+
+module.exports = { alignBilingual, termCandidates, applicableTerms, termIssues, inconsistencies, translatePrompt, reviewPrompt, normalizeReview, bilingualBlocks, splitLines, translateBatches, completenessIssues, isEn, splitMixed, stripNo, normEn };

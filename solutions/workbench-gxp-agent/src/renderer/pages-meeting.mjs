@@ -12,6 +12,8 @@ export function meetingPage(app) {
   return defineComponent({
     setup() {
       const s = reactive({ tab: 'todo', open: null, form: null, text: '', assignTo: '', sel: [], edits: {}, confirmFor: '', note: '', dlg: null, filter: '' });
+      const jv = app.initView('minutes');
+      if (jv?.tab) s.tab = jv.tab;
       const meta = ref(null);
       const list = ref([]);
       const todos = ref([]);
