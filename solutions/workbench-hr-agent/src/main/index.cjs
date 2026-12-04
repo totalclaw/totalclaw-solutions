@@ -23,12 +23,50 @@ const MAX_BATCH = 200;
 const ALLOWED = new Set(['.docx', '.pdf', '.txt', '.md']);
 const CONCURRENCY = 3;
 
+const BAD_FORMAT = '模型这次返回的内容格式不对，已自动重试仍未成功，请再点一次';
+
+/** 从 start 起找配平的 {...}（跳过字符串里的括号）；找不到返回 -1 */
+function balancedEnd(s, start) {
+  let depth = 0;
+  let inStr = false;
+  for (let i = start; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) {
+      if (c === '\\') i++;
+      else if (c === '"') inStr = false;
+    } else if (c === '"') inStr = true;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/**
+ * 宽松解析模型返回的 JSON：去掉代码块标记后先整段试，再逐个取配平的 {...} 试，取第一个能解析的对象。
+ * 模型在 JSON 后面多写一段说明（或多给一个对象）时，原来的「第一个 { 到最后一个 }」会报
+ * 「Unexpected non-whitespace character after JSON」。失败抛人话错误，不把解析器原文给用户。
+ */
 function parseJsonLoose(text) {
   const s = String(text || '').replace(/```(?:json)?/gi, '');
   const a = s.indexOf('{');
+  if (a < 0) throw new Error(BAD_FORMAT);
   const b = s.lastIndexOf('}');
-  if (a < 0 || b <= a) throw new Error('模型没有按要求返回结构化结果，请重试');
-  return JSON.parse(s.slice(a, b + 1));
+  try {
+    if (b > a) return JSON.parse(s.slice(a, b + 1));
+  } catch {
+    /* 往下逐个对象试 */
+  }
+  for (let i = a; i >= 0 && i < s.length; i = s.indexOf('{', i + 1)) {
+    const e = balancedEnd(s, i);
+    if (e < 0) break;
+    try {
+      const v = JSON.parse(s.slice(i, e + 1));
+      if (v && typeof v === 'object') return v;
+    } catch {
+      /* 下一个 */
+    }
+  }
+  throw new Error(BAD_FORMAT);
 }
 
 async function pool(items, limit, fn) {
@@ -115,9 +153,24 @@ module.exports = {
       if (!fn) throw new Error('本机模型不可用（宿主未提供模型通道）');
       return fn(prompt, timeoutMs);
     };
-    const llmJson = async (prompt) => parseJsonLoose(await llm(prompt));
+    // 格式不对自动重试一次（模型偶尔在 JSON 后面多写说明 / 截断）；还不行给人话报错，不把解析器原文给用户
+    const llmJson = async (prompt) => {
+      try {
+        return parseJsonLoose(await llm(prompt));
+      } catch (e) {
+        if (e.message !== BAD_FORMAT) throw e;
+        ctx.log.warn('模型返回格式不对，自动重试一次');
+        return parseJsonLoose(await llm(`${prompt}\n\n（上一次的输出不是合法 JSON。这次只输出一个 JSON 对象，前后不要任何文字。）`));
+      }
+    };
 
-    const settings = () => ({ company: '北京泰途科技有限公司', thresholds: { advance: 70, hold: 50 }, ...ctx.readJson(`${D}/settings.json`, {}) });
+    // 招聘公司名默认留空（原来默认写死软件厂商「北京泰途科技有限公司」，JD / 邀约 / offer 全写成了别人的公司）；
+    // 没填时生成内容里留「【请填写公司名称】」占位，页面第 1 步可以填
+    const settings = () => {
+      const st = { company: '', thresholds: { advance: 70, hold: 50 }, ...ctx.readJson(`${D}/settings.json`, {}) };
+      if (typeof st.company !== 'string') st.company = '';
+      return st;
+    };
     const jobPath = (id) => `${D}/jobs/${String(id).replace(/[^\w-]/g, '')}.json`;
     const load = (id) => {
       const j = ctx.readJson(jobPath(id), null);
@@ -148,7 +201,7 @@ module.exports = {
     h('meta', () => ({ settings: settings(), stages: S.STAGES, hasModel: !!(llmOverride || llmHost), canPdf: !!pdf, defaultOnboarding: S.DEFAULT_ONBOARDING, clusterMachines: clusterWorkers().length }));
     h('settings.save', (p) => {
       const cur = ctx.readJson(`${D}/settings.json`, {});
-      if (typeof p?.company === 'string' && p.company.trim()) cur.company = p.company.trim().slice(0, 40);
+      if (typeof p?.company === 'string') cur.company = p.company.trim().slice(0, 40);
       if (p?.thresholds) {
         const a = Math.min(100, Math.max(0, Number(p.thresholds.advance) || 70));
         const hd = Math.min(a, Math.max(0, Number(p.thresholds.hold) || 50));
@@ -166,7 +219,7 @@ module.exports = {
         .filter((f) => f.endsWith('.json'))
         .map((f) => ctx.readJson(`${D}/jobs/${f}`, null))
         .filter(Boolean)
-        .map((j) => ({ id: j.id, title: j.title, candidates: j.candidates.length, updatedAt: j.updatedAt }))
+        .map((j) => ({ id: j.id, title: j.title, candidates: j.candidates.filter((c) => c.stage !== 'rejected').length, total: j.candidates.length, updatedAt: j.updatedAt }))
         .sort((a, b) => b.updatedAt - a.updatedAt);
     });
     h('job.get', (p) => load(p?.id));
@@ -186,9 +239,11 @@ module.exports = {
     });
     h('jd.generate', async (p) => {
       const j = load(p?.id);
-      const r = S.normalizeJd(await llmJson(S.jdPrompt({ title: j.title, ...j.info }, settings().company)));
+      const company = settings().company;
+      const r = S.normalizeJd(await llmJson(S.jdPrompt({ title: j.title, ...j.info }, company)));
+      r.jd = S.stripMarkdown(S.scrubVendor(r.jd, company));
       Object.assign(j, r);
-      j.jdCheck = S.checkJd(j.jd, j.gates);
+      j.jdCheck = S.checkJd(j.jd, j.gates, j.info?.notes);
       return save(j);
     });
     h('jd.save', (p) => {
@@ -196,7 +251,7 @@ module.exports = {
       if (typeof p.jd === 'string') j.jd = p.jd.slice(0, 8000);
       if (Array.isArray(p.gates)) j.gates = p.gates.map((g, i) => ({ id: g.id || `g${i + 1}`, condition: String(g.condition || '').slice(0, 120), severity: g.severity === 'must' ? 'must' : 'prefer' })).filter((g) => g.condition);
       if (Array.isArray(p.dims)) j.dims = S.normalizeWeights(p.dims.map((d, i) => ({ id: d.id || `d${i + 1}`, name: String(d.name || '').slice(0, 30), weight: Number(d.weight) || 0, anchors: Array.from({ length: 5 }, (_, k) => String(d.anchors?.[k] || '').slice(0, 120)) })).filter((d) => d.name));
-      j.jdCheck = S.checkJd(j.jd, j.gates);
+      j.jdCheck = S.checkJd(j.jd, j.gates, j.info?.notes);
       return save(j);
     });
 
@@ -355,6 +410,10 @@ module.exports = {
       if (!S.STAGES.includes(p?.stage)) throw new Error('阶段不对');
       return patchCandidate(p.id, p.candidateId, (c) => {
         c.stage = p.stage;
+        // 人工改阶段 = 人工决定：进面试 / Offer / 入职记为推进，淘汰记为淘汰；退回寻源 / 筛选则回到程序结论
+        if (['interview', 'offer', 'onboarding'].includes(p.stage)) c.decision = 'advance';
+        else if (p.stage === 'rejected') c.decision = 'reject';
+        else delete c.decision;
         if (p.stage === 'onboarding' && !c.onboarding) c.onboarding = S.DEFAULT_ONBOARDING.map((item) => ({ item, done: false }));
       });
     });
@@ -389,9 +448,12 @@ module.exports = {
     h('invite.generate', async (p) => {
       const j = load(p?.id);
       const c = cand(j, p.candidateId);
-      const r = await llmJson(S.invitePrompt(j, c, settings().company));
+      const company = settings().company;
+      const r = await llmJson(S.invitePrompt(j, c, company));
+      const name = c.resume?.basics?.name || '';
+      const clean = (v) => S.dropGenderHonorific(S.stripMarkdown(S.scrubVendor(String(v || ''), company)), name);
       return patchCandidate(j.id, c.id, (x) => {
-        x.invite = { subject: String(r.subject || '').slice(0, 120), body: String(r.body || '').slice(0, 4000), status: 'draft' };
+        x.invite = { subject: clean(r.subject).slice(0, 120), body: clean(r.body).slice(0, 4000), status: 'draft' };
       });
     });
     h('invite.send', async (p) => {
@@ -401,7 +463,7 @@ module.exports = {
       const c = cand(j, p.candidateId);
       const inv = c.invite;
       if (!inv || !inv.subject || !inv.body) throw new Error('先生成并保存邀约邮件');
-      if (/【请填写】/.test(inv.subject + inv.body)) throw new Error('正文里还有「【请填写】」没补，补完再发');
+      if (/【请填写[^】]*】/.test(inv.subject + inv.body)) throw new Error('正文里还有「【请填写…】」没补，补完再发');
       const to = String(p.to || c.resume?.basics?.email || '').trim();
       if (!/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(to)) throw new Error('收件地址不对，请填候选人的邮箱');
       if (inv.status === 'sent' && p.resend !== true) throw new Error('已经发过了；确实要再发一次请点「再次发送」');
@@ -424,10 +486,18 @@ module.exports = {
       const j = load(p?.id);
       const c = cand(j, p.candidateId);
       const terms = { salary: String(p.salary || '').slice(0, 40), startDate: String(p.startDate || '').slice(0, 20), probation: String(p.probation || '').slice(0, 20) };
-      const text = (await llm(S.offerPrompt(j, c, terms, settings().company))).trim().slice(0, 6000);
+      const company = settings().company;
+      const raw = (await llm(S.offerPrompt(j, c, terms, company))).trim();
+      // 去 Markdown、换掉混进来的软件厂商名、去掉凭名字猜的「先生 / 女士」、去掉开头重复的「录用通知书」标题（导出时统一加）
+      const text = S.dropGenderHonorific(S.stripMarkdown(S.scrubVendor(raw, company)), c.resume?.basics?.name)
+        .replace(/^\s*(?:录用通知书|录用通知|Offer\s*Letter)\s*\n+/i, '')
+        .trim()
+        .slice(0, 6000);
       return patchCandidate(j.id, c.id, (x) => {
         x.offer = { ...terms, text, status: 'draft' };
         if (x.stage !== 'onboarding') x.stage = 'offer';
+        // 进了 Offer 就是人工决定录用：「决定」跟着变，不再停在筛选时程序给的「待定」
+        x.decision = 'advance';
       });
     });
     h('offer.save', (p) =>
@@ -444,13 +514,14 @@ module.exports = {
       }),
     );
 
-    // 导出
+    // 导出（本次运行里导出过的文件才能从页面上打开 / 显示）
+    const exported = new Set();
     const saveFile = async (defaultName, buffer, ext) => {
       let target;
       try {
         const { dialog, BrowserWindow, app } = require('electron');
         const win = deps?.getMainWindow?.() || BrowserWindow.getFocusedWindow() || undefined;
-        const res = await dialog.showSaveDialog(win, { defaultPath: join(app.getPath('documents'), defaultName), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
+        const res = await dialog.showSaveDialog(win, { title: '保存到…（默认「文稿」文件夹）', defaultPath: join(app.getPath('documents'), defaultName), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
         if (res.canceled || !res.filePath) return { canceled: true };
         target = res.filePath;
       } catch {
@@ -458,18 +529,29 @@ module.exports = {
         mkdirSync(join(target, '..'), { recursive: true });
       }
       writeFileSync(target, buffer);
-      try {
-        require('electron').shell.showItemInFolder(target);
-      } catch {
-        /* 单测无 electron */
-      }
+      exported.add(target);
       return { path: target };
     };
+    /** 打开 / 在文件夹中显示刚导出的文件（只认本工作台导出过的路径） */
+    h('file.open', async (p) => {
+      const path = String(p?.path || '');
+      if (!exported.has(path) || !existsSync(path)) throw new Error('文件不在了，请重新导出');
+      const { shell } = require('electron');
+      if (p?.reveal) shell.showItemInFolder(path);
+      else {
+        const err = await shell.openPath(path);
+        if (err) throw new Error(`打不开这个文件：${err}`);
+      }
+      return { ok: true };
+    });
     h('offer.export', async (p) => {
       const j = load(p?.id);
       const c = cand(j, p.candidateId);
       if (!c.offer?.text) throw new Error('还没有 offer');
-      const blocks = [{ text: '录用通知书', style: 'title' }, ...c.offer.text.split(/\n{2,}/).map((t) => ({ text: t })), { text: settings().company, style: 'h2' }];
+      const company = settings().company;
+      // 正文去掉 Markdown 星号、开头重复的标题；落款没填公司名时留占位，不写软件厂商名
+      const body = S.stripMarkdown(S.scrubVendor(c.offer.text, company)).replace(/^\s*(?:录用通知书|录用通知)\s*\n+/, '');
+      const blocks = [{ text: '录用通知书', style: 'title' }, ...body.split(/\n{2,}/).map((t) => ({ text: t.trim() })).filter((b) => b.text), { text: company || S.COMPANY_PLACEHOLDER, style: 'h2' }];
       return saveFile(`${c.resume?.basics?.name || '候选人'}-${j.title}-录用通知书.docx`, buildDocx(blocks), 'docx');
     });
     // ⑧ HR8 绩效评估：建考核 → AI 起草目标（可改）→ 填自评 / 上级评价 → AI 建议分（证据须是原话）→ 上级改分 → 程序算总分与等级 → 导出
@@ -557,7 +639,7 @@ module.exports = {
       const sug = new Map((r.suggestion?.items || []).map((x) => [x.id, x]));
       const blocks = [
         { text: `${r.employee} · ${r.period} 绩效考核表`, style: 'title' },
-        { text: `${settings().company}　${r.dept || ''}${r.position ? ` · ${r.position}` : ''}`, style: 'note' },
+        { text: `${settings().company || S.COMPANY_PLACEHOLDER}　${r.dept || ''}${r.position ? ` · ${r.position}` : ''}`, style: 'note' },
         { table: [['考核项', '权重', '目标', '得分（0–4）', '来源', '证据'], ...res.rows.map((x) => { const g = r.goals.find((y) => y.id === x.id); return [x.name, String(x.weight), g?.target || '', x.final === null ? '未评' : String(x.final), x.by === 'manager' ? '上级' : x.by === 'ai' ? 'AI 建议' : '', sug.get(x.id)?.evidence || '']; })] },
         { text: res.complete ? `总分 ${res.total}　等级 ${res.grade}（${res.gradeLabel}）` : `尚未评完：${res.missing.join('、')}`, style: 'h2' },
         { text: '自评', style: 'h2' },
@@ -576,7 +658,7 @@ module.exports = {
       const stageName = { sourcing: '寻源', screening: '筛选', interview: '面试', offer: 'Offer', onboarding: '入职', rejected: '淘汰' };
       const dec = { advance: '推进', hold: '待定', reject: '淘汰' };
       const verdict = { met: '满足', unmet: '不满足', unknown: '未知' };
-      const rows = j.candidates.map((c) => [c.resume?.basics?.name || '', c.fileName, stageName[c.stage], dec[c.screening?.decision] || '', c.screening?.total ?? '', ...j.gates.map((g) => verdict[c.screening?.gates.find((x) => x.id === g.id)?.verdict] || ''), ...j.dims.map((d) => c.screening?.scores.find((x) => x.id === d.id)?.score ?? ''), c.screening?.why || '', (c.screening?.flags || []).join('；')]);
+      const rows = j.candidates.map((c) => [c.resume?.basics?.name || '', c.fileName, stageName[c.stage], dec[c.decision || c.screening?.decision] || '', c.screening?.total ?? '', ...j.gates.map((g) => verdict[c.screening?.gates.find((x) => x.id === g.id)?.verdict] || ''), ...j.dims.map((d) => c.screening?.scores.find((x) => x.id === d.id)?.score ?? ''), c.screening?.why || '', (c.screening?.flags || []).join('；')]);
       const csv = `﻿${[head, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n')}`;
       return saveFile(`${j.title}-筛选表.csv`, Buffer.from(csv, 'utf8'), 'csv');
     });

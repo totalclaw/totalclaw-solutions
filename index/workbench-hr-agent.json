@@ -1,12 +1,12 @@
 {
   "id": "workbench-hr-agent",
-  "version": "1.0.1",
-  "treeDigest": "5f628fd5fde7b41d61c854ca2be4b2b24c5202022ce9d8f6a3116eb8cf8f3f69",
+  "version": "1.0.2",
+  "treeDigest": "ce6af67be6a04fcd84743bd3ba6d561b9545a34c9cd02c307136cd97fd235cbd",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 1362,
-      "sha256": "90ee0e66415425c42b0d6ed3a71102b166e533a62fccfb4fcf3ec1915cff4536"
+      "size": 2832,
+      "sha256": "88e5457525b3a89c72f410282c45c3948b372da6d5e74536338dd131f7940cd8"
     },
     {
       "path": "README.md",
@@ -20,8 +20,8 @@
     },
     {
       "path": "solution.json",
-      "size": 2279,
-      "sha256": "93ed44d9290c7d37b38930e78c617acfbd084f7ce5ec728d9f9d12d54622c97a"
+      "size": 2310,
+      "sha256": "7370a99e50363c686741ab14a45060239d83fc86b85afbbf0262eb45e58e503a"
     },
     {
       "path": "src/host-modules.json",
@@ -40,8 +40,8 @@
     },
     {
       "path": "src/main/index.cjs",
-      "size": 29528,
-      "sha256": "1d5fd2ab94ec96605c58105b91c879f27b28ae6d377a55682d8b87750547dac6"
+      "size": 33898,
+      "sha256": "199066c3d37908335ce27f23a0bc2faeb4cfa524332ca83974f6e6e3ba91005a"
     },
     {
       "path": "src/main/perf.cjs",
@@ -50,8 +50,8 @@
     },
     {
       "path": "src/main/screening.cjs",
-      "size": 16034,
-      "sha256": "f8e6f470e21424c421203e902c09e00644ddf0638f4745616b41d7f48bb13679"
+      "size": 21567,
+      "sha256": "6b73db23d73b9b6d1656b024e9bef8bbe5445b370afb438502dfbbc12451e0ae"
     },
     {
       "path": "src/main/zip.cjs",
@@ -60,11 +60,22 @@
     },
     {
       "path": "src/renderer/index.mjs",
-      "size": 40513,
-      "sha256": "105bfb790b79625423654d647ac2e039d32e6a60bcf4dacf2c2e77a4538feac7"
+      "size": 43710,
+      "sha256": "321e795392ca816af665f802ddb9639862ca4cda286656b3b43c6fdfe0043141"
     }
   ],
   "versions": [
+    {
+      "version": "1.0.2",
+      "ref": "workbench-hr-agent@1.0.2",
+      "treeDigest": "ce6af67be6a04fcd84743bd3ba6d561b9545a34c9cd02c307136cd97fd235cbd",
+      "filesRef": "index/workbench-hr-agent/1.0.2.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-04"
+    },
     {
       "version": "1.0.1",
       "ref": "workbench-hr-agent@1.0.1",

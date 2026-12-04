@@ -16,18 +16,46 @@ const clip = (s, n = 16000) => (String(s || '').length > n ? `${String(s).slice(
 
 // ── JD 体检（规则）──
 const BIAS_RULES = [
-  { kind: '性别', re: /限男|限女|仅限男|仅限女|男性优先|女性优先|男士优先|女士优先|男生优先|女生优先/g },
+  { kind: '性别', re: /限男|限女|仅限男|仅限女|只招男|只招女|只要男|只要女|男性优先|女性优先|男士优先|女士优先|男生优先|女生优先/g },
   { kind: '年龄', re: /\d{2}\s*(?:周岁|岁)\s*(?:以下|以内|以上|之间)|年龄\s*(?:不超过|不大于|在)\s*\d{2}|\d{2}\s*[-~至]\s*\d{2}\s*(?:周岁|岁)/g },
   { kind: '婚育', re: /已婚已育|已婚|未婚|已育|婚育|无生育计划/g },
   { kind: '户籍地域', re: /本地户口|本地户籍|限.{0,4}户籍|户籍不限外|不招.{0,6}(?:人|省籍)/g },
   { kind: '民族 / 外貌 / 健康', re: /汉族|民族限|身高\s*\d|形象(?:气质)?佳|五官端正|长相|乙肝|无纹身/g },
 ];
 
-function checkJd(jd, gates = []) {
-  const issues = [];
+/**
+ * 命中处是不是「平等声明」：同一句里、命中词前面有「不因 / 不论 / 无论 / 不分 / 不以」，或整句在讲平等 / 不歧视。
+ * 「不因性别、年龄、婚育状况……区别对待」不是歧视性要求，原来被标成「歧视性用词（婚育）」。
+ */
+const NEGATION_BEFORE = /(?:不因|不论|无论|不分|不以|不会因|不受)[^。；;！!？?\n]*$/;
+const EQUALITY_SENTENCE = /平等|一视同仁|区别对待|歧视|多元|包容/;
+function isEqualityStatement(text, index) {
+  const before = text.slice(0, index);
+  const start = Math.max(before.lastIndexOf('。'), before.lastIndexOf('；'), before.lastIndexOf('\n'), before.lastIndexOf('！'), before.lastIndexOf('？')) + 1;
+  const rest = text.slice(index);
+  const endRel = rest.search(/[。；\n！？]/);
+  const sentence = text.slice(start, endRel < 0 ? text.length : index + endRel);
+  return NEGATION_BEFORE.test(text.slice(start, index)) || EQUALITY_SENTENCE.test(sentence);
+}
+
+function scanBias(text, source) {
+  const out = [];
+  const s = String(text || '');
   for (const rule of BIAS_RULES) {
-    for (const m of String(jd || '').matchAll(rule.re)) issues.push({ kind: rule.kind, text: m[0] });
+    for (const m of s.matchAll(rule.re)) {
+      if (isEqualityStatement(s, m.index)) continue;
+      out.push({ kind: rule.kind, text: m[0], ...(source ? { source } : {}) });
+    }
   }
+  return out;
+}
+
+/**
+ * JD 体检：JD 正文、硬条件，以及用户自己填的岗位补充说明都查。
+ * 用户在补充说明里写「35 岁以下，男性优先」，模型生成 JD 时会悄悄删掉——不查补充说明，用户就不知道自己的要求有问题。
+ */
+function checkJd(jd, gates = [], notes = '') {
+  const issues = [...scanBias(jd), ...scanBias(gates.map((g) => g.condition).join('。'), 'gates'), ...scanBias(notes, 'notes')];
   const must = gates.filter((g) => g.severity === 'must').length;
   const warnings = [];
   if (must > 8) warnings.push(`必备条件 ${must} 条，过多会把合适的人筛掉，建议压到 8 条以内`);
@@ -35,9 +63,75 @@ function checkJd(jd, gates = []) {
   return { issues, warnings, mustCount: must };
 }
 
+/** 公司名没填时，生成内容里一律写这个占位，由人补；绝不能用软件厂商的名字 */
+const COMPANY_PLACEHOLDER = '【请填写公司名称】';
+function companyLine(company) {
+  return company
+    ? `招聘单位是「${company}」，文中提到公司名时只用这个名字。`
+    : `招聘单位名称还没提供：文中所有需要公司名称的地方一律写「${COMPANY_PLACEHOLDER}」，不要自己编公司名，也不要写本软件或任何软件厂商的名字（例如「泰途」）。`;
+}
+/** 生成内容里混进的软件厂商名（模型人设带来的）换成用户的公司名或占位 */
+const VENDOR_RE = /北京泰途科技有限公司|泰途科技有限公司|泰途科技|泰途\s*AI|泰途/g;
+function scrubVendor(text, company) {
+  const c = String(company || '');
+  if (c && /泰途/.test(c)) return String(text || ''); // 用户自己就是泰途
+  return String(text || '').replace(VENDOR_RE, c || COMPANY_PLACEHOLDER);
+}
+/** 去掉 Markdown 记号（正式文件里不该出现 ** # 等符号） */
+function stripMarkdown(text) {
+  return String(text || '')
+    .replace(/\*\*([^*\n]+)\*\*/g, '$1')
+    .replace(/__([^_\n]+)__/g, '$1')
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/^\s{0,3}>\s?/gm, '')
+    .replace(/`([^`\n]+)`/g, '$1')
+    .replace(/\*\*/g, '');
+}
+/** 「张伟先生 / 张伟女士」→「张伟」：简历里没有性别信息，不能凭名字猜 */
+function dropGenderHonorific(text, name) {
+  const n = String(name || '').trim();
+  if (!n) return String(text || '');
+  const esc = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return String(text || '').replace(new RegExp(`${esc}\\s*(?:先生|女士|小姐)`, 'g'), n);
+}
+
+/** 解析「2021.07 / 2021-7 / 2021年7月 / 至今」→ 月序号（年×12+月）；解析不了返回 null */
+function monthIndex(s, now = new Date()) {
+  const v = String(s || '').trim();
+  if (!v || /至今|现在|今|present|now/i.test(v)) return now.getFullYear() * 12 + now.getMonth();
+  const m = /(\d{4})\s*(?:[.\-/年]\s*(\d{1,2}))?/.exec(v);
+  if (!m) return null;
+  const mon = m[2] ? Math.min(12, Math.max(1, Number(m[2]))) : 1;
+  return Number(m[1]) * 12 + mon - 1;
+}
+/**
+ * 工作年限（程序算）：各段经历合并区间后的总月数。模型自己算会出错（「2021.07 至今约 4 年+」，实际 5 年多）。
+ * @returns {{ months: number, text: string } | null}
+ */
+function experienceSpan(work, now = new Date()) {
+  const ranges = (Array.isArray(work) ? work : [])
+    .map((w) => [monthIndex(w.startDate, now), monthIndex(w.endDate || '至今', now)])
+    .filter(([a, b]) => a != null && b != null && b >= a)
+    .sort((x, y) => x[0] - y[0]);
+  if (!ranges.length) return null;
+  let months = 0;
+  let [cs, ce] = ranges[0];
+  for (const [a, b] of ranges.slice(1)) {
+    if (a <= ce) ce = Math.max(ce, b);
+    else {
+      months += ce - cs;
+      [cs, ce] = [a, b];
+    }
+  }
+  months += ce - cs;
+  const y = Math.floor(months / 12);
+  const mo = months % 12;
+  return { months, text: y ? `${y} 年${mo ? ` ${mo} 个月` : ''}` : `${mo} 个月` };
+}
+
 function jdPrompt(info, company) {
   return [
-    `你是「${company || '本公司'}」的招聘专员。按下面的岗位信息写一份 JD，并拆出筛选标准。`,
+    `你是招聘专员。按下面的岗位信息写一份 JD，并拆出筛选标准。${companyLine(company)}`,
     `岗位：${info.title}；部门：${info.dept || '—'}；地点：${info.location || '—'}；薪资：${info.salary || '面议'}；人数：${info.headcount || 1}`,
     info.notes ? `补充：${info.notes}` : '',
     '要求：',
@@ -220,21 +314,28 @@ function normalizeInterview(raw, job) {
   return { questions, scorecard };
 }
 
-function invitePrompt(job, cand, company) {
+function invitePrompt(job, cand, company, now = new Date()) {
+  const exp = experienceSpan(cand.resume?.work, now);
   return [
-    `以「${company || '本公司'}」招聘负责人的口吻，给候选人 ${cand.resume?.basics?.name || ''} 写一封面试邀约邮件（岗位：${job.title}）。`,
+    `以招聘负责人的口吻，给候选人 ${cand.resume?.basics?.name || ''} 写一封面试邀约邮件（岗位：${job.title}）。${companyLine(company)}`,
     `结合 TA 的经历写一句个性化的开头：${(cand.screening?.highlights || []).join('；')}`,
+    exp ? `候选人工作年限（程序按简历日期算到今天）：约 ${exp.text}。提到年限只能用这个数，不要自己算。` : '不要写候选人的工作年限。',
+    '称呼用全名加「您好」，不要用先生 / 女士（简历里没有性别信息）。正文用纯文本，不要 Markdown 符号。',
     '面试时间写成「【请填写】」占位，由人填；不要承诺薪资。',
     '只输出 JSON：{"subject":"","body":""}',
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 function offerPrompt(job, cand, offer, company) {
   return [
-    `以「${company || '本公司'}」人事部的口吻写一封录用通知书（offer）。`,
+    `以人事部的口吻写一封录用通知书（offer）。${companyLine(company)}`,
     `候选人：${cand.resume?.basics?.name || ''}；岗位：${job.title}；部门：${job.info?.dept || ''}；`,
     `薪资：${offer.salary || '【请填写】'}；入职日期：${offer.startDate || '【请填写】'}；试用期：${offer.probation || '【请填写】'}；工作地点：${job.info?.location || '【请填写】'}`,
-    '内容：岗位与薪资、入职日期与报到材料、试用期、回复期限；试用期需符合劳动合同法。只输出正文。',
+    '内容：岗位与薪资、入职日期与报到材料、试用期、回复期限；试用期需符合劳动合同法。',
+    '称呼用全名（如「张三：」或「张三，您好」），不要写先生 / 女士——简历里没有性别信息，不能凭名字猜。',
+    '只输出正文，不要再写「录用通知书」标题（导出时会自动加），不要用 Markdown 符号（** # - 等），用纯文本分段。',
   ].join('\n');
 }
 
@@ -309,4 +410,9 @@ module.exports = {
   STAGES,
   DEFAULT_ONBOARDING,
   BIAS_RULES,
+  COMPANY_PLACEHOLDER,
+  scrubVendor,
+  stripMarkdown,
+  dropGenderHonorific,
+  experienceSpan,
 };

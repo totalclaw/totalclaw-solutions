@@ -62,6 +62,38 @@ export default function createSolution(sdk) {
       const prog = ref(null);
       const offerForm = reactive({ salary: '', startDate: '', probation: '' });
       const newItem = ref('');
+      // 最近一次导出：页面顶部显示保存位置，给「打开文件 / 在文件夹中显示」
+      const lastExport = ref(null);
+      async function exportFile(key, action, payload) {
+        try {
+          const r = await call(key, action, payload);
+          if (r && !r.canceled && r.path) lastExport.value = { path: r.path };
+          return r;
+        } catch (_) {
+          return null;
+        }
+      }
+      // 招聘公司名（JD / 邀约 / offer 里用；没填时生成内容留「【请填写公司名称】」）
+      const companyDraft = ref(null);
+      async function saveCompany() {
+        if (companyDraft.value == null) return;
+        try {
+          meta.value.settings = await sdk.invoke('settings.save', { company: companyDraft.value });
+          companyDraft.value = null;
+          sdk.notify.success(t('公司名称已保存'));
+        } catch (e) {
+          sdk.notify.warn(e.message);
+        }
+      }
+      const companyRow = () =>
+        h('div', { class: 'hra-row' }, [
+          h('span', { class: 'hra-sub', style: 'margin:0' }, t('招聘公司名称')),
+          h('input', { class: 'hra-in', style: 'width:260px', placeholder: t('写进 JD、邀约邮件和录用通知书'), value: companyDraft.value ?? meta.value?.settings?.company ?? '', onInput: (e) => (companyDraft.value = e.target.value) }),
+          companyDraft.value != null ? h('button', { class: 'hra-btn', onClick: saveCompany }, t('保存')) : null,
+          !meta.value?.settings?.company ? h('span', { class: 'hra-warn' }, t('还没填：生成的内容里公司名会留「【请填写公司名称】」，发出前要补上')) : null,
+        ]);
+      /** 显示用的决定：人工推进 / 淘汰过的以人工为准，否则用筛选时程序算的 */
+      const decOf = (c) => c.decision || c.screening?.decision;
 
       async function call(key, action, payload) {
         busy[key] = true;
@@ -80,6 +112,8 @@ export default function createSolution(sdk) {
           const r = await call(key, action, payload);
           if (r?.job) job.value = r.job;
           else if (r?.candidates) job.value = r;
+          // 岗位下拉里的人数跟着刷新（原来只在建岗位时取一次，导入简历后一直显示 0 人）
+          if (r?.job || r?.candidates) refreshJobs().catch(() => undefined);
           return r;
         } catch (_) {
           return null;
@@ -182,6 +216,7 @@ export default function createSolution(sdk) {
           const f = (k, label, w = 160) => h('input', { class: 'hra-in', style: `width:${w}px`, placeholder: label, value: form[k], onInput: (e) => (form[k] = e.target.value) });
           return h('div', { class: 'hra-card', id: 'hra-s1' }, [
             ...head(s, t('填岗位信息生成 JD；程序检查歧视性用词（性别、年龄、婚育、户籍、民族外貌健康），并拆出硬条件与评分维度（权重合计 100）。')),
+            companyRow(),
             h('div', { class: 'hra-row' }, [f('title', t('岗位名称 *')), f('dept', t('部门')), f('location', t('工作地点')), f('salary', t('薪资范围')), h('input', { class: 'hra-in', style: 'width:80px', type: 'number', min: 1, value: form.headcount, onInput: (e) => (form.headcount = e.target.value) })]),
             h('textarea', { class: 'hra-in', rows: 3, style: 'width:100%', placeholder: t('补充说明：核心职责、必须会的技能、团队情况…'), value: form.notes, onInput: (e) => (form.notes = e.target.value) }),
             h('button', { class: 'hra-btn pri', disabled: busy.create, onClick: async () => { const r = await run('create', 'job.create', { ...form }); if (r) { job.value = r; await refreshJobs(); } } }, t('创建岗位')),
@@ -191,6 +226,7 @@ export default function createSolution(sdk) {
         const chk = j.jdCheck;
         return h('div', { class: 'hra-card', id: 'hra-s1' }, [
           ...head(s, t('生成后可以直接改 JD、硬条件和维度权重，保存时重新体检。')),
+          companyRow(),
           h('div', { class: 'hra-row' }, [
             h('b', j.title),
             h('span', { class: 'hra-sub', style: 'margin:0' }, [j.info.dept, j.info.location, j.info.salary].filter(Boolean).join(' · ')),
@@ -198,7 +234,7 @@ export default function createSolution(sdk) {
             j.jd ? h('button', { class: 'hra-btn', disabled: busy.jd, onClick: () => run('jd', 'jd.save', { id: j.id, jd: j.jd, gates: j.gates, dims: j.dims }) }, t('保存修改并体检')) : null,
           ]),
           errLine('jd'),
-          chk ? h('div', [...chk.issues.map((x) => h('div', { class: 'hra-err' }, t('歧视性用词（{p0}）：「{p1}」', { p0: x.kind, p1: x.text }))), ...chk.warnings.map((w) => h('div', { class: 'hra-warn' }, w)), !chk.issues.length && !chk.warnings.length ? h('div', { class: 'hra-sub' }, t('体检通过：没有发现歧视性用词')) : null]) : null,
+          chk ? h('div', [...chk.issues.map((x) => h('div', { class: 'hra-err' }, x.source === 'notes' ? t('你填的补充说明里有歧视性要求（{p0}）：「{p1}」——招聘信息里不能这样写，生成的 JD 已不含这条，请确认', { p0: x.kind, p1: x.text }) : x.source === 'gates' ? t('硬条件里有歧视性要求（{p0}）：「{p1}」', { p0: x.kind, p1: x.text }) : t('歧视性用词（{p0}）：「{p1}」', { p0: x.kind, p1: x.text }))), ...chk.warnings.map((w) => h('div', { class: 'hra-warn' }, w)), !chk.issues.length && !chk.warnings.length ? h('div', { class: 'hra-sub' }, t('体检通过：没有发现歧视性用词')) : null]) : null,
           j.jd ? h('textarea', { class: 'hra-in', rows: 10, style: 'width:100%;margin-top:8px', value: j.jd, onInput: (e) => (j.jd = e.target.value) }) : null,
           j.gates.length
             ? h('table', { class: 'hra-tbl', style: 'margin-top:8px' }, [
@@ -234,7 +270,7 @@ export default function createSolution(sdk) {
         const j = job.value;
         const cs = j?.candidates || [];
         return h('div', { class: 'hra-card', id: 'hra-s2' }, [
-          ...head(s, t('批量导入简历（docx / pdf / txt，一次最多 200 份），整理成 JSON Resume 结构 + 期望薪资、到岗时间等。姓名、联系方式、公司、学校只收简历里真有的。')),
+          ...head(s, t('批量导入简历（docx / pdf / txt，一次最多 200 份），整理成基本信息、工作经历、教育、技能，以及期望薪资、到岗时间等。姓名、联系方式、公司、学校只收简历里真有的。')),
           h('div', { class: 'hra-row' }, [
             h('label', { class: 'hra-btn pri', style: 'display:inline-block' }, [busy.up ? t('上传中…') : t('导入简历'), h('input', { type: 'file', multiple: true, accept: '.docx,.pdf,.txt,.md', style: 'display:none', disabled: !j, onChange: upload })]),
             cs.some((c) => !c.resume) ? h('button', { class: 'hra-btn', disabled: busy.parse, onClick: () => run('parse', 'resume.parse', { id: j.id }) }, t('解析未解析的 {p0} 份', { p0: cs.filter((c) => !c.resume).length })) : null,
@@ -276,13 +312,13 @@ export default function createSolution(sdk) {
                   t('分给本机 + {p0} 台员工机并行', { p0: meta.value.clusterMachines }),
                 ])
               : null,
-            cs.length ? h('button', { class: 'hra-btn', onClick: async () => { try { await call('exp', 'screen.export', { id: j.id }); } catch (_) { /* */ } } }, t('导出筛选表')) : null,
+            cs.length ? h('button', { class: 'hra-btn', onClick: async () => { await exportFile('exp', 'screen.export', { id: j.id }); } }, t('导出筛选表')) : null,
           ]),
           errLine('screen'),
           cs.length
             ? h('table', { class: 'hra-tbl' }, [
                 h('tr', [h('th', t('姓名')), h('th', t('总分')), h('th', t('决定')), h('th', t('说明')), h('th', t('需复核'))]),
-                ...cs.map((c) => h('tr', { style: 'cursor:pointer', onClick: () => pick(c) }, [h('td', nameOf(c)), h('td', h('b', c.screening.total)), h('td', h('span', { class: `hra-tag hra-${c.screening.decision}` }, t(DEC[c.screening.decision]))), h('td', { class: 'hra-ev' }, c.screening.why), h('td', { class: 'hra-ev' }, c.screening.flags.length ? t('{p0} 处', { p0: c.screening.flags.length }) : '')])),
+                ...cs.map((c) => h('tr', { style: 'cursor:pointer', onClick: () => pick(c) }, [h('td', nameOf(c)), h('td', h('b', c.screening.total)), h('td', h('span', { class: `hra-tag hra-${decOf(c)}` }, t(DEC[decOf(c)]))), h('td', { class: 'hra-ev' }, c.screening.why), h('td', { class: 'hra-ev' }, c.screening.flags.length ? t('{p0} 处', { p0: c.screening.flags.length }) : '')])),
               ])
             : null,
         ]);
@@ -293,7 +329,7 @@ export default function createSolution(sdk) {
         if (!c) return h('div', { class: 'hra-card' }, h('div', { class: 'hra-empty' }, t('在上面的列表或看板里点一位候选人，这里显示筛选证据、面试题、邀约、offer 与入职清单')));
         const sc = c.screening;
         return h('div', { class: 'hra-card', style: 'border-color:var(--color-brand,#6366f1)' }, [
-          h('h3', [nameOf(c), h('span', { class: 'hra-st' }, t(STAGE[c.stage])), sc ? h('span', { class: `hra-tag hra-${sc.decision}` }, `${t(DEC[sc.decision])} · ${sc.total}`) : null]),
+          h('h3', [nameOf(c), h('span', { class: 'hra-st' }, t(STAGE[c.stage])), sc ? h('span', { class: `hra-tag hra-${decOf(c)}` }, `${t(DEC[decOf(c)])} · ${sc.total}`) : null]),
           h('div', { class: 'hra-row' }, [
             h('span', t('移到')),
             h('select', { class: 'hra-in', value: c.stage, onChange: (e) => run('st', 'candidate.stage', { id: cp.id(), candidateId: c.id, stage: e.target.value }) }, Object.entries(STAGE).map(([k, v]) => h('option', { value: k }, t(v)))),
@@ -392,7 +428,7 @@ export default function createSolution(sdk) {
                 h('textarea', { class: 'hra-in', rows: 10, style: 'width:100%', value: c.offer.text, onInput: (e) => (c.offer.text = e.target.value) }),
                 h('div', { class: 'hra-row' }, [
                   h('button', { class: 'hra-btn', onClick: () => run('off', 'offer.save', { id: cp.id(), candidateId: c.id, text: c.offer.text }) }, t('保存修改')),
-                  h('button', { class: 'hra-btn', onClick: async () => { await run('off', 'offer.save', { id: cp.id(), candidateId: c.id, text: c.offer.text }); try { await call('offx', 'offer.export', { id: cp.id(), candidateId: c.id }); } catch (_) { /* */ } } }, t('导出 Word')),
+                  h('button', { class: 'hra-btn', onClick: async () => { await run('off', 'offer.save', { id: cp.id(), candidateId: c.id, text: c.offer.text }); await exportFile('offx', 'offer.export', { id: cp.id(), candidateId: c.id }); } }, t('导出 Word')),
                   c.stage !== 'onboarding' ? h('button', { class: 'hra-btn', onClick: () => run('st', 'candidate.stage', { id: cp.id(), candidateId: c.id, stage: 'onboarding' }) }, t('已接受 offer，进入入职')) : null,
                 ]),
               ])
@@ -463,7 +499,7 @@ export default function createSolution(sdk) {
                   h('button', { class: 'hra-btn', disabled: busy.perf, onClick: () => perfDo('perf.save', { id: r.id, selfReview: r.selfReview, managerReview: r.managerReview }) }, t('保存评价')),
                   h('button', { class: 'hra-btn pri', disabled: busy.perf || !r.goals.length || !meta.value.hasModel, onClick: async () => { await perfDo('perf.save', { id: r.id, selfReview: r.selfReview, managerReview: r.managerReview }); await perfDo('perf.suggest', { id: r.id }); } }, t('AI 按评价给建议分')),
                   res ? h('b', res.complete ? t('总分 {p0} · 等级 {p1}（{p2}）', { p0: res.total, p1: res.grade, p2: t(res.gradeLabel) }) : t('还没评完：{p0}', { p0: res.missing.join('、') })) : null,
-                  res?.complete ? h('button', { class: 'hra-btn', onClick: () => run('perf', 'perf.export', { id: r.id }).then((x) => x && !x.canceled && sdk.notify.success(t('已导出：{p0}', { p0: x.path }))) }, t('导出考核表')) : null,
+                  res?.complete ? h('button', { class: 'hra-btn', onClick: () => exportFile('perf', 'perf.export', { id: r.id }) }, t('导出考核表')) : null,
                 ]),
               ],
           errLine('perf'),
@@ -480,7 +516,7 @@ export default function createSolution(sdk) {
             Object.entries(STAGE).map(([k, v]) =>
               h('div', { class: 'hra-col' }, [
                 h('h4', `${t(v)}（${cs.filter((c) => c.stage === k).length}）`),
-                ...cs.filter((c) => c.stage === k).map((c) => h('div', { class: `hra-cand${selId.value === c.id ? ' sel' : ''}`, onClick: () => pick(c) }, [h('div', nameOf(c)), c.screening ? h('div', { class: 'hra-ev' }, `${t(DEC[c.screening.decision])} · ${c.screening.total}`) : null])),
+                ...cs.filter((c) => c.stage === k).map((c) => h('div', { class: `hra-cand${selId.value === c.id ? ' sel' : ''}`, onClick: () => pick(c) }, [h('div', nameOf(c)), c.screening ? h('div', { class: 'hra-ev' }, `${t(DEC[decOf(c)])} · ${c.screening.total}`) : null])),
               ]),
             ),
           ),
@@ -501,13 +537,21 @@ export default function createSolution(sdk) {
           h('div', { class: 'hra-sticky' }, [
             h('div', { class: 'hra-head' }, [
               h('h2', t('人事部 · 招聘')),
-              h('select', { class: 'hra-in', value: job.value?.id || '', onChange: (e) => e.target.value && open(e.target.value) }, [h('option', { value: '' }, t('岗位（{p0}）', { p0: jobs.value.length })), ...jobs.value.map((x) => h('option', { value: x.id }, `${x.title} · ${t('{p0} 人', { p0: x.candidates })}`))]),
+              h('select', { class: 'hra-in', value: job.value?.id || '', onChange: (e) => e.target.value && open(e.target.value) }, [h('option', { value: '' }, t('岗位（{p0}）', { p0: jobs.value.length })), ...jobs.value.map((x) => h('option', { value: x.id }, `${x.title} · ${t('{p0} 人', { p0: x.id === job.value?.id ? job.value.candidates.filter((c) => c.stage !== 'rejected').length : x.candidates })}`))]),
               job.value ? h('button', { class: 'hra-btn', onClick: () => { job.value = null; selId.value = null; } }, t('新建岗位')) : null,
               prog.value ? h('span', { class: 'hra-batch' }, `${t(prog.value.label)} ${prog.value.done}/${prog.value.total}`) : null,
               !meta.value.hasModel ? h('span', { class: 'hra-err' }, t('本机模型不可用，生成与筛选步骤无法执行')) : null,
             ]),
             h('div', { class: 'hra-steps', role: 'tablist' }, st.map((s) => h('button', { role: 'tab', 'aria-selected': n === s.n, 'data-test': `hra-tab-${s.n}`, class: `${s.done ? 'done' : ''}${n === s.n ? ' cur' : ''}`, onClick: () => go(s.n) }, `${s.n} ${s.name}${s.done ? ' ✓' : ''}`))),
             h('div', { class: 'hra-prog' }, h('i', { style: `width:${progress.value}%` })),
+            lastExport.value
+              ? h('div', { class: 'hra-row', style: 'margin-top:6px' }, [
+                  h('span', { class: 'hra-sub', style: 'margin:0' }, t('已保存到：{p0}', { p0: lastExport.value.path })),
+                  h('button', { class: 'hra-btn', onClick: () => sdk.invoke('file.open', { path: lastExport.value.path }).catch((e) => sdk.notify.warn(e.message)) }, t('打开文件')),
+                  h('button', { class: 'hra-btn', onClick: () => sdk.invoke('file.open', { path: lastExport.value.path, reveal: true }).catch((e) => sdk.notify.warn(e.message)) }, t('在文件夹中显示')),
+                  h('a', { style: 'cursor:pointer;color:var(--color-text-secondary,#6b7280)', onClick: () => (lastExport.value = null) }, t('关闭')),
+                ])
+              : null,
           ]),
           body,
         ]));
