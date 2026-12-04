@@ -116,6 +116,9 @@ label.gxp-row{color:var(--g-text2)}
 .gxp-para:hover{background:var(--g-input);border-left-color:var(--g-brand)}
 .gxp-para .issue{font-size:11.5px;color:var(--g-warn);margin-top:2px}
 .gxp-ph{background:var(--g-warn-bg);color:var(--g-warn);border-radius:4px;padding:0 3px}
+.gxp-kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:6px 0 10px;font-size:13px;align-items:baseline}.gxp-kv>b{color:var(--g-muted);font-weight:500;white-space:nowrap}
+.gxp-hash{font-size:11.5px;word-break:break-all;color:var(--g-text2)}
+.gxp-clip{word-break:break-all}
 .gxp-pre{white-space:pre-wrap;font-size:12.5px;line-height:1.65;background:var(--g-input);border-radius:9px;padding:10px 12px;max-height:340px;overflow:auto;margin:6px 0}
 .gxp-del{color:var(--g-bad);text-decoration:line-through}.gxp-ins{color:var(--g-ok)}
 /* 列表、选择 */

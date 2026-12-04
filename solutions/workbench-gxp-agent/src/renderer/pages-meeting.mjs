@@ -44,6 +44,7 @@ export function meetingPage(app) {
         s.edits = {};
         m.value = await call('meeting.get', { id });
       };
+      if (jv?.meetingId) onMounted(() => openMeeting(jv.meetingId).catch((e) => sdk.notify.error(e.message)));
       const me = () => store.meta.settings.operator.name;
 
       // ── 待我处理 ──

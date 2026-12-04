@@ -301,17 +301,65 @@ export function dataPage(app) {
   });
 }
 
+/** 审计动作的中文说明（详情里显示，未列出的显示原动作码） */
+const ACTION_LABEL = {
+  'record.create': '创建受控记录', 'record.submit': '提交审核', 'record.approve': '签署批准', 'record.reject': '退回', 'record.void': '作废', 'record.revise': '升版', 'record.supersede': '被新版本替代', 'record.export': '导出', 'record.update': '修改记录',
+  'audit.verify': '审计完整性校验', 'audit.export': '导出审计追踪', 'settings.save': '修改设置',
+  'meeting.create': '新建会议', 'meeting.setTranscript': '上传会议记录', 'meeting.assign': '指认发言人', 'meeting.confirm': '确认发言', 'meeting.generate': '生成纪要', 'meeting.editMinutes': '修改纪要', 'meeting.finalize': '主持人终审定稿', 'meeting.task': '行动项操作', 'meeting.archive': '闭环归档', 'meeting.export': '导出会议纪要 / 闭环报告',
+  'translate.edit': '修改译文', 'translate.decide': '处理译文复核建议', 'translate.review': '译文复核', 'translate.toMemory': '写入翻译记忆',
+  'kb.add': '知识库入库', 'kb.remove': '知识库移除', 'criteria.extract': '抽取可接受标准',
+};
+
 export function auditPage(app) {
-  const { sdk, ui, t, run, call } = app;
+  const { sdk, ui, t, run, call, openRecord } = app;
   const { defineComponent, h, reactive, ref, onMounted } = sdk.vue;
   const { btn, card, table, badge, field, input, head, time } = ui;
+  const pretty = (x) => (x == null ? '' : typeof x === 'string' ? x : JSON.stringify(x, null, 2));
+  const isRecord = (e) => e.object?.id && (e.action.startsWith('record.') || /^rec[_-]/i.test(e.object.id));
   return defineComponent({
     setup() {
       const f = reactive({ q: '', action: '', user: '' });
       const list = ref([]);
       const v = ref(null);
       const host = ref(null);
-      const load = async () => { list.value = await call('audit.list', { ...f, limit: 1000 }); };
+      const cur = ref(-1); // 详情弹窗：list 里的下标
+      const load = async () => { list.value = await call('audit.list', { ...f, limit: 1000 }); cur.value = -1; };
+      /** 单条审计详情：全部字段、前后对照、详情 JSON、哈希链；可上下翻、可打开关联的记录 / 会议 / 文件 */
+      function detail() {
+        const e = list.value[cur.value];
+        if (!e) return null;
+        const close = () => { cur.value = -1; };
+        const o = e.object || {};
+        const goto = isRecord(e)
+          ? btn(t('打开受控记录'), () => { close(); openRecord(o.id); })
+          : o.type === 'meeting' && o.id
+            ? btn(t('打开会议'), () => { close(); app.jump({ nav: 'minutes', tab: 'meetings', meetingId: o.id }); })
+            : o.type === 'kb' && o.title
+              ? btn(t('在知识库中查看'), () => { close(); app.jump({ nav: 'kb', tab: 'files', q: o.title }); })
+              : null;
+        const label = ACTION_LABEL[e.action];
+        return ui.modal(t('审计详情 · 第 {p0} 条', { p0: e.seq }), [
+          h('div', { class: 'gxp-kv' }, [
+            [t('时间'), `${time(e.at)}（${e.at}）`],
+            [t('操作人'), e.user],
+            [t('系统账户'), e.sysUser || '—'],
+            [t('动作'), h('span', null, [badge(e.action, 'gray'), label ? ` ${t(label)}` : ''])],
+            [t('对象'), o.type || o.id || o.title ? `${o.title || '—'}${o.type ? `（${o.type}）` : ''}${o.id ? ` · ${o.id}` : ''}` : '—'],
+            [t('原因'), e.reason || '—'],
+          ].flatMap(([k, v]) => [h('b', null, k), h('div', null, v)])),
+          e.before != null || e.after != null
+            ? h('div', { class: 'gxp-grid' }, [h('div', null, [h('b', { class: 'gxp-note' }, t('变更前')), h('pre', { class: 'gxp-pre' }, pretty(e.before) || '—')]), h('div', null, [h('b', { class: 'gxp-note' }, t('变更后')), h('pre', { class: 'gxp-pre' }, pretty(e.after) || '—')])])
+            : null,
+          e.detail != null ? h('div', null, [h('b', { class: 'gxp-note' }, t('详情')), h('pre', { class: 'gxp-pre' }, pretty(e.detail))]) : null,
+          h('div', { class: 'gxp-kv' }, [h('b', null, t('本条哈希')), h('code', { class: 'gxp-hash' }, e.hash), h('b', null, t('上一条哈希')), h('code', { class: 'gxp-hash' }, e.prev || '—')]),
+          h('p', { class: 'gxp-note' }, t('每条记录的哈希由全部字段与上一条哈希计算，任何删改都会让「完整性校验」失败。')),
+        ], [
+          btn(t('← 较新'), () => { cur.value -= 1; }, { disabled: cur.value <= 0 }),
+          btn(t('较早 →'), () => { cur.value += 1; }, { disabled: cur.value >= list.value.length - 1 }),
+          goto,
+          btn(t('关闭'), close, { pri: true }),
+        ].filter(Boolean), close);
+      }
       onMounted(async () => { await load(); v.value = await call('audit.verify'); });
       return () =>
         h('div', null, [
@@ -327,7 +375,8 @@ export function auditPage(app) {
             btn(t('App 合规审计'), async () => { host.value = await run('ah', 'audit.hostExport'); }, { busy: 'ah' }),
           ]),
           host.value ? card(t('App 合规审计（qiye_api）'), host.value.available ? h('div', { class: 'gxp-pre' }, String(host.value.jsonl || host.value.audit || JSON.stringify(host.value, null, 1)).slice(0, 20000)) : h('div', { class: 'gxp-warn' }, t('不可用：{p0}', { p0: host.value.reason }))) : null,
-          card(null, table(['#', t('时间'), t('操作人'), t('动作'), t('对象'), t('前 → 后'), t('原因'), t('哈希')], list.value.map((e) => [e.seq, time(e.at), h('span', { title: e.sysUser }, e.user), badge(e.action, e.action.includes('approve') ? 'green' : e.action.includes('reject') || e.action.includes('remove') || e.action.includes('void') ? 'red' : 'gray'), e.object ? `${e.object.title || e.object.id}` : '', h('span', { class: 'gxp-note' }, `${e.before ? JSON.stringify(e.before) : ''}${e.after ? ` → ${JSON.stringify(e.after)}` : ''}${e.detail ? ` ${JSON.stringify(e.detail)}` : ''}`.slice(0, 220)), e.reason || '', h('code', { class: 'gxp-note', title: `prev ${e.prev}` }, e.hash.slice(0, 10))]), { maxH: 640 })),
+          card(null, table(['#', t('时间'), t('操作人'), t('动作'), t('对象'), t('前 → 后'), t('原因'), t('哈希')], list.value.map((e) => [e.seq, time(e.at), h('span', { title: e.sysUser }, e.user), badge(e.action, e.action.includes('approve') ? 'green' : e.action.includes('reject') || e.action.includes('remove') || e.action.includes('void') ? 'red' : 'gray'), e.object ? `${e.object.title || e.object.id}` : '', h('span', { class: 'gxp-note gxp-clip' }, ((s) => (s.length > 120 ? `${s.slice(0, 120)}…` : s))(`${e.before ? JSON.stringify(e.before) : ''}${e.after ? ` → ${JSON.stringify(e.after)}` : ''}${e.detail ? ` ${JSON.stringify(e.detail)}` : ''}`)), e.reason || '', h('code', { class: 'gxp-note', title: `prev ${e.prev}` }, e.hash.slice(0, 10))]), { maxH: 640, onRow: (i) => { cur.value = i; } }), { sub: t('单击任一行查看详情') }),
+          detail(),
         ]);
     },
   });
