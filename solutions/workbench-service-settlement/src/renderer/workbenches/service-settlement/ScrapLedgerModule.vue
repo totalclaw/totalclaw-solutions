@@ -319,7 +319,7 @@ function addFiles(paths: string[], kind: Kind): void {
     (target === 'oem' ? oem : barcode).push(p);
     added += 1;
   }
-  if (moved.length) notif.info(i18nT('已按文件名把 {list} 归到对应位置（鉴定表 / 报废条码 / 对照表 / 模板）', { list: moved.slice(0, 5).join('、') }));
+  if (moved.length) notif.info(i18nT('已按文件名把 {list} 归到对应位置（鉴定表 / 报废条码 / 对照表 / 模板）', { list: moved.slice(0, 5).join(i18nT('、')) }));
   if (added) invalidate('source');
 }
 function removePath(p: string, kind: Kind): void {
@@ -344,7 +344,7 @@ function addClassified(paths: string[]): void {
   }
   addFiles(picked.oem, 'oem');
   addFiles(picked.barcode, 'barcode');
-  if (unknown.length) notif.warn(i18nT('{n} 个文件名不含「鉴定」「条码」「对照」「模板」，没有加入：{list}。请拖到对应的框里', { n: unknown.length, list: unknown.slice(0, 5).join('、') }));
+  if (unknown.length) notif.warn(i18nT('{n} 个文件名不含「鉴定」「条码」「对照」「模板」，没有加入：{list}。请拖到对应的框里', { n: unknown.length, list: unknown.slice(0, 5).join(i18nT('、')) }));
 }
 async function pickFolder(): Promise<void> {
   try {

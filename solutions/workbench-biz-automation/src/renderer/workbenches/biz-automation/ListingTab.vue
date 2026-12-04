@@ -182,7 +182,7 @@ async function syncInventory(): Promise<void> {
   await run('l-rules', async () => {
     const r = await ba<{ rows: number; unmatched: string[] }>('finance.import', { path: paths[0], kind: 'inventory' });
     checked.value = true;
-    syncNote.value = r.unmatched.length ? i18nT('已同步 {n} 行；这些货号在商品库里找不到：{p0}', { n: r.rows, p0: r.unmatched.slice(0, 8).join('、') }) : i18nT('已同步 {n} 行库存', { n: r.rows });
+    syncNote.value = r.unmatched.length ? i18nT('已同步 {n} 行；这些货号在商品库里找不到：{p0}', { n: r.rows, p0: r.unmatched.slice(0, 8).join(i18nT('、')) }) : i18nT('已同步 {n} 行库存', { n: r.rows });
   });
 }
 async function handle(h: BaRuleHit): Promise<void> {

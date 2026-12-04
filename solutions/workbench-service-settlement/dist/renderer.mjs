@@ -7,9 +7,9 @@ Nt.default;
 const qe = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/stores/notification.ts"];
 if (!qe) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/stores/notification.ts");
 qe.default;
-const s = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/i18n.ts"];
-if (!s) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/i18n.ts");
-s.default;
+const a = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/i18n.ts"];
+if (!a) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/i18n.ts");
+a.default;
 const ht = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/PageBackButton.vue"];
 if (!ht) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/PageBackButton.vue");
 const Kt = ht.default, kt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/workbenches/service-settlement/StepCard.vue"];
@@ -70,25 +70,25 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
   emits: ["refresh"],
   setup(pe, { expose: ie, emit: Z }) {
     const U = pe, X = Z, k = qe.useNotificationStore(), u = r.useSteps([
-      { key: "import", title: s.t("导入评价明细"), hint: s.t("把京东 / 天猫后台导出的评价明细 Excel 放进来，系统自动认列") },
-      { key: "rates", title: s.t("计算京东安装评价率"), hint: s.t("评价率 = 完工中好评价量（非差评）÷ 完工总单量；放 CSS 完工单量表或平台评价率报表，逐家算出 Y 与差评率 X") },
-      { key: "rules", title: s.t("确认计算规则"), hint: s.t("默认就是政策规则表里的数字，看一眼没问题就下一步") },
-      { key: "run", title: s.t("核算并输出激励结果表"), hint: s.t("统计各服务商安装评价率、差评率，按规则算出①②③与总激励") },
-      { key: "remind", title: s.t("每月 10 日付款提醒"), hint: s.t("到点自动提醒安排付款") }
+      { key: "import", title: a.t("导入评价明细"), hint: a.t("把京东 / 天猫后台导出的评价明细 Excel 放进来，系统自动认列") },
+      { key: "rates", title: a.t("计算京东安装评价率"), hint: a.t("评价率 = 完工中好评价量（非差评）÷ 完工总单量；放 CSS 完工单量表或平台评价率报表，逐家算出 Y 与差评率 X") },
+      { key: "rules", title: a.t("确认计算规则"), hint: a.t("默认就是政策规则表里的数字，看一眼没问题就下一步") },
+      { key: "run", title: a.t("核算并输出激励结果表"), hint: a.t("统计各服务商安装评价率、差评率，按规则算出①②③与总激励") },
+      { key: "remind", title: a.t("每月 10 日付款提醒"), hint: a.t("到点自动提醒安排付款") }
     ]), $ = [
       { key: "provider", required: !0 },
       // 星级与「是否差评」二选一:京东安装真实导出没有星级列,只有 差评/非差评 布尔列
-      { key: "rating", label: s.t("评价星级/结果") },
-      { key: "badFlag", label: s.t("是否差评（与星级二选一）") },
+      { key: "rating", label: a.t("评价星级/结果") },
+      { key: "badFlag", label: a.t("是否差评（与星级二选一）") },
       { key: "evaluable" },
       { key: "counted" },
       { key: "rated" },
       { key: "sku" },
       { key: "orderNo" }
-    ], K = [{ key: "provider", required: !0 }, { key: "satisfaction", required: !0 }, { key: "orderNo" }], C = [{ key: "provider", required: !0 }, { key: "rating", required: !0, label: s.t("评价（好评/中评/差评）") }, { key: "counted", label: s.t("是否好评激励") }, { key: "orderNo" }], V = [
+    ], K = [{ key: "provider", required: !0 }, { key: "satisfaction", required: !0 }, { key: "orderNo" }], C = [{ key: "provider", required: !0 }, { key: "rating", required: !0, label: a.t("评价（好评/中评/差评）") }, { key: "counted", label: a.t("是否好评激励") }, { key: "orderNo" }], V = [
       { key: "provider", required: !0 },
-      { key: "evaluableCount", label: s.t("京东安装完工总单量") },
-      { key: "midGoodCount", label: s.t("完工中好评价量（可选）") },
+      { key: "evaluableCount", label: a.t("京东安装完工总单量") },
+      { key: "midGoodCount", label: a.t("完工中好评价量（可选）") },
       { key: "rateY" },
       { key: "badRateX" }
     ], G = e.ref(U.state?.review?.period || r.currentPeriod()), L = e.reactive([]), ne = e.reactive([]), w = e.reactive([]), Y = e.reactive([]), Q = { jdInstall: L, jdAfterSales: ne, tmall: w, evaluable: Y }, be = {
@@ -98,7 +98,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
       evaluable: V.map((c) => c.key)
     }, S = e.computed(() => L.length + ne.length + w.length > 0);
     function j(c) {
-      return c.map((m) => ({ path: m.path, name: m.fileName, note: s.t("{n} 行", { n: m.rowCount }) }));
+      return c.map((m) => ({ path: m.path, name: m.fileName, note: a.t("{n} 行", { n: m.rowCount }) }));
     }
     const F = Ge.sheetHints;
     async function H(c, m) {
@@ -108,7 +108,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
           try {
             f.push(await r.inspectTable(b, be[c], void 0, F[c]));
           } catch (R) {
-            k.error(s.t("读取失败：{msg}", { msg: r.errorMessage(R) }));
+            k.error(a.t("读取失败：{msg}", { msg: r.errorMessage(R) }));
           }
       ae(c);
     }
@@ -138,7 +138,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
         try {
           Y.push(await r.inspectTable(c.rateReport.workbook, be.evaluable, c.rateReport.sheet));
         } catch (m) {
-          k.error(s.t("读取失败：{msg}", { msg: r.errorMessage(m) }));
+          k.error(a.t("读取失败：{msg}", { msg: r.errorMessage(m) }));
         }
     }
     ie({ prefillDemo: Ve });
@@ -146,31 +146,31 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
     function T(c) {
       switch (c) {
         case "css":
-          return s.t("完工总单量表算出");
+          return a.t("完工总单量表算出");
         case "report":
-          return s.t("平台报表直接给的");
+          return a.t("平台报表直接给的");
         case "detail":
-          return s.t("评价明细算出");
+          return a.t("评价明细算出");
         default:
-          return s.t("无分母，未知");
+          return a.t("无分母，未知");
       }
     }
     async function O() {
       u.start("rates");
       const c = Y.filter((f) => !f.mapping.provider), m = Y.filter((f) => !f.mapping.evaluableCount && !f.mapping.rateY && !f.mapping.badRateX);
       if (c.length) {
-        u.fail("rates", s.t("{files} 没有选「服务商」列", { files: c.map((f) => f.fileName).join("、") }));
+        u.fail("rates", a.t("{files} 没有选「服务商」列", { files: c.map((f) => f.fileName).join(a.t("、")) }));
         return;
       }
       if (m.length) {
-        u.fail("rates", s.t("{files} 没有选「完工总单量」或「评价率 / 差评率」列", { files: m.map((f) => f.fileName).join("、") }));
+        u.fail("rates", a.t("{files} 没有选「完工总单量」或「评价率 / 差评率」列", { files: m.map((f) => f.fileName).join(a.t("、")) }));
         return;
       }
       try {
         const f = await r.api().reviewRates({ jdInstall: L.map(J), evaluable: Y.map(J) });
         x.value = f, u.resetAfter("rates"), I.value = null;
         const b = f.summary;
-        u.done("rates", Y.length ? s.t("{n} 家服务商：{k} 家算出评价率（完工总单量 {c} 家、平台报表 {r} 家），{u} 家无分母按最低档", { n: b.providerCount, k: b.withRate, c: b.fromCss, r: b.fromReport, u: b.unknown }) : s.t("{n} 家服务商没有完工总单量，评价率按未知、系数取最低档；拿到 CSS 完工单量表后回到这一步重算", { n: b.providerCount }));
+        u.done("rates", Y.length ? a.t("{n} 家服务商：{k} 家算出评价率（完工总单量 {c} 家、平台报表 {r} 家），{u} 家无分母按最低档", { n: b.providerCount, k: b.withRate, c: b.fromCss, r: b.fromReport, u: b.unknown }) : a.t("{n} 家服务商没有完工总单量，评价率按未知、系数取最低档；拿到 CSS 完工单量表后回到这一步重算", { n: b.providerCount }));
       } catch (f) {
         u.fail("rates", f);
       }
@@ -179,7 +179,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
       u.start("import");
       const c = [...L, ...ne, ...w], m = c.filter((b) => !b.mapping.provider);
       if (m.length) {
-        u.fail("import", s.t("{files} 没有选「服务商」列", { files: m.map((b) => b.fileName).join("、") }));
+        u.fail("import", a.t("{files} 没有选「服务商」列", { files: m.map((b) => b.fileName).join(a.t("、")) }));
         return;
       }
       const f = [
@@ -188,16 +188,16 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
         ...ne.filter((b) => !b.mapping.satisfaction && !b.mapping.rating)
       ];
       if (f.length) {
-        u.fail("import", s.t("{files} 没有选评价 / 差评 / 满意度列。一个工作簿有多页时，请先在上面把工作表切到对应那一页（安装 / 售后 / 天猫）", {
-          files: f.map((b) => s.t("{file}（工作表「{sheet}」）", { file: b.fileName, sheet: b.sheetName })).join("、")
+        u.fail("import", a.t("{files} 没有选评价 / 差评 / 满意度列。一个工作簿有多页时，请先在上面把工作表切到对应那一页（安装 / 售后 / 天猫）", {
+          files: f.map((b) => a.t("{file}（工作表「{sheet}」）", { file: b.fileName, sheet: b.sheetName })).join(a.t("、"))
         }));
         return;
       }
       if (!/^\d{4}-\d{2}$/.test(G.value)) {
-        u.fail("import", s.t("请选择结算月份"));
+        u.fail("import", a.t("请选择结算月份"));
         return;
       }
-      u.resetAfter("import"), I.value = null, u.done("import", s.t("{a} 份京东安装、{b} 份京东售后、{c} 份天猫明细，共 {rows} 行", { a: L.length, b: ne.length, c: w.length, rows: c.reduce((b, R) => b + R.rowCount, 0) }));
+      u.resetAfter("import"), I.value = null, u.done("import", a.t("{a} 份京东安装、{b} 份京东售后、{c} 份天猫明细，共 {rows} 行", { a: L.length, b: ne.length, c: w.length, rows: c.reduce((b, R) => b + R.rowCount, 0) }));
     }
     const oe = () => ({
       badRateThresholdPct: 0.6,
@@ -234,14 +234,14 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
     }
     function me() {
       if (u.start("rules"), [v.baseAmountAboveThreshold, v.baseAmountWithinThreshold, v.afterSalesPerOrder, v.tmallPerOrder, v.badRateThresholdPct].some((m) => !Number.isFinite(Number(m)) || Number(m) < 0)) {
-        u.fail("rules", s.t("金额 / 阈值必须是非负数字"));
+        u.fail("rules", a.t("金额 / 阈值必须是非负数字"));
         return;
       }
       if (v.coefTiers.some((m) => !Number.isFinite(Number(m.coef)) || Number(m.coef) < 0)) {
-        u.fail("rules", s.t("系数必须是非负数字"));
+        u.fail("rules", a.t("系数必须是非负数字"));
         return;
       }
-      u.resetAfter("rules"), I.value = null, u.done("rules", s.t("X>{x}% → {a} 元，X≤{x}% → {b} 元；系数 {coefs}；售后 {c} 元/单；天猫 {d} 元/单", {
+      u.resetAfter("rules"), I.value = null, u.done("rules", a.t("X>{x}% → {a} 元，X≤{x}% → {b} 元；系数 {coefs}；售后 {c} 元/单；天猫 {d} 元/单", {
         x: v.badRateThresholdPct,
         a: v.baseAmountAboveThreshold,
         b: v.baseAmountWithinThreshold,
@@ -262,7 +262,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
           evaluable: Y.map(J),
           rules: $e()
         });
-        I.value = c.result, ee.value = c.outputPath, u.done("run", s.t("{n} 家服务商，本项总激励 ¥{total}，结果表已生成", { n: c.result.totals.providerCount, total: r.fmtMoney(c.result.totals.total) })), k.success(s.t("好评激励结果表已生成")), X("refresh");
+        I.value = c.result, ee.value = c.outputPath, u.done("run", a.t("{n} 家服务商，本项总激励 ¥{total}，结果表已生成", { n: c.result.totals.providerCount, total: r.fmtMoney(c.result.totals.total) })), k.success(a.t("好评激励结果表已生成")), X("refresh");
       } catch (c) {
         u.fail("run", c);
       }
@@ -274,7 +274,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
     async function Ee() {
       u.start("remind"), (!Number.isFinite(Number(M.day)) || Number(M.day) < 1) && (M.day = 10), (!Number.isFinite(Number(M.hour)) || M.hour === "") && (M.hour = 9);
       try {
-        await r.api().statePatch({ review: { period: G.value, paymentReminder: { ...M } } }), u.done("remind", M.enabled ? s.t("已开启：每月 {d} 日 {h} 点提醒付款", { d: M.day, h: M.hour }) : s.t("提醒已关闭")), X("refresh");
+        await r.api().statePatch({ review: { period: G.value, paymentReminder: { ...M } } }), u.done("remind", M.enabled ? a.t("已开启：每月 {d} 日 {h} 点提醒付款", { d: M.day, h: M.hour }) : a.t("提醒已关闭")), X("refresh");
       } catch (c) {
         u.fail("remind", c);
       }
@@ -1964,7 +1964,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
   for (const [U, X] of ie)
     Z[U] = X;
   return Z;
-}, mo = /* @__PURE__ */ tt(co, [["__scopeId", "data-v-345444c8"]]), Ce = { provider: "服务商", period: "结算期", payable: "应付合计", sentDate: "发送日期", seq: "序号", date: "日期", originalName: "原文件名" }, Dt = {
+}, mo = /* @__PURE__ */ tt(co, [["__scopeId", "data-v-75d81d6e"]]), Ce = { provider: "服务商", period: "结算期", payable: "应付合计", sentDate: "发送日期", seq: "序号", date: "日期", originalName: "原文件名" }, Dt = {
   服务商: { "en-US": "Provider", ar: "مزود_الخدمة" },
   结算期: { "en-US": "Period", ar: "فترة_التسوية" },
   应付合计: { "en-US": "Payable", ar: "المستحق" },
@@ -2056,13 +2056,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
   },
   emits: ["refresh"],
   setup(pe, { expose: ie, emit: Z }) {
-    const U = () => String(s.i18n.global.locale?.value ?? s.i18n.global.locale), X = (o) => po(o, U()), k = e.computed(() => ({ provider: X(Ce.provider), period: X(Ce.period), payable: X(Ce.payable), sentDate: X(Ce.sentDate) })), u = e.computed(() => [Ce.provider, Ce.period, Ce.seq, Ce.date, Ce.originalName].map(X)), $ = pe, K = Z, C = qe.useNotificationStore(), V = r.useSteps([
-      { key: "summary", title: s.t("读取表格并生成结算总汇总表"), hint: s.t("工单结算明细 + 各项激励 / 补扣表 → 服务商结算总汇总表") },
-      { key: "split", title: s.t("按服务商拆分附件"), hint: s.t("每家一个 Excel，文件名 = 服务商，子表 = 各补扣费用") },
-      { key: "send", title: s.t("邮件下发并记录已读状态"), hint: s.t("逐家发送到服务商邮箱（可多个），回执 / 回信自动打「已读」；未获阅读确认 N 天自动重发、已读 N 天未开票自动催办") },
-      { key: "invoice", title: s.t("监听发票回传并归档"), hint: s.t("邮箱 / 企微回传发票 → 自动下载 → 按规则重命名") },
-      { key: "track", title: s.t("核销提醒、付款回写与未付款报表"), hint: s.t("3 天未核销提醒 · 核销结束 = 付款时间 · 20 天未开票预警 · 定期报表") }
-    ]), G = [{ key: "provider", required: !0 }, { key: "amount", required: !0, label: s.t("结算金额") }, { key: "orderNo" }], L = [{ key: "provider", required: !0 }, { key: "amount", required: !0, label: s.t("金额") }], ne = [s.t("周日"), s.t("周一"), s.t("周二"), s.t("周三"), s.t("周四"), s.t("周五"), s.t("周六")], w = e.ref($.state?.settlement?.period || r.currentPeriod()), Y = e.reactive([]), Q = e.reactive([]), be = (o) => o.map((d) => ({ path: d.path, name: d.fileName, note: s.t("{n} 行", { n: d.rowCount }) })), S = (o) => (o || "").split(/[\\/]/).pop() || "";
+    const U = () => String(a.i18n.global.locale?.value ?? a.i18n.global.locale), X = (o) => po(o, U()), k = e.computed(() => ({ provider: X(Ce.provider), period: X(Ce.period), payable: X(Ce.payable), sentDate: X(Ce.sentDate) })), u = e.computed(() => [Ce.provider, Ce.period, Ce.seq, Ce.date, Ce.originalName].map(X)), $ = pe, K = Z, C = qe.useNotificationStore(), V = r.useSteps([
+      { key: "summary", title: a.t("读取表格并生成结算总汇总表"), hint: a.t("工单结算明细 + 各项激励 / 补扣表 → 服务商结算总汇总表") },
+      { key: "split", title: a.t("按服务商拆分附件"), hint: a.t("每家一个 Excel，文件名 = 服务商，子表 = 各补扣费用") },
+      { key: "send", title: a.t("邮件下发并记录已读状态"), hint: a.t("逐家发送到服务商邮箱（可多个），回执 / 回信自动打「已读」；未获阅读确认 N 天自动重发、已读 N 天未开票自动催办") },
+      { key: "invoice", title: a.t("监听发票回传并归档"), hint: a.t("邮箱 / 企微回传发票 → 自动下载 → 按规则重命名") },
+      { key: "track", title: a.t("核销提醒、付款回写与未付款报表"), hint: a.t("3 天未核销提醒 · 核销结束 = 付款时间 · 20 天未开票预警 · 定期报表") }
+    ]), G = [{ key: "provider", required: !0 }, { key: "amount", required: !0, label: a.t("结算金额") }, { key: "orderNo" }], L = [{ key: "provider", required: !0 }, { key: "amount", required: !0, label: a.t("金额") }], ne = [a.t("周日"), a.t("周一"), a.t("周二"), a.t("周三"), a.t("周四"), a.t("周五"), a.t("周六")], w = e.ref($.state?.settlement?.period || r.currentPeriod()), Y = e.reactive([]), Q = e.reactive([]), be = (o) => o.map((d) => ({ path: d.path, name: d.fileName, note: a.t("{n} 行", { n: d.rowCount }) })), S = (o) => (o || "").split(/[\\/]/).pop() || "";
     async function j(o) {
       for (const d of o)
         if (!Y.some((i) => i.path === d))
@@ -2125,9 +2125,9 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
     async function g() {
       V.start("summary"), le.value = null;
       try {
-        if (!/^\d{4}-\d{2}$/.test(w.value)) throw new Error(s.t("请选择结算期"));
+        if (!/^\d{4}-\d{2}$/.test(w.value)) throw new Error(a.t("请选择结算期"));
         const o = [...Y, ...Q].filter((E) => !E.mapping.provider || !E.mapping.amount);
-        if (o.length) throw new Error(s.t("{files} 缺少服务商列或金额列", { files: o.map((E) => E.fileName).join("、") }));
+        if (o.length) throw new Error(a.t("{files} 缺少服务商列或金额列", { files: o.map((E) => E.fileName).join(a.t("、")) }));
         const d = (E) => ({ path: E.path, sheetName: E.sheetName, mapping: E.mapping }), i = await r.api().settlementRun({
           period: w.value,
           workOrders: Y.map(d),
@@ -2135,13 +2135,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
         });
         le.value = i.result, Ve.value = i.summaryPath, x.value = i.splitDir, J.value = i.files, T.value = [...T.value.filter((E) => E.period !== w.value), ...i.records];
         for (const E of i.records) me[E.provider] === void 0 && (me[E.provider] = !0);
-        V.done("summary", s.t("{n} 家服务商，应付合计 ¥{total}，汇总表与 {m} 个拆分附件已生成", { n: i.result.totals.providerCount, total: r.fmtMoney(i.result.totals.netTotal), m: i.files.length })), V.done("split", s.t("{m} 个服务商附件，子表按费用项命名", { m: i.files.length })), V.currentKey.value = "split", await r.api().statePatch({ settlement: { period: w.value } }), K("refresh");
+        V.done("summary", a.t("{n} 家服务商，应付合计 ¥{total}，汇总表与 {m} 个拆分附件已生成", { n: i.result.totals.providerCount, total: r.fmtMoney(i.result.totals.netTotal), m: i.files.length })), V.done("split", a.t("{m} 个服务商附件，子表按费用项命名", { m: i.files.length })), V.currentKey.value = "split", await r.api().statePatch({ settlement: { period: w.value } }), K("refresh");
       } catch (o) {
         V.fail("summary", o);
       }
     }
     function D() {
-      V.done("split", s.t("{m} 个服务商附件已确认", { m: J.value.length }));
+      V.done("split", a.t("{m} 个服务商附件已确认", { m: J.value.length }));
     }
     const P = e.ref($.state?.settlement?.mailSubjectTemplate || ""), $e = e.ref($.state?.settlement?.mailBodyTemplate || ""), me = e.reactive({}), I = e.computed(() => O.value.filter((o) => me[o.provider]).map((o) => o.provider)), ee = e.ref([]), fe = e.computed(() => $.email || {});
     function M(o) {
@@ -2156,11 +2156,11 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       }
     }
     async function we() {
-      const o = await r.pickFiles("excel", !1, s.t("选择服务商通讯录 Excel（含服务商、邮箱列）"));
+      const o = await r.pickFiles("excel", !1, a.t("选择服务商通讯录 Excel（含服务商、邮箱列）"));
       if (o[0])
         try {
           const d = await r.api().contactsImport({ path: o[0] });
-          C.success(s.t("已导入 {n} 条服务商联系方式", { n: d.imported }));
+          C.success(a.t("已导入 {n} 条服务商联系方式", { n: d.imported }));
           for (const i of O.value) {
             const E = (d.providerDirectory || []).find((q) => q.provider === i.provider);
             E?.email && E.email !== i.email && await Ee(i.provider, E.email);
@@ -2177,8 +2177,8 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
         const o = await r.api().settlementSend({ period: w.value, providers: I.value, subjectTemplate: P.value, bodyTemplate: $e.value, requestReadReceipt: !0 });
         ee.value = o.outcomes, T.value = [...T.value.filter((E) => E.period !== w.value), ...o.records];
         const d = o.outcomes.filter((E) => E.ok).length, i = o.outcomes.length - d;
-        if (d === 0) throw new Error(o.outcomes.map((E) => `${E.provider}：${E.message}`).join(s.t("；")));
-        V.done("send", s.t("已发送 {a} 家{b}", { a: d, b: i ? s.t("，{n} 家失败（见下方原因）", { n: i }) : "" })), K("refresh");
+        if (d === 0) throw new Error(o.outcomes.map((E) => `${E.provider}${a.t("：")}${E.message}`).join(a.t("；")));
+        V.done("send", a.t("已发送 {a} 家{b}", { a: d, b: i ? a.t("，{n} 家失败（见下方原因）", { n: i }) : "" })), K("refresh");
       } catch (o) {
         V.fail("send", o);
       }
@@ -2205,7 +2205,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
         const d = await r.api().settlementNudge({ period: w.value, providers: [o] });
         T.value = [...T.value.filter((E) => E.period !== w.value), ...d.records];
         const i = d.outcomes?.[0];
-        i?.ok ? C.success(s.t("已向 {p} 发出催办邮件（{e}）", { p: o, e: i.email || "" })) : C.error(s.t("{p}：{m}", { p: o, m: i?.message || s.t("催办失败") })), K("refresh");
+        i?.ok ? C.success(a.t("已向 {p} 发出催办邮件（{e}）", { p: o, e: i.email || "" })) : C.error(a.t("{p}：{m}", { p: o, m: i?.message || a.t("催办失败") })), K("refresh");
       } catch (d) {
         C.error(r.errorMessage(d));
       } finally {
@@ -2215,20 +2215,20 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
     async function ze() {
       try {
         const o = await r.api().settlementScanNow();
-        T.value = o.records, C.info(s.t("已刷新：阅读状态更新 {a} 条，发票 {b} 份", { a: o.receipts, b: o.invoices })), K("refresh");
+        T.value = o.records, C.info(a.t("已刷新：阅读状态更新 {a} 条，发票 {b} 份", { a: o.receipts, b: o.invoices })), K("refresh");
       } catch (o) {
         C.error(r.errorMessage(o));
       }
     }
     function je(o) {
       const d = W(o).readState;
-      return d === "replied" ? s.t("收到收件人回复") : d === "read" ? o.readSource === "mailbox" ? s.t("收件邮箱标记已读") : s.t("收到收件人已读回执") : d === "sent" ? s.t("已发送，阅读状态未知") : d === "failed" ? s.t("发送失败") : s.t("未发送");
+      return d === "replied" ? a.t("收到收件人回复") : d === "read" ? o.readSource === "mailbox" ? a.t("收件邮箱标记已读") : a.t("收到收件人已读回执") : d === "sent" ? a.t("已发送，阅读状态未知") : d === "failed" ? a.t("发送失败") : a.t("未发送");
     }
     function We(o) {
       const d = W(o).readState;
       return d === "replied" || d === "read" ? "ok" : d === "sent" ? "warn" : d === "failed" ? "bad" : "";
     }
-    const p = e.ref($.state?.settlement?.invoiceNameTemplate || `${X(Ce.provider)}_${X(Ce.period)}_${s.t("发票")}${X(Ce.seq)}`), a = e.computed(() => vo(p.value).replace("{服务商}", s.t("某某服务商")).replace("{结算期}", w.value).replace("{序号}", "01").replace("{日期}", "20260901").replace("{原文件名}", "scan") + ".pdf"), y = e.computed(() => $.dir || $.state?.outputDir || "");
+    const p = e.ref($.state?.settlement?.invoiceNameTemplate || `${X(Ce.provider)}_${X(Ce.period)}_${a.t("发票")}${X(Ce.seq)}`), s = e.computed(() => vo(p.value).replace("{服务商}", a.t("某某服务商")).replace("{结算期}", w.value).replace("{序号}", "01").replace("{日期}", "20260901").replace("{原文件名}", "scan") + ".pdf"), y = e.computed(() => $.dir || $.state?.outputDir || "");
     async function B() {
       try {
         await r.api().statePatch({ settlement: { invoiceNameTemplate: p.value } });
@@ -2237,7 +2237,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       }
     }
     async function _(o) {
-      const d = await r.pickFiles("invoice", !0, s.t("选择 {p} 的发票文件", { p: o }));
+      const d = await r.pickFiles("invoice", !0, a.t("选择 {p} 的发票文件", { p: o }));
       d.length && await _e(o, d);
     }
     async function z(o, d) {
@@ -2247,7 +2247,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
     async function _e(o, d) {
       try {
         const i = await r.api().settlementImportInvoices({ period: w.value, provider: o, paths: d }), E = T.value.findIndex((q) => q.period === w.value && q.provider === o);
-        E >= 0 && i.record && (T.value[E] = i.record), C.success(s.t("已归档 {n} 份发票", { n: i.saved.length })), K("refresh");
+        E >= 0 && i.record && (T.value[E] = i.record), C.success(a.t("已归档 {n} 份发票", { n: i.saved.length })), K("refresh");
       } catch (i) {
         C.error(r.errorMessage(i));
       }
@@ -2258,7 +2258,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
         const o = await r.api().settlementScanNow();
         T.value = o.records;
         const d = O.value.filter((i) => i.invoiceReceivedAt).length;
-        V.done("invoice", s.t("本次新收 {a} 份发票；本期已收到发票 {b} / {c} 家", { a: o.invoices, b: d, c: O.value.length })), K("refresh");
+        V.done("invoice", a.t("本次新收 {a} 份发票；本期已收到发票 {b} / {c} 家", { a: o.invoices, b: d, c: O.value.length })), K("refresh");
       } catch (o) {
         V.fail("invoice", o);
       }
@@ -2272,7 +2272,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       }
     }
     async function dt() {
-      await r.openEmbeddedBrowser(Re.value, "service-settlement-expense") || C.warn(s.t("内置浏览器不可用，请手动打开费控系统"));
+      await r.openEmbeddedBrowser(Re.value, "service-settlement-expense") || C.warn(a.t("内置浏览器不可用，请手动打开费控系统"));
     }
     const ye = (o) => o ? r.fmtDate(o) : "";
     async function Ye(o, d, i) {
@@ -2281,24 +2281,24 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
         const E = await r.api().settlementTrackUpdate({ period: w.value, provider: o, patch: { [d]: i ? `${i}T12:00:00` : "" } }), q = T.value.findIndex((A) => A.period === w.value && A.provider === o);
         q >= 0 && (T.value[q] = E.record);
         const Pe = O.value.filter((A) => A.writeoffCompletedAt).length;
-        V.done("track", s.t("已登记；本期已付款 {a} / {b} 家", { a: Pe, b: O.value.length })), K("refresh");
+        V.done("track", a.t("已登记；本期已付款 {a} / {b} 家", { a: Pe, b: O.value.length })), K("refresh");
       } catch (E) {
         V.fail("track", E);
       }
     }
     async function ut() {
-      const o = await r.pickFiles("excel", !1, s.t("选择费控系统导出的核销流程表"));
+      const o = await r.pickFiles("excel", !1, a.t("选择费控系统导出的核销流程表"));
       if (o[0]) {
         V.start("track");
         try {
           const d = await r.api().settlementWritebackImport({ period: w.value, path: o[0] });
-          T.value = [...T.value.filter((i) => i.period !== w.value), ...d.records], V.done("track", s.t("回写 {n} 家服务商的核销状态{m}", { n: d.updated, m: d.missing.length ? s.t("；{k} 家在本期没有记录：{names}", { k: d.missing.length, names: d.missing.slice(0, 5).join("、") }) : "" })), K("refresh");
+          T.value = [...T.value.filter((i) => i.period !== w.value), ...d.records], V.done("track", a.t("回写 {n} 家服务商的核销状态{m}", { n: d.updated, m: d.missing.length ? a.t("；{k} 家在本期没有记录：{names}", { k: d.missing.length, names: d.missing.slice(0, 5).join(a.t("、")) }) : "" })), K("refresh");
         } catch (d) {
           V.fail("track", d);
         }
       }
     }
-    const ct = (o) => ({ unsent: s.t("未下发"), awaiting_invoice: s.t("待开票"), awaiting_writeoff: s.t("待核销"), writeoff_in_progress: s.t("核销中"), paid: s.t("已付款") })[o] || o, se = (o) => o === "paid" ? "ok" : o === "awaiting_writeoff" ? "warn" : o === "writeoff_in_progress" ? "brand" : "", ue = e.reactive({ enabled: !1, weekday: 1, hour: 9 });
+    const ct = (o) => ({ unsent: a.t("未下发"), awaiting_invoice: a.t("待开票"), awaiting_writeoff: a.t("待核销"), writeoff_in_progress: a.t("核销中"), paid: a.t("已付款") })[o] || o, se = (o) => o === "paid" ? "ok" : o === "awaiting_writeoff" ? "warn" : o === "writeoff_in_progress" ? "brand" : "", ue = e.reactive({ enabled: !1, weekday: 1, hour: 9 });
     e.watch(() => $.state?.settlement?.unpaidReport, (o) => {
       o && Object.assign(ue, { enabled: o.enabled, weekday: o.weekday, hour: o.hour });
     }, { immediate: !0 }), e.watch(() => $.state?.settlement?.followUp, (o) => {
@@ -2320,7 +2320,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       V.start("track");
       try {
         const o = await r.api().settlementReport({ period: w.value });
-        Fe.value = o, V.done("track", s.t("未完成付款报表已生成：{n} 家未付款", { n: o.unpaidCount }));
+        Fe.value = o, V.done("track", a.t("未完成付款报表已生成：{n} 家未付款", { n: o.unpaidCount }));
       } catch (o) {
         V.fail("track", o);
       }
@@ -2334,7 +2334,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
         V.currentKey.value = "summary";
         return;
       }
-      V.set("summary", { state: "done", summary: s.t("本期已有 {n} 家服务商的结算记录（可重新生成）", { n: o.length }) }), V.set("split", { state: "done" }), o.some((d) => d.sentAt) && V.set("send", { state: "done", summary: s.t("已下发 {n} 家", { n: o.filter((d) => d.sentAt).length }) }), o.some((d) => d.invoiceReceivedAt) && V.set("invoice", { state: "done", summary: s.t("已收到发票 {n} 家", { n: o.filter((d) => d.invoiceReceivedAt).length }) }), V.currentKey.value = o.some((d) => d.invoiceReceivedAt) ? "track" : o.some((d) => d.sentAt) ? "invoice" : "send";
+      V.set("summary", { state: "done", summary: a.t("本期已有 {n} 家服务商的结算记录（可重新生成）", { n: o.length }) }), V.set("split", { state: "done" }), o.some((d) => d.sentAt) && V.set("send", { state: "done", summary: a.t("已下发 {n} 家", { n: o.filter((d) => d.sentAt).length }) }), o.some((d) => d.invoiceReceivedAt) && V.set("invoice", { state: "done", summary: a.t("已收到发票 {n} 家", { n: o.filter((d) => d.invoiceReceivedAt).length }) }), V.currentKey.value = o.some((d) => d.invoiceReceivedAt) ? "track" : o.some((d) => d.sentAt) ? "invoice" : "send";
       for (const d of o) me[d.provider] = !d.sentAt;
     }
     return he(), e.watch(w, () => {
@@ -3420,7 +3420,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode(
                 "span",
                 Ta,
-                e.toDisplayString(o.$t("示例：{ex}", { ex: a.value })),
+                e.toDisplayString(o.$t("示例：{ex}", { ex: s.value })),
                 1
                 /* TEXT */
               )
@@ -4003,7 +4003,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       ])
     ]));
   }
-}), ms = /* @__PURE__ */ tt(cs, [["__scopeId", "data-v-cbea0006"]]), ps = { class: "ss-module" }, vs = { class: "ss-steps" }, ys = { class: "ss-note info" }, fs = { class: "ss-grid two" }, gs = { class: "ss-actions" }, Ns = {
+}), ms = /* @__PURE__ */ tt(cs, [["__scopeId", "data-v-9a6e09b9"]]), ps = { class: "ss-module" }, vs = { class: "ss-steps" }, ys = { class: "ss-note info" }, fs = { class: "ss-grid two" }, gs = { class: "ss-actions" }, Ns = {
   key: 0,
   class: "ss-dl"
 }, Vs = { class: "ss-subhead" }, Es = ["disabled", "onClick"], hs = { class: "ss-subhead ss-sources__head" }, ks = {
@@ -4047,24 +4047,24 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
   emits: ["refresh"],
   setup(pe, { expose: ie, emit: Z }) {
     const U = Z, X = qe.useNotificationStore(), k = r.useSteps([
-      { key: "source", title: s.t("选择鉴定表 / 报废条码"), hint: s.t("OEM 报废来自「鉴定表」，拆零报废来自「报废条码」；可选台账模板与流程发起日期") },
-      { key: "lookup", title: s.t("渠道匹配对照表"), hint: s.t("按条码 → 型号 → 店铺逐级匹配渠道与产品类型") },
-      { key: "build", title: s.t("生成报废台账"), hint: s.t("按《报废台账模板》汇成总表：只记非供应商责任的不可维修台数") },
-      { key: "summary", title: s.t("按渠道 + 品类汇总"), hint: s.t("输出《各渠道各品类报废费用汇总表》") }
-    ]), u = [{ key: "barcode", required: !1 }, { key: "model", label: s.t("产品型号"), required: !1 }, { key: "shop", label: s.t("店铺"), required: !1 }, { key: "channel", required: !0 }, { key: "category", label: s.t("产品类型"), required: !1 }], $ = e.reactive([]), K = e.reactive([]), C = e.ref(""), V = e.ref(""), G = e.ref(!1), L = (p) => p.split(/[\\/]/).pop() || p, ne = e.computed(() => $.map((p) => ({ path: p, name: L(p), note: x(p) }))), w = e.computed(() => K.map((p) => ({ path: p, name: L(p), note: x(p) }))), Y = e.computed(() => C.value ? [{ path: C.value, name: L(C.value) }] : []), Q = e.computed(() => $.length > 0 || K.length > 0), be = (p) => $.includes(p) || K.includes(p) || C.value === p || M.value.some((a) => a.path === p), S = e.ref(null);
+      { key: "source", title: a.t("选择鉴定表 / 报废条码"), hint: a.t("OEM 报废来自「鉴定表」，拆零报废来自「报废条码」；可选台账模板与流程发起日期") },
+      { key: "lookup", title: a.t("渠道匹配对照表"), hint: a.t("按条码 → 型号 → 店铺逐级匹配渠道与产品类型") },
+      { key: "build", title: a.t("生成报废台账"), hint: a.t("按《报废台账模板》汇成总表：只记非供应商责任的不可维修台数") },
+      { key: "summary", title: a.t("按渠道 + 品类汇总"), hint: a.t("输出《各渠道各品类报废费用汇总表》") }
+    ]), u = [{ key: "barcode", required: !1 }, { key: "model", label: a.t("产品型号"), required: !1 }, { key: "shop", label: a.t("店铺"), required: !1 }, { key: "channel", required: !0 }, { key: "category", label: a.t("产品类型"), required: !1 }], $ = e.reactive([]), K = e.reactive([]), C = e.ref(""), V = e.ref(""), G = e.ref(!1), L = (p) => p.split(/[\\/]/).pop() || p, ne = e.computed(() => $.map((p) => ({ path: p, name: L(p), note: x(p) }))), w = e.computed(() => K.map((p) => ({ path: p, name: L(p), note: x(p) }))), Y = e.computed(() => C.value ? [{ path: C.value, name: L(C.value) }] : []), Q = e.computed(() => $.length > 0 || K.length > 0), be = (p) => $.includes(p) || K.includes(p) || C.value === p || M.value.some((s) => s.path === p), S = e.ref(null);
     function j(p) {
       S.value = null, k.runtime[p].state !== "todo" && k.reset(p), k.resetAfter(p), k.currentKey.value = p;
     }
     e.watch([C, V, G], () => {
       k.runtime.source.state !== "todo" && j("source");
     });
-    const F = e.ref([]), H = e.ref(!1), ae = e.reactive({}), de = e.reactive({}), le = e.computed(() => F.value.filter((p) => p.error)), Ve = (p) => F.value.find((a) => a.path === p);
+    const F = e.ref([]), H = e.ref(!1), ae = e.reactive({}), de = e.reactive({}), le = e.computed(() => F.value.filter((p) => p.error)), Ve = (p) => F.value.find((s) => s.path === p);
     function x(p) {
-      const a = Ve(p);
-      if (!a) return "";
-      if (a.error) return s.t("解析失败");
+      const s = Ve(p);
+      if (!s) return "";
+      if (s.error) return a.t("解析失败");
       const y = [];
-      return a.kind === "oem" && y.push(a.supplier || s.t("供应商待补填")), y.push(a.processNo || s.t("流程号待补填")), y.join(" · ");
+      return s.kind === "oem" && y.push(s.supplier || a.t("供应商待补填")), y.push(s.processNo || a.t("流程号待补填")), y.join(" · ");
     }
     let J = null, T = 0;
     function O() {
@@ -4078,11 +4078,11 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
         F.value = [], H.value = !1;
         return;
       }
-      const a = r.api();
-      if (a?.scrapLedgerBuild) {
+      const s = r.api();
+      if (s?.scrapLedgerBuild) {
         H.value = !0;
         try {
-          const y = await a.scrapLedgerBuild({ oemFiles: [...$], barcodeFiles: [...K], dryRun: !0, supplierByFile: { ...ae }, processNoByFile: { ...de } });
+          const y = await s.scrapLedgerBuild({ oemFiles: [...$], barcodeFiles: [...K], dryRun: !0, supplierByFile: { ...ae }, processNoByFile: { ...de } });
           if (p !== T) return;
           F.value = Array.isArray(y?.sources) ? y.sources : [];
         } catch (y) {
@@ -4099,15 +4099,15 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
 `)}`, O), e.onBeforeUnmount(() => {
       J && clearTimeout(J);
     });
-    function oe(p, a, y) {
+    function oe(p, s, y) {
       const B = String(y.target?.value || "").trim();
-      B ? p[a] = B : delete p[a], O(), k.runtime.source.state !== "todo" && j("source");
+      B ? p[s] = B : delete p[s], O(), k.runtime.source.state !== "todo" && j("source");
     }
     function v(p) {
-      const a = L(p);
-      return /鉴定/.test(a) ? "oem" : /条码/.test(a) ? "barcode" : /对照/.test(a) ? "lookup" : /模板/.test(a) ? "template" : null;
+      const s = L(p);
+      return /鉴定/.test(s) ? "oem" : /条码/.test(s) ? "barcode" : /对照/.test(s) ? "lookup" : /模板/.test(s) ? "template" : null;
     }
-    function g(p, a) {
+    function g(p, s) {
       let y = 0;
       const B = [];
       for (const _ of p) {
@@ -4121,77 +4121,77 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           B.push(L(_)), C.value = _;
           continue;
         }
-        const _e = z && z !== a ? z : a;
-        _e !== a && B.push(L(_)), (_e === "oem" ? $ : K).push(_), y += 1;
+        const _e = z && z !== s ? z : s;
+        _e !== s && B.push(L(_)), (_e === "oem" ? $ : K).push(_), y += 1;
       }
-      B.length && X.info(s.t("已按文件名把 {list} 归到对应位置（鉴定表 / 报废条码 / 对照表 / 模板）", { list: B.slice(0, 5).join("、") })), y && j("source");
+      B.length && X.info(a.t("已按文件名把 {list} 归到对应位置（鉴定表 / 报废条码 / 对照表 / 模板）", { list: B.slice(0, 5).join(a.t("、")) })), y && j("source");
     }
-    function D(p, a) {
-      const y = a === "oem" ? $ : K, B = y.indexOf(p);
+    function D(p, s) {
+      const y = s === "oem" ? $ : K, B = y.indexOf(p);
       B < 0 || (y.splice(B, 1), delete ae[p], delete de[p], j("source"));
     }
     function P(p) {
-      const a = { oem: [], barcode: [] }, y = [];
+      const s = { oem: [], barcode: [] }, y = [];
       for (const B of p) {
         const _ = v(B);
-        _ === "oem" || _ === "barcode" ? a[_].push(B) : _ === "template" ? C.value = B : _ === "lookup" ? Se(B) : y.push(L(B));
+        _ === "oem" || _ === "barcode" ? s[_].push(B) : _ === "template" ? C.value = B : _ === "lookup" ? Se(B) : y.push(L(B));
       }
-      g(a.oem, "oem"), g(a.barcode, "barcode"), y.length && X.warn(s.t("{n} 个文件名不含「鉴定」「条码」「对照」「模板」，没有加入：{list}。请拖到对应的框里", { n: y.length, list: y.slice(0, 5).join("、") }));
+      g(s.oem, "oem"), g(s.barcode, "barcode"), y.length && X.warn(a.t("{n} 个文件名不含「鉴定」「条码」「对照」「模板」，没有加入：{list}。请拖到对应的框里", { n: y.length, list: y.slice(0, 5).join(a.t("、")) }));
     }
     async function $e() {
       try {
-        const p = await r.api().pickFolder({ title: s.t("选择流程文件夹（如 FYSQ026080001005）") });
+        const p = await r.api().pickFolder({ title: a.t("选择流程文件夹（如 FYSQ026080001005）") });
         if (!p?.path) return;
-        const { files: a } = await r.api().listFolderFiles({ dir: p.path, depth: 2 });
-        if (!a.length) {
-          X.warn(s.t("这个文件夹里没有 Excel"));
+        const { files: s } = await r.api().listFolderFiles({ dir: p.path, depth: 2 });
+        if (!s.length) {
+          X.warn(a.t("这个文件夹里没有 Excel"));
           return;
         }
-        P(a);
+        P(s);
       } catch (p) {
         X.error(r.errorMessage(p));
       }
     }
     const me = e.ref([]);
     async function I() {
-      me.value = await r.recentBrowserDownloads(), me.value.length || X.info(s.t("内置浏览器里还没有下载完成的表格文件"));
+      me.value = await r.recentBrowserDownloads(), me.value.length || X.info(a.t("内置浏览器里还没有下载完成的表格文件"));
     }
     async function ee(p) {
       $.splice(0, $.length), K.splice(0, K.length);
-      for (const a of k.metas) k.reset(a.key);
+      for (const s of k.metas) k.reset(s.key);
       k.currentKey.value = "source", g(p.oemFiles, "oem"), g(p.barcodeFiles, "barcode"), C.value = p.templatePath, M.value = [], await Se(p.lookupPath);
     }
     ie({ prefillDemo: ee });
     function fe() {
-      const p = F.value.filter((a) => a.kind === "oem" && ae[a.path] || de[a.path]).length;
-      k.done("source", s.t("鉴定表 {a} 份、报废条码 {b} 份{tpl}{date}{filled}", {
+      const p = F.value.filter((s) => s.kind === "oem" && ae[s.path] || de[s.path]).length;
+      k.done("source", a.t("鉴定表 {a} 份、报废条码 {b} 份{tpl}{date}{filled}", {
         a: $.length,
         b: K.length,
-        tpl: C.value ? s.t("，使用自定义模板") : "",
-        date: V.value ? s.t("，流程发起日期 {d}", { d: V.value }) : "",
-        filled: p ? s.t("，手工补填 {n} 份的供应商/流程号", { n: p }) : ""
+        tpl: C.value ? a.t("，使用自定义模板") : "",
+        date: V.value ? a.t("，流程发起日期 {d}", { d: V.value }) : "",
+        filled: p ? a.t("，手工补填 {n} 份的供应商/流程号", { n: p }) : ""
       }));
     }
-    const M = e.ref([]), Ee = e.ref(0), we = e.computed(() => Ee.value > 0), c = e.computed(() => M.value.map((p) => ({ path: p.path, name: p.fileName, note: s.t("{n} 行", { n: p.rowCount }) }))), m = e.computed(() => !we.value && M.value.length > 0 && M.value.every((p) => (p.mapping.barcode || p.mapping.model || p.mapping.shop) && p.mapping.channel));
+    const M = e.ref([]), Ee = e.ref(0), we = e.computed(() => Ee.value > 0), c = e.computed(() => M.value.map((p) => ({ path: p.path, name: p.fileName, note: a.t("{n} 行", { n: p.rowCount }) }))), m = e.computed(() => !we.value && M.value.length > 0 && M.value.every((p) => (p.mapping.barcode || p.mapping.model || p.mapping.shop) && p.mapping.channel));
     async function f(p) {
-      for (const a of p) await Se(a);
+      for (const s of p) await Se(s);
     }
-    function b(p, a) {
-      p.mapping = a, j("lookup");
+    function b(p, s) {
+      p.mapping = s, j("lookup");
     }
     let R = Promise.resolve();
-    function Se(p, a) {
+    function Se(p, s) {
       Ee.value += 1, j("lookup");
-      const y = R.then(() => ve(p, a));
+      const y = R.then(() => ve(p, s));
       return R = y.catch(() => {
       }), y.finally(() => {
         Ee.value -= 1;
       });
     }
-    async function ve(p, a) {
-      if (!(!p || !a && M.value.some((y) => y.path === p)))
+    async function ve(p, s) {
+      if (!(!p || !s && M.value.some((y) => y.path === p)))
         try {
-          const y = await r.inspectTable(p, u.map((_) => _.key), a);
+          const y = await r.inspectTable(p, u.map((_) => _.key), s);
           y.mapping.model || (y.mapping.model = y.headers.find((_) => /^(产品型号|商品型号|成品型号|型号|规格型号)$/.test(_.trim())) || ""), y.mapping.shop || (y.mapping.shop = y.headers.find((_) => /^(店铺名称|店铺|门店名称|门店|销售店铺)$/.test(_.trim())) || ""), y.mapping.category || (y.mapping.category = y.headers.find((_) => /产品类型|类型/.test(_)) || "");
           const B = M.value.findIndex((_) => _.path === p);
           B >= 0 ? M.value[B] = y : M.value.push(y), j("lookup");
@@ -4200,10 +4200,10 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
         }
     }
     function Ue(p) {
-      M.value = M.value.filter((a) => a.path !== p), j("lookup");
+      M.value = M.value.filter((s) => s.path !== p), j("lookup");
     }
     function Ke() {
-      m.value && k.done("lookup", s.t("已确认 {n} 份对照表，共 {rows} 行", { n: M.value.length, rows: M.value.reduce((p, a) => p + a.rowCount, 0) }));
+      m.value && k.done("lookup", a.t("已确认 {n} 份对照表，共 {rows} 行", { n: M.value.length, rows: M.value.reduce((p, s) => p + s.rowCount, 0) }));
     }
     const ze = e.computed(() => S.value ? new Set(S.value.aggregate.rows.map((p) => p.category)).size : 0);
     async function je() {
@@ -4213,14 +4213,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           const p = await r.api().scrapLedgerBuild({
             oemFiles: [...$],
             barcodeFiles: [...K],
-            lookups: M.value.map((a) => ({ path: a.path, sheetName: a.sheetName, barcodeColumn: a.mapping.barcode, channelColumn: a.mapping.channel, categoryColumn: a.mapping.category || void 0, modelColumn: a.mapping.model || void 0, shopColumn: a.mapping.shop || void 0 })),
+            lookups: M.value.map((s) => ({ path: s.path, sheetName: s.sheetName, barcodeColumn: s.mapping.barcode, channelColumn: s.mapping.channel, categoryColumn: s.mapping.category || void 0, modelColumn: s.mapping.model || void 0, shopColumn: s.mapping.shop || void 0 })),
             templatePath: C.value || void 0,
             startDate: V.value || void 0,
             supplierByFile: { ...ae },
             processNoByFile: { ...de },
             includeReason: G.value
           });
-          S.value = p, k.done("build", s.t("鉴定表 {a} 台记入 {b} 台（剔除供应商责任 {c}、可维修 {d}）；报废条码 {e} 台；台账共 {t} 行，匹配渠道 {m} / 未匹配 {u}", {
+          S.value = p, k.done("build", a.t("鉴定表 {a} 台记入 {b} 台（剔除供应商责任 {c}、可维修 {d}）；报废条码 {e} 台；台账共 {t} 行，匹配渠道 {m} / 未匹配 {u}", {
             a: p.counts.oemUnits,
             b: p.counts.oemKept,
             c: p.counts.oemDroppedSupplier,
@@ -4229,7 +4229,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
             t: p.counts.total,
             m: p.counts.matched,
             u: p.counts.unmatched
-          })), X.success(s.t("报废台账已生成")), U("refresh");
+          })), X.success(a.t("报废台账已生成")), U("refresh");
         } catch (p) {
           k.fail("build", p);
         }
@@ -4239,14 +4239,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       if (!S.value) return;
       r.openPath(S.value.summaryPath);
       const p = S.value;
-      k.done("summary", s.t("{a} 个渠道 × {b} 个品类，报废 {c} 台{amt}；汇总表已生成", {
+      k.done("summary", a.t("{a} 个渠道 × {b} 个品类，报废 {c} 台{amt}；汇总表已生成", {
         a: p.aggregate.channelTotals.length,
         b: ze.value,
         c: p.counts.totalUnits,
-        amt: p.aggregateAmount ? s.t("，费用合计 ¥{x}", { x: r.fmtMoney(p.aggregateAmount.total.amount) }) : ""
+        amt: p.aggregateAmount ? a.t("，费用合计 ¥{x}", { x: r.fmtMoney(p.aggregateAmount.total.amount) }) : ""
       }));
     }
-    return (p, a) => (e.openBlock(), e.createElementBlock("section", ps, [
+    return (p, s) => (e.openBlock(), e.createElementBlock("section", ps, [
       e.createVNode(rt, {
         title: p.$t("更新报废台账"),
         metas: e.unref(k).metas,
@@ -4266,7 +4266,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
         }, {
           default: e.withCtx(() => [
             e.createElementVNode("p", ys, [
-              a[11] || (a[11] = e.createElementVNode(
+              s[11] || (s[11] = e.createElementVNode(
                 "i",
                 { class: "ri-information-line" },
                 null,
@@ -4284,15 +4284,15 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 label: p.$t("OEM 报废 · 鉴定表（可多选）"),
                 hint: p.$t("例如「2026年7月10日退奥荣鉴定表（115台）.xlsx」，有「汇总」sheet 时按汇总计"),
                 files: ne.value,
-                onPicked: a[0] || (a[0] = (y) => g(y, "oem")),
-                onRemove: a[1] || (a[1] = (y) => D(y, "oem"))
+                onPicked: s[0] || (s[0] = (y) => g(y, "oem")),
+                onRemove: s[1] || (s[1] = (y) => D(y, "oem"))
               }, null, 8, ["label", "hint", "files"]),
               e.createVNode(ce, {
                 label: p.$t("拆零报废 · 报废条码（可多选）"),
                 hint: p.$t("例如「报废条码(368).xls」"),
                 files: w.value,
-                onPicked: a[2] || (a[2] = (y) => g(y, "barcode")),
-                onRemove: a[3] || (a[3] = (y) => D(y, "barcode"))
+                onPicked: s[2] || (s[2] = (y) => g(y, "barcode")),
+                onRemove: s[3] || (s[3] = (y) => D(y, "barcode"))
               }, null, 8, ["label", "hint", "files"])
             ]),
             e.createElementVNode("div", gs, [
@@ -4301,7 +4301,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 class: "ss-btn ghost",
                 onClick: $e
               }, [
-                a[12] || (a[12] = e.createElementVNode(
+                s[12] || (s[12] = e.createElementVNode(
                   "i",
                   { class: "ri-folder-add-line" },
                   null,
@@ -4319,7 +4319,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 class: "ss-btn ghost",
                 onClick: I
               }, [
-                a[13] || (a[13] = e.createElementVNode(
+                s[13] || (s[13] = e.createElementVNode(
                   "i",
                   { class: "ri-download-cloud-2-line" },
                   null,
@@ -4351,7 +4351,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   disabled: be(y.path),
                   onClick: (B) => P([y.path])
                 }, [
-                  a[14] || (a[14] = e.createElementVNode(
+                  s[14] || (s[14] = e.createElementVNode(
                     "i",
                     { class: "ri-file-excel-2-line" },
                     null,
@@ -4380,7 +4380,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     /* TEXT */
                   ),
                   H.value ? (e.openBlock(), e.createElementBlock("span", ks, [
-                    a[15] || (a[15] = e.createElementVNode(
+                    s[15] || (s[15] = e.createElementVNode(
                       "i",
                       { class: "ri-loader-4-line spin" },
                       null,
@@ -4519,7 +4519,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                                 class: "ss-chip bad",
                                 title: y.error
                               }, [
-                                a[16] || (a[16] = e.createElementVNode(
+                                s[16] || (s[16] = e.createElementVNode(
                                   "i",
                                   { class: "ri-error-warning-line" },
                                   null,
@@ -4562,7 +4562,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     key: y.path,
                     class: "ss-note danger"
                   }, [
-                    a[17] || (a[17] = e.createElementVNode(
+                    s[17] || (s[17] = e.createElementVNode(
                       "i",
                       { class: "ri-error-warning-line" },
                       null,
@@ -4589,8 +4589,8 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 multi: !1,
                 compact: "",
                 files: Y.value,
-                onPicked: a[4] || (a[4] = (y) => C.value = y[0] || ""),
-                onRemove: a[5] || (a[5] = (y) => C.value = "")
+                onPicked: s[4] || (s[4] = (y) => C.value = y[0] || ""),
+                onRemove: s[5] || (s[5] = (y) => C.value = "")
               }, null, 8, ["label", "hint", "files"]),
               e.createElementVNode("label", Ls, [
                 e.createElementVNode(
@@ -4603,7 +4603,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": a[6] || (a[6] = (y) => V.value = y),
+                    "onUpdate:modelValue": s[6] || (s[6] = (y) => V.value = y),
                     type: "date"
                   },
                   null,
@@ -4618,7 +4618,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.withDirectives(e.createElementVNode(
                 "input",
                 {
-                  "onUpdate:modelValue": a[7] || (a[7] = (y) => G.value = y),
+                  "onUpdate:modelValue": s[7] || (s[7] = (y) => G.value = y),
                   type: "checkbox"
                 },
                 null,
@@ -4636,7 +4636,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               )
             ]),
             e.createElementVNode("div", Os, [
-              a[19] || (a[19] = e.createElementVNode(
+              s[19] || (s[19] = e.createElementVNode(
                 "span",
                 { class: "grow" },
                 null,
@@ -4650,7 +4650,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 title: le.value.length ? p.$t("有文件解析失败，先移除或放到正确的框") : "",
                 onClick: fe
               }, [
-                a[18] || (a[18] = e.createElementVNode(
+                s[18] || (s[18] = e.createElementVNode(
                   "i",
                   { class: "ri-check-line" },
                   null,
@@ -4714,7 +4714,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 disabled: !m.value || e.unref(k).runtime.source.state !== "done" || e.unref(k).isRunning(),
                 onClick: Ke
               }, [
-                a[20] || (a[20] = e.createElementVNode(
+                s[20] || (s[20] = e.createElementVNode(
                   "i",
                   { class: "ri-check-line" },
                   null,
@@ -4771,9 +4771,9 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-btn",
-                    onClick: a[8] || (a[8] = (y) => e.unref(r.openPath)(S.value.outputPath))
+                    onClick: s[8] || (s[8] = (y) => e.unref(r.openPath)(S.value.outputPath))
                   }, [
-                    a[21] || (a[21] = e.createElementVNode(
+                    s[21] || (s[21] = e.createElementVNode(
                       "i",
                       { class: "ri-file-excel-2-line" },
                       null,
@@ -4789,9 +4789,9 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-btn ghost",
-                    onClick: a[9] || (a[9] = (y) => e.unref(r.openPath)(S.value.outputDir, !0))
+                    onClick: s[9] || (s[9] = (y) => e.unref(r.openPath)(S.value.outputDir, !0))
                   }, [
-                    a[22] || (a[22] = e.createElementVNode(
+                    s[22] || (s[22] = e.createElementVNode(
                       "i",
                       { class: "ri-folder-open-line" },
                       null,
@@ -4958,7 +4958,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     key: B,
                     class: "ss-note warn"
                   }, [
-                    a[23] || (a[23] = e.createElementVNode(
+                    s[23] || (s[23] = e.createElementVNode(
                       "i",
                       { class: "ri-alert-line" },
                       null,
@@ -5147,7 +5147,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   ])
                 ]),
                 e.createElementVNode("div", cr, [
-                  a[24] || (a[24] = e.createElementVNode(
+                  s[24] || (s[24] = e.createElementVNode(
                     "i",
                     { class: "ri-file-excel-2-line" },
                     null,
@@ -5187,7 +5187,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 disabled: !S.value || e.unref(k).isRunning(),
                 onClick: We
               }, [
-                a[25] || (a[25] = e.createElementVNode(
+                s[25] || (s[25] = e.createElementVNode(
                   "i",
                   { class: "ri-file-excel-2-line" },
                   null,
@@ -5204,9 +5204,9 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 key: 0,
                 type: "button",
                 class: "ss-btn ghost",
-                onClick: a[10] || (a[10] = (y) => e.unref(r.openPath)(S.value.outputDir, !0))
+                onClick: s[10] || (s[10] = (y) => e.unref(r.openPath)(S.value.outputDir, !0))
               }, [
-                a[26] || (a[26] = e.createElementVNode(
+                s[26] || (s[26] = e.createElementVNode(
                   "i",
                   { class: "ri-folder-open-line" },
                   null,
@@ -5291,7 +5291,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   ])) : e.createCommentVNode("v-if", !0)
                 ]),
                 S.value.aggregateAmount ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", Vr, [
-                  a[27] || (a[27] = e.createElementVNode(
+                  s[27] || (s[27] = e.createElementVNode(
                     "i",
                     { class: "ri-information-line" },
                     null,
@@ -5430,7 +5430,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   ])
                 ]),
                 e.createElementVNode("div", Sr, [
-                  a[28] || (a[28] = e.createElementVNode(
+                  s[28] || (s[28] = e.createElementVNode(
                     "i",
                     { class: "ri-file-excel-2-line" },
                     null,
@@ -5462,7 +5462,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       ])
     ]));
   }
-}), Br = /* @__PURE__ */ tt(wr, [["__scopeId", "data-v-8b6f8887"]]), Tr = { class: "ss-module" }, Cr = { class: "ss-steps" }, _r = { class: "ss-rule-row" }, Pr = { class: "lbl" }, Rr = { value: 1 }, Mr = { value: 2 }, Ar = { value: 3 }, Ur = { value: 4 }, Lr = { class: "lbl" }, Fr = ["disabled"], Or = {
+}), Br = /* @__PURE__ */ tt(wr, [["__scopeId", "data-v-a0380cba"]]), Tr = { class: "ss-module" }, Cr = { class: "ss-steps" }, _r = { class: "ss-rule-row" }, Pr = { class: "lbl" }, Rr = { value: 1 }, Mr = { value: 2 }, Ar = { value: 3 }, Ur = { value: 4 }, Lr = { class: "lbl" }, Fr = ["disabled"], Or = {
   key: 0,
   class: "ss-dl"
 }, Ir = ["onClick"], qr = { class: "ss-actions" }, Kr = ["disabled"], zr = { class: "ss-grid" }, jr = { class: "ss-source" }, Wr = { class: "ss-subhead" }, Yr = { class: "ss-source" }, xr = { class: "ss-subhead" }, Xr = { class: "ss-grid" }, Qr = { class: "ss-source" }, Jr = { class: "ss-subhead" }, Zr = { class: "ss-source" }, Gr = { class: "ss-subhead" }, Hr = { class: "ss-actions" }, ei = ["disabled"], ti = { class: "ss-grid" }, ni = {
@@ -5574,18 +5574,18 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
   emits: ["refresh"],
   setup(pe, { expose: ie, emit: Z }) {
     const U = pe, X = Z, k = qe.useNotificationStore(), u = r.useSteps([
-      { key: "youzan", title: s.t("从有赞商城导出季度辅材销售订单"), hint: s.t("打开有赞指定页面查询导出，或直接放入已导出的订单 Excel") },
-      { key: "aux", title: s.t("计算辅材实际达成与达成率"), hint: s.t("服务商 & 区域经理各自的实际、任务、达成率（订单行有经理列时按行归属）") },
-      { key: "rules", title: s.t("读取激励规则 PDF，算服务商辅材激励初始金额"), hint: s.t("扫描件先 OCR → AI 抽出阶梯规则 → 你核对（或直接套 2026 默认政策）→ 按规则算") },
-      { key: "return", title: s.t("通知服务商退回等额呆滞配件"), hint: s.t("到期前 10 天未退回自动二次提醒") },
-      { key: "warranty", title: s.t("计算延保达成率"), hint: s.t("延保订单取自 CSS 系统，任务取外部表；算区域经理 & 服务商") },
-      { key: "discount", title: s.t("延保达成率判定 → 区域经理辅材激励是否打折"), hint: s.t("低于阈值的按折扣结算") },
-      { key: "manager", title: s.t("核算区域经理最终激励金额"), hint: s.t("基础激励 + （辅材提成 × 折扣 + 延保提成）× 绩效系数") },
-      { key: "provider", title: s.t("服务商最终延保激励、开票通知、负责人激励与信息提报通知"), hint: s.t("核算 + 两封通知") },
-      { key: "leaders", title: s.t("收集并校验负责人信息"), hint: s.t("企微 / 邮箱回传自动汇总，信息错误即报错") },
-      { key: "tax", title: s.t("生成个税申报表"), hint: s.t("按模板（或内置格式）生成") },
-      { key: "report", title: s.t("生成季度结案报告"), hint: s.t("汇总全流程事实，生成 Markdown 报告") }
-    ]), $ = [{ key: "provider", required: !0 }, { key: "amount", required: !0, label: s.t("订单金额") }, { key: "date", label: s.t("日期 / 季度标签") }, { key: "manager", label: s.t("服务经理（按行归属）") }, { key: "product", label: s.t("产品（门槛品类判定）") }, { key: "status" }, { key: "orderNo" }], K = [{ key: "provider", required: !0 }, { key: "task", required: !0 }, { key: "qualifierTask", label: s.t("门槛品类任务（电动止回阀）") }, { key: "annualTask", label: s.t("年度任务（返利门槛）") }, { key: "manager" }], C = [{ key: "provider", required: !0 }, { key: "task", required: !0 }, { key: "manager" }], V = [{ key: "manager", required: !0 }, { key: "task", required: !0 }], G = [{ key: "provider", required: !0 }, { key: "providerAlt", label: s.t("变更/归属服务商（非空时这一行按它算）") }, { key: "amount" }, { key: "quantity" }, { key: "date", label: s.t("日期 / 月份") }, { key: "manager", label: s.t("区域经理（按行归属）") }, { key: "status" }], L = [{ key: "manager", required: !0 }, { key: "grade", required: !0, label: s.t("绩效等级") }], ne = [{ key: "provider", required: !0 }, { key: "introducedAt", label: s.t("引入时间") }, { key: "manager", label: s.t("省区/区域经理（归属兜底）") }, { key: "alias", label: s.t("更名记录 / 曾用名（并入现名）") }], w = {
+      { key: "youzan", title: a.t("从有赞商城导出季度辅材销售订单"), hint: a.t("打开有赞指定页面查询导出，或直接放入已导出的订单 Excel") },
+      { key: "aux", title: a.t("计算辅材实际达成与达成率"), hint: a.t("服务商 & 区域经理各自的实际、任务、达成率（订单行有经理列时按行归属）") },
+      { key: "rules", title: a.t("读取激励规则 PDF，算服务商辅材激励初始金额"), hint: a.t("扫描件先 OCR → AI 抽出阶梯规则 → 你核对（或直接套 2026 默认政策）→ 按规则算") },
+      { key: "return", title: a.t("通知服务商退回等额呆滞配件"), hint: a.t("到期前 10 天未退回自动二次提醒") },
+      { key: "warranty", title: a.t("计算延保达成率"), hint: a.t("延保订单取自 CSS 系统，任务取外部表；算区域经理 & 服务商") },
+      { key: "discount", title: a.t("延保达成率判定 → 区域经理辅材激励是否打折"), hint: a.t("低于阈值的按折扣结算") },
+      { key: "manager", title: a.t("核算区域经理最终激励金额"), hint: a.t("基础激励 + （辅材提成 × 折扣 + 延保提成）× 绩效系数") },
+      { key: "provider", title: a.t("服务商最终延保激励、开票通知、负责人激励与信息提报通知"), hint: a.t("核算 + 两封通知") },
+      { key: "leaders", title: a.t("收集并校验负责人信息"), hint: a.t("企微 / 邮箱回传自动汇总，信息错误即报错") },
+      { key: "tax", title: a.t("生成个税申报表"), hint: a.t("按模板（或内置格式）生成") },
+      { key: "report", title: a.t("生成季度结案报告"), hint: a.t("汇总全流程事实，生成 Markdown 报告") }
+    ]), $ = [{ key: "provider", required: !0 }, { key: "amount", required: !0, label: a.t("订单金额") }, { key: "date", label: a.t("日期 / 季度标签") }, { key: "manager", label: a.t("服务经理（按行归属）") }, { key: "product", label: a.t("产品（门槛品类判定）") }, { key: "status" }, { key: "orderNo" }], K = [{ key: "provider", required: !0 }, { key: "task", required: !0 }, { key: "qualifierTask", label: a.t("门槛品类任务（电动止回阀）") }, { key: "annualTask", label: a.t("年度任务（返利门槛）") }, { key: "manager" }], C = [{ key: "provider", required: !0 }, { key: "task", required: !0 }, { key: "manager" }], V = [{ key: "manager", required: !0 }, { key: "task", required: !0 }], G = [{ key: "provider", required: !0 }, { key: "providerAlt", label: a.t("变更/归属服务商（非空时这一行按它算）") }, { key: "amount" }, { key: "quantity" }, { key: "date", label: a.t("日期 / 月份") }, { key: "manager", label: a.t("区域经理（按行归属）") }, { key: "status" }], L = [{ key: "manager", required: !0 }, { key: "grade", required: !0, label: a.t("绩效等级") }], ne = [{ key: "provider", required: !0 }, { key: "introducedAt", label: a.t("引入时间") }, { key: "manager", label: a.t("省区/区域经理（归属兜底）") }, { key: "alias", label: a.t("更名记录 / 曾用名（并入现名）") }], w = {
       product: [/^产品$/, /产品(名称|类型|品类)/],
       qualifierTask: [/止回阀.*(目标|任务)/, /(目标|任务).*止回阀/],
       annualTask: [/^\d{2,4}年.*(目标|任务)/, /年度.*(目标|任务)/],
@@ -5627,18 +5627,18 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       }
     }
     async function le() {
-      await r.openEmbeddedBrowser(H.value, "service-settlement-youzan") || k.warn(s.t("内置浏览器不可用"));
+      await r.openEmbeddedBrowser(H.value, "service-settlement-youzan") || k.warn(a.t("内置浏览器不可用"));
     }
     async function Ve() {
-      await r.openEmbeddedBrowser(ae.value, "service-settlement-css") || k.warn(s.t("内置浏览器不可用"));
+      await r.openEmbeddedBrowser(ae.value, "service-settlement-css") || k.warn(a.t("内置浏览器不可用"));
     }
     const x = e.reactive({ orders: [], css: [] });
     async function J(t) {
-      x[t] = await r.recentBrowserDownloads(), x[t].length || k.info(s.t("内置浏览器里还没有下载完成的表格文件"));
+      x[t] = await r.recentBrowserDownloads(), x[t].length || k.info(a.t("内置浏览器里还没有下载完成的表格文件"));
     }
-    const T = e.reactive([]), O = e.reactive([]), W = e.ref(null), oe = e.ref(null), v = e.ref(null), g = e.ref(null), D = e.ref(null), P = e.ref(null), $e = { providerTasks: W, managerTasks: oe, warrantyTasks: v, warrantyManagerTasks: g, gradeTable: D, providerInfo: P }, me = (t) => t.map((l) => ({ path: l.path, name: l.fileName, note: s.t("{n} 行", { n: l.rowCount }) })), I = (t) => t.split(/[\\/]/).pop() || t, ee = (t, l) => u.runtime[t]?.state === "running" ? "ri-loader-4-line spin" : l, fe = (t) => t.map((l) => l.key);
+    const T = e.reactive([]), O = e.reactive([]), W = e.ref(null), oe = e.ref(null), v = e.ref(null), g = e.ref(null), D = e.ref(null), P = e.ref(null), $e = { providerTasks: W, managerTasks: oe, warrantyTasks: v, warrantyManagerTasks: g, gradeTable: D, providerInfo: P }, me = (t) => t.map((l) => ({ path: l.path, name: l.fileName, note: a.t("{n} 行", { n: l.rowCount }) })), I = (t) => t.split(/[\\/]/).pop() || t, ee = (t, l) => u.runtime[t]?.state === "running" ? "ri-loader-4-line spin" : l, fe = (t) => t.map((l) => l.key);
     function M(t) {
-      t.mapping.provider || !t.headers.includes(Ge.orderProviderFallbackColumn) || (t.mapping.provider = Ge.orderProviderFallbackColumn, k.info(s.t("{f}：没有服务商列，已用「{c}」作服务商列（有赞订单的备注即服务商名；不对的话直接改选）", { f: t.fileName, c: Ge.orderProviderFallbackColumn })));
+      t.mapping.provider || !t.headers.includes(Ge.orderProviderFallbackColumn) || (t.mapping.provider = Ge.orderProviderFallbackColumn, k.info(a.t("{f}：没有服务商列，已用「{c}」作服务商列（有赞订单的备注即服务商名；不对的话直接改选）", { f: t.fileName, c: Ge.orderProviderFallbackColumn })));
     }
     async function Ee(t, l, n) {
       for (const N of l)
@@ -5683,10 +5683,10 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       u.start("youzan");
       const t = T.filter((l) => !l.mapping.provider || !l.mapping.amount);
       if (t.length) {
-        u.fail("youzan", s.t("{f} 缺少服务商列或金额列", { f: t.map((l) => l.fileName).join("、") }));
+        u.fail("youzan", a.t("{f} 缺少服务商列或金额列", { f: t.map((l) => l.fileName).join(a.t("、")) }));
         return;
       }
-      de(), u.resetAfter("youzan"), ve.value = null, A.value = null, Ne.value = !1, u.done("youzan", s.t("{y} 年 Q{q}，{n} 份订单表共 {r} 行", { y: j.value, q: F.value, n: T.length, r: T.reduce((l, n) => l + n.rowCount, 0) }));
+      de(), u.resetAfter("youzan"), ve.value = null, A.value = null, Ne.value = !1, u.done("youzan", a.t("{y} 年 Q{q}，{n} 份订单表共 {r} 行", { y: j.value, q: F.value, n: T.length, r: T.reduce((l, n) => l + n.rowCount, 0) }));
     }
     const ve = e.ref(null);
     let Ue = "";
@@ -5694,8 +5694,8 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
     async function ze() {
       u.start("aux"), ve.value = null, E.value = "";
       try {
-        if (!W.value?.mapping.provider || !W.value?.mapping.task) throw new Error(s.t("服务商任务表需要「服务商」和「任务」两列"));
-        Ue = a.qualifierPattern || "";
+        if (!W.value?.mapping.provider || !W.value?.mapping.task) throw new Error(a.t("服务商任务表需要「服务商」和「任务」两列"));
+        Ue = s.qualifierPattern || "";
         const t = await r.api().marketingAchievement({
           year: j.value,
           quarter: F.value,
@@ -5706,7 +5706,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           providerInfo: b(P.value),
           qualifierPattern: Ue || void 0
         });
-        ve.value = t, u.resetAfter("aux"), A.value = null, Ne.value = !1, u.done("aux", s.t("{a} 家服务商 / {b} 位区域经理；整体达成率 {r}", { a: t.providers.length, b: t.managers.length, r: r.fmtPct(t.totals.rate, 1) }));
+        ve.value = t, u.resetAfter("aux"), A.value = null, Ne.value = !1, u.done("aux", a.t("{a} 家服务商 / {b} 位区域经理；整体达成率 {r}", { a: t.providers.length, b: t.managers.length, r: r.fmtPct(t.totals.rate, 1) }));
       } catch (t) {
         u.fail("aux", t);
       }
@@ -5734,7 +5734,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       leaderShareBase: "both",
       returnDueDays: 30,
       returnRemindBeforeDays: 10
-    }), a = e.reactive(p()), y = (t) => Math.round(Number(t || 0) * 1e4) / 100;
+    }), s = e.reactive(p()), y = (t) => Math.round(Number(t || 0) * 1e4) / 100;
     function B(t) {
       return t.map((l, n) => {
         if (l.fromRate != null || l.basis)
@@ -5745,54 +5745,54 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
     }
     function _(t) {
       if (!t) return;
-      a.source = t.source || "", Array.isArray(t.auxTiers) && t.auxTiers.length && (a.auxTiers = B(t.auxTiers)), t.auxMinRate != null && (a.auxMinRatePct = y(t.auxMinRate)), a.auxMissingTaskAsMet = !!t.auxMissingTaskAsMet, t.qualifier && (a.qualifierEnabled = !!t.qualifier.enabled, t.qualifier.productPattern && (a.qualifierPattern = t.qualifier.productPattern)), t.rebate && (a.rebateEnabled = !!t.rebate.enabled, Array.isArray(t.rebate.tiers) && t.rebate.tiers.length && (a.rebateTiers = t.rebate.tiers.map((n) => ({ minYears: Number(n.minYears) || 0, ratioPct: y(n.ratio) }))), t.rebate.yearsAsOf && (a.rebateYearsAsOf = t.rebate.yearsAsOf === "quarterStart" || t.rebate.yearsAsOf === "lastMonthStart" ? t.rebate.yearsAsOf : "quarterEnd"));
+      s.source = t.source || "", Array.isArray(t.auxTiers) && t.auxTiers.length && (s.auxTiers = B(t.auxTiers)), t.auxMinRate != null && (s.auxMinRatePct = y(t.auxMinRate)), s.auxMissingTaskAsMet = !!t.auxMissingTaskAsMet, t.qualifier && (s.qualifierEnabled = !!t.qualifier.enabled, t.qualifier.productPattern && (s.qualifierPattern = t.qualifier.productPattern)), t.rebate && (s.rebateEnabled = !!t.rebate.enabled, Array.isArray(t.rebate.tiers) && t.rebate.tiers.length && (s.rebateTiers = t.rebate.tiers.map((n) => ({ minYears: Number(n.minYears) || 0, ratioPct: y(n.ratio) }))), t.rebate.yearsAsOf && (s.rebateYearsAsOf = t.rebate.yearsAsOf === "quarterStart" || t.rebate.yearsAsOf === "lastMonthStart" ? t.rebate.yearsAsOf : "quarterEnd"));
       const l = t.managerTiers ?? t.managerAuxTiers;
-      Array.isArray(l) && l.length ? a.managerTiers = B(l) : Array.isArray(t.auxTiers) && t.auxTiers.length && (a.managerTiers = B(t.auxTiers)), t.managerMinRate != null && (a.managerMinRatePct = y(t.managerMinRate)), t.managerBase && (a.managerBase = { perItemMax: Number(t.managerBase.perItemMax) || 0, minRatePct: y(t.managerBase.minRate ?? 0.8), quarterMax: Number(t.managerBase.quarterMax) || 0, applyCoefficient: !!t.managerBase.applyCoefficient, applyDiscount: !!t.managerBase.applyDiscount }), t.managerAdvanceRatio != null && (a.managerAdvanceRatioPct = y(t.managerAdvanceRatio)), Array.isArray(t.managerDiscountTiers) && (a.managerDiscountTiers = t.managerDiscountTiers.map((n) => ({ belowRatePct: y(n.belowRate), discountZhe: Math.round(Number(n.discount) * 100) / 10 }))), t.performanceCoefficients && typeof t.performanceCoefficients == "object" && Object.keys(t.performanceCoefficients).length && (a.coefficients = Object.entries(t.performanceCoefficients).map(([n, N]) => ({ grade: n, value: Number(N) }))), a.warrantyMode = t.warrantyMode === "ratio" ? "ratio" : "perOrder", t.warrantyPerOrder != null && (a.warrantyPerOrder = t.warrantyPerOrder), Array.isArray(t.warrantyTiers) && t.warrantyTiers.length && (a.warrantyTiers = t.warrantyTiers.map((n) => ({ minRatePct: y(n.minRate), providerRatioPct: y(n.providerRatio ?? n.ratio), leaderRatioPct: y(n.leaderRatio) }))), t.leaderShareRatio != null && (a.leaderShareRatioPct = y(t.leaderShareRatio)), t.leaderShareBase && (a.leaderShareBase = t.leaderShareBase), t.returnDueDays != null && (a.returnDueDays = t.returnDueDays), t.returnRemindBeforeDays != null && (a.returnRemindBeforeDays = t.returnRemindBeforeDays);
+      Array.isArray(l) && l.length ? s.managerTiers = B(l) : Array.isArray(t.auxTiers) && t.auxTiers.length && (s.managerTiers = B(t.auxTiers)), t.managerMinRate != null && (s.managerMinRatePct = y(t.managerMinRate)), t.managerBase && (s.managerBase = { perItemMax: Number(t.managerBase.perItemMax) || 0, minRatePct: y(t.managerBase.minRate ?? 0.8), quarterMax: Number(t.managerBase.quarterMax) || 0, applyCoefficient: !!t.managerBase.applyCoefficient, applyDiscount: !!t.managerBase.applyDiscount }), t.managerAdvanceRatio != null && (s.managerAdvanceRatioPct = y(t.managerAdvanceRatio)), Array.isArray(t.managerDiscountTiers) && (s.managerDiscountTiers = t.managerDiscountTiers.map((n) => ({ belowRatePct: y(n.belowRate), discountZhe: Math.round(Number(n.discount) * 100) / 10 }))), t.performanceCoefficients && typeof t.performanceCoefficients == "object" && Object.keys(t.performanceCoefficients).length && (s.coefficients = Object.entries(t.performanceCoefficients).map(([n, N]) => ({ grade: n, value: Number(N) }))), s.warrantyMode = t.warrantyMode === "ratio" ? "ratio" : "perOrder", t.warrantyPerOrder != null && (s.warrantyPerOrder = t.warrantyPerOrder), Array.isArray(t.warrantyTiers) && t.warrantyTiers.length && (s.warrantyTiers = t.warrantyTiers.map((n) => ({ minRatePct: y(n.minRate), providerRatioPct: y(n.providerRatio ?? n.ratio), leaderRatioPct: y(n.leaderRatio) }))), t.leaderShareRatio != null && (s.leaderShareRatioPct = y(t.leaderShareRatio)), t.leaderShareBase && (s.leaderShareBase = t.leaderShareBase), t.returnDueDays != null && (s.returnDueDays = t.returnDueDays), t.returnRemindBeforeDays != null && (s.returnRemindBeforeDays = t.returnRemindBeforeDays);
     }
     _(U.state?.marketing?.rules);
     const z = (t) => Number(t || 0) / 100, _e = (t) => ({ fromRate: z(t.fromPct), toRate: t.toPct == null || t.toPct === "" ? null : z(t.toPct), ratio: z(t.ratioPct), factor: Number(t.factor) || 1, basis: t.basis, fixed: Number(t.fixed) || 0 });
     function it(t) {
       const l = t.value, n = typeof l == "string" ? l.trim() : l;
       if (n === "" || n == null)
-        throw new Error(s.t("绩效系数「{p0}」没有填数值。请填一个数（不发奖金就填 0），或删掉这一行。", { p0: t.grade.trim() }));
+        throw new Error(a.t("绩效系数「{p0}」没有填数值。请填一个数（不发奖金就填 0），或删掉这一行。", { p0: t.grade.trim() }));
       const N = Number(n);
       if (!Number.isFinite(N))
-        throw new Error(s.t("绩效系数「{p0}」不是有效数字：{p1}", { p0: t.grade.trim(), p1: String(l) }));
+        throw new Error(a.t("绩效系数「{p0}」不是有效数字：{p1}", { p0: t.grade.trim(), p1: String(l) }));
       if (N < 0)
-        throw new Error(s.t("绩效系数「{p0}」不能是负数：{p1}", { p0: t.grade.trim(), p1: N }));
+        throw new Error(a.t("绩效系数「{p0}」不能是负数：{p1}", { p0: t.grade.trim(), p1: N }));
       return N;
     }
     function Re() {
       return {
-        source: a.source,
+        source: s.source,
         version: 2,
-        auxTiers: a.auxTiers.map(_e),
-        auxMinRate: z(a.auxMinRatePct),
-        auxMissingTaskAsMet: a.auxMissingTaskAsMet,
-        qualifier: { enabled: a.qualifierEnabled, productPattern: a.qualifierPattern, label: a.qualifierPattern },
-        rebate: { enabled: a.rebateEnabled, tiers: a.rebateTiers.map((t) => ({ minYears: Number(t.minYears) || 0, ratio: z(t.ratioPct) })), yearsAsOf: a.rebateYearsAsOf },
-        managerTiers: a.managerTiers.map(_e),
-        managerMinRate: z(a.managerMinRatePct),
-        managerBase: { perItemMax: Number(a.managerBase.perItemMax) || 0, minRate: z(a.managerBase.minRatePct), quarterMax: Number(a.managerBase.quarterMax) || 0, applyCoefficient: a.managerBase.applyCoefficient, applyDiscount: a.managerBase.applyDiscount },
-        managerAdvanceRatio: z(a.managerAdvanceRatioPct),
-        managerDiscountTiers: a.managerDiscountTiers.map((t) => ({ belowRate: z(t.belowRatePct), discount: Number(t.discountZhe) / 10 })),
-        performanceCoefficients: Object.fromEntries(a.coefficients.filter((t) => t.grade.trim()).map((t) => [t.grade.trim(), it(t)])),
-        warrantyMode: a.warrantyMode,
-        warrantyPerOrder: Number(a.warrantyPerOrder),
-        warrantyTiers: a.warrantyTiers.map((t) => ({ minRate: z(t.minRatePct), providerRatio: z(t.providerRatioPct), leaderRatio: z(t.leaderRatioPct) })),
-        leaderShareRatio: z(a.leaderShareRatioPct),
-        leaderShareBase: a.leaderShareBase,
-        returnDueDays: Number(a.returnDueDays),
-        returnRemindBeforeDays: Number(a.returnRemindBeforeDays)
+        auxTiers: s.auxTiers.map(_e),
+        auxMinRate: z(s.auxMinRatePct),
+        auxMissingTaskAsMet: s.auxMissingTaskAsMet,
+        qualifier: { enabled: s.qualifierEnabled, productPattern: s.qualifierPattern, label: s.qualifierPattern },
+        rebate: { enabled: s.rebateEnabled, tiers: s.rebateTiers.map((t) => ({ minYears: Number(t.minYears) || 0, ratio: z(t.ratioPct) })), yearsAsOf: s.rebateYearsAsOf },
+        managerTiers: s.managerTiers.map(_e),
+        managerMinRate: z(s.managerMinRatePct),
+        managerBase: { perItemMax: Number(s.managerBase.perItemMax) || 0, minRate: z(s.managerBase.minRatePct), quarterMax: Number(s.managerBase.quarterMax) || 0, applyCoefficient: s.managerBase.applyCoefficient, applyDiscount: s.managerBase.applyDiscount },
+        managerAdvanceRatio: z(s.managerAdvanceRatioPct),
+        managerDiscountTiers: s.managerDiscountTiers.map((t) => ({ belowRate: z(t.belowRatePct), discount: Number(t.discountZhe) / 10 })),
+        performanceCoefficients: Object.fromEntries(s.coefficients.filter((t) => t.grade.trim()).map((t) => [t.grade.trim(), it(t)])),
+        warrantyMode: s.warrantyMode,
+        warrantyPerOrder: Number(s.warrantyPerOrder),
+        warrantyTiers: s.warrantyTiers.map((t) => ({ minRate: z(t.minRatePct), providerRatio: z(t.providerRatioPct), leaderRatio: z(t.leaderRatioPct) })),
+        leaderShareRatio: z(s.leaderShareRatioPct),
+        leaderShareBase: s.leaderShareBase,
+        returnDueDays: Number(s.returnDueDays),
+        returnRemindBeforeDays: Number(s.returnRemindBeforeDays)
       };
     }
     let Be = 0;
     function dt() {
-      se.value = null, Be += 1, Object.assign(a, p()), he.value = s.t("已恢复示例规则"), o.value = "info", i.value = "", d.value = "";
+      se.value = null, Be += 1, Object.assign(s, p()), he.value = a.t("已恢复示例规则"), o.value = "info", i.value = "", d.value = "";
     }
     const ye = e.ref(U.state?.marketing?.rulesPdfPaths ?? (U.state?.marketing?.rulesPdfPath ? [U.state.marketing.rulesPdfPath] : []));
     async function Ye() {
-      Be += 1, se.value = null, ue.value = !0, he.value = s.t("文件列表已更新，请读取全部 PDF 后核对规则；下方暂保留原规则。"), o.value = "warn", d.value = "";
+      Be += 1, se.value = null, ue.value = !0, he.value = a.t("文件列表已更新，请读取全部 PDF 后核对规则；下方暂保留原规则。"), o.value = "warn", d.value = "";
       try {
         const t = await r.api().statePatch({ marketing: { rulesPdfPaths: [...ye.value], rulesPdfPath: ye.value[0] || "" } });
         Le.value = t.state.marketing.rulesReviewRevision;
@@ -5813,32 +5813,32 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       const n = Re(), N = { ...t.draft };
       for (const ge of ["managerBase", "qualifier", "rebate"])
         N[ge] && (N[ge] = { ...n[ge], ...N[ge] });
-      const h = { ...n, ...N, source: s.t("{p0}；已核对补充：{p1}（{p2}）", { p0: n.source || s.t("原有设置"), p1: t.source, p2: t.extracted.join("、") }) };
+      const h = { ...n, ...N, source: a.t("{p0}；已核对补充：{p1}（{p2}）", { p0: n.source || a.t("原有设置"), p1: t.source, p2: t.extracted.join(a.t("、")) }) };
       try {
         await r.api().statePatch({ marketing: { rules: h, rulesReviewed: !0, reviewedRevision: Le.value } });
       } catch (ge) {
         k.error(r.errorMessage(ge));
         return;
       }
-      l === Be && (_(h), ue.value = !1, se.value = null, he.value = s.t("已应用核对字段；未提取字段保留原有设置，请确认后再计算。"), o.value = "warn", d.value = "");
+      l === Be && (_(h), ue.value = !1, se.value = null, he.value = a.t("已应用核对字段；未提取字段保留原有设置，请确认后再计算。"), o.value = "warn", d.value = "");
     }
     async function mt() {
-      const t = Be, l = { ...Re(), source: s.t("手工核对：{p0}", { p0: ye.value.map(I).join("、") || s.t("当前设置") }) };
+      const t = Be, l = { ...Re(), source: a.t("手工核对：{p0}", { p0: ye.value.map(I).join(a.t("、")) || a.t("当前设置") }) };
       try {
         await r.api().statePatch({ marketing: { rules: l, rulesReviewed: !0, reviewedRevision: Le.value } });
       } catch (n) {
         k.error(r.errorMessage(n));
         return;
       }
-      t === Be && (ue.value = !1, Be += 1, se.value = null, i.value = "", a.source = s.t("手工核对：{p0}", { p0: ye.value.map(I).join("、") || s.t("当前设置") }), he.value = s.t("已确认使用下方手工核对的全部规则，请重新计算。"), o.value = "warn", d.value = "", u.set("rules", { state: "todo" }));
+      t === Be && (ue.value = !1, Be += 1, se.value = null, i.value = "", s.source = a.t("手工核对：{p0}", { p0: ye.value.map(I).join(a.t("、")) || a.t("当前设置") }), he.value = a.t("已确认使用下方手工核对的全部规则，请重新计算。"), o.value = "warn", d.value = "", u.set("rules", { state: "todo" }));
     }
-    const he = e.ref(ue.value ? s.t("当前政策仍待核对；重新打开工作台不会解除，请重新抽取或对照原件确认下方全部规则。") : ""), o = e.ref("info"), d = e.ref(""), i = e.ref(""), E = e.ref("");
+    const he = e.ref(ue.value ? a.t("当前政策仍待核对；重新打开工作台不会解除，请重新抽取或对照原件确认下方全部规则。") : ""), o = e.ref("info"), d = e.ref(""), i = e.ref(""), E = e.ref("");
     async function q() {
       const t = [...ye.value];
       if (!t.length) return;
       const l = ++Be;
-      ue.value = !0, se.value = null, u.start("rules"), i.value = "", he.value = s.t("AI 正在读取 PDF 并抽取规则（扫描件需先 OCR，首次约 1–3 分钟）…"), o.value = "info";
-      const n = () => l === Be ? !1 : (he.value = s.t("PDF 抽取已结束，但等待期间你已套用预设 / 恢复示例规则，本次抽取结果未采用；需要的话重新拖入 PDF。"), o.value = "warn", !0);
+      ue.value = !0, se.value = null, u.start("rules"), i.value = "", he.value = a.t("AI 正在读取 PDF 并抽取规则（扫描件需先 OCR，首次约 1–3 分钟）…"), o.value = "info";
+      const n = () => l === Be ? !1 : (he.value = a.t("PDF 抽取已结束，但等待期间你已套用预设 / 恢复示例规则，本次抽取结果未采用；需要的话重新拖入 PDF。"), o.value = "warn", !0);
       try {
         const N = await r.api().marketingRulesFromPdf({ paths: t });
         if (n()) return;
@@ -5846,30 +5846,30 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           i.value = N.error, he.value = "", u.fail("rules", N.error);
           return;
         }
-        se.value = N, he.value = s.t("已生成待核对草稿，尚未应用。{p0} {p1}", { p0: N.notes || "", p1: N.llmNote || "" }), o.value = "warn", u.set("rules", { state: "todo" });
+        se.value = N, he.value = a.t("已生成待核对草稿，尚未应用。{p0} {p1}", { p0: N.notes || "", p1: N.llmNote || "" }), o.value = "warn", u.set("rules", { state: "todo" });
       } catch (N) {
         if (n()) return;
-        i.value = s.t("PDF 读取失败：{msg}。可点「套用 2026 默认政策」或对照 PDF 手工填写下方规则。", { msg: r.errorMessage(N) }), he.value = "", u.fail("rules", N);
+        i.value = a.t("PDF 读取失败：{msg}。可点「套用 2026 默认政策」或对照 PDF 手工填写下方规则。", { msg: r.errorMessage(N) }), he.value = "", u.fail("rules", N);
       }
     }
     async function Pe() {
       se.value = null, Be += 1;
       try {
         const t = await r.api().marketingRulesFromPdf({ preset: "vatti-2026" });
-        _(t.rules), ue.value = !1, i.value = "", he.value = s.t("已套用 2026 默认政策（TZ-270 / TZ-271）。"), o.value = "ok", d.value = s.t("延保档位表原件 OCR 有错位，请对照原件确认 8% / 9% / 10% / 11% 四档后再计算。"), u.set("rules", { state: "todo" });
+        _(t.rules), ue.value = !1, i.value = "", he.value = a.t("已套用 2026 默认政策（TZ-270 / TZ-271）。"), o.value = "ok", d.value = a.t("延保档位表原件 OCR 有错位，请对照原件确认 8% / 9% / 10% / 11% 四档后再计算。"), u.set("rules", { state: "todo" });
       } catch (t) {
         k.error(r.errorMessage(t));
       }
     }
     const A = e.ref(null), pt = e.ref(""), Ne = e.ref(!1);
-    e.watch(a, () => {
-      const t = !!A.value || Ne.value || u.runtime.rules.state === "done", l = !!ve.value && (a.qualifierPattern || "") !== Ue;
+    e.watch(s, () => {
+      const t = !!A.value || Ne.value || u.runtime.rules.state === "done", l = !!ve.value && (s.qualifierPattern || "") !== Ue;
       if (!(!t && !l))
         if (A.value = null, Ne.value = !1, l)
-          ve.value = null, u.resetAfter("youzan"), E.value = s.t("门槛品类关键字改了，第 2 步的门槛实际要重新统计：请回到第 2 步重新计算，再按规则算激励。");
+          ve.value = null, u.resetAfter("youzan"), E.value = a.t("门槛品类关键字改了，第 2 步的门槛实际要重新统计：请回到第 2 步重新计算，再按规则算激励。");
         else {
           for (const n of ["rules", "return", "discount", "manager", "provider", "tax", "report"]) u.runtime[n].state !== "todo" && u.reset(n);
-          E.value = s.t("规则已变更，之前算出的激励已作废，请重新点「按规则计算服务商辅材激励初始金额」。");
+          E.value = a.t("规则已变更，之前算出的激励已作废，请重新点「按规则计算服务商辅材激励初始金额」。");
         }
     }, { deep: !0 });
     async function Vt(t) {
@@ -5891,7 +5891,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           const t = await Vt(!1);
           Ne.value = !1, u.resetAfter("rules");
           for (const l of t.result.providers) Me[l.provider] === void 0 && (Me[l.provider] = l.auxInitial > 0);
-          u.done("rules", s.t("服务商辅材激励初始金额合计 ¥{t}{r}", { t: r.fmtMoney(t.result.totals.auxInitial), r: t.result.totals.rebateAmount ? s.t("，呆滞配件返利合计 ¥{x}", { x: r.fmtMoney(t.result.totals.rebateAmount) }) : "" }));
+          u.done("rules", a.t("服务商辅材激励初始金额合计 ¥{t}{r}", { t: r.fmtMoney(t.result.totals.auxInitial), r: t.result.totals.rebateAmount ? a.t("，呆滞配件返利合计 ¥{x}", { x: r.fmtMoney(t.result.totals.rebateAmount) }) : "" }));
         } catch (t) {
           u.fail("rules", t);
         }
@@ -5906,9 +5906,9 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       for (const n of A.value?.providers || []) t[n.provider] = l;
     }
     const lt = e.ref(""), Bt = (t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
-    e.watch(() => a.returnDueDays, () => {
+    e.watch(() => s.returnDueDays, () => {
       const t = /* @__PURE__ */ new Date();
-      t.setDate(t.getDate() + Number(a.returnDueDays || 30)), lt.value = Bt(t);
+      t.setDate(t.getDate() + Number(s.returnDueDays || 30)), lt.value = Bt(t);
     }, { immediate: !0 });
     const Tt = (t) => (U.state?.providerDirectory || []).find((l) => l.provider === t)?.email || "";
     async function Ct(t, l) {
@@ -5927,9 +5927,9 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
         })), h = await r.api().marketingNotify({ kind: t, year: j.value, quarter: F.value, providers: N, dueDate: lt.value });
         He.value = h.returnRecords;
         const ge = h.outcomes.filter((re) => re.ok).length, Ie = h.outcomes.filter((re) => !re.ok);
-        if (!ge) throw new Error(Ie.map((re) => `${re.provider}：${re.message}`).join(s.t("；")) || s.t("没有可发送的服务商"));
-        const Ze = t === "return" ? s.t("退回通知") : t === "invoice" ? s.t("开票通知") : s.t("信息提报通知");
-        u.done(l, s.t("{l}已发 {a} 家{b}", { l: Ze, a: ge, b: Ie.length ? s.t("，{n} 家失败：{d}", { n: Ie.length, d: Ie.map((re) => `${re.provider}（${re.message}）`).join("、") }) : "" })), X("refresh");
+        if (!ge) throw new Error(Ie.map((re) => `${re.provider}${a.t("：")}${re.message}`).join(a.t("；")) || a.t("没有可发送的服务商"));
+        const Ze = t === "return" ? a.t("退回通知") : t === "invoice" ? a.t("开票通知") : a.t("信息提报通知");
+        u.done(l, a.t("{l}已发 {a} 家{b}", { l: Ze, a: ge, b: Ie.length ? a.t("，{n} 家失败：{d}", { n: Ie.length, d: Ie.map((re) => `${re.provider}${a.t("（{p0}）", { p0: re.message })}`).join(a.t("、")) }) : "" })), X("refresh");
       } catch (n) {
         u.fail(l, n);
       }
@@ -5956,12 +5956,12 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           knownProviderManager: ve.value?.providerManager || {},
           providerInfo: b(P.value)
         });
-        Oe.value = t, u.resetAfter("warranty"), Ne.value = !1, u.done("warranty", s.t("服务商 {a} 家、区域经理 {b} 位；整体延保达成率 {r}", { a: t.providers.length, b: t.managers.length, r: r.fmtPct(t.totals.rate, 1) }));
+        Oe.value = t, u.resetAfter("warranty"), Ne.value = !1, u.done("warranty", a.t("服务商 {a} 家、区域经理 {b} 位；整体延保达成率 {r}", { a: t.providers.length, b: t.managers.length, r: r.fmtPct(t.totals.rate, 1) }));
       } catch (t) {
         u.fail("warranty", t);
       }
     }
-    const Rt = e.computed(() => a.managerDiscountTiers.map((t) => s.t("延保达成率 < {r}% → 辅材提成打 {z} 折", { r: t.belowRatePct, z: t.discountZhe })).join(s.t("；")) || s.t("（未设置打折档位 = 全额结算）"));
+    const Rt = e.computed(() => s.managerDiscountTiers.map((t) => a.t("延保达成率 < {r}% → 辅材提成打 {z} 折", { r: t.belowRatePct, z: t.discountZhe })).join(a.t("；")) || a.t("（未设置打折档位 = 全额结算）"));
     async function Mt() {
       if (!(ue.value || se.value || i.value)) {
         u.start("discount");
@@ -5970,14 +5970,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           Ne.value = !0;
           for (const n of t.result.providers) Ae[n.provider] === void 0 && (Ae[n.provider] = !0);
           const l = t.result.managers.filter((n) => n.discount < 1).length;
-          u.done("discount", s.t("{n} 位区域经理需打折结算，{m} 位全额", { n: l, m: t.result.managers.length - l })), u.set("manager", { state: "todo", summary: void 0 }), u.set("provider", { state: "todo", summary: void 0 });
+          u.done("discount", a.t("{n} 位区域经理需打折结算，{m} 位全额", { n: l, m: t.result.managers.length - l })), u.set("manager", { state: "todo", summary: void 0 }), u.set("provider", { state: "todo", summary: void 0 });
         } catch (t) {
           u.fail("discount", t);
         }
       }
     }
     function At() {
-      u.start("manager"), u.done("manager", s.t("区域经理最终激励合计 ¥{t}（预发口径 ¥{a}），核算表已生成", { t: r.fmtMoney(A.value.totals.managerFinal), a: r.fmtMoney(A.value.totals.managerAdvance) }));
+      u.start("manager"), u.done("manager", a.t("区域经理最终激励合计 ¥{t}（预发口径 ¥{a}），核算表已生成", { t: r.fmtMoney(A.value.totals.managerFinal), a: r.fmtMoney(A.value.totals.managerAdvance) }));
     }
     const Te = e.ref(U.state?.marketing?.leaders || []);
     e.watch(() => U.state?.marketing?.leaders, (t) => {
@@ -5991,18 +5991,18 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
         const t = await r.api().stateGet();
         Te.value = t.state.marketing.leaders;
         const l = Te.value.filter((n) => n.errors.length).length;
-        u.done("leaders", s.t("已汇总 {n} 家负责人信息，{b} 家信息有误需修正", { n: Te.value.length, b: l })), X("refresh");
+        u.done("leaders", a.t("已汇总 {n} 家负责人信息，{b} 家信息有误需修正", { n: Te.value.length, b: l })), X("refresh");
       } catch (t) {
         u.fail("leaders", t);
       }
     }
     async function Ft() {
-      const t = await r.pickFiles("excel", !1, s.t("选择负责人信息 Excel"));
+      const t = await r.pickFiles("excel", !1, a.t("选择负责人信息 Excel"));
       if (t[0]) {
         u.start("leaders");
         try {
           const l = await r.api().marketingLeadersImport({ path: t[0] });
-          Te.value = l.leaders, u.done("leaders", s.t("导入 {n} 条；{b} 条信息有误", { n: l.imported, b: Te.value.filter((n) => n.errors.length).length }));
+          Te.value = l.leaders, u.done("leaders", a.t("导入 {n} 条；{b} 条信息有误", { n: l.imported, b: Te.value.filter((n) => n.errors.length).length }));
         } catch (l) {
           u.fail("leaders", l);
         }
@@ -6024,7 +6024,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       u.start("tax");
       try {
         const t = await r.api().marketingTaxExport({ templatePath: Je.value || void 0, incentiveByProvider: Object.fromEntries((A.value?.providers || []).map((l) => [l.provider, l.leaderIncentive])) });
-        ft.value = t.outputPath, u.done("tax", s.t("{n} 人，应扣缴税额合计 ¥{t}{tpl}{skip}", { n: t.count, t: r.fmtMoney(t.totalTax), tpl: t.usedTemplate ? s.t("（已套用模板）") : s.t("（内置格式）"), skip: t.skipped.length ? s.t("；{k} 家信息有误未生成：{names}", { k: t.skipped.length, names: t.skipped.join("、") }) : "" }));
+        ft.value = t.outputPath, u.done("tax", a.t("{n} 人，应扣缴税额合计 ¥{t}{tpl}{skip}", { n: t.count, t: r.fmtMoney(t.totalTax), tpl: t.usedTemplate ? a.t("（已套用模板）") : a.t("（内置格式）"), skip: t.skipped.length ? a.t("；{k} 家信息有误未生成：{names}", { k: t.skipped.length, names: t.skipped.join(a.t("、")) }) : "" }));
       } catch (t) {
         u.fail("tax", t);
       }
@@ -6034,7 +6034,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       u.start("report"), ot.value = "";
       try {
         const t = await r.api().marketingReport({ year: j.value, quarter: F.value, aux: ve.value, warranty: Oe.value, incentive: A.value });
-        et.value = t.outputPath, ot.value = t.markdown, gt.value = t.llmNote || "", u.done("report", s.t("季度结案报告已生成")), k.success(s.t("季度结案报告已生成")), X("refresh");
+        et.value = t.outputPath, ot.value = t.markdown, gt.value = t.llmNote || "", u.done("report", a.t("季度结案报告已生成")), k.success(a.t("季度结案报告已生成")), X("refresh");
       } catch (t) {
         u.fail("report", t);
       }
@@ -6780,7 +6780,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode(
                 "p",
                 null,
-                e.toDisplayString(t.$t("{p0}：{p1}", { p0: t.$t("未提取字段（不代表原文未规定）"), p1: se.value.missing.join("、") })),
+                e.toDisplayString(t.$t("{p0}：{p1}", { p0: t.$t("未提取字段（不代表原文未规定）"), p1: se.value.missing.join(t.$t("、")) })),
                 1
                 /* TEXT */
               ),
@@ -6855,7 +6855,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString(t.$t("规则（来源：{s}）", { s: a.source || t.$t("默认") })),
+                  e.toDisplayString(t.$t("规则（来源：{s}）", { s: s.source || t.$t("默认") })),
                   1
                   /* TEXT */
                 )
@@ -6936,7 +6936,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": l[22] || (l[22] = (n) => a.auxMinRatePct = n),
+                    "onUpdate:modelValue": l[22] || (l[22] = (n) => s.auxMinRatePct = n),
                     type: "number",
                     min: "0"
                   },
@@ -6946,7 +6946,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 ), [
                   [
                     e.vModelText,
-                    a.auxMinRatePct,
+                    s.auxMinRatePct,
                     void 0,
                     { number: !0 }
                   ]
@@ -6962,14 +6962,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.withDirectives(e.createElementVNode(
                     "input",
                     {
-                      "onUpdate:modelValue": l[23] || (l[23] = (n) => a.auxMissingTaskAsMet = n),
+                      "onUpdate:modelValue": l[23] || (l[23] = (n) => s.auxMissingTaskAsMet = n),
                       type: "checkbox"
                     },
                     null,
                     512
                     /* NEED_PATCH */
                   ), [
-                    [e.vModelCheckbox, a.auxMissingTaskAsMet]
+                    [e.vModelCheckbox, s.auxMissingTaskAsMet]
                   ]),
                   e.createElementVNode(
                     "span",
@@ -6983,7 +6983,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(a.auxTiers, (n, N) => (e.openBlock(), e.createElementBlock("div", {
+                e.renderList(s.auxTiers, (n, N) => (e.openBlock(), e.createElementBlock("div", {
                   key: "a" + N,
                   class: "ss-rule-row"
                 }, [
@@ -7138,7 +7138,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-link",
-                    onClick: (h) => a.auxTiers.splice(N, 1)
+                    onClick: (h) => s.auxTiers.splice(N, 1)
                   }, e.toDisplayString(t.$t("删除")), 9, xi)
                 ]))),
                 128
@@ -7149,7 +7149,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 {
                   type: "button",
                   class: "ss-link",
-                  onClick: l[24] || (l[24] = (n) => a.auxTiers.push(je()))
+                  onClick: l[24] || (l[24] = (n) => s.auxTiers.push(je()))
                 },
                 "+ " + e.toDisplayString(t.$t("加一档")),
                 1
@@ -7160,14 +7160,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.withDirectives(e.createElementVNode(
                     "input",
                     {
-                      "onUpdate:modelValue": l[25] || (l[25] = (n) => a.qualifierEnabled = n),
+                      "onUpdate:modelValue": l[25] || (l[25] = (n) => s.qualifierEnabled = n),
                       type: "checkbox"
                     },
                     null,
                     512
                     /* NEED_PATCH */
                   ), [
-                    [e.vModelCheckbox, a.qualifierEnabled]
+                    [e.vModelCheckbox, s.qualifierEnabled]
                   ]),
                   e.createElementVNode(
                     "span",
@@ -7178,12 +7178,12 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   )
                 ]),
                 e.withDirectives(e.createElementVNode("input", {
-                  "onUpdate:modelValue": l[26] || (l[26] = (n) => a.qualifierPattern = n),
+                  "onUpdate:modelValue": l[26] || (l[26] = (n) => s.qualifierPattern = n),
                   type: "text",
                   style: { width: "140px", "text-align": "left" },
                   placeholder: t.$t("如 电动止回阀")
                 }, null, 8, Ji), [
-                  [e.vModelText, a.qualifierPattern]
+                  [e.vModelText, s.qualifierPattern]
                 ]),
                 e.createElementVNode(
                   "span",
@@ -7198,14 +7198,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.withDirectives(e.createElementVNode(
                     "input",
                     {
-                      "onUpdate:modelValue": l[27] || (l[27] = (n) => a.rebateEnabled = n),
+                      "onUpdate:modelValue": l[27] || (l[27] = (n) => s.rebateEnabled = n),
                       type: "checkbox"
                     },
                     null,
                     512
                     /* NEED_PATCH */
                   ), [
-                    [e.vModelCheckbox, a.rebateEnabled]
+                    [e.vModelCheckbox, s.rebateEnabled]
                   ]),
                   e.createElementVNode(
                     "span",
@@ -7225,7 +7225,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "select",
                   {
-                    "onUpdate:modelValue": l[28] || (l[28] = (n) => a.rebateYearsAsOf = n)
+                    "onUpdate:modelValue": l[28] || (l[28] = (n) => s.rebateYearsAsOf = n)
                   },
                   [
                     e.createElementVNode(
@@ -7253,13 +7253,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   512
                   /* NEED_PATCH */
                 ), [
-                  [e.vModelSelect, a.rebateYearsAsOf]
+                  [e.vModelSelect, s.rebateYearsAsOf]
                 ])
               ]),
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(a.rebateTiers, (n, N) => (e.openBlock(), e.createElementBlock("div", {
+                e.renderList(s.rebateTiers, (n, N) => (e.openBlock(), e.createElementBlock("div", {
                   key: "r" + N,
                   class: "ss-rule-row"
                 }, [
@@ -7312,7 +7312,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-link",
-                    onClick: (h) => a.rebateTiers.splice(N, 1)
+                    onClick: (h) => s.rebateTiers.splice(N, 1)
                   }, e.toDisplayString(t.$t("删除")), 9, id)
                 ]))),
                 128
@@ -7323,7 +7323,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 {
                   type: "button",
                   class: "ss-link",
-                  onClick: l[29] || (l[29] = (n) => a.rebateTiers.push({ minYears: 0, ratioPct: 5 }))
+                  onClick: l[29] || (l[29] = (n) => s.rebateTiers.push({ minYears: 0, ratioPct: 5 }))
                 },
                 "+ " + e.toDisplayString(t.$t("加一档返利")),
                 1
@@ -7347,7 +7347,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": l[30] || (l[30] = (n) => a.managerMinRatePct = n),
+                    "onUpdate:modelValue": l[30] || (l[30] = (n) => s.managerMinRatePct = n),
                     type: "number",
                     min: "0"
                   },
@@ -7357,7 +7357,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 ), [
                   [
                     e.vModelText,
-                    a.managerMinRatePct,
+                    s.managerMinRatePct,
                     void 0,
                     { number: !0 }
                   ]
@@ -7372,7 +7372,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": l[31] || (l[31] = (n) => a.managerAdvanceRatioPct = n),
+                    "onUpdate:modelValue": l[31] || (l[31] = (n) => s.managerAdvanceRatioPct = n),
                     type: "number",
                     step: "0.1",
                     min: "0"
@@ -7383,7 +7383,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 ), [
                   [
                     e.vModelText,
-                    a.managerAdvanceRatioPct,
+                    s.managerAdvanceRatioPct,
                     void 0,
                     { number: !0 }
                   ]
@@ -7399,7 +7399,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(a.managerTiers, (n, N) => (e.openBlock(), e.createElementBlock("div", {
+                e.renderList(s.managerTiers, (n, N) => (e.openBlock(), e.createElementBlock("div", {
                   key: "m" + N,
                   class: "ss-rule-row"
                 }, [
@@ -7554,7 +7554,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-link",
-                    onClick: (h) => a.managerTiers.splice(N, 1)
+                    onClick: (h) => s.managerTiers.splice(N, 1)
                   }, e.toDisplayString(t.$t("删除")), 9, Sd)
                 ]))),
                 128
@@ -7565,7 +7565,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 {
                   type: "button",
                   class: "ss-link",
-                  onClick: l[32] || (l[32] = (n) => a.managerTiers.push(je()))
+                  onClick: l[32] || (l[32] = (n) => s.managerTiers.push(je()))
                 },
                 "+ " + e.toDisplayString(t.$t("加一档")),
                 1
@@ -7582,7 +7582,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": l[33] || (l[33] = (n) => a.managerBase.perItemMax = n),
+                    "onUpdate:modelValue": l[33] || (l[33] = (n) => s.managerBase.perItemMax = n),
                     type: "number",
                     min: "0"
                   },
@@ -7592,7 +7592,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 ), [
                   [
                     e.vModelText,
-                    a.managerBase.perItemMax,
+                    s.managerBase.perItemMax,
                     void 0,
                     { number: !0 }
                   ]
@@ -7607,7 +7607,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": l[34] || (l[34] = (n) => a.managerBase.minRatePct = n),
+                    "onUpdate:modelValue": l[34] || (l[34] = (n) => s.managerBase.minRatePct = n),
                     type: "number",
                     min: "0"
                   },
@@ -7617,7 +7617,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 ), [
                   [
                     e.vModelText,
-                    a.managerBase.minRatePct,
+                    s.managerBase.minRatePct,
                     void 0,
                     { number: !0 }
                   ]
@@ -7632,7 +7632,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": l[35] || (l[35] = (n) => a.managerBase.quarterMax = n),
+                    "onUpdate:modelValue": l[35] || (l[35] = (n) => s.managerBase.quarterMax = n),
                     type: "number",
                     min: "0"
                   },
@@ -7642,7 +7642,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 ), [
                   [
                     e.vModelText,
-                    a.managerBase.quarterMax,
+                    s.managerBase.quarterMax,
                     void 0,
                     { number: !0 }
                   ]
@@ -7658,14 +7658,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.withDirectives(e.createElementVNode(
                     "input",
                     {
-                      "onUpdate:modelValue": l[36] || (l[36] = (n) => a.managerBase.applyCoefficient = n),
+                      "onUpdate:modelValue": l[36] || (l[36] = (n) => s.managerBase.applyCoefficient = n),
                       type: "checkbox"
                     },
                     null,
                     512
                     /* NEED_PATCH */
                   ), [
-                    [e.vModelCheckbox, a.managerBase.applyCoefficient]
+                    [e.vModelCheckbox, s.managerBase.applyCoefficient]
                   ]),
                   e.createElementVNode(
                     "span",
@@ -7679,14 +7679,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.withDirectives(e.createElementVNode(
                     "input",
                     {
-                      "onUpdate:modelValue": l[37] || (l[37] = (n) => a.managerBase.applyDiscount = n),
+                      "onUpdate:modelValue": l[37] || (l[37] = (n) => s.managerBase.applyDiscount = n),
                       type: "checkbox"
                     },
                     null,
                     512
                     /* NEED_PATCH */
                   ), [
-                    [e.vModelCheckbox, a.managerBase.applyDiscount]
+                    [e.vModelCheckbox, s.managerBase.applyDiscount]
                   ]),
                   e.createElementVNode(
                     "span",
@@ -7700,7 +7700,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(a.managerDiscountTiers, (n, N) => (e.openBlock(), e.createElementBlock("div", {
+                e.renderList(s.managerDiscountTiers, (n, N) => (e.openBlock(), e.createElementBlock("div", {
                   key: "d" + N,
                   class: "ss-rule-row"
                 }, [
@@ -7761,7 +7761,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-link",
-                    onClick: (h) => a.managerDiscountTiers.splice(N, 1)
+                    onClick: (h) => s.managerDiscountTiers.splice(N, 1)
                   }, e.toDisplayString(t.$t("删除")), 9, Fd)
                 ]))),
                 128
@@ -7772,7 +7772,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 {
                   type: "button",
                   class: "ss-link",
-                  onClick: l[38] || (l[38] = (n) => a.managerDiscountTiers.push({ belowRatePct: 80, discountZhe: 8 }))
+                  onClick: l[38] || (l[38] = (n) => s.managerDiscountTiers.push({ belowRatePct: 80, discountZhe: 8 }))
                 },
                 "+ " + e.toDisplayString(t.$t("加一档打折")),
                 1
@@ -7789,7 +7789,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(a.coefficients, (n, N) => (e.openBlock(), e.createElementBlock(
+                  e.renderList(s.coefficients, (n, N) => (e.openBlock(), e.createElementBlock(
                     e.Fragment,
                     {
                       key: "c" + N
@@ -7826,7 +7826,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       e.createElementVNode("button", {
                         type: "button",
                         class: "ss-link",
-                        onClick: (h) => a.coefficients.splice(N, 1)
+                        onClick: (h) => s.coefficients.splice(N, 1)
                       }, "×", 8, zd)
                     ],
                     64
@@ -7840,7 +7840,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   {
                     type: "button",
                     class: "ss-link",
-                    onClick: l[39] || (l[39] = (n) => a.coefficients.push({ grade: "", value: 1 }))
+                    onClick: l[39] || (l[39] = (n) => s.coefficients.push({ grade: "", value: 1 }))
                   },
                   "+ " + e.toDisplayString(t.$t("加等级")),
                   1
@@ -7865,7 +7865,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "select",
                   {
-                    "onUpdate:modelValue": l[40] || (l[40] = (n) => a.warrantyMode = n)
+                    "onUpdate:modelValue": l[40] || (l[40] = (n) => s.warrantyMode = n)
                   },
                   [
                     e.createElementVNode(
@@ -7886,16 +7886,16 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   512
                   /* NEED_PATCH */
                 ), [
-                  [e.vModelSelect, a.warrantyMode]
+                  [e.vModelSelect, s.warrantyMode]
                 ]),
-                a.warrantyMode === "perOrder" ? (e.openBlock(), e.createElementBlock(
+                s.warrantyMode === "perOrder" ? (e.openBlock(), e.createElementBlock(
                   e.Fragment,
                   { key: 0 },
                   [
                     e.withDirectives(e.createElementVNode(
                       "input",
                       {
-                        "onUpdate:modelValue": l[41] || (l[41] = (n) => a.warrantyPerOrder = n),
+                        "onUpdate:modelValue": l[41] || (l[41] = (n) => s.warrantyPerOrder = n),
                         type: "number",
                         min: "0"
                       },
@@ -7905,7 +7905,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     ), [
                       [
                         e.vModelText,
-                        a.warrantyPerOrder,
+                        s.warrantyPerOrder,
                         void 0,
                         { number: !0 }
                       ]
@@ -7922,14 +7922,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   /* STABLE_FRAGMENT */
                 )) : e.createCommentVNode("v-if", !0)
               ]),
-              a.warrantyMode === "ratio" ? (e.openBlock(), e.createElementBlock(
+              s.warrantyMode === "ratio" ? (e.openBlock(), e.createElementBlock(
                 e.Fragment,
                 { key: 0 },
                 [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(a.warrantyTiers, (n, N) => (e.openBlock(), e.createElementBlock("div", {
+                    e.renderList(s.warrantyTiers, (n, N) => (e.openBlock(), e.createElementBlock("div", {
                       key: "w" + N,
                       class: "ss-rule-row"
                     }, [
@@ -8016,7 +8016,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       e.createElementVNode("button", {
                         type: "button",
                         class: "ss-link",
-                        onClick: (h) => a.warrantyTiers.splice(N, 1)
+                        onClick: (h) => s.warrantyTiers.splice(N, 1)
                       }, e.toDisplayString(t.$t("删除")), 9, nu)
                     ]))),
                     128
@@ -8027,7 +8027,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     {
                       type: "button",
                       class: "ss-link",
-                      onClick: l[42] || (l[42] = (n) => a.warrantyTiers.push({ minRatePct: 100, providerRatioPct: 5, leaderRatioPct: 3 }))
+                      onClick: l[42] || (l[42] = (n) => s.warrantyTiers.push({ minRatePct: 100, providerRatioPct: 5, leaderRatioPct: 3 }))
                     },
                     "+ " + e.toDisplayString(t.$t("加一档")),
                     1
@@ -8037,7 +8037,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 64
                 /* STABLE_FRAGMENT */
               )) : e.createCommentVNode("v-if", !0),
-              a.warrantyMode === "perOrder" || !a.warrantyTiers.some((n) => n.leaderRatioPct > 0) ? (e.openBlock(), e.createElementBlock("div", lu, [
+              s.warrantyMode === "perOrder" || !s.warrantyTiers.some((n) => n.leaderRatioPct > 0) ? (e.openBlock(), e.createElementBlock("div", lu, [
                 e.createElementVNode(
                   "span",
                   ou,
@@ -8048,7 +8048,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "select",
                   {
-                    "onUpdate:modelValue": l[43] || (l[43] = (n) => a.leaderShareBase = n)
+                    "onUpdate:modelValue": l[43] || (l[43] = (n) => s.leaderShareBase = n)
                   },
                   [
                     e.createElementVNode(
@@ -8076,7 +8076,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   512
                   /* NEED_PATCH */
                 ), [
-                  [e.vModelSelect, a.leaderShareBase]
+                  [e.vModelSelect, s.leaderShareBase]
                 ]),
                 l[102] || (l[102] = e.createElementVNode(
                   "span",
@@ -8088,7 +8088,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": l[44] || (l[44] = (n) => a.leaderShareRatioPct = n),
+                    "onUpdate:modelValue": l[44] || (l[44] = (n) => s.leaderShareRatioPct = n),
                     type: "number",
                     step: "0.1",
                     min: "0"
@@ -8099,7 +8099,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 ), [
                   [
                     e.vModelText,
-                    a.leaderShareRatioPct,
+                    s.leaderShareRatioPct,
                     void 0,
                     { number: !0 }
                   ]
@@ -8123,7 +8123,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": l[45] || (l[45] = (n) => a.returnDueDays = n),
+                    "onUpdate:modelValue": l[45] || (l[45] = (n) => s.returnDueDays = n),
                     type: "number",
                     min: "1"
                   },
@@ -8133,7 +8133,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 ), [
                   [
                     e.vModelText,
-                    a.returnDueDays,
+                    s.returnDueDays,
                     void 0,
                     { number: !0 }
                   ]
@@ -8148,7 +8148,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": l[46] || (l[46] = (n) => a.returnRemindBeforeDays = n),
+                    "onUpdate:modelValue": l[46] || (l[46] = (n) => s.returnRemindBeforeDays = n),
                     type: "number",
                     min: "0"
                   },
@@ -8158,7 +8158,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 ), [
                   [
                     e.vModelText,
-                    a.returnRemindBeforeDays,
+                    s.returnRemindBeforeDays,
                     void 0,
                     { number: !0 }
                   ]
@@ -8518,7 +8518,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode(
                 "span",
                 Fu,
-                e.toDisplayString(t.$t("（默认今天 + {n} 天；距截止 {m} 天仍未退回的服务商会自动发二次提醒）", { n: a.returnDueDays, m: a.returnRemindBeforeDays })),
+                e.toDisplayString(t.$t("（默认今天 + {n} 天；距截止 {m} 天仍未退回的服务商会自动发二次提醒）", { n: s.returnDueDays, m: s.returnRemindBeforeDays })),
                 1
                 /* TEXT */
               )
@@ -10463,7 +10463,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       ])
     ]));
   }
-}), fp = /* @__PURE__ */ tt(yp, [["__scopeId", "data-v-a3f174a7"]]), gp = { class: "ss-workbench" }, Np = { class: "workbench-header" }, Vp = { class: "heading" }, Ep = { class: "eyebrow" }, hp = { class: "subtitle" }, kp = { class: "header-actions" }, bp = ["disabled"], $p = { class: "ss-toolbar" }, Sp = { class: "ss-toolbar__item" }, Dp = ["title"], wp = ["disabled"], Bp = { class: "ss-toolbar__item" }, Tp = { class: "ss-toolbar__item" }, Cp = { class: "ss-toolbar__item" }, _p = {
+}), fp = /* @__PURE__ */ tt(yp, [["__scopeId", "data-v-f4cc1a28"]]), gp = { class: "ss-workbench" }, Np = { class: "workbench-header" }, Vp = { class: "heading" }, Ep = { class: "eyebrow" }, hp = { class: "subtitle" }, kp = { class: "header-actions" }, bp = ["disabled"], $p = { class: "ss-toolbar" }, Sp = { class: "ss-toolbar__item" }, Dp = ["title"], wp = ["disabled"], Bp = { class: "ss-toolbar__item" }, Tp = { class: "ss-toolbar__item" }, Cp = { class: "ss-toolbar__item" }, _p = {
   key: 0,
   class: "ss-panel"
 }, Pp = { class: "ss-muted" }, Rp = ["disabled"], Mp = {
@@ -10491,10 +10491,10 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
   __name: "ServiceSettlementWorkbenchView",
   setup(pe) {
     const ie = Nt.useRouter(), Z = qe.useNotificationStore(), U = [
-      { key: "review", icon: "ri-thumb-up-line", title: s.t("服务电商好评激励"), desc: s.t("京东安装 + 京东售后 + 天猫好评 · 4 步") },
-      { key: "settlement", icon: "ri-file-list-3-line", title: s.t("结案汇总、下发及付款跟踪"), desc: s.t("汇总 → 拆分 → 邮件下发 → 发票 → 付款 · 5 步") },
-      { key: "scrap", icon: "ri-delete-bin-6-line", title: s.t("更新报废台账"), desc: s.t("鉴定表 + 报废条码 → 对照表 → 台账 → 渠道品类汇总 · 4 步") },
-      { key: "marketing", icon: "ri-line-chart-line", title: s.t("服务营销激励结案"), desc: s.t("有赞订单 → 达成率 → 激励 → 通知 → 个税 → 报告 · 11 步") }
+      { key: "review", icon: "ri-thumb-up-line", title: a.t("服务电商好评激励"), desc: a.t("京东安装 + 京东售后 + 天猫好评 · 4 步") },
+      { key: "settlement", icon: "ri-file-list-3-line", title: a.t("结案汇总、下发及付款跟踪"), desc: a.t("汇总 → 拆分 → 邮件下发 → 发票 → 付款 · 5 步") },
+      { key: "scrap", icon: "ri-delete-bin-6-line", title: a.t("更新报废台账"), desc: a.t("鉴定表 + 报废条码 → 对照表 → 台账 → 渠道品类汇总 · 4 步") },
+      { key: "marketing", icon: "ri-line-chart-line", title: a.t("服务营销激励结案"), desc: a.t("有赞订单 → 达成率 → 激励 → 通知 → 个税 → 报告 · 11 步") }
     ];
     function X() {
       try {
@@ -10516,7 +10516,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       L.value = !0;
       try {
         const v = r.api();
-        if (!v?.stateGet) throw new Error(s.t("工作台接口未就绪（请重启应用）"));
+        if (!v?.stateGet) throw new Error(a.t("工作台接口未就绪（请重启应用）"));
         const g = await v.stateGet();
         u.value = g.state, $.value = g.email || {}, K.value = g.trackingFlags || {}, C.value = g.dirs || {}, V.value = g.outputDir || "", F.value || (j.value = (g.state.providerDirectory || []).map((D) => ({ ...D }))), G.value = !0, ne.value = "";
       } catch (v) {
@@ -10527,8 +10527,8 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
     }
     async function Y() {
       try {
-        const v = await r.api().pickFolder({ title: s.t("选择结果文件的保存目录"), setAsOutput: !0 });
-        v?.path && (V.value = v.path, Z.success(s.t("结果文件将保存到：{p}", { p: v.path })), await w());
+        const v = await r.api().pickFolder({ title: a.t("选择结果文件的保存目录"), setAsOutput: !0 });
+        v?.path && (V.value = v.path, Z.success(a.t("结果文件将保存到：{p}", { p: v.path })), await w());
       } catch (v) {
         Z.error(r.errorMessage(v));
       }
@@ -10543,17 +10543,17 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
     }
     async function de() {
       try {
-        await r.api().contactsUpsert({ contacts: j.value }), F.value = !1, Z.success(s.t("通讯录已保存")), await w();
+        await r.api().contactsUpsert({ contacts: j.value }), F.value = !1, Z.success(a.t("通讯录已保存")), await w();
       } catch (v) {
         Z.error(r.errorMessage(v));
       }
     }
     async function le() {
-      const v = await r.pickFiles("excel", !1, s.t("选择服务商通讯录 Excel"));
+      const v = await r.pickFiles("excel", !1, a.t("选择服务商通讯录 Excel"));
       if (v[0])
         try {
           const g = await r.api().contactsImport({ path: v[0] });
-          Z.success(s.t("已导入 {n} 条", { n: g.imported })), F.value = !1, await w();
+          Z.success(a.t("已导入 {n} 条", { n: g.imported })), F.value = !1, await w();
         } catch (g) {
           Z.error(r.errorMessage(g));
         }
@@ -10571,7 +10571,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
     }
     async function W() {
       try {
-        await r.api().triggerTick(), await w(), Z.info(s.t("已检查一轮提醒与收件"));
+        await r.api().triggerTick(), await w(), Z.info(a.t("已检查一轮提醒与收件"));
       } catch (v) {
         Z.error(r.errorMessage(v));
       }
@@ -10581,9 +10581,9 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       w();
       const v = r.api();
       v?.onEvent && (oe?.(), oe = v.onEvent((g) => {
-        g?.type === "reminder" && g.payload ? Z.actionable("warn", `${g.payload.title}`, { label: s.t("查看"), onClick: () => {
+        g?.type === "reminder" && g.payload ? Z.actionable("warn", `${g.payload.title}`, { label: a.t("查看"), onClick: () => {
           Ve.value = !0;
-        } }, 1e4) : g?.type === "intake-scanned" && g.payload?.invoices && Z.success(s.t("收到 {n} 份服务商发票，已自动归档", { n: g.payload.invoices })), w();
+        } }, 1e4) : g?.type === "intake-scanned" && g.payload?.invoices && Z.success(a.t("收到 {n} 份服务商发票，已自动归档", { n: g.payload.invoices })), w();
       }));
     }), e.onBeforeUnmount(() => {
       oe?.(), oe = null;
@@ -10986,7 +10986,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.createCommentVNode(" 别名：明细里改过名 / 写法不同的同一家并入本主体核算（客户对账实报：宁波鄞州亿天 + 新河亿天 按一家付款） "),
                   e.createElementVNode("td", null, [
                     e.createElementVNode("input", {
-                      value: (D.aliases || []).join("、"),
+                      value: (D.aliases || []).join(v.$t("、")),
                       type: "text",
                       onInput: (P) => {
                         D.aliases = P.target.value.split(/[,，、;；|]+/).map(($e) => $e.trim()).filter(Boolean), F.value = !0;
@@ -11180,7 +11180,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       { key: 0 },
                       [
                         e.createTextVNode(
-                          " · " + e.toDisplayString(v.$t("已推送：{o}", { o: D.outlets.join("、") })),
+                          " · " + e.toDisplayString(v.$t("已推送：{o}", { o: D.outlets.join(v.$t("、")) })),
                           1
                           /* TEXT */
                         )
@@ -11306,7 +11306,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       ]))
     ]));
   }
-}), ev = /* @__PURE__ */ tt(Hp, [["__scopeId", "data-v-917a893f"]]);
+}), ev = /* @__PURE__ */ tt(Hp, [["__scopeId", "data-v-9d818149"]]);
 export {
   ev as default
 };

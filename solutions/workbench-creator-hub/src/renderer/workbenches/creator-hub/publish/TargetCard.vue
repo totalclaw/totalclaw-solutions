@@ -186,8 +186,8 @@ async function prepare(ignoreBusy: boolean): Promise<void> {
       stage: (s) => t.stage(s),
       onRun: (id) => emit('run', id),
     }));
-    for (const s of out.skipped) ctx.toast('warn', `${accountName(props.boot, String(s.platform))}：${s.reason}`);
-    for (const r of out.results) if (r.state === 'failed') ctx.toast('error', `${accountName(props.boot, String(r.platform))}：${r.note}`);
+    for (const s of out.skipped) ctx.toast('warn', `${accountName(props.boot, String(s.platform))}${i18nT('：')}${s.reason}`);
+    for (const r of out.results) if (r.state === 'failed') ctx.toast('error', `${accountName(props.boot, String(r.platform))}${i18nT('：')}${r.note}`);
   } catch (e) {
     ctx.toast('error', errorMessage(e));
   } finally {

@@ -357,7 +357,7 @@ async function approve(r: DmReply, force = false): Promise<void> {
   try {
     const res = await call<{ ok: boolean; issues?: DraftIssue[] }>('dm.update', { id: r.id, status: 'approved', final: edit.value.trim(), force });
     if (res.ok === false) {
-      const go = await hub.confirm(i18nT('这条回复没过草稿检查：{p0}。仍要确认吗？', { p0: (res.issues || []).map(issueText).join('、') }), { danger: true });
+      const go = await hub.confirm(i18nT('这条回复没过草稿检查：{p0}。仍要确认吗？', { p0: (res.issues || []).map(issueText).join(i18nT('、')) }), { danger: true });
       if (go) await approve(r, true);
       return;
     }

@@ -2172,7 +2172,7 @@ function adsVideoDisplayName(record: AdsVideoRecord): string {
   const base = String(record.projectName || '')
     .replace(/[（(]\s*\d+\s*[:：]\s*\d+\s*[）)]\s*$/, '')
     .trim() || i18nT('广告成片');
-  return adsVideoVerified[record.path] ? base : `${base}（${i18nT('生成中')}）`;
+  return adsVideoVerified[record.path] ? base : `${base}${i18nT('（{p0}）', { p0: i18nT('生成中') })}`;
 }
 
 /** 某条成片路径能否投给该平台（按文件名里的画幅标记判断，生成时会带上）。 */
@@ -3707,7 +3707,7 @@ function reportSkippedMaterials(result: AnyRecord | null | undefined): void {
   const skipped = Array.isArray(result?.skippedFiles) ? result!.skippedFiles as AnyRecord[] : [];
   if (!skipped.length) return;
   const listed = skipped.slice(0, 5)
-    .map((item) => `${String(item.name)}（${String(item.reason)}）`).join(i18nT('、'));
+    .map((item) => `${String(item.name)}${i18nT('（{p0}）', { p0: String(item.reason) })}`).join(i18nT('、'));
   notif.warn(i18nT('有 {p0} 个素材读不出来，已跳过：{p1}', {
     p0: skipped.length,
     p1: listed + (skipped.length > 5 ? '…' : ''),

@@ -1,12 +1,12 @@
 {
   "id": "workbench-biz-automation",
-  "version": "2.0.9",
-  "treeDigest": "b7991b4238911b0627cabffa1fe92ab10e4b65a62c6ee992315e82f953f2a597",
+  "version": "2.0.10",
+  "treeDigest": "25bfa1d5576b9d68ca886a0035b3dc7d9b154a2c749c8e12c972c81a7c034ea4",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 3536,
-      "sha256": "7393411bd3608c7251b038a40efc648e7667f3e4e49f30a03b28397d99c06754"
+      "size": 3798,
+      "sha256": "e8e1f5d7b887aad519a05534628427554ee339a445189d12fe027136204b209d"
     },
     {
       "path": "README.md",
@@ -25,13 +25,13 @@
     },
     {
       "path": "dist/renderer.mjs",
-      "size": 283855,
-      "sha256": "9ddd1f28fd444d90cc25ff6625bea2eb6503c196b98bd5302a239eefe46994da"
+      "size": 283902,
+      "sha256": "048fd14b44a009c948c7dc7765ab407c421aeee13dbb3dbae83f626282b9e5b4"
     },
     {
       "path": "dist/style.css",
-      "size": 30698,
-      "sha256": "283900475aa46b76a7780f76c4580c53c1fdeb3f2b110b4952364fa001d6f832"
+      "size": 30807,
+      "sha256": "f16fab16ca74002a458e9bdbb6be8d148de66e482bae4d536901ea516d6c942a"
     },
     {
       "path": "migrations/README.md",
@@ -40,11 +40,22 @@
     },
     {
       "path": "solution.json",
-      "size": 2355,
-      "sha256": "7ff495b48c1a87f03ae33c89b3ae11bc392364dcbe1c2a31b0f315ff0c75e34a"
+      "size": 2356,
+      "sha256": "87686620639aee33c5f0e390671b1269c27046910dd5abe8453555edd8a30283"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.10",
+      "ref": "workbench-biz-automation@2.0.10",
+      "treeDigest": "25bfa1d5576b9d68ca886a0035b3dc7d9b154a2c749c8e12c972c81a7c034ea4",
+      "filesRef": "index/workbench-biz-automation/2.0.10.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.9",
+      "hostApi": 2,
+      "publishedAt": "2026-12-04"
+    },
     {
       "version": "2.0.9",
       "ref": "workbench-biz-automation@2.0.9",

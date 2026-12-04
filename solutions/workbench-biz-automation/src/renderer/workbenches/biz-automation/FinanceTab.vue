@@ -49,7 +49,7 @@
           </div>
           <p v-if="metrics.lastDataDay && metrics.lastDataDay < to" class="ss-note warn"><i class="ri-time-line"></i>{{ $t('销售数据只到 {p0}，之后的日期还没取到数据', { p0: metrics.lastDataDay }) }}</p>
           <div v-if="metrics.daily.length > 1" class="ba-trend" :title="$t('每日净营业额')">
-            <i v-for="d in metrics.daily" :key="d.day" :style="{ height: `${Math.max(2, (Math.max(0, d.netRevenue) / trendMax) * 100)}%` }" :title="`${d.day}：${fmtMoney(d.netRevenue)}`"></i>
+            <i v-for="d in metrics.daily" :key="d.day" :style="{ height: `${Math.max(2, (Math.max(0, d.netRevenue) / trendMax) * 100)}%` }" :title="$t('{p0}：{p1}', { p0: d.day, p1: fmtMoney(d.netRevenue) })"></i>
           </div>
           <p v-if="metrics.costCoverage < 1" class="ss-note warn"><i class="ri-information-line"></i>{{ $t('只有 {p0} 的销售带成本，毛利按带成本的部分计算；导入带「成本」列的明细后更准', { p0: fmtPct(metrics.costCoverage, 0) }) }}</p>
           <div class="ba-blocks">
@@ -88,7 +88,7 @@
           <header><strong>{{ kindLabel(current.kind) }} · {{ current.metrics.from }} ~ {{ current.metrics.to }}</strong><span class="ss-muted">{{ current.model ? $t('解读由 {p0} 撰写', { p0: modelLabel(current.model) }) : '' }}</span></header>
           <p v-if="current.staleNote" class="ss-note warn"><i class="ri-time-line"></i>{{ current.staleNote }}</p>
           <pre>{{ current.commentary }}</pre>
-          <p v-if="current.unverified.length" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ $t('这些数字在数据里找不到来源，请核对后再发：{p0}', { p0: current.unverified.join('、') }) }}</p>
+          <p v-if="current.unverified.length" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ $t('这些数字在数据里找不到来源，请核对后再发：{p0}', { p0: current.unverified.join($t('、')) }) }}</p>
           <p v-else-if="current.model" class="ss-note ok"><i class="ri-check-double-line"></i>{{ $t('解读里的数字都已回原数据核对') }}</p>
         </div>
         <div v-if="reports.length > 1" class="ba-history">

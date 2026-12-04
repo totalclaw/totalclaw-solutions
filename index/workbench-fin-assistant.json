@@ -1,17 +1,37 @@
 {
   "id": "workbench-fin-assistant",
-  "version": "1.1.0",
-  "treeDigest": "7f4f8a9657a44aa86ee536648151c871f4973615002c1f38409f0802103e6b11",
+  "version": "1.1.1",
+  "treeDigest": "a70a1dd45c2149bda80c3cb4f13e9ac0dbde2d56b8df46f86e820c484cceb3ea",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 6775,
-      "sha256": "08cc7213d3298df8a4ed11790e78fc0d9f08771ecb60b66c03e79a5d7337da8c"
+      "size": 7503,
+      "sha256": "50c5129d3006cc5d53e8771ecf94f49ae62ba5dc38e83e92a5206d1a0776b13e"
     },
     {
       "path": "README.md",
       "size": 5098,
       "sha256": "c2c6341cd4f2e47a381be44c1c0c9523d1835fdcb9ea311abf8527d8768f8dfa"
+    },
+    {
+      "path": "i18n/ar.json",
+      "size": 53473,
+      "sha256": "97009a38e9e749845f016b5e0f01c30cef1012e54807adb294c9ef83a914c658"
+    },
+    {
+      "path": "i18n/en.json",
+      "size": 40745,
+      "sha256": "3c46aa153313a4849365d64648c7a13ea1cffc434938aa89db21fdf8c0a8ca95"
+    },
+    {
+      "path": "i18n/ms.json",
+      "size": 42766,
+      "sha256": "50602f93fa54c6e37c32212ce6ee34568fb7ecff8866a8a314f3c5e99fc0d5f0"
+    },
+    {
+      "path": "i18n/vi.json",
+      "size": 46736,
+      "sha256": "6ef68251120b99f9d5f30abcb76aba5f2da692327b26bc8b03151ebc0374964f"
     },
     {
       "path": "resources/credit-checklists.json",
@@ -160,8 +180,8 @@
     },
     {
       "path": "solution.json",
-      "size": 3326,
-      "sha256": "ec5053747c26fe2929acd3c6c4e0f71e2a1068e832fae695cd520dfb2f5622e2"
+      "size": 3335,
+      "sha256": "78718f10dd06b225a27ea87033402b700a68b004358330f0d94d2841f0a0633a"
     },
     {
       "path": "src/host-modules.json",
@@ -210,8 +230,8 @@
     },
     {
       "path": "src/main/pm.cjs",
-      "size": 16774,
-      "sha256": "46af96fec6b9be57ce0c50ddb9f60cf7f1b08753b3632c9ba62836b694e83040"
+      "size": 17045,
+      "sha256": "919d4f84b1bc6015d0409b29c35119996b664fc8329cfe091aa04c9c6944fb2f"
     },
     {
       "path": "src/main/qr.cjs",
@@ -230,28 +250,28 @@
     },
     {
       "path": "src/renderer/index.mjs",
-      "size": 85172,
-      "sha256": "4ae68f1741d83350dfebe48d404b275511714900082e6783622d63eb02226b8b"
+      "size": 85472,
+      "sha256": "5a819d02b40f873ddc9bbc14d7b509b74e59722de392ecca49e66ccbdb25baf5"
     },
     {
       "path": "src/renderer/tabs/agents.mjs",
-      "size": 26641,
-      "sha256": "0b596dcae5624257bb50466ff097e8b28f9dd4210a0b5ffdadaeee2fff907063"
+      "size": 26745,
+      "sha256": "eef959d0077d6245652e1ac99afb11e698cfd175826d9b31043a6e8353a7efcc"
     },
     {
       "path": "src/renderer/tabs/askx.mjs",
-      "size": 14353,
-      "sha256": "038e41c9d381259a5872b0ebbaac3aa9ccd7005d90870d35a67d329223da79b3"
+      "size": 14383,
+      "sha256": "fae40b628657ee75ef964f09091f96fa6ed92014d625e3bee2a1c8bc00a2eef7"
     },
     {
       "path": "src/renderer/tabs/docs.mjs",
-      "size": 13112,
-      "sha256": "46da9207d7ea178929931d2cdb85c910337c279ac6a6aec319e055e73fe513fa"
+      "size": 13137,
+      "sha256": "035fdcee1048754152e2f10ce4a317785d691788bb9394b1d9fd9c7f37f5d047"
     },
     {
       "path": "src/renderer/tabs/gateway.mjs",
-      "size": 24527,
-      "sha256": "9008bd666fbf4425a1f4105f5813b7a61a567e2e14baa0f742326fc94758ddef"
+      "size": 24553,
+      "sha256": "256b6541e806cca7fb03ef68372c5a0e4b4da395efb78fe5544cf9d8a5881dd6"
     },
     {
       "path": "src/renderer/tabs/kbx.mjs",
@@ -260,11 +280,22 @@
     },
     {
       "path": "src/renderer/tabs/pm.mjs",
-      "size": 22711,
-      "sha256": "38ab83e61286016e21641af949f8303d4d696cf078125b8ef527a91838d32b97"
+      "size": 22742,
+      "sha256": "c0496d4b776f78832d85506e4aa1ead25b795933209c1999667b34dc57929868"
     }
   ],
   "versions": [
+    {
+      "version": "1.1.1",
+      "ref": "workbench-fin-assistant@1.1.1",
+      "treeDigest": "a70a1dd45c2149bda80c3cb4f13e9ac0dbde2d56b8df46f86e820c484cceb3ea",
+      "filesRef": "index/workbench-fin-assistant/1.1.1.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-04"
+    },
     {
       "version": "1.1.0",
       "ref": "workbench-fin-assistant@1.1.0",

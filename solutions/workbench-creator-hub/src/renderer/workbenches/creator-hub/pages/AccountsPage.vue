@@ -489,7 +489,7 @@ async function check(a: Acc): Promise<boolean> {
     });
     // 结果（状态 + 说明，例如「页面是空白的，查网络 / 代理」）已经写在这个账号的卡片上，卡片视图里不在底部状态行再说一遍；
     // 运维总表没有说明列，才在状态行给出来
-    if (view.value === 'table') say(`${nameOf(id)}：${r.account.note || accountStatusLabel(r.account.status)}`, r.account.status !== 'logged_in');
+    if (view.value === 'table') say(`${nameOf(id)}${i18nT('：')}${r.account.note || accountStatusLabel(r.account.status)}`, r.account.status !== 'logged_in');
     return r.account.status === 'logged_in';
   } catch (e) {
     cardError[id] = errorMessage(e);

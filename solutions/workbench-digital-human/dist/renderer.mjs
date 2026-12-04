@@ -1524,7 +1524,7 @@ const Ie = ["dir"], Ce = { class: "hero" }, Le = { class: "hero-copy" }, Be = { 
               e.createElementVNode(
                 "p",
                 null,
-                e.toDisplayString(t.$t("把 LLM 的增量输出直接喂进来，切句 / 调速 / 合规过滤 / 插播都在后端做。")),
+                e.toDisplayString(t.$t("把 AI 写好的内容一段段送进来，数字人边收边念；断句、语速、违规词过滤和插播都会自动处理。")),
                 1
                 /* TEXT */
               )
@@ -1588,7 +1588,7 @@ const Ie = ["dir"], Ce = { class: "hero" }, Le = { class: "hero-copy" }, Be = { 
                     e.createElementVNode(
                       "span",
                       null,
-                      e.toDisplayString(t.$t("剧本 / LLM 输出")),
+                      e.toDisplayString(t.$t("剧本 / AI 写的内容")),
                       1
                       /* TEXT */
                     ),
@@ -2086,7 +2086,7 @@ const Ie = ["dir"], Ce = { class: "hero" }, Le = { class: "hero-copy" }, Be = { 
   for (const [m, L] of C)
     D[m] = L;
   return D;
-}, jn = /* @__PURE__ */ Rn(Pn, [["__scopeId", "data-v-1e884f50"]]);
+}, jn = /* @__PURE__ */ Rn(Pn, [["__scopeId", "data-v-820da046"]]);
 export {
   jn as default
 };

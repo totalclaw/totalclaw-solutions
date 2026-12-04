@@ -10558,8 +10558,8 @@ function buildGroupMessage(i) {
   const rest = i.mentions.filter((m) => !m.mobile && !m.userId).map((m) => `@${plain(m.name)}`);
   const tail = [
     rest.length ? (0, import_i18n15.t)("\u8BF7 {p0} \u548C\u4E0B\u9762\u88AB\u63D0\u9192\u7684\u540C\u4E8B\u5904\u7406", { p0: rest.join(" ") }) : (0, import_i18n15.t)("\u8BF7\u4E0B\u9762\u88AB\u63D0\u9192\u7684\u540C\u4E8B\u5904\u7406"),
-    i.url ? `${plain(i.buttonText)}\uFF1A${i.url}` : (0, import_i18n15.t)("\u8BF7\u5728\u7535\u8111\u7AEF\u6216\u624B\u673A\u9875\u5904\u7406"),
-    i.url && i.lanOnly ? `\uFF08${lanLinkNote()}\uFF09` : ""
+    i.url ? (0, import_i18n15.t)("{p0}\uFF1A{p1}", { p0: plain(i.buttonText), p1: i.url }) : (0, import_i18n15.t)("\u8BF7\u5728\u7535\u8111\u7AEF\u6216\u624B\u673A\u9875\u5904\u7406"),
+    i.url && i.lanOnly ? (0, import_i18n15.t)("\uFF08{p0}\uFF09", { p0: lanLinkNote() }) : ""
   ].filter(Boolean).join("\n");
   const head2 = `\u3010${plain(i.label)}\u3011${plain(i.title)}`;
   const room = WEBHOOK_TEXT_MAX_BYTES - utf8Bytes(head2) - utf8Bytes(tail) - 4;

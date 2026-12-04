@@ -3446,7 +3446,7 @@ const ql = {
     function p(t) {
       const i = t.scoreDetail;
       return i ? o.t("代码复算：邮箱 {a} · 来源 {b} · 决策人 {c} · 规模 {d} · 扣分 {e}", { a: i.email, b: i.sources, c: i.decisionMaker, d: i.scale, e: i.penalty }) + (i.critical.length ? `
-${o.t("严重疑点：{p0}", { p0: i.critical.join("；") })}` : "") : "";
+${o.t("严重疑点：{p0}", { p0: i.critical.join(o.t("；")) })}` : "") : "";
     }
     function y(t) {
       try {
@@ -4365,7 +4365,7 @@ ${ee}`
       ])
     ]));
   }
-}), Ls = /* @__PURE__ */ se(Ms, [["__scopeId", "data-v-27200b2e"]]), Us = { class: "ss-module" }, Is = { class: "ss-rules" }, Fs = { class: "ss-rule-row" }, Ps = { class: "ft-check" }, As = ["checked"], Os = { class: "ss-rule-row" }, zs = { class: "lbl" }, qs = ["value"], js = { value: "ack" }, Rs = { value: "full" }, Ks = { class: "lbl" }, xs = ["value"], Ws = { value: "high" }, Hs = { value: "medium" }, Js = { value: "low" }, Qs = { class: "ft-check" }, Gs = ["checked"], Xs = { class: "ss-muted" }, Ys = { class: "ft-split" }, Zs = { class: "ft-list" }, ea = { class: "ss-actions" }, ta = { value: "" }, la = ["value"], na = { value: "" }, oa = ["value"], sa = ["disabled"], aa = ["onClick"], ia = { class: "ft-list__top" }, ra = { class: "ft-list__sub" }, da = { class: "ft-list__meta" }, ca = {
+}), Ls = /* @__PURE__ */ se(Ms, [["__scopeId", "data-v-404bc5df"]]), Us = { class: "ss-module" }, Is = { class: "ss-rules" }, Fs = { class: "ss-rule-row" }, Ps = { class: "ft-check" }, As = ["checked"], Os = { class: "ss-rule-row" }, zs = { class: "lbl" }, qs = ["value"], js = { value: "ack" }, Rs = { value: "full" }, Ks = { class: "lbl" }, xs = ["value"], Ws = { value: "high" }, Hs = { value: "medium" }, Js = { value: "low" }, Qs = { class: "ft-check" }, Gs = ["checked"], Xs = { class: "ss-muted" }, Ys = { class: "ft-split" }, Zs = { class: "ft-list" }, ea = { class: "ss-actions" }, ta = { value: "" }, la = ["value"], na = { value: "" }, oa = ["value"], sa = ["disabled"], aa = ["onClick"], ia = { class: "ft-list__top" }, ra = { class: "ft-list__sub" }, da = { class: "ft-list__meta" }, ca = {
   key: 1,
   class: "ss-chip ok"
 }, ua = {
@@ -5725,7 +5725,7 @@ ${ee}`
       ])) : e.createCommentVNode("v-if", !0),
       e.createElementVNode("p", Vi, [
         e.createTextVNode(
-          e.toDisplayString(B.$t("用到的名单：{p0}", { p0: H.result.lists.map((L) => `${L.id.toUpperCase()} ${L.version || ""}`.trim()).join("；") || "—" })) + " ",
+          e.toDisplayString(B.$t("用到的名单：{p0}", { p0: H.result.lists.map((L) => `${L.id.toUpperCase()} ${L.version || ""}`.trim()).join(B.$t("；")) || "—" })) + " ",
           1
           /* TEXT */
         ),
@@ -5734,7 +5734,7 @@ ${ee}`
           { key: 0 },
           [
             e.createTextVNode(
-              e.toDisplayString(B.$t("；没有缓存、没参与筛查：{p0}", { p0: H.result.missing.map((L) => L.toUpperCase()).join("、") })),
+              e.toDisplayString(B.$t("；没有缓存、没参与筛查：{p0}", { p0: H.result.missing.map((L) => L.toUpperCase()).join(B.$t("、")) })),
               1
               /* TEXT */
             )
@@ -5752,7 +5752,7 @@ ${ee}`
       )
     ], 10, ni));
   }
-}), he = /* @__PURE__ */ se(Ei, [["__scopeId", "data-v-3adb9fd5"]]), gi = { class: "ss-module" }, hi = { class: "ss-rules" }, fi = { class: "ss-grid" }, ki = { class: "ss-field" }, bi = { class: "ss-field" }, $i = { class: "ss-field" }, Di = { class: "ss-field" }, Si = { class: "ss-muted" }, _i = {
+}), he = /* @__PURE__ */ se(Ei, [["__scopeId", "data-v-df0beabc"]]), gi = { class: "ss-module" }, hi = { class: "ss-rules" }, fi = { class: "ss-grid" }, ki = { class: "ss-field" }, bi = { class: "ss-field" }, $i = { class: "ss-field" }, Di = { class: "ss-field" }, Si = { class: "ss-muted" }, _i = {
   class: "ss-panel",
   "data-test": "ft-screening"
 }, Bi = { class: "ss-muted" }, wi = ["disabled"], Ci = {
@@ -9913,22 +9913,22 @@ ${h}`)
   },
   emits: ["goto"],
   setup(H) {
-    const W = H, M = ae.useNotificationStore(), B = l.ftState, U = ["EXW", "FOB", "CFR", "CIF"], L = e.computed(() => B.value?.products || []), w = e.computed(() => B.value?.quotes || []), A = e.computed(() => l.enabledMailboxes(B.value)), T = e.computed(() => B.value?.settings.quoteRules), V = e.computed(() => (B.value?.inquiries || []).filter((r) => r.items.length && r.status !== "spam")), _ = e.ref(!1), I = e.ref(!1), x = e.ref(""), C = e.reactive({}), j = e.computed(() => !!T.value && JSON.stringify(T.value) !== JSON.stringify({ ...T.value, ...C }));
-    e.watch(T, (r) => {
-      r && Object.assign(C, r);
+    const W = H, M = ae.useNotificationStore(), B = l.ftState, U = ["EXW", "FOB", "CFR", "CIF"], L = e.computed(() => B.value?.products || []), w = e.computed(() => B.value?.quotes || []), A = e.computed(() => l.enabledMailboxes(B.value)), T = e.computed(() => B.value?.settings.quoteRules), V = e.computed(() => (B.value?.inquiries || []).filter((d) => d.items.length && d.status !== "spam")), _ = e.ref(!1), I = e.ref(!1), x = e.ref(""), C = e.reactive({}), j = e.computed(() => !!T.value && JSON.stringify(T.value) !== JSON.stringify({ ...T.value, ...C }));
+    e.watch(T, (d) => {
+      d && Object.assign(C, d);
     }, { immediate: !0 });
-    const b = e.ref(!1), k = e.ref(null), P = e.ref(""), R = e.ref(""), S = e.ref(""), K = e.ref([]), J = e.ref(""), X = e.ref("FOB"), $ = e.ref(""), a = e.ref(""), p = e.ref(""), y = e.ref(""), z = e.reactive({ to: "", subject: "", body: "", model: "" }), N = e.ref(""), q = e.ref({}), E = e.ref(null), m = e.ref(""), h = e.ref(""), O = e.reactive({}), Z = e.reactive({}), c = e.computed(() => w.value.find((r) => r.id === a.value) || null), F = e.computed(() => B.value?.inquiries.find((r) => r.id === P.value) || null);
-    e.watch(() => W.focus?.inquiryId, (r) => {
-      r && (ce(), P.value = r);
-    }, { immediate: !0 }), e.watch(F, (r) => {
-      if (!r) return;
-      R.value = r.company || r.customerName, S.value = r.customerEmail, y.value || (y.value = r.mailboxId);
-      const g = r.fields.find((Y) => Y.key === "destination")?.value;
+    const b = e.ref(!1), k = e.ref(null), P = e.ref(""), R = e.ref(""), S = e.ref(""), K = e.ref([]), J = e.ref(""), X = e.ref("FOB"), $ = e.ref(""), a = e.ref(""), p = e.ref(""), y = e.ref(""), z = e.reactive({ to: "", subject: "", body: "", model: "" }), N = e.ref(""), q = e.ref({}), E = e.ref(null), m = e.ref(""), h = e.ref(""), O = e.reactive({}), Z = e.reactive({}), c = e.computed(() => w.value.find((d) => d.id === a.value) || null), F = e.computed(() => B.value?.inquiries.find((d) => d.id === P.value) || null);
+    e.watch(() => W.focus?.inquiryId, (d) => {
+      d && (ce(), P.value = d);
+    }, { immediate: !0 }), e.watch(F, (d) => {
+      if (!d) return;
+      R.value = d.company || d.customerName, S.value = d.customerEmail, y.value || (y.value = d.mailboxId);
+      const g = d.fields.find((Y) => Y.key === "destination")?.value;
       g && !$.value && ($.value = g);
-      const v = r.fields.find((Y) => Y.key === "incoterm")?.value?.toUpperCase();
+      const v = d.fields.find((Y) => Y.key === "incoterm")?.value?.toUpperCase();
       v && U.includes(v) && (X.value = v);
-    }), e.watch(T, (r) => {
-      r && !a.value && (X.value = r.defaultIncoterm);
+    }), e.watch(T, (d) => {
+      d && !a.value && (X.value = d.defaultIncoterm);
     }, { immediate: !0 });
     const n = [
       { key: "pick", title: o.t("选择询盘"), hint: o.t("从已整理的询盘带出客户和产品，也可以不关联询盘") },
@@ -9938,90 +9938,90 @@ ${h}`)
       { key: "approve", title: o.t("审批"), hint: o.t("价格和付款条件由人确认") },
       { key: "send", title: o.t("发送"), hint: o.t("审批后从选定邮箱发给客户") }
     ], s = e.computed(() => {
-      const r = c.value, g = (v, Y, ne) => N.value === v ? { state: "running" } : q.value[v] ? { state: "failed", error: q.value[v] } : Y ? { state: "done", summary: ne } : { state: "todo" };
+      const d = c.value, g = (v, Y, ne) => N.value === v ? { state: "running" } : q.value[v] ? { state: "failed", error: q.value[v] } : Y ? { state: "done", summary: ne } : { state: "todo" };
       return {
         pick: g("pick", !!(P.value || R.value || S.value), R.value || S.value),
         match: g("match", K.value.length > 0, o.t("{n} 行", { n: K.value.length })),
-        calc: g("calc", !!r, r ? `${l.fmtMoney(r.total)} ${r.currency}` : ""),
-        export: g("export", !!r?.filePath),
-        approve: g("approve", !!r && r.status !== "draft"),
-        send: g("send", r?.status === "sent")
+        calc: g("calc", !!d, d ? `${l.fmtMoney(d.total)} ${d.currency}` : ""),
+        export: g("export", !!d?.filePath),
+        approve: g("approve", !!d && d.status !== "draft"),
+        send: g("send", d?.status === "sent")
       };
-    }), t = e.computed(() => n.find((r) => s.value[r.key].state !== "done")?.key || "send");
-    function i(r) {
-      return { exact: o.t("完全匹配"), partial: o.t("部分匹配"), none: o.t("目录里没有") }[r];
+    }), t = e.computed(() => n.find((d) => s.value[d.key].state !== "done")?.key || "send");
+    function i(d) {
+      return { exact: o.t("完全匹配"), partial: o.t("部分匹配"), none: o.t("目录里没有") }[d];
     }
-    function D(r) {
-      return { draft: o.t("草稿"), approved: o.t("已审批"), sent: o.t("已发出") }[r];
+    function D(d) {
+      return { draft: o.t("草稿"), approved: o.t("已审批"), sent: o.t("已发出") }[d];
     }
-    async function ee(r, g) {
-      N.value = r, q.value = { ...q.value, [r]: "" }, le.scrollToStep(r);
+    async function ee(d, g) {
+      N.value = d, q.value = { ...q.value, [d]: "" }, le.scrollToStep(d);
       try {
         return await g(), await l.refreshState(), !0;
       } catch (v) {
-        return q.value = { ...q.value, [r]: l.errorMessage(v) }, !1;
+        return q.value = { ...q.value, [d]: l.errorMessage(v) }, !1;
       } finally {
         N.value = "";
       }
     }
     async function de() {
       try {
-        const r = await l.ft("files.pick", { filters: [{ name: "Excel", extensions: ["xlsx", "xls", "csv"] }] });
-        if (!r?.length) return;
+        const d = await l.ft("files.pick", { filters: [{ name: "Excel", extensions: ["xlsx", "xls", "csv"] }] });
+        if (!d?.length) return;
         I.value = !0;
-        const g = await l.ft("product.import", { path: r[0], replace: !1 });
-        x.value = o.t("新增 {a} 个、更新 {u} 个，共 {t} 个。识别到的列：{c}", { a: g.added, u: g.updated, t: g.total, c: Object.entries(g.columns).map(([v, Y]) => `${v}=${Y}`).join("、") }), await l.refreshState();
-      } catch (r) {
-        M.error(l.errorMessage(r));
+        const g = await l.ft("product.import", { path: d[0], replace: !1 });
+        x.value = o.t("新增 {a} 个、更新 {u} 个，共 {t} 个。识别到的列：{c}", { a: g.added, u: g.updated, t: g.total, c: Object.entries(g.columns).map(([v, Y]) => `${v}=${Y}`).join(o.t("、")) }), await l.refreshState();
+      } catch (d) {
+        M.error(l.errorMessage(d));
       } finally {
         I.value = !1;
       }
     }
-    async function oe(r) {
+    async function oe(d) {
       try {
-        await l.ft("product.remove", { id: r }), await l.refreshState();
+        await l.ft("product.remove", { id: d }), await l.refreshState();
       } catch (g) {
         M.error(l.errorMessage(g));
       }
     }
-    async function ue(r, g) {
-      h.value = r, Z[r] = "";
+    async function ue(d, g) {
+      h.value = d, Z[d] = "";
       try {
-        await l.ft("hs.suggest", { productId: r, rerank: g }), await l.refreshState();
+        await l.ft("hs.suggest", { productId: d, rerank: g }), await l.refreshState();
       } catch (v) {
-        Z[r] = l.errorMessage(v);
+        Z[d] = l.errorMessage(v);
       } finally {
         h.value = "";
       }
     }
-    async function me(r, g) {
-      Z[r] = "";
+    async function me(d, g) {
+      Z[d] = "";
       try {
-        await l.ft("hs.confirm", { productId: r, code: g }), O[r] = "", await l.refreshState();
+        await l.ft("hs.confirm", { productId: d, code: g }), O[d] = "", await l.refreshState();
       } catch (v) {
-        Z[r] = l.errorMessage(v);
+        Z[d] = l.errorMessage(v);
       }
     }
-    async function Ve(r) {
+    async function Ve(d) {
       try {
-        await l.ft("hs.clear", { productId: r }), await l.refreshState();
+        await l.ft("hs.clear", { productId: d }), await l.refreshState();
       } catch (g) {
-        Z[r] = l.errorMessage(g);
+        Z[d] = l.errorMessage(g);
       }
     }
     async function ye() {
       try {
         await l.ft("settings.patch", { patch: { quoteRules: { ...C } } }), await l.refreshState(), M.success(o.t("报价规则已保存"));
-      } catch (r) {
-        M.error(l.errorMessage(r));
+      } catch (d) {
+        M.error(l.errorMessage(d));
       }
     }
     async function Ne() {
       b.value = !0;
       try {
         k.value = await l.ft("quote.fx");
-      } catch (r) {
-        M.error(l.errorMessage(r));
+      } catch (d) {
+        M.error(l.errorMessage(d));
       } finally {
         b.value = !1;
       }
@@ -10029,13 +10029,13 @@ ${h}`)
     function ce() {
       a.value = "", P.value = "", R.value = "", S.value = "", K.value = [], J.value = "", $.value = "", q.value = {}, Object.assign(z, { to: "", subject: "", body: "", model: "" });
     }
-    function Ee(r) {
-      a.value = r.id, P.value = r.inquiryId || "", R.value = r.customerName || "", S.value = r.customerEmail || "", K.value = r.lines.map((g) => ({ ...g })), X.value = r.incoterm, $.value = r.destination || "", y.value = r.mailboxId || y.value, q.value = {}, Object.assign(z, { to: r.customerEmail || "", subject: "", body: "", model: "" });
+    function Ee(d) {
+      a.value = d.id, P.value = d.inquiryId || "", R.value = d.customerName || "", S.value = d.customerEmail || "", K.value = d.lines.map((g) => ({ ...g })), X.value = d.incoterm, $.value = d.destination || "", y.value = d.mailboxId || y.value, q.value = {}, Object.assign(z, { to: d.customerEmail || "", subject: "", body: "", model: "" });
     }
-    async function d(r) {
+    async function r(d) {
       if (window.confirm(o.t("确定删除这份报价单？")))
         try {
-          await l.ft("quote.remove", { id: r }), a.value === r && ce(), await l.refreshState();
+          await l.ft("quote.remove", { id: d }), a.value === d && ce(), await l.refreshState();
         } catch (g) {
           M.error(l.errorMessage(g));
         }
@@ -10043,23 +10043,23 @@ ${h}`)
     function f() {
       K.value.push({ requested: "", model: "", name: "", quantity: 0, unitCost: 0, match: "none" });
     }
-    function u(r, g) {
+    function u(d, g) {
       const v = L.value.find((Y) => Y.id === g);
       if (!v) {
-        r.productId = void 0, r.match = "none";
+        d.productId = void 0, d.match = "none";
         return;
       }
-      Object.assign(r, { productId: v.id, model: v.model, name: v.name, unitCost: v.unitCost, match: "exact", note: void 0 });
+      Object.assign(d, { productId: v.id, model: v.model, name: v.name, unitCost: v.unitCost, match: "exact", note: void 0 });
     }
     async function G() {
       await ee("match", async () => {
-        const r = await l.ft("quote.match", { inquiryId: P.value });
-        K.value = r.lines, J.value = r.model || "";
+        const d = await l.ft("quote.match", { inquiryId: P.value });
+        K.value = d.lines, J.value = d.model || "";
       });
     }
     async function te() {
       await ee("calc", async () => {
-        const r = await l.ft("quote.calc", {
+        const d = await l.ft("quote.calc", {
           id: a.value || void 0,
           inquiryId: P.value || void 0,
           lines: K.value,
@@ -10070,7 +10070,7 @@ ${h}`)
           mailboxId: y.value || void 0,
           model: J.value || void 0
         });
-        a.value = r.id, z.to || (z.to = r.customerEmail || "");
+        a.value = d.id, z.to || (z.to = d.customerEmail || "");
       });
     }
     async function ge() {
@@ -10082,13 +10082,13 @@ ${h}`)
     }
     async function Se() {
       c.value && await ee("draft", async () => {
-        const r = await l.ft("quote.emailDraft", { id: c.value.id, language: p.value });
-        Object.assign(z, { subject: r.subject, body: r.body, model: r.model }), z.to || (z.to = c.value?.customerEmail || "");
+        const d = await l.ft("quote.emailDraft", { id: c.value.id, language: p.value });
+        Object.assign(z, { subject: d.subject, body: d.body, model: d.model }), z.to || (z.to = c.value?.customerEmail || "");
       });
     }
     async function _e() {
-      const r = c.value;
-      if (!r) return;
+      const d = c.value;
+      if (!d) return;
       const g = l.splitEmails(z.to);
       if (!g.length) {
         M.warn(o.t("请填写收件人"));
@@ -10096,22 +10096,22 @@ ${h}`)
       }
       let v;
       try {
-        const ne = await l.checkBeforeSend({ kind: "quote", mailboxId: y.value, to: g, subject: z.subject, body: z.body, refId: r.id }, l.mailboxName(B.value, y.value));
+        const ne = await l.checkBeforeSend({ kind: "quote", mailboxId: y.value, to: g, subject: z.subject, body: z.body, refId: d.id }, l.mailboxName(B.value, y.value));
         E.value = ne.result, v = ne.hash;
       } catch (ne) {
         M.error(l.errorMessage(ne));
         return;
       }
       if (!v) return;
-      await ee("send", () => l.ft("quote.send", { id: r.id, mailboxId: y.value, to: g, subject: z.subject, body: z.body, approvedHash: v })) && M.success(o.t("报价已发出"));
+      await ee("send", () => l.ft("quote.send", { id: d.id, mailboxId: y.value, to: g, subject: z.subject, body: z.body, approvedHash: v })) && M.success(o.t("报价已发出"));
     }
-    function Be(r) {
-      r && l.ft("path.open", { path: r }).catch((g) => M.error(l.errorMessage(g)));
+    function Be(d) {
+      d && l.ft("path.open", { path: d }).catch((g) => M.error(l.errorMessage(g)));
     }
-    function we(r) {
-      le.scrollToStep(r);
+    function we(d) {
+      le.scrollToStep(d);
     }
-    return (r, g) => (e.openBlock(), e.createElementBlock("div", em, [
+    return (d, g) => (e.openBlock(), e.createElementBlock("div", em, [
       e.createVNode(re, { meta: H.meta }, null, 8, ["meta"]),
       e.createCommentVNode(" 产品目录 "),
       e.createElementVNode("section", tm, [
@@ -10125,7 +10125,7 @@ ${h}`)
               /* CACHED */
             )),
             e.createTextVNode(
-              " " + e.toDisplayString(r.$t("产品目录")),
+              " " + e.toDisplayString(d.$t("产品目录")),
               1
               /* TEXT */
             )
@@ -10133,7 +10133,7 @@ ${h}`)
           e.createElementVNode(
             "span",
             lm,
-            e.toDisplayString(r.$t("共 {n} 个产品。报价只用目录里的成本价计算。", { n: L.value.length })),
+            e.toDisplayString(d.$t("共 {n} 个产品。报价只用目录里的成本价计算。", { n: L.value.length })),
             1
             /* TEXT */
           ),
@@ -10160,7 +10160,7 @@ ${h}`)
               /* CLASS */
             ),
             e.createTextVNode(
-              e.toDisplayString(r.$t("从 Excel 导入")),
+              e.toDisplayString(d.$t("从 Excel 导入")),
               1
               /* TEXT */
             )
@@ -10178,7 +10178,7 @@ ${h}`)
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(_.value ? r.$t("收起") : r.$t("查看")),
+              e.toDisplayString(_.value ? d.$t("收起") : d.$t("查看")),
               1
               /* TEXT */
             )
@@ -10205,63 +10205,63 @@ ${h}`)
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(r.$t("型号")),
+                  e.toDisplayString(d.$t("型号")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(r.$t("品名")),
+                  e.toDisplayString(d.$t("品名")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(r.$t("规格")),
+                  e.toDisplayString(d.$t("规格")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   im,
-                  e.toDisplayString(r.$t("成本价")),
+                  e.toDisplayString(d.$t("成本价")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   rm,
-                  e.toDisplayString(r.$t("起订量")),
+                  e.toDisplayString(d.$t("起订量")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   dm,
-                  e.toDisplayString(r.$t("装箱数")),
+                  e.toDisplayString(d.$t("装箱数")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   cm,
-                  e.toDisplayString(r.$t("箱体积")),
+                  e.toDisplayString(d.$t("箱体积")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   um,
-                  e.toDisplayString(r.$t("单件净重")),
+                  e.toDisplayString(d.$t("单件净重")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(r.$t("HS 编码")),
+                  e.toDisplayString(d.$t("HS 编码")),
                   1
                   /* TEXT */
                 ),
@@ -10347,7 +10347,7 @@ ${h}`)
                         v.hsConfirmed ? (e.openBlock(), e.createElementBlock("span", {
                           key: 0,
                           class: "ss-chip ok",
-                          title: r.$t("{p0} 于 {p1} 确认", { p0: v.hsConfirmed.by, p1: e.unref(l.fmtDateTime)(v.hsConfirmed.at) }),
+                          title: d.$t("{p0} 于 {p1} 确认", { p0: v.hsConfirmed.by, p1: e.unref(l.fmtDateTime)(v.hsConfirmed.at) }),
                           "data-test": "ft-hs-confirmed"
                         }, [
                           g[28] || (g[28] = e.createElementVNode(
@@ -10368,7 +10368,7 @@ ${h}`)
                           class: "ss-link",
                           "data-test": "ft-hs-open",
                           onClick: (Y) => m.value = m.value === v.id ? "" : v.id
-                        }, e.toDisplayString(v.hsConfirmed ? r.$t("改") : v.hsSuggestions?.length ? r.$t("{n} 个候选，待确认", { n: v.hsSuggestions.length }) : r.$t("找编码")), 9, gm)
+                        }, e.toDisplayString(v.hsConfirmed ? d.$t("改") : v.hsSuggestions?.length ? d.$t("{n} 个候选，待确认", { n: v.hsSuggestions.length }) : d.$t("找编码")), 9, gm)
                       ]),
                       e.createElementVNode("td", null, [
                         e.createElementVNode("button", {
@@ -10392,7 +10392,7 @@ ${h}`)
                           e.createElementVNode(
                             "p",
                             $m,
-                            e.toDisplayString(r.$t("先在本地 HS2022 编码表里按关键词检索，再由模型从候选里排序并写理由；编码由你确认后才会写进 PI / CI。")),
+                            e.toDisplayString(d.$t("先在本地 HS2022 编码表里按关键词检索，再由模型从候选里排序并写理由；编码由你确认后才会写进 PI / CI。")),
                             1
                             /* TEXT */
                           ),
@@ -10413,7 +10413,7 @@ ${h}`)
                                 /* CLASS */
                               ),
                               e.createTextVNode(
-                                e.toDisplayString(r.$t("检索并让模型排序")),
+                                e.toDisplayString(d.$t("检索并让模型排序")),
                                 1
                                 /* TEXT */
                               )
@@ -10433,7 +10433,7 @@ ${h}`)
                                 /* CACHED */
                               )),
                               e.createTextVNode(
-                                e.toDisplayString(r.$t("只做本地检索")),
+                                e.toDisplayString(d.$t("只做本地检索")),
                                 1
                                 /* TEXT */
                               )
@@ -10441,7 +10441,7 @@ ${h}`)
                             v.hsModel ? (e.openBlock(), e.createElementBlock(
                               "span",
                               Bm,
-                              e.toDisplayString(r.$t("由 {p0} 排序", { p0: e.unref(l.modelLabel)(v.hsModel) })),
+                              e.toDisplayString(d.$t("由 {p0} 排序", { p0: e.unref(l.modelLabel)(v.hsModel) })),
                               1
                               /* TEXT */
                             )) : e.createCommentVNode("v-if", !0),
@@ -10456,7 +10456,7 @@ ${h}`)
                               "onUpdate:modelValue": (Y) => O[v.id] = Y,
                               type: "text",
                               class: "ft-hs-input",
-                              placeholder: r.$t("手填 6～10 位编码")
+                              placeholder: d.$t("手填 6～10 位编码")
                             }, null, 8, wm), [
                               [e.vModelText, O[v.id]]
                             ]),
@@ -10474,7 +10474,7 @@ ${h}`)
                                 /* CACHED */
                               )),
                               e.createTextVNode(
-                                e.toDisplayString(r.$t("确认这个编码")),
+                                e.toDisplayString(d.$t("确认这个编码")),
                                 1
                                 /* TEXT */
                               )
@@ -10484,7 +10484,7 @@ ${h}`)
                               type: "button",
                               class: "ss-btn sm ghost danger",
                               onClick: (Y) => Ve(v.id)
-                            }, e.toDisplayString(r.$t("撤销确认")), 9, Tm)) : e.createCommentVNode("v-if", !0)
+                            }, e.toDisplayString(d.$t("撤销确认")), 9, Tm)) : e.createCommentVNode("v-if", !0)
                           ]),
                           Z[v.id] ? (e.openBlock(), e.createElementBlock("p", Mm, [
                             g[33] || (g[33] = e.createElementVNode(
@@ -10519,7 +10519,7 @@ ${h}`)
                                   e.createElementVNode(
                                     "span",
                                     Fm,
-                                    e.toDisplayString(r.$t("匹配度 {p0}", { p0: Math.round(Y.score * 100) + "%" })),
+                                    e.toDisplayString(d.$t("匹配度 {p0}", { p0: Math.round(Y.score * 100) + "%" })),
                                     1
                                     /* TEXT */
                                   ),
@@ -10533,7 +10533,7 @@ ${h}`)
                                   v.hsConfirmed?.code === Y.code ? (e.openBlock(), e.createElementBlock(
                                     "span",
                                     Pm,
-                                    e.toDisplayString(r.$t("已确认")),
+                                    e.toDisplayString(d.$t("已确认")),
                                     1
                                     /* TEXT */
                                   )) : (e.openBlock(), e.createElementBlock("button", {
@@ -10550,7 +10550,7 @@ ${h}`)
                                       /* CACHED */
                                     )),
                                     e.createTextVNode(
-                                      e.toDisplayString(r.$t("确认")),
+                                      e.toDisplayString(d.$t("确认")),
                                       1
                                       /* TEXT */
                                     )
@@ -10597,7 +10597,7 @@ ${h}`)
         ])) : L.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
           "p",
           qm,
-          e.toDisplayString(r.$t("还没有产品目录。导入含「型号 / 品名 / 出厂价」列的 Excel，可选「装箱数 / 箱体积」用于计算海运费。")),
+          e.toDisplayString(d.$t("还没有产品目录。导入含「型号 / 品名 / 出厂价」列的 Excel，可选「装箱数 / 箱体积」用于计算海运费。")),
           1
           /* TEXT */
         ))
@@ -10613,7 +10613,7 @@ ${h}`)
             /* CACHED */
           )),
           e.createTextVNode(
-            e.toDisplayString(r.$t("报价规则")) + " ",
+            e.toDisplayString(d.$t("报价规则")) + " ",
             1
             /* TEXT */
           ),
@@ -10622,13 +10622,13 @@ ${h}`)
             class: "ss-link",
             disabled: b.value,
             onClick: Ne
-          }, e.toDisplayString(r.$t("查看当前汇率")), 9, Rm)
+          }, e.toDisplayString(d.$t("查看当前汇率")), 9, Rm)
         ]),
         e.createElementVNode("div", Km, [
           e.createElementVNode(
             "span",
             xm,
-            e.toDisplayString(r.$t("成本币种")),
+            e.toDisplayString(d.$t("成本币种")),
             1
             /* TEXT */
           ),
@@ -10647,7 +10647,7 @@ ${h}`)
           e.createElementVNode(
             "span",
             Wm,
-            e.toDisplayString(r.$t("报价币种")),
+            e.toDisplayString(d.$t("报价币种")),
             1
             /* TEXT */
           ),
@@ -10666,7 +10666,7 @@ ${h}`)
           e.createElementVNode(
             "span",
             Hm,
-            e.toDisplayString(r.$t("汇率来源")),
+            e.toDisplayString(d.$t("汇率来源")),
             1
             /* TEXT */
           ),
@@ -10679,14 +10679,14 @@ ${h}`)
               e.createElementVNode(
                 "option",
                 Jm,
-                e.toDisplayString(r.$t("手填")),
+                e.toDisplayString(d.$t("手填")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
                 Qm,
-                e.toDisplayString(r.$t("实时")),
+                e.toDisplayString(d.$t("实时")),
                 1
                 /* TEXT */
               )
@@ -10703,7 +10703,7 @@ ${h}`)
               e.createElementVNode(
                 "span",
                 Gm,
-                e.toDisplayString(r.$t("1 报价币种 =")),
+                e.toDisplayString(d.$t("1 报价币种 =")),
                 1
                 /* TEXT */
               ),
@@ -10741,7 +10741,7 @@ ${h}`)
           e.createElementVNode(
             "span",
             Zm,
-            e.toDisplayString(r.$t("包装 %")),
+            e.toDisplayString(d.$t("包装 %")),
             1
             /* TEXT */
           ),
@@ -10766,7 +10766,7 @@ ${h}`)
           e.createElementVNode(
             "span",
             ep,
-            e.toDisplayString(r.$t("国内运输（每票）")),
+            e.toDisplayString(d.$t("国内运输（每票）")),
             1
             /* TEXT */
           ),
@@ -10790,7 +10790,7 @@ ${h}`)
           e.createElementVNode(
             "span",
             tp,
-            e.toDisplayString(r.$t("海运（每立方，报价币种）")),
+            e.toDisplayString(d.$t("海运（每立方，报价币种）")),
             1
             /* TEXT */
           ),
@@ -10814,7 +10814,7 @@ ${h}`)
           e.createElementVNode(
             "span",
             lp,
-            e.toDisplayString(r.$t("保险 %")),
+            e.toDisplayString(d.$t("保险 %")),
             1
             /* TEXT */
           ),
@@ -10841,7 +10841,7 @@ ${h}`)
           e.createElementVNode(
             "span",
             op,
-            e.toDisplayString(r.$t("目标毛利 %")),
+            e.toDisplayString(d.$t("目标毛利 %")),
             1
             /* TEXT */
           ),
@@ -10866,7 +10866,7 @@ ${h}`)
           e.createElementVNode(
             "span",
             sp,
-            e.toDisplayString(r.$t("默认贸易术语")),
+            e.toDisplayString(d.$t("默认贸易术语")),
             1
             /* TEXT */
           ),
@@ -10895,7 +10895,7 @@ ${h}`)
           e.createElementVNode(
             "span",
             ip,
-            e.toDisplayString(r.$t("报价有效期（天）")),
+            e.toDisplayString(d.$t("报价有效期（天）")),
             1
             /* TEXT */
           ),
@@ -10937,7 +10937,7 @@ ${h}`)
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(r.$t("保存规则")),
+              e.toDisplayString(d.$t("保存规则")),
               1
               /* TEXT */
             )
@@ -10952,7 +10952,7 @@ ${h}`)
             /* CACHED */
           )),
           e.createTextVNode(
-            e.toDisplayString(r.$t("1 {c} = {r} {b}（{s}，{t}）", { c: T.value.quoteCurrency, r: k.value.rate, b: T.value.baseCurrency, s: k.value.source, t: k.value.asOf })),
+            e.toDisplayString(d.$t("1 {c} = {r} {b}（{s}，{t}）", { c: T.value.quoteCurrency, r: k.value.rate, b: T.value.baseCurrency, s: k.value.source, t: k.value.asOf })),
             1
             /* TEXT */
           )
@@ -10970,7 +10970,7 @@ ${h}`)
               /* CACHED */
             )),
             e.createTextVNode(
-              " " + e.toDisplayString(r.$t("报价单")),
+              " " + e.toDisplayString(d.$t("报价单")),
               1
               /* TEXT */
             )
@@ -10995,7 +10995,7 @@ ${h}`)
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(r.$t("新建报价")),
+              e.toDisplayString(d.$t("新建报价")),
               1
               /* TEXT */
             )
@@ -11008,35 +11008,35 @@ ${h}`)
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(r.$t("客户")),
+                  e.toDisplayString(d.$t("客户")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(r.$t("日期")),
+                  e.toDisplayString(d.$t("日期")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(r.$t("贸易术语")),
+                  e.toDisplayString(d.$t("贸易术语")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   pp,
-                  e.toDisplayString(r.$t("总额")),
+                  e.toDisplayString(d.$t("总额")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(r.$t("状态")),
+                  e.toDisplayString(d.$t("状态")),
                   1
                   /* TEXT */
                 ),
@@ -11113,7 +11113,7 @@ ${h}`)
                           /* CACHED */
                         )),
                         e.createTextVNode(
-                          e.toDisplayString(r.$t("打开")),
+                          e.toDisplayString(d.$t("打开")),
                           1
                           /* TEXT */
                         )
@@ -11121,7 +11121,7 @@ ${h}`)
                       e.createElementVNode("button", {
                         type: "button",
                         class: "ss-btn sm ghost danger",
-                        onClick: (Y) => d(v.id)
+                        onClick: (Y) => r(v.id)
                       }, [...g[46] || (g[46] = [
                         e.createElementVNode(
                           "i",
@@ -11144,7 +11144,7 @@ ${h}`)
         ])
       ])) : e.createCommentVNode("v-if", !0),
       e.createVNode(ie, {
-        title: r.$t("报价"),
+        title: d.$t("报价"),
         metas: n,
         runtime: s.value,
         "current-key": t.value,
@@ -11164,7 +11164,7 @@ ${h}`)
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(r.$t("询盘")),
+                  e.toDisplayString(d.$t("询盘")),
                   1
                   /* TEXT */
                 ),
@@ -11177,7 +11177,7 @@ ${h}`)
                     e.createElementVNode(
                       "option",
                       fp,
-                      e.toDisplayString(r.$t("不关联询盘（手动添加产品）")),
+                      e.toDisplayString(d.$t("不关联询盘（手动添加产品）")),
                       1
                       /* TEXT */
                     ),
@@ -11202,7 +11202,7 @@ ${h}`)
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(r.$t("客户名称")),
+                  e.toDisplayString(d.$t("客户名称")),
                   1
                   /* TEXT */
                 ),
@@ -11223,7 +11223,7 @@ ${h}`)
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(r.$t("客户邮箱")),
+                  e.toDisplayString(d.$t("客户邮箱")),
                   1
                   /* TEXT */
                 ),
@@ -11248,28 +11248,28 @@ ${h}`)
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(r.$t("产品")),
+                      e.toDisplayString(d.$t("产品")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(r.$t("型号")),
+                      e.toDisplayString(d.$t("型号")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(r.$t("规格")),
+                      e.toDisplayString(d.$t("规格")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       _p,
-                      e.toDisplayString(r.$t("数量")),
+                      e.toDisplayString(d.$t("数量")),
                       1
                       /* TEXT */
                     )
@@ -11344,7 +11344,7 @@ ${h}`)
                   /* CLASS */
                 ),
                 e.createTextVNode(
-                  e.toDisplayString(r.$t("按询盘匹配产品")),
+                  e.toDisplayString(d.$t("按询盘匹配产品")),
                   1
                   /* TEXT */
                 )
@@ -11362,7 +11362,7 @@ ${h}`)
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString(r.$t("手动添加一行")),
+                  e.toDisplayString(d.$t("手动添加一行")),
                   1
                   /* TEXT */
                 )
@@ -11370,7 +11370,7 @@ ${h}`)
               J.value ? (e.openBlock(), e.createElementBlock(
                 "span",
                 Tp,
-                e.toDisplayString(r.$t("由 {p0} 匹配", { p0: e.unref(l.modelLabel)(J.value) })),
+                e.toDisplayString(d.$t("由 {p0} 匹配", { p0: e.unref(l.modelLabel)(J.value) })),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
@@ -11382,49 +11382,49 @@ ${h}`)
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(r.$t("客户要的")),
+                      e.toDisplayString(d.$t("客户要的")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(r.$t("目录产品")),
+                      e.toDisplayString(d.$t("目录产品")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(r.$t("型号")),
+                      e.toDisplayString(d.$t("型号")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(r.$t("品名")),
+                      e.toDisplayString(d.$t("品名")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       Up,
-                      e.toDisplayString(r.$t("数量")),
+                      e.toDisplayString(d.$t("数量")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       Ip,
-                      e.toDisplayString(r.$t("成本价")),
+                      e.toDisplayString(d.$t("成本价")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(r.$t("匹配")),
+                      e.toDisplayString(d.$t("匹配")),
                       1
                       /* TEXT */
                     ),
@@ -11465,7 +11465,7 @@ ${h}`)
                           e.createElementVNode(
                             "option",
                             zp,
-                            e.toDisplayString(r.$t("（不在目录）")),
+                            e.toDisplayString(d.$t("（不在目录）")),
                             1
                             /* TEXT */
                           ),
@@ -11574,7 +11574,7 @@ ${h}`)
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(r.$t("贸易术语")),
+                  e.toDisplayString(d.$t("贸易术语")),
                   1
                   /* TEXT */
                 ),
@@ -11605,7 +11605,7 @@ ${h}`)
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(r.$t("目的港 / 交货地")),
+                  e.toDisplayString(d.$t("目的港 / 交货地")),
                   1
                   /* TEXT */
                 ),
@@ -11640,7 +11640,7 @@ ${h}`)
                   /* CLASS */
                 ),
                 e.createTextVNode(
-                  e.toDisplayString(r.$t("计算报价")),
+                  e.toDisplayString(d.$t("计算报价")),
                   1
                   /* TEXT */
                 )
@@ -11648,7 +11648,7 @@ ${h}`)
               e.createElementVNode(
                 "span",
                 tv,
-                e.toDisplayString(r.$t("所有数字按报价规则计算，模型不参与定价")),
+                e.toDisplayString(d.$t("所有数字按报价规则计算，模型不参与定价")),
                 1
                 /* TEXT */
               )
@@ -11687,28 +11687,28 @@ ${h}`)
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(r.$t("项目")),
+                          e.toDisplayString(d.$t("项目")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(r.$t("计算过程")),
+                          e.toDisplayString(d.$t("计算过程")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
                           ov,
-                          e.toDisplayString(r.$t("金额")),
+                          e.toDisplayString(d.$t("金额")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(r.$t("币种")),
+                          e.toDisplayString(d.$t("币种")),
                           1
                           /* TEXT */
                         )
@@ -11770,35 +11770,35 @@ ${h}`)
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(r.$t("型号")),
+                          e.toDisplayString(d.$t("型号")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(r.$t("品名")),
+                          e.toDisplayString(d.$t("品名")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
                           dv,
-                          e.toDisplayString(r.$t("数量")),
+                          e.toDisplayString(d.$t("数量")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
                           cv,
-                          e.toDisplayString(r.$t("单价")),
+                          e.toDisplayString(d.$t("单价")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
                           uv,
-                          e.toDisplayString(r.$t("金额")),
+                          e.toDisplayString(d.$t("金额")),
                           1
                           /* TEXT */
                         )
@@ -11852,7 +11852,7 @@ ${h}`)
                         e.createElementVNode(
                           "td",
                           Vv,
-                          e.toDisplayString(r.$t("合计（{p0}）", { p0: c.value.currency })),
+                          e.toDisplayString(d.$t("合计（{p0}）", { p0: c.value.currency })),
                           1
                           /* TEXT */
                         ),
@@ -11900,7 +11900,7 @@ ${h}`)
                   /* CLASS */
                 ),
                 e.createTextVNode(
-                  e.toDisplayString(r.$t("生成报价单（PDF + Excel）")),
+                  e.toDisplayString(d.$t("生成报价单（PDF + Excel）")),
                   1
                   /* TEXT */
                 )
@@ -11934,7 +11934,7 @@ ${h}`)
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString(r.$t("打开")),
+                  e.toDisplayString(d.$t("打开")),
                   1
                   /* TEXT */
                 )
@@ -11943,7 +11943,7 @@ ${h}`)
             e.createElementVNode(
               "p",
               fv,
-              e.toDisplayString(r.$t("Excel 里含内部成本明细页，只留在本地；发给客户的是 PDF。")),
+              e.toDisplayString(d.$t("Excel 里含内部成本明细页，只留在本地；发给客户的是 PDF。")),
               1
               /* TEXT */
             )
@@ -11968,7 +11968,7 @@ ${h}`)
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString(r.$t("审批前报价单带「DRAFT」水印；审批通过后重新生成正式版并去掉水印，之后才能发给客户。")),
+                e.toDisplayString(d.$t("审批前报价单带「DRAFT」水印；审批通过后重新生成正式版并去掉水印，之后才能发给客户。")),
                 1
                 /* TEXT */
               )
@@ -11990,7 +11990,7 @@ ${h}`)
                   /* CLASS */
                 ),
                 e.createTextVNode(
-                  e.toDisplayString(r.$t("我已核对，审批通过")),
+                  e.toDisplayString(d.$t("我已核对，审批通过")),
                   1
                   /* TEXT */
                 )
@@ -11998,7 +11998,7 @@ ${h}`)
               c.value?.approvedAt ? (e.openBlock(), e.createElementBlock(
                 "span",
                 Dv,
-                e.toDisplayString(r.$t("已于 {p0} 审批", { p0: e.unref(l.fmtDateTime)(c.value.approvedAt) })),
+                e.toDisplayString(d.$t("已于 {p0} 审批", { p0: e.unref(l.fmtDateTime)(c.value.approvedAt) })),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
@@ -12020,7 +12020,7 @@ ${h}`)
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(r.$t("邮件语言")),
+                  e.toDisplayString(d.$t("邮件语言")),
                   1
                   /* TEXT */
                 ),
@@ -12042,7 +12042,7 @@ ${h}`)
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(r.$t("发件邮箱")),
+                  e.toDisplayString(d.$t("发件邮箱")),
                   1
                   /* TEXT */
                 ),
@@ -12055,7 +12055,7 @@ ${h}`)
                     e.createElementVNode(
                       "option",
                       wv,
-                      e.toDisplayString(r.$t("请选择")),
+                      e.toDisplayString(d.$t("请选择")),
                       1
                       /* TEXT */
                     ),
@@ -12094,7 +12094,7 @@ ${h}`)
                   /* CLASS */
                 ),
                 e.createTextVNode(
-                  e.toDisplayString(r.$t("写报价邮件")),
+                  e.toDisplayString(d.$t("写报价邮件")),
                   1
                   /* TEXT */
                 )
@@ -12102,7 +12102,7 @@ ${h}`)
               z.model ? (e.openBlock(), e.createElementBlock(
                 "span",
                 Lv,
-                e.toDisplayString(r.$t("由 {p0} 撰写", { p0: e.unref(l.modelLabel)(z.model) })),
+                e.toDisplayString(d.$t("由 {p0} 撰写", { p0: e.unref(l.modelLabel)(z.model) })),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
@@ -12111,7 +12111,7 @@ ${h}`)
               e.createElementVNode(
                 "span",
                 null,
-                e.toDisplayString(r.$t("收件人")),
+                e.toDisplayString(d.$t("收件人")),
                 1
                 /* TEXT */
               ),
@@ -12132,7 +12132,7 @@ ${h}`)
               e.createElementVNode(
                 "span",
                 null,
-                e.toDisplayString(r.$t("标题")),
+                e.toDisplayString(d.$t("标题")),
                 1
                 /* TEXT */
               ),
@@ -12153,7 +12153,7 @@ ${h}`)
               e.createElementVNode(
                 "span",
                 null,
-                e.toDisplayString(r.$t("正文")),
+                e.toDisplayString(d.$t("正文")),
                 1
                 /* TEXT */
               ),
@@ -12175,7 +12175,7 @@ ${h}`)
               c.value && c.value.status === "draft" ? (e.openBlock(), e.createElementBlock(
                 "span",
                 Av,
-                e.toDisplayString(r.$t("报价单还没有审批，审批后才能发出")),
+                e.toDisplayString(d.$t("报价单还没有审批，审批后才能发出")),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0),
@@ -12202,7 +12202,7 @@ ${h}`)
                   /* CLASS */
                 ),
                 e.createTextVNode(
-                  e.toDisplayString(r.$t("发送报价")),
+                  e.toDisplayString(d.$t("发送报价")),
                   1
                   /* TEXT */
                 )
@@ -12217,7 +12217,7 @@ ${h}`)
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString(r.$t("已于 {p0} 发出", { p0: e.unref(l.fmtDateTime)(c.value.sentAt) })),
+                e.toDisplayString(d.$t("已于 {p0} 发出", { p0: e.unref(l.fmtDateTime)(c.value.sentAt) })),
                 1
                 /* TEXT */
               )
@@ -12229,7 +12229,7 @@ ${h}`)
       ])
     ]));
   }
-}), jv = /* @__PURE__ */ se(qv, [["__scopeId", "data-v-c22688ea"]]), Rv = { class: "ss-module" }, Kv = { class: "ss-panel" }, xv = { class: "ss-grid" }, Wv = { class: "ss-field" }, Hv = { value: "" }, Jv = ["value"], Qv = { class: "ss-field" }, Gv = { class: "ss-field" }, Xv = { class: "ss-field" }, Yv = { class: "ss-field" }, Zv = { class: "ss-field" }, ey = { class: "ss-actions" }, ty = ["disabled"], ly = { class: "ft-split" }, ny = { class: "ft-list" }, oy = ["onClick"], sy = { class: "ft-list__top" }, ay = { class: "ft-list__sub" }, iy = { class: "ft-list__meta" }, ry = { key: 0 }, dy = {
+}), jv = /* @__PURE__ */ se(qv, [["__scopeId", "data-v-1ac866e6"]]), Rv = { class: "ss-module" }, Kv = { class: "ss-panel" }, xv = { class: "ss-grid" }, Wv = { class: "ss-field" }, Hv = { value: "" }, Jv = ["value"], Qv = { class: "ss-field" }, Gv = { class: "ss-field" }, Xv = { class: "ss-field" }, Yv = { class: "ss-field" }, Zv = { class: "ss-field" }, ey = { class: "ss-actions" }, ty = ["disabled"], ly = { class: "ft-split" }, ny = { class: "ft-list" }, oy = ["onClick"], sy = { class: "ft-list__top" }, ay = { class: "ft-list__sub" }, iy = { class: "ft-list__meta" }, ry = { key: 0 }, dy = {
   key: 0,
   class: "ss-empty"
 }, cy = {
@@ -12287,26 +12287,26 @@ ${h}`)
   },
   emits: ["goto"],
   setup(H) {
-    const W = H, M = ae.useNotificationStore(), B = l.ftState, U = ["PI", "CI", "PL", "BL", "contract", "other"], L = ["order_no", "consignee", "product_names", "total_quantity", "total_amount", "currency", "destination"], w = e.computed(() => B.value?.orders || []), A = e.computed(() => (B.value?.quotes || []).filter((d) => d.status !== "draft")), T = e.ref(""), V = e.computed(() => w.value.find((d) => d.id === T.value) || null), _ = e.computed(() => (V.value?.docs || []).filter((d) => d.fields && Object.keys(d.fields).length)), I = e.ref(!1), x = e.ref(!1), C = e.reactive({ quoteId: "", orderNo: "", customerName: "", customerEmail: "", amount: void 0, currency: "" }), j = e.ref("PI"), b = e.ref([]), k = e.ref(""), P = e.ref({}), R = e.computed(() => B.value?.products || []), S = e.ref(null), K = e.computed(() => V.value?.tradeDocs?.validation || []), J = e.computed(() => K.value.filter((d) => d.level === "error" && !/^R\d+$/.test(d.rule))), X = e.computed(() => {
-      const d = (S.value?.currency || "USD").toUpperCase(), f = [`${d}/PCS`, `${d}/MPCS`, `${d}/TON`];
+    const W = H, M = ae.useNotificationStore(), B = l.ftState, U = ["PI", "CI", "PL", "BL", "contract", "other"], L = ["order_no", "consignee", "product_names", "total_quantity", "total_amount", "currency", "destination"], w = e.computed(() => B.value?.orders || []), A = e.computed(() => (B.value?.quotes || []).filter((r) => r.status !== "draft")), T = e.ref(""), V = e.computed(() => w.value.find((r) => r.id === T.value) || null), _ = e.computed(() => (V.value?.docs || []).filter((r) => r.fields && Object.keys(r.fields).length)), I = e.ref(!1), x = e.ref(!1), C = e.reactive({ quoteId: "", orderNo: "", customerName: "", customerEmail: "", amount: void 0, currency: "" }), j = e.ref("PI"), b = e.ref([]), k = e.ref(""), P = e.ref({}), R = e.computed(() => B.value?.products || []), S = e.ref(null), K = e.computed(() => V.value?.tradeDocs?.validation || []), J = e.computed(() => K.value.filter((r) => r.level === "error" && !/^R\d+$/.test(r.rule))), X = e.computed(() => {
+      const r = (S.value?.currency || "USD").toUpperCase(), f = [`${r}/PCS`, `${r}/MPCS`, `${r}/TON`];
       return S.value?.priceUnit && !f.includes(S.value.priceUnit) ? [S.value.priceUnit, ...f] : f;
     });
-    e.watch(() => W.focus, (d) => {
-      d?.orderId && (T.value = d.orderId), d?.quoteId && (I.value = !0, C.quoteId = d.quoteId, h());
-    }, { immediate: !0 }), e.watch(w, (d) => {
-      !T.value && d.length && (T.value = d[0].id);
+    e.watch(() => W.focus, (r) => {
+      r?.orderId && (T.value = r.orderId), r?.quoteId && (I.value = !0, C.quoteId = r.quoteId, h());
+    }, { immediate: !0 }), e.watch(w, (r) => {
+      !T.value && r.length && (T.value = r[0].id);
     }, { immediate: !0 }), e.watch(() => `${V.value?.id}|${JSON.stringify(V.value?.tradeDocs?.input || null)}`, () => {
-      const d = V.value?.tradeDocs?.input;
-      S.value = d ? JSON.parse(JSON.stringify(d)) : null;
+      const r = V.value?.tradeDocs?.input;
+      S.value = r ? JSON.parse(JSON.stringify(r)) : null;
     }, { immediate: !0 }), e.watch(() => `${V.value?.id}|${JSON.stringify(V.value?.nodes || [])}`, () => {
-      b.value = (V.value?.nodes || []).map((d) => ({ ...d })), P.value = {};
+      b.value = (V.value?.nodes || []).map((r) => ({ ...r })), P.value = {};
     }, { immediate: !0 });
     const $ = l.todayIso();
-    function a(d) {
-      return !d.done && !!d.due && d.due < $;
+    function a(r) {
+      return !r.done && !!r.due && r.due < $;
     }
-    function p(d) {
-      return d.status === "done" ? 0 : d.nodes.filter(a).length;
+    function p(r) {
+      return r.status === "done" ? 0 : r.nodes.filter(a).length;
     }
     const y = [
       { key: "nodes", title: o.t("节点计划"), hint: o.t("定金、生产、验货、订舱、装运、到港、尾款，到期没完成会标红") },
@@ -12316,62 +12316,62 @@ ${h}`)
       { key: "check", title: o.t("一致性核对"), hint: o.t("同一字段在不同单据里写法不一样就列出来") },
       { key: "finish", title: o.t("完成订单"), hint: o.t("全部节点完成后标记订单完成") }
     ], z = e.computed(() => {
-      const d = V.value, f = (G, te, ge) => k.value === G ? { state: "running" } : P.value[G] ? { state: "failed", error: P.value[G] } : te ? { state: "done", summary: ge } : { state: "todo" }, u = d?.nodes.filter((G) => G.done).length || 0;
+      const r = V.value, f = (G, te, ge) => k.value === G ? { state: "running" } : P.value[G] ? { state: "failed", error: P.value[G] } : te ? { state: "done", summary: ge } : { state: "todo" }, u = r?.nodes.filter((G) => G.done).length || 0;
       return {
-        nodes: f("nodes", !!d && d.nodes.some((G) => G.due || G.done), d ? o.t("{a}/{b} 个节点完成", { a: u, b: d.nodes.length }) : ""),
-        gen: f("gen", !!d?.tradeDocs?.generated, d?.tradeDocs?.generated ? `${l.fmtMoney(d.tradeDocs.generated.totals.amount)} ${d.tradeDocs.input.currency}` : ""),
-        docs: f("docs", !!d?.docs.length, o.t("{n} 份单据", { n: d?.docs.length || 0 })),
+        nodes: f("nodes", !!r && r.nodes.some((G) => G.due || G.done), r ? o.t("{a}/{b} 个节点完成", { a: u, b: r.nodes.length }) : ""),
+        gen: f("gen", !!r?.tradeDocs?.generated, r?.tradeDocs?.generated ? `${l.fmtMoney(r.tradeDocs.generated.totals.amount)} ${r.tradeDocs.input.currency}` : ""),
+        docs: f("docs", !!r?.docs.length, o.t("{n} 份单据", { n: r?.docs.length || 0 })),
         extract: f("extract", _.value.length > 0, o.t("{n} 份已提取", { n: _.value.length })),
-        check: f("check", !!d?.check, d?.check ? d.check.issues.length || d.check.findings?.some((G) => G.level === "error") ? o.t("{n} 处不一致", { n: d.check.issues.length + (d.check.findings || []).filter((G) => G.level === "error").length }) : o.t("一致") : ""),
-        finish: f("finish", d?.status === "done")
+        check: f("check", !!r?.check, r?.check ? r.check.issues.length || r.check.findings?.some((G) => G.level === "error") ? o.t("{n} 处不一致", { n: r.check.issues.length + (r.check.findings || []).filter((G) => G.level === "error").length }) : o.t("一致") : ""),
+        finish: f("finish", r?.status === "done")
       };
-    }), N = e.computed(() => y.find((d) => z.value[d.key].state !== "done")?.key || "finish");
-    function q(d) {
-      return { PI: o.t("形式发票 PI"), CI: o.t("商业发票 CI"), PL: o.t("装箱单 PL"), BL: o.t("提单 BL"), contract: o.t("合同"), other: o.t("其他") }[d];
+    }), N = e.computed(() => y.find((r) => z.value[r.key].state !== "done")?.key || "finish");
+    function q(r) {
+      return { PI: o.t("形式发票 PI"), CI: o.t("商业发票 CI"), PL: o.t("装箱单 PL"), BL: o.t("提单 BL"), contract: o.t("合同"), other: o.t("其他") }[r];
     }
-    function E(d) {
-      return { order_no: o.t("合同号"), consignee: o.t("收货人"), product_names: o.t("品名"), total_quantity: o.t("总数量"), total_amount: o.t("总金额"), currency: o.t("币种"), destination: o.t("目的港") }[d] || d;
+    function E(r) {
+      return { order_no: o.t("合同号"), consignee: o.t("收货人"), product_names: o.t("品名"), total_quantity: o.t("总数量"), total_amount: o.t("总金额"), currency: o.t("币种"), destination: o.t("目的港") }[r] || r;
     }
-    async function m(d, f) {
-      k.value = d, P.value = { ...P.value, [d]: "" }, le.scrollToStep(d);
+    async function m(r, f) {
+      k.value = r, P.value = { ...P.value, [r]: "" }, le.scrollToStep(r);
       try {
         return await f(), await l.refreshState(), !0;
       } catch (u) {
-        return P.value = { ...P.value, [d]: l.errorMessage(u) }, !1;
+        return P.value = { ...P.value, [r]: l.errorMessage(u) }, !1;
       } finally {
         k.value = "";
       }
     }
     function h() {
-      const d = A.value.find((f) => f.id === C.quoteId);
-      d && (C.customerName = d.customerName || "", C.customerEmail = d.customerEmail || "", C.amount = d.total, C.currency = d.currency);
+      const r = A.value.find((f) => f.id === C.quoteId);
+      r && (C.customerName = r.customerName || "", C.customerEmail = r.customerEmail || "", C.amount = r.total, C.currency = r.currency);
     }
-    function O(d) {
-      const f = /TON/i.test(d) ? o.t("按吨") : /MPCS/i.test(d) ? o.t("按千件") : o.t("按件");
-      return `${d}（${f}）`;
+    function O(r) {
+      const f = /TON/i.test(r) ? o.t("按吨") : /MPCS/i.test(r) ? o.t("按千件") : o.t("按件");
+      return `${r}${o.t("（{p0}）", { p0: f })}`;
     }
-    function Z(d) {
-      return d === "error" ? "bad" : d === "warning" ? "warn" : "brand";
+    function Z(r) {
+      return r === "error" ? "bad" : r === "warning" ? "warn" : "brand";
     }
-    function c(d) {
-      return { error: o.t("错误"), warning: o.t("提醒"), info: o.t("说明") }[d];
+    function c(r) {
+      return { error: o.t("错误"), warning: o.t("提醒"), info: o.t("说明") }[r];
     }
-    function F(d) {
-      return d.split(/[\\/]/).pop() || d;
+    function F(r) {
+      return r.split(/[\\/]/).pop() || r;
     }
-    function n(d, f) {
+    function n(r, f) {
       const u = R.value.find((G) => G.id === f);
       if (!u) {
-        d.productId = void 0;
+        r.productId = void 0;
         return;
       }
-      Object.assign(d, { productId: u.id, model: u.model, description: d.description || u.name, hsCode: u.hsConfirmed?.code, hsConfirmed: !!u.hsConfirmed, unitNetKg: u.unitNetKg, pcsPerCarton: u.pcsPerCarton, cartonCbm: u.cartonCbm });
+      Object.assign(r, { productId: u.id, model: u.model, description: r.description || u.name, hsCode: u.hsConfirmed?.code, hsConfirmed: !!u.hsConfirmed, unitNetKg: u.unitNetKg, pcsPerCarton: u.pcsPerCarton, cartonCbm: u.cartonCbm });
     }
     function s() {
       S.value?.lines.push({ no: S.value.lines.length + 1, model: "", description: "", quantity: 0, unit: "PCS" });
     }
-    async function t(d) {
-      V.value && (d && !window.confirm(o.t("按订单和报价单重新带出，当前改动会丢掉，继续吗？")) || await m("gen", () => l.ft("docs.prepare", { orderId: V.value.id, reset: d })));
+    async function t(r) {
+      V.value && (r && !window.confirm(o.t("按订单和报价单重新带出，当前改动会丢掉，继续吗？")) || await m("gen", () => l.ft("docs.prepare", { orderId: V.value.id, reset: r })));
     }
     async function i() {
       return !V.value || !S.value ? !1 : m("gen", () => l.ft("docs.save", { orderId: V.value.id, input: S.value }));
@@ -12389,16 +12389,16 @@ ${h}`)
     async function ee() {
       try {
         if (!await l.confirmScreening(C.customerName, o.t("创建订单"))) return;
-      } catch (d) {
-        M.error(l.errorMessage(d));
+      } catch (r) {
+        M.error(l.errorMessage(r));
         return;
       }
       x.value = !0;
       try {
-        const d = await l.ft("order.create", { ...C, quoteId: C.quoteId || void 0 });
-        await l.refreshState(), T.value = d.id, Object.assign(C, { quoteId: "", orderNo: "", customerName: "", customerEmail: "", amount: void 0, currency: "" }), I.value = !1, M.success(o.t("订单已创建"));
-      } catch (d) {
-        M.error(l.errorMessage(d));
+        const r = await l.ft("order.create", { ...C, quoteId: C.quoteId || void 0 });
+        await l.refreshState(), T.value = r.id, Object.assign(C, { quoteId: "", orderNo: "", customerName: "", customerEmail: "", amount: void 0, currency: "" }), I.value = !1, M.success(o.t("订单已创建"));
+      } catch (r) {
+        M.error(l.errorMessage(r));
       } finally {
         x.value = !1;
       }
@@ -12408,13 +12408,13 @@ ${h}`)
     }
     async function oe() {
       if (!V.value) return;
-      const d = await l.ft("files.pick", { multi: !0, filters: [{ name: o.t("单据"), extensions: ["pdf", "xlsx", "xls", "docx", "doc", "csv", "png", "jpg", "jpeg"] }] }).catch((f) => (M.error(l.errorMessage(f)), []));
-      d.length && await m("docs", () => l.ft("order.addDocs", { id: V.value.id, files: d.map((f) => ({ path: f, kind: j.value })) }));
+      const r = await l.ft("files.pick", { multi: !0, filters: [{ name: o.t("单据"), extensions: ["pdf", "xlsx", "xls", "docx", "doc", "csv", "png", "jpg", "jpeg"] }] }).catch((f) => (M.error(l.errorMessage(f)), []));
+      r.length && await m("docs", () => l.ft("order.addDocs", { id: V.value.id, files: r.map((f) => ({ path: f, kind: j.value })) }));
     }
-    async function ue(d) {
+    async function ue(r) {
       if (V.value)
         try {
-          await l.ft("order.removeDoc", { id: V.value.id, docId: d }), await l.refreshState();
+          await l.ft("order.removeDoc", { id: V.value.id, docId: r }), await l.refreshState();
         } catch (f) {
           M.error(l.errorMessage(f));
         }
@@ -12425,24 +12425,24 @@ ${h}`)
     async function Ve() {
       V.value && await m("check", () => l.ft("order.check", { id: V.value.id }));
     }
-    async function ye(d) {
-      V.value && await m("finish", () => l.ft("order.update", { id: V.value.id, patch: { status: d } }));
+    async function ye(r) {
+      V.value && await m("finish", () => l.ft("order.update", { id: V.value.id, patch: { status: r } }));
     }
     async function Ne() {
       if (!(!V.value || !window.confirm(o.t("确定删除订单 {p0}？", { p0: V.value.orderNo }))))
         try {
           await l.ft("order.remove", { id: V.value.id }), T.value = "", await l.refreshState();
-        } catch (d) {
-          M.error(l.errorMessage(d));
+        } catch (r) {
+          M.error(l.errorMessage(r));
         }
     }
-    function ce(d) {
-      l.ft("path.open", { path: d }).catch((f) => M.error(l.errorMessage(f)));
+    function ce(r) {
+      l.ft("path.open", { path: r }).catch((f) => M.error(l.errorMessage(f)));
     }
-    function Ee(d) {
-      le.scrollToStep(d);
+    function Ee(r) {
+      le.scrollToStep(r);
     }
-    return (d, f) => (e.openBlock(), e.createElementBlock("div", Rv, [
+    return (r, f) => (e.openBlock(), e.createElementBlock("div", Rv, [
       e.createVNode(re, { meta: H.meta }, null, 8, ["meta"]),
       e.createCommentVNode(" 新建订单 "),
       e.createElementVNode("section", Kv, [
@@ -12456,7 +12456,7 @@ ${h}`)
               /* CACHED */
             )),
             e.createTextVNode(
-              " " + e.toDisplayString(d.$t("新建订单")),
+              " " + e.toDisplayString(r.$t("新建订单")),
               1
               /* TEXT */
             )
@@ -12483,7 +12483,7 @@ ${h}`)
               /* CLASS */
             ),
             e.createTextVNode(
-              e.toDisplayString(I.value ? d.$t("收起") : d.$t("展开")),
+              e.toDisplayString(I.value ? r.$t("收起") : r.$t("展开")),
               1
               /* TEXT */
             )
@@ -12498,7 +12498,7 @@ ${h}`)
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(d.$t("来自报价单（可选）")),
+                  e.toDisplayString(r.$t("来自报价单（可选）")),
                   1
                   /* TEXT */
                 ),
@@ -12512,7 +12512,7 @@ ${h}`)
                     e.createElementVNode(
                       "option",
                       Hv,
-                      e.toDisplayString(d.$t("不关联")),
+                      e.toDisplayString(r.$t("不关联")),
                       1
                       /* TEXT */
                     ),
@@ -12537,7 +12537,7 @@ ${h}`)
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(d.$t("订单号")),
+                  e.toDisplayString(r.$t("订单号")),
                   1
                   /* TEXT */
                 ),
@@ -12563,7 +12563,7 @@ ${h}`)
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(d.$t("客户")),
+                  e.toDisplayString(r.$t("客户")),
                   1
                   /* TEXT */
                 ),
@@ -12589,7 +12589,7 @@ ${h}`)
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(d.$t("客户邮箱")),
+                  e.toDisplayString(r.$t("客户邮箱")),
                   1
                   /* TEXT */
                 ),
@@ -12615,7 +12615,7 @@ ${h}`)
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(d.$t("金额")),
+                  e.toDisplayString(r.$t("金额")),
                   1
                   /* TEXT */
                 ),
@@ -12641,7 +12641,7 @@ ${h}`)
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(d.$t("币种")),
+                  e.toDisplayString(r.$t("币种")),
                   1
                   /* TEXT */
                 ),
@@ -12688,7 +12688,7 @@ ${h}`)
                   /* CLASS */
                 ),
                 e.createTextVNode(
-                  e.toDisplayString(d.$t("创建订单")),
+                  e.toDisplayString(r.$t("创建订单")),
                   1
                   /* TEXT */
                 )
@@ -12723,7 +12723,7 @@ ${h}`)
                     {
                       class: e.normalizeClass(["ss-chip", u.status === "done" ? "ok" : p(u) ? "bad" : "brand"])
                     },
-                    e.toDisplayString(u.status === "done" ? d.$t("已完成") : p(u) ? d.$t("{n} 个节点逾期", { n: p(u) }) : d.$t("进行中")),
+                    e.toDisplayString(u.status === "done" ? r.$t("已完成") : p(u) ? r.$t("{n} 个节点逾期", { n: p(u) }) : r.$t("进行中")),
                     3
                     /* TEXT, CLASS */
                   )
@@ -12758,7 +12758,7 @@ ${h}`)
             w.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
               "li",
               dy,
-              e.toDisplayString(d.$t("还没有订单")),
+              e.toDisplayString(r.$t("还没有订单")),
               1
               /* TEXT */
             ))
@@ -12766,7 +12766,7 @@ ${h}`)
         ]),
         V.value ? (e.openBlock(), e.createElementBlock("section", cy, [
           e.createVNode(ie, {
-            title: d.$t("订单 {p0}", { p0: V.value.orderNo }),
+            title: r.$t("订单 {p0}", { p0: V.value.orderNo }),
             metas: y,
             runtime: z.value,
             "current-key": N.value,
@@ -12788,28 +12788,28 @@ ${h}`)
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(d.$t("节点")),
+                          e.toDisplayString(r.$t("节点")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(d.$t("计划日期")),
+                          e.toDisplayString(r.$t("计划日期")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(d.$t("完成")),
+                          e.toDisplayString(r.$t("完成")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(d.$t("完成时间")),
+                          e.toDisplayString(r.$t("完成时间")),
                           1
                           /* TEXT */
                         )
@@ -12835,7 +12835,7 @@ ${h}`)
                               a(u) ? (e.openBlock(), e.createElementBlock(
                                 "span",
                                 vy,
-                                e.toDisplayString(d.$t("逾期")),
+                                e.toDisplayString(r.$t("逾期")),
                                 1
                                 /* TEXT */
                               )) : e.createCommentVNode("v-if", !0)
@@ -12897,7 +12897,7 @@ ${h}`)
                       /* CLASS */
                     ),
                     e.createTextVNode(
-                      e.toDisplayString(d.$t("保存节点")),
+                      e.toDisplayString(r.$t("保存节点")),
                       1
                       /* TEXT */
                     )
@@ -12922,7 +12922,7 @@ ${h}`)
                     e.createElementVNode(
                       "div",
                       ky,
-                      e.toDisplayString(d.$t("抬头与条款")),
+                      e.toDisplayString(r.$t("抬头与条款")),
                       1
                       /* TEXT */
                     ),
@@ -12931,7 +12931,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("卖方（出单公司，英文）")),
+                          e.toDisplayString(r.$t("卖方（出单公司，英文）")),
                           1
                           /* TEXT */
                         ),
@@ -12953,7 +12953,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("卖方地址")),
+                          e.toDisplayString(r.$t("卖方地址")),
                           1
                           /* TEXT */
                         ),
@@ -12974,7 +12974,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("买方")),
+                          e.toDisplayString(r.$t("买方")),
                           1
                           /* TEXT */
                         ),
@@ -12996,7 +12996,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("买方地址")),
+                          e.toDisplayString(r.$t("买方地址")),
                           1
                           /* TEXT */
                         ),
@@ -13017,7 +13017,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("PI 号")),
+                          e.toDisplayString(r.$t("PI 号")),
                           1
                           /* TEXT */
                         ),
@@ -13038,7 +13038,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("CI 号")),
+                          e.toDisplayString(r.$t("CI 号")),
                           1
                           /* TEXT */
                         ),
@@ -13059,7 +13059,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("日期")),
+                          e.toDisplayString(r.$t("日期")),
                           1
                           /* TEXT */
                         ),
@@ -13080,7 +13080,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("币种")),
+                          e.toDisplayString(r.$t("币种")),
                           1
                           /* TEXT */
                         ),
@@ -13106,7 +13106,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("计价方式")),
+                          e.toDisplayString(r.$t("计价方式")),
                           1
                           /* TEXT */
                         ),
@@ -13137,7 +13137,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("贸易术语")),
+                          e.toDisplayString(r.$t("贸易术语")),
                           1
                           /* TEXT */
                         ),
@@ -13163,7 +13163,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("起运港")),
+                          e.toDisplayString(r.$t("起运港")),
                           1
                           /* TEXT */
                         ),
@@ -13184,7 +13184,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("目的港")),
+                          e.toDisplayString(r.$t("目的港")),
                           1
                           /* TEXT */
                         ),
@@ -13206,7 +13206,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("付款方式")),
+                          e.toDisplayString(r.$t("付款方式")),
                           1
                           /* TEXT */
                         ),
@@ -13227,7 +13227,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("信用证号（可选）")),
+                          e.toDisplayString(r.$t("信用证号（可选）")),
                           1
                           /* TEXT */
                         ),
@@ -13248,7 +13248,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("唛头（可选）")),
+                          e.toDisplayString(r.$t("唛头（可选）")),
                           1
                           /* TEXT */
                         ),
@@ -13269,7 +13269,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("产地证 / 质检证书要求")),
+                          e.toDisplayString(r.$t("产地证 / 质检证书要求")),
                           1
                           /* TEXT */
                         ),
@@ -13290,7 +13290,7 @@ ${h}`)
                     e.createElementVNode(
                       "div",
                       qy,
-                      e.toDisplayString(d.$t("收款银行")),
+                      e.toDisplayString(r.$t("收款银行")),
                       1
                       /* TEXT */
                     ),
@@ -13299,7 +13299,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("银行名称")),
+                          e.toDisplayString(r.$t("银行名称")),
                           1
                           /* TEXT */
                         ),
@@ -13321,7 +13321,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("账户名")),
+                          e.toDisplayString(r.$t("账户名")),
                           1
                           /* TEXT */
                         ),
@@ -13342,7 +13342,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("账号")),
+                          e.toDisplayString(r.$t("账号")),
                           1
                           /* TEXT */
                         ),
@@ -13391,7 +13391,7 @@ ${h}`)
                     e.createElementVNode(
                       "div",
                       Hy,
-                      e.toDisplayString(d.$t("装箱参数")),
+                      e.toDisplayString(r.$t("装箱参数")),
                       1
                       /* TEXT */
                     ),
@@ -13400,7 +13400,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("每箱重量（kg，没填装箱数时按它分箱）")),
+                          e.toDisplayString(r.$t("每箱重量（kg，没填装箱数时按它分箱）")),
                           1
                           /* TEXT */
                         ),
@@ -13427,7 +13427,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("每托箱数（0 = 不打托）")),
+                          e.toDisplayString(r.$t("每托箱数（0 = 不打托）")),
                           1
                           /* TEXT */
                         ),
@@ -13453,7 +13453,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("托盘自重（kg）")),
+                          e.toDisplayString(r.$t("托盘自重（kg）")),
                           1
                           /* TEXT */
                         ),
@@ -13480,7 +13480,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("纸箱自重（kg / 箱）")),
+                          e.toDisplayString(r.$t("纸箱自重（kg / 箱）")),
                           1
                           /* TEXT */
                         ),
@@ -13507,7 +13507,7 @@ ${h}`)
                         e.createElementVNode(
                           "span",
                           null,
-                          e.toDisplayString(d.$t("每托体积（CBM，没有箱体积时估算用）")),
+                          e.toDisplayString(r.$t("每托体积（CBM，没有箱体积时估算用）")),
                           1
                           /* TEXT */
                         ),
@@ -13534,7 +13534,7 @@ ${h}`)
                     e.createElementVNode(
                       "div",
                       eV,
-                      e.toDisplayString(d.$t("产品行")),
+                      e.toDisplayString(r.$t("产品行")),
                       1
                       /* TEXT */
                     ),
@@ -13545,70 +13545,70 @@ ${h}`)
                             e.createElementVNode(
                               "th",
                               null,
-                              e.toDisplayString(d.$t("目录产品")),
+                              e.toDisplayString(r.$t("目录产品")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
                               null,
-                              e.toDisplayString(d.$t("型号")),
+                              e.toDisplayString(r.$t("型号")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
                               null,
-                              e.toDisplayString(d.$t("品名（英文）")),
+                              e.toDisplayString(r.$t("品名（英文）")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
                               null,
-                              e.toDisplayString(d.$t("HS 编码")),
+                              e.toDisplayString(r.$t("HS 编码")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
                               nV,
-                              e.toDisplayString(d.$t("数量")),
+                              e.toDisplayString(r.$t("数量")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
                               null,
-                              e.toDisplayString(d.$t("单位")),
+                              e.toDisplayString(r.$t("单位")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
                               oV,
-                              e.toDisplayString(d.$t("单价")),
+                              e.toDisplayString(r.$t("单价")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
                               sV,
-                              e.toDisplayString(d.$t("单件净重")),
+                              e.toDisplayString(r.$t("单件净重")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
                               aV,
-                              e.toDisplayString(d.$t("装箱数")),
+                              e.toDisplayString(r.$t("装箱数")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
                               iV,
-                              e.toDisplayString(d.$t("箱体积")),
+                              e.toDisplayString(r.$t("箱体积")),
                               1
                               /* TEXT */
                             ),
@@ -13637,7 +13637,7 @@ ${h}`)
                                   e.createElementVNode(
                                     "option",
                                     cV,
-                                    e.toDisplayString(d.$t("（不在目录）")),
+                                    e.toDisplayString(r.$t("（不在目录）")),
                                     1
                                     /* TEXT */
                                   ),
@@ -13686,12 +13686,12 @@ ${h}`)
                                 ])) : u.hsCode ? (e.openBlock(), e.createElementBlock("span", {
                                   key: 1,
                                   class: "ss-chip bad",
-                                  title: d.$t("到「报价 → 产品目录」里确认")
-                                }, e.toDisplayString(d.$t("{p0} 未确认", { p0: u.hsCode })), 9, yV)) : (e.openBlock(), e.createElementBlock("span", {
+                                  title: r.$t("到「报价 → 产品目录」里确认")
+                                }, e.toDisplayString(r.$t("{p0} 未确认", { p0: u.hsCode })), 9, yV)) : (e.openBlock(), e.createElementBlock("span", {
                                   key: 2,
                                   class: "ss-muted",
-                                  title: d.$t("到「报价 → 产品目录」里找编码并确认")
-                                }, e.toDisplayString(d.$t("没有")), 9, VV))
+                                  title: r.$t("到「报价 → 产品目录」里找编码并确认")
+                                }, e.toDisplayString(r.$t("没有")), 9, VV))
                               ]),
                               e.createElementVNode("td", NV, [
                                 e.withDirectives(e.createElementVNode("input", {
@@ -13806,7 +13806,7 @@ ${h}`)
                           /* CACHED */
                         )),
                         e.createTextVNode(
-                          e.toDisplayString(d.$t("添加一行")),
+                          e.toDisplayString(r.$t("添加一行")),
                           1
                           /* TEXT */
                         )
@@ -13825,7 +13825,7 @@ ${h}`)
                           /* CACHED */
                         )),
                         e.createTextVNode(
-                          e.toDisplayString(d.$t("重新从订单带出")),
+                          e.toDisplayString(r.$t("重新从订单带出")),
                           1
                           /* TEXT */
                         )
@@ -13852,7 +13852,7 @@ ${h}`)
                           /* CACHED */
                         )),
                         e.createTextVNode(
-                          e.toDisplayString(d.$t("保存")),
+                          e.toDisplayString(r.$t("保存")),
                           1
                           /* TEXT */
                         )
@@ -13874,7 +13874,7 @@ ${h}`)
                           /* CLASS */
                         ),
                         e.createTextVNode(
-                          e.toDisplayString(d.$t("生成 PI / CI / 装箱单")),
+                          e.toDisplayString(r.$t("生成 PI / CI / 装箱单")),
                           1
                           /* TEXT */
                         )
@@ -13938,7 +13938,7 @@ ${h}`)
                               /* CLASS */
                             ),
                             e.createTextVNode(
-                              " " + e.toDisplayString(J.value.length ? d.$t("交叉校验有 {n} 处对不上，见上面的红色条目", { n: J.value.length }) : d.$t("交叉校验通过：逐行金额、合计与大写金额一致，CI 与装箱单的净重、毛重一致")),
+                              " " + e.toDisplayString(J.value.length ? r.$t("交叉校验有 {n} 处对不上，见上面的红色条目", { n: J.value.length }) : r.$t("交叉校验通过：逐行金额、合计与大写金额一致，CI 与装箱单的净重、毛重一致")),
                               1
                               /* TEXT */
                             )
@@ -13951,7 +13951,7 @@ ${h}`)
                             e.createElementVNode(
                               "small",
                               null,
-                              e.toDisplayString(d.$t("合计")),
+                              e.toDisplayString(r.$t("合计")),
                               1
                               /* TEXT */
                             ),
@@ -13967,7 +13967,7 @@ ${h}`)
                             e.createElementVNode(
                               "small",
                               null,
-                              e.toDisplayString(d.$t("箱数")),
+                              e.toDisplayString(r.$t("箱数")),
                               1
                               /* TEXT */
                             ),
@@ -13983,7 +13983,7 @@ ${h}`)
                             e.createElementVNode(
                               "small",
                               null,
-                              e.toDisplayString(d.$t("净重 / 毛重（kg）")),
+                              e.toDisplayString(r.$t("净重 / 毛重（kg）")),
                               1
                               /* TEXT */
                             ),
@@ -13999,7 +13999,7 @@ ${h}`)
                             e.createElementVNode(
                               "small",
                               null,
-                              e.toDisplayString(d.$t("体积（CBM）")),
+                              e.toDisplayString(r.$t("体积（CBM）")),
                               1
                               /* TEXT */
                             ),
@@ -14026,14 +14026,14 @@ ${h}`)
                                 e.createElementVNode(
                                   "th",
                                   null,
-                                  e.toDisplayString(d.$t("单据")),
+                                  e.toDisplayString(r.$t("单据")),
                                   1
                                   /* TEXT */
                                 ),
                                 e.createElementVNode(
                                   "th",
                                   null,
-                                  e.toDisplayString(d.$t("Excel（公式联动）")),
+                                  e.toDisplayString(r.$t("Excel（公式联动）")),
                                   1
                                   /* TEXT */
                                 ),
@@ -14107,7 +14107,7 @@ ${h}`)
                       /* CLASS */
                     ),
                     e.createTextVNode(
-                      e.toDisplayString(d.$t("准备单据信息")),
+                      e.toDisplayString(r.$t("准备单据信息")),
                       1
                       /* TEXT */
                     )
@@ -14115,7 +14115,7 @@ ${h}`)
                   e.createElementVNode(
                     "span",
                     fy,
-                    e.toDisplayString(d.$t("从报价单、产品目录和「设置 → 单据抬头与银行」带出，每一项都可以改")),
+                    e.toDisplayString(r.$t("从报价单、产品目录和「设置 → 单据抬头与银行」带出，每一项都可以改")),
                     1
                     /* TEXT */
                   )
@@ -14137,7 +14137,7 @@ ${h}`)
                     e.createElementVNode(
                       "span",
                       null,
-                      e.toDisplayString(d.$t("单据类型")),
+                      e.toDisplayString(r.$t("单据类型")),
                       1
                       /* TEXT */
                     ),
@@ -14180,7 +14180,7 @@ ${h}`)
                       /* CLASS */
                     ),
                     e.createTextVNode(
-                      e.toDisplayString(d.$t("上传单据")),
+                      e.toDisplayString(r.$t("上传单据")),
                       1
                       /* TEXT */
                     )
@@ -14193,14 +14193,14 @@ ${h}`)
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(d.$t("类型")),
+                          e.toDisplayString(r.$t("类型")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(d.$t("文件")),
+                          e.toDisplayString(r.$t("文件")),
                           1
                           /* TEXT */
                         ),
@@ -14287,7 +14287,7 @@ ${h}`)
                       /* CLASS */
                     ),
                     e.createTextVNode(
-                      e.toDisplayString(d.$t("提取单据字段")),
+                      e.toDisplayString(r.$t("提取单据字段")),
                       1
                       /* TEXT */
                     )
@@ -14307,7 +14307,7 @@ ${h}`)
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(d.$t("字段")),
+                          e.toDisplayString(r.$t("字段")),
                           1
                           /* TEXT */
                         ),
@@ -14378,7 +14378,7 @@ ${h}`)
                       /* CACHED */
                     )),
                     e.createTextVNode(
-                      e.toDisplayString(d.$t("{p0}：{p1}", { p0: u.name, p1: u.error })),
+                      e.toDisplayString(r.$t("{p0}：{p1}", { p0: u.name, p1: u.error })),
                       1
                       /* TEXT */
                     )
@@ -14415,7 +14415,7 @@ ${h}`)
                       /* CLASS */
                     ),
                     e.createTextVNode(
-                      e.toDisplayString(d.$t("核对单据一致性")),
+                      e.toDisplayString(r.$t("核对单据一致性")),
                       1
                       /* TEXT */
                     )
@@ -14432,14 +14432,14 @@ ${h}`)
                             e.createElementVNode(
                               "th",
                               null,
-                              e.toDisplayString(d.$t("不一致的字段")),
+                              e.toDisplayString(r.$t("不一致的字段")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
                               null,
-                              e.toDisplayString(d.$t("各单据写法")),
+                              e.toDisplayString(r.$t("各单据写法")),
                               1
                               /* TEXT */
                             )
@@ -14469,7 +14469,7 @@ ${h}`)
                                     class: "ft-diff"
                                   }, [
                                     e.createTextVNode(
-                                      e.toDisplayString(d.$t("{p0}：", { p0: G.doc })),
+                                      e.toDisplayString(r.$t("{p0}：", { p0: G.doc })),
                                       1
                                       /* TEXT */
                                     ),
@@ -14500,7 +14500,7 @@ ${h}`)
                         /* CACHED */
                       )),
                       e.createTextVNode(
-                        e.toDisplayString(V.value.check.compared.length ? d.$t("核对了 {p0}，各单据一致", { p0: V.value.check.compared.map(E).join("、") }) : d.$t("至少要有两份单据提取到同一字段才能核对")),
+                        e.toDisplayString(V.value.check.compared.length ? r.$t("核对了 {p0}，各单据一致", { p0: V.value.check.compared.map(E).join(r.$t("、")) }) : r.$t("至少要有两份单据提取到同一字段才能核对")),
                         1
                         /* TEXT */
                       )
@@ -14512,7 +14512,7 @@ ${h}`)
                         e.createElementVNode(
                           "div",
                           pN,
-                          e.toDisplayString(d.$t("金额与重量核对（逐行重算、合计、大写金额三方比对，按序号配行）")),
+                          e.toDisplayString(r.$t("金额与重量核对（逐行重算、合计、大写金额三方比对，按序号配行）")),
                           1
                           /* TEXT */
                         ),
@@ -14582,7 +14582,7 @@ ${h}`)
                       /* CACHED */
                     )),
                     e.createTextVNode(
-                      e.toDisplayString(d.$t("标记订单完成")),
+                      e.toDisplayString(r.$t("标记订单完成")),
                       1
                       /* TEXT */
                     )
@@ -14601,7 +14601,7 @@ ${h}`)
                       /* CACHED */
                     )),
                     e.createTextVNode(
-                      e.toDisplayString(d.$t("重新打开")),
+                      e.toDisplayString(r.$t("重新打开")),
                       1
                       /* TEXT */
                     )
@@ -14626,7 +14626,7 @@ ${h}`)
                       /* CACHED */
                     )),
                     e.createTextVNode(
-                      e.toDisplayString(d.$t("删除订单")),
+                      e.toDisplayString(r.$t("删除订单")),
                       1
                       /* TEXT */
                     )
@@ -14640,14 +14640,14 @@ ${h}`)
         ])) : (e.openBlock(), e.createElementBlock(
           "section",
           gN,
-          e.toDisplayString(d.$t("在左侧选择一个订单，或先新建订单")),
+          e.toDisplayString(r.$t("在左侧选择一个订单，或先新建订单")),
           1
           /* TEXT */
         ))
       ])
     ]));
   }
-}), fN = /* @__PURE__ */ se(hN, [["__scopeId", "data-v-8b40d2d7"]]), kN = { class: "ss-module" }, bN = {
+}), fN = /* @__PURE__ */ se(hN, [["__scopeId", "data-v-0b646888"]]), kN = { class: "ss-module" }, bN = {
   key: 0,
   class: "ss-rules"
 }, $N = { class: "ss-rule-row" }, DN = { class: "ft-check" }, SN = { class: "lbl" }, _N = { class: "lbl" }, BN = { value: "" }, wN = ["value"], CN = { class: "ss-rule-row" }, TN = { class: "lbl" }, MN = {

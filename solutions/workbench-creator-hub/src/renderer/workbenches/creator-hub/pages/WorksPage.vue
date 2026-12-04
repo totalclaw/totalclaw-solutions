@@ -346,7 +346,7 @@ async function readAll(): Promise<void> {
       done.push(await readOne(list[i].def, list[i].accountId));
       outcomes.push('ok');
     } catch (e) {
-      done.push(`${who}：${e instanceof TaskCancelled ? i18nT('已取消') : errorMessage(e)}`);
+      done.push(`${who}${i18nT('：')}${e instanceof TaskCancelled ? i18nT('已取消') : errorMessage(e)}`);
       outcomes.push(outcomeOf(e));
     }
     await hub.reload();

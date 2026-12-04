@@ -1577,6 +1577,17 @@ test('B-158 下令参数：响应式代理先剥成普通数据再传（原来 f
   assert.match(e.message, /刷新页面/);
 });
 
+test('B-158（Windows 复测）第 4 步下令的参数：指定部门是响应式代理、附件 id 混类型，也能直接结构化克隆；没附件不带 attachments', async () => {
+  const { commandPayload, plainPayload } = await import(join(DIR, 'src', 'renderer', 'index.mjs'));
+  const forced = new Proxy(['legion-ops', 'legion-legal'], {});
+  const p = commandPayload('帮我写一段 50 字的新品上市内部通知', forced, [new Proxy(['x'], {}).length, 'att-2']);
+  assert.deepEqual(structuredClone(p), { text: '帮我写一段 50 字的新品上市内部通知', legions: ['legion-ops', 'legion-legal'], attachments: ['1', 'att-2'] });
+  assert.equal(plainPayload(p), p, '已经是普通数据，wrapper 不必再转');
+  const bare = commandPayload('  ', undefined, []);
+  assert.deepEqual(structuredClone(bare), { text: '  ', legions: [] });
+  assert.equal('attachments' in bare, false);
+});
+
 test('B-098 查看产出：Markdown 渲染成标题 / 表格 / 加粗且先转义；单部门结果与产出相同时判为同一份', async () => {
   const { mdToHtml, sameOutput } = await import(join(DIR, 'src', 'renderer', 'index.mjs'));
   const html = mdToHtml('# 区域销售简报\n## 一、概况\n华东**增长**<script>x</script>\n\n| 区域 | 上月 |\n|---|---|\n| 华东 | 46000 |\n\n- 第一\n- 第二');

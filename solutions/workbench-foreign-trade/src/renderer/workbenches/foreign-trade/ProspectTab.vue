@@ -225,7 +225,7 @@ function scoreTitle(l: FtLead): string {
   const d = l.scoreDetail;
   if (!d) return '';
   return i18nT('代码复算：邮箱 {a} · 来源 {b} · 决策人 {c} · 规模 {d} · 扣分 {e}', { a: d.email, b: d.sources, c: d.decisionMaker, d: d.scale, e: d.penalty })
-    + (d.critical.length ? `\n${i18nT('严重疑点：{p0}', { p0: d.critical.join('；') })}` : '');
+    + (d.critical.length ? `\n${i18nT('严重疑点：{p0}', { p0: d.critical.join(i18nT('；')) })}` : '');
 }
 function host(url: string): string { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } }
 

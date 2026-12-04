@@ -76,7 +76,7 @@ export default function askxTab(kit) {
       el('label', { class: 'fa-btn' }, t('导入 HAR 抓包文件'), el('input', { type: 'file', accept: '.har,.json', hidden: true, 'data-test': 'ax-har', onChange: (e) => { parseHar(e.target.files?.[0]); e.target.value = ''; } })),
       har.value ? el('table', { class: 'fa-tbl', style: 'margin-top:8px' }, el('thead', null, el('tr', null, [t('接口'), t('列表位置'), t('行数'), t('字段'), ''].map((x) => el('th', null, x)))),
         el('tbody', null, har.value.entries.flatMap((e) => e.candidates.map((c) => el('tr', { key: `${e.index}-${c.path}` },
-          el('td', null, el('code', null, `${e.method} ${e.url}`)), el('td', null, c.path || t('（根）')), el('td', null, String(c.rows)), el('td', null, el('span', { class: 'fa-empty' }, c.keys.slice(0, 8).join('、'))),
+          el('td', null, el('code', null, `${e.method} ${e.url}`)), el('td', null, c.path || t('（根）')), el('td', null, String(c.rows)), el('td', null, el('span', { class: 'fa-empty' }, c.keys.slice(0, 8).join(t('、')))),
           el('td', null, el('button', { class: 'fa-btn sm', onClick: () => pickHar(e.index, c.path) }, t('用这个')))))))) : null)
       : el('div', null,
         form.kind === 'file' ? el('label', { class: 'fa-btn' }, t('选择表格文件'), el('input', { type: 'file', accept: '.csv,.xlsx,.xls', hidden: true, onChange: (e) => { previewOther(e.target.files?.[0]); e.target.value = ''; } })) : null,
@@ -100,7 +100,7 @@ export default function askxTab(kit) {
         el('td', null, r.lastRun ? el('div', null, el('span', { class: 'fa-empty' }, `${fmtAt(r.lastRun.at).slice(5)} · ${t({ manual: '手动', schedule: '定时', api: 'API', export: '导出', push: '推送' }[r.lastRun.source] || r.lastRun.source)}`), el('div', null, r.lastRun.groups ? t('{p0} 组', { p0: r.lastRun.groups.length }) : fmtVal(r.lastRun.value, r.unit))) : '—'),
         el('td', null, el('div', { class: 'fa-row' }, el('button', { class: 'fa-btn sm', onClick: () => runReport(r.id) }, t('重算')), el('button', { class: 'fa-btn sm', onClick: () => exportRep(r.id) }, t('导出')), el('button', { class: 'fa-btn sm', onClick: () => pushRep(r.id) }, t('推送')), el('button', { class: 'fa-link', onClick: () => removeRep(r) }, t('删除')))))))) : null,
     repOut.value ? el('div', { class: 'fa-kbform', 'data-test': 'ax-report-out' },
-      el('b', null, repOut.value.report.name), el('span', { class: 'fa-empty' }, ` · ${repOut.value.metric.name}（${repOut.value.out.period.from || '—'} 至 ${repOut.value.out.period.to || '—'}）· ${t('未调用模型')}`),
+      el('b', null, repOut.value.report.name), el('span', { class: 'fa-empty' }, ` · ${repOut.value.metric.name}${t('（{p0} 至 {p1}）', { p0: repOut.value.out.period.from || '—', p1: repOut.value.out.period.to || '—' })} · ${t('未调用模型')}`),
       repOut.value.out.groups ? el('table', { class: 'fa-tbl' }, el('tbody', null, repOut.value.out.groups.map((g) => el('tr', { key: g.key }, el('td', null, g.key), el('td', null, fmtVal(g.value, repOut.value.metric.unit)))))) : el('p', null, fmtVal(repOut.value.out.value, repOut.value.metric.unit)),
       el('details', null, el('summary', null, t('取数 SQL（只读）')), el('div', { class: 'fa-code' }, repOut.value.sql || ''))) : null,
     el('div', { class: 'fa-row' }, el('span', { class: 'fa-empty' }, t('群机器人')), el('input', { class: 'fa-in', type: 'password', style: 'flex:1', placeholder: t('企业微信 / 钉钉 / 飞书机器人地址（加密保存）'), value: webhook.value, onInput: (e) => { webhook.value = e.target.value; } }), el('button', { class: 'fa-btn sm', onClick: saveHook }, t('保存'))),

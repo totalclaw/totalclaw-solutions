@@ -110,8 +110,8 @@ export function buildGroupMessage(i: GroupMessageInput): GroupMessage {
   const rest = i.mentions.filter((m) => !m.mobile && !m.userId).map((m) => `@${plain(m.name)}`);
   const tail = [
     rest.length ? i18nT('请 {p0} 和下面被提醒的同事处理', { p0: rest.join(' ') }) : i18nT('请下面被提醒的同事处理'),
-    i.url ? `${plain(i.buttonText)}：${i.url}` : i18nT('请在电脑端或手机页处理'),
-    i.url && i.lanOnly ? `（${lanLinkNote()}）` : '',
+    i.url ? i18nT('{p0}：{p1}', { p0: plain(i.buttonText), p1: i.url }) : i18nT('请在电脑端或手机页处理'),
+    i.url && i.lanOnly ? i18nT('（{p0}）', { p0: lanLinkNote() }) : '',
   ].filter(Boolean).join('\n');
   const head = `【${plain(i.label)}】${plain(i.title)}`;
   const room = WEBHOOK_TEXT_MAX_BYTES - utf8Bytes(head) - utf8Bytes(tail) - 4;

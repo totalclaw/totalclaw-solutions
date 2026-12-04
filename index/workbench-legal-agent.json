@@ -1,12 +1,12 @@
 {
   "id": "workbench-legal-agent",
-  "version": "1.0.3",
-  "treeDigest": "937cefa0730d2a342e191baeb5f1245ace478eb2b9ca6bc6a346643c6692afae",
+  "version": "1.0.4",
+  "treeDigest": "080c08978b5b6b69bfd6bd8ba1f4202307761098f6d8861e0678a8ff0738cdde",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 3040,
-      "sha256": "0bae2da17c8b7f264e3c8ec4fa3d1cf7bf093ddb9ae4e082a93221cb05050bc7"
+      "size": 3494,
+      "sha256": "0172f19664414b59b99534088d07a5a874738ed5311d2532f4665a0ab75ddf7e"
     },
     {
       "path": "README.md",
@@ -17,6 +17,26 @@
       "path": "THIRD_PARTY_NOTICES.md",
       "size": 1322,
       "sha256": "ed330afe6eb4bbb708703b051936c8ff565ed56f453e147ff9f8d612f3d08c60"
+    },
+    {
+      "path": "i18n/ar.json",
+      "size": 16981,
+      "sha256": "8c2ea03490258cfc3b77bb2d74faf6546d399dd9a1af31b7824bd0d476a48ca1"
+    },
+    {
+      "path": "i18n/en.json",
+      "size": 13305,
+      "sha256": "a769b6ace836a0e6a78b17dfd4850546f6eb235b128b69e4f2544597a73d0149"
+    },
+    {
+      "path": "i18n/ms.json",
+      "size": 13935,
+      "sha256": "eaab72313f05e2534679846bb8e48b5636b5b08a21a7698ef596d3e8b470d5c7"
+    },
+    {
+      "path": "i18n/vi.json",
+      "size": 15264,
+      "sha256": "3981f8de794c9e30877cd4e39cd0179f359facde68ec73e51bf6d88c663de02e"
     },
     {
       "path": "resources/clause-types.json",
@@ -50,8 +70,8 @@
     },
     {
       "path": "solution.json",
-      "size": 2468,
-      "sha256": "98e24f6e86f68a6bedd63ddda752c36d5cd09097cd27608890e35da09ba20ae0"
+      "size": 2477,
+      "sha256": "2bfac8fa58fe76c8ceab79e7f4515216d9d8252b982e39be32188d5fdde52889"
     },
     {
       "path": "src/host-modules.json",
@@ -85,11 +105,22 @@
     },
     {
       "path": "src/renderer/index.mjs",
-      "size": 36498,
-      "sha256": "053186ba16bd215368d33298c1de0fc885019bbbd7d85b41ad30e58996045d63"
+      "size": 36832,
+      "sha256": "e4d7d36c3ea0c1a0caf506de22c6cf4b6340fcbc3e8fd2f9ac695d94bcf582bf"
     }
   ],
   "versions": [
+    {
+      "version": "1.0.4",
+      "ref": "workbench-legal-agent@1.0.4",
+      "treeDigest": "080c08978b5b6b69bfd6bd8ba1f4202307761098f6d8861e0678a8ff0738cdde",
+      "filesRef": "index/workbench-legal-agent/1.0.4.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-04"
+    },
     {
       "version": "1.0.3",
       "ref": "workbench-legal-agent@1.0.3",

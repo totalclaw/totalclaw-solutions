@@ -24,10 +24,10 @@ export default function gatewayTab(kit) {
     draft.rules = c.rules.map((r) => ({ ...r, models: [...r.models] }));
     draft.mask.enabled = c.mask.enabled;
     draft.mask.kinds = [...c.mask.kinds];
-    draft.mask.names = c.mask.names.join('、');
+    draft.mask.names = c.mask.names.join(t('、'));
     draft.guard.input = c.guard.input;
     draft.guard.output = c.guard.output;
-    draft.guard.banned = c.guard.banned.join('、');
+    draft.guard.banned = c.guard.banned.join(t('、'));
   };
   const loadAudit = async () => { auditRes.value = await call('gwAudit', 'gateway.audit', { scene: filter.scene, status: filter.status }); };
   const load = async () => {
@@ -167,15 +167,15 @@ export default function gatewayTab(kit) {
           el('button', { class: 'fa-btn pri', disabled: busy.gwTest, onClick: () => runTest(true), 'data-test': 'gw-test-run' }, busy.gwTest ? t('调用中…') : t('真调一次'))),
         errNote('gwTest'),
         testRes.value ? el('div', null,
-          !testRes.value.input.ok ? el('p', { class: 'fa-note err' }, t('输入围栏拦下：{p0}', { p0: testRes.value.input.hits.map((h) => h.word).join('、') })) : el('p', { class: 'fa-note ok' }, t('输入围栏：通过')),
+          !testRes.value.input.ok ? el('p', { class: 'fa-note err' }, t('输入围栏拦下：{p0}', { p0: testRes.value.input.hits.map((h) => h.word).join(t('、')) })) : el('p', { class: 'fa-note ok' }, t('输入围栏：通过')),
           testRes.value.route.blocked ? el('p', { class: 'fa-note err' }, testRes.value.route.blocked === 'no_internal_model' ? t('客户敏感数据：没有内网模型，会被拦下') : t('没有可用模型')) :
             el('p', { class: 'fa-note info' }, t('路由：{p0}（{p1}）→ {p2}', { p0: testRes.value.route.rule || t('无规则命中，按模型顺序'), p1: testRes.value.route.complexity === 'complex' ? t('复杂问题') : t('简单问题'), p2: testRes.value.route.candidates.map((m) => `${m.label}${m.internal ? t('（内网）') : ''}`).join(' → ') })),
           el('div', { class: 'fa-q', 'data-test': 'gw-masked' }, testRes.value.masked.text),
-          Object.keys(testRes.value.masked.counts).length ? el('p', { class: 'fa-empty' }, t('脱敏：{p0}', { p0: Object.entries(testRes.value.masked.counts).map(([k, n]) => `${t({ idcard: '身份证号', bankcard: '银行卡号', phone: '手机号', email: '邮箱', name: '客户名' }[k] || k)} ${n}`).join('、') })) : el('p', { class: 'fa-empty' }, t('这段话发往内网模型或没有敏感信息，不用脱敏')),
+          Object.keys(testRes.value.masked.counts).length ? el('p', { class: 'fa-empty' }, t('脱敏：{p0}', { p0: Object.entries(testRes.value.masked.counts).map(([k, n]) => `${t({ idcard: '身份证号', bankcard: '银行卡号', phone: '手机号', email: '邮箱', name: '客户名' }[k] || k)} ${n}`).join(t('、')) })) : el('p', { class: 'fa-empty' }, t('这段话发往内网模型或没有敏感信息，不用脱敏')),
           testRes.value.reply ? (testRes.value.reply.error ? el('p', { class: 'fa-note err' }, testRes.value.reply.error) : el('div', null,
             el('div', { class: 'fa-ans', style: 'white-space:normal' }, richText(testRes.value.reply.text)),
-            el('p', { class: 'fa-empty' }, `${t('模型')}：${testRes.value.reply.model || t('系统默认')}${testRes.value.reply.fallback ? t('（前一个失败，已自动换模型）') : ''}`),
-            (testRes.value.reply.guards || []).length ? el('p', { class: 'fa-note warn' }, t('输出围栏命中：{p0}', { p0: testRes.value.reply.guards.map((g) => g.word).join('、') })) : null)) : null) : null)));
+            el('p', { class: 'fa-empty' }, `${t('模型')}${t('：')}${testRes.value.reply.model || t('系统默认')}${testRes.value.reply.fallback ? t('（前一个失败，已自动换模型）') : ''}`),
+            (testRes.value.reply.guards || []).length ? el('p', { class: 'fa-note warn' }, t('输出围栏命中：{p0}', { p0: testRes.value.reply.guards.map((g) => g.word).join(t('、')) })) : null)) : null) : null)));
 
   const vAudit = () => {
     const a = auditRes.value;
@@ -200,7 +200,7 @@ export default function gatewayTab(kit) {
           el('td', null, (r.tried || []).length ? (r.tried || []).map((x) => el('div', { class: x.ok ? '' : 'fa-empty' }, `${x.ok ? '✓' : '✗'} ${x.model}`)) : (r.model || '—')),
           el('td', null, r.blocked ? el('span', { class: 'fa-lv high' }, t('拦下')) : r.ok ? el('span', { class: 'fa-lv pass' }, t('成功')) : el('span', { class: 'fa-lv medium' }, t('失败'))),
           el('td', null, Object.entries(r.masked || {}).map(([k, n]) => `${t({ idcard: '身份证', bankcard: '卡号', phone: '手机', email: '邮箱', name: '客户名' }[k] || k)}×${n}`).join(' ') || '—'),
-          el('td', null, (r.guards || []).join('、') || '—'),
+          el('td', null, (r.guards || []).join(t('、')) || '—'),
           el('td', null, r.ms ? `${r.ms} ms` : '—')))))
         : el('p', { class: 'fa-empty' }, t('还没有调用记录：在任一模块用到模型，或在上面「真调一次」')),
       errNote('gwAudit'));

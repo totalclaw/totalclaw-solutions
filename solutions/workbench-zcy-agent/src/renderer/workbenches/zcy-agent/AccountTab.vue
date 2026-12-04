@@ -101,14 +101,14 @@
           <span class="ss-muted">{{ $t('先在入驻列表里点「继续入驻」进到填资料的页面，再点填写') }}</span>
         </div>
         <div v-if="check" class="zc-check" data-test="zc-onboard-check">
-          <p v-if="check.missing.length" class="ss-note warn"><i class="ri-error-warning-line"></i>{{ $t('这些文本资料还没填（在第 1 步里补）：{p0}', { p0: check.missing.join('、') }) }}</p>
+          <p v-if="check.missing.length" class="ss-note warn"><i class="ri-error-warning-line"></i>{{ $t('这些文本资料还没填（在第 1 步里补）：{p0}', { p0: check.missing.join($t('、')) }) }}</p>
           <p v-else class="ss-note ok"><i class="ri-check-line"></i>{{ $t('能自动填的 {n} 项文本资料都齐了', { n: check.ready.length }) }}</p>
-          <p class="ss-muted">{{ $t('要你在页面上处理的：{p0}', { p0: check.manual.join('、') }) }}</p>
+          <p class="ss-muted">{{ $t('要你在页面上处理的：{p0}', { p0: check.manual.join($t('、')) }) }}</p>
         </div>
         <template v-if="fill">
-          <p class="ss-note ok" data-test="zc-onboard-result"><i class="ri-check-line"></i>{{ $t('填了 {a} 项；{b} 项页面上本来就是这个值', { a: fill.filled.length, b: fill.same.length }) }}{{ fill.filled.length ? $t('：{p0}', { p0: fill.filled.join('、') }) : '' }}</p>
-          <p v-if="fill.kept.length" class="ss-note warn"><i class="ri-error-warning-line"></i>{{ $t('这些项页面上已经有不一样的值，没有动（以平台按营业执照预填的为准；要用你的资料覆盖就点右边）：{p0}', { p0: fill.kept.map((k) => `${k[0]}=${k[1]}`).join('；') }) }}<button type="button" class="ss-btn sm" :disabled="!!busy" @click="fillOnboard(true)">{{ $t('用我的资料覆盖') }}</button></p>
-          <p v-if="fill.missing.length" class="ss-note warn"><i class="ri-error-warning-line"></i>{{ $t('页面上没找到这些输入框（页面可能改版了），请手工填：{p0}', { p0: fill.missing.join('、') }) }}</p>
+          <p class="ss-note ok" data-test="zc-onboard-result"><i class="ri-check-line"></i>{{ $t('填了 {a} 项；{b} 项页面上本来就是这个值', { a: fill.filled.length, b: fill.same.length }) }}{{ fill.filled.length ? $t('：{p0}', { p0: fill.filled.join($t('、')) }) : '' }}</p>
+          <p v-if="fill.kept.length" class="ss-note warn"><i class="ri-error-warning-line"></i>{{ $t('这些项页面上已经有不一样的值，没有动（以平台按营业执照预填的为准；要用你的资料覆盖就点右边）：{p0}', { p0: fill.kept.map((k) => `${k[0]}=${k[1]}`).join($t('；')) }) }}<button type="button" class="ss-btn sm" :disabled="!!busy" @click="fillOnboard(true)">{{ $t('用我的资料覆盖') }}</button></p>
+          <p v-if="fill.missing.length" class="ss-note warn"><i class="ri-error-warning-line"></i>{{ $t('页面上没找到这些输入框（页面可能改版了），请手工填：{p0}', { p0: fill.missing.join($t('、')) }) }}</p>
           <p class="ss-note info"><i class="ri-cursor-line"></i>{{ $t('现在请在入驻页面上完成上传与选择，核对无误后亲自点「保存草稿」或「提交入驻申请」。') }}</p>
         </template>
       </StepCard>

@@ -80,7 +80,7 @@
           <span v-else-if="!courseReady" class="ss-muted">{{ $t('这门课还没有已构建的资料') }}</span>
           <span v-else-if="busy === 'quiz'" class="ss-muted">{{ $t('正在出题，通常 30～90 秒…') }}</span>
         </div>
-        <p v-if="quizMsg" class="ss-note" :class="quizMsg.dropped ? 'warn' : 'ok'"><i :class="quizMsg.dropped ? 'ri-alert-line' : 'ri-checkbox-circle-line'"></i>{{ $t('新出 {a} 道，丢弃 {b} 道', { a: quizMsg.made, b: quizMsg.dropped }) }}<template v-if="quizMsg.reasons.length">{{ $t('：{p0}', { p0: quizMsg.reasons.slice(0, 3).join('；') }) }}</template></p>
+        <p v-if="quizMsg" class="ss-note" :class="quizMsg.dropped ? 'warn' : 'ok'"><i :class="quizMsg.dropped ? 'ri-alert-line' : 'ri-checkbox-circle-line'"></i>{{ $t('新出 {a} 道，丢弃 {b} 道', { a: quizMsg.made, b: quizMsg.dropped }) }}<template v-if="quizMsg.reasons.length">{{ $t('：{p0}', { p0: quizMsg.reasons.slice(0, 3).join($t('；')) }) }}</template></p>
       </section>
 
       <section class="ss-panel">
@@ -97,7 +97,7 @@
             <div class="ca-bank__body">
               <p><span class="ss-chip brand">{{ typeLabel(q.type) }}</span> <b>{{ q.stem }}</b> <small class="ss-muted">{{ $t('{n} 分', { n: q.score }) }}</small></p>
               <ol v-if="q.options.length" type="A" class="ca-bank__opts"><li v-for="(o, i) in q.options" :key="i" :class="{ right: q.answer.includes('ABCDEFGH'[i]) }">{{ o }}</li></ol>
-              <p class="ca-bank__ans">{{ $t('答案：{p0}', { p0: answerText(q) }) }}<template v-if="q.points.length"> · {{ $t('要点：{p0}', { p0: q.points.join('；') }) }}</template></p>
+              <p class="ca-bank__ans">{{ $t('答案：{p0}', { p0: answerText(q) }) }}<template v-if="q.points.length"> · {{ $t('要点：{p0}', { p0: q.points.join($t('；')) }) }}</template></p>
               <p class="ca-bank__src"><i class="ri-double-quotes-l"></i>{{ q.sourceQuote }} <small>— {{ q.sourceTitle }}</small></p>
             </div>
             <label class="ca-check"><input type="checkbox" :checked="q.reviewed" @change="markReviewed(q.id, ($event.target as HTMLInputElement).checked)" />{{ $t('已审阅') }}</label>

@@ -79,9 +79,12 @@ function taskTransitions(prev, cur) {
 /** 纪要里的决议 / 待办（按行认：决议、结论、待办、负责人、截止） */
 function minutesItems(text) {
   const lines = String(text || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  // 界面提示按当前语言写前缀（Decision: / Keputusan: / Quyết định: / قرار:），这里各语言前缀都认
+  const DEC = /^(决议|结论|决定|decisions?|conclusions?|keputusan|quyết định|kết luận|قرار|القرار)\s*[:：]\s*/i;
+  const TODO = /^(待办|行动项|todo|to-do|action items?|tindakan|việc cần làm|مهمة|مهام)\s*[:：]\s*/i;
   return {
-    decisions: lines.filter((l) => /^(决议|结论|决定)[:：]/.test(l)).map((l) => l.replace(/^(决议|结论|决定)[:：]\s*/, '')).slice(0, 20),
-    todos: lines.filter((l) => /^(待办|行动项|TODO)[:：]/i.test(l) || /负责.{0,20}(前|之前)完成/.test(l)).map((l) => l.replace(/^(待办|行动项|TODO)[:：]\s*/i, '')).slice(0, 20),
+    decisions: lines.filter((l) => DEC.test(l)).map((l) => l.replace(DEC, '')).slice(0, 20),
+    todos: lines.filter((l) => TODO.test(l) || /负责.{0,20}(前|之前)完成/.test(l)).map((l) => l.replace(TODO, '')).slice(0, 20),
   };
 }
 

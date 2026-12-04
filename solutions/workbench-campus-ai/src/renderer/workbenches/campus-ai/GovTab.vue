@@ -36,7 +36,7 @@
 
         <StepCard step-key="gd-review" :index="2" :title="metas[2].title" :hint="metas[2].hint" :runtime="runtime['gd-review']" :is-current="currentKey === 'gd-review'">
           <template v-if="doc">
-            <p v-if="doc.unverified.length" class="ss-note warn" data-test="ca-doc-unverified"><i class="ri-alert-line"></i>{{ $t('正文里这些数字在要点和标题里找不到，请核对：{p0}', { p0: doc.unverified.join('、') }) }}</p>
+            <p v-if="doc.unverified.length" class="ss-note warn" data-test="ca-doc-unverified"><i class="ri-alert-line"></i>{{ $t('正文里这些数字在要点和标题里找不到，请核对：{p0}', { p0: doc.unverified.join($t('、')) }) }}</p>
             <label v-if="doc.unverified.length" class="ca-check"><input v-model="ack" type="checkbox" />{{ $t('我已逐处核对上面标出的数字') }}</label>
             <p v-else class="ss-note ok"><i class="ri-checkbox-circle-line"></i>{{ $t('正文里的数字都能在要点里找到') }}</p>
             <div class="ca-paper">

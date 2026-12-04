@@ -309,7 +309,7 @@
             <label class="ss-field"><span>{{ $t('邮件主题') }}</span><input v-model="mailSubject" type="text" /></label>
             <label class="ss-field"><span>{{ $t('邮件正文') }}</span><textarea v-model="mailText" rows="9"></textarea></label>
             <label class="ss-field"><span>{{ $t('收件人（多个用逗号、分号或换行隔开，下次自动带出）') }}</span><textarea v-model="recipients" rows="2" placeholder="a@example.com; b@example.com" data-test="fs-recipients"></textarea></label>
-            <p v-if="rcpt.bad.length" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ $t('这些地址写得不对：{p0}', { p0: rcpt.bad.join('、') }) }}</p>
+            <p v-if="rcpt.bad.length" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ $t('这些地址写得不对：{p0}', { p0: rcpt.bad.join($t('、')) }) }}</p>
             <div class="ss-actions">
               <button type="button" class="ss-btn primary" :disabled="!!busy || !rcpt.ok || rcpt.bad.length > 0" data-test="fs-report-send" @click="sendReport"><i :class="busy === 'fs-report-send' ? 'ri-loader-4-line spin' : 'ri-mail-send-line'"></i>{{ $t('发送给 {n} 位收件人', { n: rcpt.ok }) }}</button>
               <button v-if="report.kind === 'monthly' && !session?.ledgerWritten && suggestions.length" type="button" class="ss-btn" :disabled="!!busy" @click="toLedger"><i class="ri-book-2-line"></i>{{ $t('不发邮件，只把建议记入台账') }}</button>
@@ -580,8 +580,8 @@ async function sendReasonMails(): Promise<void> {
   await reasonAction('fs-reason-send', async () => {
     const r = await fs<{ sent: string[]; skipped: string[]; failed: Array<{ owner: string; message: string }> }>('reasons.send', { owners: picked.value });
     reasonNotes.value = [
-      ...(r.sent.length ? [{ text: i18nT('已发送给 {n} 人：{p0}', { n: r.sent.length, p0: r.sent.join('、') }), cls: 'ok' }] : []),
-      ...(r.skipped.length ? [{ text: i18nT('没有邮箱，没有发：{p0}', { p0: r.skipped.join('、') }), cls: 'warn' }] : []),
+      ...(r.sent.length ? [{ text: i18nT('已发送给 {n} 人：{p0}', { n: r.sent.length, p0: r.sent.join(i18nT('、')) }), cls: 'ok' }] : []),
+      ...(r.skipped.length ? [{ text: i18nT('没有邮箱，没有发：{p0}', { p0: r.skipped.join(i18nT('、')) }), cls: 'warn' }] : []),
       ...r.failed.map((f) => ({ text: i18nT('{p0} 发送失败：{p1}', { p0: f.owner, p1: f.message }), cls: 'danger' })),
     ];
     picked.value = [];

@@ -230,7 +230,7 @@
                   </tbody>
                 </table>
               </div>
-              <p v-else class="ss-note ok"><i class="ri-check-double-line"></i>{{ current.check.compared.length ? $t('核对了 {p0}，各单据一致', { p0: current.check.compared.map(fieldLabel).join('、') }) : $t('至少要有两份单据提取到同一字段才能核对') }}</p>
+              <p v-else class="ss-note ok"><i class="ri-check-double-line"></i>{{ current.check.compared.length ? $t('核对了 {p0}，各单据一致', { p0: current.check.compared.map(fieldLabel).join($t('、')) }) : $t('至少要有两份单据提取到同一字段才能核对') }}</p>
               <template v-if="current.check.findings?.length">
                 <div class="ss-subhead">{{ $t('金额与重量核对（逐行重算、合计、大写金额三方比对，按序号配行）') }}</div>
                 <ul class="ft-findings" data-test="ft-check-findings">
@@ -379,7 +379,7 @@ function fillFromQuote(): void {
 }
 function priceUnitLabel(u: string): string {
   const mode = /TON/i.test(u) ? i18nT('按吨') : /MPCS/i.test(u) ? i18nT('按千件') : i18nT('按件');
-  return `${u}（${mode}）`;
+  return `${u}${i18nT('（{p0}）', { p0: mode })}`;
 }
 function findingClass(l: FtDocFinding['level']): string { return l === 'error' ? 'bad' : l === 'warning' ? 'warn' : 'brand'; }
 function findingLabel(l: FtDocFinding['level']): string { return { error: i18nT('错误'), warning: i18nT('提醒'), info: i18nT('说明') }[l]; }

@@ -238,7 +238,7 @@ async function test(id?: string): Promise<void> {
   try {
     const r = await call<{ results: Array<{ channel: string; ok: boolean; error?: string }> }>('notify.test', { id });
     const bad = r.results.filter((x) => !x.ok);
-    hub.toast(bad.length ? 'warn' : 'success', bad.length ? bad.map((x) => `${x.channel}：${x.error || ''}`).join(i18nT('；')) : i18nT('测试通知已发出'));
+    hub.toast(bad.length ? 'warn' : 'success', bad.length ? bad.map((x) => `${x.channel}${i18nT('：')}${x.error || ''}`).join(i18nT('；')) : i18nT('测试通知已发出'));
     await hub.reload();
   } catch (e) {
     hub.toast('error', errorMessage(e));

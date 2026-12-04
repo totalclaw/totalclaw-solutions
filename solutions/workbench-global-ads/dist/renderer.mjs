@@ -597,7 +597,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
     }
     function Eo(t) {
       const n = String(t.projectName || "").replace(/[（(]\s*\d+\s*[:：]\s*\d+\s*[）)]\s*$/, "").trim() || o.t("广告成片");
-      return C[t.path] ? n : `${n}（${o.t("生成中")}）`;
+      return C[t.path] ? n : `${n}${o.t("（{p0}）", { p0: o.t("生成中") })}`;
     }
     function Xe(t) {
       const n = String(t || "").match(/-(9x16|4x5|16x9|1x1)\./i);
@@ -1486,7 +1486,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
     function na(t) {
       const n = Array.isArray(t?.skippedFiles) ? t.skippedFiles : [];
       if (!n.length) return;
-      const a = n.slice(0, 5).map((l) => `${String(l.name)}（${String(l.reason)}）`).join(o.t("、"));
+      const a = n.slice(0, 5).map((l) => `${String(l.name)}${o.t("（{p0}）", { p0: String(l.reason) })}`).join(o.t("、"));
       v.warn(o.t("有 {p0} 个素材读不出来，已跳过：{p1}", {
         p0: n.length,
         p1: a + (n.length > 5 ? "…" : "")
@@ -7916,7 +7916,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
   for (const [b, g] of je)
     H[b] = g;
   return H;
-}, zu = /* @__PURE__ */ Uu(Ru, [["__scopeId", "data-v-4086a892"]]);
+}, zu = /* @__PURE__ */ Uu(Ru, [["__scopeId", "data-v-17db9abd"]]);
 export {
   zu as default
 };

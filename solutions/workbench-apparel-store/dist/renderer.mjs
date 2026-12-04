@@ -771,7 +771,7 @@ const ot = { class: "ap-picker" }, st = {
                     /* CACHED */
                   )),
                   e.createTextVNode(
-                    e.toDisplayString(o.$t("照片不适合试穿：{p0}。请重拍一张单人、全身正面、光线充足的照片", { p0: n.value.photoCheck.issues.join("；") || o.$t("不符合要求") })),
+                    e.toDisplayString(o.$t("照片不适合试穿：{p0}。请重拍一张单人、全身正面、光线充足的照片", { p0: n.value.photoCheck.issues.join(o.$t("；")) || o.$t("不符合要求") })),
                     1
                     /* TEXT */
                   )
@@ -1833,7 +1833,7 @@ const ot = { class: "ap-picker" }, st = {
       ])
     ]));
   }
-}), nl = /* @__PURE__ */ j(tl, [["__scopeId", "data-v-9bf72ce2"]]), ll = { class: "ap-gl" }, ol = { class: "ap-head" }, sl = { class: "ss-muted" }, al = ["disabled"], rl = { class: "ss-muted" }, il = {
+}), nl = /* @__PURE__ */ j(tl, [["__scopeId", "data-v-eb05c97d"]]), ll = { class: "ap-gl" }, ol = { class: "ap-head" }, sl = { class: "ss-muted" }, al = ["disabled"], rl = { class: "ss-muted" }, il = {
   key: 0,
   class: "ss-empty"
 }, cl = { class: "ap-gl__items" }, dl = ["onClick"], ul = ["src"], ml = {
@@ -4489,7 +4489,7 @@ const xl = { class: "ap-live" }, eo = { class: "ss-panel" }, to = { class: "ap-h
             e.renderList(e.unref(u).byDay, (t) => (e.openBlock(), e.createElementBlock("div", {
               key: t.day,
               class: "ap-days__col",
-              title: `${t.day}：${g.$t("试穿")} ${t.tryons} / ${g.$t("成交")} ${t.purchased}`
+              title: g.$t("{p0}：{p1}", { p0: t.day, p1: `${g.$t("试穿")} ${t.tryons} / ${g.$t("成交")} ${t.purchased}` })
             }, [
               e.createElementVNode("div", ra, [
                 e.createElementVNode(
@@ -4545,7 +4545,7 @@ const xl = { class: "ap-live" }, eo = { class: "ss-panel" }, to = { class: "ap-h
             /* CACHED */
           )),
           e.createTextVNode(
-            e.toDisplayString(g.$t("试穿多、成交少：{p0}。建议检查价格、尺码是否齐全、实物与图片是否一致。", { p0: e.unref(u).lagging.map(s).join("、") })),
+            e.toDisplayString(g.$t("试穿多、成交少：{p0}。建议检查价格、尺码是否齐全、实物与图片是否一致。", { p0: e.unref(u).lagging.map(s).join(g.$t("、")) })),
             1
             /* TEXT */
           )
@@ -4775,7 +4775,7 @@ const xl = { class: "ap-live" }, eo = { class: "ss-panel" }, to = { class: "ap-h
       )
     ]));
   }
-}), Ia = /* @__PURE__ */ j(La, [["__scopeId", "data-v-8dafc412"]]), Ma = { class: "ap-ov" }, Ua = { class: "ss-panel" }, Oa = { class: "ss-muted" }, za = { class: "ap-ov__cards" }, Fa = { class: "ss-panel" }, Ka = { class: "ss-table-wrap" }, Pa = { class: "ss-table" }, Wa = { class: "ap-wrap" }, Ra = { class: "ap-wrap" }, ja = { class: "ss-panel" }, qa = { class: "ap-list" }, Ga = { class: "ss-panel" }, Ha = { class: "ss-muted" }, Qa = /* @__PURE__ */ e.defineComponent({
+}), Ia = /* @__PURE__ */ j(La, [["__scopeId", "data-v-c8318ebf"]]), Ma = { class: "ap-ov" }, Ua = { class: "ss-panel" }, Oa = { class: "ss-muted" }, za = { class: "ap-ov__cards" }, Fa = { class: "ss-panel" }, Ka = { class: "ss-table-wrap" }, Pa = { class: "ss-table" }, Wa = { class: "ap-wrap" }, Ra = { class: "ap-wrap" }, ja = { class: "ss-panel" }, qa = { class: "ap-list" }, Ga = { class: "ss-panel" }, Ha = { class: "ss-muted" }, Qa = /* @__PURE__ */ e.defineComponent({
   __name: "OverviewTab",
   setup(f) {
     const u = [

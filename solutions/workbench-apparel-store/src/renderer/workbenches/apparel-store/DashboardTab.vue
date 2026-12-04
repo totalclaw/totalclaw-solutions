@@ -24,7 +24,7 @@
     <section class="ss-panel">
       <header class="ap-head"><strong>{{ $t('近 14 天') }}</strong><span class="ss-muted"><i class="ap-dot a"></i>{{ $t('试穿') }} <i class="ap-dot b"></i>{{ $t('成交') }}</span></header>
       <div class="ap-days">
-        <div v-for="d in stats.byDay" :key="d.day" class="ap-days__col" :title="`${d.day}：${$t('试穿')} ${d.tryons} / ${$t('成交')} ${d.purchased}`">
+        <div v-for="d in stats.byDay" :key="d.day" class="ap-days__col" :title="$t('{p0}：{p1}', { p0: d.day, p1: `${$t('试穿')} ${d.tryons} / ${$t('成交')} ${d.purchased}` })">
           <div class="ap-days__bars"><i class="a" :style="{ height: `${(d.tryons / dayMax) * 100}%` }"></i><i class="b" :style="{ height: `${(d.purchased / dayMax) * 100}%` }"></i></div>
           <small>{{ d.day.slice(5) }}</small>
         </div>
@@ -33,7 +33,7 @@
 
     <section class="ss-panel">
       <header class="ap-head"><strong>{{ $t('款式排行') }}</strong></header>
-      <p v-if="stats.lagging.length" class="ss-note warn"><i class="ri-alert-line"></i>{{ $t('试穿多、成交少：{p0}。建议检查价格、尺码是否齐全、实物与图片是否一致。', { p0: stats.lagging.map(nameOf).join('、') }) }}</p>
+      <p v-if="stats.lagging.length" class="ss-note warn"><i class="ri-alert-line"></i>{{ $t('试穿多、成交少：{p0}。建议检查价格、尺码是否齐全、实物与图片是否一致。', { p0: stats.lagging.map(nameOf).join($t('、')) }) }}</p>
       <div class="ss-table-wrap">
         <table class="ss-table">
           <thead><tr><th>{{ $t('款式') }}</th><th class="num">{{ $t('试穿') }}</th><th class="num">{{ $t('成功') }}</th><th class="num">{{ $t('想试实物') }}</th><th class="num">{{ $t('到店') }}</th><th class="num">{{ $t('成交') }}</th></tr></thead>

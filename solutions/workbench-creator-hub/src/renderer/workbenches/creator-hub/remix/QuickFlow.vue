@@ -194,7 +194,7 @@ async function build(): Promise<void> {
     project.value = r.project;
     previewPath.value = '';
     output.value = '';
-    if (r.skipped.length) ctx.toast('warn', i18nT('这些文件读不了，已跳过：{p0}', { p0: r.skipped.join('、') }));
+    if (r.skipped.length) ctx.toast('warn', i18nT('这些文件读不了，已跳过：{p0}', { p0: r.skipped.join(i18nT('、')) }));
     steps.done('style', i18nT('{n} 个镜头', { n: r.project.shots.length }));
     if (!opts.subtitles) steps.done('subs', i18nT('不加字幕'));
     emit('reload');

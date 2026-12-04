@@ -117,22 +117,22 @@ export default function createSolution(sdk) {
       }
       function reportText(r) {
         const s = r.summary || { count: { high: 0, medium: 0, low: 0 }, missing: 0, index: 0, verdict: '' };
-        const lvZh = { high: '高', medium: '中', low: '低' };
+        const lvName = { high: t('高'), medium: t('中'), low: t('低') };
         const order = { high: 0, medium: 1, low: 2 };
         const risks = [...(r.review?.risks || [])].sort((a, b) => order[a.level] - order[b.level]).slice(0, 12);
         const lines = [
-          `# 《${r.pre?.title || r.fileName}》合同审查意见`,
-          `（由法务部「合同审查」工作台逐步审查：预分析 → 立场 → 模板 → 条款抽取 → 逐条审查 → 采纳修订）`,
+          `# ${t('《{p0}》合同审查意见', { p0: r.pre?.title || r.fileName })}`,
+          t('（由法务部「合同审查」工作台逐步审查：预分析 → 立场 → 模板 → 条款抽取 → 逐条审查 → 采纳修订）'),
           '',
-          `**结论**：${s.verdict}。高风险 ${s.count.high} 项、中风险 ${s.count.medium} 项、低风险 ${s.count.low} 项，缺失条款 ${s.missing} 项，风险指数 ${s.index}（0–100，越高越危险）。`,
+          t('**结论**：{p0}。高风险 {p1} 项、中风险 {p2} 项、低风险 {p3} 项，缺失条款 {p4} 项，风险指数 {p5}（0–100，越高越危险）。', { p0: s.verdict, p1: s.count.high, p2: s.count.medium, p3: s.count.low, p4: s.missing, p5: s.index }),
           r.review?.overall ? `\n${r.review.overall}` : '',
           '',
-          '## 主要风险与修改建议',
-          ...risks.map((x, i) => `${i + 1}. 【${lvZh[x.level]}】${ctName(x.clauseType)}${x.location ? `（第 ${x.location.para + 1} 段）` : '（缺失）'}：${x.reason}${x.suggestion ? `\n   建议：${x.suggestion}` : ''}`),
-          r.review?.missing?.length ? `\n## 缺失条款\n${r.review.missing.map(ctName).join('、')}` : '',
+          `## ${t('主要风险与修改建议')}`,
+          ...risks.map((x, i) => `${i + 1}. ${t('【{p0}】', { p0: lvName[x.level] })}${ctName(x.clauseType)}${x.location ? t('（第 {p0} 段）', { p0: x.location.para + 1 }) : t('（缺失）')}${t('：')}${x.reason}${x.suggestion ? `\n   ${t('建议：{p0}', { p0: x.suggestion })}` : ''}`),
+          r.review?.missing?.length ? `\n## ${t('缺失条款')}\n${r.review.missing.map(ctName).join(t('、'))}` : '',
           '',
-          `已采纳修订 ${(r.review?.risks || []).filter((x) => x.accepted).length} 条；带修订痕迹的 Word 与意见书可在「合同审查 → 报告与归档」导出。`,
-          '需老板确认：是否按以上建议与对方谈判修改；本意见供内部参考，签约前请执业律师复核。',
+          t('已采纳修订 {p0} 条；带修订痕迹的 Word 与意见书可在「合同审查 → 报告与归档」导出。', { p0: (r.review?.risks || []).filter((x) => x.accepted).length }),
+          t('需老板确认：是否按以上建议与对方谈判修改；本意见供内部参考，签约前请执业律师复核。'),
         ];
         return lines.filter((x) => x !== '').join('\n');
       }
@@ -144,7 +144,7 @@ export default function createSolution(sdk) {
         const say = async (n, label) => {
           go(n);
           auto.value = { key, no: job.meta?.taskNo ?? null, n, label };
-          await LF().progress(key, `第 ${n} 步 · ${label}`).catch(() => undefined);
+          await LF().progress(key, t('第 {p0} 步 · {p1}', { p0: n, p1: label })).catch(() => undefined);
           await sleep(900);
         };
         try {
@@ -274,7 +274,7 @@ export default function createSolution(sdk) {
         cur.value = n;
         if (scroller.value) scroller.value.scrollTop = 0;
       };
-      const ctName = (id) => meta.value?.clauseTypes.find((c) => c.id === id)?.zh || (id === 'other' ? t('其他') : id);
+      const ctName = (id) => { const zh = meta.value?.clauseTypes.find((c) => c.id === id)?.zh; return zh ? t(zh) : (id === 'other' ? t('其他') : id); };
 
       const head = (s, sub) => [
         h('h3', [`${s.n}. ${s.name}`, h('span', { class: `lga-st${s.done ? ' done' : ''}` }, s.optional ? t('可选') : s.done ? t('已完成') : t('待执行'))]),
@@ -304,11 +304,11 @@ export default function createSolution(sdk) {
           r?.pre
             ? h('table', { class: 'lga-tbl', style: 'margin-top:8px' }, [
                 h('tr', [h('th', t('合同名称')), h('td', r.pre.title || '—')]),
-                h('tr', [h('th', t('合同类型')), h('td', meta.value?.playbooks.find((b) => b.id === r.pre.contractType)?.name || t('其它'))]),
-                h('tr', [h('th', t('主体')), h('td', r.pre.parties.map((p) => `${p.role ? `${p.role}：` : ''}${p.name}`).join('；') || '—')]),
+                h('tr', [h('th', t('合同类型')), h('td', (() => { const n = meta.value?.playbooks.find((b) => b.id === r.pre.contractType)?.name; return n ? t(n) : t('其它'); })())]),
+                h('tr', [h('th', t('主体')), h('td', r.pre.parties.map((p) => `${p.role ? `${p.role}${t('：')}` : ''}${p.name}`).join(t('；')) || '—')]),
                 h('tr', [h('th', t('金额')), h('td', r.pre.amount || '—')]),
                 h('tr', [h('th', t('期限')), h('td', r.pre.term || '—')]),
-                h('tr', [h('th', t('建议重点')), h('td', r.pre.focus.join('；') || '—')]),
+                h('tr', [h('th', t('建议重点')), h('td', r.pre.focus.join(t('；')) || '—')]),
               ])
             : null,
         ]);
@@ -397,7 +397,7 @@ export default function createSolution(sdk) {
                 ]),
                 h('p', { class: 'lga-sub', style: 'margin-top:8px' }, `${t(sm.verdict)}。${rv.overall}`),
                 rv.stats.droppedQuotes || rv.stats.droppedBasis ? h('p', { class: 'lga-sub' }, t('已丢弃：{p0} 条风险的引用在原文找不到，{p1} 条法条格式不对（法律不在清单或条号超出）', { p0: rv.stats.droppedQuotes, p1: rv.stats.droppedBasis })) : null,
-                rv.missing.length ? h('p', [h('b', t('缺失条款：')), rv.missing.map(ctName).join('、')]) : null,
+                rv.missing.length ? h('p', [h('b', t('缺失条款：')), rv.missing.map(ctName).join(t('、'))]) : null,
                 h('table', { class: 'lga-tbl', style: 'margin-top:6px' }, [h('tr', [h('th', t('框架四问')), h('th', t('结论')), h('th', t('说明'))]), ...Object.entries(fw).map(([k, label]) => h('tr', [h('td', label), h('td', ans[rv.framework[k].answer]), h('td', rv.framework[k].note)]))]),
               ])
             : null,
@@ -426,11 +426,11 @@ export default function createSolution(sdk) {
                 h('span', { class: 'lga-sub', style: 'margin:0' }, locText(x.location)),
                 h('label', { style: 'margin-left:auto;cursor:pointer', onClick: (e) => e.stopPropagation() }, [h('input', { type: 'checkbox', checked: x.accepted, onChange: (e) => accept(x, e.target.checked) }), ` ${t('采纳')}`]),
               ]),
-              x.location ? h('div', { class: 'lga-q' }, `「${x.location.quote}」`) : null,
+              x.location ? h('div', { class: 'lga-q' }, `${t('「{p0}」', { p0: x.location.quote })}`) : null,
               h('div', x.reason),
               x.stanceWarning ? h('div', { class: 'lga-err' }, t(x.stanceWarning.startsWith('已删去') ? '修改建议里有对我方不利的表述，已删去，请人工复核：{p0}' : '{p0}', { p0: x.stanceWarning.replace(/^已删去对我方不利的表述：/, '').replace(/，请人工复核$/, '') })) : null,
               x.cost ? h('div', { class: 'lga-sub', style: 'margin:4px 0' }, t('后果：{p0}', { p0: x.cost })) : null,
-              x.legalBasis.length ? h('div', { class: 'lga-sub', style: 'margin:4px 0' }, `${t('依据')}：${x.legalBasis.map((b) => `${b.law}${b.article}`).join('；')}${t('（仅格式核对）')}`) : null,
+              x.legalBasis.length ? h('div', { class: 'lga-sub', style: 'margin:4px 0' }, `${t('依据')}${t('：')}${x.legalBasis.map((b) => `${b.law}${b.article}`).join(t('；'))}${t('（仅格式核对）')}`) : null,
               x.action !== 'delete' && x.action !== 'comment'
                 ? h('textarea', { class: 'lga-in', rows: 3, style: 'width:100%;margin-top:6px', value: x.suggestion, onClick: (e) => e.stopPropagation(), onInput: (e) => (x.suggestion = e.target.value), onChange: () => x.accepted && accept(x, true) })
                 : null,
@@ -507,7 +507,7 @@ export default function createSolution(sdk) {
             ]),
             h('div', { class: 'lga-steps', role: 'tablist' }, st.map((s) => h('button', { role: 'tab', 'aria-selected': cur.value === s.n, 'data-test': `lga-tab-${s.n}`, class: `${s.done ? 'done' : ''}${cur.value === s.n ? ' cur' : ''}`, disabled: !!a, onClick: () => go(s.n) }, `${s.n} ${s.name}${s.done ? ' ✓' : ''}`))),
             h('div', { class: 'lga-prog' }, h('i', { style: `width:${progress.value}%` })),
-            a ? h('div', { class: 'lga-auto', 'data-test': 'lga-autopilot' }, [h('span', { class: 'sp' }, '⟳'), h('b', t('AI 数字员工正在操作')), a.no != null ? t('（运营中心任务 #{p0}）', { p0: a.no }) : '', h('span', `· ${t('第 {p0} 步', { p0: a.n })}：${a.label}`)]) : null,
+            a ? h('div', { class: 'lga-auto', 'data-test': 'lga-autopilot' }, [h('span', { class: 'sp' }, '⟳'), h('b', t('AI 数字员工正在操作')), a.no != null ? t('（运营中心任务 #{p0}）', { p0: a.no }) : '', h('span', `· ${t('第 {p0} 步', { p0: a.n })}${t('：')}${a.label}`)]) : null,
           ]),
           h('div', { class: 'lga-body' }, [h('div', [VIEWS[cur.value - 1](st[cur.value - 1])]), vDoc()]),
         ]));

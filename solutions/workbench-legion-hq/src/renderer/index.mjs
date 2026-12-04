@@ -21,6 +21,13 @@ export function plainPayload(p) {
   }
 }
 
+/** 第 4 步「下令」交给主进程的参数：只含字符串与字符串数组，可直接结构化克隆（B-158） */
+export function commandPayload(text, legions, attachments) {
+  const list = (a) => Array.from(a || [], (x) => String(x));
+  const ids = list(attachments);
+  return { text: String(text || ''), legions: list(legions), ...(ids.length ? { attachments: ids } : {}) };
+}
+
 /** 宿主 / 传输层的英文技术报错翻成人话（其余原样） */
 export function humanInvokeError(e, t) {
   const msg = String((e && e.message) || e || '');
@@ -256,7 +263,7 @@ export default function createSolution(hostSdk) {
       async function pickAtt() {
         const r = await call('att', 'attach.pick');
         if (!Array.isArray(r)) return;
-        for (const a of r) if (a.warning) sdk.notify.warn(`${a.name}：${t(a.warning)}`);
+        for (const a of r) if (a.warning) sdk.notify.warn(`${a.name}${t('：')}${t(a.warning)}`);
         atts.value = [...atts.value, ...r].slice(0, 5);
       }
       const detail = ref(null);
@@ -325,7 +332,7 @@ export default function createSolution(hostSdk) {
           const bad = rs.filter((x) => x.state !== 'ok');
           if (!rs.length) sdk.notify.info(t('已保存；员工机上线后会自动下发'));
           else if (!bad.length) sdk.notify.info(t('已下发到 {p0} 台员工机', { p0: rs.length }));
-          else sdk.notify.warn(t('{p0} 台没下发成功：{p1}', { p0: bad.length, p1: bad.map((x) => x.error).filter(Boolean).join('；').slice(0, 160) }));
+          else sdk.notify.warn(t('{p0} 台没下发成功：{p1}', { p0: bad.length, p1: bad.map((x) => x.error).filter(Boolean).join(t('；')).slice(0, 160) }));
           await loadMcfg();
           mcOpen.value = '';
         } catch (e) {
@@ -365,7 +372,7 @@ export default function createSolution(hostSdk) {
       async function draftCustom() {
         try {
           customDraft.value = await call('custom', 'legions.draftCustom', { text: customText.value });
-          customDraft.value.hintsText = customDraft.value.routingHints.join('，');
+          customDraft.value.hintsText = customDraft.value.routingHints.join(t('，'));
         } catch (_) {
           /* 错误显示在 errLine */
         }
@@ -673,6 +680,8 @@ export default function createSolution(hostSdk) {
         try {
           const r = await call('hero', 'command', { text: v });
           heroCmd.value = '';
+          // 顶部总入口下令成功 → 第 4 步上次失败留下的红字一并清掉（B-158：之后那行红字一直留着）
+          err.cmd = '';
           sdk.notify.success(t('已交给 AI 总经理：#{p0}', { p0: r?.no ?? '' }));
         } catch (_) { /* errLine */ }
       }
@@ -696,10 +705,12 @@ export default function createSolution(hostSdk) {
         const v = String(text || '').trim();
         if (!v) return;
         try {
-          const ids = atts.value.map((x) => x.id);
-          const r = await call('cmd', 'command', { text: v, legions: forced.value, ...(ids.length ? { attachments: ids } : {}) });
+          const ids = atts.value.map((x) => String(x.id));
+          // 指定部门是响应式数组：这里直接拷成普通数组再交出去（plainPayload 之外再保一道，B-158）
+          const r = await call('cmd', 'command', commandPayload(v, forced.value, ids));
           cmd.value = '';
           atts.value = [];
+          err.hero = '';
           sdk.notify.info(t('已下令 #{p0}', { p0: r.no }));
         } catch (e) {
           /* err */
@@ -1110,7 +1121,7 @@ export default function createSolution(hostSdk) {
         return h('div', { class: 'lhq-card', id: 'lhq-s4' }, [
           ...stepHead(s, t('说一件事，AI 总经理判断要哪几个{p0}（一个 / 几个 / 全公司），派给承载它们的机器并发执行；多件事同时进行。钱、签约、对外发布、录用的最终动作进老板待办，AI 只准备不执行。', { p0: term.value })),
           h('div', { class: 'lhq-row' }, [
-            h('input', { class: 'lhq-in', style: 'flex:1;min-width:260px', maxlength: 2000, placeholder: t('例如：帮我审一下这份经销合同'), value: cmd.value, onInput: (e) => (cmd.value = e.target.value), onKeydown: (e) => e.key === 'Enter' && !e.isComposing && send(cmd.value) }),
+            h('input', { class: 'lhq-in', style: 'flex:1;min-width:260px', maxlength: 2000, placeholder: t('例如：帮我审一下这份经销合同'), value: cmd.value, onInput: (e) => { cmd.value = e.target.value; err.cmd = ''; }, onKeydown: (e) => e.key === 'Enter' && !e.isComposing && send(cmd.value) }),
             h('button', { class: 'lhq-btn', disabled: busy.att || atts.value.length >= 5, title: t('附上文件（合同、报表等），AI 会读原文'), 'data-test': 'lhq-attach', onClick: pickAtt }, [h('i', { class: 'ri-attachment-2' }), ' ', t('附件')]),
             h('button', { class: 'lhq-btn pri', disabled: busy.cmd, onClick: () => send(cmd.value) }, t('下令')),
           ]),
@@ -1136,6 +1147,7 @@ export default function createSolution(hostSdk) {
             ),
           ]),
           errLine('cmd'),
+          errLine('att'),
           !info.value?.hasModel ? h('div', { class: 'lhq-err' }, t('本机模型通道不可用：判定只能走关键词规则，本机执行的步骤会失败')) : null,
           h('div', { class: 'lhq-row', style: 'margin-top:8px' }, [
             h('label', [h('input', { type: 'checkbox', checked: info.value?.settings?.useModelTriage !== false, onChange: (e) => saveSettings({ useModelTriage: e.target.checked }) }), ' ', t('由 AI 总经理（模型）判定，失败回落关键词规则')]),
@@ -1286,7 +1298,7 @@ export default function createSolution(hostSdk) {
             rep ? h('button', { class: 'lhq-btn', onClick: async () => { try { const r = await sdk.invoke('exam.export'); if (!r.canceled) sdk.notify.success(t('已导出：{p0}', { p0: r.path })); } catch (e) { sdk.notify.warn(e.message); } } }, t('导出覆盖率报告')) : null,
           ]),
           rep?.gaps?.length
-            ? h('div', { class: 'lhq-sub', style: 'margin:6px 0' }, t('先补：{p0}', { p0: rep.gaps.slice(0, 5).map((g) => `${g.id} ${g.task}`).join('；') }))
+            ? h('div', { class: 'lhq-sub', style: 'margin:6px 0' }, t('先补：{p0}', { p0: rep.gaps.slice(0, 5).map((g) => `${g.id} ${g.task}`).join(t('；')) }))
             : null,
           ex
             ? h('table', { class: 'lhq-tbl' }, [
@@ -1418,7 +1430,7 @@ export default function createSolution(hostSdk) {
               }))
             : h('div', { class: 'idle' }, live ? t('各部门空闲。点「一键开始一体化演示」或在下面直接给 AI 总经理下令，模型输出会在这里逐字出现。') : t('排练模式下各部门在本机模拟执行、不调用模型；要看真实干活请点「一键开始一体化演示（真实执行）」。')),
           h('div', { class: 'cmd' }, [
-            h('input', { value: heroCmd.value, 'data-test': 'lhq-hero-cmd', placeholder: t('直接给 AI 总经理下令，例如：分析上月销售下滑原因并给出三条改进措施'), onInput: (e) => (heroCmd.value = e.target.value), onKeydown: (e) => e.key === 'Enter' && !e.isComposing && heroCommand() }),
+            h('input', { value: heroCmd.value, 'data-test': 'lhq-hero-cmd', placeholder: t('直接给 AI 总经理下令，例如：分析上月销售下滑原因并给出三条改进措施'), onInput: (e) => { heroCmd.value = e.target.value; err.hero = ''; }, onKeydown: (e) => e.key === 'Enter' && !e.isComposing && heroCommand() }),
             h('button', { class: 'hb go', disabled: busy.hero || !heroCmd.value.trim(), onClick: heroCommand }, t('下令')),
           ]),
           errLine('hero'),

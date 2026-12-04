@@ -53,7 +53,7 @@
               <span class="ss-muted">{{ $t('{n} 行', { n: f.rowCount }) }}</span>
               <button type="button" class="ss-link" @click="previews.splice(fi, 1)">{{ $t('移除') }}</button>
             </div>
-            <p v-if="missingOf(f).length" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ $t('这些必填列没认出来，请在下面手动对应：{p0}', { p0: missingOf(f).map(fieldLabel).join('、') }) }}</p>
+            <p v-if="missingOf(f).length" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ $t('这些必填列没认出来，请在下面手动对应：{p0}', { p0: missingOf(f).map(fieldLabel).join($t('、')) }) }}</p>
             <div class="iv-map">
               <label v-for="fd in FIELDS" :key="fd.key" class="ss-field">
                 <span>{{ fieldLabel(fd.key) }}<em v-if="fd.required">*</em></span>
@@ -204,7 +204,7 @@
               </div>
               <p v-if="exported.usedOfficial" class="ss-muted" data-test="iv-export-template">{{ exported.ownTemplate ? $t('用的是你提供的模板（{p0}）', { p0: exported.templateVersion }) : $t('用的是应用自带的官方模板（{p0}）', { p0: exported.templateVersion }) }}</p>
               <p v-if="exported.templateIgnored || !exported.usedOfficial" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ $t('官方模板没用上（文件读不了或结构不对），这份文件只有两张数据表，电子税务局可能拒收') }}</p>
-              <p v-if="exported.unplaced.length" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ $t('这些数据在模板里找不到对应的列，没有写进文件，请手工处理：{p0}', { p0: exported.unplaced.join('、') }) }}</p>
+              <p v-if="exported.unplaced.length" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ $t('这些数据在模板里找不到对应的列，没有写进文件，请手工处理：{p0}', { p0: exported.unplaced.join($t('、')) }) }}</p>
               <p v-for="w in exported.warnings" :key="w" class="ss-note warn"><i class="ri-error-warning-line"></i>{{ w }}</p>
             </template>
           </div>
@@ -234,7 +234,7 @@
               <button type="button" class="ss-btn" :disabled="!!busy || !exported" data-test="iv-self-import" @click="markHanded(exported!.ids)"><i class="ri-user-line"></i>{{ $t('我自己选文件导入，标记为开具中') }}</button>
             </div>
             <template v-if="attached">
-              <p class="ss-note" :class="attached.previewCount === attached.expected && !attached.diff.length ? 'ok' : 'danger'"><i class="ri-list-check-2"></i>{{ $t('页面导入后列出 {a} 张，应为 {b} 张', { a: attached.previewCount, b: attached.expected }) }}{{ attached.diff.length ? $t('；这些流水号的价税合计和页面上的不一致：{p0}', { p0: attached.diff.join('、') }) : '' }}{{ attached.missing.length ? $t('；页面上没有这些流水号：{p0}', { p0: attached.missing.slice(0, 5).join('、') }) : '' }}</p>
+              <p class="ss-note" :class="attached.previewCount === attached.expected && !attached.diff.length ? 'ok' : 'danger'"><i class="ri-list-check-2"></i>{{ $t('页面导入后列出 {a} 张，应为 {b} 张', { a: attached.previewCount, b: attached.expected }) }}{{ attached.diff.length ? $t('；这些流水号的价税合计和页面上的不一致：{p0}', { p0: attached.diff.join($t('、')) }) : '' }}{{ attached.missing.length ? $t('；页面上没有这些流水号：{p0}', { p0: attached.missing.slice(0, 5).join($t('、')) }) : '' }}</p>
               <p v-for="m in attached.messages" :key="m" class="ss-note warn"><i class="ri-message-2-line"></i>{{ m.slice(0, 200) }}</p>
               <p class="ss-note info"><i class="ri-cursor-line"></i>{{ $t('现在请在电子税务局页面上核对列表，确认无误后亲自点「批量开具」。开完回到下一步读回结果。') }}</p>
             </template>
@@ -416,7 +416,7 @@ async function importSlips(paths: string[]): Promise<void> {
     pasteText.value = ''; showPaste.value = false;
     importNotes.value = [
       ...r.rejected.map((x) => i18nT('没有收下（和原文对不上）：{p0}', { p0: x })),
-      ...(r.unreadable.length ? [i18nT('这些文件读不出文字：{p0}', { p0: r.unreadable.join('、') })] : []),
+      ...(r.unreadable.length ? [i18nT('这些文件读不出文字：{p0}', { p0: r.unreadable.join(i18nT('、')) })] : []),
       i18nT('付款回单里通常没有税号和规范的开票项目，请在下一步补全'),
     ];
   });
@@ -465,7 +465,7 @@ async function suggestCodes(): Promise<void> {
   await run('i-code', async () => {
     const r = await iv<{ suggested: number; unsure: string[] }>('goods.suggest', { batchId: batchId.value });
     await loadCodes();
-    codeNote.value = i18nT('模型建议了 {a} 个，请逐条核对后点确认', { a: r.suggested }) + (r.unsure.length ? i18nT('；这些它没把握，要你自己查：{p0}', { p0: r.unsure.join('、') }) : '');
+    codeNote.value = i18nT('模型建议了 {a} 个，请逐条核对后点确认', { a: r.suggested }) + (r.unsure.length ? i18nT('；这些它没把握，要你自己查：{p0}', { p0: r.unsure.join(i18nT('、')) }) : '');
   });
 }
 async function saveCode(name: string): Promise<void> {

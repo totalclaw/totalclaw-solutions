@@ -1,0 +1,42 @@
+{
+  "id": "embedded-video-studio",
+  "version": "2.0.5",
+  "treeDigest": "649e007f0b587328d0224e13a92b6605e66e98e04f0b34ab7240d84410817922",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 2134,
+      "sha256": "b825be8c58c29e27c5db04723986559b7368730d1ee79889f21c4908e741e0a0"
+    },
+    {
+      "path": "README.md",
+      "size": 838,
+      "sha256": "b437c4f378dea73cc3bec69f5a1aeb4ba406ab16a24dbde83d0f3e4b09b6e6db"
+    },
+    {
+      "path": "dist/host-modules.json",
+      "size": 1027,
+      "sha256": "bd40ec1e85aef71e9c37b0e227b2c7663939989cc1d32345dfc93dc6a5883b04"
+    },
+    {
+      "path": "dist/renderer.mjs",
+      "size": 166128,
+      "sha256": "e1e5346ffc21437f7000ee9ccb0fa76c4cc306037a8dd1c77f6352c7cfa51fa1"
+    },
+    {
+      "path": "dist/style.css",
+      "size": 43057,
+      "sha256": "1d280db0a7afb1824b40a84b43d314b5f930436e80c65792f462868688136ed7"
+    },
+    {
+      "path": "migrations/README.md",
+      "size": 296,
+      "sha256": "6c3df3a98c2e1edd97d979407b0361a4361842982960b8e6cab3dccd620c9f1e"
+    },
+    {
+      "path": "solution.json",
+      "size": 1914,
+      "sha256": "86c452845b7dc32f961b8c556f89f9fda0f31c9fa2de81d3efbc5ccc3006c1cd"
+    }
+  ]
+}

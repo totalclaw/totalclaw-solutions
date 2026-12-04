@@ -54,7 +54,7 @@
             <p v-if="customer.purgedAt" class="ss-note warn"><i class="ri-delete-bin-line"></i>{{ $t('该顾客的照片与试穿图已清除') }}</p>
             <p v-else-if="customer.photo && !customer.photoCheck" class="ss-muted"><i class="ri-loader-4-line spin"></i>{{ $t('正在检查照片…') }}</p>
             <p v-else-if="customer.photoCheck?.unchecked" class="ss-note warn"><i class="ri-error-warning-line"></i>{{ customer.photoCheck.issues.join($t('；')) }}</p>
-            <p v-else-if="customer.photoCheck && !customer.photoCheck.ok" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ $t('照片不适合试穿：{p0}。请重拍一张单人、全身正面、光线充足的照片', { p0: customer.photoCheck.issues.join('；') || $t('不符合要求') }) }}</p>
+            <p v-else-if="customer.photoCheck && !customer.photoCheck.ok" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ $t('照片不适合试穿：{p0}。请重拍一张单人、全身正面、光线充足的照片', { p0: customer.photoCheck.issues.join($t('；')) || $t('不符合要求') }) }}</p>
             <p v-else-if="customer.photoCheck?.ok" class="ss-note ok"><i class="ri-check-line"></i>{{ $t('照片合格：单人、全身、光线正常') }}</p>
             <div class="ss-actions">
               <button type="button" class="ss-btn sm" :class="{ primary: !customer.photo }" :disabled="!!busy" @click="uploadPhoto"><i class="ri-camera-line"></i>{{ customer.photo ? $t('换一张照片') : $t('上传全身照') }}</button>

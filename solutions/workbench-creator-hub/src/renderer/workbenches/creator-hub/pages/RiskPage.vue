@@ -38,7 +38,7 @@
           <dl>
             <div><dt>{{ $t('触发原因') }}</dt><dd>{{ r.reason || '—' }}</dd></div>
             <div><dt>{{ $t('开始时间') }}</dt><dd>{{ fmtTime(r.since) }}</dd></div>
-            <div><dt>{{ $t('冷却截止') }}</dt><dd>{{ r.cooldownUntil ? `${fmtTime(r.cooldownUntil)}（${countdown(r.cooldownUntil)}）` : '—' }}</dd></div>
+            <div><dt>{{ $t('冷却截止') }}</dt><dd>{{ r.cooldownUntil ? `${fmtTime(r.cooldownUntil)}${$t('（{p0}）', { p0: countdown(r.cooldownUntil) })}` : '—' }}</dd></div>
             <div><dt>{{ $t('恢复进度') }}</dt><dd>{{ r.progress }}</dd></div>
             <div><dt>{{ $t('受阻任务') }}</dt><dd>{{ r.blocked }}</dd></div>
             <div><dt>{{ $t('网络出口') }}</dt><dd>{{ $t('本机网络（不使用代理）') }}</dd></div>

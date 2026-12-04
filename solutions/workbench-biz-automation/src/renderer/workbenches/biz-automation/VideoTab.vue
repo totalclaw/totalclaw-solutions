@@ -42,7 +42,7 @@
         </template>
         <div v-else class="ba-summary">
           <span class="ss-chip brand">{{ videoTypeLabel(current.type) }}</span>
-          <span>{{ current.garmentIds.map(garmentName).join('、') || $t('数字人成片') }}</span>
+          <span>{{ current.garmentIds.map(garmentName).join($t('、')) || $t('数字人成片') }}</span>
           <span v-if="current.brief" class="ss-muted">{{ current.brief }}</span>
           <span class="ss-muted">{{ current.platforms.map(platformLabel).join(' / ') }}</span>
         </div>
@@ -130,7 +130,7 @@
         <template v-if="current">
           <p class="ss-muted">{{ $t('用你在内置浏览器里登录的平台账号发布：先确认登录，再逐个平台上传、填文案、提交，平台回执逐条显示。建议每个账号每天不超过 3 条。') }}</p>
           <div class="ss-actions">
-            <button type="button" class="ss-btn primary" :disabled="!!busy || (current.status !== 'approved' && current.status !== 'published' && current.status !== 'publishing')" @click="publish"><i class="ri-send-plane-line"></i>{{ $t('发布到 {p0}', { p0: current.platforms.map(platformLabel).join('、') }) }}</button>
+            <button type="button" class="ss-btn primary" :disabled="!!busy || (current.status !== 'approved' && current.status !== 'published' && current.status !== 'publishing')" @click="publish"><i class="ri-send-plane-line"></i>{{ $t('发布到 {p0}', { p0: current.platforms.map(platformLabel).join($t('、')) }) }}</button>
             <button v-if="current.status === 'publishing'" type="button" class="ss-link" @click="markPublished(true)">{{ $t('已在工作流里发完') }}</button>
             <button v-if="current.status === 'publishing'" type="button" class="ss-link" @click="markPublished(false)">{{ $t('没发成功，退回') }}</button>
             <span v-if="current.publishedAt" class="ss-chip ok">{{ $t('已发布 {p0}', { p0: fmtDateTime(current.publishedAt) }) }}</span>

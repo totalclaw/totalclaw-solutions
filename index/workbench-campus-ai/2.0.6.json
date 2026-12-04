@@ -1,0 +1,47 @@
+{
+  "id": "workbench-campus-ai",
+  "version": "2.0.6",
+  "treeDigest": "dc04b98a55904b13305bec6ab8edb64ca409f399a8e5a936a105d1f0a2a77e2c",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 2132,
+      "sha256": "4def29ee165292dfe8d82b38eb1d358cbdcf92f590855bb4e5929d4a4de3768b"
+    },
+    {
+      "path": "README.md",
+      "size": 1537,
+      "sha256": "861f77b44e565be8a0ffe30968ce0950c618ec8eef551458bbbaa1457a46b9c8"
+    },
+    {
+      "path": "dist/host-modules.json",
+      "size": 1473,
+      "sha256": "399f2e7243315d02b7ffd64816150ea7d0001db71753af7036962d6672585024"
+    },
+    {
+      "path": "dist/main.cjs",
+      "size": 228156,
+      "sha256": "aca41996fa3576015217d186021c53227fc456cb42ab44551d1c0d94a1d94cba"
+    },
+    {
+      "path": "dist/renderer.mjs",
+      "size": 376759,
+      "sha256": "4bc69ad167e00e8bd411006acadeb44d56e900ebbe8437ed8de89bb75c599c29"
+    },
+    {
+      "path": "dist/style.css",
+      "size": 43442,
+      "sha256": "3de8aa471d2009a8321d5295550d7c027969dad44dbc0055ffba2d23df68391b"
+    },
+    {
+      "path": "migrations/README.md",
+      "size": 296,
+      "sha256": "6c3df3a98c2e1edd97d979407b0361a4361842982960b8e6cab3dccd620c9f1e"
+    },
+    {
+      "path": "solution.json",
+      "size": 2412,
+      "sha256": "98edd6a981f7ad6293d55e4895ae24a2d32c02d6a38473347834ad7b61a617fe"
+    }
+  ]
+}

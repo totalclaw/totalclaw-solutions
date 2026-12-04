@@ -306,12 +306,12 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
         T.value = await D("ingest.preview", { path: t, slot: "roster", sheet: n });
       }, { mark: !1 });
     }
-    const a = e.computed(() => E.flatMap((t) => $.map((n) => ({ sys: t, slot: n, t: _[t][n] }))).filter((t) => t.t)), r = e.computed(() => {
+    const a = e.computed(() => E.flatMap((t) => $.map((n) => ({ sys: t, slot: n, t: _[t][n] }))).filter((t) => t.t)), i = e.computed(() => {
       if (!a.value.length) return o.t("至少放一个系统的报表");
       for (const t of a.value)
         if (pt(t.slot, t.t.mapping, !!_[t.sys].flow).length) return o.t("{p0}：还有必填列没有对应上", { p0: t.t.fileName });
       return T.value && pt("roster", T.value.mapping, !1).length ? o.t("花名册还没有对应上姓名列") : "";
-    }), m = e.computed(() => !r.value);
+    }), m = e.computed(() => !i.value);
     function S(t) {
       return t.systems.map((n) => o.t("{p0} {p1} 个流程", { p0: n.system, p1: n.flows })).join(o.t("，")) + o.t("；花名册 {p0} 人", { p0: t.roster });
     }
@@ -349,7 +349,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
       const n = V.findIndex((l) => l.key === t);
       n < 1 && (W.value = null), n < 2 && (w.value = null, ce.value = "", we.value = ""), n < 3 && (P.value = null), n < 4 && (he.value = [], ke.value = ""), n < 5 && (le.value = null, De.value = "", Le.value = "");
     }
-    const W = e.ref(null), _e = e.computed(() => (W.value?.unmatched || []).filter((t) => !t.regular)), Ve = e.computed(() => (W.value?.aliases || []).filter((t) => t.target !== gt)), i = (t) => (W.value?.ruleTypes || []).filter((n) => n.system.toUpperCase().split("/").includes(t.toUpperCase()));
+    const W = e.ref(null), _e = e.computed(() => (W.value?.unmatched || []).filter((t) => !t.regular)), Ve = e.computed(() => (W.value?.aliases || []).filter((t) => t.target !== gt)), r = (t) => (W.value?.ruleTypes || []).filter((n) => n.system.toUpperCase().split("/").includes(t.toUpperCase()));
     async function h() {
       return A("fs-check", async () => {
         W.value = await D("check.run");
@@ -421,8 +421,8 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
       window.confirm(o.t("给 {n} 位责任人各发一封原因收集邮件？", { n: t })) && await ae("fs-reason-send", async () => {
         const n = await D("reasons.send", { owners: Z.value });
         he.value = [
-          ...n.sent.length ? [{ text: o.t("已发送给 {n} 人：{p0}", { n: n.sent.length, p0: n.sent.join("、") }), cls: "ok" }] : [],
-          ...n.skipped.length ? [{ text: o.t("没有邮箱，没有发：{p0}", { p0: n.skipped.join("、") }), cls: "warn" }] : [],
+          ...n.sent.length ? [{ text: o.t("已发送给 {n} 人：{p0}", { n: n.sent.length, p0: n.sent.join(o.t("、")) }), cls: "ok" }] : [],
+          ...n.skipped.length ? [{ text: o.t("没有邮箱，没有发：{p0}", { p0: n.skipped.join(o.t("、")) }), cls: "warn" }] : [],
           ...n.failed.map((l) => ({ text: o.t("{p0} 发送失败：{p1}", { p0: l.owner, p1: l.message }), cls: "danger" }))
         ], Z.value = [], await fe();
       });
@@ -850,10 +850,10 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                   /* TEXT */
                 )
               ], 8, al),
-              r.value ? (e.openBlock(), e.createElementBlock(
+              i.value ? (e.openBlock(), e.createElementBlock(
                 "span",
                 rl,
-                e.toDisplayString(r.value),
+                e.toDisplayString(i.value),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
@@ -1180,7 +1180,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                 (e.openBlock(!0), e.createElementBlock(
                                   e.Fragment,
                                   null,
-                                  e.renderList(i(l.system), (p) => (e.openBlock(), e.createElementBlock("option", {
+                                  e.renderList(r(l.system), (p) => (e.openBlock(), e.createElementBlock("option", {
                                     key: p.flowType,
                                     value: p.flowType
                                   }, e.toDisplayString(p.category) + " · " + e.toDisplayString(p.flowType), 9, $l))),
@@ -3965,7 +3965,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                         /* CACHED */
                       )),
                       e.createTextVNode(
-                        e.toDisplayString(t.$t("这些地址写得不对：{p0}", { p0: ye.value.bad.join("、") })),
+                        e.toDisplayString(t.$t("这些地址写得不对：{p0}", { p0: ye.value.bad.join(t.$t("、")) })),
                         1
                         /* TEXT */
                       )
@@ -4068,7 +4068,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
   for (const [E, $] of k)
     y[E] = $;
   return y;
-}, Ba = /* @__PURE__ */ Ee(wa, [["__scopeId", "data-v-a1a585f1"]]), Xe = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:echarts/core"];
+}, Ba = /* @__PURE__ */ Ee(wa, [["__scopeId", "data-v-68d69ccb"]]), Xe = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:echarts/core"];
 if (!Xe) throw new Error("宿主模块未就绪：npm:echarts/core");
 Xe.default;
 const Qe = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:echarts/renderers"];
@@ -4159,22 +4159,22 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
         tooltip: { trigger: "axis" },
         legend: { data: [o.t("合规率（%）"), o.t("平均用时（天）")], textStyle: { color: s.axis }, top: 0 },
         grid: { left: 44, right: 44, top: 34, bottom: 28 },
-        xAxis: { type: "category", data: a.map((r) => r.label), axisLabel: { color: s.axis, fontSize: 10, hideOverlap: !0 }, axisLine: { lineStyle: { color: s.grid } } },
+        xAxis: { type: "category", data: a.map((i) => i.label), axisLabel: { color: s.axis, fontSize: 10, hideOverlap: !0 }, axisLine: { lineStyle: { color: s.grid } } },
         yAxis: [
-          { type: "value", max: 100, min: (r) => Math.max(0, Math.floor((r.min - 5) / 5) * 5), axisLabel: { color: s.axis, formatter: "{value}%" }, splitLine: { lineStyle: { color: s.grid } } },
+          { type: "value", max: 100, min: (i) => Math.max(0, Math.floor((i.min - 5) / 5) * 5), axisLabel: { color: s.axis, formatter: "{value}%" }, splitLine: { lineStyle: { color: s.grid } } },
           { type: "value", axisLabel: { color: s.axis }, splitLine: { show: !1 } }
         ],
         series: [
           {
             name: o.t("合规率（%）"),
             type: "line",
-            data: a.map((r) => r.complianceRate == null ? null : Math.round(r.complianceRate * 1e3) / 10),
+            data: a.map((i) => i.complianceRate == null ? null : Math.round(i.complianceRate * 1e3) / 10),
             itemStyle: { color: s.brand },
             lineStyle: { color: s.brand },
             connectNulls: !0,
             markLine: { silent: !0, symbol: "none", lineStyle: { color: s.bad, type: "dashed" }, label: { formatter: G(R.value), color: s.bad }, data: [{ yAxis: Math.round(R.value * 1e3) / 10 }] }
           },
-          { name: o.t("平均用时（天）"), type: "line", yAxisIndex: 1, data: a.map((r) => r.avgDays), itemStyle: { color: s.warn }, lineStyle: { color: s.warn }, connectNulls: !0 }
+          { name: o.t("平均用时（天）"), type: "line", yAxisIndex: 1, data: a.map((i) => i.avgDays), itemStyle: { color: s.warn }, lineStyle: { color: s.warn }, connectNulls: !0 }
         ]
       };
     }), c = e.computed(() => {
@@ -4183,11 +4183,11 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
         tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
         grid: { left: 8, right: 52, top: 8, bottom: 8, containLabel: !0 },
         xAxis: { type: "value", max: 100, axisLabel: { color: s.axis, formatter: "{value}%" }, splitLine: { lineStyle: { color: s.grid } } },
-        yAxis: { type: "category", data: a.map((r) => r.flowType.length > 14 ? `${r.flowType.slice(0, 13)}…` : r.flowType), axisLabel: { color: s.axis, fontSize: 11 }, axisLine: { lineStyle: { color: s.grid } } },
+        yAxis: { type: "category", data: a.map((i) => i.flowType.length > 14 ? `${i.flowType.slice(0, 13)}…` : i.flowType), axisLabel: { color: s.axis, fontSize: 11 }, axisLine: { lineStyle: { color: s.grid } } },
         series: [{
           type: "bar",
           barMaxWidth: 16,
-          data: a.map((r) => ({ value: Math.round(r.complianceRate * 1e3) / 10, itemStyle: { color: r.complianceRate < R.value ? s.bad : s.brand, borderRadius: 3 } })),
+          data: a.map((i) => ({ value: Math.round(i.complianceRate * 1e3) / 10, itemStyle: { color: i.complianceRate < R.value ? s.bad : s.brand, borderRadius: 3 } })),
           label: { show: !0, position: "right", formatter: "{c}%", color: s.axis, fontSize: 11 },
           markLine: { silent: !0, symbol: "none", lineStyle: { color: s.warn, type: "dashed" }, label: { show: !1 }, data: [{ xAxis: Math.round(R.value * 1e3) / 10 }] }
         }]
@@ -4230,17 +4230,17 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
               e.withDirectives(e.createElementVNode(
                 "select",
                 {
-                  "onUpdate:modelValue": a[0] || (a[0] = (r) => g.snapshotId = r),
+                  "onUpdate:modelValue": a[0] || (a[0] = (i) => g.snapshotId = i),
                   "data-test": "fs-board-period"
                 },
                 [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(U.value, (r) => (e.openBlock(), e.createElementBlock("option", {
-                      key: r.id,
-                      value: r.id
-                    }, e.toDisplayString(e.unref($e)(r.kind)) + " · " + e.toDisplayString(r.label), 9, Oa))),
+                    e.renderList(U.value, (i) => (e.openBlock(), e.createElementBlock("option", {
+                      key: i.id,
+                      value: i.id
+                    }, e.toDisplayString(e.unref($e)(i.kind)) + " · " + e.toDisplayString(i.label), 9, Oa))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -4262,7 +4262,7 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
               e.withDirectives(e.createElementVNode(
                 "select",
                 {
-                  "onUpdate:modelValue": a[1] || (a[1] = (r) => g.system = r),
+                  "onUpdate:modelValue": a[1] || (a[1] = (i) => g.system = i),
                   "data-test": "fs-board-system"
                 },
                 [
@@ -4276,10 +4276,10 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(y.value.options.systems, (r) => (e.openBlock(), e.createElementBlock("option", {
-                      key: r,
-                      value: r
-                    }, e.toDisplayString(r), 9, Ka))),
+                    e.renderList(y.value.options.systems, (i) => (e.openBlock(), e.createElementBlock("option", {
+                      key: i,
+                      value: i
+                    }, e.toDisplayString(i), 9, Ka))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -4301,7 +4301,7 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
               e.withDirectives(e.createElementVNode(
                 "select",
                 {
-                  "onUpdate:modelValue": a[2] || (a[2] = (r) => g.category = r)
+                  "onUpdate:modelValue": a[2] || (a[2] = (i) => g.category = i)
                 },
                 [
                   e.createElementVNode(
@@ -4314,10 +4314,10 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(y.value.options.categories, (r) => (e.openBlock(), e.createElementBlock("option", {
-                      key: r,
-                      value: r
-                    }, e.toDisplayString(r), 9, za))),
+                    e.renderList(y.value.options.categories, (i) => (e.openBlock(), e.createElementBlock("option", {
+                      key: i,
+                      value: i
+                    }, e.toDisplayString(i), 9, za))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -4339,7 +4339,7 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
               e.withDirectives(e.createElementVNode(
                 "select",
                 {
-                  "onUpdate:modelValue": a[3] || (a[3] = (r) => g.flowType = r)
+                  "onUpdate:modelValue": a[3] || (a[3] = (i) => g.flowType = i)
                 },
                 [
                   e.createElementVNode(
@@ -4352,10 +4352,10 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(y.value.options.flowTypes, (r) => (e.openBlock(), e.createElementBlock("option", {
-                      key: r,
-                      value: r
-                    }, e.toDisplayString(r), 9, ja))),
+                    e.renderList(y.value.options.flowTypes, (i) => (e.openBlock(), e.createElementBlock("option", {
+                      key: i,
+                      value: i
+                    }, e.toDisplayString(i), 9, ja))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -4377,7 +4377,7 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
               e.withDirectives(e.createElementVNode(
                 "select",
                 {
-                  "onUpdate:modelValue": a[4] || (a[4] = (r) => g.dept = r)
+                  "onUpdate:modelValue": a[4] || (a[4] = (i) => g.dept = i)
                 },
                 [
                   e.createElementVNode(
@@ -4390,10 +4390,10 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(y.value.options.depts, (r) => (e.openBlock(), e.createElementBlock("option", {
-                      key: r,
-                      value: r
-                    }, e.toDisplayString(r), 9, Ha))),
+                    e.renderList(y.value.options.depts, (i) => (e.openBlock(), e.createElementBlock("option", {
+                      key: i,
+                      value: i
+                    }, e.toDisplayString(i), 9, Ha))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -4566,12 +4566,12 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
                   (e.openBlock(), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(k, (r) => e.createElementVNode("button", {
-                      key: r,
+                    e.renderList(k, (i) => e.createElementVNode("button", {
+                      key: i,
                       type: "button",
-                      class: e.normalizeClass({ on: C.value === r }),
-                      onClick: (m) => C.value = r
-                    }, e.toDisplayString(e.unref($e)(r)), 11, ar)),
+                      class: e.normalizeClass({ on: C.value === i }),
+                      onClick: (m) => C.value = i
+                    }, e.toDisplayString(e.unref($e)(i)), 11, ar)),
                     64
                     /* STABLE_FRAGMENT */
                   ))
@@ -4711,71 +4711,71 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(y.value.byType, (r) => (e.openBlock(), e.createElementBlock("tr", {
-                      key: r.category + r.flowType + r.system,
-                      class: e.normalizeClass(["fs-click", { bad: r.complianceRate !== null && r.complianceRate < R.value }]),
-                      onClick: (m) => Y(r)
+                    e.renderList(y.value.byType, (i) => (e.openBlock(), e.createElementBlock("tr", {
+                      key: i.category + i.flowType + i.system,
+                      class: e.normalizeClass(["fs-click", { bad: i.complianceRate !== null && i.complianceRate < R.value }]),
+                      onClick: (m) => Y(i)
                     }, [
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(r.category),
+                        e.toDisplayString(i.category),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(r.flowType),
+                        e.toDisplayString(i.flowType),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(r.system),
+                        e.toDisplayString(i.system),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         fr,
-                        e.toDisplayString(r.doneCount),
+                        e.toDisplayString(i.doneCount),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         Dr,
-                        e.toDisplayString(e.unref(j)(r.avgDays)),
+                        e.toDisplayString(e.unref(j)(i.avgDays)),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         Sr,
-                        e.toDisplayString(r.limitDays ?? "-"),
+                        e.toDisplayString(i.limitDays ?? "-"),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         $r,
-                        e.toDisplayString(e.unref(G)(r.complianceRate)),
+                        e.toDisplayString(e.unref(G)(i.complianceRate)),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         br,
-                        e.toDisplayString(r.runningCount),
+                        e.toDisplayString(i.runningCount),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         _r,
-                        e.toDisplayString(r.runningOverdue),
+                        e.toDisplayString(i.runningOverdue),
                         1
                         /* TEXT */
                       )
@@ -4877,62 +4877,62 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(y.value.reviewerRank, (r) => (e.openBlock(), e.createElementBlock("tr", {
-                      key: r.name
+                    e.renderList(y.value.reviewerRank, (i) => (e.openBlock(), e.createElementBlock("tr", {
+                      key: i.name
                     }, [
                       e.createElementVNode(
                         "td",
                         Kr,
-                        e.toDisplayString(r.rank),
+                        e.toDisplayString(i.rank),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(r.name),
+                        e.toDisplayString(i.name),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(r.dept),
+                        e.toDisplayString(i.dept),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(r.identity),
+                        e.toDisplayString(i.identity),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         Wr,
-                        e.toDisplayString(r.count),
+                        e.toDisplayString(i.count),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         Ur,
-                        e.toDisplayString(r.compliant),
+                        e.toDisplayString(i.compliant),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         zr,
-                        e.toDisplayString(e.unref(G)(r.rate)),
+                        e.toDisplayString(e.unref(G)(i.rate)),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         Ir,
-                        e.toDisplayString(e.unref(j)(r.avgDays)),
+                        e.toDisplayString(e.unref(j)(i.avgDays)),
                         1
                         /* TEXT */
                       )
@@ -4964,7 +4964,7 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": a[5] || (a[5] = (r) => b.value = r),
+                    "onUpdate:modelValue": a[5] || (a[5] = (i) => b.value = i),
                     type: "checkbox"
                   },
                   null,
@@ -5083,41 +5083,41 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(O.value, (r) => (e.openBlock(), e.createElementBlock("tr", {
-                      key: r.system + r.flowNo
+                    e.renderList(O.value, (i) => (e.openBlock(), e.createElementBlock("tr", {
+                      key: i.system + i.flowNo
                     }, [
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(r.system),
+                        e.toDisplayString(i.system),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(r.flowNo),
+                        e.toDisplayString(i.flowNo),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(r.flowType),
+                        e.toDisplayString(i.flowType),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(r.initiator),
+                        e.toDisplayString(i.initiator),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(r.dept),
+                        e.toDisplayString(i.dept),
                         1
                         /* TEXT */
                       ),
@@ -5125,9 +5125,9 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
                         e.createElementVNode(
                           "span",
                           {
-                            class: e.normalizeClass(["ss-chip", e.unref(St)(r)])
+                            class: e.normalizeClass(["ss-chip", e.unref(St)(i)])
                           },
-                          e.toDisplayString(e.unref(Dt)(r)),
+                          e.toDisplayString(e.unref(Dt)(i)),
                           3
                           /* TEXT, CLASS */
                         )
@@ -5135,49 +5135,49 @@ const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
                       e.createElementVNode(
                         "td",
                         Qr,
-                        e.toDisplayString(e.unref(j)(r.days)),
+                        e.toDisplayString(e.unref(j)(i.days)),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         Zr,
-                        e.toDisplayString(r.limitDays ?? "-"),
+                        e.toDisplayString(i.limitDays ?? "-"),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         xr,
-                        e.toDisplayString(r.overdueDays ? e.unref(j)(r.overdueDays) : "-"),
+                        e.toDisplayString(i.overdueDays ? e.unref(j)(i.overdueDays) : "-"),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(r.currentNode),
+                        e.toDisplayString(i.currentNode),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(r.currentHandler),
+                        e.toDisplayString(i.currentHandler),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(e.unref(Ke)(r.startAt)),
+                        e.toDisplayString(e.unref(Ke)(i.startAt)),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(e.unref(Ke)(r.endAt)),
+                        e.toDisplayString(e.unref(Ke)(i.endAt)),
                         1
                         /* TEXT */
                       )
@@ -5284,7 +5284,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
         y.info(m ? o.t("发出了 {n} 条提醒", { n: m }) : o.t("现在没有新的到期提醒"));
       });
     }
-    async function r() {
+    async function i() {
       await z(async () => {
         await D("reminders.clear");
       });
@@ -5826,7 +5826,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
             {
               type: "button",
               class: "ss-link",
-              onClick: r
+              onClick: i
             },
             e.toDisplayString(m.$t("清空")),
             1
@@ -6056,7 +6056,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
               type: "button",
               class: e.normalizeClass({ on: C.value === a }),
               "data-test": `fs-ledger-filter-${a}`,
-              onClick: (r) => C.value = a
+              onClick: (i) => C.value = a
             }, e.toDisplayString(e.unref(qe)(a)), 11, ld)),
             64
             /* STABLE_FRAGMENT */
@@ -6460,18 +6460,18 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(U.value === a.id ? a.progress : a.progress.slice(-3), (r, m) => (e.openBlock(), e.createElementBlock("li", { key: m }, [
+                e.renderList(U.value === a.id ? a.progress : a.progress.slice(-3), (i, m) => (e.openBlock(), e.createElementBlock("li", { key: m }, [
                   e.createElementVNode(
                     "time",
                     null,
-                    e.toDisplayString(e.unref(q.fmtDateTime)(r.at)),
+                    e.toDisplayString(e.unref(q.fmtDateTime)(i.at)),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "span",
                     null,
-                    e.toDisplayString(r.text),
+                    e.toDisplayString(i.text),
                     1
                     /* TEXT */
                   )
@@ -6483,7 +6483,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ss-link",
-                  onClick: (r) => U.value = a.id
+                  onClick: (i) => U.value = a.id
                 }, e.toDisplayString(c.$t("看全部 {n} 条进展", { n: a.progress.length })), 9, fd)
               ])) : e.createCommentVNode("v-if", !0)
             ])) : e.createCommentVNode("v-if", !0),
@@ -6493,12 +6493,12 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                 { key: 0 },
                 [
                   e.withDirectives(e.createElementVNode("input", {
-                    "onUpdate:modelValue": (r) => R[a.id] = r,
+                    "onUpdate:modelValue": (i) => R[a.id] = i,
                     type: "text",
                     class: "fs-note-input",
                     placeholder: c.$t("记一条执行进展（与责任人确认的情况）"),
                     "data-test": "fs-ledger-progress",
-                    onKeydown: e.withKeys(e.withModifiers((r) => z(a), ["prevent"]), ["enter"])
+                    onKeydown: e.withKeys(e.withModifiers((i) => z(a), ["prevent"]), ["enter"])
                   }, null, 40, Sd), [
                     [e.vModelText, R[a.id]]
                   ]),
@@ -6507,7 +6507,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                     class: "ss-btn sm",
                     disabled: E.value || !(R[a.id] || "").trim(),
                     "data-test": "fs-ledger-progress-save",
-                    onClick: (r) => z(a)
+                    onClick: (i) => z(a)
                   }, [
                     s[20] || (s[20] = e.createElementVNode(
                       "i",
@@ -6532,7 +6532,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                 class: "ss-btn sm primary",
                 disabled: E.value,
                 "data-test": "fs-ledger-done",
-                onClick: (r) => T(a, "done")
+                onClick: (i) => T(a, "done")
               }, [
                 s[21] || (s[21] = e.createElementVNode(
                   "i",
@@ -6553,7 +6553,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                 class: "ss-btn sm",
                 disabled: E.value,
                 "data-test": "fs-ledger-archive",
-                onClick: (r) => T(a, "archived")
+                onClick: (i) => T(a, "archived")
               }, [
                 s[22] || (s[22] = e.createElementVNode(
                   "i",
@@ -6573,19 +6573,19 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                 type: "button",
                 class: "ss-link",
                 disabled: E.value,
-                onClick: (r) => T(a, "doing")
+                onClick: (i) => T(a, "doing")
               }, e.toDisplayString(c.$t("重新打开")), 9, wd)) : e.createCommentVNode("v-if", !0),
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-link",
                 disabled: E.value,
-                onClick: (r) => O(a)
+                onClick: (i) => O(a)
               }, e.toDisplayString(c.$t("修改")), 9, Bd),
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-link danger",
                 disabled: E.value,
-                onClick: (r) => X(a)
+                onClick: (i) => X(a)
               }, e.toDisplayString(c.$t("删除")), 9, Cd)
             ])
           ],
@@ -6634,33 +6634,33 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
       { key: "personal", title: o.t("OA / 费控个人节点") },
       { key: "managers", title: o.t("审核人身份") }
     ], y = J, E = e.ref(null), $ = e.ref(!1), g = e.ref(""), C = e.ref([]), b = e.ref("e2e"), U = e.ref(""), R = e.ref(""), V = e.reactive({ riskPct: 80, avgIncreaseDays: 3, minPct: 95, amountThreshold: 1e5, internalDays: 3, externalDays: 7, improveRemindDays: 7 }), B = e.ref(""), F = e.ref("");
-    function I(i) {
-      E.value = i, f(i.thresholds), B.value = i.holidays.join(`
-`), F.value = i.extraWorkdays.join(`
+    function I(r) {
+      E.value = r, f(r.thresholds), B.value = r.holidays.join(`
+`), F.value = r.extraWorkdays.join(`
 `);
     }
-    function f(i) {
-      Object.assign(V, { riskPct: Math.round(i.riskRatio * 1e3) / 10, avgIncreaseDays: i.avgIncreaseDays, minPct: Math.round(i.minComplianceRate * 1e3) / 10, amountThreshold: i.amountThreshold, internalDays: i.internalDays, externalDays: i.externalDays, improveRemindDays: i.improveRemindDays });
+    function f(r) {
+      Object.assign(V, { riskPct: Math.round(r.riskRatio * 1e3) / 10, avgIncreaseDays: r.avgIncreaseDays, minPct: Math.round(r.minComplianceRate * 1e3) / 10, amountThreshold: r.amountThreshold, internalDays: r.internalDays, externalDays: r.externalDays, improveRemindDays: r.improveRemindDays });
     }
     async function A() {
       try {
         I(await D("rules.get")), g.value = "";
-      } catch (i) {
-        g.value = q.errorMessage(i);
+      } catch (r) {
+        g.value = q.errorMessage(r);
       }
     }
     e.onMounted(A);
-    const Y = (...i) => {
+    const Y = (...r) => {
       const h = U.value.trim().toLowerCase();
-      return !h || i.some((N) => String(N || "").toLowerCase().includes(h));
-    }, d = e.computed(() => ({ e2e: E.value?.e2e.length ?? 0, cssNodes: E.value?.cssNodes.length ?? 0, oaFkNodes: E.value?.oaFkNodes.length ?? 0, personal: E.value?.personal.length ?? 0, managers: E.value?.managers.length ?? 0 })), O = e.computed(() => (E.value?.e2e ?? []).filter((i) => Y(i.category, i.flowType, i.system))), _ = e.computed(() => (E.value?.cssNodes ?? []).filter((i) => Y(i.flowType, i.feeType, i.node))), T = e.computed(() => (E.value?.oaFkNodes ?? []).filter((i) => Y(i[0], i[1]))), z = e.computed(() => (E.value?.personal ?? []).filter((i) => Y(i.identity, i.category, i.flowType, i.platform))), X = e.computed(() => (E.value?.managers ?? []).filter((i) => Y(i))), se = e.computed(() => O.value.slice(0, ve)), c = e.computed(() => _.value.slice(0, ve)), s = e.computed(() => T.value.slice(0, ve)), a = e.computed(() => z.value.slice(0, ve)), r = e.computed(() => {
-      const i = { e2e: O.value.length, cssNodes: _.value.length, oaFkNodes: T.value.length, personal: z.value.length, managers: X.value.length }[b.value];
-      return i > ve ? o.t("符合条件的有 {a} 行，这里列前 {b} 行；用搜索缩小范围", { a: i, b: ve }) : o.t("{a} 行", { a: i });
+      return !h || r.some((N) => String(N || "").toLowerCase().includes(h));
+    }, d = e.computed(() => ({ e2e: E.value?.e2e.length ?? 0, cssNodes: E.value?.cssNodes.length ?? 0, oaFkNodes: E.value?.oaFkNodes.length ?? 0, personal: E.value?.personal.length ?? 0, managers: E.value?.managers.length ?? 0 })), O = e.computed(() => (E.value?.e2e ?? []).filter((r) => Y(r.category, r.flowType, r.system))), _ = e.computed(() => (E.value?.cssNodes ?? []).filter((r) => Y(r.flowType, r.feeType, r.node))), T = e.computed(() => (E.value?.oaFkNodes ?? []).filter((r) => Y(r[0], r[1]))), z = e.computed(() => (E.value?.personal ?? []).filter((r) => Y(r.identity, r.category, r.flowType, r.platform))), X = e.computed(() => (E.value?.managers ?? []).filter((r) => Y(r))), se = e.computed(() => O.value.slice(0, ve)), c = e.computed(() => _.value.slice(0, ve)), s = e.computed(() => T.value.slice(0, ve)), a = e.computed(() => z.value.slice(0, ve)), i = e.computed(() => {
+      const r = { e2e: O.value.length, cssNodes: _.value.length, oaFkNodes: T.value.length, personal: z.value.length, managers: X.value.length }[b.value];
+      return r > ve ? o.t("符合条件的有 {a} 行，这里列前 {b} 行；用搜索缩小范围", { a: r, b: ve }) : o.t("{a} 行", { a: r });
     });
-    async function m(i) {
+    async function m(r) {
       $.value = !0, g.value = "", R.value = "";
       try {
-        return await i(), await ne(), !0;
+        return await r(), await ne(), !0;
       } catch (h) {
         return g.value = q.errorMessage(h), !1;
       } finally {
@@ -6668,9 +6668,9 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
       }
     }
     async function S() {
-      const i = await D("files.pick", { multi: !1 });
-      i.length && (C.value = [], await m(async () => {
-        const h = await D("rules.import", { path: i[0] });
+      const r = await D("files.pick", { multi: !1 });
+      r.length && (C.value = [], await m(async () => {
+        const h = await D("rules.import", { path: r[0] });
         C.value = h.warnings, await A();
       }));
     }
@@ -6702,22 +6702,22 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
         f(await D("rules.thresholds", { patch: null }));
       });
     }
-    const oe = (i) => i.split(/[\s,，;；]+/).map((h) => h.trim()).filter(Boolean);
+    const oe = (r) => r.split(/[\s,，;；]+/).map((h) => h.trim()).filter(Boolean);
     async function W() {
       await m(async () => {
         await D("calendar.save", { holidays: oe(B.value), extraWorkdays: oe(F.value) }), await A();
       }) && (R.value = "cal");
     }
     async function _e() {
-      const i = await D("dirs.pick");
-      i && await Ve(i);
+      const r = await D("dirs.pick");
+      r && await Ve(r);
     }
-    async function Ve(i) {
+    async function Ve(r) {
       await m(async () => {
-        await D("settings.patch", { patch: { outputDir: i } });
+        await D("settings.patch", { patch: { outputDir: r } });
       });
     }
-    return (i, h) => (e.openBlock(), e.createElementBlock("div", Ad, [
+    return (r, h) => (e.openBlock(), e.createElementBlock("div", Ad, [
       g.value ? (e.openBlock(), e.createElementBlock("p", Fd, [
         h[11] || (h[11] = e.createElementVNode(
           "i",
@@ -6741,7 +6741,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
           /* CACHED */
         )),
         e.createTextVNode(
-          e.toDisplayString(i.$t("正在加载规则…")),
+          e.toDisplayString(r.$t("正在加载规则…")),
           1
           /* TEXT */
         )
@@ -6755,7 +6755,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
               e.createElementVNode(
                 "h3",
                 null,
-                e.toDisplayString(i.$t("时效规则表")),
+                e.toDisplayString(r.$t("时效规则表")),
                 1
                 /* TEXT */
               ),
@@ -6765,7 +6765,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                   class: e.normalizeClass(["ss-chip", E.value.custom ? "brand" : ""]),
                   "data-test": "fs-rules-source"
                 },
-                e.toDisplayString(E.value.custom ? i.$t("导入的：{p0}", { p0: E.value.version }) : i.$t("内置：{p0}", { p0: E.value.version })),
+                e.toDisplayString(E.value.custom ? r.$t("导入的：{p0}", { p0: E.value.version }) : r.$t("内置：{p0}", { p0: E.value.version })),
                 3
                 /* TEXT, CLASS */
               ),
@@ -6791,7 +6791,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString(i.$t("导入更新后的《时效看板指标》")),
+                  e.toDisplayString(r.$t("导入更新后的《时效看板指标》")),
                   1
                   /* TEXT */
                 )
@@ -6812,7 +6812,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString(i.$t("恢复内置规则")),
+                  e.toDisplayString(r.$t("恢复内置规则")),
                   1
                   /* TEXT */
                 )
@@ -6821,7 +6821,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
             e.createElementVNode(
               "p",
               Wd,
-              e.toDisplayString(i.$t("导入时整体替换下面五张表。工作簿里要有这五张工作表：端到端用时、CSS各节点时效要求、oa、费控节点内外部、oa费控个人节点时效要求、审核人身份。导入后「通报」里已经算过的结果要重新计算。")),
+              e.toDisplayString(r.$t("导入时整体替换下面五张表。工作簿里要有这五张工作表：端到端用时、CSS各节点时效要求、oa、费控节点内外部、oa费控个人节点时效要求、审核人身份。导入后「通报」里已经算过的结果要重新计算。")),
               1
               /* TEXT */
             ),
@@ -6881,14 +6881,14 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(i.$t("搜索")),
+                  e.toDisplayString(r.$t("搜索")),
                   1
                   /* TEXT */
                 ),
                 e.withDirectives(e.createElementVNode("input", {
                   "onUpdate:modelValue": h[0] || (h[0] = (N) => U.value = N),
                   type: "text",
-                  placeholder: i.$t("流程名、节点、姓名")
+                  placeholder: r.$t("流程名、节点、姓名")
                 }, null, 8, jd), [
                   [e.vModelText, U.value]
                 ])
@@ -6901,28 +6901,28 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("大类")),
+                      e.toDisplayString(r.$t("大类")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("流程细类")),
+                      e.toDisplayString(r.$t("流程细类")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("所属系统")),
+                      e.toDisplayString(r.$t("所属系统")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("整体时效要求")),
+                      e.toDisplayString(r.$t("整体时效要求")),
                       1
                       /* TEXT */
                     )
@@ -6957,7 +6957,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(N.variants?.length ? N.variants.map((ee) => i.$t("标题含「{a}」{b} 天", { a: ee.keyword, b: ee.limitDays })).join("；") : N.limitDays == null ? i.$t("无整体时效要求") : i.$t("{n} 天", { n: N.limitDays })),
+                        e.toDisplayString(N.variants?.length ? N.variants.map((ee) => r.$t("标题含「{a}」{b} 天", { a: ee.keyword, b: ee.limitDays })).join(r.$t("；")) : N.limitDays == null ? r.$t("无整体时效要求") : r.$t("{n} 天", { n: N.limitDays })),
                         1
                         /* TEXT */
                       )
@@ -6972,42 +6972,42 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("事务类型")),
+                      e.toDisplayString(r.$t("事务类型")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("费用类型")),
+                      e.toDisplayString(r.$t("费用类型")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("审批节点")),
+                      e.toDisplayString(r.$t("审批节点")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("是否计入端到端")),
+                      e.toDisplayString(r.$t("是否计入端到端")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       Gd,
-                      e.toDisplayString(i.$t("单节点要求（工作日）")),
+                      e.toDisplayString(r.$t("单节点要求（工作日）")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("备注")),
+                      e.toDisplayString(r.$t("备注")),
                       1
                       /* TEXT */
                     )
@@ -7045,7 +7045,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                           {
                             class: e.normalizeClass(["ss-chip", N.internal ? "brand" : ""])
                           },
-                          e.toDisplayString(N.internal ? i.$t("内部（计入）") : i.$t("外部（不计入）")),
+                          e.toDisplayString(N.internal ? r.$t("内部（计入）") : r.$t("外部（不计入）")),
                           3
                           /* TEXT, CLASS */
                         )
@@ -7075,21 +7075,21 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("流程名")),
+                      e.toDisplayString(r.$t("流程名")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("环节名称")),
+                      e.toDisplayString(r.$t("环节名称")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("节点属性")),
+                      e.toDisplayString(r.$t("节点属性")),
                       1
                       /* TEXT */
                     )
@@ -7120,7 +7120,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                           {
                             class: e.normalizeClass(["ss-chip", N[2] ? "brand" : ""])
                           },
-                          e.toDisplayString(N[2] ? i.$t("内部") : i.$t("外部")),
+                          e.toDisplayString(N[2] ? r.$t("内部") : r.$t("外部")),
                           3
                           /* TEXT, CLASS */
                         )
@@ -7136,49 +7136,49 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("审核人身份")),
+                      e.toDisplayString(r.$t("审核人身份")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("大类")),
+                      e.toDisplayString(r.$t("大类")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("流程细类")),
+                      e.toDisplayString(r.$t("流程细类")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("平台")),
+                      e.toDisplayString(r.$t("平台")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("金额")),
+                      e.toDisplayString(r.$t("金额")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("重要性")),
+                      e.toDisplayString(r.$t("重要性")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       Zd,
-                      e.toDisplayString(i.$t("时效要求（天）")),
+                      e.toDisplayString(r.$t("时效要求（天）")),
                       1
                       /* TEXT */
                     )
@@ -7220,7 +7220,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(N.amount === "le10w" ? i.$t("金额线以内") : N.amount === "gt10w" ? i.$t("金额线以上") : i.$t("不分金额")),
+                        e.toDisplayString(N.amount === "le10w" ? r.$t("金额线以内") : N.amount === "gt10w" ? r.$t("金额线以上") : r.$t("不分金额")),
                         1
                         /* TEXT */
                       ),
@@ -7249,14 +7249,14 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("姓名")),
+                      e.toDisplayString(r.$t("姓名")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
                       null,
-                      e.toDisplayString(i.$t("身份")),
+                      e.toDisplayString(r.$t("身份")),
                       1
                       /* TEXT */
                     )
@@ -7277,7 +7277,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                       e.createElementVNode(
                         "td",
                         null,
-                        e.toDisplayString(i.$t("管理干部")),
+                        e.toDisplayString(r.$t("管理干部")),
                         1
                         /* TEXT */
                       )
@@ -7291,7 +7291,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
             e.createElementVNode(
               "p",
               tc,
-              e.toDisplayString(b.value === "managers" ? i.$t("名单以外的人按非管理干部算；花名册里「身份」写了管理干部的人也会算作管理干部。") : r.value),
+              e.toDisplayString(b.value === "managers" ? r.$t("名单以外的人按非管理干部算；花名册里「身份」写了管理干部的人也会算作管理干部。") : i.value),
               1
               /* TEXT */
             )
@@ -7301,7 +7301,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
               e.createElementVNode(
                 "h3",
                 null,
-                e.toDisplayString(i.$t("判定阈值")),
+                e.toDisplayString(r.$t("判定阈值")),
                 1
                 /* TEXT */
               ),
@@ -7317,14 +7317,14 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                 class: "ss-link",
                 disabled: $.value,
                 onClick: de
-              }, e.toDisplayString(i.$t("恢复默认")), 9, nc)
+              }, e.toDisplayString(r.$t("恢复默认")), 9, nc)
             ]),
             e.createElementVNode("div", sc, [
               e.createElementVNode("label", oc, [
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(i.$t("较大逾期风险：在途时长超过时效要求的（%）")),
+                  e.toDisplayString(r.$t("较大逾期风险：在途时长超过时效要求的（%）")),
                   1
                   /* TEXT */
                 ),
@@ -7354,7 +7354,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(i.$t("异常：平均用时环比增加超过（天）")),
+                  e.toDisplayString(r.$t("异常：平均用时环比增加超过（天）")),
                   1
                   /* TEXT */
                 ),
@@ -7382,7 +7382,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(i.$t("异常：时效合规率低于（%）")),
+                  e.toDisplayString(r.$t("异常：时效合规率低于（%）")),
                   1
                   /* TEXT */
                 ),
@@ -7412,7 +7412,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(i.$t("金额线（元，管理干部审核时效按它分两档）")),
+                  e.toDisplayString(r.$t("金额线（元，管理干部审核时效按它分两档）")),
                   1
                   /* TEXT */
                 ),
@@ -7440,7 +7440,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(i.$t("内部流程在途跟进间隔（天）")),
+                  e.toDisplayString(r.$t("内部流程在途跟进间隔（天）")),
                   1
                   /* TEXT */
                 ),
@@ -7468,7 +7468,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(i.$t("外部流程在途跟进间隔（天）")),
+                  e.toDisplayString(r.$t("外部流程在途跟进间隔（天）")),
                   1
                   /* TEXT */
                 ),
@@ -7496,7 +7496,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(i.$t("改善事项到期前几天提醒")),
+                  e.toDisplayString(r.$t("改善事项到期前几天提醒")),
                   1
                   /* TEXT */
                 ),
@@ -7537,7 +7537,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString(i.$t("保存阈值")),
+                  e.toDisplayString(r.$t("保存阈值")),
                   1
                   /* TEXT */
                 )
@@ -7545,7 +7545,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
               R.value === "th" ? (e.openBlock(), e.createElementBlock(
                 "span",
                 yc,
-                e.toDisplayString(i.$t("已保存")),
+                e.toDisplayString(r.$t("已保存")),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
@@ -7556,14 +7556,14 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
               e.createElementVNode(
                 "h3",
                 null,
-                e.toDisplayString(i.$t("节假日日历")),
+                e.toDisplayString(r.$t("节假日日历")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "span",
                 vc,
-                e.toDisplayString(i.$t("CSS 节点的个人审核用时只算工作日：周末不算，下面的节假日不算，调休上班的周末要算")),
+                e.toDisplayString(r.$t("CSS 节点的个人审核用时只算工作日：周末不算，下面的节假日不算，调休上班的周末要算")),
                 1
                 /* TEXT */
               )
@@ -7573,7 +7573,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(i.$t("节假日（工作日里放假的日期，一行一个，如 2026-10-01）")),
+                  e.toDisplayString(r.$t("节假日（工作日里放假的日期，一行一个，如 2026-10-01）")),
                   1
                   /* TEXT */
                 ),
@@ -7595,7 +7595,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(i.$t("调休上班（要上班的周六、周日，一行一个）")),
+                  e.toDisplayString(r.$t("调休上班（要上班的周六、周日，一行一个）")),
                   1
                   /* TEXT */
                 ),
@@ -7630,7 +7630,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString(i.$t("保存日历")),
+                  e.toDisplayString(r.$t("保存日历")),
                   1
                   /* TEXT */
                 )
@@ -7638,7 +7638,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
               R.value === "cal" ? (e.openBlock(), e.createElementBlock(
                 "span",
                 fc,
-                e.toDisplayString(i.$t("已保存")),
+                e.toDisplayString(r.$t("已保存")),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
@@ -7649,7 +7649,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
               e.createElementVNode(
                 "h3",
                 null,
-                e.toDisplayString(i.$t("输出目录")),
+                e.toDisplayString(r.$t("输出目录")),
                 1
                 /* TEXT */
               )
@@ -7676,7 +7676,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                   class: "ss-link",
                   onClick: _e
                 },
-                e.toDisplayString(i.$t("更改")),
+                e.toDisplayString(r.$t("更改")),
                 1
                 /* TEXT */
               ),
@@ -7688,7 +7688,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
                   class: "ss-link",
                   onClick: h[10] || (h[10] = (N) => Ve(""))
                 },
-                e.toDisplayString(i.$t("恢复默认位置")),
+                e.toDisplayString(r.$t("恢复默认位置")),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
@@ -7696,7 +7696,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
             e.createElementVNode(
               "p",
               $c,
-              e.toDisplayString(i.$t("通报、明细表、原因收集表、示例数据和台账导出都放在这里")),
+              e.toDisplayString(r.$t("通报、明细表、原因收集表、示例数据和台账导出都放在这里")),
               1
               /* TEXT */
             )
@@ -7707,7 +7707,7 @@ const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-k
       )) : e.createCommentVNode("v-if", !0)
     ]));
   }
-}), _c = /* @__PURE__ */ Ee(bc, [["__scopeId", "data-v-b38aae3f"]]), wc = { class: "fs-workbench" }, Bc = { class: "workbench-header" }, Cc = { class: "heading" }, Tc = { class: "eyebrow" }, Lc = { class: "subtitle" }, Ac = { class: "header-actions" }, Fc = ["disabled"], Oc = {
+}), _c = /* @__PURE__ */ Ee(bc, [["__scopeId", "data-v-751ea782"]]), wc = { class: "fs-workbench" }, Bc = { class: "workbench-header" }, Cc = { class: "heading" }, Tc = { class: "eyebrow" }, Lc = { class: "subtitle" }, Ac = { class: "header-actions" }, Fc = ["disabled"], Oc = {
   key: 0,
   class: "fs-bar"
 }, Mc = { class: "ss-muted" }, Rc = { class: "fs-bar__rule" }, Kc = { class: "no" }, Wc = { class: "yes" }, Uc = {

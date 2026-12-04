@@ -1,12 +1,12 @@
 {
   "id": "workbench-invoice-agent",
-  "version": "2.0.3",
-  "treeDigest": "dfec18d2777c63551a58897f9bf25971f42b6c7cf752922e35c0cbc833efe5b2",
+  "version": "2.0.4",
+  "treeDigest": "d573c271850b75fb3a6f7e12c7aef7e97bbbfdcb00a3b61bf91187670c781ece",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 1188,
-      "sha256": "1a471ce3ee12fa96c6eca73b11032b0a927f59ad62d775cfbf8f47529312356b"
+      "size": 1428,
+      "sha256": "0f0313f8584f422dc5ea46d597b6d1f0c37834e90ff8ad025793a428ced602ab"
     },
     {
       "path": "README.md",
@@ -20,13 +20,13 @@
     },
     {
       "path": "dist/renderer.mjs",
-      "size": 212710,
-      "sha256": "32c137e1432d651ef07eb17de88fb78f884ee7aabede6648c338901e75dedcf3"
+      "size": 212744,
+      "sha256": "12a5080a7cb4afb96c97f7fd9bcc4f6e833eff173717ea9dfc147dd2fbba4662"
     },
     {
       "path": "dist/style.css",
-      "size": 16319,
-      "sha256": "7ca630c622ea17f88fdc1c4b8c5849689c06f207c793cbe0cfe71753af91e1df"
+      "size": 16428,
+      "sha256": "582422c7277828cbacc94083cdab0e8a081a152a477a95632cbb2e1e4b7d1ed6"
     },
     {
       "path": "migrations/README.md",
@@ -36,10 +36,21 @@
     {
       "path": "solution.json",
       "size": 2158,
-      "sha256": "5f98e09fe2fcba34e4766a09d42429b06e9373b87d58d5d7d4e97e21f3d6821e"
+      "sha256": "4c4e1b9f52273f4a50271f9130d2f25b482c5b5328af54d8874ed680012c1251"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.4",
+      "ref": "workbench-invoice-agent@2.0.4",
+      "treeDigest": "d573c271850b75fb3a6f7e12c7aef7e97bbbfdcb00a3b61bf91187670c781ece",
+      "filesRef": "index/workbench-invoice-agent/2.0.4.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.6",
+      "hostApi": 2,
+      "publishedAt": "2026-12-04"
+    },
     {
       "version": "2.0.3",
       "ref": "workbench-invoice-agent@2.0.3",

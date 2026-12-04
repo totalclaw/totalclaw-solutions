@@ -896,7 +896,7 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         if (!s?.ok) throw new Error(s?.error || l.t("成片失败"));
         const p = Array.isArray(s.skippedFiles) ? s.skippedFiles : [];
         if (p.length) {
-          const m = p.slice(0, 5).map((N) => `${String(N?.name)}（${String(N?.reason)}）`).join(l.t("、"));
+          const m = p.slice(0, 5).map((N) => `${String(N?.name)}${l.t("（{p0}）", { p0: String(N?.reason) })}`).join(l.t("、"));
           h.warn(l.t("有 {p0} 个素材读不出来，已跳过：{p1}", {
             p0: p.length,
             p1: m + (p.length > 5 ? "…" : "")
@@ -1165,8 +1165,8 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         J.value = !0;
         try {
           const a = Ne.value.map((s) => s.label), n = st.value.map((s) => s.label), d = t ? [
-            l.t("确认发布的平台：{list}", { list: a.join("、") || l.t("（无）") }),
-            n.length ? l.t("跳过的平台（未登录或本次不发）：{list}，请在回执中如实标注为未发布，不要写成成功。", { list: n.join("、") }) : ""
+            l.t("确认发布的平台：{list}", { list: a.join(l.t("、")) || l.t("（无）") }),
+            n.length ? l.t("跳过的平台（未登录或本次不发）：{list}，请在回执中如实标注为未发布，不要写成成功。", { list: n.join(l.t("、")) }) : ""
           ].filter(Boolean).join(`
 `) : l.t("暂不发布，请按修改意见调整后重新校验。"), c = await window.electronAPI?.respondTaskRunHumanConfirm?.({
             runId: T.value,
@@ -1412,10 +1412,10 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
       const d = [l.t("{p0} 个平台发布完成", { p0: o })];
       return a && d.push(l.t("{p0} 个待人工核对（{p1}）", {
         p0: a,
-        p1: (t.unconfirmedPlatforms || []).join("、")
+        p1: (t.unconfirmedPlatforms || []).join(l.t("、"))
       })), n && d.push(l.t("{p0} 个失败（{p1}）", {
         p0: n,
-        p1: (t.failedPlatforms || []).join("、")
+        p1: (t.failedPlatforms || []).join(l.t("、"))
       })), d.join(l.t("，"));
     }
     async function Xo() {
@@ -3695,7 +3695,7 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
   for (const [se, h] of V)
     $[se] = h;
   return $;
-}, Pa = /* @__PURE__ */ Aa(Ta, [["__scopeId", "data-v-8ea4330c"]]);
+}, Pa = /* @__PURE__ */ Aa(Ta, [["__scopeId", "data-v-26256a1d"]]);
 export {
   Pa as default
 };

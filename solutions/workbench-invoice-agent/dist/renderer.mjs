@@ -242,7 +242,7 @@ const Et = { class: "ss-module" }, kt = { class: "ss-steps" }, gt = { class: "ss
         const n = await v("import.slips", { paths: t, text: d.value });
         s.value = n.batchId, d.value = "", N.value = !1, a.value = [
           ...n.rejected.map((l) => o.t("没有收下（和原文对不上）：{p0}", { p0: l })),
-          ...n.unreadable.length ? [o.t("这些文件读不出文字：{p0}", { p0: n.unreadable.join("、") })] : [],
+          ...n.unreadable.length ? [o.t("这些文件读不出文字：{p0}", { p0: n.unreadable.join(o.t("、")) })] : [],
           o.t("付款回单里通常没有税号和规范的开票项目，请在下一步补全")
         ];
       });
@@ -289,7 +289,7 @@ const Et = { class: "ss-module" }, kt = { class: "ss-steps" }, gt = { class: "ss
     async function Je() {
       se.value = "", await S("i-code", async () => {
         const t = await v("goods.suggest", { batchId: s.value });
-        await pe(), se.value = o.t("模型建议了 {a} 个，请逐条核对后点确认", { a: t.suggested }) + (t.unsure.length ? o.t("；这些它没把握，要你自己查：{p0}", { p0: t.unsure.join("、") }) : "");
+        await pe(), se.value = o.t("模型建议了 {a} 个，请逐条核对后点确认", { a: t.suggested }) + (t.unsure.length ? o.t("；这些它没把握，要你自己查：{p0}", { p0: t.unsure.join(o.t("、")) }) : "");
       });
     }
     async function Ye(t) {
@@ -931,7 +931,7 @@ const Et = { class: "ss-module" }, kt = { class: "ss-steps" }, gt = { class: "ss
                         /* CACHED */
                       )),
                       e.createTextVNode(
-                        e.toDisplayString(t.$t("这些必填列没认出来，请在下面手动对应：{p0}", { p0: ne(l).map(e.unref(Oe)).join("、") })),
+                        e.toDisplayString(t.$t("这些必填列没认出来，请在下面手动对应：{p0}", { p0: ne(l).map(e.unref(Oe)).join(t.$t("、")) })),
                         1
                         /* TEXT */
                       )
@@ -2250,7 +2250,7 @@ const Et = { class: "ss-module" }, kt = { class: "ss-steps" }, gt = { class: "ss
                           /* CACHED */
                         )),
                         e.createTextVNode(
-                          e.toDisplayString(t.$t("这些数据在模板里找不到对应的列，没有写进文件，请手工处理：{p0}", { p0: $.value.unplaced.join("、") })),
+                          e.toDisplayString(t.$t("这些数据在模板里找不到对应的列，没有写进文件，请手工处理：{p0}", { p0: $.value.unplaced.join(t.$t("、")) })),
                           1
                           /* TEXT */
                         )
@@ -2482,7 +2482,7 @@ const Et = { class: "ss-module" }, kt = { class: "ss-steps" }, gt = { class: "ss
                             /* CACHED */
                           )),
                           e.createTextVNode(
-                            e.toDisplayString(t.$t("页面导入后列出 {a} 张，应为 {b} 张", { a: O.value.previewCount, b: O.value.expected })) + e.toDisplayString(O.value.diff.length ? t.$t("；这些流水号的价税合计和页面上的不一致：{p0}", { p0: O.value.diff.join("、") }) : "") + e.toDisplayString(O.value.missing.length ? t.$t("；页面上没有这些流水号：{p0}", { p0: O.value.missing.slice(0, 5).join("、") }) : ""),
+                            e.toDisplayString(t.$t("页面导入后列出 {a} 张，应为 {b} 张", { a: O.value.previewCount, b: O.value.expected })) + e.toDisplayString(O.value.diff.length ? t.$t("；这些流水号的价税合计和页面上的不一致：{p0}", { p0: O.value.diff.join(t.$t("、")) }) : "") + e.toDisplayString(O.value.missing.length ? t.$t("；页面上没有这些流水号：{p0}", { p0: O.value.missing.slice(0, 5).join(t.$t("、")) }) : ""),
                             1
                             /* TEXT */
                           )
@@ -3251,7 +3251,7 @@ const Et = { class: "ss-module" }, kt = { class: "ss-steps" }, gt = { class: "ss
   for (const [f, s] of D)
     B[f] = s;
   return B;
-}, Vs = /* @__PURE__ */ ue(Ns, [["__scopeId", "data-v-062b4f59"]]), Te = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue-router"];
+}, Vs = /* @__PURE__ */ ue(Ns, [["__scopeId", "data-v-d06d21ec"]]), Te = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue-router"];
 if (!Te) throw new Error("宿主模块未就绪：npm:vue-router");
 Te.default;
 const Es = { class: "ss-module" }, ks = { class: "ss-kpis" }, gs = { class: "ss-kpi" }, hs = { class: "ss-kpi accent" }, fs = { class: "ss-kpi" }, bs = { class: "ss-kpi" }, $s = { class: "ss-kpi" }, Ds = { class: "ss-actions" }, Ss = ["placeholder"], _s = { value: "" }, Bs = ["value"], ws = ["disabled"], Cs = {

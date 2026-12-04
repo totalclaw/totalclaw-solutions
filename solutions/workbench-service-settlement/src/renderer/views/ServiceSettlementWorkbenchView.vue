@@ -69,7 +69,7 @@
             <tr v-for="c in dirDraft" :key="c.provider">
               <td>{{ c.provider }}</td>
               <!-- 别名：明细里改过名 / 写法不同的同一家并入本主体核算（客户对账实报：宁波鄞州亿天 + 新河亿天 按一家付款） -->
-              <td><input :value="(c.aliases || []).join('、')" type="text" @input="c.aliases = ($event.target as HTMLInputElement).value.split(/[,，、;；|]+/).map((s: string) => s.trim()).filter(Boolean); dirDirty = true" /></td>
+              <td><input :value="(c.aliases || []).join($t('、'))" type="text" @input="c.aliases = ($event.target as HTMLInputElement).value.split(/[,，、;；|]+/).map((s: string) => s.trim()).filter(Boolean); dirDirty = true" /></td>
               <td><input v-model="c.email" type="text" :placeholder="$t('多个邮箱用逗号隔开')" @input="dirDirty = true" /></td>
               <td><input v-model="c.wecom" type="text" @input="dirDirty = true" /></td>
               <td><input v-model="c.manager" type="text" @input="dirDirty = true" /></td>
@@ -88,7 +88,7 @@
       <ul class="ss-reminders">
         <li v-for="r in reminders" :key="r.id" :class="{ unread: !r.read }">
           <i :class="reminderIcon(r.type)"></i>
-          <div><strong>{{ r.title }}</strong><p>{{ r.body }}</p><small>{{ fmtDateTime(r.firedAt) }}<template v-if="r.outlets?.length"> · {{ $t('已推送：{o}', { o: r.outlets.join('、') }) }}</template></small></div>
+          <div><strong>{{ r.title }}</strong><p>{{ r.body }}</p><small>{{ fmtDateTime(r.firedAt) }}<template v-if="r.outlets?.length"> · {{ $t('已推送：{o}', { o: r.outlets.join($t('、')) }) }}</template></small></div>
         </li>
         <li v-if="!reminders.length" class="ss-muted">{{ $t('还没有提醒。每月付款日、发票 3 天未核销、20 天未开票、退回到期前 10 天都会在这里出现。') }}</li>
       </ul>

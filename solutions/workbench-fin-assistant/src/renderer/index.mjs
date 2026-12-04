@@ -92,7 +92,7 @@ export default function createSolution(sdk) {
 `;
 
   const el = (tag, props, ...kids) => h(tag, props || null, kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
-  const fmtMoney = (v) => (v == null ? '—' : Math.abs(v) >= 1e8 ? `${(v / 1e8).toFixed(2)} 亿元` : `${(v / 1e4).toFixed(2)} 万元`);
+  const fmtMoney = (v) => (v == null ? '—' : Math.abs(v) >= 1e8 ? t('{p0} 亿元', { p0: (v / 1e8).toFixed(2) }) : t('{p0} 万元', { p0: (v / 1e4).toFixed(2) }));
   const fmtVal = (v, unit) => (v == null ? '—' : unit === '元' ? fmtMoney(v) : unit === '%' ? `${Number(v).toFixed(2)}%` : `${Number(v).toLocaleString()} ${unit || ''}`);
   // 时间按本机时区显示：记录里存的是 UTC 的 ISO 串，直接截字符串会差几个小时（国内早上 8 点前连日期都不对）
   const fmtAt = (iso, { sec = false, date = true } = {}) => {
@@ -235,9 +235,9 @@ export default function createSolution(sdk) {
       const relatedText = ref('');
       const threshold = ref('2000000');
       const loadCredits = async () => { credits.value = (await call('credits', 'credit.list')) || []; };
-      const openCredit = async (id) => { credit.value = await call('credit', 'credit.get', { id }); relatedText.value = (credit.value?.related || []).join('、'); threshold.value = String(credit.value?.largeThreshold || 2000000); };
+      const openCredit = async (id) => { credit.value = await call('credit', 'credit.get', { id }); relatedText.value = (credit.value?.related || []).join(t('、')); threshold.value = String(credit.value?.largeThreshold || 2000000); };
       const createCredit = async () => { const r = await call('credit', 'credit.create', { ...newCredit }); if (r) { credit.value = r; await loadCredits(); } };
-      const setCredit = (r) => { if (r) { credit.value = r; relatedText.value = (r.related || []).join('、'); } };
+      const setCredit = (r) => { if (r) { credit.value = r; relatedText.value = (r.related || []).join(t('、')); } };
 
       // 营销物料
       const mktList = ref([]);
@@ -400,7 +400,7 @@ export default function createSolution(sdk) {
             el('button', { class: 'fa-btn pri', disabled: busy.mail, onClick: saveMail, 'data-test': 'mail-save' }, t('保存'))),
           el('div', { class: 'fa-row' }, el('span', { style: 'min-width:84px' }, t('测试收件')), mi('testTo', { style: 'width:240px', placeholder: t('发一封测试邮件到这个地址'), 'data-test': 'mail-test-to' }),
             el('button', { class: 'fa-btn', disabled: busy.mailTest || !mailForm.testTo.trim(), onClick: testMail, 'data-test': 'mail-test' }, busy.mailTest ? t('发送中…') : t('发送测试邮件'))),
-          mailTest.value ? el('p', { class: `fa-note ${mailTest.value.ok ? 'ok' : 'err'}` }, mailTest.value.ok ? t('测试邮件已发出：{p0}', { p0: mailTest.value.to.join('、') }) : t('发送失败：{p0}', { p0: mailTest.value.message })) : null,
+          mailTest.value ? el('p', { class: `fa-note ${mailTest.value.ok ? 'ok' : 'err'}` }, mailTest.value.ok ? t('测试邮件已发出：{p0}', { p0: mailTest.value.to.join(t('、')) }) : t('发送失败：{p0}', { p0: mailTest.value.message })) : null,
           errNote('mail'), errNote('mailTest'));
       };
 
@@ -428,17 +428,17 @@ export default function createSolution(sdk) {
             el('div', { class: 'fa-row' }, [t('大额存单起存金额是多少？'), t('营销材料审查要几个工作日？'), t('出差住宿每晚能报多少？'), t('客户张三该不该买这只基金？')].map((s) => el('button', { class: 'fa-btn sm', onClick: () => { qaInput.value = s; } }, s))),
             errNote('qa'),
             q ? el('div', { class: 'fa-card', style: 'margin-top:10px' },
-              el('div', { class: 'fa-q' }, `${t('问')}：${q.q}`),
-              q.status === 'refused' ? el('p', { class: 'fa-note warn', 'data-test': 'fa-qa-refused' }, `${t('拒答')}：${q.reason}`) : el('div', null,
+              el('div', { class: 'fa-q' }, `${t('问')}${t('：')}${q.q}`),
+              q.status === 'refused' ? el('p', { class: 'fa-note warn', 'data-test': 'fa-qa-refused' }, `${t('拒答')}${t('：')}${q.reason}`) : el('div', null,
                 el('div', { class: 'fa-ans', style: 'white-space:normal', 'data-test': 'fa-qa-answer' }, richText(q.answer)),
-                q.unverified?.length ? el('p', { class: 'fa-note warn' }, t('以下数字没能在制度原文中找到，请人工核对：{p0}', { p0: q.unverified.join('、') })) : null,
+                q.unverified?.length ? el('p', { class: 'fa-note warn' }, t('以下数字没能在制度原文中找到，请人工核对：{p0}', { p0: q.unverified.join(t('、')) })) : null,
                 el('p', { class: 'fa-sub', style: 'margin-top:10px' }, t('依据')),
                 (q.citations || []).map((c) => el('div', { class: 'fa-q' }, c.kind === 'kb'
-                  ? `[${c.n}] ${t('知识库')} · ${c.title}（${t('来源：{p0}', { p0: c.source || '' })}${c.ref && c.ref !== c.title ? ` · ${c.ref}` : ''}）\n${c.text}`
-                  : `[${c.n}]《${c.title}》${c.no} · v${c.version} · ${c.effectiveFrom ? `${c.effectiveFrom} 起施行` : '生效日未登记'}${c.dept ? ` · ${c.dept}` : ''}\n${c.text}`)),
+                  ? `[${c.n}] ${t('知识库')} · ${c.title}${t('（{p0}）', { p0: `${t('来源：{p0}', { p0: c.source || '' })}${c.ref && c.ref !== c.title ? ` · ${c.ref}` : ''}` })}\n${c.text}`
+                  : `[${c.n}]${t('《{p0}》', { p0: c.title })}${c.no} · v${c.version} · ${c.effectiveFrom ? t('{p0} 起施行', { p0: c.effectiveFrom }) : t('生效日未登记')}${c.dept ? ` · ${c.dept}` : ''}\n${c.text}`)),
                 q.note ? el('p', { class: 'fa-note info' }, q.note) : null,
                 q.fast ? el('p', { class: 'fa-note ok', 'data-test': 'fa-qa-fast' }, t('常见问题直答：{p0} 毫秒，未检索、未调用模型（相似度 {p1}）', { p0: q.fast.ms, p1: q.fast.score })) : null,
-                (q.steps || []).length ? el('p', { class: 'fa-note info', 'data-test': 'fa-qa-steps' }, t('复杂问题多步检索：拆成 {p0} 个子问题分别检索——{p1}', { p0: q.steps.length, p1: q.steps.map((x) => `「${x.q}」${x.policyHits + x.kbHits} 条`).join('；') })) : null,
+                (q.steps || []).length ? el('p', { class: 'fa-note info', 'data-test': 'fa-qa-steps' }, t('复杂问题多步检索：拆成 {p0} 个子问题分别检索——{p1}', { p0: q.steps.length, p1: q.steps.map((x) => `${t('「{p0}」', { p0: x.q })} ${t('{n} 条', { n: x.policyHits + x.kbHits })}`).join(t('；')) })) : null,
                 // 评价过（rating ≠ 0）就只显示结果和「改评」，点「改评」才重新出现两个按钮
                 el('div', { class: 'fa-row', 'data-test': 'fa-qa-rate' }, t('这条回答：'),
                   q.rating && rerate.value !== q.id
@@ -448,10 +448,10 @@ export default function createSolution(sdk) {
                   !q.fast ? el('button', { class: 'fa-btn sm', style: 'margin-left:auto', onClick: async () => { if (await call('qa', 'kb.faq.fromQa', { id: q.id })) sdk.notify.success(t('已设为常见问题，下次同样的问法直接回答')); }, 'data-test': 'fa-qa-faq' }, t('设为常见问题')) : null),
                 errNote('qaRate'))) : null,
             qaList.value.length > 1 ? el('details', null, el('summary', null, t('历史问答（{n}）', { n: qaList.value.length })),
-              el('table', { class: 'fa-tbl' }, el('tbody', null, qaList.value.slice(0, 50).map((x) => el('tr', null, el('td', null, fmtAt(x.at)), el('td', null, x.source === 'mobile' ? el('span', { class: 'fa-src' }, t('手机')) : el('span', { class: 'fa-src pc' }, t('电脑'))), el('td', null, x.q), el('td', null, x.status === 'answered' ? t('已作答') : `${t('拒答')}：${x.reason}`)))))) : null),
+              el('table', { class: 'fa-tbl' }, el('tbody', null, qaList.value.slice(0, 50).map((x) => el('tr', null, el('td', null, fmtAt(x.at)), el('td', null, x.source === 'mobile' ? el('span', { class: 'fa-src' }, t('手机')) : el('span', { class: 'fa-src pc' }, t('电脑'))), el('td', null, x.q), el('td', null, x.status === 'answered' ? t('已作答') : `${t('拒答')}${t('：')}${x.reason}`)))))) : null),
           card('qa-3', t('③ 缺口反馈'), !!gaps.value, t('每周汇总拒答和员工评价不满意的问题，按归口部门交制度管理部门补充解释或修订制度。'),
             el('button', { class: 'fa-btn', onClick: async () => { gaps.value = await call('gaps', 'qa.gaps'); } }, t('生成近 7 天缺口清单')),
-            gaps.value ? (gaps.value.total ? Object.entries(gaps.value.byDept).map(([d, list]) => el('div', null, el('b', null, `${d}（${list.length}）`), el('ul', null, list.map((x) => el('li', null, `${x.q} — ${x.reason}`))))) : el('p', { class: 'fa-note ok' }, t('近 7 天没有拒答或差评问题'))) : null),
+            gaps.value ? (gaps.value.total ? Object.entries(gaps.value.byDept).map(([d, list]) => el('div', null, el('b', null, `${d}${t('（{p0}）', { p0: list.length })}`), el('ul', null, list.map((x) => el('li', null, `${x.q} — ${x.reason}`))))) : el('p', { class: 'fa-note ok' }, t('近 7 天没有拒答或差评问题'))) : null),
           card('qa-4', t('④ 手机端提问'), !!mobile.value.running, t('员工用手机扫码就能像聊天一样问制度：问题走上面同一条判定链（禁区拒答、证据不足拒答、依据条款作答、数字回原文核对），每条回答标出处，问答同样留痕审计。只在本机局域网开放，地址带访问口令。'),
             !mobile.value.available ? el('p', { class: 'fa-note warn' }, t('当前 App 版本不支持手机端，请升级 App')) : el('div', null,
               el('div', { class: 'fa-row' },
@@ -482,7 +482,7 @@ export default function createSolution(sdk) {
             d?.rows ? el('p', { class: 'fa-note info' }, t('已接入 {n} 行（{a} 至 {b}），来源：{s}', { n: d.rows, a: d.from, b: d.to, s: d.source })) : null,
             m ? el('details', null, el('summary', null, t('口径库 · {d}（{n} 个指标）', { d: m.domain, n: m.items.length })),
               el('table', { class: 'fa-tbl' }, el('thead', null, el('tr', null, el('th', null, t('指标')), el('th', null, t('单位')), el('th', null, t('口径')))),
-                el('tbody', null, m.items.map((x) => el('tr', null, el('td', null, x.name, el('div', { class: 'fa-empty' }, x.synonyms.join('、'))), el('td', null, x.unit), el('td', null, x.definition)))))) : null),
+                el('tbody', null, m.items.map((x) => el('tr', null, el('td', null, x.name, el('div', { class: 'fa-empty' }, x.synonyms.join(t('、')))), el('td', null, x.unit), el('td', null, x.definition)))))) : null),
           card('ask-2', t('② 提问取数'), asks.value.some((x) => x.status === 'answered'), t('每个回答都可展开查看所用口径、等价查询语句和取数时间；口径库里没有的指标直接说明，不让模型猜口径。'),
             !meta.value?.settings.modelInternal ? el('p', { class: 'fa-note warn' }, t('问数使用的是明细数据（按客户敏感数据处理），需在「安全与审计」确认当前模型为内网私有部署后才能提问。')) : null,
             el('div', { class: 'fa-row' },
@@ -491,7 +491,7 @@ export default function createSolution(sdk) {
             el('div', { class: 'fa-row' }, [t('上个月末各分行的零售存款余额'), t('最近一个月末活期存款占比'), t('今年以来新增存款按产品分'), t('私行客户存款占比是多少'), t('不良贷款率是多少')].map((s) => el('button', { class: 'fa-btn sm', onClick: () => { askInput.value = s; } }, s))),
             errNote('ask'),
             a ? el('div', { class: 'fa-card', style: 'margin-top:10px' },
-              el('div', { class: 'fa-q' }, `${t('问')}：${a.q}`),
+              el('div', { class: 'fa-q' }, `${t('问')}${t('：')}${a.q}`),
               a.status !== 'answered' ? el('p', { class: 'fa-note warn' }, a.reason) : el('div', null,
                 el('h3', null, a.metricName, el('span', { class: 'fa-st' }, `${a.period.from} ~ ${a.period.to}`)),
                 a.groups ? el('table', { class: 'fa-tbl', 'data-test': 'fa-ask-result' }, el('tbody', null, a.groups.map((g) => el('tr', null, el('td', null, g.key || '—'), el('td', null, fmtVal(g.value, a.unit)))))) : el('div', { class: 'fa-kpi', 'data-test': 'fa-ask-result' }, el('b', null, fmtVal(a.value, a.unit)), el('span', null, a.metricName)),
@@ -534,8 +534,8 @@ export default function createSolution(sdk) {
               el('label', { class: 'fa-btn pri' }, t('上传材料'), el('input', { type: 'file', multiple: true, accept: '.pdf,.docx,.txt,.csv', hidden: true, onChange: async (e) => { for (const f of [...(e.target.files || [])]) setCredit(await call('credit', 'credit.upload', { id: c.id, fileName: f.name, base64: await readBase64(f) })); e.target.value = ''; } })),
               el('button', { class: 'fa-btn', disabled: busy.credit, 'data-test': 'fa-credit-demo', onClick: async () => setCredit(await call('credit', 'credit.demo', { id: c.id })) }, t('载入示例材料'))),
             el('table', { class: 'fa-tbl' }, el('thead', null, el('tr', null, el('th', null, t('材料')), el('th', null, t('必备')), el('th', null, t('已上传')))),
-              el('tbody', null, cl.map((it) => { const fs = c.files.filter((f) => f.kind === it.id); return el('tr', null, el('td', null, it.name), el('td', null, it.required ? t('是') : t('否')), el('td', null, fs.length ? fs.map((f) => f.name).join('、') : el('span', { class: it.required ? 'fa-lv high' : 'fa-empty' }, it.required ? t('缺件') : '—'))); }))),
-            c.files.filter((f) => !f.kind).length ? el('p', { class: 'fa-note info' }, t('未能归类：{p0}', { p0: c.files.filter((f) => !f.kind).map((f) => f.name).join('、') })) : null),
+              el('tbody', null, cl.map((it) => { const fs = c.files.filter((f) => f.kind === it.id); return el('tr', null, el('td', null, it.name), el('td', null, it.required ? t('是') : t('否')), el('td', null, fs.length ? fs.map((f) => f.name).join(t('、')) : el('span', { class: it.required ? 'fa-lv high' : 'fa-empty' }, it.required ? t('缺件') : '—'))); }))),
+            c.files.filter((f) => !f.kind).length ? el('p', { class: 'fa-note info' }, t('未能归类：{p0}', { p0: c.files.filter((f) => !f.kind).map((f) => f.name).join(t('、')) })) : null),
           card('cr-2', t('② 关键数据抽取'), Object.keys(c.values || {}).length > 0, t('模型从财报和执照里找值并摘出原话，程序在原文里找位置——找不到位置的值标「未在原文找到」。任何人工修改都记录修改前后的值和修改人。'),
             el('button', { class: 'fa-btn pri', disabled: busy.credit || !c.files.length, 'data-test': 'fa-credit-extract', onClick: async () => setCredit(await call('credit', 'credit.extract', { id: c.id })) }, busy.credit ? t('处理中…') : t('抽取关键数据')),
             Object.keys(c.values || {}).length ? el('table', { class: 'fa-tbl' }, el('thead', null, el('tr', null, el('th', null, t('项目')), el('th', null, t('值')), el('th', null, t('原文')), el('th', null, t('位置')))),
@@ -585,9 +585,9 @@ export default function createSolution(sdk) {
             x ? el('div', { class: 'fa-cols' },
               el('div', null, x.issues.length ? x.issues.map((i) => el('div', { class: 'fa-card', style: 'margin-top:8px;padding:10px 12px' },
                 el('div', { class: 'fa-row' }, el('span', { class: `fa-lv ${i.level}` }, i.level === 'high' ? t('高') : t('中')), el('b', null, i.rule), i.kind === 'semantic' ? el('span', { class: 'fa-st' }, t('模型语义判断')) : el('span', { class: 'fa-st' }, t('规则硬匹配'))),
-                el('div', { class: 'fa-q' }, i.quote ? `「${i.quote}」` : t('缺少必备内容')),
-                el('p', { class: 'fa-sub', style: 'margin:4px 0' }, `${t('依据')}：${i.basis || '—'}`),
-                i.suggestion ? el('p', { class: 'fa-sub', style: 'margin:4px 0' }, `${t('建议')}：${i.suggestion}`) : null,
+                el('div', { class: 'fa-q' }, i.quote ? `${t('「{p0}」', { p0: i.quote })}` : t('缺少必备内容')),
+                el('p', { class: 'fa-sub', style: 'margin:4px 0' }, `${t('依据')}${t('：')}${i.basis || '—'}`),
+                i.suggestion ? el('p', { class: 'fa-sub', style: 'margin:4px 0' }, `${t('建议')}${t('：')}${i.suggestion}`) : null,
                 el('div', { class: 'fa-row' }, [['accept', t('确认问题')], ['dismiss', t('不构成问题')]].map(([k, label]) => el('button', { class: `fa-btn sm${i.decision === k ? ' pri' : ''}`, onClick: async () => { mkt.value = await call('mkt', 'mkt.decide', { id: x.id, idx: i.idx, decision: k }); await loadMkt(); } }, label))))) : el('p', { class: 'fa-note ok' }, t('没有发现问题（终审仍需合规岗签字）')),
                 x.semanticError ? el('p', { class: 'fa-note warn' }, t('语义判断没有完成（{p0}），以上仅为规则硬匹配结果', { p0: x.semanticError })) : null),
               el('div', null, el('p', { class: 'fa-sub' }, t('原文（标黄处为问题位置）')), marked())) : el('p', { class: 'fa-empty' }, t('先提交物料'))),
@@ -609,15 +609,15 @@ export default function createSolution(sdk) {
             ? [el('label', null, t('知识库图谱'), ' ', el('select', { class: 'fa-in', value: f.graphId, onChange: (e) => (f.graphId = e.target.value) }, el('option', { value: '' }, t('当前图谱')), appGraphs.value.map((g) => el('option', { value: g.id }, g.name || g.id))))]
             : f.kind === 'db'
               ? [
-                  el('div', { class: 'fa-row' }, t('数据源'), ' ', el('select', { class: 'fa-in', value: f.dataSource, onChange: (e) => (f.dataSource = e.target.value) }, el('option', { value: '' }, dbSources.value.length ? t('选择数据源') : t('还没有数据源：在「设置 → 企业数据 · 多库分析」里添加')), dbSources.value.map((d) => el('option', { value: d.name }, `${d.name}${d.kind ? `（${d.kind}）` : ''}`)))),
+                  el('div', { class: 'fa-row' }, t('数据源'), ' ', el('select', { class: 'fa-in', value: f.dataSource, onChange: (e) => (f.dataSource = e.target.value) }, el('option', { value: '' }, dbSources.value.length ? t('选择数据源') : t('还没有数据源：在「设置 → 企业数据 · 多库分析」里添加')), dbSources.value.map((d) => el('option', { value: d.name }, `${d.name}${d.kind ? t('（{p0}）', { p0: d.kind }) : ''}`)))),
                   el('textarea', { class: 'fa-in fa-ta', style: 'min-height:70px;font-family:ui-monospace,Menlo,monospace;font-size:12px', value: f.sql, onInput: (e) => (f.sql = e.target.value) }),
-                  el('p', { class: 'fa-sub', style: 'margin:4px 0' }, t('只允许 SELECT；问题里的关键词以 {{q}} 代入（程序转义，按值替换，不拼接原句）。走 App 的只读数据库通道：只读守卫、子账号授权、脱敏与数据访问审计都生效。')),
+                  el('p', { class: 'fa-sub', style: 'margin:4px 0' }, t('只允许 SELECT；问题里的关键词以 {p0} 代入（程序转义，按值替换，不拼接原句）。走 App 的只读数据库通道：只读守卫、子账号授权、脱敏与数据访问审计都生效。', { p0: '{{q}}' })),
                   el('div', { class: 'fa-row' }, t('标题列'), el('input', { class: 'fa-in', style: 'width:120px', value: f.titleCol, onInput: (e) => (f.titleCol = e.target.value) }), t('内容列'), el('input', { class: 'fa-in', style: 'width:120px', value: f.textCol, onInput: (e) => (f.textCol = e.target.value) }), t('出处列（可空）'), el('input', { class: 'fa-in', style: 'width:120px', value: f.refCol, onInput: (e) => (f.refCol = e.target.value) })),
                 ]
               : f.kind === 'http'
                 ? [
                     el('div', { class: 'fa-row' }, el('input', { class: 'fa-in', style: 'flex:1;min-width:320px', placeholder: 'https://kb.example.bank/api/search', value: f.url, onInput: (e) => (f.url = e.target.value) }), el('input', { class: 'fa-in', type: 'password', style: 'width:220px', placeholder: t('访问令牌（可空，加密保存）'), value: f.token, onInput: (e) => (f.token = e.target.value) })),
-                    el('p', { class: 'fa-sub', style: 'margin:4px 0' }, t('请求：POST {query, keywords, topK}，带 Authorization: Bearer 令牌；8 秒超时、返回体 ≤2MB。按下面的字段路径取结果：')),
+                    el('p', { class: 'fa-sub', style: 'margin:4px 0' }, t('请求：POST {p0}，带 Authorization: Bearer 令牌；8 秒超时、返回体 ≤2MB。按下面的字段路径取结果：', { p0: '{query, keywords, topK}' })),
                     el('div', { class: 'fa-row' }, t('列表'), el('input', { class: 'fa-in', style: 'width:120px', value: f.itemsPath, onInput: (e) => (f.itemsPath = e.target.value) }), t('标题'), el('input', { class: 'fa-in', style: 'width:110px', value: f.titleField, onInput: (e) => (f.titleField = e.target.value) }), t('正文'), el('input', { class: 'fa-in', style: 'width:110px', value: f.textField, onInput: (e) => (f.textField = e.target.value) }), t('链接'), el('input', { class: 'fa-in', style: 'width:110px', value: f.urlField, onInput: (e) => (f.urlField = e.target.value) })),
                   ]
                 : [];
@@ -658,9 +658,9 @@ export default function createSolution(sdk) {
               el('button', { class: 'fa-btn pri', disabled: busy.kbs || !kbQ.value.trim(), 'data-test': 'fa-kb-search', onClick: async () => { kbRes.value = await call('kbs', 'kb.search', { q: kbQ.value }); } }, busy.kbs ? t('检索中…') : t('检索'))),
             errNote('kbs'),
             r ? el('div', null,
-              el('div', { class: 'fa-row' }, r.status.map((x) => el('span', { class: `fa-st${x.ok ? ' done' : ''}`, title: x.error || '' }, `${x.name}：${x.ok ? t('{n} 条', { n: x.hits }) : t('出错')}`))),
+              el('div', { class: 'fa-row' }, r.status.map((x) => el('span', { class: `fa-st${x.ok ? ' done' : ''}`, title: x.error || '' }, `${x.name}${t('：')}${x.ok ? t('{n} 条', { n: x.hits }) : t('出错')}`))),
               r.droppedSensitive ? el('p', { class: 'fa-note warn' }, t('有 {n} 条客户敏感级知识没有使用：未确认内网模型', { n: r.droppedSensitive })) : null,
-              r.status.filter((x) => !x.ok).map((x) => el('p', { class: 'fa-note err' }, `${x.name}：${x.error}`)),
+              r.status.filter((x) => !x.ok).map((x) => el('p', { class: 'fa-note err' }, `${x.name}${t('：')}${x.error}`)),
               r.hits.length ? r.hits.map((x, i) => el('div', { class: 'fa-q', 'data-test': 'fa-kb-hit' }, `[${i + 1}] ${x.title} · ${x.sourceName} · ${t(LEVEL[x.level] || x.level)}${x.ref && x.ref !== x.title ? ` · ${x.ref}` : ''}\n${x.text}`)) : el('p', { class: 'fa-empty' }, t('没有命中'))) : null),
           card('kb-3', t('③ 用在哪里'), !!ov.settings?.useInQa, t('打开后，制度问答（含手机端）会把知识库命中当补充依据：制度条款优先，与制度冲突以制度为准；回答里知识库出处单独标注，数字同样回原文核对。'),
             el('label', { class: 'fa-row', style: 'cursor:pointer' }, el('input', { type: 'checkbox', checked: !!ov.settings?.useInQa, 'data-test': 'fa-kb-useqa', onChange: async (e) => { await call('kb', 'kb.settings', { useInQa: e.target.checked }); await loadKb(); } }), t('制度与合规问答（含手机端）引用金融知识库')),
@@ -699,7 +699,7 @@ export default function createSolution(sdk) {
         el('div', { class: 'fa-sticky' },
           el('nav', { class: 'fa-tabs', role: 'tablist' }, TABS.map((x) => el('button', { class: `fa-tab${tab.value === x.key ? ' on' : ''}`, role: 'tab', 'aria-selected': tab.value === x.key, 'data-test': `fa-tab-${x.key}`, onClick: () => select(x.key) }, el('i', { class: x.icon, style: 'margin-inline-end:6px' }), t(x.title)))),
           steps.value.length ? el('div', null,
-            el('div', { class: 'fa-steps' }, steps.value.map((s, i) => el('button', { class: `${s.done ? 'done' : ''}${!s.done && steps.value.findIndex((x) => !x.done) === i ? ' cur' : ''}`, onClick: () => go(s.id) }, `${s.done ? '✓ ' : ''}${s.title}`))),
+            el('div', { class: 'fa-steps' }, steps.value.map((s, i) => el('button', { class: `${s.done ? 'done' : ''}${!s.done && steps.value.findIndex((x) => !x.done) === i ? ' cur' : ''}`, onClick: () => go(s.id) }, `${s.done ? '✓ ' : ''}${t(s.title)}`))),
             el('div', { class: 'fa-prog' }, el('i', { style: `width:${progress.value}%` }))) : null),
         LAZY[tab.value] ? (lazyMods[tab.value] ? lazyMods[tab.value].view() : el('section', { class: 'fa-card', 'data-test': 'fa-lazy-loading' }, lazyErr[tab.value] ? el('p', { class: 'fa-note err' }, t('模块加载失败：{p0}', { p0: lazyErr[tab.value] })) : el('p', { class: 'fa-empty' }, el('i', { class: 'ri-loader-4-line' }), ' ', t('正在加载模块…'))))
           : tab.value === 'overview' ? vOverview() : tab.value === 'qa' ? vQa() : tab.value === 'kb' ? [vKb(), subView('kbx')] : tab.value === 'ask' ? [vAsk(), subView('askx')] : tab.value === 'credit' ? vCredit() : tab.value === 'mkt' ? vMkt() : vOps());

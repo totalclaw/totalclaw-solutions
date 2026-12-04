@@ -305,8 +305,8 @@ async function computeRates(): Promise<void> {
   steps.start('rates');
   const missing = evaluable.filter((t) => !t.mapping.provider);
   const noCount = evaluable.filter((t) => !t.mapping.evaluableCount && !t.mapping.rateY && !t.mapping.badRateX);
-  if (missing.length) { steps.fail('rates', i18nT('{files} 没有选「服务商」列', { files: missing.map((t) => t.fileName).join('、') })); return; }
-  if (noCount.length) { steps.fail('rates', i18nT('{files} 没有选「完工总单量」或「评价率 / 差评率」列', { files: noCount.map((t) => t.fileName).join('、') })); return; }
+  if (missing.length) { steps.fail('rates', i18nT('{files} 没有选「服务商」列', { files: missing.map((t) => t.fileName).join(i18nT('、')) })); return; }
+  if (noCount.length) { steps.fail('rates', i18nT('{files} 没有选「完工总单量」或「评价率 / 差评率」列', { files: noCount.map((t) => t.fileName).join(i18nT('、')) })); return; }
   try {
     const r = await api().reviewRates({ jdInstall: jdInstall.map(refOf), evaluable: evaluable.map(refOf) });
     rates.value = r;
@@ -325,7 +325,7 @@ function confirmImport(): void {
   steps.start('import');
   const all = [...jdInstall, ...jdAfterSales, ...tmall];
   const missing = all.filter((t) => !t.mapping.provider);
-  if (missing.length) { steps.fail('import', i18nT('{files} 没有选「服务商」列', { files: missing.map((t) => t.fileName).join('、') })); return; }
+  if (missing.length) { steps.fail('import', i18nT('{files} 没有选「服务商」列', { files: missing.map((t) => t.fileName).join(i18nT('、')) })); return; }
   // 京东安装真实导出没有星级列，只有「是否差评」——认到 badFlag 也算有评价结果列
   const noRating = [
     ...jdInstall.filter((t) => !t.mapping.rating && !t.mapping.rated && !t.mapping.badFlag),
@@ -334,7 +334,7 @@ function confirmImport(): void {
   ];
   if (noRating.length) {
     steps.fail('import', i18nT('{files} 没有选评价 / 差评 / 满意度列。一个工作簿有多页时，请先在上面把工作表切到对应那一页（安装 / 售后 / 天猫）', {
-      files: noRating.map((t) => i18nT('{file}（工作表「{sheet}」）', { file: t.fileName, sheet: t.sheetName })).join('、'),
+      files: noRating.map((t) => i18nT('{file}（工作表「{sheet}」）', { file: t.fileName, sheet: t.sheetName })).join(i18nT('、')),
     }));
     return;
   }

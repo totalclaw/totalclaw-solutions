@@ -82,7 +82,7 @@
           <h4>{{ $t('待核对草稿（尚未应用）') }}</h4>
           <p class="ss-note warn">{{ $t('仅列出本批文件有引用的字段。其余字段未提取，应用后仍保留现有设置，不代表来自此 PDF。') }}</p>
           <div v-for="review in rulesDraft.documents || []" :key="review.file"><strong>{{ rulesPdfs[review.file - 1]?.split(/[\\/]/).pop() }}</strong><p>{{ review.subject }} · {{ review.period }}</p><p>{{ review.conditions }}</p><p>{{ review.uncertainties }}</p></div>
-          <p>{{ $t('{p0}：{p1}', { p0: $t('未提取字段（不代表原文未规定）'), p1: rulesDraft.missing.join('、') }) }}</p>
+          <p>{{ $t('{p0}：{p1}', { p0: $t('未提取字段（不代表原文未规定）'), p1: rulesDraft.missing.join($t('、')) }) }}</p>
           <div v-for="field in rulesDraft.extracted" :key="field">
             <strong>{{ field }}</strong><pre style="white-space: pre-wrap">{{ JSON.stringify(rulesDraft.draft[field], null, 2) }}</pre>
             <blockquote v-for="(e, i) in rulesDraft.evidence.filter((e: any) => e.field === field)" :key="i">
@@ -566,7 +566,7 @@ defineExpose({ prefillDemo });
 function confirmOrders(): void {
   steps.start('youzan');
   const bad = orders.filter((t) => !t.mapping.provider || !t.mapping.amount);
-  if (bad.length) { steps.fail('youzan', i18nT('{f} 缺少服务商列或金额列', { f: bad.map((t) => t.fileName).join('、') })); return; }
+  if (bad.length) { steps.fail('youzan', i18nT('{f} 缺少服务商列或金额列', { f: bad.map((t) => t.fileName).join(i18nT('、')) })); return; }
   void saveUrls();
   steps.resetAfter('youzan');
   aux.value = null;
@@ -737,7 +737,7 @@ async function applyRulesDraft(): Promise<void> {
   for (const key of ['managerBase', 'qualifier', 'rebate']) {
     if (patch[key]) patch[key] = { ...(previous as any)[key], ...patch[key] };
   }
-  const next = { ...previous, ...patch, source: i18nT('{p0}；已核对补充：{p1}（{p2}）', { p0: previous.source || i18nT('原有设置'), p1: draft.source, p2: draft.extracted.join('、') }) };
+  const next = { ...previous, ...patch, source: i18nT('{p0}；已核对补充：{p1}（{p2}）', { p0: previous.source || i18nT('原有设置'), p1: draft.source, p2: draft.extracted.join(i18nT('、')) }) };
   try { await api().statePatch({ marketing: { rules: next, rulesReviewed: true, reviewedRevision: rulesReviewRevision.value } }); }
   catch (e) { notif.error(errorMessage(e)); return; }
   if (confirmationSeq !== rulesLoadSeq) return;
@@ -750,7 +750,7 @@ async function applyRulesDraft(): Promise<void> {
 }
 async function confirmManualRules(): Promise<void> {
   const confirmationSeq = rulesLoadSeq;
-  const next = { ...rulesPayload(), source: i18nT('手工核对：{p0}', { p0: rulesPdfs.value.map(baseName).join('、') || i18nT('当前设置') }) };
+  const next = { ...rulesPayload(), source: i18nT('手工核对：{p0}', { p0: rulesPdfs.value.map(baseName).join(i18nT('、')) || i18nT('当前设置') }) };
   try { await api().statePatch({ marketing: { rules: next, rulesReviewed: true, reviewedRevision: rulesReviewRevision.value } }); }
   catch (e) { notif.error(errorMessage(e)); return; }
   if (confirmationSeq !== rulesLoadSeq) return;
@@ -758,7 +758,7 @@ async function confirmManualRules(): Promise<void> {
   rulesLoadSeq += 1;
   rulesDraft.value = null;
   rulesError.value = '';
-  rules.source = i18nT('手工核对：{p0}', { p0: rulesPdfs.value.map(baseName).join('、') || i18nT('当前设置') });
+  rules.source = i18nT('手工核对：{p0}', { p0: rulesPdfs.value.map(baseName).join(i18nT('、')) || i18nT('当前设置') });
   rulesNote.value = i18nT('已确认使用下方手工核对的全部规则，请重新计算。');
   rulesNoteKind.value = 'warn';
   rulesWarn.value = '';
@@ -902,9 +902,9 @@ async function notify(kind: 'return' | 'invoice' | 'leader_info', stepKey: strin
     returnRecords.value = r.returnRecords;
     const ok = r.outcomes.filter((o: any) => o.ok).length;
     const failed = r.outcomes.filter((o: any) => !o.ok);
-    if (!ok) throw new Error(failed.map((o: any) => `${o.provider}：${o.message}`).join(i18nT('；')) || i18nT('没有可发送的服务商'));
+    if (!ok) throw new Error(failed.map((o: any) => `${o.provider}${i18nT('：')}${o.message}`).join(i18nT('；')) || i18nT('没有可发送的服务商'));
     const label = kind === 'return' ? i18nT('退回通知') : kind === 'invoice' ? i18nT('开票通知') : i18nT('信息提报通知');
-    steps.done(stepKey, i18nT('{l}已发 {a} 家{b}', { l: label, a: ok, b: failed.length ? i18nT('，{n} 家失败：{d}', { n: failed.length, d: failed.map((o: any) => `${o.provider}（${o.message}）`).join('、') }) : '' }));
+    steps.done(stepKey, i18nT('{l}已发 {a} 家{b}', { l: label, a: ok, b: failed.length ? i18nT('，{n} 家失败：{d}', { n: failed.length, d: failed.map((o: any) => `${o.provider}${i18nT('（{p0}）', { p0: o.message })}`).join(i18nT('、')) }) : '' }));
     emit('refresh');
   } catch (e) { steps.fail(stepKey, e); }
 }
@@ -996,7 +996,7 @@ async function exportTax(): Promise<void> {
   try {
     const r = await api().marketingTaxExport({ templatePath: taxTemplate.value || undefined, incentiveByProvider: Object.fromEntries((incentive.value?.providers || []).map((p: any) => [p.provider, p.leaderIncentive])) });
     taxPath.value = r.outputPath;
-    steps.done('tax', i18nT('{n} 人，应扣缴税额合计 ¥{t}{tpl}{skip}', { n: r.count, t: fmtMoney(r.totalTax), tpl: r.usedTemplate ? i18nT('（已套用模板）') : i18nT('（内置格式）'), skip: r.skipped.length ? i18nT('；{k} 家信息有误未生成：{names}', { k: r.skipped.length, names: r.skipped.join('、') }) : '' }));
+    steps.done('tax', i18nT('{n} 人，应扣缴税额合计 ¥{t}{tpl}{skip}', { n: r.count, t: fmtMoney(r.totalTax), tpl: r.usedTemplate ? i18nT('（已套用模板）') : i18nT('（内置格式）'), skip: r.skipped.length ? i18nT('；{k} 家信息有误未生成：{names}', { k: r.skipped.length, names: r.skipped.join(i18nT('、')) }) : '' }));
   } catch (e) { steps.fail('tax', e); }
 }
 

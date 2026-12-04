@@ -24,7 +24,7 @@
         <i class="ri-layout-column-line"></i>{{ $t('识别为横表：{n} 个期间列（{a} ~ {b}），已按配件拆成一行一条', { n: meta.periodColumns, a: meta.periodFrom, b: meta.periodTo }) }}
       </p>
       <p v-else-if="meta.loaded && meta.periodFrom" class="ss-muted">{{ $t('数据期间：{a} ~ {b}', { a: meta.periodFrom, b: meta.periodTo }) }}</p>
-      <p v-if="!meta.loaded" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ $t('这份表还没有读入：{p0} 没有对应的列，请在上面选好', { p0: meta.missing.map(roleLabel).join('、') }) }}</p>
+      <p v-if="!meta.loaded" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ $t('这份表还没有读入：{p0} 没有对应的列，请在上面选好', { p0: meta.missing.map(roleLabel).join($t('、')) }) }}</p>
       <template v-else>
         <p v-for="(n, i) in meta.notes" :key="i" class="ss-note"><i class="ri-information-line"></i>{{ n }}</p>
         <div v-if="meta.skippedCount" class="pa-skip">

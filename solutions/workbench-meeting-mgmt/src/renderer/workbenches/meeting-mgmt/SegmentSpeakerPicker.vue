@@ -57,7 +57,7 @@ const speakers = computed<PersonPickExtra[]>(() => {
     value: `label:${s.label}`,
     label: s.kind === 'external' ? i18nT('{name}（外部人员）', { name: s.externalName || s.label })
       : s.kind === 'ignored' ? i18nT('无效 / 杂音')
-        : s.personId ? `${speakerName(props.detail, s.label)}（${s.label}）` : s.label,
+        : s.personId ? i18nT('{p0}（{p1}）', { p0: speakerName(props.detail, s.label), p1: s.label }) : s.label,
     sub: s.personId ? props.detail.names[s.personId]?.deptName || '' : '',
   }));
   list.push({ value: 'external:', label: i18nT('新的外部人员（客户 / 嘉宾）…'), sub: i18nT('填称呼') });

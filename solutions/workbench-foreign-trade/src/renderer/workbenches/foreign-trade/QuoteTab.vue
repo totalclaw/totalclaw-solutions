@@ -368,7 +368,7 @@ async function importProducts(): Promise<void> {
     if (!paths?.length) return;
     importing.value = true;
     const r = await ft<{ added: number; updated: number; total: number; columns: Record<string, string> }>('product.import', { path: paths[0], replace: false });
-    importInfo.value = i18nT('新增 {a} 个、更新 {u} 个，共 {t} 个。识别到的列：{c}', { a: r.added, u: r.updated, t: r.total, c: Object.entries(r.columns).map(([k, v]) => `${k}=${v}`).join('、') });
+    importInfo.value = i18nT('新增 {a} 个、更新 {u} 个，共 {t} 个。识别到的列：{c}', { a: r.added, u: r.updated, t: r.total, c: Object.entries(r.columns).map(([k, v]) => `${k}=${v}`).join(i18nT('、')) });
     await refreshState();
   } catch (e) {
     notif.error(errorMessage(e));

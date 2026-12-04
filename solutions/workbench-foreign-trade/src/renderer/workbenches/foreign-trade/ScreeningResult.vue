@@ -20,8 +20,8 @@
       </table>
     </div>
     <p class="ss-muted ft-scr__lists">
-      {{ $t('用到的名单：{p0}', { p0: result.lists.map((l) => `${l.id.toUpperCase()} ${l.version || ''}`.trim()).join('；') || '—' }) }}
-      <template v-if="result.missing.length">{{ $t('；没有缓存、没参与筛查：{p0}', { p0: result.missing.map((x) => x.toUpperCase()).join('、') }) }}</template>
+      {{ $t('用到的名单：{p0}', { p0: result.lists.map((l) => `${l.id.toUpperCase()} ${l.version || ''}`.trim()).join($t('；')) || '—' }) }}
+      <template v-if="result.missing.length">{{ $t('；没有缓存、没参与筛查：{p0}', { p0: result.missing.map((x) => x.toUpperCase()).join($t('、')) }) }}</template>
     </p>
     <p class="ss-muted">{{ $t('名单筛查只是辅助：没命中不等于可以交易（所有权、地址、音译都可能漏），有疑似命中也要人工核对后再定。') }}</p>
   </div>

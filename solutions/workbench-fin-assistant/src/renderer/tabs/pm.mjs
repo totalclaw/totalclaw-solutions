@@ -19,7 +19,7 @@ export default function pmTab(kit) {
   const STAGES = ['立项', '需求', '设计', '开发', '测试', '投产', '运维'];
 
   const fillForm = (x) => {
-    Object.assign(form, { id: x?.id || '', name: x?.name || '', method: x?.method || 'agile', stage: x?.stage || '立项', stageDue: x?.stageDue || '', startDate: x?.startDate || '', endDate: x?.endDate || '', members: (x?.members || []).join('、'), git: (x?.git || []).join('\n'), toolKind: x?.tool?.kind || 'csv', baseUrl: x?.tool?.baseUrl || '', project: x?.tool?.project || '', email: x?.tool?.email || '', team: x?.tool?.team || '', query: x?.tool?.query || '', token: '', webhook: '', daily: x?.schedule?.daily || '', weekly: x?.schedule?.weekly || '', push: !!x?.schedule?.push, mail: !!x?.schedule?.mail, mailTo: (x?.mailTo || []).join(', ') });
+    Object.assign(form, { id: x?.id || '', name: x?.name || '', method: x?.method || 'agile', stage: x?.stage || '立项', stageDue: x?.stageDue || '', startDate: x?.startDate || '', endDate: x?.endDate || '', members: (x?.members || []).join(t('、')), git: (x?.git || []).join('\n'), toolKind: x?.tool?.kind || 'csv', baseUrl: x?.tool?.baseUrl || '', project: x?.tool?.project || '', email: x?.tool?.email || '', team: x?.tool?.team || '', query: x?.tool?.query || '', token: '', webhook: '', daily: x?.schedule?.daily || '', weekly: x?.schedule?.weekly || '', push: !!x?.schedule?.push, mail: !!x?.schedule?.mail, mailTo: (x?.mailTo || []).join(', ') });
   };
   const loadProject = async (id) => {
     pid.value = id;
@@ -54,7 +54,7 @@ export default function pmTab(kit) {
   // 报告发邮件：结果记在报告上；SMTP 返回的失败原因原样显示（没配发信邮箱时给去「设置」的入口）
   const mailRep = async (r) => {
     const m = await call('pmMail', 'pm.mail', { id: pid.value, reportId: r.id });
-    if (m?.ok) sdk.notify.success(t('已发送到 {p0}', { p0: m.to.join('、') }));
+    if (m?.ok) sdk.notify.success(t('已发送到 {p0}', { p0: m.to.join(t('、')) }));
     reports.value = (await call('pmRep', 'pm.reports', { id: pid.value })) || reports.value;
   };
   const lint = async () => { req.lint = (await call('pmLint', 'pm.req.lint', { text: req.doc || req.text }))?.issues || []; };
@@ -98,7 +98,7 @@ export default function pmTab(kit) {
       el('button', { class: 'fa-btn pri', disabled: busy.pmSave, onClick: saveProject, 'data-test': 'pm-save' }, t('保存项目')),
       pid.value ? el('button', { class: 'fa-btn', disabled: busy.pmSync, onClick: sync, 'data-test': 'pm-sync' }, busy.pmSync ? t('同步中…') : t('同步 git 与任务系统')) : null,
       pg.value?.project?.lastSync ? el('span', { class: 'fa-empty' }, t('上次同步：{p0}（{p1}，{p2} 项任务）', { p0: fmtAt(pg.value.project.lastSync.at), p1: pg.value.project.lastSync.source, p2: pg.value.project.lastSync.tasks })) : null),
-    syncRes.value?.errors?.length ? el('div', { class: 'fa-note err' }, syncRes.value.errors.join('；')) : null,
+    syncRes.value?.errors?.length ? el('div', { class: 'fa-note err' }, syncRes.value.errors.join(t('；'))) : null,
     pid.value ? el('div', { style: 'margin-top:8px' }, el('b', null, t('会议纪要')), el('textarea', { class: 'fa-in fa-ta', style: 'min-height:70px', placeholder: t('粘贴站会 / 周会纪要；「决议：」「待办：」开头的行会被识别'), value: minutesText.value, onInput: (e) => { minutesText.value = e.target.value; } }), el('button', { class: 'fa-btn sm', onClick: addMinutes }, t('加入纪要'))) : null,
     errNote('pmSave'), errNote('pmSync'), errNote('pmImp'), errNote('pmDemo'), errNote('pmMin'));
 
@@ -133,7 +133,7 @@ export default function pmTab(kit) {
       r.mailed && !r.mailed.ok && r.mailed.message ? el('p', { class: 'fa-note err' }, t('邮件没发出去：{p0}', { p0: r.mailed.message })) : null,
       el('p', { class: 'fa-empty' }, t('事实：提交 {a} 次（合并请求 {b} 个），任务完成 {c}/{d}，本期流转 {e} 项，逾期 {f} 项', { a: r.facts.commits, b: r.facts.merges, c: r.facts.taskDone, d: r.facts.taskTotal, e: r.facts.transitions, f: r.facts.overdue.length })),
       r.error ? el('p', { class: 'fa-note err' }, r.error) : el('div', { class: 'fa-ans', style: 'white-space:normal' }, richText(r.text)),
-      r.unverified?.length ? el('p', { class: 'fa-note warn' }, t('这些数字在统计里找不到，请核对：{p0}', { p0: r.unverified.join('、') })) : null)),
+      r.unverified?.length ? el('p', { class: 'fa-note warn' }, t('这些数字在统计里找不到，请核对：{p0}', { p0: r.unverified.join(t('、')) })) : null)),
     err.pmMail ? el('p', { class: 'fa-note err' }, err.pmMail, /设置/.test(err.pmMail) ? [' ', el('button', { class: 'fa-link', onClick: () => navigate('overview') }, t('去设置'))] : null) : null,
     errNote('pmReport'), errNote('pmPush'));
 
@@ -155,7 +155,7 @@ export default function pmTab(kit) {
           el('button', { class: 'fa-btn pri', disabled: busy.pmBrk || !(req.doc || req.text).trim(), onClick: breakdown, 'data-test': 'pm-breakdown' }, busy.pmBrk ? t('拆解中…') : t('拆解任务'))),
         req.review ? el('div', null,
           el('p', null, el('b', null, t('评审得分 {p0}', { p0: req.review.score })), ' · ', req.review.summary),
-          req.review.findings.map((f) => el('div', { class: `fa-note ${f.level === 'high' ? 'err' : f.level === 'medium' ? 'warn' : 'info'}` }, el('b', null, f.problem), f.where ? el('div', { class: 'fa-empty' }, `「${f.where}」${f.located ? '' : t('（原文里没找到这句）')}`) : null, el('div', null, t('改法：{p0}', { p0: f.suggestion }))))) : null,
+          req.review.findings.map((f) => el('div', { class: `fa-note ${f.level === 'high' ? 'err' : f.level === 'medium' ? 'warn' : 'info'}` }, el('b', null, f.problem), f.where ? el('div', { class: 'fa-empty' }, `${t('「{p0}」', { p0: f.where })}${f.located ? '' : t('（原文里没找到这句）')}`) : null, el('div', null, t('改法：{p0}', { p0: f.suggestion }))))) : null,
         req.breakdown ? el('div', null,
           el('p', null, el('b', null, t('共 {p0} 项，合计 {p1} {p2}', { p0: req.breakdown.tasks.length, p1: req.breakdown.total, p2: t(req.breakdown.unit) }))),
           el('table', { class: 'fa-tbl', 'data-test': 'pm-tasks' }, el('thead', null, el('tr', null, ['#', t('标题'), t('类型'), t('估算'), t('依赖')].map((x) => el('th', null, x)))),

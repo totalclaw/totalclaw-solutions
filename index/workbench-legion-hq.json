@@ -1,17 +1,37 @@
 {
   "id": "workbench-legion-hq",
-  "version": "1.0.13",
-  "treeDigest": "df15513ddd14aa869efe32e707832a0f0475f1df88ef1371aba5476a267f3ccb",
+  "version": "1.0.14",
+  "treeDigest": "1a8e412091ddf54c59bd590f7524fe856e5fd1bfd15ec30d83a2e6b9d75a1f81",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 10599,
-      "sha256": "8d67b81737229fa7f15dda56e3f4b73e0b56faf82702a4fdd8340062068f59d9"
+      "size": 11312,
+      "sha256": "7797db7ac83920988732d8a7a6a737b3a1bddf2a748f728e30a04f230feb3561"
     },
     {
       "path": "README.md",
       "size": 6685,
       "sha256": "b28f776a4abeb6e78d102dc65f47fd7e6100788d37b02f7397a5071512000cf5"
+    },
+    {
+      "path": "i18n/ar.json",
+      "size": 33717,
+      "sha256": "ca7259494c68f47ea0b827b57b23549dc4bb3c84fea40e5f2a5965195d6f5165"
+    },
+    {
+      "path": "i18n/en.json",
+      "size": 25996,
+      "sha256": "dab5a01d91f266cc8e5ed8586cac25ad66fff5f685629953deee351e288ae0ad"
+    },
+    {
+      "path": "i18n/ms.json",
+      "size": 27086,
+      "sha256": "9e6f44d86ce9db77b0cb2e6190b37445168ff33eb5f8d520712629e145d93b1d"
+    },
+    {
+      "path": "i18n/vi.json",
+      "size": 29335,
+      "sha256": "828ad8d0ab11e9125cc03bc4825ed530ea07bda4716b6c0f9f25004308ebe707"
     },
     {
       "path": "resources/coverage.json",
@@ -80,8 +100,8 @@
     },
     {
       "path": "solution.json",
-      "size": 3067,
-      "sha256": "81a39fa84682b39a2a13884ca2ef1807aa213cc3098ee0ea2c3b7c5767d3b6b4"
+      "size": 3076,
+      "sha256": "da382f9554adba2ec29d788013c055ee6abe5c3a92837e077b308b091bf7e1c8"
     },
     {
       "path": "src/host-modules.json",
@@ -205,11 +225,22 @@
     },
     {
       "path": "src/renderer/index.mjs",
-      "size": 106115,
-      "sha256": "f6a988ecd53649a007bad13177e177be167ed4d9e4ba1a865fa4932c7447967b"
+      "size": 106872,
+      "sha256": "356f13302b81e98317ec8320b6570044d992365c77545648c7ce36dbd4596870"
     }
   ],
   "versions": [
+    {
+      "version": "1.0.14",
+      "ref": "workbench-legion-hq@1.0.14",
+      "treeDigest": "1a8e412091ddf54c59bd590f7524fe856e5fd1bfd15ec30d83a2e6b9d75a1f81",
+      "filesRef": "index/workbench-legion-hq/1.0.14.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-04"
+    },
     {
       "version": "1.0.13",
       "ref": "workbench-legion-hq@1.0.13",

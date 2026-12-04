@@ -261,7 +261,7 @@
         <div>
           <span class="section-kicker">{{ $t('实时口播 · 直播 / 教课') }}</span>
           <h2>{{ $t('实时会话控制台') }}</h2>
-          <p>{{ $t('把 LLM 的增量输出直接喂进来，切句 / 调速 / 合规过滤 / 插播都在后端做。') }}</p>
+          <p>{{ $t('把 AI 写好的内容一段段送进来，数字人边收边念；断句、语速、违规词过滤和插播都会自动处理。') }}</p>
         </div>
         <span :class="['status-pill', live.sessionId ? 'success' : '']">
           <i class="ri-checkbox-blank-circle-fill"></i>
@@ -313,7 +313,7 @@
         <div class="dh-live-grid">
           <div class="dh-live-col">
             <label class="dh-field">
-              <span>{{ $t('剧本 / LLM 输出') }}</span>
+              <span>{{ $t('剧本 / AI 写的内容') }}</span>
               <textarea v-model="live.text" rows="4" :placeholder="$t('要念的内容，可以连续喂')"></textarea>
             </label>
             <div class="dh-actions">

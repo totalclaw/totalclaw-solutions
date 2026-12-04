@@ -136,7 +136,7 @@ async function approveOne(it: QueueItem, force = false): Promise<void> {
   if (!text) return;
   const r = await act('approve', [keyOf(it)], { text, force });
   if (r && r.held.length) {
-    const go = await hub.confirm(i18nT('这条回复没过草稿检查：{p0}。仍要通过吗？', { p0: r.held[0].issues.map(issueText).join('、') }), { danger: true });
+    const go = await hub.confirm(i18nT('这条回复没过草稿检查：{p0}。仍要通过吗？', { p0: r.held[0].issues.map(issueText).join(i18nT('、')) }), { danger: true });
     if (go) await approveOne(it, true);
   }
 }

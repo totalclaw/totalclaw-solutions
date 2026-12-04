@@ -348,7 +348,7 @@ function setKind(k: PubKind): void {
   if (k === 'video') draft.media = draft.media.filter((m) => m.type === 'video' || m.type === 'gif').slice(0, 1);
   const dropped = draft.platforms.filter((id) => !kindSupported(id, k));
   draft.platforms = draft.platforms.filter((id) => kindSupported(id, k));
-  if (dropped.length) ctx.toast('info', i18nT('{p0} 不支持「{p1}」，已取消勾选', { p0: dropped.map(platformName).join('、'), p1: kindLabel(k) }));
+  if (dropped.length) ctx.toast('info', i18nT('{p0} 不支持「{p1}」，已取消勾选', { p0: dropped.map(platformName).join(i18nT('、')), p1: kindLabel(k) }));
   if (draft.opts.instagram) draft.opts.instagram.igKind = k === 'images' ? 'image' : 'reel';
 }
 
@@ -517,7 +517,7 @@ async function save(mode: ScheduleState['mode']): Promise<void> {
     const ready = out.results.filter((r) => r.state === 'handback').length;
     const failed = out.results.filter((r) => r.state === 'failed');
     await refreshSaved();
-    if (failed.length && !ready) steps.fail('prepare', failed.map((r) => `${platformName(r.platform)}：${r.note}`).join(i18nT('；')));
+    if (failed.length && !ready) steps.fail('prepare', failed.map((r) => `${platformName(r.platform)}${i18nT('：')}${r.note}`).join(i18nT('；')));
     else steps.done('prepare', i18nT('{n} 个平台已准备好，等你点发布', { n: ready }));
     if (ready) steps.currentKey.value = 'verify';
   } catch (e) {

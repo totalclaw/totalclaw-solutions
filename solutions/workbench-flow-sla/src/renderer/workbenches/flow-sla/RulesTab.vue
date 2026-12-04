@@ -22,7 +22,7 @@
           <table v-if="table === 'e2e'" class="ss-table">
             <thead><tr><th>{{ $t('大类') }}</th><th>{{ $t('流程细类') }}</th><th>{{ $t('所属系统') }}</th><th>{{ $t('整体时效要求') }}</th></tr></thead>
             <tbody><tr v-for="(r, i) in e2e" :key="i"><td>{{ r.category }}</td><td>{{ r.flowType }}</td><td>{{ r.system }}</td>
-              <td>{{ r.variants?.length ? r.variants.map((v) => $t('标题含「{a}」{b} 天', { a: v.keyword, b: v.limitDays })).join('；') : r.limitDays == null ? $t('无整体时效要求') : $t('{n} 天', { n: r.limitDays }) }}</td></tr></tbody>
+              <td>{{ r.variants?.length ? r.variants.map((v) => $t('标题含「{a}」{b} 天', { a: v.keyword, b: v.limitDays })).join($t('；')) : r.limitDays == null ? $t('无整体时效要求') : $t('{n} 天', { n: r.limitDays }) }}</td></tr></tbody>
           </table>
           <table v-else-if="table === 'cssNodes'" class="ss-table">
             <thead><tr><th>{{ $t('事务类型') }}</th><th>{{ $t('费用类型') }}</th><th>{{ $t('审批节点') }}</th><th>{{ $t('是否计入端到端') }}</th><th class="num">{{ $t('单节点要求（工作日）') }}</th><th>{{ $t('备注') }}</th></tr></thead>

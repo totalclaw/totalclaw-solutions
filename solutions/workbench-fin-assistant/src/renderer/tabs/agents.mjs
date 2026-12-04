@@ -148,12 +148,12 @@ export default function agentsTab(kit) {
   const ta = (obj, key, rows = 5) => el('textarea', { class: 'fa-in fa-ta', style: `min-height:${rows * 20}px`, value: obj[key] ?? '', onInput: (e) => { obj[key] = e.target.value; touch(); } });
   const vInspector = () => {
     const n = selNode.value;
-    if (!n) return el('p', { class: 'fa-empty' }, linking.value ? t('点目标节点完成连线') : t('点一个节点编辑它；变量写法：{{inputs.问题字段}}、{{节点id.output}}'));
+    if (!n) return el('p', { class: 'fa-empty' }, linking.value ? t('点目标节点完成连线') : t('点一个节点编辑它；变量写法：{p0}、{p1}', { p0: `{{inputs.${t('字段名')}}}`, p1: `{{${t('节点id')}.output}}` }));
     const c = n.config;
     const plugins = ov.value?.plugins || [];
     return el('div', null,
       fieldRow(t('节点名称'), inp(n, 'title')),
-      el('div', { class: 'fa-empty' }, t('节点 id：{p0}（其它节点用 {{{p0}.output}} 引用它的结果）', { p0: n.id })),
+      el('div', { class: 'fa-empty' }, t('节点 id：{p0}（其它节点用 {p1} 引用它的结果）', { p0: n.id, p1: `{{${n.id}.output}}` })),
       n.type === 'start' ? fieldRow(t('输入字段（每行：字段名|显示名|必填填 1）'), el('textarea', { class: 'fa-in fa-ta', style: 'min-height:70px', value: (c.fields || []).map((f) => `${f.name}|${f.label || ''}|${f.required ? 1 : 0}`).join('\n'), onInput: (e) => { c.fields = e.target.value.split('\n').map((l) => l.split('|')).filter((x) => x[0]?.trim()).map(([name, label, r]) => ({ name: name.trim(), label: (label || name).trim(), required: String(r).trim() === '1' })); touch(); } })) : null,
       n.type === 'llm' ? [fieldRow(t('提示词'), ta(c, 'prompt', 8)), fieldRow(t('数据级别（决定 AI 网关路由）'), el('select', { class: 'fa-in', value: c.cls || 'internal', onChange: (e) => { c.cls = e.target.value; touch(); } }, [['public', '公开'], ['internal', '内部'], ['sensitive', '客户敏感']].map(([v, l]) => el('option', { value: v, selected: (c.cls || 'internal') === v }, t(l)))))] : null,
       n.type === 'retrieve' ? [fieldRow(t('检索内容'), inp(c, 'query')), fieldRow(t('取几条'), inp(c, 'topK', { type: 'number', min: 1, max: 8 }))] : null,
@@ -225,7 +225,7 @@ export default function agentsTab(kit) {
     const o = ov.value;
     const a = agent.value;
     return card('ag-4', t('④ 发布、插件与 API'), !!a?.published && !!o?.api.running,
-      t('发布后，本租户的系统可以带密钥调用：POST /v1/agents/<id>/run，请求体 {"inputs": {...}}；服务只开在本机 127.0.0.1。插件是声明式清单（请求地址、参数、取值路径），不执行任何上传的代码。'),
+      t('发布后，本租户的系统可以带密钥调用：POST /v1/agents/<id>/run，请求体 {p0}；服务只开在本机 127.0.0.1。插件是声明式清单（请求地址、参数、取值路径），不执行任何上传的代码。', { p0: '{"inputs": {...}}' }),
       a ? el('div', { class: 'fa-row' },
         el('b', null, a.name), a.published ? el('span', { class: 'fa-lv pass' }, t('已发布')) : el('span', { class: 'fa-lv medium' }, t('未发布')),
         el('button', { class: 'fa-btn', disabled: busy.agPub, onClick: () => publish(!a.published), 'data-test': 'ag-publish' }, a.published ? t('下线') : t('发布'))) : null,
@@ -235,7 +235,7 @@ export default function agentsTab(kit) {
           el('h4', { style: 'margin:6px 0' }, t('本机 API')),
           el('div', { class: 'fa-row' }, o.api.running ? el('code', { class: 'fa-code' }, o.api.url) : el('span', { class: 'fa-empty' }, t('未开启')),
             el('button', { class: 'fa-btn sm', disabled: busy.agApi, onClick: () => api(!o.api.running), 'data-test': 'ag-api' }, o.api.running ? t('关闭') : t('开启'))),
-          a && o.api.running ? el('div', { class: 'fa-code' }, `curl -X POST ${o.api.url}/agents/${a.id}/run \\\n  -H "Authorization: Bearer <密钥>" \\\n  -d '{"inputs":{"question":"大额存单起存多少"}}'`) : null,
+          a && o.api.running ? el('div', { class: 'fa-code' }, `curl -X POST ${o.api.url}/agents/${a.id}/run \\\n  -H "Authorization: Bearer <${t('密钥')}>" \\\n  -d '${JSON.stringify({ inputs: { question: t('大额存单起存多少') } })}'`) : null,
           el('h4', { style: 'margin:10px 0 6px' }, t('API 密钥（只显示一次）')),
           newKey.value ? el('div', { class: 'fa-note warn' }, t('新密钥：'), el('code', null, newKey.value.key), t('（关掉后再也看不到，请立即保存）')) : null,
           (o.keys || []).map((k) => el('div', { class: 'fa-row', key: k.id }, el('code', null, `${k.prefix}…`), el('span', { class: 'fa-empty' }, `${k.label} · ${fmtAt(k.createdAt).slice(0, 10)}`), el('button', { class: 'fa-link', onClick: () => revokeKey(k.id) }, t('吊销')))),

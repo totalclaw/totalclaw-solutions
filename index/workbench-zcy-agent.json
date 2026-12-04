@@ -1,12 +1,12 @@
 {
   "id": "workbench-zcy-agent",
-  "version": "2.0.5",
-  "treeDigest": "2a27b9fad805d72d38517aeab4adf40fbd2c5b05f53fc700fd52ecd7f8e44f1f",
+  "version": "2.0.6",
+  "treeDigest": "7a9f975c1fee491cd3295e0359f634388500429d634c641b65a2e511f204c655",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 1636,
-      "sha256": "a8d82ec74b4818a44a8796931fdcb4e97b50785c2c689477894a8a59c872ef9f"
+      "size": 1831,
+      "sha256": "dd8a9c1d01923108e3bf6f54d74f8397d0990ef043e39012cfb46141c247204b"
     },
     {
       "path": "README.md",
@@ -25,13 +25,13 @@
     },
     {
       "path": "dist/renderer.mjs",
-      "size": 206393,
-      "sha256": "3e83efdab68b519100e1e639d984098d36ac89626144fea7f5f23c20c88ab17d"
+      "size": 206423,
+      "sha256": "5fb18244fbcfc62a0c165f2b25fdffa7c9a1a081db2c2357d33b95fb8ead9fe9"
     },
     {
       "path": "dist/style.css",
-      "size": 17188,
-      "sha256": "4506e80e0f3c42509b797066d85bc1afa1eb2ca469becb8311cc1e28858a76a8"
+      "size": 17297,
+      "sha256": "b1c8e00f939a7703d37fbb46e1a5a856ceb95eecd0eb1375f738e80c45f16018"
     },
     {
       "path": "migrations/README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2309,
-      "sha256": "edf515bd336fc897426e4268bfa6af0c029da6568e4e44c9a5817021d737cd88"
+      "sha256": "1ecd7096f4732f4dd96b249d974c2e4f1a18e5b29397c8351270776dd93e9f84"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.6",
+      "ref": "workbench-zcy-agent@2.0.6",
+      "treeDigest": "7a9f975c1fee491cd3295e0359f634388500429d634c641b65a2e511f204c655",
+      "filesRef": "index/workbench-zcy-agent/2.0.6.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.6",
+      "hostApi": 2,
+      "publishedAt": "2026-12-04"
+    },
     {
       "version": "2.0.5",
       "ref": "workbench-zcy-agent@2.0.5",

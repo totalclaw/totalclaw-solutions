@@ -2333,7 +2333,7 @@ const yr = {
       v.value = le, delete k[le];
       try {
         const S = await n.runTask({ type: "login.check", title: l.t("检测登录态：{p0}", { p0: O(le) }), platform: Z.id, accountId: te(z), estimateSec: 15, page: "accounts" }, async (ee) => (ee.stage(l.t("读取页面")), Vn(Z, { accountId: te(z) })));
-        return i.value === "table" && Q(`${O(le)}：${S.account.note || qt(S.account.status)}`, S.account.status !== "logged_in"), S.account.status === "logged_in";
+        return i.value === "table" && Q(`${O(le)}${l.t("：")}${S.account.note || qt(S.account.status)}`, S.account.status !== "logged_in"), S.account.status === "logged_in";
       } catch (S) {
         return k[le] = G(S), !1;
       } finally {
@@ -4601,7 +4601,7 @@ const yr = {
       ))
     ]));
   }
-}), zc = /* @__PURE__ */ De(Pc, [["__scopeId", "data-v-ece942e3"]]), Zt = e.ref(""), Oc = (t) => new Promise((n) => setTimeout(n, t));
+}), zc = /* @__PURE__ */ De(Pc, [["__scopeId", "data-v-5b2caf25"]]), Zt = e.ref(""), Oc = (t) => new Promise((n) => setTimeout(n, t));
 async function Ao(t, n, o, a, i = Re, r) {
   if (Zt.value) return { ran: !1, ok: !1, message: l.t("上一条监控还在读取，等它结束再试"), code: "BUSY" };
   const s = t.monitors.find((V) => V.id === n);
@@ -4856,7 +4856,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
     }
     function C(j) {
       const se = v(j).filters, I = [];
-      return se.minLikes && I.push(l.t("点赞 ≥ {n}", { n: se.minLikes })), se.minComments && I.push(l.t("评论 ≥ {n}", { n: se.minComments })), se.days && I.push(l.t("近 {n} 天", { n: se.days })), se.media && I.push(se.media === "video" ? l.t("视频") : l.t("图集")), se.include?.length && I.push(l.t("含：{p0}", { p0: se.include.join("、") })), se.exclude?.length && I.push(l.t("排除：{p0}", { p0: se.exclude.join("、") })), I.join(" · ");
+      return se.minLikes && I.push(l.t("点赞 ≥ {n}", { n: se.minLikes })), se.minComments && I.push(l.t("评论 ≥ {n}", { n: se.minComments })), se.days && I.push(l.t("近 {n} 天", { n: se.days })), se.media && I.push(se.media === "video" ? l.t("视频") : l.t("图集")), se.include?.length && I.push(l.t("含：{p0}", { p0: se.include.join(l.t("、")) })), se.exclude?.length && I.push(l.t("排除：{p0}", { p0: se.exclude.join(l.t("、")) })), I.join(" · ");
     }
     function U(j) {
       if (j.stop === "risk") return l.t("平台要求验证，已停下");
@@ -6119,7 +6119,7 @@ const Qc = ["data-test"], Zc = { class: "ch-row chm-toolbar" }, ed = ["placehold
       ))
     ], 8, Qc));
   }
-}), jo = /* @__PURE__ */ De(Au, [["__scopeId", "data-v-04c9f9f6"]]), Po = "creator-hub-collect";
+}), jo = /* @__PURE__ */ De(Au, [["__scopeId", "data-v-fb30e8ac"]]), Po = "creator-hub-collect";
 function Fu(t) {
   return t === "latest" ? l.t("最新发布") : t === "likes" ? l.t("最多点赞") : l.t("综合排序");
 }
@@ -9585,7 +9585,7 @@ const th = {
       try {
         const Se = await J("cm.update", { id: S.id, status: "approved", final: ee, force: Y });
         if (Se.ok === !1) {
-          await n.confirm(l.t("这条回复没过草稿检查：{p0}。仍要确认吗？", { p0: (Se.issues || []).map(Bt).join("、") }), { danger: !0 }) && await Te(S, ee, !0);
+          await n.confirm(l.t("这条回复没过草稿检查：{p0}。仍要确认吗？", { p0: (Se.issues || []).map(Bt).join(l.t("、")) }), { danger: !0 }) && await Te(S, ee, !0);
           return;
         }
         delete q[S.id], await n.reload();
@@ -13351,7 +13351,7 @@ const th = {
       try {
         const P = await J("dm.update", { id: B.id, status: "approved", final: re.value.trim(), force: q });
         if (P.ok === !1) {
-          await n.confirm(l.t("这条回复没过草稿检查：{p0}。仍要确认吗？", { p0: (P.issues || []).map(Bt).join("、") }), { danger: !0 }) && await ce(B, !0);
+          await n.confirm(l.t("这条回复没过草稿检查：{p0}。仍要确认吗？", { p0: (P.issues || []).map(Bt).join(l.t("、")) }), { danger: !0 }) && await ce(B, !0);
           return;
         }
         await N();
@@ -14407,7 +14407,7 @@ const th = {
       ))
     ]));
   }
-}), tb = /* @__PURE__ */ De(eb, [["__scopeId", "data-v-248b3338"]]), lb = ["plays", "likes", "comments", "shares", "collects"], vl = ["login_invalid", "monitor_new", "comment_new", "dm_new", "work_health", "risk", "task_failed", "publish_ready"];
+}), tb = /* @__PURE__ */ De(eb, [["__scopeId", "data-v-bb9f9e6c"]]), lb = ["plays", "likes", "comments", "shares", "collects"], vl = ["login_invalid", "monitor_new", "comment_new", "dm_new", "work_health", "risk", "task_failed", "publish_ready"];
 function nb(t) {
   const n = t && typeof t == "object" ? t : {};
   return {
@@ -14564,7 +14564,7 @@ const ob = [
         try {
           ne.push(await E(L[we].def, L[we].accountId)), X.push("ok");
         } catch (Pe) {
-          ne.push(`${_e}：${Pe instanceof Ie ? l.t("已取消") : G(Pe)}`), X.push(Uo(Pe));
+          ne.push(`${_e}${l.t("：")}${Pe instanceof Ie ? l.t("已取消") : G(Pe)}`), X.push(Uo(Pe));
         }
         await n.reload();
       }
@@ -15816,7 +15816,7 @@ const ob = [
       ))
     ]));
   }
-}), zV = /* @__PURE__ */ De(PV, [["__scopeId", "data-v-373541d2"]]), Xn = { scope: "all", source: "all", kind: "all", minLikes: 0, localOnly: !1, transcribedOnly: !1, keyword: "", sort: "new" }, on = ["own", "download", "upload", "collect", "monitor"];
+}), zV = /* @__PURE__ */ De(PV, [["__scopeId", "data-v-0d9f0f97"]]), Xn = { scope: "all", source: "all", kind: "all", minLikes: 0, localOnly: !1, transcribedOnly: !1, keyword: "", sort: "new" }, on = ["own", "download", "upload", "collect", "monitor"];
 function St(t) {
   return !!t.localPath || !!t.images?.length;
 }
@@ -25278,7 +25278,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
         ]),
         m.value ? (e.openBlock(), e.createElementBlock("p", i8, [
           e.createTextVNode(
-            e.toDisplayString(C.$t("上次探测：{p0}。可用：{p1}；自动会用 {p2}。", { p0: e.unref($e)(m.value.at), p1: m.value.usable.join("、") || "—", p2: m.value.chosen })) + " ",
+            e.toDisplayString(C.$t("上次探测：{p0}。可用：{p1}；自动会用 {p2}。", { p0: e.unref($e)(m.value.at), p1: m.value.usable.join(C.$t("、")) || "—", p2: m.value.chosen })) + " ",
             1
             /* TEXT */
           ),
@@ -25397,7 +25397,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
       }, null, 8, ["open", "original", "original-in", "result"])
     ]));
   }
-}), y8 = /* @__PURE__ */ De(g8, [["__scopeId", "data-v-17c5c75c"]]), k8 = {
+}), y8 = /* @__PURE__ */ De(g8, [["__scopeId", "data-v-918d5cbf"]]), k8 = {
   class: "rx-tab",
   "data-test": "rx-tab-format-body"
 }, b8 = { class: "ch-card" }, V8 = { class: "ch-form inline" }, E8 = { class: "ch-field" }, $8 = ["value"], N8 = ["aria-label"], w8 = ["data-test", "onClick"], S8 = { key: 0 }, D8 = { class: "ch-note" }, B8 = { class: "ch-note" }, C8 = { class: "ch-check" }, T8 = { class: "ch-card" }, _8 = { class: "ch-row" }, x8 = ["disabled"], M8 = { class: "ch-muted" }, I8 = {
@@ -26490,7 +26490,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
         try {
           await Ee("save", { project: o.project });
           const H = await Ee("addMedia", { id: o.project.id, paths: R });
-          a("replace", H.project), H.skipped.length && i.toast("warn", l.t("这些文件读不了，已跳过：{p0}", { p0: H.skipped.join("、") }));
+          a("replace", H.project), H.skipped.length && i.toast("warn", l.t("这些文件读不了，已跳过：{p0}", { p0: H.skipped.join(l.t("、")) }));
         } catch (H) {
           i.toast("error", G(H));
         }
@@ -27628,7 +27628,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
       }, 8, ["open", "title", "description"])
     ]));
   }
-}), l_ = /* @__PURE__ */ De(t_, [["__scopeId", "data-v-0ace14a5"]]), n_ = {
+}), l_ = /* @__PURE__ */ De(t_, [["__scopeId", "data-v-8090bbfc"]]), n_ = {
   class: "rx-tab",
   "data-test": "rx-tab-subs-body"
 }, o_ = { class: "ch-card" }, a_ = { class: "ch-row wrap" }, s_ = ["disabled"], r_ = ["disabled"], i_ = ["disabled"], c_ = ["disabled"], d_ = { class: "ch-row wrap rx-subs-opts" }, u_ = { class: "ch-check" }, m_ = { class: "ch-field inline" }, p_ = { value: "auto" }, v_ = ["value"], h_ = { class: "ch-seg" }, f_ = ["disabled"], g_ = ["disabled"], y_ = ["disabled"], k_ = ["disabled"], b_ = { class: "ch-muted" }, V_ = {
@@ -29655,7 +29655,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
       s.start("style"), s.resetAfter("style");
       try {
         const $ = await Ee("quick", { media: c.value, ...v, itemId: o.itemId || "" });
-        h.value = $.project, _.value = "", k.value = "", $.skipped.length && i.toast("warn", l.t("这些文件读不了，已跳过：{p0}", { p0: $.skipped.join("、") })), s.done("style", l.t("{n} 个镜头", { n: $.project.shots.length })), v.subtitles || s.done("subs", l.t("不加字幕")), a("reload");
+        h.value = $.project, _.value = "", k.value = "", $.skipped.length && i.toast("warn", l.t("这些文件读不了，已跳过：{p0}", { p0: $.skipped.join(l.t("、")) })), s.done("style", l.t("{n} 个镜头", { n: $.project.shots.length })), v.subtitles || s.done("subs", l.t("不加字幕")), a("reload");
       } catch ($) {
         s.fail("style", $);
       }
@@ -30440,7 +30440,7 @@ const dB = ["src"], uB = ["src"], mB = ["src"], pB = ["src"], vB = {
       }, null, 8, ["open", "original", "original-in", "result"])) : e.createCommentVNode("v-if", !0)
     ]));
   }
-}), cx = /* @__PURE__ */ De(ix, [["__scopeId", "data-v-a9ed55f2"]]), dx = {
+}), cx = /* @__PURE__ */ De(ix, [["__scopeId", "data-v-a8c2ddab"]]), dx = {
   class: "rx-queue",
   "data-test": "rx-queue"
 }, ux = { class: "ch-row wrap" }, mx = { class: "ch-muted" }, px = { class: "ch-muted" }, vx = ["disabled"], hx = ["disabled"], fx = {
@@ -34764,8 +34764,8 @@ const aI = ["data-platform"], sI = { class: "ch-form" }, rI = {
           stage: ($) => w.stage($),
           onRun: ($) => a("run", $)
         }));
-        for (const w of U.skipped) i.toast("warn", `${Be(o.boot, String(w.platform))}：${w.reason}`);
-        for (const w of U.results) w.state === "failed" && i.toast("error", `${Be(o.boot, String(w.platform))}：${w.note}`);
+        for (const w of U.skipped) i.toast("warn", `${Be(o.boot, String(w.platform))}${l.t("：")}${w.reason}`);
+        for (const w of U.results) w.state === "failed" && i.toast("error", `${Be(o.boot, String(w.platform))}${l.t("：")}${w.note}`);
       } catch (U) {
         i.toast("error", G(U));
       } finally {
@@ -35247,7 +35247,7 @@ const aI = ["data-platform"], sI = { class: "ch-form" }, rI = {
       ])
     ], 8, OL));
   }
-}), xa = /* @__PURE__ */ De(f7, [["__scopeId", "data-v-bfb48776"]]), g7 = {
+}), xa = /* @__PURE__ */ De(f7, [["__scopeId", "data-v-331b065d"]]), g7 = {
   class: "pc",
   "data-test": "pub-composer"
 }, y7 = { class: "ch-form" }, k7 = { class: "ch-row wrap" }, b7 = ["aria-label"], V7 = ["data-kind", "onClick"], E7 = { class: "ch-muted" }, $7 = { class: "pc-media" }, N7 = ["src"], w7 = ["src"], S7 = ["title"], D7 = ["aria-label", "onClick"], B7 = { class: "ch-muted" }, C7 = { class: "ch-field" }, T7 = { class: "ch-field" }, _7 = { class: "ch-row wrap" }, x7 = { class: "ch-field grow" }, M7 = ["placeholder"], I7 = { class: "ch-field grow" }, L7 = {
@@ -35350,7 +35350,7 @@ const aI = ["data-platform"], sI = { class: "ch-form" }, rI = {
       if (c.kind === B) return;
       c.kind = B, B === "text" && (c.media = []), B === "video" && (c.media = c.media.filter((P) => P.type === "video" || P.type === "gif").slice(0, 1));
       const q = c.platforms.filter((P) => !yt(P, B));
-      c.platforms = c.platforms.filter((P) => yt(P, B)), q.length && r.toast("info", l.t("{p0} 不支持「{p1}」，已取消勾选", { p0: q.map(Ve).join("、"), p1: Nt(B) })), c.opts.instagram && (c.opts.instagram.igKind = B === "images" ? "image" : "reel");
+      c.platforms = c.platforms.filter((P) => yt(P, B)), q.length && r.toast("info", l.t("{p0} 不支持「{p1}」，已取消勾选", { p0: q.map(Ve).join(l.t("、")), p1: Nt(B) })), c.opts.instagram && (c.opts.instagram.igKind = B === "images" ? "image" : "reel");
     }
     function W(B) {
       tI(c, B), c.platforms.includes(B) ? N.value = B : N.value === B && (N.value = c.platforms[0] || "");
@@ -35497,7 +35497,7 @@ const aI = ["data-platform"], sI = { class: "ch-form" }, rI = {
         }));
         p.value = P.skipped;
         const ke = P.results.filter((fe) => fe.state === "handback").length, oe = P.results.filter((fe) => fe.state === "failed");
-        await I(), oe.length && !ke ? u.fail("prepare", oe.map((fe) => `${Ve(fe.platform)}：${fe.note}`).join(l.t("；"))) : u.done("prepare", l.t("{n} 个平台已准备好，等你点发布", { n: ke })), ke && (u.currentKey.value = "verify");
+        await I(), oe.length && !ke ? u.fail("prepare", oe.map((fe) => `${Ve(fe.platform)}${l.t("：")}${fe.note}`).join(l.t("；"))) : u.done("prepare", l.t("{n} 个平台已准备好，等你点发布", { n: ke })), ke && (u.currentKey.value = "verify");
       } catch (q) {
         u.fail("prepare", q);
       } finally {
@@ -36621,7 +36621,7 @@ const aI = ["data-platform"], sI = { class: "ch-form" }, rI = {
       }, 8, ["title", "hint", "runtime", "is-current"])
     ]));
   }
-}), KA = /* @__PURE__ */ De(RA, [["__scopeId", "data-v-3ce4f8ea"]]), qA = {
+}), KA = /* @__PURE__ */ De(RA, [["__scopeId", "data-v-3c5eb5c8"]]), qA = {
   class: "rec",
   "data-test": "pub-records"
 }, HA = { class: "ch-row wrap" }, WA = ["aria-label"], JA = ["data-filter", "onClick"], GA = ["aria-label"], XA = { value: "" }, YA = { value: "done" }, QA = { value: "failed" }, ZA = { value: "cancelled" }, eF = ["disabled"], tF = ["disabled"], lF = {
@@ -38595,7 +38595,7 @@ const $F = {
       const W = (h[T(re)] || "").trim();
       if (!W) return;
       const D = await C("approve", [T(re)], { text: W, force: ue });
-      D && D.held.length && await i.confirm(l.t("这条回复没过草稿检查：{p0}。仍要通过吗？", { p0: D.held[0].issues.map(Bt).join("、") }), { danger: !0 }) && await U(re, !0);
+      D && D.held.length && await i.confirm(l.t("这条回复没过草稿检查：{p0}。仍要通过吗？", { p0: D.held[0].issues.map(Bt).join(l.t("、")) }), { danger: !0 }) && await U(re, !0);
     }
     async function w(re) {
       c.value = T(re);
@@ -39069,7 +39069,7 @@ const $F = {
       )
     ]));
   }
-}), Cj = /* @__PURE__ */ De(Bj, [["__scopeId", "data-v-a8087b46"]]), Tj = {
+}), Cj = /* @__PURE__ */ De(Bj, [["__scopeId", "data-v-a564ed10"]]), Tj = {
   class: "ch-page",
   "data-test": "ch-rules"
 }, _j = ["disabled"], xj = { class: "ch-note" }, Mj = {
@@ -39133,7 +39133,7 @@ const $F = {
     });
     function d(D) {
       const K = [];
-      D.source === "comments" && K.push(D.scope === "works" ? l.t("指定 {n} 条作品", { n: D.works.length }) : D.recentWorks ? l.t("最近 {n} 条作品", { n: D.recentWorks }) : l.t("全部作品")), D.include.length ? K.push(D.match === "regex" ? l.t("正则 {n} 条", { n: D.include.length }) : `${D.match === "all" ? l.t("全部出现") : l.t("任一出现")}：${D.include.slice(0, 4).join(" / ")}`) : K.push(l.t("不限关键词")), D.exclude.length && K.push(l.t("排除 {n} 个词", { n: D.exclude.length })), D.level !== "all" && K.push(D.level === "top" ? l.t("只回主评") : l.t("只回楼中楼")), D.maxAgeHours && K.push(l.t("{n} 小时内", { n: D.maxAgeHours })), D.source === "dm" && D.cooldownMin && K.push(l.t("同一会话冷却 {n} 分钟", { n: D.cooldownMin })), K.push(b()[D.textMode] || D.textMode);
+      D.source === "comments" && K.push(D.scope === "works" ? l.t("指定 {n} 条作品", { n: D.works.length }) : D.recentWorks ? l.t("最近 {n} 条作品", { n: D.recentWorks }) : l.t("全部作品")), D.include.length ? K.push(D.match === "regex" ? l.t("正则 {n} 条", { n: D.include.length }) : `${D.match === "all" ? l.t("全部出现") : l.t("任一出现")}${l.t("：")}${D.include.slice(0, 4).join(" / ")}`) : K.push(l.t("不限关键词")), D.exclude.length && K.push(l.t("排除 {n} 个词", { n: D.exclude.length })), D.level !== "all" && K.push(D.level === "top" ? l.t("只回主评") : l.t("只回楼中楼")), D.maxAgeHours && K.push(l.t("{n} 小时内", { n: D.maxAgeHours })), D.source === "dm" && D.cooldownMin && K.push(l.t("同一会话冷却 {n} 分钟", { n: D.cooldownMin })), K.push(b()[D.textMode] || D.textMode);
       const A = m.personas.find((pe) => pe.id === D.personaId);
       return D.textMode !== "template" && K.push(D.personaId === "custom" ? l.t("自定义人设") : A?.name || ""), D.model && K.push(D.model), K.filter(Boolean).join(" · ");
     }
@@ -39161,8 +39161,8 @@ const $F = {
     }
     async function U(D) {
       try {
-        const K = await J("rules.copy", { id: D.id, platforms: F.value }), A = K.filter((R) => R.ok).map((R) => Ve(R.platform)), pe = K.filter((R) => !R.ok).map((R) => `${Ve(R.platform)}：${R.error}`);
-        u([A.length ? l.t("已复制到 {p0}（先停用）", { p0: A.join("、") }) : "", ...pe].filter(Boolean).join(`
+        const K = await J("rules.copy", { id: D.id, platforms: F.value }), A = K.filter((R) => R.ok).map((R) => Ve(R.platform)), pe = K.filter((R) => !R.ok).map((R) => `${Ve(R.platform)}${l.t("：")}${R.error}`);
+        u([A.length ? l.t("已复制到 {p0}（先停用）", { p0: A.join(l.t("、")) }) : "", ...pe].filter(Boolean).join(`
 `), pe.length > 0), x.value = "", await h();
       } catch (K) {
         u(G(K), !0);
@@ -41584,7 +41584,7 @@ const BP = {
     async function g(D) {
       try {
         const A = (await J("notify.test", { id: D })).results.filter((pe) => !pe.ok);
-        n.toast(A.length ? "warn" : "success", A.length ? A.map((pe) => `${pe.channel}：${pe.error || ""}`).join(l.t("；")) : l.t("测试通知已发出")), await n.reload();
+        n.toast(A.length ? "warn" : "success", A.length ? A.map((pe) => `${pe.channel}${l.t("：")}${pe.error || ""}`).join(l.t("；")) : l.t("测试通知已发出")), await n.reload();
       } catch (K) {
         n.toast("error", G(K));
       }
@@ -42613,7 +42613,7 @@ const BP = {
       ))
     ]));
   }
-}), FR = /* @__PURE__ */ De(AR, [["__scopeId", "data-v-95609cc9"]]), UR = {
+}), FR = /* @__PURE__ */ De(AR, [["__scopeId", "data-v-89608c3d"]]), UR = {
   class: "ch-page",
   "data-test": "ch-reports"
 }, jR = {
@@ -46027,7 +46027,7 @@ const EH = {
                   e.createElementVNode(
                     "dd",
                     null,
-                    e.toDisplayString(F.cooldownUntil ? `${e.unref($e)(F.cooldownUntil)}（${V(F.cooldownUntil)}）` : "—"),
+                    e.toDisplayString(F.cooldownUntil ? `${e.unref($e)(F.cooldownUntil)}${f.$t("（{p0}）", { p0: V(F.cooldownUntil) })}` : "—"),
                     1
                     /* TEXT */
                   )
@@ -46332,7 +46332,7 @@ const EH = {
       ])
     ]));
   }
-}), JW = /* @__PURE__ */ De(WW, [["__scopeId", "data-v-0bfeb95f"]]), GW = {
+}), JW = /* @__PURE__ */ De(WW, [["__scopeId", "data-v-cd78c010"]]), GW = {
   class: "ch-page",
   "data-test": "ch-audit"
 }, XW = { class: "ch-row ch-toolbar" }, YW = ["placeholder"], QW = ["aria-label"], ZW = { value: "" }, eJ = ["value"], tJ = { class: "ch-muted" }, lJ = { class: "ch-table-wrap" }, nJ = { class: "ch-table compact" }, oJ = { class: "title" }, aJ = {
@@ -47552,7 +47552,7 @@ function pG(t) {
   return Dt.find((n) => n.id === t) || Dt[0];
 }
 function yo(t, n, o) {
-  return n === "all" || !t.platforms || t.platforms.includes(n) ? "" : l.t("{p0} 没有这个功能（支持：{p1}）", { p0: o(n), p1: t.platforms.map(o).join("、") });
+  return n === "all" || !t.platforms || t.platforms.includes(n) ? "" : l.t("{p0} 没有这个功能（支持：{p1}）", { p0: o(n), p1: t.platforms.map(o).join(l.t("、")) });
 }
 ht({
   id: "core.monitor",

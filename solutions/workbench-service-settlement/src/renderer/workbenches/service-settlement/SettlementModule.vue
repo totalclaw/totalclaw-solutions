@@ -344,7 +344,7 @@ async function runSummary(): Promise<void> {
   try {
     if (!/^\d{4}-\d{2}$/.test(period.value)) throw new Error(i18nT('请选择结算期'));
     const missing = [...workOrders, ...feeItems].filter((t) => !t.mapping.provider || !t.mapping.amount);
-    if (missing.length) throw new Error(i18nT('{files} 缺少服务商列或金额列', { files: missing.map((t) => t.fileName).join('、') }));
+    if (missing.length) throw new Error(i18nT('{files} 缺少服务商列或金额列', { files: missing.map((t) => t.fileName).join(i18nT('、')) }));
     const refOf = (t: PickedTable) => ({ path: t.path, sheetName: t.sheetName, mapping: t.mapping });
     const r = await api().settlementRun({
       period: period.value,
@@ -405,7 +405,7 @@ async function send(): Promise<void> {
     records.value = [...records.value.filter((x) => x.period !== period.value), ...r.records];
     const ok = r.outcomes.filter((o: any) => o.ok).length;
     const failed = r.outcomes.length - ok;
-    if (ok === 0) throw new Error(r.outcomes.map((o: any) => `${o.provider}：${o.message}`).join(i18nT('；')));
+    if (ok === 0) throw new Error(r.outcomes.map((o: any) => `${o.provider}${i18nT('：')}${o.message}`).join(i18nT('；')));
     steps.done('send', i18nT('已发送 {a} 家{b}', { a: ok, b: failed ? i18nT('，{n} 家失败（见下方原因）', { n: failed }) : '' }));
     emit('refresh');
   } catch (e) { steps.fail('send', e); }
@@ -509,7 +509,7 @@ async function importWriteback(): Promise<void> {
   try {
     const r = await api().settlementWritebackImport({ period: period.value, path: paths[0] });
     records.value = [...records.value.filter((x) => x.period !== period.value), ...r.records];
-    steps.done('track', i18nT('回写 {n} 家服务商的核销状态{m}', { n: r.updated, m: r.missing.length ? i18nT('；{k} 家在本期没有记录：{names}', { k: r.missing.length, names: r.missing.slice(0, 5).join('、') }) : '' }));
+    steps.done('track', i18nT('回写 {n} 家服务商的核销状态{m}', { n: r.updated, m: r.missing.length ? i18nT('；{k} 家在本期没有记录：{names}', { k: r.missing.length, names: r.missing.slice(0, 5).join(i18nT('、')) }) : '' }));
     emit('refresh');
   } catch (e) { steps.fail('track', e); }
 }

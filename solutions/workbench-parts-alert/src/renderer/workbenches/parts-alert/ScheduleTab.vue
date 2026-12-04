@@ -61,7 +61,7 @@
           <i :class="status.lastOk ? 'ri-check-line' : 'ri-error-warning-line'"></i>
           <span><b>{{ fmtDateTime(status.lastRunAt) }} · {{ status.lastOk ? $t('完成') : $t('没有完成') }}</b><br />{{ status.lastMessage }}</span>
         </p>
-        <p v-if="status.lastFiles.length" class="ss-muted">{{ $t('用到的文件：{p0}', { p0: status.lastFiles.join('、') }) }}</p>
+        <p v-if="status.lastFiles.length" class="ss-muted">{{ $t('用到的文件：{p0}', { p0: status.lastFiles.join($t('、')) }) }}</p>
         <div v-if="lastScheduled?.files.length" class="ss-file-out">
           <i class="ri-file-excel-2-line"></i><code :title="lastScheduled.files[0]">{{ lastScheduled.files[0] }}</code>
           <button type="button" class="ss-btn sm" @click="open(lastScheduled.files[0])">{{ $t('打开文件') }}</button>

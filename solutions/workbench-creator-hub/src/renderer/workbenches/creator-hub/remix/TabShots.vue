@@ -193,7 +193,7 @@ async function appendPaths(paths: string[]): Promise<void> {
     await rx('save', { project: props.project });
     const r = await rx<{ project: RemixProject; skipped: string[] }>('addMedia', { id: props.project.id, paths });
     emit('replace', r.project);
-    if (r.skipped.length) ctx.toast('warn', i18nT('这些文件读不了，已跳过：{p0}', { p0: r.skipped.join('、') }));
+    if (r.skipped.length) ctx.toast('warn', i18nT('这些文件读不了，已跳过：{p0}', { p0: r.skipped.join(i18nT('、')) }));
   } catch (e) { ctx.toast('error', errorMessage(e)); }
 }
 async function addMedia(): Promise<void> {

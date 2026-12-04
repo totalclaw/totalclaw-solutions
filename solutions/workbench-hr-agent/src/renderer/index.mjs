@@ -259,7 +259,7 @@ export default function createSolution(sdk) {
           const files = await Promise.all(list.map(async (f) => ({ fileName: f.name, base64: await readBase64(f) })));
           const r = await call('up', 'resume.upload', { id: job.value.id, files });
           job.value = r.job;
-          if (r.failed.length) sdk.notify.warn(t('{p0} 份没读出来：{p1}', { p0: r.failed.length, p1: r.failed.map((x) => `${x.fileName}（${x.error}）`).join('；') }));
+          if (r.failed.length) sdk.notify.warn(t('{p0} 份没读出来：{p1}', { p0: r.failed.length, p1: r.failed.map((x) => `${x.fileName}${t('（{p0}）', { p0: x.error })}`).join(t('；')) }));
           await run('parse', 'resume.parse', { id: job.value.id });
         } catch (_) {
           /* err */
@@ -341,10 +341,10 @@ export default function createSolution(sdk) {
                   h('tr', [h('th', t('硬条件')), h('th', t('判断')), h('th', t('简历原话'))]),
                   ...sc.gates.map((g) => h('tr', [h('td', `${g.severity === 'must' ? t('[必备]') : t('[加分]')} ${g.condition}`), h('td', t(VER[g.verdict])), h('td', { class: 'hra-ev' }, g.evidence || '—')])),
                   h('tr', [h('th', t('维度（权重）')), h('th', t('分')), h('th', t('简历原话'))]),
-                  ...sc.scores.map((x) => h('tr', [h('td', `${x.dimension}（${x.weight}）`), h('td', `${x.score} / 4`), h('td', { class: 'hra-ev' }, x.evidence || '—')])),
+                  ...sc.scores.map((x) => h('tr', [h('td', `${x.dimension}${t('（{p0}）', { p0: x.weight })}`), h('td', `${x.score} / 4`), h('td', { class: 'hra-ev' }, x.evidence || '—')])),
                 ]),
-                sc.highlights.length ? h('p', { class: 'hra-sub' }, `${t('优势')}：${sc.highlights.join('；')}`) : null,
-                sc.gaps.length ? h('p', { class: 'hra-sub' }, `${t('差距')}：${sc.gaps.join('；')}`) : null,
+                sc.highlights.length ? h('p', { class: 'hra-sub' }, `${t('优势')}${t('：')}${sc.highlights.join(t('；'))}`) : null,
+                sc.gaps.length ? h('p', { class: 'hra-sub' }, `${t('差距')}${t('：')}${sc.gaps.join(t('；'))}`) : null,
                 sc.flags.length ? h('div', sc.flags.map((f) => h('div', { class: 'hra-warn' }, f))) : null,
               ])
             : sc
@@ -361,12 +361,12 @@ export default function createSolution(sdk) {
           errLine('iv'),
           c?.interview
             ? h('div', [
-                h('ol', c.interview.questions.map((q) => h('li', { style: 'margin-bottom:6px' }, [q.q, h('div', { class: 'hra-ev' }, `${q.dimension} · ${t('看点')}：${q.lookFor}`)]))),
+                h('ol', c.interview.questions.map((q) => h('li', { style: 'margin-bottom:6px' }, [q.q, h('div', { class: 'hra-ev' }, `${q.dimension} · ${t('看点')}${t('：')}${q.lookFor}`)]))),
                 h('table', { class: 'hra-tbl' }, [
                   h('tr', [h('th', t('维度（权重）')), h('th', t('面试打分')), h('th', t('备注'))]),
                   ...c.interview.scorecard.map((row) =>
                     h('tr', [
-                      h('td', `${row.dimension}（${row.weight}）`),
+                      h('td', `${row.dimension}${t('（{p0}）', { p0: row.weight })}`),
                       h('td', h('select', { class: 'hra-in', value: row.score ?? '', onChange: (e) => run('ivs', 'interview.score', { id: cp.id(), candidateId: c.id, dimension: row.dimension, score: e.target.value === '' ? null : Number(e.target.value), note: row.note }) }, [h('option', { value: '' }, '—'), ...[0, 1, 2, 3, 4].map((n) => h('option', { value: n }, `${n}`))])),
                       h('td', h('input', { class: 'hra-in', style: 'width:100%', value: row.note, onChange: (e) => run('ivs', 'interview.score', { id: cp.id(), candidateId: c.id, dimension: row.dimension, score: row.score, note: e.target.value }) })),
                     ]),
@@ -391,7 +391,7 @@ export default function createSolution(sdk) {
                 h('textarea', { class: 'hra-in', rows: 8, style: 'width:100%;margin-top:6px', value: inv.body, onInput: (e) => (inv.body = e.target.value) }),
                 h('div', { class: 'hra-row' }, [
                   h('button', { class: 'hra-btn', onClick: async () => { try { await navigator.clipboard.writeText(`${inv.subject}\n\n${inv.body}`); sdk.notify.success(t('已复制')); } catch (_) { sdk.notify.warn(t('复制失败')); } } }, t('复制')),
-                  c.resume?.basics?.email ? h('span', { class: 'hra-ev' }, `${t('收件人')}：${c.resume.basics.email}`) : null,
+                  c.resume?.basics?.email ? h('span', { class: 'hra-ev' }, `${t('收件人')}${t('：')}${c.resume.basics.email}`) : null,
                   h('select', { class: 'hra-in', value: inv.status, onChange: (e) => run('inv', 'invite.save', { id: cp.id(), candidateId: c.id, subject: inv.subject, body: inv.body, status: e.target.value }) }, [h('option', { value: 'draft' }, t('草稿')), h('option', { value: 'sent' }, t('已发送')), h('option', { value: 'replied' }, t('已回复'))]),
                   h('button', { class: 'hra-btn', onClick: () => run('inv', 'invite.save', { id: cp.id(), candidateId: c.id, subject: inv.subject, body: inv.body, status: inv.status }) }, t('保存修改')),
                 ]),
@@ -484,7 +484,7 @@ export default function createSolution(sdk) {
                           h('td', inp(g, 'name', t('考核项'), 130)),
                           h('td', h('input', { class: 'hra-in', type: 'number', style: 'width:56px', value: g.weight, onInput: (e) => (g.weight = Number(e.target.value)) })),
                           h('td', inp(g, 'target', t('目标值与衡量方式'), 200)),
-                          h('td', x ? (x.score === null ? h('span', { class: 'hra-err' }, x.flag) : h('span', [h('b', String(x.score)), ' ', h('span', { class: 'hra-ev' }, `「${x.evidence}」`)])) : '—'),
+                          h('td', x ? (x.score === null ? h('span', { class: 'hra-err' }, x.flag) : h('span', [h('b', String(x.score)), ' ', h('span', { class: 'hra-ev' }, `${t('「{p0}」', { p0: x.evidence })}`)])) : '—'),
                           h('td', h('select', { class: 'hra-in', value: Number.isInteger(r.managerScores?.[g.id]) ? String(r.managerScores[g.id]) : '', onChange: (e) => perfDo('perf.save', { id: r.id, managerScores: { ...r.managerScores, [g.id]: e.target.value === '' ? null : Number(e.target.value) } }) }, [h('option', { value: '' }, t('用 AI 建议')), ...[0, 1, 2, 3, 4].map((n) => h('option', { value: String(n) }, String(n)))])),
                         ]);
                       }),
@@ -498,7 +498,7 @@ export default function createSolution(sdk) {
                 h('div', { class: 'hra-row' }, [
                   h('button', { class: 'hra-btn', disabled: busy.perf, onClick: () => perfDo('perf.save', { id: r.id, selfReview: r.selfReview, managerReview: r.managerReview }) }, t('保存评价')),
                   h('button', { class: 'hra-btn pri', disabled: busy.perf || !r.goals.length || !meta.value.hasModel, onClick: async () => { await perfDo('perf.save', { id: r.id, selfReview: r.selfReview, managerReview: r.managerReview }); await perfDo('perf.suggest', { id: r.id }); } }, t('AI 按评价给建议分')),
-                  res ? h('b', res.complete ? t('总分 {p0} · 等级 {p1}（{p2}）', { p0: res.total, p1: res.grade, p2: t(res.gradeLabel) }) : t('还没评完：{p0}', { p0: res.missing.join('、') })) : null,
+                  res ? h('b', res.complete ? t('总分 {p0} · 等级 {p1}（{p2}）', { p0: res.total, p1: res.grade, p2: t(res.gradeLabel) }) : t('还没评完：{p0}', { p0: res.missing.join(t('、')) })) : null,
                   res?.complete ? h('button', { class: 'hra-btn', onClick: () => exportFile('perf', 'perf.export', { id: r.id }) }, t('导出考核表')) : null,
                 ]),
               ],
@@ -515,7 +515,7 @@ export default function createSolution(sdk) {
             { class: 'hra-board' },
             Object.entries(STAGE).map(([k, v]) =>
               h('div', { class: 'hra-col' }, [
-                h('h4', `${t(v)}（${cs.filter((c) => c.stage === k).length}）`),
+                h('h4', `${t(v)}${t('（{p0}）', { p0: cs.filter((c) => c.stage === k).length })}`),
                 ...cs.filter((c) => c.stage === k).map((c) => h('div', { class: `hra-cand${selId.value === c.id ? ' sel' : ''}`, onClick: () => pick(c) }, [h('div', nameOf(c)), c.screening ? h('div', { class: 'hra-ev' }, `${t(DEC[decOf(c)])} · ${c.screening.total}`) : null])),
               ]),
             ),

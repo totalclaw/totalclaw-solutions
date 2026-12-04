@@ -511,7 +511,7 @@ async function approveText(c: RichComment, text: string, force = false): Promise
   try {
     const r = await call<{ ok: boolean; issues?: DraftIssue[] }>('cm.update', { id: c.id, status: 'approved', final: text, force });
     if (r.ok === false) {
-      const go = await hub.confirm(i18nT('这条回复没过草稿检查：{p0}。仍要确认吗？', { p0: (r.issues || []).map(issueText).join('、') }), { danger: true });
+      const go = await hub.confirm(i18nT('这条回复没过草稿检查：{p0}。仍要确认吗？', { p0: (r.issues || []).map(issueText).join(i18nT('、')) }), { danger: true });
       if (go) await approveText(c, text, true);
       return;
     }

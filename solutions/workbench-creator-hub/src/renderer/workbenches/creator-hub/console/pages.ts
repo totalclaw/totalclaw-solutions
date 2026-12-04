@@ -131,5 +131,5 @@ export function pageDef(id: string): PageDef {
 /** 当前平台视角下这个页面能不能用；不能用返回原因 */
 export function pageBlockedReason(p: PageDef, scope: PlatformScope, platformName: (id: string) => string): string {
   if (scope === 'all' || !p.platforms || p.platforms.includes(scope)) return '';
-  return i18nT('{p0} 没有这个功能（支持：{p1}）', { p0: platformName(scope), p1: p.platforms.map(platformName).join('、') });
+  return i18nT('{p0} 没有这个功能（支持：{p1}）', { p0: platformName(scope), p1: p.platforms.map(platformName).join(i18nT('、')) });
 }

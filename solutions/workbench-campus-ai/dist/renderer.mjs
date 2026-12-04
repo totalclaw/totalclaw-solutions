@@ -15,10 +15,10 @@ Te.default;
 const K = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/workbenches/service-settlement/shared.ts"];
 if (!K) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/workbenches/service-settlement/shared.ts");
 K.default;
-async function _(I, w) {
-  const B = window.electronAPI?.workbenches?.campusAi;
-  if (!B?.invoke) throw new Error(l.t("校园 AI 中心接口不可用，请重启应用"));
-  return B.invoke(I, Te.toPlain(w ?? {}));
+async function B(I, w) {
+  const _ = window.electronAPI?.workbenches?.campusAi;
+  if (!_?.invoke) throw new Error(l.t("校园 AI 中心接口不可用，请重启应用"));
+  return _.invoke(I, Te.toPlain(w ?? {}));
 }
 function Pe(I) {
   const w = window.electronAPI?.workbenches?.campusAi;
@@ -28,13 +28,13 @@ function Pe(I) {
 const R = e.ref(null), we = e.ref([]), ue = e.ref({ message: "" });
 let Ae = "";
 async function J() {
-  const I = await _("state.get");
+  const I = await B("state.get");
   R.value = I;
   const w = I.warn ? `${I.warn.id}:${I.warn.computedAt}` : "";
-  return (w !== Ae || w && !we.value.length) && (we.value = w ? await _("warn.results") : [], Ae = w), I;
+  return (w !== Ae || w && !we.value.length) && (we.value = w ? await B("warn.results") : [], Ae = w), I;
 }
 function te(I, w = !1) {
-  return _("path.open", { path: I, reveal: w });
+  return B("path.open", { path: I, reveal: w });
 }
 const Ke = /\.(pdf|docx?|txt|md|xlsx|xls|csv|pptx|html?)$/i;
 function ve(I) {
@@ -55,13 +55,13 @@ function Qe(I) {
 function ye(I) {
   return { red: l.t("红色预警"), orange: l.t("橙色预警"), yellow: l.t("黄色预警") }[I];
 }
-function _e(I) {
+function Be(I) {
   return I === "red" ? "bad" : I === "orange" ? "warn" : I === "yellow" ? "brand" : "";
 }
 function je(I) {
   return { pending: l.t("待复核"), confirmed: l.t("已确认"), dismissed: l.t("不预警") }[I];
 }
-function Be(I) {
+function _e(I) {
   return { roster: l.t("学生名单"), grades: l.t("课程成绩"), attendance: l.t("考勤") }[I];
 }
 function Ge(I) {
@@ -98,18 +98,18 @@ const Ce = (I, w = 1) => I == null ? "—" : `${(I * 100).toFixed(w)}%`, Je = {
   __name: "OverviewTab",
   emits: ["go"],
   setup(I) {
-    const w = e.computed(() => R.value), B = e.computed(() => R.value?.stats || null), h = (o) => ({ plan: l.t("规划建设运维"), teach: l.t("教学"), research: l.t("科研"), gov: l.t("校务治理"), service: l.t("师生服务") })[o], k = e.computed(() => de.CA_DIRECTIONS.map((o, N) => {
-      const v = (-90 + N * 72) * (Math.PI / 180), D = B.value.directions[o];
+    const w = e.computed(() => R.value), _ = e.computed(() => R.value?.stats || null), h = (o) => ({ plan: l.t("规划建设运维"), teach: l.t("教学"), research: l.t("科研"), gov: l.t("校务治理"), service: l.t("师生服务") })[o], k = e.computed(() => de.CA_DIRECTIONS.map((o, N) => {
+      const v = (-90 + N * 72) * (Math.PI / 180), D = _.value.directions[o];
       return { key: o, label: h(o), x: 200 + Math.cos(v) * 166, y: 200 + Math.sin(v) * 166, live: D.live, total: D.scenarios, usage: D.usage30d };
     })), f = e.computed(() => {
-      const o = B.value, N = Object.values(o.directions).reduce((v, D) => ({ live: v.live + D.live, all: v.all + D.scenarios }), { live: 0, all: 0 });
+      const o = _.value, N = Object.values(o.directions).reduce((v, D) => ({ live: v.live + D.live, all: v.all + D.scenarios }), { live: 0, all: 0 });
       return [
         { key: "auto", label: l.t("自动答复率"), ratio: o.autoRate ?? 0, text: Ce(o.autoRate, 0), tone: "cyan" },
         { key: "kb", label: l.t("知识库就绪"), ratio: o.docs ? o.docsBuilt / o.docs : 0, text: o.docs ? Ce(o.docsBuilt / o.docs, 0) : "—", tone: "teal" },
         { key: "apps", label: l.t("场景上线"), ratio: N.all ? N.live / N.all : 0, text: N.all ? `${N.live}/${N.all}` : "—", tone: "amber" }
       ];
     }), U = e.computed(() => {
-      const o = B.value;
+      const o = _.value;
       return [
         { label: l.t("近 7 天问答"), value: String(o.qa7d), tone: "" },
         { label: l.t("知识分段"), value: String(o.chunks), tone: "" },
@@ -118,7 +118,7 @@ const Ce = (I, w = 1) => I == null ? "—" : `${(I * 100).toFixed(w)}%`, Je = {
         { label: l.t("科研成果"), value: String(o.outputs), tone: "" },
         { label: l.t("待答复转办"), value: String(o.openTickets), tone: o.openTickets ? "warn" : "" }
       ];
-    }), C = e.computed(() => Math.max(1, ...(B.value?.byDay || []).map((o) => o.qa))), V = (o) => o ? Math.max(5, o / C.value * 100) : 0, L = e.computed(() => Math.max(1, ...(B.value?.byDomain || []).map((o) => o.count))), q = (o) => {
+    }), C = e.computed(() => Math.max(1, ...(_.value?.byDay || []).map((o) => o.qa))), V = (o) => o ? Math.max(5, o / C.value * 100) : 0, L = e.computed(() => Math.max(1, ...(_.value?.byDomain || []).map((o) => o.count))), q = (o) => {
       const N = new Date(o);
       return `${String(N.getHours()).padStart(2, "0")}:${String(N.getMinutes()).padStart(2, "0")}`;
     }, P = (o) => ({ faq: "FAQ", answer: l.t("原文作答"), quote: l.t("原文摘录"), no_evidence: l.t("转办"), sensitive: l.t("敏感") })[o], F = e.ref({ time: "", date: "" }), y = () => {
@@ -130,7 +130,7 @@ const Ce = (I, w = 1) => I == null ? "—" : `${(I * 100).toFixed(w)}%`, Je = {
       y(), $ = setInterval(y, 1e3);
     }), e.onBeforeUnmount(() => {
       $ && clearInterval($);
-    }), (o, N) => B.value && w.value ? (e.openBlock(), e.createElementBlock("div", Je, [
+    }), (o, N) => _.value && w.value ? (e.openBlock(), e.createElementBlock("div", Je, [
       e.createCommentVNode(" 顶栏：标题、时钟、服务灯 "),
       e.createElementVNode("header", He, [
         e.createElementVNode("div", Ye, [
@@ -200,7 +200,7 @@ const Ce = (I, w = 1) => I == null ? "—" : `${(I * 100).toFixed(w)}%`, Je = {
           e.createElementVNode(
             "li",
             {
-              class: e.normalizeClass(B.value.docsBuilt ? "on" : "off")
+              class: e.normalizeClass(_.value.docsBuilt ? "on" : "off")
             },
             [
               N[7] || (N[7] = e.createElementVNode(
@@ -244,7 +244,7 @@ const Ce = (I, w = 1) => I == null ? "—" : `${(I * 100).toFixed(w)}%`, Je = {
           e.createElementVNode(
             "li",
             {
-              class: e.normalizeClass(B.value.sensitiveOpen ? "alert" : "on")
+              class: e.normalizeClass(_.value.sensitiveOpen ? "alert" : "on")
             },
             [
               N[9] || (N[9] = e.createElementVNode(
@@ -491,7 +491,7 @@ const Ce = (I, w = 1) => I == null ? "—" : `${(I * 100).toFixed(w)}%`, Je = {
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
-              e.renderList(B.value.byDay, (v) => (e.openBlock(), e.createElementBlock("div", {
+              e.renderList(_.value.byDay, (v) => (e.openBlock(), e.createElementBlock("div", {
                 key: v.day,
                 class: "hud-bar",
                 title: o.$t("{day}：{a} 次，自动答复 {b}", { day: v.day, a: v.qa, b: v.auto })
@@ -542,7 +542,7 @@ const Ce = (I, w = 1) => I == null ? "—" : `${(I * 100).toFixed(w)}%`, Je = {
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
-              e.renderList(B.value.byDomain.slice(0, 6), (v) => (e.openBlock(), e.createElementBlock("li", {
+              e.renderList(_.value.byDomain.slice(0, 6), (v) => (e.openBlock(), e.createElementBlock("li", {
                 key: v.id
               }, [
                 e.createElementVNode(
@@ -572,7 +572,7 @@ const Ce = (I, w = 1) => I == null ? "—" : `${(I * 100).toFixed(w)}%`, Je = {
               128
               /* KEYED_FRAGMENT */
             )),
-            B.value.byDomain.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
+            _.value.byDomain.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
               "li",
               gt,
               e.toDisplayString(o.$t("还没有问答")),
@@ -593,7 +593,7 @@ const Ce = (I, w = 1) => I == null ? "—" : `${(I * 100).toFixed(w)}%`, Je = {
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
-              e.renderList(B.value.recent.slice(0, 7), (v, D) => (e.openBlock(), e.createElementBlock(
+              e.renderList(_.value.recent.slice(0, 7), (v, D) => (e.openBlock(), e.createElementBlock(
                 "li",
                 {
                   key: D,
@@ -628,7 +628,7 @@ const Ce = (I, w = 1) => I == null ? "—" : `${(I * 100).toFixed(w)}%`, Je = {
               128
               /* KEYED_FRAGMENT */
             )),
-            B.value.recent.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
+            _.value.recent.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
               "li",
               Et,
               e.toDisplayString(o.$t("还没有问答")),
@@ -645,7 +645,7 @@ const Ce = (I, w = 1) => I == null ? "—" : `${(I * 100).toFixed(w)}%`, Je = {
             1
             /* TEXT */
           ),
-          B.value.sensitiveOpen ? (e.openBlock(), e.createElementBlock("button", {
+          _.value.sensitiveOpen ? (e.openBlock(), e.createElementBlock("button", {
             key: 0,
             type: "button",
             class: "hud-alert bad",
@@ -659,12 +659,12 @@ const Ce = (I, w = 1) => I == null ? "—" : `${(I * 100).toFixed(w)}%`, Je = {
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(o.$t("{n} 条敏感问题待处理", { n: B.value.sensitiveOpen })),
+              e.toDisplayString(o.$t("{n} 条敏感问题待处理", { n: _.value.sensitiveOpen })),
               1
               /* TEXT */
             )
           ])) : e.createCommentVNode("v-if", !0),
-          B.value.openTickets ? (e.openBlock(), e.createElementBlock("button", {
+          _.value.openTickets ? (e.openBlock(), e.createElementBlock("button", {
             key: 1,
             type: "button",
             class: "hud-alert",
@@ -678,12 +678,12 @@ const Ce = (I, w = 1) => I == null ? "—" : `${(I * 100).toFixed(w)}%`, Je = {
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(o.$t("{n} 个转办待答复", { n: B.value.openTickets })),
+              e.toDisplayString(o.$t("{n} 个转办待答复", { n: _.value.openTickets })),
               1
               /* TEXT */
             )
           ])) : e.createCommentVNode("v-if", !0),
-          B.value.warnPending ? (e.openBlock(), e.createElementBlock("button", {
+          _.value.warnPending ? (e.openBlock(), e.createElementBlock("button", {
             key: 2,
             type: "button",
             class: "hud-alert",
@@ -697,12 +697,12 @@ const Ce = (I, w = 1) => I == null ? "—" : `${(I * 100).toFixed(w)}%`, Je = {
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(o.$t("{n} 名预警学生待复核", { n: B.value.warnPending })),
+              e.toDisplayString(o.$t("{n} 名预警学生待复核", { n: _.value.warnPending })),
               1
               /* TEXT */
             )
           ])) : e.createCommentVNode("v-if", !0),
-          B.value.docs ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("button", {
+          _.value.docs ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("button", {
             key: 3,
             type: "button",
             class: "hud-alert",
@@ -721,7 +721,7 @@ const Ce = (I, w = 1) => I == null ? "—" : `${(I * 100).toFixed(w)}%`, Je = {
               /* TEXT */
             )
           ])),
-          !B.value.sensitiveOpen && !B.value.openTickets && !B.value.warnPending && B.value.docs ? (e.openBlock(), e.createElementBlock("p", bt, [
+          !_.value.sensitiveOpen && !_.value.openTickets && !_.value.warnPending && _.value.docs ? (e.openBlock(), e.createElementBlock("p", bt, [
             N[19] || (N[19] = e.createElementVNode(
               "i",
               { class: "ri-shield-check-line" },
@@ -740,10 +740,10 @@ const Ce = (I, w = 1) => I == null ? "—" : `${(I * 100).toFixed(w)}%`, Je = {
     ])) : e.createCommentVNode("v-if", !0);
   }
 }), le = (I, w) => {
-  const B = I.__vccOpts || I;
+  const _ = I.__vccOpts || I;
   for (const [h, k] of w)
-    B[h] = k;
-  return B;
+    _[h] = k;
+  return _;
 }, ft = /* @__PURE__ */ le(ht, [["__scopeId", "data-v-978be3fd"]]), ne = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/stores/notification.ts"];
 if (!ne) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/stores/notification.ts");
 ne.default;
@@ -751,7 +751,7 @@ const qe = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules 
 if (!qe) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/workbenches/service-settlement/StepCard.vue");
 const H = qe.default, Oe = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/workbenches/service-settlement/StickyProgress.vue"];
 if (!Oe) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/workbenches/service-settlement/StickyProgress.vue");
-const Ve = Oe.default, St = { class: "ss-module" }, Dt = { class: "ss-steps" }, _t = { class: "ss-grid tight" }, Bt = { class: "ss-field" }, wt = ["value"], Ct = { class: "ss-field" }, Tt = ["value"], Lt = ["disabled"], At = { class: "ss-actions" }, Ft = ["disabled"], Mt = { class: "ss-muted" }, zt = {
+const Ve = Oe.default, St = { class: "ss-module" }, Dt = { class: "ss-steps" }, Bt = { class: "ss-grid tight" }, _t = { class: "ss-field" }, wt = ["value"], Ct = { class: "ss-field" }, Tt = ["value"], Lt = ["disabled"], At = { class: "ss-actions" }, Ft = ["disabled"], Mt = { class: "ss-muted" }, zt = {
   key: 0,
   class: "ss-table-wrap tall"
 }, qt = { class: "ss-table" }, Ot = { class: "num" }, Ut = { class: "ca-wrap" }, It = ["onClick"], Pt = {
@@ -775,7 +775,7 @@ const Ve = Oe.default, St = { class: "ss-module" }, Dt = { class: "ss-steps" }, 
 }, dl = { class: "ss-table" }, ul = { class: "num" }, ml = { class: "num" }, pl = { class: "ca-wrap" }, vl = {
   key: 2,
   class: "ss-muted"
-}, yl = { class: "ss-panel" }, kl = { class: "ss-chip" }, gl = { class: "ss-muted" }, Nl = { class: "ss-actions" }, Vl = ["disabled"], El = ["disabled"], $l = { class: "ss-muted" }, bl = { class: "ss-field" }, hl = { class: "ss-field" }, fl = { class: "ss-field" }, Sl = { class: "ss-field" }, Dl = ["value"], _l = { class: "ss-actions" }, Bl = {
+}, yl = { class: "ss-panel" }, kl = { class: "ss-chip" }, gl = { class: "ss-muted" }, Nl = { class: "ss-actions" }, Vl = ["disabled"], El = ["disabled"], $l = { class: "ss-muted" }, bl = { class: "ss-field" }, hl = { class: "ss-field" }, fl = { class: "ss-field" }, Sl = { class: "ss-field" }, Dl = ["value"], Bl = { class: "ss-actions" }, _l = {
   type: "submit",
   class: "ss-btn primary sm"
 }, wl = {
@@ -787,7 +787,7 @@ const Ve = Oe.default, St = { class: "ss-module" }, Dt = { class: "ss-steps" }, 
 }, Fl = { class: "ca-wrap" }, Ml = { class: "num" }, zl = ["onClick"], ql = ["onClick"], Ol = /* @__PURE__ */ e.defineComponent({
   __name: "KbTab",
   setup(I) {
-    const w = ne.useNotificationStore(), B = e.computed(() => R.value?.settings), h = e.computed(() => R.value?.docs || []), k = e.computed(() => R.value?.faqs || []), f = e.ref(""), U = e.ref(""), C = e.ref(!1), V = e.ref(""), L = e.ref({}), q = e.ref(""), P = e.ref(null), F = e.ref(""), y = e.ref(null), $ = [
+    const w = ne.useNotificationStore(), _ = e.computed(() => R.value?.settings), h = e.computed(() => R.value?.docs || []), k = e.computed(() => R.value?.faqs || []), f = e.ref(""), U = e.ref(""), C = e.ref(!1), V = e.ref(""), L = e.ref({}), q = e.ref(""), P = e.ref(null), F = e.ref(""), y = e.ref(null), $ = [
       { key: "kb-import", title: l.t("导入资料"), hint: l.t("各部门的制度、办事指南、通知和 FAQ，选好所属部门再导入") },
       { key: "kb-build", title: l.t("构建索引"), hint: l.t("把文档切成段落、建检索索引，问答只从这里找依据") },
       { key: "kb-test", title: l.t("检索自测"), hint: l.t("用学生常问的问题试一试，看能不能找到对的原文") }
@@ -812,26 +812,26 @@ const Ve = Oe.default, St = { class: "ss-module" }, Dt = { class: "ss-steps" }, 
         V.value = "";
       }
     }
-    const W = (u) => [...new Set([...B.value?.depts || [], u].filter(Boolean))], n = (u) => [...new Set([...B.value?.categories || [], u].filter(Boolean))];
+    const W = (u) => [...new Set([..._.value?.depts || [], u].filter(Boolean))], n = (u) => [...new Set([..._.value?.categories || [], u].filter(Boolean))];
     async function c(u) {
-      u.length && await O("kb-import", () => _("kb.import", { paths: u, dept: f.value, category: U.value }));
+      u.length && await O("kb-import", () => B("kb.import", { paths: u, dept: f.value, category: U.value }));
     }
     async function d() {
-      const u = await _("files.pick", { kind: "doc", multi: !0, title: l.t("选择要导入知识库的文档") }).catch(() => []);
+      const u = await B("files.pick", { kind: "doc", multi: !0, title: l.t("选择要导入知识库的文档") }).catch(() => []);
       await c(u);
     }
     function i(u) {
       C.value = !1, c(K.droppedPaths(u, Ke));
     }
     async function E() {
-      const u = await O("kb-demo", () => _("kb.demo"));
+      const u = await O("kb-demo", () => B("kb.demo"));
       u && w.success(l.t("已载入示例资料：文档 {a} 份，FAQ {b} 条", { a: u.docs, b: u.faqs }));
     }
-    function s(u) {
-      O("kb-build", () => _("kb.build", { ids: u }));
+    function a(u) {
+      O("kb-build", () => B("kb.build", { ids: u }));
     }
     async function T(u, A) {
-      await O("kb-import", () => _("kb.update", { id: u, ...A }));
+      await O("kb-import", () => B("kb.update", { id: u, ...A }));
     }
     function g(u) {
       return F.value === u ? (F.value = "", !0) : (F.value = u, setTimeout(() => {
@@ -839,37 +839,37 @@ const Ve = Oe.default, St = { class: "ss-module" }, Dt = { class: "ss-steps" }, 
       }, 3e3), !1);
     }
     async function Z(u) {
-      g(u) && await O("kb-import", () => _("kb.remove", { id: u }));
+      g(u) && await O("kb-import", () => B("kb.remove", { id: u }));
     }
     async function se() {
-      const u = await O("kb-test", () => _("kb.search", { query: q.value }));
+      const u = await O("kb-test", () => B("kb.search", { query: q.value }));
       u && (P.value = u);
     }
     function me(u) {
       return { manual: l.t("手工"), import: l.t("导入"), ticket: l.t("转办沉淀") }[u];
     }
     function G(u) {
-      y.value = u ? { id: u.id, question: u.question, similarText: u.similar.join(l.t("；")), answer: u.answer, dept: u.dept } : { question: "", similarText: "", answer: "", dept: B.value?.depts[0] || "" };
+      y.value = u ? { id: u.id, question: u.question, similarText: u.similar.join(l.t("；")), answer: u.answer, dept: u.dept } : { question: "", similarText: "", answer: "", dept: _.value?.depts[0] || "" };
     }
     async function ee() {
       const u = y.value;
       if (!u) return;
-      await O("kb-import", () => _("faq.save", { input: { id: u.id, question: u.question, answer: u.answer, dept: u.dept, similar: u.similarText.split(/[；;\n]/).map((S) => S.trim()).filter(Boolean) } })) && (y.value = null);
+      await O("kb-import", () => B("faq.save", { input: { id: u.id, question: u.question, answer: u.answer, dept: u.dept, similar: u.similarText.split(/[；;\n]/).map((S) => S.trim()).filter(Boolean) } })) && (y.value = null);
     }
     async function oe(u) {
-      g(u) && await O("kb-import", () => _("faq.remove", { id: u }));
+      g(u) && await O("kb-import", () => B("faq.remove", { id: u }));
     }
     async function ae() {
-      const u = await _("files.pick", { kind: "excel", multi: !1, title: l.t("选择 FAQ 表格") }).catch(() => []);
+      const u = await B("files.pick", { kind: "excel", multi: !1, title: l.t("选择 FAQ 表格") }).catch(() => []);
       if (!u.length || !K.EXCEL_RE.test(u[0])) return;
-      const A = await O("kb-import", () => _("faq.import", { path: u[0] }));
+      const A = await O("kb-import", () => B("faq.import", { path: u[0] }));
       A && w.success(l.t("FAQ 新增 {a} 条、更新 {b} 条，跳过 {c} 行", { a: A.added, b: A.updated, c: A.skipped }));
     }
     async function Y() {
-      const u = await O("kb-import", () => _("faq.export"));
+      const u = await O("kb-import", () => B("faq.export"));
       u && te(String(u), !0);
     }
-    return f.value || (f.value = B.value?.depts[0] || ""), (u, A) => (e.openBlock(), e.createElementBlock("div", St, [
+    return f.value || (f.value = _.value?.depts[0] || ""), (u, A) => (e.openBlock(), e.createElementBlock("div", St, [
       e.createVNode(Ve, {
         title: u.$t("校园知识库"),
         metas: $,
@@ -888,8 +888,8 @@ const Ve = Oe.default, St = { class: "ss-module" }, Dt = { class: "ss-steps" }, 
           "is-current": z.value === "kb-import"
         }, {
           default: e.withCtx(() => [
-            e.createElementVNode("div", _t, [
-              e.createElementVNode("label", Bt, [
+            e.createElementVNode("div", Bt, [
+              e.createElementVNode("label", _t, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -907,7 +907,7 @@ const Ve = Oe.default, St = { class: "ss-module" }, Dt = { class: "ss-steps" }, 
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
-                      e.renderList(B.value?.depts || [], (S) => (e.openBlock(), e.createElementBlock("option", {
+                      e.renderList(_.value?.depts || [], (S) => (e.openBlock(), e.createElementBlock("option", {
                         key: S,
                         value: S
                       }, e.toDisplayString(S), 9, wt))),
@@ -945,7 +945,7 @@ const Ve = Oe.default, St = { class: "ss-module" }, Dt = { class: "ss-steps" }, 
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
-                      e.renderList(B.value?.categories || [], (S) => (e.openBlock(), e.createElementBlock("option", {
+                      e.renderList(_.value?.categories || [], (S) => (e.openBlock(), e.createElementBlock("option", {
                         key: S,
                         value: S
                       }, e.toDisplayString(S), 9, Tt))),
@@ -1199,7 +1199,7 @@ const Ve = Oe.default, St = { class: "ss-module" }, Dt = { class: "ss-steps" }, 
                             class: "ss-btn sm ghost",
                             disabled: S.status === "building",
                             title: u.$t("重新构建"),
-                            onClick: (j) => s([S.id])
+                            onClick: (j) => a([S.id])
                           }, [...A[16] || (A[16] = [
                             e.createElementVNode(
                               "i",
@@ -1325,7 +1325,7 @@ const Ve = Oe.default, St = { class: "ss-module" }, Dt = { class: "ss-steps" }, 
                 class: "ss-btn primary",
                 disabled: !!V.value || !h.value.length || o.value,
                 "data-test": "ca-kb-build",
-                onClick: A[4] || (A[4] = (S) => s())
+                onClick: A[4] || (A[4] = (S) => a())
               }, [
                 e.createElementVNode(
                   "i",
@@ -1460,7 +1460,7 @@ const Ve = Oe.default, St = { class: "ss-module" }, Dt = { class: "ss-steps" }, 
                       "tr",
                       {
                         key: j,
-                        class: e.normalizeClass({ dim: S.score < (B.value?.minScore || 0) })
+                        class: e.normalizeClass({ dim: S.score < (_.value?.minScore || 0) })
                       },
                       [
                         e.createElementVNode(
@@ -1513,7 +1513,7 @@ const Ve = Oe.default, St = { class: "ss-module" }, Dt = { class: "ss-steps" }, 
             P.value && P.value.length ? (e.openBlock(), e.createElementBlock(
               "p",
               vl,
-              e.toDisplayString(u.$t("得分低于证据下限 {p0} 的片段不会用来回答（下限在「运维与设置」里调）", { p0: B.value?.minScore })),
+              e.toDisplayString(u.$t("得分低于证据下限 {p0} 的片段不会用来回答（下限在「运维与设置」里调）", { p0: _.value?.minScore })),
               1
               /* TEXT */
             )) : e.createCommentVNode("v-if", !0)
@@ -1702,7 +1702,7 @@ const Ve = Oe.default, St = { class: "ss-module" }, Dt = { class: "ss-steps" }, 
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(B.value?.depts || [], (S) => (e.openBlock(), e.createElementBlock("option", {
+                    e.renderList(_.value?.depts || [], (S) => (e.openBlock(), e.createElementBlock("option", {
                       key: S,
                       value: S
                     }, e.toDisplayString(S), 9, Dl))),
@@ -1716,10 +1716,10 @@ const Ve = Oe.default, St = { class: "ss-module" }, Dt = { class: "ss-steps" }, 
                 [e.vModelSelect, y.value.dept]
               ])
             ]),
-            e.createElementVNode("div", _l, [
+            e.createElementVNode("div", Bl, [
               e.createElementVNode(
                 "button",
-                Bl,
+                _l,
                 e.toDisplayString(u.$t("保存")),
                 1
                 /* TEXT */
@@ -1906,7 +1906,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
 }, fn = ["disabled"], Sn = /* @__PURE__ */ e.defineComponent({
   __name: "QaTab",
   setup(I) {
-    const w = ne.useNotificationStore(), B = e.ref(""), h = e.ref(!1), k = e.ref(""), f = e.ref(null), U = e.ref({}), C = e.ref([]), V = e.ref(""), L = e.ref(""), q = e.ref(!1), P = e.ref(""), F = e.computed(() => R.value?.mobile || null), y = (n) => R.value?.domains.find((c) => c.id === n)?.name || "", $ = e.computed(() => !!R.value && (R.value.stats.docsBuilt > 0 || R.value.faqs.length > 0)), o = [
+    const w = ne.useNotificationStore(), _ = e.ref(""), h = e.ref(!1), k = e.ref(""), f = e.ref(null), U = e.ref({}), C = e.ref([]), V = e.ref(""), L = e.ref(""), q = e.ref(!1), P = e.ref(""), F = e.computed(() => R.value?.mobile || null), y = (n) => R.value?.domains.find((c) => c.id === n)?.name || "", $ = e.computed(() => !!R.value && (R.value.stats.docsBuilt > 0 || R.value.faqs.length > 0)), o = [
       { key: "", label: l.t("全部") },
       { key: "faq", label: ve("faq") },
       { key: "answer", label: ve("answer") },
@@ -1917,7 +1917,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
     async function N() {
       h.value = !0, k.value = "";
       try {
-        f.value = await _("qa.ask", { question: B.value }), D(), J();
+        f.value = await B("qa.ask", { question: _.value }), D(), J();
       } catch (n) {
         k.value = K.errorMessage(n);
       } finally {
@@ -1927,7 +1927,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
     async function v(n, c) {
       const d = U.value[n] === c ? null : c;
       try {
-        await _("qa.feedback", { qaId: n, value: d });
+        await B("qa.feedback", { qaId: n, value: d });
         const i = { ...U.value };
         d ? i[n] = d : delete i[n], U.value = i, D();
       } catch (i) {
@@ -1936,7 +1936,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
     }
     async function D() {
       try {
-        C.value = await _("qa.list", { kind: V.value || void 0, limit: 200 });
+        C.value = await B("qa.list", { kind: V.value || void 0, limit: 200 });
       } catch (n) {
         w.error(K.errorMessage(n));
       }
@@ -1953,7 +1953,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
       }
       q.value = !1, L.value = n;
       try {
-        await _(n), await J();
+        await B(n), await J();
       } catch (c) {
         w.error(K.errorMessage(c));
       } finally {
@@ -2008,18 +2008,18 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
             },
             [
               e.withDirectives(e.createElementVNode("input", {
-                "onUpdate:modelValue": c[0] || (c[0] = (d) => B.value = d),
+                "onUpdate:modelValue": c[0] || (c[0] = (d) => _.value = d),
                 class: "ca-input",
                 maxlength: "500",
                 placeholder: n.$t("例如：国家助学金什么时候申请？"),
                 "data-test": "ca-qa-input"
               }, null, 8, Ql), [
-                [e.vModelText, B.value]
+                [e.vModelText, _.value]
               ]),
               e.createElementVNode("button", {
                 type: "submit",
                 class: "ss-btn primary",
-                disabled: h.value || !B.value.trim(),
+                disabled: h.value || !_.value.trim(),
                 "data-test": "ca-qa-ask"
               }, [
                 e.createElementVNode(
@@ -2378,7 +2378,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                     e.createElementVNode(
                       "td",
                       mn,
-                      e.toDisplayString(d.sources.map((i) => i.title).join("；") || "—"),
+                      e.toDisplayString(d.sources.map((i) => i.title).join(n.$t("；")) || "—"),
                       1
                       /* TEXT */
                     ),
@@ -2532,7 +2532,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
       ])
     ]));
   }
-}), Dn = /* @__PURE__ */ le(Sn, [["__scopeId", "data-v-2c42e83b"]]), _n = { class: "ca-tk" }, Bn = { class: "ss-panel" }, wn = { class: "ss-muted" }, Cn = { class: "ca-filter" }, Tn = ["onClick"], Ln = { key: 0 }, An = { value: "" }, Fn = ["value"], Mn = {
+}), Dn = /* @__PURE__ */ le(Sn, [["__scopeId", "data-v-82525795"]]), Bn = { class: "ca-tk" }, _n = { class: "ss-panel" }, wn = { class: "ss-muted" }, Cn = { class: "ca-filter" }, Tn = ["onClick"], Ln = { key: 0 }, An = { value: "" }, Fn = ["value"], Mn = {
   key: 0,
   class: "ss-muted"
 }, zn = ["data-test"], qn = {
@@ -2556,19 +2556,19 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
 }, Zn = ["onClick"], xn = ["onClick"], eo = ["onClick"], to = /* @__PURE__ */ e.defineComponent({
   __name: "TicketsTab",
   setup(I) {
-    const w = ne.useNotificationStore(), B = e.ref("open"), h = e.ref(""), k = e.ref(""), f = e.ref(""), U = e.ref(!0), C = e.ref(""), V = e.ref(!1), L = [
+    const w = ne.useNotificationStore(), _ = e.ref("open"), h = e.ref(""), k = e.ref(""), f = e.ref(""), U = e.ref(!0), C = e.ref(""), V = e.ref(!1), L = [
       { key: "open", label: l.t("待答复") },
       { key: "answered", label: l.t("已答复") },
       { key: "closed", label: l.t("已关闭") },
       { key: "", label: l.t("全部") }
-    ], q = e.computed(() => R.value?.tickets || []), P = e.computed(() => q.value.filter((D) => D.status === "open").length), F = e.computed(() => [...new Set([...R.value?.settings.depts || [], ...q.value.map((D) => D.dept)].filter(Boolean))]), y = (D) => [...new Set([...R.value?.settings.depts || [], D].filter(Boolean))], $ = e.computed(() => q.value.filter((D) => (!B.value || D.status === B.value) && (!h.value || D.dept === h.value)).slice().sort((D, z) => Number(z.sensitive && z.status === "open") - Number(D.sensitive && D.status === "open") || z.at.localeCompare(D.at)));
+    ], q = e.computed(() => R.value?.tickets || []), P = e.computed(() => q.value.filter((D) => D.status === "open").length), F = e.computed(() => [...new Set([...R.value?.settings.depts || [], ...q.value.map((D) => D.dept)].filter(Boolean))]), y = (D) => [...new Set([...R.value?.settings.depts || [], D].filter(Boolean))], $ = e.computed(() => q.value.filter((D) => (!_.value || D.status === _.value) && (!h.value || D.dept === h.value)).slice().sort((D, z) => Number(z.sensitive && z.status === "open") - Number(D.sensitive && D.status === "open") || z.at.localeCompare(D.at)));
     function o(D) {
       k.value = D.id, f.value = "", U.value = !D.sensitive, C.value = D.question;
     }
     async function N(D) {
       V.value = !0;
       try {
-        await _("ticket.answer", { id: D, answer: f.value, toFaq: U.value, faqQuestion: C.value }), k.value = "", await J(), w.success(U.value ? l.t("已答复，并沉淀为 FAQ") : l.t("已答复"));
+        await B("ticket.answer", { id: D, answer: f.value, toFaq: U.value, faqQuestion: C.value }), k.value = "", await J(), w.success(U.value ? l.t("已答复，并沉淀为 FAQ") : l.t("已答复"));
       } catch (z) {
         w.error(K.errorMessage(z));
       } finally {
@@ -2577,13 +2577,13 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
     }
     async function v(D, z) {
       try {
-        await _("ticket.update", { id: D, ...z }), await J();
+        await B("ticket.update", { id: D, ...z }), await J();
       } catch (M) {
         w.error(K.errorMessage(M));
       }
     }
-    return (D, z) => (e.openBlock(), e.createElementBlock("div", _n, [
-      e.createElementVNode("section", Bn, [
+    return (D, z) => (e.openBlock(), e.createElementBlock("div", Bn, [
+      e.createElementVNode("section", _n, [
         e.createElementVNode("h3", null, [
           z[5] || (z[5] = e.createElementVNode(
             "i",
@@ -2612,8 +2612,8 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
             e.renderList(L, (M) => e.createElementVNode("button", {
               key: M.key,
               type: "button",
-              class: e.normalizeClass({ on: B.value === M.key }),
-              onClick: (O) => B.value = M.key
+              class: e.normalizeClass({ on: _.value === M.key }),
+              onClick: (O) => _.value = M.key
             }, [
               e.createTextVNode(
                 e.toDisplayString(M.label),
@@ -2901,7 +2901,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
 }, go = ["open"], No = { class: "ss-muted" }, Vo = { class: "ca-map" }, Eo = { key: 0 }, $o = ["value", "onChange"], bo = ["value"], ho = {
   key: 1,
   class: "ss-note warn"
-}, fo = { class: "ss-actions" }, So = ["disabled", "data-test", "onClick"], Do = ["disabled", "onClick"], _o = { class: "ca-rules" }, Bo = { class: "ss-table-wrap" }, wo = { class: "ss-table" }, Co = ["onUpdate:modelValue"], To = ["onUpdate:modelValue"], Lo = ["onUpdate:modelValue"], Ao = { class: "ss-actions" }, Fo = { class: "ss-field inline" }, Mo = ["disabled"], zo = { class: "ss-actions" }, qo = ["disabled"], Oo = {
+}, fo = { class: "ss-actions" }, So = ["disabled", "data-test", "onClick"], Do = ["disabled", "onClick"], Bo = { class: "ca-rules" }, _o = { class: "ss-table-wrap" }, wo = { class: "ss-table" }, Co = ["onUpdate:modelValue"], To = ["onUpdate:modelValue"], Lo = ["onUpdate:modelValue"], Ao = { class: "ss-actions" }, Fo = { class: "ss-field inline" }, Mo = ["disabled"], zo = { class: "ss-actions" }, qo = ["disabled"], Oo = {
   key: 0,
   class: "ss-muted"
 }, Uo = {
@@ -2931,25 +2931,25 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
 }, Es = {
   key: 0,
   class: "ss-file-out"
-}, $s = { class: "ca-mail" }, bs = { class: "ss-actions" }, hs = ["disabled"], fs = { class: "ss-muted" }, Ss = { class: "ss-table-wrap" }, Ds = { class: "ss-table" }, _s = { class: "num" }, Bs = { class: "num" }, ws = { class: "ca-check" }, Cs = { class: "ss-actions" }, Ts = ["disabled"], Ls = /* @__PURE__ */ e.defineComponent({
+}, $s = { class: "ca-mail" }, bs = { class: "ss-actions" }, hs = ["disabled"], fs = { class: "ss-muted" }, Ss = { class: "ss-table-wrap" }, Ds = { class: "ss-table" }, Bs = { class: "num" }, _s = { class: "num" }, ws = { class: "ca-check" }, Cs = { class: "ss-actions" }, Ts = ["disabled"], Ls = /* @__PURE__ */ e.defineComponent({
   __name: "WarningTab",
   setup(I) {
-    const w = ne.useNotificationStore(), B = ["roster", "grades", "attendance"], h = ["red", "orange", "yellow"], k = e.ref(""), f = e.ref({}), U = e.ref({}), C = e.ref(!0), V = e.ref(null), L = e.ref({}), q = e.ref(!1), P = e.ref("pending"), F = e.ref(""), y = [
+    const w = ne.useNotificationStore(), _ = ["roster", "grades", "attendance"], h = ["red", "orange", "yellow"], k = e.ref(""), f = e.ref({}), U = e.ref({}), C = e.ref(!0), V = e.ref(null), L = e.ref({}), q = e.ref(!1), P = e.ref("pending"), F = e.ref(""), y = [
       { key: "cw-data", title: l.t("导入数据"), hint: l.t("学生名单、课程成绩、考勤三张表，Excel 或 CSV，列名自动认") },
       { key: "cw-compute", title: l.t("计算预警"), hint: l.t("按规则算每人的不及格门数、学分和缺勤率，分红橙黄三级，每人附依据") },
       { key: "cw-review", title: l.t("辅导员复核"), hint: l.t("逐人确认、调整级别或标为不预警；没复核完不能导出") },
       { key: "cw-notice", title: l.t("谈话提纲与通知"), hint: l.t("为已确认的学生写谈话提纲和通知草稿，数字全部取自计算结果") },
       { key: "cw-export", title: l.t("导出与发送"), hint: l.t("导出名单与通知文件；按辅导员发邮件要你确认") }
-    ], $ = e.computed(() => R.value?.warn || null), o = (a) => R.value?.datasets[a] || null, N = e.computed(() => !!o("grades")?.loaded), v = e.computed(() => we.value.filter((a) => a.level)), D = (a) => $.value?.reviews[a.studentId], z = (a) => D(a)?.status || "pending", M = (a) => (D(a)?.level || a.level) ?? null, O = e.computed(() => $.value && !$.value.stale ? v.value.filter((a) => z(a) === "pending").length : 0), W = e.computed(() => $.value && !$.value.stale ? v.value.filter((a) => z(a) === "confirmed").length : 0), n = e.computed(() => [...new Set(v.value.map((a) => a.className).filter(Boolean))].sort()), c = e.computed(() => v.value.filter((a) => (P.value === "all" || z(a) === P.value) && (!F.value || a.className === F.value))), d = e.computed(() => c.value.filter((a) => z(a) === "pending")), i = e.computed(() => $.value ? v.value.filter((a) => $.value.notices[a.studentId] && z(a) === "confirmed") : []), E = e.computed(() => ue.value.scope === "notice" ? ue.value.message : ""), s = e.computed(() => f.value["cw-notice"] || ""), T = [
+    ], $ = e.computed(() => R.value?.warn || null), o = (s) => R.value?.datasets[s] || null, N = e.computed(() => !!o("grades")?.loaded), v = e.computed(() => we.value.filter((s) => s.level)), D = (s) => $.value?.reviews[s.studentId], z = (s) => D(s)?.status || "pending", M = (s) => (D(s)?.level || s.level) ?? null, O = e.computed(() => $.value && !$.value.stale ? v.value.filter((s) => z(s) === "pending").length : 0), W = e.computed(() => $.value && !$.value.stale ? v.value.filter((s) => z(s) === "confirmed").length : 0), n = e.computed(() => [...new Set(v.value.map((s) => s.className).filter(Boolean))].sort()), c = e.computed(() => v.value.filter((s) => (P.value === "all" || z(s) === P.value) && (!F.value || s.className === F.value))), d = e.computed(() => c.value.filter((s) => z(s) === "pending")), i = e.computed(() => $.value ? v.value.filter((s) => $.value.notices[s.studentId] && z(s) === "confirmed") : []), E = e.computed(() => ue.value.scope === "notice" ? ue.value.message : ""), a = e.computed(() => f.value["cw-notice"] || ""), T = [
       { key: "pending", label: l.t("待复核") },
       { key: "confirmed", label: l.t("已确认") },
       { key: "dismissed", label: l.t("不预警") },
       { key: "all", label: l.t("全部") }
     ], g = e.reactive(JSON.parse(JSON.stringify(R.value?.settings.warnRules || { passScore: 60, red: { failCourses: 4, failCredits: 12, absenceRate: 1 / 3 }, orange: { failCourses: 2, failCredits: 6, absenceRate: 0.2 }, yellow: { failCourses: 1, failCredits: 1, absenceRate: 0.1 } }))), Z = e.reactive({ red: 0, orange: 0, yellow: 0 });
-    function se(a) {
-      if (a) {
-        Object.assign(g, JSON.parse(JSON.stringify(a)));
-        for (const b of h) Z[b] = Math.round(a[b].absenceRate * 1e3) / 10;
+    function se(s) {
+      if (s) {
+        Object.assign(g, JSON.parse(JSON.stringify(s)));
+        for (const b of h) Z[b] = Math.round(s[b].absenceRate * 1e3) / 10;
       }
     }
     e.watch(() => JSON.stringify(R.value?.settings.warnRules || null), () => se(R.value?.settings.warnRules), { immediate: !0 });
@@ -2959,96 +2959,96 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
       orange: { ...g.orange, absenceRate: (Number(Z.orange) || 0) / 100 },
       yellow: { ...g.yellow, absenceRate: (Number(Z.yellow) || 0) / 100 }
     }), G = e.computed(() => JSON.stringify(me()) !== JSON.stringify(R.value?.settings.warnRules)), ee = e.computed(() => {
-      const a = f.value, b = $.value, r = !!b && !b.stale, t = r ? i.value.length : 0;
+      const s = f.value, b = $.value, r = !!b && !b.stale, t = r ? i.value.length : 0;
       return {
-        "cw-data": ["cw-data", "cw-demo"].includes(k.value) ? { state: "running" } : a["cw-data"] ? { state: "failed", error: a["cw-data"] } : B.some((p) => o(p) && !o(p).loaded) ? { state: "failed", error: l.t("有表格的必填列没认出来，请在下面指定") } : N.value ? { state: "done", summary: B.filter((p) => o(p)?.loaded).map((p) => `${Be(p)} ${o(p).count}`).join(" · ") } : { state: "todo" },
-        "cw-compute": k.value === "cw-compute" ? { state: "running" } : a["cw-compute"] ? { state: "failed", error: a["cw-compute"] } : r ? { state: "done", summary: l.t("{a} 名学生中预警 {b} 人：红 {r} · 橙 {o} · 黄 {y}", { a: b.summary.students, b: b.summary.warned, r: b.summary.byLevel.red, o: b.summary.byLevel.orange, y: b.summary.byLevel.yellow }) } : { state: "todo" },
-        "cw-review": k.value === "cw-review" ? { state: "running" } : a["cw-review"] ? { state: "failed", error: a["cw-review"] } : r && v.value.length && !O.value ? { state: "done", summary: l.t("确认 {a} 人，不预警 {b} 人", { a: W.value, b: v.value.length - W.value }) } : r && !v.value.length ? { state: "skipped" } : { state: "todo" },
-        "cw-notice": k.value === "cw-notice" ? { state: "running", kind: "llm", progressAt: Date.now() } : a["cw-notice"] ? { state: "failed", error: a["cw-notice"] } : r && W.value && t >= W.value ? { state: "done", summary: l.t("{n} 份", { n: t }) } : r && !W.value && v.value.length && !O.value ? { state: "skipped" } : { state: "todo" },
-        "cw-export": ["cw-export", "cw-mail"].includes(k.value) ? { state: "running" } : a["cw-export"] || a["cw-mail"] ? { state: "failed", error: a["cw-export"] || a["cw-mail"] } : r && b.exportedAt ? { state: "done", summary: l.t("已导出到 {p0}", { p0: b.exportDir || "" }) } : { state: "todo" }
+        "cw-data": ["cw-data", "cw-demo"].includes(k.value) ? { state: "running" } : s["cw-data"] ? { state: "failed", error: s["cw-data"] } : _.some((p) => o(p) && !o(p).loaded) ? { state: "failed", error: l.t("有表格的必填列没认出来，请在下面指定") } : N.value ? { state: "done", summary: _.filter((p) => o(p)?.loaded).map((p) => `${_e(p)} ${o(p).count}`).join(" · ") } : { state: "todo" },
+        "cw-compute": k.value === "cw-compute" ? { state: "running" } : s["cw-compute"] ? { state: "failed", error: s["cw-compute"] } : r ? { state: "done", summary: l.t("{a} 名学生中预警 {b} 人：红 {r} · 橙 {o} · 黄 {y}", { a: b.summary.students, b: b.summary.warned, r: b.summary.byLevel.red, o: b.summary.byLevel.orange, y: b.summary.byLevel.yellow }) } : { state: "todo" },
+        "cw-review": k.value === "cw-review" ? { state: "running" } : s["cw-review"] ? { state: "failed", error: s["cw-review"] } : r && v.value.length && !O.value ? { state: "done", summary: l.t("确认 {a} 人，不预警 {b} 人", { a: W.value, b: v.value.length - W.value }) } : r && !v.value.length ? { state: "skipped" } : { state: "todo" },
+        "cw-notice": k.value === "cw-notice" ? { state: "running", kind: "llm", progressAt: Date.now() } : s["cw-notice"] ? { state: "failed", error: s["cw-notice"] } : r && W.value && t >= W.value ? { state: "done", summary: l.t("{n} 份", { n: t }) } : r && !W.value && v.value.length && !O.value ? { state: "skipped" } : { state: "todo" },
+        "cw-export": ["cw-export", "cw-mail"].includes(k.value) ? { state: "running" } : s["cw-export"] || s["cw-mail"] ? { state: "failed", error: s["cw-export"] || s["cw-mail"] } : r && b.exportedAt ? { state: "done", summary: l.t("已导出到 {p0}", { p0: b.exportDir || "" }) } : { state: "todo" }
       };
-    }), oe = e.computed(() => y.find((a) => !["done", "skipped"].includes(ee.value[a.key].state))?.key || y[y.length - 1].key), ae = (a) => {
-      K.scrollToStep(a);
+    }), oe = e.computed(() => y.find((s) => !["done", "skipped"].includes(ee.value[s.key].state))?.key || y[y.length - 1].key), ae = (s) => {
+      K.scrollToStep(s);
     };
-    async function Y(a, b) {
-      k.value = a, f.value = { ...f.value, [a]: "" };
+    async function Y(s, b) {
+      k.value = s, f.value = { ...f.value, [s]: "" };
       try {
         const r = await b();
         return await J(), r;
       } catch (r) {
-        return f.value = { ...f.value, [a]: K.errorMessage(r) }, w.error(K.errorMessage(r)), null;
+        return f.value = { ...f.value, [s]: K.errorMessage(r) }, w.error(K.errorMessage(r)), null;
       } finally {
         k.value = "";
       }
     }
-    const u = (a) => U.value[a] || a, A = (a) => [...de.CA_DATASET_ROLES[a].required, ...de.CA_DATASET_ROLES[a].optional], S = (a, b) => de.CA_DATASET_ROLES[a].required.includes(b);
-    async function j(a, b, r) {
-      await Y("cw-data", () => _("warn.import", { dataset: a, path: b, sheet: o(a)?.path === b ? o(a)?.sheetName : void 0, mapping: r || null }));
+    const u = (s) => U.value[s] || s, A = (s) => [...de.CA_DATASET_ROLES[s].required, ...de.CA_DATASET_ROLES[s].optional], S = (s, b) => de.CA_DATASET_ROLES[s].required.includes(b);
+    async function j(s, b, r) {
+      await Y("cw-data", () => B("warn.import", { dataset: s, path: b, sheet: o(s)?.path === b ? o(s)?.sheetName : void 0, mapping: r || null }));
     }
-    async function pe(a) {
-      const b = await _("files.pick", { kind: "excel", multi: !1, title: Be(a) }).catch(() => []);
-      b[0] && await j(a, b[0]);
+    async function pe(s) {
+      const b = await B("files.pick", { kind: "excel", multi: !1, title: _e(s) }).catch(() => []);
+      b[0] && await j(s, b[0]);
     }
-    function Ee(a, b) {
+    function Ee(s, b) {
       const r = K.droppedPaths(b, K.EXCEL_RE)[0];
-      r && j(a, r);
+      r && j(s, r);
     }
-    function $e(a, b, r) {
-      const t = o(a);
+    function $e(s, b, r) {
+      const t = o(s);
       if (!t) return;
       const p = { ...t.mapping };
-      r ? p[b] = r : delete p[b], j(a, t.path, p);
+      r ? p[b] = r : delete p[b], j(s, t.path, p);
     }
-    async function be(a) {
-      await Y("cw-data", () => _("warn.clear", { dataset: a }));
+    async function be(s) {
+      await Y("cw-data", () => B("warn.clear", { dataset: s }));
     }
     async function he() {
-      const a = await Y("cw-demo", () => _("warn.demo"));
-      a && w.success(l.t("已载入示例数据：{n} 名学生", { n: a.students }));
+      const s = await Y("cw-demo", () => B("warn.demo"));
+      s && w.success(l.t("已载入示例数据：{n} 名学生", { n: s.students }));
     }
     async function fe() {
-      await Y("cw-compute", () => _("warn.rules", { rules: me() }));
+      await Y("cw-compute", () => B("warn.rules", { rules: me() }));
     }
     function Se() {
       se(R.value?.defaults.warnRules);
     }
     async function X() {
-      G.value && await _("warn.rules", { rules: me() }).catch(() => {
-      }), await Y("cw-compute", () => _("warn.compute")) && (P.value = "pending", K.scrollToStep("cw-review"));
+      G.value && await B("warn.rules", { rules: me() }).catch(() => {
+      }), await Y("cw-compute", () => B("warn.compute")) && (P.value = "pending", K.scrollToStep("cw-review"));
     }
-    async function x(a, b, r, t) {
-      a.length && await Y("cw-review", () => _("warn.review", { ids: a, status: b, level: r, note: t }));
+    async function x(s, b, r, t) {
+      s.length && await Y("cw-review", () => B("warn.review", { ids: s, status: b, level: r, note: t }));
     }
     async function ie() {
-      const a = await Y("cw-notice", () => _("warn.notices", { useModel: C.value }));
-      a && w.success(l.t("已生成 {a} 份，其中模型撰写 {b} 份", { a: a.done, b: a.byModel }));
+      const s = await Y("cw-notice", () => B("warn.notices", { useModel: C.value }));
+      s && w.success(l.t("已生成 {a} 份，其中模型撰写 {b} 份", { a: s.done, b: s.byModel }));
     }
     async function De() {
-      const a = await Y("cw-export", () => _("warn.export"));
-      a && w.success(l.t("已导出，学生通知 {n} 份", { n: a.notices }));
+      const s = await Y("cw-export", () => B("warn.export"));
+      s && w.success(l.t("已导出，学生通知 {n} 份", { n: s.notices }));
     }
     async function re() {
-      L.value = {}, q.value = !1, V.value = await Y("cw-mail", () => _("warn.mailPlan"));
+      L.value = {}, q.value = !1, V.value = await Y("cw-mail", () => B("warn.mailPlan"));
     }
     async function ke() {
-      const a = await Y("cw-mail", () => _("warn.mailSend", { confirm: q.value }));
-      if (a) {
-        L.value = Object.fromEntries(a.map((r) => [r.to, { ok: r.ok, message: r.message }])), q.value = !1;
-        const b = a.filter((r) => r.ok).length;
-        b === a.length ? w.success(l.t("已发送 {n} 封", { n: b })) : w.warn(l.t("发送 {a} 封，失败 {b} 封", { a: b, b: a.length - b }));
+      const s = await Y("cw-mail", () => B("warn.mailSend", { confirm: q.value }));
+      if (s) {
+        L.value = Object.fromEntries(s.map((r) => [r.to, { ok: r.ok, message: r.message }])), q.value = !1;
+        const b = s.filter((r) => r.ok).length;
+        b === s.length ? w.success(l.t("已发送 {n} 封", { n: b })) : w.warn(l.t("发送 {a} 封，失败 {b} 封", { a: b, b: s.length - b }));
       }
     }
-    function ge(a) {
-      const b = L.value[a];
+    function ge(s) {
+      const b = L.value[s];
       return b ? b.ok ? l.t("已发送") : l.t("失败：{p0}", { p0: b.message || "" }) : "—";
     }
-    const Ne = (a, b) => String(a || "").split("[STUDENT]").join(b);
-    return _("warn.roles").then((a) => {
-      U.value = a;
+    const Ne = (s, b) => String(s || "").split("[STUDENT]").join(b);
+    return B("warn.roles").then((s) => {
+      U.value = s;
     }).catch(() => {
-    }), (a, b) => (e.openBlock(), e.createElementBlock("div", no, [
+    }), (s, b) => (e.openBlock(), e.createElementBlock("div", no, [
       e.createVNode(Ve, {
-        title: a.$t("学业预警"),
+        title: s.$t("学业预警"),
         metas: y,
         runtime: ee.value,
         "current-key": oe.value,
@@ -3083,7 +3083,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                   /* CLASS */
                 ),
                 e.createTextVNode(
-                  e.toDisplayString(a.$t("载入示例数据")),
+                  e.toDisplayString(s.$t("载入示例数据")),
                   1
                   /* TEXT */
                 )
@@ -3091,7 +3091,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
               e.createElementVNode(
                 "span",
                 io,
-                e.toDisplayString(a.$t("4 个班 120 名学生的名单、成绩、考勤（人名随机生成），写在输出目录的「示例数据」里")),
+                e.toDisplayString(s.$t("4 个班 120 名学生的名单、成绩、考勤（人名随机生成），写在输出目录的「示例数据」里")),
                 1
                 /* TEXT */
               )
@@ -3100,7 +3100,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
               (e.openBlock(), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(B, (r) => e.createElementVNode("div", {
+                e.renderList(_, (r) => e.createElementVNode("div", {
                   key: r,
                   class: e.normalizeClass(["ca-slot", { ok: o(r)?.loaded, bad: o(r) && !o(r).loaded }]),
                   onDragover: b[0] || (b[0] = e.withModifiers(() => {
@@ -3111,21 +3111,21 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                     e.createElementVNode(
                       "b",
                       null,
-                      e.toDisplayString(e.unref(Be)(r)),
+                      e.toDisplayString(e.unref(_e)(r)),
                       1
                       /* TEXT */
                     ),
                     r === "attendance" ? (e.openBlock(), e.createElementBlock(
                       "span",
                       uo,
-                      e.toDisplayString(a.$t("可选")),
+                      e.toDisplayString(s.$t("可选")),
                       1
                       /* TEXT */
                     )) : e.createCommentVNode("v-if", !0),
                     o(r)?.loaded ? (e.openBlock(), e.createElementBlock(
                       "span",
                       mo,
-                      e.toDisplayString(a.$t("{n} 行", { n: o(r).count })),
+                      e.toDisplayString(s.$t("{n} 行", { n: o(r).count })),
                       1
                       /* TEXT */
                     )) : e.createCommentVNode("v-if", !0)
@@ -3171,7 +3171,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                           /* CACHED */
                         )),
                         e.createTextVNode(
-                          e.toDisplayString(a.$t("没认出：{p0}。请在下面指定对应的列", { p0: o(r).missing.map(u).join("、") })),
+                          e.toDisplayString(s.$t("没认出：{p0}。请在下面指定对应的列", { p0: o(r).missing.map(u).join(s.$t("、")) })),
                           1
                           /* TEXT */
                         )
@@ -3182,7 +3182,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                         e.createElementVNode(
                           "summary",
                           No,
-                          e.toDisplayString(a.$t("列对应")),
+                          e.toDisplayString(s.$t("列对应")),
                           1
                           /* TEXT */
                         ),
@@ -3262,7 +3262,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                           /* CACHED */
                         )),
                         e.createTextVNode(
-                          e.toDisplayString(a.$t("{n} 行没有收下：{p0}", { n: o(r).skippedCount, p0: o(r).skipped.slice(0, 5).map((t) => a.$t("第 {r} 行（{why}）", { r: t.row, why: t.reason })).join("；") })),
+                          e.toDisplayString(s.$t("{n} 行没有收下：{p0}", { n: o(r).skippedCount, p0: o(r).skipped.slice(0, 5).map((t) => s.$t("第 {r} 行（{why}）", { r: t.row, why: t.reason })).join(s.$t("；")) })),
                           1
                           /* TEXT */
                         )
@@ -3287,7 +3287,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                         /* CACHED */
                       )),
                       e.createTextVNode(
-                        e.toDisplayString(o(r) ? a.$t("换一份") : a.$t("选择表格")),
+                        e.toDisplayString(o(r) ? s.$t("换一份") : s.$t("选择表格")),
                         1
                         /* TEXT */
                       )
@@ -3298,7 +3298,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                       class: "ss-btn sm ghost",
                       disabled: !!k.value,
                       onClick: (t) => be(r)
-                    }, e.toDisplayString(a.$t("移除")), 9, Do)) : e.createCommentVNode("v-if", !0)
+                    }, e.toDisplayString(s.$t("移除")), 9, Do)) : e.createCommentVNode("v-if", !0)
                   ])
                 ], 42, co)),
                 64
@@ -3319,43 +3319,43 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
           "is-current": oe.value === "cw-compute"
         }, {
           default: e.withCtx(() => [
-            e.createElementVNode("details", _o, [
+            e.createElementVNode("details", Bo, [
               e.createElementVNode(
                 "summary",
                 null,
-                e.toDisplayString(a.$t("预警规则：任一门槛满足即达到该级，从红色往下判；填 0 表示这一项不作门槛")),
+                e.toDisplayString(s.$t("预警规则：任一门槛满足即达到该级，从红色往下判；填 0 表示这一项不作门槛")),
                 1
                 /* TEXT */
               ),
-              e.createElementVNode("div", Bo, [
+              e.createElementVNode("div", _o, [
                 e.createElementVNode("table", wo, [
                   e.createElementVNode("thead", null, [
                     e.createElementVNode("tr", null, [
                       e.createElementVNode(
                         "th",
                         null,
-                        e.toDisplayString(a.$t("级别")),
+                        e.toDisplayString(s.$t("级别")),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "th",
                         null,
-                        e.toDisplayString(a.$t("不及格门数 ≥")),
+                        e.toDisplayString(s.$t("不及格门数 ≥")),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "th",
                         null,
-                        e.toDisplayString(a.$t("不及格学分 ≥")),
+                        e.toDisplayString(s.$t("不及格学分 ≥")),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "th",
                         null,
-                        e.toDisplayString(a.$t("缺勤率 ≥（%）")),
+                        e.toDisplayString(s.$t("缺勤率 ≥（%）")),
                         1
                         /* TEXT */
                       )
@@ -3370,7 +3370,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                           e.createElementVNode(
                             "span",
                             {
-                              class: e.normalizeClass(["ss-chip", e.unref(_e)(r)])
+                              class: e.normalizeClass(["ss-chip", e.unref(Be)(r)])
                             },
                             e.toDisplayString(e.unref(ye)(r)),
                             3
@@ -3435,7 +3435,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                   e.createElementVNode(
                     "span",
                     null,
-                    e.toDisplayString(a.$t("及格线")),
+                    e.toDisplayString(s.$t("及格线")),
                     1
                     /* TEXT */
                   ),
@@ -3464,7 +3464,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                   class: "ss-btn sm",
                   disabled: !!k.value || !G.value,
                   onClick: fe
-                }, e.toDisplayString(a.$t("保存规则")), 9, Mo),
+                }, e.toDisplayString(s.$t("保存规则")), 9, Mo),
                 e.createElementVNode(
                   "button",
                   {
@@ -3472,7 +3472,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                     class: "ss-btn sm ghost",
                     onClick: Se
                   },
-                  e.toDisplayString(a.$t("恢复默认")),
+                  e.toDisplayString(s.$t("恢复默认")),
                   1
                   /* TEXT */
                 )
@@ -3496,7 +3496,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                   /* CLASS */
                 ),
                 e.createTextVNode(
-                  e.toDisplayString($.value ? a.$t("重新计算") : a.$t("计算预警")),
+                  e.toDisplayString($.value ? s.$t("重新计算") : s.$t("计算预警")),
                   1
                   /* TEXT */
                 )
@@ -3504,7 +3504,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
               N.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
                 "span",
                 Oo,
-                e.toDisplayString(a.$t("先在第 1 步导入学生名单和课程成绩")),
+                e.toDisplayString(s.$t("先在第 1 步导入学生名单和课程成绩")),
                 1
                 /* TEXT */
               ))
@@ -3518,7 +3518,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString(a.$t("{p0}，下面的结果已经过期，请重新计算", { p0: $.value.staleReason || a.$t("数据或规则已经改过") })),
+                e.toDisplayString(s.$t("{p0}，下面的结果已经过期，请重新计算", { p0: $.value.staleReason || s.$t("数据或规则已经改过") })),
                 1
                 /* TEXT */
               )
@@ -3532,7 +3532,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                     e.createElementVNode(
                       "small",
                       null,
-                      e.toDisplayString(a.$t("学生")),
+                      e.toDisplayString(s.$t("学生")),
                       1
                       /* TEXT */
                     ),
@@ -3585,7 +3585,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                     /* CACHED */
                   )),
                   e.createTextVNode(
-                    e.toDisplayString(a.$t("{n} 个学号在成绩或考勤里有、名单里没有，已按成绩表里的姓名计算：{p0}", { n: $.value.summary.unknownStudents.length, p0: $.value.summary.unknownStudents.slice(0, 8).join("、") })),
+                    e.toDisplayString(s.$t("{n} 个学号在成绩或考勤里有、名单里没有，已按成绩表里的姓名计算：{p0}", { n: $.value.summary.unknownStudents.length, p0: $.value.summary.unknownStudents.slice(0, 8).join(s.$t("、")) })),
                     1
                     /* TEXT */
                   )
@@ -3599,7 +3599,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                     /* CACHED */
                   )),
                   e.createTextVNode(
-                    e.toDisplayString(a.$t("没有考勤数据：本次只按成绩判定")),
+                    e.toDisplayString(s.$t("没有考勤数据：本次只按成绩判定")),
                     1
                     /* TEXT */
                   )
@@ -3649,7 +3649,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                       e.createElementVNode(
                         "option",
                         jo,
-                        e.toDisplayString(a.$t("全部班级")),
+                        e.toDisplayString(s.$t("全部班级")),
                         1
                         /* TEXT */
                       ),
@@ -3675,7 +3675,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                     disabled: !!k.value || !d.value.length,
                     "data-test": "ca-warn-confirm-all",
                     onClick: b[3] || (b[3] = (r) => x(d.value.map((t) => t.studentId), "confirmed"))
-                  }, e.toDisplayString(a.$t("确认列表中待复核的 {n} 人", { n: d.value.length })), 9, Jo)
+                  }, e.toDisplayString(s.$t("确认列表中待复核的 {n} 人", { n: d.value.length })), 9, Jo)
                 ]),
                 e.createElementVNode("div", Ho, [
                   e.createElementVNode("table", Yo, [
@@ -3684,42 +3684,42 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(a.$t("学生")),
+                          e.toDisplayString(s.$t("学生")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(a.$t("班级")),
+                          e.toDisplayString(s.$t("班级")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(a.$t("计算级别")),
+                          e.toDisplayString(s.$t("计算级别")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(a.$t("依据")),
+                          e.toDisplayString(s.$t("依据")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(a.$t("复核")),
+                          e.toDisplayString(s.$t("复核")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
                           null,
-                          e.toDisplayString(a.$t("备注")),
+                          e.toDisplayString(s.$t("备注")),
                           1
                           /* TEXT */
                         )
@@ -3764,7 +3764,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                             e.createElementVNode(
                               "span",
                               {
-                                class: e.normalizeClass(["ss-chip", e.unref(_e)(r.level)])
+                                class: e.normalizeClass(["ss-chip", e.unref(Be)(r.level)])
                               },
                               e.toDisplayString(r.level ? e.unref(ye)(r.level) : ""),
                               3
@@ -3773,7 +3773,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                           ]),
                           e.createElementVNode("td", Zo, [
                             e.createTextVNode(
-                              e.toDisplayString(r.basis.join(a.$t("；"))),
+                              e.toDisplayString(r.basis.join(s.$t("；"))),
                               1
                               /* TEXT */
                             ),
@@ -3786,7 +3786,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                                 /* CACHED */
                               )),
                               e.createTextVNode(
-                                e.toDisplayString(r.failed.map((t) => `${t.course} ${t.score}`).join("、")),
+                                e.toDisplayString(r.failed.map((t) => `${t.course} ${t.score}`).join(s.$t("、"))),
                                 1
                                 /* TEXT */
                               )
@@ -3805,13 +3805,13 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                               ),
                               e.createElementVNode("select", {
                                 value: D(r)?.level || "",
-                                title: a.$t("调整级别"),
+                                title: s.$t("调整级别"),
                                 onChange: (t) => x([r.studentId], "confirmed", t.target.value || null)
                               }, [
                                 e.createElementVNode(
                                   "option",
                                   ls,
-                                  e.toDisplayString(a.$t("按计算")),
+                                  e.toDisplayString(s.$t("按计算")),
                                   1
                                   /* TEXT */
                                 ),
@@ -3831,20 +3831,20 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                                 class: "ss-btn sm",
                                 disabled: !!k.value,
                                 onClick: (t) => x([r.studentId], "confirmed")
-                              }, e.toDisplayString(a.$t("确认")), 9, os),
+                              }, e.toDisplayString(s.$t("确认")), 9, os),
                               e.createElementVNode("button", {
                                 type: "button",
                                 class: "ss-btn sm ghost",
                                 disabled: !!k.value,
                                 onClick: (t) => x([r.studentId], "dismissed")
-                              }, e.toDisplayString(a.$t("不预警")), 9, ss)
+                              }, e.toDisplayString(s.$t("不预警")), 9, ss)
                             ])
                           ]),
                           e.createElementVNode("td", null, [
                             e.createElementVNode("input", {
                               class: "ca-note",
                               value: D(r)?.note || "",
-                              placeholder: a.$t("可选"),
+                              placeholder: s.$t("可选"),
                               onChange: (t) => x([r.studentId], z(r) === "pending" ? "confirmed" : z(r), void 0, t.target.value)
                             }, null, 40, as)
                           ])
@@ -3858,7 +3858,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                 e.createElementVNode(
                   "p",
                   is,
-                  e.toDisplayString(a.$t("共 {a} 人预警，待复核 {b} 人", { a: v.value.length, b: O.value })),
+                  e.toDisplayString(s.$t("共 {a} 人预警，待复核 {b} 人", { a: v.value.length, b: O.value })),
                   1
                   /* TEXT */
                 )
@@ -3868,7 +3868,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
             )) : (e.openBlock(), e.createElementBlock(
               "p",
               rs,
-              e.toDisplayString(a.$t("先完成第 2 步计算")),
+              e.toDisplayString(s.$t("先完成第 2 步计算")),
               1
               /* TEXT */
             ))
@@ -3884,7 +3884,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
           hint: y[3].hint,
           runtime: ee.value["cw-notice"],
           "is-current": oe.value === "cw-notice",
-          retry: s.value ? ie : void 0
+          retry: a.value ? ie : void 0
         }, {
           default: e.withCtx(() => [
             e.createElementVNode("div", cs, [
@@ -3902,7 +3902,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                   [e.vModelCheckbox, C.value]
                 ]),
                 e.createTextVNode(
-                  e.toDisplayString(a.$t("用大模型写（不勾就用规则模板）")),
+                  e.toDisplayString(s.$t("用大模型写（不勾就用规则模板）")),
                   1
                   /* TEXT */
                 )
@@ -3924,7 +3924,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                   /* CLASS */
                 ),
                 e.createTextVNode(
-                  e.toDisplayString(a.$t("为已确认的 {n} 人生成", { n: W.value })),
+                  e.toDisplayString(s.$t("为已确认的 {n} 人生成", { n: W.value })),
                   1
                   /* TEXT */
                 )
@@ -3939,7 +3939,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString(a.$t("发给模型的只有匿名事实（课程、分数、学分、缺勤），不发姓名、学号、班级；模型写的数字和事实对不上就改用模板。")),
+                e.toDisplayString(s.$t("发给模型的只有匿名事实（课程、分数、学分、缺勤），不发姓名、学号、班级；模型写的数字和事实对不上就改用模板。")),
                 1
                 /* TEXT */
               )
@@ -3978,7 +3978,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                     e.createElementVNode(
                       "span",
                       {
-                        class: e.normalizeClass(["ss-chip", e.unref(_e)(M(r))])
+                        class: e.normalizeClass(["ss-chip", e.unref(Be)(M(r))])
                       },
                       e.toDisplayString(e.unref(ye)(M(r))),
                       3
@@ -3990,7 +3990,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                       {
                         class: e.normalizeClass(["ss-chip", $.value.notices[r.studentId].by === "model" ? "brand" : ""])
                       },
-                      e.toDisplayString($.value.notices[r.studentId].by === "model" ? a.$t("模型撰写") : a.$t("规则模板")),
+                      e.toDisplayString($.value.notices[r.studentId].by === "model" ? s.$t("模型撰写") : s.$t("规则模板")),
                       3
                       /* TEXT, CLASS */
                     )
@@ -3998,7 +3998,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                   e.createElementVNode(
                     "h4",
                     null,
-                    e.toDisplayString(a.$t("谈话提纲")),
+                    e.toDisplayString(s.$t("谈话提纲")),
                     1
                     /* TEXT */
                   ),
@@ -4012,7 +4012,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                   e.createElementVNode(
                     "h4",
                     null,
-                    e.toDisplayString(a.$t("学生通知")),
+                    e.toDisplayString(s.$t("学生通知")),
                     1
                     /* TEXT */
                   ),
@@ -4060,7 +4060,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                   /* CLASS */
                 ),
                 e.createTextVNode(
-                  e.toDisplayString(a.$t("导出预警名单与通知")),
+                  e.toDisplayString(s.$t("导出预警名单与通知")),
                   1
                   /* TEXT */
                 )
@@ -4068,7 +4068,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
               O.value ? (e.openBlock(), e.createElementBlock(
                 "span",
                 Vs,
-                e.toDisplayString(a.$t("还有 {n} 人没复核，复核完才能导出", { n: O.value })),
+                e.toDisplayString(s.$t("还有 {n} 人没复核，复核完才能导出", { n: O.value })),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
@@ -4095,7 +4095,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                   class: "ss-link",
                   onClick: b[5] || (b[5] = (r) => e.unref(te)($.value.exportDir))
                 },
-                e.toDisplayString(a.$t("打开文件夹")),
+                e.toDisplayString(s.$t("打开文件夹")),
                 1
                 /* TEXT */
               )
@@ -4116,7 +4116,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                     /* CACHED */
                   )),
                   e.createTextVNode(
-                    e.toDisplayString(a.$t("按辅导员预览邮件")),
+                    e.toDisplayString(s.$t("按辅导员预览邮件")),
                     1
                     /* TEXT */
                   )
@@ -4124,7 +4124,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                 e.createElementVNode(
                   "span",
                   fs,
-                  e.toDisplayString(a.$t("每位辅导员一封，附本人学生的名单、依据、提纲与通知")),
+                  e.toDisplayString(s.$t("每位辅导员一封，附本人学生的名单、依据、提纲与通知")),
                   1
                   /* TEXT */
                 )
@@ -4140,28 +4140,28 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                           e.createElementVNode(
                             "th",
                             null,
-                            e.toDisplayString(a.$t("辅导员")),
+                            e.toDisplayString(s.$t("辅导员")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "th",
                             null,
-                            e.toDisplayString(a.$t("邮箱")),
+                            e.toDisplayString(s.$t("邮箱")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "th",
-                            _s,
-                            e.toDisplayString(a.$t("学生")),
+                            Bs,
+                            e.toDisplayString(s.$t("学生")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "th",
                             null,
-                            e.toDisplayString(a.$t("结果")),
+                            e.toDisplayString(s.$t("结果")),
                             1
                             /* TEXT */
                           )
@@ -4188,13 +4188,13 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                               e.createElementVNode(
                                 "td",
                                 null,
-                                e.toDisplayString(r.to || a.$t("没有邮箱，不发送")),
+                                e.toDisplayString(r.to || s.$t("没有邮箱，不发送")),
                                 1
                                 /* TEXT */
                               ),
                               e.createElementVNode(
                                 "td",
-                                Bs,
+                                _s,
                                 e.toDisplayString(r.students),
                                 1
                                 /* TEXT */
@@ -4231,7 +4231,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                       [e.vModelCheckbox, q.value]
                     ]),
                     e.createTextVNode(
-                      e.toDisplayString(a.$t("我已核对收件人和名单，确认发送")),
+                      e.toDisplayString(s.$t("我已核对收件人和名单，确认发送")),
                       1
                       /* TEXT */
                     )
@@ -4253,7 +4253,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                         /* CLASS */
                       ),
                       e.createTextVNode(
-                        e.toDisplayString(a.$t("发送")),
+                        e.toDisplayString(s.$t("发送")),
                         1
                         /* TEXT */
                       )
@@ -4271,13 +4271,13 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
       ])
     ]));
   }
-}), As = /* @__PURE__ */ le(Ls, [["__scopeId", "data-v-4e920a2a"]]), Fs = { class: "ca-ops" }, Ms = {
+}), As = /* @__PURE__ */ le(Ls, [["__scopeId", "data-v-251ef127"]]), Fs = { class: "ca-ops" }, Ms = {
   class: "ss-panel ca-profile",
   "data-test": "ca-profile"
 }, zs = { class: "ca-profile__body" }, qs = { class: "ca-profile__logo" }, Os = ["src"], Us = {
   key: 1,
   class: "ri-image-add-line"
-}, Is = { class: "ss-actions" }, Ps = ["disabled"], Ks = ["disabled"], Ws = { class: "ss-muted" }, Rs = { class: "ca-profile__fields" }, Qs = { class: "ss-grid" }, js = { class: "ss-field" }, Gs = ["placeholder"], Js = { class: "ss-field" }, Hs = { class: "ss-field" }, Ys = { class: "ss-field" }, Xs = { class: "ss-field" }, Zs = { class: "ss-field" }, xs = { class: "ss-field" }, ea = { class: "ss-muted" }, ta = { class: "ss-panel" }, la = { class: "ss-table-wrap" }, na = { class: "ss-table" }, oa = { class: "ca-wrap" }, sa = { class: "ss-muted" }, aa = ["disabled"], ia = { class: "ss-chip ok" }, ra = { class: "ca-wrap" }, ca = { class: "ca-wrap" }, da = { class: "ss-panel" }, ua = { class: "ss-grid" }, ma = { class: "ss-field" }, pa = ["placeholder"], va = { class: "ss-field" }, ya = ["value"], ka = { class: "ss-field" }, ga = { class: "ss-field" }, Na = { class: "ss-field" }, Va = { class: "ss-field" }, Ea = { class: "ss-field" }, $a = { class: "ss-actions" }, ba = { class: "ss-muted" }, ha = { class: "ss-actions" }, fa = ["disabled"], Sa = { class: "ss-panel" }, Da = { class: "ca-list" }, _a = { class: "ss-actions" }, Ba = { class: "ss-panel" }, wa = { class: "ss-actions" }, Ca = { class: "ss-muted" }, Ta = {
+}, Is = { class: "ss-actions" }, Ps = ["disabled"], Ks = ["disabled"], Ws = { class: "ss-muted" }, Rs = { class: "ca-profile__fields" }, Qs = { class: "ss-grid" }, js = { class: "ss-field" }, Gs = ["placeholder"], Js = { class: "ss-field" }, Hs = { class: "ss-field" }, Ys = { class: "ss-field" }, Xs = { class: "ss-field" }, Zs = { class: "ss-field" }, xs = { class: "ss-field" }, ea = { class: "ss-muted" }, ta = { class: "ss-panel" }, la = { class: "ss-table-wrap" }, na = { class: "ss-table" }, oa = { class: "ca-wrap" }, sa = { class: "ss-muted" }, aa = ["disabled"], ia = { class: "ss-chip ok" }, ra = { class: "ca-wrap" }, ca = { class: "ca-wrap" }, da = { class: "ss-panel" }, ua = { class: "ss-grid" }, ma = { class: "ss-field" }, pa = ["placeholder"], va = { class: "ss-field" }, ya = ["value"], ka = { class: "ss-field" }, ga = { class: "ss-field" }, Na = { class: "ss-field" }, Va = { class: "ss-field" }, Ea = { class: "ss-field" }, $a = { class: "ss-actions" }, ba = { class: "ss-muted" }, ha = { class: "ss-actions" }, fa = ["disabled"], Sa = { class: "ss-panel" }, Da = { class: "ca-list" }, Ba = { class: "ss-actions" }, _a = { class: "ss-panel" }, wa = { class: "ss-actions" }, Ca = { class: "ss-muted" }, Ta = {
   key: 0,
   class: "ss-table-wrap tall"
 }, La = { class: "ss-table" }, Aa = { class: "num" }, Fa = { class: "num" }, Ma = { class: "ca-wrap" }, za = {
@@ -4286,7 +4286,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
 }, qa = /* @__PURE__ */ e.defineComponent({
   __name: "OpsTab",
   setup(I) {
-    const w = ne.useNotificationStore(), B = e.computed(() => R.value), h = e.reactive({}), k = e.reactive({ englishName: "", motto: "", founded: "", address: "", website: "", intro: "" }), f = e.ref(!1), U = e.ref(""), C = e.ref(""), V = e.ref(!1), L = e.ref(!1), q = e.ref(null), P = e.ref([]), F = e.ref(!1), y = (i) => i.split(/[；;,，\n]/).map((E) => E.trim()).filter(Boolean), $ = e.computed(() => y(U.value));
+    const w = ne.useNotificationStore(), _ = e.computed(() => R.value), h = e.reactive({}), k = e.reactive({ englishName: "", motto: "", founded: "", address: "", website: "", intro: "" }), f = e.ref(!1), U = e.ref(""), C = e.ref(""), V = e.ref(!1), L = e.ref(!1), q = e.ref(null), P = e.ref([]), F = e.ref(!1), y = (i) => i.split(/[；;,，\n]/).map((E) => E.trim()).filter(Boolean), $ = e.computed(() => y(U.value));
     function o(i) {
       i && (Object.assign(h, { schoolName: i.schoolName, hotline: i.hotline, sensitiveDept: i.sensitiveDept, retentionDays: i.retentionDays, mobileDailyLimit: i.mobileDailyLimit, minScore: i.minScore }), Object.assign(k, { englishName: i.profile.englishName, motto: i.profile.motto, founded: i.profile.founded, address: i.profile.address, website: i.profile.website, intro: i.profile.intro }), U.value = i.depts.join(l.t("；")), C.value = i.categories.join(l.t("；")));
     }
@@ -4295,12 +4295,12 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
       const i = R.value?.settings;
       if (!i) return !1;
       const E = N();
-      return Object.keys(E).some((s) => JSON.stringify(E[s]) !== JSON.stringify(i[s]));
+      return Object.keys(E).some((a) => JSON.stringify(E[a]) !== JSON.stringify(i[a]));
     });
     async function D() {
       V.value = !0;
       try {
-        await _("settings.patch", { patch: N() }), await J(), w.success(l.t("已保存"));
+        await B("settings.patch", { patch: N() }), await J(), w.success(l.t("已保存"));
       } catch (i) {
         w.error(K.errorMessage(i));
       } finally {
@@ -4308,20 +4308,20 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
       }
     }
     async function z() {
-      const i = await _("folder.pick").catch(() => "");
+      const i = await B("folder.pick").catch(() => "");
       if (i)
         try {
-          await _("settings.patch", { patch: { outputDir: i } }), await J();
+          await B("settings.patch", { patch: { outputDir: i } }), await J();
         } catch (E) {
           w.error(K.errorMessage(E));
         }
     }
     async function M() {
-      const i = await _("files.pick", { kind: "image", multi: !1, title: l.t("选择校徽图片") }).catch(() => []);
+      const i = await B("files.pick", { kind: "image", multi: !1, title: l.t("选择校徽图片") }).catch(() => []);
       if (i[0]) {
         f.value = !0;
         try {
-          await _("brand.logo", { path: i[0] }), await J();
+          await B("brand.logo", { path: i[0] }), await J();
         } catch (E) {
           w.error(K.errorMessage(E));
         } finally {
@@ -4332,7 +4332,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
     async function O() {
       f.value = !0;
       try {
-        await _("brand.logoClear"), await J();
+        await B("brand.logoClear"), await J();
       } catch (i) {
         w.error(K.errorMessage(i));
       } finally {
@@ -4342,7 +4342,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
     async function W() {
       L.value = !0;
       try {
-        q.value = await _("model.test"), c();
+        q.value = await B("model.test"), c();
       } catch (i) {
         q.value = { ok: !1, model: "", ms: 0, error: K.errorMessage(i) };
       } finally {
@@ -4358,7 +4358,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
       }
       F.value = !1;
       try {
-        const E = await _(i);
+        const E = await B(i);
         await J(), w.success(l.t("已删除 {n} 条问答记录", { n: E })), c();
       } catch (E) {
         w.error(K.errorMessage(E));
@@ -4366,7 +4366,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
     }
     async function c() {
       try {
-        P.value = await _("audit.list", { limit: 300 });
+        P.value = await B("audit.list", { limit: 300 });
       } catch (i) {
         w.error(K.errorMessage(i));
       }
@@ -4397,12 +4397,12 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
             e.createElementVNode(
               "div",
               {
-                class: e.normalizeClass(["ca-profile__crest", { empty: !B.value?.logo }])
+                class: e.normalizeClass(["ca-profile__crest", { empty: !_.value?.logo }])
               },
               [
-                B.value?.logo ? (e.openBlock(), e.createElementBlock("img", {
+                _.value?.logo ? (e.openBlock(), e.createElementBlock("img", {
                   key: 0,
-                  src: B.value.logo,
+                  src: _.value.logo,
                   alt: ""
                 }, null, 8, Os)) : (e.openBlock(), e.createElementBlock("i", Us))
               ],
@@ -4427,12 +4427,12 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                   /* CLASS */
                 ),
                 e.createTextVNode(
-                  e.toDisplayString(B.value?.logo ? i.$t("更换校徽") : i.$t("上传校徽")),
+                  e.toDisplayString(_.value?.logo ? i.$t("更换校徽") : i.$t("上传校徽")),
                   1
                   /* TEXT */
                 )
               ], 8, Ps),
-              B.value?.logo ? (e.openBlock(), e.createElementBlock("button", {
+              _.value?.logo ? (e.openBlock(), e.createElementBlock("button", {
                 key: 0,
                 type: "button",
                 class: "ss-btn sm ghost",
@@ -4459,7 +4459,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                   /* TEXT */
                 ),
                 e.withDirectives(e.createElementVNode("input", {
-                  "onUpdate:modelValue": E[0] || (E[0] = (s) => h.schoolName = s),
+                  "onUpdate:modelValue": E[0] || (E[0] = (a) => h.schoolName = a),
                   placeholder: i.$t("如：某某职业技术学院"),
                   "data-test": "ca-profile-name"
                 }, null, 8, Gs), [
@@ -4477,7 +4477,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": E[1] || (E[1] = (s) => k.englishName = s)
+                    "onUpdate:modelValue": E[1] || (E[1] = (a) => k.englishName = a)
                   },
                   null,
                   512
@@ -4497,7 +4497,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": E[2] || (E[2] = (s) => k.motto = s)
+                    "onUpdate:modelValue": E[2] || (E[2] = (a) => k.motto = a)
                   },
                   null,
                   512
@@ -4517,7 +4517,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": E[3] || (E[3] = (s) => k.founded = s),
+                    "onUpdate:modelValue": E[3] || (E[3] = (a) => k.founded = a),
                     inputmode: "numeric"
                   },
                   null,
@@ -4538,7 +4538,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": E[4] || (E[4] = (s) => k.address = s)
+                    "onUpdate:modelValue": E[4] || (E[4] = (a) => k.address = a)
                   },
                   null,
                   512
@@ -4558,7 +4558,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": E[5] || (E[5] = (s) => k.website = s),
+                    "onUpdate:modelValue": E[5] || (E[5] = (a) => k.website = a),
                     placeholder: "https://"
                   },
                   null,
@@ -4580,7 +4580,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
               e.withDirectives(e.createElementVNode(
                 "textarea",
                 {
-                  "onUpdate:modelValue": E[6] || (E[6] = (s) => k.intro = s),
+                  "onUpdate:modelValue": E[6] || (E[6] = (a) => k.intro = a),
                   rows: "3"
                 },
                 null,
@@ -4662,16 +4662,16 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                   e.createElementVNode(
                     "span",
                     {
-                      class: e.normalizeClass(["ss-chip", q.value ? q.value.ok ? "ok" : "bad" : B.value?.model ? "brand" : "warn"])
+                      class: e.normalizeClass(["ss-chip", q.value ? q.value.ok ? "ok" : "bad" : _.value?.model ? "brand" : "warn"])
                     },
-                    e.toDisplayString(q.value ? q.value.ok ? i.$t("正常") : i.$t("不可用") : B.value?.model ? i.$t("已配置") : i.$t("未配置")),
+                    e.toDisplayString(q.value ? q.value.ok ? i.$t("正常") : i.$t("不可用") : _.value?.model ? i.$t("已配置") : i.$t("未配置")),
                     3
                     /* TEXT, CLASS */
                   )
                 ]),
                 e.createElementVNode("td", oa, [
                   e.createTextVNode(
-                    e.toDisplayString(q.value ? q.value.ok ? i.$t("{p0} · {n} 秒", { p0: q.value.model, n: (q.value.ms / 1e3).toFixed(1) }) : q.value.error : B.value?.model || i.$t("在「设置 → 模型」里配置")),
+                    e.toDisplayString(q.value ? q.value.ok ? i.$t("{p0} · {n} 秒", { p0: q.value.model, n: (q.value.ms / 1e3).toFixed(1) }) : q.value.error : _.value?.model || i.$t("在「设置 → 模型」里配置")),
                     1
                     /* TEXT */
                   ),
@@ -4735,7 +4735,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                 e.createElementVNode(
                   "td",
                   ra,
-                  e.toDisplayString(i.$t("分段与向量在本机计算，不依赖外部服务；已就绪 {a} 份文档、{b} 段", { a: B.value?.stats.docsBuilt || 0, b: B.value?.stats.chunks || 0 })),
+                  e.toDisplayString(i.$t("分段与向量在本机计算，不依赖外部服务；已就绪 {a} 份文档、{b} 段", { a: _.value?.stats.docsBuilt || 0, b: _.value?.stats.chunks || 0 })),
                   1
                   /* TEXT */
                 ),
@@ -4759,9 +4759,9 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                   e.createElementVNode(
                     "span",
                     {
-                      class: e.normalizeClass(["ss-chip", B.value?.mobile.running ? "ok" : ""])
+                      class: e.normalizeClass(["ss-chip", _.value?.mobile.running ? "ok" : ""])
                     },
-                    e.toDisplayString(B.value?.mobile.running ? i.$t("运行中") : i.$t("未开启")),
+                    e.toDisplayString(_.value?.mobile.running ? i.$t("运行中") : i.$t("未开启")),
                     3
                     /* TEXT, CLASS */
                   )
@@ -4769,7 +4769,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                 e.createElementVNode(
                   "td",
                   ca,
-                  e.toDisplayString(B.value?.mobile.url || i.$t("在「智能问答」里开启")),
+                  e.toDisplayString(_.value?.mobile.url || i.$t("在「智能问答」里开启")),
                   1
                   /* TEXT */
                 ),
@@ -4810,7 +4810,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
               /* TEXT */
             ),
             e.withDirectives(e.createElementVNode("input", {
-              "onUpdate:modelValue": E[7] || (E[7] = (s) => h.hotline = s),
+              "onUpdate:modelValue": E[7] || (E[7] = (a) => h.hotline = a),
               placeholder: i.$t("如心理咨询中心、保卫处值班电话")
             }, null, 8, pa), [
               [e.vModelText, h.hotline]
@@ -4827,16 +4827,16 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
             e.withDirectives(e.createElementVNode(
               "select",
               {
-                "onUpdate:modelValue": E[8] || (E[8] = (s) => h.sensitiveDept = s)
+                "onUpdate:modelValue": E[8] || (E[8] = (a) => h.sensitiveDept = a)
               },
               [
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList($.value, (s) => (e.openBlock(), e.createElementBlock("option", {
-                    key: s,
-                    value: s
-                  }, e.toDisplayString(s), 9, ya))),
+                  e.renderList($.value, (a) => (e.openBlock(), e.createElementBlock("option", {
+                    key: a,
+                    value: a
+                  }, e.toDisplayString(a), 9, ya))),
                   128
                   /* KEYED_FRAGMENT */
                 ))
@@ -4858,7 +4858,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
             e.withDirectives(e.createElementVNode(
               "input",
               {
-                "onUpdate:modelValue": E[9] || (E[9] = (s) => h.retentionDays = s),
+                "onUpdate:modelValue": E[9] || (E[9] = (a) => h.retentionDays = a),
                 type: "number",
                 min: "7",
                 max: "3650"
@@ -4886,7 +4886,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
             e.withDirectives(e.createElementVNode(
               "input",
               {
-                "onUpdate:modelValue": E[10] || (E[10] = (s) => h.mobileDailyLimit = s),
+                "onUpdate:modelValue": E[10] || (E[10] = (a) => h.mobileDailyLimit = a),
                 type: "number",
                 min: "1",
                 max: "500"
@@ -4914,7 +4914,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
             e.withDirectives(e.createElementVNode(
               "input",
               {
-                "onUpdate:modelValue": E[11] || (E[11] = (s) => h.minScore = s),
+                "onUpdate:modelValue": E[11] || (E[11] = (a) => h.minScore = a),
                 type: "number",
                 min: "0.05",
                 max: "0.9",
@@ -4944,7 +4944,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
           e.withDirectives(e.createElementVNode(
             "input",
             {
-              "onUpdate:modelValue": E[12] || (E[12] = (s) => U.value = s)
+              "onUpdate:modelValue": E[12] || (E[12] = (a) => U.value = a)
             },
             null,
             512
@@ -4964,7 +4964,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
           e.withDirectives(e.createElementVNode(
             "input",
             {
-              "onUpdate:modelValue": E[13] || (E[13] = (s) => C.value = s)
+              "onUpdate:modelValue": E[13] || (E[13] = (a) => C.value = a)
             },
             null,
             512
@@ -4977,7 +4977,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
           e.createElementVNode(
             "span",
             ba,
-            e.toDisplayString(i.$t("输出目录：{p0}", { p0: B.value?.outputDir || "" })),
+            e.toDisplayString(i.$t("输出目录：{p0}", { p0: _.value?.outputDir || "" })),
             1
             /* TEXT */
           ),
@@ -5061,11 +5061,11 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", _a, [
+        e.createElementVNode("div", Ba, [
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn",
-            onClick: E[14] || (E[14] = (s) => n("privacy.purgeExpired"))
+            onClick: E[14] || (E[14] = (a) => n("privacy.purgeExpired"))
           }, [
             E[25] || (E[25] = e.createElementVNode(
               "i",
@@ -5085,7 +5085,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
             {
               type: "button",
               class: "ss-btn danger",
-              onClick: E[15] || (E[15] = (s) => n("privacy.purgeQa"))
+              onClick: E[15] || (E[15] = (a) => n("privacy.purgeQa"))
             },
             e.toDisplayString(F.value ? i.$t("确认清空") : i.$t("清空全部问答记录")),
             1
@@ -5093,7 +5093,7 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
           )
         ])
       ]),
-      e.createElementVNode("section", Ba, [
+      e.createElementVNode("section", _a, [
         e.createElementVNode("h3", null, [
           E[26] || (E[26] = e.createElementVNode(
             "i",
@@ -5187,31 +5187,31 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(P.value, (s, T) => (e.openBlock(), e.createElementBlock(
+                e.renderList(P.value, (a, T) => (e.openBlock(), e.createElementBlock(
                   "tr",
                   {
                     key: T,
-                    class: e.normalizeClass({ bad: !s.ok })
+                    class: e.normalizeClass({ bad: !a.ok })
                   },
                   [
                     e.createElementVNode(
                       "td",
                       null,
-                      e.toDisplayString(e.unref(K.fmtDateTime)(s.at)),
+                      e.toDisplayString(e.unref(K.fmtDateTime)(a.at)),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "td",
                       null,
-                      e.toDisplayString(d(s.module)),
+                      e.toDisplayString(d(a.module)),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "td",
                       null,
-                      e.toDisplayString(s.action),
+                      e.toDisplayString(a.action),
                       1
                       /* TEXT */
                     ),
@@ -5219,9 +5219,9 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                       e.createElementVNode(
                         "span",
                         {
-                          class: e.normalizeClass(["ss-chip", s.ok ? "ok" : "bad"])
+                          class: e.normalizeClass(["ss-chip", a.ok ? "ok" : "bad"])
                         },
-                        e.toDisplayString(s.ok ? i.$t("成功") : i.$t("失败")),
+                        e.toDisplayString(a.ok ? i.$t("成功") : i.$t("失败")),
                         3
                         /* TEXT, CLASS */
                       )
@@ -5229,14 +5229,14 @@ const Il = Ue.default, Pl = { class: "ca-qa" }, Kl = { class: "ca-qa__main" }, W
                     e.createElementVNode(
                       "td",
                       Fa,
-                      e.toDisplayString(s.ms !== void 0 ? `${(s.ms / 1e3).toFixed(1)}s` : ""),
+                      e.toDisplayString(a.ms !== void 0 ? `${(a.ms / 1e3).toFixed(1)}s` : ""),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "td",
                       Ma,
-                      e.toDisplayString(s.detail || ""),
+                      e.toDisplayString(a.detail || ""),
                       1
                       /* TEXT */
                     )
@@ -5275,12 +5275,12 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
   __name: "AppsTab",
   emits: ["go"],
   setup(I, { emit: w }) {
-    const B = w, h = Le.useRouter(), k = ne.useNotificationStore(), f = de.CA_DIRECTIONS, U = ["planned", "building", "live"], C = e.ref(""), V = e.ref(""), L = e.ref(null), q = e.computed(() => R.value?.scenarios || []), P = e.computed(() => C.value ? [C.value] : f), F = (n) => q.value.filter((c) => c.direction === n), y = (n) => {
+    const _ = w, h = Le.useRouter(), k = ne.useNotificationStore(), f = de.CA_DIRECTIONS, U = ["planned", "building", "live"], C = e.ref(""), V = e.ref(""), L = e.ref(null), q = e.computed(() => R.value?.scenarios || []), P = e.computed(() => C.value ? [C.value] : f), F = (n) => q.value.filter((c) => c.direction === n), y = (n) => {
       const c = F(n);
       return { total: c.length, live: c.filter((d) => d.stage === "live").length, usage: c.reduce((d, i) => d + i.usage30d, 0) };
     }, $ = (n) => ({ plan: l.t("统一规划、建设与运维"), teach: l.t("教学"), research: l.t("科研"), gov: l.t("校务治理"), service: l.t("师生服务") })[n], o = (n) => ({ plan: l.t("统"), teach: l.t("教"), research: l.t("研"), gov: l.t("治"), service: l.t("服") })[n], N = (n) => ({ planned: l.t("规划中"), building: l.t("建设中"), live: l.t("已上线") })[n];
     function v(n) {
-      n.startsWith("tab:") ? B("go", n.slice(4)) : n.startsWith("route:") && h.push(n.slice(6));
+      n.startsWith("tab:") ? _("go", n.slice(4)) : n.startsWith("route:") && h.push(n.slice(6));
     }
     function D() {
       L.value = { builtin: !1, direction: C.value || "plan", name: "", desc: "", dept: "", stage: "planned", note: "" };
@@ -5292,7 +5292,7 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
       const n = L.value;
       if (n)
         try {
-          await _("apps.save", { builtin: n.builtin, input: { id: n.id, direction: n.direction, name: n.name, desc: n.desc, dept: n.dept, stage: n.stage, note: n.note } }), L.value = null, await J();
+          await B("apps.save", { builtin: n.builtin, input: { id: n.id, direction: n.direction, name: n.name, desc: n.desc, dept: n.dept, stage: n.stage, note: n.note } }), L.value = null, await J();
         } catch (c) {
           k.error(K.errorMessage(c));
         }
@@ -5306,14 +5306,14 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
       }
       V.value = "";
       try {
-        await _("apps.remove", { id: n }), await J();
+        await B("apps.remove", { id: n }), await J();
       } catch (c) {
         k.error(K.errorMessage(c));
       }
     }
     async function W() {
       try {
-        const n = await _("apps.export");
+        const n = await B("apps.export");
         te(n, !0);
       } catch (n) {
         k.error(K.errorMessage(n));
@@ -5774,7 +5774,7 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
 }), Ei = /* @__PURE__ */ le(Vi, [["__scopeId", "data-v-adca0cff"]]), $i = { class: "ca-teach" }, bi = {
   class: "ca-subnav",
   role: "tablist"
-}, hi = ["aria-selected", "data-test", "onClick"], fi = { class: "ca-course-pick" }, Si = { value: "" }, Di = ["value"], _i = { class: "ca-split" }, Bi = { class: "ss-panel" }, wi = { class: "ss-actions" }, Ci = ["disabled"], Ti = { class: "ss-muted" }, Li = ["placeholder"], Ai = ["placeholder"], Fi = { class: "ca-check" }, Mi = ["disabled"], zi = { class: "ca-courses" }, qi = ["onClick"], Oi = ["onClick"], Ui = ["onClick"], Ii = {
+}, hi = ["aria-selected", "data-test", "onClick"], fi = { class: "ca-course-pick" }, Si = { value: "" }, Di = ["value"], Bi = { class: "ca-split" }, _i = { class: "ss-panel" }, wi = { class: "ss-actions" }, Ci = ["disabled"], Ti = { class: "ss-muted" }, Li = ["placeholder"], Ai = ["placeholder"], Fi = { class: "ca-check" }, Mi = ["disabled"], zi = { class: "ca-courses" }, qi = ["onClick"], Oi = ["onClick"], Ui = ["onClick"], Ii = {
   key: 0,
   class: "empty"
 }, Pi = { class: "ss-panel" }, Ki = { class: "ss-actions" }, Wi = ["disabled"], Ri = { class: "ss-muted" }, Qi = { class: "ca-docs" }, ji = {
@@ -5805,11 +5805,11 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
 }, pr = {
   key: 2,
   class: "ss-muted"
-}, vr = { class: "ss-panel" }, yr = { class: "ss-chip" }, kr = { class: "ss-actions" }, gr = ["disabled"], Nr = ["disabled"], Vr = ["disabled"], Er = ["disabled"], $r = { class: "ca-bank" }, br = { class: "ca-bank__pick" }, hr = ["value"], fr = { class: "ca-bank__body" }, Sr = { class: "ss-chip brand" }, Dr = { class: "ss-muted" }, _r = {
+}, vr = { class: "ss-panel" }, yr = { class: "ss-chip" }, kr = { class: "ss-actions" }, gr = ["disabled"], Nr = ["disabled"], Vr = ["disabled"], Er = ["disabled"], $r = { class: "ca-bank" }, br = { class: "ca-bank__pick" }, hr = ["value"], fr = { class: "ca-bank__body" }, Sr = { class: "ss-chip brand" }, Dr = { class: "ss-muted" }, Br = {
   key: 0,
   type: "A",
   class: "ca-bank__opts"
-}, Br = { class: "ca-bank__ans" }, wr = { class: "ca-bank__src" }, Cr = { class: "ca-check" }, Tr = ["checked", "onChange"], Lr = {
+}, _r = { class: "ca-bank__ans" }, wr = { class: "ca-bank__src" }, Cr = { class: "ca-check" }, Tr = ["checked", "onChange"], Lr = {
   key: 0,
   class: "empty"
 }, Ar = { class: "ss-module" }, Fr = { class: "ss-steps" }, Mr = { class: "ss-actions" }, zr = { class: "ss-field inline" }, qr = { value: "" }, Or = ["value"], Ur = ["placeholder"], Ir = ["disabled"], Pr = ["disabled"], Kr = { class: "ss-muted" }, Wr = {
@@ -5830,11 +5830,11 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
 }, vc = /* @__PURE__ */ e.defineComponent({
   __name: "TeachTab",
   setup(I) {
-    const w = ne.useNotificationStore(), B = [
+    const w = ne.useNotificationStore(), _ = [
       { key: "course", label: l.t("课程与助教"), icon: "ri-book-shelf-line" },
       { key: "quiz", label: l.t("智能出题"), icon: "ri-file-list-3-line" },
       { key: "grade", label: l.t("作业批改"), icon: "ri-checkbox-multiple-line" }
-    ], h = de.CA_QUESTION_TYPES, k = e.ref("course"), f = e.ref(""), U = e.ref(""), C = e.ref(""), V = e.reactive({ name: "", teacher: "", publicTutor: !0 }), L = e.ref(""), q = e.ref(null), P = e.reactive({ single: 4, multiple: 2, judge: 2, short: 2 }), F = e.ref(""), y = e.ref(null), $ = e.ref([]), o = e.ref([]), N = e.ref(""), v = e.ref(null), D = e.ref(""), z = e.ref([]), M = e.ref({}), O = e.computed(() => R.value?.courses || []), W = e.computed(() => O.value.find((t) => t.id === C.value) || null), n = (t) => (R.value?.docs || []).filter((p) => p.courseId === t), c = e.computed(() => !!W.value && n(W.value.id).some((t) => t.status === "built")), d = e.computed(() => (R.value?.gradings || []).filter((t) => !C.value || t.courseId === C.value)), i = e.computed(() => $.value.length > 0 && o.value.length === $.value.length), E = e.computed(() => ue.value.scope === "grade" ? ue.value.message : ""), s = (t) => ({ single: l.t("单选题"), multiple: l.t("多选题"), judge: l.t("判断题"), short: l.t("简答题") })[t], T = (t) => t.type === "judge" ? t.answer === "T" ? l.t("对") : l.t("错") : t.answer, g = (t) => v.value?.key.find((p) => p.no === t)?.type === "short", Z = e.computed(() => !!v.value?.key.some((t) => t.type === "short")), se = e.computed(() => v.value?.rows.filter((t) => !t.confirmed).length || 0), me = e.computed(() => v.value?.rows.filter((t) => !t.confirmed && t.items.every((p) => p.final !== null)).length || 0);
+    ], h = de.CA_QUESTION_TYPES, k = e.ref("course"), f = e.ref(""), U = e.ref(""), C = e.ref(""), V = e.reactive({ name: "", teacher: "", publicTutor: !0 }), L = e.ref(""), q = e.ref(null), P = e.reactive({ single: 4, multiple: 2, judge: 2, short: 2 }), F = e.ref(""), y = e.ref(null), $ = e.ref([]), o = e.ref([]), N = e.ref(""), v = e.ref(null), D = e.ref(""), z = e.ref([]), M = e.ref({}), O = e.computed(() => R.value?.courses || []), W = e.computed(() => O.value.find((t) => t.id === C.value) || null), n = (t) => (R.value?.docs || []).filter((p) => p.courseId === t), c = e.computed(() => !!W.value && n(W.value.id).some((t) => t.status === "built")), d = e.computed(() => (R.value?.gradings || []).filter((t) => !C.value || t.courseId === C.value)), i = e.computed(() => $.value.length > 0 && o.value.length === $.value.length), E = e.computed(() => ue.value.scope === "grade" ? ue.value.message : ""), a = (t) => ({ single: l.t("单选题"), multiple: l.t("多选题"), judge: l.t("判断题"), short: l.t("简答题") })[t], T = (t) => t.type === "judge" ? t.answer === "T" ? l.t("对") : l.t("错") : t.answer, g = (t) => v.value?.key.find((p) => p.no === t)?.type === "short", Z = e.computed(() => !!v.value?.key.some((t) => t.type === "short")), se = e.computed(() => v.value?.rows.filter((t) => !t.confirmed).length || 0), me = e.computed(() => v.value?.rows.filter((t) => !t.confirmed && t.items.every((p) => p.final !== null)).length || 0);
     async function G(t, p) {
       f.value = t, M.value = { ...M.value, [t]: "" };
       try {
@@ -5852,33 +5852,33 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
       }, 3e3), !1);
     }
     async function oe() {
-      const t = await G("demo", () => _("teach.demo"));
+      const t = await G("demo", () => B("teach.demo"));
       t && (C.value = t.courseId, ae.value = t, w.success(l.t("已载入示例课程")));
     }
     const ae = e.ref(null);
     async function Y() {
-      const t = await G("course", () => _("course.save", { input: { ...V } }));
+      const t = await G("course", () => B("course.save", { input: { ...V } }));
       t && (C.value = t.id, Object.assign(V, { id: void 0, name: "", teacher: "", publicTutor: !0 }));
     }
     function u(t) {
       Object.assign(V, { id: t.id, name: t.name, teacher: t.teacher, publicTutor: t.publicTutor });
     }
     async function A(t) {
-      ee(t) && (await G("course", () => _("course.remove", { id: t })), C.value === t && (C.value = ""));
+      ee(t) && (await G("course", () => B("course.remove", { id: t })), C.value === t && (C.value = ""));
     }
     async function S() {
-      const t = await _("files.pick", { kind: "doc", multi: !0, title: l.t("选择课程资料") }).catch(() => []);
-      t.length && await G("course", () => _("course.import", { courseId: C.value, paths: t }));
+      const t = await B("files.pick", { kind: "doc", multi: !0, title: l.t("选择课程资料") }).catch(() => []);
+      t.length && await G("course", () => B("course.import", { courseId: C.value, paths: t }));
     }
     async function j() {
-      const t = await G("tutor", () => _("tutor.ask", { courseId: C.value, question: L.value }));
+      const t = await G("tutor", () => B("tutor.ask", { courseId: C.value, question: L.value }));
       t && (q.value = t);
     }
     async function pe() {
-      $.value = C.value ? await _("quiz.list", { courseId: C.value }).catch(() => []) : [], o.value = o.value.filter((t) => $.value.some((p) => p.id === t));
+      $.value = C.value ? await B("quiz.list", { courseId: C.value }).catch(() => []) : [], o.value = o.value.filter((t) => $.value.some((p) => p.id === t));
     }
     async function Ee() {
-      const t = await G("quiz", () => _("quiz.generate", { courseId: C.value, counts: { ...P }, focus: F.value }));
+      const t = await G("quiz", () => B("quiz.generate", { courseId: C.value, counts: { ...P }, focus: F.value }));
       t && (y.value = t, await pe());
     }
     function $e() {
@@ -5886,20 +5886,20 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
     }
     async function be(t, p) {
       try {
-        await _("quiz.update", { id: t, patch: { reviewed: p } }), await pe();
+        await B("quiz.update", { id: t, patch: { reviewed: p } }), await pe();
       } catch (m) {
         w.error(K.errorMessage(m));
       }
     }
     async function he() {
-      ee("bank") && (await G("quiz", () => _("quiz.remove", { ids: o.value })), o.value = [], await pe());
+      ee("bank") && (await G("quiz", () => B("quiz.remove", { ids: o.value })), o.value = [], await pe());
     }
     async function fe() {
-      const t = await G("quiz", () => _("quiz.export", { courseId: C.value, ids: o.value }));
+      const t = await G("quiz", () => B("quiz.export", { courseId: C.value, ids: o.value }));
       t && te(t, !0);
     }
     async function Se() {
-      const t = await G("quiz", () => _("grade.create", { courseId: C.value, title: l.t("{p0} 测验", { p0: W.value?.name || "" }), questionIds: o.value }));
+      const t = await G("quiz", () => B("grade.create", { courseId: C.value, title: l.t("{p0} 测验", { p0: W.value?.name || "" }), questionIds: o.value }));
       t && (N.value = t.id, k.value = "grade");
     }
     const X = [
@@ -5921,40 +5921,40 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
       K.scrollToStep(t);
     };
     async function re() {
-      v.value = N.value ? await _("grade.get", { id: N.value }).catch(() => null) : null;
+      v.value = N.value ? await B("grade.get", { id: N.value }).catch(() => null) : null;
     }
     async function ke(t) {
       if (!W.value) {
         w.warn(l.t("先在右上角选一门课"));
         return;
       }
-      const p = t ? [t] : await _("files.pick", { kind: "excel", multi: !1, title: l.t("选择标准答案表") }).catch(() => []);
+      const p = t ? [t] : await B("files.pick", { kind: "excel", multi: !1, title: l.t("选择标准答案表") }).catch(() => []);
       if (!p[0]) return;
-      const m = await G("key", () => _("grade.create", { courseId: C.value, title: D.value || l.t("{p0} 作业", { p0: W.value.name }), keyPath: p[0] }));
+      const m = await G("key", () => B("grade.create", { courseId: C.value, title: D.value || l.t("{p0} 作业", { p0: W.value.name }), keyPath: p[0] }));
       m && (N.value = m.id, m.problems.forEach((Q) => w.warn(Q)));
     }
     async function ge(t) {
-      const p = t ? [t] : await _("files.pick", { kind: "excel", multi: !1, title: l.t("选择学生作答表") }).catch(() => []);
+      const p = t ? [t] : await B("files.pick", { kind: "excel", multi: !1, title: l.t("选择学生作答表") }).catch(() => []);
       if (!p[0]) return;
-      const m = await G("ans", () => _("grade.answers", { id: N.value, path: p[0] }));
+      const m = await G("ans", () => B("grade.answers", { id: N.value, path: p[0] }));
       m && (z.value = m.problems, await re());
     }
     async function Ne() {
-      const t = await G("suggest", () => _("grade.suggest", { id: N.value }));
+      const t = await G("suggest", () => B("grade.suggest", { id: N.value }));
       await re(), t && w.success(l.t("建议分 {a} 份，待教师评 {b} 份", { a: t.suggested, b: t.failed }));
     }
-    async function a(t, p, m) {
+    async function s(t, p, m) {
       try {
-        await _("grade.set", { id: N.value, studentId: t, no: p, final: m === "" ? null : Number(m) }), await re();
+        await B("grade.set", { id: N.value, studentId: t, no: p, final: m === "" ? null : Number(m) }), await re();
       } catch (Q) {
         w.error(K.errorMessage(Q));
       }
     }
     async function b() {
-      await G("confirm", () => _("grade.confirm", { id: N.value })), await re();
+      await G("confirm", () => B("grade.confirm", { id: N.value })), await re();
     }
     async function r() {
-      const t = await G("export", () => _("grade.export", { id: N.value }));
+      const t = await G("export", () => B("grade.export", { id: N.value }));
       await re(), t && te(t, !0);
     }
     return e.watch(C, () => {
@@ -5968,7 +5968,7 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
         (e.openBlock(), e.createElementBlock(
           e.Fragment,
           null,
-          e.renderList(B, (m) => e.createElementVNode("button", {
+          e.renderList(_, (m) => e.createElementVNode("button", {
             key: m.key,
             type: "button",
             role: "tab",
@@ -6048,8 +6048,8 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
         e.Fragment,
         { key: 0 },
         [
-          e.createElementVNode("div", _i, [
-            e.createElementVNode("section", Bi, [
+          e.createElementVNode("div", Bi, [
+            e.createElementVNode("section", _i, [
               e.createElementVNode("h3", null, [
                 p[15] || (p[15] = e.createElementVNode(
                   "i",
@@ -6477,7 +6477,7 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
                   e.createElementVNode(
                     "span",
                     null,
-                    e.toDisplayString(s(m)),
+                    e.toDisplayString(a(m)),
                     1
                     /* TEXT */
                   ),
@@ -6583,7 +6583,7 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
                   { key: 0 },
                   [
                     e.createTextVNode(
-                      e.toDisplayString(t.$t("：{p0}", { p0: y.value.reasons.slice(0, 3).join("；") })),
+                      e.toDisplayString(t.$t("：{p0}", { p0: y.value.reasons.slice(0, 3).join(t.$t("；")) })),
                       1
                       /* TEXT */
                     )
@@ -6695,7 +6695,7 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
                         e.createElementVNode(
                           "span",
                           Sr,
-                          e.toDisplayString(s(m.type)),
+                          e.toDisplayString(a(m.type)),
                           1
                           /* TEXT */
                         ),
@@ -6716,7 +6716,7 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
                           /* TEXT */
                         )
                       ]),
-                      m.options.length ? (e.openBlock(), e.createElementBlock("ol", _r, [
+                      m.options.length ? (e.openBlock(), e.createElementBlock("ol", Br, [
                         (e.openBlock(!0), e.createElementBlock(
                           e.Fragment,
                           null,
@@ -6734,7 +6734,7 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
                           /* KEYED_FRAGMENT */
                         ))
                       ])) : e.createCommentVNode("v-if", !0),
-                      e.createElementVNode("p", Br, [
+                      e.createElementVNode("p", _r, [
                         e.createTextVNode(
                           e.toDisplayString(t.$t("答案：{p0}", { p0: T(m) })),
                           1
@@ -6745,7 +6745,7 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
                           { key: 0 },
                           [
                             e.createTextVNode(
-                              " · " + e.toDisplayString(t.$t("要点：{p0}", { p0: m.points.join("；") })),
+                              " · " + e.toDisplayString(t.$t("要点：{p0}", { p0: m.points.join(t.$t("；")) })),
                               1
                               /* TEXT */
                             )
@@ -6934,7 +6934,7 @@ const Ua = { class: "ca-apps" }, Ia = { class: "ss-panel" }, Pa = { class: "ss-m
                           key: m.no,
                           class: "ss-chip"
                         },
-                        e.toDisplayString(t.$t("第{p0}题", { p0: m.no })) + " · " + e.toDisplayString(s(m.type)) + " · " + e.toDisplayString(t.$t("{n} 分", { n: m.score })),
+                        e.toDisplayString(t.$t("第{p0}题", { p0: m.no })) + " · " + e.toDisplayString(a(m.type)) + " · " + e.toDisplayString(t.$t("{n} 分", { n: m.score })),
                         1
                         /* TEXT */
                       ))),
@@ -7210,7 +7210,7 @@ ${Q.reason}`
                                       step: "0.5",
                                       value: Q.final ?? "",
                                       placeholder: t.$t("待评"),
-                                      onChange: (ce) => a(m.studentId, Q.no, ce.target.value)
+                                      onChange: (ce) => s(m.studentId, Q.no, ce.target.value)
                                     }, null, 40, ac)) : (e.openBlock(), e.createElementBlock(
                                       "span",
                                       ic,
@@ -7340,10 +7340,10 @@ ${Q.reason}`
       ))
     ]));
   }
-}), yc = /* @__PURE__ */ le(vc, [["__scopeId", "data-v-5ed84881"]]), kc = { class: "ca-research" }, gc = { class: "ss-panel" }, Nc = { class: "ss-muted" }, Vc = { class: "ss-actions" }, Ec = ["disabled"], $c = ["disabled"], bc = ["disabled"], hc = {
+}), yc = /* @__PURE__ */ le(vc, [["__scopeId", "data-v-3cc43ebc"]]), kc = { class: "ca-research" }, gc = { class: "ss-panel" }, Nc = { class: "ss-muted" }, Vc = { class: "ss-actions" }, Ec = ["disabled"], $c = ["disabled"], bc = ["disabled"], hc = {
   key: 0,
   class: "ss-muted"
-}, fc = { class: "ss-kpis" }, Sc = { class: "ss-kpi accent" }, Dc = { class: "ss-kpi" }, _c = { class: "ss-kpi" }, Bc = { class: "ss-kpi" }, wc = { class: "ca-split" }, Cc = { class: "ca-chart" }, Tc = { class: "ca-chart" }, Lc = { class: "ss-table-wrap" }, Ac = { class: "ss-table" }, Fc = { class: "num" }, Mc = { class: "num" }, zc = { class: "num" }, qc = { class: "num" }, Oc = { class: "ss-panel" }, Uc = { class: "ss-muted" }, Ic = { class: "ss-actions" }, Pc = ["disabled"], Kc = ["disabled"], Wc = {
+}, fc = { class: "ss-kpis" }, Sc = { class: "ss-kpi accent" }, Dc = { class: "ss-kpi" }, Bc = { class: "ss-kpi" }, _c = { class: "ss-kpi" }, wc = { class: "ca-split" }, Cc = { class: "ca-chart" }, Tc = { class: "ca-chart" }, Lc = { class: "ss-table-wrap" }, Ac = { class: "ss-table" }, Fc = { class: "num" }, Mc = { class: "num" }, zc = { class: "num" }, qc = { class: "num" }, Oc = { class: "ss-panel" }, Uc = { class: "ss-muted" }, Ic = { class: "ss-actions" }, Pc = ["disabled"], Kc = ["disabled"], Wc = {
   key: 1,
   class: "ss-muted"
 }, Rc = { class: "ss-muted" }, Qc = {
@@ -7358,7 +7358,7 @@ ${Q.reason}`
 }, Xc = /* @__PURE__ */ e.defineComponent({
   __name: "ResearchTab",
   setup(I) {
-    const w = ne.useNotificationStore(), B = ["deadlines", "eligibility", "materials", "funding", "contacts"], h = e.ref(""), k = e.ref(""), f = e.ref([]), U = e.ref(""), C = e.computed(() => R.value?.research || null), V = e.computed(() => C.value?.stats || null), L = e.computed(() => C.value?.guides || []), q = e.computed(() => ue.value.scope === "guide" ? ue.value.message : ""), P = (n) => ({ deadlines: l.t("截止时间"), eligibility: l.t("申报条件"), materials: l.t("材料清单"), funding: l.t("资助额度"), contacts: l.t("联系方式") })[n], F = (n) => Math.max(1, ...n.map((c) => c.count)), y = (n) => n.split(/[\\/]/).pop() || n, $ = e.computed(() => Math.max(1, ...V.value?.matrix.cells.flat() || [1])), o = (n) => n ? { background: `color-mix(in srgb, var(--ca-oxblood) ${Math.round(n / $.value * 28)}%, transparent)` } : {};
+    const w = ne.useNotificationStore(), _ = ["deadlines", "eligibility", "materials", "funding", "contacts"], h = e.ref(""), k = e.ref(""), f = e.ref([]), U = e.ref(""), C = e.computed(() => R.value?.research || null), V = e.computed(() => C.value?.stats || null), L = e.computed(() => C.value?.guides || []), q = e.computed(() => ue.value.scope === "guide" ? ue.value.message : ""), P = (n) => ({ deadlines: l.t("截止时间"), eligibility: l.t("申报条件"), materials: l.t("材料清单"), funding: l.t("资助额度"), contacts: l.t("联系方式") })[n], F = (n) => Math.max(1, ...n.map((c) => c.count)), y = (n) => n.split(/[\\/]/).pop() || n, $ = e.computed(() => Math.max(1, ...V.value?.matrix.cells.flat() || [1])), o = (n) => n ? { background: `color-mix(in srgb, var(--ca-oxblood) ${Math.round(n / $.value * 28)}%, transparent)` } : {};
     async function N(n, c) {
       h.value = n;
       try {
@@ -7371,26 +7371,26 @@ ${Q.reason}`
       }
     }
     async function v(n) {
-      const c = n ? [n] : await _("files.pick", { kind: "excel", multi: !1, title: l.t("选择成果登记表") }).catch(() => []);
+      const c = n ? [n] : await B("files.pick", { kind: "excel", multi: !1, title: l.t("选择成果登记表") }).catch(() => []);
       if (!c[0]) return;
-      const d = await N("import", () => _("research.import", { path: c[0] }));
+      const d = await N("import", () => B("research.import", { path: c[0] }));
       d && (f.value = d.problems);
     }
     async function D() {
-      const n = await N("demo", () => _("research.demo"));
+      const n = await N("demo", () => B("research.demo"));
       n && (U.value = n.guide, await v(n.outputs));
     }
     async function z() {
-      const n = await N("export", () => _("research.export"));
+      const n = await N("export", () => B("research.export"));
       n && te(n, !0);
     }
     async function M(n) {
-      const c = n ? [n] : await _("files.pick", { kind: "doc", multi: !1, title: l.t("选择申报指南") }).catch(() => []);
+      const c = n ? [n] : await B("files.pick", { kind: "doc", multi: !1, title: l.t("选择申报指南") }).catch(() => []);
       if (!c[0]) return;
-      await N("guide", () => _("guide.analyze", { path: c[0] })) && w.success(l.t("解读完成"));
+      await N("guide", () => B("guide.analyze", { path: c[0] })) && w.success(l.t("解读完成"));
     }
     async function O(n) {
-      const c = await N("gexport", () => _("guide.export", { id: n }));
+      const c = await N("gexport", () => B("guide.export", { id: n }));
       c && te(c, !0);
     }
     async function W(n) {
@@ -7400,7 +7400,7 @@ ${Q.reason}`
         }, 3e3);
         return;
       }
-      k.value = "", await N("gremove", () => _("guide.remove", { id: n }));
+      k.value = "", await N("gremove", () => B("guide.remove", { id: n }));
     }
     return (n, c) => (e.openBlock(), e.createElementBlock("div", kc, [
       e.createElementVNode("section", gc, [
@@ -7568,7 +7568,7 @@ ${Q.reason}`
                   /* TEXT */
                 )
               ]),
-              e.createElementVNode("div", _c, [
+              e.createElementVNode("div", Bc, [
                 e.createElementVNode(
                   "small",
                   null,
@@ -7584,7 +7584,7 @@ ${Q.reason}`
                   /* TEXT */
                 )
               ]),
-              e.createElementVNode("div", Bc, [
+              e.createElementVNode("div", _c, [
                 e.createElementVNode(
                   "small",
                   null,
@@ -7755,10 +7755,10 @@ ${Q.reason}`
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
-                        e.renderList(V.value.matrix.cells[i], (E, s) => (e.openBlock(), e.createElementBlock(
+                        e.renderList(V.value.matrix.cells[i], (E, a) => (e.openBlock(), e.createElementBlock(
                           "td",
                           {
-                            key: s,
+                            key: a,
                             class: "num",
                             style: e.normalizeStyle(o(E))
                           },
@@ -7930,7 +7930,7 @@ ${Q.reason}`
               (e.openBlock(), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(B, (i) => e.createElementVNode("div", {
+                e.renderList(_, (i) => e.createElementVNode("div", {
                   key: i,
                   class: "ca-guide__sec"
                 }, [
@@ -7952,7 +7952,7 @@ ${Q.reason}`
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
-                      e.renderList(d[i], (E, s) => (e.openBlock(), e.createElementBlock("li", { key: s }, [
+                      e.renderList(d[i], (E, a) => (e.openBlock(), e.createElementBlock("li", { key: a }, [
                         e.createElementVNode("p", null, [
                           E.date ? (e.openBlock(), e.createElementBlock(
                             "span",
@@ -8004,11 +8004,11 @@ ${Q.reason}`
 }, td = ["aria-selected"], ld = ["aria-selected"], nd = {
   key: 0,
   class: "ss-module"
-}, od = { class: "ss-steps" }, sd = { class: "ss-actions" }, ad = { class: "ss-field inline" }, id = { value: "" }, rd = ["value"], cd = { class: "ss-grid" }, dd = { class: "ss-field" }, ud = ["value"], md = { class: "ss-field" }, pd = ["placeholder"], vd = { class: "ss-field" }, yd = ["placeholder"], kd = { class: "ss-field" }, gd = { class: "ss-field" }, Nd = ["placeholder"], Vd = { class: "ss-field" }, Ed = ["placeholder"], $d = { class: "ss-field" }, bd = ["placeholder"], hd = { class: "ss-field" }, fd = { class: "ss-actions" }, Sd = ["disabled"], Dd = { class: "ss-muted" }, _d = {
+}, od = { class: "ss-steps" }, sd = { class: "ss-actions" }, ad = { class: "ss-field inline" }, id = { value: "" }, rd = ["value"], cd = { class: "ss-grid" }, dd = { class: "ss-field" }, ud = ["value"], md = { class: "ss-field" }, pd = ["placeholder"], vd = { class: "ss-field" }, yd = ["placeholder"], kd = { class: "ss-field" }, gd = { class: "ss-field" }, Nd = ["placeholder"], Vd = { class: "ss-field" }, Ed = ["placeholder"], $d = { class: "ss-field" }, bd = ["placeholder"], hd = { class: "ss-field" }, fd = { class: "ss-actions" }, Sd = ["disabled"], Dd = { class: "ss-muted" }, Bd = {
   key: 0,
   class: "ss-note warn",
   "data-test": "ca-doc-unverified"
-}, Bd = {
+}, _d = {
   key: 1,
   class: "ca-check"
 }, wd = {
@@ -8038,22 +8038,22 @@ ${Q.reason}`
 }, fu = { class: "ss-panel" }, Su = { class: "ss-muted" }, Du = {
   key: 0,
   class: "ca-gaps"
-}, _u = {
+}, Bu = {
   key: 1,
   class: "ss-muted"
-}, Bu = {
+}, _u = {
   key: 2,
   class: "ca-kw"
 }, wu = /* @__PURE__ */ e.defineComponent({
   __name: "GovTab",
   setup(I) {
-    const w = ne.useNotificationStore(), B = de.CA_DOC_KINDS, h = e.ref("doc"), k = e.ref(""), f = e.ref({}), U = e.ref(""), C = () => {
-      const s = /* @__PURE__ */ new Date();
-      return `${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, "0")}-${String(s.getDate()).padStart(2, "0")}`;
-    }, V = e.reactive({ kind: "notice", issuer: "", docNo: "", date: C(), title: "", recipients: "", points: "", attachments: "" }), L = e.ref(""), q = e.ref(7), P = e.ref(!0), F = e.ref(null), y = e.ref(!1), $ = e.computed(() => R.value?.officialDocs || []), o = e.computed(() => $.value.find((s) => s.id === U.value) || null), N = (s) => ({ notice: l.t("通知"), request: l.t("请示"), report: l.t("报告"), letter: l.t("函"), minutes: l.t("会议纪要") })[s];
-    e.watch(() => o.value ? `${o.value.id}:${o.value.updatedAt}` : "", (s, T) => {
+    const w = ne.useNotificationStore(), _ = de.CA_DOC_KINDS, h = e.ref("doc"), k = e.ref(""), f = e.ref({}), U = e.ref(""), C = () => {
+      const a = /* @__PURE__ */ new Date();
+      return `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, "0")}-${String(a.getDate()).padStart(2, "0")}`;
+    }, V = e.reactive({ kind: "notice", issuer: "", docNo: "", date: C(), title: "", recipients: "", points: "", attachments: "" }), L = e.ref(""), q = e.ref(7), P = e.ref(!0), F = e.ref(null), y = e.ref(!1), $ = e.computed(() => R.value?.officialDocs || []), o = e.computed(() => $.value.find((a) => a.id === U.value) || null), N = (a) => ({ notice: l.t("通知"), request: l.t("请示"), report: l.t("报告"), letter: l.t("函"), minutes: l.t("会议纪要") })[a];
+    e.watch(() => o.value ? `${o.value.id}:${o.value.updatedAt}` : "", (a, T) => {
       const g = o.value;
-      if ((!T || s.split(":")[0] !== T.split(":")[0]) && (y.value = !1), !g) {
+      if ((!T || a.split(":")[0] !== T.split(":")[0]) && (y.value = !1), !g) {
         L.value = "";
         return;
       }
@@ -8065,51 +8065,51 @@ ${Q.reason}`
       { key: "gd-review", title: l.t("核对修改"), hint: l.t("要点里没有的数字会标出来，逐处核对后保存") },
       { key: "gd-export", title: l.t("导出 Word"), hint: l.t("按 GB/T 9704 版式") }
     ], D = e.computed(() => {
-      const s = o.value, T = f.value;
+      const a = o.value, T = f.value;
       return {
         "gd-input": V.title.trim() && V.points.trim() ? { state: "done", summary: `${N(V.kind)} · ${V.title}` } : { state: "todo" },
-        "gd-draft": k.value === "draft" ? { state: "running", kind: "llm", progressAt: Date.now() } : T.draft ? { state: "failed", error: T.draft } : s ? { state: "done", summary: l.t("{n} 字", { n: s.body.length }) } : { state: "todo" },
-        "gd-review": s && L.value === s.body && (!s.unverified.length || y.value) ? { state: "done", summary: l.t("数字已核对") } : { state: "todo" },
-        "gd-export": T.export ? { state: "failed", error: T.export } : s?.docxPath && L.value === s.body ? { state: "done", summary: s.docxPath } : { state: "todo" }
+        "gd-draft": k.value === "draft" ? { state: "running", kind: "llm", progressAt: Date.now() } : T.draft ? { state: "failed", error: T.draft } : a ? { state: "done", summary: l.t("{n} 字", { n: a.body.length }) } : { state: "todo" },
+        "gd-review": a && L.value === a.body && (!a.unverified.length || y.value) ? { state: "done", summary: l.t("数字已核对") } : { state: "todo" },
+        "gd-export": T.export ? { state: "failed", error: T.export } : a?.docxPath && L.value === a.body ? { state: "done", summary: a.docxPath } : { state: "todo" }
       };
-    }), z = e.computed(() => v.find((s) => D.value[s.key].state !== "done")?.key || "gd-export"), M = (s) => {
-      K.scrollToStep(s);
+    }), z = e.computed(() => v.find((a) => D.value[a.key].state !== "done")?.key || "gd-export"), M = (a) => {
+      K.scrollToStep(a);
     };
-    async function O(s, T) {
-      k.value = s, f.value = { ...f.value, [s]: "" };
+    async function O(a, T) {
+      k.value = a, f.value = { ...f.value, [a]: "" };
       try {
         const g = await T();
         return await J(), g;
       } catch (g) {
-        return f.value = { ...f.value, [s]: K.errorMessage(g) }, w.error(K.errorMessage(g)), null;
+        return f.value = { ...f.value, [a]: K.errorMessage(g) }, w.error(K.errorMessage(g)), null;
       } finally {
         k.value = "";
       }
     }
     async function W() {
-      const s = await O("draft", () => _("doc.draft", { input: { id: U.value || void 0, ...V } }));
-      s && (U.value = s.id, L.value = s.body, K.scrollToStep("gd-review"));
+      const a = await O("draft", () => B("doc.draft", { input: { id: U.value || void 0, ...V } }));
+      a && (U.value = a.id, L.value = a.body, K.scrollToStep("gd-review"));
     }
     async function n() {
-      await O("save", () => _("doc.save", { id: U.value, patch: { body: L.value, ...V } }));
+      await O("save", () => B("doc.save", { id: U.value, patch: { body: L.value, ...V } }));
     }
     async function c() {
-      await O("export", () => _("doc.export", { id: U.value })) && w.success(l.t("已导出 Word"));
+      await O("export", () => B("doc.export", { id: U.value })) && w.success(l.t("已导出 Word"));
     }
     async function d() {
-      const s = await O("hot", () => _("hotspot.report", { days: q.value, useModel: P.value }));
-      s && (F.value = s);
+      const a = await O("hot", () => B("hotspot.report", { days: q.value, useModel: P.value }));
+      a && (F.value = a);
     }
     async function i() {
-      const s = await O("hexport", () => _("hotspot.export", { report: F.value }));
-      s && te(s, !0);
+      const a = await O("hexport", () => B("hotspot.export", { report: F.value }));
+      a && te(a, !0);
     }
-    function E(s, T) {
+    function E(a, T) {
       if (!T) return l.t("上期 {n}", { n: T });
-      const g = Math.round((s - T) / T * 100);
+      const g = Math.round((a - T) / T * 100);
       return g >= 0 ? l.t("比上期 +{n}%", { n: g }) : l.t("比上期 {n}%", { n: g });
     }
-    return (s, T) => (e.openBlock(), e.createElementBlock("div", xc, [
+    return (a, T) => (e.openBlock(), e.createElementBlock("div", xc, [
       e.createElementVNode("nav", ed, [
         e.createElementVNode("button", {
           type: "button",
@@ -8127,7 +8127,7 @@ ${Q.reason}`
             /* CACHED */
           )),
           e.createTextVNode(
-            e.toDisplayString(s.$t("公文助手")),
+            e.toDisplayString(a.$t("公文助手")),
             1
             /* TEXT */
           )
@@ -8148,7 +8148,7 @@ ${Q.reason}`
             /* CACHED */
           )),
           e.createTextVNode(
-            e.toDisplayString(s.$t("诉求热点分析")),
+            e.toDisplayString(a.$t("诉求热点分析")),
             1
             /* TEXT */
           )
@@ -8157,7 +8157,7 @@ ${Q.reason}`
       e.createCommentVNode(" 公文助手 "),
       h.value === "doc" ? (e.openBlock(), e.createElementBlock("div", nd, [
         e.createVNode(Ve, {
-          title: s.$t("公文助手"),
+          title: a.$t("公文助手"),
           metas: v,
           runtime: D.value,
           "current-key": z.value,
@@ -8178,7 +8178,7 @@ ${Q.reason}`
                   e.createElementVNode(
                     "span",
                     null,
-                    e.toDisplayString(s.$t("打开已有")),
+                    e.toDisplayString(a.$t("打开已有")),
                     1
                     /* TEXT */
                   ),
@@ -8192,7 +8192,7 @@ ${Q.reason}`
                       e.createElementVNode(
                         "option",
                         id,
-                        e.toDisplayString(s.$t("— 新建 —")),
+                        e.toDisplayString(a.$t("— 新建 —")),
                         1
                         /* TEXT */
                       ),
@@ -8219,7 +8219,7 @@ ${Q.reason}`
                   e.createElementVNode(
                     "span",
                     null,
-                    e.toDisplayString(s.$t("文种")),
+                    e.toDisplayString(a.$t("文种")),
                     1
                     /* TEXT */
                   ),
@@ -8232,7 +8232,7 @@ ${Q.reason}`
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
-                        e.renderList(e.unref(B), (g) => (e.openBlock(), e.createElementBlock("option", {
+                        e.renderList(e.unref(_), (g) => (e.openBlock(), e.createElementBlock("option", {
                           key: g,
                           value: g
                         }, e.toDisplayString(N(g)), 9, ud))),
@@ -8250,13 +8250,13 @@ ${Q.reason}`
                   e.createElementVNode(
                     "span",
                     null,
-                    e.toDisplayString(s.$t("发文机关")),
+                    e.toDisplayString(a.$t("发文机关")),
                     1
                     /* TEXT */
                   ),
                   e.withDirectives(e.createElementVNode("input", {
                     "onUpdate:modelValue": T[4] || (T[4] = (g) => V.issuer = g),
-                    placeholder: e.unref(R)?.settings.schoolName || s.$t("如：某某学院党政办公室")
+                    placeholder: e.unref(R)?.settings.schoolName || a.$t("如：某某学院党政办公室")
                   }, null, 8, pd), [
                     [e.vModelText, V.issuer]
                   ])
@@ -8265,13 +8265,13 @@ ${Q.reason}`
                   e.createElementVNode(
                     "span",
                     null,
-                    e.toDisplayString(s.$t("发文字号")),
+                    e.toDisplayString(a.$t("发文字号")),
                     1
                     /* TEXT */
                   ),
                   e.withDirectives(e.createElementVNode("input", {
                     "onUpdate:modelValue": T[5] || (T[5] = (g) => V.docNo = g),
-                    placeholder: s.$t("如：某院发〔2026〕12号")
+                    placeholder: a.$t("如：某院发〔2026〕12号")
                   }, null, 8, yd), [
                     [e.vModelText, V.docNo]
                   ])
@@ -8280,7 +8280,7 @@ ${Q.reason}`
                   e.createElementVNode(
                     "span",
                     null,
-                    e.toDisplayString(s.$t("成文日期")),
+                    e.toDisplayString(a.$t("成文日期")),
                     1
                     /* TEXT */
                   ),
@@ -8302,13 +8302,13 @@ ${Q.reason}`
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(s.$t("标题")),
+                  e.toDisplayString(a.$t("标题")),
                   1
                   /* TEXT */
                 ),
                 e.withDirectives(e.createElementVNode("input", {
                   "onUpdate:modelValue": T[7] || (T[7] = (g) => V.title = g),
-                  placeholder: s.$t("如：关于做好2026年秋季学期学业预警工作的通知"),
+                  placeholder: a.$t("如：关于做好2026年秋季学期学业预警工作的通知"),
                   "data-test": "ca-doc-title"
                 }, null, 8, Nd), [
                   [e.vModelText, V.title]
@@ -8318,13 +8318,13 @@ ${Q.reason}`
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(s.$t("主送机关")),
+                  e.toDisplayString(a.$t("主送机关")),
                   1
                   /* TEXT */
                 ),
                 e.withDirectives(e.createElementVNode("input", {
                   "onUpdate:modelValue": T[8] || (T[8] = (g) => V.recipients = g),
-                  placeholder: s.$t("如：各二级学院、各部门")
+                  placeholder: a.$t("如：各二级学院、各部门")
                 }, null, 8, Ed), [
                   [e.vModelText, V.recipients]
                 ])
@@ -8333,7 +8333,7 @@ ${Q.reason}`
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(s.$t("要点（正文只按这里写的事实、时间、数字起草）")),
+                  e.toDisplayString(a.$t("要点（正文只按这里写的事实、时间、数字起草）")),
                   1
                   /* TEXT */
                 ),
@@ -8341,7 +8341,7 @@ ${Q.reason}`
                   "onUpdate:modelValue": T[9] || (T[9] = (g) => V.points = g),
                   rows: "6",
                   "data-test": "ca-doc-points",
-                  placeholder: s.$t(`每行一条，例如：
+                  placeholder: a.$t(`每行一条，例如：
 11月10日前各学院完成成绩录入
 学工处11月15日发布预警名单
 辅导员一周内完成面谈`)
@@ -8353,7 +8353,7 @@ ${Q.reason}`
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(s.$t("附件（每行一个）")),
+                  e.toDisplayString(a.$t("附件（每行一个）")),
                   1
                   /* TEXT */
                 ),
@@ -8402,7 +8402,7 @@ ${Q.reason}`
                     /* CLASS */
                   ),
                   e.createTextVNode(
-                    e.toDisplayString(o.value ? s.$t("按要点重新起草") : s.$t("起草正文")),
+                    e.toDisplayString(o.value ? a.$t("按要点重新起草") : a.$t("起草正文")),
                     1
                     /* TEXT */
                   )
@@ -8410,7 +8410,7 @@ ${Q.reason}`
                 e.createElementVNode(
                   "span",
                   Dd,
-                  e.toDisplayString(s.$t("按党政机关公文写法起草，只用要点里的事实")),
+                  e.toDisplayString(a.$t("按党政机关公文写法起草，只用要点里的事实")),
                   1
                   /* TEXT */
                 )
@@ -8432,7 +8432,7 @@ ${Q.reason}`
                 e.Fragment,
                 { key: 0 },
                 [
-                  o.value.unverified.length ? (e.openBlock(), e.createElementBlock("p", _d, [
+                  o.value.unverified.length ? (e.openBlock(), e.createElementBlock("p", Bd, [
                     T[17] || (T[17] = e.createElementVNode(
                       "i",
                       { class: "ri-alert-line" },
@@ -8441,12 +8441,12 @@ ${Q.reason}`
                       /* CACHED */
                     )),
                     e.createTextVNode(
-                      e.toDisplayString(s.$t("正文里这些数字在要点和标题里找不到，请核对：{p0}", { p0: o.value.unverified.join("、") })),
+                      e.toDisplayString(a.$t("正文里这些数字在要点和标题里找不到，请核对：{p0}", { p0: o.value.unverified.join(a.$t("、")) })),
                       1
                       /* TEXT */
                     )
                   ])) : e.createCommentVNode("v-if", !0),
-                  o.value.unverified.length ? (e.openBlock(), e.createElementBlock("label", Bd, [
+                  o.value.unverified.length ? (e.openBlock(), e.createElementBlock("label", _d, [
                     e.withDirectives(e.createElementVNode(
                       "input",
                       {
@@ -8460,7 +8460,7 @@ ${Q.reason}`
                       [e.vModelCheckbox, y.value]
                     ]),
                     e.createTextVNode(
-                      e.toDisplayString(s.$t("我已逐处核对上面标出的数字")),
+                      e.toDisplayString(a.$t("我已逐处核对上面标出的数字")),
                       1
                       /* TEXT */
                     )
@@ -8473,7 +8473,7 @@ ${Q.reason}`
                       /* CACHED */
                     )),
                     e.createTextVNode(
-                      e.toDisplayString(s.$t("正文里的数字都能在要点里找到")),
+                      e.toDisplayString(a.$t("正文里的数字都能在要点里找到")),
                       1
                       /* TEXT */
                     )
@@ -8482,7 +8482,7 @@ ${Q.reason}`
                     e.createElementVNode(
                       "p",
                       Td,
-                      e.toDisplayString(o.value.issuer) + e.toDisplayString(o.value.kind === "minutes" ? s.$t("会议纪要") : o.value.kind === "letter" ? "" : s.$t("文件")),
+                      e.toDisplayString(o.value.issuer) + e.toDisplayString(o.value.kind === "minutes" ? a.$t("会议纪要") : o.value.kind === "letter" ? "" : a.$t("文件")),
                       1
                       /* TEXT */
                     ),
@@ -8510,7 +8510,7 @@ ${Q.reason}`
                     o.value.recipients ? (e.openBlock(), e.createElementBlock(
                       "p",
                       Fd,
-                      e.toDisplayString(s.$t("{p0}：", { p0: o.value.recipients })),
+                      e.toDisplayString(a.$t("{p0}：", { p0: o.value.recipients })),
                       1
                       /* TEXT */
                     )) : e.createCommentVNode("v-if", !0),
@@ -8535,7 +8535,7 @@ ${Q.reason}`
                       class: "ss-btn sm",
                       disabled: L.value === o.value.body || !!k.value,
                       onClick: n
-                    }, e.toDisplayString(s.$t("保存修改")), 9, zd)
+                    }, e.toDisplayString(a.$t("保存修改")), 9, zd)
                   ])
                 ],
                 64
@@ -8543,7 +8543,7 @@ ${Q.reason}`
               )) : (e.openBlock(), e.createElementBlock(
                 "p",
                 qd,
-                e.toDisplayString(s.$t("先起草正文")),
+                e.toDisplayString(a.$t("先起草正文")),
                 1
                 /* TEXT */
               ))
@@ -8576,7 +8576,7 @@ ${Q.reason}`
                     /* CACHED */
                   )),
                   e.createTextVNode(
-                    e.toDisplayString(s.$t("导出 Word")),
+                    e.toDisplayString(a.$t("导出 Word")),
                     1
                     /* TEXT */
                   )
@@ -8584,7 +8584,7 @@ ${Q.reason}`
                 e.createElementVNode(
                   "span",
                   Id,
-                  e.toDisplayString(L.value !== o.value?.body ? s.$t("先保存修改") : s.$t("版头红字与红线、小标宋标题、仿宋正文、署名与成文日期、版记，按 GB/T 9704 版式")),
+                  e.toDisplayString(L.value !== o.value?.body ? a.$t("先保存修改") : a.$t("版头红字与红线、小标宋标题、仿宋正文、署名与成文日期、版记，按 GB/T 9704 版式")),
                   1
                   /* TEXT */
                 )
@@ -8611,7 +8611,7 @@ ${Q.reason}`
                     class: "ss-link",
                     onClick: T[13] || (T[13] = (g) => e.unref(te)(o.value.docxPath))
                   },
-                  e.toDisplayString(s.$t("打开")),
+                  e.toDisplayString(a.$t("打开")),
                   1
                   /* TEXT */
                 )
@@ -8636,7 +8636,7 @@ ${Q.reason}`
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString(s.$t("诉求热点分析")),
+                e.toDisplayString(a.$t("诉求热点分析")),
                 1
                 /* TEXT */
               )
@@ -8644,7 +8644,7 @@ ${Q.reason}`
             e.createElementVNode(
               "p",
               Wd,
-              e.toDisplayString(s.$t("从师生问答与转办记录里按领域、部门、时间统计诉求热点、响应慢的部门和知识库缺口。数字全部由规则统计；勾选后模型只在这些数字上写一段小结，写错数字就改用规则版。")),
+              e.toDisplayString(a.$t("从师生问答与转办记录里按领域、部门、时间统计诉求热点、响应慢的部门和知识库缺口。数字全部由规则统计；勾选后模型只在这些数字上写一段小结，写错数字就改用规则版。")),
               1
               /* TEXT */
             ),
@@ -8658,7 +8658,7 @@ ${Q.reason}`
                     type: "button",
                     class: e.normalizeClass({ on: q.value === g }),
                     onClick: (Z) => q.value = g
-                  }, e.toDisplayString(s.$t("近 {n} 天", { n: g })), 11, jd)),
+                  }, e.toDisplayString(a.$t("近 {n} 天", { n: g })), 11, jd)),
                   64
                   /* STABLE_FRAGMENT */
                 ))
@@ -8677,7 +8677,7 @@ ${Q.reason}`
                   [e.vModelCheckbox, P.value]
                 ]),
                 e.createTextVNode(
-                  e.toDisplayString(s.$t("用大模型写小结")),
+                  e.toDisplayString(a.$t("用大模型写小结")),
                   1
                   /* TEXT */
                 )
@@ -8699,7 +8699,7 @@ ${Q.reason}`
                   /* CLASS */
                 ),
                 e.createTextVNode(
-                  e.toDisplayString(s.$t("生成分析")),
+                  e.toDisplayString(a.$t("生成分析")),
                   1
                   /* TEXT */
                 )
@@ -8718,7 +8718,7 @@ ${Q.reason}`
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString(s.$t("导出周报")),
+                  e.toDisplayString(a.$t("导出周报")),
                   1
                   /* TEXT */
                 )
@@ -8734,7 +8734,7 @@ ${Q.reason}`
                   e.createElementVNode(
                     "small",
                     null,
-                    e.toDisplayString(s.$t("本期问答")),
+                    e.toDisplayString(a.$t("本期问答")),
                     1
                     /* TEXT */
                   ),
@@ -8757,7 +8757,7 @@ ${Q.reason}`
                   e.createElementVNode(
                     "small",
                     null,
-                    e.toDisplayString(s.$t("自动答复率")),
+                    e.toDisplayString(a.$t("自动答复率")),
                     1
                     /* TEXT */
                   ),
@@ -8773,7 +8773,7 @@ ${Q.reason}`
                   e.createElementVNode(
                     "small",
                     null,
-                    e.toDisplayString(s.$t("知识缺口")),
+                    e.toDisplayString(a.$t("知识缺口")),
                     1
                     /* TEXT */
                   ),
@@ -8794,7 +8794,7 @@ ${Q.reason}`
                     e.createElementVNode(
                       "small",
                       null,
-                      e.toDisplayString(s.$t("敏感问题")),
+                      e.toDisplayString(a.$t("敏感问题")),
                       1
                       /* TEXT */
                     ),
@@ -8813,7 +8813,7 @@ ${Q.reason}`
                   e.createElementVNode(
                     "small",
                     null,
-                    e.toDisplayString(s.$t("带不满情绪")),
+                    e.toDisplayString(a.$t("带不满情绪")),
                     1
                     /* TEXT */
                   ),
@@ -8829,7 +8829,7 @@ ${Q.reason}`
               e.createElementVNode("section", tu, [
                 e.createElementVNode("h3", null, [
                   e.createTextVNode(
-                    e.toDisplayString(s.$t("小结")),
+                    e.toDisplayString(a.$t("小结")),
                     1
                     /* TEXT */
                   ),
@@ -8838,7 +8838,7 @@ ${Q.reason}`
                     {
                       class: e.normalizeClass(["ss-chip", F.value.summaryBy === "model" ? "brand" : ""])
                     },
-                    e.toDisplayString(F.value.summaryBy === "model" ? s.$t("模型撰写，数字已核对") : s.$t("规则生成")),
+                    e.toDisplayString(F.value.summaryBy === "model" ? a.$t("模型撰写，数字已核对") : a.$t("规则生成")),
                     3
                     /* TEXT, CLASS */
                   )
@@ -8856,7 +8856,7 @@ ${Q.reason}`
                   e.createElementVNode(
                     "h3",
                     null,
-                    e.toDisplayString(s.$t("领域分布")),
+                    e.toDisplayString(a.$t("领域分布")),
                     1
                     /* TEXT */
                   ),
@@ -8867,28 +8867,28 @@ ${Q.reason}`
                           e.createElementVNode(
                             "th",
                             null,
-                            e.toDisplayString(s.$t("领域")),
+                            e.toDisplayString(a.$t("领域")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "th",
                             iu,
-                            e.toDisplayString(s.$t("本期")),
+                            e.toDisplayString(a.$t("本期")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "th",
                             ru,
-                            e.toDisplayString(s.$t("上期")),
+                            e.toDisplayString(a.$t("上期")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "th",
                             cu,
-                            e.toDisplayString(s.$t("无依据")),
+                            e.toDisplayString(a.$t("无依据")),
                             1
                             /* TEXT */
                           )
@@ -8945,7 +8945,7 @@ ${Q.reason}`
                   e.createElementVNode(
                     "h3",
                     null,
-                    e.toDisplayString(s.$t("部门响应")),
+                    e.toDisplayString(a.$t("部门响应")),
                     1
                     /* TEXT */
                   ),
@@ -8956,35 +8956,35 @@ ${Q.reason}`
                           e.createElementVNode(
                             "th",
                             null,
-                            e.toDisplayString(s.$t("部门")),
+                            e.toDisplayString(a.$t("部门")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "th",
                             yu,
-                            e.toDisplayString(s.$t("待答复")),
+                            e.toDisplayString(a.$t("待答复")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "th",
                             ku,
-                            e.toDisplayString(s.$t("已答复")),
+                            e.toDisplayString(a.$t("已答复")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "th",
                             gu,
-                            e.toDisplayString(s.$t("平均响应")),
+                            e.toDisplayString(a.$t("平均响应")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "th",
                             Nu,
-                            e.toDisplayString(s.$t("超 48 小时")),
+                            e.toDisplayString(a.$t("超 48 小时")),
                             1
                             /* TEXT */
                           )
@@ -9025,7 +9025,7 @@ ${Q.reason}`
                               e.createElementVNode(
                                 "td",
                                 $u,
-                                e.toDisplayString(g.avgHours === null ? "—" : s.$t("{n} 小时", { n: g.avgHours })),
+                                e.toDisplayString(g.avgHours === null ? "—" : a.$t("{n} 小时", { n: g.avgHours })),
                                 1
                                 /* TEXT */
                               ),
@@ -9048,7 +9048,7 @@ ${Q.reason}`
                   ])) : (e.openBlock(), e.createElementBlock(
                     "p",
                     hu,
-                    e.toDisplayString(s.$t("本期没有转办")),
+                    e.toDisplayString(a.$t("本期没有转办")),
                     1
                     /* TEXT */
                   ))
@@ -9058,14 +9058,14 @@ ${Q.reason}`
                 e.createElementVNode(
                   "h3",
                   null,
-                  e.toDisplayString(s.$t("知识库缺口")),
+                  e.toDisplayString(a.$t("知识库缺口")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "p",
                   Su,
-                  e.toDisplayString(s.$t("被反复问到、知识库里却没有依据的问题。补充对应资料或 FAQ 后，这类问题就能自动回答。")),
+                  e.toDisplayString(a.$t("被反复问到、知识库里却没有依据的问题。补充对应资料或 FAQ 后，这类问题就能自动回答。")),
                   1
                   /* TEXT */
                 ),
@@ -9093,7 +9093,7 @@ ${Q.reason}`
                       e.createElementVNode(
                         "b",
                         null,
-                        e.toDisplayString(s.$t("{n} 次", { n: g.count })),
+                        e.toDisplayString(a.$t("{n} 次", { n: g.count })),
                         1
                         /* TEXT */
                       )
@@ -9103,12 +9103,12 @@ ${Q.reason}`
                   ))
                 ])) : (e.openBlock(), e.createElementBlock(
                   "p",
-                  _u,
-                  e.toDisplayString(s.$t("本期没有知识缺口")),
+                  Bu,
+                  e.toDisplayString(a.$t("本期没有知识缺口")),
                   1
                   /* TEXT */
                 )),
-                F.value.keywords.length ? (e.openBlock(), e.createElementBlock("div", Bu, [
+                F.value.keywords.length ? (e.openBlock(), e.createElementBlock("div", _u, [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
@@ -9150,7 +9150,7 @@ ${Q.reason}`
       ))
     ]));
   }
-}), Cu = /* @__PURE__ */ le(wu, [["__scopeId", "data-v-1fae361d"]]), Tu = { class: "ca-wb" }, Lu = { class: "ca-banner" }, Au = ["src"], Fu = {
+}), Cu = /* @__PURE__ */ le(wu, [["__scopeId", "data-v-6f80910e"]]), Tu = { class: "ca-wb" }, Lu = { class: "ca-banner" }, Au = ["src"], Fu = {
   key: 1,
   class: "ri-government-line"
 }, Mu = { class: "ca-banner__text" }, zu = {
@@ -9202,7 +9202,7 @@ ${Q.reason}`
       { key: "ops", icon: "ri-shield-check-line", title: l.t("运维与设置"), group: l.t("底座") },
       { key: "about", icon: "ri-book-open-line", title: l.t("方案说明") }
     ];
-    function B() {
+    function _() {
       try {
         const y = localStorage.getItem(Me);
         return w.some(($) => $.key === y) ? y : "overview";
@@ -9210,7 +9210,7 @@ ${Q.reason}`
         return "overview";
       }
     }
-    const h = R, k = e.ref(B()), f = e.ref(!1), U = e.ref(!1), C = e.ref("");
+    const h = R, k = e.ref(_()), f = e.ref(!1), U = e.ref(!1), C = e.ref("");
     function V(y) {
       const $ = h.value?.stats;
       return $ ? y === "tickets" ? $.openTickets : y === "warning" ? $.warnPending : 0 : 0;

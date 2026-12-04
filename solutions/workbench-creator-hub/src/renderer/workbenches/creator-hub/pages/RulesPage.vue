@@ -182,7 +182,7 @@ const MODE_TEXT = (): Record<string, string> => ({
 function summary(r: ReplyRule): string {
   const parts: string[] = [];
   if (r.source === 'comments') parts.push(r.scope === 'works' ? i18nT('指定 {n} 条作品', { n: r.works.length }) : r.recentWorks ? i18nT('最近 {n} 条作品', { n: r.recentWorks }) : i18nT('全部作品'));
-  if (r.include.length) parts.push(r.match === 'regex' ? i18nT('正则 {n} 条', { n: r.include.length }) : `${r.match === 'all' ? i18nT('全部出现') : i18nT('任一出现')}：${r.include.slice(0, 4).join(' / ')}`);
+  if (r.include.length) parts.push(r.match === 'regex' ? i18nT('正则 {n} 条', { n: r.include.length }) : `${r.match === 'all' ? i18nT('全部出现') : i18nT('任一出现')}${i18nT('：')}${r.include.slice(0, 4).join(' / ')}`);
   else parts.push(i18nT('不限关键词'));
   if (r.exclude.length) parts.push(i18nT('排除 {n} 个词', { n: r.exclude.length }));
   if (r.level !== 'all') parts.push(r.level === 'top' ? i18nT('只回主评') : i18nT('只回楼中楼'));
@@ -211,8 +211,8 @@ async function copyRule(r: ReplyRule): Promise<void> {
   try {
     const out = await call<Array<{ platform: string; ok: boolean; error?: string }>>('rules.copy', { id: r.id, platforms: copyPick.value });
     const ok = out.filter((x) => x.ok).map((x) => platformName(x.platform));
-    const bad = out.filter((x) => !x.ok).map((x) => `${platformName(x.platform)}：${x.error}`);
-    say([ok.length ? i18nT('已复制到 {p0}（先停用）', { p0: ok.join('、') }) : '', ...bad].filter(Boolean).join('\n'), bad.length > 0);
+    const bad = out.filter((x) => !x.ok).map((x) => `${platformName(x.platform)}${i18nT('：')}${x.error}`);
+    say([ok.length ? i18nT('已复制到 {p0}（先停用）', { p0: ok.join(i18nT('、')) }) : '', ...bad].filter(Boolean).join('\n'), bad.length > 0);
     copying.value = '';
     await load();
   } catch (e) {

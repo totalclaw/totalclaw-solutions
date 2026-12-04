@@ -436,7 +436,7 @@ function onSub(ev: any) {
   touchActivity();
   const kind = ev?.kind === 'tool_use' ? i18nT('调用工具') : ev?.kind === 'nested_summary' ? i18nT('小结') : i18nT('思考');
   const preview = String(ev?.toolName || ev?.preview || '').slice(0, 80);
-  node.activity = preview ? `${kind}：${preview}` : kind;
+  node.activity = preview ? `${kind}${i18nT('：')}${preview}` : kind;
 }
 
 // 缓冲区：runWorkflow 尚未返回、本 run 的 runId 未知时先攒着；拿到 runId 后只回放本 run 的事件。

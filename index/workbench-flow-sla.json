@@ -1,12 +1,12 @@
 {
   "id": "workbench-flow-sla",
-  "version": "2.0.5",
-  "treeDigest": "4e98346a32920fd20f1644737127f9d3c4e3e8edf748dd7d54168412fe585e14",
+  "version": "2.0.6",
+  "treeDigest": "75aa07991d907b27e59ac7912af8c11c24f98ccacb93b6738f03d27981025f6c",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 2080,
-      "sha256": "1782cdd99db7fb3b3d621b522fd307564f3df2306e0008d1f2e7a7a325931c49"
+      "size": 2281,
+      "sha256": "63a93043f689d0fd24a49c5ce6d5cc67a5a4ff02de2d2bf888fda49767dcacd0"
     },
     {
       "path": "README.md",
@@ -25,13 +25,13 @@
     },
     {
       "path": "dist/renderer.mjs",
-      "size": 337989,
-      "sha256": "e71c1dac8c050fb6e27b1fe83d8da1739acf80c905b1b18f8bf3d903031c546e"
+      "size": 338011,
+      "sha256": "ae0ae8fb1401f65d7aebd579382524eb52e6322757da2d03321fd1d4d6f80d74"
     },
     {
       "path": "dist/style.css",
       "size": 21051,
-      "sha256": "ada6d567b3bee531de51f1dc98823c603a89e509cc3440be62ada80d127538ae"
+      "sha256": "393e045422f1ec7a0a27dfa8a2308f93a27b70a87a0ab60c7632522c1898f2ca"
     },
     {
       "path": "migrations/README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2150,
-      "sha256": "64a18b6357af0f29f4c93d2d0db3fdcbf5004f3e8a69fba0a089841cc3fc75fc"
+      "sha256": "9325dc9e46f751fa8ad43df38b92255492b51c747b08d6623a8b21364bc49d0e"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.6",
+      "ref": "workbench-flow-sla@2.0.6",
+      "treeDigest": "75aa07991d907b27e59ac7912af8c11c24f98ccacb93b6738f03d27981025f6c",
+      "filesRef": "index/workbench-flow-sla/2.0.6.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.17",
+      "hostApi": 2,
+      "publishedAt": "2026-12-04"
+    },
     {
       "version": "2.0.5",
       "ref": "workbench-flow-sla@2.0.5",

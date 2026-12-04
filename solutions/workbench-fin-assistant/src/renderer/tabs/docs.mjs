@@ -115,10 +115,10 @@ export default function docsTab(kit) {
             el('thead', null, el('tr', null, [t('字段'), t('值'), t('核对')].map((x) => el('th', null, x)))),
             el('tbody', null, d.fields.map((f) => el('tr', { key: f.field },
               el('td', { style: 'white-space:nowrap' }, t(f.field)),
-              el('td', null, el('input', { class: 'fa-in', style: 'width:100%', value: f.value, placeholder: t('原文没有'), onChange: (e) => setField(f.field, e.target.value) }), f.quote ? el('div', { class: 'fa-empty' }, `「${f.quote}」`) : null),
+              el('td', null, el('input', { class: 'fa-in', style: 'width:100%', value: f.value, placeholder: t('原文没有'), onChange: (e) => setField(f.field, e.target.value) }), f.quote ? el('div', { class: 'fa-empty' }, `${t('「{p0}」', { p0: f.quote })}`) : null),
               el('td', { style: 'white-space:nowrap' }, f.missing ? el('span', { class: 'fa-empty' }, t('原文没有')) : f.manual ? el('span', { class: 'fa-src pc' }, t('人工确认')) : f.verified ? el('span', { class: 'fa-lv pass' }, t('已核实')) : el('span', { class: 'fa-lv medium' }, t('未核实')))))))
             : el('p', { class: 'fa-empty' }, d.status === 'done' ? t('这一类没有要抽的字段') : t('处理完成后显示')),
-          d.facts ? el('p', { class: 'fa-empty' }, [d.facts.dates?.length ? t('日期：{p0}', { p0: d.facts.dates.join('、') }) : '', d.facts.amounts?.length ? t('金额：{p0}', { p0: d.facts.amounts.join('、') }) : ''].filter(Boolean).join('　')) : null),
+          d.facts ? el('p', { class: 'fa-empty' }, [d.facts.dates?.length ? t('日期：{p0}', { p0: d.facts.dates.join(t('、')) }) : '', d.facts.amounts?.length ? t('金额：{p0}', { p0: d.facts.amounts.join(t('、')) }) : ''].filter(Boolean).join('　')) : null),
         el('div', null,
           el('b', null, d.group === 'audio' || d.group === 'video' ? t('转写文字') : d.group === 'image' ? t('识别出的文字') : t('正文')),
           el('div', { class: 'fa-q', style: 'max-height:420px;overflow:auto', 'data-test': 'docs-text' }, d.text || t('（还没有取到文字）')))),

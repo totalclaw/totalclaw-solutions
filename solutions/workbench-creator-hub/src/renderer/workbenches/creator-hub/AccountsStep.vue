@@ -105,7 +105,7 @@ function say(text: string, bad = false): void {
 function platformFailed(p: CreatorPlatformDef, e: unknown): void {
   const msg = errorMessage(e);
   cardError[p.id] = msg;
-  say(`${platformName(p.id)}：${msg}`, true);
+  say(`${platformName(p.id)}${i18nT('：')}${msg}`, true);
   if (loggedCount.value > 0) props.ctl.done(i18nT('已登录 {n} 个平台', { n: loggedCount.value }));
   else props.ctl.idle?.();
 }
@@ -134,7 +134,7 @@ async function check(p: CreatorPlatformDef): Promise<void> {
     const page = await capturePage({ browser: p.browser, contextId: ctx, ...(opened ? {} : { url: p.urls.login }), timeoutMs: 15_000 });
     const r = await hub<{ account: { status: string; note?: string }; risk: string }>('account.check', { platform: p.id, page });
     emit('changed');
-    say(`${platformName(p.id)}：${r.account.note || accountStatusLabel(r.account.status as any)}`, r.account.status !== 'logged_in');
+    say(`${platformName(p.id)}${i18nT('：')}${r.account.note || accountStatusLabel(r.account.status as any)}`, r.account.status !== 'logged_in');
     props.ctl.done(i18nT('已登录 {n} 个平台', { n: loggedCount.value + (r.account.status === 'logged_in' && statusOf(p.id) !== 'logged_in' ? 1 : 0) }));
   } catch (e) {
     platformFailed(p, e);

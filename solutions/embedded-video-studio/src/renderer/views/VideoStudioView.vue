@@ -2013,7 +2013,7 @@ async function runSlideshowDirect(project: string): Promise<boolean> {
     const skipped = Array.isArray((res as any).skippedFiles) ? (res as any).skippedFiles : [];
     if (skipped.length) {
       const listed = skipped.slice(0, 5)
-        .map((item: any) => `${String(item?.name)}（${String(item?.reason)}）`).join(i18nT('、'));
+        .map((item: any) => `${String(item?.name)}${i18nT('（{p0}）', { p0: String(item?.reason) })}`).join(i18nT('、'));
       notif.warn(i18nT('有 {p0} 个素材读不出来，已跳过：{p1}', {
         p0: skipped.length,
         p1: listed + (skipped.length > 5 ? '…' : ''),
@@ -2557,9 +2557,9 @@ async function submitPublishConfirm(approved: boolean): Promise<void> {
     const skipped = skippedPublishPlatforms.value.map((item) => item.label);
     const reply = approved
       ? [
-        i18nT('确认发布的平台：{list}', { list: picked.join('、') || i18nT('（无）') }),
+        i18nT('确认发布的平台：{list}', { list: picked.join(i18nT('、')) || i18nT('（无）') }),
         skipped.length
-          ? i18nT('跳过的平台（未登录或本次不发）：{list}，请在回执中如实标注为未发布，不要写成成功。', { list: skipped.join('、') })
+          ? i18nT('跳过的平台（未登录或本次不发）：{list}，请在回执中如实标注为未发布，不要写成成功。', { list: skipped.join(i18nT('、')) })
           : '',
       ].filter(Boolean).join('\n')
       : i18nT('暂不发布，请按修改意见调整后重新校验。');
@@ -3017,12 +3017,12 @@ function describePublishReceipt(receipt: any): string {
   const parts = [i18nT('{p0} 个平台发布完成', { p0: ok })];
   if (unconfirmed) {
     parts.push(i18nT('{p0} 个待人工核对（{p1}）', {
-      p0: unconfirmed, p1: (receipt.unconfirmedPlatforms || []).join('、'),
+      p0: unconfirmed, p1: (receipt.unconfirmedPlatforms || []).join(i18nT('、')),
     }));
   }
   if (failed) {
     parts.push(i18nT('{p0} 个失败（{p1}）', {
-      p0: failed, p1: (receipt.failedPlatforms || []).join('、'),
+      p0: failed, p1: (receipt.failedPlatforms || []).join(i18nT('、')),
     }));
   }
   return parts.join(i18nT('，'));

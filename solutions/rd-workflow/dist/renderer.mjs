@@ -583,7 +583,7 @@ const rt = { class: "rdw" }, at = { class: "rdw-top" }, lt = { class: "rdw-title
       if (!n || n.status !== "running") return;
       K();
       const r = t?.kind === "tool_use" ? o.t("调用工具") : t?.kind === "nested_summary" ? o.t("小结") : o.t("思考"), l = String(t?.toolName || t?.preview || "").slice(0, 80);
-      n.activity = l ? `${r}：${l}` : r;
+      n.activity = l ? `${r}${o.t("：")}${l}` : r;
     }
     let $ = [];
     function Ie(t) {
@@ -1378,7 +1378,7 @@ const rt = { class: "rdw" }, at = { class: "rdw-top" }, lt = { class: "rdw-title
       ))
     ]));
   }
-}), hn = /* @__PURE__ */ pe(_n, [["__scopeId", "data-v-4532105c"]]);
+}), hn = /* @__PURE__ */ pe(_n, [["__scopeId", "data-v-95c1c571"]]);
 export {
   hn as default
 };

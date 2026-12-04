@@ -18,7 +18,7 @@
             <small class="ss-muted">{{ datasetHint(k) }}</small>
             <template v-if="ds(k)">
               <p class="ca-file"><i class="ri-file-excel-2-line"></i>{{ ds(k)!.fileName }}<span v-if="ds(k)!.sheetNames.length > 1"> · {{ ds(k)!.sheetName }}</span></p>
-              <p v-if="ds(k)!.missing.length" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ $t('没认出：{p0}。请在下面指定对应的列', { p0: ds(k)!.missing.map(roleName).join('、') }) }}</p>
+              <p v-if="ds(k)!.missing.length" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ $t('没认出：{p0}。请在下面指定对应的列', { p0: ds(k)!.missing.map(roleName).join($t('、')) }) }}</p>
               <details :open="ds(k)!.missing.length > 0">
                 <summary class="ss-muted">{{ $t('列对应') }}</summary>
                 <div class="ca-map">
@@ -32,7 +32,7 @@
                 </div>
               </details>
               <p v-for="n in ds(k)!.notes" :key="n" class="ss-note"><i class="ri-information-line"></i>{{ n }}</p>
-              <p v-if="ds(k)!.skippedCount" class="ss-note warn"><i class="ri-alert-line"></i>{{ $t('{n} 行没有收下：{p0}', { n: ds(k)!.skippedCount, p0: ds(k)!.skipped.slice(0, 5).map((x) => $t('第 {r} 行（{why}）', { r: x.row, why: x.reason })).join('；') }) }}</p>
+              <p v-if="ds(k)!.skippedCount" class="ss-note warn"><i class="ri-alert-line"></i>{{ $t('{n} 行没有收下：{p0}', { n: ds(k)!.skippedCount, p0: ds(k)!.skipped.slice(0, 5).map((x) => $t('第 {r} 行（{why}）', { r: x.row, why: x.reason })).join($t('；')) }) }}</p>
             </template>
             <div class="ss-actions">
               <button type="button" class="ss-btn sm" :disabled="!!busy" :data-test="`ca-warn-pick-${k}`" @click="pick(k)"><i class="ri-folder-open-line"></i>{{ ds(k) ? $t('换一份') : $t('选择表格') }}</button>
@@ -75,7 +75,7 @@
             <div class="ss-kpi"><small>{{ $t('学生') }}</small><strong>{{ warn.summary.students }}</strong></div>
             <div v-for="lv in LEVELS" :key="lv" class="ss-kpi" :class="`lv-${lv}`"><small>{{ levelLabel(lv) }}</small><strong>{{ warn.summary.byLevel[lv] }}</strong></div>
           </div>
-          <p v-if="warn.summary.unknownStudents.length" class="ss-note warn"><i class="ri-alert-line"></i>{{ $t('{n} 个学号在成绩或考勤里有、名单里没有，已按成绩表里的姓名计算：{p0}', { n: warn.summary.unknownStudents.length, p0: warn.summary.unknownStudents.slice(0, 8).join('、') }) }}</p>
+          <p v-if="warn.summary.unknownStudents.length" class="ss-note warn"><i class="ri-alert-line"></i>{{ $t('{n} 个学号在成绩或考勤里有、名单里没有，已按成绩表里的姓名计算：{p0}', { n: warn.summary.unknownStudents.length, p0: warn.summary.unknownStudents.slice(0, 8).join($t('、')) }) }}</p>
           <p v-if="warn.summary.noAttendance" class="ss-note"><i class="ri-information-line"></i>{{ $t('没有考勤数据：本次只按成绩判定') }}</p>
         </template>
       </StepCard>
@@ -96,7 +96,7 @@
                   <td>{{ x.name }}<br><small class="ss-muted">{{ x.studentId }}</small></td>
                   <td>{{ x.className || '—' }}</td>
                   <td><span class="ss-chip" :class="levelClass(x.level)">{{ x.level ? levelLabel(x.level) : '' }}</span></td>
-                  <td class="ca-wrap">{{ x.basis.join($t('；')) }}<small v-if="x.failed.length" class="ss-muted"><br>{{ x.failed.map((f) => `${f.course} ${f.score}`).join('、') }}</small></td>
+                  <td class="ca-wrap">{{ x.basis.join($t('；')) }}<small v-if="x.failed.length" class="ss-muted"><br>{{ x.failed.map((f) => `${f.course} ${f.score}`).join($t('、')) }}</small></td>
                   <td>
                     <div class="ca-review">
                       <span class="ss-chip" :class="statusOf(x) === 'confirmed' ? 'ok' : statusOf(x) === 'dismissed' ? '' : 'warn'">{{ reviewLabel(statusOf(x)) }}</span>

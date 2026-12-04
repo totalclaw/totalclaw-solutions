@@ -58,7 +58,7 @@
         <button type="button" class="ch-btn sm" :disabled="probing" data-test="rx-encoders-probe" @click="probeEnc"><i :class="probing ? 'ri-loader-4-line spin' : 'ri-cpu-line'"></i>{{ $t('探测硬件编码') }}</button>
       </div>
       <p v-if="probe" class="ch-muted">
-        {{ $t('上次探测：{p0}。可用：{p1}；自动会用 {p2}。', { p0: fmtTime(probe.at), p1: probe.usable.join('、') || '—', p2: probe.chosen }) }}
+        {{ $t('上次探测：{p0}。可用：{p1}；自动会用 {p2}。', { p0: fmtTime(probe.at), p1: probe.usable.join($t('、')) || '—', p2: probe.chosen }) }}
         <template v-for="(err, k) in probe.errors" :key="k"><br />{{ k }}: {{ err }}</template>
       </p>
       <p v-else class="ch-muted">{{ $t('还没探测过：会用 ffmpeg 实际试编一小段，挑出这台电脑真正能用的 NVENC / QSV / AMF / VideoToolbox；都不行就用 libx264。GPU 出片失败时也会自动退回 libx264 重来。') }}</p>

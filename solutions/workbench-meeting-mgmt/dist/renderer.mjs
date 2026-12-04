@@ -4543,7 +4543,7 @@ const ho = {
     const n = l, r = s, u = e.computed(() => n.detail.meeting), o = e.computed(() => u.value.segments.find((k) => k.id === n.segmentId)?.speakerLabel || ""), i = e.ref(`label:${o.value}`), a = e.ref(""), d = e.ref(!1), c = e.ref(""), V = e.ref({ depts: [], people: [] }), g = e.computed(() => {
       const k = u.value.speakers.map((h) => ({
         value: `label:${h.label}`,
-        label: h.kind === "external" ? t.t("{name}（外部人员）", { name: h.externalName || h.label }) : h.kind === "ignored" ? t.t("无效 / 杂音") : h.personId ? `${dt(n.detail, h.label)}（${h.label}）` : h.label,
+        label: h.kind === "external" ? t.t("{name}（外部人员）", { name: h.externalName || h.label }) : h.kind === "ignored" ? t.t("无效 / 杂音") : h.personId ? t.t("{p0}（{p1}）", { p0: dt(n.detail, h.label), p1: h.label }) : h.label,
         sub: h.personId && n.detail.names[h.personId]?.deptName || ""
       }));
       return k.push({ value: "external:", label: t.t("新的外部人员（客户 / 嘉宾）…"), sub: t.t("填称呼") }), u.value.speakers.some((h) => h.kind === "ignored") || k.push({ value: "ignored:", label: t.t("无效 / 杂音"), sub: t.t("不进纪要正文、不用确认") }), k;
@@ -4648,7 +4648,7 @@ const ho = {
       ])) : e.createCommentVNode("v-if", !0)
     ], 8, wr));
   }
-}), xt = /* @__PURE__ */ ue(Ir, [["__scopeId", "data-v-1a940a35"]]);
+}), xt = /* @__PURE__ */ ue(Ir, [["__scopeId", "data-v-3f6fe157"]]);
 function He(l) {
   return !!l.objection && l.objection.stage !== "resolved";
 }

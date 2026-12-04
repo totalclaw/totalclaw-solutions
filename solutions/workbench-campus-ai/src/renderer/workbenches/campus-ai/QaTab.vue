@@ -39,7 +39,7 @@
                 <td>{{ r.channel === 'mobile' ? $t('手机') : $t('电脑') }}</td>
                 <td class="ca-wrap">{{ r.question }}</td>
                 <td class="ca-wrap"><span class="ss-chip" :class="kindClass(r.kind)">{{ kindLabel(r.kind) }}</span> <small v-if="r.domain" class="ss-muted">{{ domainName(r.domain) }}</small> {{ r.answer.slice(0, 120) }}</td>
-                <td class="ca-wrap">{{ r.sources.map((s) => s.title).join('；') || '—' }}</td>
+                <td class="ca-wrap">{{ r.sources.map((s) => s.title).join($t('；')) || '—' }}</td>
                 <td>{{ r.feedback === 'up' ? $t('有用') : r.feedback === 'down' ? $t('没用') : '—' }}</td>
               </tr>
             </tbody>

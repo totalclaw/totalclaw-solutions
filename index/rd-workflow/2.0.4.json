@@ -1,0 +1,47 @@
+{
+  "id": "rd-workflow",
+  "version": "2.0.4",
+  "treeDigest": "e6aa6601bfb479730796265bd4612520dd5ac03464e02abdf353a66eeaa86db0",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 2151,
+      "sha256": "9241eb88b714b7fb0b1967eed611bd3e9419ca672a30e185e35a6e01e17e97ed"
+    },
+    {
+      "path": "README.md",
+      "size": 983,
+      "sha256": "941ecf4df1def25615f9ca7b462b16835db704f491ed78f66e2e06bafe3e1fb3"
+    },
+    {
+      "path": "dist/host-modules.json",
+      "size": 610,
+      "sha256": "9b0f960953dc984755b20a069a2bfd1be63fc48c068889949bf0ae620d803e7b"
+    },
+    {
+      "path": "dist/main.cjs",
+      "size": 5016,
+      "sha256": "0f3df357f26f8ecaa237f9b8d4dedc6bd87ce8f232ef31870823f1bd0f9f7623"
+    },
+    {
+      "path": "dist/renderer.mjs",
+      "size": 61253,
+      "sha256": "ad2cbf57a199a0e8cd03e4fab9e3160710bf38b02656203dfd49db43070dc9e5"
+    },
+    {
+      "path": "dist/style.css",
+      "size": 28062,
+      "sha256": "33478701416d61ca5473733548cfdad75a3eac875085f83ea1a4ef7228a9ab17"
+    },
+    {
+      "path": "migrations/README.md",
+      "size": 296,
+      "sha256": "6c3df3a98c2e1edd97d979407b0361a4361842982960b8e6cab3dccd620c9f1e"
+    },
+    {
+      "path": "solution.json",
+      "size": 2066,
+      "sha256": "41ac2c1141a2c562cf5e577ee38f06d9d9de4f49197f5d758b139858874f6bf6"
+    }
+  ]
+}

@@ -243,7 +243,7 @@ async function start(): Promise<void> {
       } catch (e) {
         const msg = errorMessage(e);
         for (const id of domestic) await hub('publish.update', { id: rec.id, platform: id, state: 'failed', note: msg });
-        failures.push(`${domestic.map((id) => platformName(id)).join(' / ')}：${msg}`);
+        failures.push(`${domestic.map((id) => platformName(id)).join(' / ')}${i18nT('：')}${msg}`);
       }
     }
 
@@ -273,7 +273,7 @@ async function start(): Promise<void> {
       });
       const ok = run.state === 'done';
       await hub('publish.update', { id: rec.id, platform: id, state: ok ? 'handback' : 'failed', note: run.detail });
-      if (!ok) failures.push(`${platformName(id)}：${run.detail}`);
+      if (!ok) failures.push(`${platformName(id)}${i18nT('：')}${run.detail}`);
     }
 
     for (const id of manualList.value) await hub('publish.update', { id: rec.id, platform: id, state: 'manual', note: i18nT('打开上传页由人发布') });
@@ -283,7 +283,7 @@ async function start(): Promise<void> {
     }
     emit('changed');
     if (failures.length) {
-      const msg = i18nT('有平台没准备好：{p0}', { p0: failures.join('；') });
+      const msg = i18nT('有平台没准备好：{p0}', { p0: failures.join(i18nT('；')) });
       say([msg, ...notes].join(' '), true);
       props.ctl.fail(msg);
     } else {

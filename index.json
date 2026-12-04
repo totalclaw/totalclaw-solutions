@@ -84,7 +84,7 @@
       "icon": "icon-solutions",
       "order": 20,
       "description": "客户需求 → AI 产品经理(选项式头脑风暴) → AI 开发(工作区写代码) → 代码评审 → 测试 → 运维，逐节点真执行、实时看状态与文件改动、缺料随时暂停补充。",
-      "version": "2.0.3",
+      "version": "2.0.4",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -129,10 +129,10 @@
       "capabilities": [],
       "path": "solutions/rd-workflow",
       "fileCount": 8,
-      "size": 100262,
-      "treeDigest": "20e64c077acf119cacf0eba02911752e6e6c2134bdb5db6dce999f05c784576d",
+      "size": 100437,
+      "treeDigest": "e6aa6601bfb479730796265bd4612520dd5ac03464e02abdf353a66eeaa86db0",
       "largeAssets": [],
-      "changelog": "- 「技术栈偏好」留空不再自动写入开发类型的常见技术栈（H5 曾被写成「Vue/React + 移动端适配」，与需求「不依赖任何外部库」冲突）；改为写明「未指定，需求里的限制优先」。\n- 节点产出与确认方向时的候选方案按 Markdown 渲染，不再显示 `**`、`##` 等原始符号；节点统计「1 · +206 行」写明是「1 个文件」。\n- 产品经理停下来等你选方向时，选项直接显示在产品经理卡片下面，不用再去右侧「跨页面待处理」浮层里选。",
+      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，节点运行状态「类型：预览」里的冒号随界面语言显示。",
       "filesRef": "index/rd-workflow.json"
     },
     {
@@ -338,7 +338,7 @@
       "order": 50,
       "description": "一个老板 + 一家 AI 公司：8 个 AI 部门（研发、法务、财务、人事、运营、销售、客服、行政）以方案包装在任意机器上，AI 总经理按事情挑部门、派给承载它的机器并发执行，跨部门交接、汇总、钱 / 签约 / 对外发布 / 录用由老板拍板。主控点「启动 Web」即在内网开出指挥大屏，任意电脑、电视、手机用地址打开。",
       "descriptionEn": "One owner, one AI company: eight AI departments installed as solution packages on any machine. The AI GM triages each task, dispatches it to the machines hosting the right departments, hands results across departments and asks the boss to approve money, contracts, publishing and hiring. Start the web screen and open it from any device on the LAN.",
-      "version": "1.0.13",
+      "version": "1.0.14",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -392,11 +392,11 @@
       },
       "capabilities": [],
       "path": "solutions/workbench-legion-hq",
-      "fileCount": 41,
-      "size": 504437,
-      "treeDigest": "df15513ddd14aa869efe32e707832a0f0475f1df88ef1371aba5476a267f3ccb",
+      "fileCount": 45,
+      "size": 622050,
+      "treeDigest": "1a8e412091ddf54c59bd590f7524fe856e5fd1bfd15ec30d83a2e6b9d75a1f81",
       "largeAssets": [],
-      "changelog": "- 下令不再报「An object could not be cloned.」：发给后台的参数先转成普通数据；万一还是出错，提示改成中文（刷新重试 / 升级）。6 个示例指令同样修好；「审一下这份采购合同的风险」没选附件时先弹选文件框，仍没选就提示先选合同，不再下一个必然失败的令。\n- 应用重启后任务列表不再清空、编号不再从 #1 重来：从本机保存的任务记录恢复最近 20 件（含今日办完数、各部门办件数），新下令接着最大编号往后排；重启时还没办完的标「应用重启时这件事还没办完」，已交上来的部门成果仍可查看。\n- 例行事务「现在试一次」后「上次」一栏立即更新（显示几月几日几点），不再一直是空的；试一次也不占用当天 / 当周的定时额度。\n- 「查看产出」和导出的 Word 按 Markdown 排版：标题、列表、表格、加粗都是真正的格式，不再露出 `#`、`|`、`**`；只有一个部门时，部门产出和 AI 总经理汇总相同就不再重复显示两遍。\n- 导出 Word：没在「公司信息」里填公司时先提示（去填 / 仍然导出 / 取消），不再拿账号昵称当公司抬头；文档标题和文件名取产出里的标题（没有就取指令到第一个标点），不再把指令截在半个数字上；默认存到「下载」（设置了存储目录则存那里），导出后可直接「打开文件」「在文件夹中显示」。",
+      "changelog": "- 「④ 下令与老板待办」下令：指定部门、附件都先拷成普通数据再交给后台，与顶部总入口走同一种数据形状（Windows 复测 B-158）。\n- 第 4 步下令失败留下的红字，在重新输入、或从顶部总入口下令成功后自动清掉，不再一直挂着；选附件失败的原因也显示出来。\n- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，控制台七个步骤、任务状态与来源、示例指令、流程环节、导演台与考卷等文字不再显示中文：方案自带四种语言的词典（App 2.0.27 起生效，更早的 App 照常显示中文）；列表分隔符、冒号随界面语言显示。",
       "filesRef": "index/workbench-legion-hq.json"
     },
     {
@@ -473,7 +473,7 @@
       "icon": "icon-solutions",
       "order": 70,
       "description": "Facebook、Instagram、Google Ads 与 YouTube 全链路投放、复盘和账户优化。",
-      "version": "2.0.5",
+      "version": "2.0.6",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -520,10 +520,10 @@
       "capabilities": [],
       "path": "solutions/workbench-global-ads",
       "fileCount": 7,
-      "size": 430189,
-      "treeDigest": "43544aa0b2aa7970e5e07ca7df04f050857584ba5062b9b0274e1468a3edc71c",
+      "size": 430423,
+      "treeDigest": "c25662e8d80eedc85dee6d39486363caa3bf13385a835f60b29d005897959585",
       "largeAssets": [],
-      "changelog": "- 生成的视频统一用中文：分镜的运镜提示词、字幕、TTS 旁白都写简体中文，不再随界面语言变，也不再带阿语副字幕（阿语标题只用于投放到平台的文案）。\n- 「运镜提示」不再要求英文（豆包 Seedance 原生理解中文提示词），模型未按时返回时的兜底运镜模板也改为中文。\n- 分镜提示词里每个镜头可单独选「首帧参考图」或「不用参考图（纯文生视频）」：选了图就是图生视频，第一帧就是这张图（品牌 logo 等必须原样出现的画面靠它）。\n- 配合 App 侧改动：动态视频按「设置 → 媒体模型」里的默认视频引擎出片（选了豆包 Seedance 就直连方舟），fal 账号失效时自动换通道；动态视频也会把中文字幕烧进画面。",
+      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，成片「生成中」标记、读不出的素材名单里的括号与分隔符随界面语言显示。",
       "filesRef": "index/workbench-global-ads.json"
     },
     {
@@ -839,7 +839,7 @@
       "icon": "icon-solutions",
       "order": 130,
       "description": "文稿或 LLM 输出交给数字人念出来：离线出成片，或起一路实时会话做直播与教课。",
-      "version": "2.0.4",
+      "version": "2.0.5",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -882,10 +882,10 @@
       "capabilities": [],
       "path": "solutions/workbench-digital-human",
       "fileCount": 8,
-      "size": 111814,
-      "treeDigest": "8e452cf8933b2b91c0129e13db41d694a5ef4413e2b8b7794b234f030e35dc25",
+      "size": 112065,
+      "treeDigest": "df88495b24fa446d783302aed3ab81091e5da0946782bed3887cec183f017ecb",
       "largeAssets": [],
-      "changelog": "- 服务商连接状态只认真实检测结果：数字人总开关关着显示「未启用」，上游只回名字、没有逐家检测结果时显示「未检测」（原来关着、没填密钥、没装依赖，6 家也一律显示「已连接」）；不可用原因改成人话。\n- 去掉技术术语：服务商用中文名（阿里云数字人、火山引擎、硅基智能等），地区与功能显示为「境内 / 境外 / 私有化」「实时直播 / 口播成片」；「Provider」「prefer / strict / off」「缺省形象 code」「WebRTC SDP」「10010023」「张家口 DNS」等说明改写成普通用户看得懂的话。",
+      "changelog": "- 实时口播页去掉「LLM」等技术用语：说明改成「把 AI 写好的内容一段段送进来，数字人边收边念」，输入框标题改为「剧本 / AI 写的内容」。",
       "filesRef": "index/workbench-digital-human.json"
     },
     {
@@ -899,7 +899,7 @@
       "icon": "icon-solutions",
       "order": 140,
       "description": "多邮箱接管，覆盖平台运营、客户开发、询盘处理、客户背调、跟进、内容生产、网站社媒、报价、订单推进与数据整理十项日常工作。",
-      "version": "2.0.4",
+      "version": "2.0.5",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -946,8 +946,8 @@
       "capabilities": [],
       "path": "solutions/workbench-foreign-trade",
       "fileCount": 8,
-      "size": 913713,
-      "treeDigest": "3bb0172e16bac1836ebb1253233b77e5d763d526064918856bb040a8e58dbaad",
+      "size": 914093,
+      "treeDigest": "b36397b63b249356012ba5edc51ddf2ebbc722601cf9d228d9d86908a2448836",
       "largeAssets": [
         {
           "path": "resources/bundled-skills/foreign-trade/ft-trade-knowledge-base/references/领英获客.pdf",
@@ -956,7 +956,7 @@
           "origin": "resources/bundled-skills/foreign-trade/ft-trade-knowledge-base/references/领英获客.pdf"
         }
       ],
-      "changelog": "- 资源目录改按宿主 shellResource 定位：App 热更新生效后也能找到随包资源（同步 qiye-app 热更新 Phase B）。",
+      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，单据核对、报价导入、客户筛查、计价单位里的分隔符与括号随界面语言显示，不再夹着中文标点。",
       "filesRef": "index/workbench-foreign-trade.json"
     },
     {
@@ -1100,7 +1100,7 @@
       "icon": "icon-solutions",
       "order": 170,
       "description": "AI 一键换装：顾客手机扫码或店员电脑上传照片，自选背景、姿势、发型生成试穿图，手机电脑同时查看；试穿码到店核销，试穿数据看板指导主推款。",
-      "version": "2.0.5",
+      "version": "2.0.6",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1146,10 +1146,10 @@
       "capabilities": [],
       "path": "solutions/workbench-apparel-store",
       "fileCount": 7,
-      "size": 250222,
-      "treeDigest": "e943530d48eb1356bcdb7339722d1405815ba00fa48deacee25e6aef87bd32c1",
+      "size": 250636,
+      "treeDigest": "b8e1f7c4a660aa0d82ea6927027d28d07e2ab4c926015e3322de971c6ccd7926",
       "largeAssets": [],
-      "changelog": "- 照片检查没做成（图像服务余额用完、密钥无效、网络）时，不再显示「照片不适合试穿」、不禁用生成：显示服务侧真实原因，生成前会重新检查。需要 App 侧同版修复配合（旧 App 行为不变）。",
+      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，试穿照片不合格的原因、看板柱状图的悬停提示、「试穿多、成交少」名单里的分隔符与冒号随界面语言显示，不再夹着中文标点。",
       "filesRef": "index/workbench-apparel-store.json"
     },
     {
@@ -1164,7 +1164,7 @@
       "icon": "icon-solutions",
       "order": 180,
       "description": "短视频生成并发抖音、快手、小红书、视频号；数字人出镜介绍企业；商品图文自动上下架；收银与财务数据自动取数、统计并推送经营日报。",
-      "version": "2.0.9",
+      "version": "2.0.10",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1214,10 +1214,10 @@
       "capabilities": [],
       "path": "solutions/workbench-biz-automation",
       "fileCount": 8,
-      "size": 496041,
-      "treeDigest": "b7991b4238911b0627cabffa1fe92ab10e4b65a62c6ee992315e82f953f2a597",
+      "size": 496460,
+      "treeDigest": "25bfa1d5576b9d68ca886a0035b3dc7d9b154a2c749c8e12c972c81a7c034ea4",
       "largeAssets": [],
-      "changelog": "- 设置页：状态刷新（切到设置页时的加载、后台推送）只更新没动过的字段，不再把刚选的文件夹、改到一半的门店名这类没保存的修改冲掉。",
+      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，发布平台列表、营收趋势悬停提示、未核实数字、库存同步未匹配货号等处的分隔符与冒号随界面语言显示，不再夹着中文标点。",
       "filesRef": "index/workbench-biz-automation.json"
     },
     {
@@ -1232,7 +1232,7 @@
       "icon": "icon-solutions",
       "order": 190,
       "description": "拿着付款单或一张开票申请表（很多行、很多家购买方）批量开票：自动识别列、逐行校验税号与金额、按规则组票拆票算税，生成电子税务局批量导入文件或由数字员工逐张填写，台账自动回填发票号码。",
-      "version": "2.0.3",
+      "version": "2.0.4",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1278,10 +1278,10 @@
       "capabilities": [],
       "path": "solutions/workbench-invoice-agent",
       "fileCount": 7,
-      "size": 234569,
-      "treeDigest": "dfec18d2777c63551a58897f9bf25971f42b6c7cf752922e35c0cbc833efe5b2",
+      "size": 234952,
+      "treeDigest": "d573c271850b75fb3a6f7e12c7aef7e97bbbfdcb00a3b61bf91187670c781ece",
       "largeAssets": [],
-      "changelog": "- 页面标题、说明与入口文案跟随工作台新名称（同步 qiye-app 2026-10-27 改名，上一版只改了清单里的名称）。\n- 界面样式：剩余写死的颜色 / 圆角 / 阴影 / 字号改用宿主设计 token，图标去掉 sparkle / emoji，深色强调面按界面主题取色。",
+      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，读不出文字的文件、模型没把握的项、未对上的列与流水号等名单的分隔符随界面语言显示，不再夹着中文顿号。",
       "filesRef": "index/workbench-invoice-agent.json"
     },
     {
@@ -1295,7 +1295,7 @@
       "icon": "icon-solutions",
       "order": 200,
       "description": "导入 OA、费控、CSS 三个系统的流程报表，按时效规则算出每个流程和每位审核人是否超时，自动出时效看板、周报和月度分析报告，并跟进在途流程和改善建议。",
-      "version": "2.0.5",
+      "version": "2.0.6",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1342,10 +1342,10 @@
       "capabilities": [],
       "path": "solutions/workbench-flow-sla",
       "fileCount": 8,
-      "size": 693594,
-      "treeDigest": "4e98346a32920fd20f1644737127f9d3c4e3e8edf748dd7d54168412fe585e14",
+      "size": 693817,
+      "treeDigest": "75aa07991d907b27e59ac7912af8c11c24f98ccacb93b6738f03d27981025f6c",
       "largeAssets": [],
-      "changelog": "- 修复：「标准化与规则核对」里对不上规则表的流程，表格比卡片还宽，最后一列「改成按这个细类算」的下拉框被挡在横向滚动条后面（规则细类名长时必现）。下拉框限宽、选中项省略显示（展开仍是全文），「现在怎么算」一列可换行。需要 App 2.0.17 起（按当前宿主重新构建，用到 2.0.17 起才有的宿主模块；更早的 App 继续用上一版）。",
+      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，规则核对、通报收件人与发送结果里的分隔符随界面语言显示，不再夹着中文标点。",
       "filesRef": "index/workbench-flow-sla.json"
     },
     {
@@ -1360,7 +1360,7 @@
       "icon": "icon-solutions",
       "order": 210,
       "description": "投喂配件历史发货、采购提前期、采购在途和实时库存四类数据，算出每个配件是呆滞、冗余、健康、将缺货还是已缺货，给出处理建议和补库清单，人工检验后转采购订单，并可定时循环运算预警。",
-      "version": "2.0.5",
+      "version": "2.0.6",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1407,10 +1407,10 @@
       "capabilities": [],
       "path": "solutions/workbench-parts-alert",
       "fileCount": 8,
-      "size": 300733,
-      "treeDigest": "4f6dffa171a4ad8d811d64fd6b7b856f076a0fe5b6718682cc6f25a2850401d9",
+      "size": 301028,
+      "treeDigest": "895791bd9b5cbeb3169d15095718ef5184957f2015e86b0be390c5311832f385",
       "largeAssets": [],
-      "changelog": "- 页面标题、说明与入口文案跟随工作台新名称（同步 qiye-app 2026-10-27 改名，上一版只改了清单里的名称）。\n- 界面样式：剩余写死的颜色 / 圆角 / 阴影 / 字号改用宿主设计 token，图标去掉 sparkle / emoji，深色强调面按界面主题取色。\n- 测试用例同步 qiye-app（不影响功能）。",
+      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，缺列提示与定时读取用到的文件名单的分隔符随界面语言显示。",
       "filesRef": "index/workbench-parts-alert.json"
     },
     {
@@ -1425,7 +1425,7 @@
       "icon": "icon-solutions",
       "order": 220,
       "description": "校级 AI 中心一体化平台：统一校园知识库，师生扫码就能问、答案带出处、答不了的转部门；按成绩和考勤算学业预警，辅导员复核后出谈话提纲与通知；模型服务、调用审计与数据保留统一运维。",
-      "version": "2.0.5",
+      "version": "2.0.6",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1472,10 +1472,10 @@
       "capabilities": [],
       "path": "solutions/workbench-campus-ai",
       "fileCount": 8,
-      "size": 655804,
-      "treeDigest": "05f2694994f55899b7feae6e5e12f6acde8da1f1886f9a2b18680b65210e2a08",
+      "size": 656207,
+      "treeDigest": "dc04b98a55904b13305bec6ab8edb64ca409f399a8e5a936a105d1f0a2a77e2c",
       "largeAssets": [],
-      "changelog": "- 页面标题、说明与入口文案跟随工作台新名称（同步 qiye-app 2026-10-27 改名，上一版只改了清单里的名称）。\n- 界面样式：剩余写死的颜色 / 圆角 / 阴影 / 字号改用宿主设计 token，图标去掉 sparkle / emoji，深色强调面按界面主题取色。\n- 按钮交互状态：禁用的按钮悬停不再变色，选中 / 展开态不被悬停覆盖。",
+      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，智能问答来源、学业预警名单与跳过原因、出题要点、公文核对提示里的分隔符随界面语言显示，不再夹着中文标点。",
       "filesRef": "index/workbench-campus-ai.json"
     },
     {
@@ -1493,7 +1493,7 @@
       "icon": "icon-solutions",
       "order": 230,
       "description": "以项目会议为源头：上传录音、录屏或文字记录，本机转写并按声纹识别发言人，发言人确认、主持人终审后生成正式纪要；AI 从决议拆出任务派给各部门负责人，跟进进度、处理异议与裁决，最后生成项目总结并归档。",
-      "version": "2.0.17",
+      "version": "2.0.18",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1541,10 +1541,10 @@
       "capabilities": [],
       "path": "solutions/workbench-meeting-mgmt",
       "fileCount": 8,
-      "size": 2138800,
-      "treeDigest": "2b40d7d8c38c11c7df5eea88f552ad84f034d220a8ffc31e73935b4140c7da07",
+      "size": 2139149,
+      "treeDigest": "25625f894c8369c8891b2394cf525abc5fb001fc6688e5084ef69d07576ede7c",
       "largeAssets": [],
-      "changelog": "- 文字记录按「姓名：」分发言人：只发言一次、但在「参会：…」名单或别人发言里出现过的人也单独成为发言人（原来整篇算在第一个人头上，只要一个人确认）；「主持人：」「参会：」这类行不当发言。\n- 文字记录开头写了「2026-12-01 14:00-14:40」这类时间：会议时间改用记录里的（建会议时专门填过时间的不覆盖），时长按起止算（不再显示「1 分钟」）。\n- 任务页默认截止日期筛选改为「近 7 天起」（今天往前 6 天、往后不限）：会后刚派发、截止在以后的任务默认就能看到；原来的「近 7 天」仍可选。\n- 审核通过、确认方案并下发、无需生成任务、删除会议等确认改用 App 自己的确认弹窗，不再弹浏览器原生确认框。\n- 生成执行方案等较慢的操作在横幅下方显示正在做什么、已等多少秒。\n- 文字记录导入的会议（没有录音）不再显示「试听」按钮。",
+      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，发言人下拉里的「姓名（标签）」、企业微信群通知里的按钮链接与内网提示按界面语言显示，不再夹着中文冒号和括号。",
       "filesRef": "index/workbench-meeting-mgmt.json"
     },
     {
@@ -1559,7 +1559,7 @@
       "icon": "icon-solutions",
       "order": 230,
       "description": "给它企业材料和政采云账号，在内置浏览器里代做供应商的日常工作：商品上架前的合规与比价检查、询价单读回与报价测算、订单接单发货预警、待开票订单转开票。",
-      "version": "2.0.5",
+      "version": "2.0.6",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1609,10 +1609,10 @@
       "capabilities": [],
       "path": "solutions/workbench-zcy-agent",
       "fileCount": 8,
-      "size": 314566,
-      "treeDigest": "2a27b9fad805d72d38517aeab4adf40fbd2c5b05f53fc700fd52ecd7f8e44f1f",
+      "size": 314900,
+      "treeDigest": "7a9f975c1fee491cd3295e0359f634388500429d634c641b65a2e511f204c655",
       "largeAssets": [],
-      "changelog": "- 清单声明也在用发票智能体的数据（data.uses：invoice-agent/）：App 2.0.11 起卸载发票智能体并勾选删数据时，这份共用数据会保留。旧版 App 忽略这个字段，行为不变。",
+      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，入驻资料核对里「已填 / 没动 / 没找到」的字段名单的分隔符随界面语言显示。",
       "filesRef": "index/workbench-zcy-agent.json"
     },
     {
@@ -1626,7 +1626,7 @@
       "icon": "icon-solutions",
       "order": 240,
       "description": "京东/天猫好评激励核算、服务费用结案汇总与邮件下发、发票监听与付款跟踪、报废台账更新、服务营销激励季度结案（含个税申报表与结案报告）。",
-      "version": "2.0.4",
+      "version": "2.0.5",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1673,10 +1673,10 @@
       "capabilities": [],
       "path": "solutions/workbench-service-settlement",
       "fileCount": 8,
-      "size": 798587,
-      "treeDigest": "35b1f9f1006c86f9540b5d338f4bac1433f69a4f5ba64e83d968579618fb6800",
+      "size": 799074,
+      "treeDigest": "fb450a7b0aef45a8e663479cc356c4a63450b606de8053647be71822856a4edf",
       "largeAssets": [],
-      "changelog": "- 测试用例同步 qiye-app（不影响功能）。",
+      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，缺列文件名单、服务商别名、推送渠道、发送失败原因等处的分隔符、冒号与括号随界面语言显示，不再夹着中文标点。",
       "filesRef": "index/workbench-service-settlement.json"
     },
     {
@@ -1693,7 +1693,7 @@
       "icon": "icon-solutions",
       "order": 245,
       "description": "抖音、小红书、快手、视频号、B 站、TikTok、YouTube 等 11 个平台的运营控制台：账号矩阵（同一平台可登录多个账号，各用独立浏览器档案）与人设组、本账号作品与每日数据、评论 / 弹幕 / 私信 AI 起草回复、自动评论规则、多平台发布与定时发布、关键词采集与主页监控、汇总预览库与链接下载、文案提取、视频二创、报表导出、AI 助手。你本人登录、你本人发布，数据只存本机。",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1738,10 +1738,10 @@
       "capabilities": [],
       "path": "solutions/workbench-creator-hub",
       "fileCount": 11,
-      "size": 4408408,
-      "treeDigest": "ecb900bea2434d388583c985cc1c1bda22585a2c64996ab18b2fb4cc3ef27c3f",
+      "size": 4408827,
+      "treeDigest": "39d41ca011394057b8f3ca8e0e7ba3dbe3235c07f4da734b83d01aeb96528f8f",
       "largeAssets": [],
-      "changelog": "- 核对数字更严：模型把上一条作品的播放 / 点赞挪到下一条时，以前会被当成「核对通过」收下（小红书、快手、视频号、TikTok、YouTube 等「标题在前、数字在后」的列表）；现在每条作品只认它自己那一行的数字，上一条、下一条的一律不收，标「未核实」。作品监控的数字同样按行核对。\n- 页面把数和单位分在两格显示时（「播放 / 12 / 万」），以前会把 12 万当成 12 收下，或把「5 / 天前」的 5 当成 5 个赞；现在单位、时间单位在下一格也算紧跟着，12 万照收、12 不收。\n- 点号千分位（1.234 = 一千二百三十四）只在越南语、印尼语等用点号作千分位的界面上认；百分比（1.234%）、金额（¥1.299）、版本号（v1.234）和国内平台页面上的小数不再被当成上千的数。\n- 哔哩哔哩、小红书页面自己的数据接口回「风控 / 请求被拦截 / 访问频繁 / 需要验证」（如 -352、-412、HTTP 412 / 429、success:false）时，和页面出现验证码一样立即停下、按风控方案冷却，多页读取也在这一页停；以前会悄悄改读页面文字。接口回错误码（包括没登录）时也不再当成「接口读到了」：页面还是空白就报「页面没加载出来」，不会把作品列表和当天的数据快照清成 0。\n- 删除同平台后加的账号时，它还没开始准备的定时发布改成「已取消」并写明原因；准备时才发现账号已删除的记成「未完成」。以前这些行一直停在「已排期」、每分钟被重新派一次，还会占掉定时发布每轮的名额，让别的定时发布一直轮不到。\n- 编辑勾过已删除账号的旧发布：载入时去掉已删除的账号并提示你，以前这种发布永远保存不了；取消勾选平台时，这个平台勾过的账号一起清掉。\n- 「日志与诊断 → 读取自检」改为按所选账号排队、记在这个账号名下（以前选了后加的账号也记在默认账号下，还会和它自己的读取同时进行）；自检打开的页面和正式读取一样算数：要过同类页面的读取间隔（严格方案 180 秒一页）和评论页每小时上限。\n- 同一账号排队读页面的任务等了 5 分钟仍没轮到时只跳过自己，前面那个任务结束前，后面的任务照样等，不会和它同时读同一个页面。读取诊断的核对计数按账号分开，同一平台两个账号同时读取时不再串号。",
+      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，账号、发布、规则、通知、互动审核等页面里「平台：原因」一类的提示，以及列表分隔符随界面语言显示，不再夹着中文标点。",
       "filesRef": "index/workbench-creator-hub.json"
     },
     {
@@ -1949,7 +1949,7 @@
       "order": 260,
       "description": "上传合同，按我方立场和审查模板逐条审查：风险分高中低，每条附原文位置、理由、法条依据、可直接放进合同的修改条文与退让方案；采纳后导出带修订痕迹的 Word 修订稿和审查意见书。",
       "descriptionEn": "Upload a contract and review it clause by clause from your side's position: high/medium/low risks with source location, reasons, legal basis, ready-to-insert redlines and fallbacks; export a tracked-changes Word draft and a review opinion.",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1992,11 +1992,11 @@
       },
       "capabilities": [],
       "path": "solutions/workbench-legal-agent",
-      "fileCount": 17,
-      "size": 130890,
-      "treeDigest": "937cefa0730d2a342e191baeb5f1245ace478eb2b9ca6bc6a346643c6692afae",
+      "fileCount": 21,
+      "size": 191172,
+      "treeDigest": "080c08978b5b6b69bfd6bd8ba1f4202307761098f6d8861e0678a8ff0738cdde",
       "largeAssets": [],
-      "changelog": "- 风险指数改成 0–100、越高越危险（原来是 100 起扣、扣到 0 为止，5 项高风险显示「风险指数 0」，和结论反着读）；旧审查读出时按新算法重算，意见书写明算法。\n- 修订稿里新增的条款按条号排进合同（原来「第三条 付款」挂在第 2 段、其它新增条款挂在第 1 段，导出后第三条跑到文末）。\n- 修改建议过立场核对：我方是甲方时，「甲方逾期未回复视为验收通过」这类让我方默认接受的句子删掉并标出「请人工复核」，删完没条文就降为批注；提示词也明令不得替对方写这类条款。\n- 「服务 / 外包合同」模板里一个条款类别 id 写错，界面露出英文 non-solicit-employees（应为「不招揽员工」）；类别「other」显示为「其他」；条款抽取说明去掉「CUAD 41 类」术语。\n- 新增「合同价款 / 金额」条款类别，抽取提示要求把价款、付款、验收、违约等核心条款都抽出来（原来只抽到合同名称、主体、签订日期）。\n- 审查模板三列给定列宽（textarea 用 width:100% 时在表格里会被挤成一条，看着像空的）。\n- 导出后在页面上显示保存位置，并给「打开文件 / 在文件夹中显示」；不再自动弹出访达。\n- 模型返回的 JSON 后面多写了说明时也能解析；格式不对自动重试一次，仍失败给人话提示（不再露出解析器原文）。",
+      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，七个步骤的文字、条款类别、合同类型、立场与审查结论不再显示中文：方案自带四种语言的词典（App 2.0.27 起生效，更早的 App 照常显示中文）。\n- 交给老板的审查摘要（标题、结论、风险清单、缺失条款）按界面语言生成；列表分隔符、冒号、括号、引号随界面语言显示。",
       "filesRef": "index/workbench-legal-agent.json"
     },
     {
@@ -2013,7 +2013,7 @@
       "order": 265,
       "description": "银行、消费金融、保险机构的业务 AI 工作台：制度与合规问答、智能问数（对话 / 报表 / API / 任务，多数据源与零侵入接口捕获）、资料智能处理（WPS / 图片 / PDF / 音视频）、智能检索知识库、智能体编排（多租户、插件）、AI 项目管理、统一 AI 网关（多模型路由、脱敏与围栏、全量审计）、授信材料预审、营销物料审查。",
       "descriptionEn": "An AI workbench for banks, consumer finance and insurers: policy & compliance Q&A, governed data queries, credit file pre-review and marketing material review. Models only interpret and draft; data access, calculation, checks, blocking, approval and audit are done by code.",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2056,11 +2056,11 @@
       },
       "capabilities": [],
       "path": "solutions/workbench-fin-assistant",
-      "fileCount": 52,
-      "size": 882022,
-      "treeDigest": "7f4f8a9657a44aa86ee536648151c871f4973615002c1f38409f0802103e6b11",
+      "fileCount": 56,
+      "size": 1067266,
+      "treeDigest": "a70a1dd45c2149bda80c3cb4f13e9ac0dbde2d56b8df46f86e820c484cceb3ea",
       "largeAssets": [],
-      "changelog": "- 新页签「AI 网关」（统一 AI 网关）：所有模块的模型调用都过网关。多模型智能路由（按场景 / 数据级别 / 问题复杂度命中规则，依次尝试、失败自动换下一个；客户敏感数据只落内网模型）；脱敏与安全围栏（发往非内网模型前把身份证、银行卡、手机号、邮箱、登记的客户名换成占位符，回答再还原；越权指令拦截；输出禁语标记、编造的证件号打码）；全量审计日志（每次调用的路由、依次尝试的模型、脱敏计数、围栏命中、耗时、请求与结果指纹，串联哈希，可筛选、导出 CSV）。带「试一下」：看一段话会被路由到哪、脱成什么样。\n- 新页签「资料智能处理」：WPS（.wps/.et/.dps，含老格式）、Word、PDF、Excel、PPT、图片、音频、视频；按文件头认格式；图片本机 OCR，音频 / 视频经 ffmpeg 取声音后本机语音模型转写（资料不出本机）；先关键词分类、拿不准再交模型在固定类目里选；按类目抽关键字段并逐字核对原文摘录；可入金融知识库、导出资料台账。附 6 份示例资料。\n- 新页签「智能体编排」：可视化工作流（开始 / 大模型 / 知识检索 / 条件分支 / 变量赋值 / 插件 / 回复，拖动、连线），调试运行看每个节点的输入输出；多租户隔离（每个租户独立的智能体、运行记录、插件、API 密钥）；插件是声明式清单（HTTP 请求或调本工作台的制度问答 / 智能问数 / 知识库检索），不执行上传的代码；发布后经本机 API（127.0.0.1，租户密钥）调用。自带两个示例智能体。\n- 新页签「AI 项目管理」：全生命周期（立项→运维）进度与规则化风险预警；日报周报从 git 提交、任务流转、会议纪要汇总，数字由程序统计、模型只写文字，对不上打回重写；企业微信 / 钉钉 / 飞书群机器人定时推送；Jira / TAPD / 禅道 / ONES 接口接入，其它系统导出表格导入；需求管理 AI 化（生成需求文档、程序预检含糊词 / 缺验收标准 + AI 评审、按瀑布 / 敏捷 / DevOps 拆任务并导出）。附示例项目。\n- 智能问数：新增多数据源（表格 / App 数据库只读 SQL / HTTP 接口 / 浏览器抓包 HAR 零侵入接口捕获，字段自动对列）与报表、API、任务三种取数形态（报表按口径重算不调模型；GET /v1/reports/<id>；定时重算并推送）。\n- 智能检索：简单问题亚秒直答（与已确认的常见问题足够像就直接给答案，不检索、不调模型；引用的制度换版即停止直答；点赞自动收录、点踩撤下）；复杂问题多步检索（拆成子问题分别检索后合并证据）。\n- 新页签与子模块按需懒加载：第一次点开才加载对应代码。\n- 安全：智能体（含本机 API 调用）的输入先过网关输入围栏；本机 API 的报表接口只给本机构（第一个）租户的密钥读，报表上配了 apiTe",
+      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，九个模块的文字不再夹着中文：方案自带四种语言的词典（App 2.0.27 起生效，更早的 App 照常显示中文）。\n- 金额单位（万元 / 亿元）、制度引用（标题、施行日期）、报表期间、接口说明与示例请求按界面语言显示；列表分隔符、冒号、括号、引号随界面语言显示。\n- 会议纪要除「决议：」「待办：」外，也认 Decision: / To-do: / Keputusan: / Tindakan: / Quyết định: / Việc cần làm: / قرار: / مهمة: 开头的行；成员、禁语、客户名输入框的说明改为「逗号分隔」（逗号、顿号都能分）。",
       "filesRef": "index/workbench-fin-assistant.json"
     },
     {
@@ -2077,7 +2077,7 @@
       "order": 270,
       "description": "从岗位信息生成 JD 并体检歧视性用词，批量导入简历结构化，三层筛选（关键词预筛 → 硬条件门禁 → 0–4 锚定打分，证据必须是简历原话、总分由程序算），再出面试题与评分卡、邀约邮件、offer 与入职清单。",
       "descriptionEn": "Generate a job description and check it for discriminatory wording, bulk-import resumes, screen in three layers (keywords, hard gates, 0–4 anchored scores with verbatim evidence; totals computed by code), then draft interview kits, invitations, offers and onboarding checklists.",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2120,11 +2120,11 @@
       },
       "capabilities": [],
       "path": "solutions/workbench-hr-agent",
-      "fileCount": 12,
-      "size": 132196,
-      "treeDigest": "ce6af67be6a04fcd84743bd3ba6d561b9545a34c9cd02c307136cd97fd235cbd",
+      "fileCount": 16,
+      "size": 175952,
+      "treeDigest": "400f2c3bba7e8c754c1c7401f3d39cec2956d3c81f24ad1c1ef17b2868566886",
       "largeAssets": [],
-      "changelog": "- 招聘公司名不再默认写成软件厂商「北京泰途科技有限公司」：第 1 步可填「招聘公司名称」；没填时 JD、邀约邮件、录用通知书里一律留「【请填写公司名称】」（发邀约前必须补上），生成内容里混进来的厂商名也会换掉。\n- 歧视性用词体检：岗位补充说明与硬条件也查（原来只查 JD，用户写的「35 岁以下，男性优先」被模型悄悄删掉、体检不提示）；平等声明「不因性别、年龄、婚育状况……区别对待」不再误报。\n- 邀约邮件 / JD 等：模型在 JSON 后面多写说明也能解析，格式不对自动重试一次，仍失败给人话提示（原来第一次直接报「Unexpected non-whitespace character after JSON…」）。\n- 录用通知书：不再凭名字猜性别（「张伟先生」→「张伟」），去掉 Markdown 星号，标题不再重复；落款没填公司名时留占位。\n- 邀约邮件里的工作年限由程序按简历日期算到今天（原来模型自己算，「2021.07 至今」写成「约 4 年+」）。\n- 岗位下拉的人数跟着刷新（原来导入简历后一直显示 0 人）；进入面试 / Offer / 入职后「决定」跟着改成推进（原来阶段是 Offer、决定仍是「待定」）。\n- 「简历导入」说明去掉「JSON Resume」术语；导出后页面上显示保存位置，给「打开文件 / 在文件夹中显示」。",
+      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，职位、候选人、筛选、面试、邀约、Offer 各步骤的文字不再夹着中文：方案自带四种语言的词典（App 2.0.27 起生效，更早的 App 照常显示中文）。\n- 列表之间的顿号 / 分号、冒号、括号随界面语言显示，不再出现「、」「；」「：」「（）」。",
       "filesRef": "index/workbench-hr-agent.json"
     },
     {
@@ -2326,7 +2326,7 @@
       "icon": "icon-solutions",
       "order": 290,
       "description": "从素材整理、脚本、配音配乐到成片审核，一次准备抖音、快手、小红书和微信视频号版本。",
-      "version": "2.0.4",
+      "version": "2.0.5",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2370,10 +2370,10 @@
       "capabilities": [],
       "path": "solutions/embedded-video-studio",
       "fileCount": 7,
-      "size": 215119,
-      "treeDigest": "8d44a65829c4caa146ae1f3a6a1d3483ae30a7fc8679c359929a2d7149562eed",
+      "size": 215394,
+      "treeDigest": "649e007f0b587328d0224e13a92b6605e66e98e04f0b34ab7240d84410817922",
       "largeAssets": [],
-      "changelog": "- 页面标题、说明与入口文案跟随工作台新名称（同步 qiye-app 2026-10-27 改名，上一版只改了清单里的名称）。\n- 界面样式：剩余写死的颜色 / 圆角 / 阴影 / 字号改用宿主设计 token，图标去掉 sparkle / emoji，深色强调面按界面主题取色。\n- 按钮交互状态：禁用的按钮悬停不再变色，选中 / 展开态不被悬停覆盖。\n- 短视频本页发布：预览、登录引导、明确提交、停止 / 继续、分平台回执。\n- 预览里改过的正文不再被「准备发布 / 再次发布」或停止悄悄冲掉。\n- 按钮旁的发布回执只取当前成片的发布记录。\n- 测试用例同步 qiye-app（不影响功能）。\n- 需要 App 2.0.7 起（本页发布用到宿主 PublishRunPanel；更早的 App 继续用上一版）。",
+      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，发布回执里未确认 / 失败的平台列表、读不出的素材名单随界面语言显示分隔符与括号，不再夹着中文标点。",
       "filesRef": "index/embedded-video-studio.json"
     },
     {

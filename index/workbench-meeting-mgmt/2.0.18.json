@@ -1,0 +1,47 @@
+{
+  "id": "workbench-meeting-mgmt",
+  "version": "2.0.18",
+  "treeDigest": "25625f894c8369c8891b2394cf525abc5fb001fc6688e5084ef69d07576ede7c",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 30329,
+      "sha256": "66da82a30c2d64917b86fabbbd11f6f6fb79c88b3759880c84d2e65a3a510662"
+    },
+    {
+      "path": "README.md",
+      "size": 1906,
+      "sha256": "37b98abec781ed7a3128a257e95181671e0391da6bdeb0f5573bedd364e49a1c"
+    },
+    {
+      "path": "dist/host-modules.json",
+      "size": 1944,
+      "sha256": "00d3a45585c72a03dd5d93a623cc4981b02552bbda9b602ca0a651b4833183a2"
+    },
+    {
+      "path": "dist/main.cjs",
+      "size": 955076,
+      "sha256": "384f7d561206dc3ba7a86592ea4069725867d170e69f742dd0b34fa40725dc8c"
+    },
+    {
+      "path": "dist/renderer.mjs",
+      "size": 968855,
+      "sha256": "114152c45d0619730f018ee0064db5b87b504b9ec795070bacc09fe7b8caf981"
+    },
+    {
+      "path": "dist/style.css",
+      "size": 178064,
+      "sha256": "9a4fa6980562a41caeb33a3d082b013593a67a5129450041926c44f8861053be"
+    },
+    {
+      "path": "migrations/README.md",
+      "size": 296,
+      "sha256": "6c3df3a98c2e1edd97d979407b0361a4361842982960b8e6cab3dccd620c9f1e"
+    },
+    {
+      "path": "solution.json",
+      "size": 2679,
+      "sha256": "555c628ed859d958bcfafa3f6458bf3b353ac855a4b597902b8c05d60e739324"
+    }
+  ]
+}

@@ -260,8 +260,8 @@ function filterSummary(id: string): string {
   if (f.minComments) parts.push(i18nT('评论 ≥ {n}', { n: f.minComments }));
   if (f.days) parts.push(i18nT('近 {n} 天', { n: f.days }));
   if (f.media) parts.push(f.media === 'video' ? i18nT('视频') : i18nT('图集'));
-  if (f.include?.length) parts.push(i18nT('含：{p0}', { p0: f.include.join('、') }));
-  if (f.exclude?.length) parts.push(i18nT('排除：{p0}', { p0: f.exclude.join('、') }));
+  if (f.include?.length) parts.push(i18nT('含：{p0}', { p0: f.include.join(i18nT('、')) }));
+  if (f.exclude?.length) parts.push(i18nT('排除：{p0}', { p0: f.exclude.join(i18nT('、')) }));
   return parts.join(' · ');
 }
 function summaryText(s: MonitorRunSummary): string {
