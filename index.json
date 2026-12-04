@@ -2264,7 +2264,7 @@
       "order": 280,
       "description": "面向制药企业文件与质量工作：按公司受控模板起草 SOP、质量标准、质量协议、年度回顾、自检、偏差、变更风险评估等文件；知识库溯源问答、法规差距分析与条款原文引用、包材校稿、关键参数联动校对、批记录异常审核、库房验证统计、双语翻译与专用英文库。AI 输出一律为草稿，人工审核批准后生效，全程审计追踪。",
       "descriptionEn": "AI workbench for pharmaceutical document and quality work: drafts SOPs, specifications, quality agreements, annual reviews, self-inspection, deviation and change risk assessments on controlled company templates; traceable knowledge-base Q&A, regulatory gap analysis with verbatim clause citations, packaging proofreading, cross-document parameter checks, batch-record anomaly review, warehouse mapping statistics and bilingual translation with a term base. AI output is always a draft until a person approves it; every step is in a hash-chained audit trail.",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2308,10 +2308,10 @@
       "capabilities": [],
       "path": "solutions/workbench-gxp-agent",
       "fileCount": 58,
-      "size": 989009,
-      "treeDigest": "8c16fb363eccda931067aa25e304ca3be0a9a8ecda19625aea5360cf6c828b12",
+      "size": 995596,
+      "treeDigest": "09c1f6625ec805283b15e9160982cf99f91ef8d1566359010bb7997fe2cfb051",
       "largeAssets": [],
-      "changelog": "- 新增：「翻译与英文库 › 翻译」页可直接导出双语 Word。原来页面上没有导出按钮，要翻译完进到受控记录里才找得到「导出双语 Word」。\n  - 勾选「翻译完成后直接导出双语 Word」（默认勾选），按钮变为「翻译并导出双语 Word」：翻译完先弹出保存，再打开记录供逐句修改（改完可重新导出）。\n  - 新增「最近的翻译」列表（不含已作废），每条可「导出双语 Word」或「打开逐句修改」。",
+      "changelog": "- 修复：译文核查查出「职责」应译为 Responsibilities、「质量保证部」应译为 Quality Assurance Department 等术语问题，但「建议」列表为空、问题没进待采纳清单。原来待采纳清单只收模型复核返回的建议，程序查出的术语问题只显示在「问题」列；模型没报（或报了别的）就漏掉。\n  - 程序查出的每处术语问题都进待采纳清单（来源标「术语库」），计入待处理数，处理完才能提交审核；翻译模式同样适用。\n  - 复核提示词带上程序查出的术语问题，要求模型逐条给出用上正确术语的整句；模型的整句已用上正确术语时并到那条，不重复。\n  - 没有现成建议的术语条目：在框里按专用英文库改好整句后「改好后采纳」，程序核对确实用上了该术语才放行；在中英对照里直接改对了，对应条目自动标「已修正」。\n  - 重新复核保留已处理的条目；核查报告的建议列对待人工修改的条目写明「待人工按术语修改」。",
       "filesRef": "index/workbench-gxp-agent.json"
     },
     {

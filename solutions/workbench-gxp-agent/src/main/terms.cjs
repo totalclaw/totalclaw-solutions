@@ -106,8 +106,50 @@ function reviewPrompt(pairs, terms) {
   return `你是制药行业资深英文审校。下面是中英对照，请找出英文不精准、不符合制药行业习惯表达（参照 FDA / EMA / ICH / 中国药典英文版用语）或与中文含义不符的地方。
 ${terms.length ? `已批准术语：${terms.filter((t) => t.status === 'approved').slice(0, 200).map((t) => `${t.zh}=${t.en}`).join('；')}\n` : ''}
 ${pairs.map((p) => `#${p.i}｜${p.zh}\n   ${p.en}`).join('\n')}
-
+${termFlags(pairs)}
 只报告确有问题的条目。只输出 JSON：{"issues": [{"i": 编号, "problem": "问题", "suggestion": "建议的整句英文", "term": {"zh": "涉及的中文术语（没有就留空）", "en": "建议的英文术语"}}]}`;
+}
+
+/** 程序已查出的术语问题，写进复核提示词，要求模型逐条给出改正后的整句 */
+function termFlags(pairs) {
+  const rows = pairs.flatMap((p) => (p.issues || []).filter((x) => x.type === 'term').map((x) => `#${p.i} ${x.msg}`));
+  return rows.length ? `\n【程序已查出的术语问题】下列段落没有按已批准术语翻译，必须逐条报告，并在 suggestion 里给出使用该术语、其余意思不变的整句英文：\n${rows.join('\n')}\n` : '';
+}
+
+const hasTerm = (en, expected) => String(expected || '').split(/\s*[;；/]\s*/).some((alt) => alt && normEn(en).includes(normEn(alt)));
+
+/**
+ * 把程序查出的术语问题并入待采纳清单（原来只在「问题」列里显示，模型没报就不会出现在建议里）。
+ * 模型的建议整句已用上正确术语 → 并到那条；否则单独一条「术语」建议，建议译文留空，由人在框里改好再采纳。
+ * 已处理的条目保留；问题已不存在的待处理术语条目标为「已修正」。
+ */
+function mergeTermReview(review, pairs) {
+  const out = (review || []).map((x) => ({ ...x, source: x.source || 'model' }));
+  const byI = new Map(pairs.map((p) => [p.i, p]));
+  // 问题已经不在了的待处理术语条目：标为已修正
+  for (const r of out) {
+    if (r.source !== 'term' || r.decision) continue;
+    const p = byI.get(r.i);
+    if (p && !(p.issues || []).some((x) => x.type === 'term' && x.zh === r.term?.zh)) {
+      r.decision = 'fixed';
+      r.decidedBy = r.decidedBy || '程序核对';
+    }
+  }
+  let n = out.reduce((m, r) => Math.max(m, Number(String(r.id).replace(/\D/g, '')) || 0), 0);
+  for (const p of pairs) {
+    for (const iss of (p.issues || []).filter((x) => x.type === 'term')) {
+      const term = { zh: iss.zh, en: iss.expected };
+      const fit = out.find((r) => r.i === p.i && !r.decision && r.suggestion && hasTerm(r.suggestion, iss.expected));
+      if (fit) {
+        if (!fit.term) fit.term = term;
+        if (!String(fit.problem).includes(iss.msg)) fit.problem = `${fit.problem}；${iss.msg}`.slice(0, 300);
+        continue;
+      }
+      if (out.some((r) => r.source === 'term' && r.i === p.i && r.term?.zh === iss.zh && !r.decision)) continue;
+      out.push({ id: `t${++n}`, i: p.i, problem: `未按专用英文库翻译：${iss.msg}`, suggestion: '', term, source: 'term', decision: null });
+    }
+  }
+  return out;
 }
 
 function normalizeReview(raw, pairs) {
@@ -170,4 +212,4 @@ function completenessIssues(zh, en) {
   return [];
 }
 
-module.exports = { alignBilingual, termCandidates, applicableTerms, termIssues, inconsistencies, translatePrompt, reviewPrompt, normalizeReview, bilingualBlocks, splitLines, translateBatches, completenessIssues, isEn, splitMixed, stripNo, normEn };
+module.exports = { alignBilingual, termCandidates, applicableTerms, termIssues, inconsistencies, translatePrompt, reviewPrompt, normalizeReview, mergeTermReview, hasTerm, bilingualBlocks, splitLines, translateBatches, completenessIssues, isEn, splitMixed, stripNo, normEn };

@@ -874,3 +874,49 @@ test('质量会议：还没生成纪要就导出 → 先按每个人的发言整
   mod.__setSaveForTests(null);
   mod.__setHostApiForTests(null);
 });
+
+test('译文核查：程序查出的术语问题进待采纳清单（模型一条建议都没给时也一样），人工改好才能采纳，改对了自动标已修正', async () => {
+  const mod = req('./index.cjs');
+  const prompts = [];
+  mod.__setLlmForTests(async (p) => (prompts.push(p), JSON.stringify({ issues: [] })));
+  mod.__setHostApiForTests({ info: () => ({}), mirrorAudit: () => {} });
+  const { call, ctx } = fakeCtx();
+  mod.activate(ctx);
+  await call('settings.save', { operator: { name: '质量员甲', dept: 'QA' } });
+  let rec = await call('translate.check', { file: { name: '双语.txt', base64: b64(demo('双语文件（示例）.txt')) } });
+  const termPairs = rec.content.pairs.filter((x) => x.issues.some((y) => y.type === 'term'));
+  assert.ok(termPairs.length >= 2, '示例里有「职责」「质量保证部」两处术语问题');
+  const items = rec.content.review.filter((x) => x.source === 'term');
+  assert.equal(items.length, termPairs.reduce((n, x) => n + x.issues.filter((y) => y.type === 'term').length, 0), '每处术语问题都有一条待采纳');
+  assert.equal(rec.pending, rec.content.review.length);
+  assert.match(prompts.at(-1), /程序已查出的术语问题/);
+  assert.match(prompts.at(-1), /「职责」应译为/);
+
+  const zz = items.find((x) => x.term.zh === '职责');
+  await assert.rejects(call('translate.decide', { id: rec.id, rid: zz.id, accept: true }), /先在框里/);
+  await assert.rejects(call('translate.decide', { id: rec.id, rid: zz.id, accept: true, text: '3 Responsibility' }), /仍没有用/);
+  rec = await call('translate.decide', { id: rec.id, rid: zz.id, accept: true, text: `3 ${zz.term.en}` });
+  assert.equal(rec.content.review.find((x) => x.id === zz.id).decision, 'accepted');
+  assert.equal(rec.content.pairs.find((x) => x.i === zz.i).en, `3 ${zz.term.en}`);
+  assert.equal(rec.pending, items.length - 1);
+
+  // 在中英对照里直接改对 → 自动标「已修正」
+  const qa = items.find((x) => x.term.zh === '质量保证部');
+  rec = await call('translate.editPair', { id: rec.id, i: qa.i, en: `The ${qa.term.en} supervises the implementation of this procedure.` });
+  assert.equal(rec.content.review.find((x) => x.id === qa.id).decision, 'fixed');
+  assert.equal(rec.pending, items.length - 2);
+
+  // 模型给了用上正确术语的整句：并到那条，不重复出术语条目
+  const T = req('./terms.cjs');
+  const merged = T.mergeTermReview([{ id: 'r1', i: 5, problem: '部门名称不规范', suggestion: 'The Quality Assurance Department supervises it.', term: null, decision: null }], [{ i: 5, zh: '质量保证部负责监督。', en: 'QA dept supervises.', issues: [{ type: 'term', zh: '质量保证部', expected: 'Quality Assurance Department', msg: '「质量保证部」应译为「Quality Assurance Department」' }] }]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].term.zh, '质量保证部');
+
+  // 翻译模式：术语问题同样进待采纳
+  mod.__setLlmForTests(async (p) => JSON.stringify({ items: [...p.matchAll(/^#(\d+)｜(.+)$/gm)].map((m) => ({ i: Number(m[1]), en: 'QA dept is responsible for supervision of this.' })) }));
+  const tr = await call('translate.run', { text: '质量保证部负责监督。' });
+  assert.equal(tr.content.review.filter((x) => x.source === 'term').length, 1);
+  assert.equal(tr.pending, 1);
+  mod.__setLlmForTests(null);
+  mod.__setHostApiForTests(null);
+});

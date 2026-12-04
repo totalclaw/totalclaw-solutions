@@ -323,7 +323,28 @@ export function recordView(app) {
         const c = r.content;
         const ed = dec;
         return [
-          c.review?.length ? card(t('复核建议（采纳后可固化进专用英文库）'), table([t('段'), t('问题'), t('建议'), t('术语'), t('处理')], c.review.map((x) => [x.i + 1, x.problem, x.suggestion, x.term ? `${x.term.zh} → ${x.term.en}` : '—', draft() ? h('div', { class: 'gxp-row' }, [btn(t('采纳'), () => act(`td-${x.id}`, 'translate.decide', { rid: x.id, accept: true, toTerm: false }), { sm: true }), x.term ? btn(t('采纳并固化术语'), () => act(`td-${x.id}`, 'translate.decide', { rid: x.id, accept: true, toTerm: true }, { ok: t('已写入英文库') }), { sm: true, pri: true }) : null, btn(t('不采纳'), () => act(`td-${x.id}`, 'translate.decide', { rid: x.id, accept: false }), { sm: true })]) : badge({ accepted: t('已采纳'), rejected: t('不采纳') }[x.decision] || t('待定'))]))) : null,
+          c.review?.length ? card(t('待采纳的修改建议（{p0} 条待处理）', { p0: c.review.filter((x) => !x.decision).length }), [
+            h('p', { class: 'gxp-sub' }, t('程序查出的术语问题与模型复核建议都在这里。「术语」条目没有现成译文时，在框里按专用英文库改好整句再采纳；直接在下方中英对照里改对了，也会自动标为已修正。采纳时可把术语固化进专用英文库。')),
+            table([t('段'), t('来源'), t('问题'), t('建议译文'), t('术语'), t('处理')], c.review.map((x) => {
+              const pair = c.pairs.find((q) => q.i === x.i);
+              const key = `rv-${x.id}`;
+              const needEdit = !x.suggestion && !x.decision;
+              return [
+                x.i + 1,
+                badge(x.source === 'term' ? t('术语库') : t('模型复核'), x.source === 'term' ? 'amber' : 'blue'),
+                x.problem,
+                needEdit && draft() ? h('textarea', { class: 'gxp-in', rows: 3, style: 'min-width:280px;width:100%', value: dec[key] ?? pair?.en ?? '', onInput: (e) => { dec[key] = e.target.value; } }) : x.edited || x.suggestion || '—',
+                x.term ? `${x.term.zh} → ${x.term.en}` : '—',
+                draft() && !x.decision
+                  ? h('div', { class: 'gxp-row', style: 'margin:0' }, [
+                      btn(needEdit ? t('改好后采纳') : t('采纳'), () => act(`td-${x.id}`, 'translate.decide', { rid: x.id, accept: true, toTerm: false, text: needEdit ? dec[key] ?? pair?.en ?? '' : undefined }), { sm: true, pri: needEdit }),
+                      x.term && x.source !== 'term' ? btn(t('采纳并固化术语'), () => act(`td-${x.id}`, 'translate.decide', { rid: x.id, accept: true, toTerm: true }, { ok: t('已写入英文库') }), { sm: true, pri: true }) : null,
+                      btn(t('不采纳'), () => act(`td-${x.id}`, 'translate.decide', { rid: x.id, accept: false }), { sm: true }),
+                    ])
+                  : badge({ accepted: t('已采纳'), rejected: t('不采纳'), fixed: t('已修正') }[x.decision] || t('待定'), x.decision === 'rejected' ? 'gray' : 'green'),
+              ];
+            })),
+          ]) : null,
           c.inconsistencies?.length ? card(t('同句异译'), table([t('中文'), t('译法')], c.inconsistencies.map((x) => [x.zh, x.variants.map((v) => `${v.en}（§${v.paras.map((i) => i + 1).join('、')}）`).join('\n')]))) : null,
           card(t('中英对照（{p0} 段）', { p0: c.pairs.length }), [
             h('div', { class: 'gxp-row' }, [draft() && c.mode === 'check' ? btn(t('重新复核'), () => act('trv', 'translate.review', {}), { sm: true, busy: 'trv' }) : null, r.status === 'approved' ? btn(t('写入翻译记忆'), () => run('tm', 'translate.toMemory', { id: r.id }, { ok: (x) => t('已写入 {p0} 段', { p0: x.added }) }), { sm: true, busy: 'tm' }) : null]),

@@ -181,7 +181,8 @@ module.exports = function registerQuality(env) {
     }
     if (paras.length > 1500) throw new Error('文件太长（超过 1500 段），请分段翻译');
     const t = await translatePairs(paras);
-    const rec = records.create({ kind: 'translate', title: `翻译：${title}`.slice(0, 120), content: { mode: 'translate', sourceRecordId, pairs: t.pairs, inconsistencies: [], review: [] }, inputs: [input], trace: { model: t.model, promptSha256: t.promptSha256, masked: t.masked, tmHits: t.pairs.filter((x) => x.from === 'tm').length, termIssues: t.pairs.reduce((n, x) => n + x.issues.length, 0) } });
+    const review = T.mergeTermReview([], t.pairs); // 术语问题直接进待采纳清单
+    const rec = records.create({ kind: 'translate', title: `翻译：${title}`.slice(0, 120), content: { mode: 'translate', sourceRecordId, pairs: t.pairs, inconsistencies: [], review }, inputs: [input], pending: review.length, trace: { model: t.model, promptSha256: t.promptSha256, masked: t.masked, tmHits: t.pairs.filter((x) => x.from === 'tm').length, termIssues: t.pairs.reduce((n, x) => n + x.issues.length, 0) } });
     return rec;
   });
 
@@ -198,16 +199,19 @@ module.exports = function registerQuality(env) {
       review = T.normalizeReview(r.data, pairs);
       trace = { model: r.model, promptSha256: r.promptSha256, masked: r.masked };
     }
+    review = T.mergeTermReview(review, pairs);
     return records.create({ kind: 'translate', title: `译文核查：${d.title}`.slice(0, 120), content: { mode: 'check', pairs, inconsistencies, review }, inputs: [d.input], trace, pending: review.length });
   });
 
   h('translate.review', async (p) => {
     const rec = records.get(p?.id);
     const r = await llmJson(T.reviewPrompt(rec.content.pairs.slice(0, 300), termsAll()));
-    const review = T.normalizeReview(r.data, rec.content.pairs);
+    // 重新复核：已处理的条目保留，新的模型建议 + 仍存在的术语问题进待采纳
+    const kept = (rec.content.review || []).filter((x) => x.decision);
+    const review = T.mergeTermReview([...kept, ...T.normalizeReview(r.data, rec.content.pairs).map((x) => ({ ...x, id: `m${Date.now().toString(36)}${x.id}` }))], rec.content.pairs);
     return records.update(rec.id, (x) => {
       x.content.review = review;
-      x.pending = review.length;
+      x.pending = review.filter((y) => !y.decision).length;
       x.trace.review = { model: r.model, promptSha256: r.promptSha256 };
     }, { action: 'translate.review', detail: { issues: review.length } });
   });
@@ -218,17 +222,26 @@ module.exports = function registerQuality(env) {
     const rec = records.update(p?.id, (x) => {
       const it = x.content.review.find((r) => r.id === p.rid);
       if (!it) throw new Error('没有这条建议');
+      if (it.decision) throw new Error('这条建议已经处理过了');
+      const pair = x.content.pairs.find((q) => q.i === it.i);
+      // 采纳的整句：人改过的（text）优先，否则用建议；术语条目没有建议时必须人工改好
+      const text = String(p.text ?? '').trim() || it.suggestion;
+      if (p.accept) {
+        if (!text) throw new Error('这条没有建议译文，请先在框里按术语改好整句再采纳');
+        if (it.term && it.source === 'term' && !T.hasTerm(text, it.term.en)) throw new Error(`修改后的译文仍没有用「${it.term.en}」`);
+      }
       it.decision = p.accept ? 'accepted' : 'rejected';
       it.decidedBy = env.who();
       if (p.accept) {
-        const pair = x.content.pairs.find((q) => q.i === it.i);
+        if (text !== it.suggestion) it.edited = text;
         if (pair) {
-          pair.en = it.suggestion;
+          pair.en = text;
           pair.from = 'review';
-          pair.issues = T.termIssues(pair.zh, pair.en, termsAll());
+          pair.issues = [...T.termIssues(pair.zh, pair.en, termsAll()), ...(pair.issues || []).filter((y) => y.type !== 'term')];
         }
         if (p.toTerm && it.term) termAdded = it.term;
       }
+      x.content.review = T.mergeTermReview(x.content.review, x.content.pairs);
       x.pending = x.content.review.filter((r) => !r.decision).length;
     }, { action: 'translate.decide', detail: { rid: p?.rid, accept: !!p?.accept, toTerm: !!p?.toTerm } });
     if (termAdded) module.exports.__addTerm(env, termAdded, `译文复核：${rec.title}`);
@@ -240,7 +253,10 @@ module.exports = function registerQuality(env) {
       if (!pair) throw new Error('没有这一段');
       pair.en = String(p.en || '').trim();
       pair.from = 'manual';
-      pair.issues = T.termIssues(pair.zh, pair.en, termsAll());
+      pair.issues = [...T.termIssues(pair.zh, pair.en, termsAll()), ...(pair.issues || []).filter((y) => y.type !== 'term')];
+      // 改对了术语的段：待处理的术语建议自动标为已修正；改出新的术语问题：补进待采纳
+      x.content.review = T.mergeTermReview(x.content.review || [], x.content.pairs);
+      x.pending = x.content.review.filter((r) => !r.decision).length;
     }, { action: 'translate.edit', detail: { i: p?.i } }),
   );
   /** 译文写回翻译记忆（人确认过的译文才写） */
@@ -270,7 +286,7 @@ module.exports = function registerQuality(env) {
         { text: '二、同句异译', style: 'h1' },
         { table: [['中文', '译法（段号）'], ...r.content.inconsistencies.map((x) => [x.zh, x.variants.map((v) => `${v.en}（${v.paras.map((i) => i + 1).join('、')}）`).join('\n')])] },
         { text: '三、复核建议', style: 'h1' },
-        { table: [['段', '问题', '建议', '处理'], ...r.content.review.map((x) => [String(x.i + 1), x.problem, x.suggestion, { accepted: '采纳', rejected: '不采纳' }[x.decision] || '待定'])] },
+        { table: [['段', '问题', '建议', '处理'], ...r.content.review.map((x) => [String(x.i + 1), x.problem, x.edited || x.suggestion || '（待人工按术语修改）', { accepted: '采纳', rejected: '不采纳', fixed: '已修正' }[x.decision] || '待定'])] },
       ];
       return { name: fileName(r, '-核查报告'), buffer: controlled(r, blocks) };
     }
