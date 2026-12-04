@@ -67,8 +67,9 @@ function guessType(text, playbooks) {
 // ── 条款抽取 ──
 function extractPrompt(text, clauseTypes) {
   return [
-    '从合同里找出下列类别的条款，每条给出类别 id 与原文原话（逐字摘录一段，30–150 字，不要改写）。',
+    '从合同里找出下列类别的条款，每条给出类别 id 与原文原话（逐字摘录一段，10–150 字，不要改写）。',
     `类别：${clauseTypes.map((c) => `${c.id}=${c.zh}`).join('；')}`,
+    '合同里出现的类别都要抽，不要只抽开头几条：价款 / 金额、付款、交付验收、违约责任、保密、知识产权、解除终止、争议解决等核心条款只要原文有就必须列出；同一类别在不同位置出现时各摘一条。',
     '合同没有的类别不要写。只输出 JSON：{"clauses":[{"clauseType":"类别id","quote":"原文原话","summary":"一句话概括"}]}',
     '',
     '合同：',
@@ -119,6 +120,8 @@ function reviewPrompt({ text, stance, playbook, clauses, clauseTypes }) {
     '3. legalBasis 只写你确定存在的中国法律条文：{"law":"法律名称","article":"第X条"}；不确定就留空数组，不要编。',
     '4. action=replace（改写原文）/insert（新增条款）/delete（删除）/comment（只批注）；suggestion 写可直接放进合同的条文；fallback 写退让方案；priority=must（必争）/tradeable（可让）。',
     '5. missing 列出合同缺失的条款类别 id。',
+    '7. 所有修改建议（suggestion / fallback）必须站在我方立场、不得违背必守项：不能替对方增加对我方不利的约定（例如我方是甲方时，不能写「甲方逾期未回复视为验收通过 / 视为同意」这类让我方默认接受的条款）。',
+    '8. 新增条款（action=insert）如果要写条号，按合同现有条号顺序接续，不要和已有条号重复。',
     '6. framework 回答四问：oneSided 义务是否单向、exitSymmetric 退出权是否对等、falsePremise 是否有虚假或无法核实的前提、breachSymmetric 违约责任是否对称；answer=yes/no/unclear。',
     '只输出 JSON：{"risks":[{"clauseType":"id","quote":"原文","level":"high","reason":"为什么","legalBasis":[{"law":"","article":""}],"cost":"违约或损失后果","action":"replace","suggestion":"","fallback":"","priority":"must"}],"missing":["id"],"framework":{"oneSided":{"answer":"","note":""},"exitSymmetric":{"answer":"","note":""},"falsePremise":{"answer":"","note":""},"breachSymmetric":{"answer":"","note":""}},"overall":"一段总体意见"}',
     '',
@@ -168,7 +171,43 @@ function checkLegalBasis(list, statutes) {
 
 const FRAMEWORK_KEYS = ['oneSided', 'exitSymmetric', 'falsePremise', 'breachSymmetric'];
 
-function normalizeReview(raw, { paras, clauseTypes, statutes, playbook, clauses }) {
+/** 立场 → 我方 / 对方在合同里的常见称呼 */
+const SIDE_NAMES = { first: ['甲方', '买方', '委托方', '发包方', '用人单位', '采购方'], second: ['乙方', '卖方', '受托方', '承包方', '劳动者', '供应方'] };
+/**
+ * 「我方逾期 / 未在期限内 …… 视为 验收通过 / 同意 / 认可 / 放弃」：让我方默认接受的条款，对我方不利。
+ * 返回命中的句子（没有返回 []）。只查建议里新写的条文，不查原文。
+ */
+function adverseSentences(text, side) {
+  const ours = SIDE_NAMES[side];
+  if (!ours) return [];
+  const who = ours.join('|');
+  const re = new RegExp(`(?:${who})[^。；;！!\\n]{0,40}(?:逾期|未在|未于|超过|届满|未及时|未按时|未书面|未提出)[^。；;！!\\n]{0,40}视为[^。；;！!\\n]{0,12}(?:验收|合格|通过|同意|认可|接受|确认|放弃|无异议)`);
+  return String(text || '')
+    .split(/(?<=[。；;！!\n])/)
+    .filter((sen) => re.test(sen));
+}
+
+/**
+ * 修订建议立场核对：建议 / 退让方案里让我方默认接受的句子删掉并标出，删完没东西了就降为批注。
+ * 模型偶尔会替对方加「我方逾期未回复视为验收通过」——放进修订稿就等于替对方写条款。
+ */
+function guardStance(risk, side) {
+  const notes = [];
+  for (const key of ['suggestion', 'fallback']) {
+    const bad = adverseSentences(risk[key], side);
+    if (!bad.length) continue;
+    let t = risk[key];
+    for (const b of bad) t = t.replace(b, '');
+    risk[key] = t.trim();
+    notes.push(...bad.map((b) => b.trim()));
+  }
+  if (!notes.length) return risk;
+  risk.stanceWarning = `已删去对我方不利的表述：${notes.map((n) => `「${n}」`).join('、')}，请人工复核`;
+  if (!risk.suggestion && (risk.action === 'replace' || risk.action === 'insert')) risk.action = 'comment';
+  return risk;
+}
+
+function normalizeReview(raw, { paras, clauseTypes, statutes, playbook, clauses, stance }) {
   const ids = new Set(clauseTypes.map((c) => c.id));
   const risks = [];
   const stats = { droppedQuotes: 0, droppedBasis: 0 };
@@ -185,7 +224,7 @@ function normalizeReview(raw, { paras, clauseTypes, statutes, playbook, clauses 
     }
     const basis = checkLegalBasis(r?.legalBasis, statutes);
     stats.droppedBasis += basis.dropped;
-    risks.push({
+    const risk = {
       id: `r${risks.length + 1}`,
       clauseType: ids.has(r?.clauseType) ? r.clauseType : 'other',
       location,
@@ -198,7 +237,10 @@ function normalizeReview(raw, { paras, clauseTypes, statutes, playbook, clauses 
       fallback: str(r?.fallback, 600),
       priority: r?.priority === 'must' ? 'must' : 'tradeable',
       accepted: false,
-    });
+    };
+    guardStance(risk, stance?.side);
+    if (risk.stanceWarning) stats.stanceFixed = (stats.stanceFixed || 0) + 1;
+    risks.push(risk);
   }
   const levelRank = { high: 0, medium: 1, low: 2 };
   risks.sort((a, b) => levelRank[a.level] - levelRank[b.level] || (a.location?.para ?? 1e9) - (b.location?.para ?? 1e9));
@@ -212,12 +254,59 @@ function normalizeReview(raw, { paras, clauseTypes, statutes, playbook, clauses 
   return { risks, missing, framework, overall: str(raw?.overall, 1500), stats };
 }
 
-/** 风险汇总（代码算）：各级条数、必争条数、风险指数（100 起扣：高 15、中 6、低 2） */
+/**
+ * 风险指数（代码算，0–100，越高风险越大）：高 15、中 6、低 2、缺失条款 3 分累加，再按 100·(1−e^(−x/50)) 压到 100 以内
+ * （不会因为风险多而封顶失真，也不会出现「5 项高风险、风险指数 0」那种反着读的数）。
+ * 版本 2：旧版是「100 起扣、扣到 0 为止」，数越小越危险，和「风险指数」的字面意思相反。
+ */
+const RISK_INDEX_VERSION = 2;
+function riskIndex(count, missing) {
+  const raw = count.high * 15 + count.medium * 6 + count.low * 2 + missing * 3;
+  return Math.round(100 * (1 - Math.exp(-raw / 50)));
+}
 function summarize(risks, missing) {
   const count = { high: 0, medium: 0, low: 0 };
   for (const r of risks) count[r.level]++;
-  const index = Math.max(0, 100 - count.high * 15 - count.medium * 6 - count.low * 2 - missing.length * 3);
-  return { count, must: risks.filter((r) => r.priority === 'must').length, missing: missing.length, index, verdict: count.high ? '建议修改后再签' : count.medium ? '可签，建议谈判' : '风险较低' };
+  const index = riskIndex(count, missing.length);
+  return { count, must: risks.filter((r) => r.priority === 'must').length, missing: missing.length, index, indexVersion: RISK_INDEX_VERSION, verdict: count.high ? '建议修改后再签' : count.medium ? '可签，建议谈判' : '风险较低' };
+}
+
+// ── 修订稿：新增条款按条号排进合同 ──
+/** 段首条号：「第三条」「第 12 条」→ 数字；不是条款开头返回 null */
+function leadingArticle(text) {
+  const m = /^\s*第\s*([\d零〇一二两三四五六七八九十百千]+)\s*条/.exec(String(text || ''));
+  return m ? articleNumber(`第${m[1]}条`) : null;
+}
+const SIGN_RE = /盖章|签字|签章|签署|以下无正文|本页无正文/;
+/**
+ * 已采纳的新增条款（action=insert、建议以「第 N 条」开头）重新定锚：放在原文里第一个条号大于 N 的条款之前；
+ * 原文没有更大的条号，就放在最后一个条款（签署栏之前）之后、并和其它新增条款一起按条号排序。
+ * 原来是模型给哪段就挂哪段：「第三条 付款」挂在第 2 段、其余新增条款挂在第 1 段，导出后第三条跑到了文末。
+ * @returns 新的 changes（insert 带 para 锚点，同锚点内按条号排序）；不带条号的新增条款保持原样
+ */
+function orderInserts(paras, changes) {
+  const heads = paras.map((p) => ({ i: p.i, n: leadingArticle(p.text), sign: SIGN_RE.test(p.text) }));
+  let lastBody = paras.length ? paras[paras.length - 1].i : null;
+  const signAt = heads.findIndex((h) => h.sign);
+  const lastArticle = heads.map((h) => h.n != null).lastIndexOf(true);
+  if (signAt > 0) lastBody = heads[signAt - 1].i;
+  else if (lastArticle >= 0) lastBody = heads[heads.length - 1].i;
+  const out = changes.map((c, k) => ({ ...c, _k: k, _n: c.action === 'insert' ? leadingArticle(c.suggestion) : null }));
+  for (const c of out) {
+    if (c._n == null) continue;
+    const next = heads.findIndex((h) => h.n != null && h.n > c._n);
+    if (next > 0) c.para = heads[next - 1].i;
+    else if (next === 0) c.para = c.para ?? null;
+    else c.para = lastBody;
+  }
+  // 修订稿按段落分组生成，只有「同一锚点下新增条款的先后」影响结果：其它改动原样在前，新增条款按（锚点、条号、原顺序）排
+  const key = (c) => [c.para ?? Number.MAX_SAFE_INTEGER, c._n ?? Number.MAX_SAFE_INTEGER, c._k];
+  const inserts = out.filter((c) => c.action === 'insert').sort((a, b) => {
+    const x = key(a);
+    const y = key(b);
+    return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+  });
+  return [...out.filter((c) => c.action !== 'insert'), ...inserts].map(({ _k, _n, ...c }) => c);
 }
 
 // ── LG8 对方反驳推演 ──
@@ -304,6 +393,11 @@ module.exports = {
   normalizeClauses,
   reviewPrompt,
   normalizeReview,
+  guardStance,
+  adverseSentences,
+  orderInserts,
+  leadingArticle,
+  RISK_INDEX_VERSION,
   checkLegalBasis,
   articleNumber,
   summarize,

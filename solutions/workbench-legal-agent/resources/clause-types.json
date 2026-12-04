@@ -259,6 +259,12 @@
       "origin": "cn"
     },
     {
+      "id": "contract-price",
+      "en": "Contract Price / Amount",
+      "zh": "合同价款 / 金额",
+      "origin": "cn"
+    },
+    {
       "id": "payment-terms",
       "zh": "付款条件",
       "origin": "cn"

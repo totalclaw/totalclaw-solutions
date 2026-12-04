@@ -66,6 +66,8 @@ export default function createSolution(sdk) {
       const book = ref(null);
       const bookDirty = ref(false);
       const filter = ref('all');
+      // 最近一次导出的文件：页面上显示保存位置，给「打开文件 / 在文件夹中显示」
+      const lastExport = ref(null);
       // 页签：七步一页一个，只渲染当前这一步（原来整页一长条，卡、宿主容器也不滚动）
       const cur = ref(1);
       const scroller = ref(null);
@@ -122,7 +124,7 @@ export default function createSolution(sdk) {
           `# 《${r.pre?.title || r.fileName}》合同审查意见`,
           `（由法务部「合同审查」工作台逐步审查：预分析 → 立场 → 模板 → 条款抽取 → 逐条审查 → 采纳修订）`,
           '',
-          `**结论**：${s.verdict}。高风险 ${s.count.high} 项、中风险 ${s.count.medium} 项、低风险 ${s.count.low} 项，缺失条款 ${s.missing} 项，风险指数 ${s.index}。`,
+          `**结论**：${s.verdict}。高风险 ${s.count.high} 项、中风险 ${s.count.medium} 项、低风险 ${s.count.low} 项，缺失条款 ${s.missing} 项，风险指数 ${s.index}（0–100，越高越危险）。`,
           r.review?.overall ? `\n${r.review.overall}` : '',
           '',
           '## 主要风险与修改建议',
@@ -238,6 +240,7 @@ export default function createSolution(sdk) {
         try {
           const r = await call('s7', kind === 'revised' ? 'review.exportRevised' : 'review.exportOpinion', { id: rec.value.id });
           if (r.canceled) return;
+          lastExport.value = { path: r.path, kind };
           sdk.notify.success(kind === 'revised' ? t('修订稿已保存：{p0} 处修订{p1}', { p0: r.applied, p1: r.asComment ? t('，{p0} 处因位置重叠改为批注', { p0: r.asComment }) : '' }) : t('意见书已保存'));
         } catch (_) {
           /* err */
@@ -271,7 +274,7 @@ export default function createSolution(sdk) {
         cur.value = n;
         if (scroller.value) scroller.value.scrollTop = 0;
       };
-      const ctName = (id) => meta.value?.clauseTypes.find((c) => c.id === id)?.zh || id;
+      const ctName = (id) => meta.value?.clauseTypes.find((c) => c.id === id)?.zh || (id === 'other' ? t('其他') : id);
 
       const head = (s, sub) => [
         h('h3', [`${s.n}. ${s.name}`, h('span', { class: `lga-st${s.done ? ' done' : ''}` }, s.optional ? t('可选') : s.done ? t('已完成') : t('待执行'))]),
@@ -342,11 +345,12 @@ export default function createSolution(sdk) {
           errLine('s3'),
           b
             ? h('table', { class: 'lga-tbl' }, [
-                h('tr', [h('th', t('条款')), h('th', t('标准立场')), h('th', t('可接受')), h('th', t('需上报'))]),
+                // 三列给定宽度：textarea 用 width:100% 时在自动布局的表格里不撑列宽，列会被挤成一条看着像空的
+                h('tr', [h('th', t('条款')), h('th', { style: 'width:30%' }, t('标准立场')), h('th', { style: 'width:30%' }, t('可接受')), h('th', { style: 'width:30%' }, t('需上报'))]),
                 ...b.entries.map((e) =>
                   h('tr', [
                     h('td', { style: 'white-space:nowrap' }, ctName(e.clauseType)),
-                    ...['standard', 'acceptable', 'escalateWhen'].map((k) => h('td', h('textarea', { class: 'lga-in', rows: 2, style: 'width:100%', value: e[k], onInput: (ev) => { e[k] = ev.target.value; bookDirty.value = true; } }))),
+                    ...['standard', 'acceptable', 'escalateWhen'].map((k) => h('td', h('textarea', { class: 'lga-in', rows: 3, style: 'width:100%;min-width:160px;resize:vertical', value: e[k], onInput: (ev) => { e[k] = ev.target.value; bookDirty.value = true; } }))),
                   ]),
                 ),
               ])
@@ -357,7 +361,7 @@ export default function createSolution(sdk) {
       function vStep4(s) {
         const r = rec.value;
         return h('div', { class: 'lga-card', id: 'lga-s4' }, [
-          ...head(s, t('按 CUAD 41 类 + 中文常用类别抽取关键条款。模型只给原话，位置由程序在原文里找，找不到的不收。')),
+          ...head(s, t('按常见合同条款类别（价款金额、付款、交付验收、违约责任、保密、争议解决等）抽取关键条款。模型只给原话，位置由程序在原文里找，找不到的不收。')),
           h('button', { class: 'lga-btn pri', disabled: !r?.pre || busy.s4, onClick: () => step(4) }, busy.s4 ? t('抽取中…') : r?.clauses ? t('重新抽取') : t('开始抽取')),
           errLine('s4'),
           r?.clauses
@@ -389,7 +393,7 @@ export default function createSolution(sdk) {
                   h('div', [h('b', { style: 'color:#f59e0b' }, sm.count.medium), t('中风险')]),
                   h('div', [h('b', { style: 'color:#10b981' }, sm.count.low), t('低风险')]),
                   h('div', [h('b', sm.missing), t('缺失条款')]),
-                  h('div', [h('b', sm.index), t('风险指数')]),
+                  h('div', { title: t('0–100，越高风险越大；按各级风险条数与缺失条款计算') }, [h('b', sm.index), t('风险指数（越高越危险）')]),
                 ]),
                 h('p', { class: 'lga-sub', style: 'margin-top:8px' }, `${t(sm.verdict)}。${rv.overall}`),
                 rv.stats.droppedQuotes || rv.stats.droppedBasis ? h('p', { class: 'lga-sub' }, t('已丢弃：{p0} 条风险的引用在原文找不到，{p1} 条法条格式不对（法律不在清单或条号超出）', { p0: rv.stats.droppedQuotes, p1: rv.stats.droppedBasis })) : null,
@@ -424,6 +428,7 @@ export default function createSolution(sdk) {
               ]),
               x.location ? h('div', { class: 'lga-q' }, `「${x.location.quote}」`) : null,
               h('div', x.reason),
+              x.stanceWarning ? h('div', { class: 'lga-err' }, t(x.stanceWarning.startsWith('已删去') ? '修改建议里有对我方不利的表述，已删去，请人工复核：{p0}' : '{p0}', { p0: x.stanceWarning.replace(/^已删去对我方不利的表述：/, '').replace(/，请人工复核$/, '') })) : null,
               x.cost ? h('div', { class: 'lga-sub', style: 'margin:4px 0' }, t('后果：{p0}', { p0: x.cost })) : null,
               x.legalBasis.length ? h('div', { class: 'lga-sub', style: 'margin:4px 0' }, `${t('依据')}：${x.legalBasis.map((b) => `${b.law}${b.article}`).join('；')}${t('（仅格式核对）')}`) : null,
               x.action !== 'delete' && x.action !== 'comment'
@@ -449,6 +454,13 @@ export default function createSolution(sdk) {
             h('label', { class: 'lga-btn', style: 'display:inline-block' }, [busy.cmp ? t('对比中…') : t('上传新版本对比'), h('input', { type: 'file', accept: '.docx,.pdf,.txt,.md', style: 'display:none', disabled: !r, onChange: compare })]),
           ]),
           errLine('s7'),
+          lastExport.value
+            ? h('div', { class: 'lga-row', style: 'margin-top:8px' }, [
+                h('span', { class: 'lga-sub', style: 'margin:0' }, t('已保存到：{p0}', { p0: lastExport.value.path })),
+                h('button', { class: 'lga-btn', onClick: () => sdk.invoke('file.open', { path: lastExport.value.path }).catch((e) => sdk.notify.warn(e.message)) }, t('打开文件')),
+                h('button', { class: 'lga-btn', onClick: () => sdk.invoke('file.open', { path: lastExport.value.path, reveal: true }).catch((e) => sdk.notify.warn(e.message)) }, t('在文件夹中显示')),
+              ])
+            : null,
           errLine('cmp'),
           r?.compare
             ? h('div', { class: 'lga-diff', style: 'margin-top:8px' }, [

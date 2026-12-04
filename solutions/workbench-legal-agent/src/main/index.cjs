@@ -19,12 +19,50 @@ const D = 'legal-agent';
 const MAX_FILE = 20 * 1024 * 1024;
 const ALLOWED = new Set(['.docx', '.pdf', '.txt', '.md']);
 
+const BAD_FORMAT = '模型这次返回的内容格式不对，已自动重试仍未成功，请再点一次';
+
+/** 从 start 起找配平的 {...}（跳过字符串里的括号）；找不到返回 -1 */
+function balancedEnd(s, start) {
+  let depth = 0;
+  let inStr = false;
+  for (let i = start; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) {
+      if (c === '\\') i++;
+      else if (c === '"') inStr = false;
+    } else if (c === '"') inStr = true;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/**
+ * 宽松解析模型返回的 JSON：去掉代码块标记后先整段试，再逐个取配平的 {...} 试，取第一个能解析的对象。
+ * 模型在 JSON 后面多写一段说明（或多给一个对象）时，原来的「第一个 { 到最后一个 }」会报
+ * 「Unexpected non-whitespace character after JSON」。失败抛人话错误，不把解析器原文给用户。
+ */
 function parseJsonLoose(text) {
   const s = String(text || '').replace(/```(?:json)?/gi, '');
   const a = s.indexOf('{');
+  if (a < 0) throw new Error(BAD_FORMAT);
   const b = s.lastIndexOf('}');
-  if (a < 0 || b <= a) throw new Error('模型没有按要求返回结构化结果，请重试');
-  return JSON.parse(s.slice(a, b + 1));
+  try {
+    if (b > a) return JSON.parse(s.slice(a, b + 1));
+  } catch {
+    /* 往下逐个对象试 */
+  }
+  for (let i = a; i >= 0 && i < s.length; i = s.indexOf('{', i + 1)) {
+    const e = balancedEnd(s, i);
+    if (e < 0) break;
+    try {
+      const v = JSON.parse(s.slice(i, e + 1));
+      if (v && typeof v === 'object') return v;
+    } catch {
+      /* 下一个 */
+    }
+  }
+  throw new Error(BAD_FORMAT);
 }
 
 function hostLlm(ctx, deps) {
@@ -69,7 +107,16 @@ module.exports = {
       if (!fn) throw new Error('本机模型不可用（宿主未提供模型通道）');
       return fn(prompt, timeoutMs);
     };
-    const llmJson = async (prompt) => parseJsonLoose(await llm(prompt));
+    // 格式不对自动重试一次（模型偶尔在 JSON 后面多写说明 / 截断）；还不行给人话报错
+    const llmJson = async (prompt) => {
+      try {
+        return parseJsonLoose(await llm(prompt));
+      } catch (e) {
+        if (e.message !== BAD_FORMAT) throw e;
+        ctx.log.warn('模型返回格式不对，自动重试一次');
+        return parseJsonLoose(await llm(`${prompt}\n\n（上一次的输出不是合法 JSON。这次只输出一个 JSON 对象，前后不要任何文字。）`));
+      }
+    };
     // LG7：调模型的几步期间报给宿主（status.report 带回主控，大屏法务部节点下显示「逐条审查」）；旧宿主没有就不报
     let reportActivity = activityOverride || null;
     if (!reportActivity && deps) {
@@ -122,6 +169,8 @@ module.exports = {
     const load = (id) => {
       const r = ctx.readJson(recPath(id), null);
       if (!r) throw new Error('找不到这份审查');
+      // 旧版风险指数是「100 起扣」（数越小越危险），读出来按新算法重算一次
+      if (r.review && r.summary && r.summary.indexVersion !== R.RISK_INDEX_VERSION) r.summary = R.summarize(r.review.risks, r.review.missing);
       return r;
     };
     const save = (r) => {
@@ -273,7 +322,7 @@ module.exports = {
       const text = r.paras.map((x) => x.text).join('\n');
       const playbook = bookOf(r.playbook?.id, r.playbook?.version);
       const raw = await llmJson(R.reviewPrompt({ text, stance: r.stance, playbook, clauses: r.clauses, clauseTypes }));
-      r.review = R.normalizeReview(raw, { paras: r.paras, clauseTypes, statutes, playbook, clauses: r.clauses });
+      r.review = R.normalizeReview(raw, { paras: r.paras, clauseTypes, statutes, playbook, clauses: r.clauses, stance: r.stance });
       r.review.playbook = { id: playbook.id, name: playbook.name, version: playbook.version || null };
       r.summary = R.summarize(r.review.risks, r.review.missing);
       return save(r);
@@ -287,6 +336,8 @@ module.exports = {
         else if (risk.id === p.riskId) {
           risk.accepted = !!p.accepted;
           if (typeof p.suggestion === 'string') risk.suggestion = p.suggestion.slice(0, 1200);
+          // 人改过的建议也过一遍立场核对（不替对方加「我方逾期视为验收通过」这类条款）
+          if (typeof p.suggestion === 'string') R.guardStance(risk, r.stance?.side);
         }
       }
       return save(r);
@@ -300,13 +351,15 @@ module.exports = {
       return save(r);
     }));
 
-    /** 保存文件：有 electron 走保存对话框，否则写到本方案数据目录 exports/ */
+    /** 本次运行里导出过的文件：只有这些路径能从页面上「打开 / 在文件夹中显示」 */
+    const exported = new Set();
+    /** 保存文件：有 electron 走保存对话框（默认「文稿」），否则写到本方案数据目录 exports/；返回实际路径，页面上给打开 / 显示按钮 */
     const saveFile = async (defaultName, buffer) => {
       let target = null;
       try {
         const { dialog, BrowserWindow, app } = require('electron');
         const win = deps?.getMainWindow?.() || BrowserWindow.getFocusedWindow() || undefined;
-        const res = await dialog.showSaveDialog(win, { defaultPath: join(app.getPath('documents'), defaultName), filters: [{ name: 'Word', extensions: ['docx'] }] });
+        const res = await dialog.showSaveDialog(win, { title: '保存到…（默认「文稿」文件夹）', defaultPath: join(app.getPath('documents'), defaultName), filters: [{ name: 'Word', extensions: ['docx'] }] });
         if (res.canceled || !res.filePath) return { canceled: true };
         target = res.filePath;
       } catch {
@@ -314,26 +367,34 @@ module.exports = {
         mkdirSync(join(target, '..'), { recursive: true });
       }
       writeFileSync(target, buffer);
-      try {
-        require('electron').shell.showItemInFolder(target);
-      } catch {
-        /* 无 electron（单测） */
-      }
+      exported.add(target);
       return { path: target };
     };
+    /** 打开 / 在文件夹中显示刚导出的文件（只认本工作台导出过的路径） */
+    h('file.open', async (p) => {
+      const path = String(p?.path || '');
+      if (!exported.has(path) || !existsSync(path)) throw new Error('文件不在了，请重新导出');
+      const { shell } = require('electron');
+      if (p?.reveal) shell.showItemInFolder(path);
+      else {
+        const err = await shell.openPath(path);
+        if (err) throw new Error(`打不开这个文件：${err}`);
+      }
+      return { ok: true };
+    });
     const stem = (r) => (r.pre?.title || r.fileName.replace(/\.[^.]+$/, '')).replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
 
     /** 修订稿（带修订痕迹与批注的 Word）：导出按钮与运营中心自动操作共用 */
     const buildRevised = (r) => {
       const acc = (r.review?.risks || []).filter((x) => x.accepted);
       if (!acc.length) throw new Error('还没有采纳任何修订');
-      const changes = acc.map((x) => ({
+      const changes = R.orderInserts(r.paras, acc.map((x) => ({
         para: x.location ? x.location.para : null,
         quote: x.location ? x.location.quote : '',
         action: x.action,
         suggestion: x.suggestion,
         note: `【${{ high: '高', medium: '中', low: '低' }[x.level]}风险】${x.reason}${x.fallback ? `\n退让方案：${x.fallback}` : ''}`,
-      }));
+      })));
       return buildRevisedDocx(r.paras, changes, { title: r.pre?.title || '' });
     };
     h('review.exportRevised', async (p) => {
@@ -346,7 +407,7 @@ module.exports = {
     /** 审查意见书 Word：导出按钮与运营中心自动操作共用 */
     const buildOpinion = (r) => {
       if (!r.review) throw new Error('还没有审查结果');
-      const name = (id) => clauseTypes.find((c) => c.id === id)?.zh || id;
+      const name = (id) => clauseTypes.find((c) => c.id === id)?.zh || (id === 'other' ? '其他' : id);
       const lv = { high: '高', medium: '中', low: '低' };
       const fw = { oneSided: '义务是否单向', exitSymmetric: '退出权是否对等', falsePremise: '是否有虚假或无法核实的前提', breachSymmetric: '违约责任是否对称' };
       const ans = { yes: '是', no: '否', unclear: '不明确' };
@@ -355,7 +416,7 @@ module.exports = {
         { text: `${r.pre?.title || r.fileName} · 合同审查意见书`, style: 'title' },
         { text: `审查立场：${R.STANCE_LABEL[r.stance.side]}${r.stance.partyName ? `（${r.stance.partyName}）` : ''}　审查模板：${r.review.playbook?.name || ''}`, style: 'note' },
         { text: '一、总体结论', style: 'h1' },
-        { text: `${s.verdict}。高风险 ${s.count.high} 项、中风险 ${s.count.medium} 项、低风险 ${s.count.low} 项，缺失条款 ${s.missing} 项，必争 ${s.must} 项；风险指数 ${s.index}（按条数计算）。` },
+        { text: `${s.verdict}。高风险 ${s.count.high} 项、中风险 ${s.count.medium} 项、低风险 ${s.count.low} 项，缺失条款 ${s.missing} 项，必争 ${s.must} 项；风险指数 ${s.index}（0–100，越高风险越大，按各级风险条数与缺失条款计算）。` },
         r.review.overall ? { text: r.review.overall } : null,
         { text: '二、基本信息', style: 'h1' },
         { table: [['项目', '内容'], ['合同主体', (r.pre?.parties || []).map((x) => `${x.role ? `${x.role}：` : ''}${x.name}`).join('；') || '—'], ['金额', r.pre?.amount || '—'], ['期限', r.pre?.term || '—']] },

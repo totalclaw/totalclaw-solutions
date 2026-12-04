@@ -463,3 +463,119 @@ test('HR8 绩效：目标权重归一、建议分证据须是评价原话、没�
     mod.__setLlmForTests(null);
   }
 });
+
+// ── 2026-12-04 测试报告（B-089 / B-090 / B-091 / B-093–B-097）回归 ──
+test('B-089 风险指数：0–100、越高越危险，5 高 3 中 9 缺失不再是 0；旧记录读出时按新算法重算', () => {
+  const risks = [...Array(5).fill({ level: 'high' }), ...Array(3).fill({ level: 'medium' })];
+  const s = R.summarize(risks, Array(9).fill('x'));
+  assert.ok(s.index >= 80 && s.index <= 100, `index=${s.index}`);
+  assert.equal(R.summarize([], []).index, 0);
+  assert.ok(R.summarize([{ level: 'high' }], []).index > R.summarize([{ level: 'low' }], []).index);
+  assert.equal(s.indexVersion, R.RISK_INDEX_VERSION);
+});
+
+test('B-090 修订稿：新增条款按条号排序，不再把「第三条」挂到文末；我方是甲方时删掉「甲方逾期视为验收通过」', () => {
+  const plain = [
+    { i: 0, page: null, text: '技术服务合同' },
+    { i: 1, page: null, text: '甲方：青绿科技有限公司 乙方：河马咨询' },
+    { i: 2, page: null, text: '服务费用合计人民币 86,400 元。' },
+    { i: 3, page: null, text: '甲方（盖章）： 乙方（盖章）：' },
+  ];
+  const changes = R.orderInserts(plain, [
+    { para: 1, action: 'insert', suggestion: '第二条 验收：甲方在收到交付物后 10 个工作日内验收。' },
+    { para: 2, action: 'insert', suggestion: '第三条 付款：验收合格后 15 日内付款。' },
+    { para: 1, action: 'insert', suggestion: '第一条 服务内容：……' },
+    { para: 1, action: 'insert', suggestion: '第四条 保密：……' },
+  ]);
+  assert.deepEqual(changes.map((c) => c.suggestion.slice(0, 3)), ['第一条', '第二条', '第三条', '第四条']);
+  assert.ok(changes.every((c) => c.para === 2), '都放在正文最后一段之后、签署栏之前');
+  const xml = readZip(buildRevisedDocx(plain, changes).buffer).get('word/document.xml').toString();
+  const at = ['第一条', '第二条', '第三条', '第四条', '甲方（盖章）'].map((k) => xml.indexOf(k));
+  assert.deepEqual([...at].sort((a, b) => a - b), at, '导出顺序：第一条 → 第四条 → 签署栏');
+
+  // 原文已有条号：新增的「第三条」插在原文第四条前面
+  const numbered = [{ i: 0, text: '第一条 a' }, { i: 1, text: '第二条 b' }, { i: 2, text: '第四条 d' }];
+  assert.equal(R.orderInserts(numbered, [{ para: null, action: 'insert', suggestion: '第三条 c' }])[0].para, 1);
+
+  const bad = { action: 'insert', suggestion: '第二条 验收：甲方应在 10 个工作日内验收。甲方逾期未回复的，视为验收通过。', fallback: '' };
+  R.guardStance(bad, 'first');
+  assert.doesNotMatch(bad.suggestion, /视为验收通过/);
+  assert.match(bad.stanceWarning, /视为验收通过/);
+  const theirs = { action: 'insert', suggestion: '甲方逾期未回复的，视为验收通过。', fallback: '' };
+  R.guardStance(theirs, 'second');
+  assert.match(theirs.suggestion, /视为验收通过/, '我方是乙方时，这句对我方有利，保留');
+  const only = { action: 'insert', suggestion: '甲方逾期未提出异议的，视为同意。', fallback: '' };
+  R.guardStance(only, 'first');
+  assert.equal(only.action, 'comment', '删完没有条文就降为批注');
+});
+
+test('B-091 审查模板里的条款类别都有中文名（不再露出 non-solicit-employees），并有「合同价款 / 金额」类别', () => {
+  const ids = new Set(clauseTypes.map((c) => c.id));
+  for (const f of readdirSync(join(LEGAL, 'resources/playbooks'))) {
+    const b = JSON.parse(readFileSync(join(LEGAL, 'resources/playbooks', f), 'utf8'));
+    for (const id of [...b.entries.map((e) => e.clauseType), ...b.required]) assert.ok(ids.has(id), `${f}: ${id}`);
+  }
+  assert.ok(ids.has('contract-price'));
+  assert.match(R.extractPrompt('合同', clauseTypes), /价款 \/ 金额/);
+});
+
+test('B-094 JD 体检：平等声明不误报；补充说明里的「35 岁以下，男性优先」要报出来', () => {
+  const r = S.checkJd('我们是平等机会雇主，不因性别、年龄、婚育状况、民族区别对待任何候选人。', [], '要求 35 岁以下，男性优先');
+  assert.deepEqual(r.issues.filter((x) => !x.source), [], '平等声明里的「婚育」不报');
+  assert.deepEqual(r.issues.filter((x) => x.source === 'notes').map((x) => x.kind).sort(), ['年龄', '性别'].sort());
+  assert.ok(S.checkJd('销售岗，男性优先，不限学历。').issues.some((x) => x.text === '男性优先'), '同句有「不限」不影响真问题');
+});
+
+test('B-093 / B-095 / B-096 / B-097 人事：没填公司名不写软件厂商名；JSON 后面多写内容也能解析、坏格式自动重试；offer 不猜性别、无星号、标题不重复；年限程序算；决定跟着阶段走', async () => {
+  const mod = reqH('./index.cjs');
+  const { ctx, handlers } = fakeCtx(HR, 'hr');
+  const prompts = [];
+  let inviteCalls = 0;
+  mod.__setLlmForTests(async (prompt) => {
+    prompts.push(prompt);
+    if (prompt.includes('写一份 JD')) return JSON.stringify({ jd: '**北京泰途科技有限公司** 诚聘前端工程师。岗位职责：负责前端开发。'.repeat(4), gates: [{ condition: '本科', severity: 'must' }], dimensions: [{ name: '技术', weight: 100, anchors: [] }] });
+    if (prompt.includes('整理成结构化数据')) return JSON.stringify({ basics: { name: '张伟' }, work: [{ name: '示例科技有限公司', startDate: '2021.07', endDate: '至今' }] });
+    if (prompt.includes('面试邀约邮件')) {
+      inviteCalls++;
+      if (inviteCalls === 1) return '好的，下面是邮件：{"subject":"面试邀请","body":"张伟先生，您好"';
+      return '{"subject":"面试邀请","body":"张伟先生，您好！北京泰途科技有限公司邀请您面试，时间【请填写】"}\n以上邮件供参考 {如需修改请告诉我}';
+    }
+    return '录用通知书\n\n**张伟先生**：\n\n## 一、岗位与薪资\n**前端开发工程师**，月薪【请填写】。\n\n北京泰途科技有限公司';
+  });
+  await mod.activate(ctx);
+  try {
+    assert.equal(handlers.get('meta')().settings.company, '', '默认不带软件厂商名');
+    let j = handlers.get('job.create')({ title: '前端开发工程师', notes: '要求 35 岁以下，男性优先' });
+    j = await handlers.get('jd.generate')({ id: j.id });
+    assert.doesNotMatch(j.jd, /泰途|\*\*/);
+    assert.match(prompts[0], /【请填写公司名称】/);
+    assert.ok(j.jdCheck.issues.some((x) => x.source === 'notes' && x.kind === '性别'));
+    const up = await handlers.get('resume.upload')({ id: j.id, files: [{ fileName: '张伟.txt', base64: Buffer.from('姓名：张伟\n示例科技有限公司 2021.07 至今').toString('base64') }] });
+    j = (await handlers.get('resume.parse')({ id: up.job.id })).job;
+    const c0 = j.candidates[0];
+    assert.equal(handlers.get('job.list')()[0].candidates, 1, '岗位下拉人数');
+    j = await handlers.get('invite.generate')({ id: j.id, candidateId: c0.id });
+    assert.equal(inviteCalls, 2, '第一次格式坏了自动重试一次');
+    const inv = j.candidates[0].invite;
+    assert.doesNotMatch(inv.body, /泰途|先生/);
+    assert.match(inv.body, /【请填写公司名称】/);
+    assert.ok(prompts.some((p) => p.includes('程序按简历日期算') && /约 \d+ 年/.test(p)), '邀约提示词带程序算的年限');
+    j = await handlers.get('offer.generate')({ id: j.id, candidateId: c0.id });
+    const off = j.candidates[0];
+    assert.doesNotMatch(off.offer.text, /\*\*|##|先生|泰途|^录用通知书/);
+    assert.equal(off.stage, 'offer');
+    assert.equal(off.decision, 'advance', 'Offer 阶段的决定不再是「待定」');
+    const ex = await handlers.get('offer.export')({ id: j.id, candidateId: c0.id });
+    const paras2 = docxParagraphs(readFileSync(ex.path));
+    assert.equal(paras2.filter((p) => p.includes('录用通知书')).length, 1, '标题只出现一次');
+    assert.ok(!paras2.some((p) => p.includes('**')));
+    assert.equal(paras2[paras2.length - 1], '【请填写公司名称】');
+    handlers.get('settings.save')({ company: '青绿科技有限公司' });
+    assert.equal(handlers.get('meta')().settings.company, '青绿科技有限公司');
+    mod.__setLlmForTests(async () => '完全不是 JSON');
+    await assert.rejects(handlers.get('invite.generate')({ id: j.id, candidateId: c0.id }), (e) => /格式不对/.test(e.message) && !/Unexpected|position/.test(e.message));
+  } finally {
+    mod.__setLlmForTests(null);
+  }
+  assert.deepEqual(S.experienceSpan([{ startDate: '2021.07', endDate: '至今' }], new Date('2026-12-04')), { months: 65, text: '5 年 5 个月' });
+});

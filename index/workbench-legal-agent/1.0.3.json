@@ -1,0 +1,92 @@
+{
+  "id": "workbench-legal-agent",
+  "version": "1.0.3",
+  "treeDigest": "937cefa0730d2a342e191baeb5f1245ace478eb2b9ca6bc6a346643c6692afae",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 3040,
+      "sha256": "0bae2da17c8b7f264e3c8ec4fa3d1cf7bf093ddb9ae4e082a93221cb05050bc7"
+    },
+    {
+      "path": "README.md",
+      "size": 1668,
+      "sha256": "36b51d2452af47fbcf258f61bd66b7a99bd432ee2687b9d63cbcf626584bfd52"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "size": 1322,
+      "sha256": "ed330afe6eb4bbb708703b051936c8ff565ed56f453e147ff9f8d612f3d08c60"
+    },
+    {
+      "path": "resources/clause-types.json",
+      "size": 7961,
+      "sha256": "d482981fad83ca7c4585872e7085a50e9970e4a4e87a23565b02167dd784ee17"
+    },
+    {
+      "path": "resources/playbooks/labor.json",
+      "size": 2322,
+      "sha256": "3c4702cd130bdc8162a8c69b128ddec0efce002b8bed19d4cbea5c0509768911"
+    },
+    {
+      "path": "resources/playbooks/nda.json",
+      "size": 1459,
+      "sha256": "5195d6db7a85f2a6e98c88b2b6726278d7b4cbe53b1bdc8ff506b67644fd4468"
+    },
+    {
+      "path": "resources/playbooks/sales-distribution.json",
+      "size": 3158,
+      "sha256": "40d86986c5710a69b762aee56a1c940e52722fbfbe9fc1bf4b8fa9739e52464e"
+    },
+    {
+      "path": "resources/playbooks/service-outsourcing.json",
+      "size": 2472,
+      "sha256": "1ebde9f2404d37a9793137ba43350e93b7cb6153488934c2bdcce24332be98dc"
+    },
+    {
+      "path": "resources/statutes.json",
+      "size": 5192,
+      "sha256": "952ba3a9d5351e89f3d08e731157af8fffc7b2abebb28fa2ef61797ea9ffd788"
+    },
+    {
+      "path": "solution.json",
+      "size": 2468,
+      "sha256": "98e24f6e86f68a6bedd63ddda752c36d5cd09097cd27608890e35da09ba20ae0"
+    },
+    {
+      "path": "src/host-modules.json",
+      "size": 243,
+      "sha256": "f3da0b75d37e6f73d5931d2892c1520d5d2b9545670a7c7c661a3bbbe605deda"
+    },
+    {
+      "path": "src/main/docText.cjs",
+      "size": 6027,
+      "sha256": "7a4997674c31ad11bc24288680cfbc75dd29fad1d49cb3bc85710b094db94973"
+    },
+    {
+      "path": "src/main/docx.cjs",
+      "size": 9424,
+      "sha256": "82ec543d96781cfd366b0580bc7380f9d50310a08c9408fa206aa751416444bd"
+    },
+    {
+      "path": "src/main/index.cjs",
+      "size": 23490,
+      "sha256": "c223077f29d822650cb27f20df3c7896a0df445a5776d51297dde4ed7dae6090"
+    },
+    {
+      "path": "src/main/review.cjs",
+      "size": 19925,
+      "sha256": "ebe2a2732dcaf6ba663ec7f78b24e7d0170e8a6f4de3ab3645b325518b349797"
+    },
+    {
+      "path": "src/main/zip.cjs",
+      "size": 4221,
+      "sha256": "9c092411e47b0914072db3c3925a89cef3d348675d0448203683b3b4d38e261d"
+    },
+    {
+      "path": "src/renderer/index.mjs",
+      "size": 36498,
+      "sha256": "053186ba16bd215368d33298c1de0fc885019bbbd7d85b41ad30e58996045d63"
+    }
+  ]
+}
