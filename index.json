@@ -1295,13 +1295,13 @@
       "icon": "icon-solutions",
       "order": 200,
       "description": "导入 OA、费控、CSS 三个系统的流程报表，按时效规则算出每个流程和每位审核人是否超时，自动出时效看板、周报和月度分析报告，并跟进在途流程和改善建议。",
-      "version": "2.0.4",
+      "version": "2.0.5",
       "release": {
         "channel": "stable",
         "rollout": 100
       },
       "compat": {
-        "minAppVersion": "2.0.9",
+        "minAppVersion": "2.0.17",
         "hostApi": 2
       },
       "access": {
@@ -1342,10 +1342,10 @@
       "capabilities": [],
       "path": "solutions/workbench-flow-sla",
       "fileCount": 8,
-      "size": 692804,
-      "treeDigest": "aabef21d7f559b7d04db4225189ca13ab987d2e37accbfa84a0d7e84dd42833f",
+      "size": 693594,
+      "treeDigest": "4e98346a32920fd20f1644737127f9d3c4e3e8edf748dd7d54168412fe585e14",
       "largeAssets": [],
-      "changelog": "- 修复：在途跟进点「闭环」没有反应并报错 —— 改用应用内输入框填写闭环原因。需要 App 2.0.9 起（更早的 App 继续用上一版）。",
+      "changelog": "- 修复：「标准化与规则核对」里对不上规则表的流程，表格比卡片还宽，最后一列「改成按这个细类算」的下拉框被挡在横向滚动条后面（规则细类名长时必现）。下拉框限宽、选中项省略显示（展开仍是全文），「现在怎么算」一列可换行。需要 App 2.0.17 起（按当前宿主重新构建，用到 2.0.17 起才有的宿主模块；更早的 App 继续用上一版）。",
       "filesRef": "index/workbench-flow-sla.json"
     },
     {

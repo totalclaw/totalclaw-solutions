@@ -181,88 +181,88 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
 }, El = {
   key: 1,
   class: "ss-table-wrap fs-scroll"
-}, Vl = { class: "ss-table" }, hl = { class: "num" }, kl = { class: "num" }, fl = ["disabled", "data-test", "onChange"], Dl = { value: "" }, Sl = ["value"], $l = {
+}, Vl = { class: "ss-table" }, hl = { class: "num" }, kl = { class: "num" }, fl = { class: "wrap" }, Dl = ["disabled", "data-test", "onChange"], Sl = { value: "" }, $l = ["value"], bl = {
   key: 2,
   class: "ss-muted"
-}, bl = ["title", "onClick"], _l = { class: "ss-subhead" }, wl = {
+}, _l = ["title", "onClick"], wl = { class: "ss-subhead" }, Bl = {
   key: 3,
   class: "ss-note ok"
-}, Bl = { class: "ss-note warn" }, Cl = { class: "ss-table-wrap fs-scroll" }, Tl = { class: "ss-table" }, Ll = { class: "num" }, Al = { class: "num" }, Fl = { class: "fs-ops" }, Ol = ["disabled", "onClick"], Ml = ["disabled", "onClick"], Rl = {
+}, Cl = { class: "ss-note warn" }, Tl = { class: "ss-table-wrap fs-scroll" }, Ll = { class: "ss-table" }, Al = { class: "num" }, Fl = { class: "num" }, Ol = { class: "fs-ops" }, Ml = ["disabled", "onClick"], Rl = ["disabled", "onClick"], Kl = {
   key: 5,
   class: "ss-muted"
-}, Kl = ["title", "onClick"], Wl = { class: "ss-subhead" }, Ul = { class: "fs-chips" }, zl = { class: "ss-actions" }, Il = ["disabled"], Pl = { class: "ss-actions" }, jl = ["disabled"], ql = ["disabled"], Yl = {
+}, Wl = ["title", "onClick"], Ul = { class: "ss-subhead" }, zl = { class: "fs-chips" }, Il = { class: "ss-actions" }, Pl = ["disabled"], jl = { class: "ss-actions" }, ql = ["disabled"], Yl = ["disabled"], Hl = {
   key: 0,
   class: "ss-file-out"
-}, Hl = {
+}, Gl = {
   class: "ss-kpis",
   "data-test": "fs-kpis"
-}, Gl = { class: "ss-kpi" }, Jl = { class: "ss-kpi" }, Xl = { class: "ss-kpi accent" }, Ql = { class: "ss-kpi" }, Zl = { class: "ss-kpi" }, xl = { class: "ss-kpi" }, en = { class: "ss-kpi accent" }, tn = {
+}, Jl = { class: "ss-kpi" }, Xl = { class: "ss-kpi" }, Ql = { class: "ss-kpi accent" }, Zl = { class: "ss-kpi" }, xl = { class: "ss-kpi" }, en = { class: "ss-kpi" }, tn = { class: "ss-kpi accent" }, ln = {
   key: 1,
   class: "ss-note warn"
-}, ln = {
+}, nn = {
   key: 2,
   class: "ss-note info"
-}, nn = { class: "ss-subhead" }, sn = { class: "ss-table-wrap" }, on = { class: "ss-table" }, an = { class: "num" }, rn = { class: "num" }, dn = { class: "num" }, cn = { class: "num" }, un = { class: "num" }, mn = { class: "num" }, pn = { class: "num" }, yn = { class: "num" }, gn = { class: "num" }, vn = { class: "num" }, Nn = { class: "num" }, En = { class: "num" }, Vn = { class: "num" }, hn = { class: "num" }, kn = { class: "ss-subhead" }, fn = { class: "ss-table-wrap fs-scroll" }, Dn = { class: "ss-table" }, Sn = { class: "num" }, $n = { class: "num" }, bn = { class: "num" }, _n = { class: "num" }, wn = { class: "num" }, Bn = { class: "num" }, Cn = { class: "num" }, Tn = { class: "num" }, Ln = { class: "num" }, An = { class: "num" }, Fn = { class: "num" }, On = { class: "num" }, Mn = { class: "num" }, Rn = { class: "num" }, Kn = { class: "fs-two" }, Wn = { class: "ss-subhead" }, Un = { class: "ss-table-wrap fs-scroll" }, zn = { class: "ss-table" }, In = { class: "num" }, Pn = { class: "num" }, jn = { class: "num" }, qn = { class: "num" }, Yn = { class: "num" }, Hn = { class: "num" }, Gn = { class: "num" }, Jn = { class: "num" }, Xn = { class: "ss-subhead" }, Qn = { class: "ss-table-wrap fs-scroll" }, Zn = { class: "ss-table" }, xn = { class: "num" }, es = { class: "num" }, ts = { class: "num" }, ls = { class: "num" }, ns = { class: "num" }, ss = { class: "num" }, os = { class: "num" }, as = { class: "num" }, rs = { class: "ss-subhead" }, is = { class: "ss-subhead" }, ds = {
+}, sn = { class: "ss-subhead" }, on = { class: "ss-table-wrap" }, an = { class: "ss-table" }, rn = { class: "num" }, dn = { class: "num" }, cn = { class: "num" }, un = { class: "num" }, mn = { class: "num" }, pn = { class: "num" }, yn = { class: "num" }, gn = { class: "num" }, vn = { class: "num" }, Nn = { class: "num" }, En = { class: "num" }, Vn = { class: "num" }, hn = { class: "num" }, kn = { class: "num" }, fn = { class: "ss-subhead" }, Dn = { class: "ss-table-wrap fs-scroll" }, Sn = { class: "ss-table" }, $n = { class: "num" }, bn = { class: "num" }, _n = { class: "num" }, wn = { class: "num" }, Bn = { class: "num" }, Cn = { class: "num" }, Tn = { class: "num" }, Ln = { class: "num" }, An = { class: "num" }, Fn = { class: "num" }, On = { class: "num" }, Mn = { class: "num" }, Rn = { class: "num" }, Kn = { class: "num" }, Wn = { class: "fs-two" }, Un = { class: "ss-subhead" }, zn = { class: "ss-table-wrap fs-scroll" }, In = { class: "ss-table" }, Pn = { class: "num" }, jn = { class: "num" }, qn = { class: "num" }, Yn = { class: "num" }, Hn = { class: "num" }, Gn = { class: "num" }, Jn = { class: "num" }, Xn = { class: "num" }, Qn = { class: "ss-subhead" }, Zn = { class: "ss-table-wrap fs-scroll" }, xn = { class: "ss-table" }, es = { class: "num" }, ts = { class: "num" }, ls = { class: "num" }, ns = { class: "num" }, ss = { class: "num" }, os = { class: "num" }, as = { class: "num" }, rs = { class: "num" }, is = { class: "ss-subhead" }, ds = { class: "ss-subhead" }, cs = {
   key: 0,
   class: "ss-empty"
-}, cs = { class: "ss-actions" }, us = {
+}, us = { class: "ss-actions" }, ms = {
   key: 0,
   class: "ss-field inline"
-}, ms = { value: "" }, ps = ["value"], ys = ["disabled"], gs = {
+}, ps = { value: "" }, ys = ["value"], gs = ["disabled"], vs = {
   key: 0,
   class: "ss-note warn"
-}, vs = {
+}, Ns = {
   key: 1,
   class: "ss-kpis"
-}, Ns = { class: "ss-kpi" }, Es = { class: "fs-small" }, Vs = { class: "ss-kpi" }, hs = { class: "ss-kpi" }, ks = { class: "ss-kpi" }, fs = { class: "ss-kpi" }, Ds = { class: "ss-kpi" }, Ss = { class: "ss-subhead" }, $s = { class: "ss-table-wrap fs-scroll" }, bs = { class: "ss-table" }, _s = { class: "num" }, ws = { class: "num" }, Bs = { class: "num" }, Cs = { class: "num" }, Ts = { class: "num" }, Ls = { class: "num" }, As = { class: "num" }, Fs = { class: "num" }, Os = { class: "num" }, Ms = { class: "num" }, Rs = { class: "num" }, Ks = { class: "num" }, Ws = { class: "num" }, Us = { class: "num" }, zs = { class: "fs-wrap" }, Is = { class: "ss-chip" }, Ps = {
+}, Es = { class: "ss-kpi" }, Vs = { class: "fs-small" }, hs = { class: "ss-kpi" }, ks = { class: "ss-kpi" }, fs = { class: "ss-kpi" }, Ds = { class: "ss-kpi" }, Ss = { class: "ss-kpi" }, $s = { class: "ss-subhead" }, bs = { class: "ss-table-wrap fs-scroll" }, _s = { class: "ss-table" }, ws = { class: "num" }, Bs = { class: "num" }, Cs = { class: "num" }, Ts = { class: "num" }, Ls = { class: "num" }, As = { class: "num" }, Fs = { class: "num" }, Os = { class: "num" }, Ms = { class: "num" }, Rs = { class: "num" }, Ks = { class: "num" }, Ws = { class: "num" }, Us = { class: "num" }, zs = { class: "num" }, Is = { class: "fs-wrap" }, Ps = { class: "ss-chip" }, js = {
   key: 0,
   class: "ss-chip warn"
-}, js = {
+}, qs = {
   key: 0,
   class: "ss-muted"
-}, qs = {
+}, Ys = {
   key: 1,
   class: "ss-table-wrap"
-}, Ys = { class: "ss-table" }, Hs = { class: "num" }, Gs = { class: "num" }, Js = { class: "num" }, Xs = { class: "num" }, Qs = { class: "num" }, Zs = { class: "num" }, xs = { class: "num" }, eo = { class: "num" }, to = { class: "num" }, lo = { class: "num" }, no = { class: "num" }, so = { class: "num" }, oo = { class: "num" }, ao = { class: "num" }, ro = { class: "ss-subhead" }, io = {
+}, Hs = { class: "ss-table" }, Gs = { class: "num" }, Js = { class: "num" }, Xs = { class: "num" }, Qs = { class: "num" }, Zs = { class: "num" }, xs = { class: "num" }, eo = { class: "num" }, to = { class: "num" }, lo = { class: "num" }, no = { class: "num" }, so = { class: "num" }, oo = { class: "num" }, ao = { class: "num" }, ro = { class: "num" }, io = { class: "ss-subhead" }, co = {
   key: 0,
   class: "ss-empty"
-}, co = {
+}, uo = {
   key: 0,
   class: "ss-note ok"
-}, uo = { class: "ss-subhead" }, mo = { class: "ss-table-wrap fs-scroll" }, po = { class: "ss-table" }, yo = ["checked"], go = { class: "num" }, vo = ["value", "disabled"], No = { class: "num" }, Eo = ["value", "placeholder", "onChange"], Vo = {
+}, mo = { class: "ss-subhead" }, po = { class: "ss-table-wrap fs-scroll" }, yo = { class: "ss-table" }, go = ["checked"], vo = { class: "num" }, No = ["value", "disabled"], Eo = { class: "num" }, Vo = ["value", "placeholder", "onChange"], ho = {
   key: 0,
   class: "ss-chip ok"
-}, ho = {
+}, ko = {
   key: 1,
   class: "ss-chip warn"
-}, ko = {
+}, fo = {
   key: 2,
   class: "ss-chip"
-}, fo = ["onClick"], Do = { key: 0 }, So = { colspan: "6" }, $o = { class: "fs-mail" }, bo = { class: "ss-actions" }, _o = ["disabled"], wo = ["disabled"], Bo = ["disabled"], Co = {
+}, Do = ["onClick"], So = { key: 0 }, $o = { colspan: "6" }, bo = { class: "fs-mail" }, _o = { class: "ss-actions" }, wo = ["disabled"], Bo = ["disabled"], Co = ["disabled"], To = {
   key: 0,
   class: "ss-file-out"
-}, To = { class: "ss-subhead" }, Lo = { class: "ss-table-wrap fs-scroll" }, Ao = { class: "ss-table" }, Fo = { class: "num" }, Oo = { class: "num" }, Mo = ["value", "placeholder", "data-test", "onChange"], Ro = ["value", "disabled", "onChange"], Ko = { value: "" }, Wo = ["value"], Uo = { class: "ss-actions" }, zo = ["disabled"], Io = ["disabled"], Po = { class: "ss-muted" }, jo = {
+}, Lo = { class: "ss-subhead" }, Ao = { class: "ss-table-wrap fs-scroll" }, Fo = { class: "ss-table" }, Oo = { class: "num" }, Mo = { class: "num" }, Ro = ["value", "placeholder", "data-test", "onChange"], Ko = ["value", "disabled", "onChange"], Wo = { value: "" }, Uo = ["value"], zo = { class: "ss-actions" }, Io = ["disabled"], Po = ["disabled"], jo = { class: "ss-muted" }, qo = {
   key: 1,
   class: "fs-roots"
-}, qo = ["value", "placeholder", "onChange"], Yo = { class: "ss-actions" }, Ho = ["disabled"], Go = {
+}, Yo = ["value", "placeholder", "onChange"], Ho = { class: "ss-actions" }, Go = ["disabled"], Jo = {
   key: 0,
   class: "ss-empty"
-}, Jo = { class: "ss-actions" }, Xo = ["disabled"], Qo = ["disabled"], Zo = {
+}, Xo = { class: "ss-actions" }, Qo = ["disabled"], Zo = ["disabled"], xo = {
   key: 0,
   class: "ss-muted"
-}, xo = { class: "ss-field" }, ea = { class: "ss-subhead" }, ta = { class: "ss-table-wrap" }, la = { class: "ss-table fs-sug" }, na = ["onUpdate:modelValue"], sa = ["onUpdate:modelValue"], oa = ["onUpdate:modelValue"], aa = ["onUpdate:modelValue"], ra = ["onUpdate:modelValue"], ia = ["onUpdate:modelValue"], da = ["onClick"], ca = { class: "ss-actions" }, ua = { class: "ss-actions" }, ma = ["disabled"], pa = ["onClick"], ya = ["onClick"], ga = { class: "ss-subhead" }, va = ["srcdoc", "title"], Na = { class: "ss-field" }, Ea = { class: "ss-field" }, Va = { class: "ss-field" }, ha = {
+}, ea = { class: "ss-field" }, ta = { class: "ss-subhead" }, la = { class: "ss-table-wrap" }, na = { class: "ss-table fs-sug" }, sa = ["onUpdate:modelValue"], oa = ["onUpdate:modelValue"], aa = ["onUpdate:modelValue"], ra = ["onUpdate:modelValue"], ia = ["onUpdate:modelValue"], da = ["onUpdate:modelValue"], ca = ["onClick"], ua = { class: "ss-actions" }, ma = { class: "ss-actions" }, pa = ["disabled"], ya = ["onClick"], ga = ["onClick"], va = { class: "ss-subhead" }, Na = ["srcdoc", "title"], Ea = { class: "ss-field" }, Va = { class: "ss-field" }, ha = { class: "ss-field" }, ka = {
   key: 0,
   class: "ss-note danger"
-}, ka = { class: "ss-actions" }, fa = ["disabled"], Da = ["disabled"], Sa = {
+}, fa = { class: "ss-actions" }, Da = ["disabled"], Sa = ["disabled"], $a = {
   key: 1,
-  class: "ss-chip ok"
-}, $a = {
-  key: 2,
   class: "ss-chip ok"
 }, ba = {
+  key: 2,
+  class: "ss-chip ok"
+}, _a = {
   key: 1,
   class: "ss-note ok"
-}, gt = "__regular__", _a = /* @__PURE__ */ e.defineComponent({
+}, gt = "__regular__", wa = /* @__PURE__ */ e.defineComponent({
   __name: "BulletinTab",
   setup(u, { expose: k }) {
     const y = ["weekly", "monthly"], E = Me.FS_SYSTEMS, $ = ["flow", "node"], g = Me.FS_REASON_CATEGORIES, C = be.useNotificationStore(), b = Ge.useRouter(), U = e.computed(() => J.value?.session ?? null), R = e.computed(() => J.value?.thresholds.minComplianceRate ?? 0.95), V = [
@@ -1149,7 +1149,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                             ),
                             e.createElementVNode(
                               "td",
-                              null,
+                              fl,
                               e.toDisplayString(l.system === "CSS" ? t.$t("没有时效要求，不参与合规率") : l.regular ? t.$t("已确认为常规流程") : t.$t("按常规流程（无整体时效要求）")),
                               1
                               /* TEXT */
@@ -1162,7 +1162,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                               }, [
                                 e.createElementVNode(
                                   "option",
-                                  Dl,
+                                  Sl,
                                   e.toDisplayString(t.$t("— 选择规则细类 —")),
                                   1
                                   /* TEXT */
@@ -1183,11 +1183,11 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                   e.renderList(i(l.system), (p) => (e.openBlock(), e.createElementBlock("option", {
                                     key: p.flowType,
                                     value: p.flowType
-                                  }, e.toDisplayString(p.category) + " · " + e.toDisplayString(p.flowType), 9, Sl))),
+                                  }, e.toDisplayString(p.category) + " · " + e.toDisplayString(p.flowType), 9, $l))),
                                   128
                                   /* KEYED_FRAGMENT */
                                 ))
-                              ], 40, fl)
+                              ], 40, Dl)
                             ])
                           ],
                           2
@@ -1212,7 +1212,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                     /* TEXT */
                   )
                 ])),
-                Ve.value.length ? (e.openBlock(), e.createElementBlock("p", $l, [
+                Ve.value.length ? (e.openBlock(), e.createElementBlock("p", bl, [
                   e.createTextVNode(
                     e.toDisplayString(t.$t("已对应：")),
                     1
@@ -1242,7 +1242,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           -1
                           /* CACHED */
                         )
-                      ])], 8, bl)
+                      ])], 8, _l)
                     ]))),
                     128
                     /* KEYED_FRAGMENT */
@@ -1250,7 +1250,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                 ])) : e.createCommentVNode("v-if", !0),
                 e.createElementVNode(
                   "div",
-                  _l,
+                  wl,
                   e.toDisplayString(t.$t("没有登记内外部属性的节点（{n} 个）", { n: W.value.unknownNodes.length })),
                   1
                   /* TEXT */
@@ -1259,7 +1259,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                   e.Fragment,
                   { key: 4 },
                   [
-                    e.createElementVNode("p", Bl, [
+                    e.createElementVNode("p", Cl, [
                       n[32] || (n[32] = e.createElementVNode(
                         "i",
                         { class: "ri-error-warning-line" },
@@ -1273,8 +1273,8 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                         /* TEXT */
                       )
                     ]),
-                    e.createElementVNode("div", Cl, [
-                      e.createElementVNode("table", Tl, [
+                    e.createElementVNode("div", Tl, [
+                      e.createElementVNode("table", Ll, [
                         e.createElementVNode("thead", null, [
                           e.createElementVNode("tr", null, [
                             e.createElementVNode(
@@ -1300,7 +1300,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                             ),
                             e.createElementVNode(
                               "th",
-                              Ll,
+                              Al,
                               e.toDisplayString(t.$t("出现次数")),
                               1
                               /* TEXT */
@@ -1344,26 +1344,26 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                               ),
                               e.createElementVNode(
                                 "td",
-                                Al,
+                                Fl,
                                 e.toDisplayString(l.count),
                                 1
                                 /* TEXT */
                               ),
-                              e.createElementVNode("td", Fl, [
+                              e.createElementVNode("td", Ol, [
                                 e.createElementVNode("button", {
                                   type: "button",
                                   class: "ss-btn sm",
                                   disabled: !!f.value,
                                   "data-test": "fs-node-in",
                                   onClick: (p) => H(l, !0)
-                                }, e.toDisplayString(t.$t("计入")), 9, Ol),
+                                }, e.toDisplayString(t.$t("计入")), 9, Ml),
                                 e.createElementVNode("button", {
                                   type: "button",
                                   class: "ss-btn sm",
                                   disabled: !!f.value,
                                   "data-test": "fs-node-out",
                                   onClick: (p) => H(l, !1)
-                                }, e.toDisplayString(t.$t("不计入")), 9, Ml)
+                                }, e.toDisplayString(t.$t("不计入")), 9, Rl)
                               ])
                             ]))),
                             128
@@ -1375,7 +1375,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                   ],
                   64
                   /* STABLE_FRAGMENT */
-                )) : (e.openBlock(), e.createElementBlock("p", wl, [
+                )) : (e.openBlock(), e.createElementBlock("p", Bl, [
                   n[31] || (n[31] = e.createElementVNode(
                     "i",
                     { class: "ri-checkbox-circle-line" },
@@ -1389,7 +1389,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                     /* TEXT */
                   )
                 ])),
-                W.value.decisions.length ? (e.openBlock(), e.createElementBlock("p", Rl, [
+                W.value.decisions.length ? (e.openBlock(), e.createElementBlock("p", Kl, [
                   e.createTextVNode(
                     e.toDisplayString(t.$t("已定：")),
                     1
@@ -1419,7 +1419,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           -1
                           /* CACHED */
                         )
-                      ])], 8, Kl)
+                      ])], 8, Wl)
                     ]))),
                     128
                     /* KEYED_FRAGMENT */
@@ -1431,12 +1431,12 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                   [
                     e.createElementVNode(
                       "div",
-                      Wl,
+                      Ul,
                       e.toDisplayString(t.$t("不在花名册里的审核人（{n} 人，不参与个人排名）", { n: W.value.outOfRoster.length })),
                       1
                       /* TEXT */
                     ),
-                    e.createElementVNode("p", Ul, [
+                    e.createElementVNode("p", zl, [
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
@@ -1458,7 +1458,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                   64
                   /* STABLE_FRAGMENT */
                 )) : e.createCommentVNode("v-if", !0),
-                e.createElementVNode("div", zl, [
+                e.createElementVNode("div", Il, [
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-btn primary",
@@ -1478,7 +1478,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                       1
                       /* TEXT */
                     )
-                  ], 8, Il)
+                  ], 8, Pl)
                 ])
               ],
               64
@@ -1504,7 +1504,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
           "is-current": e.unref(I) === "fs-calc"
         }, {
           default: e.withCtx(() => [
-            e.createElementVNode("div", Pl, [
+            e.createElementVNode("div", jl, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
@@ -1526,7 +1526,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                   1
                   /* TEXT */
                 )
-              ], 8, jl),
+              ], 8, ql),
               w.value ? (e.openBlock(), e.createElementBlock("button", {
                 key: 0,
                 type: "button",
@@ -1547,13 +1547,13 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                   1
                   /* TEXT */
                 )
-              ], 8, ql)) : e.createCommentVNode("v-if", !0)
+              ], 8, Yl)) : e.createCommentVNode("v-if", !0)
             ]),
             w.value ? (e.openBlock(), e.createElementBlock(
               e.Fragment,
               { key: 0 },
               [
-                ce.value ? (e.openBlock(), e.createElementBlock("p", Yl, [
+                ce.value ? (e.openBlock(), e.createElementBlock("p", Hl, [
                   n[36] || (n[36] = e.createElementVNode(
                     "i",
                     { class: "ri-file-excel-2-line" },
@@ -1591,8 +1591,8 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                     /* TEXT */
                   )
                 ])) : e.createCommentVNode("v-if", !0),
-                e.createElementVNode("div", Hl, [
-                  e.createElementVNode("div", Gl, [
+                e.createElementVNode("div", Gl, [
+                  e.createElementVNode("div", Jl, [
                     e.createElementVNode(
                       "small",
                       null,
@@ -1608,7 +1608,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                       /* TEXT */
                     )
                   ]),
-                  e.createElementVNode("div", Jl, [
+                  e.createElementVNode("div", Xl, [
                     e.createElementVNode(
                       "small",
                       null,
@@ -1624,7 +1624,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                       /* TEXT */
                     )
                   ]),
-                  e.createElementVNode("div", Xl, [
+                  e.createElementVNode("div", Ql, [
                     e.createElementVNode(
                       "small",
                       null,
@@ -1647,7 +1647,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                       /* TEXT */
                     )
                   ]),
-                  e.createElementVNode("div", Ql, [
+                  e.createElementVNode("div", Zl, [
                     e.createElementVNode(
                       "small",
                       null,
@@ -1663,7 +1663,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                       /* TEXT */
                     )
                   ]),
-                  e.createElementVNode("div", Zl, [
+                  e.createElementVNode("div", xl, [
                     e.createElementVNode(
                       "small",
                       null,
@@ -1681,7 +1681,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                       /* TEXT, CLASS */
                     )
                   ]),
-                  e.createElementVNode("div", xl, [
+                  e.createElementVNode("div", en, [
                     e.createElementVNode(
                       "small",
                       null,
@@ -1699,7 +1699,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                       /* TEXT, CLASS */
                     )
                   ]),
-                  e.createElementVNode("div", en, [
+                  e.createElementVNode("div", tn, [
                     e.createElementVNode(
                       "small",
                       null,
@@ -1723,7 +1723,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                     )
                   ])
                 ]),
-                w.value.approxCount ? (e.openBlock(), e.createElementBlock("p", tn, [
+                w.value.approxCount ? (e.openBlock(), e.createElementBlock("p", ln, [
                   n[37] || (n[37] = e.createElementVNode(
                     "i",
                     { class: "ri-error-warning-line" },
@@ -1737,7 +1737,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                     /* TEXT */
                   )
                 ])) : e.createCommentVNode("v-if", !0),
-                we.value ? (e.openBlock(), e.createElementBlock("p", ln, [
+                we.value ? (e.openBlock(), e.createElementBlock("p", nn, [
                   n[38] || (n[38] = e.createElementVNode(
                     "i",
                     { class: "ri-notification-3-line" },
@@ -1753,13 +1753,13 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                 ])) : e.createCommentVNode("v-if", !0),
                 e.createElementVNode(
                   "div",
-                  nn,
+                  sn,
                   e.toDisplayString(t.$t("按大类")),
                   1
                   /* TEXT */
                 ),
-                e.createElementVNode("div", sn, [
-                  e.createElementVNode("table", on, [
+                e.createElementVNode("div", on, [
+                  e.createElementVNode("table", an, [
                     e.createElementVNode("thead", null, [
                       e.createElementVNode("tr", null, [
                         e.createElementVNode(
@@ -1771,49 +1771,49 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                         ),
                         e.createElementVNode(
                           "th",
-                          an,
+                          rn,
                           e.toDisplayString(t.$t("办结")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
-                          rn,
+                          dn,
                           e.toDisplayString(t.$t("平均用时（天）")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
-                          dn,
+                          cn,
                           e.toDisplayString(t.$t("超时")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
-                          cn,
+                          un,
                           e.toDisplayString(t.$t("合规率")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
-                          un,
+                          mn,
                           e.toDisplayString(t.$t("在途")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
-                          mn,
+                          pn,
                           e.toDisplayString(t.$t("在途逾期")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
-                          pn,
+                          yn,
                           e.toDisplayString(t.$t("在途超时占比")),
                           1
                           /* TEXT */
@@ -1836,49 +1836,49 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           ),
                           e.createElementVNode(
                             "td",
-                            yn,
+                            gn,
                             e.toDisplayString(l.doneCount),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
-                            gn,
+                            vn,
                             e.toDisplayString(e.unref(j)(l.avgDays)),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
-                            vn,
+                            Nn,
                             e.toDisplayString(l.overtime),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
-                            Nn,
+                            En,
                             e.toDisplayString(e.unref(G)(l.complianceRate)),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
-                            En,
+                            Vn,
                             e.toDisplayString(l.runningCount),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
-                            Vn,
+                            hn,
                             e.toDisplayString(l.runningOverdue),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
-                            hn,
+                            kn,
                             e.toDisplayString(e.unref(G)(l.runningOverdueRate)),
                             1
                             /* TEXT */
@@ -1892,13 +1892,13 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                 ]),
                 e.createElementVNode(
                   "div",
-                  kn,
+                  fn,
                   e.toDisplayString(t.$t("按细类（{n} 类）", { n: w.value.byType.length })),
                   1
                   /* TEXT */
                 ),
-                e.createElementVNode("div", fn, [
-                  e.createElementVNode("table", Dn, [
+                e.createElementVNode("div", Dn, [
+                  e.createElementVNode("table", Sn, [
                     e.createElementVNode("thead", null, [
                       e.createElementVNode("tr", null, [
                         e.createElementVNode(
@@ -1924,49 +1924,49 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                         ),
                         e.createElementVNode(
                           "th",
-                          Sn,
+                          $n,
                           e.toDisplayString(t.$t("办结")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
-                          $n,
+                          bn,
                           e.toDisplayString(t.$t("平均用时（天）")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
-                          bn,
+                          _n,
                           e.toDisplayString(t.$t("时效要求")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
-                          _n,
+                          wn,
                           e.toDisplayString(t.$t("超时")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
-                          wn,
+                          Bn,
                           e.toDisplayString(t.$t("合规率")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
-                          Bn,
+                          Cn,
                           e.toDisplayString(t.$t("在途")),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "th",
-                          Cn,
+                          Tn,
                           e.toDisplayString(t.$t("在途逾期")),
                           1
                           /* TEXT */
@@ -2007,49 +2007,49 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                             ),
                             e.createElementVNode(
                               "td",
-                              Tn,
+                              Ln,
                               e.toDisplayString(l.doneCount),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "td",
-                              Ln,
+                              An,
                               e.toDisplayString(e.unref(j)(l.avgDays)),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "td",
-                              An,
+                              Fn,
                               e.toDisplayString(l.limitDays ?? "-"),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "td",
-                              Fn,
+                              On,
                               e.toDisplayString(l.overtime),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "td",
-                              On,
+                              Mn,
                               e.toDisplayString(e.unref(G)(l.complianceRate)),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "td",
-                              Mn,
+                              Rn,
                               e.toDisplayString(l.runningCount),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "td",
-                              Rn,
+                              Kn,
                               e.toDisplayString(l.runningOverdue),
                               1
                               /* TEXT */
@@ -2064,22 +2064,22 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                     ])
                   ])
                 ]),
-                e.createElementVNode("div", Kn, [
+                e.createElementVNode("div", Wn, [
                   e.createElementVNode("div", null, [
                     e.createElementVNode(
                       "div",
-                      Wn,
+                      Un,
                       e.toDisplayString(t.$t("审核人合规率排名（{n} 人）", { n: w.value.reviewerRank.length })),
                       1
                       /* TEXT */
                     ),
-                    e.createElementVNode("div", Un, [
-                      e.createElementVNode("table", zn, [
+                    e.createElementVNode("div", zn, [
+                      e.createElementVNode("table", In, [
                         e.createElementVNode("thead", null, [
                           e.createElementVNode("tr", null, [
                             e.createElementVNode(
                               "th",
-                              In,
+                              Pn,
                               e.toDisplayString(t.$t("排名")),
                               1
                               /* TEXT */
@@ -2107,21 +2107,21 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                             ),
                             e.createElementVNode(
                               "th",
-                              Pn,
+                              jn,
                               e.toDisplayString(t.$t("审核次数")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
-                              jn,
+                              qn,
                               e.toDisplayString(t.$t("合规率")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
-                              qn,
+                              Yn,
                               e.toDisplayString(t.$t("平均用时")),
                               1
                               /* TEXT */
@@ -2137,7 +2137,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                             }, [
                               e.createElementVNode(
                                 "td",
-                                Yn,
+                                Hn,
                                 e.toDisplayString(l.rank),
                                 1
                                 /* TEXT */
@@ -2165,21 +2165,21 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                               ),
                               e.createElementVNode(
                                 "td",
-                                Hn,
+                                Gn,
                                 e.toDisplayString(l.count),
                                 1
                                 /* TEXT */
                               ),
                               e.createElementVNode(
                                 "td",
-                                Gn,
+                                Jn,
                                 e.toDisplayString(e.unref(G)(l.rate)),
                                 1
                                 /* TEXT */
                               ),
                               e.createElementVNode(
                                 "td",
-                                Jn,
+                                Xn,
                                 e.toDisplayString(e.unref(j)(l.avgDays)),
                                 1
                                 /* TEXT */
@@ -2195,18 +2195,18 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                   e.createElementVNode("div", null, [
                     e.createElementVNode(
                       "div",
-                      Xn,
+                      Qn,
                       e.toDisplayString(t.$t("发起人合规率排名（{n} 人）", { n: w.value.initiatorRank.length })),
                       1
                       /* TEXT */
                     ),
-                    e.createElementVNode("div", Qn, [
-                      e.createElementVNode("table", Zn, [
+                    e.createElementVNode("div", Zn, [
+                      e.createElementVNode("table", xn, [
                         e.createElementVNode("thead", null, [
                           e.createElementVNode("tr", null, [
                             e.createElementVNode(
                               "th",
-                              xn,
+                              es,
                               e.toDisplayString(t.$t("排名")),
                               1
                               /* TEXT */
@@ -2227,21 +2227,21 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                             ),
                             e.createElementVNode(
                               "th",
-                              es,
+                              ts,
                               e.toDisplayString(t.$t("办结数")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
-                              ts,
+                              ls,
                               e.toDisplayString(t.$t("合规率")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
-                              ls,
+                              ns,
                               e.toDisplayString(t.$t("平均用时")),
                               1
                               /* TEXT */
@@ -2257,7 +2257,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                             }, [
                               e.createElementVNode(
                                 "td",
-                                ns,
+                                ss,
                                 e.toDisplayString(l.rank),
                                 1
                                 /* TEXT */
@@ -2278,21 +2278,21 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                               ),
                               e.createElementVNode(
                                 "td",
-                                ss,
+                                os,
                                 e.toDisplayString(l.count),
                                 1
                                 /* TEXT */
                               ),
                               e.createElementVNode(
                                 "td",
-                                os,
+                                as,
                                 e.toDisplayString(e.unref(G)(l.rate)),
                                 1
                                 /* TEXT */
                               ),
                               e.createElementVNode(
                                 "td",
-                                as,
+                                rs,
                                 e.toDisplayString(e.unref(j)(l.avgDays)),
                                 1
                                 /* TEXT */
@@ -2308,7 +2308,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                 ]),
                 e.createElementVNode(
                   "div",
-                  rs,
+                  is,
                   e.toDisplayString(t.$t("本期办结超时（{n} 单）", { n: w.value.overtime.length })),
                   1
                   /* TEXT */
@@ -2319,7 +2319,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                 }, null, 8, ["flows", "empty"]),
                 e.createElementVNode(
                   "div",
-                  is,
+                  ds,
                   e.toDisplayString(t.$t("在途已逾期与较大逾期风险（{n} 单）", { n: w.value.runningAbnormal.length })),
                   1
                   /* TEXT */
@@ -2351,8 +2351,8 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
               e.Fragment,
               { key: 1 },
               [
-                e.createElementVNode("div", cs, [
-                  P.value && P.value.candidates.length ? (e.openBlock(), e.createElementBlock("label", us, [
+                e.createElementVNode("div", us, [
+                  P.value && P.value.candidates.length ? (e.openBlock(), e.createElementBlock("label", ms, [
                     e.createElementVNode(
                       "span",
                       null,
@@ -2369,7 +2369,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                       [
                         e.createElementVNode(
                           "option",
-                          ms,
+                          ps,
                           e.toDisplayString(t.$t("自动（上一个同类周期）")),
                           1
                           /* TEXT */
@@ -2380,7 +2380,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           e.renderList(P.value.candidates, (l) => (e.openBlock(), e.createElementBlock("option", {
                             key: l.id,
                             value: l.id
-                          }, e.toDisplayString(l.label), 9, ps))),
+                          }, e.toDisplayString(l.label), 9, ys))),
                           128
                           /* KEYED_FRAGMENT */
                         ))
@@ -2412,14 +2412,14 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                       1
                       /* TEXT */
                     )
-                  ], 8, ys)
+                  ], 8, gs)
                 ]),
                 P.value ? (e.openBlock(), e.createElementBlock(
                   e.Fragment,
                   { key: 0 },
                   [
-                    P.value.previous ? (e.openBlock(), e.createElementBlock("div", vs, [
-                      e.createElementVNode("div", Ns, [
+                    P.value.previous ? (e.openBlock(), e.createElementBlock("div", Ns, [
+                      e.createElementVNode("div", Es, [
                         e.createElementVNode(
                           "small",
                           null,
@@ -2429,13 +2429,13 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                         ),
                         e.createElementVNode(
                           "strong",
-                          Es,
+                          Vs,
                           e.toDisplayString(P.value.previous.label),
                           1
                           /* TEXT */
                         )
                       ]),
-                      e.createElementVNode("div", Vs, [
+                      e.createElementVNode("div", hs, [
                         e.createElementVNode(
                           "small",
                           null,
@@ -2453,7 +2453,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           /* TEXT, CLASS */
                         )
                       ]),
-                      e.createElementVNode("div", hs, [
+                      e.createElementVNode("div", ks, [
                         e.createElementVNode(
                           "small",
                           null,
@@ -2471,7 +2471,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           /* TEXT, CLASS */
                         )
                       ]),
-                      e.createElementVNode("div", ks, [
+                      e.createElementVNode("div", fs, [
                         e.createElementVNode(
                           "small",
                           null,
@@ -2487,7 +2487,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           /* TEXT */
                         )
                       ]),
-                      e.createElementVNode("div", fs, [
+                      e.createElementVNode("div", Ds, [
                         e.createElementVNode(
                           "small",
                           null,
@@ -2505,7 +2505,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           /* TEXT, CLASS */
                         )
                       ]),
-                      e.createElementVNode("div", Ds, [
+                      e.createElementVNode("div", Ss, [
                         e.createElementVNode(
                           "small",
                           null,
@@ -2523,7 +2523,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           /* TEXT, CLASS */
                         )
                       ])
-                    ])) : (e.openBlock(), e.createElementBlock("p", gs, [
+                    ])) : (e.openBlock(), e.createElementBlock("p", vs, [
                       n[39] || (n[39] = e.createElementVNode(
                         "i",
                         { class: "ri-error-warning-line" },
@@ -2539,13 +2539,13 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                     ])),
                     e.createElementVNode(
                       "div",
-                      Ss,
+                      $s,
                       e.toDisplayString(t.$t("各流程类型环比（异常 {n} 类）", { n: P.value.abnormal.length })),
                       1
                       /* TEXT */
                     ),
-                    e.createElementVNode("div", $s, [
-                      e.createElementVNode("table", bs, [
+                    e.createElementVNode("div", bs, [
+                      e.createElementVNode("table", _s, [
                         e.createElementVNode("thead", null, [
                           e.createElementVNode("tr", null, [
                             e.createElementVNode(
@@ -2564,49 +2564,49 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                             ),
                             e.createElementVNode(
                               "th",
-                              _s,
+                              ws,
                               e.toDisplayString(t.$t("办结")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
-                              ws,
+                              Bs,
                               e.toDisplayString(t.$t("平均用时")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
-                              Bs,
-                              e.toDisplayString(t.$t("上期")),
-                              1
-                              /* TEXT */
-                            ),
-                            e.createElementVNode(
-                              "th",
                               Cs,
-                              e.toDisplayString(t.$t("变化")),
+                              e.toDisplayString(t.$t("上期")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
                               Ts,
-                              e.toDisplayString(t.$t("合规率")),
+                              e.toDisplayString(t.$t("变化")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
                               Ls,
-                              e.toDisplayString(t.$t("上期")),
+                              e.toDisplayString(t.$t("合规率")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "th",
                               As,
+                              e.toDisplayString(t.$t("上期")),
+                              1
+                              /* TEXT */
+                            ),
+                            e.createElementVNode(
+                              "th",
+                              Fs,
                               e.toDisplayString(t.$t("变化（百分点）")),
                               1
                               /* TEXT */
@@ -2647,56 +2647,56 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                 ),
                                 e.createElementVNode(
                                   "td",
-                                  Fs,
+                                  Os,
                                   e.toDisplayString(l.doneCount),
                                   1
                                   /* TEXT */
                                 ),
                                 e.createElementVNode(
                                   "td",
-                                  Os,
+                                  Ms,
                                   e.toDisplayString(e.unref(j)(l.avgDays)),
                                   1
                                   /* TEXT */
                                 ),
                                 e.createElementVNode(
                                   "td",
-                                  Ms,
+                                  Rs,
                                   e.toDisplayString(e.unref(j)(l.prevAvgDays)),
                                   1
                                   /* TEXT */
                                 ),
                                 e.createElementVNode(
                                   "td",
-                                  Rs,
+                                  Ks,
                                   e.toDisplayString(e.unref(Oe)(l.avgDelta)),
                                   1
                                   /* TEXT */
                                 ),
                                 e.createElementVNode(
                                   "td",
-                                  Ks,
+                                  Ws,
                                   e.toDisplayString(e.unref(G)(l.complianceRate)),
                                   1
                                   /* TEXT */
                                 ),
                                 e.createElementVNode(
                                   "td",
-                                  Ws,
+                                  Us,
                                   e.toDisplayString(e.unref(G)(l.prevComplianceRate)),
                                   1
                                   /* TEXT */
                                 ),
                                 e.createElementVNode(
                                   "td",
-                                  Us,
+                                  zs,
                                   e.toDisplayString(e.unref(Pe)(l.rateDelta)),
                                   1
                                   /* TEXT */
                                 ),
                                 e.createElementVNode(
                                   "td",
-                                  zs,
+                                  Is,
                                   e.toDisplayString(l.reasons.join(t.$t("；"))),
                                   1
                                   /* TEXT */
@@ -2729,7 +2729,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           ),
                           e.createElementVNode(
                             "span",
-                            Is,
+                            Ps,
                             e.toDisplayString(l.system),
                             1
                             /* TEXT */
@@ -2750,7 +2750,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                             128
                             /* KEYED_FRAGMENT */
                           )),
-                          l.analysis.longestNode ? (e.openBlock(), e.createElementBlock("span", Ps, [
+                          l.analysis.longestNode ? (e.openBlock(), e.createElementBlock("span", js, [
                             n[40] || (n[40] = e.createElementVNode(
                               "i",
                               { class: "ri-timer-flash-line" },
@@ -2765,8 +2765,8 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                             )
                           ])) : e.createCommentVNode("v-if", !0)
                         ]),
-                        l.analysis.nodes.length ? (e.openBlock(), e.createElementBlock("div", qs, [
-                          e.createElementVNode("table", Ys, [
+                        l.analysis.nodes.length ? (e.openBlock(), e.createElementBlock("div", Ys, [
+                          e.createElementVNode("table", Hs, [
                             e.createElementVNode("thead", null, [
                               e.createElementVNode("tr", null, [
                                 e.createElementVNode(
@@ -2785,49 +2785,49 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                 ),
                                 e.createElementVNode(
                                   "th",
-                                  Hs,
+                                  Gs,
                                   e.toDisplayString(t.$t("处理次数")),
                                   1
                                   /* TEXT */
                                 ),
                                 e.createElementVNode(
                                   "th",
-                                  Gs,
+                                  Js,
                                   e.toDisplayString(t.$t("平均耗时（天）")),
                                   1
                                   /* TEXT */
                                 ),
                                 e.createElementVNode(
                                   "th",
-                                  Js,
+                                  Xs,
                                   e.toDisplayString(t.$t("最长（天）")),
                                   1
                                   /* TEXT */
                                 ),
                                 e.createElementVNode(
                                   "th",
-                                  Xs,
+                                  Qs,
                                   e.toDisplayString(t.$t("平均等待（天）")),
                                   1
                                   /* TEXT */
                                 ),
                                 e.createElementVNode(
                                   "th",
-                                  Qs,
+                                  Zs,
                                   e.toDisplayString(t.$t("耗时占比")),
                                   1
                                   /* TEXT */
                                 ),
                                 e.createElementVNode(
                                   "th",
-                                  Zs,
+                                  xs,
                                   e.toDisplayString(t.$t("在途停留数")),
                                   1
                                   /* TEXT */
                                 ),
                                 e.createElementVNode(
                                   "th",
-                                  xs,
+                                  eo,
                                   e.toDisplayString(t.$t("平均停留（天）")),
                                   1
                                   /* TEXT */
@@ -2861,49 +2861,49 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                     ),
                                     e.createElementVNode(
                                       "td",
-                                      eo,
+                                      to,
                                       e.toDisplayString(p.count),
                                       1
                                       /* TEXT */
                                     ),
                                     e.createElementVNode(
                                       "td",
-                                      to,
+                                      lo,
                                       e.toDisplayString(e.unref(j)(p.avgDays)),
                                       1
                                       /* TEXT */
                                     ),
                                     e.createElementVNode(
                                       "td",
-                                      lo,
+                                      no,
                                       e.toDisplayString(e.unref(j)(p.maxDays)),
                                       1
                                       /* TEXT */
                                     ),
                                     e.createElementVNode(
                                       "td",
-                                      no,
+                                      so,
                                       e.toDisplayString(e.unref(j)(p.avgWaitDays)),
                                       1
                                       /* TEXT */
                                     ),
                                     e.createElementVNode(
                                       "td",
-                                      so,
+                                      oo,
                                       e.toDisplayString(e.unref(G)(p.share)),
                                       1
                                       /* TEXT */
                                     ),
                                     e.createElementVNode(
                                       "td",
-                                      oo,
+                                      ao,
                                       e.toDisplayString(p.stuckCount),
                                       1
                                       /* TEXT */
                                     ),
                                     e.createElementVNode(
                                       "td",
-                                      ao,
+                                      ro,
                                       e.toDisplayString(e.unref(j)(p.avgStuckDays)),
                                       1
                                       /* TEXT */
@@ -2919,7 +2919,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           ])
                         ])) : (e.openBlock(), e.createElementBlock(
                           "p",
-                          js,
+                          qs,
                           e.toDisplayString(t.$t("这一类流程没有节点明细，定位不到具体节点")),
                           1
                           /* TEXT */
@@ -2934,7 +2934,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                       [
                         e.createElementVNode(
                           "div",
-                          ro,
+                          io,
                           e.toDisplayString(t.$t("本年度发起、仍未办结且已超时的在途流程（{n} 单）", { n: P.value.yearOverdue.length })),
                           1
                           /* TEXT */
@@ -2957,7 +2957,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
               /* STABLE_FRAGMENT */
             )) : (e.openBlock(), e.createElementBlock(
               "p",
-              ds,
+              cs,
               e.toDisplayString(t.$t("计算完成后在这里和上一周期对比")),
               1
               /* TEXT */
@@ -2987,13 +2987,13 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                     e.createVNode(e.unref(ot)),
                     e.createElementVNode(
                       "div",
-                      uo,
+                      mo,
                       e.toDisplayString(t.$t("按责任人发原因收集邮件（{a} 人，{b} 个流程）", { a: ue.value.length, b: Q.value.length })),
                       1
                       /* TEXT */
                     ),
-                    e.createElementVNode("div", mo, [
-                      e.createElementVNode("table", po, [
+                    e.createElementVNode("div", po, [
+                      e.createElementVNode("table", yo, [
                         e.createElementVNode("thead", null, [
                           e.createElementVNode("tr", null, [
                             e.createElementVNode("th", null, [
@@ -3001,7 +3001,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                 type: "checkbox",
                                 checked: _t.value,
                                 onChange: n[11] || (n[11] = (l) => wt(l.target.checked))
-                              }, null, 40, yo)
+                              }, null, 40, go)
                             ]),
                             e.createElementVNode(
                               "th",
@@ -3012,7 +3012,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                             ),
                             e.createElementVNode(
                               "th",
-                              go,
+                              vo,
                               e.toDisplayString(t.$t("流程数")),
                               1
                               /* TEXT */
@@ -3057,7 +3057,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                       type: "checkbox",
                                       value: l.owner,
                                       disabled: !l.email
-                                    }, null, 8, vo), [
+                                    }, null, 8, No), [
                                       [e.vModelCheckbox, Z.value]
                                     ])
                                   ]),
@@ -3070,7 +3070,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                   ),
                                   e.createElementVNode(
                                     "td",
-                                    No,
+                                    Eo,
                                     e.toDisplayString(l.count),
                                     1
                                     /* TEXT */
@@ -3081,24 +3081,24 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                       value: l.email,
                                       placeholder: t.$t("花名册里没有邮箱，可在这里补"),
                                       onChange: (p) => Bt(l.owner, p.target.value)
-                                    }, null, 40, Eo)
+                                    }, null, 40, Vo)
                                   ]),
                                   e.createElementVNode("td", null, [
                                     l.mailedAt ? (e.openBlock(), e.createElementBlock(
                                       "span",
-                                      Vo,
+                                      ho,
                                       e.toDisplayString(t.$t("已发 {p0}", { p0: e.unref(q.fmtDateTime)(l.mailedAt) })),
                                       1
                                       /* TEXT */
                                     )) : l.email ? (e.openBlock(), e.createElementBlock(
                                       "span",
-                                      ko,
+                                      fo,
                                       e.toDisplayString(t.$t("未发")),
                                       1
                                       /* TEXT */
                                     )) : (e.openBlock(), e.createElementBlock(
                                       "span",
-                                      ho,
+                                      ko,
                                       e.toDisplayString(t.$t("没有邮箱，发不了")),
                                       1
                                       /* TEXT */
@@ -3109,12 +3109,12 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                       type: "button",
                                       class: "ss-link",
                                       onClick: (p) => Ce.value = Ce.value === l.owner ? "" : l.owner
-                                    }, e.toDisplayString(Ce.value === l.owner ? t.$t("收起") : t.$t("预览邮件")), 9, fo)
+                                    }, e.toDisplayString(Ce.value === l.owner ? t.$t("收起") : t.$t("预览邮件")), 9, Do)
                                   ])
                                 ]),
-                                Ce.value === l.owner ? (e.openBlock(), e.createElementBlock("tr", Do, [
-                                  e.createElementVNode("td", So, [
-                                    e.createElementVNode("div", $o, [
+                                Ce.value === l.owner ? (e.openBlock(), e.createElementBlock("tr", So, [
+                                  e.createElementVNode("td", $o, [
+                                    e.createElementVNode("div", bo, [
                                       e.createElementVNode(
                                         "b",
                                         null,
@@ -3149,7 +3149,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                         ])
                       ])
                     ]),
-                    e.createElementVNode("div", bo, [
+                    e.createElementVNode("div", _o, [
                       e.createElementVNode("button", {
                         type: "button",
                         class: "ss-btn primary",
@@ -3171,7 +3171,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           1
                           /* TEXT */
                         )
-                      ], 8, _o),
+                      ], 8, wo),
                       e.createElementVNode("button", {
                         type: "button",
                         class: "ss-btn",
@@ -3190,7 +3190,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           1
                           /* TEXT */
                         )
-                      ], 8, wo),
+                      ], 8, Bo),
                       e.createElementVNode("button", {
                         type: "button",
                         class: "ss-btn",
@@ -3209,7 +3209,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           1
                           /* TEXT */
                         )
-                      ], 8, Bo)
+                      ], 8, Co)
                     ]),
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
@@ -3240,7 +3240,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                       128
                       /* KEYED_FRAGMENT */
                     )),
-                    ke.value ? (e.openBlock(), e.createElementBlock("p", Co, [
+                    ke.value ? (e.openBlock(), e.createElementBlock("p", To, [
                       n[46] || (n[46] = e.createElementVNode(
                         "i",
                         { class: "ri-file-excel-2-line" },
@@ -3269,13 +3269,13 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                     ])) : e.createCommentVNode("v-if", !0),
                     e.createElementVNode(
                       "div",
-                      To,
+                      Lo,
                       e.toDisplayString(t.$t("原因回填与归类（已填 {a} / {b}）", { a: me.value, b: Q.value.length })),
                       1
                       /* TEXT */
                     ),
-                    e.createElementVNode("div", Lo, [
-                      e.createElementVNode("table", Ao, [
+                    e.createElementVNode("div", Ao, [
+                      e.createElementVNode("table", Fo, [
                         e.createElementVNode("thead", null, [
                           e.createElementVNode("tr", null, [
                             e.createElementVNode(
@@ -3315,7 +3315,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                             ),
                             e.createElementVNode(
                               "th",
-                              Fo,
+                              Oo,
                               e.toDisplayString(t.$t("超出（天）")),
                               1
                               /* TEXT */
@@ -3384,7 +3384,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                               ]),
                               e.createElementVNode(
                                 "td",
-                                Oo,
+                                Mo,
                                 e.toDisplayString(e.unref(j)(l.overdueDays)),
                                 1
                                 /* TEXT */
@@ -3397,7 +3397,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                   placeholder: t.$t("填责任人反馈的原因"),
                                   "data-test": `fs-reason-${l.flowNo}`,
                                   onChange: (p) => At(l.key, p.target.value)
-                                }, null, 40, Mo)
+                                }, null, 40, Ro)
                               ]),
                               e.createElementVNode("td", null, [
                                 e.createElementVNode("select", {
@@ -3407,7 +3407,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                 }, [
                                   e.createElementVNode(
                                     "option",
-                                    Ko,
+                                    Wo,
                                     e.toDisplayString(t.$t("未归类")),
                                     1
                                     /* TEXT */
@@ -3418,11 +3418,11 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                     e.renderList(e.unref(g), (p) => (e.openBlock(), e.createElementBlock("option", {
                                       key: p,
                                       value: p
-                                    }, e.toDisplayString(e.unref(yt)(p)), 9, Wo))),
+                                    }, e.toDisplayString(e.unref(yt)(p)), 9, Uo))),
                                     128
                                     /* KEYED_FRAGMENT */
                                   ))
-                                ], 40, Ro)
+                                ], 40, Ko)
                               ])
                             ]))),
                             128
@@ -3431,7 +3431,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                         ])
                       ])
                     ]),
-                    e.createElementVNode("div", Uo, [
+                    e.createElementVNode("div", zo, [
                       e.createElementVNode("button", {
                         type: "button",
                         class: "ss-btn",
@@ -3453,7 +3453,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           1
                           /* TEXT */
                         )
-                      ], 8, zo),
+                      ], 8, Io),
                       e.createElementVNode("button", {
                         type: "button",
                         class: "ss-btn",
@@ -3472,16 +3472,16 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           1
                           /* TEXT */
                         )
-                      ], 8, Io),
+                      ], 8, Po),
                       e.createElementVNode(
                         "span",
-                        Po,
+                        jo,
                         e.toDisplayString(t.$t("模型只在固定的七类里选，不算任何数字；它写的话里出现材料里没有的数字会被去掉")),
                         1
                         /* TEXT */
                       )
                     ]),
-                    lt.value.length ? (e.openBlock(), e.createElementBlock("div", jo, [
+                    lt.value.length ? (e.openBlock(), e.createElementBlock("div", qo, [
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
@@ -3508,7 +3508,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                             rows: "2",
                             placeholder: t.$t("根因说明"),
                             onChange: (p) => Ot(l.id, p.target.value)
-                          }, null, 40, qo)
+                          }, null, 40, Yo)
                         ]))),
                         128
                         /* KEYED_FRAGMENT */
@@ -3517,7 +3517,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                   ],
                   64
                   /* STABLE_FRAGMENT */
-                )) : (e.openBlock(), e.createElementBlock("p", co, [
+                )) : (e.openBlock(), e.createElementBlock("p", uo, [
                   n[41] || (n[41] = e.createElementVNode(
                     "i",
                     { class: "ri-checkbox-circle-line" },
@@ -3531,7 +3531,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                     /* TEXT */
                   )
                 ])),
-                e.createElementVNode("div", Yo, [
+                e.createElementVNode("div", Ho, [
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-btn primary",
@@ -3551,14 +3551,14 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                       1
                       /* TEXT */
                     )
-                  ], 8, Ho)
+                  ], 8, Go)
                 ])
               ],
               64
               /* STABLE_FRAGMENT */
             )) : (e.openBlock(), e.createElementBlock(
               "p",
-              io,
+              co,
               e.toDisplayString(t.$t("计算完成后在这里收集超时原因")),
               1
               /* TEXT */
@@ -3581,7 +3581,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
               e.Fragment,
               { key: 1 },
               [
-                e.createElementVNode("div", Jo, [
+                e.createElementVNode("div", Xo, [
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-btn",
@@ -3603,7 +3603,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                       1
                       /* TEXT */
                     )
-                  ], 8, Xo),
+                  ], 8, Qo),
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-btn",
@@ -3622,16 +3622,16 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                       1
                       /* TEXT */
                     )
-                  ], 8, Qo),
+                  ], 8, Zo),
                   Le.value ? (e.openBlock(), e.createElementBlock(
                     "span",
-                    Zo,
+                    xo,
                     e.toDisplayString(Le.value),
                     1
                     /* TEXT */
                   )) : e.createCommentVNode("v-if", !0)
                 ]),
-                e.createElementVNode("label", xo, [
+                e.createElementVNode("label", ea, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -3659,13 +3659,13 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                   [
                     e.createElementVNode(
                       "div",
-                      ea,
+                      ta,
                       e.toDisplayString(t.$t("改善建议（{n} 条，发送月报时记入改善台账）", { n: te.value.length })),
                       1
                       /* TEXT */
                     ),
-                    e.createElementVNode("div", ta, [
-                      e.createElementVNode("table", la, [
+                    e.createElementVNode("div", la, [
+                      e.createElementVNode("table", na, [
                         e.createElementVNode("thead", null, [
                           e.createElementVNode("tr", null, [
                             e.createElementVNode(
@@ -3729,7 +3729,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                   "onUpdate:modelValue": (M) => l.item = M,
                                   type: "text",
                                   class: "fs-wide"
-                                }, null, 8, na), [
+                                }, null, 8, sa), [
                                   [e.vModelText, l.item]
                                 ])
                               ]),
@@ -3737,7 +3737,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                 e.withDirectives(e.createElementVNode("input", {
                                   "onUpdate:modelValue": (M) => l.dept = M,
                                   type: "text"
-                                }, null, 8, sa), [
+                                }, null, 8, oa), [
                                   [e.vModelText, l.dept]
                                 ])
                               ]),
@@ -3745,7 +3745,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                 e.withDirectives(e.createElementVNode("input", {
                                   "onUpdate:modelValue": (M) => l.owner = M,
                                   type: "text"
-                                }, null, 8, oa), [
+                                }, null, 8, aa), [
                                   [e.vModelText, l.owner]
                                 ])
                               ]),
@@ -3754,7 +3754,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                   "onUpdate:modelValue": (M) => l.requirement = M,
                                   type: "text",
                                   class: "fs-wide"
-                                }, null, 8, aa), [
+                                }, null, 8, ra), [
                                   [e.vModelText, l.requirement]
                                 ])
                               ]),
@@ -3762,7 +3762,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                 e.withDirectives(e.createElementVNode("input", {
                                   "onUpdate:modelValue": (M) => l.deadline = M,
                                   type: "date"
-                                }, null, 8, ra), [
+                                }, null, 8, ia), [
                                   [e.vModelText, l.deadline]
                                 ])
                               ]),
@@ -3771,7 +3771,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                   "onUpdate:modelValue": (M) => l.acceptance = M,
                                   type: "text",
                                   class: "fs-wide"
-                                }, null, 8, ia), [
+                                }, null, 8, da), [
                                   [e.vModelText, l.acceptance]
                                 ])
                               ]),
@@ -3780,7 +3780,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                                   type: "button",
                                   class: "ss-link",
                                   onClick: (M) => te.value.splice(p, 1)
-                                }, e.toDisplayString(t.$t("删除")), 9, da)
+                                }, e.toDisplayString(t.$t("删除")), 9, ca)
                               ])
                             ]))),
                             128
@@ -3789,7 +3789,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                         ])
                       ])
                     ]),
-                    e.createElementVNode("div", ca, [
+                    e.createElementVNode("div", ua, [
                       e.createElementVNode("button", {
                         type: "button",
                         class: "ss-btn sm",
@@ -3813,7 +3813,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                   64
                   /* STABLE_FRAGMENT */
                 )) : e.createCommentVNode("v-if", !0),
-                e.createElementVNode("div", ua, [
+                e.createElementVNode("div", ma, [
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-btn primary",
@@ -3835,7 +3835,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                       1
                       /* TEXT */
                     )
-                  ], 8, ma)
+                  ], 8, pa)
                 ]),
                 le.value ? (e.openBlock(), e.createElementBlock(
                   e.Fragment,
@@ -3866,19 +3866,19 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           type: "button",
                           class: "ss-link",
                           onClick: (p) => e.unref(ie)(l.path)
-                        }, e.toDisplayString(t.$t("打开")), 9, pa),
+                        }, e.toDisplayString(t.$t("打开")), 9, ya),
                         e.createElementVNode("button", {
                           type: "button",
                           class: "ss-link",
                           onClick: (p) => e.unref(ie)(l.path, !0)
-                        }, e.toDisplayString(t.$t("所在文件夹")), 9, ya)
+                        }, e.toDisplayString(t.$t("所在文件夹")), 9, ga)
                       ]))),
                       128
                       /* KEYED_FRAGMENT */
                     )),
                     e.createElementVNode(
                       "div",
-                      ga,
+                      va,
                       e.toDisplayString(le.value.kind === "monthly" ? t.$t("分析报告预览（附件 PDF 的内容）") : t.$t("通报预览（附件网页版的内容）")),
                       1
                       /* TEXT */
@@ -3889,9 +3889,9 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                       srcdoc: le.value.html,
                       title: t.$t("通报预览"),
                       "data-test": "fs-preview"
-                    }, null, 8, va),
+                    }, null, 8, Na),
                     e.createVNode(e.unref(ot)),
-                    e.createElementVNode("label", Na, [
+                    e.createElementVNode("label", Ea, [
                       e.createElementVNode(
                         "span",
                         null,
@@ -3912,7 +3912,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                         [e.vModelText, Ae.value]
                       ])
                     ]),
-                    e.createElementVNode("label", Ea, [
+                    e.createElementVNode("label", Va, [
                       e.createElementVNode(
                         "span",
                         null,
@@ -3933,7 +3933,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                         [e.vModelText, Fe.value]
                       ])
                     ]),
-                    e.createElementVNode("label", Va, [
+                    e.createElementVNode("label", ha, [
                       e.createElementVNode(
                         "span",
                         null,
@@ -3956,7 +3956,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                         [e.vModelText, pe.value]
                       ])
                     ]),
-                    ye.value.bad.length ? (e.openBlock(), e.createElementBlock("p", ha, [
+                    ye.value.bad.length ? (e.openBlock(), e.createElementBlock("p", ka, [
                       n[53] || (n[53] = e.createElementVNode(
                         "i",
                         { class: "ri-error-warning-line" },
@@ -3970,7 +3970,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                         /* TEXT */
                       )
                     ])) : e.createCommentVNode("v-if", !0),
-                    e.createElementVNode("div", ka, [
+                    e.createElementVNode("div", fa, [
                       e.createElementVNode("button", {
                         type: "button",
                         class: "ss-btn primary",
@@ -3992,7 +3992,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           1
                           /* TEXT */
                         )
-                      ], 8, fa),
+                      ], 8, Da),
                       le.value.kind === "monthly" && !U.value?.ledgerWritten && te.value.length ? (e.openBlock(), e.createElementBlock("button", {
                         key: 0,
                         type: "button",
@@ -4012,23 +4012,23 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
                           1
                           /* TEXT */
                         )
-                      ], 8, Da)) : e.createCommentVNode("v-if", !0),
+                      ], 8, Sa)) : e.createCommentVNode("v-if", !0),
                       U.value?.sentAt ? (e.openBlock(), e.createElementBlock(
                         "span",
-                        Sa,
+                        $a,
                         e.toDisplayString(t.$t("已发送 {p0}", { p0: e.unref(q.fmtDateTime)(U.value.sentAt) })),
                         1
                         /* TEXT */
                       )) : e.createCommentVNode("v-if", !0),
                       U.value?.ledgerWritten ? (e.openBlock(), e.createElementBlock(
                         "span",
-                        $a,
+                        ba,
                         e.toDisplayString(t.$t("改善建议已记入台账")),
                         1
                         /* TEXT */
                       )) : e.createCommentVNode("v-if", !0)
                     ]),
-                    De.value ? (e.openBlock(), e.createElementBlock("p", ba, [
+                    De.value ? (e.openBlock(), e.createElementBlock("p", _a, [
                       n[55] || (n[55] = e.createElementVNode(
                         "i",
                         { class: "ri-checkbox-circle-line" },
@@ -4051,7 +4051,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
               /* STABLE_FRAGMENT */
             )) : (e.openBlock(), e.createElementBlock(
               "p",
-              Go,
+              Jo,
               e.toDisplayString(t.$t("计算完成后在这里生成通报")),
               1
               /* TEXT */
@@ -4068,7 +4068,7 @@ const Yt = { class: "ss-module" }, Ht = { class: "ss-steps" }, Gt = { class: "ss
   for (const [E, $] of k)
     y[E] = $;
   return y;
-}, wa = /* @__PURE__ */ Ee(_a, [["__scopeId", "data-v-703d3f90"]]), Xe = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:echarts/core"];
+}, Ba = /* @__PURE__ */ Ee(wa, [["__scopeId", "data-v-a1a585f1"]]), Xe = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:echarts/core"];
 if (!Xe) throw new Error("宿主模块未就绪：npm:echarts/core");
 Xe.default;
 const Qe = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:echarts/renderers"];
@@ -4082,30 +4082,30 @@ if (!Ne) throw new Error("宿主模块未就绪：npm:echarts/components");
 Ne.default;
 const $t = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue-echarts"];
 if (!$t) throw new Error("宿主模块未就绪：npm:vue-echarts");
-const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
+const vt = $t.default, Ca = { class: "fs-board" }, Ta = {
   key: 0,
   class: "ss-note danger"
-}, Ta = {
+}, La = {
   key: 1,
   class: "ss-empty",
   "data-test": "fs-board-empty"
-}, La = { class: "ss-actions fs-filters" }, Aa = { class: "ss-field inline" }, Fa = ["value"], Oa = { class: "ss-field inline" }, Ma = { value: "" }, Ra = ["value"], Ka = { class: "ss-field inline" }, Wa = { value: "" }, Ua = ["value"], za = { class: "ss-field inline" }, Ia = { value: "" }, Pa = ["value"], ja = { class: "ss-field inline" }, qa = { value: "" }, Ya = ["value"], Ha = {
+}, Aa = { class: "ss-actions fs-filters" }, Fa = { class: "ss-field inline" }, Oa = ["value"], Ma = { class: "ss-field inline" }, Ra = { value: "" }, Ka = ["value"], Wa = { class: "ss-field inline" }, Ua = { value: "" }, za = ["value"], Ia = { class: "ss-field inline" }, Pa = { value: "" }, ja = ["value"], qa = { class: "ss-field inline" }, Ya = { value: "" }, Ha = ["value"], Ga = {
   key: 1,
   class: "ri-loader-4-line spin"
-}, Ga = {
+}, Ja = {
   key: 0,
   class: "ss-kpis",
   "data-test": "fs-board-kpis"
-}, Ja = { class: "ss-kpi" }, Xa = { class: "ss-kpi" }, Qa = { class: "ss-kpi accent" }, Za = { class: "ss-kpi" }, xa = { class: "ss-kpi" }, er = { class: "ss-kpi" }, tr = { class: "ss-kpi accent" }, lr = { class: "fs-charts" }, nr = { class: "fs-card" }, sr = { class: "fs-seg" }, or = ["onClick"], ar = {
+}, Xa = { class: "ss-kpi" }, Qa = { class: "ss-kpi" }, Za = { class: "ss-kpi accent" }, xa = { class: "ss-kpi" }, er = { class: "ss-kpi" }, tr = { class: "ss-kpi" }, lr = { class: "ss-kpi accent" }, nr = { class: "fs-charts" }, sr = { class: "fs-card" }, or = { class: "fs-seg" }, ar = ["onClick"], rr = {
   key: 0,
   class: "ss-empty"
-}, rr = { class: "ss-muted" }, ir = { class: "fs-card" }, dr = { class: "ss-muted" }, cr = {
+}, ir = { class: "ss-muted" }, dr = { class: "fs-card" }, cr = { class: "ss-muted" }, ur = {
   key: 0,
   class: "ss-empty"
-}, ur = { class: "fs-card" }, mr = { class: "ss-table-wrap fs-scroll" }, pr = { class: "ss-table" }, yr = { class: "num" }, gr = { class: "num" }, vr = { class: "num" }, Nr = { class: "num" }, Er = { class: "num" }, Vr = { class: "num" }, hr = ["onClick"], kr = { class: "num" }, fr = { class: "num" }, Dr = { class: "num" }, Sr = { class: "num" }, $r = { class: "num" }, br = { class: "num" }, _r = { class: "ss-muted" }, wr = { class: "fs-card" }, Br = { class: "ss-muted" }, Cr = { class: "ss-table-wrap fs-scroll" }, Tr = { class: "ss-table" }, Lr = { class: "num" }, Ar = { class: "num" }, Fr = { class: "num" }, Or = { class: "num" }, Mr = { class: "num" }, Rr = { class: "num" }, Kr = { class: "num" }, Wr = { class: "num" }, Ur = { class: "num" }, zr = { class: "num" }, Ir = { class: "fs-card" }, Pr = { class: "ss-muted" }, jr = { class: "ss-field inline fs-only" }, qr = { class: "ss-table-wrap fs-scroll tall" }, Yr = { class: "ss-table" }, Hr = { class: "num" }, Gr = { class: "num" }, Jr = { class: "num" }, Xr = { class: "num" }, Qr = { class: "num" }, Zr = { class: "num" }, xr = {
+}, mr = { class: "fs-card" }, pr = { class: "ss-table-wrap fs-scroll" }, yr = { class: "ss-table" }, gr = { class: "num" }, vr = { class: "num" }, Nr = { class: "num" }, Er = { class: "num" }, Vr = { class: "num" }, hr = { class: "num" }, kr = ["onClick"], fr = { class: "num" }, Dr = { class: "num" }, Sr = { class: "num" }, $r = { class: "num" }, br = { class: "num" }, _r = { class: "num" }, wr = { class: "ss-muted" }, Br = { class: "fs-card" }, Cr = { class: "ss-muted" }, Tr = { class: "ss-table-wrap fs-scroll" }, Lr = { class: "ss-table" }, Ar = { class: "num" }, Fr = { class: "num" }, Or = { class: "num" }, Mr = { class: "num" }, Rr = { class: "num" }, Kr = { class: "num" }, Wr = { class: "num" }, Ur = { class: "num" }, zr = { class: "num" }, Ir = { class: "num" }, Pr = { class: "fs-card" }, jr = { class: "ss-muted" }, qr = { class: "ss-field inline fs-only" }, Yr = { class: "ss-table-wrap fs-scroll tall" }, Hr = { class: "ss-table" }, Gr = { class: "num" }, Jr = { class: "num" }, Xr = { class: "num" }, Qr = { class: "num" }, Zr = { class: "num" }, xr = { class: "num" }, ei = {
   key: 3,
   class: "ss-note"
-}, ei = /* @__PURE__ */ e.defineComponent({
+}, ti = /* @__PURE__ */ e.defineComponent({
   __name: "BoardTab",
   setup(u) {
     Xe.use([Qe.CanvasRenderer, We.BarChart, We.LineChart, Ne.GridComponent, Ne.TooltipComponent, Ne.LegendComponent, Ne.MarkLineComponent]);
@@ -4193,8 +4193,8 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
         }]
       };
     });
-    return (s, a) => (e.openBlock(), e.createElementBlock("div", Ba, [
-      $.value ? (e.openBlock(), e.createElementBlock("p", Ca, [
+    return (s, a) => (e.openBlock(), e.createElementBlock("div", Ca, [
+      $.value ? (e.openBlock(), e.createElementBlock("p", Ta, [
         a[6] || (a[6] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -4210,7 +4210,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
       ])) : e.createCommentVNode("v-if", !0),
       y.value && !y.value.snapshot ? (e.openBlock(), e.createElementBlock(
         "p",
-        Ta,
+        La,
         e.toDisplayString(s.$t("还没有周期快照。在「通报」页走到第 3 步「计算」，每算一个周期就会存一份，看板从这里取数。")),
         1
         /* TEXT */
@@ -4218,8 +4218,8 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
         e.Fragment,
         { key: 2 },
         [
-          e.createElementVNode("div", La, [
-            e.createElementVNode("label", Aa, [
+          e.createElementVNode("div", Aa, [
+            e.createElementVNode("label", Fa, [
               e.createElementVNode(
                 "span",
                 null,
@@ -4240,7 +4240,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                     e.renderList(U.value, (r) => (e.openBlock(), e.createElementBlock("option", {
                       key: r.id,
                       value: r.id
-                    }, e.toDisplayString(e.unref($e)(r.kind)) + " · " + e.toDisplayString(r.label), 9, Fa))),
+                    }, e.toDisplayString(e.unref($e)(r.kind)) + " · " + e.toDisplayString(r.label), 9, Oa))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -4251,7 +4251,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 [e.vModelSelect, g.snapshotId]
               ])
             ]),
-            e.createElementVNode("label", Oa, [
+            e.createElementVNode("label", Ma, [
               e.createElementVNode(
                 "span",
                 null,
@@ -4268,7 +4268,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 [
                   e.createElementVNode(
                     "option",
-                    Ma,
+                    Ra,
                     e.toDisplayString(s.$t("全部")),
                     1
                     /* TEXT */
@@ -4279,7 +4279,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                     e.renderList(y.value.options.systems, (r) => (e.openBlock(), e.createElementBlock("option", {
                       key: r,
                       value: r
-                    }, e.toDisplayString(r), 9, Ra))),
+                    }, e.toDisplayString(r), 9, Ka))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -4290,7 +4290,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 [e.vModelSelect, g.system]
               ])
             ]),
-            e.createElementVNode("label", Ka, [
+            e.createElementVNode("label", Wa, [
               e.createElementVNode(
                 "span",
                 null,
@@ -4306,7 +4306,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 [
                   e.createElementVNode(
                     "option",
-                    Wa,
+                    Ua,
                     e.toDisplayString(s.$t("全部")),
                     1
                     /* TEXT */
@@ -4317,7 +4317,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                     e.renderList(y.value.options.categories, (r) => (e.openBlock(), e.createElementBlock("option", {
                       key: r,
                       value: r
-                    }, e.toDisplayString(r), 9, Ua))),
+                    }, e.toDisplayString(r), 9, za))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -4328,7 +4328,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 [e.vModelSelect, g.category]
               ])
             ]),
-            e.createElementVNode("label", za, [
+            e.createElementVNode("label", Ia, [
               e.createElementVNode(
                 "span",
                 null,
@@ -4344,7 +4344,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 [
                   e.createElementVNode(
                     "option",
-                    Ia,
+                    Pa,
                     e.toDisplayString(s.$t("全部")),
                     1
                     /* TEXT */
@@ -4355,7 +4355,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                     e.renderList(y.value.options.flowTypes, (r) => (e.openBlock(), e.createElementBlock("option", {
                       key: r,
                       value: r
-                    }, e.toDisplayString(r), 9, Pa))),
+                    }, e.toDisplayString(r), 9, ja))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -4366,7 +4366,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 [e.vModelSelect, g.flowType]
               ])
             ]),
-            e.createElementVNode("label", ja, [
+            e.createElementVNode("label", qa, [
               e.createElementVNode(
                 "span",
                 null,
@@ -4382,7 +4382,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 [
                   e.createElementVNode(
                     "option",
-                    qa,
+                    Ya,
                     e.toDisplayString(s.$t("全部")),
                     1
                     /* TEXT */
@@ -4393,7 +4393,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                     e.renderList(y.value.options.depts, (r) => (e.openBlock(), e.createElementBlock("option", {
                       key: r,
                       value: r
-                    }, e.toDisplayString(r), 9, Ya))),
+                    }, e.toDisplayString(r), 9, Ha))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -4416,7 +4416,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
               1
               /* TEXT */
             )) : e.createCommentVNode("v-if", !0),
-            E.value ? (e.openBlock(), e.createElementBlock("i", Ha)) : e.createCommentVNode("v-if", !0),
+            E.value ? (e.openBlock(), e.createElementBlock("i", Ga)) : e.createCommentVNode("v-if", !0),
             a[7] || (a[7] = e.createElementVNode(
               "span",
               { class: "grow" },
@@ -4436,8 +4436,8 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
               /* TEXT */
             )
           ]),
-          y.value.overall ? (e.openBlock(), e.createElementBlock("div", Ga, [
-            e.createElementVNode("div", Ja, [
+          y.value.overall ? (e.openBlock(), e.createElementBlock("div", Ja, [
+            e.createElementVNode("div", Xa, [
               e.createElementVNode(
                 "small",
                 null,
@@ -4453,7 +4453,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("div", Xa, [
+            e.createElementVNode("div", Qa, [
               e.createElementVNode(
                 "small",
                 null,
@@ -4469,7 +4469,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("div", Qa, [
+            e.createElementVNode("div", Za, [
               e.createElementVNode(
                 "small",
                 null,
@@ -4485,7 +4485,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("div", Za, [
+            e.createElementVNode("div", xa, [
               e.createElementVNode(
                 "small",
                 null,
@@ -4501,7 +4501,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("div", xa, [
+            e.createElementVNode("div", er, [
               e.createElementVNode(
                 "small",
                 null,
@@ -4519,7 +4519,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 /* TEXT, CLASS */
               )
             ]),
-            e.createElementVNode("div", er, [
+            e.createElementVNode("div", tr, [
               e.createElementVNode(
                 "small",
                 null,
@@ -4535,7 +4535,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("div", tr, [
+            e.createElementVNode("div", lr, [
               e.createElementVNode(
                 "small",
                 null,
@@ -4552,8 +4552,8 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
               )
             ])
           ])) : e.createCommentVNode("v-if", !0),
-          e.createElementVNode("div", lr, [
-            e.createElementVNode("section", nr, [
+          e.createElementVNode("div", nr, [
+            e.createElementVNode("section", sr, [
               e.createElementVNode("header", null, [
                 e.createElementVNode(
                   "h3",
@@ -4562,7 +4562,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                   1
                   /* TEXT */
                 ),
-                e.createElementVNode("div", sr, [
+                e.createElementVNode("div", or, [
                   (e.openBlock(), e.createElementBlock(
                     e.Fragment,
                     null,
@@ -4571,7 +4571,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                       type: "button",
                       class: e.normalizeClass({ on: C.value === r }),
                       onClick: (m) => C.value = r
-                    }, e.toDisplayString(e.unref($e)(r)), 11, or)),
+                    }, e.toDisplayString(e.unref($e)(r)), 11, ar)),
                     64
                     /* STABLE_FRAGMENT */
                   ))
@@ -4579,7 +4579,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
               ]),
               _.value.length < 2 ? (e.openBlock(), e.createElementBlock(
                 "p",
-                ar,
+                rr,
                 e.toDisplayString(s.$t("存了两个以上的{p0}周期后显示趋势", { p0: e.unref($e)(C.value) })),
                 1
                 /* TEXT */
@@ -4591,13 +4591,13 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
               }, null, 8, ["option"])),
               e.createElementVNode(
                 "p",
-                rr,
+                ir,
                 e.toDisplayString(s.$t("趋势用的是各周期保存时的整体数字，不随上面的筛选变化")),
                 1
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("section", ir, [
+            e.createElementVNode("section", dr, [
               e.createElementVNode("header", null, [
                 e.createElementVNode(
                   "h3",
@@ -4608,7 +4608,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 ),
                 e.createElementVNode(
                   "span",
-                  dr,
+                  cr,
                   e.toDisplayString(s.$t("办结数最多的前 {n} 类", { n: T.value.length })),
                   1
                   /* TEXT */
@@ -4621,14 +4621,14 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 autoresize: ""
               }, null, 8, ["option"])) : (e.openBlock(), e.createElementBlock(
                 "p",
-                cr,
+                ur,
                 e.toDisplayString(s.$t("这个筛选条件下没有办结的流程")),
                 1
                 /* TEXT */
               ))
             ])
           ]),
-          e.createElementVNode("section", ur, [
+          e.createElementVNode("section", mr, [
             e.createElementVNode("header", null, [
               e.createElementVNode(
                 "h3",
@@ -4638,8 +4638,8 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("div", mr, [
-              e.createElementVNode("table", pr, [
+            e.createElementVNode("div", pr, [
+              e.createElementVNode("table", yr, [
                 e.createElementVNode("thead", null, [
                   e.createElementVNode("tr", null, [
                     e.createElementVNode(
@@ -4665,42 +4665,42 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                     ),
                     e.createElementVNode(
                       "th",
-                      yr,
+                      gr,
                       e.toDisplayString(s.$t("办结")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
-                      gr,
+                      vr,
                       e.toDisplayString(s.$t("平均用时（天）")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
-                      vr,
+                      Nr,
                       e.toDisplayString(s.$t("时效要求")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
-                      Nr,
+                      Er,
                       e.toDisplayString(s.$t("合规率")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
-                      Er,
+                      Vr,
                       e.toDisplayString(s.$t("在途")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
-                      Vr,
+                      hr,
                       e.toDisplayString(s.$t("在途逾期")),
                       1
                       /* TEXT */
@@ -4739,47 +4739,47 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                       ),
                       e.createElementVNode(
                         "td",
-                        kr,
+                        fr,
                         e.toDisplayString(r.doneCount),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
-                        fr,
+                        Dr,
                         e.toDisplayString(e.unref(j)(r.avgDays)),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
-                        Dr,
+                        Sr,
                         e.toDisplayString(r.limitDays ?? "-"),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
-                        Sr,
+                        $r,
                         e.toDisplayString(e.unref(G)(r.complianceRate)),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
-                        $r,
+                        br,
                         e.toDisplayString(r.runningCount),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
-                        br,
+                        _r,
                         e.toDisplayString(r.runningOverdue),
                         1
                         /* TEXT */
                       )
-                    ], 10, hr))),
+                    ], 10, kr))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -4788,13 +4788,13 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
             ]),
             e.createElementVNode(
               "p",
-              _r,
+              wr,
               e.toDisplayString(s.$t("点一行只看这一类的流程明细")),
               1
               /* TEXT */
             )
           ]),
-          e.createElementVNode("section", wr, [
+          e.createElementVNode("section", Br, [
             e.createElementVNode("header", null, [
               e.createElementVNode(
                 "h3",
@@ -4805,19 +4805,19 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
               ),
               e.createElementVNode(
                 "span",
-                Br,
+                Cr,
                 e.toDisplayString(s.$t("{n} 人", { n: y.value.reviewerRank.length })),
                 1
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("div", Cr, [
-              e.createElementVNode("table", Tr, [
+            e.createElementVNode("div", Tr, [
+              e.createElementVNode("table", Lr, [
                 e.createElementVNode("thead", null, [
                   e.createElementVNode("tr", null, [
                     e.createElementVNode(
                       "th",
-                      Lr,
+                      Ar,
                       e.toDisplayString(s.$t("排名")),
                       1
                       /* TEXT */
@@ -4845,28 +4845,28 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                     ),
                     e.createElementVNode(
                       "th",
-                      Ar,
+                      Fr,
                       e.toDisplayString(s.$t("审核次数")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
-                      Fr,
+                      Or,
                       e.toDisplayString(s.$t("合规")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
-                      Or,
+                      Mr,
                       e.toDisplayString(s.$t("合规率")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
-                      Mr,
+                      Rr,
                       e.toDisplayString(s.$t("平均用时")),
                       1
                       /* TEXT */
@@ -4882,7 +4882,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                     }, [
                       e.createElementVNode(
                         "td",
-                        Rr,
+                        Kr,
                         e.toDisplayString(r.rank),
                         1
                         /* TEXT */
@@ -4910,28 +4910,28 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                       ),
                       e.createElementVNode(
                         "td",
-                        Kr,
+                        Wr,
                         e.toDisplayString(r.count),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
-                        Wr,
+                        Ur,
                         e.toDisplayString(r.compliant),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
-                        Ur,
+                        zr,
                         e.toDisplayString(e.unref(G)(r.rate)),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
-                        zr,
+                        Ir,
                         e.toDisplayString(e.unref(j)(r.avgDays)),
                         1
                         /* TEXT */
@@ -4944,7 +4944,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
               ])
             ])
           ]),
-          e.createElementVNode("section", Ir, [
+          e.createElementVNode("section", Pr, [
             e.createElementVNode("header", null, [
               e.createElementVNode(
                 "h3",
@@ -4955,12 +4955,12 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
               ),
               e.createElementVNode(
                 "span",
-                Pr,
+                jr,
                 e.toDisplayString(y.value.flowTotal > y.value.flows.length ? s.$t("共 {a} 单，这里列前 {b} 单；全部明细在「通报」第 3 步导出", { a: y.value.flowTotal, b: y.value.flows.length }) : s.$t("共 {a} 单", { a: y.value.flowTotal })),
                 1
                 /* TEXT */
               ),
-              e.createElementVNode("label", jr, [
+              e.createElementVNode("label", qr, [
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
@@ -4982,8 +4982,8 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                 )
               ])
             ]),
-            e.createElementVNode("div", qr, [
-              e.createElementVNode("table", Yr, [
+            e.createElementVNode("div", Yr, [
+              e.createElementVNode("table", Hr, [
                 e.createElementVNode("thead", null, [
                   e.createElementVNode("tr", null, [
                     e.createElementVNode(
@@ -5030,21 +5030,21 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                     ),
                     e.createElementVNode(
                       "th",
-                      Hr,
+                      Gr,
                       e.toDisplayString(s.$t("用时（天）")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
-                      Gr,
+                      Jr,
                       e.toDisplayString(s.$t("时效要求")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
-                      Jr,
+                      Xr,
                       e.toDisplayString(s.$t("超出（天）")),
                       1
                       /* TEXT */
@@ -5134,21 +5134,21 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
                       ]),
                       e.createElementVNode(
                         "td",
-                        Xr,
+                        Qr,
                         e.toDisplayString(e.unref(j)(r.days)),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
-                        Qr,
+                        Zr,
                         e.toDisplayString(r.limitDays ?? "-"),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
-                        Zr,
+                        xr,
                         e.toDisplayString(r.overdueDays ? e.unref(j)(r.overdueDays) : "-"),
                         1
                         /* TEXT */
@@ -5192,7 +5192,7 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
         ],
         64
         /* STABLE_FRAGMENT */
-      )) : $.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", xr, [
+      )) : $.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", ei, [
         a[8] || (a[8] = e.createElementVNode(
           "i",
           { class: "ri-loader-4-line spin" },
@@ -5208,34 +5208,34 @@ const vt = $t.default, Ba = { class: "fs-board" }, Ca = {
       ]))
     ]));
   }
-}), ti = /* @__PURE__ */ Ee(ei, [["__scopeId", "data-v-17f8aa45"]]), Ze = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useDialog.ts"];
+}), li = /* @__PURE__ */ Ee(ti, [["__scopeId", "data-v-17f8aa45"]]), Ze = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useDialog.ts"];
 if (!Ze) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/useDialog.ts");
 Ze.default;
-const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-kpi" }, oi = { "data-test": "fs-track-open" }, ai = { class: "ss-kpi" }, ri = { class: "ss-kpi" }, ii = { class: "ss-kpi" }, di = { class: "ss-kpi" }, ci = { class: "ss-note info" }, ui = {
+const ni = { class: "fs-track" }, si = { class: "ss-kpis" }, oi = { class: "ss-kpi" }, ai = { "data-test": "fs-track-open" }, ri = { class: "ss-kpi" }, ii = { class: "ss-kpi" }, di = { class: "ss-kpi" }, ci = { class: "ss-kpi" }, ui = { class: "ss-note info" }, mi = {
   key: 0,
   class: "ss-note danger"
-}, mi = { class: "ss-actions" }, pi = { class: "fs-seg" }, yi = ["data-test", "onClick"], gi = { class: "ss-field inline" }, vi = ["placeholder"], Ni = ["disabled"], Ei = {
+}, pi = { class: "ss-actions" }, yi = { class: "fs-seg" }, gi = ["data-test", "onClick"], vi = { class: "ss-field inline" }, Ni = ["placeholder"], Ei = ["disabled"], Vi = {
   key: 1,
   class: "ss-empty"
-}, Vi = ["data-test"], hi = { class: "ss-chip" }, ki = {
+}, hi = ["data-test"], ki = { class: "ss-chip" }, fi = {
   key: 0,
   class: "ss-muted"
-}, fi = {
+}, Di = {
   key: 1,
   class: "ss-chip ok"
-}, Di = {
+}, Si = {
   key: 2,
   class: "ss-chip bad"
-}, Si = {
+}, $i = {
   key: 3,
   class: "ss-chip"
-}, $i = { class: "fs-facts" }, bi = { class: "bad" }, _i = { key: 0 }, wi = { class: "fs-notes" }, Bi = { key: 0 }, Ci = ["onClick"], Ti = { class: "ss-actions" }, Li = ["onUpdate:modelValue", "placeholder", "data-test", "onKeydown"], Ai = ["disabled", "data-test", "onClick"], Fi = ["disabled", "onClick"], Oi = ["disabled", "onClick"], Mi = {
+}, bi = { class: "fs-facts" }, _i = { class: "bad" }, wi = { key: 0 }, Bi = { class: "fs-notes" }, Ci = { key: 0 }, Ti = ["onClick"], Li = { class: "ss-actions" }, Ai = ["onUpdate:modelValue", "placeholder", "data-test", "onKeydown"], Fi = ["disabled", "data-test", "onClick"], Oi = ["disabled", "onClick"], Mi = ["disabled", "onClick"], Ri = {
   key: 0,
   class: "fs-mailbox"
-}, Ri = { class: "ss-field" }, Ki = ["placeholder"], Wi = { class: "ss-field" }, Ui = { class: "ss-field" }, zi = { class: "ss-actions" }, Ii = ["disabled", "onClick"], Pi = {
+}, Ki = { class: "ss-field" }, Wi = ["placeholder"], Ui = { class: "ss-field" }, zi = { class: "ss-field" }, Ii = { class: "ss-actions" }, Pi = ["disabled", "onClick"], ji = {
   key: 2,
   class: "fs-card"
-}, ji = { class: "fs-notes" }, qi = /* @__PURE__ */ e.defineComponent({
+}, qi = { class: "fs-notes" }, Yi = /* @__PURE__ */ e.defineComponent({
   __name: "TrackTab",
   setup(u) {
     const k = [{ key: "open", title: o.t("跟进中") }, { key: "due", title: o.t("今天该跟进") }, { key: "closed", title: o.t("已闭环") }], y = be.useNotificationStore(), E = Ze.useDialog(), $ = e.ref("open"), g = e.ref(""), C = e.ref(!1), b = e.ref(""), U = e.ref(""), R = e.reactive({}), V = e.ref(null), B = e.computed(() => J.value?.thresholds), F = e.computed(() => J.value?.tracking ?? []), I = e.computed(() => J.value?.reminders ?? []), f = e.computed(() => F.value.filter((m) => !m.closedAt)), A = e.computed(() => F.value.filter((m) => !!m.closedAt)), Y = (m) => !m.closedAt && !!m.nextFollowAt && Date.parse(m.nextFollowAt) <= Date.now(), d = (m) => m.intervalDays === (B.value?.externalDays ?? 7) && m.intervalDays !== (B.value?.internalDays ?? 3), O = e.computed(() => f.value.filter(Y)), _ = e.computed(() => {
@@ -5289,9 +5289,9 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
         await D("reminders.clear");
       });
     }
-    return (m, S) => (e.openBlock(), e.createElementBlock("div", li, [
-      e.createElementVNode("div", ni, [
-        e.createElementVNode("div", si, [
+    return (m, S) => (e.openBlock(), e.createElementBlock("div", ni, [
+      e.createElementVNode("div", si, [
+        e.createElementVNode("div", oi, [
           e.createElementVNode(
             "small",
             null,
@@ -5301,13 +5301,13 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
           ),
           e.createElementVNode(
             "strong",
-            oi,
+            ai,
             e.toDisplayString(f.value.length),
             1
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", ai, [
+        e.createElementVNode("div", ri, [
           e.createElementVNode(
             "small",
             null,
@@ -5326,7 +5326,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             /* TEXT, CLASS */
           )
         ]),
-        e.createElementVNode("div", ri, [
+        e.createElementVNode("div", ii, [
           e.createElementVNode(
             "small",
             null,
@@ -5342,7 +5342,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", ii, [
+        e.createElementVNode("div", di, [
           e.createElementVNode(
             "small",
             null,
@@ -5358,7 +5358,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", di, [
+        e.createElementVNode("div", ci, [
           e.createElementVNode(
             "small",
             null,
@@ -5375,7 +5375,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
           )
         ])
       ]),
-      e.createElementVNode("p", ci, [
+      e.createElementVNode("p", ui, [
         S[5] || (S[5] = e.createElementVNode(
           "i",
           { class: "ri-information-line" },
@@ -5389,7 +5389,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
           /* TEXT */
         )
       ]),
-      b.value ? (e.openBlock(), e.createElementBlock("p", ui, [
+      b.value ? (e.openBlock(), e.createElementBlock("p", mi, [
         S[6] || (S[6] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -5403,8 +5403,8 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("div", mi, [
-        e.createElementVNode("div", pi, [
+      e.createElementVNode("div", pi, [
+        e.createElementVNode("div", yi, [
           (e.openBlock(), e.createElementBlock(
             e.Fragment,
             null,
@@ -5414,12 +5414,12 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               class: e.normalizeClass({ on: $.value === v.key }),
               "data-test": `fs-track-view-${v.key}`,
               onClick: (K) => $.value = v.key
-            }, e.toDisplayString(v.title), 11, yi)),
+            }, e.toDisplayString(v.title), 11, gi)),
             64
             /* STABLE_FRAGMENT */
           ))
         ]),
-        e.createElementVNode("label", gi, [
+        e.createElementVNode("label", vi, [
           e.createElementVNode(
             "span",
             null,
@@ -5431,7 +5431,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             "onUpdate:modelValue": S[0] || (S[0] = (v) => g.value = v),
             type: "text",
             placeholder: m.$t("单号、流程名、处理人")
-          }, null, 8, vi), [
+          }, null, 8, Ni), [
             [e.vModelText, g.value]
           ])
         ]),
@@ -5460,11 +5460,11 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             1
             /* TEXT */
           )
-        ], 8, Ni)
+        ], 8, Ei)
       ]),
       _.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
         "p",
-        Ei,
+        Vi,
         e.toDisplayString($.value === "closed" ? m.$t("还没有闭环的记录") : $.value === "due" ? m.$t("今天没有到跟进日的流程") : m.$t("没有需要跟进的在途流程")),
         1
         /* TEXT */
@@ -5480,7 +5480,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
           e.createElementVNode("header", null, [
             e.createElementVNode(
               "span",
-              hi,
+              ki,
               e.toDisplayString(v.system),
               1
               /* TEXT */
@@ -5501,7 +5501,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             ),
             v.title ? (e.openBlock(), e.createElementBlock(
               "span",
-              ki,
+              fi,
               e.toDisplayString(v.title),
               1
               /* TEXT */
@@ -5517,25 +5517,25 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             ),
             v.closedAt ? (e.openBlock(), e.createElementBlock(
               "span",
-              fi,
+              Di,
               e.toDisplayString(m.$t("已闭环 {p0}", { p0: e.unref(q.fmtDateTime)(v.closedAt) })),
               1
               /* TEXT */
             )) : Y(v) ? (e.openBlock(), e.createElementBlock(
               "span",
-              Di,
+              Si,
               e.toDisplayString(m.$t("该跟进了")),
               1
               /* TEXT */
             )) : (e.openBlock(), e.createElementBlock(
               "span",
-              Si,
+              $i,
               e.toDisplayString(m.$t("下次跟进 {p0}", { p0: e.unref(q.fmtDateTime)(v.nextFollowAt) })),
               1
               /* TEXT */
             ))
           ]),
-          e.createElementVNode("p", $i, [
+          e.createElementVNode("p", bi, [
             e.createElementVNode(
               "span",
               null,
@@ -5552,7 +5552,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             ),
             e.createElementVNode(
               "span",
-              bi,
+              _i,
               e.toDisplayString(m.$t("超出 {p0} 天", { p0: e.unref(j)(v.overdueDays) })),
               1
               /* TEXT */
@@ -5566,7 +5566,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             ),
             v.currentNodeDays != null ? (e.openBlock(), e.createElementBlock(
               "span",
-              _i,
+              wi,
               e.toDisplayString(m.$t("节点停留 {p0} 天", { p0: e.unref(j)(v.currentNodeDays) })),
               1
               /* TEXT */
@@ -5586,7 +5586,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               /* TEXT */
             )
           ]),
-          e.createElementVNode("ul", wi, [
+          e.createElementVNode("ul", Bi, [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
@@ -5627,19 +5627,19 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               128
               /* KEYED_FRAGMENT */
             )),
-            v.notes.length > 4 && U.value !== v.key ? (e.openBlock(), e.createElementBlock("li", Bi, [
+            v.notes.length > 4 && U.value !== v.key ? (e.openBlock(), e.createElementBlock("li", Ci, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-link",
                 onClick: (K) => U.value = v.key
-              }, e.toDisplayString(m.$t("看全部 {n} 条记录", { n: v.notes.length })), 9, Ci)
+              }, e.toDisplayString(m.$t("看全部 {n} 条记录", { n: v.notes.length })), 9, Ti)
             ])) : e.createCommentVNode("v-if", !0)
           ]),
           v.closedAt ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
             e.Fragment,
             { key: 0 },
             [
-              e.createElementVNode("div", Ti, [
+              e.createElementVNode("div", Li, [
                 e.withDirectives(e.createElementVNode("input", {
                   "onUpdate:modelValue": (K) => R[v.key] = K,
                   type: "text",
@@ -5647,7 +5647,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                   placeholder: m.$t("记一条处理进度（记完自动顺延下次跟进时间）"),
                   "data-test": `fs-note-${v.flowNo}`,
                   onKeydown: e.withKeys(e.withModifiers((K) => X(v), ["prevent"]), ["enter"])
-                }, null, 40, Li), [
+                }, null, 40, Ai), [
                   [e.vModelText, R[v.key]]
                 ]),
                 e.createElementVNode("button", {
@@ -5669,7 +5669,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                     1
                     /* TEXT */
                   )
-                ], 8, Ai),
+                ], 8, Fi),
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ss-btn sm",
@@ -5688,7 +5688,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                     1
                     /* TEXT */
                   )
-                ], 8, Fi),
+                ], 8, Oi),
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ss-btn sm ghost",
@@ -5707,10 +5707,10 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                     1
                     /* TEXT */
                   )
-                ], 8, Oi)
+                ], 8, Mi)
               ]),
-              V.value && V.value.key === v.key ? (e.openBlock(), e.createElementBlock("div", Mi, [
-                e.createElementVNode("label", Ri, [
+              V.value && V.value.key === v.key ? (e.openBlock(), e.createElementBlock("div", Ri, [
+                e.createElementVNode("label", Ki, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -5722,11 +5722,11 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                     "onUpdate:modelValue": S[1] || (S[1] = (K) => V.value.to = K),
                     type: "text",
                     placeholder: m.$t("花名册里没有邮箱，在这里填")
-                  }, null, 8, Ki), [
+                  }, null, 8, Wi), [
                     [e.vModelText, V.value.to]
                   ])
                 ]),
-                e.createElementVNode("label", Wi, [
+                e.createElementVNode("label", Ui, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -5747,7 +5747,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                     [e.vModelText, V.value.subject]
                   ])
                 ]),
-                e.createElementVNode("label", Ui, [
+                e.createElementVNode("label", zi, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -5768,7 +5768,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                     [e.vModelText, V.value.body]
                   ])
                 ]),
-                e.createElementVNode("div", zi, [
+                e.createElementVNode("div", Ii, [
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-btn primary sm",
@@ -5790,7 +5790,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                       1
                       /* TEXT */
                     )
-                  ], 8, Ii),
+                  ], 8, Pi),
                   e.createElementVNode(
                     "button",
                     {
@@ -5808,11 +5808,11 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             64
             /* STABLE_FRAGMENT */
           ))
-        ], 10, Vi))),
+        ], 10, hi))),
         128
         /* KEYED_FRAGMENT */
       )),
-      I.value.length ? (e.openBlock(), e.createElementBlock("section", Pi, [
+      I.value.length ? (e.openBlock(), e.createElementBlock("section", ji, [
         e.createElementVNode("header", null, [
           e.createElementVNode(
             "h3",
@@ -5833,7 +5833,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             /* TEXT */
           )
         ]),
-        e.createElementVNode("ul", ji, [
+        e.createElementVNode("ul", qi, [
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
@@ -5885,28 +5885,28 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
       ])) : e.createCommentVNode("v-if", !0)
     ]));
   }
-}), Yi = /* @__PURE__ */ Ee(qi, [["__scopeId", "data-v-e7a13b34"]]), Hi = { class: "fs-ledger" }, Gi = { class: "ss-kpis" }, Ji = ["data-test"], Xi = { class: "ss-kpi" }, Qi = { class: "ss-note info" }, Zi = {
+}), Hi = /* @__PURE__ */ Ee(Yi, [["__scopeId", "data-v-e7a13b34"]]), Gi = { class: "fs-ledger" }, Ji = { class: "ss-kpis" }, Xi = ["data-test"], Qi = { class: "ss-kpi" }, Zi = { class: "ss-note info" }, xi = {
   key: 0,
   class: "ss-note danger"
-}, xi = { class: "ss-actions" }, ed = { class: "fs-seg" }, td = ["data-test", "onClick"], ld = ["disabled"], nd = ["disabled"], sd = {
+}, ed = { class: "ss-actions" }, td = { class: "fs-seg" }, ld = ["data-test", "onClick"], nd = ["disabled"], sd = ["disabled"], od = {
   key: 1,
   class: "ss-file-out"
-}, od = { class: "ss-field" }, ad = { class: "ss-grid" }, rd = { class: "ss-field" }, id = { class: "ss-field" }, dd = { class: "ss-field" }, cd = { class: "ss-field" }, ud = { class: "ss-field" }, md = { class: "ss-actions" }, pd = ["disabled"], yd = {
+}, ad = { class: "ss-field" }, rd = { class: "ss-grid" }, id = { class: "ss-field" }, dd = { class: "ss-field" }, cd = { class: "ss-field" }, ud = { class: "ss-field" }, md = { class: "ss-field" }, pd = { class: "ss-actions" }, yd = ["disabled"], gd = {
   key: 3,
   class: "ss-empty"
-}, gd = {
+}, vd = {
   key: 0,
   class: "ss-chip bad"
-}, vd = { class: "fs-facts" }, Nd = {
+}, Nd = { class: "fs-facts" }, Ed = {
   key: 0,
   class: "fs-line"
-}, Ed = {
+}, Vd = {
   key: 1,
   class: "fs-line"
-}, Vd = {
+}, hd = {
   key: 2,
   class: "fs-notes"
-}, hd = { key: 0 }, kd = ["onClick"], fd = { class: "ss-actions" }, Dd = ["onUpdate:modelValue", "placeholder", "onKeydown"], Sd = ["disabled", "onClick"], $d = ["disabled", "onClick"], bd = ["disabled", "onClick"], _d = ["disabled", "onClick"], wd = ["disabled", "onClick"], Bd = ["disabled", "onClick"], Cd = /* @__PURE__ */ e.defineComponent({
+}, kd = { key: 0 }, fd = ["onClick"], Dd = { class: "ss-actions" }, Sd = ["onUpdate:modelValue", "placeholder", "onKeydown"], $d = ["disabled", "onClick"], bd = ["disabled", "onClick"], _d = ["disabled", "onClick"], wd = ["disabled", "onClick"], Bd = ["disabled", "onClick"], Cd = ["disabled", "onClick"], Td = /* @__PURE__ */ e.defineComponent({
   __name: "LedgerTab",
   setup(u, { expose: k }) {
     const y = ["doing", "overdue", "done", "archived"], E = e.ref(!1), $ = e.ref(""), g = e.ref(""), C = e.ref(""), b = e.ref(null), U = e.ref(""), R = e.reactive({}), V = e.computed(() => J.value?.ledger ?? []), B = e.computed(() => J.value?.thresholds.improveRemindDays ?? 7), F = e.computed(() => Object.fromEntries(y.map((c) => [c, V.value.filter((s) => s.status === c).length]))), I = e.computed(() => V.value.filter((c) => c.status === "doing" && (() => {
@@ -5964,8 +5964,8 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
         g.value = await D("ledger.export");
       });
     }
-    return k({ startEdit: O, save: _, editing: b }), (c, s) => (e.openBlock(), e.createElementBlock("div", Hi, [
-      e.createElementVNode("div", Gi, [
+    return k({ startEdit: O, save: _, editing: b }), (c, s) => (e.openBlock(), e.createElementBlock("div", Gi, [
+      e.createElementVNode("div", Ji, [
         (e.openBlock(), e.createElementBlock(
           e.Fragment,
           null,
@@ -5983,12 +5983,12 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             e.createElementVNode("strong", {
               class: e.normalizeClass({ bad: a === "overdue" && F.value[a] > 0 }),
               "data-test": `fs-ledger-count-${a}`
-            }, e.toDisplayString(F.value[a]), 11, Ji)
+            }, e.toDisplayString(F.value[a]), 11, Xi)
           ])),
           64
           /* STABLE_FRAGMENT */
         )),
-        e.createElementVNode("div", Xi, [
+        e.createElementVNode("div", Qi, [
           e.createElementVNode(
             "small",
             null,
@@ -6007,7 +6007,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
           )
         ])
       ]),
-      e.createElementVNode("p", Qi, [
+      e.createElementVNode("p", Zi, [
         s[11] || (s[11] = e.createElementVNode(
           "i",
           { class: "ri-information-line" },
@@ -6021,7 +6021,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
           /* TEXT */
         )
       ]),
-      $.value ? (e.openBlock(), e.createElementBlock("p", Zi, [
+      $.value ? (e.openBlock(), e.createElementBlock("p", xi, [
         s[12] || (s[12] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -6035,8 +6035,8 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("div", xi, [
-        e.createElementVNode("div", ed, [
+      e.createElementVNode("div", ed, [
+        e.createElementVNode("div", td, [
           e.createElementVNode(
             "button",
             {
@@ -6057,7 +6057,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               class: e.normalizeClass({ on: C.value === a }),
               "data-test": `fs-ledger-filter-${a}`,
               onClick: (r) => C.value = a
-            }, e.toDisplayString(e.unref(qe)(a)), 11, td)),
+            }, e.toDisplayString(e.unref(qe)(a)), 11, ld)),
             64
             /* STABLE_FRAGMENT */
           ))
@@ -6088,7 +6088,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             1
             /* TEXT */
           )
-        ], 8, ld),
+        ], 8, nd),
         e.createElementVNode("button", {
           type: "button",
           class: "ss-btn",
@@ -6108,9 +6108,9 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             1
             /* TEXT */
           )
-        ], 8, nd)
+        ], 8, sd)
       ]),
-      g.value ? (e.openBlock(), e.createElementBlock("p", sd, [
+      g.value ? (e.openBlock(), e.createElementBlock("p", od, [
         s[16] || (s[16] = e.createElementVNode(
           "i",
           { class: "ri-file-excel-2-line" },
@@ -6163,7 +6163,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             1
             /* TEXT */
           ),
-          e.createElementVNode("label", od, [
+          e.createElementVNode("label", ad, [
             e.createElementVNode(
               "span",
               null,
@@ -6185,8 +6185,8 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               [e.vModelText, b.value.item]
             ])
           ]),
-          e.createElementVNode("div", ad, [
-            e.createElementVNode("label", rd, [
+          e.createElementVNode("div", rd, [
+            e.createElementVNode("label", id, [
               e.createElementVNode(
                 "span",
                 null,
@@ -6208,7 +6208,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                 [e.vModelText, b.value.dept]
               ])
             ]),
-            e.createElementVNode("label", id, [
+            e.createElementVNode("label", dd, [
               e.createElementVNode(
                 "span",
                 null,
@@ -6230,7 +6230,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                 [e.vModelText, b.value.owner]
               ])
             ]),
-            e.createElementVNode("label", dd, [
+            e.createElementVNode("label", cd, [
               e.createElementVNode(
                 "span",
                 null,
@@ -6253,7 +6253,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               ])
             ])
           ]),
-          e.createElementVNode("label", cd, [
+          e.createElementVNode("label", ud, [
             e.createElementVNode(
               "span",
               null,
@@ -6274,7 +6274,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               [e.vModelText, b.value.requirement]
             ])
           ]),
-          e.createElementVNode("label", ud, [
+          e.createElementVNode("label", md, [
             e.createElementVNode(
               "span",
               null,
@@ -6295,7 +6295,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               [e.vModelText, b.value.acceptance]
             ])
           ]),
-          e.createElementVNode("div", md, [
+          e.createElementVNode("div", pd, [
             e.createElementVNode("button", {
               type: "submit",
               class: "ss-btn primary",
@@ -6314,7 +6314,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                 1
                 /* TEXT */
               )
-            ], 8, pd),
+            ], 8, yd),
             e.createElementVNode(
               "button",
               {
@@ -6333,7 +6333,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
       )) : e.createCommentVNode("v-if", !0),
       f.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
         "p",
-        yd,
+        gd,
         e.toDisplayString(V.value.length ? c.$t("这个状态下没有事项") : c.$t("台账还是空的。月度通报发出后改善建议会记到这里，也可以手工登记。")),
         1
         /* TEXT */
@@ -6359,7 +6359,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                 3
                 /* TEXT, CLASS */
               ),
-              a.escalated && a.status === "overdue" ? (e.openBlock(), e.createElementBlock("span", gd, [
+              a.escalated && a.status === "overdue" ? (e.openBlock(), e.createElementBlock("span", vd, [
                 s[18] || (s[18] = e.createElementVNode(
                   "i",
                   { class: "ri-alarm-warning-line" },
@@ -6398,7 +6398,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                 /* TEXT, CLASS */
               )) : e.createCommentVNode("v-if", !0)
             ]),
-            e.createElementVNode("p", vd, [
+            e.createElementVNode("p", Nd, [
               e.createElementVNode(
                 "span",
                 null,
@@ -6428,7 +6428,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                 /* TEXT */
               )
             ]),
-            a.requirement ? (e.openBlock(), e.createElementBlock("p", Nd, [
+            a.requirement ? (e.openBlock(), e.createElementBlock("p", Ed, [
               e.createElementVNode(
                 "b",
                 null,
@@ -6442,7 +6442,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                 /* TEXT */
               )
             ])) : e.createCommentVNode("v-if", !0),
-            a.acceptance ? (e.openBlock(), e.createElementBlock("p", Ed, [
+            a.acceptance ? (e.openBlock(), e.createElementBlock("p", Vd, [
               e.createElementVNode(
                 "b",
                 null,
@@ -6456,7 +6456,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                 /* TEXT */
               )
             ])) : e.createCommentVNode("v-if", !0),
-            a.progress.length ? (e.openBlock(), e.createElementBlock("ul", Vd, [
+            a.progress.length ? (e.openBlock(), e.createElementBlock("ul", hd, [
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
@@ -6479,15 +6479,15 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                 128
                 /* KEYED_FRAGMENT */
               )),
-              a.progress.length > 3 && U.value !== a.id ? (e.openBlock(), e.createElementBlock("li", hd, [
+              a.progress.length > 3 && U.value !== a.id ? (e.openBlock(), e.createElementBlock("li", kd, [
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ss-link",
                   onClick: (r) => U.value = a.id
-                }, e.toDisplayString(c.$t("看全部 {n} 条进展", { n: a.progress.length })), 9, kd)
+                }, e.toDisplayString(c.$t("看全部 {n} 条进展", { n: a.progress.length })), 9, fd)
               ])) : e.createCommentVNode("v-if", !0)
             ])) : e.createCommentVNode("v-if", !0),
-            e.createElementVNode("div", fd, [
+            e.createElementVNode("div", Dd, [
               a.status !== "archived" ? (e.openBlock(), e.createElementBlock(
                 e.Fragment,
                 { key: 0 },
@@ -6499,7 +6499,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                     placeholder: c.$t("记一条执行进展（与责任人确认的情况）"),
                     "data-test": "fs-ledger-progress",
                     onKeydown: e.withKeys(e.withModifiers((r) => z(a), ["prevent"]), ["enter"])
-                  }, null, 40, Dd), [
+                  }, null, 40, Sd), [
                     [e.vModelText, R[a.id]]
                   ]),
                   e.createElementVNode("button", {
@@ -6521,7 +6521,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                       1
                       /* TEXT */
                     )
-                  ], 8, Sd)
+                  ], 8, $d)
                 ],
                 64
                 /* STABLE_FRAGMENT */
@@ -6546,7 +6546,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                   1
                   /* TEXT */
                 )
-              ], 8, $d)) : e.createCommentVNode("v-if", !0),
+              ], 8, bd)) : e.createCommentVNode("v-if", !0),
               a.status === "done" ? (e.openBlock(), e.createElementBlock("button", {
                 key: 2,
                 type: "button",
@@ -6567,26 +6567,26 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                   1
                   /* TEXT */
                 )
-              ], 8, bd)) : e.createCommentVNode("v-if", !0),
+              ], 8, _d)) : e.createCommentVNode("v-if", !0),
               a.status === "done" || a.status === "archived" ? (e.openBlock(), e.createElementBlock("button", {
                 key: 3,
                 type: "button",
                 class: "ss-link",
                 disabled: E.value,
                 onClick: (r) => T(a, "doing")
-              }, e.toDisplayString(c.$t("重新打开")), 9, _d)) : e.createCommentVNode("v-if", !0),
+              }, e.toDisplayString(c.$t("重新打开")), 9, wd)) : e.createCommentVNode("v-if", !0),
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-link",
                 disabled: E.value,
                 onClick: (r) => O(a)
-              }, e.toDisplayString(c.$t("修改")), 9, wd),
+              }, e.toDisplayString(c.$t("修改")), 9, Bd),
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-link danger",
                 disabled: E.value,
                 onClick: (r) => X(a)
-              }, e.toDisplayString(c.$t("删除")), 9, Bd)
+              }, e.toDisplayString(c.$t("删除")), 9, Cd)
             ])
           ],
           2
@@ -6597,34 +6597,34 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
       ))
     ]));
   }
-}), Td = /* @__PURE__ */ Ee(Cd, [["__scopeId", "data-v-e10df1bf"]]), Ld = { class: "fs-rules" }, Ad = {
+}), Ld = /* @__PURE__ */ Ee(Td, [["__scopeId", "data-v-e10df1bf"]]), Ad = { class: "fs-rules" }, Fd = {
   key: 0,
   class: "ss-note danger"
-}, Fd = {
+}, Od = {
   key: 1,
   class: "ss-note"
-}, Od = { class: "fs-card" }, Md = ["disabled"], Rd = ["disabled"], Kd = { class: "ss-muted" }, Wd = { class: "ss-actions" }, Ud = { class: "fs-seg" }, zd = ["data-test", "onClick"], Id = { class: "ss-field inline" }, Pd = ["placeholder"], jd = { class: "ss-table-wrap fs-scroll" }, qd = {
+}, Md = { class: "fs-card" }, Rd = ["disabled"], Kd = ["disabled"], Wd = { class: "ss-muted" }, Ud = { class: "ss-actions" }, zd = { class: "fs-seg" }, Id = ["data-test", "onClick"], Pd = { class: "ss-field inline" }, jd = ["placeholder"], qd = { class: "ss-table-wrap fs-scroll" }, Yd = {
   key: 0,
   class: "ss-table"
-}, Yd = {
+}, Hd = {
   key: 1,
   class: "ss-table"
-}, Hd = { class: "num" }, Gd = { class: "num" }, Jd = {
+}, Gd = { class: "num" }, Jd = { class: "num" }, Xd = {
   key: 2,
   class: "ss-table"
-}, Xd = {
+}, Qd = {
   key: 3,
   class: "ss-table"
-}, Qd = { class: "num" }, Zd = { class: "num" }, xd = {
+}, Zd = { class: "num" }, xd = { class: "num" }, ec = {
   key: 4,
   class: "ss-table"
-}, ec = { class: "ss-muted" }, tc = { class: "fs-card" }, lc = ["disabled"], nc = { class: "ss-grid" }, sc = { class: "ss-field" }, oc = { class: "ss-field" }, ac = { class: "ss-field" }, rc = { class: "ss-field" }, ic = { class: "ss-field" }, dc = { class: "ss-field" }, cc = { class: "ss-field" }, uc = { class: "ss-actions" }, mc = ["disabled"], pc = {
+}, tc = { class: "ss-muted" }, lc = { class: "fs-card" }, nc = ["disabled"], sc = { class: "ss-grid" }, oc = { class: "ss-field" }, ac = { class: "ss-field" }, rc = { class: "ss-field" }, ic = { class: "ss-field" }, dc = { class: "ss-field" }, cc = { class: "ss-field" }, uc = { class: "ss-field" }, mc = { class: "ss-actions" }, pc = ["disabled"], yc = {
   key: 0,
   class: "ss-chip ok"
-}, yc = { class: "fs-card" }, gc = { class: "ss-muted" }, vc = { class: "fs-cal" }, Nc = { class: "ss-field" }, Ec = { class: "ss-field" }, Vc = { class: "ss-actions" }, hc = ["disabled"], kc = {
+}, gc = { class: "fs-card" }, vc = { class: "ss-muted" }, Nc = { class: "fs-cal" }, Ec = { class: "ss-field" }, Vc = { class: "ss-field" }, hc = { class: "ss-actions" }, kc = ["disabled"], fc = {
   key: 0,
   class: "ss-chip ok"
-}, fc = { class: "fs-card" }, Dc = { class: "ss-file-out" }, Sc = { class: "ss-muted" }, ve = 300, $c = /* @__PURE__ */ e.defineComponent({
+}, Dc = { class: "fs-card" }, Sc = { class: "ss-file-out" }, $c = { class: "ss-muted" }, ve = 300, bc = /* @__PURE__ */ e.defineComponent({
   __name: "RulesTab",
   setup(u) {
     const k = [
@@ -6717,8 +6717,8 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
         await D("settings.patch", { patch: { outputDir: i } });
       });
     }
-    return (i, h) => (e.openBlock(), e.createElementBlock("div", Ld, [
-      g.value ? (e.openBlock(), e.createElementBlock("p", Ad, [
+    return (i, h) => (e.openBlock(), e.createElementBlock("div", Ad, [
+      g.value ? (e.openBlock(), e.createElementBlock("p", Fd, [
         h[11] || (h[11] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -6732,7 +6732,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      !E.value && !g.value ? (e.openBlock(), e.createElementBlock("p", Fd, [
+      !E.value && !g.value ? (e.openBlock(), e.createElementBlock("p", Od, [
         h[12] || (h[12] = e.createElementVNode(
           "i",
           { class: "ri-loader-4-line spin" },
@@ -6750,7 +6750,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
         e.Fragment,
         { key: 2 },
         [
-          e.createElementVNode("section", Od, [
+          e.createElementVNode("section", Md, [
             e.createElementVNode("header", null, [
               e.createElementVNode(
                 "h3",
@@ -6795,7 +6795,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                   1
                   /* TEXT */
                 )
-              ], 8, Md),
+              ], 8, Rd),
               E.value.custom ? (e.openBlock(), e.createElementBlock("button", {
                 key: 0,
                 type: "button",
@@ -6816,11 +6816,11 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                   1
                   /* TEXT */
                 )
-              ], 8, Rd)) : e.createCommentVNode("v-if", !0)
+              ], 8, Kd)) : e.createCommentVNode("v-if", !0)
             ]),
             e.createElementVNode(
               "p",
-              Kd,
+              Wd,
               e.toDisplayString(i.$t("导入时整体替换下面五张表。工作簿里要有这五张工作表：端到端用时、CSS各节点时效要求、oa、费控节点内外部、oa费控个人节点时效要求、审核人身份。导入后「通报」里已经算过的结果要重新计算。")),
               1
               /* TEXT */
@@ -6848,8 +6848,8 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               128
               /* KEYED_FRAGMENT */
             )),
-            e.createElementVNode("div", Wd, [
-              e.createElementVNode("div", Ud, [
+            e.createElementVNode("div", Ud, [
+              e.createElementVNode("div", zd, [
                 (e.openBlock(), e.createElementBlock(
                   e.Fragment,
                   null,
@@ -6872,12 +6872,12 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                       1
                       /* TEXT */
                     )
-                  ], 10, zd)),
+                  ], 10, Id)),
                   64
                   /* STABLE_FRAGMENT */
                 ))
               ]),
-              e.createElementVNode("label", Id, [
+              e.createElementVNode("label", Pd, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -6889,13 +6889,13 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                   "onUpdate:modelValue": h[0] || (h[0] = (N) => U.value = N),
                   type: "text",
                   placeholder: i.$t("流程名、节点、姓名")
-                }, null, 8, Pd), [
+                }, null, 8, jd), [
                   [e.vModelText, U.value]
                 ])
               ])
             ]),
-            e.createElementVNode("div", jd, [
-              b.value === "e2e" ? (e.openBlock(), e.createElementBlock("table", qd, [
+            e.createElementVNode("div", qd, [
+              b.value === "e2e" ? (e.openBlock(), e.createElementBlock("table", Yd, [
                 e.createElementVNode("thead", null, [
                   e.createElementVNode("tr", null, [
                     e.createElementVNode(
@@ -6966,7 +6966,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                     /* KEYED_FRAGMENT */
                   ))
                 ])
-              ])) : b.value === "cssNodes" ? (e.openBlock(), e.createElementBlock("table", Yd, [
+              ])) : b.value === "cssNodes" ? (e.openBlock(), e.createElementBlock("table", Hd, [
                 e.createElementVNode("thead", null, [
                   e.createElementVNode("tr", null, [
                     e.createElementVNode(
@@ -6999,7 +6999,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                     ),
                     e.createElementVNode(
                       "th",
-                      Hd,
+                      Gd,
                       e.toDisplayString(i.$t("单节点要求（工作日）")),
                       1
                       /* TEXT */
@@ -7052,7 +7052,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                       ]),
                       e.createElementVNode(
                         "td",
-                        Gd,
+                        Jd,
                         e.toDisplayString(N.limitWorkdays ?? "-"),
                         1
                         /* TEXT */
@@ -7069,7 +7069,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                     /* KEYED_FRAGMENT */
                   ))
                 ])
-              ])) : b.value === "oaFkNodes" ? (e.openBlock(), e.createElementBlock("table", Jd, [
+              ])) : b.value === "oaFkNodes" ? (e.openBlock(), e.createElementBlock("table", Xd, [
                 e.createElementVNode("thead", null, [
                   e.createElementVNode("tr", null, [
                     e.createElementVNode(
@@ -7130,7 +7130,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                     /* KEYED_FRAGMENT */
                   ))
                 ])
-              ])) : b.value === "personal" ? (e.openBlock(), e.createElementBlock("table", Xd, [
+              ])) : b.value === "personal" ? (e.openBlock(), e.createElementBlock("table", Qd, [
                 e.createElementVNode("thead", null, [
                   e.createElementVNode("tr", null, [
                     e.createElementVNode(
@@ -7177,7 +7177,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                     ),
                     e.createElementVNode(
                       "th",
-                      Qd,
+                      Zd,
                       e.toDisplayString(i.$t("时效要求（天）")),
                       1
                       /* TEXT */
@@ -7233,7 +7233,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                       ),
                       e.createElementVNode(
                         "td",
-                        Zd,
+                        xd,
                         e.toDisplayString(N.limitDays ?? "-"),
                         1
                         /* TEXT */
@@ -7243,7 +7243,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                     /* KEYED_FRAGMENT */
                   ))
                 ])
-              ])) : (e.openBlock(), e.createElementBlock("table", xd, [
+              ])) : (e.openBlock(), e.createElementBlock("table", ec, [
                 e.createElementVNode("thead", null, [
                   e.createElementVNode("tr", null, [
                     e.createElementVNode(
@@ -7290,13 +7290,13 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             ]),
             e.createElementVNode(
               "p",
-              ec,
+              tc,
               e.toDisplayString(b.value === "managers" ? i.$t("名单以外的人按非管理干部算；花名册里「身份」写了管理干部的人也会算作管理干部。") : r.value),
               1
               /* TEXT */
             )
           ]),
-          e.createElementVNode("section", tc, [
+          e.createElementVNode("section", lc, [
             e.createElementVNode("header", null, [
               e.createElementVNode(
                 "h3",
@@ -7317,10 +7317,10 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                 class: "ss-link",
                 disabled: $.value,
                 onClick: de
-              }, e.toDisplayString(i.$t("恢复默认")), 9, lc)
+              }, e.toDisplayString(i.$t("恢复默认")), 9, nc)
             ]),
-            e.createElementVNode("div", nc, [
-              e.createElementVNode("label", sc, [
+            e.createElementVNode("div", sc, [
+              e.createElementVNode("label", oc, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -7350,7 +7350,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                   ]
                 ])
               ]),
-              e.createElementVNode("label", oc, [
+              e.createElementVNode("label", ac, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -7378,7 +7378,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                   ]
                 ])
               ]),
-              e.createElementVNode("label", ac, [
+              e.createElementVNode("label", rc, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -7408,7 +7408,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                   ]
                 ])
               ]),
-              e.createElementVNode("label", rc, [
+              e.createElementVNode("label", ic, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -7436,7 +7436,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                   ]
                 ])
               ]),
-              e.createElementVNode("label", ic, [
+              e.createElementVNode("label", dc, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -7464,7 +7464,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                   ]
                 ])
               ]),
-              e.createElementVNode("label", dc, [
+              e.createElementVNode("label", cc, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -7492,7 +7492,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                   ]
                 ])
               ]),
-              e.createElementVNode("label", cc, [
+              e.createElementVNode("label", uc, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -7521,7 +7521,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                 ])
               ])
             ]),
-            e.createElementVNode("div", uc, [
+            e.createElementVNode("div", mc, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
@@ -7541,17 +7541,17 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                   1
                   /* TEXT */
                 )
-              ], 8, mc),
+              ], 8, pc),
               R.value === "th" ? (e.openBlock(), e.createElementBlock(
                 "span",
-                pc,
+                yc,
                 e.toDisplayString(i.$t("已保存")),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
             ])
           ]),
-          e.createElementVNode("section", yc, [
+          e.createElementVNode("section", gc, [
             e.createElementVNode("header", null, [
               e.createElementVNode(
                 "h3",
@@ -7562,14 +7562,14 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               ),
               e.createElementVNode(
                 "span",
-                gc,
+                vc,
                 e.toDisplayString(i.$t("CSS 节点的个人审核用时只算工作日：周末不算，下面的节假日不算，调休上班的周末要算")),
                 1
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("div", vc, [
-              e.createElementVNode("label", Nc, [
+            e.createElementVNode("div", Nc, [
+              e.createElementVNode("label", Ec, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -7591,7 +7591,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                   [e.vModelText, B.value]
                 ])
               ]),
-              e.createElementVNode("label", Ec, [
+              e.createElementVNode("label", Vc, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -7614,7 +7614,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                 ])
               ])
             ]),
-            e.createElementVNode("div", Vc, [
+            e.createElementVNode("div", hc, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
@@ -7634,17 +7634,17 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                   1
                   /* TEXT */
                 )
-              ], 8, hc),
+              ], 8, kc),
               R.value === "cal" ? (e.openBlock(), e.createElementBlock(
                 "span",
-                kc,
+                fc,
                 e.toDisplayString(i.$t("已保存")),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
             ])
           ]),
-          e.createElementVNode("section", fc, [
+          e.createElementVNode("section", Dc, [
             e.createElementVNode("header", null, [
               e.createElementVNode(
                 "h3",
@@ -7654,7 +7654,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("p", Dc, [
+            e.createElementVNode("p", Sc, [
               h[20] || (h[20] = e.createElementVNode(
                 "i",
                 { class: "ri-folder-line" },
@@ -7695,7 +7695,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             ]),
             e.createElementVNode(
               "p",
-              Sc,
+              $c,
               e.toDisplayString(i.$t("通报、明细表、原因收集表、示例数据和台账导出都放在这里")),
               1
               /* TEXT */
@@ -7707,31 +7707,31 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
       )) : e.createCommentVNode("v-if", !0)
     ]));
   }
-}), bc = /* @__PURE__ */ Ee($c, [["__scopeId", "data-v-b38aae3f"]]), _c = { class: "fs-workbench" }, wc = { class: "workbench-header" }, Bc = { class: "heading" }, Cc = { class: "eyebrow" }, Tc = { class: "subtitle" }, Lc = { class: "header-actions" }, Ac = ["disabled"], Fc = {
+}), _c = /* @__PURE__ */ Ee(bc, [["__scopeId", "data-v-b38aae3f"]]), wc = { class: "fs-workbench" }, Bc = { class: "workbench-header" }, Cc = { class: "heading" }, Tc = { class: "eyebrow" }, Lc = { class: "subtitle" }, Ac = { class: "header-actions" }, Fc = ["disabled"], Oc = {
   key: 0,
   class: "fs-bar"
-}, Oc = { class: "ss-muted" }, Mc = { class: "fs-bar__rule" }, Rc = { class: "no" }, Kc = { class: "yes" }, Wc = {
+}, Mc = { class: "ss-muted" }, Rc = { class: "fs-bar__rule" }, Kc = { class: "no" }, Wc = { class: "yes" }, Uc = {
   class: "fs-tabs",
   role: "tablist"
-}, Uc = ["aria-selected", "data-test", "onClick"], zc = {
+}, zc = ["aria-selected", "data-test", "onClick"], Ic = {
   key: 0,
-  class: "fs-badge"
-}, Ic = {
-  key: 1,
   class: "fs-badge"
 }, Pc = {
   key: 1,
-  class: "fs-body"
+  class: "fs-badge"
 }, jc = {
+  key: 1,
+  class: "fs-body"
+}, qc = {
   key: 4,
   class: "fs-ov"
-}, qc = { class: "ss-panel" }, Yc = { class: "fs-list" }, Hc = { class: "ss-panel" }, Gc = { class: "fs-list" }, Jc = { class: "ss-panel" }, Xc = { class: "fs-list" }, Qc = { class: "ss-panel" }, Zc = { class: "fs-list" }, xc = {
+}, Yc = { class: "ss-panel" }, Hc = { class: "fs-list" }, Gc = { class: "ss-panel" }, Jc = { class: "fs-list" }, Xc = { class: "ss-panel" }, Qc = { class: "fs-list" }, Zc = { class: "ss-panel" }, xc = { class: "fs-list" }, eu = {
   key: 2,
   class: "ss-note danger"
-}, eu = {
+}, tu = {
   key: 3,
   class: "ss-note"
-}, Nt = "totalclaw:flow-sla-tab:v1", tu = /* @__PURE__ */ e.defineComponent({
+}, Nt = "totalclaw:flow-sla-tab:v1", lu = /* @__PURE__ */ e.defineComponent({
   __name: "FlowSlaWorkbenchView",
   setup(u) {
     const k = [
@@ -7778,9 +7778,9 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
       });
     }), e.onBeforeUnmount(() => {
       Y?.(), A && clearTimeout(A);
-    }), (d, O) => (e.openBlock(), e.createElementBlock("div", _c, [
-      e.createElementVNode("header", wc, [
-        e.createElementVNode("div", Bc, [
+    }), (d, O) => (e.openBlock(), e.createElementBlock("div", wc, [
+      e.createElementVNode("header", Bc, [
+        e.createElementVNode("div", Cc, [
           e.createVNode(zt),
           O[0] || (O[0] = e.createElementVNode(
             "span",
@@ -7794,7 +7794,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
           e.createElementVNode("div", null, [
             e.createElementVNode(
               "p",
-              Cc,
+              Tc,
               e.toDisplayString(d.$t("行业工作台")),
               1
               /* TEXT */
@@ -7808,14 +7808,14 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             ),
             e.createElementVNode(
               "p",
-              Tc,
+              Lc,
               e.toDisplayString(d.$t("把 OA、费控、CSS 三个系统导出的流程报表放进来，按《时效看板指标》的规则算出每个流程和每位审核人是否超时，出时效看板、周报和月度分析报告，跟进在途流程和改善建议。数字全部由规则计算，邮件由你确认后发出。")),
               1
               /* TEXT */
             )
           ])
         ]),
-        e.createElementVNode("div", Lc, [
+        e.createElementVNode("div", Ac, [
           e.createElementVNode("button", {
             class: "ss-btn",
             disabled: b.value,
@@ -7835,10 +7835,10 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               1
               /* TEXT */
             )
-          ], 8, Ac)
+          ], 8, Fc)
         ])
       ]),
-      e.unref($) ? (e.openBlock(), e.createElementBlock("section", Fc, [
+      e.unref($) ? (e.openBlock(), e.createElementBlock("section", Oc, [
         e.createElementVNode("span", null, [
           O[1] || (O[1] = e.createElementVNode(
             "i",
@@ -7855,13 +7855,13 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
         ]),
         e.createElementVNode(
           "span",
-          Oc,
+          Mc,
           e.toDisplayString(d.$t("周期快照 {a} · 在途跟进 {b} · 改善事项 {c} · 规则 {d}", { a: e.unref($).snapshots.length, b: R.value, c: B.value, d: e.unref($).rules.custom ? d.$t("导入版") : d.$t("内置版") })),
           1
           /* TEXT */
         ),
-        e.createElementVNode("p", Mc, [
-          e.createElementVNode("span", Rc, [
+        e.createElementVNode("p", Rc, [
+          e.createElementVNode("span", Kc, [
             O[2] || (O[2] = e.createElementVNode(
               "i",
               { class: "ri-close-circle-line" },
@@ -7875,7 +7875,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               /* TEXT */
             )
           ]),
-          e.createElementVNode("span", Kc, [
+          e.createElementVNode("span", Wc, [
             O[3] || (O[3] = e.createElementVNode(
               "i",
               { class: "ri-checkbox-circle-line" },
@@ -7891,7 +7891,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
           ])
         ])
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("nav", Wc, [
+      e.createElementVNode("nav", Uc, [
         (e.openBlock(), e.createElementBlock(
           e.Fragment,
           null,
@@ -7922,26 +7922,26 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             ),
             _.key === "track" && V.value ? (e.openBlock(), e.createElementBlock(
               "em",
-              zc,
+              Ic,
               e.toDisplayString(V.value),
               1
               /* TEXT */
             )) : e.createCommentVNode("v-if", !0),
             _.key === "ledger" && F.value ? (e.openBlock(), e.createElementBlock(
               "em",
-              Ic,
+              Pc,
               e.toDisplayString(F.value),
               1
               /* TEXT */
             )) : e.createCommentVNode("v-if", !0)
-          ], 10, Uc)),
+          ], 10, zc)),
           64
           /* STABLE_FRAGMENT */
         ))
       ]),
-      C.value ? (e.openBlock(), e.createElementBlock("div", Pc, [
+      C.value ? (e.openBlock(), e.createElementBlock("div", jc, [
         e.withDirectives(e.createVNode(
-          wa,
+          Ba,
           null,
           null,
           512
@@ -7949,8 +7949,8 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
         ), [
           [e.vShow, g.value === "bulletin"]
         ]),
-        g.value === "board" ? (e.openBlock(), e.createBlock(ti, { key: 0 })) : g.value === "track" ? (e.openBlock(), e.createBlock(Yi, { key: 1 })) : g.value === "ledger" ? (e.openBlock(), e.createBlock(Td, { key: 2 })) : g.value === "rules" ? (e.openBlock(), e.createBlock(bc, { key: 3 })) : g.value === "overview" ? (e.openBlock(), e.createElementBlock("div", jc, [
-          e.createElementVNode("section", qc, [
+        g.value === "board" ? (e.openBlock(), e.createBlock(li, { key: 0 })) : g.value === "track" ? (e.openBlock(), e.createBlock(Hi, { key: 1 })) : g.value === "ledger" ? (e.openBlock(), e.createBlock(Ld, { key: 2 })) : g.value === "rules" ? (e.openBlock(), e.createBlock(_c, { key: 3 })) : g.value === "overview" ? (e.openBlock(), e.createElementBlock("div", qc, [
+          e.createElementVNode("section", Yc, [
             e.createElementVNode(
               "h3",
               null,
@@ -7958,7 +7958,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               1
               /* TEXT */
             ),
-            e.createElementVNode("ul", Yc, [
+            e.createElementVNode("ul", Hc, [
               e.createElementVNode(
                 "li",
                 null,
@@ -8010,7 +8010,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               )
             ])
           ]),
-          e.createElementVNode("section", Hc, [
+          e.createElementVNode("section", Gc, [
             e.createElementVNode(
               "h3",
               null,
@@ -8018,7 +8018,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               1
               /* TEXT */
             ),
-            e.createElementVNode("ul", Gc, [
+            e.createElementVNode("ul", Jc, [
               e.createElementVNode(
                 "li",
                 null,
@@ -8084,7 +8084,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               )
             ])
           ]),
-          e.createElementVNode("section", Jc, [
+          e.createElementVNode("section", Xc, [
             e.createElementVNode(
               "h3",
               null,
@@ -8092,7 +8092,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               1
               /* TEXT */
             ),
-            e.createElementVNode("ul", Xc, [
+            e.createElementVNode("ul", Qc, [
               e.createElementVNode(
                 "li",
                 null,
@@ -8116,7 +8116,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               )
             ])
           ]),
-          e.createElementVNode("section", Qc, [
+          e.createElementVNode("section", Zc, [
             e.createElementVNode(
               "h3",
               null,
@@ -8124,7 +8124,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
               1
               /* TEXT */
             ),
-            e.createElementVNode("ul", Zc, [
+            e.createElementVNode("ul", xc, [
               e.createElementVNode(
                 "li",
                 null,
@@ -8170,7 +8170,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
             ])
           ])
         ])) : e.createCommentVNode("v-if", !0)
-      ])) : U.value ? (e.openBlock(), e.createElementBlock("p", xc, [
+      ])) : U.value ? (e.openBlock(), e.createElementBlock("p", eu, [
         O[4] || (O[4] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -8183,7 +8183,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
           1
           /* TEXT */
         )
-      ])) : (e.openBlock(), e.createElementBlock("p", eu, [
+      ])) : (e.openBlock(), e.createElementBlock("p", tu, [
         O[5] || (O[5] = e.createElementVNode(
           "i",
           { class: "ri-loader-4-line spin" },
@@ -8199,7 +8199,7 @@ const li = { class: "fs-track" }, ni = { class: "ss-kpis" }, si = { class: "ss-k
       ]))
     ]));
   }
-}), lu = /* @__PURE__ */ Ee(tu, [["__scopeId", "data-v-6735afe1"]]);
+}), nu = /* @__PURE__ */ Ee(lu, [["__scopeId", "data-v-6735afe1"]]);
 export {
-  lu as default
+  nu as default
 };

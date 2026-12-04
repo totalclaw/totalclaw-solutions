@@ -69,7 +69,7 @@
               <tbody>
                 <tr v-for="u in check.unmatched" :key="u.system + u.flowName" :class="{ bad: !u.regular && u.system === 'CSS' }">
                   <td>{{ u.system }}</td><td>{{ u.flowName }}</td><td class="num">{{ u.count }}</td>
-                  <td>{{ u.system === 'CSS' ? $t('没有时效要求，不参与合规率') : u.regular ? $t('已确认为常规流程') : $t('按常规流程（无整体时效要求）') }}</td>
+                  <td class="wrap">{{ u.system === 'CSS' ? $t('没有时效要求，不参与合规率') : u.regular ? $t('已确认为常规流程') : $t('按常规流程（无整体时效要求）') }}</td>
                   <td>
                     <select :disabled="!!busy" :data-test="`fs-alias-${u.flowName}`" @change="setAlias(u.system, u.flowName, ($event.target as HTMLSelectElement).value)">
                       <option value="">{{ $t('— 选择规则细类 —') }}</option>

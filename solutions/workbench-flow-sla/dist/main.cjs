@@ -43,6 +43,7 @@ var import_node_path5 = require("node:path");
 var import_ipc_contracts3 = require("npm:@totalclaw/ipc-contracts");
 var import_i18n7 = require("npm:@totalclaw/i18n");
 var import_userFacingError = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
+var import_openPathGuarded = require("host:apps/desktop-shell/src/main/utils/openPathGuarded.ts");
 var import_quitRegistry = require("host:apps/desktop-shell/src/main/util/quitRegistry.ts");
 var import_workbenchLlm = require("host:apps/desktop-shell/src/main/services/workbenchLlm.ts");
 var import_excel3 = require("host:apps/desktop-shell/src/main/services/serviceSettlement/excel.ts");
@@ -7787,7 +7788,7 @@ function registerFlowSlaHandlers(deps) {
         import_electron.shell.showItemInFolder(p.path);
         return true;
       }
-      const err = await import_electron.shell.openPath(p.path);
+      const err = await (0, import_openPathGuarded.openPathGuarded)(p.path);
       if (err) throw new Error(err);
       return true;
     },
@@ -8357,7 +8358,7 @@ var hostApi = 2;
 var registerFunction = "registerFlowSlaHandlers";
 var cleanup;
 function activate(ctx) {
-  cleanup = registerFlowSlaHandlers(ctx.host.deps);
+  cleanup = registerFlowSlaHandlers(ctx.host.deps, ctx);
 }
 async function deactivate() {
   const c = cleanup;
