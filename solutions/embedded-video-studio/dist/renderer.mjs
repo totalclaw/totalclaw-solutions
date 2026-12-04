@@ -1,57 +1,57 @@
 const e = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue"];
 if (!e) throw new Error("宿主模块未就绪：npm:vue");
 e.default;
-const vt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue-router"];
-if (!vt) throw new Error("宿主模块未就绪：npm:vue-router");
-vt.default;
-const ft = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/videoProductionEstimate.ts"];
-if (!ft) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/videoProductionEstimate.ts");
+const ft = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue-router"];
+if (!ft) throw new Error("宿主模块未就绪：npm:vue-router");
 ft.default;
-const io = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/PageBackButton.vue"];
-if (!io) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/PageBackButton.vue");
-const xo = io.default, gt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/stores/notification.ts"];
-if (!gt) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/stores/notification.ts");
+const gt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/videoProductionEstimate.ts"];
+if (!gt) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/videoProductionEstimate.ts");
 gt.default;
-const ht = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/humanizeChatError.ts"];
-if (!ht) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/humanizeChatError.ts");
+const co = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/PageBackButton.vue"];
+if (!co) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/PageBackButton.vue");
+const ol = co.default, ht = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/stores/notification.ts"];
+if (!ht) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/stores/notification.ts");
 ht.default;
+const bt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/humanizeChatError.ts"];
+if (!bt) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/humanizeChatError.ts");
+bt.default;
 const ae = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/humanize.ts"];
 if (!ae) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/humanize.ts");
 ae.default;
 const l = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/i18n.ts"];
 if (!l) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/i18n.ts");
 l.default;
-const bt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useLocale.ts"];
-if (!bt) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/useLocale.ts");
-bt.default;
-const ro = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/workflow/HumanConfirmCard.vue"];
-if (!ro) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/workflow/HumanConfirmCard.vue");
-const el = ro.default, Nt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useNativeBrowserModalLock.ts"];
-if (!Nt) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/useNativeBrowserModalLock.ts");
+const Nt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useLocale.ts"];
+if (!Nt) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/useLocale.ts");
 Nt.default;
+const uo = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/workflow/HumanConfirmCard.vue"];
+if (!uo) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/workflow/HumanConfirmCard.vue");
+const ll = uo.default, Et = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useNativeBrowserModalLock.ts"];
+if (!Et) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/useNativeBrowserModalLock.ts");
+Et.default;
 const ye = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/seedanceShots.ts"];
 if (!ye) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/seedanceShots.ts");
 ye.default;
-const so = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/PublishRunPanel.vue"];
-if (!so) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/PublishRunPanel.vue");
-const tl = so.default, ie = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/publishPlatforms.ts"];
+const po = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/PublishRunPanel.vue"];
+if (!po) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/PublishRunPanel.vue");
+const nl = po.default, ie = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/publishPlatforms.ts"];
 if (!ie) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/publishPlatforms.ts");
 ie.default;
-const co = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/StepRunAlert.vue"];
-if (!co) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/StepRunAlert.vue");
-const ol = co.default, Et = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useStepWatchdog.ts"];
-if (!Et) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/useStepWatchdog.ts");
-Et.default;
-const wt = "totalclaw:video-studio-direct-run:v1", u = e.ref("idle"), g = e.ref({}), y = e.ref([]), v = e.ref(""), Ke = e.ref(0), F = e.ref(0), Q = e.ref(0), ze = e.ref(0), D = e.ref(""), B = e.ref(!1), re = e.ref(!1);
-function ll(E = Date.now()) {
+const mo = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/StepRunAlert.vue"];
+if (!mo) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/StepRunAlert.vue");
+const al = mo.default, wt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useStepWatchdog.ts"];
+if (!wt) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/useStepWatchdog.ts");
+wt.default;
+const yt = "totalclaw:video-studio-direct-run:v1", u = e.ref("idle"), g = e.ref({}), y = e.ref([]), v = e.ref(""), ze = e.ref(0), F = e.ref(0), Q = e.ref(0), Fe = e.ref(0), D = e.ref(""), B = e.ref(!1), re = e.ref(!1);
+function il(E = Date.now()) {
   Q.value = E;
 }
 e.watch([v, g], () => {
-  u.value === "running" && D.value && ll();
+  u.value === "running" && D.value && il();
 });
-function nl() {
+function rl() {
   try {
-    const E = localStorage.getItem(wt);
+    const E = localStorage.getItem(yt);
     if (!E) return null;
     const V = JSON.parse(E);
     if (!V || typeof V != "object") return null;
@@ -61,80 +61,80 @@ function nl() {
     return null;
   }
 }
-function al(E) {
+function sl(E) {
   try {
-    localStorage.setItem(wt, JSON.stringify(E));
+    localStorage.setItem(yt, JSON.stringify(E));
   } catch {
   }
 }
-function uo() {
+function vo() {
   try {
-    localStorage.removeItem(wt);
+    localStorage.removeItem(yt);
   } catch {
   }
 }
-function eo(E, V) {
+function lo(E, V) {
   const $ = Date.now();
-  B.value = !1, re.value = !1, D.value = E, Ke.value = $, F.value = 0, Q.value = $, ze.value = 0, u.value = "running", al({ startedAt: $, mode: E, project: V });
+  B.value = !1, re.value = !1, D.value = E, ze.value = $, F.value = 0, Q.value = $, Fe.value = 0, u.value = "running", sl({ startedAt: $, mode: E, project: V });
 }
-function to() {
-  uo();
+function no() {
+  vo();
 }
-function il() {
-  B.value = !1, uo();
+function dl() {
+  B.value = !1, vo();
 }
-function po() {
+function fo() {
   if (B.value || u.value === "running") return !1;
-  const E = nl();
-  return E ? (B.value = !0, D.value = E.mode, Ke.value = E.startedAt, F.value = 0, Q.value = 0, ze.value = 0, re.value = !1, u.value = "failed", g.value = {}, v.value = l.t("应用重启或页面刷新导致上次成片中断，请重新生成"), !0) : !1;
+  const E = rl();
+  return E ? (B.value = !0, D.value = E.mode, ze.value = E.startedAt, F.value = 0, Q.value = 0, Fe.value = 0, re.value = !1, u.value = "failed", g.value = {}, v.value = l.t("应用重启或页面刷新导致上次成片中断，请重新生成"), !0) : !1;
 }
-po();
-const rl = { class: "video-studio-page" }, sl = { class: "studio-hero" }, dl = { class: "hero-copy" }, cl = { class: "hero-kicker" }, ul = { class: "hero-actions" }, pl = ["aria-label"], ml = {
+fo();
+const cl = { class: "studio-hero" }, ul = { class: "hero-copy" }, pl = { class: "hero-kicker" }, ml = { class: "hero-actions" }, vl = ["aria-label"], fl = {
   key: 0,
   class: "ri-arrow-right-s-line flow-arrow"
-}, vl = { class: "job-progress-heading" }, fl = { class: "job-progress-title" }, gl = { class: "job-progress-icon" }, hl = {
+}, gl = { class: "job-progress-heading" }, hl = { class: "job-progress-title" }, bl = { class: "job-progress-icon" }, Nl = {
   key: 0,
   class: "job-progress-number"
-}, bl = {
+}, El = {
   key: 0,
   class: "job-progress-time"
-}, Nl = {
+}, wl = {
   key: 1,
   class: "job-progress-number"
-}, El = ["disabled"], wl = ["aria-valuenow"], yl = { class: "job-progress-stages" }, Vl = {
+}, yl = ["disabled"], Vl = ["aria-valuenow"], Sl = { class: "job-progress-stages" }, kl = {
   key: 0,
   class: "publish-confirm-panel"
-}, Sl = { class: "publish-confirm-head" }, kl = ["disabled"], _l = { class: "publish-confirm-hint" }, Dl = { class: "publish-confirm-list" }, Tl = { class: "publish-confirm-pick" }, Al = ["checked", "onChange"], Pl = { class: "publish-confirm-name" }, $l = ["onClick"], Cl = { class: "publish-confirm-actions" }, Il = { class: "publish-confirm-summary" }, Ll = ["disabled"], Ol = ["disabled"], Ml = { class: "model-strip" }, Bl = { class: "model-copy" }, jl = { class: "model-heading" }, Rl = { class: "model-copy" }, Wl = { class: "model-heading" }, Kl = ["title", "disabled"], zl = { class: "studio-grid" }, Fl = { class: "studio-form" }, Ul = { class: "form-card" }, Jl = { class: "section-head" }, ql = { class: "field-grid" }, Hl = { class: "field" }, Yl = ["placeholder"], Gl = { class: "field" }, Ql = ["placeholder"], Zl = { class: "field full" }, Xl = { class: "folder-picker" }, xl = ["placeholder"], en = { class: "field full" }, tn = { class: "field-label-row" }, on = ["disabled"], ln = ["placeholder"], nn = { class: "form-card" }, an = { class: "section-head" }, rn = { class: "choice-grid production-grid" }, sn = ["disabled", "title", "onClick"], dn = { class: "choice-icon" }, cn = { class: "field render-ratio" }, un = { value: "9:16" }, pn = { value: "16:9" }, mn = { value: "1:1" }, vn = {
+}, _l = { class: "publish-confirm-head" }, Dl = ["disabled"], Tl = { class: "publish-confirm-hint" }, Al = { class: "publish-confirm-list" }, Pl = { class: "publish-confirm-pick" }, $l = ["checked", "onChange"], Cl = { class: "publish-confirm-name" }, Il = ["onClick"], Ll = { class: "publish-confirm-actions" }, Ol = { class: "publish-confirm-summary" }, Ml = ["disabled"], Bl = ["disabled"], Rl = { class: "model-strip" }, jl = { class: "model-copy" }, Wl = { class: "model-heading" }, Kl = { class: "model-copy" }, zl = { class: "model-heading" }, Fl = ["title", "disabled"], Ul = { class: "studio-grid" }, Jl = { class: "studio-form" }, ql = { class: "form-card" }, Hl = { class: "section-head" }, Yl = { class: "field-grid" }, Gl = { class: "field" }, Ql = ["placeholder"], Zl = { class: "field" }, Xl = ["placeholder"], xl = { class: "field full" }, en = { class: "folder-picker" }, tn = ["placeholder"], on = { class: "field full" }, ln = { class: "field-label-row" }, nn = ["disabled"], an = ["placeholder"], rn = { class: "form-card" }, sn = { class: "section-head" }, dn = { class: "choice-grid production-grid" }, cn = ["disabled", "title", "onClick"], un = { class: "choice-icon" }, pn = { class: "field render-ratio" }, mn = { value: "9:16" }, vn = { value: "16:9" }, fn = { value: "1:1" }, gn = {
   key: 0,
   class: "config-hint"
-}, fn = { class: "form-card" }, gn = { class: "section-head" }, hn = { class: "audio-row" }, bn = { class: "toggle-card" }, Nn = { class: "toggle-copy" }, En = { class: "field music-field" }, wn = ["value"], yn = {
+}, hn = { class: "form-card" }, bn = { class: "section-head" }, Nn = { class: "audio-row" }, En = { class: "toggle-card" }, wn = { class: "toggle-copy" }, yn = { class: "field music-field" }, Vn = ["value"], Sn = {
   key: 0,
   class: "field full voice-style"
-}, Vn = ["placeholder"], Sn = {
+}, kn = ["placeholder"], _n = {
   key: 1,
   class: "config-hint"
-}, kn = { class: "form-card" }, _n = { class: "section-head" }, Dn = { class: "platform-grid" }, Tn = ["checked", "onChange"], An = { class: "platform-mark" }, Pn = { class: "platform-topics" }, $n = { class: "topics-heading" }, Cn = { class: "topic-grid" }, In = ["onUpdate:modelValue", "placeholder"], Ln = { class: "release-policy" }, On = { class: "submit-bar" }, Mn = { class: "submit-summary" }, Bn = { class: "submit-actions" }, jn = ["disabled"], Rn = ["disabled", "title"], Wn = ["disabled"], Kn = { class: "studio-aside" }, zn = { class: "aside-card skill-card" }, Fn = { class: "aside-title" }, Un = { class: "capability-list" }, Jn = {
+}, Dn = { class: "form-card" }, Tn = { class: "section-head" }, An = { class: "platform-grid" }, Pn = ["checked", "onChange"], $n = { class: "platform-mark" }, Cn = { class: "platform-topics" }, In = { class: "topics-heading" }, Ln = { class: "topic-grid" }, On = ["onUpdate:modelValue", "placeholder"], Mn = { class: "release-policy" }, Bn = { class: "submit-bar" }, Rn = { class: "submit-summary" }, jn = { class: "submit-actions" }, Wn = ["disabled"], Kn = ["disabled", "title"], zn = ["disabled"], Fn = { class: "studio-aside" }, Un = { class: "aside-card skill-card" }, Jn = { class: "aside-title" }, qn = { class: "capability-list" }, Hn = {
   key: 0,
   class: "aside-card job-card"
-}, qn = { class: "job-eyebrow" }, Hn = { class: "job-actions" }, Yn = ["disabled"], Gn = ["disabled", "title"], Qn = {
+}, Yn = { class: "job-eyebrow" }, Gn = { class: "job-actions" }, Qn = ["disabled"], Zn = ["disabled", "title"], Xn = {
   key: 1,
   class: "aside-card history-card"
-}, Zn = { class: "job-eyebrow" }, Xn = { class: "history-list" }, xn = { class: "history-main" }, ea = ["title"], ta = ["disabled", "title", "onClick"], oa = {
+}, xn = { class: "job-eyebrow" }, ea = { class: "history-list" }, ta = { class: "history-main" }, oa = ["title"], la = ["disabled", "title", "onClick"], na = {
   key: 0,
   class: "history-pager"
-}, la = ["disabled"], na = ["disabled"], aa = { class: "aside-card tips-card" }, ia = { class: "job-eyebrow" }, ra = ["aria-label"], sa = { class: "preview-head" }, da = ["aria-label"], ca = { class: "preview-summary" }, ua = {
+}, aa = ["disabled"], ia = ["disabled"], ra = { class: "aside-card tips-card" }, sa = { class: "job-eyebrow" }, da = ["aria-label"], ca = { class: "preview-head" }, ua = ["aria-label"], pa = { class: "preview-summary" }, ma = {
   key: 0,
   class: "preview-warning"
-}, pa = {
+}, va = {
   class: "preview-source",
   role: "status"
-}, ma = { key: 0 }, va = { class: "prompt-preview" }, fa = { class: "preview-actions" }, ga = ["disabled"], ha = ["aria-label"], ba = ["aria-label"], Na = { class: "video-stage" }, Ea = ["src"], wa = {
+}, fa = { key: 0 }, ga = { class: "prompt-preview" }, ha = { class: "preview-actions" }, ba = ["disabled"], Na = ["aria-label"], Ea = ["aria-label"], wa = { class: "video-stage" }, ya = ["src"], Va = {
   key: 1,
   class: "video-preview-empty"
-}, ya = ["title"], Va = ["disabled"], Sa = ["aria-label"], ut = "totalclaw:video-studio-last-job:v2", oo = "/Users/mac03/Downloads/0725/明日世界TOMORROW WORLD 短视频大赛-素材/TomorrowCommercialTower1素材/外立面", lo = "/video-studio", ka = 160, _a = 18, Da = 3, no = "totalclaw:publish-workflow-result:video-studio", pt = "totalclaw:video-studio-last-publish-input:v1", ao = "totalclaw:video-studio-direct-history:v1", mt = 10, Ta = /* @__PURE__ */ e.defineComponent({
+}, Sa = ["title"], ka = ["disabled"], _a = ["aria-label"], pt = "totalclaw:video-studio-last-job:v2", ao = "/Users/mac03/Downloads/0725/明日世界TOMORROW WORLD 短视频大赛-素材/TomorrowCommercialTower1素材/外立面", io = "/video-studio", Da = 160, Ta = 18, Aa = 3, ro = "totalclaw:publish-workflow-result:video-studio", mt = "totalclaw:video-studio-last-publish-input:v1", so = "totalclaw:video-studio-direct-history:v1", vt = 10, Pa = /* @__PURE__ */ e.defineComponent({
   __name: "VideoStudioView",
   setup(E) {
-    const V = `totalclaw:video-studio-draft:v6:${bt.currentLocale()}`, $ = /TOMORROW\s*WORLD|TomorrowCommercialTower|Tomorrow\s+Commercial\s+Tower|明日世界|TCT2/i, se = vt.useRouter(), h = gt.useNotificationStore(), Ve = [
+    const V = `totalclaw:video-studio-draft:v6:${Nt.currentLocale()}`, $ = /TOMORROW\s*WORLD|TomorrowCommercialTower|Tomorrow\s+Commercial\s+Tower|明日世界|TCT2/i, se = ft.useRouter(), h = ht.useNotificationStore(), Ve = [
       { label: l.t("素材"), icon: "ri-gallery-upload-line" },
       { label: l.t("创作"), icon: "ri-quill-pen-line" },
       { label: l.t("合成"), icon: "ri-film-line" },
@@ -147,11 +147,11 @@ const rl = { class: "video-studio-page" }, sl = { class: "studio-hero" }, dl = {
       { id: "publish_validation", phase: 2, label: l.t("发布内容校验") },
       { id: "publish_approval", phase: 3, label: l.t("等待发布确认") },
       { id: "platform_publish", phase: 3, label: l.t("分平台发布") }
-    ], yt = [
+    ], Vt = [
       { id: "smart", label: l.t("AI 自动判断"), desc: l.t("根据素材类型选择最合适流程"), icon: "ri-brain-line" },
       { id: "seedance", label: l.t("fal 动态视频"), desc: l.t("根据分镜提示词生成动态镜头"), icon: "ri-movie-2-line" },
       { id: "slideshow", label: l.t("图片成片"), desc: l.t("图片、字幕和节拍快速合成"), icon: "ri-slideshow-3-line" }
-    ], Fe = ie.publishPlatforms(), Vt = [
+    ], Ue = ie.publishPlatforms(), St = [
       { id: "auto", label: l.t("AI 按内容自动选择") },
       { id: "upbeat", label: l.t("轻快活力") },
       { id: "energetic", label: l.t("热烈有冲击力") },
@@ -159,7 +159,7 @@ const rl = { class: "video-studio-page" }, sl = { class: "studio-hero" }, dl = {
       { id: "emotional", label: l.t("温暖情绪") },
       { id: "cinematic", label: l.t("电影感") }
     ];
-    function St() {
+    function kt() {
       const t = l.t("#品牌短片 #新品推广");
       return {
         projectName: "",
@@ -195,10 +195,10 @@ const rl = { class: "video-studio-page" }, sl = { class: "studio-hero" }, dl = {
         }
       };
     }
-    function mo() {
-      Object.assign(r, St()), h.success(l.t("通用推荐方案和四平台话题已填好"));
+    function go() {
+      Object.assign(r, kt()), h.success(l.t("通用推荐方案和四平台话题已填好"));
     }
-    function Ue(t, o) {
+    function Je(t, o) {
       try {
         const a = localStorage.getItem(t);
         return a ? { ...o, ...JSON.parse(a) } : o;
@@ -211,7 +211,7 @@ const rl = { class: "video-studio-page" }, sl = { class: "studio-hero" }, dl = {
         typeof o == "string" ? o : JSON.stringify(o ?? "")
       ));
     }
-    function vo() {
+    function ho() {
       try {
         for (const t of [
           "totalclaw:video-studio-draft:v1",
@@ -226,10 +226,10 @@ const rl = { class: "video-studio-page" }, sl = { class: "studio-hero" }, dl = {
       } catch {
       }
     }
-    vo();
-    function fo() {
+    ho();
+    function bo() {
       return {
-        materialDir: oo,
+        materialDir: ao,
         projectName: l.t("明日世界 · 商业塔楼外立面"),
         brandName: "TOMORROW WORLD",
         topics: "#TOMORROW_WORLD #TOMORROWCOMMERCIALTOWER2",
@@ -249,43 +249,43 @@ const rl = { class: "video-studio-page" }, sl = { class: "studio-hero" }, dl = {
 `)
       };
     }
-    const de = St(), kt = Ue(V, de), _t = ke(kt) ? de : kt, r = e.reactive({
-      ..._t,
+    const de = kt(), _t = Je(V, de), Dt = ke(_t) ? de : _t, r = e.reactive({
+      ...Dt,
       topics: {
         ...de.topics,
-        ..._t.topics || {}
+        ...Dt.topics || {}
       }
-    }), _e = Ue(ut, { conversationId: "", projectName: "" }), i = e.reactive(
+    }), _e = Je(pt, { conversationId: "", projectName: "" }), i = e.reactive(
       ke(_e) ? { conversationId: "", projectName: "" } : { ..._e, videoPath: "", expectedVideoPath: _e.expectedVideoPath }
-    ), Je = String(_e.videoPath || "");
+    ), qe = String(_e.videoPath || "");
     i.source || (i.source = i.taskId || i.conversationId ? "workflow" : i.videoPath ? "direct" : "none");
-    const ce = e.ref([]), De = e.ref(null), Z = e.computed(() => ft.estimateVideoProduction(r.brief, De.value)), j = e.ref(!1), C = e.ref(!1), X = e.ref(!1), x = e.ref(!1), Te = e.ref(0);
+    const ce = e.ref([]), De = e.ref(null), Z = e.computed(() => gt.estimateVideoProduction(r.brief, De.value)), R = e.ref(!1), C = e.ref(!1), X = e.ref(!1), x = e.ref(!1), Te = e.ref(0);
     let ee = null;
-    const go = e.computed(() => {
+    const No = e.computed(() => {
       const t = Te.value;
       return t ? t >= 60 ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}` : `${t}s` : "";
-    }), ue = e.ref(!1), Ae = e.ref(!1), R = e.ref(""), L = e.ref(""), Dt = e.ref(!1), w = e.ref(!1), Pe = e.ref(""), qe = e.ref(0);
+    }), ue = e.ref(!1), Ae = e.ref(!1), j = e.ref(""), L = e.ref(""), Tt = e.ref(!1), w = e.ref(!1), Pe = e.ref(""), He = e.ref(0);
     let U = null;
-    function He(t) {
-      if (Pe.value = t, qe.value = 0, U && window.clearInterval(U), !t) {
+    function Ye(t) {
+      if (Pe.value = t, He.value = 0, U && window.clearInterval(U), !t) {
         U = null;
         return;
       }
       const o = Date.now();
       U = window.setInterval(() => {
-        qe.value = Math.round((Date.now() - o) / 1e3);
+        He.value = Math.round((Date.now() - o) / 1e3);
       }, 1e3);
     }
     const te = e.computed(() => {
       if (!Pe.value) return "";
-      const t = qe.value, o = t >= 60 ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}` : `${t}s`;
+      const t = He.value, o = t >= 60 ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}` : `${t}s`;
       return t > 2 ? `${Pe.value} ${o}` : Pe.value;
-    }), oe = e.ref(""), Tt = e.ref("");
-    function ho(t) {
-      const o = Lt();
+    }), oe = e.ref(""), At = e.ref("");
+    function Eo(t) {
+      const o = Ot();
       if (t && o && o.videoPath === t.input.videoPath && o.caption !== t.input.caption)
         try {
-          localStorage.setItem(pt, JSON.stringify({ ...o, caption: t.input.caption }));
+          localStorage.setItem(mt, JSON.stringify({ ...o, caption: t.input.caption }));
         } catch {
         }
       const a = t && ["completed", "partial", "needs_review", "failed"].includes(t.status), n = t?.platforms.filter((c) => c.state === "published") || [];
@@ -294,7 +294,7 @@ const rl = { class: "video-studio-page" }, sl = { class: "studio-hero" }, dl = {
         return;
       }
       const d = (c) => t.platforms.filter((s) => s.state === c).map((s) => ie.publishPlatforms().find((p) => p.id === s.id)?.label || s.id);
-      oe.value = Xt({
+      oe.value = to({
         platformCount: n.length,
         unconfirmedCount: d("unconfirmed").length,
         failedCount: d("failed").length,
@@ -302,48 +302,48 @@ const rl = { class: "video-studio-page" }, sl = { class: "studio-hero" }, dl = {
         failedPlatforms: d("failed")
       });
     }
-    const At = Nt.createNativeBrowserModalLock(), $e = [
+    const Pt = Et.createNativeBrowserModalLock(), $e = [
       { id: "scan", phase: 0, label: l.t("扫描素材") },
       { id: "stage", phase: 1, label: l.t("整理素材") },
       { id: "render", phase: 2, label: l.t("合成成片") }
-    ], bo = { id: "audio", phase: 3, label: l.t("配音与配乐") }, Pt = [
+    ], wo = { id: "audio", phase: 3, label: l.t("配音与配乐") }, $t = [
       { id: "scan", phase: 0, label: l.t("扫描素材") },
       { id: "shots", phase: 1, label: l.t("专业分镜提示词") },
       { id: "render", phase: 2, label: l.t("Seedance 逐镜头生成 + 拼接合成") },
       { id: "qc", phase: 3, label: l.t("质检与修复") }
     ];
-    function No(t, o) {
-      return ka * (o === "standard" ? Da : 1) + t * _a;
+    function yo(t, o) {
+      return Da * (o === "standard" ? Aa : 1) + t * Ta;
     }
-    function $t(t) {
+    function Ct(t) {
       const o = Math.max(0, Math.round(t)), a = Math.floor(o / 60);
       return a > 0 ? `${a}:${String(o % 60).padStart(2, "0")}` : `${o}s`;
     }
-    const W = Et.useStepWatchdog({
+    const W = wt.useStepWatchdog({
       running: () => u.value === "running" && !!D.value && i.source === "direct",
-      startedAt: () => Ke.value || null,
+      startedAt: () => ze.value || null,
       estimateMs: () => F.value > 0 ? F.value * 1e3 : null,
       kind: "video",
       lastProgressAt: () => Q.value || null,
-      waitExtendedAt: () => ze.value || null,
+      waitExtendedAt: () => Fe.value || null,
       onHeartbeat: (t) => {
         Q.value = t;
       },
       onKeepWaiting: (t) => {
-        ze.value = t;
+        Fe.value = t;
       }
-    }), Ct = e.computed(() => {
+    }), It = e.computed(() => {
       if (W.verdict.value === "idle") return "";
-      const t = W.elapsedSec.value, o = $t(t);
+      const t = W.elapsedSec.value, o = Ct(t);
       if (W.suspect.value) return l.t("已用 {p0} · 可能已超时", { p0: o });
       const a = W.sinceHeartbeatSec.value, n = a != null && a >= 5 && a < 120 ? l.t("（{p0} 秒前有进度）", { p0: a }) : "";
       if (!F.value) return l.t("已用 {p0}", { p0: o }) + n;
       const d = F.value - t;
-      return d > 0 ? l.t("已用 {p0} · 预计还需 {p1}", { p0: o, p1: $t(d) }) : l.t("已用 {p0} · 已超预估，仍在生成", { p0: o }) + n;
+      return d > 0 ? l.t("已用 {p0} · 预计还需 {p1}", { p0: o, p1: Ct(d) }) : l.t("已用 {p0} · 已超预估，仍在生成", { p0: o }) + n;
     }), le = e.ref(!1), Ce = e.ref(!1), pe = e.ref(!1);
-    po(), y.value.length || (y.value = B.value ? [...D.value === "seedance" ? Pt : $e] : [...Se]), v.value || (v.value = l.t("尚未启动制作任务"));
+    fo(), y.value.length || (y.value = B.value ? [...D.value === "seedance" ? $t : $e] : [...Se]), v.value || (v.value = l.t("尚未启动制作任务"));
     const T = e.ref(""), A = e.ref(null), J = e.ref(!1), k = e.ref({}), O = e.ref({});
-    let Ye = null, Ge = null, Ie = null;
+    let Ge = null, Qe = null, Ie = null;
     e.watch(
       r,
       (t) => {
@@ -355,32 +355,32 @@ const rl = { class: "video-studio-page" }, sl = { class: "studio-hero" }, dl = {
       { deep: !0 }
     );
     const me = e.computed(
-      () => Fe.filter((t) => r.platforms.includes(t.id)).map((t) => t.label).join(l.t("、"))
+      () => Ue.filter((t) => r.platforms.includes(t.id)).map((t) => t.label).join(l.t("、"))
     ), P = e.computed(
-      () => Fe.filter((t) => r.platforms.includes(t.id))
-    ), Eo = e.computed(
+      () => Ue.filter((t) => r.platforms.includes(t.id))
+    ), Vo = e.computed(
       () => P.value.map((t) => t.id).join(",")
-    ), Qe = e.computed(
-      () => yt.find((t) => t.id === r.productionMode)?.label || l.t("AI 自动判断")
+    ), Ze = e.computed(
+      () => Vt.find((t) => t.id === r.productionMode)?.label || l.t("AI 自动判断")
     ), Le = e.computed(
-      () => Vt.find((t) => t.id === r.bgmMood)?.label || l.t("AI 按内容自动选择")
-    ), It = e.computed(() => !!r.brief.trim() && r.platforms.length > 0), Ze = e.computed(() => It.value && !!r.materialDir.trim()), S = e.computed(() => !!i.videoPath), q = e.computed(() => !!oe.value);
-    function Lt() {
+      () => St.find((t) => t.id === r.bgmMood)?.label || l.t("AI 按内容自动选择")
+    ), Lt = e.computed(() => !!r.brief.trim() && r.platforms.length > 0), Xe = e.computed(() => Lt.value && !!r.materialDir.trim()), S = e.computed(() => !!i.videoPath), q = e.computed(() => !!oe.value);
+    function Ot() {
       try {
-        const t = JSON.parse(localStorage.getItem(pt) || "null");
+        const t = JSON.parse(localStorage.getItem(mt) || "null");
         return t && typeof t.caption == "string" && Array.isArray(t.platformIds) ? t : null;
       } catch {
         return null;
       }
     }
-    function Xe() {
+    function xe() {
       oe.value = "";
       try {
-        localStorage.removeItem(no);
+        localStorage.removeItem(ro);
       } catch {
       }
     }
-    const wo = e.computed(() => ({
+    const So = e.computed(() => ({
       key: `video-publish-${i.projectName || "showcase"}`,
       runId: T.value || "VIDEO-SHOWCASE",
       nodeId: "publish_approval",
@@ -393,40 +393,40 @@ const rl = { class: "video-studio-page" }, sl = { class: "studio-hero" }, dl = {
       rejectLabel: l.t("退回修改"),
       approveEffect: l.t("按当前版本向所选平台执行发布，并写入发布时间与平台回执。"),
       rejectEffect: l.t("保留当前成片并返回修改，不执行发布。")
-    })), yo = {
+    })), ko = {
       video: l.t("待发布成片"),
       platforms: l.t("目标平台"),
       topics: l.t("各平台话题"),
       policy: l.t("执行策略")
-    }, Vo = e.computed(() => ({
+    }, _o = e.computed(() => ({
       video: i.videoPath || l.t("现有演示成片"),
       platforms: P.value.map((t) => t.label),
       topics: Object.fromEntries(
         P.value.map((t) => [
           t.label,
-          nt(r.topics[t.id] || "")
+          at(r.topics[t.id] || "")
         ])
       ),
       policy: l.t("逐平台执行；任何平台失败都会保留原始回执并停止该平台重试。")
-    })), So = e.computed(() => `${i.projectName || l.t("短视频演示成片")}
+    })), Do = e.computed(() => `${i.projectName || l.t("短视频演示成片")}
 ${me.value}
-${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.value.filter((t) => g.value[t.id] === "done").length), Oe = e.computed(
-      () => y.value.length ? Math.round(xe.value / y.value.length * 100) : 0
-    ), et = e.computed(() => ["cancelled", "failed"].includes(u.value)), tt = e.computed(() => B.value ? { state: "interrupted", message: "" } : i.source !== "direct" || !D.value ? null : u.value === "running" ? W.suspect.value ? { state: "suspect", message: "" } : null : u.value === "failed" ? { state: "failed", message: v.value || l.t("成片失败") } : null), Me = e.computed(() => u.value === "running" && !!D.value && i.source === "direct"), ko = e.computed(() => B.value ? l.t("上次成片已中断") : u.value === "running" ? l.t("视频制作进行中") : u.value === "waiting_human" ? l.t("等待人工审核") : u.value === "success" ? l.t("视频制作已完成") : u.value === "failed" ? l.t("视频制作遇到问题") : u.value === "cancelled" ? S.value ? l.t("上次制作已取消（成片仍可用）") : l.t("视频制作已取消") : i.taskId || i.conversationId ? l.t("制作任务等待执行") : l.t("尚未创建制作任务"));
+${oe.value}`), et = e.computed(() => u.value === "success" ? y.value.length : y.value.filter((t) => g.value[t.id] === "done").length), Oe = e.computed(
+      () => y.value.length ? Math.round(et.value / y.value.length * 100) : 0
+    ), tt = e.computed(() => ["cancelled", "failed"].includes(u.value)), ot = e.computed(() => B.value ? { state: "interrupted", message: "" } : i.source !== "direct" || !D.value ? null : u.value === "running" ? W.suspect.value ? { state: "suspect", message: "" } : null : u.value === "failed" ? { state: "failed", message: v.value || l.t("成片失败") } : null), Me = e.computed(() => u.value === "running" && !!D.value && i.source === "direct"), To = e.computed(() => B.value ? l.t("上次成片已中断") : u.value === "running" ? l.t("视频制作进行中") : u.value === "waiting_human" ? l.t("等待人工审核") : u.value === "success" ? l.t("视频制作已完成") : u.value === "failed" ? l.t("视频制作遇到问题") : u.value === "cancelled" ? S.value ? l.t("上次制作已取消（成片仍可用）") : l.t("视频制作已取消") : i.taskId || i.conversationId ? l.t("制作任务等待执行") : l.t("尚未创建制作任务"));
     function K(t) {
       const o = y.value.filter((n) => n.phase === t);
       if (!o.length)
         return t === 0 && u.value !== "idle" || S.value && t < 2 ? "done" : "pending";
       if (u.value === "success" || o.every((n) => g.value[n.id] === "done"))
         return "done";
-      if (!et.value && o.some((n) => g.value[n.id] === "running" || g.value[n.id] === "failed"))
+      if (!tt.value && o.some((n) => g.value[n.id] === "running" || g.value[n.id] === "failed"))
         return "active";
       const a = Ve.findIndex(
         (n, d) => y.value.some((c) => c.phase === d && g.value[c.id] !== "done")
       );
       return u.value === "running" && a === t ? "active" : "pending";
     }
-    function _o(t) {
+    function Ao(t) {
       const o = y.value.filter((n) => n.phase === t);
       if (!o.length && t === 0 && u.value !== "idle") return l.t("启动前已扫描完成");
       if (!o.length && S.value && t < 2) return l.t("成片已生成");
@@ -435,7 +435,7 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
       );
       return a ? a.label : K(t) === "done" ? l.t("已完成") : K(t) === "active" ? l.t("正在准备") : l.t("等待执行");
     }
-    function Do() {
+    function Po() {
       const t = ce.value.find((n) => n.kind === "tts");
       if (!t)
         return { tone: "missing", label: l.t("待检查"), detail: l.t("登录后可读取当前 TTS 配置") };
@@ -453,37 +453,49 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         detail: l.t("已接入 {p0}，建议设为默认", { p0: a[0].label })
       } : { tone: "missing", label: l.t("未配置"), detail: l.t("配置一个配音引擎后再开始制作") };
     }
-    function To() {
+    function $o() {
       if (!De.value) return { tone: "missing", label: l.t("待检查"), detail: l.t("尚未读取动态视频通道状态") };
       const { keys: t, quota: o } = De.value;
       return o?.dailyLimit != null && o.usedToday >= o.dailyLimit ? { tone: "missing", label: l.t("额度已用完"), detail: l.t("动态视频通道今日额度已用完，请联系管理员或等待额度恢复") } : t.primary || t.backup ? { tone: "ready", label: l.t("已就绪"), detail: l.t("动态视频走 fal 通道，按秒计费；文字策划仍使用当前聊天模型") } : { tone: "missing", label: l.t("未配置"), detail: l.t("请配置 fal 密钥或联系管理员开通此方案") };
     }
-    const Ot = e.computed(() => {
+    const Mt = e.computed(() => {
       const t = ce.value.find((a) => a.kind === "video"), o = String(t?.activeModel || "").toLowerCase();
       return /\b(standard|pro)\b/.test(o) || o.includes("seedance-2-0-2") ? "standard" : "fast";
-    }), ve = e.computed(Do), H = e.computed(To), Be = e.computed(() => j.value || H.value.tone !== "missing"), Mt = e.ref(!1);
-    function Ao(t) {
-      Mt.value = !0, r.productionMode = t;
+    }), ve = e.computed(Po), H = e.computed($o), Be = e.computed(() => R.value || H.value.tone !== "missing"), Bt = e.ref(!1);
+    function Co(t) {
+      Bt.value = !0, r.productionMode = t;
     }
     e.watch(Be, (t) => {
       !t && r.productionMode === "seedance" && (r.productionMode = "slideshow");
     }), e.watch(
       () => H.value.tone,
       (t) => {
-        j.value || t === "missing" || Mt.value || r.productionMode === "slideshow" && (r.productionMode = "seedance");
+        R.value || t === "missing" || Bt.value || r.productionMode === "slideshow" && (r.productionMode = "seedance");
       },
       { immediate: !0 }
     );
-    let ot = null;
+    let lt = null;
     e.onUnmounted(() => {
       try {
-        ot?.();
+        lt?.();
       } catch {
       }
-      ot = null;
+      lt = null;
     });
-    async function lt() {
-      j.value = !0;
+    const Rt = e.ref(null), jt = e.ref(0);
+    let Re = null;
+    e.onMounted(() => {
+      const t = Rt.value;
+      if (!t) return;
+      const o = () => {
+        jt.value = Math.ceil(t.getBoundingClientRect().height);
+      };
+      o(), typeof ResizeObserver == "function" && (Re = new ResizeObserver(o), Re.observe(t));
+    }), e.onUnmounted(() => {
+      Re?.disconnect(), Re = null;
+    });
+    async function nt() {
+      R.value = !0;
       const t = window.electronAPI;
       try {
         const [o, a] = await Promise.allSettled([
@@ -494,7 +506,7 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
       } catch {
         ce.value = [];
       } finally {
-        j.value = !1;
+        R.value = !1;
       }
     }
     function je(t) {
@@ -507,7 +519,7 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         }
       });
     }
-    async function Bt() {
+    async function Wt() {
       try {
         const t = await window.electronAPI?.solution?.pickFolder?.();
         t && (r.materialDir = t);
@@ -515,18 +527,18 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         h.fromException(l.t("选择素材文件夹失败"), t);
       }
     }
-    function Po(t) {
+    function Io(t) {
       const o = r.platforms.indexOf(t);
       o >= 0 ? r.platforms.splice(o, 1) : r.platforms.push(t);
     }
-    function nt(t) {
+    function at(t) {
       return t.split(/[\s,，]+/).map((o) => o.trim()).filter(Boolean).map((o) => o.startsWith("#") ? o : `#${o}`).join(" ");
     }
-    function $o() {
-      return P.value.map((t) => `${t.label}：${nt(r.topics[t.id] || "") || l.t("未指定，可在发布前补充")}`).join(`
+    function Lo() {
+      return P.value.map((t) => `${t.label}：${at(r.topics[t.id] || "") || l.t("未指定，可在发布前补充")}`).join(`
 `);
     }
-    async function Co() {
+    async function Oo() {
       const t = r.brief.trim();
       if (!t || x.value) return;
       x.value = !0, Te.value = 0;
@@ -554,7 +566,7 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
           prompt: l.t(`成片方式：{p0}
 画幅：{p1}
 当前视频提示词：
-{source}`, { p0: Qe.value, p1: r.aspectRatio, source: t }),
+{source}`, { p0: Ze.value, p1: r.aspectRatio, source: t }),
           timeoutMs: 3e5,
           // 纯补全：润色是一句进一句出的文本改写，绝不允许 worker 带工具把 brief 当任务执行
           plainCompletion: !0
@@ -567,8 +579,8 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         ee && (window.clearInterval(ee), ee = null), Te.value = 0, x.value = !1;
       }
     }
-    function Io(t) {
-      const o = me.value, a = $o(), n = ce.value.find((p) => p.kind === "tts"), d = n?.activeProvider ? `${n.activeProvider}${n.activeModel ? ` / ${n.activeModel}` : ""}` : l.t("未读取到明确默认项"), c = r.voiceover ? l.t("需要 TTS 旁白。旁白语气：{p0}。使用 AI 模型配置中的默认 TTS（{defaultTts}）；如果默认声线语言与文案不匹配，同一 provider 内改用对应语言的女声。", {
+    function Mo(t) {
+      const o = me.value, a = Lo(), n = ce.value.find((p) => p.kind === "tts"), d = n?.activeProvider ? `${n.activeProvider}${n.activeModel ? ` / ${n.activeModel}` : ""}` : l.t("未读取到明确默认项"), c = r.voiceover ? l.t("需要 TTS 旁白。旁白语气：{p0}。使用 AI 模型配置中的默认 TTS（{defaultTts}）；如果默认声线语言与文案不匹配，同一 provider 内改用对应语言的女声。", {
         p0: r.voiceStyle.trim() || l.t("请根据内容自动选择自然、适合短视频的表达"),
         defaultTts: d
       }) : l.t("不生成 TTS 旁白，保留素材原声并按需配乐。"), s = {
@@ -591,7 +603,7 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         l.t("【配音】{voiceInstruction}", { voiceInstruction: c }),
         l.t("【配乐】{p0}", { p0: r.bgmMood === "auto" ? l.t("按内容和镜头节奏自动选择") : Le.value }),
         // 标签给人看，ID 给发布/登录工具用；发布范围以 ID 清单为准，不允许 agent 自行扩平台。
-        l.t("【目标平台】{platformNames}", { platformNames: `${o}（平台 ID，发布工具只认它们：${Eo.value}）` }),
+        l.t("【目标平台】{platformNames}", { platformNames: `${o}（平台 ID，发布工具只认它们：${Vo.value}）` }),
         l.t(`【各平台发布话题】
 {platformTopics}`, { platformTopics: a }),
         "",
@@ -612,8 +624,8 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
       ].join(`
 `);
     }
-    const Lo = e.computed(() => Io());
-    function Oo(t, o) {
+    const Bo = e.computed(() => Mo());
+    function Ro(t, o) {
       const a = r.aspectRatio || "9:16", n = r.brandName.trim(), d = r.brief.trim(), c = r.bgmMood === "auto" ? l.t("按内容与镜头节奏自动选择") : Le.value;
       return [
         l.t("项目：{p0}", { p0: t }),
@@ -664,26 +676,26 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
       ].join(`
 `);
     }
-    async function Mo() {
-      !Ze.value || C.value || (X.value = !1, await Ut());
+    async function jo() {
+      !Xe.value || C.value || (X.value = !1, await Ht());
     }
     const fe = e.ref([]);
-    function jt() {
+    function Kt() {
       try {
-        const t = JSON.parse(localStorage.getItem(ao) || "[]");
+        const t = JSON.parse(localStorage.getItem(so) || "[]");
         return Array.isArray(t) ? t : [];
       } catch {
         return [];
       }
     }
-    function Rt(t) {
+    function zt(t) {
       try {
-        const o = [t, ...jt().filter((a) => a.videoPath !== t.videoPath)];
-        localStorage.setItem(ao, JSON.stringify(o.slice(0, 100)));
+        const o = [t, ...Kt().filter((a) => a.videoPath !== t.videoPath)];
+        localStorage.setItem(so, JSON.stringify(o.slice(0, 100)));
       } catch {
       }
     }
-    const M = e.ref(0), ge = e.computed(() => Math.max(1, Math.ceil(fe.value.length / mt))), Bo = e.computed(() => fe.value.slice(M.value * mt, (M.value + 1) * mt));
+    const M = e.ref(0), ge = e.computed(() => Math.max(1, Math.ceil(fe.value.length / vt))), Wo = e.computed(() => fe.value.slice(M.value * vt, (M.value + 1) * vt));
     async function he() {
       const t = window.electronAPI;
       if (t?.listWorkspaceTree)
@@ -701,11 +713,11 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
                   conversationId: String(f.conversationId || ""),
                   projectName: String(f.name || f.origin?.label || l.t("短视频项目")),
                   createdAt: Number(f.createdAt || 0),
-                  status: rt(N?.status),
+                  status: st(N?.status),
                   videoPath: String(b?.defaultValue || "")
                 });
               }
-          for (const s of jt())
+          for (const s of Kt())
             a.push({
               taskId: `direct:${s.videoPath}`,
               workspaceId: "",
@@ -732,10 +744,10 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         } catch {
         }
     }
-    function jo(t) {
+    function Ko(t) {
       return t === "success" ? l.t("已完成") : t === "failed" ? l.t("制作失败") : t === "cancelled" ? l.t("已停止") : t === "waiting_human" ? l.t("等待确认") : t === "running" ? l.t("制作中") : l.t("等待开始");
     }
-    function Ro(t) {
+    function zo(t) {
       if (!t) return "";
       try {
         return new Date(t).toLocaleString();
@@ -743,8 +755,8 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         return "";
       }
     }
-    async function Wo(t) {
-      if (t.taskId !== i.taskId && await it()) {
+    async function Fo(t) {
+      if (t.taskId !== i.taskId && await rt()) {
         h.warn(l.t("当前有制作正在进行，发布历史成片会丢失它的进度跟踪；请等它完成或先停止"));
         return;
       }
@@ -752,9 +764,9 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         i.source = "direct", i.conversationId = "", i.workspaceId = void 0, i.departmentId = void 0, i.taskId = void 0, i.projectName = t.projectName, i.expectedVideoPath = t.videoPath, i.videoPath = t.videoPath, _(), await G(t.videoPath), await Ee();
         return;
       }
-      i.source = "workflow", i.conversationId = t.conversationId, i.projectName = t.projectName, i.workspaceId = t.workspaceId, i.departmentId = t.departmentId, i.taskId = t.taskId, i.expectedVideoPath = t.videoPath, i.videoPath = t.videoPath, _(), R.value = "", L.value = "", await z(), t.videoPath && await G(t.videoPath), await Ee();
+      i.source = "workflow", i.conversationId = t.conversationId, i.projectName = t.projectName, i.workspaceId = t.workspaceId, i.departmentId = t.departmentId, i.taskId = t.taskId, i.expectedVideoPath = t.videoPath, i.videoPath = t.videoPath, _(), j.value = "", L.value = "", await z(), t.videoPath && await G(t.videoPath), await Ee();
     }
-    function Ko(t, o) {
+    function Uo(t, o) {
       const a = t.includes("\\") ? "\\" : "/";
       return [
         t.replace(/[\\/]+$/, ""),
@@ -768,17 +780,17 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         Object.entries(g.value).map(([t, o]) => [t, o === "running" ? "pending" : o])
       ), u.value = "cancelled", v.value = l.t("已取消本次成片"), Y();
     }
-    async function at(t) {
+    async function it(t) {
       const o = window.electronAPI;
       re.value = !0;
       const a = [];
       t !== "seedance" && typeof o?.solution?.cancelVideo == "function" && a.push(Promise.resolve().then(() => o.solution.cancelVideo())), t !== "slideshow" && typeof o?.globalAdsRun?.cancelSlideshow == "function" && a.push(Promise.resolve().then(() => o.globalAdsRun.cancelSlideshow())), await Promise.allSettled(a);
     }
-    async function zo() {
+    async function Jo() {
       if (!(le.value || !Me.value)) {
         le.value = !0;
         try {
-          await at(D.value), await Wt(() => u.value !== "running", 15e3);
+          await it(D.value), await Ft(() => u.value !== "running", 15e3);
         } catch (t) {
           h.fromException(l.t("停止成片失败"), t);
         } finally {
@@ -786,7 +798,7 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         }
       }
     }
-    function Wt(t, o) {
+    function Ft(t, o) {
       return new Promise((a) => {
         if (t()) {
           a(!0);
@@ -801,24 +813,24 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         }, 200);
       });
     }
-    async function Fo() {
+    async function qo() {
       if (!Ce.value) {
         Ce.value = !0;
         try {
           if (Me.value) {
-            if (await at(D.value), !await Wt(() => u.value !== "running" && !C.value, 2e4)) {
+            if (await it(D.value), !await Ft(() => u.value !== "running" && !C.value, 2e4)) {
               h.warn(l.t("旧任务还没有退出，暂时无法重新生成；请稍后再试或重启应用。"));
               return;
             }
           } else if (C.value)
             return;
-          await Ut();
+          await Ht();
         } finally {
           Ce.value = !1;
         }
       }
     }
-    async function Kt(t) {
+    async function Ut(t) {
       const o = window.electronAPI?.solution?.listMediaDir;
       if (typeof o != "function") return !0;
       let a = null;
@@ -829,13 +841,13 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
       }
       return a?.ok ? (Array.isArray(a.files) ? a.files : []).filter((d) => d?.kind === "image").length ? !0 : (h.warn(l.t("素材文件夹里没有图片（jpg/png/webp/heic…），图片成片无法开始：{p0}", { p0: t })), !1) : (h.warn(a?.error ? l.t("素材文件夹读取失败：{p0}", { p0: String(a.error) }) : l.t("素材文件夹读不到（可能已被移动或删除）：{p0}", { p0: t })), !1);
     }
-    async function zt(t) {
+    async function Jt(t) {
       const o = window.electronAPI, a = r.materialDir.trim();
       if (!a) throw new Error(l.t("请先选择素材目录，成片要用你自己的素材生成"));
       if (!o?.solution?.videoGenerate) throw new Error(l.t("成片服务尚未就绪"));
-      Xe(), Y();
+      xe(), Y();
       const n = r.voiceover || !!r.bgmMood;
-      i.source = "direct", i.conversationId = "", i.workspaceId = void 0, i.departmentId = void 0, i.taskId = void 0, _(), T.value = "", A.value = null, pe.value = !0, eo("slideshow", t), y.value = n ? [...$e, bo] : [...$e], g.value = n ? { scan: "running", stage: "pending", render: "pending", audio: "pending" } : { scan: "running", stage: "pending", render: "pending" }, v.value = l.t("正在扫描素材");
+      i.source = "direct", i.conversationId = "", i.workspaceId = void 0, i.departmentId = void 0, i.taskId = void 0, _(), T.value = "", A.value = null, pe.value = !0, lo("slideshow", t), y.value = n ? [...$e, wo] : [...$e], g.value = n ? { scan: "running", stage: "pending", render: "pending", audio: "pending" } : { scan: "running", stage: "pending", render: "pending" }, v.value = l.t("正在扫描素材");
       const d = o.solution.onVideoProgress?.((c) => {
         Q.value = Date.now();
         const s = String(c?.stage || "");
@@ -903,13 +915,13 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
           }));
         }
         const f = String(s.videoPath || "");
-        return g.value = n ? { scan: "done", stage: "done", render: "done", audio: "done" } : { scan: "done", stage: "done", render: "done" }, i.projectName = t, i.expectedVideoPath = f, i.videoPath = f, _(), u.value = "success", v.value = l.t("成片已完成，可预览并进入发布"), f && (Rt({ videoPath: f, projectName: t, createdAt: Date.now() }), await G(f)), await he(), h.success(l.t("成片已完成")), !0;
+        return g.value = n ? { scan: "done", stage: "done", render: "done", audio: "done" } : { scan: "done", stage: "done", render: "done" }, i.projectName = t, i.expectedVideoPath = f, i.videoPath = f, _(), u.value = "success", v.value = l.t("成片已完成，可预览并进入发布"), f && (zt({ videoPath: f, projectName: t, createdAt: Date.now() }), await G(f)), await he(), h.success(l.t("成片已完成")), !0;
       } catch (c) {
         throw g.value = Object.fromEntries(
           Object.entries(g.value).map(([s, p]) => [s, p === "running" ? "failed" : p])
         ), u.value = "failed", v.value = ae.humanizeErrorMessage(c, l.t("成片失败")), Y(), c;
       } finally {
-        to(), pe.value = !1;
+        no(), pe.value = !1;
         try {
           d?.();
         } catch {
@@ -917,14 +929,14 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
       }
     }
     function Y() {
-      i.videoPath = "", i.expectedVideoPath = void 0, _(), R.value = "", L.value = "";
+      i.videoPath = "", i.expectedVideoPath = void 0, _(), j.value = "", L.value = "";
     }
-    async function Uo(t) {
+    async function Ho(t) {
       const o = window.electronAPI, a = r.materialDir.trim();
       if (!a) throw new Error(l.t("请先选择素材目录，成片要用你自己的素材生成"));
       if (typeof o?.globalAdsRun?.slideshow != "function") throw new Error(l.t("成片服务尚未就绪"));
       if (!o?.llmOneshot) throw new Error(l.t("默认 LLM 服务尚未就绪"));
-      Xe(), Y(), i.source = "direct", i.conversationId = "", i.workspaceId = void 0, i.departmentId = void 0, i.taskId = void 0, _(), T.value = "", A.value = null, pe.value = !0, eo("seedance", t), y.value = [...Pt], g.value = { scan: "running", shots: "pending", render: "pending", qc: "pending" }, v.value = l.t("正在扫描素材");
+      xe(), Y(), i.source = "direct", i.conversationId = "", i.workspaceId = void 0, i.departmentId = void 0, i.taskId = void 0, _(), T.value = "", A.value = null, pe.value = !0, lo("seedance", t), y.value = [...$t], g.value = { scan: "running", shots: "pending", render: "pending", qc: "pending" }, v.value = l.t("正在扫描素材");
       const n = (c, s) => {
         g.value = { ...g.value, [c]: s };
       }, d = o.globalAdsRun.onSlideshowProgress?.((c) => {
@@ -942,7 +954,7 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         n("scan", "done"), n("shots", "running"), v.value = l.t("正在按十要素规范撰写分镜提示词");
         const p = await o.llmOneshot({
           systemPrompt: ye.SEEDANCE_SHOT_SYSTEM_PROMPT,
-          prompt: Oo(t, s),
+          prompt: Ro(t, s),
           timeoutMs: 3e5,
           // 纯补全（F1 修复）：分镜是结构化文本生成。不带此标记时 worker 池按全量 toolset 建
           // agent，推理型模型会把「制作要求」当任务执行（E2E 实测 37+ 轮工具调用、13.5 分钟，
@@ -970,9 +982,9 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         if (re.value)
           return be(), !1;
         n("shots", "done"), n("render", "running");
-        const N = Math.max(0, Math.round((Date.now() - Ke.value) / 1e3));
-        F.value = N + Math.max(30, Math.round(No(m.length, Ot.value))), v.value = l.t("动态视频并行生成 {p0} 个镜头…", { p0: m.length });
-        const b = `video_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, ne = Ko(a, b), We = await o.globalAdsRun.slideshow({
+        const N = Math.max(0, Math.round((Date.now() - ze.value) / 1e3));
+        F.value = N + Math.max(30, Math.round(yo(m.length, Mt.value))), v.value = l.t("动态视频并行生成 {p0} 个镜头…", { p0: m.length });
+        const b = `video_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, ne = Uo(a, b), Ke = await o.globalAdsRun.slideshow({
           mode: "fal",
           materialDir: a,
           outputs: [{ aspect: r.aspectRatio || "9:16", path: ne }],
@@ -980,31 +992,31 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
           bgmMood: r.bgmMood,
           scenes: m,
           narration: r.voiceover ? ye.narrationTimeline(m) : [],
-          seedanceQuality: Ot.value
+          seedanceQuality: Mt.value
         });
-        if (We?.cancelled)
+        if (Ke?.cancelled)
           return be(), !1;
-        if (!We?.ok) throw new Error(We?.error || l.t("动态视频生成失败"));
+        if (!Ke?.ok) throw new Error(Ke?.error || l.t("动态视频生成失败"));
         n("render", "done"), n("qc", "running"), v.value = l.t("正在校验成片");
-        const we = String(We.produced?.[0]?.path || ne), xt = await o.solution?.inspectMedia?.(we);
-        if (xt?.ok !== !0) throw new Error(l.t("成片校验未通过：{p0}", { p0: String(xt?.error || l.t("文件不可播放")) }));
-        return n("qc", "done"), i.projectName = t, i.expectedVideoPath = we, i.videoPath = we, _(), u.value = "success", v.value = l.t("成片已完成，可预览并进入发布"), Rt({ videoPath: we, projectName: t, createdAt: Date.now() }), await G(we), await he(), h.success(l.t("成片已完成")), !0;
+        const we = String(Ke.produced?.[0]?.path || ne), oo = await o.solution?.inspectMedia?.(we);
+        if (oo?.ok !== !0) throw new Error(l.t("成片校验未通过：{p0}", { p0: String(oo?.error || l.t("文件不可播放")) }));
+        return n("qc", "done"), i.projectName = t, i.expectedVideoPath = we, i.videoPath = we, _(), u.value = "success", v.value = l.t("成片已完成，可预览并进入发布"), zt({ videoPath: we, projectName: t, createdAt: Date.now() }), await G(we), await he(), h.success(l.t("成片已完成")), !0;
       } catch (c) {
         throw g.value = Object.fromEntries(
           Object.entries(g.value).map(([s, p]) => [s, p === "running" ? "failed" : p])
         ), u.value = "failed", v.value = ae.humanizeErrorMessage(c, l.t("成片失败")), Y(), c;
       } finally {
-        to(), pe.value = !1;
+        no(), pe.value = !1;
         try {
           d?.();
         } catch {
         }
       }
     }
-    const Ft = ["running", "waiting_human"];
-    async function it() {
+    const qt = ["running", "waiting_human"];
+    async function rt() {
       if (i.source !== "workflow") return !1;
-      if (Ft.includes(u.value)) return !0;
+      if (qt.includes(u.value)) return !0;
       if (!i.taskId) return !1;
       try {
         const t = await window.electronAPI?.listWorkspaceTree?.();
@@ -1012,36 +1024,36 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
           for (const a of o?.departments || []) {
             const n = (a?.tasks || []).find((c) => c?.id === i.taskId);
             if (!n) continue;
-            return (Array.isArray(n.runs) ? n.runs : []).some((c) => Ft.includes(rt(c?.status)));
+            return (Array.isArray(n.runs) ? n.runs : []).some((c) => qt.includes(st(c?.status)));
           }
       } catch {
       }
       return !1;
     }
-    async function Ut() {
-      if (!Ze.value || C.value) return !1;
-      if (Me.value || await it())
+    async function Ht() {
+      if (!Xe.value || C.value) return !1;
+      if (Me.value || await rt())
         return h.warn(l.t("已有制作正在进行（{p0}），等它完成或先停止后再开始新的", { p0: v.value || l.t("执行中") })), !1;
       if (!r.materialDir.trim())
         return h.warn(l.t("请先选择素材文件夹：真实生成需要读取本地素材")), !1;
       C.value = !0;
       try {
-        B.value && (await at(""), il(), await new Promise((a) => {
+        B.value && (await it(""), dl(), await new Promise((a) => {
           window.setTimeout(a, 1e3);
         }));
         const t = r.projectName.trim() || r.brandName.trim() || l.t("短视频项目"), o = r.materialDir.trim();
         if (r.productionMode === "slideshow")
-          return await Kt(o) ? await zt(t) : !1;
+          return await Ut(o) ? await Jt(t) : !1;
         try {
-          return await Uo(t);
+          return await Ho(t);
         } catch (a) {
           if (r.productionMode !== "smart") throw a;
-          return h.warn(l.t("动态视频生成不可用（{p0}），已改用图片成片", { p0: ae.humanizeErrorMessage(a).slice(0, 120) })), await Kt(o) ? await zt(t) : !1;
+          return h.warn(l.t("动态视频生成不可用（{p0}），已改用图片成片", { p0: ae.humanizeErrorMessage(a).slice(0, 120) })), await Ut(o) ? await Jt(t) : !1;
         }
       } catch (t) {
         let o = null;
         try {
-          o = ht.humanizeChatError(t);
+          o = bt.humanizeChatError(t);
         } catch {
           o = null;
         }
@@ -1053,11 +1065,11 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         C.value = !1;
       }
     }
-    function rt(t) {
+    function st(t) {
       const o = String(t || "").toLowerCase();
       return o === "running" ? "running" : o === "waiting_human" ? "waiting_human" : o === "success" || o === "completed" || o === "done" ? "success" : o === "failed" || o === "error" ? "failed" : o === "cancelled" || o === "canceled" ? "cancelled" : o === "pending" ? "pending" : "idle";
     }
-    function Jo(t) {
+    function Yo(t) {
       return ["creative_plan", "creative_review", "render_final"].includes(t) ? 1 : ["video_review", "publish_validation"].includes(t) ? 2 : ["publish_approval", "platform_publish"].includes(t) ? 3 : 1;
     }
     async function z() {
@@ -1086,7 +1098,7 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
           i.workspaceId = String(a.workspace.id || ""), i.departmentId = String(a.department.id || ""), i.taskId = String(a.task.id || ""), _();
           const n = (a.task.workflowDef?.nodes || []).filter((m) => m?.type !== "start" && m?.type !== "end").map((m) => ({
             id: String(m.id),
-            phase: Jo(String(m.id)),
+            phase: Yo(String(m.id)),
             label: String(m.name || m.id).replace(/^[①②③④⑤⑥⑦⑧]\s*/, "")
           }));
           y.value = n.length ? n : [...Se];
@@ -1097,7 +1109,7 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
             T.value = "", u.value = "pending", g.value = {}, v.value = l.t("任务已创建，等待工作流开始");
             return;
           }
-          T.value = String(c.runId || c.id || ""), u.value = rt(c.status), g.value = { ...c.nodeStates || {} };
+          T.value = String(c.runId || c.id || ""), u.value = st(c.status), g.value = { ...c.nodeStates || {} };
           const s = ["waiting_human", "running"].includes(u.value) ? c.pendingHumanConfirm : null;
           A.value = s?.nodeId ? {
             nodeId: String(s.nodeId),
@@ -1110,7 +1122,7 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         } catch {
         }
     }
-    async function qo(t) {
+    async function Go(t) {
       const o = ie.PLATFORM_PUBLISH_URLS[t];
       if (!o) return;
       const a = window.electronAPI;
@@ -1120,7 +1132,7 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         h.fromException(l.t("打开平台登录页失败"), n);
       }
     }
-    async function Ho(t) {
+    async function Qo(t) {
       const o = ie.PLATFORM_PUBLISH_URLS[t], a = window.electronAPI;
       if (!(!o || !a?.browserTabs?.create)) {
         k.value = { ...k.value, [t]: "checking" };
@@ -1151,20 +1163,20 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         }
       }
     }
-    async function Jt() {
-      await Promise.all(P.value.map((t) => Ho(t.id)));
+    async function Yt() {
+      await Promise.all(P.value.map((t) => Qo(t.id)));
     }
     const Ne = e.computed(
       () => P.value.filter((t) => O.value[t.id] !== !1)
-    ), st = e.computed(
+    ), dt = e.computed(
       () => P.value.filter((t) => O.value[t.id] === !1)
     );
-    async function qt(t) {
+    async function Gt(t) {
       const o = A.value;
       if (!(!o || !T.value || J.value)) {
         J.value = !0;
         try {
-          const a = Ne.value.map((s) => s.label), n = st.value.map((s) => s.label), d = t ? [
+          const a = Ne.value.map((s) => s.label), n = dt.value.map((s) => s.label), d = t ? [
             l.t("确认发布的平台：{list}", { list: a.join(l.t("、")) || l.t("（无）") }),
             n.length ? l.t("跳过的平台（未登录或本次不发）：{list}，请在回执中如实标注为未发布，不要写成成功。", { list: n.join(l.t("、")) }) : ""
           ].filter(Boolean).join(`
@@ -1185,7 +1197,7 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         }
       }
     }
-    function Yo(t) {
+    function Zo(t) {
       if (t?.runId && i.source === "workflow") {
         if (!T.value) {
           t.kind === "run-started" && z();
@@ -1196,13 +1208,13 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
           nodeName: t.nodeName ? String(t.nodeName).replace(/^[①②③④⑤⑥⑦⑧]\s*/, "") : void 0,
           question: t.humanConfirm?.question,
           detail: t.humanConfirm?.detail
-        }, Jt())) : t.kind === "run-completed" ? (u.value = "success", v.value = l.t("全部制作步骤已完成"), z(), he()) : t.kind === "run-failed" ? (u.value = "failed", v.value = String(t.error || l.t("请进入制作对话查看失败原因")), z()) : t.kind === "run-cancelled" && (u.value = "cancelled", v.value = l.t("任务已停止"), z()));
+        }, Yt())) : t.kind === "run-completed" ? (u.value = "success", v.value = l.t("全部制作步骤已完成"), z(), he()) : t.kind === "run-failed" ? (u.value = "failed", v.value = String(t.error || l.t("请进入制作对话查看失败原因")), z()) : t.kind === "run-cancelled" && (u.value = "cancelled", v.value = l.t("任务已停止"), z()));
       }
     }
-    async function Go() {
+    async function Xo() {
       if (i.conversationId)
         try {
-          if (!(await window.electronAPI?.conversation?.get?.(i.conversationId))?.id && !await Gt())
+          if (!(await window.electronAPI?.conversation?.get?.(i.conversationId))?.id && !await Xt())
             throw new Error(l.t("这条制作任务已不存在"));
           await se.push({
             path: "/conversations",
@@ -1219,14 +1231,14 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
       try {
         const a = await window.electronAPI?.solution?.previewMedia?.(o), n = a?.srcUrl || a?.dataUrl;
         if (!a?.ok || !n) throw new Error(a?.error || l.t("无法读取成片"));
-        return R.value = n, L.value = a.path || o, !0;
+        return j.value = n, L.value = a.path || o, !0;
       } catch (a) {
         return h.fromException(l.t("成片预览失败"), a), !1;
       } finally {
         Ae.value = !1;
       }
     }
-    function dt(t) {
+    function ct(t) {
       const o = [], a = (d) => {
         const c = String(d || "").trim().replace(/^['"`]|['"`]$/g, "");
         c && !o.includes(c) && o.push(c);
@@ -1241,7 +1253,7 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
       }
       return o;
     }
-    function Ht(t) {
+    function Qt(t) {
       return [...new Set(t)].sort((o, a) => {
         const n = (d) => {
           const c = d.toLowerCase();
@@ -1251,7 +1263,7 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         return n(a) - n(o);
       });
     }
-    async function Re(t) {
+    async function We(t) {
       try {
         const o = await window.electronAPI?.solution?.inspectMedia?.(t);
         return o?.ok && o?.path ? String(o.path) : "";
@@ -1261,11 +1273,11 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
     }
     function _() {
       try {
-        localStorage.setItem(ut, JSON.stringify(i));
+        localStorage.setItem(pt, JSON.stringify(i));
       } catch {
       }
     }
-    async function Yt(t = !1) {
+    async function Zt(t = !1) {
       const o = i.conversationId;
       if (!o) return !1;
       try {
@@ -1275,19 +1287,19 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         ].filter((d) => !!d), n = await window.electronAPI?.conversation?.getTranscript?.(o);
         if (Array.isArray(n))
           for (let d = n.length - 1; d >= 0; d -= 1)
-            a.push(...dt(String(n[d]?.content || "")));
-        for (const d of Ht(a)) {
-          const c = await Re(d);
+            a.push(...ct(String(n[d]?.content || "")));
+        for (const d of Qt(a)) {
+          const c = await We(d);
           if (!c) continue;
           const s = i.videoPath !== c;
           return i.videoPath = c, _(), t && s && await G(c), !0;
         }
-        i.videoPath && (i.videoPath = "", R.value = "", L.value = "", _());
+        i.videoPath && (i.videoPath = "", j.value = "", L.value = "", _());
       } catch {
       }
       return !1;
     }
-    async function Gt() {
+    async function Xt() {
       if (i.source === "direct" || i.expectedVideoPath || i.videoPath || i.taskId) return !1;
       const t = window.electronAPI?.conversation;
       if (!t?.list || !t?.getTranscript) return !1;
@@ -1299,10 +1311,10 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
           const c = [];
           for (let s = d.length - 1; s >= 0; s -= 1) {
             const p = d[s] || {};
-            c.push(...dt(String(p.content || ""))), p.toolCalls && c.push(...dt(JSON.stringify(p.toolCalls)));
+            c.push(...ct(String(p.content || ""))), p.toolCalls && c.push(...ct(JSON.stringify(p.toolCalls)));
           }
-          for (const s of Ht(c)) {
-            const p = await Re(s);
+          for (const s of Qt(c)) {
+            const p = await We(s);
             if (p)
               return i.source = "workflow", i.conversationId = String(n.id), i.projectName = String(n.title || l.t("视频制作任务")).replace(/^视频制作\s*[·\-]\s*/i, ""), i.workspaceId = void 0, i.departmentId = void 0, i.taskId = void 0, i.expectedVideoPath = void 0, i.videoPath = p, _(), !0;
           }
@@ -1311,22 +1323,22 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
       }
       return !1;
     }
-    async function Qt() {
+    async function xt() {
       const t = i.videoPath;
-      t && (R.value && L.value === t ? ue.value = !0 : await G(t));
+      t && (j.value && L.value === t ? ue.value = !0 : await G(t));
     }
     async function Ee() {
       if (!(!S.value || w.value)) {
-        q.value && Xe(), w.value = !0;
+        q.value && xe(), w.value = !0;
         try {
           const t = window.electronAPI;
           if (!t?.publishRuns?.start)
             throw new Error(l.t("当前版本未开放本页发布"));
           const o = (Ne.value.length ? Ne.value : P.value).map((b) => b.id), a = Object.fromEntries(
-            P.value.map((b) => [b.id, nt(r.topics[b.id] || "")])
-          ), n = Lt(), d = !!n && n.videoPath === i.videoPath, c = !!n && n.platformIds.length === o.length && n.platformIds.every((b) => o.includes(b)), s = d && c && !!n?.caption;
-          He(s ? l.t("复用上次发布文案…") : l.t("正在生成发布文案…"));
-          const p = s ? n.caption : await Qo(), f = s ? { ...n.topics, ...a } : a, m = {
+            P.value.map((b) => [b.id, at(r.topics[b.id] || "")])
+          ), n = Ot(), d = !!n && n.videoPath === i.videoPath, c = !!n && n.platformIds.length === o.length && n.platformIds.every((b) => o.includes(b)), s = d && c && !!n?.caption;
+          Ye(s ? l.t("复用上次发布文案…") : l.t("正在生成发布文案…"));
+          const p = s ? n.caption : await xo(), f = s ? { ...n.topics, ...a } : a, m = {
             videoPath: i.videoPath || "",
             projectName: i.projectName || r.projectName || l.t("短视频发布任务"),
             platforms: [...o],
@@ -1342,20 +1354,20 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
               projectName: m.projectName,
               savedAt: Date.now()
             };
-            localStorage.setItem(pt, JSON.stringify(b));
+            localStorage.setItem(mt, JSON.stringify(b));
           } catch {
           }
-          He(l.t("正在准备发布预览…"));
-          const N = await t.publishRuns.start({ kind: "video", ownerPath: lo, input: m });
-          ue.value = !1, Tt.value = N.id;
+          Ye(l.t("正在准备发布预览…"));
+          const N = await t.publishRuns.start({ kind: "video", ownerPath: io, input: m });
+          ue.value = !1, At.value = N.id;
         } catch (t) {
           h.fromException(l.t("无法准备发布"), t);
         } finally {
-          He(""), w.value = !1;
+          Ye(""), w.value = !1;
         }
       }
     }
-    async function Qo() {
+    async function xo() {
       const t = r.brandName || i.projectName || r.projectName || l.t("品牌短视频"), o = r.brief.trim();
       if (!o) return t;
       try {
@@ -1381,13 +1393,13 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         return t;
       }
     }
-    async function Zt() {
-      Dt.value = !1, At.set(!1);
+    async function eo() {
+      Tt.value = !1, Pt.set(!1);
     }
-    async function Zo(t) {
+    async function el(t) {
       if (!w.value) {
         if (!t.approved) {
-          await Zt(), v.value = l.t("发布已退回修改，成片仍保留"), h.info(l.t("已退回修改，本次没有执行发布"));
+          await eo(), v.value = l.t("发布已退回修改，成片仍保留"), h.info(l.t("已退回修改，本次没有执行发布"));
           return;
         }
         w.value = !0, g.value = {
@@ -1402,10 +1414,10 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         }
       }
     }
-    function ct() {
+    function ut() {
       ue.value = !1;
     }
-    function Xt(t) {
+    function to(t) {
       const o = Number(t?.platformCount || 0), a = Number(t?.unconfirmedCount || 0), n = Number(t?.failedCount || 0);
       if (!("unconfirmedCount" in (t || {})))
         return l.t("{p0} 个平台发布完成", { p0: o });
@@ -1418,9 +1430,9 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
         p1: (t.failedPlatforms || []).join(l.t("、"))
       })), d.join(l.t("，"));
     }
-    async function Xo() {
-      if (!await window.electronAPI?.solution?.folderExists?.(oo).catch(() => !1)) return;
-      const o = fo();
+    async function tl() {
+      if (!await window.electronAPI?.solution?.folderExists?.(ao).catch(() => !1)) return;
+      const o = bo();
       r.materialDir.trim() || (r.materialDir = o.materialDir), r.projectName.trim() || (r.projectName = o.projectName), r.brandName.trim() || (r.brandName = o.brandName), r.brief.trim() === de.brief.trim() && (r.brief = o.brief);
       for (const a of Object.keys(r.topics)) {
         const n = String(r.topics[a] || "").trim();
@@ -1428,850 +1440,811 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
       }
     }
     return e.onMounted(() => {
-      Xo();
+      tl();
       try {
-        const a = JSON.parse(localStorage.getItem(no) || "null");
+        const a = JSON.parse(localStorage.getItem(ro) || "null");
         if (a?.kind === "run:completed") {
           const n = JSON.parse(String(a?.finalVariables?.node_receipt_result || "{}"));
-          oe.value = Xt(n);
+          oe.value = to(n);
         }
       } catch {
       }
-      lt();
+      nt();
       try {
-        ot = window.electronAPI?.onMediaModelChanged?.(() => {
-          lt();
+        lt = window.electronAPI?.onMediaModelChanged?.(() => {
+          nt();
         });
       } catch {
       }
       (async () => {
-        if (Je) {
-          const c = await Re(Je);
-          c && (i.videoPath = Je), c ? (y.value = [...$e], g.value = { scan: "done", stage: "done", render: "done" }, u.value = "success", v.value = l.t("成片已完成，可预览并进入发布")) : (i.source = "none", Y(), u.value = "idle", g.value = {}, y.value = [...Se], v.value = l.t("填写方案并启动后，这里会实时显示每一步"));
+        if (qe) {
+          const c = await We(qe);
+          c && (i.videoPath = qe), c ? (y.value = [...$e], g.value = { scan: "done", stage: "done", render: "done" }, u.value = "success", v.value = l.t("成片已完成，可预览并进入发布")) : (i.source = "none", Y(), u.value = "idle", g.value = {}, y.value = [...Se], v.value = l.t("填写方案并启动后，这里会实时显示每一步"));
         }
         await z();
-        const a = await it(), n = B.value || i.source === "direct" && !!D.value && u.value === "failed";
-        !a && !n && ["cancelled", "failed"].includes(u.value) && !(i.videoPath && await Re(i.videoPath)) && (i.source = "none", i.taskId = void 0, i.workspaceId = void 0, i.departmentId = void 0, i.conversationId = "", i.videoPath = "", i.expectedVideoPath = void 0, _(), T.value = "", g.value = {}, y.value = [...Se], u.value = "idle", D.value = "", v.value = l.t("填写方案并启动后，这里会实时显示每一步")), await he();
-        const d = i.source === "direct" ? !1 : await Yt(!1);
-        !a && !d && !i.expectedVideoPath && !i.taskId && await Gt();
-      })(), Ye = window.electronAPI?.conversation?.onUpdated?.((a) => {
-        a?.id === i.conversationId && (i.source === "direct" || u.value === "running" || Yt(!0));
-      }) || null, Ge = window.electronAPI?.onTaskRunEvent?.(Yo) || null, Ie = window.setInterval(() => {
+        const a = await rt(), n = B.value || i.source === "direct" && !!D.value && u.value === "failed";
+        !a && !n && ["cancelled", "failed"].includes(u.value) && !(i.videoPath && await We(i.videoPath)) && (i.source = "none", i.taskId = void 0, i.workspaceId = void 0, i.departmentId = void 0, i.conversationId = "", i.videoPath = "", i.expectedVideoPath = void 0, _(), T.value = "", g.value = {}, y.value = [...Se], u.value = "idle", D.value = "", v.value = l.t("填写方案并启动后，这里会实时显示每一步")), await he();
+        const d = i.source === "direct" ? !1 : await Zt(!1);
+        !a && !d && !i.expectedVideoPath && !i.taskId && await Xt();
+      })(), Ge = window.electronAPI?.conversation?.onUpdated?.((a) => {
+        a?.id === i.conversationId && (i.source === "direct" || u.value === "running" || Zt(!0));
+      }) || null, Qe = window.electronAPI?.onTaskRunEvent?.(Zo) || null, Ie = window.setInterval(() => {
         z();
       }, 3e3);
     }), e.watch(u, (t, o) => {
       if (!(pe.value || o !== "running" || !D.value))
         if (t === "success") {
-          const a = Ue(ut, { conversationId: "", projectName: "" });
+          const a = Je(pt, { conversationId: "", projectName: "" });
           if (a.source !== "direct" || !a.videoPath) return;
           i.source = "direct", i.conversationId = "", i.taskId = void 0, i.workspaceId = void 0, i.departmentId = void 0, i.projectName = String(a.projectName || i.projectName || ""), i.expectedVideoPath = a.expectedVideoPath || a.videoPath, i.videoPath = String(a.videoPath), G(i.videoPath), he();
         } else (t === "failed" || t === "cancelled") && i.source === "direct" && Y();
     }), e.onBeforeUnmount(() => {
-      At.release(), Ye?.(), Ye = null, Ge?.(), Ge = null, Ie && window.clearInterval(Ie), Ie = null, U && window.clearInterval(U), U = null;
+      Pt.release(), Ge?.(), Ge = null, Qe?.(), Qe = null, Ie && window.clearInterval(Ie), Ie = null, U && window.clearInterval(U), U = null;
     }), (t, o) => {
       const a = e.resolveDirective("kb-fill");
-      return e.openBlock(), e.createElementBlock("div", rl, [
-        e.createElementVNode("header", sl, [
-          e.createVNode(xo),
-          e.createElementVNode("div", dl, [
-            e.createElementVNode("span", cl, [
-              o[24] || (o[24] = e.createElementVNode(
-                "i",
-                { class: "ri-movie-2-line" },
+      return e.openBlock(), e.createElementBlock(
+        "div",
+        {
+          class: "video-studio-page",
+          style: e.normalizeStyle({ "--vsv-progress-h": `${jt.value}px` })
+        },
+        [
+          e.createElementVNode("header", cl, [
+            e.createVNode(ol),
+            e.createElementVNode("div", ul, [
+              e.createElementVNode("span", pl, [
+                o[24] || (o[24] = e.createElementVNode(
+                  "i",
+                  { class: "ri-movie-2-line" },
+                  null,
+                  -1
+                  /* CACHED */
+                )),
+                e.createTextVNode(
+                  e.toDisplayString(t.$t("内置 Skill · totalclaw-video-studio")),
+                  1
+                  /* TEXT */
+                )
+              ]),
+              e.createElementVNode(
+                "h1",
                 null,
-                -1
-                /* CACHED */
-              )),
-              e.createTextVNode(
-                e.toDisplayString(t.$t("内置 Skill · totalclaw-video-studio")),
+                e.toDisplayString(t.$t("多媒体创作与发布工作台")),
+                1
+                /* TEXT */
+              ),
+              e.createElementVNode(
+                "p",
+                null,
+                e.toDisplayString(t.$t("从素材整理、脚本、配音配乐到成片审核，一次准备抖音、快手、小红书和微信视频号版本。")),
                 1
                 /* TEXT */
               )
             ]),
-            e.createElementVNode(
-              "h1",
-              null,
-              e.toDisplayString(t.$t("多媒体创作与发布工作台")),
-              1
-              /* TEXT */
-            ),
-            e.createElementVNode(
-              "p",
-              null,
-              e.toDisplayString(t.$t("从素材整理、脚本、配音配乐到成片审核，一次准备抖音、快手、小红书和微信视频号版本。")),
-              1
-              /* TEXT */
-            )
-          ]),
-          e.createElementVNode("div", ul, [
-            e.createElementVNode("div", {
-              class: "hero-flow",
-              "aria-label": t.$t("视频制作流程")
-            }, [
-              (e.openBlock(), e.createElementBlock(
-                e.Fragment,
-                null,
-                e.renderList(Ve, (n, d) => (e.openBlock(), e.createElementBlock(
+            e.createElementVNode("div", ml, [
+              e.createElementVNode("div", {
+                class: "hero-flow",
+                "aria-label": t.$t("视频制作流程")
+              }, [
+                (e.openBlock(), e.createElementBlock(
                   e.Fragment,
-                  {
-                    key: n.label
-                  },
-                  [
-                    e.createElementVNode(
-                      "div",
-                      {
-                        class: e.normalizeClass(["flow-step", {
-                          ready: K(d) === "done",
-                          active: K(d) === "active"
-                        }])
-                      },
-                      [
-                        e.createElementVNode("span", null, [
+                  null,
+                  e.renderList(Ve, (n, d) => (e.openBlock(), e.createElementBlock(
+                    e.Fragment,
+                    {
+                      key: n.label
+                    },
+                    [
+                      e.createElementVNode(
+                        "div",
+                        {
+                          class: e.normalizeClass(["flow-step", {
+                            ready: K(d) === "done",
+                            active: K(d) === "active"
+                          }])
+                        },
+                        [
+                          e.createElementVNode("span", null, [
+                            e.createElementVNode(
+                              "i",
+                              {
+                                class: e.normalizeClass(K(d) === "done" ? "ri-check-line" : n.icon)
+                              },
+                              null,
+                              2
+                              /* CLASS */
+                            )
+                          ]),
                           e.createElementVNode(
-                            "i",
-                            {
-                              class: e.normalizeClass(K(d) === "done" ? "ri-check-line" : n.icon)
-                            },
+                            "small",
                             null,
-                            2
-                            /* CLASS */
+                            e.toDisplayString(t.$t(n.label)),
+                            1
+                            /* TEXT */
                           )
-                        ]),
-                        e.createElementVNode(
-                          "small",
-                          null,
-                          e.toDisplayString(t.$t(n.label)),
-                          1
-                          /* TEXT */
-                        )
-                      ],
-                      2
-                      /* CLASS */
-                    ),
-                    d < Ve.length - 1 ? (e.openBlock(), e.createElementBlock("i", ml)) : e.createCommentVNode("v-if", !0)
-                  ],
+                        ],
+                        2
+                        /* CLASS */
+                      ),
+                      d < Ve.length - 1 ? (e.openBlock(), e.createElementBlock("i", fl)) : e.createCommentVNode("v-if", !0)
+                    ],
+                    64
+                    /* STABLE_FRAGMENT */
+                  ))),
                   64
                   /* STABLE_FRAGMENT */
-                ))),
-                64
-                /* STABLE_FRAGMENT */
-              ))
-            ], 8, pl)
-          ])
-        ]),
-        e.createElementVNode(
-          "section",
-          {
-            class: e.normalizeClass(["job-progress-panel", `is-${e.unref(u)}`])
-          },
-          [
-            e.createElementVNode("div", vl, [
-              e.createElementVNode("div", fl, [
-                e.createElementVNode("span", gl, [
-                  e.createElementVNode(
-                    "i",
-                    {
-                      class: e.normalizeClass(e.unref(u) === "running" ? "ri-loader-4-line spin" : e.unref(u) === "failed" ? "ri-error-warning-line" : Oe.value === 100 ? "ri-check-line" : "ri-time-line")
-                    },
-                    null,
-                    2
-                    /* CLASS */
-                  )
-                ]),
-                e.createElementVNode("div", null, [
-                  e.createElementVNode(
-                    "strong",
-                    null,
-                    e.toDisplayString(ko.value),
-                    1
-                    /* TEXT */
-                  ),
-                  e.createElementVNode(
-                    "small",
-                    null,
-                    e.toDisplayString(e.unref(v)),
-                    1
-                    /* TEXT */
-                  )
-                ])
-              ]),
-              et.value ? (e.openBlock(), e.createElementBlock("div", Nl, [
-                e.createElementVNode(
-                  "span",
-                  null,
-                  e.toDisplayString(t.$t("停在第 {p0} 步（共 {p1} 步）", { p0: xe.value, p1: e.unref(y).length })),
-                  1
-                  /* TEXT */
-                )
-              ])) : (e.openBlock(), e.createElementBlock("div", hl, [
-                e.createElementVNode(
-                  "strong",
-                  null,
-                  e.toDisplayString(Oe.value) + "%",
-                  1
-                  /* TEXT */
-                ),
-                e.createElementVNode(
-                  "span",
-                  null,
-                  e.toDisplayString(xe.value) + "/" + e.toDisplayString(e.unref(y).length) + " " + e.toDisplayString(t.$t("步骤完成")),
-                  1
-                  /* TEXT */
-                ),
-                Ct.value ? (e.openBlock(), e.createElementBlock(
-                  "span",
-                  bl,
-                  e.toDisplayString(Ct.value),
-                  1
-                  /* TEXT */
-                )) : e.createCommentVNode("v-if", !0)
-              ])),
-              e.createCommentVNode(" 直连成片跑着就能停：两条管线的取消通道都在（solution.cancelVideo / globalAdsRun.cancelSlideshow） "),
-              Me.value ? (e.openBlock(), e.createElementBlock("button", {
-                key: 2,
-                type: "button",
-                class: "job-stop-btn",
-                disabled: le.value,
-                onClick: o[0] || (o[0] = (n) => zo())
-              }, [
-                e.createElementVNode(
-                  "i",
-                  {
-                    class: e.normalizeClass(le.value ? "ri-loader-4-line spin" : "ri-stop-circle-line")
-                  },
-                  null,
-                  2
-                  /* CLASS */
-                ),
-                e.createTextVNode(
-                  e.toDisplayString(le.value ? t.$t("正在停止…") : t.$t("停止")),
-                  1
-                  /* TEXT */
-                )
-              ], 8, El)) : e.createCommentVNode("v-if", !0)
-            ]),
-            et.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("div", {
-              key: 0,
-              class: "job-progress-track",
-              role: "progressbar",
-              "aria-valuenow": Oe.value,
-              "aria-valuemin": "0",
-              "aria-valuemax": "100"
-            }, [
-              e.createElementVNode(
-                "i",
-                {
-                  style: e.normalizeStyle({ width: `${Oe.value}%` })
-                },
-                null,
-                4
-                /* STYLE */
-              )
-            ], 8, wl)),
-            e.createElementVNode("div", yl, [
-              (e.openBlock(), e.createElementBlock(
-                e.Fragment,
-                null,
-                e.renderList(Ve, (n, d) => e.createElementVNode(
-                  "div",
-                  {
-                    key: `progress-${n.label}`,
-                    class: e.normalizeClass(["job-progress-stage", `is-${K(d)}`])
-                  },
-                  [
+                ))
+              ], 8, vl)
+            ])
+          ]),
+          e.createElementVNode(
+            "section",
+            {
+              ref_key: "progressPanelEl",
+              ref: Rt,
+              class: e.normalizeClass(["job-progress-panel", `is-${e.unref(u)}`])
+            },
+            [
+              e.createElementVNode("div", gl, [
+                e.createElementVNode("div", hl, [
+                  e.createElementVNode("span", bl, [
                     e.createElementVNode(
                       "i",
                       {
-                        class: e.normalizeClass(K(d) === "done" ? "ri-checkbox-circle-fill" : K(d) === "active" ? "ri-loader-4-line spin" : "ri-circle-line")
+                        class: e.normalizeClass(e.unref(u) === "running" ? "ri-loader-4-line spin" : e.unref(u) === "failed" ? "ri-error-warning-line" : Oe.value === 100 ? "ri-check-line" : "ri-time-line")
                       },
                       null,
                       2
                       /* CLASS */
-                    ),
+                    )
+                  ]),
+                  e.createElementVNode("div", null, [
                     e.createElementVNode(
-                      "span",
+                      "strong",
                       null,
-                      e.toDisplayString(t.$t(n.label)),
+                      e.toDisplayString(To.value),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "small",
                       null,
-                      e.toDisplayString(_o(d)),
+                      e.toDisplayString(e.unref(v)),
                       1
                       /* TEXT */
                     )
-                  ],
-                  2
-                  /* CLASS */
-                )),
-                64
-                /* STABLE_FRAGMENT */
-              ))
-            ]),
-            e.createCommentVNode(`
+                  ])
+                ]),
+                tt.value ? (e.openBlock(), e.createElementBlock("div", wl, [
+                  e.createElementVNode(
+                    "span",
+                    null,
+                    e.toDisplayString(t.$t("停在第 {p0} 步（共 {p1} 步）", { p0: et.value, p1: e.unref(y).length })),
+                    1
+                    /* TEXT */
+                  )
+                ])) : (e.openBlock(), e.createElementBlock("div", Nl, [
+                  e.createElementVNode(
+                    "strong",
+                    null,
+                    e.toDisplayString(Oe.value) + "%",
+                    1
+                    /* TEXT */
+                  ),
+                  e.createElementVNode(
+                    "span",
+                    null,
+                    e.toDisplayString(et.value) + "/" + e.toDisplayString(e.unref(y).length) + " " + e.toDisplayString(t.$t("步骤完成")),
+                    1
+                    /* TEXT */
+                  ),
+                  It.value ? (e.openBlock(), e.createElementBlock(
+                    "span",
+                    El,
+                    e.toDisplayString(It.value),
+                    1
+                    /* TEXT */
+                  )) : e.createCommentVNode("v-if", !0)
+                ])),
+                e.createCommentVNode(" 直连成片跑着就能停：两条管线的取消通道都在（solution.cancelVideo / globalAdsRun.cancelSlideshow） "),
+                Me.value ? (e.openBlock(), e.createElementBlock("button", {
+                  key: 2,
+                  type: "button",
+                  class: "job-stop-btn",
+                  disabled: le.value,
+                  onClick: o[0] || (o[0] = (n) => Jo())
+                }, [
+                  e.createElementVNode(
+                    "i",
+                    {
+                      class: e.normalizeClass(le.value ? "ri-loader-4-line spin" : "ri-stop-circle-line")
+                    },
+                    null,
+                    2
+                    /* CLASS */
+                  ),
+                  e.createTextVNode(
+                    e.toDisplayString(le.value ? t.$t("正在停止…") : t.$t("停止")),
+                    1
+                    /* TEXT */
+                  )
+                ], 8, yl)) : e.createCommentVNode("v-if", !0)
+              ]),
+              tt.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("div", {
+                key: 0,
+                class: "job-progress-track",
+                role: "progressbar",
+                "aria-valuenow": Oe.value,
+                "aria-valuemin": "0",
+                "aria-valuemax": "100"
+              }, [
+                e.createElementVNode(
+                  "i",
+                  {
+                    style: e.normalizeStyle({ width: `${Oe.value}%` })
+                  },
+                  null,
+                  4
+                  /* STYLE */
+                )
+              ], 8, Vl)),
+              e.createElementVNode("div", Sl, [
+                (e.openBlock(), e.createElementBlock(
+                  e.Fragment,
+                  null,
+                  e.renderList(Ve, (n, d) => e.createElementVNode(
+                    "div",
+                    {
+                      key: `progress-${n.label}`,
+                      class: e.normalizeClass(["job-progress-stage", `is-${K(d)}`])
+                    },
+                    [
+                      e.createElementVNode(
+                        "i",
+                        {
+                          class: e.normalizeClass(K(d) === "done" ? "ri-checkbox-circle-fill" : K(d) === "active" ? "ri-loader-4-line spin" : "ri-circle-line")
+                        },
+                        null,
+                        2
+                        /* CLASS */
+                      ),
+                      e.createElementVNode(
+                        "span",
+                        null,
+                        e.toDisplayString(t.$t(n.label)),
+                        1
+                        /* TEXT */
+                      ),
+                      e.createElementVNode(
+                        "small",
+                        null,
+                        e.toDisplayString(Ao(d)),
+                        1
+                        /* TEXT */
+                      )
+                    ],
+                    2
+                    /* CLASS */
+                  )),
+                  64
+                  /* STABLE_FRAGMENT */
+                ))
+              ]),
+              e.createCommentVNode(`
         三种必须有人处理的终态：失败 / 可能已超时 / 上次运行已中断。
         失败即终止：spinner 已由管线的收尾逻辑收掉；这里给原因与「重新生成」。
         超时由看门狗判（跑过预计的 3 倍或 10 分钟没进度），可「继续等待」或「重新生成」
         （重新生成会先取消还在跑的旧任务，等它退出再起，不堆僵尸子进程）。
       `),
-            tt.value ? (e.openBlock(), e.createBlock(ol, {
-              key: 1,
-              state: tt.value.state,
-              message: tt.value.message,
-              "elapsed-sec": e.unref(W).elapsedSec.value,
-              "estimate-sec": e.unref(F) || null,
-              "since-heartbeat-sec": e.unref(W).sinceHeartbeatSec.value,
-              busy: Ce.value,
-              onRetry: o[1] || (o[1] = (n) => Fo()),
-              onKeepWaiting: o[2] || (o[2] = (n) => e.unref(W).keepWaiting())
-            }, null, 8, ["state", "message", "elapsed-sec", "estimate-sec", "since-heartbeat-sec", "busy"])) : e.createCommentVNode("v-if", !0)
-          ],
-          2
-          /* CLASS */
-        ),
-        e.createCommentVNode(`
+              ot.value ? (e.openBlock(), e.createBlock(al, {
+                key: 1,
+                state: ot.value.state,
+                message: ot.value.message,
+                "elapsed-sec": e.unref(W).elapsedSec.value,
+                "estimate-sec": e.unref(F) || null,
+                "since-heartbeat-sec": e.unref(W).sinceHeartbeatSec.value,
+                busy: Ce.value,
+                onRetry: o[1] || (o[1] = (n) => qo()),
+                onKeepWaiting: o[2] || (o[2] = (n) => e.unref(W).keepWaiting())
+              }, null, 8, ["state", "message", "elapsed-sec", "estimate-sec", "since-heartbeat-sec", "busy"])) : e.createCommentVNode("v-if", !0)
+            ],
+            2
+            /* CLASS */
+          ),
+          e.createCommentVNode(`
       发布确认就地弹在演示页上。以前这个确认只存在于全局待办中心，演示页只显示一行
       「等待发布确认」，用户在页面上找不到任何可点的东西，进度就永远停在最后一步。
     `),
-        A.value ? (e.openBlock(), e.createElementBlock("section", Vl, [
-          e.createElementVNode("header", Sl, [
-            o[26] || (o[26] = e.createElementVNode(
-              "span",
-              { class: "publish-confirm-icon" },
-              [
-                e.createElementVNode("i", { class: "ri-shield-check-line" })
-              ],
-              -1
-              /* CACHED */
-            )),
-            e.createElementVNode("div", null, [
-              e.createElementVNode(
-                "strong",
-                null,
-                e.toDisplayString(A.value?.nodeName || t.$t("发布前确认")),
-                1
-                /* TEXT */
-              ),
-              e.createElementVNode(
-                "small",
-                null,
-                e.toDisplayString(A.value?.question || t.$t("请确认各平台登录状态后再发布")),
-                1
-                /* TEXT */
-              )
-            ]),
-            e.createElementVNode("button", {
-              type: "button",
-              class: "ghost-btn",
-              disabled: J.value,
-              onClick: Jt
-            }, [
-              o[25] || (o[25] = e.createElementVNode(
-                "i",
-                { class: "ri-refresh-line" },
-                null,
+          A.value ? (e.openBlock(), e.createElementBlock("section", kl, [
+            e.createElementVNode("header", _l, [
+              o[26] || (o[26] = e.createElementVNode(
+                "span",
+                { class: "publish-confirm-icon" },
+                [
+                  e.createElementVNode("i", { class: "ri-shield-check-line" })
+                ],
                 -1
                 /* CACHED */
               )),
-              e.createTextVNode(
-                e.toDisplayString(t.$t("检测登录状态")),
-                1
-                /* TEXT */
-              )
-            ], 8, kl)
-          ]),
-          e.createElementVNode(
-            "p",
-            _l,
-            e.toDisplayString(t.$t("不要求所有平台都已登录：只发布你勾选的平台，未勾选的会在回执里如实标注为未发布。登录一律在右侧内置浏览器完成。")),
-            1
-            /* TEXT */
-          ),
-          e.createElementVNode("ul", Dl, [
-            (e.openBlock(!0), e.createElementBlock(
-              e.Fragment,
-              null,
-              e.renderList(P.value, (n) => (e.openBlock(), e.createElementBlock("li", {
-                key: `confirm-${n.id}`
+              e.createElementVNode("div", null, [
+                e.createElementVNode(
+                  "strong",
+                  null,
+                  e.toDisplayString(A.value?.nodeName || t.$t("发布前确认")),
+                  1
+                  /* TEXT */
+                ),
+                e.createElementVNode(
+                  "small",
+                  null,
+                  e.toDisplayString(A.value?.question || t.$t("请确认各平台登录状态后再发布")),
+                  1
+                  /* TEXT */
+                )
+              ]),
+              e.createElementVNode("button", {
+                type: "button",
+                class: "ghost-btn",
+                disabled: J.value,
+                onClick: Yt
               }, [
-                e.createElementVNode("label", Tl, [
-                  e.createElementVNode("input", {
-                    type: "checkbox",
-                    checked: O.value[n.id] !== !1,
-                    onChange: (d) => O.value = { ...O.value, [n.id]: d.target.checked }
-                  }, null, 40, Al),
+                o[25] || (o[25] = e.createElementVNode(
+                  "i",
+                  { class: "ri-refresh-line" },
+                  null,
+                  -1
+                  /* CACHED */
+                )),
+                e.createTextVNode(
+                  e.toDisplayString(t.$t("检测登录状态")),
+                  1
+                  /* TEXT */
+                )
+              ], 8, Dl)
+            ]),
+            e.createElementVNode(
+              "p",
+              Tl,
+              e.toDisplayString(t.$t("不要求所有平台都已登录：只发布你勾选的平台，未勾选的会在回执里如实标注为未发布。登录一律在右侧内置浏览器完成。")),
+              1
+              /* TEXT */
+            ),
+            e.createElementVNode("ul", Al, [
+              (e.openBlock(!0), e.createElementBlock(
+                e.Fragment,
+                null,
+                e.renderList(P.value, (n) => (e.openBlock(), e.createElementBlock("li", {
+                  key: `confirm-${n.id}`
+                }, [
+                  e.createElementVNode("label", Pl, [
+                    e.createElementVNode("input", {
+                      type: "checkbox",
+                      checked: O.value[n.id] !== !1,
+                      onChange: (d) => O.value = { ...O.value, [n.id]: d.target.checked }
+                    }, null, 40, $l),
+                    e.createElementVNode(
+                      "span",
+                      Cl,
+                      e.toDisplayString(n.label),
+                      1
+                      /* TEXT */
+                    )
+                  ]),
                   e.createElementVNode(
                     "span",
-                    Pl,
-                    e.toDisplayString(n.label),
+                    {
+                      class: e.normalizeClass(["publish-confirm-state", `is-${k.value[n.id] || "unknown"}`])
+                    },
+                    [
+                      k.value[n.id] === "checking" ? (e.openBlock(), e.createElementBlock(
+                        e.Fragment,
+                        { key: 0 },
+                        [
+                          o[27] || (o[27] = e.createElementVNode(
+                            "i",
+                            { class: "ri-loader-4-line spin" },
+                            null,
+                            -1
+                            /* CACHED */
+                          )),
+                          e.createTextVNode(
+                            e.toDisplayString(t.$t("检测中")),
+                            1
+                            /* TEXT */
+                          )
+                        ],
+                        64
+                        /* STABLE_FRAGMENT */
+                      )) : k.value[n.id] === "ready" ? (e.openBlock(), e.createElementBlock(
+                        e.Fragment,
+                        { key: 1 },
+                        [
+                          o[28] || (o[28] = e.createElementVNode(
+                            "i",
+                            { class: "ri-checkbox-circle-fill" },
+                            null,
+                            -1
+                            /* CACHED */
+                          )),
+                          e.createTextVNode(
+                            e.toDisplayString(t.$t("已登录")),
+                            1
+                            /* TEXT */
+                          )
+                        ],
+                        64
+                        /* STABLE_FRAGMENT */
+                      )) : k.value[n.id] === "absent" ? (e.openBlock(), e.createElementBlock(
+                        e.Fragment,
+                        { key: 2 },
+                        [
+                          o[29] || (o[29] = e.createElementVNode(
+                            "i",
+                            { class: "ri-error-warning-fill" },
+                            null,
+                            -1
+                            /* CACHED */
+                          )),
+                          e.createTextVNode(
+                            e.toDisplayString(t.$t("未登录")),
+                            1
+                            /* TEXT */
+                          )
+                        ],
+                        64
+                        /* STABLE_FRAGMENT */
+                      )) : (e.openBlock(), e.createElementBlock(
+                        e.Fragment,
+                        { key: 3 },
+                        [
+                          o[30] || (o[30] = e.createElementVNode(
+                            "i",
+                            { class: "ri-question-line" },
+                            null,
+                            -1
+                            /* CACHED */
+                          )),
+                          e.createTextVNode(
+                            e.toDisplayString(t.$t("未检测")),
+                            1
+                            /* TEXT */
+                          )
+                        ],
+                        64
+                        /* STABLE_FRAGMENT */
+                      ))
+                    ],
+                    2
+                    /* CLASS */
+                  ),
+                  e.createElementVNode("button", {
+                    type: "button",
+                    class: "ghost-btn small",
+                    onClick: (d) => Go(n.id)
+                  }, [
+                    o[31] || (o[31] = e.createElementVNode(
+                      "i",
+                      { class: "ri-external-link-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createTextVNode(
+                      e.toDisplayString(t.$t("去内置浏览器登录")),
+                      1
+                      /* TEXT */
+                    )
+                  ], 8, Il)
+                ]))),
+                128
+                /* KEYED_FRAGMENT */
+              ))
+            ]),
+            e.createElementVNode("footer", Ll, [
+              e.createElementVNode("span", Ol, [
+                e.createTextVNode(
+                  e.toDisplayString(t.$t("本次将发布 {count} 个平台", { count: Ne.value.length })) + " ",
+                  1
+                  /* TEXT */
+                ),
+                dt.value.length ? (e.openBlock(), e.createElementBlock(
+                  e.Fragment,
+                  { key: 0 },
+                  [
+                    e.createTextVNode(
+                      " · " + e.toDisplayString(t.$t("跳过 {count} 个", { count: dt.value.length })),
+                      1
+                      /* TEXT */
+                    )
+                  ],
+                  64
+                  /* STABLE_FRAGMENT */
+                )) : e.createCommentVNode("v-if", !0)
+              ]),
+              e.createElementVNode("button", {
+                type: "button",
+                class: "ghost-btn",
+                disabled: J.value,
+                onClick: o[3] || (o[3] = (n) => Gt(!1))
+              }, e.toDisplayString(t.$t("暂不发布并修改")), 9, Ml),
+              e.createElementVNode("button", {
+                type: "button",
+                class: "primary-btn",
+                disabled: J.value || !Ne.value.length,
+                onClick: o[4] || (o[4] = (n) => Gt(!0))
+              }, [
+                e.createElementVNode(
+                  "i",
+                  {
+                    class: e.normalizeClass(J.value ? "ri-loader-4-line spin" : "ri-send-plane-fill")
+                  },
+                  null,
+                  2
+                  /* CLASS */
+                ),
+                e.createTextVNode(
+                  " " + e.toDisplayString(t.$t("确认并开始发布")),
+                  1
+                  /* TEXT */
+                )
+              ], 8, Bl)
+            ])
+          ])) : e.createCommentVNode("v-if", !0),
+          e.createCommentVNode(" 发布在本页完成：预览、登录引导、确认提交、停止/继续与分平台回执（S17a） "),
+          e.createVNode(nl, {
+            "owner-path": io,
+            "focus-id": At.value,
+            onChange: Eo
+          }, null, 8, ["focus-id"]),
+          e.createElementVNode("section", Rl, [
+            e.createElementVNode(
+              "article",
+              {
+                class: e.normalizeClass(["model-card", `status-${ve.value.tone}`])
+              },
+              [
+                o[34] || (o[34] = e.createElementVNode(
+                  "span",
+                  { class: "model-icon voice" },
+                  [
+                    e.createElementVNode("i", { class: "ri-mic-line" })
+                  ],
+                  -1
+                  /* CACHED */
+                )),
+                e.createElementVNode("div", jl, [
+                  e.createElementVNode("div", Wl, [
+                    e.createElementVNode(
+                      "strong",
+                      null,
+                      e.toDisplayString(t.$t("TTS 配音")),
+                      1
+                      /* TEXT */
+                    ),
+                    o[32] || (o[32] = e.createElementVNode(
+                      "span",
+                      { class: "status-dot" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createElementVNode(
+                      "em",
+                      null,
+                      e.toDisplayString(t.$t(ve.value.label)),
+                      1
+                      /* TEXT */
+                    )
+                  ]),
+                  e.createElementVNode(
+                    "p",
+                    null,
+                    e.toDisplayString(ve.value.detail),
                     1
                     /* TEXT */
                   )
                 ]),
-                e.createElementVNode(
-                  "span",
-                  {
-                    class: e.normalizeClass(["publish-confirm-state", `is-${k.value[n.id] || "unknown"}`])
-                  },
-                  [
-                    k.value[n.id] === "checking" ? (e.openBlock(), e.createElementBlock(
-                      e.Fragment,
-                      { key: 0 },
-                      [
-                        o[27] || (o[27] = e.createElementVNode(
-                          "i",
-                          { class: "ri-loader-4-line spin" },
-                          null,
-                          -1
-                          /* CACHED */
-                        )),
-                        e.createTextVNode(
-                          e.toDisplayString(t.$t("检测中")),
-                          1
-                          /* TEXT */
-                        )
-                      ],
-                      64
-                      /* STABLE_FRAGMENT */
-                    )) : k.value[n.id] === "ready" ? (e.openBlock(), e.createElementBlock(
-                      e.Fragment,
-                      { key: 1 },
-                      [
-                        o[28] || (o[28] = e.createElementVNode(
-                          "i",
-                          { class: "ri-checkbox-circle-fill" },
-                          null,
-                          -1
-                          /* CACHED */
-                        )),
-                        e.createTextVNode(
-                          e.toDisplayString(t.$t("已登录")),
-                          1
-                          /* TEXT */
-                        )
-                      ],
-                      64
-                      /* STABLE_FRAGMENT */
-                    )) : k.value[n.id] === "absent" ? (e.openBlock(), e.createElementBlock(
-                      e.Fragment,
-                      { key: 2 },
-                      [
-                        o[29] || (o[29] = e.createElementVNode(
-                          "i",
-                          { class: "ri-error-warning-fill" },
-                          null,
-                          -1
-                          /* CACHED */
-                        )),
-                        e.createTextVNode(
-                          e.toDisplayString(t.$t("未登录")),
-                          1
-                          /* TEXT */
-                        )
-                      ],
-                      64
-                      /* STABLE_FRAGMENT */
-                    )) : (e.openBlock(), e.createElementBlock(
-                      e.Fragment,
-                      { key: 3 },
-                      [
-                        o[30] || (o[30] = e.createElementVNode(
-                          "i",
-                          { class: "ri-question-line" },
-                          null,
-                          -1
-                          /* CACHED */
-                        )),
-                        e.createTextVNode(
-                          e.toDisplayString(t.$t("未检测")),
-                          1
-                          /* TEXT */
-                        )
-                      ],
-                      64
-                      /* STABLE_FRAGMENT */
-                    ))
-                  ],
-                  2
-                  /* CLASS */
-                ),
                 e.createElementVNode("button", {
-                  type: "button",
-                  class: "ghost-btn small",
-                  onClick: (d) => qo(n.id)
+                  class: "model-action",
+                  onClick: o[5] || (o[5] = (n) => je("tts"))
                 }, [
-                  o[31] || (o[31] = e.createElementVNode(
+                  e.createTextVNode(
+                    e.toDisplayString(ve.value.tone === "ready" ? t.$t("查看配置") : t.$t("去配置")),
+                    1
+                    /* TEXT */
+                  ),
+                  o[33] || (o[33] = e.createElementVNode(
                     "i",
-                    { class: "ri-external-link-line" },
+                    { class: "ri-arrow-right-line" },
                     null,
                     -1
                     /* CACHED */
-                  )),
-                  e.createTextVNode(
-                    e.toDisplayString(t.$t("去内置浏览器登录")),
+                  ))
+                ])
+              ],
+              2
+              /* CLASS */
+            ),
+            e.createElementVNode(
+              "article",
+              {
+                class: e.normalizeClass(["model-card", `status-${H.value.tone}`])
+              },
+              [
+                o[38] || (o[38] = e.createElementVNode(
+                  "span",
+                  { class: "model-icon video" },
+                  [
+                    e.createElementVNode("i", { class: "ri-movie-2-line" })
+                  ],
+                  -1
+                  /* CACHED */
+                )),
+                e.createElementVNode("div", Kl, [
+                  e.createElementVNode("div", zl, [
+                    o[35] || (o[35] = e.createElementVNode(
+                      "strong",
+                      null,
+                      "fal · MiniMax",
+                      -1
+                      /* CACHED */
+                    )),
+                    o[36] || (o[36] = e.createElementVNode(
+                      "span",
+                      { class: "status-dot" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createElementVNode(
+                      "em",
+                      null,
+                      e.toDisplayString(t.$t(H.value.label)),
+                      1
+                      /* TEXT */
+                    )
+                  ]),
+                  e.createElementVNode(
+                    "p",
+                    null,
+                    e.toDisplayString(H.value.detail),
                     1
                     /* TEXT */
                   )
-                ], 8, $l)
-              ]))),
-              128
-              /* KEYED_FRAGMENT */
-            ))
-          ]),
-          e.createElementVNode("footer", Cl, [
-            e.createElementVNode("span", Il, [
-              e.createTextVNode(
-                e.toDisplayString(t.$t("本次将发布 {count} 个平台", { count: Ne.value.length })) + " ",
-                1
-                /* TEXT */
-              ),
-              st.value.length ? (e.openBlock(), e.createElementBlock(
-                e.Fragment,
-                { key: 0 },
-                [
+                ]),
+                e.createElementVNode("button", {
+                  class: "model-action",
+                  onClick: o[6] || (o[6] = (n) => je("video"))
+                }, [
                   e.createTextVNode(
-                    " · " + e.toDisplayString(t.$t("跳过 {count} 个", { count: st.value.length })),
+                    e.toDisplayString(H.value.tone === "ready" ? t.$t("查看配置") : t.$t("去配置")),
                     1
                     /* TEXT */
-                  )
-                ],
-                64
-                /* STABLE_FRAGMENT */
-              )) : e.createCommentVNode("v-if", !0)
-            ]),
+                  ),
+                  o[37] || (o[37] = e.createElementVNode(
+                    "i",
+                    { class: "ri-arrow-right-line" },
+                    null,
+                    -1
+                    /* CACHED */
+                  ))
+                ])
+              ],
+              2
+              /* CLASS */
+            ),
             e.createElementVNode("button", {
-              type: "button",
-              class: "ghost-btn",
-              disabled: J.value,
-              onClick: o[3] || (o[3] = (n) => qt(!1))
-            }, e.toDisplayString(t.$t("暂不发布并修改")), 9, Ll),
-            e.createElementVNode("button", {
-              type: "button",
-              class: "primary-btn",
-              disabled: J.value || !Ne.value.length,
-              onClick: o[4] || (o[4] = (n) => qt(!0))
+              class: "refresh-models",
+              title: t.$t("刷新配置状态"),
+              disabled: R.value,
+              onClick: nt
             }, [
               e.createElementVNode(
                 "i",
                 {
-                  class: e.normalizeClass(J.value ? "ri-loader-4-line spin" : "ri-send-plane-fill")
+                  class: e.normalizeClass(R.value ? "ri-loader-4-line spin" : "ri-refresh-line")
                 },
                 null,
                 2
                 /* CLASS */
-              ),
-              e.createTextVNode(
-                " " + e.toDisplayString(t.$t("确认并开始发布")),
-                1
-                /* TEXT */
               )
-            ], 8, Ol)
-          ])
-        ])) : e.createCommentVNode("v-if", !0),
-        e.createCommentVNode(" 发布在本页完成：预览、登录引导、确认提交、停止/继续与分平台回执（S17a） "),
-        e.createVNode(tl, {
-          "owner-path": lo,
-          "focus-id": Tt.value,
-          onChange: ho
-        }, null, 8, ["focus-id"]),
-        e.createElementVNode("section", Ml, [
-          e.createElementVNode(
-            "article",
-            {
-              class: e.normalizeClass(["model-card", `status-${ve.value.tone}`])
-            },
-            [
-              o[34] || (o[34] = e.createElementVNode(
-                "span",
-                { class: "model-icon voice" },
-                [
-                  e.createElementVNode("i", { class: "ri-mic-line" })
-                ],
-                -1
-                /* CACHED */
-              )),
-              e.createElementVNode("div", Bl, [
-                e.createElementVNode("div", jl, [
-                  e.createElementVNode(
-                    "strong",
-                    null,
-                    e.toDisplayString(t.$t("TTS 配音")),
-                    1
-                    /* TEXT */
-                  ),
-                  o[32] || (o[32] = e.createElementVNode(
+            ], 8, Fl)
+          ]),
+          e.createElementVNode("div", Ul, [
+            e.createElementVNode("main", Jl, [
+              e.createElementVNode("section", ql, [
+                e.createElementVNode("div", Hl, [
+                  o[40] || (o[40] = e.createElementVNode(
                     "span",
-                    { class: "status-dot" },
-                    null,
+                    { class: "section-index" },
+                    "01",
                     -1
                     /* CACHED */
                   )),
-                  e.createElementVNode(
-                    "em",
-                    null,
-                    e.toDisplayString(t.$t(ve.value.label)),
-                    1
-                    /* TEXT */
-                  )
-                ]),
-                e.createElementVNode(
-                  "p",
-                  null,
-                  e.toDisplayString(ve.value.detail),
-                  1
-                  /* TEXT */
-                )
-              ]),
-              e.createElementVNode("button", {
-                class: "model-action",
-                onClick: o[5] || (o[5] = (n) => je("tts"))
-              }, [
-                e.createTextVNode(
-                  e.toDisplayString(ve.value.tone === "ready" ? t.$t("查看配置") : t.$t("去配置")),
-                  1
-                  /* TEXT */
-                ),
-                o[33] || (o[33] = e.createElementVNode(
-                  "i",
-                  { class: "ri-arrow-right-line" },
-                  null,
-                  -1
-                  /* CACHED */
-                ))
-              ])
-            ],
-            2
-            /* CLASS */
-          ),
-          e.createElementVNode(
-            "article",
-            {
-              class: e.normalizeClass(["model-card", `status-${H.value.tone}`])
-            },
-            [
-              o[38] || (o[38] = e.createElementVNode(
-                "span",
-                { class: "model-icon video" },
-                [
-                  e.createElementVNode("i", { class: "ri-movie-2-line" })
-                ],
-                -1
-                /* CACHED */
-              )),
-              e.createElementVNode("div", Rl, [
-                e.createElementVNode("div", Wl, [
-                  o[35] || (o[35] = e.createElementVNode(
-                    "strong",
-                    null,
-                    "fal · MiniMax",
-                    -1
-                    /* CACHED */
-                  )),
-                  o[36] || (o[36] = e.createElementVNode(
-                    "span",
-                    { class: "status-dot" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.createElementVNode(
-                    "em",
-                    null,
-                    e.toDisplayString(t.$t(H.value.label)),
-                    1
-                    /* TEXT */
-                  )
-                ]),
-                e.createElementVNode(
-                  "p",
-                  null,
-                  e.toDisplayString(H.value.detail),
-                  1
-                  /* TEXT */
-                )
-              ]),
-              e.createElementVNode("button", {
-                class: "model-action",
-                onClick: o[6] || (o[6] = (n) => je("video"))
-              }, [
-                e.createTextVNode(
-                  e.toDisplayString(H.value.tone === "ready" ? t.$t("查看配置") : t.$t("去配置")),
-                  1
-                  /* TEXT */
-                ),
-                o[37] || (o[37] = e.createElementVNode(
-                  "i",
-                  { class: "ri-arrow-right-line" },
-                  null,
-                  -1
-                  /* CACHED */
-                ))
-              ])
-            ],
-            2
-            /* CLASS */
-          ),
-          e.createElementVNode("button", {
-            class: "refresh-models",
-            title: t.$t("刷新配置状态"),
-            disabled: j.value,
-            onClick: lt
-          }, [
-            e.createElementVNode(
-              "i",
-              {
-                class: e.normalizeClass(j.value ? "ri-loader-4-line spin" : "ri-refresh-line")
-              },
-              null,
-              2
-              /* CLASS */
-            )
-          ], 8, Kl)
-        ]),
-        e.createElementVNode("div", zl, [
-          e.createElementVNode("main", Fl, [
-            e.createElementVNode("section", Ul, [
-              e.createElementVNode("div", Jl, [
-                o[40] || (o[40] = e.createElementVNode(
-                  "span",
-                  { class: "section-index" },
-                  "01",
-                  -1
-                  /* CACHED */
-                )),
-                e.createElementVNode("div", null, [
-                  e.createElementVNode(
-                    "h2",
-                    null,
-                    e.toDisplayString(t.$t("告诉 AI 这条视频要做什么")),
-                    1
-                    /* TEXT */
-                  ),
-                  e.createElementVNode(
-                    "p",
-                    null,
-                    e.toDisplayString(t.$t("素材目录和内容目标会一起交给视频 Skill；资料不全时，Agent 会先在对话里补问。")),
-                    1
-                    /* TEXT */
-                  )
-                ]),
-                e.createElementVNode("button", {
-                  class: "demo-preset-button",
-                  type: "button",
-                  onClick: mo
-                }, [
-                  o[39] || (o[39] = e.createElementVNode(
-                    "i",
-                    { class: "ri-lightbulb-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.createTextVNode(
-                    e.toDisplayString(t.$t("载入推荐方案")),
-                    1
-                    /* TEXT */
-                  )
-                ])
-              ]),
-              e.createElementVNode("div", ql, [
-                e.createElementVNode("label", Hl, [
-                  e.createElementVNode(
-                    "span",
-                    null,
-                    e.toDisplayString(t.$t("项目名称")),
-                    1
-                    /* TEXT */
-                  ),
-                  e.withDirectives(e.createElementVNode("input", {
-                    "onUpdate:modelValue": o[7] || (o[7] = (n) => r.projectName = n),
-                    placeholder: t.$t("例如：新品推广短视频"),
-                    maxlength: "80"
-                  }, null, 8, Yl), [
-                    [
-                      e.vModelText,
-                      r.projectName,
-                      void 0,
-                      { trim: !0 }
-                    ]
-                  ])
-                ]),
-                e.createElementVNode("label", Gl, [
-                  e.createElementVNode(
-                    "span",
-                    null,
-                    e.toDisplayString(t.$t("品牌 / 门店")),
-                    1
-                    /* TEXT */
-                  ),
-                  e.withDirectives(e.createElementVNode("input", {
-                    "onUpdate:modelValue": o[8] || (o[8] = (n) => r.brandName = n),
-                    placeholder: t.$t("填写品牌或门店名称"),
-                    maxlength: "80"
-                  }, null, 8, Ql), [
-                    [
-                      e.vModelText,
-                      r.brandName,
-                      void 0,
-                      { trim: !0 }
-                    ],
-                    [a, "brand"]
-                  ])
-                ])
-              ]),
-              e.createElementVNode("label", Zl, [
-                e.createElementVNode("span", null, [
-                  e.createTextVNode(
-                    e.toDisplayString(t.$t("素材文件夹")) + " ",
-                    1
-                    /* TEXT */
-                  ),
-                  e.createElementVNode(
-                    "b",
-                    null,
-                    e.toDisplayString(t.$t("必填")),
-                    1
-                    /* TEXT */
-                  )
-                ]),
-                e.createElementVNode("div", Xl, [
-                  o[41] || (o[41] = e.createElementVNode(
-                    "i",
-                    { class: "ri-folder-video-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.withDirectives(e.createElementVNode("input", {
-                    "onUpdate:modelValue": o[9] || (o[9] = (n) => r.materialDir = n),
-                    placeholder: t.$t("选择包含图片、原视频或音频的文件夹")
-                  }, null, 8, xl), [
-                    [
-                      e.vModelText,
-                      r.materialDir,
-                      void 0,
-                      { trim: !0 }
-                    ]
+                  e.createElementVNode("div", null, [
+                    e.createElementVNode(
+                      "h2",
+                      null,
+                      e.toDisplayString(t.$t("告诉 AI 这条视频要做什么")),
+                      1
+                      /* TEXT */
+                    ),
+                    e.createElementVNode(
+                      "p",
+                      null,
+                      e.toDisplayString(t.$t("素材目录和内容目标会一起交给视频 Skill；资料不全时，Agent 会先在对话里补问。")),
+                      1
+                      /* TEXT */
+                    )
                   ]),
-                  e.createElementVNode(
-                    "button",
-                    {
-                      type: "button",
-                      onClick: Bt
-                    },
-                    e.toDisplayString(t.$t("选择文件夹")),
-                    1
-                    /* TEXT */
-                  )
-                ])
-              ]),
-              e.createElementVNode("label", en, [
-                e.createElementVNode("span", tn, [
+                  e.createElementVNode("button", {
+                    class: "demo-preset-button",
+                    type: "button",
+                    onClick: go
+                  }, [
+                    o[39] || (o[39] = e.createElementVNode(
+                      "i",
+                      { class: "ri-lightbulb-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createTextVNode(
+                      e.toDisplayString(t.$t("载入推荐方案")),
+                      1
+                      /* TEXT */
+                    )
+                  ])
+                ]),
+                e.createElementVNode("div", Yl, [
+                  e.createElementVNode("label", Gl, [
+                    e.createElementVNode(
+                      "span",
+                      null,
+                      e.toDisplayString(t.$t("项目名称")),
+                      1
+                      /* TEXT */
+                    ),
+                    e.withDirectives(e.createElementVNode("input", {
+                      "onUpdate:modelValue": o[7] || (o[7] = (n) => r.projectName = n),
+                      placeholder: t.$t("例如：新品推广短视频"),
+                      maxlength: "80"
+                    }, null, 8, Ql), [
+                      [
+                        e.vModelText,
+                        r.projectName,
+                        void 0,
+                        { trim: !0 }
+                      ]
+                    ])
+                  ]),
+                  e.createElementVNode("label", Zl, [
+                    e.createElementVNode(
+                      "span",
+                      null,
+                      e.toDisplayString(t.$t("品牌 / 门店")),
+                      1
+                      /* TEXT */
+                    ),
+                    e.withDirectives(e.createElementVNode("input", {
+                      "onUpdate:modelValue": o[8] || (o[8] = (n) => r.brandName = n),
+                      placeholder: t.$t("填写品牌或门店名称"),
+                      maxlength: "80"
+                    }, null, 8, Xl), [
+                      [
+                        e.vModelText,
+                        r.brandName,
+                        void 0,
+                        { trim: !0 }
+                      ],
+                      [a, "brand"]
+                    ])
+                  ])
+                ]),
+                e.createElementVNode("label", xl, [
                   e.createElementVNode("span", null, [
                     e.createTextVNode(
-                      e.toDisplayString(t.$t("内容目标与关键信息")) + " ",
+                      e.toDisplayString(t.$t("素材文件夹")) + " ",
                       1
                       /* TEXT */
                     ),
@@ -2283,228 +2256,689 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
                       /* TEXT */
                     )
                   ]),
-                  e.createElementVNode("button", {
+                  e.createElementVNode("div", en, [
+                    o[41] || (o[41] = e.createElementVNode(
+                      "i",
+                      { class: "ri-folder-video-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.withDirectives(e.createElementVNode("input", {
+                      "onUpdate:modelValue": o[9] || (o[9] = (n) => r.materialDir = n),
+                      placeholder: t.$t("选择包含图片、原视频或音频的文件夹")
+                    }, null, 8, tn), [
+                      [
+                        e.vModelText,
+                        r.materialDir,
+                        void 0,
+                        { trim: !0 }
+                      ]
+                    ]),
+                    e.createElementVNode(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: Wt
+                      },
+                      e.toDisplayString(t.$t("选择文件夹")),
+                      1
+                      /* TEXT */
+                    )
+                  ])
+                ]),
+                e.createElementVNode("label", on, [
+                  e.createElementVNode("span", ln, [
+                    e.createElementVNode("span", null, [
+                      e.createTextVNode(
+                        e.toDisplayString(t.$t("内容目标与关键信息")) + " ",
+                        1
+                        /* TEXT */
+                      ),
+                      e.createElementVNode(
+                        "b",
+                        null,
+                        e.toDisplayString(t.$t("必填")),
+                        1
+                        /* TEXT */
+                      )
+                    ]),
+                    e.createElementVNode("button", {
+                      type: "button",
+                      disabled: x.value || !r.brief.trim(),
+                      onClick: e.withModifiers(Oo, ["prevent"])
+                    }, [
+                      e.createElementVNode(
+                        "i",
+                        {
+                          class: e.normalizeClass(x.value ? "ri-loader-4-line spin" : "ri-edit-2-line")
+                        },
+                        null,
+                        2
+                        /* CLASS */
+                      ),
+                      e.createTextVNode(
+                        " " + e.toDisplayString(x.value ? t.$t("AI 润色中… {p0}", { p0: No.value }) : t.$t("AI 润色视频提示词")),
+                        1
+                        /* TEXT */
+                      )
+                    ], 8, nn)
+                  ]),
+                  e.withDirectives(e.createElementVNode("textarea", {
+                    "onUpdate:modelValue": o[10] || (o[10] = (n) => r.brief = n),
+                    rows: "5",
+                    maxlength: "3000",
+                    placeholder: t.$t("写清楚产品卖点、价格、门店位置、目标人群、活动时间和希望观众采取的行动。")
+                  }, null, 8, an), [
+                    [e.vModelText, r.brief],
+                    [a, "main_business"]
+                  ]),
+                  e.createElementVNode(
+                    "small",
+                    null,
+                    e.toDisplayString(r.brief.length) + "/3000",
+                    1
+                    /* TEXT */
+                  )
+                ])
+              ]),
+              e.createElementVNode("section", rn, [
+                e.createElementVNode("div", sn, [
+                  o[42] || (o[42] = e.createElementVNode(
+                    "span",
+                    { class: "section-index" },
+                    "02",
+                    -1
+                    /* CACHED */
+                  )),
+                  e.createElementVNode("div", null, [
+                    e.createElementVNode(
+                      "h2",
+                      null,
+                      e.toDisplayString(t.$t("选择成片方式")),
+                      1
+                      /* TEXT */
+                    ),
+                    e.createElementVNode(
+                      "p",
+                      null,
+                      e.toDisplayString(t.$t("不确定就选“AI 自动判断”；需要生成动态镜头时选 fal 动态视频。")),
+                      1
+                      /* TEXT */
+                    )
+                  ])
+                ]),
+                e.createElementVNode("div", dn, [
+                  (e.openBlock(), e.createElementBlock(
+                    e.Fragment,
+                    null,
+                    e.renderList(Vt, (n) => e.createElementVNode("button", {
+                      key: n.id,
+                      type: "button",
+                      class: e.normalizeClass(["choice-card", { active: r.productionMode === n.id, unavailable: n.id === "seedance" && !Be.value }]),
+                      disabled: n.id === "seedance" && !Be.value,
+                      title: n.id === "seedance" && !Be.value ? t.$t("动态视频需要 fal 密钥或管理员为此方案开通媒体服务") : "",
+                      onClick: (d) => Co(n.id)
+                    }, [
+                      e.createElementVNode("span", un, [
+                        e.createElementVNode(
+                          "i",
+                          {
+                            class: e.normalizeClass(n.icon)
+                          },
+                          null,
+                          2
+                          /* CLASS */
+                        )
+                      ]),
+                      e.createElementVNode(
+                        "strong",
+                        null,
+                        e.toDisplayString(t.$t(n.label)),
+                        1
+                        /* TEXT */
+                      ),
+                      e.createElementVNode(
+                        "small",
+                        null,
+                        e.toDisplayString(n.desc),
+                        1
+                        /* TEXT */
+                      ),
+                      o[43] || (o[43] = e.createElementVNode(
+                        "i",
+                        { class: "ri-checkbox-circle-fill choice-check" },
+                        null,
+                        -1
+                        /* CACHED */
+                      ))
+                    ], 10, cn)),
+                    64
+                    /* STABLE_FRAGMENT */
+                  ))
+                ]),
+                e.createElementVNode("label", pn, [
+                  e.createElementVNode(
+                    "span",
+                    null,
+                    e.toDisplayString(t.$t("成片比例")),
+                    1
+                    /* TEXT */
+                  ),
+                  e.withDirectives(e.createElementVNode(
+                    "select",
+                    {
+                      "onUpdate:modelValue": o[11] || (o[11] = (n) => r.aspectRatio = n)
+                    },
+                    [
+                      e.createElementVNode(
+                        "option",
+                        mn,
+                        e.toDisplayString(t.$t("9:16（竖屏短视频）")),
+                        1
+                        /* TEXT */
+                      ),
+                      e.createElementVNode(
+                        "option",
+                        vn,
+                        e.toDisplayString(t.$t("16:9（横屏视频）")),
+                        1
+                        /* TEXT */
+                      ),
+                      e.createElementVNode(
+                        "option",
+                        fn,
+                        e.toDisplayString(t.$t("1:1（方形）")),
+                        1
+                        /* TEXT */
+                      ),
+                      o[44] || (o[44] = e.createElementVNode(
+                        "option",
+                        { value: "4:3" },
+                        "4:3",
+                        -1
+                        /* CACHED */
+                      ))
+                    ],
+                    512
+                    /* NEED_PATCH */
+                  ), [
+                    [e.vModelSelect, r.aspectRatio]
+                  ])
+                ]),
+                r.productionMode === "seedance" && !R.value && H.value.tone === "missing" ? (e.openBlock(), e.createElementBlock("div", gn, [
+                  o[45] || (o[45] = e.createElementVNode(
+                    "i",
+                    { class: "ri-alert-line" },
+                    null,
+                    -1
+                    /* CACHED */
+                  )),
+                  e.createElementVNode(
+                    "span",
+                    null,
+                    e.toDisplayString(t.$t("动态视频通道尚未接入，请配置 fal 密钥或联系管理员开通。")),
+                    1
+                    /* TEXT */
+                  ),
+                  e.createElementVNode(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: o[12] || (o[12] = (n) => je("video"))
+                    },
+                    e.toDisplayString(t.$t("配置视频通道")),
+                    1
+                    /* TEXT */
+                  )
+                ])) : e.createCommentVNode("v-if", !0)
+              ]),
+              e.createElementVNode("section", hn, [
+                e.createElementVNode("div", bn, [
+                  o[46] || (o[46] = e.createElementVNode(
+                    "span",
+                    { class: "section-index" },
+                    "03",
+                    -1
+                    /* CACHED */
+                  )),
+                  e.createElementVNode("div", null, [
+                    e.createElementVNode(
+                      "h2",
+                      null,
+                      e.toDisplayString(t.$t("配音与配乐")),
+                      1
+                      /* TEXT */
+                    ),
+                    e.createElementVNode(
+                      "p",
+                      null,
+                      e.toDisplayString(t.$t("TTS 负责旁白，BGM 会按视频节奏自动混音并避让人声。")),
+                      1
+                      /* TEXT */
+                    )
+                  ])
+                ]),
+                e.createElementVNode("div", Nn, [
+                  e.createElementVNode("label", En, [
+                    e.createElementVNode("span", wn, [
+                      o[47] || (o[47] = e.createElementVNode(
+                        "i",
+                        { class: "ri-mic-line" },
+                        null,
+                        -1
+                        /* CACHED */
+                      )),
+                      e.createElementVNode("span", null, [
+                        e.createElementVNode(
+                          "strong",
+                          null,
+                          e.toDisplayString(t.$t("生成 AI 旁白")),
+                          1
+                          /* TEXT */
+                        ),
+                        e.createElementVNode(
+                          "small",
+                          null,
+                          e.toDisplayString(t.$t("使用 AI 模型配置中的默认 TTS")),
+                          1
+                          /* TEXT */
+                        )
+                      ])
+                    ]),
+                    e.withDirectives(e.createElementVNode(
+                      "input",
+                      {
+                        "onUpdate:modelValue": o[13] || (o[13] = (n) => r.voiceover = n),
+                        type: "checkbox"
+                      },
+                      null,
+                      512
+                      /* NEED_PATCH */
+                    ), [
+                      [e.vModelCheckbox, r.voiceover]
+                    ]),
+                    o[48] || (o[48] = e.createElementVNode(
+                      "span",
+                      { class: "switch" },
+                      null,
+                      -1
+                      /* CACHED */
+                    ))
+                  ]),
+                  e.createElementVNode("label", yn, [
+                    e.createElementVNode(
+                      "span",
+                      null,
+                      e.toDisplayString(t.$t("配乐情绪")),
+                      1
+                      /* TEXT */
+                    ),
+                    e.withDirectives(e.createElementVNode(
+                      "select",
+                      {
+                        "onUpdate:modelValue": o[14] || (o[14] = (n) => r.bgmMood = n)
+                      },
+                      [
+                        (e.openBlock(), e.createElementBlock(
+                          e.Fragment,
+                          null,
+                          e.renderList(St, (n) => e.createElementVNode("option", {
+                            key: n.id,
+                            value: n.id
+                          }, e.toDisplayString(t.$t(n.label)), 9, Vn)),
+                          64
+                          /* STABLE_FRAGMENT */
+                        ))
+                      ],
+                      512
+                      /* NEED_PATCH */
+                    ), [
+                      [e.vModelSelect, r.bgmMood]
+                    ])
+                  ])
+                ]),
+                r.voiceover ? (e.openBlock(), e.createElementBlock("label", Sn, [
+                  e.createElementVNode(
+                    "span",
+                    null,
+                    e.toDisplayString(t.$t("旁白语气")),
+                    1
+                    /* TEXT */
+                  ),
+                  e.withDirectives(e.createElementVNode("input", {
+                    "onUpdate:modelValue": o[15] || (o[15] = (n) => r.voiceStyle = n),
+                    placeholder: t.$t("例如：自然亲切、语速稍快、重点词有力量"),
+                    maxlength: "160"
+                  }, null, 8, kn), [
+                    [
+                      e.vModelText,
+                      r.voiceStyle,
+                      void 0,
+                      { trim: !0 }
+                    ]
+                  ])
+                ])) : e.createCommentVNode("v-if", !0),
+                r.voiceover && !R.value && ve.value.tone === "missing" ? (e.openBlock(), e.createElementBlock("div", _n, [
+                  o[49] || (o[49] = e.createElementVNode(
+                    "i",
+                    { class: "ri-alert-line" },
+                    null,
+                    -1
+                    /* CACHED */
+                  )),
+                  e.createElementVNode(
+                    "span",
+                    null,
+                    e.toDisplayString(t.$t("还没有可用的默认 TTS，建议先完成配音引擎配置。")),
+                    1
+                    /* TEXT */
+                  ),
+                  e.createElementVNode(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: o[16] || (o[16] = (n) => je("tts"))
+                    },
+                    e.toDisplayString(t.$t("配置 TTS")),
+                    1
+                    /* TEXT */
+                  )
+                ])) : e.createCommentVNode("v-if", !0)
+              ]),
+              e.createElementVNode("section", Dn, [
+                e.createElementVNode("div", Tn, [
+                  o[50] || (o[50] = e.createElementVNode(
+                    "span",
+                    { class: "section-index" },
+                    "04",
+                    -1
+                    /* CACHED */
+                  )),
+                  e.createElementVNode("div", null, [
+                    e.createElementVNode(
+                      "h2",
+                      null,
+                      e.toDisplayString(t.$t("选择发布平台")),
+                      1
+                      /* TEXT */
+                    ),
+                    e.createElementVNode(
+                      "p",
+                      null,
+                      e.toDisplayString(t.$t("同一条内容会按各平台标题、正文、标签和封面规则分别生成，不直接复制粘贴。")),
+                      1
+                      /* TEXT */
+                    )
+                  ])
+                ]),
+                e.createElementVNode("div", An, [
+                  (e.openBlock(!0), e.createElementBlock(
+                    e.Fragment,
+                    null,
+                    e.renderList(e.unref(Ue), (n) => (e.openBlock(), e.createElementBlock(
+                      "label",
+                      {
+                        key: n.id,
+                        class: e.normalizeClass(["platform-card", n.id, { active: r.platforms.includes(n.id) }])
+                      },
+                      [
+                        e.createElementVNode("input", {
+                          type: "checkbox",
+                          checked: r.platforms.includes(n.id),
+                          onChange: (d) => Io(n.id)
+                        }, null, 40, Pn),
+                        e.createElementVNode(
+                          "span",
+                          $n,
+                          e.toDisplayString(n.mark),
+                          1
+                          /* TEXT */
+                        ),
+                        e.createElementVNode("span", null, [
+                          e.createElementVNode(
+                            "strong",
+                            null,
+                            e.toDisplayString(t.$t(n.label)),
+                            1
+                            /* TEXT */
+                          ),
+                          e.createElementVNode(
+                            "small",
+                            null,
+                            e.toDisplayString(t.$t(n.desc)),
+                            1
+                            /* TEXT */
+                          )
+                        ]),
+                        o[51] || (o[51] = e.createElementVNode(
+                          "i",
+                          { class: "ri-checkbox-circle-fill" },
+                          null,
+                          -1
+                          /* CACHED */
+                        ))
+                      ],
+                      2
+                      /* CLASS */
+                    ))),
+                    128
+                    /* KEYED_FRAGMENT */
+                  ))
+                ]),
+                e.createElementVNode("div", Cn, [
+                  e.createElementVNode("div", In, [
+                    e.createElementVNode("div", null, [
+                      e.createElementVNode(
+                        "strong",
+                        null,
+                        e.toDisplayString(t.$t("发布话题")),
+                        1
+                        /* TEXT */
+                      ),
+                      e.createElementVNode(
+                        "small",
+                        null,
+                        e.toDisplayString(t.$t("每个平台可以单独调整；输入时可省略 #，系统会自动补齐。")),
+                        1
+                        /* TEXT */
+                      )
+                    ]),
+                    e.createElementVNode("span", null, [
+                      o[52] || (o[52] = e.createElementVNode(
+                        "i",
+                        { class: "ri-hashtag" },
+                        null,
+                        -1
+                        /* CACHED */
+                      )),
+                      e.createTextVNode(
+                        e.toDisplayString(t.$t("发布前可修改")),
+                        1
+                        /* TEXT */
+                      )
+                    ])
+                  ]),
+                  e.createElementVNode("div", Ln, [
+                    (e.openBlock(!0), e.createElementBlock(
+                      e.Fragment,
+                      null,
+                      e.renderList(P.value, (n) => (e.openBlock(), e.createElementBlock("label", {
+                        key: `topic-${n.id}`,
+                        class: "topic-field"
+                      }, [
+                        e.createElementVNode("span", null, [
+                          e.createElementVNode(
+                            "b",
+                            {
+                              class: e.normalizeClass(["topic-mark", n.id])
+                            },
+                            e.toDisplayString(n.mark),
+                            3
+                            /* TEXT, CLASS */
+                          ),
+                          e.createTextVNode(
+                            e.toDisplayString(t.$t(n.label)),
+                            1
+                            /* TEXT */
+                          )
+                        ]),
+                        e.withDirectives(e.createElementVNode("input", {
+                          "onUpdate:modelValue": (d) => r.topics[n.id] = d,
+                          placeholder: t.$t("#话题1 #话题2"),
+                          maxlength: "240"
+                        }, null, 8, On), [
+                          [e.vModelText, r.topics[n.id]]
+                        ])
+                      ]))),
+                      128
+                      /* KEYED_FRAGMENT */
+                    ))
+                  ])
+                ]),
+                e.createElementVNode("div", Mn, [
+                  o[53] || (o[53] = e.createElementVNode(
+                    "i",
+                    { class: "ri-shield-check-line" },
+                    null,
+                    -1
+                    /* CACHED */
+                  )),
+                  e.createElementVNode("div", null, [
+                    e.createElementVNode(
+                      "strong",
+                      null,
+                      e.toDisplayString(t.$t("先审核，再公开发布")),
+                      1
+                      /* TEXT */
+                    ),
+                    e.createElementVNode(
+                      "p",
+                      null,
+                      e.toDisplayString(t.$t("任务默认生成成片、四平台文案并完成发布前校验。只有你在人工确认弹窗中批准后，Agent 才会执行公开发布。")),
+                      1
+                      /* TEXT */
+                    )
+                  ])
+                ])
+              ]),
+              e.createElementVNode("div", Bn, [
+                e.createElementVNode("div", Rn, [
+                  e.createElementVNode(
+                    "strong",
+                    null,
+                    e.toDisplayString(me.value || t.$t("尚未选择平台")),
+                    1
+                    /* TEXT */
+                  ),
+                  e.createElementVNode(
+                    "span",
+                    null,
+                    e.toDisplayString(Ze.value) + " · " + e.toDisplayString(r.aspectRatio) + " · " + e.toDisplayString(r.voiceover ? t.$t("含配音") : t.$t("不配音")) + " · " + e.toDisplayString(Le.value),
+                    1
+                    /* TEXT */
+                  )
+                ]),
+                e.createElementVNode("div", jn, [
+                  S.value ? (e.openBlock(), e.createElementBlock("button", {
+                    key: 0,
+                    class: "publish-video-button",
                     type: "button",
-                    disabled: x.value || !r.brief.trim(),
-                    onClick: e.withModifiers(Co, ["prevent"])
+                    disabled: w.value,
+                    onClick: Ee
                   }, [
                     e.createElementVNode(
                       "i",
                       {
-                        class: e.normalizeClass(x.value ? "ri-loader-4-line spin" : "ri-edit-2-line")
+                        class: e.normalizeClass(w.value ? "ri-loader-4-line spin" : q.value ? "ri-refresh-line" : "ri-send-plane-fill")
                       },
                       null,
                       2
                       /* CLASS */
                     ),
-                    e.createTextVNode(
-                      " " + e.toDisplayString(x.value ? t.$t("AI 润色中… {p0}", { p0: go.value }) : t.$t("AI 润色视频提示词")),
+                    e.createElementVNode(
+                      "span",
+                      null,
+                      e.toDisplayString(w.value && te.value ? te.value : q.value ? t.$t("再次发布") : t.$t("准备发布")),
                       1
                       /* TEXT */
                     )
-                  ], 8, on)
-                ]),
-                e.withDirectives(e.createElementVNode("textarea", {
-                  "onUpdate:modelValue": o[10] || (o[10] = (n) => r.brief = n),
-                  rows: "5",
-                  maxlength: "3000",
-                  placeholder: t.$t("写清楚产品卖点、价格、门店位置、目标人群、活动时间和希望观众采取的行动。")
-                }, null, 8, ln), [
-                  [e.vModelText, r.brief],
-                  [a, "main_business"]
-                ]),
-                e.createElementVNode(
-                  "small",
-                  null,
-                  e.toDisplayString(r.brief.length) + "/3000",
-                  1
-                  /* TEXT */
-                )
+                  ], 8, Wn)) : e.createCommentVNode("v-if", !0),
+                  e.createElementVNode("button", {
+                    class: "local-preview-button",
+                    type: "button",
+                    disabled: !S.value,
+                    title: S.value ? i.videoPath : t.$t("成片生成到本地后可预览"),
+                    onClick: xt
+                  }, [
+                    o[54] || (o[54] = e.createElementVNode(
+                      "i",
+                      { class: "ri-video-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createTextVNode(
+                      e.toDisplayString(t.$t("预览本地成片")),
+                      1
+                      /* TEXT */
+                    )
+                  ], 8, Kn),
+                  e.createElementVNode("button", {
+                    class: "start-button",
+                    disabled: !Lt.value || C.value,
+                    onClick: o[17] || (o[17] = (n) => X.value = !0)
+                  }, [
+                    o[55] || (o[55] = e.createElementVNode(
+                      "i",
+                      { class: "ri-eye-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createTextVNode(
+                      " " + e.toDisplayString(t.$t("先预览制作方案")),
+                      1
+                      /* TEXT */
+                    )
+                  ], 8, zn)
+                ])
               ])
             ]),
-            e.createElementVNode("section", nn, [
-              e.createElementVNode("div", an, [
-                o[42] || (o[42] = e.createElementVNode(
-                  "span",
-                  { class: "section-index" },
-                  "02",
-                  -1
-                  /* CACHED */
-                )),
-                e.createElementVNode("div", null, [
-                  e.createElementVNode(
-                    "h2",
+            e.createElementVNode("aside", Fn, [
+              e.createElementVNode("section", Un, [
+                e.createElementVNode("div", Jn, [
+                  o[57] || (o[57] = e.createElementVNode(
+                    "span",
                     null,
-                    e.toDisplayString(t.$t("选择成片方式")),
-                    1
-                    /* TEXT */
-                  ),
-                  e.createElementVNode(
-                    "p",
-                    null,
-                    e.toDisplayString(t.$t("不确定就选“AI 自动判断”；需要生成动态镜头时选 fal 动态视频。")),
-                    1
-                    /* TEXT */
-                  )
-                ])
-              ]),
-              e.createElementVNode("div", rn, [
-                (e.openBlock(), e.createElementBlock(
-                  e.Fragment,
-                  null,
-                  e.renderList(yt, (n) => e.createElementVNode("button", {
-                    key: n.id,
-                    type: "button",
-                    class: e.normalizeClass(["choice-card", { active: r.productionMode === n.id, unavailable: n.id === "seedance" && !Be.value }]),
-                    disabled: n.id === "seedance" && !Be.value,
-                    title: n.id === "seedance" && !Be.value ? t.$t("动态视频需要 fal 密钥或管理员为此方案开通媒体服务") : "",
-                    onClick: (d) => Ao(n.id)
-                  }, [
-                    e.createElementVNode("span", dn, [
-                      e.createElementVNode(
-                        "i",
-                        {
-                          class: e.normalizeClass(n.icon)
-                        },
-                        null,
-                        2
-                        /* CLASS */
-                      )
-                    ]),
+                    [
+                      e.createElementVNode("i", { class: "ri-movie-2-line" })
+                    ],
+                    -1
+                    /* CACHED */
+                  )),
+                  e.createElementVNode("div", null, [
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(t.$t(n.label)),
+                      e.toDisplayString(t.$t("视频 Skill 会自动完成")),
                       1
                       /* TEXT */
                     ),
-                    e.createElementVNode(
+                    o[56] || (o[56] = e.createElementVNode(
                       "small",
                       null,
-                      e.toDisplayString(n.desc),
-                      1
-                      /* TEXT */
-                    ),
-                    o[43] || (o[43] = e.createElementVNode(
-                      "i",
-                      { class: "ri-checkbox-circle-fill choice-check" },
-                      null,
+                      "totalclaw-video-studio",
                       -1
                       /* CACHED */
                     ))
-                  ], 10, sn)),
-                  64
-                  /* STABLE_FRAGMENT */
-                ))
-              ]),
-              e.createElementVNode("label", cn, [
-                e.createElementVNode(
-                  "span",
-                  null,
-                  e.toDisplayString(t.$t("成片比例")),
-                  1
-                  /* TEXT */
-                ),
-                e.withDirectives(e.createElementVNode(
-                  "select",
-                  {
-                    "onUpdate:modelValue": o[11] || (o[11] = (n) => r.aspectRatio = n)
-                  },
-                  [
-                    e.createElementVNode(
-                      "option",
-                      un,
-                      e.toDisplayString(t.$t("9:16（竖屏短视频）")),
-                      1
-                      /* TEXT */
-                    ),
-                    e.createElementVNode(
-                      "option",
-                      pn,
-                      e.toDisplayString(t.$t("16:9（横屏视频）")),
-                      1
-                      /* TEXT */
-                    ),
-                    e.createElementVNode(
-                      "option",
-                      mn,
-                      e.toDisplayString(t.$t("1:1（方形）")),
-                      1
-                      /* TEXT */
-                    ),
-                    o[44] || (o[44] = e.createElementVNode(
-                      "option",
-                      { value: "4:3" },
-                      "4:3",
-                      -1
-                      /* CACHED */
-                    ))
-                  ],
-                  512
-                  /* NEED_PATCH */
-                ), [
-                  [e.vModelSelect, r.aspectRatio]
-                ])
-              ]),
-              r.productionMode === "seedance" && !j.value && H.value.tone === "missing" ? (e.openBlock(), e.createElementBlock("div", vn, [
-                o[45] || (o[45] = e.createElementVNode(
-                  "i",
-                  { class: "ri-alert-line" },
-                  null,
-                  -1
-                  /* CACHED */
-                )),
-                e.createElementVNode(
-                  "span",
-                  null,
-                  e.toDisplayString(t.$t("动态视频通道尚未接入，请配置 fal 密钥或联系管理员开通。")),
-                  1
-                  /* TEXT */
-                ),
-                e.createElementVNode(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: o[12] || (o[12] = (n) => je("video"))
-                  },
-                  e.toDisplayString(t.$t("配置视频通道")),
-                  1
-                  /* TEXT */
-                )
-              ])) : e.createCommentVNode("v-if", !0)
-            ]),
-            e.createElementVNode("section", fn, [
-              e.createElementVNode("div", gn, [
-                o[46] || (o[46] = e.createElementVNode(
-                  "span",
-                  { class: "section-index" },
-                  "03",
-                  -1
-                  /* CACHED */
-                )),
-                e.createElementVNode("div", null, [
-                  e.createElementVNode(
-                    "h2",
-                    null,
-                    e.toDisplayString(t.$t("配音与配乐")),
-                    1
-                    /* TEXT */
-                  ),
-                  e.createElementVNode(
-                    "p",
-                    null,
-                    e.toDisplayString(t.$t("TTS 负责旁白，BGM 会按视频节奏自动混音并避让人声。")),
-                    1
-                    /* TEXT */
-                  )
-                ])
-              ]),
-              e.createElementVNode("div", hn, [
-                e.createElementVNode("label", bn, [
-                  e.createElementVNode("span", Nn, [
-                    o[47] || (o[47] = e.createElementVNode(
+                  ])
+                ]),
+                e.createElementVNode("ol", qn, [
+                  e.createElementVNode("li", null, [
+                    o[58] || (o[58] = e.createElementVNode(
                       "i",
-                      { class: "ri-mic-line" },
+                      { class: "ri-file-search-line" },
                       null,
                       -1
                       /* CACHED */
@@ -2513,1021 +2947,176 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
                       e.createElementVNode(
                         "strong",
                         null,
-                        e.toDisplayString(t.$t("生成 AI 旁白")),
+                        e.toDisplayString(t.$t("读取与筛选素材")),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "small",
                         null,
-                        e.toDisplayString(t.$t("使用 AI 模型配置中的默认 TTS")),
+                        e.toDisplayString(t.$t("图片、视频、音频统一整理")),
                         1
                         /* TEXT */
                       )
                     ])
                   ]),
-                  e.withDirectives(e.createElementVNode(
-                    "input",
-                    {
-                      "onUpdate:modelValue": o[13] || (o[13] = (n) => r.voiceover = n),
-                      type: "checkbox"
-                    },
-                    null,
-                    512
-                    /* NEED_PATCH */
-                  ), [
-                    [e.vModelCheckbox, r.voiceover]
-                  ]),
-                  o[48] || (o[48] = e.createElementVNode(
-                    "span",
-                    { class: "switch" },
-                    null,
-                    -1
-                    /* CACHED */
-                  ))
-                ]),
-                e.createElementVNode("label", En, [
-                  e.createElementVNode(
-                    "span",
-                    null,
-                    e.toDisplayString(t.$t("配乐情绪")),
-                    1
-                    /* TEXT */
-                  ),
-                  e.withDirectives(e.createElementVNode(
-                    "select",
-                    {
-                      "onUpdate:modelValue": o[14] || (o[14] = (n) => r.bgmMood = n)
-                    },
-                    [
-                      (e.openBlock(), e.createElementBlock(
-                        e.Fragment,
-                        null,
-                        e.renderList(Vt, (n) => e.createElementVNode("option", {
-                          key: n.id,
-                          value: n.id
-                        }, e.toDisplayString(t.$t(n.label)), 9, wn)),
-                        64
-                        /* STABLE_FRAGMENT */
-                      ))
-                    ],
-                    512
-                    /* NEED_PATCH */
-                  ), [
-                    [e.vModelSelect, r.bgmMood]
-                  ])
-                ])
-              ]),
-              r.voiceover ? (e.openBlock(), e.createElementBlock("label", yn, [
-                e.createElementVNode(
-                  "span",
-                  null,
-                  e.toDisplayString(t.$t("旁白语气")),
-                  1
-                  /* TEXT */
-                ),
-                e.withDirectives(e.createElementVNode("input", {
-                  "onUpdate:modelValue": o[15] || (o[15] = (n) => r.voiceStyle = n),
-                  placeholder: t.$t("例如：自然亲切、语速稍快、重点词有力量"),
-                  maxlength: "160"
-                }, null, 8, Vn), [
-                  [
-                    e.vModelText,
-                    r.voiceStyle,
-                    void 0,
-                    { trim: !0 }
-                  ]
-                ])
-              ])) : e.createCommentVNode("v-if", !0),
-              r.voiceover && !j.value && ve.value.tone === "missing" ? (e.openBlock(), e.createElementBlock("div", Sn, [
-                o[49] || (o[49] = e.createElementVNode(
-                  "i",
-                  { class: "ri-alert-line" },
-                  null,
-                  -1
-                  /* CACHED */
-                )),
-                e.createElementVNode(
-                  "span",
-                  null,
-                  e.toDisplayString(t.$t("还没有可用的默认 TTS，建议先完成配音引擎配置。")),
-                  1
-                  /* TEXT */
-                ),
-                e.createElementVNode(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: o[16] || (o[16] = (n) => je("tts"))
-                  },
-                  e.toDisplayString(t.$t("配置 TTS")),
-                  1
-                  /* TEXT */
-                )
-              ])) : e.createCommentVNode("v-if", !0)
-            ]),
-            e.createElementVNode("section", kn, [
-              e.createElementVNode("div", _n, [
-                o[50] || (o[50] = e.createElementVNode(
-                  "span",
-                  { class: "section-index" },
-                  "04",
-                  -1
-                  /* CACHED */
-                )),
-                e.createElementVNode("div", null, [
-                  e.createElementVNode(
-                    "h2",
-                    null,
-                    e.toDisplayString(t.$t("选择发布平台")),
-                    1
-                    /* TEXT */
-                  ),
-                  e.createElementVNode(
-                    "p",
-                    null,
-                    e.toDisplayString(t.$t("同一条内容会按各平台标题、正文、标签和封面规则分别生成，不直接复制粘贴。")),
-                    1
-                    /* TEXT */
-                  )
-                ])
-              ]),
-              e.createElementVNode("div", Dn, [
-                (e.openBlock(!0), e.createElementBlock(
-                  e.Fragment,
-                  null,
-                  e.renderList(e.unref(Fe), (n) => (e.openBlock(), e.createElementBlock(
-                    "label",
-                    {
-                      key: n.id,
-                      class: e.normalizeClass(["platform-card", n.id, { active: r.platforms.includes(n.id) }])
-                    },
-                    [
-                      e.createElementVNode("input", {
-                        type: "checkbox",
-                        checked: r.platforms.includes(n.id),
-                        onChange: (d) => Po(n.id)
-                      }, null, 40, Tn),
+                  e.createElementVNode("li", null, [
+                    o[59] || (o[59] = e.createElementVNode(
+                      "i",
+                      { class: "ri-quill-pen-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createElementVNode("span", null, [
                       e.createElementVNode(
-                        "span",
-                        An,
-                        e.toDisplayString(n.mark),
+                        "strong",
+                        null,
+                        e.toDisplayString(t.$t("脚本与平台文案")),
                         1
                         /* TEXT */
                       ),
-                      e.createElementVNode("span", null, [
-                        e.createElementVNode(
-                          "strong",
-                          null,
-                          e.toDisplayString(t.$t(n.label)),
-                          1
-                          /* TEXT */
-                        ),
-                        e.createElementVNode(
-                          "small",
-                          null,
-                          e.toDisplayString(t.$t(n.desc)),
-                          1
-                          /* TEXT */
-                        )
-                      ]),
-                      o[51] || (o[51] = e.createElementVNode(
-                        "i",
-                        { class: "ri-checkbox-circle-fill" },
-                        null,
-                        -1
-                        /* CACHED */
-                      ))
-                    ],
-                    2
-                    /* CLASS */
-                  ))),
-                  128
-                  /* KEYED_FRAGMENT */
-                ))
-              ]),
-              e.createElementVNode("div", Pn, [
-                e.createElementVNode("div", $n, [
-                  e.createElementVNode("div", null, [
-                    e.createElementVNode(
-                      "strong",
-                      null,
-                      e.toDisplayString(t.$t("发布话题")),
-                      1
-                      /* TEXT */
-                    ),
-                    e.createElementVNode(
-                      "small",
-                      null,
-                      e.toDisplayString(t.$t("每个平台可以单独调整；输入时可省略 #，系统会自动补齐。")),
-                      1
-                      /* TEXT */
-                    )
-                  ]),
-                  e.createElementVNode("span", null, [
-                    o[52] || (o[52] = e.createElementVNode(
-                      "i",
-                      { class: "ri-hashtag" },
-                      null,
-                      -1
-                      /* CACHED */
-                    )),
-                    e.createTextVNode(
-                      e.toDisplayString(t.$t("发布前可修改")),
-                      1
-                      /* TEXT */
-                    )
-                  ])
-                ]),
-                e.createElementVNode("div", Cn, [
-                  (e.openBlock(!0), e.createElementBlock(
-                    e.Fragment,
-                    null,
-                    e.renderList(P.value, (n) => (e.openBlock(), e.createElementBlock("label", {
-                      key: `topic-${n.id}`,
-                      class: "topic-field"
-                    }, [
-                      e.createElementVNode("span", null, [
-                        e.createElementVNode(
-                          "b",
-                          {
-                            class: e.normalizeClass(["topic-mark", n.id])
-                          },
-                          e.toDisplayString(n.mark),
-                          3
-                          /* TEXT, CLASS */
-                        ),
-                        e.createTextVNode(
-                          e.toDisplayString(t.$t(n.label)),
-                          1
-                          /* TEXT */
-                        )
-                      ]),
-                      e.withDirectives(e.createElementVNode("input", {
-                        "onUpdate:modelValue": (d) => r.topics[n.id] = d,
-                        placeholder: t.$t("#话题1 #话题2"),
-                        maxlength: "240"
-                      }, null, 8, In), [
-                        [e.vModelText, r.topics[n.id]]
-                      ])
-                    ]))),
-                    128
-                    /* KEYED_FRAGMENT */
-                  ))
-                ])
-              ]),
-              e.createElementVNode("div", Ln, [
-                o[53] || (o[53] = e.createElementVNode(
-                  "i",
-                  { class: "ri-shield-check-line" },
-                  null,
-                  -1
-                  /* CACHED */
-                )),
-                e.createElementVNode("div", null, [
-                  e.createElementVNode(
-                    "strong",
-                    null,
-                    e.toDisplayString(t.$t("先审核，再公开发布")),
-                    1
-                    /* TEXT */
-                  ),
-                  e.createElementVNode(
-                    "p",
-                    null,
-                    e.toDisplayString(t.$t("任务默认生成成片、四平台文案并完成发布前校验。只有你在人工确认弹窗中批准后，Agent 才会执行公开发布。")),
-                    1
-                    /* TEXT */
-                  )
-                ])
-              ])
-            ]),
-            e.createElementVNode("div", On, [
-              e.createElementVNode("div", Mn, [
-                e.createElementVNode(
-                  "strong",
-                  null,
-                  e.toDisplayString(me.value || t.$t("尚未选择平台")),
-                  1
-                  /* TEXT */
-                ),
-                e.createElementVNode(
-                  "span",
-                  null,
-                  e.toDisplayString(Qe.value) + " · " + e.toDisplayString(r.aspectRatio) + " · " + e.toDisplayString(r.voiceover ? t.$t("含配音") : t.$t("不配音")) + " · " + e.toDisplayString(Le.value),
-                  1
-                  /* TEXT */
-                )
-              ]),
-              e.createElementVNode("div", Bn, [
-                S.value ? (e.openBlock(), e.createElementBlock("button", {
-                  key: 0,
-                  class: "publish-video-button",
-                  type: "button",
-                  disabled: w.value,
-                  onClick: Ee
-                }, [
-                  e.createElementVNode(
-                    "i",
-                    {
-                      class: e.normalizeClass(w.value ? "ri-loader-4-line spin" : q.value ? "ri-refresh-line" : "ri-send-plane-fill")
-                    },
-                    null,
-                    2
-                    /* CLASS */
-                  ),
-                  e.createElementVNode(
-                    "span",
-                    null,
-                    e.toDisplayString(w.value && te.value ? te.value : q.value ? t.$t("再次发布") : t.$t("准备发布")),
-                    1
-                    /* TEXT */
-                  )
-                ], 8, jn)) : e.createCommentVNode("v-if", !0),
-                e.createElementVNode("button", {
-                  class: "local-preview-button",
-                  type: "button",
-                  disabled: !S.value,
-                  title: S.value ? i.videoPath : t.$t("成片生成到本地后可预览"),
-                  onClick: Qt
-                }, [
-                  o[54] || (o[54] = e.createElementVNode(
-                    "i",
-                    { class: "ri-video-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.createTextVNode(
-                    e.toDisplayString(t.$t("预览本地成片")),
-                    1
-                    /* TEXT */
-                  )
-                ], 8, Rn),
-                e.createElementVNode("button", {
-                  class: "start-button",
-                  disabled: !It.value || C.value,
-                  onClick: o[17] || (o[17] = (n) => X.value = !0)
-                }, [
-                  o[55] || (o[55] = e.createElementVNode(
-                    "i",
-                    { class: "ri-eye-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.createTextVNode(
-                    " " + e.toDisplayString(t.$t("先预览制作方案")),
-                    1
-                    /* TEXT */
-                  )
-                ], 8, Wn)
-              ])
-            ])
-          ]),
-          e.createElementVNode("aside", Kn, [
-            e.createElementVNode("section", zn, [
-              e.createElementVNode("div", Fn, [
-                o[57] || (o[57] = e.createElementVNode(
-                  "span",
-                  null,
-                  [
-                    e.createElementVNode("i", { class: "ri-movie-2-line" })
-                  ],
-                  -1
-                  /* CACHED */
-                )),
-                e.createElementVNode("div", null, [
-                  e.createElementVNode(
-                    "strong",
-                    null,
-                    e.toDisplayString(t.$t("视频 Skill 会自动完成")),
-                    1
-                    /* TEXT */
-                  ),
-                  o[56] || (o[56] = e.createElementVNode(
-                    "small",
-                    null,
-                    "totalclaw-video-studio",
-                    -1
-                    /* CACHED */
-                  ))
-                ])
-              ]),
-              e.createElementVNode("ol", Un, [
-                e.createElementVNode("li", null, [
-                  o[58] || (o[58] = e.createElementVNode(
-                    "i",
-                    { class: "ri-file-search-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.createElementVNode("span", null, [
-                    e.createElementVNode(
-                      "strong",
-                      null,
-                      e.toDisplayString(t.$t("读取与筛选素材")),
-                      1
-                      /* TEXT */
-                    ),
-                    e.createElementVNode(
-                      "small",
-                      null,
-                      e.toDisplayString(t.$t("图片、视频、音频统一整理")),
-                      1
-                      /* TEXT */
-                    )
-                  ])
-                ]),
-                e.createElementVNode("li", null, [
-                  o[59] || (o[59] = e.createElementVNode(
-                    "i",
-                    { class: "ri-quill-pen-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.createElementVNode("span", null, [
-                    e.createElementVNode(
-                      "strong",
-                      null,
-                      e.toDisplayString(t.$t("脚本与平台文案")),
-                      1
-                      /* TEXT */
-                    ),
-                    e.createElementVNode(
-                      "small",
-                      null,
-                      e.toDisplayString(t.$t("钩子、字幕、标题、正文和标签")),
-                      1
-                      /* TEXT */
-                    )
-                  ])
-                ]),
-                e.createElementVNode("li", null, [
-                  o[60] || (o[60] = e.createElementVNode(
-                    "i",
-                    { class: "ri-scissors-cut-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.createElementVNode("span", null, [
-                    e.createElementVNode(
-                      "strong",
-                      null,
-                      e.toDisplayString(t.$t("剪辑、配音和配乐")),
-                      1
-                      /* TEXT */
-                    ),
-                    e.createElementVNode(
-                      "small",
-                      null,
-                      e.toDisplayString(t.$t("按任务比例成片、字幕烧录与人声避让")),
-                      1
-                      /* TEXT */
-                    )
-                  ])
-                ]),
-                e.createElementVNode("li", null, [
-                  o[61] || (o[61] = e.createElementVNode(
-                    "i",
-                    { class: "ri-send-plane-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.createElementVNode("span", null, [
-                    e.createElementVNode(
-                      "strong",
-                      null,
-                      e.toDisplayString(t.$t("审核后分平台发布")),
-                      1
-                      /* TEXT */
-                    ),
-                    e.createElementVNode(
-                      "small",
-                      null,
-                      e.toDisplayString(t.$t("扫码登录、风险熔断、结果留痕")),
-                      1
-                      /* TEXT */
-                    )
-                  ])
-                ])
-              ])
-            ]),
-            S.value || i.conversationId ? (e.openBlock(), e.createElementBlock("section", Jn, [
-              e.createElementVNode("span", qn, [
-                o[62] || (o[62] = e.createElementVNode(
-                  "i",
-                  { class: "ri-history-line" },
-                  null,
-                  -1
-                  /* CACHED */
-                )),
-                e.createTextVNode(
-                  e.toDisplayString(t.$t("最近一次制作任务")),
-                  1
-                  /* TEXT */
-                )
-              ]),
-              e.createElementVNode(
-                "h3",
-                null,
-                e.toDisplayString(S.value ? t.$t("本次成片已就绪") : t.$t("最近一次短视频制作")),
-                1
-                /* TEXT */
-              ),
-              e.createElementVNode(
-                "p",
-                null,
-                e.toDisplayString(S.value ? t.$t("本次制作产出的成片可立即播放审核，并继续进入多平台发布流程。") : t.$t("任务已经交给 AI。制作过程、缺失信息补问和发布确认都在这条对话里继续。")),
-                1
-                /* TEXT */
-              ),
-              e.createElementVNode("div", Hn, [
-                i.conversationId ? (e.openBlock(), e.createElementBlock("button", {
-                  key: 0,
-                  type: "button",
-                  onClick: Go
-                }, [
-                  o[63] || (o[63] = e.createElementVNode(
-                    "i",
-                    { class: "ri-chat-3-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.createTextVNode(
-                    e.toDisplayString(t.$t("查看制作进度")),
-                    1
-                    /* TEXT */
-                  )
-                ])) : e.createCommentVNode("v-if", !0),
-                S.value ? (e.openBlock(), e.createElementBlock("button", {
-                  key: 1,
-                  class: "job-publish-button",
-                  type: "button",
-                  disabled: w.value,
-                  onClick: Ee
-                }, [
-                  e.createElementVNode(
-                    "i",
-                    {
-                      class: e.normalizeClass(w.value ? "ri-loader-4-line spin" : q.value ? "ri-refresh-line" : "ri-send-plane-fill")
-                    },
-                    null,
-                    2
-                    /* CLASS */
-                  ),
-                  e.createElementVNode(
-                    "span",
-                    null,
-                    e.toDisplayString(w.value && te.value ? te.value : q.value ? t.$t("再次发布") : t.$t("准备发布")),
-                    1
-                    /* TEXT */
-                  )
-                ], 8, Yn)) : e.createCommentVNode("v-if", !0),
-                e.createElementVNode("button", {
-                  class: "job-preview-button",
-                  type: "button",
-                  disabled: !S.value,
-                  title: S.value ? i.videoPath : t.$t("等待工作流生成本地成片"),
-                  onClick: Qt
-                }, [
-                  o[64] || (o[64] = e.createElementVNode(
-                    "i",
-                    { class: "ri-play-circle-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.createTextVNode(
-                    e.toDisplayString(t.$t("预览成片")),
-                    1
-                    /* TEXT */
-                  )
-                ], 8, Gn)
-              ])
-            ])) : e.createCommentVNode("v-if", !0),
-            fe.value.length ? (e.openBlock(), e.createElementBlock("section", Qn, [
-              e.createElementVNode("span", Zn, [
-                o[65] || (o[65] = e.createElementVNode(
-                  "i",
-                  { class: "ri-history-line" },
-                  null,
-                  -1
-                  /* CACHED */
-                )),
-                e.createTextVNode(
-                  e.toDisplayString(t.$t("制作历史")),
-                  1
-                  /* TEXT */
-                )
-              ]),
-              e.createElementVNode(
-                "h3",
-                null,
-                e.toDisplayString(t.$t("共 {count} 条", { count: fe.value.length })),
-                1
-                /* TEXT */
-              ),
-              e.createElementVNode("ul", Xn, [
-                (e.openBlock(!0), e.createElementBlock(
-                  e.Fragment,
-                  null,
-                  e.renderList(Bo.value, (n) => (e.openBlock(), e.createElementBlock("li", {
-                    key: n.taskId,
-                    class: "history-item"
-                  }, [
-                    e.createElementVNode("div", xn, [
-                      e.createElementVNode("strong", {
-                        title: n.projectName
-                      }, e.toDisplayString(n.projectName), 9, ea),
                       e.createElementVNode(
                         "small",
                         null,
-                        e.toDisplayString(Ro(n.createdAt)),
+                        e.toDisplayString(t.$t("钩子、字幕、标题、正文和标签")),
                         1
                         /* TEXT */
                       )
-                    ]),
-                    e.createElementVNode(
-                      "span",
-                      {
-                        class: e.normalizeClass(["history-status", `is-${n.status}`])
-                      },
-                      e.toDisplayString(jo(n.status)),
-                      3
-                      /* TEXT, CLASS */
-                    ),
-                    e.createElementVNode("button", {
-                      type: "button",
-                      class: "history-publish",
-                      disabled: w.value || !n.videoPath,
-                      title: n.videoPath || t.$t("这条任务还没有产出成片"),
-                      onClick: (d) => Wo(n)
-                    }, [
-                      o[66] || (o[66] = e.createElementVNode(
-                        "i",
-                        { class: "ri-send-plane-line" },
-                        null,
-                        -1
-                        /* CACHED */
-                      )),
-                      e.createTextVNode(
-                        e.toDisplayString(t.$t("去发布")),
-                        1
-                        /* TEXT */
-                      )
-                    ], 8, ta)
-                  ]))),
-                  128
-                  /* KEYED_FRAGMENT */
-                ))
-              ]),
-              ge.value > 1 ? (e.openBlock(), e.createElementBlock("footer", oa, [
-                e.createElementVNode("button", {
-                  type: "button",
-                  disabled: M.value === 0,
-                  onClick: o[18] || (o[18] = (n) => M.value -= 1)
-                }, [...o[67] || (o[67] = [
-                  e.createElementVNode(
-                    "i",
-                    { class: "ri-arrow-left-s-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )
-                ])], 8, la),
-                e.createElementVNode(
-                  "span",
-                  null,
-                  e.toDisplayString(M.value + 1) + " / " + e.toDisplayString(ge.value),
-                  1
-                  /* TEXT */
-                ),
-                e.createElementVNode("button", {
-                  type: "button",
-                  disabled: M.value >= ge.value - 1,
-                  onClick: o[19] || (o[19] = (n) => M.value += 1)
-                }, [...o[68] || (o[68] = [
-                  e.createElementVNode(
-                    "i",
-                    { class: "ri-arrow-right-s-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )
-                ])], 8, na)
-              ])) : e.createCommentVNode("v-if", !0)
-            ])) : e.createCommentVNode("v-if", !0),
-            e.createElementVNode("section", aa, [
-              e.createElementVNode("span", ia, [
-                o[69] || (o[69] = e.createElementVNode(
-                  "i",
-                  { class: "ri-lightbulb-flash-line" },
-                  null,
-                  -1
-                  /* CACHED */
-                )),
-                e.createTextVNode(
-                  e.toDisplayString(t.$t("出片更稳的素材建议")),
-                  1
-                  /* TEXT */
-                )
-              ]),
-              e.createElementVNode("ul", null, [
-                e.createElementVNode(
-                  "li",
-                  null,
-                  e.toDisplayString(t.$t("至少准备 6 张清晰图片，或 3 段以上原视频")),
-                  1
-                  /* TEXT */
-                ),
-                e.createElementVNode(
-                  "li",
-                  null,
-                  e.toDisplayString(t.$t("首张图尽量有主体和视觉冲击力，将作为封面候选")),
-                  1
-                  /* TEXT */
-                ),
-                e.createElementVNode(
-                  "li",
-                  null,
-                  e.toDisplayString(t.$t("价格、地点、营业时间等事实要写进内容目标，避免 AI 猜测")),
-                  1
-                  /* TEXT */
-                )
-              ])
-            ])
-          ])
-        ]),
-        e.createCommentVNode(` F5：预览遮罩必须 Teleport 到 body——留在视图 DOM 里会被祖先的 transform/filter/backdrop-filter
-         困进局部堆叠上下文（fixed 退化成「相对该祖先」定位 + z-index 出不去），实测盖不住/被盖。
-         backdrop 带 role="dialog" 供原生浏览器避让锁（nativeBrowserModalLock.invariant.test.ts）。 `),
-        (e.openBlock(), e.createBlock(e.Teleport, { to: "body" }, [
-          X.value ? (e.openBlock(), e.createElementBlock("div", {
-            key: 0,
-            role: "dialog",
-            class: "preview-backdrop",
-            onClick: o[22] || (o[22] = e.withModifiers((n) => X.value = !1, ["self"]))
-          }, [
-            e.createElementVNode("section", {
-              class: "preview-dialog",
-              role: "dialog",
-              "aria-modal": "true",
-              "aria-label": t.$t("制作方案预览")
-            }, [
-              e.createElementVNode("header", sa, [
-                e.createElementVNode("div", null, [
-                  e.createElementVNode("span", null, [
-                    o[70] || (o[70] = e.createElementVNode(
+                    ])
+                  ]),
+                  e.createElementVNode("li", null, [
+                    o[60] || (o[60] = e.createElementVNode(
                       "i",
-                      { class: "ri-shield-check-line" },
+                      { class: "ri-scissors-cut-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createElementVNode("span", null, [
+                      e.createElementVNode(
+                        "strong",
+                        null,
+                        e.toDisplayString(t.$t("剪辑、配音和配乐")),
+                        1
+                        /* TEXT */
+                      ),
+                      e.createElementVNode(
+                        "small",
+                        null,
+                        e.toDisplayString(t.$t("按任务比例成片、字幕烧录与人声避让")),
+                        1
+                        /* TEXT */
+                      )
+                    ])
+                  ]),
+                  e.createElementVNode("li", null, [
+                    o[61] || (o[61] = e.createElementVNode(
+                      "i",
+                      { class: "ri-send-plane-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createElementVNode("span", null, [
+                      e.createElementVNode(
+                        "strong",
+                        null,
+                        e.toDisplayString(t.$t("审核后分平台发布")),
+                        1
+                        /* TEXT */
+                      ),
+                      e.createElementVNode(
+                        "small",
+                        null,
+                        e.toDisplayString(t.$t("扫码登录、风险熔断、结果留痕")),
+                        1
+                        /* TEXT */
+                      )
+                    ])
+                  ])
+                ])
+              ]),
+              S.value || i.conversationId ? (e.openBlock(), e.createElementBlock("section", Hn, [
+                e.createElementVNode("span", Yn, [
+                  o[62] || (o[62] = e.createElementVNode(
+                    "i",
+                    { class: "ri-history-line" },
+                    null,
+                    -1
+                    /* CACHED */
+                  )),
+                  e.createTextVNode(
+                    e.toDisplayString(t.$t("最近一次制作任务")),
+                    1
+                    /* TEXT */
+                  )
+                ]),
+                e.createElementVNode(
+                  "h3",
+                  null,
+                  e.toDisplayString(S.value ? t.$t("本次成片已就绪") : t.$t("最近一次短视频制作")),
+                  1
+                  /* TEXT */
+                ),
+                e.createElementVNode(
+                  "p",
+                  null,
+                  e.toDisplayString(S.value ? t.$t("本次制作产出的成片可立即播放审核，并继续进入多平台发布流程。") : t.$t("任务已经交给 AI。制作过程、缺失信息补问和发布确认都在这条对话里继续。")),
+                  1
+                  /* TEXT */
+                ),
+                e.createElementVNode("div", Gn, [
+                  i.conversationId ? (e.openBlock(), e.createElementBlock("button", {
+                    key: 0,
+                    type: "button",
+                    onClick: Xo
+                  }, [
+                    o[63] || (o[63] = e.createElementVNode(
+                      "i",
+                      { class: "ri-chat-3-line" },
                       null,
                       -1
                       /* CACHED */
                     )),
                     e.createTextVNode(
-                      e.toDisplayString(t.$t("审核后再创建任务")),
+                      e.toDisplayString(t.$t("查看制作进度")),
                       1
                       /* TEXT */
                     )
-                  ]),
-                  e.createElementVNode(
-                    "h2",
-                    null,
-                    e.toDisplayString(t.$t("制作方案预览")),
-                    1
-                    /* TEXT */
-                  ),
-                  e.createElementVNode(
-                    "p",
-                    null,
-                    e.toDisplayString(t.$t("下面是即将交给视频 Skill 的完整指令；确认后才会登记到工作区并启动制作。")),
-                    1
-                    /* TEXT */
-                  )
-                ]),
-                e.createElementVNode("button", {
-                  type: "button",
-                  "aria-label": t.$t("关闭"),
-                  onClick: o[20] || (o[20] = (n) => X.value = !1)
-                }, [...o[71] || (o[71] = [
-                  e.createElementVNode(
-                    "i",
-                    { class: "ri-close-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )
-                ])], 8, da)
-              ]),
-              e.createElementVNode("div", ca, [
-                e.createElementVNode("span", null, [
-                  e.createElementVNode(
-                    "strong",
-                    null,
-                    e.toDisplayString(r.projectName || t.$t("未命名项目")),
-                    1
-                    /* TEXT */
-                  ),
-                  e.createElementVNode(
-                    "small",
-                    null,
-                    e.toDisplayString(r.brandName || t.$t("未填写品牌")),
-                    1
-                    /* TEXT */
-                  )
-                ]),
-                e.createElementVNode("span", null, [
-                  e.createElementVNode(
-                    "strong",
-                    null,
-                    e.toDisplayString(Qe.value),
-                    1
-                    /* TEXT */
-                  ),
-                  e.createElementVNode(
-                    "small",
-                    null,
-                    e.toDisplayString(r.aspectRatio) + " · " + e.toDisplayString(me.value),
-                    1
-                    /* TEXT */
-                  )
-                ]),
-                e.createElementVNode("span", null, [
-                  e.createElementVNode(
-                    "strong",
-                    null,
-                    e.toDisplayString(r.voiceover ? t.$t("包含 AI 配音") : t.$t("不生成配音")),
-                    1
-                    /* TEXT */
-                  ),
-                  e.createElementVNode(
-                    "small",
-                    null,
-                    e.toDisplayString(Le.value),
-                    1
-                    /* TEXT */
-                  )
-                ])
-              ]),
-              r.materialDir.trim() ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("div", ua, [
-                o[72] || (o[72] = e.createElementVNode(
-                  "i",
-                  { class: "ri-folder-warning-line" },
-                  null,
-                  -1
-                  /* CACHED */
-                )),
-                e.createElementVNode(
-                  "span",
-                  null,
-                  e.toDisplayString(t.$t("未选择素材文件夹时，将直接复用已生成的演示成片进入审核。")),
-                  1
-                  /* TEXT */
-                ),
-                e.createElementVNode(
-                  "button",
-                  {
+                  ])) : e.createCommentVNode("v-if", !0),
+                  S.value ? (e.openBlock(), e.createElementBlock("button", {
+                    key: 1,
+                    class: "job-publish-button",
                     type: "button",
-                    onClick: Bt
-                  },
-                  e.toDisplayString(t.$t("选择素材文件夹")),
-                  1
-                  /* TEXT */
-                )
-              ])),
-              e.createElementVNode("div", pa, [
-                r.productionMode === "seedance" ? (e.openBlock(), e.createElementBlock(
-                  e.Fragment,
-                  { key: 0 },
-                  [
+                    disabled: w.value,
+                    onClick: Ee
+                  }, [
                     e.createElementVNode(
-                      "strong",
+                      "i",
+                      {
+                        class: e.normalizeClass(w.value ? "ri-loader-4-line spin" : q.value ? "ri-refresh-line" : "ri-send-plane-fill")
+                      },
                       null,
-                      e.toDisplayString(t.$t("视频生成费用预估")),
-                      1
-                      /* TEXT */
+                      2
+                      /* CLASS */
                     ),
                     e.createElementVNode(
                       "span",
                       null,
-                      e.toDisplayString(t.$t("按 {shots} 个镜头、共 {seconds} 秒估算", { shots: Z.value.shots, seconds: Z.value.seconds })) + " · " + e.toDisplayString(Z.value.model),
-                      1
-                      /* TEXT */
-                    ),
-                    e.createElementVNode(
-                      "span",
-                      null,
-                      e.toDisplayString(Z.value.usd == null ? t.$t("当前模型暂无价格，费用未知") : t.$t("约 US$ {cost}", { cost: Z.value.usd.toFixed(2) })),
-                      1
-                      /* TEXT */
-                    ),
-                    e.createElementVNode(
-                      "small",
-                      null,
-                      e.toDisplayString(t.$t("视频按秒计费，不按文字 token 计费；此预估不含文字策划、配音与重生成，实际账单以服务商为准。")),
-                      1
-                      /* TEXT */
-                    ),
-                    Z.value.inferred ? (e.openBlock(), e.createElementBlock(
-                      "small",
-                      ma,
-                      e.toDisplayString(t.$t("内容目标未写明时长，本次按 15 秒估算。")),
-                      1
-                      /* TEXT */
-                    )) : e.createCommentVNode("v-if", !0)
-                  ],
-                  64
-                  /* STABLE_FRAGMENT */
-                )) : (e.openBlock(), e.createElementBlock(
-                  e.Fragment,
-                  { key: 1 },
-                  [
-                    e.createElementVNode(
-                      "strong",
-                      null,
-                      e.toDisplayString(t.$t("本地图片成片：视频生成费用为 0")),
-                      1
-                      /* TEXT */
-                    ),
-                    e.createElementVNode(
-                      "small",
-                      null,
-                      e.toDisplayString(t.$t("文字策划、云端配音及发布流程中的 AI 调用另计。")),
+                      e.toDisplayString(w.value && te.value ? te.value : q.value ? t.$t("再次发布") : t.$t("准备发布")),
                       1
                       /* TEXT */
                     )
-                  ],
-                  64
-                  /* STABLE_FRAGMENT */
-                ))
-              ]),
-              e.createElementVNode(
-                "pre",
-                va,
-                e.toDisplayString(Lo.value),
-                1
-                /* TEXT */
-              ),
-              e.createElementVNode("footer", fa, [
-                e.createElementVNode(
-                  "button",
-                  {
-                    class: "preview-cancel",
+                  ], 8, Qn)) : e.createCommentVNode("v-if", !0),
+                  e.createElementVNode("button", {
+                    class: "job-preview-button",
                     type: "button",
-                    onClick: o[21] || (o[21] = (n) => X.value = !1)
-                  },
-                  e.toDisplayString(t.$t("返回修改")),
-                  1
-                  /* TEXT */
-                ),
-                e.createElementVNode("button", {
-                  class: "preview-confirm",
-                  type: "button",
-                  disabled: !Ze.value || C.value,
-                  onClick: Mo
-                }, [
-                  e.createElementVNode(
-                    "i",
-                    {
-                      class: e.normalizeClass(C.value ? "ri-loader-4-line spin" : "ri-check-line")
-                    },
-                    null,
-                    2
-                    /* CLASS */
-                  ),
-                  e.createTextVNode(
-                    " " + e.toDisplayString(C.value ? t.$t("正在创建制作任务…") : t.$t("审核通过，开始制作")),
-                    1
-                    /* TEXT */
-                  )
-                ], 8, ga)
-              ])
-            ], 8, ra)
-          ])) : e.createCommentVNode("v-if", !0)
-        ])),
-        (e.openBlock(), e.createBlock(e.Teleport, { to: "body" }, [
-          ue.value ? (e.openBlock(), e.createElementBlock("div", {
-            key: 0,
-            role: "dialog",
-            class: "video-preview-backdrop",
-            onClick: e.withModifiers(ct, ["self"])
-          }, [
-            e.createElementVNode("section", {
-              class: "video-preview-dialog",
-              role: "dialog",
-              "aria-modal": "true",
-              "aria-label": t.$t("成片预览")
-            }, [
-              e.createElementVNode("header", null, [
-                e.createElementVNode("div", null, [
-                  e.createElementVNode("span", null, [
-                    o[73] || (o[73] = e.createElementVNode(
+                    disabled: !S.value,
+                    title: S.value ? i.videoPath : t.$t("等待工作流生成本地成片"),
+                    onClick: xt
+                  }, [
+                    o[64] || (o[64] = e.createElementVNode(
                       "i",
                       { class: "ri-play-circle-line" },
                       null,
@@ -3535,167 +3124,601 @@ ${oe.value}`), xe = e.computed(() => u.value === "success" ? y.value.length : y.
                       /* CACHED */
                     )),
                     e.createTextVNode(
-                      e.toDisplayString(t.$t("视频预览")),
+                      e.toDisplayString(t.$t("预览成片")),
                       1
                       /* TEXT */
                     )
-                  ]),
-                  e.createElementVNode(
-                    "h2",
-                    null,
-                    e.toDisplayString(t.$t("成片预览")),
-                    1
-                    /* TEXT */
-                  ),
-                  e.createElementVNode(
-                    "p",
-                    null,
-                    e.toDisplayString(L.value || t.$t("点击播放即可预览本次生成的成片。")),
-                    1
-                    /* TEXT */
-                  )
-                ]),
-                e.createElementVNode("button", {
-                  type: "button",
-                  "aria-label": t.$t("关闭"),
-                  onClick: ct
-                }, [...o[74] || (o[74] = [
-                  e.createElementVNode(
+                  ], 8, Zn)
+                ])
+              ])) : e.createCommentVNode("v-if", !0),
+              fe.value.length ? (e.openBlock(), e.createElementBlock("section", Xn, [
+                e.createElementVNode("span", xn, [
+                  o[65] || (o[65] = e.createElementVNode(
                     "i",
-                    { class: "ri-close-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )
-                ])], 8, ba)
-              ]),
-              e.createElementVNode("div", Na, [
-                e.createCommentVNode(" @error：协议 404 / 解码失败时清 src 亮出失败态，不让用户对着黑屏（与确认卡预览同规则） "),
-                R.value ? (e.openBlock(), e.createElementBlock("video", {
-                  key: 0,
-                  src: R.value,
-                  controls: "",
-                  autoplay: "",
-                  playsinline: "",
-                  onError: o[23] || (o[23] = (n) => R.value = "")
-                }, null, 40, Ea)) : (e.openBlock(), e.createElementBlock("div", wa, [
-                  o[75] || (o[75] = e.createElementVNode(
-                    "i",
-                    { class: "ri-movie-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.createElementVNode(
-                    "strong",
-                    null,
-                    e.toDisplayString(Ae.value ? t.$t("正在读取成片…") : t.$t("本地成片读取失败")),
-                    1
-                    /* TEXT */
-                  ),
-                  e.createElementVNode(
-                    "span",
-                    null,
-                    e.toDisplayString(t.$t("请返回制作任务查看产物状态。")),
-                    1
-                    /* TEXT */
-                  )
-                ]))
-              ]),
-              L.value ? (e.openBlock(), e.createElementBlock("div", {
-                key: 0,
-                class: "video-preview-path",
-                title: L.value
-              }, [
-                o[76] || (o[76] = e.createElementVNode(
-                  "i",
-                  { class: "ri-file-video-line" },
-                  null,
-                  -1
-                  /* CACHED */
-                )),
-                e.createElementVNode(
-                  "span",
-                  null,
-                  e.toDisplayString(L.value),
-                  1
-                  /* TEXT */
-                )
-              ], 8, ya)) : e.createCommentVNode("v-if", !0),
-              e.createElementVNode("footer", null, [
-                e.createElementVNode("button", {
-                  class: "preview-publish",
-                  type: "button",
-                  disabled: w.value,
-                  onClick: Ee
-                }, [
-                  e.createElementVNode(
-                    "i",
-                    {
-                      class: e.normalizeClass(w.value ? "ri-loader-4-line spin" : q.value ? "ri-refresh-line" : "ri-send-plane-fill")
-                    },
-                    null,
-                    2
-                    /* CLASS */
-                  ),
-                  e.createElementVNode(
-                    "span",
-                    null,
-                    e.toDisplayString(w.value && te.value ? te.value : q.value ? t.$t("再次发布") : t.$t("准备发布")),
-                    1
-                    /* TEXT */
-                  )
-                ], 8, Va),
-                e.createElementVNode("button", {
-                  class: "preview-confirm",
-                  type: "button",
-                  onClick: ct
-                }, [
-                  o[77] || (o[77] = e.createElementVNode(
-                    "i",
-                    { class: "ri-check-line" },
+                    { class: "ri-history-line" },
                     null,
                     -1
                     /* CACHED */
                   )),
                   e.createTextVNode(
-                    e.toDisplayString(t.$t("关闭预览")),
+                    e.toDisplayString(t.$t("制作历史")),
+                    1
+                    /* TEXT */
+                  )
+                ]),
+                e.createElementVNode(
+                  "h3",
+                  null,
+                  e.toDisplayString(t.$t("共 {count} 条", { count: fe.value.length })),
+                  1
+                  /* TEXT */
+                ),
+                e.createElementVNode("ul", ea, [
+                  (e.openBlock(!0), e.createElementBlock(
+                    e.Fragment,
+                    null,
+                    e.renderList(Wo.value, (n) => (e.openBlock(), e.createElementBlock("li", {
+                      key: n.taskId,
+                      class: "history-item"
+                    }, [
+                      e.createElementVNode("div", ta, [
+                        e.createElementVNode("strong", {
+                          title: n.projectName
+                        }, e.toDisplayString(n.projectName), 9, oa),
+                        e.createElementVNode(
+                          "small",
+                          null,
+                          e.toDisplayString(zo(n.createdAt)),
+                          1
+                          /* TEXT */
+                        )
+                      ]),
+                      e.createElementVNode(
+                        "span",
+                        {
+                          class: e.normalizeClass(["history-status", `is-${n.status}`])
+                        },
+                        e.toDisplayString(Ko(n.status)),
+                        3
+                        /* TEXT, CLASS */
+                      ),
+                      e.createElementVNode("button", {
+                        type: "button",
+                        class: "history-publish",
+                        disabled: w.value || !n.videoPath,
+                        title: n.videoPath || t.$t("这条任务还没有产出成片"),
+                        onClick: (d) => Fo(n)
+                      }, [
+                        o[66] || (o[66] = e.createElementVNode(
+                          "i",
+                          { class: "ri-send-plane-line" },
+                          null,
+                          -1
+                          /* CACHED */
+                        )),
+                        e.createTextVNode(
+                          e.toDisplayString(t.$t("去发布")),
+                          1
+                          /* TEXT */
+                        )
+                      ], 8, la)
+                    ]))),
+                    128
+                    /* KEYED_FRAGMENT */
+                  ))
+                ]),
+                ge.value > 1 ? (e.openBlock(), e.createElementBlock("footer", na, [
+                  e.createElementVNode("button", {
+                    type: "button",
+                    disabled: M.value === 0,
+                    onClick: o[18] || (o[18] = (n) => M.value -= 1)
+                  }, [...o[67] || (o[67] = [
+                    e.createElementVNode(
+                      "i",
+                      { class: "ri-arrow-left-s-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )
+                  ])], 8, aa),
+                  e.createElementVNode(
+                    "span",
+                    null,
+                    e.toDisplayString(M.value + 1) + " / " + e.toDisplayString(ge.value),
+                    1
+                    /* TEXT */
+                  ),
+                  e.createElementVNode("button", {
+                    type: "button",
+                    disabled: M.value >= ge.value - 1,
+                    onClick: o[19] || (o[19] = (n) => M.value += 1)
+                  }, [...o[68] || (o[68] = [
+                    e.createElementVNode(
+                      "i",
+                      { class: "ri-arrow-right-s-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )
+                  ])], 8, ia)
+                ])) : e.createCommentVNode("v-if", !0)
+              ])) : e.createCommentVNode("v-if", !0),
+              e.createElementVNode("section", ra, [
+                e.createElementVNode("span", sa, [
+                  o[69] || (o[69] = e.createElementVNode(
+                    "i",
+                    { class: "ri-lightbulb-flash-line" },
+                    null,
+                    -1
+                    /* CACHED */
+                  )),
+                  e.createTextVNode(
+                    e.toDisplayString(t.$t("出片更稳的素材建议")),
+                    1
+                    /* TEXT */
+                  )
+                ]),
+                e.createElementVNode("ul", null, [
+                  e.createElementVNode(
+                    "li",
+                    null,
+                    e.toDisplayString(t.$t("至少准备 6 张清晰图片，或 3 段以上原视频")),
+                    1
+                    /* TEXT */
+                  ),
+                  e.createElementVNode(
+                    "li",
+                    null,
+                    e.toDisplayString(t.$t("首张图尽量有主体和视觉冲击力，将作为封面候选")),
+                    1
+                    /* TEXT */
+                  ),
+                  e.createElementVNode(
+                    "li",
+                    null,
+                    e.toDisplayString(t.$t("价格、地点、营业时间等事实要写进内容目标，避免 AI 猜测")),
                     1
                     /* TEXT */
                   )
                 ])
               ])
-            ], 8, ha)
-          ])) : e.createCommentVNode("v-if", !0)
-        ])),
-        (e.openBlock(), e.createBlock(e.Teleport, { to: "body" }, [
-          Dt.value ? (e.openBlock(), e.createElementBlock("div", {
-            key: 0,
-            class: "video-publish-confirm-dock",
-            role: "dialog",
-            "aria-modal": "true",
-            "aria-label": t.$t("短视频发布人工确认")
-          }, [
-            e.createVNode(el, {
-              request: wo.value,
-              busy: w.value,
-              "context-data": Vo.value,
-              "context-labels": yo,
-              "context-preview": So.value,
-              onDecide: Zo,
-              onDismiss: Zt
-            }, null, 8, ["request", "busy", "context-data", "context-preview"])
-          ], 8, Sa)) : e.createCommentVNode("v-if", !0)
-        ]))
-      ]);
+            ])
+          ]),
+          e.createCommentVNode(` F5：预览遮罩必须 Teleport 到 body——留在视图 DOM 里会被祖先的 transform/filter/backdrop-filter
+         困进局部堆叠上下文（fixed 退化成「相对该祖先」定位 + z-index 出不去），实测盖不住/被盖。
+         backdrop 带 role="dialog" 供原生浏览器避让锁（nativeBrowserModalLock.invariant.test.ts）。 `),
+          (e.openBlock(), e.createBlock(e.Teleport, { to: "body" }, [
+            X.value ? (e.openBlock(), e.createElementBlock("div", {
+              key: 0,
+              role: "dialog",
+              class: "preview-backdrop",
+              onClick: o[22] || (o[22] = e.withModifiers((n) => X.value = !1, ["self"]))
+            }, [
+              e.createElementVNode("section", {
+                class: "preview-dialog",
+                role: "dialog",
+                "aria-modal": "true",
+                "aria-label": t.$t("制作方案预览")
+              }, [
+                e.createElementVNode("header", ca, [
+                  e.createElementVNode("div", null, [
+                    e.createElementVNode("span", null, [
+                      o[70] || (o[70] = e.createElementVNode(
+                        "i",
+                        { class: "ri-shield-check-line" },
+                        null,
+                        -1
+                        /* CACHED */
+                      )),
+                      e.createTextVNode(
+                        e.toDisplayString(t.$t("审核后再创建任务")),
+                        1
+                        /* TEXT */
+                      )
+                    ]),
+                    e.createElementVNode(
+                      "h2",
+                      null,
+                      e.toDisplayString(t.$t("制作方案预览")),
+                      1
+                      /* TEXT */
+                    ),
+                    e.createElementVNode(
+                      "p",
+                      null,
+                      e.toDisplayString(t.$t("下面是即将交给视频 Skill 的完整指令；确认后才会登记到工作区并启动制作。")),
+                      1
+                      /* TEXT */
+                    )
+                  ]),
+                  e.createElementVNode("button", {
+                    type: "button",
+                    "aria-label": t.$t("关闭"),
+                    onClick: o[20] || (o[20] = (n) => X.value = !1)
+                  }, [...o[71] || (o[71] = [
+                    e.createElementVNode(
+                      "i",
+                      { class: "ri-close-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )
+                  ])], 8, ua)
+                ]),
+                e.createElementVNode("div", pa, [
+                  e.createElementVNode("span", null, [
+                    e.createElementVNode(
+                      "strong",
+                      null,
+                      e.toDisplayString(r.projectName || t.$t("未命名项目")),
+                      1
+                      /* TEXT */
+                    ),
+                    e.createElementVNode(
+                      "small",
+                      null,
+                      e.toDisplayString(r.brandName || t.$t("未填写品牌")),
+                      1
+                      /* TEXT */
+                    )
+                  ]),
+                  e.createElementVNode("span", null, [
+                    e.createElementVNode(
+                      "strong",
+                      null,
+                      e.toDisplayString(Ze.value),
+                      1
+                      /* TEXT */
+                    ),
+                    e.createElementVNode(
+                      "small",
+                      null,
+                      e.toDisplayString(r.aspectRatio) + " · " + e.toDisplayString(me.value),
+                      1
+                      /* TEXT */
+                    )
+                  ]),
+                  e.createElementVNode("span", null, [
+                    e.createElementVNode(
+                      "strong",
+                      null,
+                      e.toDisplayString(r.voiceover ? t.$t("包含 AI 配音") : t.$t("不生成配音")),
+                      1
+                      /* TEXT */
+                    ),
+                    e.createElementVNode(
+                      "small",
+                      null,
+                      e.toDisplayString(Le.value),
+                      1
+                      /* TEXT */
+                    )
+                  ])
+                ]),
+                r.materialDir.trim() ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("div", ma, [
+                  o[72] || (o[72] = e.createElementVNode(
+                    "i",
+                    { class: "ri-folder-warning-line" },
+                    null,
+                    -1
+                    /* CACHED */
+                  )),
+                  e.createElementVNode(
+                    "span",
+                    null,
+                    e.toDisplayString(t.$t("未选择素材文件夹时，将直接复用已生成的演示成片进入审核。")),
+                    1
+                    /* TEXT */
+                  ),
+                  e.createElementVNode(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: Wt
+                    },
+                    e.toDisplayString(t.$t("选择素材文件夹")),
+                    1
+                    /* TEXT */
+                  )
+                ])),
+                e.createElementVNode("div", va, [
+                  r.productionMode === "seedance" ? (e.openBlock(), e.createElementBlock(
+                    e.Fragment,
+                    { key: 0 },
+                    [
+                      e.createElementVNode(
+                        "strong",
+                        null,
+                        e.toDisplayString(t.$t("视频生成费用预估")),
+                        1
+                        /* TEXT */
+                      ),
+                      e.createElementVNode(
+                        "span",
+                        null,
+                        e.toDisplayString(t.$t("按 {shots} 个镜头、共 {seconds} 秒估算", { shots: Z.value.shots, seconds: Z.value.seconds })) + " · " + e.toDisplayString(Z.value.model),
+                        1
+                        /* TEXT */
+                      ),
+                      e.createElementVNode(
+                        "span",
+                        null,
+                        e.toDisplayString(Z.value.usd == null ? t.$t("当前模型暂无价格，费用未知") : t.$t("约 US$ {cost}", { cost: Z.value.usd.toFixed(2) })),
+                        1
+                        /* TEXT */
+                      ),
+                      e.createElementVNode(
+                        "small",
+                        null,
+                        e.toDisplayString(t.$t("视频按秒计费，不按文字 token 计费；此预估不含文字策划、配音与重生成，实际账单以服务商为准。")),
+                        1
+                        /* TEXT */
+                      ),
+                      Z.value.inferred ? (e.openBlock(), e.createElementBlock(
+                        "small",
+                        fa,
+                        e.toDisplayString(t.$t("内容目标未写明时长，本次按 15 秒估算。")),
+                        1
+                        /* TEXT */
+                      )) : e.createCommentVNode("v-if", !0)
+                    ],
+                    64
+                    /* STABLE_FRAGMENT */
+                  )) : (e.openBlock(), e.createElementBlock(
+                    e.Fragment,
+                    { key: 1 },
+                    [
+                      e.createElementVNode(
+                        "strong",
+                        null,
+                        e.toDisplayString(t.$t("本地图片成片：视频生成费用为 0")),
+                        1
+                        /* TEXT */
+                      ),
+                      e.createElementVNode(
+                        "small",
+                        null,
+                        e.toDisplayString(t.$t("文字策划、云端配音及发布流程中的 AI 调用另计。")),
+                        1
+                        /* TEXT */
+                      )
+                    ],
+                    64
+                    /* STABLE_FRAGMENT */
+                  ))
+                ]),
+                e.createElementVNode(
+                  "pre",
+                  ga,
+                  e.toDisplayString(Bo.value),
+                  1
+                  /* TEXT */
+                ),
+                e.createElementVNode("footer", ha, [
+                  e.createElementVNode(
+                    "button",
+                    {
+                      class: "preview-cancel",
+                      type: "button",
+                      onClick: o[21] || (o[21] = (n) => X.value = !1)
+                    },
+                    e.toDisplayString(t.$t("返回修改")),
+                    1
+                    /* TEXT */
+                  ),
+                  e.createElementVNode("button", {
+                    class: "preview-confirm",
+                    type: "button",
+                    disabled: !Xe.value || C.value,
+                    onClick: jo
+                  }, [
+                    e.createElementVNode(
+                      "i",
+                      {
+                        class: e.normalizeClass(C.value ? "ri-loader-4-line spin" : "ri-check-line")
+                      },
+                      null,
+                      2
+                      /* CLASS */
+                    ),
+                    e.createTextVNode(
+                      " " + e.toDisplayString(C.value ? t.$t("正在创建制作任务…") : t.$t("审核通过，开始制作")),
+                      1
+                      /* TEXT */
+                    )
+                  ], 8, ba)
+                ])
+              ], 8, da)
+            ])) : e.createCommentVNode("v-if", !0)
+          ])),
+          (e.openBlock(), e.createBlock(e.Teleport, { to: "body" }, [
+            ue.value ? (e.openBlock(), e.createElementBlock("div", {
+              key: 0,
+              role: "dialog",
+              class: "video-preview-backdrop",
+              onClick: e.withModifiers(ut, ["self"])
+            }, [
+              e.createElementVNode("section", {
+                class: "video-preview-dialog",
+                role: "dialog",
+                "aria-modal": "true",
+                "aria-label": t.$t("成片预览")
+              }, [
+                e.createElementVNode("header", null, [
+                  e.createElementVNode("div", null, [
+                    e.createElementVNode("span", null, [
+                      o[73] || (o[73] = e.createElementVNode(
+                        "i",
+                        { class: "ri-play-circle-line" },
+                        null,
+                        -1
+                        /* CACHED */
+                      )),
+                      e.createTextVNode(
+                        e.toDisplayString(t.$t("视频预览")),
+                        1
+                        /* TEXT */
+                      )
+                    ]),
+                    e.createElementVNode(
+                      "h2",
+                      null,
+                      e.toDisplayString(t.$t("成片预览")),
+                      1
+                      /* TEXT */
+                    ),
+                    e.createElementVNode(
+                      "p",
+                      null,
+                      e.toDisplayString(L.value || t.$t("点击播放即可预览本次生成的成片。")),
+                      1
+                      /* TEXT */
+                    )
+                  ]),
+                  e.createElementVNode("button", {
+                    type: "button",
+                    "aria-label": t.$t("关闭"),
+                    onClick: ut
+                  }, [...o[74] || (o[74] = [
+                    e.createElementVNode(
+                      "i",
+                      { class: "ri-close-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )
+                  ])], 8, Ea)
+                ]),
+                e.createElementVNode("div", wa, [
+                  e.createCommentVNode(" @error：协议 404 / 解码失败时清 src 亮出失败态，不让用户对着黑屏（与确认卡预览同规则） "),
+                  j.value ? (e.openBlock(), e.createElementBlock("video", {
+                    key: 0,
+                    src: j.value,
+                    controls: "",
+                    autoplay: "",
+                    playsinline: "",
+                    onError: o[23] || (o[23] = (n) => j.value = "")
+                  }, null, 40, ya)) : (e.openBlock(), e.createElementBlock("div", Va, [
+                    o[75] || (o[75] = e.createElementVNode(
+                      "i",
+                      { class: "ri-movie-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createElementVNode(
+                      "strong",
+                      null,
+                      e.toDisplayString(Ae.value ? t.$t("正在读取成片…") : t.$t("本地成片读取失败")),
+                      1
+                      /* TEXT */
+                    ),
+                    e.createElementVNode(
+                      "span",
+                      null,
+                      e.toDisplayString(t.$t("请返回制作任务查看产物状态。")),
+                      1
+                      /* TEXT */
+                    )
+                  ]))
+                ]),
+                L.value ? (e.openBlock(), e.createElementBlock("div", {
+                  key: 0,
+                  class: "video-preview-path",
+                  title: L.value
+                }, [
+                  o[76] || (o[76] = e.createElementVNode(
+                    "i",
+                    { class: "ri-file-video-line" },
+                    null,
+                    -1
+                    /* CACHED */
+                  )),
+                  e.createElementVNode(
+                    "span",
+                    null,
+                    e.toDisplayString(L.value),
+                    1
+                    /* TEXT */
+                  )
+                ], 8, Sa)) : e.createCommentVNode("v-if", !0),
+                e.createElementVNode("footer", null, [
+                  e.createElementVNode("button", {
+                    class: "preview-publish",
+                    type: "button",
+                    disabled: w.value,
+                    onClick: Ee
+                  }, [
+                    e.createElementVNode(
+                      "i",
+                      {
+                        class: e.normalizeClass(w.value ? "ri-loader-4-line spin" : q.value ? "ri-refresh-line" : "ri-send-plane-fill")
+                      },
+                      null,
+                      2
+                      /* CLASS */
+                    ),
+                    e.createElementVNode(
+                      "span",
+                      null,
+                      e.toDisplayString(w.value && te.value ? te.value : q.value ? t.$t("再次发布") : t.$t("准备发布")),
+                      1
+                      /* TEXT */
+                    )
+                  ], 8, ka),
+                  e.createElementVNode("button", {
+                    class: "preview-confirm",
+                    type: "button",
+                    onClick: ut
+                  }, [
+                    o[77] || (o[77] = e.createElementVNode(
+                      "i",
+                      { class: "ri-check-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createTextVNode(
+                      e.toDisplayString(t.$t("关闭预览")),
+                      1
+                      /* TEXT */
+                    )
+                  ])
+                ])
+              ], 8, Na)
+            ])) : e.createCommentVNode("v-if", !0)
+          ])),
+          (e.openBlock(), e.createBlock(e.Teleport, { to: "body" }, [
+            Tt.value ? (e.openBlock(), e.createElementBlock("div", {
+              key: 0,
+              class: "video-publish-confirm-dock",
+              role: "dialog",
+              "aria-modal": "true",
+              "aria-label": t.$t("短视频发布人工确认")
+            }, [
+              e.createVNode(ll, {
+                request: So.value,
+                busy: w.value,
+                "context-data": _o.value,
+                "context-labels": ko,
+                "context-preview": Do.value,
+                onDecide: el,
+                onDismiss: eo
+              }, null, 8, ["request", "busy", "context-data", "context-preview"])
+            ], 8, _a)) : e.createCommentVNode("v-if", !0)
+          ]))
+        ],
+        4
+        /* STYLE */
+      );
     };
   }
-}), Aa = (E, V) => {
+}), $a = (E, V) => {
   const $ = E.__vccOpts || E;
   for (const [se, h] of V)
     $[se] = h;
   return $;
-}, Pa = /* @__PURE__ */ Aa(Ta, [["__scopeId", "data-v-26256a1d"]]);
+}, Ca = /* @__PURE__ */ $a(Pa, [["__scopeId", "data-v-a946fbbc"]]);
 export {
-  Pa as default
+  Ca as default
 };

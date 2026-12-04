@@ -1,5 +1,5 @@
 <template>
-  <div class="video-studio-page">
+  <div class="video-studio-page" :style="{ '--vsv-progress-h': `${progressPanelHeight}px` }">
     <header class="studio-hero">
       <PageBackButton />
       <div class="hero-copy">
@@ -26,7 +26,7 @@
       </div>
     </header>
 
-    <section class="job-progress-panel" :class="`is-${jobRunStatus}`">
+    <section ref="progressPanelEl" class="job-progress-panel" :class="`is-${jobRunStatus}`">
       <div class="job-progress-heading">
         <div class="job-progress-title">
           <span class="job-progress-icon">
@@ -1371,6 +1371,23 @@ watch(
 /** MEDIA_MODEL_CHANGED 退订函数（本视图会反复挂载，必须接住，见 BrowseView 那次泄漏） */
 let unsubMediaModel: (() => void) | null = null;
 onUnmounted(() => { try { unsubMediaModel?.(); } catch { /* 已退订 */ } unsubMediaModel = null; });
+
+// 右侧说明栏吸顶时要让开吸顶的制作进度面板（面板高度随状态变：停止按钮 / 失败提示 / 计时），
+// 否则说明栏的上半截一直压在进度面板底下，两层框叠在一起（测试报告 2.0.27 #26）。
+const progressPanelEl = ref<HTMLElement | null>(null);
+const progressPanelHeight = ref(0);
+let progressPanelObserver: ResizeObserver | null = null;
+onMounted(() => {
+  const el = progressPanelEl.value;
+  if (!el) return;
+  const measure = () => { progressPanelHeight.value = Math.ceil(el.getBoundingClientRect().height); };
+  measure();
+  if (typeof ResizeObserver === 'function') {
+    progressPanelObserver = new ResizeObserver(measure);
+    progressPanelObserver.observe(el);
+  }
+});
+onUnmounted(() => { progressPanelObserver?.disconnect(); progressPanelObserver = null; });
 
 async function loadModelState(): Promise<void> {
   modelLoading.value = true;
@@ -3202,14 +3219,17 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 26px 28px 40px;
+  /* 顶部留白放在首块（.studio-hero）的 margin 上，不放滚动容器的 padding-top：
+     吸顶元素的 top 是从滚动容器内容区算的，padding-top 26px 会让进度面板吸在离顶 34px 处，
+     上面那条缝里滚过去的卡片（「AI 自动判断 / fal 动态视频 / 图片成片」）和同组页签挤在一起，看着像叠在一起（2.0.27 #26）。 */
+  padding: 0 28px 40px;
   color: var(--color-text-primary);
   background:
     var(--vsv-grad);
 }
 .studio-hero {
   display: flex; align-items: center; justify-content: space-between; gap: 28px;
-  max-width: 1320px; margin: 0 auto 18px; padding: 26px 30px; overflow: hidden;
+  max-width: 1320px; margin: 26px auto 18px; padding: 26px 30px; overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--color-brand) 20%, var(--color-border)); border-radius: var(--radius-8);
   background:
     linear-gradient(
@@ -3237,7 +3257,7 @@ onBeforeUnmount(() => {
   /* 进度条必须始终在可视范围内（产品硬规则）：制作过程动辄几分钟，用户会往下翻
      素材/文案，进度一旦滚出视口就等于「不知道跑到哪了」。sticky 让它吸在顶部。
      z-index 低于弹层家族（9000+），不会盖住确认卡与预览。 */
-  position: sticky; top: 8px; z-index: 20;
+  position: sticky; top: 0; z-index: 20;
   max-width: 1320px; box-sizing: border-box; margin: 0 auto 18px; padding: 15px 17px;
   border: 1px solid color-mix(in srgb, var(--color-brand) 20%, var(--color-border)); border-radius: var(--radius-7);
   /* 半透明 + 毛玻璃：吸顶后它会盖在表单上方，实心底色遮挡感太强（用户反馈）。
@@ -3489,7 +3509,7 @@ onBeforeUnmount(() => {
 .start-button:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--vsv-shadow-6); }
 .start-button:disabled { cursor: not-allowed; filter: grayscale(.3); opacity: .48; box-shadow: none; }
 
-.studio-aside { display: grid; gap: 14px; position: sticky; top: 0; }
+.studio-aside { display: grid; gap: 14px; position: sticky; top: calc(var(--vsv-progress-h, 0px) + 14px); }
 .aside-card { padding: 18px; }
 .aside-title { display: flex; align-items: center; gap: 10px; }
 .aside-title > span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--radius-4); color: var(--color-on-accent); background: var(--gradient-brand); font-size: 19px; }
@@ -3517,7 +3537,7 @@ onBeforeUnmount(() => {
 
 /* F5：已 Teleport 到 body；z 压过全 app 普通弹层（modal 家族 9000-9999），低于全局锁层（99998+） */
 .preview-backdrop { position: fixed; z-index: 10500; inset: 0; display: grid; place-items: center; padding: 28px; background: var(--vsv-dark-a58); backdrop-filter: var(--vsv-blur-3); }
-.preview-dialog { display: grid; grid-template-rows: auto auto auto minmax(min(100%, 220px), 1fr) auto; width: min(900px, calc(100vw - 48px)); max-height: min(820px, calc(100vh - 56px)); overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-8); background: var(--color-bg-card); box-shadow: var(--vsv-shadow-8); }
+.preview-dialog { display: flex; flex-direction: column; width: min(900px, calc(100vw - 48px)); max-height: min(820px, calc(100vh - 56px)); overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-8); background: var(--color-bg-card); box-shadow: var(--vsv-shadow-8); }
 .preview-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 22px 24px 17px; border-bottom: 1px solid var(--color-border); }
 .preview-head > div > span { display: inline-flex; align-items: center; gap: 6px; color: var(--color-success); font-size: var(--font-size-xs); font-weight: 750; }
 .preview-head h2 { margin: 6px 0 0; font-size: 20px; }
@@ -3531,6 +3551,13 @@ onBeforeUnmount(() => {
 .preview-warning { display: flex; align-items: center; gap: 9px; margin: 14px 24px 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--color-status-warning-fg) 24%, transparent); border-radius: var(--radius-4); color: var(--color-status-warning-fg); background: var(--color-status-warning-bg); font-size: var(--font-size-sm); }
 .preview-warning > span { flex: 1; }
 .preview-warning > button { height: 30px; padding: 0 10px; border: 1px solid color-mix(in srgb, var(--color-status-warning-fg) 22%, transparent); border-radius: var(--radius-3); color: var(--color-status-warning-fg); background: color-mix(in srgb, var(--color-status-warning-bg) 82%, var(--color-bg-card)); cursor: pointer; font: inherit; font-size: 11.5px; font-weight: 700; }
+.preview-dialog > * { flex-shrink: 0; }
+/* 费用说明：原来没有任何样式，整行贴着弹窗左边、粗体和说明挤成一行（2.0.27 #26）。放进内容区留白里，标题与说明分两行 */
+.preview-source { display: grid; gap: 4px; margin: 14px 24px 0; padding: 11px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-input); line-height: 1.6; }
+.preview-source strong { color: var(--color-text-primary); font-size: 12.5px; font-weight: 700; }
+.preview-source span { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.preview-source small { color: var(--color-text-muted); font-size: 11.5px; }
+.preview-dialog > .prompt-preview { flex: 1 1 auto; min-height: min(220px, 30vh); }
 .prompt-preview { margin: 14px 24px; overflow: auto; padding: 16px 18px; border: 1px solid var(--color-border); border-radius: var(--radius-5); color: var(--color-text-primary); background: var(--color-bg-input); font: 12.5px/1.75 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
 .preview-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; min-width: 0; gap: 10px; padding: 15px 24px; border-top: 1px solid var(--color-border); }
 .preview-cancel, .preview-confirm, .preview-publish { height: 39px; padding: 0 16px; border-radius: var(--radius-4); cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 700; }
@@ -3578,7 +3605,8 @@ onBeforeUnmount(() => {
   .preview-summary { grid-template-columns: 1fr; }
 }
 @container main-page (max-width: 820px) {
-  .video-studio-page { padding: 18px; }
+  .video-studio-page { padding: 0 18px 18px; }
+  .studio-hero { margin-top: 18px; }
   .studio-hero { align-items: flex-start; flex-direction: column; }
   .hero-actions { width: 100%; justify-items: start; }
   .job-progress-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -3605,8 +3633,9 @@ onBeforeUnmount(() => {
 .studio-form :is(input, select, textarea) { scroll-margin-bottom: 120px; }
 /* 发布预览滚到可见处时别钻到吸顶的制作进度面板底下 */
 .prp { scroll-margin-top: 240px; }
-/* 界面主题没有毛玻璃：吸底操作条改不透明，免得底下的表单透出来 */
+/* 界面主题没有毛玻璃：吸底操作条 / 吸顶进度面板改不透明，免得底下的表单透出来、两层文字叠在一起（2.0.27 #26） */
 :root[data-ui-theme] .submit-bar { background: var(--color-bg-elevated); }
+:root[data-ui-theme] .job-progress-panel { background: color-mix(in srgb, var(--color-bg-card) 96%, var(--color-brand) 4%); }
 
 /* ─── 调色板（docs/ui-design-system.md）：经典主题保持原值；界面主题（data-ui-theme）下映射全局 token ─── */
 .video-studio-page, .preview-backdrop, .video-preview-backdrop, .video-publish-confirm-dock { /* ui-theme-exempt: 经典主题原值 */
