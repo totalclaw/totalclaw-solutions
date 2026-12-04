@@ -5,7 +5,7 @@
       <div class="hero-copy">
         <div class="eyebrow">{{ $t('数字人') }}</div>
         <h1>{{ $t('数字人口播与直播工作台') }}</h1>
-        <p>{{ $t('把文稿或 LLM 输出交给数字人念出来：离线出成片，或起一路实时会话做直播 / 教课。') }}</p>
+        <p>{{ $t('把文稿或 AI 写好的内容交给数字人念出来：生成口播成片，或开一路实时直播 / 教课。') }}</p>
       </div>
       <div class="hero-actions">
         <button class="button secondary" type="button" :disabled="statusLoading" @click="loadStatus">
@@ -45,7 +45,7 @@
         <div>
           <span class="section-kicker">{{ $t('第 1 步 · 先把凭据配上') }}</span>
           <h2>{{ $t('数字人服务配置') }}</h2>
-          <p>{{ $t('凭据写在本机的 agent 配置里，不上传。改完点「保存并测试」会立刻回读一次真实状态。') }}</p>
+          <p>{{ $t('密钥只保存在本机，不会上传。改完点「保存并测试」会马上检查一次能不能连上。') }}</p>
         </div>
         <span :class="['status-pill', statusTone]">
           <i class="ri-checkbox-blank-circle-fill"></i>{{ statusLabel }}
@@ -62,43 +62,43 @@
           <span class="sp-track"></span>
           <span class="sp-toggle-text">
             <strong>{{ $t('启用数字人') }}</strong>
-            <small>{{ $t('关着时数字人工具对模型仍可见，但调用会返回「未启用」的引导，不会误起会话。') }}</small>
+            <small>{{ $t('关闭时 AI 不会发起数字人会话，需要用时会提示你先在这里开启。') }}</small>
           </span>
         </label>
 
         <label class="dh-field">
-          <span>{{ $t('Provider（留空 = 按运行区域自动选，推荐）') }}</span>
+          <span>{{ $t('服务商（不选则自动挑选，推荐）') }}</span>
           <select v-model="cfg.provider">
-            <option value="">{{ $t('自动（按区域与能力选）') }}</option>
+            <option value="">{{ $t('自动（按地区与功能挑选）') }}</option>
             <option v-for="p in providers" :key="p.name" :value="p.name">
-              {{ p.name }} · {{ p.region || '—' }} · {{ (p.modes || []).join('/') || '—' }}
+              {{ providerOptionText(p) }}
             </option>
           </select>
-          <small>{{ $t('只有支持实时的 provider 才会被实时路径选中；离线-only 的 provider 显式指定会被拒。') }}</small>
+          <small>{{ $t('实时直播只会用支持直播的服务商；只能生成成片的服务商选了也不能用于直播。') }}</small>
         </label>
 
         <label class="dh-field">
-          <span>{{ $t('跨区策略') }}</span>
+          <span>{{ $t('服务地区') }}</span>
           <select v-model="cfg.regionPolicy">
-            <option value="prefer">{{ $t('prefer · 同区优先，跨区兜底') }}</option>
-            <option value="strict">{{ $t('strict · 跨区直接拒（数据出境合规用）') }}</option>
-            <option value="off">{{ $t('off · 不分区') }}</option>
+            <option value="prefer">{{ $t('优先用本地区的服务，没有再用其它地区') }}</option>
+            <option value="strict">{{ $t('只用本地区的服务（数据不出境）') }}</option>
+            <option value="off">{{ $t('不限地区') }}</option>
           </select>
         </label>
 
         <div class="dh-row">
           <label class="dh-field">
-            <span>{{ $t('缺省形象 code') }}</span>
+            <span>{{ $t('默认数字人形象编号') }}</span>
             <input v-model="cfg.defaultAvatarId" type="text" placeholder="CH_2d_xxx" />
           </label>
           <label class="dh-field">
-            <span>{{ $t('缺省音色 id') }}</span>
+            <span>{{ $t('默认音色编号') }}</span>
             <input v-model="cfg.defaultVoiceId" type="text" :placeholder="$t('留空用形象绑定的默认音色')" />
           </label>
         </div>
 
         <details class="dh-cred" open>
-          <summary>{{ $t('阿里云数字人（境内，离线已实测）') }}</summary>
+          <summary>{{ $t('阿里云数字人（境内）') }}</summary>
           <div class="dh-row">
             <label class="dh-field">
               <span>AccessKey ID</span>
@@ -111,7 +111,7 @@
           </div>
           <div class="dh-row">
             <label class="dh-field">
-              <span>{{ $t('租户 id（控制台「开发者信息」页，不是账号 UID）') }}</span>
+              <span>{{ $t('租户编号（在阿里云控制台「开发者信息」页查看，不是账号 UID）') }}</span>
               <input v-model="cred.aliyunDvh.tenantId" type="text" />
             </label>
             <label class="dh-field">
@@ -123,10 +123,10 @@
             <span>{{ $t('接入区域') }}</span>
             <input v-model="cred.aliyunDvh.region" type="text" placeholder="cn-zhangjiakou" />
             <!-- 这条是实测结论，不是猜的：其它域名 DNS 直接 NXDOMAIN，而报错会伪装成 TLS 故障 -->
-            <small>{{ $t('实测只有张家口一个接入点；填别的域名会 DNS 解析失败，且报错看着像网络问题。') }}</small>
+            <small>{{ $t('目前只能填 cn-zhangjiakou（张家口）；填其它地区会连接失败，看起来像网络问题。') }}</small>
           </label>
           <p class="dh-tip">
-            {{ $t('买了套餐 ≠ 有应用：起实时会话前必须先在控制台创建数字人应用，否则被拒（10010023）。离线合成不需要。') }}
+            {{ $t('开通套餐后，还要在阿里云控制台创建一个「数字人应用」，否则实时直播会被拒绝；只生成成片不需要。') }}
           </p>
         </details>
 
@@ -143,7 +143,7 @@
           <label class="dh-field">
             <span>{{ $t('服务地址') }}</span>
             <input v-model="cred.livetalking.endpoint" type="text" placeholder="http://10.0.0.5:8010" />
-            <small>{{ $t('数据不出内网；不按分钟计费，忘关只占 GPU 槽位。会话由端侧发起（WebRTC SDP 交换）。') }}</small>
+            <small>{{ $t('数据不出内网，不按分钟计费；忘了关只会占着服务器的显卡。') }}</small>
           </label>
         </details>
 
@@ -157,11 +157,9 @@
 
       <div v-if="providers.length" class="dh-providers">
         <article v-for="p in providers" :key="p.name" class="dh-provider">
-          <strong>{{ p.name }}</strong>
-          <span :class="['mini-status', p.isAvailable ? 'available' : 'unknown']">
-            {{ p.isAvailable ? $t('已连接') : $t('未就绪') }}
-          </span>
-          <small>{{ p.unavailableReason || [(p.region || ''), (p.modes || []).join('/')].filter(Boolean).join(' · ') }}</small>
+          <strong>{{ providerLabel(p.name) }}</strong>
+          <span :class="['mini-status', providerState(p).tone]">{{ providerState(p).label }}</span>
+          <small>{{ p.unavailableReason ? humanizeProviderReason(p.unavailableReason) : providerMeta(p) }}</small>
         </article>
       </div>
 
@@ -197,7 +195,7 @@
         </label>
         <div class="dh-row">
           <label class="dh-field">
-            <span>{{ $t('形象 code') }}</span>
+            <span>{{ $t('形象编号') }}</span>
             <input v-model="offline.avatarId" type="text" :placeholder="cfg.defaultAvatarId || 'CH_2d_xxx'" />
           </label>
           <label class="dh-field">
@@ -283,11 +281,11 @@
             <small>{{ $t('教课关掉词表是刻意的：默认词表含「疗效」「最佳」等，医学 / 金融课程会被大面积误伤。') }}</small>
           </label>
           <label class="dh-field">
-            <span>{{ $t('形象 code') }}</span>
+            <span>{{ $t('形象编号') }}</span>
             <input v-model="live.avatarId" type="text" :placeholder="cfg.defaultAvatarId || 'CH_2d_xxx'" />
           </label>
           <label class="dh-field">
-            <span>{{ $t('音色 id') }}</span>
+            <span>{{ $t('音色编号') }}</span>
             <input v-model="live.voiceId" type="text" :placeholder="$t('留空用默认')" />
           </label>
         </div>
@@ -381,14 +379,14 @@
       <table v-else class="dh-table">
         <thead>
           <tr>
-            <th>{{ $t('会话') }}</th><th>Provider</th><th>{{ $t('已运行') }}</th>
+            <th>{{ $t('会话') }}</th><th>{{ $t('服务商') }}</th><th>{{ $t('已运行') }}</th>
             <th>{{ $t('空闲') }}</th><th>{{ $t('渲染') }}</th><th></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="s in remoteSessions" :key="s.sessionId || s.session_id">
             <td>{{ s.sessionId || s.session_id }}</td>
-            <td>{{ s.provider || '—' }}</td>
+            <td>{{ s.provider ? providerLabel(s.provider) : '—' }}</td>
             <td>{{ fmtSeconds(s.age) }}</td>
             <td>{{ fmtSeconds(s.idle) }}</td>
             <td>{{ s.renderType || s.render_type || '—' }}</td>
@@ -404,7 +402,7 @@
       <div v-if="usageRows.length" class="dh-usage">
         <h3>{{ $t('累计用量（供对账，计费以厂商账单为准）') }}</h3>
         <div v-for="row in usageRows" :key="row.provider" class="dh-usage-row">
-          <strong>{{ row.provider }}</strong>
+          <strong>{{ providerLabel(row.provider) }}</strong>
           <span>{{ $t('{p0} 分钟', { p0: row.minutes }) }}</span>
         </div>
       </div>
@@ -501,6 +499,58 @@ const statusLabel = computed(() => {
   return enabledRemote.value ? i18nT('已启用') : i18nT('未启用');
 });
 
+// ── 服务商显示：内部标识换成用户认得的名字；连接状态只认上游明确回的结果 ──
+const PROVIDER_NAMES: Record<string, string> = {
+  aliyun_dvh: i18nKey('阿里云数字人（实时直播）'),
+  aliyun_ims: i18nKey('阿里云智能媒体（口播成片）'),
+  guiji: i18nKey('硅基智能'),
+  heygen: 'HeyGen',
+  livetalking: i18nKey('LiveTalking（私有化部署）'),
+  volcengine: i18nKey('火山引擎'),
+};
+function providerLabel(name: string): string {
+  const k = PROVIDER_NAMES[String(name || '')];
+  return k ? i18nT(k) : i18nT('其它服务商');
+}
+function modeText(modes: unknown): string {
+  const list = Array.isArray(modes) ? modes.map(String) : [];
+  return list
+    .map((m) => (m === 'realtime' || m === 'live' ? i18nT('实时直播') : m === 'offline' || m === 'batch' ? i18nT('口播成片') : ''))
+    .filter(Boolean)
+    .join(' / ');
+}
+function regionText(region: unknown): string {
+  const r = String(region || '').toLowerCase();
+  if (!r) return '';
+  if (r === 'cn' || r.startsWith('cn-') || r === 'china' || r === 'mainland') return i18nT('境内');
+  if (r === 'private' || r === 'local' || r === 'onprem') return i18nT('私有化部署');
+  return i18nT('境外');
+}
+function providerMeta(p: any): string {
+  return [regionText(p.region), modeText(p.modes)].filter(Boolean).join(' · ');
+}
+function providerOptionText(p: any): string {
+  const meta = providerMeta(p);
+  return meta ? `${providerLabel(p.name)} · ${meta}` : providerLabel(p.name);
+}
+/**
+ * 连接状态：上游只回名字清单时（没有逐家的检测结果）不能算「已连接」——
+ * 原来把清单里的名字一律标成「已连接」，结果没启用、没填凭据、依赖没装，6 家也全显示「已连接」。
+ */
+function providerState(p: any): { label: string; tone: string } {
+  if (!enabledRemote.value) return { label: i18nT('未启用'), tone: 'unknown' };
+  if (p.isAvailable === true) return { label: i18nT('可用'), tone: 'available' };
+  if (p.isAvailable === false) return { label: i18nT('不可用'), tone: 'unknown' };
+  return { label: i18nT('未检测'), tone: 'unknown' };
+}
+function humanizeProviderReason(reason: unknown): string {
+  const r = String(reason || '');
+  if (/credential|api[_ ]?key|access[_ ]?key|secret|not configured|未配置/i.test(r)) return i18nT('还没填密钥');
+  if (/not installed|missing|import|module|sdk/i.test(r)) return i18nT('缺少运行组件，请先安装');
+  if (/disabled|未启用/i.test(r)) return i18nT('未启用');
+  return /[\u4e00-\u9fff]/.test(r) ? r : i18nT('暂时连不上，请检查密钥和网络');
+}
+
 const disclosureText = computed(() => {
   const spec = live.disclosureSpec || {};
   const ratio = Number(spec.minAreaRatio ?? spec.min_area_ratio ?? 0.1);
@@ -557,8 +607,9 @@ async function loadStatus(): Promise<void> {
 function normalizeProviders(res: any): any[] {
   const raw = res?.availableProviders ?? res?.available_providers ?? [];
   if (Array.isArray(raw)) {
+    // 只有名字的清单：没有逐家检测结果，状态记「未检测」（不能当作已连接）
     return raw.map((p: any) => (typeof p === 'string'
-      ? { name: p, isAvailable: true }
+      ? { name: p, isAvailable: undefined }
       : { ...p, isAvailable: p.isAvailable ?? p.is_available, unavailableReason: p.unavailableReason ?? p.unavailable_reason }));
   }
   if (raw && typeof raw === 'object') {

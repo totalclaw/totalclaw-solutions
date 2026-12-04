@@ -1,12 +1,12 @@
 {
   "id": "workbench-digital-human",
-  "version": "2.0.3",
-  "treeDigest": "ecebcae84099c98048ae26af1ae0e2e294b8baf8d6277d7b3723a9d8c4f13788",
+  "version": "2.0.4",
+  "treeDigest": "8e452cf8933b2b91c0129e13db41d694a5ef4413e2b8b7794b234f030e35dc25",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 1229,
-      "sha256": "6299caacc8983d68dfd0adf59c63ff7b19fbf03817b8a8735c0ba3f45b9e9e86"
+      "size": 1899,
+      "sha256": "482806c2c25dff653a240b5ea2c210b844e1617bd2b229e74b849f61d84d3885"
     },
     {
       "path": "README.md",
@@ -20,18 +20,18 @@
     },
     {
       "path": "dist/main.cjs",
-      "size": 9162,
-      "sha256": "a33d8af9683f059d187f24649dff77c53c730adbdd1a5fbfd20c977885eda573"
+      "size": 8921,
+      "sha256": "1c8aa8d11b61f6a5fca49cff1eb00c1ddab6bfdbbb88b26a09d377467aa484a7"
     },
     {
       "path": "dist/renderer.mjs",
-      "size": 77969,
-      "sha256": "2bda5374a80621848e3bef8984efc37544da6a1ccf469be0dc54360c71cb179d"
+      "size": 79588,
+      "sha256": "7312900adf1397e38fbedb4804ccbb9a1f1f1f9cc50214caebb7f4c902bcdb60"
     },
     {
       "path": "dist/style.css",
       "size": 17615,
-      "sha256": "83cfb0510d14c5147eda94b3893fca9a048088f472f2f06a6b6116b4fb44eceb"
+      "sha256": "be31b3640bf2c5a3d530e55c0eae8f01d3f823b18aa12f781ff49616b03f16f0"
     },
     {
       "path": "migrations/README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2003,
-      "sha256": "d8796fe18d9f673be4a83b06676b2979a90b289ed8a630ff887bc0c40d12d7c4"
+      "sha256": "c3e4844297f5b490d34becb3f9ca6439c5c90be62b4e6391d86ff9764c6e9310"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.4",
+      "ref": "workbench-digital-human@2.0.4",
+      "treeDigest": "8e452cf8933b2b91c0129e13db41d694a5ef4413e2b8b7794b234f030e35dc25",
+      "filesRef": "index/workbench-digital-human/2.0.4.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-04"
+    },
     {
       "version": "2.0.3",
       "ref": "workbench-digital-human@2.0.3",
