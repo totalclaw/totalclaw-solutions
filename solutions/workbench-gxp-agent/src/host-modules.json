@@ -1,0 +1,12 @@
+{
+  "hostApi": 2,
+  "renderer": [],
+  "main": [
+    "apps/desktop-shell/src/main/ipc/workbenchApi.ts",
+    "apps/desktop-shell/src/main/services/audit.ts",
+    "apps/desktop-shell/src/main/services/documentExtractor.ts",
+    "apps/desktop-shell/src/main/services/knowledgeBase/service.ts",
+    "apps/desktop-shell/src/main/services/localAsr.ts",
+    "apps/desktop-shell/src/main/services/workbenchLlm.ts"
+  ]
+}

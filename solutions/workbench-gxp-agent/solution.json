@@ -1,0 +1,37 @@
+{
+  "manifestVersion": 2,
+  "schemaVersion": 1,
+  "id": "workbench-gxp-agent",
+  "name": "GxP AI 智能体平台",
+  "aliases": ["GxP 智能体", "药企文件智能体", "GxP AI Agent Platform", "gxp-agent"],
+  "version": "1.0.0",
+  "kind": "workbench",
+  "category": "医药合规",
+  "icon": "icon-solutions",
+  "order": 280,
+  "description": "面向制药企业文件与质量工作：按公司受控模板起草 SOP、质量标准、质量协议、年度回顾、自检、偏差、变更风险评估等文件；知识库溯源问答、法规差距分析与条款原文引用、包材校稿、关键参数联动校对、批记录异常审核、库房验证统计、双语翻译与专用英文库。AI 输出一律为草稿，人工审核批准后生效，全程审计追踪。",
+  "descriptionEn": "AI workbench for pharmaceutical document and quality work: drafts SOPs, specifications, quality agreements, annual reviews, self-inspection, deviation and change risk assessments on controlled company templates; traceable knowledge-base Q&A, regulatory gap analysis with verbatim clause citations, packaging proofreading, cross-document parameter checks, batch-record anomaly review, warehouse mapping statistics and bilingual translation with a term base. AI output is always a draft until a person approves it; every step is in a hash-chained audit trail.",
+  "detail": "十个模块：总览与需求追溯 · 知识库（文件管理系统目录同步、溯源问答、编号版本核对）· 文档智能体（16 个内置 + 自建，基于上一版升版）· 翻译与英文库 · 法规与标准（条款原文核对、差距分析、可接受标准合集）· 审核校对（包材校稿、参数联动、异常审核须人工确认）· 数据分析（库房验证统计、表单总结、异常因素）· 会议纪要 · 审计追踪 · 平台与设置。引用位置一律由程序在原文里核对，统计量由程序计算。",
+  "highlights": ["AI 输出即草稿，人工批准才生效", "引用与条款原文程序核对", "哈希链审计追踪"],
+  "access": { "requiresSolutionGrant": true, "feature": null, "hidden": false },
+  "compat": { "minAppVersion": "2.0.5", "hostApi": 2 },
+  "runtime": {
+    "mode": "dynamic",
+    "runner": "workbench",
+    "route": "/workbenches/gxp-agent",
+    "renderer": "src/renderer/index.mjs",
+    "main": "src/main/index.cjs",
+    "hotSwap": false,
+    "routes": [{ "path": "/workbenches/gxp-agent", "name": "GxpAgentWorkbench" }],
+    "entries": { "renderer": "src/renderer/index.mjs", "main": "src/main/index.cjs", "hostModules": "src/host-modules.json" }
+  },
+  "dependsOn": [],
+  "data": { "schemaVersion": 1, "paths": ["gxp-agent/"], "localStorage": [] },
+  "capabilities": [],
+  "largeAssets": [],
+  "distribution": {
+    "channel": "stable",
+    "path": "solutions/workbench-gxp-agent",
+    "files": ["solution.json", "README.md", "CHANGELOG.md", "docs/", "src/main/", "src/renderer/", "src/host-modules.json", "resources/"]
+  }
+}

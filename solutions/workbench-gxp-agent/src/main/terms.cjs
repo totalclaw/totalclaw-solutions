@@ -1,0 +1,129 @@
+/**
+ * 翻译与专用英文库（URS-F-04、F-05）。
+ * - 已完成双语文件 → 中英对齐（同段「中文 英文」或「中文段 + 英文段」），得到翻译记忆与术语候选
+ * - 翻译：翻译记忆完全匹配直接复用；其余交模型，并强制套用已批准术语；程序核对术语是否按库翻译
+ * - 一致性检查：同一中文多种译法、未按术语库翻译；模型复核「不精准译文」，人确认后固化进英文库
+ */
+const CJK = /[一-鿿]/;
+const NUMBERING = /^\s*(?:第[一二三四五六七八九十\d]+[章节条]|\d+(?:\.\d+)*[.、]?|[（(][一二三四五六七八九十\d]+[)）]|[一二三四五六七八九十]+、)\s*/;
+
+const isEn = (t) => {
+  const s = String(t || '');
+  if (CJK.test(s)) return false;
+  const letters = (s.match(/[A-Za-z]/g) || []).length;
+  return letters >= 2 && letters / Math.max(1, s.replace(/[\s\d\p{P}]/gu, '').length) > 0.7;
+};
+const normEn = (s) => String(s || '').toLowerCase().replace(/[\s ]+/g, ' ').replace(/[’‘]/g, "'").trim();
+const stripNo = (s) => String(s || '').replace(NUMBERING, '').trim();
+
+/** 同段中英：中文部分在前、英文在后 */
+function splitMixed(text) {
+  const m = /^(.*[一-鿿][^A-Za-z]*?)\s+([A-Za-z][^一-鿿]*)$/.exec(String(text || '').trim());
+  if (!m) return null;
+  if (!isEn(m[2])) return null;
+  return { zh: m[1].trim(), en: m[2].trim() };
+}
+
+/** 双语文件段落 → 对齐对 [{ i, zh, en }] */
+function alignBilingual(paras) {
+  const out = [];
+  for (let k = 0; k < paras.length; k++) {
+    const t = paras[k].text.trim();
+    if (!t) continue;
+    if (CJK.test(t)) {
+      const next = paras[k + 1] ? paras[k + 1].text.trim() : '';
+      if (next && isEn(next)) {
+        out.push({ i: paras[k].i, zh: t, en: next });
+        k++;
+        continue;
+      }
+      const mix = splitMixed(t);
+      if (mix) out.push({ i: paras[k].i, ...mix });
+    }
+  }
+  return out;
+}
+
+/** 术语候选：短对（去掉编号后中文 ≤ 20 字） */
+function termCandidates(pairs, source) {
+  const seen = new Map();
+  for (const p of pairs) {
+    const zh = stripNo(p.zh).replace(/[：:。.；;]+$/, '');
+    const en = stripNo(p.en).replace(/[：:.;]+$/, '');
+    if (!zh || !en || [...zh].length > 20 || en.length > 80 || !CJK.test(zh)) continue;
+    const k = zh;
+    if (!seen.has(k)) seen.set(k, { zh, en, source, count: 0 });
+    seen.get(k).count++;
+  }
+  return [...seen.values()];
+}
+
+/** 适用于这段中文的已批准术语（长词优先，去掉被长词包含的短词命中） */
+function applicableTerms(zh, terms) {
+  const hits = terms.filter((t) => t.status === 'approved' && t.zh && zh.includes(t.zh)).sort((a, b) => b.zh.length - a.zh.length);
+  const used = [];
+  for (const t of hits) if (!used.some((u) => u.zh.includes(t.zh))) used.push(t);
+  return used;
+}
+
+/** 术语核对：已批准术语的英文必须出现在译文里 */
+function termIssues(zh, en, terms) {
+  const e = normEn(en);
+  return applicableTerms(zh, terms)
+    .filter((t) => !normEn(t.en).split(/\s*[;；/]\s*/).some((alt) => alt && e.includes(alt)))
+    .map((t) => ({ type: 'term', zh: t.zh, expected: t.en, msg: `「${t.zh}」应译为「${t.en}」` }));
+}
+
+/** 文件内一致性：同一（去编号）中文短句多种英文 */
+function inconsistencies(pairs) {
+  const by = new Map();
+  for (const p of pairs) {
+    const zh = stripNo(p.zh);
+    if ([...zh].length > 30) continue;
+    const en = normEn(stripNo(p.en));
+    if (!by.has(zh)) by.set(zh, new Map());
+    const m = by.get(zh);
+    m.set(en, [...(m.get(en) || []), p.i]);
+  }
+  const out = [];
+  for (const [zh, m] of by) if (m.size > 1) out.push({ zh, variants: [...m.entries()].map(([en, at]) => ({ en, paras: at })) });
+  return out;
+}
+
+function translatePrompt(items, terms) {
+  const glossary = new Map();
+  for (const it of items) for (const t of applicableTerms(it.zh, terms)) glossary.set(t.zh, t.en);
+  return `你是制药行业（GMP / 药品注册）专业译员。把下面的中文逐条译成英文，用词符合 FDA / EMA / ICH 文件的行业表达。
+${glossary.size ? `\n【必须使用的术语】（中文 → 英文，必须原样使用）\n${[...glossary].map(([z, e]) => `${z} → ${e}`).join('\n')}\n` : ''}
+【待翻译】（每行前是编号）
+${items.map((it) => `#${it.i}｜${it.zh}`).join('\n')}
+
+要求：编号、数字、单位、文件编号原样保留；标题译成标题式大写；不要增删内容。
+只输出 JSON：{"items": [{"i": 编号, "en": "译文"}]}`;
+}
+
+function reviewPrompt(pairs, terms) {
+  return `你是制药行业资深英文审校。下面是中英对照，请找出英文不精准、不符合制药行业习惯表达（参照 FDA / EMA / ICH / 中国药典英文版用语）或与中文含义不符的地方。
+${terms.length ? `已批准术语：${terms.filter((t) => t.status === 'approved').slice(0, 200).map((t) => `${t.zh}=${t.en}`).join('；')}\n` : ''}
+${pairs.map((p) => `#${p.i}｜${p.zh}\n   ${p.en}`).join('\n')}
+
+只报告确有问题的条目。只输出 JSON：{"issues": [{"i": 编号, "problem": "问题", "suggestion": "建议的整句英文", "term": {"zh": "涉及的中文术语（没有就留空）", "en": "建议的英文术语"}}]}`;
+}
+
+function normalizeReview(raw, pairs) {
+  const ids = new Set(pairs.map((p) => p.i));
+  return (Array.isArray(raw?.issues) ? raw.issues : [])
+    .filter((x) => ids.has(Number(x?.i)) && String(x?.suggestion || '').trim())
+    .map((x, k) => ({ id: `r${k + 1}`, i: Number(x.i), problem: String(x.problem || '').slice(0, 300), suggestion: String(x.suggestion).trim().slice(0, 1500), term: x.term && x.term.zh && x.term.en && CJK.test(x.term.zh) ? { zh: String(x.term.zh).slice(0, 40), en: String(x.term.en).slice(0, 120) } : null, decision: null }));
+}
+
+/** 双语 Word 块：首段标题，编号短句为小标题，其余正文 */
+function bilingualBlocks(pairs) {
+  return pairs.map((p, k) => {
+    const zh = p.zh.trim();
+    const style = k === 0 ? 'title' : /^(第[一二三四五六七八九十\d]+章|\d+(\.\d+)?[.、\s])/.test(zh) && [...zh].length <= 30 ? (/^\d+\.\d+/.test(zh) ? 'h2' : 'h1') : 'p';
+    return { bi: { zh, en: p.en || '' }, style };
+  });
+}
+
+module.exports = { alignBilingual, termCandidates, applicableTerms, termIssues, inconsistencies, translatePrompt, reviewPrompt, normalizeReview, bilingualBlocks, isEn, splitMixed, stripNo, normEn };

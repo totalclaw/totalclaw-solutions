@@ -1,0 +1,245 @@
+{
+ "$comment": "内置初始术语：通用 GMP 行业表达，供贵司确认或修改；贵司专有名称、职务请在英文库中维护。",
+ "items": [
+  {
+   "zh": "标准操作规程",
+   "en": "Standard Operating Procedure",
+   "cat": "文件"
+  },
+  {
+   "zh": "管理规程",
+   "en": "Standard Management Procedure",
+   "cat": "文件"
+  },
+  {
+   "zh": "批生产记录",
+   "en": "Batch Production Record",
+   "cat": "文件"
+  },
+  {
+   "zh": "批包装记录",
+   "en": "Batch Packaging Record",
+   "cat": "文件"
+  },
+  {
+   "zh": "工艺规程",
+   "en": "Master Production Instruction",
+   "cat": "文件"
+  },
+  {
+   "zh": "质量标准",
+   "en": "Specification",
+   "cat": "质量"
+  },
+  {
+   "zh": "检验记录",
+   "en": "Test Record",
+   "cat": "质量"
+  },
+  {
+   "zh": "质量协议",
+   "en": "Quality Agreement",
+   "cat": "质量"
+  },
+  {
+   "zh": "偏差",
+   "en": "Deviation",
+   "cat": "质量"
+  },
+  {
+   "zh": "纠正和预防措施",
+   "en": "Corrective and Preventive Action (CAPA)",
+   "cat": "质量"
+  },
+  {
+   "zh": "变更控制",
+   "en": "Change Control",
+   "cat": "质量"
+  },
+  {
+   "zh": "超标结果",
+   "en": "Out-of-Specification (OOS) Result",
+   "cat": "质量"
+  },
+  {
+   "zh": "产品质量回顾",
+   "en": "Product Quality Review (PQR)",
+   "cat": "质量"
+  },
+  {
+   "zh": "自检",
+   "en": "Self-Inspection",
+   "cat": "质量"
+  },
+  {
+   "zh": "供应商审计",
+   "en": "Supplier Audit",
+   "cat": "质量"
+  },
+  {
+   "zh": "质量风险管理",
+   "en": "Quality Risk Management",
+   "cat": "质量"
+  },
+  {
+   "zh": "安装确认",
+   "en": "Installation Qualification (IQ)",
+   "cat": "验证"
+  },
+  {
+   "zh": "运行确认",
+   "en": "Operational Qualification (OQ)",
+   "cat": "验证"
+  },
+  {
+   "zh": "性能确认",
+   "en": "Performance Qualification (PQ)",
+   "cat": "验证"
+  },
+  {
+   "zh": "验证方案",
+   "en": "Validation Protocol",
+   "cat": "验证"
+  },
+  {
+   "zh": "验证报告",
+   "en": "Validation Report",
+   "cat": "验证"
+  },
+  {
+   "zh": "可接受标准",
+   "en": "Acceptance Criteria",
+   "cat": "验证"
+  },
+  {
+   "zh": "洁净区",
+   "en": "Cleanroom",
+   "cat": "设施"
+  },
+  {
+   "zh": "纯化水",
+   "en": "Purified Water",
+   "cat": "设施"
+  },
+  {
+   "zh": "注射用水",
+   "en": "Water for Injection",
+   "cat": "设施"
+  },
+  {
+   "zh": "物料平衡",
+   "en": "Material Balance",
+   "cat": "生产"
+  },
+  {
+   "zh": "收率",
+   "en": "Yield",
+   "cat": "生产"
+  },
+  {
+   "zh": "中间控制",
+   "en": "In-Process Control (IPC)",
+   "cat": "生产"
+  },
+  {
+   "zh": "放行",
+   "en": "Release",
+   "cat": "质量"
+  },
+  {
+   "zh": "留样",
+   "en": "Retention Sample",
+   "cat": "质量"
+  },
+  {
+   "zh": "稳定性考察",
+   "en": "Stability Study",
+   "cat": "质量"
+  },
+  {
+   "zh": "有效期",
+   "en": "Expiry Date",
+   "cat": "质量"
+  },
+  {
+   "zh": "贮藏",
+   "en": "Storage",
+   "cat": "质量"
+  },
+  {
+   "zh": "目的",
+   "en": "Purpose",
+   "cat": "通用"
+  },
+  {
+   "zh": "范围",
+   "en": "Scope",
+   "cat": "通用"
+  },
+  {
+   "zh": "职责",
+   "en": "Responsibilities",
+   "cat": "通用"
+  },
+  {
+   "zh": "引用文件",
+   "en": "References",
+   "cat": "通用"
+  },
+  {
+   "zh": "术语与定义",
+   "en": "Terms and Definitions",
+   "cat": "通用"
+  },
+  {
+   "zh": "操作程序",
+   "en": "Procedure",
+   "cat": "通用"
+  },
+  {
+   "zh": "记录",
+   "en": "Records",
+   "cat": "通用"
+  },
+  {
+   "zh": "变更历史",
+   "en": "Revision History",
+   "cat": "通用"
+  },
+  {
+   "zh": "生效日期",
+   "en": "Effective Date",
+   "cat": "通用"
+  },
+  {
+   "zh": "起草人",
+   "en": "Prepared by",
+   "cat": "通用"
+  },
+  {
+   "zh": "审核人",
+   "en": "Reviewed by",
+   "cat": "通用"
+  },
+  {
+   "zh": "批准人",
+   "en": "Approved by",
+   "cat": "通用"
+  },
+  {
+   "zh": "质量保证部",
+   "en": "Quality Assurance Department",
+   "cat": "部门"
+  },
+  {
+   "zh": "质量控制部",
+   "en": "Quality Control Department",
+   "cat": "部门"
+  },
+  {
+   "zh": "生产部",
+   "en": "Production Department",
+   "cat": "部门"
+  }
+ ]
+}

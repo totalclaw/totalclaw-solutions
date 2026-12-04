@@ -1,0 +1,373 @@
+{
+  "$comment": "内置 GxP 文档智能体。每个智能体 = 受控模板（页眉受控要素 + 章节）+ 输入项 + 写作要求。模板版本由用户在「文档智能体 → 模板」里另存，内置版本号为 1。kind: text（逐段）/ table（表格，columns 为列名）。special: spec（注册标准→质量标准+检验记录）/ risk（RPN 程序计算）/ deviation（辅助建议）/ summary（数字核对）。",
+  "items": [
+    {
+      "id": "sop",
+      "name": "操作规程（SOP）起草",
+      "group": "文件起草",
+      "urs": ["URS-F-01", "URS-F-02", "URS-F-03"],
+      "docType": "SOP",
+      "numberHint": "SOP-部门-流水号",
+      "description": "按公司 SOP 模板起草操作规程，可引用知识库中的相关文件与法规条款。",
+      "inputs": [
+        { "key": "subject", "label": "规程名称", "type": "text", "required": true, "hint": "如：纯化水系统日常运行操作规程" },
+        { "key": "points", "label": "操作要点 / 现行做法", "type": "textarea", "required": true, "hint": "设备、步骤、参数、频次、记录等，越具体越好" },
+        { "key": "files", "label": "参考资料（设备说明书、现行文件等）", "type": "files" }
+      ],
+      "sections": [
+        { "key": "purpose", "title": "1 目的", "guide": "一两句话说明本规程的目的。" },
+        { "key": "scope", "title": "2 范围", "guide": "适用的设备、区域、产品或活动。" },
+        { "key": "duty", "title": "3 职责", "kind": "table", "columns": ["岗位 / 部门", "职责"], "guide": "列出相关岗位及职责。" },
+        { "key": "refs", "title": "4 引用文件", "guide": "只列资料中真实存在的文件编号与名称，没有就写“无”。" },
+        { "key": "defs", "title": "5 术语与定义", "guide": "必要的术语；没有就写“无”。" },
+        { "key": "proc", "title": "6 操作程序", "guide": "按步骤编号（6.1、6.2…）写清操作、参数与判定标准；参数只能来自输入或资料。" },
+        { "key": "records", "title": "7 记录", "kind": "table", "columns": ["记录名称", "记录编号", "保存期限"], "guide": "本规程产生的记录；编号与期限未知写“待定”。" },
+        { "key": "history", "title": "8 变更历史", "kind": "table", "columns": ["版本", "变更内容", "生效日期"], "guide": "新起草填 01 / 新建 / 待定。" }
+      ],
+      "rules": ["使用第三人称、祈使句", "参数、频次、限度只能来自输入或资料，未知写“【待确认】”"]
+    },
+    {
+      "id": "smp",
+      "name": "管理规程（SMP）起草",
+      "group": "文件起草",
+      "urs": ["URS-F-01", "URS-F-03"],
+      "docType": "SMP",
+      "numberHint": "SMP-部门-流水号",
+      "description": "按公司 SMP 模板起草管理规程。",
+      "inputs": [
+        { "key": "subject", "label": "规程名称", "type": "text", "required": true },
+        { "key": "points", "label": "管理要求 / 现行做法", "type": "textarea", "required": true },
+        { "key": "files", "label": "参考资料", "type": "files" }
+      ],
+      "sections": [
+        { "key": "purpose", "title": "1 目的", "guide": "" },
+        { "key": "scope", "title": "2 范围", "guide": "" },
+        { "key": "duty", "title": "3 职责", "kind": "table", "columns": ["岗位 / 部门", "职责"], "guide": "" },
+        { "key": "refs", "title": "4 引用文件与法规", "guide": "只列资料中真实存在的文件与条款。" },
+        { "key": "content", "title": "5 管理内容", "guide": "分条（5.1、5.2…）写管理要求、流程与时限。" },
+        { "key": "records", "title": "6 记录", "kind": "table", "columns": ["记录名称", "记录编号", "保存期限"], "guide": "" },
+        { "key": "history", "title": "7 变更历史", "kind": "table", "columns": ["版本", "变更内容", "生效日期"], "guide": "" }
+      ],
+      "rules": ["未知内容写“【待确认】”"]
+    },
+    {
+      "id": "spec",
+      "name": "注册标准 → 质量标准与检验记录",
+      "group": "质量标准",
+      "urs": ["URS-F-06"],
+      "docType": "质量标准",
+      "numberHint": "STP-品种-流水号",
+      "special": "spec",
+      "description": "从注册标准抽取检验项目、方法与限度，按公司格式生成质量标准，并由程序据此生成检验记录。以知识库中同类已生效质量标准为范例。",
+      "inputs": [
+        { "key": "product", "label": "产品 / 物料名称", "type": "text", "required": true },
+        { "key": "files", "label": "注册标准（docx / pdf）", "type": "files", "required": true },
+        { "key": "points", "label": "补充要求（内控标准等）", "type": "textarea" }
+      ],
+      "sections": [
+        { "key": "basis", "title": "1 制定依据", "guide": "注册标准名称与编号（只取资料中出现的）。" },
+        { "key": "props", "title": "2 性状", "guide": "照抄注册标准性状描述。" },
+        { "key": "items", "title": "3 检验项目与标准", "kind": "table", "columns": ["检验项目", "检验方法", "标准规定"], "guide": "逐项照抄注册标准中的检验项目、方法（含引用的通则号）与限度，不得增删改；每行都要给出处原文。" },
+        { "key": "storage", "title": "4 贮藏", "guide": "照抄。" },
+        { "key": "validity", "title": "5 有效期 / 复验期", "guide": "资料没有写“【待确认】”。" }
+      ],
+      "rules": ["限度数值、单位、通则编号必须与注册标准逐字一致"]
+    },
+    {
+      "id": "qa-agreement",
+      "name": "质量协议",
+      "group": "质量标准",
+      "urs": ["URS-F-07"],
+      "docType": "质量协议",
+      "numberHint": "QA-AGR-流水号",
+      "description": "根据质量标准内容，按指定格式生成与供应商的质量协议。",
+      "inputs": [
+        { "key": "material", "label": "物料名称", "type": "text", "required": true },
+        { "key": "supplier", "label": "供应商名称", "type": "text", "required": true },
+        { "key": "files", "label": "质量标准（必传）及其他资料", "type": "files", "required": true },
+        { "key": "points", "label": "特别约定", "type": "textarea" }
+      ],
+      "sections": [
+        { "key": "parties", "title": "1 协议双方", "guide": "" },
+        { "key": "scope", "title": "2 协议范围与物料", "guide": "" },
+        { "key": "spec", "title": "3 质量标准", "kind": "table", "columns": ["检验项目", "标准规定"], "guide": "逐项照抄质量标准。" },
+        { "key": "duty", "title": "4 双方质量职责", "kind": "table", "columns": ["事项", "需方职责", "供方职责"], "guide": "生产、检验、放行、变更通知、偏差与 OOS、投诉、审计、留样、运输贮存等。" },
+        { "key": "change", "title": "5 变更控制", "guide": "供方变更须事先书面通知及时限（未知写【待确认】）。" },
+        { "key": "audit", "title": "6 审计与检查", "guide": "" },
+        { "key": "term", "title": "7 有效期与终止", "guide": "" }
+      ],
+      "rules": ["质量标准表必须逐项照抄输入的质量标准"]
+    },
+    {
+      "id": "method-validation",
+      "name": "分析方法验证方案",
+      "group": "验证",
+      "urs": ["URS-F-08", "URS-F-19"],
+      "docType": "验证方案",
+      "numberHint": "VP-QC-流水号",
+      "description": "按 ICH Q2 等所选法规起草分析方法验证方案；法规条款原文由法规库核对。",
+      "inputs": [
+        { "key": "method", "label": "方法名称与用途", "type": "text", "required": true },
+        { "key": "points", "label": "方法概述（仪器、色谱条件、样品制备）", "type": "textarea", "required": true },
+        { "key": "files", "label": "方法文件 / 质量标准", "type": "files" }
+      ],
+      "useRegs": true,
+      "sections": [
+        { "key": "purpose", "title": "1 目的", "guide": "" },
+        { "key": "scope", "title": "2 范围", "guide": "" },
+        { "key": "regs", "title": "3 法规依据", "guide": "只引用【法规】中的条款，并给出处原文。" },
+        { "key": "method", "title": "4 方法概述", "guide": "" },
+        { "key": "items", "title": "5 验证项目与可接受标准", "kind": "table", "columns": ["验证项目", "试验方法", "可接受标准", "依据"], "guide": "专属性、线性、范围、准确度、精密度、检测限、定量限、耐用性等按方法类型选择；可接受标准来自资料或可接受标准合集，未知写【待确认】。" },
+        { "key": "deviation", "title": "6 偏差处理", "guide": "" },
+        { "key": "approval", "title": "7 结论与批准", "guide": "说明报告批准后方法方可使用。" }
+      ],
+      "rules": ["可接受标准未在资料出现时写“【待确认】”，不得自拟数值"]
+    },
+    {
+      "id": "stability",
+      "name": "稳定性考察方案",
+      "group": "验证",
+      "urs": ["URS-F-08"],
+      "docType": "验证方案",
+      "numberHint": "STB-品种-流水号",
+      "useRegs": true,
+      "description": "按 ICH Q1A 等所选法规起草稳定性考察方案。",
+      "inputs": [
+        { "key": "product", "label": "产品与规格", "type": "text", "required": true },
+        { "key": "points", "label": "包装、批次、考察类型（长期 / 加速 / 持续）", "type": "textarea", "required": true },
+        { "key": "files", "label": "质量标准等资料", "type": "files" }
+      ],
+      "sections": [
+        { "key": "purpose", "title": "1 目的", "guide": "" },
+        { "key": "batches", "title": "2 考察批次与包装", "guide": "" },
+        { "key": "conditions", "title": "3 贮存条件与时间点", "kind": "table", "columns": ["考察类型", "条件", "时间点（月）"], "guide": "条件必须来自资料或法规条款。" },
+        { "key": "items", "title": "4 考察项目与标准", "kind": "table", "columns": ["项目", "方法", "标准"], "guide": "" },
+        { "key": "evaluation", "title": "5 结果评价", "guide": "" }
+      ],
+      "rules": []
+    },
+    {
+      "id": "supplier-audit",
+      "name": "供应商审计报告",
+      "group": "质量体系报告",
+      "urs": ["URS-F-09"],
+      "docType": "审计报告",
+      "numberHint": "AUD-SUP-流水号",
+      "description": "根据供应商调查问卷及资料草拟审计报告，每条要点标注来源。",
+      "inputs": [
+        { "key": "supplier", "label": "供应商名称", "type": "text", "required": true },
+        { "key": "files", "label": "调查问卷与资料（资质、检验报告等）", "type": "files", "required": true },
+        { "key": "points", "label": "现场审计发现（如有）", "type": "textarea" }
+      ],
+      "sections": [
+        { "key": "summary", "title": "1 审计概况", "guide": "供应商、物料、审计方式与日期（日期未知写【待确认】）。" },
+        { "key": "qual", "title": "2 资质核查", "kind": "table", "columns": ["资质", "证书编号 / 内容", "有效期", "结论"], "guide": "只列资料中出现的资质。" },
+        { "key": "system", "title": "3 质量体系评估", "guide": "按机构人员、厂房设施、物料、生产、质量控制、变更偏差、文件记录分述。" },
+        { "key": "findings", "title": "4 发现项", "kind": "table", "columns": ["编号", "发现", "分级（严重 / 主要 / 一般）", "依据"], "guide": "分级只给建议。" },
+        { "key": "conclusion", "title": "5 审计结论（建议）", "guide": "合格 / 有条件合格 / 不合格的建议，由审计组确认。" }
+      ],
+      "rules": ["输出为草稿与建议，结论须审计组确认"]
+    },
+    {
+      "id": "pqr",
+      "name": "产品年度质量回顾（PQR）",
+      "group": "质量体系报告",
+      "urs": ["URS-F-11", "URS-F-29"],
+      "docType": "年度回顾",
+      "numberHint": "PQR-品种-年度",
+      "description": "根据批次、偏差、变更、OOS、投诉、稳定性等数据生成单个产品年度回顾；可选择上年度已批准报告作基线升版。",
+      "inputs": [
+        { "key": "product", "label": "产品名称与规格", "type": "text", "required": true },
+        { "key": "period", "label": "回顾周期", "type": "text", "required": true, "hint": "如 2025-01-01 至 2025-12-31" },
+        { "key": "tables", "label": "数据表（批次检验结果、偏差、变更、OOS、投诉台账等 xlsx / csv）", "type": "tables" },
+        { "key": "files", "label": "其他资料", "type": "files" }
+      ],
+      "sections": [
+        { "key": "overview", "title": "1 产品概述", "guide": "" },
+        { "key": "batches", "title": "2 生产批次回顾", "guide": "批数、合格批数、不合格批（数字只能来自数据汇总）。" },
+        { "key": "qc", "title": "3 关键质量属性与趋势", "guide": "依据数据汇总中的均值、最值，指出趋势或超警戒。" },
+        { "key": "deviation", "title": "4 偏差、OOS 与 CAPA", "guide": "" },
+        { "key": "change", "title": "5 变更", "guide": "" },
+        { "key": "complaint", "title": "6 投诉、退货与召回", "guide": "" },
+        { "key": "stability", "title": "7 稳定性", "guide": "" },
+        { "key": "conclusion", "title": "8 结论与建议（建议）", "guide": "" }
+      ],
+      "rules": ["所有数字只能来自【数据汇总】或资料原文"]
+    },
+    {
+      "id": "supplier-review",
+      "name": "供应商年度回顾",
+      "group": "质量体系报告",
+      "urs": ["URS-F-12", "URS-F-29"],
+      "docType": "年度回顾",
+      "numberHint": "SQR-供应商-年度",
+      "description": "根据供货批次、检验、审计、投诉等信息生成供应商年度回顾。",
+      "inputs": [
+        { "key": "supplier", "label": "供应商与物料", "type": "text", "required": true },
+        { "key": "period", "label": "回顾周期", "type": "text", "required": true },
+        { "key": "tables", "label": "数据表（来料检验台账、偏差、投诉等）", "type": "tables" },
+        { "key": "files", "label": "其他资料（审计报告、资质）", "type": "files" }
+      ],
+      "sections": [
+        { "key": "overview", "title": "1 供应商概况", "guide": "" },
+        { "key": "supply", "title": "2 供货与检验情况", "guide": "批数、合格率（只取数据汇总）。" },
+        { "key": "issues", "title": "3 质量问题与处理", "guide": "" },
+        { "key": "audit", "title": "4 审计与资质", "guide": "" },
+        { "key": "rating", "title": "5 评价结论（建议）", "guide": "" }
+      ],
+      "rules": ["所有数字只能来自【数据汇总】或资料原文"]
+    },
+    {
+      "id": "utility-review",
+      "name": "公用系统回顾报告",
+      "group": "质量体系报告",
+      "urs": ["URS-F-13", "URS-F-29"],
+      "docType": "年度回顾",
+      "numberHint": "USR-系统-年度",
+      "description": "根据纯化水 / 注射用水 / 压缩空气 / 空调等监测数据、偏差与维护记录生成公用系统回顾。",
+      "inputs": [
+        { "key": "system", "label": "系统名称", "type": "text", "required": true },
+        { "key": "period", "label": "回顾周期", "type": "text", "required": true },
+        { "key": "tables", "label": "监测数据表", "type": "tables" },
+        { "key": "files", "label": "偏差、维护、变更资料", "type": "files" }
+      ],
+      "sections": [
+        { "key": "overview", "title": "1 系统概述", "guide": "" },
+        { "key": "monitor", "title": "2 监测数据回顾", "guide": "各项目的数据个数、最值、均值与超标情况（只取数据汇总）。" },
+        { "key": "events", "title": "3 偏差、变更与维护", "guide": "" },
+        { "key": "trend", "title": "4 趋势分析", "guide": "" },
+        { "key": "conclusion", "title": "5 结论（建议）", "guide": "" }
+      ],
+      "rules": ["所有数字只能来自【数据汇总】或资料原文"]
+    },
+    {
+      "id": "self-inspection",
+      "name": "自检报告",
+      "group": "质量体系报告",
+      "urs": ["URS-F-14"],
+      "docType": "自检报告",
+      "numberHint": "SI-年度-流水号",
+      "description": "根据自检方案与缺陷清单生成自检报告，缺陷逐条可追溯到输入。",
+      "inputs": [
+        { "key": "scope", "label": "自检范围与日期", "type": "text", "required": true },
+        { "key": "files", "label": "自检方案、缺陷清单", "type": "files", "required": true },
+        { "key": "tables", "label": "缺陷清单（表格）", "type": "tables" }
+      ],
+      "sections": [
+        { "key": "overview", "title": "1 自检概况", "guide": "" },
+        { "key": "defects", "title": "2 缺陷汇总", "kind": "table", "columns": ["编号", "部门", "缺陷描述", "分级", "依据条款", "整改建议"], "guide": "缺陷逐条来自输入，不得增减；整改建议为建议。" },
+        { "key": "analysis", "title": "3 缺陷分析", "guide": "按部门 / 体系要素归类分析。" },
+        { "key": "conclusion", "title": "4 结论与整改要求", "guide": "" }
+      ],
+      "rules": ["缺陷条目数量必须与输入一致"]
+    },
+    {
+      "id": "deviation",
+      "name": "偏差原因分析与措施建议",
+      "group": "质量体系报告",
+      "urs": ["URS-F-15"],
+      "docType": "偏差",
+      "numberHint": "DEV-年度-流水号",
+      "special": "deviation",
+      "description": "根据偏差现象与调查资料，按人机料法环测给出可能原因与建议措施。输出为辅助建议，不作为调查结论。",
+      "inputs": [
+        { "key": "title", "label": "偏差标题", "type": "text", "required": true },
+        { "key": "points", "label": "偏差现象（何时、何地、何物、何人、发现经过）", "type": "textarea", "required": true },
+        { "key": "files", "label": "调查资料（批记录、检验记录、设备日志）", "type": "files" }
+      ],
+      "sections": [
+        { "key": "desc", "title": "1 偏差描述", "guide": "复述现象，不加推测。" },
+        { "key": "impact", "title": "2 初步影响评估（建议）", "guide": "对产品质量、其他批次的可能影响。" },
+        { "key": "fishbone", "title": "3 可能原因（人机料法环测）", "kind": "table", "columns": ["要素", "可能原因", "支持 / 排除的证据", "待核实事项"], "guide": "六要素逐一分析；证据必须来自资料，没有就写在待核实事项。" },
+        { "key": "rootcause", "title": "4 最可能的根本原因（建议）", "guide": "说明推理；证据不足时明确写“需进一步调查”。" },
+        { "key": "capa", "title": "5 纠正与预防措施建议", "kind": "table", "columns": ["类型（纠正 / 预防）", "措施", "建议责任部门"], "guide": "" }
+      ],
+      "rules": ["全文为辅助建议，不得写成调查结论"]
+    },
+    {
+      "id": "change-risk",
+      "name": "原辅料供应商新增 / 变更风险评估",
+      "group": "变更控制",
+      "urs": ["URS-F-16"],
+      "docType": "变更",
+      "numberHint": "CC-年度-流水号",
+      "special": "risk",
+      "description": "按会审表 / 变更风险评估模板，逐版块评估药用原辅料供应商新增或变更的风险，严重性 × 可能性 × 可检测性由程序计算风险优先数与等级。",
+      "inputs": [
+        { "key": "change", "label": "变更 / 新增描述", "type": "textarea", "required": true, "hint": "物料、原供应商、新供应商、变更原因" },
+        { "key": "files", "label": "会审表 / 风险评估模板、新供应商资料、质量标准", "type": "files" }
+      ],
+      "sections": [
+        { "key": "desc", "title": "1 变更描述", "guide": "" },
+        { "key": "risk", "title": "2 各版块风险评估", "kind": "table", "columns": ["版块", "风险描述", "严重性S(1-5)", "可能性O(1-5)", "可检测性D(1-5)", "建议行动措施"], "guide": "版块至少包括：质量标准与检验方法、生产工艺适用性、产品稳定性、注册申报、供应商资质与审计、物料杂质与残留溶剂、包装运输贮存；若上传了公司模板，以模板版块为准。S/O/D 只填 1–5 整数，RPN 与等级由程序计算。" },
+        { "key": "conclusion", "title": "3 总体评估与建议", "guide": "" }
+      ],
+      "rules": ["不要计算 RPN，程序会算"]
+    },
+    {
+      "id": "form-summary",
+      "name": "表单数据总结报告",
+      "group": "数据报告",
+      "urs": ["URS-F-24"],
+      "docType": "报告",
+      "numberHint": "RPT-流水号",
+      "special": "summary",
+      "description": "程序先汇总表单数据，模型只据汇总结果写总结；总结中出现的每个数字都要能在汇总中找到，否则标出。",
+      "inputs": [
+        { "key": "subject", "label": "报告主题", "type": "text", "required": true },
+        { "key": "tables", "label": "表单数据（xlsx / csv）", "type": "tables", "required": true },
+        { "key": "points", "label": "关注要点", "type": "textarea" }
+      ],
+      "sections": [
+        { "key": "overview", "title": "1 数据概况", "guide": "" },
+        { "key": "findings", "title": "2 主要发现", "guide": "围绕关注要点。" },
+        { "key": "issues", "title": "3 异常与关注项", "guide": "" },
+        { "key": "conclusion", "title": "4 结论", "guide": "" }
+      ],
+      "rules": ["所有数字只能来自【数据汇总】"]
+    },
+    {
+      "id": "validation-protocol",
+      "name": "确认 / 验证方案（引用法规原文）",
+      "group": "验证",
+      "urs": ["URS-F-19", "URS-F-17"],
+      "docType": "验证方案",
+      "numberHint": "VP-设备-流水号",
+      "useRegs": true,
+      "useCriteria": true,
+      "description": "起草设备 / 设施 / 系统确认方案，智能匹配法规库中 NMPA、FDA、EMA、ICH 条款并引用原文；可接受标准优先取「可接受标准合集」。",
+      "inputs": [
+        { "key": "object", "label": "确认对象", "type": "text", "required": true, "hint": "如：成品阴凉库温湿度分布确认" },
+        { "key": "stage", "label": "确认阶段", "type": "text", "hint": "IQ / OQ / PQ / 再确认" },
+        { "key": "points", "label": "对象概况与用户需求", "type": "textarea", "required": true },
+        { "key": "files", "label": "URS、设备资料等", "type": "files" }
+      ],
+      "sections": [
+        { "key": "purpose", "title": "1 目的", "guide": "" },
+        { "key": "scope", "title": "2 范围", "guide": "" },
+        { "key": "regs", "title": "3 法规依据", "guide": "逐条引用【法规】中相关条款，给出处原文。" },
+        { "key": "team", "title": "4 确认小组与职责", "kind": "table", "columns": ["部门", "职责"], "guide": "" },
+        { "key": "tests", "title": "5 确认项目、方法与可接受标准", "kind": "table", "columns": ["确认项目", "测试方法", "可接受标准", "依据"], "guide": "可接受标准优先取【可接受标准合集】，依据列写来源；没有来源写【待确认】。" },
+        { "key": "deviation", "title": "6 偏差处理与再确认", "guide": "" }
+      ],
+      "rules": ["法规条款只能引用【法规】中出现的原文"]
+    },
+    {
+      "id": "doc-upgrade",
+      "name": "文件优化升版",
+      "group": "文件起草",
+      "urs": ["URS-F-28", "URS-F-29"],
+      "docType": "SOP",
+      "numberHint": "沿用原编号",
+      "upgrade": true,
+      "description": "以现行文件为基线，结合知识库（新法规、新 SOP、偏差 / CAPA 经验）优化升版：保留原结构，只改需要改的地方，输出变更对照。",
+      "inputs": [
+        { "key": "baseDoc", "label": "现行文件（从知识库选择）", "type": "kbdoc", "required": true },
+        { "key": "points", "label": "升版原因与要求", "type": "textarea", "required": true },
+        { "key": "files", "label": "补充资料", "type": "files" }
+      ],
+      "sections": [],
+      "rules": ["没有依据的地方保持原文不变"]
+    }
+  ]
+}

@@ -1,0 +1,276 @@
+{
+ "items": [
+  {
+   "id": "URS-F-01",
+   "desc": "生成文档的版本与格式与公司现行模板一致",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "agents",
+   "how": "文档智能体 → 模板：上传公司现行模板识别章节并另存受控版本；导出 Word 带页眉编号/版本/生效日期与签署栏"
+  },
+  {
+   "id": "URS-F-02",
+   "desc": "生成文档格式直接满足公司要求，无需人工调整",
+   "priority": "S",
+   "method": "FT",
+   "module": "agents",
+   "how": "文档智能体 → 导出 Word（受控页眉、页脚、签署栏、字体与双语规则在设置中配置）"
+  },
+  {
+   "id": "URS-F-03",
+   "desc": "匹配操作规程、管理规程模板输出符合制药要求的内容",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "agents",
+   "how": "文档智能体 → 操作规程（SOP）/ 管理规程（SMP）起草"
+  },
+  {
+   "id": "URS-F-04",
+   "desc": "按预设格式生成文件；双语排版规则",
+   "priority": "S",
+   "method": "FT",
+   "module": "translate",
+   "how": "翻译与英文库 → 翻译后导出双语 Word；平台与设置 → 双语排版规则"
+  },
+  {
+   "id": "URS-F-05",
+   "desc": "翻译与已完成双语文件对照保持一致，识别不精准译文并固化专用英文库",
+   "priority": "S",
+   "method": "FT+DR",
+   "module": "translate",
+   "how": "翻译与英文库 → 导入双语文件 / 译文核查 / 采纳并固化"
+  },
+  {
+   "id": "URS-F-06",
+   "desc": "注册标准自动转换为质量标准与记录；以历史生效文件为范例",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "agents",
+   "how": "文档智能体 → 注册标准 → 质量标准与检验记录（范例文件清单记入追溯信息）"
+  },
+  {
+   "id": "URS-F-07",
+   "desc": "根据质量标准按指定格式生成质量协议",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "agents",
+   "how": "文档智能体 → 质量协议"
+  },
+  {
+   "id": "URS-F-08",
+   "desc": "演示分析方法验证方案 / 稳定性考察方案生成能力与合规保障",
+   "priority": "C",
+   "method": "DM+WR",
+   "module": "agents",
+   "how": "文档智能体 → 分析方法验证方案 / 稳定性考察方案；docs/解决方案.md 第 1 章"
+  },
+  {
+   "id": "URS-F-09",
+   "desc": "根据供应商调查问卷及资料草拟供应商审计报告",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "agents",
+   "how": "文档智能体 → 供应商审计报告"
+  },
+  {
+   "id": "URS-F-10",
+   "desc": "印刷性包材校稿",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "check",
+   "how": "审核校对 → 包材校稿（逐字比对 + 关键字段 + 逐处确认）"
+  },
+  {
+   "id": "URS-F-11",
+   "desc": "自动生成单个产品年度回顾报告",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "agents",
+   "how": "文档智能体 → 产品年度质量回顾（PQR）"
+  },
+  {
+   "id": "URS-F-12",
+   "desc": "自动生成供应商年度回顾报告",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "agents",
+   "how": "文档智能体 → 供应商年度回顾"
+  },
+  {
+   "id": "URS-F-13",
+   "desc": "自动生成公用系统回顾报告",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "agents",
+   "how": "文档智能体 → 公用系统回顾报告"
+  },
+  {
+   "id": "URS-F-14",
+   "desc": "根据自检缺陷及方案生成自检报告",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "agents",
+   "how": "文档智能体 → 自检报告"
+  },
+  {
+   "id": "URS-F-15",
+   "desc": "根据偏差现象输出原因分析及建议措施",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "agents",
+   "how": "文档智能体 → 偏差原因分析与措施建议（标注辅助建议）"
+  },
+  {
+   "id": "URS-F-16",
+   "desc": "原辅料供应商新增 / 变更风险评估",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "agents",
+   "how": "文档智能体 → 原辅料供应商新增 / 变更风险评估（RPN 程序计算）"
+  },
+  {
+   "id": "URS-F-17",
+   "desc": "确认项目可接受标准合集及制定依据",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "regs",
+   "how": "法规与标准 → 可接受标准合集（依据程序核对）"
+  },
+  {
+   "id": "URS-F-18",
+   "desc": "SOP / 验证方案与法规差距分析并提供整改方案",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "regs",
+   "how": "法规与标准 → 差距分析"
+  },
+  {
+   "id": "URS-F-19",
+   "desc": "起草方案时匹配 NMPA/FDA/EMA/ICH 条款并引用原文",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "agents",
+   "how": "文档智能体 → 确认 / 验证方案（条款原文由法规库核对）"
+  },
+  {
+   "id": "URS-F-20",
+   "desc": "访问内部文件，批量核对名称、版本、编号",
+   "priority": "S",
+   "method": "FT+IT",
+   "module": "kb",
+   "how": "知识库 → 文件信息核对（对照文件清单 + 文件内引用）"
+  },
+  {
+   "id": "URS-F-21",
+   "desc": "提取文件重点并准确溯源",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "kb",
+   "how": "知识库 → 溯源问答（出处到文件 / 段落 / 页码）"
+  },
+  {
+   "id": "URS-F-22",
+   "desc": "同类产品不同文件关键参数联动校对与修改",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "check",
+   "how": "审核校对 → 关键参数联动校对（修订稿不改原文件）"
+  },
+  {
+   "id": "URS-F-23",
+   "desc": "AI 审核文件、批记录异常，提示并由审核人确认",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "check",
+   "how": "审核校对 → 异常审核（逐条确认后才能提交）"
+  },
+  {
+   "id": "URS-F-24",
+   "desc": "梳理表单数据并输出总结报告",
+   "priority": "S",
+   "method": "FT",
+   "module": "agents",
+   "how": "文档智能体 → 表单数据总结报告（数字核对）"
+  },
+  {
+   "id": "URS-F-25",
+   "desc": "整合全流程数据分析异常最可能因素",
+   "priority": "S",
+   "method": "FT+DM",
+   "module": "data",
+   "how": "数据分析 → 异常因素分析"
+  },
+  {
+   "id": "URS-F-26",
+   "desc": "库房验证大数据量统计量计算",
+   "priority": "S",
+   "method": "FT",
+   "module": "data",
+   "how": "数据分析 → 库房验证统计（口径可配置）"
+  },
+  {
+   "id": "URS-F-27",
+   "desc": "知识库与现有文件管理系统对接与数据互通",
+   "priority": "S",
+   "method": "IT+DR",
+   "module": "kb",
+   "how": "知识库 → 目录同步（DMS 导出目录 + 清单）/ 从 App 知识库导入"
+  },
+  {
+   "id": "URS-F-28",
+   "desc": "上传知识库并据此优化升版",
+   "priority": "S",
+   "method": "FT+DR",
+   "module": "agents",
+   "how": "文档智能体 → 文件优化升版（修订痕迹 + 变更对照）"
+  },
+  {
+   "id": "URS-F-29",
+   "desc": "周期性回顾基于之前文件升级",
+   "priority": "S",
+   "method": "FT+DR",
+   "module": "records",
+   "how": "受控记录 → 升版 → 以上一版为基线重新生成（变更对照）"
+  },
+  {
+   "id": "URS-F-30",
+   "desc": "文档生成工作流可追溯，完整操作日志与审计轨迹",
+   "priority": "M",
+   "method": "FT+DR",
+   "module": "audit",
+   "how": "审计追踪（哈希链完整性校验、导出；同步 App 治理审计与合规复核）"
+  },
+  {
+   "id": "URS-F-31",
+   "desc": "明确部署方式与保密情况",
+   "priority": "M",
+   "method": "DR+WR",
+   "module": "platform",
+   "how": "平台与设置 → 部署与数据边界（发模型前脱敏）"
+  },
+  {
+   "id": "URS-F-32",
+   "desc": "智能体及 Skills 的创建与使用方式、上手难度",
+   "priority": "C",
+   "method": "DM+WR",
+   "module": "agents",
+   "how": "文档智能体 → 自建智能体 / 发布为 App 技能"
+  },
+  {
+   "id": "URS-F-33",
+   "desc": "知识库维护、模板管理、合规适配、IT 运维成本评估",
+   "priority": "C",
+   "method": "WR",
+   "module": "platform",
+   "how": "平台与设置 → 成本评估"
+  },
+  {
+   "id": "URS-F-34",
+   "desc": "识别录音人声并生成纪要",
+   "priority": "C",
+   "method": "DM",
+   "module": "minutes",
+   "how": "会议纪要（App 语音识别 / 本机语音模型）"
+  }
+ ]
+}

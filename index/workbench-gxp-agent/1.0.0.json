@@ -1,0 +1,272 @@
+{
+  "id": "workbench-gxp-agent",
+  "version": "1.0.0",
+  "treeDigest": "6509fe6db81ae2791438c09aa695ac3c897b3b133b0679b42dc8b3fe0f5ec1e5",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 3000,
+      "sha256": "5dcd37a8dc9bf167c2420348ec3b5a00548af06ae620b36d420a9e1c5e76166b"
+    },
+    {
+      "path": "README.md",
+      "size": 4477,
+      "sha256": "79e132c4220017f00662de506984f03e52c6428d23cc76182ba7c2c198594e40"
+    },
+    {
+      "path": "docs/客户问题对照.md",
+      "size": 6787,
+      "sha256": "a4cf6bdffb4c207d8fa2daa69e55f98fec8cc4cc58d49a54fffa297b3d376135"
+    },
+    {
+      "path": "docs/解决方案.md",
+      "size": 13741,
+      "sha256": "89ec4fb86c72f39e6434bbd303774228755b77652de705fdea229d060e74b579"
+    },
+    {
+      "path": "docs/验证支持.md",
+      "size": 3033,
+      "sha256": "70ef6e5624db5cd119ae226ec021809824c78d4b72ffb57b52a94a7064f31c01"
+    },
+    {
+      "path": "resources/agents.json",
+      "size": 24467,
+      "sha256": "c45760df59cde03133cb664a90eef093289dd4bdae9ef1d80912dcf644de57a7"
+    },
+    {
+      "path": "resources/demo/BPR-2601 维生素C片批生产记录（示例，含异常）.txt",
+      "size": 1013,
+      "sha256": "5dbd1f8882ce5d3f3ec37a3534f2564548040503ac0d050751d5282d34a8e2fc"
+    },
+    {
+      "path": "resources/demo/MPI-PD-021 维生素C片工艺规程（示例）.txt",
+      "size": 518,
+      "sha256": "9c4d535c4c39dd36d2a3c1e36d614fa26456770e7a552be576eb49694345ca33"
+    },
+    {
+      "path": "resources/demo/SOP-QA-001 纯化水系统日常运行操作规程（示例）.txt",
+      "size": 1394,
+      "sha256": "3595354748f8d8bb68ead780052551ce311a0b6e980676fd4fc08ce27bea89d2"
+    },
+    {
+      "path": "resources/demo/偏差调查会-会议记录（示例）.txt",
+      "size": 1157,
+      "sha256": "3cd0b1a32850dcc75a2e7434327bc0f2222c36cf9c6f5c67b0a539cb56b264fd"
+    },
+    {
+      "path": "resources/demo/公司SOP模板（示例，含占位符）.docx",
+      "size": 3057,
+      "sha256": "d2d023543556617d993f81e15f8980d0f894fd0fccd44e7723760ec01b6c5fad"
+    },
+    {
+      "path": "resources/demo/双语文件（示例）.txt",
+      "size": 476,
+      "sha256": "a0b70780f111870b7051a948e7224279b9542b28062e9077c6bd8c6e2ae101cc"
+    },
+    {
+      "path": "resources/demo/批次数据（示例）.csv",
+      "size": 1208,
+      "sha256": "9dce8a5649a6c55dacce53663cdc0699d110853d6efc81c8110267f020500ec8"
+    },
+    {
+      "path": "resources/demo/文件清单（示例）.csv",
+      "size": 316,
+      "sha256": "e6f235f46ae1270308feca7c9ccf338f40a6549c5d29cd2eb61463504a2854a3"
+    },
+    {
+      "path": "resources/demo/演示法规条款（虚构，非法规原文）.txt",
+      "size": 949,
+      "sha256": "2dfcc4593f69c574572282ce3c379132c19cf41295f6aae57306b0e174e3e740"
+    },
+    {
+      "path": "resources/demo/说明书-印刷样稿（示例，含差错）.txt",
+      "size": 427,
+      "sha256": "0f4d3e098d769818bfedadc14066c8fb09d264ec5a6f66dac67e2d1fd80d8710"
+    },
+    {
+      "path": "resources/demo/说明书-批准稿（示例）.txt",
+      "size": 430,
+      "sha256": "54855ef5c94f5e6da59df7fbcc48e4385e38a8759412a8d202fd0d8e8bcf8909"
+    },
+    {
+      "path": "resources/demo/阴凉库温度分布数据（示例）.csv",
+      "size": 265027,
+      "sha256": "b3ea1812204562454e3bf50f2335c9996dded63089ad75ec0f9a16ae81a33fa2"
+    },
+    {
+      "path": "resources/regulations-catalog.json",
+      "size": 1753,
+      "sha256": "db8ae5868454037b5a916344a2ae3d25eb1809301da6c2358259d73474f022df"
+    },
+    {
+      "path": "resources/terms-seed.json",
+      "size": 4149,
+      "sha256": "718b9fcac96532aca970d57862c68568fb27ae92863221a9d431fb769232ef9e"
+    },
+    {
+      "path": "resources/urs.json",
+      "size": 8274,
+      "sha256": "e5e98a45484b01e0911adfa68ccbe879dfc5253b0b98e21e84781102c6f2779b"
+    },
+    {
+      "path": "solution.json",
+      "size": 3001,
+      "sha256": "791e51c2a6211d6438f283fc4af8e7d55818b5a90fed9a6eb1aea6968f0e3c22"
+    },
+    {
+      "path": "src/host-modules.json",
+      "size": 411,
+      "sha256": "8d2eed8a8819c999e36f474fc7692387c8c26230e5f998eb348ece0e387a52ba"
+    },
+    {
+      "path": "src/main/api-connect.cjs",
+      "size": 23890,
+      "sha256": "4d4c452aed63d8072709d361f85aac43c74a97c8bce5ea5f88ae5905ab9b83b8"
+    },
+    {
+      "path": "src/main/api-docs.cjs",
+      "size": 45691,
+      "sha256": "64b140dd2d4af190e84cad689d1e1d80acb49cf591deb1911cabbcd04f881ed4"
+    },
+    {
+      "path": "src/main/api-kb.cjs",
+      "size": 28280,
+      "sha256": "7662ab4aa5e10c4404ad95b3ba6355e8c8b09e0701600ee6f61bdc0a61876879"
+    },
+    {
+      "path": "src/main/api-meeting.cjs",
+      "size": 27441,
+      "sha256": "2aed31e18a1349b9e590883ca21e82614c28cee755884c5fb33847aa84182057"
+    },
+    {
+      "path": "src/main/api-quality.cjs",
+      "size": 43729,
+      "sha256": "13a1187a7deaa394d067a3fec856b721a0dd5afec9152f7d60da538a1651fa52"
+    },
+    {
+      "path": "src/main/api-trial.cjs",
+      "size": 8532,
+      "sha256": "8abb518ef8a214ea0cc74acc682783399380523aaf24fb39a7b5ea365dad3dd4"
+    },
+    {
+      "path": "src/main/check.cjs",
+      "size": 12917,
+      "sha256": "b37fc538ace5a1a3efa7f4ee8c57e2a6f2d14905ed2934fc70433dca35245400"
+    },
+    {
+      "path": "src/main/core.cjs",
+      "size": 13517,
+      "sha256": "51839d0c7d438cba853eb52f7f0bf9c7d21764fa3efe65af69f7ea95b73ab851"
+    },
+    {
+      "path": "src/main/docText.cjs",
+      "size": 6027,
+      "sha256": "7a4997674c31ad11bc24288680cfbc75dd29fad1d49cb3bc85710b094db94973"
+    },
+    {
+      "path": "src/main/docx.cjs",
+      "size": 9424,
+      "sha256": "82ec543d96781cfd366b0580bc7380f9d50310a08c9408fa206aa751416444bd"
+    },
+    {
+      "path": "src/main/gen.cjs",
+      "size": 20448,
+      "sha256": "dabc4a8d080cf03e46ad2266da39baa6152cf5d532cce70667ed9b1a11b66ca1"
+    },
+    {
+      "path": "src/main/gxpDocx.cjs",
+      "size": 11220,
+      "sha256": "5e1ef102b59c7a509878ac622bc14650fef631baf773b1f401ce1c4cd5eb97f9"
+    },
+    {
+      "path": "src/main/hostapi.cjs",
+      "size": 10822,
+      "sha256": "12d311438e0bfdeee01e081e504b3f470f8585c92cce50fa4ef6584e76f2e79f"
+    },
+    {
+      "path": "src/main/index.cjs",
+      "size": 20778,
+      "sha256": "0b79aa95e4d5e01283ec5e771165504e9c23431e0e1e8c76450f488e0ae1602e"
+    },
+    {
+      "path": "src/main/ingest.cjs",
+      "size": 3841,
+      "sha256": "56599040127b7e1362195f0ecddb21f98548cd73a23bcb068beccd996cefd809"
+    },
+    {
+      "path": "src/main/kb.cjs",
+      "size": 13897,
+      "sha256": "06de9a8f9fb9ad54c5c8440d846cfcc4f97b01e828b97b9cafe2053aff195768"
+    },
+    {
+      "path": "src/main/regs.cjs",
+      "size": 8942,
+      "sha256": "a1a3fa2e07e60d2f38e7295d7020658d6adc8430bb6a67cf5f52647ac7bc3765"
+    },
+    {
+      "path": "src/main/stats.cjs",
+      "size": 19625,
+      "sha256": "ad614e199c73ef04ede8131cc24fa57348ae48258034688cdd510b257b8e0b46"
+    },
+    {
+      "path": "src/main/table.cjs",
+      "size": 6247,
+      "sha256": "03967b5f91987cfd44f38fd22b0c49291188138283b8878b4ab987604a4734be"
+    },
+    {
+      "path": "src/main/terms.cjs",
+      "size": 6411,
+      "sha256": "db7da6a348da0f20e0deaa60906967ab4bce4628f8539f90528ed98b80da34d5"
+    },
+    {
+      "path": "src/main/tplDocx.cjs",
+      "size": 9729,
+      "sha256": "5fd5454b26443198195f221a14844a0545100d741ba14165db88ffd8c04e6231"
+    },
+    {
+      "path": "src/main/zip.cjs",
+      "size": 4221,
+      "sha256": "9c092411e47b0914072db3c3925a89cef3d348675d0448203683b3b4d38e261d"
+    },
+    {
+      "path": "src/renderer/demo.mjs",
+      "size": 20346,
+      "sha256": "50aebc51dce34e854fa38bca12402db12caf7a587d7906e8cf4efbc2567a8264"
+    },
+    {
+      "path": "src/renderer/index.mjs",
+      "size": 6830,
+      "sha256": "1ea20643d4b580ab6c4b11bf3a34092f618153b6a3569d7d62f748e1f9d86859"
+    },
+    {
+      "path": "src/renderer/pages-a.mjs",
+      "size": 35884,
+      "sha256": "fdb0567d5e9962aba896b7ddf4fa7634dfc7aeae0ecce249c9527d39e2bebd7d"
+    },
+    {
+      "path": "src/renderer/pages-b.mjs",
+      "size": 51069,
+      "sha256": "d1254ad0dfd4ac853173ee85491939e94afeceeaa67ee550b3844e069ff88229"
+    },
+    {
+      "path": "src/renderer/pages-c.mjs",
+      "size": 22948,
+      "sha256": "bd7850959cd5a52b552f878628840fa738db67ddf21500235c2c0aaf13d51d63"
+    },
+    {
+      "path": "src/renderer/pages-meeting.mjs",
+      "size": 24425,
+      "sha256": "1ae2f96ec5efa2b49f86d03dc694906a282e873873d20d69267824789bb544dd"
+    },
+    {
+      "path": "src/renderer/record.mjs",
+      "size": 42845,
+      "sha256": "2a6c80584d435b6b00d0bd8058448cc30cfe8fb75b6e0f7438d8a3c28ab72331"
+    },
+    {
+      "path": "src/renderer/ui.mjs",
+      "size": 25127,
+      "sha256": "e620f5027fd5962ee128076232c5b4352add571ea9585563f7f2b222d504d438"
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+/**
+ * GxP AI 智能体平台（渲染入口，ESM）。左侧十一个模块，右侧页面；受控记录统一在记录页查看、审核、批准、导出。
+ * 不 import 'vue'：用 sdk.vue。
+ */
+import { CSS, makeUi } from './ui.mjs';
+import { recordView } from './record.mjs';
+import { overviewPage, recordsPage, kbPage, agentsPage } from './pages-a.mjs';
+import { translatePage, regsPage, checkPage, dataPage, auditPage, platformPage } from './pages-b.mjs';
+import { connectPage, trialPage } from './pages-c.mjs';
+import { meetingPage } from './pages-meeting.mjs';
+import { makeDemo } from './demo.mjs';
+
+export default function createSolution(sdk) {
+  const { defineComponent, h, reactive, onMounted, onUnmounted } = sdk.vue;
+  const t = (s, p) => sdk.t(s, p);
+
+  const store = reactive({
+    nav: 'overview',
+    meta: null,
+    dash: null,
+    busy: {},
+    openId: null, // 正在查看的受控记录
+    back: null,
+    kbDocs: [],
+    regs: [],
+    agents: [],
+    tick: 0, // 记录变化时 +1，列表页据此刷新
+    navSeq: 0, // 演示模式切页时 +1，强制重建页面
+    demoView: null, // 演示模式：{ nav, tab, payload } 让页面打开指定页签 / 结果
+    demoMeeting: null,
+    demo: null,
+  });
+  const ui = makeUi(sdk, store);
+
+  /** 调主进程：busy 标记 + 失败提示；返回结果或 undefined */
+  async function run(key, action, payload, o = {}) {
+    store.busy[key] = true;
+    try {
+      const r = await sdk.invoke(action, payload ? JSON.parse(JSON.stringify(payload)) : payload);
+      if (o.ok) sdk.notify.success(typeof o.ok === 'function' ? o.ok(r) : o.ok);
+      return r;
+    } catch (e) {
+      sdk.notify.error((e && e.message) || String(e));
+      if (o.throw) throw e;
+      return undefined;
+    } finally {
+      store.busy[key] = false;
+    }
+  }
+  const call = (action, payload) => sdk.invoke(action, payload ? JSON.parse(JSON.stringify(payload)) : payload);
+
+  async function refreshMeta() {
+    store.meta = await call('meta');
+  }
+  async function refreshDash() {
+    store.dash = await call('dashboard').catch(() => store.dash);
+  }
+  async function refreshKb() {
+    store.kbDocs = (await call('kb.list').catch(() => null)) || store.kbDocs;
+  }
+  async function refreshRegs() {
+    store.regs = (await call('regs.list').catch(() => null)) || store.regs;
+  }
+  async function refreshAgents() {
+    store.agents = (await call('agents.list').catch(() => null)) || store.agents;
+  }
+  function openRecord(r) {
+    if (!r) return;
+    store.back = store.nav;
+    store.openId = r.id || r;
+    store.tick++;
+    void refreshDash();
+  }
+  function go(nav) {
+    store.openId = null;
+    store.nav = nav;
+  }
+
+  const app = { sdk, store, ui, t, run, call, openRecord, go, refreshMeta, refreshDash, refreshKb, refreshRegs, refreshAgents };
+  app.demo = makeDemo(app);
+
+  const NAV = [
+    ['工作台', [['overview', '总览与需求追溯', 'ri-dashboard-3-line'], ['records', '受控记录', 'ri-file-shield-2-line']]],
+    ['智能体', [['kb', '知识库', 'ri-book-2-line'], ['agents', '文档智能体', 'ri-robot-2-line'], ['translate', '翻译与英文库', 'ri-translate-2'], ['regs', '法规与标准', 'ri-scales-3-line']]],
+    ['质量业务', [['check', '审核校对', 'ri-check-double-line'], ['data', '数据分析', 'ri-bar-chart-box-line'], ['minutes', '质量会议', 'ri-mic-line']]],
+    ['管理', [['connect', '系统对接', 'ri-plug-2-line'], ['audit', '审计追踪', 'ri-shield-check-line'], ['trial', '试用与反馈', 'ri-feedback-line'], ['platform', '平台与设置', 'ri-settings-3-line']]],
+  ];
+  const PAGES = {
+    overview: overviewPage(app),
+    records: recordsPage(app),
+    kb: kbPage(app),
+    agents: agentsPage(app),
+    translate: translatePage(app),
+    regs: regsPage(app),
+    check: checkPage(app),
+    data: dataPage(app),
+    minutes: meetingPage(app),
+    audit: auditPage(app),
+    connect: connectPage(app),
+    trial: trialPage(app),
+    platform: platformPage(app),
+  };
+  const RecordView = recordView(app);
+
+  return defineComponent({
+    name: 'GxpAgentWorkbench',
+    setup() {
+      let off = null;
+      onMounted(async () => {
+        if (!document.getElementById('gxp-style')) {
+          const s = document.createElement('style');
+          s.id = 'gxp-style';
+          s.textContent = CSS;
+          document.head.appendChild(s);
+        }
+        try {
+          await refreshMeta();
+          await Promise.all([refreshDash(), refreshKb(), refreshRegs(), refreshAgents()]);
+          // 地址带 demo=1 时自动开始演示（汇报 / 展会用）
+          if (/[?&]demo=1\b/.test(location.hash)) {
+            app.demo.open();
+            return;
+          }
+          if (!store.meta.settings.operator.name) {
+            store.nav = 'platform';
+            sdk.notify.info(t('请先填写操作人姓名（用于审计追踪与签署）'));
+          }
+        } catch (e) {
+          sdk.notify.error(e.message);
+        }
+      });
+      onUnmounted(() => off && off());
+      return () => {
+        const d = store.dash;
+        const pend = d ? d.counts.review : 0;
+        const op = store.meta?.settings?.operator || {};
+        return h('div', { class: 'gxp-root' }, [
+          h('nav', { class: 'gxp-nav' }, [
+            h('div', { class: 'gxp-brand' }, [h('span', { class: 'gxp-logo' }, 'GxP'), h('div', null, [h('h1', null, t('GxP AI 智能体平台')), h('div', { class: 'ver' }, `v${store.meta?.version || ''} · ${t('AI 只出草稿')}`)])]),
+            app.demo ? h('button', { class: 'gxp-demo-btn', onClick: () => (store.demo.running ? app.demo.stop() : app.demo.open()) }, [h('i', { class: store.demo.running ? 'ri-stop-circle-line' : 'ri-play-circle-line' }), store.demo.running ? t('停止演示') : t('演示模式')]) : null,
+            ...NAV.flatMap(([grp, items]) => [
+              h('div', { class: 'gxp-navgrp' }, t(grp)),
+              ...items.map(([k, label, icon]) => h('button', { class: ['item', store.nav === k && !store.openId && 'cur'], onClick: () => go(k) }, [h('i', { class: icon }), t(label), k === 'records' && pend ? h('span', { class: 'cnt', title: t('待审核') }, String(pend)) : null])),
+            ]),
+            h('div', { class: 'gxp-op' }, [h('span', { class: 'av' }, (op.name || '?').slice(-1)), h('div', null, [h('b', null, op.name || t('未设置操作人')), `${op.dept || t('未设部门')} · ${op.role === 'admin' ? t('管理员') : t('普通用户')}`])]),
+          ]),
+          h('main', { class: 'gxp-main' }, [h('div', { class: 'gxp-page' }, store.meta ? [app.demo ? app.demo.banner() : null, store.openId ? h(RecordView, { key: `${store.openId}` }) : h(PAGES[store.nav], { key: `${store.nav}-${store.navSeq}` })] : [h('p', { class: 'gxp-note' }, t('加载中…'))])]),
+        ]);
+      };
+    },
+  });
+}

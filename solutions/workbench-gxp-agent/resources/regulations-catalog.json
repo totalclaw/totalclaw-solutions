@@ -1,0 +1,70 @@
+{
+ "$comment": "常用法规目录（仅名称与发布机构，不含条文）。条文请从官方渠道获取原文后在「法规与标准」导入，系统按条拆分并记录版本与来源。",
+ "items": [
+  {
+   "name": "药品生产质量管理规范（2010年修订）",
+   "authority": "NMPA",
+   "kind": "GMP 正文"
+  },
+  {
+   "name": "药品生产质量管理规范附录：确认与验证",
+   "authority": "NMPA",
+   "kind": "GMP 附录"
+  },
+  {
+   "name": "药品生产质量管理规范附录：计算机化系统",
+   "authority": "NMPA",
+   "kind": "GMP 附录"
+  },
+  {
+   "name": "中华人民共和国药品管理法",
+   "authority": "NMPA",
+   "kind": "法律"
+  },
+  {
+   "name": "中华人民共和国药典 四部 通则",
+   "authority": "NMPA",
+   "kind": "药典"
+  },
+  {
+   "name": "21 CFR Part 211 Current Good Manufacturing Practice for Finished Pharmaceuticals",
+   "authority": "FDA",
+   "kind": "法规"
+  },
+  {
+   "name": "21 CFR Part 11 Electronic Records; Electronic Signatures",
+   "authority": "FDA",
+   "kind": "法规"
+  },
+  {
+   "name": "EU GMP Part I / Annex 1 / Annex 11 / Annex 15",
+   "authority": "EMA",
+   "kind": "指南"
+  },
+  {
+   "name": "ICH Q1A(R2) Stability Testing of New Drug Substances and Products",
+   "authority": "ICH",
+   "kind": "指南"
+  },
+  {
+   "name": "ICH Q2(R2) Validation of Analytical Procedures",
+   "authority": "ICH",
+   "kind": "指南"
+  },
+  {
+   "name": "ICH Q7 GMP for Active Pharmaceutical Ingredients",
+   "authority": "ICH",
+   "kind": "指南"
+  },
+  {
+   "name": "ICH Q9(R1) Quality Risk Management",
+   "authority": "ICH",
+   "kind": "指南"
+  },
+  {
+   "name": "ICH Q10 Pharmaceutical Quality System",
+   "authority": "ICH",
+   "kind": "指南"
+  }
+ ]
+}
