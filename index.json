@@ -1493,7 +1493,7 @@
       "icon": "icon-solutions",
       "order": 230,
       "description": "以项目会议为源头：上传录音、录屏或文字记录，本机转写并按声纹识别发言人，发言人确认、主持人终审后生成正式纪要；AI 从决议拆出任务派给各部门负责人，跟进进度、处理异议与裁决，最后生成项目总结并归档。",
-      "version": "2.0.22",
+      "version": "2.0.23",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1541,10 +1541,10 @@
       "capabilities": [],
       "path": "solutions/workbench-meeting-mgmt",
       "fileCount": 12,
-      "size": 3009626,
-      "treeDigest": "bcbeec39e7a6e8198c6f7446ada512732350c39f2926ed8e3dc50beb77ee59f0",
+      "size": 3009046,
+      "treeDigest": "5285f465495cb42442471ed38beab7df9835f2a69a057c71db8985d9baaf7342",
       "largeAssets": [],
-      "changelog": "- 方案自带完整的四语词典（原来只有 9 条，其余 1900 多条靠 App 词典）：方案升级出的新文字不用等 App 发版就有译文。越南文 / 马来文里「标签: 值」的冒号、逗号后补上空格。\n- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时：转写有片段失败的提示里，失败时间点之间不再用中文顿号「、」分隔；导出合并录音时默认文件名按界面语言（如「周例会-recording.wav」），不再固定带「录音」。",
+      "changelog": "- 英文 / 阿拉伯文界面里带数量的提示改对了：数量为 1 时不再是「1 tasks」一类的复数，阿拉伯文按数量选名词形式或写成「名称: 数」；原来被误译的量词改成对应的名词。",
       "filesRef": "index/workbench-meeting-mgmt.json"
     },
     {
@@ -1693,7 +1693,7 @@
       "icon": "icon-solutions",
       "order": 245,
       "description": "抖音、小红书、快手、视频号、B 站、TikTok、YouTube 等 11 个平台的运营控制台：账号矩阵（同一平台可登录多个账号，各用独立浏览器档案）与人设组、本账号作品与每日数据、评论 / 弹幕 / 私信 AI 起草回复、自动评论规则、多平台发布与定时发布、关键词采集与主页监控、汇总预览库与链接下载、文案提取、视频二创、报表导出、AI 助手。你本人登录、你本人发布，数据只存本机。",
-      "version": "1.2.4",
+      "version": "1.2.5",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1738,10 +1738,10 @@
       "capabilities": [],
       "path": "solutions/workbench-creator-hub",
       "fileCount": 11,
-      "size": 4409254,
-      "treeDigest": "e8cb0cd6337871d684a70609b5e1ef6ff6c59aa331552a9aa656f51061e3ca8e",
+      "size": 4410837,
+      "treeDigest": "20a9f090718b3edc86785b0139dcb962f4eea7f5b0199f10722580e4b63fc434",
       "largeAssets": [],
-      "changelog": "- 账号页「平台：原因」、风控页「（数量）」两处在英文 / 阿拉伯文 / 马来文 / 越南文界面下仍显示中文标点：方案词典补上这两条；越南文 / 马来文的冒号、逗号后补上空格。",
+      "changelog": "- 英文 / 阿拉伯文界面里带数量的提示改对了：数量为 1 时不再是「1 accounts」一类的复数，阿拉伯文把数量放在「名称: 数」位置，不再出现与数量不搭的名词形式；「张」「家」「条」等量词原来被音译或误译（如 Zhang、home），改成对应的名词。",
       "filesRef": "index/workbench-creator-hub.json"
     },
     {

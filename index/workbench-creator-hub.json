@@ -1,12 +1,12 @@
 {
   "id": "workbench-creator-hub",
-  "version": "1.2.4",
-  "treeDigest": "e8cb0cd6337871d684a70609b5e1ef6ff6c59aa331552a9aa656f51061e3ca8e",
+  "version": "1.2.5",
+  "treeDigest": "20a9f090718b3edc86785b0139dcb962f4eea7f5b0199f10722580e4b63fc434",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 14237,
-      "sha256": "79e6d1547ea7bd696d8a483706a992459f94dd5b34154df9e22996e68ff7b102"
+      "size": 14589,
+      "sha256": "d498506e5cd3015034b21c1d70ee3416158fda273595b7f4995e39d8e6f73d10"
     },
     {
       "path": "README.md",
@@ -35,31 +35,42 @@
     },
     {
       "path": "i18n/ar.json",
-      "size": 397583,
-      "sha256": "2abed832bcfda559e344b4d6110b0def1f4b620a8de581433e2a72b0be13251e"
+      "size": 399320,
+      "sha256": "25802c94a28c80d697c58cbd3c2d00fc940d54291d7b5bbcc0190a6d33daec98"
     },
     {
       "path": "i18n/en.json",
-      "size": 301438,
-      "sha256": "0c58c6e3ff9cf1eec28ab4fce2efcfb73a9fe931a4514507d879369bb47a9e59"
+      "size": 301338,
+      "sha256": "7e5e873c638cd4c72580a46cdcf89a4bd32c4ae282311ec7a7baffb868300566"
     },
     {
       "path": "i18n/ms.json",
-      "size": 316083,
-      "sha256": "d6f480d8dda1f7090fd26e26b050587b5566e684bd35e8a64bef64a8c229acbb"
+      "size": 315882,
+      "sha256": "ed60f99d82c609bc393129cba67da7dc5f6c7bffee93bda7e920fa23c8a1a0a5"
     },
     {
       "path": "i18n/vi.json",
-      "size": 350032,
-      "sha256": "e304b5037567443fdc12bb89cdcd91502bbd8268adbb319ca45df057778a9693"
+      "size": 349827,
+      "sha256": "bb1cab4b0e3cadf20228cc1d0fdf4fa1ffcb99c486ffc19cdd42fb0923abbf0f"
     },
     {
       "path": "solution.json",
       "size": 3026,
-      "sha256": "0d4730c456cd2f77a91f7b93d772eb62099ffeb2db055264a8286458346bec4f"
+      "sha256": "d058539f002bc2c9f21f796768d54a1902a809f36c279325e487c8c53dee4955"
     }
   ],
   "versions": [
+    {
+      "version": "1.2.5",
+      "ref": "workbench-creator-hub@1.2.5",
+      "treeDigest": "20a9f090718b3edc86785b0139dcb962f4eea7f5b0199f10722580e4b63fc434",
+      "filesRef": "index/workbench-creator-hub/1.2.5.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.24",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "1.2.4",
       "ref": "workbench-creator-hub@1.2.4",
