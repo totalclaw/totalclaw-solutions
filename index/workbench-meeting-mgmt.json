@@ -1,12 +1,12 @@
 {
   "id": "workbench-meeting-mgmt",
-  "version": "2.0.18",
-  "treeDigest": "25625f894c8369c8891b2394cf525abc5fb001fc6688e5084ef69d07576ede7c",
+  "version": "2.0.19",
+  "treeDigest": "3774a58f0d63e9438f32b54ceb9f85a0b8e5a28da1c074cca0738c487be6fd74",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 30329,
-      "sha256": "66da82a30c2d64917b86fabbbd11f6f6fb79c88b3759880c84d2e65a3a510662"
+      "size": 31411,
+      "sha256": "2f876e10d9e32e5bfb3977726e9ed132fb44ea7d93b7d2bf94358ed926117852"
     },
     {
       "path": "README.md",
@@ -20,8 +20,8 @@
     },
     {
       "path": "dist/main.cjs",
-      "size": 955076,
-      "sha256": "384f7d561206dc3ba7a86592ea4069725867d170e69f742dd0b34fa40725dc8c"
+      "size": 965176,
+      "sha256": "4c4b102de1e38f5007032914c6c03d90434fc90f1ada773b9b080542b74f3cb1"
     },
     {
       "path": "dist/renderer.mjs",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2679,
-      "sha256": "555c628ed859d958bcfafa3f6458bf3b353ac855a4b597902b8c05d60e739324"
+      "sha256": "26bc996f071f30cc5ca016973ea4cce3b7cd1ef3760dd5be238470e507f716c5"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.19",
+      "ref": "workbench-meeting-mgmt@2.0.19",
+      "treeDigest": "3774a58f0d63e9438f32b54ceb9f85a0b8e5a28da1c074cca0738c487be6fd74",
+      "filesRef": "index/workbench-meeting-mgmt/2.0.19.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.19",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.18",
       "ref": "workbench-meeting-mgmt@2.0.18",

@@ -326,7 +326,7 @@
 
 <script setup lang="ts">
 /** 时效通报向导：导入 → 核对 → 计算 → 环比与异常 → 超时原因 → 生成并发送通报。 */
-import { computed, defineComponent, h, onMounted, reactive, ref, watch } from 'vue';
+import { computed, defineComponent, h, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   FS_REASON_CATEGORIES, FS_SYSTEMS,
@@ -735,6 +735,12 @@ const FlowTable = defineComponent({
 });
 
 // ── 进来时接上上次的进度；别的页改了规则，这里的结果作废 ──
+// 宿主「去设置邮箱」现在在当前页弹层里完成（工作台不重新挂载），保存后派发 totalclaw:email-config-changed：
+// 重读一次工作台状态，第 4 / 6 步的发件邮箱提示（MailStatus 读 fsState.mail）立刻跟上
+const onEmailConfigChanged = (): void => { void refreshState().catch(() => {}); };
+onMounted(() => { window.addEventListener('totalclaw:email-config-changed', onEmailConfigChanged); });
+onUnmounted(() => { window.removeEventListener('totalclaw:email-config-changed', onEmailConfigChanged); });
+
 onMounted(async () => {
   const s = fsState.value?.session;
   if (!s?.period || !s.ingest || !fsState.value?.hasData) return;

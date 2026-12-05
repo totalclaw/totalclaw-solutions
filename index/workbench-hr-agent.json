@@ -1,12 +1,12 @@
 {
   "id": "workbench-hr-agent",
-  "version": "1.0.3",
-  "treeDigest": "400f2c3bba7e8c754c1c7401f3d39cec2956d3c81f24ad1c1ef17b2868566886",
+  "version": "1.0.4",
+  "treeDigest": "067c33e365ebcb1dd9399ce9fa038be4d7a9cd5aa8d19a800aa0c4a497fe22b2",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 3241,
-      "sha256": "fa844be853389f829b2ff9b93534a33865e33edb14a83262b60b12fad1848780"
+      "size": 4181,
+      "sha256": "fddbd39d723f3b469c7a6533495e6f723bf8e8213bbb527906832352162c9d6e"
     },
     {
       "path": "README.md",
@@ -41,7 +41,7 @@
     {
       "path": "solution.json",
       "size": 2319,
-      "sha256": "a58601f6625b57a2a280a5eda9565b5ef5bb29c064bc6a12d150af21129688d4"
+      "sha256": "33c7853e0fa12e6c5e91f763132316cc6e2f5b339e21231e0d069ab6f1551109"
     },
     {
       "path": "src/host-modules.json",
@@ -60,8 +60,8 @@
     },
     {
       "path": "src/main/index.cjs",
-      "size": 33898,
-      "sha256": "199066c3d37908335ce27f23a0bc2faeb4cfa524332ca83974f6e6e3ba91005a"
+      "size": 35296,
+      "sha256": "b4c624cca94f3eb95bff149f3a9af24eb8f1177c3375c39901d1c14fcaa7dc48"
     },
     {
       "path": "src/main/perf.cjs",
@@ -70,8 +70,8 @@
     },
     {
       "path": "src/main/screening.cjs",
-      "size": 21567,
-      "sha256": "6b73db23d73b9b6d1656b024e9bef8bbe5445b370afb438502dfbbc12451e0ae"
+      "size": 24229,
+      "sha256": "677a02d9d84b5a5b190c1f2397b2bbd7c9d752e84977d34bce31d817f7cfa523"
     },
     {
       "path": "src/main/zip.cjs",
@@ -85,6 +85,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.0.4",
+      "ref": "workbench-hr-agent@1.0.4",
+      "treeDigest": "067c33e365ebcb1dd9399ce9fa038be4d7a9cd5aa8d19a800aa0c4a497fe22b2",
+      "filesRef": "index/workbench-hr-agent/1.0.4.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "1.0.3",
       "ref": "workbench-hr-agent@1.0.3",

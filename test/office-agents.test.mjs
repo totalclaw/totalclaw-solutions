@@ -579,3 +579,196 @@ test('B-093 / B-095 / B-096 / B-097 人事：没填公司名不写软件厂商�
   }
   assert.deepEqual(S.experienceSpan([{ startDate: '2021.07', endDate: '至今' }], new Date('2026-12-04')), { months: 65, text: '5 年 5 个月' });
 });
+
+test('模型 JSON 宽松解析：外层有尾逗号 / 字符串里裸换行先修补再整体解析；修不好按格式错误重试，绝不退回到里面的小对象（法务 / 人事同一份）', () => {
+  for (const pkg of [LEGAL, HR]) {
+    const parse = createRequire(join(pkg, 'src/main/index.cjs'))('./index.cjs').__parseJsonLoose;
+    const two = parse('{"risks":[{"level":"high","reason":"违约金过高"},{"level":"medium","reason":"管辖"},],"missing":[],}');
+    assert.equal(two.risks.length, 2, '尾逗号修补后拿到外层对象，不是第一条风险');
+    assert.equal(parse('{"risks":[{"level":"high","reason":"第一行\n第二行"}]}').risks[0].reason, '第一行\n第二行');
+    assert.deepEqual(parse('好的，结果如下：\n```json\n{"a":1}\n```\n以上供参考 {如需修改请告诉我}'), { a: 1 });
+    assert.equal(parse('{"s":"含 } 和 , ] 的字符串",}').s, '含 } 和 , ] 的字符串', '字符串里的逗号括号不动');
+    // 外层坏得修不好（缺逗号）、或被截断：按格式错误抛出，让调用方重试，而不是返回 {"level":"high"}
+    assert.throws(() => parse('{"risks":[{"level":"high"},{"level":"low"} "missing": []}'), /格式不对/);
+    assert.throws(() => parse('{"risks":[{"level":"high"},{"level":"low"}'), /格式不对/);
+    assert.throws(() => parse('没有 JSON'), /格式不对/);
+  }
+});
+
+test('法务：模型外层 JSON 带尾逗号时风险照常读出，不会变成「0 条风险、风险较低」；外层坏了自动重试一次', async () => {
+  const mod = reqL('./index.cjs');
+  const { ctx, handlers } = fakeCtx(LEGAL, 'legal');
+  let reviewCalls = 0;
+  let broken = false;
+  mod.__setLlmForTests(async (prompt) => {
+    if (prompt.includes('识别基本信息')) return JSON.stringify({ contractType: 'sales-distribution', title: '经销合同', parties: [], focus: [] });
+    if (prompt.includes('从合同里找出')) return JSON.stringify({ clauses: [{ clauseType: 'breach-liability', quote: '每日按应付金额的千分之五支付违约金', summary: '逾期违约金' }] });
+    if (prompt.includes('逐条给出风险')) {
+      reviewCalls++;
+      const risk = '{"clauseType":"breach-liability","quote":"每日按应付金额的千分之五支付违约金","level":"high","reason":"违约金明显过高","action":"comment","suggestion":"调低","priority":"must"}';
+      if (broken && reviewCalls === 1) return `{"risks":[${risk} "missing":[]}`; // 缺逗号：修不好
+      return `{"risks":[${risk},],"missing":[],"overall":"建议修改",}`; // 尾逗号：修得好
+    }
+    return '';
+  });
+  await mod.activate(ctx);
+  try {
+    const base64 = Buffer.from(CONTRACT.join('\n\n'), 'utf8').toString('base64');
+    let r = await handlers.get('review.create')({ fileName: '经销合同.txt', base64 });
+    r = await handlers.get('review.preAnalyze')({ id: r.id });
+    r = await handlers.get('review.setStance')({ id: r.id, stance: { side: 'second', partyName: '某某商贸有限公司' } });
+    r = await handlers.get('review.setPlaybook')({ id: r.id, playbookId: 'sales-distribution' });
+    r = await handlers.get('review.extract')({ id: r.id });
+    r = await handlers.get('review.run')({ id: r.id });
+    assert.equal(reviewCalls, 1);
+    assert.equal(r.summary.count.high, 1, '尾逗号不再让风险丢光');
+    assert.notEqual(r.summary.verdict, '风险较低');
+    broken = true;
+    reviewCalls = 0;
+    r = await handlers.get('review.run')({ id: r.id });
+    assert.equal(reviewCalls, 2, '外层修不好 → 按格式错误自动重试一次');
+    assert.equal(r.summary.count.high, 1);
+  } finally {
+    mod.__setLlmForTests(null);
+  }
+});
+
+test('人事：JD 生成时模型外层 JSON 坏了不会清空已有 JD（按格式错误报出）；尾逗号能读', async () => {
+  const mod = reqH('./index.cjs');
+  const { ctx, handlers } = fakeCtx(HR, 'hr');
+  let mode = 'ok';
+  const jdText = '岗位职责：负责前端开发与维护，参与需求评审。任职要求：本科及以上，三年以上前端经验。'.repeat(3);
+  mod.__setLlmForTests(async (prompt) => {
+    if (!prompt.includes('写一份 JD')) return '{}';
+    if (mode === 'ok') return `{"jd":${JSON.stringify(jdText)},"gates":[{"condition":"本科","severity":"must"},],"dimensions":[{"name":"技术","weight":100,"anchors":[]}],}`;
+    return '{"jd":"新 JD","gates":[{"condition":"本科","severity":"must"}] "dimensions":[]}'; // 缺逗号：修不好
+  });
+  await mod.activate(ctx);
+  try {
+    let j = handlers.get('job.create')({ title: '前端开发工程师' });
+    j = await handlers.get('jd.generate')({ id: j.id });
+    assert.equal(j.jd, jdText, '尾逗号修补后正常读出');
+    assert.equal(j.gates.length, 1);
+    mode = 'broken';
+    await assert.rejects(handlers.get('jd.generate')({ id: j.id }), /格式不对/);
+    assert.equal(handlers.get('job.get')({ id: j.id }).jd, jdText, '已有 JD 没被清空');
+  } finally {
+    mod.__setLlmForTests(null);
+  }
+});
+
+test('修订稿签署栏：从文末往前找、只认签署格式；开头「签署本合同如下」、末条「自双方签字盖章之日起生效」都不是签署栏', () => {
+  const paras = [
+    { i: 0, text: '技术服务合同' },
+    { i: 1, text: '甲方：青绿科技有限公司 乙方：河马咨询' },
+    { i: 2, text: '甲乙双方经友好协商，就技术服务事宜签署本合同如下：' },
+    { i: 3, text: '第一条 服务内容：数据分析。' },
+    { i: 4, text: '第二条 费用：人民币 86,400 元。' },
+    { i: 5, text: '第三条 本合同自双方签字盖章之日起生效。' },
+    { i: 6, text: '（以下无正文）' },
+    { i: 7, text: '甲方（盖章）：            乙方（盖章）：' },
+    { i: 8, text: '法定代表人（签字）：      法定代表人（签字）：' },
+    { i: 9, text: '日期：    年  月  日' },
+  ];
+  const ch = R.orderInserts(paras, [{ para: 0, action: 'insert', suggestion: '第四条 保密：双方对合作内容保密。' }]);
+  assert.equal(ch[0].para, 5, '新增第四条排在第三条（生效条款）之后、「以下无正文」和签署栏之前');
+  // 没有「以下无正文」，签署栏前面是「甲方：某某公司」两行
+  const p2 = [
+    { i: 0, text: '双方签署本合同如下：' },
+    { i: 1, text: '第一条 a。' },
+    { i: 2, text: '第二条 本合同自双方签字盖章之日起生效。' },
+    { i: 3, text: '甲方：青绿科技有限公司' },
+    { i: 4, text: '乙方：河马咨询有限公司' },
+    { i: 5, text: '甲方代表签字：' },
+    { i: 6, text: '乙方代表签字：' },
+  ];
+  assert.equal(R.orderInserts(p2, [{ para: null, action: 'insert', suggestion: '第三条 c' }])[0].para, 2, '不插到第 0 段，也不插进签署栏里');
+  // 没有签署栏：放到文末
+  const p3 = [{ i: 0, text: '第一条 a。' }, { i: 1, text: '第二条 双方签字后生效。' }];
+  assert.equal(R.orderInserts(p3, [{ para: 0, action: 'insert', suggestion: '第三条 c' }])[0].para, 1);
+});
+
+test('JD 体检：平等 / 多元 / 包容只豁免同一小分句；「无论 / 不论」要直接修饰命中词才豁免', () => {
+  const kinds = (t) => S.checkJd(t).issues.map((x) => `${x.kind}:${x.text}`);
+  assert.deepEqual(kinds('35岁以下，男性优先，团队氛围平等开放。').sort(), ['年龄:35岁以下', '性别:男性优先'].sort(), '「平等」在另一个分句，不豁免');
+  assert.deepEqual(kinds('我们是多元包容的团队，要求未婚。'), ['婚育:未婚']);
+  assert.deepEqual(kinds('男女平等，限男性。'), ['性别:限男']);
+  assert.deepEqual(kinds('无论经验多少都要35岁以下。'), ['年龄:35岁以下'], '「无论」修饰的是经验，不是年龄');
+  assert.deepEqual(kinds('不论已婚未婚，35岁以下优先。'), ['年龄:35岁以下']);
+  assert.deepEqual(kinds('无论男女、无论是否已婚都欢迎投递。'), [], '「无论是否已婚」直接修饰');
+  assert.deepEqual(kinds('我们不因性别、年龄、婚育状况、民族区别对待任何候选人。'), []);
+});
+
+test('修订稿签署栏后面跟附件、或签署栏末行是「电子邮箱 / 联系地址 / 通讯地址」：新增条款仍排在签署栏之前，不跑到附件或签名后面', () => {
+  const body = [
+    { i: 0, text: '技术服务合同' },
+    { i: 1, text: '第一条 服务内容：数据分析。' },
+    { i: 2, text: '第二条 费用：人民币 86,400 元。' },
+    { i: 3, text: '第三条 本合同自双方签字盖章之日起生效。' },
+    { i: 4, text: '甲方（盖章）：            乙方（盖章）：' },
+    { i: 5, text: '日期：    年  月  日' },
+  ];
+  const insert = [{ para: 0, action: 'insert', suggestion: '第四条 保密：双方对合作内容保密。' }];
+  const at = (ps) => R.orderInserts(ps, insert)[0].para;
+  const withTail = (lines) => [...body, ...lines.map((text, k) => ({ i: body.length + k, text }))];
+  // 签署栏后面是附件
+  const attach = withTail(['附件一：报价清单', '序号 名称 单价 数量', '1 数据分析服务 86,400 1', '附件二：技术规格', '数据分析报告每月一份']);
+  assert.equal(at(attach), 3, '签署栏后跟「附件一：报价清单」');
+  // 附件自带签字行（授权委托书）：不把附件里的签字行当成合同签署栏
+  assert.equal(at(withTail(['附件一：授权委托书', '兹委托张三代表我公司办理本合同签署事宜。', '委托人（签字）：', '日期：    年  月  日'])), 3, '附件里的签字行');
+  assert.equal(at(withTail(['附表：付款计划', '首期 50%，验收后 50%'])), 3, '附表');
+  assert.equal(at(withTail(['Annex A: Price List', 'Data analysis 86,400'])), 3, 'Annex');
+  assert.equal(at(withTail(['Appendix 1', 'Scope of work'])), 3, 'Appendix');
+  assert.equal(at(withTail(['Schedule 2 – Payment', '50% upfront'])), 3, 'Schedule');
+  // 附件自己从第一条编到第五条：新增「第四条」不插进附件里
+  assert.equal(at(withTail(['附件一：技术协议', '第一条 x。', '第二条 x。', '第三条 x。', '第四条 x。', '第五条 x。'])), 3, '附件里的条号');
+  // 签署栏末行是没列在原来清单里的标签
+  for (const tail of [['电子邮箱：legal@example.com'], ['联系地址：北京市朝阳区某路 1 号'], ['通讯地址：上海市某区某路 2 号', '电子邮箱：'], ['传真号码：010-1234567'], ['开户账号：6222 0000 0000 0000'], ['银行账户：某银行某支行'], ['E-mail：a@b.com'], ['纳税人识别号：91110000XXXXXXXXXX'], ['微信：abc123'], ['微信：abc123', '乙方代表（签字）：']]) {
+    assert.equal(at(withTail(tail)), 3, `签署栏末行：${tail.join(' / ')}`);
+  }
+  // 导出顺序：第三条 → 第四条（新增）→ 签署栏 → 附件
+  const ch = R.orderInserts(attach, insert);
+  const xml = readZip(buildRevisedDocx(attach, ch).buffer).get('word/document.xml').toString();
+  const pos = ['第三条', '第四条', '甲方（盖章）', '附件一'].map((k) => xml.indexOf(k));
+  assert.ok(pos.every((p) => p >= 0), `都在修订稿里：${pos}`);
+  assert.deepEqual([...pos].sort((a, b) => a - b), pos, '第四条在签署栏与附件之前');
+  // 正文里「附件为本合同不可分割的组成部分」不是附件标题
+  assert.equal(R.isAttachmentHeading('附件为本合同不可分割的组成部分。'), false);
+  assert.equal(R.isAttachmentHeading('Schedule of payments shall be agreed separately.'), false);
+});
+
+test('修订稿认不出签署栏时，新增条款放在最后一个「第 N 条」（连同它的续段）之后，不放到文末', () => {
+  const at = (texts, suggestion = '第四条 保密：双方对合作内容保密。') => R.orderInserts(texts.map((text, i) => ({ i, text })), [{ para: 0, action: 'insert', suggestion }])[0].para;
+  // 签署栏是认不出的写法
+  assert.equal(at(['采购合同', '第一条 采购内容：办公桌椅。', '第二条 交付：合同签订后 10 日内交付。', '第三条 验收：到货后 3 日内验收。', '甲方代表：__________', '乙方代表：__________', '二〇二六年十二月一日']), 3);
+  // 最后一条有续段：放在续段之后，不把条款拆开
+  assert.equal(at(['第一条 采购内容', '办公桌椅 20 套，具体规格见清单。', '第二条 交付', '合同签订后 10 日内交付；逾期按日万分之五计违约金。', '（1）分批交付的，以最后一批到货日为准。', '买方代表：', '卖方代表：']), 4);
+  // 没有签署栏、后面直接是附件（附件里自己又从第一条编号）
+  assert.equal(at(['第一条 a。', '第二条 b。', '第三条 c。', '附件一：技术协议', '第一条 x。', '第二条 y。']), 2);
+  assert.equal(at(['第一条 a。', '第二条 b。', '第三条 c。', '第一条 附件条款。', '第二条 附件条款。']), 2, '条号重新从第一条开始的是附件');
+  // 没有「第 N 条」、用「一、二、三、」编号
+  assert.equal(at(['采购合同', '一、采购内容：办公桌椅。', '二、交付：10 日内交付。', '三、验收：3 日内验收。', '甲方代表：', '乙方代表：']), 3);
+  // 合同本身没有认得出的签署栏，附件（授权委托书）里有签字行：不把附件里的签字行当成合同签署栏
+  assert.equal(at(['第一条 a。', '第二条 b。', '第三条 c。', '附件一：授权委托书', '兹委托张三办理。', '委托人（签字）：', '日期：    年  月  日']), 2);
+  // 附件清单写在最后一条后面、「以下无正文」前面：新增条款放在最后一条后面
+  assert.equal(at(['第一条 a。', '第二条 b。', '第三条 c。', '附件：报价清单、技术规格', '（以下无正文）', '甲方（盖章）：', '乙方（盖章）：']), 2);
+  // 全是条款：仍是文末
+  assert.equal(at(['第一条 a。', '第二条 双方签字后生效。']), 1);
+});
+
+test('JD 体检：平等声明按整句豁免——「男女平等，婚育状况不影响录用」「…婚育状况等，我们一视同仁」不报；分句本身在提要求的照报', () => {
+  const kinds = (t) => S.checkJd(t).issues.map((x) => `${x.kind}:${x.text}`);
+  // 正常的平等声明：不报
+  assert.deepEqual(kinds('公司提倡男女平等，婚育状况不影响录用。'), []);
+  assert.deepEqual(kinds('对于性别、年龄、婚育状况等，我们一视同仁。'), []);
+  assert.deepEqual(kinds('我们坚持平等雇佣：婚育状况不作为录用条件。'), []);
+  assert.deepEqual(kinds('Equal opportunity employer. 公司倡导多元包容；婚育状况、户籍均不作要求。'), []);
+  assert.deepEqual(kinds('我们坚持平等雇佣：已婚、未婚均可。'), []);
+  // 同一句里有「平等 / 多元」，但命中词所在分句本身在提要求：照报
+  assert.deepEqual(kinds('公司倡导平等，要求婚育状况稳定。'), ['婚育:婚育']);
+  assert.deepEqual(kinds('婚育状况：已婚已育优先，团队氛围平等。'), ['婚育:已婚已育']);
+  assert.deepEqual(kinds('男女平等，已婚优先。'), ['婚育:已婚']);
+  assert.deepEqual(kinds('我们一视同仁，25-35岁。'), ['年龄:25-35岁'], '年龄范围本身就是要求');
+  // 没有平等声明的「婚育状况」照报
+  assert.deepEqual(kinds('婚育状况：已婚已育。').sort(), ['婚育:婚育', '婚育:已婚已育'].sort());
+});

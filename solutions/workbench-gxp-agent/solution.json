@@ -4,7 +4,7 @@
   "id": "workbench-gxp-agent",
   "name": "GxP AI 智能体平台",
   "aliases": ["GxP 智能体", "药企文件智能体", "GxP AI Agent Platform", "gxp-agent"],
-  "version": "1.0.7",
+  "version": "1.0.8",
   "kind": "workbench",
   "category": "医药合规",
   "icon": "icon-solutions",

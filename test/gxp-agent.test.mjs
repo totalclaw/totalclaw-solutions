@@ -920,3 +920,385 @@ test('译文核查：程序查出的术语问题进待采纳清单（模型一�
   mod.__setLlmForTests(null);
   mod.__setHostApiForTests(null);
 });
+
+// ───────── 1.0.8 审查修复回归 ─────────
+
+/** 最小 XML 良构检查：每个标签的属性值不含未转义的 < & "，文本里的 & 只能是实体 */
+function assertWellFormedXml(xml, label) {
+  const ENT = /&(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);/g;
+  let i = 0;
+  while (i < xml.length) {
+    const lt = xml.indexOf('<', i);
+    const text = xml.slice(i, lt < 0 ? xml.length : lt);
+    assert.doesNotMatch(text.replace(ENT, ''), /[&>]/, `${label}：文本里有未转义字符 @${i}`);
+    if (lt < 0) break;
+    const m = /^<(?:\?xml[^?]*\?>|\/?[\w:]+(?:\s+[\w:]+="[^"<&]*(?:&(?:amp|lt|gt|quot|apos);[^"<&]*)*")*\s*\/?>)/.exec(xml.slice(lt, lt + 2000));
+    assert.ok(m, `${label}：标签不良构 @${lt}：${xml.slice(lt, lt + 120)}`);
+    i = lt + m[0].length;
+  }
+}
+
+function gxpEnv(extraHost = {}) {
+  const mod = req('./index.cjs');
+  const saved = [];
+  mod.__setLlmForTests(async (p) => fakeLlm(p));
+  mod.__setSaveForTests((name, buf) => (saved.push({ name, buf }), { path: `/tmp/${name}` }));
+  mod.__setHostApiForTests({ mask: async () => null, restore: async (s, t) => t, mirrorAudit: () => {}, reviewSubmit: async () => null, reviewDecide: async () => null, info: () => ({}), ocrPdf: async () => [], ...extraHost });
+  const f = fakeCtx();
+  mod.activate(f.ctx);
+  const done = () => {
+    mod.__setLlmForTests(null);
+    mod.__setSaveForTests(null);
+    mod.__setHostApiForTests(null);
+  };
+  return { ...f, mod, saved, done };
+}
+const lastAudit = async (call, action) => (await call('audit.list', { action }))[0];
+/** 差异为 0、可直接提交的一条受控记录 */
+const cleanRecord = async (call) => {
+  const r = await call('proof.run', { approved: { text: '本品为白色片。' }, sample: { text: '本品为白色片。' }, title: '测试' });
+  assert.equal(r.pending, 0);
+  return r;
+};
+
+test('1.0.8 #1 策略文件路径受管理员锁保护：不输管理员口令换不了路径，换了的进审计；IT 策略文件生效时本机不能改', async () => {
+  const { call, dataRoot, done } = gxpEnv();
+  await call('settings.save', { operator: { name: '质量员甲', dept: 'QA' } });
+  // 普通用户把路径指向自己写的宽松策略：citeMode:warn / maskMode:off / requireDifferentApprover:false
+  const lax = join(dataRoot, 'lax-policy.json');
+  writeFileSync(lax, JSON.stringify({ citeMode: 'warn', maskMode: 'off', requireDifferentApprover: false, policyFile: '/somewhere/else.json' }));
+  await call('settings.save', { requireDifferentApprover: true });
+  await call('policy.lock', { adminPin: 'admin-777' });
+  await assert.rejects(call('settings.save', { policyFile: lax }), /管理员口令/);
+  await assert.rejects(call('settings.save', { policyFile: lax, adminPin: 'wrong-pin' }), /管理员口令/);
+  let m = await call('meta');
+  assert.equal(m.settings.citeMode, 'strict');
+  assert.equal(m.settings.maskMode, 'auto');
+  assert.equal(m.settings.requireDifferentApprover, true);
+  // 路径没变（界面整表保存时回传原值 ''）不算改策略，不要管理员口令
+  await call('settings.save', { company: '示例制药（虚构）', policyFile: '' });
+  // 管理员口令正确：可以换，审计 before / after 有这一项
+  await call('settings.save', { policyFile: lax, adminPin: 'admin-777' });
+  const e = await lastAudit(call, 'settings.save');
+  assert.equal(e.before.policyFile, '');
+  assert.equal(e.after.policyFile, lax);
+  m = await call('meta');
+  assert.equal(m.settings.policySource, 'file');
+  assert.equal(m.settings.citeMode, 'warn');
+  assert.equal(m.settings.policyFile, lax, '策略文件不能再指定 policyFile');
+  // IT 策略文件生效时：清空 / 换路径一律不行（管理员口令也不行）
+  await assert.rejects(call('settings.save', { policyFile: '', adminPin: 'admin-777' }), /IT 统一下发/);
+  done();
+});
+
+test('1.0.8 #2 签署身份：提交后改名换不了身份；改名受策略锁约束并进审计；切换到已登记签署人须本人口令', async () => {
+  const { call, dataRoot, done } = gxpEnv();
+  await call('settings.save', { operator: { name: '张三', dept: 'QA', role: 'user' }, pin: '1111' });
+  await call('policy.lock', { adminPin: 'admin-777' });
+  await call('settings.save', { requireDifferentApprover: true, adminPin: 'admin-777' });
+  const r = await cleanRecord(call);
+  const sub = await call('record.submit', { id: r.id });
+  assert.equal(sub.submittedBy, '张三');
+  assert.match(sub.submittedById, /^sg-/);
+  const raw = readFileSync(join(dataRoot, 'gxp-agent/settings.json'), 'utf8');
+  assert.doesNotMatch(raw, /"pinHash":\s*"[^"]+",\s*"company"/, '口令只在签署人档案里');
+
+  // 冒充：改名成李四（未登记）→ 须管理员口令
+  await assert.rejects(call('settings.save', { operator: { name: '李四', dept: 'QA', role: 'user' } }), /管理员口令/);
+  // 清掉自己的口令再重新登记：档案 id 变了，但姓名相同，照样拦
+  await call('settings.save', { pin: '', oldPin: '1111' });
+  await call('settings.save', { pin: '2222' });
+  await assert.rejects(call('record.approve', { id: r.id, sig: { name: '张三', pin: '2222' } }), /不能与提交人相同/);
+  // 用自己的口令登记成别人的名字：改名一步就过不去；带管理员口令改名后，登记新的签署口令同样要管理员口令
+  await call('settings.save', { operator: { name: '李四', dept: 'QA', role: 'user' }, adminPin: 'admin-777' });
+  let e = await lastAudit(call, 'settings.save');
+  assert.deepEqual([e.detail.identity.from, e.detail.identity.to, e.detail.identity.via], ['张三', '李四', 'adminPin']);
+  assert.equal(e.before.operator.name, '张三');
+  assert.equal(e.after.operator.name, '李四');
+  assert.equal((await call('meta')).settings.hasPin, false, '改名不会带走张三的口令');
+  await assert.rejects(call('settings.save', { pin: '3333' }), /管理员口令/);
+  await call('settings.save', { pin: '3333', adminPin: 'admin-777' });
+  // 切回张三：须张三本人的口令
+  await assert.rejects(call('settings.save', { operator: { name: '张三', dept: 'QA', role: 'user' } }), /本人的签署口令/);
+  await assert.rejects(call('settings.save', { operator: { name: '张三', dept: 'QA', role: 'user' }, switchPin: '3333' }), /本人的签署口令/);
+  await call('settings.save', { operator: { name: '张三', dept: 'QA', role: 'user' }, switchPin: '2222' });
+  e = await lastAudit(call, 'settings.save');
+  assert.equal(e.detail.identity.via, 'signerPin');
+  await assert.rejects(call('record.approve', { id: r.id, sig: { name: '张三', pin: '2222' } }), /不能与提交人相同/);
+  // 李四本人切过来批准：通过，签署记下档案 id
+  await call('settings.save', { operator: { name: '李四', dept: 'QA', role: 'user' }, switchPin: '3333' });
+  await assert.rejects(call('record.approve', { id: r.id, sig: { name: '李四', pin: '2222' } }), /口令不正确/);
+  const ok = await call('record.approve', { id: r.id, sig: { name: '李四', pin: '3333', reason: '复核通过' } });
+  assert.equal(ok.status, 'approved');
+  assert.match(ok.approvals[0].signerId, /^sg-/);
+  assert.notEqual(ok.approvals[0].signerId, ok.submittedById);
+  const meta = await call('meta');
+  assert.deepEqual(meta.settings.signers.map((x) => x.name).sort(), ['张三', '李四'].sort());
+  assert.ok(meta.settings.signers.every((x) => !('pinHash' in x)), '界面拿不到口令哈希');
+  assert.ok((await call('audit.verify')).ok);
+  done();
+});
+
+test('1.0.8 #2 没锁策略但要求「批准人不能与提交人相同」：提交后改名同样要管理员口令（没设就提示先锁定）', async () => {
+  const { call, done } = gxpEnv();
+  await call('settings.save', { operator: { name: '张三', dept: 'QA', role: 'user' }, pin: '1111', requireDifferentApprover: true });
+  const r = await cleanRecord(call);
+  await call('record.submit', { id: r.id });
+  await assert.rejects(call('settings.save', { operator: { name: '李四', dept: 'QA', role: 'user' } }), /锁定策略/);
+  await assert.rejects(call('record.approve', { id: r.id, sig: { name: '张三', pin: '1111' } }), /不能与提交人相同/);
+  // 没要求双人复核、也没锁：改名照旧自由（单人使用不受影响），口令不随名字走
+  await call('settings.save', { requireDifferentApprover: false });
+  await call('settings.save', { operator: { name: '李四', dept: 'QA', role: 'user' } });
+  assert.equal((await call('meta')).settings.hasPin, false);
+  done();
+});
+
+test('1.0.8 #2 不受控时改名也绕不过口令：本机有人登记了口令，没登记的操作人签不了；登记新签署人须已登记的人确认', async () => {
+  const { call, done } = gxpEnv();
+  await call('settings.save', { operator: { name: '张三', dept: 'QA', role: 'user' }, pin: '1111' });
+  const r = await cleanRecord(call);
+  await call('record.submit', { id: r.id });
+  // 不知道口令的人把姓名改成王五（不受控时改名自由）
+  await call('settings.save', { operator: { name: '王五', dept: 'QA', role: 'user' } });
+  await assert.rejects(call('record.approve', { id: r.id, sig: { name: '王五' } }), /还没有登记签署口令/);
+  await assert.rejects(call('settings.save', { pin: '5555' }), /已登记的签署人输入其口令确认/);
+  await assert.rejects(call('settings.save', { pin: '5555', vouchPin: '0000' }), /已登记的签署人输入其口令确认/);
+  // 张三本人改名（如改错字）：用自己的口令确认，给新名字登记
+  await call('settings.save', { pin: '5555', vouchPin: '1111' });
+  const e = await lastAudit(call, 'settings.save');
+  assert.match(e.detail.signer.via, /^vouch:sg-/);
+  const ok = await call('record.approve', { id: r.id, sig: { name: '王五', pin: '5555' } });
+  assert.equal(ok.status, 'approved');
+  done();
+});
+
+test('1.0.8 #2 签署人管理：管理员（管理员口令）可列出与撤销签署人；没锁策略不能管理；锁定后登记新签署人须管理员口令；撤销后须管理员口令重新登记', async () => {
+  const { call, done } = gxpEnv();
+  await call('settings.save', { operator: { name: '张三', dept: 'QA', role: 'user' }, pin: '1111' });
+  const r = await cleanRecord(call);
+  await call('record.submit', { id: r.id });
+  // 不受控时：已登记的张三用自己的口令确认，给「王五」登记了口令
+  await call('settings.save', { operator: { name: '王五', dept: 'QA', role: 'user' } });
+  await call('settings.save', { pin: '5555', vouchPin: '1111' });
+  // 还没设管理员口令：不能管理签署人
+  await assert.rejects(call('signer.list', { adminPin: 'admin-777' }), /锁定策略/);
+  await assert.rejects(call('signer.revoke', { name: '王五', adminPin: 'admin-777' }), /锁定策略/);
+  await call('policy.lock', { adminPin: 'admin-777' });
+  // 锁定后：登记新名字须管理员口令（已登记的人确认不再够）
+  await call('settings.save', { operator: { name: '赵六', dept: 'QA', role: 'user' }, adminPin: 'admin-777' });
+  await assert.rejects(call('settings.save', { pin: '6666', vouchPin: '1111' }), /管理员口令/);
+  await call('settings.save', { operator: { name: '王五', dept: 'QA', role: 'user' }, switchPin: '5555' });
+  // 列出签署人：须管理员口令；返回登记方式与担保人，不带口令哈希
+  await assert.rejects(call('signer.list', {}), /管理员口令/);
+  await assert.rejects(call('signer.list', { adminPin: 'wrong-pin' }), /管理员口令/);
+  const list = await call('signer.list', { adminPin: 'admin-777' });
+  assert.deepEqual(list.map((x) => x.name).sort(), ['张三', '王五'].sort());
+  assert.ok(list.every((x) => /^sg-/.test(x.id) && !('pinHash' in x)), '只给档案 id，不给口令哈希');
+  const wang = list.find((x) => x.name === '王五');
+  assert.match(wang.via, /^vouch:sg-/);
+  assert.equal(wang.vouchedBy, '张三');
+  // 撤销：须管理员口令；按姓名或档案 id
+  await assert.rejects(call('signer.revoke', { name: '王五' }), /管理员口令/);
+  await assert.rejects(call('signer.revoke', { name: '王五', adminPin: 'wrong-pin' }), /管理员口令/);
+  await assert.rejects(call('signer.revoke', { name: '不存在的人', adminPin: 'admin-777' }), /没有登记/);
+  const after = await call('signer.revoke', { id: wang.id, adminPin: 'admin-777', reason: '离职' });
+  assert.deepEqual(after.signers.map((x) => x.name), ['张三']);
+  assert.equal(after.hasPin, false, '当前操作人王五的口令被撤销');
+  const e = await lastAudit(call, 'signer.revoke');
+  assert.deepEqual([e.detail.signer.op, e.detail.signer.id, e.detail.signer.name, e.detail.signer.via], ['revoke', wang.id, '王五', 'adminPin']);
+  assert.equal(e.reason, '离职');
+  // 撤销后签不了；重新登记（重置口令）须管理员口令
+  await assert.rejects(call('record.approve', { id: r.id, sig: { name: '王五', pin: '5555' } }), /还没有登记签署口令/);
+  await assert.rejects(call('settings.save', { pin: '7777' }), /管理员口令/);
+  await call('settings.save', { pin: '7777', adminPin: 'admin-777' });
+  assert.equal((await call('meta')).settings.hasPin, true);
+  assert.ok((await call('audit.verify')).ok);
+  done();
+});
+
+test('1.0.8 #2 旧版单口令迁移：口令归改名前的操作人，改名后旧口令不跟着走', async () => {
+  const { call, dataRoot, done } = gxpEnv();
+  writeFileSync(join(dataRoot, 'gxp-agent/settings.json'), JSON.stringify({ operator: { name: '张三', dept: 'QA' }, pinHash: core.hashPin('1234') }));
+  assert.equal((await call('meta')).settings.hasPin, true);
+  await call('settings.save', { operator: { name: '李四', dept: 'QA', role: 'user' } });
+  const s = JSON.parse(readFileSync(join(dataRoot, 'gxp-agent/settings.json'), 'utf8'));
+  assert.equal(s.pinHash, undefined);
+  assert.deepEqual(s.signers.map((x) => x.name), ['张三']);
+  assert.equal((await call('meta')).settings.hasPin, false);
+  await assert.rejects(call('settings.save', { operator: { name: '张三', dept: 'QA', role: 'user' }, switchPin: '0000' }), /本人的签署口令/);
+  await call('settings.save', { operator: { name: '张三', dept: 'QA', role: 'user' }, switchPin: '1234' });
+  assert.equal((await call('meta')).settings.hasPin, true);
+  done();
+});
+
+test('1.0.8 #3 风险评估：S/O/D 写【待确认】或留空不再被当成 1，等级保留【待确认】且不能逐条确认带过', async () => {
+  // 纯函数
+  assert.equal(G.riskScore('【待确认】'), null);
+  assert.equal(G.riskScore(''), null);
+  assert.equal(G.riskScore('—'), null);
+  assert.equal(G.riskScore('高'), null);
+  assert.equal(G.riskScore('4（较高）'), 4);
+  assert.equal(G.riskScore('7'), 5);
+  assert.equal(G.riskScore('0'), 1);
+  const agent = { name: '测', sections: [{ key: 'risk', title: 'R', kind: 'table', columns: ['版块', '风险描述', '严重性S(1-5)', '可能性O(1-5)', '可检测性D(1-5)', '建议行动措施'] }], special: 'risk' };
+  const check = G.makeCiteChecker({ srcMap: new Map() });
+  const res = G.normalizeDraft({ sections: [{ key: 'risk', rows: [{ cells: ['质量标准', '杂质', '【待确认】', '3', '2', 'x'] }, { cells: ['稳定性', 'y', '', '2', '2', 'z'] }, { cells: ['工艺', 'w', '4', '3', '2', 'v'] }] }] }, { agent, check, settings: { risk: { high: 40, medium: 16 } } });
+  const rows = res.sections[0].rows;
+  assert.deepEqual(rows[0].cells.slice(2, 5), ['【待确认】', '3', '2'], '占位符原样保留');
+  assert.deepEqual(rows[0].cells.slice(-2), ['—', '【待确认】']);
+  assert.deepEqual(rows[1].cells.slice(-2), ['—', '【待确认】']);
+  assert.deepEqual(rows[2].cells.slice(-2), ['24', '中']);
+  assert.equal(res.stats.placeholders, 3, 'S 列 1 处 + 两行等级各 1 处');
+
+  // 端到端：严格模式下这一行确认不了、人改过但没补齐也照样待处理，补齐才能提交
+  const { call, mod, done } = gxpEnv();
+  mod.__setLlmForTests(async (p) => {
+    const out = fakeLlm(p);
+    if (!p.includes('GMP 文件起草助手')) return out;
+    const j = JSON.parse(out);
+    for (const s of j.sections) if (s.rows) s.rows = [{ ...s.rows[0], cells: ['质量标准', '杂质谱变化', '【待确认】', '3', '2', '对比检验'] }, s.rows[0]];
+    return JSON.stringify(j);
+  });
+  await call('settings.save', { operator: { name: '质量员甲', dept: 'QA' } });
+  await call('demo.load');
+  const sop = (await call('kb.list')).find((d) => d.number === 'SOP-QA-001');
+  const risk = await call('doc.generate', { agentId: 'change-risk', form: { change: '新增淀粉供应商B' }, kbDocIds: [sop.id] });
+  const rs = risk.content.sections.find((s) => s.key === 'risk');
+  assert.deepEqual(rs.rows[0].cells.slice(-2), ['—', '【待确认】'], '原来这里会变成 S=1、RPN=6、等级「低」');
+  assert.equal(rs.rows[0].cells[2], '【待确认】');
+  assert.deepEqual(rs.rows[1].cells.slice(-2), ['24', '中']);
+  let cur = risk;
+  for (const s of cur.content.sections) {
+    const n = (s.kind === 'table' ? s.rows : s.paragraphs).length;
+    for (let i = 0; i < n; i++) {
+      if (s.key === 'risk' && i === 0) {
+        await assert.rejects(call('doc.confirmItem', { id: risk.id, key: s.key, index: i, note: '已核对' }), /还没填全/);
+        continue;
+      }
+      cur = await call('doc.confirmItem', { id: risk.id, key: s.key, index: i, note: '已核对' });
+    }
+  }
+  assert.equal(cur.pending, 1);
+  await assert.rejects(call('record.submit', { id: risk.id }), /1 项需人工确认/);
+  // 人改了这一行但 S 仍空：照样待处理，RPN / 等级不会被算成 1 / 低
+  cur = await call('doc.editRow', { id: risk.id, key: 'risk', index: 0, cells: ['质量标准', '杂质谱变化', '', '3', '2', '对比检验', '', ''] });
+  assert.deepEqual(cur.content.sections.find((s) => s.key === 'risk').rows[0].cells.slice(-2), ['—', '【待确认】']);
+  assert.equal(cur.pending, 1);
+  cur = await call('doc.editRow', { id: risk.id, key: 'risk', index: 0, cells: ['质量标准', '杂质谱变化', '4', '3', '2', '对比检验', '', ''] });
+  assert.deepEqual(cur.content.sections.find((s) => s.key === 'risk').rows[0].cells.slice(-2), ['24', '中']);
+  assert.equal(cur.pending, 0);
+  assert.equal((await call('record.submit', { id: risk.id })).status, 'review');
+  done();
+});
+
+test('1.0.8 #4 包材校稿差异超过 2000 处：没展示的差异计入待确认，看完前 2000 处也不能提交；导出写明截断', async () => {
+  const { call, dataRoot, saved, done } = gxpEnv();
+  await call('settings.save', { operator: { name: '质量员甲', dept: 'QA' } });
+  const rec = await call('proof.run', { approved: { text: 'ab'.repeat(2100) }, sample: { text: 'axb'.repeat(2100) }, title: '超长' });
+  assert.equal(rec.content.diffs.length, 2000);
+  assert.equal(rec.content.totalDiffs, 2100);
+  assert.equal(rec.content.hiddenDiffs, 100);
+  assert.equal(rec.content.truncated, true);
+  const keysOpen = rec.content.keyFields.filter((k) => !k.decision).length;
+  assert.equal(rec.pending, 2100 + keysOpen);
+  // 把展示出来的 2000 处除最后一处外都判掉（直接写记录文件，省 1999 次调用），最后一处走正常接口
+  const file = join(dataRoot, 'gxp-agent/records', `${rec.id}.json`);
+  const r = JSON.parse(readFileSync(file, 'utf8'));
+  r.content.diffs.slice(0, -1).forEach((d) => { d.decision = 'error'; });
+  r.content.keyFields.forEach((k) => { k.decision = k.decision || 'error'; });
+  writeFileSync(file, JSON.stringify(r));
+  const last = r.content.diffs.at(-1);
+  const after = await call('proof.decide', { id: rec.id, did: last.id, decision: 'error' });
+  assert.equal(after.pending, 100, '原来这里会变成 0，可以直接提交批准');
+  await assert.rejects(call('record.submit', { id: rec.id }), /100 项需人工确认/);
+  await call('record.export', { id: rec.id });
+  const doc = readZip(saved.pop().buf).get('word/document.xml').toString();
+  assert.match(doc, /差异共 2100 处，超过 2000 处：本报告只列出前 2000 处，其余 100 处未逐处确认/);
+  assert.match(doc, /共 2100 处，列出前 2000 处/);
+  // 旧记录：只有 truncated 标记、没记总数 → 至少算 1 处，照样拦
+  const old = await call('proof.run', { approved: { text: '本品为白色片。' }, sample: { text: '本品为红色片。' }, title: '旧' });
+  const o = JSON.parse(readFileSync(join(dataRoot, 'gxp-agent/records', `${old.id}.json`), 'utf8'));
+  delete o.content.totalDiffs;
+  delete o.content.hiddenDiffs;
+  o.content.truncated = true;
+  o.content.keyFields.forEach((k) => { k.decision = k.decision || 'error'; });
+  writeFileSync(join(dataRoot, 'gxp-agent/records', `${old.id}.json`), JSON.stringify(o));
+  const od = await call('proof.decide', { id: old.id, did: o.content.diffs[0].id, decision: 'error' });
+  assert.equal(od.pending, o.content.diffs.length - 1 + 1);
+  done();
+});
+
+test('1.0.8 #5 译文核查：「不采纳」的术语问题重算时不再生成新条目，待处理数能降下来', async () => {
+  const pair = { i: 5, zh: '质量保证部负责监督。', en: 'QA dept supervises.', issues: [{ type: 'term', zh: '质量保证部', expected: 'Quality Assurance Department', msg: '「质量保证部」应译为「Quality Assurance Department」' }] };
+  const rej = [{ id: 't1', i: 5, problem: `未按专用英文库翻译：${pair.issues[0].msg}`, suggestion: '', term: { zh: '质量保证部', en: 'Quality Assurance Department' }, source: 'term', decision: 'rejected' }];
+  assert.equal(T.mergeTermReview(rej, [pair]).length, 1, '原来这里会再冒出一条 t2');
+  // 并入过这条术语问题的模型建议被「不采纳」：同样算已决定
+  const rejModel = [{ id: 'r1', i: 5, problem: `部门名不规范；${pair.issues[0].msg}`, suggestion: 'QA Department supervises.', term: null, source: 'model', decision: 'rejected' }];
+  assert.equal(T.mergeTermReview(rejModel, [pair]).length, 1);
+  // 只是同一个中文词、模型建议了别的英文（没给人看过这条术语问题）：术语问题照常进清单
+  const otherModel = [{ id: 'r1', i: 5, problem: '部门名不规范', suggestion: 'QA Dept supervises.', term: { zh: '质量保证部', en: 'QA Dept' }, source: 'model', decision: 'rejected' }];
+  assert.equal(T.mergeTermReview(otherModel, [pair]).filter((x) => x.source === 'term').length, 1);
+  // 采纳 / 已修正之后又改回去：是新问题，照常生成
+  assert.equal(T.mergeTermReview([{ ...rej[0], decision: 'fixed' }], [pair]).length, 2);
+
+  // 端到端：不采纳 → 待处理数降 1；再改别的段、重新复核，都不再冒出新条目
+  const { call, mod, done } = gxpEnv();
+  mod.__setLlmForTests(async () => JSON.stringify({ issues: [] }));
+  await call('settings.save', { operator: { name: '质量员甲', dept: 'QA' } });
+  let rec = await call('translate.check', { file: { name: '双语.txt', base64: b64(demo('双语文件（示例）.txt')) } });
+  const items = rec.content.review.filter((x) => x.source === 'term');
+  assert.ok(items.length >= 2);
+  const p0 = rec.pending;
+  rec = await call('translate.decide', { id: rec.id, rid: items[0].id, accept: false });
+  assert.equal(rec.pending, p0 - 1);
+  assert.equal(rec.content.review.length, items.length);
+  const other = rec.content.pairs.find((x) => x.i !== items[0].i);
+  rec = await call('translate.editPair', { id: rec.id, i: other.i, en: other.en });
+  assert.equal(rec.pending, p0 - 1);
+  rec = await call('translate.review', { id: rec.id });
+  assert.equal(rec.pending, p0 - 1);
+  assert.equal(rec.content.review.filter((x) => x.source === 'term' && x.i === items[0].i && x.term.zh === items[0].term.zh).length, 1);
+  done();
+});
+
+test('1.0.8 #6 审计哈希链：中间删改必被发现；删末尾并改写校验头本机发现不了——界面不再宣称「任何删改」', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gxp-audit-tail-'));
+  const a = core.createAudit(dir);
+  for (let i = 0; i < 5; i++) a.append({ user: '测试员', action: 'x.do', object: { type: 't', id: String(i), title: `对象${i}` } });
+  const file = join(dir, 'log.jsonl');
+  const lines = readFileSync(file, 'utf8').trim().split('\n');
+  writeFileSync(file, [lines[0], lines[1], lines[3], lines[4]].join('\n') + '\n');
+  assert.equal(core.createAudit(dir).verify().ok, false, '删中间一条');
+  writeFileSync(file, lines.slice(0, 3).join('\n') + '\n');
+  const tail = JSON.parse(lines[2]);
+  writeFileSync(join(dir, 'head.json'), JSON.stringify({ seq: tail.seq, hash: tail.hash }));
+  assert.equal(core.createAudit(dir).verify().ok, true, '本机校验的边界：截尾并同时改写 head.json');
+  const ui = readFileSync(join(GXP, 'src/renderer/pages-b.mjs'), 'utf8');
+  assert.doesNotMatch(ui, /任何删改都会/);
+  assert.doesNotMatch(ui, /删改与截断都能被校验出来/);
+  assert.match(ui, /App 治理审计日志/);
+});
+
+test('1.0.8 #7 双语字体名含 & " < 时受控 Word 照样良构；设置保存时颜色 / 缩进清洗', async () => {
+  const TD = req('./tplDocx.cjs');
+  const rules = { zhFont: '宋体&"<x>', enFont: 'A&B "C" <D>', zhColor: '"/><evil', enColor: '#00ff00', bodyEnIndentChars: '2"' };
+  const buf = buildControlledDocx({ header: { title: 'T&"<' }, draft: true, blocks: [{ bi: { zh: '目的', en: 'Purpose' }, style: 'h1' }, { bi: { zh: '正文。', en: 'Body.' }, style: 'p' }, { table: [['a', 'b']] }], signatures: [{ role: '批准', name: '甲' }], rules });
+  const z = readZip(buf);
+  for (const part of ['word/document.xml', 'word/styles.xml', 'word/header1.xml', 'word/footer1.xml']) assertWellFormedXml(z.get(part).toString(), part);
+  assert.match(z.get('word/styles.xml').toString(), /w:ascii="A&amp;B &quot;C&quot; &lt;D&gt;"/);
+  assert.match(z.get('word/document.xml').toString(), /w:val="00ff00"/);
+  assert.ok(docxParagraphs(buf).includes('Body.'));
+  // 套公司模板导出（口述格式字体走白名单；双语颜色来自设置）
+  const tpl = readFileSync(demo('公司SOP模板（示例，含占位符）.docx'));
+  const out = TD.buildFromTemplate(tpl, { blocks: [{ bi: { zh: '正文。', en: 'Body.' }, style: 'p' }], fields: {}, format: {}, rules });
+  assertWellFormedXml(readZip(out).get('word/document.xml').toString(), 'tpl document.xml');
+
+  const { call, done } = gxpEnv();
+  await call('settings.save', { operator: { name: '甲', dept: 'QA' }, bilingual: rules });
+  const b = (await call('meta')).settings.bilingual;
+  assert.equal(b.enFont, 'A&B "C" <D>', '字体名原样保留（写 Word 时转义）');
+  assert.equal(b.zhColor, '000000', '坏颜色回默认');
+  assert.equal(b.enColor, '00FF00');
+  assert.equal(b.bodyEnIndentChars, 2);
+  done();
+});

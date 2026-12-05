@@ -69,7 +69,7 @@
             <tr v-for="c in dirDraft" :key="c.provider">
               <td>{{ c.provider }}</td>
               <!-- 别名：明细里改过名 / 写法不同的同一家并入本主体核算（客户对账实报：宁波鄞州亿天 + 新河亿天 按一家付款） -->
-              <td><input :value="(c.aliases || []).join($t('、'))" type="text" @input="c.aliases = ($event.target as HTMLInputElement).value.split(/[,，、;；|]+/).map((s: string) => s.trim()).filter(Boolean); dirDirty = true" /></td>
+              <td><input :value="(c.aliases || []).join($t('、'))" type="text" @input="c.aliases = splitAliases(($event.target as HTMLInputElement).value); dirDirty = true" /></td>
               <td><input v-model="c.email" type="text" :placeholder="$t('多个邮箱用逗号隔开')" @input="dirDirty = true" /></td>
               <td><input v-model="c.wecom" type="text" @input="dirDirty = true" /></td>
               <td><input v-model="c.manager" type="text" @input="dirDirty = true" /></td>
@@ -192,6 +192,14 @@ async function pickOutputDir(): Promise<void> {
 function goEmailSettings(): void { router.push({ path: '/settings', query: { section: 'notify', focus: 'smtp' } }); }
 
 // ── 通讯录 ──
+/**
+ * 别名输入框按各语言常见分隔符拆分：显示时用 $t('、') 连接（阿语词典把它译成「، 」、英文译成「, 」），
+ * 所以除了顿号、逗号、分号、竖线，还要认阿拉伯逗号「،」与阿拉伯分号「؛」、换行和全角空格，否则阿语界面改一次别名就全并成一条。
+ */
+const ALIAS_SPLIT = /[,，、،;；؛|\n\r\t\u3000]+/;
+function splitAliases(text: string): string[] {
+  return String(text ?? '').split(ALIAS_SPLIT).map((s) => s.trim()).filter(Boolean);
+}
 const directory = computed<any[]>(() => state.value?.providerDirectory || []);
 const showDirectory = ref(false);
 const dirDraft = ref<any[]>([]);
@@ -234,8 +242,11 @@ async function ackAll(): Promise<void> { try { await api().remindersAck({ all: t
 async function tickNow(): Promise<void> { try { await api().triggerTick(); await refresh(); notif.info(i18nT('已检查一轮提醒与收件')); } catch (e) { notif.error(errorMessage(e)); } }
 
 let unsubEvent: (() => void) | null = null;
+// 宿主「去配置」在当前页弹层里保存发件邮箱后派发这个事件（工作台不重新挂载）：重读一次状态，发件邮箱提示立刻跟上
+const onEmailConfigChanged = (): void => { void refresh(); };
 onMounted(() => {
   void refresh();
+  window.addEventListener('totalclaw:email-config-changed', onEmailConfigChanged);
   const a = api();
   if (a?.onEvent) {
     unsubEvent?.();
@@ -249,7 +260,7 @@ onMounted(() => {
     });
   }
 });
-onBeforeUnmount(() => { unsubEvent?.(); unsubEvent = null; });
+onBeforeUnmount(() => { unsubEvent?.(); unsubEvent = null; window.removeEventListener('totalclaw:email-config-changed', onEmailConfigChanged); });
 </script>
 
 <style scoped>

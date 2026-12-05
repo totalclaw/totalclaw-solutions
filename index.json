@@ -146,7 +146,7 @@
       "icon": "icon-solutions",
       "order": 30,
       "description": "多 Agent 协同备课、实训辅导、学情分析、教学配图与教师审核。",
-      "version": "2.0.3",
+      "version": "2.0.4",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -191,10 +191,10 @@
       "capabilities": [],
       "path": "solutions/workbench-education",
       "fileCount": 8,
-      "size": 145994,
-      "treeDigest": "5e486ffacb318012b9550e41dc200d8d7f85fe59771bb6117a48c8b7999da0f1",
+      "size": 146384,
+      "treeDigest": "190ed7243237a4c946c165fb202987f7d9f00469b92c746143934845d33bc738",
       "largeAssets": [],
-      "changelog": "- 界面样式：剩余写死的颜色 / 圆角 / 阴影 / 字号改用宿主设计 token，图标去掉 sparkle / emoji，深色强调面按界面主题取色。\n- 越南语 / 马来语界面：语言判定修正；只备了中英阿的内容（报告、规则来源与税务输出译文、默认输出语言）回落英文。",
+      "changelog": "- 在本页点「配置图片模型」并在弹出的设置里保存后，配图的模型状态立刻更新，不用离开页面再进来。",
       "filesRef": "index/workbench-education.json"
     },
     {
@@ -338,7 +338,7 @@
       "order": 50,
       "description": "一个老板 + 一家 AI 公司：8 个 AI 部门（研发、法务、财务、人事、运营、销售、客服、行政）以方案包装在任意机器上，AI 总经理按事情挑部门、派给承载它的机器并发执行，跨部门交接、汇总、钱 / 签约 / 对外发布 / 录用由老板拍板。主控点「启动 Web」即在内网开出指挥大屏，任意电脑、电视、手机用地址打开。",
       "descriptionEn": "One owner, one AI company: eight AI departments installed as solution packages on any machine. The AI GM triages each task, dispatches it to the machines hosting the right departments, hands results across departments and asks the boss to approve money, contracts, publishing and hiring. Start the web screen and open it from any device on the LAN.",
-      "version": "1.0.14",
+      "version": "1.0.15",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -393,10 +393,10 @@
       "capabilities": [],
       "path": "solutions/workbench-legion-hq",
       "fileCount": 45,
-      "size": 622050,
-      "treeDigest": "1a8e412091ddf54c59bd590f7524fe856e5fd1bfd15ec30d83a2e6b9d75a1f81",
+      "size": 623906,
+      "treeDigest": "7ac991849791e2a6fd302624461af89fd31667d6855b4a6e9d7dbf0ab4697eec",
       "largeAssets": [],
-      "changelog": "- 「④ 下令与老板待办」下令：指定部门、附件都先拷成普通数据再交给后台，与顶部总入口走同一种数据形状（Windows 复测 B-158）。\n- 第 4 步下令失败留下的红字，在重新输入、或从顶部总入口下令成功后自动清掉，不再一直挂着；选附件失败的原因也显示出来。\n- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，控制台七个步骤、任务状态与来源、示例指令、流程环节、导演台与考卷等文字不再显示中文：方案自带四种语言的词典（App 2.0.27 起生效，更早的 App 照常显示中文）；列表分隔符、冒号随界面语言显示。",
+      "changelog": "- 阿拉伯文界面下新建部门时，「派活关键词」保存后不再带着「،」并在一起。\n- 导演台重置或回放后再重启应用，上一轮的事务不会又回到大屏、和新编号撞号；上一轮的记录仍保留，可以按事务查看产出。",
       "filesRef": "index/workbench-legion-hq.json"
     },
     {
@@ -1295,7 +1295,7 @@
       "icon": "icon-solutions",
       "order": 200,
       "description": "导入 OA、费控、CSS 三个系统的流程报表，按时效规则算出每个流程和每位审核人是否超时，自动出时效看板、周报和月度分析报告，并跟进在途流程和改善建议。",
-      "version": "2.0.6",
+      "version": "2.0.7",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1342,10 +1342,10 @@
       "capabilities": [],
       "path": "solutions/workbench-flow-sla",
       "fileCount": 8,
-      "size": 693817,
-      "treeDigest": "75aa07991d907b27e59ac7912af8c11c24f98ccacb93b6738f03d27981025f6c",
+      "size": 694233,
+      "treeDigest": "45488f7cc556d62c094189e5d167058af0cdd127da65fece04451931248b3242",
       "largeAssets": [],
-      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，规则核对、通报收件人与发送结果里的分隔符随界面语言显示，不再夹着中文标点。",
+      "changelog": "- 在通报页点「去设置邮箱」并在弹出的设置里保存后，发件邮箱提示立刻更新，不用离开页面再进来。",
       "filesRef": "index/workbench-flow-sla.json"
     },
     {
@@ -1493,7 +1493,7 @@
       "icon": "icon-solutions",
       "order": 230,
       "description": "以项目会议为源头：上传录音、录屏或文字记录，本机转写并按声纹识别发言人，发言人确认、主持人终审后生成正式纪要；AI 从决议拆出任务派给各部门负责人，跟进进度、处理异议与裁决，最后生成项目总结并归档。",
-      "version": "2.0.18",
+      "version": "2.0.19",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1541,10 +1541,10 @@
       "capabilities": [],
       "path": "solutions/workbench-meeting-mgmt",
       "fileCount": 8,
-      "size": 2139149,
-      "treeDigest": "25625f894c8369c8891b2394cf525abc5fb001fc6688e5084ef69d07576ede7c",
+      "size": 2150331,
+      "treeDigest": "3774a58f0d63e9438f32b54ceb9f85a0b8e5a28da1c074cca0738c487be6fd74",
       "largeAssets": [],
-      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，发言人下拉里的「姓名（标签）」、企业微信群通知里的按钮链接与内网提示按界面语言显示，不再夹着中文冒号和括号。",
+      "changelog": "- 导入文字记录时，「问题：…」「风险：风险是工期紧」这类只出现一次的栏目不再被当成发言人；只说过一次话的人，要在参会名单里，或名字像人名并被别人提到过，才单独算一位发言人，否则并进上一位发言人。\n- 会议时间只从记录开头的表头读取，发言里提到的日期时间（如「王经理：2026-12-10 18:00 前把报销单交上来」）不再被当成会议时间。\n- 第一行是「Weekly Sync: 2026-12-01 14:00-15:00」「项目进度同步：2026-12-01 14:00-15:00」这类带冒号的标题时，会议时间照常读出（冒号后面只有日期时间的是表头，不是发言）。\n- 「毛利：本月毛利 120 万」这类只出现一次的业务词（毛利、全年、单价、车间、周报、程序、成交等）不再被当成发言人：自己那一行又写了这个词、或它在别处只出现在更长的词里（「毛利率」「成交量」）的不算人名；王经理、李工、张伟、欧阳娜娜这类真名照旧。",
       "filesRef": "index/workbench-meeting-mgmt.json"
     },
     {
@@ -1559,13 +1559,13 @@
       "icon": "icon-solutions",
       "order": 230,
       "description": "给它企业材料和政采云账号，在内置浏览器里代做供应商的日常工作：商品上架前的合规与比价检查、询价单读回与报价测算、订单接单发货预警、待开票订单转开票。",
-      "version": "2.0.6",
+      "version": "2.0.7",
       "release": {
         "channel": "stable",
         "rollout": 100
       },
       "compat": {
-        "minAppVersion": "2.0.6",
+        "minAppVersion": "2.0.17",
         "hostApi": 2
       },
       "access": {
@@ -1609,10 +1609,10 @@
       "capabilities": [],
       "path": "solutions/workbench-zcy-agent",
       "fileCount": 8,
-      "size": 314900,
-      "treeDigest": "7a9f975c1fee491cd3295e0359f634388500429d634c641b65a2e511f204c655",
+      "size": 315504,
+      "treeDigest": "0e0d686457b18b47b5e1d903dd95c6c608abd091c1f7930b51e3a68a7f54a973",
       "largeAssets": [],
-      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，入驻资料核对里「已填 / 没动 / 没找到」的字段名单的分隔符随界面语言显示。",
+      "changelog": "- 阿拉伯文界面下保存设置时，「额外禁用词」「巡检时间」不再连着阿拉伯逗号「،」并成一条：拆分时认阿拉伯逗号 / 分号与全角空格。\n- 重新构建，带上 2026-11-23 的安全修复（打开文件前先核对路径）：需要 App 2.0.17 起（更早的 App 继续用上一版）。",
       "filesRef": "index/workbench-zcy-agent.json"
     },
     {
@@ -1626,7 +1626,7 @@
       "icon": "icon-solutions",
       "order": 240,
       "description": "京东/天猫好评激励核算、服务费用结案汇总与邮件下发、发票监听与付款跟踪、报废台账更新、服务营销激励季度结案（含个税申报表与结案报告）。",
-      "version": "2.0.5",
+      "version": "2.0.6",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1673,10 +1673,10 @@
       "capabilities": [],
       "path": "solutions/workbench-service-settlement",
       "fileCount": 8,
-      "size": 799074,
-      "treeDigest": "fb450a7b0aef45a8e663479cc356c4a63450b606de8053647be71822856a4edf",
+      "size": 799886,
+      "treeDigest": "d09e8571d2b9e759b994d73dbb0e392637dba9798bc47eb0a4f9b66c3b3e30e6",
       "largeAssets": [],
-      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，缺列文件名单、服务商别名、推送渠道、发送失败原因等处的分隔符、冒号与括号随界面语言显示，不再夹着中文标点。",
+      "changelog": "- 阿拉伯文界面下修改服务商通讯录里的「别名」，几个别名不再并成一条。\n- 在本页点发件邮箱旁的「去设置」并在弹出的设置里保存后，发件邮箱状态立刻更新，不用离开页面再进来。\n- 重新构建，带上 2026-11-23 的安全修复：读取发票回执邮箱时恢复证书校验（之前的构建产物里仍跳过校验），月份参数先核对格式再用。",
       "filesRef": "index/workbench-service-settlement.json"
     },
     {
@@ -1949,7 +1949,7 @@
       "order": 260,
       "description": "上传合同，按我方立场和审查模板逐条审查：风险分高中低，每条附原文位置、理由、法条依据、可直接放进合同的修改条文与退让方案；采纳后导出带修订痕迹的 Word 修订稿和审查意见书。",
       "descriptionEn": "Upload a contract and review it clause by clause from your side's position: high/medium/low risks with source location, reasons, legal basis, ready-to-insert redlines and fallbacks; export a tracked-changes Word draft and a review opinion.",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1993,10 +1993,10 @@
       "capabilities": [],
       "path": "solutions/workbench-legal-agent",
       "fileCount": 21,
-      "size": 191172,
-      "treeDigest": "080c08978b5b6b69bfd6bd8ba1f4202307761098f6d8861e0678a8ff0738cdde",
+      "size": 200601,
+      "treeDigest": "6cb865edf1ae9d22b3f8cd2a738e1eb4623021a1822b7d3e6be918d8cda63db0",
       "largeAssets": [],
-      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，七个步骤的文字、条款类别、合同类型、立场与审查结论不再显示中文：方案自带四种语言的词典（App 2.0.27 起生效，更早的 App 照常显示中文）。\n- 交给老板的审查摘要（标题、结论、风险清单、缺失条款）按界面语言生成；列表分隔符、冒号、括号、引号随界面语言显示。",
+      "changelog": "- 模型返回的审查结果末尾多一个逗号、或文字里带换行时，照常读出全部风险；修不好的格式自动重试，不再把第一条风险当成整份结果、显示「0 条风险、风险较低」。\n- 修订稿里新增的条款不再插到合同开头（「双方签署本合同如下」不是签署栏），也不再排到「本合同自双方签字盖章之日起生效」前面：签署栏从文末往前找，只认「甲方（盖章）：」「签字：」「以下无正文」这类格式。\n- 修订稿里新增的条款不再落到附件或签名后面：签署栏后面跟着「附件一：报价清单」「附表」「Annex / Appendix / Schedule」时照样认出签署栏；签署栏末行是「电子邮箱：」「联系地址：」「通讯地址：」「开户账号：」这类标签（清单外的「微信：」之类短标签也算）不再认不出；实在认不出签署栏时，新增条款放在最后一个「第 N 条」（连同它的续段）之后，不再放到文末。",
       "filesRef": "index/workbench-legal-agent.json"
     },
     {
@@ -2013,7 +2013,7 @@
       "order": 265,
       "description": "银行、消费金融、保险机构的业务 AI 工作台：制度与合规问答、智能问数（对话 / 报表 / API / 任务，多数据源与零侵入接口捕获）、资料智能处理（WPS / 图片 / PDF / 音视频）、智能检索知识库、智能体编排（多租户、插件）、AI 项目管理、统一 AI 网关（多模型路由、脱敏与围栏、全量审计）、授信材料预审、营销物料审查。",
       "descriptionEn": "An AI workbench for banks, consumer finance and insurers: policy & compliance Q&A, governed data queries, credit file pre-review and marketing material review. Models only interpret and draft; data access, calculation, checks, blocking, approval and audit are done by code.",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2057,10 +2057,10 @@
       "capabilities": [],
       "path": "solutions/workbench-fin-assistant",
       "fileCount": 56,
-      "size": 1067266,
-      "treeDigest": "a70a1dd45c2149bda80c3cb4f13e9ac0dbde2d56b8df46f86e820c484cceb3ea",
+      "size": 1068600,
+      "treeDigest": "b169373ee8ea92ffc8579f89df0d086edf4307a2a22eb66734d99ff6385751aa",
       "largeAssets": [],
-      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，九个模块的文字不再夹着中文：方案自带四种语言的词典（App 2.0.27 起生效，更早的 App 照常显示中文）。\n- 金额单位（万元 / 亿元）、制度引用（标题、施行日期）、报表期间、接口说明与示例请求按界面语言显示；列表分隔符、冒号、括号、引号随界面语言显示。\n- 会议纪要除「决议：」「待办：」外，也认 Decision: / To-do: / Keputusan: / Tindakan: / Quyết định: / Việc cần làm: / قرار: / مهمة: 开头的行；成员、禁语、客户名输入框的说明改为「逗号分隔」（逗号、顿号都能分）。",
+      "changelog": "- 阿拉伯文界面下保存 AI 网关的客户名与禁用词、授信预审的已披露关联方、项目成员后，各项不再并成一条（原来「، 」分开的几项被当成一项，客户名脱敏和禁用词检查因此失效）；中、英、阿、马、越各语言常用的逗号、分号、换行都能分开。",
       "filesRef": "index/workbench-fin-assistant.json"
     },
     {
@@ -2077,7 +2077,7 @@
       "order": 270,
       "description": "从岗位信息生成 JD 并体检歧视性用词，批量导入简历结构化，三层筛选（关键词预筛 → 硬条件门禁 → 0–4 锚定打分，证据必须是简历原话、总分由程序算），再出面试题与评分卡、邀约邮件、offer 与入职清单。",
       "descriptionEn": "Generate a job description and check it for discriminatory wording, bulk-import resumes, screen in three layers (keywords, hard gates, 0–4 anchored scores with verbatim evidence; totals computed by code), then draft interview kits, invitations, offers and onboarding checklists.",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2121,10 +2121,10 @@
       "capabilities": [],
       "path": "solutions/workbench-hr-agent",
       "fileCount": 16,
-      "size": 175952,
-      "treeDigest": "400f2c3bba7e8c754c1c7401f3d39cec2956d3c81f24ad1c1ef17b2868566886",
+      "size": 180952,
+      "treeDigest": "067c33e365ebcb1dd9399ce9fa038be4d7a9cd5aa8d19a800aa0c4a497fe22b2",
       "largeAssets": [],
-      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，职位、候选人、筛选、面试、邀约、Offer 各步骤的文字不再夹着中文：方案自带四种语言的词典（App 2.0.27 起生效，更早的 App 照常显示中文）。\n- 列表之间的顿号 / 分号、冒号、括号随界面语言显示，不再出现「、」「；」「：」「（）」。",
+      "changelog": "- 生成 JD 时模型返回的格式有毛病（末尾多逗号、文字里带换行）也能读出；修不好的自动重试，仍失败就提示重试，不再把已有的 JD 清空。\n- JD 体检更严：同一句里别的地方写了「平等 / 多元 / 包容」不再放过「35 岁以下」「男性优先」；「无论 / 不论」只有直接说到这个条件时（如「无论男女」「不论是否已婚」）才不算问题。\n- JD 体检不再把正常的平等声明报成婚育歧视：「公司提倡男女平等，婚育状况不影响录用。」「对于性别、年龄、婚育状况等，我们一视同仁。」「我们坚持平等雇佣：婚育状况不作为录用条件。」不报；同一句里有平等字样、但所在分句本身在提要求的（「男女平等，已婚优先」「公司倡导平等，要求婚育状况稳定」「我们一视同仁，25-35岁」）照报。",
       "filesRef": "index/workbench-hr-agent.json"
     },
     {
@@ -2264,7 +2264,7 @@
       "order": 280,
       "description": "面向制药企业文件与质量工作：按公司受控模板起草 SOP、质量标准、质量协议、年度回顾、自检、偏差、变更风险评估等文件；知识库溯源问答、法规差距分析与条款原文引用、包材校稿、关键参数联动校对、批记录异常审核、库房验证统计、双语翻译与专用英文库。AI 输出一律为草稿，人工审核批准后生效，全程审计追踪。",
       "descriptionEn": "AI workbench for pharmaceutical document and quality work: drafts SOPs, specifications, quality agreements, annual reviews, self-inspection, deviation and change risk assessments on controlled company templates; traceable knowledge-base Q&A, regulatory gap analysis with verbatim clause citations, packaging proofreading, cross-document parameter checks, batch-record anomaly review, warehouse mapping statistics and bilingual translation with a term base. AI output is always a draft until a person approves it; every step is in a hash-chained audit trail.",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2308,10 +2308,10 @@
       "capabilities": [],
       "path": "solutions/workbench-gxp-agent",
       "fileCount": 58,
-      "size": 995596,
-      "treeDigest": "09c1f6625ec805283b15e9160982cf99f91ef8d1566359010bb7997fe2cfb051",
+      "size": 1046673,
+      "treeDigest": "229aa4b89fab25c3cd0310de18798d40b5b5c03f0ec352a21d5d983f84614e3a",
       "largeAssets": [],
-      "changelog": "- 修复：译文核查查出「职责」应译为 Responsibilities、「质量保证部」应译为 Quality Assurance Department 等术语问题，但「建议」列表为空、问题没进待采纳清单。原来待采纳清单只收模型复核返回的建议，程序查出的术语问题只显示在「问题」列；模型没报（或报了别的）就漏掉。\n  - 程序查出的每处术语问题都进待采纳清单（来源标「术语库」），计入待处理数，处理完才能提交审核；翻译模式同样适用。\n  - 复核提示词带上程序查出的术语问题，要求模型逐条给出用上正确术语的整句；模型的整句已用上正确术语时并到那条，不重复。\n  - 没有现成建议的术语条目：在框里按专用英文库改好整句后「改好后采纳」，程序核对确实用上了该术语才放行；在中英对照里直接改对了，对应条目自动标「已修正」。\n  - 重新复核保留已处理的条目；核查报告的建议列对待人工修改的条目写明「待人工按术语修改」。",
+      "changelog": "- 修复（代码审查）：\n  - 统一策略文件路径受管理员锁保护：原来不输管理员口令就能把路径改成自己写的文件，再用文件内容覆盖本机策略（出处核对改「警示」、关闭脱敏、关掉「批准人不能与提交人相同」都行），审计也不记这一项。现在策略锁定时改路径须管理员口令，IT 策略文件生效时本机不能改，审计前后值记下路径。\n  - 签署身份绑定签署人档案：签署口令按姓名登记，改姓名不会把口令带过去；「批准人不能与提交人相同」按档案与姓名同时比对。策略锁定、或开启「批准人不能与提交人相同」后，改成未登记口令的姓名、登记新的签署口令须管理员口令（没设管理员口令的提示先锁定策略），切换到已登记口令的人须其本人输入口令；改名进审计。堵住「张三提交后把姓名改成李四自己批准」。不受控时改名照旧自由，但本机有人登记了口令后，没登记口令的操作人不能签署，登记新的签署人须任一位已登记的签署人输入口令确认（改个名绕不过口令）。旧版的单个口令自动归到原来的操作人名下。\n  - 风险评估：模型把严重性 / 可能性 / 可检测性写成【待确认】或留空时，原来会被算成 1、RPN 极小、等级「低」，占位符被抹掉、可直接提交批准。现在保留【待确认】，RPN 写「—」、等级写【待确认】，计入待确认；这一行不能「逐条确认」带过，人工修改也要补齐 1–5 的数字才算完。\n  - 包材校稿差异超过 2000 处：只保存并展示前 2000 处，原来按截断后的列表重算待确认数，后面的差异没人看过就能批准。现在没展示的差异始终计入待确认（不能提交审核），记录页与导出的校稿报告写明总数与截断。\n  - 译文核查：被「不采纳」的术语问题，重算时不再生成新的条目，待处理数能降下来。\n  - 审计追踪的说明如实写：中间任何一条被改、删、插都能校验出来；删掉末尾几条并同时改写校验头的，本机校验发现不了，要与 App 治理审计日志或导出的审计 CSV 对照。\n  - 双语字体名含 & \" < 等字符时，导出的受控 Word 打不开：字体名写进 Word 时转义，颜色只认 6 位十六进制，保存设置时一并清洗。\n  - 签署人管理：策略锁定后，管理员（管理员口令）能在「幻觉管控与统一策略」里看到已登记签署口令的人及其登记方式（首位登记 / 管理员登记 / 由谁担保登记），并撤销某人的签署口令（离职、口令泄露、没锁策略时被别人担保登记的名字）；撤销进审计，撤销后此人签不了，重新登记须管理员口令。原来签署口令只能本人凭原口令删除，管理员看不到也收不回。没锁策略时没有管理员口令，不能管理签署人。",
       "filesRef": "index/workbench-gxp-agent.json"
     },
     {

@@ -121,7 +121,7 @@ const hasTerm = (en, expected) => String(expected || '').split(/\s*[;；/]\s*/).
 /**
  * 把程序查出的术语问题并入待采纳清单（原来只在「问题」列里显示，模型没报就不会出现在建议里）。
  * 模型的建议整句已用上正确术语 → 并到那条；否则单独一条「术语」建议，建议译文留空，由人在框里改好再采纳。
- * 已处理的条目保留；问题已不存在的待处理术语条目标为「已修正」。
+ * 已处理的条目保留；问题已不存在的待处理术语条目标为「已修正」；已被「不采纳」的同一问题不再重复生成。
  */
 function mergeTermReview(review, pairs) {
   const out = (review || []).map((x) => ({ ...x, source: x.source || 'model' }));
@@ -145,7 +145,11 @@ function mergeTermReview(review, pairs) {
         if (!String(fit.problem).includes(iss.msg)) fit.problem = `${fit.problem}；${iss.msg}`.slice(0, 300);
         continue;
       }
-      if (out.some((r) => r.source === 'term' && r.i === p.i && r.term?.zh === iss.zh && !r.decision)) continue;
+      // 同一段同一术语问题已有条目就不再生成：待处理的术语条目，以及人已决定「不采纳」的同一问题
+      // （术语条目，或并入过这条术语问题的模型建议）——术语仍没用上正是那次决定的结果，不能每次重算都冒出一条新的 t{n}
+      // 让待处理数降不下来。采纳 / 已修正之后又改回去的，是新出现的问题，照常生成。
+      const sameIssue = (r) => r.i === p.i && ((r.term?.zh === iss.zh && r.term?.en === iss.expected) || String(r.problem || '').includes(iss.msg));
+      if (out.some((r) => (r.source === 'term' && r.i === p.i && r.term?.zh === iss.zh && !r.decision) || (r.decision === 'rejected' && sameIssue(r)))) continue;
       out.push({ id: `t${++n}`, i: p.i, problem: `未按专用英文库翻译：${iss.msg}`, suggestion: '', term, source: 'term', decision: null });
     }
   }

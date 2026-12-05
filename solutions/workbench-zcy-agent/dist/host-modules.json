@@ -20,6 +20,7 @@
     "apps/desktop-shell/src/main/services/workbenchLlm.ts",
     "apps/desktop-shell/src/main/services/zcyAgent/login.ts",
     "apps/desktop-shell/src/main/util/quitRegistry.ts",
+    "apps/desktop-shell/src/main/utils/openPathGuarded.ts",
     "apps/desktop-shell/src/main/utils/userFacingError.ts",
     "npm:@totalclaw/i18n",
     "npm:@totalclaw/ipc-contracts"

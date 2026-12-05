@@ -14,6 +14,8 @@ const { readJson, writeJsonAtomic, newId, sha256 } = require('./core.cjs');
 const { locate } = require('./docText.cjs');
 const G = require('./gen.cjs');
 
+/** 包材校稿每条记录最多保存 / 展示的差异处数 */
+const PROOF_MAX = 2000;
 const AUDIO = new Set(['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.webm', '.amr']);
 
 module.exports = function registerQuality(env) {
@@ -297,13 +299,19 @@ module.exports = function registerQuality(env) {
 
   // ───────── 包材校稿（F-10） ─────────
 
+  /** 未保存 / 未展示的差异数（旧记录只有 truncated 标记、没记总数时至少算 1 处，照样拦提交） */
+  const proofHidden = (c) => (c.hiddenDiffs != null ? c.hiddenDiffs : c.truncated ? 1 : 0);
+  const proofPending = (c) => c.diffs.filter((d) => !d.decision).length + c.keyFields.filter((k) => !k.decision).length + proofHidden(c);
+
   h('proof.run', async (p) => {
     const a = await docFrom(p?.approved, '批准稿');
     const b = await docFrom(p?.sample, '印刷样稿');
     const diffs = C.proofDiff(a.paras, b.paras, { ignorePunct: !!p?.ignorePunct });
     const keys = C.keyFieldCheck(a.paras.map((x) => x.text).join('\n'), b.paras.map((x) => x.text).join('\n'));
+    // 差异超过上限只保存 / 展示前 PROOF_MAX 处；没展示的那些没人看过，始终计入待确认（记录不能提交审核）
+    const hiddenDiffs = Math.max(0, diffs.length - PROOF_MAX);
     const pending = diffs.length + keys.filter((k) => !k.ok).length;
-    return records.create({ kind: 'proof', title: `包材校稿：${p?.title || b.title}`.slice(0, 120), content: { approvedTitle: a.title, sampleTitle: b.title, diffs: diffs.slice(0, 2000), truncated: diffs.length > 2000, keyFields: keys.map((k, i) => ({ ...k, id: `k${i + 1}`, decision: k.ok ? 'ok' : null })), ignorePunct: !!p?.ignorePunct, sampleOcr: !!b.ocr, approvedParas: a.paras, sampleParas: b.paras }, inputs: [a.input, b.input], trace: { method: '逐字比对（Myers 差分，忽略空白与全半角）+ 关键字段核对' }, pending });
+    return records.create({ kind: 'proof', title: `包材校稿：${p?.title || b.title}`.slice(0, 120), content: { approvedTitle: a.title, sampleTitle: b.title, diffs: diffs.slice(0, PROOF_MAX), truncated: hiddenDiffs > 0, totalDiffs: diffs.length, hiddenDiffs, keyFields: keys.map((k, i) => ({ ...k, id: `k${i + 1}`, decision: k.ok ? 'ok' : null })), ignorePunct: !!p?.ignorePunct, sampleOcr: !!b.ocr, approvedParas: a.paras, sampleParas: b.paras }, inputs: [a.input, b.input], trace: { method: '逐字比对（Myers 差分，忽略空白与全半角）+ 关键字段核对' }, pending });
   });
   h('proof.decide', (p) =>
     records.update(p?.id, (x) => {
@@ -316,17 +324,20 @@ module.exports = function registerQuality(env) {
       it.note = String(p.note || '').slice(0, 300);
       it.decidedBy = env.who();
       it.decidedAt = Date.now();
-      x.pending = x.content.diffs.filter((d) => !d.decision).length + x.content.keyFields.filter((k) => !k.decision).length;
+      x.pending = proofPending(x.content);
     }, { action: 'proof.decide', reason: p?.note || null, detail: { did: p?.did, decision: p?.decision } }),
   );
   ex.proof = (r) => {
     const c = r.content;
     const dec = { error: '确认差错', acceptable: '可接受', ok: '一致' };
+    const hidden = proofHidden(c);
+    const total = c.totalDiffs ?? c.diffs.length;
     const blocks = [
       { text: `批准稿：${c.approvedTitle}　样稿：${c.sampleTitle}${c.sampleOcr ? '（样稿为扫描件，文字经 OCR 识别）' : ''}`, style: 'note' },
+      ...(hidden ? [{ text: c.totalDiffs != null ? `差异共 ${total} 处，超过 ${PROOF_MAX} 处：本报告只列出前 ${c.diffs.length} 处，其余 ${hidden} 处未逐处确认，本校稿结论不完整、不能作为放行依据。` : `差异超过 ${PROOF_MAX} 处：本报告只列出前 ${c.diffs.length} 处，其余差异未逐处确认，本校稿结论不完整、不能作为放行依据。`, style: 'warn' }] : []),
       { text: '一、关键字段核对', style: 'h1' },
       { table: [['字段', '批准稿', '样稿', '结论'], ...c.keyFields.map((k) => [k.field, k.approved, k.sample, k.ok ? '一致' : dec[k.decision] || '待确认'])] },
-      { text: `二、逐字比对差异（共 ${c.diffs.length} 处，确认差错 ${c.diffs.filter((d) => d.decision === 'error').length} 处）`, style: 'h1' },
+      { text: `二、逐字比对差异（共 ${hidden && c.totalDiffs == null ? `${c.diffs.length}+` : total} 处${hidden ? `，列出前 ${c.diffs.length} 处` : ''}，确认差错 ${c.diffs.filter((d) => d.decision === 'error').length} 处）`, style: 'h1' },
       { table: [['序号', '类型', '级别', '批准稿', '样稿', '样稿位置上下文', '校对结论', '说明'], ...c.diffs.map((d, i) => [String(i + 1), `${d.kind}·${d.type}`, d.level, d.approvedText || '（无）', d.sampleText || '（无）', d.sampleContext, dec[d.decision] || '待确认', d.note || ''])] },
       { text: '比对方法：程序逐字比对（忽略空白与全半角差异），差异逐处由校对人确认；漏检 / 误报的可接受标准待用户方定义。', style: 'note' },
     ];

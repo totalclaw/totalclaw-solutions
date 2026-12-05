@@ -1,12 +1,12 @@
 {
   "id": "workbench-education",
-  "version": "2.0.3",
-  "treeDigest": "5e486ffacb318012b9550e41dc200d8d7f85fe59771bb6117a48c8b7999da0f1",
+  "version": "2.0.4",
+  "treeDigest": "190ed7243237a4c946c165fb202987f7d9f00469b92c746143934845d33bc738",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 1628,
-      "sha256": "ed5548364e56ab662972b3719d66ddaf7206484d37257f9babf4418bbc0d2e46"
+      "size": 1793,
+      "sha256": "cbd752054432d07fb4f5a6f2adcc8e5c3bf6f227fc1072b047bf413698f41890"
     },
     {
       "path": "README.md",
@@ -20,18 +20,18 @@
     },
     {
       "path": "dist/main.cjs",
-      "size": 15041,
-      "sha256": "ed3d78d5f1c16c4fb06bbd55f8ac56c8d9b85e4d70606995ddb203bf19eef754"
+      "size": 15046,
+      "sha256": "82d2d9e17bf5239c4b356456efa98f3b9638ce0df8b3a9b8e72ec39f26c0e31e"
     },
     {
       "path": "dist/renderer.mjs",
-      "size": 98647,
-      "sha256": "6e79a50b4671efc82679c88016602fad133dec4b02157cf17d360619c42b73a2"
+      "size": 98867,
+      "sha256": "16149e748a3b7a4db6fa8cc627d7754a50bb6e04bdb40c14ca309edd15bff287"
     },
     {
       "path": "dist/style.css",
       "size": 26946,
-      "sha256": "43b25babc5dadf1611ae293c285abfe534e508bff5b8867732b0a4a37f6aa513"
+      "sha256": "e203e1d762fa6824a11ecf01b6f5f70f7561c55be46b34d66d29689ae29fcad5"
     },
     {
       "path": "migrations/README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 1924,
-      "sha256": "bdb04d1cfea03a641462a7a43088b53d319d8f7e68227e308bdb4ef53b4aaf50"
+      "sha256": "5788d02eb9686598fdf3211e78c2fbda23e3a44136d50c17a10d77935aa5d8f7"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.4",
+      "ref": "workbench-education@2.0.4",
+      "treeDigest": "190ed7243237a4c946c165fb202987f7d9f00469b92c746143934845d33bc738",
+      "filesRef": "index/workbench-education/2.0.4.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.6",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.3",
       "ref": "workbench-education@2.0.3",

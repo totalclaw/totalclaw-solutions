@@ -1,7 +1,9 @@
 /**
  * 受控记录 + 审计追踪（URS-F-30、15.4）。
  *
- * 审计：只追加的 JSONL，每条带上一条的哈希（哈希链），head.json 记最后序号与哈希，删改 / 截断都能被校验出来。
+ * 审计：只追加的 JSONL，每条带上一条的哈希（哈希链），head.json 记最后序号与哈希。中间任何一条被改、删、插都能被校验出来，
+ *       只截掉末尾（不动 head.json）也能发现；但能同时改写这两个文件的人删掉末尾几条再把 head.json 改成新末行，本机校验发现不了
+ *       ——这种情况要与 App 治理审计日志（每条同步写入）或已导出的审计 CSV 对照。界面文案按此如实说明，不宣称「任何删改都能发现」。
  * 记录状态机：draft（草稿）→ review（待审核）→ approved（已批准）；review 可退回 draft；draft 可作废 void；
  *            approved 只读，修改只能「升版」生成 version+1 的新草稿，新版批准后旧版变 superseded（已替代）。
  * 状态只能由人推进；AI 产生的内容一律以草稿进入。
@@ -237,26 +239,41 @@ function createRecords(dir, env) {
     const r = get(id);
     if (r.status !== 'draft') throw new Error('只有草稿可以提交审核');
     if (r.pending > 0) throw new Error(`还有 ${r.pending} 项需人工确认，确认完才能提交审核`);
+    const op = env.operator();
+    if (env.settings().requireDifferentApprover && !op.name) throw new Error('按设置（批准人不能与提交人相同），提交前须先在「平台与设置」填写操作人姓名');
     r.submittedBy = who();
-    return transition(r, 'review', 'submit');
+    // 提交人的签署人档案 id（登记了签署口令才有）：双人复核按档案 id 与姓名同时比对，改名换不掉
+    r.submittedById = op.signerId || '';
+    return transition(r, 'review', 'submit', { detail: r.submittedById ? { signerId: r.submittedById } : null });
   }
 
-  /** 签署：再次输入姓名（须与当前操作人一致）+ 口令（设置了才要），含义与理由 */
+  /**
+   * 签署：再次输入姓名（须与当前操作人一致）+ 该操作人的签署口令，含义与理由；签署身份 = 签署人档案 id。
+   * 本机一个签署口令都没登记时只核对姓名（与旧版一致）；有人登记了，没登记的操作人不能签（改个名绕不过口令）。
+   */
   function sign(r, sig, meaning) {
     const op = env.operator();
     if (!op.name) throw new Error('请先在「平台与设置」填写操作人姓名');
     if (String(sig?.name || '').trim() !== op.name) throw new Error('签署姓名与当前操作人不一致');
+    if (!op.pinHash && (env.settings().signers || []).length) throw new Error(`本机已启用签署口令：「${op.name}」还没有登记签署口令，请先在「平台与设置」登记后再签署`);
     if (!checkPin(sig?.pin, op.pinHash)) throw new Error('签署口令不正确');
-    return { name: op.name, dept: op.dept || '', meaning, at: new Date().toISOString(), reason: String(sig?.reason || '').slice(0, 300) };
+    return { name: op.name, signerId: op.signerId || '', dept: op.dept || '', meaning, at: new Date().toISOString(), reason: String(sig?.reason || '').slice(0, 300) };
+  }
+
+  /** 双人复核：批准人与提交人按签署人档案 id 或姓名任一相同即视为同一人 */
+  function sameAsSubmitter(r) {
+    const op = env.operator();
+    if (r.submittedBy && r.submittedBy === op.name) return true;
+    return !!(r.submittedById && op.signerId && r.submittedById === op.signerId);
   }
 
   function approve(id, sig) {
     const r = get(id);
     if (r.status !== 'review') throw new Error('只有待审核的记录可以批准');
-    if (env.settings().requireDifferentApprover && r.submittedBy === env.operator().name) throw new Error('按设置，批准人不能与提交人相同');
+    if (env.settings().requireDifferentApprover && sameAsSubmitter(r)) throw new Error('按设置，批准人不能与提交人相同');
     const s = sign(r, sig, sig?.meaning || '批准');
     r.approvals.push(s);
-    transition(r, 'approved', 'approve', { reason: s.reason, detail: { signature: { name: s.name, meaning: s.meaning, at: s.at } } });
+    transition(r, 'approved', 'approve', { reason: s.reason, detail: { signature: { name: s.name, signerId: s.signerId || null, meaning: s.meaning, at: s.at } } });
     if (r.prevId) {
       try {
         const prev = get(r.prevId);

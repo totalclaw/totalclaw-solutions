@@ -111,6 +111,14 @@ export function sameOutput(a, b) {
   return !!n(a) && n(a) === n(b);
 }
 
+/**
+ * 派活关键词这类列表输入按各语言常见分隔符拆分：顿号、半角 / 全角逗号、阿拉伯逗号「،」、半角 / 全角 / 阿拉伯分号「؛」、空白（含全角空格）。
+ * 显示时用 t('，') 连接（阿语词典把它译成「، 」），这里必须能拆回去，否则阿语界面保存后关键词会带着「،」并在一起。
+ */
+export function splitList(text) {
+  return String(text ?? '').split(/[、,，،;；؛\s\u3000]+/).map((x) => x.trim()).filter(Boolean);
+}
+
 export default function createSolution(hostSdk) {
   // 所有 sdk.invoke 统一剥响应式代理 + 翻译传输层报错（B-158：下令、示例指令按钮全部失败）
   const sdk = {
@@ -380,7 +388,7 @@ export default function createSolution(hostSdk) {
       async function saveCustom() {
         const d = customDraft.value;
         try {
-          await call('custom', 'legions.saveCustom', { name: d.name, short: d.short, summary: d.summary, routingHints: String(d.hintsText || '').split(/[,，、\s]+/).filter(Boolean), roles: d.roles, leadRole: d.leadRole, color: d.color });
+          await call('custom', 'legions.saveCustom', { name: d.name, short: d.short, summary: d.summary, routingHints: splitList(d.hintsText), roles: d.roles, leadRole: d.leadRole, color: d.color });
           customDraft.value = null;
           customText.value = '';
           info.value = await sdk.invoke('info');

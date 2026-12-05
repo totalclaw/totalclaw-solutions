@@ -14,7 +14,7 @@ const ht = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules 
 if (!ht) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/PageBackButton.vue");
 const Kt = ht.default, kt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/workbenches/service-settlement/StepCard.vue"];
 if (!kt) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/workbenches/service-settlement/StepCard.vue");
-const te = kt.default, zt = "匹配客户 Excel 工作表名 / 表头用的中文关键字，不是界面文案：放 JSON 里避免被 i18n codemod 包成 t()，切英文界面也要认得出「售后」这一页", jt = {
+const oe = kt.default, zt = "匹配客户 Excel 工作表名 / 表头用的中文关键字，不是界面文案：放 JSON 里避免被 i18n codemod 包成 t()，切英文界面也要认得出「售后」这一页", jt = {
   jdInstall: [
     "安装评价",
     "安装"
@@ -43,7 +43,7 @@ const te = kt.default, zt = "匹配客户 Excel 工作表名 / 表头用的中�
   orderProviderFallbackColumn: xt
 }, bt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/workbenches/service-settlement/FileDropField.vue"];
 if (!bt) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/workbenches/service-settlement/FileDropField.vue");
-const ce = bt.default, $t = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/workbenches/service-settlement/TableMapping.vue"];
+const pe = bt.default, $t = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/workbenches/service-settlement/TableMapping.vue"];
 if (!$t) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/workbenches/service-settlement/TableMapping.vue");
 const ke = $t.default, St = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/workbenches/service-settlement/StickyProgress.vue"];
 if (!St) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/workbenches/service-settlement/StickyProgress.vue");
@@ -68,14 +68,14 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
     state: {}
   },
   emits: ["refresh"],
-  setup(pe, { expose: ie, emit: Z }) {
-    const U = pe, X = Z, k = qe.useNotificationStore(), u = r.useSteps([
+  setup(ve, { expose: de, emit: H }) {
+    const F = ve, Y = H, k = qe.useNotificationStore(), u = r.useSteps([
       { key: "import", title: a.t("导入评价明细"), hint: a.t("把京东 / 天猫后台导出的评价明细 Excel 放进来，系统自动认列") },
       { key: "rates", title: a.t("计算京东安装评价率"), hint: a.t("评价率 = 完工中好评价量（非差评）÷ 完工总单量；放 CSS 完工单量表或平台评价率报表，逐家算出 Y 与差评率 X") },
       { key: "rules", title: a.t("确认计算规则"), hint: a.t("默认就是政策规则表里的数字，看一眼没问题就下一步") },
       { key: "run", title: a.t("核算并输出激励结果表"), hint: a.t("统计各服务商安装评价率、差评率，按规则算出①②③与总激励") },
       { key: "remind", title: a.t("每月 10 日付款提醒"), hint: a.t("到点自动提醒安排付款") }
-    ]), $ = [
+    ]), D = [
       { key: "provider", required: !0 },
       // 星级与「是否差评」二选一:京东安装真实导出没有星级列,只有 差评/非差评 布尔列
       { key: "rating", label: a.t("评价星级/结果") },
@@ -85,65 +85,65 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
       { key: "rated" },
       { key: "sku" },
       { key: "orderNo" }
-    ], K = [{ key: "provider", required: !0 }, { key: "satisfaction", required: !0 }, { key: "orderNo" }], C = [{ key: "provider", required: !0 }, { key: "rating", required: !0, label: a.t("评价（好评/中评/差评）") }, { key: "counted", label: a.t("是否好评激励") }, { key: "orderNo" }], V = [
+    ], q = [{ key: "provider", required: !0 }, { key: "satisfaction", required: !0 }, { key: "orderNo" }], P = [{ key: "provider", required: !0 }, { key: "rating", required: !0, label: a.t("评价（好评/中评/差评）") }, { key: "counted", label: a.t("是否好评激励") }, { key: "orderNo" }], N = [
       { key: "provider", required: !0 },
       { key: "evaluableCount", label: a.t("京东安装完工总单量") },
       { key: "midGoodCount", label: a.t("完工中好评价量（可选）") },
       { key: "rateY" },
       { key: "badRateX" }
-    ], G = e.ref(U.state?.review?.period || r.currentPeriod()), L = e.reactive([]), ne = e.reactive([]), w = e.reactive([]), Y = e.reactive([]), Q = { jdInstall: L, jdAfterSales: ne, tmall: w, evaluable: Y }, be = {
-      jdInstall: $.map((c) => c.key),
-      jdAfterSales: K.map((c) => c.key),
-      tmall: C.map((c) => c.key),
-      evaluable: V.map((c) => c.key)
-    }, S = e.computed(() => L.length + ne.length + w.length > 0);
-    function j(c) {
+    ], ee = e.ref(F.state?.review?.period || r.currentPeriod()), O = e.reactive([]), ae = e.reactive([]), T = e.reactive([]), j = e.reactive([]), G = { jdInstall: O, jdAfterSales: ae, tmall: T, evaluable: j }, Se = {
+      jdInstall: D.map((c) => c.key),
+      jdAfterSales: q.map((c) => c.key),
+      tmall: P.map((c) => c.key),
+      evaluable: N.map((c) => c.key)
+    }, w = e.computed(() => O.length + ae.length + T.length > 0);
+    function x(c) {
       return c.map((m) => ({ path: m.path, name: m.fileName, note: a.t("{n} 行", { n: m.rowCount }) }));
     }
-    const F = Ge.sheetHints;
-    async function H(c, m) {
-      const f = Q[c];
-      for (const b of m)
-        if (!f.some((R) => R.path === b))
+    const J = Ge.sheetHints;
+    async function te(c, m) {
+      const y = G[c];
+      for (const $ of m)
+        if (!y.some((M) => M.path === $))
           try {
-            f.push(await r.inspectTable(b, be[c], void 0, F[c]));
-          } catch (R) {
-            k.error(a.t("读取失败：{msg}", { msg: r.errorMessage(R) }));
+            y.push(await r.inspectTable($, Se[c], void 0, J[c]));
+          } catch (M) {
+            k.error(a.t("读取失败：{msg}", { msg: r.errorMessage(M) }));
           }
-      ae(c);
+      W(c);
     }
-    function ae(c) {
+    function W(c) {
       const m = c === "evaluable" ? "rates" : "import";
-      u.runtime[m].state !== "todo" && (u.reset(m), u.resetAfter(m)), m === "import" && (x.value = null), m === "rates" && (x.value = null), I.value = null;
+      u.runtime[m].state !== "todo" && (u.reset(m), u.resetAfter(m)), m === "import" && (Z.value = null), m === "rates" && (Z.value = null), B.value = null;
     }
-    function de(c, m) {
-      const f = Q[c], b = f.findIndex((R) => R.path === m);
-      b >= 0 && (f.splice(b, 1), ae(c));
+    function se(c, m) {
+      const y = G[c], $ = y.findIndex((M) => M.path === m);
+      $ >= 0 && (y.splice($, 1), W(c));
     }
-    async function le(c, m, f) {
-      const b = Q[c], R = b[m];
+    async function ne(c, m, y) {
+      const $ = G[c], M = $[m];
       try {
-        b[m] = await r.inspectTable(R.path, be[c], f);
-      } catch (Se) {
-        k.error(r.errorMessage(Se));
+        $[m] = await r.inspectTable(M.path, Se[c], y);
+      } catch (be) {
+        k.error(r.errorMessage(be));
       }
     }
-    async function Ve(c) {
-      G.value = c.period;
-      for (const m of Object.keys(Q)) Q[m].splice(0, Q[m].length);
+    async function Ce(c) {
+      ee.value = c.period;
+      for (const m of Object.keys(G)) G[m].splice(0, G[m].length);
       for (const m of u.metas) u.reset(m.key);
-      x.value = null, u.currentKey.value = "import";
-      for (const m of ["jdInstall", "jdAfterSales", "tmall"]) await H(m, [c.workbook]);
+      Z.value = null, u.currentKey.value = "import";
+      for (const m of ["jdInstall", "jdAfterSales", "tmall"]) await te(m, [c.workbook]);
       if (c.rateReport?.workbook)
         try {
-          Y.push(await r.inspectTable(c.rateReport.workbook, be.evaluable, c.rateReport.sheet));
+          j.push(await r.inspectTable(c.rateReport.workbook, Se.evaluable, c.rateReport.sheet));
         } catch (m) {
           k.error(a.t("读取失败：{msg}", { msg: r.errorMessage(m) }));
         }
     }
-    ie({ prefillDemo: Ve });
-    const x = e.ref(null), J = (c) => ({ path: c.path, sheetName: c.sheetName, mapping: c.mapping });
-    function T(c) {
+    de({ prefillDemo: Ce });
+    const Z = e.ref(null), X = (c) => ({ path: c.path, sheetName: c.sheetName, mapping: c.mapping });
+    function _(c) {
       switch (c) {
         case "css":
           return a.t("完工总单量表算出");
@@ -155,51 +155,51 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
           return a.t("无分母，未知");
       }
     }
-    async function O() {
+    async function L() {
       u.start("rates");
-      const c = Y.filter((f) => !f.mapping.provider), m = Y.filter((f) => !f.mapping.evaluableCount && !f.mapping.rateY && !f.mapping.badRateX);
+      const c = j.filter((y) => !y.mapping.provider), m = j.filter((y) => !y.mapping.evaluableCount && !y.mapping.rateY && !y.mapping.badRateX);
       if (c.length) {
-        u.fail("rates", a.t("{files} 没有选「服务商」列", { files: c.map((f) => f.fileName).join(a.t("、")) }));
+        u.fail("rates", a.t("{files} 没有选「服务商」列", { files: c.map((y) => y.fileName).join(a.t("、")) }));
         return;
       }
       if (m.length) {
-        u.fail("rates", a.t("{files} 没有选「完工总单量」或「评价率 / 差评率」列", { files: m.map((f) => f.fileName).join(a.t("、")) }));
+        u.fail("rates", a.t("{files} 没有选「完工总单量」或「评价率 / 差评率」列", { files: m.map((y) => y.fileName).join(a.t("、")) }));
         return;
       }
       try {
-        const f = await r.api().reviewRates({ jdInstall: L.map(J), evaluable: Y.map(J) });
-        x.value = f, u.resetAfter("rates"), I.value = null;
-        const b = f.summary;
-        u.done("rates", Y.length ? a.t("{n} 家服务商：{k} 家算出评价率（完工总单量 {c} 家、平台报表 {r} 家），{u} 家无分母按最低档", { n: b.providerCount, k: b.withRate, c: b.fromCss, r: b.fromReport, u: b.unknown }) : a.t("{n} 家服务商没有完工总单量，评价率按未知、系数取最低档；拿到 CSS 完工单量表后回到这一步重算", { n: b.providerCount }));
-      } catch (f) {
-        u.fail("rates", f);
+        const y = await r.api().reviewRates({ jdInstall: O.map(X), evaluable: j.map(X) });
+        Z.value = y, u.resetAfter("rates"), B.value = null;
+        const $ = y.summary;
+        u.done("rates", j.length ? a.t("{n} 家服务商：{k} 家算出评价率（完工总单量 {c} 家、平台报表 {r} 家），{u} 家无分母按最低档", { n: $.providerCount, k: $.withRate, c: $.fromCss, r: $.fromReport, u: $.unknown }) : a.t("{n} 家服务商没有完工总单量，评价率按未知、系数取最低档；拿到 CSS 完工单量表后回到这一步重算", { n: $.providerCount }));
+      } catch (y) {
+        u.fail("rates", y);
       }
     }
-    function W() {
+    function z() {
       u.start("import");
-      const c = [...L, ...ne, ...w], m = c.filter((b) => !b.mapping.provider);
+      const c = [...O, ...ae, ...T], m = c.filter(($) => !$.mapping.provider);
       if (m.length) {
-        u.fail("import", a.t("{files} 没有选「服务商」列", { files: m.map((b) => b.fileName).join(a.t("、")) }));
+        u.fail("import", a.t("{files} 没有选「服务商」列", { files: m.map(($) => $.fileName).join(a.t("、")) }));
         return;
       }
-      const f = [
-        ...L.filter((b) => !b.mapping.rating && !b.mapping.rated && !b.mapping.badFlag),
-        ...w.filter((b) => !b.mapping.rating && !b.mapping.badFlag),
-        ...ne.filter((b) => !b.mapping.satisfaction && !b.mapping.rating)
+      const y = [
+        ...O.filter(($) => !$.mapping.rating && !$.mapping.rated && !$.mapping.badFlag),
+        ...T.filter(($) => !$.mapping.rating && !$.mapping.badFlag),
+        ...ae.filter(($) => !$.mapping.satisfaction && !$.mapping.rating)
       ];
-      if (f.length) {
+      if (y.length) {
         u.fail("import", a.t("{files} 没有选评价 / 差评 / 满意度列。一个工作簿有多页时，请先在上面把工作表切到对应那一页（安装 / 售后 / 天猫）", {
-          files: f.map((b) => a.t("{file}（工作表「{sheet}」）", { file: b.fileName, sheet: b.sheetName })).join(a.t("、"))
+          files: y.map(($) => a.t("{file}（工作表「{sheet}」）", { file: $.fileName, sheet: $.sheetName })).join(a.t("、"))
         }));
         return;
       }
-      if (!/^\d{4}-\d{2}$/.test(G.value)) {
+      if (!/^\d{4}-\d{2}$/.test(ee.value)) {
         u.fail("import", a.t("请选择结算月份"));
         return;
       }
-      u.resetAfter("import"), I.value = null, u.done("import", a.t("{a} 份京东安装、{b} 份京东售后、{c} 份天猫明细，共 {rows} 行", { a: L.length, b: ne.length, c: w.length, rows: c.reduce((b, R) => b + R.rowCount, 0) }));
+      u.resetAfter("import"), B.value = null, u.done("import", a.t("{a} 份京东安装、{b} 份京东售后、{c} 份天猫明细，共 {rows} 行", { a: O.length, b: ae.length, c: T.length, rows: c.reduce(($, M) => $ + M.rowCount, 0) }));
     }
-    const oe = () => ({
+    const ue = () => ({
       badRateThresholdPct: 0.6,
       baseAmountAboveThreshold: 5,
       baseAmountWithinThreshold: 10,
@@ -210,77 +210,77 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
       // 京东口径：1 星=差评、2–3 星=中评、4–5 星=好评（天猫是 1–2 星差评，口径设置里可改）
       badStarsMax: 1,
       badRateDenominator: "rated"
-    }), v = e.reactive(oe()), g = e.ref(!1);
-    function D() {
-      const c = U.state?.review?.rules;
-      c && (c.badRateThreshold != null && (v.badRateThresholdPct = Math.round(c.badRateThreshold * 1e4) / 100), c.baseAmountAboveThreshold != null && (v.baseAmountAboveThreshold = c.baseAmountAboveThreshold), c.baseAmountWithinThreshold != null && (v.baseAmountWithinThreshold = c.baseAmountWithinThreshold), Array.isArray(c.coefTiers) && c.coefTiers.length && (v.coefTiers = c.coefTiers.map((m) => ({ minRatePct: Math.round(m.minRate * 100), coef: m.coef }))), c.afterSalesPerOrder != null && (v.afterSalesPerOrder = c.afterSalesPerOrder), c.tmallPerOrder != null && (v.tmallPerOrder = c.tmallPerOrder), c.goodStarsMin != null && (v.goodStarsMin = c.goodStarsMin), c.badStarsMax != null && (v.badStarsMax = c.badStarsMax), c.badRateDenominator && (v.badRateDenominator = c.badRateDenominator));
+    }), b = e.reactive(ue()), Q = e.ref(!1);
+    function ce() {
+      const c = F.state?.review?.rules;
+      c && (c.badRateThreshold != null && (b.badRateThresholdPct = Math.round(c.badRateThreshold * 1e4) / 100), c.baseAmountAboveThreshold != null && (b.baseAmountAboveThreshold = c.baseAmountAboveThreshold), c.baseAmountWithinThreshold != null && (b.baseAmountWithinThreshold = c.baseAmountWithinThreshold), Array.isArray(c.coefTiers) && c.coefTiers.length && (b.coefTiers = c.coefTiers.map((m) => ({ minRatePct: Math.round(m.minRate * 100), coef: m.coef }))), c.afterSalesPerOrder != null && (b.afterSalesPerOrder = c.afterSalesPerOrder), c.tmallPerOrder != null && (b.tmallPerOrder = c.tmallPerOrder), c.goodStarsMin != null && (b.goodStarsMin = c.goodStarsMin), c.badStarsMax != null && (b.badStarsMax = c.badStarsMax), c.badRateDenominator && (b.badRateDenominator = c.badRateDenominator));
     }
-    D();
-    function P() {
-      Object.assign(v, oe());
+    ce();
+    function f() {
+      Object.assign(b, ue());
     }
-    function $e() {
+    function V() {
       return {
-        badRateThreshold: Number(v.badRateThresholdPct) / 100,
-        baseAmountAboveThreshold: Number(v.baseAmountAboveThreshold),
-        baseAmountWithinThreshold: Number(v.baseAmountWithinThreshold),
-        coefTiers: v.coefTiers.map((c, m) => ({ minRate: m === 0 ? 0 : Number(c.minRatePct) / 100, coef: Number(c.coef) })),
-        afterSalesPerOrder: Number(v.afterSalesPerOrder),
-        tmallPerOrder: Number(v.tmallPerOrder),
-        goodStarsMin: v.goodStarsMin,
-        badStarsMax: v.badStarsMax,
-        badRateDenominator: v.badRateDenominator
+        badRateThreshold: Number(b.badRateThresholdPct) / 100,
+        baseAmountAboveThreshold: Number(b.baseAmountAboveThreshold),
+        baseAmountWithinThreshold: Number(b.baseAmountWithinThreshold),
+        coefTiers: b.coefTiers.map((c, m) => ({ minRate: m === 0 ? 0 : Number(c.minRatePct) / 100, coef: Number(c.coef) })),
+        afterSalesPerOrder: Number(b.afterSalesPerOrder),
+        tmallPerOrder: Number(b.tmallPerOrder),
+        goodStarsMin: b.goodStarsMin,
+        badStarsMax: b.badStarsMax,
+        badRateDenominator: b.badRateDenominator
       };
     }
-    function me() {
-      if (u.start("rules"), [v.baseAmountAboveThreshold, v.baseAmountWithinThreshold, v.afterSalesPerOrder, v.tmallPerOrder, v.badRateThresholdPct].some((m) => !Number.isFinite(Number(m)) || Number(m) < 0)) {
+    function S() {
+      if (u.start("rules"), [b.baseAmountAboveThreshold, b.baseAmountWithinThreshold, b.afterSalesPerOrder, b.tmallPerOrder, b.badRateThresholdPct].some((m) => !Number.isFinite(Number(m)) || Number(m) < 0)) {
         u.fail("rules", a.t("金额 / 阈值必须是非负数字"));
         return;
       }
-      if (v.coefTiers.some((m) => !Number.isFinite(Number(m.coef)) || Number(m.coef) < 0)) {
+      if (b.coefTiers.some((m) => !Number.isFinite(Number(m.coef)) || Number(m.coef) < 0)) {
         u.fail("rules", a.t("系数必须是非负数字"));
         return;
       }
-      u.resetAfter("rules"), I.value = null, u.done("rules", a.t("X>{x}% → {a} 元，X≤{x}% → {b} 元；系数 {coefs}；售后 {c} 元/单；天猫 {d} 元/单", {
-        x: v.badRateThresholdPct,
-        a: v.baseAmountAboveThreshold,
-        b: v.baseAmountWithinThreshold,
-        coefs: v.coefTiers.map((m) => m.coef).join(" / "),
-        c: v.afterSalesPerOrder,
-        d: v.tmallPerOrder
+      u.resetAfter("rules"), B.value = null, u.done("rules", a.t("X>{x}% → {a} 元，X≤{x}% → {b} 元；系数 {coefs}；售后 {c} 元/单；天猫 {d} 元/单", {
+        x: b.badRateThresholdPct,
+        a: b.baseAmountAboveThreshold,
+        b: b.baseAmountWithinThreshold,
+        coefs: b.coefTiers.map((m) => m.coef).join(" / "),
+        c: b.afterSalesPerOrder,
+        d: b.tmallPerOrder
       }));
     }
-    const I = e.ref(null), ee = e.ref("");
-    async function fe() {
-      u.start("run"), I.value = null;
+    const B = e.ref(null), le = e.ref("");
+    async function ge() {
+      u.start("run"), B.value = null;
       try {
         const c = await r.api().reviewRun({
-          period: G.value,
-          jdInstall: L.map(J),
-          jdAfterSales: ne.map(J),
-          tmall: w.map(J),
-          evaluable: Y.map(J),
-          rules: $e()
+          period: ee.value,
+          jdInstall: O.map(X),
+          jdAfterSales: ae.map(X),
+          tmall: T.map(X),
+          evaluable: j.map(X),
+          rules: V()
         });
-        I.value = c.result, ee.value = c.outputPath, u.done("run", a.t("{n} 家服务商，本项总激励 ¥{total}，结果表已生成", { n: c.result.totals.providerCount, total: r.fmtMoney(c.result.totals.total) })), k.success(a.t("好评激励结果表已生成")), X("refresh");
+        B.value = c.result, le.value = c.outputPath, u.done("run", a.t("{n} 家服务商，本项总激励 ¥{total}，结果表已生成", { n: c.result.totals.providerCount, total: r.fmtMoney(c.result.totals.total) })), k.success(a.t("好评激励结果表已生成")), Y("refresh");
       } catch (c) {
         u.fail("run", c);
       }
     }
-    const M = e.reactive({ enabled: !0, day: 10, hour: 9 });
-    e.watch(() => U.state?.review?.paymentReminder, (c) => {
-      c && Object.assign(M, { enabled: c.enabled, day: c.day, hour: c.hour });
+    const A = e.reactive({ enabled: !0, day: 10, hour: 9 });
+    e.watch(() => F.state?.review?.paymentReminder, (c) => {
+      c && Object.assign(A, { enabled: c.enabled, day: c.day, hour: c.hour });
     }, { immediate: !0 });
     async function Ee() {
-      u.start("remind"), (!Number.isFinite(Number(M.day)) || Number(M.day) < 1) && (M.day = 10), (!Number.isFinite(Number(M.hour)) || M.hour === "") && (M.hour = 9);
+      u.start("remind"), (!Number.isFinite(Number(A.day)) || Number(A.day) < 1) && (A.day = 10), (!Number.isFinite(Number(A.hour)) || A.hour === "") && (A.hour = 9);
       try {
-        await r.api().statePatch({ review: { period: G.value, paymentReminder: { ...M } } }), u.done("remind", M.enabled ? a.t("已开启：每月 {d} 日 {h} 点提醒付款", { d: M.day, h: M.hour }) : a.t("提醒已关闭")), X("refresh");
+        await r.api().statePatch({ review: { period: ee.value, paymentReminder: { ...A } } }), u.done("remind", A.enabled ? a.t("已开启：每月 {d} 日 {h} 点提醒付款", { d: A.day, h: A.hour }) : a.t("提醒已关闭")), Y("refresh");
       } catch (c) {
         u.fail("remind", c);
       }
     }
-    const we = e.computed(() => {
-      const c = U.state?.review;
+    const De = e.computed(() => {
+      const c = F.state?.review;
       return c?.lastRunAt ? { at: c.lastRunAt, count: c.lastSummary?.providerCount ?? 0, total: c.lastSummary?.total ?? 0, path: c.lastOutputPath } : null;
     });
     return (c, m) => (e.openBlock(), e.createElementBlock("section", Xt, [
@@ -293,7 +293,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
       }, null, 8, ["title", "metas", "runtime", "current-key", "onJump"]),
       e.createElementVNode("div", Qt, [
         e.createCommentVNode(" 第 1 步：导入评价明细 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "import",
           index: 0,
           title: e.unref(u).metas[0].title,
@@ -314,14 +314,14 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": m[0] || (m[0] = (f) => G.value = f),
+                    "onUpdate:modelValue": m[0] || (m[0] = (y) => ee.value = y),
                     type: "month"
                   },
                   null,
                   512
                   /* NEED_PATCH */
                 ), [
-                  [e.vModelText, G.value]
+                  [e.vModelText, ee.value]
                 ])
               ])
             ]),
@@ -333,22 +333,22 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 1
                 /* TEXT */
               ),
-              e.createVNode(ce, {
+              e.createVNode(pe, {
                 label: c.$t("京东安装评价明细 Excel"),
                 hint: c.$t("京东后台导出的安装评价明细，自营与 POP 各一份都拖进来"),
-                files: j(L),
-                onPicked: m[1] || (m[1] = (f) => H("jdInstall", f)),
-                onRemove: m[2] || (m[2] = (f) => de("jdInstall", f))
+                files: x(O),
+                onPicked: m[1] || (m[1] = (y) => te("jdInstall", y)),
+                onRemove: m[2] || (m[2] = (y) => se("jdInstall", y))
               }, null, 8, ["label", "hint", "files"]),
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(L, (f, b) => (e.openBlock(), e.createBlock(ke, {
-                  key: f.path + f.sheetName,
-                  table: f,
-                  roles: $,
-                  onUpdate: (R) => L[b].mapping = R,
-                  onSheet: (R) => le("jdInstall", b, R)
+                e.renderList(O, (y, $) => (e.openBlock(), e.createBlock(ke, {
+                  key: y.path + y.sheetName,
+                  table: y,
+                  roles: D,
+                  onUpdate: (M) => O[$].mapping = M,
+                  onSheet: (M) => ne("jdInstall", $, M)
                 }, null, 8, ["table", "onUpdate", "onSheet"]))),
                 128
                 /* KEYED_FRAGMENT */
@@ -362,21 +362,21 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 1
                 /* TEXT */
               ),
-              e.createVNode(ce, {
+              e.createVNode(pe, {
                 label: c.$t("京东售后评价明细 Excel"),
-                files: j(ne),
-                onPicked: m[3] || (m[3] = (f) => H("jdAfterSales", f)),
-                onRemove: m[4] || (m[4] = (f) => de("jdAfterSales", f))
+                files: x(ae),
+                onPicked: m[3] || (m[3] = (y) => te("jdAfterSales", y)),
+                onRemove: m[4] || (m[4] = (y) => se("jdAfterSales", y))
               }, null, 8, ["label", "files"]),
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(ne, (f, b) => (e.openBlock(), e.createBlock(ke, {
-                  key: f.path + f.sheetName,
-                  table: f,
-                  roles: K,
-                  onUpdate: (R) => ne[b].mapping = R,
-                  onSheet: (R) => le("jdAfterSales", b, R)
+                e.renderList(ae, (y, $) => (e.openBlock(), e.createBlock(ke, {
+                  key: y.path + y.sheetName,
+                  table: y,
+                  roles: q,
+                  onUpdate: (M) => ae[$].mapping = M,
+                  onSheet: (M) => ne("jdAfterSales", $, M)
                 }, null, 8, ["table", "onUpdate", "onSheet"]))),
                 128
                 /* KEYED_FRAGMENT */
@@ -390,21 +390,21 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 1
                 /* TEXT */
               ),
-              e.createVNode(ce, {
+              e.createVNode(pe, {
                 label: c.$t("天猫评价明细 Excel"),
-                files: j(w),
-                onPicked: m[5] || (m[5] = (f) => H("tmall", f)),
-                onRemove: m[6] || (m[6] = (f) => de("tmall", f))
+                files: x(T),
+                onPicked: m[5] || (m[5] = (y) => te("tmall", y)),
+                onRemove: m[6] || (m[6] = (y) => se("tmall", y))
               }, null, 8, ["label", "files"]),
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(w, (f, b) => (e.openBlock(), e.createBlock(ke, {
-                  key: f.path + f.sheetName,
-                  table: f,
-                  roles: C,
-                  onUpdate: (R) => w[b].mapping = R,
-                  onSheet: (R) => le("tmall", b, R)
+                e.renderList(T, (y, $) => (e.openBlock(), e.createBlock(ke, {
+                  key: y.path + y.sheetName,
+                  table: y,
+                  roles: P,
+                  onUpdate: (M) => T[$].mapping = M,
+                  onSheet: (M) => ne("tmall", $, M)
                 }, null, 8, ["table", "onUpdate", "onSheet"]))),
                 128
                 /* KEYED_FRAGMENT */
@@ -414,8 +414,8 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: !S.value || e.unref(u).isRunning(),
-                onClick: W
+                disabled: !w.value || e.unref(u).isRunning(),
+                onClick: z
               }, [
                 m[24] || (m[24] = e.createElementVNode(
                   "i",
@@ -433,7 +433,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
               e.createElementVNode(
                 "span",
                 sn,
-                e.toDisplayString(c.$t("已选 {n} 份明细", { n: L.length + ne.length + w.length })),
+                e.toDisplayString(c.$t("已选 {n} 份明细", { n: O.length + ae.length + T.length })),
                 1
                 /* TEXT */
               )
@@ -443,7 +443,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 第 2 步：京东安装评价率（客户 2026-09-09 要求：先把评价率算出来、单独成块） "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "rates",
           index: 1,
           title: e.unref(u).metas[1].title,
@@ -474,22 +474,22 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 1
                 /* TEXT */
               ),
-              e.createVNode(ce, {
+              e.createVNode(pe, {
                 label: c.$t("完工总单量 / 评价率报表 Excel"),
                 hint: c.$t("要有「服务商」列，再加「完工总单量」或「评价率 / 差评率」列任一；「中好评价量」列可选（没有就用明细里的非差评数）"),
-                files: j(Y),
-                onPicked: m[7] || (m[7] = (f) => H("evaluable", f)),
-                onRemove: m[8] || (m[8] = (f) => de("evaluable", f))
+                files: x(j),
+                onPicked: m[7] || (m[7] = (y) => te("evaluable", y)),
+                onRemove: m[8] || (m[8] = (y) => se("evaluable", y))
               }, null, 8, ["label", "hint", "files"]),
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(Y, (f, b) => (e.openBlock(), e.createBlock(ke, {
-                  key: f.path + f.sheetName,
-                  table: f,
-                  roles: V,
-                  onUpdate: (R) => Y[b].mapping = R,
-                  onSheet: (R) => le("evaluable", b, R)
+                e.renderList(j, (y, $) => (e.openBlock(), e.createBlock(ke, {
+                  key: y.path + y.sheetName,
+                  table: y,
+                  roles: N,
+                  onUpdate: (M) => j[$].mapping = M,
+                  onSheet: (M) => ne("evaluable", $, M)
                 }, null, 8, ["table", "onUpdate", "onSheet"]))),
                 128
                 /* KEYED_FRAGMENT */
@@ -500,7 +500,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 type: "button",
                 class: "ss-btn primary",
                 disabled: e.unref(u).runtime.import.state !== "done" || e.unref(u).isRunning(),
-                onClick: O
+                onClick: L
               }, [
                 e.createElementVNode(
                   "i",
@@ -512,21 +512,21 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                   /* CLASS */
                 ),
                 e.createTextVNode(
-                  e.toDisplayString(Y.length ? c.$t("计算评价率，下一步") : c.$t("没有这张表，评价率按未知继续")),
+                  e.toDisplayString(j.length ? c.$t("计算评价率，下一步") : c.$t("没有这张表，评价率按未知继续")),
                   1
                   /* TEXT */
                 )
               ], 8, mn)
             ]),
-            x.value ? (e.openBlock(), e.createElementBlock(
+            Z.value ? (e.openBlock(), e.createElementBlock(
               e.Fragment,
               { key: 0 },
               [
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(x.value.warnings, (f) => (e.openBlock(), e.createElementBlock("p", {
-                    key: f,
+                  e.renderList(Z.value.warnings, (y) => (e.openBlock(), e.createElementBlock("p", {
+                    key: y,
                     class: "ss-note warn"
                   }, [
                     m[26] || (m[26] = e.createElementVNode(
@@ -537,7 +537,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                       /* CACHED */
                     )),
                     e.createTextVNode(
-                      e.toDisplayString(f),
+                      e.toDisplayString(y),
                       1
                       /* TEXT */
                     )
@@ -557,7 +557,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(x.value.summary.providerCount),
+                      e.toDisplayString(Z.value.summary.providerCount),
                       1
                       /* TEXT */
                     )
@@ -573,7 +573,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(x.value.summary.withRate),
+                      e.toDisplayString(Z.value.summary.withRate),
                       1
                       /* TEXT */
                     )
@@ -589,7 +589,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(x.value.summary.fromCss),
+                      e.toDisplayString(Z.value.summary.fromCss),
                       1
                       /* TEXT */
                     )
@@ -605,7 +605,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(x.value.summary.fromReport),
+                      e.toDisplayString(Z.value.summary.fromReport),
                       1
                       /* TEXT */
                     )
@@ -621,7 +621,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(x.value.summary.unknown),
+                      e.toDisplayString(Z.value.summary.unknown),
                       1
                       /* TEXT */
                     )
@@ -700,69 +700,69 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
-                        e.renderList(x.value.providers, (f) => (e.openBlock(), e.createElementBlock("tr", {
-                          key: f.provider
+                        e.renderList(Z.value.providers, (y) => (e.openBlock(), e.createElementBlock("tr", {
+                          key: y.provider
                         }, [
                           e.createElementVNode(
                             "td",
                             null,
-                            e.toDisplayString(f.provider),
+                            e.toDisplayString(y.provider),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             wn,
-                            e.toDisplayString(f.completedOrders ?? "—"),
+                            e.toDisplayString(y.completedOrders ?? "—"),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             Bn,
-                            e.toDisplayString(f.ratedOrders),
+                            e.toDisplayString(y.ratedOrders),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             Tn,
-                            e.toDisplayString(f.midGoodOrders),
+                            e.toDisplayString(y.midGoodOrders),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             Cn,
-                            e.toDisplayString(f.rateY == null ? "—" : e.unref(r.fmtPct)(f.rateY)),
+                            e.toDisplayString(y.rateY == null ? "—" : e.unref(r.fmtPct)(y.rateY)),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             null,
-                            e.toDisplayString(T(f.rateYSource)),
+                            e.toDisplayString(_(y.rateYSource)),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             _n,
-                            e.toDisplayString(f.badOrders),
+                            e.toDisplayString(y.badOrders),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             Pn,
-                            e.toDisplayString(e.unref(r.fmtPct)(f.badRateX)),
+                            e.toDisplayString(e.unref(r.fmtPct)(y.badRateX)),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             null,
-                            e.toDisplayString(T(f.badRateXSource)),
+                            e.toDisplayString(_(y.badRateXSource)),
                             1
                             /* TEXT */
                           )
@@ -782,7 +782,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 第 3 步：确认规则 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "rules",
           index: 2,
           title: e.unref(u).metas[2].title,
@@ -810,7 +810,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                   {
                     type: "button",
                     class: "ss-link",
-                    onClick: P
+                    onClick: f
                   },
                   e.toDisplayString(c.$t("恢复文档默认")),
                   1
@@ -828,7 +828,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": m[9] || (m[9] = (f) => v.badRateThresholdPct = f),
+                    "onUpdate:modelValue": m[9] || (m[9] = (y) => b.badRateThresholdPct = y),
                     type: "number",
                     step: "0.1",
                     min: "0"
@@ -839,7 +839,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 ), [
                   [
                     e.vModelText,
-                    v.badRateThresholdPct,
+                    b.badRateThresholdPct,
                     void 0,
                     { number: !0 }
                   ]
@@ -861,7 +861,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": m[10] || (m[10] = (f) => v.baseAmountAboveThreshold = f),
+                    "onUpdate:modelValue": m[10] || (m[10] = (y) => b.baseAmountAboveThreshold = y),
                     type: "number",
                     min: "0"
                   },
@@ -871,7 +871,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 ), [
                   [
                     e.vModelText,
-                    v.baseAmountAboveThreshold,
+                    b.baseAmountAboveThreshold,
                     void 0,
                     { number: !0 }
                   ]
@@ -907,7 +907,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": m[11] || (m[11] = (f) => v.baseAmountWithinThreshold = f),
+                    "onUpdate:modelValue": m[11] || (m[11] = (y) => b.baseAmountWithinThreshold = y),
                     type: "number",
                     min: "0"
                   },
@@ -917,7 +917,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 ), [
                   [
                     e.vModelText,
-                    v.baseAmountWithinThreshold,
+                    b.baseAmountWithinThreshold,
                     void 0,
                     { number: !0 }
                   ]
@@ -947,33 +947,33 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(v.coefTiers, (f, b) => (e.openBlock(), e.createElementBlock("div", {
-                  key: b,
+                e.renderList(b.coefTiers, (y, $) => (e.openBlock(), e.createElementBlock("div", {
+                  key: $,
                   class: "ss-rule-row"
                 }, [
                   e.createElementVNode(
                     "span",
                     In,
-                    e.toDisplayString(b === 0 ? c.$t("Y <") : c.$t("Y ≥")),
+                    e.toDisplayString($ === 0 ? c.$t("Y <") : c.$t("Y ≥")),
                     1
                     /* TEXT */
                   ),
-                  b > 0 ? e.withDirectives((e.openBlock(), e.createElementBlock("input", {
+                  $ > 0 ? e.withDirectives((e.openBlock(), e.createElementBlock("input", {
                     key: 0,
-                    "onUpdate:modelValue": (R) => f.minRatePct = R,
+                    "onUpdate:modelValue": (M) => y.minRatePct = M,
                     type: "number",
                     min: "0",
                     max: "100"
                   }, null, 8, qn)), [
                     [
                       e.vModelText,
-                      f.minRatePct,
+                      y.minRatePct,
                       void 0,
                       { number: !0 }
                     ]
                   ]) : (e.openBlock(), e.createElementBlock("input", {
                     key: 1,
-                    value: v.coefTiers[1]?.minRatePct ?? 50,
+                    value: b.coefTiers[1]?.minRatePct ?? 50,
                     type: "number",
                     disabled: ""
                   }, null, 8, Kn)),
@@ -992,14 +992,14 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                     /* TEXT */
                   ),
                   e.withDirectives(e.createElementVNode("input", {
-                    "onUpdate:modelValue": (R) => f.coef = R,
+                    "onUpdate:modelValue": (M) => y.coef = M,
                     type: "number",
                     step: "0.1",
                     min: "0"
                   }, null, 8, jn), [
                     [
                       e.vModelText,
-                      f.coef,
+                      y.coef,
                       void 0,
                       { number: !0 }
                     ]
@@ -1033,7 +1033,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": m[12] || (m[12] = (f) => v.afterSalesPerOrder = f),
+                    "onUpdate:modelValue": m[12] || (m[12] = (y) => b.afterSalesPerOrder = y),
                     type: "number",
                     min: "0"
                   },
@@ -1043,7 +1043,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 ), [
                   [
                     e.vModelText,
-                    v.afterSalesPerOrder,
+                    b.afterSalesPerOrder,
                     void 0,
                     { number: !0 }
                   ]
@@ -1065,7 +1065,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": m[13] || (m[13] = (f) => v.tmallPerOrder = f),
+                    "onUpdate:modelValue": m[13] || (m[13] = (y) => b.tmallPerOrder = y),
                     type: "number",
                     min: "0"
                   },
@@ -1075,7 +1075,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 ), [
                   [
                     e.vModelText,
-                    v.tmallPerOrder,
+                    b.tmallPerOrder,
                     void 0,
                     { number: !0 }
                   ]
@@ -1093,13 +1093,13 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 {
                   type: "button",
                   class: "ss-link",
-                  onClick: m[14] || (m[14] = (f) => g.value = !g.value)
+                  onClick: m[14] || (m[14] = (y) => Q.value = !Q.value)
                 },
-                e.toDisplayString(g.value ? c.$t("收起口径设置") : c.$t("口径设置（一般不用改）")),
+                e.toDisplayString(Q.value ? c.$t("收起口径设置") : c.$t("口径设置（一般不用改）")),
                 1
                 /* TEXT */
               ),
-              g.value ? (e.openBlock(), e.createElementBlock("div", Jn, [
+              Q.value ? (e.openBlock(), e.createElementBlock("div", Jn, [
                 e.createElementVNode(
                   "span",
                   Zn,
@@ -1110,7 +1110,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "select",
                   {
-                    "onUpdate:modelValue": m[15] || (m[15] = (f) => v.goodStarsMin = f)
+                    "onUpdate:modelValue": m[15] || (m[15] = (y) => b.goodStarsMin = y)
                   },
                   [
                     e.createElementVNode(
@@ -1133,7 +1133,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 ), [
                   [
                     e.vModelSelect,
-                    v.goodStarsMin,
+                    b.goodStarsMin,
                     void 0,
                     { number: !0 }
                   ]
@@ -1148,7 +1148,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "select",
                   {
-                    "onUpdate:modelValue": m[16] || (m[16] = (f) => v.badStarsMax = f)
+                    "onUpdate:modelValue": m[16] || (m[16] = (y) => b.badStarsMax = y)
                   },
                   [
                     e.createElementVNode(
@@ -1178,7 +1178,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 ), [
                   [
                     e.vModelSelect,
-                    v.badStarsMax,
+                    b.badStarsMax,
                     void 0,
                     { number: !0 }
                   ]
@@ -1193,7 +1193,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "select",
                   {
-                    "onUpdate:modelValue": m[17] || (m[17] = (f) => v.badRateDenominator = f)
+                    "onUpdate:modelValue": m[17] || (m[17] = (y) => b.badRateDenominator = y)
                   },
                   [
                     e.createElementVNode(
@@ -1214,7 +1214,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                   512
                   /* NEED_PATCH */
                 ), [
-                  [e.vModelSelect, v.badRateDenominator]
+                  [e.vModelSelect, b.badRateDenominator]
                 ])
               ])) : e.createCommentVNode("v-if", !0),
               e.createElementVNode("p", rl, [
@@ -1237,7 +1237,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 type: "button",
                 class: "ss-btn primary",
                 disabled: e.unref(u).runtime.rates.state !== "done" || e.unref(u).isRunning(),
-                onClick: me
+                onClick: S
               }, [
                 m[35] || (m[35] = e.createElementVNode(
                   "i",
@@ -1258,7 +1258,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 第 4 步：核算 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "run",
           index: 3,
           title: e.unref(u).metas[3].title,
@@ -1272,7 +1272,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 type: "button",
                 class: "ss-btn primary",
                 disabled: e.unref(u).runtime.rules.state !== "done" || e.unref(u).isRunning(),
-                onClick: fe
+                onClick: ge
               }, [
                 e.createElementVNode(
                   "i",
@@ -1289,14 +1289,14 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                   /* TEXT */
                 )
               ], 8, cl),
-              I.value ? (e.openBlock(), e.createElementBlock(
+              B.value ? (e.openBlock(), e.createElementBlock(
                 e.Fragment,
                 { key: 0 },
                 [
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-btn",
-                    onClick: m[18] || (m[18] = (f) => e.unref(r.openPath)(ee.value))
+                    onClick: m[18] || (m[18] = (y) => e.unref(r.openPath)(le.value))
                   }, [
                     m[36] || (m[36] = e.createElementVNode(
                       "i",
@@ -1314,7 +1314,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-btn ghost",
-                    onClick: m[19] || (m[19] = (f) => e.unref(r.openPath)(ee.value, !0))
+                    onClick: m[19] || (m[19] = (y) => e.unref(r.openPath)(le.value, !0))
                   }, [
                     m[37] || (m[37] = e.createElementVNode(
                       "i",
@@ -1334,7 +1334,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 /* STABLE_FRAGMENT */
               )) : e.createCommentVNode("v-if", !0)
             ]),
-            I.value ? (e.openBlock(), e.createElementBlock(
+            B.value ? (e.openBlock(), e.createElementBlock(
               e.Fragment,
               { key: 0 },
               [
@@ -1350,7 +1350,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(I.value.totals.providerCount),
+                      e.toDisplayString(B.value.totals.providerCount),
                       1
                       /* TEXT */
                     )
@@ -1366,7 +1366,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(I.value.totals.installIncentive)),
+                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(B.value.totals.installIncentive)),
                       1
                       /* TEXT */
                     )
@@ -1382,7 +1382,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(I.value.totals.afterSalesIncentive)),
+                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(B.value.totals.afterSalesIncentive)),
                       1
                       /* TEXT */
                     )
@@ -1398,7 +1398,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(I.value.totals.tmallIncentive)),
+                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(B.value.totals.tmallIncentive)),
                       1
                       /* TEXT */
                     )
@@ -1414,7 +1414,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(I.value.totals.total)),
+                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(B.value.totals.total)),
                       1
                       /* TEXT */
                     )
@@ -1423,8 +1423,8 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(I.value.warnings, (f) => (e.openBlock(), e.createElementBlock("p", {
-                    key: f,
+                  e.renderList(B.value.warnings, (y) => (e.openBlock(), e.createElementBlock("p", {
+                    key: y,
                     class: "ss-note warn"
                   }, [
                     m[38] || (m[38] = e.createElementVNode(
@@ -1435,7 +1435,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                       /* CACHED */
                     )),
                     e.createTextVNode(
-                      e.toDisplayString(f),
+                      e.toDisplayString(y),
                       1
                       /* TEXT */
                     )
@@ -1558,105 +1558,105 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
-                        e.renderList(I.value.providers, (f) => (e.openBlock(), e.createElementBlock("tr", {
-                          key: f.provider
+                        e.renderList(B.value.providers, (y) => (e.openBlock(), e.createElementBlock("tr", {
+                          key: y.provider
                         }, [
                           e.createCommentVNode(" 评价率未知（没给可评价单数表）时可评价数只是 = 已评价数，和导出表一样显示「—」 "),
                           e.createElementVNode(
                             "td",
                             null,
-                            e.toDisplayString(f.provider),
+                            e.toDisplayString(y.provider),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             _l,
-                            e.toDisplayString(f.rateYKnown ? f.evaluableOrders : "—"),
+                            e.toDisplayString(y.rateYKnown ? y.evaluableOrders : "—"),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             Pl,
-                            e.toDisplayString(f.ratedOrders),
+                            e.toDisplayString(y.ratedOrders),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             Rl,
-                            e.toDisplayString(f.rateYKnown ? e.unref(r.fmtPct)(f.rateY) : "—"),
+                            e.toDisplayString(y.rateYKnown ? e.unref(r.fmtPct)(y.rateY) : "—"),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             Ml,
-                            e.toDisplayString(f.badOrders),
+                            e.toDisplayString(y.badOrders),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             Al,
-                            e.toDisplayString(e.unref(r.fmtPct)(f.badRateX)),
+                            e.toDisplayString(e.unref(r.fmtPct)(y.badRateX)),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             Ul,
-                            e.toDisplayString(f.goodOrders),
+                            e.toDisplayString(y.goodOrders),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             Ll,
-                            e.toDisplayString(f.baseAmount),
+                            e.toDisplayString(y.baseAmount),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             Fl,
-                            e.toDisplayString(f.coef),
+                            e.toDisplayString(y.coef),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             Ol,
-                            e.toDisplayString(e.unref(r.fmtMoney)(f.installIncentive)),
+                            e.toDisplayString(e.unref(r.fmtMoney)(y.installIncentive)),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             Il,
-                            e.toDisplayString(f.afterSalesSatisfied),
+                            e.toDisplayString(y.afterSalesSatisfied),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             ql,
-                            e.toDisplayString(e.unref(r.fmtMoney)(f.afterSalesIncentive)),
+                            e.toDisplayString(e.unref(r.fmtMoney)(y.afterSalesIncentive)),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             Kl,
-                            e.toDisplayString(f.tmallGood),
+                            e.toDisplayString(y.tmallGood),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             zl,
-                            e.toDisplayString(e.unref(r.fmtMoney)(f.tmallIncentive)),
+                            e.toDisplayString(e.unref(r.fmtMoney)(y.tmallIncentive)),
                             1
                             /* TEXT */
                           ),
@@ -1664,7 +1664,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                             e.createElementVNode(
                               "strong",
                               null,
-                              e.toDisplayString(e.unref(r.fmtMoney)(f.total)),
+                              e.toDisplayString(e.unref(r.fmtMoney)(y.total)),
                               1
                               /* TEXT */
                             )
@@ -1684,14 +1684,14 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                         e.createElementVNode(
                           "td",
                           Yl,
-                          e.toDisplayString(I.value.totals.evaluableOrders),
+                          e.toDisplayString(B.value.totals.evaluableOrders),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "td",
                           xl,
-                          e.toDisplayString(I.value.totals.ratedOrders),
+                          e.toDisplayString(B.value.totals.ratedOrders),
                           1
                           /* TEXT */
                         ),
@@ -1705,7 +1705,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                         e.createElementVNode(
                           "td",
                           Xl,
-                          e.toDisplayString(I.value.totals.badOrders),
+                          e.toDisplayString(B.value.totals.badOrders),
                           1
                           /* TEXT */
                         ),
@@ -1719,7 +1719,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                         e.createElementVNode(
                           "td",
                           Ql,
-                          e.toDisplayString(I.value.totals.goodOrders),
+                          e.toDisplayString(B.value.totals.goodOrders),
                           1
                           /* TEXT */
                         ),
@@ -1740,7 +1740,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                         e.createElementVNode(
                           "td",
                           Jl,
-                          e.toDisplayString(e.unref(r.fmtMoney)(I.value.totals.installIncentive)),
+                          e.toDisplayString(e.unref(r.fmtMoney)(B.value.totals.installIncentive)),
                           1
                           /* TEXT */
                         ),
@@ -1754,7 +1754,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                         e.createElementVNode(
                           "td",
                           Zl,
-                          e.toDisplayString(e.unref(r.fmtMoney)(I.value.totals.afterSalesIncentive)),
+                          e.toDisplayString(e.unref(r.fmtMoney)(B.value.totals.afterSalesIncentive)),
                           1
                           /* TEXT */
                         ),
@@ -1768,14 +1768,14 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                         e.createElementVNode(
                           "td",
                           Gl,
-                          e.toDisplayString(e.unref(r.fmtMoney)(I.value.totals.tmallIncentive)),
+                          e.toDisplayString(e.unref(r.fmtMoney)(B.value.totals.tmallIncentive)),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "td",
                           Hl,
-                          e.toDisplayString(e.unref(r.fmtMoney)(I.value.totals.total)),
+                          e.toDisplayString(e.unref(r.fmtMoney)(B.value.totals.total)),
                           1
                           /* TEXT */
                         )
@@ -1791,7 +1791,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                     -1
                     /* CACHED */
                   )),
-                  e.createElementVNode("code", { title: ee.value }, e.toDisplayString(ee.value), 9, to)
+                  e.createElementVNode("code", { title: le.value }, e.toDisplayString(le.value), 9, to)
                 ])
               ],
               64
@@ -1802,7 +1802,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 第 5 步：付款提醒 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "remind",
           index: 4,
           title: e.unref(u).metas[4].title,
@@ -1816,14 +1816,14 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": m[20] || (m[20] = (f) => M.enabled = f),
+                    "onUpdate:modelValue": m[20] || (m[20] = (y) => A.enabled = y),
                     type: "checkbox"
                   },
                   null,
                   512
                   /* NEED_PATCH */
                 ), [
-                  [e.vModelCheckbox, M.enabled]
+                  [e.vModelCheckbox, A.enabled]
                 ]),
                 e.createElementVNode(
                   "span",
@@ -1843,7 +1843,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
               e.withDirectives(e.createElementVNode(
                 "input",
                 {
-                  "onUpdate:modelValue": m[21] || (m[21] = (f) => M.day = f),
+                  "onUpdate:modelValue": m[21] || (m[21] = (y) => A.day = y),
                   type: "number",
                   min: "1",
                   max: "28"
@@ -1854,7 +1854,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
               ), [
                 [
                   e.vModelText,
-                  M.day,
+                  A.day,
                   void 0,
                   { number: !0 }
                 ]
@@ -1869,7 +1869,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
               e.withDirectives(e.createElementVNode(
                 "input",
                 {
-                  "onUpdate:modelValue": m[22] || (m[22] = (f) => M.hour = f),
+                  "onUpdate:modelValue": m[22] || (m[22] = (y) => A.hour = y),
                   type: "number",
                   min: "0",
                   max: "23"
@@ -1880,7 +1880,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
               ), [
                 [
                   e.vModelText,
-                  M.hour,
+                  A.hour,
                   void 0,
                   { number: !0 }
                 ]
@@ -1921,12 +1921,12 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString(c.$t("到点会在应用内弹提醒并发系统通知；如果在「定时任务 · 结果推送」里配了企微/钉钉/邮箱出口，也会一并推送到手机。上次提醒：{last}", { last: U.state?.review?.paymentReminder?.lastFiredMonth || c.$t("尚未触发") })),
+                e.toDisplayString(c.$t("到点会在应用内弹提醒并发系统通知；如果在「定时任务 · 结果推送」里配了企微/钉钉/邮箱出口，也会一并推送到手机。上次提醒：{last}", { last: F.state?.review?.paymentReminder?.lastFiredMonth || c.$t("尚未触发") })),
                 1
                 /* TEXT */
               )
             ]),
-            we.value ? (e.openBlock(), e.createElementBlock("div", uo, [
+            De.value ? (e.openBlock(), e.createElementBlock("div", uo, [
               m[51] || (m[51] = e.createElementVNode(
                 "i",
                 { class: "ri-history-line" },
@@ -1935,7 +1935,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString(c.$t("上次核算：{at}，{n} 家服务商，合计 ¥{total}", { at: e.unref(r.fmtDateTime)(we.value.at), n: we.value.count, total: e.unref(r.fmtMoney)(we.value.total) })),
+                e.toDisplayString(c.$t("上次核算：{at}，{n} 家服务商，合计 ¥{total}", { at: e.unref(r.fmtDateTime)(De.value.at), n: De.value.count, total: e.unref(r.fmtMoney)(De.value.total) })),
                 1
                 /* TEXT */
               ),
@@ -1945,7 +1945,7 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
                   type: "button",
                   class: "ss-link",
                   style: { "margin-inline-start": "8px" },
-                  onClick: m[23] || (m[23] = (f) => e.unref(r.openPath)(we.value.path))
+                  onClick: m[23] || (m[23] = (y) => e.unref(r.openPath)(De.value.path))
                 },
                 e.toDisplayString(c.$t("打开上次结果表")),
                 1
@@ -1959,12 +1959,12 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
       ])
     ]));
   }
-}), tt = (pe, ie) => {
-  const Z = pe.__vccOpts || pe;
-  for (const [U, X] of ie)
-    Z[U] = X;
-  return Z;
-}, mo = /* @__PURE__ */ tt(co, [["__scopeId", "data-v-75d81d6e"]]), Ce = { provider: "服务商", period: "结算期", payable: "应付合计", sentDate: "发送日期", seq: "序号", date: "日期", originalName: "原文件名" }, Dt = {
+}), tt = (ve, de) => {
+  const H = ve.__vccOpts || ve;
+  for (const [F, Y] of de)
+    H[F] = Y;
+  return H;
+}, mo = /* @__PURE__ */ tt(co, [["__scopeId", "data-v-75d81d6e"]]), Te = { provider: "服务商", period: "结算期", payable: "应付合计", sentDate: "发送日期", seq: "序号", date: "日期", originalName: "原文件名" }, Dt = {
   服务商: { "en-US": "Provider", ar: "مزود_الخدمة" },
   结算期: { "en-US": "Period", ar: "فترة_التسوية" },
   应付合计: { "en-US": "Payable", ar: "المستحق" },
@@ -1973,16 +1973,16 @@ const Xt = { class: "ss-module" }, Qt = { class: "ss-steps" }, Jt = { class: "ss
   日期: { "en-US": "Date", ar: "التاريخ" },
   原文件名: { "en-US": "OriginalName", ar: "اسم_الملف" }
 };
-function po(pe, ie) {
-  return `{${(ie === "en-US" || ie === "ar" ? Dt[pe]?.[ie] : void 0) || pe}}`;
+function po(ve, de) {
+  return `{${(de === "en-US" || de === "ar" ? Dt[ve]?.[de] : void 0) || ve}}`;
 }
 const st = /* @__PURE__ */ new Map();
-for (const [pe, ie] of Object.entries(Dt))
-  st.set(ie["en-US"].toLowerCase(), pe), st.set(ie.ar, pe);
-function vo(pe) {
-  return String(pe || "").replace(/\{([^{}]+)\}/g, (ie, Z) => {
-    const U = st.get(Z.trim()) ?? st.get(Z.trim().toLowerCase());
-    return U ? `{${U}}` : ie;
+for (const [ve, de] of Object.entries(Dt))
+  st.set(de["en-US"].toLowerCase(), ve), st.set(de.ar, ve);
+function vo(ve) {
+  return String(ve || "").replace(/\{([^{}]+)\}/g, (de, H) => {
+    const F = st.get(H.trim()) ?? st.get(H.trim().toLowerCase());
+    return F ? `{${F}}` : de;
   });
 }
 const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss-grid" }, No = { class: "ss-field" }, Vo = { class: "ss-source" }, Eo = { class: "ss-subhead" }, ho = { class: "ss-source" }, ko = { class: "ss-subhead" }, bo = { class: "ss-rule-row" }, $o = { class: "lbl" }, So = ["onUpdate:modelValue"], Do = ["onUpdate:modelValue"], wo = { value: 1 }, Bo = { value: -1 }, To = { class: "ss-actions" }, Co = ["disabled"], _o = { class: "ss-kpis" }, Po = { class: "ss-kpi" }, Ro = { class: "ss-kpi" }, Mo = { class: "ss-kpi" }, Ao = { class: "ss-kpi" }, Uo = { class: "ss-kpi accent" }, Lo = { class: "ss-note" }, Fo = {
@@ -2055,307 +2055,307 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
     dir: {}
   },
   emits: ["refresh"],
-  setup(pe, { expose: ie, emit: Z }) {
-    const U = () => String(a.i18n.global.locale?.value ?? a.i18n.global.locale), X = (o) => po(o, U()), k = e.computed(() => ({ provider: X(Ce.provider), period: X(Ce.period), payable: X(Ce.payable), sentDate: X(Ce.sentDate) })), u = e.computed(() => [Ce.provider, Ce.period, Ce.seq, Ce.date, Ce.originalName].map(X)), $ = pe, K = Z, C = qe.useNotificationStore(), V = r.useSteps([
+  setup(ve, { expose: de, emit: H }) {
+    const F = () => String(a.i18n.global.locale?.value ?? a.i18n.global.locale), Y = (o) => po(o, F()), k = e.computed(() => ({ provider: Y(Te.provider), period: Y(Te.period), payable: Y(Te.payable), sentDate: Y(Te.sentDate) })), u = e.computed(() => [Te.provider, Te.period, Te.seq, Te.date, Te.originalName].map(Y)), D = ve, q = H, P = qe.useNotificationStore(), N = r.useSteps([
       { key: "summary", title: a.t("读取表格并生成结算总汇总表"), hint: a.t("工单结算明细 + 各项激励 / 补扣表 → 服务商结算总汇总表") },
       { key: "split", title: a.t("按服务商拆分附件"), hint: a.t("每家一个 Excel，文件名 = 服务商，子表 = 各补扣费用") },
       { key: "send", title: a.t("邮件下发并记录已读状态"), hint: a.t("逐家发送到服务商邮箱（可多个），回执 / 回信自动打「已读」；未获阅读确认 N 天自动重发、已读 N 天未开票自动催办") },
       { key: "invoice", title: a.t("监听发票回传并归档"), hint: a.t("邮箱 / 企微回传发票 → 自动下载 → 按规则重命名") },
       { key: "track", title: a.t("核销提醒、付款回写与未付款报表"), hint: a.t("3 天未核销提醒 · 核销结束 = 付款时间 · 20 天未开票预警 · 定期报表") }
-    ]), G = [{ key: "provider", required: !0 }, { key: "amount", required: !0, label: a.t("结算金额") }, { key: "orderNo" }], L = [{ key: "provider", required: !0 }, { key: "amount", required: !0, label: a.t("金额") }], ne = [a.t("周日"), a.t("周一"), a.t("周二"), a.t("周三"), a.t("周四"), a.t("周五"), a.t("周六")], w = e.ref($.state?.settlement?.period || r.currentPeriod()), Y = e.reactive([]), Q = e.reactive([]), be = (o) => o.map((d) => ({ path: d.path, name: d.fileName, note: a.t("{n} 行", { n: d.rowCount }) })), S = (o) => (o || "").split(/[\\/]/).pop() || "";
-    async function j(o) {
+    ]), ee = [{ key: "provider", required: !0 }, { key: "amount", required: !0, label: a.t("结算金额") }, { key: "orderNo" }], O = [{ key: "provider", required: !0 }, { key: "amount", required: !0, label: a.t("金额") }], ae = [a.t("周日"), a.t("周一"), a.t("周二"), a.t("周三"), a.t("周四"), a.t("周五"), a.t("周六")], T = e.ref(D.state?.settlement?.period || r.currentPeriod()), j = e.reactive([]), G = e.reactive([]), Se = (o) => o.map((d) => ({ path: d.path, name: d.fileName, note: a.t("{n} 行", { n: d.rowCount }) })), w = (o) => (o || "").split(/[\\/]/).pop() || "";
+    async function x(o) {
       for (const d of o)
-        if (!Y.some((i) => i.path === d))
+        if (!j.some((i) => i.path === d))
           try {
-            Y.push(await r.inspectTable(d, G.map((i) => i.key)));
+            j.push(await r.inspectTable(d, ee.map((i) => i.key)));
           } catch (i) {
-            C.error(r.errorMessage(i));
+            P.error(r.errorMessage(i));
           }
     }
-    function F(o) {
+    function J(o) {
       const d = o.replace(/^已录补扣[-—_ ]*/, "");
       return /激励|补贴|奖励|返利|返点|减免|核销|补发|奖金/.test(d) ? 1 : /补扣|扣款|扣罚|罚款|扣除|考核扣|违约|赔付|扣减/.test(d) ? -1 : 1;
     }
-    async function H(o) {
+    async function te(o) {
       for (const d of o)
-        if (!Q.some((i) => i.path === d))
+        if (!G.some((i) => i.path === d))
           try {
-            const i = await r.inspectTable(d, L.map((q) => q.key), void 0, Ge.feeSheetPrefer), E = i.fileName.replace(/\.(xlsx|xls|xlsm|csv)$/i, "").replace(/^已录补扣[-—_ ]*/, "").replace(/^\d{4}[-_.]?\d{1,2}[-_.]?/, "").slice(0, 31);
-            Q.push({ ...i, name: E, sign: F(E) });
+            const i = await r.inspectTable(d, O.map((I) => I.key), void 0, Ge.feeSheetPrefer), E = i.fileName.replace(/\.(xlsx|xls|xlsm|csv)$/i, "").replace(/^已录补扣[-—_ ]*/, "").replace(/^\d{4}[-_.]?\d{1,2}[-_.]?/, "").slice(0, 31);
+            G.push({ ...i, name: E, sign: J(E) });
           } catch (i) {
-            C.error(r.errorMessage(i));
+            P.error(r.errorMessage(i));
           }
     }
-    function ae(o, d) {
+    function W(o, d) {
       const i = o.findIndex((E) => E.path === d);
       i >= 0 && o.splice(i, 1);
     }
-    async function de(o, d, i, E) {
-      const q = o[d];
+    async function se(o, d, i, E) {
+      const I = o[d];
       try {
-        const Pe = await r.inspectTable(q.path, E.map((A) => A.key), i);
-        o[d] = { ...Pe, ...q.name ? { name: q.name, sign: q.sign } : {} };
+        const Pe = await r.inspectTable(I.path, E.map((U) => U.key), i);
+        o[d] = { ...Pe, ...I.name ? { name: I.name, sign: I.sign } : {} };
       } catch (Pe) {
-        C.error(r.errorMessage(Pe));
+        P.error(r.errorMessage(Pe));
       }
     }
-    const le = e.ref(null), Ve = e.ref(""), x = e.ref($.state?.settlement?.lastSplitDir || ""), J = e.ref([]), T = e.ref($.state?.settlement?.records || []);
-    e.watch(() => $.state?.settlement?.records, (o) => {
-      Array.isArray(o) && (T.value = o);
+    const ne = e.ref(null), Ce = e.ref(""), Z = e.ref(D.state?.settlement?.lastSplitDir || ""), X = e.ref([]), _ = e.ref(D.state?.settlement?.records || []);
+    e.watch(() => D.state?.settlement?.records, (o) => {
+      Array.isArray(o) && (_.value = o);
     });
-    const O = e.computed(() => T.value.filter((o) => o.period === w.value).sort((o, d) => o.provider.localeCompare(d.provider, "zh-CN"))), W = (o) => $.trackingFlags?.[`${o.period}|${o.provider}`] || oe(o);
-    function oe(o) {
-      const d = Date.now(), i = (A) => A ? Math.floor((d - Date.parse(A)) / 864e5) : void 0, E = i(o.sentAt), q = i(o.invoiceReceivedAt), Pe = !!o.writeoffCompletedAt;
+    const L = e.computed(() => _.value.filter((o) => o.period === T.value).sort((o, d) => o.provider.localeCompare(d.provider, "zh-CN"))), z = (o) => D.trackingFlags?.[`${o.period}|${o.provider}`] || ue(o);
+    function ue(o) {
+      const d = Date.now(), i = (U) => U ? Math.floor((d - Date.parse(U)) / 864e5) : void 0, E = i(o.sentAt), I = i(o.invoiceReceivedAt), Pe = !!o.writeoffCompletedAt;
       return {
         paid: Pe,
         daysSinceSent: E,
-        daysSinceInvoice: q,
+        daysSinceInvoice: I,
         invoiceOverdue: !!o.sentAt && !o.invoiceReceivedAt && (E ?? 0) >= 20,
-        writeoffReminderDue: !!o.invoiceReceivedAt && !o.writeoffStartedAt && (q ?? 0) >= 3,
+        writeoffReminderDue: !!o.invoiceReceivedAt && !o.writeoffStartedAt && (I ?? 0) >= 3,
         stage: Pe ? "paid" : o.writeoffStartedAt ? "writeoff_in_progress" : o.invoiceReceivedAt ? "awaiting_writeoff" : o.sentAt ? "awaiting_invoice" : "unsent",
         readState: o.repliedAt ? "replied" : o.readAt ? "read" : o.sentAt ? "sent" : o.sendError ? "failed" : "unsent"
       };
     }
-    async function v(o) {
-      w.value = o.period, Y.splice(0, Y.length), Q.splice(0, Q.length);
-      for (const d of V.metas) V.reset(d.key);
-      V.currentKey.value = "summary", await H(o.feeFiles);
+    async function b(o) {
+      T.value = o.period, j.splice(0, j.length), G.splice(0, G.length);
+      for (const d of N.metas) N.reset(d.key);
+      N.currentKey.value = "summary", await te(o.feeFiles);
     }
-    ie({ prefillDemo: v });
-    async function g() {
-      V.start("summary"), le.value = null;
+    de({ prefillDemo: b });
+    async function Q() {
+      N.start("summary"), ne.value = null;
       try {
-        if (!/^\d{4}-\d{2}$/.test(w.value)) throw new Error(a.t("请选择结算期"));
-        const o = [...Y, ...Q].filter((E) => !E.mapping.provider || !E.mapping.amount);
+        if (!/^\d{4}-\d{2}$/.test(T.value)) throw new Error(a.t("请选择结算期"));
+        const o = [...j, ...G].filter((E) => !E.mapping.provider || !E.mapping.amount);
         if (o.length) throw new Error(a.t("{files} 缺少服务商列或金额列", { files: o.map((E) => E.fileName).join(a.t("、")) }));
         const d = (E) => ({ path: E.path, sheetName: E.sheetName, mapping: E.mapping }), i = await r.api().settlementRun({
-          period: w.value,
-          workOrders: Y.map(d),
-          feeItems: Q.map((E) => ({ ...d(E), name: E.name, sign: E.sign }))
+          period: T.value,
+          workOrders: j.map(d),
+          feeItems: G.map((E) => ({ ...d(E), name: E.name, sign: E.sign }))
         });
-        le.value = i.result, Ve.value = i.summaryPath, x.value = i.splitDir, J.value = i.files, T.value = [...T.value.filter((E) => E.period !== w.value), ...i.records];
-        for (const E of i.records) me[E.provider] === void 0 && (me[E.provider] = !0);
-        V.done("summary", a.t("{n} 家服务商，应付合计 ¥{total}，汇总表与 {m} 个拆分附件已生成", { n: i.result.totals.providerCount, total: r.fmtMoney(i.result.totals.netTotal), m: i.files.length })), V.done("split", a.t("{m} 个服务商附件，子表按费用项命名", { m: i.files.length })), V.currentKey.value = "split", await r.api().statePatch({ settlement: { period: w.value } }), K("refresh");
+        ne.value = i.result, Ce.value = i.summaryPath, Z.value = i.splitDir, X.value = i.files, _.value = [..._.value.filter((E) => E.period !== T.value), ...i.records];
+        for (const E of i.records) S[E.provider] === void 0 && (S[E.provider] = !0);
+        N.done("summary", a.t("{n} 家服务商，应付合计 ¥{total}，汇总表与 {m} 个拆分附件已生成", { n: i.result.totals.providerCount, total: r.fmtMoney(i.result.totals.netTotal), m: i.files.length })), N.done("split", a.t("{m} 个服务商附件，子表按费用项命名", { m: i.files.length })), N.currentKey.value = "split", await r.api().statePatch({ settlement: { period: T.value } }), q("refresh");
       } catch (o) {
-        V.fail("summary", o);
+        N.fail("summary", o);
       }
     }
-    function D() {
-      V.done("split", a.t("{m} 个服务商附件已确认", { m: J.value.length }));
+    function ce() {
+      N.done("split", a.t("{m} 个服务商附件已确认", { m: X.value.length }));
     }
-    const P = e.ref($.state?.settlement?.mailSubjectTemplate || ""), $e = e.ref($.state?.settlement?.mailBodyTemplate || ""), me = e.reactive({}), I = e.computed(() => O.value.filter((o) => me[o.provider]).map((o) => o.provider)), ee = e.ref([]), fe = e.computed(() => $.email || {});
-    function M(o) {
-      for (const d of O.value) me[d.provider] = o;
+    const f = e.ref(D.state?.settlement?.mailSubjectTemplate || ""), V = e.ref(D.state?.settlement?.mailBodyTemplate || ""), S = e.reactive({}), B = e.computed(() => L.value.filter((o) => S[o.provider]).map((o) => o.provider)), le = e.ref([]), ge = e.computed(() => D.email || {});
+    function A(o) {
+      for (const d of L.value) S[d.provider] = o;
     }
     async function Ee(o, d) {
       try {
-        const i = await r.api().settlementTrackUpdate({ period: w.value, provider: o, patch: { email: d.trim() } }), E = T.value.findIndex((q) => q.period === w.value && q.provider === o);
-        E >= 0 && (T.value[E] = i.record);
+        const i = await r.api().settlementTrackUpdate({ period: T.value, provider: o, patch: { email: d.trim() } }), E = _.value.findIndex((I) => I.period === T.value && I.provider === o);
+        E >= 0 && (_.value[E] = i.record);
       } catch (i) {
-        C.error(r.errorMessage(i));
+        P.error(r.errorMessage(i));
       }
     }
-    async function we() {
+    async function De() {
       const o = await r.pickFiles("excel", !1, a.t("选择服务商通讯录 Excel（含服务商、邮箱列）"));
       if (o[0])
         try {
           const d = await r.api().contactsImport({ path: o[0] });
-          C.success(a.t("已导入 {n} 条服务商联系方式", { n: d.imported }));
-          for (const i of O.value) {
-            const E = (d.providerDirectory || []).find((q) => q.provider === i.provider);
+          P.success(a.t("已导入 {n} 条服务商联系方式", { n: d.imported }));
+          for (const i of L.value) {
+            const E = (d.providerDirectory || []).find((I) => I.provider === i.provider);
             E?.email && E.email !== i.email && await Ee(i.provider, E.email);
           }
-          K("refresh");
+          q("refresh");
         } catch (d) {
-          C.error(r.errorMessage(d));
+          P.error(r.errorMessage(d));
         }
     }
     async function c() {
-      V.start("send"), ee.value = [];
+      N.start("send"), le.value = [];
       try {
-        await r.api().statePatch({ settlement: { mailSubjectTemplate: P.value, mailBodyTemplate: $e.value } });
-        const o = await r.api().settlementSend({ period: w.value, providers: I.value, subjectTemplate: P.value, bodyTemplate: $e.value, requestReadReceipt: !0 });
-        ee.value = o.outcomes, T.value = [...T.value.filter((E) => E.period !== w.value), ...o.records];
+        await r.api().statePatch({ settlement: { mailSubjectTemplate: f.value, mailBodyTemplate: V.value } });
+        const o = await r.api().settlementSend({ period: T.value, providers: B.value, subjectTemplate: f.value, bodyTemplate: V.value, requestReadReceipt: !0 });
+        le.value = o.outcomes, _.value = [..._.value.filter((E) => E.period !== T.value), ...o.records];
         const d = o.outcomes.filter((E) => E.ok).length, i = o.outcomes.length - d;
         if (d === 0) throw new Error(o.outcomes.map((E) => `${E.provider}${a.t("：")}${E.message}`).join(a.t("；")));
-        V.done("send", a.t("已发送 {a} 家{b}", { a: d, b: i ? a.t("，{n} 家失败（见下方原因）", { n: i }) : "" })), K("refresh");
+        N.done("send", a.t("已发送 {a} 家{b}", { a: d, b: i ? a.t("，{n} 家失败（见下方原因）", { n: i }) : "" })), q("refresh");
       } catch (o) {
-        V.fail("send", o);
+        N.fail("send", o);
       }
     }
-    const m = e.reactive({ enabled: !!$.state?.settlement?.followUp?.enabled, days: Number($.state?.settlement?.followUp?.days) || 3 }), f = e.ref(!1), b = e.ref($.state?.settlement?.nudgeSubjectTemplate || ""), R = e.ref($.state?.settlement?.nudgeBodyTemplate || ""), Se = e.ref("");
-    async function ve() {
+    const m = e.reactive({ enabled: !!D.state?.settlement?.followUp?.enabled, days: Number(D.state?.settlement?.followUp?.days) || 3 }), y = e.ref(!1), $ = e.ref(D.state?.settlement?.nudgeSubjectTemplate || ""), M = e.ref(D.state?.settlement?.nudgeBodyTemplate || ""), be = e.ref("");
+    async function ye() {
       (!Number.isFinite(m.days) || m.days < 1) && (m.days = 1);
       try {
         await r.api().statePatch({ settlement: { followUp: { enabled: m.enabled, days: m.days } } });
       } catch (o) {
-        C.error(r.errorMessage(o));
+        P.error(r.errorMessage(o));
       }
     }
     async function Ue() {
       try {
-        await r.api().statePatch({ settlement: { nudgeSubjectTemplate: b.value, nudgeBodyTemplate: R.value } });
+        await r.api().statePatch({ settlement: { nudgeSubjectTemplate: $.value, nudgeBodyTemplate: M.value } });
       } catch (o) {
-        C.error(r.errorMessage(o));
+        P.error(r.errorMessage(o));
       }
     }
     async function Ke(o) {
-      Se.value = o;
+      be.value = o;
       try {
-        const d = await r.api().settlementNudge({ period: w.value, providers: [o] });
-        T.value = [...T.value.filter((E) => E.period !== w.value), ...d.records];
+        const d = await r.api().settlementNudge({ period: T.value, providers: [o] });
+        _.value = [..._.value.filter((E) => E.period !== T.value), ...d.records];
         const i = d.outcomes?.[0];
-        i?.ok ? C.success(a.t("已向 {p} 发出催办邮件（{e}）", { p: o, e: i.email || "" })) : C.error(a.t("{p}：{m}", { p: o, m: i?.message || a.t("催办失败") })), K("refresh");
+        i?.ok ? P.success(a.t("已向 {p} 发出催办邮件（{e}）", { p: o, e: i.email || "" })) : P.error(a.t("{p}：{m}", { p: o, m: i?.message || a.t("催办失败") })), q("refresh");
       } catch (d) {
-        C.error(r.errorMessage(d));
+        P.error(r.errorMessage(d));
       } finally {
-        Se.value = "";
+        be.value = "";
       }
     }
     async function ze() {
       try {
         const o = await r.api().settlementScanNow();
-        T.value = o.records, C.info(a.t("已刷新：阅读状态更新 {a} 条，发票 {b} 份", { a: o.receipts, b: o.invoices })), K("refresh");
+        _.value = o.records, P.info(a.t("已刷新：阅读状态更新 {a} 条，发票 {b} 份", { a: o.receipts, b: o.invoices })), q("refresh");
       } catch (o) {
-        C.error(r.errorMessage(o));
+        P.error(r.errorMessage(o));
       }
     }
     function je(o) {
-      const d = W(o).readState;
+      const d = z(o).readState;
       return d === "replied" ? a.t("收到收件人回复") : d === "read" ? o.readSource === "mailbox" ? a.t("收件邮箱标记已读") : a.t("收到收件人已读回执") : d === "sent" ? a.t("已发送，阅读状态未知") : d === "failed" ? a.t("发送失败") : a.t("未发送");
     }
     function We(o) {
-      const d = W(o).readState;
+      const d = z(o).readState;
       return d === "replied" || d === "read" ? "ok" : d === "sent" ? "warn" : d === "failed" ? "bad" : "";
     }
-    const p = e.ref($.state?.settlement?.invoiceNameTemplate || `${X(Ce.provider)}_${X(Ce.period)}_${a.t("发票")}${X(Ce.seq)}`), s = e.computed(() => vo(p.value).replace("{服务商}", a.t("某某服务商")).replace("{结算期}", w.value).replace("{序号}", "01").replace("{日期}", "20260901").replace("{原文件名}", "scan") + ".pdf"), y = e.computed(() => $.dir || $.state?.outputDir || "");
-    async function B() {
+    const p = e.ref(D.state?.settlement?.invoiceNameTemplate || `${Y(Te.provider)}_${Y(Te.period)}_${a.t("发票")}${Y(Te.seq)}`), s = e.computed(() => vo(p.value).replace("{服务商}", a.t("某某服务商")).replace("{结算期}", T.value).replace("{序号}", "01").replace("{日期}", "20260901").replace("{原文件名}", "scan") + ".pdf"), v = e.computed(() => D.dir || D.state?.outputDir || "");
+    async function C() {
       try {
         await r.api().statePatch({ settlement: { invoiceNameTemplate: p.value } });
       } catch (o) {
-        C.error(r.errorMessage(o));
+        P.error(r.errorMessage(o));
       }
     }
-    async function _(o) {
+    async function R(o) {
       const d = await r.pickFiles("invoice", !0, a.t("选择 {p} 的发票文件", { p: o }));
       d.length && await _e(o, d);
     }
-    async function z(o, d) {
+    async function K(o, d) {
       const i = r.droppedPaths(d, r.INVOICE_RE);
       i.length && await _e(o, i);
     }
     async function _e(o, d) {
       try {
-        const i = await r.api().settlementImportInvoices({ period: w.value, provider: o, paths: d }), E = T.value.findIndex((q) => q.period === w.value && q.provider === o);
-        E >= 0 && i.record && (T.value[E] = i.record), C.success(a.t("已归档 {n} 份发票", { n: i.saved.length })), K("refresh");
+        const i = await r.api().settlementImportInvoices({ period: T.value, provider: o, paths: d }), E = _.value.findIndex((I) => I.period === T.value && I.provider === o);
+        E >= 0 && i.record && (_.value[E] = i.record), P.success(a.t("已归档 {n} 份发票", { n: i.saved.length })), q("refresh");
       } catch (i) {
-        C.error(r.errorMessage(i));
+        P.error(r.errorMessage(i));
       }
     }
     async function it() {
-      V.start("invoice");
+      N.start("invoice");
       try {
         const o = await r.api().settlementScanNow();
-        T.value = o.records;
-        const d = O.value.filter((i) => i.invoiceReceivedAt).length;
-        V.done("invoice", a.t("本次新收 {a} 份发票；本期已收到发票 {b} / {c} 家", { a: o.invoices, b: d, c: O.value.length })), K("refresh");
+        _.value = o.records;
+        const d = L.value.filter((i) => i.invoiceReceivedAt).length;
+        N.done("invoice", a.t("本次新收 {a} 份发票；本期已收到发票 {b} / {c} 家", { a: o.invoices, b: d, c: L.value.length })), q("refresh");
       } catch (o) {
-        V.fail("invoice", o);
+        N.fail("invoice", o);
       }
     }
-    const Re = e.ref($.state?.settlement?.expenseSystemUrl || "");
-    async function Be() {
+    const Re = e.ref(D.state?.settlement?.expenseSystemUrl || "");
+    async function we() {
       try {
         await r.api().statePatch({ settlement: { expenseSystemUrl: Re.value } });
       } catch (o) {
-        C.error(r.errorMessage(o));
+        P.error(r.errorMessage(o));
       }
     }
     async function dt() {
-      await r.openEmbeddedBrowser(Re.value, "service-settlement-expense") || C.warn(a.t("内置浏览器不可用，请手动打开费控系统"));
+      await r.openEmbeddedBrowser(Re.value, "service-settlement-expense") || P.warn(a.t("内置浏览器不可用，请手动打开费控系统"));
     }
-    const ye = (o) => o ? r.fmtDate(o) : "";
+    const fe = (o) => o ? r.fmtDate(o) : "";
     async function Ye(o, d, i) {
-      V.start("track");
+      N.start("track");
       try {
-        const E = await r.api().settlementTrackUpdate({ period: w.value, provider: o, patch: { [d]: i ? `${i}T12:00:00` : "" } }), q = T.value.findIndex((A) => A.period === w.value && A.provider === o);
-        q >= 0 && (T.value[q] = E.record);
-        const Pe = O.value.filter((A) => A.writeoffCompletedAt).length;
-        V.done("track", a.t("已登记；本期已付款 {a} / {b} 家", { a: Pe, b: O.value.length })), K("refresh");
+        const E = await r.api().settlementTrackUpdate({ period: T.value, provider: o, patch: { [d]: i ? `${i}T12:00:00` : "" } }), I = _.value.findIndex((U) => U.period === T.value && U.provider === o);
+        I >= 0 && (_.value[I] = E.record);
+        const Pe = L.value.filter((U) => U.writeoffCompletedAt).length;
+        N.done("track", a.t("已登记；本期已付款 {a} / {b} 家", { a: Pe, b: L.value.length })), q("refresh");
       } catch (E) {
-        V.fail("track", E);
+        N.fail("track", E);
       }
     }
     async function ut() {
       const o = await r.pickFiles("excel", !1, a.t("选择费控系统导出的核销流程表"));
       if (o[0]) {
-        V.start("track");
+        N.start("track");
         try {
-          const d = await r.api().settlementWritebackImport({ period: w.value, path: o[0] });
-          T.value = [...T.value.filter((i) => i.period !== w.value), ...d.records], V.done("track", a.t("回写 {n} 家服务商的核销状态{m}", { n: d.updated, m: d.missing.length ? a.t("；{k} 家在本期没有记录：{names}", { k: d.missing.length, names: d.missing.slice(0, 5).join(a.t("、")) }) : "" })), K("refresh");
+          const d = await r.api().settlementWritebackImport({ period: T.value, path: o[0] });
+          _.value = [..._.value.filter((i) => i.period !== T.value), ...d.records], N.done("track", a.t("回写 {n} 家服务商的核销状态{m}", { n: d.updated, m: d.missing.length ? a.t("；{k} 家在本期没有记录：{names}", { k: d.missing.length, names: d.missing.slice(0, 5).join(a.t("、")) }) : "" })), q("refresh");
         } catch (d) {
-          V.fail("track", d);
+          N.fail("track", d);
         }
       }
     }
-    const ct = (o) => ({ unsent: a.t("未下发"), awaiting_invoice: a.t("待开票"), awaiting_writeoff: a.t("待核销"), writeoff_in_progress: a.t("核销中"), paid: a.t("已付款") })[o] || o, se = (o) => o === "paid" ? "ok" : o === "awaiting_writeoff" ? "warn" : o === "writeoff_in_progress" ? "brand" : "", ue = e.reactive({ enabled: !1, weekday: 1, hour: 9 });
-    e.watch(() => $.state?.settlement?.unpaidReport, (o) => {
-      o && Object.assign(ue, { enabled: o.enabled, weekday: o.weekday, hour: o.hour });
-    }, { immediate: !0 }), e.watch(() => $.state?.settlement?.followUp, (o) => {
+    const ct = (o) => ({ unsent: a.t("未下发"), awaiting_invoice: a.t("待开票"), awaiting_writeoff: a.t("待核销"), writeoff_in_progress: a.t("核销中"), paid: a.t("已付款") })[o] || o, re = (o) => o === "paid" ? "ok" : o === "awaiting_writeoff" ? "warn" : o === "writeoff_in_progress" ? "brand" : "", me = e.reactive({ enabled: !1, weekday: 1, hour: 9 });
+    e.watch(() => D.state?.settlement?.unpaidReport, (o) => {
+      o && Object.assign(me, { enabled: o.enabled, weekday: o.weekday, hour: o.hour });
+    }, { immediate: !0 }), e.watch(() => D.state?.settlement?.followUp, (o) => {
       o && Object.assign(m, { enabled: !!o.enabled, days: Number(o.days) || 3 });
-    }, { immediate: !0 }), e.watch(() => $.state?.settlement?.nudgeSubjectTemplate, (o) => {
-      o && !b.value && (b.value = o);
-    }, { immediate: !0 }), e.watch(() => $.state?.settlement?.nudgeBodyTemplate, (o) => {
-      o && !R.value && (R.value = o);
+    }, { immediate: !0 }), e.watch(() => D.state?.settlement?.nudgeSubjectTemplate, (o) => {
+      o && !$.value && ($.value = o);
+    }, { immediate: !0 }), e.watch(() => D.state?.settlement?.nudgeBodyTemplate, (o) => {
+      o && !M.value && (M.value = o);
     }, { immediate: !0 });
     async function Le() {
       try {
-        await r.api().statePatch({ settlement: { unpaidReport: { ...ue } } });
+        await r.api().statePatch({ settlement: { unpaidReport: { ...me } } });
       } catch (o) {
-        C.error(r.errorMessage(o));
+        P.error(r.errorMessage(o));
       }
     }
     const Fe = e.ref(null);
     async function mt() {
-      V.start("track");
+      N.start("track");
       try {
-        const o = await r.api().settlementReport({ period: w.value });
-        Fe.value = o, V.done("track", a.t("未完成付款报表已生成：{n} 家未付款", { n: o.unpaidCount }));
+        const o = await r.api().settlementReport({ period: T.value });
+        Fe.value = o, N.done("track", a.t("未完成付款报表已生成：{n} 家未付款", { n: o.unpaidCount }));
       } catch (o) {
-        V.fail("track", o);
+        N.fail("track", o);
       }
     }
     function he() {
-      for (const d of ["summary", "split", "send", "invoice", "track"]) V.reset(d);
-      le.value = null, Ve.value = "", J.value = [], ee.value = [], Fe.value = null;
-      for (const d of Object.keys(me)) delete me[d];
-      const o = O.value;
+      for (const d of ["summary", "split", "send", "invoice", "track"]) N.reset(d);
+      ne.value = null, Ce.value = "", X.value = [], le.value = [], Fe.value = null;
+      for (const d of Object.keys(S)) delete S[d];
+      const o = L.value;
       if (!o.length) {
-        V.currentKey.value = "summary";
+        N.currentKey.value = "summary";
         return;
       }
-      V.set("summary", { state: "done", summary: a.t("本期已有 {n} 家服务商的结算记录（可重新生成）", { n: o.length }) }), V.set("split", { state: "done" }), o.some((d) => d.sentAt) && V.set("send", { state: "done", summary: a.t("已下发 {n} 家", { n: o.filter((d) => d.sentAt).length }) }), o.some((d) => d.invoiceReceivedAt) && V.set("invoice", { state: "done", summary: a.t("已收到发票 {n} 家", { n: o.filter((d) => d.invoiceReceivedAt).length }) }), V.currentKey.value = o.some((d) => d.invoiceReceivedAt) ? "track" : o.some((d) => d.sentAt) ? "invoice" : "send";
-      for (const d of o) me[d.provider] = !d.sentAt;
+      N.set("summary", { state: "done", summary: a.t("本期已有 {n} 家服务商的结算记录（可重新生成）", { n: o.length }) }), N.set("split", { state: "done" }), o.some((d) => d.sentAt) && N.set("send", { state: "done", summary: a.t("已下发 {n} 家", { n: o.filter((d) => d.sentAt).length }) }), o.some((d) => d.invoiceReceivedAt) && N.set("invoice", { state: "done", summary: a.t("已收到发票 {n} 家", { n: o.filter((d) => d.invoiceReceivedAt).length }) }), N.currentKey.value = o.some((d) => d.invoiceReceivedAt) ? "track" : o.some((d) => d.sentAt) ? "invoice" : "send";
+      for (const d of o) S[d.provider] = !d.sentAt;
     }
-    return he(), e.watch(w, () => {
-      V.isRunning() || he();
+    return he(), e.watch(T, () => {
+      N.isRunning() || he();
     }), (o, d) => (e.openBlock(), e.createElementBlock("section", yo, [
       e.createVNode(rt, {
         title: o.$t("服务费用结案汇总、下发及付款跟踪"),
-        metas: e.unref(V).metas,
-        runtime: e.unref(V).runtime,
-        "current-key": e.unref(V).currentKey.value,
+        metas: e.unref(N).metas,
+        runtime: e.unref(N).runtime,
+        "current-key": e.unref(N).currentKey.value,
         onJump: e.unref(r.scrollToStep)
       }, null, 8, ["title", "metas", "runtime", "current-key", "onJump"]),
       e.createElementVNode("div", fo, [
         e.createCommentVNode(" 第 1 步：读取表格 → 汇总 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "summary",
           index: 0,
-          title: e.unref(V).metas[0].title,
-          hint: e.unref(V).metas[0].hint,
-          runtime: e.unref(V).runtime.summary,
-          "is-current": e.unref(V).currentKey.value === "summary"
+          title: e.unref(N).metas[0].title,
+          hint: e.unref(N).metas[0].hint,
+          runtime: e.unref(N).runtime.summary,
+          "is-current": e.unref(N).currentKey.value === "summary"
         }, {
           default: e.withCtx(() => [
             e.createElementVNode("div", go, [
@@ -2370,14 +2370,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": d[0] || (d[0] = (i) => w.value = i),
+                    "onUpdate:modelValue": d[0] || (d[0] = (i) => T.value = i),
                     type: "month"
                   },
                   null,
                   512
                   /* NEED_PATCH */
                 ), [
-                  [e.vModelText, w.value]
+                  [e.vModelText, T.value]
                 ])
               ])
             ]),
@@ -2389,22 +2389,22 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 1
                 /* TEXT */
               ),
-              e.createVNode(ce, {
+              e.createVNode(pe, {
                 label: o.$t("工单结算明细 Excel"),
                 hint: o.$t("每行一张工单，含服务商与结算金额"),
-                files: be(Y),
-                onPicked: d[1] || (d[1] = (i) => j(i)),
-                onRemove: d[2] || (d[2] = (i) => ae(Y, i))
+                files: Se(j),
+                onPicked: d[1] || (d[1] = (i) => x(i)),
+                onRemove: d[2] || (d[2] = (i) => W(j, i))
               }, null, 8, ["label", "hint", "files"]),
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(Y, (i, E) => (e.openBlock(), e.createBlock(ke, {
+                e.renderList(j, (i, E) => (e.openBlock(), e.createBlock(ke, {
                   key: i.path + i.sheetName,
                   table: i,
-                  roles: G,
-                  onUpdate: (q) => Y[E].mapping = q,
-                  onSheet: (q) => de(Y, E, q, G)
+                  roles: ee,
+                  onUpdate: (I) => j[E].mapping = I,
+                  onSheet: (I) => se(j, E, I, ee)
                 }, null, 8, ["table", "onUpdate", "onSheet"]))),
                 128
                 /* KEYED_FRAGMENT */
@@ -2418,17 +2418,17 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 1
                 /* TEXT */
               ),
-              e.createVNode(ce, {
+              e.createVNode(pe, {
                 label: o.$t("激励 / 补扣表格 Excel"),
                 hint: o.$t("例如：好评激励.xlsx、质量补扣.xlsx、培训费用补扣.xlsx"),
-                files: be(Q),
-                onPicked: d[3] || (d[3] = (i) => H(i)),
-                onRemove: d[4] || (d[4] = (i) => ae(Q, i))
+                files: Se(G),
+                onPicked: d[3] || (d[3] = (i) => te(i)),
+                onRemove: d[4] || (d[4] = (i) => W(G, i))
               }, null, 8, ["label", "hint", "files"]),
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(Q, (i, E) => (e.openBlock(), e.createElementBlock("div", {
+                e.renderList(G, (i, E) => (e.openBlock(), e.createElementBlock("div", {
                   key: i.path + i.sheetName,
                   class: "ss-fee"
                 }, [
@@ -2441,14 +2441,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       /* TEXT */
                     ),
                     e.withDirectives(e.createElementVNode("input", {
-                      "onUpdate:modelValue": (q) => i.name = q,
+                      "onUpdate:modelValue": (I) => i.name = I,
                       type: "text",
                       style: { width: "220px", "text-align": "left" }
                     }, null, 8, So), [
                       [e.vModelText, i.name]
                     ]),
                     e.withDirectives(e.createElementVNode("select", {
-                      "onUpdate:modelValue": (q) => i.sign = q
+                      "onUpdate:modelValue": (I) => i.sign = I
                     }, [
                       e.createElementVNode(
                         "option",
@@ -2475,9 +2475,9 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   ]),
                   e.createVNode(ke, {
                     table: i,
-                    roles: L,
-                    onUpdate: (q) => Q[E].mapping = q,
-                    onSheet: (q) => de(Q, E, q, L)
+                    roles: O,
+                    onUpdate: (I) => G[E].mapping = I,
+                    onSheet: (I) => se(G, E, I, O)
                   }, null, 8, ["table", "onUpdate", "onSheet"])
                 ]))),
                 128
@@ -2489,13 +2489,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: !Y.length && !Q.length || e.unref(V).isRunning(),
-                onClick: g
+                disabled: !j.length && !G.length || e.unref(N).isRunning(),
+                onClick: Q
               }, [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(e.unref(V).runtime.summary.state === "running" ? "ri-loader-4-line spin" : "ri-table-line")
+                    class: e.normalizeClass(e.unref(N).runtime.summary.state === "running" ? "ri-loader-4-line spin" : "ri-table-line")
                   },
                   null,
                   2
@@ -2507,11 +2507,11 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   /* TEXT */
                 )
               ], 8, Co),
-              le.value ? (e.openBlock(), e.createElementBlock("button", {
+              ne.value ? (e.openBlock(), e.createElementBlock("button", {
                 key: 0,
                 type: "button",
                 class: "ss-btn",
-                onClick: d[5] || (d[5] = (i) => e.unref(r.openPath)(Ve.value))
+                onClick: d[5] || (d[5] = (i) => e.unref(r.openPath)(Ce.value))
               }, [
                 d[25] || (d[25] = e.createElementVNode(
                   "i",
@@ -2527,7 +2527,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 )
               ])) : e.createCommentVNode("v-if", !0)
             ]),
-            le.value ? (e.openBlock(), e.createElementBlock(
+            ne.value ? (e.openBlock(), e.createElementBlock(
               e.Fragment,
               { key: 0 },
               [
@@ -2543,7 +2543,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(le.value.totals.providerCount),
+                      e.toDisplayString(ne.value.totals.providerCount),
                       1
                       /* TEXT */
                     )
@@ -2559,7 +2559,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(le.value.totals.workOrderAmount)),
+                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(ne.value.totals.workOrderAmount)),
                       1
                       /* TEXT */
                     )
@@ -2575,7 +2575,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(le.value.totals.incentiveTotal)),
+                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(ne.value.totals.incentiveTotal)),
                       1
                       /* TEXT */
                     )
@@ -2591,7 +2591,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(le.value.totals.deductionTotal)),
+                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(ne.value.totals.deductionTotal)),
                       1
                       /* TEXT */
                     )
@@ -2607,7 +2607,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(le.value.totals.netTotal)),
+                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(ne.value.totals.netTotal)),
                       1
                       /* TEXT */
                     )
@@ -2616,7 +2616,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(le.value.warnings, (i) => (e.openBlock(), e.createElementBlock("p", {
+                  e.renderList(ne.value.warnings, (i) => (e.openBlock(), e.createElementBlock("p", {
                     key: i,
                     class: "ss-note warn"
                   }, [
@@ -2645,13 +2645,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 第 2 步：拆分 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "split",
           index: 1,
-          title: e.unref(V).metas[1].title,
-          hint: e.unref(V).metas[1].hint,
-          runtime: e.unref(V).runtime.split,
-          "is-current": e.unref(V).currentKey.value === "split"
+          title: e.unref(N).metas[1].title,
+          hint: e.unref(N).metas[1].hint,
+          runtime: e.unref(N).runtime.split,
+          "is-current": e.unref(N).currentKey.value === "split"
         }, {
           default: e.withCtx(() => [
             e.createElementVNode("p", Lo, [
@@ -2668,7 +2668,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 /* TEXT */
               )
             ]),
-            J.value.length ? (e.openBlock(), e.createElementBlock("div", Fo, [
+            X.value.length ? (e.openBlock(), e.createElementBlock("div", Fo, [
               e.createElementVNode("table", Oo, [
                 e.createElementVNode("thead", null, [
                   e.createElementVNode("tr", null, [
@@ -2706,7 +2706,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(J.value, (i) => (e.openBlock(), e.createElementBlock("tr", {
+                    e.renderList(X.value, (i) => (e.openBlock(), e.createElementBlock("tr", {
                       key: i.provider
                     }, [
                       e.createElementVNode(
@@ -2720,7 +2720,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                         e.createElementVNode(
                           "code",
                           null,
-                          e.toDisplayString(S(i.path)),
+                          e.toDisplayString(w(i.path)),
                           1
                           /* TEXT */
                         )
@@ -2750,8 +2750,8 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn",
-                disabled: !x.value,
-                onClick: d[6] || (d[6] = (i) => e.unref(r.openPath)(x.value))
+                disabled: !Z.value,
+                onClick: d[6] || (d[6] = (i) => e.unref(r.openPath)(Z.value))
               }, [
                 d[29] || (d[29] = e.createElementVNode(
                   "i",
@@ -2769,8 +2769,8 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: !J.value.length || e.unref(V).isRunning(),
-                onClick: D
+                disabled: !X.value.length || e.unref(N).isRunning(),
+                onClick: ce
               }, [
                 d[30] || (d[30] = e.createElementVNode(
                   "i",
@@ -2791,16 +2791,16 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 第 3 步：邮件下发 + 已读打标 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "send",
           index: 2,
-          title: e.unref(V).metas[2].title,
-          hint: e.unref(V).metas[2].hint,
-          runtime: e.unref(V).runtime.send,
-          "is-current": e.unref(V).currentKey.value === "send"
+          title: e.unref(N).metas[2].title,
+          hint: e.unref(N).metas[2].hint,
+          runtime: e.unref(N).runtime.send,
+          "is-current": e.unref(N).currentKey.value === "send"
         }, {
           default: e.withCtx(() => [
-            !fe.value.smtpConfigured && !fe.value.officialRelay ? (e.openBlock(), e.createElementBlock("p", jo, [
+            !ge.value.smtpConfigured && !ge.value.officialRelay ? (e.openBlock(), e.createElementBlock("p", jo, [
               d[31] || (d[31] = e.createElementVNode(
                 "i",
                 { class: "ri-mail-close-line" },
@@ -2813,7 +2813,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 1
                 /* TEXT */
               )
-            ])) : fe.value.smtpConfigured ? (e.openBlock(), e.createElementBlock("p", Yo, [
+            ])) : ge.value.smtpConfigured ? (e.openBlock(), e.createElementBlock("p", Yo, [
               d[33] || (d[33] = e.createElementVNode(
                 "i",
                 { class: "ri-mail-check-line" },
@@ -2822,7 +2822,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString(o.$t("发件邮箱：{addr}；已读回执已开启（对方邮件客户端同意回执时会自动打「已读」）。", { addr: fe.value.address })),
+                e.toDisplayString(o.$t("发件邮箱：{addr}；已读回执已开启（对方邮件客户端同意回执时会自动打「已读」）。", { addr: ge.value.address })),
                 1
                 /* TEXT */
               )
@@ -2852,14 +2852,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": d[7] || (d[7] = (i) => P.value = i),
+                    "onUpdate:modelValue": d[7] || (d[7] = (i) => f.value = i),
                     type: "text"
                   },
                   null,
                   512
                   /* NEED_PATCH */
                 ), [
-                  [e.vModelText, P.value]
+                  [e.vModelText, f.value]
                 ])
               ])
             ]),
@@ -2874,13 +2874,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.withDirectives(e.createElementVNode(
                 "textarea",
                 {
-                  "onUpdate:modelValue": d[8] || (d[8] = (i) => $e.value = i)
+                  "onUpdate:modelValue": d[8] || (d[8] = (i) => V.value = i)
                 },
                 null,
                 512
                 /* NEED_PATCH */
               ), [
-                [e.vModelText, $e.value]
+                [e.vModelText, V.value]
               ])
             ]),
             e.createElementVNode(
@@ -2949,7 +2949,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(O.value, (i) => (e.openBlock(), e.createElementBlock(
+                    e.renderList(L.value, (i) => (e.openBlock(), e.createElementBlock(
                       "tr",
                       {
                         key: i.provider,
@@ -2958,10 +2958,10 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       [
                         e.createElementVNode("td", null, [
                           e.withDirectives(e.createElementVNode("input", {
-                            "onUpdate:modelValue": (E) => me[i.provider] = E,
+                            "onUpdate:modelValue": (E) => S[i.provider] = E,
                             type: "checkbox"
                           }, null, 8, ea), [
-                            [e.vModelCheckbox, me[i.provider]]
+                            [e.vModelCheckbox, S[i.provider]]
                           ])
                         ]),
                         e.createElementVNode(
@@ -2993,7 +2993,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                             type: "button",
                             class: "ss-link",
                             onClick: (E) => e.unref(r.openPath)(i.attachmentPath)
-                          }, e.toDisplayString(S(i.attachmentPath)), 9, la)) : e.createCommentVNode("v-if", !0)
+                          }, e.toDisplayString(w(i.attachmentPath)), 9, la)) : e.createCommentVNode("v-if", !0)
                         ]),
                         e.createElementVNode("td", null, [
                           i.sentAt ? (e.openBlock(), e.createElementBlock(
@@ -3038,14 +3038,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                             key: 1,
                             type: "button",
                             class: "ss-btn sm ghost",
-                            disabled: Se.value === i.provider,
+                            disabled: be.value === i.provider,
                             title: o.$t("按催办模板再发一封，挂在原邮件下"),
                             onClick: (E) => Ke(i.provider)
                           }, [
                             e.createElementVNode(
                               "i",
                               {
-                                class: e.normalizeClass(Se.value === i.provider ? "ri-loader-4-line spin" : "ri-alarm-warning-line")
+                                class: e.normalizeClass(be.value === i.provider ? "ri-loader-4-line spin" : "ri-alarm-warning-line")
                               },
                               null,
                               2
@@ -3065,7 +3065,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     128
                     /* KEYED_FRAGMENT */
                   )),
-                  O.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("tr", ua, [
+                  L.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("tr", ua, [
                     e.createElementVNode(
                       "td",
                       ca,
@@ -3084,7 +3084,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   {
                     "onUpdate:modelValue": d[9] || (d[9] = (i) => m.enabled = i),
                     type: "checkbox",
-                    onChange: ve
+                    onChange: ye
                   },
                   null,
                   544
@@ -3113,7 +3113,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 min: "1",
                 max: "60",
                 disabled: !m.enabled,
-                onChange: ve
+                onChange: ye
               }, null, 40, ya), [
                 [
                   e.vModelText,
@@ -3132,7 +3132,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn sm ghost",
-                onClick: d[11] || (d[11] = (i) => f.value = !f.value)
+                onClick: d[11] || (d[11] = (i) => y.value = !y.value)
               }, [
                 d[35] || (d[35] = e.createElementVNode(
                   "i",
@@ -3142,13 +3142,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString(f.value ? o.$t("收起催办模板") : o.$t("编辑催办模板")),
+                  e.toDisplayString(y.value ? o.$t("收起催办模板") : o.$t("编辑催办模板")),
                   1
                   /* TEXT */
                 )
               ])
             ]),
-            f.value ? (e.openBlock(), e.createElementBlock("div", ga, [
+            y.value ? (e.openBlock(), e.createElementBlock("div", ga, [
               e.createElementVNode("label", Na, [
                 e.createElementVNode(
                   "span",
@@ -3160,7 +3160,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": d[12] || (d[12] = (i) => b.value = i),
+                    "onUpdate:modelValue": d[12] || (d[12] = (i) => $.value = i),
                     type: "text",
                     onChange: Ue
                   },
@@ -3168,7 +3168,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   544
                   /* NEED_HYDRATION, NEED_PATCH */
                 ), [
-                  [e.vModelText, b.value]
+                  [e.vModelText, $.value]
                 ])
               ]),
               e.createElementVNode("label", Va, [
@@ -3182,14 +3182,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "textarea",
                   {
-                    "onUpdate:modelValue": d[13] || (d[13] = (i) => R.value = i),
+                    "onUpdate:modelValue": d[13] || (d[13] = (i) => M.value = i),
                     onChange: Ue
                   },
                   null,
                   544
                   /* NEED_HYDRATION, NEED_PATCH */
                 ), [
-                  [e.vModelText, R.value]
+                  [e.vModelText, M.value]
                 ])
               ])
             ])) : e.createCommentVNode("v-if", !0),
@@ -3199,7 +3199,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 {
                   type: "button",
                   class: "ss-btn ghost sm",
-                  onClick: d[14] || (d[14] = (i) => M(!0))
+                  onClick: d[14] || (d[14] = (i) => A(!0))
                 },
                 e.toDisplayString(o.$t("全选")),
                 1
@@ -3210,7 +3210,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 {
                   type: "button",
                   class: "ss-btn ghost sm",
-                  onClick: d[15] || (d[15] = (i) => M(!1))
+                  onClick: d[15] || (d[15] = (i) => A(!1))
                 },
                 e.toDisplayString(o.$t("全不选")),
                 1
@@ -3219,7 +3219,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn ghost sm",
-                onClick: we
+                onClick: De
               }, [
                 d[36] || (d[36] = e.createElementVNode(
                   "i",
@@ -3244,20 +3244,20 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: !I.value.length || e.unref(V).isRunning() || !fe.value.smtpConfigured && !fe.value.officialRelay,
+                disabled: !B.value.length || e.unref(N).isRunning() || !ge.value.smtpConfigured && !ge.value.officialRelay,
                 onClick: c
               }, [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(e.unref(V).runtime.send.state === "running" ? "ri-loader-4-line spin" : "ri-mail-send-line")
+                    class: e.normalizeClass(e.unref(N).runtime.send.state === "running" ? "ri-loader-4-line spin" : "ri-mail-send-line")
                   },
                   null,
                   2
                   /* CLASS */
                 ),
                 e.createTextVNode(
-                  e.toDisplayString(o.$t("发送给选中的 {n} 家服务商", { n: I.value.length })),
+                  e.toDisplayString(o.$t("发送给选中的 {n} 家服务商", { n: B.value.length })),
                   1
                   /* TEXT */
                 )
@@ -3265,7 +3265,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn",
-                disabled: e.unref(V).isRunning(),
+                disabled: e.unref(N).isRunning(),
                 onClick: ze
               }, [
                 d[37] || (d[37] = e.createElementVNode(
@@ -3282,11 +3282,11 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 )
               ], 8, ka)
             ]),
-            ee.value.length ? (e.openBlock(), e.createElementBlock(
+            le.value.length ? (e.openBlock(), e.createElementBlock(
               "div",
               {
                 key: 4,
-                class: e.normalizeClass(["ss-note", ee.value.every((i) => i.ok) ? "ok" : "warn"])
+                class: e.normalizeClass(["ss-note", le.value.every((i) => i.ok) ? "ok" : "warn"])
               },
               [
                 d[39] || (d[39] = e.createElementVNode(
@@ -3298,14 +3298,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 )),
                 e.createElementVNode("span", null, [
                   e.createTextVNode(
-                    e.toDisplayString(o.$t("本次发送：成功 {a}，失败 {b}。", { a: ee.value.filter((i) => i.ok).length, b: ee.value.filter((i) => !i.ok).length })) + " ",
+                    e.toDisplayString(o.$t("本次发送：成功 {a}，失败 {b}。", { a: le.value.filter((i) => i.ok).length, b: le.value.filter((i) => !i.ok).length })) + " ",
                     1
                     /* TEXT */
                   ),
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(ee.value.filter((i) => !i.ok), (i) => (e.openBlock(), e.createElementBlock(
+                    e.renderList(le.value.filter((i) => !i.ok), (i) => (e.openBlock(), e.createElementBlock(
                       e.Fragment,
                       {
                         key: i.provider
@@ -3333,31 +3333,31 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 第 4 步：发票监听与归档 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "invoice",
           index: 3,
-          title: e.unref(V).metas[3].title,
-          hint: e.unref(V).metas[3].hint,
-          runtime: e.unref(V).runtime.invoice,
-          "is-current": e.unref(V).currentKey.value === "invoice"
+          title: e.unref(N).metas[3].title,
+          hint: e.unref(N).metas[3].hint,
+          runtime: e.unref(N).runtime.invoice,
+          "is-current": e.unref(N).currentKey.value === "invoice"
         }, {
           default: e.withCtx(() => [
             e.createElementVNode(
               "p",
               {
-                class: e.normalizeClass(["ss-note", fe.value.imapConfigured ? "ok" : "warn"])
+                class: e.normalizeClass(["ss-note", ge.value.imapConfigured ? "ok" : "warn"])
               },
               [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(fe.value.imapConfigured ? "ri-inbox-line" : "ri-inbox-unarchive-line")
+                    class: e.normalizeClass(ge.value.imapConfigured ? "ri-inbox-line" : "ri-inbox-unarchive-line")
                   },
                   null,
                   2
                   /* CLASS */
                 ),
-                fe.value.imapConfigured ? (e.openBlock(), e.createElementBlock(
+                ge.value.imapConfigured ? (e.openBlock(), e.createElementBlock(
                   "span",
                   ba,
                   e.toDisplayString(o.$t("邮箱收件监听已开启（每分钟自动收取）；企微回传经「收件箱」同一落点。服务商回传的发票附件会自动下载并按命名规则归档。")),
@@ -3388,7 +3388,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   "onUpdate:modelValue": d[16] || (d[16] = (i) => p.value = i),
                   type: "text",
                   style: { width: "300px", "text-align": "left" },
-                  onChange: B
+                  onChange: C
                 },
                 null,
                 544
@@ -3411,7 +3411,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   type: "button",
                   class: "ss-chip brand",
                   onClick: (E) => {
-                    p.value += i, B();
+                    p.value += i, C();
                   }
                 }, e.toDisplayString(i), 9, Ba))),
                 128
@@ -3470,12 +3470,12 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(O.value, (i) => (e.openBlock(), e.createElementBlock("tr", {
+                    e.renderList(L.value, (i) => (e.openBlock(), e.createElementBlock("tr", {
                       key: i.provider,
-                      class: e.normalizeClass({ bad: W(i).invoiceOverdue }),
+                      class: e.normalizeClass({ bad: z(i).invoiceOverdue }),
                       onDragover: d[17] || (d[17] = e.withModifiers(() => {
                       }, ["prevent"])),
-                      onDrop: e.withModifiers((E) => z(i.provider, E), ["prevent"])
+                      onDrop: e.withModifiers((E) => K(i.provider, E), ["prevent"])
                     }, [
                       e.createElementVNode(
                         "td",
@@ -3498,7 +3498,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                           e.toDisplayString(e.unref(r.fmtDate)(i.invoiceReceivedAt)),
                           1
                           /* TEXT */
-                        )) : W(i).invoiceOverdue ? (e.openBlock(), e.createElementBlock("span", Ma, [
+                        )) : z(i).invoiceOverdue ? (e.openBlock(), e.createElementBlock("span", Ma, [
                           d[40] || (d[40] = e.createElementVNode(
                             "i",
                             {
@@ -3517,7 +3517,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                         ])) : i.sentAt ? (e.openBlock(), e.createElementBlock(
                           "span",
                           Aa,
-                          e.toDisplayString(o.$t("等待开票 {d} 天", { d: W(i).daysSinceSent ?? 0 })),
+                          e.toDisplayString(o.$t("等待开票 {d} 天", { d: z(i).daysSinceSent ?? 0 })),
                           1
                           /* TEXT */
                         )) : (e.openBlock(), e.createElementBlock("span", Ua, "-"))
@@ -3531,8 +3531,8 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                             type: "button",
                             class: "ss-link",
                             style: { "margin-inline-end": "8px" },
-                            onClick: (q) => e.unref(r.openPath)(E)
-                          }, e.toDisplayString(S(E)), 9, La))),
+                            onClick: (I) => e.unref(r.openPath)(E)
+                          }, e.toDisplayString(w(E)), 9, La))),
                           128
                           /* KEYED_FRAGMENT */
                         )) : (e.openBlock(), e.createElementBlock(
@@ -3547,7 +3547,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                         e.createElementVNode("button", {
                           type: "button",
                           class: "ss-btn sm ghost",
-                          onClick: (E) => _(i.provider)
+                          onClick: (E) => R(i.provider)
                         }, [
                           d[41] || (d[41] = e.createElementVNode(
                             "i",
@@ -3574,13 +3574,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: e.unref(V).isRunning(),
+                disabled: e.unref(N).isRunning(),
                 onClick: it
               }, [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(e.unref(V).runtime.invoice.state === "running" ? "ri-loader-4-line spin" : "ri-mail-download-line")
+                    class: e.normalizeClass(e.unref(N).runtime.invoice.state === "running" ? "ri-loader-4-line spin" : "ri-mail-download-line")
                   },
                   null,
                   2
@@ -3595,7 +3595,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn",
-                onClick: d[18] || (d[18] = (i) => e.unref(r.openPath)(y.value))
+                onClick: d[18] || (d[18] = (i) => e.unref(r.openPath)(v.value))
               }, [
                 d[42] || (d[42] = e.createElementVNode(
                   "i",
@@ -3613,7 +3613,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode(
                 "span",
                 Ka,
-                e.toDisplayString(o.$t("上次扫描：{t}", { t: $.state?.settlement?.lastScanAt ? e.unref(r.fmtDateTime)($.state.settlement.lastScanAt) : o.$t("尚未") })),
+                e.toDisplayString(o.$t("上次扫描：{t}", { t: D.state?.settlement?.lastScanAt ? e.unref(r.fmtDateTime)(D.state.settlement.lastScanAt) : o.$t("尚未") })),
                 1
                 /* TEXT */
               )
@@ -3623,13 +3623,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 第 5 步：核销与付款跟踪 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "track",
           index: 4,
-          title: e.unref(V).metas[4].title,
-          hint: e.unref(V).metas[4].hint,
-          runtime: e.unref(V).runtime.track,
-          "is-current": e.unref(V).currentKey.value === "track"
+          title: e.unref(N).metas[4].title,
+          hint: e.unref(N).metas[4].hint,
+          runtime: e.unref(N).runtime.track,
+          "is-current": e.unref(N).currentKey.value === "track"
         }, {
           default: e.withCtx(() => [
             e.createElementVNode("div", za, [
@@ -3645,7 +3645,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 type: "text",
                 style: { width: "320px", "text-align": "left" },
                 placeholder: o.$t("例如 https://fk.company.com"),
-                onChange: Be
+                onChange: we
               }, null, 40, Wa), [
                 [e.vModelText, Re.value]
               ]),
@@ -3760,11 +3760,11 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(O.value, (i) => (e.openBlock(), e.createElementBlock(
+                    e.renderList(L.value, (i) => (e.openBlock(), e.createElementBlock(
                       "tr",
                       {
                         key: i.provider,
-                        class: e.normalizeClass({ bad: W(i).invoiceOverdue || W(i).writeoffReminderDue })
+                        class: e.normalizeClass({ bad: z(i).invoiceOverdue || z(i).writeoffReminderDue })
                       },
                       [
                         e.createElementVNode(
@@ -3785,9 +3785,9 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                           e.createElementVNode(
                             "span",
                             {
-                              class: e.normalizeClass(["ss-chip", se(W(i).stage)])
+                              class: e.normalizeClass(["ss-chip", re(z(i).stage)])
                             },
-                            e.toDisplayString(ct(W(i).stage)),
+                            e.toDisplayString(ct(z(i).stage)),
                             3
                             /* TEXT, CLASS */
                           )
@@ -3795,40 +3795,40 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                         e.createElementVNode("td", null, [
                           e.createElementVNode("input", {
                             type: "date",
-                            value: ye(i.invoiceReceivedAt),
+                            value: fe(i.invoiceReceivedAt),
                             onChange: (E) => Ye(i.provider, "invoiceReceivedAt", E.target.value)
                           }, null, 40, Ga)
                         ]),
                         e.createElementVNode("td", null, [
                           e.createElementVNode("input", {
                             type: "date",
-                            value: ye(i.writeoffStartedAt),
+                            value: fe(i.writeoffStartedAt),
                             onChange: (E) => Ye(i.provider, "writeoffStartedAt", E.target.value)
                           }, null, 40, Ha)
                         ]),
                         e.createElementVNode("td", null, [
                           e.createElementVNode("input", {
                             type: "date",
-                            value: ye(i.writeoffCompletedAt),
+                            value: fe(i.writeoffCompletedAt),
                             onChange: (E) => Ye(i.provider, "writeoffCompletedAt", E.target.value)
                           }, null, 40, es)
                         ]),
                         e.createElementVNode("td", null, [
-                          W(i).writeoffReminderDue ? (e.openBlock(), e.createElementBlock(
+                          z(i).writeoffReminderDue ? (e.openBlock(), e.createElementBlock(
                             "span",
                             ts,
                             e.toDisplayString(o.$t("发票已到 3 天未核销")),
                             1
                             /* TEXT */
                           )) : e.createCommentVNode("v-if", !0),
-                          W(i).invoiceOverdue ? (e.openBlock(), e.createElementBlock(
+                          z(i).invoiceOverdue ? (e.openBlock(), e.createElementBlock(
                             "span",
                             ns,
                             e.toDisplayString(o.$t("超 20 天未开票")),
                             1
                             /* TEXT */
                           )) : e.createCommentVNode("v-if", !0),
-                          W(i).paid ? (e.openBlock(), e.createElementBlock(
+                          z(i).paid ? (e.openBlock(), e.createElementBlock(
                             "span",
                             ls,
                             e.toDisplayString(o.$t("已付款")),
@@ -3851,7 +3851,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": d[20] || (d[20] = (i) => ue.enabled = i),
+                    "onUpdate:modelValue": d[20] || (d[20] = (i) => me.enabled = i),
                     type: "checkbox",
                     onChange: Le
                   },
@@ -3859,7 +3859,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   544
                   /* NEED_HYDRATION, NEED_PATCH */
                 ), [
-                  [e.vModelCheckbox, ue.enabled]
+                  [e.vModelCheckbox, me.enabled]
                 ]),
                 e.createElementVNode(
                   "span",
@@ -3879,14 +3879,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.withDirectives(e.createElementVNode(
                 "select",
                 {
-                  "onUpdate:modelValue": d[21] || (d[21] = (i) => ue.weekday = i),
+                  "onUpdate:modelValue": d[21] || (d[21] = (i) => me.weekday = i),
                   onChange: Le
                 },
                 [
                   (e.openBlock(), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(ne, (i, E) => e.createElementVNode("option", {
+                    e.renderList(ae, (i, E) => e.createElementVNode("option", {
                       key: E,
                       value: E
                     }, e.toDisplayString(i), 9, rs)),
@@ -3899,7 +3899,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               ), [
                 [
                   e.vModelSelect,
-                  ue.weekday,
+                  me.weekday,
                   void 0,
                   { number: !0 }
                 ]
@@ -3907,7 +3907,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.withDirectives(e.createElementVNode(
                 "input",
                 {
-                  "onUpdate:modelValue": d[22] || (d[22] = (i) => ue.hour = i),
+                  "onUpdate:modelValue": d[22] || (d[22] = (i) => me.hour = i),
                   type: "number",
                   min: "0",
                   max: "23",
@@ -3919,7 +3919,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               ), [
                 [
                   e.vModelText,
-                  ue.hour,
+                  me.hour,
                   void 0,
                   { number: !0 }
                 ]
@@ -3941,7 +3941,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: e.unref(V).isRunning(),
+                disabled: e.unref(N).isRunning(),
                 onClick: mt
               }, [
                 d[46] || (d[46] = e.createElementVNode(
@@ -4045,182 +4045,182 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
     state: {}
   },
   emits: ["refresh"],
-  setup(pe, { expose: ie, emit: Z }) {
-    const U = Z, X = qe.useNotificationStore(), k = r.useSteps([
+  setup(ve, { expose: de, emit: H }) {
+    const F = H, Y = qe.useNotificationStore(), k = r.useSteps([
       { key: "source", title: a.t("选择鉴定表 / 报废条码"), hint: a.t("OEM 报废来自「鉴定表」，拆零报废来自「报废条码」；可选台账模板与流程发起日期") },
       { key: "lookup", title: a.t("渠道匹配对照表"), hint: a.t("按条码 → 型号 → 店铺逐级匹配渠道与产品类型") },
       { key: "build", title: a.t("生成报废台账"), hint: a.t("按《报废台账模板》汇成总表：只记非供应商责任的不可维修台数") },
       { key: "summary", title: a.t("按渠道 + 品类汇总"), hint: a.t("输出《各渠道各品类报废费用汇总表》") }
-    ]), u = [{ key: "barcode", required: !1 }, { key: "model", label: a.t("产品型号"), required: !1 }, { key: "shop", label: a.t("店铺"), required: !1 }, { key: "channel", required: !0 }, { key: "category", label: a.t("产品类型"), required: !1 }], $ = e.reactive([]), K = e.reactive([]), C = e.ref(""), V = e.ref(""), G = e.ref(!1), L = (p) => p.split(/[\\/]/).pop() || p, ne = e.computed(() => $.map((p) => ({ path: p, name: L(p), note: x(p) }))), w = e.computed(() => K.map((p) => ({ path: p, name: L(p), note: x(p) }))), Y = e.computed(() => C.value ? [{ path: C.value, name: L(C.value) }] : []), Q = e.computed(() => $.length > 0 || K.length > 0), be = (p) => $.includes(p) || K.includes(p) || C.value === p || M.value.some((s) => s.path === p), S = e.ref(null);
-    function j(p) {
-      S.value = null, k.runtime[p].state !== "todo" && k.reset(p), k.resetAfter(p), k.currentKey.value = p;
-    }
-    e.watch([C, V, G], () => {
-      k.runtime.source.state !== "todo" && j("source");
-    });
-    const F = e.ref([]), H = e.ref(!1), ae = e.reactive({}), de = e.reactive({}), le = e.computed(() => F.value.filter((p) => p.error)), Ve = (p) => F.value.find((s) => s.path === p);
+    ]), u = [{ key: "barcode", required: !1 }, { key: "model", label: a.t("产品型号"), required: !1 }, { key: "shop", label: a.t("店铺"), required: !1 }, { key: "channel", required: !0 }, { key: "category", label: a.t("产品类型"), required: !1 }], D = e.reactive([]), q = e.reactive([]), P = e.ref(""), N = e.ref(""), ee = e.ref(!1), O = (p) => p.split(/[\\/]/).pop() || p, ae = e.computed(() => D.map((p) => ({ path: p, name: O(p), note: Z(p) }))), T = e.computed(() => q.map((p) => ({ path: p, name: O(p), note: Z(p) }))), j = e.computed(() => P.value ? [{ path: P.value, name: O(P.value) }] : []), G = e.computed(() => D.length > 0 || q.length > 0), Se = (p) => D.includes(p) || q.includes(p) || P.value === p || A.value.some((s) => s.path === p), w = e.ref(null);
     function x(p) {
-      const s = Ve(p);
+      w.value = null, k.runtime[p].state !== "todo" && k.reset(p), k.resetAfter(p), k.currentKey.value = p;
+    }
+    e.watch([P, N, ee], () => {
+      k.runtime.source.state !== "todo" && x("source");
+    });
+    const J = e.ref([]), te = e.ref(!1), W = e.reactive({}), se = e.reactive({}), ne = e.computed(() => J.value.filter((p) => p.error)), Ce = (p) => J.value.find((s) => s.path === p);
+    function Z(p) {
+      const s = Ce(p);
       if (!s) return "";
       if (s.error) return a.t("解析失败");
-      const y = [];
-      return s.kind === "oem" && y.push(s.supplier || a.t("供应商待补填")), y.push(s.processNo || a.t("流程号待补填")), y.join(" · ");
+      const v = [];
+      return s.kind === "oem" && v.push(s.supplier || a.t("供应商待补填")), v.push(s.processNo || a.t("流程号待补填")), v.join(" · ");
     }
-    let J = null, T = 0;
-    function O() {
-      J && clearTimeout(J), J = setTimeout(() => {
-        J = null, W();
+    let X = null, _ = 0;
+    function L() {
+      X && clearTimeout(X), X = setTimeout(() => {
+        X = null, z();
       }, 250);
     }
-    async function W() {
-      const p = ++T;
-      if (!$.length && !K.length) {
-        F.value = [], H.value = !1;
+    async function z() {
+      const p = ++_;
+      if (!D.length && !q.length) {
+        J.value = [], te.value = !1;
         return;
       }
       const s = r.api();
       if (s?.scrapLedgerBuild) {
-        H.value = !0;
+        te.value = !0;
         try {
-          const y = await s.scrapLedgerBuild({ oemFiles: [...$], barcodeFiles: [...K], dryRun: !0, supplierByFile: { ...ae }, processNoByFile: { ...de } });
-          if (p !== T) return;
-          F.value = Array.isArray(y?.sources) ? y.sources : [];
-        } catch (y) {
-          if (p !== T) return;
-          const B = r.errorMessage(y), _ = (z, _e) => ({ kind: z, path: _e, fileName: L(_e), sheets: [], processNo: "", supplier: "", units: 0, kept: 0, error: B });
-          F.value = [...$.map((z) => _("oem", z)), ...K.map((z) => _("barcode", z))];
+          const v = await s.scrapLedgerBuild({ oemFiles: [...D], barcodeFiles: [...q], dryRun: !0, supplierByFile: { ...W }, processNoByFile: { ...se } });
+          if (p !== _) return;
+          J.value = Array.isArray(v?.sources) ? v.sources : [];
+        } catch (v) {
+          if (p !== _) return;
+          const C = r.errorMessage(v), R = (K, _e) => ({ kind: K, path: _e, fileName: O(_e), sheets: [], processNo: "", supplier: "", units: 0, kept: 0, error: C });
+          J.value = [...D.map((K) => R("oem", K)), ...q.map((K) => R("barcode", K))];
         } finally {
-          p === T && (H.value = !1);
+          p === _ && (te.value = !1);
         }
       }
     }
-    e.watch(() => `${$.join(`
-`)}\0${K.join(`
-`)}`, O), e.onBeforeUnmount(() => {
-      J && clearTimeout(J);
+    e.watch(() => `${D.join(`
+`)}\0${q.join(`
+`)}`, L), e.onBeforeUnmount(() => {
+      X && clearTimeout(X);
     });
-    function oe(p, s, y) {
-      const B = String(y.target?.value || "").trim();
-      B ? p[s] = B : delete p[s], O(), k.runtime.source.state !== "todo" && j("source");
+    function ue(p, s, v) {
+      const C = String(v.target?.value || "").trim();
+      C ? p[s] = C : delete p[s], L(), k.runtime.source.state !== "todo" && x("source");
     }
-    function v(p) {
-      const s = L(p);
+    function b(p) {
+      const s = O(p);
       return /鉴定/.test(s) ? "oem" : /条码/.test(s) ? "barcode" : /对照/.test(s) ? "lookup" : /模板/.test(s) ? "template" : null;
     }
-    function g(p, s) {
-      let y = 0;
-      const B = [];
-      for (const _ of p) {
-        if (!_ || be(_)) continue;
-        const z = v(_);
-        if (z === "lookup") {
-          B.push(L(_)), Se(_);
+    function Q(p, s) {
+      let v = 0;
+      const C = [];
+      for (const R of p) {
+        if (!R || Se(R)) continue;
+        const K = b(R);
+        if (K === "lookup") {
+          C.push(O(R)), be(R);
           continue;
         }
-        if (z === "template") {
-          B.push(L(_)), C.value = _;
+        if (K === "template") {
+          C.push(O(R)), P.value = R;
           continue;
         }
-        const _e = z && z !== s ? z : s;
-        _e !== s && B.push(L(_)), (_e === "oem" ? $ : K).push(_), y += 1;
+        const _e = K && K !== s ? K : s;
+        _e !== s && C.push(O(R)), (_e === "oem" ? D : q).push(R), v += 1;
       }
-      B.length && X.info(a.t("已按文件名把 {list} 归到对应位置（鉴定表 / 报废条码 / 对照表 / 模板）", { list: B.slice(0, 5).join(a.t("、")) })), y && j("source");
+      C.length && Y.info(a.t("已按文件名把 {list} 归到对应位置（鉴定表 / 报废条码 / 对照表 / 模板）", { list: C.slice(0, 5).join(a.t("、")) })), v && x("source");
     }
-    function D(p, s) {
-      const y = s === "oem" ? $ : K, B = y.indexOf(p);
-      B < 0 || (y.splice(B, 1), delete ae[p], delete de[p], j("source"));
+    function ce(p, s) {
+      const v = s === "oem" ? D : q, C = v.indexOf(p);
+      C < 0 || (v.splice(C, 1), delete W[p], delete se[p], x("source"));
     }
-    function P(p) {
-      const s = { oem: [], barcode: [] }, y = [];
-      for (const B of p) {
-        const _ = v(B);
-        _ === "oem" || _ === "barcode" ? s[_].push(B) : _ === "template" ? C.value = B : _ === "lookup" ? Se(B) : y.push(L(B));
+    function f(p) {
+      const s = { oem: [], barcode: [] }, v = [];
+      for (const C of p) {
+        const R = b(C);
+        R === "oem" || R === "barcode" ? s[R].push(C) : R === "template" ? P.value = C : R === "lookup" ? be(C) : v.push(O(C));
       }
-      g(s.oem, "oem"), g(s.barcode, "barcode"), y.length && X.warn(a.t("{n} 个文件名不含「鉴定」「条码」「对照」「模板」，没有加入：{list}。请拖到对应的框里", { n: y.length, list: y.slice(0, 5).join(a.t("、")) }));
+      Q(s.oem, "oem"), Q(s.barcode, "barcode"), v.length && Y.warn(a.t("{n} 个文件名不含「鉴定」「条码」「对照」「模板」，没有加入：{list}。请拖到对应的框里", { n: v.length, list: v.slice(0, 5).join(a.t("、")) }));
     }
-    async function $e() {
+    async function V() {
       try {
         const p = await r.api().pickFolder({ title: a.t("选择流程文件夹（如 FYSQ026080001005）") });
         if (!p?.path) return;
         const { files: s } = await r.api().listFolderFiles({ dir: p.path, depth: 2 });
         if (!s.length) {
-          X.warn(a.t("这个文件夹里没有 Excel"));
+          Y.warn(a.t("这个文件夹里没有 Excel"));
           return;
         }
-        P(s);
+        f(s);
       } catch (p) {
-        X.error(r.errorMessage(p));
+        Y.error(r.errorMessage(p));
       }
     }
-    const me = e.ref([]);
-    async function I() {
-      me.value = await r.recentBrowserDownloads(), me.value.length || X.info(a.t("内置浏览器里还没有下载完成的表格文件"));
+    const S = e.ref([]);
+    async function B() {
+      S.value = await r.recentBrowserDownloads(), S.value.length || Y.info(a.t("内置浏览器里还没有下载完成的表格文件"));
     }
-    async function ee(p) {
-      $.splice(0, $.length), K.splice(0, K.length);
+    async function le(p) {
+      D.splice(0, D.length), q.splice(0, q.length);
       for (const s of k.metas) k.reset(s.key);
-      k.currentKey.value = "source", g(p.oemFiles, "oem"), g(p.barcodeFiles, "barcode"), C.value = p.templatePath, M.value = [], await Se(p.lookupPath);
+      k.currentKey.value = "source", Q(p.oemFiles, "oem"), Q(p.barcodeFiles, "barcode"), P.value = p.templatePath, A.value = [], await be(p.lookupPath);
     }
-    ie({ prefillDemo: ee });
-    function fe() {
-      const p = F.value.filter((s) => s.kind === "oem" && ae[s.path] || de[s.path]).length;
+    de({ prefillDemo: le });
+    function ge() {
+      const p = J.value.filter((s) => s.kind === "oem" && W[s.path] || se[s.path]).length;
       k.done("source", a.t("鉴定表 {a} 份、报废条码 {b} 份{tpl}{date}{filled}", {
-        a: $.length,
-        b: K.length,
-        tpl: C.value ? a.t("，使用自定义模板") : "",
-        date: V.value ? a.t("，流程发起日期 {d}", { d: V.value }) : "",
+        a: D.length,
+        b: q.length,
+        tpl: P.value ? a.t("，使用自定义模板") : "",
+        date: N.value ? a.t("，流程发起日期 {d}", { d: N.value }) : "",
         filled: p ? a.t("，手工补填 {n} 份的供应商/流程号", { n: p }) : ""
       }));
     }
-    const M = e.ref([]), Ee = e.ref(0), we = e.computed(() => Ee.value > 0), c = e.computed(() => M.value.map((p) => ({ path: p.path, name: p.fileName, note: a.t("{n} 行", { n: p.rowCount }) }))), m = e.computed(() => !we.value && M.value.length > 0 && M.value.every((p) => (p.mapping.barcode || p.mapping.model || p.mapping.shop) && p.mapping.channel));
-    async function f(p) {
-      for (const s of p) await Se(s);
+    const A = e.ref([]), Ee = e.ref(0), De = e.computed(() => Ee.value > 0), c = e.computed(() => A.value.map((p) => ({ path: p.path, name: p.fileName, note: a.t("{n} 行", { n: p.rowCount }) }))), m = e.computed(() => !De.value && A.value.length > 0 && A.value.every((p) => (p.mapping.barcode || p.mapping.model || p.mapping.shop) && p.mapping.channel));
+    async function y(p) {
+      for (const s of p) await be(s);
     }
-    function b(p, s) {
-      p.mapping = s, j("lookup");
+    function $(p, s) {
+      p.mapping = s, x("lookup");
     }
-    let R = Promise.resolve();
-    function Se(p, s) {
-      Ee.value += 1, j("lookup");
-      const y = R.then(() => ve(p, s));
-      return R = y.catch(() => {
-      }), y.finally(() => {
+    let M = Promise.resolve();
+    function be(p, s) {
+      Ee.value += 1, x("lookup");
+      const v = M.then(() => ye(p, s));
+      return M = v.catch(() => {
+      }), v.finally(() => {
         Ee.value -= 1;
       });
     }
-    async function ve(p, s) {
-      if (!(!p || !s && M.value.some((y) => y.path === p)))
+    async function ye(p, s) {
+      if (!(!p || !s && A.value.some((v) => v.path === p)))
         try {
-          const y = await r.inspectTable(p, u.map((_) => _.key), s);
-          y.mapping.model || (y.mapping.model = y.headers.find((_) => /^(产品型号|商品型号|成品型号|型号|规格型号)$/.test(_.trim())) || ""), y.mapping.shop || (y.mapping.shop = y.headers.find((_) => /^(店铺名称|店铺|门店名称|门店|销售店铺)$/.test(_.trim())) || ""), y.mapping.category || (y.mapping.category = y.headers.find((_) => /产品类型|类型/.test(_)) || "");
-          const B = M.value.findIndex((_) => _.path === p);
-          B >= 0 ? M.value[B] = y : M.value.push(y), j("lookup");
-        } catch (y) {
-          k.fail("lookup", y), X.error(r.errorMessage(y));
+          const v = await r.inspectTable(p, u.map((R) => R.key), s);
+          v.mapping.model || (v.mapping.model = v.headers.find((R) => /^(产品型号|商品型号|成品型号|型号|规格型号)$/.test(R.trim())) || ""), v.mapping.shop || (v.mapping.shop = v.headers.find((R) => /^(店铺名称|店铺|门店名称|门店|销售店铺)$/.test(R.trim())) || ""), v.mapping.category || (v.mapping.category = v.headers.find((R) => /产品类型|类型/.test(R)) || "");
+          const C = A.value.findIndex((R) => R.path === p);
+          C >= 0 ? A.value[C] = v : A.value.push(v), x("lookup");
+        } catch (v) {
+          k.fail("lookup", v), Y.error(r.errorMessage(v));
         }
     }
     function Ue(p) {
-      M.value = M.value.filter((s) => s.path !== p), j("lookup");
+      A.value = A.value.filter((s) => s.path !== p), x("lookup");
     }
     function Ke() {
-      m.value && k.done("lookup", a.t("已确认 {n} 份对照表，共 {rows} 行", { n: M.value.length, rows: M.value.reduce((p, s) => p + s.rowCount, 0) }));
+      m.value && k.done("lookup", a.t("已确认 {n} 份对照表，共 {rows} 行", { n: A.value.length, rows: A.value.reduce((p, s) => p + s.rowCount, 0) }));
     }
-    const ze = e.computed(() => S.value ? new Set(S.value.aggregate.rows.map((p) => p.category)).size : 0);
+    const ze = e.computed(() => w.value ? new Set(w.value.aggregate.rows.map((p) => p.category)).size : 0);
     async function je() {
       if (m.value) {
-        k.start("build"), S.value = null, k.reset("summary");
+        k.start("build"), w.value = null, k.reset("summary");
         try {
           const p = await r.api().scrapLedgerBuild({
-            oemFiles: [...$],
-            barcodeFiles: [...K],
-            lookups: M.value.map((s) => ({ path: s.path, sheetName: s.sheetName, barcodeColumn: s.mapping.barcode, channelColumn: s.mapping.channel, categoryColumn: s.mapping.category || void 0, modelColumn: s.mapping.model || void 0, shopColumn: s.mapping.shop || void 0 })),
-            templatePath: C.value || void 0,
-            startDate: V.value || void 0,
-            supplierByFile: { ...ae },
-            processNoByFile: { ...de },
-            includeReason: G.value
+            oemFiles: [...D],
+            barcodeFiles: [...q],
+            lookups: A.value.map((s) => ({ path: s.path, sheetName: s.sheetName, barcodeColumn: s.mapping.barcode, channelColumn: s.mapping.channel, categoryColumn: s.mapping.category || void 0, modelColumn: s.mapping.model || void 0, shopColumn: s.mapping.shop || void 0 })),
+            templatePath: P.value || void 0,
+            startDate: N.value || void 0,
+            supplierByFile: { ...W },
+            processNoByFile: { ...se },
+            includeReason: ee.value
           });
-          S.value = p, k.done("build", a.t("鉴定表 {a} 台记入 {b} 台（剔除供应商责任 {c}、可维修 {d}）；报废条码 {e} 台；台账共 {t} 行，匹配渠道 {m} / 未匹配 {u}", {
+          w.value = p, k.done("build", a.t("鉴定表 {a} 台记入 {b} 台（剔除供应商责任 {c}、可维修 {d}）；报废条码 {e} 台；台账共 {t} 行，匹配渠道 {m} / 未匹配 {u}", {
             a: p.counts.oemUnits,
             b: p.counts.oemKept,
             c: p.counts.oemDroppedSupplier,
@@ -4229,16 +4229,16 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
             t: p.counts.total,
             m: p.counts.matched,
             u: p.counts.unmatched
-          })), X.success(a.t("报废台账已生成")), U("refresh");
+          })), Y.success(a.t("报废台账已生成")), F("refresh");
         } catch (p) {
           k.fail("build", p);
         }
       }
     }
     function We() {
-      if (!S.value) return;
-      r.openPath(S.value.summaryPath);
-      const p = S.value;
+      if (!w.value) return;
+      r.openPath(w.value.summaryPath);
+      const p = w.value;
       k.done("summary", a.t("{a} 个渠道 × {b} 个品类，报废 {c} 台{amt}；汇总表已生成", {
         a: p.aggregate.channelTotals.length,
         b: ze.value,
@@ -4256,7 +4256,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       }, null, 8, ["title", "metas", "runtime", "current-key", "onJump"]),
       e.createElementVNode("div", vs, [
         e.createCommentVNode(" 第 1 步：数据源（鉴定表 / 报废条码 / 可选模板 / 可选流程发起日期） "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "source",
           index: 0,
           title: e.unref(k).metas[0].title,
@@ -4280,26 +4280,26 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               )
             ]),
             e.createElementVNode("div", fs, [
-              e.createVNode(ce, {
+              e.createVNode(pe, {
                 label: p.$t("OEM 报废 · 鉴定表（可多选）"),
                 hint: p.$t("例如「2026年7月10日退奥荣鉴定表（115台）.xlsx」，有「汇总」sheet 时按汇总计"),
-                files: ne.value,
-                onPicked: s[0] || (s[0] = (y) => g(y, "oem")),
-                onRemove: s[1] || (s[1] = (y) => D(y, "oem"))
+                files: ae.value,
+                onPicked: s[0] || (s[0] = (v) => Q(v, "oem")),
+                onRemove: s[1] || (s[1] = (v) => ce(v, "oem"))
               }, null, 8, ["label", "hint", "files"]),
-              e.createVNode(ce, {
+              e.createVNode(pe, {
                 label: p.$t("拆零报废 · 报废条码（可多选）"),
                 hint: p.$t("例如「报废条码(368).xls」"),
-                files: w.value,
-                onPicked: s[2] || (s[2] = (y) => g(y, "barcode")),
-                onRemove: s[3] || (s[3] = (y) => D(y, "barcode"))
+                files: T.value,
+                onPicked: s[2] || (s[2] = (v) => Q(v, "barcode")),
+                onRemove: s[3] || (s[3] = (v) => ce(v, "barcode"))
               }, null, 8, ["label", "hint", "files"])
             ]),
             e.createElementVNode("div", gs, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn ghost",
-                onClick: $e
+                onClick: V
               }, [
                 s[12] || (s[12] = e.createElementVNode(
                   "i",
@@ -4317,7 +4317,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn ghost",
-                onClick: I
+                onClick: B
               }, [
                 s[13] || (s[13] = e.createElementVNode(
                   "i",
@@ -4333,7 +4333,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 )
               ])
             ]),
-            me.value.length ? (e.openBlock(), e.createElementBlock("div", Ns, [
+            S.value.length ? (e.openBlock(), e.createElementBlock("div", Ns, [
               e.createElementVNode(
                 "div",
                 Vs,
@@ -4344,12 +4344,12 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(me.value, (y) => (e.openBlock(), e.createElementBlock("button", {
-                  key: y.path,
+                e.renderList(S.value, (v) => (e.openBlock(), e.createElementBlock("button", {
+                  key: v.path,
                   type: "button",
                   class: "ss-chip brand",
-                  disabled: be(y.path),
-                  onClick: (B) => P([y.path])
+                  disabled: Se(v.path),
+                  onClick: (C) => f([v.path])
                 }, [
                   s[14] || (s[14] = e.createElementVNode(
                     "i",
@@ -4359,7 +4359,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     /* CACHED */
                   )),
                   e.createTextVNode(
-                    e.toDisplayString(y.filename),
+                    e.toDisplayString(v.filename),
                     1
                     /* TEXT */
                   )
@@ -4369,7 +4369,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               ))
             ])) : e.createCommentVNode("v-if", !0),
             e.createCommentVNode(" 来源识别：每份文件的供应商 / 流程号（认不出的在这里补填），放错框 / 坏文件也在这里报 "),
-            F.value.length ? (e.openBlock(), e.createElementBlock(
+            J.value.length ? (e.openBlock(), e.createElementBlock(
               e.Fragment,
               { key: 1 },
               [
@@ -4379,7 +4379,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     1
                     /* TEXT */
                   ),
-                  H.value ? (e.openBlock(), e.createElementBlock("span", ks, [
+                  te.value ? (e.openBlock(), e.createElementBlock("span", ks, [
                     s[15] || (s[15] = e.createElementVNode(
                       "i",
                       { class: "ri-loader-4-line spin" },
@@ -4453,25 +4453,25 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
-                        e.renderList(F.value, (y) => (e.openBlock(), e.createElementBlock(
+                        e.renderList(J.value, (v) => (e.openBlock(), e.createElementBlock(
                           "tr",
                           {
-                            key: y.path,
-                            class: e.normalizeClass({ bad: y.error })
+                            key: v.path,
+                            class: e.normalizeClass({ bad: v.error })
                           },
                           [
                             e.createElementVNode("td", {
-                              title: y.path
-                            }, e.toDisplayString(y.fileName), 9, ws),
+                              title: v.path
+                            }, e.toDisplayString(v.fileName), 9, ws),
                             e.createElementVNode(
                               "td",
                               null,
-                              e.toDisplayString(y.kind === "oem" ? p.$t("OEM 鉴定表") : p.$t("报废条码")),
+                              e.toDisplayString(v.kind === "oem" ? p.$t("OEM 鉴定表") : p.$t("报废条码")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode("td", null, [
-                              y.kind === "barcode" ? (e.openBlock(), e.createElementBlock(
+                              v.kind === "barcode" ? (e.openBlock(), e.createElementBlock(
                                 "span",
                                 Bs,
                                 e.toDisplayString(p.$t("自制")),
@@ -4480,44 +4480,44 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                               )) : (e.openBlock(), e.createElementBlock("input", {
                                 key: 1,
                                 type: "text",
-                                class: e.normalizeClass(["ss-sources__input", { missing: !y.supplier }]),
+                                class: e.normalizeClass(["ss-sources__input", { missing: !v.supplier }]),
                                 "data-role": "supplier",
-                                value: ae[y.path] ?? y.supplier,
+                                value: W[v.path] ?? v.supplier,
                                 placeholder: p.$t("认不出，请填供应商名"),
                                 title: p.$t("文件名「退XX鉴定表」里认不出时在这里填"),
-                                onInput: (B) => oe(ae, y.path, B)
+                                onInput: (C) => ue(W, v.path, C)
                               }, null, 42, Ts))
                             ]),
                             e.createElementVNode("td", null, [
                               e.createElementVNode("input", {
                                 type: "text",
-                                class: e.normalizeClass(["ss-sources__input", { missing: !y.processNo }]),
+                                class: e.normalizeClass(["ss-sources__input", { missing: !v.processNo }]),
                                 "data-role": "process-no",
-                                value: de[y.path] ?? y.processNo,
+                                value: se[v.path] ?? v.processNo,
                                 placeholder: p.$t("认不出，请填流程号"),
                                 title: p.$t("文件所在文件夹不是流程号命名时在这里填（如 FYSQ026080001005）"),
-                                onInput: (B) => oe(de, y.path, B)
+                                onInput: (C) => ue(se, v.path, C)
                               }, null, 42, Cs)
                             ]),
                             e.createElementVNode(
                               "td",
                               _s,
-                              e.toDisplayString(y.error ? "—" : y.units),
+                              e.toDisplayString(v.error ? "—" : v.units),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "td",
                               Ps,
-                              e.toDisplayString(y.error ? "—" : y.kept),
+                              e.toDisplayString(v.error ? "—" : v.kept),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode("td", null, [
-                              y.error ? (e.openBlock(), e.createElementBlock("span", {
+                              v.error ? (e.openBlock(), e.createElementBlock("span", {
                                 key: 0,
                                 class: "ss-chip bad",
-                                title: y.error
+                                title: v.error
                               }, [
                                 s[16] || (s[16] = e.createElementVNode(
                                   "i",
@@ -4531,7 +4531,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                                   1
                                   /* TEXT */
                                 )
-                              ], 8, Rs)) : y.kind === "oem" && !y.supplier || !y.processNo ? (e.openBlock(), e.createElementBlock(
+                              ], 8, Rs)) : v.kind === "oem" && !v.supplier || !v.processNo ? (e.openBlock(), e.createElementBlock(
                                 "span",
                                 Ms,
                                 e.toDisplayString(p.$t("待补填")),
@@ -4558,8 +4558,8 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(le.value, (y) => (e.openBlock(), e.createElementBlock("p", {
-                    key: y.path,
+                  e.renderList(ne.value, (v) => (e.openBlock(), e.createElementBlock("p", {
+                    key: v.path,
                     class: "ss-note danger"
                   }, [
                     s[17] || (s[17] = e.createElementVNode(
@@ -4570,7 +4570,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       /* CACHED */
                     )),
                     e.createTextVNode(
-                      e.toDisplayString(y.error),
+                      e.toDisplayString(v.error),
                       1
                       /* TEXT */
                     )
@@ -4583,14 +4583,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               /* STABLE_FRAGMENT */
             )) : e.createCommentVNode("v-if", !0),
             e.createElementVNode("div", Us, [
-              e.createVNode(ce, {
+              e.createVNode(pe, {
                 label: p.$t("报废台账模板（可选）"),
                 hint: p.$t("不选按内置 16 列模板输出；选了按模板真表头顺序输出"),
                 multi: !1,
                 compact: "",
-                files: Y.value,
-                onPicked: s[4] || (s[4] = (y) => C.value = y[0] || ""),
-                onRemove: s[5] || (s[5] = (y) => C.value = "")
+                files: j.value,
+                onPicked: s[4] || (s[4] = (v) => P.value = v[0] || ""),
+                onRemove: s[5] || (s[5] = (v) => P.value = "")
               }, null, 8, ["label", "hint", "files"]),
               e.createElementVNode("label", Ls, [
                 e.createElementVNode(
@@ -4603,14 +4603,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": s[6] || (s[6] = (y) => V.value = y),
+                    "onUpdate:modelValue": s[6] || (s[6] = (v) => N.value = v),
                     type: "date"
                   },
                   null,
                   512
                   /* NEED_PATCH */
                 ), [
-                  [e.vModelText, V.value]
+                  [e.vModelText, N.value]
                 ])
               ])
             ]),
@@ -4618,14 +4618,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.withDirectives(e.createElementVNode(
                 "input",
                 {
-                  "onUpdate:modelValue": s[7] || (s[7] = (y) => G.value = y),
+                  "onUpdate:modelValue": s[7] || (s[7] = (v) => ee.value = v),
                   type: "checkbox"
                 },
                 null,
                 512
                 /* NEED_PATCH */
               ), [
-                [e.vModelCheckbox, G.value]
+                [e.vModelCheckbox, ee.value]
               ]),
               e.createElementVNode(
                 "span",
@@ -4646,9 +4646,9 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: !Q.value || le.value.length > 0 || e.unref(k).isRunning(),
-                title: le.value.length ? p.$t("有文件解析失败，先移除或放到正确的框") : "",
-                onClick: fe
+                disabled: !G.value || ne.value.length > 0 || e.unref(k).isRunning(),
+                title: ne.value.length ? p.$t("有文件解析失败，先移除或放到正确的框") : "",
+                onClick: ge
               }, [
                 s[18] || (s[18] = e.createElementVNode(
                   "i",
@@ -4669,7 +4669,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 第 2 步：渠道对照表 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "lookup",
           index: 1,
           title: e.unref(k).metas[1].title,
@@ -4678,13 +4678,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           "is-current": e.unref(k).currentKey.value === "lookup"
         }, {
           default: e.withCtx(() => [
-            e.createVNode(ce, {
+            e.createVNode(pe, {
               label: p.$t("渠道匹配对照表 Excel"),
               hint: p.$t("列：条形码 / 产品型号 / 店铺（至少一列）| 渠道 | 产品类型"),
               multi: !0,
-              disabled: we.value || e.unref(k).isRunning(),
+              disabled: De.value || e.unref(k).isRunning(),
               files: c.value,
-              onPicked: f,
+              onPicked: y,
               onRemove: Ue
             }, null, 8, ["label", "hint", "disabled", "files"]),
             e.createElementVNode(
@@ -4697,12 +4697,12 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
-              e.renderList(M.value, (y) => (e.openBlock(), e.createBlock(ke, {
-                key: y.path,
-                table: y,
+              e.renderList(A.value, (v) => (e.openBlock(), e.createBlock(ke, {
+                key: v.path,
+                table: v,
                 roles: u,
-                onUpdate: (B) => b(y, B),
-                onSheet: (B) => Se(y.path, B)
+                onUpdate: (C) => $(v, C),
+                onSheet: (C) => be(v.path, C)
               }, null, 8, ["table", "onUpdate", "onSheet"]))),
               128
               /* KEYED_FRAGMENT */
@@ -4733,7 +4733,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 第 3 步：生成台账 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "build",
           index: 2,
           title: e.unref(k).metas[2].title,
@@ -4764,14 +4764,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   /* TEXT */
                 )
               ], 8, Ws),
-              S.value ? (e.openBlock(), e.createElementBlock(
+              w.value ? (e.openBlock(), e.createElementBlock(
                 e.Fragment,
                 { key: 0 },
                 [
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-btn",
-                    onClick: s[8] || (s[8] = (y) => e.unref(r.openPath)(S.value.outputPath))
+                    onClick: s[8] || (s[8] = (v) => e.unref(r.openPath)(w.value.outputPath))
                   }, [
                     s[21] || (s[21] = e.createElementVNode(
                       "i",
@@ -4789,7 +4789,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-btn ghost",
-                    onClick: s[9] || (s[9] = (y) => e.unref(r.openPath)(S.value.outputDir, !0))
+                    onClick: s[9] || (s[9] = (v) => e.unref(r.openPath)(w.value.outputDir, !0))
                   }, [
                     s[22] || (s[22] = e.createElementVNode(
                       "i",
@@ -4809,7 +4809,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 /* STABLE_FRAGMENT */
               )) : e.createCommentVNode("v-if", !0)
             ]),
-            S.value ? (e.openBlock(), e.createElementBlock(
+            w.value ? (e.openBlock(), e.createElementBlock(
               e.Fragment,
               { key: 0 },
               [
@@ -4825,7 +4825,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(S.value.counts.oemUnits),
+                      e.toDisplayString(w.value.counts.oemUnits),
                       1
                       /* TEXT */
                     )
@@ -4841,7 +4841,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(S.value.counts.oemKept),
+                      e.toDisplayString(w.value.counts.oemKept),
                       1
                       /* TEXT */
                     )
@@ -4857,7 +4857,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(S.value.counts.oemDroppedSupplier),
+                      e.toDisplayString(w.value.counts.oemDroppedSupplier),
                       1
                       /* TEXT */
                     )
@@ -4873,7 +4873,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(S.value.counts.oemDroppedRepairable),
+                      e.toDisplayString(w.value.counts.oemDroppedRepairable),
                       1
                       /* TEXT */
                     )
@@ -4889,7 +4889,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(S.value.counts.barcodeUnits),
+                      e.toDisplayString(w.value.counts.barcodeUnits),
                       1
                       /* TEXT */
                     )
@@ -4905,7 +4905,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(S.value.counts.total),
+                      e.toDisplayString(w.value.counts.total),
                       1
                       /* TEXT */
                     )
@@ -4921,7 +4921,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(S.value.counts.matched),
+                      e.toDisplayString(w.value.counts.matched),
                       1
                       /* TEXT */
                     )
@@ -4929,7 +4929,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.createElementVNode(
                     "div",
                     {
-                      class: e.normalizeClass(["ss-kpi", { accent: S.value.counts.unmatched }])
+                      class: e.normalizeClass(["ss-kpi", { accent: w.value.counts.unmatched }])
                     },
                     [
                       e.createElementVNode(
@@ -4942,7 +4942,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       e.createElementVNode(
                         "strong",
                         null,
-                        e.toDisplayString(S.value.counts.unmatched),
+                        e.toDisplayString(w.value.counts.unmatched),
                         1
                         /* TEXT */
                       )
@@ -4954,8 +4954,8 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(S.value.warnings, (y, B) => (e.openBlock(), e.createElementBlock("p", {
-                    key: B,
+                  e.renderList(w.value.warnings, (v, C) => (e.openBlock(), e.createElementBlock("p", {
+                    key: C,
                     class: "ss-note warn"
                   }, [
                     s[23] || (s[23] = e.createElementVNode(
@@ -4966,7 +4966,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       /* CACHED */
                     )),
                     e.createTextVNode(
-                      e.toDisplayString(y),
+                      e.toDisplayString(v),
                       1
                       /* TEXT */
                     )
@@ -5040,51 +5040,51 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
-                        e.renderList(S.value.sources, (y) => (e.openBlock(), e.createElementBlock("tr", {
-                          key: y.path
+                        e.renderList(w.value.sources, (v) => (e.openBlock(), e.createElementBlock("tr", {
+                          key: v.path
                         }, [
                           e.createElementVNode("td", {
-                            title: y.path
-                          }, e.toDisplayString(y.fileName), 9, ar),
+                            title: v.path
+                          }, e.toDisplayString(v.fileName), 9, ar),
                           e.createElementVNode(
                             "td",
                             null,
-                            e.toDisplayString(y.kind === "oem" ? p.$t("OEM 鉴定表") : p.$t("报废条码")),
+                            e.toDisplayString(v.kind === "oem" ? p.$t("OEM 鉴定表") : p.$t("报废条码")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             null,
-                            e.toDisplayString(y.sheets.join(" / ")),
+                            e.toDisplayString(v.sheets.join(" / ")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             null,
-                            e.toDisplayString(y.processNo || "—"),
+                            e.toDisplayString(v.processNo || "—"),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             null,
-                            e.toDisplayString(y.supplier || (y.kind === "barcode" ? p.$t("自制") : "—")),
+                            e.toDisplayString(v.supplier || (v.kind === "barcode" ? p.$t("自制") : "—")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             sr,
-                            e.toDisplayString(y.units),
+                            e.toDisplayString(v.units),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "td",
                             rr,
-                            e.toDisplayString(y.kept),
+                            e.toDisplayString(v.kept),
                             1
                             /* TEXT */
                           )
@@ -5098,7 +5098,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.createElementVNode(
                   "div",
                   ir,
-                  e.toDisplayString(p.$t("台账预览（前 {n} 行，共 {total} 行）", { n: S.value.preview.length, total: S.value.counts.total })),
+                  e.toDisplayString(p.$t("台账预览（前 {n} 行，共 {total} 行）", { n: w.value.preview.length, total: w.value.counts.total })),
                   1
                   /* TEXT */
                 ),
@@ -5109,10 +5109,10 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                         (e.openBlock(!0), e.createElementBlock(
                           e.Fragment,
                           null,
-                          e.renderList(S.value.headers, (y) => (e.openBlock(), e.createElementBlock(
+                          e.renderList(w.value.headers, (v) => (e.openBlock(), e.createElementBlock(
                             "th",
-                            { key: y },
-                            e.toDisplayString(y),
+                            { key: v },
+                            e.toDisplayString(v),
                             1
                             /* TEXT */
                           ))),
@@ -5125,14 +5125,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
-                        e.renderList(S.value.preview, (y, B) => (e.openBlock(), e.createElementBlock("tr", { key: B }, [
+                        e.renderList(w.value.preview, (v, C) => (e.openBlock(), e.createElementBlock("tr", { key: C }, [
                           (e.openBlock(!0), e.createElementBlock(
                             e.Fragment,
                             null,
-                            e.renderList(S.value.headers, (_) => (e.openBlock(), e.createElementBlock(
+                            e.renderList(w.value.headers, (R) => (e.openBlock(), e.createElementBlock(
                               "td",
-                              { key: _ },
-                              e.toDisplayString(y[_]),
+                              { key: R },
+                              e.toDisplayString(v[R]),
                               1
                               /* TEXT */
                             ))),
@@ -5157,7 +5157,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.createElementVNode(
                     "code",
                     null,
-                    e.toDisplayString(S.value.outputPath),
+                    e.toDisplayString(w.value.outputPath),
                     1
                     /* TEXT */
                   )
@@ -5171,7 +5171,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 第 4 步：渠道 × 品类汇总 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "summary",
           index: 3,
           title: e.unref(k).metas[3].title,
@@ -5184,7 +5184,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: !S.value || e.unref(k).isRunning(),
+                disabled: !w.value || e.unref(k).isRunning(),
                 onClick: We
               }, [
                 s[25] || (s[25] = e.createElementVNode(
@@ -5200,11 +5200,11 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   /* TEXT */
                 )
               ], 8, pr),
-              S.value ? (e.openBlock(), e.createElementBlock("button", {
+              w.value ? (e.openBlock(), e.createElementBlock("button", {
                 key: 0,
                 type: "button",
                 class: "ss-btn ghost",
-                onClick: s[10] || (s[10] = (y) => e.unref(r.openPath)(S.value.outputDir, !0))
+                onClick: s[10] || (s[10] = (v) => e.unref(r.openPath)(w.value.outputDir, !0))
               }, [
                 s[26] || (s[26] = e.createElementVNode(
                   "i",
@@ -5220,7 +5220,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 )
               ])) : e.createCommentVNode("v-if", !0)
             ]),
-            S.value ? (e.openBlock(), e.createElementBlock(
+            w.value ? (e.openBlock(), e.createElementBlock(
               e.Fragment,
               { key: 0 },
               [
@@ -5236,7 +5236,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(S.value.aggregate.channelTotals.length),
+                      e.toDisplayString(w.value.aggregate.channelTotals.length),
                       1
                       /* TEXT */
                     )
@@ -5268,12 +5268,12 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(S.value.counts.totalUnits),
+                      e.toDisplayString(w.value.counts.totalUnits),
                       1
                       /* TEXT */
                     )
                   ]),
-                  S.value.aggregateAmount ? (e.openBlock(), e.createElementBlock("div", Nr, [
+                  w.value.aggregateAmount ? (e.openBlock(), e.createElementBlock("div", Nr, [
                     e.createElementVNode(
                       "small",
                       null,
@@ -5284,13 +5284,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "strong",
                       null,
-                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(S.value.aggregateAmount.total.amount)),
+                      "¥" + e.toDisplayString(e.unref(r.fmtMoney)(w.value.aggregateAmount.total.amount)),
                       1
                       /* TEXT */
                     )
                   ])) : e.createCommentVNode("v-if", !0)
                 ]),
-                S.value.aggregateAmount ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", Vr, [
+                w.value.aggregateAmount ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", Vr, [
                   s[27] || (s[27] = e.createElementVNode(
                     "i",
                     { class: "ri-information-line" },
@@ -5311,13 +5311,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                         (e.openBlock(!0), e.createElementBlock(
                           e.Fragment,
                           null,
-                          e.renderList(S.value.summaryHeaders, (y, B) => (e.openBlock(), e.createElementBlock(
+                          e.renderList(w.value.summaryHeaders, (v, C) => (e.openBlock(), e.createElementBlock(
                             "th",
                             {
-                              key: y,
-                              class: e.normalizeClass({ num: Number(B) >= 2 })
+                              key: v,
+                              class: e.normalizeClass({ num: Number(C) >= 2 })
                             },
-                            e.toDisplayString(y),
+                            e.toDisplayString(v),
                             3
                             /* TEXT, CLASS */
                           ))),
@@ -5330,23 +5330,23 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
-                        e.renderList(S.value.summary, (y, B) => (e.openBlock(), e.createElementBlock(
+                        e.renderList(w.value.summary, (v, C) => (e.openBlock(), e.createElementBlock(
                           "tr",
                           {
-                            key: B,
-                            class: e.normalizeClass({ total: y[1] === "" })
+                            key: C,
+                            class: e.normalizeClass({ total: v[1] === "" })
                           },
                           [
                             (e.openBlock(!0), e.createElementBlock(
                               e.Fragment,
                               null,
-                              e.renderList(y, (_, z) => (e.openBlock(), e.createElementBlock(
+                              e.renderList(v, (R, K) => (e.openBlock(), e.createElementBlock(
                                 "td",
                                 {
-                                  key: z,
-                                  class: e.normalizeClass({ num: Number(z) >= 2 })
+                                  key: K,
+                                  class: e.normalizeClass({ num: Number(K) >= 2 })
                                 },
-                                e.toDisplayString(Number(z) >= 4 ? e.unref(r.fmtMoney)(_) : _),
+                                e.toDisplayString(Number(K) >= 4 ? e.unref(r.fmtMoney)(R) : R),
                                 3
                                 /* TEXT, CLASS */
                               ))),
@@ -5377,13 +5377,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                         (e.openBlock(!0), e.createElementBlock(
                           e.Fragment,
                           null,
-                          e.renderList(S.value.pivot.headers, (y, B) => (e.openBlock(), e.createElementBlock(
+                          e.renderList(w.value.pivot.headers, (v, C) => (e.openBlock(), e.createElementBlock(
                             "th",
                             {
-                              key: y,
-                              class: e.normalizeClass({ num: Number(B) >= 1 })
+                              key: v,
+                              class: e.normalizeClass({ num: Number(C) >= 1 })
                             },
-                            e.toDisplayString(y),
+                            e.toDisplayString(v),
                             3
                             /* TEXT, CLASS */
                           ))),
@@ -5396,23 +5396,23 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
-                        e.renderList(S.value.pivot.rows, (y, B) => (e.openBlock(), e.createElementBlock(
+                        e.renderList(w.value.pivot.rows, (v, C) => (e.openBlock(), e.createElementBlock(
                           "tr",
                           {
-                            key: B,
-                            class: e.normalizeClass({ total: B === S.value.pivot.rows.length - 1 })
+                            key: C,
+                            class: e.normalizeClass({ total: C === w.value.pivot.rows.length - 1 })
                           },
                           [
                             (e.openBlock(!0), e.createElementBlock(
                               e.Fragment,
                               null,
-                              e.renderList(y, (_, z) => (e.openBlock(), e.createElementBlock(
+                              e.renderList(v, (R, K) => (e.openBlock(), e.createElementBlock(
                                 "td",
                                 {
-                                  key: z,
-                                  class: e.normalizeClass({ num: Number(z) >= 1 })
+                                  key: K,
+                                  class: e.normalizeClass({ num: Number(K) >= 1 })
                                 },
-                                e.toDisplayString(_),
+                                e.toDisplayString(R),
                                 3
                                 /* TEXT, CLASS */
                               ))),
@@ -5440,7 +5440,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.createElementVNode(
                     "code",
                     null,
-                    e.toDisplayString(S.value.summaryPath),
+                    e.toDisplayString(w.value.summaryPath),
                     1
                     /* TEXT */
                   )
@@ -5572,8 +5572,8 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
     state: {}
   },
   emits: ["refresh"],
-  setup(pe, { expose: ie, emit: Z }) {
-    const U = pe, X = Z, k = qe.useNotificationStore(), u = r.useSteps([
+  setup(ve, { expose: de, emit: H }) {
+    const F = ve, Y = H, k = qe.useNotificationStore(), u = r.useSteps([
       { key: "youzan", title: a.t("从有赞商城导出季度辅材销售订单"), hint: a.t("打开有赞指定页面查询导出，或直接放入已导出的订单 Excel") },
       { key: "aux", title: a.t("计算辅材实际达成与达成率"), hint: a.t("服务商 & 区域经理各自的实际、任务、达成率（订单行有经理列时按行归属）") },
       { key: "rules", title: a.t("读取激励规则 PDF，算服务商辅材激励初始金额"), hint: a.t("扫描件先 OCR → AI 抽出阶梯规则 → 你核对（或直接套 2026 默认政策）→ 按规则算") },
@@ -5585,133 +5585,133 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       { key: "leaders", title: a.t("收集并校验负责人信息"), hint: a.t("企微 / 邮箱回传自动汇总，信息错误即报错") },
       { key: "tax", title: a.t("生成个税申报表"), hint: a.t("按模板（或内置格式）生成") },
       { key: "report", title: a.t("生成季度结案报告"), hint: a.t("汇总全流程事实，生成 Markdown 报告") }
-    ]), $ = [{ key: "provider", required: !0 }, { key: "amount", required: !0, label: a.t("订单金额") }, { key: "date", label: a.t("日期 / 季度标签") }, { key: "manager", label: a.t("服务经理（按行归属）") }, { key: "product", label: a.t("产品（门槛品类判定）") }, { key: "status" }, { key: "orderNo" }], K = [{ key: "provider", required: !0 }, { key: "task", required: !0 }, { key: "qualifierTask", label: a.t("门槛品类任务（电动止回阀）") }, { key: "annualTask", label: a.t("年度任务（返利门槛）") }, { key: "manager" }], C = [{ key: "provider", required: !0 }, { key: "task", required: !0 }, { key: "manager" }], V = [{ key: "manager", required: !0 }, { key: "task", required: !0 }], G = [{ key: "provider", required: !0 }, { key: "providerAlt", label: a.t("变更/归属服务商（非空时这一行按它算）") }, { key: "amount" }, { key: "quantity" }, { key: "date", label: a.t("日期 / 月份") }, { key: "manager", label: a.t("区域经理（按行归属）") }, { key: "status" }], L = [{ key: "manager", required: !0 }, { key: "grade", required: !0, label: a.t("绩效等级") }], ne = [{ key: "provider", required: !0 }, { key: "introducedAt", label: a.t("引入时间") }, { key: "manager", label: a.t("省区/区域经理（归属兜底）") }, { key: "alias", label: a.t("更名记录 / 曾用名（并入现名）") }], w = {
+    ]), D = [{ key: "provider", required: !0 }, { key: "amount", required: !0, label: a.t("订单金额") }, { key: "date", label: a.t("日期 / 季度标签") }, { key: "manager", label: a.t("服务经理（按行归属）") }, { key: "product", label: a.t("产品（门槛品类判定）") }, { key: "status" }, { key: "orderNo" }], q = [{ key: "provider", required: !0 }, { key: "task", required: !0 }, { key: "qualifierTask", label: a.t("门槛品类任务（电动止回阀）") }, { key: "annualTask", label: a.t("年度任务（返利门槛）") }, { key: "manager" }], P = [{ key: "provider", required: !0 }, { key: "task", required: !0 }, { key: "manager" }], N = [{ key: "manager", required: !0 }, { key: "task", required: !0 }], ee = [{ key: "provider", required: !0 }, { key: "providerAlt", label: a.t("变更/归属服务商（非空时这一行按它算）") }, { key: "amount" }, { key: "quantity" }, { key: "date", label: a.t("日期 / 月份") }, { key: "manager", label: a.t("区域经理（按行归属）") }, { key: "status" }], O = [{ key: "manager", required: !0 }, { key: "grade", required: !0, label: a.t("绩效等级") }], ae = [{ key: "provider", required: !0 }, { key: "introducedAt", label: a.t("引入时间") }, { key: "manager", label: a.t("省区/区域经理（归属兜底）") }, { key: "alias", label: a.t("更名记录 / 曾用名（并入现名）") }], T = {
       product: [/^产品$/, /产品(名称|类型|品类)/],
       qualifierTask: [/止回阀.*(目标|任务)/, /(目标|任务).*止回阀/],
       annualTask: [/^\d{2,4}年.*(目标|任务)/, /年度.*(目标|任务)/],
       providerAlt: [/变更服务商/, /归属服务商/],
       grade: [/^等级$/, /绩效等级/, /等级/],
       introducedAt: [/引入时间/, /引入年份/, /引入日期/, /合作(开始|起始)?(时间|日期)/, /签约(时间|日期)/]
-    }, Y = { manager: [/^省区经理$/] };
-    function Q(t, l, n) {
-      const N = (ge) => ge.replace(/\s+/g, ""), h = () => Object.values(t.mapping).filter(Boolean);
-      for (const ge of l) {
-        const Ie = n?.[ge.key];
+    }, j = { manager: [/^省区经理$/] };
+    function G(t, l, n) {
+      const g = (Ne) => Ne.replace(/\s+/g, ""), h = () => Object.values(t.mapping).filter(Boolean);
+      for (const Ne of l) {
+        const Ie = n?.[Ne.key];
         if (Ie) {
-          const Ze = t.headers.find((re) => Ie.some((at) => at.test(N(re))));
+          const Ze = t.headers.find((ie) => Ie.some((at) => at.test(g(ie))));
           if (Ze) {
-            t.mapping[ge.key] = Ze;
+            t.mapping[Ne.key] = Ze;
             continue;
           }
         }
-        if (!t.mapping[ge.key])
-          for (const Ze of w[ge.key] || []) {
-            const re = t.headers.find((at) => Ze.test(N(at)) && !h().includes(at));
-            if (re) {
-              t.mapping[ge.key] = re;
+        if (!t.mapping[Ne.key])
+          for (const Ze of T[Ne.key] || []) {
+            const ie = t.headers.find((at) => Ze.test(g(at)) && !h().includes(at));
+            if (ie) {
+              t.mapping[Ne.key] = ie;
               break;
             }
           }
       }
     }
-    function be(t) {
+    function Se(t) {
       const l = Math.floor(t.getMonth() / 3) + 1;
       return l === 1 ? { year: t.getFullYear() - 1, quarter: 4 } : { year: t.getFullYear(), quarter: l - 1 };
     }
-    const S = be(/* @__PURE__ */ new Date()), j = e.ref(U.state?.marketing?.year || S.year), F = e.ref(U.state?.marketing?.quarter || S.quarter), H = e.ref(U.state?.marketing?.youzanUrl || ""), ae = e.ref(U.state?.marketing?.cssUrl || "");
-    async function de() {
+    const w = Se(/* @__PURE__ */ new Date()), x = e.ref(F.state?.marketing?.year || w.year), J = e.ref(F.state?.marketing?.quarter || w.quarter), te = e.ref(F.state?.marketing?.youzanUrl || ""), W = e.ref(F.state?.marketing?.cssUrl || "");
+    async function se() {
       try {
-        await r.api().statePatch({ marketing: { youzanUrl: H.value, cssUrl: ae.value, year: j.value, quarter: F.value } });
+        await r.api().statePatch({ marketing: { youzanUrl: te.value, cssUrl: W.value, year: x.value, quarter: J.value } });
       } catch (t) {
         k.error(r.errorMessage(t));
       }
     }
-    async function le() {
-      await r.openEmbeddedBrowser(H.value, "service-settlement-youzan") || k.warn(a.t("内置浏览器不可用"));
+    async function ne() {
+      await r.openEmbeddedBrowser(te.value, "service-settlement-youzan") || k.warn(a.t("内置浏览器不可用"));
     }
-    async function Ve() {
-      await r.openEmbeddedBrowser(ae.value, "service-settlement-css") || k.warn(a.t("内置浏览器不可用"));
+    async function Ce() {
+      await r.openEmbeddedBrowser(W.value, "service-settlement-css") || k.warn(a.t("内置浏览器不可用"));
     }
-    const x = e.reactive({ orders: [], css: [] });
-    async function J(t) {
-      x[t] = await r.recentBrowserDownloads(), x[t].length || k.info(a.t("内置浏览器里还没有下载完成的表格文件"));
+    const Z = e.reactive({ orders: [], css: [] });
+    async function X(t) {
+      Z[t] = await r.recentBrowserDownloads(), Z[t].length || k.info(a.t("内置浏览器里还没有下载完成的表格文件"));
     }
-    const T = e.reactive([]), O = e.reactive([]), W = e.ref(null), oe = e.ref(null), v = e.ref(null), g = e.ref(null), D = e.ref(null), P = e.ref(null), $e = { providerTasks: W, managerTasks: oe, warrantyTasks: v, warrantyManagerTasks: g, gradeTable: D, providerInfo: P }, me = (t) => t.map((l) => ({ path: l.path, name: l.fileName, note: a.t("{n} 行", { n: l.rowCount }) })), I = (t) => t.split(/[\\/]/).pop() || t, ee = (t, l) => u.runtime[t]?.state === "running" ? "ri-loader-4-line spin" : l, fe = (t) => t.map((l) => l.key);
-    function M(t) {
+    const _ = e.reactive([]), L = e.reactive([]), z = e.ref(null), ue = e.ref(null), b = e.ref(null), Q = e.ref(null), ce = e.ref(null), f = e.ref(null), V = { providerTasks: z, managerTasks: ue, warrantyTasks: b, warrantyManagerTasks: Q, gradeTable: ce, providerInfo: f }, S = (t) => t.map((l) => ({ path: l.path, name: l.fileName, note: a.t("{n} 行", { n: l.rowCount }) })), B = (t) => t.split(/[\\/]/).pop() || t, le = (t, l) => u.runtime[t]?.state === "running" ? "ri-loader-4-line spin" : l, ge = (t) => t.map((l) => l.key);
+    function A(t) {
       t.mapping.provider || !t.headers.includes(Ge.orderProviderFallbackColumn) || (t.mapping.provider = Ge.orderProviderFallbackColumn, k.info(a.t("{f}：没有服务商列，已用「{c}」作服务商列（有赞订单的备注即服务商名；不对的话直接改选）", { f: t.fileName, c: Ge.orderProviderFallbackColumn })));
     }
     async function Ee(t, l, n) {
-      for (const N of l)
-        if (!t.some((h) => h.path === N))
+      for (const g of l)
+        if (!t.some((h) => h.path === g))
           try {
-            const h = await r.inspectTable(N, fe(n));
-            Q(h, n), n === $ && M(h), t.push(h);
+            const h = await r.inspectTable(g, ge(n));
+            G(h, n), n === D && A(h), t.push(h);
           } catch (h) {
             k.error(r.errorMessage(h));
           }
     }
-    function we(t, l) {
-      const n = t.findIndex((N) => N.path === l);
+    function De(t, l) {
+      const n = t.findIndex((g) => g.path === l);
       n >= 0 && t.splice(n, 1);
     }
-    async function c(t, l, n, N) {
+    async function c(t, l, n, g) {
       try {
-        const h = await r.inspectTable(t[l].path, fe(N), n);
-        Q(h, N), N === $ && M(h), t[l] = h;
+        const h = await r.inspectTable(t[l].path, ge(g), n);
+        G(h, g), g === D && A(h), t[l] = h;
       } catch (h) {
         k.error(r.errorMessage(h));
       }
     }
-    async function m(t, l, n, N) {
+    async function m(t, l, n, g) {
       if (l)
         try {
-          const h = await r.inspectTable(l, fe(n), N);
-          Q(h, n, t === "providerInfo" ? Y : void 0), $e[t].value = h;
+          const h = await r.inspectTable(l, ge(n), g);
+          G(h, n, t === "providerInfo" ? j : void 0), V[t].value = h;
         } catch (h) {
           k.error(r.errorMessage(h));
         }
     }
-    const f = (t) => ({ path: t.path, sheetName: t.sheetName, mapping: t.mapping }), b = (t) => t ? f(t) : null;
-    async function R(t) {
-      j.value = t.year, F.value = t.quarter, T.splice(0, T.length), O.splice(0, O.length);
-      for (const l of Object.keys($e)) $e[l].value = null;
+    const y = (t) => ({ path: t.path, sheetName: t.sheetName, mapping: t.mapping }), $ = (t) => t ? y(t) : null;
+    async function M(t) {
+      x.value = t.year, J.value = t.quarter, _.splice(0, _.length), L.splice(0, L.length);
+      for (const l of Object.keys(V)) V[l].value = null;
       for (const l of u.metas) u.reset(l.key);
-      u.currentKey.value = "youzan", await Ee(T, [t.workbook], $), T[0] && T[0].sheetName !== t.sheets.orders && await c(T, 0, t.sheets.orders, $), await m("providerTasks", t.workbook, K, t.sheets.providerTasks), await m("managerTasks", t.workbook, V, t.sheets.managerTasks), await m("gradeTable", t.workbook, L, t.sheets.grades), await m("providerInfo", t.workbook, ne, t.sheets.providerInfo), await Ee(O, [t.workbook], G), O[0] && O[0].sheetName !== t.sheets.css && await c(O, 0, t.sheets.css, G), await m("warrantyTasks", t.workbook, C, t.sheets.warrantyTasks), await m("warrantyManagerTasks", t.workbook, V, t.sheets.warrantyManagerTasks), await Pe();
+      u.currentKey.value = "youzan", await Ee(_, [t.workbook], D), _[0] && _[0].sheetName !== t.sheets.orders && await c(_, 0, t.sheets.orders, D), await m("providerTasks", t.workbook, q, t.sheets.providerTasks), await m("managerTasks", t.workbook, N, t.sheets.managerTasks), await m("gradeTable", t.workbook, O, t.sheets.grades), await m("providerInfo", t.workbook, ae, t.sheets.providerInfo), await Ee(L, [t.workbook], ee), L[0] && L[0].sheetName !== t.sheets.css && await c(L, 0, t.sheets.css, ee), await m("warrantyTasks", t.workbook, P, t.sheets.warrantyTasks), await m("warrantyManagerTasks", t.workbook, N, t.sheets.warrantyManagerTasks), await Pe();
     }
-    ie({ prefillDemo: R });
-    function Se() {
+    de({ prefillDemo: M });
+    function be() {
       u.start("youzan");
-      const t = T.filter((l) => !l.mapping.provider || !l.mapping.amount);
+      const t = _.filter((l) => !l.mapping.provider || !l.mapping.amount);
       if (t.length) {
         u.fail("youzan", a.t("{f} 缺少服务商列或金额列", { f: t.map((l) => l.fileName).join(a.t("、")) }));
         return;
       }
-      de(), u.resetAfter("youzan"), ve.value = null, A.value = null, Ne.value = !1, u.done("youzan", a.t("{y} 年 Q{q}，{n} 份订单表共 {r} 行", { y: j.value, q: F.value, n: T.length, r: T.reduce((l, n) => l + n.rowCount, 0) }));
+      se(), u.resetAfter("youzan"), ye.value = null, U.value = null, Ve.value = !1, u.done("youzan", a.t("{y} 年 Q{q}，{n} 份订单表共 {r} 行", { y: x.value, q: J.value, n: _.length, r: _.reduce((l, n) => l + n.rowCount, 0) }));
     }
-    const ve = e.ref(null);
+    const ye = e.ref(null);
     let Ue = "";
-    const Ke = e.computed(() => !!ve.value?.providers?.some((t) => t.qualifierTask != null));
+    const Ke = e.computed(() => !!ye.value?.providers?.some((t) => t.qualifierTask != null));
     async function ze() {
-      u.start("aux"), ve.value = null, E.value = "";
+      u.start("aux"), ye.value = null, E.value = "";
       try {
-        if (!W.value?.mapping.provider || !W.value?.mapping.task) throw new Error(a.t("服务商任务表需要「服务商」和「任务」两列"));
+        if (!z.value?.mapping.provider || !z.value?.mapping.task) throw new Error(a.t("服务商任务表需要「服务商」和「任务」两列"));
         Ue = s.qualifierPattern || "";
         const t = await r.api().marketingAchievement({
-          year: j.value,
-          quarter: F.value,
-          orders: T.map(f),
-          providerTasks: f(W.value),
-          managerTasks: b(oe.value),
+          year: x.value,
+          quarter: J.value,
+          orders: _.map(y),
+          providerTasks: y(z.value),
+          managerTasks: $(ue.value),
           measure: "amount",
-          providerInfo: b(P.value),
+          providerInfo: $(f.value),
           qualifierPattern: Ue || void 0
         });
-        ve.value = t, u.resetAfter("aux"), A.value = null, Ne.value = !1, u.done("aux", a.t("{a} 家服务商 / {b} 位区域经理；整体达成率 {r}", { a: t.providers.length, b: t.managers.length, r: r.fmtPct(t.totals.rate, 1) }));
+        ye.value = t, u.resetAfter("aux"), U.value = null, Ve.value = !1, u.done("aux", a.t("{a} 家服务商 / {b} 位区域经理；整体达成率 {r}", { a: t.providers.length, b: t.managers.length, r: r.fmtPct(t.totals.rate, 1) }));
       } catch (t) {
         u.fail("aux", t);
       }
     }
-    const je = () => ({ fromPct: 100, toPct: null, ratioPct: 3, factor: 1, basis: "marginal", fixed: 0 }), We = (t) => t.map(([l, n], N) => ({ fromPct: l, toPct: t[N + 1] ? t[N + 1][0] : null, ratioPct: n, factor: 1, basis: "whole", fixed: 0 })), p = () => ({
+    const je = () => ({ fromPct: 100, toPct: null, ratioPct: 3, factor: 1, basis: "marginal", fixed: 0 }), We = (t) => t.map(([l, n], g) => ({ fromPct: l, toPct: t[g + 1] ? t[g + 1][0] : null, ratioPct: n, factor: 1, basis: "whole", fixed: 0 })), p = () => ({
       source: "",
       auxTiers: We([[0, 0], [80, 3], [100, 5], [120, 8]]),
       auxMinRatePct: 0,
@@ -5734,139 +5734,139 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       leaderShareBase: "both",
       returnDueDays: 30,
       returnRemindBeforeDays: 10
-    }), s = e.reactive(p()), y = (t) => Math.round(Number(t || 0) * 1e4) / 100;
-    function B(t) {
+    }), s = e.reactive(p()), v = (t) => Math.round(Number(t || 0) * 1e4) / 100;
+    function C(t) {
       return t.map((l, n) => {
         if (l.fromRate != null || l.basis)
-          return { fromPct: y(l.fromRate), toPct: l.toRate == null ? null : y(l.toRate), ratioPct: y(l.ratio), factor: l.factor ?? 1, basis: l.basis === "marginal" || l.basis === "fixed" ? l.basis : "whole", fixed: l.fixed ?? 0 };
-        const N = t[n + 1];
-        return { fromPct: y(l.minRate), toPct: N ? y(N.minRate) : null, ratioPct: y(l.ratio), factor: 1, basis: l.fixed != null && !l.ratio ? "fixed" : "whole", fixed: l.fixed ?? 0 };
+          return { fromPct: v(l.fromRate), toPct: l.toRate == null ? null : v(l.toRate), ratioPct: v(l.ratio), factor: l.factor ?? 1, basis: l.basis === "marginal" || l.basis === "fixed" ? l.basis : "whole", fixed: l.fixed ?? 0 };
+        const g = t[n + 1];
+        return { fromPct: v(l.minRate), toPct: g ? v(g.minRate) : null, ratioPct: v(l.ratio), factor: 1, basis: l.fixed != null && !l.ratio ? "fixed" : "whole", fixed: l.fixed ?? 0 };
       });
     }
-    function _(t) {
+    function R(t) {
       if (!t) return;
-      s.source = t.source || "", Array.isArray(t.auxTiers) && t.auxTiers.length && (s.auxTiers = B(t.auxTiers)), t.auxMinRate != null && (s.auxMinRatePct = y(t.auxMinRate)), s.auxMissingTaskAsMet = !!t.auxMissingTaskAsMet, t.qualifier && (s.qualifierEnabled = !!t.qualifier.enabled, t.qualifier.productPattern && (s.qualifierPattern = t.qualifier.productPattern)), t.rebate && (s.rebateEnabled = !!t.rebate.enabled, Array.isArray(t.rebate.tiers) && t.rebate.tiers.length && (s.rebateTiers = t.rebate.tiers.map((n) => ({ minYears: Number(n.minYears) || 0, ratioPct: y(n.ratio) }))), t.rebate.yearsAsOf && (s.rebateYearsAsOf = t.rebate.yearsAsOf === "quarterStart" || t.rebate.yearsAsOf === "lastMonthStart" ? t.rebate.yearsAsOf : "quarterEnd"));
+      s.source = t.source || "", Array.isArray(t.auxTiers) && t.auxTiers.length && (s.auxTiers = C(t.auxTiers)), t.auxMinRate != null && (s.auxMinRatePct = v(t.auxMinRate)), s.auxMissingTaskAsMet = !!t.auxMissingTaskAsMet, t.qualifier && (s.qualifierEnabled = !!t.qualifier.enabled, t.qualifier.productPattern && (s.qualifierPattern = t.qualifier.productPattern)), t.rebate && (s.rebateEnabled = !!t.rebate.enabled, Array.isArray(t.rebate.tiers) && t.rebate.tiers.length && (s.rebateTiers = t.rebate.tiers.map((n) => ({ minYears: Number(n.minYears) || 0, ratioPct: v(n.ratio) }))), t.rebate.yearsAsOf && (s.rebateYearsAsOf = t.rebate.yearsAsOf === "quarterStart" || t.rebate.yearsAsOf === "lastMonthStart" ? t.rebate.yearsAsOf : "quarterEnd"));
       const l = t.managerTiers ?? t.managerAuxTiers;
-      Array.isArray(l) && l.length ? s.managerTiers = B(l) : Array.isArray(t.auxTiers) && t.auxTiers.length && (s.managerTiers = B(t.auxTiers)), t.managerMinRate != null && (s.managerMinRatePct = y(t.managerMinRate)), t.managerBase && (s.managerBase = { perItemMax: Number(t.managerBase.perItemMax) || 0, minRatePct: y(t.managerBase.minRate ?? 0.8), quarterMax: Number(t.managerBase.quarterMax) || 0, applyCoefficient: !!t.managerBase.applyCoefficient, applyDiscount: !!t.managerBase.applyDiscount }), t.managerAdvanceRatio != null && (s.managerAdvanceRatioPct = y(t.managerAdvanceRatio)), Array.isArray(t.managerDiscountTiers) && (s.managerDiscountTiers = t.managerDiscountTiers.map((n) => ({ belowRatePct: y(n.belowRate), discountZhe: Math.round(Number(n.discount) * 100) / 10 }))), t.performanceCoefficients && typeof t.performanceCoefficients == "object" && Object.keys(t.performanceCoefficients).length && (s.coefficients = Object.entries(t.performanceCoefficients).map(([n, N]) => ({ grade: n, value: Number(N) }))), s.warrantyMode = t.warrantyMode === "ratio" ? "ratio" : "perOrder", t.warrantyPerOrder != null && (s.warrantyPerOrder = t.warrantyPerOrder), Array.isArray(t.warrantyTiers) && t.warrantyTiers.length && (s.warrantyTiers = t.warrantyTiers.map((n) => ({ minRatePct: y(n.minRate), providerRatioPct: y(n.providerRatio ?? n.ratio), leaderRatioPct: y(n.leaderRatio) }))), t.leaderShareRatio != null && (s.leaderShareRatioPct = y(t.leaderShareRatio)), t.leaderShareBase && (s.leaderShareBase = t.leaderShareBase), t.returnDueDays != null && (s.returnDueDays = t.returnDueDays), t.returnRemindBeforeDays != null && (s.returnRemindBeforeDays = t.returnRemindBeforeDays);
+      Array.isArray(l) && l.length ? s.managerTiers = C(l) : Array.isArray(t.auxTiers) && t.auxTiers.length && (s.managerTiers = C(t.auxTiers)), t.managerMinRate != null && (s.managerMinRatePct = v(t.managerMinRate)), t.managerBase && (s.managerBase = { perItemMax: Number(t.managerBase.perItemMax) || 0, minRatePct: v(t.managerBase.minRate ?? 0.8), quarterMax: Number(t.managerBase.quarterMax) || 0, applyCoefficient: !!t.managerBase.applyCoefficient, applyDiscount: !!t.managerBase.applyDiscount }), t.managerAdvanceRatio != null && (s.managerAdvanceRatioPct = v(t.managerAdvanceRatio)), Array.isArray(t.managerDiscountTiers) && (s.managerDiscountTiers = t.managerDiscountTiers.map((n) => ({ belowRatePct: v(n.belowRate), discountZhe: Math.round(Number(n.discount) * 100) / 10 }))), t.performanceCoefficients && typeof t.performanceCoefficients == "object" && Object.keys(t.performanceCoefficients).length && (s.coefficients = Object.entries(t.performanceCoefficients).map(([n, g]) => ({ grade: n, value: Number(g) }))), s.warrantyMode = t.warrantyMode === "ratio" ? "ratio" : "perOrder", t.warrantyPerOrder != null && (s.warrantyPerOrder = t.warrantyPerOrder), Array.isArray(t.warrantyTiers) && t.warrantyTiers.length && (s.warrantyTiers = t.warrantyTiers.map((n) => ({ minRatePct: v(n.minRate), providerRatioPct: v(n.providerRatio ?? n.ratio), leaderRatioPct: v(n.leaderRatio) }))), t.leaderShareRatio != null && (s.leaderShareRatioPct = v(t.leaderShareRatio)), t.leaderShareBase && (s.leaderShareBase = t.leaderShareBase), t.returnDueDays != null && (s.returnDueDays = t.returnDueDays), t.returnRemindBeforeDays != null && (s.returnRemindBeforeDays = t.returnRemindBeforeDays);
     }
-    _(U.state?.marketing?.rules);
-    const z = (t) => Number(t || 0) / 100, _e = (t) => ({ fromRate: z(t.fromPct), toRate: t.toPct == null || t.toPct === "" ? null : z(t.toPct), ratio: z(t.ratioPct), factor: Number(t.factor) || 1, basis: t.basis, fixed: Number(t.fixed) || 0 });
+    R(F.state?.marketing?.rules);
+    const K = (t) => Number(t || 0) / 100, _e = (t) => ({ fromRate: K(t.fromPct), toRate: t.toPct == null || t.toPct === "" ? null : K(t.toPct), ratio: K(t.ratioPct), factor: Number(t.factor) || 1, basis: t.basis, fixed: Number(t.fixed) || 0 });
     function it(t) {
       const l = t.value, n = typeof l == "string" ? l.trim() : l;
       if (n === "" || n == null)
         throw new Error(a.t("绩效系数「{p0}」没有填数值。请填一个数（不发奖金就填 0），或删掉这一行。", { p0: t.grade.trim() }));
-      const N = Number(n);
-      if (!Number.isFinite(N))
+      const g = Number(n);
+      if (!Number.isFinite(g))
         throw new Error(a.t("绩效系数「{p0}」不是有效数字：{p1}", { p0: t.grade.trim(), p1: String(l) }));
-      if (N < 0)
-        throw new Error(a.t("绩效系数「{p0}」不能是负数：{p1}", { p0: t.grade.trim(), p1: N }));
-      return N;
+      if (g < 0)
+        throw new Error(a.t("绩效系数「{p0}」不能是负数：{p1}", { p0: t.grade.trim(), p1: g }));
+      return g;
     }
     function Re() {
       return {
         source: s.source,
         version: 2,
         auxTiers: s.auxTiers.map(_e),
-        auxMinRate: z(s.auxMinRatePct),
+        auxMinRate: K(s.auxMinRatePct),
         auxMissingTaskAsMet: s.auxMissingTaskAsMet,
         qualifier: { enabled: s.qualifierEnabled, productPattern: s.qualifierPattern, label: s.qualifierPattern },
-        rebate: { enabled: s.rebateEnabled, tiers: s.rebateTiers.map((t) => ({ minYears: Number(t.minYears) || 0, ratio: z(t.ratioPct) })), yearsAsOf: s.rebateYearsAsOf },
+        rebate: { enabled: s.rebateEnabled, tiers: s.rebateTiers.map((t) => ({ minYears: Number(t.minYears) || 0, ratio: K(t.ratioPct) })), yearsAsOf: s.rebateYearsAsOf },
         managerTiers: s.managerTiers.map(_e),
-        managerMinRate: z(s.managerMinRatePct),
-        managerBase: { perItemMax: Number(s.managerBase.perItemMax) || 0, minRate: z(s.managerBase.minRatePct), quarterMax: Number(s.managerBase.quarterMax) || 0, applyCoefficient: s.managerBase.applyCoefficient, applyDiscount: s.managerBase.applyDiscount },
-        managerAdvanceRatio: z(s.managerAdvanceRatioPct),
-        managerDiscountTiers: s.managerDiscountTiers.map((t) => ({ belowRate: z(t.belowRatePct), discount: Number(t.discountZhe) / 10 })),
+        managerMinRate: K(s.managerMinRatePct),
+        managerBase: { perItemMax: Number(s.managerBase.perItemMax) || 0, minRate: K(s.managerBase.minRatePct), quarterMax: Number(s.managerBase.quarterMax) || 0, applyCoefficient: s.managerBase.applyCoefficient, applyDiscount: s.managerBase.applyDiscount },
+        managerAdvanceRatio: K(s.managerAdvanceRatioPct),
+        managerDiscountTiers: s.managerDiscountTiers.map((t) => ({ belowRate: K(t.belowRatePct), discount: Number(t.discountZhe) / 10 })),
         performanceCoefficients: Object.fromEntries(s.coefficients.filter((t) => t.grade.trim()).map((t) => [t.grade.trim(), it(t)])),
         warrantyMode: s.warrantyMode,
         warrantyPerOrder: Number(s.warrantyPerOrder),
-        warrantyTiers: s.warrantyTiers.map((t) => ({ minRate: z(t.minRatePct), providerRatio: z(t.providerRatioPct), leaderRatio: z(t.leaderRatioPct) })),
-        leaderShareRatio: z(s.leaderShareRatioPct),
+        warrantyTiers: s.warrantyTiers.map((t) => ({ minRate: K(t.minRatePct), providerRatio: K(t.providerRatioPct), leaderRatio: K(t.leaderRatioPct) })),
+        leaderShareRatio: K(s.leaderShareRatioPct),
         leaderShareBase: s.leaderShareBase,
         returnDueDays: Number(s.returnDueDays),
         returnRemindBeforeDays: Number(s.returnRemindBeforeDays)
       };
     }
-    let Be = 0;
+    let we = 0;
     function dt() {
-      se.value = null, Be += 1, Object.assign(s, p()), he.value = a.t("已恢复示例规则"), o.value = "info", i.value = "", d.value = "";
+      re.value = null, we += 1, Object.assign(s, p()), he.value = a.t("已恢复示例规则"), o.value = "info", i.value = "", d.value = "";
     }
-    const ye = e.ref(U.state?.marketing?.rulesPdfPaths ?? (U.state?.marketing?.rulesPdfPath ? [U.state.marketing.rulesPdfPath] : []));
+    const fe = e.ref(F.state?.marketing?.rulesPdfPaths ?? (F.state?.marketing?.rulesPdfPath ? [F.state.marketing.rulesPdfPath] : []));
     async function Ye() {
-      Be += 1, se.value = null, ue.value = !0, he.value = a.t("文件列表已更新，请读取全部 PDF 后核对规则；下方暂保留原规则。"), o.value = "warn", d.value = "";
+      we += 1, re.value = null, me.value = !0, he.value = a.t("文件列表已更新，请读取全部 PDF 后核对规则；下方暂保留原规则。"), o.value = "warn", d.value = "";
       try {
-        const t = await r.api().statePatch({ marketing: { rulesPdfPaths: [...ye.value], rulesPdfPath: ye.value[0] || "" } });
+        const t = await r.api().statePatch({ marketing: { rulesPdfPaths: [...fe.value], rulesPdfPath: fe.value[0] || "" } });
         Le.value = t.state.marketing.rulesReviewRevision;
       } catch (t) {
         k.error(r.errorMessage(t));
       }
     }
     function ut(t) {
-      ye.value = [.../* @__PURE__ */ new Set([...ye.value, ...t])], Ye();
+      fe.value = [.../* @__PURE__ */ new Set([...fe.value, ...t])], Ye();
     }
     function ct(t) {
-      ye.value = ye.value.filter((l) => l !== t), Ye();
+      fe.value = fe.value.filter((l) => l !== t), Ye();
     }
-    const se = e.ref(null), ue = e.ref(!!U.state?.marketing?.rulesReviewPending), Le = e.ref(Number(U.state?.marketing?.rulesReviewRevision) || 0);
+    const re = e.ref(null), me = e.ref(!!F.state?.marketing?.rulesReviewPending), Le = e.ref(Number(F.state?.marketing?.rulesReviewRevision) || 0);
     async function Fe() {
-      const t = se.value, l = Be;
+      const t = re.value, l = we;
       if (!t) return;
-      const n = Re(), N = { ...t.draft };
-      for (const ge of ["managerBase", "qualifier", "rebate"])
-        N[ge] && (N[ge] = { ...n[ge], ...N[ge] });
-      const h = { ...n, ...N, source: a.t("{p0}；已核对补充：{p1}（{p2}）", { p0: n.source || a.t("原有设置"), p1: t.source, p2: t.extracted.join(a.t("、")) }) };
+      const n = Re(), g = { ...t.draft };
+      for (const Ne of ["managerBase", "qualifier", "rebate"])
+        g[Ne] && (g[Ne] = { ...n[Ne], ...g[Ne] });
+      const h = { ...n, ...g, source: a.t("{p0}；已核对补充：{p1}（{p2}）", { p0: n.source || a.t("原有设置"), p1: t.source, p2: t.extracted.join(a.t("、")) }) };
       try {
         await r.api().statePatch({ marketing: { rules: h, rulesReviewed: !0, reviewedRevision: Le.value } });
-      } catch (ge) {
-        k.error(r.errorMessage(ge));
+      } catch (Ne) {
+        k.error(r.errorMessage(Ne));
         return;
       }
-      l === Be && (_(h), ue.value = !1, se.value = null, he.value = a.t("已应用核对字段；未提取字段保留原有设置，请确认后再计算。"), o.value = "warn", d.value = "");
+      l === we && (R(h), me.value = !1, re.value = null, he.value = a.t("已应用核对字段；未提取字段保留原有设置，请确认后再计算。"), o.value = "warn", d.value = "");
     }
     async function mt() {
-      const t = Be, l = { ...Re(), source: a.t("手工核对：{p0}", { p0: ye.value.map(I).join(a.t("、")) || a.t("当前设置") }) };
+      const t = we, l = { ...Re(), source: a.t("手工核对：{p0}", { p0: fe.value.map(B).join(a.t("、")) || a.t("当前设置") }) };
       try {
         await r.api().statePatch({ marketing: { rules: l, rulesReviewed: !0, reviewedRevision: Le.value } });
       } catch (n) {
         k.error(r.errorMessage(n));
         return;
       }
-      t === Be && (ue.value = !1, Be += 1, se.value = null, i.value = "", s.source = a.t("手工核对：{p0}", { p0: ye.value.map(I).join(a.t("、")) || a.t("当前设置") }), he.value = a.t("已确认使用下方手工核对的全部规则，请重新计算。"), o.value = "warn", d.value = "", u.set("rules", { state: "todo" }));
+      t === we && (me.value = !1, we += 1, re.value = null, i.value = "", s.source = a.t("手工核对：{p0}", { p0: fe.value.map(B).join(a.t("、")) || a.t("当前设置") }), he.value = a.t("已确认使用下方手工核对的全部规则，请重新计算。"), o.value = "warn", d.value = "", u.set("rules", { state: "todo" }));
     }
-    const he = e.ref(ue.value ? a.t("当前政策仍待核对；重新打开工作台不会解除，请重新抽取或对照原件确认下方全部规则。") : ""), o = e.ref("info"), d = e.ref(""), i = e.ref(""), E = e.ref("");
-    async function q() {
-      const t = [...ye.value];
+    const he = e.ref(me.value ? a.t("当前政策仍待核对；重新打开工作台不会解除，请重新抽取或对照原件确认下方全部规则。") : ""), o = e.ref("info"), d = e.ref(""), i = e.ref(""), E = e.ref("");
+    async function I() {
+      const t = [...fe.value];
       if (!t.length) return;
-      const l = ++Be;
-      ue.value = !0, se.value = null, u.start("rules"), i.value = "", he.value = a.t("AI 正在读取 PDF 并抽取规则（扫描件需先 OCR，首次约 1–3 分钟）…"), o.value = "info";
-      const n = () => l === Be ? !1 : (he.value = a.t("PDF 抽取已结束，但等待期间你已套用预设 / 恢复示例规则，本次抽取结果未采用；需要的话重新拖入 PDF。"), o.value = "warn", !0);
+      const l = ++we;
+      me.value = !0, re.value = null, u.start("rules"), i.value = "", he.value = a.t("AI 正在读取 PDF 并抽取规则（扫描件需先 OCR，首次约 1–3 分钟）…"), o.value = "info";
+      const n = () => l === we ? !1 : (he.value = a.t("PDF 抽取已结束，但等待期间你已套用预设 / 恢复示例规则，本次抽取结果未采用；需要的话重新拖入 PDF。"), o.value = "warn", !0);
       try {
-        const N = await r.api().marketingRulesFromPdf({ paths: t });
+        const g = await r.api().marketingRulesFromPdf({ paths: t });
         if (n()) return;
-        if (Le.value = N.reviewRevision, N.error) {
-          i.value = N.error, he.value = "", u.fail("rules", N.error);
+        if (Le.value = g.reviewRevision, g.error) {
+          i.value = g.error, he.value = "", u.fail("rules", g.error);
           return;
         }
-        se.value = N, he.value = a.t("已生成待核对草稿，尚未应用。{p0} {p1}", { p0: N.notes || "", p1: N.llmNote || "" }), o.value = "warn", u.set("rules", { state: "todo" });
-      } catch (N) {
+        re.value = g, he.value = a.t("已生成待核对草稿，尚未应用。{p0} {p1}", { p0: g.notes || "", p1: g.llmNote || "" }), o.value = "warn", u.set("rules", { state: "todo" });
+      } catch (g) {
         if (n()) return;
-        i.value = a.t("PDF 读取失败：{msg}。可点「套用 2026 默认政策」或对照 PDF 手工填写下方规则。", { msg: r.errorMessage(N) }), he.value = "", u.fail("rules", N);
+        i.value = a.t("PDF 读取失败：{msg}。可点「套用 2026 默认政策」或对照 PDF 手工填写下方规则。", { msg: r.errorMessage(g) }), he.value = "", u.fail("rules", g);
       }
     }
     async function Pe() {
-      se.value = null, Be += 1;
+      re.value = null, we += 1;
       try {
         const t = await r.api().marketingRulesFromPdf({ preset: "vatti-2026" });
-        _(t.rules), ue.value = !1, i.value = "", he.value = a.t("已套用 2026 默认政策（TZ-270 / TZ-271）。"), o.value = "ok", d.value = a.t("延保档位表原件 OCR 有错位，请对照原件确认 8% / 9% / 10% / 11% 四档后再计算。"), u.set("rules", { state: "todo" });
+        R(t.rules), me.value = !1, i.value = "", he.value = a.t("已套用 2026 默认政策（TZ-270 / TZ-271）。"), o.value = "ok", d.value = a.t("延保档位表原件 OCR 有错位，请对照原件确认 8% / 9% / 10% / 11% 四档后再计算。"), u.set("rules", { state: "todo" });
       } catch (t) {
         k.error(r.errorMessage(t));
       }
     }
-    const A = e.ref(null), pt = e.ref(""), Ne = e.ref(!1);
+    const U = e.ref(null), pt = e.ref(""), Ve = e.ref(!1);
     e.watch(s, () => {
-      const t = !!A.value || Ne.value || u.runtime.rules.state === "done", l = !!ve.value && (s.qualifierPattern || "") !== Ue;
+      const t = !!U.value || Ve.value || u.runtime.rules.state === "done", l = !!ye.value && (s.qualifierPattern || "") !== Ue;
       if (!(!t && !l))
-        if (A.value = null, Ne.value = !1, l)
-          ve.value = null, u.resetAfter("youzan"), E.value = a.t("门槛品类关键字改了，第 2 步的门槛实际要重新统计：请回到第 2 步重新计算，再按规则算激励。");
+        if (U.value = null, Ve.value = !1, l)
+          ye.value = null, u.resetAfter("youzan"), E.value = a.t("门槛品类关键字改了，第 2 步的门槛实际要重新统计：请回到第 2 步重新计算，再按规则算激励。");
         else {
           for (const n of ["rules", "return", "discount", "manager", "provider", "tax", "report"]) u.runtime[n].state !== "todo" && u.reset(n);
           E.value = a.t("规则已变更，之前算出的激励已作废，请重新点「按规则计算服务商辅材激励初始金额」。");
@@ -5874,22 +5874,22 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
     }, { deep: !0 });
     async function Vt(t) {
       const l = await r.api().marketingCompute({
-        year: j.value,
-        quarter: F.value,
-        aux: ve.value,
+        year: x.value,
+        quarter: J.value,
+        aux: ye.value,
         warranty: t ? Oe.value : null,
         rules: Re(),
-        grades: b(D.value),
-        providerInfo: b(P.value)
+        grades: $(ce.value),
+        providerInfo: $(f.value)
       });
-      return A.value = l.result, pt.value = l.outputPath, He.value = l.returnRecords, X("refresh"), l;
+      return U.value = l.result, pt.value = l.outputPath, He.value = l.returnRecords, Y("refresh"), l;
     }
     async function wt() {
-      if (!(ue.value || se.value || i.value)) {
+      if (!(me.value || re.value || i.value)) {
         u.start("rules"), E.value = "";
         try {
           const t = await Vt(!1);
-          Ne.value = !1, u.resetAfter("rules");
+          Ve.value = !1, u.resetAfter("rules");
           for (const l of t.result.providers) Me[l.provider] === void 0 && (Me[l.provider] = l.auxInitial > 0);
           u.done("rules", a.t("服务商辅材激励初始金额合计 ¥{t}{r}", { t: r.fmtMoney(t.result.totals.auxInitial), r: t.result.totals.rebateAmount ? a.t("，呆滞配件返利合计 ¥{x}", { x: r.fmtMoney(t.result.totals.rebateAmount) }) : "" }));
         } catch (t) {
@@ -5897,23 +5897,23 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
         }
       }
     }
-    const He = e.ref(U.state?.marketing?.returnRecords || []);
-    e.watch(() => U.state?.marketing?.returnRecords, (t) => {
+    const He = e.ref(F.state?.marketing?.returnRecords || []);
+    e.watch(() => F.state?.marketing?.returnRecords, (t) => {
       Array.isArray(t) && (He.value = t);
     });
-    const De = (t) => He.value.find((l) => l.provider === t), Me = e.reactive({}), Ae = e.reactive({}), xe = (t) => Object.keys(t).filter((l) => t[l]);
+    const $e = (t) => He.value.find((l) => l.provider === t), Me = e.reactive({}), Ae = e.reactive({}), xe = (t) => Object.keys(t).filter((l) => t[l]);
     function nt(t, l) {
-      for (const n of A.value?.providers || []) t[n.provider] = l;
+      for (const n of U.value?.providers || []) t[n.provider] = l;
     }
     const lt = e.ref(""), Bt = (t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
     e.watch(() => s.returnDueDays, () => {
       const t = /* @__PURE__ */ new Date();
       t.setDate(t.getDate() + Number(s.returnDueDays || 30)), lt.value = Bt(t);
     }, { immediate: !0 });
-    const Tt = (t) => (U.state?.providerDirectory || []).find((l) => l.provider === t)?.email || "";
+    const Tt = (t) => (F.state?.providerDirectory || []).find((l) => l.provider === t)?.email || "";
     async function Ct(t, l) {
       try {
-        await r.api().contactsUpsert({ contacts: [{ provider: t, email: l }] }), X("refresh");
+        await r.api().contactsUpsert({ contacts: [{ provider: t, email: l }] }), Y("refresh");
       } catch (n) {
         k.error(r.errorMessage(n));
       }
@@ -5921,15 +5921,15 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
     async function vt(t, l) {
       u.start(l);
       try {
-        const n = xe(t === "return" ? Me : Ae), N = (A.value?.providers || []).filter((re) => n.includes(re.provider)).map((re) => ({
-          provider: re.provider,
-          amount: t === "return" ? re.auxInitial : t === "invoice" ? re.warrantyIncentive : re.leaderIncentive
-        })), h = await r.api().marketingNotify({ kind: t, year: j.value, quarter: F.value, providers: N, dueDate: lt.value });
+        const n = xe(t === "return" ? Me : Ae), g = (U.value?.providers || []).filter((ie) => n.includes(ie.provider)).map((ie) => ({
+          provider: ie.provider,
+          amount: t === "return" ? ie.auxInitial : t === "invoice" ? ie.warrantyIncentive : ie.leaderIncentive
+        })), h = await r.api().marketingNotify({ kind: t, year: x.value, quarter: J.value, providers: g, dueDate: lt.value });
         He.value = h.returnRecords;
-        const ge = h.outcomes.filter((re) => re.ok).length, Ie = h.outcomes.filter((re) => !re.ok);
-        if (!ge) throw new Error(Ie.map((re) => `${re.provider}${a.t("：")}${re.message}`).join(a.t("；")) || a.t("没有可发送的服务商"));
+        const Ne = h.outcomes.filter((ie) => ie.ok).length, Ie = h.outcomes.filter((ie) => !ie.ok);
+        if (!Ne) throw new Error(Ie.map((ie) => `${ie.provider}${a.t("：")}${ie.message}`).join(a.t("；")) || a.t("没有可发送的服务商"));
         const Ze = t === "return" ? a.t("退回通知") : t === "invoice" ? a.t("开票通知") : a.t("信息提报通知");
-        u.done(l, a.t("{l}已发 {a} 家{b}", { l: Ze, a: ge, b: Ie.length ? a.t("，{n} 家失败：{d}", { n: Ie.length, d: Ie.map((re) => `${re.provider}${a.t("（{p0}）", { p0: re.message })}`).join(a.t("、")) }) : "" })), X("refresh");
+        u.done(l, a.t("{l}已发 {a} 家{b}", { l: Ze, a: Ne, b: Ie.length ? a.t("，{n} 家失败：{d}", { n: Ie.length, d: Ie.map((ie) => `${ie.provider}${a.t("（{p0}）", { p0: ie.message })}`).join(a.t("、")) }) : "" })), Y("refresh");
       } catch (n) {
         u.fail(l, n);
       }
@@ -5947,27 +5947,27 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       u.start("warranty"), Oe.value = null;
       try {
         const t = await r.api().marketingAchievement({
-          year: j.value,
-          quarter: F.value,
-          orders: O.map(f),
-          providerTasks: b(v.value),
-          managerTasks: b(g.value),
+          year: x.value,
+          quarter: J.value,
+          orders: L.map(y),
+          providerTasks: $(b.value),
+          managerTasks: $(Q.value),
           measure: yt.value,
-          knownProviderManager: ve.value?.providerManager || {},
-          providerInfo: b(P.value)
+          knownProviderManager: ye.value?.providerManager || {},
+          providerInfo: $(f.value)
         });
-        Oe.value = t, u.resetAfter("warranty"), Ne.value = !1, u.done("warranty", a.t("服务商 {a} 家、区域经理 {b} 位；整体延保达成率 {r}", { a: t.providers.length, b: t.managers.length, r: r.fmtPct(t.totals.rate, 1) }));
+        Oe.value = t, u.resetAfter("warranty"), Ve.value = !1, u.done("warranty", a.t("服务商 {a} 家、区域经理 {b} 位；整体延保达成率 {r}", { a: t.providers.length, b: t.managers.length, r: r.fmtPct(t.totals.rate, 1) }));
       } catch (t) {
         u.fail("warranty", t);
       }
     }
     const Rt = e.computed(() => s.managerDiscountTiers.map((t) => a.t("延保达成率 < {r}% → 辅材提成打 {z} 折", { r: t.belowRatePct, z: t.discountZhe })).join(a.t("；")) || a.t("（未设置打折档位 = 全额结算）"));
     async function Mt() {
-      if (!(ue.value || se.value || i.value)) {
+      if (!(me.value || re.value || i.value)) {
         u.start("discount");
         try {
           const t = await Vt(!0);
-          Ne.value = !0;
+          Ve.value = !0;
           for (const n of t.result.providers) Ae[n.provider] === void 0 && (Ae[n.provider] = !0);
           const l = t.result.managers.filter((n) => n.discount < 1).length;
           u.done("discount", a.t("{n} 位区域经理需打折结算，{m} 位全额", { n: l, m: t.result.managers.length - l })), u.set("manager", { state: "todo", summary: void 0 }), u.set("provider", { state: "todo", summary: void 0 });
@@ -5977,21 +5977,21 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       }
     }
     function At() {
-      u.start("manager"), u.done("manager", a.t("区域经理最终激励合计 ¥{t}（预发口径 ¥{a}），核算表已生成", { t: r.fmtMoney(A.value.totals.managerFinal), a: r.fmtMoney(A.value.totals.managerAdvance) }));
+      u.start("manager"), u.done("manager", a.t("区域经理最终激励合计 ¥{t}（预发口径 ¥{a}），核算表已生成", { t: r.fmtMoney(U.value.totals.managerFinal), a: r.fmtMoney(U.value.totals.managerAdvance) }));
     }
-    const Te = e.ref(U.state?.marketing?.leaders || []);
-    e.watch(() => U.state?.marketing?.leaders, (t) => {
-      Array.isArray(t) && (Te.value = t);
+    const Be = e.ref(F.state?.marketing?.leaders || []);
+    e.watch(() => F.state?.marketing?.leaders, (t) => {
+      Array.isArray(t) && (Be.value = t);
     });
-    const Ut = e.computed(() => (A.value?.providers || []).map((t) => t.provider)), Xe = e.ref("");
+    const Ut = e.computed(() => (U.value?.providers || []).map((t) => t.provider)), Xe = e.ref("");
     async function Lt() {
       u.start("leaders");
       try {
         await r.api().settlementScanNow();
         const t = await r.api().stateGet();
-        Te.value = t.state.marketing.leaders;
-        const l = Te.value.filter((n) => n.errors.length).length;
-        u.done("leaders", a.t("已汇总 {n} 家负责人信息，{b} 家信息有误需修正", { n: Te.value.length, b: l })), X("refresh");
+        Be.value = t.state.marketing.leaders;
+        const l = Be.value.filter((n) => n.errors.length).length;
+        u.done("leaders", a.t("已汇总 {n} 家负责人信息，{b} 家信息有误需修正", { n: Be.value.length, b: l })), Y("refresh");
       } catch (t) {
         u.fail("leaders", t);
       }
@@ -6002,7 +6002,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
         u.start("leaders");
         try {
           const l = await r.api().marketingLeadersImport({ path: t[0] });
-          Te.value = l.leaders, u.done("leaders", a.t("导入 {n} 条；{b} 条信息有误", { n: l.imported, b: Te.value.filter((n) => n.errors.length).length }));
+          Be.value = l.leaders, u.done("leaders", a.t("导入 {n} 条；{b} 条信息有误", { n: l.imported, b: Be.value.filter((n) => n.errors.length).length }));
         } catch (l) {
           u.fail("leaders", l);
         }
@@ -6010,31 +6010,31 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
     }
     async function Qe(t, l, n) {
       try {
-        const N = await r.api().marketingLeaderUpdate({ provider: t, patch: { [l]: n } });
-        Te.value = N.leaders;
-      } catch (N) {
-        k.error(r.errorMessage(N));
+        const g = await r.api().marketingLeaderUpdate({ provider: t, patch: { [l]: n } });
+        Be.value = g.leaders;
+      } catch (g) {
+        k.error(r.errorMessage(g));
       }
     }
     async function Ot() {
       Xe.value && (await Qe(Xe.value, "name", ""), Xe.value = "");
     }
-    const Je = e.ref(U.state?.marketing?.taxTemplatePath || ""), ft = e.ref(U.state?.marketing?.lastTaxPath || "");
+    const Je = e.ref(F.state?.marketing?.taxTemplatePath || ""), ft = e.ref(F.state?.marketing?.lastTaxPath || "");
     async function It() {
       u.start("tax");
       try {
-        const t = await r.api().marketingTaxExport({ templatePath: Je.value || void 0, incentiveByProvider: Object.fromEntries((A.value?.providers || []).map((l) => [l.provider, l.leaderIncentive])) });
+        const t = await r.api().marketingTaxExport({ templatePath: Je.value || void 0, incentiveByProvider: Object.fromEntries((U.value?.providers || []).map((l) => [l.provider, l.leaderIncentive])) });
         ft.value = t.outputPath, u.done("tax", a.t("{n} 人，应扣缴税额合计 ¥{t}{tpl}{skip}", { n: t.count, t: r.fmtMoney(t.totalTax), tpl: t.usedTemplate ? a.t("（已套用模板）") : a.t("（内置格式）"), skip: t.skipped.length ? a.t("；{k} 家信息有误未生成：{names}", { k: t.skipped.length, names: t.skipped.join(a.t("、")) }) : "" }));
       } catch (t) {
         u.fail("tax", t);
       }
     }
-    const et = e.ref(U.state?.marketing?.lastReportPath || ""), ot = e.ref(""), gt = e.ref("");
+    const et = e.ref(F.state?.marketing?.lastReportPath || ""), ot = e.ref(""), gt = e.ref("");
     async function qt() {
       u.start("report"), ot.value = "";
       try {
-        const t = await r.api().marketingReport({ year: j.value, quarter: F.value, aux: ve.value, warranty: Oe.value, incentive: A.value });
-        et.value = t.outputPath, ot.value = t.markdown, gt.value = t.llmNote || "", u.done("report", a.t("季度结案报告已生成")), k.success(a.t("季度结案报告已生成")), X("refresh");
+        const t = await r.api().marketingReport({ year: x.value, quarter: J.value, aux: ye.value, warranty: Oe.value, incentive: U.value });
+        et.value = t.outputPath, ot.value = t.markdown, gt.value = t.llmNote || "", u.done("report", a.t("季度结案报告已生成")), k.success(a.t("季度结案报告已生成")), Y("refresh");
       } catch (t) {
         u.fail("report", t);
       }
@@ -6049,7 +6049,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       }, null, 8, ["title", "metas", "runtime", "current-key", "onJump"]),
       e.createElementVNode("div", Cr, [
         e.createCommentVNode(" 1 有赞订单 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "youzan",
           index: 0,
           title: e.unref(u).metas[0].title,
@@ -6069,7 +6069,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.withDirectives(e.createElementVNode(
                 "input",
                 {
-                  "onUpdate:modelValue": l[0] || (l[0] = (n) => j.value = n),
+                  "onUpdate:modelValue": l[0] || (l[0] = (n) => x.value = n),
                   type: "number",
                   min: "2020",
                   max: "2099",
@@ -6081,7 +6081,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               ), [
                 [
                   e.vModelText,
-                  j.value,
+                  x.value,
                   void 0,
                   { number: !0 }
                 ]
@@ -6089,7 +6089,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.withDirectives(e.createElementVNode(
                 "select",
                 {
-                  "onUpdate:modelValue": l[1] || (l[1] = (n) => F.value = n)
+                  "onUpdate:modelValue": l[1] || (l[1] = (n) => J.value = n)
                 },
                 [
                   e.createElementVNode(
@@ -6126,7 +6126,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               ), [
                 [
                   e.vModelSelect,
-                  F.value,
+                  J.value,
                   void 0,
                   { number: !0 }
                 ]
@@ -6141,23 +6141,23 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.withDirectives(e.createElementVNode(
                 "input",
                 {
-                  "onUpdate:modelValue": l[2] || (l[2] = (n) => H.value = n),
+                  "onUpdate:modelValue": l[2] || (l[2] = (n) => te.value = n),
                   type: "text",
                   style: { width: "280px", "text-align": "left" },
                   placeholder: "https://www.youzan.com/v4/...",
-                  onChange: de
+                  onChange: se
                 },
                 null,
                 544
                 /* NEED_HYDRATION, NEED_PATCH */
               ), [
-                [e.vModelText, H.value]
+                [e.vModelText, te.value]
               ]),
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn sm",
-                disabled: !H.value,
-                onClick: le
+                disabled: !te.value,
+                onClick: ne
               }, [
                 l[75] || (l[75] = e.createElementVNode(
                   "i",
@@ -6175,7 +6175,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn sm ghost",
-                onClick: l[3] || (l[3] = (n) => J("orders"))
+                onClick: l[3] || (l[3] = (n) => X("orders"))
               }, [
                 l[76] || (l[76] = e.createElementVNode(
                   "i",
@@ -6191,15 +6191,15 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 )
               ])
             ]),
-            x.orders.length ? (e.openBlock(), e.createElementBlock("div", Or, [
+            Z.orders.length ? (e.openBlock(), e.createElementBlock("div", Or, [
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(x.orders, (n) => (e.openBlock(), e.createElementBlock("button", {
+                e.renderList(Z.orders, (n) => (e.openBlock(), e.createElementBlock("button", {
                   key: n.path,
                   type: "button",
                   class: "ss-chip brand",
-                  onClick: (N) => Ee(T, [n.path], $)
+                  onClick: (g) => Ee(_, [n.path], D)
                 }, [
                   l[77] || (l[77] = e.createElementVNode(
                     "i",
@@ -6218,22 +6218,22 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 /* KEYED_FRAGMENT */
               ))
             ])) : e.createCommentVNode("v-if", !0),
-            e.createVNode(ce, {
+            e.createVNode(pe, {
               label: t.$t("有赞导出的辅材销售订单 Excel"),
               hint: t.$t("导出后把文件拖进来即可；「订单创建季度 / 月份」这类标签列（Q1、4月、04）也能按季度筛"),
-              files: me(T),
-              onPicked: l[4] || (l[4] = (n) => Ee(T, n, $)),
-              onRemove: l[5] || (l[5] = (n) => we(T, n))
+              files: S(_),
+              onPicked: l[4] || (l[4] = (n) => Ee(_, n, D)),
+              onRemove: l[5] || (l[5] = (n) => De(_, n))
             }, null, 8, ["label", "hint", "files"]),
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
-              e.renderList(T, (n, N) => (e.openBlock(), e.createBlock(ke, {
+              e.renderList(_, (n, g) => (e.openBlock(), e.createBlock(ke, {
                 key: n.path + n.sheetName,
                 table: n,
-                roles: $,
-                onUpdate: (h) => T[N].mapping = h,
-                onSheet: (h) => c(T, N, h, $)
+                roles: D,
+                onUpdate: (h) => _[g].mapping = h,
+                onSheet: (h) => c(_, g, h, D)
               }, null, 8, ["table", "onUpdate", "onSheet"]))),
               128
               /* KEYED_FRAGMENT */
@@ -6242,8 +6242,8 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: !T.length || e.unref(u).isRunning(),
-                onClick: Se
+                disabled: !_.length || e.unref(u).isRunning(),
+                onClick: be
               }, [
                 l[78] || (l[78] = e.createElementVNode(
                   "i",
@@ -6264,7 +6264,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 2 辅材达成 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "aux",
           index: 1,
           title: e.unref(u).metas[1].title,
@@ -6282,20 +6282,20 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   1
                   /* TEXT */
                 ),
-                e.createVNode(ce, {
+                e.createVNode(pe, {
                   label: t.$t("服务商任务 Excel"),
                   multi: !1,
                   compact: "",
-                  files: W.value ? [{ path: W.value.path, name: W.value.fileName }] : [],
-                  onPicked: l[6] || (l[6] = (n) => m("providerTasks", n[0], K)),
-                  onRemove: l[7] || (l[7] = (n) => W.value = null)
+                  files: z.value ? [{ path: z.value.path, name: z.value.fileName }] : [],
+                  onPicked: l[6] || (l[6] = (n) => m("providerTasks", n[0], q)),
+                  onRemove: l[7] || (l[7] = (n) => z.value = null)
                 }, null, 8, ["label", "files"]),
-                W.value ? (e.openBlock(), e.createBlock(ke, {
+                z.value ? (e.openBlock(), e.createBlock(ke, {
                   key: 0,
-                  table: W.value,
-                  roles: K,
-                  onUpdate: l[8] || (l[8] = (n) => W.value.mapping = n),
-                  onSheet: l[9] || (l[9] = (n) => m("providerTasks", W.value.path, K, n))
+                  table: z.value,
+                  roles: q,
+                  onUpdate: l[8] || (l[8] = (n) => z.value.mapping = n),
+                  onSheet: l[9] || (l[9] = (n) => m("providerTasks", z.value.path, q, n))
                 }, null, 8, ["table"])) : e.createCommentVNode("v-if", !0)
               ]),
               e.createElementVNode("div", Yr, [
@@ -6306,20 +6306,20 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   1
                   /* TEXT */
                 ),
-                e.createVNode(ce, {
+                e.createVNode(pe, {
                   label: t.$t("区域经理任务 Excel"),
                   multi: !1,
                   compact: "",
-                  files: oe.value ? [{ path: oe.value.path, name: oe.value.fileName }] : [],
-                  onPicked: l[10] || (l[10] = (n) => m("managerTasks", n[0], V)),
-                  onRemove: l[11] || (l[11] = (n) => oe.value = null)
+                  files: ue.value ? [{ path: ue.value.path, name: ue.value.fileName }] : [],
+                  onPicked: l[10] || (l[10] = (n) => m("managerTasks", n[0], N)),
+                  onRemove: l[11] || (l[11] = (n) => ue.value = null)
                 }, null, 8, ["label", "files"]),
-                oe.value ? (e.openBlock(), e.createBlock(ke, {
+                ue.value ? (e.openBlock(), e.createBlock(ke, {
                   key: 0,
-                  table: oe.value,
-                  roles: V,
-                  onUpdate: l[12] || (l[12] = (n) => oe.value.mapping = n),
-                  onSheet: l[13] || (l[13] = (n) => m("managerTasks", oe.value.path, V, n))
+                  table: ue.value,
+                  roles: N,
+                  onUpdate: l[12] || (l[12] = (n) => ue.value.mapping = n),
+                  onSheet: l[13] || (l[13] = (n) => m("managerTasks", ue.value.path, N, n))
                 }, null, 8, ["table"])) : e.createCommentVNode("v-if", !0)
               ])
             ]),
@@ -6332,20 +6332,20 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   1
                   /* TEXT */
                 ),
-                e.createVNode(ce, {
+                e.createVNode(pe, {
                   label: t.$t("绩效等级 Excel"),
                   multi: !1,
                   compact: "",
-                  files: D.value ? [{ path: D.value.path, name: D.value.fileName }] : [],
-                  onPicked: l[14] || (l[14] = (n) => m("gradeTable", n[0], L)),
-                  onRemove: l[15] || (l[15] = (n) => D.value = null)
+                  files: ce.value ? [{ path: ce.value.path, name: ce.value.fileName }] : [],
+                  onPicked: l[14] || (l[14] = (n) => m("gradeTable", n[0], O)),
+                  onRemove: l[15] || (l[15] = (n) => ce.value = null)
                 }, null, 8, ["label", "files"]),
-                D.value ? (e.openBlock(), e.createBlock(ke, {
+                ce.value ? (e.openBlock(), e.createBlock(ke, {
                   key: 0,
-                  table: D.value,
-                  roles: L,
-                  onUpdate: l[16] || (l[16] = (n) => D.value.mapping = n),
-                  onSheet: l[17] || (l[17] = (n) => m("gradeTable", D.value.path, L, n))
+                  table: ce.value,
+                  roles: O,
+                  onUpdate: l[16] || (l[16] = (n) => ce.value.mapping = n),
+                  onSheet: l[17] || (l[17] = (n) => m("gradeTable", ce.value.path, O, n))
                 }, null, 8, ["table"])) : e.createCommentVNode("v-if", !0)
               ]),
               e.createElementVNode("div", Zr, [
@@ -6356,20 +6356,20 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   1
                   /* TEXT */
                 ),
-                e.createVNode(ce, {
+                e.createVNode(pe, {
                   label: t.$t("服务商信息 Excel"),
                   multi: !1,
                   compact: "",
-                  files: P.value ? [{ path: P.value.path, name: P.value.fileName }] : [],
-                  onPicked: l[18] || (l[18] = (n) => m("providerInfo", n[0], ne)),
-                  onRemove: l[19] || (l[19] = (n) => P.value = null)
+                  files: f.value ? [{ path: f.value.path, name: f.value.fileName }] : [],
+                  onPicked: l[18] || (l[18] = (n) => m("providerInfo", n[0], ae)),
+                  onRemove: l[19] || (l[19] = (n) => f.value = null)
                 }, null, 8, ["label", "files"]),
-                P.value ? (e.openBlock(), e.createBlock(ke, {
+                f.value ? (e.openBlock(), e.createBlock(ke, {
                   key: 0,
-                  table: P.value,
-                  roles: ne,
-                  onUpdate: l[20] || (l[20] = (n) => P.value.mapping = n),
-                  onSheet: l[21] || (l[21] = (n) => m("providerInfo", P.value.path, ne, n))
+                  table: f.value,
+                  roles: ae,
+                  onUpdate: l[20] || (l[20] = (n) => f.value.mapping = n),
+                  onSheet: l[21] || (l[21] = (n) => m("providerInfo", f.value.path, ae, n))
                 }, null, 8, ["table"])) : e.createCommentVNode("v-if", !0)
               ])
             ]),
@@ -6377,13 +6377,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: e.unref(u).runtime.youzan.state !== "done" || !W.value || e.unref(u).isRunning(),
+                disabled: e.unref(u).runtime.youzan.state !== "done" || !z.value || e.unref(u).isRunning(),
                 onClick: ze
               }, [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(ee("aux", "ri-calculator-line"))
+                    class: e.normalizeClass(le("aux", "ri-calculator-line"))
                   },
                   null,
                   2
@@ -6396,14 +6396,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 )
               ], 8, ei)
             ]),
-            ve.value ? (e.openBlock(), e.createElementBlock(
+            ye.value ? (e.openBlock(), e.createElementBlock(
               e.Fragment,
               { key: 0 },
               [
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(ve.value.warnings, (n) => (e.openBlock(), e.createElementBlock("p", {
+                  e.renderList(ye.value.warnings, (n) => (e.openBlock(), e.createElementBlock("p", {
                     key: n,
                     class: "ss-note warn"
                   }, [
@@ -6476,7 +6476,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                         (e.openBlock(!0), e.createElementBlock(
                           e.Fragment,
                           null,
-                          e.renderList(ve.value.providers, (n) => (e.openBlock(), e.createElementBlock(
+                          e.renderList(ye.value.providers, (n) => (e.openBlock(), e.createElementBlock(
                             "tr",
                             {
                               key: n.name,
@@ -6573,7 +6573,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                         (e.openBlock(!0), e.createElementBlock(
                           e.Fragment,
                           null,
-                          e.renderList(ve.value.managers, (n) => (e.openBlock(), e.createElementBlock("tr", {
+                          e.renderList(ye.value.managers, (n) => (e.openBlock(), e.createElementBlock("tr", {
                             key: n.name
                           }, [
                             e.createElementVNode(
@@ -6621,7 +6621,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 3 规则 PDF → 初始激励 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "rules",
           index: 2,
           title: e.unref(u).metas[2].title,
@@ -6630,13 +6630,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           "is-current": e.unref(u).currentKey.value === "rules"
         }, {
           default: e.withCtx(() => [
-            e.createVNode(ce, {
+            e.createVNode(pe, {
               label: t.$t("【服务营销激励计算规则】PDF"),
               hint: t.$t("支持多选、拖入和追加多个 PDF；选齐后统一抽取，扫描件会先做 OCR"),
               kind: "pdf",
               multi: !0,
               disabled: e.unref(u).isRunning(),
-              files: ye.value.map((n) => ({ path: n, name: I(n) })),
+              files: fe.value.map((n) => ({ path: n, name: B(n) })),
               onPicked: ut,
               onRemove: ct
             }, null, 8, ["label", "hint", "disabled", "files"]),
@@ -6644,8 +6644,8 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn",
-                disabled: !ye.value.length || e.unref(u).isRunning(),
-                onClick: q
+                disabled: !fe.value.length || e.unref(u).isRunning(),
+                onClick: I
               }, [
                 l[80] || (l[80] = e.createElementVNode(
                   "i",
@@ -6655,7 +6655,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString(t.$t("{p0}（{p1}）", { p0: t.$t("读取全部 PDF 并抽取规则"), p1: ye.value.length })),
+                  e.toDisplayString(t.$t("{p0}（{p1}）", { p0: t.$t("读取全部 PDF 并抽取规则"), p1: fe.value.length })),
                   1
                   /* TEXT */
                 )
@@ -6724,7 +6724,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 /* TEXT */
               )
             ])) : e.createCommentVNode("v-if", !0),
-            se.value ? (e.openBlock(), e.createElementBlock("div", $i, [
+            re.value ? (e.openBlock(), e.createElementBlock("div", $i, [
               e.createElementVNode(
                 "h4",
                 null,
@@ -6742,13 +6742,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(se.value.documents || [], (n) => (e.openBlock(), e.createElementBlock("div", {
+                e.renderList(re.value.documents || [], (n) => (e.openBlock(), e.createElementBlock("div", {
                   key: n.file
                 }, [
                   e.createElementVNode(
                     "strong",
                     null,
-                    e.toDisplayString(ye.value[n.file - 1]?.split(/[\\/]/).pop()),
+                    e.toDisplayString(fe.value[n.file - 1]?.split(/[\\/]/).pop()),
                     1
                     /* TEXT */
                   ),
@@ -6780,14 +6780,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode(
                 "p",
                 null,
-                e.toDisplayString(t.$t("{p0}：{p1}", { p0: t.$t("未提取字段（不代表原文未规定）"), p1: se.value.missing.join(t.$t("、")) })),
+                e.toDisplayString(t.$t("{p0}：{p1}", { p0: t.$t("未提取字段（不代表原文未规定）"), p1: re.value.missing.join(t.$t("、")) })),
                 1
                 /* TEXT */
               ),
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(se.value.extracted, (n) => (e.openBlock(), e.createElementBlock("div", { key: n }, [
+                e.renderList(re.value.extracted, (n) => (e.openBlock(), e.createElementBlock("div", { key: n }, [
                   e.createElementVNode(
                     "strong",
                     null,
@@ -6798,17 +6798,17 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.createElementVNode(
                     "pre",
                     Di,
-                    e.toDisplayString(JSON.stringify(se.value.draft[n], null, 2)),
+                    e.toDisplayString(JSON.stringify(re.value.draft[n], null, 2)),
                     1
                     /* TEXT */
                   ),
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(se.value.evidence.filter((N) => N.field === n), (N, h) => (e.openBlock(), e.createElementBlock(
+                    e.renderList(re.value.evidence.filter((g) => g.field === n), (g, h) => (e.openBlock(), e.createElementBlock(
                       "blockquote",
                       { key: h },
-                      e.toDisplayString(t.$t("{p0} · {p1}：{p2}", { p0: I(ye.value[N.file - 1] || ""), p1: t.$t("第 {n} 页", { n: N.page }), p2: N.quote })),
+                      e.toDisplayString(t.$t("{p0} · {p1}：{p2}", { p0: B(fe.value[g.file - 1] || ""), p1: t.$t("第 {n} 页", { n: g.page }), p2: g.quote })),
                       1
                       /* TEXT */
                     ))),
@@ -6898,7 +6898,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     /* TEXT */
                   )
                 ]),
-                ue.value || i.value || se.value ? (e.openBlock(), e.createElementBlock(
+                me.value || i.value || re.value ? (e.openBlock(), e.createElementBlock(
                   "button",
                   {
                     key: 0,
@@ -6983,8 +6983,8 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(s.auxTiers, (n, N) => (e.openBlock(), e.createElementBlock("div", {
-                  key: "a" + N,
+                e.renderList(s.auxTiers, (n, g) => (e.openBlock(), e.createElementBlock("div", {
+                  key: "a" + g,
                   class: "ss-rule-row"
                 }, [
                   e.createElementVNode(
@@ -7138,7 +7138,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-link",
-                    onClick: (h) => s.auxTiers.splice(N, 1)
+                    onClick: (h) => s.auxTiers.splice(g, 1)
                   }, e.toDisplayString(t.$t("删除")), 9, xi)
                 ]))),
                 128
@@ -7259,8 +7259,8 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(s.rebateTiers, (n, N) => (e.openBlock(), e.createElementBlock("div", {
-                  key: "r" + N,
+                e.renderList(s.rebateTiers, (n, g) => (e.openBlock(), e.createElementBlock("div", {
+                  key: "r" + g,
                   class: "ss-rule-row"
                 }, [
                   e.createElementVNode(
@@ -7312,7 +7312,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-link",
-                    onClick: (h) => s.rebateTiers.splice(N, 1)
+                    onClick: (h) => s.rebateTiers.splice(g, 1)
                   }, e.toDisplayString(t.$t("删除")), 9, id)
                 ]))),
                 128
@@ -7399,8 +7399,8 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(s.managerTiers, (n, N) => (e.openBlock(), e.createElementBlock("div", {
-                  key: "m" + N,
+                e.renderList(s.managerTiers, (n, g) => (e.openBlock(), e.createElementBlock("div", {
+                  key: "m" + g,
                   class: "ss-rule-row"
                 }, [
                   e.createElementVNode(
@@ -7554,7 +7554,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-link",
-                    onClick: (h) => s.managerTiers.splice(N, 1)
+                    onClick: (h) => s.managerTiers.splice(g, 1)
                   }, e.toDisplayString(t.$t("删除")), 9, Sd)
                 ]))),
                 128
@@ -7700,8 +7700,8 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(s.managerDiscountTiers, (n, N) => (e.openBlock(), e.createElementBlock("div", {
-                  key: "d" + N,
+                e.renderList(s.managerDiscountTiers, (n, g) => (e.openBlock(), e.createElementBlock("div", {
+                  key: "d" + g,
                   class: "ss-rule-row"
                 }, [
                   e.createElementVNode(
@@ -7761,7 +7761,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-link",
-                    onClick: (h) => s.managerDiscountTiers.splice(N, 1)
+                    onClick: (h) => s.managerDiscountTiers.splice(g, 1)
                   }, e.toDisplayString(t.$t("删除")), 9, Fd)
                 ]))),
                 128
@@ -7789,10 +7789,10 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(s.coefficients, (n, N) => (e.openBlock(), e.createElementBlock(
+                  e.renderList(s.coefficients, (n, g) => (e.openBlock(), e.createElementBlock(
                     e.Fragment,
                     {
-                      key: "c" + N
+                      key: "c" + g
                     },
                     [
                       e.withDirectives(e.createElementVNode("input", {
@@ -7826,7 +7826,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       e.createElementVNode("button", {
                         type: "button",
                         class: "ss-link",
-                        onClick: (h) => s.coefficients.splice(N, 1)
+                        onClick: (h) => s.coefficients.splice(g, 1)
                       }, "×", 8, zd)
                     ],
                     64
@@ -7929,8 +7929,8 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(s.warrantyTiers, (n, N) => (e.openBlock(), e.createElementBlock("div", {
-                      key: "w" + N,
+                    e.renderList(s.warrantyTiers, (n, g) => (e.openBlock(), e.createElementBlock("div", {
+                      key: "w" + g,
                       class: "ss-rule-row"
                     }, [
                       e.createElementVNode(
@@ -8016,7 +8016,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       e.createElementVNode("button", {
                         type: "button",
                         class: "ss-link",
-                        onClick: (h) => s.warrantyTiers.splice(N, 1)
+                        onClick: (h) => s.warrantyTiers.splice(g, 1)
                       }, e.toDisplayString(t.$t("删除")), 9, nu)
                     ]))),
                     128
@@ -8176,13 +8176,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: ue.value || !!se.value || !!i.value || e.unref(u).runtime.aux.state !== "done" || e.unref(u).isRunning(),
+                disabled: me.value || !!re.value || !!i.value || e.unref(u).runtime.aux.state !== "done" || e.unref(u).isRunning(),
                 onClick: wt
               }, [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(ee("rules", "ri-calculator-line"))
+                    class: e.normalizeClass(le("rules", "ri-calculator-line"))
                   },
                   null,
                   2
@@ -8195,14 +8195,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 )
               ], 8, pu)
             ]),
-            A.value ? (e.openBlock(), e.createElementBlock(
+            U.value ? (e.openBlock(), e.createElementBlock(
               e.Fragment,
               { key: 5 },
               [
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(A.value.warnings || [], (n) => (e.openBlock(), e.createElementBlock("p", {
+                  e.renderList(U.value.warnings || [], (n) => (e.openBlock(), e.createElementBlock("p", {
                     key: n,
                     class: "ss-note warn"
                   }, [
@@ -8302,7 +8302,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
-                        e.renderList(A.value.providers, (n) => (e.openBlock(), e.createElementBlock(
+                        e.renderList(U.value.providers, (n) => (e.openBlock(), e.createElementBlock(
                           "tr",
                           {
                             key: n.provider,
@@ -8433,7 +8433,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                         e.createElementVNode(
                           "td",
                           Ru,
-                          e.toDisplayString(e.unref(r.fmtMoney)(A.value.totals.auxInitial)),
+                          e.toDisplayString(e.unref(r.fmtMoney)(U.value.totals.auxInitial)),
                           1
                           /* TEXT */
                         ),
@@ -8454,14 +8454,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                         e.createElementVNode(
                           "td",
                           Mu,
-                          e.toDisplayString(e.unref(r.fmtMoney)(A.value.totals.rebateAmount)),
+                          e.toDisplayString(e.unref(r.fmtMoney)(U.value.totals.rebateAmount)),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "td",
                           Au,
-                          e.toDisplayString(e.unref(r.fmtMoney)(A.value.totals.providerTotal)),
+                          e.toDisplayString(e.unref(r.fmtMoney)(U.value.totals.providerTotal)),
                           1
                           /* TEXT */
                         ),
@@ -8485,7 +8485,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 4 退回通知 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "return",
           index: 3,
           title: e.unref(u).metas[3].title,
@@ -8582,12 +8582,12 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(A.value?.providers || [], (n) => (e.openBlock(), e.createElementBlock("tr", {
+                    e.renderList(U.value?.providers || [], (n) => (e.openBlock(), e.createElementBlock("tr", {
                       key: n.provider
                     }, [
                       e.createElementVNode("td", null, [
                         e.withDirectives(e.createElementVNode("input", {
-                          "onUpdate:modelValue": (N) => Me[n.provider] = N,
+                          "onUpdate:modelValue": (g) => Me[n.provider] = g,
                           type: "checkbox"
                         }, null, 8, Ku), [
                           [e.vModelCheckbox, Me[n.provider]]
@@ -8605,7 +8605,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                           value: Tt(n.provider),
                           type: "email",
                           placeholder: t.$t("填写邮箱"),
-                          onChange: (N) => Ct(n.provider, N.target.value)
+                          onChange: (g) => Ct(n.provider, g.target.value)
                         }, null, 40, zu)
                       ]),
                       e.createElementVNode(
@@ -8616,16 +8616,16 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                         /* TEXT */
                       ),
                       e.createElementVNode("td", null, [
-                        De(n.provider)?.notifiedAt ? (e.openBlock(), e.createElementBlock(
+                        $e(n.provider)?.notifiedAt ? (e.openBlock(), e.createElementBlock(
                           "span",
                           Wu,
-                          e.toDisplayString(e.unref(r.fmtDate)(De(n.provider)?.notifiedAt)) + " · " + e.toDisplayString(t.$t("截止")) + " " + e.toDisplayString(De(n.provider)?.dueDate),
+                          e.toDisplayString(e.unref(r.fmtDate)($e(n.provider)?.notifiedAt)) + " · " + e.toDisplayString(t.$t("截止")) + " " + e.toDisplayString($e(n.provider)?.dueDate),
                           1
                           /* TEXT */
-                        )) : De(n.provider)?.notifyError ? (e.openBlock(), e.createElementBlock("span", {
+                        )) : $e(n.provider)?.notifyError ? (e.openBlock(), e.createElementBlock("span", {
                           key: 1,
                           class: "ss-chip bad",
-                          title: De(n.provider)?.notifyError
+                          title: $e(n.provider)?.notifyError
                         }, e.toDisplayString(t.$t("失败")), 9, Yu)) : (e.openBlock(), e.createElementBlock(
                           "span",
                           xu,
@@ -8635,10 +8635,10 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                         ))
                       ]),
                       e.createElementVNode("td", null, [
-                        De(n.provider)?.secondNoticeAt ? (e.openBlock(), e.createElementBlock(
+                        $e(n.provider)?.secondNoticeAt ? (e.openBlock(), e.createElementBlock(
                           "span",
                           Xu,
-                          e.toDisplayString(e.unref(r.fmtDate)(De(n.provider)?.secondNoticeAt)),
+                          e.toDisplayString(e.unref(r.fmtDate)($e(n.provider)?.secondNoticeAt)),
                           1
                           /* TEXT */
                         )) : (e.openBlock(), e.createElementBlock("span", Qu, "-"))
@@ -8647,13 +8647,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                         e.createElementVNode("label", Ju, [
                           e.createElementVNode("input", {
                             type: "checkbox",
-                            checked: !!De(n.provider)?.returned,
-                            onChange: (N) => _t(n.provider, N.target.checked)
+                            checked: !!$e(n.provider)?.returned,
+                            onChange: (g) => _t(n.provider, g.target.checked)
                           }, null, 40, Zu),
                           e.createElementVNode(
                             "span",
                             null,
-                            e.toDisplayString(De(n.provider)?.returned ? e.unref(r.fmtDate)(De(n.provider)?.returnedAt) : t.$t("未退回")),
+                            e.toDisplayString($e(n.provider)?.returned ? e.unref(r.fmtDate)($e(n.provider)?.returnedAt) : t.$t("未退回")),
                             1
                             /* TEXT */
                           )
@@ -8663,7 +8663,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     128
                     /* KEYED_FRAGMENT */
                   )),
-                  A.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("tr", Gu, [
+                  U.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("tr", Gu, [
                     e.createElementVNode(
                       "td",
                       Hu,
@@ -8708,13 +8708,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: !A.value || !xe(Me).length || e.unref(u).isRunning(),
+                disabled: !U.value || !xe(Me).length || e.unref(u).isRunning(),
                 onClick: l[50] || (l[50] = (n) => vt("return", "return"))
               }, [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(ee("return", "ri-mail-send-line"))
+                    class: e.normalizeClass(le("return", "ri-mail-send-line"))
                   },
                   null,
                   2
@@ -8732,7 +8732,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 5 延保达成 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "warranty",
           index: 4,
           title: e.unref(u).metas[4].title,
@@ -8752,23 +8752,23 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.withDirectives(e.createElementVNode(
                 "input",
                 {
-                  "onUpdate:modelValue": l[51] || (l[51] = (n) => ae.value = n),
+                  "onUpdate:modelValue": l[51] || (l[51] = (n) => W.value = n),
                   type: "text",
                   style: { width: "280px", "text-align": "left" },
                   placeholder: "https://css.company.com",
-                  onChange: de
+                  onChange: se
                 },
                 null,
                 544
                 /* NEED_HYDRATION, NEED_PATCH */
               ), [
-                [e.vModelText, ae.value]
+                [e.vModelText, W.value]
               ]),
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn sm",
-                disabled: !ae.value,
-                onClick: Ve
+                disabled: !W.value,
+                onClick: Ce
               }, [
                 l[113] || (l[113] = e.createElementVNode(
                   "i",
@@ -8786,7 +8786,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn sm ghost",
-                onClick: l[52] || (l[52] = (n) => J("css"))
+                onClick: l[52] || (l[52] = (n) => X("css"))
               }, [
                 l[114] || (l[114] = e.createElementVNode(
                   "i",
@@ -8835,15 +8835,15 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 [e.vModelSelect, yt.value]
               ])
             ]),
-            x.css.length ? (e.openBlock(), e.createElementBlock("div", ic, [
+            Z.css.length ? (e.openBlock(), e.createElementBlock("div", ic, [
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(x.css, (n) => (e.openBlock(), e.createElementBlock("button", {
+                e.renderList(Z.css, (n) => (e.openBlock(), e.createElementBlock("button", {
                   key: n.path,
                   type: "button",
                   class: "ss-chip brand",
-                  onClick: (N) => Ee(O, [n.path], G)
+                  onClick: (g) => Ee(L, [n.path], ee)
                 }, [
                   l[115] || (l[115] = e.createElementVNode(
                     "i",
@@ -8871,22 +8871,22 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   1
                   /* TEXT */
                 ),
-                e.createVNode(ce, {
+                e.createVNode(pe, {
                   label: t.$t("延保订单 Excel"),
                   compact: "",
-                  files: me(O),
-                  onPicked: l[54] || (l[54] = (n) => Ee(O, n, G)),
-                  onRemove: l[55] || (l[55] = (n) => we(O, n))
+                  files: S(L),
+                  onPicked: l[54] || (l[54] = (n) => Ee(L, n, ee)),
+                  onRemove: l[55] || (l[55] = (n) => De(L, n))
                 }, null, 8, ["label", "files"]),
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(O, (n, N) => (e.openBlock(), e.createBlock(ke, {
+                  e.renderList(L, (n, g) => (e.openBlock(), e.createBlock(ke, {
                     key: n.path + n.sheetName,
                     table: n,
-                    roles: G,
-                    onUpdate: (h) => O[N].mapping = h,
-                    onSheet: (h) => c(O, N, h, G)
+                    roles: ee,
+                    onUpdate: (h) => L[g].mapping = h,
+                    onSheet: (h) => c(L, g, h, ee)
                   }, null, 8, ["table", "onUpdate", "onSheet"]))),
                   128
                   /* KEYED_FRAGMENT */
@@ -8900,35 +8900,35 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   1
                   /* TEXT */
                 ),
-                e.createVNode(ce, {
+                e.createVNode(pe, {
                   label: t.$t("服务商延保任务 Excel"),
                   multi: !1,
                   compact: "",
-                  files: v.value ? [{ path: v.value.path, name: v.value.fileName }] : [],
-                  onPicked: l[56] || (l[56] = (n) => m("warrantyTasks", n[0], C)),
-                  onRemove: l[57] || (l[57] = (n) => v.value = null)
+                  files: b.value ? [{ path: b.value.path, name: b.value.fileName }] : [],
+                  onPicked: l[56] || (l[56] = (n) => m("warrantyTasks", n[0], P)),
+                  onRemove: l[57] || (l[57] = (n) => b.value = null)
                 }, null, 8, ["label", "files"]),
-                v.value ? (e.openBlock(), e.createBlock(ke, {
+                b.value ? (e.openBlock(), e.createBlock(ke, {
                   key: 0,
-                  table: v.value,
-                  roles: C,
-                  onUpdate: l[58] || (l[58] = (n) => v.value.mapping = n),
-                  onSheet: l[59] || (l[59] = (n) => m("warrantyTasks", v.value.path, C, n))
+                  table: b.value,
+                  roles: P,
+                  onUpdate: l[58] || (l[58] = (n) => b.value.mapping = n),
+                  onSheet: l[59] || (l[59] = (n) => m("warrantyTasks", b.value.path, P, n))
                 }, null, 8, ["table"])) : e.createCommentVNode("v-if", !0),
-                e.createVNode(ce, {
+                e.createVNode(pe, {
                   label: t.$t("区域经理延保任务 Excel（可选）"),
                   multi: !1,
                   compact: "",
-                  files: g.value ? [{ path: g.value.path, name: g.value.fileName }] : [],
-                  onPicked: l[60] || (l[60] = (n) => m("warrantyManagerTasks", n[0], V)),
-                  onRemove: l[61] || (l[61] = (n) => g.value = null)
+                  files: Q.value ? [{ path: Q.value.path, name: Q.value.fileName }] : [],
+                  onPicked: l[60] || (l[60] = (n) => m("warrantyManagerTasks", n[0], N)),
+                  onRemove: l[61] || (l[61] = (n) => Q.value = null)
                 }, null, 8, ["label", "files"]),
-                g.value ? (e.openBlock(), e.createBlock(ke, {
+                Q.value ? (e.openBlock(), e.createBlock(ke, {
                   key: 1,
-                  table: g.value,
-                  roles: V,
-                  onUpdate: l[62] || (l[62] = (n) => g.value.mapping = n),
-                  onSheet: l[63] || (l[63] = (n) => m("warrantyManagerTasks", g.value.path, V, n))
+                  table: Q.value,
+                  roles: N,
+                  onUpdate: l[62] || (l[62] = (n) => Q.value.mapping = n),
+                  onSheet: l[63] || (l[63] = (n) => m("warrantyManagerTasks", Q.value.path, N, n))
                 }, null, 8, ["table"])) : e.createCommentVNode("v-if", !0)
               ])
             ]),
@@ -8936,13 +8936,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: !O.length || !v.value || e.unref(u).isRunning(),
+                disabled: !L.length || !b.value || e.unref(u).isRunning(),
                 onClick: Pt
               }, [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(ee("warranty", "ri-calculator-line"))
+                    class: e.normalizeClass(le("warranty", "ri-calculator-line"))
                   },
                   null,
                   2
@@ -9145,7 +9145,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 6 打折判定 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "discount",
           index: 5,
           title: e.unref(u).metas[5].title,
@@ -9172,13 +9172,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: ue.value || !!se.value || !!i.value || e.unref(u).runtime.warranty.state !== "done" || e.unref(u).isRunning(),
+                disabled: me.value || !!re.value || !!i.value || e.unref(u).runtime.warranty.state !== "done" || e.unref(u).isRunning(),
                 onClick: Mt
               }, [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(ee("discount", "ri-scales-3-line"))
+                    class: e.normalizeClass(le("discount", "ri-scales-3-line"))
                   },
                   null,
                   2
@@ -9191,14 +9191,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 )
               ], 8, Uc)
             ]),
-            Ne.value ? (e.openBlock(), e.createElementBlock(
+            Ve.value ? (e.openBlock(), e.createElementBlock(
               e.Fragment,
               { key: 0 },
               [
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(A.value.warnings || [], (n) => (e.openBlock(), e.createElementBlock("p", {
+                  e.renderList(U.value.warnings || [], (n) => (e.openBlock(), e.createElementBlock("p", {
                     key: n,
                     class: "ss-note warn"
                   }, [
@@ -9256,7 +9256,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
-                        e.renderList(A.value.managers, (n) => (e.openBlock(), e.createElementBlock(
+                        e.renderList(U.value.managers, (n) => (e.openBlock(), e.createElementBlock(
                           "tr",
                           {
                             key: n.manager,
@@ -9314,7 +9314,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 7 区域经理最终激励 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "manager",
           index: 6,
           title: e.unref(u).metas[6].title,
@@ -9323,7 +9323,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           "is-current": e.unref(u).currentKey.value === "manager"
         }, {
           default: e.withCtx(() => [
-            Ne.value ? (e.openBlock(), e.createElementBlock("div", zc, [
+            Ve.value ? (e.openBlock(), e.createElementBlock("div", zc, [
               e.createElementVNode("table", jc, [
                 e.createElementVNode("thead", null, [
                   e.createElementVNode("tr", null, [
@@ -9417,7 +9417,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(A.value.managers, (n) => (e.openBlock(), e.createElementBlock("tr", {
+                    e.renderList(U.value.managers, (n) => (e.openBlock(), e.createElementBlock("tr", {
                       key: n.manager
                     }, [
                       e.createElementVNode(
@@ -9584,14 +9584,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "td",
                       mm,
-                      e.toDisplayString(e.unref(r.fmtMoney)(A.value.totals.managerAdvance)),
+                      e.toDisplayString(e.unref(r.fmtMoney)(U.value.totals.managerAdvance)),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "td",
                       pm,
-                      e.toDisplayString(e.unref(r.fmtMoney)(A.value.totals.managerFinal)),
+                      e.toDisplayString(e.unref(r.fmtMoney)(U.value.totals.managerFinal)),
                       1
                       /* TEXT */
                     )
@@ -9599,7 +9599,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 ])
               ])
             ])) : e.createCommentVNode("v-if", !0),
-            Ne.value ? (e.openBlock(), e.createElementBlock(
+            Ve.value ? (e.openBlock(), e.createElementBlock(
               "p",
               vm,
               e.toDisplayString(t.$t("最终激励 = 基础激励 + 辅材提成(折后) + 延保提成(系数后)；辅材提成(折后) = 折扣/系数前 × 折扣 × 绩效系数，即客户「打印」表的「准确辅材销售提成激励」口径；「预发合计」按基础比例算，年度多退少补。")),
@@ -9629,7 +9629,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: !Ne.value || e.unref(u).isRunning(),
+                disabled: !Ve.value || e.unref(u).isRunning(),
                 onClick: At
               }, [
                 l[129] || (l[129] = e.createElementVNode(
@@ -9651,7 +9651,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 8 服务商最终延保激励 + 开票通知 + 负责人激励 + 信息提报通知 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "provider",
           index: 7,
           title: e.unref(u).metas[7].title,
@@ -9660,7 +9660,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           "is-current": e.unref(u).currentKey.value === "provider"
         }, {
           default: e.withCtx(() => [
-            Ne.value ? (e.openBlock(), e.createElementBlock("div", gm, [
+            Ve.value ? (e.openBlock(), e.createElementBlock("div", gm, [
               e.createElementVNode("table", Nm, [
                 e.createElementVNode("thead", null, [
                   e.createElementVNode("tr", null, [
@@ -9740,12 +9740,12 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(A.value.providers, (n) => (e.openBlock(), e.createElementBlock("tr", {
+                    e.renderList(U.value.providers, (n) => (e.openBlock(), e.createElementBlock("tr", {
                       key: n.provider
                     }, [
                       e.createElementVNode("td", null, [
                         e.withDirectives(e.createElementVNode("input", {
-                          "onUpdate:modelValue": (N) => Ae[n.provider] = N,
+                          "onUpdate:modelValue": (g) => Ae[n.provider] = g,
                           type: "checkbox"
                         }, null, 8, Sm), [
                           [e.vModelCheckbox, Ae[n.provider]]
@@ -9803,10 +9803,10 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                         /* TEXT */
                       ),
                       e.createElementVNode("td", null, [
-                        De(n.provider)?.invoiceNoticeAt ? (e.openBlock(), e.createElementBlock(
+                        $e(n.provider)?.invoiceNoticeAt ? (e.openBlock(), e.createElementBlock(
                           "span",
                           Pm,
-                          e.toDisplayString(e.unref(r.fmtDate)(De(n.provider)?.invoiceNoticeAt)),
+                          e.toDisplayString(e.unref(r.fmtDate)($e(n.provider)?.invoiceNoticeAt)),
                           1
                           /* TEXT */
                         )) : (e.openBlock(), e.createElementBlock(
@@ -9818,10 +9818,10 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                         ))
                       ]),
                       e.createElementVNode("td", null, [
-                        De(n.provider)?.leaderInfoNoticeAt ? (e.openBlock(), e.createElementBlock(
+                        $e(n.provider)?.leaderInfoNoticeAt ? (e.openBlock(), e.createElementBlock(
                           "span",
                           Mm,
-                          e.toDisplayString(e.unref(r.fmtDate)(De(n.provider)?.leaderInfoNoticeAt)),
+                          e.toDisplayString(e.unref(r.fmtDate)($e(n.provider)?.leaderInfoNoticeAt)),
                           1
                           /* TEXT */
                         )) : (e.openBlock(), e.createElementBlock(
@@ -9875,7 +9875,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "td",
                       Lm,
-                      e.toDisplayString(e.unref(r.fmtMoney)(A.value.totals.warrantyIncentive)),
+                      e.toDisplayString(e.unref(r.fmtMoney)(U.value.totals.warrantyIncentive)),
                       1
                       /* TEXT */
                     ),
@@ -9889,7 +9889,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     e.createElementVNode(
                       "td",
                       Fm,
-                      e.toDisplayString(e.unref(r.fmtMoney)(A.value.totals.leaderIncentive)),
+                      e.toDisplayString(e.unref(r.fmtMoney)(U.value.totals.leaderIncentive)),
                       1
                       /* TEXT */
                     ),
@@ -9944,7 +9944,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: !Ne.value || !xe(Ae).length || e.unref(u).isRunning(),
+                disabled: !Ve.value || !xe(Ae).length || e.unref(u).isRunning(),
                 onClick: l[67] || (l[67] = (n) => vt("invoice", "provider"))
               }, [
                 l[138] || (l[138] = e.createElementVNode(
@@ -9963,7 +9963,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: !Ne.value || !xe(Ae).length || e.unref(u).isRunning(),
+                disabled: !Ve.value || !xe(Ae).length || e.unref(u).isRunning(),
                 onClick: l[68] || (l[68] = (n) => vt("leader_info", "provider"))
               }, [
                 l[139] || (l[139] = e.createElementVNode(
@@ -9985,7 +9985,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 9 负责人信息收集与校验 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "leaders",
           index: 8,
           title: e.unref(u).metas[8].title,
@@ -10074,7 +10074,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(Te.value, (n) => (e.openBlock(), e.createElementBlock(
+                    e.renderList(Be.value, (n) => (e.openBlock(), e.createElementBlock(
                       "tr",
                       {
                         key: n.provider,
@@ -10092,7 +10092,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                           e.createElementVNode("input", {
                             value: n.name,
                             type: "text",
-                            onChange: (N) => Qe(n.provider, "name", N.target.value)
+                            onChange: (g) => Qe(n.provider, "name", g.target.value)
                           }, null, 40, Wm)
                         ]),
                         e.createElementVNode("td", null, [
@@ -10100,7 +10100,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                             value: n.idCard,
                             type: "text",
                             style: { "min-width": "170px" },
-                            onChange: (N) => Qe(n.provider, "idCard", N.target.value)
+                            onChange: (g) => Qe(n.provider, "idCard", g.target.value)
                           }, null, 40, Ym)
                         ]),
                         e.createElementVNode("td", null, [
@@ -10108,7 +10108,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                             value: n.bankCard,
                             type: "text",
                             style: { "min-width": "170px" },
-                            onChange: (N) => Qe(n.provider, "bankCard", N.target.value)
+                            onChange: (g) => Qe(n.provider, "bankCard", g.target.value)
                           }, null, 40, xm)
                         ]),
                         e.createElementVNode("td", null, [
@@ -10116,14 +10116,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                             value: n.bankName,
                             type: "text",
                             style: { "min-width": "150px" },
-                            onChange: (N) => Qe(n.provider, "bankName", N.target.value)
+                            onChange: (g) => Qe(n.provider, "bankName", g.target.value)
                           }, null, 40, Xm)
                         ]),
                         e.createElementVNode("td", null, [
                           e.createElementVNode("input", {
                             value: n.phone || "",
                             type: "text",
-                            onChange: (N) => Qe(n.provider, "phone", N.target.value)
+                            onChange: (g) => Qe(n.provider, "phone", g.target.value)
                           }, null, 40, Qm)
                         ]),
                         e.createElementVNode("td", null, [
@@ -10155,7 +10155,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                     128
                     /* KEYED_FRAGMENT */
                   )),
-                  Te.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("tr", Hm, [
+                  Be.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("tr", Hm, [
                     e.createElementVNode(
                       "td",
                       ep,
@@ -10177,7 +10177,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(ee("leaders", "ri-mail-download-line"))
+                    class: e.normalizeClass(le("leaders", "ri-mail-download-line"))
                   },
                   null,
                   2
@@ -10274,9 +10274,9 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode(
                 "span",
                 {
-                  class: e.normalizeClass(["ss-chip", Te.value.some((n) => n.errors.length) ? "bad" : "ok"])
+                  class: e.normalizeClass(["ss-chip", Be.value.some((n) => n.errors.length) ? "bad" : "ok"])
                 },
-                e.toDisplayString(t.$t("通过 {a} / 共 {b}", { a: Te.value.filter((n) => !n.errors.length).length, b: Te.value.length })),
+                e.toDisplayString(t.$t("通过 {a} / 共 {b}", { a: Be.value.filter((n) => !n.errors.length).length, b: Be.value.length })),
                 3
                 /* TEXT, CLASS */
               )
@@ -10286,7 +10286,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 10 个税申报表 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "tax",
           index: 9,
           title: e.unref(u).metas[9].title,
@@ -10295,12 +10295,12 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           "is-current": e.unref(u).currentKey.value === "tax"
         }, {
           default: e.withCtx(() => [
-            e.createVNode(ce, {
+            e.createVNode(pe, {
               label: t.$t("个税申报表模板 Excel（可选）"),
               hint: t.$t("有公司模板就拖进来，系统按模板表头填；没有就用内置的劳务报酬申报格式"),
               multi: !1,
               compact: "",
-              files: Je.value ? [{ path: Je.value, name: I(Je.value) }] : [],
+              files: Je.value ? [{ path: Je.value, name: B(Je.value) }] : [],
               onPicked: l[70] || (l[70] = (n) => Je.value = n[0]),
               onRemove: l[71] || (l[71] = (n) => Je.value = "")
             }, null, 8, ["label", "hint", "files"]),
@@ -10322,13 +10322,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: !Ne.value || e.unref(u).isRunning(),
+                disabled: !Ve.value || e.unref(u).isRunning(),
                 onClick: It
               }, [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(ee("tax", "ri-file-text-line"))
+                    class: e.normalizeClass(le("tax", "ri-file-text-line"))
                   },
                   null,
                   2
@@ -10365,7 +10365,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE */
         }, 8, ["title", "hint", "runtime", "is-current"]),
         e.createCommentVNode(" 11 季度结案报告 "),
-        e.createVNode(te, {
+        e.createVNode(oe, {
           "step-key": "report",
           index: 10,
           title: e.unref(u).metas[10].title,
@@ -10378,13 +10378,13 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
-                disabled: !Ne.value || e.unref(u).isRunning(),
+                disabled: !Ve.value || e.unref(u).isRunning(),
                 onClick: qt
               }, [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(ee("report", "ri-article-line"))
+                    class: e.normalizeClass(le("report", "ri-article-line"))
                   },
                   null,
                   2
@@ -10489,109 +10489,116 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
   class: "ss-note"
 }, Et = "totalclaw:service-settlement-tab:v1", Hp = /* @__PURE__ */ e.defineComponent({
   __name: "ServiceSettlementWorkbenchView",
-  setup(pe) {
-    const ie = Nt.useRouter(), Z = qe.useNotificationStore(), U = [
+  setup(ve) {
+    const de = Nt.useRouter(), H = qe.useNotificationStore(), F = [
       { key: "review", icon: "ri-thumb-up-line", title: a.t("服务电商好评激励"), desc: a.t("京东安装 + 京东售后 + 天猫好评 · 4 步") },
       { key: "settlement", icon: "ri-file-list-3-line", title: a.t("结案汇总、下发及付款跟踪"), desc: a.t("汇总 → 拆分 → 邮件下发 → 发票 → 付款 · 5 步") },
       { key: "scrap", icon: "ri-delete-bin-6-line", title: a.t("更新报废台账"), desc: a.t("鉴定表 + 报废条码 → 对照表 → 台账 → 渠道品类汇总 · 4 步") },
       { key: "marketing", icon: "ri-line-chart-line", title: a.t("服务营销激励结案"), desc: a.t("有赞订单 → 达成率 → 激励 → 通知 → 个税 → 报告 · 11 步") }
     ];
-    function X() {
+    function Y() {
       try {
-        const v = localStorage.getItem(Et);
-        return U.some((g) => g.key === v) ? v : "review";
+        const f = localStorage.getItem(Et);
+        return F.some((V) => V.key === f) ? f : "review";
       } catch {
         return "review";
       }
     }
-    const k = e.ref(X());
-    e.watch(k, (v) => {
+    const k = e.ref(Y());
+    e.watch(k, (f) => {
       try {
-        localStorage.setItem(Et, v);
+        localStorage.setItem(Et, f);
       } catch {
       }
     });
-    const u = e.ref(null), $ = e.ref({}), K = e.ref({}), C = e.ref({}), V = e.ref(""), G = e.ref(!1), L = e.ref(!1), ne = e.ref("");
-    async function w() {
-      L.value = !0;
+    const u = e.ref(null), D = e.ref({}), q = e.ref({}), P = e.ref({}), N = e.ref(""), ee = e.ref(!1), O = e.ref(!1), ae = e.ref("");
+    async function T() {
+      O.value = !0;
       try {
-        const v = r.api();
-        if (!v?.stateGet) throw new Error(a.t("工作台接口未就绪（请重启应用）"));
-        const g = await v.stateGet();
-        u.value = g.state, $.value = g.email || {}, K.value = g.trackingFlags || {}, C.value = g.dirs || {}, V.value = g.outputDir || "", F.value || (j.value = (g.state.providerDirectory || []).map((D) => ({ ...D }))), G.value = !0, ne.value = "";
-      } catch (v) {
-        ne.value = r.errorMessage(v);
+        const f = r.api();
+        if (!f?.stateGet) throw new Error(a.t("工作台接口未就绪（请重启应用）"));
+        const V = await f.stateGet();
+        u.value = V.state, D.value = V.email || {}, q.value = V.trackingFlags || {}, P.value = V.dirs || {}, N.value = V.outputDir || "", W.value || (te.value = (V.state.providerDirectory || []).map((S) => ({ ...S }))), ee.value = !0, ae.value = "";
+      } catch (f) {
+        ae.value = r.errorMessage(f);
       } finally {
-        L.value = !1;
+        O.value = !1;
       }
     }
-    async function Y() {
+    async function j() {
       try {
-        const v = await r.api().pickFolder({ title: a.t("选择结果文件的保存目录"), setAsOutput: !0 });
-        v?.path && (V.value = v.path, Z.success(a.t("结果文件将保存到：{p}", { p: v.path })), await w());
-      } catch (v) {
-        Z.error(r.errorMessage(v));
+        const f = await r.api().pickFolder({ title: a.t("选择结果文件的保存目录"), setAsOutput: !0 });
+        f?.path && (N.value = f.path, H.success(a.t("结果文件将保存到：{p}", { p: f.path })), await T());
+      } catch (f) {
+        H.error(r.errorMessage(f));
       }
     }
-    function Q() {
-      ie.push({ path: "/settings", query: { section: "notify", focus: "smtp" } });
+    function G() {
+      de.push({ path: "/settings", query: { section: "notify", focus: "smtp" } });
     }
-    const be = e.computed(() => u.value?.providerDirectory || []), S = e.ref(!1), j = e.ref([]), F = e.ref(!1), H = e.ref("");
-    function ae() {
-      const v = H.value.trim();
-      !v || j.value.some((g) => g.provider === v) || (j.value.push({ provider: v, email: "", wecom: "", manager: "", leaderName: "", phone: "" }), H.value = "", F.value = !0);
+    const Se = /[,，、،;；؛|\n\r\t\u3000]+/;
+    function w(f) {
+      return String(f ?? "").split(Se).map((V) => V.trim()).filter(Boolean);
     }
-    async function de() {
+    const x = e.computed(() => u.value?.providerDirectory || []), J = e.ref(!1), te = e.ref([]), W = e.ref(!1), se = e.ref("");
+    function ne() {
+      const f = se.value.trim();
+      !f || te.value.some((V) => V.provider === f) || (te.value.push({ provider: f, email: "", wecom: "", manager: "", leaderName: "", phone: "" }), se.value = "", W.value = !0);
+    }
+    async function Ce() {
       try {
-        await r.api().contactsUpsert({ contacts: j.value }), F.value = !1, Z.success(a.t("通讯录已保存")), await w();
-      } catch (v) {
-        Z.error(r.errorMessage(v));
+        await r.api().contactsUpsert({ contacts: te.value }), W.value = !1, H.success(a.t("通讯录已保存")), await T();
+      } catch (f) {
+        H.error(r.errorMessage(f));
       }
     }
-    async function le() {
-      const v = await r.pickFiles("excel", !1, a.t("选择服务商通讯录 Excel"));
-      if (v[0])
+    async function Z() {
+      const f = await r.pickFiles("excel", !1, a.t("选择服务商通讯录 Excel"));
+      if (f[0])
         try {
-          const g = await r.api().contactsImport({ path: v[0] });
-          Z.success(a.t("已导入 {n} 条", { n: g.imported })), F.value = !1, await w();
-        } catch (g) {
-          Z.error(r.errorMessage(g));
+          const V = await r.api().contactsImport({ path: f[0] });
+          H.success(a.t("已导入 {n} 条", { n: V.imported })), W.value = !1, await T();
+        } catch (V) {
+          H.error(r.errorMessage(V));
         }
     }
-    const Ve = e.ref(!1), x = e.computed(() => [...u.value?.reminders || []].reverse()), J = e.computed(() => x.value.filter((v) => !v.read));
-    function T(v) {
-      return { payment_day: "ri-money-cny-circle-line", writeoff_3d: "ri-alarm-warning-line", invoice_20d: "ri-bill-line", return_second: "ri-arrow-go-back-line", invoice_received: "ri-mail-download-line", unpaid_report: "ri-file-chart-line" }[v] || "ri-notification-3-line";
+    const X = e.ref(!1), _ = e.computed(() => [...u.value?.reminders || []].reverse()), L = e.computed(() => _.value.filter((f) => !f.read));
+    function z(f) {
+      return { payment_day: "ri-money-cny-circle-line", writeoff_3d: "ri-alarm-warning-line", invoice_20d: "ri-bill-line", return_second: "ri-arrow-go-back-line", invoice_received: "ri-mail-download-line", unpaid_report: "ri-file-chart-line" }[f] || "ri-notification-3-line";
     }
-    async function O() {
+    async function ue() {
       try {
-        await r.api().remindersAck({ all: !0 }), await w();
-      } catch (v) {
-        Z.error(r.errorMessage(v));
+        await r.api().remindersAck({ all: !0 }), await T();
+      } catch (f) {
+        H.error(r.errorMessage(f));
       }
     }
-    async function W() {
+    async function b() {
       try {
-        await r.api().triggerTick(), await w(), Z.info(a.t("已检查一轮提醒与收件"));
-      } catch (v) {
-        Z.error(r.errorMessage(v));
+        await r.api().triggerTick(), await T(), H.info(a.t("已检查一轮提醒与收件"));
+      } catch (f) {
+        H.error(r.errorMessage(f));
       }
     }
-    let oe = null;
+    let Q = null;
+    const ce = () => {
+      T();
+    };
     return e.onMounted(() => {
-      w();
-      const v = r.api();
-      v?.onEvent && (oe?.(), oe = v.onEvent((g) => {
-        g?.type === "reminder" && g.payload ? Z.actionable("warn", `${g.payload.title}`, { label: a.t("查看"), onClick: () => {
-          Ve.value = !0;
-        } }, 1e4) : g?.type === "intake-scanned" && g.payload?.invoices && Z.success(a.t("收到 {n} 份服务商发票，已自动归档", { n: g.payload.invoices })), w();
+      T(), window.addEventListener("totalclaw:email-config-changed", ce);
+      const f = r.api();
+      f?.onEvent && (Q?.(), Q = f.onEvent((V) => {
+        V?.type === "reminder" && V.payload ? H.actionable("warn", `${V.payload.title}`, { label: a.t("查看"), onClick: () => {
+          X.value = !0;
+        } }, 1e4) : V?.type === "intake-scanned" && V.payload?.invoices && H.success(a.t("收到 {n} 份服务商发票，已自动归档", { n: V.payload.invoices })), T();
       }));
     }), e.onBeforeUnmount(() => {
-      oe?.(), oe = null;
-    }), (v, g) => (e.openBlock(), e.createElementBlock("div", gp, [
+      Q?.(), Q = null, window.removeEventListener("totalclaw:email-config-changed", ce);
+    }), (f, V) => (e.openBlock(), e.createElementBlock("div", gp, [
       e.createElementVNode("header", Np, [
         e.createElementVNode("div", Vp, [
           e.createVNode(Kt),
-          g[9] || (g[9] = e.createElementVNode(
+          V[9] || (V[9] = e.createElementVNode(
             "span",
             { class: "heading-icon" },
             [
@@ -10604,21 +10611,21 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
             e.createElementVNode(
               "p",
               Ep,
-              e.toDisplayString(v.$t("行业工作台")),
+              e.toDisplayString(f.$t("行业工作台")),
               1
               /* TEXT */
             ),
             e.createElementVNode(
               "h1",
               null,
-              e.toDisplayString(v.$t("服务商结算与激励核算")),
+              e.toDisplayString(f.$t("服务商结算与激励核算")),
               1
               /* TEXT */
             ),
             e.createElementVNode(
               "p",
               hp,
-              e.toDisplayString(v.$t("服务电商好评激励核算 · 服务费用结案汇总与付款跟踪 · 报废台账更新 · 服务营销激励季度结案。只需放进导出的 Excel，每一步系统都替你算、替你发、替你盯。")),
+              e.toDisplayString(f.$t("服务电商好评激励核算 · 服务费用结案汇总与付款跟踪 · 报废台账更新 · 服务营销激励季度结案。只需放进导出的 Excel，每一步系统都替你算、替你发、替你盯。")),
               1
               /* TEXT */
             )
@@ -10627,20 +10634,20 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
         e.createElementVNode("div", kp, [
           e.createElementVNode("button", {
             class: "ss-btn",
-            disabled: L.value,
-            onClick: w
+            disabled: O.value,
+            onClick: T
           }, [
             e.createElementVNode(
               "i",
               {
-                class: e.normalizeClass(L.value ? "ri-loader-4-line spin" : "ri-refresh-line")
+                class: e.normalizeClass(O.value ? "ri-loader-4-line spin" : "ri-refresh-line")
               },
               null,
               2
               /* CLASS */
             ),
             e.createTextVNode(
-              e.toDisplayString(v.$t("刷新")),
+              e.toDisplayString(f.$t("刷新")),
               1
               /* TEXT */
             )
@@ -10650,7 +10657,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
       e.createCommentVNode(" 全局设置条：输出目录 / 邮箱状态 / 通讯录 / 提醒 "),
       e.createElementVNode("section", $p, [
         e.createElementVNode("div", Sp, [
-          g[12] || (g[12] = e.createElementVNode(
+          V[12] || (V[12] = e.createElementVNode(
             "i",
             { class: "ri-folder-3-line" },
             null,
@@ -10661,18 +10668,18 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
             e.createElementVNode(
               "small",
               null,
-              e.toDisplayString(v.$t("结果文件存到")),
+              e.toDisplayString(f.$t("结果文件存到")),
               1
               /* TEXT */
             ),
-            e.createElementVNode("strong", { title: V.value }, e.toDisplayString(V.value || v.$t("默认目录")), 9, Dp)
+            e.createElementVNode("strong", { title: N.value }, e.toDisplayString(N.value || f.$t("默认目录")), 9, Dp)
           ]),
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn sm ghost",
-            onClick: Y
+            onClick: j
           }, [
-            g[10] || (g[10] = e.createElementVNode(
+            V[10] || (V[10] = e.createElementVNode(
               "i",
               { class: "ri-folder-settings-line" },
               null,
@@ -10680,7 +10687,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(v.$t("更改")),
+              e.toDisplayString(f.$t("更改")),
               1
               /* TEXT */
             )
@@ -10688,10 +10695,10 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn sm ghost",
-            disabled: !V.value,
-            onClick: g[0] || (g[0] = (D) => e.unref(r.openPath)(V.value))
+            disabled: !N.value,
+            onClick: V[0] || (V[0] = (S) => e.unref(r.openPath)(N.value))
           }, [
-            g[11] || (g[11] = e.createElementVNode(
+            V[11] || (V[11] = e.createElementVNode(
               "i",
               { class: "ri-external-link-line" },
               null,
@@ -10699,7 +10706,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(v.$t("打开")),
+              e.toDisplayString(f.$t("打开")),
               1
               /* TEXT */
             )
@@ -10709,7 +10716,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           e.createElementVNode(
             "i",
             {
-              class: e.normalizeClass($.value.smtpConfigured ? "ri-mail-check-line ok" : "ri-mail-settings-line warn")
+              class: e.normalizeClass(D.value.smtpConfigured ? "ri-mail-check-line ok" : "ri-mail-settings-line warn")
             },
             null,
             2
@@ -10719,7 +10726,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
             e.createElementVNode(
               "small",
               null,
-              e.toDisplayString(v.$t("邮箱（发信 / 收信）")),
+              e.toDisplayString(f.$t("邮箱（发信 / 收信）")),
               1
               /* TEXT */
             ),
@@ -10727,18 +10734,18 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode(
                 "span",
                 {
-                  class: e.normalizeClass(["ss-chip", $.value.smtpConfigured ? "ok" : $.value.officialRelay ? "warn" : "bad"])
+                  class: e.normalizeClass(["ss-chip", D.value.smtpConfigured ? "ok" : D.value.officialRelay ? "warn" : "bad"])
                 },
-                e.toDisplayString($.value.smtpConfigured ? v.$t("发信已配") : $.value.officialRelay ? v.$t("官方代发") : v.$t("发信未配")),
+                e.toDisplayString(D.value.smtpConfigured ? f.$t("发信已配") : D.value.officialRelay ? f.$t("官方代发") : f.$t("发信未配")),
                 3
                 /* TEXT, CLASS */
               ),
               e.createElementVNode(
                 "span",
                 {
-                  class: e.normalizeClass(["ss-chip", $.value.imapConfigured ? "ok" : "bad"])
+                  class: e.normalizeClass(["ss-chip", D.value.imapConfigured ? "ok" : "bad"])
                 },
-                e.toDisplayString($.value.imapConfigured ? v.$t("收信已配") : v.$t("收信未配")),
+                e.toDisplayString(D.value.imapConfigured ? f.$t("收信已配") : f.$t("收信未配")),
                 3
                 /* TEXT, CLASS */
               )
@@ -10747,9 +10754,9 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn sm ghost",
-            onClick: Q
+            onClick: G
           }, [
-            g[13] || (g[13] = e.createElementVNode(
+            V[13] || (V[13] = e.createElementVNode(
               "i",
               { class: "ri-settings-3-line" },
               null,
@@ -10757,14 +10764,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(v.$t("去设置")),
+              e.toDisplayString(f.$t("去设置")),
               1
               /* TEXT */
             )
           ])
         ]),
         e.createElementVNode("div", Tp, [
-          g[15] || (g[15] = e.createElementVNode(
+          V[15] || (V[15] = e.createElementVNode(
             "i",
             { class: "ri-contacts-book-2-line" },
             null,
@@ -10775,14 +10782,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
             e.createElementVNode(
               "small",
               null,
-              e.toDisplayString(v.$t("服务商通讯录")),
+              e.toDisplayString(f.$t("服务商通讯录")),
               1
               /* TEXT */
             ),
             e.createElementVNode(
               "strong",
               null,
-              e.toDisplayString(v.$t("{n} 家，{m} 家有邮箱", { n: be.value.length, m: be.value.filter((D) => D.email).length })),
+              e.toDisplayString(f.$t("{n} 家，{m} 家有邮箱", { n: x.value.length, m: x.value.filter((S) => S.email).length })),
               1
               /* TEXT */
             )
@@ -10790,9 +10797,9 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn sm ghost",
-            onClick: g[1] || (g[1] = (D) => S.value = !S.value)
+            onClick: V[1] || (V[1] = (S) => J.value = !J.value)
           }, [
-            g[14] || (g[14] = e.createElementVNode(
+            V[14] || (V[14] = e.createElementVNode(
               "i",
               { class: "ri-edit-line" },
               null,
@@ -10800,7 +10807,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(S.value ? v.$t("收起") : v.$t("维护")),
+              e.toDisplayString(J.value ? f.$t("收起") : f.$t("维护")),
               1
               /* TEXT */
             )
@@ -10810,7 +10817,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           e.createElementVNode(
             "i",
             {
-              class: e.normalizeClass(["ri-notification-3-line", { warn: J.value.length }])
+              class: e.normalizeClass(["ri-notification-3-line", { warn: L.value.length }])
             },
             null,
             2
@@ -10820,14 +10827,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
             e.createElementVNode(
               "small",
               null,
-              e.toDisplayString(v.$t("提醒中心")),
+              e.toDisplayString(f.$t("提醒中心")),
               1
               /* TEXT */
             ),
             e.createElementVNode(
               "strong",
               null,
-              e.toDisplayString(J.value.length ? v.$t("{n} 条未读", { n: J.value.length }) : v.$t("没有未读提醒")),
+              e.toDisplayString(L.value.length ? f.$t("{n} 条未读", { n: L.value.length }) : f.$t("没有未读提醒")),
               1
               /* TEXT */
             )
@@ -10835,9 +10842,9 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn sm ghost",
-            onClick: g[2] || (g[2] = (D) => Ve.value = !Ve.value)
+            onClick: V[2] || (V[2] = (S) => X.value = !X.value)
           }, [
-            g[16] || (g[16] = e.createElementVNode(
+            V[16] || (V[16] = e.createElementVNode(
               "i",
               { class: "ri-list-check" },
               null,
@@ -10845,7 +10852,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(Ve.value ? v.$t("收起") : v.$t("查看")),
+              e.toDisplayString(X.value ? f.$t("收起") : f.$t("查看")),
               1
               /* TEXT */
             )
@@ -10853,23 +10860,23 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
         ])
       ]),
       e.createCommentVNode(" 通讯录维护 "),
-      S.value ? (e.openBlock(), e.createElementBlock("section", _p, [
+      J.value ? (e.openBlock(), e.createElementBlock("section", _p, [
         e.createElementVNode("header", null, [
           e.createElementVNode(
             "strong",
             null,
-            e.toDisplayString(v.$t("服务商通讯录")),
+            e.toDisplayString(f.$t("服务商通讯录")),
             1
             /* TEXT */
           ),
           e.createElementVNode(
             "span",
             Pp,
-            e.toDisplayString(v.$t("邮箱用于下发结算明细与各类通知；企微用于识别回传消息来自哪家服务商。填一次长期有效。")),
+            e.toDisplayString(f.$t("邮箱用于下发结算明细与各类通知；企微用于识别回传消息来自哪家服务商。填一次长期有效。")),
             1
             /* TEXT */
           ),
-          g[19] || (g[19] = e.createElementVNode(
+          V[19] || (V[19] = e.createElementVNode(
             "span",
             { class: "grow" },
             null,
@@ -10879,9 +10886,9 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn sm",
-            onClick: le
+            onClick: Z
           }, [
-            g[17] || (g[17] = e.createElementVNode(
+            V[17] || (V[17] = e.createElementVNode(
               "i",
               { class: "ri-file-upload-line" },
               null,
@@ -10889,7 +10896,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(v.$t("从 Excel 导入")),
+              e.toDisplayString(f.$t("从 Excel 导入")),
               1
               /* TEXT */
             )
@@ -10897,10 +10904,10 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn sm primary",
-            disabled: !F.value,
-            onClick: de
+            disabled: !W.value,
+            onClick: Ce
           }, [
-            g[18] || (g[18] = e.createElementVNode(
+            V[18] || (V[18] = e.createElementVNode(
               "i",
               { class: "ri-save-line" },
               null,
@@ -10908,7 +10915,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(v.$t("保存")),
+              e.toDisplayString(f.$t("保存")),
               1
               /* TEXT */
             )
@@ -10921,49 +10928,49 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(v.$t("服务商")),
+                  e.toDisplayString(f.$t("服务商")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(v.$t("别名（同一家的其它写法，逗号分隔）")),
+                  e.toDisplayString(f.$t("别名（同一家的其它写法，逗号分隔）")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(v.$t("邮箱")),
+                  e.toDisplayString(f.$t("邮箱")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(v.$t("企微 / 微信")),
+                  e.toDisplayString(f.$t("企微 / 微信")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(v.$t("区域经理")),
+                  e.toDisplayString(f.$t("区域经理")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(v.$t("负责人")),
+                  e.toDisplayString(f.$t("负责人")),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "th",
                   null,
-                  e.toDisplayString(v.$t("手机")),
+                  e.toDisplayString(f.$t("手机")),
                   1
                   /* TEXT */
                 )
@@ -10973,70 +10980,70 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(j.value, (D) => (e.openBlock(), e.createElementBlock("tr", {
-                  key: D.provider
+                e.renderList(te.value, (S) => (e.openBlock(), e.createElementBlock("tr", {
+                  key: S.provider
                 }, [
                   e.createElementVNode(
                     "td",
                     null,
-                    e.toDisplayString(D.provider),
+                    e.toDisplayString(S.provider),
                     1
                     /* TEXT */
                   ),
                   e.createCommentVNode(" 别名：明细里改过名 / 写法不同的同一家并入本主体核算（客户对账实报：宁波鄞州亿天 + 新河亿天 按一家付款） "),
                   e.createElementVNode("td", null, [
                     e.createElementVNode("input", {
-                      value: (D.aliases || []).join(v.$t("、")),
+                      value: (S.aliases || []).join(f.$t("、")),
                       type: "text",
-                      onInput: (P) => {
-                        D.aliases = P.target.value.split(/[,，、;；|]+/).map(($e) => $e.trim()).filter(Boolean), F.value = !0;
+                      onInput: (B) => {
+                        S.aliases = w(B.target.value), W.value = !0;
                       }
                     }, null, 40, Up)
                   ]),
                   e.createElementVNode("td", null, [
                     e.withDirectives(e.createElementVNode("input", {
-                      "onUpdate:modelValue": (P) => D.email = P,
+                      "onUpdate:modelValue": (B) => S.email = B,
                       type: "text",
-                      placeholder: v.$t("多个邮箱用逗号隔开"),
-                      onInput: g[3] || (g[3] = (P) => F.value = !0)
+                      placeholder: f.$t("多个邮箱用逗号隔开"),
+                      onInput: V[3] || (V[3] = (B) => W.value = !0)
                     }, null, 40, Lp), [
-                      [e.vModelText, D.email]
+                      [e.vModelText, S.email]
                     ])
                   ]),
                   e.createElementVNode("td", null, [
                     e.withDirectives(e.createElementVNode("input", {
-                      "onUpdate:modelValue": (P) => D.wecom = P,
+                      "onUpdate:modelValue": (B) => S.wecom = B,
                       type: "text",
-                      onInput: g[4] || (g[4] = (P) => F.value = !0)
+                      onInput: V[4] || (V[4] = (B) => W.value = !0)
                     }, null, 40, Fp), [
-                      [e.vModelText, D.wecom]
+                      [e.vModelText, S.wecom]
                     ])
                   ]),
                   e.createElementVNode("td", null, [
                     e.withDirectives(e.createElementVNode("input", {
-                      "onUpdate:modelValue": (P) => D.manager = P,
+                      "onUpdate:modelValue": (B) => S.manager = B,
                       type: "text",
-                      onInput: g[5] || (g[5] = (P) => F.value = !0)
+                      onInput: V[5] || (V[5] = (B) => W.value = !0)
                     }, null, 40, Op), [
-                      [e.vModelText, D.manager]
+                      [e.vModelText, S.manager]
                     ])
                   ]),
                   e.createElementVNode("td", null, [
                     e.withDirectives(e.createElementVNode("input", {
-                      "onUpdate:modelValue": (P) => D.leaderName = P,
+                      "onUpdate:modelValue": (B) => S.leaderName = B,
                       type: "text",
-                      onInput: g[6] || (g[6] = (P) => F.value = !0)
+                      onInput: V[6] || (V[6] = (B) => W.value = !0)
                     }, null, 40, Ip), [
-                      [e.vModelText, D.leaderName]
+                      [e.vModelText, S.leaderName]
                     ])
                   ]),
                   e.createElementVNode("td", null, [
                     e.withDirectives(e.createElementVNode("input", {
-                      "onUpdate:modelValue": (P) => D.phone = P,
+                      "onUpdate:modelValue": (B) => S.phone = B,
                       type: "text",
-                      onInput: g[7] || (g[7] = (P) => F.value = !0)
+                      onInput: V[7] || (V[7] = (B) => W.value = !0)
                     }, null, 40, qp), [
-                      [e.vModelText, D.phone]
+                      [e.vModelText, S.phone]
                     ])
                   ])
                 ]))),
@@ -11046,22 +11053,22 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode("tr", null, [
                 e.createElementVNode("td", null, [
                   e.withDirectives(e.createElementVNode("input", {
-                    "onUpdate:modelValue": g[8] || (g[8] = (D) => H.value = D),
+                    "onUpdate:modelValue": V[8] || (V[8] = (S) => se.value = S),
                     type: "text",
-                    placeholder: v.$t("新增服务商名称"),
-                    onKeydown: e.withKeys(ae, ["enter"])
+                    placeholder: f.$t("新增服务商名称"),
+                    onKeydown: e.withKeys(ne, ["enter"])
                   }, null, 40, Kp), [
-                    [e.vModelText, H.value]
+                    [e.vModelText, se.value]
                   ])
                 ]),
                 e.createElementVNode("td", zp, [
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-btn sm ghost",
-                    disabled: !H.value.trim(),
-                    onClick: ae
+                    disabled: !se.value.trim(),
+                    onClick: ne
                   }, [
-                    g[20] || (g[20] = e.createElementVNode(
+                    V[20] || (V[20] = e.createElementVNode(
                       "i",
                       { class: "ri-add-line" },
                       null,
@@ -11069,7 +11076,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                       /* CACHED */
                     )),
                     e.createTextVNode(
-                      e.toDisplayString(v.$t("添加")),
+                      e.toDisplayString(f.$t("添加")),
                       1
                       /* TEXT */
                     )
@@ -11081,16 +11088,16 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
         ])
       ])) : e.createCommentVNode("v-if", !0),
       e.createCommentVNode(" 提醒中心 "),
-      Ve.value ? (e.openBlock(), e.createElementBlock("section", Wp, [
+      X.value ? (e.openBlock(), e.createElementBlock("section", Wp, [
         e.createElementVNode("header", null, [
           e.createElementVNode(
             "strong",
             null,
-            e.toDisplayString(v.$t("提醒中心")),
+            e.toDisplayString(f.$t("提醒中心")),
             1
             /* TEXT */
           ),
-          g[23] || (g[23] = e.createElementVNode(
+          V[23] || (V[23] = e.createElementVNode(
             "span",
             { class: "grow" },
             null,
@@ -11100,9 +11107,9 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn sm ghost",
-            onClick: O
+            onClick: ue
           }, [
-            g[21] || (g[21] = e.createElementVNode(
+            V[21] || (V[21] = e.createElementVNode(
               "i",
               { class: "ri-check-double-line" },
               null,
@@ -11110,7 +11117,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(v.$t("全部已读")),
+              e.toDisplayString(f.$t("全部已读")),
               1
               /* TEXT */
             )
@@ -11118,9 +11125,9 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn sm ghost",
-            onClick: W
+            onClick: b
           }, [
-            g[22] || (g[22] = e.createElementVNode(
+            V[22] || (V[22] = e.createElementVNode(
               "i",
               { class: "ri-play-line" },
               null,
@@ -11128,7 +11135,7 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(v.$t("立即检查一次")),
+              e.toDisplayString(f.$t("立即检查一次")),
               1
               /* TEXT */
             )
@@ -11138,17 +11145,17 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
-            e.renderList(x.value, (D) => (e.openBlock(), e.createElementBlock(
+            e.renderList(_.value, (S) => (e.openBlock(), e.createElementBlock(
               "li",
               {
-                key: D.id,
-                class: e.normalizeClass({ unread: !D.read })
+                key: S.id,
+                class: e.normalizeClass({ unread: !S.read })
               },
               [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(T(D.type))
+                    class: e.normalizeClass(z(S.type))
                   },
                   null,
                   2
@@ -11158,29 +11165,29 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
                   e.createElementVNode(
                     "strong",
                     null,
-                    e.toDisplayString(D.title),
+                    e.toDisplayString(S.title),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "p",
                     null,
-                    e.toDisplayString(D.body),
+                    e.toDisplayString(S.body),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode("small", null, [
                     e.createTextVNode(
-                      e.toDisplayString(e.unref(r.fmtDateTime)(D.firedAt)),
+                      e.toDisplayString(e.unref(r.fmtDateTime)(S.firedAt)),
                       1
                       /* TEXT */
                     ),
-                    D.outlets?.length ? (e.openBlock(), e.createElementBlock(
+                    S.outlets?.length ? (e.openBlock(), e.createElementBlock(
                       e.Fragment,
                       { key: 0 },
                       [
                         e.createTextVNode(
-                          " · " + e.toDisplayString(v.$t("已推送：{o}", { o: D.outlets.join(v.$t("、")) })),
+                          " · " + e.toDisplayString(f.$t("已推送：{o}", { o: S.outlets.join(f.$t("、")) })),
                           1
                           /* TEXT */
                         )
@@ -11197,10 +11204,10 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
             128
             /* KEYED_FRAGMENT */
           )),
-          x.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
+          _.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
             "li",
             xp,
-            e.toDisplayString(v.$t("还没有提醒。每月付款日、发票 3 天未核销、20 天未开票、退回到期前 10 天都会在这里出现。")),
+            e.toDisplayString(f.$t("还没有提醒。每月付款日、发票 3 天未核销、20 天未开票、退回到期前 10 天都会在这里出现。")),
             1
             /* TEXT */
           ))
@@ -11211,18 +11218,18 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
         (e.openBlock(), e.createElementBlock(
           e.Fragment,
           null,
-          e.renderList(U, (D) => e.createElementVNode("button", {
-            key: D.key,
+          e.renderList(F, (S) => e.createElementVNode("button", {
+            key: S.key,
             type: "button",
             role: "tab",
-            class: e.normalizeClass(["ss-tab", { active: k.value === D.key }]),
-            "aria-selected": k.value === D.key,
-            onClick: (P) => k.value = D.key
+            class: e.normalizeClass(["ss-tab", { active: k.value === S.key }]),
+            "aria-selected": k.value === S.key,
+            onClick: (B) => k.value = S.key
           }, [
             e.createElementVNode(
               "i",
               {
-                class: e.normalizeClass(D.icon)
+                class: e.normalizeClass(S.icon)
               },
               null,
               2
@@ -11232,14 +11239,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
               e.createElementVNode(
                 "strong",
                 null,
-                e.toDisplayString(D.title),
+                e.toDisplayString(S.title),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "small",
                 null,
-                e.toDisplayString(D.desc),
+                e.toDisplayString(S.desc),
                 1
                 /* TEXT */
               )
@@ -11249,36 +11256,36 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* STABLE_FRAGMENT */
         ))
       ]),
-      G.value ? (e.openBlock(), e.createElementBlock("div", Jp, [
+      ee.value ? (e.openBlock(), e.createElementBlock("div", Jp, [
         e.withDirectives(e.createVNode(mo, {
           state: u.value,
-          onRefresh: w
+          onRefresh: T
         }, null, 8, ["state"]), [
           [e.vShow, k.value === "review"]
         ]),
         e.withDirectives(e.createVNode(ms, {
           state: u.value,
-          email: $.value,
-          "tracking-flags": K.value,
-          dir: C.value.settlement || V.value,
-          onRefresh: w
+          email: D.value,
+          "tracking-flags": q.value,
+          dir: P.value.settlement || N.value,
+          onRefresh: T
         }, null, 8, ["state", "email", "tracking-flags", "dir"]), [
           [e.vShow, k.value === "settlement"]
         ]),
         e.withDirectives(e.createVNode(Br, {
           state: u.value,
-          onRefresh: w
+          onRefresh: T
         }, null, 8, ["state"]), [
           [e.vShow, k.value === "scrap"]
         ]),
         e.withDirectives(e.createVNode(fp, {
           state: u.value,
-          onRefresh: w
+          onRefresh: T
         }, null, 8, ["state"]), [
           [e.vShow, k.value === "marketing"]
         ])
-      ])) : ne.value ? (e.openBlock(), e.createElementBlock("p", Zp, [
-        g[24] || (g[24] = e.createElementVNode(
+      ])) : ae.value ? (e.openBlock(), e.createElementBlock("p", Zp, [
+        V[24] || (V[24] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
           null,
@@ -11286,12 +11293,12 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* CACHED */
         )),
         e.createTextVNode(
-          e.toDisplayString(ne.value),
+          e.toDisplayString(ae.value),
           1
           /* TEXT */
         )
       ])) : (e.openBlock(), e.createElementBlock("p", Gp, [
-        g[25] || (g[25] = e.createElementVNode(
+        V[25] || (V[25] = e.createElementVNode(
           "i",
           { class: "ri-loader-4-line spin" },
           null,
@@ -11299,14 +11306,14 @@ const yo = { class: "ss-module" }, fo = { class: "ss-steps" }, go = { class: "ss
           /* CACHED */
         )),
         e.createTextVNode(
-          e.toDisplayString(v.$t("正在加载工作台…")),
+          e.toDisplayString(f.$t("正在加载工作台…")),
           1
           /* TEXT */
         )
       ]))
     ]));
   }
-}), ev = /* @__PURE__ */ tt(Hp, [["__scopeId", "data-v-9d818149"]]);
+}), ev = /* @__PURE__ */ tt(Hp, [["__scopeId", "data-v-1933c910"]]);
 export {
   ev as default
 };

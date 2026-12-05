@@ -177,7 +177,10 @@ export function recordView(app) {
       }
       /** 严格模式：有问题的段落 / 行可「确认无误」（写意见） */
       const needs = (x) => !x.confirmed && !x.edited && ((x.unverified || []).length || (x.numberIssues || []).length || String(x.text || (x.cells || []).join(' ')).includes(PH));
+      /** 风险评估：RPN 没算出来（S/O/D 缺项）的行，等级未定，只能补齐数字，不能「确认」带过 */
+      const riskOpen = (s, x) => rec.value?.content?.special === 'risk' && x.cells && s.columns.includes('RPN') && !/^\d+$/.test(String(x.cells[s.columns.indexOf('RPN')] ?? ''));
       const confirmBtn = (s, i, x) => {
+        if (riskOpen(s, x)) return h('div', { class: 'gxp-para' }, h('span', { class: 'issue' }, t('严重性 / 可能性 / 可检测性须填 1–5 的数字，程序才能算出 RPN 与风险等级')));
         if (!draft()) return x.confirmed ? badge(t('已确认：{p0}', { p0: x.confirmed.by }), 'green') : null;
         if (x.confirmed) return badge(t('已确认：{p0}', { p0: x.confirmed.by }), 'green');
         if (!needs(x)) return null;
@@ -264,10 +267,11 @@ export function recordView(app) {
 
       function proofBody(r) {
         const c = r.content;
+        const hidden = c.hiddenDiffs != null ? c.hiddenDiffs : c.truncated ? 1 : 0;
         const opts = [['error', t('确认差错')], ['acceptable', t('可接受')]];
         return [
           card(t('关键字段核对'), table([t('字段'), t('批准稿'), t('样稿'), t('结论')], c.keyFields.map((k) => [k.field, k.approved, k.sample, k.ok ? badge(t('一致'), 'green') : decideCell(k, opts, (v, note) => act(`pd-${k.id}`, 'proof.decide', { did: k.id, decision: v, note }))]))),
-          card(t('逐字比对差异 {p0} 处', { p0: c.diffs.length }), [c.sampleOcr ? h('div', { class: 'gxp-warn' }, t('样稿为扫描件，文字经 App OCR 识别，差异可能来自识别误差。')) : null, table([t('类型'), t('级别'), t('批准稿'), t('样稿'), t('样稿上下文'), t('校对结论')], c.diffs.map((d) => [`${d.kind}·${d.type}`, level(d.level), h('b', { class: 'gxp-del' }, d.approvedText || t('（无）')), h('b', { class: 'gxp-ins' }, d.sampleText || t('（无）')), h('span', { class: 'gxp-note' }, d.sampleContext), decideCell(d, opts, (v, note) => act(`pd-${d.id}`, 'proof.decide', { did: d.id, decision: v, note }))]), { maxH: 640 })], { sub: t('程序逐字比对（忽略空白与全半角），每处差异须校对人确认；判为「可接受」须写理由。') }),
+          card(t('逐字比对差异 {p0} 处', { p0: c.totalDiffs ?? c.diffs.length }), [hidden ? h('div', { class: 'gxp-err' }, c.totalDiffs != null ? t('差异共 {p0} 处，超过 {p1} 处：只保存并列出前 {p1} 处，其余 {p2} 处没有人看过，计入待确认，本记录不能提交审核。请核对是否选错文件、样稿识别是否有误，或把文件分成几段分别比对。', { p0: c.totalDiffs, p1: c.diffs.length, p2: hidden }) : t('差异超过 {p0} 处：只列出了前 {p0} 处，其余没有人看过，计入待确认，本记录不能提交审核。请核对是否选错文件，或把文件分成几段重新比对。', { p0: c.diffs.length })) : null, c.sampleOcr ? h('div', { class: 'gxp-warn' }, t('样稿为扫描件，文字经 App OCR 识别，差异可能来自识别误差。')) : null, table([t('类型'), t('级别'), t('批准稿'), t('样稿'), t('样稿上下文'), t('校对结论')], c.diffs.map((d) => [`${d.kind}·${d.type}`, level(d.level), h('b', { class: 'gxp-del' }, d.approvedText || t('（无）')), h('b', { class: 'gxp-ins' }, d.sampleText || t('（无）')), h('span', { class: 'gxp-note' }, d.sampleContext), decideCell(d, opts, (v, note) => act(`pd-${d.id}`, 'proof.decide', { did: d.id, decision: v, note }))]), { maxH: 640 })], { sub: t('程序逐字比对（忽略空白与全半角），每处差异须校对人确认；判为「可接受」须写理由。') }),
         ];
       }
 

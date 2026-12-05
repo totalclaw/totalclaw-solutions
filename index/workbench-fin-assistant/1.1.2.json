@@ -1,0 +1,287 @@
+{
+  "id": "workbench-fin-assistant",
+  "version": "1.1.2",
+  "treeDigest": "b169373ee8ea92ffc8579f89df0d086edf4307a2a22eb66734d99ff6385751aa",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 7858,
+      "sha256": "4b782c934a2bba43777d7ca7e4d382c0306925edc39fc5c411d888218dd22be4"
+    },
+    {
+      "path": "README.md",
+      "size": 5098,
+      "sha256": "c2c6341cd4f2e47a381be44c1c0c9523d1835fdcb9ea311abf8527d8768f8dfa"
+    },
+    {
+      "path": "i18n/ar.json",
+      "size": 53473,
+      "sha256": "97009a38e9e749845f016b5e0f01c30cef1012e54807adb294c9ef83a914c658"
+    },
+    {
+      "path": "i18n/en.json",
+      "size": 40745,
+      "sha256": "3c46aa153313a4849365d64648c7a13ea1cffc434938aa89db21fdf8c0a8ca95"
+    },
+    {
+      "path": "i18n/ms.json",
+      "size": 42766,
+      "sha256": "50602f93fa54c6e37c32212ce6ee34568fb7ecff8866a8a314f3c5e99fc0d5f0"
+    },
+    {
+      "path": "i18n/vi.json",
+      "size": 46736,
+      "sha256": "6ef68251120b99f9d5f30abcb76aba5f2da692327b26bc8b03151ebc0374964f"
+    },
+    {
+      "path": "resources/credit-checklists.json",
+      "size": 1970,
+      "sha256": "9a0ae22c239e83264de45d2c316613c662fb6628cc07bf32be733cb5758aebb4"
+    },
+    {
+      "path": "resources/demo/credit/公司章程.txt",
+      "size": 317,
+      "sha256": "34f63dfcc31c1559fb220d8e87f85be9ea0c75c543b4bd75ddff560025bbe503"
+    },
+    {
+      "path": "resources/demo/credit/营业执照.txt",
+      "size": 342,
+      "sha256": "9a123429a11ea0b7449704a1a6bfd14615945fa7cefe2f38a08856ea48942c1a"
+    },
+    {
+      "path": "resources/demo/credit/财务报表-2025年度.txt",
+      "size": 585,
+      "sha256": "11a3d611f5246f019ce860d08ea8c13f3c712860a43aa6480ed0048677b74667"
+    },
+    {
+      "path": "resources/demo/credit/购销合同-苏州恒达.txt",
+      "size": 317,
+      "sha256": "ad9283cb45c8749ab347aa8baf7583c94fbcbab5fcbecb5ea049d100e67430b3"
+    },
+    {
+      "path": "resources/demo/credit/银行流水-近6个月.csv",
+      "size": 5835,
+      "sha256": "27a833122a7e21b4dfe5d755b590ef7c2ec50852f77bde72d4dc24e23bfdf024"
+    },
+    {
+      "path": "resources/demo/docs/客户回访录音（示例）.m4a",
+      "size": 106133,
+      "sha256": "844ecb2d4248b2e048e097c105fcf64eaed8d72128557e44ef6f0ac62d72d25f"
+    },
+    {
+      "path": "resources/demo/docs/对公账户银行流水（示例）.csv",
+      "size": 615,
+      "sha256": "1a353ec0f233f1e1f627b38333cafda46c27c532e4fcd8a864c38ee3e6326513"
+    },
+    {
+      "path": "resources/demo/docs/流动资金借款合同（示例）.wps",
+      "size": 19456,
+      "sha256": "3a4aaa03122c0800a393ca18ace76ed0be076b5b38e491ab207a6d509bb98f28"
+    },
+    {
+      "path": "resources/demo/docs/理财产品宣传视频（示例）.mp4",
+      "size": 99784,
+      "sha256": "22c612779312a0dfe9726edad2051b0b3e06ace78af76ec73ace30c782449c3c"
+    },
+    {
+      "path": "resources/demo/docs/采购发票（示例）.png",
+      "size": 99405,
+      "sha256": "aac568706f6c93685c1e79b03b1c3604c9890394849900e19747e3d965481e88"
+    },
+    {
+      "path": "resources/demo/docs/零售金融部周例会会议纪要（示例）.pdf",
+      "size": 27794,
+      "sha256": "7b4c5b9ea639f6f146b9d3c9c81cfbf8b2b714171975e73a15cc7101d9da2ac3"
+    },
+    {
+      "path": "resources/demo/fixtures/agent-runs.json",
+      "size": 982,
+      "sha256": "19d52fbdac2cefdf1bdc5fec4f59d400423219f954e5365a67930fe4f4c833ad"
+    },
+    {
+      "path": "resources/demo/fixtures/docs.json",
+      "size": 8886,
+      "sha256": "d1da281925073cfbe8e4bfc6d3e79ffc37a7d77e7fc1a52229658178d0c3088f"
+    },
+    {
+      "path": "resources/demo/fixtures/pm-report.json",
+      "size": 1349,
+      "sha256": "c4dcd0046a4fbfa3e8aa6de9b78f60e3543f570aa101c4fc3ad50fb51c7c24c1"
+    },
+    {
+      "path": "resources/demo/knowledge/反洗钱客户身份识别操作指引（示例）.txt",
+      "size": 867,
+      "sha256": "6547d3a4ac881496deea13e87dc425456dfe8f340f9581812750b2c15ddb7d6b"
+    },
+    {
+      "path": "resources/demo/knowledge/稳盈365天理财产品说明书（示例）.txt",
+      "size": 923,
+      "sha256": "79261b4409e0ce4963106047b1870d7ba195a4b77a4cb8fbf73188dfc12dab75"
+    },
+    {
+      "path": "resources/demo/marketing-sample.txt",
+      "size": 303,
+      "sha256": "b521da9ea8c6854ea76fec96e8ffc256198b242e08bc208f6577b72ea9b616cb"
+    },
+    {
+      "path": "resources/demo/pm/gitlog.txt",
+      "size": 1148,
+      "sha256": "a330e71dd9c48391951de0f00887a6b1c07161b2b36396efd9dc72ab8cf2df2e"
+    },
+    {
+      "path": "resources/demo/pm/standup.txt",
+      "size": 533,
+      "sha256": "8b4584e86289731a5c5ebf3afef30fe9ffaaab3eb970735ccc10fdf245ef56d3"
+    },
+    {
+      "path": "resources/demo/pm/tasks-today.csv",
+      "size": 572,
+      "sha256": "86a280ee9a80e1fef7c0a4c1c0852b5cb1ba21f10d9f69593332b7e3eb66f890"
+    },
+    {
+      "path": "resources/demo/pm/tasks-yesterday.csv",
+      "size": 512,
+      "sha256": "d0c87c0d8b3ef1ca6e3fafd363d24e2e318f8c996a1aed5a7dff6fa264c15ee0"
+    },
+    {
+      "path": "resources/demo/policies/个人存款业务管理办法.txt",
+      "size": 1340,
+      "sha256": "9cf1ad8029d3ac3ad625c5d1920cb81e3dd40691635d021b2ecd35260646aadf"
+    },
+    {
+      "path": "resources/demo/policies/员工费用报销管理办法.txt",
+      "size": 720,
+      "sha256": "744ed26bffca90249abe8149591a3dc2c5c1731b35424d7ee3c68d572b464db5"
+    },
+    {
+      "path": "resources/demo/policies/营销宣传合规管理规定.txt",
+      "size": 1160,
+      "sha256": "00d41f858e9e946a78bf240e4afa7618239d6db4dd58ef1775d97caacb50cc8c"
+    },
+    {
+      "path": "resources/forbidden-topics.json",
+      "size": 1271,
+      "sha256": "ee08fdb3fe146db25f4aa87f9a3ae61aea37027d0804adc6ca95a666f3378c7f"
+    },
+    {
+      "path": "resources/marketing-rules.json",
+      "size": 3150,
+      "sha256": "99120a83ceec50d78ef9b0fd63b749c3085fca7607a3428bfc7873b8d60c00be"
+    },
+    {
+      "path": "resources/metrics.json",
+      "size": 3696,
+      "sha256": "68f01a0f11ab6314f5f1f340125398c4729a28da79702e4db2b87b14d3724f52"
+    },
+    {
+      "path": "resources/mobile-qa.html",
+      "size": 6803,
+      "sha256": "e1fc01c16d0aac83be0078671a52accfb8b2abfe407ecedd43d662fe5c97787f"
+    },
+    {
+      "path": "solution.json",
+      "size": 3335,
+      "sha256": "842cee458f6e7cdd9d49a42b934df32415814a20b47ac9e34a25ae75c21d613b"
+    },
+    {
+      "path": "src/host-modules.json",
+      "size": 794,
+      "sha256": "ce49681c60969f99e61fb91d35428aac89290aaa5006c29abfa3a67736cc8087"
+    },
+    {
+      "path": "src/main/agents.cjs",
+      "size": 17732,
+      "sha256": "2e3c3058bd8fe5c853949fa7d8ef28fe2e40b015ed171ce6f870e89f3e38cad1"
+    },
+    {
+      "path": "src/main/askx.cjs",
+      "size": 8903,
+      "sha256": "3c7da7d1c8c45b4333a113b48a10a69c99ae1f405c257f352ecb07511ec0b7a7"
+    },
+    {
+      "path": "src/main/docText.cjs",
+      "size": 6027,
+      "sha256": "7a4997674c31ad11bc24288680cfbc75dd29fad1d49cb3bc85710b094db94973"
+    },
+    {
+      "path": "src/main/docs.cjs",
+      "size": 13249,
+      "sha256": "60393d0806f9ec60b300cb3d7264c11dbed9121805fb071e0236802e07ae380c"
+    },
+    {
+      "path": "src/main/gateway.cjs",
+      "size": 15628,
+      "sha256": "5218fc8343c9dddb40249f05e80cbdbe5b1a6e8607619b251bcde6793c003c7a"
+    },
+    {
+      "path": "src/main/index.cjs",
+      "size": 149590,
+      "sha256": "f132b0724af517e1a16729677e1e3379761b8809256845e3f5627fb90e1a04cd"
+    },
+    {
+      "path": "src/main/knowledge.cjs",
+      "size": 7925,
+      "sha256": "a2aad5890fd987c3ef6e7f97146dc417108e8ecb90067619ef6f670f9b7d3b4b"
+    },
+    {
+      "path": "src/main/lib.cjs",
+      "size": 22550,
+      "sha256": "f86ca659396e74c8fe96f6b59098fcc1f2f5ed6b105890f23c55b02c1607667e"
+    },
+    {
+      "path": "src/main/pm.cjs",
+      "size": 17045,
+      "sha256": "919d4f84b1bc6015d0409b29c35119996b664fc8329cfe091aa04c9c6944fb2f"
+    },
+    {
+      "path": "src/main/qr.cjs",
+      "size": 9978,
+      "sha256": "dc3d3926b678365a8e7435add0d951a579415bf604d1f09f1225c4d1483f8312"
+    },
+    {
+      "path": "src/main/retrieval.cjs",
+      "size": 4143,
+      "sha256": "6ec3d1408b209286ddd590962788ef0b738e23a8d6249d4a766459e5c911c00e"
+    },
+    {
+      "path": "src/main/zip.cjs",
+      "size": 4221,
+      "sha256": "9c092411e47b0914072db3c3925a89cef3d348675d0448203683b3b4d38e261d"
+    },
+    {
+      "path": "src/renderer/index.mjs",
+      "size": 86239,
+      "sha256": "345d9ec00b87b52c1265543d6ed588c5517cff2add6a075278694af7889f59b7"
+    },
+    {
+      "path": "src/renderer/tabs/agents.mjs",
+      "size": 26745,
+      "sha256": "eef959d0077d6245652e1ac99afb11e698cfd175826d9b31043a6e8353a7efcc"
+    },
+    {
+      "path": "src/renderer/tabs/askx.mjs",
+      "size": 14383,
+      "sha256": "fae40b628657ee75ef964f09091f96fa6ed92014d625e3bee2a1c8bc00a2eef7"
+    },
+    {
+      "path": "src/renderer/tabs/docs.mjs",
+      "size": 13137,
+      "sha256": "035fdcee1048754152e2f10ce4a317785d691788bb9394b1d9fd9c7f37f5d047"
+    },
+    {
+      "path": "src/renderer/tabs/gateway.mjs",
+      "size": 24629,
+      "sha256": "904b80ef5c84a0ce320c3c55ff73cd4c6c4e6ef5636b9baa756e0d0b0ca5beee"
+    },
+    {
+      "path": "src/renderer/tabs/kbx.mjs",
+      "size": 6025,
+      "sha256": "9f73925636ce713c10d020e3bd2944635ee59e9842d849e5e6d9afe77f13ab1c"
+    },
+    {
+      "path": "src/renderer/tabs/pm.mjs",
+      "size": 22878,
+      "sha256": "d7d915da169faa4e0bfe177ef96d1dbdb1499f5edab3c014476430e0828d5a3d"
+    }
+  ]
+}

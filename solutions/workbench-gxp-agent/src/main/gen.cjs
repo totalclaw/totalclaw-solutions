@@ -151,6 +151,56 @@ function riskLevel(rpn, s, th) {
 }
 
 /**
+ * S / O / D 单元格 → 1–5 的整数；空、【待确认】、不含数字的一律 null（保留待确认，不当成 1 算）。
+ * 先判空 / 非数字，再取第一个数取整夹到 1–5（「4（较高）」→ 4，「4-5」→ 4）。
+ */
+function riskScore(cell) {
+  const s = String(cell ?? '').trim();
+  if (!s || s.includes(PLACEHOLDER)) return null;
+  const m = /\d+(?:\.\d+)?/.exec(s);
+  if (!m) return null;
+  const n = Math.round(Number(m[0]));
+  if (!Number.isFinite(n)) return null;
+  return Math.min(5, Math.max(1, n));
+}
+
+/** 风险评估表的列位置（没有严重性列返回 null） */
+function riskCols(columns) {
+  const cols = columns || [];
+  const iS = cols.findIndex((c) => /严重性/.test(c));
+  if (iS < 0) return null;
+  return { iS, iO: cols.findIndex((c) => /可能性/.test(c)), iD: cols.findIndex((c) => /可检测性/.test(c)), iR: cols.indexOf('RPN') };
+}
+
+/**
+ * 按 S/O/D 算一行的 RPN 与等级（写进 RPN 列与其后的等级列）。三项缺任一项：RPN 写「—」、等级写【待确认】，返回 false。
+ * 已算出的 S/O/D 单元格规整为所用的整数，算法一目了然。
+ */
+function scoreRiskRow(row, idx, th) {
+  const S = riskScore(row.cells[idx.iS]);
+  const O = idx.iO >= 0 ? riskScore(row.cells[idx.iO]) : null;
+  const D = idx.iD >= 0 ? riskScore(row.cells[idx.iD]) : null;
+  if (S && O && D) {
+    row.cells[idx.iS] = String(S);
+    row.cells[idx.iO] = String(O);
+    row.cells[idx.iD] = String(D);
+    row.cells[idx.iR] = String(S * O * D);
+    row.cells[idx.iR + 1] = riskLevel(S * O * D, S, th);
+    return true;
+  }
+  row.cells[idx.iR] = '—';
+  row.cells[idx.iR + 1] = PLACEHOLDER;
+  return false;
+}
+
+/** 风险评估表里 RPN 没算出来的行（S/O/D 缺项）：等级未定，须人补齐，逐条确认不能代替 */
+function riskRowOpen(section, row) {
+  const idx = riskCols(section?.columns);
+  if (!idx || idx.iR < 0) return false;
+  return !/^\d+$/.test(String(row?.cells?.[idx.iR] ?? ''));
+}
+
+/**
  * 模型输出 → 受控内容（按模板章节顺序）。
  * @returns {{ sections, openQuestions, stats:{cites,unverified,placeholders,numberIssues}, changes? , extra }}
  */
@@ -208,24 +258,11 @@ function normalizeDraft(raw, { agent, check, allowedNumbers = null, settings = {
   // 风险评估：S/O/D 取整到 1–5，RPN 与等级由程序算
   if (agent.special === 'risk') {
     const th = { high: 40, medium: 16, ...(settings.risk || {}) };
-    for (const s of sections.filter((x) => x.kind === 'table' && x.columns.some((c) => /严重性/.test(c)))) {
-      const iS = s.columns.findIndex((c) => /严重性/.test(c));
-      const iO = s.columns.findIndex((c) => /可能性/.test(c));
-      const iD = s.columns.findIndex((c) => /可检测性/.test(c));
+    for (const s of sections.filter((x) => x.kind === 'table' && riskCols(x.columns))) {
       s.columns = [...s.columns, 'RPN', '风险等级'];
-      for (const row of s.rows) {
-        const v = (i) => Math.min(5, Math.max(1, Math.round(Number(String(row.cells[i]).replace(/[^\d.]/g, '')) || 0))) || null;
-        const S = v(iS);
-        const O = v(iO);
-        const D = v(iD);
-        if (S && O && D) {
-          row.cells[iS] = String(S);
-          row.cells[iO] = String(O);
-          row.cells[iD] = String(D);
-          const rpn = S * O * D;
-          row.cells.push(String(rpn), riskLevel(rpn, S, th));
-        } else row.cells.push('—', PLACEHOLDER);
-      }
+      const idx = riskCols(s.columns);
+      // 缺项的行：等级写【待确认】并计入待确认数（不再把空 / 【待确认】当成 1 算出「低」）
+      for (const row of s.rows) if (!scoreRiskRow(row, idx, th)) stats.placeholders += 1;
     }
     extra.riskBasis = `RPN = 严重性 × 可能性 × 可检测性（各 1–5）；高：RPN ≥ ${th.high} 或严重性 = 5；中：RPN ≥ ${th.medium}；其余为低。阈值为默认口径，待用户方确认。`;
   }
@@ -376,4 +413,4 @@ function citeLabel(c) {
   return `${c.name}${c.para != null ? ` · 第 ${c.para + 1} 段` : ''}${c.page ? ` · 第 ${c.page} 页` : ''}`;
 }
 
-module.exports = { upgradeMetrics, draftPrompt, normalizeDraft, makeCiteChecker, fitSources, parseJsonLoose, numbersIn, numberAllowed, diffSections, sectionText, upgradePrompt, normalizeUpgrade, applyUpgrade, contentBlocks, citeLabel, riskLevel, PLACEHOLDER };
+module.exports = { upgradeMetrics, draftPrompt, normalizeDraft, makeCiteChecker, fitSources, parseJsonLoose, numbersIn, numberAllowed, diffSections, sectionText, upgradePrompt, normalizeUpgrade, applyUpgrade, contentBlocks, citeLabel, riskLevel, riskScore, riskCols, scoreRiskRow, riskRowOpen, PLACEHOLDER };

@@ -326,7 +326,7 @@ export function dataPage(app) {
 /** 审计动作的中文说明（详情里显示，未列出的显示原动作码） */
 const ACTION_LABEL = {
   'record.create': '创建受控记录', 'record.submit': '提交审核', 'record.approve': '签署批准', 'record.reject': '退回', 'record.void': '作废', 'record.revise': '升版', 'record.supersede': '被新版本替代', 'record.export': '导出', 'record.update': '修改记录',
-  'audit.verify': '审计完整性校验', 'audit.export': '导出审计追踪', 'settings.save': '修改设置',
+  'audit.verify': '审计完整性校验', 'audit.export': '导出审计追踪', 'settings.save': '修改设置', 'signer.revoke': '撤销签署口令',
   'meeting.create': '新建会议', 'meeting.setTranscript': '上传会议记录', 'meeting.assign': '指认发言人', 'meeting.confirm': '确认发言', 'meeting.generate': '生成纪要', 'meeting.editMinutes': '修改纪要', 'meeting.finalize': '主持人终审定稿', 'meeting.task': '行动项操作', 'meeting.archive': '闭环归档', 'meeting.export': '导出会议纪要 / 闭环报告',
   'translate.edit': '修改译文', 'translate.decide': '处理译文复核建议', 'translate.review': '译文复核', 'translate.toMemory': '写入翻译记忆',
   'kb.add': '知识库入库', 'kb.remove': '知识库移除', 'criteria.extract': '抽取可接受标准',
@@ -374,7 +374,7 @@ export function auditPage(app) {
             : null,
           e.detail != null ? h('div', null, [h('b', { class: 'gxp-note' }, t('详情')), h('pre', { class: 'gxp-pre' }, pretty(e.detail))]) : null,
           h('div', { class: 'gxp-kv' }, [h('b', null, t('本条哈希')), h('code', { class: 'gxp-hash' }, e.hash), h('b', null, t('上一条哈希')), h('code', { class: 'gxp-hash' }, e.prev || '—')]),
-          h('p', { class: 'gxp-note' }, t('每条记录的哈希由全部字段与上一条哈希计算，任何删改都会让「完整性校验」失败。')),
+          h('p', { class: 'gxp-note' }, t('每条记录的哈希由全部字段与上一条哈希计算：中间任何一条被改、删、插都会让「完整性校验」失败；只删掉末尾几条并同时改写校验头的，本机校验发现不了，要与 App 治理审计日志或已导出的审计 CSV 对照。')),
         ], [
           btn(t('← 较新'), () => { cur.value -= 1; }, { disabled: cur.value <= 0 }),
           btn(t('较早 →'), () => { cur.value += 1; }, { disabled: cur.value >= list.value.length - 1 }),
@@ -385,7 +385,7 @@ export function auditPage(app) {
       onMounted(async () => { await load(); v.value = await call('audit.verify'); });
       return () =>
         h('div', null, [
-          ...head(t('审计追踪'), t('只追加的操作日志：操作人、系统账户、时间、动作、对象、前后状态、原因；每条带上一条的哈希，删改与截断都能被校验出来。同时同步写入 App 治理审计日志；受控记录的提交与批准同步进 App 合规复核队列。')),
+          ...head(t('审计追踪'), t('只追加的操作日志：操作人、系统账户、时间、动作、对象、前后状态、原因；每条带上一条的哈希，中间任何一条被改、删、插都能被校验出来（删掉末尾几条并同时改写校验头的，要与 App 治理审计日志对照才能发现）。同时同步写入 App 治理审计日志；受控记录的提交与批准同步进 App 合规复核队列。')),
           v.value ? h('div', { class: v.value.ok ? 'gxp-ok' : 'gxp-err' }, v.value.ok ? t('完整性校验通过：共 {p0} 条，链头 {p1}', { p0: v.value.count, p1: String(v.value.head).slice(0, 16) }) : t('完整性校验未通过：第 {p0} 条，{p1}', { p0: v.value.brokenAt, p1: v.value.reason })) : null,
           h('div', { class: 'gxp-row' }, [
             h('input', { class: 'gxp-in', style: 'max-width:220px', placeholder: t('搜索（对象、原因、详情）'), value: f.q, onInput: (e) => { f.q = e.target.value; }, onChange: load }),
@@ -411,14 +411,33 @@ export function platformPage(app) {
   return defineComponent({
     setup() {
       const st = store.meta.settings;
-      const f = reactive({ role: st.operator.role || 'user', adminPin: '', lockPin: '', citeMode: st.citeMode || 'strict', numberCheck: st.numberCheck !== false, onError: st.onError || 'retry', departments: (st.departments || []).join('、'), policyFile: st.policyFile || '', name: st.operator.name, dept: st.operator.dept, company: st.company, requireDifferentApprover: st.requireDifferentApprover, maskMode: st.maskMode || 'auto', syncCompliance: st.syncCompliance !== false, riskHigh: st.risk.high, riskMedium: st.risk.medium, ...st.bilingual, decimals: st.mapping.decimals, pin: '', oldPin: '' });
+      const f = reactive({ role: st.operator.role || 'user', adminPin: '', lockPin: '', citeMode: st.citeMode || 'strict', numberCheck: st.numberCheck !== false, onError: st.onError || 'retry', departments: (st.departments || []).join('、'), policyFile: st.policyFile || '', name: st.operator.name, dept: st.operator.dept, company: st.company, requireDifferentApprover: st.requireDifferentApprover, maskMode: st.maskMode || 'auto', syncCompliance: st.syncCompliance !== false, riskHigh: st.risk.high, riskMedium: st.risk.medium, ...st.bilingual, decimals: st.mapping.decimals, pin: '', oldPin: '', switchPin: '', vouchPin: '' });
       const comp = ref(null);
       const cost = reactive({ docs: 500, newDocsPerYear: 120, templates: 16, regs: 12, users: 20, rate: 600, kbHoursPerDoc: 0.2, tplHours: 4, regHours: 3, csvDays: 15, itDaysPerYear: 12, modelCostPerYear: 20000 });
       onMounted(async () => { comp.value = await call('compliance.status').catch((e) => ({ available: false, reason: e.message })); });
       const save = async () => {
-        const r = await run('set', 'settings.save', { adminPin: f.adminPin || undefined, citeMode: f.citeMode, numberCheck: f.numberCheck, onError: f.onError, departments: String(f.departments).split(/[,，、\s]+/).filter(Boolean), policyFile: f.policyFile, operator: { name: f.name, dept: f.dept, role: f.role }, company: f.company, requireDifferentApprover: f.requireDifferentApprover, maskMode: f.maskMode, syncCompliance: f.syncCompliance, risk: { high: Number(f.riskHigh), medium: Number(f.riskMedium) }, bilingual: { zhColor: f.zhColor, enColor: f.enColor, titleEnInline: f.titleEnInline, bodyEnNewLine: f.bodyEnNewLine, bodyEnIndentChars: Number(f.bodyEnIndentChars), zhFont: f.zhFont, enFont: f.enFont }, mapping: { decimals: Number(f.decimals) } }, { ok: t('已保存') });
-        if (r) await app.refreshMeta();
+        const r = await run('set', 'settings.save', { adminPin: f.adminPin || undefined, switchPin: f.switchPin || undefined, citeMode: f.citeMode, numberCheck: f.numberCheck, onError: f.onError, departments: String(f.departments).split(/[,，、\s]+/).filter(Boolean), policyFile: f.policyFile, operator: { name: f.name, dept: f.dept, role: f.role }, company: f.company, requireDifferentApprover: f.requireDifferentApprover, maskMode: f.maskMode, syncCompliance: f.syncCompliance, risk: { high: Number(f.riskHigh), medium: Number(f.riskMedium) }, bilingual: { zhColor: f.zhColor, enColor: f.enColor, titleEnInline: f.titleEnInline, bodyEnNewLine: f.bodyEnNewLine, bodyEnIndentChars: Number(f.bodyEnIndentChars), zhFont: f.zhFont, enFont: f.enFont }, mapping: { decimals: Number(f.decimals) } }, { ok: t('已保存') });
+        if (r) { f.switchPin = ''; await app.refreshMeta(); }
       };
+      /** 口令按姓名登记：随框里的姓名一起提交（改了姓名就按切换 / 改名的规则核对） */
+      const savePin = async () => {
+        if (await run('pin', 'settings.save', { operator: { name: f.name, dept: f.dept, role: f.role }, pin: f.pin, oldPin: f.oldPin, adminPin: f.adminPin || undefined, switchPin: f.switchPin || undefined, vouchPin: f.vouchPin || undefined }, { ok: t('签署口令已更新') })) { f.pin = ''; f.oldPin = ''; f.switchPin = ''; f.vouchPin = ''; await app.refreshMeta(); }
+      };
+      /** 给框里的姓名登记新的签署口令，且本机已有别人登记、身份不受控：须任一位已登记的签署人确认 */
+      const needVouch = () => { const n = String(f.name || '').trim(); const sg = m.settings.signers || []; return !!f.pin && !m.settings.identityGuarded && sg.length > 0 && !sg.some((x) => x.name === n); };
+      /** 框里的姓名是另一位已登记签署口令的人：切换须其本人输入口令 */
+      const switchingToSigner = () => { const n = String(f.name || '').trim(); return n !== (m.settings.operator.name || '') && (m.settings.signers || []).some((x) => x.name === n); };
+      /** 签署人管理（策略锁定后，管理员口令）：登记详情按需读取（含登记方式、担保人），撤销某人的签署口令 */
+      const signerDetail = ref(null);
+      const loadSigners = async () => { const r = await run('sgl', 'signer.list', { adminPin: f.adminPin }); if (r) signerDetail.value = r; };
+      const revokeSigner = async (name) => {
+        if (await run(`sgr:${name}`, 'signer.revoke', { name, adminPin: f.adminPin }, { ok: t('已撤销「{p0}」的签署口令', { p0: name }) })) { signerDetail.value = null; await app.refreshMeta(); }
+      };
+      const viaLabel = (g) => (!g ? '—' : g.via === 'first' ? t('首位登记') : g.via === 'adminPin' ? t('管理员登记') : String(g.via || '').startsWith('vouch:') ? t('由「{p0}」担保登记', { p0: g.vouchedBy || '?' }) : g.via === 'legacy' ? t('旧版口令') : '—');
+      const signerRows = () => (m.settings.signers || []).map((g) => {
+        const d = (signerDetail.value || []).find((x) => x.name === g.name);
+        return [g.name, g.dept || '—', signerDetail.value ? viaLabel(d) : '—', btn(t('撤销'), () => revokeSigner(g.name), { sm: true, danger: true, busy: `sgr:${g.name}`, disabled: !f.adminPin })];
+      });
       const est = computed(() => {
         const d = (x) => Math.round(x * cost.rate);
         const kb = d(cost.newDocsPerYear * cost.kbHoursPerDoc / 8) + d(cost.docs * cost.kbHoursPerDoc / 8 / 3);
@@ -433,9 +452,10 @@ export function platformPage(app) {
         h('div', null, [
           ...head(t('平台与设置'), t('操作人与签署、部署与数据边界、合规口径配置、成本评估。')),
           card(t('操作人与签署'), [
-            h('div', { class: 'gxp-grid' }, [field(t('操作人姓名'), input(f, 'name'), { req: true, hint: t('写入审计追踪；签署批准时须再次输入一致的姓名') }), field(t('部门'), (m.settings.departments || []).length ? select(f, 'dept', ['', ...m.settings.departments]) : input(f, 'dept'), { hint: t('决定能看到哪些部门的文件与记录') }), field(t('角色'), select(f, 'role', [{ value: 'user', label: t('普通用户') }, { value: 'admin', label: t('管理员（看全部、设可见范围）') }])), field(t('公司名称（文件页眉）'), input(f, 'company')), field(m.settings.hasPin ? t('新签署口令（留空不改）') : t('设置签署口令（可选，≥4 位）'), input(f, 'pin', { type: 'password' })), m.settings.hasPin ? field(t('原签署口令'), input(f, 'oldPin', { type: 'password' })) : null]),
+            h('div', { class: 'gxp-grid' }, [field(t('操作人姓名'), input(f, 'name'), { req: true, hint: t('写入审计追踪；签署批准时须再次输入一致的姓名。签署口令按姓名登记，改姓名不会带走原来的口令') }), switchingToSigner() ? field(t('「{p0}」的签署口令（切换操作人须本人输入）', { p0: String(f.name || '').trim() }), input(f, 'switchPin', { type: 'password' }), { req: true }) : null, field(t('部门'), (m.settings.departments || []).length ? select(f, 'dept', ['', ...m.settings.departments]) : input(f, 'dept'), { hint: t('决定能看到哪些部门的文件与记录') }), field(t('角色'), select(f, 'role', [{ value: 'user', label: t('普通用户') }, { value: 'admin', label: t('管理员（看全部、设可见范围）') }])), field(t('公司名称（文件页眉）'), input(f, 'company')), field(m.settings.hasPin ? t('新签署口令（留空不改）') : t('设置签署口令（可选，≥4 位）'), input(f, 'pin', { type: 'password' })), m.settings.hasPin ? field(t('原签署口令'), input(f, 'oldPin', { type: 'password' })) : null, m.settings.policyLocked ? field(t('管理员口令（改姓名 / 登记新的签署口令用）'), input(f, 'adminPin', { type: 'password' })) : null, needVouch() ? field(t('任一位已登记签署人的口令（确认登记新的签署人）'), input(f, 'vouchPin', { type: 'password' }), { req: true }) : null]),
             check(f, 'requireDifferentApprover', t('批准人不能与提交人相同（多人使用时建议开启）')),
-            h('div', { class: 'gxp-row' }, [btn(t('保存设置'), save, { pri: true, busy: 'set' }), f.pin ? btn(t('保存口令'), async () => { if (await run('pin', 'settings.save', { pin: f.pin, oldPin: f.oldPin }, { ok: t('签署口令已更新') })) { f.pin = ''; f.oldPin = ''; await app.refreshMeta(); } }, { busy: 'pin' }) : null]),
+            m.settings.identityGuarded ? h('p', { class: 'gxp-note' }, m.settings.policyLocked ? t('身份受控：改成未登记签署口令的姓名、登记新的签署口令须管理员口令；切换到已登记签署口令的人须其本人输入口令。批准人与提交人按签署人档案与姓名比对，改名换不掉身份。') : t('身份受控：已开启「批准人不能与提交人相同」，改成未登记签署口令的姓名、登记新的签署口令须管理员口令——请先在下方锁定策略（设置管理员口令）；切换到已登记签署口令的人须其本人输入口令。')) : null,
+            h('div', { class: 'gxp-row' }, [btn(t('保存设置'), save, { pri: true, busy: 'set' }), f.pin ? btn(t('保存口令'), savePin, { busy: 'pin' }) : null]),
             h('p', { class: 'gxp-note' }, t('当前为系统内「签署确认 + 审计留痕」，是否按 21 CFR Part 11 / GMP 附录《计算机化系统》作为电子签名，需用户方 CSV 负责人确认后配置（如对接企业统一身份认证）。')),
           ]),
           card(t('幻觉管控与统一策略'), [
@@ -456,6 +476,13 @@ export function platformPage(app) {
               btn(m.settings.policyLocked ? t('解锁策略') : t('锁定策略'), async () => { if (await run('lock', 'policy.lock', { adminPin: f.lockPin }, { ok: (x) => (x.locked ? t('已锁定') : t('已解锁')) })) { f.lockPin = ''; await app.refreshMeta(); } }, { busy: 'lock' }),
               btn(t('导出策略文件（供 IT 下发）'), () => run('pex', 'policy.export', null, { ok: (x) => (x?.path ? t('已保存：{p0}', { p0: x.path }) : t('已取消')) }), { busy: 'pex' }),
             ]),
+            m.settings.policyLocked && (m.settings.signers || []).length
+              ? h('div', null, [
+                  h('p', { class: 'gxp-sub' }, t('签署人管理：管理员可撤销离职、口令泄露或由他人担保登记的签署口令；撤销后此人须在管理员口令下重新登记才能签署。操作前先在上方填写管理员口令。')),
+                  table([t('姓名'), t('部门'), t('登记方式'), t('操作')], signerRows()),
+                  h('div', { class: 'gxp-row' }, [btn(t('显示登记方式'), loadSigners, { busy: 'sgl', disabled: !f.adminPin })]),
+                ])
+              : null,
           ]),
           card(t('部署与数据边界（URS-F-31）'), [
             table([t('项目'), t('现状')], [

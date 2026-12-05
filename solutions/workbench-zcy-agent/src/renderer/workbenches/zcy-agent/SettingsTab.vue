@@ -18,7 +18,7 @@
           <label class="ss-field"><span>{{ $t('接单时限（小时）') }}</span><input v-model.number="r.acceptHours" type="number" min="1" /></label>
           <label class="ss-field"><span>{{ $t('标题最长字数') }}</span><input v-model.number="r.titleMax" type="number" min="10" /></label>
         </div>
-        <label class="ss-field"><span>{{ $t('本区划额外禁用词（顿号或逗号隔开；广告法极限词已内置）') }}</span><input :value="r.bannedWords.join($t('、'))" type="text" @change="r.bannedWords = ($event.target as HTMLInputElement).value.split(/[、,，\s]+/).filter(Boolean)" /></label>
+        <label class="ss-field"><span>{{ $t('本区划额外禁用词（顿号或逗号隔开；广告法极限词已内置）') }}</span><input :value="r.bannedWords.join($t('、'))" type="text" @change="r.bannedWords = ($event.target as HTMLInputElement).value.split(/[、,，،;；؛\s　]+/).filter(Boolean)" /></label>
         <label class="ss-field"><span>{{ $t('规则出处与提醒') }}</span><input v-model="r.note" type="text" /></label>
       </div>
       <div class="ss-actions"><button type="button" class="ss-btn" @click="addRegion"><i class="ri-add-line"></i>{{ $t('加一套规则') }}</button></div>
@@ -101,7 +101,7 @@ function removeRegion(id: string): void {
 async function save(): Promise<void> {
   busy.value = true;
   try {
-    await zc('settings.patch', { patch: { regions: regions.value, regionId: regionId.value, defaultMargin: (Number(marginPct.value) || 0) / 100, invoiceTaxRate: taxRate.value, model: model.value, patrolTimes: patrol.value.split(/[、,，\s]+/).map((x) => x.replace(/：/g, ':').trim()).filter(Boolean) } });
+    await zc('settings.patch', { patch: { regions: regions.value, regionId: regionId.value, defaultMargin: (Number(marginPct.value) || 0) / 100, invoiceTaxRate: taxRate.value, model: model.value, patrolTimes: patrol.value.split(/[、,，،;；؛\s　]+/).map((x) => x.replace(/：/g, ':').trim()).filter(Boolean) } });
     await refreshState();
     patrol.value = zcState.value!.settings.patrolTimes.join(', ');
     notif.success(i18nT('已保存'));

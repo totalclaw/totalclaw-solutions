@@ -8,7 +8,7 @@
  */
 const { mkdirSync, writeFileSync, readdirSync, existsSync, rmSync } = require('node:fs');
 const { join } = require('node:path');
-const { createAudit, createRecords, sha256, readJson, writeJsonAtomic, hashPin, newId } = require('./core.cjs');
+const { createAudit, createRecords, sha256, readJson, writeJsonAtomic, hashPin, checkPin, newId } = require('./core.cjs');
 const { parseJsonLoose } = require('./gen.cjs');
 const K = require('./kb.cjs');
 const { createHostApi } = require('./hostapi.cjs');
@@ -89,8 +89,46 @@ const DEFAULT_SETTINGS = {
   departments: [], // 部门清单（可见范围）
 };
 
+/** 双语排版设置：字体名去掉控制字符并限长（写 Word 时另行转义），颜色只认 6 位十六进制，缩进为 0–8 的整数 */
+function cleanBilingual(b) {
+  const d = DEFAULT_SETTINGS.bilingual;
+  const font = (v, fb) => String(v ?? '').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 40) || fb;
+  const color = (v, fb) => {
+    const x = String(v ?? '').trim().replace(/^#/, '');
+    return /^[0-9A-Fa-f]{6}$/.test(x) ? x.toUpperCase() : fb;
+  };
+  const ind = Number(b.bodyEnIndentChars);
+  return {
+    zhColor: color(b.zhColor, d.zhColor),
+    enColor: color(b.enColor, d.enColor),
+    titleEnInline: b.titleEnInline !== false,
+    bodyEnNewLine: b.bodyEnNewLine !== false,
+    bodyEnIndentChars: Number.isFinite(ind) ? Math.min(8, Math.max(0, Math.round(ind))) : d.bodyEnIndentChars,
+    zhFont: font(b.zhFont, d.zhFont),
+    enFont: font(b.enFont, d.enFont),
+  };
+}
+
 /** 由管理员统一管控的策略项：锁定后改动须管理员口令；也可由 IT 用策略文件统一下发（只读） */
 const POLICY_KEYS = ['citeMode', 'numberCheck', 'onError', 'maskMode', 'requireDifferentApprover', 'syncCompliance', 'departments'];
+/**
+ * 受管理员锁保护的设置项 = 策略项 + 策略文件路径。路径能指向本人可写的文件，换路径就等于能改全部策略
+ * （citeMode:warn、maskMode:off、requireDifferentApprover:false…），所以同样受锁、受 IT 策略文件约束，并进审计。
+ * 策略文件本身不能再指定 policyFile（不进 POLICY_KEYS）。
+ */
+const LOCKED_KEYS = [...POLICY_KEYS, 'policyFile'];
+
+/**
+ * 签署人档案：签署口令按姓名登记 [{ id, name, dept, pinHash, createdAt, createdBy }]，签署身份 = 档案 id。
+ * 改姓名不会把口令带过去（换了名字就是另一位签署人）；「批准人不能与提交人相同」按档案 id 与姓名同时比对。
+ * 旧版只有一个 settings.pinHash：归到改名前的操作人名下（读时推导，保存设置时落盘）。
+ */
+function signerList(s) {
+  if (Array.isArray(s?.signers)) return s.signers.filter((x) => x && x.id && x.name && x.pinHash);
+  const name = String(s?.operator?.name || '').trim();
+  return s?.pinHash && name ? [legacySigner(s.pinHash, name, s.operator?.dept)] : [];
+}
+const legacySigner = (pinHash, name, dept) => ({ id: `sg-legacy-${sha256(pinHash).slice(0, 12)}`, name, dept: dept || '', pinHash, createdAt: 0, createdBy: name, legacy: true });
 
 module.exports = {
   hostApi: 2,
@@ -153,9 +191,24 @@ module.exports = {
       const s = readJson(P('settings.json'), {});
       const pf = policyFile(s);
       const base = { ...DEFAULT_SETTINGS, ...s, operator: { ...DEFAULT_SETTINGS.operator, ...(s.operator || {}) }, risk: { ...DEFAULT_SETTINGS.risk, ...(s.risk || {}) }, bilingual: { ...DEFAULT_SETTINGS.bilingual, ...(s.bilingual || {}) }, mapping: { ...DEFAULT_SETTINGS.mapping, ...(s.mapping || {}) } };
-      return { ...base, ...(pf?.policy || {}), policySource: pf?.policy ? 'file' : s.policyLockHash ? 'locked' : 'local', policyPath: pf?.path || '', policyError: pf?.error || '' };
+      return { ...base, ...(pf?.policy || {}), signers: signerList(s), policySource: pf?.policy ? 'file' : s.policyLockHash ? 'locked' : 'local', policyPath: pf?.path || '', policyError: pf?.error || '' };
     };
-    const operator = () => ({ ...settings().operator, pinHash: settings().pinHash });
+    /** 当前操作人 + 其签署人档案（口令、档案 id）。没登记口令的 signerId 为空 */
+    const operator = () => {
+      const s = settings();
+      const sg = s.signers.find((x) => x.name === s.operator.name) || null;
+      return { ...s.operator, pinHash: sg ? sg.pinHash : '', signerId: sg ? sg.id : '' };
+    };
+    /**
+     * 身份受控：策略已由管理员锁定，或（本机 / IT 下发的）策略要求「批准人不能与提交人相同」。
+     * 受控时改成未登记签署口令的姓名、登记新的签署口令都须管理员口令；切换到已登记的签署人须输入其本人口令。
+     */
+    const identityGuarded = (cur, eff) => !!cur.policyLockHash || !!eff.requireDifferentApprover;
+    /** 给界面的设置：去掉口令哈希，签署人只给姓名 / 部门 */
+    const publicSettings = (s) => {
+      const signers = s.signers || [];
+      return { ...s, pinHash: undefined, policyLockHash: undefined, signers: signers.map((x) => ({ name: x.name, dept: x.dept || '' })), hasPin: signers.some((x) => x.name === s.operator?.name), policyLocked: !!s.policyLockHash, identityGuarded: identityGuarded(s, s) };
+    };
     const auditLocal = createAudit(P('audit'));
     // 每条审计同时写一份到 App 治理审计日志（logs/audit.jsonl），本地哈希链仍是判定依据
     const audit = { ...auditLocal, append: (e) => { const x = auditLocal.append(e); hostApi.mirrorAudit(x); return x; } };
@@ -296,59 +349,145 @@ module.exports = {
         canPdf: !!pdf,
         canAsr: !!(asrOverride || asrHost),
         host: hostApi.info(),
-        settings: { ...s, pinHash: undefined, policyLockHash: undefined, hasPin: !!s.pinHash, policyLocked: !!s.policyLockHash },
+        settings: publicSettings(s),
         urs: pkg('resources/urs.json')?.items || [],
         catalog: pkg('resources/regulations-catalog.json')?.items || [],
         dataDir: P('.'),
       };
     });
 
-    const POLICY_SET = new Set(POLICY_KEYS);
-    h('settings.save', (p) => {
+    /** 审计用的设置快照（不含口令哈希；签署人只记姓名与档案 id） */
+    const auditView = (x) => ({
+      operator: x.operator || null,
+      company: x.company || '',
+      requireDifferentApprover: !!x.requireDifferentApprover,
+      risk: x.risk || null,
+      signers: signerList(x).map((g) => ({ id: g.id, name: g.name })),
+      maskMode: x.maskMode || 'auto',
+      citeMode: x.citeMode || 'strict',
+      numberCheck: x.numberCheck !== false,
+      onError: x.onError || 'retry',
+      syncCompliance: x.syncCompliance !== false,
+      departments: x.departments || [],
+      policyFile: x.policyFile || '',
+    });
+    h('settings.save', (p0) => {
+      const p = p0 || {};
       const cur = readJson(P('settings.json'), {});
-      // 策略项：被策略文件管控时只读；被管理员锁定时须管理员口令；角色变更同样受锁定约束
-      const touchesPolicy = Object.keys(p || {}).some((k) => POLICY_SET.has(k) && JSON.stringify(p[k]) !== JSON.stringify(settings()[k])) || (p?.operator && (p.operator.role || 'user') !== (cur.operator?.role || 'user'));
+      const eff = settings();
+      const fileManaged = !!policyFile(cur)?.policy;
+      const lockHash = cur.policyLockHash || '';
+      const adminOk = () => !!lockHash && checkPin(p.adminPin, lockHash);
+      // 策略项（含策略文件路径）：被策略文件管控时只读；被管理员锁定时须管理员口令；角色变更同样受锁定约束
+      const touchesPolicy =
+        POLICY_KEYS.some((k) => k in p && p[k] !== undefined && JSON.stringify(p[k]) !== JSON.stringify(eff[k])) ||
+        (typeof p.policyFile === 'string' && p.policyFile.trim() !== String(cur.policyFile || '').trim()) ||
+        (p.operator && (p.operator.role || 'user') !== (cur.operator?.role || 'user'));
       if (touchesPolicy) {
-        if (policyFile(cur)?.policy) throw new Error('策略由 IT 统一下发（策略文件），本机不能修改');
-        if (cur.policyLockHash && !require('./core.cjs').checkPin(p.adminPin, cur.policyLockHash)) throw new Error('策略已由管理员锁定，修改须输入管理员口令');
+        if (fileManaged) throw new Error('策略由 IT 统一下发（策略文件），本机不能修改');
+        if (lockHash && !adminOk()) throw new Error('策略已由管理员锁定，修改须输入管理员口令');
       }
-      const before = { operator: cur.operator || null, company: cur.company || '', requireDifferentApprover: !!cur.requireDifferentApprover, risk: cur.risk || null, hasPin: !!cur.pinHash, maskMode: cur.maskMode || 'auto', citeMode: cur.citeMode || 'strict', onError: cur.onError || 'retry', departments: cur.departments || [] };
+
+      // ── 操作人身份：姓名与签署人档案 ──
+      const guarded = identityGuarded(cur, eff);
+      const needAdmin = (what) => {
+        if (!lockHash) throw new Error(`按策略（批准人不能与提交人相同），${what}须管理员口令：请管理员先在「幻觉管控与统一策略」里设置管理员口令（锁定策略）`);
+        if (!adminOk()) throw new Error(`策略已由管理员锁定，${what}须输入管理员口令`);
+      };
+      const legacyPin = !Array.isArray(cur.signers) && cur.pinHash ? cur.pinHash : '';
+      const signers = signerList(cur).map((x) => ({ ...x })); // 旧版口令按改名前的姓名登记
+      const curName = String(cur.operator?.name || '').trim();
+      const newName = p.operator ? String(p.operator.name || '').trim().slice(0, 30) : curName;
+      let identity = null;
+      if (p.operator && newName !== curName) {
+        const target = signers.find((x) => x.name === newName);
+        if (target) {
+          // 切换到已登记签署口令的人：须其本人输入口令（无论是否受控）
+          if (!p.switchPin || !checkPin(p.switchPin, target.pinHash)) throw new Error(`「${newName}」已登记签署口令，切换到该操作人须输入其本人的签署口令`);
+          identity = { from: curName, to: newName, via: 'signerPin', signerId: target.id };
+        } else if (curName && guarded) {
+          // 受控时改成未登记的姓名（含清空）须管理员口令：否则提交后改个名就能以「另一个人」批准
+          needAdmin('修改操作人姓名');
+          identity = { from: curName, to: newName, via: 'adminPin' };
+        } else identity = { from: curName, to: newName, via: curName ? 'free' : 'first' };
+      }
+      // 从没填过姓名时设的旧版口令：归到这次填的姓名
+      if (legacyPin && !curName && newName && !signers.length) signers.push(legacySigner(legacyPin, newName, p.operator?.dept));
+
+      let signer = null;
+      if (typeof p.pin === 'string') {
+        if (p.pin && p.pin.length < 4) throw new Error('签署口令至少 4 位');
+        if (!newName) throw new Error('请先填写操作人姓名：签署口令按姓名登记');
+        const mine = signers.find((x) => x.name === newName);
+        if (mine) {
+          // 改口令 / 清除口令须验证原口令；档案 id 不变（还是同一个人）
+          if (!checkPin(p.oldPin, mine.pinHash)) throw new Error('原签署口令不正确');
+          if (p.pin) {
+            mine.pinHash = hashPin(p.pin);
+            mine.legacy = undefined;
+            signer = { op: 'change', id: mine.id, name: newName };
+          } else {
+            signers.splice(signers.indexOf(mine), 1);
+            signer = { op: 'remove', id: mine.id, name: newName };
+          }
+        } else if (p.pin) {
+          // 登记新的签署人。还没有任何签署人：当前操作人直接登记。已有签署人时——
+          //   受控：须管理员口令（否则谁都能用自己的口令登记成别人的名字）；
+          //   不受控：须任一位已登记的签署人输入其口令确认（保持「本机设了口令，没口令的人签不了」，改个名不能绕过）
+          let via = 'first';
+          let vouchedBy = '';
+          if (signers.length) {
+            if (guarded) {
+              needAdmin('登记新的签署口令');
+              via = 'adminPin';
+            } else {
+              const by = signers.find((x) => p.vouchPin && checkPin(p.vouchPin, x.pinHash));
+              if (!by) throw new Error('本机已有签署人登记了签署口令：登记新的签署人须由任一位已登记的签署人输入其口令确认');
+              via = `vouch:${by.id}`;
+              vouchedBy = by.name;
+            }
+          }
+          // 登记方式与担保人记进档案：锁定策略后管理员在「签署人管理」里看得出哪些名字是别人担保登记的，按需撤销
+          const g = { id: newId('sg'), name: newName, dept: String(p.operator?.dept ?? cur.operator?.dept ?? '').trim().slice(0, 30), pinHash: hashPin(p.pin), createdAt: Date.now(), createdBy: curName || newName, via, ...(vouchedBy ? { vouchedBy } : {}) };
+          signers.push(g);
+          signer = { op: 'register', id: g.id, name: newName, via };
+        }
+      }
+
       const next = { ...cur };
-      if (p?.operator) next.operator = { name: String(p.operator.name || '').trim().slice(0, 30), dept: String(p.operator.dept || '').trim().slice(0, 30), role: p.operator.role === 'admin' ? 'admin' : 'user' };
-      if (['strict', 'warn'].includes(p?.citeMode)) next.citeMode = p.citeMode;
-      if (typeof p?.numberCheck === 'boolean') next.numberCheck = p.numberCheck;
-      if (['retry', 'stop'].includes(p?.onError)) next.onError = p.onError;
-      if (Array.isArray(p?.departments)) next.departments = p.departments.map((x) => String(x).trim()).filter(Boolean).slice(0, 50);
-      if (typeof p?.policyFile === 'string') next.policyFile = p.policyFile.trim();
-      if (typeof p?.company === 'string') next.company = p.company.trim().slice(0, 60);
-      if (typeof p?.requireDifferentApprover === 'boolean') next.requireDifferentApprover = p.requireDifferentApprover;
-      if (p?.risk) {
+      if (p.operator) next.operator = { name: newName, dept: String(p.operator.dept || '').trim().slice(0, 30), role: p.operator.role === 'admin' ? 'admin' : 'user' };
+      if (['strict', 'warn'].includes(p.citeMode)) next.citeMode = p.citeMode;
+      if (typeof p.numberCheck === 'boolean') next.numberCheck = p.numberCheck;
+      if (['retry', 'stop'].includes(p.onError)) next.onError = p.onError;
+      if (Array.isArray(p.departments)) next.departments = p.departments.map((x) => String(x).trim()).filter(Boolean).slice(0, 50);
+      if (typeof p.policyFile === 'string') next.policyFile = p.policyFile.trim().slice(0, 500);
+      if (typeof p.company === 'string') next.company = p.company.trim().slice(0, 60);
+      if (typeof p.requireDifferentApprover === 'boolean') next.requireDifferentApprover = p.requireDifferentApprover;
+      if (p.risk) {
         const hi = Number(p.risk.high);
         const md = Number(p.risk.medium);
         if (!(hi > md && md > 0 && hi <= 125)) throw new Error('风险阈值需满足 0 < 中 < 高 ≤ 125');
         next.risk = { high: hi, medium: md };
       }
-      if (p?.bilingual) next.bilingual = { ...DEFAULT_SETTINGS.bilingual, ...(cur.bilingual || {}), ...p.bilingual };
-      if (['auto', 'required', 'off'].includes(p?.maskMode)) next.maskMode = p.maskMode;
-      if (typeof p?.syncCompliance === 'boolean') next.syncCompliance = p.syncCompliance;
-      if (p?.mapping) next.mapping = { ...DEFAULT_SETTINGS.mapping, ...(cur.mapping || {}), ...p.mapping };
-      if (typeof p?.pin === 'string') {
-        if (p.pin && p.pin.length < 4) throw new Error('签署口令至少 4 位');
-        // 改口令须验证旧口令
-        if (cur.pinHash && !require('./core.cjs').checkPin(p.oldPin, cur.pinHash)) throw new Error('原签署口令不正确');
-        next.pinHash = p.pin ? hashPin(p.pin) : '';
+      if (p.bilingual) next.bilingual = cleanBilingual({ ...DEFAULT_SETTINGS.bilingual, ...(cur.bilingual || {}), ...p.bilingual });
+      if (['auto', 'required', 'off'].includes(p.maskMode)) next.maskMode = p.maskMode;
+      if (typeof p.syncCompliance === 'boolean') next.syncCompliance = p.syncCompliance;
+      if (p.mapping) next.mapping = { ...DEFAULT_SETTINGS.mapping, ...(cur.mapping || {}), ...p.mapping };
+      // 旧版口令迁移进签署人档案；从没填过姓名时设的旧版口令还没有主人，先原样保留，等第一次填姓名时归过去
+      if (!(legacyPin && !curName && !newName)) {
+        next.signers = signers;
+        delete next.pinHash;
       }
       writeJsonAtomic(P('settings.json'), next);
-      const after = { operator: next.operator || null, company: next.company || '', requireDifferentApprover: !!next.requireDifferentApprover, risk: next.risk || null, hasPin: !!next.pinHash, maskMode: next.maskMode || 'auto', citeMode: next.citeMode || 'strict', onError: next.onError || 'retry', departments: next.departments || [] };
-      log('settings.save', { type: 'settings', id: 'settings', title: '平台设置' }, { before, after });
-      return { ...settings(), pinHash: undefined, policyLockHash: undefined, hasPin: !!next.pinHash };
+      log('settings.save', { type: 'settings', id: 'settings', title: '平台设置' }, { before: auditView(cur), after: auditView(next), detail: identity || signer ? { identity, signer } : null });
+      return publicSettings(settings());
     });
 
     // ── 策略锁定 / 导出 / 导入（系统级统一管控） ──
     h('policy.lock', (p) => {
       const cur = readJson(P('settings.json'), {});
       if (cur.policyLockHash) {
-        if (!require('./core.cjs').checkPin(p?.adminPin, cur.policyLockHash)) throw new Error('管理员口令不正确');
+        if (!checkPin(p?.adminPin, cur.policyLockHash)) throw new Error('管理员口令不正确');
         delete cur.policyLockHash;
         writeJsonAtomic(P('settings.json'), cur);
         log('policy.unlock', { type: 'policy', id: 'policy', title: '策略解锁' });
@@ -357,8 +496,34 @@ module.exports = {
       if (String(p?.adminPin || '').length < 6) throw new Error('管理员口令至少 6 位');
       cur.policyLockHash = hashPin(p.adminPin);
       writeJsonAtomic(P('settings.json'), cur);
-      log('policy.lock', { type: 'policy', id: 'policy', title: '策略锁定' }, { after: Object.fromEntries(POLICY_KEYS.map((k) => [k, settings()[k]])) });
+      log('policy.lock', { type: 'policy', id: 'policy', title: '策略锁定' }, { after: Object.fromEntries(LOCKED_KEYS.map((k) => [k, settings()[k] ?? ''])) });
       return { locked: true };
+    });
+    // ── 签署人管理（管理员）：列出已登记签署口令的人、撤销某人的签署口令（离职、口令泄露、没锁策略时被担保登记的名字）。
+    // 撤销后此人签不了；策略锁定下重新登记（重置口令）须管理员口令。管理员口令就是策略锁口令：没锁策略就没有管理员，不能管理。
+    const requireAdmin = (cur, pin) => {
+      if (!cur.policyLockHash) throw new Error('还没有设置管理员口令：请先在「幻觉管控与统一策略」里锁定策略（设置管理员口令），再管理签署人');
+      if (!checkPin(pin, cur.policyLockHash)) throw new Error('管理员口令不正确');
+    };
+    h('signer.list', (p) => {
+      const cur = readJson(P('settings.json'), {});
+      requireAdmin(cur, p?.adminPin);
+      return signerList(cur).map((g) => ({ id: g.id, name: g.name, dept: g.dept || '', createdAt: g.createdAt || 0, createdBy: g.createdBy || '', via: g.via || (g.legacy ? 'legacy' : ''), vouchedBy: g.vouchedBy || '' }));
+    });
+    h('signer.revoke', (p) => {
+      const cur = readJson(P('settings.json'), {});
+      requireAdmin(cur, p?.adminPin);
+      const signers = signerList(cur).map((x) => ({ ...x }));
+      const id = String(p?.id || '').trim();
+      const name = String(p?.name || '').trim();
+      const target = signers.find((x) => (id ? x.id === id : !!name && x.name === name));
+      if (!target) throw new Error(`没有登记这位签署人：${id || name || '（未指定）'}`);
+      const next = { ...cur, signers: signers.filter((x) => x !== target) };
+      delete next.pinHash; // 旧版单口令读出时已归进档案，撤销时一并去掉
+      writeJsonAtomic(P('settings.json'), next);
+      const reason = String(p?.reason || '').trim().slice(0, 200);
+      log('signer.revoke', { type: 'settings', id: 'signers', title: '撤销签署口令' }, { reason, before: auditView(cur), after: auditView(next), detail: { signer: { op: 'revoke', id: target.id, name: target.name, via: 'adminPin' } } });
+      return publicSettings(settings());
     });
     h('policy.export', async () => {
       const s = settings();

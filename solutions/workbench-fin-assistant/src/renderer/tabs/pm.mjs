@@ -32,7 +32,8 @@ export default function pmTab(kit) {
     if (!pid.value || !projects.value.some((p) => p.id === pid.value)) await loadProject(projects.value[0]?.id || '');
     else await loadProject(pid.value);
   };
-  const split = (s, re = /[、,，\s]+/) => String(s || '').split(re).map((x) => x.trim()).filter(Boolean);
+  // 成员显示用 t('、') 连接（阿语是「، 」），拆分认各语言的逗号 / 分号与空格
+  const split = (s, re) => (re ? String(s || '').split(re).map((x) => x.trim()).filter(Boolean) : kit.splitList(s, { spaces: true }));
   const saveProject = async () => {
     const r = await call('pmSave', 'pm.save', {
       id: form.id || undefined, name: form.name, method: form.method, stage: form.stage, stageDue: form.stageDue, startDate: form.startDate, endDate: form.endDate,

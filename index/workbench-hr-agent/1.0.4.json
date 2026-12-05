@@ -1,0 +1,87 @@
+{
+  "id": "workbench-hr-agent",
+  "version": "1.0.4",
+  "treeDigest": "067c33e365ebcb1dd9399ce9fa038be4d7a9cd5aa8d19a800aa0c4a497fe22b2",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 4181,
+      "sha256": "fddbd39d723f3b469c7a6533495e6f723bf8e8213bbb527906832352162c9d6e"
+    },
+    {
+      "path": "README.md",
+      "size": 2116,
+      "sha256": "eec927175da46cb3c657ab5db85fd2bc26f930fdfc1c9e783101a25e4983a95f"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "size": 1242,
+      "sha256": "cffdeec078171f62de90d47d3023ed30e09b22b60485f5d2d095ae56a7ccc473"
+    },
+    {
+      "path": "i18n/ar.json",
+      "size": 12413,
+      "sha256": "d0e511ba5f477f4d39ded8d64e7560071d407a4e539fee960645f3e5e0b6d966"
+    },
+    {
+      "path": "i18n/en.json",
+      "size": 9729,
+      "sha256": "e5f420f60f8406a259aff64565d71538f0bde396e9ea4f04328e1bb8cee2944e"
+    },
+    {
+      "path": "i18n/ms.json",
+      "size": 9991,
+      "sha256": "66fef9deb22546c4086252a6fc39c977b933d814d5c6d0a79f8daa72e3763e68"
+    },
+    {
+      "path": "i18n/vi.json",
+      "size": 11066,
+      "sha256": "7ac376f53072421e5eadf454f46156e776deb50f7f467b4e2f540bbb99009b51"
+    },
+    {
+      "path": "solution.json",
+      "size": 2319,
+      "sha256": "33c7853e0fa12e6c5e91f763132316cc6e2f5b339e21231e0d069ab6f1551109"
+    },
+    {
+      "path": "src/host-modules.json",
+      "size": 305,
+      "sha256": "8441a588a68649b46b4ed950f59556376fbaa52661e1e058e8685872d1f0529f"
+    },
+    {
+      "path": "src/main/docText.cjs",
+      "size": 6027,
+      "sha256": "7a4997674c31ad11bc24288680cfbc75dd29fad1d49cb3bc85710b094db94973"
+    },
+    {
+      "path": "src/main/docx.cjs",
+      "size": 9424,
+      "sha256": "82ec543d96781cfd366b0580bc7380f9d50310a08c9408fa206aa751416444bd"
+    },
+    {
+      "path": "src/main/index.cjs",
+      "size": 35296,
+      "sha256": "b4c624cca94f3eb95bff149f3a9af24eb8f1177c3375c39901d1c14fcaa7dc48"
+    },
+    {
+      "path": "src/main/perf.cjs",
+      "size": 4544,
+      "sha256": "8028b61e2a868264de0230d228aab6e7895f60d6f834bb0f559539689c95efc1"
+    },
+    {
+      "path": "src/main/screening.cjs",
+      "size": 24229,
+      "sha256": "677a02d9d84b5a5b190c1f2397b2bbd7c9d752e84977d34bce31d817f7cfa523"
+    },
+    {
+      "path": "src/main/zip.cjs",
+      "size": 4221,
+      "sha256": "9c092411e47b0914072db3c3925a89cef3d348675d0448203683b3b4d38e261d"
+    },
+    {
+      "path": "src/renderer/index.mjs",
+      "size": 43849,
+      "sha256": "b30066ca14a2738b77eeab885bf8326379b7f225e462cc73265b13483a8c9e59"
+    }
+  ]
+}

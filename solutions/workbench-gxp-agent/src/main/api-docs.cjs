@@ -320,7 +320,7 @@ module.exports = function registerDocs(env) {
       content: { agentId: agent.id, agentName: agent.name, templateVersion: agent.templateVersion, special: agent.special || null, header, genInput: genInputOf(gi, c), sections: res.sections, openQuestions: res.openQuestions, stats: res.stats, extra: res.extra, changes: null },
       inputs: c.inputs,
       trace,
-      pending: docPending({ sections: res.sections }),
+      pending: docPending({ special: agent.special || null, sections: res.sections }),
     });
   });
 
@@ -370,6 +370,11 @@ module.exports = function registerDocs(env) {
     let n = 0;
     for (const s of c.sections || []) {
       for (const x of [...(s.paragraphs || []), ...(s.rows || [])]) {
+        // 风险评估缺 S/O/D 的行：等级定不下来，人改过 / 确认过也照样算待处理，补齐数字才算完
+        if (c.special === 'risk' && x.cells && G.riskRowOpen(s, x)) {
+          n++;
+          continue;
+        }
         if (x.confirmed || x.edited) continue;
         const text = x.text || (x.cells || []).join(' ');
         if ((x.unverified || []).length || (st.numberCheck !== false && (x.numberIssues || []).length) || text.includes(G.PLACEHOLDER)) n++;
@@ -392,6 +397,7 @@ module.exports = function registerDocs(env) {
         const s = sec(r, p.key);
         const item = (s.kind === 'table' ? s.rows : s.paragraphs)[p.index];
         if (!item) throw new Error('没有这一项');
+        if (r.content.special === 'risk' && s.kind === 'table' && G.riskRowOpen(s, item)) throw new Error('这一行的严重性 / 可能性 / 可检测性还没填全（须为 1–5 的数字），风险等级定不下来：请先「改」这一行补齐，程序算出 RPN 与等级后再提交');
         item.confirmed = by;
       }
       r.pending = docPending(r.content);
@@ -494,20 +500,11 @@ module.exports = function registerDocs(env) {
       if (p.remove) s.rows.splice(p.index, 1);
       else if (p.index >= s.rows.length) s.rows.push({ cells, cites: [], unverified: [], edited: true });
       else s.rows[p.index] = { ...s.rows[p.index], cells, edited: true, numberIssues: undefined };
-      // 风险评估：改了 S/O/D 重新算 RPN
-      if (r.content.special === 'risk' && s.columns.includes('RPN')) {
+      // 风险评估：改了 S/O/D 重新算 RPN；S/O/D 缺项（空 / 【待确认】 / 非数字）的行 RPN 写「—」、等级写【待确认】，不当成 1 算
+      const idx = G.riskCols(s.columns);
+      if (r.content.special === 'risk' && idx && idx.iR >= 0) {
         const th = settings().risk;
-        const iS = s.columns.findIndex((c) => /严重性/.test(c));
-        const iO = s.columns.findIndex((c) => /可能性/.test(c));
-        const iD = s.columns.findIndex((c) => /可检测性/.test(c));
-        const iR = s.columns.indexOf('RPN');
-        for (const row of s.rows) {
-          const [S, O, D] = [iS, iO, iD].map((i) => Math.min(5, Math.max(1, Math.round(Number(row.cells[i]) || 0))) || null);
-          if (S && O && D) {
-            row.cells[iR] = String(S * O * D);
-            row.cells[iR + 1] = G.riskLevel(S * O * D, S, th);
-          }
-        }
+        for (const row of s.rows) G.scoreRiskRow(row, idx, th);
       }
       if (r.content.special === 'spec' && p.key === 'items') r.content.extra.recordTable = [r.content.extra.recordTable[0], ...s.rows.map((x) => [x.cells[0], x.cells[2] || x.cells[1], '', '', ''])];
       r.content.stats = recount(r.content.sections);

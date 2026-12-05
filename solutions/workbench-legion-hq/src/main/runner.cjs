@@ -70,6 +70,8 @@ class TaskRunner {
     Object.assign(this, { saveTask: () => {}, settings: () => ({}), simulate: () => false, log: { info() {}, warn() {} }, now: () => Date.now() }, o);
     this.tasks = new Map(); // taskId → 运行态
     this.seqNo = 0;
+    // 第几轮（导演台重置 / 回放一次加 1，由入口持久化）：任务记录带上它，重启时只恢复当前这一轮的事务
+    this.round = 0;
     this.dispatches = new Map(); // 派给员工机的 dispatchId → { taskId, stepId }（接收员工机回传的执行阶段）
   }
 
@@ -101,6 +103,7 @@ class TaskRunner {
     const t = {
       id,
       no: this.nextNo(),
+      round: this.round,
       text,
       title: String(input.title || text).trim().slice(0, 60),
       source: ['boss', 'cron', 'customer', 'mail', 'script'].includes(input.source) ? input.source : 'boss',
@@ -572,7 +575,7 @@ class TaskRunner {
     return { ok: true };
   }
 
-  /** 导演台重置：中止全部任务、编号从 1 开始 */
+  /** 中止全部任务、编号从 1 开始（导演台重置 / 回放，以及停用时收尾；开新一轮由入口另记，停用时不开） */
   resetAll() {
     for (const id of this.tasks.keys()) this.cancel(id);
     this.tasks.clear();
@@ -599,6 +602,7 @@ class TaskRunner {
     return {
       id: t.id,
       no: t.no,
+      round: t.round || 0,
       title: t.title,
       text: t.text,
       source: t.source,

@@ -2,6 +2,18 @@
  * 智能金融助手（渲染入口，ESM）。依据《金融行业 AI 应用解决方案 2.0》，不含研发 Agent（编码 / 代码评审）。
  * 每个模块分步骤（每步独立状态），进度条吸顶。不 import 'vue'：用 sdk.vue。
  */
+
+/**
+ * 列表输入框（客户名、禁用词、关联方、成员）按各语言常见分隔符拆分：
+ * 顿号、半角 / 全角逗号、阿拉伯逗号「،」、半角 / 全角 / 阿拉伯分号「؛」、换行、制表符、全角空格。
+ * 显示时用 t('、') 连接（阿语词典把它译成「، 」、英文译成「, 」），这里必须都能拆回去，否则阿语界面保存一次所有项就并成一条。
+ * spaces=true 时半角空格也算分隔（关联方、成员原来就按空格分）。
+ */
+export function splitList(text, { spaces = false } = {}) {
+  const re = spaces ? /[、,，،;；؛\s　]+/ : /[、,，،;；؛\n\r\t　]+/;
+  return String(text ?? '').split(re).map((x) => x.trim()).filter(Boolean);
+}
+
 export default function createSolution(sdk) {
   const { defineComponent, h, ref, reactive, computed, onMounted, shallowReactive } = sdk.vue;
   const t = (s, p) => sdk.t(s, p);
@@ -263,7 +275,7 @@ export default function createSolution(sdk) {
       // 懒加载的模块实例（key → { load, steps, view }）与加载状态
       const lazyMods = shallowReactive({});
       const lazyErr = reactive({});
-      const kit = () => ({ sdk, vue: sdk.vue, el, t, call, busy, err, errNote, card, readBase64, fmtVal, fmtMoney, fmtAt, richText, go, navigate: (k) => select(k), confirm: confirmBox });
+      const kit = () => ({ sdk, vue: sdk.vue, el, t, call, busy, err, errNote, card, readBase64, fmtVal, fmtMoney, fmtAt, richText, go, navigate: (k) => select(k), confirm: confirmBox, splitList });
       const ensureLazy = async (k) => {
         const loader = LAZY[k] || SUB_LOAD[k];
         if (!loader || lazyMods[k]) return lazyMods[k];
@@ -547,7 +559,7 @@ export default function createSolution(sdk) {
             el('div', { class: 'fa-row' },
               el('input', { class: 'fa-in', style: 'flex:1;min-width:260px', placeholder: t('已披露关联方（用顿号分隔）'), value: relatedText.value, onInput: (e) => { relatedText.value = e.target.value; } }),
               el('label', null, t('大额交易阈值（元，默认参照对公单笔 200 万元大额报告标准）'), ' ', el('input', { class: 'fa-in', style: 'width:130px', value: threshold.value, onInput: (e) => { threshold.value = e.target.value; } })),
-              el('button', { class: 'fa-btn pri', disabled: busy.credit, 'data-test': 'fa-credit-check', onClick: async () => setCredit(await call('credit', 'credit.check', { id: c.id, related: relatedText.value.split(/[、,，\s]+/), largeThreshold: Number(threshold.value) })) }, t('运行校验'))),
+              el('button', { class: 'fa-btn pri', disabled: busy.credit, 'data-test': 'fa-credit-check', onClick: async () => setCredit(await call('credit', 'credit.check', { id: c.id, related: splitList(relatedText.value, { spaces: true }), largeThreshold: Number(threshold.value) })) }, t('运行校验'))),
             c.flowSummary ? el('p', { class: 'fa-note info' }, t('流水 {n} 笔：入账 {a}，出账 {b}', { n: c.flowSummary.count, a: fmtMoney(c.flowSummary.inflow), b: fmtMoney(c.flowSummary.outflow) })) : null,
             c.checks?.length ? el('table', { class: 'fa-tbl', 'data-test': 'fa-credit-checks' }, el('thead', null, el('tr', null, el('th', null, t('结果')), el('th', null, t('检查项')), el('th', null, t('发现')), el('th', null, t('规则')))),
               el('tbody', null, c.checks.map((x) => el('tr', null, el('td', null, el('span', { class: `fa-lv ${x.level}` }, lv(x.level))), el('td', null, x.title), el('td', null, x.detail), el('td', null, el('span', { class: 'fa-empty' }, x.rule)))))) : null),

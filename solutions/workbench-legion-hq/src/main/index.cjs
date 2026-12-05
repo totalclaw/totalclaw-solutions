@@ -40,6 +40,8 @@ const LEGION_KEYS = `${D}/legion-keys.json`;
 const COMPANY = `${D}/company-profile.json`;
 const SCRIPTS = `${D}/scripts.json`;
 const MAX_TASK_FILES = 200;
+// 第几轮：导演台重置 / 回放时加 1。任务记录文件带 round，重启时只恢复当前这一轮的事务（旧记录文件保留，按 taskId 仍可查看产出）
+const ROUND = `${D}/round.json`;
 
 let disposers = [];
 
@@ -264,10 +266,13 @@ module.exports = {
         }
       },
     });
-    // B-159：重启后从任务记录恢复「公司事务」列表与今日完成数，编号接着已有的最大编号往下排（原来从 #1 重来、与旧任务撞号）
+    // B-159：重启后从任务记录恢复「公司事务」列表与今日完成数，编号接着已有的最大编号往下排（原来从 #1 重来、与旧任务撞号）。
+    // 只恢复当前这一轮的：导演台重置 / 回放后编号从 #1 重来，旧一轮的事务不能在重启后又回到大屏、和新编号撞号
+    runner.round = Number(ctx.readJson(ROUND, {})?.round) || 0;
     try {
       const dir = taskDir(ctx);
-      const recs = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => ctx.readJson(`${D}/tasks/${f}`, null)).filter(Boolean) : [];
+      const all = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => ctx.readJson(`${D}/tasks/${f}`, null)).filter(Boolean) : [];
+      const recs = all.filter((r) => (Number(r.round) || 0) === runner.round);
       restoreTasks(state, recs);
       runner.seqNo = Math.max(runner.seqNo, ...recs.map((r) => Number(r.no) || 0));
     } catch (e) {
@@ -295,7 +300,12 @@ module.exports = {
     const director = new Director({
       scripts: () => loadScripts(ctx.packagePath('resources/scripts'), ctx.readJson(SCRIPTS, [])),
       submit: (item) => runner.submit(item),
-      resetAll: () => runner.resetAll(),
+      // 重置 / 回放：中止全部事务、编号归 1，并开新一轮（重启后不再把上一轮的事务恢复回来）
+      resetAll: () => {
+        runner.resetAll();
+        runner.round += 1;
+        ctx.writeJson(ROUND, { round: runner.round, at: Date.now() });
+      },
       bus,
       recorder,
       onChange: (s) => ctx.emit('director', s),

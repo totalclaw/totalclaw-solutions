@@ -969,3 +969,16 @@ test('安全·HTTP 插件真跑：非内网插件的输入先脱敏、请求头�
     assert.match(JSON.stringify(j), /跳转/);
   } finally { main.__setSecretsForTests(null); srv.close(); }
 });
+
+test('列表输入（客户名 / 禁用词 / 关联方 / 成员）按各语言分隔符拆分：显示连接符与拆分可逆，阿语界面保存后不会并成一条', async () => {
+  const { splitList } = await import(join(PKG, 'src/renderer/index.mjs'));
+  const names = ['王小明', '李华', 'Acme Corp'];
+  // 宿主词典里「、」的译文：中文原样、英 / 马 / 越「, 」、阿「، 」；另有分号、换行、全角空格
+  for (const joiner of ['、', ', ', '، ', '؛ ', '；', ';', '\n', '　']) assert.deepEqual(splitList(names.join(joiner)), names, JSON.stringify(joiner));
+  // 关联方 / 成员原来就按空格分：spaces=true 时空格也算分隔，阿语连接符同样能拆
+  assert.deepEqual(splitList('甲公司، 乙公司 丙公司', { spaces: true }), ['甲公司', '乙公司', '丙公司']);
+  assert.deepEqual(splitList(''), []);
+  // 渲染层所有「join(t('、')) 显示 → 再拆回去」的输入框都改用 splitList
+  const src = ['src/renderer/index.mjs', 'src/renderer/tabs/gateway.mjs', 'src/renderer/tabs/pm.mjs'].map((f) => readFileSync(join(PKG, f), 'utf8')).join('\n');
+  assert.doesNotMatch(src, /split\(\/\[、,，(?:\\n|\\s)\]/);
+});

@@ -142,7 +142,7 @@ var hostApi = 2;
 var registerFunction = "registerEducationWorkbenchHandlers";
 var cleanup;
 function activate(ctx) {
-  cleanup = registerEducationWorkbenchHandlers(ctx.host.deps);
+  cleanup = registerEducationWorkbenchHandlers(ctx.host.deps, ctx);
 }
 async function deactivate() {
   const c = cleanup;

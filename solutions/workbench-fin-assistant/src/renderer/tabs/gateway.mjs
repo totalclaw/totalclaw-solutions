@@ -35,7 +35,8 @@ export default function gatewayTab(kit) {
     if (c) fill(c);
     await loadAudit();
   };
-  const split = (s) => String(s || '').split(/[、,，\n]/).map((x) => x.trim()).filter(Boolean);
+  // 显示用 t('、') 连接（阿语是「، 」），拆分认各语言的逗号 / 分号，保证保存后还是原来那几项
+  const split = (s) => kit.splitList(s);
   const save = async (modelKeys) => {
     const c = await call('gwSave', 'gateway.save', {
       models: draft.models, rules: draft.rules, ...(modelKeys ? { modelKeys } : {}),

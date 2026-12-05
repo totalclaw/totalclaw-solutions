@@ -6,7 +6,7 @@
   "aliases": [
     "service-settlement"
   ],
-  "version": "2.0.5",
+  "version": "2.0.6",
   "kind": "workbench",
   "category": "服务结算",
   "icon": "icon-solutions",

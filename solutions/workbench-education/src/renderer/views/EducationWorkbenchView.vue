@@ -1283,6 +1283,16 @@ async function loadImageModelState(): Promise<void> {
   }
 }
 
+/**
+ * 宿主「去配置」现在在当前页弹层里完成（工作台不重新挂载），保存媒体模型后派发 totalclaw:media-model-changed（detail: { kind, provider }）。
+ * 图片模型（或没带 kind 的服务商级改动，如 fal）变了就重读一次，否则页面一直显示「未配置图片模型」。
+ */
+function onMediaModelChanged(event: Event): void {
+  const kind = (event as CustomEvent<{ kind?: string }>).detail?.kind;
+  if (kind && kind !== 'image') return;
+  void loadImageModelState();
+}
+
 function openImageModelSettings(): void {
   router.push({
     path: '/settings',
@@ -1361,9 +1371,11 @@ onMounted(() => {
   void clearTeacherChat();
   void loadTeacherModelLabel();
   void loadImageModelState();
+  window.addEventListener('totalclaw:media-model-changed', onMediaModelChanged);
 });
 
 onBeforeUnmount(() => {
+  window.removeEventListener('totalclaw:media-model-changed', onMediaModelChanged);
   if (teacherMediaRecorder?.state === 'recording') teacherMediaRecorder.stop();
   stopTeacherMediaTracks();
   window.speechSynthesis?.cancel();

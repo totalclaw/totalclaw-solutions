@@ -103,3 +103,23 @@ describe('第二轮审查回归（源码断言）', () => {
     expect(src).toContain('offsetParent !== null');
   });
 });
+
+describe('通讯录别名 / 发件邮箱就地配置（第三轮审查回归）', () => {
+  const view = readFileSync(join(__dirname, 'ServiceSettlementWorkbenchView.vue'), 'utf-8');
+  // 从源码里取出别名拆分正则，按各语言的显示连接符拼回去再拆，必须还是原来那几项
+  const reSrc = view.match(/const ALIAS_SPLIT = \/(.+)\/;/)?.[1];
+  it('别名拆分认阿拉伯逗号 / 分号等各语言分隔符：显示连接符与拆分可逆', () => {
+    expect(reSrc, '找不到 ALIAS_SPLIT').toBeTruthy();
+    const re = new RegExp(reSrc!);
+    const split = (s: string) => s.split(re).map((x) => x.trim()).filter(Boolean);
+    const aliases = ['宁波鄞州亿天', '新河亿天', 'Yitian Co'];
+    // 宿主词典里「、」的译文：中文原样、英 / 马 / 越「, 」、阿「، 」
+    for (const joiner of ['、', ', ', '، ', '؛ ', '；', '\n', '　']) expect(split(aliases.join(joiner)), JSON.stringify(joiner)).toEqual(aliases);
+    expect(view).toContain('c.aliases = splitAliases(');
+  });
+  it('宿主就地保存发件邮箱后派发 totalclaw:email-config-changed：挂载时监听、卸载时移除，收到就重读状态', () => {
+    expect(view).toMatch(/addEventListener\('totalclaw:email-config-changed', onEmailConfigChanged\)/);
+    expect(view).toMatch(/removeEventListener\('totalclaw:email-config-changed', onEmailConfigChanged\)/);
+    expect(view).toMatch(/const onEmailConfigChanged = \(\): void => \{ void refresh\(\); \};/);
+  });
+});

@@ -24,18 +24,52 @@ const BIAS_RULES = [
 ];
 
 /**
- * 命中处是不是「平等声明」：同一句里、命中词前面有「不因 / 不论 / 无论 / 不分 / 不以」，或整句在讲平等 / 不歧视。
- * 「不因性别、年龄、婚育状况……区别对待」不是歧视性要求，原来被标成「歧视性用词（婚育）」。
+ * 命中处是不是「平等声明」——只看命中词所在的那个小分句（按句号、分号、逗号、冒号等切，顿号不切）：
+ *   ① 分句里在讲平等 / 不歧视（「男女平等」「不因性别、年龄、婚育状况区别对待」）；
+ *   ② 「不因 / 不论 / 无论 / 不分 / 不以」**直接修饰**命中词：中间只能是并列的几个词（「无论男女」「不论已婚未婚」
+ *      「不因性别、年龄、婚育状况」），不能隔着「都 / 也 / 要 / 需」这类谓语（「无论经验多少都要 35 岁以下」照报）。
+ *   ③ 分句明说这一项不作要求：「婚育状况不影响录用」「不作为录用条件」「已婚、未婚均可」（年龄除外：「25-35岁均可」仍是年龄限制）；
+ *   ④ 整句（只按句号 / 分号 / 问叹号 / 换行切）在讲平等，命中的是「婚育」这个类别词本身、且它所在分句没有在提要求：
+ *      「对于性别、年龄、婚育状况等，我们一视同仁。」不报；「公司倡导平等，要求婚育状况稳定。」照报。
+ * 原来按整句判断：「35岁以下，男性优先，团队氛围平等开放。」因为同一句里有「平等」，两个问题全被放过——
+ * 所以整句豁免只给类别词，「男性优先」「已婚」这类具体要求必须在自己的分句里被否定 / 讲平等才豁免。
  */
-const NEGATION_BEFORE = /(?:不因|不论|无论|不分|不以|不会因|不受)[^。；;！!？?\n]*$/;
-const EQUALITY_SENTENCE = /平等|一视同仁|区别对待|歧视|多元|包容/;
-function isEqualityStatement(text, index) {
-  const before = text.slice(0, index);
-  const start = Math.max(before.lastIndexOf('。'), before.lastIndexOf('；'), before.lastIndexOf('\n'), before.lastIndexOf('！'), before.lastIndexOf('？')) + 1;
-  const rest = text.slice(index);
-  const endRel = rest.search(/[。；\n！？]/);
-  const sentence = text.slice(start, endRel < 0 ? text.length : index + endRel);
-  return NEGATION_BEFORE.test(text.slice(start, index)) || EQUALITY_SENTENCE.test(sentence);
+const CLAUSE_BREAK = /[。；;！!？?\n，,：:]/;
+const SENTENCE_BREAK = /[。；;！!？?\n]/;
+const NEGATION_WORDS = /不会因|不因|不论|无论|不分|不以|不受/g;
+const EQUALITY_CLAUSE = /平等|一视同仁|区别对待|歧视|多元|包容/;
+const PREDICATE_BETWEEN = /都|也|均|皆|一律|要|需|须|必|应|仅|只|限|优先|招|聘|录用|考虑/;
+const NOT_REQUIRED_SRC = '不影响|不作为|不作要求|不做要求|不作限制|不做限制|不设限制?|无关|均可|皆可|都可以|(?:都|均)欢迎';
+const NOT_REQUIRED_CLAUSE = new RegExp(NOT_REQUIRED_SRC);
+const NOT_REQUIRED_ALL = new RegExp(NOT_REQUIRED_SRC, 'g');
+/** 分句在提要求（去掉「不作要求 / 不设限制」这些词之后再看） */
+const REQUIREMENT_CLAUSE = /要求|限|仅|只|须|需|必|优先|以下|以上|以内|之间|不超过|不大于|最好|为宜|者佳|稳定/;
+/** 只是提到类别、本身不是要求的命中词（整句讲平等时可豁免） */
+const CATEGORY_HIT = /^婚育$/;
+function spanAround(text, index, length, breakRe) {
+  let start = index;
+  while (start > 0 && !breakRe.test(text[start - 1])) start--;
+  let end = index + length;
+  while (end < text.length && !breakRe.test(text[end])) end++;
+  return { start, end };
+}
+function isEqualityStatement(text, index, length = 0, kind = '') {
+  const { start, end } = spanAround(text, index, length, CLAUSE_BREAK);
+  const clause = text.slice(start, end);
+  if (EQUALITY_CLAUSE.test(clause)) return true;
+  const before = text.slice(start, index);
+  let last = null;
+  for (const m of before.matchAll(NEGATION_WORDS)) last = m;
+  if (last) {
+    const between = before.slice(last.index + last[0].length);
+    if (between.length <= 24 && !PREDICATE_BETWEEN.test(between)) return true;
+  }
+  if (kind === '年龄' || REQUIREMENT_CLAUSE.test(clause.replace(NOT_REQUIRED_ALL, ''))) return false;
+  if (NOT_REQUIRED_CLAUSE.test(clause)) return true;
+  if (!CATEGORY_HIT.test(text.slice(index, index + length))) return false;
+  const sentence = spanAround(text, index, length, SENTENCE_BREAK);
+  const whole = text.slice(sentence.start, sentence.end);
+  return EQUALITY_CLAUSE.test(whole) || NOT_REQUIRED_CLAUSE.test(whole);
 }
 
 function scanBias(text, source) {
@@ -43,7 +77,7 @@ function scanBias(text, source) {
   const s = String(text || '');
   for (const rule of BIAS_RULES) {
     for (const m of s.matchAll(rule.re)) {
-      if (isEqualityStatement(s, m.index)) continue;
+      if (isEqualityStatement(s, m.index, m[0].length, rule.kind)) continue;
       out.push({ kind: rule.kind, text: m[0], ...(source ? { source } : {}) });
     }
   }

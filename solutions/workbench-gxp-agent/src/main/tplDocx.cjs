@@ -70,9 +70,13 @@ function buildFromTemplate(templateBuf, { blocks, fields = {}, format = {}, rule
   // 口述微调的格式覆盖（直接格式），没有就完全用模板样式
   const rPr = (o = {}) => {
     const size = o.size || (f.bodySize ? Math.round(f.bodySize * 2) : null);
-    const font = o.font || null;
-    const fontXml = font ? `<w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:eastAsia="${font}"/>` : f.zhFont || f.enFont ? `<w:rFonts${f.enFont ? ` w:ascii="${f.enFont}" w:hAnsi="${f.enFont}"` : ''}${f.zhFont ? ` w:eastAsia="${f.zhFont}"` : ''}/>` : '';
-    const inner = `${fontXml}${o.bold ? '<w:b/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}${size ? `<w:sz w:val="${size}"/><w:szCs w:val="${size}"/>` : ''}`;
+    // 字体名、颜色写进 XML 属性：字体名转义（含 & " < 也能打开），颜色只认 6 位十六进制
+    const font = o.font ? esc(o.font) : null;
+    const zhF = f.zhFont ? esc(f.zhFont) : '';
+    const enF = f.enFont ? esc(f.enFont) : '';
+    const color = ((v) => (/^[0-9A-Fa-f]{6}$/.test(v) ? v : ''))(String(o.color ?? '').trim().replace(/^#/, ''));
+    const fontXml = font ? `<w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:eastAsia="${font}"/>` : zhF || enF ? `<w:rFonts${enF ? ` w:ascii="${enF}" w:hAnsi="${enF}"` : ''}${zhF ? ` w:eastAsia="${zhF}"` : ''}/>` : '';
+    const inner = `${fontXml}${o.bold ? '<w:b/>' : ''}${color ? `<w:color w:val="${color}"/>` : ''}${size ? `<w:sz w:val="${size}"/><w:szCs w:val="${size}"/>` : ''}`;
     return inner ? `<w:rPr>${inner}</w:rPr>` : '';
   };
   const run = (text, o) => String(text ?? '').split('\n').map((line, i) => `${i ? '<w:r><w:br/></w:r>' : ''}<w:r>${rPr(o)}<w:t xml:space="preserve">${esc(line)}</w:t></w:r>`).join('');
@@ -92,7 +96,7 @@ function buildFromTemplate(templateBuf, { blocks, fields = {}, format = {}, rule
       const zh = run(b.bi.zh, { color: rules.zhColor, size: heading ? headSize : null });
       const en = b.bi.en ? run(b.bi.en, { color: rules.enColor || '0070C0', size: heading ? headSize : null }) : '';
       if (heading && rules.titleEnInline !== false) return `<w:p>${pPr(b.style)}${zh}${en ? run(' ', {}) + en : ''}</w:p>`;
-      const n = rules.bodyEnIndentChars ?? 2;
+      const n = Number.isFinite(Number(rules.bodyEnIndentChars ?? 2)) ? Math.max(0, Math.round(Number(rules.bodyEnIndentChars ?? 2))) : 2;
       return `<w:p>${pPr(b.style)}${zh}</w:p>${en ? (rules.bodyEnNewLine === false ? '' : `<w:p>${pPr(b.style, { ind: heading ? '' : `<w:ind w:firstLineChars="${n * 100}"/>` })}${en}</w:p>`) : ''}`;
     }
     if (b.style === 'note') return `<w:p>${pPr('p')}${run(b.text, { size: 18, color: '6B7280' })}</w:p>`;

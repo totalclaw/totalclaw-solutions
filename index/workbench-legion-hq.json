@@ -1,12 +1,12 @@
 {
   "id": "workbench-legion-hq",
-  "version": "1.0.14",
-  "treeDigest": "1a8e412091ddf54c59bd590f7524fe856e5fd1bfd15ec30d83a2e6b9d75a1f81",
+  "version": "1.0.15",
+  "treeDigest": "7ac991849791e2a6fd302624461af89fd31667d6855b4a6e9d7dbf0ab4697eec",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 11312,
-      "sha256": "7797db7ac83920988732d8a7a6a737b3a1bddf2a748f728e30a04f230feb3561"
+      "size": 11615,
+      "sha256": "bd9e86f3b88c8c7728897c0c298e7af011090b64f14a9082cdb1f2d6bd7b67e2"
     },
     {
       "path": "README.md",
@@ -101,7 +101,7 @@
     {
       "path": "solution.json",
       "size": 3076,
-      "sha256": "da382f9554adba2ec29d788013c055ee6abe5c3a92837e077b308b091bf7e1c8"
+      "sha256": "e819385831d8065893f48afee29221b78721867eeed936ee36eaf71559b51316"
     },
     {
       "path": "src/host-modules.json",
@@ -165,8 +165,8 @@
     },
     {
       "path": "src/main/index.cjs",
-      "size": 65811,
-      "sha256": "68d6f8006585d20e314bffbd1ada7f7f240c8483fe3cf09a6d735283e9f1d6c2"
+      "size": 66579,
+      "sha256": "5e7cb37b1c02f7645f2c4245750cef071d487e68de7f5f9daa4a87e9c9f39ec8"
     },
     {
       "path": "src/main/legions.cjs",
@@ -195,8 +195,8 @@
     },
     {
       "path": "src/main/runner.cjs",
-      "size": 31088,
-      "sha256": "a39395e48b9f61694ba860a8eafedfeaec60add8e23e1913e79c0dd3d0522649"
+      "size": 31392,
+      "sha256": "726b0be6d422dc3d271abc0b2d5736942792c093d2b6e7d965249bddf3e082fa"
     },
     {
       "path": "src/main/screenServer.cjs",
@@ -225,11 +225,22 @@
     },
     {
       "path": "src/renderer/index.mjs",
-      "size": 106872,
-      "sha256": "356f13302b81e98317ec8320b6570044d992365c77545648c7ce36dbd4596870"
+      "size": 107353,
+      "sha256": "c945d89a2ccf6b7dc5cb1738506fd085d12ce49ac51329f913e19417e059b847"
     }
   ],
   "versions": [
+    {
+      "version": "1.0.15",
+      "ref": "workbench-legion-hq@1.0.15",
+      "treeDigest": "7ac991849791e2a6fd302624461af89fd31667d6855b4a6e9d7dbf0ab4697eec",
+      "filesRef": "index/workbench-legion-hq/1.0.15.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "1.0.14",
       "ref": "workbench-legion-hq@1.0.14",

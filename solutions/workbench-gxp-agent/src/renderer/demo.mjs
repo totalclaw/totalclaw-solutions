@@ -36,7 +36,8 @@ export function makeDemo(app) {
   };
   const file = (name) => call('demo.file', { name });
   const kbBy = (docs, no) => docs.find((x) => x.number === no);
-  const canSign = () => !store.meta.settings.hasPin && !!store.meta.settings.operator.name;
+  // 演示不代填口令：当前操作人有口令、或本机已有人登记口令（没口令的签不了）都跳过签署
+  const canSign = () => !store.meta.settings.hasPin && !(store.meta.settings.signers || []).length && !!store.meta.settings.operator.name;
   const sig = () => ({ name: store.meta.settings.operator.name, meaning: '批准', reason: '演示：审核通过' });
 
   /** 草稿 → 逐条确认 → 提交 → 签署 */

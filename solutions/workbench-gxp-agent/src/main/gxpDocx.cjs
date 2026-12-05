@@ -20,8 +20,20 @@ const DEFAULT_RULES = {
   bodySize: 21, // 五号 10.5pt = 21 半磅
 };
 
+/** 写进 XML 属性的颜色：只认 6 位十六进制（可带 #）；设置里填坏了就不写颜色，不让文件打不开 */
+const hexColor = (c) => {
+  const v = String(c ?? '').trim().replace(/^#/, '');
+  return /^[0-9A-Fa-f]{6}$/.test(v) ? v : '';
+};
+/** 写进 XML 属性的字号 / 缩进等数值：只认有限数，取整 */
+const num = (v, fb) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : fb);
+
 function rPr({ bold, size, color, font } = {}) {
-  return `<w:rPr>${font ? `<w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:eastAsia="${font}" w:cs="${font}"/>` : ''}${bold ? '<w:b/>' : ''}${color ? `<w:color w:val="${color}"/>` : ''}${size ? `<w:sz w:val="${size}"/><w:szCs w:val="${size}"/>` : ''}</w:rPr>`;
+  // 字体名来自设置（用户可填任意文字），含 & " < 时不转义 Word 就打不开
+  const f = font ? esc(font) : '';
+  const col = hexColor(color);
+  const sz = size ? num(size, 0) : 0;
+  return `<w:rPr>${f ? `<w:rFonts w:ascii="${f}" w:hAnsi="${f}" w:eastAsia="${f}" w:cs="${f}"/>` : ''}${bold ? '<w:b/>' : ''}${col ? `<w:color w:val="${col}"/>` : ''}${sz ? `<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>` : ''}</w:rPr>`;
 }
 const run = (text, fmt) =>
   String(text ?? '')
@@ -40,7 +52,7 @@ const STYLE = {
 
 function para(b, rules) {
   const st = STYLE[b.style] || STYLE.p;
-  const ic = rules.indentChars ?? 2;
+  const ic = num(rules.indentChars ?? 2, 2);
   const indent = b.style === 'p' || !b.style ? `<w:ind w:firstLineChars="${ic * 100}" w:firstLine="${ic * 210}"/>` : '';
   const fmt = { ...st.fmt, color: st.fmt.color || rules.zhColor, size: st.fmt.size || rules.bodySize };
   const runs = b.runs ? b.runs.map((x) => run(x.text, { ...fmt, ...x })).join('') : run(b.text, fmt);
@@ -59,7 +71,7 @@ function biPara(b, rules) {
   const zhP = `<w:p><w:pPr>${st.pPr}${zhInd}</w:pPr>${run(zh, zhFmt)}</w:p>`;
   if (!en) return zhP;
   if (!rules.bodyEnNewLine) return `<w:p><w:pPr>${st.pPr}${zhInd}</w:pPr>${run(zh, zhFmt)}${run(` ${en}`, enFmt)}</w:p>`;
-  const n = Math.max(0, Number(rules.bodyEnIndentChars) || 0);
+  const n = Math.max(0, num(rules.bodyEnIndentChars, 0));
   const enInd = heading ? '' : `<w:ind w:firstLineChars="${n * 100}" w:firstLine="${n * 210}"/>`;
   return `${zhP}<w:p><w:pPr>${st.pPr}${enInd}</w:pPr>${run(en, enFmt)}</w:p>`;
 }
@@ -119,7 +131,10 @@ function buildControlledDocx({ header = {}, draft = true, blocks = [], signature
   }
   const foot = footerText || (draft ? '草稿 · AI 辅助生成 · 未经批准不得使用' : '受控文件 · 打印件仅供参考，以系统现行版本为准');
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${W}" xmlns:r="${R}"><w:body>${body.join('')}<w:sectPr><w:headerReference w:type="default" r:id="rId2"/><w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1700" w:right="1300" w:bottom="1300" w:left="1300" w:header="600" w:footer="600" w:gutter="0"/></w:sectPr></w:body></w:document>`;
-  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${ru.enFont}" w:hAnsi="${ru.enFont}" w:eastAsia="${ru.zhFont}" w:cs="${ru.enFont}"/><w:sz w:val="${ru.bodySize}"/><w:szCs w:val="${ru.bodySize}"/><w:lang w:val="en-US" w:eastAsia="zh-CN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="${lineSpacing}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults></w:styles>`;
+  const enF = esc(ru.enFont || DEFAULT_RULES.enFont);
+  const zhF = esc(ru.zhFont || DEFAULT_RULES.zhFont);
+  const bodySz = num(ru.bodySize, DEFAULT_RULES.bodySize);
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${enF}" w:hAnsi="${enF}" w:eastAsia="${zhF}" w:cs="${enF}"/><w:sz w:val="${bodySz}"/><w:szCs w:val="${bodySz}"/><w:lang w:val="en-US" w:eastAsia="zh-CN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="${lineSpacing}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults></w:styles>`;
   const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="${R}/header" Target="header1.xml"/><Relationship Id="rId3" Type="${R}/footer" Target="footer1.xml"/></Relationships>`;
   const types = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`;
   const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="word/document.xml"/></Relationships>`;

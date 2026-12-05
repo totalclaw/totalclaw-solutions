@@ -6,12 +6,14 @@
  *   「张三 00:01:02」单独一行、下面几行是内容；Markdown 的「**张三**：」「- 张三：」「### 张三 00:01」
  *   srt / vtt 的「张三: 内容」「<v 张三>内容」；json 数组（speaker / text / start / end 等常见字段名）。
  * 发言人按参会人姓名 / 昵称匹配员工（matchedBy = 'nickname'）；整篇没有发言人标注的归一个 'S1' 交主持人分配。
- * 「时间：」「地点：」这类元信息、只出现一次又不是参会人的标签不当发言人。
+ * 「时间：」「地点：」这类元信息不当发言人；只出现一次的标签要在参会名单里，或像人名且在别的行里被提到，才当发言人。
  */
 import { readFileSync } from 'fs';
 import { extname } from 'path';
 import type { MmPerson, MmSegment, MmSpeakerSlot } from '../../../../shared/meetingMgmt/types';
-import { GENERIC_SPEAKER_RE, TRANSCRIPT_META_LABELS } from './matchWords';
+import {
+  ATTENDEE_LIST_LABELS, CN_COMPOUND_SURNAMES, CN_SURNAMES, EN_TOPIC_LABELS, GENERIC_SPEAKER_RE, MEETING_TITLE_LABEL_RE, PERSON_TITLE_SUFFIXES, TOPIC_LABELS, TRANSCRIPT_META_LABELS,
+} from './matchWords';
 
 export interface ParsedTranscript {
   segments: MmSegment[];
@@ -25,10 +27,17 @@ export interface ParsedTranscript {
 
 /**
  * 文字记录开头（前几行）写的会议日期与起止时刻：「2026-12-01 14:00-14:40」「2026年12月1日 14:00~14:40」「2026/12/1 14:00」。
+ * 只看表头：前 6 行里第一条发言（「王经理：…」「[00:01] 张三：…」「林晓 00:00:03」）之前的行；「时间：」「会议主题：」这类元信息行照常算表头。
+ * 原来前 6 行全算，「王经理：2026-12-10 18:00 前把报销单交上来」会把会议时间改成报销截止时间。
  * 认不出返回空对象。
  */
 export function parseDeclaredTime(text: string): { meetingTime?: number; declaredDurationSec?: number } {
-  const head = text.replace(/\r\n?/g, '\n').split('\n').slice(0, 6).join('\n');
+  const header: string[] = [];
+  for (const line of text.replace(/\r\n?/g, '\n').split('\n').slice(0, 6)) {
+    if (isSpeechLine(line)) break;
+    header.push(line);
+  }
+  const head = header.join('\n');
   const m = /(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?(?:\s*[（(]?[周星期][^）)\s]{1,3}[）)]?)?\s*(\d{1,2})\s*[:：]\s*(\d{2})(?:\s*[-~～—–至到]\s*(\d{1,2})\s*[:：]\s*(\d{2}))?/.exec(head);
   if (!m) return {};
   const [y, mo, d, h, mi] = [m[1], m[2], m[3], m[4], m[5]].map(Number) as [number, number, number, number, number];
@@ -117,6 +126,86 @@ function parseLine(raw: string): Entry | null {
   if ((m = RE_BRACKET_NAME_TEXT.exec(line)) && plausibleName(m[1]!)) return { speaker: m[1]!.trim(), text: m[2]!.trim() };
   if ((m = RE_TIME_TEXT.exec(line))) return { time: parseClock(m[1]!) ?? undefined, text: m[2]!.trim() };
   return { text: line };
+}
+
+/**
+ * 冒号后面只有日期 / 时刻（区间）：「2026-12-01 14:00-15:00」「2026年12月1日（周二） 14:00~15:00」「14:00-15:00」。
+ * 「Weekly Sync: 2026-12-01 14:00-15:00」「项目进度同步：…」这类是标题行（表头），不是发言；
+ * 后面还有话的（「2026-12-10 18:00 前把报销单交上来」）照旧算发言。
+ */
+const HEADER_DATE = String.raw`\d{4}\s*[-/.年]\s*\d{1,2}\s*[-/.月]\s*\d{1,2}\s*日?(?:\s*[（(]?(?:周|星期|礼拜)[一二三四五六日天][）)]?|\s*[（(]?(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?[）)]?)?`;
+const HEADER_CLOCK = String.raw`\d{1,2}\s*[:：]\s*\d{2}(?:\s*[-~～—–至到]\s*\d{1,2}\s*[:：]\s*\d{2})?`;
+const DATE_TIME_ONLY_RE = new RegExp(String.raw`^(?:${HEADER_DATE}(?:[\s,，]*${HEADER_CLOCK})?|${HEADER_CLOCK})\s*[。.]?$`, 'i');
+
+/** 这一行是不是某人的发言：带一个不含数字、不是元信息 / 会议标题的发言人标签，且冒号后不只是日期时间 */
+function isSpeechLine(raw: string): boolean {
+  const e = parseLine(raw);
+  if (!e?.speaker) return false;
+  const n = e.speaker.trim();
+  if (DATE_TIME_ONLY_RE.test(e.text.trim())) return false;
+  return !/\d/.test(n) && !isMetaLabel(n) && !MEETING_TITLE_LABEL_RE.test(n);
+}
+
+const HAN_RE = /^[\u3400-\u9fff]+$/;
+const startsWithSurname = (n: string): number => {
+  const compound = CN_COMPOUND_SURNAMES.find(c => n.startsWith(c));
+  if (compound) return compound.length;
+  return CN_SURNAMES.includes(n[0]!) ? 1 : 0;
+};
+
+/**
+ * 只发言一次的标签像不像人名：「王经理」「李工」「张会计」（姓 + 称谓）、「小王」「老张」、「张三」「王建国」（姓 + 1–2 字）、
+ * 「Alice」「Tom Lee」（首字母大写的英文名）；「问题」「风险」「方案」这类纪要栏目词不算。
+ */
+export function looksLikePersonName(label: string): boolean {
+  const n = label.trim();
+  if (!n || /\d/.test(n)) return false;
+  if (HAN_RE.test(n)) {
+    if (n.length < 2 || n.length > 5 || TOPIC_LABELS.includes(n)) return false;
+    for (const t of PERSON_TITLE_SUFFIXES) {
+      if (n.length > t.length && n.endsWith(t)) {
+        const prefix = n.slice(0, -t.length);
+        const sl = startsWithSurname(prefix);
+        if (sl && prefix.length - sl <= 2) return true;
+      }
+    }
+    if (n.length === 2 && /[小老阿]/.test(n[0]!) && CN_SURNAMES.includes(n[1]!)) return true;
+    const sl = startsWithSurname(n);
+    return sl > 0 && n.length - sl >= 1 && n.length - sl <= 2;
+  }
+  if (/^[A-Z][a-z]+(?:[ .'-][A-Z][a-z]+){0,2}$/.test(n)) return !EN_TOPIC_LABELS.includes(n.toLowerCase());
+  return false;
+}
+
+/**
+ * 名字后面紧跟这些字时，说明它是更长的普通词的一部分（「毛利率」「成交量」「成交额」「程序员」「全年度」「单价表」除外：
+ * 「表」「值」「比」「线」也常跟在人名后面——「张伟表示」「李工值班」——不收）。「率」后面是「先 / 队 / 领」时是动词（「张伟率先」）。
+ */
+const IN_WORD_NEXT_RE = /^(?:率(?![先队领])|额|量|员|度|价|款|类|型|级)/;
+/** text 里每处出现 n 的位置，以及它是不是嵌在更长的词里 */
+function mentionsIn(text: string, n: string): { inWord: boolean }[] {
+  const out: { inWord: boolean }[] = [];
+  if (!n) return out;
+  for (let at = text.indexOf(n); at >= 0; at = text.indexOf(n, at + n.length)) {
+    out.push({ inWord: HAN_RE.test(n) && IN_WORD_NEXT_RE.test(text.slice(at + n.length)) });
+  }
+  return out;
+}
+
+/** 参会名单行（「参会：王经理、李工、张会计」「与会人员：…；」）里列出的名字 */
+export function attendeeListNames(lines: string[]): Set<string> {
+  const labels = ATTENDEE_LIST_LABELS.map(l => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const re = new RegExp(`(?<![A-Za-z])(?:${labels})\\s*[:：]\\s*([^；;。\\n]+)`, 'gi');
+  const out = new Set<string>();
+  for (const line of lines) {
+    for (const m of line.matchAll(re)) {
+      for (const raw of m[1]!.split(/[、,，/／\s]+/)) {
+        const name = raw.replace(/[（(\[【][^）)\]】]*[）)\]】]/g, '').trim();
+        if (name) out.add(name);
+      }
+    }
+  }
+  return out;
 }
 
 /** 发言人标签 → 参会人（姓名 / 昵称 / 企微 userid；去掉括号里的角色、部门） */
@@ -266,16 +355,28 @@ export function buildFromEntries(entries: Entry[], o: ParseOptions): ParsedTrans
     if (isMetaLabel(name)) continue;
     if (matchNickname(name, o.attendees) || c >= 2 || GENERIC_SPEAKER_RE.test(name)) accepted.add(name);
   }
-  // 只发言一次的人：文档已经是「姓名：内容」的发言记录（上面认出了发言人），且这个名字在别处也出现过
-  // （开头的「参会：王经理、李工、张会计」、别人发言里点名「李工负责…」）就也算发言人。
-  // 原来只发言一次又不在参会名单里的人被还原成普通文字，整篇并进第一个人的发言里（B-101）
+  // 只发言一次的人：文档已经是「姓名：内容」的发言记录（上面认出了发言人），并且
+  //   ① 在参会名单行里（「参会：王经理、李工、张会计」），或
+  //   ② 像人名（姓 + 称谓 / 姓名 / 英文名，不是「问题」「风险」这类栏目词），且在**别的行**里被提到（别人发言里点名「李工负责…」）
+  // 就也算发言人；否则还原成普通文字、并进上一位发言人。
+  // 原来只要这个词在全文任何地方出现过（包括它自己那一行的正文）就算：「风险：风险是工期紧」「问题：…」多出假发言人。
+  // 再早只发言一次又不在参会名单里的人被还原成普通文字，整篇并进第一个人的发言里（B-101）
   if (accepted.size) {
-    const corpus = entries.map(e => e.text || '').join('\n');
+    const lines = entries.map(e => (e.speaker ? `${e.speaker}：${e.text || ''}` : e.text || ''));
+    const listed = attendeeListNames(lines);
     for (const [name, c] of counts) {
       if (accepted.has(name) || c !== 1 || isMetaLabel(name)) continue;
       const n = name.trim();
       if (n.length < 2 || n.length > 12 || /\d/.test(n)) continue;
-      if (corpus.includes(n)) accepted.add(name);
+      if (listed.has(n)) { accepted.add(name); continue; }
+      if (!looksLikePersonName(n)) continue;
+      const own = entries.findIndex(e => e.speaker === name);
+      // 自己那一行正文里又出现这个词（「毛利：本月毛利 120 万」「张三：张三这边没问题」）：是栏目词，不是人在说话
+      if ((entries[own]?.text || '').includes(n)) continue;
+      const mentions = entries.flatMap((e, k) => (k === own ? [] : mentionsIn(e.text || '', n)));
+      // 在别处嵌在更长的词里（「毛利率」「成交量」「程序员」）：是普通词，不算被点名
+      if (mentions.some(m => m.inWord)) continue;
+      if (mentions.length) accepted.add(name);
     }
   }
   const labeled = entries.some(e => e.speaker && accepted.has(e.speaker));

@@ -1,12 +1,12 @@
 {
   "id": "workbench-fin-assistant",
-  "version": "1.1.1",
-  "treeDigest": "a70a1dd45c2149bda80c3cb4f13e9ac0dbde2d56b8df46f86e820c484cceb3ea",
+  "version": "1.1.2",
+  "treeDigest": "b169373ee8ea92ffc8579f89df0d086edf4307a2a22eb66734d99ff6385751aa",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 7503,
-      "sha256": "50c5129d3006cc5d53e8771ecf94f49ae62ba5dc38e83e92a5206d1a0776b13e"
+      "size": 7858,
+      "sha256": "4b782c934a2bba43777d7ca7e4d382c0306925edc39fc5c411d888218dd22be4"
     },
     {
       "path": "README.md",
@@ -181,7 +181,7 @@
     {
       "path": "solution.json",
       "size": 3335,
-      "sha256": "78718f10dd06b225a27ea87033402b700a68b004358330f0d94d2841f0a0633a"
+      "sha256": "842cee458f6e7cdd9d49a42b934df32415814a20b47ac9e34a25ae75c21d613b"
     },
     {
       "path": "src/host-modules.json",
@@ -250,8 +250,8 @@
     },
     {
       "path": "src/renderer/index.mjs",
-      "size": 85472,
-      "sha256": "5a819d02b40f873ddc9bbc14d7b509b74e59722de392ecca49e66ccbdb25baf5"
+      "size": 86239,
+      "sha256": "345d9ec00b87b52c1265543d6ed588c5517cff2add6a075278694af7889f59b7"
     },
     {
       "path": "src/renderer/tabs/agents.mjs",
@@ -270,8 +270,8 @@
     },
     {
       "path": "src/renderer/tabs/gateway.mjs",
-      "size": 24553,
-      "sha256": "256b6541e806cca7fb03ef68372c5a0e4b4da395efb78fe5544cf9d8a5881dd6"
+      "size": 24629,
+      "sha256": "904b80ef5c84a0ce320c3c55ff73cd4c6c4e6ef5636b9baa756e0d0b0ca5beee"
     },
     {
       "path": "src/renderer/tabs/kbx.mjs",
@@ -280,11 +280,22 @@
     },
     {
       "path": "src/renderer/tabs/pm.mjs",
-      "size": 22742,
-      "sha256": "c0496d4b776f78832d85506e4aa1ead25b795933209c1999667b34dc57929868"
+      "size": 22878,
+      "sha256": "d7d915da169faa4e0bfe177ef96d1dbdb1499f5edab3c014476430e0828d5a3d"
     }
   ],
   "versions": [
+    {
+      "version": "1.1.2",
+      "ref": "workbench-fin-assistant@1.1.2",
+      "treeDigest": "b169373ee8ea92ffc8579f89df0d086edf4307a2a22eb66734d99ff6385751aa",
+      "filesRef": "index/workbench-fin-assistant/1.1.2.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "1.1.1",
       "ref": "workbench-fin-assistant@1.1.1",

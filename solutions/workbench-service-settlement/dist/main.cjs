@@ -2615,7 +2615,7 @@ ${item.body}`;
     let client = null;
     try {
       const { ImapFlow } = await Promise.resolve().then(() => __toESM(require("npm:imapflow")));
-      client = new ImapFlow({ host, port, secure: port === 993, auth: { user: address, pass: password }, logger: false, connectionTimeout: 15e3, greetingTimeout: 15e3, socketTimeout: 6e4, tls: { rejectUnauthorized: false } });
+      client = new ImapFlow({ host, port, secure: port === 993, auth: { user: address, pass: password }, logger: false, connectionTimeout: 15e3, greetingTimeout: 15e3, socketTimeout: 6e4 });
       await client.connect();
       const lock = await client.getMailboxLock("INBOX", { readOnly: true });
       try {
@@ -4451,7 +4451,9 @@ function registerServiceSettlementHandlers(deps) {
       }
       if (patch.settlement && typeof patch.settlement === "object") {
         const t = patch.settlement;
-        if (typeof t.period === "string") s.settlement.period = t.period;
+        if (typeof t.period === "string") {
+          s.settlement.period = t.period.trim() ? requirePeriod(t.period) : "";
+        }
         if (typeof t.invoiceNameTemplate === "string" && t.invoiceNameTemplate.trim()) s.settlement.invoiceNameTemplate = t.invoiceNameTemplate.trim();
         if (typeof t.expenseSystemUrl === "string") s.settlement.expenseSystemUrl = t.expenseSystemUrl.trim();
         if (typeof t.mailSubjectTemplate === "string" && t.mailSubjectTemplate.trim()) s.settlement.mailSubjectTemplate = t.mailSubjectTemplate;
@@ -4756,10 +4758,11 @@ function registerServiceSettlementHandlers(deps) {
   });
   import_electron2.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_SS_SETTLEMENT_REPORT, async (_e, req) => {
     const s = store.get();
-    const records = req?.period ? s.settlement.records.filter((r) => r.period === req.period) : s.settlement.records;
+    const period = req?.period ? requirePeriod(req.period) : void 0;
+    const records = period ? s.settlement.records.filter((r) => r.period === period) : s.settlement.records;
     const dir = outDir((0, import_i18n11.t)("\u7ED3\u6848\u6C47\u603B"));
     const stamp = todayIso2();
-    const trackingPath = (0, import_path4.join)(dir, `${(0, import_i18n11.t)("\u670D\u52A1\u5546\u4ED8\u6B3E\u8DDF\u8E2A\u8868")}-${req?.period || (0, import_i18n11.t)("\u5168\u90E8")}-${stamp}.xlsx`);
+    const trackingPath = (0, import_path4.join)(dir, `${(0, import_i18n11.t)("\u670D\u52A1\u5546\u4ED8\u6B3E\u8DDF\u8E2A\u8868")}-${period || (0, import_i18n11.t)("\u5168\u90E8")}-${stamp}.xlsx`);
     (0, import_excel8.writeWorkbook)(trackingPath, [
       { name: (0, import_i18n11.t)("\u4ED8\u6B3E\u8DDF\u8E2A"), headers: TRACKING_HEADERS, rows: records.map((r) => trackingRow(r)) },
       { name: (0, import_i18n11.t)("\u672A\u5B8C\u6210\u4ED8\u6B3E"), headers: TRACKING_HEADERS, rows: unpaidRows(records) }
@@ -5385,7 +5388,7 @@ var hostApi = 2;
 var registerFunction = "registerServiceSettlementHandlers";
 var cleanup;
 function activate(ctx) {
-  cleanup = registerServiceSettlementHandlers(ctx.host.deps);
+  cleanup = registerServiceSettlementHandlers(ctx.host.deps, ctx);
 }
 async function deactivate() {
   const c = cleanup;

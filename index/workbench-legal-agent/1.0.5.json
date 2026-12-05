@@ -1,0 +1,112 @@
+{
+  "id": "workbench-legal-agent",
+  "version": "1.0.5",
+  "treeDigest": "6cb865edf1ae9d22b3f8cd2a738e1eb4623021a1822b7d3e6be918d8cda63db0",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 4549,
+      "sha256": "e9c756cc19537ebc104712edb798ae7951c726d825a65e6ecce75b565c241eba"
+    },
+    {
+      "path": "README.md",
+      "size": 1668,
+      "sha256": "36b51d2452af47fbcf258f61bd66b7a99bd432ee2687b9d63cbcf626584bfd52"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "size": 1322,
+      "sha256": "ed330afe6eb4bbb708703b051936c8ff565ed56f453e147ff9f8d612f3d08c60"
+    },
+    {
+      "path": "i18n/ar.json",
+      "size": 16981,
+      "sha256": "8c2ea03490258cfc3b77bb2d74faf6546d399dd9a1af31b7824bd0d476a48ca1"
+    },
+    {
+      "path": "i18n/en.json",
+      "size": 13305,
+      "sha256": "a769b6ace836a0e6a78b17dfd4850546f6eb235b128b69e4f2544597a73d0149"
+    },
+    {
+      "path": "i18n/ms.json",
+      "size": 13935,
+      "sha256": "eaab72313f05e2534679846bb8e48b5636b5b08a21a7698ef596d3e8b470d5c7"
+    },
+    {
+      "path": "i18n/vi.json",
+      "size": 15264,
+      "sha256": "3981f8de794c9e30877cd4e39cd0179f359facde68ec73e51bf6d88c663de02e"
+    },
+    {
+      "path": "resources/clause-types.json",
+      "size": 7961,
+      "sha256": "d482981fad83ca7c4585872e7085a50e9970e4a4e87a23565b02167dd784ee17"
+    },
+    {
+      "path": "resources/playbooks/labor.json",
+      "size": 2322,
+      "sha256": "3c4702cd130bdc8162a8c69b128ddec0efce002b8bed19d4cbea5c0509768911"
+    },
+    {
+      "path": "resources/playbooks/nda.json",
+      "size": 1459,
+      "sha256": "5195d6db7a85f2a6e98c88b2b6726278d7b4cbe53b1bdc8ff506b67644fd4468"
+    },
+    {
+      "path": "resources/playbooks/sales-distribution.json",
+      "size": 3158,
+      "sha256": "40d86986c5710a69b762aee56a1c940e52722fbfbe9fc1bf4b8fa9739e52464e"
+    },
+    {
+      "path": "resources/playbooks/service-outsourcing.json",
+      "size": 2472,
+      "sha256": "1ebde9f2404d37a9793137ba43350e93b7cb6153488934c2bdcce24332be98dc"
+    },
+    {
+      "path": "resources/statutes.json",
+      "size": 5192,
+      "sha256": "952ba3a9d5351e89f3d08e731157af8fffc7b2abebb28fa2ef61797ea9ffd788"
+    },
+    {
+      "path": "solution.json",
+      "size": 2477,
+      "sha256": "f453662d9f81c9510255267062484b901fd3b05fe8f8289bd0783db15f831a7c"
+    },
+    {
+      "path": "src/host-modules.json",
+      "size": 243,
+      "sha256": "f3da0b75d37e6f73d5931d2892c1520d5d2b9545670a7c7c661a3bbbe605deda"
+    },
+    {
+      "path": "src/main/docText.cjs",
+      "size": 6027,
+      "sha256": "7a4997674c31ad11bc24288680cfbc75dd29fad1d49cb3bc85710b094db94973"
+    },
+    {
+      "path": "src/main/docx.cjs",
+      "size": 9424,
+      "sha256": "82ec543d96781cfd366b0580bc7380f9d50310a08c9408fa206aa751416444bd"
+    },
+    {
+      "path": "src/main/index.cjs",
+      "size": 24888,
+      "sha256": "f6027991a0e2d47cbc7f711339c95087ea6f4ab1e6aa81fde2f2a9d4bbd2e581"
+    },
+    {
+      "path": "src/main/review.cjs",
+      "size": 26901,
+      "sha256": "d801b2ecec119345e06bd4b7cc922d9d12a3777f88d8c5b41507bb4249b57dcb"
+    },
+    {
+      "path": "src/main/zip.cjs",
+      "size": 4221,
+      "sha256": "9c092411e47b0914072db3c3925a89cef3d348675d0448203683b3b4d38e261d"
+    },
+    {
+      "path": "src/renderer/index.mjs",
+      "size": 36832,
+      "sha256": "e4d7d36c3ea0c1a0caf506de22c6cf4b6340fcbc3e8fd2f9ac695d94bcf582bf"
+    }
+  ]
+}

@@ -1,12 +1,12 @@
 {
   "id": "workbench-legal-agent",
-  "version": "1.0.4",
-  "treeDigest": "080c08978b5b6b69bfd6bd8ba1f4202307761098f6d8861e0678a8ff0738cdde",
+  "version": "1.0.5",
+  "treeDigest": "6cb865edf1ae9d22b3f8cd2a738e1eb4623021a1822b7d3e6be918d8cda63db0",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 3494,
-      "sha256": "0172f19664414b59b99534088d07a5a874738ed5311d2532f4665a0ab75ddf7e"
+      "size": 4549,
+      "sha256": "e9c756cc19537ebc104712edb798ae7951c726d825a65e6ecce75b565c241eba"
     },
     {
       "path": "README.md",
@@ -71,7 +71,7 @@
     {
       "path": "solution.json",
       "size": 2477,
-      "sha256": "2bfac8fa58fe76c8ceab79e7f4515216d9d8252b982e39be32188d5fdde52889"
+      "sha256": "f453662d9f81c9510255267062484b901fd3b05fe8f8289bd0783db15f831a7c"
     },
     {
       "path": "src/host-modules.json",
@@ -90,13 +90,13 @@
     },
     {
       "path": "src/main/index.cjs",
-      "size": 23490,
-      "sha256": "c223077f29d822650cb27f20df3c7896a0df445a5776d51297dde4ed7dae6090"
+      "size": 24888,
+      "sha256": "f6027991a0e2d47cbc7f711339c95087ea6f4ab1e6aa81fde2f2a9d4bbd2e581"
     },
     {
       "path": "src/main/review.cjs",
-      "size": 19925,
-      "sha256": "ebe2a2732dcaf6ba663ec7f78b24e7d0170e8a6f4de3ab3645b325518b349797"
+      "size": 26901,
+      "sha256": "d801b2ecec119345e06bd4b7cc922d9d12a3777f88d8c5b41507bb4249b57dcb"
     },
     {
       "path": "src/main/zip.cjs",
@@ -110,6 +110,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.0.5",
+      "ref": "workbench-legal-agent@1.0.5",
+      "treeDigest": "6cb865edf1ae9d22b3f8cd2a738e1eb4623021a1822b7d3e6be918d8cda63db0",
+      "filesRef": "index/workbench-legal-agent/1.0.5.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "1.0.4",
       "ref": "workbench-legal-agent@1.0.4",

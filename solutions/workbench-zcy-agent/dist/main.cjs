@@ -32,6 +32,7 @@ var import_node_fs2 = require("node:fs");
 var import_ipc_contracts = require("npm:@totalclaw/ipc-contracts");
 var import_i18n2 = require("npm:@totalclaw/i18n");
 var import_userFacingError = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
+var import_openPathGuarded = require("host:apps/desktop-shell/src/main/utils/openPathGuarded.ts");
 var import_quitRegistry = require("host:apps/desktop-shell/src/main/util/quitRegistry.ts");
 var import_workbenchLlm = require("host:apps/desktop-shell/src/main/services/workbenchLlm.ts");
 
@@ -883,7 +884,7 @@ function registerZcyAgentHandlers(deps) {
         import_electron.shell.showItemInFolder(p.path);
         return true;
       }
-      const err = await import_electron.shell.openPath(p.path);
+      const err = await (0, import_openPathGuarded.openPathGuarded)(p.path);
       if (err) throw new Error(err);
       return true;
     },
@@ -1366,7 +1367,7 @@ var hostApi = 2;
 var registerFunction = "registerZcyAgentHandlers";
 var cleanup;
 function activate(ctx) {
-  cleanup = registerZcyAgentHandlers(ctx.host.deps);
+  cleanup = registerZcyAgentHandlers(ctx.host.deps, ctx);
 }
 async function deactivate() {
   const c = cleanup;

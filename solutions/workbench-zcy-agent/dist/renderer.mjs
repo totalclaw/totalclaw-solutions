@@ -4084,7 +4084,7 @@ const Wt = { class: "ss-module" }, Ft = { class: "ss-steps" }, jt = { class: "ss
     async function V() {
       $.value = !0;
       try {
-        await N("settings.patch", { patch: { regions: w.value, regionId: k.value, defaultMargin: (Number(b.value) || 0) / 100, invoiceTaxRate: D.value, model: U.value, patrolTimes: g.value.split(/[、,，\s]+/).map((y) => y.replace(/：/g, ":").trim()).filter(Boolean) } }), await H(), g.value = J.value.settings.patrolTimes.join(", "), h.success(s.t("已保存"));
+        await N("settings.patch", { patch: { regions: w.value, regionId: k.value, defaultMargin: (Number(b.value) || 0) / 100, invoiceTaxRate: D.value, model: U.value, patrolTimes: g.value.split(/[、,，،;；؛\s　]+/).map((y) => y.replace(/：/g, ":").trim()).filter(Boolean) } }), await H(), g.value = J.value.settings.patrolTimes.join(", "), h.success(s.t("已保存"));
       } catch (y) {
         h.error(A.errorMessage(y));
       } finally {
@@ -4337,7 +4337,9 @@ const Wt = { class: "ss-module" }, Ft = { class: "ss-steps" }, jt = { class: "ss
                 e.createElementVNode("input", {
                   value: d.bannedWords.join(y.$t("、")),
                   type: "text",
-                  onChange: (m) => d.bannedWords = m.target.value.split(/[、,，\s]+/).filter(Boolean)
+                  onChange: (m) => {
+                    d.bannedWords = m.target.value.split(/[、,，،;；؛\s　]+/).filter(Boolean);
+                  }
                 }, null, 40, Is)
               ]),
               e.createElementVNode("label", Os, [
@@ -4631,7 +4633,7 @@ const Wt = { class: "ss-module" }, Ft = { class: "ss-steps" }, jt = { class: "ss
       ])
     ]));
   }
-}), aa = /* @__PURE__ */ x(sa, [["__scopeId", "data-v-abb31848"]]), ia = { class: "zc-workbench" }, ra = { class: "workbench-header" }, ca = { class: "heading" }, da = { class: "eyebrow" }, ua = { class: "subtitle" }, ma = { class: "header-actions" }, pa = ["disabled"], va = {
+}), aa = /* @__PURE__ */ x(sa, [["__scopeId", "data-v-17b4a64a"]]), ia = { class: "zc-workbench" }, ra = { class: "workbench-header" }, ca = { class: "heading" }, da = { class: "eyebrow" }, ua = { class: "subtitle" }, ma = { class: "header-actions" }, pa = ["disabled"], va = {
   key: 0,
   class: "zc-bar"
 }, ya = { class: "ss-muted" }, ka = {

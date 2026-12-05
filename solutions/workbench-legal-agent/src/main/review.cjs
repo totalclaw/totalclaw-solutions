@@ -277,7 +277,107 @@ function leadingArticle(text) {
   const m = /^\s*第\s*([\d零〇一二两三四五六七八九十百千]+)\s*条/.exec(String(text || ''));
   return m ? articleNumber(`第${m[1]}条`) : null;
 }
-const SIGN_RE = /盖章|签字|签章|签署|以下无正文|本页无正文/;
+/**
+ * 签署栏：从文末往前找，只认「像签署栏」的段落，不认正文句子。
+ * 原来取第一个含「签署 / 签字 / 盖章」的段落：开头「双方协商一致，签署本合同如下」会把新增条款插到第 0 段；
+ * 末条「本合同自双方签字盖章之日起生效」又会让新增条款排到这一条前面。
+ *   签署行：不以条号开头、较短、不是以句号结尾的整句，且是「甲方（盖章）：」「法定代表人（签字）：」「签署日期：」「（以下无正文）」这类格式；
+ *   附属行：签署栏里常见的「甲方：某某公司」「地址：」「日期：  年  月  日」（标签后要有冒号，「甲方负责提供场地」这类正文不算），只在已经认出签署行时一起算进去。
+ */
+const SIGN_LINE_RE = /[（(]\s*(?:盖章|签章|签字|签名|公章|合同专用章)[^）)]{0,8}[）)]|(?:盖章|签章|签字|签名|签署|签订|签约)\s*(?:处|栏|页)?\s*[:：]|(?:签署|签订|签约)(?:日期|时间|地点)|以下无正文|本页无正文|此页无正文|以下为签署页|签署页/;
+const SIGN_TAIL_RE = /^\s*(?:[（(]?\s*(?:甲|乙|丙|丁)方\s*[）)]?|日期|时间|地址|住所|电话|联系电话|联系人|联系方式|联系地址|通讯地址|通信地址|注册地址|办公地址|送达地址|收件人|手机|传真|邮编|邮政编码|电子邮箱|电子邮件|邮箱|E-?mail|开户行|开户银行|开户名称|开户名|开户账号|账号|账户|银行账号|银行账户|户名|税号|纳税人识别号|法定代表人|授权代表|委托代理人|经办人|签约代表|职务|统一社会信用代码|签订地点)[^:：。；;]{0,16}[:：][^。；;]{0,40}$|^\s*\d{0,4}\s*年\s*\d{0,2}\s*月\s*\d{0,2}\s*日\s*$/i;
+/** 签署栏里的「标签：值」短行（标签不在上面的清单里也算，如「微信：」）；只在往前扫签署栏时用，签署行认出后往上扩时不用 */
+const SIGN_TAIL_LOOSE_RE = /^\s*[^\s:：。；;，,！？]{1,10}\s*[:：][^。；;！？]{0,40}$/;
+/**
+ * 附件标题：「附件一：报价清单」「附件 2」「附表：付款计划」「Annex A: Price List」「Schedule 2 – Payment」。
+ * 「附件为本合同不可分割的组成部分」「Schedule of payments …」这类正文不算（关键字后面要紧跟编号 / 冒号 / 顿号 / 行尾）。
+ */
+const ATTACH_RE = /^\s*(?:附件|附表|附录|附图)\s*[\d一二三四五六七八九十百零〇]*\s*(?:[:：、.．\-—–（(]|$)|^\s*(?:annex|appendix|schedule|exhibit|attachment)\s*(?:[A-Z]|[IVX]+|\d+)?\s*(?:[:：.\-—–(]|$)/i;
+function isAttachmentHeading(text) {
+  const s = String(text || '').trim();
+  return !!s && s.length <= 80 && leadingArticle(s) == null && ATTACH_RE.test(s);
+}
+function isSignLine(text) {
+  const s = String(text || '').trim();
+  if (!s || s.length > 80 || leadingArticle(s) != null) return false;
+  if (/[。！？]$/.test(s) || /之日起|生效|如下|约定|应当|不得/.test(s)) return false;
+  return SIGN_LINE_RE.test(s);
+}
+function isSignTail(text, loose = false) {
+  const s = String(text || '').trim();
+  if (!s) return true;
+  if (s.length > 60 || leadingArticle(s) != null) return false;
+  return SIGN_TAIL_RE.test(s) || (loose && SIGN_TAIL_LOOSE_RE.test(s));
+}
+/** 从 paras[end-1] 往前找紧贴在 end 前面的签署栏，返回第一段下标；没有返回 -1 */
+function signBlockBefore(paras, end) {
+  let start = -1;
+  for (let k = end - 1; k >= 0; k--) {
+    const text = paras[k].text;
+    if (isSignLine(text)) start = k;
+    else if (!isSignTail(text, true)) break;
+  }
+  if (start < 0) return -1;
+  // 签署行前面紧挨着的「甲方：某某公司」之类也算签署栏（只认清单里的标签，免得把正文「付款方式：…」吞进来）
+  while (start > 0 && String(paras[start - 1].text || '').trim() && isSignTail(paras[start - 1].text)) start--;
+  return start;
+}
+/**
+ * 文末签署栏第一段在 paras 里的下标；没有签署栏返回 -1。
+ * 签署栏后面可以跟附件：先试紧贴在第一个附件标题前面的签署栏（附件自己的「委托人（签字）：」不当成合同签署栏），
+ * 再依次试后面的附件标题，最后试文末。
+ * 找到的签署栏和正文最后一个条款（mainEnd）之间隔着附件标题的，是附件里的签字行（合同本身的签署栏认不出），不算。
+ */
+function signBlockStart(paras, mainEnd = lastClauseEnd(paras)) {
+  const heads = [];
+  for (let k = 1; k < paras.length; k++) if (isAttachmentHeading(paras[k].text)) heads.push(k);
+  for (const end of [...heads, paras.length]) {
+    const s = signBlockBefore(paras, end);
+    if (s < 0) continue;
+    if (mainEnd >= 0 && heads.some((a) => a > mainEnd && a < s)) continue;
+    return s;
+  }
+  return -1;
+}
+/** 条款开头的编号：「第三条」→ 3；没有「第 N 条」时也认「三、」「3、」「3.」（不认「3.1」） */
+function clauseNumber(text, style) {
+  const s = String(text || '');
+  if (style === 'article') return leadingArticle(s);
+  if (style === 'cn') {
+    const m = /^\s*([零〇一二两三四五六七八九十百]+)\s*[、.．]/.exec(s);
+    return m ? articleNumber(`第${m[1]}条`) : null;
+  }
+  const m = /^\s*(\d{1,3})\s*(?:[、．]|\.(?!\d))/.exec(s);
+  return m ? Number(m[1]) : null;
+}
+/** 条款续段：以「（一）」「(1)」「5.1」「①」开头的子项，或以句末标点结尾的正文；附件标题、签署行、新条款都不算 */
+function isClauseContinuation(text) {
+  const s = String(text || '').trim();
+  if (!s || isAttachmentHeading(s) || isSignLine(s) || leadingArticle(s) != null) return false;
+  return /^(?:[（(][一二三四五六七八九十\d]{1,3}[）)]|\d+(?:\.\d+)+|[①-⑳])/.test(s) || /[。；;！？.!?]$/.test(s);
+}
+/**
+ * 认不出签署栏时，正文最后一段 = 最后一个条款（第 N 条；没有就「一、」「1、」编号）连同它的续段。
+ * 条号往回跳（附件里又从「第一条」编起）就停；碰到附件标题也停。一个条款都没有返回 -1。
+ */
+function lastClauseEnd(paras) {
+  for (const style of ['article', 'cn', 'arabic']) {
+    let last = -1;
+    let prev = -Infinity;
+    for (let k = 0; k < paras.length; k++) {
+      if (last >= 0 && isAttachmentHeading(paras[k].text)) break;
+      const n = clauseNumber(paras[k].text, style);
+      if (n == null) continue;
+      if (n < prev) break;
+      prev = n;
+      last = k;
+    }
+    if (last < 0) continue;
+    while (last + 1 < paras.length && isClauseContinuation(paras[last + 1].text)) last++;
+    return last;
+  }
+  return -1;
+}
 /**
  * 已采纳的新增条款（action=insert、建议以「第 N 条」开头）重新定锚：放在原文里第一个条号大于 N 的条款之前；
  * 原文没有更大的条号，就放在最后一个条款（签署栏之前）之后、并和其它新增条款一起按条号排序。
@@ -285,16 +385,24 @@ const SIGN_RE = /盖章|签字|签章|签署|以下无正文|本页无正文/;
  * @returns 新的 changes（insert 带 para 锚点，同锚点内按条号排序）；不带条号的新增条款保持原样
  */
 function orderInserts(paras, changes) {
-  const heads = paras.map((p) => ({ i: p.i, n: leadingArticle(p.text), sign: SIGN_RE.test(p.text) }));
+  const heads = paras.map((p) => ({ i: p.i, n: leadingArticle(p.text) }));
   let lastBody = paras.length ? paras[paras.length - 1].i : null;
-  const signAt = heads.findIndex((h) => h.sign);
-  const lastArticle = heads.map((h) => h.n != null).lastIndexOf(true);
-  if (signAt > 0) lastBody = heads[signAt - 1].i;
-  else if (lastArticle >= 0) lastBody = heads[heads.length - 1].i;
+  const mainEnd = lastClauseEnd(paras);
+  const signAt = signBlockStart(paras, mainEnd);
+  // 正文范围：签署栏之前；认不出签署栏时到最后一个条款为止。附件里自己的「第五条」不当成插入位置
+  let bodyLimit = paras.length;
+  if (signAt > 0) {
+    lastBody = heads[signAt - 1].i;
+    bodyLimit = signAt;
+  } else if (signAt < 0 && mainEnd >= 0) {
+    // 认不出签署栏（签名写法不在清单里等）：放在最后一个条款（连同续段）之后，不放到文末（会落到附件 / 签名后面）
+    lastBody = heads[mainEnd].i;
+    bodyLimit = mainEnd + 1;
+  }
   const out = changes.map((c, k) => ({ ...c, _k: k, _n: c.action === 'insert' ? leadingArticle(c.suggestion) : null }));
   for (const c of out) {
     if (c._n == null) continue;
-    const next = heads.findIndex((h) => h.n != null && h.n > c._n);
+    const next = heads.findIndex((h, k) => k < bodyLimit && h.n != null && h.n > c._n);
     if (next > 0) c.para = heads[next - 1].i;
     else if (next === 0) c.para = c.para ?? null;
     else c.para = lastBody;
@@ -397,6 +505,7 @@ module.exports = {
   adverseSentences,
   orderInserts,
   leadingArticle,
+  isAttachmentHeading,
   RISK_INDEX_VERSION,
   checkLegalBasis,
   articleNumber,

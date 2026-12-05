@@ -42,28 +42,63 @@ function balancedEnd(s, start) {
 }
 
 /**
- * 宽松解析模型返回的 JSON：去掉代码块标记后先整段试，再逐个取配平的 {...} 试，取第一个能解析的对象。
- * 模型在 JSON 后面多写一段说明（或多给一个对象）时，原来的「第一个 { 到最后一个 }」会报
- * 「Unexpected non-whitespace character after JSON」。失败抛人话错误，不把解析器原文给用户。
+ * 修补模型 JSON 里最常见的两类毛病：字符串里没转义的换行 / 制表符等控制字符，以及 } ] 前多余的逗号。
+ * 只在字符串外删逗号、只在字符串内转义，不改动其它内容。
+ */
+function repairJson(src) {
+  let out = '';
+  let inStr = false;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (inStr) {
+      if (c === '\\') {
+        out += c + (src[i + 1] ?? '');
+        i++;
+      } else if (c === '"') {
+        inStr = false;
+        out += c;
+      } else if (c === '\n') out += '\\n';
+      else if (c === '\r') out += '\\r';
+      else if (c === '\t') out += '\\t';
+      else if (c < ' ') out += `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`;
+      else out += c;
+      continue;
+    }
+    if (c === '"') inStr = true;
+    else if (c === ',') {
+      let j = i + 1;
+      while (j < src.length && /\s/.test(src[j])) j++;
+      if (src[j] === '}' || src[j] === ']') continue; // 尾逗号
+    }
+    out += c;
+  }
+  return out;
+}
+
+/**
+ * 宽松解析模型返回的 JSON：去掉代码块标记，只认**最外层**那个对象（第一个 { 起配平到的 }，或到最后一个 }）。
+ * 模型在 JSON 后面多写一段说明（或多给一个对象）时，取配平的那一段就行；有尾逗号 / 字符串里裸换行先修补再解析。
+ * 仍解析不了就按格式错误处理（调用方会自动重试一次）——绝不退回到里面的某个小对象：
+ * 原来外层坏了会拿到第一条风险 / 第一条门槛，审查结果变成「0 条风险、风险较低」，JD 被清空。
+ * 失败抛人话错误，不把解析器原文给用户。
  */
 function parseJsonLoose(text) {
   const s = String(text || '').replace(/```(?:json)?/gi, '');
   const a = s.indexOf('{');
   if (a < 0) throw new Error(BAD_FORMAT);
+  const candidates = [];
+  const e = balancedEnd(s, a);
+  if (e > a) candidates.push(s.slice(a, e + 1));
   const b = s.lastIndexOf('}');
-  try {
-    if (b > a) return JSON.parse(s.slice(a, b + 1));
-  } catch {
-    /* 往下逐个对象试 */
-  }
-  for (let i = a; i >= 0 && i < s.length; i = s.indexOf('{', i + 1)) {
-    const e = balancedEnd(s, i);
-    if (e < 0) break;
-    try {
-      const v = JSON.parse(s.slice(i, e + 1));
-      if (v && typeof v === 'object') return v;
-    } catch {
-      /* 下一个 */
+  if (b > a && b !== e) candidates.push(s.slice(a, b + 1));
+  for (const c of candidates) {
+    for (const src of [c, repairJson(c)]) {
+      try {
+        const v = JSON.parse(src);
+        if (v && typeof v === 'object' && !Array.isArray(v)) return v;
+      } catch {
+        /* 下一种写法 */
+      }
     }
   }
   throw new Error(BAD_FORMAT);
@@ -88,6 +123,8 @@ let clusterOverride = null; // 单测注入假集群
 
 module.exports = {
   hostApi: 2,
+  /** 单测用：模型 JSON 宽松解析 */
+  __parseJsonLoose: parseJsonLoose,
   __setLlmForTests(fn) {
     llmOverride = fn;
   },

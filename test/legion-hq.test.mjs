@@ -1669,3 +1669,48 @@ test('B-159 重启后恢复公司事务：列表、今日完成、各部门累�
     await mod.deactivate();
   }
 });
+
+test('导演台重置后重启：上一轮的事务不再恢复回大屏，编号从 #1 起不撞号；旧记录文件仍保留', async () => {
+  const { ctx, call } = legionCtx('lhq-round-', { demoRun: false });
+  const now = Date.now();
+  const old = { id: 't-0000000a', no: 7, title: '上一轮的事务', source: 'boss', status: 'done', createdAt: now - 5000, finishedAt: now - 1000, plan: { steps: [] }, outputs: {}, summary: '已办完' };
+  ctx.writeJson(`legion-hq/tasks/${old.id}.json`, old);
+  const mod = require('./index.cjs');
+  await mod.activate(ctx);
+  try {
+    assert.deepEqual((await call('state')).tasks.map((x) => x.no), [7], '没重置过：旧记录（没有 round 字段）照常恢复');
+    await call('director.reset');
+    assert.equal((await call('state')).tasks.length, 0);
+  } finally {
+    await mod.deactivate();
+  }
+  let first;
+  await mod.activate(ctx);
+  try {
+    assert.equal((await call('state')).tasks.length, 0, '重启后不把上一轮的事务恢复回大屏');
+    await call('fleet.assign', { legionId: 'legion-finance', machineId: (await call('fleet.list'))[0].id, on: true });
+    first = await call('command', { text: '算一下成本', legions: ['legion-finance'] });
+    assert.equal(first.no, 1, '重置后编号从 #1 起');
+  } finally {
+    await mod.deactivate(); // 停用会中止在办的事并写记录，但不开新一轮
+  }
+  await mod.activate(ctx);
+  try {
+    const s = await call('state');
+    assert.deepEqual(s.tasks.map((x) => x.id), [first.taskId], '只恢复这一轮的事务');
+    const next = await call('command', { text: '再算一下成本', legions: ['legion-finance'] });
+    assert.equal(next.no, 2, '编号接着这一轮往下排，不和上一轮的 #7 混在一起');
+  } finally {
+    await mod.deactivate();
+  }
+  assert.ok(existsSync(ctx.dataPath(`legion-hq/tasks/${old.id}.json`)), '上一轮的记录文件没删，按 taskId 仍能查看');
+  assert.equal(JSON.parse(readFileSync(ctx.dataPath('legion-hq/round.json'), 'utf8')).round, 1);
+});
+
+test('派活关键词按各语言分隔符拆分：显示连接符（中文「，」、阿语「، 」、英文「, 」）与拆分可逆', async () => {
+  const { splitList } = await import(join(DIR, 'src', 'renderer', 'index.mjs'));
+  const hints = ['报价', '合同', 'invoice'];
+  for (const joiner of ['，', '、', ', ', '، ', '؛ ', '；', '\n', '　']) assert.deepEqual(splitList(hints.join(joiner)), hints, JSON.stringify(joiner));
+  assert.deepEqual(splitList(''), []);
+  assert.deepEqual(splitList(undefined), []);
+});

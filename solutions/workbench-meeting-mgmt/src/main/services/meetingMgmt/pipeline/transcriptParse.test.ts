@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import type { MmPerson } from '../../../../shared/meetingMgmt/types';
-import { decodeText, matchNickname, parseClock, parseDeclaredTime, parseTranscriptFile, parseTranscriptText } from './transcriptParse';
+import { decodeText, looksLikePersonName, matchNickname, parseClock, parseDeclaredTime, parseTranscriptFile, parseTranscriptText } from './transcriptParse';
 
 const people: MmPerson[] = [
   { id: 'u1', name: '林晓', deptId: 'd1' },
@@ -216,5 +216,98 @@ describe('B-101 / B-105：每行「姓名：」的会议记录', () => {
     const r = parseTranscriptText(['王经理：开始', '李工：好的', '王经理：散会', '李工：收到', '提醒：明天交表'].join('\n'), '.txt', { attendees: [] });
     expect(r.speakers.map(s => s.label)).toEqual(['王经理', '李工']);
     expect(r.segments.at(-1)!.text).toContain('提醒：明天交表');
+  });
+});
+
+describe('只发言一次的「词：」标签要像人名才当发言人；会议时间只认表头', () => {
+  it('「问题：…」「风险：风险是工期紧」不再多出假发言人，并进上一位发言人', () => {
+    const r = parseTranscriptText([
+      '王经理：先过一下进度，这个问题大家看看。',
+      '李工：前端做完了。',
+      '问题：支付接口还没联调',
+      '风险：风险是工期紧',
+      '王经理：好，散会。',
+      '李工：收到。',
+    ].join('\n'), '.txt', { attendees: [] });
+    expect(r.speakers.map(s => s.label)).toEqual(['王经理', '李工']);
+    const li = r.segments.find(s => s.speakerLabel === '李工')!;
+    expect(li.text).toContain('问题：支付接口还没联调');
+    expect(li.text).toContain('风险：风险是工期紧');
+  });
+
+  it('只发言一次的人：在参会名单里、或像人名且在别的行里被点名，照旧按「姓名：」分开', () => {
+    const listed = parseTranscriptText(['参会：王经理、李工、Tom', '王经理：开始', '李工：好的', '王经理：散会', 'Tom：OK'].join('\n'), '.txt', { attendees: [] });
+    expect(listed.speakers.map(s => s.label)).toEqual(['王经理', '李工', 'Tom']);
+    const named = parseTranscriptText(['王经理：这件事李工负责。', '张三：收到', '王经理：散会', '李工：好的'].join('\n'), '.txt', { attendees: [] });
+    // 李工只说了一句，但王经理点了他的名；张三只说一句、别处没提到 → 并进王经理
+    expect(named.speakers.map(s => s.label)).toEqual(['王经理', '李工']);
+    expect(named.segments[0]!.text).toContain('张三：收到');
+  });
+
+  it('自己那一行里出现的词不算「在别处提到」', () => {
+    const r = parseTranscriptText(['王经理：开始', '李工：好的', '王经理：散会', '李工：收到', '张三：张三这边没问题'].join('\n'), '.txt', { attendees: [] });
+    expect(r.speakers.map(s => s.label)).toEqual(['王经理', '李工']);
+    expect(r.segments.at(-1)!.text).toContain('张三：张三这边没问题');
+  });
+
+  it('发言里的日期时间不当会议时间；表头的「时间：」照常认', () => {
+    expect(parseDeclaredTime('王经理：2026-12-10 18:00 前把报销单交上来')).toEqual({});
+    expect(parseDeclaredTime(['周会', '王经理：大家好', '李工：2026-12-10 18:00 前提测'].join('\n'))).toEqual({});
+    expect(parseDeclaredTime(['林晓 00:00:03', '2026-12-10 18:00 前把报销单交上来'].join('\n'))).toEqual({});
+    expect(parseDeclaredTime(['会议主题：二期评审', '时间：2026-11-16 10:00', '林晓：开始'].join('\n'))).toEqual({ meetingTime: new Date(2026, 10, 16, 10, 0).getTime() });
+    expect(parseDeclaredTime(['周会纪要：2026-12-01 14:00-14:40', '王经理：开始'].join('\n')).declaredDurationSec).toBe(2400);
+    const r = parseTranscriptText(['项目周会', '王经理：2026-12-10 18:00 前把报销单交上来', '李工：好的'].join('\n'), '.txt', { attendees: [] });
+    expect(r.meetingTime).toBeUndefined();
+  });
+});
+
+describe('表头标题带冒号也认会议时间；只发言一次的业务词不当发言人', () => {
+  it('「Weekly Sync: 2026-12-01 14:00-15:00」「项目进度同步：…」这类标题行冒号后只有日期时间，是表头不是发言', () => {
+    const at = new Date(2026, 11, 1, 14, 0).getTime();
+    expect(parseDeclaredTime(['Weekly Sync: 2026-12-01 14:00-15:00', 'Alice: hi', 'Bob: hello'].join('\n'))).toEqual({ meetingTime: at, declaredDurationSec: 3600 });
+    expect(parseDeclaredTime(['项目进度同步：2026-12-01 14:00-15:00', '王经理：开始'].join('\n'))).toEqual({ meetingTime: at, declaredDurationSec: 3600 });
+    expect(parseDeclaredTime(['项目进度同步：2026年12月1日（周二） 14:00~15:00', '王经理：开始'].join('\n'))).toEqual({ meetingTime: at, declaredDurationSec: 3600 });
+    expect(parseDeclaredTime(['Weekly Sync: 2026-12-01 14:00', 'Alice: hi'].join('\n'))).toEqual({ meetingTime: at });
+    // 第二行才是带冒号的标题，第一行是普通标题
+    expect(parseDeclaredTime(['二期项目', '进度同步：2026-12-01 14:00-15:00', '王经理：开始'].join('\n')).meetingTime).toBe(at);
+    const r = parseTranscriptText(['项目进度同步：2026-12-01 14:00-15:00', '王经理：开始', '李工：好的', '王经理：散会'].join('\n'), '.txt', { attendees: [] });
+    expect(r.meetingTime).toBe(at);
+    expect(r.declaredDurationSec).toBe(3600);
+    // 发言里说的日期时间后面还有话：照旧不当会议时间
+    expect(parseDeclaredTime('王经理：2026-12-10 18:00 前把报销单交上来')).toEqual({});
+    expect(parseDeclaredTime(['Alice: 2026-12-10 18:00 deadline for the report', 'Bob: ok'].join('\n'))).toEqual({});
+  });
+
+  it('「毛利：本月毛利 120 万」「全年」「单价」「车间」「周报」「程序」「成交」不当发言人；真名（王经理、李工、张伟、欧阳娜娜）照旧', () => {
+    const r = parseTranscriptText([
+      '王经理：本月毛利率下降两个点，全年目标要调，单价也要重新核。',
+      '李工：车间那边周报还没交，程序也要改，成交量偏低。',
+      '毛利：本月毛利 120 万',
+      '全年：全年目标 5000 万',
+      '单价：上调 5%',
+      '车间：排班已定',
+      '周报：周五前交',
+      '程序：明天上线',
+      '成交：30 单',
+      '王经理：好，散会。',
+      '李工：收到。',
+    ].join('\n'), '.txt', { attendees: [] });
+    expect(r.speakers.map(s => s.label)).toEqual(['王经理', '李工']);
+    const li = r.segments.find(s => s.speakerLabel === '李工')!;
+    expect(li.text).toContain('毛利：本月毛利 120 万');
+    expect(li.text).toContain('成交：30 单');
+    // 只出现在别处的长词里（「毛利率」），不算被点名
+    const r2 = parseTranscriptText(['王经理：毛利率偏低。', '李工：好的', '毛利：120 万', '王经理：散会', '李工：收到'].join('\n'), '.txt', { attendees: [] });
+    expect(r2.speakers.map(s => s.label)).toEqual(['王经理', '李工']);
+    for (const w of ['毛利', '全年', '单价', '车间', '周报', '程序', '成交']) expect(looksLikePersonName(w), w).toBe(false);
+    for (const w of ['王经理', '李工', '张伟', '欧阳娜娜', '小王', 'Alice']) expect(looksLikePersonName(w), w).toBe(true);
+    const named = parseTranscriptText([
+      '王经理：这件事张伟和欧阳娜娜跟进，李工也看一下毛利率。',
+      '张伟：收到，我来跟进。',
+      '欧阳娜娜：好的。',
+      '李工：没问题。',
+      '王经理：散会。',
+    ].join('\n'), '.txt', { attendees: [] });
+    expect(named.speakers.map(s => s.label)).toEqual(['王经理', '张伟', '欧阳娜娜', '李工']);
   });
 });

@@ -145,3 +145,24 @@ describe('EducationWorkbenchView 生成看门狗', () => {
     w2.unmount();
   });
 });
+
+describe('EducationWorkbenchView 就地配置媒体模型后刷新', () => {
+  it('收到 totalclaw:media-model-changed（图片 / 不带 kind）重读图片模型状态；别的种类不重读；卸载后不再监听', async () => {
+    const api = installApi({});
+    const wrapper = await mountView();
+    expect(api.mediaModel.get).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new CustomEvent('totalclaw:media-model-changed', { detail: { kind: 'image', provider: 'fal' } }));
+    await flushMany();
+    expect(api.mediaModel.get).toHaveBeenCalledTimes(2);
+    window.dispatchEvent(new CustomEvent('totalclaw:media-model-changed', { detail: { provider: 'fal' } }));
+    await flushMany();
+    expect(api.mediaModel.get).toHaveBeenCalledTimes(3);
+    window.dispatchEvent(new CustomEvent('totalclaw:media-model-changed', { detail: { kind: 'video', provider: 'seedance' } }));
+    await flushMany();
+    expect(api.mediaModel.get).toHaveBeenCalledTimes(3);
+    wrapper.unmount();
+    window.dispatchEvent(new CustomEvent('totalclaw:media-model-changed', { detail: { kind: 'image' } }));
+    await flushMany();
+    expect(api.mediaModel.get).toHaveBeenCalledTimes(3);
+  });
+});

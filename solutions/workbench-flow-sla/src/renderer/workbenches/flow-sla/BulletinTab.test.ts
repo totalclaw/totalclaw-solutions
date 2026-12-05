@@ -200,3 +200,26 @@ describe('在途跟进', () => {
     expect(w.find('[data-test="fs-track-A3"]').exists()).toBe(true);
   });
 });
+
+describe('就地配置发件邮箱后刷新', () => {
+  it('收到 totalclaw:email-config-changed 重读状态，发件邮箱提示跟着变；卸载后不再监听', async () => {
+    const before = emptyState();
+    before.mail = { address: '', smtpConfigured: false, officialRelay: false };
+    const env = setup({}, before);
+    const w = mountTab();
+    await flushPromises();
+    const reads = () => env.names().filter((n) => n === 'state.get').length;
+    const n0 = reads();
+    env.setState({ ...before, mail: { address: 'me@example.com', smtpConfigured: true, officialRelay: false } });
+    window.dispatchEvent(new CustomEvent('totalclaw:email-config-changed'));
+    await flushPromises();
+    expect(reads()).toBe(n0 + 1);
+    // MailStatus（第 4 / 6 步）直接读 fsState.mail
+    expect(fsState.value?.mail).toEqual({ address: 'me@example.com', smtpConfigured: true, officialRelay: false });
+    w.unmount();
+    wrappers = wrappers.filter((x) => x !== w);
+    window.dispatchEvent(new CustomEvent('totalclaw:email-config-changed'));
+    await flushPromises();
+    expect(reads()).toBe(n0 + 1);
+  });
+});
