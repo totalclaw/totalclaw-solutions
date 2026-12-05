@@ -9,7 +9,7 @@ import { t as i18nT } from '@totalclaw/i18n';
 import type { MmDecision, MmDept, MmMeeting, MmOrg, MmPlan, MmPlanItem, MmProject } from '../../../../shared/meetingMgmt/types';
 import { URGENT_WORDS } from './matchWords';
 import { fallbackDecisions } from './organize';
-import { planPrompt, planRevisePrompt } from './prompts';
+import { calendarHint, planPrompt, planRevisePrompt } from './prompts';
 import { addDays, daysBetween, guardNumbers, isDateStr, numberTokens, parseLlmJson, truncate } from './util';
 import type { MmLlm } from './types';
 
@@ -219,31 +219,40 @@ export interface PlanReviseInput {
   org: MmOrg;
   today: string;
   llm: MmLlm;
+  /** 部门 id → 默认下发给谁（名字）：给模型回答「这项现在谁负责」用；不给就只知道「部门默认」 */
+  defaults?: Record<string, string>;
 }
 export interface PlanReviseResult {
   /** false：没改（模型不可用 / 没看懂 / 改完一项不剩），items、summary 原样返回 */
   ok: boolean;
-  /** 模型的一句话说明（没改动时多半是在问清楚） */
+  /** 一句话说明：没有改动时是原因（代码判定「没有改动」在前，模型的解释在后） */
   reply: string;
+  /** 模型要先问清楚（指代不清、没说改成什么）：它的问题；这一轮通常没有改动 */
+  ask?: string;
   items: MmPlanItem[];
   summary: string;
   /** 代码比对新旧清单算出来的改动（不用模型自己的描述） */
   changes: string[];
-  /** 没照办的地方（编的部门 / 人、不合法的日期…），说明原因 */
+  /** 改过 / 新加 / 挪过位置的任务 id（界面据此高亮并滚到第一处） */
+  changedIds: string[];
+  /** 没照办的地方（编的部门 / 人、不合法或已过去的日期、对不上号的序号…），说明原因 */
   skipped: string[];
 }
 
-const DEFAULT_ASSIGNEE = /^(默认|\(默认\)|（默认）|部门负责人|default)$/i;
+const DEFAULT_ASSIGNEE = /^(默认|\(默认\)|（默认）|部门负责人|部门默认|default)$/i;
+/** 「名字@部门」「名字·部门」「名字（部门）」：重名时模型用来指明是哪位 */
+const NAME_WITH_DEPT = /^(.+?)\s*(?:[@·•|｜]\s*(.+)|[（(]\s*(.+?)\s*[）)])$/;
 
 /**
- * 按一句话改执行方案：模型给出改后的完整清单（no = 原序号，新加的不带），代码逐项核对——
- * 部门只认组织里有的（编的：原有项保留原部门，新加的不加）；人只认通讯录里在职且不重名的（不认得就不改下发给）；
- * 日期不合法不改；没提到的字段沿用原值；决议来源跟着原项走。不保存，交界面回填，任务负责人看过再保存 / 确认。
+ * 对话改任务：模型只给出要做的操作（update / add / delete / move，no = 当前清单里的序号），代码逐条核对后应用——
+ * 没提到的任务不经过模型（整份重写时模型漏写一项就等于删掉一项）。
+ * 部门只认组织里有的（编的：原有项保留原部门，新加的不加）；人只认通讯录里在职的，重名按「名字@部门」或任务所在部门认，认不出就不改并列出是哪几位；
+ * 日期不合法 / 已经过去的不改；序号对不上的跳过；决议来源跟着原项走。不保存，交界面回填，任务负责人看过再保存 / 确认。
  */
 export async function revisePlan(i: PlanReviseInput): Promise<PlanReviseResult> {
   const { org, today } = i;
   const instruction = String(i.instruction || '').trim().slice(0, 1000);
-  const fail = (reply: string): PlanReviseResult => ({ ok: false, reply, items: i.items, summary: i.summary, changes: [], skipped: [] });
+  const fail = (reply: string): PlanReviseResult => ({ ok: false, reply, items: i.items, summary: i.summary, changes: [], changedIds: [], skipped: [] });
   if (!instruction) return fail(i18nT('请先说一下要怎么改'));
   const deptName = (id: string): string => org.depts.find((d) => d.id === id)?.name || '';
   const active = org.people.filter((p) => !p.left);
@@ -253,9 +262,10 @@ export async function revisePlan(i: PlanReviseInput): Promise<PlanReviseResult> 
   let raw: string | null = null;
   try {
     raw = await i.llm(planRevisePrompt({
-      today,
+      calendar: calendarHint(today),
       depts: org.depts.map((d) => d.name).join('\n'),
       people: active.slice(0, 400).map((p) => `${p.name} · ${deptName(p.deptId) || '-'}`).join('\n'),
+      defaults: i.defaults ? [...new Set(i.items.map((x) => x.deptId))].filter((d) => deptName(d)).map((d) => `${deptName(d)}: ${i.defaults![d] || '(none)'}`).join('\n') : undefined,
       items: lines.join('\n') || '(none)',
       summary: i.summary || '',
       instruction,
@@ -264,67 +274,130 @@ export async function revisePlan(i: PlanReviseInput): Promise<PlanReviseResult> 
   } catch {
     raw = null;
   }
-  if (!raw) return fail(i18nT('没有连上大模型，这次没法按一句话改方案；可以直接在任务清单里改'));
+  if (!raw) return fail(i18nT('没有连上大模型，这次没法按对话改任务；可以直接在任务清单里改'));
   const j = parseLlmJson<any>(raw);
-  if (!j || !Array.isArray(j.items)) return fail(i18nT('这次没看懂要怎么改，换个说法试试'));
-  const reply = typeof j.reply === 'string' ? truncate(j.reply.trim(), 200) : '';
+  const ask = typeof j?.ask === 'string' ? truncate(j.ask.trim(), 300) : '';
+  // 只认 ops；旧协议那种整份 items 不认（把「只列了要改的几项」当成整份清单会误删其余的）
+  if (!j || typeof j !== 'object' || (!Array.isArray(j.ops) && !ask && typeof j.summary !== 'string' && typeof j.reply !== 'string')) return fail(i18nT('这次没看懂要怎么改，换个说法试试'));
+  const ops: any[] = Array.isArray(j.ops) ? j.ops.slice(0, 400) : [];
+  const modelReply = typeof j.reply === 'string' ? truncate(j.reply.trim(), 200) : '';
 
-  const out: MmPlanItem[] = [];
+  interface Row { item: MmPlanItem; no?: number; deleted?: boolean; after?: number }
+  const rows: Row[] = i.items.map((x, k) => ({ item: { ...x }, no: k + 1 }));
+  const byNo = (n: number): Row | undefined => rows.find((r) => r.no === n && !r.deleted);
   const skipped: string[] = [];
-  const used = new Set<number>();
   let seq = 0;
-  for (const it of j.items.slice(0, 200)) {
-    const no = Number(it?.no);
-    const base = Number.isInteger(no) && no >= 1 && no <= i.items.length && !used.has(no) ? i.items[no - 1] : undefined;
-    if (base) used.add(no);
-    const label = base ? i18nT('第 {n} 项', { n: no }) : i18nT('新加的一项');
-    const t = typeof it?.title === 'string' ? truncate(it.title.replace(/\s+/g, ' ').trim(), 200) : '';
-    const title = t.length >= 2 ? t : base?.title || '';
-    if (!title) { skipped.push(i18nT('{p0}没写执行事项，没加', { p0: label })); continue; }
+  let valid = 0;
 
-    let deptId = base?.deptId || '';
-    const dRaw = typeof it?.dept === 'string' ? it.dept.trim() : '';
-    if (dRaw && dRaw !== deptName(deptId)) {
+  /** 认人：'' / 「默认」= 清空；整串就是一个人名优先（名字里本身带 · 的）；重名看「名字@部门」，没写部门看任务所在部门 */
+  const pickAssignee = (text: string, deptId: string, label: string): { id?: string; ok: boolean } => {
+    const a = text.trim();
+    if (!a || DEFAULT_ASSIGNEE.test(a)) return { ok: true };
+    let cands = active.filter((p) => p.name === a);
+    let hint = '';
+    const m = NAME_WITH_DEPT.exec(a);
+    if (!cands.length && m) {
+      cands = active.filter((p) => p.name === m[1]!.trim());
+      hint = (m[2] || m[3] || '').trim();
+    }
+    const shown = truncate(m && !active.some((p) => p.name === a) ? m[1]!.trim() : a, 20);
+    if (!cands.length) {
+      skipped.push(i18nT('{p0}：通讯录里找不到「{p1}」，下发给没改', { p0: label, p1: shown }));
+      return { ok: false };
+    }
+    if (cands.length === 1) return { id: cands[0]!.id, ok: true };
+    const hinted = hint ? resolveDepts(hint, org.depts) : [];
+    const narrowed = hint ? cands.filter((p) => hinted.includes(p.deptId)) : cands.filter((p) => p.deptId === deptId);
+    if (narrowed.length === 1) return { id: narrowed[0]!.id, ok: true };
+    const where = [...new Set(cands.map((p) => deptName(p.deptId) || '-'))].join(i18nT('、'));
+    skipped.push(i18nT('{p0}：通讯录里有 {n} 位「{p1}」（{p2}），下发给没改，请说明是哪个部门的', { p0: label, n: cands.length, p1: shown, p2: where }));
+    return { ok: false };
+  };
+
+  /** 把一步操作里的字段套到一项任务上（isNew：新加的，部门 / 执行事项不合格就整项不加）；返回 false = 这项不要了 */
+  const applyFields = (item: MmPlanItem, op: any, label: string, isNew: boolean): boolean => {
+    const t = typeof op?.title === 'string' ? truncate(op.title.replace(/\s+/g, ' ').trim(), 200) : '';
+    if (t.length >= 2) item.title = t;
+    if (!item.title && isNew) { skipped.push(i18nT('{p0}没写执行事项，没加', { p0: label })); return false; }
+
+    const dRaw = typeof op?.dept === 'string' ? op.dept.trim() : '';
+    let deptChanged = false;
+    if (dRaw && dRaw !== deptName(item.deptId)) {
       const ids = resolveDepts(dRaw, org.depts);
-      if (ids.length) deptId = ids[0]!;
+      if (ids.length) { deptChanged = ids[0] !== item.deptId; item.deptId = ids[0]!; }
       else {
-        skipped.push(base
-          ? i18nT('{p0}：通讯录里没有「{p1}」这个部门，保留原部门', { p0: label, p1: truncate(dRaw, 30) })
-          : i18nT('{p0}：通讯录里没有「{p1}」这个部门，没加', { p0: label, p1: truncate(dRaw, 30) }));
-        if (!base) continue;
+        skipped.push(isNew
+          ? i18nT('{p0}：通讯录里没有「{p1}」这个部门，没加', { p0: label, p1: truncate(dRaw, 30) })
+          : i18nT('{p0}：通讯录里没有「{p1}」这个部门，保留原部门', { p0: label, p1: truncate(dRaw, 30) }));
+        if (isNew) return false;
       }
     }
-    if (!deptId) { skipped.push(i18nT('{p0}没有责任部门，没加', { p0: label })); continue; }
+    if (!item.deptId && isNew) { skipped.push(i18nT('{p0}没有责任部门，没加', { p0: label })); return false; }
 
-    let due = base?.due || '';
-    const dueRaw = typeof it?.due === 'string' ? it.due.trim().slice(0, 10) : '';
-    if (dueRaw && dueRaw !== due) {
-      if (isDateStr(dueRaw)) due = dueRaw;
-      else skipped.push(i18nT('{p0}：「{p1}」不是日期，完成时间没改', { p0: label, p1: truncate(dueRaw, 20) }));
+    const dueRaw = typeof op?.due === 'string' ? op.due.trim().slice(0, 10) : '';
+    if (dueRaw && dueRaw !== item.due) {
+      if (!isDateStr(dueRaw)) skipped.push(i18nT('{p0}：「{p1}」不是日期，完成时间没改', { p0: label, p1: truncate(dueRaw, 20) }));
+      else if (dueRaw < today) skipped.push(i18nT('{p0}：{p1} 已经过去了，完成时间没改', { p0: label, p1: dueRaw }));
+      else item.due = dueRaw;
     }
-    if (!due) due = dueFromText(title, today) || defaultDue(title, today);
+    if (!item.due && isNew) {
+      item.due = dueFromText(item.title, today) || defaultDue(item.title, today);
+      skipped.push(i18nT('{p0}：没有给出可用的完成时间，先填了 {p1}，请核对', { p0: label, p1: item.due }));
+    }
 
-    const standard = typeof it?.standard === 'string' ? truncate(it.standard.trim(), 2000) : base?.standard || '';
+    if (typeof op?.standard === 'string') item.standard = truncate(op.standard.trim(), 2000);
 
-    let assigneeId = base?.assigneeId;
-    if (typeof it?.assignee === 'string') {
-      const a = it.assignee.trim();
-      if (!a || DEFAULT_ASSIGNEE.test(a)) assigneeId = undefined;
-      else if (a !== personName(assigneeId)) {
-        const hit = active.filter((p) => p.name === a);
-        if (hit.length === 1) assigneeId = hit[0]!.id;
-        else skipped.push(hit.length
-          ? i18nT('{p0}：通讯录里有好几位「{p1}」，下发给没改，请在清单里选', { p0: label, p1: truncate(a, 20) })
-          : i18nT('{p0}：通讯录里找不到「{p1}」，下发给没改', { p0: label, p1: truncate(a, 20) }));
+    if (typeof op?.assignee === 'string') {
+      if (op.assignee.trim() !== personName(item.assigneeId) || deptChanged) {
+        const got = pickAssignee(op.assignee, item.deptId, label);
+        if (got.ok) { if (got.id) item.assigneeId = got.id; else delete item.assigneeId; }
       }
+    } else if (deptChanged && item.assigneeId) {
+      // 换了责任部门又没说交给谁：原来点名的人不跟过去，交给新部门的默认下发人
+      delete item.assigneeId;
     }
-    out.push({
-      id: base?.id || `new-rv-${Date.now().toString(36)}-${seq++}`,
-      deptId, title, standard, due,
-      ...(base?.decisionId ? { decisionId: base.decisionId } : {}),
-      ...(assigneeId ? { assigneeId } : {}),
-    });
+    return true;
+  };
+
+  for (const op of ops) {
+    const kind = String(op?.op || '').trim().toLowerCase();
+    const no = Number(op?.no);
+    if (kind === 'update' || kind === 'delete' || kind === 'move') {
+      const row = Number.isInteger(no) ? byNo(no) : undefined;
+      if (!row) { skipped.push(i18nT('清单里没有第 {n} 项，这一步没做', { n: Number.isFinite(no) ? no : '?' })); continue; }
+      if (kind === 'delete') { row.deleted = true; valid++; continue; }
+      if (kind === 'update') { applyFields(row.item, op, i18nT('第 {n} 项', { n: no }), false); valid++; continue; }
+      const to = Number(op?.to);
+      if (!Number.isInteger(to)) { skipped.push(i18nT('第 {n} 项要挪到哪儿没说清楚，这一步没做', { n: no })); continue; }
+      rows.splice(rows.indexOf(row), 1);
+      const live = rows.filter((r) => !r.deleted);
+      const anchor = live[Math.min(Math.max(1, to), live.length + 1) - 1];
+      rows.splice(anchor ? rows.indexOf(anchor) : rows.length, 0, row);
+      valid++;
+      continue;
+    }
+    if (kind === 'add') {
+      const item: MmPlanItem = { id: `new-rv-${Date.now().toString(36)}-${seq++}`, deptId: '', title: '', standard: '', due: '' };
+      const t = typeof op?.title === 'string' ? op.title.replace(/\s+/g, ' ').trim() : '';
+      if (!applyFields(item, op, t ? i18nT('新加的「{p0}」', { p0: truncate(t, 20) }) : i18nT('新加的一项'), true)) continue;
+      const after = Number(op?.after);
+      let at = rows.length;
+      if (Number.isInteger(after)) {
+        const k = rows.findIndex((r) => r.no === after);
+        if (k >= 0) {
+          at = k + 1;
+          // 同一项后面连着加几项：按给出的先后排
+          while (at < rows.length && rows[at]!.no === undefined && rows[at]!.after === after) at++;
+        }
+      }
+      rows.splice(at, 0, { item, ...(Number.isInteger(after) ? { after } : {}) });
+      valid++;
+      continue;
+    }
+    skipped.push(i18nT('有一步操作没看懂，跳过了'));
   }
+
+  const out = rows.filter((r) => !r.deleted).map((r) => r.item);
   if (!out.length) return fail(i18nT('改完一项任务都不剩了，没有应用；要清空请在任务清单里手动删'));
 
   let summary = i.summary || '';
@@ -337,30 +410,72 @@ export async function revisePlan(i: PlanReviseInput): Promise<PlanReviseResult> 
     ]);
     summary = truncate(guardNumbers(j.summary.trim(), allowed).text, 20000);
   }
-  const changes = diffPlanItems(i.items, out, org);
+  const diff = diffPlan(i.items, out, org);
+  const changes = diff.lines;
   if (summary !== (i.summary || '')) changes.push(i18nT('方案概述改了'));
-  return { ok: true, reply, items: out, summary, changes, skipped };
+  // 没有改动时的那句话由代码定调：模型说「已改好」而实际一处没动的，不能照搬
+  let reply = modelReply;
+  if (!changes.length && !skipped.length && !ask) {
+    reply = valid ? i18nT('没有改动：任务清单里已经是这样了') : i18nT('没有改动。{p0}', { p0: modelReply }).trim();
+  }
+  return { ok: true, reply, ...(ask ? { ask } : {}), items: out, summary, changes, changedIds: diff.ids, skipped };
 }
 
-/** 新旧任务清单逐项比对，说人话（第几项按改后的顺序） */
+/**
+ * 新旧任务清单逐项比对，说人话。序号用改之前的（用户说「第 8 项」时看到的就是那个号）；
+ * 位置因为前面删 / 加 / 挪了而变了的，补一句现在排第几。
+ */
 export function diffPlanItems(before: MmPlanItem[], after: MmPlanItem[], org: MmOrg): string[] {
+  return diffPlan(before, after, org).lines;
+}
+function diffPlan(before: MmPlanItem[], after: MmPlanItem[], org: MmOrg): { lines: string[]; ids: string[] } {
   const deptName = (id: string): string => org.depts.find((d) => d.id === id)?.name || id || '-';
-  const who = (id?: string): string => (id ? org.people.find((p) => p.id === id)?.name || id : i18nT('部门默认'));
+  const who = (id?: string): string => {
+    if (!id) return i18nT('部门默认');
+    const p = org.people.find((x) => x.id === id);
+    if (!p) return id;
+    // 重名的带上部门，免得看不出换成了哪一位
+    return org.people.filter((x) => !x.left && x.name === p.name).length > 1 ? i18nT('{p0}（{p1}）', { p0: p.name, p1: deptName(p.deptId) }) : p.name;
+  };
+  const oldNo = new Map(before.map((x, k) => [x.id, k + 1] as const));
   const old = new Map(before.map((x) => [x.id, x] as const));
+
+  // 留下来的项里哪些是「被挪动的」：按新顺序读它们的旧序号，不在最长递增子序列里的就是
+  const kept = after.filter((x) => oldNo.has(x.id));
+  const seqNo = kept.map((x) => oldNo.get(x.id)!);
+  const len = seqNo.map(() => 1);
+  const prev = seqNo.map(() => -1);
+  let best = -1;
+  for (let a = 0; a < seqNo.length; a++) {
+    for (let b = 0; b < a; b++) if (seqNo[b]! < seqNo[a]! && len[b]! + 1 > len[a]!) { len[a] = len[b]! + 1; prev[a] = b; }
+    if (best < 0 || len[a]! > len[best]!) best = a;
+  }
+  const still = new Set<string>();
+  for (let k = best; k >= 0; k = prev[k]!) still.add(kept[k]!.id);
+  const moved = new Set(kept.filter((x) => !still.has(x.id)).map((x) => x.id));
+
   const out: string[] = [];
+  const ids: string[] = [];
   after.forEach((x, k) => {
     const n = k + 1;
     const o = old.get(x.id);
-    if (!o) { out.push(i18nT('新加第 {n} 项「{p0}」（{p1}，{p2} 完成）', { n, p0: truncate(x.title, 40), p1: deptName(x.deptId), p2: x.due })); return; }
+    if (!o) { ids.push(x.id); out.push(i18nT('新加第 {n} 项「{p0}」（{p1}，{p2} 完成）', { n, p0: truncate(x.title, 40), p1: deptName(x.deptId), p2: x.due })); return; }
     const parts: string[] = [];
     if (o.deptId !== x.deptId) parts.push(i18nT('责任部门 {p0} → {p1}', { p0: deptName(o.deptId), p1: deptName(x.deptId) }));
     if (o.title !== x.title) parts.push(i18nT('执行事项改为「{p0}」', { p0: truncate(x.title, 40) }));
     if ((o.standard || '') !== (x.standard || '')) parts.push(i18nT('交付标准改了'));
     if (o.due !== x.due) parts.push(i18nT('完成时间 {p0} → {p1}', { p0: o.due || '-', p1: x.due }));
     if ((o.assigneeId || '') !== (x.assigneeId || '')) parts.push(i18nT('下发给 {p0} → {p1}', { p0: who(o.assigneeId), p1: who(x.assigneeId) }));
-    if (parts.length) out.push(i18nT('第 {n} 项「{p0}」：{p1}', { n, p0: truncate(x.title, 30), p1: parts.join(i18nT('；')) }));
+    const was = oldNo.get(x.id)!;
+    if (parts.length || moved.has(x.id)) ids.push(x.id);
+    if (parts.length) {
+      const line = i18nT('第 {n} 项「{p0}」：{p1}', { n: was, p0: truncate(o.title, 30), p1: parts.join(i18nT('；')) });
+      out.push(was === n ? line : i18nT('{p0}（现在排第 {n}）', { p0: line, n }));
+    } else if (moved.has(x.id)) {
+      out.push(i18nT('第 {n} 项「{p0}」挪到了第 {m} 位', { n: was, p0: truncate(x.title, 30), m: n }));
+    }
   });
-  const kept = new Set(after.map((x) => x.id));
-  for (const o of before) if (!kept.has(o.id)) out.push(i18nT('删掉了「{p0}」', { p0: truncate(o.title, 40) }));
-  return out;
+  const left = new Set(after.map((x) => x.id));
+  before.forEach((o, k) => { if (!left.has(o.id)) out.push(i18nT('删掉了第 {n} 项「{p0}」', { n: k + 1, p0: truncate(o.title, 40) })); });
+  return { lines: out, ids };
 }

@@ -1,11 +1,11 @@
 <template>
-  <section class="mm-dt" data-test="mm-meeting-detail">
+  <section class="mm-dt" :class="{ 'mm-dt--tabs-stuck': tabsStuck }" :style="stuckStyle" data-test="mm-meeting-detail">
     <p v-if="error && !d" class="ss-note danger"><i class="ri-error-warning-line"></i><span>{{ error }}</span><button type="button" class="ss-link" @click="refresh">{{ $t('重试') }}</button></p>
     <p v-else-if="!d" class="ss-note"><i class="ri-loader-4-line spin"></i>{{ $t('正在加载会议…') }}</p>
 
     <template v-if="d">
       <!-- 顶部：标题 + 状态 + 环节进度（sticky：滚动时一直看得见） -->
-      <div class="mm-dt__sticky" data-test="mm-meeting-steps">
+      <div ref="headEl" class="mm-dt__sticky" data-test="mm-meeting-steps">
         <div class="mm-dt__titlerow">
           <h3>{{ m.title }}</h3>
           <span class="ss-chip" :class="tone" data-test="mm-meeting-status">{{ statusText }}</span>
@@ -86,7 +86,7 @@
       <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
 
       <!-- 内容页签 -->
-      <nav class="mm-dt__tabs" role="tablist">
+      <nav ref="tabsEl" class="mm-dt__tabs" role="tablist">
         <button
           v-for="t in tabs"
           :key="t.key"
@@ -209,7 +209,7 @@
           </template>
 
           <!-- 执行方案 -->
-          <PlanPanel v-else-if="tab === 'plan'" :detail="d" @changed="onChildChanged" />
+          <PlanPanel v-else-if="tab === 'plan'" :detail="d" :sticky-top="headH + (tabsStuck ? tabsH : 0)" @split="planSplit = $event" @changed="onChildChanged" />
 
           <!-- 关联任务 -->
           <template v-else-if="tab === 'tasks'">
@@ -267,7 +267,7 @@ type TabKey = 'minutes' | 'confirm' | 'files' | 'plan' | 'tasks';
 type ActionKey = 'pick' | 'retry' | 'confirm' | 'approve' | 'generate' | 'none' | 'goPlan' | 'goTasks' | 'openSpeakers' | 'goConfirm' | 'reprocess' | 'exportAudio' | 'cancel' | 'proxy';
 
 const props = defineProps<{ meetingId: string; focus?: { tab?: string; anchor?: string; seq: number } | null }>();
-const emit = defineEmits<{ (e: 'changed'): void; (e: 'role', label: string): void }>();
+const emit = defineEmits<{ (e: 'changed'): void; (e: 'role', label: string): void; (e: 'wide', v: boolean): void }>();
 
 const notif = useNotificationStore();
 const dialog = useDialog();
@@ -656,6 +656,35 @@ function pickTab(k: TabKey): void {
   tab.value = k;
   tabPicked = true;
 }
+// 正在「执行方案」里改方案（任务负责人、方案待确认）：告诉会议页把左边的会议列表收起来，给「左对话、右清单」腾宽度
+const wide = computed(() => tab.value === 'plan' && !!d.value && d.value.meeting.status === 'plan_confirm' && !!d.value.my.isPlanOwner);
+watch(wide, (v) => emit('wide', v), { immediate: true });
+/*
+ * 方案面板排成左右两栏时（planSplit）会把两栏对齐到吸顶的会议头下面，上面的提示条和页签会滚出去 ——
+ * 这时让页签也吸顶（接在会议头下面），换页签不用先滚回去。吸顶部分的高度量出来交给方案面板（左边对话栏停在它下面）。
+ */
+const planSplit = ref(false);
+const tabsStuck = computed(() => wide.value && planSplit.value);
+const headEl = ref<HTMLElement | null>(null);
+const tabsEl = ref<HTMLElement | null>(null);
+const headH = ref(0);
+const tabsH = ref(0);
+const stuckStyle = computed(() => (headH.value ? { '--mm-dt-head-h': `${headH.value}px` } : undefined));
+let stuckRo: ResizeObserver | null = null;
+function measureStuck(): void {
+  headH.value = Math.floor(headEl.value?.getBoundingClientRect().height ?? 0);
+  tabsH.value = Math.ceil(tabsEl.value?.getBoundingClientRect().height ?? 0);
+}
+watch([headEl, tabsEl], ([h, t]) => {
+  stuckRo?.disconnect();
+  stuckRo = null;
+  measureStuck();
+  if (typeof ResizeObserver === 'undefined') return;
+  stuckRo = new ResizeObserver(measureStuck);
+  if (h) stuckRo.observe(h);
+  if (t) stuckRo.observe(t);
+}, { flush: 'post' });
+onBeforeUnmount(() => { stuckRo?.disconnect(); stuckRo = null; });
 
 watch(() => meetingRoleLabel(d.value, meId.value), (r) => { if (r) emit('role', r); }, { immediate: true });
 
@@ -743,6 +772,8 @@ defineExpose({ refresh });
 .mm-btn.plain:hover:where(:not(:disabled)) { border-color: var(--color-brand); color: var(--color-brand); }
 
 .mm-dt__tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--color-border); overflow-x: auto; scrollbar-width: thin; }
+/* 执行方案左右排时页签接在会议头下面一起吸顶（左右撑到卡片边，盖住下面滚过的内容） */
+.mm-dt--tabs-stuck .mm-dt__tabs { position: sticky; top: var(--mm-dt-head-h, 60px); z-index: 3; margin: 0 -26px; padding: 0 26px; background: var(--color-bg-card); }
 .mm-dt__tabs button { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 12px 0 11px; border: none; background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 15px; cursor: pointer; white-space: nowrap; }
 .mm-dt__tabs button::after { content: ''; position: absolute; inset-inline: 0; bottom: -1px; height: 2px; background: transparent; }
 .mm-dt__tabs button.on { color: var(--color-text-primary); font-weight: 700; }

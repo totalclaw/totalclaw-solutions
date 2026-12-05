@@ -7,6 +7,7 @@ import { createPinia } from 'pinia';
 import type { MmFollowup, MmHomeView, MmMeeting, MmTodo } from '../../../shared/meetingMgmt/types';
 import HomeTab from './HomeTab.vue';
 import MeetingDetail from './MeetingDetail.vue';
+import PlanPanel from './PlanPanel.vue';
 import SpeakerAssignDialog from './SpeakerAssignDialog.vue';
 import MeetingsTab from './MeetingsTab.vue';
 import MobileAccessCard from './MobileAccessCard.vue';
@@ -440,6 +441,42 @@ function detailOf(m: MmMeeting, my: Partial<MmMeetingDetail['my']> = {}): MmMeet
 }
 
 describe('会议详情', () => {
+  it('正在改执行方案（任务负责人、方案待确认）：通知会议页腾宽度；方案面板排成左右两栏时页签跟着吸顶；切走都恢复', async () => {
+    bootAs('u1', '李娜');
+    const plan = { items: [{ id: 'pi_1', deptId: 'd1', title: '设备清单', standard: '清单', due: '2026-12-10' }], summary: '概述', generatedAt: 1, ownerIds: ['u1'] };
+    setup({
+      'meeting.get': () => detailOf(meeting({ status: 'plan_confirm', plan } as any), { isPlanOwner: true }),
+      'people.list': () => ({ depts: [{ id: 'd1', name: '研发部', leaderIds: ['u1'] }], people: [{ id: 'u1', name: '李娜', deptId: 'd1' }] }),
+    });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    await w.find('[data-test="mm-dtab-plan"]').trigger('click');
+    await flushPromises();
+    expect(w.emitted('wide')!.at(-1)).toEqual([true]);
+    expect(w.classes()).not.toContain('mm-dt--tabs-stuck');
+    w.findComponent(PlanPanel).vm.$emit('split', true);
+    await flushPromises();
+    expect(w.classes()).toContain('mm-dt--tabs-stuck');
+    await w.find('[data-test="mm-dtab-minutes"]').trigger('click');
+    await flushPromises();
+    expect(w.emitted('wide')!.at(-1)).toEqual([false]);
+    expect(w.classes()).not.toContain('mm-dt--tabs-stuck');
+  });
+
+  it('不能改方案的人（不是任务负责人 / 方案已下发）看执行方案：不要求腾宽度', async () => {
+    bootAs('u2', '赵磊');
+    const plan = { items: [{ id: 'pi_1', deptId: 'd1', title: '设备清单', standard: '清单', due: '2026-12-10' }], summary: '概述', generatedAt: 1, ownerIds: ['u1'] };
+    setup({
+      'meeting.get': () => detailOf(meeting({ status: 'plan_confirm', plan } as any), { isPlanOwner: false }),
+      'people.list': () => ({ depts: [{ id: 'd1', name: '研发部', leaderIds: ['u1'] }], people: [{ id: 'u1', name: '李娜', deptId: 'd1' }] }),
+    });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    await w.find('[data-test="mm-dtab-plan"]').trigger('click');
+    await flushPromises();
+    expect((w.emitted('wide') ?? []).every((x) => x[0] === false)).toBe(true);
+  });
+
   it('主持人终审：横幅「等你终审」+ 审核通过；进度条停在终审；悬停段落可退回', async () => {
     bootAs('u1', '李娜');
     let current = detailOf(meeting(), { isHost: true, isSpeaker: true, myLabels: ['S1'] });
@@ -945,6 +982,46 @@ describe('会议列表', () => {
     await w.find('[data-test="mm-meeting-filter-processing"]').trigger('click');
     expect(w.find('[data-test="mm-meeting-m1"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-meeting-m2"]').exists()).toBe(true);
+  });
+
+  it('正在改执行方案（详情要宽度）：会议列表收成窄栏；点窄栏展开并留着，可以再收起；换会议恢复自动', async () => {
+    bootAs('u1', '李娜');
+    const cards = [
+      { id: 'm1', title: '数字化工厂周例会', projectName: '数字化工厂一期', time: 0, status: 'plan_confirm', needsMe: true },
+      { id: 'm2', title: '华东扩产专题会', projectName: '华东', time: 0, status: 'processing', needsMe: false },
+    ];
+    setup({
+      'meeting.list': () => cards,
+      'meeting.get': (p: any) => detailOf(meeting({ id: p.id }), { isHost: true }),
+    });
+    const w = mountIt(MeetingsTab);
+    await flushPromises();
+    const listShown = () => (w.find('[data-test="mm-meeting-list-pane"]').element as HTMLElement).style.display !== 'none';
+    expect(listShown()).toBe(true);
+    expect(w.find('[data-test="mm-meeting-list-expand"]').exists()).toBe(false);
+    w.findComponent(MeetingDetail).vm.$emit('wide', true);
+    await flushPromises();
+    expect(listShown()).toBe(false);
+    expect(w.find('.mm-meetings__grid').classes()).toContain('mm-meetings__grid--wide');
+    // 点窄栏：列表展开并留着（带「收起」），详情再说一次要宽度也不自动收
+    await w.find('[data-test="mm-meeting-list-expand"]').trigger('click');
+    expect(listShown()).toBe(true);
+    expect(w.find('[data-test="mm-meeting-list-fold"]').exists()).toBe(true);
+    await w.find('[data-test="mm-meeting-list-fold"]').trigger('click');
+    expect(listShown()).toBe(false);
+    // 换会议：上一场的状态不带过来
+    await w.find('[data-test="mm-meeting-list-expand"]').trigger('click');
+    await w.find('[data-test="mm-meeting-m2"]').trigger('click');
+    await flushPromises();
+    expect(listShown()).toBe(true);
+    expect(w.find('[data-test="mm-meeting-list-fold"]').exists()).toBe(false);
+    w.findComponent(MeetingDetail).vm.$emit('wide', true);
+    await flushPromises();
+    expect(listShown()).toBe(false);
+    // 详情不再要宽度（切到别的页签）：列表回来
+    w.findComponent(MeetingDetail).vm.$emit('wide', false);
+    await flushPromises();
+    expect(listShown()).toBe(true);
   });
 
   it('列表删除按钮：无权限隐藏；取消不删；确认后调 meeting.delete 并切换到剩余会议', async () => {

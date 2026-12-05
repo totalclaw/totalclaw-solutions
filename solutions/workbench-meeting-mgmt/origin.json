@@ -450,6 +450,14 @@
       "from": "renderer/workbenches/meeting-mgmt/PlanChat.test.ts"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/PlanPanel.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/PlanPanel.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/planDraft.ts",
+      "from": "renderer/workbenches/meeting-mgmt/planDraft.ts"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/ProjectColumns.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/ProjectColumns.test.ts"
     },

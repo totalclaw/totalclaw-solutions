@@ -1829,6 +1829,8 @@ export class MeetingMgmtService {
         summary: typeof p.summary === 'string' ? p.summary.slice(0, 20_000) : m.plan!.summary,
         instruction: str(p.instruction, 1000),
         history, org: s.org, today: R.ymd(c.now), llm: this.llm,
+        defaults: Object.fromEntries([...new Set(items.map((x) => x.deptId))].filter(Boolean)
+          .map((d) => [d, R.deptDefaultAssignee(s.org, d, s.settings.deptAssignees)?.person.name || ''] as const).filter((x) => x[1])),
       });
     },
 

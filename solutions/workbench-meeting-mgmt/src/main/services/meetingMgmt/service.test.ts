@@ -227,14 +227,14 @@ describe('权限', () => {
     // 模型可用：按草稿改（草稿里第 1 项的标题是界面上改过、还没保存的）
     (t.svc as any).llm = async (prompt: string) => {
       expect(prompt).toContain('界面上改过的标题');
-      return JSON.stringify({ reply: '好', items: [{ no: 1, due: '2027-01-08' }] });
+      return JSON.stringify({ reply: '好', ops: [{ op: 'update', no: 1, due: '2027-01-08' }] });
     };
     const draft = before.items.map((x, k) => (k === 0 ? { ...x, title: '界面上改过的标题' } : x));
-    const r = await t.call<any>('linxiao', 'meeting.plan.revise', { id: 'mt_east_plan', instruction: '只留第 1 项，改到明年 1 月 8 日', items: draft, summary: before.summary });
+    const r = await t.call<any>('linxiao', 'meeting.plan.revise', { id: 'mt_east_plan', instruction: '第 1 项改到明年 1 月 8 日', items: draft, summary: before.summary });
     expect(r.ok).toBe(true);
-    expect(r.items).toEqual([{ ...draft[0], due: '2027-01-08' }]);
-    expect(r.changes.some((x: string) => x.includes('完成时间'))).toBe(true);
-    expect(r.changes.filter((x: string) => x.startsWith('删掉了'))).toHaveLength(before.items.length - 1);
+    expect(r.items).toEqual([{ ...draft[0], due: '2027-01-08' }, ...draft.slice(1)]);
+    expect(r.changes).toHaveLength(1);
+    expect(r.changes[0]).toContain('完成时间');
     // 没保存
     expect(t.store.read().meetings.find((x) => x.id === 'mt_east_plan')!.plan).toEqual(before);
   });

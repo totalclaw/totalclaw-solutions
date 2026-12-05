@@ -7721,29 +7721,60 @@ function planPrompt(i) {
     i.decisions
   ].join("\n");
 }
+var WEEKDAYS = ["Sun \u5468\u65E5", "Mon \u5468\u4E00", "Tue \u5468\u4E8C", "Wed \u5468\u4E09", "Thu \u5468\u56DB", "Fri \u5468\u4E94", "Sat \u5468\u516D"];
+function calendarHint(today) {
+  const [y, m, d] = today.split("-").map(Number);
+  const at = (offset) => new Date(Date.UTC(y, m - 1, d + offset));
+  const ymd2 = (dt) => dt.toISOString().slice(0, 10);
+  const wd = at(0).getUTCDay();
+  const toMonday = -((wd + 6) % 7);
+  const week = (n) => Array.from({ length: 7 }, (_, k) => {
+    const dt = at(toMonday + n * 7 + k);
+    return `${WEEKDAYS[dt.getUTCDay()]} ${ymd2(dt)}`;
+  }).join(", ");
+  const monthEnd = (ahead) => ymd2(new Date(Date.UTC(y, m + ahead, 0)));
+  return [
+    `Today: ${today} (${WEEKDAYS[wd]})`,
+    `This week \u672C\u5468: ${week(0)}`,
+    `Next week \u4E0B\u5468: ${week(1)}`,
+    `Week after next \u4E0B\u4E0B\u5468: ${week(2)}`,
+    `Last day of this month \u672C\u6708\u5E95: ${monthEnd(0)}; last day of next month \u4E0B\u6708\u5E95: ${monthEnd(1)}`
+  ].join("\n");
+}
 function planRevisePrompt(i) {
   return [
-    "You edit the execution plan (task list) of a meeting according to the user's instruction.",
-    "Change ONLY what the instruction asks for; return every other item and field exactly as it is now.",
-    'Each item has exactly one department. "dept" MUST be a name from the department list. Never invent a department.',
-    '"assignee" MUST be a name from the people list, or "" to use the department default.',
-    "Dates are YYYY-MM-DD. Resolve relative dates (e.g. \u4E0B\u5468\u4E94, \u63A8\u8FDF\u4E00\u5468, \u672C\u5468\u5185) against Today.",
-    'To delete an item, leave it out. To add an item, omit "no".',
-    'If the instruction is unclear or impossible, return the items unchanged and say in "reply" what you need (one short sentence).',
-    "Write in Simplified Chinese.",
+    "You help the task owner of a meeting edit its task list through conversation. Turn the latest instruction into edit operations.",
+    "Rules:",
+    "1. Output operations ONLY for what the instruction asks. Items you do not mention stay exactly as they are; never repeat unchanged items.",
+    '2. "no" is the item number in "Current items". Numbers refer to that list and do not shift while you write operations.',
+    "3. Operations:",
+    '   {"op":"update","no":N, ...ONLY the fields to change among "dept","title","standard","due","assignee"}',
+    '   {"op":"add","dept":<department>,"title":<string>,"standard":<string>,"due":"YYYY-MM-DD","assignee":<person or "">,"after":N}  ("after": place it right after item N; omit to append at the end)',
+    '   {"op":"delete","no":N}',
+    '   {"op":"move","no":N,"to":M}  (item N becomes the M-th item of the list)',
+    '   Split an item = update it + add the other part with "after". Merge two items = update one + delete the other.',
+    '4. "dept" MUST be copied exactly from the department list. If the user names a department that is not in the list, do not pick a similar one: make no operation for it and ask.',
+    '5. "assignee" MUST be a name copied exactly from the people list; "" means the department default. If several people share that name, write "name@department".',
+    `6. Dates are YYYY-MM-DD. Look weekdays and relative dates (\u4E0B\u5468\u4E09, \u672C\u5468\u4E94, \u6708\u5E95, next Friday) up in the Calendar; do not work out weekdays yourself. "\u63A8\u8FDF\u4E00\u5468 / \u63D0\u524D\u4E09\u5929" shift the item's current date.`,
+    '7. Ask instead of guessing: when the instruction could mean more than one item and you cannot tell which, or it does not say what to change to (e.g. "\u63A8\u8FDF\u4E00\u4E0B" without how long, "\u6362\u4E2A\u4EBA" without who), make NO operations and put ONE short question in "ask", naming the candidate items. Use the conversation so far to resolve references like "\u90A3\u9879 / \u518D\u5F80\u540E\u63A8\u4E24\u5929" before asking.',
+    `8. Never invent numbers, names or dates. For a new task keep the user's own wording (do not add product names or details they did not say) and leave "standard" empty unless they gave one. When asked to make a text more specific, rewrite it with what is already known.`,
+    '9. "reply": one short sentence. Never say something was changed unless there is an operation for it. If nothing needs to change, say why. If the user asks a question about the list instead of asking for a change, answer it in "reply" with no operations.',
+    '10. Write "ask" and "reply" in the language of the instruction; write task text in the language of the existing items.',
     "Output: ONLY a JSON object, no markdown fence:",
-    '{ "reply": <one short sentence>, "summary": <updated overview in markdown; omit if unchanged>, "items": [ { "no": <current item number; omit for a new item>, "dept": <department name>, "title": <string>, "standard": <string>, "due": "YYYY-MM-DD", "assignee": <person name or ""> } ] }',
+    '{ "ops": [ <operations, [] if none> ], "summary": <new overview in markdown, ONLY if the user asked to change the overview>, "ask": <question, ONLY when you need clarification>, "reply": <one short sentence> }',
     "",
-    `Today: ${i.today}`,
+    "Calendar:",
+    i.calendar,
     "Departments:",
     i.depts,
     "People (name \xB7 department):",
     i.people,
+    ...i.defaults ? ['Department default assignee (who a task goes to when its assignee is ""):', i.defaults] : [],
     "Current overview:",
     i.summary || "(none)",
     'Current items (no. | department | title | standard | due | assignee, "" = department default):',
     i.items,
-    ...i.history ? ["Earlier in this conversation:", i.history] : [],
+    ...i.history ? ["Conversation so far:", i.history] : [],
     "Instruction:",
     i.instruction
   ].join("\n");
@@ -9703,11 +9734,12 @@ async function generatePlan(i) {
   if (!summary) summary = fallbackSummary2(meeting, decisions, items, org);
   return { generatedAt: Date.now(), summary, items };
 }
-var DEFAULT_ASSIGNEE = /^(默认|\(默认\)|（默认）|部门负责人|default)$/i;
+var DEFAULT_ASSIGNEE = /^(默认|\(默认\)|（默认）|部门负责人|部门默认|default)$/i;
+var NAME_WITH_DEPT = /^(.+?)\s*(?:[@·•|｜]\s*(.+)|[（(]\s*(.+?)\s*[）)])$/;
 async function revisePlan(i) {
   const { org, today } = i;
   const instruction = String(i.instruction || "").trim().slice(0, 1e3);
-  const fail2 = (reply2) => ({ ok: false, reply: reply2, items: i.items, summary: i.summary, changes: [], skipped: [] });
+  const fail2 = (reply2) => ({ ok: false, reply: reply2, items: i.items, summary: i.summary, changes: [], changedIds: [], skipped: [] });
   if (!instruction) return fail2((0, import_i18n8.t)("\u8BF7\u5148\u8BF4\u4E00\u4E0B\u8981\u600E\u4E48\u6539"));
   const deptName2 = (id) => org.depts.find((d) => d.id === id)?.name || "";
   const active = org.people.filter((p) => !p.left);
@@ -9717,9 +9749,10 @@ async function revisePlan(i) {
   let raw = null;
   try {
     raw = await i.llm(planRevisePrompt({
-      today,
+      calendar: calendarHint(today),
       depts: org.depts.map((d) => d.name).join("\n"),
       people: active.slice(0, 400).map((p) => `${p.name} \xB7 ${deptName2(p.deptId) || "-"}`).join("\n"),
+      defaults: i.defaults ? [...new Set(i.items.map((x) => x.deptId))].filter((d) => deptName2(d)).map((d) => `${deptName2(d)}: ${i.defaults[d] || "(none)"}`).join("\n") : void 0,
       items: lines.join("\n") || "(none)",
       summary: i.summary || "",
       instruction,
@@ -9728,67 +9761,138 @@ async function revisePlan(i) {
   } catch {
     raw = null;
   }
-  if (!raw) return fail2((0, import_i18n8.t)("\u6CA1\u6709\u8FDE\u4E0A\u5927\u6A21\u578B\uFF0C\u8FD9\u6B21\u6CA1\u6CD5\u6309\u4E00\u53E5\u8BDD\u6539\u65B9\u6848\uFF1B\u53EF\u4EE5\u76F4\u63A5\u5728\u4EFB\u52A1\u6E05\u5355\u91CC\u6539"));
+  if (!raw) return fail2((0, import_i18n8.t)("\u6CA1\u6709\u8FDE\u4E0A\u5927\u6A21\u578B\uFF0C\u8FD9\u6B21\u6CA1\u6CD5\u6309\u5BF9\u8BDD\u6539\u4EFB\u52A1\uFF1B\u53EF\u4EE5\u76F4\u63A5\u5728\u4EFB\u52A1\u6E05\u5355\u91CC\u6539"));
   const j = parseLlmJson(raw);
-  if (!j || !Array.isArray(j.items)) return fail2((0, import_i18n8.t)("\u8FD9\u6B21\u6CA1\u770B\u61C2\u8981\u600E\u4E48\u6539\uFF0C\u6362\u4E2A\u8BF4\u6CD5\u8BD5\u8BD5"));
-  const reply = typeof j.reply === "string" ? truncate(j.reply.trim(), 200) : "";
-  const out = [];
+  const ask = typeof j?.ask === "string" ? truncate(j.ask.trim(), 300) : "";
+  if (!j || typeof j !== "object" || !Array.isArray(j.ops) && !ask && typeof j.summary !== "string" && typeof j.reply !== "string") return fail2((0, import_i18n8.t)("\u8FD9\u6B21\u6CA1\u770B\u61C2\u8981\u600E\u4E48\u6539\uFF0C\u6362\u4E2A\u8BF4\u6CD5\u8BD5\u8BD5"));
+  const ops = Array.isArray(j.ops) ? j.ops.slice(0, 400) : [];
+  const modelReply = typeof j.reply === "string" ? truncate(j.reply.trim(), 200) : "";
+  const rows = i.items.map((x, k) => ({ item: { ...x }, no: k + 1 }));
+  const byNo = (n) => rows.find((r) => r.no === n && !r.deleted);
   const skipped = [];
-  const used = /* @__PURE__ */ new Set();
   let seq = 0;
-  for (const it of j.items.slice(0, 200)) {
-    const no = Number(it?.no);
-    const base = Number.isInteger(no) && no >= 1 && no <= i.items.length && !used.has(no) ? i.items[no - 1] : void 0;
-    if (base) used.add(no);
-    const label = base ? (0, import_i18n8.t)("\u7B2C {n} \u9879", { n: no }) : (0, import_i18n8.t)("\u65B0\u52A0\u7684\u4E00\u9879");
-    const t = typeof it?.title === "string" ? truncate(it.title.replace(/\s+/g, " ").trim(), 200) : "";
-    const title = t.length >= 2 ? t : base?.title || "";
-    if (!title) {
+  let valid = 0;
+  const pickAssignee = (text, deptId, label) => {
+    const a = text.trim();
+    if (!a || DEFAULT_ASSIGNEE.test(a)) return { ok: true };
+    let cands = active.filter((p) => p.name === a);
+    let hint = "";
+    const m = NAME_WITH_DEPT.exec(a);
+    if (!cands.length && m) {
+      cands = active.filter((p) => p.name === m[1].trim());
+      hint = (m[2] || m[3] || "").trim();
+    }
+    const shown = truncate(m && !active.some((p) => p.name === a) ? m[1].trim() : a, 20);
+    if (!cands.length) {
+      skipped.push((0, import_i18n8.t)("{p0}\uFF1A\u901A\u8BAF\u5F55\u91CC\u627E\u4E0D\u5230\u300C{p1}\u300D\uFF0C\u4E0B\u53D1\u7ED9\u6CA1\u6539", { p0: label, p1: shown }));
+      return { ok: false };
+    }
+    if (cands.length === 1) return { id: cands[0].id, ok: true };
+    const hinted = hint ? resolveDepts(hint, org.depts) : [];
+    const narrowed = hint ? cands.filter((p) => hinted.includes(p.deptId)) : cands.filter((p) => p.deptId === deptId);
+    if (narrowed.length === 1) return { id: narrowed[0].id, ok: true };
+    const where = [...new Set(cands.map((p) => deptName2(p.deptId) || "-"))].join((0, import_i18n8.t)("\u3001"));
+    skipped.push((0, import_i18n8.t)("{p0}\uFF1A\u901A\u8BAF\u5F55\u91CC\u6709 {n} \u4F4D\u300C{p1}\u300D\uFF08{p2}\uFF09\uFF0C\u4E0B\u53D1\u7ED9\u6CA1\u6539\uFF0C\u8BF7\u8BF4\u660E\u662F\u54EA\u4E2A\u90E8\u95E8\u7684", { p0: label, n: cands.length, p1: shown, p2: where }));
+    return { ok: false };
+  };
+  const applyFields = (item, op, label, isNew) => {
+    const t = typeof op?.title === "string" ? truncate(op.title.replace(/\s+/g, " ").trim(), 200) : "";
+    if (t.length >= 2) item.title = t;
+    if (!item.title && isNew) {
       skipped.push((0, import_i18n8.t)("{p0}\u6CA1\u5199\u6267\u884C\u4E8B\u9879\uFF0C\u6CA1\u52A0", { p0: label }));
-      continue;
+      return false;
     }
-    let deptId = base?.deptId || "";
-    const dRaw = typeof it?.dept === "string" ? it.dept.trim() : "";
-    if (dRaw && dRaw !== deptName2(deptId)) {
+    const dRaw = typeof op?.dept === "string" ? op.dept.trim() : "";
+    let deptChanged = false;
+    if (dRaw && dRaw !== deptName2(item.deptId)) {
       const ids = resolveDepts(dRaw, org.depts);
-      if (ids.length) deptId = ids[0];
-      else {
-        skipped.push(base ? (0, import_i18n8.t)("{p0}\uFF1A\u901A\u8BAF\u5F55\u91CC\u6CA1\u6709\u300C{p1}\u300D\u8FD9\u4E2A\u90E8\u95E8\uFF0C\u4FDD\u7559\u539F\u90E8\u95E8", { p0: label, p1: truncate(dRaw, 30) }) : (0, import_i18n8.t)("{p0}\uFF1A\u901A\u8BAF\u5F55\u91CC\u6CA1\u6709\u300C{p1}\u300D\u8FD9\u4E2A\u90E8\u95E8\uFF0C\u6CA1\u52A0", { p0: label, p1: truncate(dRaw, 30) }));
-        if (!base) continue;
+      if (ids.length) {
+        deptChanged = ids[0] !== item.deptId;
+        item.deptId = ids[0];
+      } else {
+        skipped.push(isNew ? (0, import_i18n8.t)("{p0}\uFF1A\u901A\u8BAF\u5F55\u91CC\u6CA1\u6709\u300C{p1}\u300D\u8FD9\u4E2A\u90E8\u95E8\uFF0C\u6CA1\u52A0", { p0: label, p1: truncate(dRaw, 30) }) : (0, import_i18n8.t)("{p0}\uFF1A\u901A\u8BAF\u5F55\u91CC\u6CA1\u6709\u300C{p1}\u300D\u8FD9\u4E2A\u90E8\u95E8\uFF0C\u4FDD\u7559\u539F\u90E8\u95E8", { p0: label, p1: truncate(dRaw, 30) }));
+        if (isNew) return false;
       }
     }
-    if (!deptId) {
+    if (!item.deptId && isNew) {
       skipped.push((0, import_i18n8.t)("{p0}\u6CA1\u6709\u8D23\u4EFB\u90E8\u95E8\uFF0C\u6CA1\u52A0", { p0: label }));
+      return false;
+    }
+    const dueRaw = typeof op?.due === "string" ? op.due.trim().slice(0, 10) : "";
+    if (dueRaw && dueRaw !== item.due) {
+      if (!isDateStr(dueRaw)) skipped.push((0, import_i18n8.t)("{p0}\uFF1A\u300C{p1}\u300D\u4E0D\u662F\u65E5\u671F\uFF0C\u5B8C\u6210\u65F6\u95F4\u6CA1\u6539", { p0: label, p1: truncate(dueRaw, 20) }));
+      else if (dueRaw < today) skipped.push((0, import_i18n8.t)("{p0}\uFF1A{p1} \u5DF2\u7ECF\u8FC7\u53BB\u4E86\uFF0C\u5B8C\u6210\u65F6\u95F4\u6CA1\u6539", { p0: label, p1: dueRaw }));
+      else item.due = dueRaw;
+    }
+    if (!item.due && isNew) {
+      item.due = dueFromText(item.title, today) || defaultDue(item.title, today);
+      skipped.push((0, import_i18n8.t)("{p0}\uFF1A\u6CA1\u6709\u7ED9\u51FA\u53EF\u7528\u7684\u5B8C\u6210\u65F6\u95F4\uFF0C\u5148\u586B\u4E86 {p1}\uFF0C\u8BF7\u6838\u5BF9", { p0: label, p1: item.due }));
+    }
+    if (typeof op?.standard === "string") item.standard = truncate(op.standard.trim(), 2e3);
+    if (typeof op?.assignee === "string") {
+      if (op.assignee.trim() !== personName2(item.assigneeId) || deptChanged) {
+        const got = pickAssignee(op.assignee, item.deptId, label);
+        if (got.ok) {
+          if (got.id) item.assigneeId = got.id;
+          else delete item.assigneeId;
+        }
+      }
+    } else if (deptChanged && item.assigneeId) {
+      delete item.assigneeId;
+    }
+    return true;
+  };
+  for (const op of ops) {
+    const kind = String(op?.op || "").trim().toLowerCase();
+    const no = Number(op?.no);
+    if (kind === "update" || kind === "delete" || kind === "move") {
+      const row = Number.isInteger(no) ? byNo(no) : void 0;
+      if (!row) {
+        skipped.push((0, import_i18n8.t)("\u6E05\u5355\u91CC\u6CA1\u6709\u7B2C {n} \u9879\uFF0C\u8FD9\u4E00\u6B65\u6CA1\u505A", { n: Number.isFinite(no) ? no : "?" }));
+        continue;
+      }
+      if (kind === "delete") {
+        row.deleted = true;
+        valid++;
+        continue;
+      }
+      if (kind === "update") {
+        applyFields(row.item, op, (0, import_i18n8.t)("\u7B2C {n} \u9879", { n: no }), false);
+        valid++;
+        continue;
+      }
+      const to = Number(op?.to);
+      if (!Number.isInteger(to)) {
+        skipped.push((0, import_i18n8.t)("\u7B2C {n} \u9879\u8981\u632A\u5230\u54EA\u513F\u6CA1\u8BF4\u6E05\u695A\uFF0C\u8FD9\u4E00\u6B65\u6CA1\u505A", { n: no }));
+        continue;
+      }
+      rows.splice(rows.indexOf(row), 1);
+      const live = rows.filter((r) => !r.deleted);
+      const anchor = live[Math.min(Math.max(1, to), live.length + 1) - 1];
+      rows.splice(anchor ? rows.indexOf(anchor) : rows.length, 0, row);
+      valid++;
       continue;
     }
-    let due = base?.due || "";
-    const dueRaw = typeof it?.due === "string" ? it.due.trim().slice(0, 10) : "";
-    if (dueRaw && dueRaw !== due) {
-      if (isDateStr(dueRaw)) due = dueRaw;
-      else skipped.push((0, import_i18n8.t)("{p0}\uFF1A\u300C{p1}\u300D\u4E0D\u662F\u65E5\u671F\uFF0C\u5B8C\u6210\u65F6\u95F4\u6CA1\u6539", { p0: label, p1: truncate(dueRaw, 20) }));
-    }
-    if (!due) due = dueFromText(title, today) || defaultDue(title, today);
-    const standard = typeof it?.standard === "string" ? truncate(it.standard.trim(), 2e3) : base?.standard || "";
-    let assigneeId = base?.assigneeId;
-    if (typeof it?.assignee === "string") {
-      const a = it.assignee.trim();
-      if (!a || DEFAULT_ASSIGNEE.test(a)) assigneeId = void 0;
-      else if (a !== personName2(assigneeId)) {
-        const hit = active.filter((p) => p.name === a);
-        if (hit.length === 1) assigneeId = hit[0].id;
-        else skipped.push(hit.length ? (0, import_i18n8.t)("{p0}\uFF1A\u901A\u8BAF\u5F55\u91CC\u6709\u597D\u51E0\u4F4D\u300C{p1}\u300D\uFF0C\u4E0B\u53D1\u7ED9\u6CA1\u6539\uFF0C\u8BF7\u5728\u6E05\u5355\u91CC\u9009", { p0: label, p1: truncate(a, 20) }) : (0, import_i18n8.t)("{p0}\uFF1A\u901A\u8BAF\u5F55\u91CC\u627E\u4E0D\u5230\u300C{p1}\u300D\uFF0C\u4E0B\u53D1\u7ED9\u6CA1\u6539", { p0: label, p1: truncate(a, 20) }));
+    if (kind === "add") {
+      const item = { id: `new-rv-${Date.now().toString(36)}-${seq++}`, deptId: "", title: "", standard: "", due: "" };
+      const t = typeof op?.title === "string" ? op.title.replace(/\s+/g, " ").trim() : "";
+      if (!applyFields(item, op, t ? (0, import_i18n8.t)("\u65B0\u52A0\u7684\u300C{p0}\u300D", { p0: truncate(t, 20) }) : (0, import_i18n8.t)("\u65B0\u52A0\u7684\u4E00\u9879"), true)) continue;
+      const after = Number(op?.after);
+      let at = rows.length;
+      if (Number.isInteger(after)) {
+        const k = rows.findIndex((r) => r.no === after);
+        if (k >= 0) {
+          at = k + 1;
+          while (at < rows.length && rows[at].no === void 0 && rows[at].after === after) at++;
+        }
       }
+      rows.splice(at, 0, { item, ...Number.isInteger(after) ? { after } : {} });
+      valid++;
+      continue;
     }
-    out.push({
-      id: base?.id || `new-rv-${Date.now().toString(36)}-${seq++}`,
-      deptId,
-      title,
-      standard,
-      due,
-      ...base?.decisionId ? { decisionId: base.decisionId } : {},
-      ...assigneeId ? { assigneeId } : {}
-    });
+    skipped.push((0, import_i18n8.t)("\u6709\u4E00\u6B65\u64CD\u4F5C\u6CA1\u770B\u61C2\uFF0C\u8DF3\u8FC7\u4E86"));
   }
+  const out = rows.filter((r) => !r.deleted).map((r) => r.item);
   if (!out.length) return fail2((0, import_i18n8.t)("\u6539\u5B8C\u4E00\u9879\u4EFB\u52A1\u90FD\u4E0D\u5269\u4E86\uFF0C\u6CA1\u6709\u5E94\u7528\uFF1B\u8981\u6E05\u7A7A\u8BF7\u5728\u4EFB\u52A1\u6E05\u5355\u91CC\u624B\u52A8\u5220"));
   let summary = i.summary || "";
   if (typeof j.summary === "string" && j.summary.trim() && j.summary.trim() !== summary.trim()) {
@@ -9800,19 +9904,47 @@ async function revisePlan(i) {
     ]);
     summary = truncate(guardNumbers(j.summary.trim(), allowed).text, 2e4);
   }
-  const changes = diffPlanItems(i.items, out, org);
+  const diff = diffPlan(i.items, out, org);
+  const changes = diff.lines;
   if (summary !== (i.summary || "")) changes.push((0, import_i18n8.t)("\u65B9\u6848\u6982\u8FF0\u6539\u4E86"));
-  return { ok: true, reply, items: out, summary, changes, skipped };
+  let reply = modelReply;
+  if (!changes.length && !skipped.length && !ask) {
+    reply = valid ? (0, import_i18n8.t)("\u6CA1\u6709\u6539\u52A8\uFF1A\u4EFB\u52A1\u6E05\u5355\u91CC\u5DF2\u7ECF\u662F\u8FD9\u6837\u4E86") : (0, import_i18n8.t)("\u6CA1\u6709\u6539\u52A8\u3002{p0}", { p0: modelReply }).trim();
+  }
+  return { ok: true, reply, ...ask ? { ask } : {}, items: out, summary, changes, changedIds: diff.ids, skipped };
 }
-function diffPlanItems(before, after, org) {
+function diffPlan(before, after, org) {
   const deptName2 = (id) => org.depts.find((d) => d.id === id)?.name || id || "-";
-  const who = (id) => id ? org.people.find((p) => p.id === id)?.name || id : (0, import_i18n8.t)("\u90E8\u95E8\u9ED8\u8BA4");
+  const who = (id) => {
+    if (!id) return (0, import_i18n8.t)("\u90E8\u95E8\u9ED8\u8BA4");
+    const p = org.people.find((x) => x.id === id);
+    if (!p) return id;
+    return org.people.filter((x) => !x.left && x.name === p.name).length > 1 ? (0, import_i18n8.t)("{p0}\uFF08{p1}\uFF09", { p0: p.name, p1: deptName2(p.deptId) }) : p.name;
+  };
+  const oldNo = new Map(before.map((x, k) => [x.id, k + 1]));
   const old = new Map(before.map((x) => [x.id, x]));
+  const kept = after.filter((x) => oldNo.has(x.id));
+  const seqNo = kept.map((x) => oldNo.get(x.id));
+  const len = seqNo.map(() => 1);
+  const prev = seqNo.map(() => -1);
+  let best = -1;
+  for (let a = 0; a < seqNo.length; a++) {
+    for (let b = 0; b < a; b++) if (seqNo[b] < seqNo[a] && len[b] + 1 > len[a]) {
+      len[a] = len[b] + 1;
+      prev[a] = b;
+    }
+    if (best < 0 || len[a] > len[best]) best = a;
+  }
+  const still = /* @__PURE__ */ new Set();
+  for (let k = best; k >= 0; k = prev[k]) still.add(kept[k].id);
+  const moved = new Set(kept.filter((x) => !still.has(x.id)).map((x) => x.id));
   const out = [];
+  const ids = [];
   after.forEach((x, k) => {
     const n = k + 1;
     const o = old.get(x.id);
     if (!o) {
+      ids.push(x.id);
       out.push((0, import_i18n8.t)("\u65B0\u52A0\u7B2C {n} \u9879\u300C{p0}\u300D\uFF08{p1}\uFF0C{p2} \u5B8C\u6210\uFF09", { n, p0: truncate(x.title, 40), p1: deptName2(x.deptId), p2: x.due }));
       return;
     }
@@ -9822,11 +9954,20 @@ function diffPlanItems(before, after, org) {
     if ((o.standard || "") !== (x.standard || "")) parts.push((0, import_i18n8.t)("\u4EA4\u4ED8\u6807\u51C6\u6539\u4E86"));
     if (o.due !== x.due) parts.push((0, import_i18n8.t)("\u5B8C\u6210\u65F6\u95F4 {p0} \u2192 {p1}", { p0: o.due || "-", p1: x.due }));
     if ((o.assigneeId || "") !== (x.assigneeId || "")) parts.push((0, import_i18n8.t)("\u4E0B\u53D1\u7ED9 {p0} \u2192 {p1}", { p0: who(o.assigneeId), p1: who(x.assigneeId) }));
-    if (parts.length) out.push((0, import_i18n8.t)("\u7B2C {n} \u9879\u300C{p0}\u300D\uFF1A{p1}", { n, p0: truncate(x.title, 30), p1: parts.join((0, import_i18n8.t)("\uFF1B")) }));
+    const was = oldNo.get(x.id);
+    if (parts.length || moved.has(x.id)) ids.push(x.id);
+    if (parts.length) {
+      const line = (0, import_i18n8.t)("\u7B2C {n} \u9879\u300C{p0}\u300D\uFF1A{p1}", { n: was, p0: truncate(o.title, 30), p1: parts.join((0, import_i18n8.t)("\uFF1B")) });
+      out.push(was === n ? line : (0, import_i18n8.t)("{p0}\uFF08\u73B0\u5728\u6392\u7B2C {n}\uFF09", { p0: line, n }));
+    } else if (moved.has(x.id)) {
+      out.push((0, import_i18n8.t)("\u7B2C {n} \u9879\u300C{p0}\u300D\u632A\u5230\u4E86\u7B2C {m} \u4F4D", { n: was, p0: truncate(x.title, 30), m: n }));
+    }
   });
-  const kept = new Set(after.map((x) => x.id));
-  for (const o of before) if (!kept.has(o.id)) out.push((0, import_i18n8.t)("\u5220\u6389\u4E86\u300C{p0}\u300D", { p0: truncate(o.title, 40) }));
-  return out;
+  const left = new Set(after.map((x) => x.id));
+  before.forEach((o, k) => {
+    if (!left.has(o.id)) out.push((0, import_i18n8.t)("\u5220\u6389\u4E86\u7B2C {n} \u9879\u300C{p0}\u300D", { n: k + 1, p0: truncate(o.title, 40) }));
+  });
+  return { lines: out, ids };
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/reports.ts
@@ -18263,7 +18404,8 @@ var MeetingMgmtService = class {
         history,
         org: s.org,
         today: ymd(c.now),
-        llm: this.llm
+        llm: this.llm,
+        defaults: Object.fromEntries([...new Set(items.map((x) => x.deptId))].filter(Boolean).map((d) => [d, deptDefaultAssignee(s.org, d, s.settings.deptAssignees)?.person.name || ""]).filter((x) => x[1]))
       });
     },
     "meeting.plan.confirm": (c, p) => {

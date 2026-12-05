@@ -114,30 +114,68 @@ export function planPrompt(i: { today: string; decisions: string; depts: string;
   ].join('\n');
 }
 
-/** 「一句话改方案」（2026-12-05）：按用户的一句话改执行方案的任务清单 / 概述，只改他说的，其余原样返回 */
-export function planRevisePrompt(i: { today: string; depts: string; people: string; items: string; summary: string; instruction: string; history?: string }): string {
+const WEEKDAYS = ['Sun 周日', 'Mon 周一', 'Tue 周二', 'Wed 周三', 'Thu 周四', 'Fri 周五', 'Sat 周六'];
+
+/**
+ * 给模型查的日历（模型自己推星期几常错：实测「下周三」给成了周四）：今天星期几、本周 / 下周 / 下下周每天的日期、本月和下月最后一天。
+ * 一周从周一算起。today 是 YYYY-MM-DD。
+ */
+export function calendarHint(today: string): string {
+  const [y, m, d] = today.split('-').map(Number) as [number, number, number];
+  const at = (offset: number): Date => new Date(Date.UTC(y, m - 1, d + offset));
+  const ymd = (dt: Date): string => dt.toISOString().slice(0, 10);
+  const wd = at(0).getUTCDay();
+  const toMonday = -((wd + 6) % 7);
+  const week = (n: number): string => Array.from({ length: 7 }, (_, k) => { const dt = at(toMonday + n * 7 + k); return `${WEEKDAYS[dt.getUTCDay()]} ${ymd(dt)}`; }).join(', ');
+  // 某月最后一天 = 下个月第 0 天
+  const monthEnd = (ahead: number): string => ymd(new Date(Date.UTC(y, m + ahead, 0)));
   return [
-    'You edit the execution plan (task list) of a meeting according to the user\'s instruction.',
-    'Change ONLY what the instruction asks for; return every other item and field exactly as it is now.',
-    'Each item has exactly one department. "dept" MUST be a name from the department list. Never invent a department.',
-    '"assignee" MUST be a name from the people list, or "" to use the department default.',
-    'Dates are YYYY-MM-DD. Resolve relative dates (e.g. 下周五, 推迟一周, 本周内) against Today.',
-    'To delete an item, leave it out. To add an item, omit "no".',
-    'If the instruction is unclear or impossible, return the items unchanged and say in "reply" what you need (one short sentence).',
-    'Write in Simplified Chinese.',
+    `Today: ${today} (${WEEKDAYS[wd]})`,
+    `This week 本周: ${week(0)}`,
+    `Next week 下周: ${week(1)}`,
+    `Week after next 下下周: ${week(2)}`,
+    `Last day of this month 本月底: ${monthEnd(0)}; last day of next month 下月底: ${monthEnd(1)}`,
+  ].join('\n');
+}
+
+/**
+ * 「对话改任务」（2026-12-05）：把任务负责人的一句话变成对任务清单的操作（改 / 加 / 删 / 挪）。
+ * 只输出要做的操作，没提到的任务不经过模型——整份重写时模型漏写一项就等于删掉一项。
+ */
+export function planRevisePrompt(i: { calendar: string; depts: string; people: string; defaults?: string; items: string; summary: string; instruction: string; history?: string }): string {
+  return [
+    'You help the task owner of a meeting edit its task list through conversation. Turn the latest instruction into edit operations.',
+    'Rules:',
+    '1. Output operations ONLY for what the instruction asks. Items you do not mention stay exactly as they are; never repeat unchanged items.',
+    '2. "no" is the item number in "Current items". Numbers refer to that list and do not shift while you write operations.',
+    '3. Operations:',
+    '   {"op":"update","no":N, ...ONLY the fields to change among "dept","title","standard","due","assignee"}',
+    '   {"op":"add","dept":<department>,"title":<string>,"standard":<string>,"due":"YYYY-MM-DD","assignee":<person or "">,"after":N}  ("after": place it right after item N; omit to append at the end)',
+    '   {"op":"delete","no":N}',
+    '   {"op":"move","no":N,"to":M}  (item N becomes the M-th item of the list)',
+    '   Split an item = update it + add the other part with "after". Merge two items = update one + delete the other.',
+    '4. "dept" MUST be copied exactly from the department list. If the user names a department that is not in the list, do not pick a similar one: make no operation for it and ask.',
+    '5. "assignee" MUST be a name copied exactly from the people list; "" means the department default. If several people share that name, write "name@department".',
+    '6. Dates are YYYY-MM-DD. Look weekdays and relative dates (下周三, 本周五, 月底, next Friday) up in the Calendar; do not work out weekdays yourself. "推迟一周 / 提前三天" shift the item\'s current date.',
+    '7. Ask instead of guessing: when the instruction could mean more than one item and you cannot tell which, or it does not say what to change to (e.g. "推迟一下" without how long, "换个人" without who), make NO operations and put ONE short question in "ask", naming the candidate items. Use the conversation so far to resolve references like "那项 / 再往后推两天" before asking.',
+    '8. Never invent numbers, names or dates. For a new task keep the user\'s own wording (do not add product names or details they did not say) and leave "standard" empty unless they gave one. When asked to make a text more specific, rewrite it with what is already known.',
+    '9. "reply": one short sentence. Never say something was changed unless there is an operation for it. If nothing needs to change, say why. If the user asks a question about the list instead of asking for a change, answer it in "reply" with no operations.',
+    '10. Write "ask" and "reply" in the language of the instruction; write task text in the language of the existing items.',
     'Output: ONLY a JSON object, no markdown fence:',
-    '{ "reply": <one short sentence>, "summary": <updated overview in markdown; omit if unchanged>, "items": [ { "no": <current item number; omit for a new item>, "dept": <department name>, "title": <string>, "standard": <string>, "due": "YYYY-MM-DD", "assignee": <person name or ""> } ] }',
+    '{ "ops": [ <operations, [] if none> ], "summary": <new overview in markdown, ONLY if the user asked to change the overview>, "ask": <question, ONLY when you need clarification>, "reply": <one short sentence> }',
     '',
-    `Today: ${i.today}`,
+    'Calendar:',
+    i.calendar,
     'Departments:',
     i.depts,
     'People (name · department):',
     i.people,
+    ...(i.defaults ? ['Department default assignee (who a task goes to when its assignee is ""):', i.defaults] : []),
     'Current overview:',
     i.summary || '(none)',
     'Current items (no. | department | title | standard | due | assignee, "" = department default):',
     i.items,
-    ...(i.history ? ['Earlier in this conversation:', i.history] : []),
+    ...(i.history ? ['Conversation so far:', i.history] : []),
     'Instruction:',
     i.instruction,
   ].join('\n');

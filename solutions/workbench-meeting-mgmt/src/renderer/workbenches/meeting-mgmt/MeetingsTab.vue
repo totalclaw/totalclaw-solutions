@@ -13,8 +13,15 @@
 
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i><span>{{ error }}</span><button type="button" class="ss-link" @click="refresh">{{ $t('重试') }}</button></p>
 
-    <div ref="gridEl" class="mm-meetings__grid" :style="paneStyle">
-      <aside class="mm-mlist" data-test="mm-meeting-list-pane">
+    <div ref="gridEl" class="mm-meetings__grid" :class="{ 'mm-meetings__grid--wide': listFolded }" :style="paneStyle">
+      <!-- 正在改执行方案时会议列表收成一条窄栏（给「左对话、右清单」腾宽度），点一下展开 -->
+      <button v-if="listFolded" type="button" class="mm-mrail" :title="$t('展开会议列表')" :aria-label="$t('展开会议列表')" data-test="mm-meeting-list-expand" @click="listPinned = true">
+        <i class="ri-side-bar-line" aria-hidden="true"></i><span>{{ $t('会议列表') }}</span>
+      </button>
+      <aside v-show="!listFolded" class="mm-mlist" data-test="mm-meeting-list-pane">
+        <button v-if="detailWide" type="button" class="mm-mlist__fold" data-test="mm-meeting-list-fold" @click="listPinned = false">
+          <i class="ri-side-bar-line" aria-hidden="true"></i>{{ $t('收起会议列表') }}
+        </button>
         <div class="mm-chips">
           <button
             v-for="f in FILTERS"
@@ -76,6 +83,7 @@
         class="mm-meetings__detail"
         :meeting-id="selectedId"
         :focus="focus"
+        @wide="detailWide = $event"
         @changed="refreshList"
         @role="emit('role', $event)"
       />
@@ -174,6 +182,14 @@ function select(id: string): void {
   lastMeetingId.value = id;
 }
 watch(selectedId, (id) => { if (!id) emit('role', ''); });
+/**
+ * 会议详情正在改执行方案（左对话、右清单要宽度）：会议列表收成窄栏；用户点开过（listPinned）就留着，换会议时恢复自动。
+ * 换会议时同步清掉（新详情挂载前），免得上一场的状态带过来。
+ */
+const detailWide = ref(false);
+const listPinned = ref(false);
+const listFolded = computed(() => detailWide.value && !listPinned.value);
+watch(selectedId, () => { detailWide.value = false; listPinned.value = false; }, { flush: 'sync' });
 function onCreated(id: string): void {
   createOpen.value = false;
   filter.value = 'all';
@@ -250,6 +266,20 @@ defineExpose({ refresh });
 .mm-btn.primary:hover { filter: brightness(1.06); }
 
 .mm-meetings__grid { display: grid; grid-template-columns: minmax(240px, 280px) minmax(0, 1fr); gap: 18px; align-items: start; }
+/* 会议列表收成窄栏 */
+.mm-meetings__grid--wide { grid-template-columns: 36px minmax(0, 1fr); gap: 12px; }
+.mm-mrail {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; width: 36px; height: var(--mm-pane-h, auto); min-height: 120px; padding: 12px 0; box-sizing: border-box;
+  border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); color: var(--color-text-secondary); font: inherit; font-size: 12.5px; cursor: pointer;
+}
+.mm-mrail:hover { border-color: var(--color-brand); color: var(--color-brand); }
+.mm-mrail i { font-size: 17px; }
+.mm-mrail span { writing-mode: vertical-rl; letter-spacing: 2px; }
+.mm-mlist__fold {
+  display: inline-flex; align-items: center; gap: 4px; justify-self: start; padding: 2px 8px; border-radius: var(--radius-3); border: 1px dashed var(--color-border);
+  background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 12px; cursor: pointer;
+}
+.mm-mlist__fold:hover { color: var(--color-brand); border-color: var(--color-brand); }
 /* 左右各自滚动（高度由脚本算好放在 --mm-pane-h） */
 .mm-meetings__grid > .mm-mlist,
 .mm-meetings__grid > .mm-meetings__detail { max-height: var(--mm-pane-h, none); overflow-y: auto; overscroll-behavior: contain; }
@@ -257,6 +287,8 @@ defineExpose({ refresh });
 .mm-meetings__grid > .mm-mlist > .mm-chips { position: sticky; top: 0; z-index: 1; padding-bottom: 6px; background: var(--color-bg-main, var(--color-bg-canvas)); }
 @media (max-width: 1000px) {
   .mm-meetings__grid { grid-template-columns: minmax(0, 1fr); }
+  .mm-mrail { flex-direction: row; width: auto; height: auto; min-height: 0; padding: 6px 12px; }
+  .mm-mrail span { writing-mode: horizontal-tb; letter-spacing: 0; }
   .mm-meetings__grid > .mm-mlist,
   .mm-meetings__grid > .mm-meetings__detail { max-height: none; overflow-y: visible; }
 }

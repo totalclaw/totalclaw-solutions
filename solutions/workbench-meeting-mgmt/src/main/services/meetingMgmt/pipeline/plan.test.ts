@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MmMeeting, MmOrg, MmProject } from '../../../../shared/meetingMgmt/types';
 import type { MmPlanItem } from '../../../../shared/meetingMgmt/types';
 import { deptsMentioned, diffPlanItems, dueFromText, generatePlan, resolveDepts, revisePlan } from './plan';
+import { calendarHint } from './prompts';
 
 const org: MmOrg = {
   source: 'demo',
@@ -109,75 +110,158 @@ describe('部门与日期解析', () => {
   });
 });
 
-describe('revisePlan：一句话改方案（2026-12-05）', () => {
+describe('revisePlan：对话改任务（模型只给操作，代码核对后应用）', () => {
   const items: MmPlanItem[] = [
     { id: 'pi_1', deptId: 'd-rd', title: '发布二期', standard: '上线', due: '2026-11-25', decisionId: 'dc_1' },
     { id: 'pi_2', deptId: 'd-qa', title: '回归测试', standard: '用例全过', due: '2026-11-28', assigneeId: 'u3' },
+    { id: 'pi_3', deptId: 'd-mk', title: '出宣传稿', standard: '定稿', due: '2026-11-30' },
   ];
   const run = (reply: unknown, over: Partial<Parameters<typeof revisePlan>[0]> = {}) => {
     let prompt = '';
     const llm = async (pr: string) => { prompt = pr; return typeof reply === 'string' || reply === null ? (reply as string | null) : JSON.stringify(reply); };
-    return revisePlan({ items, summary: '二期分两项推进', instruction: '把回归测试推迟一周，交给林晓；加一项市场中心下周五前出宣传稿', org, today, llm, ...over }).then((r) => ({ r, prompt }));
+    return revisePlan({ items, summary: '二期分三项推进', instruction: '照着改', org, today, llm, ...over }).then((r) => ({ r, prompt }));
   };
+  const shape = (r: { items: MmPlanItem[] }) => r.items.map((x) => [x.id.startsWith('new-') ? 'new' : x.id, x.deptId, x.due, x.assigneeId ?? '']);
 
-  it('改期、换人、加项：按模型给的改，没提到的字段沿用；决议来源跟着原项；改动由代码比对出来', async () => {
+  it('改 / 加：只动操作里点到的项和字段，其余原样；新加的按 after 插在指定项后面；决议来源跟着原项', async () => {
     const { r, prompt } = await run({
       reply: '已改好',
-      items: [
-        { no: 1, dept: '研发部', title: '发布二期', standard: '上线', due: '2026-11-25', assignee: '' },
-        { no: 2, dept: '测试部', title: '回归测试', standard: '用例全过', due: '2026-12-05', assignee: '林晓' },
-        { dept: '市场中心', title: '出宣传稿', standard: '定稿', due: '2026-11-20', assignee: '' },
+      ops: [
+        { op: 'update', no: 2, due: '2026-12-05', assignee: '林晓' },
+        { op: 'add', dept: '市场中心', title: '拍宣传片', standard: '', due: '2026-12-10', assignee: '', after: 2 },
       ],
     });
-    expect(prompt).toContain('回归测试');
-    expect(prompt).toContain('Today: 2026-11-16');
+    // 提示词：带日历（今天星期几、下周每天的日期）和当前清单
+    expect(prompt).toContain('Today: 2026-11-16 (Mon 周一)');
+    expect(prompt).toContain('Next week 下周: Mon 周一 2026-11-23');
+    expect(prompt).toContain('2. | 测试部 | 回归测试 | 用例全过 | 2026-11-28 | 赵敏');
+    expect(prompt).not.toContain('Department default assignee');
     expect(r.ok).toBe(true);
-    expect(r.items.map((x) => [x.id.startsWith('new-') ? 'new' : x.id, x.deptId, x.due, x.assigneeId ?? ''])).toEqual([
-      ['pi_1', 'd-rd', '2026-11-25', ''], ['pi_2', 'd-qa', '2026-12-05', 'u1'], ['new', 'd-mk', '2026-11-20', ''],
-    ]);
-    expect(r.items[0]!.decisionId).toBe('dc_1');
+    expect(shape(r)).toEqual([['pi_1', 'd-rd', '2026-11-25', ''], ['pi_2', 'd-qa', '2026-12-05', 'u1'], ['new', 'd-mk', '2026-12-10', ''], ['pi_3', 'd-mk', '2026-11-30', '']]);
+    expect(r.items[0]).toEqual(items[0]);
+    expect(r.items[3]).toEqual(items[2]);
     expect(r.changes).toEqual([
       '第 2 项「回归测试」：完成时间 2026-11-28 → 2026-12-05；下发给 赵敏 → 林晓',
-      '新加第 3 项「出宣传稿」（市场中心，2026-11-20 完成）',
+      '新加第 3 项「拍宣传片」（市场中心，2026-12-10 完成）',
     ]);
     expect(r.skipped).toEqual([]);
   });
 
-  it('编造的部门 / 人不照办：原有项保留原部门、新加的不加；找不到的人不改下发给；不合法的日期不改；删掉的项列出来', async () => {
+  it('删：序号按改之前的说；后面的项位置变了的补一句现在排第几', async () => {
+    const { r } = await run({ ops: [{ op: 'delete', no: 1 }, { op: 'update', no: 3, due: '2026-12-02' }] });
+    expect(shape(r)).toEqual([['pi_2', 'd-qa', '2026-11-28', 'u3'], ['pi_3', 'd-mk', '2026-12-02', '']]);
+    expect(r.changes).toEqual(['第 3 项「出宣传稿」：完成时间 2026-11-30 → 2026-12-02（现在排第 2）', '删掉了第 1 项「发布二期」']);
+  });
+
+  it('挪：调顺序算改动，内容不变', async () => {
+    const { r } = await run({ ops: [{ op: 'move', no: 3, to: 1 }] });
+    expect(r.items.map((x) => x.id)).toEqual(['pi_3', 'pi_1', 'pi_2']);
+    expect(r.items[0]).toEqual(items[2]);
+    expect(r.changes).toEqual(['第 3 项「出宣传稿」挪到了第 1 位']);
+  });
+
+  it('模型漏写别的项不等于删：只给一步操作，其余两项都在；旧协议那种整份 items 不认', async () => {
+    expect((await run({ ops: [{ op: 'update', no: 2, title: '回归测试（含性能）' }] })).r.items).toHaveLength(3);
+    const legacy = (await run({ items: [{ no: 2, due: '2026-12-05' }] })).r;
+    expect(legacy).toMatchObject({ ok: false, items, reply: expect.stringContaining('没看懂') });
+  });
+
+  it('编的部门 / 人、不是日期、已经过去的日期、对不上号的序号：不照办并说明；能办的照办', async () => {
     const { r } = await run({
-      items: [
-        { no: 2, dept: '火星部', title: '回归测试', standard: '用例全过', due: '下周', assignee: '张三' },
-        { dept: '火星部', title: '新活', due: '2026-11-30' },
+      ops: [
+        { op: 'update', no: 2, dept: '火星部', due: '下周', assignee: '张三' },
+        { op: 'update', no: 3, due: '2026-11-01' },
+        { op: 'update', no: 9, due: '2026-12-01' },
+        { op: 'add', dept: '火星部', title: '新活', due: '2026-11-30' },
+        { op: 'add', dept: '研发部', title: '补文档', due: '' },
+        { op: 'rename', no: 1 },
       ],
     });
     expect(r.ok).toBe(true);
-    expect(r.items).toHaveLength(1);
-    expect(r.items[0]).toMatchObject({ id: 'pi_2', deptId: 'd-qa', due: '2026-11-28', assigneeId: 'u3' });
+    expect(r.items.slice(0, 3)).toEqual(items);
+    expect(r.items[3]).toMatchObject({ deptId: 'd-rd', title: '补文档', due: '2026-11-30' }); // 没给日期：默认 14 天
     expect(r.skipped).toEqual([
       '第 2 项：通讯录里没有「火星部」这个部门，保留原部门',
       '第 2 项：「下周」不是日期，完成时间没改',
       '第 2 项：通讯录里找不到「张三」，下发给没改',
-      '新加的一项：通讯录里没有「火星部」这个部门，没加',
+      '第 3 项：2026-11-01 已经过去了，完成时间没改',
+      '清单里没有第 9 项，这一步没做',
+      '新加的「新活」：通讯录里没有「火星部」这个部门，没加',
+      '新加的「补文档」：没有给出可用的完成时间，先填了 2026-11-30，请核对',
+      '有一步操作没看懂，跳过了',
     ]);
-    expect(r.changes).toEqual(['删掉了「发布二期」']);
+    expect(r.changes).toEqual(['新加第 4 项「补文档」（研发部，2026-11-30 完成）']);
+  });
+
+  it('重名：写了「名字@部门」按部门认；没写按任务所在部门认；还认不出就不改并列出是哪几个部门的', async () => {
+    const dup = { ...org, people: [...org.people, { id: 'u9', name: '赵敏', deptId: 'd-mk' }] } as typeof org;
+    const a = (await run({ ops: [{ op: 'update', no: 1, assignee: '赵敏@市场中心' }] }, { org: dup })).r;
+    expect(a.items[0]!.assigneeId).toBe('u9');
+    expect(a.changes).toEqual(['第 1 项「发布二期」：下发给 部门默认 → 赵敏（市场中心）']);
+    const b = (await run({ ops: [{ op: 'update', no: 3, assignee: '赵敏' }] }, { org: dup })).r;
+    expect(b.items[2]!.assigneeId).toBe('u9'); // 第 3 项是市场中心的
+    const c = (await run({ ops: [{ op: 'update', no: 1, assignee: '赵敏' }] }, { org: dup })).r;
+    expect(c.items[0]!.assigneeId).toBeUndefined();
+    expect(c.skipped).toEqual(['第 1 项：通讯录里有 2 位「赵敏」（测试部、市场中心），下发给没改，请说明是哪个部门的']);
+  });
+
+  it('换责任部门又没说交给谁：原来点名的人不跟过去；说了「默认」清空点名', async () => {
+    const a = (await run({ ops: [{ op: 'update', no: 2, dept: '研发部' }] })).r;
+    expect(a.items[1]).toMatchObject({ deptId: 'd-rd' });
+    expect(a.items[1]!.assigneeId).toBeUndefined();
+    expect(a.changes).toEqual(['第 2 项「回归测试」：责任部门 测试部 → 研发部；下发给 赵敏 → 部门默认']);
+    const b = (await run({ ops: [{ op: 'update', no: 2, assignee: '' }] })).r;
+    expect(b.items[1]!.assigneeId).toBeUndefined();
+  });
+
+  it('追问：没有操作、带问题；没改动时那句话由代码定调，模型说「已改好」不照搬', async () => {
+    const q = (await run({ ops: [], ask: '是第 1 项还是第 2 项？', reply: '请确认' })).r;
+    expect(q).toMatchObject({ ok: true, ask: '是第 1 项还是第 2 项？', changes: [], items });
+    const same = (await run({ ops: [{ op: 'update', no: 2, assignee: '赵敏' }], reply: '已改好' })).r;
+    expect(same).toMatchObject({ ok: true, changes: [], reply: '没有改动：任务清单里已经是这样了' });
+    const lie = (await run({ ops: [], reply: '已将第 3 项移到最前' })).r;
+    expect(lie.reply).toBe('没有改动。已将第 3 项移到最前');
   });
 
   it('模型不可用 / 看不懂 / 改完一项不剩 / 没说要改什么：不改，原样返回并说明', async () => {
     expect((await run(null)).r).toMatchObject({ ok: false, items, reply: expect.stringContaining('没有连上大模型') });
     expect((await run('随便聊聊')).r).toMatchObject({ ok: false, reply: expect.stringContaining('没看懂') });
-    expect((await run({ items: [] })).r).toMatchObject({ ok: false, reply: expect.stringContaining('一项任务都不剩') });
-    expect((await run({ items: [] }, { instruction: '  ' })).r).toMatchObject({ ok: false, reply: '请先说一下要怎么改' });
+    expect((await run({ ops: [{ op: 'delete', no: 1 }, { op: 'delete', no: 2 }, { op: 'delete', no: 3 }] })).r).toMatchObject({ ok: false, items, reply: expect.stringContaining('一项任务都不剩') });
+    expect((await run({ ops: [] }, { instruction: '  ' })).r).toMatchObject({ ok: false, reply: '请先说一下要怎么改' });
   });
 
   it('概述改了要标出来；概述里冒出材料没有的数字整句删掉', async () => {
-    const { r } = await run({ summary: '二期分两项推进。预算 80 万。', items: [{ no: 1 }, { no: 2 }] });
+    const { r } = await run({ ops: [], summary: '二期分三项推进。预算 80 万。' });
     expect(r.ok).toBe(true);
     expect(r.summary).not.toContain('80');
-    expect(r.items.map((x) => x.id)).toEqual(['pi_1', 'pi_2']);
-    expect(r.items[1]).toMatchObject({ title: '回归测试', due: '2026-11-28', assigneeId: 'u3' });
+    expect(r.items).toEqual(items);
+    expect(r.changes).toEqual(['方案概述改了']);
+  });
+
+  it('给了部门默认下发人：写进提示词（回答「这项谁负责」用），没给的部门写 (none)；结果带改动行的 id', async () => {
+    const { r, prompt } = await run({ ops: [{ op: 'move', no: 3, to: 1 }, { op: 'update', no: 2, due: '2026-12-01' }] }, { defaults: { 'd-rd': '林晓' } });
+    expect(prompt).toContain('Department default assignee');
+    expect(prompt).toContain('研发部: 林晓');
+    expect(prompt).toContain('市场中心: (none)');
+    expect(r.changedIds.sort()).toEqual(['pi_2', 'pi_3']);
   });
 
   it('diffPlanItems：没改动返回空', () => {
     expect(diffPlanItems(items, items.map((x) => ({ ...x })), org)).toEqual([]);
+  });
+});
+
+describe('calendarHint：给模型查的日历', () => {
+  it('周六：本周从周一算，下周三是 12-09；月底跨年', () => {
+    const c = calendarHint('2026-12-05');
+    expect(c).toContain('Today: 2026-12-05 (Sat 周六)');
+    expect(c).toContain('This week 本周: Mon 周一 2026-11-30');
+    expect(c).toMatch(/Next week 下周: Mon 周一 2026-12-07, Tue 周二 2026-12-08, Wed 周三 2026-12-09/);
+    expect(c).toContain('Week after next 下下周: Mon 周一 2026-12-14');
+    expect(c).toContain('本月底: 2026-12-31; last day of next month 下月底: 2027-01-31');
+  });
+  it('周日算本周最后一天；闰年 2 月', () => {
+    expect(calendarHint('2028-02-06')).toContain('This week 本周: Mon 周一 2028-01-31');
+    expect(calendarHint('2028-02-06')).toContain('本月底: 2028-02-29');
   });
 });
