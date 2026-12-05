@@ -1951,5 +1951,6 @@
   "纪要锁定、不能再改，并通知全部参会人": "Minit dikunci, tidak boleh disunting lagi, dan semua peserta dimaklumkan",
   "纪要已重新整理，请核对后再审核通过": "Minit telah disusun semula. Semak, kemudian luluskan",
   "主持人改定发言人，不需要本人确认": "Penutur ditetapkan oleh hos; tidak perlu pengesahan daripada orang itu",
-  "开始整理": "Mula menyusun"
+  "开始整理": "Mula menyusun",
+  "{h} 小时 {m} 分": "{h} jam {m} minit"
 }

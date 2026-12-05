@@ -3385,5 +3385,6 @@
   "这次没读到内容，请稍后再试": "Tiada kandungan dibaca kali ini. Sila cuba lagi kemudian.",
   "读取完成": "Bacaan selesai",
   "这一步没读成，请稍后重试": "Langkah ini tidak dapat dibaca. Sila cuba lagi kemudian.",
-  "网页没加载出来：请检查网络；开着系统代理 / VPN 的，把这个平台的网址设为直连后再试": "Halaman web tidak dimuatkan: semak rangkaian anda. Jika proksi sistem atau VPN dihidupkan, tetapkan laman platform ini untuk bersambung terus, kemudian cuba lagi"
+  "网页没加载出来：请检查网络；开着系统代理 / VPN 的，把这个平台的网址设为直连后再试": "Halaman web tidak dimuatkan: semak rangkaian anda. Jika proksi sistem atau VPN dihidupkan, tetapkan laman platform ini untuk bersambung terus, kemudian cuba lagi",
+  "{h} 小时 {m} 分": "{h} jam {m} minit"
 }

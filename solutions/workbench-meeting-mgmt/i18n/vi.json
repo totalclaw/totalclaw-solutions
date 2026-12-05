@@ -1951,5 +1951,6 @@
   "纪要锁定、不能再改，并通知全部参会人": "Biên bản bị khóa, không thể sửa nữa và tất cả người tham dự được thông báo",
   "纪要已重新整理，请核对后再审核通过": "Đã sắp xếp lại biên bản. Hãy kiểm tra rồi duyệt",
   "主持人改定发言人，不需要本人确认": "Người chủ trì đã định người phát biểu; không cần chính người đó xác nhận",
-  "开始整理": "Bắt đầu sắp xếp"
+  "开始整理": "Bắt đầu sắp xếp",
+  "{h} 小时 {m} 分": "{h} giờ {m} phút"
 }

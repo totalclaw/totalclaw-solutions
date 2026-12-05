@@ -1951,5 +1951,6 @@
   "纪要锁定、不能再改，并通知全部参会人": "The minutes are locked, can no longer be edited, and all attendees are notified",
   "纪要已重新整理，请核对后再审核通过": "Minutes reorganized. Check them, then approve",
   "主持人改定发言人，不需要本人确认": "Speaker set by host; no confirmation needed from the person",
-  "开始整理": "Start organizing"
+  "开始整理": "Start organizing",
+  "{h} 小时 {m} 分": "{h} h {m} min"
 }
