@@ -6,6 +6,7 @@
  */
 import { cpus, totalmem } from 'os';
 import type { WorkerSpec } from './workerPool';
+import { hotwordModelReadyDir } from './hotwordModel';
 
 export interface MeetingRuntime {
   ffmpeg: string | null;
@@ -29,6 +30,8 @@ export interface MeetingRuntime {
   senseVoiceDir?: string | null;
   /** 会议转写 · FireRedASR2（最准）模型目录；null / 缺省 = 未下载 */
   fireRedDir?: string | null;
+  /** 热词增强 · SeACo-Paraformer 模型目录（hotwordModel.ts）；null / 缺省 = 未下载，术语表只给大模型校对用 */
+  hotwordDir?: string | null;
   env: NodeJS.ProcessEnv;
 }
 
@@ -82,15 +85,19 @@ export function asrModelArg(
   engine: MeetingAsrEngine,
   rt: Pick<MeetingRuntime, 'whisperModel' | 'senseVoiceDir' | 'fireRedDir'>,
   lang?: string | null,
+  /** 热词增强：模型目录 + 送进去的热词（hotwordsFromGlossary）；没有就不带 */
+  hot?: { dir: string; words: string[] } | null,
 ): string {
   if (engine === 'whisper') return rt.whisperModel || '';
   const normLang = String(lang || '').toLowerCase();
   const svLang = SV_LANG_LOCK.has(normLang) ? normLang : undefined;
+  // 热词增强只对中文（模型是中文的）；外语录音带了也只是白跑
+  const hw = hot?.dir && hot.words.length && (!normLang || normLang.startsWith('zh')) ? { hwDir: hot.dir, hotwords: hot.words } : {};
   if (engine === 'firered') {
     // 有 SenseVoice 就一起带上：FireRedASR2 漏字 / 复读 / 噪声里跑飞的片用 SenseVoice 的结果（worker 里逐片挑）
-    return `sherpa:${JSON.stringify({ kind: 'fire_red_aed', dir: rt.fireRedDir, ...(rt.senseVoiceDir ? { svDir: rt.senseVoiceDir } : {}), ...(svLang ? { lang: svLang } : {}) })}`;
+    return `sherpa:${JSON.stringify({ kind: 'fire_red_aed', dir: rt.fireRedDir, ...(rt.senseVoiceDir ? { svDir: rt.senseVoiceDir } : {}), ...(svLang ? { lang: svLang } : {}), ...hw })}`;
   }
-  return `sherpa:${JSON.stringify({ kind: 'sense_voice', dir: rt.senseVoiceDir, ...(svLang ? { lang: svLang } : {}) })}`;
+  return `sherpa:${JSON.stringify({ kind: 'sense_voice', dir: rt.senseVoiceDir, ...(svLang ? { lang: svLang } : {}), ...hw })}`;
 }
 
 /** 界面上显示的模型名 */
@@ -163,6 +170,7 @@ async function defaultRuntime(): Promise<MeetingRuntime> {
     overlapModel: typeof overlapModelPath === 'function' ? overlapModelPath() : null,
     senseVoiceDir: sam.meetingAsrModelDir(sam.MEETING_ASR_SENSEVOICE_ID),
     fireRedDir: sam.meetingAsrModelDir(sam.MEETING_ASR_FIRERED_ID),
+    hotwordDir: hotwordModelReadyDir(modelsDir),
     env: (() => {
       const e = buildPythonEnv({ ...process.env });
       delete e.PYTHONPATH;

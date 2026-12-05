@@ -21,12 +21,10 @@ vi.mock('vue-router', () => ({
 vi.mock('../stores/notification', () => ({
   useNotificationStore: () => holder.notif,
 }));
-vi.mock('../i18n', () => ({
+vi.mock('../i18n', async (importOriginal) => ({ ...(await importOriginal<typeof import('../i18n')>()),
   t: (s: string, p?: Record<string, unknown>) => (p
     ? s.replace(/\{(\w+)\}/g, (_m, k) => String(p[k] ?? `{${k}}`)) : s),
   localizeWorkflowText: (s: string) => s,
-  i18nKey: (s: string) => s,
-  i18n: { global: { locale: { value: 'zh-CN' } } },
 }));
 vi.mock('../composables/useLocale', () => ({
   currentLocale: () => 'zh-CN',

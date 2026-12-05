@@ -16,7 +16,23 @@
         <span>{{ $t('转写术语表（热词）') }}</span>
         <textarea v-model="form.glossary" rows="4" data-test="mm-ai-glossary" :placeholder="$t('一行一个，例如：漏扫率、错分率、签收率、D仓、中班')"></textarea>
       </label>
-      <p class="ss-muted">{{ $t('公司自己的指标名、仓号、班次、产品名、客户名等。语音识别常把这类词听成读音相近的别的词（「漏扫率」听成「漏水率」），转写后大模型校对时按这张表改回来；没连上大模型时不生效。') }}</p>
+      <p class="ss-muted">{{ $t('公司自己的指标名、仓号、班次、产品名、客户名等。语音识别常把这类词听成读音相近的别的词（「漏扫率」听成「漏水率」）：下好热词增强模型后，转写时就按这张表识别；连上大模型时，校对还会再按它改一遍。') }}</p>
+      <div v-if="hw.loaded" class="mm-sa__hw" data-test="mm-ai-hotword">
+        <template v-if="hw.ready">
+          <span class="ss-chip ok" data-test="mm-ai-hotword-ready"><i class="ri-check-line"></i>{{ $t('热词增强模型已就绪') }}</span>
+          <small class="ss-muted">{{ $t('转写时按术语表识别行业词，不用等大模型校对；术语表为空时不起作用。') }}</small>
+        </template>
+        <template v-else>
+          <span class="ss-chip warn">{{ $t('热词增强模型未下载') }}</span>
+          <small class="ss-muted">{{ $t('下载后（约 {n} MB），本机转写时就按术语表识别行业词，比只靠大模型校对准；录音不出这台电脑。', { n: hw.sizeMb }) }}</small>
+          <button type="button" class="ss-btn sm" :disabled="hw.installing" data-test="mm-ai-hotword-install" @click="installHotword">
+            <i :class="hw.installing ? 'ri-loader-4-line spin' : 'ri-download-2-line'"></i>{{ hw.installing ? $t('正在下载…') : $t('下载') }}
+          </button>
+        </template>
+        <div v-if="hw.installing && hw.pct !== null" class="mm-sa__hwbar"><i :style="{ width: `${hw.pct}%` }"></i></div>
+        <small v-if="hw.line" class="ss-muted mono" data-test="mm-ai-hotword-log">{{ hw.line }}</small>
+        <p v-if="hw.error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ hw.error }}</p>
+      </div>
     </section>
 
     <section class="mm-sa__block">
@@ -45,12 +61,12 @@
 
 <script setup lang="ts">
 /** AI 能力配置：转写模型（AsrModelPicker 自己存）、转写术语表、声纹相似度下限、三段提示词（settings.save { patch: { ai } }） */
-import { computed, reactive, ref, watch } from 'vue';
-import type { MmSettings } from '../../../shared/meetingMgmt/types';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import type { MmModelDownloadState, MmSettings } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import AsrModelPicker from './AsrModelPicker.vue';
-import { errorMessage, mm } from './shared';
+import { errorMessage, mm, onMmEvent } from './shared';
 
 const props = defineProps<{ settings: MmSettings }>();
 const emit = defineEmits<{ (e: 'saved', s?: MmSettings): void }>();
@@ -68,6 +84,57 @@ function snapshot(s: MmSettings) {
     planPrompt: ai.planPrompt ?? '', summaryPrompt: ai.summaryPrompt ?? '', organizePrompt: ai.organizePrompt ?? '',
   };
 }
+// ── 热词增强模型（SeACo-Paraformer，方案自带的固定版本，从自建 CDN 下）：状态 + 下载 ──
+const hw = reactive({ loaded: false, ready: false, id: 'asr-meeting-seaco-hotword', sizeMb: 337, installing: false, pct: null as number | null, line: '', error: '' });
+function applyHwDownload(dl: MmModelDownloadState | undefined): boolean {
+  if (!dl) return false;
+  const busy = dl.activeId === hw.id || (dl.queue || []).includes(hw.id);
+  const was = hw.installing;
+  hw.installing = busy;
+  if (busy) {
+    hw.line = dl.line || i18nT('正在下载…');
+    hw.pct = typeof dl.percent === 'number' ? dl.percent : null;
+    hw.error = '';
+  } else if (was) {
+    hw.pct = null;
+    if (dl.error) { hw.error = dl.error; hw.line = ''; } else hw.line = dl.line || i18nT('下载完成');
+  }
+  return was && !busy;
+}
+async function loadHotword(): Promise<void> {
+  try {
+    const st = await mm<any>('setup.status');
+    hw.ready = !!st?.models?.hotword;
+    if (st?.recommend?.hotwordInstallId) hw.id = st.recommend.hotwordInstallId;
+    if (st?.recommend?.hotwordSizeMb) hw.sizeMb = st.recommend.hotwordSizeMb;
+    applyHwDownload(st?.modelDownload);
+    hw.loaded = true;
+  } catch {
+    hw.loaded = false; // 查不到（权限 / 旧环境）就不显示这一块
+  }
+}
+async function installHotword(): Promise<void> {
+  hw.error = '';
+  hw.installing = true;
+  hw.pct = 0;
+  hw.line = i18nT('开始下载…');
+  try {
+    applyHwDownload(await mm<MmModelDownloadState>('model.download.start', { ids: [hw.id] }));
+  } catch (e) {
+    hw.installing = false;
+    hw.error = errorMessage(e);
+  }
+}
+let unsubHw: (() => void) | null = null;
+onMounted(() => {
+  void loadHotword();
+  unsubHw = onMmEvent((ev) => {
+    if (ev.type !== 'model_download') return;
+    if (applyHwDownload(ev.status)) void loadHotword();
+  });
+});
+onBeforeUnmount(() => { try { unsubHw?.(); } catch { /* */ } });
+
 const dirty = computed(() => JSON.stringify(snapshot(props.settings)) !== JSON.stringify({ ...form, voiceprintThreshold: Number(form.voiceprintThreshold) }));
 function reset(): void { Object.assign(form, snapshot(props.settings)); }
 watch(() => props.settings, reset, { immediate: true });
@@ -117,6 +184,11 @@ async function save(): Promise<void> {
 .mm-sa__range { display: flex; align-items: center; gap: 12px; font-size: 13px; max-width: 480px; }
 .mm-sa__range input { flex: 1; accent-color: var(--color-brand); }
 .mm-sa__range b { font-variant-numeric: tabular-nums; min-width: 36px; }
+.mm-sa__hw { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-5); }
+.mm-sa__hw small { flex: 1 1 260px; line-height: 1.5; }
+.mm-sa__hw .ss-note { flex-basis: 100%; margin: 0; }
+.mm-sa__hwbar { flex-basis: 100%; height: 4px; border-radius: 2px; background: var(--color-border-subtle); overflow: hidden; }
+.mm-sa__hwbar i { display: block; height: 100%; background: var(--color-brand); transition: width .3s; }
 .spin { animation: mm-sa-spin 1s linear infinite; }
 @keyframes mm-sa-spin { to { transform: rotate(360deg); } }
 </style>

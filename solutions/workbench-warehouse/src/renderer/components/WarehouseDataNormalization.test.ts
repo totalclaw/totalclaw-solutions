@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
-vi.mock('../i18n', () => ({ t: (s: string) => s, i18n: { global: { locale: { value: 'zh-CN' } } } }));
+vi.mock('../i18n', async (importOriginal) => ({ ...(await importOriginal<typeof import('../i18n')>()), t: (s: string) => s }));
 import Component from './WarehouseDataNormalization.vue';
 function setup() { const w = mount(Component, { global: { mocks: { $t: (s: string) => s } } }); return { w, s: (w.vm as any).$.setupState }; }
 describe('仓储文件与真实对账 IPC', () => {

@@ -31,6 +31,7 @@ import { MM_PICK_EXTENSIONS, MeetingMgmtService } from '../services/meetingMgmt/
 import { createMeetingLlm } from '../services/meetingMgmt/llm';
 import { configureMeetingPipeline } from '../services/meetingMgmt/pipeline/runtime';
 import { downloadMeetingModelFromCdn, quarantineCorruptMeetingModelFiles, type CdnDownloadResult } from '../services/meetingMgmt/setupCheck';
+import { MEETING_HOTWORD_ID } from '../services/meetingMgmt/pipeline/hotwordModel';
 
 const VOICE_EXTENSIONS = ['wav', 'mp3', 'm4a', 'aac', 'amr', 'flac', 'ogg', 'opus', 'webm', 'caf', 'aiff', 'wma'];
 
@@ -73,6 +74,8 @@ export async function installMeetingModel(
   const cdn = await download(id, { signal, force, onProgress: (p) => onProgress({ percent: p.percent, line: p.line }) });
   if (signal.aborted) return { ok: false, error: !cdn.ok ? cdn.error : i18nT('下载已取消') };
   if (!cdn.ok && cdn.code === 'disk_full') return { ok: false, error: cdn.error };
+  // 热词增强模型是方案自带的固定版本，宿主安装器不认识它（没有备用通道、也不用补运行组件：用的是转写模型已装好的 onnxruntime / kaldi_native_fbank）
+  if (id === MEETING_HOTWORD_ID) return cdn.ok ? { ok: true } : { ok: false, error: cdn.error };
   let quarantined: Awaited<ReturnType<typeof quarantineCorruptMeetingModelFiles>> | null = null;
   if (!cdn.ok) {
     d.logger?.warn?.('meeting-mgmt', 'cdn model download failed, falling back to pyPluginInstaller', { id, error: cdn.error, code: cdn.code });

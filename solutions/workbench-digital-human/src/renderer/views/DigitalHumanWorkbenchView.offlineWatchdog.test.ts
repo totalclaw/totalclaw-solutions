@@ -8,12 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 
 const notify = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn(), success: vi.fn(), info: vi.fn() }));
-vi.mock('../i18n', () => ({
+vi.mock('../i18n', async (importOriginal) => ({ ...(await importOriginal<typeof import('../i18n')>()),
   t: (s: string, p?: Record<string, unknown>) => (p ? s.replace(/\{(\w+)\}/g, (_m, k) => String(p[k] ?? `{${k}}`)) : s),
-  i18nKey: (s: string) => s,
-  i18n: { global: { locale: { value: 'zh-CN' } } },
 }));
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ locale: { value: 'zh-CN' } }) }));
+vi.mock('vue-i18n', async (importOriginal) => ({ ...(await importOriginal<typeof import('vue-i18n')>()), useI18n: () => ({ locale: { value: 'zh-CN' } }) }));
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn(async () => undefined) }) }));
 vi.mock('../stores/notification', () => ({ useNotificationStore: () => notify }));
 

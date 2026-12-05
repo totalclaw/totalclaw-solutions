@@ -34,6 +34,7 @@ import {
 } from './pipeline/clipExport';
 import { cosineSim } from './pipeline/diarize';
 import { parseGlossary } from './pipeline/proofread';
+import { HOTWORD_MODEL_MB, MEETING_HOTWORD_ID } from './pipeline/hotwordModel';
 import { isMeetingWorkerError, localAsrRepairMode } from './pipeline/workerPool';
 import { WecomClient, diffOrg } from './wecom';
 import { cardSummary, noticeButtonText, noticeCard, noticeTypeLabel } from './notifier';
@@ -160,6 +161,8 @@ export interface RuntimeCheck {
   speaker2?: boolean;
   /** 两人同时说话检测模型（可选）下载了没有 */
   overlap?: boolean;
+  /** 热词增强模型（SeACo-Paraformer，填了术语表时用）下载了没有 */
+  hotword?: boolean;
   modelsDir: string;
 }
 
@@ -184,7 +187,7 @@ function defaultExternals(): MmExternals {
     checkRuntime: async () => {
       const { resolveMeetingRuntime } = await import('./pipeline/runtime');
       const rt = await resolveMeetingRuntime();
-      return { python: !!rt.python, ffmpeg: !!rt.ffmpeg, asrModel: rt.whisperModel, senseVoice: !!rt.senseVoiceDir, fireRed: !!rt.fireRedDir, speaker: !!rt.campp, speaker2: !!rt.campp2, overlap: !!rt.overlapModel, modelsDir: rt.whisperModelsDir };
+      return { python: !!rt.python, ffmpeg: !!rt.ffmpeg, asrModel: rt.whisperModel, senseVoice: !!rt.senseVoiceDir, fireRed: !!rt.fireRedDir, speaker: !!rt.campp, speaker2: !!rt.campp2, overlap: !!rt.overlapModel, hotword: !!rt.hotwordDir, modelsDir: rt.whisperModelsDir };
     },
     detectHardware: (dir) => detectHardware(dir),
     cloudTranscribe: (cfg, wav) => cloudTranscribe(cfg, wav, { timeoutMs: 30_000 }),
@@ -898,11 +901,11 @@ export class MeetingMgmtService {
         hardware,
         models: {
           python: !!rt?.python, ffmpeg: !!rt?.ffmpeg, asrModel: rt?.asrModel ?? null, speaker: !!rt?.speaker,
-          senseVoice: !!rt?.senseVoice, fireRed: !!rt?.fireRed, overlap: !!rt?.overlap,
+          senseVoice: !!rt?.senseVoice, fireRed: !!rt?.fireRed, overlap: !!rt?.overlap, hotword: !!rt?.hotword,
           // 推荐方案要的模型都下好了没有（FireRedASR2 方案 = FireRedASR2 + SenseVoice 兜底）
           asrReady: rec.installIds.every((id) => (id === MEETING_ASR_IDS.firered ? !!rt?.fireRed : !!rt?.senseVoice)),
         },
-        recommend: { ...rec, speakerInstallId: SPEAKER_INSTALL_ID, overlapInstallId: OVERLAP_INSTALL_ID },
+        recommend: { ...rec, speakerInstallId: SPEAKER_INSTALL_ID, overlapInstallId: OVERLAP_INSTALL_ID, hotwordInstallId: MEETING_HOTWORD_ID, hotwordSizeMb: HOTWORD_MODEL_MB },
         /** 两个本机模型在这台电脑上处理 1 小时录音各要几分钟（粗估） */
         estimates: { firered: estimateMinPerHour('firered', hardware).minutes, sensevoice: estimateMinPerHour('sensevoice', hardware).minutes },
         asr: this.asrSettingsView(),

@@ -22,12 +22,10 @@ vi.mock('vue-router', () => ({
 vi.mock('../stores/notification', () => ({
   useNotificationStore: () => holder.notif,
 }));
-vi.mock('../i18n', () => ({
+vi.mock('../i18n', async (importOriginal) => ({ ...(await importOriginal<typeof import('../i18n')>()),
   t: (s: string, _p?: any) => s,
   localizeWorkflowText: (s: string) => s,
-  i18nKey: (s: string) => s,
-  // humanize.ts（humanizeChatError 兜底链）读 i18n.global.locale —— 补齐避免 mock 缺口
-  i18n: { global: { locale: { value: 'zh-CN' } } },
+  // humanize.ts（humanizeChatError 兜底链）读 i18n.global.locale：展开真实模块后天然齐全（测试里是 zh-CN）
 }));
 vi.mock('../composables/useLocale', () => ({
   currentLocale: () => 'zh-CN',

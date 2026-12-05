@@ -15,6 +15,8 @@
  *   {"id":3,"op":"overlap","wav":路径} → 至少每秒 {"id":3,"progress":[已扫窗数,总窗数]}，最后 {"id":3,"done":true,"overlaps":[[起,止],...]}
  *   请求里 Python 抛异常 → {"id":..,"done":true,"error":原文,"etype":异常类名}（MemoryError 由 TS 侧按内存不足处理）
  * 加载结果：{"ready":true,...,"asrCode"/"embCode"/"ovlCode":错误码} 或 {"ready":false,"error":..,"code":错误码}，错误码见 _err_code。
+ * 热词增强（2026-12-04）：sherpa 参数里带 "hwDir"（SeACo-Paraformer 目录）和 "hotwords"（列表）时，每片转写结果多一个 "hw"
+ *   （同一片带热词的转写，TS 侧只取其中的术语移植进主转写，见 glossaryTransplant.ts）；加载失败 ready 里 "hw":false + "hwError"。
  * 这里的字符串只给开发日志看（界面文案在 TS 侧按错误码给中文），所以全用英文。
  */
 export const MEETING_WORKER_PY = `
@@ -141,10 +143,12 @@ sv_err = None
 sherpa = None
 sherpa_kind = None
 sherpa_sv = None  # FireRedASR2 的兜底：同一片 SenseVoice 也转一遍，FireRed 漏字 / 复读 / 噪声里跑飞时用它
+_hw_cfg = ("", [])  # 热词增强（SeACo-Paraformer）：模型目录与热词，见 SeacoHotword
 sv_lang = "auto"
 if model_name.startswith("sherpa:"):
     try:
         cfg = json.loads(model_name[len("sherpa:"):])
+        _hw_cfg = (cfg.get("hwDir") or "", cfg.get("hotwords") or [])
         sherpa_kind = cfg.get("kind")
         d = cfg.get("dir") or ""
         _cfg_lang = (cfg.get("lang") or "auto").strip().lower()
@@ -257,6 +261,114 @@ if overlap_path:
     except Exception as e:
         ovl_err = "overlap model unavailable: %s" % e
         ovl_code = _err_code(e)
+
+# ── 热词增强：SeACo-Paraformer（FunASR，ONNX）。只用 numpy + onnxruntime + kaldi_native_fbank，
+#    与官方 funasr_onnx 的 SeacoParaformer 逐字一致（2026-12-04 本机对照 52 块全同）。主转写照旧，它只给「术语表里的词」 ──
+class SeacoHotword:
+    MAX_HW_LEN = 10
+
+    def __init__(self, model_dir, threads):
+        import onnxruntime as ort
+        import kaldi_native_fbank as _knf
+        self.knf = _knf
+        _require_files(model_dir, ("model_quant.onnx", "model_eb.onnx", "tokens.json", "am.mvn"))
+        so = ort.SessionOptions()
+        so.intra_op_num_threads = threads
+        so.inter_op_num_threads = 1
+        with _in_dir(model_dir):
+            self.bb = ort.InferenceSession("model_quant.onnx", sess_options=so, providers=["CPUExecutionProvider"])
+            self.eb = ort.InferenceSession("model_eb.onnx", sess_options=so, providers=["CPUExecutionProvider"])
+            with open("tokens.json", encoding="utf-8") as f:
+                self.tokens = json.load(f)
+            self.cmvn = self._load_cmvn("am.mvn")
+        self.vocab = {t: i for i, t in enumerate(self.tokens)}
+        self.unk = len(self.tokens) - 1
+        o = _knf.FbankOptions()
+        o.frame_opts.samp_freq = 16000
+        o.frame_opts.dither = 0.0
+        o.frame_opts.window_type = "hamming"
+        o.frame_opts.frame_shift_ms = 10.0
+        o.frame_opts.frame_length_ms = 25.0
+        o.mel_opts.num_bins = 80
+        o.energy_floor = 0
+        o.frame_opts.snip_edges = True
+        self.opts = o
+        self._hw_key = None
+        self._hw_embed = None
+
+    @staticmethod
+    def _load_cmvn(path):
+        with open(path, encoding="utf-8") as f:
+            lines = [l for l in f.readlines() if l.split()]
+        means, vars_ = [], []
+        for i, l in enumerate(lines):
+            it = l.split()
+            nxt = lines[i + 1].split() if i + 1 < len(lines) else []
+            if it[0] == "<AddShift>" and nxt and nxt[0] == "<LearnRateCoef>":
+                means = nxt[3:len(nxt) - 1]
+            elif it[0] == "<Rescale>" and nxt and nxt[0] == "<LearnRateCoef>":
+                vars_ = nxt[3:len(nxt) - 1]
+        return np.array([means, vars_], dtype=np.float64)
+
+    def _feats(self, audio):
+        fb = self.knf.OnlineFbank(self.opts)
+        fb.accept_waveform(16000, (audio * 32768.0).tolist())
+        fb.input_finished()
+        n = fb.num_frames_ready
+        if n == 0:
+            return None
+        x = np.stack([fb.get_frame(i) for i in range(n)]).astype(np.float32)
+        # LFR：7 帧拼 1 帧、步长 6（左补 3 帧首帧，末尾不够用末帧补）；再按 am.mvn 归一化
+        m, st = 7, 6
+        T = x.shape[0]
+        t_lfr = int(np.ceil(T / st))
+        x = np.vstack([np.tile(x[0], ((m - 1) // 2, 1)), x])
+        T += (m - 1) // 2
+        rows = []
+        for i in range(t_lfr):
+            if m <= T - i * st:
+                rows.append(x[i * st:i * st + m].reshape(-1))
+            else:
+                fr = x[i * st:].reshape(-1)
+                rows.append(np.hstack([fr] + [x[-1]] * (m - (T - i * st))))
+        f = np.vstack(rows).astype(np.float32)
+        d = f.shape[1]
+        return ((f + self.cmvn[0:1, :d]) * self.cmvn[1:2, :d]).astype(np.float32)
+
+    def _bias(self, hotwords):
+        key = tuple(hotwords)
+        if key == self._hw_key:
+            return self._hw_embed
+        hws = [h[:self.MAX_HW_LEN] for h in hotwords if h]
+        lens = [len(h) - 1 for h in hws] + [0]
+        ids = [[self.vocab.get(c, self.unk) for c in h] for h in hws] + [[1]]
+        pad = np.zeros((len(ids), self.MAX_HW_LEN), dtype=np.int32)
+        for i, r in enumerate(ids):
+            pad[i, :len(r)] = r
+        emb = self.eb.run(None, {self.eb.get_inputs()[0].name: pad})[0]
+        emb = emb.transpose(1, 0, 2)[np.arange(len(ids)), np.array(lens)]
+        self._hw_key, self._hw_embed = key, emb.astype(np.float32)
+        return self._hw_embed
+
+    def __call__(self, audio, hotwords):
+        f = self._feats(np.asarray(audio, dtype=np.float32))
+        if f is None or f.shape[0] < 1:
+            return ""
+        out = self.bb.run(None, {"speech": f[None], "speech_lengths": np.array([f.shape[0]], dtype=np.int32), "bias_embed": self._bias(hotwords)[None]})
+        ids = [i for i in out[0][0].argmax(-1).tolist() if i not in (0, 2)]
+        n = int(np.asarray(out[1]).reshape(-1)[0]) - 1  # predictor_bias = 1
+        toks = [self.tokens[i] for i in ids][:max(0, n)]
+        return "".join(t.replace("@@", "") for t in toks if t not in ("<s>", "</s>", "<unk>", "<blank>"))
+
+seaco = None
+hw_err = None
+hw_words = [str(w) for w in (_hw_cfg[1] or []) if w][:200]
+if _hw_cfg[0] and hw_words:
+    try:
+        seaco = SeacoHotword(_hw_cfg[0], max(1, min(4, threads)))
+    except Exception as e:
+        seaco = None
+        hw_err = "hotword model unavailable: %s" % e
 
 has_asr = asr is not None or sherpa is not None
 if model_name and not has_asr and not (campp_path or campp2_path):
@@ -648,11 +760,22 @@ def _choose(q_raw, s_text):
             return sc, True
     return qc, False
 
+def _with_hw(items, pieces):
+    # 热词增强：同一片带热词再转一遍，结果放 hw（TS 侧只把其中的术语按位置移植进主转写）；失败不影响主转写
+    if seaco is None or not hw_words:
+        return items
+    for it, a in zip(items, pieces):
+        try:
+            it["hw"] = seaco(a, hw_words)
+        except Exception as e:
+            it["hwError"] = str(e)[:200]
+    return items
+
 def sherpa_many(pieces):
     if sherpa_kind == "sense_voice":
         results = _decode_batch(sherpa, pieces)
-        return [{"text": _clean_sherpa(r.text, len(a) / 16000.0), "lp": None, "ns": None, "dropped": 0, "lang": _sherpa_lang(r)}
-                for a, r in zip(pieces, results)]
+        return _with_hw([{"text": _clean_sherpa(r.text, len(a) / 16000.0), "lp": None, "ns": None, "dropped": 0, "lang": _sherpa_lang(r)}
+                for a, r in zip(pieces, results)], pieces)
     sv_results = _decode_batch(sherpa_sv, pieces) if sherpa_sv is not None else [None] * len(pieces)
     main_results = _decode_batch(sherpa, pieces)
     outs = []
@@ -672,9 +795,9 @@ def sherpa_many(pieces):
         if alt:
             item["alt"] = alt
         outs.append(item)
-    return outs
+    return _with_hw(outs, pieces)
 
-emit({"ready": True, "asr": has_asr, "engine": sherpa_kind or ("whisper" if asr is not None else None), "asrError": asr_err, "asrCode": asr_code, "emb": emb_model is not None or emb_model2 is not None, "emb2": emb_model2 is not None, "embError": emb_err, "embCode": emb_code, "fbank": fbank_impl, "model": model_name, "ovl": ovl_model is not None, "ovlError": ovl_err, "ovlCode": ovl_code, "svError": sv_err})
+emit({"ready": True, "asr": has_asr, "engine": sherpa_kind or ("whisper" if asr is not None else None), "asrError": asr_err, "asrCode": asr_code, "emb": emb_model is not None or emb_model2 is not None, "emb2": emb_model2 is not None, "embError": emb_err, "embCode": emb_code, "fbank": fbank_impl, "model": model_name, "ovl": ovl_model is not None, "ovlError": ovl_err, "ovlCode": ovl_code, "svError": sv_err, "hw": seaco is not None, "hwError": hw_err})
 
 for line in sys.stdin:
     line = line.strip()

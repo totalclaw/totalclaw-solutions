@@ -10,7 +10,7 @@ import { nextTick } from 'vue';
 vi.mock('../../stores/notification', () => ({
   useNotificationStore: () => ({ info: vi.fn(), success: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }));
-vi.mock('../../i18n', () => ({
+vi.mock('../../i18n', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../i18n')>()),
   t: (s: string, p?: Record<string, unknown>) => (p ? s.replace(/\{(\w+)\}/g, (_m, k) => String(p[k] ?? `{${k}}`)) : s),
 }));
 

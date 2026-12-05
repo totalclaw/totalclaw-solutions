@@ -30,6 +30,8 @@ import { normalizeSpokenNumbersZh, proofreadSegments, stripAsrArtifacts, transfe
 import { ASR_HALLUCINATIONS } from './matchWords';
 import { AUDIO_FILE, CLIP_DIR, clipPathFor, cutClip, workerSpecFor } from './voiceprint';
 import { splitSentences } from './util';
+import { hotwordsFromGlossary } from './hotwordModel';
+import { transplantGlossaryTerms } from './glossaryTransplant';
 import type { PipelineInput, PipelineResult } from './types';
 
 export type { MmLlm, PipelineInput, PipelineResult } from './types';
@@ -377,7 +379,13 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   const pick: MeetingAsrPick = useAgent ? { engine: null } : pickMeetingAsrEngine(rt, input.asrModel ?? 'auto', lang);
   if (!useAgent && !pick.engine) throw modelMissingError();
   const engine = pick.engine;
-  const asrArg = engine ? asrModelArg(engine, rt, lang) : null;
+  // 热词增强：填了术语表、下好了热词模型、本机用 FireRedASR2 / SenseVoice 转写时，每块再带热词转一遍，把术语移植进主转写
+  const glossary = input.glossary || [];
+  const hotwords = !useAgent && (engine === 'firered' || engine === 'sensevoice') && rt.hotwordDir && glossary.length ? hotwordsFromGlossary(glossary) : [];
+  const asrArg = engine ? asrModelArg(engine, rt, lang, hotwords.length ? { dir: rt.hotwordDir!, words: hotwords } : null) : null;
+  if (glossary.length && !useAgent && (engine === 'firered' || engine === 'sensevoice') && !rt.hotwordDir) {
+    report('transcribe', 6, i18nT('填了转写术语表，但还没下载热词增强模型：术语表只在大模型校对时参考（系统设置 → AI 能力配置里可以下载）'));
+  }
   if (pick.note === 'firered_low_mem') report('transcribe', 6, i18nT('这台电脑内存不足 12GB，本次用 SenseVoice 转写（FireRedASR2 需要更多内存）'));
   if (pick.note === 'pref_missing' && engine) report('transcribe', 6, i18nT('设置里选的转写模型没有下载，本次改用 {p0}', { p0: asrEngineLabel(engine, rt) }));
   if (engine === 'whisper' && rt.whisperDowngradedFrom) report('transcribe', 6, i18nT('未下载 {p0} 模型，改用 {p1}（识别准确率会低一些）', { p0: rt.whisperDowngradedFrom, p1: rt.whisperModel || '' }));
@@ -509,6 +517,8 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   checkAbort(signal);
   const texts = outs.map(o => cleanAsrText(o.text || '', names));
   const alts = outs.map(o => (o.alt ? cleanAsrText(o.alt, names) : ''));
+  const hws = outs.map(o => (o.hw ? cleanAsrText(o.hw, names) : ''));
+  let hotwordFixes = 0;
 
   // 3b. 只念出了提示词的片：不带提示重转一次（只转写，声纹第一遍已经有了），比原来多出字才换
   const retry = useAgent ? [] : asrSlices.map((_, i) => i).filter(i =>
@@ -545,11 +555,21 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
     let t = simplifyZh(texts[i]!, effective);
     const alt = alts[i] ? simplifyZh(alts[i]!, effective) : '';
     alts[i] = alt;
+    if (hws[i] && (!effective || effective.startsWith('zh'))) {
+      const tp = transplantGlossaryTerms(t, simplifyZh(hws[i]!, effective), glossary);
+      t = tp.text;
+      hotwordFixes += tp.changes.length;
+    }
     if (!effective || effective.startsWith('zh')) {
       t = normalizeSpokenNumbersZh(t);
       if (alt) t = transferPunctuation(t, alt);
     }
     texts[i] = t;
+  }
+  if (hotwords.length) {
+    const got = outs.filter(o => typeof o.hw === 'string').length;
+    if (!got) report('transcribe', 88, i18nT('热词增强模型没有加载起来，这次只用术语表做大模型校对'));
+    else report('transcribe', 88, i18nT('热词增强：按术语表纠正了 {p0} 处', { p0: hotwordFixes }));
   }
   const failedIdx = outs.map((o, i) => (o.asrError ? i : -1)).filter(i => i >= 0);
   const failed = failedIdx.length;

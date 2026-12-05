@@ -410,6 +410,9 @@ export interface SliceOutput {
   text?: string;
   /** 并行辅助引擎的转写（FireRedASR2 为主时来自同片 SenseVoice，带标点与数字规整） */
   alt?: string;
+  /** 热词增强：同一片带热词（术语表）的 SeACo-Paraformer 转写；只取其中的术语移植进主转写（glossaryTransplant.ts） */
+  hw?: string;
+  hwError?: string;
   lp?: number | null;
   ns?: number | null;
   dropped?: number;

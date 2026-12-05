@@ -6,7 +6,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALLOWED_MEETING_MODEL_IDS, OVERLAP_INSTALL_ID, detectHardware, downloadMeetingModelFromCdn, estimateMinPerHour, recommendAsr, verifyMeetingModelIntegrity, type HardwareInfo } from './setupCheck';
+import { ALLOWED_MEETING_MODEL_IDS, OVERLAP_INSTALL_ID, detectHardware, downloadMeetingModelFromCdn, estimateMinPerHour, inspectMeetingModelFiles, recommendAsr, verifyMeetingModelIntegrity, type HardwareInfo } from './setupCheck';
+import { HOTWORD_MODEL_FILES, MEETING_HOTWORD_ID, hotwordModelTargetDir } from './pipeline/hotwordModel';
 
 const hw = (o: Partial<HardwareInfo>): HardwareInfo => ({ cpu: 'x', cores: 18, memGb: 24, arch: 'arm64', platform: 'darwin', appleSilicon: true, freeDiskGb: 200, ...o });
 
@@ -204,5 +205,27 @@ describe('重叠说话检测模型走 CDN 一键下载', () => {
   it('在下载白名单里，id 与安装器、CDN 目录名一致', () => {
     expect(OVERLAP_INSTALL_ID).toBe('speaker-overlap-seg3');
     expect(ALLOWED_MEETING_MODEL_IDS.has(OVERLAP_INSTALL_ID)).toBe(true);
+  });
+});
+
+describe('热词增强模型的 CDN 直下（2026-12-04）', () => {
+  it('在可下载清单里；落到 <语音模型目录>/meeting-hotword/<版本名>/，文件清单固定；从 <CDN>/asr-meeting-seaco-hotword/<文件> 下', async () => {
+    expect(ALLOWED_MEETING_MODEL_IDS.has(MEETING_HOTWORD_ID)).toBe(true);
+    const tmp = mkdtempSync(join(tmpdir(), 'mm-hwcdn-'));
+    const prev = process.env.TOTALCLAW_WHISPER_MODELS_DIR;
+    process.env.TOTALCLAW_WHISPER_MODELS_DIR = tmp;
+    try {
+      const ins = await inspectMeetingModelFiles(MEETING_HOTWORD_ID, { sha: false });
+      expect(ins!.destDir).toBe(hotwordModelTargetDir(tmp));
+      expect(ins!.files.map((f) => [f.file, f.bytes, f.status])).toEqual(HOTWORD_MODEL_FILES.map((f) => [f.file, f.bytes, 'missing']));
+      const urls: string[] = [];
+      const fetchImpl: typeof fetch = async (url) => { urls.push(String(url)); return new Response('x', { status: 404 }); };
+      const r = await downloadMeetingModelFromCdn(MEETING_HOTWORD_ID, { baseUrl: 'https://cdn2.taituai.com/meeting-models/', fetchImpl, maxRetries: 1 });
+      expect(r.ok).toBe(false);
+      expect(urls[0]).toBe('https://cdn2.taituai.com/meeting-models/asr-meeting-seaco-hotword/model_quant.onnx');
+    } finally {
+      if (prev === undefined) delete process.env.TOTALCLAW_WHISPER_MODELS_DIR; else process.env.TOTALCLAW_WHISPER_MODELS_DIR = prev;
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

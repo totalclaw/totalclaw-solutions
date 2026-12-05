@@ -248,6 +248,14 @@ describe('installMeetingModel：任何通道失败都不删能用的旧模型', 
     }
   });
 
+  it('热词增强模型：CDN 下完就算装好，不走宿主安装器（宿主不认识它）；CDN 失败直接报，不换通道', async () => {
+    const installer = { install: vi.fn(async () => ({ ok: true })) };
+    const okCdn = async () => ({ ok: true as const, destDir: '/x' });
+    expect(await installMeetingModel('asr-meeting-seaco-hotword', () => {}, new AbortController().signal, undefined, { installer, download: okCdn })).toEqual({ ok: true });
+    expect(await installMeetingModel('asr-meeting-seaco-hotword', () => {}, new AbortController().signal, undefined, { installer, download: failedCdn })).toMatchObject({ ok: false });
+    expect(installer.install).not.toHaveBeenCalled();
+  });
+
   it('安装器抛异常：坏文件也挪回，不留残局', async () => {
     const { dir, quarantine } = setup(Buffer.alloc(good.length, 0x58));
     const installer = { install: vi.fn(async () => { throw new Error('boom'); }) };

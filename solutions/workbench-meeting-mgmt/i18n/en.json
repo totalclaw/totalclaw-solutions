@@ -5,7 +5,6 @@
   "{p0} 段的校对结果没通过核对（凭空多出数字、大段删改等），保留了原文": "Some segments did not pass the proofreading checks (numbers nobody said, large deletions, etc.), so their original text was kept. Segments: {p0}",
   "转写术语表（热词）": "Transcription glossary (hot words)",
   "一行一个，例如：漏扫率、错分率、签收率、D仓、中班": "One per line, e.g. missed-scan rate, mis-sort rate, sign-off rate, Warehouse D, mid shift",
-  "公司自己的指标名、仓号、班次、产品名、客户名等。语音识别常把这类词听成读音相近的别的词（「漏扫率」听成「漏水率」），转写后大模型校对时按这张表改回来；没连上大模型时不生效。": "Your company's own metric names, warehouse codes, shifts, product and customer names. Speech recognition often hears these as other words that sound similar; after transcription, AI proofreading uses this list to put them back. It has no effect when the AI model cannot be reached.",
   "、": ", ",
   "{p0}-录音.wav": "{p0}-recording.wav",
   "- {p0}：{p1}（{p2} 前完成）": "- {p0}: {p1} (due by {p2})",
@@ -1919,5 +1918,14 @@
   "，{b} 人失败：{names}": ", {b} failed: {names}",
   "，文字：{name}": ", text: {name}",
   "：": ": ",
-  "；": "; "
+  "；": "; ",
+  "填了转写术语表，但还没下载热词增强模型：术语表只在大模型校对时参考（系统设置 → AI 能力配置里可以下载）": "A transcription glossary is set, but the hot-word model has not been downloaded, so the glossary is only used during AI proofreading (download it in System settings → AI capabilities)",
+  "热词增强模型没有加载起来，这次只用术语表做大模型校对": "The hot-word model could not be loaded; this time the glossary is only used for AI proofreading",
+  "热词增强：按术语表纠正了 {p0} 处": "Hot words: corrected {p0} terms using the glossary",
+  "热词增强模型": "Hot-word model",
+  "热词增强模型已就绪": "Hot-word model is ready",
+  "转写时按术语表识别行业词，不用等大模型校对；术语表为空时不起作用。": "Industry terms in the glossary are recognized during transcription, without waiting for AI proofreading. Has no effect when the glossary is empty.",
+  "热词增强模型未下载": "Hot-word model not downloaded",
+  "下载后（约 {n} MB），本机转写时就按术语表识别行业词，比只靠大模型校对准；录音不出这台电脑。": "After downloading (about {n} MB), local transcription recognizes the industry terms in the glossary, which is more accurate than relying on AI proofreading alone. Recordings never leave this computer.",
+  "公司自己的指标名、仓号、班次、产品名、客户名等。语音识别常把这类词听成读音相近的别的词（「漏扫率」听成「漏水率」）：下好热词增强模型后，转写时就按这张表识别；连上大模型时，校对还会再按它改一遍。": "Your company's own metric names, warehouse codes, shifts, product and customer names. Speech recognition often hears these as other words that sound similar: once the hot-word model is downloaded, transcription recognizes them using this list, and when an AI model is connected, proofreading corrects them against it again."
 }
