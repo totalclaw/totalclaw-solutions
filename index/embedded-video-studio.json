@@ -1,12 +1,12 @@
 {
   "id": "embedded-video-studio",
-  "version": "2.0.6",
-  "treeDigest": "06aa44819020e6024b3796a34435211d9edff74e4b438c3f0ee959e13ba14955",
+  "version": "2.0.7",
+  "treeDigest": "b149ede71827cd5106fcd1afae766fc0aabf62c91203c9bb6b10f53a00f62815",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 2910,
-      "sha256": "c3fa37b998f6f969b368793dc5b1db41b68ca23851fa9bc514cf11ca6b4a842b"
+      "size": 3329,
+      "sha256": "e74db31b3dc87b827348f4931afa52b8e48733a0e7494b60a60ea845bee1700e"
     },
     {
       "path": "README.md",
@@ -20,13 +20,13 @@
     },
     {
       "path": "dist/renderer.mjs",
-      "size": 171154,
-      "sha256": "a3d1bd15239581a70d3c24e27a05e143fb3d6d37e1e04d6c0f740da7f4794527"
+      "size": 172328,
+      "sha256": "d530564fd00eb1b61faacc6bc733ebc13cad925953a07c016408d0c50b6f2abd"
     },
     {
       "path": "dist/style.css",
-      "size": 43875,
-      "sha256": "25f8e9212d456181d7f2ab4f909873a329c8952dd6ee929562cfb342b93ba18b"
+      "size": 43934,
+      "sha256": "3049990509024a73449a7f287c49d6740ebd7b8e01f620c28430acde01a692a6"
     },
     {
       "path": "migrations/README.md",
@@ -36,10 +36,21 @@
     {
       "path": "solution.json",
       "size": 1914,
-      "sha256": "9eaa8e0fc3ef2e028b4e107be604b0c1917eeadad4d6c302ae5e362eace4088f"
+      "sha256": "bc77c0434845011784c3daec2f5f0caed7bd6513456f4fbd9c74c2ba250cb078"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.7",
+      "ref": "embedded-video-studio@2.0.7",
+      "treeDigest": "b149ede71827cd5106fcd1afae766fc0aabf62c91203c9bb6b10f53a00f62815",
+      "filesRef": "index/embedded-video-studio/2.0.7.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.7",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.6",
       "ref": "embedded-video-studio@2.0.6",
