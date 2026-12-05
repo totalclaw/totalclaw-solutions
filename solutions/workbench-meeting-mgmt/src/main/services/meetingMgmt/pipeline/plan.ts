@@ -10,7 +10,7 @@ import type { MmDecision, MmDept, MmMeeting, MmOrg, MmPlan, MmPlanItem, MmProjec
 import { URGENT_WORDS } from './matchWords';
 import { fallbackDecisions } from './organize';
 import { calendarHint, planPrompt, planRevisePrompt } from './prompts';
-import { addDays, daysBetween, guardNumbers, isDateStr, numberTokens, parseLlmJson, truncate } from './util';
+import { addDays, cnToInt, daysBetween, guardNumbers, isDateStr, numberTokens, parseLlmJson, truncate } from './util';
 import type { MmLlm } from './types';
 
 const DEPT_SUFFIX = /(部门|事业部|中心|部|组|室|处|科|办公室|办|团队|小组)$/;
@@ -75,25 +75,53 @@ export function deptsMentioned(text: string, org: MmOrg): string[] {
   return [...new Set(hits.map(h => h.id))];
 }
 
-/** 决议里写的日期：2026-11-30 / 2026年11月30日 / 11月30日 / 11/30；必须在今天之后一年以内 */
-export function dueFromText(text: string, today: string): string | null {
+/** 「十二月十五号」「二〇二七年一月五日」里的中文数字换成阿拉伯数字（转写出来的决议常是这种写法）；只动「年 / 月 / 日 / 号」前面的 */
+function cnDatesToDigits(text: string): string {
+  const num = (raw: string, max: number): string | null => {
+    const v = cnToInt(raw);
+    return v !== null && Number.isInteger(v) && v >= 1 && v <= max ? String(v) : null;
+  };
+  return text
+    .replace(/([零〇一二三四五六七八九]{4})年/g, (m, y: string) => { const v = cnToInt(y); return v !== null && v >= 2000 && v <= 2100 ? `${v}年` : m; })
+    .replace(/([一二两三四五六七八九十]{1,3})月([一二两三四五六七八九十]{1,3})(日|号)/g, (m, mo: string, d: string, tail: string) => {
+      const mm = num(mo, 12);
+      const dd = num(d, 31);
+      return mm && dd ? `${mm}月${dd}${tail}` : m;
+    });
+}
+
+/** 文字里写明的日期，按出现顺序；full = 带着年份写的。只要今天之后一年以内的 */
+function scanDates(text: string, today: string): Array<{ at: number; date: string; full: boolean }> {
   const year = Number(today.slice(0, 4));
   const validFuture = (c: string) => isDateStr(c) && c >= today && daysBetween(today, c) <= 366;
+  const src = cnDatesToDigits(text);
+  const found: Array<{ at: number; date: string; full: boolean }> = [];
   const fullRe = /(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?/g;
-  for (const m of text.matchAll(fullRe)) {
+  for (const m of src.matchAll(fullRe)) {
     const c = `${m[1]}-${m[2]!.padStart(2, '0')}-${m[3]!.padStart(2, '0')}`;
-    if (validFuture(c)) return c;
+    if (validFuture(c)) found.push({ at: m.index!, date: c, full: true });
   }
-  // 去掉已扫描的带年份日期（避免过期的 2026年10月15日 被拆成 10月15日 滚到明年），再扫描后续 M月D日
-  const stripped = text.replace(fullRe, ' ');
+  // 带年份的日期先用等长空格盖掉（避免过期的 2026年10月15日 被拆成 10月15日 滚到明年；位置不变，才能按出现顺序排），再扫 M月D日
+  const stripped = src.replace(fullRe, (m) => ' '.repeat(m.length));
   for (const m of stripped.matchAll(/(?<![\d/])(\d{1,2})\s*(?:月|\/)\s*(\d{1,2})\s*(?:日|号)?(?![\d/])/g)) {
     const mm = m[1]!.padStart(2, '0');
     const dd = m[2]!.padStart(2, '0');
     let c = `${year}-${mm}-${dd}`;
     if (!isDateStr(c) || c < today) c = `${year + 1}-${mm}-${dd}`;
-    if (validFuture(c)) return c;
+    if (validFuture(c)) found.push({ at: m.index!, date: c, full: false });
   }
-  return null;
+  return found.sort((a, b) => a.at - b.at);
+}
+
+/** 文字里写明的全部日期（按出现顺序、去重）：2026-11-30 / 2026年11月30日 / 11月30日 / 11/30 / 十二月十五号 */
+export function datesFromText(text: string, today: string): string[] {
+  return [...new Set(scanDates(text, today).map((x) => x.date))];
+}
+
+/** 决议里写的日期：带年份的优先，其次按出现顺序；必须在今天之后一年以内，没有返回 null */
+export function dueFromText(text: string, today: string): string | null {
+  const all = scanDates(text, today);
+  return (all.find((x) => x.full) ?? all[0])?.date ?? null;
 }
 
 export function defaultDue(text: string, today: string): string {
@@ -182,6 +210,10 @@ export async function generatePlan(i: { meeting: MmMeeting; project: MmProject; 
         if (!isDateStr(due) || due <= today || daysBetween(today, due) > 366) {
           const t = dec?.text || title;
           due = dueFromText(t, today) || defaultDue(t, today);
+        } else if (dec) {
+          // 决议里写明了期限，模型给的完成时间却比它还晚：以决议为准（比决议早的不动 —— 可能是前置步骤）
+          const written = datesFromText(dec.text, today);
+          if (written.length && due > written.reduce((a, b) => (a > b ? a : b))) due = dueFromText(dec.text, today)!;
         }
         for (const deptId of ids) {
           const key = `${deptId}|${title}`;

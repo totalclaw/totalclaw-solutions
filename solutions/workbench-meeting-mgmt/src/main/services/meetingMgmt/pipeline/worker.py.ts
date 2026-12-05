@@ -708,8 +708,10 @@ def _clean_sherpa(text, seconds):
     t = _LOOP.sub(lambda m: m.group(1) if _HAS_WORD.search(m.group(1)) else m.group(0), t)
     t = _STUTTER.sub(lambda m: m.group(1), t)
     t = re.sub(r"\\s+", " ", t).strip()
-    # 语速上限（每秒 12 字 + 20）：再长就是解码跑飞了，截掉
-    cap = int(seconds * 12) + 20
+    # 语速上限：再长就是解码跑飞了，截掉。中文每秒 12 字 + 20；英文按字母算（正常语速每秒 14~17 个字符，
+    # 按 12 算会把每块英文的尾巴截掉），以拉丁字母为主的按每秒 28 个字符 + 40
+    latin = len(_LATIN_RE.findall(t))
+    cap = int(seconds * 28) + 40 if latin > 2 * len(_CJK_RE.findall(t)) else int(seconds * 12) + 20
     return t[:cap] if len(t) > cap else t
 
 def _decode_batch(rec, pieces):
@@ -827,7 +829,9 @@ for line in sys.stdin:
                     votes.setdefault(lang, []).append(prob)
             if votes:
                 lang = max(votes, key=lambda k: (len(votes[k]), sum(votes[k])))
-                emit({"id": rid, "done": True, "lang": lang, "prob": round(sum(votes[lang]) / len(votes[lang]), 3)})
+                total = sum(len(v) for v in votes.values())
+                emit({"id": rid, "done": True, "lang": lang, "prob": round(sum(votes[lang]) / len(votes[lang]), 3),
+                      "share": round(len(votes[lang]) / float(total), 3), "n": total})
             else:
                 emit({"id": rid, "done": True, "lang": None, "prob": 0})
             continue

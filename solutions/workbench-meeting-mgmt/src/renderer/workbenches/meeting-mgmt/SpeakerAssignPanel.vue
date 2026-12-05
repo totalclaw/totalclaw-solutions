@@ -64,7 +64,7 @@
             </button>
           </template>
           <template v-else-if="modeOf(s.label) === 'external'">
-            <input v-model="extNames[s.label]" type="text" class="mm-sa__ext" maxlength="40" :placeholder="$t('称呼，例如「客户 王总」')" :aria-label="$t('外部人员的称呼')" :data-test="`mm-speaker-ext-input-${s.label}`" @keydown.enter="mark(s.label, 'external')" />
+            <input v-model="extNames[s.label]" type="text" class="mm-sa__ext" maxlength="40" :placeholder="$t('称呼，例如「客户 王总」')" :aria-label="$t('外部人员的称呼')" :data-test="`mm-speaker-ext-input-${s.label}`" @keydown.enter="onExtEnter($event, s.label)" />
             <button type="button" class="ss-btn sm primary" :disabled="!(extNames[s.label] || '').trim() || busy === s.label" :data-test="`mm-speaker-ext-save-${s.label}`" @click="mark(s.label, 'external')">
               <i :class="busy === s.label ? 'ri-loader-4-line spin' : 'ri-check-line'"></i>{{ $t('确认') }}
             </button>
@@ -240,9 +240,16 @@ async function exportSpeaker(label: string): Promise<void> {
   }
 }
 
+/** 称呼框里按回车提交；输入法正在拼字时的回车是确认候选字（这时称呼还没进输入框），不提交 */
+function onExtEnter(ev: KeyboardEvent, label: string): void {
+  if (ev.isComposing || ev.keyCode === 229) return;
+  void mark(label, 'external');
+}
 async function mark(label: string, kind: 'external' | 'ignored'): Promise<void> {
   const name = (extNames[label] || '').trim();
   if (kind === 'external' && !name) return;
+  // 这位还在提交中（称呼框里回车连按；按钮这时是禁用的，回车拦不住）：不再发第二次
+  if (busy.value === label) return;
   busy.value = label;
   error.value = '';
   try {

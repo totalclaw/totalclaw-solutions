@@ -4,6 +4,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { routeLocationKey, routerKey } from 'vue-router';
 import MeetingMgmtWorkbenchView from '../../views/MeetingMgmtWorkbenchView.vue';
+import MobileAccessCard from './MobileAccessCard.vue';
 import { mmBoot, mmNav } from './shared';
 import { operatorAdminId } from './meetingUi';
 
@@ -138,6 +139,56 @@ describe('会议智能管理外壳', () => {
     document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     await flushPromises();
     expect(w.find('[data-test="mm-mobile-panel"]').exists()).toBe(false);
+  });
+
+  it('手机端卡片开着时后台来了数据变化（外壳重拉 boot，身份和服务状态都没变）：不重新取专属链接，二维码不闪（审查 R9）', async () => {
+    const listeners: Array<(ev: any) => void> = [];
+    const calls = setup({
+      boot: () => boot('u1', '林晓', true, { mobile: { running: true, url: 'http://192.168.1.10:8280' } }),
+      'home.get': () => home('林晓', '林晓'),
+      'mobile.status': () => ({ running: true, url: 'http://192.168.1.10:8280' }),
+      'mobile.link': () => ({ url: 'http://192.168.1.10:8280/m?t=abc' }),
+    });
+    (window as any).electronAPI.workbenches.meetingMgmt.onEvent = (cb: (ev: any) => void) => { listeners.push(cb); return () => {}; };
+    const count = (a: string) => calls.filter((c) => c[0] === a).length;
+    const w = mountShell();
+    await flushPromises();
+    await w.find('[data-test="mm-mobile-toggle"]').trigger('click');
+    await flushPromises();
+    await vi.waitFor(() => expect(w.find('[data-test="mm-mobile-qr"]').exists()).toBe(true));
+    await flushPromises();
+    const [links, boots, img] = [count('mobile.link'), count('boot'), w.find('[data-test="mm-mobile-qr"]').element];
+    // 有人更新了任务进度：主进程发 changed，外壳 300ms 后重拉 boot（拿到的是新对象）
+    listeners.forEach((cb) => cb({ type: 'changed', scope: 'task' }));
+    await new Promise((r) => setTimeout(r, 360));
+    await flushPromises();
+    expect(count('boot')).toBe(boots + 1);
+    expect(count('mobile.link')).toBe(links);
+    expect(w.find('[data-test="mm-mobile-qr"]').element).toBe(img); // 还是原来那张图，没有先清空再重画
+  });
+
+  it('手机端卡片（横条样式）：二维码放大着的时候 boot 刷新了，放大层不自己关；换了身份才重新生成（审查 R9）', async () => {
+    const calls = setup({
+      'mobile.status': () => ({ running: true, url: 'http://192.168.1.10:8280' }),
+      'mobile.link': () => ({ url: 'http://192.168.1.10:8280/m?t=abc' }),
+    });
+    const links = () => calls.filter((c) => c[0] === 'mobile.link').length;
+    const running = { mobile: { running: true, url: 'http://192.168.1.10:8280' } };
+    mmBoot.value = boot('u1', '林晓', true, running) as any;
+    const w = mount(MobileAccessCard, { props: { compact: true }, attachTo: document.body, global: { plugins: [createPinia()], mocks: { $t }, stubs: { teleport: true } } });
+    wrappers.push(w);
+    await vi.waitFor(() => expect(w.find('[data-test="mm-mobile-qr"]').exists()).toBe(true));
+    await flushPromises();
+    await w.find('.mm-mob__qr-btn').trigger('click');
+    expect(w.find('.mm-mob-modal').exists()).toBe(true);
+    const n = links();
+    mmBoot.value = boot('u1', '林晓', true, running) as any; // 同一个人、同样的服务状态，只是新对象
+    await flushPromises();
+    expect(w.find('.mm-mob-modal').exists()).toBe(true);
+    expect(links()).toBe(n);
+    // 切了身份代办：二维码跟着换人
+    mmBoot.value = boot('u2', '赵磊', true, running) as any;
+    await vi.waitFor(() => expect(links()).toBe(n + 1));
   });
 
   it('手机端服务没开：圆点灰', async () => {

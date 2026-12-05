@@ -136,8 +136,22 @@ onMounted(() => {
 onBeforeUnmount(() => { try { unsubHw?.(); } catch { /* */ } });
 
 const dirty = computed(() => JSON.stringify(snapshot(props.settings)) !== JSON.stringify({ ...form, voiceprintThreshold: Number(form.voiceprintThreshold) }));
-function reset(): void { Object.assign(form, snapshot(props.settings)); }
-watch(() => props.settings, reset, { immediate: true });
+/**
+ * 表单上一次是按哪份设置带出来的。设置对象每次刷新都是新的（别处保存、换了转写模型、手机端有人确认发言都会让设置页重拉）：
+ * 原来设置一换就整张表重置，术语表写到一半就没了。现在只把没动过的字段（表单里的值还等于上次带出的值）换成新值，改了没保存的留着。
+ */
+let base = snapshot(props.settings);
+function reset(): void {
+  base = snapshot(props.settings);
+  Object.assign(form, base);
+}
+reset();
+watch(() => props.settings, (s) => {
+  const next = snapshot(s);
+  for (const k of ['glossary', 'planPrompt', 'summaryPrompt', 'organizePrompt'] as const) if (form[k] === base[k]) form[k] = next[k];
+  if (Number(form.voiceprintThreshold) === base.voiceprintThreshold) form.voiceprintThreshold = next.voiceprintThreshold;
+  base = next;
+});
 
 async function save(): Promise<void> {
   busy.value = true;
@@ -155,6 +169,8 @@ async function save(): Promise<void> {
     };
     const r = await mm<MmSettings>('settings.save', { patch: { ai } });
     notif.success(i18nT('AI 能力配置已保存'));
+    // 存进去了：表单里的不再算「没保存的修改」，接下来设置刷新时整张表跟着已保存的值走（末尾空行、取整以保存结果为准）
+    base = { ...form, voiceprintThreshold: Number(form.voiceprintThreshold) };
     emit('saved', r);
   } catch (e) {
     error.value = errorMessage(e);

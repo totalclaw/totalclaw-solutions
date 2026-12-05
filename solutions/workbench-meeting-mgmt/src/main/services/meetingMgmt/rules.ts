@@ -614,6 +614,7 @@ function afterSpeakerChange(m: MmMeeting, before: Map<string, string>, prevStatu
       c.returnedAt = undefined;
       c.returnNote = undefined;
       c.remindedAt = undefined;
+      delete c.proxy;
     }
     if (c && !newly.includes(pid)) newly.push(pid);
   }
@@ -996,6 +997,8 @@ export function confirmSpeech(m: MmMeeting, actor: string, now: number, rev?: nu
   if (typeof rev === 'number' && Number.isFinite(rev) && rev !== (c.rev ?? 0)) fail(i18nT('主持人刚刚改过你的发言，请刷新页面、核对最新内容后再确认'));
   c.status = 'confirmed';
   c.confirmedAt = now;
+  // 本人确认了：之前留下的「主持人代确认 / 已跳过」记录作废（否则记录里还写着是主持人代的）
+  delete c.proxy;
   const allConfirmed = m.confirmations.every((x) => x.status === 'confirmed');
   if (allConfirmed) { m.status = 'pending_review'; m.reviewStartedAt = now; }
   return { allConfirmed };
@@ -1033,6 +1036,7 @@ export function returnToSpeaker(m: MmMeeting, actor: string, personId: string, n
   c.status = 'pending';
   c.confirmedAt = undefined;
   c.remindedAt = undefined;
+  delete c.proxy;
   c.returnedAt = now;
   c.requestedAt = now;
   c.returnNote = String(note ?? '').trim().slice(0, 500);
@@ -1202,7 +1206,8 @@ export function acceptTask(t: MmTask, actor: string, now: number): void {
   assertAssignee(t, actor, i18nT('接收任务'));
   assertNoObjection(t);
   assertTaskStatus(t, ['to_accept'], i18nT('接收'));
-  t.status = 'not_started';
+  // 做到一半申请变更、被采纳后重新接收：进度还在，接着算「进行中」（否则状态写「未开始」、进度却是 60%，还标不了完成）
+  t.status = t.percent > 0 ? 'in_progress' : 'not_started';
   t.acceptedAt = now;
   log(t, actor, 'accepted', now);
 }

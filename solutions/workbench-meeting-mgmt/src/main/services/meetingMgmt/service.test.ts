@@ -648,6 +648,96 @@ describe('企业微信', () => {
     expect(t.notices(undefined, 'arbitration_result').some((n) => n.wecom?.error?.includes('可见范围'))).toBe(true);
   });
 
+  it('企微账号是 @all 这类广播地址（旧数据里留下的）：发给个人的卡片不发，记失败；群里 @ 也不带它；新填的填不进去', async () => {
+    const t = make('wecom-atall');
+    await t.call('linxiao', 'wecom.save', { corpId: 'ww1', agentId: '1', secret: 's', cardBaseUrl: 'https://mm.example.com' });
+    await expect(t.call('linxiao', 'org.person.contact', { personId: 'chenlifeng', wecomUserId: '@all' })).rejects.toThrow('企微账号格式不对');
+    t.store.update((s) => { const p = s.org.people.find((x) => x.id === 'chenlifeng')!; p.wecomUserId = '@all'; p.wecomIdManual = true; });
+    await t.call('zhengkai', 'task.accept', { id: 'mt_a2_kickoff_k1' });
+    await t.call('zhengkai', 'task.progress', { id: 'mt_a2_kickoff_k1', percent: 100, note: '' });
+    await t.call('zhengkai', 'task.complete', { id: 'mt_a2_kickoff_k1' });
+    await t.svc.idle();
+    expect(t.wecom.sendCard.mock.calls.some((c) => c[0].some((u: string) => u.startsWith('@')))).toBe(false);
+    expect(t.notices('chenlifeng', 'task_done')[0].wecom?.error).toContain('企微账号无效');
+  });
+
+  it('载入演示数据：现有的是正式数据（同步 / 导入的组织，或没载入过演示却已有项目会议）时先数出会丢什么，确认（replace）后才换', async () => {
+    const t = make('demo-real');
+    // 演示数据上再载入：直接重置
+    expect(await t.call<any>('linxiao', 'demo.load')).toEqual({ ok: true });
+    // 换成正式组织（企微同步来的）：载入要先确认
+    t.store.update((s) => { s.org.source = 'wecom'; });
+    const before = t.store.read();
+    const r = await t.call<any>('linxiao', 'demo.load');
+    expect(r.ok).toBe(false);
+    expect(r.needConfirm).toEqual({
+      people: before.org.people.filter((p) => !p.left).length, projects: before.projects.length, meetings: before.meetings.length,
+      tasks: before.tasks.length, voiceprints: before.voiceprints.length,
+    });
+    expect(t.store.read().org.source).toBe('wecom');
+    expect(t.store.read().meetings.map((m) => m.id)).toEqual(before.meetings.map((m) => m.id));
+    expect(await t.call<any>('linxiao', 'demo.load', { replace: true })).toEqual({ ok: true });
+    expect(t.store.read().org.source).toBe('demo');
+    // 演示组织、但没载入过演示数据（清空过）又自己建了项目：也算正式数据
+    await t.call('linxiao', 'demo.clear');
+    expect(await t.call<any>('linxiao', 'demo.load')).toEqual({ ok: true }); // 清空后是空的，直接载入
+    await t.call('linxiao', 'demo.clear');
+    t.store.update((s) => { s.projects.push({ ...before.projects[0]!, id: 'pj_real' }); });
+    expect((await t.call<any>('linxiao', 'demo.load')).needConfirm.projects).toBe(1);
+    expect(t.store.read().projects.map((p) => p.id)).toEqual(['pj_real']);
+  });
+
+  it('别人建的会议：主持人收到「会议待上传」通知，开过以后首页有待上传待办；自己建的不通知；会议时间填得离谱直接报错', async () => {
+    const t = make('meeting-upload-notice');
+    await t.svc.dispatchPc('boot', {});
+    const pj = t.store.read().projects.find((p) => p.id === 'pj_dfactory')!;
+    const host = pj.memberIds.find((id) => id !== 'linxiao')!;
+    const own = await t.call<any>('linxiao', 'meeting.create', { projectId: pj.id, title: '自己主持的会', time: t.clock.now - 3_600_000 });
+    expect(t.notices(undefined, 'meeting_upload')).toEqual([]);
+    expect((await t.call<any>('linxiao', 'home.get')).todos.filter((x: any) => x.type === 'upload_files').map((x: any) => x.link.id)).toContain(own.id);
+    const m = await t.call<any>('linxiao', 'meeting.create', { projectId: pj.id, title: '设备到货协调会', time: t.clock.now + 3_600_000, hostId: host });
+    const sent = t.notices(host, 'meeting_upload');
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ title: '请上传会议文件：设备到货协调会', link: { kind: 'meeting', id: m.id } });
+    expect(sent[0]!.summary).toContain('林晓');
+    // 还没开：不催；开过了：主持人首页出现待上传
+    expect((await t.call<any>(host, 'home.get')).todos.some((x: any) => x.type === 'upload_files' && x.link.id === m.id)).toBe(false);
+    t.clock.now += 2 * 3_600_000;
+    expect((await t.call<any>(host, 'home.get')).todos.some((x: any) => x.type === 'upload_files' && x.link.id === m.id)).toBe(true);
+    expect((await t.call<any>('linxiao', 'home.get')).todos.some((x: any) => x.link.id === m.id && x.type === 'upload_files')).toBe(false);
+    for (const time of [Infinity, -1, 0, 'abc', 1, t.clock.now + 4000 * 86_400_000]) {
+      await expect(t.call('linxiao', 'meeting.create', { projectId: pj.id, title: 'x', time }), String(time)).rejects.toThrow('会议时间不对');
+    }
+    const noTime = await t.call<any>('linxiao', 'meeting.create', { projectId: pj.id, title: '没填时间' });
+    expect(noTime.time).toBe(t.clock.now);
+  });
+
+  it('结项后总结报告没生成出来：通知项目负责人，首页有「总结报告未生成」待办；正在生成时不出；重新生成成功后换成「报告审核」', async () => {
+    const t = make('summary-stuck');
+    const pj = await t.call<any>('linxiao', 'project.create', { name: '空项目', desc: '', ownerId: 'linxiao', memberIds: [] });
+    let release: (() => void) | null = null;
+    (t.ext.generateProjectSummary as any).mockImplementationOnce(() => new Promise((_res, rej) => { release = () => rej(new Error('模型超时')); }));
+    expect(await t.call<any>('linxiao', 'project.close', { id: pj.id })).toEqual({ ok: true, items: [] });
+    const regen = async (): Promise<any[]> => (await t.call<any>('linxiao', 'home.get')).todos.filter((x: any) => x.type === 'regen_report' && x.link.id === pj.id);
+    // 正在生成：不算待办
+    expect(await regen()).toEqual([]);
+    release!();
+    await t.svc.idle();
+    expect(t.store.read().projects.find((p) => p.id === pj.id)).toMatchObject({ status: 'closing' });
+    expect(t.store.read().projects.find((p) => p.id === pj.id)!.summary).toBeUndefined();
+    const failed = t.notices('linxiao', 'summary_failed');
+    expect(failed).toHaveLength(1);
+    expect(failed[0]).toMatchObject({ title: '总结报告没有生成出来：空项目', link: { kind: 'project_summary', id: pj.id } });
+    expect(await regen()).toHaveLength(1);
+    // 手动重新生成失败：界面上已经看到报错，不再发通知
+    (t.ext.generateProjectSummary as any).mockRejectedValueOnce(new Error('还是超时'));
+    await expect(t.call('linxiao', 'project.summary.regenerate', { id: pj.id })).rejects.toThrow('还是超时');
+    expect(t.notices('linxiao', 'summary_failed')).toHaveLength(1);
+    await t.call('linxiao', 'project.summary.regenerate', { id: pj.id });
+    expect(await regen()).toEqual([]);
+    expect((await t.call<any>('linxiao', 'home.get')).todos.some((x: any) => x.type === 'review_report' && x.link.id === pj.id)).toBe(true);
+  });
+
   it('没有卡片地址（没开手机页、没填地址）：只进消息中心，记下原因', async () => {
     const t = make('wecom-nobase');
     await t.call('linxiao', 'wecom.save', { corpId: 'ww1', agentId: '1', secret: 's' });
@@ -771,6 +861,16 @@ describe('会议转写方式：本机模型 / 在线接口', () => {
     await expect(t.call('zhouting', 'asr.cloud.reveal')).rejects.toThrow('只有管理员');
     await expect(t.svc.dispatch('linxiao', 'asr.cloud.reveal', {}, 'mobile')).rejects.toThrow('手机页不能');
     // 清除：Key 删掉，转写方式退回本机
+    // 地址换了主机、又没带新的 Key：不把已保存的 Key 发过去（测试、保存都拦）；同一主机换路径 / 带上新 Key 可以
+    (t.ext.cloudTranscribe as any).mockClear();
+    await expect(t.call('linxiao', 'asr.cloud.test', { baseUrl: 'https://api.other-vendor.com/v1' })).rejects.toThrow('重新填写 API Key');
+    expect(t.ext.cloudTranscribe).not.toHaveBeenCalled();
+    await expect(t.call('linxiao', 'asr.cloud.save', { provider: 'custom', baseUrl: 'https://api.other-vendor.com/v1', model: 'whisper-1' })).rejects.toThrow('重新填写 API Key');
+    expect(t.store.read().settings.ai.cloudAsr!.baseUrl).toContain('siliconflow');
+    expect(await t.call<any>('linxiao', 'asr.cloud.test', { baseUrl: 'https://API.siliconflow.cn/v2' })).toMatchObject({ ok: true });
+    expect(await t.call<any>('linxiao', 'asr.cloud.test', { baseUrl: 'https://api.other-vendor.com/v1', apiKey: 'sk-other' })).toMatchObject({ ok: true });
+    expect((t.ext.cloudTranscribe as any).mock.calls.at(-1)![0]).toMatchObject({ baseUrl: 'https://api.other-vendor.com/v1', apiKey: 'sk-other' });
+    expect((await t.call<any>('linxiao', 'asr.cloud.save', { provider: 'custom', baseUrl: 'https://api.other-vendor.com/v1', model: 'whisper-1', apiKey: 'sk-other' })).cloud.baseUrl).toBe('https://api.other-vendor.com/v1');
     expect(await t.call<any>('linxiao', 'asr.cloud.save', { clear: true })).toMatchObject({ mode: 'local', cloud: null });
     expect(t.store.readCloudAsrKey()).toBe('');
   });
@@ -799,7 +899,27 @@ describe('手机页服务与令牌', () => {
     expect(opts.personByToken(token2)).toBe('zhouting');
     expect((await opts.dispatch('zhouting', 'boot', {})).me.person).toBeNull();
     await expect(opts.dispatch('zhouting', 'home.get', {})).rejects.toThrow('当前身份无效');
+    // 离职员工手里的旧链接：拿不到通讯录，boot 里也没有系统设置 / 组织概况，上传入口认得出不在职
+    await expect(opts.dispatch('zhouting', 'people.list', {})).rejects.toThrow('当前身份无效');
+    expect(Object.keys(await opts.dispatch('zhouting', 'boot', {})).sort()).toEqual(['badges', 'me']);
+    expect(opts.isActivePerson('zhouting')).toBe(false);
     t.store.update((s) => { s.org.people.find((p) => p.id === 'zhouting')!.left = undefined; });
+    expect(opts.isActivePerson('zhouting')).toBe(true);
+    // 在职的人：手机端 boot 同样只有 me + 角标；通讯录只有选人用的字段，不带手机号、企微账号；电脑端照旧
+    t.store.update((s) => { const p = s.org.people.find((x) => x.id === 'hejing')!; p.mobile = '13800000000'; p.wecomUserId = 'hejing_wx'; });
+    const mBoot = await opts.dispatch('zhouting', 'boot', {});
+    expect(Object.keys(mBoot).sort()).toEqual(['badges', 'me']);
+    expect(mBoot.me.person.id).toBe('zhouting');
+    const mPeople = await opts.dispatch('zhouting', 'people.list', {});
+    expect(mPeople.depts.length).toBeGreaterThan(0);
+    const mHe = mPeople.people.find((p: MmPerson) => p.id === 'hejing');
+    expect(Object.keys(mHe).every((k) => ['id', 'name', 'deptId', 'title'].includes(k))).toBe(true);
+    expect(JSON.stringify(mPeople)).not.toContain('13800000000');
+    expect(JSON.stringify(mPeople)).not.toContain('hejing_wx');
+    const pcHe = (await t.call<any>('linxiao', 'people.list')).people.find((p: MmPerson) => p.id === 'hejing');
+    expect(pcHe.mobile).toBe('13800000000');
+    expect(pcHe.wecomUserId).toBe('hejing_wx');
+    expect((await t.call<any>('linxiao', 'boot')).settings).toBeTruthy();
     await expect(opts.dispatch('zhouting', 'mobile.link', {})).rejects.toThrow('手机页不能执行');
     const home = await opts.dispatch('zhouting', 'home.get', {});
     expect(home.greetingName).toBe('周婷');
@@ -1112,6 +1232,38 @@ describe('通讯录导入、群里真 @、配置引导', () => {
     expect(t.store.read().org.people.find((p) => p.id === 'LiSi')!.mobile).toBe('13900000002');
     await t.call('ZhangSan', 'org.import', { path: csv });
     expect(t.store.read().org.people.find((p) => p.id === 'LiSi')!.mobile).toBe('13900000002');
+  });
+
+  it('表格里没有账号列：补了手机号、部门改了名再导入，人和部门还是原来的 id（任务、管理员身份、声纹不丢）；演示组织换成正式通讯录时不对', async () => {
+    const t = make('org-reimport');
+    const csv1 = join(tmp, 'c1.csv');
+    writeFileSync(csv1, '\ufeff姓名,部门,职务,手机,是否部门负责人\n林晓,速腾/产品部,产品总监,,是\n李四,速腾/研发部,工程师,,是\n王五,速腾/研发部,工程师,,否\n');
+    const r1 = await t.call<any>('linxiao', 'org.import', { path: csv1 });
+    // 演示组织里也有一位「林晓」在同名的产品部：不接演示人员的 id（真人不继承演示数据）
+    expect(r1.added).toHaveLength(3);
+    const org1 = t.store.read().org;
+    const idOf = (name: string): string => t.store.read().org.people.find((p) => p.name === name && !p.left)!.id;
+    const [lin, li, wang] = [idOf('林晓'), idOf('李四'), idOf('王五')];
+    expect(lin).not.toBe('linxiao');
+    const rd = org1.depts.find((d) => d.name === '研发部')!.id;
+    await t.call(lin, 'identity.set', { personId: lin });
+    expect(t.store.read().settings.adminIds).toContain(lin);
+    t.store.update((s) => { s.voiceprints.push({ personId: li, samples: [], createdAt: 1, updatedAt: 1 } as any); });
+    // 补上手机号、研发部改名「研发中心」再导入：id 是按「姓名 + 手机」「部门路径」算的，全变了
+    const csv2 = join(tmp, 'c2.csv');
+    writeFileSync(csv2, '\ufeff姓名,部门,职务,手机,是否部门负责人\n林晓,速腾/产品部,产品总监,13800000001,是\n李四,速腾/研发中心,工程师,13800000002,是\n王五,速腾/研发中心,高级工程师,13800000003,否\n赵六,速腾/研发中心,工程师,13800000004,否\n');
+    const r2 = await t.call<any>(lin, 'org.import', { path: csv2 });
+    expect(r2.left).toEqual([]);
+    expect(r2.added).toHaveLength(1); // 只有赵六是新人
+    expect(r2.changed).toContain(wang); // 王五改了职务
+    expect(r2.needIdentity).toBe(false);
+    const org2 = t.store.read().org;
+    expect([idOf('林晓'), idOf('李四'), idOf('王五')]).toEqual([lin, li, wang]);
+    expect(org2.people.find((p) => p.id === li)).toMatchObject({ mobile: '13800000002', deptId: rd });
+    expect(org2.depts.find((d) => d.id === rd)).toMatchObject({ name: '研发中心', leaderIds: [li] });
+    expect(t.store.read().settings.adminIds).toContain(lin);
+    expect(t.svc.pcActorId()).toBe(lin);
+    expect(t.store.read().voiceprints.some((v) => v.personId === li)).toBe(true);
   });
 
   it('管理员给演示人员填手机号 / 企微账号：群消息改发 text 真 @；格式不对报错；清空恢复', async () => {

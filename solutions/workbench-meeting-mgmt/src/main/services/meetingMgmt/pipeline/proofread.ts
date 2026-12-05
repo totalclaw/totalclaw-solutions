@@ -66,6 +66,16 @@ export function parseCnDecimal(raw: string): string | null {
   if (!intPart) return null;
   // 多位纯中文数字不含量级字（「两三」「三五」「一两」）在口语比例/钟点里是约数区间，不是「23/35/12」
   if (intPart.length > 1 && BARE_CN_DIGITS_RE.test(intPart)) return null;
+  // 带量级字的约数（「七八十」「二三十」「三四百」）：正经数字里两个非零数字不会挨着，挨着就是「七十到八十」，不换
+  if (/[一二两三四五六七八九]{2}/.test(intPart)) return null;
+  // 口语省位：「一百二」= 120、「一千五」= 1500、「三万六」= 36000（102 会说成「一百零二」）
+  const short = /^(.*)([百千万])([一二三四五六七八九])$/.exec(intPart);
+  if (short && parts.length === 1) {
+    const head = cnToInt(short[1]! + short[2]!);
+    const unit = short[2] === '百' ? 100 : short[2] === '千' ? 1000 : 10000;
+    if (head === null || !Number.isFinite(head)) return null;
+    return String(head + CN_DIGIT[short[3]!]! * (unit / 10));
+  }
   const intVal = cnToInt(intPart);
   if (intVal === null || !Number.isFinite(intVal)) return null;
   if (parts.length === 1) return String(intVal);
@@ -76,6 +86,27 @@ export function parseCnDecimal(raw: string): string | null {
 }
 
 const CN_NUM_CHARS = '(?:(?![百千万]分之)[零〇一二两三四五六七八九十百千万点])+';
+/**
+ * 「一」后面跟这些字时是一个词（一定 / 一般 / 一共 / 一直 / 一起 / 一样 / 一些 / 一下 / 一旦 / 一边 / 一方面 / 一致 / 一律 / 一切 /
+ * 一向 / 一再 / 一同 / 一时 / 一开始 / 一来 / 一个 / 一种 / 一次），不是数字的个位：「百分之九十一定要保持」是 90%，不是 91%。
+ */
+const ONE_WORD_NEXT = new Set('定般共直起样些下旦边方致律切向再同时开来个种次');
+
+/**
+ * 「百分之 / 千分之 / 万分之」后面那串数字字，可能把下一个词的第一个字也吞了进来：
+ *   - 末尾的「两」：个位从不说「两」（没有「五十两」= 52），它属于后面的词（「百分之五十两个月」）；
+ *   - 末尾的「一」后面紧跟「定 / 般 / 共…」：是「一定 / 一般 / 一共」。
+ * 返回真正的数字部分和要还给后文的字；不用还时 give 是空串。
+ */
+function splitGreedyNumber(num: string, next: string): { num: string; give: string } {
+  if (num.length < 2) return { num, give: '' };
+  const last = num[num.length - 1]!;
+  const head = num.slice(0, -1);
+  if (head.endsWith('点')) return { num, give: '' };
+  if (last === '两') return { num: head, give: last };
+  if (last === '一' && next && ONE_WORD_NEXT.has(next)) return { num: head, give: last };
+  return { num, give: '' };
+}
 const CLOCK_BLOCK_PREV = '[^\\d零〇一二两三四五六七八九十百千万第有没差这那哪某重网试特优缺亮难痛观要几多少]';
 
 /**
@@ -84,18 +115,16 @@ const CLOCK_BLOCK_PREV = '[^\\d零〇一二两三四五六七八九十百千万�
 export function normalizeSpokenNumbersZh(text: string): string {
   if (!text) return text;
   let t = text;
-  t = t.replace(new RegExp(`百分之(${CN_NUM_CHARS})`, 'g'), (m, num: string) => {
-    const v = parseCnDecimal(num);
-    return v !== null ? `${v}%` : m;
-  });
-  t = t.replace(new RegExp(`千分之(${CN_NUM_CHARS})`, 'g'), (m, num: string) => {
-    const v = parseCnDecimal(num);
-    return v !== null ? `${v}‰` : m;
-  });
-  t = t.replace(new RegExp(`万分之(${CN_NUM_CHARS})`, 'g'), (m, num: string) => {
-    const v = parseCnDecimal(num);
-    return v !== null ? `万分之${v}` : m;
-  });
+  const ratio = (prefix: string, render: (v: string) => string): void => {
+    t = t.replace(new RegExp(`${prefix}(${CN_NUM_CHARS})`, 'g'), (m, raw: string, offset: number, full: string) => {
+      const { num, give } = splitGreedyNumber(raw, full[offset + m.length] ?? '');
+      const v = parseCnDecimal(num);
+      return v !== null ? `${render(v)}${give}` : m;
+    });
+  };
+  ratio('百分之', (v) => `${v}%`);
+  ratio('千分之', (v) => `${v}‰`);
+  ratio('万分之', (v) => `万分之${v}`);
   t = t.replace(/([零〇一二两三四五六七八九十百]+(?:点[零〇一二三四五六七八九]+)?)个百分点/g, (m, num: string) => {
     const v = parseCnDecimal(num);
     return v !== null ? `${v}个百分点` : m;
@@ -307,7 +336,7 @@ function plainContent(s: string): string {
 }
 
 /** 提取文本里的全部数字（阿拉伯数字 + 中文数字/小数/万千系数/钟点拆分），供校对数字回核使用 */
-function extractNumericTokens(text: string): Set<string> {
+export function extractNumericTokens(text: string): Set<string> {
   const out = new Set<string>();
   const addNum = (v: number | null) => {
     if (v !== null && Number.isFinite(v)) out.add(String(Math.round(v * 1000) / 1000));
@@ -340,9 +369,13 @@ function extractNumericTokens(text: string): Set<string> {
       const tail = CN_DIGIT[shortM[3]!];
       if (head !== null && tail !== undefined) addNum(head * unit + tail * (unit / 10));
     }
-    // 也把逐字出现的单个中文数字（如「三」「五」）加入，避免「第三点 → 第3点」误拒
-    for (const ch of raw) {
-      if (ch in CN_DIGIT) out.add(String(CN_DIGIT[ch]!));
+    // 也把逐字出现的单个中文数字（如「三」「五」）加入，避免「第三点 → 第3点」误拒。
+    // 只对纯数字字的写法（「三」「二三」「一二三」）这么做：「十五」「三百」里的「五」「三」不是单独的数，
+    // 都加进来的话「十五号」被改成「5号」、「三百台」被写成「3台」也算有出处
+    if (BARE_CN_DIGITS_RE.test(raw)) {
+      for (const ch of raw) {
+        if (ch in CN_DIGIT) out.add(String(CN_DIGIT[ch]!));
+      }
     }
   }
   return out;
@@ -417,6 +450,9 @@ function alignChars(text: string): { chars: string[]; pos: number[] } {
  */
 function sentenceNumbersOk(origPart: string, sent: string, orig: string, alt?: string): boolean {
   if (!numbersBacked(orig, sent, alt)) return false;
+  // 不带单位的数（日期、数量）也按位置核对：这一句里的数要在原文对应的那一截或辅助转写里。
+  // 只看「原文任何位置出现过」时，「十二月十五号」被改成「12月5号」、原文别处正好有个「五个人」就放过去了
+  if (origPart && !numbersBacked(origPart, sent, alt)) return false;
   const keyOf = (x: { v: string; unit: string }) => `${x.v}|${x.unit}`;
   const part = unitNumbers(origPart);
   const have = new Set(part.map(keyOf));
@@ -511,6 +547,25 @@ export function parseGlossary(raw: string | string[] | undefined | null): string
   return out;
 }
 
+/** 校对后的文字按顺序和原文（或辅助转写）至少这么像（最长公共子序列 / 校对后的字数），见 acceptProofreadText */
+const PROOFREAD_MIN_SEQ_SIM = 0.5;
+
+/** 最长公共子序列占 a 的比例；太长（算不动）返回 null = 不判 */
+function lcsRatio(a: string, b: string): number | null {
+  const x = Array.from(a);
+  const y = Array.from(b);
+  if (!x.length || !y.length) return 0;
+  if (x.length * y.length > 4_000_000) return null;
+  let prev = new Uint32Array(y.length + 1);
+  let cur = new Uint32Array(y.length + 1);
+  for (let i = 1; i <= x.length; i++) {
+    for (let j = 1; j <= y.length; j++) cur[j] = x[i - 1] === y[j - 1] ? prev[j - 1]! + 1 : Math.max(prev[j]!, cur[j - 1]!);
+    [prev, cur] = [cur, prev];
+    cur.fill(0);
+  }
+  return prev[y.length]! / x.length;
+}
+
 /** 逐段硬护栏：拒绝空串、元说明泄漏、摘要缩水、凭空扩写、编造数字、串段错位 */
 export function acceptProofreadText(orig: string, candidate: string, alt?: string, lang?: string | null): string | null {
   const cleanCand = toFullWidthPunct(stripAsrArtifacts(candidate || '', lang));
@@ -534,6 +589,11 @@ export function acceptProofreadText(orig: string, candidate: string, alt?: strin
     const ovOrig = charOverlapRecall(pCand, pOrig);
     const ovAlt = pAlt.length >= 6 ? charOverlapRecall(pCand, pAlt) : 0;
     if (Math.max(ovOrig, ovAlt) < 0.2) return null;
+    // 上面只比「用了哪些字」，中文里「的 / 是 / 我们」哪段都有，别的段的文字也能过。再按顺序比一次：
+    // 校对后的文字至少一半能按原来的先后顺序在原文（或辅助转写）里找到，找不到的是模型把别的段的内容填到了这一段
+    const seqOrig = lcsRatio(pCand, pOrig);
+    const seqAlt = pAlt.length >= 6 ? lcsRatio(pCand, pAlt) : 0;
+    if (seqOrig !== null && Math.max(seqOrig, seqAlt ?? 0) < PROOFREAD_MIN_SEQ_SIM) return null;
   }
   return cleanCand;
 }

@@ -342,6 +342,13 @@ function scrollActive(): void {
   el?.scrollIntoView?.({ block: 'nearest' });
 }
 function onKey(ev: KeyboardEvent): void {
+  // 输入法正在拼字：回车是确认候选字、退格是删拼音、Esc 是取消候选，都是给输入法的。
+  // 这时搜索词还没进输入框、列表也没过滤，放过去回车就选中了第一个人，多选时退格会去掉最后一位
+  if (ev.isComposing || ev.keyCode === 229) {
+    // 列表开着时 Esc 一向不往外传（外面的弹窗不跟着关），拼字时取消候选的那一下也一样
+    if (ev.key === 'Escape' && open.value) ev.stopPropagation();
+    return;
+  }
   if (props.multiple && ev.key === 'Backspace' && !q.value && selectedIds.value.length) { toggle(selectedIds.value[selectedIds.value.length - 1]!); return; }
   if (!open.value && (ev.key === 'ArrowDown' || ev.key === 'Enter')) { ev.preventDefault(); openList(); return; }
   if (!open.value) return;

@@ -1002,7 +1002,7 @@ export async function detectLanguage(
   sample: SliceRange[],
   createWorker?: RunSlicesOptions['createWorker'],
   signal?: AbortSignal,
-): Promise<{ lang: string | null; prob: number }> {
+): Promise<{ lang: string | null; prob: number; share?: number; n?: number }> {
   if (signal?.aborted) throw abortError();
   if (!sample.length) return { lang: null, prob: 0 };
   const w = (createWorker || ((s: WorkerSpec) => new MeetingWorker(s)))(spec);
@@ -1023,7 +1023,10 @@ export async function detectLanguage(
     if (!ready.asr) return { lang: null, prob: 0 };
     const msg = await raceAbort(w.request({ op: 'detect', wav: wavPath, slices: sample.map(s => [s.start, s.end]) }, () => {}, 180_000));
     if (signal?.aborted) throw abortError();
-    return { lang: msg?.lang || null, prob: Number(msg?.prob) || 0 };
+    const share = Number(msg?.share);
+    const n = Number(msg?.n);
+    // share = 这个语种拿到的票占全部样本的比例（一片一票）；旧进程不回这两个字段
+    return { lang: msg?.lang || null, prob: Number(msg?.prob) || 0, ...(Number.isFinite(share) && share > 0 ? { share } : {}), ...(Number.isFinite(n) && n > 0 ? { n } : {}) };
   } finally {
     signal?.removeEventListener('abort', onAbort);
     w.kill();

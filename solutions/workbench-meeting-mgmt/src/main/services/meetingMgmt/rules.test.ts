@@ -170,6 +170,19 @@ describe('纪要状态机', () => {
     expect(zl).toMatchObject({ status: 'pending', returnNote: '仓储那句说反了', returnedAt: NOW + 100, requestedAt: NOW + 100 });
     expect(m.confirmations.find((c) => c.personId === 'linxiao')?.status).toBe('confirmed');
     expect(() => R.confirmSpeech(m, 'linxiao', NOW)).toThrow('已经确认过了');
+    // 之前是主持人代确认的（记着 proxy）：退回后这条记录作废；本人自己确认后也不再写着「主持人代确认」
+    const m2 = processed(false);
+    R.confirmSpeech(m2, 'linxiao', NOW);
+    const c2 = m2.confirmations.find((c) => c.personId === 'zhaolei')!;
+    c2.status = 'confirmed'; c2.confirmedAt = NOW; c2.proxy = { by: 'linxiao', at: NOW, mode: 'confirm', note: '主持人改定发言人，不需要本人确认' };
+    m2.status = 'pending_review';
+    R.returnToSpeaker(m2, 'linxiao', 'zhaolei', '请本人核对', NOW + 1);
+    expect(c2.status).toBe('pending');
+    expect(c2.proxy).toBeUndefined();
+    c2.proxy = { by: 'linxiao', at: NOW, mode: 'skip' }; // 旧数据里残留的
+    R.confirmSpeech(m2, 'zhaolei', NOW + 2);
+    expect(c2).toMatchObject({ status: 'confirmed', confirmedAt: NOW + 2 });
+    expect(c2.proxy).toBeUndefined();
     // 被退回的人可以改本人发言
     R.editSegment(m, 'zhaolei', 'g2', '仓储放第二批', NOW + 101);
     R.confirmSpeech(m, 'zhaolei', NOW + 200);
@@ -572,6 +585,17 @@ describe('任务状态机', () => {
     expect(t.objectionHistory[0]).toMatchObject({ outcome: 'adopted', stage: 'resolved', review: { decision: 'adopt', by: 'liuyang' } });
     R.acceptTask(t, 'zhouting', NOW + 2);
     expect(t.status).toBe('not_started');
+  });
+
+  it('做到一半申请变更、采纳后重新接收：进度还在，接着算进行中（不是「未开始 60%」），之后能更新进度、标完成', () => {
+    const t = task({ status: 'in_progress', percent: 60, acceptedAt: NOW - 10 });
+    R.raiseObjection(t, 'zhouting', { target: 'requirement', reason: '范围变了', suggestion: '去掉第二项' }, NOW, 'o1');
+    expect(R.reviewObjection(t, 'liuyang', 'adopt', '同意', { standard: '只做第一项' }, NOW + 1)).toBe('adopted');
+    expect(t).toMatchObject({ status: 'to_accept', percent: 60 });
+    R.acceptTask(t, 'zhouting', NOW + 2);
+    expect(t).toMatchObject({ status: 'in_progress', percent: 60, acceptedAt: NOW + 2 });
+    R.completeTask(t, 'zhouting', '', NOW + 3);
+    expect(t.status).toBe('done');
   });
 
   it('采纳时可删除该任务 → 已取消（终态）；驳回时不能删', () => {

@@ -165,3 +165,58 @@ describe('发言确认：按发言导出录音（原「转写原文」）', () =
     expect(w.find('[data-test="mm-seg-g2"]').exists()).toBe(true); // 别人的段也在
   });
 });
+
+describe('发言列表：会议环节变了，正在写的不丢（审查 R6）', () => {
+  const edit = (w: VueWrapper, sid: string) => w.find(`[data-test="mm-seg-edit-${sid}"]`);
+  const host = (status: string, confirmations: any[]) => { const d = detail({ status, confirmations }); d.my.isHost = true; return d; };
+
+  it('别人在手机上确认了发言、会议进入终审：主持人正在改的那段还开着、文字还在', async () => {
+    setup();
+    const w = mountIt({ d: host('pending_confirm', [{ personId: 'u2', status: 'pending' }]) });
+    await w.find('[data-test="mm-seg-modify-g2"]').trigger('click');
+    await edit(w, 'g2').setValue('李四：接口周四前给到');
+    // 李四在手机上确认 → 全员确认完，会议进入终审（主持人照样能改这段）
+    await w.setProps({ detail: host('pending_review', [{ personId: 'u2', status: 'confirmed' }]) });
+    expect(edit(w, 'g2').exists()).toBe(true);
+    expect((edit(w, 'g2').element as HTMLTextAreaElement).value).toBe('李四：接口周四前给到');
+  });
+
+  it('退回原因写到一半、会议环节没变只是别的状态变了：还在；环节变成不能退回了才收起', async () => {
+    setup();
+    const w = mountIt({ d: host('pending_review', [{ personId: 'u1', status: 'confirmed' }, { personId: 'u2', status: 'confirmed' }]) });
+    await w.find('[data-test="mm-seg-return-g2"]').trigger('click');
+    await w.find('[data-test="mm-seg-return-note-g2"]').setValue('数字要核实');
+    await w.setProps({ detail: host('pending_review', [{ personId: 'u1', status: 'pending' }, { personId: 'u2', status: 'confirmed' }]) });
+    expect((w.find('[data-test="mm-seg-return-note-g2"]').element as HTMLInputElement).value).toBe('数字要核实');
+    // 定稿了：不能再退回，收起；这段也不再是「编辑中」
+    await w.setProps({ detail: host('finalized', [{ personId: 'u1', status: 'confirmed' }, { personId: 'u2', status: 'confirmed' }]) });
+    expect(w.find('[data-test="mm-seg-return-note-g2"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-seg-g2"]').classes()).not.toContain('editing');
+  });
+
+  it('发言人正在改本人的段、会议进入终审（发言人不能再改）：编辑框收起', async () => {
+    setup();
+    const w = mountIt({ d: detail({ status: 'pending_confirm', confirmations: [{ personId: 'u1', status: 'pending' }] }) });
+    await w.find('[data-test="mm-seg-modify-g1"]').trigger('click');
+    expect(edit(w, 'g1').exists()).toBe(true);
+    await w.setProps({ detail: detail({ status: 'pending_review', confirmations: [{ personId: 'u1', status: 'confirmed' }] }) });
+    expect(edit(w, 'g1').exists()).toBe(false);
+    expect(w.find('[data-test="mm-seg-g1"]').classes()).not.toContain('editing');
+  });
+
+  it('待指认时主持人正在改别人的一段，这时进入发言确认（默认会切到「我的发言」）：这段不从列表里消失，文字还在；没在改东西时照常切', async () => {
+    setup();
+    const confirming = [{ personId: 'u1', status: 'pending' }, { personId: 'u2', status: 'pending' }];
+    const w = mountIt({ d: host('pending_assign', []) });
+    await w.find('[data-test="mm-seg-modify-g2"]').trigger('click');
+    await edit(w, 'g2').setValue('改到一半');
+    await w.setProps({ detail: host('pending_confirm', confirming) });
+    expect(edit(w, 'g2').exists()).toBe(true);
+    expect((edit(w, 'g2').element as HTMLTextAreaElement).value).toBe('改到一半');
+    expect(w.find('[data-test="mm-minutes-all"]').classes()).toContain('on');
+    // 没有正在写的东西：环节变了照默认策略切到「我的发言」
+    const w2 = mountIt({ d: host('pending_assign', []) });
+    await w2.setProps({ detail: host('pending_confirm', confirming) });
+    expect(w2.find('[data-test="mm-minutes-mine"]').classes()).toContain('on');
+  });
+});

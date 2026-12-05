@@ -23,7 +23,7 @@
  *   - 声纹录音提取完特征即删（不论成败）；会议上传的临时文件由 A 拷进数据目录，这里 24 小时后清理。
  */
 import { createHash, randomBytes } from 'node:crypto';
-import { createWriteStream, existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readdirSync, statfsSync, statSync, unlinkSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { basename, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -37,6 +37,33 @@ export const MM_MOBILE_MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024;
 /** /api/invoke 的 JSON 体上限：纪要逐段改、总结报告整篇保存都走它 */
 const JSON_BODY_LIMIT = 2 * 1024 * 1024;
 const UPLOAD_TTL_MS = 24 * 3600_000;
+/**
+ * 每人的上传限制（上传的文件在提交到会议 / 用于声纹之前先放在本人的临时目录里，最多留 24 小时）：
+ * 同时最多传 2 个；临时目录里最多放 40 个、合计不超过 3 个单文件上限。没有这几条，一个人的链接就能把电脑的盘写满。
+ */
+export const MM_MOBILE_UPLOAD_PARALLEL = 2;
+export const MM_MOBILE_UPLOAD_PENDING_FILES = 40;
+const UPLOAD_PENDING_BYTES_FACTOR = 3;
+/** 收文件前电脑上至少还要剩这么多空间（另加这个文件自己的大小） */
+const UPLOAD_MIN_FREE_BYTES = 1024 * 1024 * 1024;
+/**
+ * 一次上传整个请求最长多久。Node 默认 5 分钟（server.requestTimeout），数据一直在传也照掐、回 408 ——
+ * 大录音走外网通道 5 分钟传不完，传到一半被断，重试又从头来。放到 6 小时（2GB 按每秒 100KB 算）。
+ */
+export const MM_MOBILE_UPLOAD_REQUEST_TIMEOUT_MS = 6 * 3600_000;
+/** 上传中这么久一个字节都没收到：当作断了，不占着连接（总时长放宽后靠它防挂死） */
+const UPLOAD_IDLE_TIMEOUT_MS = 120_000;
+
+/**
+ * 把这个请求所在 HTTP 服务的「整个请求最长多久」调到上传用的时长。
+ * 宿主的 LanServer 没开放这个设置；Node 是在定时检查（每 30 秒）时读 server 上的值，所以在处理函数里调，
+ * 对正在传的这个请求也生效（本机实验核对过）。已经更长 / 不限（0）的不动。
+ */
+export function allowLongUpload(req: IncomingMessage): void {
+  const srv = (req.socket as { server?: { requestTimeout?: unknown } } | null | undefined)?.server;
+  if (!srv || typeof srv.requestTimeout !== 'number') return;
+  if (srv.requestTimeout > 0 && srv.requestTimeout < MM_MOBILE_UPLOAD_REQUEST_TIMEOUT_MS) srv.requestTimeout = MM_MOBILE_UPLOAD_REQUEST_TIMEOUT_MS;
+}
 const SWEEP_INTERVAL_MS = 3600_000;
 const CLIP_CACHE_TTL_MS = 60_000;
 const CLIP_CACHE_MAX = 16;
@@ -72,10 +99,16 @@ export interface MeetingMobileServerOptions {
   dispatch: (personId: string, action: string, payload: unknown) => Promise<unknown>;
   /** 令牌 → 人员 id；null = 无效 */
   personByToken: (token: string) => string | null;
+  /** 这个人还在职（在组织里且没标离职）。不给 = 不查。上传这类不经 dispatch 的入口靠它拦离职员工的旧链接 */
+  isActivePerson?: (personId: string) => boolean;
   /** 手机上传文件的落盘目录（只放本服务写的临时文件；按人分子目录，24 小时后清理） */
   uploadDir: string;
   /** 单个上传文件上限，默认 2GB */
   maxUploadBytes?: number;
+  /** 这个目录所在的盘还剩多少字节（null = 查不到，不拦）；不给用系统的。测试用 */
+  freeBytes?: (dir: string) => number | null;
+  /** 上传中多久没收到数据算断了（默认 2 分钟）。测试用 */
+  uploadIdleMs?: number;
   log?: (msg: string, meta?: unknown) => void;
 }
 
@@ -196,6 +229,31 @@ export function sweepUploads(root: string, now = Date.now(), ttlMs = UPLOAD_TTL_
     }
   }
   return removed;
+}
+
+/** 某人临时目录里现在有多少个上传的文件、合计多大（目录还没建 = 0） */
+function pendingUploads(dir: string): { files: number; bytes: number } {
+  let files = 0;
+  let bytes = 0;
+  let names: string[] = [];
+  try { names = readdirSync(dir); } catch { return { files, bytes }; }
+  for (const f of names) {
+    if (!UPLOAD_FILE_RE.test(f)) continue;
+    try { const st = statSync(join(dir, f)); if (st.isFile()) { files += 1; bytes += st.size; } } catch { /* 并发删除：跳过 */ }
+  }
+  return { files, bytes };
+}
+
+/** 这个目录所在的盘还剩多少字节；查不到（目录还没建、系统不支持）返回 null = 不拦 */
+function freeBytesOf(dir: string): number | null {
+  let p = dir;
+  for (let i = 0; i < 8; i++) {
+    try { const s = statfsSync(p); return Number(s.bavail) * Number(s.bsize); } catch { /* 往上找一个存在的目录 */ }
+    const up = resolve(p, '..');
+    if (up === p) break;
+    p = up;
+  }
+  return null;
 }
 
 function tokenOf(req: IncomingMessage): string {
@@ -333,34 +391,44 @@ export async function startMeetingMobileServer(o: MeetingMobileServerOptions): P
   const log = (msg: string, meta?: unknown) => { try { o.log?.(msg, meta); } catch { /* 日志失败不影响请求 */ } };
 
   const personDir = (personId: string) => join(uploadRoot, personKey(personId));
-  /** 只认本人通过 /api/upload 传上来、还在的文件 */
-  const ownsUpload = (personId: string, p: unknown): p is string => {
-    if (typeof p !== 'string' || !p) return false;
-    const abs = resolve(p);
-    if (!isInside(personDir(personId), abs) || !UPLOAD_FILE_RE.test(basename(abs))) return false;
-    try { return statSync(abs).isFile(); } catch { return false; }
+  /** 每人正在传的文件数（进程内计数） */
+  const uploading = new Map<string, number>();
+  /**
+   * 本人通过 /api/upload 传上来、还在的文件 → 它在电脑上的路径；不是就返回 null。
+   * /api/upload 只回落盘文件名（不把电脑上的绝对路径发到手机上），这里按本人的上传目录拼回去；
+   * 也认绝对路径（更新前已经打开的旧页面拿到过），但必须在本人的上传目录里。
+   */
+  const uploadPathOf = (personId: string, p: unknown): string | null => {
+    if (typeof p !== 'string' || !p) return null;
+    const abs = /[\\/]/.test(p) ? resolve(p) : join(personDir(personId), p);
+    if (!isInside(personDir(personId), abs) || !UPLOAD_FILE_RE.test(basename(abs))) return null;
+    try { return statSync(abs).isFile() ? abs : null; } catch { return null; }
   };
 
-  /** 令牌 → 人员；失败已回 401 / 429（页面路由回失效页） */
+  /**
+   * 令牌 → 人员；失败已回 401 / 429（页面路由回失效页）。
+   * 先验令牌再看限流：令牌对的一律放行。走外网通道时整个办公室是同一个出口 IP，
+   * 先看限流的话，任何人连发 30 个错令牌就能把所有同事锁在外面（令牌 144 位，猜是猜不中的，限流只用来挡乱试）。
+   */
   const authPerson = (c: LanCtx<string>, page?: PreparedPage): string | null => {
-    if (badTokens.locked(c.clientIp)) {
-      if (page) sendPage(c.req, c.res, expiredPage, 429);
-      else sendJson(c.res, 429, { ok: false, error: 'TOO_MANY' }, true);
-      return null;
-    }
     const token = tokenOf(c.req);
     let personId: string | null = null;
     if (token) {
       try { personId = o.personByToken(token) || null; } catch (e) { log('personByToken failed', { err: errMsg(e) }); personId = null; }
     }
-    if (!personId) {
-      if (token && badTokens.fail(c.clientIp)) log('mobile token brute-force locked', { ip: c.clientIp });
-      if (page) sendPage(c.req, c.res, expiredClearPage, 401);
-      else sendJson(c.res, 401, { ok: false, error: 'UNAUTHORIZED' }, !c.req.complete);
+    if (personId) {
+      badTokens.pass(c.clientIp);
+      return personId;
+    }
+    if (badTokens.locked(c.clientIp)) {
+      if (page) sendPage(c.req, c.res, expiredPage, 429);
+      else sendJson(c.res, 429, { ok: false, error: 'TOO_MANY' }, true);
       return null;
     }
-    badTokens.pass(c.clientIp);
-    return personId;
+    if (token && badTokens.fail(c.clientIp)) log('mobile token brute-force locked', { ip: c.clientIp });
+    if (page) sendPage(c.req, c.res, expiredClearPage, 401);
+    else sendJson(c.res, 401, { ok: false, error: 'UNAUTHORIZED' }, !c.req.complete);
+    return null;
   };
 
   const pageRoute = (path: RegExp, page: PreparedPage): LanRoute<string> => ({
@@ -380,11 +448,12 @@ export async function startMeetingMobileServer(o: MeetingMobileServerOptions): P
     let cleanup: string | null = null;
     if (action === 'meeting.upload') {
       const paths: unknown[] = Array.isArray(payload.paths) ? payload.paths : [];
-      if (!paths.length || !paths.every((p) => ownsUpload(personId, p))) { sendJson(c.res, 400, { ok: false, error: 'BAD_PATH' }); return; }
-      payload = { ...payload, paths: paths.map((p) => resolve(p as string)) };
+      const abs = paths.map((p) => uploadPathOf(personId, p));
+      if (!abs.length || abs.some((p) => !p)) { sendJson(c.res, 400, { ok: false, error: 'BAD_PATH' }); return; }
+      payload = { ...payload, paths: abs };
     } else if (action === 'voiceprint.enroll') {
-      if (!ownsUpload(personId, payload.path)) { sendJson(c.res, 400, { ok: false, error: 'BAD_PATH' }); return; }
-      cleanup = resolve(payload.path);
+      cleanup = uploadPathOf(personId, payload.path);
+      if (!cleanup) { sendJson(c.res, 400, { ok: false, error: 'BAD_PATH' }); return; }
       payload = { ...payload, personId, path: cleanup };
     } else if (action === 'voiceprint.delete' || action === 'voiceprint.samples.clear' || action === 'voiceprint.autoLearn.set') {
       // 手机上只能动本人的声纹（删除、删补充样本、开关补充）
@@ -411,12 +480,41 @@ export async function startMeetingMobileServer(o: MeetingMobileServerOptions): P
   const handleUpload = async (c: LanCtx<string>): Promise<void> => {
     const personId = authPerson(c);
     if (!personId) { closeSoon(c.req, c.res); return; }
+    // 上传不经 dispatch（那边每个动作都校验身份）：离职 / 已不在组织里的人，令牌还认得出来也不收文件
+    if (o.isActivePerson && !o.isActivePerson(personId)) {
+      sendJson(c.res, 403, { ok: false, error: 'FORBIDDEN' }, true);
+      closeSoon(c.req, c.res);
+      return;
+    }
     const declared = Number(c.req.headers['content-length']);
     if (Number.isFinite(declared) && declared > maxUpload) {
       sendJson(c.res, 413, { ok: false, error: 'TOO_LARGE', max: maxUpload }, true);
       closeSoon(c.req, c.res);
       return;
     }
+    const refuse = (code: number, error: string): void => {
+      sendJson(c.res, code, { ok: false, error }, true);
+      closeSoon(c.req, c.res);
+    };
+    if ((uploading.get(personId) ?? 0) >= MM_MOBILE_UPLOAD_PARALLEL) { refuse(409, 'UPLOAD_BUSY'); return; }
+    const pending = pendingUploads(personDir(personId));
+    const want = Number.isFinite(declared) && declared > 0 ? declared : 0;
+    if (pending.files >= MM_MOBILE_UPLOAD_PENDING_FILES || pending.bytes + want > maxUpload * UPLOAD_PENDING_BYTES_FACTOR) { refuse(413, 'UPLOAD_QUOTA'); return; }
+    const free = (o.freeBytes ?? freeBytesOf)(uploadRoot);
+    if (free !== null && free < want + UPLOAD_MIN_FREE_BYTES) {
+      log('mobile upload refused: disk nearly full', { free, want });
+      refuse(507, 'NO_SPACE');
+      return;
+    }
+    allowLongUpload(c.req);
+    uploading.set(personId, (uploading.get(personId) ?? 0) + 1);
+    try { await receiveUpload(c, personId); } finally {
+      const n = (uploading.get(personId) ?? 1) - 1;
+      if (n > 0) uploading.set(personId, n); else uploading.delete(personId);
+    }
+  };
+
+  const receiveUpload = async (c: LanCtx<string>, personId: string): Promise<void> => {
     const q = queryOf(c.req);
     let headerName = '';
     try { headerName = decodeURIComponent(String(c.req.headers['x-file-name'] || '')); } catch { headerName = ''; }
@@ -433,9 +531,11 @@ export async function startMeetingMobileServer(o: MeetingMobileServerOptions): P
       const ws = createWriteStream(file, { flags: 'wx' });
       let size = 0;
       let settled = false;
+      let idle: ReturnType<typeof setTimeout> | null = null;
       const fail = (code: number, error: string, extra?: Record<string, unknown>) => {
         if (settled) return;
         settled = true;
+        if (idle) clearTimeout(idle);
         c.req.unpipe(ws);
         ws.destroy();
         ws.once('close', () => safeUnlink(file));
@@ -444,9 +544,16 @@ export async function startMeetingMobileServer(o: MeetingMobileServerOptions): P
         closeSoon(c.req, c.res);
         done();
       };
+      const watch = (): void => {
+        if (idle) clearTimeout(idle);
+        idle = setTimeout(() => { log('mobile upload stalled', { personId, size }); fail(408, 'ABORTED'); }, o.uploadIdleMs ?? UPLOAD_IDLE_TIMEOUT_MS);
+        idle.unref?.();
+      };
+      watch();
       c.req.on('data', (chunk: Buffer) => {
         size += chunk.length;
-        if (size > maxUpload) fail(413, 'TOO_LARGE', { max: maxUpload });
+        if (size > maxUpload) { fail(413, 'TOO_LARGE', { max: maxUpload }); return; }
+        watch();
       });
       c.req.on('error', () => fail(400, 'ABORTED'));
       c.req.on('close', () => { if (!c.req.complete) fail(400, 'ABORTED'); });
@@ -454,12 +561,14 @@ export async function startMeetingMobileServer(o: MeetingMobileServerOptions): P
       ws.on('finish', () => {
         if (settled) return;
         settled = true;
+        if (idle) clearTimeout(idle);
         if (size === 0) {
           safeUnlink(file);
           sendJson(c.res, 400, { ok: false, error: 'EMPTY' });
         } else {
           log('mobile upload ok', { personId, name, size });
-          sendJson(c.res, 200, { ok: true, data: { path: file, name, size } });
+          // path 只回落盘文件名：电脑上的绝对路径（带系统用户名）不发到手机上；页面原样带回来，由 uploadPathOf 拼回去
+          sendJson(c.res, 200, { ok: true, data: { path: basename(file), name, size } });
         }
         done();
       });
@@ -482,7 +591,10 @@ export async function startMeetingMobileServer(o: MeetingMobileServerOptions): P
     try {
       clip = decodeClip(await o.dispatch(personId, 'meeting.speaker.clip', { id: meetingId, label }));
     } catch (e) {
-      sendJson(c.res, 400, { ok: false, error: errMsg(e) });
+      // 和 /api/invoke 一样：错误码照传，其余给一句人话，原文（可能带电脑上的路径）只进日志
+      const raw = errMsg(e);
+      log('mobile clip failed', { personId, meetingId, err: raw });
+      sendJson(c.res, 400, { ok: false, error: /^[A-Z][A-Z0-9_]*$/.test(raw) ? raw : userFacingError(e) });
       return;
     }
     if (!clip) { sendJson(c.res, 404, { ok: false, error: 'NOT_FOUND' }); return; }

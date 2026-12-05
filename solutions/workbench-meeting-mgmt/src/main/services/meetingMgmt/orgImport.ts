@@ -48,10 +48,13 @@ export function normalizeMobile(v: unknown): string {
   return m ? m[1]! : '';
 }
 
-/** 企微账号：字母、数字和 _ . @ -，最长 64 */
+/**
+ * 企微账号：字母、数字和 _ . @ -，最长 64，第一个字符必须是字母或数字（企微的规则）。
+ * 所以 @all（应用可见范围内全员）填不进来 —— 否则发给这个人的卡片会连同专属链接群发给所有人。
+ */
 export function normalizeWecomUserId(v: unknown): string {
   const s = norm(v);
-  return /^[A-Za-z0-9_.@-]{1,64}$/.test(s) ? s : '';
+  return /^[A-Za-z0-9][A-Za-z0-9_.@-]{0,63}$/.test(s) ? s : '';
 }
 
 function findHeader(rows: unknown[][]): { row: number; col: Record<keyof typeof COLS, number> } | null {
@@ -132,4 +135,103 @@ export function parseOrgTable(rows: unknown[][]): OrgImportResult {
   const noMention = people.filter((p) => !p.wecomUserId && !p.mobile).length;
   if (noMention) warnings.push(i18nT('{p0} 人既没有企微账号也没有手机号：群消息里只能写姓名，提醒不到本人', { p0: noMention }));
   return { depts, people, warnings };
+}
+
+// ─── 重新导入 / 改用企微同步：把新名单对回原来的人和部门 ─────────────────
+
+/**
+ * 新名单里的人 / 部门如果只是 id 变了（其实还是原来那个），沿用原来的 id。
+ *
+ * 为什么：表格里没有账号列时，人的 id 是「姓名 + 手机号」算出来的，部门 id 是部门路径算出来的 ——
+ * 给某人补上手机号、把部门改个名、或者从表格导入改成企微同步，id 就全变了：原来的人被标成离职，
+ * 他名下的任务、发言确认、声纹、管理员身份都挂在旧 id 上，新名单里的「他」是个什么都没有的新人。
+ *
+ * 只对「这次名单里找不到原 id」的人和部门做，按证据从强到弱对：
+ *   人：企微账号 → 手机号 → 姓名 + 部门名 → 姓名（全公司就这一个）；
+ *       后两步只凭姓名，所以手机号 / 企微账号两边都有却不一样的不认，早就离职的人也不拿来对（多半是重名的新人）；
+ *   部门：名称 → 成员（新部门里原来就在的人，过半来自同一个这次没了的部门，即改了名）。
+ * 每一步都要求两边各只有一个候选才认（重名时宁可当新人，也不把一个人的历史挂到另一个人身上）。
+ */
+export function keepOrgIds(
+  prev: { depts: MmDept[]; people: MmPerson[] }, next: { depts: MmDept[]; people: MmPerson[] },
+): { depts: MmDept[]; people: MmPerson[]; kept: { people: number; depts: number } } {
+  const prevPeople = prev?.people ?? [];
+  const prevDepts = prev?.depts ?? [];
+  const prevIds = new Set(prevPeople.map((p) => p.id));
+  const nextIds = new Set(next.people.map((p) => p.id));
+  const prevDeptName = new Map(prevDepts.map((d) => [d.id, d.name.trim()]));
+  const nextDeptName = new Map(next.depts.map((d) => [d.id, d.name.trim()]));
+  const lc = (v: string | undefined): string => (v ?? '').trim().toLowerCase();
+  const group = <T>(list: T[], keyOf: (x: T) => string): Map<string, T[]> => {
+    const out = new Map<string, T[]>();
+    for (const x of list) {
+      const k = keyOf(x);
+      if (!k) continue;
+      const g = out.get(k);
+      if (g) g.push(x); else out.set(k, [x]);
+    }
+    return out;
+  };
+
+  // 人
+  const personMap = new Map<string, string>(); // 新 id → 原 id
+  const taken = new Set<string>();
+  const clash = (a: MmPerson, b: MmPerson): boolean => (!!a.mobile && !!b.mobile && a.mobile !== b.mobile)
+    || (!!lc(a.wecomUserId) && !!lc(b.wecomUserId) && lc(a.wecomUserId) !== lc(b.wecomUserId));
+  /** byName：只凭姓名对的那两步 —— 要防重名（见上） */
+  const matchPeople = (keyOf: (p: MmPerson, side: 'prev' | 'next') => string, byName: boolean): void => {
+    const guard = byName;
+    const olds = group(prevPeople.filter((p) => !nextIds.has(p.id) && !taken.has(p.id) && !(byName && p.left)), (p) => keyOf(p, 'prev'));
+    const news = group(next.people.filter((p) => !prevIds.has(p.id) && !personMap.has(p.id)), (p) => keyOf(p, 'next'));
+    for (const [k, ns] of news) {
+      const os = olds.get(k);
+      if (!os || os.length !== 1 || ns.length !== 1) continue;
+      if (guard && clash(os[0]!, ns[0]!)) continue;
+      personMap.set(ns[0]!.id, os[0]!.id);
+      taken.add(os[0]!.id);
+    }
+  };
+  matchPeople((p) => lc(p.wecomUserId), false);
+  matchPeople((p) => p.mobile ?? '', false);
+  matchPeople((p, side) => {
+    const dept = (side === 'prev' ? prevDeptName : nextDeptName).get(p.deptId) ?? '';
+    return p.name.trim() && dept ? `${p.name.trim()}\n${dept}` : '';
+  }, true);
+  matchPeople((p) => p.name.trim(), true);
+  const pid = (id: string): string => personMap.get(id) ?? id;
+
+  // 部门
+  const prevDeptIds = new Set(prevDepts.map((d) => d.id));
+  const nextDeptIds = new Set(next.depts.map((d) => d.id));
+  const deptMap = new Map<string, string>();
+  const deptTaken = new Set<string>();
+  const goneDepts = (): MmDept[] => prevDepts.filter((d) => !nextDeptIds.has(d.id) && !deptTaken.has(d.id));
+  const newDepts = (): MmDept[] => next.depts.filter((d) => !prevDeptIds.has(d.id) && !deptMap.has(d.id));
+  const oldByName = group(goneDepts(), (d) => d.name.trim());
+  for (const [name, ns] of group(newDepts(), (d) => d.name.trim())) {
+    const os = oldByName.get(name);
+    if (!os || os.length !== 1 || ns.length !== 1) continue;
+    deptMap.set(ns[0]!.id, os[0]!.id);
+    deptTaken.add(os[0]!.id);
+  }
+  const prevDeptOf = new Map(prevPeople.map((p) => [p.id, p.deptId]));
+  const membersOf = (deptId: string): string[] => next.people.filter((p) => p.deptId === deptId).map((p) => pid(p.id)).filter((id) => prevDeptOf.has(id));
+  for (const d of newDepts().sort((a, b) => membersOf(b.id).length - membersOf(a.id).length)) {
+    const members = membersOf(d.id);
+    if (!members.length) continue;
+    const gone = new Set(goneDepts().map((x) => x.id));
+    const votes = new Map<string, number>();
+    for (const id of members) { const from = prevDeptOf.get(id)!; if (gone.has(from)) votes.set(from, (votes.get(from) ?? 0) + 1); }
+    const top = [...votes.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (!top || top[1] * 2 <= members.length) continue;
+    deptMap.set(d.id, top[0]);
+    deptTaken.add(top[0]);
+  }
+  const did = (id: string): string => deptMap.get(id) ?? id;
+
+  return {
+    people: next.people.map((p) => ({ ...p, id: pid(p.id), deptId: did(p.deptId), ...(p.leaderId ? { leaderId: pid(p.leaderId) } : {}) })),
+    depts: next.depts.map((d) => ({ ...d, id: did(d.id), ...(d.parentId ? { parentId: did(d.parentId) } : {}), leaderIds: d.leaderIds.map(pid) })),
+    kept: { people: personMap.size, depts: deptMap.size },
+  };
 }

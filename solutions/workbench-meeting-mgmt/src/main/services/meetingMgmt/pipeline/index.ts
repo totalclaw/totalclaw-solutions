@@ -109,6 +109,9 @@ const RETRY_MIN_SPEECH_SEC = 1;
 /** 切段前先滤掉这个频率以下的底噪（空调、风扇），见 audio.ts frameEnergiesDb */
 const SLICE_HIGHPASS_HZ = 200;
 
+/** 一句话除了幻听词以外最多还有这么多字，才当它整句是幻听（「字幕由 Amara.org 社区提供」除「字幕由」外 12 个字） */
+const HALLU_SENTENCE_SLACK = 14;
+
 /** 转写文字清理：去模型泄漏标签 / 幻听、中文之间的空格去掉、提示词回声 / 静音幻听句整句丢掉 */
 export function cleanAsrText(text: string, names: string[] = []): string {
   let t = stripAsrArtifacts(text);
@@ -118,7 +121,9 @@ export function cleanAsrText(text: string, names: string[] = []): string {
   const kept = splitSentences(t).filter(s => {
     const n = normForMatch(s);
     if (!n) return false;
-    if (HALLU_NORM.some(h => h && n.includes(h))) return false;
+    // 幻听句是短短一句（「谢谢观看」「字幕由 XX 提供」）。FireRedASR2 的结果没有标点，一整块（最长 18 秒）就是「一句」，
+    // 里面真说到「字幕由市场部做」时不能把整块发言删掉：只有这句基本就是那句幻听时才丢
+    if (HALLU_NORM.some(h => h && n.includes(h) && n.length <= h.length + HALLU_SENTENCE_SLACK)) return false;
     // 只念了一串参会人姓名：多半是 initial_prompt 回声
     if (namesNorm && n.length >= 4 && namesNorm.includes(n)) return false;
     return true;
@@ -361,14 +366,14 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   let lang: string | null = 'zh';
   if (!useAgent) {
     report('transcribe', 6, i18nT('识别语种'));
-    const sample = slices.slice().sort((a, b) => (b.end - b.start) - (a.end - a.start)).slice(0, 3);
-    const detectArg = (input.asrModel !== 'whisper' && rt.senseVoiceDir)
-      ? asrModelArg('sensevoice', rt)
-      : (rt.detectModel || rt.whisperModel || (rt.senseVoiceDir ? asrModelArg('sensevoice', rt) : ''));
+    const svDetect = !!rt.senseVoiceDir && (input.asrModel !== 'whisper' || (!rt.detectModel && !rt.whisperModel));
+    const detectArg = svDetect ? asrModelArg('sensevoice', rt) : (rt.detectModel || rt.whisperModel || '');
+    // SenseVoice 判得快：按时间分散取 9 片；Whisper 判一片要转一遍，还是只取最长的 3 片
+    const sample = svDetect ? languageSamples(slices, LANG_SAMPLES_SPREAD) : slices.slice().sort((a, b) => (b.end - b.start) - (a.end - a.start)).slice(0, 3);
     if (detectArg) {
       try {
         const d = await detectLanguage(workerSpecFor(rt, { asr: true, emb: false, threads: 4, model: detectArg }), wav, sample, cfg.createWorker, signal);
-        if (d.lang && d.prob >= 0.5) lang = d.lang;
+        if (d.lang && d.prob >= 0.5 && languageVoteOk(d)) lang = d.lang;
       } catch (e: any) {
         if (e?.aborted || signal?.aborted) throw abortError();
         /* 判不出就按中文 */
@@ -383,6 +388,10 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   const glossary = input.glossary || [];
   const hotwords = !useAgent && (engine === 'firered' || engine === 'sensevoice') && rt.hotwordDir && glossary.length ? hotwordsFromGlossary(glossary) : [];
   const asrArg = engine ? asrModelArg(engine, rt, lang, hotwords.length ? { dir: rt.hotwordDir!, words: hotwords } : null) : null;
+  // 热词模型是普通话的：判成别的语种时不带热词，要说清楚是这个原因（不然看着像热词增强坏了；语种判错了也能从这里看出来）
+  if (hotwords.length && lang && !String(lang).toLowerCase().startsWith('zh')) {
+    report('transcribe', 6, i18nT('这场会议识别为{p0}，热词增强只支持普通话：术语表这次只在大模型校对时参考', { p0: languageName(lang) }));
+  }
   if (glossary.length && !useAgent && (engine === 'firered' || engine === 'sensevoice') && !rt.hotwordDir) {
     report('transcribe', 6, i18nT('填了转写术语表，但还没下载热词增强模型：术语表只在大模型校对时参考（系统设置 → AI 能力配置里可以下载）'));
   }
@@ -502,10 +511,17 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
     outs = await agentTranscribeAll(wav, asrSlices, rt, par, signal, onProgress, report, fn, useCloud ? 3 : 2, preEmbs, preEmb2s, speakerScanFailed);
   } else {
     const needEmbInAsr = hasSpeakerModel && !preEmbs;
+    let svWarned = false;
     outs = await runSlices(workerSpecFor(rt, { asr: true, emb: needEmbInAsr, threads: par.threads, model: asrArg }), wav, asrSlices, {
       workers: par.workers, asr: true, emb: needEmbInAsr, lang, prompt,
       beam, batchCount: par.batch,
       signal, onProgress, createWorker: cfg.createWorker,
+      // FireRedASR2 自己不出标点，跑飞时也靠 SenseVoice 兜底：它没加载上时转写照常，但全场没标点、没兜底，得让人知道为什么
+      onReady: (ready) => {
+        if (!ready.svError || svWarned) return;
+        svWarned = true;
+        report('transcribe', 9, i18nT('标点和兜底用的 SenseVoice 模型没有加载上，本次转写没有标点、个别听不清的地方也没有第二个模型兜底；可在设置里重新下载转写模型后重新转写'));
+      },
     });
     if (preEmbs && !preDiar) {
       outs.forEach((o, i) => {
@@ -691,6 +707,45 @@ function raceAbort<T>(p: Promise<T>, signal: AbortSignal | undefined): Promise<T
       (e) => { signal.removeEventListener('abort', onAbort); reject(e); },
     );
   });
+}
+
+/** 用 SenseVoice 判语种时取几片 */
+const LANG_SAMPLES_SPREAD = 9;
+/** 判成普通话以外的语种，至少要拿到这么大比例的票（不够就按普通话：普通话模型本来也认夹着的英文和方言口音） */
+const LANG_MIN_SHARE = 0.6;
+
+/**
+ * 判语种用的样本：把会议按时间均分成 n 段，每段取最长的一片。
+ * 原来只取全场最长的 3 片 —— 它们常常落在同一个人的长篇发言或同一段噪声 / 音乐上，一判成粤语全场就锁成粤语、热词也不带了。
+ */
+export function languageSamples<T extends { start: number; end: number }>(slices: T[], n: number): T[] {
+  if (slices.length <= n) return slices.slice();
+  const out: T[] = [];
+  for (let k = 0; k < n; k++) {
+    const from = Math.floor((k * slices.length) / n);
+    const to = Math.floor(((k + 1) * slices.length) / n);
+    let best = slices[from]!;
+    for (let i = from + 1; i < to; i++) if (slices[i]!.end - slices[i]!.start > best.end - best.start) best = slices[i]!;
+    out.push(best);
+  }
+  return out;
+}
+
+/** 这次语种判断够不够把握：普通话照收；别的语种要拿到明显多数的票（进程没回票数时照旧只看置信度） */
+export function languageVoteOk(d: { lang: string | null; share?: number }): boolean {
+  if (!d.lang) return false;
+  if (String(d.lang).toLowerCase().startsWith('zh')) return true;
+  return d.share === undefined || d.share >= LANG_MIN_SHARE;
+}
+
+function languageName(lang: string): string {
+  switch (String(lang).toLowerCase()) {
+    case 'yue': return i18nT('粤语');
+    case 'en': return i18nT('英语');
+    case 'ja': return i18nT('日语');
+    case 'ko': return i18nT('韩语');
+    default: return lang;
+  }
 }
 
 function fmtClock(sec: number): string {

@@ -131,6 +131,12 @@ export function computeTodos(s: TodoInput, personId: string | null, now: number)
     if (!live(m.projectId)) continue;
     const base = { at: m.time, group: 'meeting' as const };
     const isHost = m.hostId === personId;
+    // 会议开过了还没上传：只有主持人能上传，创建人不是主持人时没人知道该谁动手（还没到时间的会议不催）
+    if (isHost && m.status === 'pending_upload' && m.time <= now) {
+      todos.push({ ...base, id: `upload_files:${m.id}`, type: 'upload_files', title: m.title,
+        subtitle: i18nT('{p0} · 会议开过了，请上传录音或文字记录', { p0: pname(m.projectId) }),
+        urgency: 'week', hint: waitedHint(m.time, now), link: { kind: 'meeting', id: m.id } });
+    }
     if (isHost && m.status === 'failed') {
       todos.push({ ...base, id: `retry_process:${m.id}`, type: 'retry_process', title: m.title,
         subtitle: i18nT('{p0} · 处理失败：{p1}', { p0: pname(m.projectId), p1: m.process?.error || i18nT('原因未知') }),
@@ -252,6 +258,13 @@ export function computeTodos(s: TodoInput, personId: string | null, now: number)
   }
 
   for (const p of s.projects) {
+    // 结项中、总结报告却没有：生成被打断或失败了（正在生成的由 service 滤掉）。不提醒的话项目一直停在「结项中」
+    if (p.status === 'closing' && p.ownerId === personId && !p.summary) {
+      const since = p.closeCheck?.at || now;
+      todos.push({ id: `regen_report:${p.id}`, type: 'regen_report', title: p.name,
+        subtitle: i18nT('项目在结项中，但总结报告没有生成出来，请重新生成'),
+        urgency: 'week', hint: waitedHint(since, now), link: { kind: 'project_summary', id: p.id }, at: since, group: 'project' });
+    }
     if (p.status === 'closing' && p.ownerId === personId && p.summary && !p.summary.approvedAt) {
       todos.push({ id: `review_report:${p.id}`, type: 'review_report', title: p.name,
         subtitle: i18nT('AI 已生成项目总结报告，待你审核后归档'),

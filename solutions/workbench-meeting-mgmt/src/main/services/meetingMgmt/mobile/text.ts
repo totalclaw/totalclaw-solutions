@@ -46,6 +46,9 @@ export const MM_MOBILE_TEXT = {
     tooLarge: '文件太大，单个文件上限 {max}',
     emptyFile: '文件是空的，请重新选择',
     writeFailed: '保存文件失败，请稍后再试',
+    uploadBusy: '你有文件正在上传，等它传完再传下一个',
+    uploadQuota: '你传上来还没提交的文件太多了，请先提交到会议里，或过一会儿再传',
+    noSpace: '电脑上的存储空间不够了，请联系管理员',
     required: '请填写{field}',
     days: '{n} 天',
     percent: '{n}%',
@@ -145,6 +148,8 @@ export const MM_MOBILE_TEXT = {
     retry_process: '处理失败',
     resolve_dispute: '发言人说不是本人',
     proxy_confirm: '离职人员待确认',
+    upload_files: '待上传',
+    regen_report: '总结报告未生成',
   },
   todoAction: {
     assign_speaker: '去指认',
@@ -163,6 +168,8 @@ export const MM_MOBILE_TEXT = {
     retry_process: '去重试',
     resolve_dispute: '去处理',
     proxy_confirm: '去代确认',
+    upload_files: '去上传',
+    regen_report: '去生成',
   },
   noticeType: {
     speech_confirm: '发言待确认',
@@ -187,6 +194,8 @@ export const MM_MOBILE_TEXT = {
     transcribe_done: '转写完成',
     transcribe_failed: '转写失败',
     nudge: '催办',
+    meeting_upload: '会议待上传',
+    summary_failed: '总结报告未生成',
   },
   taskEvent: {
     created: '下发任务',

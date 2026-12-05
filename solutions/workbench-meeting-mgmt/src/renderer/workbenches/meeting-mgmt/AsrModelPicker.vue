@@ -210,13 +210,24 @@ const rows = computed(() => {
   ];
 });
 
-function fillFrom(s: AsrStatus): void {
-  mode.value = s.asr.mode;
-  localModel.value = s.asr.localModel;
+/** 按读到的状态，表单该是什么样（API Key 不回显，所以是空的） */
+function formOf(s: AsrStatus) {
   const c = s.asr.cloud;
   const pid: Provider = c?.provider ?? 'dashscope';
   const p = s.asr.presets.find((x) => x.id === pid);
-  Object.assign(cloud, { provider: pid, baseUrl: c?.baseUrl ?? p?.baseUrl ?? '', model: c?.model ?? p?.models[0] ?? '', apiKey: '' });
+  return { mode: s.asr.mode, localModel: s.asr.localModel, cloud: { provider: pid, baseUrl: c?.baseUrl ?? p?.baseUrl ?? '', model: c?.model ?? p?.models[0] ?? '', apiKey: '' } };
+}
+function fillFrom(s: AsrStatus): void {
+  const f = formOf(s);
+  mode.value = f.mode;
+  localModel.value = f.localModel;
+  Object.assign(cloud, f.cloud);
+}
+/** 表单被动过没有：和按上次读到的状态带出来的样子不一样（切到了在线接口还没保存、改了服务商 / 地址 / 模型、填了 API Key） */
+function edited(prev: AsrStatus): boolean {
+  const f = formOf(prev);
+  return mode.value !== f.mode || localModel.value !== f.localModel
+    || cloud.provider !== f.cloud.provider || cloud.baseUrl !== f.cloud.baseUrl || cloud.model !== f.cloud.model || cloud.apiKey !== '';
 }
 
 function applyDownload(dl: MmModelDownloadState | undefined): void {
@@ -242,10 +253,14 @@ function applyDownload(dl: MmModelDownloadState | undefined): void {
 async function load(): Promise<void> {
   loading.value = true;
   try {
+    const prev = st.value;
     const s = await mm<AsrStatus>('setup.status');
+    // 只在第一次、或表单没动过时按状态带出表单：模型下完之后也会跑到这里（下载要几分钟），
+    // 这期间改填的在线接口（切过去还没保存、填了一半的地址和 API Key）不能被冲掉、界面也不能被切回本机
+    const keep = !!prev && edited(prev);
     st.value = s;
     if (s) {
-      fillFrom(s);
+      if (!keep) fillFrom(s);
       applyDownload(s.modelDownload);
     }
     if (!s?.modelDownload?.error) error.value = '';

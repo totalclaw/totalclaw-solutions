@@ -202,6 +202,13 @@ describe.skipIf(!existsSync(PY))('MeetingWorker（真 Python，不加载模型�
 ${head}
 assert _clean_sherpa("还有个啊<sil>然后<unk>我们都都都都是可以的", 10) == "还有个啊 然后 我们都是可以的", _clean_sherpa("还有个啊<sil>然后<unk>我们都都都都是可以的", 10)
 assert _clean_sherpa("金额1000000热线88888888", 10) == "金额1000000热线88888888"
+# 英文正常语速（每秒 15~17 个字符）不截尾；中文照旧按每秒 12 字封顶；英文跑飞（每秒 60 个字符）照截
+_en = ("we need to finish the regression tests before the end of november and ship it " * 4).strip()
+assert len(_en) > 18 * 12 + 20 and _clean_sherpa(_en, 18) == _en, len(_clean_sherpa(_en, 18))
+_zh = "我们下周三之前把回归测试做完然后月底上线" * 12
+assert len(_clean_sherpa(_zh, 10)) == 10 * 12 + 20
+_wild = " ".join("alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima".split() * 16)
+assert len(_clean_sherpa(_wild, 10)) == 10 * 28 + 40
 assert _choose("IT'S CALLED PANDORA COVID EXAMPLE UM UM 可能比较差", "啊，然后那个像汕头啊，潮州啊，可能比较差。")[1] is True
 assert _choose("PANDORA COVID EXAMPLE可能比较差", "可能比较差。")[1] is True
 assert _choose("都同re位同re的啊基本上都达标了", "基本上都达标了，除了潮州差了3个百分点。")[1] is True

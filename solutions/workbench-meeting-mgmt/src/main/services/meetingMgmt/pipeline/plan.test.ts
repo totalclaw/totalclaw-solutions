@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MmMeeting, MmOrg, MmProject } from '../../../../shared/meetingMgmt/types';
 import type { MmPlanItem } from '../../../../shared/meetingMgmt/types';
-import { deptsMentioned, diffPlanItems, dueFromText, generatePlan, resolveDepts, revisePlan } from './plan';
+import { datesFromText, deptsMentioned, diffPlanItems, dueFromText, generatePlan, resolveDepts, revisePlan } from './plan';
 import { calendarHint } from './prompts';
 
 const org: MmOrg = {
@@ -49,6 +49,23 @@ describe('generatePlan：模型可用', () => {
     expect(plan.items.map(x => x.id)).toEqual(['pi_1', 'pi_2', 'pi_3']);
     expect(plan.items[0]!.decisionId).toBe('dc_1');
     expect(plan.summary).toBe('本次共 3 项任务，11 月 30 日上线。');
+  });
+
+  it('决议里写明了期限：模型给的完成时间比它晚的按决议改回来；比它早的（前置步骤）不动；决议里是中文数字也认', async () => {
+    const llm = async () => JSON.stringify({
+      summary: '',
+      items: [
+        { decision: 1, dept: 'd-rd', title: '完成发布', standard: '发布成功', due: '2026-12-20' },   // 决议写的是 11 月 30 日
+        { decision: 1, dept: 'd-qa', title: '发布前回归', standard: '报告', due: '2026-11-25' },      // 前置步骤，比期限早：不动
+        { decision: 2, dept: 'd-mk', title: '物料到位', standard: '到货', due: '2027-01-10' },        // 决议：十二月十五号
+        { decision: 3, dept: 'd-rd', title: '没有期限的事', standard: 'x', due: '2026-12-01' },       // 决议没写日期：信模型
+        { decision: 4, dept: 'd-qa', title: '第二阶段测试', standard: 'x', due: '2026-11-30' },       // 决议有两个日期，没超过最晚的：不动
+      ],
+    });
+    const plan = await generatePlan({ meeting: meeting(['11 月 30 日上线，研发部负责发布', '市场中心负责十二月十五号前物料到位', '研发部跟进一下', '11 月 28 日前完成一阶段测试，11 月 30 日完成二阶段']), project, org, today, llm });
+    expect(plan.items.map(x => [x.title, x.due])).toEqual([
+      ['完成发布', '2026-11-30'], ['发布前回归', '2026-11-25'], ['物料到位', '2026-12-15'], ['没有期限的事', '2026-12-01'], ['第二阶段测试', '2026-11-30'],
+    ]);
   });
 
   it('概述里出现材料没有的数字的句子删掉', async () => {
@@ -107,6 +124,15 @@ describe('部门与日期解析', () => {
     expect(dueFromText('仅2026年10月15日评审', '2026-11-29')).toBeNull();
     expect(dueFromText('2月29日前交付', '2027-06-01')).toBe('2028-02-29');
     expect(dueFromText('没有日期', today)).toBeNull();
+    // 转写出来的决议常是中文数字
+    expect(dueFromText('采购部负责在十二月十五号前到货', today)).toBe('2026-12-15');
+    expect(dueFromText('二〇二七年一月五日前验收', today)).toBe('2027-01-05');
+    expect(dueFromText('十一月三十日上线', today)).toBe('2026-11-30');
+    expect(dueFromText('三月份再说，十三月四十号不是日期', today)).toBeNull();
+    // 文字里的全部日期（按出现顺序）
+    expect(datesFromText('11 月 28 日前完成回归测试，11 月 30 日上线', today)).toEqual(['2026-11-28', '2026-11-30']);
+    expect(datesFromText('十二月十号评审，2026年12月20日前交付', today)).toEqual(['2026-12-10', '2026-12-20']);
+    expect(dueFromText('十二月十号评审，2026年12月20日前交付', today)).toBe('2026-12-20');
   });
 });
 

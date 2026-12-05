@@ -17,6 +17,11 @@ import TasksTab from './TasksTab.vue';
 import FilterMenu from './FilterMenu.vue';
 import ProjectsTab from './ProjectsTab.vue';
 import SettingsTab from './SettingsTab.vue';
+import SettingsParams from './SettingsParams.vue';
+import SettingsRoles from './SettingsRoles.vue';
+import SettingsWecom from './SettingsWecom.vue';
+import ObjectionPanel from './ObjectionPanel.vue';
+import ProjectReports from './ProjectReports.vue';
 import ProjectMembersDialog from './ProjectMembersDialog.vue';
 import { mmBoot, mmNav, mmRole } from './shared';
 
@@ -183,6 +188,27 @@ describe('任务页签', () => {
     await w.find('[data-test="mm-ob-delete-arbitrate"]').trigger('click');
     await flushPromises();
     expect(sent('task.objection.arbitrate')[0]).toEqual({ id: 't1', decision: 'adjust', note: '并入其它任务', changes: { cancel: true } });
+  });
+
+  it('异议表单：任务数据刷新（同一任务、同一阶段的新对象）不收起正在写的驳回理由；阶段变了、换了任务才收起（审查 R2）', async () => {
+    install({});
+    const reviewing = task({ id: 't9', objection: { ...chip.objection!, stage: 'review', review: undefined } });
+    const w = mountIt(ObjectionPanel, { task: reviewing, can: { review: true }, names: {} });
+    await w.find('[data-test="mm-ob-reject"]').trigger('click');
+    await w.find('[data-test="mm-ob-note"]').setValue('先用试产库存顶两周');
+    // 后台刷新：还是这个任务、还在复核，只是拿到了新对象（别人更新了进度）
+    await w.setProps({ task: { ...reviewing, objection: { ...reviewing.objection! }, percent: 35 } });
+    expect(w.find('[data-test="mm-ob-form"]').exists()).toBe(true);
+    expect((w.find('[data-test="mm-ob-note"]').element as HTMLTextAreaElement).value).toBe('先用试产库存顶两周');
+    // 阶段变了（已经被处理）：表单收起
+    await w.setProps({ task: { ...reviewing, objection: { ...reviewing.objection!, stage: 'dept_reply', review: { by: 'u2', at: 20, decision: 'reject', note: '维持' } } } });
+    expect(w.find('[data-test="mm-ob-form"]').exists()).toBe(false);
+    // 换了任务：也收起
+    await w.setProps({ task: reviewing });
+    await w.find('[data-test="mm-ob-adopt"]').trigger('click');
+    expect(w.find('[data-test="mm-ob-form"]').exists()).toBe(true);
+    await w.setProps({ task: { ...reviewing, id: 't10' } });
+    expect(w.find('[data-test="mm-ob-form"]').exists()).toBe(false);
   });
 
   it('部门负责人：更新进度（百分比 + 状态 + 说明）', async () => {
@@ -608,6 +634,27 @@ describe('项目页签', () => {
     expect(w.find('[data-test="mm-report-prev"]').attributes('disabled')).toBeUndefined();
   });
 
+  it('进度报告：正在看以前的一份，项目数据刷新（同一项目的新对象）后还停在这一份；通知指定了另一份、换了项目才换（审查 R9）', async () => {
+    install({});
+    const rep = (id: string, at: number) => ({ id, kind: 'weekly', periodFrom: at, periodTo: at, generatedAt: at, markdown: `# 报告 ${id}`, stats: { total: 4, done: 2, cancelled: 0, overdue: 0, onTime: 2, late: 0, completionRate: 50 } });
+    const proj = { ...projectGet().project, weeklyReports: [rep('r1', 1), rep('r2', 2), rep('r3', 3)] };
+    const w = mountIt(ProjectReports, { project: proj });
+    const selected = () => w.findAll('[role="option"]').filter((b) => b.attributes('aria-selected') === 'true').map((b) => b.attributes('data-test'));
+    expect(selected()).toEqual(['mm-report-r3']);
+    await w.find('[data-test="mm-report-r1"]').trigger('click');
+    expect(selected()).toEqual(['mm-report-r1']);
+    // 后台刷新：还是这个项目，只是拿到了新对象
+    await w.setProps({ project: { ...proj, weeklyReports: [...proj.weeklyReports] } });
+    expect(selected()).toEqual(['mm-report-r1']);
+    expect(w.find('[data-test="mm-report-view"]').text()).toContain('报告 r1');
+    // 通知点进来指定了 r2：换过去
+    await w.setProps({ focusReportId: 'r2' });
+    expect(selected()).toEqual(['mm-report-r2']);
+    // 换了项目：回到那个项目最新的一份
+    await w.setProps({ project: { ...proj, id: 'p2', weeklyReports: [rep('x1', 1), rep('x2', 2)] }, focusReportId: '' });
+    expect(selected()).toEqual(['mm-report-x2']);
+  });
+
   describe('甘特图（2026-12-02）', () => {
     beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 11, 16, 10)); });
     afterEach(() => { vi.useRealTimers(); });
@@ -828,5 +875,113 @@ describe('系统设置页签', () => {
     await w.find('[data-test="mm-params-save"]').trigger('click');
     await flushPromises();
     expect(sent('settings.save')[0]).toEqual({ patch: { confirmTimeoutHours: 12, dueRemindDays: 1, trackCycleDays: 7, reportCycleDays: 7 } });
+  });
+
+  // ── 2026-12-05 审查 R1：设置对象每次刷新都是新的，面板不能把没保存的输入冲掉 ──
+  const valueOf = (w: VueWrapper, dt: string) => (w.find(`[data-test="${dt}"]`).element as HTMLInputElement | HTMLTextAreaElement).value;
+
+  it('AI 能力配置：后台刷新设置（数据变了的事件）不冲掉没保存的术语表，没动过的字段跟着新设置走；保存后表单回到已保存的值', async () => {
+    let saved: any = { ...MM_DEFAULT_SETTINGS, adminIds: ['u9'], ai: { asr: 'local', voiceprintThreshold: 0.55, glossary: '漏扫率' } };
+    const listeners: Array<(ev: any) => void> = [];
+    install({
+      ...settingsHandlers(),
+      'settings.get': () => JSON.parse(JSON.stringify(saved)),
+      'settings.save': ({ patch }) => { saved = { ...saved, ...patch, ai: { ...saved.ai, ...patch.ai } }; return JSON.parse(JSON.stringify(saved)); },
+    });
+    (window as any).electronAPI.workbenches.meetingMgmt.onEvent = (cb: (ev: any) => void) => { listeners.push(cb); return () => {}; };
+    const w = mountIt(SettingsTab);
+    await flushPromises();
+    await w.find('[data-test="mm-settings-menu-ai"]').trigger('click');
+    await flushPromises();
+    expect(valueOf(w, 'mm-ai-glossary')).toBe('漏扫率');
+    await w.find('[data-test="mm-ai-glossary"]').setValue('漏扫率\n错分率\n');
+    // 别处把相似度下限改成了 0.6（换转写模型、手机端有人确认发言也一样会发 changed）：设置页重拉，拿到的是新对象
+    saved = { ...saved, ai: { ...saved.ai, voiceprintThreshold: 0.6 } };
+    const before = sent('settings.get').length;
+    listeners.forEach((cb) => cb({ type: 'changed', scope: 'settings' }));
+    await new Promise((r) => setTimeout(r, 360));
+    await flushPromises();
+    expect(sent('settings.get').length).toBe(before + 1);
+    expect(valueOf(w, 'mm-ai-glossary')).toBe('漏扫率\n错分率\n'); // 没保存的修改还在
+    expect(w.find('.mm-sa__range b').text()).toBe('0.60'); // 没动过的字段跟着新设置走
+    // 保存：发出去的是手头的术语表 + 跟过来的 0.6；保存后表单就是已保存的值（末尾空行被收掉），不再算「有修改」
+    await w.find('[data-test="mm-ai-save"]').trigger('click');
+    await flushPromises();
+    expect(sent('settings.save')[0].patch.ai).toMatchObject({ glossary: '漏扫率\n错分率', voiceprintThreshold: 0.6 });
+    expect(valueOf(w, 'mm-ai-glossary')).toBe('漏扫率\n错分率');
+    expect(w.find('[data-test="mm-ai-save"]').attributes('disabled')).toBeDefined();
+  });
+
+  it('参数设置：设置刷新后改了没保存的那一项还在，别的项跟着新设置走；「撤销修改」回到当前设置', async () => {
+    install(settingsHandlers());
+    const s0 = { ...MM_DEFAULT_SETTINGS, adminIds: ['u9'] };
+    const w = mountIt(SettingsParams, { settings: s0 });
+    await w.find('[data-test="mm-param-confirmTimeoutHours"]').setValue('12');
+    await w.setProps({ settings: { ...s0, dueRemindDays: 3 } });
+    expect(valueOf(w, 'mm-param-confirmTimeoutHours')).toBe('12');
+    expect(valueOf(w, 'mm-param-dueRemindDays')).toBe('3');
+    await w.findAll('.ss-link').find((b) => b.text() === '撤销修改')!.trigger('click');
+    expect(valueOf(w, 'mm-param-confirmTimeoutHours')).toBe('24');
+    expect(valueOf(w, 'mm-param-dueRemindDays')).toBe('3');
+  });
+
+  it('角色权限：设置刷新后刚勾上还没保存的管理员还在，没动过的「可新建项目的人」跟着新设置走', async () => {
+    install(settingsHandlers());
+    const s0 = { ...MM_DEFAULT_SETTINGS, adminIds: ['u9'] };
+    const people = [{ id: 'u9', name: '林晓', deptId: 'd1' }, { id: 'u3', name: '赵磊', deptId: 'd1' }, { id: 'u4', name: '钱程', deptId: 'd1' }];
+    const w = mountIt(SettingsRoles, { settings: s0, people, depts: [{ id: 'd1', name: '研发部', leaderIds: [] }] });
+    const picked = (i: number, id: string) => w.findAll(`[data-test="mm-pp-${id}"]`)[i]!.attributes('aria-selected');
+    await w.findAll('[data-test="mm-pp-u3"]')[0]!.trigger('click'); // 管理员里勾上赵磊，没保存
+    expect(picked(0, 'u3')).toBe('true');
+    await w.setProps({ settings: { ...s0, adminIds: ['u9'], projectCreatorIds: ['u4'] } });
+    expect(picked(0, 'u3')).toBe('true');
+    expect(picked(0, 'u9')).toBe('true');
+    expect(picked(1, 'u4')).toBe('true');
+    expect(w.find('[data-test="mm-roles-save"]').attributes('disabled')).toBeUndefined();
+  });
+
+  it('参数设置 / 角色权限：保存后表单以保存结果为准（保存下来的和填的不一样时显示保存下来的），不再算「有修改」', async () => {
+    const s0 = { ...MM_DEFAULT_SETTINGS, adminIds: ['u9'] };
+    // 参数：填 12，存下来的是 10
+    install({ ...settingsHandlers(), 'settings.save': ({ patch }) => ({ ...s0, ...patch, confirmTimeoutHours: 10 }) });
+    const p = mountIt(SettingsParams, { settings: s0 });
+    await p.find('[data-test="mm-param-confirmTimeoutHours"]').setValue('12');
+    await p.find('[data-test="mm-params-save"]').trigger('click');
+    await flushPromises();
+    expect(sent('settings.save')[0].patch.confirmTimeoutHours).toBe(12);
+    await p.setProps({ settings: (p.emitted('saved')![0] as any[])[0] }); // 设置页拿保存结果换掉 settings
+    expect(valueOf(p, 'mm-param-confirmTimeoutHours')).toBe('10');
+
+    // 角色：勾上赵磊保存，存下来的名单里没有他（比如这个人刚被别人从通讯录删了）
+    install({ ...settingsHandlers(), 'settings.save': ({ patch }) => ({ ...s0, ...patch, adminIds: ['u9'] }) });
+    const people = [{ id: 'u9', name: '林晓', deptId: 'd1' }, { id: 'u3', name: '赵磊', deptId: 'd1' }];
+    const r = mountIt(SettingsRoles, { settings: s0, people, depts: [{ id: 'd1', name: '研发部', leaderIds: [] }] });
+    await r.findAll('[data-test="mm-pp-u3"]')[0]!.trigger('click');
+    await r.find('[data-test="mm-roles-save"]').trigger('click');
+    await flushPromises();
+    expect(sent('settings.save')[0].patch.adminIds).toEqual(['u9', 'u3']);
+    await r.setProps({ settings: (r.emitted('saved')![0] as any[])[0] });
+    expect(r.findAll('[data-test="mm-pp-u3"]')[0]!.attributes('aria-selected')).not.toBe('true');
+    expect(r.find('[data-test="mm-roles-save"]').attributes('disabled')).toBeDefined();
+  });
+
+  it('消息推送：CorpID 填了没保存，先保存群机器人（设置随之刷新）—— CorpID 和 Secret 都还在；没动过的字段跟着新设置走', async () => {
+    install({ ...settingsHandlers(), 'wecom.webhook.save': () => ({}) });
+    const s0 = { ...MM_DEFAULT_SETTINGS, adminIds: ['u9'], wecom: { corpId: '', agentId: '', hasSecret: false } };
+    const w = mount(SettingsWecom, { props: { settings: s0 }, attachTo: document.body, global: { plugins: [createPinia()], mocks: { $t }, stubs: { teleport: true, PushFailedList: true } } });
+    wrappers.push(w);
+    await w.find('[data-test="mm-wecom-corp"]').setValue('ww1234567890');
+    await w.find('[data-test="mm-wecom-secret"]').setValue('s3cret');
+    await w.find('[data-test="mm-webhook-url"]').setValue('https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=abc');
+    await w.find('[data-test="mm-webhook-save"]').trigger('click');
+    await flushPromises();
+    expect(sent('wecom.webhook.save')[0]).toEqual({ url: 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=abc' });
+    expect(w.emitted('saved')).toHaveLength(1);
+    // 设置页收到 saved 重拉：wecom 是个新对象（多了群机器人；别处还改了卡片跳转前缀）
+    await w.setProps({ settings: { ...s0, wecom: { ...s0.wecom, hasWebhook: true, webhookMasked: '…key=ab****', cardBaseUrl: 'https://m.example.com' } } });
+    expect(valueOf(w, 'mm-wecom-corp')).toBe('ww1234567890');
+    expect(valueOf(w, 'mm-wecom-secret')).toBe('s3cret');
+    expect(valueOf(w, 'mm-wecom-base')).toBe('https://m.example.com');
+    expect(w.find('[data-test="mm-webhook-set"]').exists()).toBe(true);
   });
 });

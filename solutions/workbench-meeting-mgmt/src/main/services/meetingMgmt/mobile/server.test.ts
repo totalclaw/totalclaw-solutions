@@ -5,16 +5,15 @@
  */
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
-import { request } from 'node:http';
+import { createServer, request } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, basename, dirname } from 'node:path';
 
 vi.mock('../../../util/quitRegistry', () => ({ onAppWillQuit: () => {} }));
 
 import {
   MM_MOBILE_ACTIONS, buildMobileUrl, buildVoiceprintUrl, decodeClip, isInside, isLanOnlyUrl, mobileHashFor, safeUploadName,
-  startMeetingMobileServer, sweepUploads, type MeetingMobileServerHandle,
-} from './server';
+  startMeetingMobileServer, sweepUploads, type MeetingMobileServerHandle, MM_MOBILE_UPLOAD_PENDING_FILES, MM_MOBILE_UPLOAD_REQUEST_TIMEOUT_MS, allowLongUpload } from './server';
 
 /** 每个用例一个互不重叠的端口段（LanServer 会往后探 20 个端口），避开 lanServer.test 的 8390 起 */
 let portCursor = 9140;
@@ -144,12 +143,102 @@ describe('页面路由与令牌', () => {
     expect(r.status).toBe(200);
   });
 
-  it('同一 IP 连续猜错令牌 30 次后锁定（429）', async () => {
+  it('同一 IP 连续猜错令牌 30 次后：错令牌被锁（429），对的令牌照常放行（同一出口 IP 的同事不被连累）', async () => {
     const base = await boot();
-    for (let i = 0; i < 30; i++) await invoke(base, { action: 'boot' }, `wrong-${i}`);
-    const r = await invoke(base, { action: 'boot' }, 'good');
-    expect(r.status).toBe(429);
-    expect(r.json.error).toBe('TOO_MANY');
+    for (let i = 0; i < 30; i++) expect((await invoke(base, { action: 'boot' }, `wrong-${i}`)).status).toBe(401);
+    const bad = await invoke(base, { action: 'boot' }, 'wrong-again');
+    expect(bad.status).toBe(429);
+    expect(bad.json.error).toBe('TOO_MANY');
+    expect((await fetch(`${base}/m?t=wrong-page`)).status).toBe(429);
+    const good = await invoke(base, { action: 'boot' }, 'good');
+    expect(good.status).toBe(200);
+    expect((await fetch(`${base}/m?t=good`)).status).toBe(200);
+  });
+
+  it('上传限制：同一个人同时最多传 2 个（第 3 个 409 UPLOAD_BUSY，传完又能传）；临时目录里攒了 40 个就不收（413 UPLOAD_QUOTA），别人不受影响；盘快满了不收（507 NO_SPACE）', async () => {
+    let free: number | null = null;
+    const base = await boot({ freeBytes: () => free });
+    // 两个慢上传占着（分块、不结束）
+    const slow = [0, 1].map(() => chunkedUpload(handle!.port, Array.from({ length: 30 }, () => Buffer.alloc(1024, 1))));
+    await sleep(150);
+    const third = await upload(base, 'x', 'c.m4a');
+    expect(third.status).toBe(409);
+    expect(third.json.error).toBe('UPLOAD_BUSY');
+    expect((await upload(base, 'x', 'other.m4a', 'other')).status).toBe(200); // 别人照常
+    expect((await Promise.all(slow)).map((r) => r.status)).toEqual([200, 200]);
+    expect((await upload(base, 'x', 'after.m4a')).status).toBe(200);
+    // 攒到 40 个还没提交：不再收；别人不受影响
+    const mineDir = dirname(listUploads().find((f) => f.endsWith('after.m4a'))!);
+    const have = readdirSync(mineDir).length;
+    for (let i = have; i < MM_MOBILE_UPLOAD_PENDING_FILES; i++) writeFileSync(join(mineDir, `20261205-10000${i % 10}-${String(i).padStart(6, '0')}-f.m4a`), 'x');
+    const full = await upload(base, 'x', 'one-more.m4a');
+    expect(full.status).toBe(413);
+    expect(full.json.error).toBe('UPLOAD_QUOTA');
+    expect((await upload(base, 'x', 'other2.m4a', 'other')).status).toBe(200);
+    // 盘快满了
+    free = 10 * 1024 * 1024;
+    const noSpace = await upload(base, 'x', 'ns.m4a', 'other');
+    expect(noSpace.status).toBe(507);
+    expect(noSpace.json.error).toBe('NO_SPACE');
+    free = 50 * 1024 * 1024 * 1024;
+    expect((await upload(base, 'x', 'ok.m4a', 'other')).status).toBe(200);
+  });
+
+  it('大文件传得久：收上传时把服务的「整个请求最长多久」从 Node 默认的 5 分钟调到 6 小时（不然传到一半被 408 掐断）；已经不限的不动', async () => {
+    // 用真的 http 服务核对 req.socket.server 就是那个服务
+    const srv = createServer((req, res) => { allowLongUpload(req); req.resume(); req.on('end', () => res.end('ok')); });
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', () => r()));
+    try {
+      expect(srv.requestTimeout).toBe(300_000);
+      await fetch(`http://127.0.0.1:${(srv.address() as { port: number }).port}/`, { method: 'POST', body: 'x' });
+      expect(srv.requestTimeout).toBe(MM_MOBILE_UPLOAD_REQUEST_TIMEOUT_MS);
+      srv.requestTimeout = 0;
+      await fetch(`http://127.0.0.1:${(srv.address() as { port: number }).port}/`, { method: 'POST', body: 'x' });
+      expect(srv.requestTimeout).toBe(0);
+    } finally {
+      srv.closeAllConnections?.();
+      await new Promise<void>((r) => srv.close(() => r()));
+    }
+    expect(() => allowLongUpload({ socket: null } as any)).not.toThrow();
+    expect(() => allowLongUpload({ socket: {} } as any)).not.toThrow();
+  });
+
+  it('传到一半不动了（超过空闲时限）：断开、不留半截文件、不占着并发名额', async () => {
+    const base = await boot({ uploadIdleMs: 150, freeBytes: () => null });
+    const stalled = await new Promise<{ status?: number; error?: string }>((resolveP) => {
+      const req = request({ host: '127.0.0.1', port: handle!.port, method: 'POST', path: '/api/upload?name=stall.wav', headers: { Authorization: 'Bearer good', 'Transfer-Encoding': 'chunked' } }, (res) => {
+        res.resume();
+        res.on('end', () => resolveP({ status: res.statusCode }));
+      });
+      req.on('error', (e: any) => resolveP({ error: String(e?.code || e) }));
+      req.write(Buffer.alloc(2048, 1)); // 发一点就停住，不 end
+    });
+    expect(stalled.status === 408 || !!stalled.error).toBe(true);
+    await sleep(50);
+    expect(listUploads()).toEqual([]);
+    expect((await upload(base, 'x', 'a.m4a')).status).toBe(200);
+    expect((await upload(base, 'x', 'b.m4a')).status).toBe(200);
+  });
+
+  it('合计大小：临时目录里的文件加上这次要传的超过 3 个单文件上限 → 413 UPLOAD_QUOTA', async () => {
+    const base = await boot({ maxUploadBytes: 1000, freeBytes: () => null });
+    for (const n of ['a', 'b', 'c']) expect((await upload(base, Buffer.alloc(900), `${n}.m4a`)).status).toBe(200);
+    const r = await upload(base, Buffer.alloc(900), 'd.m4a'); // 2700 + 900 > 3000
+    expect(r.status).toBe(413);
+    expect(r.json.error).toBe('UPLOAD_QUOTA');
+    expect((await upload(base, Buffer.alloc(200), 'e.m4a')).status).toBe(200); // 2700 + 200 还放得下
+  });
+
+  it('上传：令牌认得出人但已不在职（isActivePerson = false）→ 403，不落盘；在职照收', async () => {
+    let active = false;
+    const base = await boot({ isActivePerson: () => active });
+    const r = await upload(base, Buffer.from('audio-bytes'), 'left.m4a');
+    expect(r.status).toBe(403);
+    expect(r.json.error).toBe('FORBIDDEN');
+    expect(listUploads()).toEqual([]);
+    active = true;
+    expect((await upload(base, Buffer.from('audio-bytes'), 'ok.m4a')).status).toBe(200);
+    expect(listUploads().length).toBe(1);
   });
 });
 
@@ -195,11 +284,15 @@ describe('/api/invoke 转发', () => {
 
   it('meeting.upload 只认本人刚传上来的文件：别人的、数据目录外的、穿越路径一律 400 BAD_PATH', async () => {
     const base = await boot();
+    // 上传只回落盘文件名（电脑上的绝对路径不发到手机上）
     const mine = (await upload(base, 'audio-bytes', 'rec.m4a', 'good')).json.data.path as string;
     const others = (await upload(base, 'xx', 'x.m4a', 'other')).json.data.path as string;
+    expect(mine).not.toMatch(/[\\/]/);
+    const mineAbs = listUploads().find((f) => basename(f) === mine)!;
+    const othersAbs = listUploads().find((f) => basename(f) === others)!;
     const outside = join(root, 'secret.txt');
     writeFileSync(outside, 'secret');
-    for (const paths of [[outside], [others], [`${mine}/../../../secret.txt`], [], ['relative.m4a']]) {
+    for (const paths of [[outside], [others], [othersAbs], [`${mine}/../../../secret.txt`], [`${mineAbs}/../../../secret.txt`], [], ['relative.m4a'], [`../${basename(dirname(othersAbs))}/${others}`]]) {
       const r = await invoke(base, { action: 'meeting.upload', payload: { id: 'm1', paths } });
       expect(r.status, JSON.stringify(paths)).toBe(400);
       expect(r.json.error).toBe('BAD_PATH');
@@ -207,20 +300,26 @@ describe('/api/invoke 转发', () => {
     expect(dispatch).not.toHaveBeenCalled();
     const ok = await invoke(base, { action: 'meeting.upload', payload: { id: 'm1', paths: [mine] } });
     expect(ok.status).toBe(200);
-    expect(dispatch).toHaveBeenCalledWith('p1', 'meeting.upload', { id: 'm1', paths: [mine] });
+    expect(dispatch).toHaveBeenCalledWith('p1', 'meeting.upload', { id: 'm1', paths: [mineAbs] });
+    // 更新前已经打开的旧页面手里是绝对路径：在本人上传目录里的照认
+    const old = await invoke(base, { action: 'meeting.upload', payload: { id: 'm1', paths: [mineAbs] } });
+    expect(old.status).toBe(200);
+    expect(dispatch).toHaveBeenLastCalledWith('p1', 'meeting.upload', { id: 'm1', paths: [mineAbs] });
   });
 
   it('voiceprint.enroll 以令牌本人为准、强制 consent 原样带过去，录音用完即删（成败都删）', async () => {
     const base = await boot();
-    const p1 = (await upload(base, 'voice', 'v.webm')).json.data.path as string;
-    const r = await invoke(base, { action: 'voiceprint.enroll', payload: { personId: 'someone-else', path: p1, consent: true } });
+    const n1 = (await upload(base, 'voice', 'v.webm')).json.data.path as string;
+    const p1 = listUploads().find((f) => basename(f) === n1)!;
+    const r = await invoke(base, { action: 'voiceprint.enroll', payload: { personId: 'someone-else', path: n1, consent: true } });
     expect(r.status).toBe(200);
     expect(dispatch).toHaveBeenLastCalledWith('p1', 'voiceprint.enroll', { personId: 'p1', path: p1, consent: true });
     expect(existsSync(p1)).toBe(false);
 
-    const p2 = (await upload(base, 'voice2', 'v.webm')).json.data.path as string;
+    const n2 = (await upload(base, 'voice2', 'v.webm')).json.data.path as string;
+    const p2 = listUploads().find((f) => basename(f) === n2)!;
     dispatch.mockRejectedValueOnce(new Error('录音时长不够 10 秒，请重录'));
-    const bad = await invoke(base, { action: 'voiceprint.enroll', payload: { personId: 'p1', path: p2, consent: true } });
+    const bad = await invoke(base, { action: 'voiceprint.enroll', payload: { personId: 'p1', path: n2, consent: true } });
     expect(bad).toEqual({ status: 400, json: { ok: false, error: '录音时长不够 10 秒，请重录' } });
     expect(existsSync(p2)).toBe(false);
   });
@@ -252,7 +351,10 @@ describe('/api/upload', () => {
     const r = await upload(base, body, '../../etc/会议录音 1.wav');
     expect(r.status).toBe(200);
     expect(r.json.ok).toBe(true);
-    const p = r.json.data.path as string;
+    // 响应里只有落盘文件名，不带电脑上的目录
+    expect(r.json.data.path).not.toMatch(/[\\/]/);
+    expect(JSON.stringify(r.json)).not.toContain(uploadDir);
+    const p = listUploads().find((f) => basename(f) === r.json.data.path)!;
     expect(isInside(uploadDir, p)).toBe(true);
     expect(r.json.data.name).toBe('会议录音 1.wav');
     expect(r.json.data.size).toBe(body.length);

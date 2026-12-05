@@ -63,13 +63,25 @@ const invalid = computed(() => {
   return '';
 });
 
+const snapshot = (s: MmSettings): Record<Key, number> => ({ confirmTimeoutHours: s.confirmTimeoutHours, dueRemindDays: s.dueRemindDays, trackCycleDays: s.trackCycleDays, reportCycleDays: s.reportCycleDays });
+/**
+ * 表单上一次是按哪份设置带出来的。设置对象每次刷新都是新的（别处保存、后台事件都会让设置页重拉）：
+ * 原来设置一换就整张表重置，改了没保存的数字就没了。现在只把没动过的项换成新值。
+ */
+let base = snapshot(props.settings);
 function reset(): void {
-  for (const f of FIELDS) form[f.key] = props.settings[f.key];
+  base = snapshot(props.settings);
+  Object.assign(form, base);
 }
 function defaults(): void {
   for (const f of FIELDS) form[f.key] = MM_DEFAULT_SETTINGS[f.key];
 }
-watch(() => props.settings, reset, { immediate: true });
+reset();
+watch(() => props.settings, (s) => {
+  const next = snapshot(s);
+  for (const f of FIELDS) if (form[f.key] === base[f.key]) form[f.key] = next[f.key];
+  base = next;
+});
 
 async function save(): Promise<void> {
   busy.value = true;
@@ -77,6 +89,8 @@ async function save(): Promise<void> {
   try {
     const patch = Object.fromEntries(FIELDS.map((f) => [f.key, Number(form[f.key])]));
     const r = await mm<MmSettings>('settings.save', { patch });
+    // 存进去了：表单里的不再算「没保存的修改」，接下来设置刷新时整张表跟着已保存的值走
+    base = { ...form };
     notif.success(i18nT('参数已保存'));
     emit('saved', r);
   } catch (e) {

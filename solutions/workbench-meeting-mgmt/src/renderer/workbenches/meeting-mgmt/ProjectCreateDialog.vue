@@ -1,6 +1,6 @@
 <template>
-  <TModal :open="open" :title="$t('新建项目')" icon="ri-folder-add-line" size="lg" @close="emit('close')">
-    <div class="mm-pcd" data-test="mm-project-create">
+  <TModal :open="open" :title="$t('新建项目')" icon="ri-folder-add-line" size="lg" @close="onShellClose">
+    <div ref="formEl" class="mm-pcd" data-test="mm-project-create">
       <label class="ss-field"><span>{{ $t('项目名称') }}</span><input v-model="form.name" type="text" maxlength="60" :placeholder="$t('如：A2 量产导入项目')" data-test="mm-pc-name" /></label>
       <label class="ss-field"><span>{{ $t('项目说明') }}</span><textarea v-model="form.desc" rows="3" :placeholder="$t('项目目标、范围、关键节点')" data-test="mm-pc-desc"></textarea></label>
       <div class="mm-pcd__cols">
@@ -27,7 +27,7 @@
 
 <script setup lang="ts">
 /** 新建项目弹窗：名称、说明、项目负责人、项目成员（project.create） */
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import type { MmDept, MmPerson, MmProject } from '../../../shared/meetingMgmt/types';
 import TModal from '../../components/TModal.vue';
 import PersonPicker from './PersonPicker.vue';
@@ -58,6 +58,34 @@ watch(() => props.open, async (open) => {
     error.value = errorMessage(e);
   }
 }, { immediate: true });
+
+/**
+ * 外壳（宿主的通用弹层）点遮罩认的是 click、Esc 不看输入法：在输入框里拖选文字拖到遮罩上松手、拼字时按 Esc 取消候选字，
+ * 都会把弹窗关掉，重新打开表单是空的。外壳是全应用共用的，这里自己挡这两种误关：
+ * 记下最近一次操作是不是「鼠标按在表单里」或「拼字时的按键」，是的话外壳紧跟着发来的关闭不算。
+ * （点遮罩、点 ×、平时按 Esc 之前都会先有一次不在表单里的按下 / 不在拼字的按键，照常关；「取消」按钮不经过外壳。）
+ */
+const formEl = ref<HTMLElement | null>(null);
+let holdOpen = false;
+function onDocDown(ev: MouseEvent): void {
+  holdOpen = !!formEl.value && ev.target instanceof Node && formEl.value.contains(ev.target);
+}
+function onDocKey(ev: KeyboardEvent): void {
+  holdOpen = ev.isComposing || ev.keyCode === 229;
+}
+function onShellClose(): void {
+  if (!holdOpen) emit('close');
+}
+function watchGestures(on: boolean): void {
+  document.removeEventListener('mousedown', onDocDown, true);
+  document.removeEventListener('keydown', onDocKey, true);
+  holdOpen = false;
+  if (!on) return;
+  document.addEventListener('mousedown', onDocDown, true);
+  document.addEventListener('keydown', onDocKey, true);
+}
+watch(() => props.open, (open) => watchGestures(open), { immediate: true });
+onBeforeUnmount(() => watchGestures(false));
 
 // 换了负责人：新负责人进成员
 watch(() => form.ownerId, (id) => {

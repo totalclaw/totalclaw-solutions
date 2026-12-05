@@ -192,8 +192,10 @@ function onKeyDown(ev: KeyboardEvent): void {
   if (ev.key === 'Escape' && qrZoom.value) qrZoom.value = false;
 }
 
-// 服务开关、地址、当前身份变了都要重新生成（切身份代办时二维码跟着换人）
-watch(() => [status.value.running, status.value.url, me.value?.id], () => { void loadLink(); });
+// 服务开关、地址、当前身份变了都要重新生成（切身份代办时二维码跟着换人）。
+// 三个来源分开写：写成返回数组的 getter 每次都是新数组，状态 / boot 一刷新（值没变）也会触发，
+// 二维码就先清空再重画（闪一下），放大着的也自己关了
+watch([() => status.value.running, () => status.value.url, () => me.value?.id], () => { void loadLink(); });
 
 let off: (() => void) | null = null;
 onMounted(() => {

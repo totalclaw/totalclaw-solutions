@@ -61,6 +61,62 @@ describe('normalizeSpokenNumbersZh', () => {
     // 有明确时间语境的「晚上十点十分」仍正常规整
     expect(normalizeSpokenNumbersZh('晚上十点十分开始开会')).toBe('晚上10点10分开始开会');
   });
+
+  it('数字后面紧跟的词不被吞进数字里：「九十一定」是 90% + 一定，「五十两个月」是 50% + 两个月', () => {
+    expect(normalizeSpokenNumbersZh('良率百分之九十一定要保持')).toBe('良率90%一定要保持');
+    expect(normalizeSpokenNumbersZh('百分之八十一般没问题')).toBe('80%一般没问题');
+    expect(normalizeSpokenNumbersZh('降了百分之五十两个月内补回来')).toBe('降了50%两个月内补回来');
+    expect(normalizeSpokenNumbersZh('这批占百分之二十一共三百台')).toBe('这批占20%一共三百台');
+    expect(normalizeSpokenNumbersZh('千分之十五一直没动，万分之三十一个月统计一次')).toBe('15‰一直没动，万分之30一个月统计一次');
+    // 真的是 91 / 81 / 21：后面不是「一」开头的词，照常
+    expect(normalizeSpokenNumbersZh('良率百分之九十一，比上月高')).toBe('良率91%，比上月高');
+    expect(normalizeSpokenNumbersZh('百分之八十一的人到了，百分之二十一左右')).toBe('81%的人到了，21%左右');
+    expect(normalizeSpokenNumbersZh('百分之九十一点五')).toBe('91.5%');
+    // 只有一个字的不拆
+    expect(normalizeSpokenNumbersZh('只有百分之一，百分之两左右')).toBe('只有1%，2%左右');
+  });
+
+  it('口语省位按实际意思换：「百分之一百二」是 120%；带量级的约数「七八十」「二三十」不换', () => {
+    expect(normalizeSpokenNumbersZh('完成率百分之一百二，去年是百分之一百零二')).toBe('完成率120%，去年是102%');
+    expect(normalizeSpokenNumbersZh('涨了百分之一百五十，另一条线百分之一百五')).toBe('涨了150%，另一条线150%');
+    expect(parseCnDecimal('一千五')).toBe('1500');
+    expect(parseCnDecimal('三万六')).toBe('36000');
+    expect(parseCnDecimal('一百零二')).toBe('102');
+    expect(parseCnDecimal('一百二十')).toBe('120');
+    const approx = '大概百分之七八十，差了二三十个百分点，千分之三四十';
+    expect(normalizeSpokenNumbersZh(approx)).toBe(approx);
+    expect(parseCnDecimal('七八十')).toBeNull();
+    expect(parseCnDecimal('三四百')).toBeNull();
+  });
+});
+
+describe('校对护栏：不带单位的数按位置核对、串段按顺序比', () => {
+  it('「十二月十五号」被改成「12月5号」：原文别处有个「五」也不放过，这一句退回原文，别的句子的纠错照留', () => {
+    const orig = '采购部负责在十二月十五号前到货。然后这边安排五个人去验收，签收单要拍照。';
+    const cand = '采购部负责在12月5号前到货。然后这边安排5个人去验收，签收单要拍照留存。';
+    const r = revertUnbackedSentences(orig, cand)!;
+    expect(r.reverted).toBe(1);
+    expect(r.text).toContain('十二月十五号');
+    expect(r.text).not.toContain('12月5号');
+    expect(r.text).toContain('安排5个人去验收，签收单要拍照留存');
+    // 写对了的（15 号）照收
+    const ok = revertUnbackedSentences(orig, '采购部负责在12月15号前到货。然后这边安排5个人去验收，签收单要拍照。')!;
+    expect(ok.reverted).toBe(0);
+    // 辅助转写里有这个数（同一句被另一个引擎听成 5 号）：两个引擎各有依据，照旧放行
+    expect(revertUnbackedSentences(orig, cand, '采购部负责在12月5号前到货，然后这边安排5个人去验收。')!.reverted).toBe(0);
+  });
+
+  it('模型把别的段的内容填到了这一段（常用字都有，顺序完全对不上）：不收；正常的纠错（改几个字、加标点）照收', () => {
+    const orig = '我们这边的测试环境已经搭好了下周一开始第一轮回归的话是没有问题的';
+    const shifted = '是的我们下周的环境问题已经没有了，第一个开始搭的是这边的测试。';
+    expect(acceptProofreadText(orig, shifted)).toBeNull();
+    const other = '销售部反馈的是客户希望月底之前能拿到样机，价格的话还要再谈一轮。';
+    expect(acceptProofreadText(orig, other)).toBeNull();
+    const good = '我们这边的测试环境已经搭好了，下周一开始第一轮回归的话，是没有问题的。';
+    expect(acceptProofreadText(orig, good)).toBe(good);
+    const fixed = '我们这边的测试环境已经搭好了，下周一开始第一轮回归是没有问题的。';
+    expect(acceptProofreadText(orig, fixed)).toBe(fixed);
+  });
 });
 
 describe('transferPunctuation', () => {

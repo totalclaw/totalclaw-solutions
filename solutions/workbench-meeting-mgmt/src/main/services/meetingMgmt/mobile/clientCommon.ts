@@ -122,6 +122,9 @@ function errText(code, status, extra) {
   if (c === 'TOO_LARGE') return tx('common.tooLarge', { max: fmtSize(extra && extra.max || META.maxUploadBytes) });
   if (c === 'EMPTY') return tx('common.emptyFile');
   if (c === 'WRITE_FAILED') return tx('common.writeFailed');
+  if (c === 'UPLOAD_BUSY') return tx('common.uploadBusy');
+  if (c === 'UPLOAD_QUOTA') return tx('common.uploadQuota');
+  if (c === 'NO_SPACE') return tx('common.noSpace');
   if (c === 'INTERNAL' || (!c && status >= 500)) return tx('common.serverError');
   return c || tx('common.serverError');
 }

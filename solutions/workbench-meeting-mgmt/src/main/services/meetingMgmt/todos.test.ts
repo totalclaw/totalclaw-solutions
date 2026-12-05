@@ -53,7 +53,8 @@ describe('按身份算待办（演示数据）', () => {
   });
 
   it('陈立峰待复核异议；郑凯待接收；孙浩待确认发言；周婷：自己在做的任务 + 异议在等项目负责人裁决的任务（写明在等谁）', () => {
-    expect(T.computeTodos(input(), 'chenlifeng', NOW).map((t) => t.type)).toEqual(['review_objection']);
+    // 陈立峰主持的 A2 周会两小时前开过、还没上传 → 另有一条「待上传」
+    expect(T.computeTodos(input(), 'chenlifeng', NOW).map((t) => t.type)).toEqual(['review_objection', 'upload_files']);
     expect(T.computeTodos(input(), 'zhengkai', NOW).map((t) => t.type)).toEqual(['accept_task']);
     // 孙浩：确认发言 + 他接收的「首件检验方案」（异议在等复核，2026-12-05 起也算他的待处理）
     expect(T.computeTodos(input(), 'sunhao', NOW).map((t) => t.type).sort()).toEqual(['confirm_speech', 'do_task']);
@@ -117,6 +118,42 @@ describe('按身份算待办（演示数据）', () => {
     expect(T.computeTodos(s, 'wugang', NOW).some((t) => t.type === 'review_report' && t.link.kind === 'project_summary')).toBe(true);
     east.status = 'archived';
     expect(T.computeTodos(s, 'wugang', NOW).filter((t) => ['review_report', 'assign_speaker', 'decide_tasks'].includes(t.type))).toEqual([]);
+  });
+
+  it('结项中但总结报告没生成出来 → 项目负责人有「总结报告未生成」待办（定位到总结页）；别人没有；有了报告就换成「报告审核」', () => {
+    const s = input();
+    const east = s.projects.find((p) => p.id === 'pj_east')!;
+    east.status = 'closing';
+    east.summary = undefined;
+    east.closeCheck = { at: NOW - 3 * HOUR, ok: true, items: [] };
+    const mine = T.computeTodos(s, east.ownerId, NOW).filter((t) => t.type === 'regen_report');
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ id: `regen_report:${east.id}`, title: east.name, link: { kind: 'project_summary', id: east.id }, at: NOW - 3 * HOUR, group: 'project' });
+    expect(mine[0]!.hint).toContain('3');
+    const other = s.org.people.find((p) => p.id !== east.ownerId)!.id;
+    expect(T.computeTodos(s, other, NOW).some((t) => t.type === 'regen_report')).toBe(false);
+    east.summary = { id: 'r', kind: 'summary', generatedAt: NOW - HOUR, markdown: '', stats: { total: 0, done: 0, cancelled: 0, overdue: 0, onTime: 0, late: 0, completionRate: 0 } };
+    expect(T.computeTodos(s, east.ownerId, NOW).map((t) => t.type).filter((x) => x === 'regen_report' || x === 'review_report')).toEqual(['review_report']);
+  });
+
+  it('会议开过了还没上传 → 主持人有「待上传」待办；还没到时间的不催；不是主持人的没有；上传后就没了', () => {
+    const s = input();
+    const weekly = s.meetings.find((m) => m.id === 'mt_a2_weekly')!;
+    const host = weekly.hostId;
+    const mine = (who: string) => T.computeTodos(s, who, NOW).filter((t) => t.type === 'upload_files' && t.link.id === weekly.id);
+    weekly.status = 'pending_upload';
+    weekly.time = NOW - 2 * DAY;
+    const todo = mine(host);
+    expect(todo).toHaveLength(1);
+    expect(todo[0]).toMatchObject({ id: `upload_files:${weekly.id}`, title: weekly.title, link: { kind: 'meeting', id: weekly.id }, at: NOW - 2 * DAY, group: 'meeting' });
+    expect(todo[0]!.subtitle).toContain('请上传录音或文字记录');
+    const guest = weekly.attendeeIds.find((id) => id !== host)!;
+    expect(mine(guest)).toEqual([]);
+    weekly.time = NOW + HOUR; // 还没开
+    expect(mine(host)).toEqual([]);
+    weekly.time = NOW - 2 * DAY;
+    weekly.status = 'processing';
+    expect(mine(host)).toEqual([]);
   });
 
   it('确认发言：被退回的从退回时算；超时后显示已等待并算今天', () => {

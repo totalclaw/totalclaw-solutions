@@ -167,8 +167,9 @@ const waitingText = computed(() => {
 const history = computed(() => [...(props.task.objectionHistory ?? [])].sort((a, b) => (b.resolvedAt || b.raisedAt) - (a.resolvedAt || a.raisedAt)));
 const log = computed(() => changeLog(props.task.events));
 
-// 换了任务 / 阶段变了就收起表单
-watch(() => [props.task.id, o.value?.stage], () => { mode.value = ''; error.value = ''; });
+// 换了任务 / 阶段变了就收起表单。两个来源分开写：写成返回数组的 getter 每次都是新数组，
+// 任务数据一刷新（同一任务、同一阶段）也会触发，正在写的驳回理由 / 调整内容就被收起清掉了
+watch([() => props.task.id, () => o.value?.stage], () => { mode.value = ''; error.value = ''; });
 
 function startMode(m: Exclude<Mode, ''>): void {
   Object.assign(changes, initialChanges(props.task));

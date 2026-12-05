@@ -387,20 +387,24 @@ onBeforeUnmount(() => { unmounted = true; stopPlayer(); player = null; });
 // 切换会议 / 身份 / 环节时按默认策略决定「我的发言」还是「全部发言」，并重置编辑 / 前情折叠态
 watch(
   [() => m.value.id, () => m.value.status, () => meId.value || '', () => props.detail.my.isHost, () => myConf.value?.status || '', () => ownCount.value > 0],
-  ([id, st, me], prev) => {
-    // 纪要内容（按议题）一律看全部；发言确认按默认策略
-    scope.value = props.view === 'speeches' && defaultOwnFilter(props.detail, meId.value) ? 'mine' : 'all';
+  ([id, , me], prev) => {
     if (!prev || prev[0] !== id || prev[2] !== me) {
       expandedCtx.value = new Set();
       editingId.value = '';
       returningId.value = '';
       speakerId.value = '';
       if (prev && prev[0] !== id) stopPlayer();
-    } else if (prev[1] !== st) {
-      editingId.value = '';
-      returningId.value = '';
-      speakerId.value = '';
+    } else {
+      // 还是这场会议、这个身份，只是环节 / 确认状态变了（别人在手机上确认了发言、会议进了下一环节）：
+      // 正在写的那段只要现在还能改就留着，不能改了才收起。原来环节一变一律收起，主持人改到一半的文字就没了
+      if (editingId.value && !canEdit(editingId.value)) editingId.value = '';
+      if (returningId.value && !canReturn(returningId.value)) returningId.value = '';
+      if (speakerId.value && !canMoveSpeaker.value) speakerId.value = '';
+      // 手头还有没写完的：先不换「我的 / 全部」（换了这段可能就不在列表里了）
+      if (editingId.value || returningId.value || speakerId.value) return;
     }
+    // 纪要内容（按议题）一律看全部；发言确认按默认策略
+    scope.value = props.view === 'speeches' && defaultOwnFilter(props.detail, meId.value) ? 'mine' : 'all';
   },
   { immediate: true },
 );

@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import type { MmMeetingFile, MmPerson, MmProcessStage } from '../../../../shared/meetingMgmt/types';
-import { buildSegments, cleanAsrText, configureMeetingPipeline, echoesPrompt, runMeetingPipeline, simplifyZh } from './index';
+import { buildSegments, cleanAsrText, configureMeetingPipeline, echoesPrompt, languageSamples, languageVoteOk, runMeetingPipeline, simplifyZh } from './index';
 import { __resetMeetingPipelineConfig } from './runtime';
 import { readWavInfo } from './audio';
 import { AUDIO_FILE } from './voiceprint';
@@ -45,6 +45,13 @@ describe('cleanAsrText / buildSegments', () => {
     expect(cleanAsrText('大家 好 。 今天 开会')).toBe('大家好。今天开会');
     expect(cleanAsrText('以下是普通话的会议发言，请使用简体中文转写。我们开始。')).toBe('我们开始。');
     expect(cleanAsrText('谢谢观看！')).toBe('');
+    expect(cleanAsrText('字幕由 Amara.org 社区提供')).toBe('');
+    expect(cleanAsrText('请不吝点赞 订阅 转发 打赏支持明镜与点点栏目')).toBe('');
+    // 没有标点的一整块发言（FireRedASR2）里真说到这些词：不能把整块删掉
+    const real = '宣传片的字幕由市场部负责做下周三之前给到研发部然后研发部再把字幕合进去月底之前要全部完成';
+    expect(cleanAsrText(real)).toBe(real);
+    expect(cleanAsrText('好的。谢谢观看。然后我们说一下排期，字幕由市场部负责，下周三之前给到研发部，月底之前全部完成。'))
+      .toBe('好的。然后我们说一下排期，字幕由市场部负责，下周三之前给到研发部，月底之前全部完成。');
     expect(cleanAsrText('林晓、王建国。', ['林晓', '王建国'])).toBe('');
     expect(cleanAsrText('Hello world. OK')).toBe('Hello world. OK');
   });
@@ -364,6 +371,67 @@ describe.skipIf(!FFMPEG || !FFPROBE || !hasEncoder('aac'))('runMeetingPipeline',
     expect(specs[0].model).toContain('"sense_voice"');
     expect(specs[0].campp).toBe('');
     expect(specs[0].campp2).toBe('');
+  });
+
+  it('判语种的样本按时间分散取（每段最长的一片），不是全场最长的几片；片数不够时全用', () => {
+    // 开头 3 片最长（一个人的长篇开场），后面都是短的
+    const sl = Array.from({ length: 30 }, (_, k) => ({ start: k * 30, end: k * 30 + (k < 3 ? 28 : 6 + (k % 5)) }));
+    const got = languageSamples(sl, 9);
+    expect(got).toHaveLength(9);
+    // 最长的 3 片只占一个名额，后半场也取到了
+    expect(got.filter(s => s.start < 90).length).toBeLessThanOrEqual(1);
+    expect(got.some(s => s.start >= 600)).toBe(true);
+    for (let k = 1; k < got.length; k++) expect(got[k]!.start).toBeGreaterThan(got[k - 1]!.start);
+    expect(languageSamples(sl.slice(0, 4), 9)).toHaveLength(4);
+  });
+
+  it('判成普通话以外的语种要明显多数（≥ 60% 的样本）：5/9 判成粤语仍按普通话；7/9 才按粤语；旧进程没回票数时照旧', () => {
+    expect(languageVoteOk({ lang: 'yue', share: 0.556 })).toBe(false);
+    expect(languageVoteOk({ lang: 'yue', share: 0.778 })).toBe(true);
+    expect(languageVoteOk({ lang: 'en', share: 0.667 })).toBe(true);
+    expect(languageVoteOk({ lang: 'zh', share: 0.34 })).toBe(true);
+    expect(languageVoteOk({ lang: 'ja' })).toBe(true);
+    expect(languageVoteOk({ lang: null })).toBe(false);
+  });
+
+  it('语种勉强判成粤语（5/9）：仍按普通话转写、热词照带；明显是粤语（8/9）：锁粤语、不带热词，并在处理记录里说明原因', async () => {
+    const run = async (detect: { lang: string; prob: number; share: number; n: number }, id: string) => {
+      const specs: any[] = [];
+      const base = fakeWorkerFactory({ text: fakeText, emb: (s, e, k) => voice(who(s, e) === 'A' ? 1 : 2, k), detect });
+      useRuntime({ senseVoiceDir: '/fake/sv', hotwordDir: '/fake/hw', whisperModel: '', detectModel: '' }, (spec) => { specs.push(spec); return base(spec); });
+      const logs: string[] = [];
+      await runMeetingPipeline({
+        meetingId: id, workDir: join(dir, id), files: [file(m4a, 'a.m4a')], attendees, voiceprints: [], threshold: 0.5, asr: 'local', llm: async () => null,
+        glossary: ['漏扫率'], onStage: (_s: MmProcessStage, _p: number, d?: string) => { if (d) logs.push(d); },
+      });
+      const asr = specs.map(s => String(s.model || '')).filter(m => /"sense_voice"/.test(m)).pop() || '';
+      return { asr, logs };
+    };
+    const weak = await run({ lang: 'yue', prob: 1, share: 0.556, n: 9 }, 'm-lang-weak');
+    expect(weak.asr).toContain('"lang":"zh"');
+    expect(weak.asr).toContain('"hotwords"');
+    expect(weak.logs.join('\n')).not.toContain('粤语');
+    const strong = await run({ lang: 'yue', prob: 1, share: 0.889, n: 9 }, 'm-lang-strong');
+    expect(strong.asr).toContain('"lang":"yue"');
+    expect(strong.asr).not.toContain('"hotwords"');
+    expect(strong.logs.join('\n')).toContain('这场会议识别为粤语，热词增强只支持普通话');
+  });
+
+  it('FireRedASR2 的标点 / 兜底模型（SenseVoice）没加载上：转写照常，处理记录里说明没有标点和兜底；加载上了不说', async () => {
+    const run = async (svError: string | undefined, id: string) => {
+      useRuntime({ senseVoiceDir: '/fake/sv', fireRedDir: '/fake/fr', whisperModel: '', detectModel: '' }, fakeWorkerFactory({ text: fakeText, emb: (s, e, k) => voice(who(s, e) === 'A' ? 1 : 2, k), svError }));
+      const logs: string[] = [];
+      const r = await runMeetingPipeline({
+        meetingId: id, workDir: join(dir, id), files: [file(m4a, 'a.m4a')], attendees, voiceprints: [], threshold: 0.5, asr: 'local', asrModel: 'firered', llm: async () => null,
+        onStage: (_s: MmProcessStage, _p: number, d?: string) => { if (d) logs.push(d); },
+      });
+      return { logs, segments: r.segments.length };
+    };
+    const bad = await run('sense_voice fallback unavailable: no model', 'm-sv-missing');
+    expect(bad.segments).toBeGreaterThan(0);
+    expect(bad.logs.filter(l => l.includes('SenseVoice 模型没有加载上'))).toHaveLength(1);
+    const ok = await run(undefined, 'm-sv-ok');
+    expect(ok.logs.join('\n')).not.toContain('SenseVoice 模型没有加载上');
   });
 
   it('没有声纹模型：不区分发言人，全部归 S1', async () => {

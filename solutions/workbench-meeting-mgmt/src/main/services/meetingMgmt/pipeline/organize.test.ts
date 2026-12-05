@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MmSegment } from '../../../../shared/meetingMgmt/types';
-import { fallbackDecisions, fallbackTopics, organizeMinutes, transcriptForLlm } from './organize';
+import { fallbackDecisions, fallbackTopics, organizeMinutes, sourceNumberTokens, transcriptForLlm } from './organize';
 
 const segs: MmSegment[] = [
   { id: 'seg_1', start: 0, end: 20, speakerLabel: 'S1', text: '今天主要讨论二期上线计划和测试安排。' },
@@ -40,6 +40,49 @@ describe('organizeMinutes：模型可用', () => {
     // 摘要第 3 行带了原文没有的「50」：删掉后用规则补齐到 3 行
     expect(r.summaryLines).toHaveLength(3);
     expect(r.summaryLines.join('')).not.toContain('50');
+    // 有一条决议因为数字对不上被去掉：处理记录里说一声
+    expect(r.note).toContain('1 条');
+  });
+
+  it('转写出来的是中文数字（十二月十五号 / 三百台 / 两百五十万 / 八成）：模型写成阿拉伯数字的决议照收；原文里没有的数照样去掉', async () => {
+    const cn: MmSegment[] = [
+      { id: 'seg_1', start: 0, end: 20, speakerLabel: 'S1', text: '采购部负责在十二月十五号前到货三百台，预算两百五十万。' },
+      { id: 'seg_2', start: 21, end: 40, speakerLabel: 'S2', text: '目前完成八成，大家意见一致，统一按这个口径报。' },
+    ];
+    const llm = async () => JSON.stringify({
+      topics: [{ title: '到货安排', segments: [1, 2] }],
+      decisions: [
+        { text: '采购部 12 月 15 日前到货 300 台，预算 250 万', segments: [1] },
+        { text: '目前完成 80%', segments: [2] },
+        { text: '采购部 12 月 15 日前到货 400 台', segments: [1] }, // 400 是编的
+        { text: '第 1 批先发 9 台', segments: [1] },                 // 「一致」「统一」里的「一」不算数字；9 也没有
+      ],
+      summary: ['12 月 15 日前到货 300 台。', '预算 250 万。', '目前完成 80%。'],
+    });
+    const r = await organizeMinutes({ segments: cn, speakerNames: names, attendeeNames: [], llm });
+    expect(r.decisions.map(d => d.text)).toEqual(['采购部 12 月 15 日前到货 300 台，预算 250 万', '目前完成 80%']);
+    expect(r.summaryLines).toEqual(['12 月 15 日前到货 300 台。', '预算 250 万。', '目前完成 80%。']);
+    expect(r.note).toContain('2 条');
+    const allowed = sourceNumberTokens(cn.map(s => s.text).join('\n'));
+    for (const n of ['12', '15', '300', '250', '2500000', '8', '80']) expect(allowed.has(n), n).toBe(true);
+    // 「十五」里的 5、「两百五十」里的 2 不是单独的数：模型写成「5 号」「2 万」不算有出处
+    //（「三百」的 3 算：单位前的系数允许写成「3 百」，和「25 万」「2 千」同一条规则）
+    for (const n of ['1', '400', '9', '5', '2']) expect(allowed.has(n), n).toBe(false);
+  });
+});
+
+describe('organizeMinutes：文字记录超长', () => {
+  it('超过给模型的上限时每段被截短：处理记录里说明决议可能有遗漏；没超过不说', async () => {
+    const long: MmSegment[] = Array.from({ length: 400 }, (_, k) => ({ id: `seg_${k + 1}`, start: k * 30, end: k * 30 + 28, speakerLabel: 'S1', text: `第${k + 1}段。${'这一段讲了很多细节'.repeat(20)}` }));
+    let prompt = '';
+    const llm = async (p: string) => { prompt = p; return JSON.stringify({ topics: [{ title: '长会', segments: [1, 2] }], decisions: [], summary: ['讲了很多细节。'] }); };
+    const r = await organizeMinutes({ segments: long, speakerNames: names, attendeeNames: [], llm });
+    expect(prompt.length).toBeLessThan(70_000);
+    expect(r.source).toBe('llm');
+    expect(r.note).toContain('文字记录很长');
+    expect(r.note).toContain('决议可能有遗漏');
+    const short = await organizeMinutes({ segments: long.slice(0, 20), speakerNames: names, attendeeNames: [], llm });
+    expect(short.note).toBeUndefined();
   });
 });
 

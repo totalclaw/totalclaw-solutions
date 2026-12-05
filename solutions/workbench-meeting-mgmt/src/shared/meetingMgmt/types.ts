@@ -532,7 +532,9 @@ export type MmNoticeType =
   | 'speech_dispute' // 发言人标记「这段不是我」（通知主持人）
   | 'transcribe_done' // 会议录音转写完成（通知上传人和主持人；要他本人确认 / 终审时并进那条通知，不单发）
   | 'transcribe_failed' // 会议录音转写失败（通知上传人和主持人）
-  | 'nudge'; // 催办（派发人在首页「待跟进」里手动催对方处理）
+  | 'nudge' // 催办（派发人在首页「待跟进」里手动催对方处理）
+  | 'meeting_upload' // 别人建的会议指定你当主持人，会后要你上传录音 / 文字记录
+  | 'summary_failed'; // 结项后总结报告没生成出来（通知项目负责人去重新生成）
 
 export type MmLinkKind = 'meeting' | 'meeting_plan' | 'task' | 'project' | 'project_summary' | 'report';
 
@@ -572,7 +574,9 @@ export type MmTodoType =
   | 'review_report' // 待审核总结报告（项目负责人）
   | 'retry_process' // 处理失败待重试（主持人）
   | 'resolve_dispute' // 发言人说「这段不是我」待处理（主持人）
-  | 'proxy_confirm'; // 已离职的发言人还没确认，待代确认或跳过（主持人）
+  | 'proxy_confirm' // 已离职的发言人还没确认，待代确认或跳过（主持人）
+  | 'upload_files' // 会议开过了还没上传录音 / 文字记录（主持人）
+  | 'regen_report'; // 结项后总结报告没生成出来，待重新生成（项目负责人）
 
 export interface MmTodo {
   id: string;

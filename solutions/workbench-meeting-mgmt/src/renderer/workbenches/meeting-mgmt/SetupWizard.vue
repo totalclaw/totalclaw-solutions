@@ -343,20 +343,45 @@ const pickGroups = computed(() => {
   if (rest.length) out.push({ id: '_', name: i18nT('其他'), people: rest });
   return out;
 });
-/** 自建应用同步失败（企微 60020：出口 IP 不在可信 IP 里）时，错误里带着本机出口 IP：单独拿出来给管理员复制 */
-const egressIp = computed(() => (/60020|可信 IP|trusted IP/i.test(error.value) ? (/(\d{1,3}(?:\.\d{1,3}){3})/.exec(error.value)?.[1] ?? '') : ''));
+/**
+ * 自建应用同步失败（企微 60020：出口 IP 不在可信 IP 里）时，错误里带着本机出口 IP：单独拿出来给管理员复制。
+ * 主进程给的是当前界面语言的译文：原来拿「可信 IP」/「trusted IP」这几个字去认，英文（译文是 trusted corporate IPs）、
+ * 阿语、马来语、越南语界面都认不出，这一栏不出现。现在用同一句话在当前语言下的样子去比。
+ */
+function trustedIpIn(text: string): string {
+  const ip = /(\d{1,3}(?:\.\d{1,3}){3})/.exec(text)?.[1] ?? '';
+  if (!ip) return '';
+  const said = i18nT('本机出口 IP（{p0}）不在企业可信 IP 中：请在企业微信管理后台「应用管理 → 本应用 → 企业可信 IP」里加上它，约 1 分钟后生效', { p0: ip });
+  return text.includes(said) || /60020|可信 IP/.test(text) ? ip : '';
+}
+/**
+ * 认的是报错原文，不是显示出来的那句：显示的那句是宿主按界面语言改写过的 ——
+ * 阿语界面下带拉丁字母（IP）的阿语句子会被旧版宿主整句换成「操作失败，请稍后重试」，只看它的话 IP 永远拿不到。
+ */
+const errorRaw = ref({ shown: '', source: '' });
+const egressIp = computed(() => {
+  if (!error.value) return '';
+  return (errorRaw.value.shown === error.value ? trustedIpIn(errorRaw.value.source) : '') || trustedIpIn(error.value);
+});
 async function copyIp(): Promise<void> {
   try { await navigator.clipboard.writeText(egressIp.value); } catch { /* 剪贴板不可用 */ }
 }
 
 const IDENTITY_GONE = /当前身份无效|请先选择身份|identity is invalid|select an identity/i;
 
+/** 手机号框上一次是给谁、按什么值带出来的：框里的值还等于它 = 没动过，才跟着重新读到的状态走 */
+let mobileBase: { id: string; mobile: string } | null = null;
+
 async function load(): Promise<void> {
   try {
     st.value = await mm<SetupStatus>('setup.status');
     loadError.value = '';
     needIdentity.value = false;
-    myMobile.value = st.value.me.mobile || '';
+    // load() 在保存群机器人、模型下完、提交声纹之后都会跑：只在第一次、换了身份、或手机号框没动过时带出已保存的手机号，
+    // 正在填的不冲掉（原来每次都重置，填了手机号先去保存群机器人，手机号就没了）
+    const me = st.value.me;
+    if (!mobileBase || mobileBase.id !== me.id || myMobile.value.trim() === mobileBase.mobile) myMobile.value = me.mobile || '';
+    mobileBase = { id: me.id, mobile: me.mobile || '' };
     // 已填过的自建应用原样带出（不让人以为被删了）
     if (!app.corpId && st.value.wecom?.corpId) app.corpId = st.value.wecom.corpId;
     if (!app.agentId && st.value.wecom?.agentId) app.agentId = st.value.wecom.agentId;
@@ -455,7 +480,11 @@ async function run(kind: string, fn: () => Promise<void>): Promise<void> {
   busy.value = true;
   acting.value = kind;
   error.value = '';
-  try { await fn(); } catch (e) { error.value = errorMessage(e); } finally {
+  try { await fn(); } catch (e) {
+    const shown = errorMessage(e);
+    errorRaw.value = { shown, source: errorSource(e) };
+    error.value = shown;
+  } finally {
     activeRuns = Math.max(0, activeRuns - 1);
     busy.value = activeRuns > 0;
     if (!activeRuns) acting.value = '';
@@ -583,6 +612,8 @@ function saveMobile(): Promise<void> {
   return run('mobileNo', async () => {
     if (!st.value) return;
     await mm('org.person.contact', { personId: st.value.me.id, mobile: myMobile.value.trim() });
+    // 存进去了：框里的不再算「没保存的修改」，重新读状态时跟着已保存的值走
+    mobileBase = { id: st.value.me.id, mobile: myMobile.value.trim() };
     await load();
   });
 }

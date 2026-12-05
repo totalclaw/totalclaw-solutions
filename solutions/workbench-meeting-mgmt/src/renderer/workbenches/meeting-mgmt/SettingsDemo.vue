@@ -46,12 +46,30 @@ const busy = ref(false);
 const acting = ref<'' | 'load' | 'clear'>('');
 const error = ref('');
 
+/** 载入演示数据时主进程发现现有的是正式数据：返回会被换掉的数量，要用户再确认一次 */
+interface RealData { people: number; projects: number; meetings: number; tasks: number; voiceprints: number }
+
 async function run(kind: 'load' | 'clear', okText: string): Promise<void> {
   busy.value = true;
   acting.value = kind;
   error.value = '';
   try {
-    await mm(kind === 'load' ? 'demo.load' : 'demo.clear');
+    if (kind === 'clear') {
+      await mm('demo.clear');
+    } else {
+      const r = await mm<{ ok: boolean; needConfirm?: RealData }>('demo.load');
+      if (r && r.ok === false && r.needConfirm) {
+        const n = r.needConfirm;
+        const sure = await dialog.confirm({
+          title: i18nT('现有的正式数据会被替换'),
+          message: i18nT('工作台里已有正式数据：组织 {people} 人、项目 {projects} 个、会议 {meetings} 场（含上传的文件）、任务 {tasks} 项、声纹 {voiceprints} 份。载入演示数据会把它们全部换成演示数据，不在演示组织里的管理员、声纹和手机链接也会清掉，不能撤销。确定载入吗？', { people: n.people, projects: n.projects, meetings: n.meetings, tasks: n.tasks, voiceprints: n.voiceprints }),
+          confirmLabel: i18nT('全部替换并载入'),
+          danger: true,
+        });
+        if (!sure) return;
+        await mm('demo.load', { replace: true });
+      }
+    }
     await refreshBoot().catch(() => null);
     notif.success(okText);
     emit('changed');
@@ -66,7 +84,7 @@ async function run(kind: 'load' | 'clear', okText: string): Promise<void> {
 async function load(): Promise<void> {
   const ok = await dialog.confirm({
     title: i18nT('载入演示数据'),
-    message: i18nT('载入演示组织和示例项目？工作台里已有正式数据时，请先确认不会和演示数据混在一起。'),
+    message: i18nT('载入演示组织和示例项目？现有的组织、项目、会议（含上传的文件）、任务和通知会被演示数据替换。'),
     confirmLabel: i18nT('载入'),
   });
   if (ok) await run('load', i18nT('演示数据已载入'));

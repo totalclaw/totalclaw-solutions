@@ -3,7 +3,8 @@
  * 部门负责人、直属上级（姓名 / 账号）、手机号规整、提醒。
  */
 import { describe, expect, it } from 'vitest';
-import { normalizeMobile, normalizeWecomUserId, parseOrgTable } from './orgImport';
+import type { MmDept, MmPerson } from '../../../shared/meetingMgmt/types';
+import { keepOrgIds, normalizeMobile, normalizeWecomUserId, parseOrgTable } from './orgImport';
 
 describe('parseOrgTable', () => {
   it('企微后台导出的样子：跳过前面的说明行，部门取完整路径的最后一级，多部门取第一个当主部门', () => {
@@ -86,5 +87,93 @@ describe('规整', () => {
     expect(normalizeMobile('abc')).toBe('');
     expect(normalizeWecomUserId('Zhang.San@x')).toBe('Zhang.San@x');
     expect(normalizeWecomUserId('张三')).toBe('');
+    // 第一个字符必须是字母或数字：@all（全员）填不进来
+    expect(normalizeWecomUserId('@all')).toBe('');
+    expect(normalizeWecomUserId(' @All ')).toBe('');
+    expect(normalizeWecomUserId('.hidden')).toBe('');
+    expect(normalizeWecomUserId('a')).toBe('a');
+    expect(normalizeWecomUserId('a'.repeat(64))).toBe('a'.repeat(64));
+    expect(normalizeWecomUserId('a'.repeat(65))).toBe('');
+  });
+});
+
+describe('重新导入 / 改用企微同步：沿用原来的 id（keepOrgIds）', () => {
+  const dept = (id: string, name: string, leaderIds: string[] = []): MmDept => ({ id, name, leaderIds });
+  const person = (id: string, name: string, deptId: string, over: Partial<MmPerson> = {}): MmPerson => ({ id, name, deptId, ...over });
+
+  it('补了手机号（id 是「姓名 + 手机」算的，会变）：按姓名 + 部门对回原来的人；直属上级、部门负责人里的 id 一起换回', () => {
+    const prev = { depts: [dept('d_a', '研发部', ['p_old1'])], people: [person('p_old1', '张三', 'd_a'), person('p_old2', '李四', 'd_a', { leaderId: 'p_old1' })] };
+    const next = { depts: [dept('d_a', '研发部', ['p_new1'])], people: [person('p_new1', '张三', 'd_a', { mobile: '13800000001' }), person('p_new2', '李四', 'd_a', { mobile: '13800000002', leaderId: 'p_new1' })] };
+    const r = keepOrgIds(prev, next);
+    expect(r.people.map((p) => p.id)).toEqual(['p_old1', 'p_old2']);
+    expect(r.people[0]!.mobile).toBe('13800000001');
+    expect(r.people[1]!.leaderId).toBe('p_old1');
+    expect(r.depts[0]!.leaderIds).toEqual(['p_old1']);
+    expect(r.kept).toEqual({ people: 2, depts: 0 });
+  });
+
+  it('证据从强到弱：企微账号（不分大小写）→ 手机号 → 姓名 + 部门 → 全公司唯一的姓名；id 本来就对得上的不动', () => {
+    const prev = { depts: [dept('d_a', '研发部'), dept('d_b', '市场部')], people: [
+      person('p1', '张三', 'd_a', { wecomUserId: 'ZhangSan' }), person('p2', '李四', 'd_a', { mobile: '13800000002' }),
+      person('p3', '王五', 'd_b'), person('keep', '赵六', 'd_b'), person('p5', '钱七', 'd_a'),
+    ] };
+    const next = { depts: [dept('d_a', '研发部'), dept('d_b', '市场部')], people: [
+      person('zhangsan', '张三丰', 'd_b', { wecomUserId: 'zhangsan' }), // 改了名、换了部门，账号还是那个
+      person('n2', '李四（研发）', 'd_b', { mobile: '13800000002' }),   // 改了名，手机号还是那个
+      person('n3', '王五', 'd_b', { mobile: '13800000003' }),
+      person('keep', '赵六', 'd_a'),
+      person('n5', '钱七', 'd_b', { mobile: '13800000005' }),            // 换了部门、补了手机号：全公司就这一个钱七
+    ] };
+    expect(keepOrgIds(prev, next).people.map((p) => p.id)).toEqual(['p1', 'p2', 'p3', 'keep', 'p5']);
+  });
+
+  it('不认：同名的有两个人（任一边）；手机号 / 企微账号两边都有却不一样；早就离职的人只凭姓名', () => {
+    const prev = { depts: [dept('d_a', '研发部'), dept('d_b', '市场部')], people: [
+      person('o1', '张伟', 'd_a'), person('o2', '张伟', 'd_a'), // 原来就有两个张伟
+      person('o3', '李娜', 'd_a', { mobile: '13800000001' }),
+      person('o4', '王芳', 'd_a', { left: true }),
+      person('o5', '刘洋', 'd_a', { wecomUserId: 'liuyang' }),
+    ] };
+    const next = { depts: [dept('d_a', '研发部'), dept('d_b', '市场部')], people: [
+      person('n1', '张伟', 'd_a'),
+      person('n3', '李娜', 'd_a', { mobile: '13900000009' }), // 同名同部门但手机号不同：另一个人
+      person('n4', '王芳', 'd_a'),                             // 原来那位王芳早就离职了：只凭姓名不认（多半是重名的新人）
+      person('n5', '刘洋', 'd_a', { wecomUserId: 'liuyang2' }), // 账号不同：另一个人
+    ] };
+    const r = keepOrgIds(prev, next);
+    expect(r.people.map((p) => p.id)).toEqual(['n1', 'n3', 'n4', 'n5']);
+    expect(r.kept.people).toBe(0);
+    // 新名单里有两个同名同部门的，原来只有一个：也不认（分不清谁是谁）
+    const r2 = keepOrgIds({ depts: [dept('d_a', '研发部')], people: [person('o1', '张伟', 'd_a')] },
+      { depts: [dept('d_a', '研发部')], people: [person('n1', '张伟', 'd_a'), person('n2', '张伟', 'd_a')] });
+    expect(r2.people.map((p) => p.id)).toEqual(['n1', 'n2']);
+  });
+
+  it('一个原来的人只对给一个新的人；原来已经标了离职的人再出现也接回原来的 id', () => {
+    const prev = { depts: [dept('d_a', '研发部')], people: [person('o1', '张三', 'd_a', { mobile: '13800000001', left: true })] };
+    const next = { depts: [dept('d_a', '研发部')], people: [person('n1', '张三', 'd_a', { mobile: '13800000001' }), person('n2', '张三', 'd_a')] };
+    expect(keepOrgIds(prev, next).people.map((p) => p.id)).toEqual(['o1', 'n2']);
+  });
+
+  it('部门：同名的沿用原 id（表格导入改成企微同步）；改了名的按成员认（过半来自同一个这次没了的部门）；上级部门、人员的主部门一起换回', () => {
+    const prev = { depts: [dept('d_h1', '研发部'), dept('d_h2', '市场部'), dept('d_h3', '总部')], people: [
+      person('a', '甲', 'd_h1'), person('b', '乙', 'd_h1'), person('c', '丙', 'd_h2'), person('d', '丁', 'd_h2'), person('e', '戊', 'd_h2'),
+    ] };
+    const next = { depts: [{ ...dept('101', '研发部'), parentId: '100' }, { ...dept('102', '市场营销部'), parentId: '100' }, dept('100', '总部'), dept('103', '新设部门')], people: [
+      person('a', '甲', '101'), person('b', '乙', '101'), person('c', '丙', '102'), person('d', '丁', '102'), person('x', '新人', '102'), person('e', '戊', '103'), person('y', '新人二', '103'), person('z', '新人三', '103'),
+    ] };
+    const r = keepOrgIds(prev, next);
+    expect(r.depts.map((d) => d.id)).toEqual(['d_h1', 'd_h2', 'd_h3', '103']);
+    expect(r.depts[0]!.parentId).toBe('d_h3');
+    expect(r.people.find((p) => p.id === 'c')!.deptId).toBe('d_h2');
+    expect(r.people.find((p) => p.id === 'e')!.deptId).toBe('103'); // 新设部门里只有 1 / 3 是市场部来的，且市场部已被认走：算新部门
+    expect(r.kept.depts).toBe(3);
+  });
+
+  it('一个部门拆成两个：只有人多的那个接原来的 id，另一个算新部门；没有原来的人的新部门不动', () => {
+    const prev = { depts: [dept('d_old', '市场部')], people: [person('a', '甲', 'd_old'), person('b', '乙', 'd_old'), person('c', '丙', 'd_old')] };
+    const next = { depts: [dept('n1', '市场一部'), dept('n2', '市场二部'), dept('n3', '全新部门')], people: [person('a', '甲', 'n2'), person('b', '乙', 'n2'), person('c', '丙', 'n1'), person('q', '新人', 'n3')] };
+    const r = keepOrgIds(prev, next);
+    expect(r.depts.map((d) => d.id)).toEqual(['n1', 'd_old', 'n3']);
   });
 });

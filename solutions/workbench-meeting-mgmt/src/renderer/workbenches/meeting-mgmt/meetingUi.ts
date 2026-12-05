@@ -356,9 +356,9 @@ export function homeRoleLabel(view: MmHomeView | null | undefined): string {
   const name = view.me?.person?.name;
   if (name && (view.projects || []).some((p) => p.ownerName === name)) return i18nT('项目负责人');
   const types = new Set((view.todos || []).map((t) => t.type));
-  if (types.has('arbitrate') || types.has('review_report')) return i18nT('项目负责人');
+  if (types.has('arbitrate') || types.has('review_report') || types.has('regen_report')) return i18nT('项目负责人');
   if (types.has('review_minutes') || types.has('assign_speaker') || types.has('decide_tasks') || types.has('assign_owner') || types.has('retry_process')
-    || types.has('resolve_dispute') || types.has('proxy_confirm')) return i18nT('主持人');
+    || types.has('resolve_dispute') || types.has('proxy_confirm') || types.has('upload_files')) return i18nT('主持人');
   if (types.has('confirm_plan') || types.has('review_objection')) return i18nT('任务负责人');
   if (types.has('accept_task') || types.has('update_progress') || types.has('do_task') || types.has('dept_reply')) return i18nT('部门负责人');
   if (types.has('confirm_speech')) return i18nT('发言人');

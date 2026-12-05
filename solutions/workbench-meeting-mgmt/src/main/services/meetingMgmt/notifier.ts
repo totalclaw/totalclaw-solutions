@@ -55,6 +55,8 @@ export function noticeTypeLabel(type: MmNoticeType): string {
     case 'transcribe_done': return i18nT('转写完成');
     case 'transcribe_failed': return i18nT('转写失败');
     case 'nudge': return i18nT('催办');
+    case 'meeting_upload': return i18nT('会议待上传');
+    case 'summary_failed': return i18nT('总结报告未生成');
     default: return i18nT('通知');
   }
 }
@@ -73,8 +75,10 @@ export function noticeButtonText(type: MmNoticeType): string {
     case 'objection_review': return i18nT('去复核');
     case 'arbitration': return i18nT('去裁决');
     case 'summary_review': return i18nT('去审核');
+    case 'meeting_upload': return i18nT('去上传');
     case 'speech_dispute':
     case 'transcribe_failed':
+    case 'summary_failed':
     case 'nudge': return i18nT('去处理');
     // 逾期提醒同时发给部门负责人和任务负责人，后者只能看，统一「查看」
     case 'task_overdue':

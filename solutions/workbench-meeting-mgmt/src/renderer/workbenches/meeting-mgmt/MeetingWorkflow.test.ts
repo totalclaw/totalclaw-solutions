@@ -17,6 +17,7 @@ vi.mock('../../composables/useDialog', () => ({ useDialog: () => ({ confirm: dia
 import MeetingDetail from './MeetingDetail.vue';
 import SpeakerAssignDialog from './SpeakerAssignDialog.vue';
 import SettingsVoiceprint from './SettingsVoiceprint.vue';
+import VoiceRecorder from './VoiceRecorder.vue';
 import { mmBoot } from './shared';
 import { clearPeopleCache, isOwnSegment, speakerName, speakerTag, type MmMeetingDetail } from './meetingUi';
 
@@ -166,6 +167,59 @@ describe('会议详情 · 主持人指认外部人员 / 杂音', () => {
     await w.find('[data-test="mm-seg-speaker-save-b"]').trigger('click');
     await flushPromises();
     expect(h.last('meeting.segment.speaker')).toEqual({ id: 'm1', segmentId: 'b', external: 'Customer Wang' });
+  });
+
+  it('指认弹窗 · 外部人员称呼框：输入法拼字时的回车不提交（称呼还没进输入框）；拼完按回车才提交，提交中连按不再发第二次（审查 R5）', async () => {
+    bootAs('u1', '李娜');
+    const m = meeting({
+      status: 'pending_assign', confirmations: [],
+      speakers: [{ label: 'S1', personId: 'u1' }, { label: '王总' }],
+      segments: [{ id: 'a', start: 0, end: 3, speakerLabel: 'S1', text: '开会' }, { id: 'b', start: 4, end: 8, speakerLabel: '王总', text: '价格' }],
+    });
+    let release: (() => void) | null = null;
+    const h = setup({ 'meeting.get': () => detailOf(m, { isHost: true }), 'meeting.speaker.mark': () => new Promise((r) => { release = () => r({ ok: true }); }) });
+    const marks = () => h.calls.filter((c) => c[0] === 'meeting.speaker.mark');
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    const dlg = await openSpeakers(w);
+    await dlg.find('[data-test="mm-speaker-mode-external-王总"]').trigger('click');
+    const input = dlg.find('[data-test="mm-speaker-ext-input-王总"]'); // 预填「王总」
+    // 正在用拼音在前面补「客户」，按回车确认候选字：这一下是给输入法的（macOS 带 isComposing，有的环境只有 keyCode 229）
+    await input.trigger('keydown', { key: 'Enter', isComposing: true });
+    await input.trigger('keydown', { key: 'Enter', keyCode: 229 });
+    await flushPromises();
+    expect(marks()).toHaveLength(0);
+    await input.setValue('客户 王总');
+    await input.trigger('keydown', { key: 'Enter' });
+    await input.trigger('keydown', { key: 'Enter' }); // 手快连按：还在提交
+    await flushPromises();
+    expect(marks().map((c) => c[1])).toEqual([{ id: 'm1', label: '王总', kind: 'external', name: '客户 王总' }]);
+    release!();
+    await flushPromises();
+  });
+
+  it('逐段改给外部人员 · 称呼框：输入法拼字时的回车不提交，拼完按回车才提交（审查 R5）', async () => {
+    bootAs('u1', '李娜');
+    const h = setup({ 'meeting.get': () => detailOf(meeting(), { isHost: true, isSpeaker: true, myLabels: ['S1'] }), 'meeting.segment.speaker': () => ({ ok: true }) });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    await w.find('[data-test="mm-seg-move-b"]').trigger('click');
+    await flushPromises();
+    await w.find('[data-test="mm-seg-speaker-pick-b"]').trigger('focus');
+    await flushPromises();
+    (document.body.querySelector('[data-test="mm-seg-speaker-pick-b-opt-external:"]') as HTMLElement).click();
+    await flushPromises();
+    const ext = w.find('[data-test="mm-seg-speaker-ext-b"]');
+    await ext.setValue('客户');
+    await ext.trigger('keydown', { key: 'Enter', isComposing: true }); // 正在拼后面的「王总」
+    await ext.trigger('keydown', { key: 'Enter', keyCode: 229 });
+    await flushPromises();
+    expect(h.last('meeting.segment.speaker')).toBeUndefined();
+    expect(w.find('[data-test="mm-seg-speaker-ext-b"]').exists()).toBe(true); // 还开着，没被当成「改好了」收起
+    await ext.setValue('客户 王总');
+    await ext.trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+    expect(h.last('meeting.segment.speaker')).toEqual({ id: 'm1', segmentId: 'b', external: '客户 王总' });
   });
 });
 
@@ -330,6 +384,83 @@ describe('声纹库', () => {
     expect(h.last('voiceprint.autoLearn.set')).toEqual({ enabled: false, personId: 'u2' });
     // 管理员不能替别人「开」：u3（已离职）没有开关入口，u1 是本人走本人开关
     expect(w.find('[data-test="mm-vp-learn-off-u3"]').exists()).toBe(false);
+  });
+
+  describe('现场录音（VoiceRecorder）· 等麦克风权限的那一会儿（审查 R7）', () => {
+    /** 假的麦克风与录音器：getUserMedia 先挂着（系统权限框还开着），grant() 才放行 */
+    function fakeMic() {
+      const streams: Array<{ stopped: boolean; getTracks: () => Array<{ stop: () => void }> }> = [];
+      const waiting: Array<() => void> = [];
+      const recorders: FakeRecorder[] = [];
+      class FakeRecorder {
+        state = 'inactive';
+        mimeType = 'audio/webm';
+        ondataavailable: ((ev: unknown) => void) | null = null;
+        onstop: (() => void) | null = null;
+        constructor(public stream: unknown) { recorders.push(this); }
+        static isTypeSupported(): boolean { return true; }
+        start(): void { this.state = 'recording'; }
+        stop(): void { this.state = 'inactive'; this.onstop?.(); }
+      }
+      const getUserMedia = vi.fn(() => new Promise((resolve) => {
+        const s = { stopped: false, getTracks: () => [{ stop: () => { s.stopped = true; } }] };
+        streams.push(s);
+        waiting.push(() => resolve(s));
+      }));
+      Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } });
+      (globalThis as any).MediaRecorder = FakeRecorder;
+      return { getUserMedia, streams, recorders, grant: async () => { waiting.splice(0).forEach((f) => f()); await flushPromises(); } };
+    }
+    afterEach(() => {
+      delete (globalThis as any).MediaRecorder;
+      delete (navigator as any).mediaDevices;
+    });
+
+    it('权限框还开着时再点「开始录音」：按钮不可点，也不会再开一路麦克风；放行后只有一路、一个录音器', async () => {
+      const mic = fakeMic();
+      const w = mountIt(VoiceRecorder, { script: '请朗读这段话' });
+      const btn = w.find('[data-test="mm-rec-start"]');
+      await btn.trigger('click');
+      await btn.trigger('click');
+      btn.element.dispatchEvent(new Event('click')); // 双击的第二下已经在路上（绕过禁用）：也不再开
+      await flushPromises();
+      expect(mic.getUserMedia).toHaveBeenCalledTimes(1);
+      expect(btn.attributes('disabled')).toBeDefined();
+      await mic.grant();
+      expect(mic.recorders).toHaveLength(1);
+      expect(mic.recorders[0]!.state).toBe('recording');
+      expect(w.find('[data-test="mm-rec-stop"]').exists()).toBe(true);
+      // 停止后能重录（不会一直卡在「正在打开」）
+      await w.find('[data-test="mm-rec-stop"]').trigger('click');
+      await flushPromises();
+      expect(mic.streams[0]!.stopped).toBe(true);
+      expect(w.find('[data-test="mm-rec-start"]').attributes('disabled')).toBeUndefined();
+      await w.find('[data-test="mm-rec-start"]').trigger('click');
+      expect(mic.getUserMedia).toHaveBeenCalledTimes(2);
+      await mic.grant();
+      expect(mic.recorders).toHaveLength(2);
+    });
+
+    it('还在等权限时面板关了：权限给了以后马上把麦克风放掉，不开始录', async () => {
+      const mic = fakeMic();
+      const w = mount(VoiceRecorder, { props: { script: '请朗读这段话' }, global: { plugins: [createPinia()], mocks: { $t } } });
+      await w.find('[data-test="mm-rec-start"]').trigger('click');
+      w.unmount();
+      await mic.grant();
+      expect(mic.streams).toHaveLength(1);
+      expect(mic.streams[0]!.stopped).toBe(true);
+      expect(mic.recorders).toHaveLength(0);
+    });
+
+    it('没给麦克风权限：提示原因，按钮恢复可点', async () => {
+      const getUserMedia = vi.fn(async () => { throw Object.assign(new Error('denied'), { name: 'NotAllowedError' }); });
+      Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } });
+      const w = mountIt(VoiceRecorder, { script: '请朗读这段话' });
+      await w.find('[data-test="mm-rec-start"]').trigger('click');
+      await flushPromises();
+      expect(w.find('[data-test="mm-rec-error"]').text()).toContain('没有麦克风权限');
+      expect(w.find('[data-test="mm-rec-start"]').attributes('disabled')).toBeUndefined();
+    });
   });
 });
 

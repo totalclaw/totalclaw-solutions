@@ -122,6 +122,37 @@ describe('PersonSearchSelect', () => {
     expect(value.value).toBe('u1');
   });
 
+  it('输入法拼字时的回车 / Esc / 退格是给输入法的：不选人、不关列表、不去掉已选的人；拼完再按才生效（审查 R5）', async () => {
+    const { w, value, changes } = mountPicker();
+    await open(w);
+    // macOS 上按回车确认拼音候选：这一下 keydown 带 isComposing（有的环境只有 keyCode 229），搜索词还没进输入框、列表也还没过滤
+    await input(w).trigger('keydown', { key: 'Enter', isComposing: true });
+    await input(w).trigger('keydown', { key: 'Enter', keyCode: 229 });
+    await flushPromises();
+    expect(value.value).toBe('');
+    expect(changes).toEqual([]);
+    expect(document.body.querySelector('[data-test="pk-list"]')).not.toBeNull();
+    const outer = vi.fn();
+    document.addEventListener('keydown', outer);
+    await input(w).trigger('keydown', { key: 'Escape', isComposing: true }); // 取消候选，不是关列表；也不往外传（外面的弹窗不跟着关）
+    document.removeEventListener('keydown', outer);
+    expect(document.body.querySelector('[data-test="pk-list"]')).not.toBeNull();
+    expect(outer).not.toHaveBeenCalled();
+    await type(w, '李');
+    await input(w).trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+    expect(value.value).toBe('u2');
+    w.unmount(); document.body.innerHTML = '';
+    // 多选：输入框（v-model）在拼字时还是空的，这时的退格是删拼音字母，不能把最后一位已选的人去掉
+    const m = mount(PersonSearchSelect as any, { props: { multiple: true, values: ['u1', 'u2'], people: PEOPLE, dataTest: 'pk' }, global: { mocks: { $t } }, attachTo: document.body });
+    wrappers.push(m);
+    await m.find('[data-test="pk"]').trigger('focus');
+    await m.find('[data-test="pk"]').trigger('keydown', { key: 'Backspace', isComposing: true });
+    expect(m.emitted('update:values')).toBeUndefined();
+    await m.find('[data-test="pk"]').trigger('keydown', { key: 'Backspace' });
+    expect(m.emitted('update:values')).toEqual([[['u1']]]);
+  });
+
   it('只列 / 不列；置顶一组（名单里没有的人用 names 兜底）带灰字备注', async () => {
     const a = mountPicker({ only: ['u1', 'u3'] });
     await open(a.w);

@@ -42,7 +42,7 @@ import { WecomClient, diffOrg } from './wecom';
 import { cardSummary, noticeButtonText, noticeCard, noticeTypeLabel } from './notifier';
 import { planTranscribeDone, planTranscribeFailed, type DesktopNotice, type NoticeDraft } from './transcribeNotice';
 import { WecomWebhook, buildGroupMessage, lanLinkNote, maskWebhookUrl, normalizeWebhookUrl, type GroupMessage } from './wecomWebhook';
-import { normalizeMobile, normalizeWecomUserId, parseOrgTable } from './orgImport';
+import { keepOrgIds, normalizeMobile, normalizeWecomUserId, parseOrgTable } from './orgImport';
 import { openSpreadsheetFile, readWorksheetData } from '../spreadsheetRead';
 import { ALLOWED_MEETING_MODEL_IDS, MEETING_ASR_IDS, OVERLAP_INSTALL_ID, SPEAKER_INSTALL_ID, detectHardware, downloadMeetingModelFromCdn, estimateMinPerHour, recommendAsr, verifyMeetingModelIntegrity, type HardwareInfo } from './setupCheck';
 import { CLOUD_ASR_PRESETS, cloudAsrPreset, cloudTranscribe, normalizeBaseUrl, silenceWav, type CloudAsrConfig, type CloudAsrResult } from './cloudAsr';
@@ -112,6 +112,7 @@ export interface MmExternals {
     port?: number; dataDir: string;
     dispatch: (personId: string, action: string, payload: unknown) => Promise<unknown>;
     personByToken: (token: string) => string | null;
+    isActivePerson?: (personId: string) => boolean;
     uploadDir: string; publicBase?: () => string | undefined; maxUploadBytes?: number;
     log?: (msg: string, meta?: unknown) => void;
   }): Promise<MobileServerHandle>;
@@ -251,6 +252,9 @@ const MEETING_FILTER_PROCESSING: string[] = ['pending_upload', 'processing', 'fa
 const MEETING_FILTER_FINAL: string[] = ['finalized', 'ended', 'pending_owner', 'plan_confirm', 'dispatched'];
 const TASK_STATUSES: MmTaskStatus[] = ['to_accept', 'not_started', 'in_progress', 'done', 'cancelled'];
 const MAX_CLIP_BYTES = 30 * 1024 * 1024;
+/** 会议时间的合理范围：2000-01-01 起，到现在往后十年 */
+const MEETING_TIME_MIN = Date.UTC(2000, 0, 1);
+const MEETING_TIME_AHEAD_MS = 3660 * 86_400_000;
 /**
  * 会议补充声纹样本：和本人注册声纹至少这么像才补。不低于认人门槛（默认 0.55）——
  * 之前的 0.35 比「同一间会议室里不同人之间」最高的 0.53 还低，起不到把关作用。
@@ -648,6 +652,8 @@ export class MeetingMgmtService {
         try {
           const card = this.ext.noticeCard(n, { linkFor: (pid, link) => this.personUrl(pid, { link }), footnote: this.lanOnly() ? lanLinkNote() : undefined });
           const uid = person?.wecomUserId || n.to;
+          // 以 @ 开头的不是个人账号（@all = 应用可见范围内全员）：发给一个人的卡片带着这个人的专属链接，绝不能群发
+          if (uid.startsWith('@')) throw new Error(i18nT('这个人的企微账号无效，请在通讯录里改正'));
           const sent: { ok: boolean; error?: string; invalidUsers?: string[] } = await client.sendCard([uid], card);
           // 企微照收但这个人收不到（不在应用可见范围 / 已离职 / 没有许可）：算失败
           r = sent.ok && sent.invalidUsers?.includes(uid) ? { ok: false, error: i18nT('接收人不在企微应用可见范围内或已离职，收不到卡片') } : sent;
@@ -674,7 +680,8 @@ export class MeetingMgmtService {
   private mentionOf(person: MmPerson | undefined, fallbackName: string): { name: string; userId?: string; mobile?: string } {
     if (!person) return { name: fallbackName };
     const source = this.s().org.source;
-    const trusted = person.wecomUserId && (source === 'wecom' || source === 'import' || person.wecomIdManual);
+    // 以 @ 开头的不是个人账号（群机器人的 mentioned_list 里写 @all 会 @ 全群）
+    const trusted = person.wecomUserId && !person.wecomUserId.startsWith('@') && (source === 'wecom' || source === 'import' || person.wecomIdManual);
     return { name: person.name, ...(trusted ? { userId: person.wecomUserId } : {}), ...(person.mobile ? { mobile: person.mobile } : {}) };
   }
 
@@ -690,6 +697,18 @@ export class MeetingMgmtService {
         ...(o.wecomIdManual && o.wecomUserId && !p.wecomUserId ? { wecomUserId: o.wecomUserId, wecomIdManual: true } : {}),
       };
     });
+  }
+
+  /**
+   * 换通讯录前把新名单对回原来的人和部门、沿用原来的 id（见 orgImport.keepOrgIds）。
+   * 只在原来就是正式通讯录（企微同步 / 表格导入）时做：演示组织换成正式通讯录时不对，真人不接演示人员的数据。
+   */
+  private keepIds(next: { depts: MmDept[]; people: MmPerson[] }): { depts: MmDept[]; people: MmPerson[] } {
+    const org = this.s().org;
+    if (org.source !== 'wecom' && org.source !== 'import') return { depts: next.depts, people: next.people };
+    const r = keepOrgIds(org, next);
+    if (r.kept.people || r.kept.depts) this.logger?.info?.('meeting-mgmt', 'org ids kept', r.kept);
+    return { depts: r.depts, people: r.people };
   }
 
   /** 换上新通讯录：企微里 / 表里没有了的人标离职（保留历史数据） */
@@ -744,6 +763,21 @@ export class MeetingMgmtService {
   }
 
   // ─── 演示数据 ───────────────────────────────────────────────────────
+
+  /**
+   * 工作台里是不是已经有正式数据：组织是从企微同步 / 表格导入的，或者没载入过演示数据却已经有项目、会议、任务。
+   * 是 → 返回各有多少（给确认框用）；否 → null（空的，或本来就是演示数据）。
+   */
+  private realDataSummary(): { people: number; projects: number; meetings: number; tasks: number; voiceprints: number } | null {
+    const s = this.s();
+    const realOrg = s.org.source === 'wecom' || s.org.source === 'import';
+    const realWork = !s.demoLoaded && (s.projects.length > 0 || s.meetings.length > 0 || s.tasks.length > 0);
+    if (!realOrg && !realWork) return null;
+    return {
+      people: s.org.people.filter((x) => !x.left).length, projects: s.projects.length, meetings: s.meetings.length,
+      tasks: s.tasks.length, voiceprints: s.voiceprints.length,
+    };
+  }
 
   private loadDemo(now: number, by: string | null): void {
     const org = buildDemoOrg();
@@ -851,7 +885,9 @@ export class MeetingMgmtService {
   }
 
   private myTodos(c: Ctx) {
-    return T.computeTodos(this.s(), c.actorId, c.now);
+    // 总结报告正在生成的项目不出「总结报告未生成」待办（生成完了自然没有，失败了才留下）
+    return T.computeTodos(this.s(), c.actorId, c.now)
+      .filter((t) => !(t.type === 'regen_report' && this.summaryJobs.has(t.link.id)));
   }
 
   // ─── 动作 ───────────────────────────────────────────────────────────
@@ -861,6 +897,9 @@ export class MeetingMgmtService {
       void this.resumeMobile();
       const s = this.s();
       const todos = R.activePerson(s.org, c.actorId) ? this.myTodos(c) : [];
+      // 手机页只用 me 和角标。系统设置（企微 CorpID / AgentID、提示词、术语表）、组织概况、推送状态都不往手机上发：
+      // boot 不校验身份（身份无效时页面要靠它提示「请联系管理员同步通讯录」），离职员工手里的旧链接也调得到
+      if (c.origin === 'mobile') return { me: this.meView(c.actorId), badges: T.todoBadges(todos) };
       const operator = R.activePerson(s.org, s.operatorId);
       return {
         me: this.meView(c.actorId),
@@ -965,9 +1004,14 @@ export class MeetingMgmtService {
       return this.meView(target.id);
     },
 
-    'people.list': (): MmPeople => {
+    'people.list': (c): MmPeople => {
       const org = this.s().org;
-      return { depts: org.depts, people: org.people.filter((p) => !p.left) };
+      const people = org.people.filter((p) => !p.left);
+      // 电脑端没选身份时也要能列人（选身份用），不校验
+      if (c.origin !== 'mobile') return { depts: org.depts, people };
+      // 手机页：身份有效才给（离职员工的旧链接拿不到通讯录），而且只给选人用得到的字段，不带手机号、企微账号
+      this.me(c);
+      return { depts: org.depts, people: people.map((p) => ({ id: p.id, name: p.name, deptId: p.deptId, ...(p.title ? { title: p.title } : {}) })) };
     },
 
     'home.get': (c): MmHomeView => {
@@ -1321,7 +1365,10 @@ export class MeetingMgmtService {
       R.assertProjectActive(project);
       const title = str(p.title, 200);
       if (!title) throw new Error(i18nT('请填写会议主题'));
-      const time = Number(p.time) > 0 ? Number(p.time) : c.now;
+      const rawTime = p.time === undefined || p.time === null || p.time === '' ? c.now : Number(p.time);
+      // 2000 年以前、十年以后、不是数：都当填错了（Infinity 落库会变成 null，界面上显示成 NaN-NaN-NaN）
+      if (!Number.isFinite(rawTime) || rawTime < MEETING_TIME_MIN || rawTime > c.now + MEETING_TIME_AHEAD_MS) throw new Error(i18nT('会议时间不对，请重新选择'));
+      const time = rawTime;
       const source: MmMeetingSource = ['offline', 'tencent', 'zoom'].includes(p.source) ? p.source : 'offline';
       const host = R.requireActivePerson(s.org, str(p.hostId) || me.id, i18nT('主持人'));
       const attendees = strArr(p.attendeeIds).map((id) => R.requireActivePerson(s.org, id, i18nT('参会人')).id);
@@ -1338,6 +1385,13 @@ export class MeetingMgmtService {
       });
       this.changed('meeting', meeting.id);
       this.changed('project', project.id);
+      // 只有主持人能上传；会议是别人建的时主持人并不知道，告诉他一声
+      if (host.id !== me.id) {
+        this.notify([{
+          to: host.id, type: 'meeting_upload', title: i18nT('请上传会议文件：{p0}', { p0: title }),
+          summary: i18nT('{p0}创建了这场会议并指定你为主持人，会后请上传录音或文字记录', { p0: me.name }), link: { kind: 'meeting', id: meeting.id },
+        }], c.now);
+      }
       return meeting;
     },
 
@@ -2014,6 +2068,7 @@ export class MeetingMgmtService {
       } else {
         next = buildDemoOrg();
       }
+      if (source === 'wecom') next = this.keepIds(next);
       const diff = this.ext.diffOrg(prev, next);
       const result: MmOrgSyncResult = { at: this.nowFn(), by: me.id, source, ...diff };
       this.replaceOrg(next, source, result);
@@ -2028,7 +2083,8 @@ export class MeetingMgmtService {
       const wb = openSpreadsheetFile(path);
       const ws = wb.Sheets[wb.SheetNames[0] || ''];
       if (!ws) throw new Error(i18nT('表格是空的'));
-      const parsed = parseOrgTable(readWorksheetData(ws, { raw: false, defval: '' }).rows);
+      const table = parseOrgTable(readWorksheetData(ws, { raw: false, defval: '' }).rows);
+      const parsed = { ...table, ...this.keepIds(table) };
       const diff = this.ext.diffOrg(this.s().org, parsed);
       const result: MmOrgSyncResult = { at: this.nowFn(), by: me.id, source: 'import', ...diff, ...(parsed.warnings.length ? { warnings: parsed.warnings } : {}) };
       this.replaceOrg(parsed, 'import', result);
@@ -2155,6 +2211,7 @@ export class MeetingMgmtService {
       const model = str(p.model, 200);
       if (!model) throw new Error(i18nT('请填写在线接口的模型名'));
       const apiKey = str(p.apiKey, 500);
+      if (!apiKey) this.assertSavedKeyHost(baseUrl);
       if (apiKey) {
         if (!this.ext.seal.can()) throw new Error(i18nT('这台电脑的系统加密存储不可用，API Key 没法安全保存'));
         this.store.writeCloudAsrKey(this.ext.seal.seal(apiKey));
@@ -2176,6 +2233,7 @@ export class MeetingMgmtService {
         model: str(p.model, 200) || saved?.model || '',
         apiKey: str(p.apiKey, 500) || saved?.apiKey || '',
       };
+      if (!str(p.apiKey, 500)) this.assertSavedKeyHost(cfg.baseUrl);
       const t0 = Date.now();
       const r = await this.ext.cloudTranscribe(cfg, silenceWav(1.2));
       return r.ok ? { ok: true, ms: Date.now() - t0 } : { ok: false, error: r.error || i18nT('连接失败') };
@@ -2391,8 +2449,12 @@ export class MeetingMgmtService {
     },
 
     // ── 演示数据 ──
-    'demo.load': (c) => {
+    'demo.load': (c, p) => {
       if (this.hasActiveAdmin()) this.requireAdmin(c, i18nT('载入演示数据'));
+      // 载入 = 把组织、项目、会议（连上传的文件）、任务、通知整份换成演示数据，不在演示组织里的管理员、声纹、手机链接也一起清掉。
+      // 现有的是正式数据时不直接动手：把会丢什么数出来交给界面，用户看过并确认（replace）才载入。
+      const real = this.realDataSummary();
+      if (real && p.replace !== true) return { ok: false, needConfirm: real };
       this.abortAllJobs();
       this.loadDemo(c.now, c.actorId);
       this.changed('all');
@@ -2430,6 +2492,17 @@ export class MeetingMgmtService {
   }
 
   /** 在线语音识别接口的完整配置（Key 解密，只在主进程里用）；没配齐为 null */
+  /**
+   * 已保存的 API Key 只发给保存它时的那个主机。地址换了主机、又没填新的 Key：不发，要求重填。
+   * （否则在界面上换一个服务商点「测试」或「保存」，原来那家的 Key 就连同之后每次转写的录音发给了另一家。）
+   */
+  private assertSavedKeyHost(baseUrl: string): void {
+    const saved = this.s().settings.ai.cloudAsr;
+    if (!saved?.baseUrl || !this.store.readCloudAsrKey()) return;
+    const host = (u: string): string => { try { return new URL(normalizeBaseUrl(u) || u).host.toLowerCase(); } catch { return ''; } };
+    if (host(saved.baseUrl) !== host(baseUrl)) throw new Error(i18nT('在线接口的地址换了，请重新填写 API Key（已保存的 Key 只发给原来的地址）'));
+  }
+
   private cloudAsrConfig(): CloudAsrConfig | null {
     const c = this.s().settings.ai.cloudAsr;
     const sealed = this.store.readCloudAsrKey();
@@ -2467,6 +2540,7 @@ export class MeetingMgmtService {
         dataDir: this.store.root(),
         dispatch: (personId, action, payload) => this.dispatch(personId, action, payload, 'mobile'),
         personByToken: (token) => this.personByToken(token),
+        isActivePerson: (personId) => !!R.activePerson(this.s().org, personId),
         uploadDir: this.store.uploadsDir(),
         // 设置里填的外网 https 地址：内网 http 页面录不了音时引导到这里
         publicBase: () => this.s().settings.wecom.cardBaseUrl,
@@ -2597,7 +2671,8 @@ export class MeetingMgmtService {
     try {
       for (const src of paths) {
         const fileId = newId('mf');
-        const name = basename(src);
+        // 手机页上传的临时文件落盘名带「日期-时间-随机数-」前缀（mobile/server.ts），会议里显示原来的文件名
+        const name = c.origin === 'mobile' ? basename(src).replace(/^\d{8}-\d{6}-[0-9a-f]{6}-/, '') || basename(src) : basename(src);
         const dest = join(dir, `${fileId}${extname(name).toLowerCase().replace(/[^.a-z0-9]/g, '')}`);
         if (c.origin === 'mobile') {
           // 手机页上传的临时文件直接挪进会议目录（同一个数据目录，rename 不拷贝）
@@ -2920,6 +2995,14 @@ export class MeetingMgmtService {
     } catch (e) {
       this.warn('summary failed', { projectId, error: (e as Error)?.message });
       if (rethrow) throw e;
+      // 结项后后台生成没成功：告诉项目负责人去重新生成（不说的话项目一直停在「结项中」，没人知道卡在哪）
+      const stuck = this.s().projects.find((x) => x.id === projectId);
+      if (stuck && stuck.status === 'closing' && !stuck.summary) {
+        this.notify([{
+          to: stuck.ownerId, type: 'summary_failed', title: i18nT('总结报告没有生成出来：{p0}', { p0: stuck.name }),
+          summary: i18nT('AI 这次没有生成出项目总结报告，请打开项目重新生成'), link: { kind: 'project_summary', id: stuck.id },
+        }], this.nowFn());
+      }
       return null;
     } finally {
       this.summaryJobs.delete(projectId);

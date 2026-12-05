@@ -62,7 +62,9 @@ const reports = computed(() => {
 const current = computed(() => reports.value.find((r) => r.id === currentId.value) ?? reports.value[0] ?? null);
 const cycleDays = computed(() => mmBoot.value?.settings.reportCycleDays ?? 7);
 
-watch(() => [props.project.id, props.focusReportId], () => {
+// 换了项目 / 通知指定了另一份报告才重选。两个来源分开写：写成返回数组的 getter 每次都是新数组，
+// 项目数据一刷新（同一项目）也会触发，正在看的旧报告就被拉回最新一份
+watch([() => props.project.id, () => props.focusReportId], () => {
   currentId.value = props.focusReportId && reports.value.some((r) => r.id === props.focusReportId) ? props.focusReportId : '';
 }, { immediate: true });
 watch(() => props.project.id, () => { extra.value = null; error.value = ''; });

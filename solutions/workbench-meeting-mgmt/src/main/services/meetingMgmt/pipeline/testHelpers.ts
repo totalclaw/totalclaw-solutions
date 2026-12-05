@@ -115,6 +115,10 @@ export interface FakeWorkerOptions {
   /** start() rejects for these worker creations (1-based) */
   failStartFor?: number[];
   log?: Array<{ op: string; slices: number[][]; spec: WorkerSpec }>;
+  /** 语种判断回什么（默认普通话 0.95） */
+  detect?: { lang: string | null; prob: number; share?: number; n?: number };
+  /** 进程起好时回报「SenseVoice 兜底没加载上」的原因 */
+  svError?: string;
 }
 
 /** Drop-in replacement for MeetingWorker */
@@ -130,14 +134,14 @@ export function fakeWorkerFactory(o: FakeWorkerOptions = {}) {
       async start(): Promise<WorkerReady> {
         if (o.failStartFor?.includes(nth)) throw new Error('cannot start');
         alive = true;
-        w.ready = { asr: o.asr ?? !!spec.model, emb: o.emb_ ?? !!spec.campp };
+        w.ready = { asr: o.asr ?? !!spec.model, emb: o.emb_ ?? !!spec.campp, ...(o.svError ? { svError: o.svError } : {}) };
         return w.ready;
       },
       async request(req: any, onItem: (m: any) => void): Promise<any> {
         requests++;
         o.log?.push({ op: req.op, slices: req.slices, spec });
         if (o.failOnRequest && requests === o.failOnRequest) { alive = false; throw new Error('worker exited'); }
-        if (req.op === 'detect') return { done: true, lang: 'zh', prob: 0.95 };
+        if (req.op === 'detect') return { done: true, ...(o.detect ?? { lang: 'zh', prob: 0.95 }) };
         if (req.op === 'scan') {
           const winSec = Number(req.winSec) || 1.0;
           const hopSec = Number(req.hopSec) || 0.2;

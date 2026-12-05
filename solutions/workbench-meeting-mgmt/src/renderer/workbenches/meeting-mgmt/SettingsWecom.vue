@@ -145,10 +145,19 @@ const canSave = computed(() => (clearing.value
   ? !!(props.settings.wecom.corpId || props.settings.wecom.agentId || props.settings.wecom.hasSecret)
   : !!form.corpId.trim() && !!form.agentId.trim() && (props.settings.wecom.hasSecret || !!form.secret)));
 
+const snapshot = (w: MmSettings['wecom'] | undefined) => ({ corpId: w?.corpId ?? '', agentId: w?.agentId ?? '', cardBaseUrl: w?.cardBaseUrl ?? '' });
+/**
+ * 表单上一次是按哪份设置带出来的。保存群机器人、测试连接、别处改了设置都会让设置页重拉，wecom 每次都是新对象：
+ * 原来一换就把三个框都重置，CorpID 填了还没保存、先去存了群机器人就没了。现在只把没动过的框换成新值。
+ * 已经填在框里的 Secret 一直不清空（保存后设置会刷新一次，清空了看起来就像被删了）。
+ */
+let base = snapshot(props.settings.wecom);
+Object.assign(form, base);
 watch(() => props.settings.wecom, (w) => {
-  // 已经填在框里的 Secret 不清空（保存后设置会刷新一次，清空了看起来就像被删了）
-  Object.assign(form, { corpId: w?.corpId ?? '', agentId: w?.agentId ?? '', secret: form.secret, cardBaseUrl: w?.cardBaseUrl ?? '' });
-}, { immediate: true });
+  const next = snapshot(w);
+  for (const k of ['corpId', 'agentId', 'cardBaseUrl'] as const) if (form[k] === base[k]) form[k] = next[k];
+  base = next;
+});
 
 async function save(): Promise<void> {
   if (clearing.value && !(await dialog.confirm({
@@ -164,6 +173,8 @@ async function save(): Promise<void> {
     const payload: Record<string, string> = { corpId: form.corpId.trim(), agentId: form.agentId.trim(), cardBaseUrl: form.cardBaseUrl.trim() };
     if (form.secret) payload.secret = form.secret;
     await mm('wecom.save', payload);
+    // 存进去了：框里的不再算「没保存的修改」，接下来设置刷新时跟着已保存的值走（首尾空格以保存结果为准）
+    base = { corpId: form.corpId, agentId: form.agentId, cardBaseUrl: form.cardBaseUrl };
     // 断开企微时 Secret 跟着清掉；平时保存后留在框里
     if (clearing.value) { form.secret = ''; showSecret.value = false; }
     notif.success(clearing.value ? i18nT('已断开企微') : i18nT('企微配置已保存'));

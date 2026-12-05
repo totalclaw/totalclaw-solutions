@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import SetupWizard from './SetupWizard.vue';
+import AsrModelPicker from './AsrModelPicker.vue';
 import { mmBoot } from './shared';
 import { i18n, t as i18nT } from '../../i18n';
 
@@ -271,6 +272,43 @@ describe('配置引导', () => {
     expect(w.find('[data-test="mm-setup-egress-ip"]').text()).toContain('113.57.20.8');
   });
 
+  it.each(['en-US', 'ar', 'ms', 'vi'])('%s 界面：出口 IP 不在可信 IP 里的错误是译文，照样把 IP 单独显示出来；别的错误里碰巧有 IP 的不显示（审查 R12）', async (locale) => {
+    setup();
+    const prev = i18n.global.locale.value;
+    i18n.global.locale.value = locale as typeof prev;
+    try {
+      const KEY = '本机出口 IP（{p0}）不在企业可信 IP 中：请在企业微信管理后台「应用管理 → 本应用 → 企业可信 IP」里加上它，约 1 分钟后生效';
+      const said = i18nT(KEY, { p0: '113.57.20.8' });
+      // 这一条在这个语言下确实有译文（不然测的还是中文）
+      expect(said).not.toContain('可信 IP');
+      expect(said).toContain('113.57.20.8');
+      let err = said;
+      const invoke = (window as any).electronAPI.workbenches.meetingMgmt.invoke;
+      invoke.mockImplementation(async (a: string) => {
+        if (a === 'setup.status') return status();
+        if (a === 'wecom.save') return {};
+        if (a === 'org.sync') return { error: err, added: [], changed: [], left: [] };
+        return null;
+      });
+      const w = mount(SetupWizard, { global: { plugins: [createPinia()], mocks: { $t } } });
+      wrappers.push(w);
+      await flushPromises();
+      await w.find('[data-test="mm-setup-step-org"]').trigger('click');
+      await w.find('[data-test="mm-setup-corp"]').setValue('ww123');
+      await w.find('[data-test="mm-setup-agent"]').setValue('1000002');
+      await w.find('[data-test="mm-setup-secret"]').setValue('s3cret');
+      await w.find('[data-test="mm-setup-app-sync"]').trigger('click');
+      await flushPromises();
+      expect(w.find('[data-test="mm-setup-egress-ip"]').text()).toContain('113.57.20.8');
+      err = 'connect ECONNREFUSED 10.0.0.8:443';
+      await w.find('[data-test="mm-setup-app-sync"]').trigger('click');
+      await flushPromises();
+      expect(w.find('[data-test="mm-setup-egress-ip"]').exists()).toBe(false);
+    } finally {
+      i18n.global.locale.value = prev;
+    }
+  });
+
   it('通讯录换了、原身份不在里面：直接在引导里选「你是谁」，选完接着配置；不用退出去', async () => {
     setup();
     let chosen = '';
@@ -389,6 +427,63 @@ describe('配置引导', () => {
     await flushPromises();
     expect(calls.find((c) => c[0] === 'asr.cloud.save')?.[1]).toEqual({ provider: 'siliconflow', baseUrl: 'https://api.siliconflow.cn/v1', model: 'TeleAI/TeleSpeechASR', apiKey: 'sk-ok' });
     expect(calls.find((c) => c[0] === 'asr.mode.save')?.[1]).toEqual({ mode: 'cloud', localModel: 'auto' });
+  });
+
+  it('通知推送这一步：手机号填了还没保存，先保存群机器人（会重新读一次状态）—— 手机号还在，接着能保存（审查 R10）', async () => {
+    const { w, calls } = setup();
+    await flushPromises();
+    await w.find('[data-test="mm-setup-step-push"]').trigger('click');
+    const mobile = () => (w.find('[data-test="mm-setup-mobile"]').element as HTMLInputElement).value;
+    await w.find('[data-test="mm-setup-mobile"]').setValue('13800000001');
+    await w.find('[data-test="mm-setup-hook"]').setValue('https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=693a91f6');
+    await w.find('[data-test="mm-setup-hook-save"]').trigger('click');
+    await flushPromises();
+    expect(calls.filter((c) => c[0] === 'setup.status').length).toBeGreaterThanOrEqual(2); // 保存后确实重新读了状态
+    expect(mobile()).toBe('13800000001');
+    await w.find('[data-test="mm-setup-mobile-save"]').trigger('click');
+    await flushPromises();
+    expect(calls.find((c) => c[0] === 'org.person.contact')![1]).toEqual({ personId: 'linxiao', mobile: '13800000001' });
+    expect(mobile()).toBe('13800000001');
+    expect(w.find('[data-test="mm-setup-mobile-save"]').attributes('disabled')).toBeDefined(); // 已保存，没有新改动
+  });
+
+  it('转写模型在后台下载时改填在线接口：下载完成（重新读状态）不把界面切回本机、不清掉正在填的服务商 / 地址 / API Key；没动过表单时照常跟着状态走（审查 R10）', async () => {
+    const listeners: Array<(ev: any) => void> = [];
+    const dl = { activeId: 'asr-meeting-sensevoice', queue: [], percent: 55, line: '正在下载 SenseVoice：125 MB / 228 MB（55%）', error: '', updatedAt: 1 };
+    const idle = { activeId: null, queue: [], percent: null, line: '下载完成', error: '', updatedAt: 2 };
+    let st: any = status({ modelDownload: dl });
+    const invoke = vi.fn(async (action: string) => (action === 'setup.status' ? st : {}));
+    (window as any).electronAPI = { workbenches: { meetingMgmt: { invoke, onEvent: (cb: any) => { listeners.push(cb); return () => {}; } } }, pyExt: { install: vi.fn(), onInstallProgress: () => () => {} } };
+    const val = (w: VueWrapper, dt: string) => (w.find(`[data-test="${dt}"]`).element as HTMLInputElement | HTMLSelectElement).value;
+    const w = mount(AsrModelPicker, { global: { plugins: [createPinia()], mocks: { $t } }, attachTo: document.body });
+    wrappers.push(w);
+    await flushPromises();
+    expect(w.find('[data-test="mm-asr-log"]').text()).toContain('55%');
+    // 等下载的工夫改填在线接口（还没保存）
+    await w.find('[data-test="mm-asr-mode-cloud"]').trigger('click');
+    await w.find('[data-test="mm-asr-cloud-provider"]').setValue('siliconflow');
+    await w.find('[data-test="mm-asr-cloud-key"]').setValue('sk-typing');
+    // 下载完成：组件重新读一次状态（已保存的还是「本机模型」）
+    st = status({ models: { ...st.models, senseVoice: true }, modelDownload: idle });
+    listeners.forEach((cb) => cb({ type: 'model_download', status: idle }));
+    await flushPromises();
+    expect(invoke.mock.calls.filter((c) => c[0] === 'setup.status')).toHaveLength(2);
+    expect(w.find('[data-test="mm-asr-cloud"]').exists()).toBe(true);
+    expect(val(w, 'mm-asr-cloud-provider')).toBe('siliconflow');
+    expect(val(w, 'mm-asr-cloud-url')).toBe('https://api.siliconflow.cn/v1');
+    expect(val(w, 'mm-asr-cloud-key')).toBe('sk-typing');
+
+    // 没动过表单：别处把转写方式改成了在线接口，重新读状态后界面跟过去
+    const w2 = mount(AsrModelPicker, { global: { plugins: [createPinia()], mocks: { $t } }, attachTo: document.body });
+    wrappers.push(w2);
+    await flushPromises();
+    expect(w2.find('[data-test="mm-asr-best"]').exists()).toBe(true);
+    st = status({ asr: { mode: 'cloud', localModel: 'auto', cloud: { provider: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'whisper-1', hasKey: true }, presets: PRESETS } });
+    await (w2.vm as any).reload();
+    await flushPromises();
+    expect(w2.find('[data-test="mm-asr-cloud"]').exists()).toBe(true);
+    expect(val(w2, 'mm-asr-cloud-provider')).toBe('openai');
+    expect(val(w2, 'mm-asr-cloud-model')).toBe('whisper-1');
   });
 
   it('配置引导所有网页直达跳转都经 electronAPI.openExternal 打开系统浏览器', async () => {

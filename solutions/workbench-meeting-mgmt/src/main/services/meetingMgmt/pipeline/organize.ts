@@ -6,7 +6,8 @@
  */
 import { t as i18nT } from '@totalclaw/i18n';
 import type { MmDecision, MmSegment, MmTopic } from '../../../../shared/meetingMgmt/types';
-import { DECISION_WORDS } from './matchWords';
+import { CN_SOURCE_UNITS, DECISION_WORDS } from './matchWords';
+import { extractNumericTokens } from './proofread';
 import { organizePrompt } from './prompts';
 import { fmtClock, guardNumbers, numberTokens, parseLlmJson, splitSentences, truncate } from './util';
 import type { MmLlm } from './types';
@@ -30,8 +31,16 @@ export interface OrganizeResult {
   note?: string;
 }
 
+/** 给模型看的文字稿最多这么多字；超过了每段按比例截短（见 transcriptForLlm） */
+export const ORGANIZE_TRANSCRIPT_BUDGET = 60_000;
+
+/** 文字稿（带每段的编号 / 时间 / 发言人）一共多少字 */
+export function transcriptChars(segments: MmSegment[], names: Record<string, string>): number {
+  return segments.reduce((a, s, k) => a + `#${k + 1} [${fmtClock(s.start)}] ${names[s.speakerLabel] || s.speakerLabel}: `.length + s.text.replace(/\s+/g, ' ').length + 1, 0);
+}
+
 /** 给模型看的文字稿，超长时按比例截短每段 */
-export function transcriptForLlm(segments: MmSegment[], names: Record<string, string>, budget = 60_000): string {
+export function transcriptForLlm(segments: MmSegment[], names: Record<string, string>, budget = ORGANIZE_TRANSCRIPT_BUDGET): string {
   const lines = segments.map((s, k) => ({ head: `#${k + 1} [${fmtClock(s.start)}] ${names[s.speakerLabel] || s.speakerLabel}: `, text: s.text.replace(/\s+/g, ' ') }));
   const total = lines.reduce((a, l) => a + l.head.length + l.text.length + 1, 0);
   if (total <= budget) return lines.map(l => l.head + l.text).join('\n');
@@ -141,11 +150,35 @@ function bestSegmentFor(text: string, segments: MmSegment[]): string[] {
   return best && bs >= 0.4 ? [best.id] : [];
 }
 
-export function validateOrganize(raw: any, segments: MmSegment[]): { topics: MmTopic[]; decisions: MmDecision[]; summary: string[]; dropped: number } | null {
+const CN_NUM_RUN_RE = /[零〇一二两三四五六七八九十百千万]+(?:点[零〇一二三四五六七八九]+)?/g;
+const SOURCE_UNITS = new Set(CN_SOURCE_UNITS);
+
+/**
+ * 会议记录里出现过的数字（决议 / 摘要里的数字要在这里找得到才算有出处）。
+ * 转写出来的多是中文数字（「十二月十五号」「三百台」「两百五十万」「八成」），模型整理时会写成 12 月 15 日、300 台、250 万、80% ——
+ * 这些都是原文里有的数，要认：两个字以上的中文数字都算；单个数字字后面跟着量词 / 单位才算（「一致」「统一」里的「一」不算）。
+ */
+export function sourceNumberTokens(text: string): Set<string> {
+  const out = new Set(numberTokens(text));
+  const add = (v: number): void => { if (Number.isFinite(v)) out.add(String(Math.round(v * 100) / 100)); };
+  for (const m of text.matchAll(CN_NUM_RUN_RE)) {
+    const run = m[0];
+    const next = text[m.index! + run.length] ?? '';
+    if (run.length === 1 && !SOURCE_UNITS.has(next)) continue;
+    const found = [...extractNumericTokens(run)].map(Number);
+    for (const v of found) add(v);
+    // 「八成」= 80%
+    if (next === '成') for (const v of found) if (v > 0 && v <= 10) add(v * 10);
+  }
+  return out;
+}
+
+export function validateOrganize(raw: any, segments: MmSegment[]): { topics: MmTopic[]; decisions: MmDecision[]; summary: string[]; dropped: number; unbackedDecisions: number } | null {
   if (!raw || typeof raw !== 'object') return null;
   const allText = segments.map(s => s.text).join('\n');
-  const allowed = new Set(numberTokens(allText));
+  const allowed = sourceNumberTokens(allText);
   let dropped = 0;
+  let unbackedDecisions = 0;
   const claimed = new Set<string>();
   const topics: MmTopic[] = [];
   for (const t of Array.isArray(raw.topics) ? raw.topics : []) {
@@ -160,7 +193,7 @@ export function validateOrganize(raw: any, segments: MmSegment[]): { topics: MmT
   for (const d of Array.isArray(raw.decisions) ? raw.decisions : []) {
     const text = typeof d === 'string' ? d.trim() : typeof d?.text === 'string' ? d.text.trim() : '';
     if (text.length < 4 || text.length > 300 || seen.has(text)) { dropped++; continue; }
-    if (numberTokens(text).some(n => !allowed.has(n))) { dropped++; continue; }
+    if (numberTokens(text).some(n => !allowed.has(n))) { dropped++; unbackedDecisions++; continue; }
     seen.add(text);
     const ids = segRefs(d?.segments, segments);
     decisions.push({ id: '', text, segmentIds: ids.length ? ids : bestSegmentFor(text, segments) });
@@ -177,7 +210,7 @@ export function validateOrganize(raw: any, segments: MmSegment[]): { topics: MmT
     if (summary.length >= 3) break;
   }
   if (!topics.length && !decisions.length && !summary.length) return null;
-  return { topics, decisions, summary, dropped };
+  return { topics, decisions, summary, dropped, unbackedDecisions };
 }
 
 /** 没被任何议题认领的段，接到时间上前一个议题（开头的接到第一个） */
@@ -205,6 +238,11 @@ export async function organizeMinutes(i: OrganizeInput): Promise<OrganizeResult>
   if (!segments.length) return { segments, topics: [], decisions: [], summaryLines: [], source: 'rules' };
   let parsed: ReturnType<typeof validateOrganize> = null;
   let note: string | undefined;
+  // 会议太长，文字稿超过了给模型的上限：每段只给了前面一部分，后半句里的决议模型看不到（以前不说，主持人不知道要自己补）
+  const chars = transcriptChars(segments, i.speakerNames);
+  const clipped = chars > ORGANIZE_TRANSCRIPT_BUDGET
+    ? i18nT('这场会议的文字记录很长（约 {n} 字），整理议题和决议时每段只看了前面一部分，决议可能有遗漏，请对照原文补充', { n: Math.round(chars / 1000) * 1000 })
+    : '';
   try {
     // i18n-ignore：参会人名单是给模型看的中文提示词的一部分
     const raw = await i.llm(organizePrompt(transcriptForLlm(segments, i.speakerNames), i.attendeeNames.join('、'), i.prompt), { json: true, timeoutMs: i.timeoutMs ?? 180_000 });
@@ -225,6 +263,8 @@ export async function organizeMinutes(i: OrganizeInput): Promise<OrganizeResult>
     topics = parsed.topics.length ? assignLeftovers(parsed.topics, segments) : fallbackTopics(segments);
     decisions = parsed.decisions;
     summaryLines = parsed.summary;
+    // 有决议因为数字在会议记录里对不上被去掉了：写进处理记录，主持人知道要对照原文看一眼（以前是悄悄丢）
+    if (parsed.unbackedDecisions > 0) note = i18nT('模型整理的决议里有 {n} 条的数字在会议记录里对不上，没有采用；请对照原文核对有没有漏掉的决议', { n: parsed.unbackedDecisions });
     if (summaryLines.length < 3) {
       for (const l of fallbackSummary(topics, segments, decisions)) {
         if (summaryLines.length >= 3) break;
@@ -237,6 +277,7 @@ export async function organizeMinutes(i: OrganizeInput): Promise<OrganizeResult>
     decisions = fallbackDecisions(segments);
     summaryLines = fallbackSummary(topics, segments, decisions);
   }
+  if (clipped && source === 'llm') note = note ? `${note}；${clipped}` : clipped;
   topics = topics.map((t, k) => ({ ...t, id: `tp_${k + 1}` }));
   decisions = decisions.map((d, k) => ({ ...d, id: `dc_${k + 1}` }));
   const topicOf = new Map<string, string>();

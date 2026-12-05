@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div class="mm-dialog-overlay" role="dialog" aria-modal="true" :aria-label="$t('创建会议')" data-test="mm-create-dialog" @click.self="close">
+    <div class="mm-dialog-overlay" role="dialog" aria-modal="true" :aria-label="$t('创建会议')" data-test="mm-create-dialog" @mousedown="downOnOverlay = $event.target === $event.currentTarget" @mouseup="onOverlayUp">
       <section class="mm-cd">
         <header class="mm-cd__head">
           <h3>{{ $t('创建会议') }}</h3>
@@ -163,8 +163,19 @@ function toggleDept(list: MmPeople['people']): void {
 function close(): void {
   if (!busy.value) emit('close');
 }
+/**
+ * 点遮罩关闭：要在遮罩上按下、也在遮罩上松开才算。原来用 click.self —— 在输入框里拖选文字、拖到遮罩上松手，
+ * 浏览器把 click 派给两者的共同祖先（就是遮罩），弹窗就关了，填了一半的表单全没了。
+ */
+const downOnOverlay = ref(false);
+function onOverlayUp(ev: MouseEvent): void {
+  const hit = downOnOverlay.value && ev.target === ev.currentTarget;
+  downOnOverlay.value = false;
+  if (hit) close();
+}
 function onKey(ev: KeyboardEvent): void {
-  if (ev.key === 'Escape') close();
+  // 输入法正在拼字时的 Esc 是取消候选字，不是关弹窗
+  if (ev.key === 'Escape' && !ev.isComposing && ev.keyCode !== 229) close();
 }
 
 async function submit(): Promise<void> {

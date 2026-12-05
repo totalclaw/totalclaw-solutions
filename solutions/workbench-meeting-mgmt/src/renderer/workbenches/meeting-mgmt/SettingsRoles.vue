@@ -52,11 +52,22 @@ const dirty = computed(() => !same(form.adminIds, props.settings.adminIds) || !s
 const myId = computed(() => mmBoot.value?.me.person?.id || '');
 const removingSelf = computed(() => !!myId.value && props.settings.adminIds.includes(myId.value) && !form.adminIds.includes(myId.value));
 
+/**
+ * 表单上一次是按哪份设置带出来的。设置对象每次刷新都是新的（别处保存、后台事件都会让设置页重拉）：
+ * 原来设置一换就把两份名单都重置，刚勾的人没保存就没了。现在只把没动过的那份名单换成新值。
+ */
+let base = { adminIds: [...props.settings.adminIds], projectCreatorIds: [...props.settings.projectCreatorIds] };
 function reset(): void {
-  form.adminIds = [...props.settings.adminIds];
-  form.projectCreatorIds = [...props.settings.projectCreatorIds];
+  base = { adminIds: [...props.settings.adminIds], projectCreatorIds: [...props.settings.projectCreatorIds] };
+  form.adminIds = [...base.adminIds];
+  form.projectCreatorIds = [...base.projectCreatorIds];
 }
-watch(() => props.settings, reset, { immediate: true });
+reset();
+watch(() => props.settings, (s) => {
+  const next = { adminIds: [...s.adminIds], projectCreatorIds: [...s.projectCreatorIds] };
+  for (const k of ['adminIds', 'projectCreatorIds'] as const) if (same(form[k], base[k])) form[k] = [...next[k]];
+  base = next;
+});
 
 async function save(): Promise<void> {
   if (removingSelf.value && !(await dialog.confirm({ title: i18nT('去掉自己的管理员'), message: i18nT('保存后你将无法再进入系统设置，确定吗？'), danger: true }))) return;
@@ -64,6 +75,8 @@ async function save(): Promise<void> {
   error.value = '';
   try {
     const r = await mm<MmSettings>('settings.save', { patch: { adminIds: form.adminIds, projectCreatorIds: form.projectCreatorIds } });
+    // 存进去了：表单里的不再算「没保存的修改」，接下来设置刷新时两份名单跟着已保存的值走
+    base = { adminIds: [...form.adminIds], projectCreatorIds: [...form.projectCreatorIds] };
     notif.success(i18nT('角色权限已保存'));
     emit('saved', r);
   } catch (e) {

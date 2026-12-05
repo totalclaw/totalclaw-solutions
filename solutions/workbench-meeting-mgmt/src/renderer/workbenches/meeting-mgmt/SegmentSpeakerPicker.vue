@@ -19,7 +19,7 @@
       :placeholder="$t('称呼，例如「客户 王总」')"
       :aria-label="$t('外部人员的称呼')"
       :data-test="`mm-seg-speaker-ext-${segmentId}`"
-      @keydown.enter="save"
+      @keydown.enter="onExtEnter"
     />
     <button type="button" class="ss-btn sm primary" :disabled="busy || !changed" :data-test="`mm-seg-speaker-save-${segmentId}`" @click="save">
       <i :class="busy ? 'ri-loader-4-line spin' : 'ri-check-line'"></i>{{ $t('改给这个人') }}
@@ -78,6 +78,11 @@ const changed = computed(() => {
   return true;
 });
 
+/** 称呼框里按回车提交；输入法正在拼字时的回车是确认候选字（这时称呼还没进输入框），不提交 */
+function onExtEnter(ev: KeyboardEvent): void {
+  if (ev.isComposing || ev.keyCode === 229) return;
+  void save();
+}
 async function save(): Promise<void> {
   if (!changed.value || busy.value) return;
   const i = pick.value.indexOf(':');

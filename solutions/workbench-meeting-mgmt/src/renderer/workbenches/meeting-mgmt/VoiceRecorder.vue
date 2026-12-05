@@ -3,7 +3,7 @@
     <p class="mm-rec__tip">{{ $t('请在安静的地方，用平时开会说话的音量和语速，朗读下面这段话：') }}</p>
     <blockquote class="mm-rec__script" data-test="mm-rec-script">{{ script }}</blockquote>
     <div class="mm-rec__bar">
-      <button v-if="state !== 'recording'" type="button" class="ss-btn" :class="state === 'idle' ? 'primary' : ''" :disabled="disabled" data-test="mm-rec-start" @click="start">
+      <button v-if="state !== 'recording'" type="button" class="ss-btn" :class="state === 'idle' ? 'primary' : ''" :disabled="disabled || starting" data-test="mm-rec-start" @click="start">
         <i class="ri-mic-line"></i>{{ state === 'idle' ? $t('开始录音') : $t('重录') }}
       </button>
       <button v-else type="button" class="ss-btn danger" data-test="mm-rec-stop" @click="stop"><i class="ri-stop-circle-line"></i>{{ $t('停止录音') }}</button>
@@ -36,6 +36,9 @@ const seconds = ref(0);
 const level = ref(0);
 const error = ref('');
 const previewUrl = ref('');
+/** 正在等麦克风（系统权限框还开着 / 设备还没打开）：这时不能再开一路 */
+const starting = ref(false);
+let unmounted = false;
 
 let stream: MediaStream | null = null;
 let recorder: MediaRecorder | null = null;
@@ -63,18 +66,31 @@ function pickMime(): string {
 }
 
 async function start(): Promise<void> {
+  // 等权限的时候再点一次不能再开一路：前一路的麦克风没人关（指示灯一直亮）、计时器漏掉、两个录音器往同一份数据里写
+  if (starting.value || state.value === 'recording') return;
+  starting.value = true;
   error.value = '';
   if (previewUrl.value) { URL.revokeObjectURL(previewUrl.value); previewUrl.value = ''; }
   emit('reset');
+  let got: MediaStream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } });
+    got = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } });
   } catch (e) {
+    starting.value = false;
+    if (unmounted) return;
     error.value = (e as Error)?.name === 'NotAllowedError'
       ? i18nT('没有麦克风权限：请在系统设置 → 隐私与安全性 → 麦克风里允许本应用，或改用「导入录音文件」')
       : i18nT('打不开麦克风：{p0}', { p0: (e as Error)?.message || '-' });
     cleanup();
     return;
   }
+  starting.value = false;
+  // 等权限的这会儿面板已经关了：马上把麦克风放掉，不开始录（卸载时的清理早就跑过了，没人会再来关它）
+  if (unmounted) {
+    try { got.getTracks().forEach((t) => t.stop()); } catch { /* */ }
+    return;
+  }
+  stream = got;
   const mime = pickMime();
   try {
     recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
@@ -133,6 +149,7 @@ async function finish(mime: string): Promise<void> {
 }
 
 onBeforeUnmount(() => {
+  unmounted = true;
   try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch { /* */ }
   cleanup();
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);

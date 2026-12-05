@@ -996,6 +996,7 @@ function afterSpeakerChange(m, before, prevStatus, now, o, extraPending = []) {
       c.returnedAt = void 0;
       c.returnNote = void 0;
       c.remindedAt = void 0;
+      delete c.proxy;
     }
     if (c && !newly.includes(pid)) newly.push(pid);
   }
@@ -1299,6 +1300,7 @@ function confirmSpeech(m, actor, now, rev) {
   if (typeof rev === "number" && Number.isFinite(rev) && rev !== (c.rev ?? 0)) fail((0, import_i18n.t)("\u4E3B\u6301\u4EBA\u521A\u521A\u6539\u8FC7\u4F60\u7684\u53D1\u8A00\uFF0C\u8BF7\u5237\u65B0\u9875\u9762\u3001\u6838\u5BF9\u6700\u65B0\u5185\u5BB9\u540E\u518D\u786E\u8BA4"));
   c.status = "confirmed";
   c.confirmedAt = now;
+  delete c.proxy;
   const allConfirmed = m.confirmations.every((x) => x.status === "confirmed");
   if (allConfirmed) {
     m.status = "pending_review";
@@ -1333,6 +1335,7 @@ function returnToSpeaker(m, actor, personId, note, now) {
   c.status = "pending";
   c.confirmedAt = void 0;
   c.remindedAt = void 0;
+  delete c.proxy;
   c.returnedAt = now;
   c.requestedAt = now;
   c.returnNote = String(note ?? "").trim().slice(0, 500);
@@ -1481,7 +1484,7 @@ function acceptTask(t, actor, now) {
   assertAssignee(t, actor, (0, import_i18n.t)("\u63A5\u6536\u4EFB\u52A1"));
   assertNoObjection(t);
   assertTaskStatus(t, ["to_accept"], (0, import_i18n.t)("\u63A5\u6536"));
-  t.status = "not_started";
+  t.status = t.percent > 0 ? "in_progress" : "not_started";
   t.acceptedAt = now;
   log(t, actor, "accepted", now);
 }
@@ -1726,6 +1729,18 @@ function computeTodos(s, personId, now) {
     if (!live(m.projectId)) continue;
     const base = { at: m.time, group: "meeting" };
     const isHost = m.hostId === personId;
+    if (isHost && m.status === "pending_upload" && m.time <= now) {
+      todos.push({
+        ...base,
+        id: `upload_files:${m.id}`,
+        type: "upload_files",
+        title: m.title,
+        subtitle: (0, import_i18n2.t)("{p0} \xB7 \u4F1A\u8BAE\u5F00\u8FC7\u4E86\uFF0C\u8BF7\u4E0A\u4F20\u5F55\u97F3\u6216\u6587\u5B57\u8BB0\u5F55", { p0: pname(m.projectId) }),
+        urgency: "week",
+        hint: waitedHint(m.time, now),
+        link: { kind: "meeting", id: m.id }
+      });
+    }
     if (isHost && m.status === "failed") {
       todos.push({
         ...base,
@@ -1949,6 +1964,20 @@ function computeTodos(s, personId, now) {
     }
   }
   for (const p of s.projects) {
+    if (p.status === "closing" && p.ownerId === personId && !p.summary) {
+      const since = p.closeCheck?.at || now;
+      todos.push({
+        id: `regen_report:${p.id}`,
+        type: "regen_report",
+        title: p.name,
+        subtitle: (0, import_i18n2.t)("\u9879\u76EE\u5728\u7ED3\u9879\u4E2D\uFF0C\u4F46\u603B\u7ED3\u62A5\u544A\u6CA1\u6709\u751F\u6210\u51FA\u6765\uFF0C\u8BF7\u91CD\u65B0\u751F\u6210"),
+        urgency: "week",
+        hint: waitedHint(since, now),
+        link: { kind: "project_summary", id: p.id },
+        at: since,
+        group: "project"
+      });
+    }
     if (p.status === "closing" && p.ownerId === personId && p.summary && !p.summary.approvedAt) {
       todos.push({
         id: `review_report:${p.id}`,
@@ -4670,8 +4699,10 @@ def _clean_sherpa(text, seconds):
     t = _LOOP.sub(lambda m: m.group(1) if _HAS_WORD.search(m.group(1)) else m.group(0), t)
     t = _STUTTER.sub(lambda m: m.group(1), t)
     t = re.sub(r"\\s+", " ", t).strip()
-    # \u8BED\u901F\u4E0A\u9650\uFF08\u6BCF\u79D2 12 \u5B57 + 20\uFF09\uFF1A\u518D\u957F\u5C31\u662F\u89E3\u7801\u8DD1\u98DE\u4E86\uFF0C\u622A\u6389
-    cap = int(seconds * 12) + 20
+    # \u8BED\u901F\u4E0A\u9650\uFF1A\u518D\u957F\u5C31\u662F\u89E3\u7801\u8DD1\u98DE\u4E86\uFF0C\u622A\u6389\u3002\u4E2D\u6587\u6BCF\u79D2 12 \u5B57 + 20\uFF1B\u82F1\u6587\u6309\u5B57\u6BCD\u7B97\uFF08\u6B63\u5E38\u8BED\u901F\u6BCF\u79D2 14~17 \u4E2A\u5B57\u7B26\uFF0C
+    # \u6309 12 \u7B97\u4F1A\u628A\u6BCF\u5757\u82F1\u6587\u7684\u5C3E\u5DF4\u622A\u6389\uFF09\uFF0C\u4EE5\u62C9\u4E01\u5B57\u6BCD\u4E3A\u4E3B\u7684\u6309\u6BCF\u79D2 28 \u4E2A\u5B57\u7B26 + 40
+    latin = len(_LATIN_RE.findall(t))
+    cap = int(seconds * 28) + 40 if latin > 2 * len(_CJK_RE.findall(t)) else int(seconds * 12) + 20
     return t[:cap] if len(t) > cap else t
 
 def _decode_batch(rec, pieces):
@@ -4789,7 +4820,9 @@ for line in sys.stdin:
                     votes.setdefault(lang, []).append(prob)
             if votes:
                 lang = max(votes, key=lambda k: (len(votes[k]), sum(votes[k])))
-                emit({"id": rid, "done": True, "lang": lang, "prob": round(sum(votes[lang]) / len(votes[lang]), 3)})
+                total = sum(len(v) for v in votes.values())
+                emit({"id": rid, "done": True, "lang": lang, "prob": round(sum(votes[lang]) / len(votes[lang]), 3),
+                      "share": round(len(votes[lang]) / float(total), 3), "n": total})
             else:
                 emit({"id": rid, "done": True, "lang": None, "prob": 0})
             continue
@@ -5670,7 +5703,9 @@ async function detectLanguage(spec, wavPath, sample, createWorker, signal) {
     const msg = await raceAbort2(w.request({ op: "detect", wav: wavPath, slices: sample.map((s) => [s.start, s.end]) }, () => {
     }, 18e4));
     if (signal?.aborted) throw abortError();
-    return { lang: msg?.lang || null, prob: Number(msg?.prob) || 0 };
+    const share = Number(msg?.share);
+    const n = Number(msg?.n);
+    return { lang: msg?.lang || null, prob: Number(msg?.prob) || 0, ...Number.isFinite(share) && share > 0 ? { share } : {}, ...Number.isFinite(n) && n > 0 ? { n } : {} };
   } finally {
     signal?.removeEventListener("abort", onAbort);
     w.kill();
@@ -7344,6 +7379,7 @@ var ASR_HALLUCINATIONS = [
   "likeandsubscribe"
 ];
 var CN_COUNT_UNITS = "\u9879\u4E2A\u6B21\u6761\u540D\u4F4D\u4EBA\u5929\u65E5\u5468\u6708\u5E74\u573A\u5BB6\u90E8\u95E8\u4EFD\u5904%";
+var CN_SOURCE_UNITS = `${CN_COUNT_UNITS}\u53F7\u70B9\u5206\u79D2\u65F6\u53F0\u4EF6\u5428\u4E07\u4EBF\u5143\u5757\u5957\u6279\u8F86\u7BB1\u7C73\u514B\u65A4\u5EA6\u500D\u6210\u6298\u7EA7\u5C42\u697C\u671F\u6B3E\u7248\u9875\u884C\u7EC4\u961F\u8F6E\u6B65\u7B14\u5355\u5F20\u53EA\u9897\u7247\u6839\u652F\u53CC\u5BF9\u5C81\u5C4A\u5B63\u7EBF\u73ED\u684C\u74F6\u5305\u888B\u76D2\u672C\u7BC7\u7AE0\u8282\u7C7B\u79CD\u6837\u9053\u9898\u8BFE`;
 var CN_DIGIT = { \u96F6: 0, "\u3007": 0, \u4E00: 1, \u4E8C: 2, \u4E24: 2, \u4E09: 3, \u56DB: 4, \u4E94: 5, \u516D: 6, \u4E03: 7, \u516B: 8, \u4E5D: 9 };
 var CN_MAGNITUDE = { \u5341: 10, \u767E: 100, \u5343: 1e3 };
 var CN_WAN = "\u4E07";
@@ -7963,8 +7999,609 @@ function randomId(prefix) {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/proofread.ts
+var SPECIAL_TOKEN_RE = /<\|[^|]*\|>|<(?:sil|unk|sos|eos|blank|pad|noise)>/gi;
+var PHRASE_LOOP_RE = /(.{2,12}?)\1{2,}/g;
+var HAS_WORD_CHAR_RE = /[\u3400-\u9fffA-Za-z]/;
+var CJK_STUTTER_RE = /([\u4e00-\u9fff])\1{3,}/g;
+var CJK_CHAR_RE = /[\u3400-\u9fff]/g;
+var ALLCAPS_RUN_RE = /(?:^|(?<=[\s\u3400-\u9fff，。？！、；：]))([A-Z][A-Z']*(?:[\s,.-]+[A-Z][A-Z']*){2,})(?=$|[\s\u3400-\u9fff，。？！、；：])/g;
+var HALF_TO_FULL = { ",": "\uFF0C", "?": "\uFF1F", "!": "\uFF01", ":": "\uFF1A", ";": "\uFF1B" };
+var PUNCT_CHAR_RE = /^[，。？！；：、,.?!;:]$/;
+var ZH_PUNCT_RE = /[，。？！；：、]/g;
+var SINGLE_CHAR_OK_PUNCT = /* @__PURE__ */ new Set(["\u597D", "\u5BF9", "\u55EF", "\u554A", "\u54E6", "\u884C", "\u662F", "\u5509", "\u8BF6"]);
+var BARE_CN_DIGITS_RE = /^[零〇一二两三四五六七八九]+$/;
+var TIME_CUE_BEFORE_RE = /(?:上午|下午|晚上|早上|清晨|凌晨|中午|傍晚|今早|今晚|明早|明晚|大概|大约|约|到|从|至|于|在|是)$/;
+function toFullWidthPunct(text) {
+  return text.replace(
+    /([\u3400-\u9fff\uff00-\uffef])\s*([,?!:;])\s*|([,?!:;])\s*(?=[\u3400-\u9fff])/g,
+    (_m, before, p1, p2) => before ? before + HALF_TO_FULL[p1] : HALF_TO_FULL[p2]
+  );
+}
+function isAllCapsHallucination(run) {
+  const letters = (run.match(/[A-Z]/g) || []).length;
+  if (letters < 10) return false;
+  const words = run.trim().split(/[\s,.'-]+/).filter(Boolean);
+  if (words.length >= 4) return true;
+  if (words.length >= 3 && (run.includes("'") || words.some((w) => w.length >= 4))) return true;
+  return false;
+}
+function stripAsrArtifacts(text, lang) {
+  let t = String(text || "").replace(SPECIAL_TOKEN_RE, " ");
+  t = t.replace(PHRASE_LOOP_RE, (m, g1) => HAS_WORD_CHAR_RE.test(g1) ? g1 : m).replace(CJK_STUTTER_RE, "$1");
+  const isZh = !lang || lang.startsWith("zh") || lang === "yue";
+  const cjk = (t.match(CJK_CHAR_RE) || []).length;
+  if (isZh && cjk >= 4) {
+    t = t.replace(ALLCAPS_RUN_RE, (m) => isAllCapsHallucination(m) ? " " : m);
+  }
+  t = t.replace(/(?<=[\u3400-\u9fff\u3000-\u303f\uff00-\uffef])\s+(?=[\u3400-\u9fff\u3000-\u303f\uff00-\uffef])/g, "");
+  return t.replace(/\s+/g, " ").trim();
+}
+function parseCnDecimal(raw) {
+  const s = (raw || "").trim();
+  if (!s) return null;
+  const parts = s.split("\u70B9");
+  if (parts.length > 2) return null;
+  const intPart = parts[0];
+  if (!intPart) return null;
+  if (intPart.length > 1 && BARE_CN_DIGITS_RE.test(intPart)) return null;
+  if (/[一二两三四五六七八九]{2}/.test(intPart)) return null;
+  const short = /^(.*)([百千万])([一二三四五六七八九])$/.exec(intPart);
+  if (short && parts.length === 1) {
+    const head2 = cnToInt(short[1] + short[2]);
+    const unit3 = short[2] === "\u767E" ? 100 : short[2] === "\u5343" ? 1e3 : 1e4;
+    if (head2 === null || !Number.isFinite(head2)) return null;
+    return String(head2 + CN_DIGIT[short[3]] * (unit3 / 10));
+  }
+  const intVal = cnToInt(intPart);
+  if (intVal === null || !Number.isFinite(intVal)) return null;
+  if (parts.length === 1) return String(intVal);
+  const fracRaw = parts[1];
+  if (!fracRaw || !/^[零〇一二三四五六七八九]+$/.test(fracRaw)) return null;
+  const frac = Array.from(fracRaw, (c) => String(CN_DIGIT[c])).join("");
+  return `${intVal}.${frac}`;
+}
+var CN_NUM_CHARS = "(?:(?![\u767E\u5343\u4E07]\u5206\u4E4B)[\u96F6\u3007\u4E00\u4E8C\u4E24\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341\u767E\u5343\u4E07\u70B9])+";
+var ONE_WORD_NEXT = new Set("\u5B9A\u822C\u5171\u76F4\u8D77\u6837\u4E9B\u4E0B\u65E6\u8FB9\u65B9\u81F4\u5F8B\u5207\u5411\u518D\u540C\u65F6\u5F00\u6765\u4E2A\u79CD\u6B21");
+function splitGreedyNumber(num2, next) {
+  if (num2.length < 2) return { num: num2, give: "" };
+  const last = num2[num2.length - 1];
+  const head2 = num2.slice(0, -1);
+  if (head2.endsWith("\u70B9")) return { num: num2, give: "" };
+  if (last === "\u4E24") return { num: head2, give: last };
+  if (last === "\u4E00" && next && ONE_WORD_NEXT.has(next)) return { num: head2, give: last };
+  return { num: num2, give: "" };
+}
+var CLOCK_BLOCK_PREV = "[^\\d\u96F6\u3007\u4E00\u4E8C\u4E24\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341\u767E\u5343\u4E07\u7B2C\u6709\u6CA1\u5DEE\u8FD9\u90A3\u54EA\u67D0\u91CD\u7F51\u8BD5\u7279\u4F18\u7F3A\u4EAE\u96BE\u75DB\u89C2\u8981\u51E0\u591A\u5C11]";
+function normalizeSpokenNumbersZh(text) {
+  if (!text) return text;
+  let t = text;
+  const ratio = (prefix, render) => {
+    t = t.replace(new RegExp(`${prefix}(${CN_NUM_CHARS})`, "g"), (m, raw, offset, full) => {
+      const { num: num2, give } = splitGreedyNumber(raw, full[offset + m.length] ?? "");
+      const v = parseCnDecimal(num2);
+      return v !== null ? `${render(v)}${give}` : m;
+    });
+  };
+  ratio("\u767E\u5206\u4E4B", (v) => `${v}%`);
+  ratio("\u5343\u5206\u4E4B", (v) => `${v}\u2030`);
+  ratio("\u4E07\u5206\u4E4B", (v) => `\u4E07\u5206\u4E4B${v}`);
+  t = t.replace(/([零〇一二两三四五六七八九十百]+(?:点[零〇一二三四五六七八九]+)?)个百分点/g, (m, num2) => {
+    const v = parseCnDecimal(num2);
+    return v !== null ? `${v}\u4E2A\u767E\u5206\u70B9` : m;
+  });
+  t = t.replace(
+    new RegExp(`(^|${CLOCK_BLOCK_PREV})([\u96F6\u4E00\u4E8C\u4E24\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341]{1,3})\u70B9(\u949F|\u534A(?!\u5C0F\u65F6|\u949F\u5934)|(?:\u96F6?[\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D]|[\u4E00\u4E8C\u4E09\u56DB\u4E94]?\u5341[\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D]?)\u5206(?!\u949F))`, "g"),
+    (m, prev, hourRaw, tail, offset, full) => {
+      if (hourRaw.length > 1 && BARE_CN_DIGITS_RE.test(hourRaw)) return m;
+      const h = cnToInt(hourRaw);
+      if (h === null || h < 0 || h > 24) return m;
+      if (tail === "\u949F" || tail === "\u534A") return `${prev}${h}\u70B9${tail}`;
+      if (tail === "\u5341\u5206") {
+        const beforeHour = full.slice(Math.max(0, offset - 3), offset + prev.length);
+        if (!TIME_CUE_BEFORE_RE.test(beforeHour)) return m;
+      }
+      const minRaw = tail.slice(0, -1);
+      if (minRaw.length > 1 && !minRaw.startsWith("\u96F6") && BARE_CN_DIGITS_RE.test(minRaw)) return m;
+      const leadZero = minRaw.startsWith("\u96F6") && minRaw.length === 2;
+      const min = cnToInt(leadZero ? minRaw.slice(1) : minRaw);
+      if (min === null || min < 0 || min > 59) return m;
+      return `${prev}${h}\u70B9${leadZero ? `0${min}` : min}\u5206`;
+    }
+  );
+  return t;
+}
+function isContentChar(ch) {
+  return /[\u3400-\u9fffA-Za-z0-9%‰]/.test(ch);
+}
+function isNumericInnerPunct(s, idx) {
+  const ch = s[idx];
+  if (ch !== "." && ch !== ":" && ch !== ",") return false;
+  return /\d/.test(s[idx - 1] || "") && /\d/.test(s[idx + 1] || "");
+}
+function normalizePunctMark(p, hasZh) {
+  if (!hasZh) return p;
+  if (p === ".") return "\u3002";
+  return HALF_TO_FULL[p] || p;
+}
+function transferPunctuation(primary, secondary) {
+  const p = (primary || "").trim();
+  const s = (secondary || "").trim();
+  if (!p || !s) return p;
+  const pCjk = (p.match(CJK_CHAR_RE) || []).length;
+  const pPunct = (p.match(ZH_PUNCT_RE) || []).length;
+  const punctEnough = pCjk < 30 ? 1 : Math.max(2, Math.floor(pCjk / 25));
+  if (pCjk < 6 || pPunct >= punctEnough) return p;
+  if (!/[，。？！；：、,.?!;:]/.test(s)) return p;
+  const pChars = [];
+  const pPos = [];
+  for (let i = 0; i < p.length; i++) {
+    if (isContentChar(p[i])) {
+      pChars.push(p[i].toLowerCase());
+      pPos.push(i);
+    }
+  }
+  const sChars = [];
+  const sPunctAfter = [];
+  for (let j = 0; j < s.length; j++) {
+    const ch = s[j];
+    if (isContentChar(ch)) {
+      sChars.push(ch.toLowerCase());
+      sPunctAfter.push("");
+    } else if (PUNCT_CHAR_RE.test(ch) && !isNumericInnerPunct(s, j) && sPunctAfter.length > 0 && !sPunctAfter[sPunctAfter.length - 1]) {
+      sPunctAfter[sPunctAfter.length - 1] = normalizePunctMark(ch, pCjk >= 4);
+    }
+  }
+  const m = pChars.length;
+  const n = sChars.length;
+  if (m < 4 || n < 4 || !sPunctAfter.some(Boolean)) return p;
+  const matches = [];
+  if (m * n <= 25e4) {
+    const cols = n + 1;
+    const dp = new Uint16Array((m + 1) * cols);
+    for (let i2 = 1; i2 <= m; i2++) {
+      const row = i2 * cols;
+      const prev = (i2 - 1) * cols;
+      const ci = pChars[i2 - 1];
+      for (let j2 = 1; j2 <= n; j2++) {
+        if (ci === sChars[j2 - 1]) dp[row + j2] = dp[prev + j2 - 1] + 1;
+        else dp[row + j2] = dp[prev + j2] >= dp[row + j2 - 1] ? dp[prev + j2] : dp[row + j2 - 1];
+      }
+    }
+    let i = m;
+    let j = n;
+    while (i > 0 && j > 0) {
+      if (pChars[i - 1] === sChars[j - 1]) {
+        matches.push([i - 1, j - 1]);
+        i--;
+        j--;
+      } else if (dp[(i - 1) * cols + j] >= dp[i * cols + (j - 1)]) i--;
+      else j--;
+    }
+    matches.reverse();
+  } else {
+    let jCur = 0;
+    for (let i = 0; i < m && jCur < n; i++) {
+      const hi = Math.min(n, jCur + 32);
+      for (let j = jCur; j < hi; j++) {
+        if (pChars[i] !== sChars[j]) continue;
+        if (j - jCur > 8 && !(i + 1 < m && j + 1 < n && pChars[i + 1] === sChars[j + 1])) continue;
+        matches.push([i, j]);
+        jCur = j + 1;
+        break;
+      }
+    }
+  }
+  if (matches.length < Math.max(3, Math.floor(Math.min(m, n) * 0.25))) return p;
+  const sToP = new Map(matches.map(([pi, sj]) => [sj, pi]));
+  const insertAfter = /* @__PURE__ */ new Map();
+  let mi = 0;
+  let lastPunctPi = -10;
+  for (let sj = 0; sj < n - 1; sj++) {
+    const mark = sPunctAfter[sj];
+    if (!mark) continue;
+    while (mi < matches.length && matches[mi][1] < sj) mi++;
+    let pi = sToP.get(sj);
+    if (pi === void 0) {
+      const prev = mi > 0 ? matches[mi - 1] : null;
+      const next = mi < matches.length ? matches[mi] : null;
+      if (prev && next && next[0] > prev[0] && next[1] > prev[1] && next[0] - prev[0] <= 8 && next[1] - prev[1] <= 8) {
+        const est = prev[0] + Math.round((sj - prev[1]) * (next[0] - prev[0]) / (next[1] - prev[1]));
+        pi = Math.max(prev[0], Math.min(next[0] - 1, est));
+      } else if (prev && !next && sj - prev[1] <= 4) {
+        pi = Math.min(m - 1, prev[0] + (sj - prev[1]));
+      }
+    }
+    if (pi === void 0) continue;
+    if (pi === 0 && !SINGLE_CHAR_OK_PUNCT.has(pChars[0])) continue;
+    if (pi >= m - 2 || pi - lastPunctPi < 2) continue;
+    let pos = pPos[pi];
+    if (pos + 1 < p.length && /[A-Za-z0-9]/.test(p[pos]) && /[A-Za-z0-9]/.test(p[pos + 1])) continue;
+    while (pos + 1 < p.length && /[%‰）)\]》」”’]/.test(p[pos + 1])) pos++;
+    if (pos > 0 && PUNCT_CHAR_RE.test(p[pos - 1])) continue;
+    if (pos + 1 < p.length && PUNCT_CHAR_RE.test(p[pos + 1])) continue;
+    if (!insertAfter.has(pos)) {
+      insertAfter.set(pos, mark);
+      lastPunctPi = pi;
+    }
+  }
+  const endMark = sPunctAfter[n - 1];
+  if (endMark && /[。？！]/.test(endMark) && !/[，。？！；：、,.?!;:]$/.test(p)) {
+    let endPos = pPos[m - 1];
+    while (endPos + 1 < p.length && /[%‰）)\]》」”’]/.test(p[endPos + 1])) endPos++;
+    insertAfter.set(endPos, endMark);
+  }
+  if (!insertAfter.size) return p;
+  let out = "";
+  for (let idx = 0; idx < p.length; idx++) {
+    out += p[idx];
+    const mark = insertAfter.get(idx);
+    if (mark) out += mark;
+  }
+  return toFullWidthPunct(out).replace(/([，。？！；：、])\s+/g, "$1").trim();
+}
+var MAX_BATCH_SEGS = 25;
+var MAX_BATCH_CHARS = 2800;
+var META_LEAK_RE = /^(?:校对后|修正后|校对结果|原文|注[:：]|说明[:：]|以下为)/;
+function plainContent(s) {
+  return (s || "").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
+}
+function extractNumericTokens(text) {
+  const out = /* @__PURE__ */ new Set();
+  const addNum = (v) => {
+    if (v !== null && Number.isFinite(v)) out.add(String(Math.round(v * 1e3) / 1e3));
+  };
+  const s = text || "";
+  for (const m of s.matchAll(/\d+(?:\.\d+)?/g)) addNum(Number(m[0]));
+  for (const m of s.matchAll(/[零〇一二两三四五六七八九十百千万]+(?:点[零〇一二三四五六七八九]+(?![十百千万]))?/g)) {
+    const raw = m[0];
+    const parsed = parseCnDecimal(raw);
+    if (parsed !== null) addNum(Number(parsed));
+    if (raw.includes("\u70B9")) {
+      const [lh, rh] = raw.split("\u70B9");
+      if (lh) addNum(cnToInt(lh));
+      if (rh) addNum(cnToInt(rh.replace(/^零+/, "") || "\u96F6"));
+    } else {
+      addNum(cnToInt(raw));
+    }
+    const unitM = /^([零〇一二两三四五六七八九十百]+(?:点[零〇一二三四五六七八九]+)?)([万千百])$/.exec(raw);
+    if (unitM) {
+      const coeff = parseCnDecimal(unitM[1]);
+      if (coeff !== null) addNum(Number(coeff));
+    }
+    const shortM = /^([一二两三四五六七八九十]+)([百千万])([一二两三四五六七八九])$/.exec(raw);
+    if (shortM) {
+      const head2 = cnToInt(shortM[1]);
+      const unit3 = shortM[2] === "\u767E" ? 100 : shortM[2] === "\u5343" ? 1e3 : 1e4;
+      const tail = CN_DIGIT[shortM[3]];
+      if (head2 !== null && tail !== void 0) addNum(head2 * unit3 + tail * (unit3 / 10));
+    }
+    if (BARE_CN_DIGITS_RE.test(raw)) {
+      for (const ch of raw) {
+        if (ch in CN_DIGIT) out.add(String(CN_DIGIT[ch]));
+      }
+    }
+  }
+  return out;
+}
+function charOverlapRecall(a, b) {
+  if (!a || !b) return 0;
+  const setB = new Set(b);
+  let hit = 0;
+  for (const ch of a) if (setB.has(ch)) hit++;
+  return hit / a.length;
+}
+var numKey = (raw) => {
+  const n = Number(raw);
+  return Number.isFinite(n) ? String(Math.round(n * 1e3) / 1e3) : null;
+};
+function unitNumbers(text) {
+  const t = normalizeSpokenNumbersZh(text || "");
+  const out = [];
+  const add = (raw, unit3) => {
+    const v = numKey(raw);
+    if (v !== null) out.push({ v, unit: unit3 });
+  };
+  for (const m of t.matchAll(/百分之\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*%/g)) add(m[1] ?? m[2], "%");
+  for (const m of t.matchAll(/千分之\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*‰/g)) add(m[1] ?? m[2], "\u2030");
+  for (const m of t.matchAll(/万分之\s*(\d+(?:\.\d+)?)/g)) add(m[1], "\u4E07\u5206\u4E4B");
+  for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*个百分点/g)) add(m[1], "\u767E\u5206\u70B9");
+  return out;
+}
+function numbersBacked(orig, cand, alt) {
+  const candNums = cand.match(/\d+(?:\.\d+)?/g) || [];
+  if (!candNums.length) return true;
+  const allowed = extractNumericTokens(`${orig} ${alt || ""}`);
+  for (const raw of candNums) {
+    const key2 = numKey(raw);
+    if (key2 !== null && !allowed.has(key2)) return false;
+  }
+  const inOrig = extractNumericTokens(orig);
+  const altUnits = new Set(unitNumbers(alt || "").map((x) => `${x.v}|${x.unit}`));
+  for (const x of unitNumbers(cand)) {
+    if (inOrig.has(x.v)) continue;
+    if (!altUnits.has(`${x.v}|${x.unit}`)) return false;
+  }
+  return true;
+}
+var ALIGN_DROP_RE = /[\s，。？！；：、,?!;:“”"'‘’（）()《》〈〉【】\[\]…—\-~·]/;
+function alignChars(text) {
+  const chars = [];
+  const pos = [];
+  Array.from(text).reduce((at, ch) => {
+    if (!ALIGN_DROP_RE.test(ch)) {
+      chars.push(ch);
+      pos.push(at);
+    }
+    return at + ch.length;
+  }, 0);
+  return { chars, pos };
+}
+function sentenceNumbersOk(origPart, sent, orig, alt) {
+  if (!numbersBacked(orig, sent, alt)) return false;
+  if (origPart && !numbersBacked(origPart, sent, alt)) return false;
+  const keyOf = (x) => `${x.v}|${x.unit}`;
+  const part = unitNumbers(origPart);
+  const have = new Set(part.map(keyOf));
+  const candNums = unitNumbers(sent);
+  const candKeys = new Set(candNums.map(keyOf));
+  const droppedUnits = new Set(part.filter((x) => !candKeys.has(keyOf(x))).map((x) => x.unit));
+  const altKeys = new Set(unitNumbers(alt || "").map(keyOf));
+  for (const x of candNums) {
+    if (have.has(keyOf(x))) continue;
+    if (droppedUnits.has(x.unit)) return false;
+    if (!altKeys.has(keyOf(x))) return false;
+  }
+  return true;
+}
+function revertUnbackedSentences(orig, candidate, alt, lang) {
+  const cand = toFullWidthPunct(stripAsrArtifacts(candidate || "", lang));
+  if (!cand || !orig) return null;
+  const a = alignChars(cand);
+  const b = alignChars(orig);
+  const n = a.chars.length;
+  const m = b.chars.length;
+  if (!n || !m || n * m > 4e6) return null;
+  const w = m + 1;
+  const dp = new Uint32Array((n + 1) * w);
+  for (let i2 = 0; i2 <= n; i2++) dp[i2 * w] = i2;
+  for (let j2 = 0; j2 <= m; j2++) dp[j2] = j2;
+  for (let i2 = 1; i2 <= n; i2++) {
+    for (let j2 = 1; j2 <= m; j2++) {
+      const sub = dp[(i2 - 1) * w + j2 - 1] + (a.chars[i2 - 1] === b.chars[j2 - 1] ? 0 : 1);
+      dp[i2 * w + j2] = Math.min(sub, dp[(i2 - 1) * w + j2] + 1, dp[i2 * w + j2 - 1] + 1);
+    }
+  }
+  const used = new Int32Array(n + 1);
+  let i = n;
+  let j = m;
+  used[n] = m;
+  while (i > 0) {
+    if (j > 0 && dp[i * w + j] === dp[(i - 1) * w + j - 1] + (a.chars[i - 1] === b.chars[j - 1] ? 0 : 1)) {
+      i--;
+      j--;
+    } else if (dp[i * w + j] === dp[(i - 1) * w + j] + 1) {
+      i--;
+    } else {
+      j--;
+      continue;
+    }
+    used[i] = j;
+  }
+  used[0] = 0;
+  const pieces = [];
+  let start = 0;
+  for (const mm of cand.matchAll(/[。！？；!?;]+/g)) {
+    const end = mm.index + mm[0].length;
+    pieces.push({ text: cand.slice(start, end), from: 0, to: 0 });
+    start = end;
+  }
+  if (start < cand.length) pieces.push({ text: cand.slice(start), from: 0, to: 0 });
+  let k = 0;
+  for (const p of pieces) {
+    const before = k;
+    k += alignChars(p.text).chars.length;
+    p.from = used[before];
+    p.to = used[k];
+  }
+  let reverted = 0;
+  let kept = 0;
+  const out = pieces.map((p) => {
+    const origPart = p.to > p.from ? orig.slice(b.pos[p.from], p.to < m ? b.pos[p.to] : orig.length).trim() : "";
+    if (sentenceNumbersOk(origPart, p.text, orig, alt)) {
+      kept++;
+      return p.text;
+    }
+    reverted++;
+    if (!origPart) return "";
+    const endMark = /[。！？；!?;]+$/.exec(p.text)?.[0] || "";
+    return /[，。？！；：、,.?!;:]$/.test(origPart) ? origPart : origPart + endMark;
+  });
+  return { text: reverted ? out.join("").trim() : cand, reverted, kept };
+}
+function parseGlossary(raw) {
+  const list = Array.isArray(raw) ? raw : String(raw || "").split(/[\n\r,，、;；]+/);
+  const out = [];
+  for (const x of list) {
+    const t = String(x || "").trim().replace(/\s+/g, " ");
+    if (!t || t.length > 30 || out.includes(t)) continue;
+    out.push(t);
+    if (out.length >= 300) break;
+  }
+  return out;
+}
+var PROOFREAD_MIN_SEQ_SIM = 0.5;
+function lcsRatio(a, b) {
+  const x = Array.from(a);
+  const y = Array.from(b);
+  if (!x.length || !y.length) return 0;
+  if (x.length * y.length > 4e6) return null;
+  let prev = new Uint32Array(y.length + 1);
+  let cur = new Uint32Array(y.length + 1);
+  for (let i = 1; i <= x.length; i++) {
+    for (let j = 1; j <= y.length; j++) cur[j] = x[i - 1] === y[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]);
+    [prev, cur] = [cur, prev];
+    cur.fill(0);
+  }
+  return prev[y.length] / x.length;
+}
+function acceptProofreadText(orig, candidate, alt, lang) {
+  const cleanCand = toFullWidthPunct(stripAsrArtifacts(candidate || "", lang));
+  if (!cleanCand) return null;
+  if (META_LEAK_RE.test(cleanCand) && !META_LEAK_RE.test(orig)) return null;
+  const pOrig = plainContent(orig);
+  const pCand = plainContent(cleanCand);
+  const pAlt = plainContent(alt || "");
+  if (!pCand) return null;
+  const refMin = pAlt.length >= 4 ? Math.min(pOrig.length, pAlt.length) : pOrig.length;
+  const refMax = pAlt.length >= 4 ? Math.max(pOrig.length, pAlt.length) : pOrig.length;
+  if (pCand.length < Math.floor(refMin * 0.55) - 4) return null;
+  if (pCand.length > Math.ceil(refMax * 1.35) + 8) return null;
+  if (!numbersBacked(orig, cleanCand, alt)) return null;
+  if (pOrig.length >= 12) {
+    const ovOrig = charOverlapRecall(pCand, pOrig);
+    const ovAlt = pAlt.length >= 6 ? charOverlapRecall(pCand, pAlt) : 0;
+    if (Math.max(ovOrig, ovAlt) < 0.2) return null;
+    const seqOrig = lcsRatio(pCand, pOrig);
+    const seqAlt = pAlt.length >= 6 ? lcsRatio(pCand, pAlt) : 0;
+    if (seqOrig !== null && Math.max(seqOrig, seqAlt ?? 0) < PROOFREAD_MIN_SEQ_SIM) return null;
+  }
+  return cleanCand;
+}
+function makeProofreadBatches(segments) {
+  const batches = [];
+  let cur = [];
+  let chars = 0;
+  for (let i = 0; i < segments.length; i++) {
+    const len = segments[i].text.length;
+    if (cur.length && (cur.length >= MAX_BATCH_SEGS || chars + len > MAX_BATCH_CHARS)) {
+      batches.push(cur);
+      cur = [];
+      chars = 0;
+    }
+    cur.push(i);
+    chars += len;
+  }
+  if (cur.length) batches.push(cur);
+  return batches;
+}
+async function proofreadSegments(input) {
+  const { segments } = input;
+  if (!segments.length) return { segments, corrected: 0, rejected: 0, repaired: 0, llmAvailable: true };
+  const out = segments.map((s) => ({ ...s }));
+  const batches = makeProofreadBatches(out);
+  const attendees = (input.attendeeNames || []).filter(Boolean).slice(0, 40).join("\u3001");
+  const depts = (input.deptNames || []).filter(Boolean).slice(0, 30).join("\u3001");
+  let corrected = 0;
+  let rejected = 0;
+  let repaired = 0;
+  let done = 0;
+  const glossary = parseGlossary(input.glossary).slice(0, 200);
+  for (let b = 0; b < batches.length; b++) {
+    if (input.signal?.aborted) break;
+    const indices = batches[b];
+    const prevContext = b > 0 ? batches[b - 1].slice(-2).map((idx) => {
+      const s = out[idx];
+      const who = input.speakerNames[s.speakerLabel] || s.speakerLabel;
+      return `[${fmtClock(s.start)}] ${who}: ${truncate(s.text, 200)}`;
+    }).join("\n") : void 0;
+    const itemLines = indices.map((idx, localPos) => {
+      const s = out[idx];
+      const who = input.speakerNames[s.speakerLabel] || s.speakerLabel;
+      const alt = (input.altTexts?.[idx] || "").trim();
+      const showAlt = alt && plainContent(alt).length >= 3 && plainContent(alt) !== plainContent(s.text);
+      const base = `#${localPos + 1} [${fmtClock(s.start)}] ${who}: ${s.text}`;
+      return showAlt ? `${base}
+  [\u53C2\u8003]: ${alt}` : base;
+    }).join("\n");
+    let raw = null;
+    try {
+      const call = input.llm(
+        proofreadPrompt({
+          title: input.meetingTitle,
+          project: input.projectName,
+          attendees,
+          depts,
+          context: prevContext,
+          ...glossary.length ? { glossary } : {},
+          items: itemLines
+        }),
+        { json: true, timeoutMs: input.timeoutMs ?? 9e4 }
+      );
+      if (input.signal) {
+        let onAbort;
+        try {
+          raw = await Promise.race([
+            call.catch(() => null),
+            new Promise((resolve4) => {
+              if (input.signal.aborted) {
+                resolve4(null);
+                return;
+              }
+              onAbort = () => resolve4(null);
+              input.signal.addEventListener("abort", onAbort, { once: true });
+            })
+          ]);
+        } finally {
+          if (onAbort) input.signal.removeEventListener("abort", onAbort);
+        }
+        if (input.signal.aborted) break;
+      } else {
+        raw = await call;
+      }
+    } catch {
+      raw = null;
+    }
+    if (raw === null) {
+      if (b === 0) return { segments: out, corrected: 0, rejected: 0, repaired: 0, llmAvailable: false };
+      done += indices.length;
+      input.onProgress?.(done, segments.length);
+      continue;
+    }
+    const parsed = parseLlmJson(raw);
+    const list = Array.isArray(parsed?.items) ? parsed.items : Array.isArray(parsed) ? parsed : [];
+    const byId = /* @__PURE__ */ new Map();
+    for (const item of list) {
+      const rawId = item?.id;
+      const id = typeof rawId === "number" ? rawId : typeof rawId === "string" ? Number(rawId.replace(/^#/, "")) : NaN;
+      const text = typeof item?.text === "string" ? item.text.trim() : "";
+      if (Number.isInteger(id) && id >= 1 && id <= indices.length && text && !byId.has(id)) {
+        byId.set(id, text);
+      }
+    }
+    indices.forEach((idx, localPos) => {
+      const cand = byId.get(localPos + 1);
+      if (!cand) return;
+      const origText = out[idx].text;
+      const alt = input.altTexts?.[idx];
+      const byS = revertUnbackedSentences(origText, cand, alt, input.lang);
+      if (byS && !byS.kept) {
+        rejected++;
+        return;
+      }
+      const accepted = acceptProofreadText(origText, byS ? byS.text : cand, alt, input.lang);
+      if (accepted && byS?.reverted && accepted !== origText) repaired++;
+      if (accepted) {
+        if (accepted !== out[idx].text) {
+          out[idx] = { ...out[idx], text: accepted };
+          corrected++;
+        }
+      } else {
+        rejected++;
+      }
+    });
+    done += indices.length;
+    input.onProgress?.(done, segments.length);
+  }
+  return { segments: out, corrected, rejected, repaired, llmAvailable: true };
+}
+
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
-function transcriptForLlm(segments, names, budget = 6e4) {
+var ORGANIZE_TRANSCRIPT_BUDGET = 6e4;
+function transcriptChars(segments, names) {
+  return segments.reduce((a, s, k) => a + `#${k + 1} [${fmtClock(s.start)}] ${names[s.speakerLabel] || s.speakerLabel}: `.length + s.text.replace(/\s+/g, " ").length + 1, 0);
+}
+function transcriptForLlm(segments, names, budget = ORGANIZE_TRANSCRIPT_BUDGET) {
   const lines = segments.map((s, k) => ({ head: `#${k + 1} [${fmtClock(s.start)}] ${names[s.speakerLabel] || s.speakerLabel}: `, text: s.text.replace(/\s+/g, " ") }));
   const total = lines.reduce((a, l) => a + l.head.length + l.text.length + 1, 0);
   if (total <= budget) return lines.map((l) => l.head + l.text).join("\n");
@@ -8064,11 +8701,31 @@ function bestSegmentFor(text, segments) {
   }
   return best && bs >= 0.4 ? [best.id] : [];
 }
+var CN_NUM_RUN_RE = /[零〇一二两三四五六七八九十百千万]+(?:点[零〇一二三四五六七八九]+)?/g;
+var SOURCE_UNITS = new Set(CN_SOURCE_UNITS);
+function sourceNumberTokens(text) {
+  const out = new Set(numberTokens(text));
+  const add = (v) => {
+    if (Number.isFinite(v)) out.add(String(Math.round(v * 100) / 100));
+  };
+  for (const m of text.matchAll(CN_NUM_RUN_RE)) {
+    const run = m[0];
+    const next = text[m.index + run.length] ?? "";
+    if (run.length === 1 && !SOURCE_UNITS.has(next)) continue;
+    const found = [...extractNumericTokens(run)].map(Number);
+    for (const v of found) add(v);
+    if (next === "\u6210") {
+      for (const v of found) if (v > 0 && v <= 10) add(v * 10);
+    }
+  }
+  return out;
+}
 function validateOrganize(raw, segments) {
   if (!raw || typeof raw !== "object") return null;
   const allText = segments.map((s) => s.text).join("\n");
-  const allowed = new Set(numberTokens(allText));
+  const allowed = sourceNumberTokens(allText);
   let dropped = 0;
+  let unbackedDecisions = 0;
   const claimed = /* @__PURE__ */ new Set();
   const topics = [];
   for (const t of Array.isArray(raw.topics) ? raw.topics : []) {
@@ -8091,6 +8748,7 @@ function validateOrganize(raw, segments) {
     }
     if (numberTokens(text).some((n) => !allowed.has(n))) {
       dropped++;
+      unbackedDecisions++;
       continue;
     }
     seen.add(text);
@@ -8112,7 +8770,7 @@ function validateOrganize(raw, segments) {
     if (summary.length >= 3) break;
   }
   if (!topics.length && !decisions.length && !summary.length) return null;
-  return { topics, decisions, summary, dropped };
+  return { topics, decisions, summary, dropped, unbackedDecisions };
 }
 function assignLeftovers(topics, segments) {
   const owner = /* @__PURE__ */ new Map();
@@ -8140,6 +8798,8 @@ async function organizeMinutes(i) {
   if (!segments.length) return { segments, topics: [], decisions: [], summaryLines: [], source: "rules" };
   let parsed = null;
   let note;
+  const chars = transcriptChars(segments, i.speakerNames);
+  const clipped = chars > ORGANIZE_TRANSCRIPT_BUDGET ? (0, import_i18n6.t)("\u8FD9\u573A\u4F1A\u8BAE\u7684\u6587\u5B57\u8BB0\u5F55\u5F88\u957F\uFF08\u7EA6 {n} \u5B57\uFF09\uFF0C\u6574\u7406\u8BAE\u9898\u548C\u51B3\u8BAE\u65F6\u6BCF\u6BB5\u53EA\u770B\u4E86\u524D\u9762\u4E00\u90E8\u5206\uFF0C\u51B3\u8BAE\u53EF\u80FD\u6709\u9057\u6F0F\uFF0C\u8BF7\u5BF9\u7167\u539F\u6587\u8865\u5145", { n: Math.round(chars / 1e3) * 1e3 }) : "";
   try {
     const raw = await i.llm(organizePrompt(transcriptForLlm(segments, i.speakerNames), i.attendeeNames.join("\u3001"), i.prompt), { json: true, timeoutMs: i.timeoutMs ?? 18e4 });
     if (raw === null) note = (0, import_i18n6.t)("\u6A21\u578B\u4E0D\u53EF\u7528\uFF0C\u5DF2\u6309\u89C4\u5219\u6574\u7406");
@@ -8158,6 +8818,7 @@ async function organizeMinutes(i) {
     topics = parsed.topics.length ? assignLeftovers(parsed.topics, segments) : fallbackTopics(segments);
     decisions = parsed.decisions;
     summaryLines = parsed.summary;
+    if (parsed.unbackedDecisions > 0) note = (0, import_i18n6.t)("\u6A21\u578B\u6574\u7406\u7684\u51B3\u8BAE\u91CC\u6709 {n} \u6761\u7684\u6570\u5B57\u5728\u4F1A\u8BAE\u8BB0\u5F55\u91CC\u5BF9\u4E0D\u4E0A\uFF0C\u6CA1\u6709\u91C7\u7528\uFF1B\u8BF7\u5BF9\u7167\u539F\u6587\u6838\u5BF9\u6709\u6CA1\u6709\u6F0F\u6389\u7684\u51B3\u8BAE", { n: parsed.unbackedDecisions });
     if (summaryLines.length < 3) {
       for (const l of fallbackSummary(topics, segments, decisions)) {
         if (summaryLines.length >= 3) break;
@@ -8170,6 +8831,7 @@ async function organizeMinutes(i) {
     decisions = fallbackDecisions(segments);
     summaryLines = fallbackSummary(topics, segments, decisions);
   }
+  if (clipped && source === "llm") note = note ? `${note}\uFF1B${clipped}` : clipped;
   topics = topics.map((t, k) => ({ ...t, id: `tp_${k + 1}` }));
   decisions = decisions.map((d, k) => ({ ...d, id: `dc_${k + 1}` }));
   const topicOf = /* @__PURE__ */ new Map();
@@ -8598,566 +9260,6 @@ function decodeText(buf) {
     }
   }
   return utf8.replace(/^﻿/, "");
-}
-
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/proofread.ts
-var SPECIAL_TOKEN_RE = /<\|[^|]*\|>|<(?:sil|unk|sos|eos|blank|pad|noise)>/gi;
-var PHRASE_LOOP_RE = /(.{2,12}?)\1{2,}/g;
-var HAS_WORD_CHAR_RE = /[\u3400-\u9fffA-Za-z]/;
-var CJK_STUTTER_RE = /([\u4e00-\u9fff])\1{3,}/g;
-var CJK_CHAR_RE = /[\u3400-\u9fff]/g;
-var ALLCAPS_RUN_RE = /(?:^|(?<=[\s\u3400-\u9fff，。？！、；：]))([A-Z][A-Z']*(?:[\s,.-]+[A-Z][A-Z']*){2,})(?=$|[\s\u3400-\u9fff，。？！、；：])/g;
-var HALF_TO_FULL = { ",": "\uFF0C", "?": "\uFF1F", "!": "\uFF01", ":": "\uFF1A", ";": "\uFF1B" };
-var PUNCT_CHAR_RE = /^[，。？！；：、,.?!;:]$/;
-var ZH_PUNCT_RE = /[，。？！；：、]/g;
-var SINGLE_CHAR_OK_PUNCT = /* @__PURE__ */ new Set(["\u597D", "\u5BF9", "\u55EF", "\u554A", "\u54E6", "\u884C", "\u662F", "\u5509", "\u8BF6"]);
-var BARE_CN_DIGITS_RE = /^[零〇一二两三四五六七八九]+$/;
-var TIME_CUE_BEFORE_RE = /(?:上午|下午|晚上|早上|清晨|凌晨|中午|傍晚|今早|今晚|明早|明晚|大概|大约|约|到|从|至|于|在|是)$/;
-function toFullWidthPunct(text) {
-  return text.replace(
-    /([\u3400-\u9fff\uff00-\uffef])\s*([,?!:;])\s*|([,?!:;])\s*(?=[\u3400-\u9fff])/g,
-    (_m, before, p1, p2) => before ? before + HALF_TO_FULL[p1] : HALF_TO_FULL[p2]
-  );
-}
-function isAllCapsHallucination(run) {
-  const letters = (run.match(/[A-Z]/g) || []).length;
-  if (letters < 10) return false;
-  const words = run.trim().split(/[\s,.'-]+/).filter(Boolean);
-  if (words.length >= 4) return true;
-  if (words.length >= 3 && (run.includes("'") || words.some((w) => w.length >= 4))) return true;
-  return false;
-}
-function stripAsrArtifacts(text, lang) {
-  let t = String(text || "").replace(SPECIAL_TOKEN_RE, " ");
-  t = t.replace(PHRASE_LOOP_RE, (m, g1) => HAS_WORD_CHAR_RE.test(g1) ? g1 : m).replace(CJK_STUTTER_RE, "$1");
-  const isZh = !lang || lang.startsWith("zh") || lang === "yue";
-  const cjk = (t.match(CJK_CHAR_RE) || []).length;
-  if (isZh && cjk >= 4) {
-    t = t.replace(ALLCAPS_RUN_RE, (m) => isAllCapsHallucination(m) ? " " : m);
-  }
-  t = t.replace(/(?<=[\u3400-\u9fff\u3000-\u303f\uff00-\uffef])\s+(?=[\u3400-\u9fff\u3000-\u303f\uff00-\uffef])/g, "");
-  return t.replace(/\s+/g, " ").trim();
-}
-function parseCnDecimal(raw) {
-  const s = (raw || "").trim();
-  if (!s) return null;
-  const parts = s.split("\u70B9");
-  if (parts.length > 2) return null;
-  const intPart = parts[0];
-  if (!intPart) return null;
-  if (intPart.length > 1 && BARE_CN_DIGITS_RE.test(intPart)) return null;
-  const intVal = cnToInt(intPart);
-  if (intVal === null || !Number.isFinite(intVal)) return null;
-  if (parts.length === 1) return String(intVal);
-  const fracRaw = parts[1];
-  if (!fracRaw || !/^[零〇一二三四五六七八九]+$/.test(fracRaw)) return null;
-  const frac = Array.from(fracRaw, (c) => String(CN_DIGIT[c])).join("");
-  return `${intVal}.${frac}`;
-}
-var CN_NUM_CHARS = "(?:(?![\u767E\u5343\u4E07]\u5206\u4E4B)[\u96F6\u3007\u4E00\u4E8C\u4E24\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341\u767E\u5343\u4E07\u70B9])+";
-var CLOCK_BLOCK_PREV = "[^\\d\u96F6\u3007\u4E00\u4E8C\u4E24\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341\u767E\u5343\u4E07\u7B2C\u6709\u6CA1\u5DEE\u8FD9\u90A3\u54EA\u67D0\u91CD\u7F51\u8BD5\u7279\u4F18\u7F3A\u4EAE\u96BE\u75DB\u89C2\u8981\u51E0\u591A\u5C11]";
-function normalizeSpokenNumbersZh(text) {
-  if (!text) return text;
-  let t = text;
-  t = t.replace(new RegExp(`\u767E\u5206\u4E4B(${CN_NUM_CHARS})`, "g"), (m, num2) => {
-    const v = parseCnDecimal(num2);
-    return v !== null ? `${v}%` : m;
-  });
-  t = t.replace(new RegExp(`\u5343\u5206\u4E4B(${CN_NUM_CHARS})`, "g"), (m, num2) => {
-    const v = parseCnDecimal(num2);
-    return v !== null ? `${v}\u2030` : m;
-  });
-  t = t.replace(new RegExp(`\u4E07\u5206\u4E4B(${CN_NUM_CHARS})`, "g"), (m, num2) => {
-    const v = parseCnDecimal(num2);
-    return v !== null ? `\u4E07\u5206\u4E4B${v}` : m;
-  });
-  t = t.replace(/([零〇一二两三四五六七八九十百]+(?:点[零〇一二三四五六七八九]+)?)个百分点/g, (m, num2) => {
-    const v = parseCnDecimal(num2);
-    return v !== null ? `${v}\u4E2A\u767E\u5206\u70B9` : m;
-  });
-  t = t.replace(
-    new RegExp(`(^|${CLOCK_BLOCK_PREV})([\u96F6\u4E00\u4E8C\u4E24\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341]{1,3})\u70B9(\u949F|\u534A(?!\u5C0F\u65F6|\u949F\u5934)|(?:\u96F6?[\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D]|[\u4E00\u4E8C\u4E09\u56DB\u4E94]?\u5341[\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D]?)\u5206(?!\u949F))`, "g"),
-    (m, prev, hourRaw, tail, offset, full) => {
-      if (hourRaw.length > 1 && BARE_CN_DIGITS_RE.test(hourRaw)) return m;
-      const h = cnToInt(hourRaw);
-      if (h === null || h < 0 || h > 24) return m;
-      if (tail === "\u949F" || tail === "\u534A") return `${prev}${h}\u70B9${tail}`;
-      if (tail === "\u5341\u5206") {
-        const beforeHour = full.slice(Math.max(0, offset - 3), offset + prev.length);
-        if (!TIME_CUE_BEFORE_RE.test(beforeHour)) return m;
-      }
-      const minRaw = tail.slice(0, -1);
-      if (minRaw.length > 1 && !minRaw.startsWith("\u96F6") && BARE_CN_DIGITS_RE.test(minRaw)) return m;
-      const leadZero = minRaw.startsWith("\u96F6") && minRaw.length === 2;
-      const min = cnToInt(leadZero ? minRaw.slice(1) : minRaw);
-      if (min === null || min < 0 || min > 59) return m;
-      return `${prev}${h}\u70B9${leadZero ? `0${min}` : min}\u5206`;
-    }
-  );
-  return t;
-}
-function isContentChar(ch) {
-  return /[\u3400-\u9fffA-Za-z0-9%‰]/.test(ch);
-}
-function isNumericInnerPunct(s, idx) {
-  const ch = s[idx];
-  if (ch !== "." && ch !== ":" && ch !== ",") return false;
-  return /\d/.test(s[idx - 1] || "") && /\d/.test(s[idx + 1] || "");
-}
-function normalizePunctMark(p, hasZh) {
-  if (!hasZh) return p;
-  if (p === ".") return "\u3002";
-  return HALF_TO_FULL[p] || p;
-}
-function transferPunctuation(primary, secondary) {
-  const p = (primary || "").trim();
-  const s = (secondary || "").trim();
-  if (!p || !s) return p;
-  const pCjk = (p.match(CJK_CHAR_RE) || []).length;
-  const pPunct = (p.match(ZH_PUNCT_RE) || []).length;
-  const punctEnough = pCjk < 30 ? 1 : Math.max(2, Math.floor(pCjk / 25));
-  if (pCjk < 6 || pPunct >= punctEnough) return p;
-  if (!/[，。？！；：、,.?!;:]/.test(s)) return p;
-  const pChars = [];
-  const pPos = [];
-  for (let i = 0; i < p.length; i++) {
-    if (isContentChar(p[i])) {
-      pChars.push(p[i].toLowerCase());
-      pPos.push(i);
-    }
-  }
-  const sChars = [];
-  const sPunctAfter = [];
-  for (let j = 0; j < s.length; j++) {
-    const ch = s[j];
-    if (isContentChar(ch)) {
-      sChars.push(ch.toLowerCase());
-      sPunctAfter.push("");
-    } else if (PUNCT_CHAR_RE.test(ch) && !isNumericInnerPunct(s, j) && sPunctAfter.length > 0 && !sPunctAfter[sPunctAfter.length - 1]) {
-      sPunctAfter[sPunctAfter.length - 1] = normalizePunctMark(ch, pCjk >= 4);
-    }
-  }
-  const m = pChars.length;
-  const n = sChars.length;
-  if (m < 4 || n < 4 || !sPunctAfter.some(Boolean)) return p;
-  const matches = [];
-  if (m * n <= 25e4) {
-    const cols = n + 1;
-    const dp = new Uint16Array((m + 1) * cols);
-    for (let i2 = 1; i2 <= m; i2++) {
-      const row = i2 * cols;
-      const prev = (i2 - 1) * cols;
-      const ci = pChars[i2 - 1];
-      for (let j2 = 1; j2 <= n; j2++) {
-        if (ci === sChars[j2 - 1]) dp[row + j2] = dp[prev + j2 - 1] + 1;
-        else dp[row + j2] = dp[prev + j2] >= dp[row + j2 - 1] ? dp[prev + j2] : dp[row + j2 - 1];
-      }
-    }
-    let i = m;
-    let j = n;
-    while (i > 0 && j > 0) {
-      if (pChars[i - 1] === sChars[j - 1]) {
-        matches.push([i - 1, j - 1]);
-        i--;
-        j--;
-      } else if (dp[(i - 1) * cols + j] >= dp[i * cols + (j - 1)]) i--;
-      else j--;
-    }
-    matches.reverse();
-  } else {
-    let jCur = 0;
-    for (let i = 0; i < m && jCur < n; i++) {
-      const hi = Math.min(n, jCur + 32);
-      for (let j = jCur; j < hi; j++) {
-        if (pChars[i] !== sChars[j]) continue;
-        if (j - jCur > 8 && !(i + 1 < m && j + 1 < n && pChars[i + 1] === sChars[j + 1])) continue;
-        matches.push([i, j]);
-        jCur = j + 1;
-        break;
-      }
-    }
-  }
-  if (matches.length < Math.max(3, Math.floor(Math.min(m, n) * 0.25))) return p;
-  const sToP = new Map(matches.map(([pi, sj]) => [sj, pi]));
-  const insertAfter = /* @__PURE__ */ new Map();
-  let mi = 0;
-  let lastPunctPi = -10;
-  for (let sj = 0; sj < n - 1; sj++) {
-    const mark = sPunctAfter[sj];
-    if (!mark) continue;
-    while (mi < matches.length && matches[mi][1] < sj) mi++;
-    let pi = sToP.get(sj);
-    if (pi === void 0) {
-      const prev = mi > 0 ? matches[mi - 1] : null;
-      const next = mi < matches.length ? matches[mi] : null;
-      if (prev && next && next[0] > prev[0] && next[1] > prev[1] && next[0] - prev[0] <= 8 && next[1] - prev[1] <= 8) {
-        const est = prev[0] + Math.round((sj - prev[1]) * (next[0] - prev[0]) / (next[1] - prev[1]));
-        pi = Math.max(prev[0], Math.min(next[0] - 1, est));
-      } else if (prev && !next && sj - prev[1] <= 4) {
-        pi = Math.min(m - 1, prev[0] + (sj - prev[1]));
-      }
-    }
-    if (pi === void 0) continue;
-    if (pi === 0 && !SINGLE_CHAR_OK_PUNCT.has(pChars[0])) continue;
-    if (pi >= m - 2 || pi - lastPunctPi < 2) continue;
-    let pos = pPos[pi];
-    if (pos + 1 < p.length && /[A-Za-z0-9]/.test(p[pos]) && /[A-Za-z0-9]/.test(p[pos + 1])) continue;
-    while (pos + 1 < p.length && /[%‰）)\]》」”’]/.test(p[pos + 1])) pos++;
-    if (pos > 0 && PUNCT_CHAR_RE.test(p[pos - 1])) continue;
-    if (pos + 1 < p.length && PUNCT_CHAR_RE.test(p[pos + 1])) continue;
-    if (!insertAfter.has(pos)) {
-      insertAfter.set(pos, mark);
-      lastPunctPi = pi;
-    }
-  }
-  const endMark = sPunctAfter[n - 1];
-  if (endMark && /[。？！]/.test(endMark) && !/[，。？！；：、,.?!;:]$/.test(p)) {
-    let endPos = pPos[m - 1];
-    while (endPos + 1 < p.length && /[%‰）)\]》」”’]/.test(p[endPos + 1])) endPos++;
-    insertAfter.set(endPos, endMark);
-  }
-  if (!insertAfter.size) return p;
-  let out = "";
-  for (let idx = 0; idx < p.length; idx++) {
-    out += p[idx];
-    const mark = insertAfter.get(idx);
-    if (mark) out += mark;
-  }
-  return toFullWidthPunct(out).replace(/([，。？！；：、])\s+/g, "$1").trim();
-}
-var MAX_BATCH_SEGS = 25;
-var MAX_BATCH_CHARS = 2800;
-var META_LEAK_RE = /^(?:校对后|修正后|校对结果|原文|注[:：]|说明[:：]|以下为)/;
-function plainContent(s) {
-  return (s || "").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
-}
-function extractNumericTokens(text) {
-  const out = /* @__PURE__ */ new Set();
-  const addNum = (v) => {
-    if (v !== null && Number.isFinite(v)) out.add(String(Math.round(v * 1e3) / 1e3));
-  };
-  const s = text || "";
-  for (const m of s.matchAll(/\d+(?:\.\d+)?/g)) addNum(Number(m[0]));
-  for (const m of s.matchAll(/[零〇一二两三四五六七八九十百千万]+(?:点[零〇一二三四五六七八九]+(?![十百千万]))?/g)) {
-    const raw = m[0];
-    const parsed = parseCnDecimal(raw);
-    if (parsed !== null) addNum(Number(parsed));
-    if (raw.includes("\u70B9")) {
-      const [lh, rh] = raw.split("\u70B9");
-      if (lh) addNum(cnToInt(lh));
-      if (rh) addNum(cnToInt(rh.replace(/^零+/, "") || "\u96F6"));
-    } else {
-      addNum(cnToInt(raw));
-    }
-    const unitM = /^([零〇一二两三四五六七八九十百]+(?:点[零〇一二三四五六七八九]+)?)([万千百])$/.exec(raw);
-    if (unitM) {
-      const coeff = parseCnDecimal(unitM[1]);
-      if (coeff !== null) addNum(Number(coeff));
-    }
-    const shortM = /^([一二两三四五六七八九十]+)([百千万])([一二两三四五六七八九])$/.exec(raw);
-    if (shortM) {
-      const head2 = cnToInt(shortM[1]);
-      const unit3 = shortM[2] === "\u767E" ? 100 : shortM[2] === "\u5343" ? 1e3 : 1e4;
-      const tail = CN_DIGIT[shortM[3]];
-      if (head2 !== null && tail !== void 0) addNum(head2 * unit3 + tail * (unit3 / 10));
-    }
-    for (const ch of raw) {
-      if (ch in CN_DIGIT) out.add(String(CN_DIGIT[ch]));
-    }
-  }
-  return out;
-}
-function charOverlapRecall(a, b) {
-  if (!a || !b) return 0;
-  const setB = new Set(b);
-  let hit = 0;
-  for (const ch of a) if (setB.has(ch)) hit++;
-  return hit / a.length;
-}
-var numKey = (raw) => {
-  const n = Number(raw);
-  return Number.isFinite(n) ? String(Math.round(n * 1e3) / 1e3) : null;
-};
-function unitNumbers(text) {
-  const t = normalizeSpokenNumbersZh(text || "");
-  const out = [];
-  const add = (raw, unit3) => {
-    const v = numKey(raw);
-    if (v !== null) out.push({ v, unit: unit3 });
-  };
-  for (const m of t.matchAll(/百分之\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*%/g)) add(m[1] ?? m[2], "%");
-  for (const m of t.matchAll(/千分之\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*‰/g)) add(m[1] ?? m[2], "\u2030");
-  for (const m of t.matchAll(/万分之\s*(\d+(?:\.\d+)?)/g)) add(m[1], "\u4E07\u5206\u4E4B");
-  for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*个百分点/g)) add(m[1], "\u767E\u5206\u70B9");
-  return out;
-}
-function numbersBacked(orig, cand, alt) {
-  const candNums = cand.match(/\d+(?:\.\d+)?/g) || [];
-  if (!candNums.length) return true;
-  const allowed = extractNumericTokens(`${orig} ${alt || ""}`);
-  for (const raw of candNums) {
-    const key2 = numKey(raw);
-    if (key2 !== null && !allowed.has(key2)) return false;
-  }
-  const inOrig = extractNumericTokens(orig);
-  const altUnits = new Set(unitNumbers(alt || "").map((x) => `${x.v}|${x.unit}`));
-  for (const x of unitNumbers(cand)) {
-    if (inOrig.has(x.v)) continue;
-    if (!altUnits.has(`${x.v}|${x.unit}`)) return false;
-  }
-  return true;
-}
-var ALIGN_DROP_RE = /[\s，。？！；：、,?!;:“”"'‘’（）()《》〈〉【】\[\]…—\-~·]/;
-function alignChars(text) {
-  const chars = [];
-  const pos = [];
-  Array.from(text).reduce((at, ch) => {
-    if (!ALIGN_DROP_RE.test(ch)) {
-      chars.push(ch);
-      pos.push(at);
-    }
-    return at + ch.length;
-  }, 0);
-  return { chars, pos };
-}
-function sentenceNumbersOk(origPart, sent, orig, alt) {
-  if (!numbersBacked(orig, sent, alt)) return false;
-  const keyOf = (x) => `${x.v}|${x.unit}`;
-  const part = unitNumbers(origPart);
-  const have = new Set(part.map(keyOf));
-  const candNums = unitNumbers(sent);
-  const candKeys = new Set(candNums.map(keyOf));
-  const droppedUnits = new Set(part.filter((x) => !candKeys.has(keyOf(x))).map((x) => x.unit));
-  const altKeys = new Set(unitNumbers(alt || "").map(keyOf));
-  for (const x of candNums) {
-    if (have.has(keyOf(x))) continue;
-    if (droppedUnits.has(x.unit)) return false;
-    if (!altKeys.has(keyOf(x))) return false;
-  }
-  return true;
-}
-function revertUnbackedSentences(orig, candidate, alt, lang) {
-  const cand = toFullWidthPunct(stripAsrArtifacts(candidate || "", lang));
-  if (!cand || !orig) return null;
-  const a = alignChars(cand);
-  const b = alignChars(orig);
-  const n = a.chars.length;
-  const m = b.chars.length;
-  if (!n || !m || n * m > 4e6) return null;
-  const w = m + 1;
-  const dp = new Uint32Array((n + 1) * w);
-  for (let i2 = 0; i2 <= n; i2++) dp[i2 * w] = i2;
-  for (let j2 = 0; j2 <= m; j2++) dp[j2] = j2;
-  for (let i2 = 1; i2 <= n; i2++) {
-    for (let j2 = 1; j2 <= m; j2++) {
-      const sub = dp[(i2 - 1) * w + j2 - 1] + (a.chars[i2 - 1] === b.chars[j2 - 1] ? 0 : 1);
-      dp[i2 * w + j2] = Math.min(sub, dp[(i2 - 1) * w + j2] + 1, dp[i2 * w + j2 - 1] + 1);
-    }
-  }
-  const used = new Int32Array(n + 1);
-  let i = n;
-  let j = m;
-  used[n] = m;
-  while (i > 0) {
-    if (j > 0 && dp[i * w + j] === dp[(i - 1) * w + j - 1] + (a.chars[i - 1] === b.chars[j - 1] ? 0 : 1)) {
-      i--;
-      j--;
-    } else if (dp[i * w + j] === dp[(i - 1) * w + j] + 1) {
-      i--;
-    } else {
-      j--;
-      continue;
-    }
-    used[i] = j;
-  }
-  used[0] = 0;
-  const pieces = [];
-  let start = 0;
-  for (const mm of cand.matchAll(/[。！？；!?;]+/g)) {
-    const end = mm.index + mm[0].length;
-    pieces.push({ text: cand.slice(start, end), from: 0, to: 0 });
-    start = end;
-  }
-  if (start < cand.length) pieces.push({ text: cand.slice(start), from: 0, to: 0 });
-  let k = 0;
-  for (const p of pieces) {
-    const before = k;
-    k += alignChars(p.text).chars.length;
-    p.from = used[before];
-    p.to = used[k];
-  }
-  let reverted = 0;
-  let kept = 0;
-  const out = pieces.map((p) => {
-    const origPart = p.to > p.from ? orig.slice(b.pos[p.from], p.to < m ? b.pos[p.to] : orig.length).trim() : "";
-    if (sentenceNumbersOk(origPart, p.text, orig, alt)) {
-      kept++;
-      return p.text;
-    }
-    reverted++;
-    if (!origPart) return "";
-    const endMark = /[。！？；!?;]+$/.exec(p.text)?.[0] || "";
-    return /[，。？！；：、,.?!;:]$/.test(origPart) ? origPart : origPart + endMark;
-  });
-  return { text: reverted ? out.join("").trim() : cand, reverted, kept };
-}
-function parseGlossary(raw) {
-  const list = Array.isArray(raw) ? raw : String(raw || "").split(/[\n\r,，、;；]+/);
-  const out = [];
-  for (const x of list) {
-    const t = String(x || "").trim().replace(/\s+/g, " ");
-    if (!t || t.length > 30 || out.includes(t)) continue;
-    out.push(t);
-    if (out.length >= 300) break;
-  }
-  return out;
-}
-function acceptProofreadText(orig, candidate, alt, lang) {
-  const cleanCand = toFullWidthPunct(stripAsrArtifacts(candidate || "", lang));
-  if (!cleanCand) return null;
-  if (META_LEAK_RE.test(cleanCand) && !META_LEAK_RE.test(orig)) return null;
-  const pOrig = plainContent(orig);
-  const pCand = plainContent(cleanCand);
-  const pAlt = plainContent(alt || "");
-  if (!pCand) return null;
-  const refMin = pAlt.length >= 4 ? Math.min(pOrig.length, pAlt.length) : pOrig.length;
-  const refMax = pAlt.length >= 4 ? Math.max(pOrig.length, pAlt.length) : pOrig.length;
-  if (pCand.length < Math.floor(refMin * 0.55) - 4) return null;
-  if (pCand.length > Math.ceil(refMax * 1.35) + 8) return null;
-  if (!numbersBacked(orig, cleanCand, alt)) return null;
-  if (pOrig.length >= 12) {
-    const ovOrig = charOverlapRecall(pCand, pOrig);
-    const ovAlt = pAlt.length >= 6 ? charOverlapRecall(pCand, pAlt) : 0;
-    if (Math.max(ovOrig, ovAlt) < 0.2) return null;
-  }
-  return cleanCand;
-}
-function makeProofreadBatches(segments) {
-  const batches = [];
-  let cur = [];
-  let chars = 0;
-  for (let i = 0; i < segments.length; i++) {
-    const len = segments[i].text.length;
-    if (cur.length && (cur.length >= MAX_BATCH_SEGS || chars + len > MAX_BATCH_CHARS)) {
-      batches.push(cur);
-      cur = [];
-      chars = 0;
-    }
-    cur.push(i);
-    chars += len;
-  }
-  if (cur.length) batches.push(cur);
-  return batches;
-}
-async function proofreadSegments(input) {
-  const { segments } = input;
-  if (!segments.length) return { segments, corrected: 0, rejected: 0, repaired: 0, llmAvailable: true };
-  const out = segments.map((s) => ({ ...s }));
-  const batches = makeProofreadBatches(out);
-  const attendees = (input.attendeeNames || []).filter(Boolean).slice(0, 40).join("\u3001");
-  const depts = (input.deptNames || []).filter(Boolean).slice(0, 30).join("\u3001");
-  let corrected = 0;
-  let rejected = 0;
-  let repaired = 0;
-  let done = 0;
-  const glossary = parseGlossary(input.glossary).slice(0, 200);
-  for (let b = 0; b < batches.length; b++) {
-    if (input.signal?.aborted) break;
-    const indices = batches[b];
-    const prevContext = b > 0 ? batches[b - 1].slice(-2).map((idx) => {
-      const s = out[idx];
-      const who = input.speakerNames[s.speakerLabel] || s.speakerLabel;
-      return `[${fmtClock(s.start)}] ${who}: ${truncate(s.text, 200)}`;
-    }).join("\n") : void 0;
-    const itemLines = indices.map((idx, localPos) => {
-      const s = out[idx];
-      const who = input.speakerNames[s.speakerLabel] || s.speakerLabel;
-      const alt = (input.altTexts?.[idx] || "").trim();
-      const showAlt = alt && plainContent(alt).length >= 3 && plainContent(alt) !== plainContent(s.text);
-      const base = `#${localPos + 1} [${fmtClock(s.start)}] ${who}: ${s.text}`;
-      return showAlt ? `${base}
-  [\u53C2\u8003]: ${alt}` : base;
-    }).join("\n");
-    let raw = null;
-    try {
-      const call = input.llm(
-        proofreadPrompt({
-          title: input.meetingTitle,
-          project: input.projectName,
-          attendees,
-          depts,
-          context: prevContext,
-          ...glossary.length ? { glossary } : {},
-          items: itemLines
-        }),
-        { json: true, timeoutMs: input.timeoutMs ?? 9e4 }
-      );
-      if (input.signal) {
-        let onAbort;
-        try {
-          raw = await Promise.race([
-            call.catch(() => null),
-            new Promise((resolve4) => {
-              if (input.signal.aborted) {
-                resolve4(null);
-                return;
-              }
-              onAbort = () => resolve4(null);
-              input.signal.addEventListener("abort", onAbort, { once: true });
-            })
-          ]);
-        } finally {
-          if (onAbort) input.signal.removeEventListener("abort", onAbort);
-        }
-        if (input.signal.aborted) break;
-      } else {
-        raw = await call;
-      }
-    } catch {
-      raw = null;
-    }
-    if (raw === null) {
-      if (b === 0) return { segments: out, corrected: 0, rejected: 0, repaired: 0, llmAvailable: false };
-      done += indices.length;
-      input.onProgress?.(done, segments.length);
-      continue;
-    }
-    const parsed = parseLlmJson(raw);
-    const list = Array.isArray(parsed?.items) ? parsed.items : Array.isArray(parsed) ? parsed : [];
-    const byId = /* @__PURE__ */ new Map();
-    for (const item of list) {
-      const rawId = item?.id;
-      const id = typeof rawId === "number" ? rawId : typeof rawId === "string" ? Number(rawId.replace(/^#/, "")) : NaN;
-      const text = typeof item?.text === "string" ? item.text.trim() : "";
-      if (Number.isInteger(id) && id >= 1 && id <= indices.length && text && !byId.has(id)) {
-        byId.set(id, text);
-      }
-    }
-    indices.forEach((idx, localPos) => {
-      const cand = byId.get(localPos + 1);
-      if (!cand) return;
-      const origText = out[idx].text;
-      const alt = input.altTexts?.[idx];
-      const byS = revertUnbackedSentences(origText, cand, alt, input.lang);
-      if (byS && !byS.kept) {
-        rejected++;
-        return;
-      }
-      const accepted = acceptProofreadText(origText, byS ? byS.text : cand, alt, input.lang);
-      if (accepted && byS?.reverted && accepted !== origText) repaired++;
-      if (accepted) {
-        if (accepted !== out[idx].text) {
-          out[idx] = { ...out[idx], text: accepted };
-          corrected++;
-        }
-      } else {
-        rejected++;
-      }
-    });
-    done += indices.length;
-    input.onProgress?.(done, segments.length);
-  }
-  return { segments: out, corrected, rejected, repaired, llmAvailable: true };
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/voiceprint.ts
@@ -9612,23 +9714,46 @@ function deptsMentioned(text, org) {
   hits.sort((a, b) => a.pos - b.pos);
   return [...new Set(hits.map((h) => h.id))];
 }
-function dueFromText(text, today) {
+function cnDatesToDigits(text) {
+  const num2 = (raw, max) => {
+    const v = cnToInt(raw);
+    return v !== null && Number.isInteger(v) && v >= 1 && v <= max ? String(v) : null;
+  };
+  return text.replace(/([零〇一二三四五六七八九]{4})年/g, (m, y) => {
+    const v = cnToInt(y);
+    return v !== null && v >= 2e3 && v <= 2100 ? `${v}\u5E74` : m;
+  }).replace(/([一二两三四五六七八九十]{1,3})月([一二两三四五六七八九十]{1,3})(日|号)/g, (m, mo, d, tail) => {
+    const mm = num2(mo, 12);
+    const dd = num2(d, 31);
+    return mm && dd ? `${mm}\u6708${dd}${tail}` : m;
+  });
+}
+function scanDates(text, today) {
   const year = Number(today.slice(0, 4));
   const validFuture = (c) => isDateStr(c) && c >= today && daysBetween(today, c) <= 366;
+  const src = cnDatesToDigits(text);
+  const found = [];
   const fullRe = /(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?/g;
-  for (const m of text.matchAll(fullRe)) {
+  for (const m of src.matchAll(fullRe)) {
     const c = `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
-    if (validFuture(c)) return c;
+    if (validFuture(c)) found.push({ at: m.index, date: c, full: true });
   }
-  const stripped = text.replace(fullRe, " ");
+  const stripped = src.replace(fullRe, (m) => " ".repeat(m.length));
   for (const m of stripped.matchAll(/(?<![\d/])(\d{1,2})\s*(?:月|\/)\s*(\d{1,2})\s*(?:日|号)?(?![\d/])/g)) {
     const mm = m[1].padStart(2, "0");
     const dd = m[2].padStart(2, "0");
     let c = `${year}-${mm}-${dd}`;
     if (!isDateStr(c) || c < today) c = `${year + 1}-${mm}-${dd}`;
-    if (validFuture(c)) return c;
+    if (validFuture(c)) found.push({ at: m.index, date: c, full: false });
   }
-  return null;
+  return found.sort((a, b) => a.at - b.at);
+}
+function datesFromText(text, today) {
+  return [...new Set(scanDates(text, today).map((x) => x.date))];
+}
+function dueFromText(text, today) {
+  const all = scanDates(text, today);
+  return (all.find((x) => x.full) ?? all[0])?.date ?? null;
 }
 function defaultDue(text, today) {
   return addDays(today, URGENT_WORDS.some((w) => text.includes(w)) ? 7 : 14);
@@ -9706,6 +9831,9 @@ async function generatePlan(i) {
         if (!isDateStr(due) || due <= today || daysBetween(today, due) > 366) {
           const t = dec?.text || title;
           due = dueFromText(t, today) || defaultDue(t, today);
+        } else if (dec) {
+          const written = datesFromText(dec.text, today);
+          if (written.length && due > written.reduce((a, b) => a > b ? a : b)) due = dueFromText(dec.text, today);
         }
         for (const deptId of ids) {
           const key2 = `${deptId}|${title}`;
@@ -10264,6 +10392,7 @@ function echoesPrompt(raw, prompt) {
 }
 var RETRY_MIN_SPEECH_SEC = 1;
 var SLICE_HIGHPASS_HZ = 200;
+var HALLU_SENTENCE_SLACK = 14;
 function cleanAsrText(text, names = []) {
   let t = stripAsrArtifacts(text);
   if (!t) return "";
@@ -10272,7 +10401,7 @@ function cleanAsrText(text, names = []) {
   const kept = splitSentences(t).filter((s) => {
     const n = normForMatch(s);
     if (!n) return false;
-    if (HALLU_NORM.some((h) => h && n.includes(h))) return false;
+    if (HALLU_NORM.some((h) => h && n.includes(h) && n.length <= h.length + HALLU_SENTENCE_SLACK)) return false;
     if (namesNorm && n.length >= 4 && namesNorm.includes(n)) return false;
     return true;
   });
@@ -10477,12 +10606,13 @@ async function runAudio(input, files, rt, report) {
   let lang = "zh";
   if (!useAgent) {
     report("transcribe", 6, (0, import_i18n10.t)("\u8BC6\u522B\u8BED\u79CD"));
-    const sample = slices.slice().sort((a, b) => b.end - b.start - (a.end - a.start)).slice(0, 3);
-    const detectArg = input.asrModel !== "whisper" && rt.senseVoiceDir ? asrModelArg("sensevoice", rt) : rt.detectModel || rt.whisperModel || (rt.senseVoiceDir ? asrModelArg("sensevoice", rt) : "");
+    const svDetect = !!rt.senseVoiceDir && (input.asrModel !== "whisper" || !rt.detectModel && !rt.whisperModel);
+    const detectArg = svDetect ? asrModelArg("sensevoice", rt) : rt.detectModel || rt.whisperModel || "";
+    const sample = svDetect ? languageSamples(slices, LANG_SAMPLES_SPREAD) : slices.slice().sort((a, b) => b.end - b.start - (a.end - a.start)).slice(0, 3);
     if (detectArg) {
       try {
         const d2 = await detectLanguage(workerSpecFor(rt, { asr: true, emb: false, threads: 4, model: detectArg }), wav, sample, cfg.createWorker, signal);
-        if (d2.lang && d2.prob >= 0.5) lang = d2.lang;
+        if (d2.lang && d2.prob >= 0.5 && languageVoteOk(d2)) lang = d2.lang;
       } catch (e) {
         if (e?.aborted || signal?.aborted) throw abortError();
       }
@@ -10495,6 +10625,9 @@ async function runAudio(input, files, rt, report) {
   const glossary = input.glossary || [];
   const hotwords = !useAgent && (engine === "firered" || engine === "sensevoice") && rt.hotwordDir && glossary.length ? hotwordsFromGlossary(glossary) : [];
   const asrArg = engine ? asrModelArg(engine, rt, lang, hotwords.length ? { dir: rt.hotwordDir, words: hotwords } : null) : null;
+  if (hotwords.length && lang && !String(lang).toLowerCase().startsWith("zh")) {
+    report("transcribe", 6, (0, import_i18n10.t)("\u8FD9\u573A\u4F1A\u8BAE\u8BC6\u522B\u4E3A{p0}\uFF0C\u70ED\u8BCD\u589E\u5F3A\u53EA\u652F\u6301\u666E\u901A\u8BDD\uFF1A\u672F\u8BED\u8868\u8FD9\u6B21\u53EA\u5728\u5927\u6A21\u578B\u6821\u5BF9\u65F6\u53C2\u8003", { p0: languageName(lang) }));
+  }
   if (glossary.length && !useAgent && (engine === "firered" || engine === "sensevoice") && !rt.hotwordDir) {
     report("transcribe", 6, (0, import_i18n10.t)("\u586B\u4E86\u8F6C\u5199\u672F\u8BED\u8868\uFF0C\u4F46\u8FD8\u6CA1\u4E0B\u8F7D\u70ED\u8BCD\u589E\u5F3A\u6A21\u578B\uFF1A\u672F\u8BED\u8868\u53EA\u5728\u5927\u6A21\u578B\u6821\u5BF9\u65F6\u53C2\u8003\uFF08\u7CFB\u7EDF\u8BBE\u7F6E \u2192 AI \u80FD\u529B\u914D\u7F6E\u91CC\u53EF\u4EE5\u4E0B\u8F7D\uFF09"));
   }
@@ -10604,6 +10737,7 @@ async function runAudio(input, files, rt, report) {
     outs = await agentTranscribeAll(wav, asrSlices, rt, par, signal, onProgress, report, fn, useCloud ? 3 : 2, preEmbs, preEmb2s, speakerScanFailed);
   } else {
     const needEmbInAsr = hasSpeakerModel && !preEmbs;
+    let svWarned = false;
     outs = await runSlices(workerSpecFor(rt, { asr: true, emb: needEmbInAsr, threads: par.threads, model: asrArg }), wav, asrSlices, {
       workers: par.workers,
       asr: true,
@@ -10614,7 +10748,13 @@ async function runAudio(input, files, rt, report) {
       batchCount: par.batch,
       signal,
       onProgress,
-      createWorker: cfg.createWorker
+      createWorker: cfg.createWorker,
+      // FireRedASR2 自己不出标点，跑飞时也靠 SenseVoice 兜底：它没加载上时转写照常，但全场没标点、没兜底，得让人知道为什么
+      onReady: (ready) => {
+        if (!ready.svError || svWarned) return;
+        svWarned = true;
+        report("transcribe", 9, (0, import_i18n10.t)("\u6807\u70B9\u548C\u515C\u5E95\u7528\u7684 SenseVoice \u6A21\u578B\u6CA1\u6709\u52A0\u8F7D\u4E0A\uFF0C\u672C\u6B21\u8F6C\u5199\u6CA1\u6709\u6807\u70B9\u3001\u4E2A\u522B\u542C\u4E0D\u6E05\u7684\u5730\u65B9\u4E5F\u6CA1\u6709\u7B2C\u4E8C\u4E2A\u6A21\u578B\u515C\u5E95\uFF1B\u53EF\u5728\u8BBE\u7F6E\u91CC\u91CD\u65B0\u4E0B\u8F7D\u8F6C\u5199\u6A21\u578B\u540E\u91CD\u65B0\u8F6C\u5199"));
+      }
     });
     if (preEmbs && !preDiar) {
       outs.forEach((o, i) => {
@@ -10795,6 +10935,39 @@ function raceAbort(p, signal) {
       }
     );
   });
+}
+var LANG_SAMPLES_SPREAD = 9;
+var LANG_MIN_SHARE = 0.6;
+function languageSamples(slices, n) {
+  if (slices.length <= n) return slices.slice();
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    const from = Math.floor(k * slices.length / n);
+    const to = Math.floor((k + 1) * slices.length / n);
+    let best = slices[from];
+    for (let i = from + 1; i < to; i++) if (slices[i].end - slices[i].start > best.end - best.start) best = slices[i];
+    out.push(best);
+  }
+  return out;
+}
+function languageVoteOk(d) {
+  if (!d.lang) return false;
+  if (String(d.lang).toLowerCase().startsWith("zh")) return true;
+  return d.share === void 0 || d.share >= LANG_MIN_SHARE;
+}
+function languageName(lang) {
+  switch (String(lang).toLowerCase()) {
+    case "yue":
+      return (0, import_i18n10.t)("\u7CA4\u8BED");
+    case "en":
+      return (0, import_i18n10.t)("\u82F1\u8BED");
+    case "ja":
+      return (0, import_i18n10.t)("\u65E5\u8BED");
+    case "ko":
+      return (0, import_i18n10.t)("\u97E9\u8BED");
+    default:
+      return lang;
+  }
 }
 function fmtClock2(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -11593,6 +11766,10 @@ function noticeTypeLabel(type) {
       return (0, import_i18n13.t)("\u8F6C\u5199\u5931\u8D25");
     case "nudge":
       return (0, import_i18n13.t)("\u50AC\u529E");
+    case "meeting_upload":
+      return (0, import_i18n13.t)("\u4F1A\u8BAE\u5F85\u4E0A\u4F20");
+    case "summary_failed":
+      return (0, import_i18n13.t)("\u603B\u7ED3\u62A5\u544A\u672A\u751F\u6210");
     default:
       return (0, import_i18n13.t)("\u901A\u77E5");
   }
@@ -11617,8 +11794,11 @@ function noticeButtonText(type) {
       return (0, import_i18n13.t)("\u53BB\u88C1\u51B3");
     case "summary_review":
       return (0, import_i18n13.t)("\u53BB\u5BA1\u6838");
+    case "meeting_upload":
+      return (0, import_i18n13.t)("\u53BB\u4E0A\u4F20");
     case "speech_dispute":
     case "transcribe_failed":
+    case "summary_failed":
     case "nudge":
       return (0, import_i18n13.t)("\u53BB\u5904\u7406");
     case "task_overdue":
@@ -12015,7 +12195,7 @@ function normalizeMobile(v) {
 }
 function normalizeWecomUserId(v) {
   const s = norm2(v);
-  return /^[A-Za-z0-9_.@-]{1,64}$/.test(s) ? s : "";
+  return /^[A-Za-z0-9][A-Za-z0-9_.@-]{0,63}$/.test(s) ? s : "";
 }
 function findHeader(rows) {
   for (let r = 0; r < Math.min(rows.length, 20); r++) {
@@ -12096,6 +12276,85 @@ function parseOrgTable(rows) {
   const noMention = people.filter((p) => !p.wecomUserId && !p.mobile).length;
   if (noMention) warnings.push((0, import_i18n16.t)("{p0} \u4EBA\u65E2\u6CA1\u6709\u4F01\u5FAE\u8D26\u53F7\u4E5F\u6CA1\u6709\u624B\u673A\u53F7\uFF1A\u7FA4\u6D88\u606F\u91CC\u53EA\u80FD\u5199\u59D3\u540D\uFF0C\u63D0\u9192\u4E0D\u5230\u672C\u4EBA", { p0: noMention }));
   return { depts, people, warnings };
+}
+function keepOrgIds(prev, next) {
+  const prevPeople = prev?.people ?? [];
+  const prevDepts = prev?.depts ?? [];
+  const prevIds = new Set(prevPeople.map((p) => p.id));
+  const nextIds = new Set(next.people.map((p) => p.id));
+  const prevDeptName = new Map(prevDepts.map((d) => [d.id, d.name.trim()]));
+  const nextDeptName = new Map(next.depts.map((d) => [d.id, d.name.trim()]));
+  const lc = (v) => (v ?? "").trim().toLowerCase();
+  const group = (list, keyOf) => {
+    const out = /* @__PURE__ */ new Map();
+    for (const x of list) {
+      const k = keyOf(x);
+      if (!k) continue;
+      const g = out.get(k);
+      if (g) g.push(x);
+      else out.set(k, [x]);
+    }
+    return out;
+  };
+  const personMap = /* @__PURE__ */ new Map();
+  const taken = /* @__PURE__ */ new Set();
+  const clash = (a, b) => !!a.mobile && !!b.mobile && a.mobile !== b.mobile || !!lc(a.wecomUserId) && !!lc(b.wecomUserId) && lc(a.wecomUserId) !== lc(b.wecomUserId);
+  const matchPeople = (keyOf, byName) => {
+    const guard = byName;
+    const olds = group(prevPeople.filter((p) => !nextIds.has(p.id) && !taken.has(p.id) && !(byName && p.left)), (p) => keyOf(p, "prev"));
+    const news = group(next.people.filter((p) => !prevIds.has(p.id) && !personMap.has(p.id)), (p) => keyOf(p, "next"));
+    for (const [k, ns] of news) {
+      const os = olds.get(k);
+      if (!os || os.length !== 1 || ns.length !== 1) continue;
+      if (guard && clash(os[0], ns[0])) continue;
+      personMap.set(ns[0].id, os[0].id);
+      taken.add(os[0].id);
+    }
+  };
+  matchPeople((p) => lc(p.wecomUserId), false);
+  matchPeople((p) => p.mobile ?? "", false);
+  matchPeople((p, side) => {
+    const dept = (side === "prev" ? prevDeptName : nextDeptName).get(p.deptId) ?? "";
+    return p.name.trim() && dept ? `${p.name.trim()}
+${dept}` : "";
+  }, true);
+  matchPeople((p) => p.name.trim(), true);
+  const pid = (id) => personMap.get(id) ?? id;
+  const prevDeptIds = new Set(prevDepts.map((d) => d.id));
+  const nextDeptIds = new Set(next.depts.map((d) => d.id));
+  const deptMap = /* @__PURE__ */ new Map();
+  const deptTaken = /* @__PURE__ */ new Set();
+  const goneDepts = () => prevDepts.filter((d) => !nextDeptIds.has(d.id) && !deptTaken.has(d.id));
+  const newDepts = () => next.depts.filter((d) => !prevDeptIds.has(d.id) && !deptMap.has(d.id));
+  const oldByName = group(goneDepts(), (d) => d.name.trim());
+  for (const [name, ns] of group(newDepts(), (d) => d.name.trim())) {
+    const os = oldByName.get(name);
+    if (!os || os.length !== 1 || ns.length !== 1) continue;
+    deptMap.set(ns[0].id, os[0].id);
+    deptTaken.add(os[0].id);
+  }
+  const prevDeptOf = new Map(prevPeople.map((p) => [p.id, p.deptId]));
+  const membersOf = (deptId) => next.people.filter((p) => p.deptId === deptId).map((p) => pid(p.id)).filter((id) => prevDeptOf.has(id));
+  for (const d of newDepts().sort((a, b) => membersOf(b.id).length - membersOf(a.id).length)) {
+    const members = membersOf(d.id);
+    if (!members.length) continue;
+    const gone = new Set(goneDepts().map((x) => x.id));
+    const votes = /* @__PURE__ */ new Map();
+    for (const id of members) {
+      const from = prevDeptOf.get(id);
+      if (gone.has(from)) votes.set(from, (votes.get(from) ?? 0) + 1);
+    }
+    const top = [...votes.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (!top || top[1] * 2 <= members.length) continue;
+    deptMap.set(d.id, top[0]);
+    deptTaken.add(top[0]);
+  }
+  const did = (id) => deptMap.get(id) ?? id;
+  return {
+    people: next.people.map((p) => ({ ...p, id: pid(p.id), deptId: did(p.deptId), ...p.leaderId ? { leaderId: pid(p.leaderId) } : {} })),
+    depts: next.depts.map((d) => ({ ...d, id: did(d.id), ...d.parentId ? { parentId: did(d.parentId) } : {}, leaderIds: d.leaderIds.map(pid) })),
+    kept: { people: personMap.size, depts: deptMap.size }
+  };
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
@@ -12709,6 +12968,9 @@ var MM_MOBILE_TEXT = {
     tooLarge: "\u6587\u4EF6\u592A\u5927\uFF0C\u5355\u4E2A\u6587\u4EF6\u4E0A\u9650 {max}",
     emptyFile: "\u6587\u4EF6\u662F\u7A7A\u7684\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9",
     writeFailed: "\u4FDD\u5B58\u6587\u4EF6\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5",
+    uploadBusy: "\u4F60\u6709\u6587\u4EF6\u6B63\u5728\u4E0A\u4F20\uFF0C\u7B49\u5B83\u4F20\u5B8C\u518D\u4F20\u4E0B\u4E00\u4E2A",
+    uploadQuota: "\u4F60\u4F20\u4E0A\u6765\u8FD8\u6CA1\u63D0\u4EA4\u7684\u6587\u4EF6\u592A\u591A\u4E86\uFF0C\u8BF7\u5148\u63D0\u4EA4\u5230\u4F1A\u8BAE\u91CC\uFF0C\u6216\u8FC7\u4E00\u4F1A\u513F\u518D\u4F20",
+    noSpace: "\u7535\u8111\u4E0A\u7684\u5B58\u50A8\u7A7A\u95F4\u4E0D\u591F\u4E86\uFF0C\u8BF7\u8054\u7CFB\u7BA1\u7406\u5458",
     required: "\u8BF7\u586B\u5199{field}",
     days: "{n} \u5929",
     percent: "{n}%",
@@ -12802,7 +13064,9 @@ var MM_MOBILE_TEXT = {
     review_report: "\u62A5\u544A\u5BA1\u6838",
     retry_process: "\u5904\u7406\u5931\u8D25",
     resolve_dispute: "\u53D1\u8A00\u4EBA\u8BF4\u4E0D\u662F\u672C\u4EBA",
-    proxy_confirm: "\u79BB\u804C\u4EBA\u5458\u5F85\u786E\u8BA4"
+    proxy_confirm: "\u79BB\u804C\u4EBA\u5458\u5F85\u786E\u8BA4",
+    upload_files: "\u5F85\u4E0A\u4F20",
+    regen_report: "\u603B\u7ED3\u62A5\u544A\u672A\u751F\u6210"
   },
   todoAction: {
     assign_speaker: "\u53BB\u6307\u8BA4",
@@ -12820,7 +13084,9 @@ var MM_MOBILE_TEXT = {
     review_report: "\u53BB\u5BA1\u6838",
     retry_process: "\u53BB\u91CD\u8BD5",
     resolve_dispute: "\u53BB\u5904\u7406",
-    proxy_confirm: "\u53BB\u4EE3\u786E\u8BA4"
+    proxy_confirm: "\u53BB\u4EE3\u786E\u8BA4",
+    upload_files: "\u53BB\u4E0A\u4F20",
+    regen_report: "\u53BB\u751F\u6210"
   },
   noticeType: {
     speech_confirm: "\u53D1\u8A00\u5F85\u786E\u8BA4",
@@ -12844,7 +13110,9 @@ var MM_MOBILE_TEXT = {
     speech_dispute: "\u53D1\u8A00\u4EBA\u8BF4\u4E0D\u662F\u672C\u4EBA",
     transcribe_done: "\u8F6C\u5199\u5B8C\u6210",
     transcribe_failed: "\u8F6C\u5199\u5931\u8D25",
-    nudge: "\u50AC\u529E"
+    nudge: "\u50AC\u529E",
+    meeting_upload: "\u4F1A\u8BAE\u5F85\u4E0A\u4F20",
+    summary_failed: "\u603B\u7ED3\u62A5\u544A\u672A\u751F\u6210"
   },
   taskEvent: {
     created: "\u4E0B\u53D1\u4EFB\u52A1",
@@ -13680,6 +13948,9 @@ function errText(code, status, extra) {
   if (c === 'TOO_LARGE') return tx('common.tooLarge', { max: fmtSize(extra && extra.max || META.maxUploadBytes) });
   if (c === 'EMPTY') return tx('common.emptyFile');
   if (c === 'WRITE_FAILED') return tx('common.writeFailed');
+  if (c === 'UPLOAD_BUSY') return tx('common.uploadBusy');
+  if (c === 'UPLOAD_QUOTA') return tx('common.uploadQuota');
+  if (c === 'NO_SPACE') return tx('common.noSpace');
   if (c === 'INTERNAL' || (!c && status >= 500)) return tx('common.serverError');
   return c || tx('common.serverError');
 }
@@ -16109,6 +16380,17 @@ var MM_MOBILE_DEFAULT_PORT = 8280;
 var MM_MOBILE_MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024;
 var JSON_BODY_LIMIT = 2 * 1024 * 1024;
 var UPLOAD_TTL_MS = 24 * 36e5;
+var MM_MOBILE_UPLOAD_PARALLEL = 2;
+var MM_MOBILE_UPLOAD_PENDING_FILES = 40;
+var UPLOAD_PENDING_BYTES_FACTOR = 3;
+var UPLOAD_MIN_FREE_BYTES = 1024 * 1024 * 1024;
+var MM_MOBILE_UPLOAD_REQUEST_TIMEOUT_MS = 6 * 36e5;
+var UPLOAD_IDLE_TIMEOUT_MS = 12e4;
+function allowLongUpload(req) {
+  const srv = req.socket?.server;
+  if (!srv || typeof srv.requestTimeout !== "number") return;
+  if (srv.requestTimeout > 0 && srv.requestTimeout < MM_MOBILE_UPLOAD_REQUEST_TIMEOUT_MS) srv.requestTimeout = MM_MOBILE_UPLOAD_REQUEST_TIMEOUT_MS;
+}
 var SWEEP_INTERVAL_MS = 36e5;
 var CLIP_CACHE_TTL_MS = 6e4;
 var CLIP_CACHE_MAX = 16;
@@ -16276,6 +16558,42 @@ function sweepUploads(root, now = Date.now(), ttlMs = UPLOAD_TTL_MS) {
     }
   }
   return removed;
+}
+function pendingUploads(dir) {
+  let files = 0;
+  let bytes = 0;
+  let names = [];
+  try {
+    names = (0, import_node_fs5.readdirSync)(dir);
+  } catch {
+    return { files, bytes };
+  }
+  for (const f of names) {
+    if (!UPLOAD_FILE_RE.test(f)) continue;
+    try {
+      const st = (0, import_node_fs5.statSync)((0, import_node_path5.join)(dir, f));
+      if (st.isFile()) {
+        files += 1;
+        bytes += st.size;
+      }
+    } catch {
+    }
+  }
+  return { files, bytes };
+}
+function freeBytesOf(dir) {
+  let p = dir;
+  for (let i = 0; i < 8; i++) {
+    try {
+      const s = (0, import_node_fs5.statfsSync)(p);
+      return Number(s.bavail) * Number(s.bsize);
+    } catch {
+    }
+    const up = (0, import_node_path5.resolve)(p, "..");
+    if (up === p) break;
+    p = up;
+  }
+  return null;
 }
 function tokenOf(req) {
   const h = String(req.headers.authorization || "");
@@ -16453,22 +16771,18 @@ ${meetingId}
     }
   };
   const personDir = (personId) => (0, import_node_path5.join)(uploadRoot, personKey(personId));
-  const ownsUpload = (personId, p) => {
-    if (typeof p !== "string" || !p) return false;
-    const abs = (0, import_node_path5.resolve)(p);
-    if (!isInside(personDir(personId), abs) || !UPLOAD_FILE_RE.test((0, import_node_path5.basename)(abs))) return false;
+  const uploading = /* @__PURE__ */ new Map();
+  const uploadPathOf = (personId, p) => {
+    if (typeof p !== "string" || !p) return null;
+    const abs = /[\\/]/.test(p) ? (0, import_node_path5.resolve)(p) : (0, import_node_path5.join)(personDir(personId), p);
+    if (!isInside(personDir(personId), abs) || !UPLOAD_FILE_RE.test((0, import_node_path5.basename)(abs))) return null;
     try {
-      return (0, import_node_fs5.statSync)(abs).isFile();
+      return (0, import_node_fs5.statSync)(abs).isFile() ? abs : null;
     } catch {
-      return false;
+      return null;
     }
   };
   const authPerson = (c, page) => {
-    if (badTokens.locked(c.clientIp)) {
-      if (page) sendPage(c.req, c.res, expiredPage, 429);
-      else sendJson(c.res, 429, { ok: false, error: "TOO_MANY" }, true);
-      return null;
-    }
     const token = tokenOf(c.req);
     let personId = null;
     if (token) {
@@ -16479,14 +16793,19 @@ ${meetingId}
         personId = null;
       }
     }
-    if (!personId) {
-      if (token && badTokens.fail(c.clientIp)) log2("mobile token brute-force locked", { ip: c.clientIp });
-      if (page) sendPage(c.req, c.res, expiredClearPage, 401);
-      else sendJson(c.res, 401, { ok: false, error: "UNAUTHORIZED" }, !c.req.complete);
+    if (personId) {
+      badTokens.pass(c.clientIp);
+      return personId;
+    }
+    if (badTokens.locked(c.clientIp)) {
+      if (page) sendPage(c.req, c.res, expiredPage, 429);
+      else sendJson(c.res, 429, { ok: false, error: "TOO_MANY" }, true);
       return null;
     }
-    badTokens.pass(c.clientIp);
-    return personId;
+    if (token && badTokens.fail(c.clientIp)) log2("mobile token brute-force locked", { ip: c.clientIp });
+    if (page) sendPage(c.req, c.res, expiredClearPage, 401);
+    else sendJson(c.res, 401, { ok: false, error: "UNAUTHORIZED" }, !c.req.complete);
+    return null;
   };
   const pageRoute = (path, page) => ({
     method: "GET",
@@ -16523,17 +16842,18 @@ ${meetingId}
     let cleanup2 = null;
     if (action === "meeting.upload") {
       const paths = Array.isArray(payload.paths) ? payload.paths : [];
-      if (!paths.length || !paths.every((p) => ownsUpload(personId, p))) {
+      const abs = paths.map((p) => uploadPathOf(personId, p));
+      if (!abs.length || abs.some((p) => !p)) {
         sendJson(c.res, 400, { ok: false, error: "BAD_PATH" });
         return;
       }
-      payload = { ...payload, paths: paths.map((p) => (0, import_node_path5.resolve)(p)) };
+      payload = { ...payload, paths: abs };
     } else if (action === "voiceprint.enroll") {
-      if (!ownsUpload(personId, payload.path)) {
+      cleanup2 = uploadPathOf(personId, payload.path);
+      if (!cleanup2) {
         sendJson(c.res, 400, { ok: false, error: "BAD_PATH" });
         return;
       }
-      cleanup2 = (0, import_node_path5.resolve)(payload.path);
       payload = { ...payload, personId, path: cleanup2 };
     } else if (action === "voiceprint.delete" || action === "voiceprint.samples.clear" || action === "voiceprint.autoLearn.set") {
       payload = { ...payload, personId };
@@ -16558,12 +16878,48 @@ ${meetingId}
       closeSoon(c.req, c.res);
       return;
     }
+    if (o.isActivePerson && !o.isActivePerson(personId)) {
+      sendJson(c.res, 403, { ok: false, error: "FORBIDDEN" }, true);
+      closeSoon(c.req, c.res);
+      return;
+    }
     const declared = Number(c.req.headers["content-length"]);
     if (Number.isFinite(declared) && declared > maxUpload) {
       sendJson(c.res, 413, { ok: false, error: "TOO_LARGE", max: maxUpload }, true);
       closeSoon(c.req, c.res);
       return;
     }
+    const refuse = (code, error) => {
+      sendJson(c.res, code, { ok: false, error }, true);
+      closeSoon(c.req, c.res);
+    };
+    if ((uploading.get(personId) ?? 0) >= MM_MOBILE_UPLOAD_PARALLEL) {
+      refuse(409, "UPLOAD_BUSY");
+      return;
+    }
+    const pending = pendingUploads(personDir(personId));
+    const want = Number.isFinite(declared) && declared > 0 ? declared : 0;
+    if (pending.files >= MM_MOBILE_UPLOAD_PENDING_FILES || pending.bytes + want > maxUpload * UPLOAD_PENDING_BYTES_FACTOR) {
+      refuse(413, "UPLOAD_QUOTA");
+      return;
+    }
+    const free = (o.freeBytes ?? freeBytesOf)(uploadRoot);
+    if (free !== null && free < want + UPLOAD_MIN_FREE_BYTES) {
+      log2("mobile upload refused: disk nearly full", { free, want });
+      refuse(507, "NO_SPACE");
+      return;
+    }
+    allowLongUpload(c.req);
+    uploading.set(personId, (uploading.get(personId) ?? 0) + 1);
+    try {
+      await receiveUpload(c, personId);
+    } finally {
+      const n = (uploading.get(personId) ?? 1) - 1;
+      if (n > 0) uploading.set(personId, n);
+      else uploading.delete(personId);
+    }
+  };
+  const receiveUpload = async (c, personId) => {
     const q = queryOf(c.req);
     let headerName = "";
     try {
@@ -16586,9 +16942,11 @@ ${meetingId}
       const ws = (0, import_node_fs5.createWriteStream)(file, { flags: "wx" });
       let size = 0;
       let settled = false;
+      let idle = null;
       const fail2 = (code, error, extra) => {
         if (settled) return;
         settled = true;
+        if (idle) clearTimeout(idle);
         c.req.unpipe(ws);
         ws.destroy();
         ws.once("close", () => safeUnlink(file));
@@ -16597,9 +16955,22 @@ ${meetingId}
         closeSoon(c.req, c.res);
         done();
       };
+      const watch = () => {
+        if (idle) clearTimeout(idle);
+        idle = setTimeout(() => {
+          log2("mobile upload stalled", { personId, size });
+          fail2(408, "ABORTED");
+        }, o.uploadIdleMs ?? UPLOAD_IDLE_TIMEOUT_MS);
+        idle.unref?.();
+      };
+      watch();
       c.req.on("data", (chunk) => {
         size += chunk.length;
-        if (size > maxUpload) fail2(413, "TOO_LARGE", { max: maxUpload });
+        if (size > maxUpload) {
+          fail2(413, "TOO_LARGE", { max: maxUpload });
+          return;
+        }
+        watch();
       });
       c.req.on("error", () => fail2(400, "ABORTED"));
       c.req.on("close", () => {
@@ -16612,12 +16983,13 @@ ${meetingId}
       ws.on("finish", () => {
         if (settled) return;
         settled = true;
+        if (idle) clearTimeout(idle);
         if (size === 0) {
           safeUnlink(file);
           sendJson(c.res, 400, { ok: false, error: "EMPTY" });
         } else {
           log2("mobile upload ok", { personId, name, size });
-          sendJson(c.res, 200, { ok: true, data: { path: file, name, size } });
+          sendJson(c.res, 200, { ok: true, data: { path: (0, import_node_path5.basename)(file), name, size } });
         }
         done();
       });
@@ -16647,7 +17019,9 @@ ${label}`;
     try {
       clip = decodeClip(await o.dispatch(personId, "meeting.speaker.clip", { id: meetingId, label }));
     } catch (e) {
-      sendJson(c.res, 400, { ok: false, error: errMsg(e) });
+      const raw = errMsg(e);
+      log2("mobile clip failed", { personId, meetingId, err: raw });
+      sendJson(c.res, 400, { ok: false, error: /^[A-Z][A-Z0-9_]*$/.test(raw) ? raw : (0, import_userFacingError5.userFacingError)(e) });
       return;
     }
     if (!clip) {
@@ -16830,6 +17204,8 @@ var MEETING_FILTER_PROCESSING = ["pending_upload", "processing", "failed", "pend
 var MEETING_FILTER_FINAL = ["finalized", "ended", "pending_owner", "plan_confirm", "dispatched"];
 var TASK_STATUSES = ["to_accept", "not_started", "in_progress", "done", "cancelled"];
 var MAX_CLIP_BYTES = 30 * 1024 * 1024;
+var MEETING_TIME_MIN = Date.UTC(2e3, 0, 1);
+var MEETING_TIME_AHEAD_MS = 3660 * 864e5;
 var LEARN_MIN_SELF_SIM = 0.55;
 var MM_NOTICE_COALESCE_MS = 10 * 6e4;
 var SEGMENT_AUDIO_MAX_SEC = 180;
@@ -17192,6 +17568,7 @@ var MeetingMgmtService = class {
         try {
           const card = this.ext.noticeCard(n, { linkFor: (pid, link) => this.personUrl(pid, { link }), footnote: this.lanOnly() ? lanLinkNote() : void 0 });
           const uid = person?.wecomUserId || n.to;
+          if (uid.startsWith("@")) throw new Error((0, import_i18n18.t)("\u8FD9\u4E2A\u4EBA\u7684\u4F01\u5FAE\u8D26\u53F7\u65E0\u6548\uFF0C\u8BF7\u5728\u901A\u8BAF\u5F55\u91CC\u6539\u6B63"));
           const sent = await client.sendCard([uid], card);
           r = sent.ok && sent.invalidUsers?.includes(uid) ? { ok: false, error: (0, import_i18n18.t)("\u63A5\u6536\u4EBA\u4E0D\u5728\u4F01\u5FAE\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\u6216\u5DF2\u79BB\u804C\uFF0C\u6536\u4E0D\u5230\u5361\u7247") } : sent;
         } catch (e) {
@@ -17217,7 +17594,7 @@ var MeetingMgmtService = class {
   mentionOf(person, fallbackName) {
     if (!person) return { name: fallbackName };
     const source = this.s().org.source;
-    const trusted = person.wecomUserId && (source === "wecom" || source === "import" || person.wecomIdManual);
+    const trusted = person.wecomUserId && !person.wecomUserId.startsWith("@") && (source === "wecom" || source === "import" || person.wecomIdManual);
     return { name: person.name, ...trusted ? { userId: person.wecomUserId } : {}, ...person.mobile ? { mobile: person.mobile } : {} };
   }
   /** 同步 / 导入换新通讯录时，管理员手动填的手机号、企微账号带过去（新数据里没有才带） */
@@ -17232,6 +17609,17 @@ var MeetingMgmtService = class {
         ...o.wecomIdManual && o.wecomUserId && !p.wecomUserId ? { wecomUserId: o.wecomUserId, wecomIdManual: true } : {}
       };
     });
+  }
+  /**
+   * 换通讯录前把新名单对回原来的人和部门、沿用原来的 id（见 orgImport.keepOrgIds）。
+   * 只在原来就是正式通讯录（企微同步 / 表格导入）时做：演示组织换成正式通讯录时不对，真人不接演示人员的数据。
+   */
+  keepIds(next) {
+    const org = this.s().org;
+    if (org.source !== "wecom" && org.source !== "import") return { depts: next.depts, people: next.people };
+    const r = keepOrgIds(org, next);
+    if (r.kept.people || r.kept.depts) this.logger?.info?.("meeting-mgmt", "org ids kept", r.kept);
+    return { depts: r.depts, people: r.people };
   }
   /** 换上新通讯录：企微里 / 表里没有了的人标离职（保留历史数据） */
   replaceOrg(next, source, result) {
@@ -17290,6 +17678,23 @@ var MeetingMgmtService = class {
     this.changed("notice");
   }
   // ─── 演示数据 ───────────────────────────────────────────────────────
+  /**
+   * 工作台里是不是已经有正式数据：组织是从企微同步 / 表格导入的，或者没载入过演示数据却已经有项目、会议、任务。
+   * 是 → 返回各有多少（给确认框用）；否 → null（空的，或本来就是演示数据）。
+   */
+  realDataSummary() {
+    const s = this.s();
+    const realOrg = s.org.source === "wecom" || s.org.source === "import";
+    const realWork = !s.demoLoaded && (s.projects.length > 0 || s.meetings.length > 0 || s.tasks.length > 0);
+    if (!realOrg && !realWork) return null;
+    return {
+      people: s.org.people.filter((x) => !x.left).length,
+      projects: s.projects.length,
+      meetings: s.meetings.length,
+      tasks: s.tasks.length,
+      voiceprints: s.voiceprints.length
+    };
+  }
   loadDemo(now, by) {
     const org = buildDemoOrg();
     const data = buildDemoData(now);
@@ -17400,7 +17805,7 @@ var MeetingMgmtService = class {
     return { ...copy, files: copy.files.map((f) => ({ ...f, path: "" })), speakers: copy.speakers.map((sp) => ({ ...sp, clipPath: void 0 })) };
   }
   myTodos(c) {
-    return computeTodos(this.s(), c.actorId, c.now);
+    return computeTodos(this.s(), c.actorId, c.now).filter((t) => !(t.type === "regen_report" && this.summaryJobs.has(t.link.id)));
   }
   // ─── 动作 ───────────────────────────────────────────────────────────
   actions = {
@@ -17408,6 +17813,7 @@ var MeetingMgmtService = class {
       void this.resumeMobile();
       const s = this.s();
       const todos = activePerson(s.org, c.actorId) ? this.myTodos(c) : [];
+      if (c.origin === "mobile") return { me: this.meView(c.actorId), badges: todoBadges(todos) };
       const operator = activePerson(s.org, s.operatorId);
       return {
         me: this.meView(c.actorId),
@@ -17528,9 +17934,12 @@ var MeetingMgmtService = class {
       this.changed("all");
       return this.meView(target.id);
     },
-    "people.list": () => {
+    "people.list": (c) => {
       const org = this.s().org;
-      return { depts: org.depts, people: org.people.filter((p) => !p.left) };
+      const people = org.people.filter((p) => !p.left);
+      if (c.origin !== "mobile") return { depts: org.depts, people };
+      this.me(c);
+      return { depts: org.depts, people: people.map((p) => ({ id: p.id, name: p.name, deptId: p.deptId, ...p.title ? { title: p.title } : {} })) };
     },
     "home.get": (c) => {
       const me = this.me(c);
@@ -17874,7 +18283,9 @@ var MeetingMgmtService = class {
       assertProjectActive(project);
       const title = str2(p.title, 200);
       if (!title) throw new Error((0, import_i18n18.t)("\u8BF7\u586B\u5199\u4F1A\u8BAE\u4E3B\u9898"));
-      const time = Number(p.time) > 0 ? Number(p.time) : c.now;
+      const rawTime = p.time === void 0 || p.time === null || p.time === "" ? c.now : Number(p.time);
+      if (!Number.isFinite(rawTime) || rawTime < MEETING_TIME_MIN || rawTime > c.now + MEETING_TIME_AHEAD_MS) throw new Error((0, import_i18n18.t)("\u4F1A\u8BAE\u65F6\u95F4\u4E0D\u5BF9\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9"));
+      const time = rawTime;
       const source = ["offline", "tencent", "zoom"].includes(p.source) ? p.source : "offline";
       const host = requireActivePerson(s.org, str2(p.hostId) || me.id, (0, import_i18n18.t)("\u4E3B\u6301\u4EBA"));
       const attendees = strArr(p.attendeeIds).map((id) => requireActivePerson(s.org, id, (0, import_i18n18.t)("\u53C2\u4F1A\u4EBA")).id);
@@ -17906,6 +18317,15 @@ var MeetingMgmtService = class {
       });
       this.changed("meeting", meeting.id);
       this.changed("project", project.id);
+      if (host.id !== me.id) {
+        this.notify([{
+          to: host.id,
+          type: "meeting_upload",
+          title: (0, import_i18n18.t)("\u8BF7\u4E0A\u4F20\u4F1A\u8BAE\u6587\u4EF6\uFF1A{p0}", { p0: title }),
+          summary: (0, import_i18n18.t)("{p0}\u521B\u5EFA\u4E86\u8FD9\u573A\u4F1A\u8BAE\u5E76\u6307\u5B9A\u4F60\u4E3A\u4E3B\u6301\u4EBA\uFF0C\u4F1A\u540E\u8BF7\u4E0A\u4F20\u5F55\u97F3\u6216\u6587\u5B57\u8BB0\u5F55", { p0: me.name }),
+          link: { kind: "meeting", id: meeting.id }
+        }], c.now);
+      }
       return meeting;
     },
     "meeting.delete": (c, p) => {
@@ -18604,6 +19024,7 @@ var MeetingMgmtService = class {
       } else {
         next = buildDemoOrg();
       }
+      if (source === "wecom") next = this.keepIds(next);
       const diff = this.ext.diffOrg(prev, next);
       const result = { at: this.nowFn(), by: me.id, source, ...diff };
       this.replaceOrg(next, source, result);
@@ -18617,7 +19038,8 @@ var MeetingMgmtService = class {
       const wb = (0, import_spreadsheetRead.openSpreadsheetFile)(path);
       const ws = wb.Sheets[wb.SheetNames[0] || ""];
       if (!ws) throw new Error((0, import_i18n18.t)("\u8868\u683C\u662F\u7A7A\u7684"));
-      const parsed = parseOrgTable((0, import_spreadsheetRead.readWorksheetData)(ws, { raw: false, defval: "" }).rows);
+      const table = parseOrgTable((0, import_spreadsheetRead.readWorksheetData)(ws, { raw: false, defval: "" }).rows);
+      const parsed = { ...table, ...this.keepIds(table) };
       const diff = this.ext.diffOrg(this.s().org, parsed);
       const result = { at: this.nowFn(), by: me.id, source: "import", ...diff, ...parsed.warnings.length ? { warnings: parsed.warnings } : {} };
       this.replaceOrg(parsed, "import", result);
@@ -18756,6 +19178,7 @@ var MeetingMgmtService = class {
       const model = str2(p.model, 200);
       if (!model) throw new Error((0, import_i18n18.t)("\u8BF7\u586B\u5199\u5728\u7EBF\u63A5\u53E3\u7684\u6A21\u578B\u540D"));
       const apiKey = str2(p.apiKey, 500);
+      if (!apiKey) this.assertSavedKeyHost(baseUrl);
       if (apiKey) {
         if (!this.ext.seal.can()) throw new Error((0, import_i18n18.t)("\u8FD9\u53F0\u7535\u8111\u7684\u7CFB\u7EDF\u52A0\u5BC6\u5B58\u50A8\u4E0D\u53EF\u7528\uFF0CAPI Key \u6CA1\u6CD5\u5B89\u5168\u4FDD\u5B58"));
         this.store.writeCloudAsrKey(this.ext.seal.seal(apiKey));
@@ -18779,6 +19202,7 @@ var MeetingMgmtService = class {
         model: str2(p.model, 200) || saved?.model || "",
         apiKey: str2(p.apiKey, 500) || saved?.apiKey || ""
       };
+      if (!str2(p.apiKey, 500)) this.assertSavedKeyHost(cfg.baseUrl);
       const t0 = Date.now();
       const r = await this.ext.cloudTranscribe(cfg, silenceWav(1.2));
       return r.ok ? { ok: true, ms: Date.now() - t0 } : { ok: false, error: r.error || (0, import_i18n18.t)("\u8FDE\u63A5\u5931\u8D25") };
@@ -19013,8 +19437,10 @@ var MeetingMgmtService = class {
       return { url: this.personUrl(personId, void 0, p.reset === true) };
     },
     // ── 演示数据 ──
-    "demo.load": (c) => {
+    "demo.load": (c, p) => {
       if (this.hasActiveAdmin()) this.requireAdmin(c, (0, import_i18n18.t)("\u8F7D\u5165\u6F14\u793A\u6570\u636E"));
+      const real = this.realDataSummary();
+      if (real && p.replace !== true) return { ok: false, needConfirm: real };
       this.abortAllJobs();
       this.loadDemo(c.now, c.actorId);
       this.changed("all");
@@ -19053,6 +19479,22 @@ var MeetingMgmtService = class {
     return [m.title, s.projects.find((x) => x.id === m.projectId)?.name || "", ...names].join("\n").toLowerCase();
   }
   /** 在线语音识别接口的完整配置（Key 解密，只在主进程里用）；没配齐为 null */
+  /**
+   * 已保存的 API Key 只发给保存它时的那个主机。地址换了主机、又没填新的 Key：不发，要求重填。
+   * （否则在界面上换一个服务商点「测试」或「保存」，原来那家的 Key 就连同之后每次转写的录音发给了另一家。）
+   */
+  assertSavedKeyHost(baseUrl) {
+    const saved = this.s().settings.ai.cloudAsr;
+    if (!saved?.baseUrl || !this.store.readCloudAsrKey()) return;
+    const host = (u) => {
+      try {
+        return new URL(normalizeBaseUrl(u) || u).host.toLowerCase();
+      } catch {
+        return "";
+      }
+    };
+    if (host(saved.baseUrl) !== host(baseUrl)) throw new Error((0, import_i18n18.t)("\u5728\u7EBF\u63A5\u53E3\u7684\u5730\u5740\u6362\u4E86\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199 API Key\uFF08\u5DF2\u4FDD\u5B58\u7684 Key \u53EA\u53D1\u7ED9\u539F\u6765\u7684\u5730\u5740\uFF09"));
+  }
   cloudAsrConfig() {
     const c = this.s().settings.ai.cloudAsr;
     const sealed = this.store.readCloudAsrKey();
@@ -19091,6 +19533,7 @@ var MeetingMgmtService = class {
         dataDir: this.store.root(),
         dispatch: (personId, action, payload) => this.dispatch(personId, action, payload, "mobile"),
         personByToken: (token) => this.personByToken(token),
+        isActivePerson: (personId) => !!activePerson(this.s().org, personId),
         uploadDir: this.store.uploadsDir(),
         // 设置里填的外网 https 地址：内网 http 页面录不了音时引导到这里
         publicBase: () => this.s().settings.wecom.cardBaseUrl,
@@ -19218,7 +19661,7 @@ var MeetingMgmtService = class {
     try {
       for (const src of paths) {
         const fileId = newId("mf");
-        const name = (0, import_node_path6.basename)(src);
+        const name = c.origin === "mobile" ? (0, import_node_path6.basename)(src).replace(/^\d{8}-\d{6}-[0-9a-f]{6}-/, "") || (0, import_node_path6.basename)(src) : (0, import_node_path6.basename)(src);
         const dest = (0, import_node_path6.join)(dir, `${fileId}${(0, import_node_path6.extname)(name).toLowerCase().replace(/[^.a-z0-9]/g, "")}`);
         if (c.origin === "mobile") {
           try {
@@ -19593,6 +20036,16 @@ ${firstDetail}`);
     } catch (e) {
       this.warn("summary failed", { projectId, error: e?.message });
       if (rethrow) throw e;
+      const stuck = this.s().projects.find((x) => x.id === projectId);
+      if (stuck && stuck.status === "closing" && !stuck.summary) {
+        this.notify([{
+          to: stuck.ownerId,
+          type: "summary_failed",
+          title: (0, import_i18n18.t)("\u603B\u7ED3\u62A5\u544A\u6CA1\u6709\u751F\u6210\u51FA\u6765\uFF1A{p0}", { p0: stuck.name }),
+          summary: (0, import_i18n18.t)("AI \u8FD9\u6B21\u6CA1\u6709\u751F\u6210\u51FA\u9879\u76EE\u603B\u7ED3\u62A5\u544A\uFF0C\u8BF7\u6253\u5F00\u9879\u76EE\u91CD\u65B0\u751F\u6210"),
+          link: { kind: "project_summary", id: stuck.id }
+        }], this.nowFn());
+      }
       return null;
     } finally {
       this.summaryJobs.delete(projectId);
