@@ -1963,5 +1963,9 @@
   "没有默认下发人，请逐项选人": "Không có người nhận mặc định; hãy chọn cho từng mục",
   "默认下发：{name}": "Người nhận mặc định: {name}",
   "默认下发：{name}（上次选的）": "Người nhận mặc định: {name} (lần chọn trước)",
-  "换部门": "Đổi bộ phận"
+  "换部门": "Đổi bộ phận",
+  "没有纪要摘要": "Không có tóm tắt",
+  "处理完成后在这里生成纪要摘要": "Tóm tắt sẽ hiện ở đây sau khi xử lý xong",
+  "纪要已定稿：发现错字可以编辑修正。": "Biên bản đã chốt: vẫn có thể sửa lỗi chính tả.",
+  "AI 初稿，定稿前请核对：摘要会进纪要通知。发言人改过后可「AI 重新整理」。": "Bản nháp AI — hãy kiểm tra trước khi chốt: tóm tắt sẽ có trong thông báo biên bản. Sau khi sửa người phát biểu, dùng \"AI sắp xếp lại\"."
 }

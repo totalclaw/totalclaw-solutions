@@ -1963,5 +1963,9 @@
   "没有默认下发人，请逐项选人": "No default assignee; pick one for each item",
   "默认下发：{name}": "Default assignee: {name}",
   "默认下发：{name}（上次选的）": "Default assignee: {name} (last picked)",
-  "换部门": "Change department"
+  "换部门": "Change department",
+  "没有纪要摘要": "No summary",
+  "处理完成后在这里生成纪要摘要": "The summary appears here once processing is done",
+  "纪要已定稿：发现错字可以编辑修正。": "Minutes finalized: you can still fix typos.",
+  "AI 初稿，定稿前请核对：摘要会进纪要通知。发言人改过后可「AI 重新整理」。": "AI draft — check before finalizing: the summary goes into the minutes notice. After speakers change, use \"AI reorganize\"."
 }

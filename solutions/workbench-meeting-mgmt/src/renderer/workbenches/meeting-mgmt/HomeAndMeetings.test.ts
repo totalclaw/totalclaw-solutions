@@ -552,24 +552,25 @@ describe('会议详情', () => {
     expect(w2.find('[data-test="mm-seg-modify-b"]').exists()).toBe(false);
   });
 
-  it('主持人定稿前改决议和摘要；AI 重新整理点了就跑（不再先确认）；非主持人和定稿后没有入口', async () => {
+  it('纪要卡片只显示摘要（不列决议）；主持人定稿前改摘要（不动决议）；AI 重新整理点了就跑；非主持人和定稿后没有入口', async () => {
     bootAs('u1', '李娜');
     const m = meeting({ summaryLines: ['S2 本周五前给接口文档'] });
     const h = setup({ 'meeting.get': () => detailOf(m, { isHost: true }), 'meeting.minutes.save': () => ({ ok: true }), 'meeting.minutes.reorganize': () => ({ note: '' }) });
     const confirmSpy = dialogConfirm.mockResolvedValue(false);
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
-    expect(w.find('[data-test="mm-decisions"]').text()).toContain('纪要摘要（草稿）');
+    const card = w.find('[data-test="mm-decisions"]');
+    expect(card.text()).toContain('纪要摘要（草稿）');
+    expect(card.text()).not.toContain('AI 识别的决议事项');
+    expect(card.find('.mm-decisions').exists()).toBe(false);
     await w.find('[data-test="mm-minutes-edit"]').trigger('click');
-    await w.find('[data-test="mm-decision-input-0"]').setValue('质量追溯二期 12 月上线');
-    await w.find('[data-test="mm-decision-add"]').trigger('click');
-    await w.find('[data-test="mm-decision-input-1"]').setValue('赵磊本周五前给接口文档');
+    expect(w.find('[data-test^="mm-decision-input-"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-decision-add"]').exists()).toBe(false);
     await w.find('[data-test="mm-summary-input-0"]').setValue('赵磊本周五前给接口文档');
     await w.find('[data-test="mm-minutes-save"]').trigger('click');
     await flushPromises();
-    expect(h.calls.find((c) => c[0] === 'meeting.minutes.save')?.[1]).toEqual({
-      id: 'm1', decisions: [{ id: 'x1', text: '质量追溯二期 12 月上线' }, { text: '赵磊本周五前给接口文档' }], summaryLines: ['赵磊本周五前给接口文档'],
-    });
+    // 只带摘要：主进程就不动决议
+    expect(h.calls.find((c) => c[0] === 'meeting.minutes.save')?.[1]).toEqual({ id: 'm1', summaryLines: ['赵磊本周五前给接口文档'] });
     // AI 重新整理：点了就按现在的内容重新生成，不再先弹确认（2026-12-05 规则 3）
     confirmSpy.mockClear();
     await w.find('[data-test="mm-minutes-reorganize"]').trigger('click');
@@ -582,7 +583,8 @@ describe('会议详情', () => {
     const w2 = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
     expect(w2.find('[data-test="mm-minutes-edit"]').exists()).toBe(false);
-    expect(w2.find('[data-test="mm-decisions"]').text()).not.toContain('纪要摘要');
+    // 非主持人定稿前看不到摘要草稿（只有占位说明）
+    expect(w2.find('[data-test="mm-summary"]').exists()).toBe(false);
   });
 
   it('定稿后：主持人仍能修正段落文字和决议（不能 AI 重新整理、不能改发言人）；每段能播放原声；非主持人只能听', async () => {

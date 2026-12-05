@@ -1963,5 +1963,9 @@
   "没有默认下发人，请逐项选人": "Tiada penerima lalai; pilih orang untuk setiap item",
   "默认下发：{name}": "Penerima lalai: {name}",
   "默认下发：{name}（上次选的）": "Penerima lalai: {name} (pilihan terakhir)",
-  "换部门": "Tukar jabatan"
+  "换部门": "Tukar jabatan",
+  "没有纪要摘要": "Tiada ringkasan",
+  "处理完成后在这里生成纪要摘要": "Ringkasan dijana di sini selepas pemprosesan selesai",
+  "纪要已定稿：发现错字可以编辑修正。": "Minit dimuktamadkan: anda masih boleh membetulkan kesilapan ejaan.",
+  "AI 初稿，定稿前请核对：摘要会进纪要通知。发言人改过后可「AI 重新整理」。": "Draf AI — semak sebelum dimuktamadkan: ringkasan dimasukkan dalam notis minit. Selepas penutur diubah, gunakan \"Susun semula dengan AI\"."
 }
