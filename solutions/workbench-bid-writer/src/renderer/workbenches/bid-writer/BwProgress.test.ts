@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { nextTick, reactive } from 'vue';
 
-vi.mock('../../i18n', () => ({
+vi.mock('../../i18n', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../i18n')>()),
   t: (s: string, p?: Record<string, unknown>) => (p ? s.replace(/\{(\w+)\}/g, (_m, k) => String(p[k] ?? `{${k}}`)) : s),
 }));
 

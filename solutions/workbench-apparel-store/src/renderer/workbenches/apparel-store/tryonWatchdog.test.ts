@@ -15,7 +15,7 @@ const holder = vi.hoisted(() => ({ warn: vi.fn() }));
 vi.mock('../../stores/notification', () => ({
   useNotificationStore: () => ({ info: vi.fn(), success: vi.fn(), warn: holder.warn, error: vi.fn() }),
 }));
-vi.mock('../../i18n', () => ({
+vi.mock('../../i18n', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../i18n')>()),
   t: (s: string, p?: Record<string, unknown>) => (p ? s.replace(/\{(\w+)\}/g, (_m, k) => String(p[k] ?? `{${k}}`)) : s),
 }));
 
@@ -51,11 +51,18 @@ function installApi(state: any, onAction?: (action: string, payload: any) => unk
   });
   (window as any).electronAPI = { workbenches: { apparelStore: { invoke, onEvent: vi.fn((cb: any) => { listeners.push(cb); return () => {}; }) } } };
 }
+/** 步骤是页签 + 懒加载（宿主 026dab44a）：先切到第 ② 步选顾客，再切到第 ⑤ 步才渲染看门狗卡片 */
+async function gotoStep(w: ReturnType<typeof mount>, index: number) {
+  await w.findAll('.wsb-step')[index].trigger('click');
+  await flush();
+}
 async function mountFlow() {
   const w = mount(TryonFlow, { global: { mocks: { $t: t } } });
   await flush();
+  await gotoStep(w, 1);
   await w.find('.ap-grow select').setValue('c1');
   await flush();
+  await gotoStep(w, 4);
   return w;
 }
 

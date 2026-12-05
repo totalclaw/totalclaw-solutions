@@ -7,10 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import type { EduHubEvent } from '@totalclaw/ipc-contracts';
 
-vi.mock('../i18n', () => ({
+vi.mock('../i18n', async (importOriginal) => ({ ...(await importOriginal<typeof import('../i18n')>()),
   t: (s: string, p?: Record<string, unknown>) => (p ? s.replace(/\{(\w+)\}/g, (_m, k) => String(p[k] ?? `{${k}}`)) : s),
-  i18nKey: (s: string) => s,
-  i18n: { global: { locale: { value: 'zh-CN' } } },
 }));
 vi.mock('vue-router', () => ({
   useRoute: () => ({ query: {} }),

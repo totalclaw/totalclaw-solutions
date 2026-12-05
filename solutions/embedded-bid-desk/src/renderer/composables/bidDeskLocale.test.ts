@@ -8,11 +8,15 @@ import { ref } from 'vue';
 
 const holder = vi.hoisted(() => ({ locale: null as any }));
 
-vi.mock('../i18n', async () => {
+// 展开真实模块（组件以后多读一个导出也不会整组加载失败），只把 global.locale 换成可随意写的 ref，
+// 用来喂 'fr' / '<script>' 这类真实 i18n 不接受的值
+vi.mock('../i18n', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../i18n')>();
   const { ref: mkRef } = await import('vue');
   holder.locale = mkRef('zh-CN');
   return {
-    i18n: { global: { locale: holder.locale } },
+    ...actual,
+    i18n: { ...actual.i18n, global: Object.assign(Object.create(actual.i18n.global), { locale: holder.locale }) },
     t: (s: string) => s,
   };
 });

@@ -23,10 +23,8 @@ vi.mock('vue-router', () => ({
 vi.mock('../stores/notification', () => ({
   useNotificationStore: () => holder.notif,
 }));
-vi.mock('../i18n', () => ({
-  i18nKey: (s: string) => s,
+vi.mock('../i18n', async (importOriginal) => ({ ...(await importOriginal<typeof import('../i18n')>()),
   t: (s: string, _p?: any) => s,
-  i18n: { global: { locale: { value: 'zh-CN' } } },
 }));
 vi.mock('../composables/useNativeBrowserModalLock', () => ({
   createNativeBrowserModalLock: () => ({ set: vi.fn(), release: vi.fn() }),
