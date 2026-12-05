@@ -66,6 +66,15 @@ async function mountTab() {
   return w;
 }
 const stepState = (w: any, key: string): string => w.find(`[data-step-key="${key}"] .ss-step__state`).text();
+/**
+ * 宿主步骤卡是页签 + 懒加载（App 026dab44a）：只显示当前一步，第一次切到某步才渲染它的内容，
+ * 之后切走只隐藏不卸载。看还没走到的那一步的内容，要像用户一样先在步骤条上点到它。
+ */
+async function openStep(w: any, key: string): Promise<void> {
+  const keys = w.findAll('[data-step-key]').map((c: any) => c.attributes('data-step-key'));
+  await w.findAll('.wsb-step')[keys.indexOf(key)].trigger('click');
+  await flushPromises();
+}
 
 describe('运算向导', () => {
   const wrappers: any[] = [];
@@ -78,7 +87,9 @@ describe('运算向导', () => {
     expect(cards.map((c) => c.attributes('data-step-key'))).toEqual(['pa-feed', 'pa-compute', 'pa-plan', 'pa-replenish', 'pa-order']);
     cards.forEach((c, i) => expect(c.text()).toContain(`第 ${i + 1} 步`));
     expect(cards.map((c) => c.find('.ss-step__state').text())).toEqual(['待执行', '待执行', '待执行', '待执行', '待执行']);
+    await openStep(w, 'pa-compute');
     expect(w.find('[data-test="pa-compute-run"]').attributes('disabled')).toBeDefined();
+    await openStep(w, 'pa-order');
     expect(w.find('[data-test="pa-order-export"]').attributes('disabled')).toBeDefined();
     expect(w.findAll('[data-test^="pa-slot-"]').length).toBe(5);
   });
@@ -111,6 +122,7 @@ describe('运算向导', () => {
     const b = fakeBridge({ computed: true });
     const w = await mountTab(); wrappers.push(w);
     const first = b.st.results.find((r) => r.state === 'out_of_stock')!;
+    await openStep(w, 'pa-compute');
     expect(w.text()).not.toContain(first.basis[0]);
     await w.find(`[data-test="pa-basis-${first.partNo}"]`).trigger('click');
     expect(w.text()).toContain(first.basis[0]);
@@ -120,7 +132,9 @@ describe('运算向导', () => {
     const b = fakeBridge({ computed: true });
     const w = await mountTab(); wrappers.push(w);
     expect(w.find('[data-test="pa-plan-left"]').text()).toContain('20');
+    await openStep(w, 'pa-replenish');
     expect(w.find('[data-test="pa-lines-empty"]').exists()).toBe(true);
+    await openStep(w, 'pa-plan');
     // 四组都在：呆滞处理建议、有在途、无在途
     for (const g of ['shortage_none', 'shortage_transit', 'stagnant', 'redundant']) expect(w.find(`[data-test="pa-group-${g}"]`).exists()).toBe(true);
     expect(w.find('[data-test="pa-group-shortage_transit"]').text()).toContain('有采购在途的管控举措');
@@ -140,7 +154,9 @@ describe('运算向导', () => {
     await w.find('[data-test="pa-bulk-shortage_transit"]').trigger('click'); await flushPromises();
     expect(w.find('[data-test="pa-plan-left"]').exists()).toBe(false);
     expect(stepState(w, 'pa-plan')).toBe('完成');
+    await openStep(w, 'pa-order');
     expect(w.find('[data-test="pa-order-export"]').attributes('disabled')).toBeDefined();
+    await openStep(w, 'pa-replenish');
 
     // 改下单量：公式建议量保留，并排显示
     const line = paState.value!.lines[0];
@@ -158,6 +174,7 @@ describe('运算向导', () => {
     await w.find('[data-test="pa-lines-confirm"]').trigger('click'); await flushPromises();
     expect(stepState(w, 'pa-replenish')).toBe('完成');
     expect(b.calls.some((c) => c.action === 'order.export')).toBe(false);
+    await openStep(w, 'pa-order');
     await w.find('[data-test="pa-order-export"]').trigger('click'); await flushPromises();
     expect(stepState(w, 'pa-order')).toBe('完成');
     expect(w.text()).toContain('/out/采购订单_20261013.xlsx');

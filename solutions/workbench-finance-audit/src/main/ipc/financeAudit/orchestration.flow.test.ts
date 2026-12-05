@@ -22,6 +22,18 @@ vi.mock('electron', () => ({
   shell: { openPath: async () => '', showItemInFolder: () => undefined },
   BrowserWindow: class {},
 }));
+// 产出根目录走宿主 documentsPath（App 346e7dad4 起）：它在模块里用 CJS require('electron') 取「文档」目录，
+// 上面的 vi.mock('electron') 管不到，于是落到真实主目录 ~/TotalClaw 下（既污染开发机，断言的临时目录也是空的）。
+// 这里让它和上面的 getPath('documents') 指向同一个临时目录。
+vi.mock('../../services/documentsRoot', async (orig) => {
+  const dir = () => join(TMP, 'documents', 'TotalClaw');
+  return {
+    ...(await orig<typeof import('../../services/documentsRoot')>()),
+    documentsRoot: () => ({ dir: dir(), fallback: false, preferred: dir() }),
+    documentsPath: (...sub: string[]) => join(dir(), ...sub),
+    documentsSiblingPath: (name: string) => join(TMP, 'documents', name),
+  };
+});
 // 运行状态每一步 / 每个进度都原子写并 fsync；并发全量跑时多 worker 抢磁盘落盘把单条用例拖过超时。
 // 这里只验业务结果不验断电持久性：保留「写临时文件 → rename」，只把 fsync 置空。
 vi.mock('fs', async (orig) => ({ ...(await orig<typeof import('fs')>()), fsyncSync: () => undefined }));

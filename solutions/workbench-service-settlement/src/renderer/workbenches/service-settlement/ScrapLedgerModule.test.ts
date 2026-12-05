@@ -213,6 +213,9 @@ describe('P3-13 / P3-14 步骤态', () => {
 
   it('对照表加载失败 → 第 2 步卡片标失败并带原因', async () => {
     ss.inspectTable.mockRejectedValueOnce(new Error('渠道对照表没有「条形码」列'));
+    // 步骤卡是页签 + 懒加载（宿主 026dab44a）：对照表拖拽框在第 2 步里，先在步骤条上切过去才渲染
+    await w.findAll('.wsb-step')[1]!.trigger('click');
+    await flushPromises();
     drops()[LOOKUP_DROP]!.vm.$emit('picked', ['/data/坏对照表.xlsx']);
     await flushPromises();
     expect(stateOf(1)).toBe('failed');

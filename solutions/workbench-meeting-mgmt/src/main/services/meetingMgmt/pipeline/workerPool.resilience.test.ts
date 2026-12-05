@@ -4,7 +4,7 @@
  * 前半用假 worker（可控地崩溃 / OOM / 报错），后半起真 Python 进程（真崩溃、真 SIGKILL、真 worker 脚本 + 假 sherpa_onnx）。
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { spawnSync } from 'child_process';
@@ -390,16 +390,44 @@ describe.skipIf(!existsSync(PY) || process.platform === 'win32')('真进程：�
   }, 60_000);
 });
 
+/**
+ * 只认假 sherpa_onnx 的解释器。worker 有意让解释器自带的包优先、py-plugins 追加在 sys.path 末尾（见 worker.py.ts），
+ * 开发机的 agent venv 里要是装过真 sherpa_onnx（例如语音唤醒实验用 uv 装进去），真包会盖住放在 plugins 里的假包，
+ * 拿 1 字节的假模型去加载必然失败，后面的兜底逻辑一条都测不到。所以另起一个临时 venv：它自己的 site-packages
+ * 只放假 sherpa_onnx，再用 .pth 把 agent venv 的 site-packages 接在后面（numpy / onnxruntime 照用）。
+ * 接入走临时 venv 目录里的链接，worker「只留解释器目录之内的路径」的收窄逻辑照样生效，worker 脚本一个字不改。
+ */
+function pythonWithFakeSherpa(root: string, fakeInit: string): string {
+  const purelib = (py: string): string => {
+    const r = spawnSync(py, ['-I', '-c', 'import sysconfig; print(sysconfig.get_paths()["purelib"])'], { encoding: 'utf8', timeout: 60_000 });
+    if (r.status !== 0) throw new Error(`读不到 ${py} 的 site-packages：${r.stderr || r.error}`);
+    return r.stdout.trim();
+  };
+  const venv = join(root, 'venv');
+  const made = spawnSync(PY, ['-I', '-m', 'venv', '--without-pip', venv], { encoding: 'utf8', timeout: 120_000 });
+  if (made.status !== 0) throw new Error(`建临时 venv 失败：${made.stderr || made.error}`);
+  const py = join(venv, process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+  const site = purelib(py);
+  mkdirSync(join(site, 'sherpa_onnx'), { recursive: true });
+  writeFileSync(join(site, 'sherpa_onnx', '__init__.py'), fakeInit, 'utf8');
+  const agentSite = join(venv, 'agent-site');
+  symlinkSync(purelib(PY), agentSite, 'junction');
+  writeFileSync(join(site, 'zz_agent_site.pth'), `${agentSite}\n`, 'utf8');
+  return py;
+}
+
 describe.skipIf(!existsSync(PY))('真 worker 脚本 + 假 sherpa_onnx：批失败逐片兜底、错误码、声纹模型加载失败原因', () => {
   let dir = '';
   let plugins = '';
   let modelDir = '';
   let wav = '';
+  let py = '';
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), 'mm-fake-sherpa-'));
+    // realpath：macOS 的 /var 是 /private/var 的链接，venv 的 sys.prefix 与 .pth 里的路径要同一种写法，收窄时才认得出
+    dir = realpathSync(mkdtempSync(join(tmpdir(), 'mm-fake-sherpa-')));
     plugins = join(dir, 'plugins');
-    mkdirSync(join(plugins, 'sherpa_onnx'), { recursive: true });
-    writeFileSync(join(plugins, 'sherpa_onnx', '__init__.py'), [
+    mkdirSync(plugins, { recursive: true });
+    py = pythonWithFakeSherpa(dir, [
       'import os',
       'MODE = os.environ.get("TC_FAKE_SHERPA_MODE", "")',
       'POISON = int(os.environ.get("TC_FAKE_POISON_SAMPLES", "0") or 0)',
@@ -418,7 +446,7 @@ describe.skipIf(!existsSync(PY))('真 worker 脚本 + 假 sherpa_onnx：批失�
       'class OfflineRecognizer:',
       '    @staticmethod',
       '    def from_sense_voice(**kw): return _Rec()',
-    ].join('\n'), 'utf8');
+    ].join('\n'));
     modelDir = join(dir, 'sv');
     mkdirSync(modelDir);
     writeFileSync(join(modelDir, 'model.int8.onnx'), 'x');
@@ -427,11 +455,11 @@ describe.skipIf(!existsSync(PY))('真 worker 脚本 + 假 sherpa_onnx：批失�
     const pcm = new Int16Array(16000 * 10);
     for (let i = 0; i < pcm.length; i++) pcm[i] = Math.round(3000 * Math.sin(i / 7));
     writeWav16k(wav, pcm);
-  });
+  }, 120_000);
   afterAll(() => { if (dir) rmSync(dir, { recursive: true, force: true }); });
 
   const mk = (env: Record<string, string>, campp = '') => new MeetingWorker({
-    python: PY, pluginsDir: plugins, model: `sherpa:${JSON.stringify({ kind: 'sense_voice', dir: modelDir })}`, modelsDir: '', campp, threads: 1,
+    python: py, pluginsDir: plugins, model: `sherpa:${JSON.stringify({ kind: 'sense_voice', dir: modelDir })}`, modelsDir: '', campp, threads: 1,
     env: { ...process.env, ...env },
   });
   const slices = [[0, 1], [1, 3], [3, 6], [6, 10]];
@@ -484,7 +512,7 @@ describe.skipIf(!existsSync(PY))('真 worker 脚本 + 假 sherpa_onnx：批失�
     expect(ready.emb).toBe(false);
     expect(String(ready.embError)).toContain('speaker model unavailable');
     expect(ready.embCode).toBe('model_file');
-    const err = await runSlices({ python: PY, pluginsDir: plugins, model: '', modelsDir: '', campp: bad, threads: 1, env: { ...process.env } }, wav, [{ start: 0, end: 3 }], { workers: 1, asr: false, emb: true }).catch(e => e);
+    const err = await runSlices({ python: py, pluginsDir: plugins, model: '', modelsDir: '', campp: bad, threads: 1, env: { ...process.env } }, wav, [{ start: 0, end: 3 }], { workers: 1, asr: false, emb: true }).catch(e => e);
     expect(err.kind).toBe('load_failed');
     expect(err.reason).toBe('model_file');
     expect(localAsrRepairMode(err)).toBe('redownload');
