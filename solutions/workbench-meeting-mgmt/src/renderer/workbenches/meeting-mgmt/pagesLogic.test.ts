@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MmTaskView } from '../../../shared/meetingMgmt/types';
 import {
   applyTaskFilter, blockerView, buildChanges, dedupeBlockers, changeLog, defaultDrawerTab, dueRangeOf, eventText, filterTasks, fuzzyIncludes, initialChanges, orderTasks,
-  nameOf, paginate, pct, pickUrl, projectRole, projectStepIndex, ratioPct, resolveProjectLink, sortTasks, taskBucket, taskStatusKey,
+  nameOf, paginate, pct, pickUrl, projectRole, projectStepIndex, ratioPct, resolveProjectLink, taskStatusKey,
   taskFilterOptions, taskLongStatus, taskOwnerIds, taskRole, taskShortStatus, taskTone, type TaskFilter,
 } from './pagesLogic';
 
@@ -21,45 +21,32 @@ const objection = (stage: 'review' | 'dept_reply' | 'arbitration' | 'resolved') 
 });
 
 describe('任务状态与分组', () => {
-  it('异议处理中：短状态按阶段、长状态带「异议处理中」、红色、进「需要处理」', () => {
+  it('异议处理中：短状态按阶段、长状态带「异议处理中」、红色', () => {
     const t = task({ id: 'a', status: 'in_progress', objection: objection('arbitration') });
     expect(taskShortStatus(t)).toBe('待裁决');
     expect(taskLongStatus(t)).toBe('异议处理中 · 待裁决');
     expect(taskTone(t)).toBe('bad');
-    expect(taskBucket(t)).toBe('action');
     expect(taskShortStatus(task({ id: 'b', objection: objection('review') }))).toBe('待复核');
   });
 
   it('已结束的异议不算处理中', () => {
     const t = task({ id: 'a', status: 'in_progress', objection: objection('resolved') });
     expect(taskShortStatus(t)).toBe('进行中');
-    expect(taskBucket(t)).toBe('doing');
   });
 
-  it('表格不分组后的行顺序：需要处理（待接收 / 异议处理中）→ 进行中（未开始 / 进行中）→ 已结束（完成 / 取消），每档内逾期在前', () => {
+  it('任务表按截止日期倒序（截止晚的在前，不按状态分档）；没设截止的排最后；截止相同新派的在前', () => {
     const list = [
-      task({ id: 'done', status: 'done' }),
-      task({ id: 'ns', status: 'not_started', due: '2026-12-20' }),
-      task({ id: 'cx', status: 'cancelled' }),
-      task({ id: 'ip-late', status: 'in_progress', overdue: true, due: '2026-12-30' }),
-      task({ id: 'obj', status: 'in_progress', objection: { stage: 'review' } as MmTaskView['objection'] }),
-      task({ id: 'accept', status: 'to_accept' }),
+      task({ id: 'done', status: 'done', due: '2026-12-31' }),
+      task({ id: 'ns', status: 'not_started', due: '2026-12-20', createdAt: 3 }),
+      task({ id: 'nodue', due: '' }),
+      task({ id: 'ip-late', status: 'in_progress', overdue: true, due: '2026-11-30' }),
+      task({ id: 'accept-old', status: 'to_accept', due: '2026-12-20', createdAt: 1 }),
+      task({ id: 'accept-new', status: 'to_accept', due: '2026-12-20', createdAt: 5 }),
     ];
-    const ids = orderTasks(list).map((t) => t.id);
-    expect(new Set(ids.slice(0, 2))).toEqual(new Set(['accept', 'obj']));
-    expect(ids.slice(2, 4)).toEqual(['ip-late', 'ns']);
-    expect(new Set(ids.slice(4))).toEqual(new Set(['done', 'cx']));
+    expect(orderTasks(list).map((t) => t.id)).toEqual(['done', 'accept-new', 'ns', 'accept-old', 'ip-late', 'nodue']);
     expect(orderTasks([])).toEqual([]);
-  });
-
-  it('组内排序：逾期在前，其次截止早的在前，结束的最后', () => {
-    const sorted = sortTasks([
-      task({ id: 'late', due: '2026-12-30' }),
-      task({ id: 'done', status: 'done', due: '2026-01-01' }),
-      task({ id: 'over', due: '2026-12-31', overdue: true, overdueDays: 2 }),
-      task({ id: 'early', due: '2026-11-20' }),
-    ]);
-    expect(sorted.map((t) => t.id)).toEqual(['over', 'early', 'late', 'done']);
+    // 不改传进来的数组
+    expect(list.map((t) => t.id)[0]).toBe('done');
   });
 
   it('搜索：标题、来源会议、部门、人名都能命中', () => {

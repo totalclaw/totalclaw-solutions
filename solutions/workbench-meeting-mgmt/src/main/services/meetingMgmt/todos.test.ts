@@ -52,19 +52,46 @@ describe('按身份算待办（演示数据）', () => {
     expect(types).toEqual(['assign_owner', 'assign_speaker', 'decide_tasks', 'update_progress']);
   });
 
-  it('陈立峰待复核异议；郑凯待接收；孙浩待确认发言；周婷没有（异议在项目负责人那里裁决）', () => {
+  it('陈立峰待复核异议；郑凯待接收；孙浩待确认发言；周婷只有自己在做的任务（异议在项目负责人那里裁决的那项不算）', () => {
     expect(T.computeTodos(input(), 'chenlifeng', NOW).map((t) => t.type)).toEqual(['review_objection']);
     expect(T.computeTodos(input(), 'zhengkai', NOW).map((t) => t.type)).toEqual(['accept_task']);
     expect(T.computeTodos(input(), 'sunhao', NOW).map((t) => t.type)).toEqual(['confirm_speech']);
-    expect(T.computeTodos(input(), 'zhouting', NOW)).toEqual([]);
+    // 已接收、进行中、还不到催进度的任务也算待处理（2026-12-05）；异议在裁决的「主控芯片到货跟踪」不算
+    const zt = T.computeTodos(input(), 'zhouting', NOW);
+    expect(zt.map((t) => [t.type, t.title, t.urgency, t.hint])).toEqual([['do_task', 'A2 物料齐套确认', 'week', '剩 3 天']]);
+    expect(zt[0]!.subtitle).toBe('A2 量产导入项目 · 截止 2026-11-19 · 当前进度 40%');
+    expect(zt[0]!.link).toMatchObject({ kind: 'task' });
     expect(T.computeTodos(input(), null, NOW)).toEqual([]);
+  });
+
+  it('我接收的任务都在待处理里：未开始 / 进行中且不用催进度 → 执行任务；要催的只出「更新进度」不重复；待接收、已完成、已取消、异议处理中都不出「执行任务」', () => {
+    const s = input();
+    const mine = s.tasks.filter((t) => t.assigneeId === 'zhouting');
+    const base = mine.find((t) => t.title === 'A2 物料齐套确认')!;
+    const clone = (id: string, over: Partial<typeof base>) => ({ ...structuredClone(base), id, ...over });
+    s.tasks.push(
+      clone('x_ns', { status: 'not_started', percent: 0, due: '2026-12-30', progressLog: [], createdAt: NOW - HOUR, acceptedAt: NOW - HOUR }),
+      clone('x_done', { status: 'done', percent: 100 }),
+      clone('x_cx', { status: 'cancelled' }),
+      clone('x_acc', { status: 'to_accept', percent: 0, due: '2026-12-30' }),
+      clone('x_late', { status: 'in_progress', due: '2026-11-10' }),
+    );
+    const byId = Object.fromEntries(T.computeTodos(s, 'zhouting', NOW).filter((t) => t.link.kind === 'task').map((t) => [t.link.id, t.type]));
+    expect(byId.x_ns).toBe('do_task');
+    expect(byId.x_acc).toBe('accept_task');
+    expect(byId.x_late).toBe('update_progress');
+    expect(byId.x_done).toBeUndefined();
+    expect(byId.x_cx).toBeUndefined();
+    expect(T.computeTodos(s, 'zhouting', NOW).filter((t) => t.link.id === 'x_late')).toHaveLength(1);
+    // 别人的任务不算
+    expect(T.computeTodos(s, 'sunhao', NOW).some((t) => t.type === 'do_task' && String(t.link.id).startsWith('x_'))).toBe(false);
   });
 
   it('驳回待回应、处理失败、待审核总结也会出现；归档项目里的不算', () => {
     const s = input();
     const chip = s.tasks.find((t) => t.title === '主控芯片到货跟踪')!;
     chip.objection!.stage = 'dept_reply';
-    expect(T.computeTodos(s, 'zhouting', NOW).map((t) => t.type)).toEqual(['dept_reply']);
+    expect(T.computeTodos(s, 'zhouting', NOW).map((t) => t.type)).toEqual(['dept_reply', 'do_task']);
     const weekly = s.meetings.find((m) => m.id === 'mt_a2_weekly')!;
     weekly.status = 'failed';
     weekly.process = { stage: 'transcribe', progress: 30, error: '没有检测到人声', finishedAt: NOW - HOUR, log: [] };

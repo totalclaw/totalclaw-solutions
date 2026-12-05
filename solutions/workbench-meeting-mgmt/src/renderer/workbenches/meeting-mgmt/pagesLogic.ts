@@ -42,31 +42,18 @@ export function taskTone(t: Pick<MmTaskView, 'status' | 'objection'>): Tone {
   }
 }
 
-/** 状态分组：需要处理（待接收 / 异议处理中）、进行中（未开始 / 进行中）、已完成（已完成 / 已取消） */
-export type TaskBucket = 'action' | 'doing' | 'done';
-export function taskBucket(t: Pick<MmTaskView, 'status' | 'objection'>): TaskBucket {
-  if (t.status === 'done' || t.status === 'cancelled') return 'done';
-  if (t.status === 'to_accept' || hasOpenObjection(t)) return 'action';
-  return 'doing';
-}
-
-/** 同一档内排序：没结束的在前；逾期在前；截止日早的在前 */
-export function sortTasks(list: MmTaskView[]): MmTaskView[] {
-  const finished = (t: MmTaskView) => (t.status === 'done' || t.status === 'cancelled' ? 1 : 0);
-  return [...list].sort((a, b) =>
-    finished(a) - finished(b)
-    || Number(!!b.overdue) - Number(!!a.overdue)
-    || String(a.due || '9999').localeCompare(String(b.due || '9999'))
-    || String(a.title).localeCompare(String(b.title)));
-}
-
 /**
- * 任务表的行顺序（2026-12-02 表格去掉分组后仍按原来的先后）：需要处理（待接收 / 异议处理中）→ 进行中（未开始 / 进行中）→
- * 已结束（已完成 / 已取消）；每档内逾期在前、截止早的在前。
+ * 任务表的行顺序（2026-12-05 按用户要求）：按截止日期倒序（截止晚的在前），不再按状态分档；
+ * 没设截止日期的排最后；截止相同的新派的在前。状态用表头「状态」筛。
  */
 export function orderTasks(tasks: MmTaskView[]): MmTaskView[] {
-  const order: TaskBucket[] = ['action', 'doing', 'done'];
-  return order.flatMap((b) => sortTasks(tasks.filter((t) => taskBucket(t) === b)));
+  const dueKey = (t: MmTaskView) => (/^\d{4}-\d{2}-\d{2}$/.test(String(t.due || '')) ? String(t.due) : '');
+  return [...tasks].sort((a, b) => {
+    const da = dueKey(a);
+    const db = dueKey(b);
+    if (!da || !db) return Number(!da) - Number(!db) || (b.createdAt || 0) - (a.createdAt || 0);
+    return db.localeCompare(da) || (b.createdAt || 0) - (a.createdAt || 0) || String(a.title).localeCompare(String(b.title));
+  });
 }
 
 /** 关键字过滤：标题、来源会议、部门、部门负责人、任务负责人、项目 */

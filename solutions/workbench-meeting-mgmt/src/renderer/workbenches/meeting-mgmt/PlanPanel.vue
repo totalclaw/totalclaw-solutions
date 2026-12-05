@@ -37,7 +37,7 @@
       <!-- 任务清单 -->
       <div class="mm-plan__sumhead">
         <b>{{ $t('任务清单 · {n} 项', { n: items.length }) }}</b>
-        <span class="ss-muted">{{ $t('每项一个责任部门；「下发给」默认是该部门在通讯录里的第一位负责人，可以改成任何人') }}</span>
+        <span class="ss-muted">{{ $t('每项一个责任部门；「下发给」默认是该部门在通讯录里的第一位负责人，部门没有负责人时默认是上次给这个部门选的人，可以改成任何人') }}</span>
       </div>
       <div class="ss-table-wrap">
         <table class="ss-table mm-plan__table" :class="{ edit: canEdit }">
@@ -81,7 +81,7 @@
                     :people="people"
                     :pinned="deptMembers(x.deptId)"
                     :pinned-label="$t('本部门')"
-                    :placeholder="leaderOf(x.deptId) ? $t('默认：{name}', { name: leaderOf(x.deptId) }) : $t('选择下发给谁')"
+                    :placeholder="defaultOf(x.deptId) ? (defaultOf(x.deptId)!.remembered ? $t('默认：{name}（上次选的）', { name: defaultOf(x.deptId)!.name }) : $t('默认：{name}', { name: defaultOf(x.deptId)!.name })) : $t('选择下发给谁')"
                     :aria-label="$t('下发给')"
                     clearable
                     :data-test="`mm-plan-to-${i}`"
@@ -160,11 +160,19 @@ function nameOf(id: string): string {
   return props.detail.names[id]?.name || people.value.people.find((p) => p.id === id)?.name || id;
 }
 function deptName(id: string): string { return people.value.depts.find((d) => d.id === id)?.name || id || '-'; }
-/** 部门在通讯录里的第一位负责人（企微 department_leader 第一个；不在同步范围或已离职就当没有，和主进程 firstLeader 一致） */
-function leaderOf(deptId: string): string {
+/**
+ * 部门默认下发给谁：主进程按「通讯录第一负责人 → 上次给这个部门手工选的人」算好（detail.deptLeaders，和下发时 planItemAssignee 一致）；
+ * 旧主进程没给这一项时，退回只看通讯录的第一位负责人（不在同步范围或已离职就当没有）。
+ */
+function defaultOf(deptId: string): { name: string; remembered: boolean } | null {
+  const dl = props.detail.deptLeaders;
+  if (dl && deptId in dl) { const v = dl[deptId]; return v ? { name: v.name, remembered: !!v.remembered } : null; }
   const lid = people.value.depts.find((x) => x.id === deptId)?.leaderIds?.[0];
   const p = lid ? people.value.people.find((x) => x.id === lid) : undefined;
-  return p && !p.left ? p.name : '';
+  return p && !p.left ? { name: p.name, remembered: false } : null;
+}
+function leaderOf(deptId: string): string {
+  return defaultOf(deptId)?.name || '';
 }
 function deptMembers(deptId: string): string[] {
   return deptId ? people.value.people.filter((p) => p.deptId === deptId && !p.left).map((p) => p.id) : [];

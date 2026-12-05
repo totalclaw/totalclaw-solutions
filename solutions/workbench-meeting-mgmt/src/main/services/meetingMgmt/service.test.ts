@@ -193,6 +193,27 @@ describe('权限', () => {
     expect(m.status).toBe('dispatched');
   });
 
+  it('部门没有负责人：任务负责人在方案里手工选的人记下来（重启后还在），会议详情里默认显示他，下发时默认给他', async () => {
+    const t = make('dept-default');
+    await t.call('linxiao', 'boot'); // 首次调用时载入演示数据
+    t.store.update((s) => { s.org.depts.find((d) => d.id === 'd_pur')!.leaderIds = []; });
+    const before = await t.call<any>('linxiao', 'meeting.get', { id: 'mt_east_plan' });
+    expect(before.deptLeaders.d_pur).toBeNull();
+    const items = before.meeting.plan.items.map((x: any) => (x.deptId === 'd_pur' ? { ...x, assigneeId: 'hejing' } : x));
+    await t.call('linxiao', 'meeting.plan.save', { id: 'mt_east_plan', items });
+    expect(t.store.read().settings.deptAssignees).toEqual({ d_pur: 'hejing' });
+    // 重新读盘：记忆还在
+    const again = new MeetingMgmtService({ store: new MeetingMgmtStore(() => t.store.root()), llm: async () => null, ext: t.ext });
+    expect(again.store.read().settings.deptAssignees).toEqual({ d_pur: 'hejing' });
+    // 把「下发给」清掉：默认就是上次选的人
+    await t.call('linxiao', 'meeting.plan.save', { id: 'mt_east_plan', items: items.map((x: any) => { const { assigneeId: _a, ...rest } = x; return rest; }) });
+    const after = await t.call<any>('linxiao', 'meeting.get', { id: 'mt_east_plan' });
+    expect(after.deptLeaders.d_pur).toEqual({ id: 'hejing', name: '何静', remembered: true });
+    expect(after.deptLeaders.d_prod?.remembered).toBeUndefined();
+    await t.call('linxiao', 'meeting.plan.confirm', { id: 'mt_east_plan' });
+    expect(t.store.read().tasks.find((x) => x.meetingId === 'mt_east_plan' && x.deptId === 'd_pur')!.assigneeId).toBe('hejing');
+  });
+
   it('手机页不能执行电脑端专属动作', async () => {
     for (const a of ['demo.load', 'settings.save', 'wecom.save', 'org.sync', 'mobile.start', 'voiceprint.send', 'file.open', 'meeting.exportAudio']) {
       await expect(t.call('linxiao', a, {}, 'mobile')).rejects.toThrow(/手机页不能执行|只能在电脑端/);

@@ -1,12 +1,12 @@
 {
   "id": "workbench-meeting-mgmt",
   "version": "2.0.26",
-  "treeDigest": "7c56460a5d4cc268dc9bf2858d5df1a5d01ac351f4f8efa5e0a586da7c2336cb",
+  "treeDigest": "1555a76f6b2128a1578ba5e40d361a0f6b5d08c7287bf069bcb0c8d63094dc6e",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 37408,
-      "sha256": "37fb4b2f973bcf1c173fd68dca3bc2a7d328916ce1d71393236021e52e95ec2b"
+      "size": 37724,
+      "sha256": "62c1f349326f0ec8b0374e08ff9f363f8003ae416a5b9de6c2783d4f78a85464"
     },
     {
       "path": "README.md",
@@ -20,38 +20,38 @@
     },
     {
       "path": "dist/main.cjs",
-      "size": 992751,
-      "sha256": "0006ba7689bbf5d4ef98dd421671c2f03fd0dc5d4d9d7b0fc01267daf87308fb"
+      "size": 995348,
+      "sha256": "3286a52d00a67760487aee32a5c99ca9389f554e7df52970d9e1d7f4bd854fef"
     },
     {
       "path": "dist/renderer.mjs",
-      "size": 976877,
-      "sha256": "466cf172f3949bf5e3bcc13f6da17b8cca1ed492bc3f6967f11518bd67a136ee"
+      "size": 977048,
+      "sha256": "e3b2267bb62da2ba6e6a939c5838c43a1ab03e05597cc1b15f6cd48981e27838"
     },
     {
       "path": "dist/style.css",
       "size": 178921,
-      "sha256": "5faa50d37c280e99995828c78a5abe9cf0daccd971594abdedc1e52ef7bf1b4c"
+      "sha256": "e68ed727ef772e03fbe610ed017b86b7e92a5df6cb055352ad7338a9901ec053"
     },
     {
       "path": "i18n/ar.json",
-      "size": 243772,
-      "sha256": "a7b6d611639dff2d6de1436b49cfd74f5308aba162e719056236a574edc6360e"
+      "size": 243827,
+      "sha256": "1a074037a6841ba81307822f61099aa623d2cf0304bc1236518d3535fd9dba54"
     },
     {
       "path": "i18n/en.json",
-      "size": 187652,
-      "sha256": "9fd403d7c0ed6a1f8d194e961b1825063a439d0b86f35f9b91921f0f83e49738"
+      "size": 187730,
+      "sha256": "a1c1e3e4e7a1c5eb3b08120d7e75982c9d89e7a75def00f7a192718d6912dfb1"
     },
     {
       "path": "i18n/ms.json",
-      "size": 196979,
-      "sha256": "d0e1cd2001b5c76dc941a920ed101d183c32dc33c4dc7f793db8496e1ba23d77"
+      "size": 197068,
+      "sha256": "b8f1998db2bd255d62eab618e0dc511e9fcc14fdd2386f4f0e95529647a4f81b"
     },
     {
       "path": "i18n/vi.json",
-      "size": 218523,
-      "sha256": "0be7e3649d99381acbd1fb313c0652281d331f25a5acc7539f52acae81a47cd3"
+      "size": 218654,
+      "sha256": "8526959d5e955d94a75e8d0ae0ec9548e74dcb14d8f27d79c596e64e9dd7779c"
     },
     {
       "path": "migrations/README.md",

@@ -1095,8 +1095,10 @@ PAGES.plan = async function (r, seq) {
   render(html);
 
   var fresh = (plan.items || []).map(function (x) { return { id: x.id, deptId: x.deptId, title: x.title, standard: x.standard, due: x.due, decisionId: x.decisionId, assigneeId: x.assigneeId || '' }; });
-  // First listed head of the department; missing or left counts as none (same rule as the main process)
+  // Default assignee of the department: the main process resolves it (first listed head, else the person last picked for
+  // this department) in d.deptLeaders; older main processes don't send it, then fall back to the first listed head
   var leaderOf = function (did) {
+    if (d.deptLeaders && Object.prototype.hasOwnProperty.call(d.deptLeaders, did)) return d.deptLeaders[did] || null;
     var dp = null;
     for (var k = 0; k < org.depts.length; k++) if (org.depts[k].id === did) dp = org.depts[k];
     var p = dp && dp.leaderIds && dp.leaderIds.length ? personOf(dp.leaderIds[0]) : null;
@@ -1105,7 +1107,7 @@ PAGES.plan = async function (r, seq) {
   var toText = function (it) {
     if (it.assigneeId) return nm(names, it.assigneeId);
     var l = leaderOf(it.deptId);
-    return l ? tx('plan.toDefault', { name: l.name }) : '';
+    return l ? tx(l.remembered ? 'plan.toRemembered' : 'plan.toDefault', { name: l.name }) : '';
   };
   var draft = editable ? (DRAFT.plan[m.id] || fresh) : fresh;
   if (editable) DRAFT.plan[m.id] = draft; else delete DRAFT.plan[m.id];
@@ -1137,6 +1139,8 @@ PAGES.plan = async function (r, seq) {
           '<div style="font-weight:600;margin-top:6px">' + esc(it.title) + '</div>' + (it.standard ? '<div class="muted small" style="margin-top:2px">' + esc(tx('plan.standardLine', { text: it.standard })) + '</div>' : '') +
           (toText(it) ? '<div class="muted small" style="margin-top:2px">' + esc(tx('plan.toLine', { name: toText(it) })) + '</div>' : (it.deptId ? '<div class="small bad" style="margin-top:2px">' + esc(tx('plan.toNoLeader')) + '</div>' : '')) + '</div>';
       }
+      // Default recipient of this department; "reset" only when a different person is picked
+      var dflt = leaderOf(it.deptId);
       return '<div class="card plan-item" data-i="' + i + '"><div class="row"><b>' + esc(tx('plan.itemNo', { n: i + 1 })) + '</b>' +
         '<button class="linkbtn bad" style="margin-left:auto" data-act="planDel" data-i="' + i + '">' + esc(tx('plan.removeItem')) + '</button></div>' +
         '<label class="f">' + esc(tx('plan.dept')) + '</label><select class="pi-dept">' + deptOpts(it.deptId) + '</select>' +
@@ -1145,7 +1149,7 @@ PAGES.plan = async function (r, seq) {
         '<label class="f">' + esc(tx('plan.due')) + '</label><input type="date" class="pi-due" value="' + esc(it.due || '') + '">' +
         '<label class="f">' + esc(tx('plan.to')) + '</label><div class="row">' +
         '<button class="btn ghost grow" data-act="planTo" data-i="' + i + '">' + esc(toText(it) || tx('plan.toPick')) + '</button>' +
-        (it.assigneeId && leaderOf(it.deptId) ? '<button class="linkbtn" style="margin-left:8px" data-act="planToReset" data-i="' + i + '">' + esc(tx('plan.toReset')) + '</button>' : '') + '</div>' +
+        (it.assigneeId && dflt && dflt.id !== it.assigneeId ? '<button class="linkbtn" style="margin-left:8px" data-act="planToReset" data-i="' + i + '">' + esc(dflt.remembered ? tx('plan.toResetRemembered', { name: dflt.name }) : tx('plan.toReset')) + '</button>' : '') + '</div>' +
         (!toText(it) && it.deptId ? '<div class="small bad" style="margin-top:4px">' + esc(tx('plan.toNoLeader')) + '</div>' : '') + '</div>';
     }).join('');
     // Changing the department changes the default recipient

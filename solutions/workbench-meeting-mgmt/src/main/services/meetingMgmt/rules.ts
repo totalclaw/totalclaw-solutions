@@ -12,7 +12,7 @@
 import { t as i18nT } from '@totalclaw/i18n';
 import type {
   MmCloseCheckItem, MmDecision, MmDept, MmMeeting, MmMeetingBackup, MmMeetingFile, MmMeetingStatus, MmObjection, MmOrg, MmPerson, MmPlan, MmPlanItem,
-  MmProject, MmSegment, MmSpeakerSlot, MmTask, MmTaskStatus, MmTopic,
+  MmProject, MmSegment, MmSettings, MmSpeakerSlot, MmTask, MmTaskStatus, MmTopic,
 } from '../../../shared/meetingMgmt/types';
 
 export const DAY_MS = 86_400_000;
@@ -122,6 +122,32 @@ export function firstLeader(org: MmOrg, deptId: string): MmPerson | null {
   const dept = org.depts.find((d) => d.id === deptId);
   if (!dept || !dept.leaderIds.length) return null;
   return activePerson(org, dept.leaderIds[0]);
+}
+
+/**
+ * 部门默认下发给谁：通讯录里的第一位负责人；没有可用负责人时用上次给这个部门手工选的人（settings.deptAssignees，还在职才用）。
+ * 返回 { person, remembered }；都没有返回 null。
+ */
+export function deptDefaultAssignee(org: MmOrg, deptId: string, remembered?: Record<string, string> | null): { person: MmPerson; remembered: boolean } | null {
+  const l = firstLeader(org, deptId);
+  if (l) return { person: l, remembered: false };
+  const pid = remembered?.[deptId];
+  const p = pid ? activePerson(org, pid) : null;
+  return p ? { person: p, remembered: true } : null;
+}
+
+/**
+ * 记住部门默认下发人：方案里给「通讯录里没有可用负责人」的部门手工选了人的，记成这个部门下次的默认（同一部门以最后一项为准）。
+ * 有负责人的部门不记（默认就是负责人，手选别人只算这一次）。返回有没有改动。
+ */
+export function rememberDeptAssignees(settings: MmSettings, org: MmOrg, items: MmPlanItem[]): boolean {
+  let changed = false;
+  for (const it of items) {
+    if (!it.deptId || !it.assigneeId || firstLeader(org, it.deptId) || !activePerson(org, it.assigneeId)) continue;
+    const map = settings.deptAssignees ?? (settings.deptAssignees = {});
+    if (map[it.deptId] !== it.assigneeId) { map[it.deptId] = it.assigneeId; changed = true; }
+  }
+  return changed;
 }
 
 /** 部门第一负责人不可用的原因（可用返回 null） */
@@ -1035,16 +1061,16 @@ export function savePlan(m: MmMeeting, actor: string, items: MmPlanItem[], summa
   if (typeof summary === 'string') m.plan!.summary = summary.slice(0, 20_000);
 }
 
-/** 方案里一项任务会下发给谁：指定了就是指定的人，否则是责任部门的第一位负责人；都不可用返回 null */
-export function planItemAssignee(org: MmOrg, it: MmPlanItem): MmPerson | null {
-  return it.assigneeId ? activePerson(org, it.assigneeId) : firstLeader(org, it.deptId);
+/** 方案里一项任务会下发给谁：指定了就是指定的人，否则是部门默认下发人（通讯录第一负责人 → 上次给这个部门选的人）；都不可用返回 null */
+export function planItemAssignee(org: MmOrg, it: MmPlanItem, remembered?: Record<string, string> | null): MmPerson | null {
+  return it.assigneeId ? activePerson(org, it.assigneeId) : (deptDefaultAssignee(org, it.deptId, remembered)?.person ?? null);
 }
 
 /**
  * 任务负责人确认方案 → 已派发：每项生成一个任务，下发给「下发给」里指定的人；没指定的下发给责任部门在通讯录里的第一位负责人。
  * 返回生成的任务（调用方负责存进 state、把接收人加进项目成员、发通知）。
  */
-export function confirmPlan(m: MmMeeting, actor: string, project: MmProject, org: MmOrg, now: number, newIdFn: () => string): MmTask[] {
+export function confirmPlan(m: MmMeeting, actor: string, project: MmProject, org: MmOrg, now: number, newIdFn: () => string, remembered?: Record<string, string> | null): MmTask[] {
   assertMeetingStatus(m, ['plan_confirm'], i18nT('确认执行方案'));
   assertPlanOwner(m, actor, i18nT('确认执行方案'));
   assertProjectActive(project);
@@ -1053,7 +1079,7 @@ export function confirmPlan(m: MmMeeting, actor: string, project: MmProject, org
   const owners = planOwners(plan);
   const tasks: MmTask[] = plan.items.map((it, i) => {
     if (!deptOf(org, it.deptId)) fail(i18nT('第 {p0} 项任务的责任部门不在组织里', { p0: i + 1 }));
-    const leader = planItemAssignee(org, it);
+    const leader = planItemAssignee(org, it, remembered);
     if (!leader) {
       if (it.assigneeId) fail(i18nT('第 {p0} 项任务「下发给」的人不在组织里或已离职', { p0: i + 1 }));
       fail(i18nT('第 {p0} 项任务：{p1}。可以在「下发给」里直接选人', { p0: i + 1, p1: leaderProblem(org, it.deptId) || '' }));
