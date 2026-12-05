@@ -14,5 +14,5 @@ describe('研发工作流提示词：引擎占位符不被翻译吃掉', () => {
     const text = JSON.stringify(wf.nodes.map((n: any) => n.config));
     for (const v of ['${projectName}', '${requirement}', '${outputDir}', '${node_pm_result}']) expect(text).toContain(v);
     expect(text).not.toMatch(/\$\/\$\//);
-  });
+  }, 30_000); // 每例 resetModules 后首次 import 要解析整份界面词典（本机 4.6–5.3s），默认 5s 会偶发超时
 });
