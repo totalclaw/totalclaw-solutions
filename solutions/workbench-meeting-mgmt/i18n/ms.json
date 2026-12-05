@@ -1,4 +1,9 @@
 {
   "零散短句": "Ucapan pendek berselerak",
-  "这些是声音太短、和本场谁都不像的零散短句，系统分不清是谁，可能来自不同的人。请逐段试听，在下面的纪要里逐段改发言人；都是杂音就整组标「无效」。": "Ucapan ini terlalu pendek dan tidak menyerupai suara sesiapa dalam mesyuarat ini, jadi sistem tidak dapat menentukan siapa yang menyebutnya; ia mungkin daripada orang yang berbeza. Dengar satu demi satu dan tukar penutur bagi setiap ucapan dalam minit di bawah; jika semuanya bunyi bising, gunakan \"Tandakan tidak sah\" untuk seluruh kumpulan."
+  "这些是声音太短、和本场谁都不像的零散短句，系统分不清是谁，可能来自不同的人。请逐段试听，在下面的纪要里逐段改发言人；都是杂音就整组标「无效」。": "Ucapan ini terlalu pendek dan tidak menyerupai suara sesiapa dalam mesyuarat ini, jadi sistem tidak dapat menentukan siapa yang menyebutnya; ia mungkin daripada orang yang berbeza. Dengar satu demi satu dan tukar penutur bagi setiap ucapan dalam minit di bawah; jika semuanya bunyi bising, gunakan \"Tandakan tidak sah\" untuk seluruh kumpulan.",
+  "没有连上大模型，跳过了转写校对（同音错字、术语表都没有用上）": "Tidak dapat menghubungi model AI, jadi semakan transkrip dilangkau (pembetulan perkataan sebunyi dan glosari tidak digunakan)",
+  "{p0} 段的校对结果没通过核对（凭空多出数字、大段删改等），保留了原文": "Semakan bagi {p0} segmen tidak lulus pemeriksaan (nombor yang tidak disebut sesiapa, pemadaman besar, dsb.), jadi teks asal dikekalkan",
+  "转写术语表（热词）": "Glosari transkripsi (kata kunci)",
+  "一行一个，例如：漏扫率、错分率、签收率、D仓、中班": "Satu setiap baris, contohnya: kadar imbasan tertinggal, kadar salah isih, kadar terima, Gudang D, syif tengah",
+  "公司自己的指标名、仓号、班次、产品名、客户名等。语音识别常把这类词听成读音相近的别的词（「漏扫率」听成「漏水率」），转写后大模型校对时按这张表改回来；没连上大模型时不生效。": "Nama metrik, kod gudang, syif, nama produk dan nama pelanggan syarikat anda sendiri. Pengecaman pertuturan sering mendengar perkataan ini sebagai perkataan lain yang bunyinya hampir sama; selepas transkripsi, semakan AI menggunakan senarai ini untuk membetulkannya semula. Tiada kesan apabila model AI tidak dapat dihubungi."
 }

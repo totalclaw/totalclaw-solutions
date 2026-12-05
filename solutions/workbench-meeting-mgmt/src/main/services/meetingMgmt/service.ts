@@ -33,6 +33,7 @@ import {
   type ClipPiece, type ClipSegment, type RenderOptions, type RenderResult,
 } from './pipeline/clipExport';
 import { cosineSim } from './pipeline/diarize';
+import { parseGlossary } from './pipeline/proofread';
 import { isMeetingWorkerError, localAsrRepairMode } from './pipeline/workerPool';
 import { WecomClient, diffOrg } from './wecom';
 import { cardSummary, noticeButtonText, noticeCard, noticeTypeLabel } from './notifier';
@@ -61,6 +62,8 @@ export interface PipelineInputLike {
   meetingTitle?: string;
   projectName?: string;
   deptNames?: string[];
+  /** 组织术语表（热词），交给转写校对 */
+  glossary?: string[];
   organizePrompt?: string;
   llm: MmLlm;
   signal?: AbortSignal;
@@ -2661,6 +2664,7 @@ export class MeetingMgmtService {
       };
       const projectName = s.projects.find((p) => p.id === m.projectId)?.name;
       const deptNames = s.org.depts.map((d) => d.name).filter(Boolean);
+      const glossary = parseGlossary(s.settings.ai.glossary);
       const runOnce = () => this.ext.runMeetingPipeline({
         meetingId, workDir: this.store.filesDir(meetingId), files: m.files, attendees, voiceprints,
         threshold: s.settings.ai.voiceprintThreshold, asr: s.settings.ai.asr, asrModel: s.settings.ai.localAsrModel ?? 'auto',
@@ -2668,6 +2672,7 @@ export class MeetingMgmtService {
         ...(m.title ? { meetingTitle: m.title } : {}),
         ...(projectName ? { projectName } : {}),
         ...(deptNames.length ? { deptNames } : {}),
+        ...(glossary.length ? { glossary } : {}),
         organizePrompt: s.settings.ai.organizePrompt,
         llm: this.llm, signal: ctrl.signal, onStage,
       });
@@ -3320,6 +3325,10 @@ export function applySettingsPatch(st: MmStoredState, patch: any): void {
         const v = String(a[k] ?? '').trim().slice(0, 8000);
         if (v) s.ai[k] = v; else delete s.ai[k];
       }
+    }
+    if (a.glossary !== undefined) {
+      const v = parseGlossary(String(a.glossary ?? '')).join('\n');
+      if (v) s.ai.glossary = v; else delete s.ai.glossary;
     }
   }
 }

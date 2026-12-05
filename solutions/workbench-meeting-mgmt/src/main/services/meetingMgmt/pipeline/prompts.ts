@@ -20,6 +20,8 @@ export interface ProofreadPromptInput {
   attendees?: string;
   depts?: string;
   context?: string;
+  /** 组织自己的术语表（热词）：指标名、仓号、班次、产品名等，按原样写法 */
+  glossary?: string[];
   items: string;
 }
 
@@ -34,6 +36,12 @@ export function proofreadPrompt(i: ProofreadPromptInput): string {
     '4. Remove obvious ASR decoding artifacts or hallucinations (random unrelated English phrases inserted in Chinese speech, <sil>, severe stutters like 都都都都, or garbled Latin fragments inside Chinese words).',
     '5. Preserve EVERY speaker\'s complete spoken meaning and details. Do NOT summarize, drop sentences, invent facts/numbers, rewrite into formal minutes, or merge/split items.',
     '6. Keep the original language of each item (Simplified Chinese for Chinese speech; keep real English acronyms/terms such as AI, OK, KPI, MES, C仓, D仓).',
+    // 2026-12-04 实测（用户会议录音对照钉钉）：不加这条时模型会删口语重复、把半句话补全成带新数字的整句（「也就是百分之」→「也就是1.5%」），
+    // 新数字过不了数字回核，整段校对作废
+    '7. Keep the speaker\'s own wording: keep repetitions, fillers and self-corrections (e.g. 我们这边，我们这边 / 就是说就是) as spoken; only fix mis-recognized words and punctuation. Do not complete a sentence that is cut off at the end of an item. Do not add a number that nobody said: a number may differ from the item text only when the [参考] transcript has that same number with the same unit (%, ‰, 万分之, 个百分点) at that place.',
+    ...(i.glossary?.length
+      ? ['8. Glossary: the terms listed under "Glossary" are what this organization actually says. Speech recognition often turns them into similar-sounding but unrelated words; when a word in an item sounds like a glossary term and the glossary term fits the context, write the glossary term.']
+      : []),
     '',
     'Output: ONLY a JSON object, no markdown, in this exact shape:',
     '{ "items": [ { "id": <item number>, "text": <proofread text> } ] }',
@@ -44,6 +52,7 @@ export function proofreadPrompt(i: ProofreadPromptInput): string {
   if (i.project) lines.push(`Project: ${i.project}`);
   if (i.attendees) lines.push(`Attendees: ${i.attendees}`);
   if (i.depts) lines.push(`Departments: ${i.depts}`);
+  if (i.glossary?.length) lines.push(`Glossary: ${i.glossary.join('、')}`);
   if (i.context) {
     lines.push('Previous context (for terminology consistency only, do NOT include in output):');
     lines.push(i.context);

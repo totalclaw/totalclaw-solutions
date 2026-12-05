@@ -97,6 +97,11 @@ export interface MmSettings {
     planPrompt?: string;
     summaryPrompt?: string;
     organizePrompt?: string;
+    /**
+     * 转写术语表（热词，2026-12-04）：组织自己的指标名、仓号、班次、产品名等，一行一个（也可用逗号、顿号分隔）。
+     * 交给大模型校对（「漏水率」→「漏扫率」「轻松」→「签收」）；没连上大模型时不生效。
+     */
+    glossary?: string;
   };
 }
 

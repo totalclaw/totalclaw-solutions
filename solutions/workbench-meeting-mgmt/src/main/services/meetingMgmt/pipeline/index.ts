@@ -620,6 +620,7 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
     projectName: input.projectName,
     attendeeNames: names,
     deptNames: input.deptNames,
+    glossary: input.glossary,
     lang,
     llm: input.llm,
     signal,
@@ -627,8 +628,14 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   });
   checkAbort(signal);
   segments = pr.segments;
-  if (pr.corrected > 0) {
+  // 校对有没有跑、跑成什么样写进处理记录：没连上大模型时转写就是模型原样（同音错字、术语表都没用上），以前不留任何痕迹，看不出差在哪
+  if (!pr.llmAvailable) {
+    report('organize', 96, i18nT('没有连上大模型，跳过了转写校对（同音错字、术语表都没有用上）'));
+  } else if (pr.corrected > 0) {
     report('organize', 96, i18nT('已完成转写校对与标点恢复（优化 {p0} 段）', { p0: pr.corrected }));
+  }
+  if (pr.llmAvailable && pr.rejected > 0) {
+    report('organize', 96, i18nT('{p0} 段的校对结果没通过核对（凭空多出数字、大段删改等），保留了原文', { p0: pr.rejected }));
   }
   return { ...(await finish(input, segments, speakers, durationSec, report, 96)), audioTimeline };
 }

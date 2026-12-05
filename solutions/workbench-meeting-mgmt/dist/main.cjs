@@ -7390,6 +7390,10 @@ function proofreadPrompt(i) {
     "4. Remove obvious ASR decoding artifacts or hallucinations (random unrelated English phrases inserted in Chinese speech, <sil>, severe stutters like \u90FD\u90FD\u90FD\u90FD, or garbled Latin fragments inside Chinese words).",
     "5. Preserve EVERY speaker's complete spoken meaning and details. Do NOT summarize, drop sentences, invent facts/numbers, rewrite into formal minutes, or merge/split items.",
     "6. Keep the original language of each item (Simplified Chinese for Chinese speech; keep real English acronyms/terms such as AI, OK, KPI, MES, C\u4ED3, D\u4ED3).",
+    // 2026-12-04 实测（用户会议录音对照钉钉）：不加这条时模型会删口语重复、把半句话补全成带新数字的整句（「也就是百分之」→「也就是1.5%」），
+    // 新数字过不了数字回核，整段校对作废
+    "7. Keep the speaker's own wording: keep repetitions, fillers and self-corrections (e.g. \u6211\u4EEC\u8FD9\u8FB9\uFF0C\u6211\u4EEC\u8FD9\u8FB9 / \u5C31\u662F\u8BF4\u5C31\u662F) as spoken; only fix mis-recognized words and punctuation. Do not complete a sentence that is cut off at the end of an item. Do not add a number that nobody said: a number may differ from the item text only when the [\u53C2\u8003] transcript has that same number with the same unit (%, \u2030, \u4E07\u5206\u4E4B, \u4E2A\u767E\u5206\u70B9) at that place.",
+    ...i.glossary?.length ? ['8. Glossary: the terms listed under "Glossary" are what this organization actually says. Speech recognition often turns them into similar-sounding but unrelated words; when a word in an item sounds like a glossary term and the glossary term fits the context, write the glossary term.'] : [],
     "",
     "Output: ONLY a JSON object, no markdown, in this exact shape:",
     '{ "items": [ { "id": <item number>, "text": <proofread text> } ] }',
@@ -7400,6 +7404,7 @@ function proofreadPrompt(i) {
   if (i.project) lines.push(`Project: ${i.project}`);
   if (i.attendees) lines.push(`Attendees: ${i.attendees}`);
   if (i.depts) lines.push(`Departments: ${i.depts}`);
+  if (i.glossary?.length) lines.push(`Glossary: ${i.glossary.join("\u3001")}`);
   if (i.context) {
     lines.push("Previous context (for terminology consistency only, do NOT include in output):");
     lines.push(i.context);
@@ -8551,6 +8556,144 @@ function charOverlapRecall(a, b) {
   for (const ch of a) if (setB.has(ch)) hit++;
   return hit / a.length;
 }
+var numKey = (raw) => {
+  const n = Number(raw);
+  return Number.isFinite(n) ? String(Math.round(n * 1e3) / 1e3) : null;
+};
+function unitNumbers(text) {
+  const t = normalizeSpokenNumbersZh(text || "");
+  const out = [];
+  const add = (raw, unit3) => {
+    const v = numKey(raw);
+    if (v !== null) out.push({ v, unit: unit3 });
+  };
+  for (const m of t.matchAll(/百分之\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*%/g)) add(m[1] ?? m[2], "%");
+  for (const m of t.matchAll(/千分之\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*‰/g)) add(m[1] ?? m[2], "\u2030");
+  for (const m of t.matchAll(/万分之\s*(\d+(?:\.\d+)?)/g)) add(m[1], "\u4E07\u5206\u4E4B");
+  for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*个百分点/g)) add(m[1], "\u767E\u5206\u70B9");
+  return out;
+}
+function numbersBacked(orig, cand, alt) {
+  const candNums = cand.match(/\d+(?:\.\d+)?/g) || [];
+  if (!candNums.length) return true;
+  const allowed = extractNumericTokens(`${orig} ${alt || ""}`);
+  for (const raw of candNums) {
+    const key2 = numKey(raw);
+    if (key2 !== null && !allowed.has(key2)) return false;
+  }
+  const inOrig = extractNumericTokens(orig);
+  const altUnits = new Set(unitNumbers(alt || "").map((x) => `${x.v}|${x.unit}`));
+  for (const x of unitNumbers(cand)) {
+    if (inOrig.has(x.v)) continue;
+    if (!altUnits.has(`${x.v}|${x.unit}`)) return false;
+  }
+  return true;
+}
+var ALIGN_DROP_RE = /[\s，。？！；：、,?!;:“”"'‘’（）()《》〈〉【】\[\]…—\-~·]/;
+function alignChars(text) {
+  const chars = [];
+  const pos = [];
+  Array.from(text).reduce((at, ch) => {
+    if (!ALIGN_DROP_RE.test(ch)) {
+      chars.push(ch);
+      pos.push(at);
+    }
+    return at + ch.length;
+  }, 0);
+  return { chars, pos };
+}
+function sentenceNumbersOk(origPart, sent, orig, alt) {
+  if (!numbersBacked(orig, sent, alt)) return false;
+  const keyOf = (x) => `${x.v}|${x.unit}`;
+  const part = unitNumbers(origPart);
+  const have = new Set(part.map(keyOf));
+  const candNums = unitNumbers(sent);
+  const candKeys = new Set(candNums.map(keyOf));
+  const droppedUnits = new Set(part.filter((x) => !candKeys.has(keyOf(x))).map((x) => x.unit));
+  const altKeys = new Set(unitNumbers(alt || "").map(keyOf));
+  for (const x of candNums) {
+    if (have.has(keyOf(x))) continue;
+    if (droppedUnits.has(x.unit)) return false;
+    if (!altKeys.has(keyOf(x))) return false;
+  }
+  return true;
+}
+function revertUnbackedSentences(orig, candidate, alt, lang) {
+  const cand = toFullWidthPunct(stripAsrArtifacts(candidate || "", lang));
+  if (!cand || !orig) return null;
+  const a = alignChars(cand);
+  const b = alignChars(orig);
+  const n = a.chars.length;
+  const m = b.chars.length;
+  if (!n || !m || n * m > 4e6) return null;
+  const w = m + 1;
+  const dp = new Uint32Array((n + 1) * w);
+  for (let i2 = 0; i2 <= n; i2++) dp[i2 * w] = i2;
+  for (let j2 = 0; j2 <= m; j2++) dp[j2] = j2;
+  for (let i2 = 1; i2 <= n; i2++) {
+    for (let j2 = 1; j2 <= m; j2++) {
+      const sub = dp[(i2 - 1) * w + j2 - 1] + (a.chars[i2 - 1] === b.chars[j2 - 1] ? 0 : 1);
+      dp[i2 * w + j2] = Math.min(sub, dp[(i2 - 1) * w + j2] + 1, dp[i2 * w + j2 - 1] + 1);
+    }
+  }
+  const used = new Int32Array(n + 1);
+  let i = n;
+  let j = m;
+  used[n] = m;
+  while (i > 0) {
+    if (j > 0 && dp[i * w + j] === dp[(i - 1) * w + j - 1] + (a.chars[i - 1] === b.chars[j - 1] ? 0 : 1)) {
+      i--;
+      j--;
+    } else if (dp[i * w + j] === dp[(i - 1) * w + j] + 1) {
+      i--;
+    } else {
+      j--;
+      continue;
+    }
+    used[i] = j;
+  }
+  used[0] = 0;
+  const pieces = [];
+  let start = 0;
+  for (const mm of cand.matchAll(/[。！？；!?;]+/g)) {
+    const end = mm.index + mm[0].length;
+    pieces.push({ text: cand.slice(start, end), from: 0, to: 0 });
+    start = end;
+  }
+  if (start < cand.length) pieces.push({ text: cand.slice(start), from: 0, to: 0 });
+  let k = 0;
+  for (const p of pieces) {
+    const before = k;
+    k += alignChars(p.text).chars.length;
+    p.from = used[before];
+    p.to = used[k];
+  }
+  let reverted = 0;
+  let kept = 0;
+  const out = pieces.map((p) => {
+    const origPart = p.to > p.from ? orig.slice(b.pos[p.from], p.to < m ? b.pos[p.to] : orig.length).trim() : "";
+    if (sentenceNumbersOk(origPart, p.text, orig, alt)) {
+      kept++;
+      return p.text;
+    }
+    reverted++;
+    if (!origPart) return "";
+    const endMark = /[。！？；!?;]+$/.exec(p.text)?.[0] || "";
+    return /[，。？！；：、,.?!;:]$/.test(origPart) ? origPart : origPart + endMark;
+  });
+  return { text: reverted ? out.join("").trim() : cand, reverted, kept };
+}
+function parseGlossary(raw) {
+  const list = Array.isArray(raw) ? raw : String(raw || "").split(/[\n\r,，、;；]+/);
+  const out = [];
+  for (const x of list) {
+    const t = String(x || "").trim().replace(/\s+/g, " ");
+    if (!t || t.length > 30 || out.includes(t)) continue;
+    out.push(t);
+    if (out.length >= 300) break;
+  }
+  return out;
+}
 function acceptProofreadText(orig, candidate, alt, lang) {
   const cleanCand = toFullWidthPunct(stripAsrArtifacts(candidate || "", lang));
   if (!cleanCand) return null;
@@ -8563,16 +8706,7 @@ function acceptProofreadText(orig, candidate, alt, lang) {
   const refMax = pAlt.length >= 4 ? Math.max(pOrig.length, pAlt.length) : pOrig.length;
   if (pCand.length < Math.floor(refMin * 0.55) - 4) return null;
   if (pCand.length > Math.ceil(refMax * 1.35) + 8) return null;
-  const candNums = cleanCand.match(/\d+(?:\.\d+)?/g) || [];
-  if (candNums.length) {
-    const allowed = extractNumericTokens(`${orig} ${alt || ""}`);
-    for (const raw of candNums) {
-      const n = Number(raw);
-      if (!Number.isFinite(n)) continue;
-      const key2 = String(Math.round(n * 1e3) / 1e3);
-      if (!allowed.has(key2)) return null;
-    }
-  }
+  if (!numbersBacked(orig, cleanCand, alt)) return null;
   if (pOrig.length >= 12) {
     const ovOrig = charOverlapRecall(pCand, pOrig);
     const ovAlt = pAlt.length >= 6 ? charOverlapRecall(pCand, pAlt) : 0;
@@ -8599,14 +8733,16 @@ function makeProofreadBatches(segments) {
 }
 async function proofreadSegments(input) {
   const { segments } = input;
-  if (!segments.length) return { segments, corrected: 0, rejected: 0, llmAvailable: true };
+  if (!segments.length) return { segments, corrected: 0, rejected: 0, repaired: 0, llmAvailable: true };
   const out = segments.map((s) => ({ ...s }));
   const batches = makeProofreadBatches(out);
   const attendees = (input.attendeeNames || []).filter(Boolean).slice(0, 40).join("\u3001");
   const depts = (input.deptNames || []).filter(Boolean).slice(0, 30).join("\u3001");
   let corrected = 0;
   let rejected = 0;
+  let repaired = 0;
   let done = 0;
+  const glossary = parseGlossary(input.glossary).slice(0, 200);
   for (let b = 0; b < batches.length; b++) {
     if (input.signal?.aborted) break;
     const indices = batches[b];
@@ -8633,6 +8769,7 @@ async function proofreadSegments(input) {
           attendees,
           depts,
           context: prevContext,
+          ...glossary.length ? { glossary } : {},
           items: itemLines
         }),
         { json: true, timeoutMs: input.timeoutMs ?? 9e4 }
@@ -8662,7 +8799,7 @@ async function proofreadSegments(input) {
       raw = null;
     }
     if (raw === null) {
-      if (b === 0) return { segments: out, corrected: 0, rejected: 0, llmAvailable: false };
+      if (b === 0) return { segments: out, corrected: 0, rejected: 0, repaired: 0, llmAvailable: false };
       done += indices.length;
       input.onProgress?.(done, segments.length);
       continue;
@@ -8681,7 +8818,15 @@ async function proofreadSegments(input) {
     indices.forEach((idx, localPos) => {
       const cand = byId.get(localPos + 1);
       if (!cand) return;
-      const accepted = acceptProofreadText(out[idx].text, cand, input.altTexts?.[idx], input.lang);
+      const origText = out[idx].text;
+      const alt = input.altTexts?.[idx];
+      const byS = revertUnbackedSentences(origText, cand, alt, input.lang);
+      if (byS && !byS.kept) {
+        rejected++;
+        return;
+      }
+      const accepted = acceptProofreadText(origText, byS ? byS.text : cand, alt, input.lang);
+      if (accepted && byS?.reverted && accepted !== origText) repaired++;
       if (accepted) {
         if (accepted !== out[idx].text) {
           out[idx] = { ...out[idx], text: accepted };
@@ -8694,7 +8839,7 @@ async function proofreadSegments(input) {
     done += indices.length;
     input.onProgress?.(done, segments.length);
   }
-  return { segments: out, corrected, rejected, llmAvailable: true };
+  return { segments: out, corrected, rejected, repaired, llmAvailable: true };
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/voiceprint.ts
@@ -9918,6 +10063,7 @@ async function runAudio(input, files, rt, report) {
     projectName: input.projectName,
     attendeeNames: names,
     deptNames: input.deptNames,
+    glossary: input.glossary,
     lang,
     llm: input.llm,
     signal,
@@ -9925,8 +10071,13 @@ async function runAudio(input, files, rt, report) {
   });
   checkAbort(signal);
   segments = pr.segments;
-  if (pr.corrected > 0) {
+  if (!pr.llmAvailable) {
+    report("organize", 96, (0, import_i18n10.t)("\u6CA1\u6709\u8FDE\u4E0A\u5927\u6A21\u578B\uFF0C\u8DF3\u8FC7\u4E86\u8F6C\u5199\u6821\u5BF9\uFF08\u540C\u97F3\u9519\u5B57\u3001\u672F\u8BED\u8868\u90FD\u6CA1\u6709\u7528\u4E0A\uFF09"));
+  } else if (pr.corrected > 0) {
     report("organize", 96, (0, import_i18n10.t)("\u5DF2\u5B8C\u6210\u8F6C\u5199\u6821\u5BF9\u4E0E\u6807\u70B9\u6062\u590D\uFF08\u4F18\u5316 {p0} \u6BB5\uFF09", { p0: pr.corrected }));
+  }
+  if (pr.llmAvailable && pr.rejected > 0) {
+    report("organize", 96, (0, import_i18n10.t)("{p0} \u6BB5\u7684\u6821\u5BF9\u7ED3\u679C\u6CA1\u901A\u8FC7\u6838\u5BF9\uFF08\u51ED\u7A7A\u591A\u51FA\u6570\u5B57\u3001\u5927\u6BB5\u5220\u6539\u7B49\uFF09\uFF0C\u4FDD\u7559\u4E86\u539F\u6587", { p0: pr.rejected }));
   }
   return { ...await finish(input, segments, speakers, durationSec, report, 96), audioTimeline };
 }
@@ -18396,6 +18547,7 @@ var MeetingMgmtService = class {
       };
       const projectName = s.projects.find((p) => p.id === m.projectId)?.name;
       const deptNames = s.org.depts.map((d) => d.name).filter(Boolean);
+      const glossary = parseGlossary(s.settings.ai.glossary);
       const runOnce = () => this.ext.runMeetingPipeline({
         meetingId,
         workDir: this.store.filesDir(meetingId),
@@ -18409,6 +18561,7 @@ var MeetingMgmtService = class {
         ...m.title ? { meetingTitle: m.title } : {},
         ...projectName ? { projectName } : {},
         ...deptNames.length ? { deptNames } : {},
+        ...glossary.length ? { glossary } : {},
         organizePrompt: s.settings.ai.organizePrompt,
         llm: this.llm,
         signal: ctrl.signal,
@@ -19073,6 +19226,11 @@ function applySettingsPatch(st, patch) {
         if (v) s.ai[k] = v;
         else delete s.ai[k];
       }
+    }
+    if (a.glossary !== void 0) {
+      const v = parseGlossary(String(a.glossary ?? "")).join("\n");
+      if (v) s.ai.glossary = v;
+      else delete s.ai.glossary;
     }
   }
 }

@@ -28,6 +28,8 @@ export interface PipelineInput {
   meetingTitle?: string;
   projectName?: string;
   deptNames?: string[];
+  /** 组织术语表（热词），交给转写校对 */
+  glossary?: string[];
   organizePrompt?: string;
   llm: MmLlm;
   signal?: AbortSignal;

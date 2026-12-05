@@ -280,6 +280,8 @@ export interface ProofreadInput {
   projectName?: string;
   attendeeNames?: string[];
   deptNames?: string[];
+  /** 组织术语表（热词），见 parseGlossary */
+  glossary?: string[];
   lang?: string | null;
   llm: MmLlm;
   signal?: AbortSignal;
@@ -291,6 +293,8 @@ export interface ProofreadResult {
   segments: MmSegment[];
   corrected: number;
   rejected: number;
+  /** 有句子因数字对不上换回原文、其余句子的纠正照收的段数（也计入 corrected） */
+  repaired: number;
   llmAvailable: boolean;
 }
 
@@ -352,6 +356,161 @@ function charOverlapRecall(a: string, b: string): number {
   return hit / a.length;
 }
 
+const numKey = (raw: string): string | null => {
+  const n = Number(raw);
+  return Number.isFinite(n) ? String(Math.round(n * 1000) / 1000) : null;
+};
+
+/** 文本里带单位的数（%、‰、万分之、个百分点；「千分之8.9」与「8.9‰」算同一单位），中文数字先规整 */
+function unitNumbers(text: string): Array<{ v: string; unit: string }> {
+  const t = normalizeSpokenNumbersZh(text || '');
+  const out: Array<{ v: string; unit: string }> = [];
+  const add = (raw: string, unit: string) => { const v = numKey(raw); if (v !== null) out.push({ v, unit }); };
+  for (const m of t.matchAll(/百分之\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*%/g)) add(m[1] ?? m[2]!, '%');
+  for (const m of t.matchAll(/千分之\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*‰/g)) add(m[1] ?? m[2]!, '‰');
+  for (const m of t.matchAll(/万分之\s*(\d+(?:\.\d+)?)/g)) add(m[1]!, '万分之');
+  for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*个百分点/g)) add(m[1]!, '百分点');
+  return out;
+}
+
+/**
+ * 数字回核：
+ *   - 候选里每个阿拉伯数字都必须能在原文或辅助转写里找到对应数值；
+ *   - 原文里没有、从辅助转写借来的带单位的数，辅助转写里要有同样的单位（2026-12-04 实测：辅助转写「万分之3，13」是乱码，
+ *     模型把原文「万分之33」改成「万分之13」，只看数值就放过去了；而「千分之8.9」把原文「8.98%」改成「8.9‰」是对的，钉钉也是 8.9‰）。
+ */
+function numbersBacked(orig: string, cand: string, alt?: string): boolean {
+  const candNums = cand.match(/\d+(?:\.\d+)?/g) || [];
+  if (!candNums.length) return true;
+  const allowed = extractNumericTokens(`${orig} ${alt || ''}`);
+  for (const raw of candNums) {
+    const key = numKey(raw);
+    if (key !== null && !allowed.has(key)) return false;
+  }
+  const inOrig = extractNumericTokens(orig);
+  const altUnits = new Set(unitNumbers(alt || '').map(x => `${x.v}|${x.unit}`));
+  for (const x of unitNumbers(cand)) {
+    if (inOrig.has(x.v)) continue;
+    if (!altUnits.has(`${x.v}|${x.unit}`)) return false;
+  }
+  return true;
+}
+
+/** 对齐用的「纯内容」：去空白和标点，保留数字、小数点、%、‰（数字连同单位落在同一段里） */
+const ALIGN_DROP_RE = /[\s，。？！；：、,?!;:“”"'‘’（）()《》〈〉【】\[\]…—\-~·]/;
+function alignChars(text: string): { chars: string[]; pos: number[] } {
+  const chars: string[] = [];
+  const pos: number[] = [];
+  Array.from(text).reduce((at, ch) => {
+    if (!ALIGN_DROP_RE.test(ch)) { chars.push(ch); pos.push(at); }
+    return at + ch.length;
+  }, 0);
+  return { chars, pos };
+}
+
+/**
+ * 一句话里的数字逐句核对（按位置）：候选这一句对齐回原文对应的那一截（origPart），
+ *   - 带单位的数和原文那一截一样 → 照收；
+ *   - 原文那一截里同一单位的数被删掉、又出现了一个新数（万分之33 → 万分之3）→ 两个引擎各说各的，信主引擎，不收；
+ *   - 原文那一截里没有这个单位的数（原文「8.98%」，辅助转写「千分之8.9」，候选「8.9‰」）→ 辅助转写里要有同样的数和单位才收。
+ * 2026-12-04 实测：只看「这个数在原文任何位置出现过」时，原文别处有「3个百分点」，「万分之33」被改成「万分之3」照样放过。
+ */
+function sentenceNumbersOk(origPart: string, sent: string, orig: string, alt?: string): boolean {
+  if (!numbersBacked(orig, sent, alt)) return false;
+  const keyOf = (x: { v: string; unit: string }) => `${x.v}|${x.unit}`;
+  const part = unitNumbers(origPart);
+  const have = new Set(part.map(keyOf));
+  const candNums = unitNumbers(sent);
+  const candKeys = new Set(candNums.map(keyOf));
+  const droppedUnits = new Set(part.filter(x => !candKeys.has(keyOf(x))).map(x => x.unit));
+  const altKeys = new Set(unitNumbers(alt || '').map(keyOf));
+  for (const x of candNums) {
+    if (have.has(keyOf(x))) continue;
+    if (droppedUnits.has(x.unit)) return false;
+    if (!altKeys.has(keyOf(x))) return false;
+  }
+  return true;
+}
+
+/**
+ * 逐句核对数字，把数字对不上的句子换回原文对应的那一截，其它句子的纠错照留
+ * （原来只能整段收或整段退：一段两分钟的独白里只要一个数被补错，漏扫率、签收这些纠正全丢；反过来整段收时，错数也一起进了纪要）。
+ * 候选按句（。！？；）切开，按字对齐（编辑距离）回原文。
+ * 返回 { text, reverted, kept }；kept = 0 表示一句都留不下（按整段退回处理）；对齐不了（太长）返回 null。
+ */
+export function revertUnbackedSentences(orig: string, candidate: string, alt?: string, lang?: string | null): { text: string; reverted: number; kept: number } | null {
+  const cand = toFullWidthPunct(stripAsrArtifacts(candidate || '', lang));
+  if (!cand || !orig) return null;
+  const a = alignChars(cand);
+  const b = alignChars(orig);
+  const n = a.chars.length;
+  const m = b.chars.length;
+  if (!n || !m || n * m > 4_000_000) return null;
+  // 编辑距离对齐，回溯出「候选第 i 个字之前，原文已经用掉几个字」
+  const w = m + 1;
+  const dp = new Uint32Array((n + 1) * w);
+  for (let i = 0; i <= n; i++) dp[i * w] = i;
+  for (let j = 0; j <= m; j++) dp[j] = j;
+  for (let i = 1; i <= n; i++) {
+    for (let j = 1; j <= m; j++) {
+      const sub = dp[(i - 1) * w + j - 1]! + (a.chars[i - 1] === b.chars[j - 1] ? 0 : 1);
+      dp[i * w + j] = Math.min(sub, dp[(i - 1) * w + j]! + 1, dp[i * w + j - 1]! + 1);
+    }
+  }
+  const used = new Int32Array(n + 1);
+  let i = n;
+  let j = m;
+  used[n] = m;
+  while (i > 0) {
+    if (j > 0 && dp[i * w + j] === dp[(i - 1) * w + j - 1]! + (a.chars[i - 1] === b.chars[j - 1] ? 0 : 1)) { i--; j--; }
+    else if (dp[i * w + j] === dp[(i - 1) * w + j]! + 1) { i--; }
+    else { j--; continue; }
+    used[i] = j;
+  }
+  used[0] = 0; // 原文开头被模型删掉的字归第一句（回退第一句时一并找回）
+  // 候选切句（标点跟着前一句）
+  const pieces: Array<{ text: string; from: number; to: number }> = [];
+  let start = 0;
+  for (const mm of cand.matchAll(/[。！？；!?;]+/g)) {
+    const end = mm.index! + mm[0].length;
+    pieces.push({ text: cand.slice(start, end), from: 0, to: 0 });
+    start = end;
+  }
+  if (start < cand.length) pieces.push({ text: cand.slice(start), from: 0, to: 0 });
+  // 每句在候选「纯内容」里的起止 → 原文里的起止
+  let k = 0;
+  for (const p of pieces) {
+    const before = k;
+    k += alignChars(p.text).chars.length;
+    p.from = used[before]!;
+    p.to = used[k]!;
+  }
+  let reverted = 0;
+  let kept = 0;
+  const out = pieces.map((p) => {
+    const origPart = p.to > p.from ? orig.slice(b.pos[p.from]!, p.to < m ? b.pos[p.to]! : orig.length).trim() : '';
+    if (sentenceNumbersOk(origPart, p.text, orig, alt)) { kept++; return p.text; }
+    reverted++;
+    if (!origPart) return '';
+    const endMark = /[。！？；!?;]+$/.exec(p.text)?.[0] || '';
+    return /[，。？！；：、,.?!;:]$/.test(origPart) ? origPart : origPart + endMark;
+  });
+  return { text: reverted ? out.join('').trim() : cand, reverted, kept };
+}
+
+/** 组织术语表（热词）：每行 / 逗号 / 顿号 / 分号分隔；去空、去重、每条最长 30 字、最多 300 条 */
+export function parseGlossary(raw: string | string[] | undefined | null): string[] {
+  const list = Array.isArray(raw) ? raw : String(raw || '').split(/[\n\r,，、;；]+/);
+  const out: string[] = [];
+  for (const x of list) {
+    const t = String(x || '').trim().replace(/\s+/g, ' ');
+    if (!t || t.length > 30 || out.includes(t)) continue;
+    out.push(t);
+    if (out.length >= 300) break;
+  }
+  return out;
+}
+
 /** 逐段硬护栏：拒绝空串、元说明泄漏、摘要缩水、凭空扩写、编造数字、串段错位 */
 export function acceptProofreadText(orig: string, candidate: string, alt?: string, lang?: string | null): string | null {
   const cleanCand = toFullWidthPunct(stripAsrArtifacts(candidate || '', lang));
@@ -368,17 +527,7 @@ export function acceptProofreadText(orig: string, candidate: string, alt?: strin
   if (pCand.length < Math.floor(refMin * 0.55) - 4) return null;
   if (pCand.length > Math.ceil(refMax * 1.35) + 8) return null;
 
-  // 数字回核：候选里出现的每个阿拉伯数字都必须能在原文或辅助转写里找到对应数值
-  const candNums = cleanCand.match(/\d+(?:\.\d+)?/g) || [];
-  if (candNums.length) {
-    const allowed = extractNumericTokens(`${orig} ${alt || ''}`);
-    for (const raw of candNums) {
-      const n = Number(raw);
-      if (!Number.isFinite(n)) continue;
-      const key = String(Math.round(n * 1000) / 1000);
-      if (!allowed.has(key)) return null;
-    }
-  }
+  if (!numbersBacked(orig, cleanCand, alt)) return null;
 
   // 防段号错位：长段至少与原文或辅助转写有 20% 字符重合
   if (pOrig.length >= 12) {
@@ -413,7 +562,7 @@ function makeProofreadBatches(segments: MmSegment[]): number[][] {
  */
 export async function proofreadSegments(input: ProofreadInput): Promise<ProofreadResult> {
   const { segments } = input;
-  if (!segments.length) return { segments, corrected: 0, rejected: 0, llmAvailable: true };
+  if (!segments.length) return { segments, corrected: 0, rejected: 0, repaired: 0, llmAvailable: true };
 
   const out = segments.map(s => ({ ...s }));
   const batches = makeProofreadBatches(out);
@@ -421,7 +570,9 @@ export async function proofreadSegments(input: ProofreadInput): Promise<Proofrea
   const depts = (input.deptNames || []).filter(Boolean).slice(0, 30).join('、');
   let corrected = 0;
   let rejected = 0;
+  let repaired = 0;
   let done = 0;
+  const glossary = parseGlossary(input.glossary).slice(0, 200);
 
   for (let b = 0; b < batches.length; b++) {
     if (input.signal?.aborted) break;
@@ -452,6 +603,7 @@ export async function proofreadSegments(input: ProofreadInput): Promise<Proofrea
           attendees,
           depts,
           context: prevContext,
+          ...(glossary.length ? { glossary } : {}),
           items: itemLines,
         }),
         { json: true, timeoutMs: input.timeoutMs ?? 90_000 },
@@ -480,7 +632,7 @@ export async function proofreadSegments(input: ProofreadInput): Promise<Proofrea
 
     if (raw === null) {
       // 首批即不可用（离线 / 未配模型）：快退，不白等后续批次
-      if (b === 0) return { segments: out, corrected: 0, rejected: 0, llmAvailable: false };
+      if (b === 0) return { segments: out, corrected: 0, rejected: 0, repaired: 0, llmAvailable: false };
       done += indices.length;
       input.onProgress?.(done, segments.length);
       continue;
@@ -501,7 +653,13 @@ export async function proofreadSegments(input: ProofreadInput): Promise<Proofrea
     indices.forEach((idx, localPos) => {
       const cand = byId.get(localPos + 1);
       if (!cand) return;
-      const accepted = acceptProofreadText(out[idx]!.text, cand, input.altTexts?.[idx], input.lang);
+      const origText = out[idx]!.text;
+      const alt = input.altTexts?.[idx];
+      // 先逐句核对数字（数字对不上的句子换回原文），再整段过护栏
+      const byS = revertUnbackedSentences(origText, cand, alt, input.lang);
+      if (byS && !byS.kept) { rejected++; return; }
+      const accepted = acceptProofreadText(origText, byS ? byS.text : cand, alt, input.lang);
+      if (accepted && byS?.reverted && accepted !== origText) repaired++;
       if (accepted) {
         if (accepted !== out[idx]!.text) {
           out[idx] = { ...out[idx]!, text: accepted };
@@ -516,5 +674,5 @@ export async function proofreadSegments(input: ProofreadInput): Promise<Proofrea
     input.onProgress?.(done, segments.length);
   }
 
-  return { segments: out, corrected, rejected, llmAvailable: true };
+  return { segments: out, corrected, rejected, repaired, llmAvailable: true };
 }

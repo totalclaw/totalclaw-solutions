@@ -125,6 +125,8 @@ describe.skipIf(!FFMPEG || !FFPROBE || !hasEncoder('aac'))('runMeetingPipeline',
     expect(stages.some(s => s[0] === 'transcribe')).toBe(true);
     expect(stages.some(s => s[0] === 'diarize')).toBe(true);
     expect(stages.some(s => /按停顿切成 \d+ 段/.test(s[2] || ''))).toBe(true);
+    // 没连上大模型：处理记录里写明跳过了校对（以前不留痕迹，看不出转写为什么没纠错）
+    expect(stages.some(s => (s[2] || '').includes('没有连上大模型，跳过了转写校对'))).toBe(true);
   });
 
   it('分不清是谁的零散短句（diarize 4b）：单独一个槽位、标 uncertain、编号排在最后（不按首次出现抢在后面的人前面）', async () => {
@@ -399,7 +401,8 @@ describe.skipIf(!FFMPEG || !FFPROBE || !hasEncoder('aac'))('runMeetingPipeline',
                 ? '整体的漏水率在百分之八点九八环比上升千分之零点五'
                 : "IT'S CALLED PANDORA COVID EXAMPLE UM UM 今天讨论班车交接跟流仓问题",
               alt: isB
-                ? '整体的漏扫率在8.9%，环比上升0.5‰。'
+                // 真实录音里 SenseVoice 给的就是千分号（「千分之8.9」，钉钉也是 8.9‰）：校对借辅助转写的数时单位要对得上（2026-12-04 起按位置、连单位核对）
+                ? '整体的漏扫率在8.9‰，环比上升0.5‰。'
                 : '今天讨论班车交接，跟留仓问题。',
             });
           });
@@ -441,7 +444,7 @@ describe.skipIf(!FFMPEG || !FFPROBE || !hasEncoder('aac'))('runMeetingPipeline',
       onStage: () => {},
     });
     expect(sawProofreadPrompt).toContain('Meeting: 速腾会议记录');
-    expect(sawProofreadPrompt).toContain('[参考]: 整体的漏扫率在8.9%，环比上升0.5‰。');
+    expect(sawProofreadPrompt).toContain('[参考]: 整体的漏扫率在8.9‰，环比上升0.5‰。');
     expect(online.segments[0]!.text).toBe('今天讨论班车交接，跟留仓问题。');
     expect(online.segments[1]!.text).toBe('整体的漏扫率在8.9‰，环比上升0.5‰。');
     expect(online.segments.every(s => s.originalText === undefined)).toBe(true);

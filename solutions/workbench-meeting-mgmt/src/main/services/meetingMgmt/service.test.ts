@@ -434,6 +434,20 @@ describe('处理失败、重试、指认与试听', () => {
     expect(t.store.read().meetings.find((x) => x.id === 'mt_a2_weekly')!.status).toBe('pending_confirm');
   });
 
+  it('转写术语表：管理员在设置里填的热词（去空去重、一行一个存）随转写交给流水线；清空后不再带', async () => {
+    const pipe = vi.fn(fakePipeline());
+    const t = make('glossary', { runMeetingPipeline: pipe });
+    const s = await t.call<any>('linxiao', 'settings.save', { patch: { ai: { glossary: ' 漏扫率，错分率\n签收率、D仓\n漏扫率\n\n' } } });
+    expect(s.ai.glossary).toBe('漏扫率\n错分率\n签收率\nD仓');
+    const src = join(tmp, 'rec-glossary.m4a');
+    writeFileSync(src, 'audio');
+    await t.call('chenlifeng', 'meeting.upload', { id: 'mt_a2_weekly', paths: [src] });
+    await t.svc.idle();
+    expect(pipe.mock.calls[0]![0].glossary).toEqual(['漏扫率', '错分率', '签收率', 'D仓']);
+    const s2 = await t.call<any>('linxiao', 'settings.save', { patch: { ai: { glossary: '   ' } } });
+    expect(s2.ai.glossary).toBeUndefined();
+  });
+
   it('应用重启时还在处理中的会议标为失败', async () => {
     const t = make('interrupt');
     t.svc.pcActorId();

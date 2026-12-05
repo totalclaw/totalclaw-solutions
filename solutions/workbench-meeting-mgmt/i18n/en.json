@@ -1,4 +1,9 @@
 {
   "零散短句": "Scattered short remarks",
-  "这些是声音太短、和本场谁都不像的零散短句，系统分不清是谁，可能来自不同的人。请逐段试听，在下面的纪要里逐段改发言人；都是杂音就整组标「无效」。": "These remarks are too short and do not sound like anyone in this meeting, so the system cannot tell who said them; they may come from different people. Listen to them one by one and change the speaker of each one in the minutes below; if they are all noise, use \"Mark as invalid\" for the whole group."
+  "这些是声音太短、和本场谁都不像的零散短句，系统分不清是谁，可能来自不同的人。请逐段试听，在下面的纪要里逐段改发言人；都是杂音就整组标「无效」。": "These remarks are too short and do not sound like anyone in this meeting, so the system cannot tell who said them; they may come from different people. Listen to them one by one and change the speaker of each one in the minutes below; if they are all noise, use \"Mark as invalid\" for the whole group.",
+  "没有连上大模型，跳过了转写校对（同音错字、术语表都没有用上）": "Could not reach the AI model, so transcript proofreading was skipped (homophone fixes and the glossary were not applied)",
+  "{p0} 段的校对结果没通过核对（凭空多出数字、大段删改等），保留了原文": "Proofreading for {p0} segments did not pass the checks (numbers nobody said, large deletions, etc.), so the original text was kept",
+  "转写术语表（热词）": "Transcription glossary (hot words)",
+  "一行一个，例如：漏扫率、错分率、签收率、D仓、中班": "One per line, e.g. missed-scan rate, mis-sort rate, sign-off rate, Warehouse D, mid shift",
+  "公司自己的指标名、仓号、班次、产品名、客户名等。语音识别常把这类词听成读音相近的别的词（「漏扫率」听成「漏水率」），转写后大模型校对时按这张表改回来；没连上大模型时不生效。": "Your company's own metric names, warehouse codes, shifts, product and customer names. Speech recognition often hears these as other words that sound similar; after transcription, AI proofreading uses this list to put them back. It has no effect when the AI model cannot be reached."
 }

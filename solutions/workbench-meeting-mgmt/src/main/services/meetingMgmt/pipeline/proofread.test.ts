@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { MmSegment } from '../../../../shared/meetingMgmt/types';
 import {
   acceptProofreadText,
+  parseGlossary,
+  revertUnbackedSentences,
   normalizeSpokenNumbersZh,
   parseCnDecimal,
   proofreadSegments,
@@ -211,5 +213,79 @@ describe('proofreadSegments', () => {
     expect(Date.now() - t0).toBeLessThan(1000);
     expect(r.corrected).toBe(0);
     expect(r.segments).toEqual(segs);
+  });
+});
+
+describe('术语表与逐句修补（2026-12-04：用户会议录音对照钉钉）', () => {
+  it('parseGlossary：换行 / 逗号 / 顿号 / 分号分隔，去空、去重，超长的丢掉', () => {
+    expect(parseGlossary('漏扫率\n错分率，签收率、D仓;中班\n\n漏扫率\n' + '很'.repeat(31))).toEqual(['漏扫率', '错分率', '签收率', 'D仓', '中班']);
+    expect(parseGlossary(undefined)).toEqual([]);
+    expect(parseGlossary(['  C 仓 ', 'C 仓'])).toEqual(['C 仓']);
+  });
+
+  it('提示词：始终要求保留口语原话、不补全半句、不编数字；有术语表时带术语表规则和 Glossary 行，没有就不带', async () => {
+    const prompts: string[] = [];
+    const llm = async (p: string) => { prompts.push(p); return null; };
+    const segs: MmSegment[] = [{ id: 'a', start: 0, end: 5, speakerLabel: 'S1', text: '整体的漏水率有所上升' }];
+    await proofreadSegments({ segments: segs, speakerNames: { S1: 'S1' }, glossary: ['漏扫率', '错分率', 'D仓'], llm });
+    await proofreadSegments({ segments: segs, speakerNames: { S1: 'S1' }, llm });
+    expect(prompts[0]).toContain("Keep the speaker's own wording");
+    expect(prompts[0]).toContain('Do not complete a sentence that is cut off');
+    expect(prompts[0]).toContain('Glossary: 漏扫率、错分率、D仓');
+    expect(prompts[0]).toContain('8. Glossary:');
+    expect(prompts[1]).toContain("Keep the speaker's own wording");
+    expect(prompts[1]).not.toContain('Glossary');
+  });
+
+  it('借参考转写里的数要连单位一起对得上：「千分之8.9」可以把「8.98%」改成「8.9‰」，乱码「万分之3，13」不能把「万分之33」改成「万分之13」', () => {
+    expect(acceptProofreadText('整体的漏水率是在8.98%以上', '整体的漏扫率是在8.9‰以上。', '整体的落转率是在千分之8.9以上')).toBe('整体的漏扫率是在8.9‰以上。');
+    expect(acceptProofreadText('D仓从万分之17下降到万分之33', 'D仓从万分之17下降到万分之13。', '第3从万分之17下降到万分之3，13下降')).toBeNull();
+    // 原文里本来就有的数，换个写法照常通过
+    expect(acceptProofreadText('从万分之十七下降到万分之三十三', '从万分之17下降到万分之33。')).toBe('从万分之17下降到万分之33。');
+  });
+
+  const ORIG = '整体的漏水率是在8.98%以上。那么各仓的话除了C仓是下降，最后明显的低烧从万分之17下降到万分之33下降的比较明显。第一组的那个中班C线的上升到15‰。也就是百分之。';
+  const ALT = '整体的落转率是在千分之8.9以上。那么各仓的话除了C仓是下降，最为明显第3从万分之17下降到万分之3，13下降也比较明显。第一组的那个中班C线的上升了千分之15也就是%。';
+  const CAND = '整体的漏扫率是在8.9‰以上。那么各仓的话，除了C仓是下降，最为明显的D仓从万分之17下降到万分之13，下降得比较明显。第一组的那个中班C线的上升到15‰，也就是1.5%。';
+
+  it('一段里有句子编了数：只把那几句换回原文，其它句的纠正（漏扫率、8.9‰）保留', () => {
+    expect(acceptProofreadText(ORIG, CAND, ALT, 'zh')).toBeNull();
+    const r = revertUnbackedSentences(ORIG, CAND, ALT, 'zh')!;
+    expect(r).toMatchObject({ reverted: 2, kept: 1 });
+    const ok = acceptProofreadText(ORIG, r.text, ALT, 'zh')!;
+    expect(ok).toContain('整体的漏扫率是在8.9‰以上。');
+    expect(ok).toContain('万分之33');
+    expect(ok).not.toContain('万分之13');
+    expect(ok).not.toContain('1.5%');
+    expect(ok).toContain('也就是百分之');
+  });
+
+  it('按位置核对：原文别处有「3个百分点」，也不许把这一句的「万分之33」换成辅助转写乱码里的「万分之3」；同一句里别的单位换了读法照收', () => {
+    const orig = '赣州差了3个百分点。D仓从万分之17下降到万分之33下降的比较明显。漏水率是在8.98%环比上升0.5‰。';
+    const alt = '赣州差了三个百分点。第3从万分之17下降到万分之3，13下降也比较明显。落转率是在千分之8.9环比上升千分之0.5。';
+    const cand = '赣州差了3个百分点。D仓从万分之17下降到万分之3，下降得比较明显。漏扫率是在8.9‰，环比上升0.5‰。';
+    // 整段只看数值能不能找到出处：3 在原文和辅助转写里都有，挡不住
+    expect(acceptProofreadText(orig, cand, alt, 'zh')).not.toBeNull();
+    const r = revertUnbackedSentences(orig, cand, alt, 'zh')!;
+    expect(r.reverted).toBe(1);
+    expect(r.text).toContain('万分之33');
+    expect(r.text).not.toContain('万分之3，');
+    // 8.98% → 8.9‰：原文那一句里被删的是「%」的数，新出现的是「‰」的数，辅助转写里有千分之8.9 → 照收
+    expect(r.text).toContain('漏扫率是在8.9‰，环比上升0.5‰。');
+  });
+
+  it('proofreadSegments：数字对不上的句子换回原文、其余照收，计入 corrected 与 repaired，不算 rejected', async () => {
+    const r = await proofreadSegments({
+      segments: [{ id: 'x', start: 0, end: 60, speakerLabel: 'S1', text: ORIG }],
+      altTexts: [ALT],
+      speakerNames: { S1: '罗锦翠' },
+      glossary: ['漏扫率', 'D仓'],
+      lang: 'zh',
+      llm: async () => JSON.stringify({ items: [{ id: 1, text: CAND }] }),
+    });
+    expect(r).toMatchObject({ corrected: 1, repaired: 1, rejected: 0, llmAvailable: true });
+    expect(r.segments[0]!.text).toContain('漏扫率');
+    expect(r.segments[0]!.text).toContain('万分之33');
+    expect(r.segments[0]!.text).not.toContain('1.5%');
   });
 });
