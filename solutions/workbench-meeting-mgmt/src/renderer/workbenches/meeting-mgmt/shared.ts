@@ -25,6 +25,31 @@ export function errorText(raw: unknown, fallback?: string): string {
   return humanizeErrorMessage(raw, fallback || i18nT('操作失败，请稍后重试'));
 }
 
+const IPC_META_SENTINEL = '⟪totalclaw-ipc-meta⟫';
+
+/**
+ * 程序分支判断用的报错原文（不给界面显示）：message，加上过桥元信息里的主进程原文
+ * （宿主 shared/ipcError.ts 的同一约定，这里自己解析、不 import 宿主模块，免得抬 minAppVersion）。
+ * K23 之后 errorMessage 给的是按界面语言改写过的人话（技术原文一律换成「操作失败，请稍后重试」），
+ * 拿它认「未知操作」「当前身份无效」这类关键字永远认不出 —— 判断用这个，显示仍用 errorMessage。
+ */
+export function errorSource(e: unknown): string {
+  const raw = e as { message?: unknown; stack?: unknown; sourceMessage?: unknown } | null;
+  const texts = [typeof e === 'string' ? e : raw?.message, raw?.sourceMessage, raw?.stack]
+    .filter((x): x is string => typeof x === 'string' && !!x);
+  const out: string[] = [];
+  for (const text of texts) {
+    const at = text.indexOf(IPC_META_SENTINEL);
+    out.push(at >= 0 ? text.slice(0, at) : text);
+    if (at < 0) continue;
+    try {
+      const src = JSON.parse(text.slice(at + IPC_META_SENTINEL.length).split(/\r?\n/, 1)[0] || '')?.sourceMessage;
+      if (typeof src === 'string' && src) out.push(src);
+    } catch { /* 元信息坏了只认 message */ }
+  }
+  return out.join('\n');
+}
+
 /** 调主进程：invoke(action, payload)；失败抛中文错误（界面用 errorMessage 显示） */
 export async function mm<T = any>(action: string, payload?: unknown): Promise<T> {
   const bridge = (window as any).electronAPI?.workbenches?.meetingMgmt;

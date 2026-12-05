@@ -272,7 +272,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import type { MmModelDownloadState, MmOrgSyncResult } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
-import { errorMessage, errorText, mm, onMmEvent, openExternalUrl, refreshBoot, WECOM_URLS, type MmMobileStatus } from './shared';
+import { errorMessage, errorSource, errorText, mm, onMmEvent, openExternalUrl, refreshBoot, WECOM_URLS, type MmMobileStatus } from './shared';
 import { clearPeopleCache } from './meetingUi';
 import MobileAccessCard from './MobileAccessCard.vue';
 import AsrModelPicker from './AsrModelPicker.vue';
@@ -362,9 +362,11 @@ async function load(): Promise<void> {
     if (!app.agentId && st.value.wecom?.agentId) app.agentId = st.value.wecom.agentId;
     applySpeakerDownload(st.value.modelDownload);
   } catch (e) {
-    const msg = errorMessage(e);
-    if (IDENTITY_GONE.test(msg)) await askIdentity();
-    else loadError.value = msg;
+    // 按报错原文认（errorMessage 是改写过的人话，认不出关键字）；显示用人话。
+    // 主进程按界面语言翻译后才抛出，阿语 / 越南语 / 马来语界面里原文就是译文，所以也认当前语言的那句
+    const src = errorSource(e);
+    if (IDENTITY_GONE.test(src) || src.includes(i18nT('当前身份无效，请先选择身份'))) await askIdentity();
+    else loadError.value = errorMessage(e);
   }
 }
 
@@ -504,10 +506,10 @@ async function install(id: string, force = false): Promise<void> {
     applySpeakerDownload(dl);
     return;
   } catch (e) {
-    const msg = errorMessage(e);
-    if (!/未知操作|unexpected action/i.test(msg)) {
+    // 兼容未接 model.download.start 的旧单测 / 宿主：按报错原文认（errorMessage 是改写过的人话，认不出关键字）
+    if (!/未知操作|unexpected action/i.test(errorSource(e))) {
       installing.value = '';
-      error.value = msg;
+      error.value = errorMessage(e);
       return;
     }
   }

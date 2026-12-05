@@ -146,7 +146,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import type { MmModelDownloadState } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
-import { errorMessage, errorText, mm, onMmEvent, openExternalUrl } from './shared';
+import { errorMessage, errorSource, errorText, mm, onMmEvent, openExternalUrl } from './shared';
 import { mmConfirm } from './mmConfirm';
 
 type Engine = 'firered' | 'sensevoice';
@@ -341,12 +341,11 @@ async function installAll(ids: string[], force = false): Promise<void> {
     applyDownload(dl);
     return;
   } catch (e) {
-    const msg = errorMessage(e);
-    // 兼容未接 model.download.start 的旧单测 / 宿主
-    if (!/未知操作|unexpected action/i.test(msg)) {
+    // 兼容未接 model.download.start 的旧单测 / 宿主：按报错原文认（errorMessage 是改写过的人话，认不出关键字）
+    if (!/未知操作|unexpected action/i.test(errorSource(e))) {
       installing.value = '';
       installPct.value = null;
-      error.value = msg;
+      error.value = errorMessage(e);
       return;
     }
   }

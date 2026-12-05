@@ -8,6 +8,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import SetupWizard from './SetupWizard.vue';
 import { mmBoot } from './shared';
+import { i18n, t as i18nT } from '../../i18n';
 
 const $t = (s: string, args?: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k) => String(args?.[k] ?? k));
 let wrappers: VueWrapper[] = [];
@@ -296,6 +297,35 @@ describe('配置引导', () => {
     expect(chosen).toBe('ZhangSan');
     expect(w.find('[data-test="mm-setup-identity"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-setup-models"]').exists()).toBe(true);
+  });
+
+  it('阿语界面：主进程抛出的是译文「身份无效」，照样认出来给选人，不当成加载失败', async () => {
+    setup();
+    const prev = i18n.global.locale.value;
+    i18n.global.locale.value = 'ar';
+    try {
+      let chosen = '';
+      const invoke = (window as any).electronAPI.workbenches.meetingMgmt.invoke;
+      invoke.mockImplementation(async (a: string, p: any) => {
+        if (a === 'setup.status') {
+          if (!chosen) throw new Error(`Error invoking remote method 'workbench:mm:invoke': Error: ${i18nT('当前身份无效，请先选择身份')}`);
+          return status({ me: { id: 'ZhangSan', name: '张三', deptName: '总部', mobile: '', voiceprint: false } });
+        }
+        if (a === 'people.list') return { depts: [{ id: '1', name: '总部' }], people: [{ id: 'ZhangSan', name: '张三', deptId: '1' }] };
+        if (a === 'identity.set') { chosen = p.personId; return {}; }
+        if (a === 'boot') return mmBoot.value;
+        return null;
+      });
+      const w = mount(SetupWizard, { global: { plugins: [createPinia()], mocks: { $t } } });
+      wrappers.push(w);
+      await flushPromises();
+      expect(w.find('[data-test="mm-setup-identity"]').exists()).toBe(true);
+      await w.find('[data-test="mm-setup-me-ZhangSan"]').trigger('click');
+      await flushPromises();
+      expect(chosen).toBe('ZhangSan');
+    } finally {
+      i18n.global.locale.value = prev;
+    }
   });
 
   it('Secret：保存后留在框里不清空；重新打开时带出 CorpID / AgentID，点眼睛取回已保存的原文', async () => {
