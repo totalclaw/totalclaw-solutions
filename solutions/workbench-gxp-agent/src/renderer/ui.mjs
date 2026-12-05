@@ -139,6 +139,11 @@ label.gxp-row{color:var(--g-text2)}
 /* 遮罩不能用 --color-scrim：宿主里它是不透明底色（#0f172a），会把整页盖成一块深色；按宿主统一遮罩半透明 + 虚化，原页面隔着遮罩可见 */
 .gxp-modal{background:var(--color-bg-elevated,var(--g-card));border:1px solid var(--g-line);border-radius:16px;padding:20px 22px;width:min(540px,92vw);max-height:86vh;overflow:auto;box-shadow:var(--shadow-xl,0 16px 40px rgba(0,0,0,.2))}
 .gxp-modal h3{margin:0 0 10px;font-size:16px}
+.gxp-checks{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px}.gxp-checks li{display:flex;gap:6px;align-items:flex-start}.gxp-checks li.ok i{color:var(--color-success,#16a34a)}.gxp-checks li.no i{color:var(--color-warning,#d97706)}
+.gxp-cmd-busy{font-size:12px;color:var(--color-primary,#6c5ce7);white-space:nowrap}
+.gxp-jumpnote{display:flex;align-items:center;gap:8px;margin:-6px 0 14px;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--color-primary,#6c5ce7) 8%,transparent);font-size:13px;color:var(--color-text-secondary,#555)}
+.gxp-jumpnote i{color:var(--color-primary,#6c5ce7)}.gxp-jumpnote b{color:var(--color-text,#222);margin-left:2px}.gxp-jumpnote small{margin-left:4px;opacity:.7}
+.gxp-jumpnote span{flex:1}.gxp-jumpnote .x{border:0;background:none;cursor:pointer;font-size:16px;line-height:1;color:inherit;opacity:.6}.gxp-jumpnote .x:hover{opacity:1}
 .gxp-cmd{position:relative;margin:0 0 16px;z-index:25}
 .gxp-cmd-box{display:flex;align-items:center;gap:8px;background:var(--g-card);border:1px solid var(--g-line);border-radius:10px;padding:0 12px;box-shadow:var(--g-shadow)}
 .gxp-cmd-box:focus-within{border-color:color-mix(in srgb,var(--g-brand) 60%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--g-brand) 14%,transparent)}

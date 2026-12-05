@@ -89,6 +89,8 @@ module.exports = function registerTrial(env) {
     };
   }
 
+  env.trialMetrics = metrics;
+
   h('trial.get', () => {
     const t = load();
     const plan = t.plan;

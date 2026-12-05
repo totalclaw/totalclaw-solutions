@@ -338,6 +338,8 @@ module.exports = {
       dataPath: (rel) => ctx.dataPath(rel), newId,
     };
 
+    env.metaInfo = () => ({ version: ctx.version, appVersion: ctx.appVersion, model: llmHost ? llmHost.label() : llmOverride ? 'test' : '', dataDir: P('.') });
+
     // ── 设置 / 总览 / 平台 ──
     h('meta', () => {
       const s = settings();
@@ -552,6 +554,8 @@ module.exports = {
     require('./api-connect.cjs')(env);
     require('./api-trial.cjs')(env);
     require('./api-meeting.cjs')(env);
+    require('./api-search.cjs')(env);
+    require('./api-accept.cjs')(env);
 
     ctx.log.info('gxp-agent activated');
   },

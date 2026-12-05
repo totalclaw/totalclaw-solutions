@@ -1302,3 +1302,142 @@ test('1.0.8 #7 双语字体名含 & " < 时受控 Word 照样良构；设置保�
   assert.equal(b.bodyEnIndentChars, 2);
   done();
 });
+
+test('工作台搜索框：写需求直达对应智能体的操作页（逐字重合也认），能认出的供应商名称带进表单；拿不准时模型只能从清单里选', async () => {
+  const S = await import('../solutions/workbench-gxp-agent/src/renderer/search.mjs');
+  const agents = req('../../resources/agents.json').items;
+  const tr = (s, p) => (p ? s.replace(/\{(\w+)\}/g, (_, k) => p[k]) : s);
+  const top = (q) => { const r = S.rankSearch(q, { agents }, tr); return { first: r[0], ok: S.confident(r) }; };
+  for (const [q, agentId] of [['给华东药业写一份供应商审计报告', 'supplier-audit'], ['我要做供应商审计', 'supplier-audit'], ['帮我写供应商的审计报告', 'supplier-audit'], ['写SOP', 'sop'], ['做年度质量回顾', 'pqr'], ['新增一个原辅料供应商要评估风险', 'change-risk'], ['写个稳定性方案', 'stability']]) {
+    const { first, ok } = top(q);
+    assert.equal(first.agentId, agentId, q);
+    assert.ok(ok, `${q} 应直接跳`);
+  }
+  for (const [q, key] of [['审计追踪', 'audit'], ['把说明书和印刷样稿对一下', 'check.proof'], ['翻译成英文', 'translate.translate'], ['设置签署口令', 'platform']]) assert.equal(top(q).first.key, key, q);
+  assert.deepEqual(S.prefillFromNeed(agents.find((a) => a.id === 'supplier-audit'), '给华东药业写一份供应商审计报告'), { supplier: '华东药业' });
+  assert.deepEqual(S.prefillFromNeed(agents.find((a) => a.id === 'supplier-audit'), '帮我写上海某某化工有限公司的供应商审计报告'), { supplier: '上海某某化工有限公司' });
+  assert.deepEqual(S.prefillFromNeed(agents.find((a) => a.id === 'sop'), '给华东药业写SOP'), {});
+
+  const mod = req('./index.cjs');
+  const prompts = [];
+  let reply = { key: 'agent.deviation', reason: '偏差调查要写原因分析' };
+  mod.__setLlmForTests(async (p) => (prompts.push(p), JSON.stringify(reply)));
+  const { call, ctx } = fakeCtx();
+  mod.activate(ctx);
+  const options = [{ key: 'kb.ask', label: '知识库 › 溯源问答' }, { key: 'agent.deviation', label: '文档智能体 › 起草：偏差原因分析与措施建议' }];
+  assert.equal((await call('search.route', { q: '昨天压片机出了个问题要调查', options })).key, 'agent.deviation');
+  assert.match(prompts.at(-1), /昨天压片机出了个问题要调查/);
+  reply = { key: 'agent.not-in-list' };
+  assert.equal(await call('search.route', { q: '随便', options }), null, '清单以外的 key 不认');
+  mod.__setLlmForTests(null);
+});
+
+test('验收与交付：标准须双方确认才能判定通过、改标准作废原判定、15.4 自检、对外资料去个人信息、对外发送检查、追溯报告', async () => {
+  const mod = req('./index.cjs');
+  mod.__setLlmForTests(async (p) => fakeLlm(p));
+  mod.__setHostApiForTests({ info: () => ({}), mirrorAudit: () => {} });
+  const saved = [];
+  mod.__setSaveForTests((name, buf) => (saved.push({ name, buf }), { path: `/tmp/${name}` }));
+  const { call, ctx, dataRoot } = fakeCtx();
+  mod.activate(ctx);
+  await call('settings.save', { operator: { name: '王质量', dept: 'QA', role: 'admin' } });
+
+  let d = await call('accept.get');
+  assert.equal(d.items.length, 34);
+  assert.equal(d.premises.length, 4);
+  assert.equal(d.summary.confirmed, 0);
+  const f10 = d.items.find((x) => x.id === 'URS-F-10');
+  assert.match(f10.criteriaText, /漏检／误报的允许范围/);
+  assert.ok(f10.criteria.metric && f10.criteria.seeded, '有供应商建议的初始值');
+  assert.equal(f10.response.conclusion, '符合');
+
+  // 未确认：不能判定通过；判定要写依据
+  await assert.rejects(call('accept.result.save', { id: 'URS-F-10', verdict: 'pass', evidence: 'TR-1' }), /双方确认/);
+  await assert.rejects(call('accept.result.save', { id: 'URS-F-10', verdict: 'fail' }), /判定依据/);
+  // 只有一方确认也不行
+  await call('accept.criteria.confirm', { id: 'URS-F-10', side: 'user' });
+  await assert.rejects(call('accept.result.save', { id: 'URS-F-10', verdict: 'pass', evidence: 'TR-1' }), /双方确认/);
+  await assert.rejects(call('accept.criteria.confirm', { id: 'URS-F-10', side: 'supplier' }), /供应商确认人/);
+  const c = await call('accept.criteria.confirm', { id: 'URS-F-10', side: 'supplier', by: '供应商项目经理' });
+  assert.equal(c.status, 'confirmed');
+  await call('accept.result.save', { id: 'URS-F-10', verdict: 'pass', actual: '30 / 30', evidence: 'TR-URS-F-10' });
+  d = await call('accept.get');
+  assert.equal(d.summary.pass, 1);
+  // 改标准：变回建议值，原「通过」作废
+  await call('accept.criteria.save', { id: 'URS-F-10', metric: '已知错误检出率', target: '= 100%', sample: '5 份' });
+  d = await call('accept.get');
+  const x10 = d.items.find((x) => x.id === 'URS-F-10');
+  assert.equal(x10.criteria.confirmed, false);
+  assert.equal(x10.result.verdict, 'pending');
+  assert.equal(d.premises[3].ok, false);
+  assert.ok(d.premises[3].checks[1][1], '没有未确认却通过的条目');
+
+  // 普通用户不能代表用户方确认
+  await call('settings.save', { operator: { name: '李化验', dept: 'QC', role: 'user' } });
+  await assert.rejects(call('accept.criteria.confirm', { id: 'URS-F-01', side: 'user' }), /管理员/);
+  await call('settings.save', { operator: { name: '王质量', dept: 'QA', role: 'admin' } });
+  // 登记了签署口令：用户方确认与签署批准一样须输入本人口令（角色可自改，不能只凭角色）
+  await call('settings.save', { pin: '2468' });
+  await assert.rejects(call('accept.criteria.confirm', { id: 'URS-F-01', side: 'user' }), /签署口令不正确/);
+  await assert.rejects(call('accept.criteria.confirm', { id: 'URS-F-01', side: 'user', pin: '0000' }), /签署口令不正确/);
+  assert.ok((await call('accept.criteria.confirm', { id: 'URS-F-01', side: 'user', pin: '2468' })).userConfirm.by === '王质量');
+
+  // 供应商响应
+  await assert.rejects(call('accept.response.save', { id: 'URS-F-20', conclusion: '大概符合' }), /符合性结论只能是/);
+  await call('accept.response.save', { id: 'URS-F-20', conclusion: '部分符合', note: '目录同步已具备；接口待用户方提供 联系王质量 13812345678', prereq: '接口清单' });
+
+  // 对外版：人名、手机号去掉；内部版保留
+  await call('accept.export', { doc: 'response' });
+  const outXml = readZip(saved.pop().buf).get('word/document.xml').toString();
+  assert.doesNotMatch(outXml, /王质量|13812345678|李化验/);
+  assert.match(outXml, /部分符合/);
+  assert.match(outXml, /〔人员〕/);
+  for (const doc of ['funcspec', 'config', 'testtpl', 'rtm']) {
+    const r = await call('accept.export', { doc });
+    assert.match(r.path, /对外版/);
+    const xml = readZip(saved.pop().buf).get('word/document.xml').toString();
+    assert.doesNotMatch(xml, new RegExp(dataRoot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `${doc} 对外版不含本机路径`);
+    if (doc === 'rtm') assert.match(xml, /TR-URS-F-01/);
+    if (doc === 'testtpl') assert.match(xml, /口径确认前不得判定通过/);
+  }
+  d = await call('accept.get');
+  assert.equal(d.premises[2].ok, true, '四份验证资料都导出过');
+  await call('accept.export', { doc: 'criteria' });
+  assert.match(readZip(saved.pop().buf).get('word/document.xml').toString(), /双方已确认|建议值/);
+
+  // 对外发送检查：人员信息表 / 含手机号邮箱的文件拦下；干净的文件放行；不留副本
+  const bad = Buffer.from('姓名,手机号,邮箱\n张三,13900001111,zs@example.com\n').toString('base64');
+  const okTxt = Buffer.from('GxP AI 智能体平台 URS V0.2\n系统应支持草稿审核。\n').toString('base64');
+  const r = await call('outbound.check', { files: [{ name: '药搭测试账号人员信息收集.csv', base64: bad }, { name: 'URS.txt', base64: okTxt }, { name: '说明.txt', base64: Buffer.from('请联系王质量。').toString('base64') }] });
+  assert.equal(r[0].ok, false);
+  assert.ok(r[0].reasons.some((x) => /原始收集表/.test(x)) && r[0].reasons.some((x) => /个人信息列/.test(x)));
+  assert.ok(r[0].byType['手机号'] && r[0].byType['邮箱']);
+  assert.ok(!JSON.stringify(r).includes('13900001111'), '结果里只给打码后的值');
+  assert.equal(r[1].ok, true);
+  assert.equal(r[2].ok, false);
+  assert.equal(r[2].byType['姓名'], 1);
+  const { existsSync } = req('node:fs');
+  assert.equal(existsSync(join(dataRoot, `gxp-agent/inputs/${r[0].sha256.slice(0, 16)}`, '药搭测试账号人员信息收集.csv')), false, '检查后不留副本');
+  // 检查前已在输入目录的同一文件（如会议录音、其他功能的输入）检查后保留
+  const keepBuf = Buffer.from('会议纪要附件\n');
+  const keepAbs = join(dataRoot, `gxp-agent/inputs/${core.sha256(keepBuf).slice(0, 16)}`, '附件.txt');
+  mkdirSync(join(keepAbs, '..'), { recursive: true });
+  writeFileSync(keepAbs, keepBuf);
+  await call('outbound.check', { files: [{ name: '附件.txt', base64: keepBuf.toString('base64') }] });
+  assert.equal(existsSync(keepAbs), true, '检查前已存在的输入文件不删');
+
+  // 追溯与留痕报告：任何记录
+  const tr = await call('translate.run', { text: '质量保证部负责监督。' });
+  await call('record.export', { id: tr.id, format: 'trace' });
+  const tx = readZip(saved.pop().buf).get('word/document.xml').toString();
+  assert.match(tx, /追溯与留痕报告/);
+  assert.match(tx, /record\.create/);
+  assert.match(tx, /审计哈希链校验：完整/);
+
+  d = await call('accept.get');
+  assert.equal(d.premises[0].ok, true, 'AI 输出控制自检通过');
+  assert.equal(d.premises[1].checks[0][1], true);
+  mod.__setLlmForTests(null);
+  mod.__setHostApiForTests(null);
+  mod.__setSaveForTests(null);
+});

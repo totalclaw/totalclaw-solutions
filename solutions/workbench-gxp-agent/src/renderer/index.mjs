@@ -8,6 +8,7 @@ import { overviewPage, recordsPage, kbPage, agentsPage } from './pages-a.mjs';
 import { translatePage, regsPage, checkPage, dataPage, auditPage, platformPage } from './pages-b.mjs';
 import { connectPage, trialPage } from './pages-c.mjs';
 import { meetingPage } from './pages-meeting.mjs';
+import { acceptPage } from './pages-accept.mjs';
 import { makeDemo } from './demo.mjs';
 import { searchBox } from './search.mjs';
 
@@ -28,7 +29,8 @@ export default function createSolution(sdk) {
     tick: 0, // 记录变化时 +1，列表页据此刷新
     navSeq: 0, // 演示模式切页时 +1，强制重建页面
     demoView: null, // 演示模式：{ nav, tab, payload } 让页面打开指定页签 / 结果
-    jump: null, // 搜索框跳转：{ nav, tab, agentId, ask, q }，目标页面 setup 时取走一次
+    jump: null, // 搜索框跳转：{ nav, tab, agentId, ask, q, need }，目标页面 setup 时取走一次
+    jumpNote: null, // 搜索框按需求跳转后页面顶部的说明：{ need, label, via }
     demoMeeting: null,
     demo: null,
     modalErr: null, // 弹窗里显示的失败原因
@@ -81,11 +83,13 @@ export default function createSolution(sdk) {
   }
   function go(nav) {
     store.openId = null;
+    store.jumpNote = null;
     store.nav = nav;
   }
   /** 跳到某页的某个页签（搜索框用）：navSeq+1 强制重建页面，页面 setup 里 initView 取走参数 */
   function jump(v) {
     store.jump = { ...v };
+    store.jumpNote = v.need ? { need: v.need, label: v.label || '', via: v.via || '' } : null;
     store.openId = null;
     store.nav = v.nav;
     store.navSeq = (store.navSeq || 0) + 1;
@@ -140,6 +144,16 @@ export default function createSolution(sdk) {
     ], [ui.btn(t('取消'), () => done(null)), ui.btn(t('确定'), () => done([...k.sel]), { pri: true, disabled: !k.multiple && !k.sel.length })], () => done(null));
   }
 
+  /** 按需求跳过来时，页面顶部说明「按你的需求打开了哪里」，可关掉 */
+  function jumpNoteView() {
+    const n = store.jumpNote;
+    return h('div', { class: 'gxp-jumpnote' }, [
+      h('i', { class: 'ri-route-line' }),
+      h('span', null, [t('按你的需求「{p0}」打开了：', { p0: n.need.slice(0, 60) }), h('b', null, n.label), n.via === 'model' ? h('small', null, t('（模型理解）')) : null]),
+      h('button', { class: 'x', title: t('关闭'), onClick: () => { store.jumpNote = null; } }, '×'),
+    ]);
+  }
+
   const app = { sdk, store, ui, t, run, call, openRecord, go, jump, initView, pickKb, kbDoc, kbLabel, refreshMeta, refreshDash, refreshKb, refreshRegs, refreshAgents };
   app.demo = makeDemo(app);
 
@@ -147,7 +161,7 @@ export default function createSolution(sdk) {
     ['工作台', [['overview', '总览与需求追溯', 'ri-dashboard-3-line'], ['records', '受控记录', 'ri-file-shield-2-line']]],
     ['智能体', [['kb', '知识库', 'ri-book-2-line'], ['agents', '文档智能体', 'ri-robot-2-line'], ['translate', '翻译与英文库', 'ri-translate-2'], ['regs', '法规与标准', 'ri-scales-3-line']]],
     ['质量业务', [['check', '审核校对', 'ri-check-double-line'], ['data', '数据分析', 'ri-bar-chart-box-line'], ['minutes', '质量会议', 'ri-mic-line']]],
-    ['管理', [['connect', '系统对接', 'ri-plug-2-line'], ['audit', '审计追踪', 'ri-shield-check-line'], ['trial', '试用与反馈', 'ri-feedback-line'], ['platform', '平台与设置', 'ri-settings-3-line']]],
+    ['管理', [['connect', '系统对接', 'ri-plug-2-line'], ['audit', '审计追踪', 'ri-shield-check-line'], ['accept', '验收与交付', 'ri-task-line'], ['trial', '试用与反馈', 'ri-feedback-line'], ['platform', '平台与设置', 'ri-settings-3-line']]],
   ];
   const PAGES = {
     overview: overviewPage(app),
@@ -161,6 +175,7 @@ export default function createSolution(sdk) {
     minutes: meetingPage(app),
     audit: auditPage(app),
     connect: connectPage(app),
+    accept: acceptPage(app),
     trial: trialPage(app),
     platform: platformPage(app),
   };
@@ -209,7 +224,7 @@ export default function createSolution(sdk) {
             ]),
             h('div', { class: 'gxp-op' }, [h('span', { class: 'av' }, (op.name || '?').slice(-1)), h('div', null, [h('b', null, op.name || t('未设置操作人')), `${op.dept || t('未设部门')} · ${op.role === 'admin' ? t('管理员') : t('普通用户')}`])]),
           ]),
-          h('main', { class: 'gxp-main' }, [h('div', { class: 'gxp-page' }, store.meta ? [app.demo ? app.demo.banner() : null, h(Search), store.openId ? h(RecordView, { key: `${store.openId}` }) : h(PAGES[store.nav], { key: `${store.nav}-${store.navSeq}` }), kbPickerView()] : [h('p', { class: 'gxp-note' }, t('加载中…'))])]),
+          h('main', { class: 'gxp-main' }, [h('div', { class: 'gxp-page' }, store.meta ? [app.demo ? app.demo.banner() : null, h(Search), store.jumpNote && !store.openId ? jumpNoteView() : null, store.openId ? h(RecordView, { key: `${store.openId}` }) : h(PAGES[store.nav], { key: `${store.nav}-${store.navSeq}` }), kbPickerView()] : [h('p', { class: 'gxp-note' }, t('加载中…'))])]),
         ]);
       };
     },

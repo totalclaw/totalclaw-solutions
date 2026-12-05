@@ -1,6 +1,8 @@
 /**
  * 页面：总览与需求追溯 · 受控记录 · 知识库 · 文档智能体
  */
+import { prefillFromNeed } from './search.mjs';
+
 const PRI_TONE = { M: 'red', S: 'amber', C: 'gray' };
 const MODULE_NAV = { agents: 'agents', translate: 'translate', check: 'check', regs: 'regs', kb: 'kb', data: 'data', records: 'records', audit: 'audit', platform: 'platform', minutes: 'minutes' };
 
@@ -237,6 +239,8 @@ export function agentsPage(app) {
       onMounted(async () => {
         await app.refreshAgents();
         await pick(s.id);
+        // 从搜索框按需求过来：能认出的信息（如供应商名称）直接带进表单
+        if (jv?.need && agent.value) Object.assign(s.form, prefillFromNeed(agent.value, jv.need));
         datasets.value = (await call('datasets.list').catch(() => [])) || [];
       });
 

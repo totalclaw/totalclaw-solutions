@@ -62,6 +62,7 @@ export function recordView(app) {
         if (r.status === 'approved') acts.push(btn(t('推送到对接系统'), async () => { const x = await run('push', 'connectors.pushRecord', { id: r.id }); if (x) { sdk.notify[x.every((y) => y.ok) ? 'success' : 'warn'](x.length ? x.map((y) => `${y.system}·${y.connector}：${y.ok ? t('成功') : y.error}`).join('；') : t('没有启用的推送连接器')); await load(); } }, { busy: 'push' }));
         const fmts = exportFormats(r);
         for (const [f, label] of fmts) acts.push(btn(label, () => run(`ex-${f}`, 'record.export', { id: r.id, format: f }, { ok: (x) => (x && x.path ? t('已保存：{p0}', { p0: x.path }) : t('已取消')) }), { busy: `ex-${f}` }));
+        acts.push(btn(t('导出追溯报告'), () => run('ex-trace', 'record.export', { id: r.id, format: 'trace' }, { ok: (x) => (x && x.path ? t('已保存：{p0}', { p0: x.path }) : t('已取消')) }), { busy: 'ex-trace', title: t('输入文件哈希、知识库编号版本、模型、提示词摘要、出处与全部审计条目（URS 15.4-2）') }));
         acts.push(btn(t('审计历史'), async () => { hist.value = await call('record.history', { id: r.id }); }));
         return [
           h('div', { class: 'gxp-head' }, [btn(`← ${t('返回')}`, () => { store.openId = null; store.nav = store.back || 'records'; }, { sm: true }), h('h2', null, r.title), status(r), badge(`V${r.version}`, 'blue'), badge(t(KIND[r.kind] || r.kind), 'gray')]),

@@ -38,13 +38,14 @@ module.exports = function registerDocs(env) {
   }
   env.resolveAgent = resolveAgent;
 
-  h('agents.list', () => {
+  h('agents.list', () => env.agentsList());
+  env.agentsList = () => {
     const s = store();
     return [...builtin(), ...s.custom].map((a) => {
       const r = resolveAgent(a.id);
       return { id: a.id, name: a.name, group: a.group || '自建智能体', urs: a.urs || [], description: a.description || '', docType: a.docType || '', templateVersion: r.templateVersion, custom: r.custom };
     });
-  });
+  };
   h('agents.get', (p) => {
     const a = resolveAgent(p?.id, p?.version || null);
     const vs = store().templates[a.id] || [];
@@ -702,6 +703,13 @@ module.exports = function registerDocs(env) {
 
   h('record.export', async (p) => {
     const r = records.get(p?.id);
+    // 追溯与留痕报告（15.4-2）：任何类型的记录都可导出
+    if (p?.format === 'trace') {
+      const name = `${r.title}-V${r.version}-追溯与留痕报告.docx`;
+      const res = await env.saveFile(name.replace(/[\\/:*?"<>|]/g, '_'), env.traceReport(r), [{ name: 'Word', extensions: ['docx'] }]);
+      if (!res.canceled) records.log(r, 'record.export', { detail: { format: 'trace', file: name, status: r.status } });
+      return res;
+    }
     const ex = env.exporters[r.kind];
     if (!ex) throw new Error('这类记录暂不支持导出');
     const out = await ex(r, p?.format || 'docx');

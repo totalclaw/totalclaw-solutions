@@ -1,0 +1,317 @@
+{
+  "id": "workbench-gxp-agent",
+  "version": "1.0.9",
+  "treeDigest": "cfb33232b7521e8fbc3bf683bbe40cc35c835c13330edb3bde80c1944c9f1a32",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 16020,
+      "sha256": "d652007fd5fc694ebc6b53997c0a16d27ec0309d427b51dbe0ba6f9e4be0d873"
+    },
+    {
+      "path": "README.md",
+      "size": 4477,
+      "sha256": "79e132c4220017f00662de506984f03e52c6428d23cc76182ba7c2c198594e40"
+    },
+    {
+      "path": "docs/客户问题对照.md",
+      "size": 6787,
+      "sha256": "a4cf6bdffb4c207d8fa2daa69e55f98fec8cc4cc58d49a54fffa297b3d376135"
+    },
+    {
+      "path": "docs/解决方案.md",
+      "size": 13889,
+      "sha256": "a0c7e45f58dba6bbd085ecb20fc2c3b3fe6039906bbf07dfc18043fff37ea1bb"
+    },
+    {
+      "path": "docs/验证支持.md",
+      "size": 3271,
+      "sha256": "be2e916091aea5da10621d069a4be306e5fd4f6852ab466153b64252500de36a"
+    },
+    {
+      "path": "i18n/ar.json",
+      "size": 10820,
+      "sha256": "2b56d92998e6b5c6c0e7ae119dc6bb600a09efeb9fec6d1539311b61939147a5"
+    },
+    {
+      "path": "i18n/en.json",
+      "size": 8498,
+      "sha256": "541170da725a28ee719e4db4429be4c2d93e80ad01cbb176fea45ba55dd00e71"
+    },
+    {
+      "path": "i18n/ms.json",
+      "size": 8850,
+      "sha256": "8d560208822f34d088f5e44e62ff9a90692c8058d4fabc34cdc8a0a9e10850c6"
+    },
+    {
+      "path": "i18n/vi.json",
+      "size": 9854,
+      "sha256": "6f653993cb70f3ff3b82e3b5e04e0c3a2b43d6209d57d88e6ae4be8cc8625f9e"
+    },
+    {
+      "path": "resources/accept-seed.json",
+      "size": 8998,
+      "sha256": "21678f36e4ae7af701529179ed389e2daf5b7e4232e21b173e14cd9cb94f877a"
+    },
+    {
+      "path": "resources/agents.json",
+      "size": 24467,
+      "sha256": "c45760df59cde03133cb664a90eef093289dd4bdae9ef1d80912dcf644de57a7"
+    },
+    {
+      "path": "resources/demo/BPR-2601 维生素C片批生产记录（示例，含异常）.txt",
+      "size": 1013,
+      "sha256": "5dbd1f8882ce5d3f3ec37a3534f2564548040503ac0d050751d5282d34a8e2fc"
+    },
+    {
+      "path": "resources/demo/MPI-PD-021 维生素C片工艺规程（示例）.txt",
+      "size": 518,
+      "sha256": "9c4d535c4c39dd36d2a3c1e36d614fa26456770e7a552be576eb49694345ca33"
+    },
+    {
+      "path": "resources/demo/SOP-QA-001 纯化水系统日常运行操作规程（示例）.txt",
+      "size": 1394,
+      "sha256": "3595354748f8d8bb68ead780052551ce311a0b6e980676fd4fc08ce27bea89d2"
+    },
+    {
+      "path": "resources/demo/偏差调查会-会议记录（示例）.txt",
+      "size": 1157,
+      "sha256": "3cd0b1a32850dcc75a2e7434327bc0f2222c36cf9c6f5c67b0a539cb56b264fd"
+    },
+    {
+      "path": "resources/demo/公司SOP模板（示例，含占位符）.docx",
+      "size": 3057,
+      "sha256": "d2d023543556617d993f81e15f8980d0f894fd0fccd44e7723760ec01b6c5fad"
+    },
+    {
+      "path": "resources/demo/双语文件（示例）.txt",
+      "size": 476,
+      "sha256": "a0b70780f111870b7051a948e7224279b9542b28062e9077c6bd8c6e2ae101cc"
+    },
+    {
+      "path": "resources/demo/批次数据（示例）.csv",
+      "size": 1208,
+      "sha256": "9dce8a5649a6c55dacce53663cdc0699d110853d6efc81c8110267f020500ec8"
+    },
+    {
+      "path": "resources/demo/文件清单（示例）.csv",
+      "size": 316,
+      "sha256": "e6f235f46ae1270308feca7c9ccf338f40a6549c5d29cd2eb61463504a2854a3"
+    },
+    {
+      "path": "resources/demo/演示法规条款（虚构，非法规原文）.txt",
+      "size": 949,
+      "sha256": "2dfcc4593f69c574572282ce3c379132c19cf41295f6aae57306b0e174e3e740"
+    },
+    {
+      "path": "resources/demo/说明书-印刷样稿（示例，含差错）.txt",
+      "size": 427,
+      "sha256": "0f4d3e098d769818bfedadc14066c8fb09d264ec5a6f66dac67e2d1fd80d8710"
+    },
+    {
+      "path": "resources/demo/说明书-批准稿（示例）.txt",
+      "size": 430,
+      "sha256": "54855ef5c94f5e6da59df7fbcc48e4385e38a8759412a8d202fd0d8e8bcf8909"
+    },
+    {
+      "path": "resources/demo/阴凉库温度分布数据（示例）.csv",
+      "size": 265027,
+      "sha256": "b3ea1812204562454e3bf50f2335c9996dded63089ad75ec0f9a16ae81a33fa2"
+    },
+    {
+      "path": "resources/regulations-catalog.json",
+      "size": 1753,
+      "sha256": "db8ae5868454037b5a916344a2ae3d25eb1809301da6c2358259d73474f022df"
+    },
+    {
+      "path": "resources/terms-seed.json",
+      "size": 4149,
+      "sha256": "718b9fcac96532aca970d57862c68568fb27ae92863221a9d431fb769232ef9e"
+    },
+    {
+      "path": "resources/urs.json",
+      "size": 18443,
+      "sha256": "0aa7981978a0902e632746db9057740386f64a84f8145de78f9af98bef512dd1"
+    },
+    {
+      "path": "solution.json",
+      "size": 3010,
+      "sha256": "a158ed6ae0ddbf13772c5ecc6ab357853a1398b469d19df5277fb04244bd4956"
+    },
+    {
+      "path": "src/host-modules.json",
+      "size": 411,
+      "sha256": "8d2eed8a8819c999e36f474fc7692387c8c26230e5f998eb348ece0e387a52ba"
+    },
+    {
+      "path": "src/main/api-accept.cjs",
+      "size": 31569,
+      "sha256": "f698b814ce96d938ae61e212a5efcc4b034cb8e1e880c07ee5938482076e0548"
+    },
+    {
+      "path": "src/main/api-connect.cjs",
+      "size": 23890,
+      "sha256": "4d4c452aed63d8072709d361f85aac43c74a97c8bce5ea5f88ae5905ab9b83b8"
+    },
+    {
+      "path": "src/main/api-docs.cjs",
+      "size": 46512,
+      "sha256": "79b5687ec18e6a795376aaded31b72857a75896c461d6d9f2428ed2809e8f0cb"
+    },
+    {
+      "path": "src/main/api-kb.cjs",
+      "size": 28280,
+      "sha256": "7662ab4aa5e10c4404ad95b3ba6355e8c8b09e0701600ee6f61bdc0a61876879"
+    },
+    {
+      "path": "src/main/api-meeting.cjs",
+      "size": 32013,
+      "sha256": "f45b758706e01af38cb811c92fadb9f6f07cddaee5fed943cde40ade33fefdd9"
+    },
+    {
+      "path": "src/main/api-quality.cjs",
+      "size": 48056,
+      "sha256": "3cd3e0e344f3a02d4010d3ebe585b060c02c01d0484d2447ef9a1628eaa3d06f"
+    },
+    {
+      "path": "src/main/api-search.cjs",
+      "size": 1596,
+      "sha256": "20d85a665cf00b1ecbd16f6fbbdb38bc71695f3241b80a3fb6858a0b8daf9c1f"
+    },
+    {
+      "path": "src/main/api-trial.cjs",
+      "size": 8563,
+      "sha256": "f5610eae4f15f6ab6448c1ba964d7bef75b8732a5b4888412d544a92dd858c9d"
+    },
+    {
+      "path": "src/main/check.cjs",
+      "size": 12917,
+      "sha256": "b37fc538ace5a1a3efa7f4ee8c57e2a6f2d14905ed2934fc70433dca35245400"
+    },
+    {
+      "path": "src/main/core.cjs",
+      "size": 15159,
+      "sha256": "1708b65e50c92227b44be5460d06bd70b34046123b848e7c735561478c4aa9a5"
+    },
+    {
+      "path": "src/main/docText.cjs",
+      "size": 6027,
+      "sha256": "7a4997674c31ad11bc24288680cfbc75dd29fad1d49cb3bc85710b094db94973"
+    },
+    {
+      "path": "src/main/docx.cjs",
+      "size": 9424,
+      "sha256": "82ec543d96781cfd366b0580bc7380f9d50310a08c9408fa206aa751416444bd"
+    },
+    {
+      "path": "src/main/gen.cjs",
+      "size": 22013,
+      "sha256": "0ec6f4e10d8bff17fab5a58f29dfe98d1eadb5046f4e2e3c30cc22e3c6d12fa1"
+    },
+    {
+      "path": "src/main/gxpDocx.cjs",
+      "size": 11961,
+      "sha256": "a1f34ef12a0c76ad1cf891a34cfbc029f94f41f5ca7f98c979d325546c32e06f"
+    },
+    {
+      "path": "src/main/hostapi.cjs",
+      "size": 10822,
+      "sha256": "12d311438e0bfdeee01e081e504b3f470f8585c92cce50fa4ef6584e76f2e79f"
+    },
+    {
+      "path": "src/main/index.cjs",
+      "size": 30877,
+      "sha256": "69b8ace62b769f0115c803d56efca8e3c86240dd804fe90b5186e3ee6456a203"
+    },
+    {
+      "path": "src/main/ingest.cjs",
+      "size": 3841,
+      "sha256": "56599040127b7e1362195f0ecddb21f98548cd73a23bcb068beccd996cefd809"
+    },
+    {
+      "path": "src/main/kb.cjs",
+      "size": 13897,
+      "sha256": "06de9a8f9fb9ad54c5c8440d846cfcc4f97b01e828b97b9cafe2053aff195768"
+    },
+    {
+      "path": "src/main/regs.cjs",
+      "size": 8942,
+      "sha256": "a1a3fa2e07e60d2f38e7295d7020658d6adc8430bb6a67cf5f52647ac7bc3765"
+    },
+    {
+      "path": "src/main/stats.cjs",
+      "size": 19625,
+      "sha256": "ad614e199c73ef04ede8131cc24fa57348ae48258034688cdd510b257b8e0b46"
+    },
+    {
+      "path": "src/main/table.cjs",
+      "size": 6247,
+      "sha256": "03967b5f91987cfd44f38fd22b0c49291188138283b8878b4ab987604a4734be"
+    },
+    {
+      "path": "src/main/terms.cjs",
+      "size": 11567,
+      "sha256": "5f8c627e2e42ecd51eb6a129e2f9a40a29d6007ab32852ad745611d3441b7860"
+    },
+    {
+      "path": "src/main/tplDocx.cjs",
+      "size": 10126,
+      "sha256": "110c10ef48de4054c0b34509ea0bb9422dc56080f2c1b7ef85d21c93bdfd63a6"
+    },
+    {
+      "path": "src/main/zip.cjs",
+      "size": 4221,
+      "sha256": "9c092411e47b0914072db3c3925a89cef3d348675d0448203683b3b4d38e261d"
+    },
+    {
+      "path": "src/renderer/demo.mjs",
+      "size": 20522,
+      "sha256": "2cd95b2539c5e01156de3d81da418aed81a6dc4ac84b4336da0365e473165d3b"
+    },
+    {
+      "path": "src/renderer/index.mjs",
+      "size": 11715,
+      "sha256": "a1cd59475d17d0b2f87a8231cc828fa73fcd8755c5beb7e1d52646022fedf8bb"
+    },
+    {
+      "path": "src/renderer/pages-a.mjs",
+      "size": 36958,
+      "sha256": "2c7ab01a13405f91c6a017d4385c34b076fe496359d8108974cb7b4fd12f968c"
+    },
+    {
+      "path": "src/renderer/pages-accept.mjs",
+      "size": 16087,
+      "sha256": "5e24073af90a308dc2e1e673a797340d3c51f57dce033fea7b720b66b7d0194f"
+    },
+    {
+      "path": "src/renderer/pages-b.mjs",
+      "size": 61985,
+      "sha256": "f86d32b0bf0b1825999bff01073b1827d4d023967e1550b064210d8f2b54f5bc"
+    },
+    {
+      "path": "src/renderer/pages-c.mjs",
+      "size": 23100,
+      "sha256": "ecb236effaf84c8572e6d72c415805226a97bdae1d2e886e6a9981343dbc3536"
+    },
+    {
+      "path": "src/renderer/pages-meeting.mjs",
+      "size": 25532,
+      "sha256": "55f8c826543a48cacebc0aecfe41164465a725c9ac0714ba8dd70224235e1272"
+    },
+    {
+      "path": "src/renderer/record.mjs",
+      "size": 46325,
+      "sha256": "25f73b78fb7e202fd00f172629a3339ae5b090fc34e71ed12a83678283e0f19b"
+    },
+    {
+      "path": "src/renderer/search.mjs",
+      "size": 19862,
+      "sha256": "7988859ea23d611f654da61db0def5aa099f4988391a69bbc44ae631ec7eb4f5"
+    },
+    {
+      "path": "src/renderer/ui.mjs",
+      "size": 28736,
+      "sha256": "afff011cb1e1eb660263bde46d2640f7fe4e0cddedb91a148e5b592b32cc6a0d"
+    }
+  ]
+}
