@@ -80,7 +80,7 @@ export function simplifyZh(text: string, lang: string | null): string {
 
 /**
  * 中文里的半角标点换成全角（Whisper 常输出「今天开个短会,主要…」）。只换挨着汉字的，
- * 数字里的「1,000」「10:30」「3.5」和英文句子不动。
+ * 数字里的「1,000」「10:30」「3.5」和英文句子不动。（i18n-ignore：转写文本的规整规则，不是文案）
  */
 const HALF_TO_FULL: Record<string, string> = { ',': '，', '?': '？', '!': '！', ':': '：', ';': '；' };
 export function fullWidthPunct(text: string): string {
@@ -560,7 +560,7 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   if (failed > 0) {
     // 少数片段失败：照常出纪要，但要说清楚哪部分没字（以前什么都不说，最多能静默丢掉一半发言）
     const lostSec = failedIdx.reduce((a, i) => a + (asrSlices[i]!.end - asrSlices[i]!.start), 0);
-    const at = failedIdx.slice(0, 3).map(i => fmtClock(asrSlices[i]!.start)).join('、');
+    const at = failedIdx.slice(0, 3).map(i => fmtClock(asrSlices[i]!.start)).join(i18nT('、'));
     report('transcribe', 88, i18nT('有 {p0} 段（约 {p1} 分钟，如 {p2}）没能转写，纪要里这些地方没有文字；可在「文件与处理记录」里重新转写', {
       p0: failed, p1: Math.max(0.1, Math.round(lostSec / 6) / 10), p2: at,
     }) + (outs[failedIdx[0]!]?.asrError ? `（${String(outs[failedIdx[0]!]!.asrError).slice(0, 120)}）` : ''));

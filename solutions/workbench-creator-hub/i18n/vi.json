@@ -3361,7 +3361,7 @@
   "（读自运行环境）": "(lấy từ môi trường chạy)",
   "（还没有）": "(Chưa có)",
   "（这个平台不支持当前类型，会跳过）": "(nền tảng này không hỗ trợ loại hiện tại, sẽ bỏ qua)",
-  "，": ",",
+  "，": ", ",
   "，{n} 个风控中已跳过": ", bỏ qua {n} tài khoản đang bị kiểm soát rủi ro",
   "：{p0}": ": {p0}",
   "；": "; ",
@@ -3384,5 +3384,7 @@
   "起草回复": "Soạn trả lời",
   "运行监控": "Chạy theo dõi",
   "风控冷却后恢复": "Tiếp tục sau thời gian làm nguội do kiểm soát rủi ro",
-  "风控探测": "Thăm dò kiểm soát rủi ro"
+  "风控探测": "Thăm dò kiểm soát rủi ro",
+  "：": ": ",
+  "（{p0}）": "({p0})"
 }

@@ -3361,7 +3361,7 @@
   "（读自运行环境）": "(daripada persekitaran masa jalan)",
   "（还没有）": "(Belum ada)",
   "（这个平台不支持当前类型，会跳过）": "(platform ini tidak menyokong jenis semasa dan akan dilangkau)",
-  "，": ",",
+  "，": ", ",
   "，{n} 个风控中已跳过": ", {n} dalam kawalan risiko dilangkau",
   "：{p0}": ": {p0}",
   "；": "; ",
@@ -3384,5 +3384,7 @@
   "起草回复": "Draf balasan",
   "运行监控": "Jalankan pemantauan",
   "风控冷却后恢复": "Disambung semula selepas tempoh bertenang kawalan risiko",
-  "风控探测": "Semakan kawalan risiko"
+  "风控探测": "Semakan kawalan risiko",
+  "：": ": ",
+  "（{p0}）": "({p0})"
 }

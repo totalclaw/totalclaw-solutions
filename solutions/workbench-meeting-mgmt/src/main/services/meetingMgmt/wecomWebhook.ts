@@ -72,7 +72,7 @@ export function clipBytes(s: string, maxBytes: number): string {
 
 /**
  * markdown 正文里会被当成格式的字符：标题 / 摘要来自会议内容，原样放进去会把格式打乱（或冒出一个 `<@某人>`）。
- * 企微的 markdown 不认反斜杠转义，换成全角的同形字符。
+ * 企微的 markdown 不认反斜杠转义，换成全角的同形字符（i18n-ignore：转义用的字符，不是文案）。
  */
 const MD_LOOKALIKE: Record<string, string> = { '*': '＊', '`': '＇', '[': '［', ']': '］', '<': '＜', '>': '＞', '#': '＃' };
 export function escapeMarkdown(s: string): string {

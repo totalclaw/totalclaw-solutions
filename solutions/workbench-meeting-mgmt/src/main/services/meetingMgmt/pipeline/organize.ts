@@ -206,6 +206,7 @@ export async function organizeMinutes(i: OrganizeInput): Promise<OrganizeResult>
   let parsed: ReturnType<typeof validateOrganize> = null;
   let note: string | undefined;
   try {
+    // i18n-ignore：参会人名单是给模型看的中文提示词的一部分
     const raw = await i.llm(organizePrompt(transcriptForLlm(segments, i.speakerNames), i.attendeeNames.join('、'), i.prompt), { json: true, timeoutMs: i.timeoutMs ?? 180_000 });
     if (raw === null) note = i18nT('模型不可用，已按规则整理');
     else {

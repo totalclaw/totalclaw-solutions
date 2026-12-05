@@ -265,6 +265,7 @@ export function buildDemoData(now: number): DemoData {
     summaryLines: ['数字化工厂一期正式启动，年底前 MES 在总装线和检测线上线', '刘洋任任务负责人，统一跟进各部门进度', '主控芯片提前锁定货源，质量部出点检标准，运营中心编培训计划'],
     processedAt: now - 14 * DAY + 2 * HOUR, finalizedAt: now - 13.5 * DAY, taskDecision: 'generate',
   });
+  // i18n-ignore：演示执行方案的任务标题与标准
   kickoff.plan = planOf(kickoff.id, now - 13.4 * DAY, [
     ['d_pur', '主控芯片到货跟踪', '锁定主控芯片货源，按期到货并完成来料检验，每周同步一次原厂排产', chip.due, 2],
     ['d_rd', 'MES 二期需求确认', '与总装、检测两个车间逐项确认需求，输出需求确认书并双方签字', due(5), 1],
@@ -322,6 +323,7 @@ export function buildDemoData(now: number): DemoData {
     ],
     processedAt: now - 10 * DAY + 2 * HOUR, finalizedAt: now - 9.6 * DAY, taskDecision: 'generate',
   });
+  // i18n-ignore：演示执行方案的任务标题与标准
   a2Kickoff.plan = planOf(a2Kickoff.id, now - 9.5 * DAY, [
     ['d_proc', '试产工艺文件编制', '输出 A2 试产全工序作业指导书与工艺参数表', due(7), 1],
     ['d_pur', 'A2 物料齐套确认', '按 BOM 逐项确认到料时间，长周期物料全部下单', due(3), 2],
@@ -378,6 +380,7 @@ export function buildDemoData(now: number): DemoData {
     ],
     processedAt: now - 3 * DAY + 2 * HOUR, finalizedAt: now - 2.5 * DAY, taskDecision: 'generate',
   });
+  // i18n-ignore：演示执行方案的任务标题与标准
   eastPlan.plan = planOf(eastPlan.id, now - 2.4 * DAY, [
     ['d_prod', '产能测算报告', '按订单预测测算新线产能与人员需求，输出测算报告', due(10), 2],
     ['d_proc', '新线设备清单', '输出两条新线的设备清单与技术要求，标注与现有线通用的部分', due(14), 3],
@@ -442,6 +445,7 @@ export function buildDemoData(now: number): DemoData {
     decisions: [['地面改造下周开工，期间物流改走北门', [0, 1]], ['采购部本周签订施工合同', [2]], ['生产部提前调整改造期间的排产', [3]]],
     processedAt: now - 4 * DAY + 2 * HOUR, finalizedAt: now - 3.5 * DAY, taskDecision: 'generate',
   });
+  // i18n-ignore：演示执行方案的任务标题与标准
   eastBuild.plan = planOf(eastBuild.id, now - 3.4 * DAY, [
     ['d_pur', '施工合同签订', '与施工方签订地面改造合同，明确工期与验收标准', due(3), 2],
     ['d_prod', '改造期间排产调整', '输出改造期间的排产调整计划与物流路线', due(5), 3],

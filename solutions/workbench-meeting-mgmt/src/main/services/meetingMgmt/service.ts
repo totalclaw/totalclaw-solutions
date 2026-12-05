@@ -3213,7 +3213,7 @@ export class MeetingMgmtService {
     }
     const mergedWav = join(this.store.filesDir(m.id), AUDIO_FILE);
     if (existingMedia.length > 0 && m.status !== 'processing' && this.store.isInsideRoot(mergedWav) && existsSync(mergedWav)) {
-      return { path: mergedWav, defaultName: `${safeName(m.title, 'meeting')}-录音.wav` };
+      return { path: mergedWav, defaultName: i18nT('{p0}-录音.wav', { p0: safeName(m.title, 'meeting') }) };
     }
     if (existingMedia.length) {
       const f = existingMedia[0]!;

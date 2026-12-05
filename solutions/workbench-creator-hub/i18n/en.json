@@ -3384,5 +3384,7 @@
   "起草回复": "Draft a reply",
   "运行监控": "Run monitor",
   "风控冷却后恢复": "Resumed after risk-control cooldown",
-  "风控探测": "Risk-control probe"
+  "风控探测": "Risk-control probe",
+  "：": ": ",
+  "（{p0}）": "({p0})"
 }

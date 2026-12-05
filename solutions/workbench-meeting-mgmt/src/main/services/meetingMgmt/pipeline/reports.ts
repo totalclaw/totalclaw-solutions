@@ -42,6 +42,7 @@ export function buildReportStats(tasks: MmTask[], now: number): MmReportStats {
   return { total, done, cancelled, overdue, onTime, late, completionRate };
 }
 
+/** 表格单元格：竖线换成全角「／」免得把 markdown 表格切开（i18n-ignore：转义用的字符，不是文案） */
 function cell(s: unknown): string {
   return String(s ?? '').replace(/\|/g, '／').replace(/\s*\n\s*/g, ' ').trim() || '—';
 }
