@@ -1403,6 +1403,10 @@ function sanitizePlanItems(raw, org, newIdFn) {
     };
   });
 }
+function assertPlanEditable(m, actor, what) {
+  assertMeetingStatus(m, ["plan_confirm"], what);
+  assertPlanOwner(m, actor, what);
+}
 function savePlan(m, actor, items, summary) {
   assertMeetingStatus(m, ["plan_confirm"], (0, import_i18n.t)("\u7F16\u8F91\u6267\u884C\u65B9\u6848"));
   assertPlanOwner(m, actor, (0, import_i18n.t)("\u7F16\u8F91\u6267\u884C\u65B9\u6848"));
@@ -7717,6 +7721,33 @@ function planPrompt(i) {
     i.decisions
   ].join("\n");
 }
+function planRevisePrompt(i) {
+  return [
+    "You edit the execution plan (task list) of a meeting according to the user's instruction.",
+    "Change ONLY what the instruction asks for; return every other item and field exactly as it is now.",
+    'Each item has exactly one department. "dept" MUST be a name from the department list. Never invent a department.',
+    '"assignee" MUST be a name from the people list, or "" to use the department default.',
+    "Dates are YYYY-MM-DD. Resolve relative dates (e.g. \u4E0B\u5468\u4E94, \u63A8\u8FDF\u4E00\u5468, \u672C\u5468\u5185) against Today.",
+    'To delete an item, leave it out. To add an item, omit "no".',
+    'If the instruction is unclear or impossible, return the items unchanged and say in "reply" what you need (one short sentence).',
+    "Write in Simplified Chinese.",
+    "Output: ONLY a JSON object, no markdown fence:",
+    '{ "reply": <one short sentence>, "summary": <updated overview in markdown; omit if unchanged>, "items": [ { "no": <current item number; omit for a new item>, "dept": <department name>, "title": <string>, "standard": <string>, "due": "YYYY-MM-DD", "assignee": <person name or ""> } ] }',
+    "",
+    `Today: ${i.today}`,
+    "Departments:",
+    i.depts,
+    "People (name \xB7 department):",
+    i.people,
+    "Current overview:",
+    i.summary || "(none)",
+    'Current items (no. | department | title | standard | due | assignee, "" = department default):',
+    i.items,
+    ...i.history ? ["Earlier in this conversation:", i.history] : [],
+    "Instruction:",
+    i.instruction
+  ].join("\n");
+}
 function weeklyNarrativePrompt(facts) {
   return [
     "You write the narrative part of a weekly project progress report (\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A). The numbers and tables are already computed by the system and will be shown separately.",
@@ -9671,6 +9702,131 @@ async function generatePlan(i) {
   items = items.map((x, k) => ({ ...x, id: `pi_${k + 1}` }));
   if (!summary) summary = fallbackSummary2(meeting, decisions, items, org);
   return { generatedAt: Date.now(), summary, items };
+}
+var DEFAULT_ASSIGNEE = /^(默认|\(默认\)|（默认）|部门负责人|default)$/i;
+async function revisePlan(i) {
+  const { org, today } = i;
+  const instruction = String(i.instruction || "").trim().slice(0, 1e3);
+  const fail2 = (reply2) => ({ ok: false, reply: reply2, items: i.items, summary: i.summary, changes: [], skipped: [] });
+  if (!instruction) return fail2((0, import_i18n8.t)("\u8BF7\u5148\u8BF4\u4E00\u4E0B\u8981\u600E\u4E48\u6539"));
+  const deptName2 = (id) => org.depts.find((d) => d.id === id)?.name || "";
+  const active = org.people.filter((p) => !p.left);
+  const personName2 = (id) => id ? org.people.find((p) => p.id === id)?.name || "" : "";
+  const lines = i.items.map((x, k) => `${k + 1}. | ${deptName2(x.deptId) || "-"} | ${x.title} | ${x.standard || "-"} | ${x.due || "-"} | ${personName2(x.assigneeId) || '""'}`);
+  const history = (i.history || []).slice(-6).map((h) => `${h.role === "user" ? "User" : "Assistant"}: ${String(h.text || "").slice(0, 300)}`).join("\n");
+  let raw = null;
+  try {
+    raw = await i.llm(planRevisePrompt({
+      today,
+      depts: org.depts.map((d) => d.name).join("\n"),
+      people: active.slice(0, 400).map((p) => `${p.name} \xB7 ${deptName2(p.deptId) || "-"}`).join("\n"),
+      items: lines.join("\n") || "(none)",
+      summary: i.summary || "",
+      instruction,
+      history: history || void 0
+    }), { json: true, timeoutMs: 12e4 });
+  } catch {
+    raw = null;
+  }
+  if (!raw) return fail2((0, import_i18n8.t)("\u6CA1\u6709\u8FDE\u4E0A\u5927\u6A21\u578B\uFF0C\u8FD9\u6B21\u6CA1\u6CD5\u6309\u4E00\u53E5\u8BDD\u6539\u65B9\u6848\uFF1B\u53EF\u4EE5\u76F4\u63A5\u5728\u4EFB\u52A1\u6E05\u5355\u91CC\u6539"));
+  const j = parseLlmJson(raw);
+  if (!j || !Array.isArray(j.items)) return fail2((0, import_i18n8.t)("\u8FD9\u6B21\u6CA1\u770B\u61C2\u8981\u600E\u4E48\u6539\uFF0C\u6362\u4E2A\u8BF4\u6CD5\u8BD5\u8BD5"));
+  const reply = typeof j.reply === "string" ? truncate(j.reply.trim(), 200) : "";
+  const out = [];
+  const skipped = [];
+  const used = /* @__PURE__ */ new Set();
+  let seq = 0;
+  for (const it of j.items.slice(0, 200)) {
+    const no = Number(it?.no);
+    const base = Number.isInteger(no) && no >= 1 && no <= i.items.length && !used.has(no) ? i.items[no - 1] : void 0;
+    if (base) used.add(no);
+    const label = base ? (0, import_i18n8.t)("\u7B2C {n} \u9879", { n: no }) : (0, import_i18n8.t)("\u65B0\u52A0\u7684\u4E00\u9879");
+    const t = typeof it?.title === "string" ? truncate(it.title.replace(/\s+/g, " ").trim(), 200) : "";
+    const title = t.length >= 2 ? t : base?.title || "";
+    if (!title) {
+      skipped.push((0, import_i18n8.t)("{p0}\u6CA1\u5199\u6267\u884C\u4E8B\u9879\uFF0C\u6CA1\u52A0", { p0: label }));
+      continue;
+    }
+    let deptId = base?.deptId || "";
+    const dRaw = typeof it?.dept === "string" ? it.dept.trim() : "";
+    if (dRaw && dRaw !== deptName2(deptId)) {
+      const ids = resolveDepts(dRaw, org.depts);
+      if (ids.length) deptId = ids[0];
+      else {
+        skipped.push(base ? (0, import_i18n8.t)("{p0}\uFF1A\u901A\u8BAF\u5F55\u91CC\u6CA1\u6709\u300C{p1}\u300D\u8FD9\u4E2A\u90E8\u95E8\uFF0C\u4FDD\u7559\u539F\u90E8\u95E8", { p0: label, p1: truncate(dRaw, 30) }) : (0, import_i18n8.t)("{p0}\uFF1A\u901A\u8BAF\u5F55\u91CC\u6CA1\u6709\u300C{p1}\u300D\u8FD9\u4E2A\u90E8\u95E8\uFF0C\u6CA1\u52A0", { p0: label, p1: truncate(dRaw, 30) }));
+        if (!base) continue;
+      }
+    }
+    if (!deptId) {
+      skipped.push((0, import_i18n8.t)("{p0}\u6CA1\u6709\u8D23\u4EFB\u90E8\u95E8\uFF0C\u6CA1\u52A0", { p0: label }));
+      continue;
+    }
+    let due = base?.due || "";
+    const dueRaw = typeof it?.due === "string" ? it.due.trim().slice(0, 10) : "";
+    if (dueRaw && dueRaw !== due) {
+      if (isDateStr(dueRaw)) due = dueRaw;
+      else skipped.push((0, import_i18n8.t)("{p0}\uFF1A\u300C{p1}\u300D\u4E0D\u662F\u65E5\u671F\uFF0C\u5B8C\u6210\u65F6\u95F4\u6CA1\u6539", { p0: label, p1: truncate(dueRaw, 20) }));
+    }
+    if (!due) due = dueFromText(title, today) || defaultDue(title, today);
+    const standard = typeof it?.standard === "string" ? truncate(it.standard.trim(), 2e3) : base?.standard || "";
+    let assigneeId = base?.assigneeId;
+    if (typeof it?.assignee === "string") {
+      const a = it.assignee.trim();
+      if (!a || DEFAULT_ASSIGNEE.test(a)) assigneeId = void 0;
+      else if (a !== personName2(assigneeId)) {
+        const hit = active.filter((p) => p.name === a);
+        if (hit.length === 1) assigneeId = hit[0].id;
+        else skipped.push(hit.length ? (0, import_i18n8.t)("{p0}\uFF1A\u901A\u8BAF\u5F55\u91CC\u6709\u597D\u51E0\u4F4D\u300C{p1}\u300D\uFF0C\u4E0B\u53D1\u7ED9\u6CA1\u6539\uFF0C\u8BF7\u5728\u6E05\u5355\u91CC\u9009", { p0: label, p1: truncate(a, 20) }) : (0, import_i18n8.t)("{p0}\uFF1A\u901A\u8BAF\u5F55\u91CC\u627E\u4E0D\u5230\u300C{p1}\u300D\uFF0C\u4E0B\u53D1\u7ED9\u6CA1\u6539", { p0: label, p1: truncate(a, 20) }));
+      }
+    }
+    out.push({
+      id: base?.id || `new-rv-${Date.now().toString(36)}-${seq++}`,
+      deptId,
+      title,
+      standard,
+      due,
+      ...base?.decisionId ? { decisionId: base.decisionId } : {},
+      ...assigneeId ? { assigneeId } : {}
+    });
+  }
+  if (!out.length) return fail2((0, import_i18n8.t)("\u6539\u5B8C\u4E00\u9879\u4EFB\u52A1\u90FD\u4E0D\u5269\u4E86\uFF0C\u6CA1\u6709\u5E94\u7528\uFF1B\u8981\u6E05\u7A7A\u8BF7\u5728\u4EFB\u52A1\u6E05\u5355\u91CC\u624B\u52A8\u5220"));
+  let summary = i.summary || "";
+  if (typeof j.summary === "string" && j.summary.trim() && j.summary.trim() !== summary.trim()) {
+    const allowed = /* @__PURE__ */ new Set([
+      ...numberTokens(`${i.summary} ${instruction} ${today}`),
+      ...out.flatMap((x) => numberTokens(`${x.due} ${x.title} ${x.standard}`)),
+      String(out.length),
+      String(new Set(out.map((x) => x.deptId)).size)
+    ]);
+    summary = truncate(guardNumbers(j.summary.trim(), allowed).text, 2e4);
+  }
+  const changes = diffPlanItems(i.items, out, org);
+  if (summary !== (i.summary || "")) changes.push((0, import_i18n8.t)("\u65B9\u6848\u6982\u8FF0\u6539\u4E86"));
+  return { ok: true, reply, items: out, summary, changes, skipped };
+}
+function diffPlanItems(before, after, org) {
+  const deptName2 = (id) => org.depts.find((d) => d.id === id)?.name || id || "-";
+  const who = (id) => id ? org.people.find((p) => p.id === id)?.name || id : (0, import_i18n8.t)("\u90E8\u95E8\u9ED8\u8BA4");
+  const old = new Map(before.map((x) => [x.id, x]));
+  const out = [];
+  after.forEach((x, k) => {
+    const n = k + 1;
+    const o = old.get(x.id);
+    if (!o) {
+      out.push((0, import_i18n8.t)("\u65B0\u52A0\u7B2C {n} \u9879\u300C{p0}\u300D\uFF08{p1}\uFF0C{p2} \u5B8C\u6210\uFF09", { n, p0: truncate(x.title, 40), p1: deptName2(x.deptId), p2: x.due }));
+      return;
+    }
+    const parts = [];
+    if (o.deptId !== x.deptId) parts.push((0, import_i18n8.t)("\u8D23\u4EFB\u90E8\u95E8 {p0} \u2192 {p1}", { p0: deptName2(o.deptId), p1: deptName2(x.deptId) }));
+    if (o.title !== x.title) parts.push((0, import_i18n8.t)("\u6267\u884C\u4E8B\u9879\u6539\u4E3A\u300C{p0}\u300D", { p0: truncate(x.title, 40) }));
+    if ((o.standard || "") !== (x.standard || "")) parts.push((0, import_i18n8.t)("\u4EA4\u4ED8\u6807\u51C6\u6539\u4E86"));
+    if (o.due !== x.due) parts.push((0, import_i18n8.t)("\u5B8C\u6210\u65F6\u95F4 {p0} \u2192 {p1}", { p0: o.due || "-", p1: x.due }));
+    if ((o.assigneeId || "") !== (x.assigneeId || "")) parts.push((0, import_i18n8.t)("\u4E0B\u53D1\u7ED9 {p0} \u2192 {p1}", { p0: who(o.assigneeId), p1: who(x.assigneeId) }));
+    if (parts.length) out.push((0, import_i18n8.t)("\u7B2C {n} \u9879\u300C{p0}\u300D\uFF1A{p1}", { n, p0: truncate(x.title, 30), p1: parts.join((0, import_i18n8.t)("\uFF1B")) }));
+  });
+  const kept = new Set(after.map((x) => x.id));
+  for (const o of before) if (!kept.has(o.id)) out.push((0, import_i18n8.t)("\u5220\u6389\u4E86\u300C{p0}\u300D", { p0: truncate(o.title, 40) }));
+  return out;
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/reports.ts
@@ -18079,6 +18235,36 @@ var MeetingMgmtService = class {
       });
       this.changed("meeting", m.id);
       return m.plan;
+    },
+    /**
+     * 一句话改方案（2026-12-05）：按任务负责人的一句话改界面上当前的草稿（p.items / p.summary，没传就用已保存的方案），
+     * 返回改后的清单与改动说明；不保存 —— 界面回填后任务负责人看过再点「保存修改」/「确认方案并下发」。
+     */
+    "meeting.plan.revise": async (c, p) => {
+      const me = this.me(c);
+      const s = this.s();
+      const m = this.findMeeting(s, p.id);
+      assertProjectActive(this.findProject(s, m.projectId));
+      assertPlanEditable(m, me.id, (0, import_i18n18.t)("\u4FEE\u6539\u6267\u884C\u65B9\u6848"));
+      const items = Array.isArray(p.items) ? p.items.slice(0, 200).map((x, k) => ({
+        id: typeof x?.id === "string" && x.id ? x.id : `new-${k}`,
+        deptId: typeof x?.deptId === "string" ? x.deptId : "",
+        title: str2(x?.title, 200),
+        standard: str2(x?.standard, 2e3),
+        due: str2(x?.due, 10),
+        ...typeof x?.decisionId === "string" && x.decisionId ? { decisionId: x.decisionId } : {},
+        ...typeof x?.assigneeId === "string" && x.assigneeId ? { assigneeId: x.assigneeId } : {}
+      })) : m.plan.items;
+      const history = Array.isArray(p.history) ? p.history.slice(-6).map((h) => ({ role: h?.role === "user" ? "user" : "assistant", text: str2(h?.text, 300) })).filter((h) => h.text) : [];
+      return revisePlan({
+        items,
+        summary: typeof p.summary === "string" ? p.summary.slice(0, 2e4) : m.plan.summary,
+        instruction: str2(p.instruction, 1e3),
+        history,
+        org: s.org,
+        today: ymd(c.now),
+        llm: this.llm
+      });
     },
     "meeting.plan.confirm": (c, p) => {
       const me = this.me(c);

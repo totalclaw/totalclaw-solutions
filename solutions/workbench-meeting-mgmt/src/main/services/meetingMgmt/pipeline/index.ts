@@ -35,7 +35,7 @@ import { transplantGlossaryTerms } from './glossaryTransplant';
 import type { PipelineInput, PipelineResult } from './types';
 
 export type { MmLlm, PipelineInput, PipelineResult } from './types';
-export { generatePlan } from './plan';
+export { diffPlanItems, generatePlan, revisePlan, type PlanReviseResult } from './plan';
 export { organizeMinutes } from './organize';
 export { buildReportStats, generateWeeklyReport, generateProjectSummary, isTaskOverdue } from './reports';
 export { enrollVoiceprint, exportSpeakerClip, meetingVoiceSample } from './voiceprint';

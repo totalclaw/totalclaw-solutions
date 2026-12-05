@@ -22,6 +22,15 @@
       <p v-else-if="m.status === 'pending_owner'" class="ss-note"><i class="ri-time-line"></i>{{ $t('等待主持人 {name} 指定任务负责人', { name: nameOf(m.hostId) }) }}</p>
       <p v-else-if="m.status === 'plan_confirm' && !detail.my.isPlanOwner" class="ss-note"><i class="ri-time-line"></i>{{ $t('等待任务负责人 {name} 确认方案', { name: ownerNames }) }}</p>
 
+      <!--
+        用一句话改方案（2026-12-05）：只给能改方案的人（任务负责人、方案待确认）。
+        一律上下排：对话在任务清单上方，消息区限高自己滚。不做左右排——工作台最宽 1440px（.mm-wb），
+        方案区域在任何屏幕上最宽约 1040px（实测 2200 宽窗口也是），左右排后任务表只剩约 690px，
+        而 序号 / 下发给 / 完成时间 / 操作 几列固定就占约 600px，执行事项和交付标准会被挤没。
+      -->
+      <div class="mm-plan__work">
+      <PlanChat v-if="canEdit" :key="m.id" class="mm-plan__chat" :meeting-id="m.id" :items="items" :summary="summary" @apply="applyRevision" />
+      <div class="mm-plan__main">
       <!-- 方案概述 -->
       <div class="mm-plan__summary">
         <div class="mm-plan__sumhead">
@@ -83,7 +92,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="r in g.rows" :key="r.x.id" :data-test="`mm-plan-item-${r.i}`">
+              <tr v-for="r in g.rows" :key="r.x.id" :class="{ flash: flashIds.has(r.x.id) }" :data-test="`mm-plan-item-${r.i}`">
                 <td class="num">{{ r.i + 1 }}</td>
                 <td class="wrap">
                   <input v-if="canEdit" v-model="r.x.title" type="text" class="wide" :placeholder="$t('执行事项')" @input="dirty = true" />
@@ -149,6 +158,8 @@
           <i :class="busy === 'confirm' ? 'ri-loader-4-line spin' : 'ri-send-plane-line'"></i>{{ $t('确认方案并下发') }}
         </button>
       </div>
+      </div>
+      </div>
     </template>
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
   </section>
@@ -167,6 +178,7 @@ import { useNotificationStore } from '../../stores/notification';
 import { errorMessage, mm } from './shared';
 import { fmtMs, loadPeople, ymd, type MmMeetingDetail, type MmPeople } from './meetingUi';
 import PersonSearchSelect from './PersonSearchSelect.vue';
+import PlanChat from './PlanChat.vue';
 import { mmConfirm } from './mmConfirm';
 
 const props = defineProps<{ detail: MmMeetingDetail }>();
@@ -255,6 +267,23 @@ const problems = computed(() => {
   });
   return out;
 });
+
+/** 一句话改方案回填：替换草稿（没保存），改过 / 新加的行高亮几秒 */
+const flashIds = ref<Set<string>>(new Set());
+let flashTimer: ReturnType<typeof setTimeout> | undefined;
+function applyRevision(v: { items: MmPlanItem[]; summary: string }): void {
+  const before = new Map(items.value.map((x) => [x.id, JSON.stringify(x)] as const));
+  items.value = v.items.map((x) => ({ ...x }));
+  summary.value = v.summary;
+  dirty.value = true;
+  showProblems.value = false;
+  error.value = '';
+  flashIds.value = new Set(items.value.filter((x) => before.get(x.id) !== JSON.stringify(x)).map((x) => x.id));
+  // 正看着某个部门，而改动落在别的部门（或改了部门）：切回「全部」，免得改了看不见
+  if (deptTab.value && items.value.some((x) => flashIds.value.has(x.id) && (x.deptId || '-') !== deptTab.value)) deptTab.value = '';
+  if (flashTimer) clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { flashIds.value = new Set(); }, 4000);
+}
 
 function add(deptId = ''): void {
   items.value.push({ id: `new-${Date.now().toString(36)}-${items.value.length}`, deptId, title: '', standard: '', due: '' });
@@ -354,6 +383,12 @@ onMounted(async () => {
 
 <style scoped>
 .mm-plan { display: grid; gap: 12px; min-width: 0; }
+/* 对话在上、方案在下（为什么不左右排见模板注释） */
+.mm-plan__work { display: grid; gap: 12px; min-width: 0; }
+.mm-plan__main { display: grid; gap: 12px; min-width: 0; align-content: start; }
+/* 一句话改方案回填后，改过 / 新加的行闪一下 */
+.mm-plan__table tr.flash td { animation: mm-plan-flash 4s ease-out; }
+@keyframes mm-plan-flash { 0%, 60% { background: color-mix(in srgb, var(--color-brand) 12%, transparent); } 100% { background: transparent; } }
 .mm-plan__empty { margin: 0; padding: 14px; border-radius: var(--radius-4); background: var(--color-bg-hover); color: var(--color-text-secondary); font-size: 12.5px; }
 .mm-plan__head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .mm-plan__head h4 { margin: 0; font-size: 16px; }

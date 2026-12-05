@@ -442,6 +442,14 @@
       "from": "renderer/workbenches/meeting-mgmt/PlanPanel.vue"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/PlanChat.vue",
+      "from": "renderer/workbenches/meeting-mgmt/PlanChat.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/PlanChat.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/PlanChat.test.ts"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/ProjectColumns.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/ProjectColumns.test.ts"
     },

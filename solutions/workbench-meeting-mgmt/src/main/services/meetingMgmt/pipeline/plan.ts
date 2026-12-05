@@ -9,7 +9,7 @@ import { t as i18nT } from '@totalclaw/i18n';
 import type { MmDecision, MmDept, MmMeeting, MmOrg, MmPlan, MmPlanItem, MmProject } from '../../../../shared/meetingMgmt/types';
 import { URGENT_WORDS } from './matchWords';
 import { fallbackDecisions } from './organize';
-import { planPrompt } from './prompts';
+import { planPrompt, planRevisePrompt } from './prompts';
 import { addDays, daysBetween, guardNumbers, isDateStr, numberTokens, parseLlmJson, truncate } from './util';
 import type { MmLlm } from './types';
 
@@ -207,4 +207,160 @@ export async function generatePlan(i: { meeting: MmMeeting; project: MmProject; 
   items = items.map((x, k) => ({ ...x, id: `pi_${k + 1}` }));
   if (!summary) summary = fallbackSummary(meeting, decisions, items, org);
   return { generatedAt: Date.now(), summary, items };
+}
+
+// ─── 一句话改方案（2026-12-05） ───────────────────────────────────────
+
+export interface PlanReviseInput {
+  items: MmPlanItem[];
+  summary: string;
+  instruction: string;
+  history?: Array<{ role: 'user' | 'assistant'; text: string }>;
+  org: MmOrg;
+  today: string;
+  llm: MmLlm;
+}
+export interface PlanReviseResult {
+  /** false：没改（模型不可用 / 没看懂 / 改完一项不剩），items、summary 原样返回 */
+  ok: boolean;
+  /** 模型的一句话说明（没改动时多半是在问清楚） */
+  reply: string;
+  items: MmPlanItem[];
+  summary: string;
+  /** 代码比对新旧清单算出来的改动（不用模型自己的描述） */
+  changes: string[];
+  /** 没照办的地方（编的部门 / 人、不合法的日期…），说明原因 */
+  skipped: string[];
+}
+
+const DEFAULT_ASSIGNEE = /^(默认|\(默认\)|（默认）|部门负责人|default)$/i;
+
+/**
+ * 按一句话改执行方案：模型给出改后的完整清单（no = 原序号，新加的不带），代码逐项核对——
+ * 部门只认组织里有的（编的：原有项保留原部门，新加的不加）；人只认通讯录里在职且不重名的（不认得就不改下发给）；
+ * 日期不合法不改；没提到的字段沿用原值；决议来源跟着原项走。不保存，交界面回填，任务负责人看过再保存 / 确认。
+ */
+export async function revisePlan(i: PlanReviseInput): Promise<PlanReviseResult> {
+  const { org, today } = i;
+  const instruction = String(i.instruction || '').trim().slice(0, 1000);
+  const fail = (reply: string): PlanReviseResult => ({ ok: false, reply, items: i.items, summary: i.summary, changes: [], skipped: [] });
+  if (!instruction) return fail(i18nT('请先说一下要怎么改'));
+  const deptName = (id: string): string => org.depts.find((d) => d.id === id)?.name || '';
+  const active = org.people.filter((p) => !p.left);
+  const personName = (id?: string): string => (id ? org.people.find((p) => p.id === id)?.name || '' : '');
+  const lines = i.items.map((x, k) => `${k + 1}. | ${deptName(x.deptId) || '-'} | ${x.title} | ${x.standard || '-'} | ${x.due || '-'} | ${personName(x.assigneeId) || '""'}`);
+  const history = (i.history || []).slice(-6).map((h) => `${h.role === 'user' ? 'User' : 'Assistant'}: ${String(h.text || '').slice(0, 300)}`).join('\n');
+  let raw: string | null = null;
+  try {
+    raw = await i.llm(planRevisePrompt({
+      today,
+      depts: org.depts.map((d) => d.name).join('\n'),
+      people: active.slice(0, 400).map((p) => `${p.name} · ${deptName(p.deptId) || '-'}`).join('\n'),
+      items: lines.join('\n') || '(none)',
+      summary: i.summary || '',
+      instruction,
+      history: history || undefined,
+    }), { json: true, timeoutMs: 120_000 });
+  } catch {
+    raw = null;
+  }
+  if (!raw) return fail(i18nT('没有连上大模型，这次没法按一句话改方案；可以直接在任务清单里改'));
+  const j = parseLlmJson<any>(raw);
+  if (!j || !Array.isArray(j.items)) return fail(i18nT('这次没看懂要怎么改，换个说法试试'));
+  const reply = typeof j.reply === 'string' ? truncate(j.reply.trim(), 200) : '';
+
+  const out: MmPlanItem[] = [];
+  const skipped: string[] = [];
+  const used = new Set<number>();
+  let seq = 0;
+  for (const it of j.items.slice(0, 200)) {
+    const no = Number(it?.no);
+    const base = Number.isInteger(no) && no >= 1 && no <= i.items.length && !used.has(no) ? i.items[no - 1] : undefined;
+    if (base) used.add(no);
+    const label = base ? i18nT('第 {n} 项', { n: no }) : i18nT('新加的一项');
+    const t = typeof it?.title === 'string' ? truncate(it.title.replace(/\s+/g, ' ').trim(), 200) : '';
+    const title = t.length >= 2 ? t : base?.title || '';
+    if (!title) { skipped.push(i18nT('{p0}没写执行事项，没加', { p0: label })); continue; }
+
+    let deptId = base?.deptId || '';
+    const dRaw = typeof it?.dept === 'string' ? it.dept.trim() : '';
+    if (dRaw && dRaw !== deptName(deptId)) {
+      const ids = resolveDepts(dRaw, org.depts);
+      if (ids.length) deptId = ids[0]!;
+      else {
+        skipped.push(base
+          ? i18nT('{p0}：通讯录里没有「{p1}」这个部门，保留原部门', { p0: label, p1: truncate(dRaw, 30) })
+          : i18nT('{p0}：通讯录里没有「{p1}」这个部门，没加', { p0: label, p1: truncate(dRaw, 30) }));
+        if (!base) continue;
+      }
+    }
+    if (!deptId) { skipped.push(i18nT('{p0}没有责任部门，没加', { p0: label })); continue; }
+
+    let due = base?.due || '';
+    const dueRaw = typeof it?.due === 'string' ? it.due.trim().slice(0, 10) : '';
+    if (dueRaw && dueRaw !== due) {
+      if (isDateStr(dueRaw)) due = dueRaw;
+      else skipped.push(i18nT('{p0}：「{p1}」不是日期，完成时间没改', { p0: label, p1: truncate(dueRaw, 20) }));
+    }
+    if (!due) due = dueFromText(title, today) || defaultDue(title, today);
+
+    const standard = typeof it?.standard === 'string' ? truncate(it.standard.trim(), 2000) : base?.standard || '';
+
+    let assigneeId = base?.assigneeId;
+    if (typeof it?.assignee === 'string') {
+      const a = it.assignee.trim();
+      if (!a || DEFAULT_ASSIGNEE.test(a)) assigneeId = undefined;
+      else if (a !== personName(assigneeId)) {
+        const hit = active.filter((p) => p.name === a);
+        if (hit.length === 1) assigneeId = hit[0]!.id;
+        else skipped.push(hit.length
+          ? i18nT('{p0}：通讯录里有好几位「{p1}」，下发给没改，请在清单里选', { p0: label, p1: truncate(a, 20) })
+          : i18nT('{p0}：通讯录里找不到「{p1}」，下发给没改', { p0: label, p1: truncate(a, 20) }));
+      }
+    }
+    out.push({
+      id: base?.id || `new-rv-${Date.now().toString(36)}-${seq++}`,
+      deptId, title, standard, due,
+      ...(base?.decisionId ? { decisionId: base.decisionId } : {}),
+      ...(assigneeId ? { assigneeId } : {}),
+    });
+  }
+  if (!out.length) return fail(i18nT('改完一项任务都不剩了，没有应用；要清空请在任务清单里手动删'));
+
+  let summary = i.summary || '';
+  if (typeof j.summary === 'string' && j.summary.trim() && j.summary.trim() !== summary.trim()) {
+    // 概述里不许冒出材料里没有的数字（同生成方案）
+    const allowed = new Set([
+      ...numberTokens(`${i.summary} ${instruction} ${today}`),
+      ...out.flatMap((x) => numberTokens(`${x.due} ${x.title} ${x.standard}`)),
+      String(out.length), String(new Set(out.map((x) => x.deptId)).size),
+    ]);
+    summary = truncate(guardNumbers(j.summary.trim(), allowed).text, 20000);
+  }
+  const changes = diffPlanItems(i.items, out, org);
+  if (summary !== (i.summary || '')) changes.push(i18nT('方案概述改了'));
+  return { ok: true, reply, items: out, summary, changes, skipped };
+}
+
+/** 新旧任务清单逐项比对，说人话（第几项按改后的顺序） */
+export function diffPlanItems(before: MmPlanItem[], after: MmPlanItem[], org: MmOrg): string[] {
+  const deptName = (id: string): string => org.depts.find((d) => d.id === id)?.name || id || '-';
+  const who = (id?: string): string => (id ? org.people.find((p) => p.id === id)?.name || id : i18nT('部门默认'));
+  const old = new Map(before.map((x) => [x.id, x] as const));
+  const out: string[] = [];
+  after.forEach((x, k) => {
+    const n = k + 1;
+    const o = old.get(x.id);
+    if (!o) { out.push(i18nT('新加第 {n} 项「{p0}」（{p1}，{p2} 完成）', { n, p0: truncate(x.title, 40), p1: deptName(x.deptId), p2: x.due })); return; }
+    const parts: string[] = [];
+    if (o.deptId !== x.deptId) parts.push(i18nT('责任部门 {p0} → {p1}', { p0: deptName(o.deptId), p1: deptName(x.deptId) }));
+    if (o.title !== x.title) parts.push(i18nT('执行事项改为「{p0}」', { p0: truncate(x.title, 40) }));
+    if ((o.standard || '') !== (x.standard || '')) parts.push(i18nT('交付标准改了'));
+    if (o.due !== x.due) parts.push(i18nT('完成时间 {p0} → {p1}', { p0: o.due || '-', p1: x.due }));
+    if ((o.assigneeId || '') !== (x.assigneeId || '')) parts.push(i18nT('下发给 {p0} → {p1}', { p0: who(o.assigneeId), p1: who(x.assigneeId) }));
+    if (parts.length) out.push(i18nT('第 {n} 项「{p0}」：{p1}', { n, p0: truncate(x.title, 30), p1: parts.join(i18nT('；')) }));
+  });
+  const kept = new Set(after.map((x) => x.id));
+  for (const o of before) if (!kept.has(o.id)) out.push(i18nT('删掉了「{p0}」', { p0: truncate(o.title, 40) }));
+  return out;
 }

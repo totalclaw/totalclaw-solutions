@@ -1117,6 +1117,12 @@ export function sanitizePlanItems(raw: unknown, org: MmOrg, newIdFn: () => strin
   });
 }
 
+/** 能不能改方案（任务负责人、方案待确认）：一句话改方案用（2026-12-05） */
+export function assertPlanEditable(m: MmMeeting, actor: string, what: string): void {
+  assertMeetingStatus(m, ['plan_confirm'], what);
+  assertPlanOwner(m, actor, what);
+}
+
 /** 任务负责人编辑方案（增删任务、改完成时间） */
 export function savePlan(m: MmMeeting, actor: string, items: MmPlanItem[], summary?: string): void {
   assertMeetingStatus(m, ['plan_confirm'], i18nT('编辑执行方案'));

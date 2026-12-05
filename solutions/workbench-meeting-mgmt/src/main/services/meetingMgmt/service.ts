@@ -16,7 +16,7 @@ import { randomBytes } from 'node:crypto';
 import { t as i18nT } from '@totalclaw/i18n';
 import type {
   MmEvent, MmLink, MmMe, MmMeeting, MmMeetingFile, MmMeetingSource, MmModelDownloadState, MmNotice, MmOrg, MmOrgSyncResult, MmPerson,
-  MmPlan, MmProcessStage, MmProject, MmProjectStatus, MmReport, MmSettings, MmTask, MmTaskStatus, MmTaskView, MmVoiceprint,
+  MmPlan, MmPlanItem, MmProcessStage, MmProject, MmProjectStatus, MmReport, MmSettings, MmTask, MmTaskStatus, MmTaskView, MmVoiceprint,
   MmDept, MmFileKind, MmFollowup, MmHomeView, MmMeetingCard, MmMeetingDetail, MmPeople,
 } from '../../../shared/meetingMgmt/types';
 import { MM_NUDGE_COOLDOWN_MS, MM_VOICEPRINT_MAX_EXTRA, type MmVoiceprintQuality, type MmVoiceprintSample } from '../../../shared/meetingMgmt/types';
@@ -26,6 +26,8 @@ import * as T from './todos';
 import { DEMO_ADMIN_ID, DEMO_TRANSCRIPT, DEMO_TRANSCRIPT_NAME, buildDemoData, buildDemoOrg } from './demo';
 import type { MmLlm } from './llm';
 import * as pipeline from './pipeline/index';
+// 一句话改方案是纯计算 + 模型调用，直接引用（测试里 pipeline/index 整个被替换，这个不跟着换）
+import { revisePlan } from './pipeline/plan';
 import { AUDIO_FILE, CLIP_DIR, enrollConflict } from './pipeline/voiceprint';
 import { probeAudioStreams, readWavInfo } from './pipeline/audio';
 import {
@@ -1796,6 +1798,38 @@ export class MeetingMgmtService {
       });
       this.changed('meeting', m.id);
       return m.plan;
+    },
+
+    /**
+     * 一句话改方案（2026-12-05）：按任务负责人的一句话改界面上当前的草稿（p.items / p.summary，没传就用已保存的方案），
+     * 返回改后的清单与改动说明；不保存 —— 界面回填后任务负责人看过再点「保存修改」/「确认方案并下发」。
+     */
+    'meeting.plan.revise': async (c, p) => {
+      const me = this.me(c);
+      const s = this.s();
+      const m = this.findMeeting(s, p.id);
+      R.assertProjectActive(this.findProject(s, m.projectId));
+      R.assertPlanEditable(m, me.id, i18nT('修改执行方案'));
+      const items: MmPlanItem[] = Array.isArray(p.items)
+        ? (p.items as any[]).slice(0, 200).map((x, k) => ({
+          id: typeof x?.id === 'string' && x.id ? x.id : `new-${k}`,
+          deptId: typeof x?.deptId === 'string' ? x.deptId : '',
+          title: str(x?.title, 200),
+          standard: str(x?.standard, 2000),
+          due: str(x?.due, 10),
+          ...(typeof x?.decisionId === 'string' && x.decisionId ? { decisionId: x.decisionId } : {}),
+          ...(typeof x?.assigneeId === 'string' && x.assigneeId ? { assigneeId: x.assigneeId } : {}),
+        }))
+        : m.plan!.items;
+      const history = Array.isArray(p.history)
+        ? (p.history as any[]).slice(-6).map((h) => ({ role: h?.role === 'user' ? 'user' as const : 'assistant' as const, text: str(h?.text, 300) })).filter((h) => h.text)
+        : [];
+      return revisePlan({
+        items,
+        summary: typeof p.summary === 'string' ? p.summary.slice(0, 20_000) : m.plan!.summary,
+        instruction: str(p.instruction, 1000),
+        history, org: s.org, today: R.ymd(c.now), llm: this.llm,
+      });
     },
 
     'meeting.plan.confirm': (c, p) => {

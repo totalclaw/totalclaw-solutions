@@ -114,6 +114,35 @@ export function planPrompt(i: { today: string; decisions: string; depts: string;
   ].join('\n');
 }
 
+/** 「一句话改方案」（2026-12-05）：按用户的一句话改执行方案的任务清单 / 概述，只改他说的，其余原样返回 */
+export function planRevisePrompt(i: { today: string; depts: string; people: string; items: string; summary: string; instruction: string; history?: string }): string {
+  return [
+    'You edit the execution plan (task list) of a meeting according to the user\'s instruction.',
+    'Change ONLY what the instruction asks for; return every other item and field exactly as it is now.',
+    'Each item has exactly one department. "dept" MUST be a name from the department list. Never invent a department.',
+    '"assignee" MUST be a name from the people list, or "" to use the department default.',
+    'Dates are YYYY-MM-DD. Resolve relative dates (e.g. 下周五, 推迟一周, 本周内) against Today.',
+    'To delete an item, leave it out. To add an item, omit "no".',
+    'If the instruction is unclear or impossible, return the items unchanged and say in "reply" what you need (one short sentence).',
+    'Write in Simplified Chinese.',
+    'Output: ONLY a JSON object, no markdown fence:',
+    '{ "reply": <one short sentence>, "summary": <updated overview in markdown; omit if unchanged>, "items": [ { "no": <current item number; omit for a new item>, "dept": <department name>, "title": <string>, "standard": <string>, "due": "YYYY-MM-DD", "assignee": <person name or ""> } ] }',
+    '',
+    `Today: ${i.today}`,
+    'Departments:',
+    i.depts,
+    'People (name · department):',
+    i.people,
+    'Current overview:',
+    i.summary || '(none)',
+    'Current items (no. | department | title | standard | due | assignee, "" = department default):',
+    i.items,
+    ...(i.history ? ['Earlier in this conversation:', i.history] : []),
+    'Instruction:',
+    i.instruction,
+  ].join('\n');
+}
+
 export function weeklyNarrativePrompt(facts: string): string {
   return [
     'You write the narrative part of a weekly project progress report (进度汇总报告). The numbers and tables are already computed by the system and will be shown separately.',

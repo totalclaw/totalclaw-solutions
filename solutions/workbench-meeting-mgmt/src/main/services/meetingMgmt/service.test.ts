@@ -214,6 +214,31 @@ describe('权限', () => {
     expect(t.store.read().tasks.find((x) => x.meetingId === 'mt_east_plan' && x.deptId === 'd_pur')!.assigneeId).toBe('hejing');
   });
 
+  it('一句话改方案：只有任务负责人在方案待确认时能用；改的是界面传来的草稿；不保存，已存的方案不变', async () => {
+    const t = make('plan-revise');
+    await t.call('linxiao', 'boot');
+    const before = structuredClone(t.store.read().meetings.find((x) => x.id === 'mt_east_plan')!.plan!);
+    await expect(t.call('zhouting', 'meeting.plan.revise', { id: 'mt_east_plan', instruction: '推迟一周' })).rejects.toThrow('只有任务负责人');
+    await expect(t.call('linxiao', 'meeting.plan.revise', { id: 'mt_df_weekly', instruction: '推迟一周' })).rejects.toThrow();
+    // 模型不可用：原样返回、说明原因
+    const off = await t.call<any>('linxiao', 'meeting.plan.revise', { id: 'mt_east_plan', instruction: '推迟一周' });
+    expect(off).toMatchObject({ ok: false, reply: expect.stringContaining('没有连上大模型') });
+    expect(off.items.map((x: any) => x.id)).toEqual(before.items.map((x) => x.id));
+    // 模型可用：按草稿改（草稿里第 1 项的标题是界面上改过、还没保存的）
+    (t.svc as any).llm = async (prompt: string) => {
+      expect(prompt).toContain('界面上改过的标题');
+      return JSON.stringify({ reply: '好', items: [{ no: 1, due: '2027-01-08' }] });
+    };
+    const draft = before.items.map((x, k) => (k === 0 ? { ...x, title: '界面上改过的标题' } : x));
+    const r = await t.call<any>('linxiao', 'meeting.plan.revise', { id: 'mt_east_plan', instruction: '只留第 1 项，改到明年 1 月 8 日', items: draft, summary: before.summary });
+    expect(r.ok).toBe(true);
+    expect(r.items).toEqual([{ ...draft[0], due: '2027-01-08' }]);
+    expect(r.changes.some((x: string) => x.includes('完成时间'))).toBe(true);
+    expect(r.changes.filter((x: string) => x.startsWith('删掉了'))).toHaveLength(before.items.length - 1);
+    // 没保存
+    expect(t.store.read().meetings.find((x) => x.id === 'mt_east_plan')!.plan).toEqual(before);
+  });
+
   it('手机页不能执行电脑端专属动作', async () => {
     for (const a of ['demo.load', 'settings.save', 'wecom.save', 'org.sync', 'mobile.start', 'voiceprint.send', 'file.open', 'meeting.exportAudio']) {
       await expect(t.call('linxiao', a, {}, 'mobile')).rejects.toThrow(/手机页不能执行|只能在电脑端/);

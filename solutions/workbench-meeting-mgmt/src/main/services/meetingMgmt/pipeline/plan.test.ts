@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MmMeeting, MmOrg, MmProject } from '../../../../shared/meetingMgmt/types';
-import { deptsMentioned, dueFromText, generatePlan, resolveDepts } from './plan';
+import type { MmPlanItem } from '../../../../shared/meetingMgmt/types';
+import { deptsMentioned, diffPlanItems, dueFromText, generatePlan, resolveDepts, revisePlan } from './plan';
 
 const org: MmOrg = {
   source: 'demo',
@@ -105,5 +106,78 @@ describe('部门与日期解析', () => {
     expect(dueFromText('仅2026年10月15日评审', '2026-11-29')).toBeNull();
     expect(dueFromText('2月29日前交付', '2027-06-01')).toBe('2028-02-29');
     expect(dueFromText('没有日期', today)).toBeNull();
+  });
+});
+
+describe('revisePlan：一句话改方案（2026-12-05）', () => {
+  const items: MmPlanItem[] = [
+    { id: 'pi_1', deptId: 'd-rd', title: '发布二期', standard: '上线', due: '2026-11-25', decisionId: 'dc_1' },
+    { id: 'pi_2', deptId: 'd-qa', title: '回归测试', standard: '用例全过', due: '2026-11-28', assigneeId: 'u3' },
+  ];
+  const run = (reply: unknown, over: Partial<Parameters<typeof revisePlan>[0]> = {}) => {
+    let prompt = '';
+    const llm = async (pr: string) => { prompt = pr; return typeof reply === 'string' || reply === null ? (reply as string | null) : JSON.stringify(reply); };
+    return revisePlan({ items, summary: '二期分两项推进', instruction: '把回归测试推迟一周，交给林晓；加一项市场中心下周五前出宣传稿', org, today, llm, ...over }).then((r) => ({ r, prompt }));
+  };
+
+  it('改期、换人、加项：按模型给的改，没提到的字段沿用；决议来源跟着原项；改动由代码比对出来', async () => {
+    const { r, prompt } = await run({
+      reply: '已改好',
+      items: [
+        { no: 1, dept: '研发部', title: '发布二期', standard: '上线', due: '2026-11-25', assignee: '' },
+        { no: 2, dept: '测试部', title: '回归测试', standard: '用例全过', due: '2026-12-05', assignee: '林晓' },
+        { dept: '市场中心', title: '出宣传稿', standard: '定稿', due: '2026-11-20', assignee: '' },
+      ],
+    });
+    expect(prompt).toContain('回归测试');
+    expect(prompt).toContain('Today: 2026-11-16');
+    expect(r.ok).toBe(true);
+    expect(r.items.map((x) => [x.id.startsWith('new-') ? 'new' : x.id, x.deptId, x.due, x.assigneeId ?? ''])).toEqual([
+      ['pi_1', 'd-rd', '2026-11-25', ''], ['pi_2', 'd-qa', '2026-12-05', 'u1'], ['new', 'd-mk', '2026-11-20', ''],
+    ]);
+    expect(r.items[0]!.decisionId).toBe('dc_1');
+    expect(r.changes).toEqual([
+      '第 2 项「回归测试」：完成时间 2026-11-28 → 2026-12-05；下发给 赵敏 → 林晓',
+      '新加第 3 项「出宣传稿」（市场中心，2026-11-20 完成）',
+    ]);
+    expect(r.skipped).toEqual([]);
+  });
+
+  it('编造的部门 / 人不照办：原有项保留原部门、新加的不加；找不到的人不改下发给；不合法的日期不改；删掉的项列出来', async () => {
+    const { r } = await run({
+      items: [
+        { no: 2, dept: '火星部', title: '回归测试', standard: '用例全过', due: '下周', assignee: '张三' },
+        { dept: '火星部', title: '新活', due: '2026-11-30' },
+      ],
+    });
+    expect(r.ok).toBe(true);
+    expect(r.items).toHaveLength(1);
+    expect(r.items[0]).toMatchObject({ id: 'pi_2', deptId: 'd-qa', due: '2026-11-28', assigneeId: 'u3' });
+    expect(r.skipped).toEqual([
+      '第 2 项：通讯录里没有「火星部」这个部门，保留原部门',
+      '第 2 项：「下周」不是日期，完成时间没改',
+      '第 2 项：通讯录里找不到「张三」，下发给没改',
+      '新加的一项：通讯录里没有「火星部」这个部门，没加',
+    ]);
+    expect(r.changes).toEqual(['删掉了「发布二期」']);
+  });
+
+  it('模型不可用 / 看不懂 / 改完一项不剩 / 没说要改什么：不改，原样返回并说明', async () => {
+    expect((await run(null)).r).toMatchObject({ ok: false, items, reply: expect.stringContaining('没有连上大模型') });
+    expect((await run('随便聊聊')).r).toMatchObject({ ok: false, reply: expect.stringContaining('没看懂') });
+    expect((await run({ items: [] })).r).toMatchObject({ ok: false, reply: expect.stringContaining('一项任务都不剩') });
+    expect((await run({ items: [] }, { instruction: '  ' })).r).toMatchObject({ ok: false, reply: '请先说一下要怎么改' });
+  });
+
+  it('概述改了要标出来；概述里冒出材料没有的数字整句删掉', async () => {
+    const { r } = await run({ summary: '二期分两项推进。预算 80 万。', items: [{ no: 1 }, { no: 2 }] });
+    expect(r.ok).toBe(true);
+    expect(r.summary).not.toContain('80');
+    expect(r.items.map((x) => x.id)).toEqual(['pi_1', 'pi_2']);
+    expect(r.items[1]).toMatchObject({ title: '回归测试', due: '2026-11-28', assigneeId: 'u3' });
+  });
+
+  it('diffPlanItems：没改动返回空', () => {
+    expect(diffPlanItems(items, items.map((x) => ({ ...x })), org)).toEqual([]);
   });
 });
