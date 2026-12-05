@@ -4,3 +4,6 @@ node_modules/
 .DS_Store
 *.tmp-*
 /var/
+
+# 评委网页部署密钥
+deploy/dubai-agents/.env
