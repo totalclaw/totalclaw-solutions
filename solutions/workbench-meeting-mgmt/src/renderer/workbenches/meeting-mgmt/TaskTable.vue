@@ -45,7 +45,7 @@
 <script setup lang="ts">
 /**
  * 任务表（原型 03：任务 / 部门负责人 / 截止 / 进度 / 状态；任务页另有「操作」列）。
- * 2026-12-02：去掉分组行，平铺一张表；顺序仍是 需要处理 → 进行中 → 已结束（orderTasks），状态按表头「状态」筛。
+ * 2026-12-02：去掉分组行，平铺一张表；2026-12-05 起按截止日期倒序（orderTasks），状态按表头「状态」筛。
  */
 import { computed } from 'vue';
 import type { MmTaskView } from '../../../shared/meetingMgmt/types';

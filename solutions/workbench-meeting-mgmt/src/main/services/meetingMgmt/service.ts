@@ -1272,11 +1272,11 @@ export class MeetingMgmtService {
       const ids = new Set<string>([m.hostId, ...m.attendeeIds, ...R.speakerPersonIds(m), ...m.confirmations.map((x) => x.personId)]);
       for (const o of R.planOwners(m.plan)) ids.add(o);
       for (const t of tasks) { ids.add(t.assigneeId); for (const o of R.taskOwners(t)) ids.add(o); }
-      const deptLeaders: Record<string, { id: string; name: string } | null> = {};
+      const deptLeaders: Record<string, { id: string; name: string; remembered?: boolean } | null> = {};
       for (const d of planDepts) {
-        const l = R.firstLeader(s.org, d);
-        deptLeaders[d] = l ? { id: l.id, name: l.name } : null;
-        if (l) ids.add(l.id);
+        const l = R.deptDefaultAssignee(s.org, d, s.settings.deptAssignees);
+        deptLeaders[d] = l ? { id: l.person.id, name: l.person.name, ...(l.remembered ? { remembered: true } : {}) } : null;
+        if (l) ids.add(l.person.id);
       }
       return {
         meeting: this.forOrigin(m, c.origin),
@@ -1784,6 +1784,8 @@ export class MeetingMgmtService {
         const mm = this.findMeeting(st, p.id);
         R.assertProjectActive(this.findProject(st, mm.projectId));
         R.savePlan(mm, me.id, items, typeof p.summary === 'string' ? p.summary : undefined);
+        // 没有负责人的部门手工选了人：记成这个部门下次的默认下发人
+        R.rememberDeptAssignees(st.settings, st.org, mm.plan!.items);
         return mm;
       });
       this.changed('meeting', m.id);
@@ -1795,7 +1797,8 @@ export class MeetingMgmtService {
       const r = this.store.update((st) => {
         const m = this.findMeeting(st, p.id);
         const pj = this.findProject(st, m.projectId);
-        const tasks = R.confirmPlan(m, me.id, pj, st.org, c.now, () => newId('tk'));
+        const tasks = R.confirmPlan(m, me.id, pj, st.org, c.now, () => newId('tk'), st.settings.deptAssignees);
+        R.rememberDeptAssignees(st.settings, st.org, m.plan!.items);
         st.tasks.push(...tasks);
         R.ensureMembers(pj, tasks.flatMap((t) => [t.assigneeId, ...R.taskOwners(t)]));
         return { m, tasks, projectId: pj.id };

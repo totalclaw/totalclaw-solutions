@@ -3,7 +3,7 @@
  * 结项检查、成员自动加入与移除校验、逾期标记、任务下发给部门第一负责人、一项任务一个部门。
  */
 import { describe, expect, it } from 'vitest';
-import type { MmMeeting, MmOrg, MmProject, MmTask } from '../../../shared/meetingMgmt/types';
+import { MM_DEFAULT_SETTINGS, type MmMeeting, type MmOrg, type MmProject, type MmSettings, type MmTask } from '../../../shared/meetingMgmt/types';
 import * as R from './rules';
 import { buildDemoOrg } from './demo';
 
@@ -386,6 +386,32 @@ describe('方案与任务下发', () => {
     const items = R.sanitizePlanItems([{ deptId: 'd_pur', title: 'x', due: '2026-12-01', assigneeId: 'hejing' }, { deptId: 'd_rd', title: 'y', due: '2026-12-01', assigneeId: '' }], o, nid);
     expect(items[0].assigneeId).toBe('hejing');
     expect('assigneeId' in items[1]).toBe(false);
+  });
+
+  it('部门没有负责人时手工选的人记下来，下次默认下发给他；通讯录有负责人优先、有负责人的部门不记；记住的人离职就不用', () => {
+    const o = org();
+    o.depts.find((d) => d.id === 'd_pur')!.leaderIds = [];
+    const settings: MmSettings = JSON.parse(JSON.stringify(MM_DEFAULT_SETTINGS));
+    const m = planned();
+    m.plan!.items[0].assigneeId = 'hejing'; // d_pur 没有负责人：记
+    m.plan!.items[1].assigneeId = 'linxiao'; // d_rd 有负责人：手选别人只算这一次，不记
+    expect(R.rememberDeptAssignees(settings, o, m.plan!.items)).toBe(true);
+    expect(settings.deptAssignees).toEqual({ d_pur: 'hejing' });
+    expect(R.rememberDeptAssignees(settings, o, m.plan!.items)).toBe(false);
+    // 下一次的方案没指定「下发给」：默认下发给记住的人
+    expect(R.deptDefaultAssignee(o, 'd_pur', settings.deptAssignees)).toMatchObject({ person: { id: 'hejing' }, remembered: true });
+    const tasks = R.confirmPlan(planned(), 'liuyang', project(), o, NOW, nid, settings.deptAssignees);
+    expect(tasks.find((t) => t.deptId === 'd_pur')!.assigneeId).toBe('hejing');
+    // 不带记忆（旧调用方）照旧报「没有设置负责人」
+    expect(() => R.confirmPlan(planned(), 'liuyang', project(), o, NOW, nid)).toThrow('没有设置负责人');
+    // 通讯录后来设了负责人：负责人优先
+    o.depts.find((d) => d.id === 'd_pur')!.leaderIds = ['zhouting'];
+    expect(R.deptDefaultAssignee(o, 'd_pur', settings.deptAssignees)).toMatchObject({ person: { id: 'zhouting' }, remembered: false });
+    // 记住的人离职：不用，照旧报原因
+    o.depts.find((d) => d.id === 'd_pur')!.leaderIds = [];
+    o.people.find((p) => p.id === 'hejing')!.left = true;
+    expect(R.deptDefaultAssignee(o, 'd_pur', settings.deptAssignees)).toBeNull();
+    expect(() => R.confirmPlan(planned(), 'liuyang', project(), o, NOW, nid, settings.deptAssignees)).toThrow('没有设置负责人');
   });
 
   it('结项中的项目不能再下发任务', () => {

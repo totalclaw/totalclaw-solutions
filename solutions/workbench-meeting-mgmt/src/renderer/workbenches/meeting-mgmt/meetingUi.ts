@@ -38,6 +38,8 @@ export interface MmMeetingDetail {
   /** 被发言人标为「不是我」、还没处理的段数 */
   disputes?: number;
   can?: { cancel?: boolean; proxy?: boolean; [k: string]: boolean | undefined };
+  /** 部门 id → 默认下发给谁：通讯录第一负责人；没有时是上次给这个部门手工选的人（remembered）；都没有为 null（旧主进程不给） */
+  deptLeaders?: Record<string, { id: string; name: string; remembered?: boolean } | null>;
 }
 
 export interface MmPeople {
@@ -299,7 +301,7 @@ export interface TodoTypeGroup {
 /** 类型的先后：按一场会议往后走的流程排（会议 → 方案 → 任务 → 项目），紧急的组再整体提前 */
 const TYPE_ORDER: Array<TodoTypeGroup['key']> = [
   'retry_process', 'assign_speaker', 'resolve_dispute', 'proxy_confirm', 'confirm_speech', 'review_minutes', 'decide_tasks', 'assign_owner',
-  'confirm_plan', 'review_objection', 'arbitrate', 'dept_reply', 'accept_task', 'overdue_task', 'update_progress', 'review_report',
+  'confirm_plan', 'review_objection', 'arbitrate', 'dept_reply', 'accept_task', 'overdue_task', 'update_progress', 'do_task', 'review_report',
 ];
 const URGENCY_RANK: Record<MmTodo['urgency'], number> = { urgent: 0, today: 1, week: 2 };
 
@@ -372,7 +374,7 @@ export function homeRoleLabel(view: MmHomeView | null | undefined): string {
   if (types.has('review_minutes') || types.has('assign_speaker') || types.has('decide_tasks') || types.has('assign_owner') || types.has('retry_process')
     || types.has('resolve_dispute') || types.has('proxy_confirm')) return i18nT('主持人');
   if (types.has('confirm_plan') || types.has('review_objection')) return i18nT('任务负责人');
-  if (types.has('accept_task') || types.has('update_progress') || types.has('dept_reply')) return i18nT('部门负责人');
+  if (types.has('accept_task') || types.has('update_progress') || types.has('do_task') || types.has('dept_reply')) return i18nT('部门负责人');
   if (types.has('confirm_speech')) return i18nT('发言人');
   if (view.me?.isAdmin) return i18nT('管理员');
   return i18nT('项目成员');

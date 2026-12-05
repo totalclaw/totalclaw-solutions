@@ -96,6 +96,10 @@ export function normalizeState(raw: unknown): MmStoredState {
     wecom: { ...def.wecom, ...obj(s.wecom) },
     ai: { ...def.ai, ...obj(s.ai) },
   };
+  // 部门默认下发人（部门 id → 员工 id）：只留字符串对
+  const da = obj(s.deptAssignees);
+  const deptAssignees = Object.fromEntries(Object.entries(da).filter(([k, v]) => k && typeof v === 'string' && v).map(([k, v]) => [k, String(v)]));
+  if (Object.keys(deptAssignees).length) settings.deptAssignees = deptAssignees;
   settings.wecom.hasSecret = settings.wecom.hasSecret === true;
   if (settings.wecom.hasWebhook !== true) { delete settings.wecom.hasWebhook; delete settings.wecom.webhookMasked; }
   return {

@@ -314,6 +314,9 @@ function normalizeState(raw) {
     wecom: { ...def.wecom, ...obj(s.wecom) },
     ai: { ...def.ai, ...obj(s.ai) }
   };
+  const da = obj(s.deptAssignees);
+  const deptAssignees = Object.fromEntries(Object.entries(da).filter(([k, v]) => k && typeof v === "string" && v).map(([k, v]) => [k, String(v)]));
+  if (Object.keys(deptAssignees).length) settings.deptAssignees = deptAssignees;
   settings.wecom.hasSecret = settings.wecom.hasSecret === true;
   if (settings.wecom.hasWebhook !== true) {
     delete settings.wecom.hasWebhook;
@@ -614,6 +617,25 @@ function firstLeader(org, deptId) {
   const dept = org.depts.find((d) => d.id === deptId);
   if (!dept || !dept.leaderIds.length) return null;
   return activePerson(org, dept.leaderIds[0]);
+}
+function deptDefaultAssignee(org, deptId, remembered) {
+  const l = firstLeader(org, deptId);
+  if (l) return { person: l, remembered: false };
+  const pid = remembered?.[deptId];
+  const p = pid ? activePerson(org, pid) : null;
+  return p ? { person: p, remembered: true } : null;
+}
+function rememberDeptAssignees(settings, org, items) {
+  let changed = false;
+  for (const it of items) {
+    if (!it.deptId || !it.assigneeId || firstLeader(org, it.deptId) || !activePerson(org, it.assigneeId)) continue;
+    const map = settings.deptAssignees ?? (settings.deptAssignees = {});
+    if (map[it.deptId] !== it.assigneeId) {
+      map[it.deptId] = it.assigneeId;
+      changed = true;
+    }
+  }
+  return changed;
 }
 function leaderProblem(org, deptId) {
   const dept = org.depts.find((d) => d.id === deptId);
@@ -1339,10 +1361,10 @@ function savePlan(m, actor, items, summary) {
   m.plan.items = items;
   if (typeof summary === "string") m.plan.summary = summary.slice(0, 2e4);
 }
-function planItemAssignee(org, it) {
-  return it.assigneeId ? activePerson(org, it.assigneeId) : firstLeader(org, it.deptId);
+function planItemAssignee(org, it, remembered) {
+  return it.assigneeId ? activePerson(org, it.assigneeId) : deptDefaultAssignee(org, it.deptId, remembered)?.person ?? null;
 }
-function confirmPlan(m, actor, project, org, now, newIdFn) {
+function confirmPlan(m, actor, project, org, now, newIdFn, remembered) {
   assertMeetingStatus(m, ["plan_confirm"], (0, import_i18n.t)("\u786E\u8BA4\u6267\u884C\u65B9\u6848"));
   assertPlanOwner(m, actor, (0, import_i18n.t)("\u786E\u8BA4\u6267\u884C\u65B9\u6848"));
   assertProjectActive(project);
@@ -1351,7 +1373,7 @@ function confirmPlan(m, actor, project, org, now, newIdFn) {
   const owners = planOwners(plan);
   const tasks = plan.items.map((it, i) => {
     if (!deptOf(org, it.deptId)) fail((0, import_i18n.t)("\u7B2C {p0} \u9879\u4EFB\u52A1\u7684\u8D23\u4EFB\u90E8\u95E8\u4E0D\u5728\u7EC4\u7EC7\u91CC", { p0: i + 1 }));
-    const leader = planItemAssignee(org, it);
+    const leader = planItemAssignee(org, it, remembered);
     if (!leader) {
       if (it.assigneeId) fail((0, import_i18n.t)("\u7B2C {p0} \u9879\u4EFB\u52A1\u300C\u4E0B\u53D1\u7ED9\u300D\u7684\u4EBA\u4E0D\u5728\u7EC4\u7EC7\u91CC\u6216\u5DF2\u79BB\u804C", { p0: i + 1 }));
       fail((0, import_i18n.t)("\u7B2C {p0} \u9879\u4EFB\u52A1\uFF1A{p1}\u3002\u53EF\u4EE5\u5728\u300C\u4E0B\u53D1\u7ED9\u300D\u91CC\u76F4\u63A5\u9009\u4EBA", { p0: i + 1, p1: leaderProblem(org, it.deptId) || "" }));
@@ -1813,6 +1835,18 @@ function computeTodos(s, personId, now) {
         title: t.title,
         subtitle: overdue ? (0, import_i18n2.t)("{p0} \xB7 \u622A\u6B62 {p1} \u5DF2\u903E\u671F\uFF0C\u8BF7\u66F4\u65B0\u8FDB\u5EA6", { p0: project.name, p1: t.due }) : (0, import_i18n2.t)("{p0} \xB7 \u622A\u6B62 {p1} \xB7 \u5F53\u524D\u8FDB\u5EA6 {n}%", { p0: project.name, p1: t.due, n: t.percent }),
         urgency: dueUrgency(t, now),
+        hint: dueHint(t.due, now),
+        link,
+        at: isYmd(t.due) ? ymdStart(t.due) : t.createdAt,
+        group: "task"
+      });
+    } else if (t.assigneeId === personId && (t.status === "not_started" || t.status === "in_progress") && !o) {
+      todos.push({
+        id: `do_task:${t.id}`,
+        type: "do_task",
+        title: t.title,
+        subtitle: (0, import_i18n2.t)("{p0} \xB7 \u622A\u6B62 {p1} \xB7 \u5F53\u524D\u8FDB\u5EA6 {n}%", { p0: project.name, p1: t.due, n: t.percent }),
+        urgency: "week",
         hint: dueHint(t.due, now),
         link,
         at: isYmd(t.due) ? ymdStart(t.due) : t.createdAt,
@@ -12409,6 +12443,7 @@ var MM_MOBILE_TEXT = {
     confirm_plan: "\u65B9\u6848\u786E\u8BA4",
     accept_task: "\u5F85\u63A5\u6536",
     update_progress: "\u66F4\u65B0\u8FDB\u5EA6",
+    do_task: "\u6211\u63A5\u6536\u7684\u4EFB\u52A1",
     review_objection: "\u5F02\u8BAE\u590D\u6838",
     dept_reply: "\u5F02\u8BAE\u56DE\u5E94",
     arbitrate: "\u5F85\u88C1\u51B3",
@@ -12426,6 +12461,7 @@ var MM_MOBILE_TEXT = {
     confirm_plan: "\u786E\u8BA4\u65B9\u6848",
     accept_task: "\u53BB\u63A5\u6536",
     update_progress: "\u66F4\u65B0\u8FDB\u5EA6",
+    do_task: "\u67E5\u770B\u4EFB\u52A1",
     review_objection: "\u53BB\u590D\u6838",
     dept_reply: "\u53BB\u56DE\u5E94",
     arbitrate: "\u53BB\u88C1\u51B3",
@@ -12687,8 +12723,10 @@ var MM_MOBILE_TEXT = {
     to: "\u4E0B\u53D1\u7ED9",
     toLine: "\u4E0B\u53D1\u7ED9\uFF1A{name}",
     toDefault: "{name}\uFF08\u90E8\u95E8\u8D1F\u8D23\u4EBA\uFF09",
+    toRemembered: "{name}\uFF08\u4E0A\u6B21\u7ED9\u8FD9\u4E2A\u90E8\u95E8\u9009\u7684\uFF09",
     toPick: "\u9009\u62E9\u4E0B\u53D1\u7ED9\u8C01",
     toReset: "\u6539\u56DE\u90E8\u95E8\u8D1F\u8D23\u4EBA",
+    toResetRemembered: "\u6539\u56DE\u9ED8\u8BA4\uFF08{name}\uFF09",
     toNoLeader: "\u90E8\u95E8\u6CA1\u6709\u8D1F\u8D23\u4EBA\uFF0C\u8BF7\u9009\u4EBA",
     toMissing: "\u7B2C {n} \u9879\u7684\u90E8\u95E8\u6CA1\u6709\u8D1F\u8D23\u4EBA\uFF0C\u8BF7\u9009\u62E9\u4E0B\u53D1\u7ED9\u8C01",
     readonly: "\u65B9\u6848\u53EA\u8BFB",
@@ -14581,8 +14619,10 @@ PAGES.plan = async function (r, seq) {
   render(html);
 
   var fresh = (plan.items || []).map(function (x) { return { id: x.id, deptId: x.deptId, title: x.title, standard: x.standard, due: x.due, decisionId: x.decisionId, assigneeId: x.assigneeId || '' }; });
-  // First listed head of the department; missing or left counts as none (same rule as the main process)
+  // Default assignee of the department: the main process resolves it (first listed head, else the person last picked for
+  // this department) in d.deptLeaders; older main processes don't send it, then fall back to the first listed head
   var leaderOf = function (did) {
+    if (d.deptLeaders && Object.prototype.hasOwnProperty.call(d.deptLeaders, did)) return d.deptLeaders[did] || null;
     var dp = null;
     for (var k = 0; k < org.depts.length; k++) if (org.depts[k].id === did) dp = org.depts[k];
     var p = dp && dp.leaderIds && dp.leaderIds.length ? personOf(dp.leaderIds[0]) : null;
@@ -14591,7 +14631,7 @@ PAGES.plan = async function (r, seq) {
   var toText = function (it) {
     if (it.assigneeId) return nm(names, it.assigneeId);
     var l = leaderOf(it.deptId);
-    return l ? tx('plan.toDefault', { name: l.name }) : '';
+    return l ? tx(l.remembered ? 'plan.toRemembered' : 'plan.toDefault', { name: l.name }) : '';
   };
   var draft = editable ? (DRAFT.plan[m.id] || fresh) : fresh;
   if (editable) DRAFT.plan[m.id] = draft; else delete DRAFT.plan[m.id];
@@ -14623,6 +14663,8 @@ PAGES.plan = async function (r, seq) {
           '<div style="font-weight:600;margin-top:6px">' + esc(it.title) + '</div>' + (it.standard ? '<div class="muted small" style="margin-top:2px">' + esc(tx('plan.standardLine', { text: it.standard })) + '</div>' : '') +
           (toText(it) ? '<div class="muted small" style="margin-top:2px">' + esc(tx('plan.toLine', { name: toText(it) })) + '</div>' : (it.deptId ? '<div class="small bad" style="margin-top:2px">' + esc(tx('plan.toNoLeader')) + '</div>' : '')) + '</div>';
       }
+      // Default recipient of this department; "reset" only when a different person is picked
+      var dflt = leaderOf(it.deptId);
       return '<div class="card plan-item" data-i="' + i + '"><div class="row"><b>' + esc(tx('plan.itemNo', { n: i + 1 })) + '</b>' +
         '<button class="linkbtn bad" style="margin-left:auto" data-act="planDel" data-i="' + i + '">' + esc(tx('plan.removeItem')) + '</button></div>' +
         '<label class="f">' + esc(tx('plan.dept')) + '</label><select class="pi-dept">' + deptOpts(it.deptId) + '</select>' +
@@ -14631,7 +14673,7 @@ PAGES.plan = async function (r, seq) {
         '<label class="f">' + esc(tx('plan.due')) + '</label><input type="date" class="pi-due" value="' + esc(it.due || '') + '">' +
         '<label class="f">' + esc(tx('plan.to')) + '</label><div class="row">' +
         '<button class="btn ghost grow" data-act="planTo" data-i="' + i + '">' + esc(toText(it) || tx('plan.toPick')) + '</button>' +
-        (it.assigneeId && leaderOf(it.deptId) ? '<button class="linkbtn" style="margin-left:8px" data-act="planToReset" data-i="' + i + '">' + esc(tx('plan.toReset')) + '</button>' : '') + '</div>' +
+        (it.assigneeId && dflt && dflt.id !== it.assigneeId ? '<button class="linkbtn" style="margin-left:8px" data-act="planToReset" data-i="' + i + '">' + esc(dflt.remembered ? tx('plan.toResetRemembered', { name: dflt.name }) : tx('plan.toReset')) + '</button>' : '') + '</div>' +
         (!toText(it) && it.deptId ? '<div class="small bad" style="margin-top:4px">' + esc(tx('plan.toNoLeader')) + '</div>' : '') + '</div>';
     }).join('');
     // Changing the department changes the default recipient
@@ -17360,9 +17402,9 @@ var MeetingMgmtService = class {
       }
       const deptLeaders = {};
       for (const d of planDepts) {
-        const l = firstLeader(s.org, d);
-        deptLeaders[d] = l ? { id: l.id, name: l.name } : null;
-        if (l) ids.add(l.id);
+        const l = deptDefaultAssignee(s.org, d, s.settings.deptAssignees);
+        deptLeaders[d] = l ? { id: l.person.id, name: l.person.name, ...l.remembered ? { remembered: true } : {} } : null;
+        if (l) ids.add(l.person.id);
       }
       return {
         meeting: this.forOrigin(m, c.origin),
@@ -17895,6 +17937,7 @@ var MeetingMgmtService = class {
         const mm = this.findMeeting(st, p.id);
         assertProjectActive(this.findProject(st, mm.projectId));
         savePlan(mm, me.id, items, typeof p.summary === "string" ? p.summary : void 0);
+        rememberDeptAssignees(st.settings, st.org, mm.plan.items);
         return mm;
       });
       this.changed("meeting", m.id);
@@ -17905,7 +17948,8 @@ var MeetingMgmtService = class {
       const r = this.store.update((st) => {
         const m = this.findMeeting(st, p.id);
         const pj = this.findProject(st, m.projectId);
-        const tasks = confirmPlan(m, me.id, pj, st.org, c.now, () => newId("tk"));
+        const tasks = confirmPlan(m, me.id, pj, st.org, c.now, () => newId("tk"), st.settings.deptAssignees);
+        rememberDeptAssignees(st.settings, st.org, m.plan.items);
         st.tasks.push(...tasks);
         ensureMembers(pj, tasks.flatMap((t) => [t.assigneeId, ...taskOwners(t)]));
         return { m, tasks, projectId: pj.id };

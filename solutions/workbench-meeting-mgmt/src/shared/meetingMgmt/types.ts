@@ -103,6 +103,12 @@ export interface MmSettings {
      */
     glossary?: string;
   };
+  /**
+   * 部门默认下发人（2026-12-05）：通讯录里没有（可用的）负责人的部门，主持人 / 任务负责人在方案里手工选过人，
+   * 保存或下发时记下来（部门 id → 员工 id），下次生成方案时这个部门默认下发给他。通讯录里有负责人的部门不记、不用。
+   * 放在设置里：通讯录重新同步不会冲掉。
+   */
+  deptAssignees?: Record<string, string>;
 }
 
 export const MM_DEFAULT_SETTINGS: MmSettings = {
@@ -559,6 +565,7 @@ export type MmTodoType =
   | 'confirm_plan' // 待确认方案（任务负责人）
   | 'accept_task' // 待接收任务（部门负责人）
   | 'update_progress' // 待更新进度（部门负责人，逾期 / 本周未更新）
+  | 'do_task' // 我接收的任务（部门负责人：已接收、未完成、还不到催进度的时候）
   | 'review_objection' // 待复核异议（任务负责人）
   | 'dept_reply' // 异议被驳回待回应（部门负责人）
   | 'arbitrate' // 待裁决（项目负责人）
@@ -695,8 +702,11 @@ export interface MmMeetingDetail {
   tasks: MmTaskView[];
   /** 部门 id → 名称（方案条目显示用） */
   deptNames?: Record<string, string>;
-  /** 部门 id → 第一负责人（任务会下发给他；不可用时为 null） */
-  deptLeaders?: Record<string, { id: string; name: string } | null>;
+  /**
+   * 部门 id → 默认下发给谁：通讯录里的第一负责人；没有可用负责人时是上次给这个部门手工选的人（remembered = true）；
+   * 都没有为 null
+   */
+  deptLeaders?: Record<string, { id: string; name: string; remembered?: boolean } | null>;
   /** AI 方案正在生成 */
   planGenerating?: boolean;
   /** 处理排队：前面还有几场（0 = 正在处理或马上开始） */
