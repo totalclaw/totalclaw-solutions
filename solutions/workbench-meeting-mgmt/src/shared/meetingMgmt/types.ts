@@ -292,6 +292,11 @@ export interface MmSpeakerSlot {
   externalName?: string;
   markedBy?: string;
   markedAt?: number;
+  /**
+   * 分不清是谁的零散短句（2026-12-04）：声音太短、和本场谁都不像，系统不敢归给任何一组，可能来自不同的人。
+   * 编号排在最后；界面提示主持人逐段试听、在纪要里逐段改，都是杂音就整组标无效。
+   */
+  uncertain?: boolean;
 }
 
 export interface MmSegment {

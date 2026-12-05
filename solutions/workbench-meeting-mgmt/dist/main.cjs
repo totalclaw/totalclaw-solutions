@@ -5444,6 +5444,17 @@ var DUP_FAR_GAP = 0.15;
 var UPPER_MODE_MIN_RATIO = 0.7;
 var UPPER_MODE_MIN_EDGE_GAP = 0.06;
 var UPPER_MODE_MIN_SIGMAS = 3;
+var SPLIT_MERGE_MIN_CENT = 0.7;
+var SPLIT_MERGE_MAX_SEP = 0.2;
+var SPLIT_MERGE_MIN_LINK = 0.5;
+var SPLIT_MERGE_MIN_SLICES = 3;
+var SPLIT_MERGE_MIN_SPEECH = 4;
+var UNSURE_FLANK_GAP = 1.5;
+var UNSURE_MIN_SPEECH = 0.5;
+var UNSURE_FIT = 0.35;
+var UNSURE_REHOME_FIT = 0.45;
+var UNSURE_REHOME_LEAD = 0.1;
+var UNSURE_MAX_SHARE = 0.1;
 var MATCH_KEYS = ["matchMargin", "duplicateGap", "weakBand", "duplicateKeepMargin"];
 function wMedian(xs) {
   if (!xs.length) return NaN;
@@ -5736,42 +5747,107 @@ function diarize(input) {
   const dead = /* @__PURE__ */ new Set();
   const centMergeMin = Math.max(0.78, o.clusterSim + 0.2);
   const avgLinkFloor = Math.max(0.45, o.clusterSim - 0.13);
-  for (; ; ) {
-    const active = groups.map((_, gi) => gi).filter((gi) => !dead.has(gi) && groups[gi].members.length > 0);
-    if (active.length < 2) break;
-    const cents = /* @__PURE__ */ new Map();
-    for (const gi of active) {
-      const c = centroidOf(groups[gi].members, units);
-      if (c) cents.set(gi, c);
+  const reliableOf = (members) => members.filter((i) => units[i] && slices[i].speech >= o.reliableSec);
+  const separation = (a, b) => {
+    const top = (xs) => xs.length > 200 ? xs.slice().sort((p, q) => slices[q].speech - slices[p].speech).slice(0, 200) : xs;
+    const ra = top(reliableOf(a));
+    const rb = top(reliableOf(b));
+    const speechOf = (xs) => xs.reduce((s, i) => s + slices[i].speech, 0);
+    if (ra.length < SPLIT_MERGE_MIN_SLICES || rb.length < SPLIT_MERGE_MIN_SLICES) return null;
+    if (speechOf(ra) < SPLIT_MERGE_MIN_SPEECH || speechOf(rb) < SPLIT_MERGE_MIN_SPEECH) return null;
+    const meanTo = (i, xs) => {
+      let s = 0;
+      let w = 0;
+      for (const j of xs) {
+        if (j === i) continue;
+        const wt = weightOf(j);
+        s += dot(units[i], units[j]) * wt;
+        w += wt;
+      }
+      return w > 0 ? s / w : 0;
+    };
+    let sep = 0;
+    let ws = 0;
+    for (const [own, other] of [[ra, rb], [rb, ra]]) {
+      for (const i of own) {
+        const wt = weightOf(i);
+        sep += (meanTo(i, own) - meanTo(i, other)) * wt;
+        ws += wt;
+      }
     }
-    let bi = -1;
-    let bj = -1;
-    let bestCS = -Infinity;
-    for (let a = 0; a < active.length; a++) {
-      for (let b = a + 1; b < active.length; b++) {
-        const ga = active[a];
-        const gb = active[b];
-        const ca = cents.get(ga);
-        const cb = cents.get(gb);
-        if (!ca || !cb) continue;
-        const cs = dot(ca, cb);
-        if (cs >= centMergeMin && cs > bestCS) {
-          const gs = groupSim(groups[ga].members, groups[gb].members);
-          if (gs >= avgLinkFloor) {
+    let cross = 0;
+    let wc = 0;
+    for (const i of ra) {
+      const wt = weightOf(i);
+      cross += meanTo(i, rb) * wt;
+      wc += wt;
+    }
+    return ws > 0 && wc > 0 ? { sep: sep / ws, cross: cross / wc } : null;
+  };
+  const sameSpeakerParts = (a, b) => {
+    const ca = centroidOf(a, units);
+    const cb = centroidOf(b, units);
+    if (!ca || !cb || dot(ca, cb) < SPLIT_MERGE_MIN_CENT) return false;
+    const r = separation(a, b);
+    return !!r && r.sep <= SPLIT_MERGE_MAX_SEP && r.cross >= SPLIT_MERGE_MIN_LINK;
+  };
+  const claimedApart = (a, b) => {
+    if (vps.length < 2) return false;
+    const claim = (members) => {
+      const sc = vps.map((vp) => ({ personId: vp.personId, s: Math.max(...vp.base.map((x) => avgSim(members, x))) })).sort((p, q) => q.s - p.s);
+      return sc[0].s >= threshold && sc[0].s - sc[1].s >= o.matchMargin ? sc[0].personId : null;
+    };
+    const pa = claim(a);
+    const pb = claim(b);
+    return !!pa && !!pb && pa !== pb;
+  };
+  const mergeSplitSpeakers = (eligible) => {
+    const parts = /* @__PURE__ */ new Map();
+    const partsOf = (gi) => parts.get(gi) ?? [groups[gi].members.slice()];
+    for (; ; ) {
+      const active = groups.map((_, gi) => gi).filter((gi) => !dead.has(gi) && groups[gi].members.length > 0 && eligible(gi));
+      if (active.length < 2) break;
+      const cents = /* @__PURE__ */ new Map();
+      for (const gi of active) {
+        const c = centroidOf(groups[gi].members, units);
+        if (c) cents.set(gi, c);
+      }
+      let bi = -1;
+      let bj = -1;
+      let bestCS = -Infinity;
+      for (let a = 0; a < active.length; a++) {
+        for (let b = a + 1; b < active.length; b++) {
+          const ga = active[a];
+          const gb = active[b];
+          const ca = cents.get(ga);
+          const cb = cents.get(gb);
+          if (!ca || !cb) continue;
+          const cs = dot(ca, cb);
+          if (cs <= bestCS || cs < Math.min(centMergeMin, SPLIT_MERGE_MIN_CENT)) continue;
+          const A = groups[ga].members;
+          const B = groups[gb].members;
+          let ok = cs >= centMergeMin && groupSim(A, B) >= avgLinkFloor;
+          if (!ok && cs >= SPLIT_MERGE_MIN_CENT && !claimedApart(A, B)) {
+            ok = partsOf(ga).some((pa) => partsOf(gb).some((pb) => sameSpeakerParts(pa, pb)));
+          }
+          if (ok) {
             bestCS = cs;
             bi = ga;
             bj = gb;
           }
         }
       }
+      if (bi < 0) break;
+      const [keep, drop] = seconds(groups[bi]) >= seconds(groups[bj]) ? [bi, bj] : [bj, bi];
+      parts.set(keep, [...partsOf(keep), ...partsOf(drop)]);
+      parts.delete(drop);
+      for (const idx of groups[drop].members) groupOf[idx] = keep;
+      groups[keep].members.push(...groups[drop].members);
+      groups[drop].members = [];
+      dead.add(drop);
     }
-    if (bi < 0) break;
-    const [keep, drop] = seconds(groups[bi]) >= seconds(groups[bj]) ? [bi, bj] : [bj, bi];
-    for (const idx of groups[drop].members) groupOf[idx] = keep;
-    groups[keep].members.push(...groups[drop].members);
-    groups[drop].members = [];
-    dead.add(drop);
-  }
+  };
+  mergeSplitSpeakers(() => true);
   const totalSec = slices.reduce((s, x) => s + (x.end - x.start), 0);
   const minSpeakerSec = Math.min(o.minSpeakerSec, Math.max(3, totalSec * 5e-3));
   if (vps.length && o.matchMargin > 0) {
@@ -6147,6 +6223,7 @@ function diarize(input) {
       for (const g of fresh) if (g.personId) computeLevel(groups.indexOf(g));
     }
   }
+  if (vps.length) mergeSplitSpeakers((gi) => !groups[gi].personId);
   const smallOrder = groups.map((g, gi) => gi).filter((gi) => !dead.has(gi) && groups[gi].members.length > 0 && !groups[gi].personId && seconds(groups[gi]) < minSpeakerSec).sort((a, b) => seconds(groups[a]) - seconds(groups[b]));
   for (const gi of smallOrder) {
     let target = -1;
@@ -6291,9 +6368,65 @@ function diarize(input) {
   groupOf.forEach((gi, i) => {
     if (gi >= 0) groups[gi].members.push(i);
   });
+  {
+    const coreCent = /* @__PURE__ */ new Map();
+    const coreOf = (gi) => {
+      if (coreCent.has(gi)) return coreCent.get(gi);
+      const core = reliableOf(groups[gi].members);
+      const c = core.length >= 2 && core.reduce((s, i) => s + slices[i].speech, 0) >= VERIFY_MIN_REF_SEC ? centroidOf(core, units) : null;
+      coreCent.set(gi, c);
+      return c;
+    };
+    const flankedBy = (i, gi) => {
+      const p = slices[i - 1];
+      const q = slices[i + 1];
+      return !!p && !!q && groupOf[i - 1] === gi && groupOf[i + 1] === gi && slices[i].start - p.end <= UNSURE_FLANK_GAP && q.start - slices[i].end <= UNSURE_FLANK_GAP;
+    };
+    const misfit = [];
+    groups.forEach((g, gi) => {
+      if (dead.has(gi) || g.personId || !g.members.length) return;
+      const c = coreOf(gi);
+      if (!c) return;
+      for (const i of g.members) {
+        const u = units[i];
+        if (!u || slices[i].speech < UNSURE_MIN_SPEECH || slices[i].speech >= o.reliableSec) continue;
+        const own = dot(u, c);
+        if (own >= UNSURE_FIT || flankedBy(i, gi)) continue;
+        let to = -1;
+        let bs = Math.max(UNSURE_REHOME_FIT, own + UNSURE_REHOME_LEAD);
+        groups.forEach((h, gj) => {
+          if (gj === gi || dead.has(gj) || !h.members.length || !fitsGroup(i, gj)) return;
+          const hc = coreOf(gj);
+          if (!hc) return;
+          const s = dot(u, hc);
+          if (s >= bs) {
+            bs = s;
+            to = gj;
+          }
+        });
+        misfit.push({ i, to });
+      }
+    });
+    const parked = misfit.filter((x) => x.to < 0);
+    const parkedSec = parked.reduce((s, x) => s + durOf(x.i), 0);
+    if (misfit.length && parkedSec <= totalSec * UNSURE_MAX_SHARE) {
+      let bucket = -1;
+      if (parked.length) {
+        bucket = groups.length;
+        groups.push({ members: [], uncertain: true });
+      }
+      for (const { i, to } of misfit) {
+        const from = groupOf[i];
+        const dest = to >= 0 ? to : bucket;
+        groups[from].members = groups[from].members.filter((x) => x !== i);
+        groups[dest].members.push(i);
+        groupOf[i] = dest;
+      }
+    }
+  }
   const used = groups.map((g, gi) => gi).filter((gi) => groups[gi].members.length);
   const firstStart = (gi) => Math.min(...groups[gi].members.map((i) => slices[i].start));
-  used.sort((a, b) => firstStart(a) - firstStart(b));
+  used.sort((a, b) => Number(!!groups[a].uncertain) - Number(!!groups[b].uncertain) || firstStart(a) - firstStart(b));
   const labelOf = /* @__PURE__ */ new Map();
   used.forEach((gi, k) => labelOf.set(gi, `S${k + 1}`));
   const speakers = used.map((gi) => {
@@ -6322,6 +6455,7 @@ function diarize(input) {
       slot.matchedBy = "voiceprint";
       if (g.score !== void 0) slot.score = g.score;
     }
+    if (g.uncertain) slot.uncertain = true;
     return slot;
   });
   return { labels: Array.from(groupOf, (gi) => labelOf.get(gi) || "S1"), speakers, model: { cluster: clusterModel, match: matchModel } };
@@ -9744,6 +9878,8 @@ async function runAudio(input, files, rt, report) {
   const rawAlts = built.altTexts;
   const order = [];
   for (const s of rawSegments) if (!order.includes(s.speakerLabel)) order.push(s.speakerLabel);
+  const isUncertain = (l) => !!d.speakers.find((x) => x.label === l)?.uncertain;
+  order.sort((a, b) => Number(isUncertain(a)) - Number(isUncertain(b)));
   const relabel = new Map(order.map((l, k) => [l, `S${k + 1}`]));
   let segments = rawSegments.map((s) => ({ ...s, speakerLabel: relabel.get(s.speakerLabel) }));
   (0, import_fs5.mkdirSync)((0, import_path5.join)(workDir, CLIP_DIR), { recursive: true });
@@ -9757,6 +9893,7 @@ async function runAudio(input, files, rt, report) {
       slot.matchedBy = "voiceprint";
       if (sp.score !== void 0) slot.score = sp.score;
     }
+    if (sp.uncertain) slot.uncertain = true;
     const ranges = preDiar ? slices.filter((_, i) => d.labels[i] === old) : slices.filter((_, i) => d.labels[i] === old && texts[i]);
     const rep = sp.repSlice !== null ? slices[sp.repSlice] : void 0;
     try {
@@ -9767,7 +9904,7 @@ async function runAudio(input, files, rt, report) {
     speakers.push(slot);
   }
   const matched = speakers.filter((s) => s.personId).length;
-  report("diarize", 92, (0, import_i18n10.t)("\u8BC6\u522B\u51FA {p0} \u4F4D\u53D1\u8A00\u4EBA\uFF0C\u5176\u4E2D {p1} \u4F4D\u5DF2\u6309\u58F0\u7EB9\u8BA4\u51FA", { p0: speakers.length, p1: matched }));
+  report("diarize", 92, (0, import_i18n10.t)("\u8BC6\u522B\u51FA {p0} \u4F4D\u53D1\u8A00\u4EBA\uFF0C\u5176\u4E2D {p1} \u4F4D\u5DF2\u6309\u58F0\u7EB9\u8BA4\u51FA", { p0: speakers.filter((s) => !s.uncertain).length, p1: matched }));
   checkAbort(signal);
   const byId = new Map(input.attendees.map((p) => [p.id, p.name]));
   const speakerNames = {};

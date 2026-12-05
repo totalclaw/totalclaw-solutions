@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agglomerate, cosineSim, diarize, upperMode, type DiarizeSlice } from './diarize';
+import { agglomerate, cosineSim, diarize, upperMode, SPLIT_MERGE_MIN_CENT, UNSURE_FIT, type DiarizeSlice } from './diarize';
 import { speakerVector } from './testHelpers';
 
 /** 同一间会议室：每个人的声纹 = 本人 + 一个公共分量（不同人之间余弦约 0.4，和真实录音一致） */
@@ -630,4 +630,116 @@ describe('逐片核验不误伤真人（2026-12-01 独立审查回归）', () =>
       expect(truth.filter((w, i) => w === 'A' && guestLabels.has(res.labels[i]!)).length).toBeLessThanOrEqual(1);
     },
   );
+});
+
+describe('同一人换语气被拆开 / 一组里混了几个人（2026-12-04 用户反馈：未识别 S9、S10 是同一个人，S7 里有好几个人）', () => {
+  const ROOM2 = speakerVector(99);
+  const unitV = (v: number[]) => { const n = Math.hypot(...v); return v.map(x => x / n); };
+  const own1 = speakerVector(1);
+  /** 和 1 号声线余弦为 mix 的另一个人 */
+  const lookalike = (mix: number) => unitV(own1.map((x, k) => mix * x + Math.sqrt(1 - mix * mix) * speakerVector(7)[k]!));
+  /** 一片声纹 = 声线 + 语气 / 说话方式分量 + 独立噪声 + 会议室公共分量（参数按本机实测对齐：同一人两种语气质心 0.72、组间 0.53） */
+  const mkv = (own: number[], style: number, salt: number, noise = 0.914) =>
+    unitV(own.map((x, k) => x + 0.712 * speakerVector(600 + style)[k]! + noise * speakerVector(5000 + salt)[k]! + 0.8 * ROOM2[k]!));
+  const centroid = (vs: number[][]) => unitV(vs.reduce((a, v) => a.map((x, k) => x + v[k]!), new Array(192).fill(0)));
+  const avgCross = (a: number[][], b: number[][]) => a.reduce((s, x) => s + b.reduce((t, y) => t + cosineSim(x, y), 0), 0) / (a.length * b.length);
+
+  function build(plan: string[], who: Record<string, (salt: number) => number[]>) {
+    const slices: DiarizeSlice[] = [];
+    const truth: string[] = [];
+    let t = 0;
+    let salt = 0;
+    for (const name of plan) for (let k = 0; k < 5; k++) { slices.push({ start: t, end: t + 4.5, speech: 4, emb: who[name]!(salt++) }); truth.push(name); t += 5; }
+    return { slices, truth };
+  }
+  const labelsOf = (labels: string[], truth: string[], name: string) => new Set(labels.filter((_, i) => truth[i] === name));
+
+  it('同一个人平静 / 激动两种语气（质心 0.72、组间 0.53，原来两条合并门槛都差一点）合成一个人；声线很像的另一个人不被连带并进来', () => {
+    const who: Record<string, (salt: number) => number[]> = {
+      calm: s => mkv(own1, 1, s), excited: s => mkv(own1, 2, s), look: s => mkv(lookalike(0.95), 4, s, 0.844), other: s => mkv(speakerVector(3), 3, s),
+    };
+    const { slices, truth } = build(['calm', 'other', 'excited', 'other', 'calm', 'excited', 'other', 'look', 'other', 'look', 'excited', 'look'], who);
+    const emb = (name: string) => slices.filter((_, i) => truth[i] === name).map(s => s.emb!);
+    // 夹具本身：旧规则合不上（平均连接 < 聚类门槛 0.58，质心 < 0.78），新规则的质心门槛够得着
+    const c = cosineSim(centroid(emb('calm')), centroid(emb('excited')));
+    expect(c).toBeGreaterThan(SPLIT_MERGE_MIN_CENT);
+    expect(c).toBeLessThan(0.78);
+    expect(avgCross(emb('calm'), emb('excited'))).toBeLessThan(0.58);
+    const r = diarize({ slices, voiceprints: [], threshold: 0.55 });
+    const calm = labelsOf(r.labels, truth, 'calm');
+    const excited = labelsOf(r.labels, truth, 'excited');
+    expect(calm.size).toBe(1);
+    expect([...excited]).toEqual([...calm]);
+    const look = labelsOf(r.labels, truth, 'look');
+    expect(look.size).toBe(1);
+    expect(look.has([...calm][0]!)).toBe(false);
+    expect(labelsOf(r.labels, truth, 'other').has([...calm][0]!)).toBe(false);
+    expect(r.speakers).toHaveLength(3);
+  });
+
+  it('两组分别明确认得出两位注册参会人时，不按「换了语气」合并', () => {
+    const who: Record<string, (salt: number) => number[]> = { a: s => mkv(own1, 1, s), b: s => mkv(own1, 2, s), other: s => mkv(speakerVector(3), 3, s) };
+    const { slices, truth } = build(['a', 'other', 'b', 'other', 'a', 'b', 'other'], who);
+    const vpA = centroid([0, 1, 2, 3].map(k => mkv(own1, 1, 9000 + k)));
+    const vpB = centroid([0, 1, 2, 3].map(k => mkv(own1, 2, 9100 + k)));
+    const r = diarize({ slices, voiceprints: [{ personId: 'A', vector: vpA }, { personId: 'B', vector: vpB }], threshold: 0.55 });
+    const nameOf = (name: string) => new Set(truth.map((w, i) => (w === name ? r.speakers.find(s => s.label === r.labels[i])!.personId : null)).filter(w => w !== null));
+    expect([...nameOf('a')]).toEqual(['A']);
+    expect([...nameOf('b')]).toEqual(['B']);
+  });
+
+  /** 两人轮流长段发言；陌生人的短句插在换人的地方（前后不是同一组），本组成员的短句跟在别人后面 */
+  function mixedMeeting() {
+    const slices: DiarizeSlice[] = [];
+    const truth: string[] = [];
+    let t = 0;
+    const push = (who: string, emb: number[], speech: number) => { slices.push({ start: t, end: t + speech + 0.4, speech, emb }); truth.push(who); t += speech + 0.9; };
+    for (let k = 0; k < 10; k++) {
+      push('A', mkv(own1, 1, 100 + k), 4);
+      push('A', mkv(own1, 1, 200 + k), 4);
+      if (k % 2 === 0) push(`X${k}`, mkv(speakerVector(300 + k), 5, 300 + k, 1.3), 0.8); // 不像本场任何人的零散短句
+      push('B', mkv(speakerVector(3), 3, 400 + k), 4);
+      push('B', mkv(speakerVector(3), 3, 500 + k), 4);
+      if (k === 3) push('Bshort', mkv(speakerVector(3), 3, 600, 1.0), 0.9); // B 的短句，跟在 B 后面
+    }
+    return { slices, truth };
+  }
+
+  it('不像本场任何人的零散短句不挂进某个人的组：收进单独一组（排最后、标 uncertain），交主持人逐段核对', () => {
+    const { slices, truth } = mixedMeeting();
+    // 夹具本身：零散短句和两人的主干都不像
+    const core = (w: string) => centroid(slices.filter((s, i) => truth[i] === w && s.speech >= 1.5).map(s => s.emb!));
+    for (let i = 0; i < slices.length; i++) {
+      if (!truth[i]!.startsWith('X')) continue;
+      expect(cosineSim(slices[i]!.emb!, core('A'))).toBeLessThan(UNSURE_FIT);
+      expect(cosineSim(slices[i]!.emb!, core('B'))).toBeLessThan(UNSURE_FIT);
+    }
+    const r = diarize({ slices, voiceprints: [], threshold: 0.55 });
+    const last = r.speakers[r.speakers.length - 1]!;
+    expect(last.uncertain).toBe(true);
+    expect(r.speakers.filter(s => s.uncertain)).toHaveLength(1);
+    const strangers = truth.map((w, i) => (w.startsWith('X') ? r.labels[i] : null)).filter(Boolean);
+    expect(strangers.length).toBe(5);
+    expect(new Set(strangers)).toEqual(new Set([last.label]));
+    // 两个人的长段不受影响，各自一组
+    const a = labelsOf(r.labels, truth, 'A');
+    const b = labelsOf(r.labels, truth, 'B');
+    expect(a.size).toBe(1);
+    expect(b.size).toBe(1);
+    expect(a.has([...b][0]!)).toBe(false);
+    expect(a.has(last.label) || b.has(last.label)).toBe(false);
+    // B 的短句仍归 B
+    expect(r.labels[truth.indexOf('Bshort')]).toBe([...b][0]);
+  });
+
+  it('零散短句太多（占整场 10% 以上，整场声纹不可靠）时不挪，保持原来的归属', () => {
+    const { slices, truth } = mixedMeeting();
+    // 再加一批陌生短句（前后各隔 2 秒，不算夹在谁的连续发言中间），挪出的总时长超过整场 10%
+    let t = slices[slices.length - 1]!.end + 2;
+    for (let k = 0; k < 40; k++) { slices.push({ start: t, end: t + 1.2, speech: 0.8, emb: mkv(speakerVector(700 + k), 5, 700 + k, 1.3) }); truth.push(`Y${k}`); t += 3.2; slices.push({ start: t, end: t + 4.4, speech: 4, emb: mkv(own1, 1, 800 + k) }); truth.push('A'); t += 6.4; }
+    const ySec = slices.filter((_, i) => truth[i]!.startsWith('Y')).reduce((a, s) => a + s.end - s.start, 0);
+    expect(ySec / slices.reduce((a, s) => a + s.end - s.start, 0)).toBeGreaterThan(0.1);
+    const r = diarize({ slices, voiceprints: [], threshold: 0.55 });
+    expect(r.speakers.some(s => s.uncertain)).toBe(false);
+  });
 });

@@ -578,9 +578,11 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   const built = buildSegmentsWithAlts(asrSlices, texts, asrLabels ?? d.labels, alts);
   const rawSegments = built.segments;
   const rawAlts = built.altTexts;
-  // 只保留有发言的发言人，按首次发言重新编号 S1、S2…
+  // 只保留有发言的发言人，按首次发言重新编号 S1、S2…；分不清是谁的零散短句（diarize 4b）排在最后
   const order: string[] = [];
   for (const s of rawSegments) if (!order.includes(s.speakerLabel)) order.push(s.speakerLabel);
+  const isUncertain = (l: string) => !!d.speakers.find(x => x.label === l)?.uncertain;
+  order.sort((a, b) => Number(isUncertain(a)) - Number(isUncertain(b)));
   const relabel = new Map(order.map((l, k) => [l, `S${k + 1}`]));
   let segments = rawSegments.map(s => ({ ...s, speakerLabel: relabel.get(s.speakerLabel)! }));
   mkdirSync(join(workDir, CLIP_DIR), { recursive: true });
@@ -590,6 +592,7 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
     const label = relabel.get(old)!;
     const slot: MmSpeakerSlot = { label };
     if (sp.personId) { slot.personId = sp.personId; slot.matchedBy = 'voiceprint'; if (sp.score !== undefined) slot.score = sp.score; }
+    if (sp.uncertain) slot.uncertain = true;
     const ranges = preDiar
       ? slices.filter((_, i) => d.labels[i] === old)
       : slices.filter((_, i) => d.labels[i] === old && texts[i]);
@@ -601,7 +604,7 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
     speakers.push(slot);
   }
   const matched = speakers.filter(s => s.personId).length;
-  report('diarize', 92, i18nT('识别出 {p0} 位发言人，其中 {p1} 位已按声纹认出', { p0: speakers.length, p1: matched }));
+  report('diarize', 92, i18nT('识别出 {p0} 位发言人，其中 {p1} 位已按声纹认出', { p0: speakers.filter(s => !s.uncertain).length, p1: matched }));
 
   // 5. 大模型上下文校对与双模型融合（有可用模型时修正同音错字、术语与标点；离线/不可用时无缝跳过）
   checkAbort(signal);

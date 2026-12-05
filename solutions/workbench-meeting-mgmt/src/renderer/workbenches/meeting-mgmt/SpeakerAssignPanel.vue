@@ -13,8 +13,10 @@
       <div class="mm-sa__who">
         <span class="mm-sa__label">{{ s.label }}</span>
         <small>{{ $t('{n} 段 · 约 {t}', { n: s.count, t: fmtClock(s.seconds) }) }}</small>
+        <span v-if="s.uncertain" class="ss-chip warn mm-sa__unsure-chip" :data-test="`mm-speaker-uncertain-${s.label}`">{{ $t('零散短句') }}</span>
       </div>
       <div class="mm-sa__sample">
+        <p v-if="s.uncertain && !isResolved(s)" class="ss-note warn mm-sa__unsure" :data-test="`mm-speaker-uncertain-hint-${s.label}`"><i class="ri-error-warning-line"></i>{{ $t('这些是声音太短、和本场谁都不像的零散短句，系统分不清是谁，可能来自不同的人。请逐段试听，在下面的纪要里逐段改发言人；都是杂音就整组标「无效」。') }}</p>
         <p v-for="(x, i) in s.samples" :key="i">{{ x }}</p>
         <audio v-if="clips[s.label]" :src="clips[s.label]" controls autoplay preload="auto" class="mm-sa__audio" @play="pauseOtherAudio($event.target)"></audio>
       </div>
@@ -292,6 +294,8 @@ async function assign(label: string): Promise<void> {
 .mm-sa__who small { color: var(--color-text-secondary); font-size: 11.5px; }
 .mm-sa__sample { display: grid; gap: 4px; min-width: 0; }
 .mm-sa__sample p { margin: 0; padding-inline-start: 8px; border-inline-start: 2px solid var(--color-border); font-size: 12.5px; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-sa__sample p.mm-sa__unsure { white-space: normal; border-inline-start: 0; padding: 6px 8px; border-radius: 6px; display: flex; gap: 6px; align-items: flex-start; background: color-mix(in srgb, var(--color-warning) 14%, transparent); color: var(--color-warning); }
+.mm-sa__unsure-chip { justify-self: start; }
 .mm-sa__audio { height: 32px; width: 100%; max-width: 360px; }
 .mm-sa__ops { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .mm-sa__select { flex: 0 1 280px; min-width: 200px; }

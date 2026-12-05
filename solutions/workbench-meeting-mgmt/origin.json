@@ -534,6 +534,10 @@
       "from": "renderer/workbenches/meeting-mgmt/SpeakerAssignPanel.export.test.ts"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/SpeakerAssignPanel.uncertain.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/SpeakerAssignPanel.uncertain.test.ts"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/SpeakerAssignPanel.vue",
       "from": "renderer/workbenches/meeting-mgmt/SpeakerAssignPanel.vue"
     },

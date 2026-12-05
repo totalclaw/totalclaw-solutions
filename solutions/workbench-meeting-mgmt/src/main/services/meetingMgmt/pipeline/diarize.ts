@@ -18,7 +18,9 @@
  *      没注册声纹的人被认成别人时最多领先 0.15（7 种噪声 × 缺任一人，共 26 组）。
  *   3. 总时长太短的小组（零星几句）并到最像的大组（平均相似度 ≥ tinyMergeSim 才并）。
  *   4. 声纹不可靠的短切片（「好」「对」）：先看前后相邻切片是哪一组，和那一组不比最像的一组差太多就跟着前后文走。
- *   5. 按首次发言的先后编号 S1、S2…；认出的人在槽位上带 personId（matchedBy = 'voiceprint'），其余留给主持人指认。
+ *   4b. 没认出人的组逐片核验：和组里主干明显不像的短句挪出来（能归别组就归别组，否则收进「分不清是谁的零散短句」一组）。
+ *   5. 按首次发言的先后编号 S1、S2…（零散短句排最后）；认出的人在槽位上带 personId（matchedBy = 'voiceprint'），其余留给主持人指认。
+ *   另：1d 合并同一人被拆开的两组 —— 既合「质心很高」的，也合「换了语气、质心稍低但两组分不开」的（2026-12-04）。
  */
 import type { MmSpeakerSlot } from '../../../../shared/meetingMgmt/types';
 
@@ -80,6 +82,8 @@ export interface DiarizeSpeaker extends MmSpeakerSlot {
   /** 最有代表性的切片（试听用）下标 */
   repSlice: number | null;
   sliceCount: number;
+  /** 分不清是谁的零散短句（4b）：可能来自不同的人，编号排在最后 */
+  uncertain?: boolean;
 }
 
 export interface DiarizeResult {
@@ -114,6 +118,37 @@ export const UPPER_MODE_MIN_RATIO = 0.70;
 export const UPPER_MODE_MIN_EDGE_GAP = 0.06;
 /** upperMode 判「两团」：两团均值至少隔开几倍组内标准差 */
 export const UPPER_MODE_MIN_SIGMAS = 3;
+/**
+ * 1d 第二条合并判据：同一个人换了语气（平静 / 激动、念稿 / 插话）被拆成两组。2026-12-04 用户反馈「未识别 S9、S10 是同一个人，
+ * 只是语气不同」，本机按产品切片 + CAM++ 实测：两组平均连接 0.552（聚类门槛 0.58）、质心 0.757（原合并门槛 0.78），都只差一点。
+ * 只放低质心门槛会误并音色相近的两个人，所以再看「分离度」：每片到本组其余片的平均相似度 − 到对方组的平均相似度（按权重平均）。
+ *   同一个人被拆开的四对（本例三对 + 40 分钟周会里同一轮发言里前后紧挨着的两组）：质心 0.730~0.763，分离度 0.113~0.152；
+ *   67 分钟真实会议 5 个不同的人 10 对：质心 ≤ 0.668，分离度 ≥ 0.254。两条同时满足才合并。
+ * 每组至少 SPLIT_MERGE_MIN_SLICES 片可靠片、合计 SPLIT_MERGE_MIN_SPEECH 秒有效发声，片太少时分离度不稳，不用这条。
+ * 只在「原始的紧凑子组」之间判：同一人两种语气合并后这一组变松，拿松的组去比，音色很像的另一个人分离度也会变小、被连带并进来
+ * （合成数据实测：子组之间分离度 0.21 挡住，拿合并后的组比只剩 0.17）。所以合并后的组记住它由哪几块组成，任意两块之间满足才合。
+ */
+export const SPLIT_MERGE_MIN_CENT = 0.70;
+export const SPLIT_MERGE_MAX_SEP = 0.20;
+/** 两组可靠片之间的平均相似度下限：同一人被拆开的实测 0.542~0.552，67 分钟会议不同的人最高 0.527 */
+export const SPLIT_MERGE_MIN_LINK = 0.50;
+export const SPLIT_MERGE_MIN_SLICES = 3;
+export const SPLIT_MERGE_MIN_SPEECH = 4;
+/**
+ * 4b 没认出人的组逐片核验：0.5 秒到 reliableSec 之间的短句，和组里主干（可靠片）质心相似度低于 UNSURE_FIT 的，不留在这一组。
+ * 2026-12-04 用户反馈「未识别 S7 里有好几个人」：S7 的这类短句到主干只有 0.12~0.31，同一个人的短句（S9、S10）基本在 0.5 以上（最低 0.34）。
+ * 两场真实会议里这样的短句每场约 10 段、10 秒左右，多是笑声、咳嗽、几个人同时出声。
+ * 能明显归到别的组就归过去，否则放进单独一组「分不清是谁的零散短句」交主持人逐段核对，不挂在某个人的组里一键指认错。
+ * 挪出的总时长超过整场 UNSURE_MAX_SHARE 时说明这场录音整体声纹不可靠（电话 / 强噪声），不做这一步、保持原样。
+ * 夹在同一组连续发言中间的短句（前后两片都是这一组、间隔都 ≤ UNSURE_FLANK_GAP 秒）不挪：一个人说话中间的「对」「嗯」声纹乱，跟前后文走。
+ * S7 那些短句是单独成段的（前后是别人的话），不受这条影响。
+ */
+export const UNSURE_FLANK_GAP = 1.5;
+export const UNSURE_MIN_SPEECH = 0.5;
+export const UNSURE_FIT = 0.35;
+export const UNSURE_REHOME_FIT = 0.45;
+export const UNSURE_REHOME_LEAD = 0.10;
+export const UNSURE_MAX_SHARE = 0.10;
 /** 认人用的声纹参数（门限 / 领先 / 同一人多组），按认人用的模型取 */
 const MATCH_KEYS = ['matchMargin', 'duplicateGap', 'weakBand', 'duplicateKeepMargin'] as const;
 
@@ -259,6 +294,8 @@ interface Group {
   personId?: string;
   members: number[];
   score?: number;
+  /** 4b 收拢的零散短句 */
+  uncertain?: boolean;
 }
 
 export function diarize(input: {
@@ -418,40 +455,102 @@ export function diarize(input: {
     }
   }
 
-  // 1d. 过切同人质心合并：短/噪片方差会把同一人的 UPGMA 平均连接压到 clusterSim 以下（例如 40 分钟实测同一人两簇 avgLink=0.483），
-  //     但两簇质心余弦高达 0.83（全数据集不同人最高仅 0.67）；仅在质心 ≥ max(0.78, clusterSim+0.20) 且平均连接 ≥ max(0.45, clusterSim-0.13) 时合回一组。
+  // 1d. 过切同人合并（两条判据，满足其一就合）：
+  //   ① 短/噪片方差会把同一人的 UPGMA 平均连接压到 clusterSim 以下（例如 40 分钟实测同一人两簇 avgLink=0.483），
+  //      但两簇质心余弦高达 0.83（全数据集不同人最高仅 0.67）；质心 ≥ max(0.78, clusterSim+0.20) 且平均连接 ≥ max(0.45, clusterSim-0.13) 时合回一组。
+  //   ② 同一个人换了语气被拆成两组：质心 ≥ SPLIT_MERGE_MIN_CENT 且分离度 ≤ SPLIT_MERGE_MAX_SEP（见常量处的实测）。
+  //      两组各自明确是两位不同的已注册参会人时不合（音色相近的两个人，留给 1f / 认人去分）。
   const dead = new Set<number>();
   const centMergeMin = Math.max(0.78, o.clusterSim + 0.20);
   const avgLinkFloor = Math.max(0.45, o.clusterSim - 0.13);
-  for (;;) {
-    const active = groups.map((_, gi) => gi).filter(gi => !dead.has(gi) && groups[gi]!.members.length > 0);
-    if (active.length < 2) break;
-    const cents = new Map<number, number[]>();
-    for (const gi of active) { const c = centroidOf(groups[gi]!.members, units); if (c) cents.set(gi, c); }
-    let bi = -1;
-    let bj = -1;
-    let bestCS = -Infinity;
-    for (let a = 0; a < active.length; a++) {
-      for (let b = a + 1; b < active.length; b++) {
-        const ga = active[a]!;
-        const gb = active[b]!;
-        const ca = cents.get(ga);
-        const cb = cents.get(gb);
-        if (!ca || !cb) continue;
-        const cs = dot(ca, cb);
-        if (cs >= centMergeMin && cs > bestCS) {
-          const gs = groupSim(groups[ga]!.members, groups[gb]!.members);
-          if (gs >= avgLinkFloor) { bestCS = cs; bi = ga; bj = gb; }
+  const reliableOf = (members: number[]) => members.filter(i => units[i] && slices[i]!.speech >= o.reliableSec);
+  /**
+   * 分离度：每片到本组其余片的加权平均相似度 − 到对方组的，按权重平均；cross = 两组之间的加权平均相似度
+   * （两组各取最长的 200 片，控制计算量）。片不够时返回 null。
+   */
+  const separation = (a: number[], b: number[]): { sep: number; cross: number } | null => {
+    const top = (xs: number[]) => (xs.length > 200 ? xs.slice().sort((p, q) => slices[q]!.speech - slices[p]!.speech).slice(0, 200) : xs);
+    const ra = top(reliableOf(a));
+    const rb = top(reliableOf(b));
+    const speechOf = (xs: number[]) => xs.reduce((s, i) => s + slices[i]!.speech, 0);
+    if (ra.length < SPLIT_MERGE_MIN_SLICES || rb.length < SPLIT_MERGE_MIN_SLICES) return null;
+    if (speechOf(ra) < SPLIT_MERGE_MIN_SPEECH || speechOf(rb) < SPLIT_MERGE_MIN_SPEECH) return null;
+    const meanTo = (i: number, xs: number[]) => {
+      let s = 0;
+      let w = 0;
+      for (const j of xs) { if (j === i) continue; const wt = weightOf(j); s += dot(units[i]!, units[j]!) * wt; w += wt; }
+      return w > 0 ? s / w : 0;
+    };
+    let sep = 0;
+    let ws = 0;
+    for (const [own, other] of [[ra, rb], [rb, ra]] as const) {
+      for (const i of own) { const wt = weightOf(i); sep += (meanTo(i, own) - meanTo(i, other)) * wt; ws += wt; }
+    }
+    let cross = 0;
+    let wc = 0;
+    for (const i of ra) { const wt = weightOf(i); cross += meanTo(i, rb) * wt; wc += wt; }
+    return ws > 0 && wc > 0 ? { sep: sep / ws, cross: cross / wc } : null;
+  };
+  /** 两块（各自是紧凑的子组）像不像同一个人换了语气 */
+  const sameSpeakerParts = (a: number[], b: number[]): boolean => {
+    const ca = centroidOf(a, units);
+    const cb = centroidOf(b, units);
+    if (!ca || !cb || dot(ca, cb) < SPLIT_MERGE_MIN_CENT) return false;
+    const r = separation(a, b);
+    return !!r && r.sep <= SPLIT_MERGE_MAX_SEP && r.cross >= SPLIT_MERGE_MIN_LINK;
+  };
+  /** 两组各自明确是两位不同的已注册参会人（够门限且领先第二像的人 matchMargin） */
+  const claimedApart = (a: number[], b: number[]): boolean => {
+    if (vps.length < 2) return false;
+    const claim = (members: number[]) => {
+      const sc = vps.map(vp => ({ personId: vp.personId, s: Math.max(...vp.base.map(x => avgSim(members, x))) })).sort((p, q) => q.s - p.s);
+      return sc[0]!.s >= threshold && sc[0]!.s - sc[1]!.s >= o.matchMargin ? sc[0]!.personId : null;
+    };
+    const pa = claim(a);
+    const pb = claim(b);
+    return !!pa && !!pb && pa !== pb;
+  };
+  /** 反复合并最像的一对，直到没有可合的；eligible 限定哪些组参与。parts = 每组由哪几块原始子组合成（第二条判据只在块之间判） */
+  const mergeSplitSpeakers = (eligible: (gi: number) => boolean) => {
+    const parts = new Map<number, number[][]>();
+    const partsOf = (gi: number) => parts.get(gi) ?? [groups[gi]!.members.slice()];
+    for (;;) {
+      const active = groups.map((_, gi) => gi).filter(gi => !dead.has(gi) && groups[gi]!.members.length > 0 && eligible(gi));
+      if (active.length < 2) break;
+      const cents = new Map<number, number[]>();
+      for (const gi of active) { const c = centroidOf(groups[gi]!.members, units); if (c) cents.set(gi, c); }
+      let bi = -1;
+      let bj = -1;
+      let bestCS = -Infinity;
+      for (let a = 0; a < active.length; a++) {
+        for (let b = a + 1; b < active.length; b++) {
+          const ga = active[a]!;
+          const gb = active[b]!;
+          const ca = cents.get(ga);
+          const cb = cents.get(gb);
+          if (!ca || !cb) continue;
+          const cs = dot(ca, cb);
+          if (cs <= bestCS || cs < Math.min(centMergeMin, SPLIT_MERGE_MIN_CENT)) continue;
+          const A = groups[ga]!.members;
+          const B = groups[gb]!.members;
+          let ok = cs >= centMergeMin && groupSim(A, B) >= avgLinkFloor;
+          if (!ok && cs >= SPLIT_MERGE_MIN_CENT && !claimedApart(A, B)) {
+            ok = partsOf(ga).some(pa => partsOf(gb).some(pb => sameSpeakerParts(pa, pb)));
+          }
+          if (ok) { bestCS = cs; bi = ga; bj = gb; }
         }
       }
+      if (bi < 0) break;
+      const [keep, drop] = seconds(groups[bi]!) >= seconds(groups[bj]!) ? [bi, bj] : [bj, bi];
+      parts.set(keep, [...partsOf(keep), ...partsOf(drop)]);
+      parts.delete(drop);
+      for (const idx of groups[drop]!.members) groupOf[idx] = keep;
+      groups[keep]!.members.push(...groups[drop]!.members);
+      groups[drop]!.members = [];
+      dead.add(drop);
     }
-    if (bi < 0) break;
-    const [keep, drop] = seconds(groups[bi]!) >= seconds(groups[bj]!) ? [bi, bj] : [bj, bi];
-    for (const idx of groups[drop]!.members) groupOf[idx] = keep;
-    groups[keep]!.members.push(...groups[drop]!.members);
-    groups[drop]!.members = [];
-    dead.add(drop);
-  }
+  };
+  mergeSplitSpeakers(() => true);
 
   const totalSec = slices.reduce((s, x) => s + (x.end - x.start), 0);
   const minSpeakerSec = Math.min(o.minSpeakerSec, Math.max(3, totalSec * 0.005));
@@ -896,6 +995,9 @@ export function diarize(input: {
     }
   }
 
+  // 2d. 核验拆出来的片重新聚成的组（2c）也可能是同一个人的两种语气：没认出人的组之间再按 1d 合一次
+  if (vps.length) mergeSplitSpeakers(gi => !groups[gi]!.personId);
+
   // 3. 零星几句的小组（没认出人的）：够像就并到最像的大组；不像任何组也不单列成一位发言人
   //    （实测 67 分钟里有 7 个这样的小组，各一两片、合计 1.6% 时长，多是笑声、咳嗽、杂音），拆散后按前后文归属。
   //    门槛随会议长短：总时长的 0.5%，3~8 秒之间。
@@ -1039,10 +1141,66 @@ export function diarize(input: {
   for (const g of groups) g.members = [];
   groupOf.forEach((gi, i) => { if (gi >= 0) groups[gi]!.members.push(i); });
 
-  // 5. 编号
+  // 4b. 没认出人的组逐片核验（见 UNSURE_* 常量处的实测）：主持人会把整组一键指认给一个人，组里混进别人的短句就整段认错。
+  //     有人名的组不在这里管（2c 已按注册声纹核验过，之后每人还要确认本人发言）。
+  {
+    const coreCent = new Map<number, number[] | null>();
+    const coreOf = (gi: number): number[] | null => {
+      if (coreCent.has(gi)) return coreCent.get(gi)!;
+      const core = reliableOf(groups[gi]!.members);
+      const c = core.length >= 2 && core.reduce((s, i) => s + slices[i]!.speech, 0) >= VERIFY_MIN_REF_SEC ? centroidOf(core, units) : null;
+      coreCent.set(gi, c);
+      return c;
+    };
+    /** 夹在这一组的连续发言中间（前后两片都是这一组、间隔都不超过 UNSURE_FLANK_GAP 秒）：一个人说话中间的「对」「嗯」跟前后文走 */
+    const flankedBy = (i: number, gi: number): boolean => {
+      const p = slices[i - 1];
+      const q = slices[i + 1];
+      return !!p && !!q && groupOf[i - 1] === gi && groupOf[i + 1] === gi
+        && slices[i]!.start - p.end <= UNSURE_FLANK_GAP && q.start - slices[i]!.end <= UNSURE_FLANK_GAP;
+    };
+    const misfit: Array<{ i: number; to: number }> = [];
+    groups.forEach((g, gi) => {
+      if (dead.has(gi) || g.personId || !g.members.length) return;
+      const c = coreOf(gi);
+      if (!c) return;
+      for (const i of g.members) {
+        const u = units[i];
+        if (!u || slices[i]!.speech < UNSURE_MIN_SPEECH || slices[i]!.speech >= o.reliableSec) continue;
+        const own = dot(u, c);
+        if (own >= UNSURE_FIT || flankedBy(i, gi)) continue;
+        // 明显更像另一组（含有人名的组，要对得上那个人）就归过去
+        let to = -1;
+        let bs = Math.max(UNSURE_REHOME_FIT, own + UNSURE_REHOME_LEAD);
+        groups.forEach((h, gj) => {
+          if (gj === gi || dead.has(gj) || !h.members.length || !fitsGroup(i, gj)) return;
+          const hc = coreOf(gj);
+          if (!hc) return;
+          const s = dot(u, hc);
+          if (s >= bs) { bs = s; to = gj; }
+        });
+        misfit.push({ i, to });
+      }
+    });
+    const parked = misfit.filter(x => x.to < 0);
+    const parkedSec = parked.reduce((s, x) => s + durOf(x.i), 0);
+    if (misfit.length && parkedSec <= totalSec * UNSURE_MAX_SHARE) {
+      let bucket = -1;
+      if (parked.length) { bucket = groups.length; groups.push({ members: [], uncertain: true }); }
+      for (const { i, to } of misfit) {
+        const from = groupOf[i]!;
+        const dest = to >= 0 ? to : bucket;
+        groups[from]!.members = groups[from]!.members.filter(x => x !== i);
+        groups[dest]!.members.push(i);
+        groupOf[i] = dest;
+      }
+    }
+  }
+
+  // 5. 编号（4b 的零散短句排在最后）
   const used = groups.map((g, gi) => gi).filter(gi => groups[gi]!.members.length);
   const firstStart = (gi: number) => Math.min(...groups[gi]!.members.map(i => slices[i]!.start));
-  used.sort((a, b) => firstStart(a) - firstStart(b));
+  used.sort((a, b) => Number(!!groups[a]!.uncertain) - Number(!!groups[b]!.uncertain) || firstStart(a) - firstStart(b));
   const labelOf = new Map<number, string>();
   used.forEach((gi, k) => labelOf.set(gi, `S${k + 1}`));
   const speakers: DiarizeSpeaker[] = used.map((gi) => {
@@ -1069,6 +1227,7 @@ export function diarize(input: {
       slot.matchedBy = 'voiceprint';
       if (g.score !== undefined) slot.score = g.score;
     }
+    if (g.uncertain) slot.uncertain = true;
     return slot;
   });
   return { labels: Array.from(groupOf, gi => labelOf.get(gi) || 'S1'), speakers, model: { cluster: clusterModel, match: matchModel } };

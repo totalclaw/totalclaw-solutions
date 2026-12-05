@@ -127,6 +127,32 @@ describe.skipIf(!FFMPEG || !FFPROBE || !hasEncoder('aac'))('runMeetingPipeline',
     expect(stages.some(s => /按停顿切成 \d+ 段/.test(s[2] || ''))).toBe(true);
   });
 
+  it('分不清是谁的零散短句（diarize 4b）：单独一个槽位、标 uncertain、编号排在最后（不按首次出现抢在后面的人前面）', async () => {
+    // A 0~12 秒 → 13~14 秒一句不像任何人的短句（前后各停 1 秒，不夹在谁的连续发言里）→ B 15~27 秒 → A 28~36 秒
+    const expr = speechExpr({ duration: 36, silences: [[5.5, 6.2], [12, 13], [14, 15], [20.5, 21.2], [27, 28]] });
+    const wav = join(dir, 'stray.m4a');
+    synth(wav, expr, 36, ['-c:a', 'aac']);
+    const whoX = (s: number, e: number) => { const m = (s + e) / 2; return m < 12.5 || m > 27.5 ? 'A' : m < 14.5 ? 'X' : 'B'; };
+    useRuntime({}, fakeWorkerFactory({
+      text: (s, e) => ({ A: '我们决定下周上线。', B: '研发部负责完成接口开发。', X: '嗯对。' } as Record<string, string>)[whoX(s, e)]!,
+      // 零散短句：和本场谁都不像（不带会议室公共分量，到两人主干的相似度远低于 0.35）
+      emb: (s, e, k) => (whoX(s, e) === 'X' ? speakerVector(300, 0.4, k) : voice(whoX(s, e) === 'A' ? 1 : 2, Math.round(s * 10) + k)),
+    }));
+    const r = await runMeetingPipeline({
+      meetingId: 'm-stray', workDir: join(dir, 'w-stray'), files: [file(wav, 'stray.m4a')], attendees, voiceprints: [],
+      threshold: 0.5, asr: 'local', llm: async () => null, onStage: () => {},
+    });
+    const stray = r.segments.find(x => x.text.includes('嗯对'))!;
+    expect(stray).toBeTruthy();
+    expect(r.speakers.map(x => x.label)).toEqual(['S1', 'S2', 'S3']);
+    expect(stray.speakerLabel).toBe('S3');
+    expect(r.speakers[2]!.uncertain).toBe(true);
+    expect(r.speakers.slice(0, 2).every(x => !x.uncertain)).toBe(true);
+    // A 前后两次发言同一个标签，B 是 S2（零散短句虽然先出现，也不占 S2）
+    expect(r.segments.filter(x => x.text.includes('下周上线')).every(x => x.speakerLabel === 'S1')).toBe(true);
+    expect(r.segments.find(x => x.text.includes('接口开发'))!.speakerLabel).toBe('S2');
+  });
+
   it('带提示时只念出提示语的片：不带提示重转（只转写不再提声纹），繁体转简体，内容不丢', async () => {
     const log: Array<{ op: string; slices: number[][]; spec: any }> = [];
     const reqs: any[] = [];
