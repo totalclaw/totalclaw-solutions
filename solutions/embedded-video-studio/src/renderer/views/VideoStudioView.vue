@@ -3,7 +3,7 @@
     <header class="studio-hero">
       <PageBackButton />
       <div class="hero-copy">
-        <span class="hero-kicker"><i class="ri-movie-2-line"></i>{{ $t('内置 Skill · totalclaw-video-studio') }}</span>
+        <span class="hero-kicker"><i class="ri-movie-2-line"></i>{{ $t('视频制作') }}</span>
         <h1>{{ $t('多媒体创作与发布工作台') }}</h1>
         <p>{{ $t('从素材整理、脚本、配音配乐到成片审核，一次准备抖音、快手、小红书和微信视频号版本。') }}</p>
       </div>
@@ -202,7 +202,7 @@
 
     <div class="studio-grid">
       <main class="studio-form">
-        <section class="form-card">
+        <section ref="firstFormCardEl" class="form-card">
           <div class="section-head">
             <span class="section-index">01</span>
             <div>
@@ -390,7 +390,7 @@
           </div>
         </section>
 
-        <div class="submit-bar">
+        <div class="submit-bar" :class="{ 'is-floating': submitBarFloating }">
           <div class="submit-summary">
             <strong>{{ selectedPlatformText || $t('尚未选择平台') }}</strong>
             <span>{{ productionModeLabel }} · {{ draft.aspectRatio }} · {{ draft.voiceover ? $t('含配音') : $t('不配音') }} · {{ musicMoodLabel }}</span>
@@ -427,7 +427,7 @@
         <section class="aside-card skill-card">
           <div class="aside-title">
             <span><i class="ri-movie-2-line"></i></span>
-            <div><strong>{{ $t('视频 Skill 会自动完成') }}</strong><small>totalclaw-video-studio</small></div>
+            <div><strong>{{ $t('视频 Skill 会自动完成') }}</strong></div>
           </div>
           <ol class="capability-list">
             <li><i class="ri-file-search-line"></i><span><strong>{{ $t('读取与筛选素材') }}</strong><small>{{ $t('图片、视频、音频统一整理') }}</small></span></li>
@@ -1388,6 +1388,23 @@ onMounted(() => {
   }
 });
 onUnmounted(() => { progressPanelObserver?.disconnect(); progressPanelObserver = null; });
+
+// 底部操作条只在第 1 步（项目名称 / 品牌 / 内容目标）整块滚出视口上沿后才吸底浮起；
+// 一进页面就吸底会正好压住第 1 步的标题和输入框（测试报告 6.0 B-228）。没滚过时它就待在表单末尾。
+const firstFormCardEl = ref<HTMLElement | null>(null);
+const submitBarFloating = ref(false);
+let firstFormCardObserver: IntersectionObserver | null = null;
+onMounted(() => {
+  const el = firstFormCardEl.value;
+  if (!el || typeof IntersectionObserver !== 'function') { submitBarFloating.value = true; return; }
+  firstFormCardObserver = new IntersectionObserver(([entry]) => {
+    if (!entry) return;
+    const rootTop = entry.rootBounds?.top ?? 0;
+    submitBarFloating.value = !entry.isIntersecting && entry.boundingClientRect.bottom <= rootTop + 1;
+  });
+  firstFormCardObserver.observe(el);
+});
+onUnmounted(() => { firstFormCardObserver?.disconnect(); firstFormCardObserver = null; });
 
 async function loadModelState(): Promise<void> {
   modelLoading.value = true;
@@ -3485,7 +3502,8 @@ onBeforeUnmount(() => {
 .release-policy strong { font-size: 12.5px; }
 .release-policy p { margin: 4px 0 0; color: var(--color-status-success-fg); font-size: var(--font-size-sm); line-height: 1.55; opacity: .84; }
 
-.submit-bar { position: sticky; bottom: 10px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 15px 17px; border: 1px solid color-mix(in srgb, var(--color-brand) 24%, var(--color-border)); border-radius: var(--radius-7); background: color-mix(in srgb, var(--color-bg-elevated) 92%, transparent); box-shadow: var(--shadow-lg); -webkit-backdrop-filter: var(--vsv-blur-2); backdrop-filter: var(--vsv-blur-2); }
+.submit-bar { position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 15px 17px; border: 1px solid color-mix(in srgb, var(--color-brand) 24%, var(--color-border)); border-radius: var(--radius-7); background: color-mix(in srgb, var(--color-bg-elevated) 92%, transparent); box-shadow: var(--shadow-lg); -webkit-backdrop-filter: var(--vsv-blur-2); backdrop-filter: var(--vsv-blur-2); }
+.submit-bar.is-floating { position: sticky; bottom: 10px; }
 .submit-summary { display: grid; min-width: 0; gap: 4px; }
 .submit-summary strong { overflow: hidden; font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 .submit-summary span { color: var(--color-text-secondary); font-size: var(--font-size-sm); }

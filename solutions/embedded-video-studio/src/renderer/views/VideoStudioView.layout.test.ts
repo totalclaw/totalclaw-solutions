@@ -88,3 +88,22 @@ describe('制作方案预览与吸顶层不重叠（2.0.27 #26）', () => {
     expect(SRC).toContain('new ResizeObserver(measure)');
   });
 });
+
+/**
+ * 6.0 B-228：底部操作条一进页面就吸底，正好压住第 1 步的标题和输入框；页头 / 右栏露内部 id。
+ */
+describe('底部操作条不压第 1 步、页面不露内部 id（6.0 B-228）', () => {
+  const TPL = SRC.slice(0, SRC.indexOf('<style'));
+
+  it('默认不吸底，第 1 步整块滚出视口后才浮起', () => {
+    expect(ruleOf('.submit-bar')).not.toContain('sticky');
+    expect(ruleOf('.submit-bar.is-floating')).toMatch(/position: sticky; bottom: 10px;/);
+    expect(TPL).toContain(`:class="{ 'is-floating': submitBarFloating }"`);
+    expect(TPL).toContain('ref="firstFormCardEl"');
+    expect(SRC).toContain('new IntersectionObserver(');
+  });
+
+  it('模板里不出现方案 / 技能的内部 id（脚本里发给 agent 的指令可以有）', () => {
+    expect(SRC.slice(0, SRC.indexOf('<script'))).not.toMatch(/totalclaw-video-studio/);
+  });
+});
