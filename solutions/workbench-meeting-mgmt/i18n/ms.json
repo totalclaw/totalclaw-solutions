@@ -1955,5 +1955,13 @@
   "{h} 小时 {m} 分": "{h} jam {m} minit",
   "{p0} · 异议处理中，等 {p1} 复核 · 截止 {p2}": "{p0} · Bantahan dalam proses, menunggu semakan {p1} · Tarikh akhir {p2}",
   "{p0} · 异议处理中，等 {p1} 裁决 · 截止 {p2}": "{p0} · Bantahan dalam proses, menunggu keputusan {p1} · Tarikh akhir {p2}",
-  "本周": "Minggu ini"
+  "本周": "Minggu ini",
+  "加一项": "Tambah item",
+  "未选部门": "Tiada jabatan",
+  "按部门查看": "Lihat mengikut jabatan",
+  "这个部门还有没填完的任务": "Jabatan ini masih ada item belum lengkap",
+  "没有默认下发人，请逐项选人": "Tiada penerima lalai; pilih orang untuk setiap item",
+  "默认下发：{name}": "Penerima lalai: {name}",
+  "默认下发：{name}（上次选的）": "Penerima lalai: {name} (pilihan terakhir)",
+  "换部门": "Tukar jabatan"
 }

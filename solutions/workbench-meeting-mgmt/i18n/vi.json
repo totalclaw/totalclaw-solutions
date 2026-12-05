@@ -1955,5 +1955,13 @@
   "{h} 小时 {m} 分": "{h} giờ {m} phút",
   "{p0} · 异议处理中，等 {p1} 复核 · 截止 {p2}": "{p0} · Đang xử lý phản đối, chờ {p1} xem xét · Hạn {p2}",
   "{p0} · 异议处理中，等 {p1} 裁决 · 截止 {p2}": "{p0} · Đang xử lý phản đối, chờ {p1} phán quyết · Hạn {p2}",
-  "本周": "Tuần này"
+  "本周": "Tuần này",
+  "加一项": "Thêm mục",
+  "未选部门": "Chưa chọn bộ phận",
+  "按部门查看": "Xem theo bộ phận",
+  "这个部门还有没填完的任务": "Bộ phận này còn mục chưa điền xong",
+  "没有默认下发人，请逐项选人": "Không có người nhận mặc định; hãy chọn cho từng mục",
+  "默认下发：{name}": "Người nhận mặc định: {name}",
+  "默认下发：{name}（上次选的）": "Người nhận mặc định: {name} (lần chọn trước)",
+  "换部门": "Đổi bộ phận"
 }

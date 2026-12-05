@@ -39,74 +39,107 @@
         <b>{{ $t('任务清单 · {n} 项', { n: items.length }) }}</b>
         <span class="ss-muted">{{ $t('每项一个责任部门；「下发给」默认是该部门在通讯录里的第一位负责人，部门没有负责人时默认是上次给这个部门选的人，可以改成任何人') }}</span>
       </div>
-      <div class="ss-table-wrap">
-        <table class="ss-table mm-plan__table" :class="{ edit: canEdit }">
-          <colgroup>
-            <col class="c-no" /><col class="c-dept" /><col /><col /><col class="c-due" /><col class="c-to" /><col v-if="canEdit" class="c-del" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th>#</th><th>{{ $t('责任部门') }}</th><th>{{ $t('执行事项') }}</th><th>{{ $t('交付标准') }}</th><th>{{ $t('完成时间') }}</th><th>{{ $t('下发给') }}</th><th v-if="canEdit"></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(x, i) in items" :key="x.id" :data-test="`mm-plan-item-${i}`">
-              <td class="num">{{ i + 1 }}</td>
-              <td>
-                <select v-if="canEdit" v-model="x.deptId" @change="dirty = true">
-                  <option value="">{{ $t('选择部门') }}</option>
-                  <option v-for="d in people.depts" :key="d.id" :value="d.id">{{ d.name }}</option>
-                </select>
-                <span v-else>{{ deptName(x.deptId) }}</span>
-              </td>
-              <td class="wrap">
-                <input v-if="canEdit" v-model="x.title" type="text" class="wide" :placeholder="$t('执行事项')" @input="dirty = true" />
-                <span v-else>{{ x.title }}</span>
-                <small v-if="decisionNo(x.decisionId)" class="mm-plan__from">{{ $t('来自决议 {n}', { n: decisionNo(x.decisionId) }) }}</small>
-              </td>
-              <td class="wrap">
-                <input v-if="canEdit" v-model="x.standard" type="text" class="wide" :placeholder="$t('交付标准')" @input="dirty = true" />
-                <span v-else>{{ x.standard || '-' }}</span>
-              </td>
-              <td>
-                <input v-if="canEdit" v-model="x.due" type="date" :data-test="`mm-plan-due-${i}`" @change="dirty = true" />
-                <span v-else>{{ x.due || '-' }}</span>
-                <small v-if="x.due && x.due < today" class="mm-plan__warn">{{ $t('早于今天') }}</small>
-              </td>
-              <td class="mm-plan__to">
-                <template v-if="canEdit">
-                  <!-- 不选 = 部门第一负责人（显示在占位里）；部门没设负责人或要交给别人时直接选人 -->
-                  <PersonSearchSelect
-                    :model-value="x.assigneeId || ''"
-                    :people="people"
-                    :pinned="deptMembers(x.deptId)"
-                    :pinned-label="$t('本部门')"
-                    :placeholder="defaultOf(x.deptId) ? (defaultOf(x.deptId)!.remembered ? $t('默认：{name}（上次选的）', { name: defaultOf(x.deptId)!.name }) : $t('默认：{name}', { name: defaultOf(x.deptId)!.name })) : $t('选择下发给谁')"
-                    :aria-label="$t('下发给')"
-                    clearable
-                    :data-test="`mm-plan-to-${i}`"
-                    @update:model-value="(v: string) => setAssignee(x, v)"
-                  />
-                  <small v-if="x.deptId && !x.assigneeId && !leaderOf(x.deptId) && people.depts.length" class="mm-plan__warn">{{ $t('部门没有负责人，请选人') }}</small>
-                </template>
-                <template v-else>
-                  <span v-if="assigneeName(x)">{{ assigneeName(x) }}</span>
-                  <span v-else-if="x.deptId" class="mm-plan__warn" :title="$t('企微通讯录里这个部门没有设置负责人，确认后无法下发')">{{ $t('部门没有负责人') }}</span>
-                  <span v-else>-</span>
-                </template>
-              </td>
-              <td v-if="canEdit"><button type="button" class="ss-link mm-plan__del" :title="$t('删除这项任务')" @click="remove(i)"><i class="ri-delete-bin-line"></i></button></td>
-            </tr>
-            <tr v-if="!items.length"><td :colspan="canEdit ? 7 : 6" class="mm-plan__none">{{ $t('AI 没有从决议里拆出任务') }}</td></tr>
-          </tbody>
-        </table>
+      <!--
+        按部门切换（2026-12-05 用户要的样式）：上面一排部门标签（「全部」+ 方案里出现的每个部门，带件数；有没填完的标橙点），
+        下面每个部门一张卡片（部门名 + 默认下发给谁）。「全部」时各部门卡片依次排开，点某个部门只看它。
+        行号、行里的输入框、下发给、换部门的下拉都还在原来的 data-test 上（按方案里的总序号），保存 / 确认的逻辑不变。
+      -->
+      <div v-if="items.length" class="mm-plan__dtabs" role="tablist" :aria-label="$t('按部门查看')" data-test="mm-plan-depts">
+        <button type="button" role="tab" class="mm-plan__dtab" :class="{ on: !deptTab }" :aria-selected="!deptTab" data-test="mm-plan-dtab-all" @click="deptTab = ''">
+          {{ $t('全部') }}<span class="n">{{ items.length }}</span>
+        </button>
+        <button
+          v-for="g in deptGroups"
+          :key="g.key || '-'"
+          type="button"
+          role="tab"
+          class="mm-plan__dtab"
+          :class="{ on: deptTab === (g.key || '-') }"
+          :aria-selected="deptTab === (g.key || '-')"
+          :data-test="`mm-plan-dtab-${g.key || 'none'}`"
+          @click="deptTab = g.key || '-'"
+        >
+          {{ g.name }}<span class="n">{{ g.rows.length }}</span><i v-if="canEdit && g.warn" class="dot" :title="$t('这个部门还有没填完的任务')"></i>
+        </button>
       </div>
+      <p v-if="!items.length" class="mm-plan__none">{{ $t('AI 没有从决议里拆出任务') }}</p>
+      <section v-for="g in shownGroups" :key="g.key || '-'" class="mm-plan__dcard" :data-test="`mm-plan-dept-${g.key || 'none'}`">
+        <header class="mm-plan__dhead">
+          <span class="mm-plan__dico" aria-hidden="true">{{ g.name.slice(0, 1) }}</span>
+          <b>{{ g.name }}</b>
+          <span class="ss-muted">{{ $t('{n} 项', { n: g.rows.length }) }}</span>
+          <span class="mm-grow"></span>
+          <span v-if="g.key" class="mm-plan__dlead">{{ g.lead }}</span>
+          <button v-if="canEdit" type="button" class="ss-link" :data-test="`mm-plan-add-${g.key || 'none'}`" @click="add(g.key)"><i class="ri-add-line"></i>{{ $t('加一项') }}</button>
+        </header>
+        <div class="ss-table-wrap">
+          <table class="ss-table mm-plan__table" :class="{ edit: canEdit }">
+            <colgroup>
+              <col class="c-no" /><col /><col class="c-to" /><col class="c-due" /><col /><col v-if="canEdit" class="c-ops" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>#</th><th>{{ $t('执行事项') }}</th><th>{{ $t('下发给') }}</th><th>{{ $t('完成时间') }}</th><th>{{ $t('交付标准') }}</th><th v-if="canEdit"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in g.rows" :key="r.x.id" :data-test="`mm-plan-item-${r.i}`">
+                <td class="num">{{ r.i + 1 }}</td>
+                <td class="wrap">
+                  <input v-if="canEdit" v-model="r.x.title" type="text" class="wide" :placeholder="$t('执行事项')" @input="dirty = true" />
+                  <span v-else class="mm-plan__title">{{ r.x.title }}</span>
+                  <small v-if="decisionNo(r.x.decisionId)" class="mm-plan__from">{{ $t('来自决议 {n}', { n: decisionNo(r.x.decisionId) }) }}</small>
+                </td>
+                <td class="mm-plan__to">
+                  <template v-if="canEdit">
+                    <!-- 不选 = 部门默认下发人（显示在占位里）；部门没设负责人或要交给别人时直接选人 -->
+                    <PersonSearchSelect
+                      :model-value="r.x.assigneeId || ''"
+                      :people="people"
+                      :pinned="deptMembers(r.x.deptId)"
+                      :pinned-label="$t('本部门')"
+                      :placeholder="defaultOf(r.x.deptId) ? (defaultOf(r.x.deptId)!.remembered ? $t('默认：{name}（上次选的）', { name: defaultOf(r.x.deptId)!.name }) : $t('默认：{name}', { name: defaultOf(r.x.deptId)!.name })) : $t('选择下发给谁')"
+                      :aria-label="$t('下发给')"
+                      clearable
+                      :data-test="`mm-plan-to-${r.i}`"
+                      @update:model-value="(v: string) => setAssignee(r.x, v)"
+                    />
+                    <small v-if="r.x.deptId && !r.x.assigneeId && !leaderOf(r.x.deptId) && people.depts.length" class="mm-plan__warn">{{ $t('部门没有负责人，请选人') }}</small>
+                  </template>
+                  <template v-else>
+                    <span v-if="assigneeName(r.x)">{{ assigneeName(r.x) }}</span>
+                    <span v-else-if="r.x.deptId" class="mm-plan__warn" :title="$t('企微通讯录里这个部门没有设置负责人，确认后无法下发')">{{ $t('部门没有负责人') }}</span>
+                    <span v-else>-</span>
+                  </template>
+                </td>
+                <td>
+                  <input v-if="canEdit" v-model="r.x.due" type="date" :data-test="`mm-plan-due-${r.i}`" @change="dirty = true" />
+                  <span v-else class="mm-plan__due" :class="{ late: r.x.due && r.x.due < today }">{{ r.x.due || '-' }}</span>
+                  <small v-if="canEdit && r.x.due && r.x.due < today" class="mm-plan__warn">{{ $t('早于今天') }}</small>
+                </td>
+                <td class="wrap">
+                  <input v-if="canEdit" v-model="r.x.standard" type="text" class="wide" :placeholder="$t('交付标准')" @input="dirty = true" />
+                  <span v-else>{{ r.x.standard || '-' }}</span>
+                </td>
+                <td v-if="canEdit" class="mm-plan__ops">
+                  <!-- 换部门：这一项会挪到对应部门的卡片里 -->
+                  <select v-model="r.x.deptId" :aria-label="$t('责任部门')" :title="$t('换部门')" @change="dirty = true">
+                    <option value="">{{ $t('选择部门') }}</option>
+                    <option v-for="d in people.depts" :key="d.id" :value="d.id">{{ d.name }}</option>
+                  </select>
+                  <button type="button" class="ss-link mm-plan__del" :title="$t('删除这项任务')" @click="remove(r.i)"><i class="ri-delete-bin-line"></i></button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <ul v-if="canEdit && problems.length && showProblems" class="mm-plan__problems">
         <li v-for="p in problems" :key="p">{{ p }}</li>
       </ul>
       <div v-if="canEdit" class="ss-actions">
-        <button type="button" class="ss-btn sm" data-test="mm-plan-add" @click="add"><i class="ri-add-line"></i>{{ $t('添加任务') }}</button>
+        <button type="button" class="ss-btn sm" data-test="mm-plan-add" @click="add(deptTab && deptTab !== '-' ? deptTab : '')"><i class="ri-add-line"></i>{{ $t('添加任务') }}</button>
         <span class="grow"></span>
         <button v-if="dirty" type="button" class="ss-btn sm" :disabled="!!busy" data-test="mm-plan-save" @click="save()">
           <i :class="busy === 'save' ? 'ri-loader-4-line spin' : 'ri-save-3-line'"></i>{{ $t('保存修改') }}
@@ -223,10 +256,40 @@ const problems = computed(() => {
   return out;
 });
 
-function add(): void {
-  items.value.push({ id: `new-${Date.now().toString(36)}-${items.value.length}`, deptId: '', title: '', standard: '', due: '' });
+function add(deptId = ''): void {
+  items.value.push({ id: `new-${Date.now().toString(36)}-${items.value.length}`, deptId, title: '', standard: '', due: '' });
   dirty.value = true;
 }
+
+/** 按部门切换：'' = 全部，'-' = 还没选部门的，其余是部门 id */
+const deptTab = ref('');
+interface DeptGroup { key: string; name: string; lead: string; warn: boolean; rows: Array<{ x: MmPlanItem; i: number }> }
+/** 方案里出现的部门（按第一次出现的先后），没选部门的排最后；行带着在整个方案里的序号 */
+const deptGroups = computed<DeptGroup[]>(() => {
+  const map = new Map<string, DeptGroup>();
+  items.value.forEach((x, i) => {
+    const key = x.deptId || '';
+    let g = map.get(key);
+    if (!g) {
+      const d = key ? defaultOf(key) : null;
+      g = {
+        key,
+        name: key ? deptName(key) : i18nT('未选部门'),
+        lead: d ? (d.remembered ? i18nT('默认下发：{name}（上次选的）', { name: d.name }) : i18nT('默认下发：{name}', { name: d.name })) : i18nT('没有默认下发人，请逐项选人'),
+        warn: false,
+        rows: [],
+      };
+      map.set(key, g);
+    }
+    g.rows.push({ x, i });
+    if (!x.deptId || !x.title.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(x.due || '') || (!x.assigneeId && people.value.depts.length && !leaderOf(x.deptId))) g.warn = true;
+  });
+  const list = [...map.values()];
+  return [...list.filter((g) => g.key), ...list.filter((g) => !g.key)];
+});
+const shownGroups = computed(() => (!deptTab.value ? deptGroups.value : deptGroups.value.filter((g) => (g.key || '-') === deptTab.value)));
+// 选中的部门已经没有任务了（都挪走 / 删掉了）：回到「全部」
+watch(deptGroups, (gs) => { if (deptTab.value && !gs.some((g) => (g.key || '-') === deptTab.value)) deptTab.value = ''; });
 function remove(i: number): void {
   items.value.splice(i, 1);
   dirty.value = true;
@@ -305,17 +368,40 @@ onMounted(async () => {
 .mm-plan__md :deep(p) { margin: 0 0 6px; }
 .mm-plan__md :deep(ul), .mm-plan__md :deep(ol) { margin: 0 0 6px; padding-inline-start: 20px; }
 .mm-plan__textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: var(--radius-3); border: 1px solid var(--color-brand); background: var(--color-bg-input); color: var(--color-text-primary); font: inherit; font-size: var(--font-size-md); line-height: 1.6; resize: vertical; }
+/* 部门标签（按部门切换） */
+.mm-plan__dtabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.mm-plan__dtab {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: var(--radius-3);
+  border: 1px solid var(--color-border); background: var(--color-bg-card); color: var(--color-text-primary); font: inherit; font-size: 13px; cursor: pointer;
+}
+.mm-plan__dtab:hover { border-color: color-mix(in srgb, var(--color-brand) 45%, var(--color-border)); }
+.mm-plan__dtab .n { font-size: 11.5px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.mm-plan__dtab.on { background: var(--color-text-primary); border-color: var(--color-text-primary); color: var(--color-bg-card); font-weight: 700; }
+.mm-plan__dtab.on .n { color: color-mix(in srgb, var(--color-bg-card) 75%, transparent); }
+.mm-plan__dtab .dot { position: absolute; top: 4px; inset-inline-end: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--color-warning); }
+/* 每个部门一张卡片 */
+.mm-plan__dcard { border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); overflow: hidden; }
+.mm-plan__dcard .ss-table-wrap { border: none; border-radius: 0; }
+.mm-plan__dhead { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--color-border); flex-wrap: wrap; }
+.mm-plan__dhead b { font-size: 15px; }
+.mm-plan__dico {
+  width: 30px; height: 30px; border-radius: var(--radius-3); display: grid; place-items: center; flex: none;
+  background: var(--color-text-primary); color: var(--color-bg-card); font-weight: 800; font-size: 14px;
+}
+.mm-plan__dlead { font-size: 12.5px; color: var(--color-text-secondary); }
 /* 固定列宽：执行事项 / 交付标准吃剩下的宽度，其余列定宽，输入框撑满单元格，提示文字换行——不再横向溢出 */
 .mm-plan__table { table-layout: fixed; width: 100%; }
-.mm-plan__table col.c-no { width: 36px; }
-.mm-plan__table col.c-dept { width: 128px; }
+.mm-plan__table col.c-no { width: 40px; }
 .mm-plan__table col.c-due { width: 148px; }
-.mm-plan__table col.c-to { width: 200px; }
-.mm-plan__table col.c-del { width: 40px; }
-/* 只读时部门 / 时间 / 下发给都是短文字，多让些宽度给执行事项和交付标准 */
-.mm-plan__table:not(.edit) col.c-dept { width: 96px; }
-.mm-plan__table:not(.edit) col.c-due { width: 104px; }
-.mm-plan__table:not(.edit) col.c-to { width: 112px; }
+.mm-plan__table col.c-to { width: 240px; }
+.mm-plan__table col.c-ops { width: 168px; }
+/* 只读时时间 / 下发给都是短文字，多让些宽度给执行事项和交付标准 */
+.mm-plan__table:not(.edit) col.c-due { width: 110px; }
+.mm-plan__table:not(.edit) col.c-to { width: 120px; }
+.mm-plan__title { font-weight: 700; }
+.mm-plan__due.late { color: var(--color-danger); font-weight: 600; }
+.mm-plan__ops { display: flex; align-items: center; gap: 6px; }
+.mm-plan__ops select { flex: 1; min-width: 0; }
 .mm-plan__table td, .mm-plan__table th { white-space: normal; vertical-align: top; }
 .mm-plan__table select, .mm-plan__table input { width: 100%; box-sizing: border-box; min-width: 0; }
 .mm-plan__table td.wrap { white-space: normal; word-break: break-word; }
@@ -324,7 +410,9 @@ onMounted(async () => {
 .mm-plan__warn { display: block; font-size: 11px; color: var(--color-warning); }
 .mm-plan__del { color: var(--color-danger); font-size: 16px; }
 .mm-plan__to { min-width: 0; }
-.mm-plan__none { text-align: center; color: var(--color-text-secondary); }
+/* 选人框自带 220px 最小宽度：在格子里撑满、不再压到旁边的完成时间 */
+.mm-plan__to :deep(.mm-pss) { min-width: 0; width: 100%; box-sizing: border-box; }
+.mm-plan__none { margin: 0; padding: 14px; text-align: center; color: var(--color-text-secondary); border: 1px dashed var(--color-border); border-radius: var(--radius-4); }
 .mm-plan__problems { margin: 0; padding: 8px 12px 8px 28px; border-radius: var(--radius-4); background: color-mix(in srgb, var(--color-warning) 10%, transparent); color: var(--color-warning); font-size: 12.5px; display: grid; gap: 2px; }
 .spin { animation: mm-spin 1s linear infinite; }
 @keyframes mm-spin { to { transform: rotate(360deg); } }

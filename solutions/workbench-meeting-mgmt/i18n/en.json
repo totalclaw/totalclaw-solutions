@@ -1955,5 +1955,13 @@
   "{h} 小时 {m} 分": "{h} h {m} min",
   "{p0} · 异议处理中，等 {p1} 复核 · 截止 {p2}": "{p0} · Objection in progress, waiting for {p1} to review · Due {p2}",
   "{p0} · 异议处理中，等 {p1} 裁决 · 截止 {p2}": "{p0} · Objection in progress, waiting for {p1} to rule · Due {p2}",
-  "本周": "This week"
+  "本周": "This week",
+  "加一项": "Add item",
+  "未选部门": "No department",
+  "按部门查看": "View by department",
+  "这个部门还有没填完的任务": "This department has unfinished items",
+  "没有默认下发人，请逐项选人": "No default assignee; pick one for each item",
+  "默认下发：{name}": "Default assignee: {name}",
+  "默认下发：{name}（上次选的）": "Default assignee: {name} (last picked)",
+  "换部门": "Change department"
 }

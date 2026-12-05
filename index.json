@@ -1493,7 +1493,7 @@
       "icon": "icon-solutions",
       "order": 230,
       "description": "以项目会议为源头：上传录音、录屏或文字记录，本机转写并按声纹识别发言人，发言人确认、主持人终审后生成正式纪要；AI 从决议拆出任务派给各部门负责人，跟进进度、处理异议与裁决，最后生成项目总结并归档。",
-      "version": "2.0.34",
+      "version": "2.0.35",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1541,10 +1541,10 @@
       "capabilities": [],
       "path": "solutions/workbench-meeting-mgmt",
       "fileCount": 12,
-      "size": 3077086,
-      "treeDigest": "8ceaee29d9d4249d2e07769b60fa6a6b67a0e92cc98c2f3137ca1fe97705fcfc",
+      "size": 3089154,
+      "treeDigest": "c439aed4cb318b027e5f332d8ccb021d0a6d9fcaf2132e28e2305baa7411ce7b",
       "largeAssets": [],
-      "changelog": "- 首页「待处理」改回按紧急程度分组（紧急 / 今天 / 本周，和手机页一致，只出有事项的组），每条标题前的小标签改为标出来自哪个模块（会议 / 任务 / 项目）。",
+      "changelog": "- 执行方案的任务清单改成按部门切换：上面一排部门标签（「全部」+ 方案里出现的每个部门，带件数；还有没填完的标橙点），下面每个部门一张卡片，卡片头写部门名和默认下发给谁，表格列为 执行事项 / 下发给 / 完成时间 / 交付标准。「全部」时各部门卡片依次排开；在某个部门下「添加任务」直接带上这个部门；换部门在每行右侧的下拉里，换了这一项会挪到对应部门。",
       "filesRef": "index/workbench-meeting-mgmt.json"
     },
     {
