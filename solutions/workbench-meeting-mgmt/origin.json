@@ -126,6 +126,22 @@
       "from": "main/services/meetingMgmt/pipeline/diarize.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/pipeline/glossaryTransplant.test.ts",
+      "from": "main/services/meetingMgmt/pipeline/glossaryTransplant.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/pipeline/glossaryTransplant.ts",
+      "from": "main/services/meetingMgmt/pipeline/glossaryTransplant.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/pipeline/hotwordModel.test.ts",
+      "from": "main/services/meetingMgmt/pipeline/hotwordModel.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/pipeline/hotwordModel.ts",
+      "from": "main/services/meetingMgmt/pipeline/hotwordModel.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/pipeline/index.test.ts",
       "from": "main/services/meetingMgmt/pipeline/index.test.ts"
     },
@@ -476,6 +492,10 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/SegmentSpeakerPicker.vue",
       "from": "renderer/workbenches/meeting-mgmt/SegmentSpeakerPicker.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/SettingsAi.hotword.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/SettingsAi.hotword.test.ts"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/SettingsAi.vue",

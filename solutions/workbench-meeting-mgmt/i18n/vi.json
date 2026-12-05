@@ -5,7 +5,6 @@
   "{p0} 段的校对结果没通过核对（凭空多出数字、大段删改等），保留了原文": "Kết quả hiệu đính của {p0} đoạn không qua được kiểm tra (xuất hiện số không ai nói, xóa sửa nhiều, v.v.) nên đã giữ nguyên văn bản gốc",
   "转写术语表（热词）": "Bảng thuật ngữ cho bản ghi (từ khóa)",
   "一行一个，例如：漏扫率、错分率、签收率、D仓、中班": "Mỗi dòng một từ, ví dụ: tỷ lệ quét sót, tỷ lệ phân loại sai, tỷ lệ ký nhận, Kho D, ca giữa",
-  "公司自己的指标名、仓号、班次、产品名、客户名等。语音识别常把这类词听成读音相近的别的词（「漏扫率」听成「漏水率」），转写后大模型校对时按这张表改回来；没连上大模型时不生效。": "Tên chỉ số, mã kho, ca làm việc, tên sản phẩm và tên khách hàng của chính công ty bạn. Nhận dạng giọng nói thường nghe nhầm những từ này thành từ khác có cách đọc gần giống; sau khi chuyển thành văn bản, bước hiệu đính bằng AI sẽ dựa vào bảng này để sửa lại. Không có tác dụng khi không kết nối được mô hình AI.",
   "、": ", ",
   "{p0}-录音.wav": "{p0}-ghi-am.wav",
   "- {p0}：{p1}（{p2} 前完成）": "- {p0}: {p1} (hoàn thành trước {p2})",
@@ -1919,5 +1918,14 @@
   "，{b} 人失败：{names}": ", {b} người thất bại: {names}",
   "，文字：{name}": ", văn bản: {name}",
   "：": ": ",
-  "；": "; "
+  "；": "; ",
+  "填了转写术语表，但还没下载热词增强模型：术语表只在大模型校对时参考（系统设置 → AI 能力配置里可以下载）": "Đã điền bảng thuật ngữ nhưng chưa tải mô hình từ khóa, nên bảng thuật ngữ chỉ được dùng khi AI hiệu đính (có thể tải trong Cài đặt hệ thống → Năng lực AI)",
+  "热词增强模型没有加载起来，这次只用术语表做大模型校对": "Không tải được mô hình từ khóa; lần này bảng thuật ngữ chỉ được dùng cho bước AI hiệu đính",
+  "热词增强：按术语表纠正了 {p0} 处": "Từ khóa: đã sửa {p0} thuật ngữ theo bảng thuật ngữ",
+  "热词增强模型": "Mô hình từ khóa",
+  "热词增强模型已就绪": "Mô hình từ khóa đã sẵn sàng",
+  "转写时按术语表识别行业词，不用等大模型校对；术语表为空时不起作用。": "Thuật ngữ ngành trong bảng được nhận dạng ngay khi chuyển giọng nói thành văn bản, không cần chờ AI hiệu đính. Không có tác dụng khi bảng thuật ngữ trống.",
+  "热词增强模型未下载": "Chưa tải mô hình từ khóa",
+  "下载后（约 {n} MB），本机转写时就按术语表识别行业词，比只靠大模型校对准；录音不出这台电脑。": "Sau khi tải (khoảng {n} MB), việc chuyển giọng nói thành văn bản trên máy sẽ nhận dạng thuật ngữ ngành trong bảng, chính xác hơn chỉ dựa vào AI hiệu đính. Bản ghi âm không rời khỏi máy tính này.",
+  "公司自己的指标名、仓号、班次、产品名、客户名等。语音识别常把这类词听成读音相近的别的词（「漏扫率」听成「漏水率」）：下好热词增强模型后，转写时就按这张表识别；连上大模型时，校对还会再按它改一遍。": "Tên chỉ số, mã kho, ca làm việc, tên sản phẩm và tên khách hàng của chính công ty bạn. Nhận dạng giọng nói thường nghe nhầm những từ này thành từ khác có cách đọc gần giống: sau khi tải mô hình từ khóa, bước chuyển giọng nói thành văn bản sẽ nhận dạng theo bảng này; khi kết nối mô hình AI, bước hiệu đính sẽ sửa lại theo bảng này thêm một lần nữa."
 }

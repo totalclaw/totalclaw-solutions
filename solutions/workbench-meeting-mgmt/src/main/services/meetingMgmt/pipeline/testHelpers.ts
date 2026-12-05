@@ -106,6 +106,8 @@ export interface FakeWorkerOptions {
   emb?: (start: number, end: number, k: number) => number[] | null;
   /** optional secondary (ERes2NetV2) embedding for a slice */
   emb2?: (start: number, end: number, k: number) => number[] | null;
+  /** 热词增强转写（只有转写参数里带了 hwDir / hotwords 时才给）；model = 整个转写参数字符串 */
+  hw?: (start: number, end: number, model: string) => string | undefined;
   asr?: boolean;
   emb_?: boolean;
   /** throw on the n-th request (1-based) to exercise retry */
@@ -165,6 +167,7 @@ export function fakeWorkerFactory(o: FakeWorkerOptions = {}) {
         (req.slices as number[][]).forEach(([s, e], k) => {
           const msg: any = { id: 1, i: k };
           if (req.asr && w.ready!.asr) msg.text = o.text ? o.text(s!, e!, req.prompt || '') : `t${Math.round(s! * 10)}`;
+          if (req.asr && w.ready!.asr && o.hw && /"hwDir"/.test(String(spec.model || ''))) { const h = o.hw(s!, e!, String(spec.model)); if (h !== undefined) msg.hw = h; }
           if (req.emb && w.ready!.emb) msg.emb = o.emb ? o.emb(s!, e!, k) : speakerVector(1, 0.1, k);
           onItem(msg);
         });

@@ -155,6 +155,39 @@ describe.skipIf(!FFMPEG || !FFPROBE || !hasEncoder('aac'))('runMeetingPipeline',
     expect(r.segments.find(x => x.text.includes('接口开发'))!.speakerLabel).toBe('S2');
   });
 
+  it('热词增强：填了术语表、下好了模型 → 转写参数带热词，热词转写里的术语移植进主转写，处理记录写纠正几处；没下模型只提示', async () => {
+    const models: string[] = [];
+    const fake = fakeWorkerFactory({
+      text: (s, e) => (who(s, e) === 'B' ? '整体的漏水率有所上升它的轻松也跟着上升' : '今天讨论二期上线'),
+      hw: (s, e, model) => { models.push(model); return who(s, e) === 'B' ? '整体的漏扫率有所上升它的签收也跟着上升' : '今天讨论二期上线'; },
+      emb: (s, e, k) => voice(who(s, e) === 'A' ? 1 : 2, Math.round(s * 10) + k),
+    });
+    const run = async (hotwordDir: string | null) => {
+      useRuntime({ fireRedDir: '/fake/fr', senseVoiceDir: '/fake/sv', hotwordDir }, fake);
+      const stages: string[] = [];
+      const r = await runMeetingPipeline({
+        meetingId: 'm-hw', workDir: join(dir, `w-hw-${hotwordDir ? 1 : 0}`), files: [file(m4a, '会议录音.m4a')], attendees, voiceprints: [],
+        threshold: 0.5, asr: 'local', glossary: ['漏扫率', '签收率', 'D仓'], llm: async () => null,
+        onStage: (_s, _p, t) => { if (t) stages.push(t); },
+      });
+      return { r, stages };
+    };
+    const on = await run('/fake/hw');
+    const b = on.r.segments.find((x) => x.text.includes('上升'))!;
+    expect(b.text).toContain('漏扫率');
+    expect(b.text).toContain('签收');
+    expect(b.text).not.toContain('漏水率');
+    expect(on.stages).toContain('热词增强：按术语表纠正了 2 处');
+    const cfg = JSON.parse(models[0]!.slice('sherpa:'.length));
+    expect(cfg).toMatchObject({ hwDir: '/fake/hw', hotwords: ['漏扫率', '漏扫', '签收率', '签收', 'd仓'] });
+
+    models.length = 0;
+    const off = await run(null);
+    expect(models).toHaveLength(0);
+    expect(off.r.segments.find((x) => x.text.includes('上升'))!.text).toContain('漏水率');
+    expect(off.stages.some((t) => t.includes('还没下载热词增强模型'))).toBe(true);
+  });
+
   it('带提示时只念出提示语的片：不带提示重转（只转写不再提声纹），繁体转简体，内容不丢', async () => {
     const log: Array<{ op: string; slices: number[][]; spec: any }> = [];
     const reqs: any[] = [];

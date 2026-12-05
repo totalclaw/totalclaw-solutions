@@ -12,6 +12,7 @@ import { cpus, totalmem } from 'node:os';
 import { dirname, join } from 'node:path';
 import { t as i18nT } from '@totalclaw/i18n';
 import { autoParallelism } from './pipeline/runtime';
+import { HOTWORD_MODEL_FILES, MEETING_HOTWORD_ID, hotwordModelTargetDir } from './pipeline/hotwordModel';
 import { diskFullError, ensureFreeSpace, freeDiskBytes, isDiskFullError } from './pipeline/audio';
 
 export interface HardwareInfo {
@@ -95,7 +96,7 @@ export function recommendAsr(hw: HardwareInfo): AsrRecommendation {
 // ─── 会议语音模型 CDN 直下（断点续传 + SHA-256 校验，不依赖外网 HF / GitHub 代理）─────────
 
 export const MEETING_MODELS_CDN_BASE = 'https://cdn2.taituai.com/meeting-models';
-export const ALLOWED_MEETING_MODEL_IDS = new Set<string>([MEETING_ASR_IDS.sensevoice, MEETING_ASR_IDS.firered, SPEAKER_INSTALL_ID, OVERLAP_INSTALL_ID]);
+export const ALLOWED_MEETING_MODEL_IDS = new Set<string>([MEETING_ASR_IDS.sensevoice, MEETING_ASR_IDS.firered, SPEAKER_INSTALL_ID, OVERLAP_INSTALL_ID, MEETING_HOTWORD_ID]);
 
 export interface CdnModelFileSpec {
   file: string;
@@ -140,6 +141,7 @@ function modelLabel(id: string): string {
   if (id === MEETING_ASR_IDS.sensevoice) return 'SenseVoice';
   if (id === SPEAKER_INSTALL_ID) return i18nT('声纹模型 CAM++');
   if (id === OVERLAP_INSTALL_ID) return i18nT('重叠说话检测模型');
+  if (id === MEETING_HOTWORD_ID) return i18nT('热词增强模型');
   return id;
 }
 
@@ -150,6 +152,11 @@ type CdnTarget = { destDir: string; label: string; files: CdnModelFileSpec[]; re
  * 否则 HF 缓存里有一份「大小对、内容坏」的模型时，核对 / 重下都只看默认位置 —— 白下 1.2GB，运行时仍加载坏的那份。
  */
 async function resolveCdnTarget(id: string): Promise<CdnTarget | null> {
+  if (id === MEETING_HOTWORD_ID) {
+    // 方案自带的固定版本（宿主没有这个模型的规格）：落到 <语音模型目录>/meeting-hotword/<版本名>/
+    const { whisperModelsDir } = await import('../whisperModels');
+    return { destDir: hotwordModelTargetDir(whisperModelsDir()), label: modelLabel(id), files: HOTWORD_MODEL_FILES.map((f) => ({ ...f })) };
+  }
   if (id === MEETING_ASR_IDS.sensevoice || id === MEETING_ASR_IDS.firered) {
     const sam = await import('../streamingAsrModel');
     const spec = sam.streamingAsrSpec(id);

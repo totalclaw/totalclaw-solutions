@@ -29,6 +29,54 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts
+function hotwordModelTargetDir(modelsDir) {
+  return (0, import_node_path2.join)(modelsDir, "meeting-hotword", HOTWORD_MODEL_DIRNAME);
+}
+function hotwordModelReadyDir(modelsDir) {
+  if (!modelsDir) return null;
+  const dir = hotwordModelTargetDir(modelsDir);
+  try {
+    return HOTWORD_MODEL_FILES.every((f) => (0, import_node_fs2.statSync)((0, import_node_path2.join)(dir, f.file)).size === f.bytes) ? dir : null;
+  } catch {
+    return null;
+  }
+}
+function hotwordsFromGlossary(glossary) {
+  const out = [];
+  const add = (w) => {
+    const t = w.replace(/\s+/g, "").toLowerCase();
+    if (t.length < 2 || t.length > HOTWORD_MAX_LEN || out.includes(t)) return;
+    out.push(t);
+  };
+  for (const g of glossary) {
+    add(g);
+    const t = g.replace(/\s+/g, "");
+    if (t.length >= 3 && /[率量]$/.test(t)) add(t.slice(0, -1));
+    if (out.length >= HOTWORD_MAX_COUNT) break;
+  }
+  return out.slice(0, HOTWORD_MAX_COUNT);
+}
+var import_node_fs2, import_node_path2, MEETING_HOTWORD_ID, HOTWORD_MODEL_DIRNAME, HOTWORD_MODEL_FILES, HOTWORD_MODEL_MB, HOTWORD_MAX_LEN, HOTWORD_MAX_COUNT;
+var init_hotwordModel = __esm({
+  "../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts"() {
+    import_node_fs2 = require("node:fs");
+    import_node_path2 = require("node:path");
+    MEETING_HOTWORD_ID = "asr-meeting-seaco-hotword";
+    HOTWORD_MODEL_DIRNAME = "seaco-paraformer-zh-hotword-int8-2026-12-04";
+    HOTWORD_MODEL_FILES = [
+      { file: "model_quant.onnx", sha256: "5355403f76052eae1060f6c9a6332681c6725ee65c7603051edd9e4dc367c9a5", bytes: 319232786 },
+      { file: "model_eb.onnx", sha256: "0e68097646913ffaa2677be63a669cd1de956fce0768fd2eee6cbfc2f39465d3", bytes: 34026073 },
+      { file: "tokens.json", sha256: "2b20c2b12572d682afff84ce1c8d560f67b8b32a4c1f21567411d141ed352127", bytes: 93676 },
+      { file: "am.mvn", sha256: "29b3c740a2c0cfc6b308126d31d7f265fa2be74f3bb095cd2f143ea970896ae5", bytes: 11203 },
+      { file: "README.md", sha256: "6ef8426b800fb96f958035b670858eae039d63565f8242c44fd4e3cb58e201ee", bytes: 974 }
+    ];
+    HOTWORD_MODEL_MB = Math.round(HOTWORD_MODEL_FILES.reduce((s, f) => s + f.bytes, 0) / 1048576);
+    HOTWORD_MAX_LEN = 10;
+    HOTWORD_MAX_COUNT = 200;
+  }
+});
+
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts
 var runtime_exports = {};
 __export(runtime_exports, {
@@ -62,14 +110,15 @@ function pickMeetingAsrEngine(rt, pref = "auto", lang = "zh", memGb = (0, import
   if (rt.fireRedDir) return { engine: "firered", note: "lang_unsupported" };
   return { engine: null };
 }
-function asrModelArg(engine, rt, lang) {
+function asrModelArg(engine, rt, lang, hot) {
   if (engine === "whisper") return rt.whisperModel || "";
   const normLang = String(lang || "").toLowerCase();
   const svLang = SV_LANG_LOCK.has(normLang) ? normLang : void 0;
+  const hw = hot?.dir && hot.words.length && (!normLang || normLang.startsWith("zh")) ? { hwDir: hot.dir, hotwords: hot.words } : {};
   if (engine === "firered") {
-    return `sherpa:${JSON.stringify({ kind: "fire_red_aed", dir: rt.fireRedDir, ...rt.senseVoiceDir ? { svDir: rt.senseVoiceDir } : {}, ...svLang ? { lang: svLang } : {} })}`;
+    return `sherpa:${JSON.stringify({ kind: "fire_red_aed", dir: rt.fireRedDir, ...rt.senseVoiceDir ? { svDir: rt.senseVoiceDir } : {}, ...svLang ? { lang: svLang } : {}, ...hw })}`;
   }
-  return `sherpa:${JSON.stringify({ kind: "sense_voice", dir: rt.senseVoiceDir, ...svLang ? { lang: svLang } : {} })}`;
+  return `sherpa:${JSON.stringify({ kind: "sense_voice", dir: rt.senseVoiceDir, ...svLang ? { lang: svLang } : {}, ...hw })}`;
 }
 function asrEngineLabel(engine, rt) {
   return engine === "firered" ? "FireRedASR2" : engine === "sensevoice" ? "SenseVoice" : rt.whisperModel || "Whisper";
@@ -112,6 +161,7 @@ async function defaultRuntime() {
     overlapModel: typeof overlapModelPath === "function" ? overlapModelPath() : null,
     senseVoiceDir: sam.meetingAsrModelDir(sam.MEETING_ASR_SENSEVOICE_ID),
     fireRedDir: sam.meetingAsrModelDir(sam.MEETING_ASR_FIRERED_ID),
+    hotwordDir: hotwordModelReadyDir(modelsDir),
     env: (() => {
       const e = buildPythonEnv({ ...process.env });
       delete e.PYTHONPATH;
@@ -161,6 +211,7 @@ var import_os, SENSEVOICE_LANGS, FIRERED_LANGS, FIRERED_MIN_MEM_GB, SV_LANG_LOCK
 var init_runtime = __esm({
   "../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts"() {
     import_os = require("os");
+    init_hotwordModel();
     SENSEVOICE_LANGS = ["zh", "yue", "en", "ja", "ko"];
     FIRERED_LANGS = ["zh", "yue", "en"];
     FIRERED_MIN_MEM_GB = 12;
@@ -181,8 +232,8 @@ __export(entry_main_exports, {
 module.exports = __toCommonJS(entry_main_exports);
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
-var import_node_fs6 = require("node:fs");
-var import_node_path6 = require("node:path");
+var import_node_fs7 = require("node:fs");
+var import_node_path7 = require("node:path");
 var import_electron = require("electron");
 var import_ipc_contracts = require("npm:@totalclaw/ipc-contracts");
 var import_i18n19 = require("npm:@totalclaw/i18n");
@@ -191,8 +242,8 @@ var import_userFacingError = require("host:apps/desktop-shell/src/main/utils/use
 var import_quitRegistry = require("host:apps/desktop-shell/src/main/util/quitRegistry.ts");
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
-var import_node_fs5 = require("node:fs");
-var import_node_path5 = require("node:path");
+var import_node_fs6 = require("node:fs");
+var import_node_path6 = require("node:path");
 var import_node_crypto6 = require("node:crypto");
 var import_i18n18 = require("npm:@totalclaw/i18n");
 
@@ -3966,10 +4017,12 @@ sv_err = None
 sherpa = None
 sherpa_kind = None
 sherpa_sv = None  # FireRedASR2 \u7684\u515C\u5E95\uFF1A\u540C\u4E00\u7247 SenseVoice \u4E5F\u8F6C\u4E00\u904D\uFF0CFireRed \u6F0F\u5B57 / \u590D\u8BFB / \u566A\u58F0\u91CC\u8DD1\u98DE\u65F6\u7528\u5B83
+_hw_cfg = ("", [])  # \u70ED\u8BCD\u589E\u5F3A\uFF08SeACo-Paraformer\uFF09\uFF1A\u6A21\u578B\u76EE\u5F55\u4E0E\u70ED\u8BCD\uFF0C\u89C1 SeacoHotword
 sv_lang = "auto"
 if model_name.startswith("sherpa:"):
     try:
         cfg = json.loads(model_name[len("sherpa:"):])
+        _hw_cfg = (cfg.get("hwDir") or "", cfg.get("hotwords") or [])
         sherpa_kind = cfg.get("kind")
         d = cfg.get("dir") or ""
         _cfg_lang = (cfg.get("lang") or "auto").strip().lower()
@@ -4082,6 +4135,114 @@ if overlap_path:
     except Exception as e:
         ovl_err = "overlap model unavailable: %s" % e
         ovl_code = _err_code(e)
+
+# \u2500\u2500 \u70ED\u8BCD\u589E\u5F3A\uFF1ASeACo-Paraformer\uFF08FunASR\uFF0CONNX\uFF09\u3002\u53EA\u7528 numpy + onnxruntime + kaldi_native_fbank\uFF0C
+#    \u4E0E\u5B98\u65B9 funasr_onnx \u7684 SeacoParaformer \u9010\u5B57\u4E00\u81F4\uFF082026-12-04 \u672C\u673A\u5BF9\u7167 52 \u5757\u5168\u540C\uFF09\u3002\u4E3B\u8F6C\u5199\u7167\u65E7\uFF0C\u5B83\u53EA\u7ED9\u300C\u672F\u8BED\u8868\u91CC\u7684\u8BCD\u300D \u2500\u2500
+class SeacoHotword:
+    MAX_HW_LEN = 10
+
+    def __init__(self, model_dir, threads):
+        import onnxruntime as ort
+        import kaldi_native_fbank as _knf
+        self.knf = _knf
+        _require_files(model_dir, ("model_quant.onnx", "model_eb.onnx", "tokens.json", "am.mvn"))
+        so = ort.SessionOptions()
+        so.intra_op_num_threads = threads
+        so.inter_op_num_threads = 1
+        with _in_dir(model_dir):
+            self.bb = ort.InferenceSession("model_quant.onnx", sess_options=so, providers=["CPUExecutionProvider"])
+            self.eb = ort.InferenceSession("model_eb.onnx", sess_options=so, providers=["CPUExecutionProvider"])
+            with open("tokens.json", encoding="utf-8") as f:
+                self.tokens = json.load(f)
+            self.cmvn = self._load_cmvn("am.mvn")
+        self.vocab = {t: i for i, t in enumerate(self.tokens)}
+        self.unk = len(self.tokens) - 1
+        o = _knf.FbankOptions()
+        o.frame_opts.samp_freq = 16000
+        o.frame_opts.dither = 0.0
+        o.frame_opts.window_type = "hamming"
+        o.frame_opts.frame_shift_ms = 10.0
+        o.frame_opts.frame_length_ms = 25.0
+        o.mel_opts.num_bins = 80
+        o.energy_floor = 0
+        o.frame_opts.snip_edges = True
+        self.opts = o
+        self._hw_key = None
+        self._hw_embed = None
+
+    @staticmethod
+    def _load_cmvn(path):
+        with open(path, encoding="utf-8") as f:
+            lines = [l for l in f.readlines() if l.split()]
+        means, vars_ = [], []
+        for i, l in enumerate(lines):
+            it = l.split()
+            nxt = lines[i + 1].split() if i + 1 < len(lines) else []
+            if it[0] == "<AddShift>" and nxt and nxt[0] == "<LearnRateCoef>":
+                means = nxt[3:len(nxt) - 1]
+            elif it[0] == "<Rescale>" and nxt and nxt[0] == "<LearnRateCoef>":
+                vars_ = nxt[3:len(nxt) - 1]
+        return np.array([means, vars_], dtype=np.float64)
+
+    def _feats(self, audio):
+        fb = self.knf.OnlineFbank(self.opts)
+        fb.accept_waveform(16000, (audio * 32768.0).tolist())
+        fb.input_finished()
+        n = fb.num_frames_ready
+        if n == 0:
+            return None
+        x = np.stack([fb.get_frame(i) for i in range(n)]).astype(np.float32)
+        # LFR\uFF1A7 \u5E27\u62FC 1 \u5E27\u3001\u6B65\u957F 6\uFF08\u5DE6\u8865 3 \u5E27\u9996\u5E27\uFF0C\u672B\u5C3E\u4E0D\u591F\u7528\u672B\u5E27\u8865\uFF09\uFF1B\u518D\u6309 am.mvn \u5F52\u4E00\u5316
+        m, st = 7, 6
+        T = x.shape[0]
+        t_lfr = int(np.ceil(T / st))
+        x = np.vstack([np.tile(x[0], ((m - 1) // 2, 1)), x])
+        T += (m - 1) // 2
+        rows = []
+        for i in range(t_lfr):
+            if m <= T - i * st:
+                rows.append(x[i * st:i * st + m].reshape(-1))
+            else:
+                fr = x[i * st:].reshape(-1)
+                rows.append(np.hstack([fr] + [x[-1]] * (m - (T - i * st))))
+        f = np.vstack(rows).astype(np.float32)
+        d = f.shape[1]
+        return ((f + self.cmvn[0:1, :d]) * self.cmvn[1:2, :d]).astype(np.float32)
+
+    def _bias(self, hotwords):
+        key = tuple(hotwords)
+        if key == self._hw_key:
+            return self._hw_embed
+        hws = [h[:self.MAX_HW_LEN] for h in hotwords if h]
+        lens = [len(h) - 1 for h in hws] + [0]
+        ids = [[self.vocab.get(c, self.unk) for c in h] for h in hws] + [[1]]
+        pad = np.zeros((len(ids), self.MAX_HW_LEN), dtype=np.int32)
+        for i, r in enumerate(ids):
+            pad[i, :len(r)] = r
+        emb = self.eb.run(None, {self.eb.get_inputs()[0].name: pad})[0]
+        emb = emb.transpose(1, 0, 2)[np.arange(len(ids)), np.array(lens)]
+        self._hw_key, self._hw_embed = key, emb.astype(np.float32)
+        return self._hw_embed
+
+    def __call__(self, audio, hotwords):
+        f = self._feats(np.asarray(audio, dtype=np.float32))
+        if f is None or f.shape[0] < 1:
+            return ""
+        out = self.bb.run(None, {"speech": f[None], "speech_lengths": np.array([f.shape[0]], dtype=np.int32), "bias_embed": self._bias(hotwords)[None]})
+        ids = [i for i in out[0][0].argmax(-1).tolist() if i not in (0, 2)]
+        n = int(np.asarray(out[1]).reshape(-1)[0]) - 1  # predictor_bias = 1
+        toks = [self.tokens[i] for i in ids][:max(0, n)]
+        return "".join(t.replace("@@", "") for t in toks if t not in ("<s>", "</s>", "<unk>", "<blank>"))
+
+seaco = None
+hw_err = None
+hw_words = [str(w) for w in (_hw_cfg[1] or []) if w][:200]
+if _hw_cfg[0] and hw_words:
+    try:
+        seaco = SeacoHotword(_hw_cfg[0], max(1, min(4, threads)))
+    except Exception as e:
+        seaco = None
+        hw_err = "hotword model unavailable: %s" % e
 
 has_asr = asr is not None or sherpa is not None
 if model_name and not has_asr and not (campp_path or campp2_path):
@@ -4473,11 +4634,22 @@ def _choose(q_raw, s_text):
             return sc, True
     return qc, False
 
+def _with_hw(items, pieces):
+    # \u70ED\u8BCD\u589E\u5F3A\uFF1A\u540C\u4E00\u7247\u5E26\u70ED\u8BCD\u518D\u8F6C\u4E00\u904D\uFF0C\u7ED3\u679C\u653E hw\uFF08TS \u4FA7\u53EA\u628A\u5176\u4E2D\u7684\u672F\u8BED\u6309\u4F4D\u7F6E\u79FB\u690D\u8FDB\u4E3B\u8F6C\u5199\uFF09\uFF1B\u5931\u8D25\u4E0D\u5F71\u54CD\u4E3B\u8F6C\u5199
+    if seaco is None or not hw_words:
+        return items
+    for it, a in zip(items, pieces):
+        try:
+            it["hw"] = seaco(a, hw_words)
+        except Exception as e:
+            it["hwError"] = str(e)[:200]
+    return items
+
 def sherpa_many(pieces):
     if sherpa_kind == "sense_voice":
         results = _decode_batch(sherpa, pieces)
-        return [{"text": _clean_sherpa(r.text, len(a) / 16000.0), "lp": None, "ns": None, "dropped": 0, "lang": _sherpa_lang(r)}
-                for a, r in zip(pieces, results)]
+        return _with_hw([{"text": _clean_sherpa(r.text, len(a) / 16000.0), "lp": None, "ns": None, "dropped": 0, "lang": _sherpa_lang(r)}
+                for a, r in zip(pieces, results)], pieces)
     sv_results = _decode_batch(sherpa_sv, pieces) if sherpa_sv is not None else [None] * len(pieces)
     main_results = _decode_batch(sherpa, pieces)
     outs = []
@@ -4497,9 +4669,9 @@ def sherpa_many(pieces):
         if alt:
             item["alt"] = alt
         outs.append(item)
-    return outs
+    return _with_hw(outs, pieces)
 
-emit({"ready": True, "asr": has_asr, "engine": sherpa_kind or ("whisper" if asr is not None else None), "asrError": asr_err, "asrCode": asr_code, "emb": emb_model is not None or emb_model2 is not None, "emb2": emb_model2 is not None, "embError": emb_err, "embCode": emb_code, "fbank": fbank_impl, "model": model_name, "ovl": ovl_model is not None, "ovlError": ovl_err, "ovlCode": ovl_code, "svError": sv_err})
+emit({"ready": True, "asr": has_asr, "engine": sherpa_kind or ("whisper" if asr is not None else None), "asrError": asr_err, "asrCode": asr_code, "emb": emb_model is not None or emb_model2 is not None, "emb2": emb_model2 is not None, "embError": emb_err, "embCode": emb_code, "fbank": fbank_impl, "model": model_name, "ovl": ovl_model is not None, "ovlError": ovl_err, "ovlCode": ovl_code, "svError": sv_err, "hw": seaco is not None, "hwError": hw_err})
 
 for line in sys.stdin:
     line = line.strip()
@@ -9118,6 +9290,120 @@ async function meetingVoiceSample(workDir, ranges) {
   return { ...vector ? { vector } : {}, ...vector2 ? { vector2 } : {}, seconds: Math.round(total * 10) / 10 };
 }
 
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+init_hotwordModel();
+
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/glossaryTransplant.ts
+var DROP_RE = /[\s，。？！；：、,.?!;:“”"'‘’（）()《》【】\[\]…—\-~·]/;
+var DIGIT_RE = /[0-9０-９零〇一二两三四五六七八九十百千万亿]/;
+function contentChars(text) {
+  const chars = [];
+  const pos = [];
+  const ends = [];
+  let at = 0;
+  for (const ch of Array.from(text)) {
+    if (!DROP_RE.test(ch)) {
+      chars.push(ch);
+      pos.push(at);
+      ends.push(at + ch.length);
+    }
+    at += ch.length;
+  }
+  return { chars, pos, ends };
+}
+function transplantTerms(glossary) {
+  const out = [];
+  const add = (w) => {
+    if (w.length >= 2 && !out.some((x) => x.toLowerCase() === w.toLowerCase())) out.push(w);
+  };
+  for (const g of glossary) {
+    const t = String(g || "").replace(/\s+/g, "");
+    add(t);
+    if (t.length >= 3 && /[率量]$/.test(t)) add(t.slice(0, -1));
+  }
+  return out.sort((a, b) => b.length - a.length);
+}
+function transplantGlossaryTerms(main, hw, glossary) {
+  const terms = transplantTerms(glossary);
+  if (!main || !hw || !terms.length) return { text: main, changes: [] };
+  const a = contentChars(main);
+  const b = contentChars(hw);
+  const n = a.chars.length;
+  const m = b.chars.length;
+  if (!n || !m || n * m > 2e6) return { text: main, changes: [] };
+  const lo = (s) => s.toLowerCase();
+  const w = n + 1;
+  const dp = new Uint32Array((m + 1) * w);
+  for (let j2 = 0; j2 <= m; j2++) dp[j2 * w] = j2;
+  for (let i2 = 0; i2 <= n; i2++) dp[i2] = i2;
+  for (let j2 = 1; j2 <= m; j2++) {
+    for (let i2 = 1; i2 <= n; i2++) {
+      const sub = dp[(j2 - 1) * w + i2 - 1] + (lo(b.chars[j2 - 1]) === lo(a.chars[i2 - 1]) ? 0 : 1);
+      dp[j2 * w + i2] = Math.min(sub, dp[(j2 - 1) * w + i2] + 1, dp[j2 * w + i2 - 1] + 1);
+    }
+  }
+  const used = new Int32Array(m + 1);
+  let j = m;
+  let i = n;
+  used[m] = n;
+  while (j > 0) {
+    if (i > 0 && dp[j * w + i] === dp[(j - 1) * w + i - 1] + (lo(b.chars[j - 1]) === lo(a.chars[i - 1]) ? 0 : 1)) {
+      i--;
+      j--;
+    } else if (dp[j * w + i] === dp[(j - 1) * w + i] + 1) {
+      j--;
+    } else {
+      i--;
+      continue;
+    }
+    used[j] = i;
+  }
+  used[0] = 0;
+  const hwPoints = b.chars.map(lo);
+  const taken = new Uint8Array(m);
+  const reps = [];
+  for (const term of terms) {
+    const t = Array.from(lo(term));
+    for (let s = 0; s + t.length <= m; s++) {
+      let hit = true;
+      for (let k = 0; k < t.length; k++) if (hwPoints[s + k] !== t[k]) {
+        hit = false;
+        break;
+      }
+      if (!hit) continue;
+      let busy = false;
+      for (let k = s; k < s + t.length; k++) if (taken[k]) {
+        busy = true;
+        break;
+      }
+      if (busy) continue;
+      for (let k = s; k < s + t.length; k++) taken[k] = 1;
+      const fs = used[s];
+      const fe = used[s + t.length];
+      if (fe - fs !== t.length) continue;
+      const span = a.chars.slice(fs, fe).join("");
+      if (lo(span) === lo(term) || lo(span).includes(lo(term))) continue;
+      if (DIGIT_RE.test(span)) continue;
+      if (a.ends[fe - 1] - a.pos[fs] !== Array.from(span).reduce((x, ch) => x + ch.length, 0)) continue;
+      reps.push({ fs, fe, term, span });
+    }
+  }
+  if (!reps.length) return { text: main, changes: [] };
+  reps.sort((x, y) => x.fs - y.fs);
+  let out = "";
+  let at = 0;
+  let last = -1;
+  const changes = [];
+  for (const r of reps) {
+    if (r.fs < last) continue;
+    out += main.slice(at, a.pos[r.fs]) + r.term;
+    at = a.ends[r.fe - 1];
+    last = r.fe;
+    changes.push({ from: r.span, to: r.term });
+  }
+  return { text: out + main.slice(at), changes };
+}
+
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/plan.ts
 var import_i18n8 = require("npm:@totalclaw/i18n");
 var DEPT_SUFFIX = /(部门|事业部|中心|部|组|室|处|科|办公室|办|团队|小组)$/;
@@ -9824,7 +10110,12 @@ async function runAudio(input, files, rt, report) {
   const pick = useAgent ? { engine: null } : pickMeetingAsrEngine(rt, input.asrModel ?? "auto", lang);
   if (!useAgent && !pick.engine) throw modelMissingError();
   const engine = pick.engine;
-  const asrArg = engine ? asrModelArg(engine, rt, lang) : null;
+  const glossary = input.glossary || [];
+  const hotwords = !useAgent && (engine === "firered" || engine === "sensevoice") && rt.hotwordDir && glossary.length ? hotwordsFromGlossary(glossary) : [];
+  const asrArg = engine ? asrModelArg(engine, rt, lang, hotwords.length ? { dir: rt.hotwordDir, words: hotwords } : null) : null;
+  if (glossary.length && !useAgent && (engine === "firered" || engine === "sensevoice") && !rt.hotwordDir) {
+    report("transcribe", 6, (0, import_i18n10.t)("\u586B\u4E86\u8F6C\u5199\u672F\u8BED\u8868\uFF0C\u4F46\u8FD8\u6CA1\u4E0B\u8F7D\u70ED\u8BCD\u589E\u5F3A\u6A21\u578B\uFF1A\u672F\u8BED\u8868\u53EA\u5728\u5927\u6A21\u578B\u6821\u5BF9\u65F6\u53C2\u8003\uFF08\u7CFB\u7EDF\u8BBE\u7F6E \u2192 AI \u80FD\u529B\u914D\u7F6E\u91CC\u53EF\u4EE5\u4E0B\u8F7D\uFF09"));
+  }
   if (pick.note === "firered_low_mem") report("transcribe", 6, (0, import_i18n10.t)("\u8FD9\u53F0\u7535\u8111\u5185\u5B58\u4E0D\u8DB3 12GB\uFF0C\u672C\u6B21\u7528 SenseVoice \u8F6C\u5199\uFF08FireRedASR2 \u9700\u8981\u66F4\u591A\u5185\u5B58\uFF09"));
   if (pick.note === "pref_missing" && engine) report("transcribe", 6, (0, import_i18n10.t)("\u8BBE\u7F6E\u91CC\u9009\u7684\u8F6C\u5199\u6A21\u578B\u6CA1\u6709\u4E0B\u8F7D\uFF0C\u672C\u6B21\u6539\u7528 {p0}", { p0: asrEngineLabel(engine, rt) }));
   if (engine === "whisper" && rt.whisperDowngradedFrom) report("transcribe", 6, (0, import_i18n10.t)("\u672A\u4E0B\u8F7D {p0} \u6A21\u578B\uFF0C\u6539\u7528 {p1}\uFF08\u8BC6\u522B\u51C6\u786E\u7387\u4F1A\u4F4E\u4E00\u4E9B\uFF09", { p0: rt.whisperDowngradedFrom, p1: rt.whisperModel || "" }));
@@ -9953,6 +10244,8 @@ async function runAudio(input, files, rt, report) {
   checkAbort(signal);
   const texts = outs.map((o) => cleanAsrText(o.text || "", names));
   const alts = outs.map((o) => o.alt ? cleanAsrText(o.alt, names) : "");
+  const hws = outs.map((o) => o.hw ? cleanAsrText(o.hw, names) : "");
+  let hotwordFixes = 0;
   const retry = useAgent ? [] : asrSlices.map((_, i) => i).filter((i) => !outs[i].asrError && asrSlices[i].speech >= RETRY_MIN_SPEECH_SEC && echoesPrompt(outs[i].text || "", prompt));
   if (retry.length) {
     report("transcribe", 82, (0, import_i18n10.t)("\u6709 {p0} \u6BB5\u53EA\u8BC6\u522B\u51FA\u4E86\u63D0\u793A\u8BED\uFF0C\u6B63\u5728\u4E0D\u5E26\u63D0\u793A\u91CD\u65B0\u8F6C\u5199", { p0: retry.length }));
@@ -9989,11 +10282,21 @@ async function runAudio(input, files, rt, report) {
     let t = simplifyZh(texts[i], effective);
     const alt = alts[i] ? simplifyZh(alts[i], effective) : "";
     alts[i] = alt;
+    if (hws[i] && (!effective || effective.startsWith("zh"))) {
+      const tp = transplantGlossaryTerms(t, simplifyZh(hws[i], effective), glossary);
+      t = tp.text;
+      hotwordFixes += tp.changes.length;
+    }
     if (!effective || effective.startsWith("zh")) {
       t = normalizeSpokenNumbersZh(t);
       if (alt) t = transferPunctuation(t, alt);
     }
     texts[i] = t;
+  }
+  if (hotwords.length) {
+    const got = outs.filter((o) => typeof o.hw === "string").length;
+    if (!got) report("transcribe", 88, (0, import_i18n10.t)("\u70ED\u8BCD\u589E\u5F3A\u6A21\u578B\u6CA1\u6709\u52A0\u8F7D\u8D77\u6765\uFF0C\u8FD9\u6B21\u53EA\u7528\u672F\u8BED\u8868\u505A\u5927\u6A21\u578B\u6821\u5BF9"));
+    else report("transcribe", 88, (0, import_i18n10.t)("\u70ED\u8BCD\u589E\u5F3A\uFF1A\u6309\u672F\u8BED\u8868\u7EA0\u6B63\u4E86 {p0} \u5904", { p0: hotwordFixes }));
   }
   const failedIdx = outs.map((o, i) => o.asrError ? i : -1).filter((i) => i >= 0);
   const failed = failedIdx.length;
@@ -10003,7 +10306,7 @@ async function runAudio(input, files, rt, report) {
   }
   if (failed > 0) {
     const lostSec = failedIdx.reduce((a, i) => a + (asrSlices[i].end - asrSlices[i].start), 0);
-    const at = failedIdx.slice(0, 3).map((i) => fmtClock2(asrSlices[i].start)).join("\u3001");
+    const at = failedIdx.slice(0, 3).map((i) => fmtClock2(asrSlices[i].start)).join((0, import_i18n10.t)("\u3001"));
     report("transcribe", 88, (0, import_i18n10.t)("\u6709 {p0} \u6BB5\uFF08\u7EA6 {p1} \u5206\u949F\uFF0C\u5982 {p2}\uFF09\u6CA1\u80FD\u8F6C\u5199\uFF0C\u7EAA\u8981\u91CC\u8FD9\u4E9B\u5730\u65B9\u6CA1\u6709\u6587\u5B57\uFF1B\u53EF\u5728\u300C\u6587\u4EF6\u4E0E\u5904\u7406\u8BB0\u5F55\u300D\u91CC\u91CD\u65B0\u8F6C\u5199", {
       p0: failed,
       p1: Math.max(0.1, Math.round(lostSec / 6) / 10),
@@ -10183,9 +10486,9 @@ async function agentTranscribeAll(wav, slices, rt, par, signal, onProgress, repo
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/clipExport.ts
-var import_node_fs2 = require("node:fs");
+var import_node_fs3 = require("node:fs");
 var import_node_os = require("node:os");
-var import_node_path2 = require("node:path");
+var import_node_path3 = require("node:path");
 var import_i18n11 = require("npm:@totalclaw/i18n");
 var CLIP_PAD_SEC = 0.2;
 var CLIP_GAP_SEC = 0.5;
@@ -10342,22 +10645,22 @@ async function cutOriginal(ffmpeg, src, from, to, out, rate, channels, tracks, s
   const args = tracks.length > 1 ? [...head2, "-filter_complex", `${tracks.map((k, j) => `[0:a:${k}]aformat=sample_fmts=fltp:sample_rates=${rate}:channel_layouts=${layout}[a${j}]`).join(";")};${tracks.map((_, j) => `[a${j}]`).join("")}amix=inputs=${tracks.length}:duration=longest:dropout_transition=0:normalize=0,alimiter=limit=0.95:level=0[m]`, "-map", "[m]", ...tail] : [...head2, "-map", `0:a:${tracks[0] ?? 0}`, ...tail];
   const r = await runProcess(ffmpeg, args, { signal, timeoutMs: 10 * 6e4 });
   if (signal?.aborted) throw abortError();
-  return r.code === 0 && (0, import_node_fs2.existsSync)(out);
+  return r.code === 0 && (0, import_node_fs3.existsSync)(out);
 }
 function readPcmBytes(path) {
   const info = readWavInfo(path);
   const bytes = info.dataBytes - info.dataBytes % (info.channels * 2);
   const data = Buffer.alloc(bytes);
-  const fd = (0, import_node_fs2.openSync)(path, "r");
+  const fd = (0, import_node_fs3.openSync)(path, "r");
   try {
     let off = 0;
     while (off < bytes) {
-      const n = (0, import_node_fs2.readSync)(fd, data, off, bytes - off, info.dataOffset + off);
+      const n = (0, import_node_fs3.readSync)(fd, data, off, bytes - off, info.dataOffset + off);
       if (n <= 0) break;
       off += n;
     }
   } finally {
-    (0, import_node_fs2.closeSync)(fd);
+    (0, import_node_fs3.closeSync)(fd);
   }
   return { info, data };
 }
@@ -10373,7 +10676,7 @@ function convertPcm(pcm, rate, channels) {
 }
 function writeAll(fd, buf, pos) {
   let off = 0;
-  while (off < buf.length) off += (0, import_node_fs2.writeSync)(fd, buf, off, buf.length - off, pos + off);
+  while (off < buf.length) off += (0, import_node_fs3.writeSync)(fd, buf, off, buf.length - off, pos + off);
   return pos + buf.length;
 }
 async function renderClips(o) {
@@ -10385,7 +10688,7 @@ async function renderClips(o) {
     for (const p of pieces) {
       if (!p.source || probes.has(p.source.index)) continue;
       const src = o.sources[p.source.index];
-      if (!src || !(0, import_node_fs2.existsSync)(src.path)) continue;
+      if (!src || !(0, import_node_fs3.existsSync)(src.path)) continue;
       probes.set(p.source.index, await probeSource(o.ffprobe, src.path, signal));
     }
   }
@@ -10397,12 +10700,12 @@ async function renderClips(o) {
   }
   rate = Math.min(48e3, Math.max(SAMPLE_RATE, rate));
   channels = Math.min(2, Math.max(1, channels));
-  const tmp = (0, import_node_fs2.mkdtempSync)((0, import_node_path2.join)((0, import_node_os.tmpdir)(), "mm-clip-"));
+  const tmp = (0, import_node_fs3.mkdtempSync)((0, import_node_path3.join)((0, import_node_os.tmpdir)(), "mm-clip-"));
   const outTmp = `${o.outPath}.${process.pid}.${Date.now()}.part`;
   let fromOriginal = 0;
   let fromCopy = 0;
   let missingCopy = false;
-  let fd = (0, import_node_fs2.openSync)(outTmp, "w");
+  let fd = (0, import_node_fs3.openSync)(outTmp, "w");
   try {
     let pos = writeAll(fd, header(0, rate, channels), 0);
     for (let i = 0; i < pieces.length; i++) {
@@ -10412,20 +10715,20 @@ async function renderClips(o) {
       let data = null;
       const src = p.source && o.sources ? o.sources[p.source.index] : null;
       const pr = p.source ? probes.get(p.source.index) : void 0;
-      if (useSrc && p.source && src && pr && (0, import_node_fs2.existsSync)(src.path)) {
-        const f = (0, import_node_path2.join)(tmp, `p${i}.wav`);
+      if (useSrc && p.source && src && pr && (0, import_node_fs3.existsSync)(src.path)) {
+        const f = (0, import_node_path3.join)(tmp, `p${i}.wav`);
         if (await cutOriginal(o.ffmpeg, src.path, p.source.from, p.source.to, f, rate, channels, pr.tracks, signal)) {
           const r = readPcmBytes(f);
           if (r.info.sampleRate === rate && r.info.channels === channels && r.info.bitsPerSample === 16) data = r.data;
           try {
-            (0, import_node_fs2.unlinkSync)(f);
+            (0, import_node_fs3.unlinkSync)(f);
           } catch {
           }
         }
       }
       if (data) fromOriginal += 1;
       else {
-        if (!o.wav16k || !(0, import_node_fs2.existsSync)(o.wav16k)) {
+        if (!o.wav16k || !(0, import_node_fs3.existsSync)(o.wav16k)) {
           missingCopy = true;
           continue;
         }
@@ -10437,29 +10740,32 @@ async function renderClips(o) {
     if (missingCopy && !fromOriginal && !fromCopy) throw new Error((0, import_i18n11.t)("\u627E\u4E0D\u5230\u8FD9\u573A\u4F1A\u8BAE\u7684\u5F55\u97F3\u6587\u4EF6\uFF08\u539F\u59CB\u6587\u4EF6\u548C\u8F6C\u5199\u526F\u672C\u90FD\u4E0D\u5728\u4E86\uFF09\uFF0C\u65E0\u6CD5\u5BFC\u51FA"));
     if (missingCopy) throw new Error((0, import_i18n11.t)("\u6709\u51E0\u6BB5\u5728\u539F\u59CB\u5F55\u97F3\u91CC\u622A\u53D6\u5931\u8D25\uFF0C\u8F6C\u5199\u526F\u672C\u4E5F\u4E0D\u5728\u4E86\uFF0C\u65E0\u6CD5\u5BFC\u51FA"));
     writeAll(fd, header(pos - 44, rate, channels), 0);
-    (0, import_node_fs2.closeSync)(fd);
+    (0, import_node_fs3.closeSync)(fd);
     fd = null;
-    (0, import_node_fs2.renameSync)(outTmp, o.outPath);
+    (0, import_node_fs3.renameSync)(outTmp, o.outPath);
   } catch (e) {
     if (fd !== null) {
       try {
-        (0, import_node_fs2.closeSync)(fd);
+        (0, import_node_fs3.closeSync)(fd);
       } catch {
       }
     }
     try {
-      if ((0, import_node_fs2.existsSync)(outTmp)) (0, import_node_fs2.unlinkSync)(outTmp);
+      if ((0, import_node_fs3.existsSync)(outTmp)) (0, import_node_fs3.unlinkSync)(outTmp);
     } catch {
     }
     throw e;
   } finally {
-    (0, import_node_fs2.rmSync)(tmp, { recursive: true, force: true });
+    (0, import_node_fs3.rmSync)(tmp, { recursive: true, force: true });
   }
   const info = readWavInfo(o.outPath);
   const from = fromCopy === 0 ? "original" : fromOriginal === 0 ? "transcode16k" : "mixed";
   const note = from === "original" ? void 0 : !useSrc ? (0, import_i18n11.t)("\u539F\u59CB\u5F55\u97F3\u4E0D\u53EF\u7528\uFF08\u6216\u8FD9\u573A\u4F1A\u8BAE\u7684\u65F6\u95F4\u8F74\u5BF9\u4E0D\u4E0A\u539F\u59CB\u6587\u4EF6\uFF09\uFF0C\u5DF2\u6539\u7528\u8F6C\u5199\u7528\u7684 16k \u5355\u58F0\u9053\u526F\u672C\u5BFC\u51FA\uFF0C\u97F3\u8D28\u4F1A\u5DEE\u4E00\u4E9B") : (0, import_i18n11.t)("\u6709 {n} \u6BB5\u6CA1\u80FD\u4ECE\u539F\u59CB\u5F55\u97F3\u622A\u53D6\uFF0C\u5DF2\u6539\u7528\u8F6C\u5199\u7528\u7684 16k \u5355\u58F0\u9053\u526F\u672C", { n: fromCopy });
   return { durationSec: Math.round(info.duration * 1e3) / 1e3, sampleRate: info.sampleRate, channels: info.channels, from, ...note ? { note } : {} };
 }
+
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+init_hotwordModel();
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecom.ts
 var import_node_crypto2 = require("node:crypto");
@@ -11414,11 +11720,12 @@ var import_spreadsheetRead = require("host:apps/desktop-shell/src/main/services/
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/setupCheck.ts
 var import_node_crypto4 = require("node:crypto");
-var import_node_fs3 = require("node:fs");
+var import_node_fs4 = require("node:fs");
 var import_node_os2 = require("node:os");
-var import_node_path3 = require("node:path");
+var import_node_path4 = require("node:path");
 var import_i18n17 = require("npm:@totalclaw/i18n");
 init_runtime();
+init_hotwordModel();
 var SPEAKER_INSTALL_ID = "speaker-campplus";
 var OVERLAP_INSTALL_ID = "speaker-overlap-seg3";
 var MEETING_ASR_IDS = { firered: "asr-meeting-firered2", sensevoice: "asr-meeting-sensevoice" };
@@ -11468,15 +11775,20 @@ function recommendAsr(hw) {
   };
 }
 var MEETING_MODELS_CDN_BASE = "https://cdn2.taituai.com/meeting-models";
-var ALLOWED_MEETING_MODEL_IDS = /* @__PURE__ */ new Set([MEETING_ASR_IDS.sensevoice, MEETING_ASR_IDS.firered, SPEAKER_INSTALL_ID, OVERLAP_INSTALL_ID]);
+var ALLOWED_MEETING_MODEL_IDS = /* @__PURE__ */ new Set([MEETING_ASR_IDS.sensevoice, MEETING_ASR_IDS.firered, SPEAKER_INSTALL_ID, OVERLAP_INSTALL_ID, MEETING_HOTWORD_ID]);
 function modelLabel(id) {
   if (id === MEETING_ASR_IDS.firered) return "FireRedASR2";
   if (id === MEETING_ASR_IDS.sensevoice) return "SenseVoice";
   if (id === SPEAKER_INSTALL_ID) return (0, import_i18n17.t)("\u58F0\u7EB9\u6A21\u578B CAM++");
   if (id === OVERLAP_INSTALL_ID) return (0, import_i18n17.t)("\u91CD\u53E0\u8BF4\u8BDD\u68C0\u6D4B\u6A21\u578B");
+  if (id === MEETING_HOTWORD_ID) return (0, import_i18n17.t)("\u70ED\u8BCD\u589E\u5F3A\u6A21\u578B");
   return id;
 }
 async function resolveCdnTarget(id) {
+  if (id === MEETING_HOTWORD_ID) {
+    const { whisperModelsDir } = await Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/whisperModels.ts")));
+    return { destDir: hotwordModelTargetDir(whisperModelsDir()), label: modelLabel(id), files: HOTWORD_MODEL_FILES.map((f) => ({ ...f })) };
+  }
   if (id === MEETING_ASR_IDS.sensevoice || id === MEETING_ASR_IDS.firered) {
     const sam = await Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/streamingAsrModel.ts")));
     const spec = sam.streamingAsrSpec(id);
@@ -11487,21 +11799,21 @@ async function resolveCdnTarget(id) {
     const [{ SPEAKER_MODEL, OVERLAP_MODEL, pinnedSpeakerModelPath }, { whisperModelsDir }] = await Promise.all([Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/speakerModel.ts"))), Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/whisperModels.ts")))]);
     const spec = id === SPEAKER_INSTALL_ID ? SPEAKER_MODEL : OVERLAP_MODEL;
     const active = typeof pinnedSpeakerModelPath === "function" ? pinnedSpeakerModelPath(spec) : null;
-    const destDir = active ? (0, import_node_path3.dirname)(active) : (0, import_node_path3.join)(whisperModelsDir(), `models--${spec.repoId.replace("/", "--")}`, "snapshots", spec.revision);
-    const repoRoot = (0, import_node_path3.dirname)((0, import_node_path3.dirname)(destDir));
+    const destDir = active ? (0, import_node_path4.dirname)(active) : (0, import_node_path4.join)(whisperModelsDir(), `models--${spec.repoId.replace("/", "--")}`, "snapshots", spec.revision);
+    const repoRoot = (0, import_node_path4.dirname)((0, import_node_path4.dirname)(destDir));
     return {
       destDir,
       label: modelLabel(id),
       files: [{ file: spec.file, sha256: spec.sha256, bytes: spec.bytes }],
-      refsMain: { file: (0, import_node_path3.join)(repoRoot, "refs", "main"), rev: spec.revision }
+      refsMain: { file: (0, import_node_path4.join)(repoRoot, "refs", "main"), rev: spec.revision }
     };
   }
   return null;
 }
 async function checkModelFile(path, f, withSha) {
   try {
-    if (!(0, import_node_fs3.existsSync)(path)) return "missing";
-    if ((0, import_node_fs3.statSync)(path).size !== f.bytes) return "size";
+    if (!(0, import_node_fs4.existsSync)(path)) return "missing";
+    if ((0, import_node_fs4.statSync)(path).size !== f.bytes) return "size";
     if (withSha && f.sha256 && (await sha256File(path)).toLowerCase() !== f.sha256.toLowerCase()) return "sha";
     return "ok";
   } catch {
@@ -11513,7 +11825,7 @@ async function inspectMeetingModelFiles(id, opts = {}) {
   if (!target) return null;
   const files = [];
   for (const f of target.files) {
-    const path = (0, import_node_path3.join)(target.destDir, f.file);
+    const path = (0, import_node_path4.join)(target.destDir, f.file);
     files.push({ file: f.file, path, bytes: f.bytes, status: await checkModelFile(path, f, opts.sha !== false) });
   }
   return { destDir: target.destDir, label: target.label, files };
@@ -11521,7 +11833,7 @@ async function inspectMeetingModelFiles(id, opts = {}) {
 function sha256File(filePath) {
   return new Promise((resolve4, reject) => {
     const h = (0, import_node_crypto4.createHash)("sha256");
-    const s = (0, import_node_fs3.createReadStream)(filePath, { highWaterMark: 1024 * 1024 });
+    const s = (0, import_node_fs4.createReadStream)(filePath, { highWaterMark: 1024 * 1024 });
     s.on("data", (chunk) => h.update(chunk));
     s.on("error", reject);
     s.on("end", () => resolve4(h.digest("hex")));
@@ -11529,38 +11841,38 @@ function sha256File(filePath) {
 }
 function safeReplaceFile(from, to) {
   try {
-    (0, import_node_fs3.renameSync)(from, to);
+    (0, import_node_fs4.renameSync)(from, to);
     return;
   } catch (first) {
-    if (!(0, import_node_fs3.existsSync)(to)) throw first;
+    if (!(0, import_node_fs4.existsSync)(to)) throw first;
     const bak = `${to}.old-${process.pid}-${Date.now()}`;
-    (0, import_node_fs3.renameSync)(to, bak);
+    (0, import_node_fs4.renameSync)(to, bak);
     try {
-      (0, import_node_fs3.renameSync)(from, to);
+      (0, import_node_fs4.renameSync)(from, to);
     } catch (second) {
       try {
-        (0, import_node_fs3.renameSync)(bak, to);
+        (0, import_node_fs4.renameSync)(bak, to);
       } catch {
       }
       throw second;
     }
     try {
-      (0, import_node_fs3.unlinkSync)(bak);
+      (0, import_node_fs4.unlinkSync)(bak);
     } catch {
     }
   }
 }
 async function downloadOneFile(url, dest, spec, opts) {
   const part = `${dest}.part`;
-  (0, import_node_fs3.mkdirSync)((0, import_node_path3.dirname)(dest), { recursive: true });
+  (0, import_node_fs4.mkdirSync)((0, import_node_path4.dirname)(dest), { recursive: true });
   let lastErr = "";
   for (let attempt = 1; attempt <= opts.maxRetries; attempt++) {
     if (opts.signal?.aborted) throw new Error((0, import_i18n17.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
     let offset = 0;
     try {
-      if ((0, import_node_fs3.existsSync)(part)) {
-        const sz = (0, import_node_fs3.statSync)(part).size;
-        if (sz > spec.bytes) (0, import_node_fs3.unlinkSync)(part);
+      if ((0, import_node_fs4.existsSync)(part)) {
+        const sz = (0, import_node_fs4.statSync)(part).size;
+        if (sz > spec.bytes) (0, import_node_fs4.unlinkSync)(part);
         else offset = sz;
       }
     } catch {
@@ -11584,7 +11896,7 @@ async function downloadOneFile(url, dest, spec, opts) {
         const resp = await opts.fetchImpl(url, { headers, signal: ctrl.signal });
         if (resp.status === 416) {
           try {
-            (0, import_node_fs3.unlinkSync)(part);
+            (0, import_node_fs4.unlinkSync)(part);
           } catch {
           }
           continue;
@@ -11592,7 +11904,7 @@ async function downloadOneFile(url, dest, spec, opts) {
         if (!resp.ok && resp.status !== 206) throw new Error(`HTTP ${resp.status}`);
         const append = resp.status === 206 && offset > 0;
         let cur = append ? offset : 0;
-        ws = (0, import_node_fs3.createWriteStream)(part, { flags: append ? "a" : "w" });
+        ws = (0, import_node_fs4.createWriteStream)(part, { flags: append ? "a" : "w" });
         ws.on("error", (err) => {
           wsErr = err;
           ctrl.abort();
@@ -11666,7 +11978,7 @@ async function downloadOneFile(url, dest, spec, opts) {
         if (opts.signal?.aborted) throw new Error((0, import_i18n17.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
         const streamErr = wsErr;
         const errno = streamErr?.code || e?.code;
-        if (errno === "ENOSPC" || errno === "EDQUOT" || isDiskFullError(e)) throw diskFullError((0, import_node_path3.dirname)(dest), Math.max(0, spec.bytes - offset));
+        if (errno === "ENOSPC" || errno === "EDQUOT" || isDiskFullError(e)) throw diskFullError((0, import_node_path4.dirname)(dest), Math.max(0, spec.bytes - offset));
         lastErr = streamErr ? String(streamErr.message || streamErr) : ctrl.signal.aborted ? (0, import_i18n17.t)("\u4E0B\u8F7D\u8FDE\u63A5\u8D85\u65F6") : String(e?.message || e);
         if (attempt < opts.maxRetries) continue;
         throw new Error(lastErr);
@@ -11675,11 +11987,11 @@ async function downloadOneFile(url, dest, spec, opts) {
         opts.signal?.removeEventListener("abort", onOuterAbort);
       }
     }
-    const actualSize = (0, import_node_fs3.existsSync)(part) ? (0, import_node_fs3.statSync)(part).size : 0;
+    const actualSize = (0, import_node_fs4.existsSync)(part) ? (0, import_node_fs4.statSync)(part).size : 0;
     if (actualSize !== spec.bytes) {
       lastErr = (0, import_i18n17.t)("\u6587\u4EF6\u4E0B\u8F7D\u4E0D\u5B8C\u6574\uFF08{p0}/{p1}\uFF09", { p0: String(actualSize), p1: String(spec.bytes) });
       if (actualSize > spec.bytes) try {
-        (0, import_node_fs3.unlinkSync)(part);
+        (0, import_node_fs4.unlinkSync)(part);
       } catch {
       }
       if (attempt < opts.maxRetries) continue;
@@ -11688,7 +12000,7 @@ async function downloadOneFile(url, dest, spec, opts) {
     const digest = await sha256File(part);
     if (spec.sha256 && digest.toLowerCase() !== spec.sha256.toLowerCase()) {
       try {
-        (0, import_node_fs3.unlinkSync)(part);
+        (0, import_node_fs4.unlinkSync)(part);
       } catch {
       }
       lastErr = (0, import_i18n17.t)("\u6587\u4EF6\u6821\u9A8C\u4E0D\u901A\u8FC7\uFF1A{p0}", { p0: spec.file });
@@ -11731,12 +12043,12 @@ async function downloadMeetingModelFromCdn(id, opts = {}) {
     });
   };
   try {
-    (0, import_node_fs3.mkdirSync)(target.destDir, { recursive: true });
+    (0, import_node_fs4.mkdirSync)(target.destDir, { recursive: true });
     report(0, true, opts.force ? (0, import_i18n17.t)("\u6B63\u5728\u6838\u5BF9\u672C\u673A {p0} \u6A21\u578B\u6587\u4EF6\uFF08SHA-256\uFF09\u2026", { p0: target.label }) : void 0);
     const need = [];
     for (const f of target.files) {
       if (opts.signal?.aborted) throw new Error((0, import_i18n17.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
-      const st = await checkModelFile((0, import_node_path3.join)(target.destDir, f.file), f, !!opts.force);
+      const st = await checkModelFile((0, import_node_path4.join)(target.destDir, f.file), f, !!opts.force);
       if (st === "ok") completed += f.bytes;
       else need.push(f);
     }
@@ -11746,7 +12058,7 @@ async function downloadMeetingModelFromCdn(id, opts = {}) {
       let partBytes = 0;
       for (const f of need) {
         try {
-          const sz = (0, import_node_fs3.statSync)((0, import_node_path3.join)(target.destDir, `${f.file}.part`)).size;
+          const sz = (0, import_node_fs4.statSync)((0, import_node_path4.join)(target.destDir, `${f.file}.part`)).size;
           if (sz <= f.bytes) partBytes += sz;
         } catch {
         }
@@ -11754,7 +12066,7 @@ async function downloadMeetingModelFromCdn(id, opts = {}) {
       ensureFreeSpace(target.destDir, need.reduce((s, f) => s + f.bytes, 0) - partBytes);
       report(0, true);
       for (const f of need) {
-        const dest = (0, import_node_path3.join)(target.destDir, f.file);
+        const dest = (0, import_node_path4.join)(target.destDir, f.file);
         await downloadOneFile(`${base}/${id}/${f.file}`, dest, f, {
           fetchImpl,
           signal: opts.signal,
@@ -11766,10 +12078,10 @@ async function downloadMeetingModelFromCdn(id, opts = {}) {
         report(0, true);
       }
     }
-    if (target.refsMain && (opts.force || !(0, import_node_fs3.existsSync)(target.refsMain.file))) {
+    if (target.refsMain && (opts.force || !(0, import_node_fs4.existsSync)(target.refsMain.file))) {
       try {
-        (0, import_node_fs3.mkdirSync)((0, import_node_path3.dirname)(target.refsMain.file), { recursive: true });
-        (0, import_node_fs3.writeFileSync)(target.refsMain.file, target.refsMain.rev, "utf8");
+        (0, import_node_fs4.mkdirSync)((0, import_node_path4.dirname)(target.refsMain.file), { recursive: true });
+        (0, import_node_fs4.writeFileSync)(target.refsMain.file, target.refsMain.rev, "utf8");
       } catch {
       }
     }
@@ -11786,7 +12098,7 @@ async function quarantineCorruptMeetingModelFiles(id, opts = {}) {
     if (f.status !== "sha" && f.status !== "size") continue;
     const aside = `${f.path}.corrupt-${process.pid}-${Date.now()}`;
     try {
-      (0, import_node_fs3.renameSync)(f.path, aside);
+      (0, import_node_fs4.renameSync)(f.path, aside);
       moved.push({ path: f.path, aside });
     } catch {
     }
@@ -11796,8 +12108,8 @@ async function quarantineCorruptMeetingModelFiles(id, opts = {}) {
     restore() {
       for (const m of moved) {
         try {
-          if ((0, import_node_fs3.existsSync)(m.path)) (0, import_node_fs3.unlinkSync)(m.aside);
-          else (0, import_node_fs3.renameSync)(m.aside, m.path);
+          if ((0, import_node_fs4.existsSync)(m.path)) (0, import_node_fs4.unlinkSync)(m.aside);
+          else (0, import_node_fs4.renameSync)(m.aside, m.path);
         } catch {
         }
       }
@@ -11805,7 +12117,7 @@ async function quarantineCorruptMeetingModelFiles(id, opts = {}) {
     discard() {
       for (const m of moved) {
         try {
-          (0, import_node_fs3.unlinkSync)(m.aside);
+          (0, import_node_fs4.unlinkSync)(m.aside);
         } catch {
         }
       }
@@ -11973,8 +12285,8 @@ function startMeetingScheduler(tick, intervalMs = MEETING_SCHEDULER_INTERVAL_MS)
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
 var import_node_crypto5 = require("node:crypto");
-var import_node_fs4 = require("node:fs");
-var import_node_path4 = require("node:path");
+var import_node_fs5 = require("node:fs");
+var import_node_path5 = require("node:path");
 var import_node_zlib = require("node:zlib");
 var import_lanServer = require("host:apps/desktop-shell/src/main/services/lanServer.ts");
 
@@ -15433,18 +15745,18 @@ function buildVoiceprintUrl(baseUrl, token) {
   return `${baseUrl.replace(/\/+$/, "")}/v?t=${encodeURIComponent(token)}`;
 }
 function isInside(root, p) {
-  const rel = (0, import_node_path4.relative)((0, import_node_path4.resolve)(root), (0, import_node_path4.resolve)(p));
-  return !!rel && !rel.startsWith("..") && !(0, import_node_path4.isAbsolute)(rel);
+  const rel = (0, import_node_path5.relative)((0, import_node_path5.resolve)(root), (0, import_node_path5.resolve)(p));
+  return !!rel && !rel.startsWith("..") && !(0, import_node_path5.isAbsolute)(rel);
 }
 function safeUploadName(raw) {
-  let n = (0, import_node_path4.basename)(String(raw || "").replace(/\\/g, "/"));
+  let n = (0, import_node_path5.basename)(String(raw || "").replace(/\\/g, "/"));
   n = Array.from(n).map((ch) => {
     const code = ch.charCodeAt(0);
     return code < 32 || code === 127 || '<>:"/\\|?*'.includes(ch) ? "_" : ch;
   }).join("").replace(/\s+/g, " ").trim().replace(/^\.+/, "");
   if (!n) n = "upload.bin";
   if (n.length > 80) {
-    const ext = (0, import_node_path4.extname)(n).slice(0, 12);
+    const ext = (0, import_node_path5.extname)(n).slice(0, 12);
     n = n.slice(0, 80 - ext.length) + ext;
   }
   return n;
@@ -15458,7 +15770,7 @@ function stamp(d) {
 }
 function safeUnlink(p) {
   try {
-    (0, import_node_fs4.unlinkSync)(p);
+    (0, import_node_fs5.unlinkSync)(p);
   } catch {
   }
 }
@@ -15466,26 +15778,26 @@ function sweepUploads(root, now = Date.now(), ttlMs = UPLOAD_TTL_MS) {
   let removed = 0;
   let dirs = [];
   try {
-    dirs = (0, import_node_fs4.readdirSync)(root);
+    dirs = (0, import_node_fs5.readdirSync)(root);
   } catch {
     return 0;
   }
   for (const d of dirs) {
     if (!UPLOAD_DIR_RE.test(d)) continue;
-    const dir = (0, import_node_path4.join)(root, d);
+    const dir = (0, import_node_path5.join)(root, d);
     let files = [];
     try {
-      files = (0, import_node_fs4.readdirSync)(dir);
+      files = (0, import_node_fs5.readdirSync)(dir);
     } catch {
       continue;
     }
     for (const f of files) {
       if (!UPLOAD_FILE_RE.test(f)) continue;
-      const p = (0, import_node_path4.join)(dir, f);
+      const p = (0, import_node_path5.join)(dir, f);
       try {
-        const st = (0, import_node_fs4.statSync)(p);
+        const st = (0, import_node_fs5.statSync)(p);
         if (st.isFile() && now - st.mtimeMs > ttlMs) {
-          (0, import_node_fs4.unlinkSync)(p);
+          (0, import_node_fs5.unlinkSync)(p);
           removed++;
         }
       } catch {
@@ -15644,8 +15956,8 @@ var AUDIO_MIME = {
 };
 async function startMeetingMobileServer(o) {
   const maxUpload = o.maxUploadBytes && o.maxUploadBytes > 0 ? o.maxUploadBytes : MM_MOBILE_MAX_UPLOAD_BYTES;
-  const uploadRoot = (0, import_node_path4.resolve)(o.uploadDir);
-  const dataRoot = (0, import_node_path4.resolve)(o.dataDir);
+  const uploadRoot = (0, import_node_path5.resolve)(o.uploadDir);
+  const dataRoot = (0, import_node_path5.resolve)(o.dataDir);
   const badTokens = new import_lanServer.RateBucket(30, 6e4);
   const appPage = prepare(MEETING_MOBILE_APP_HTML);
   const voicePage = prepare(MEETING_VOICE_PAGE_HTML);
@@ -15669,13 +15981,13 @@ ${meetingId}
     } catch {
     }
   };
-  const personDir = (personId) => (0, import_node_path4.join)(uploadRoot, personKey(personId));
+  const personDir = (personId) => (0, import_node_path5.join)(uploadRoot, personKey(personId));
   const ownsUpload = (personId, p) => {
     if (typeof p !== "string" || !p) return false;
-    const abs = (0, import_node_path4.resolve)(p);
-    if (!isInside(personDir(personId), abs) || !UPLOAD_FILE_RE.test((0, import_node_path4.basename)(abs))) return false;
+    const abs = (0, import_node_path5.resolve)(p);
+    if (!isInside(personDir(personId), abs) || !UPLOAD_FILE_RE.test((0, import_node_path5.basename)(abs))) return false;
     try {
-      return (0, import_node_fs4.statSync)(abs).isFile();
+      return (0, import_node_fs5.statSync)(abs).isFile();
     } catch {
       return false;
     }
@@ -15744,13 +16056,13 @@ ${meetingId}
         sendJson(c.res, 400, { ok: false, error: "BAD_PATH" });
         return;
       }
-      payload = { ...payload, paths: paths.map((p) => (0, import_node_path4.resolve)(p)) };
+      payload = { ...payload, paths: paths.map((p) => (0, import_node_path5.resolve)(p)) };
     } else if (action === "voiceprint.enroll") {
       if (!ownsUpload(personId, payload.path)) {
         sendJson(c.res, 400, { ok: false, error: "BAD_PATH" });
         return;
       }
-      cleanup2 = (0, import_node_path4.resolve)(payload.path);
+      cleanup2 = (0, import_node_path5.resolve)(payload.path);
       payload = { ...payload, personId, path: cleanup2 };
     } else if (action === "voiceprint.delete" || action === "voiceprint.samples.clear" || action === "voiceprint.autoLearn.set") {
       payload = { ...payload, personId };
@@ -15791,16 +16103,16 @@ ${meetingId}
     const name = safeUploadName(q.get("name") || headerName);
     const dir = personDir(personId);
     try {
-      (0, import_node_fs4.mkdirSync)(dir, { recursive: true });
+      (0, import_node_fs5.mkdirSync)(dir, { recursive: true });
     } catch (e) {
       log2("mobile upload mkdir failed", { err: errMsg(e) });
       sendJson(c.res, 500, { ok: false, error: "WRITE_FAILED" }, true);
       closeSoon(c.req, c.res);
       return;
     }
-    const file = (0, import_node_path4.join)(dir, `${stamp(/* @__PURE__ */ new Date())}-${(0, import_node_crypto5.randomBytes)(3).toString("hex")}-${name}`);
+    const file = (0, import_node_path5.join)(dir, `${stamp(/* @__PURE__ */ new Date())}-${(0, import_node_crypto5.randomBytes)(3).toString("hex")}-${name}`);
     await new Promise((done) => {
-      const ws = (0, import_node_fs4.createWriteStream)(file, { flags: "wx" });
+      const ws = (0, import_node_fs5.createWriteStream)(file, { flags: "wx" });
       let size = 0;
       let settled = false;
       const fail2 = (code, error, extra) => {
@@ -15872,8 +16184,8 @@ ${label}`;
       return;
     }
     if (clip.path) {
-      const abs = (0, import_node_path4.resolve)(clip.path);
-      c.serveFile(isInside(dataRoot, abs) && (0, import_node_fs4.existsSync)(abs) ? abs : null, AUDIO_MIME[(0, import_node_path4.extname)(abs).toLowerCase()] || "application/octet-stream");
+      const abs = (0, import_node_path5.resolve)(clip.path);
+      c.serveFile(isInside(dataRoot, abs) && (0, import_node_fs5.existsSync)(abs) ? abs : null, AUDIO_MIME[(0, import_node_path5.extname)(abs).toLowerCase()] || "application/octet-stream");
       return;
     }
     const buf = clip.buf;
@@ -15911,7 +16223,7 @@ ${label}`;
     maxBodyBytes: JSON_BODY_LIMIT
   });
   try {
-    (0, import_node_fs4.mkdirSync)(uploadRoot, { recursive: true });
+    (0, import_node_fs5.mkdirSync)(uploadRoot, { recursive: true });
   } catch {
   }
   const swept = sweepUploads(uploadRoot);
@@ -15968,7 +16280,7 @@ function defaultExternals() {
     checkRuntime: async () => {
       const { resolveMeetingRuntime: resolveMeetingRuntime2 } = await Promise.resolve().then(() => (init_runtime(), runtime_exports));
       const rt = await resolveMeetingRuntime2();
-      return { python: !!rt.python, ffmpeg: !!rt.ffmpeg, asrModel: rt.whisperModel, senseVoice: !!rt.senseVoiceDir, fireRed: !!rt.fireRedDir, speaker: !!rt.campp, speaker2: !!rt.campp2, overlap: !!rt.overlapModel, modelsDir: rt.whisperModelsDir };
+      return { python: !!rt.python, ffmpeg: !!rt.ffmpeg, asrModel: rt.whisperModel, senseVoice: !!rt.senseVoiceDir, fireRed: !!rt.fireRedDir, speaker: !!rt.campp, speaker2: !!rt.campp2, overlap: !!rt.overlapModel, hotword: !!rt.hotwordDir, modelsDir: rt.whisperModelsDir };
     },
     detectHardware: (dir) => detectHardware(dir),
     cloudTranscribe: (cfg, wav) => cloudTranscribe(cfg, wav, { timeoutMs: 3e4 }),
@@ -15990,8 +16302,8 @@ function defaultExternals() {
       return renderClips({ ...o, ffmpeg: rt.ffmpeg, ffprobe: rt.ffprobe });
     },
     segmentAudio: (workDir, start, end) => {
-      const f = (0, import_node_path5.join)(workDir, AUDIO_FILE);
-      return (0, import_node_fs5.existsSync)(f) ? sliceWavBase64(f, { start, end }) : null;
+      const f = (0, import_node_path6.join)(workDir, AUDIO_FILE);
+      return (0, import_node_fs6.existsSync)(f) ? sliceWavBase64(f, { start, end }) : null;
     }
   };
 }
@@ -16000,7 +16312,7 @@ var UNSUPPORTED_EXT = /* @__PURE__ */ new Set(["silk", "slk"]);
 var VIDEO_EXT = /* @__PURE__ */ new Set(["mp4", "mov", "mkv", "avi", "flv", "wmv", "webm", "m4v", "3gp", "3g2", "mpeg", "mpg", "ts", "mts", "m2ts", "vob", "rmvb", "rm", "asf", "ogv"]);
 var TRANSCRIPT_EXT = /* @__PURE__ */ new Set(["txt", "md", "docx", "srt", "vtt", "json"]);
 function fileKindOf(name) {
-  const ext = (0, import_node_path5.extname)(name).slice(1).toLowerCase();
+  const ext = (0, import_node_path6.extname)(name).slice(1).toLowerCase();
   if (TRANSCRIPT_EXT.has(ext)) return "transcript";
   if (VIDEO_EXT.has(ext)) return "video";
   return "audio";
@@ -16684,10 +16996,11 @@ var MeetingMgmtService = class {
           senseVoice: !!rt?.senseVoice,
           fireRed: !!rt?.fireRed,
           overlap: !!rt?.overlap,
+          hotword: !!rt?.hotword,
           // 推荐方案要的模型都下好了没有（FireRedASR2 方案 = FireRedASR2 + SenseVoice 兜底）
           asrReady: rec.installIds.every((id) => id === MEETING_ASR_IDS.firered ? !!rt?.fireRed : !!rt?.senseVoice)
         },
-        recommend: { ...rec, speakerInstallId: SPEAKER_INSTALL_ID, overlapInstallId: OVERLAP_INSTALL_ID },
+        recommend: { ...rec, speakerInstallId: SPEAKER_INSTALL_ID, overlapInstallId: OVERLAP_INSTALL_ID, hotwordInstallId: MEETING_HOTWORD_ID, hotwordSizeMb: HOTWORD_MODEL_MB },
         /** 两个本机模型在这台电脑上处理 1 小时录音各要几分钟（粗估） */
         estimates: { firered: estimateMinPerHour("firered", hardware).minutes, sensevoice: estimateMinPerHour("sensevoice", hardware).minutes },
         asr: this.asrSettingsView(),
@@ -17263,10 +17576,10 @@ var MeetingMgmtService = class {
       const label = String(p.label ?? "");
       const slot = m.speakers.find((x) => x.label === label);
       if (!slot) throw new Error((0, import_i18n18.t)("\u6CA1\u6709\u627E\u5230\u53D1\u8A00\u4EBA\u300C{p0}\u300D", { p0: label }));
-      let path = slot.clipPath && (0, import_node_fs5.existsSync)(slot.clipPath) && this.store.isInsideRoot(slot.clipPath) ? slot.clipPath : "";
+      let path = slot.clipPath && (0, import_node_fs6.existsSync)(slot.clipPath) && this.store.isInsideRoot(slot.clipPath) ? slot.clipPath : "";
       if (!path) {
         const out = await this.ext.exportSpeakerClip({ meeting: m, label, workDir: this.store.filesDir(m.id) });
-        if (out && (0, import_node_fs5.existsSync)(out) && this.store.isInsideRoot(out)) {
+        if (out && (0, import_node_fs6.existsSync)(out) && this.store.isInsideRoot(out)) {
           path = out;
           this.store.update((st) => {
             const sp = st.meetings.find((x) => x.id === m.id)?.speakers.find((x) => x.label === label);
@@ -17275,9 +17588,9 @@ var MeetingMgmtService = class {
         }
       }
       if (!path) throw new Error((0, import_i18n18.t)("\u8FD9\u4F4D\u53D1\u8A00\u4EBA\u6CA1\u6709\u53EF\u8BD5\u542C\u7684\u5F55\u97F3\u7247\u6BB5"));
-      const size = (0, import_node_fs5.statSync)(path).size;
+      const size = (0, import_node_fs6.statSync)(path).size;
       if (size > MAX_CLIP_BYTES) throw new Error((0, import_i18n18.t)("\u8BD5\u542C\u7247\u6BB5\u592A\u5927"));
-      return { dataUrl: `data:audio/wav;base64,${(0, import_node_fs5.readFileSync)(path).toString("base64")}` };
+      return { dataUrl: `data:audio/wav;base64,${(0, import_node_fs6.readFileSync)(path).toString("base64")}` };
     },
     /** 主持人定稿前改决议事项和 3 行摘要：p.decisions = [{ id?, text }]，p.summaryLines = [..] */
     "meeting.minutes.save": (c, p) => {
@@ -17791,7 +18104,7 @@ var MeetingMgmtService = class {
     "org.import": (c, p) => {
       const me = this.requireAdmin(c, (0, import_i18n18.t)("\u5BFC\u5165\u901A\u8BAF\u5F55"));
       const path = String(p.path ?? "");
-      if (!path || !(0, import_node_fs5.existsSync)(path) || !(0, import_node_fs5.statSync)(path).isFile()) throw new Error((0, import_i18n18.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
+      if (!path || !(0, import_node_fs6.existsSync)(path) || !(0, import_node_fs6.statSync)(path).isFile()) throw new Error((0, import_i18n18.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
       const wb = (0, import_spreadsheetRead.openSpreadsheetFile)(path);
       const ws = wb.Sheets[wb.SheetNames[0] || ""];
       if (!ws) throw new Error((0, import_i18n18.t)("\u8868\u683C\u662F\u7A7A\u7684"));
@@ -18033,7 +18346,7 @@ var MeetingMgmtService = class {
       requireActivePerson(this.s().org, personId, (0, import_i18n18.t)("\u4EBA\u5458"));
       if (p.consent !== true) throw new Error((0, import_i18n18.t)("\u91C7\u96C6\u58F0\u7EB9\u9700\u8981\u672C\u4EBA\u6388\u6743\u540C\u610F"));
       const path = String(p.path ?? "");
-      if (!path || !(0, import_node_fs5.existsSync)(path) || !(0, import_node_fs5.statSync)(path).isFile()) throw new Error((0, import_i18n18.t)("\u5F55\u97F3\u6587\u4EF6\u4E0D\u5B58\u5728"));
+      if (!path || !(0, import_node_fs6.existsSync)(path) || !(0, import_node_fs6.statSync)(path).isFile()) throw new Error((0, import_i18n18.t)("\u5F55\u97F3\u6587\u4EF6\u4E0D\u5B58\u5728"));
       const fromUpload = MeetingMgmtStore.isInside(this.store.uploadsDir(), path);
       if (c.origin === "mobile" && !fromUpload) throw new Error((0, import_i18n18.t)("\u5F55\u97F3\u6587\u4EF6\u4E0D\u5728\u4E0A\u4F20\u76EE\u5F55\u91CC"));
       try {
@@ -18072,7 +18385,7 @@ var MeetingMgmtService = class {
       } finally {
         if (fromUpload) {
           try {
-            (0, import_node_fs5.unlinkSync)(path);
+            (0, import_node_fs6.unlinkSync)(path);
           } catch {
           }
         }
@@ -18083,13 +18396,13 @@ var MeetingMgmtService = class {
       const data = String(p.data ?? "");
       if (!data || data.length > 8 * 1024 * 1024) throw new Error((0, import_i18n18.t)("\u5F55\u97F3\u6570\u636E\u65E0\u6548\uFF0C\u8BF7\u91CD\u5F55"));
       const ext = /^(webm|ogg|wav|m4a|mp4)$/.test(String(p.ext ?? "")) ? String(p.ext) : "webm";
-      const path = (0, import_node_path5.join)(this.store.uploadsDir(), `pc-voice-${(0, import_node_crypto6.randomBytes)(6).toString("hex")}.${ext}`);
-      (0, import_node_fs5.writeFileSync)(path, Buffer.from(data, "base64"));
+      const path = (0, import_node_path6.join)(this.store.uploadsDir(), `pc-voice-${(0, import_node_crypto6.randomBytes)(6).toString("hex")}.${ext}`);
+      (0, import_node_fs6.writeFileSync)(path, Buffer.from(data, "base64"));
       try {
         return await this.actions["voiceprint.enroll"](c, { personId: p.personId, consent: p.consent, path, ...typeof p.autoLearn === "boolean" ? { autoLearn: p.autoLearn } : {} });
       } finally {
         try {
-          (0, import_node_fs5.unlinkSync)(path);
+          (0, import_node_fs6.unlinkSync)(path);
         } catch {
         }
       }
@@ -18217,8 +18530,8 @@ var MeetingMgmtService = class {
     /** 写出演示用文字记录；给了 meetingId 就直接上传到这场会议（不靠音频走通闭环） */
     "demo.transcript": async (c, p) => {
       this.me(c);
-      const path = (0, import_node_path5.join)(this.store.demoDir(), DEMO_TRANSCRIPT_NAME);
-      (0, import_node_fs5.writeFileSync)(path, DEMO_TRANSCRIPT, "utf-8");
+      const path = (0, import_node_path6.join)(this.store.demoDir(), DEMO_TRANSCRIPT_NAME);
+      (0, import_node_fs6.writeFileSync)(path, DEMO_TRANSCRIPT, "utf-8");
       if (!p.meetingId) return { path };
       const meeting = await this.upload(c, String(p.meetingId), [path]);
       return { path, meeting };
@@ -18382,11 +18695,11 @@ var MeetingMgmtService = class {
     const paths = strArr(rawPaths);
     if (!paths.length) throw new Error((0, import_i18n18.t)("\u8BF7\u9009\u62E9\u8981\u4E0A\u4F20\u7684\u4F1A\u8BAE\u6587\u4EF6"));
     if (paths.length > 20) throw new Error((0, import_i18n18.t)("\u4E00\u6B21\u6700\u591A\u4E0A\u4F20 20 \u4E2A\u6587\u4EF6"));
-    const silk = paths.find((x) => UNSUPPORTED_EXT.has((0, import_node_path5.extname)(x).slice(1).toLowerCase()));
-    if (silk) throw new Error((0, import_i18n18.t)("\u300C{p0}\u300D\u662F\u5FAE\u4FE1\u8BED\u97F3\u7684 SILK \u683C\u5F0F\uFF0C\u8F6C\u5199\u7EC4\u4EF6\u89E3\u4E0D\u5F00\u3002\u8BF7\u5148\u8F6C\u6210 mp3 / m4a / wav \u518D\u4E0A\u4F20", { p0: (0, import_node_path5.basename)(silk) }));
+    const silk = paths.find((x) => UNSUPPORTED_EXT.has((0, import_node_path6.extname)(x).slice(1).toLowerCase()));
+    if (silk) throw new Error((0, import_i18n18.t)("\u300C{p0}\u300D\u662F\u5FAE\u4FE1\u8BED\u97F3\u7684 SILK \u683C\u5F0F\uFF0C\u8F6C\u5199\u7EC4\u4EF6\u89E3\u4E0D\u5F00\u3002\u8BF7\u5148\u8F6C\u6210 mp3 / m4a / wav \u518D\u4E0A\u4F20", { p0: (0, import_node_path6.basename)(silk) }));
     const uploads = this.store.uploadsDir();
     for (const src of paths) {
-      if (!(0, import_node_fs5.existsSync)(src) || !(0, import_node_fs5.statSync)(src).isFile()) throw new Error((0, import_i18n18.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: (0, import_node_path5.basename)(src) }));
+      if (!(0, import_node_fs6.existsSync)(src) || !(0, import_node_fs6.statSync)(src).isFile()) throw new Error((0, import_i18n18.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: (0, import_node_path6.basename)(src) }));
       if (c.origin === "mobile" && !MeetingMgmtStore.isInside(uploads, src)) throw new Error((0, import_i18n18.t)("\u6587\u4EF6\u4E0D\u5728\u4E0A\u4F20\u76EE\u5F55\u91CC"));
     }
     const dir = this.store.filesDir(id);
@@ -18394,27 +18707,27 @@ var MeetingMgmtService = class {
     try {
       for (const src of paths) {
         const fileId = newId("mf");
-        const name = (0, import_node_path5.basename)(src);
-        const dest = (0, import_node_path5.join)(dir, `${fileId}${(0, import_node_path5.extname)(name).toLowerCase().replace(/[^.a-z0-9]/g, "")}`);
+        const name = (0, import_node_path6.basename)(src);
+        const dest = (0, import_node_path6.join)(dir, `${fileId}${(0, import_node_path6.extname)(name).toLowerCase().replace(/[^.a-z0-9]/g, "")}`);
         if (c.origin === "mobile") {
           try {
-            await import_node_fs5.promises.rename(src, dest);
+            await import_node_fs6.promises.rename(src, dest);
           } catch {
-            await import_node_fs5.promises.copyFile(src, dest);
+            await import_node_fs6.promises.copyFile(src, dest);
             try {
-              (0, import_node_fs5.unlinkSync)(src);
+              (0, import_node_fs6.unlinkSync)(src);
             } catch {
             }
           }
         } else {
-          await import_node_fs5.promises.copyFile(src, dest);
+          await import_node_fs6.promises.copyFile(src, dest);
         }
-        files.push({ id: fileId, name, kind: fileKindOf(name), size: (0, import_node_fs5.statSync)(dest).size, path: dest, uploadedAt: this.nowFn() });
+        files.push({ id: fileId, name, kind: fileKindOf(name), size: (0, import_node_fs6.statSync)(dest).size, path: dest, uploadedAt: this.nowFn() });
       }
     } catch (e) {
       for (const f of files) {
         try {
-          (0, import_node_fs5.unlinkSync)(f.path);
+          (0, import_node_fs6.unlinkSync)(f.path);
         } catch {
         }
       }
@@ -18432,7 +18745,7 @@ var MeetingMgmtService = class {
     } catch (e) {
       for (const f of files) {
         try {
-          (0, import_node_fs5.unlinkSync)(f.path);
+          (0, import_node_fs6.unlinkSync)(f.path);
         } catch {
         }
       }
@@ -18440,16 +18753,16 @@ var MeetingMgmtService = class {
     }
     for (const f of oldFiles) if (f && this.store.isInsideRoot(f) && !files.some((x) => x.path === f)) {
       try {
-        (0, import_node_fs5.unlinkSync)(f);
+        (0, import_node_fs6.unlinkSync)(f);
       } catch {
       }
     }
     try {
-      (0, import_node_fs5.unlinkSync)((0, import_node_path5.join)(dir, AUDIO_FILE));
+      (0, import_node_fs6.unlinkSync)((0, import_node_path6.join)(dir, AUDIO_FILE));
     } catch {
     }
     try {
-      (0, import_node_fs5.rmSync)((0, import_node_path5.join)(dir, CLIP_DIR), { recursive: true, force: true });
+      (0, import_node_fs6.rmSync)((0, import_node_path6.join)(dir, CLIP_DIR), { recursive: true, force: true });
     } catch {
     }
     this.changed("meeting", id);
@@ -19000,7 +19313,7 @@ ${firstDetail}`);
     const { m } = this.visibleMeeting(c, p.meetingId ?? p.id);
     const f = m.files.find((x) => x.id === p.fileId);
     if (!f || !f.path) throw new Error((0, import_i18n18.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
-    if (!this.store.isInsideRoot(f.path) || !(0, import_node_fs5.existsSync)(f.path)) throw new Error((0, import_i18n18.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\u6216\u5DF2\u88AB\u79FB\u8D70"));
+    if (!this.store.isInsideRoot(f.path) || !(0, import_node_fs6.existsSync)(f.path)) throw new Error((0, import_i18n18.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\u6216\u5DF2\u88AB\u79FB\u8D70"));
     return f.path;
   }
   /**
@@ -19029,8 +19342,8 @@ ${firstDetail}`);
       return (0, import_i18n18.t)("\u672A\u8BC6\u522B {label}", { label });
     };
     const segs = ordered.map((g) => ({ id: g.id, start: g.start, end: g.end, speakerLabel: g.speakerLabel, text: g.text, speakerName: nameOfLabel(g.speakerLabel) }));
-    const wavPath = (0, import_node_path5.join)(this.store.filesDir(m.id), AUDIO_FILE);
-    const wav16k = this.store.isInsideRoot(wavPath) && (0, import_node_fs5.existsSync)(wavPath) ? wavPath : null;
+    const wavPath = (0, import_node_path6.join)(this.store.filesDir(m.id), AUDIO_FILE);
+    const wav16k = this.store.isInsideRoot(wavPath) && (0, import_node_fs6.existsSync)(wavPath) ? wavPath : null;
     let wavSec = 0;
     if (wav16k) {
       try {
@@ -19039,7 +19352,7 @@ ${firstDetail}`);
         wavSec = 0;
       }
     }
-    const usable = (path) => !!path && this.store.isInsideRoot(path) && (0, import_node_fs5.existsSync)(path);
+    const usable = (path) => !!path && this.store.isInsideRoot(path) && (0, import_node_fs6.existsSync)(path);
     let spans = null;
     let sources = null;
     let timeline = "none";
@@ -19103,7 +19416,7 @@ ${firstDetail}`);
       textPath = /\.wav$/i.test(outPath) ? outPath.replace(/\.wav$/i, ".txt") : `${outPath}.txt`;
       const note = r.note ? `${(0, import_i18n18.t)("\u8BF4\u660E\uFF1A{p0}", { p0: r.note })}
 ` : "";
-      (0, import_node_fs5.writeFileSync)(textPath, `\uFEFF${note ? plan.text.replace(/\n\n/, `
+      (0, import_node_fs6.writeFileSync)(textPath, `\uFEFF${note ? plan.text.replace(/\n\n/, `
 ${note}
 `) : plan.text}`, "utf8");
     }
@@ -19124,21 +19437,21 @@ ${note}
     if (p.fileId) {
       const f = m.files.find((x) => x.id === p.fileId);
       if (!f || !f.path) throw new Error((0, import_i18n18.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
-      if (!this.store.isInsideRoot(f.path) || !(0, import_node_fs5.existsSync)(f.path)) throw new Error((0, import_i18n18.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\u6216\u5DF2\u88AB\u79FB\u8D70"));
-      return { path: f.path, defaultName: safeName(f.name || (0, import_node_path5.basename)(f.path), "meeting-file") };
+      if (!this.store.isInsideRoot(f.path) || !(0, import_node_fs6.existsSync)(f.path)) throw new Error((0, import_i18n18.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\u6216\u5DF2\u88AB\u79FB\u8D70"));
+      return { path: f.path, defaultName: safeName(f.name || (0, import_node_path6.basename)(f.path), "meeting-file") };
     }
-    const existingMedia = m.files.filter((f) => (f.kind === "audio" || f.kind === "video") && !!f.path && this.store.isInsideRoot(f.path) && (0, import_node_fs5.existsSync)(f.path));
+    const existingMedia = m.files.filter((f) => (f.kind === "audio" || f.kind === "video") && !!f.path && this.store.isInsideRoot(f.path) && (0, import_node_fs6.existsSync)(f.path));
     if (existingMedia.length === 1 && existingMedia[0].kind === "audio") {
       const f = existingMedia[0];
-      return { path: f.path, defaultName: safeName(f.name || (0, import_node_path5.basename)(f.path), `${safeName(m.title, "meeting")}${(0, import_node_path5.extname)(f.path) || ".m4a"}`) };
+      return { path: f.path, defaultName: safeName(f.name || (0, import_node_path6.basename)(f.path), `${safeName(m.title, "meeting")}${(0, import_node_path6.extname)(f.path) || ".m4a"}`) };
     }
-    const mergedWav = (0, import_node_path5.join)(this.store.filesDir(m.id), AUDIO_FILE);
-    if (existingMedia.length > 0 && m.status !== "processing" && this.store.isInsideRoot(mergedWav) && (0, import_node_fs5.existsSync)(mergedWav)) {
-      return { path: mergedWav, defaultName: `${safeName(m.title, "meeting")}-\u5F55\u97F3.wav` };
+    const mergedWav = (0, import_node_path6.join)(this.store.filesDir(m.id), AUDIO_FILE);
+    if (existingMedia.length > 0 && m.status !== "processing" && this.store.isInsideRoot(mergedWav) && (0, import_node_fs6.existsSync)(mergedWav)) {
+      return { path: mergedWav, defaultName: (0, import_i18n18.t)("{p0}-\u5F55\u97F3.wav", { p0: safeName(m.title, "meeting") }) };
     }
     if (existingMedia.length) {
       const f = existingMedia[0];
-      return { path: f.path, defaultName: safeName(f.name || (0, import_node_path5.basename)(f.path), `${safeName(m.title, "meeting")}${(0, import_node_path5.extname)(f.path) || ".m4a"}`) };
+      return { path: f.path, defaultName: safeName(f.name || (0, import_node_path6.basename)(f.path), `${safeName(m.title, "meeting")}${(0, import_node_path6.extname)(f.path) || ".m4a"}`) };
     }
     throw new Error((0, import_i18n18.t)("\u8FD9\u573A\u4F1A\u8BAE\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u5F55\u97F3\uFF08\u6587\u5B57\u8BB0\u5F55\u5BFC\u5165\u7684\u4F1A\u8BAE\u6CA1\u6709\u5F55\u97F3\u6587\u4EF6\uFF09"));
   }
@@ -19292,6 +19605,7 @@ function createMeetingLlm(deps, opts = {}) {
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
 init_runtime();
+init_hotwordModel();
 var VOICE_EXTENSIONS = ["wav", "mp3", "m4a", "aac", "amr", "flac", "ogg", "opus", "webm", "caf", "aiff", "wma"];
 async function installMeetingModel(id, onProgress, signal, opts, d) {
   const force = !!opts?.force;
@@ -19306,6 +19620,7 @@ async function installMeetingModel(id, onProgress, signal, opts, d) {
   const cdn = await download(id, { signal, force, onProgress: (p) => onProgress({ percent: p.percent, line: p.line }) });
   if (signal.aborted) return { ok: false, error: !cdn.ok ? cdn.error : (0, import_i18n19.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
   if (!cdn.ok && cdn.code === "disk_full") return { ok: false, error: cdn.error };
+  if (id === MEETING_HOTWORD_ID) return cdn.ok ? { ok: true } : { ok: false, error: cdn.error };
   let quarantined = null;
   if (!cdn.ok) {
     d.logger?.warn?.("meeting-mgmt", "cdn model download failed, falling back to pyPluginInstaller", { id, error: cdn.error, code: cdn.code });
@@ -19472,7 +19787,7 @@ function registerMeetingMgmtHandlers(deps) {
     },
     "meeting.exportAudio": async (p) => {
       const src = service.resolveMeetingAudioExport(service.pcActorId(), p);
-      const ext = (0, import_node_path6.extname)(src.defaultName).replace(/^\./, "").toLowerCase();
+      const ext = (0, import_node_path7.extname)(src.defaultName).replace(/^\./, "").toLowerCase();
       const dest = await pickSave({
         title: (0, import_i18n19.t)("\u5BFC\u51FA\u4F1A\u8BAE\u5F55\u97F3"),
         defaultPath: src.defaultName,
@@ -19483,18 +19798,18 @@ function registerMeetingMgmtHandlers(deps) {
       });
       if (!dest) return null;
       const sameFile = () => {
-        if ((0, import_node_path6.resolve)(src.path) === (0, import_node_path6.resolve)(dest)) return true;
-        if (!(0, import_node_fs6.existsSync)(dest)) return false;
+        if ((0, import_node_path7.resolve)(src.path) === (0, import_node_path7.resolve)(dest)) return true;
+        if (!(0, import_node_fs7.existsSync)(dest)) return false;
         try {
-          const a = (0, import_node_fs6.statSync)(src.path);
-          const b = (0, import_node_fs6.statSync)(dest);
+          const a = (0, import_node_fs7.statSync)(src.path);
+          const b = (0, import_node_fs7.statSync)(dest);
           return a.ino > 0 && a.ino === b.ino && a.dev === b.dev;
         } catch {
           return false;
         }
       };
-      if (!sameFile()) await import_node_fs6.promises.copyFile(src.path, dest);
-      return { path: dest, name: (0, import_node_path6.basename)(dest) };
+      if (!sameFile()) await import_node_fs7.promises.copyFile(src.path, dest);
+      return { path: dest, name: (0, import_node_path7.basename)(dest) };
     },
     /**
      * 按发言导出（2.0.13）：{ id, segmentIds, withText? } → 算计划 → 弹保存框（默认「会议名_发言人_起止时间.wav」）→ 截取拼接 → 可选同名 .txt。
@@ -19508,11 +19823,11 @@ function registerMeetingMgmtHandlers(deps) {
         filters: [{ name: "WAV", extensions: ["wav"] }, { name: (0, import_i18n19.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
       });
       if (!dest) return null;
-      const out = (0, import_node_path6.resolve)(dest);
-      const own = [...(plan.sources || []).map((x) => x.path).filter(Boolean), plan.wav16k || ""].filter(Boolean).map((x) => (0, import_node_path6.resolve)(x));
+      const out = (0, import_node_path7.resolve)(dest);
+      const own = [...(plan.sources || []).map((x) => x.path).filter(Boolean), plan.wav16k || ""].filter(Boolean).map((x) => (0, import_node_path7.resolve)(x));
       if (own.includes(out)) throw new Error((0, import_i18n19.t)("\u4E0D\u80FD\u5B58\u6210\u4F1A\u8BAE\u81EA\u5DF1\u7684\u5F55\u97F3\u6587\u4EF6\uFF0C\u8BF7\u6362\u4E00\u4E2A\u6587\u4EF6\u540D"));
       const r = await service.renderClipExport(plan, out, p?.withText === true);
-      return { ...r, name: (0, import_node_path6.basename)(r.path), ...r.textPath ? { textName: (0, import_node_path6.basename)(r.textPath) } : {} };
+      return { ...r, name: (0, import_node_path7.basename)(r.path), ...r.textPath ? { textName: (0, import_node_path7.basename)(r.textPath) } : {} };
     }
   };
   import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_MM_INVOKE, async (_e, req) => {

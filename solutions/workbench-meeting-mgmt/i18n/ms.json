@@ -5,7 +5,6 @@
   "{p0} 段的校对结果没通过核对（凭空多出数字、大段删改等），保留了原文": "Semakan bagi {p0} segmen tidak lulus pemeriksaan (nombor yang tidak disebut sesiapa, pemadaman besar, dsb.), jadi teks asal dikekalkan",
   "转写术语表（热词）": "Glosari transkripsi (kata kunci)",
   "一行一个，例如：漏扫率、错分率、签收率、D仓、中班": "Satu setiap baris, contohnya: kadar imbasan tertinggal, kadar salah isih, kadar terima, Gudang D, syif tengah",
-  "公司自己的指标名、仓号、班次、产品名、客户名等。语音识别常把这类词听成读音相近的别的词（「漏扫率」听成「漏水率」），转写后大模型校对时按这张表改回来；没连上大模型时不生效。": "Nama metrik, kod gudang, syif, nama produk dan nama pelanggan syarikat anda sendiri. Pengecaman pertuturan sering mendengar perkataan ini sebagai perkataan lain yang bunyinya hampir sama; selepas transkripsi, semakan AI menggunakan senarai ini untuk membetulkannya semula. Tiada kesan apabila model AI tidak dapat dihubungi.",
   "、": ", ",
   "{p0}-录音.wav": "{p0}-rakaman.wav",
   "- {p0}：{p1}（{p2} 前完成）": "- {p0}: {p1} (siap sebelum {p2})",
@@ -1919,5 +1918,14 @@
   "，{b} 人失败：{names}": ", {b} gagal: {names}",
   "，文字：{name}": ", teks: {name}",
   "：": ": ",
-  "；": "; "
+  "；": "; ",
+  "填了转写术语表，但还没下载热词增强模型：术语表只在大模型校对时参考（系统设置 → AI 能力配置里可以下载）": "Glosari transkripsi telah diisi, tetapi model kata kunci belum dimuat turun, jadi glosari hanya digunakan semasa semakan AI (boleh dimuat turun di Tetapan sistem → Keupayaan AI)",
+  "热词增强模型没有加载起来，这次只用术语表做大模型校对": "Model kata kunci tidak dapat dimuatkan; kali ini glosari hanya digunakan untuk semakan AI",
+  "热词增强：按术语表纠正了 {p0} 处": "Kata kunci: {p0} istilah dibetulkan berdasarkan glosari",
+  "热词增强模型": "Model kata kunci",
+  "热词增强模型已就绪": "Model kata kunci sedia",
+  "转写时按术语表识别行业词，不用等大模型校对；术语表为空时不起作用。": "Istilah industri dalam glosari dikenal pasti semasa transkripsi tanpa menunggu semakan AI. Tiada kesan apabila glosari kosong.",
+  "热词增强模型未下载": "Model kata kunci belum dimuat turun",
+  "下载后（约 {n} MB），本机转写时就按术语表识别行业词，比只靠大模型校对准；录音不出这台电脑。": "Selepas dimuat turun (kira-kira {n} MB), transkripsi setempat mengenal pasti istilah industri dalam glosari, lebih tepat daripada bergantung pada semakan AI sahaja. Rakaman tidak keluar dari komputer ini.",
+  "公司自己的指标名、仓号、班次、产品名、客户名等。语音识别常把这类词听成读音相近的别的词（「漏扫率」听成「漏水率」）：下好热词增强模型后，转写时就按这张表识别；连上大模型时，校对还会再按它改一遍。": "Nama metrik, kod gudang, syif, nama produk dan nama pelanggan syarikat anda sendiri. Pengecaman pertuturan sering mendengar perkataan ini sebagai perkataan lain yang bunyinya hampir sama: selepas model kata kunci dimuat turun, transkripsi mengenal pastinya berdasarkan senarai ini, dan apabila model AI disambungkan, semakan membetulkannya sekali lagi berdasarkan senarai ini."
 }
