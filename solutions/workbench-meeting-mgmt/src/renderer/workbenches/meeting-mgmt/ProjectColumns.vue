@@ -447,13 +447,14 @@ function onProgressKey(ev: KeyboardEvent): void {
 <style scoped>
 /*
  * 三栏是一整块（2026-12-05 按用户意见）：原来三张分开的卡片看不出「选项目 → 看会议 → 看进展」的联动。
- * 现在外面一个框、栏与栏之间不留缝，靠背景色逐级加深区分（项目 → 会议 → 进展）；
+ * 现在外面一个框、栏与栏之间不留缝，靠背景色逐级加深区分（项目 → 会议 → 进展）。
+ * 底色用中性灰（2026-12-05 用户选的方案 A）：原来是品牌紫的淡色，和橙 / 红 / 绿的状态色放一起不和谐；
  * 选中的项目条用会议栏的底色、一直铺到栏边，选中的会议条用进展栏的底色，看得出它「连着」右边那一栏。
  */
 .mm-pcols {
   --pc-bg1: var(--color-bg-card);
-  --pc-bg2: color-mix(in srgb, var(--color-brand) 4%, var(--color-bg-card));
-  --pc-bg3: color-mix(in srgb, var(--color-brand) 8%, var(--color-bg-card));
+  --pc-bg2: color-mix(in srgb, var(--color-text-primary) 2.5%, var(--color-bg-card));
+  --pc-bg3: color-mix(in srgb, var(--color-text-primary) 5%, var(--color-bg-card));
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);
   gap: 0;
@@ -498,7 +499,7 @@ function onProgressKey(ev: KeyboardEvent): void {
 .mm-pcol__link { font-size: 12px; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 .mm-pcol__ctx {
   flex: none; margin: 0; padding: 7px 12px; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px;
-  background: color-mix(in srgb, var(--color-brand) 9%, var(--color-bg-card)); border-bottom: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent); color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--color-text-primary) 4%, var(--color-bg-card)); border-bottom: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent); color: var(--color-text-primary);
 }
 .mm-pcol__ctx i { color: var(--color-brand); flex: none; }
 .mm-pcol__ctx span { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

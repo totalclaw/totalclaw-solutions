@@ -1657,7 +1657,7 @@ const vn = 10 * 6e4, kn = {
   for (const [i, m] of s)
     n[i] = m;
   return n;
-}, ha = /* @__PURE__ */ pe(ba, [["__scopeId", "data-v-5438e5bb"]]), _a = ["data-test"], Ba = { class: "mm-select" }, wa = ["value", "data-test"], Sa = { value: "" }, Da = ["value"], Ca = { class: "mm-select" }, Ta = ["value", "disabled", "data-test"], Ia = { value: "" }, Ma = ["value"], Aa = ["data-test"], za = /* @__PURE__ */ e.defineComponent({
+}, ha = /* @__PURE__ */ pe(ba, [["__scopeId", "data-v-685f0188"]]), _a = ["data-test"], Ba = { class: "mm-select" }, wa = ["value", "data-test"], Sa = { value: "" }, Da = ["value"], Ca = { class: "mm-select" }, Ta = ["value", "disabled", "data-test"], Ia = { value: "" }, Ma = ["value"], Aa = ["data-test"], za = /* @__PURE__ */ e.defineComponent({
   __name: "ScopeSelect",
   props: {
     items: {},
