@@ -1888,16 +1888,17 @@ function computeTodos(s, personId, now) {
         at: isYmd(t.due) ? ymdStart(t.due) : t.createdAt,
         group: "task"
       });
-    } else if (t.assigneeId === personId && (t.status === "not_started" || t.status === "in_progress") && !o) {
+    } else if (t.assigneeId === personId && t.status !== "done" && t.status !== "cancelled" && !(t.status === "to_accept" && !o) && o?.stage !== "dept_reply") {
+      const waiting = o?.stage === "review" ? (0, import_i18n2.t)("{p0} \xB7 \u5F02\u8BAE\u5904\u7406\u4E2D\uFF0C\u7B49 {p1} \u590D\u6838 \xB7 \u622A\u6B62 {p2}", { p0: project.name, p1: ownerNames(s.org, taskOwners(t)), p2: t.due }) : o?.stage === "arbitration" ? (0, import_i18n2.t)("{p0} \xB7 \u5F02\u8BAE\u5904\u7406\u4E2D\uFF0C\u7B49 {p1} \u88C1\u51B3 \xB7 \u622A\u6B62 {p2}", { p0: project.name, p1: personName(s.org, project.ownerId), p2: t.due }) : "";
       todos.push({
         id: `do_task:${t.id}`,
         type: "do_task",
         title: t.title,
-        subtitle: (0, import_i18n2.t)("{p0} \xB7 \u622A\u6B62 {p1} \xB7 \u5F53\u524D\u8FDB\u5EA6 {n}%", { p0: project.name, p1: t.due, n: t.percent }),
+        subtitle: waiting || (0, import_i18n2.t)("{p0} \xB7 \u622A\u6B62 {p1} \xB7 \u5F53\u524D\u8FDB\u5EA6 {n}%", { p0: project.name, p1: t.due, n: t.percent }),
         urgency: "week",
-        hint: dueHint(t.due, now),
+        hint: o ? waitedHint(o.review?.at || o.raisedAt, now) : dueHint(t.due, now),
         link,
-        at: isYmd(t.due) ? ymdStart(t.due) : t.createdAt,
+        at: o ? o.review?.at || o.raisedAt : isYmd(t.due) ? ymdStart(t.due) : t.createdAt,
         group: "task"
       });
     }

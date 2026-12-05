@@ -1952,5 +1952,7 @@
   "纪要已重新整理，请核对后再审核通过": "Minit telah disusun semula. Semak, kemudian luluskan",
   "主持人改定发言人，不需要本人确认": "Penutur ditetapkan oleh hos; tidak perlu pengesahan daripada orang itu",
   "开始整理": "Mula menyusun",
-  "{h} 小时 {m} 分": "{h} jam {m} minit"
+  "{h} 小时 {m} 分": "{h} jam {m} minit",
+  "{p0} · 异议处理中，等 {p1} 复核 · 截止 {p2}": "{p0} · Bantahan dalam proses, menunggu semakan {p1} · Tarikh akhir {p2}",
+  "{p0} · 异议处理中，等 {p1} 裁决 · 截止 {p2}": "{p0} · Bantahan dalam proses, menunggu keputusan {p1} · Tarikh akhir {p2}"
 }

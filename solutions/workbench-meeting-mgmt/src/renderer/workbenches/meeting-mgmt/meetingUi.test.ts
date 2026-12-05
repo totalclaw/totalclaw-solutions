@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MmFollowup, MmHomeView, MmMeeting, MmTodo } from '../../../shared/meetingMgmt/types';
 import {
-  applyScope, defaultOwnFilter, dueDayLabel, fmtDuration, fmtSize, fromLocalInput, greetingOf, groupFollowups, groupPeopleByDept, groupTodosByType, homeRoleLabel, scopeOptions,
+  applyScope, defaultOwnFilter, dueDayLabel, fmtDuration, fmtSize, fromLocalInput, greetingOf, groupFollowups, groupPeopleByDept, groupTodosByModule, homeRoleLabel, scopeOptions,
   isOwnSegment, lastProgressAt, meetingRoleLabel, precedingContextMap, speakerName, toLocalInput, topicBlocks, topicNo, type MmMeetingDetail,
 } from './meetingUi';
 
@@ -157,25 +157,28 @@ describe('人员按部门分组', () => {
   });
 });
 
-describe('首页待办按类型拆开（groupTodosByType）', () => {
+describe('首页待办按所属模块分组（groupTodosByModule，2026-12-05 不按状态分）', () => {
   const list: MmTodo[] = [
     todo('a', 'meeting', 'week', 5, 'confirm_speech'), todo('b', 'meeting', 'today', 9, 'confirm_speech'), todo('c', 'meeting', 'week', 3, 'assign_speaker'),
     todo('d', 'task', 'urgent', 1, 'update_progress'), todo('e', 'task', 'week', 2, 'update_progress'), todo('f', 'task', 'week', 4, 'review_objection'),
-    todo('g', 'task', 'urgent', 7, 'arbitrate'), todo('h', 'meeting', 'week', 1, 'confirm_speech'),
+    todo('g', 'task', 'urgent', 7, 'arbitrate'), todo('h', 'meeting', 'week', 1, 'confirm_speech'), todo('i', 'project', 'week', 2, 'review_report'),
   ];
-  it('每种类型一组；有紧急的组在前、其余按流程先后；逾期的「更新进度」单独成「任务逾期」', () => {
-    const r = groupTodosByType(list);
-    expect(r.map((g) => g.key)).toEqual(['arbitrate', 'overdue_task', 'assign_speaker', 'confirm_speech', 'review_objection', 'update_progress']);
-    expect(r.map((g) => g.title)).toEqual(['待裁决', '任务逾期', '待指认', '发言确认', '异议复核', '更新进度']);
-    expect(r.map((g) => g.urgent)).toEqual([true, true, false, false, false, false]);
-    expect(r.reduce((n, g) => n + g.items.length, 0)).toBe(8);
+  it('会议 / 任务 / 项目三组（和页签同序，只出有事项的）；有紧急的组标红；各种类型混在同一模块组里', () => {
+    const r = groupTodosByModule(list);
+    expect(r.map((g) => g.key)).toEqual(['meeting', 'task', 'project']);
+    expect(r.map((g) => g.title)).toEqual(['会议', '任务', '项目']);
+    expect(r.map((g) => g.urgent)).toEqual([false, true, false]);
+    expect(r.reduce((n, g) => n + g.items.length, 0)).toBe(9);
+    expect(groupTodosByModule(list.filter((t) => t.group !== 'meeting')).map((g) => g.key)).toEqual(['task', 'project']);
   });
   it('组内：紧急 → 今天 → 本周，同级等得久的（at 小）在前', () => {
-    expect(groupTodosByType(list).find((g) => g.key === 'confirm_speech')!.items.map((t) => t.id)).toEqual(['b', 'h', 'a']);
+    const r = groupTodosByModule(list);
+    expect(r.find((g) => g.key === 'meeting')!.items.map((t) => t.id)).toEqual(['b', 'h', 'c', 'a']);
+    expect(r.find((g) => g.key === 'task')!.items.map((t) => t.id)).toEqual(['d', 'g', 'e', 'f']);
   });
   it('空 / 非数组不炸', () => {
-    expect(groupTodosByType([])).toEqual([]);
-    expect(groupTodosByType(undefined)).toEqual([]);
+    expect(groupTodosByModule([])).toEqual([]);
+    expect(groupTodosByModule(undefined)).toEqual([]);
   });
 });
 

@@ -52,19 +52,22 @@ describe('按身份算待办（演示数据）', () => {
     expect(types).toEqual(['assign_owner', 'assign_speaker', 'decide_tasks', 'update_progress']);
   });
 
-  it('陈立峰待复核异议；郑凯待接收；孙浩待确认发言；周婷只有自己在做的任务（异议在项目负责人那里裁决的那项不算）', () => {
+  it('陈立峰待复核异议；郑凯待接收；孙浩待确认发言；周婷：自己在做的任务 + 异议在等项目负责人裁决的任务（写明在等谁）', () => {
     expect(T.computeTodos(input(), 'chenlifeng', NOW).map((t) => t.type)).toEqual(['review_objection']);
     expect(T.computeTodos(input(), 'zhengkai', NOW).map((t) => t.type)).toEqual(['accept_task']);
-    expect(T.computeTodos(input(), 'sunhao', NOW).map((t) => t.type)).toEqual(['confirm_speech']);
-    // 已接收、进行中、还不到催进度的任务也算待处理（2026-12-05）；异议在裁决的「主控芯片到货跟踪」不算
+    // 孙浩：确认发言 + 他接收的「首件检验方案」（异议在等复核，2026-12-05 起也算他的待处理）
+    expect(T.computeTodos(input(), 'sunhao', NOW).map((t) => t.type).sort()).toEqual(['confirm_speech', 'do_task']);
+    // 我接收的任务除了已完成的都在待处理（2026-12-05）：在做的 + 异议在等裁决的（「主控芯片到货跟踪」）
     const zt = T.computeTodos(input(), 'zhouting', NOW);
-    expect(zt.map((t) => [t.type, t.title, t.urgency, t.hint])).toEqual([['do_task', 'A2 物料齐套确认', 'week', '剩 3 天']]);
-    expect(zt[0]!.subtitle).toBe('A2 量产导入项目 · 截止 2026-11-19 · 当前进度 40%');
-    expect(zt[0]!.link).toMatchObject({ kind: 'task' });
+    expect(zt.map((t) => [t.type, t.title]).sort()).toEqual([['do_task', 'A2 物料齐套确认'], ['do_task', '主控芯片到货跟踪']]);
+    const doing = zt.find((t) => t.title === 'A2 物料齐套确认')!;
+    expect([doing.urgency, doing.hint, doing.subtitle]).toEqual(['week', '剩 3 天', 'A2 量产导入项目 · 截止 2026-11-19 · 当前进度 40%']);
+    expect(zt.find((t) => t.title === '主控芯片到货跟踪')!.subtitle).toMatch(/异议处理中，等 .+ 裁决/);
+    expect(doing.link).toMatchObject({ kind: 'task' });
     expect(T.computeTodos(input(), null, NOW)).toEqual([]);
   });
 
-  it('我接收的任务都在待处理里：未开始 / 进行中且不用催进度 → 执行任务；要催的只出「更新进度」不重复；待接收、已完成、已取消、异议处理中都不出「执行任务」', () => {
+  it('我接收的任务除了已完成 / 已取消都在待处理里，每项只出一次：未开始 / 进行中 → 我接收的任务；要催的只出「更新进度」；待接收出「待接收」；异议在等复核的也列出并写明在等谁', () => {
     const s = input();
     const mine = s.tasks.filter((t) => t.assigneeId === 'zhouting');
     const base = mine.find((t) => t.title === 'A2 物料齐套确认')!;
@@ -75,6 +78,8 @@ describe('按身份算待办（演示数据）', () => {
       clone('x_cx', { status: 'cancelled' }),
       clone('x_acc', { status: 'to_accept', percent: 0, due: '2026-12-30' }),
       clone('x_late', { status: 'in_progress', due: '2026-11-10' }),
+      clone('x_obj', { status: 'in_progress', objection: { id: 'o9', kind: 'objection', target: 'time', reason: '来不及', suggestion: '延后', raisedBy: 'zhouting', raisedAt: NOW - 3600_000, prevStatus: 'in_progress', stage: 'review' } as any }),
+      clone('x_acc_obj', { status: 'to_accept', objection: { id: 'o8', kind: 'objection', target: 'content', reason: '不归我', suggestion: '', raisedBy: 'zhouting', raisedAt: NOW - 3600_000, prevStatus: 'to_accept', stage: 'review' } as any }),
     );
     const byId = Object.fromEntries(T.computeTodos(s, 'zhouting', NOW).filter((t) => t.link.kind === 'task').map((t) => [t.link.id, t.type]));
     expect(byId.x_ns).toBe('do_task');
@@ -82,6 +87,14 @@ describe('按身份算待办（演示数据）', () => {
     expect(byId.x_late).toBe('update_progress');
     expect(byId.x_done).toBeUndefined();
     expect(byId.x_cx).toBeUndefined();
+    expect(byId.x_obj).toBe('do_task');
+    expect(byId.x_acc_obj).toBe('do_task');
+    const obj = T.computeTodos(s, 'zhouting', NOW).find((t) => t.link.id === 'x_obj')!;
+    expect(obj.subtitle).toMatch(/异议处理中，等 .+ 复核/);
+    expect(obj.hint).toBe('已等待 1 小时');
+    // 每项只出一次
+    const ids = T.computeTodos(s, 'zhouting', NOW).filter((t) => t.link.kind === 'task').map((t) => t.link.id);
+    expect(new Set(ids).size).toBe(ids.length);
     expect(T.computeTodos(s, 'zhouting', NOW).filter((t) => t.link.id === 'x_late')).toHaveLength(1);
     // 别人的任务不算
     expect(T.computeTodos(s, 'sunhao', NOW).some((t) => t.type === 'do_task' && String(t.link.id).startsWith('x_'))).toBe(false);
@@ -91,6 +104,7 @@ describe('按身份算待办（演示数据）', () => {
     const s = input();
     const chip = s.tasks.find((t) => t.title === '主控芯片到货跟踪')!;
     chip.objection!.stage = 'dept_reply';
+    // 驳回要回应的那项只出「异议回应」，不重复；另一项在做的照常
     expect(T.computeTodos(s, 'zhouting', NOW).map((t) => t.type)).toEqual(['dept_reply', 'do_task']);
     const weekly = s.meetings.find((m) => m.id === 'mt_a2_weekly')!;
     weekly.status = 'failed';
@@ -110,12 +124,12 @@ describe('按身份算待办（演示数据）', () => {
     const m = s.meetings.find((x) => x.id === 'mt_a2_review') as MmMeeting;
     const c = m.confirmations.find((x) => x.personId === 'sunhao')!;
     c.requestedAt = NOW - 30 * HOUR;
-    const t = T.computeTodos(s, 'sunhao', NOW)[0];
+    const t = T.computeTodos(s, 'sunhao', NOW).find((x) => x.type === 'confirm_speech')!;
     expect([t.urgency, t.hint]).toEqual(['today', '已等待 1 天']);
     c.returnedAt = NOW - HOUR;
     c.requestedAt = NOW - HOUR;
     c.returnNote = '数字说错了';
-    const r = T.computeTodos(s, 'sunhao', NOW)[0];
+    const r = T.computeTodos(s, 'sunhao', NOW).find((x) => x.type === 'confirm_speech')!;
     expect(r.subtitle).toContain('数字说错了');
     expect(r.hint).toBe('剩 23 小时');
   });

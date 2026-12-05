@@ -189,7 +189,7 @@ describe('首页', () => {
   }
   const optionTexts = (w: VueWrapper, dt: string) => w.findAll(`[data-test="${dt}"] option`).map((o) => o.text());
 
-  it('三个模块：待处理 / 待跟进 / 我的项目；没有通知栏、通知按钮、全部 / 会议 / 任务 / 项目胶囊；待处理按类型拆成小卡，紧急的类型在前', async () => {
+  it('三个模块：待处理 / 待跟进 / 我的项目；没有通知栏、通知按钮、全部 / 会议 / 任务 / 项目胶囊；待处理按所属模块（会议 / 任务 / 项目）分组，每条标出是什么事', async () => {
     bootAs('u1', '林晓', true);
     setup({ 'home.get': () => homeView() });
     const w = mountIt(HomeTab);
@@ -202,9 +202,17 @@ describe('首页', () => {
     expect(w.find('[data-test^="mm-todo-filter-"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-todo-count"]').text()).toBe('4');
     const cats = () => w.findAll('[data-test="mm-home-todos"] .mm-cat').map((c) => c.attributes('data-test'));
-    expect(cats()).toEqual(['mm-todo-cat-arbitrate', 'mm-todo-cat-confirm_speech', 'mm-todo-cat-review_minutes', 'mm-todo-cat-accept_task']);
-    expect(w.find('[data-test="mm-todo-cat-arbitrate"]').classes()).toContain('urgent');
-    expect(w.find('[data-test="mm-todo-cat-arbitrate"] .mm-cat__head').text()).toBe('待裁决1');
+    // 不按状态分（2026-12-05）：按所属模块，顺序和页签一致
+    expect(cats()).toEqual(['mm-todo-cat-meeting', 'mm-todo-cat-task']);
+    expect(w.find('[data-test="mm-todo-cat-meeting"] .mm-cat__head').text()).toBe('会议2');
+    expect(w.find('[data-test="mm-todo-cat-task"] .mm-cat__head').text()).toBe('任务2');
+    expect(w.find('[data-test="mm-todo-cat-task"]').classes()).toContain('urgent');
+    expect(w.find('[data-test="mm-todo-cat-meeting"]').classes()).not.toContain('urgent');
+    // 组内紧急的在前；每条是什么事写在小标签上
+    expect(w.findAll('[data-test="mm-todo-cat-task"] .mm-todo').map((x) => x.attributes('data-test'))).toEqual(['mm-todo-a', 'mm-todo-d']);
+    expect(w.find('[data-test="mm-todo-type-a"]').text()).toBe('待裁决');
+    expect(w.find('[data-test="mm-todo-type-d"]').text()).toBe('待接收');
+    expect(w.find('[data-test="mm-todo-type-b"]').text()).toBe('发言确认');
     expect(w.find('[data-test="mm-todo-a"]').classes()).toContain('urgent');
     expect(w.find('[data-test="mm-todo-d"]').exists()).toBe(true);
   });
@@ -259,20 +267,20 @@ describe('首页', () => {
     expect(w.find('[data-test="mm-todo-empty"]').exists()).toBe(false);
   });
 
-  it('一类超过 3 条：先露 3 条，「展开其余 N 项」看全部，再点收起', async () => {
+  it('一组超过 3 条：先露 3 条，「展开其余 N 项」看全部，再点收起', async () => {
     bootAs('u1', '林晓', true);
     const many = ['p', 'q', 'r', 's', 't'].map((id, i) => ({ ...todo(id, 'confirm_speech', 'week'), at: i + 1 }));
     setup({ 'home.get': () => homeView({ todos: many }) });
     const w = mountIt(HomeTab);
     await flushPromises();
-    const items = () => w.findAll('[data-test="mm-todo-cat-confirm_speech"] .mm-todo').map((x) => x.attributes('data-test'));
+    const items = () => w.findAll('[data-test="mm-todo-cat-meeting"] .mm-todo').map((x) => x.attributes('data-test'));
     expect(items()).toEqual(['mm-todo-p', 'mm-todo-q', 'mm-todo-r']);
-    const more = w.find('[data-test="mm-todo-cat-more-confirm_speech"]');
+    const more = w.find('[data-test="mm-todo-cat-more-meeting"]');
     expect(more.text()).toContain('展开其余 2 项');
     await more.trigger('click');
     expect(items()).toHaveLength(5);
-    expect(w.find('[data-test="mm-todo-cat-more-confirm_speech"]').text()).toContain('收起');
-    await w.find('[data-test="mm-todo-cat-more-confirm_speech"]').trigger('click');
+    expect(w.find('[data-test="mm-todo-cat-more-meeting"]').text()).toContain('收起');
+    await w.find('[data-test="mm-todo-cat-more-meeting"]').trigger('click');
     expect(items()).toHaveLength(3);
   });
 

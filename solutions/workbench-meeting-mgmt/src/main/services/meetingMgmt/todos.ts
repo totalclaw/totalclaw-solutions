@@ -215,13 +215,18 @@ export function computeTodos(s: TodoInput, personId: string | null, now: number)
           ? i18nT('{p0} · 截止 {p1} 已逾期，请更新进度', { p0: project.name, p1: t.due })
           : i18nT('{p0} · 截止 {p1} · 当前进度 {n}%', { p0: project.name, p1: t.due, n: t.percent }),
         urgency: dueUrgency(t, now), hint: dueHint(t.due, now), link, at: isYmd(t.due) ? ymdStart(t.due) : t.createdAt, group: 'task' });
-    } else if (t.assigneeId === personId && (t.status === 'not_started' || t.status === 'in_progress') && !o) {
-      // 已接收、还没做完的任务（2026-12-05）：没到要催进度的时候也算待处理（「我接收的」任务在首页看得到），本周级。
-      // 异议处理中的不算（轮到任务负责人复核 / 项目负责人裁决；被驳回要回应的另有 dept_reply）
-
+    } else if (t.assigneeId === personId && t.status !== 'done' && t.status !== 'cancelled' && !(t.status === 'to_accept' && !o) && o?.stage !== 'dept_reply') {
+      // 我接收的任务（2026-12-05 用户定：除了已完成的，都在首页待处理里）：已接收、还不到催进度的；
+      // 异议在等任务负责人复核 / 项目负责人裁决的也列出来，写明在等谁（待接收的另有 accept_task，被驳回要回应的另有 dept_reply）
+      const waiting = o?.stage === 'review'
+        ? i18nT('{p0} · 异议处理中，等 {p1} 复核 · 截止 {p2}', { p0: project.name, p1: ownerNames(s.org, taskOwners(t)), p2: t.due })
+        : o?.stage === 'arbitration'
+          ? i18nT('{p0} · 异议处理中，等 {p1} 裁决 · 截止 {p2}', { p0: project.name, p1: personName(s.org, project.ownerId), p2: t.due })
+          : '';
       todos.push({ id: `do_task:${t.id}`, type: 'do_task', title: t.title,
-        subtitle: i18nT('{p0} · 截止 {p1} · 当前进度 {n}%', { p0: project.name, p1: t.due, n: t.percent }),
-        urgency: 'week', hint: dueHint(t.due, now), link, at: isYmd(t.due) ? ymdStart(t.due) : t.createdAt, group: 'task' });
+        subtitle: waiting || i18nT('{p0} · 截止 {p1} · 当前进度 {n}%', { p0: project.name, p1: t.due, n: t.percent }),
+        urgency: 'week', hint: o ? waitedHint(o.review?.at || o.raisedAt, now) : dueHint(t.due, now), link,
+        at: o ? o.review?.at || o.raisedAt : isYmd(t.due) ? ymdStart(t.due) : t.createdAt, group: 'task' });
     }
     if (!o) continue;
     if (o.stage === 'review' && taskOwners(t).includes(personId)) {

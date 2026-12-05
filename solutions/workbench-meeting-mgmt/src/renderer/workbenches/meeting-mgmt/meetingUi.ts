@@ -288,45 +288,33 @@ export function applyScope<T extends ScopeTagged>(items: T[] | null | undefined,
   return list.filter((x) => (!f.projectId || x.projectId === f.projectId) && (!f.meetingId || x.meetingId === f.meetingId));
 }
 
-/** 首页「待我处理」按类型拆开后的一组 */
-export interface TodoTypeGroup {
-  /** 待办类型；逾期的「更新进度」单独成「任务逾期」一组（key = overdue_task） */
-  key: MmTodo['type'] | 'overdue_task';
+/** 首页「待我处理」按所属模块（会议 / 任务 / 项目，和页签同名）分的一组（2026-12-05 用户定：不按状态分） */
+export interface TodoModuleGroup {
+  key: MmTodo['group'];
   title: string;
-  /** 组里有紧急的（标红、排在前面） */
+  /** 组里有紧急的（标红） */
   urgent: boolean;
   items: MmTodo[];
 }
-
-/** 类型的先后：按一场会议往后走的流程排（会议 → 方案 → 任务 → 项目），紧急的组再整体提前 */
-const TYPE_ORDER: Array<TodoTypeGroup['key']> = [
-  'retry_process', 'assign_speaker', 'resolve_dispute', 'proxy_confirm', 'confirm_speech', 'review_minutes', 'decide_tasks', 'assign_owner',
-  'confirm_plan', 'review_objection', 'arbitrate', 'dept_reply', 'accept_task', 'overdue_task', 'update_progress', 'do_task', 'review_report',
-];
 const URGENCY_RANK: Record<MmTodo['urgency'], number> = { urgent: 0, today: 1, week: 2 };
+const MODULE_ORDER: Array<MmTodo['group']> = ['meeting', 'task', 'project'];
+const MODULE_TITLE: Record<MmTodo['group'], string> = { meeting: i18nT('会议'), task: i18nT('任务'), project: i18nT('项目') };
 
 /**
- * 首页「待处理」按类型拆开：每种类型一组（只出有待办的类型），组内紧急 → 今天 → 本周、同级等得久的在前；
- * 有紧急待办的组排最前，其余按流程先后。按项目 / 会议筛选在调用前做（applyScope）。
+ * 首页「待处理」按所属模块分组：会议 → 任务 → 项目（和页签顺序一致，只出有事项的模块）；
+ * 组内紧急 → 今天 → 本周、同级等得久的在前。每条是什么事（待指认 / 待接收 / 异议复核…）写在卡片的小标签上。
  */
-export function groupTodosByType(todos: MmTodo[] | null | undefined): TodoTypeGroup[] {
+export function groupTodosByModule(todos: MmTodo[] | null | undefined): TodoModuleGroup[] {
   const list = Array.isArray(todos) ? todos : [];
-  const byKey = new Map<TodoTypeGroup['key'], MmTodo[]>();
-  for (const t of list) {
-    const key: TodoTypeGroup['key'] = t.type === 'update_progress' && t.urgency === 'urgent' ? 'overdue_task' : t.type;
-    if (!byKey.has(key)) byKey.set(key, []);
-    byKey.get(key)!.push(t);
-  }
-  const order = (k: TodoTypeGroup['key']) => { const i = TYPE_ORDER.indexOf(k); return i < 0 ? TYPE_ORDER.length : i; };
-  const groups: TodoTypeGroup[] = [...byKey.entries()].map(([key, items]) => ({
-    key,
-    title: key === 'overdue_task' ? i18nT('任务逾期') : TODO_TYPE_LABEL[key] || key,
-    urgent: items.some((t) => t.urgency === 'urgent'),
-    items: [...items].sort((a, b) => URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency] || (a.at || 0) - (b.at || 0)),
-  }));
-  groups.sort((a, b) => Number(b.urgent) - Number(a.urgent) || order(a.key) - order(b.key));
-  return groups;
+  return MODULE_ORDER
+    .map((key) => {
+      const items = list.filter((t) => (t.group || 'task') === key)
+        .sort((a, b) => URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency] || (a.at || 0) - (b.at || 0));
+      return { key, title: MODULE_TITLE[key], urgent: items.some((t) => t.urgency === 'urgent'), items };
+    })
+    .filter((g) => g.items.length);
 }
+
 
 /** 待跟进的类型名（站在派发人这边说：等对方做什么） */
 export const FOLLOWUP_TYPE_LABEL: Record<MmFollowupType, string> = {
