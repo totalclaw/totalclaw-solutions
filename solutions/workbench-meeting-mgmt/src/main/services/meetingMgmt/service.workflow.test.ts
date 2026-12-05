@@ -229,7 +229,7 @@ describe('「这段不是我」', () => {
 });
 
 describe('改发言人的通知不刷屏', () => {
-  it('主持人连着把 5 段改给同一个人：消息中心 1 条、企微 1 张；他读过以后再改发新的；过了合并窗口也发新的', async () => {
+  it('主持人连着把 5 段改给已确认的同一个人：消息中心 1 条、企微 1 张；他还没重新确认时再改不重复通知；他确认后再改发新的；主持人选「不用重新确认」不发', async () => {
     const t = make('coalesce');
     await t.connectWecom();
     await t.upload();
@@ -246,13 +246,30 @@ describe('改发言人的通知不刷屏', () => {
     await t.svc.idle();
     expect(t.notices('liuyang', 'speech_confirm').length - base).toBe(1);
     expect(t.wecom.sendCard.mock.calls.filter((c) => c[0][0] === 'liuyang').length).toBe(1);
-    // 读了以后主持人又改：新发一条
+    // 他还没重新确认（已经在「未确认」里、待办里看得到）：读了通知、过了合并窗口，主持人再改也不重复通知（2026-12-05 规则 1）
     await t.call('liuyang', 'notice.read', { all: true });
-    await t.call(HOST, 'meeting.segment.speaker', { id: MID, segmentId: 'g6', personId: 'liuyang' });
-    expect(t.notices('liuyang', 'speech_confirm').length - base).toBe(2);
-    // 没读、但过了合并窗口：也发新的
     t.clock.now += MM_NOTICE_COALESCE_MS + 1;
-    await t.call(HOST, 'meeting.segment.speaker', { id: MID, segmentId: 'g5', personId: 'liuyang' });
+    await t.call(HOST, 'meeting.segment.speaker', { id: MID, segmentId: 'g6', personId: 'liuyang' });
+    expect(t.notices('liuyang', 'speech_confirm').length - base).toBe(1);
+    // 他确认以后主持人又改给他：要他重新确认 → 新发一条
+    await t.call('liuyang', 'meeting.confirm', { id: MID });
+    t.clock.now += MM_NOTICE_COALESCE_MS + 1;
+    await t.call(HOST, 'meeting.segment.speaker', { id: MID, segmentId: 'g5', personId: 'liuyang', reconfirm: true });
+    expect(t.notices('liuyang', 'speech_confirm').length - base).toBe(2);
+    // 主持人选「不用重新确认」：确认保留、不通知、会议留在终审（规则 2）
+    await t.call('liuyang', 'meeting.confirm', { id: MID });
+    expect(t.meeting().status).toBe('pending_review');
+    t.clock.now += MM_NOTICE_COALESCE_MS + 1;
+    const moveBack = t.meeting().segments.find((g) => g.id === 'g6')!;
+    expect(moveBack).toBeTruthy();
+    await t.call(HOST, 'meeting.segment.edit', { id: MID, segmentId: 'g6', text: '主持人补全的一句', reconfirm: false });
+    expect(t.meeting().status).toBe('pending_review');
+    expect(t.meeting().confirmations.find((c) => c.personId === 'liuyang')!.status).toBe('confirmed');
+    expect(t.notices('liuyang', 'speech_confirm').length - base).toBe(2);
+    // 改他的文字、选「请他重新确认」：他回到未确认、会议退回待确认、发一条
+    await t.call(HOST, 'meeting.segment.edit', { id: MID, segmentId: 'g6', text: '主持人又改了一次', reconfirm: true });
+    expect(t.meeting().status).toBe('pending_confirm');
+    expect(t.meeting().confirmations.find((c) => c.personId === 'liuyang')!.status).toBe('pending');
     expect(t.notices('liuyang', 'speech_confirm').length - base).toBe(3);
   });
 });
@@ -505,7 +522,7 @@ describe('确认版本与重新整理的竞态', () => {
     expect(t.meeting().confirmations.find((c) => c.personId === 'wugang')!.status).toBe('confirmed');
   });
 
-  it('整组改人后纪要里的旧名字换成新名字、标「需要重新整理」；AI 重新整理不带杂音、带外部称呼，整理完提示收掉', async () => {
+  it('整组改人后纪要里的旧名字换成新名字（换干净了就不标「需要重新整理」）；AI 重新整理不带杂音、带外部称呼，整理完提示收掉', async () => {
     const t = make('rename');
     await t.upload();
     await t.call(HOST, 'meeting.speaker.mark', { id: MID, label: 'S9', kind: 'external', name: 'Mr. Lee' });
@@ -516,11 +533,17 @@ describe('确认版本与重新整理的竞态', () => {
     expect(m.decisions[0]!.text).toBe('刘洋下周给 Mr. Lee 报价');
     expect(m.topics[0]!.title).toBe('刘洋补充说明');
     expect(m.summaryLines).toEqual(['刘洋补充了两点']);
-    expect(m.minutesStale).toBeTruthy();
+    // 纪要里已经没有「郑凯」了：不用提示重新整理（2026-12-05）
+    expect(m.minutesStale).toBeUndefined();
+    // 纪要被主持人手改过（不再自动换名），再改人后纪要里还写着原来的人：标「需要重新整理」
+    await t.call(HOST, 'meeting.minutes.save', { id: MID, decisions: m.decisions.map((d) => ({ id: d.id, text: d.text })), summaryLines: m.summaryLines });
+    await t.call(HOST, 'meeting.speaker.assign', { id: MID, label: 'S9', personId: 'wugang' });
+    expect(t.meeting().decisions[0]!.text).toContain('Mr. Lee');
+    expect(t.meeting().minutesStale).toBeTruthy();
     await t.call(HOST, 'meeting.minutes.reorganize', { id: MID });
     const arg = (t.ext.organizeMinutes as any).mock.calls[0][0];
     expect(arg.segments.map((g: any) => g.id)).not.toContain('g5'); // 杂音不给模型
-    expect(arg.speakerNames).toMatchObject({ S9: 'Mr. Lee', S4: '刘洋' });
+    expect(arg.speakerNames).toMatchObject({ S9: '吴刚', S4: '刘洋' });
     m = t.meeting();
     expect(m.minutesStale).toBeUndefined();
   });
@@ -542,6 +565,8 @@ describe('确认版本与重新整理的竞态', () => {
     release();
     await expect(p).rejects.toThrow('整理期间发言人又被改过');
     expect(t.meeting().decisions.map((d) => d.text)).not.toContain('郑凯 负责');
-    expect(t.meeting().minutesStale).toBeTruthy();
+    // 这次改人时纪要里的「郑凯」已自动换成「刘洋」，纪要里不再有原来的人，不标「需要重新整理」
+    expect(t.meeting().decisions.map((d) => d.text).join('')).not.toContain('郑凯');
+    expect(t.meeting().minutesStale).toBeUndefined();
   });
 });

@@ -87,6 +87,30 @@ function deptNameOf(id) {
   for (var i = 0; i < PEOPLE.depts.length; i++) if (PEOPLE.depts[i].id === id) return PEOPLE.depts[i].name;
   return '';
 }
+// Host changes speech of someone who has already confirmed (or, in final review, of someone not on the list):
+// ask whether that person must confirm again (2026-12-05 rule 2). Returns undefined when there is nothing to ask,
+// true / false for the choice, null when cancelled. People who have not confirmed yet are never asked about (rule 1).
+async function askReconfirm(m, names, pid, what) {
+  if (!pid || pid === myId()) return undefined;
+  if (m.status !== 'pending_confirm' && m.status !== 'pending_review') return undefined;
+  var c = (m.confirmations || []).filter(function (x) { return x.personId === pid; })[0];
+  var kind = c ? (c.status === 'confirmed' ? 'confirmed' : '') : (m.status === 'pending_review' ? 'new' : '');
+  if (!kind) return undefined;
+  var name = nm(names, pid);
+  var ask = kind === 'new' ? tx('meeting.reconfirmAskNew', { name: name })
+    : what === 'text' ? tx('meeting.reconfirmAskText', { name: name }) : tx('meeting.reconfirmAskSpeaker', { name: name });
+  var v = await openSheet({
+    title: tx('meeting.reconfirmTitle'),
+    body: '<div class="sheet-msg">' + esc(ask) + '</div>' +
+      '<div class="muted small">' + esc(m.status === 'pending_review' ? tx('meeting.reconfirmAgainReview') : tx('meeting.reconfirmAgain')) + '</div>' +
+      '<div class="muted small" style="margin-top:4px">' + esc(kind === 'new' ? tx('meeting.reconfirmKeepNew') : tx('meeting.reconfirmKeep')) + '</div>',
+    actions: [
+      { text: kind === 'new' ? tx('meeting.reconfirmBtnNew', { name: name }) : tx('meeting.reconfirmBtn', { name: name }), cls: 'pri', value: 'again' },
+      { text: tx('meeting.reconfirmKeepBtn'), cls: 'ghost', value: 'keep' },
+    ],
+  });
+  return v === 'again' ? true : v === 'keep' ? false : null;
+}
 function nm(names, id) {
   if (!id) return '';
   if (names && names[id] && names[id].name) return names[id].name;
@@ -612,7 +636,8 @@ PAGES.meeting = async function (r, seq, soft) {
       }
       if (ctx.length) prevCtx[orderedSegs[oi].id] = ctx;
     }
-    var editable = function (seg) { return active && ((canEditOwn && isMine(seg)) || confirmHost || canReview || finalHost); };
+    // Host may edit any text while nobody has confirmed yet (pending_assign, rule 1) as well
+    var editable = function (seg) { return active && ((canEditOwn && isMine(seg)) || confirmHost || (m.status === 'pending_assign' && !!my.isHost) || canReview || finalHost); };
     var segClock = function (seg) {
       var pk = m.id + ':' + seg.id;
       return hasAudio
@@ -773,15 +798,21 @@ PAGES.meeting = async function (r, seq, soft) {
       if (el.isConnected) el.disabled = false;
     }
   };
-  ACTS.segSave = function (el) {
+  ACTS.segSave = async function (el) {
     var sid = el.getAttribute('data-id');
     var box = document.getElementById('seg-' + sid);
     var ta = box && box.querySelector('textarea');
     if (!ta) return;
     var text = ta.value.trim();
     if (!text) { toast(tx('common.required', { field: tx('meeting.transcript') }), 'err'); return; }
+    var seg0 = segs.filter(function (x) { return x.id === sid; })[0];
+    var owner = seg0 && speakerBy[seg0.speakerLabel] && !speakerBy[seg0.speakerLabel].kind ? speakerBy[seg0.speakerLabel].personId : '';
+    var again = my.isHost && seg0 && seg0.text !== text ? await askReconfirm(m, names, owner, 'text') : undefined;
+    if (again === null) return;
     run(el, async function () {
-      await api('meeting.segment.edit', { id: m.id, segmentId: sid, text: text });
+      var payload = { id: m.id, segmentId: sid, text: text };
+      if (again !== undefined) payload.reconfirm = again;
+      await api('meeting.segment.edit', payload);
       toast(tx('meeting.segSaved'));
       reload();
     });
@@ -800,8 +831,8 @@ PAGES.meeting = async function (r, seq, soft) {
     if (!(await confirmBox(tx('meeting.cancelAsk'), tx('meeting.cancelBtn'), true))) return;
     run(el, async function () { await api('meeting.process.cancel', { id: m.id }); toast(tx('meeting.cancelled')); reload(); });
   };
+  // Re-organize with the latest speakers and text right away (2026-12-05 rule 3: no confirmation)
   ACTS.reorganize = async function (el) {
-    if (!(await confirmBox(tx('meeting.reorganizeAsk'), tx('meeting.reorganizeBtn')))) return;
     run(el, async function () { await api('meeting.minutes.reorganize', { id: m.id }); toast(tx('meeting.reorganized')); reload(); });
   };
   ACTS.segDispute = function (el) {
@@ -838,7 +869,11 @@ PAGES.meeting = async function (r, seq, soft) {
     if (kind === 'person') {
       var picked = await pickPeople({ title: tx('meeting.moveTitle') });
       if (!picked || !picked.length) return;
-      run(el, async function () { await api('meeting.segment.speaker', { id: m.id, segmentId: sid, personId: picked[0] }); toast(tx('meeting.moved')); reload(); });
+      var again = await askReconfirm(m, names, picked[0], 'speaker');
+      if (again === null) return;
+      var mv = { id: m.id, segmentId: sid, personId: picked[0] };
+      if (again !== undefined) mv.reconfirm = again;
+      run(el, async function () { await api('meeting.segment.speaker', mv); toast(tx('meeting.moved')); reload(); });
     } else if (kind === 'external') {
       var ok = await formSheet({
         title: tx('meeting.externalTitle'),
@@ -886,7 +921,22 @@ PAGES.meeting = async function (r, seq, soft) {
     await run(el, async function () { await api('meeting.decide', { id: m.id, decision: decision }); reload(); });
   };
   ACTS.approve = async function (el) {
-    if (!(await confirmBox(tx('meeting.approveAsk'), tx('meeting.approveBtn')))) return;
+    if (m.minutesStale) {
+      // Minutes may still name the old speakers: one sheet, re-organize first (default) or approve anyway
+      var pick = await openSheet({
+        title: tx('meeting.staleApproveTitle'),
+        body: '<div class="sheet-msg">' + esc(tx('meeting.staleApproveDesc')) + '</div>',
+        actions: [
+          { text: tx('meeting.staleApproveReorganize'), cls: 'pri', value: 'reorganize' },
+          { text: tx('meeting.staleApproveAnyway'), cls: 'ghost', value: 'approve' },
+        ],
+      });
+      if (!pick) return;
+      if (pick === 'reorganize') {
+        run(el, async function () { await api('meeting.minutes.reorganize', { id: m.id }); toast(tx('meeting.staleReorganizedToast')); reload(); });
+        return;
+      }
+    } else if (!(await confirmBox(tx('meeting.approveAsk'), tx('meeting.approveBtn')))) return;
     var ok = await run(el, async function () { await api('meeting.review.approve', { id: m.id }); return true; });
     if (!ok) return;
     toast(tx('meeting.approvedToast'));
@@ -968,7 +1018,7 @@ function bindSpeakerActs(m, names) {
       s.value = picked[0];
     });
   }
-  ACTS.assign = function (el) {
+  ACTS.assign = async function (el) {
     var label = el.getAttribute('data-label');
     var allSel = APP.querySelectorAll('select[data-slot]');
     var s = null;
@@ -989,8 +1039,12 @@ function bindSpeakerActs(m, names) {
       }).then(function (ok) { if (ok) { toast(tx('meeting.marked')); reload(); } });
       return;
     }
+    var again = await askReconfirm(m, names, pid, 'speaker');
+    if (again === null) return;
+    var asg = { id: m.id, label: label, personId: pid };
+    if (again !== undefined) asg.reconfirm = again;
     run(el, async function () {
-      await api('meeting.speaker.assign', { id: m.id, label: label, personId: pid });
+      await api('meeting.speaker.assign', asg);
       toast(tx('meeting.assigned'));
       reload();
     });

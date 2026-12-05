@@ -238,7 +238,7 @@ var import_electron = require("electron");
 var import_ipc_contracts = require("npm:@totalclaw/ipc-contracts");
 var import_i18n19 = require("npm:@totalclaw/i18n");
 var import_openPathGuarded = require("host:apps/desktop-shell/src/main/utils/openPathGuarded.ts");
-var import_userFacingError = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
+var import_userFacingError7 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var import_quitRegistry = require("host:apps/desktop-shell/src/main/util/quitRegistry.ts");
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
@@ -894,13 +894,20 @@ function slotWho(s) {
 function labelsOf(m, personId) {
   return m.speakers.filter((s) => s.personId === personId).map((s) => s.label);
 }
-function syncConfirmations(m, before) {
+function syncConfirmations(m, before, o) {
   const persons = speakerPersonIds(m);
   const pending = [];
   const next = persons.map((pid) => {
     const prev = m.confirmations.find((c) => c.personId === pid);
     const same = prev && before.get(pid) === labelsOf(m, pid).sort().join("|");
     if (prev && same) return prev;
+    if (o) {
+      if (prev && prev.status === "pending") return prev;
+      if (prev && prev.status === "confirmed" && (pid !== o.owner || !o.reconfirm)) return prev;
+      if (!prev && pid === o.owner && !o.reconfirm) {
+        return { personId: pid, status: "confirmed", confirmedAt: o.now, proxy: { by: o.actor, at: o.now, mode: "confirm", note: (0, import_i18n.t)("\u4E3B\u6301\u4EBA\u6539\u5B9A\u53D1\u8A00\u4EBA\uFF0C\u4E0D\u9700\u8981\u672C\u4EBA\u786E\u8BA4") } };
+      }
+    }
     pending.push(pid);
     return { personId: pid, status: "pending", ...prev?.rev ? { rev: prev.rev } : {} };
   });
@@ -966,9 +973,21 @@ function applyPipelineResult(m, r, now, opts = {}) {
   return { pending };
 }
 var SPEAKER_EDIT_STATUSES = ["pending_assign", "pending_confirm", "pending_review"];
-function afterSpeakerChange(m, before, prevStatus, now, extraPending = []) {
+function afterSpeakerChange(m, before, prevStatus, now, o, extraPending = []) {
   const prevReviewAt = m.reviewStartedAt;
-  const newly = syncConfirmations(m, before);
+  const newly = syncConfirmations(m, before, o);
+  if (o.owner && o.reconfirm) {
+    const c = m.confirmations.find((x) => x.personId === o.owner);
+    if (c && c.status === "confirmed") {
+      c.status = "pending";
+      c.confirmedAt = void 0;
+      c.returnedAt = void 0;
+      c.returnNote = void 0;
+      c.remindedAt = void 0;
+      delete c.proxy;
+      if (!newly.includes(o.owner)) newly.push(o.owner);
+    }
+  }
   for (const pid of extraPending) {
     const c = m.confirmations.find((x) => x.personId === pid);
     if (c && c.status !== "pending") {
@@ -1007,7 +1026,7 @@ function clearDisputesOf(m, label) {
 function markStale(m, from, actor, now) {
   if (from.personId || from.externalName || from.ignored) m.minutesStale = { at: now, by: actor };
 }
-function assignSpeaker(m, actor, label, personId, now) {
+function assignSpeaker(m, actor, label, personId, now, reconfirm) {
   assertHost(m, actor, (0, import_i18n.t)("\u6307\u8BA4\u53D1\u8A00\u4EBA"));
   assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, (0, import_i18n.t)("\u6307\u8BA4\u53D1\u8A00\u4EBA"), true);
   const slot = m.speakers.find((s) => s.label === label);
@@ -1026,7 +1045,7 @@ function assignSpeaker(m, actor, label, personId, now) {
   delete slot.markedAt;
   clearDisputesOf(m, label);
   if (!m.attendeeIds.includes(personId)) m.attendeeIds.push(personId);
-  const out = afterSpeakerChange(m, before, prevStatus, now);
+  const out = afterSpeakerChange(m, before, prevStatus, now, { owner: personId, reconfirm: reconfirm ?? personId !== actor, actor, now });
   bumpRev(m, [from.personId, personId]);
   markStale(m, from, actor, now);
   return { ...out, lost: lostPersons(counts, m), from, to: { personId } };
@@ -1051,12 +1070,12 @@ function markSpeaker(m, actor, label, target, now) {
   slot.markedBy = actor;
   slot.markedAt = now;
   clearDisputesOf(m, label);
-  const out = afterSpeakerChange(m, before, prevStatus, now);
+  const out = afterSpeakerChange(m, before, prevStatus, now, { reconfirm: false, actor, now });
   bumpRev(m, [from.personId]);
   markStale(m, from, actor, now);
   return { ...out, lost: lostPersons(counts, m), from, to: target.ignored ? { ignored: true } : { externalName: name } };
 }
-function moveSegment(m, actor, segmentId, target, now) {
+function moveSegment(m, actor, segmentId, target, now, reconfirm) {
   assertHost(m, actor, (0, import_i18n.t)("\u4FEE\u6539\u8FD9\u6BB5\u7684\u53D1\u8A00\u4EBA"));
   assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, (0, import_i18n.t)("\u4FEE\u6539\u8FD9\u6BB5\u7684\u53D1\u8A00\u4EBA"), true);
   const seg = m.segments.find((s) => s.id === segmentId);
@@ -1104,7 +1123,8 @@ function moveSegment(m, actor, segmentId, target, now) {
   const used = new Set(m.segments.map((s) => s.speakerLabel));
   m.speakers = m.speakers.filter((s) => used.has(s.label));
   if (slot.personId && !m.attendeeIds.includes(slot.personId)) m.attendeeIds.push(slot.personId);
-  const out = afterSpeakerChange(m, before, prevStatus, now, slot.personId && !slot.kind ? [slot.personId] : []);
+  const owner = slot.personId && !slot.kind ? slot.personId : void 0;
+  const out = afterSpeakerChange(m, before, prevStatus, now, { owner, reconfirm: owner ? reconfirm ?? owner !== actor : false, actor, now });
   bumpRev(m, [from.personId, slot.personId]);
   m.minutesStale = { at: now, by: actor };
   return { ...out, lost: lostPersons(counts, m), from, to: slotWho(slot) };
@@ -1146,6 +1166,13 @@ function renameInMinutes(m, oldName, newName, otherNames = []) {
   for (const tp of m.topics) tp.title = fix(tp.title);
   return changed;
 }
+function minutesMention(m, name) {
+  const a = String(name || "").trim();
+  if (!a) return false;
+  const latin = /^[A-Za-z]/.test(a) || /[A-Za-z]$/.test(a);
+  const re = latin ? new RegExp(`(?<![A-Za-z0-9])${escRe(a)}(?![A-Za-z0-9])`) : new RegExp(escRe(a));
+  return m.decisions.some((d) => re.test(d.text)) || m.summaryLines.some((t) => re.test(t)) || m.topics.some((t) => re.test(t.title));
+}
 function saveMinutesDraft(m, actor, input, newIdFn) {
   assertHost(m, actor, (0, import_i18n.t)("\u4FEE\u6539\u51B3\u8BAE\u548C\u6458\u8981"));
   if (!FINALIZED_STATUSES.includes(m.status)) assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, (0, import_i18n.t)("\u4FEE\u6539\u51B3\u8BAE\u548C\u6458\u8981"), true);
@@ -1174,7 +1201,7 @@ function assertMinutesDraftEditable(m, actor, what) {
   assertHost(m, actor, what);
   assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, what, true);
 }
-function editSegment(m, actor, segmentId, text, now) {
+function editSegment(m, actor, segmentId, text, now, reconfirm) {
   const seg = m.segments.find((s) => s.id === segmentId);
   if (!seg) fail((0, import_i18n.t)("\u6CA1\u6709\u627E\u5230\u8FD9\u6BB5\u53D1\u8A00"));
   const value = String(text ?? "").trim();
@@ -1189,16 +1216,37 @@ function editSegment(m, actor, segmentId, text, now) {
       const owner2 = m.speakers.find((s) => s.label === seg.speakerLabel)?.personId;
       if (owner2 !== actor) fail((0, import_i18n.t)("\u53EA\u80FD\u4FEE\u6539\u672C\u4EBA\u7684\u53D1\u8A00"));
     }
+  } else if (m.status === "pending_assign") {
+    assertHost(m, actor, (0, import_i18n.t)("\u4FEE\u6539\u53D1\u8A00"));
   } else {
     assertMeetingStatus(m, ["pending_confirm", "pending_review"], (0, import_i18n.t)("\u4FEE\u6539\u53D1\u8A00"), true);
   }
-  const owner = m.speakers.find((s) => s.label === seg.speakerLabel)?.personId;
-  if (owner && owner !== actor && seg.text !== value) bumpRev(m, [owner]);
-  if (seg.originalText === void 0 && seg.text !== value) seg.originalText = seg.text;
+  const owner = m.speakers.find((s) => s.label === seg.speakerLabel && !s.kind)?.personId;
+  const changed = seg.text !== value;
+  if (owner && owner !== actor && changed) bumpRev(m, [owner]);
+  if (seg.originalText === void 0 && changed) seg.originalText = seg.text;
   else if (seg.originalText === value) seg.originalText = void 0;
   seg.text = value;
   seg.editedBy = actor;
   seg.editedAt = now;
+  if (reconfirm === true && changed && owner && owner !== actor && (m.status === "pending_confirm" || m.status === "pending_review")) {
+    const c = m.confirmations.find((x) => x.personId === owner);
+    if (c && c.status === "confirmed") {
+      c.status = "pending";
+      c.confirmedAt = void 0;
+      c.returnedAt = void 0;
+      c.returnNote = void 0;
+      c.remindedAt = void 0;
+      delete c.proxy;
+      c.requestedAt = now;
+      if (m.status === "pending_review") {
+        m.status = "pending_confirm";
+        m.reviewStartedAt = void 0;
+      }
+      return { reconfirm: owner };
+    }
+  }
+  return {};
 }
 function segOwner(m, seg) {
   const s = m.speakers.find((x) => x.label === seg.speakerLabel);
@@ -1235,7 +1283,7 @@ function keepDisputedSegment(m, actor, segmentId, now) {
   if (!owner) return { pending: [], lost: [], from: who, to: who };
   const prevStatus = m.status;
   const before = labelSnapshot(m);
-  const out = afterSpeakerChange(m, before, prevStatus, now, [owner]);
+  const out = afterSpeakerChange(m, before, prevStatus, now, { reconfirm: false, actor, now }, [owner]);
   bumpRev(m, [owner]);
   return { ...out, lost: [], from: who, to: who };
 }
@@ -3717,6 +3765,7 @@ function round3(x) {
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/cloudAsr.ts
 var import_i18n4 = require("npm:@totalclaw/i18n");
+var import_userFacingError = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var CLOUD_ASR_PRESETS = [
   // 百炼新开的工作空间也可能给形如 https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1 的地址，界面上可以改
   { id: "dashscope", protocol: "chat-audio", baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1", models: ["qwen3-asr-flash"], keyUrl: "https://bailian.console.aliyun.com/?tab=model#/api-key" },
@@ -3889,7 +3938,7 @@ async function transcribeOnce(cfg, base, wav, opts) {
         return base;
       }
     })();
-    return { result: { ok: false, retryable: true, error: (0, import_i18n4.t)("\u8FDE\u4E0D\u4E0A {p0}\uFF1A{p1}", { p0: host, p1: e?.message || String(e) }) }, retryAfterMs: null };
+    return { result: { ok: false, retryable: true, error: (0, import_i18n4.t)("\u8FDE\u4E0D\u4E0A {p0}\uFF1A{p1}", { p0: host, p1: (0, import_userFacingError.userFacingError)(e, (0, import_i18n4.t)("\u8FDE\u63A5\u5931\u8D25")) }) }, retryAfterMs: null };
   } finally {
     clearTimeout(timer);
     opts.signal?.removeEventListener("abort", onAbort);
@@ -9054,6 +9103,7 @@ var import_os3 = require("os");
 var import_path4 = require("path");
 var import_i18n7 = require("npm:@totalclaw/i18n");
 init_runtime();
+var import_userFacingError2 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var AUDIO_FILE = "audio16k.wav";
 var CLIP_DIR = "clips";
 var ENROLL_MIN_SEC = 8;
@@ -9108,7 +9158,7 @@ async function enrollVoiceprint(audioPath) {
     try {
       await convertToWav16k(rt.ffmpeg, audioPath, wav, (0, import_i18n7.t)("\u5F55\u97F3"), void 0, { boostQuiet: false });
     } catch (e) {
-      return { ok: false, reason: String(e?.message || (0, import_i18n7.t)("\u5F55\u97F3\u89E3\u7801\u5931\u8D25\uFF0C\u8BF7\u91CD\u65B0\u5F55\u5236")) };
+      return { ok: false, reason: (0, import_userFacingError2.userFacingError)(e, (0, import_i18n7.t)("\u5F55\u97F3\u89E3\u7801\u5931\u8D25\uFF0C\u8BF7\u91CD\u65B0\u5F55\u5236")) };
     }
     const info = readWavInfo(wav);
     const seconds = Math.round(info.duration * 10) / 10;
@@ -10804,6 +10854,7 @@ init_hotwordModel();
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecom.ts
 var import_node_crypto2 = require("node:crypto");
 var import_i18n12 = require("npm:@totalclaw/i18n");
+var import_userFacingError3 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var WECOM_API_BASE = "https://qyapi.weixin.qq.com/cgi-bin";
 var TEXTCARD_LIMITS = { title: 128, description: 512, btntxt: 4, urlBytes: 2048 };
 var MAX_TOUSER = 1e3;
@@ -10924,7 +10975,7 @@ var WecomClient = class {
       }
       return { ok: true, agentName: agent.name };
     } catch (e) {
-      return { ok: false, error: e.message };
+      return { ok: false, error: (0, import_userFacingError3.userFacingError)(e, (0, import_i18n12.t)("\u8FDE\u63A5\u5931\u8D25")) };
     }
   }
   /** 全量拉通讯录：部门（上级、负责人顺序）、成员（主部门、职务、直属上级）。失败抛中文错误 */
@@ -10997,7 +11048,7 @@ var WecomClient = class {
       }
       return invalid.length ? { ok: true, invalidUsers: [...new Set(invalid)] } : { ok: true };
     } catch (e) {
-      return { ok: false, error: e.message };
+      return { ok: false, error: (0, import_userFacingError3.userFacingError)(e, (0, import_i18n12.t)("\u53D1\u9001\u5931\u8D25")) };
     }
   }
   // ── 内部 ───────────────────────────────────────────
@@ -11760,6 +11811,7 @@ var import_node_path4 = require("node:path");
 var import_i18n17 = require("npm:@totalclaw/i18n");
 init_runtime();
 init_hotwordModel();
+var import_userFacingError4 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var SPEAKER_INSTALL_ID = "speaker-campplus";
 var OVERLAP_INSTALL_ID = "speaker-overlap-seg3";
 var MEETING_ASR_IDS = { firered: "asr-meeting-firered2", sensevoice: "asr-meeting-sensevoice" };
@@ -12122,7 +12174,7 @@ async function downloadMeetingModelFromCdn(id, opts = {}) {
     return { ok: true, destDir: target.destDir };
   } catch (e) {
     const code = isDiskFullError(e) ? "disk_full" : opts.signal?.aborted ? "cancelled" : "failed";
-    return { ok: false, error: String(e?.message || e), code };
+    return { ok: false, error: (0, import_userFacingError4.userFacingError)(e, (0, import_i18n17.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")), code };
   }
 }
 async function quarantineCorruptMeetingModelFiles(id, opts = {}) {
@@ -12323,6 +12375,7 @@ var import_node_fs5 = require("node:fs");
 var import_node_path5 = require("node:path");
 var import_node_zlib = require("node:zlib");
 var import_lanServer = require("host:apps/desktop-shell/src/main/services/lanServer.ts");
+var import_userFacingError5 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/text.ts
 var import_brand = require("host:apps/desktop-shell/src/main/services/brand.ts");
@@ -12349,6 +12402,7 @@ var MM_MOBILE_TEXT = {
     unknownPerson: "\u672A\u77E5\u4EBA\u5458",
     networkError: (0, import_brand.brandText)("\u7F51\u7EDC\u8FDE\u63A5\u5931\u8D25\uFF1A\u8BF7\u786E\u8BA4\u624B\u673A\u548C\u7535\u8111\u8FDE\u5728\u540C\u4E00\u4E2A\u5C40\u57DF\u7F51\uFF08Wi-Fi\uFF09\uFF0C\u5E76\u4E14\u7535\u8111\u4E0A\u7684 TotalClaw \u6CA1\u6709\u5173\u95ED"),
     serverError: "\u670D\u52A1\u51FA\u9519\u4E86\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5",
+    failed: "\u6CA1\u6709\u6210\u529F\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5",
     tooMany: "\u5C1D\u8BD5\u6B21\u6570\u8FC7\u591A\uFF0C\u8BF7 1 \u5206\u949F\u540E\u518D\u8BD5",
     forbiddenAction: "\u624B\u673A\u7AEF\u4E0D\u652F\u6301\u8FD9\u4E2A\u64CD\u4F5C\uFF0C\u8BF7\u5728\u7535\u8111\u4E0A\u5904\u7406",
     badPath: "\u6587\u4EF6\u65E0\u6548\uFF0C\u8BF7\u91CD\u65B0\u4E0A\u4F20",
@@ -12637,7 +12691,22 @@ var MM_MOBILE_TEXT = {
     moved: "\u5DF2\u66F4\u65B0\u53D1\u8A00\u4EBA",
     staleHint: "\u53D1\u8A00\u4EBA\u6539\u8FC7\u4E86\uFF0C\u8BAE\u9898\u3001\u51B3\u8BAE\u548C\u6458\u8981\u91CC\u53EF\u80FD\u8FD8\u5199\u7740\u539F\u6765\u7684\u4EBA\uFF0C\u5B9A\u7A3F\u524D\u8BF7\u91CD\u65B0\u6574\u7406\u6216\u5728\u7535\u8111\u4E0A\u624B\u52A8\u6838\u5BF9\u3002",
     reorganizeBtn: "AI \u91CD\u65B0\u6574\u7406",
-    reorganizeAsk: "\u6309\u73B0\u5728\u7684\u53D1\u8A00\u4EBA\u548C\u6587\u5B57\u91CD\u65B0\u6574\u7406\u8BAE\u9898\u3001\u51B3\u8BAE\u548C\u6458\u8981\uFF1F\u4F1A\u8986\u76D6\u73B0\u5728\u7684\u5185\u5BB9\u3002",
+    staleApproveTitle: "\u7EAA\u8981\u53EF\u80FD\u8FD8\u5199\u7740\u539F\u6765\u7684\u4EBA",
+    staleApproveDesc: "\u53D1\u8A00\u4EBA\u6539\u8FC7\u4EE5\u540E\u7EAA\u8981\u8FD8\u6CA1\u91CD\u65B0\u6574\u7406\uFF0C\u51B3\u8BAE\u548C\u6458\u8981\u91CC\u53EF\u80FD\u8FD8\u5199\u7740\u539F\u6765\u7684\u4EBA\u3002",
+    staleApproveReorganize: "\u5148 AI \u91CD\u65B0\u6574\u7406",
+    staleApproveAnyway: "\u4ECD\u7136\u5BA1\u6838\u901A\u8FC7",
+    staleReorganizedToast: "\u7EAA\u8981\u5DF2\u91CD\u65B0\u6574\u7406\uFF0C\u8BF7\u6838\u5BF9\u540E\u518D\u5BA1\u6838\u901A\u8FC7",
+    reconfirmTitle: "\u8981\u4E0D\u8981\u91CD\u65B0\u786E\u8BA4",
+    reconfirmAskSpeaker: "{name} \u5DF2\u7ECF\u786E\u8BA4\u8FC7\u81EA\u5DF1\u7684\u53D1\u8A00\u3002\u8FD9\u6B21\u628A\u53D1\u8A00\u6539\u5230\u4ED6\u540D\u4E0B\uFF0C\u8981\u8BF7\u4ED6\u91CD\u65B0\u786E\u8BA4\u5417\uFF1F",
+    reconfirmAskText: "{name} \u5DF2\u7ECF\u786E\u8BA4\u8FC7\u81EA\u5DF1\u7684\u53D1\u8A00\u3002\u8FD9\u6B21\u6539\u4E86\u4ED6\u7684\u53D1\u8A00\u5185\u5BB9\uFF0C\u8981\u8BF7\u4ED6\u91CD\u65B0\u786E\u8BA4\u5417\uFF1F",
+    reconfirmAskNew: "\u5176\u4ED6\u53D1\u8A00\u4EBA\u90FD\u5DF2\u786E\u8BA4\uFF0C{name} \u4E0D\u5728\u786E\u8BA4\u540D\u5355\u91CC\u3002\u8FD9\u6B21\u628A\u53D1\u8A00\u6539\u5230\u4ED6\u540D\u4E0B\uFF0C\u8981\u8BF7\u4ED6\u786E\u8BA4\u5417\uFF1F",
+    reconfirmAgain: "\u8BF7\u4ED6\u786E\u8BA4\uFF1A\u4ED6\u56DE\u5230\u300C\u672A\u786E\u8BA4\u300D\u5E76\u6536\u5230\u901A\u77E5\u3002",
+    reconfirmAgainReview: "\u8BF7\u4ED6\u786E\u8BA4\uFF1A\u4ED6\u4F1A\u6536\u5230\u901A\u77E5\uFF1B\u4F1A\u8BAE\u9000\u56DE\u300C\u5F85\u786E\u8BA4\u300D\uFF0C\u4ED6\u786E\u8BA4\u540E\u518D\u56DE\u5230\u7EC8\u5BA1\u3002",
+    reconfirmKeep: "\u4E0D\u7528\uFF1A\u4FDD\u7559\u4ED6\u7684\u786E\u8BA4\uFF0C\u4E0D\u901A\u77E5\u4ED6\u3002",
+    reconfirmKeepNew: "\u4E0D\u7528\uFF1A\u8BB0\u4E3A\u4E3B\u6301\u4EBA\u4EE3\u786E\u8BA4\uFF0C\u4E0D\u901A\u77E5\u4ED6\u3002",
+    reconfirmBtn: "\u8BF7{name}\u91CD\u65B0\u786E\u8BA4",
+    reconfirmBtnNew: "\u8BF7{name}\u786E\u8BA4",
+    reconfirmKeepBtn: "\u4E0D\u7528\uFF0C\u76F4\u63A5\u751F\u6548",
     reorganized: "\u5DF2\u91CD\u65B0\u6574\u7406",
     proxyConfirm: "\u4EE3\u4E3A\u786E\u8BA4",
     proxySkip: "\u8DF3\u8FC7",
@@ -13317,6 +13386,14 @@ function errText(code, status, extra) {
   return c || tx('common.serverError');
 }
 
+/** User-facing error text: plain Error objects thrown by this page carry tx() text or a server-side
+ *  human sentence and are shown as-is; browser/script exceptions (TypeError, DOMException ...) go to the console only. */
+function uiErr(e) {
+  if (e && e.name === 'Error' && e.message) return String(e.message);
+  try { console.warn('[meeting-mgmt mobile]', e); } catch (x) { /* console unavailable: ignore */ }
+  return tx('common.failed');
+}
+
 async function api(action, payload) {
   var r;
   try {
@@ -13424,7 +13501,7 @@ function openSheet(o) {
       for (var i = 0; i < btns.length; i++) btns[i].disabled = true;
       b.setAttribute('aria-busy', 'true');
       ctx.setError('');
-      try { await a.onClick(ctx); } catch (e) { ctx.setError(e && e.message ? e.message : String(e)); }
+      try { await a.onClick(ctx); } catch (e) { ctx.setError(uiErr(e)); }
       if (!closed) {
         for (var k = 0; k < btns.length; k++) btns[k].disabled = false;
         b.removeAttribute('aria-busy');
@@ -13611,6 +13688,30 @@ function deptNameOf(id) {
   for (var i = 0; i < PEOPLE.depts.length; i++) if (PEOPLE.depts[i].id === id) return PEOPLE.depts[i].name;
   return '';
 }
+// Host changes speech of someone who has already confirmed (or, in final review, of someone not on the list):
+// ask whether that person must confirm again (2026-12-05 rule 2). Returns undefined when there is nothing to ask,
+// true / false for the choice, null when cancelled. People who have not confirmed yet are never asked about (rule 1).
+async function askReconfirm(m, names, pid, what) {
+  if (!pid || pid === myId()) return undefined;
+  if (m.status !== 'pending_confirm' && m.status !== 'pending_review') return undefined;
+  var c = (m.confirmations || []).filter(function (x) { return x.personId === pid; })[0];
+  var kind = c ? (c.status === 'confirmed' ? 'confirmed' : '') : (m.status === 'pending_review' ? 'new' : '');
+  if (!kind) return undefined;
+  var name = nm(names, pid);
+  var ask = kind === 'new' ? tx('meeting.reconfirmAskNew', { name: name })
+    : what === 'text' ? tx('meeting.reconfirmAskText', { name: name }) : tx('meeting.reconfirmAskSpeaker', { name: name });
+  var v = await openSheet({
+    title: tx('meeting.reconfirmTitle'),
+    body: '<div class="sheet-msg">' + esc(ask) + '</div>' +
+      '<div class="muted small">' + esc(m.status === 'pending_review' ? tx('meeting.reconfirmAgainReview') : tx('meeting.reconfirmAgain')) + '</div>' +
+      '<div class="muted small" style="margin-top:4px">' + esc(kind === 'new' ? tx('meeting.reconfirmKeepNew') : tx('meeting.reconfirmKeep')) + '</div>',
+    actions: [
+      { text: kind === 'new' ? tx('meeting.reconfirmBtnNew', { name: name }) : tx('meeting.reconfirmBtn', { name: name }), cls: 'pri', value: 'again' },
+      { text: tx('meeting.reconfirmKeepBtn'), cls: 'ghost', value: 'keep' },
+    ],
+  });
+  return v === 'again' ? true : v === 'keep' ? false : null;
+}
 function nm(names, id) {
   if (!id) return '';
   if (names && names[id] && names[id].name) return names[id].name;
@@ -13690,7 +13791,7 @@ function hello() {
 async function run(el, fn) {
   if (el) { el.disabled = true; el.setAttribute('aria-busy', 'true'); }
   try { return await fn(); }
-  catch (e) { if (!EXPIRED) toast(e && e.message ? e.message : String(e), 'err'); return undefined; }
+  catch (e) { if (!EXPIRED) toast(uiErr(e), 'err'); return undefined; }
   finally { if (el && el.isConnected) { el.disabled = false; el.removeAttribute('aria-busy'); } }
 }
 function scrollToEl(el) {
@@ -13792,7 +13893,7 @@ async function route(soft) {
     else if (!handled) window.scrollTo(0, 0);
   } catch (e) {
     if (stale(seq)) return;
-    render(topBar(tx('appTitle'), { back: !ROOTS[name] }) + '<div class="err"><p>' + esc(e && e.message ? e.message : e) + '</p>' +
+    render(topBar(tx('appTitle'), { back: !ROOTS[name] }) + '<div class="err"><p>' + esc(uiErr(e)) + '</p>' +
       btn('reload', tx('common.retry'), 'pri') + '</div>' + (ROOTS[name] ? tabBar(name) : ''));
     ACTS.reload = function () { route(false); };
   }
@@ -14136,7 +14237,8 @@ PAGES.meeting = async function (r, seq, soft) {
       }
       if (ctx.length) prevCtx[orderedSegs[oi].id] = ctx;
     }
-    var editable = function (seg) { return active && ((canEditOwn && isMine(seg)) || confirmHost || canReview || finalHost); };
+    // Host may edit any text while nobody has confirmed yet (pending_assign, rule 1) as well
+    var editable = function (seg) { return active && ((canEditOwn && isMine(seg)) || confirmHost || (m.status === 'pending_assign' && !!my.isHost) || canReview || finalHost); };
     var segClock = function (seg) {
       var pk = m.id + ':' + seg.id;
       return hasAudio
@@ -14292,20 +14394,26 @@ PAGES.meeting = async function (r, seq, soft) {
       PLAYING = playKey;
       markPlaying();
     } catch (e) {
-      if (pseq === PLAY_SEQ && !stale(seq)) toast(e && e.message ? e.message : String(e), 'err');
+      if (pseq === PLAY_SEQ && !stale(seq)) toast(uiErr(e), 'err');
     } finally {
       if (el.isConnected) el.disabled = false;
     }
   };
-  ACTS.segSave = function (el) {
+  ACTS.segSave = async function (el) {
     var sid = el.getAttribute('data-id');
     var box = document.getElementById('seg-' + sid);
     var ta = box && box.querySelector('textarea');
     if (!ta) return;
     var text = ta.value.trim();
     if (!text) { toast(tx('common.required', { field: tx('meeting.transcript') }), 'err'); return; }
+    var seg0 = segs.filter(function (x) { return x.id === sid; })[0];
+    var owner = seg0 && speakerBy[seg0.speakerLabel] && !speakerBy[seg0.speakerLabel].kind ? speakerBy[seg0.speakerLabel].personId : '';
+    var again = my.isHost && seg0 && seg0.text !== text ? await askReconfirm(m, names, owner, 'text') : undefined;
+    if (again === null) return;
     run(el, async function () {
-      await api('meeting.segment.edit', { id: m.id, segmentId: sid, text: text });
+      var payload = { id: m.id, segmentId: sid, text: text };
+      if (again !== undefined) payload.reconfirm = again;
+      await api('meeting.segment.edit', payload);
       toast(tx('meeting.segSaved'));
       reload();
     });
@@ -14324,8 +14432,8 @@ PAGES.meeting = async function (r, seq, soft) {
     if (!(await confirmBox(tx('meeting.cancelAsk'), tx('meeting.cancelBtn'), true))) return;
     run(el, async function () { await api('meeting.process.cancel', { id: m.id }); toast(tx('meeting.cancelled')); reload(); });
   };
+  // Re-organize with the latest speakers and text right away (2026-12-05 rule 3: no confirmation)
   ACTS.reorganize = async function (el) {
-    if (!(await confirmBox(tx('meeting.reorganizeAsk'), tx('meeting.reorganizeBtn')))) return;
     run(el, async function () { await api('meeting.minutes.reorganize', { id: m.id }); toast(tx('meeting.reorganized')); reload(); });
   };
   ACTS.segDispute = function (el) {
@@ -14362,7 +14470,11 @@ PAGES.meeting = async function (r, seq, soft) {
     if (kind === 'person') {
       var picked = await pickPeople({ title: tx('meeting.moveTitle') });
       if (!picked || !picked.length) return;
-      run(el, async function () { await api('meeting.segment.speaker', { id: m.id, segmentId: sid, personId: picked[0] }); toast(tx('meeting.moved')); reload(); });
+      var again = await askReconfirm(m, names, picked[0], 'speaker');
+      if (again === null) return;
+      var mv = { id: m.id, segmentId: sid, personId: picked[0] };
+      if (again !== undefined) mv.reconfirm = again;
+      run(el, async function () { await api('meeting.segment.speaker', mv); toast(tx('meeting.moved')); reload(); });
     } else if (kind === 'external') {
       var ok = await formSheet({
         title: tx('meeting.externalTitle'),
@@ -14410,7 +14522,22 @@ PAGES.meeting = async function (r, seq, soft) {
     await run(el, async function () { await api('meeting.decide', { id: m.id, decision: decision }); reload(); });
   };
   ACTS.approve = async function (el) {
-    if (!(await confirmBox(tx('meeting.approveAsk'), tx('meeting.approveBtn')))) return;
+    if (m.minutesStale) {
+      // Minutes may still name the old speakers: one sheet, re-organize first (default) or approve anyway
+      var pick = await openSheet({
+        title: tx('meeting.staleApproveTitle'),
+        body: '<div class="sheet-msg">' + esc(tx('meeting.staleApproveDesc')) + '</div>',
+        actions: [
+          { text: tx('meeting.staleApproveReorganize'), cls: 'pri', value: 'reorganize' },
+          { text: tx('meeting.staleApproveAnyway'), cls: 'ghost', value: 'approve' },
+        ],
+      });
+      if (!pick) return;
+      if (pick === 'reorganize') {
+        run(el, async function () { await api('meeting.minutes.reorganize', { id: m.id }); toast(tx('meeting.staleReorganizedToast')); reload(); });
+        return;
+      }
+    } else if (!(await confirmBox(tx('meeting.approveAsk'), tx('meeting.approveBtn')))) return;
     var ok = await run(el, async function () { await api('meeting.review.approve', { id: m.id }); return true; });
     if (!ok) return;
     toast(tx('meeting.approvedToast'));
@@ -14492,7 +14619,7 @@ function bindSpeakerActs(m, names) {
       s.value = picked[0];
     });
   }
-  ACTS.assign = function (el) {
+  ACTS.assign = async function (el) {
     var label = el.getAttribute('data-label');
     var allSel = APP.querySelectorAll('select[data-slot]');
     var s = null;
@@ -14513,8 +14640,12 @@ function bindSpeakerActs(m, names) {
       }).then(function (ok) { if (ok) { toast(tx('meeting.marked')); reload(); } });
       return;
     }
+    var again = await askReconfirm(m, names, pid, 'speaker');
+    if (again === null) return;
+    var asg = { id: m.id, label: label, personId: pid };
+    if (again !== undefined) asg.reconfirm = again;
     run(el, async function () {
-      await api('meeting.speaker.assign', { id: m.id, label: label, personId: pid });
+      await api('meeting.speaker.assign', asg);
       toast(tx('meeting.assigned'));
       reload();
     });
@@ -14576,7 +14707,7 @@ function bindUpload(m) {
       UPLOADING = false;
       if (EXPIRED) return;
       if (msg) msg.textContent = '';
-      toast(tx('meeting.uploadFailed', { msg: e && e.message ? e.message : e }), 'err');
+      toast(tx('meeting.uploadFailed', { msg: uiErr(e) }), 'err');
       if (el.isConnected) el.disabled = false;
       draw();
     }
@@ -14731,7 +14862,7 @@ PAGES.plan = async function (r, seq) {
     run(el, async function () { await save(); delete DRAFT.plan[m.id]; toast(tx('plan.savedToast')); reload(); });
   };
   ACTS.planConfirm = async function (el) {
-    try { validate(); } catch (e) { toast(e.message, 'err'); return; }
+    try { validate(); } catch (e) { toast(uiErr(e), 'err'); return; }
     if (!(await confirmBox(tx('plan.confirmAsk'), tx('plan.confirm')))) return;
     run(el, async function () {
       await save();
@@ -15360,7 +15491,7 @@ async function start() {
     await Promise.all([loadMeta(), loadBoot(true)]);
   } catch (e) {
     if (EXPIRED) return;
-    render(topBar(tx('appTitle')) + '<div class="err"><p>' + esc(e && e.message ? e.message : e) + '</p>' + btn('restart', tx('common.retry'), 'pri') + '</div>');
+    render(topBar(tx('appTitle')) + '<div class="err"><p>' + esc(uiErr(e)) + '</p>' + btn('restart', tx('common.retry'), 'pri') + '</div>');
     ACTS.restart = function () { location.reload(); };
     return;
   }
@@ -15592,7 +15723,7 @@ async function submit() {
     draw();
   } catch (e) {
     if (EXPIRED) return;
-    V.err = e && e.message ? e.message : String(e);
+    V.err = uiErr(e);
     V.step = 'review';
     draw();
   }
@@ -15625,7 +15756,7 @@ async function startVoice() {
     boot = await api('boot');
   } catch (e) {
     if (EXPIRED) return;
-    V.err = e && e.message ? e.message : String(e);
+    V.err = uiErr(e);
     V.step = 'error';
     draw();
     return;
@@ -16116,9 +16247,9 @@ ${meetingId}
       }
       sendJson(c.res, 200, { ok: true, data: data === void 0 ? null : data });
     } catch (e) {
-      const msg = errMsg(e);
-      log2("mobile invoke failed", { action, personId, err: msg });
-      sendJson(c.res, 400, { ok: false, error: msg });
+      const raw = errMsg(e);
+      log2("mobile invoke failed", { action, personId, err: raw });
+      sendJson(c.res, 400, { ok: false, error: /^[A-Z][A-Z0-9_]*$/.test(raw) ? raw : (0, import_userFacingError5.userFacingError)(e) });
     } finally {
       if (cleanup2) safeUnlink(cleanup2);
     }
@@ -16301,6 +16432,7 @@ ${label}`;
 
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_sealedSecret = require("host:apps/desktop-shell/src/main/services/sealedSecret.ts");
+var import_userFacingError6 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 function defaultExternals() {
   return {
     runMeetingPipeline: (i) => runMeetingPipeline(i),
@@ -16405,6 +16537,7 @@ var MM_NOTICE_COALESCE_MS = 10 * 6e4;
 var SEGMENT_AUDIO_MAX_SEC = 180;
 var str2 = (v, max = 500) => String(v ?? "").trim().slice(0, max);
 var strArr = (v) => Array.isArray(v) ? [...new Set(v.map((x) => String(x ?? "").trim()).filter(Boolean))] : [];
+var optBool = (v) => v === true ? true : v === false ? false : void 0;
 var MeetingMgmtService = class {
   store;
   llm;
@@ -16764,7 +16897,7 @@ var MeetingMgmtService = class {
           const sent = await client.sendCard([uid], card);
           r = sent.ok && sent.invalidUsers?.includes(uid) ? { ok: false, error: (0, import_i18n18.t)("\u63A5\u6536\u4EBA\u4E0D\u5728\u4F01\u5FAE\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\u6216\u5DF2\u79BB\u804C\uFF0C\u6536\u4E0D\u5230\u5361\u7247") } : sent;
         } catch (e) {
-          r = { ok: false, error: e?.message || (0, import_i18n18.t)("\u53D1\u9001\u5931\u8D25") };
+          r = { ok: false, error: (0, import_userFacingError6.userFacingError)(e, (0, import_i18n18.t)("\u53D1\u9001\u5931\u8D25")) };
         }
       }
       const at = this.nowFn();
@@ -16844,7 +16977,7 @@ var MeetingMgmtService = class {
           lanOnly: !!base && isLanOnlyUrl(base)
         }));
       } catch (e) {
-        r = { ok: false, error: e?.message || (0, import_i18n18.t)("\u53D1\u9001\u5931\u8D25") };
+        r = { ok: false, error: (0, import_userFacingError6.userFacingError)(e, (0, import_i18n18.t)("\u53D1\u9001\u5931\u8D25")) };
       }
       const at = this.nowFn();
       const ids = new Set(g.map((n) => n.id));
@@ -17546,7 +17679,7 @@ var MeetingMgmtService = class {
     "meeting.speaker.assign": (c, p) => {
       const me = this.me(c);
       const personId = str2(p.personId);
-      return this.speakerEdit(c, p.id, (m, st) => assignSpeaker(m, me.id, String(p.label ?? ""), this.speakerCandidate(st, m, personId), c.now));
+      return this.speakerEdit(c, p.id, (m, st) => assignSpeaker(m, me.id, String(p.label ?? ""), this.speakerCandidate(st, m, personId), c.now, optBool(p.reconfirm)));
     },
     /** 整组标成外部人员（p.kind = 'external'，p.name = 称呼）或无效 / 杂音（p.kind = 'ignored'） */
     "meeting.speaker.mark": (c, p) => {
@@ -17560,7 +17693,7 @@ var MeetingMgmtService = class {
       const me = this.me(c);
       const label = str2(p.label);
       const target = label ? { label } : p.ignored === true ? { ignored: true } : typeof p.external === "string" ? { external: p.external } : null;
-      return this.speakerEdit(c, p.id, (m, st) => moveSegment(m, me.id, String(p.segmentId ?? ""), target ?? { personId: this.speakerCandidate(st, m, str2(p.personId)) }, c.now));
+      return this.speakerEdit(c, p.id, (m, st) => moveSegment(m, me.id, String(p.segmentId ?? ""), target ?? { personId: this.speakerCandidate(st, m, str2(p.personId)) }, c.now, optBool(p.reconfirm)));
     },
     /** 发言人说「这段不是我」（p.withdraw = true 撤回）：退回主持人处理，通知主持人（连续标几段只发一条） */
     "meeting.segment.dispute": (c, p) => {
@@ -17697,16 +17830,19 @@ var MeetingMgmtService = class {
         this.reorganizing.delete(m0.id);
       }
     },
+    /** 改一段的文字；p.reconfirm = true：改的是已确认的人的发言，请他重新确认（主持人选的，2026-12-05 规则 2） */
     "meeting.segment.edit": (c, p) => {
       const me = this.me(c);
-      const m = this.store.update((st) => {
+      const r = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
-        this.assertMeetingWritable(this.findProject(st, mm.projectId));
-        editSegment(mm, me.id, String(p.segmentId ?? ""), String(p.text ?? ""), c.now);
-        return mm;
+        const pj = this.findProject(st, mm.projectId);
+        this.assertMeetingWritable(pj);
+        const out = editSegment(mm, me.id, String(p.segmentId ?? ""), String(p.text ?? ""), c.now, optBool(p.reconfirm));
+        return { m: mm, again: out.reconfirm, projectName: pj.name };
       });
-      this.changed("meeting", m.id);
-      return this.forOrigin(m, c.origin);
+      if (r.again) this.afterSpeakersSettled(r.m, [r.again], r.projectName, c.now);
+      this.changed("meeting", r.m.id);
+      return this.forOrigin(r.m, c.origin);
     },
     "meeting.confirm": (c, p) => {
       const me = this.me(c);
@@ -18129,7 +18265,7 @@ var MeetingMgmtService = class {
         try {
           next = await client.fetchOrg();
         } catch (e) {
-          const result2 = { at: this.nowFn(), by: me.id, source, added: [], changed: [], left: [], error: e?.message || (0, import_i18n18.t)("\u540C\u6B65\u5931\u8D25") };
+          const result2 = { at: this.nowFn(), by: me.id, source, added: [], changed: [], left: [], error: (0, import_userFacingError6.userFacingError)(e, (0, import_i18n18.t)("\u540C\u6B65\u5931\u8D25")) };
           this.store.update((st) => {
             st.org.lastSync = result2;
           });
@@ -18496,7 +18632,7 @@ var MeetingMgmtService = class {
           url: buildGroupUrl(this.linkBase(), null, "voiceprint"),
           buttonText: (0, import_i18n18.t)("\u53BB\u91C7\u96C6"),
           lanOnly: this.lanOnly()
-        })).catch((e) => ({ ok: false, error: e?.message }));
+        })).catch((e) => ({ ok: false, error: (0, import_userFacingError6.userFacingError)(e, (0, import_i18n18.t)("\u53D1\u9001\u5931\u8D25")) }));
         return r.ok ? { sent: todo.length, failed: [], group: true, recollect: t.recollect.length } : { sent: 0, failed: todo.map((x) => ({ personId: x.id, error: r.error || (0, import_i18n18.t)("\u53D1\u9001\u5931\u8D25") })), group: true, recollect: t.recollect.length };
       }
       const client = this.wecomClient();
@@ -18511,7 +18647,7 @@ var MeetingMgmtService = class {
           description: (redo ? (0, import_i18n18.t)("\u8BF7\u91CD\u65B0\u5F55 10~15 \u79D2\u58F0\u97F3\u66F4\u65B0\u4F60\u7684\u58F0\u7EB9\uFF0C\u8BA9\u4F1A\u8BAE\u7EAA\u8981\u66F4\u51C6\u786E\u5730\u8BC6\u522B\u4F60\u7684\u53D1\u8A00\uFF08\u9700\u672C\u4EBA\u6388\u6743\u540C\u610F\uFF09\u3002") : (0, import_i18n18.t)("\u4E3A\u4E86\u5728\u4F1A\u8BAE\u7EAA\u8981\u91CC\u81EA\u52A8\u8BC6\u522B\u4F60\u7684\u53D1\u8A00\uFF0C\u8BF7\u5F55 10~15 \u79D2\u58F0\u97F3\u5B8C\u6210\u58F0\u7EB9\u91C7\u96C6\uFF08\u9700\u672C\u4EBA\u6388\u6743\u540C\u610F\uFF09\u3002")) + (this.lanOnly() ? `<div class="gray">${lanLinkNote()}</div>` : ""),
           url: this.personUrl(person.id, { page: "voiceprint" }),
           btntxt: (0, import_i18n18.t)("\u53BB\u91C7\u96C6")
-        }).catch((e) => ({ ok: false, error: e?.message }));
+        }).catch((e) => ({ ok: false, error: (0, import_userFacingError6.userFacingError)(e, (0, import_i18n18.t)("\u53D1\u9001\u5931\u8D25")) }));
         if (r.ok) sent += 1;
         else failed.push({ personId: person.id, error: r.error || (0, import_i18n18.t)("\u53D1\u9001\u5931\u8D25") });
       }
@@ -18688,6 +18824,7 @@ var MeetingMgmtService = class {
       const pj = this.findProject(st, m.projectId);
       this.assertMeetingWritable(pj);
       const prev = m.status;
+      const staleBefore = m.minutesStale;
       const ch = fn(m, st);
       ensureMembers(pj, speakerPersonIds(m));
       const nameOf = (id) => st.org.people.find((x) => x.id === id)?.name;
@@ -18699,6 +18836,7 @@ var MeetingMgmtService = class {
         const others = [...st.org.people.map((x) => x.name), ...m.speakers.map((x) => x.externalName || "")].filter(Boolean);
         renameInMinutes(m, fromName, toName, others);
       }
+      if (m.minutesStale !== staleBefore && !(fromName && minutesMention(m, fromName))) m.minutesStale = staleBefore;
       if (ch.from.personId && ch.from.personId !== ch.to.personId) {
         const v = st.voiceprints.find((x) => x.personId === ch.from.personId);
         if (v) this.dropSample(v, m.id);
@@ -18957,9 +19095,11 @@ ${firstDetail}`);
         this.afterTranscribed(out.m, out.pending, out.projectName, now);
       } catch (e) {
         if (ctrl.signal.aborted) return;
-        const msg = e?.message || (0, import_i18n18.t)("\u5904\u7406\u5931\u8D25");
-        const detail = typeof e?.detail === "string" ? e.detail.trim() : "";
-        this.warn("pipeline failed", { meetingId, error: msg, ...detail ? { detail } : {} });
+        const raw = e?.message || "";
+        const msg = raw ? (0, import_userFacingError6.userFacingError)(e, (0, import_i18n18.t)("\u5904\u7406\u5931\u8D25")) : (0, import_i18n18.t)("\u5904\u7406\u5931\u8D25");
+        const ownDetail = typeof e?.detail === "string" ? e.detail.trim() : "";
+        const detail = ownDetail || (raw && raw !== msg ? raw : "");
+        this.warn("pipeline failed", { meetingId, error: raw || msg, ...detail ? { detail } : {} });
         let failed = null;
         try {
           failed = this.store.update((st) => {
@@ -19037,7 +19177,7 @@ ${firstDetail}`);
       onStage("transcribe", 7, (0, import_i18n18.t)("\u672C\u5730\u8BED\u97F3\u6A21\u578B\u5DF2\u4FEE\u590D\uFF0C\u6B63\u5728\u91CD\u65B0\u8F6C\u5199\u2026"));
       return { ok: true };
     } catch (e) {
-      return { ok: false, error: String(e?.message || e || (0, import_i18n18.t)("\u81EA\u52A8\u4FEE\u590D\u6A21\u578B\u5931\u8D25")) };
+      return { ok: false, error: (0, import_userFacingError6.userFacingError)(e, (0, import_i18n18.t)("\u81EA\u52A8\u4FEE\u590D\u6A21\u578B\u5931\u8D25")) };
     } finally {
       this.modelDownloadRunning = false;
       if (this.modelDownload.queue.length && !this.stopped) void this.track(this.runModelDownloadQueue());
@@ -19688,7 +19828,7 @@ async function installMeetingModel(id, onProgress, signal, opts, d) {
       if (p?.line) onProgress({ percent: typeof p.percent === "number" ? p.percent : null, line: String(p.line).slice(0, 200) });
     });
   } catch (e) {
-    r = { ok: false, error: String(e?.message || e) };
+    r = { ok: false, error: (0, import_userFacingError7.userFacingError)(e, (0, import_i18n19.t)("\u8FD0\u884C\u7EC4\u4EF6\u5B89\u88C5\u5931\u8D25")) };
   }
   if (!r?.ok) {
     quarantined?.restore();
@@ -19882,7 +20022,7 @@ function registerMeetingMgmtHandlers(deps) {
       return h ? await h(payload) : await service.dispatchPc(action, payload);
     } catch (error) {
       logger?.warn?.("meeting-mgmt", `${action} failed`, { error: error?.message });
-      throw new Error((0, import_userFacingError.userFacingError)(error));
+      throw new Error((0, import_userFacingError7.userFacingError)(error));
     }
   });
   let stopped = false;

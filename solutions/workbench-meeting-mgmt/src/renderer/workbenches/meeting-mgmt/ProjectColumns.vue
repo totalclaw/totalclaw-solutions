@@ -1,9 +1,9 @@
 <template>
-  <div class="mm-pcols" data-test="mm-pcols">
+  <div class="mm-pcols" :class="{ empty: !tree.length }" data-test="mm-pcols">
     <p v-if="!tree.length" class="mm-pcols__empty"><i class="ri-folder-open-line" aria-hidden="true"></i><span>{{ $t('还没有参与的项目') }}</span></p>
     <template v-else>
       <!-- ① 项目 -->
-      <section class="mm-pcol" data-test="mm-pcol-projects">
+      <section class="mm-pcol c1" data-test="mm-pcol-projects">
         <header class="mm-pcol__head">
           <span class="mm-pcol__no" aria-hidden="true">1</span>
           <strong>{{ $t('项目') }}</strong>
@@ -42,7 +42,7 @@
       </section>
 
       <!-- ② 会议（选中项目的） -->
-      <section class="mm-pcol" data-test="mm-pcol-meetings">
+      <section class="mm-pcol c2" data-test="mm-pcol-meetings">
         <header class="mm-pcol__head">
           <span class="mm-pcol__no" aria-hidden="true">2</span>
           <strong>{{ $t('会议') }}</strong>
@@ -445,12 +445,22 @@ function onProgressKey(ev: KeyboardEvent): void {
 </script>
 
 <style scoped>
+/*
+ * 三栏是一整块（2026-12-05 按用户意见）：原来三张分开的卡片看不出「选项目 → 看会议 → 看进展」的联动。
+ * 现在外面一个框、栏与栏之间不留缝，靠背景色逐级加深区分（项目 → 会议 → 进展）；
+ * 选中的项目条用会议栏的底色、一直铺到栏边，选中的会议条用进展栏的底色，看得出它「连着」右边那一栏。
+ */
 .mm-pcols {
+  --pc-bg1: var(--color-bg-card);
+  --pc-bg2: color-mix(in srgb, var(--color-brand) 4%, var(--color-bg-card));
+  --pc-bg3: color-mix(in srgb, var(--color-brand) 8%, var(--color-bg-card));
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);
-  gap: 10px;
+  gap: 0;
   min-width: 0;
+  border: 1px solid var(--color-border); border-radius: var(--radius-5, var(--radius-4)); overflow: hidden;
 }
+.mm-pcols.empty { border: none; border-radius: 0; overflow: visible; }
 @media (max-width: 1180px) {
   .mm-pcols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .mm-pcol.prog { grid-column: 1 / -1; height: auto; max-height: 560px; }
@@ -469,12 +479,13 @@ function onProgressKey(ev: KeyboardEvent): void {
 .mm-pcol {
   display: flex; flex-direction: column; min-width: 0; min-height: 0;
   height: clamp(420px, 62vh, 640px);
-  border: 1px solid var(--color-border); border-radius: var(--radius-5, var(--radius-4)); background: var(--color-bg-card); overflow: hidden;
+  background: var(--pc-bg1); overflow: hidden;
 }
-.mm-pcol.prog { background: color-mix(in srgb, var(--color-bg-hover) 30%, var(--color-bg-card)); }
+.mm-pcol.c2 { background: var(--pc-bg2); }
+.mm-pcol.prog { background: var(--pc-bg3); }
 .mm-pcol__head {
   flex: none; display: flex; align-items: center; gap: 7px; min-width: 0; padding: 10px 12px;
-  border-bottom: 1px solid var(--color-border); font-size: 13px;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent); font-size: 13px;
 }
 .mm-pcol__head strong { font-weight: 800; white-space: nowrap; }
 .mm-pcol__no {
@@ -487,7 +498,7 @@ function onProgressKey(ev: KeyboardEvent): void {
 .mm-pcol__link { font-size: 12px; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 .mm-pcol__ctx {
   flex: none; margin: 0; padding: 7px 12px; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px;
-  background: color-mix(in srgb, var(--color-brand) 5%, var(--color-bg-card)); border-bottom: 1px solid var(--color-border); color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--color-brand) 9%, var(--color-bg-card)); border-bottom: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent); color: var(--color-text-primary);
 }
 .mm-pcol__ctx i { color: var(--color-brand); flex: none; }
 .mm-pcol__ctx span { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -503,11 +514,22 @@ function onProgressKey(ev: KeyboardEvent): void {
 
 /* ── 条目（项目 / 会议） ── */
 .mm-item {
+  position: relative;
   display: grid; grid-template-columns: 26px minmax(0, 1fr) 14px; align-items: start; gap: 8px; padding: 8px 6px 8px 8px; min-width: 0;
   border-radius: var(--radius-3); border: 1px solid transparent; cursor: pointer; outline: none; transition: background-color .12s, border-color .12s;
 }
-.mm-item:hover { background: var(--color-bg-hover); }
-.mm-item.on { background: color-mix(in srgb, var(--color-brand) 8%, var(--color-bg-card)); border-color: color-mix(in srgb, var(--color-brand) 40%, transparent); }
+.mm-item:hover { background: color-mix(in srgb, var(--color-text-primary) 4%, transparent); }
+/* 选中：用右边那一栏的底色、铺到栏边（栏内边距 6px），左侧一道品牌色竖条 */
+.mm-item.on { margin-inline-end: -6px; border-start-end-radius: 0; border-end-end-radius: 0; }
+.mm-pcol.c1 .mm-item.on { background: var(--pc-bg2); }
+.mm-pcol.c2 .mm-item.on { background: var(--pc-bg3); }
+.mm-item.on::before {
+  content: ''; position: absolute; inset-block: 6px; inset-inline-start: 0; width: 3px; border-radius: 2px; background: var(--color-brand);
+}
+/* 上下排（窄窗口）的时候选中条不往栏边铺（必须写在上面的基础规则之后才盖得住） */
+@media (max-width: 760px) {
+  .mm-item.on { margin-inline-end: 0; border-radius: var(--radius-3); }
+}
 .mm-item:focus-visible { border-color: var(--color-brand); }
 .mm-item__ico {
   width: 26px; height: 26px; border-radius: var(--radius-3); display: grid; place-items: center; font-size: 14px;

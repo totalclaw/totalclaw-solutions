@@ -98,7 +98,8 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import type { MmSpeakerSlot } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
-import { errorMessage, fmtClock, mm } from './shared';
+import { errorMessage, fmtClock, mm, mmBoot } from './shared';
+import { askReconfirm, reconfirmAsk } from './mmConfirm';
 import { loadPeople, type MmMeetingDetail, type MmPeople } from './meetingUi';
 import PersonSearchSelect from './PersonSearchSelect.vue';
 
@@ -257,10 +258,19 @@ async function mark(label: string, kind: 'external' | 'ignored'): Promise<void> 
 async function assign(label: string): Promise<void> {
   const personId = picks[label];
   if (!personId) return;
+  // 改到已确认的人名下：主持人选要不要请他重新确认（2026-12-05 规则 2）；还没确认的人不用问
+  let reconfirm: boolean | undefined;
+  const ask = reconfirmAsk(m.value, personId, mmBoot.value?.me?.person?.id);
+  if (ask) {
+    const name = props.detail.names[personId]?.name || people.value.people.find((p) => p.id === personId)?.name || personId;
+    const r = await askReconfirm(name, ask, 'speaker', m.value.status === 'pending_review');
+    if (r === null) return;
+    reconfirm = r;
+  }
   busy.value = label;
   error.value = '';
   try {
-    await mm('meeting.speaker.assign', { id: m.value.id, label, personId });
+    await mm('meeting.speaker.assign', { id: m.value.id, label, personId, ...(reconfirm === undefined ? {} : { reconfirm }) });
     editing.value = '';
     emit('changed');
   } catch (e) {

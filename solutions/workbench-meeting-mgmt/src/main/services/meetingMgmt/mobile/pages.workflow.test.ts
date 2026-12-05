@@ -224,9 +224,9 @@ describe('手机页 · 主持人处理', () => {
     await waitFor(() => m.calls.find((c) => c.action === 'meeting.segment.speaker'));
     expect(m.calls.find((c) => c.action === 'meeting.segment.speaker')!.payload).toEqual({ id: 'm1', segmentId: 'g2', external: 'Customer Wang' });
     await sheetClosed();
-    // 一键重新整理
+    // 一键重新整理：点了就跑，不再先弹确认（2026-12-05 规则 3）
     (await waitFor(() => $('#note-stale [data-act="reorganize"]'))).click();
-    (await sheetBtn(1)).click();
+    // 没点任何弹层按钮就发出了请求 = 没有先弹确认
     await waitFor(() => m.calls.find((c) => c.action === 'meeting.minutes.reorganize'));
   });
 

@@ -275,6 +275,8 @@ export interface MeetingMgmtServiceOptions {
 
 const str = (v: unknown, max = 500): string => String(v ?? '').trim().slice(0, max);
 const strArr = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.map((x) => String(x ?? '').trim()).filter(Boolean))] : []);
+/** 可选的布尔参数：只认 true / false，其它（没传）返回 undefined */
+const optBool = (v: unknown): boolean | undefined => (v === true ? true : v === false ? false : undefined);
 
 export class MeetingMgmtService {
   readonly store: MeetingMgmtStore;
@@ -1408,7 +1410,7 @@ export class MeetingMgmtService {
     'meeting.speaker.assign': (c, p) => {
       const me = this.me(c);
       const personId = str(p.personId);
-      return this.speakerEdit(c, p.id, (m, st) => R.assignSpeaker(m, me.id, String(p.label ?? ''), this.speakerCandidate(st, m, personId), c.now));
+      return this.speakerEdit(c, p.id, (m, st) => R.assignSpeaker(m, me.id, String(p.label ?? ''), this.speakerCandidate(st, m, personId), c.now, optBool(p.reconfirm)));
     },
 
     /** 整组标成外部人员（p.kind = 'external'，p.name = 称呼）或无效 / 杂音（p.kind = 'ignored'） */
@@ -1427,7 +1429,7 @@ export class MeetingMgmtService {
         : p.ignored === true ? { ignored: true }
           : typeof p.external === 'string' ? { external: p.external }
             : null;
-      return this.speakerEdit(c, p.id, (m, st) => R.moveSegment(m, me.id, String(p.segmentId ?? ''), target ?? { personId: this.speakerCandidate(st, m, str(p.personId)) }, c.now));
+      return this.speakerEdit(c, p.id, (m, st) => R.moveSegment(m, me.id, String(p.segmentId ?? ''), target ?? { personId: this.speakerCandidate(st, m, str(p.personId)) }, c.now, optBool(p.reconfirm)));
     },
 
     /** 发言人说「这段不是我」（p.withdraw = true 撤回）：退回主持人处理，通知主持人（连续标几段只发一条） */
@@ -1566,16 +1568,19 @@ export class MeetingMgmtService {
       }
     },
 
+    /** 改一段的文字；p.reconfirm = true：改的是已确认的人的发言，请他重新确认（主持人选的，2026-12-05 规则 2） */
     'meeting.segment.edit': (c, p) => {
       const me = this.me(c);
-      const m = this.store.update((st) => {
+      const r = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
-        this.assertMeetingWritable(this.findProject(st, mm.projectId));
-        R.editSegment(mm, me.id, String(p.segmentId ?? ''), String(p.text ?? ''), c.now);
-        return mm;
+        const pj = this.findProject(st, mm.projectId);
+        this.assertMeetingWritable(pj);
+        const out = R.editSegment(mm, me.id, String(p.segmentId ?? ''), String(p.text ?? ''), c.now, optBool(p.reconfirm));
+        return { m: mm, again: out.reconfirm, projectName: pj.name };
       });
-      this.changed('meeting', m.id);
-      return this.forOrigin(m, c.origin);
+      if (r.again) this.afterSpeakersSettled(r.m, [r.again], r.projectName, c.now);
+      this.changed('meeting', r.m.id);
+      return this.forOrigin(r.m, c.origin);
     },
 
     'meeting.confirm': (c, p) => {
@@ -2486,6 +2491,7 @@ export class MeetingMgmtService {
       const pj = this.findProject(st, m.projectId);
       this.assertMeetingWritable(pj);
       const prev = m.status;
+      const staleBefore = m.minutesStale;
       const ch = fn(m, st);
       R.ensureMembers(pj, R.speakerPersonIds(m));
       const nameOf = (id: string) => st.org.people.find((x) => x.id === id)?.name;
@@ -2498,6 +2504,8 @@ export class MeetingMgmtService {
         const others = [...st.org.people.map((x) => x.name), ...m.speakers.map((x) => x.externalName || '')].filter(Boolean);
         R.renameInMinutes(m, fromName, toName, others);
       }
+      // 纪要里已经不再写着原来的人（自动换好了 / 本来就没写他 / 原来是没认出的编号）：这次改动不用提示「重新整理纪要」
+      if (m.minutesStale !== staleBefore && !(fromName && R.minutesMention(m, fromName))) m.minutesStale = staleBefore;
       if (ch.from.personId && ch.from.personId !== ch.to.personId) {
         const v = st.voiceprints.find((x) => x.personId === ch.from.personId);
         if (v) this.dropSample(v, m.id);

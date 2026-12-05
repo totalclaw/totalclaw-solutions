@@ -61,7 +61,6 @@ import { computed, reactive, ref } from 'vue';
 import { t as i18nT } from '../../i18n';
 import { errorMessage, mm } from './shared';
 import type { MmMeetingDetail } from './meetingUi';
-import { mmConfirm } from './mmConfirm';
 
 const props = withDefaults(defineProps<{ detail: MmMeetingDetail; /** 纪要内容页签里铺满宽度（决议、摘要左右排） */ wide?: boolean }>(), { wide: false });
 const emit = defineEmits<{ (e: 'changed'): void }>();
@@ -105,8 +104,8 @@ async function save(): Promise<void> {
     busy.value = '';
   }
 }
+/** AI 重新整理：点了就按现在最新的发言人和文字重新生成（2026-12-05 规则 3，不再弹确认框） */
 async function reorganize(): Promise<void> {
-  if (!(await mmConfirm(i18nT('按现在的发言人和文字重新整理议题、决议和摘要？会覆盖现在的内容（包括你手改过的）。')))) return;
   busy.value = 'ai';
   error.value = '';
   note.value = '';

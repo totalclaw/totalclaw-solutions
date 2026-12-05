@@ -303,6 +303,104 @@ describe('纪要状态机', () => {
   });
 });
 
+describe('主持人改发言人 / 发言内容与确认（2026-12-05 规则）', () => {
+  /** 林晓（主持人）S1、赵磊 S2（两段）、周婷 S3，全部认出 → 待确认 */
+  function three(): MmMeeting {
+    const m = meeting();
+    R.startProcessing(m, 'linxiao', NOW, { files: [{ id: 'f', name: 't.txt', kind: 'transcript', size: 1, path: 'p', uploadedAt: NOW }] });
+    R.applyPipelineResult(m, {
+      segments: segs([['S1', '开场'], ['S2', '赵磊第一段'], ['S3', '周婷说的'], ['S2', '赵磊第二段']]),
+      speakers: [{ label: 'S1', personId: 'linxiao', matchedBy: 'voiceprint' }, { label: 'S2', personId: 'zhaolei', matchedBy: 'voiceprint' }, { label: 'S3', personId: 'zhouting', matchedBy: 'voiceprint' }],
+      topics: [], decisions: [], summaryLines: [],
+    }, NOW);
+    return m;
+  }
+  const st = (m: MmMeeting, pid: string) => m.confirmations.find((c) => c.personId === pid)?.status;
+  function reviewed(): MmMeeting {
+    const m = three();
+    for (const pid of ['linxiao', 'zhaolei', 'zhouting']) R.confirmSpeech(m, pid, NOW + 1);
+    expect(m.status).toBe('pending_review');
+    return m;
+  }
+
+  it('规则 1：还没确认的人，主持人改发言人 / 改文字都不另外通知，确认请求时间不变', () => {
+    const m = three();
+    expect(m.status).toBe('pending_confirm');
+    const r1 = R.moveSegment(m, 'linxiao', 'g2', { personId: 'zhouting' }, NOW + 10);
+    expect(r1.pending).toEqual([]);
+    const r2 = R.assignSpeaker(m, 'linxiao', 'S2', 'zhouting', NOW + 20);
+    expect(r2.pending).toEqual([]);
+    expect(m.confirmations.every((c) => c.status === 'pending' && c.requestedAt === NOW)).toBe(true);
+    // 改文字：不牵动确认
+    expect(R.editSegment(m, 'linxiao', 'g3', '周婷说的（主持人补全）', NOW + 30, true)).toEqual({});
+    expect(st(m, 'zhouting')).toBe('pending');
+    // 待指认阶段主持人也能改文字，别人不能
+    const a = processed(true);
+    expect(a.status).toBe('pending_assign');
+    R.editSegment(a, 'linxiao', 'g2', '首批上三条线', NOW);
+    expect(a.segments[1]!.text).toBe('首批上三条线');
+    expect(() => R.editSegment(a, 'zhaolei', 'g2', 'x', NOW)).toThrow('只有主持人');
+  });
+
+  it('规则 2：改到已确认的人名下 —— 选「不用重新确认」确认保留、留在终审；选「请他重新确认」他回到未确认、会议退回待确认', () => {
+    const m = reviewed();
+    const keep = R.moveSegment(m, 'linxiao', 'g2', { personId: 'zhouting' }, NOW + 10, false);
+    expect(keep.pending).toEqual([]);
+    expect(m.status).toBe('pending_review');
+    expect(st(m, 'zhouting')).toBe('confirmed');
+    expect(st(m, 'zhaolei')).toBe('confirmed'); // 只是被改走一段：确认保留
+    const again = R.moveSegment(m, 'linxiao', 'g4', { personId: 'zhouting' }, NOW + 20, true);
+    expect(again.pending).toEqual(['zhouting']);
+    expect(m.status).toBe('pending_confirm');
+    expect(st(m, 'zhouting')).toBe('pending');
+    expect(m.confirmations.some((c) => c.personId === 'zhaolei')).toBe(false); // 赵磊没有发言了
+  });
+
+  it('规则 2：终审时改给不在确认表里的人 —— 不用确认就记成主持人代确认；要确认就进未确认；改给主持人自己默认不用重新确认', () => {
+    const m = reviewed();
+    R.moveSegment(m, 'linxiao', 'g2', { personId: 'sunhao' }, NOW + 10, false);
+    expect(m.status).toBe('pending_review');
+    const c = m.confirmations.find((x) => x.personId === 'sunhao')!;
+    expect(c.status).toBe('confirmed');
+    expect(c.proxy).toMatchObject({ by: 'linxiao', mode: 'confirm' });
+    const m2 = reviewed();
+    const r = R.moveSegment(m2, 'linxiao', 'g2', { personId: 'sunhao' }, NOW + 10, true);
+    expect(r.pending).toEqual(['sunhao']);
+    expect(m2.status).toBe('pending_confirm');
+    const m3 = reviewed();
+    R.moveSegment(m3, 'linxiao', 'g3', { personId: 'linxiao' }, NOW + 10);
+    expect(m3.status).toBe('pending_review');
+    expect(st(m3, 'linxiao')).toBe('confirmed');
+  });
+
+  it('规则 2：主持人改了已确认的人的文字 —— 选要他重新确认才退回；不选（默认）确认保留', () => {
+    const m = reviewed();
+    expect(R.editSegment(m, 'linxiao', 'g2', '赵磊第一段（改）', NOW + 10)).toEqual({});
+    expect(m.status).toBe('pending_review');
+    expect(R.editSegment(m, 'linxiao', 'g2', '赵磊第一段（再改）', NOW + 20, false)).toEqual({});
+    expect(st(m, 'zhaolei')).toBe('confirmed');
+    expect(R.editSegment(m, 'linxiao', 'g2', '赵磊第一段（第三次）', NOW + 30, true)).toEqual({ reconfirm: 'zhaolei' });
+    expect(st(m, 'zhaolei')).toBe('pending');
+    expect(m.status).toBe('pending_confirm');
+    expect(m.confirmations.find((x) => x.personId === 'zhaolei')!.requestedAt).toBe(NOW + 30);
+    // 文字没变：什么都不动
+    const m2 = reviewed();
+    expect(R.editSegment(m2, 'linxiao', 'g2', '赵磊第一段', NOW + 10, true)).toEqual({});
+    expect(m2.status).toBe('pending_review');
+  });
+
+  it('重新转写照旧：全部发言人回到未确认', () => {
+    const m = reviewed();
+    R.startProcessing(m, 'linxiao', NOW + 100, { reprocess: true });
+    R.applyPipelineResult(m, {
+      segments: segs([['S1', '开场'], ['S2', '赵磊'], ['S3', '周婷']]),
+      speakers: [{ label: 'S1', personId: 'linxiao', matchedBy: 'voiceprint' }, { label: 'S2', personId: 'zhaolei', matchedBy: 'voiceprint' }, { label: 'S3', personId: 'zhouting', matchedBy: 'voiceprint' }],
+      topics: [], decisions: [], summaryLines: [],
+    }, NOW + 200);
+    expect(m.confirmations.every((c) => c.status === 'pending')).toBe(true);
+  });
+});
+
 describe('方案与任务下发', () => {
   it('一项任务一个部门：缺部门 / 部门不存在 / 日期不对都拦下', () => {
     const o = org();

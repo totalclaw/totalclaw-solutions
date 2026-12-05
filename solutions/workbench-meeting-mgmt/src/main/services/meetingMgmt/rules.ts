@@ -484,13 +484,29 @@ export function labelsOf(m: MmMeeting, personId: string): string[] {
  * 按当前的发言人指认重建确认表：标签没变的人保留原状态；新出现或标签变了的人回到未确认。
  * 返回新进入「未确认」的人。
  */
-function syncConfirmations(m: MmMeeting, before: Map<string, string>): string[] {
+/**
+ * 主持人改发言人时，确认表怎么跟着变（2026-12-05 按用户定的规则）：
+ *   - 还没确认的人：名下发言变了也不另外通知（规则 1：确认之前主持人随便改，不打扰别人）；
+ *   - 已经确认的人：只是被改走一部分发言（不是这次的新归属人）→ 确认保留；
+ *     是这次的新归属人 → 主持人选：reconfirm = true 回到未确认并通知，false 保留确认（规则 2）；
+ *   - 新加进来的人：reconfirm = false 记成「主持人代确认」，否则进入未确认。
+ * 不传 opts（重新转写等）：照旧——名下发言变了的人全部回到未确认。返回这次要通知「请确认」的人。
+ */
+export interface SpeakerEditOpts { owner?: string; reconfirm: boolean; actor: string; now: number }
+function syncConfirmations(m: MmMeeting, before: Map<string, string>, o?: SpeakerEditOpts): string[] {
   const persons = speakerPersonIds(m);
   const pending: string[] = [];
-  const next = persons.map((pid) => {
+  const next = persons.map((pid): MmMeeting['confirmations'][number] => {
     const prev = m.confirmations.find((c) => c.personId === pid);
     const same = prev && before.get(pid) === labelsOf(m, pid).sort().join('|');
     if (prev && same) return prev;
+    if (o) {
+      if (prev && prev.status === 'pending') return prev;
+      if (prev && prev.status === 'confirmed' && (pid !== o.owner || !o.reconfirm)) return prev;
+      if (!prev && pid === o.owner && !o.reconfirm) {
+        return { personId: pid, status: 'confirmed', confirmedAt: o.now, proxy: { by: o.actor, at: o.now, mode: 'confirm', note: i18nT('主持人改定发言人，不需要本人确认') } };
+      }
+    }
     pending.push(pid);
     return { personId: pid, status: 'pending' as const, ...(prev?.rev ? { rev: prev.rev } : {}) };
   });
@@ -574,9 +590,22 @@ export function applyPipelineResult(m: MmMeeting, r: PipelineOutput, now: number
 const SPEAKER_EDIT_STATUSES: MmMeetingStatus[] = ['pending_assign', 'pending_confirm', 'pending_review'];
 
 /** 改完发言人后：重排确认表、推进状态。返回要通知确认的人；终审中改了没影响任何人就留在终审（不重置终审开始时间） */
-function afterSpeakerChange(m: MmMeeting, before: Map<string, string>, prevStatus: MmMeetingStatus, now: number, extraPending: string[] = []): { pending: string[] } {
+function afterSpeakerChange(m: MmMeeting, before: Map<string, string>, prevStatus: MmMeetingStatus, now: number, o: SpeakerEditOpts, extraPending: string[] = []): { pending: string[] } {
   const prevReviewAt = m.reviewStartedAt;
-  const newly = syncConfirmations(m, before);
+  const newly = syncConfirmations(m, before, o);
+  // 新归属人名下标签没变（段挪进他已有的组）：已确认且主持人要他重新确认 → 回到未确认
+  if (o.owner && o.reconfirm) {
+    const c = m.confirmations.find((x) => x.personId === o.owner);
+    if (c && c.status === 'confirmed') {
+      c.status = 'pending';
+      c.confirmedAt = undefined;
+      c.returnedAt = undefined;
+      c.returnNote = undefined;
+      c.remindedAt = undefined;
+      delete c.proxy;
+      if (!newly.includes(o.owner)) newly.push(o.owner);
+    }
+  }
   for (const pid of extraPending) {
     const c = m.confirmations.find((x) => x.personId === pid);
     if (c && c.status !== 'pending') {
@@ -622,7 +651,8 @@ function markStale(m: MmMeeting, from: SlotWho, actor: string, now: number): voi
 }
 
 /** 主持人指认 / 更正发言人（整组）；全部指认完自动进入待确认。返回新进入「未确认」的人 */
-export function assignSpeaker(m: MmMeeting, actor: string, label: string, personId: string, now: number): SpeakerChange {
+/** reconfirm：新归属人已经确认过（或会议在终审、他是新加的）时，要不要他重新确认；不传 = 要（主持人自己除外） */
+export function assignSpeaker(m: MmMeeting, actor: string, label: string, personId: string, now: number, reconfirm?: boolean): SpeakerChange {
   assertHost(m, actor, i18nT('指认发言人'));
   assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, i18nT('指认发言人'), true);
   const slot = m.speakers.find((s) => s.label === label);
@@ -641,7 +671,7 @@ export function assignSpeaker(m: MmMeeting, actor: string, label: string, person
   delete slot.markedAt;
   clearDisputesOf(m, label);
   if (!m.attendeeIds.includes(personId)) m.attendeeIds.push(personId);
-  const out = afterSpeakerChange(m, before, prevStatus, now);
+  const out = afterSpeakerChange(m, before, prevStatus, now, { owner: personId, reconfirm: reconfirm ?? personId !== actor, actor, now });
   bumpRev(m, [from.personId, personId]);
   markStale(m, from, actor, now);
   return { ...out, lost: lostPersons(counts, m), from, to: { personId } };
@@ -670,7 +700,7 @@ export function markSpeaker(m: MmMeeting, actor: string, label: string, target: 
   slot.markedBy = actor;
   slot.markedAt = now;
   clearDisputesOf(m, label);
-  const out = afterSpeakerChange(m, before, prevStatus, now);
+  const out = afterSpeakerChange(m, before, prevStatus, now, { reconfirm: false, actor, now });
   bumpRev(m, [from.personId]);
   markStale(m, from, actor, now);
   return { ...out, lost: lostPersons(counts, m), from, to: target.ignored ? { ignored: true } : { externalName: name } };
@@ -683,7 +713,7 @@ export function markSpeaker(m: MmMeeting, actor: string, label: string, target: 
  */
 export function moveSegment(
   m: MmMeeting, actor: string, segmentId: string,
-  target: { label?: string; personId?: string; external?: string; ignored?: boolean }, now: number,
+  target: { label?: string; personId?: string; external?: string; ignored?: boolean }, now: number, reconfirm?: boolean,
 ): SpeakerChange {
   assertHost(m, actor, i18nT('修改这段的发言人'));
   assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, i18nT('修改这段的发言人'), true);
@@ -728,7 +758,8 @@ export function moveSegment(
   const used = new Set(m.segments.map((s) => s.speakerLabel));
   m.speakers = m.speakers.filter((s) => used.has(s.label));
   if (slot.personId && !m.attendeeIds.includes(slot.personId)) m.attendeeIds.push(slot.personId);
-  const out = afterSpeakerChange(m, before, prevStatus, now, slot.personId && !slot.kind ? [slot.personId] : []);
+  const owner = slot.personId && !slot.kind ? slot.personId : undefined;
+  const out = afterSpeakerChange(m, before, prevStatus, now, { owner, reconfirm: owner ? reconfirm ?? owner !== actor : false, actor, now });
   bumpRev(m, [from.personId, slot.personId]);
   m.minutesStale = { at: now, by: actor };
   return { ...out, lost: lostPersons(counts, m), from, to: slotWho(slot) };
@@ -787,6 +818,15 @@ export function renameInMinutes(m: MmMeeting, oldName: string, newName: string, 
   return changed;
 }
 
+/** 纪要（议题标题、决议、摘要）里还写不写着某个称呼（判断改发言人后纪要要不要重新整理用） */
+export function minutesMention(m: MmMeeting, name: string): boolean {
+  const a = String(name || '').trim();
+  if (!a) return false;
+  const latin = /^[A-Za-z]/.test(a) || /[A-Za-z]$/.test(a);
+  const re = latin ? new RegExp(`(?<![A-Za-z0-9])${escRe(a)}(?![A-Za-z0-9])`) : new RegExp(escRe(a));
+  return m.decisions.some((d) => re.test(d.text)) || m.summaryLines.some((t) => re.test(t)) || m.topics.some((t) => re.test(t.title));
+}
+
 /** 主持人定稿前改决议事项 / 3 行摘要（AI 初稿只是草稿；决议会拆成任务、摘要进纪要卡片） */
 export function saveMinutesDraft(
   m: MmMeeting, actor: string,
@@ -826,7 +866,11 @@ export function assertMinutesDraftEditable(m: MmMeeting, actor: string, what: st
 }
 
 /** 发言人改本人发言（待确认、本人未确认时）；终审时主持人可改任意段 */
-export function editSegment(m: MmMeeting, actor: string, segmentId: string, text: string, now: number): void {
+/**
+ * 改一段的文字。reconfirm（2026-12-05 规则 2）：主持人改了「已确认的人」的发言时，要不要他重新确认 ——
+ * true：他回到未确认（终审中的会议退回待确认），返回他的 id 供调用方通知；不传 / false：确认保留。
+ */
+export function editSegment(m: MmMeeting, actor: string, segmentId: string, text: string, now: number, reconfirm?: boolean): { reconfirm?: string } {
   const seg = m.segments.find((s) => s.id === segmentId);
   if (!seg) fail(i18nT('没有找到这段发言'));
   const value = String(text ?? '').trim();
@@ -844,16 +888,36 @@ export function editSegment(m: MmMeeting, actor: string, segmentId: string, text
       const owner = m.speakers.find((s) => s.label === seg.speakerLabel)?.personId;
       if (owner !== actor) fail(i18nT('只能修改本人的发言'));
     }
+  } else if (m.status === 'pending_assign') {
+    // 待指认（还没人确认）：主持人随便改（规则 1）
+    assertHost(m, actor, i18nT('修改发言'));
   } else {
     assertMeetingStatus(m, ['pending_confirm', 'pending_review'], i18nT('修改发言'), true);
   }
-  const owner = m.speakers.find((s) => s.label === seg.speakerLabel)?.personId;
-  if (owner && owner !== actor && seg.text !== value) bumpRev(m, [owner]);
-  if (seg.originalText === undefined && seg.text !== value) seg.originalText = seg.text;
+  const owner = m.speakers.find((s) => s.label === seg.speakerLabel && !s.kind)?.personId;
+  const changed = seg.text !== value;
+  if (owner && owner !== actor && changed) bumpRev(m, [owner]);
+  if (seg.originalText === undefined && changed) seg.originalText = seg.text;
   else if (seg.originalText === value) seg.originalText = undefined;
   seg.text = value;
   seg.editedBy = actor;
   seg.editedAt = now;
+  // 主持人改了已确认的人的发言、并选了要他重新确认（只在待确认 / 终审；定稿后改错字不牵动确认）
+  if (reconfirm === true && changed && owner && owner !== actor && (m.status === 'pending_confirm' || m.status === 'pending_review')) {
+    const c = m.confirmations.find((x) => x.personId === owner);
+    if (c && c.status === 'confirmed') {
+      c.status = 'pending';
+      c.confirmedAt = undefined;
+      c.returnedAt = undefined;
+      c.returnNote = undefined;
+      c.remindedAt = undefined;
+      delete c.proxy;
+      c.requestedAt = now;
+      if (m.status === 'pending_review') { m.status = 'pending_confirm'; m.reviewStartedAt = undefined; }
+      return { reconfirm: owner };
+    }
+  }
+  return {};
 }
 
 /** 某段现在归谁（员工 id；外部人员 / 杂音 / 没认出为空） */
@@ -904,7 +968,7 @@ export function keepDisputedSegment(m: MmMeeting, actor: string, segmentId: stri
   if (!owner) return { pending: [], lost: [], from: who, to: who };
   const prevStatus = m.status;
   const before = labelSnapshot(m);
-  const out = afterSpeakerChange(m, before, prevStatus, now, [owner]);
+  const out = afterSpeakerChange(m, before, prevStatus, now, { reconfirm: false, actor, now }, [owner]);
   bumpRev(m, [owner]);
   return { ...out, lost: [], from: who, to: who };
 }

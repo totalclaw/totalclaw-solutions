@@ -261,7 +261,7 @@ import SpeakerAssignDialog from './SpeakerAssignDialog.vue';
 import MinutesDraftSide from './MinutesDraftSide.vue';
 import MinutesPanel from './MinutesPanel.vue';
 import PlanPanel from './PlanPanel.vue';
-import { mmConfirm } from './mmConfirm';
+import { askApproveStale, mmConfirm } from './mmConfirm';
 
 type TabKey = 'minutes' | 'confirm' | 'files' | 'plan' | 'tasks';
 type ActionKey = 'pick' | 'retry' | 'confirm' | 'approve' | 'generate' | 'none' | 'goPlan' | 'goTasks' | 'openSpeakers' | 'goConfirm' | 'reprocess' | 'exportAudio' | 'cancel' | 'proxy';
@@ -518,6 +518,24 @@ async function exportAudio(fileId?: string): Promise<void> {
   }
 }
 
+/** 审核通过前先按现在的发言人和文字重新整理纪要：整理完停在「纪要内容」让主持人核对，不自动通过 */
+async function reorganizeBeforeApprove(id: string): Promise<void> {
+  busy.value = 'approve';
+  error.value = '';
+  tab.value = 'minutes';
+  try {
+    const r = await mm<{ note?: string }>('meeting.minutes.reorganize', { id });
+    notif.success(r?.note || i18nT('纪要已重新整理，请核对后再审核通过'));
+    await refresh();
+    emit('changed');
+  } catch (e) {
+    error.value = errorMessage(e);
+    notif.error(errorMessage(e));
+  } finally {
+    busy.value = '';
+  }
+}
+
 async function runAction(key: ActionKey): Promise<void> {
   if (key === 'goPlan') { tab.value = 'plan'; return; }
   if (key === 'goTasks') { tab.value = 'tasks'; return; }
@@ -526,9 +544,14 @@ async function runAction(key: ActionKey): Promise<void> {
   if (!d.value || busy.value) return;
   const id = d.value.meeting.id;
   const rev = d.value.my.confirmRev;
-  if (key === 'approve' && !(await mmConfirm(d.value.meeting.minutesStale
-    ? i18nT('发言人改过后还没有重新整理纪要，决议和摘要里可能还写着原来的人。仍然审核通过？通过后纪要锁定、不能再改，并通知全部参会人。')
-    : i18nT('审核通过后纪要锁定，不能再改，并通知全部参会人。确定通过？')))) return;
+  if (key === 'approve') {
+    // 纪要还标着「需要重新整理」：一个框里选「先 AI 重新整理」还是「仍然审核通过」（2026-12-05 整合，原来是两个框）
+    if (d.value.meeting.minutesStale) {
+      const pick = await askApproveStale();
+      if (pick === null) return;
+      if (pick === 'reorganize') { await reorganizeBeforeApprove(id); return; }
+    } else if (!(await mmConfirm(i18nT('审核通过后纪要锁定，不能再改，并通知全部参会人。确定通过？')))) return;
+  }
   if (key === 'none' && !(await mmConfirm(i18nT('确定无需生成任务？会议将直接结束。')))) return;
   if (key === 'reprocess' && !(await mmConfirm(i18nT('用当前的转写模型把这场会议重新转写一遍？成功后发言人识别、确认状态和对纪要的修改都会换成新结果、重新走确认；重转失败或取消会保留现在的结果。')))) return;
   if (key === 'cancel' && !(await mmConfirm(i18nT('取消这场会议的处理？重新转写的会保留原来的结果；第一次处理的可以之后重试或换文件。')))) return;

@@ -199,7 +199,7 @@ import { defaultOwnFilter, isIgnoredLabel, isOwnSegment, precedingContextMap, sp
 import SegmentSpeakerPicker from './SegmentSpeakerPicker.vue';
 import { useClipExport } from './useClipExport';
 import { visibleSegments } from './pagesLogic';
-import { mmConfirm } from './mmConfirm';
+import { askReconfirm, mmConfirm, reconfirmAsk } from './mmConfirm';
 
 const props = withDefaults(defineProps<{ detail: MmMeetingDetail; anchor?: string; anchorSeq?: number; view?: 'topics' | 'speeches' }>(), { anchor: '', anchorSeq: 0, view: 'topics' });
 const emit = defineEmits<{ (e: 'changed'): void }>();
@@ -301,10 +301,12 @@ function toggleCtx(sid: string): void {
   if (next.has(sid)) next.delete(sid); else next.add(sid);
   expandedCtx.value = next;
 }
-/** 待确认：主持人改任意段、发言人改本人段（确认过也能补全）；终审主持人；定稿后主持人修错字 */
+/** 待指认：主持人随便改（规则 1）；待确认：主持人改任意段、发言人改本人段（确认过也能补全）；终审主持人；定稿后主持人修错字 */
 function canEdit(sid: string): boolean {
   if (isReview.value || isFinalHost.value) return true;
-  if (m.value.status !== 'pending_confirm' || props.detail.projectStatus !== 'active') return false;
+  if (props.detail.projectStatus !== 'active') return false;
+  if (m.value.status === 'pending_assign') return props.detail.my.isHost;
+  if (m.value.status !== 'pending_confirm') return false;
   return props.detail.my.isHost || isOwn(sid);
 }
 function canReturn(sid: string): boolean {
@@ -466,10 +468,19 @@ function startReturn(sid: string): void {
 async function saveEdit(sid: string): Promise<void> {
   const text = draft.value.trim();
   if (!text || busy.value) return;
+  // 主持人改了已确认的人的发言：选要不要请他重新确认（2026-12-05 规则 2）
+  let reconfirm: boolean | undefined;
+  const owner = speakerPersonId(m.value, segLabel(sid));
+  const ask = text !== (segById.value.get(sid)?.text || '') && props.detail.my.isHost ? reconfirmAsk(m.value, owner, meId.value) : null;
+  if (ask && owner) {
+    const r = await askReconfirm(props.detail.names[owner]?.name || owner, ask, 'text', m.value.status === 'pending_review');
+    if (r === null) return;
+    reconfirm = r;
+  }
   busy.value = true;
   error.value = '';
   try {
-    await mm('meeting.segment.edit', { id: m.value.id, segmentId: sid, text });
+    await mm('meeting.segment.edit', { id: m.value.id, segmentId: sid, text, ...(reconfirm === undefined ? {} : { reconfirm }) });
     editingId.value = '';
     emit('changed');
   } catch (e) {

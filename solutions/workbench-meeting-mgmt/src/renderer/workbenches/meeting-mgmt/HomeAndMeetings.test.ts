@@ -544,7 +544,7 @@ describe('会议详情', () => {
     expect(w2.find('[data-test="mm-seg-modify-b"]').exists()).toBe(false);
   });
 
-  it('主持人定稿前改决议和摘要；AI 重新整理先确认；非主持人和定稿后没有入口', async () => {
+  it('主持人定稿前改决议和摘要；AI 重新整理点了就跑（不再先确认）；非主持人和定稿后没有入口', async () => {
     bootAs('u1', '李娜');
     const m = meeting({ summaryLines: ['S2 本周五前给接口文档'] });
     const h = setup({ 'meeting.get': () => detailOf(m, { isHost: true }), 'meeting.minutes.save': () => ({ ok: true }), 'meeting.minutes.reorganize': () => ({ note: '' }) });
@@ -562,12 +562,11 @@ describe('会议详情', () => {
     expect(h.calls.find((c) => c[0] === 'meeting.minutes.save')?.[1]).toEqual({
       id: 'm1', decisions: [{ id: 'x1', text: '质量追溯二期 12 月上线' }, { text: '赵磊本周五前给接口文档' }], summaryLines: ['赵磊本周五前给接口文档'],
     });
-    await w.find('[data-test="mm-minutes-reorganize"]').trigger('click');
-    expect(confirmSpy).toHaveBeenCalled();
-    expect(h.names()).not.toContain('meeting.minutes.reorganize'); // 没确认就不跑
-    confirmSpy.mockResolvedValue(true);
+    // AI 重新整理：点了就按现在的内容重新生成，不再先弹确认（2026-12-05 规则 3）
+    confirmSpy.mockClear();
     await w.find('[data-test="mm-minutes-reorganize"]').trigger('click');
     await flushPromises();
+    expect(confirmSpy).not.toHaveBeenCalled();
     expect(h.names()).toContain('meeting.minutes.reorganize');
 
     bootAs('u2', '赵磊');
