@@ -48,7 +48,7 @@
           <small class="ch-muted">{{ $t('在本机排队、一次处理一条；离开本页也会继续，进度在「任务队列」里看。') }}</small>
         </div>
         <ul v-if="enqueueErrors.length" class="ch-list tr-errs" data-test="tr-enqueue-errors">
-          <li v-for="(e, i) in enqueueErrors" :key="i" class="ch-msg bad"><b v-if="e.label">{{ e.label }}</b> {{ e.error }}</li>
+          <li v-for="(e, i) in enqueueErrors" :key="i" class="ch-msg bad"><b v-if="e.label">{{ e.label }}</b> {{ errorMessage(e.error) }}</li>
         </ul>
       </StepCard>
 
@@ -104,8 +104,8 @@
                     <small>{{ r.stage || (r.status === 'queued' ? $t('排队中') : $t('处理中')) }}</small>
                   </template>
                   <span v-else-if="r.status === 'done'" class="ch-chip sent">{{ $t('完成') }}<template v-if="r.reused"> · {{ $t('复用') }}</template></span>
-                  <span v-else class="ch-chip warn" :title="r.error">{{ r.cancelled ? $t('已取消') : $t('失败') }}</span>
-                  <small v-if="r.status === 'failed' && r.error && !r.cancelled" class="tr-err" :title="r.error">{{ r.error }}</small>
+                  <span v-else class="ch-chip warn" :title="r.error ? errorMessage(r.error) : ''">{{ r.cancelled ? $t('已取消') : $t('失败') }}</span>
+                  <small v-if="r.status === 'failed' && r.error && !r.cancelled" class="tr-err" :title="errorMessage(r.error)">{{ errorMessage(r.error) }}</small>
                 </td>
                 <td>{{ r.status === 'done' ? r.chars : '' }}</td>
                 <td>{{ fmtTime(r.updatedAt) }}</td>

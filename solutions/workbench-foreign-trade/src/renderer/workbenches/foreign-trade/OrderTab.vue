@@ -211,7 +211,7 @@
                 </tbody>
               </table>
             </div>
-            <p v-for="d in current.docs.filter((x) => x.error)" :key="d.id" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ $t('{p0}：{p1}', { p0: d.name, p1: d.error }) }}</p>
+            <p v-for="d in current.docs.filter((x) => x.error)" :key="d.id" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ $t('{p0}：{p1}', { p0: d.name, p1: errorMessage(d.error) }) }}</p>
           </StepCard>
 
           <StepCard step-key="check" :index="4" :title="metas[4].title" :hint="metas[4].hint" :runtime="runtime.check">

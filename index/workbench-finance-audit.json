@@ -1,12 +1,12 @@
 {
   "id": "workbench-finance-audit",
-  "version": "2.0.4",
-  "treeDigest": "799c00715e0d09055ab82af6e46eaf7e0eba832aad44e573c2f39c9df0ac02b0",
+  "version": "2.0.5",
+  "treeDigest": "1f239a69858c8466b6682de35b6ea3b5cf86b984673d7a16ba12af5008e82069",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 1674,
-      "sha256": "3c137b6e5a2fbdd36dbce284f749c72bd492ae5639de7028e8b90b92a71d2ea6"
+      "size": 1837,
+      "sha256": "a1587e3d58423535de7e2c95fc43144748e943c9de127fa994dcf293dc75ebab"
     },
     {
       "path": "README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2831,
-      "sha256": "aa4df5ab2a984c7f8f4672049459e041a921bc24e7d90f3c0e848f05ca3c511c"
+      "sha256": "af66bb8540b6c6247acc27630ac1c8e03e2f5cbbd028a1000acc615dada6f7ca"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.5",
+      "ref": "workbench-finance-audit@2.0.5",
+      "treeDigest": "1f239a69858c8466b6682de35b6ea3b5cf86b984673d7a16ba12af5008e82069",
+      "filesRef": "index/workbench-finance-audit/2.0.5.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.7",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.4",
       "ref": "workbench-finance-audit@2.0.4",

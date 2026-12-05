@@ -229,7 +229,10 @@ describe('test()', () => {
     expect((await new WecomClient(cfg, down).test()).error).toContain('连不上企业微信');
     clearWecomTokenCache();
     const http = stub({ ...baseRoutes(), gettoken: new Response('bad gateway', { status: 502 }) });
-    expect((await new WecomClient(cfg, http.fetch).test()).error).toContain('HTTP 502');
+    // HTTP 状态码不上界面（K23）：给一句人话，原文只进日志
+    const httpErr = (await new WecomClient(cfg, http.fetch).test()).error || '';
+    expect(httpErr).toBeTruthy();
+    expect(httpErr).not.toMatch(/HTTP|502/);
     clearWecomTokenCache();
     const html = stub({ ...baseRoutes(), gettoken: new Response('<html>', { status: 200 }) });
     expect((await new WecomClient(cfg, html.fetch).test()).error).toContain('无法解析');

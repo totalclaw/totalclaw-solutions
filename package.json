@@ -17,8 +17,9 @@
     "pack:all": "node tools/pack.mjs --all",
     "test": "node --test test/*.test.mjs",
     "tcsol": "node bin/tcsol.mjs",
-    "release": "node tools/build-index.mjs && node tools/validate.mjs && npm run check:autocoder",
+    "release": "node tools/build-index.mjs && node tools/validate.mjs && npm run check:autocoder && node --test test/user-facing-errors.test.mjs",
     "check:autocoder": "node ../totalclaw-qiye-app/apps/desktop-shell/scripts/check-solutions-autocoder.mjs --from . --optional",
+    "check:user-errors": "node ../totalclaw-qiye-app/scripts/check-user-facing-errors.mjs --solutions .",
     "tag": "node tools/tag-release.mjs"
   },
   "bin": {

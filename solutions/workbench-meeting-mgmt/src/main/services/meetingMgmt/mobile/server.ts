@@ -29,6 +29,7 @@ import { basename, extname, isAbsolute, join, relative, resolve } from 'node:pat
 import { gzipSync } from 'node:zlib';
 import type { MmLink } from '../../../../shared/meetingMgmt/types';
 import { LanServer, RateBucket, type LanCtx, type LanRoute } from '../../lanServer';
+import { userFacingError } from '../../../utils/userFacingError';
 import { MEETING_GROUP_ENTRY_HTML, MEETING_MOBILE_APP_HTML, MEETING_MOBILE_EXPIRED_CLEAR_HTML, MEETING_MOBILE_EXPIRED_HTML, MEETING_VOICE_PAGE_HTML } from './pages';
 
 export const MM_MOBILE_DEFAULT_PORT = 8280;
@@ -397,9 +398,10 @@ export async function startMeetingMobileServer(o: MeetingMobileServerOptions): P
       }
       sendJson(c.res, 200, { ok: true, data: data === undefined ? null : data });
     } catch (e) {
-      const msg = errMsg(e);
-      log('mobile invoke failed', { action, personId, err: msg });
-      sendJson(c.res, 400, { ok: false, error: msg });
+      const raw = errMsg(e);
+      log('mobile invoke failed', { action, personId, err: raw });
+      // 手机页直接显示 error：错误码（EMPTY / NOT_FOUND …）照传，由页面按码翻成当地语言；其余给一句人话（K23），原文只进日志
+      sendJson(c.res, 400, { ok: false, error: /^[A-Z][A-Z0-9_]*$/.test(raw) ? raw : userFacingError(e) });
     } finally {
       // 声纹录音只用来提特征：不论成败都删掉，不在服务器上留原始录音
       if (cleanup) safeUnlink(cleanup);

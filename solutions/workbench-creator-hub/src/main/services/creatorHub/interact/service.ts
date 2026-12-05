@@ -39,6 +39,7 @@ import {
 import { cleanPage, sanitizeLayout } from './text';
 import { promptOpts } from '../readers';
 import { stashStats } from '../readDiag';
+import { userFacingError } from '../../../utils/userFacingError';
 
 export const FILES = {
   comments: `${DATA_DIR}/comments.json`,
@@ -623,7 +624,7 @@ export class InteractService {
         const r = this.saveRule(copyRuleTo(src, p as CreatorPlatformId, this.now()));
         out.push({ platform: p, ok: true, id: r.id });
       } catch (e) {
-        out.push({ platform: p, ok: false, error: (e as Error)?.message || String(e) });
+        out.push({ platform: p, ok: false, error: userFacingError(e, i18nT('操作失败，请稍后重试')) });
       }
     }
     return out;

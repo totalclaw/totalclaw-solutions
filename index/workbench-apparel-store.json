@@ -1,12 +1,12 @@
 {
   "id": "workbench-apparel-store",
-  "version": "2.0.6",
-  "treeDigest": "b8e1f7c4a660aa0d82ea6927027d28d07e2ab4c926015e3322de971c6ccd7926",
+  "version": "2.0.7",
+  "treeDigest": "3c5c41823969758c34be2c2af6b1a5ff1a43ef372e243fd64d8864f8dca5c24d",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 2803,
-      "sha256": "e398cac743b69a21ba940a0173a436fc641f169583667359d2c1c95c1c708184"
+      "size": 3070,
+      "sha256": "8467cb473d50c1ab343093897d0f0ee966a930214165ae39f4af6ed7bbf2ee48"
     },
     {
       "path": "README.md",
@@ -36,10 +36,21 @@
     {
       "path": "solution.json",
       "size": 2131,
-      "sha256": "bfea5c16ee700f11e25d21ba83309166a2b0974669ab7124c453116e28f44319"
+      "sha256": "93197f11070160431b798c693017aa82d5367e8b65c6d833257bbf1d25b1ccf4"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.7",
+      "ref": "workbench-apparel-store@2.0.7",
+      "treeDigest": "3c5c41823969758c34be2c2af6b1a5ff1a43ef372e243fd64d8864f8dca5c24d",
+      "filesRef": "index/workbench-apparel-store/2.0.7.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.11",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.6",
       "ref": "workbench-apparel-store@2.0.6",

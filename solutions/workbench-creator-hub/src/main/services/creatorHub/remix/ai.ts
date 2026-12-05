@@ -28,6 +28,7 @@ import { alignCuesToShots, cuesForSpan, maxLineWidth } from './subtitles';
 import { frameAt, sampleFrames, type Tools } from './tools';
 import { readPixels } from './overlay';
 import { synthLine } from './voice';
+import { userFacingError } from '../../../utils/userFacingError';
 
 const MODULE = 'remix';
 
@@ -135,7 +136,7 @@ export async function aiLook(ctx: AiCtx, p: RemixProject): Promise<{ available: 
   try {
     raw = await vision(sheet, P.lookPrompt(frames.length));
   } catch (e: any) {
-    return { available: false, reason: i18nT('看图模型不可用（{p0}）：请在「设置 → 模型」里配一个支持看图的模型；没有看图能力时，AI 导演只能依据台词和字幕给建议', { p0: String(e?.message || e).slice(0, 120) }) };
+    return { available: false, reason: i18nT('看图模型不可用（{p0}）：请在「设置 → 模型」里配一个支持看图的模型；没有看图能力时，AI 导演只能依据台词和字幕给建议', { p0: userFacingError(e, i18nT('操作失败，请稍后重试')).slice(0, 120) }) };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -234,7 +235,7 @@ export async function highlightScore(ctx: AiCtx, cues: SubtitleCue[], total: num
     const scored = verifyChapterScores(chapters, raw).map((c) => (unsupportedNumbers(c.title, src).length ? { ...c, title: '' } : c));
     return { chapters: scored, scored: true };
   } catch (e: any) {
-    return { chapters: chapters.map((c) => ({ ...c, score: null, title: '', reason: '' })), scored: false, reason: i18nT('模型不可用，没打分：{p0}', { p0: String(e?.message || e).slice(0, 120) }) };
+    return { chapters: chapters.map((c) => ({ ...c, score: null, title: '', reason: '' })), scored: false, reason: i18nT('模型不可用，没打分：{p0}', { p0: userFacingError(e, i18nT('操作失败，请稍后重试')).slice(0, 120) }) };
   }
 }
 
@@ -307,7 +308,7 @@ export async function narrate(ctx: AiCtx, file: string, total: number, lang: str
     raw = await vision(sheet, P.narrationPrompt(total, frames.length, lang || 'zh', charsPerSec(lang || 'zh'), style), 2500);
   } catch (e: any) {
     even();
-    return { project: p, vision: false, reason: i18nT('看图模型不可用（{p0}）：已按 4 秒切好镜头，请在「分镜台本」里自己写旁白', { p0: String(e?.message || e).slice(0, 120) }), withNumbers: 0 };
+    return { project: p, vision: false, reason: i18nT('看图模型不可用（{p0}）：已按 4 秒切好镜头，请在「分镜台本」里自己写旁白', { p0: userFacingError(e, i18nT('操作失败，请稍后重试')).slice(0, 120) }), withNumbers: 0 };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -390,7 +391,7 @@ export async function brollMatch(ctx: AiCtx, p: RemixProject, dir: string, useAi
     }
     return { picks: aiPicks, candidates: cands.length, ai: true };
   } catch (e: any) {
-    return { picks, candidates: cands.length, ai: false, reason: i18nT('模型不可用，改用关键词匹配：{p0}', { p0: String(e?.message || e).slice(0, 120) }) };
+    return { picks, candidates: cands.length, ai: false, reason: i18nT('模型不可用，改用关键词匹配：{p0}', { p0: userFacingError(e, i18nT('操作失败，请稍后重试')).slice(0, 120) }) };
   }
 }
 

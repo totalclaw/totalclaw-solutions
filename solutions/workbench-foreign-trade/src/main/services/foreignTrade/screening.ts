@@ -19,6 +19,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { join } from 'node:path';
 import { t as i18nT } from '@totalclaw/i18n';
 import type { FtScreeningMatch, FtScreeningResult, FtScreeningSourceId, FtScreeningSourceStatus } from '@totalclaw/ipc-contracts';
+import { userFacingError } from '../../utils/userFacingError';
 
 // ─── 名称归一 ────────────────────────────────────────────────────────────
 
@@ -528,7 +529,7 @@ export class ScreeningLists {
     try {
       return this.save(id, text);
     } catch (error) {
-      throw new Error(i18nT('导入失败：{p0}', { p0: (error as Error)?.message || String(error) }));
+      throw new Error(i18nT('导入失败：{p0}', { p0: userFacingError(error, i18nT('文件解析失败')) }));
     }
   }
 

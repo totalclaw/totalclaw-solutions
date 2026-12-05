@@ -23,6 +23,7 @@ import { t as i18nT } from '@totalclaw/i18n';
 import { toBool, toNumber, writeWorkbook, readTable, type OutSheet, type SheetTable } from './excel';
 import { aggregateScrap, type ScrapAggregateResult } from './scrapLedger';
 import schema from './scrapTemplate.schema.json';
+import { userFacingError } from '../../utils/userFacingError';
 
 type Schema = {
   templateHeaders: string[];
@@ -985,7 +986,7 @@ export function buildScrapLedger(input: ScrapLedgerBuildInput): ScrapLedgerBuild
       if (tpl.fromTemplate) { headers = tpl.headers; templateUsed = true; }
       else warnings.push(i18nT('模板「{file}」里没认出台账表头，按默认 16 列输出', { file: basename(input.templatePath) }));
     } catch (e) {
-      warnings.push(i18nT('模板「{file}」读取失败（{msg}），按默认 16 列输出', { file: basename(input.templatePath), msg: (e as Error)?.message || String(e) }));
+      warnings.push(i18nT('模板「{file}」读取失败（{msg}），按默认 16 列输出', { file: basename(input.templatePath), msg: userFacingError(e, i18nT('读取失败')) }));
     }
   }
   const fieldOf = new Map<string, string>();

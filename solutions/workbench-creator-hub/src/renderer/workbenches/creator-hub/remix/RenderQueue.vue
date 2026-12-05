@@ -17,7 +17,7 @@
             <td>{{ kindLabel(r.kind) }}</td>
             <td>
               <span class="ch-chip" :class="r.state">{{ renderStateLabel(r.state) }}</span>
-              <small v-if="r.error" class="ch-msg bad rx-err" :title="r.error">{{ r.error }}</small>
+              <small v-if="r.error" class="ch-msg bad rx-err" :title="errorMessage(r.error)">{{ errorMessage(r.error) }}</small>
             </td>
             <td>
               <template v-if="r.state === 'running'">

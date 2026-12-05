@@ -51,7 +51,7 @@ export class FinanceApiReceiver {
         let body: ApiImportRequest;
         try { body = JSON.parse(Buffer.concat(chunks).toString('utf-8')); } catch { return reply(400, { ok: false, error: 'invalid_json' }); }
         if (!body || !Array.isArray(body.rows) || !body.kind) return reply(400, { ok: false, error: 'kind_and_rows_required' });
-        this.handler(body).then((r) => reply(200, r)).catch((e) => reply(422, { ok: false, error: (e as Error)?.message || 'import_failed' }));
+        this.handler(body).then((r) => reply(200, r)).catch((e) => reply(422, { ok: false, error: (e as Error)?.message || 'import_failed' })); // user-error-ok：对外 HTTP 接口给调用方系统的回执（接入方排障用），不上本应用界面
       });
     });
     await new Promise<void>((resolve, reject) => {

@@ -13,6 +13,7 @@ import { createWorkbenchLlm } from '../../workbenchLlm';
 import { CreatorHubError, type ActionRegistrar, type AreaEnv, type HubCore } from '../core';
 import { localDate } from '../extract';
 import { InteractService } from './service';
+import { userFacingError } from '../../../utils/userFacingError';
 
 /**
  * 一页读不成但不该停下整次读取的情况（这条作品页跳走了 / 页面空白 / 模型格式不对 / 两页间隔还没到）：
@@ -25,7 +26,7 @@ async function soft<T>(fn: () => T | Promise<T>): Promise<T | { ok: false; code:
   } catch (e) {
     if (e instanceof CreatorHubError && SOFT.has(e.code)) {
       const waitSec = Number((e as any).waitSec) || 0;
-      return { ok: false, code: e.code, message: e.message, ...(waitSec ? { waitSec } : {}) };
+      return { ok: false, code: e.code, message: e.message, ...(waitSec ? { waitSec } : {}) }; // user-error-ok：CreatorHubError 的文案是本方案写好的人话（按 code 分的软失败）
     }
     throw e;
   }
@@ -58,7 +59,7 @@ export function register(core: HubCore, h: ActionRegistrar, env: AreaEnv): void 
       try {
         return (await llmHost().llm(`${MODEL_MODULE}${model}`, prompt)).text;
       } catch (e) {
-        throw new CreatorHubError('LLM_ERROR', i18nT('调用模型失败：{p0}', { p0: (e as Error)?.message || String(e) }));
+        throw new CreatorHubError('LLM_ERROR', i18nT('调用模型失败：{p0}', { p0: userFacingError(e, i18nT('操作失败，请稍后重试')) }));
       }
     },
     localBase: env.isE2E ? localBaseOf(core) : '',

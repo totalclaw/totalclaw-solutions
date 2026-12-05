@@ -351,7 +351,7 @@ async function sendMail(): Promise<void> {
 function sendResult(to: string): string {
   const r = sent.value[to];
   if (!r) return '—';
-  return r.ok ? i18nT('已发送') : i18nT('失败：{p0}', { p0: r.message || '' });
+  return r.ok ? i18nT('已发送') : i18nT('失败：{p0}', { p0: errorMessage(r.message || i18nT('发送失败')) });
 }
 const fill = (text: string, name: string): string => String(text || '').split('[STUDENT]').join(name);
 

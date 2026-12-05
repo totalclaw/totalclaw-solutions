@@ -1,12 +1,12 @@
 {
   "id": "workbench-campus-ai",
-  "version": "2.0.6",
-  "treeDigest": "dc04b98a55904b13305bec6ab8edb64ca409f399a8e5a936a105d1f0a2a77e2c",
+  "version": "2.0.7",
+  "treeDigest": "25b5c19f1eefd5974465f3f643c6cbbfd45b01b670ab8909c70f60059ec08a7c",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 2132,
-      "sha256": "4def29ee165292dfe8d82b38eb1d358cbdcf92f590855bb4e5929d4a4de3768b"
+      "size": 2354,
+      "sha256": "1f90330b42fdf63cf8f96487f717477a39a314495a4a0b1f1be6cfeae8c9b68f"
     },
     {
       "path": "README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2412,
-      "sha256": "98edd6a981f7ad6293d55e4895ae24a2d32c02d6a38473347834ad7b61a617fe"
+      "sha256": "5768b14c8c126458455f4ff11072012d30f4998811d08f762f01aebe9f85168c"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.7",
+      "ref": "workbench-campus-ai@2.0.7",
+      "treeDigest": "25b5c19f1eefd5974465f3f643c6cbbfd45b01b670ab8909c70f60059ec08a7c",
+      "filesRef": "index/workbench-campus-ai/2.0.7.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.6",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.6",
       "ref": "workbench-campus-ai@2.0.6",

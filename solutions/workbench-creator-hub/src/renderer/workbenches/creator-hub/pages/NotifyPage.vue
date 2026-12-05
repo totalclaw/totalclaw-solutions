@@ -67,7 +67,7 @@
               <td>{{ l.event === 'test' ? $t('测试') : eventLabel(l.event) }}</td>
               <td class="title">{{ l.title }}</td>
               <td>
-                <span v-for="(r, k) in l.results" :key="k" class="ch-chip" :class="r.ok ? 'logged_in' : 'failed'" :title="r.error || ''">{{ r.channel }}{{ r.ok ? ' ✓' : ' ✗' }}</span>
+                <span v-for="(r, k) in l.results" :key="k" class="ch-chip" :class="r.ok ? 'logged_in' : 'failed'" :title="r.error ? errorMessage(r.error) : ''">{{ r.channel }}{{ r.ok ? ' ✓' : ' ✗' }}</span>
               </td>
             </tr>
           </tbody>

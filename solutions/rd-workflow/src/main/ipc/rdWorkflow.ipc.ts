@@ -8,6 +8,7 @@ import { existsSync, mkdirSync } from 'fs';
 import { IPC_CHANNELS } from '@totalclaw/ipc-contracts';
 import { t as i18nT } from '@totalclaw/i18n';
 import type { IpcDeps } from './shared';
+import { userFacingError } from '../utils/userFacingError';
 
 export function registerRdWorkflowHandlers(_deps: IpcDeps): void {
   // 产出地址选择：openDirectory + createDirectory，返回绝对路径。研发工作流必须先有它才能跑，
@@ -22,7 +23,7 @@ export function registerRdWorkflowHandlers(_deps: IpcDeps): void {
     try {
       mkdirSync(dir, { recursive: true }); // 选了不存在的目录（createDirectory 允许）也确保建好
     } catch (e: any) {
-      return { ok: false, message: e?.message || i18nT('目录不可写') };
+      return { ok: false, message: userFacingError(e, i18nT('目录不可写')) };
     }
     return { ok: true, dir };
   });
@@ -48,7 +49,7 @@ export function registerRdWorkflowHandlers(_deps: IpcDeps): void {
         const text = (doc.text || '').trim();
         files.push({ name, text, reason: text ? undefined : (doc.warning || i18nT('未解析到文本（可能是扫描件/加密/不支持的格式）')) });
       } catch (e: any) {
-        files.push({ name, text: '', reason: e?.message || String(e) });
+        files.push({ name, text: '', reason: userFacingError(e, i18nT('文件解析失败')) });
       }
     }
     const combinedText = files.filter((f) => f.text).map((f) => `# ${f.name}\n${f.text}`).join('\n\n');

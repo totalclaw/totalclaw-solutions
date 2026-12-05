@@ -218,7 +218,7 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
         if (typeof r.json?.category === 'string' && categoryNames().includes(r.json.category)) llmCategory = r.json.category;
       } catch (error) {
         logger?.warn?.('finance-agent', 'invoice llm fill failed', { error: (error as Error)?.message });
-        doc.checks.push({ code: 'llm_failed', level: 'warn', message: i18nT('模型补字段失败：{p0}', { p0: (error as Error)?.message || '' }) });
+        doc.checks.push({ code: 'llm_failed', level: 'warn', message: i18nT('模型补字段失败：{p0}', { p0: userFacingError(error, i18nT('服务暂时不可用，请稍后重试')) }) });
       }
       if (!doc.amount && doc.total && doc.tax != null) doc.amount = round2(doc.total - doc.tax);
       if (!doc.total && doc.amount) doc.total = round2(doc.amount + doc.tax);
@@ -437,7 +437,7 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
           pushState();
         } catch (error) {
           logger?.warn?.('finance-agent', 'recognize failed', { path, error: (error as Error)?.message });
-          progress('voucher', i18nT('{p0} 识别失败：{p1}', { p0: basename(path), p1: (error as Error)?.message || '' }));
+          progress('voucher', i18nT('{p0} 识别失败：{p1}', { p0: basename(path), p1: userFacingError(error, i18nT('处理失败')) }));
         }
       }
       progress('voucher', '');
@@ -717,7 +717,7 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
             c?.items.push({ docId: doc.id, category: doc.category, amount: doc.total, date: doc.date, checks: [] });
           });
         } catch (error) {
-          progress('expense', i18nT('{p0} 识别失败：{p1}', { p0: basename(path), p1: (error as Error)?.message || '' }));
+          progress('expense', i18nT('{p0} 识别失败：{p1}', { p0: basename(path), p1: userFacingError(error, i18nT('处理失败')) }));
         }
       }
       progress('expense', '');
@@ -1029,7 +1029,7 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
           review.clauses.push(...verifyClauses(r.json?.clauses, ex.text));
           review.findings.push(...verifyLlmRisks(r.json?.risks, ex.text, review.findings));
         } catch (error) {
-          review.findings.push({ code: 'llm_failed', level: 'info', title: i18nT('模型审核没有完成'), detail: (error as Error)?.message || '', suggestion: i18nT('上面是固定规则的结果；可以换个模型重试') });
+          review.findings.push({ code: 'llm_failed', level: 'info', title: i18nT('模型审核没有完成'), detail: userFacingError(error, i18nT('服务暂时不可用，请稍后重试')), suggestion: i18nT('上面是固定规则的结果；可以换个模型重试') });
         }
       }
       const order = { high: 0, warn: 1, info: 2 } as const;

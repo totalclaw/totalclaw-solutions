@@ -1,12 +1,12 @@
 {
   "id": "workbench-parts-alert",
-  "version": "2.0.6",
-  "treeDigest": "895791bd9b5cbeb3169d15095718ef5184957f2015e86b0be390c5311832f385",
+  "version": "2.0.7",
+  "treeDigest": "822e3843b26f2c996f828e3d02401a5567b6f9b745736c55f55512052a24559b",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 2158,
-      "sha256": "e70924f16d59578fe29ad0462e3ba1262d6b01b3497c67abc11c784932c86554"
+      "size": 2332,
+      "sha256": "46ba818aa88b986d881f8bce67edb4a9315faae582a978411c3911d4d4b799d2"
     },
     {
       "path": "README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2178,
-      "sha256": "b8058fb1719abe2b03b8b56a4d1663e8c6ca5e72ea31aad58c6edeea0c79814c"
+      "sha256": "45a12b16236b7ef562ba60465a3193eefdb9947c0955ada4359113ff3e1d0d49"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.7",
+      "ref": "workbench-parts-alert@2.0.7",
+      "treeDigest": "822e3843b26f2c996f828e3d02401a5567b6f9b745736c55f55512052a24559b",
+      "filesRef": "index/workbench-parts-alert/2.0.7.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.6",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.6",
       "ref": "workbench-parts-alert@2.0.6",

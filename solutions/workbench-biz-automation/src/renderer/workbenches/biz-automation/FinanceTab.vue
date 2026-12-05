@@ -108,7 +108,7 @@
             <button v-if="current.exportPath" type="button" class="ss-link" @click="openPath(current.exportPath, true)">{{ $t('所在文件夹') }}</button>
           </div>
           <p v-if="!state?.ready.push" class="ss-muted">{{ $t('推送渠道在「设置 → 通知与推送」配置（企业微信 / 钉钉机器人、邮箱）') }}</p>
-          <div v-if="current.pushed?.length" class="ss-actions"><span v-for="p in current.pushed" :key="p.channel" class="ss-chip" :class="p.ok ? 'ok' : 'bad'" :title="p.error">{{ p.channel }} <i :class="p.ok ? 'ri-check-line' : 'ri-close-line'"></i></span></div>
+          <div v-if="current.pushed?.length" class="ss-actions"><span v-for="p in current.pushed" :key="p.channel" class="ss-chip" :class="p.ok ? 'ok' : 'bad'" :title="p.error ? errorMessage(p.error) : ''">{{ p.channel }} <i :class="p.ok ? 'ri-check-line' : 'ri-close-line'"></i></span></div>
         </template>
       </StepCard>
 

@@ -797,7 +797,7 @@ async function extractRules(): Promise<void> {
     if (stale()) return;
     rulesReviewRevision.value = r.reviewRevision;
     if (r.error) {
-      rulesError.value = r.error;
+      rulesError.value = errorMessage(r.error);
       rulesNote.value = '';
       steps.fail('rules', r.error);
       return;

@@ -32,7 +32,7 @@
       <ul v-if="rcResult.length" class="ch-list" data-test="ch-readcheck-result">
         <li v-for="(d, i) in rcResult" :key="i" :data-kind="d.kind" :data-code="d.code">
           <span class="ch-chip" :class="d.ok ? 'logged_in' : 'failed'">{{ kindText(d.kind) }}</span>
-          <span class="grow">{{ d.message }}</span>
+          <span class="grow">{{ serverNotice(d.message, d.ok ? $t('读取完成') : $t('这一步没读成，请稍后重试')) }}</span>
         </li>
       </ul>
       <h4 class="ch-sub-h">{{ $t('各平台最近一次读取') }}</h4>
@@ -44,7 +44,7 @@
               <td><span class="ch-chip">{{ accountName(b, r.account) }}</span></td>
               <td>{{ kindText(r.d.kind) }}<small v-if="r.d.selftest" class="ch-muted"> · {{ $t('自检') }}</small></td>
               <td>{{ fmtTime(r.d.at) }}</td>
-              <td>{{ r.d.message }}</td>
+              <td>{{ serverNotice(r.d.message, r.d.ok ? $t('读取完成') : $t('这一步没读成，请稍后重试')) }}</td>
             </tr>
           </tbody>
         </table>
@@ -108,7 +108,7 @@ import type { AuditEntry, HubTask } from '../../../../shared/creatorHub/types';
 import type { ReadDiag } from '../../../../shared/creatorHub/readDiag';
 import { inScope, useHub } from '../console/hubContext';
 import { auditKindLabel } from '../console/auditLabels';
-import { accountName, errorMessage, fmtTime, hub as call, platformAccounts, platformName } from '../shared';
+import { accountName, errorMessage, fmtTime, hub as call, platformAccounts, platformName, serverNotice } from '../shared';
 import { copyText } from '../pageIo';
 import { kindText, runReadSelftest } from '../readSelftest';
 import { accArg } from '../accountRunner';

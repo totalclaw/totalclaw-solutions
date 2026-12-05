@@ -1,12 +1,12 @@
 {
   "id": "workbench-finance-agent",
-  "version": "2.0.5",
-  "treeDigest": "66adf0539561742c674f6889a803271ebbc04ece3e6b239adda1a607a5774e0c",
+  "version": "2.0.6",
+  "treeDigest": "ae4fcea73b6fdb4ad0dffc630ee143516ff9968e1250f5d3aab7b6ff8a7ac58f",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 1863,
-      "sha256": "3c8b07d26ff4a4467503af1ecc66d4045997b6d063f954f1b5f4c855ef8950cc"
+      "size": 2049,
+      "sha256": "834d60c0bb767473bedb567b1a8dd812442a6a2aa8f481b7fc8dee945f3b8ff1"
     },
     {
       "path": "README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2349,
-      "sha256": "735539ccec7dea21227d6a32b2f3500fad955cc48d529f19f075f23cdc2e7dac"
+      "sha256": "a6a2d047d2dbc6d358912bf9db92a661d0951c2a9513222bb5097c41ad1c9370"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.6",
+      "ref": "workbench-finance-agent@2.0.6",
+      "treeDigest": "ae4fcea73b6fdb4ad0dffc630ee143516ff9968e1250f5d3aab7b6ff8a7ac58f",
+      "filesRef": "index/workbench-finance-agent/2.0.6.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.9",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.5",
       "ref": "workbench-finance-agent@2.0.5",

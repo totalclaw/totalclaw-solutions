@@ -1,0 +1,42 @@
+{
+  "id": "workbench-invoice-agent",
+  "version": "2.0.5",
+  "treeDigest": "9a97503dc66fe0c5df4bb63025e584c5889d27d29efe275ed2e296451498de0b",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 1599,
+      "sha256": "61d5a6547e016b3ac65f8b0ad8dbdef41a54c3ceda4bab165610cff2eb413451"
+    },
+    {
+      "path": "README.md",
+      "size": 1285,
+      "sha256": "6cec55d692eeff8699dbbf58eed23d0e5c525ca44db3519f9bb09b034128f88e"
+    },
+    {
+      "path": "dist/host-modules.json",
+      "size": 613,
+      "sha256": "792a84ca18f56cb48ef4ac78f0fce552078860ca8723915ed8b2b897d106dfd1"
+    },
+    {
+      "path": "dist/renderer.mjs",
+      "size": 212744,
+      "sha256": "12a5080a7cb4afb96c97f7fd9bcc4f6e833eff173717ea9dfc147dd2fbba4662"
+    },
+    {
+      "path": "dist/style.css",
+      "size": 16428,
+      "sha256": "582422c7277828cbacc94083cdab0e8a081a152a477a95632cbb2e1e4b7d1ed6"
+    },
+    {
+      "path": "migrations/README.md",
+      "size": 296,
+      "sha256": "6c3df3a98c2e1edd97d979407b0361a4361842982960b8e6cab3dccd620c9f1e"
+    },
+    {
+      "path": "solution.json",
+      "size": 2158,
+      "sha256": "c17019b88f7802c32032e5fe3fd00a63387fd4f223258db5912ca4a1badb23fe"
+    }
+  ]
+}

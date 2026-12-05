@@ -180,7 +180,7 @@ export function registerAcademicWriterHandlers(deps: WorkbenchIpcDeps): void {
       progress('search', i18nT('正在检索：{p0}', { p0: sources.map(sourceLabel).join(' / ') }));
       const lists = await Promise.all(sources.map(async (src) => {
         try { return await searchSource(src, query, { limit: Number(p.limit) || 15, yearFrom: p.yearFrom || undefined, email }); } catch (error) {
-          errors.push({ source: src, message: (error as Error)?.message || String(error) });
+          errors.push({ source: src, message: userFacingError(error, i18nT('检索失败')) });
           return [];
         }
       }));
@@ -298,7 +298,7 @@ export function registerAcademicWriterHandlers(deps: WorkbenchIpcDeps): void {
           done += 1;
           pushState();
         } catch (error) {
-          failed.push(i18nT('{p0}：{p1}', { p0: paper.title.slice(0, 40), p1: (error as Error)?.message || '' }));
+          failed.push(i18nT('{p0}：{p1}', { p0: paper.title.slice(0, 40), p1: userFacingError(error, i18nT('处理失败')) }));
         }
       }
       progress('read', '');

@@ -176,7 +176,7 @@
                   <button type="button" class="ss-btn primary sm" :disabled="busy || !hook.trim()" data-test="mm-setup-hook-save" @click="saveHook"><i :class="acting === 'hook' ? 'ri-loader-4-line spin' : 'ri-save-line'"></i>{{ $t('保存') }}</button>
                   <button type="button" class="ss-btn sm" :disabled="busy || !st.push.hasWebhook" data-test="mm-setup-hook-test" @click="testHook"><i :class="acting === 'hookTest' ? 'ri-loader-4-line spin' : 'ri-send-plane-line'"></i>{{ $t('测试发送') }}</button>
                 </div>
-                <p v-if="hookResult" class="ss-note" :class="hookResult.ok ? 'ok' : 'danger'" data-test="mm-setup-hook-result">{{ hookResult.ok ? $t('已发到群里，请到企微群里看一眼') : hookResult.error }}</p>
+                <p v-if="hookResult" class="ss-note" :class="hookResult.ok ? 'ok' : 'danger'" data-test="mm-setup-hook-result">{{ hookResult.ok ? $t('已发到群里，请到企微群里看一眼') : errorText(hookResult.error, $t('发送失败')) }}</p>
               </article>
               <article class="mm-sw2__box">
                 <strong>{{ $t('让群消息真正提醒到人') }}</strong>
@@ -218,7 +218,7 @@
                 </button>
                 <button type="button" class="ss-link" :disabled="busy || !consent || !st.models.speaker" data-test="mm-setup-voice-import" @click="importVoice">{{ $t('改用已有的录音文件') }}</button>
               </div>
-              <p v-if="voiceResult" class="ss-note" :class="voiceResult.ok ? 'ok' : 'danger'" data-test="mm-setup-voice-result">{{ voiceResult.ok ? $t('声纹已采集（{s} 秒）', { s: voiceResult.seconds }) : voiceResult.error }}</p>
+              <p v-if="voiceResult" class="ss-note" :class="voiceResult.ok ? 'ok' : 'danger'" data-test="mm-setup-voice-result">{{ voiceResult.ok ? $t('声纹已采集（{s} 秒）', { s: voiceResult.seconds }) : errorText(voiceResult.error, $t('声纹采集失败')) }}</p>
             </div>
 
             <!-- 6 大模型 -->
@@ -272,7 +272,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import type { MmModelDownloadState, MmOrgSyncResult } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
-import { errorMessage, mm, onMmEvent, openExternalUrl, refreshBoot, WECOM_URLS, type MmMobileStatus } from './shared';
+import { errorMessage, errorText, mm, onMmEvent, openExternalUrl, refreshBoot, WECOM_URLS, type MmMobileStatus } from './shared';
 import { clearPeopleCache } from './meetingUi';
 import MobileAccessCard from './MobileAccessCard.vue';
 import AsrModelPicker from './AsrModelPicker.vue';
@@ -491,7 +491,7 @@ function applySpeakerDownload(dl: MmModelDownloadState | undefined): void {
     installLine.value = dl.activeId === active ? (dl.line || i18nT('正在下载…')) : i18nT('已排队，等待前一个模型完成…');
     error.value = '';
   } else if (wasActive) {
-    if (dl.error) { error.value = dl.error; installLine.value = ''; }
+    if (dl.error) { error.value = errorText(dl.error, i18nT('下载失败')); installLine.value = ''; }
     else installLine.value = dl.line || i18nT('下载完成');
   }
 }
@@ -516,7 +516,7 @@ async function install(id: string, force = false): Promise<void> {
   try {
     if (force && a.remove) await a.remove(id);
     const r = await a.install(id);
-    if (!r?.ok) error.value = r?.error || i18nT('下载失败');
+    if (!r?.ok) error.value = errorText(r?.error, i18nT('下载失败'));
     else installLine.value = i18nT('下载完成');
     await load();
   } catch (e) {

@@ -225,7 +225,7 @@ async function submit() {
     draw();
   } catch (e) {
     if (EXPIRED) return;
-    V.err = e && e.message ? e.message : String(e);
+    V.err = uiErr(e);
     V.step = 'review';
     draw();
   }
@@ -258,7 +258,7 @@ async function startVoice() {
     boot = await api('boot');
   } catch (e) {
     if (EXPIRED) return;
-    V.err = e && e.message ? e.message : String(e);
+    V.err = uiErr(e);
     V.step = 'error';
     draw();
     return;

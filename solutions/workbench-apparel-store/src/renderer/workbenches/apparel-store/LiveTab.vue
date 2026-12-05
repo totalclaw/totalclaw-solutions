@@ -62,6 +62,7 @@
  */
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { t as i18nT } from '../../i18n';
+import { humanizeErrorMessage } from '../../utils/humanize';
 import { ap, apState, errorMessage, fileUrl } from './shared';
 import { decode, encode } from './msgpackLite';
 
@@ -121,7 +122,7 @@ async function start(): Promise<void> {
     ws.binaryType = 'arraybuffer';
     ws.onopen = () => sendInput(); // 换衣模型要先收到一条输入才会启动
     ws.onmessage = (e) => { void onMessage(e).catch((err) => fail(errorMessage(err))); };
-    ws.onclose = (e) => { if (my === session && phase.value !== 'idle') fail(i18nT('连接已关闭（{p0}）', { p0: `${e.code}${e.reason ? ` ${e.reason}` : ''}` })); };
+    ws.onclose = (e) => { if (my === session && phase.value !== 'idle') { console.warn('[apparel-live] ws closed', e.code, e.reason); fail(i18nT('连接已关闭（{p0}）', { p0: humanizeErrorMessage(e.reason, i18nT('服务暂时不可用，请稍后重试')) })); } };
     startedAt = Date.now();
     elapsed.value = 0;
     timer = setInterval(() => {
@@ -137,7 +138,7 @@ async function start(): Promise<void> {
 async function onMessage(e: MessageEvent): Promise<void> {
   const m: any = typeof e.data === 'string' ? JSON.parse(e.data) : decode(new Uint8Array(e.data as ArrayBuffer));
   const type = String(m?.type || '').toLowerCase();
-  if (m?.error) { fail(i18nT('实时试衣服务报错：{p0}', { p0: `${m.error} ${m.reason ?? ''}`.trim() })); return; }
+  if (m?.error) { fail(i18nT('实时试衣服务报错：{p0}', { p0: humanizeErrorMessage(`${m.error} ${m.reason ?? ''}`.trim(), i18nT('服务暂时不可用，请稍后重试')) })); return; }
   if (type === 'ready' || type === 'iceservers') {
     const servers = m.iceServers ?? m.iceservers ?? m.ice_servers;
     if (servers) { await openPeer(servers); return; }

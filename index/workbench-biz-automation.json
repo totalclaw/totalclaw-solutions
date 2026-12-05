@@ -1,12 +1,12 @@
 {
   "id": "workbench-biz-automation",
-  "version": "2.0.10",
-  "treeDigest": "25bfa1d5576b9d68ca886a0035b3dc7d9b154a2c749c8e12c972c81a7c034ea4",
+  "version": "2.0.11",
+  "treeDigest": "aab506f2790b36a6ea599a1e454a1e9f17daf3187264e4da6a82eb163cd61eee",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 3798,
-      "sha256": "e8e1f5d7b887aad519a05534628427554ee339a445189d12fe027136204b209d"
+      "size": 3988,
+      "sha256": "0ff7f1c1335a6ce8938728615e0f60f72e25df7e547019428f471b28cf197688"
     },
     {
       "path": "README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2356,
-      "sha256": "87686620639aee33c5f0e390671b1269c27046910dd5abe8453555edd8a30283"
+      "sha256": "3ec18fdae35e5e72240c2b372a004f621050744c9bb728de65f386b10e312729"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.11",
+      "ref": "workbench-biz-automation@2.0.11",
+      "treeDigest": "aab506f2790b36a6ea599a1e454a1e9f17daf3187264e4da6a82eb163cd61eee",
+      "filesRef": "index/workbench-biz-automation/2.0.11.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.9",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.10",
       "ref": "workbench-biz-automation@2.0.10",

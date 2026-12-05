@@ -7,7 +7,7 @@
       <small class="ch-muted grow">{{ routeHint(target.route, post.action) }}</small>
       <button v-if="canFront" type="button" class="ch-btn xs ghost" data-test="pub-front" @click="front"><i class="ri-window-line"></i>{{ $t('调到前面') }}</button>
     </header>
-    <p v-if="target.waitReason && target.state === 'scheduled'" class="ch-note warn">{{ target.waitReason }}</p>
+    <p v-if="target.waitReason && target.state === 'scheduled'" class="ch-note warn">{{ serverNotice(target.waitReason, $t('等待中')) }}</p>
     <p v-else-if="target.note" class="ch-muted tc-note">{{ target.note }}</p>
 
     <!-- 逐项清单：自动填的打勾，其余一键复制 -->
@@ -76,7 +76,7 @@ import { FIRST_COMMENT_PLATFORMS, effective, fieldsFor, manualPage, pageUrl, xTr
 import type { PubPost, PubTarget, TargetState } from '../../../../main/services/creatorHub/publish/store';
 import { useHub } from '../console/hubContext';
 import { contextFor, copyText, openForUser } from '../pageIo';
-import { accountName, errorMessage, fmtTime, hub } from '../shared';
+import { accountName, errorMessage, fmtTime, hub, serverNotice } from '../shared';
 import { prepareAndRecord } from './flow';
 import { copyValue, fieldLabel, fieldText, routeHint, stateLabel, stateTone } from './labels';
 import { bringForward, captureDiag, rowKey, tabOf } from './routes';

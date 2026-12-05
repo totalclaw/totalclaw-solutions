@@ -1,0 +1,37 @@
+{
+  "id": "workbench-quran-teaching",
+  "version": "2.0.3",
+  "treeDigest": "e2fb58e3bb8d226841c506079346711ebe4f3a1da7dbf335f510e94f43bca13f",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 1065,
+      "sha256": "164f2a43cf5959301ec1f273114db0440bdc51413abda80341f5891b95bf0bbe"
+    },
+    {
+      "path": "README.md",
+      "size": 1575,
+      "sha256": "55d4fd87f13abde3c8c37933f6cf1a8a836932d9350dedaf26387e7b29eb31a9"
+    },
+    {
+      "path": "dist/host-modules.json",
+      "size": 805,
+      "sha256": "34bce496e8b457c231e1093d0bf146db4af92328910ceb0c34c7b612c7d331ed"
+    },
+    {
+      "path": "dist/main.cjs",
+      "size": 519733,
+      "sha256": "3cd6d7ddcc00b2ff7b609e32ae57f91d50e1c8286c7d1338e8f52e5917d7a7d5"
+    },
+    {
+      "path": "migrations/README.md",
+      "size": 296,
+      "sha256": "6c3df3a98c2e1edd97d979407b0361a4361842982960b8e6cab3dccd620c9f1e"
+    },
+    {
+      "path": "solution.json",
+      "size": 2863,
+      "sha256": "1faddf2ee23cffb58b4924d1b8532ad1090c4f90a40b4895adb5dd7b93cab27b"
+    }
+  ]
+}

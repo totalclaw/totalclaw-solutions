@@ -1,12 +1,12 @@
 {
   "id": "workbench-academic-writer",
-  "version": "2.0.3",
-  "treeDigest": "c8d59dc5edafe7862d1d58a72dea31cde4437971973272db04dec72e4e810a72",
+  "version": "2.0.4",
+  "treeDigest": "14e24b75589067c1e6a37dbefd52791b05ab37eb667ac70a8b0c28e1621bc819",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 1215,
-      "sha256": "25666d2eac9dee5db1faa96f1aff55eea0d114ac99696c52a6f8c35c5912b214"
+      "size": 1392,
+      "sha256": "7f498d80bc54e682f66d5164ec1624497b88f17520f41c3632e486b144b8c534"
     },
     {
       "path": "README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2348,
-      "sha256": "37fc7d5b8f441e9b649685088d2234203caac610406f3f8c35960b6cad4433ae"
+      "sha256": "8a6293479e32d1f5ca581daefbe9387bf9c4874cef49adbec403bc3fa959567c"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.4",
+      "ref": "workbench-academic-writer@2.0.4",
+      "treeDigest": "14e24b75589067c1e6a37dbefd52791b05ab37eb667ac70a8b0c28e1621bc819",
+      "filesRef": "index/workbench-academic-writer/2.0.4.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.3",
       "ref": "workbench-academic-writer@2.0.3",

@@ -11,6 +11,7 @@ import { dirname, extname } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { t as i18nT } from '@totalclaw/i18n';
+import { userFacingError } from '../../../utils/userFacingError';
 
 export type SessionFetch = (url: string, init?: Record<string, unknown>) => Promise<Response>;
 
@@ -100,7 +101,7 @@ export async function fetchFile(fetchFn: SessionFetch, input: FetchFileInput, op
     try {
       res = await fetchFn(input.url, { signal: ctrl.signal, headers, ...(input.referer ? { referrer: input.referer } : {}) });
     } catch (e) {
-      throw new DownloadFailed(opts.signal?.aborted ? i18nT('已取消') : i18nT('连不上文件地址：{p0}', { p0: (e as Error)?.message || String(e) }), dest, partBytes, input.expectedTotal, !!opts.signal?.aborted);
+      throw new DownloadFailed(opts.signal?.aborted ? i18nT('已取消') : i18nT('连不上文件地址：{p0}', { p0: userFacingError(e, i18nT('操作失败，请稍后重试')) }), dest, partBytes, input.expectedTotal, !!opts.signal?.aborted);
     }
     if (res.status === 416 && partBytes > 0 && dest) {
       // 断点已经是整个文件：直接收尾

@@ -126,6 +126,14 @@ function errText(code, status, extra) {
   return c || tx('common.serverError');
 }
 
+/** User-facing error text: plain Error objects thrown by this page carry tx() text or a server-side
+ *  human sentence and are shown as-is; browser/script exceptions (TypeError, DOMException ...) go to the console only. */
+function uiErr(e) {
+  if (e && e.name === 'Error' && e.message) return String(e.message);
+  try { console.warn('[meeting-mgmt mobile]', e); } catch (x) { /* console unavailable: ignore */ }
+  return tx('common.failed');
+}
+
 async function api(action, payload) {
   var r;
   try {
@@ -233,7 +241,7 @@ function openSheet(o) {
       for (var i = 0; i < btns.length; i++) btns[i].disabled = true;
       b.setAttribute('aria-busy', 'true');
       ctx.setError('');
-      try { await a.onClick(ctx); } catch (e) { ctx.setError(e && e.message ? e.message : String(e)); }
+      try { await a.onClick(ctx); } catch (e) { ctx.setError(uiErr(e)); }
       if (!closed) {
         for (var k = 0; k < btns.length; k++) btns[k].disabled = false;
         b.removeAttribute('aria-busy');

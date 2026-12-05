@@ -37,6 +37,7 @@ export const MM_MOBILE_TEXT = {
     unknownPerson: '未知人员',
     networkError: brandText('网络连接失败：请确认手机和电脑连在同一个局域网（Wi-Fi），并且电脑上的 TotalClaw 没有关闭'),
     serverError: '服务出错了，请稍后再试',
+    failed: '没有成功，请稍后再试',
     tooMany: '尝试次数过多，请 1 分钟后再试',
     forbiddenAction: '手机端不支持这个操作，请在电脑上处理',
     badPath: '文件无效，请重新上传',

@@ -7,13 +7,14 @@
  */
 import { existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { i18nKey, tIn } from '@totalclaw/i18n';
+import { i18nKey, t as i18nT, tIn } from '@totalclaw/i18n';
 import type { FauConfirmSendPreview, FauExtAuditResult, FauMsg, FauRun, FauSignoffRecord } from '@totalclaw/ipc-contracts';
 import { activeRecords, sha256File } from '../../../signoff';
 import { labeler } from '../../../outputs/common';
 import { letterText } from './output';
 import type { SentRecord } from './confirm';
 import { SendGuard } from './sendGuard';
+import { userFacingError } from '../../../../../utils/userFacingError';
 
 export interface SendItem { id: string; party: string; email: string; subject: string; body: string; attachment: string }
 
@@ -57,7 +58,7 @@ export async function sendConfirmed(guard: SendGuard, token: unknown, run: FauRu
   if (!ids) throw Object.assign(new Error('send-not-confirmed'), { code: 'not_confirmed' });
   const out: SentRecord[] = [];
   for (const it of items.filter((x) => ids.includes(x.id))) {
-    const r = await sender(it).catch((e) => ({ ok: false, message: String((e as Error)?.message || e) }));
+    const r = await sender(it).catch((e) => ({ ok: false, message: userFacingError(e, i18nT('发送失败')) }));
     out.push({ id: it.id, at: new Date(now).toISOString(), ok: !!r.ok, via: (r as { via?: 'self' | 'official' }).via, message: r.message });
   }
   return out;

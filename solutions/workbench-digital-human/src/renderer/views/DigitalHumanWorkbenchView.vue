@@ -296,7 +296,7 @@
           <span class="dh-hint">{{ $t('起会话即开始计费。') }}</span>
         </div>
         <div v-if="live.error" class="message error" role="alert">
-          <i class="ri-error-warning-line"></i><span>{{ live.error }}</span>
+          <i class="ri-error-warning-line"></i><span>{{ live.error }}</span><!-- user-error-ok：live.error 赋值处都已过 humanizeErrorMessage -->
         </div>
       </div>
 
@@ -357,7 +357,7 @@
         </div>
         <p v-if="live.paused" class="dh-tip">{{ $t('暂停期间仍在为会话续期 —— 暂停不等于省钱，计费还在走。') }}</p>
         <div v-if="live.error" class="message error" role="alert">
-          <i class="ri-error-warning-line"></i><span>{{ live.error }}</span>
+          <i class="ri-error-warning-line"></i><span>{{ live.error }}</span><!-- user-error-ok：live.error 赋值处都已过 humanizeErrorMessage -->
         </div>
       </template>
     </section>
@@ -548,7 +548,7 @@ function humanizeProviderReason(reason: unknown): string {
   if (/credential|api[_ ]?key|access[_ ]?key|secret|not configured|未配置/i.test(r)) return i18nT('还没填密钥');
   if (/not installed|missing|import|module|sdk/i.test(r)) return i18nT('缺少运行组件，请先安装');
   if (/disabled|未启用/i.test(r)) return i18nT('未启用');
-  return /[\u4e00-\u9fff]/.test(r) ? r : i18nT('暂时连不上，请检查密钥和网络');
+  return humanizeErrorMessage(r, i18nT('暂时连不上，请检查密钥和网络'));
 }
 
 const disclosureText = computed(() => {
@@ -590,7 +590,7 @@ async function loadStatus(): Promise<void> {
   statusError.value = '';
   try {
     const res = await api()?.status?.();
-    if (!res?.ok) { statusError.value = res?.message || i18nT('数字人服务未就绪'); return; }
+    if (!res?.ok) { statusError.value = humanizeErrorMessage(res?.message, i18nT('数字人服务未就绪')); return; }
     enabledRemote.value = !!res.enabled;
     cfg.enabled = !!res.enabled;
     if (res.provider) cfg.provider = res.provider;
@@ -643,7 +643,7 @@ async function saveConfig(): Promise<void> {
       defaultVoiceId: cfg.defaultVoiceId,
       ...(Object.keys(providersPayload).length ? { providers: providersPayload } : {}),
     });
-    if (!res?.ok) { saveHint.value = res?.message || i18nT('保存失败'); return; }
+    if (!res?.ok) { saveHint.value = humanizeErrorMessage(res?.message, i18nT('保存失败')); return; }
     saveHint.value = i18nT('已保存');
     await loadStatus();
   } catch (e) {
@@ -901,7 +901,7 @@ async function startLive(): Promise<void> {
       voiceId: live.voiceId || cfg.defaultVoiceId,
     });
     const sid = String(res?.sessionId ?? res?.session_id ?? '').trim();
-    if (!res?.ok || !sid) { live.error = res?.message || res?.error || i18nT('起会话失败'); return; }
+    if (!res?.ok || !sid) { live.error = humanizeErrorMessage(res?.message || res?.error, i18nT('起会话失败')); return; }
     live.sessionId = sid;
     live.disclosureSpec = res.aiDisclosureSpec ?? res.ai_disclosure_spec ?? { minAreaRatio: 0.1 };
     live.queueDepth = 0;
@@ -919,7 +919,7 @@ async function enqueue(done: boolean): Promise<void> {
   busy.value = true;
   try {
     const res = await api()?.liveEnqueue?.({ sessionId: live.sessionId, text: live.text, done });
-    if (!res?.ok) { live.error = res?.message || i18nT('投喂失败'); return; }
+    if (!res?.ok) { live.error = humanizeErrorMessage(res?.message, i18nT('投喂失败')); return; }
     live.queueDepth = Number(res.localQueueDepth ?? res.local_queue_depth ?? live.queueDepth) || 0;
     live.spoken += (res.sentences?.length ?? 0);
     live.text = '';
@@ -936,7 +936,7 @@ async function interject(kind: 'interaction' | 'takeover'): Promise<void> {
   try {
     const fn = kind === 'takeover' ? api()?.liveTakeover : api()?.liveInteraction;
     const res = await fn?.({ sessionId: live.sessionId, text: live.interject });
-    if (!res?.ok) { live.error = res?.message || i18nT('插播失败'); return; }
+    if (!res?.ok) { live.error = humanizeErrorMessage(res?.message, i18nT('插播失败')); return; }
     live.interject = '';
     live.error = '';
     if (kind === 'takeover') notifStore.success(i18nT('已接管，接管记录已留痕'));

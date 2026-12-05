@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { __setHubSdkForTests, errorMessage, isNetworkError } from './shared';
+import { __setHubSdkForTests, errorMessage, isNetworkError, serverNotice } from './shared';
 import { isWaitError, outcomeOf, resultError, runTask, worstOutcome } from './console/taskRunner';
 import { TaskCancelled } from './console/hubContext';
 
@@ -17,14 +17,16 @@ describe('网络 / 代理类错误给出可操作的提示', () => {
       expect(isNetworkError(msg)).toBe(true);
       expect(msg).toContain('直连');
       expect(msg).not.toMatch(/^Error/);
+      // 错误码 / 网址只进日志，不进提示（K23）
+      expect(msg).not.toMatch(/ERR_|https?:|\(-\d+\)/);
     }
-    expect(errorMessage(new Error('页面加载超过 45 秒仍未完成：https://creator.xiaohongshu.com/'))).toContain('45');
   });
 
   it('宿主把认不出的错误换成「操作失败」、原文放在元信息尾巴里：取原文判断，元信息绝不露给用户（2026-12-02 真窗口截图）', () => {
     const raw = "Error invoking remote method 'browser-tab:create': 操作失败，请稍后重试\n⟪totalclaw-ipc-meta⟫{\"channel\":\"browser-tab:create\",\"sourceMessage\":\"ERR_CONNECTION_REFUSED (-102) loading 'http://127.0.0.1:50740/'\"}";
     const msg = errorMessage(new Error(raw));
-    expect(msg).toContain('ERR_CONNECTION_REFUSED');
+    expect(msg).not.toContain('ERR_CONNECTION_REFUSED');
+    expect(msg).not.toContain('127.0.0.1');
     expect(msg).toContain('直连');
     expect(msg).not.toContain('totalclaw-ipc-meta');
     expect(msg).not.toContain('操作失败');
@@ -37,6 +39,26 @@ describe('网络 / 代理类错误给出可操作的提示', () => {
       expect(errorMessage(new Error(raw))).not.toContain('直连');
     }
     expect(errorMessage(new Error('读取失败\n⟪totalclaw-ipc-meta⟫{"channel":"x","sourceMessage":"读取失败"}'))).toBe('读取失败');
+  });
+
+  it('技术原文（异常类名 / 系统错误码 / 内部名 / JSON 响应体）不原样给用户，换成界面语言的一句话（K23）', () => {
+    for (const raw of [
+      "Cannot read properties of undefined (reading 'items')",
+      'spawn ENOENT /usr/local/bin/ffmpeg',
+      'HTTP 500 {"detail":"internal error"}',
+      'ERR_ABORTED (-3) loading https://business.facebook.com/',
+      "Error invoking remote method 'solution-rt:invoke': 操作失败，请稍后重试\n⟪totalclaw-ipc-meta⟫{\"channel\":\"solution-rt:invoke\",\"sourceMessage\":\"TypeError: x is not a function\"}",
+    ]) {
+      const msg = errorMessage(new Error(raw));
+      expect(msg, raw).not.toMatch(/Cannot read|ENOENT|HTTP 500|"detail"|ERR_ABORTED|TypeError|is not a function|totalclaw-ipc-meta/);
+      expect(msg.length, raw).toBeGreaterThan(0);
+    }
+  });
+
+  it('主进程带回的提示：词典句照给，技术原文换成调用方兜底', () => {
+    expect(serverNotice('', '已完成')).toBe('已完成');
+    expect(serverNotice('采集完成', '兜底')).toBe('采集完成');
+    expect(serverNotice('ECONNREFUSED 127.0.0.1:9222', '没连上')).not.toMatch(/ECONNREFUSED|127\.0\.0\.1/);
   });
 });
 

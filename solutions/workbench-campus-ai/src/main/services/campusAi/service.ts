@@ -15,6 +15,7 @@ import { answerQuestion, noEvidenceReply } from './qa';
 import { classifyDomain, listDomains } from './domains';
 import { listScenarios } from './scenarios';
 import { CampusAiStore, newId, schoolLabel, type StoredQa } from './store';
+import { userFacingError } from '../../utils/userFacingError';
 
 export const KB_EXTS = ['.pdf', '.docx', '.doc', '.txt', '.md', '.xlsx', '.xls', '.csv', '.pptx', '.html', '.htm'];
 
@@ -105,7 +106,7 @@ export class CampusAiService {
       setDoc({ status: 'built', chars: text.length, chunks: idx.chunks.length, warning: ex.warning || undefined, builtAt: new Date().toISOString() });
       this.audit('kb', 'doc.build', true, started, i18nT('{n} 段', { n: idx.chunks.length }));
     } catch (e) {
-      setDoc({ status: 'failed', error: (e as Error)?.message || String(e) });
+      setDoc({ status: 'failed', error: userFacingError(e, i18nT('处理失败')) });
       this.audit('kb', 'doc.build', false, started, (e as Error)?.message);
     }
     this.onChange();

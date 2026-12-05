@@ -124,7 +124,7 @@
         <button type="button" class="ss-btn primary sm" :disabled="!!saving" @click="saveApi"><i class="ri-save-line"></i>{{ $t('保存') }}</button>
         <span class="ss-chip" :class="apiStatus?.running ? 'ok' : ''">{{ apiStatus?.running ? $t('运行中') : $t('未运行') }}</span>
         <code v-if="apiStatus?.url" class="fa-path">{{ apiStatus.url }}</code>
-        <span v-if="apiStatus?.error" class="ss-chip bad" :title="apiStatus.error">{{ apiStatus.error }}</span>
+        <span v-if="apiStatus?.error" class="ss-chip bad">{{ errorMessage(apiStatus.error) }}</span>
       </div>
       <div v-if="state?.settings.apiReceiver.token" class="ss-actions">
         <span class="ss-muted">{{ $t('令牌') }}</span>

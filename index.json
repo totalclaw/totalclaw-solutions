@@ -22,7 +22,7 @@
       "icon": "icon-solutions",
       "order": 10,
       "description": "导入教材一键生成教案、学生要点与小测；启动校内服务，学生扫码用浏览器学习，进展实时回看。",
-      "version": "2.0.5",
+      "version": "2.0.6",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -69,10 +69,10 @@
       "capabilities": [],
       "path": "solutions/workbench-edu-hub",
       "fileCount": 8,
-      "size": 238888,
-      "treeDigest": "0c8d8aea8e7036e292dbb54ba83cee9418a978a48a1d598e11b446309a22678c",
+      "size": 239062,
+      "treeDigest": "bf5555e113023068ed5b419f1f4b9cb5f9ba8e5f3d59e83d5929c38d7de39d56",
       "largeAssets": [],
-      "changelog": "- 学生页：中文界面补齐「请输入姓名」等词条（原来只填班级码就提交，提示显示成内部键名「badName」）；班级码 / 学号 / 姓名三个输入框加上看得见的标签，提交前先在本机指出是哪一格没填；缺词时回落英文，不再露出键名。\n- 学生页默认语言跟随手机 / 浏览器系统语言（中文设备进来就是中文，原来一律英文）；手动切换过的仍以用户选择为准。\n- 审核内容里的「学生要点」：新教案的要点在分节课件里，原来一直显示「学生要点（0 节）」，现在按各节标题、要点与来源页展示。\n- 资料卡片字数：不足 1000 字照实写（原来 220 字显示成「0k 字」）。\n- 生成教案必须先选学段（原来没选时悄悄按「初中」生成）。",
+      "changelog": "- 报错说人话（K23）：资料解析失败、教案生成失败的原因先人话化再显示（含悬停提示），不再出现异常原文。",
       "filesRef": "index/workbench-edu-hub.json"
     },
     {
@@ -84,7 +84,7 @@
       "icon": "icon-solutions",
       "order": 20,
       "description": "客户需求 → AI 产品经理(选项式头脑风暴) → AI 开发(工作区写代码) → 代码评审 → 测试 → 运维，逐节点真执行、实时看状态与文件改动、缺料随时暂停补充。",
-      "version": "2.0.4",
+      "version": "2.0.5",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -129,10 +129,10 @@
       "capabilities": [],
       "path": "solutions/rd-workflow",
       "fileCount": 8,
-      "size": 100437,
-      "treeDigest": "e6aa6601bfb479730796265bd4612520dd5ac03464e02abdf353a66eeaa86db0",
+      "size": 100758,
+      "treeDigest": "fdd6fa77c34982ec7ab93d03885c48562a67c13ba3f3b9f61bd2edf8e9e43eea",
       "largeAssets": [],
-      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，节点运行状态「类型：预览」里的冒号随界面语言显示。",
+      "changelog": "- 报错说人话（K23）：打开目录、解析需求文档、选择产出地址、启动研发、确认、去对话微调、取消等处的报错不再显示异常原文，改为界面语言的一句话（按场景兜底，原文只进日志）；文档解析失败的原因同样人话化。",
       "filesRef": "index/rd-workflow.json"
     },
     {
@@ -209,7 +209,7 @@
       "icon": "icon-solutions",
       "order": 40,
       "description": "只依据已审批的宣教资料回答，每条结论标注来源页码，教法裁决与超纲问题自动拒答并转人工。",
-      "version": "2.0.3",
+      "version": "2.0.4",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -254,10 +254,10 @@
       "capabilities": [],
       "path": "solutions/workbench-grounded-qa",
       "fileCount": 8,
-      "size": 66972,
-      "treeDigest": "36a897a76e8330af34fec07ec78b1a42829bc94dfff32344651b9069db65aae2",
+      "size": 67110,
+      "treeDigest": "e5d74b651abb93a72827f52ba24f0b44dd012093b6d89f5a1e7bd760ef61f820",
       "largeAssets": [],
-      "changelog": "- 越南语 / 马来语界面：语言判定修正；只备了中英阿的内容（报告、规则来源与税务输出译文、默认输出语言）回落英文。",
+      "changelog": "- 报错说人话（K23）：确认问答报错展示统一经人话化（无行为变化，补护栏标注）。",
       "filesRef": "index/workbench-grounded-qa.json"
     },
     {
@@ -473,7 +473,7 @@
       "icon": "icon-solutions",
       "order": 70,
       "description": "Facebook、Instagram、Google Ads 与 YouTube 全链路投放、复盘和账户优化。",
-      "version": "2.0.6",
+      "version": "2.0.7",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -520,10 +520,10 @@
       "capabilities": [],
       "path": "solutions/workbench-global-ads",
       "fileCount": 7,
-      "size": 430423,
-      "treeDigest": "c25662e8d80eedc85dee6d39486363caa3bf13385a835f60b29d005897959585",
+      "size": 430641,
+      "treeDigest": "25a3ec36a3ae16066b61ffa779c2edfb79f7568ab2a9df1af8a8bb42fcc0a3c6",
       "largeAssets": [],
-      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，成片「生成中」标记、读不出的素材名单里的括号与分隔符随界面语言显示。",
+      "changelog": "- 报错说人话（K23）：平台状态报错、Web 登录会话提示不再显示接口原文；会话状态不再显示 ready / failed 这类英文枚举，改为界面语言的状态名。",
       "filesRef": "index/workbench-global-ads.json"
     },
     {
@@ -655,7 +655,7 @@
       "icon": "icon-solutions",
       "order": 100,
       "description": "填投标目标与目标投标网站，自动抓公告拆成逐条要求；模板可上传也可从知识库找；公司资料取自知识库，逐章成文后自检废标风险，导出 Word / PDF。",
-      "version": "2.0.5",
+      "version": "2.0.6",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -700,10 +700,10 @@
       "capabilities": [],
       "path": "solutions/workbench-bid-writer",
       "fileCount": 8,
-      "size": 278592,
-      "treeDigest": "78fe5aff4b473cbfd182d97609dc3b0f74dc059a118782fca67bc06c17201bf6",
+      "size": 278832,
+      "treeDigest": "adf2b03f2f9377ca14afbb98dd8a2b8821c791569a704cab4428e06577daca10",
       "largeAssets": [],
-      "changelog": "- 步骤改成页签：进度条点哪步只显示哪步，第一次切到才渲染内容，切走不卸载（已填内容不丢）；运行推进时页签跟着走。",
+      "changelog": "- 报错说人话（K23）：报错一律经宿主人话化：步骤卡、通知、公告检索提示里不再出现异常原文、错误码或接口英文；主进程回给界面的失败原因同样先人话化。",
       "filesRef": "index/workbench-bid-writer.json"
     },
     {
@@ -839,7 +839,7 @@
       "icon": "icon-solutions",
       "order": 130,
       "description": "文稿或 LLM 输出交给数字人念出来：离线出成片，或起一路实时会话做直播与教课。",
-      "version": "2.0.5",
+      "version": "2.0.6",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -882,10 +882,10 @@
       "capabilities": [],
       "path": "solutions/workbench-digital-human",
       "fileCount": 8,
-      "size": 112065,
-      "treeDigest": "df88495b24fa446d783302aed3ab81091e5da0946782bed3887cec183f017ecb",
+      "size": 112287,
+      "treeDigest": "0d13e7b00e8f7832110907165f7667e2b14a899d34f00fc1b5cbc831bc43731c",
       "largeAssets": [],
-      "changelog": "- 实时口播页去掉「LLM」等技术用语：说明改成「把 AI 写好的内容一段段送进来，数字人边收边念」，输入框标题改为「剧本 / AI 写的内容」。",
+      "changelog": "- 报错说人话（K23）：数字人状态、保存、直播起会话 / 投喂 / 插播失败与服务商不可用原因不再显示异常原文或英文原句，改为界面语言的一句话。",
       "filesRef": "index/workbench-digital-human.json"
     },
     {
@@ -899,7 +899,7 @@
       "icon": "icon-solutions",
       "order": 140,
       "description": "多邮箱接管，覆盖平台运营、客户开发、询盘处理、客户背调、跟进、内容生产、网站社媒、报价、订单推进与数据整理十项日常工作。",
-      "version": "2.0.5",
+      "version": "2.0.6",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -946,8 +946,8 @@
       "capabilities": [],
       "path": "solutions/workbench-foreign-trade",
       "fileCount": 8,
-      "size": 914093,
-      "treeDigest": "b36397b63b249356012ba5edc51ddf2ebbc722601cf9d228d9d86908a2448836",
+      "size": 914402,
+      "treeDigest": "c1c99112129458f8dcc9baa599ea123a8f01f1becbb159d3aea4521b973e4b4b",
       "largeAssets": [
         {
           "path": "resources/bundled-skills/foreign-trade/ft-trade-knowledge-base/references/领英获客.pdf",
@@ -956,7 +956,7 @@
           "origin": "resources/bundled-skills/foreign-trade/ft-trade-knowledge-base/references/领英获客.pdf"
         }
       ],
-      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，单据核对、报价导入、客户筛查、计价单位里的分隔符与括号随界面语言显示，不再夹着中文标点。",
+      "changelog": "- 报错说人话（K23）：邮箱连接测试、收发信失败不再把服务器回的英文原句 / 错误码括在提示里（认证、找不到服务器、连不上三类给能照做的说明）；单据生成、自动回复、制裁名单导入等失败原因同样人话化。",
       "filesRef": "index/workbench-foreign-trade.json"
     },
     {
@@ -970,7 +970,7 @@
       "icon": "icon-solutions",
       "order": 150,
       "description": "内置 PubMed、Europe PMC、arXiv、Crossref、OpenAlex 检索与知网、万方等学术网站，抓取文献、精读、拟提纲、分节成稿，接人机双写编辑器一起改论文。",
-      "version": "2.0.3",
+      "version": "2.0.4",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1017,10 +1017,10 @@
       "capabilities": [],
       "path": "solutions/workbench-academic-writer",
       "fileCount": 8,
-      "size": 243907,
-      "treeDigest": "c8d59dc5edafe7862d1d58a72dea31cde4437971973272db04dec72e4e810a72",
+      "size": 244084,
+      "treeDigest": "14e24b75589067c1e6a37dbefd52791b05ab37eb667ac70a8b0c28e1621bc819",
       "largeAssets": [],
-      "changelog": "- 界面样式改用宿主设计 token（圆角 / 字号 / 主色等随主题统一，同步 qiye-app master 的界面改造）；需要 App 2.0.6 起（更早的 App 继续用上一版）。",
+      "changelog": "- 报错说人话（K23）：文献检索某个来源没查成、批量处理失败的原因不再显示异常原文，改为界面语言的一句话。",
       "filesRef": "index/workbench-academic-writer.json"
     },
     {
@@ -1035,7 +1035,7 @@
       "icon": "icon-solutions",
       "order": 160,
       "description": "凭证、税务申报、费用报销、往来对账、财务报表、风险巡检、预算、成本、合同审核、财税问答十个智能体，多账套持续跟进。",
-      "version": "2.0.5",
+      "version": "2.0.6",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1082,10 +1082,10 @@
       "capabilities": [],
       "path": "solutions/workbench-finance-agent",
       "fileCount": 8,
-      "size": 776942,
-      "treeDigest": "66adf0539561742c674f6889a803271ebbc04ece3e6b239adda1a607a5774e0c",
+      "size": 777128,
+      "treeDigest": "ae4fcea73b6fdb4ad0dffc630ee143516ff9968e1250f5d3aab7b6ff8a7ac58f",
       "largeAssets": [],
-      "changelog": "- 名称改回「财务智能体」：原名「智能发票助手 · 财务」在项目工作台里看着像两个智能发票助手（id 不变，旧名保留为按名称安装的别名）。",
+      "changelog": "- 报错说人话（K23）：后台接收服务状态、模型补字段 / 识别 / 审核失败的说明不再带异常原文，改为界面语言的一句话。",
       "filesRef": "index/workbench-finance-agent.json"
     },
     {
@@ -1100,7 +1100,7 @@
       "icon": "icon-solutions",
       "order": 170,
       "description": "AI 一键换装：顾客手机扫码或店员电脑上传照片，自选背景、姿势、发型生成试穿图，手机电脑同时查看；试穿码到店核销，试穿数据看板指导主推款。",
-      "version": "2.0.6",
+      "version": "2.0.7",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1146,10 +1146,10 @@
       "capabilities": [],
       "path": "solutions/workbench-apparel-store",
       "fileCount": 7,
-      "size": 250636,
-      "treeDigest": "b8e1f7c4a660aa0d82ea6927027d28d07e2ab4c926015e3322de971c6ccd7926",
+      "size": 250903,
+      "treeDigest": "3c5c41823969758c34be2c2af6b1a5ff1a43ef372e243fd64d8864f8dca5c24d",
       "largeAssets": [],
-      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，试穿照片不合格的原因、看板柱状图的悬停提示、「试穿多、成交少」名单里的分隔符与冒号随界面语言显示，不再夹着中文标点。",
+      "changelog": "- 报错说人话（K23）：试穿图生成失败原因、实时试衣连接断开 / 服务报错、造型示意图批量生成失败等处不再显示异常原文或连接关闭码，改为界面语言的一句话（原文只进日志）。",
       "filesRef": "index/workbench-apparel-store.json"
     },
     {
@@ -1164,7 +1164,7 @@
       "icon": "icon-solutions",
       "order": 180,
       "description": "短视频生成并发抖音、快手、小红书、视频号；数字人出镜介绍企业；商品图文自动上下架；收银与财务数据自动取数、统计并推送经营日报。",
-      "version": "2.0.10",
+      "version": "2.0.11",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1214,10 +1214,10 @@
       "capabilities": [],
       "path": "solutions/workbench-biz-automation",
       "fileCount": 8,
-      "size": 496460,
-      "treeDigest": "25bfa1d5576b9d68ca886a0035b3dc7d9b154a2c749c8e12c972c81a7c034ea4",
+      "size": 496650,
+      "treeDigest": "aab506f2790b36a6ea599a1e454a1e9f17daf3187264e4da6a82eb163cd61eee",
       "largeAssets": [],
-      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，发布平台列表、营收趋势悬停提示、未核实数字、库存同步未匹配货号等处的分隔符与冒号随界面语言显示，不再夹着中文标点。",
+      "changelog": "- 报错说人话（K23）：短视频历史里的失败原因、经营分析推送渠道的失败提示不再显示异常原文，改为界面语言的一句话。",
       "filesRef": "index/workbench-biz-automation.json"
     },
     {
@@ -1232,7 +1232,7 @@
       "icon": "icon-solutions",
       "order": 190,
       "description": "拿着付款单或一张开票申请表（很多行、很多家购买方）批量开票：自动识别列、逐行校验税号与金额、按规则组票拆票算税，生成电子税务局批量导入文件或由数字员工逐张填写，台账自动回填发票号码。",
-      "version": "2.0.4",
+      "version": "2.0.5",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1278,10 +1278,10 @@
       "capabilities": [],
       "path": "solutions/workbench-invoice-agent",
       "fileCount": 7,
-      "size": 234952,
-      "treeDigest": "d573c271850b75fb3a6f7e12c7aef7e97bbbfdcb00a3b61bf91187670c781ece",
+      "size": 235123,
+      "treeDigest": "9a97503dc66fe0c5df4bb63025e584c5889d27d29efe275ed2e296451498de0b",
       "largeAssets": [],
-      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，读不出文字的文件、模型没把握的项、未对上的列与流水号等名单的分隔符随界面语言显示，不再夹着中文顿号。",
+      "changelog": "- 报错说人话（K23）：开票失败原因（列表与台账悬停提示）先人话化再显示，不再出现开票平台的原始报错。",
       "filesRef": "index/workbench-invoice-agent.json"
     },
     {
@@ -1360,7 +1360,7 @@
       "icon": "icon-solutions",
       "order": 210,
       "description": "投喂配件历史发货、采购提前期、采购在途和实时库存四类数据，算出每个配件是呆滞、冗余、健康、将缺货还是已缺货，给出处理建议和补库清单，人工检验后转采购订单，并可定时循环运算预警。",
-      "version": "2.0.6",
+      "version": "2.0.7",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1407,10 +1407,10 @@
       "capabilities": [],
       "path": "solutions/workbench-parts-alert",
       "fileCount": 8,
-      "size": 301028,
-      "treeDigest": "895791bd9b5cbeb3169d15095718ef5184957f2015e86b0be390c5311832f385",
+      "size": 301202,
+      "treeDigest": "822e3843b26f2c996f828e3d02401a5567b6f9b745736c55f55512052a24559b",
       "largeAssets": [],
-      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，缺列提示与定时读取用到的文件名单的分隔符随界面语言显示。",
+      "changelog": "- 报错说人话（K23）：定时运算失败的原因（页面提示与运行记录）不再显示异常原文，改为界面语言的一句话。",
       "filesRef": "index/workbench-parts-alert.json"
     },
     {
@@ -1425,7 +1425,7 @@
       "icon": "icon-solutions",
       "order": 220,
       "description": "校级 AI 中心一体化平台：统一校园知识库，师生扫码就能问、答案带出处、答不了的转部门；按成绩和考勤算学业预警，辅导员复核后出谈话提纲与通知；模型服务、调用审计与数据保留统一运维。",
-      "version": "2.0.6",
+      "version": "2.0.7",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1472,10 +1472,10 @@
       "capabilities": [],
       "path": "solutions/workbench-campus-ai",
       "fileCount": 8,
-      "size": 656207,
-      "treeDigest": "dc04b98a55904b13305bec6ab8edb64ca409f399a8e5a936a105d1f0a2a77e2c",
+      "size": 656429,
+      "treeDigest": "25b5c19f1eefd5974465f3f643c6cbbfd45b01b670ab8909c70f60059ec08a7c",
       "largeAssets": [],
-      "changelog": "- 界面切到英文 / 阿拉伯文 / 马来文 / 越南文时，智能问答来源、学业预警名单与跳过原因、出题要点、公文核对提示里的分隔符随界面语言显示，不再夹着中文标点。",
+      "changelog": "- 报错说人话（K23）：知识库文档构建失败、预警通知发送失败、手机助教提问失败、模型批改失败等处不再显示异常原文，改为界面语言的一句话。",
       "filesRef": "index/workbench-campus-ai.json"
     },
     {
@@ -1493,7 +1493,7 @@
       "icon": "icon-solutions",
       "order": 230,
       "description": "以项目会议为源头：上传录音、录屏或文字记录，本机转写并按声纹识别发言人，发言人确认、主持人终审后生成正式纪要；AI 从决议拆出任务派给各部门负责人，跟进进度、处理异议与裁决，最后生成项目总结并归档。",
-      "version": "2.0.25",
+      "version": "2.0.26",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1541,10 +1541,10 @@
       "capabilities": [],
       "path": "solutions/workbench-meeting-mgmt",
       "fileCount": 12,
-      "size": 3038119,
-      "treeDigest": "cef37912a0fc87a08d7d698ad1fae416554d53f7f4df2b728d4b6f78d8b007b2",
+      "size": 3039723,
+      "treeDigest": "7c56460a5d4cc268dc9bf2858d5df1a5d01ac351f4f8efa5e0a586da7c2336cb",
       "largeAssets": [],
-      "changelog": "- 英文 / 阿拉伯文界面里又改对几处带数量的提示（部门负责人缺失、处理完成统计、热词纠正数等），数量为 1 时不再出现复数名词；参数设置里「天」单位补上自带译文。",
+      "changelog": "- 报错说人话（K23）：界面上的报错一律是界面语言的一句话，原文只进日志。企微连接测试 / 群机器人发送、声纹邀请推送失败名单、推送失败列表、转写模型与热词模型下载、通讯录同步、录音处理失败（含手机页）、片段导出等处，不再直接显示错误码、异常原文或接口返回的英文；认得出的给能照做的说明，认不出的给按场景的一句话（如「下载失败」「发送失败」）。\n- 录音处理失败的技术原文改记在处理记录的「诊断详情」里，排障照样能看到。\n- 手机页：脚本异常（浏览器报的英文错误）不再直接弹出，改为「没有成功，请稍后再试」，原文只进控制台；企微卡片 / 群机器人发送、通讯录同步、声纹解码、自动修复模型、企微智能机器人重连等主进程回执先人话化再写进记录；云端转写连不上时同样只给一句人话。",
       "filesRef": "index/workbench-meeting-mgmt.json"
     },
     {
@@ -1626,7 +1626,7 @@
       "icon": "icon-solutions",
       "order": 240,
       "description": "京东/天猫好评激励核算、服务费用结案汇总与邮件下发、发票监听与付款跟踪、报废台账更新、服务营销激励季度结案（含个税申报表与结案报告）。",
-      "version": "2.0.6",
+      "version": "2.0.7",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1673,10 +1673,10 @@
       "capabilities": [],
       "path": "solutions/workbench-service-settlement",
       "fileCount": 8,
-      "size": 799886,
-      "treeDigest": "d09e8571d2b9e759b994d73dbb0e392637dba9798bc47eb0a4f9b66c3b3e30e6",
+      "size": 800111,
+      "treeDigest": "90b7488e27b49f60e7af53338300a73412d4b3f562d87fb8e892ff3d96f570ed",
       "largeAssets": [],
-      "changelog": "- 阿拉伯文界面下修改服务商通讯录里的「别名」，几个别名不再并成一条。\n- 在本页点发件邮箱旁的「去设置」并在弹出的设置里保存后，发件邮箱状态立刻更新，不用离开页面再进来。\n- 重新构建，带上 2026-11-23 的安全修复：读取发票回执邮箱时恢复证书校验（之前的构建产物里仍跳过校验），月份参数先核对格式再用。",
+      "changelog": "- 报错说人话（K23）：规则 PDF 抽取失败、报废台账来源解析失败、模板读取、本地 OCR / 视觉识别失败等处不再显示异常原文，改为界面语言的一句话。",
       "filesRef": "index/workbench-service-settlement.json"
     },
     {
@@ -1693,7 +1693,7 @@
       "icon": "icon-solutions",
       "order": 245,
       "description": "抖音、小红书、快手、视频号、B 站、TikTok、YouTube 等 11 个平台的运营控制台：账号矩阵（同一平台可登录多个账号，各用独立浏览器档案）与人设组、本账号作品与每日数据、评论 / 弹幕 / 私信 AI 起草回复、自动评论规则、多平台发布与定时发布、关键词采集与主页监控、汇总预览库与链接下载、文案提取、视频二创、报表导出、AI 助手。你本人登录、你本人发布，数据只存本机。",
-      "version": "1.2.6",
+      "version": "1.2.7",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1738,10 +1738,10 @@
       "capabilities": [],
       "path": "solutions/workbench-creator-hub",
       "fileCount": 11,
-      "size": 4411400,
-      "treeDigest": "761a1c2eac2ab94989aa36683d53d131c488a582eb225e3cd824240d13d091dd",
+      "size": 4413823,
+      "treeDigest": "f9428d0ff8ecdf3cec0514c5f24154b0491132b31ae73d4c5c5192005922430a",
       "largeAssets": [],
-      "changelog": "- 英文 / 阿拉伯文界面里又改对二十多处带数量的提示（采集、私信、评论、导出、轮播等），统一写成「名称: 数」，数量为 1 时不再出现复数名词。",
+      "changelog": "- 报错说人话（K23）：界面上的报错、提示与表格里的失败原因一律是界面语言的一句话，不再出现异常原文、错误码（如 ERR_ABORTED）、网址、本机地址或 JSON 片段；原文只进日志。\n- 网页没加载出来的提示不再带错误码和网址；采集停下 / 监控暂停 / 发布排期 / 私信与评论读取 / 读取诊断等处主进程带回的原因同样先人话化再显示。\n- AI 助手（工具启动 / 调用模型）与混剪（看图模型不可用、打分、选片）给出的原因也不再夹带异常原文。",
       "filesRef": "index/workbench-creator-hub.json"
     },
     {
@@ -1755,7 +1755,7 @@
       "icon": "icon-solutions",
       "order": 250,
       "description": "月结关账、对账、审计与内控、税务合规、管理报告、资金风险与投融资估值，48 个模块分步出底稿，人工签核后归档；中英阿三语，适配中国、国际、沙特与阿联酋准则税制。",
-      "version": "2.0.4",
+      "version": "2.0.5",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1807,10 +1807,10 @@
       "capabilities": [],
       "path": "solutions/workbench-finance-audit",
       "fileCount": 8,
-      "size": 2402658,
-      "treeDigest": "799c00715e0d09055ab82af6e46eaf7e0eba832aad44e573c2f39c9df0ac02b0",
+      "size": 2402821,
+      "treeDigest": "1f239a69858c8466b6682de35b6ea3b5cf86b984673d7a16ba12af5008e82069",
       "largeAssets": [],
-      "changelog": "- 汇报 PPT 模板：打包版只认壳 / 热更版本目录里的模板，不再沿目录往上找（热更新生效时会找出校验范围），同步 qiye-app db4baaf4。",
+      "changelog": "- 报错说人话（K23）：ERP 状态读取失败、函证发送失败的原因不再带异常原文，改为界面语言的一句话。",
       "filesRef": "index/workbench-finance-audit.json"
     },
     {
@@ -1827,7 +1827,7 @@
       "description": "放进活动照片与视频：自动生成活动档案、中英阿三语报告 PDF 与海报、高保真语音、9:16 宣传短视频，一键完整流程。",
       "descriptionEn": "Turn one charity event's raw material (photos, field notes, donation data) into multilingual campaign content in one pass: posters and illustrations, short-video cuts, social posts and donor thank-you letters, exported per platform aspect ratio and language, with a reviewable trail.",
       "descriptionAr": "حوّل مواد فعالية خيرية واحدة (الصور، السجلات الميدانية، بيانات التبرعات) إلى محتوى ترويجي متعدد اللغات بخطوة واحدة: ملصقات وصور، مقاطع فيديو قصيرة، منشورات للتواصل الاجتماعي ورسائل شكر للمتبرعين، تُصدَّر حسب مقاس كل منصة ولغتها مع سجل كامل قابل للمراجعة.",
-      "version": "2.0.6",
+      "version": "2.0.7",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1874,8 +1874,8 @@
       "capabilities": [],
       "path": "solutions/workbench-charity-content",
       "fileCount": 8,
-      "size": 322303,
-      "treeDigest": "8c97e84f50479e9ea6f24a03cb2383557cd4bd01cd61729b568badedf703ea54",
+      "size": 322498,
+      "treeDigest": "f0ad8d1c0416246cac51f970eb191792f3555ce45867f2ec670075bb5f3ca2ff",
       "largeAssets": [
         {
           "path": "resources/bundled-solutions/charity-content/demo-materials/58865d8353e8b485e0ce7db1b3a23559.mp4",
@@ -1932,7 +1932,7 @@
           "origin": "resources/bundled-solutions/charity-content/prebaked/video-zh.mp4"
         }
       ],
-      "changelog": "- 成片脚本目录改按宿主 shellResource 定位：App 热更新生效后也能找到壳里的视频脚本（同步 qiye-app 热更新 Phase B）。",
+      "changelog": "- 报错说人话（K23）：报错一律经宿主人话化：素材读取失败、演示素材准备、输出目录、历史文件打开等处不再显示异常原文。",
       "filesRef": "index/workbench-charity-content.json"
     },
     {
@@ -2141,7 +2141,7 @@
       "description": "固定语料导入与校验、章节结构解析、提纲与课程生成、理解图、动态出题、5 名学生个人与群体薄弱点分析、强化教学与复测、图片卡片与视频脚本，中英阿三语。",
       "descriptionEn": "A university-facing demonstration of a closed AI teaching loop: locked scripture corpus import, lesson generation, comprehension maps, adaptive assessment, learning analytics and reinforcement, grounded strictly in the imported corpus.",
       "descriptionAr": "عرض توضيحي لحلقة تعليم مغلقة بالذكاء الاصطناعي موجّه للجامعات: استيراد مدونة نصية مُقفلة، توليد الدروس، خرائط الفهم، تقييم تكيفي، تحليلات التعلم والتعزيز، مع الالتزام الكامل بالمدونة المستوردة.",
-      "version": "2.0.2",
+      "version": "2.0.3",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2181,10 +2181,10 @@
       "capabilities": [],
       "path": "solutions/workbench-quran-teaching",
       "fileCount": 6,
-      "size": 526220,
-      "treeDigest": "5958e278b03f990f7ac009481ae0f63c84951ee7b778c27c97ed09e4ec7205e3",
+      "size": 526337,
+      "treeDigest": "e2fb58e3bb8d226841c506079346711ebe4f3a1da7dbf335f510e94f43bca13f",
       "largeAssets": [],
-      "changelog": "- 测试用例同步 qiye-app（不影响功能）。",
+      "changelog": "- 报错说人话（K23）：语料接口文件解析失败的提示不再带异常原文。",
       "filesRef": "index/workbench-quran-teaching.json"
     },
     {
@@ -2198,7 +2198,7 @@
       "icon": "icon-solutions",
       "order": 280,
       "description": "从 RFQ/BOQ 到审批文件的可追溯业务闭环",
-      "version": "2.0.3",
+      "version": "2.0.4",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2243,10 +2243,10 @@
       "capabilities": [],
       "path": "solutions/embedded-bid-desk",
       "fileCount": 8,
-      "size": 235918,
-      "treeDigest": "038270377129c01ac8732bca7fc44444715d6370ee8bf61cf584bd66409cfae7",
+      "size": 236101,
+      "treeDigest": "5b7cc92cafc4daff069a3df28c2a4ce741470aef5985fec819b7938d757601e3",
       "largeAssets": [],
-      "changelog": "- 界面样式：剩余写死的颜色 / 圆角 / 阴影 / 字号改用宿主设计 token，图标去掉 sparkle / emoji，深色强调面按界面主题取色。\n- 按钮交互状态：禁用的按钮悬停不再变色，选中 / 展开态不被悬停覆盖。\n- 越南语 / 马来语界面：语言判定修正；只备了中英阿的内容（报告、规则来源与税务输出译文、默认输出语言）回落英文。\n- 品牌名称统一取宿主品牌入口。",
+      "changelog": "- 报错说人话（K23）：导出正式投标文件包失败时不再把异常原文带回界面，改为界面语言的一句话（原文只进日志）。",
       "filesRef": "index/embedded-bid-desk.json"
     },
     {
@@ -2326,7 +2326,7 @@
       "icon": "icon-solutions",
       "order": 290,
       "description": "从素材整理、脚本、配音配乐到成片审核，一次准备抖音、快手、小红书和微信视频号版本。",
-      "version": "2.0.7",
+      "version": "2.0.8",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2370,10 +2370,10 @@
       "capabilities": [],
       "path": "solutions/embedded-video-studio",
       "fileCount": 7,
-      "size": 223666,
-      "treeDigest": "b149ede71827cd5106fcd1afae766fc0aabf62c91203c9bb6b10f53a00f62815",
+      "size": 223804,
+      "treeDigest": "085a4dae2ee09d7c8134dec3a1214113b952811a3f61ffdf79507064c40fea4a",
       "largeAssets": [],
-      "changelog": "- 页面底部「预览本地成片 / 先预览制作方案」操作条不再一进页面就浮在底部压住第 1 步「告诉 AI 这条视频要做什么」的标题和输入框：第 1 步整块滚过去之后才吸底浮起，没滚过时它待在表单末尾。\n- 页头小标题和右侧「视频 Skill 会自动完成」卡片不再显示内部标识，页头改为「视频制作」。",
+      "changelog": "- 报错说人话（K23）：成片校验没通过时的原因先人话化再显示，不再带出原始报错。",
       "filesRef": "index/embedded-video-studio.json"
     },
     {

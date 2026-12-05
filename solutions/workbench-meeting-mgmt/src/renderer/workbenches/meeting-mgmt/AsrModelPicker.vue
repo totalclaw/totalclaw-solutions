@@ -146,7 +146,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import type { MmModelDownloadState } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
-import { errorMessage, mm, onMmEvent, openExternalUrl } from './shared';
+import { errorMessage, errorText, mm, onMmEvent, openExternalUrl } from './shared';
 import { mmConfirm } from './mmConfirm';
 
 type Engine = 'firered' | 'sensevoice';
@@ -231,7 +231,7 @@ function applyDownload(dl: MmModelDownloadState | undefined): void {
   } else {
     installPct.value = null;
     if (dl.error) {
-      error.value = dl.error;
+      error.value = errorText(dl.error, i18nT('下载失败'));
       installLine.value = '';
     } else if (wasActive) {
       installLine.value = dl.line || i18nT('下载完成');
@@ -292,7 +292,7 @@ function testCloud(): Promise<void> {
   return act('test', async () => {
     const r = await mm<{ ok: boolean; ms?: number; error?: string }>('asr.cloud.test', cloudPayload());
     testOk.value = !!r?.ok;
-    testMsg.value = r?.ok ? i18nT('连接正常（{n} 毫秒），地址、模型和 API Key 都对', { n: r.ms ?? 0 }) : (r?.error || i18nT('连接失败'));
+    testMsg.value = r?.ok ? i18nT('连接正常（{n} 毫秒），地址、模型和 API Key 都对', { n: r.ms ?? 0 }) : errorText(r?.error, i18nT('连接失败'));
   });
 }
 function saveCloud(): Promise<void> {
@@ -358,7 +358,7 @@ async function installAll(ids: string[], force = false): Promise<void> {
       installLine.value = i18nT('开始下载…');
       if (force && a.remove) await a.remove(id);
       const r = await a.install(id);
-      if (!r?.ok) { error.value = r?.error || i18nT('下载失败'); break; }
+      if (!r?.ok) { error.value = errorText(r?.error, i18nT('下载失败')); break; }
       await load();
     }
     if (!error.value) installLine.value = i18nT('下载完成');

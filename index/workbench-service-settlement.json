@@ -1,12 +1,12 @@
 {
   "id": "workbench-service-settlement",
-  "version": "2.0.6",
-  "treeDigest": "d09e8571d2b9e759b994d73dbb0e392637dba9798bc47eb0a4f9b66c3b3e30e6",
+  "version": "2.0.7",
+  "treeDigest": "90b7488e27b49f60e7af53338300a73412d4b3f562d87fb8e892ff3d96f570ed",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 2389,
-      "sha256": "ae75c12e395f28af25488a052c6cf7ee80332b2f2d83938d9988ef3c3a1a6502"
+      "size": 2614,
+      "sha256": "8ec08372bf4e6c33c0707d54aafda77f8768c55168a4fe2a705d6b900be725d0"
     },
     {
       "path": "README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2221,
-      "sha256": "a0129abdb93ae2db5d29a8603bb232d7fbdb11d4170c14b59cb02ef7a5d97171"
+      "sha256": "1241353f867d3e519fd8f01db52178ac73a3979bee1a420ff6bd5dbfd9bbc518"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.7",
+      "ref": "workbench-service-settlement@2.0.7",
+      "treeDigest": "90b7488e27b49f60e7af53338300a73412d4b3f562d87fb8e892ff3d96f570ed",
+      "filesRef": "index/workbench-service-settlement/2.0.7.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.6",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.6",
       "ref": "workbench-service-settlement@2.0.6",

@@ -110,7 +110,7 @@
               <td class="dmp-t">
                 <strong class="ellipsis">{{ t.videoTitle || $t('（当前页选中的视频）') }}</strong>
                 <small v-if="t.note" class="ch-muted">{{ t.note }}</small>
-                <small v-if="t.pausedReason" class="ch-msg bad">{{ t.pausedReason }} <button type="button" class="ch-btn xs" @click="resume(t.id)">{{ $t('恢复') }}</button></small>
+                <small v-if="t.pausedReason" class="ch-msg bad">{{ serverNotice(t.pausedReason, $t('已暂停')) }} <button type="button" class="ch-btn xs" @click="resume(t.id)">{{ $t('恢复') }}</button></small>
               </td>
               <td>
                 <span v-if="!t.enabled" class="ch-chip warn">{{ $t('已停用') }}</span>
@@ -190,7 +190,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { t as i18nT } from '../../../i18n';
 import type { CreatorPlatformId } from '../../../../shared/creatorHub/platforms';
 import { inScope, TaskCancelled, useHub } from '../console/hubContext';
-import { errorMessage, fmtNum, fmtTime, hub as call, platformName } from '../shared';
+import { errorMessage, fmtNum, fmtTime, hub as call, serverNotice, platformName } from '../shared';
 import { capturePage, openForUser } from '../pageIo';
 import StickyProgress from '../../service-settlement/StickyProgress.vue';
 import StepCard from '../../service-settlement/StepCard.vue';
@@ -370,7 +370,7 @@ async function runNow(t: DanmakuTarget): Promise<void> {
       if (!res.ran || !res.ok) throw resultError(res.message, res.code);
       return res;
     });
-    hub.toast('success', r.message);
+    hub.toast('success', serverNotice(r.message, i18nT('已完成')));
   } catch (e) {
     if (!(e instanceof TaskCancelled)) hub.toast('warn', errorMessage(e));
   } finally {

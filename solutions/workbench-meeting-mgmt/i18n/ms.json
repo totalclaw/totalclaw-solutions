@@ -1928,5 +1928,7 @@
   "转写时按术语表识别行业词，不用等大模型校对；术语表为空时不起作用。": "Istilah industri dalam glosari dikenal pasti semasa transkripsi tanpa menunggu semakan AI. Tiada kesan apabila glosari kosong.",
   "热词增强模型未下载": "Model kata kunci belum dimuat turun",
   "下载后（约 {n} MB），本机转写时就按术语表识别行业词，比只靠大模型校对准；录音不出这台电脑。": "Selepas dimuat turun (kira-kira {n} MB), transkripsi setempat mengenal pasti istilah industri dalam glosari, lebih tepat daripada bergantung pada semakan AI sahaja. Rakaman tidak keluar dari komputer ini.",
-  "公司自己的指标名、仓号、班次、产品名、客户名等。语音识别常把这类词听成读音相近的别的词（「漏扫率」听成「漏水率」）：下好热词增强模型后，转写时就按这张表识别；连上大模型时，校对还会再按它改一遍。": "Nama metrik, kod gudang, syif, nama produk dan nama pelanggan syarikat anda sendiri. Pengecaman pertuturan sering mendengar perkataan ini sebagai perkataan lain yang bunyinya hampir sama: selepas model kata kunci dimuat turun, transkripsi mengenal pastinya berdasarkan senarai ini, dan apabila model AI disambungkan, semakan membetulkannya sekali lagi berdasarkan senarai ini."
+  "公司自己的指标名、仓号、班次、产品名、客户名等。语音识别常把这类词听成读音相近的别的词（「漏扫率」听成「漏水率」）：下好热词增强模型后，转写时就按这张表识别；连上大模型时，校对还会再按它改一遍。": "Nama metrik, kod gudang, syif, nama produk dan nama pelanggan syarikat anda sendiri. Pengecaman pertuturan sering mendengar perkataan ini sebagai perkataan lain yang bunyinya hampir sama: selepas model kata kunci dimuat turun, transkripsi mengenal pastinya berdasarkan senarai ini, dan apabila model AI disambungkan, semakan membetulkannya sekali lagi berdasarkan senarai ini.",
+  "声纹采集失败": "Pengambilan cap suara gagal",
+  "操作失败，请稍后重试": "Operasi gagal, sila cuba semula nanti"
 }

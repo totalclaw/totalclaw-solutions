@@ -28,7 +28,7 @@
           <small class="ch-muted">{{ fmtTime(last.at) }} · {{ $t('{p0} 毫秒', { p0: last.ms }) }}</small>
         </p>
         <p v-if="last.ok" class="ch-muted">{{ $t('服务 {p0} · 协议 {p1} · {p2} 个工具', { p0: last.serverName || '-', p1: last.protocolVersion || '-', p2: last.tools.length }) }}</p>
-        <p v-if="last.error" class="ch-msg bad">{{ last.error }}</p>
+        <p v-if="last.error" class="ch-msg bad">{{ errorMessage(last.error) }}</p>
       </div>
     </section>
 
@@ -111,7 +111,7 @@ async function test(): Promise<void> {
   try {
     const r = await call<{ result: McpTestResult; status: McpStatus }>('ai.mcp.test');
     ai.mcp = r.status;
-    hub.toast(r.result.ok ? 'success' : 'error', r.result.ok ? i18nT('测试通过：{p0} 个工具', { p0: r.result.tools.length }) : r.result.error || i18nT('测试没通过'));
+    hub.toast(r.result.ok ? 'success' : 'error', r.result.ok ? i18nT('测试通过：{p0} 个工具', { p0: r.result.tools.length }) : (r.result.error ? errorMessage(r.result.error) : i18nT('测试没通过')));
   } catch (e) {
     hub.toast('error', errorMessage(e));
   } finally {

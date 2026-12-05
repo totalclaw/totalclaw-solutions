@@ -31,7 +31,7 @@
         </template>
         <div v-if="hw.installing && hw.pct !== null" class="mm-sa__hwbar"><i :style="{ width: `${hw.pct}%` }"></i></div>
         <small v-if="hw.line" class="ss-muted mono" data-test="mm-ai-hotword-log">{{ hw.line }}</small>
-        <p v-if="hw.error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ hw.error }}</p>
+        <p v-if="hw.error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ errorText(hw.error, $t('下载失败')) }}</p>
       </div>
     </section>
 
@@ -66,7 +66,7 @@ import type { MmModelDownloadState, MmSettings } from '../../../shared/meetingMg
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import AsrModelPicker from './AsrModelPicker.vue';
-import { errorMessage, mm, onMmEvent } from './shared';
+import { errorMessage, errorText, mm, onMmEvent } from './shared';
 
 const props = defineProps<{ settings: MmSettings }>();
 const emit = defineEmits<{ (e: 'saved', s?: MmSettings): void }>();
@@ -97,7 +97,7 @@ function applyHwDownload(dl: MmModelDownloadState | undefined): boolean {
     hw.error = '';
   } else if (was) {
     hw.pct = null;
-    if (dl.error) { hw.error = dl.error; hw.line = ''; } else hw.line = dl.line || i18nT('下载完成');
+    if (dl.error) { hw.error = errorText(dl.error, i18nT('下载失败')); hw.line = ''; } else hw.line = dl.line || i18nT('下载完成');
   }
   return was && !busy;
 }

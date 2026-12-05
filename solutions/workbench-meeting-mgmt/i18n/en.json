@@ -1928,5 +1928,7 @@
   "转写时按术语表识别行业词，不用等大模型校对；术语表为空时不起作用。": "Industry terms in the glossary are recognized during transcription, without waiting for AI proofreading. Has no effect when the glossary is empty.",
   "热词增强模型未下载": "Hot-word model not downloaded",
   "下载后（约 {n} MB），本机转写时就按术语表识别行业词，比只靠大模型校对准；录音不出这台电脑。": "After downloading (about {n} MB), local transcription recognizes the industry terms in the glossary, which is more accurate than relying on AI proofreading alone. Recordings never leave this computer.",
-  "公司自己的指标名、仓号、班次、产品名、客户名等。语音识别常把这类词听成读音相近的别的词（「漏扫率」听成「漏水率」）：下好热词增强模型后，转写时就按这张表识别；连上大模型时，校对还会再按它改一遍。": "Your company's own metric names, warehouse codes, shifts, product and customer names. Speech recognition often hears these as other words that sound similar: once the hot-word model is downloaded, transcription recognizes them using this list, and when an AI model is connected, proofreading corrects them against it again."
+  "公司自己的指标名、仓号、班次、产品名、客户名等。语音识别常把这类词听成读音相近的别的词（「漏扫率」听成「漏水率」）：下好热词增强模型后，转写时就按这张表识别；连上大模型时，校对还会再按它改一遍。": "Your company's own metric names, warehouse codes, shifts, product and customer names. Speech recognition often hears these as other words that sound similar: once the hot-word model is downloaded, transcription recognizes them using this list, and when an AI model is connected, proofreading corrects them against it again.",
+  "声纹采集失败": "Voiceprint capture failed",
+  "操作失败，请稍后重试": "The operation failed. Please try again later."
 }

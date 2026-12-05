@@ -1,0 +1,47 @@
+{
+  "id": "workbench-biz-automation",
+  "version": "2.0.11",
+  "treeDigest": "aab506f2790b36a6ea599a1e454a1e9f17daf3187264e4da6a82eb163cd61eee",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 3988,
+      "sha256": "0ff7f1c1335a6ce8938728615e0f60f72e25df7e547019428f471b28cf197688"
+    },
+    {
+      "path": "README.md",
+      "size": 1480,
+      "sha256": "e131bc295f356bbe3294d4a09d00a5722c91bd0fccf803e788cbd92dda0cd012"
+    },
+    {
+      "path": "dist/host-modules.json",
+      "size": 2248,
+      "sha256": "f9af685895d5e4e2417a171e47298410ec5da48cf8783f654e3d454e53339a9f"
+    },
+    {
+      "path": "dist/main.cjs",
+      "size": 171573,
+      "sha256": "5e23e89fc90dd1fcba631b2120b89c8bd4c3decce0f79a065cddaa6b83838556"
+    },
+    {
+      "path": "dist/renderer.mjs",
+      "size": 283902,
+      "sha256": "048fd14b44a009c948c7dc7765ab407c421aeee13dbb3dbae83f626282b9e5b4"
+    },
+    {
+      "path": "dist/style.css",
+      "size": 30807,
+      "sha256": "f16fab16ca74002a458e9bdbb6be8d148de66e482bae4d536901ea516d6c942a"
+    },
+    {
+      "path": "migrations/README.md",
+      "size": 296,
+      "sha256": "6c3df3a98c2e1edd97d979407b0361a4361842982960b8e6cab3dccd620c9f1e"
+    },
+    {
+      "path": "solution.json",
+      "size": 2356,
+      "sha256": "3ec18fdae35e5e72240c2b372a004f621050744c9bb728de65f386b10e312729"
+    }
+  ]
+}

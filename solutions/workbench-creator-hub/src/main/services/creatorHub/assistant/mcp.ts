@@ -13,6 +13,7 @@ import { t as i18nT } from '@totalclaw/i18n';
 import { MCP_SCRIPT_VERSION, MCP_SERVER_NAME, MCP_TOOL_NAMES, mcpScriptSource } from './mcpScript';
 import type { AssistantStore } from './store';
 import type { McpStatus, McpTestResult } from './types';
+import { userFacingError } from '../../../utils/userFacingError';
 
 export const MCP_SCRIPT_REL = 'creator-hub/mcp/creator-hub-mcp.mjs';
 
@@ -65,7 +66,7 @@ export function probeMcp(o: ProbeOptions): Promise<Omit<McpTestResult, 'at'>> {
     });
     child.stderr.setEncoding('utf8');
     child.stderr.on('data', (c: string) => { stderr = (stderr + c).slice(-2000); });
-    child.on('error', (e) => done({ ok: false, tools: [], error: i18nT('启动失败：{p0}', { p0: e.message }) }));
+    child.on('error', (e) => done({ ok: false, tools: [], error: i18nT('启动失败：{p0}', { p0: userFacingError(e, i18nT('操作失败，请稍后重试')) }) }));
     child.on('exit', (code) => done({ ok: false, tools: [], error: i18nT('服务提前退出（退出码 {p0}）', { p0: String(code) }) + (stderr ? ` · ${stderr.slice(-300)}` : '') }));
     void (async () => {
       const init = await request(1, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'totalclaw-self-test', version: '1' } });

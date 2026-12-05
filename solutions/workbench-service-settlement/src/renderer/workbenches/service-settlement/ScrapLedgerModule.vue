@@ -57,7 +57,7 @@
                   <td class="num">{{ s.error ? '—' : s.units }}</td>
                   <td class="num">{{ s.error ? '—' : s.kept }}</td>
                   <td>
-                    <span v-if="s.error" class="ss-chip bad" :title="s.error"><i class="ri-error-warning-line"></i>{{ $t('解析失败') }}</span>
+                    <span v-if="s.error" class="ss-chip bad" :title="errorMessage(s.error)"><i class="ri-error-warning-line"></i>{{ $t('解析失败') }}</span>
                     <span v-else-if="(s.kind === 'oem' && !s.supplier) || !s.processNo" class="ss-chip warn">{{ $t('待补填') }}</span>
                     <span v-else class="ss-chip ok">{{ $t('已识别') }}</span>
                   </td>
@@ -65,7 +65,7 @@
               </tbody>
             </table>
           </div>
-          <p v-for="s in sourceErrors" :key="s.path" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ s.error }}</p>
+          <p v-for="s in sourceErrors" :key="s.path" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ errorMessage(s.error) }}</p>
         </template>
 
         <div class="ss-grid two">

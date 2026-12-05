@@ -737,7 +737,7 @@ async function loadDemoMaterials(): Promise<void> {
   // 随包演示素材先复制到 <文稿>/TotalClaw/慈善演示素材/（幂等，安装目录只读），产物写到其下 输出/<时间戳>/
   let r: { ok: boolean; dir?: string; error?: string } | null = null;
   try { r = await api().demoMaterials(); } catch (e) { r = { ok: false, error: errorMessage(e) }; }
-  if (!r?.ok || !r.dir) { notif.warn(r?.error || i18nT('演示素材准备失败，请手动选择素材目录')); return; }
+  if (!r?.ok || !r.dir) { notif.warn(errorMessage(r?.error, i18nT('演示素材准备失败，请手动选择素材目录'))); return; }
   await scan({ dir: r.dir });
   if (steps.value.runtime.material.state === 'failed') return;
   if (!archive.value && prebaked.value?.archive) archive.value = clone(prebaked.value.archive);
@@ -830,7 +830,7 @@ async function extractPdf(): Promise<void> {
 async function ensureRun(): Promise<boolean> {
   if (runId.value && outDir.value) return true;
   const r = await api().startRun({ dir: dir.value || undefined });
-  if (!r?.ok || !r.runId || !r.outDir) { notif.warn(r?.error || i18nT('无法建立本次运行的输出目录')); return false; }
+  if (!r?.ok || !r.runId || !r.outDir) { notif.warn(errorMessage(r?.error, i18nT('无法建立本次运行的输出目录'))); return false; }
   runId.value = r.runId; outDir.value = r.outDir; dir.value = r.dir || dir.value;
   await loadHistory();
   return true;
@@ -1256,7 +1256,7 @@ async function loadHistory(): Promise<void> {
 async function openVerified(path: string): Promise<void> {
   const kind = /\.mp4$/i.test(path) ? 'video' : /\.mp3$/i.test(path) ? 'audio' : /\.pdf$/i.test(path) ? 'pdf' : 'image';
   const r = await api().fileUrl({ path, kind });
-  if (!r?.ok) { notif.error(r?.error || i18nT('文件已不存在')); await loadHistory(); return; }
+  if (!r?.ok) { notif.error(errorMessage(r?.error, i18nT('文件已不存在'))); await loadHistory(); return; }
   openPath(path);
 }
 /**
@@ -1265,7 +1265,7 @@ async function openVerified(path: string): Promise<void> {
  */
 async function publishFromHistory(run: CharityHistoryRun, lang: Lang, path: string, mode: CharityVideoMode): Promise<void> {
   const r = await api().fileUrl({ path, kind: 'video' });
-  if (!r?.ok || !r.url) { notif.error(r?.error || i18nT('文件已不存在')); await loadHistory(); return; }
+  if (!r?.ok || !r.url) { notif.error(errorMessage(r?.error, i18nT('文件已不存在'))); await loadHistory(); return; }
   publishPick.value = { path, lang, runId: run.runId, archive: run.archive, mode };
   publishLang.value = lang;
   publishCaption.value = '';
@@ -1283,7 +1283,7 @@ function clearPublishPick(): void {
 
 async function previewHistoryVideo(path: string, mode: CharityVideoMode): Promise<void> {
   const r = await api().fileUrl({ path, kind: 'video' });
-  if (!r?.ok || !r.url) { notif.error(r?.error || i18nT('文件已不存在')); await loadHistory(); return; }
+  if (!r?.ok || !r.url) { notif.error(errorMessage(r?.error, i18nT('文件已不存在'))); await loadHistory(); return; }
   historyVideoMode.value = mode;
   historyVideoUrl.value = r.url;
 }

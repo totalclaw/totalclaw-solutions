@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { ExtractedDoc } from '../documentExtractor';
 import { t as i18nT } from '@totalclaw/i18n';
+import { userFacingError } from '../../utils/userFacingError';
 
 /** 中文政策专用；不能修改沙特业务通用 OCR 的默认语种。 */
 export function readableChinese(text: string): boolean {
@@ -26,14 +27,14 @@ export async function readPolicyPages(doc: ExtractedDoc, path: string, io: {
       if (p.ok && typeof p.text === 'string' && readableChinese(p.text)) accepted.set(Number(p.page), p.text);
       else errors.push(i18nT('第 {p0} 页本地 OCR：{p1}', { p0: p.page, p1: p.error ? JSON.stringify(p.error) : '未通过中文正文检查' }));
     }
-  } catch (e) { errors.push(i18nT('本地 OCR：{p0}', { p0: (e as Error).message })); }
+  } catch (e) { errors.push(i18nT('本地 OCR：{p0}', { p0: userFacingError(e, i18nT('处理失败')) })); }
   const remaining = pending.filter(p => !accepted.has(p));
   if (remaining.length) {
     try {
       for (const p of await io.vision(remaining)) {
         if (remaining.includes(p.page) && readableChinese(p.text)) accepted.set(p.page, p.text);
       }
-    } catch (e) { errors.push(i18nT('视觉识别：{p0}', { p0: (e as Error).message })); }
+    } catch (e) { errors.push(i18nT('视觉识别：{p0}', { p0: userFacingError(e, i18nT('处理失败')) })); }
   }
   const failed = pending.filter(p => !accepted.has(p));
   if (failed.length) throw new Error(i18nT('第 {p0} 页未获得可读中文正文，停止规则抽取。{p1}', { p0: failed.join('、'), p1: errors.join('；') || '本地及视觉识别均未返回有效文字' }));

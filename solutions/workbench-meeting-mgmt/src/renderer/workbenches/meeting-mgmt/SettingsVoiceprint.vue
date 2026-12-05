@@ -14,7 +14,7 @@
     <p class="ss-muted mm-sv__tip">{{ $t('每人的采集链接都带本人令牌（等同免登），只能本人打开录自己的声纹；复制时按人一条一行。') }}</p>
     <p v-if="sendResult" class="ss-note" :class="sendResult.failed.length ? 'warn' : 'ok'" data-test="mm-vp-send-result">
       <i :class="sendResult.failed.length ? 'ri-alert-line' : 'ri-checkbox-circle-line'"></i>
-      {{ $t('已推送 {a} 人', { a: sendResult.sent }) }}<template v-if="sendResult.failed.length">{{ $t('，{b} 人失败：{names}', { b: sendResult.failed.length, names: sendResult.failed.slice(0, 6).map((f) => $t('{p0}（{p1}）', { p0: personName(f.personId), p1: f.error })).join($t('；')) }) }}</template>
+      {{ $t('已推送 {a} 人', { a: sendResult.sent }) }}<template v-if="sendResult.failed.length">{{ $t('，{b} 人失败：{names}', { b: sendResult.failed.length, names: sendResult.failed.slice(0, 6).map((f) => $t('{p0}（{p1}）', { p0: personName(f.personId), p1: errorText(f.error, $t('发送失败')) })).join($t('；')) }) }}</template>
     </p>
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
     <div v-if="picking" class="mm-sv__picked" data-test="mm-vp-picked">
@@ -200,7 +200,7 @@ import TModal from '../../components/TModal.vue';
 import PersonChip from './PersonChip.vue';
 import PersonPicker from './PersonPicker.vue';
 import VoiceRecorder from './VoiceRecorder.vue';
-import { errorMessage, mm, mmBoot } from './shared';
+import { errorMessage, errorText, mm, mmBoot } from './shared';
 import { copyText, filePath, fmtMs, matchPerson, paginate, pickUrl, ratioPct, selectAllState, toggleAllSelected, voiceprintTargets } from './pagesLogic';
 
 interface VpRow {

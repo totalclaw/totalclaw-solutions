@@ -47,6 +47,7 @@ import { CLOUD_ASR_PRESETS, cloudAsrPreset, cloudTranscribe, normalizeBaseUrl, s
 import { dueReminders, startMeetingScheduler, type ReminderAction } from './scheduler';
 import { buildGroupUrl, buildMobileUrl, buildVoiceprintUrl, isLanOnlyUrl, startMeetingMobileServer } from './mobile/server';
 import { canSealSecret, sealSecret, unsealSecret } from '../sealedSecret';
+import { userFacingError } from '../../utils/userFacingError';
 
 // ─── 外部模块（B 流水线 / C 企微、提醒、手机页）的接口：按文档 3.1 的签名；单测可整体替换 ─────
 
@@ -647,7 +648,7 @@ export class MeetingMgmtService {
           // 企微照收但这个人收不到（不在应用可见范围 / 已离职 / 没有许可）：算失败
           r = sent.ok && sent.invalidUsers?.includes(uid) ? { ok: false, error: i18nT('接收人不在企微应用可见范围内或已离职，收不到卡片') } : sent;
         } catch (e) {
-          r = { ok: false, error: (e as Error)?.message || i18nT('发送失败') };
+          r = { ok: false, error: userFacingError(e, i18nT('发送失败')) };
         }
       }
       const at = this.nowFn();
@@ -724,7 +725,7 @@ export class MeetingMgmtService {
           url: base ? buildGroupUrl(base, first.link) : '', buttonText: noticeButtonText(first.type), lanOnly: !!base && isLanOnlyUrl(base),
         }));
       } catch (e) {
-        r = { ok: false, error: (e as Error)?.message || i18nT('发送失败') };
+        r = { ok: false, error: userFacingError(e, i18nT('发送失败')) };
       }
       const at = this.nowFn();
       const ids = new Set(g.map((n) => n.id));
@@ -1961,7 +1962,7 @@ export class MeetingMgmtService {
         try {
           next = await client.fetchOrg();
         } catch (e) {
-          const result: MmOrgSyncResult = { at: this.nowFn(), by: me.id, source, added: [], changed: [], left: [], error: (e as Error)?.message || i18nT('同步失败') };
+          const result: MmOrgSyncResult = { at: this.nowFn(), by: me.id, source, added: [], changed: [], left: [], error: userFacingError(e, i18nT('同步失败')) };
           this.store.update((st) => { st.org.lastSync = result; });
           this.changed('org');
           return result;
@@ -2294,7 +2295,7 @@ export class MeetingMgmtService {
           summary: i18nT('用于在会议纪要里自动识别你的发言，需要本人授权同意。没打开过个人专属链接的同事，请先找管理员要一次链接。'),
           mentions: todo.map((x) => this.mentionOf(x, x.name)),
           url: buildGroupUrl(this.linkBase(), null, 'voiceprint'), buttonText: i18nT('去采集'), lanOnly: this.lanOnly(),
-        })).catch((e: Error) => ({ ok: false, error: e?.message }));
+        })).catch((e: Error) => ({ ok: false, error: userFacingError(e, i18nT('发送失败')) }));
         return r.ok
           ? { sent: todo.length, failed: [], group: true, recollect: t.recollect.length }
           : { sent: 0, failed: todo.map((x) => ({ personId: x.id, error: r.error || i18nT('发送失败') })), group: true, recollect: t.recollect.length };
@@ -2313,7 +2314,7 @@ export class MeetingMgmtService {
             : i18nT('为了在会议纪要里自动识别你的发言，请录 10~15 秒声音完成声纹采集（需本人授权同意）。')) + (this.lanOnly() ? `<div class="gray">${lanLinkNote()}</div>` : ''),
           url: this.personUrl(person.id, { page: 'voiceprint' }),
           btntxt: i18nT('去采集'),
-        }).catch((e: Error) => ({ ok: false, error: e?.message }));
+        }).catch((e: Error) => ({ ok: false, error: userFacingError(e, i18nT('发送失败')) }));
         if (r.ok) sent += 1; else failed.push({ personId: person.id, error: r.error || i18nT('发送失败') });
       }
       return { sent, failed, recollect: t.recollect.length };
@@ -2711,9 +2712,12 @@ export class MeetingMgmtService {
         this.afterTranscribed(out.m, out.pending, out.projectName, now);
       } catch (e) {
         if (ctrl.signal.aborted) return;
-        const msg = (e as Error)?.message || i18nT('处理失败');
-        const detail = typeof (e as any)?.detail === 'string' ? (e as any).detail.trim() : '';
-        this.warn('pipeline failed', { meetingId, error: msg, ...(detail ? { detail } : {}) });
+        // 界面 / 手机页 / 通知里给的是界面语言的一句话（K23）；技术原文进日志与处理记录里的「诊断详情」
+        const raw = (e as Error)?.message || '';
+        const msg = raw ? userFacingError(e, i18nT('处理失败')) : i18nT('处理失败');
+        const ownDetail = typeof (e as any)?.detail === 'string' ? (e as any).detail.trim() : '';
+        const detail = ownDetail || (raw && raw !== msg ? raw : '');
+        this.warn('pipeline failed', { meetingId, error: raw || msg, ...(detail ? { detail } : {}) });
         let failed: { m: MmMeeting; projectName: string } | null = null;
         try {
           failed = this.store.update((st) => {
@@ -2798,7 +2802,7 @@ export class MeetingMgmtService {
       onStage('transcribe', 7, i18nT('本地语音模型已修复，正在重新转写…'));
       return { ok: true };
     } catch (e: any) {
-      return { ok: false, error: String(e?.message || e || i18nT('自动修复模型失败')) };
+      return { ok: false, error: userFacingError(e, i18nT('自动修复模型失败')) };
     } finally {
       this.modelDownloadRunning = false;
       if (this.modelDownload.queue.length && !this.stopped) void this.track(this.runModelDownloadQueue());

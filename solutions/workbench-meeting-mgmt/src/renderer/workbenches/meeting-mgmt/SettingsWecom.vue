@@ -10,7 +10,7 @@
     </header>
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
     <p v-if="testResult" class="ss-note" :class="testResult.ok ? 'ok' : 'danger'" data-test="mm-wecom-test-result">
-      <i :class="testResult.ok ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'"></i>{{ testResult.ok ? $t('连接正常') : (testResult.error || $t('连接失败')) }}
+      <i :class="testResult.ok ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'"></i>{{ testResult.ok ? $t('连接正常') : errorText(testResult.error, $t('连接失败')) }}
     </p>
 
     <section class="mm-sw__form">
@@ -51,7 +51,7 @@
       </label>
       <p class="ss-muted">{{ $t('地址里的 key 等于发消息的凭据，只保存在本机（系统加密存储），不会显示出来。配了自建应用时通知发给个人，群机器人不再发。群消息里的按钮不带个人令牌：手机上打开过自己专属链接的人点了能直接进入。每个机器人每分钟最多发 20 条，同一事件的几个人合成一条。') }}</p>
       <p v-if="hookResult" class="ss-note" :class="hookResult.ok ? 'ok' : 'danger'" data-test="mm-webhook-result">
-        <i :class="hookResult.ok ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'"></i>{{ hookResult.ok ? $t('已发到群里，请到企微群里看一眼') : (hookResult.error || $t('发送失败')) }}
+        <i :class="hookResult.ok ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'"></i>{{ hookResult.ok ? $t('已发到群里，请到企微群里看一眼') : errorText(hookResult.error, $t('发送失败')) }}
       </p>
       <div class="ss-actions">
         <button type="button" class="ss-btn primary" :disabled="busy || !hook.trim()" data-test="mm-webhook-save" @click="saveHook"><i :class="busy && acting === 'hook' ? 'ri-loader-4-line spin' : 'ri-save-line'"></i>{{ $t('保存') }}</button>
@@ -89,7 +89,7 @@ import type { MmSettings } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useDialog } from '../../composables/useDialog';
 import { useNotificationStore } from '../../stores/notification';
-import { errorMessage, mm, mmBoot, openExternalUrl, refreshBoot, WECOM_URLS } from './shared';
+import { errorMessage, errorText, mm, mmBoot, openExternalUrl, refreshBoot, WECOM_URLS } from './shared';
 import PushFailedList from './PushFailedList.vue';
 
 const props = defineProps<{ settings: MmSettings }>();

@@ -13,7 +13,7 @@
         <p v-else class="ch-muted ai-drawer-empty">{{ $t('问问本机数据，比如「最近 7 天哪个平台涨粉最快？」。只用这台电脑上已读到的数据回答，数字会逐个回核。') }}</p>
         <p v-if="hidden > 0" class="ch-muted ai-more">{{ $t('更早的 {p0} 问在完整页面里看', { p0: hidden }) }}</p>
       </div>
-      <p v-if="ai.error" class="ch-msg bad">{{ ai.error }}</p>
+      <p v-if="ai.error" class="ch-msg bad">{{ errorMessage(ai.error) }}</p>
       <Composer ref="composer" compact class="ai-drawer-foot" @stop="onStop" @sent="scrollToEnd" />
     </div>
     <button type="button" class="ai-fab" :class="{ on: open, busy: runningCount > 0 }" :title="$t('AI 助手')" :aria-expanded="open" data-test="ai-fab" @click="toggle">

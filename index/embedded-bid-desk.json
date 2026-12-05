@@ -1,12 +1,12 @@
 {
   "id": "embedded-bid-desk",
-  "version": "2.0.3",
-  "treeDigest": "038270377129c01ac8732bca7fc44444715d6370ee8bf61cf584bd66409cfae7",
+  "version": "2.0.4",
+  "treeDigest": "5b7cc92cafc4daff069a3df28c2a4ce741470aef5985fec819b7938d757601e3",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 1941,
-      "sha256": "b8b3531e85376e8c0cf8dc19fbe136c9215fa4aa228082c1a565b97cdb3c7cb7"
+      "size": 2124,
+      "sha256": "37ab9e95079863f2692b40623cf7ffc55291ba3a8f9ed254f09023a4236fd4c0"
     },
     {
       "path": "README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 1777,
-      "sha256": "4f5029c0d38fa92f587c527c40a046897fab0e29341589ceed011cb7611bd243"
+      "sha256": "ad62a50005855d4a6e561978629c2a15d6da1af5a0623a1a33fb069aa3cfee4f"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.4",
+      "ref": "embedded-bid-desk@2.0.4",
+      "treeDigest": "5b7cc92cafc4daff069a3df28c2a4ce741470aef5985fec819b7938d757601e3",
+      "filesRef": "index/embedded-bid-desk/2.0.4.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.6",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.3",
       "ref": "embedded-bid-desk@2.0.3",

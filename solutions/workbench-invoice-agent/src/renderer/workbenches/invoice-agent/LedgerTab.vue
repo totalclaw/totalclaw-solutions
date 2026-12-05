@@ -24,7 +24,7 @@
         <tbody>
           <template v-for="d in list" :key="d.id">
             <tr>
-              <td><span class="ss-chip" :class="statusClass(d.status)" :title="d.failReason || d.redReason">{{ statusLabel(d.status) }}</span></td>
+              <td><span class="ss-chip" :class="statusClass(d.status)" :title="d.failReason ? errorMessage(d.failReason) : d.redReason">{{ statusLabel(d.status) }}</span></td>
               <td>{{ d.buyerName }}<small v-if="d.buyerTaxNo" class="iv-sub">{{ d.buyerTaxNo }}</small></td>
               <td>{{ kindLabel(d.kind) }}</td>
               <td class="num">{{ money(d.total) }}</td>

@@ -2591,7 +2591,6 @@
   "缺 {n}": "{n} hilang",
   "缺少{p0}": "Tiada {p0}",
   "网络出口": "Laluan keluar rangkaian",
-  "网页没加载出来（{p0}）：请检查网络；开着系统代理 / VPN 的，把这个平台的网址设为直连后再试": "Halaman web tidak dimuatkan ({p0}): semak rangkaian anda. Jika proksi sistem atau VPN dihidupkan, tetapkan laman platform ini untuk bersambung terus, kemudian cuba lagi",
   "置顶": "pin ke atas",
   "置顶优先": "Disemat dahulu",
   "群组": "Kumpulan",
@@ -3380,5 +3379,11 @@
   "风控冷却后恢复": "Disambung semula selepas tempoh bertenang kawalan risiko",
   "风控探测": "Semakan kawalan risiko",
   "：": ": ",
-  "（{p0}）": "({p0})"
+  "（{p0}）": "({p0})",
+  "操作失败，请稍后重试": "Operasi gagal. Sila cuba lagi kemudian.",
+  "AI 没写出来，交给你写": "AI tidak dapat menulis yang ini, jadi diserahkan kepada anda",
+  "这次没读到内容，请稍后再试": "Tiada kandungan dibaca kali ini. Sila cuba lagi kemudian.",
+  "读取完成": "Bacaan selesai",
+  "这一步没读成，请稍后重试": "Langkah ini tidak dapat dibaca. Sila cuba lagi kemudian.",
+  "网页没加载出来：请检查网络；开着系统代理 / VPN 的，把这个平台的网址设为直连后再试": "Halaman web tidak dimuatkan: semak rangkaian anda. Jika proksi sistem atau VPN dihidupkan, tetapkan laman platform ini untuk bersambung terus, kemudian cuba lagi"
 }

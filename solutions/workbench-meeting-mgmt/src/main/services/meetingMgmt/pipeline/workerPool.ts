@@ -307,6 +307,7 @@ export function workerFailureError(info: WorkerFailureInfo, override?: { message
 /** 把 Python worker 启动阶段退出 / spawn 失败转成可操作的中文提示 + 完整诊断细节（进处理日志和主进程日志）。 */
 export function diagnoseWorkerStartFailure(info: WorkerStartFailureInfo): { message: string; detail: string; kind: WorkerErrorKind; reason?: WorkerErrorReason } {
   const e = workerFailureError({ ...info, phase: 'start' });
+  // user-error-ok：message 由 workerFailureError 按类别写成中文提示，原文在 detail（进处理日志）
   return { message: e.message, detail: e.detail, kind: e.kind, ...(e.reason ? { reason: e.reason } : {}) };
 }
 

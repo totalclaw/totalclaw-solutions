@@ -97,7 +97,7 @@ export async function installMeetingModel(
       if (p?.line) onProgress({ percent: typeof p.percent === 'number' ? p.percent : null, line: String(p.line).slice(0, 200) });
     });
   } catch (e: any) {
-    r = { ok: false, error: String(e?.message || e) };
+    r = { ok: false, error: userFacingError(e, i18nT('运行组件安装失败')) };
   }
   if (!r?.ok) {
     quarantined?.restore();

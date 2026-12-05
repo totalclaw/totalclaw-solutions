@@ -198,7 +198,7 @@ async function download(workId: string, url: string): Promise<void> {
     const rec = await hub<DownloadRecord>('download.work', { platform: p.id, workId, page });
     emit('changed');
     if (rec.state === 'done') say(i18nT('已保存到：{p0}', { p0: rec.path || '' }));
-    else say(rec.error || i18nT('没有保存'), true);
+    else say(rec.error ? errorMessage(rec.error) : i18nT('没有保存'), true);
   } catch (e) {
     say(errorMessage(e), true);
   } finally {

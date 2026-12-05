@@ -8,6 +8,7 @@
  */
 import { createHmac } from 'node:crypto';
 import type { NotifyChannel, NotifyChannelKind, NotifyEventKind, NotifyLogEntry } from '../../../shared/creatorHub/types';
+import { userFacingError } from '../../utils/userFacingError';
 
 export type FetchLike = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 
@@ -127,7 +128,7 @@ export async function sendAll(channels: NotifyChannel[], msg: NotifyMessage, dep
         deps.desktop?.(msg.title, msg.body);
         results.push({ channel: ch.id, ok: true });
       } catch (e) {
-        results.push({ channel: ch.id, ok: false, error: (e as Error)?.message || String(e) });
+        results.push({ channel: ch.id, ok: false, error: userFacingError(e) });
       }
       continue;
     }

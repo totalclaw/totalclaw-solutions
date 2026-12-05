@@ -133,7 +133,7 @@
             <td><span class="ch-chip">{{ accountName(b, m.accountId || m.platform) }}</span></td>
             <td class="chm-q">
               <a href="#" class="ellipsis" :title="m.query" @click.prevent="openTarget(m)">{{ m.query }}</a>
-              <small v-if="m.pausedReason" class="ch-msg bad">{{ m.pausedReason }} <button type="button" class="ch-btn xs" @click="resume(m.id)">{{ $t('恢复') }}</button></small>
+              <small v-if="m.pausedReason" class="ch-msg bad">{{ serverNotice(m.pausedReason, $t('已暂停')) }} <button type="button" class="ch-btn xs" @click="resume(m.id)">{{ $t('恢复') }}</button></small>
             </td>
             <td>
               <div class="chm-meta">
@@ -179,7 +179,7 @@ import { t as i18nT } from '../../../i18n';
 import { searchUrl, type CreatorPlatformId } from '../../../../shared/creatorHub/platforms';
 import type { MonitorInterval, MonitorKind, MonitorTarget } from '../../../../shared/creatorHub/types';
 import { inScope, useHub } from '../console/hubContext';
-import { accountName, errorMessage, fmtTime, hub as call, platformAccounts, platformName } from '../shared';
+import { accountName, errorMessage, fmtTime, hub as call, serverNotice, platformAccounts, platformName } from '../shared';
 import { contextFor, openForUser } from '../pageIo';
 import { monitorRunning, runMonitor } from '../monitorRunner';
 import { resultError } from '../console/taskRunner';
@@ -437,7 +437,7 @@ async function runNow(m: MonitorTarget): Promise<void> {
       if (!res.ran || !res.ok) throw resultError(res.message, res.code);
       return res;
     });
-    hub.toast('success', r.message);
+    hub.toast('success', serverNotice(r.message, i18nT('已完成')));
   } catch (e) {
     hub.toast('warn', errorMessage(e));
   } finally {

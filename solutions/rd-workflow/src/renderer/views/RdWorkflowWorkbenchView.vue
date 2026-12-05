@@ -172,6 +172,7 @@ import { useStepWatchdog } from '../composables/useStepWatchdog';
 import FileDiffViewer, { type RdFileChange } from '../components/rd/FileDiffViewer.vue';
 import { t as i18nT } from '../i18n';
 import { renderMarkdown } from '../utils/markdown';
+import { humanizeErrorMessage } from '../utils/humanize';
 import { RD_DEV_TYPES, RD_NODE_METAS, FIXED_RD_WORKFLOW_ID, buildRdWorkflow } from '../composables/rdWorkflow';
 
 const api = () => (window as any).electronAPI;
@@ -229,8 +230,8 @@ async function openDirPath(p?: string) {
   if (!p) return;
   try {
     const r: any = await api().solution?.openPath?.(p);
-    if (r && r.ok === false) startError.value = r.error || i18nT('打不开目录（可能还没生成，或已被移动）');
-  } catch (e: any) { startError.value = e?.message || String(e); }
+    if (r && r.ok === false) startError.value = humanizeErrorMessage(r.error, i18nT('打不开目录（可能还没生成，或已被移动）'));
+  } catch (e: any) { startError.value = humanizeErrorMessage(e, i18nT('打不开目录（可能还没生成，或已被移动）')); }
 }
 function openHistoryDir(h: RdHistoryEntry) { openDirPath(h.projectDir); }
 function reuseHistory(h: RdHistoryEntry) {
@@ -324,14 +325,14 @@ async function uploadDoc() {
   try {
     const r = await api().rdParseDoc();
     if (r?.canceled) return;
-    if (!r?.ok) { startError.value = r?.message || i18nT('解析失败'); return; }
-    attached.value = (r.files || []).map((f: any) => ({ name: f.name, reason: f.reason }));
+    if (!r?.ok) { startError.value = humanizeErrorMessage(r?.message, i18nT('解析失败')); return; }
+    attached.value = (r.files || []).map((f: any) => ({ name: f.name, reason: f.reason ? humanizeErrorMessage(f.reason, i18nT('文件解析失败')) : undefined }));
     if (r.combinedText) {
       form.requirement = (form.requirement.trim() ? form.requirement.trim() + '\n\n' : '') + r.combinedText;
     }
     startError.value = '';
   } catch (e: any) {
-    startError.value = e?.message || String(e);
+    startError.value = humanizeErrorMessage(e, i18nT('文件解析失败'));
   } finally {
     parsing.value = false;
   }
@@ -343,10 +344,10 @@ async function pickOutputDir() {
   try {
     const r = await api().rdPickOutputDir?.();
     if (r?.canceled) return;
-    if (!r?.ok) { startError.value = r?.message || i18nT('选择产出地址失败'); return; }
+    if (!r?.ok) { startError.value = humanizeErrorMessage(r?.message, i18nT('选择产出地址失败')); return; }
     if (r.dir) { form.outputDir = r.dir; startError.value = ''; }
   } catch (e: any) {
-    startError.value = e?.message || String(e);
+    startError.value = humanizeErrorMessage(e, i18nT('选择产出地址失败'));
   } finally {
     pickingDir.value = false;
   }
@@ -404,7 +405,7 @@ async function start() {
       for (const e of buf) { if (!e.runId || e.runId === newRunId) handleEvent(e); }
     }
   } catch (e: any) {
-    startError.value = e?.message || String(e);
+    startError.value = humanizeErrorMessage(e, i18nT('启动工作流失败'));
     running.value = false;
     runStatus.value = 'failed';
     // 启动失败（没配模型等）：历史里先留的那条不能一直停在「执行中」
@@ -538,7 +539,7 @@ async function respond(approved: boolean) {
     if (states[c.nodeId]) states[c.nodeId].status = approved ? 'done' : 'running';
     confirm.value = null;
   } catch (e: any) {
-    startError.value = e?.message || String(e);
+    startError.value = humanizeErrorMessage(e, i18nT('提交确认失败'));
   }
 }
 
@@ -571,7 +572,7 @@ async function goToChat(dir?: string, projName?: string): Promise<void> {
     if (conv?.navigateTo) router.push(conv.navigateTo);
     else router.push({ path: '/conversations', query: { id: convId } });
   } catch (e: any) {
-    startError.value = e?.message || String(e);
+    startError.value = humanizeErrorMessage(e, i18nT('进入对话失败，请重试'));
   } finally {
     chatBusy.value = '';
   }
@@ -590,7 +591,7 @@ async function cancel() {
     runStatus.value = 'cancelled';
     confirm.value = null;
     updateHistory(activeHistoryId, { status: 'cancelled' });
-  } catch (e: any) { startError.value = e?.message || String(e); }
+  } catch (e: any) { startError.value = humanizeErrorMessage(e, i18nT('取消失败')); }
 }
 function reset() {
   unsubscribe();

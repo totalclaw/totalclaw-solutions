@@ -30,7 +30,7 @@
                 <td class="ca-wrap"><button type="button" class="ss-link" @click="openPath(d.path)">{{ d.name }}</button><small v-if="d.warning" class="ss-muted"> · {{ d.warning }}</small></td>
                 <td><select :value="d.dept" @change="(e) => updateDoc(d.id, { dept: (e.target as HTMLSelectElement).value })"><option v-for="x in deptOptions(d.dept)" :key="x" :value="x">{{ x }}</option></select></td>
                 <td><select :value="d.category" @change="(e) => updateDoc(d.id, { category: (e.target as HTMLSelectElement).value })"><option value="">—</option><option v-for="x in catOptions(d.category)" :key="x" :value="x">{{ x }}</option></select></td>
-                <td><span class="ss-chip" :class="docStatusClass(d.status)"><i v-if="d.status === 'building'" class="ri-loader-4-line spin"></i>{{ docStatusLabel(d.status) }}</span><small v-if="d.error" class="ca-err">{{ d.error }}</small></td>
+                <td><span class="ss-chip" :class="docStatusClass(d.status)"><i v-if="d.status === 'building'" class="ri-loader-4-line spin"></i>{{ docStatusLabel(d.status) }}</span><small v-if="d.error" class="ca-err">{{ errorMessage(d.error) }}</small></td>
                 <td class="num">{{ d.chunks || '—' }}</td>
                 <td>
                   <button type="button" class="ss-btn sm ghost" :disabled="d.status === 'building'" :title="$t('重新构建')" @click="build([d.id])"><i class="ri-refresh-line"></i></button>

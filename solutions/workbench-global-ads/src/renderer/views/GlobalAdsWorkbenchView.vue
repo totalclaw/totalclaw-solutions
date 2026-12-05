@@ -974,7 +974,7 @@
             <i class="ri-key-2-line"></i> {{ $t('{p0}：{p1}', { p0: $t('缺少凭据项'), p1: platform.missingSecrets.join(', ') }) }}
           </p>
           <p v-else-if="platform.error" class="platform-warning">
-            <i class="ri-error-warning-line"></i>{{ platform.error }}
+            <i class="ri-error-warning-line"></i>{{ errorMessage(platform.error) }}
           </p>
           <div v-if="platform.capabilities.length" class="capabilities">
             <span v-for="cap in platform.capabilities.slice(0, 5)" :key="cap">{{ cap }}</span>
@@ -1018,8 +1018,8 @@
           </p>
           <div v-if="webSessions[platform.id]" class="web-session">
             <div>
-              <strong>{{ $t('Web 会话') }} · {{ webSessions[platform.id]?.state || $t('未知') }}</strong>
-              <span>{{ webSessions[platform.id]?.humanHint || webSessions[platform.id]?.human_hint || webSessions[platform.id]?.detail || webSessions[platform.id]?.errorMessage || webSessions[platform.id]?.error_message || $t('请以已打开浏览器中的真实页面为准。') }}</span>
+              <strong>{{ $t('Web 会话') }} · {{ webSessionStateLabel(webSessions[platform.id]?.state) }}</strong>
+              <span>{{ humanizeErrorMessage(webSessions[platform.id]?.humanHint || webSessions[platform.id]?.human_hint || webSessions[platform.id]?.detail || webSessions[platform.id]?.errorMessage || webSessions[platform.id]?.error_message, $t('请以已打开浏览器中的真实页面为准。')) }}</span>
             </div>
             <div class="web-session-actions">
               <button
@@ -5019,7 +5019,7 @@ async function startWebLogin(platform: PlatformCard): Promise<void> {
     if (result.state === 'ready') {
       notif.success(i18nT('{p0} Web 登录已验证就绪', { p0: platform.label }));
     } else if (result.state === 'failed' || result.state === 'timeout') {
-      notif.warn(String(result.errorMessage || result.error_message || i18nT('Web 登录会话未就绪')));
+      notif.warn(humanizeErrorMessage(result.errorMessage || result.error_message, i18nT('Web 登录会话未就绪')));
     } else {
       notif.info(i18nT('请在已打开的浏览器窗口中由本人完成登录，再点击“探测一次”'));
     }
@@ -5046,7 +5046,7 @@ async function pollWebLogin(platformId: PlatformId): Promise<void> {
       notif.success(i18nT('{p0} Web 登录已验证就绪', { p0: platformLabel(platformId) }));
       await refreshPlatforms();
     } else if (result.state === 'failed' || result.state === 'timeout') {
-      notif.warn(String(result.errorMessage || result.error_message || i18nT('Web 登录会话未就绪')));
+      notif.warn(humanizeErrorMessage(result.errorMessage || result.error_message, i18nT('Web 登录会话未就绪')));
     }
   } catch (error) {
     notif.fromException(i18nT('探测 Web 登录失败'), error);
@@ -5213,6 +5213,18 @@ function verificationLabel(value: AnyRecord | null): string {
     || value.status
     || i18nT('访问验证未通过'),
   );
+}
+
+/** Web 会话状态 → 界面语言（上游给的是 ready / failed / timeout 这类英文枚举，不直接上界面） */
+function webSessionStateLabel(state: unknown): string {
+  switch (String(state || '')) {
+    case 'ready': return i18nT('已就绪');
+    case 'failed': return i18nT('失败');
+    case 'cancelled': return i18nT('已取消');
+    case 'timeout': return i18nT('超时');
+    case '': return i18nT('未知');
+    default: return i18nT('进行中');
+  }
 }
 
 function webSessionTerminal(value: AnyRecord | null): boolean {

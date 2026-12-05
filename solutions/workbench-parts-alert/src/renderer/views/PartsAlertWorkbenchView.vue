@@ -138,7 +138,7 @@ onMounted(() => {
   off = onPaEvent((ev) => {
     // 定时运算跑完：页面开着就直接提示结果（成功 / 失败都说）
     if (ev?.type === 'schedule' && ev.payload?.message) {
-      const text = i18nT('定时运算：{p0}', { p0: String(ev.payload.message) });
+      const text = i18nT('定时运算：{p0}', { p0: ev.payload.ok ? String(ev.payload.message) : errorMessage(ev.payload.message) });
       if (ev.payload.ok) notif.info(text, 8000); else notif.error(text, 8000);
     }
     if (timer) return;

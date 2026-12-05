@@ -1,12 +1,12 @@
 {
   "id": "workbench-foreign-trade",
-  "version": "2.0.5",
-  "treeDigest": "b36397b63b249356012ba5edc51ddf2ebbc722601cf9d228d9d86908a2448836",
+  "version": "2.0.6",
+  "treeDigest": "c1c99112129458f8dcc9baa599ea123a8f01f1becbb159d3aea4521b973e4b4b",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 1780,
-      "sha256": "9f117d1b9815010563b125f11c7fb8e632ca00c2ff28567170a55efd98437719"
+      "size": 2089,
+      "sha256": "273f763eeb2686883af637855ffdd275003516dd3d46737e489169b29077928d"
     },
     {
       "path": "README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2577,
-      "sha256": "ecf837b22be0f22df2b3790081447e1b854e845fbd8a61a32bc7bd2bc4719741"
+      "sha256": "f775d4e16b64f7ae23b3d15a38c3a42a298f9503534d9398493f7d0047a3f3c0"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.6",
+      "ref": "workbench-foreign-trade@2.0.6",
+      "treeDigest": "c1c99112129458f8dcc9baa599ea123a8f01f1becbb159d3aea4521b973e4b4b",
+      "filesRef": "index/workbench-foreign-trade/2.0.6.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.7",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.5",
       "ref": "workbench-foreign-trade@2.0.5",

@@ -14,6 +14,7 @@ import { t as i18nT } from '@totalclaw/i18n';
 import { autoParallelism } from './pipeline/runtime';
 import { HOTWORD_MODEL_FILES, MEETING_HOTWORD_ID, hotwordModelTargetDir } from './pipeline/hotwordModel';
 import { diskFullError, ensureFreeSpace, freeDiskBytes, isDiskFullError } from './pipeline/audio';
+import { userFacingError } from '../../utils/userFacingError';
 
 export interface HardwareInfo {
   cpu: string;
@@ -454,7 +455,7 @@ export async function downloadMeetingModelFromCdn(
     return { ok: true, destDir: target.destDir };
   } catch (e: any) {
     const code = isDiskFullError(e) ? 'disk_full' : opts.signal?.aborted ? 'cancelled' : 'failed';
-    return { ok: false, error: String(e?.message || e), code };
+    return { ok: false, error: userFacingError(e, i18nT('操作失败，请稍后重试')), code };
   }
 }
 

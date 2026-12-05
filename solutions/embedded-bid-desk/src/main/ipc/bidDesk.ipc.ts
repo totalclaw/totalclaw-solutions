@@ -22,6 +22,7 @@ import {
 } from '@totalclaw/ipc-contracts';
 import { privateRoot } from '../services/accountScope';
 import type { IpcDeps } from './shared';
+import { userFacingError } from '../utils/userFacingError';
 import { t as i18nT } from '@totalclaw/i18n';
 
 const SNAPSHOT_VERSION = 2;
@@ -703,7 +704,7 @@ async function exportPackage(
     try { if (paths[0]) shell.showItemInFolder(paths[0]); } catch { /* ignore */ }
     return { ok: true, paths };
   } catch (error: any) {
-    return { ok: false, error: error?.message || String(error) };
+    return { ok: false, error: userFacingError(error, i18nT('导出失败')) };
   }
 }
 

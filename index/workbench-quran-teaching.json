@@ -1,12 +1,12 @@
 {
   "id": "workbench-quran-teaching",
-  "version": "2.0.2",
-  "treeDigest": "5958e278b03f990f7ac009481ae0f63c84951ee7b778c27c97ed09e4ec7205e3",
+  "version": "2.0.3",
+  "treeDigest": "e2fb58e3bb8d226841c506079346711ebe4f3a1da7dbf335f510e94f43bca13f",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 948,
-      "sha256": "d013c40e5612da4fc3927d45929fb18d67da10276e32aae539b51772883d8ca1"
+      "size": 1065,
+      "sha256": "164f2a43cf5959301ec1f273114db0440bdc51413abda80341f5891b95bf0bbe"
     },
     {
       "path": "README.md",
@@ -31,10 +31,21 @@
     {
       "path": "solution.json",
       "size": 2863,
-      "sha256": "4062e4a681517692e347ae0179c3f9ecfb532dbb3436fb2fa619d86e224027d1"
+      "sha256": "1faddf2ee23cffb58b4924d1b8532ad1090c4f90a40b4895adb5dd7b93cab27b"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.3",
+      "ref": "workbench-quran-teaching@2.0.3",
+      "treeDigest": "e2fb58e3bb8d226841c506079346711ebe4f3a1da7dbf335f510e94f43bca13f",
+      "filesRef": "index/workbench-quran-teaching/2.0.3.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.6",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.2",
       "ref": "workbench-quran-teaching@2.0.2",

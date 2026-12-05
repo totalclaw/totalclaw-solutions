@@ -1,0 +1,47 @@
+{
+  "id": "embedded-bid-desk",
+  "version": "2.0.4",
+  "treeDigest": "5b7cc92cafc4daff069a3df28c2a4ce741470aef5985fec819b7938d757601e3",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 2124,
+      "sha256": "37ab9e95079863f2692b40623cf7ffc55291ba3a8f9ed254f09023a4236fd4c0"
+    },
+    {
+      "path": "README.md",
+      "size": 721,
+      "sha256": "025425c2d208fd807fd6539704e07200d0799d6748953bdcf8fdd727621cf5ec"
+    },
+    {
+      "path": "dist/host-modules.json",
+      "size": 955,
+      "sha256": "9619c86192dfa7aa25c608dfb5fbe7c5500f53b7c6d29464e5bf65cf547a3a92"
+    },
+    {
+      "path": "dist/main.cjs",
+      "size": 36011,
+      "sha256": "a597dcf92d4761edf1dd08377017e202ca62b265dc4424127fdb0540dc82fd34"
+    },
+    {
+      "path": "dist/renderer.mjs",
+      "size": 148855,
+      "sha256": "3a3a7a59544ef87a7754630a101db9d0bfd7338b70c23a9f12a35df4d3228a07"
+    },
+    {
+      "path": "dist/style.css",
+      "size": 45362,
+      "sha256": "e1a7a5a9c8ce3be2ef50ec0993947471ce6b5784aeb7cd1fb3c172b8ab1495c5"
+    },
+    {
+      "path": "migrations/README.md",
+      "size": 296,
+      "sha256": "6c3df3a98c2e1edd97d979407b0361a4361842982960b8e6cab3dccd620c9f1e"
+    },
+    {
+      "path": "solution.json",
+      "size": 1777,
+      "sha256": "ad62a50005855d4a6e561978629c2a15d6da1af5a0623a1a33fb069aa3cfee4f"
+    }
+  ]
+}

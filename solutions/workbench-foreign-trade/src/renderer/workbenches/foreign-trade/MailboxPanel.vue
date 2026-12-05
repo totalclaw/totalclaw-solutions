@@ -72,10 +72,11 @@
         <label class="ft-check"><input v-model="d.input.autoReply" type="checkbox" />{{ $t('新询盘自动回复（规则在「新询盘处理」里设置）') }}</label>
       </div>
       <div v-if="d.testResult" class="ft-test">
+        <!-- user-error-ok：收 / 发信测试结果由主进程 testMailbox / humanizeMailError 写成人话 -->
         <span class="ss-chip" :class="d.testResult.imap.ok ? 'ok' : 'bad'">{{ $t('收信：{p0}', { p0: d.testResult.imap.message }) }}</span>
-        <span class="ss-chip" :class="d.testResult.smtp.ok ? 'ok' : 'bad'">{{ $t('发信：{p0}', { p0: d.testResult.smtp.message }) }}</span>
+        <span class="ss-chip" :class="d.testResult.smtp.ok ? 'ok' : 'bad'">{{ $t('发信：{p0}', { p0: d.testResult.smtp.message }) }}</span><!-- user-error-ok：同上 -->
       </div>
-      <p v-if="d.error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ d.error }}</p>
+      <p v-if="d.error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ d.error }}</p><!-- user-error-ok：d.error 赋值处已过 errorMessage 人话化 -->
       <div class="ss-actions">
         <button type="button" class="ss-btn sm" :disabled="d.testing || !d.input.address" @click="test(d)"><i :class="d.testing ? 'ri-loader-4-line spin' : 'ri-plug-line'"></i>{{ $t('测试连接') }}</button>
         <span class="grow"></span>

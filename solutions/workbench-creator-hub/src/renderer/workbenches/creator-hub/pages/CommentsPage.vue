@@ -35,10 +35,10 @@
         <ul v-if="Object.keys(readResults).length" class="ch-list" data-test="ch-cm-read-results">
           <li v-for="(r, pid) in readResults" :key="pid">
             <span class="ch-chip">{{ accountName(b, String(pid)) }}</span>
-            <template v-if="r.error"><span class="ch-chip failed">{{ $t('停下') }}</span><span class="grow">{{ r.error }}</span></template>
+            <template v-if="r.error"><span class="ch-chip failed">{{ $t('停下') }}</span><span class="grow">{{ errorMessage(r.error) }}</span></template>
             <template v-else>
               <span class="grow">{{ $t('读了 {p0} 页，新增 {p1} 条，丢弃 {p2} 条对不上原文的', { p0: r.pages, p1: r.added, p2: r.dropped }) }}</span>
-              <small v-for="s in r.skipped" :key="s.target" class="warn">{{ $t('{p0}：{p1}', { p0: s.target, p1: s.reason }) }}</small>
+              <small v-for="s in r.skipped" :key="s.target" class="warn">{{ $t('{p0}：{p1}', { p0: s.target, p1: serverNotice(s.reason, $t('已跳过')) }) }}</small>
             </template>
           </li>
         </ul>
@@ -280,7 +280,7 @@
             <span class="ch-chip">{{ platformName(r.platform) }}</span>
             <span class="ch-chip">{{ r.trigger === 'auto' ? $t('自动') : $t('手动') }}</span>
             <span class="grow">{{ $t('读了 {p0} 页，新增 {p1} 条，丢弃 {p2} 条对不上原文的', { p0: r.pages, p1: r.added, p2: r.dropped }) }}</span>
-            <small v-if="r.error" class="warn">{{ r.error }}</small>
+            <small v-if="r.error" class="warn">{{ errorMessage(r.error) }}</small>
             <small>{{ fmtTime(r.at) }}</small>
           </li>
         </ul>
@@ -304,7 +304,7 @@ import type { CreatorPlatformDef, CreatorPlatformId } from '../../../../shared/c
 import type { CommentStatus, PlatformWorks } from '../../../../shared/creatorHub/types';
 import { SYNC_INTERVALS, type DraftIssue, type PersonaPreset, type RichComment, type SyncParams, type SyncRun } from '../../../../shared/creatorHub/interact/types';
 import { inScope, TaskCancelled, useHub } from '../console/hubContext';
-import { accountName, commentStatusLabel, errorMessage, fmtTime, hub as call, loggedInAccounts, platformName } from '../shared';
+import { accountName, commentStatusLabel, errorMessage, fmtTime, hub as call, loggedInAccounts, serverNotice, platformName } from '../shared';
 import { accArg } from '../accountRunner';
 import { contextFor, openForUser } from '../pageIo';
 import { intervalText, isSoft, issueText, levelText, prepareCommentSend, readCurrentPage, syncPlatform, type SyncOutcome } from '../interact/api';
@@ -421,7 +421,7 @@ async function readManual(): Promise<void> {
       t.stage(i18nT('读取页面'));
       return readCurrentPage(def, manualTarget.value, key);
     });
-    if (isSoft(r)) say(r.message, true);
+    if (isSoft(r)) say(serverNotice(r.message, i18nT('这次没读到内容，请稍后再试')), true);
     else say(i18nT('新增 {p0} 条评论，丢弃 {p1} 条对不上原文的', { p0: r.added, p1: r.dropped }));
   } catch (e) {
     say(errorMessage(e), true);

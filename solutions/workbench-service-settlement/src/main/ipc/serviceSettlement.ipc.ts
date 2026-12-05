@@ -693,7 +693,7 @@ export function registerServiceSettlementHandlers(deps: WorkbenchIpcDeps): () =>
       const fileName = activeFileName;
       let doc: Awaited<ReturnType<typeof extractDocument>>;
       try { doc = await extractDocument(path, fileName); }
-      catch (error) { return failed(i18nT('PDF 读取失败：{p0}', { p0: (error as Error).message })); }
+      catch (error) { return failed(i18nT('PDF 读取失败：{p0}', { p0: userFacingError(error, i18nT('读取失败')) })); }
       const proc = deps.qiyeApiProc;
       const { QiyeApiClient } = await import('../services/qiyeApiClient');
       const client = proc && proc.getStatus() === 'ready'
@@ -762,7 +762,7 @@ export function registerServiceSettlementHandlers(deps: WorkbenchIpcDeps): () =>
       return { reviewRevision, draft: draft.rules, evidence: draft.evidence, missing: draft.missing, documents: draft.documents || [],
         source: fileName, extracted: draft.fields, notes: draft.notes || '',
         excerpt: text.slice(0, 3000), llmNote: hadOcr ? i18nT('正文由 OCR 转录，中文可读不代表表格、公式和数字准确。未提取不代表原文未规定，请逐项核对。') : '', error: '' };
-    } catch (error) { return failed(i18nT('规则草稿校验失败：{p0}', { p0: (error as Error).message }), text.slice(0, 3000)); }
+    } catch (error) { return failed(i18nT('规则草稿校验失败：{p0}', { p0: userFacingError(error, i18nT('解析失败')) }), text.slice(0, 3000)); }
 
   });
 

@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import type { QuranChapterInfo, QuranCorpusStatus, QuranVerse } from '@totalclaw/ipc-contracts';
 import { t as i18nT } from '@totalclaw/i18n';
 import format from './corpusFormat.json';
+import { userFacingError } from '../../utils/userFacingError';
 
 /** 语料包文件名与表头（数据格式约定，随语料包 V1.0 固定；不是界面文案） */
 const F = format as { manifestFile: string; jsonFile: string; legacyManifestFile: string; legacyJsonFile: string; columns: Record<string, string>; jsonKeys: Record<string, string>; tierPrefix: Record<string, string> };
@@ -101,7 +102,7 @@ export function loadCorpus(dir: string, source: 'bundled' | 'directory'): Loaded
   const jsonFile = jsonName(dir);
   const jsonPath = join(dir, jsonFile || JSON_FILE);
   if (jsonFile) {
-    try { json = JSON.parse(stripBom(readFileSync(jsonPath, 'utf8'))); } catch (e: any) { problems.push(i18nT('接口文件解析失败：{p0}', { p0: String(e?.message || e) })); }
+    try { json = JSON.parse(stripBom(readFileSync(jsonPath, 'utf8'))); } catch (e: any) { problems.push(i18nT('接口文件解析失败：{p0}', { p0: userFacingError(e, i18nT('文件解析失败')) })); }
   } else {
     problems.push(i18nT('缺少接口文件 {p0}', { p0: JSON_FILE }));
   }

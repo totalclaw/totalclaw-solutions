@@ -163,6 +163,7 @@ onMounted(() => {
   void reload();
   off = onApEvent((ev) => {
     if (ev.type === 'progress') {
+      // user-error-ok：主进程的进度句（「正在分析顾客形象…」，主进程已按界面语言翻好），不是报错
       apProgress.message = String(ev.payload?.message || '');
       if (progressTimer) clearTimeout(progressTimer);
       progressTimer = setTimeout(() => { apProgress.message = ''; }, 15_000);

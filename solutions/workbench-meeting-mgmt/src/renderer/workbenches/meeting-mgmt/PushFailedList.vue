@@ -21,7 +21,7 @@
             <td class="nowrap">{{ fmtMs(x.at) }}</td>
             <td class="nowrap">{{ x.toName }}</td>
             <td>{{ x.title }}</td>
-            <td class="mm-pf__err">{{ x.error }}</td>
+            <td class="mm-pf__err">{{ errorText(x.error, $t('发送失败')) }}</td>
             <td class="num"><button type="button" class="ss-link" :disabled="!!busy || !connected" :data-test="`mm-push-retry-${x.id}`" @click="retry(x.id)">{{ busy === x.id ? $t('发送中…') : $t('重发') }}</button></td>
           </tr>
         </tbody>
@@ -34,7 +34,7 @@
 <script setup lang="ts">
 /** 设置 · 消息推送 · 推送失败记录（管理员）：notice.push.failed 列表、notice.push.retry 单条 / 全部重发 */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { errorMessage, mm, mmBoot, onMmEvent, refreshBoot } from './shared';
+import { errorMessage, errorText, mm, mmBoot, onMmEvent, refreshBoot } from './shared';
 import { fmtMs } from './meetingUi';
 
 interface FailedItem { id: string; at: number; to: string; toName: string; type: string; title: string; error: string }

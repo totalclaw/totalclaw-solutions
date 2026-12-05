@@ -69,7 +69,7 @@
             </div>
             <div class="clp-bar" :aria-label="$t('进度')"><i :style="{ width: `${Math.round(progress * 100)}%` }"></i></div>
             <p v-if="stage" class="ch-msg" :class="{ warn: stageLevel === 'warn', bad: stageLevel === 'bad' }" role="status" data-test="collect-stage"><i v-if="isRunning" class="ri-loader-4-line spin"></i> {{ stage }}</p>
-            <p v-if="current.state === 'stopped' && current.message" class="ch-note" :class="{ warn: current.stopReason === 'risk' || current.stopReason === 'error' }" data-test="collect-stopped">{{ current.message }}</p>
+            <p v-if="current.state === 'stopped' && current.message" class="ch-note" :class="{ warn: current.stopReason === 'risk' || current.stopReason === 'error' }" data-test="collect-stopped">{{ serverNotice(current.message, $t('已停下')) }}</p>
             <div class="ch-table-wrap">
               <table class="ch-table compact" data-test="collect-units">
                 <thead>
@@ -82,7 +82,7 @@
                     <td><span class="ch-chip" :class="unitChip(u.state)">{{ unitStateLabel(u) }}</span></td>
                     <td>{{ u.screensDone }} / {{ current.screens }}</td>
                     <td>{{ u.found }}</td>
-                    <td class="ch-muted clp-err">{{ u.error || '' }}</td>
+                    <td class="ch-muted clp-err">{{ u.error ? errorMessage(u.error) : '' }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -125,7 +125,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { t as i18nT } from '../../../i18n';
 import { inScope, TaskCancelled, useHub } from '../console/hubContext';
 import { outcomeOf } from '../console/taskRunner';
-import { errorMessage, fmtTime, hub as call, platformName } from '../shared';
+import { errorMessage, fmtTime, hub as call, serverNotice, platformName } from '../shared';
 import StickyProgress from '../../service-settlement/StickyProgress.vue';
 import StepCard from '../../service-settlement/StepCard.vue';
 import { scrollToStep, useSteps, type StepMeta } from '../../service-settlement/shared';
@@ -283,11 +283,11 @@ async function run(mode: 'resume' | 'retry' | 'restart'): Promise<void> {
         onProgress: () => { void refreshCurrent(); },
       });
     });
-    stage.value = r.message;
+    stage.value = serverNotice(r.message, r.state === 'done' ? i18nT('采集完成') : i18nT('已停下'));
     if (r.state !== 'done') await refreshCurrent();
     const stopped = jobs.value.find((x) => x.id === id)?.stopReason;
     stageLevel.value = r.state === 'done' ? 'ok' : stopped === 'risk' || stopped === 'error' ? 'bad' : 'warn';
-    hub.toast(r.state === 'done' ? 'success' : 'warn', r.message || (r.state === 'done' ? i18nT('采集完成') : i18nT('已停下')));
+    hub.toast(r.state === 'done' ? 'success' : 'warn', serverNotice(r.message, r.state === 'done' ? i18nT('采集完成') : i18nT('已停下')));
     if (r.state === 'done' && currentId.value === id) {
       currentKey.value = 'cl-review';
       void scrollToStep('cl-review');

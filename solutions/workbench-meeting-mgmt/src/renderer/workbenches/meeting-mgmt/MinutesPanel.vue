@@ -45,7 +45,7 @@
         <span>{{ $t('已导出 {name}（{n} 段，时长 {t}）', { name: clips.result.name, n: clips.result.segments, t: fmtClock(clips.result.durationSec) }) }}<template v-if="clips.result.textName">{{ $t('，文字：{name}', { name: clips.result.textName }) }}</template></span>
         <small v-if="clips.result.note" class="mm-min__why" data-test="mm-clip-note">{{ clips.result.note }}</small>
       </p>
-      <p v-if="clips.error" class="ss-note danger" data-test="mm-clip-error"><i class="ri-error-warning-line"></i>{{ clips.error }}</p>
+      <p v-if="clips.error" class="ss-note danger" data-test="mm-clip-error"><i class="ri-error-warning-line"></i>{{ errorText(clips.error) }}</p>
     </template>
 
     <p v-if="!m.segments.length" class="mm-min__empty">{{ $t('还没有纪要内容：上传会议文件、处理完成后在这里按议题整理') }}</p>
@@ -194,7 +194,7 @@ import type { MmSegment } from '../../../shared/meetingMgmt/types';
 import { listSeparator, t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import { useDialog } from '../../composables/useDialog';
-import { avatarOf, errorMessage, fmtClock, mm, mmBoot } from './shared';
+import { avatarOf, errorMessage, errorText, fmtClock, mm, mmBoot } from './shared';
 import { defaultOwnFilter, isIgnoredLabel, isOwnSegment, precedingContextMap, speakerName, speakerPersonId, speakerTag, topicBlocks, topicNo, type MmMeetingDetail } from './meetingUi';
 import SegmentSpeakerPicker from './SegmentSpeakerPicker.vue';
 import { useClipExport } from './useClipExport';

@@ -170,7 +170,7 @@ import { t as i18nT } from '../../../i18n';
 import type { CreatorPlatformId } from '../../../../shared/creatorHub/platforms';
 import { DM_PLATFORMS, SYNC_INTERVALS, type DmConversation, type DmReply, type DmReplyState, type DmState, type DraftIssue, type PersonaPreset, type SyncInterval } from '../../../../shared/creatorHub/interact/types';
 import { inScope, TaskCancelled, useHub } from '../console/hubContext';
-import { accountName, errorMessage, fmtTime, hub as call, platformAccounts, platformName } from '../shared';
+import { accountName, errorMessage, fmtTime, hub as call, serverNotice, platformAccounts, platformName } from '../shared';
 import { accArg } from '../accountRunner';
 import { openForUser } from '../pageIo';
 import { dmContext, intervalText, isSoft, issueText, prepareDmSend, readDmInbox, readDmThread } from '../interact/api';
@@ -219,7 +219,7 @@ async function readOne(key: string, current: boolean): Promise<boolean> {
       t.stage(i18nT('读取私信收件箱'));
       return readDmInbox(b.value, p, 'manual', current, key);
     });
-    if (isSoft(r)) { say(r.message, true); return false; }
+    if (isSoft(r)) { say(serverNotice(r.message, i18nT('这次没读到内容，请稍后再试')), true); return false; }
     say(i18nT('{p0}：{p1} 个会话，{p2} 条未读（丢弃 {p3} 个对不上原文的）', { p0: accountName(b.value, key), p1: r.conversations, p2: r.unread, p3: r.dropped }));
     return true;
   } catch (e) {
@@ -314,7 +314,7 @@ async function readThread(c: DmConversation): Promise<void> {
       t.stage(i18nT('读取会话消息'));
       return readDmThread(b.value, c);
     });
-    if (isSoft(r)) say(r.message, true);
+    if (isSoft(r)) say(serverNotice(r.message, i18nT('这次没读到内容，请稍后再试')), true);
     else say(i18nT('读到 {n} 条消息', { n: r.messages?.length || 0 }));
   } catch (e) {
     say(errorMessage(e), true);

@@ -1,12 +1,12 @@
 {
   "id": "rd-workflow",
-  "version": "2.0.4",
-  "treeDigest": "e6aa6601bfb479730796265bd4612520dd5ac03464e02abdf353a66eeaa86db0",
+  "version": "2.0.5",
+  "treeDigest": "fdd6fa77c34982ec7ab93d03885c48562a67c13ba3f3b9f61bd2edf8e9e43eea",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 2151,
-      "sha256": "9241eb88b714b7fb0b1967eed611bd3e9419ca672a30e185e35a6e01e17e97ed"
+      "size": 2472,
+      "sha256": "defaf8e833c4429825c2ec31f52634ccad0e0d90f623ff49cfbe4fe013e72c9f"
     },
     {
       "path": "README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2066,
-      "sha256": "41ac2c1141a2c562cf5e577ee38f06d9d9de4f49197f5d758b139858874f6bf6"
+      "sha256": "220bf708c98df8ca3383a4af7330cfca121ee2a7f3351c4ce4ac0fb46d57b25a"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.5",
+      "ref": "rd-workflow@2.0.5",
+      "treeDigest": "fdd6fa77c34982ec7ab93d03885c48562a67c13ba3f3b9f61bd2edf8e9e43eea",
+      "filesRef": "index/rd-workflow/2.0.5.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.4",
       "ref": "rd-workflow@2.0.4",

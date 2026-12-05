@@ -287,7 +287,7 @@
         </template>
 
         <div v-for="d in handed" :key="d.id" class="ss-actions">
-          <span class="ss-chip" :class="d.status === 'failed' ? 'bad' : 'warn'">{{ statusLabel(d.status) }}</span><span>{{ d.buyerName }} · {{ money(d.total) }}</span><code class="iv-serial">{{ d.serial }}</code><span v-if="d.failReason" class="ss-muted">{{ d.failReason }}</span>
+          <span class="ss-chip" :class="d.status === 'failed' ? 'bad' : 'warn'">{{ statusLabel(d.status) }}</span><span>{{ d.buyerName }} · {{ money(d.total) }}</span><code class="iv-serial">{{ d.serial }}</code><span v-if="d.failReason" class="ss-muted">{{ errorMessage(d.failReason) }}</span>
         </div>
       </StepCard>
 

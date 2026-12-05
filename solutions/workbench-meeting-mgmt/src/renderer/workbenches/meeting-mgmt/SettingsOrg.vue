@@ -23,7 +23,7 @@
         <span class="ss-chip" :class="last.source === 'demo' ? 'brand' : 'ok'">{{ last.source === 'wecom' ? $t('企微通讯录') : last.source === 'import' ? $t('导入的通讯录') : $t('演示组织') }}</span>
         <span v-if="last.error" class="ss-chip bad">{{ $t('同步出错') }}</span>
       </div>
-      <p v-if="last.error" class="ss-note danger">{{ last.error }}</p>
+      <p v-if="last.error" class="ss-note danger">{{ errorText(last.error, $t('同步出错')) }}</p>
       <ul class="mm-so__diff">
         <li v-for="k in DIFF" :key="k.key" :class="k.key">
           <button type="button" :disabled="!last[k.key].length" :aria-expanded="openDiff === k.key" @click="openDiff = openDiff === k.key ? '' : k.key">
@@ -82,7 +82,7 @@ import type { MmDept, MmOrgSyncResult, MmPerson } from '../../../shared/meetingM
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import PersonChip from './PersonChip.vue';
-import { errorMessage, mm, mmBoot, openExternalUrl, WECOM_URLS } from './shared';
+import { errorMessage, errorText, mm, mmBoot, openExternalUrl, WECOM_URLS } from './shared';
 import { fmtMs } from './pagesLogic';
 
 type DiffKey = 'added' | 'changed' | 'left';
@@ -165,7 +165,7 @@ async function sync(): Promise<void> {
   try {
     const r = await mm<MmOrgSyncResult>('org.sync');
     result.value = r;
-    if (r?.error) error.value = r.error;
+    if (r?.error) error.value = errorText(r.error, i18nT('同步出错'));
     else notif.success(i18nT('同步完成：新增 {a}、变更 {b}、离职 {c}', { a: r?.added?.length ?? 0, b: r?.changed?.length ?? 0, c: r?.left?.length ?? 0 }));
     emit('changed');
   } catch (e) {

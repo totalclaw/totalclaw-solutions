@@ -221,7 +221,7 @@
           </div>
         </div>
         <ul v-if="skipped.length" class="pc-skipped">
-          <li v-for="s in skipped" :key="s.platform" class="ch-note warn">{{ $t('{p0}：{p1}', { p0: accountName(boot, s.platform), p1: s.reason }) }}</li>
+          <li v-for="s in skipped" :key="s.platform" class="ch-note warn">{{ $t('{p0}：{p1}', { p0: accountName(boot, s.platform), p1: serverNotice(s.reason, $t('已跳过')) }) }}</li>
         </ul>
         <div class="ch-row pc-next">
           <button type="button" class="ch-btn ghost" @click="steps.currentKey.value = 'preview'">{{ $t('上一步') }}</button>
@@ -262,7 +262,7 @@ import { PUB_KINDS, kindSupported, routeFor, staggerTimes, validate, type PubKin
 import type { DupInfo, PubPost, YtChannel } from '../../../../main/services/creatorHub/publish/store';
 import { useHub } from '../console/hubContext';
 import { capturePage } from '../pageIo';
-import { accountName, errorMessage, fmtTime, hub, loggedInPlatforms, platformAccounts, platformName } from '../shared';
+import { accountName, errorMessage, fmtTime, hub, loggedInPlatforms, platformAccounts, platformName, serverNotice } from '../shared';
 import { prepareAndRecord } from './flow';
 import { kindLabel, routeHint } from './labels';
 import { accountsFor, emptyDraft, optsFor, parseLocal, rowsOf, savePayload, toContent, toLocalInput, toggleAccount, togglePlatform, type DraftState, type MediaInfo, type ScheduleState } from './model';

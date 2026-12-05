@@ -1,12 +1,12 @@
 {
   "id": "embedded-video-studio",
-  "version": "2.0.7",
-  "treeDigest": "b149ede71827cd5106fcd1afae766fc0aabf62c91203c9bb6b10f53a00f62815",
+  "version": "2.0.8",
+  "treeDigest": "085a4dae2ee09d7c8134dec3a1214113b952811a3f61ffdf79507064c40fea4a",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 3329,
-      "sha256": "e74db31b3dc87b827348f4931afa52b8e48733a0e7494b60a60ea845bee1700e"
+      "size": 3467,
+      "sha256": "03510856bd9880908574ae34a4f993d52a02ad44f8bc7f665381d8824c83539b"
     },
     {
       "path": "README.md",
@@ -36,10 +36,21 @@
     {
       "path": "solution.json",
       "size": 1914,
-      "sha256": "bc77c0434845011784c3daec2f5f0caed7bd6513456f4fbd9c74c2ba250cb078"
+      "sha256": "21142ccf17c297b546af6c8342a18e28ebcfe30414586686197c5812187a76aa"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.8",
+      "ref": "embedded-video-studio@2.0.8",
+      "treeDigest": "085a4dae2ee09d7c8134dec3a1214113b952811a3f61ffdf79507064c40fea4a",
+      "filesRef": "index/embedded-video-studio/2.0.8.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.7",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.7",
       "ref": "embedded-video-studio@2.0.7",

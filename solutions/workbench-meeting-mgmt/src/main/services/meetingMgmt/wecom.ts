@@ -19,6 +19,7 @@
 import { createHash } from 'node:crypto';
 import { t as i18nT } from '@totalclaw/i18n';
 import type { MmDept, MmOrg, MmPerson } from '../../../shared/meetingMgmt/types';
+import { userFacingError } from '../../utils/userFacingError';
 
 export const WECOM_API_BASE = 'https://qyapi.weixin.qq.com/cgi-bin';
 
@@ -179,7 +180,7 @@ export class WecomClient {
       }
       return { ok: true, agentName: agent.name };
     } catch (e) {
-      return { ok: false, error: (e as Error).message };
+      return { ok: false, error: userFacingError(e, i18nT('连接失败')) };
     }
   }
 
@@ -258,7 +259,7 @@ export class WecomClient {
       }
       return invalid.length ? { ok: true, invalidUsers: [...new Set(invalid)] } : { ok: true };
     } catch (e) {
-      return { ok: false, error: (e as Error).message };
+      return { ok: false, error: userFacingError(e, i18nT('发送失败')) };
     }
   }
 

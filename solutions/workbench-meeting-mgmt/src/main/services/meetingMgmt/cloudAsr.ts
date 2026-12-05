@@ -11,6 +11,7 @@
  * 这里的错误文案给界面直接显示（中文）。
  */
 import { t as i18nT } from '@totalclaw/i18n';
+import { userFacingError } from '../../utils/userFacingError';
 
 export type CloudAsrProtocol = 'transcriptions' | 'chat-audio';
 export type CloudAsrProvider = 'dashscope' | 'siliconflow' | 'openai' | 'custom';
@@ -239,7 +240,7 @@ async function transcribeOnce(cfg: CloudAsrConfig, base: string, wav: Buffer, op
     if (opts.signal?.aborted) return { result: { ok: false, error: i18nT('已取消') }, retryAfterMs: null };
     if (ctl.signal.aborted) return { result: { ok: false, retryable: true, error: i18nT('在线接口超时没有响应') }, retryAfterMs: null };
     const host = (() => { try { return new URL(base).host; } catch { return base; } })();
-    return { result: { ok: false, retryable: true, error: i18nT('连不上 {p0}：{p1}', { p0: host, p1: (e as Error)?.message || String(e) }) }, retryAfterMs: null };
+    return { result: { ok: false, retryable: true, error: i18nT('连不上 {p0}：{p1}', { p0: host, p1: userFacingError(e, i18nT('连接失败')) }) }, retryAfterMs: null };
   } finally {
     clearTimeout(timer);
     opts.signal?.removeEventListener('abort', onAbort);

@@ -23,6 +23,7 @@ import { buildHotspotPrompt, cleanDocBody, docKindLabel, docUnverifiedNumbers, h
 import { buildDocPrompt, buildOfficialDocx } from '../services/campusAi/govDocx';
 import { numbersOutsideFacts } from '../services/campusAi/notice';
 import { writeDemoCourse, writeDemoGuide, writeDemoOutputs } from '../services/campusAi/demoData';
+import { userFacingError } from '../utils/userFacingError';
 
 export interface ModuleCtx {
   store: CampusAiStore;
@@ -98,7 +99,7 @@ export function moduleActions(ctx: ModuleCtx): Record<string, (p: any) => unknow
           });
         } catch (e) {
           failed += ask.length;
-          for (const x of ask) Object.assign(x.item, { reason: i18nT('模型调用失败：{p0}，请教师评分', { p0: String((e as Error)?.message || e).slice(0, 80) }), by: 'pending' });
+          for (const x of ask) Object.assign(x.item, { reason: i18nT('模型调用失败：{p0}，请教师评分', { p0: userFacingError(e, i18nT('服务暂时不可用，请稍后重试')) }), by: 'pending' });
         }
         for (const x of batch) { x.r.total = rowTotal(x.r.items); }
         saveGrading(g);

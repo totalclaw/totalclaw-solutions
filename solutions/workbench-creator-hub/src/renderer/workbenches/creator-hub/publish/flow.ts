@@ -11,7 +11,7 @@ import type { OverseasPublishRun } from '../../../composables/overseasPublish';
 import type { CreatorPlatformId, PublishRoute } from '../../../../shared/creatorHub/platforms';
 import type { CreatorHubBoot } from '../../../../shared/creatorHub/types';
 import type { DupInfo, PubPost } from '../../../../main/services/creatorHub/publish/store';
-import { accountName, hub } from '../shared';
+import { accountName, errorMessage, hub } from '../shared';
 import { dupText } from './labels';
 import { bringForward, captureDiag, preparePlatforms, rowKey, type PrepResult } from './routes';
 
@@ -80,7 +80,7 @@ export async function prepareAndRecord(postId: string, platforms: Array<CreatorP
       if (c.ok) claimed.push(id);
       else skipped.push({ platform: id, reason: c.reason || '' });
     } catch (e) {
-      skipped.push({ platform: id, reason: (e as Error)?.message || String(e) });
+      skipped.push({ platform: id, reason: errorMessage(e) });
     }
   }
   if (!claimed.length) return { results: [], skipped };

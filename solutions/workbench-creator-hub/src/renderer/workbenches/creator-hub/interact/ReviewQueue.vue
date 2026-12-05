@@ -32,7 +32,7 @@
           <textarea v-model="edits[keyOf(it)]" class="ch-in" rows="2" :placeholder="$t('回复内容')" :aria-label="$t('回复内容')"></textarea>
           <div v-if="it.issues.length || it.note" class="ch-row">
             <span v-for="i in it.issues" :key="i" class="ch-chip failed">{{ issueText(i) }}</span>
-            <small v-if="it.note" class="warn">{{ it.note }}</small>
+            <small v-if="it.note" class="warn">{{ serverNotice(it.note, $t('AI 没写出来，交给你写')) }}</small>
           </div>
           <div class="ch-row">
             <button type="button" class="ch-btn xs pri" :disabled="!!busy || !(edits[keyOf(it)] || '').trim()" @click="approveOne(it)"><i class="ri-check-line"></i>{{ $t('通过') }}</button>
@@ -65,7 +65,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { t as i18nT } from '../../../i18n';
 import type { DmState, DraftIssue, QueueItem, QueueState, RichComment } from '../../../../shared/creatorHub/interact/types';
 import { useHub } from '../console/hubContext';
-import { errorMessage, fmtTime, hub as call, platformName } from '../shared';
+import { errorMessage, fmtTime, hub as call, platformName, serverNotice } from '../shared';
 import { issueText, prepareCommentSend, prepareDmSend, queueStateText } from './api';
 
 const emit = defineEmits<{ (e: 'changed'): void }>();

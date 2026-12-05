@@ -20,7 +20,7 @@
       </em>
     </header>
     <p v-if="runtime.state === 'failed' && runtime.error" class="bw-step__msg bad">
-      <i class="ri-error-warning-line"></i>{{ runtime.error }}
+      <i class="ri-error-warning-line"></i>{{ errorMessage(runtime.error) }}
     </p>
     <p v-else-if="runtime.state === 'done' && runtime.summary" class="bw-step__msg ok">
       <i class="ri-checkbox-circle-line"></i>{{ runtime.summary }}
@@ -36,6 +36,7 @@
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import type { StepRuntime } from './shared';
+import { errorMessage } from './shared';
 import { findStepTabsGroup, stepTabGroups } from './bwStepTabs';
 
 const props = defineProps<{

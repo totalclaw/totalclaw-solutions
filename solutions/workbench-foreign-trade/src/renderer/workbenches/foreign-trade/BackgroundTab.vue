@@ -32,7 +32,7 @@
               <td>
                 <span v-if="l.fetchedAt" :class="{ 'ft-stale': isStale(l.fetchedAt) }">{{ fmtDateTime(l.fetchedAt) }}</span>
                 <span v-else class="ss-chip warn">{{ $t('还没有') }}</span>
-                <div v-if="l.error" class="ft-err">{{ $t('最近一次更新失败（{p0}）：{p1}', { p0: fmtDateTime(l.errorAt || ''), p1: l.error }) }}{{ l.fetchedAt ? $t('，继续用上次的缓存') : '' }}</div>
+                <div v-if="l.error" class="ft-err">{{ $t('最近一次更新失败（{p0}）：{p1}', { p0: fmtDateTime(l.errorAt || ''), p1: errorMessage(l.error) }) }}{{ l.fetchedAt ? $t('，继续用上次的缓存') : '' }}</div>
               </td>
               <td class="num">{{ l.count ?? '—' }}</td>
               <td><button type="button" class="ss-btn sm ghost" :disabled="!!scrBusy" :data-test="`ft-list-import-${l.id}`" @click="importList(l.id)"><i class="ri-file-upload-line"></i>{{ $t('导入文件') }}</button></td>

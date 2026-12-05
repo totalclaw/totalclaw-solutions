@@ -10,7 +10,7 @@
       <button type="button" role="tab" :class="{ on: tab === 'mcp' }" data-tab="mcp" @click="tab = 'mcp'">{{ $t('本机 MCP') }}<small v-if="ai.mcp?.enabled">{{ $t('已启用') }}</small></button>
     </nav>
 
-    <p v-if="ai.error" class="ch-msg bad" role="alert">{{ ai.error }}</p>
+    <p v-if="ai.error" class="ch-msg bad" role="alert">{{ errorMessage(ai.error) }}</p>
 
     <McpPanel v-if="tab === 'mcp'" />
 

@@ -27,7 +27,7 @@
             </template>
           </dl>
           <p v-if="s.why" class="ch-muted">{{ s.why }}</p>
-          <p v-if="wf.stepStates[i]?.error" class="ch-msg bad">{{ wf.stepStates[i]?.error }}</p>
+          <p v-if="wf.stepStates[i]?.error" class="ch-msg bad">{{ errorMessage(wf.stepStates[i]?.error) }}</p>
         </div>
         <div class="ai-wf-ops">
           <template v-if="stateOf(i) !== 'done'">

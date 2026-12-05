@@ -24,6 +24,7 @@ import { AssistantStore } from './store';
 import { splitReasoning, stripBypass, verifyNumbers, UNVERIFIED_MARK } from './verify';
 import { validateDraft } from './workflow';
 import type { AiDoneEvent, AiProgressEvent, AssistantConversation, AssistantMode, AssistantScope, AssistantTurn, RunningTurn, TurnUsage } from './types';
+import { userFacingError } from '../../../utils/userFacingError';
 
 export const MAX_RUNNING = 2;
 export const RUN_TIMEOUT_MS = 180_000;
@@ -246,7 +247,7 @@ export class AssistantRunner {
     } catch (e) {
       if (l.stopped || !this.live.has(turnId)) return;
       this.live.delete(turnId);
-      const msg = e instanceof CreatorHubError ? e.message : i18nT('调用模型失败：{p0}', { p0: (e as Error)?.message || String(e) });
+      const msg = e instanceof CreatorHubError ? e.message : i18nT('调用模型失败：{p0}', { p0: userFacingError(e, i18nT('操作失败，请稍后重试')) });
       const fin = this.d.now();
       this.d.store.updateTurn(l.conversationId, turnId, { status: 'failed', partial: splitReasoning(l.partial).answer, error: clip(msg, 500), finishedAt: fin }, fin);
       this.d.emit('ai.done', { turnId, conversationId: l.conversationId, status: 'failed' } satisfies AiDoneEvent);

@@ -132,7 +132,7 @@
               <i v-if="t.status === 'running' || t.status === 'queued'" class="ri-loader-4-line spin"></i>{{ statusLabel(t.status) }}
             </span>
             <span class="ap-q__what">{{ garmentName(t.garmentId) }} · {{ choiceLabel(t.choice) }}</span>
-            <span v-if="t.error" class="ap-q__err">{{ t.error }}</span>
+            <span v-if="t.error" class="ap-q__err">{{ humanizeErrorMessage(t.error, $t('生成失败')) }}</span>
             <button v-if="t.status === 'failed'" type="button" class="ss-link" @click="retry(t.id)">{{ $t('重试') }}</button>
           </div>
         </div>
@@ -211,6 +211,7 @@ import QRCode from 'qrcode';
 import type { ApStyleChoice, ApTryon, ApVisitStatus } from '@totalclaw/ipc-contracts';
 import { useNotificationStore } from '../../stores/notification';
 import { t as i18nT } from '../../i18n';
+import { humanizeErrorMessage } from '../../utils/humanize';
 import StepCard from '../service-settlement/StepCard.vue';
 import StickyProgress from '../service-settlement/StickyProgress.vue';
 import StylePicker from './StylePicker.vue';
@@ -292,7 +293,7 @@ const runtime = computed<Record<string, StepRuntime>>(() => {
     'ap-style': st('ap-style', !!c?.photo && (touchedStyle.value || !!c?.profile), i18nT('{n} 组造型', { n: choices.value.length })),
     // 预检 / 本组件自己的报错优先于「上一批全失败」的汇总，否则点生成被拦下时卡上还写着上一批的旧原因
     'ap-generate': errors.value['ap-generate'] && !pending ? { state: 'failed', error: errors.value['ap-generate'] }
-      : allFailed && !pending ? { state: 'failed', error: mine.value[0]?.error || i18nT('生成失败') }
+      : allFailed && !pending ? { state: 'failed', error: humanizeErrorMessage(mine.value[0]?.error, i18nT('生成失败')) }
         : st('ap-generate', doneList.value.length > 0, i18nT('{n} 张完成', { n: doneList.value.length }), pending, generating),
     'ap-view': st('ap-view', doneList.value.length > 0 && (!!preview.value || !!phoneQr.value || c?.source === 'mobile')),
     'ap-visit': st('ap-visit', mine.value.some((t) => !!t.visit), i18nT('{n} 件已登记', { n: mine.value.filter((t) => t.visit).length })),

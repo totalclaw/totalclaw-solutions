@@ -79,7 +79,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { t as i18nT } from '../../i18n';
 import type { CreatorPlatformId } from '../../../shared/creatorHub/platforms';
 import type { CreatorHubBoot, MonitorInterval, MonitorRun, MonitorTarget } from '../../../shared/creatorHub/types';
-import { errorMessage, fmtTime, hub, platformName, type StepCtl } from './shared';
+import { errorMessage, fmtTime, hub, serverNotice, platformName, type StepCtl } from './shared';
 import { contextFor, openForUser } from './pageIo';
 import { monitorRunning as running, runMonitor } from './monitorRunner';
 
@@ -129,7 +129,7 @@ async function resume(id: string): Promise<void> {
 async function run(id: string): Promise<void> {
   const r = await runMonitor(props.boot, id, 'manual', props.ctl);
   if (r.ran) emit('changed');
-  say(r.message, !r.ok);
+  say(r.ok ? serverNotice(r.message, i18nT('已完成')) : serverNotice(r.message, i18nT('操作失败，请稍后重试')), !r.ok);
 }
 
 async function openItem(platform: CreatorPlatformId, url: string): Promise<void> {

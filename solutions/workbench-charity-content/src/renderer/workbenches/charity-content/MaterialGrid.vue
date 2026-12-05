@@ -20,7 +20,7 @@
           </div>
           <div class="cc-tile__meta">
             <span class="name" :title="it.path">{{ it.name }}</span>
-            <small v-if="!it.ok" class="bad">{{ it.error }}</small>
+            <small v-if="!it.ok" class="bad">{{ errorMessage(it.error, $t('读取失败')) }}</small>
             <small v-else><bdi dir="ltr">{{ fmtSize(it.size) }}</bdi><template v-if="it.width"> · <bdi dir="ltr">{{ it.width }}×{{ it.height }}</bdi></template></small>
           </div>
         </li>
@@ -36,7 +36,7 @@
 /** 素材网格：拖拽 / 多选 / 缩略图 / 悬停放大 / 单个删除。路径经 preload getPathForFile 取。 */
 import { ref } from 'vue';
 import type { CharityMediaItem } from '@totalclaw/ipc-contracts';
-import { droppedPaths, fmtDur, fmtSize } from './shared';
+import { droppedPaths, errorMessage, fmtDur, fmtSize } from './shared';
 
 const props = defineProps<{ items: CharityMediaItem[]; disabled?: boolean }>();
 const emit = defineEmits<{ (e: 'pick-dir'): void; (e: 'pick-files'): void; (e: 'remove', path: string): void; (e: 'dropped', paths: string[]): void }>();

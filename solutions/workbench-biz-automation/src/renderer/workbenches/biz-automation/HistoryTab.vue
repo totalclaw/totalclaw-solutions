@@ -82,7 +82,7 @@
                   <li v-for="x in platformResults(r)" :key="x.platform">
                     <span class="ss-chip" :class="x.tone">{{ x.label }}</span>
                     <a v-if="x.url" href="#" class="ss-link" @click.prevent="openUrl(x.url)">{{ $t('查看作品') }}</a>
-                    <small v-if="x.error" class="ss-muted">{{ x.error }}</small>
+                    <small v-if="x.error" class="ss-muted">{{ errorMessage(x.error) }}</small>
                   </li>
                 </ul>
                 <small v-if="r.videoFile && r.videoFile !== v.video" class="ss-muted">{{ $t('当时发布的成片：{p0}', { p0: baseName(r.videoFile) }) }}</small>
@@ -127,7 +127,7 @@
 import { computed, ref } from 'vue';
 import type { BaPublishRun, BaVideoEvent, BaVideoProject, BaVideoStep } from '@totalclaw/ipc-contracts';
 import { t as i18nT } from '../../i18n';
-import { baState, fileUrl, fmtDateTime, openPath, platformLabel, videoTypeLabel } from './shared';
+import { baState, errorMessage, fileUrl, fmtDateTime, openPath, platformLabel, videoTypeLabel } from './shared';
 
 defineEmits<{ (e: 'goto', key: string, payload?: unknown): void }>();
 

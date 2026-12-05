@@ -10,9 +10,20 @@ import type {
 } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { toPlain } from '../../utils/ipcPlain';
+import { humanizeErrorMessage } from '../../utils/humanize';
 
 /** 注意：fmtDateTime 来自服务商结算工作台，参数是 ISO 字符串，不是毫秒；毫秒时间用下面的 fmtDate / fmtAgo */
 export { errorMessage, fmtDateTime } from '../service-settlement/shared';
+
+/**
+ * 主进程 / 下载器 / 企微接口带回来的报错字段（r.error、dl.error、process.error、推送失败原因 …）→ 界面语言的一句话（K23）。
+ * 原文是人话的照给（词典里有就翻）；带技术原文（错误码 / 异常 / 内部名 / HTTP 响应体）的换成按类别的一句话，原文只进日志。
+ * raw 为空时给 fallback（没有就是空串，模板里 v-if 判断照旧）。
+ */
+export function errorText(raw: unknown, fallback?: string): string {
+  if (raw == null || raw === '') return fallback || '';
+  return humanizeErrorMessage(raw, fallback || i18nT('操作失败，请稍后重试'));
+}
 
 /** 调主进程：invoke(action, payload)；失败抛中文错误（界面用 errorMessage 显示） */
 export async function mm<T = any>(action: string, payload?: unknown): Promise<T> {

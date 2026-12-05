@@ -2591,7 +2591,6 @@
   "缺 {n}": "{n} missing",
   "缺少{p0}": "Missing {p0}",
   "网络出口": "Network egress",
-  "网页没加载出来（{p0}）：请检查网络；开着系统代理 / VPN 的，把这个平台的网址设为直连后再试": "The web page did not load ({p0}): check your network. If a system proxy or VPN is on, set this platform's sites to connect directly, then try again",
   "置顶": "Pin to Top",
   "置顶优先": "Pinned first",
   "群组": "Group",
@@ -3380,5 +3379,11 @@
   "风控冷却后恢复": "Resumed after risk-control cooldown",
   "风控探测": "Risk-control probe",
   "：": ": ",
-  "（{p0}）": "({p0})"
+  "（{p0}）": "({p0})",
+  "操作失败，请稍后重试": "The operation failed. Please try again later.",
+  "AI 没写出来，交给你写": "AI couldn't write this one, so it's left for you",
+  "这次没读到内容，请稍后再试": "Nothing was read this time. Please try again later.",
+  "读取完成": "Read completed",
+  "这一步没读成，请稍后重试": "This step couldn't be read. Please try again later.",
+  "网页没加载出来：请检查网络；开着系统代理 / VPN 的，把这个平台的网址设为直连后再试": "The web page did not load: check your network. If a system proxy or VPN is on, set this platform's sites to connect directly, then try again"
 }

@@ -11,6 +11,7 @@ import { adaptiveThreshold, speechMask } from './slice';
 import { autoParallelism, pipelineConfig, resolveMeetingRuntime, type MeetingRuntime } from './runtime';
 import { runSlices, type WorkerSpec } from './workerPool';
 import { cosineSim } from './diarize';
+import { userFacingError } from '../../../utils/userFacingError';
 
 /** 流水线抽出的整段 16k 音频（workDir 下） */
 export const AUDIO_FILE = 'audio16k.wav';
@@ -85,7 +86,7 @@ export async function enrollVoiceprint(audioPath: string): Promise<{ ok: true; v
       // 采集声纹不自动放大小声录音：「声音太小」这道闸要看真实电平（放大后过闸、质量记录也失真 —— 2026-12-01 独立审查）
       await convertToWav16k(rt.ffmpeg, audioPath, wav, i18nT('录音'), undefined, { boostQuiet: false });
     } catch (e: any) {
-      return { ok: false, reason: String(e?.message || i18nT('录音解码失败，请重新录制')) };
+      return { ok: false, reason: userFacingError(e, i18nT('录音解码失败，请重新录制')) };
     }
     const info = readWavInfo(wav);
     const seconds = Math.round(info.duration * 10) / 10;

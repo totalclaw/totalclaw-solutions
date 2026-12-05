@@ -14,6 +14,8 @@ import { LanServer, RateBucket, lanIp, type LanRoute } from '../lanServer';
 import { CAMPUS_MOBILE_PAGE_HTML } from './mobilePage';
 import type { CampusAiService } from './service';
 import { newId, type CaMobileSession } from './store';
+import { t as i18nT } from '@totalclaw/i18n';
+import { userFacingError } from '../../utils/userFacingError';
 
 const today = (): string => new Date().toISOString().slice(0, 10);
 
@@ -104,7 +106,7 @@ export class CampusMobileServer {
             const r = await svc.ask(String(body?.question || ''), 'mobile', me.id, open ? courseId : undefined);
             c.json(200, r);
           } catch (e) {
-            c.json(400, { error: String((e as Error)?.message || e).slice(0, 200) });
+            c.json(400, { error: userFacingError(e, i18nT('操作失败，请稍后重试')).slice(0, 200) });
           }
         },
       },

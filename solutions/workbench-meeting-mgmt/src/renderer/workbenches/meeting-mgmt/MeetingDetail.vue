@@ -201,7 +201,7 @@
                 <i :class="busy === 'retry' ? 'ri-loader-4-line spin' : 'ri-restart-line'"></i>{{ $t('重试') }}
               </button>
             </div>
-            <p v-if="m.process?.error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ m.process.error }}</p>
+            <p v-if="m.process?.error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ errorText(m.process.error, $t('处理失败')) }}</p>
             <p v-if="!m.process?.log?.length" class="mm-dt__empty">{{ $t('还没有处理记录') }}</p>
             <ol v-else class="mm-log">
               <li v-for="(l, i) in m.process.log" :key="i"><time>{{ fmtMs(l.at) }}</time><span>{{ l.text }}</span></li>
@@ -250,7 +250,7 @@ import { useNotificationStore } from '../../stores/notification';
 import { useDialog } from '../../composables/useDialog';
 import {
   MEETING_SOURCE_LABEL, MEETING_STATUS_LABEL, MEETING_STEPS, TASK_STATUS_LABEL,
-  avatarOf, errorMessage, meetingStepIndex, mm, mmBoot, objectionLabel, onMmEvent, openLink,
+  avatarOf, errorMessage, errorText, meetingStepIndex, mm, mmBoot, objectionLabel, onMmEvent, openLink,
 } from './shared';
 import {
   FILE_KIND_LABEL, MEETING_STATUS_TONE, STAGE_LABEL, fmtDuration, fmtMs, fmtSize, meetingRoleLabel,
@@ -363,7 +363,7 @@ const disputeNote = computed(() => {
 const restoredNote = computed(() => {
   const p = d.value?.meeting.process;
   if (!p?.restoredAt || d.value?.meeting.status === 'processing') return '';
-  return i18nT('上次重新转写没有完成（{why}），已保留原来的结果', { why: p.error || i18nT('未知原因') });
+  return i18nT('上次重新转写没有完成（{why}），已保留原来的结果', { why: errorText(p.error, i18nT('未知原因')) });
 });
 function segCountOf(personId: string): number {
   return m.value.segments.filter((s) => speakerPersonId(m.value, s.speakerLabel) === personId).length;
@@ -433,8 +433,8 @@ const stageBanner = computed<Banner | null>(() => {
     }
     case 'failed':
       return my.isHost
-        ? { tone: 'bad', icon: 'ri-error-warning-line', title: i18nT('处理失败'), desc: mt.process?.error || '', actions: act('retry', i18nT('重试')) }
-        : { tone: 'bad', icon: 'ri-error-warning-line', title: i18nT('处理失败，等待主持人 {name} 重试', { name: host }), desc: mt.process?.error || '', actions: [] };
+        ? { tone: 'bad', icon: 'ri-error-warning-line', title: i18nT('处理失败'), desc: errorText(mt.process?.error), actions: act('retry', i18nT('重试')) }
+        : { tone: 'bad', icon: 'ri-error-warning-line', title: i18nT('处理失败，等待主持人 {name} 重试', { name: host }), desc: errorText(mt.process?.error), actions: [] };
     case 'pending_assign': {
       const n = mt.speakers.filter((s) => !s.personId && !s.kind).length;
       return my.isHost

@@ -381,7 +381,7 @@ async function download(platform: CreatorPlatformId, workId: string, url: string
       return call<DownloadRecord>('download.work', { platform, workId, page, ...acc });
     });
     if (rec.state === 'done') say(i18nT('已保存到：{p0}', { p0: rec.path || '' }));
-    else say(rec.error || i18nT('没有保存'), true);
+    else say(rec.error ? errorMessage(rec.error) : i18nT('没有保存'), true);
   } catch (e) {
     say(errorMessage(e), true);
   } finally {

@@ -21,9 +21,9 @@
         <div v-else-if="t.answer" class="ai-md" data-test="ai-answer" v-html="md(t.answer)"></div>
         <div v-else-if="t.partial" class="ai-md partial" v-html="md(t.partial)"></div>
 
-        <p v-if="t.status === 'stopped'" class="ch-note warn"><i class="ri-stop-circle-line"></i><span>{{ t.error || $t('已停止') }}</span></p>
+        <p v-if="t.status === 'stopped'" class="ch-note warn"><i class="ri-stop-circle-line"></i><span>{{ t.error ? errorMessage(t.error) : $t('已停止') }}</span></p>
         <p v-else-if="t.status === 'interrupted'" class="ch-note warn"><i class="ri-error-warning-line"></i><span>{{ $t('应用关闭时这条回答还没完成，已中断；不会自动重新调用模型，需要的话再问一次') }}</span></p>
-        <p v-else-if="t.status === 'failed'" class="ch-msg bad">{{ t.error || $t('回答失败') }}</p>
+        <p v-else-if="t.status === 'failed'" class="ch-msg bad">{{ t.error ? errorMessage(t.error) : $t('回答失败') }}</p>
 
         <p v-if="t.check?.unverified.length" class="ch-note warn" data-test="ai-unverified">
           <i class="ri-error-warning-line"></i>
@@ -61,7 +61,7 @@
  * 用量（拿不到写「未提供」，不估算）、依据的本机数据（可展开）、工作流草稿卡片。
  */
 import { t as i18nT } from '../../../i18n';
-import { fmtTime, platformName } from '../shared';
+import { errorMessage, fmtTime, platformName } from '../shared';
 import { useHub } from '../console/hubContext';
 import { copyText } from '../pageIo';
 import { ai } from './assistantState';

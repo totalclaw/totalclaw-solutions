@@ -46,7 +46,7 @@
 import { computed, ref } from 'vue';
 import { t as i18nT } from '../../../i18n';
 import { TaskCancelled, useHub } from '../console/hubContext';
-import { errorMessage } from '../shared';
+import { errorMessage, serverNotice } from '../shared';
 import type { RemixProject } from '../../../../main/services/creatorHub/remix/model';
 import type { PatchChange, PatchOp, PatchResult } from '../../../../main/services/creatorHub/remix/patch';
 import { colorLabel, fitLabel, motionLabel, runOp, rx, transitionLabel } from './api';
@@ -91,7 +91,7 @@ async function look(): Promise<void> {
   try {
     await rx('save', { project: props.project });
     const r = await runOp<{ available: boolean; reason?: string; result?: PatchResult }>(ctx, i18nT('看图辅助：{p0}', { p0: props.project.name }), 'ai.look', { id: props.project.id }, props.project.id);
-    if (!r.available) lookNote.value = r.reason || i18nT('看图模型不可用');
+    if (!r.available) lookNote.value = serverNotice(r.reason, i18nT('看图模型不可用'));
     else if (r.result) pending.value = { ...r.result, explain: i18nT('看图模型给每一镜写了画面说明（写进镜头的「画面说明」，AI 导演和修片会参考）') };
   } catch (e) {
     if (!(e instanceof TaskCancelled)) ctx.toast('error', errorMessage(e));

@@ -1,12 +1,12 @@
 {
   "id": "workbench-edu-hub",
-  "version": "2.0.5",
-  "treeDigest": "0c8d8aea8e7036e292dbb54ba83cee9418a978a48a1d598e11b446309a22678c",
+  "version": "2.0.6",
+  "treeDigest": "bf5555e113023068ed5b419f1f4b9cb5f9ba8e5f3d59e83d5929c38d7de39d56",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 2510,
-      "sha256": "ed433a38b6f2fe927564e5b039cffb8b5042538489da19ae9ce45856cf2cd636"
+      "size": 2684,
+      "sha256": "b363f79fe69eb9d8b61a62d318f1b59eb4ccfc2cd3efadf44f48182aaa376ffd"
     },
     {
       "path": "README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2070,
-      "sha256": "d7eb54d8a3a9174fe3d6a61e3f409ecc2094a96da3fb6d5ef99f008f1f819e32"
+      "sha256": "428afb5d82b5fd9e7438228a7048d8df7d5cb19ac8cb113ff2c351553557feab"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.6",
+      "ref": "workbench-edu-hub@2.0.6",
+      "treeDigest": "bf5555e113023068ed5b419f1f4b9cb5f9ba8e5f3d59e83d5929c38d7de39d56",
+      "filesRef": "index/workbench-edu-hub/2.0.6.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.6",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.5",
       "ref": "workbench-edu-hub@2.0.5",

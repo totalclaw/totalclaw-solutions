@@ -140,7 +140,7 @@
           <button class="eh-del" :title="$t('删除这份资料及其教案')" @click="removeMaterial(m)"><i class="ri-delete-bin-line"></i></button>
         </div>
         <p v-if="m.status === 'failed'" class="eh-err">
-          <i class="ri-error-warning-line"></i>{{ m.error || $t('未知原因') }}
+          <i class="ri-error-warning-line"></i>{{ humanizeErrorMessage(m.error, $t('未知原因')) }}
         </p>
         <p v-if="m.status === 'ready' && m.suggest" class="k eh-suggest">
           <i class="ri-search-eye-line"></i>{{ suggestText(m) }}
@@ -154,7 +154,7 @@
           <div class="eh-lesson-head">
             <b class="grow">{{ l.plan?.title || l.materialName }}</b>
             <span v-if="l.status === 'generating'" class="chip warn" data-test="eh-gen-chip">{{ $t('AI 生成中…') }} · {{ runElapsed('lesson', l.id) }}</span>
-            <span v-else-if="l.status === 'failed'" class="chip bad" :title="l.error">{{ $t('生成失败') }}</span>
+            <span v-else-if="l.status === 'failed'" class="chip bad" :title="humanizeErrorMessage(l.error, $t('生成失败'))">{{ $t('生成失败') }}</span>
             <template v-else>
               <!-- 教案语言切换（2026-08-23）：已有版本秒切；没有的按同参数后台生成，期间顶层内容不动 -->
               <span class="eh-lang" role="group" :title="$t('切换教案语言：已有版本立即切换，没有的会按同样参数生成该语言版本')">
@@ -214,7 +214,7 @@
             @keep-waiting="keepWaiting('avatar', l.id)"
           />
           <p v-if="l.status === 'failed'" class="eh-err">
-            {{ l.error }}
+            {{ humanizeErrorMessage(l.error, $t('生成失败')) }}
             <button class="btn sm" @click="retry(l)">{{ $t('重试') }}</button>
             <button class="btn sm" @click="removeLesson(l)">{{ $t('删除') }}</button>
           </p>

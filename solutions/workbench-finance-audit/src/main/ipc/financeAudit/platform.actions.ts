@@ -14,6 +14,7 @@ import { buildProjectMd } from '../../services/financeAudit/outputs/projectMd';
 import { safeFileName } from '../../services/serviceSettlement/excel';
 import { FauStepError } from '../../services/financeAudit/skillRunner';
 import type { ActionTable, FauActionCtx } from './context';
+import { userFacingError } from '../../utils/userFacingError';
 
 export function platformActions(ctx: FauActionCtx): ActionTable {
   const { store } = ctx;
@@ -33,7 +34,7 @@ export function platformActions(ctx: FauActionCtx): ActionTable {
           ...(s?.enabled === true ? {} : { reason: i18nT('ERP 插件还没启用：请在后台数据服务的 ERP 插件配置里启用并绑定账套凭据；在那之前请上传导出文件') }),
         };
       } catch (e) {
-        return { available: false, reason: i18nT('读取 ERP 状态失败：{p0}', { p0: String((e as Error)?.message || e).slice(0, 200) }), enabled: false, providers: [] };
+        return { available: false, reason: i18nT('读取 ERP 状态失败：{p0}', { p0: userFacingError(e, i18nT('服务暂时不可用，请稍后重试')) }), enabled: false, providers: [] };
       }
     },
 

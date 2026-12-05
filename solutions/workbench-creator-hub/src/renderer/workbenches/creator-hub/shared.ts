@@ -6,6 +6,7 @@
  */
 import { i18n, t as i18nT } from '../../i18n';
 import { toPlain } from '../../utils/ipcPlain';
+import { humanizeErrorMessage } from '../../utils/humanize';
 import type { CreatorPlatformDef, CreatorPlatformId, PublishRoute } from '../../../shared/creatorHub/platforms';
 import type { AccountStatus, CommentStatus, CreatorAccount, CreatorHubBoot } from '../../../shared/creatorHub/types';
 import { accountNickname, accountsOf } from '../../../shared/creatorHub/accounts';
@@ -93,27 +94,42 @@ export function isNetworkError(message: string): boolean {
   return NET_ERROR_CODES.test(message) || isLoadTimeout(message) || message.includes(netHintHead());
 }
 
-/** 网络类提示的固定开头（按界面语言），用来认出已经改写过的提示 */
+/** 网络类提示（按界面语言），也用来认出已经改写过的提示 */
 function netHintHead(): string {
-  return i18nT('网页没加载出来（{p0}）：请检查网络；开着系统代理 / VPN 的，把这个平台的网址设为直连后再试', { p0: '\u0000' }).split('\u0000')[0];
+  return i18nT('网页没加载出来：请检查网络；开着系统代理 / VPN 的，把这个平台的网址设为直连后再试');
 }
 
 /**
- * 给人看的错误：先剥掉过桥外壳与给程序读的元信息尾巴（宿主把认不出的主进程错误换成「操作失败，请稍后重试」，
- * 原文放在元信息里）；网页 / 代理类错误改写成一句能照着处理的话，错误码留在括号里方便排查。
+ * 给人看的错误（K23）：界面语言的一句话，技术原文只进日志。
+ * 先剥掉过桥外壳与给程序读的元信息尾巴（宿主把认不出的主进程错误换成「操作失败，请稍后重试」，原文放在元信息里）；
+ * 网页 / 代理类错误改写成一句能照着处理的话（错误码只进日志）；其余交给宿主 humanizeErrorMessage
+ * （错误码映射、技术原文换成按类别的话、语种不符给兜底，原文落控制台）。
  */
 export function errorMessage(e: unknown): string {
   if (!e) return i18nT('未知错误');
   const raw = (e as Error)?.message || String(e);
   const source = ipcSourceMessage(raw);
-  const shown = stripErrorShell(raw) || stripErrorShell(source) || i18nT('未知错误');
+  const shown = stripErrorShell(raw) || stripErrorShell(source);
   const both = `${source}\n${shown}`;
   const code = NET_ERROR_CODES.exec(both)?.[0];
   if (code || isLoadTimeout(both)) {
-    const timeout = isLoadTimeout(shown) ? shown : stripErrorShell(source);
-    return i18nT('网页没加载出来（{p0}）：请检查网络；开着系统代理 / VPN 的，把这个平台的网址设为直连后再试', { p0: code || timeout.slice(0, 120) });
+    try { console.warn('[creator-hub] 网页加载失败（原文未直接展示）:', (code || both).slice(0, 400)); } catch { /* 控制台不可用不影响主流程 */ }
+    return netHintHead();
   }
-  return shown;
+  if (shown && shown.includes(netHintHead())) return shown;
+  return humanizeErrorMessage(stripErrorShell(source) || shown || e, i18nT('操作失败，请稍后重试'));
+}
+
+/**
+ * 主进程带回来的提示（成功 / 软失败的说明句）：词典里有就按界面语言给；
+ * 技术原文或语种对不上的给调用方的本地文案（经 humanizeErrorMessage，原文落控制台）。
+ */
+export function serverNotice(msg: unknown, fallback: string): string {
+  const s = stripErrorShell(String(msg ?? '')).trim();
+  if (!s) return fallback;
+  const tr = i18nT(s);
+  if (tr !== s) return tr;
+  return humanizeErrorMessage(s, fallback);
 }
 
 /** 平台显示名：按当前界面语言（写成函数，别在模块加载时求值） */

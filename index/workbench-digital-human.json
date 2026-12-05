@@ -1,12 +1,12 @@
 {
   "id": "workbench-digital-human",
-  "version": "2.0.5",
-  "treeDigest": "df88495b24fa446d783302aed3ab81091e5da0946782bed3887cec183f017ecb",
+  "version": "2.0.6",
+  "treeDigest": "0d13e7b00e8f7832110907165f7667e2b14a899d34f00fc1b5cbc831bc43731c",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 2113,
-      "sha256": "2a7c0abeb5b4f47c0086ae066e757a2c3b56eb4d25ff1f68e72f8b7e01590305"
+      "size": 2335,
+      "sha256": "a15af54e496a32db1357b91003b4a58d78c6a296140da962c91141b5cefd68a0"
     },
     {
       "path": "README.md",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2003,
-      "sha256": "efd98b4d9af82f7069dc156400a5f44fccc70ae0e9e73220cdd41220760cd774"
+      "sha256": "23349e5ec442ecd213ef3cb6939f1b9adae442abd41fa421462af601af36f5d9"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.6",
+      "ref": "workbench-digital-human@2.0.6",
+      "treeDigest": "0d13e7b00e8f7832110907165f7667e2b14a899d34f00fc1b5cbc831bc43731c",
+      "filesRef": "index/workbench-digital-human/2.0.6.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-05"
+    },
     {
       "version": "2.0.5",
       "ref": "workbench-digital-human@2.0.5",

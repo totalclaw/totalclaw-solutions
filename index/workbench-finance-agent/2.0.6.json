@@ -1,0 +1,47 @@
+{
+  "id": "workbench-finance-agent",
+  "version": "2.0.6",
+  "treeDigest": "ae4fcea73b6fdb4ad0dffc630ee143516ff9968e1250f5d3aab7b6ff8a7ac58f",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 2049,
+      "sha256": "834d60c0bb767473bedb567b1a8dd812442a6a2aa8f481b7fc8dee945f3b8ff1"
+    },
+    {
+      "path": "README.md",
+      "size": 1225,
+      "sha256": "faa28dbc8faa493e690e6bee9080ea22105a8e5c2db351bbae1bd4f6f4c3a16d"
+    },
+    {
+      "path": "dist/host-modules.json",
+      "size": 1927,
+      "sha256": "f60520c6252d76121a55d540e27b084d3ece734e2f2039866d42c685e11a4554"
+    },
+    {
+      "path": "dist/main.cjs",
+      "size": 142237,
+      "sha256": "12376ae0067b1e4a6e8ad76dbfd8a92bc414847100f260d119f208e3a34d0b1d"
+    },
+    {
+      "path": "dist/renderer.mjs",
+      "size": 583176,
+      "sha256": "0c6e141c5f4eb2af03f0fc4814f8254e173cbe1998a7d0164a6f1e0b77c8d616"
+    },
+    {
+      "path": "dist/style.css",
+      "size": 43869,
+      "sha256": "8d82f55e9c4d3ff854c46c392cda1b60d177ef75c0d6d95c6cc060ef50960822"
+    },
+    {
+      "path": "migrations/README.md",
+      "size": 296,
+      "sha256": "6c3df3a98c2e1edd97d979407b0361a4361842982960b8e6cab3dccd620c9f1e"
+    },
+    {
+      "path": "solution.json",
+      "size": 2349,
+      "sha256": "a6a2d047d2dbc6d358912bf9db92a661d0951c2a9513222bb5097c41ad1c9370"
+    }
+  ]
+}

@@ -34,7 +34,7 @@
           <b>{{ v.name }}</b>
           <small class="ch-muted">{{ $t('{p0} 秒样本', { p0: v.durationSec.toFixed(1) }) }} · {{ fmtTime(v.declaredAt) }}</small>
           <span v-if="v.providerVoiceId" class="ch-chip">{{ v.provider === 'minimax' ? 'MiniMax' : 'ElevenLabs' }} ✓</span>
-          <small v-else-if="v.error" class="ch-msg bad">{{ v.error }}</small>
+          <small v-else-if="v.error" class="ch-msg bad">{{ errorMessage(v.error) }}</small>
           <span class="grow"></span>
           <template v-if="!v.providerVoiceId">
             <select v-model="registerWith[v.id]" class="ch-in rx-sel">

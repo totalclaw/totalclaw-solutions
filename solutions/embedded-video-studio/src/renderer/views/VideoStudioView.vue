@@ -2250,7 +2250,7 @@ async function runSeedanceDirect(project: string): Promise<boolean> {
     jobCurrentNodeName.value = i18nT('正在校验成片');
     const produced = String(result.produced?.[0]?.path || outputPath);
     const check = await api.solution?.inspectMedia?.(produced);
-    if (check?.ok !== true) throw new Error(i18nT('成片校验未通过：{p0}', { p0: String(check?.error || i18nT('文件不可播放')) }));
+    if (check?.ok !== true) throw new Error(i18nT('成片校验未通过：{p0}', { p0: humanizeErrorMessage(check?.error, i18nT('文件不可播放')) }));
     setStep('qc', 'done');
     // 先把结果绑定落盘，再翻 success：换页回来的新实例是靠 watch(jobRunStatus) 读 localStorage 认领成片的
     lastJob.projectName = project;

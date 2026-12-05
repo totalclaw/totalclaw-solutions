@@ -58,7 +58,7 @@
       <p class="ss-note danger" data-test="mm-process-failed">
         <i class="ri-error-warning-line"></i>
         <span v-if="m.process?.cancelled">{{ $t('已取消处理，可以重试或换文件重新上传') }}</span>
-        <span v-else>{{ $t('处理失败（{stage}）：{error}', { stage: STAGE_LABEL[m.process?.stage || 'extract'], error: m.process?.error || $t('未知原因') }) }}</span>
+        <span v-else>{{ $t('处理失败（{stage}）：{error}', { stage: STAGE_LABEL[m.process?.stage || 'extract'], error: errorText(m.process?.error, $t('未知原因')) }) }}</span>
       </p>
       <div class="ss-actions">
         <button v-if="detail.my.isHost" type="button" class="ss-btn primary" :disabled="busy" data-test="mm-retry" @click="retry">
@@ -79,7 +79,7 @@ import { computed, ref } from 'vue';
 import type { MmProcessStage } from '../../../shared/meetingMgmt/types';
 import { useNotificationStore } from '../../stores/notification';
 import { t as i18nT } from '../../i18n';
-import { errorMessage, mm } from './shared';
+import { errorMessage, errorText, mm } from './shared';
 import { PROCESS_STALL_MS, STAGE_LABEL, fmtElapsed, lastProgressAt, type MmMeetingDetail } from './meetingUi';
 import { mmConfirm } from './mmConfirm';
 

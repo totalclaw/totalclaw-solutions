@@ -1928,5 +1928,7 @@
   "转写时按术语表识别行业词，不用等大模型校对；术语表为空时不起作用。": "Thuật ngữ ngành trong bảng được nhận dạng ngay khi chuyển giọng nói thành văn bản, không cần chờ AI hiệu đính. Không có tác dụng khi bảng thuật ngữ trống.",
   "热词增强模型未下载": "Chưa tải mô hình từ khóa",
   "下载后（约 {n} MB），本机转写时就按术语表识别行业词，比只靠大模型校对准；录音不出这台电脑。": "Sau khi tải (khoảng {n} MB), việc chuyển giọng nói thành văn bản trên máy sẽ nhận dạng thuật ngữ ngành trong bảng, chính xác hơn chỉ dựa vào AI hiệu đính. Bản ghi âm không rời khỏi máy tính này.",
-  "公司自己的指标名、仓号、班次、产品名、客户名等。语音识别常把这类词听成读音相近的别的词（「漏扫率」听成「漏水率」）：下好热词增强模型后，转写时就按这张表识别；连上大模型时，校对还会再按它改一遍。": "Tên chỉ số, mã kho, ca làm việc, tên sản phẩm và tên khách hàng của chính công ty bạn. Nhận dạng giọng nói thường nghe nhầm những từ này thành từ khác có cách đọc gần giống: sau khi tải mô hình từ khóa, bước chuyển giọng nói thành văn bản sẽ nhận dạng theo bảng này; khi kết nối mô hình AI, bước hiệu đính sẽ sửa lại theo bảng này thêm một lần nữa."
+  "公司自己的指标名、仓号、班次、产品名、客户名等。语音识别常把这类词听成读音相近的别的词（「漏扫率」听成「漏水率」）：下好热词增强模型后，转写时就按这张表识别；连上大模型时，校对还会再按它改一遍。": "Tên chỉ số, mã kho, ca làm việc, tên sản phẩm và tên khách hàng của chính công ty bạn. Nhận dạng giọng nói thường nghe nhầm những từ này thành từ khác có cách đọc gần giống: sau khi tải mô hình từ khóa, bước chuyển giọng nói thành văn bản sẽ nhận dạng theo bảng này; khi kết nối mô hình AI, bước hiệu đính sẽ sửa lại theo bảng này thêm một lần nữa.",
+  "声纹采集失败": "Thu giọng nói thất bại",
+  "操作失败，请稍后重试": "Thao tác thất bại, vui lòng thử lại sau"
 }

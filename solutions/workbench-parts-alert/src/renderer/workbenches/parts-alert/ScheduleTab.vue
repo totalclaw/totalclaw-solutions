@@ -59,7 +59,7 @@
       <template v-else>
         <p class="ss-note" :class="status.lastOk ? 'ok' : 'danger'" data-test="pa-sched-last">
           <i :class="status.lastOk ? 'ri-check-line' : 'ri-error-warning-line'"></i>
-          <span><b>{{ fmtDateTime(status.lastRunAt) }} · {{ status.lastOk ? $t('完成') : $t('没有完成') }}</b><br />{{ status.lastMessage }}</span>
+          <span><b>{{ fmtDateTime(status.lastRunAt) }} · {{ status.lastOk ? $t('完成') : $t('没有完成') }}</b><br />{{ status.lastOk ? status.lastMessage : errorMessage(status.lastMessage || $t('运行失败')) }}</span>
         </p>
         <p v-if="status.lastFiles.length" class="ss-muted">{{ $t('用到的文件：{p0}', { p0: status.lastFiles.join($t('、')) }) }}</p>
         <div v-if="lastScheduled?.files.length" class="ss-file-out">
@@ -140,7 +140,7 @@ async function runNow(): Promise<void> {
   try {
     const r = await pa<{ ok: boolean; message: string }>('schedule.runNow');
     await refreshState();
-    if (r.ok) note.value = i18nT('运行完成，结果见下方和「预警看板」'); else error.value = r.message;
+    if (r.ok) note.value = i18nT('运行完成，结果见下方和「预警看板」'); else error.value = errorMessage(r.message || i18nT('运行失败'));
   } catch (e) { error.value = errorMessage(e); } finally { running.value = false; }
 }
 async function pickFolder(): Promise<void> {

@@ -505,7 +505,7 @@
               </button>
             </div>
             <p v-if="s.state === 'failed' && s.error" class="bw-note bad" style="padding: 0 10px 8px;">
-              <i class="ri-error-warning-line"></i>{{ s.error }}
+              <i class="ri-error-warning-line"></i>{{ errorMessage(s.error) }}
             </p>
             <div v-if="openSections.has(s.id)" class="bw-section__body">
               <p v-if="s.guide" class="bw-note"><i class="ri-quill-pen-line"></i>{{ s.guide }}</p>
@@ -766,7 +766,7 @@ onBeforeUnmount(() => {
 async function changeDocRoot(): Promise<void> {
   try {
     const r = await bw.pickDocRoot();
-    if (r.error) notify.error(r.error);
+    if (r.error) notify.error(errorMessage(r.error, i18nT('保存失败')));
     else if (r.ok) notify.success(i18nT('以后导出的标书会放到：{p}', { p: bw.docRoot.value }));
   } catch (e) {
     notify.error(errorMessage(e));
@@ -911,7 +911,7 @@ async function searchNotices(): Promise<void> {
     searchHits.value = Array.isArray(r?.hits) ? r.hits : [];
     searchVia.value = r?.via || '';
     const warns = [...(r?.warnings || [])];
-    if (!r?.ok && r?.error) warns.unshift(r.error);
+    if (!r?.ok && r?.error) warns.unshift(errorMessage(r.error));
     searchNote.value = warns.join('\n');
   } catch (e) {
     searchHits.value = [];
@@ -973,7 +973,7 @@ async function importNoticeFile(): Promise<void> {
     const r = await api().noticeImport();
     if (!r?.ok) {
       bw.runtime.notice.state = 'todo';
-      if (r?.error) notify.error(r.error);
+      if (r?.error) notify.error(errorMessage(r.error));
       return;
     }
     noticeText.value = String(r.text || '');
@@ -1024,7 +1024,7 @@ function removeRequirement(id: string): void {
 // ── 第 3 步：模板 ──
 function applyTemplate(r: any): void {
   const p = project.value;
-  if (!p || !r?.ok) { if (r?.error) notify.error(r.error); return; }
+  if (!p || !r?.ok) { if (r?.error) notify.error(errorMessage(r.error)); return; }
   p.template = r.template;
   p.sections = r.sections || [];
   bw.resetAfter('template');

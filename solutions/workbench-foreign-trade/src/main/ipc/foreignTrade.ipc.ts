@@ -147,7 +147,7 @@ export function registerForeignTradeHandlers(deps: WorkbenchIpcDeps): () => void
     try {
       res = await sendFromMailbox(mb, store.getPassword(mb.id), { ...input, to });
     } catch (error) {
-      throw new Error(humanizeMailError(error));
+      throw new Error(humanizeMailError(error, mb.smtpHost));
     }
     if (!res.accepted.length && res.rejected.length) throw new Error(i18nT('邮件服务器拒收：{p0}', { p0: res.rejected.join('、') }));
     const now = new Date().toISOString();
@@ -230,7 +230,7 @@ export function registerForeignTradeHandlers(deps: WorkbenchIpcDeps): () => void
       store.update((st) => { recordSend(st.sendLog, { ...base, at: msg.at, status: 'sent' }); });
       return msg;
     } catch (error) {
-      store.update((st) => { recordSend(st.sendLog, { ...base, at: new Date().toISOString(), status: 'failed', reason: (error as Error)?.message || String(error) }); });
+      store.update((st) => { recordSend(st.sendLog, { ...base, at: new Date().toISOString(), status: 'failed', reason: userFacingError(error, i18nT('发送失败')) }); });
       throw error;
     }
   }
@@ -278,7 +278,7 @@ export function registerForeignTradeHandlers(deps: WorkbenchIpcDeps): () => void
       if (result.created.length || result.updated.length) broadcast('inquiry', { created: result.created, updated: result.updated });
       return { fetched: out.mails.length, created: result.created.length };
     } catch (error) {
-      const msg = humanizeMailError(error);
+      const msg = humanizeMailError(error, mb.imapHost);
       setStatus({ status: 'error', statusDetail: msg });
       broadcast('mailbox', { id });
       logger?.warn?.('foreign-trade', i18nT('收件失败'), { mailbox: mb.address, error: msg });
@@ -449,7 +449,7 @@ export function registerForeignTradeHandlers(deps: WorkbenchIpcDeps): () => void
       const gate = (error as { gate?: FtGateResult })?.gate;
       store.update((st) => {
         const t = st.inquiries.find((x) => x.id === id);
-        if (t) t.autoReply = { sent: false, at: new Date().toISOString(), reason: i18nT('自动回复失败：{p0}', { p0: (error as Error)?.message || String(error) }), blocked: gate?.issues.filter((i) => i.level === 'block') };
+        if (t) t.autoReply = { sent: false, at: new Date().toISOString(), reason: i18nT('自动回复失败：{p0}', { p0: userFacingError(error, i18nT('发送失败')) }), blocked: gate?.issues.filter((i) => i.level === 'block') };
       });
     }
   }
@@ -496,7 +496,7 @@ export function registerForeignTradeHandlers(deps: WorkbenchIpcDeps): () => void
       const page = await fetchNoticePage(url, { ephemeral: true, blockPrivateIp: true });
       return { title: page.title, text: page.text.slice(0, 20_000), error: page.loginRequired ? i18nT('需要登录才能查看') : undefined };
     } catch (error) {
-      return { title: '', text: '', error: (error as Error)?.message || String(error) };
+      return { title: '', text: '', error: userFacingError(error, i18nT('读取失败')) };
     }
   }
 

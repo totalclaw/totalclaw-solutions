@@ -39,6 +39,7 @@ import { computed, ref } from 'vue';
 import type { ApStyleKind } from '@totalclaw/ipc-contracts';
 import { useNotificationStore } from '../../stores/notification';
 import { t as i18nT } from '../../i18n';
+import { humanizeErrorMessage } from '../../utils/humanize';
 import { ap, apOptions, apState, audienceLabel, errorMessage, fileUrl, kindLabel, refreshState } from './shared';
 
 const notif = useNotificationStore();
@@ -59,7 +60,7 @@ async function genThumbs(): Promise<void> {
   try {
     const r = await ap<{ made: number; errors: string[] }>('options.thumbs', {});
     await refreshState();
-    if (r.errors.length) notif.warn(i18nT('生成了 {n} 张，{m} 张失败：{p0}', { n: r.made, m: r.errors.length, p0: r.errors[0] }));
+    if (r.errors.length) notif.warn(i18nT('生成了 {n} 张，{m} 张失败：{p0}', { n: r.made, m: r.errors.length, p0: humanizeErrorMessage(r.errors[0], i18nT('生成失败')) }));
     else notif.success(i18nT('已生成 {n} 张示意图', { n: r.made }));
   } catch (e) { notif.error(errorMessage(e)); } finally { genBusy.value = false; }
 }

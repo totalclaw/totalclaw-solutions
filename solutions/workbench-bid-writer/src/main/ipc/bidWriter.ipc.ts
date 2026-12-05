@@ -47,6 +47,7 @@ import { goalPrompt, noticeExtractPrompt, qualificationPrompt, requirementKindLa
 import { buildBidDocx, buildBidHtml, writePdfFromHtml } from '../services/bidWriter/docx';
 import { isChannelErrorReply, parseJsonLoose } from '../services/bidWriter/llmReply';
 import { defaultDocRoot, docRoot, findProject, projectDir, readState, safeFileName, setDocRoot, writeState } from '../services/bidWriter/store';
+import { userFacingError } from '../utils/userFacingError';
 
 const COMPOSE_TIMEOUT_MS = 240_000;
 const EXTRACT_TIMEOUT_MS = 180_000;
@@ -609,7 +610,7 @@ async function draftGoal(deps: IpcDeps, payload: BidWriterGoalRequest): Promise<
   } catch (e: any) {
     // 模型挂了也别让用户白点：回本地兜底，并如实标 fallback
     const text = localGoalDraft(strategies, project.name);
-    return { ok: Boolean(text), text, fallback: true, error: String(e?.message || e) };
+    return { ok: Boolean(text), text, fallback: true, error: userFacingError(e, i18nT('操作失败，请稍后重试')) };
   }
 }
 
@@ -713,7 +714,7 @@ export function registerBidWriterHandlers(deps: IpcDeps): void {
     try {
       return await searchNotices(deps, payload);
     } catch (e: any) {
-      return { ok: false, keywords: String(payload?.keywords || ''), hits: [], error: String(e?.message || e) };
+      return { ok: false, keywords: String(payload?.keywords || ''), hits: [], error: userFacingError(e, i18nT('操作失败，请稍后重试')) };
     }
   });
 
@@ -722,7 +723,7 @@ export function registerBidWriterHandlers(deps: IpcDeps): void {
     try {
       return await draftGoal(deps, payload);
     } catch (e: any) {
-      return { ok: false, error: String(e?.message || e) };
+      return { ok: false, error: userFacingError(e, i18nT('操作失败，请稍后重试')) };
     }
   });
 
@@ -741,7 +742,7 @@ export function registerBidWriterHandlers(deps: IpcDeps): void {
       deps.logger.audit?.('bid-writer', i18nT('更改标书存放位置'), { path: next });
       return { ok: true, docRoot: next, defaultDocRoot: defaultDocRoot() };
     } catch (e: any) {
-      return { ok: false, error: String(e?.message || e), docRoot: docRoot(), defaultDocRoot: defaultDocRoot() };
+      return { ok: false, error: userFacingError(e, i18nT('操作失败，请稍后重试')), docRoot: docRoot(), defaultDocRoot: defaultDocRoot() };
     }
   });
 
@@ -751,7 +752,7 @@ export function registerBidWriterHandlers(deps: IpcDeps): void {
       deps.logger.audit?.('bid-writer', i18nT('更改标书存放位置'), { path: next });
       return { ok: true, docRoot: next, defaultDocRoot: defaultDocRoot() };
     } catch (e: any) {
-      return { ok: false, error: String(e?.message || e), docRoot: docRoot(), defaultDocRoot: defaultDocRoot() };
+      return { ok: false, error: userFacingError(e, i18nT('操作失败，请稍后重试')), docRoot: docRoot(), defaultDocRoot: defaultDocRoot() };
     }
   });
 
@@ -782,7 +783,7 @@ export function registerBidWriterHandlers(deps: IpcDeps): void {
       };
     } catch (e: any) {
       emit(deps, { projectId, stage: 'fetch', done: 1, total: 1, message: i18nT('抓取失败') });
-      return { ok: false, error: String(e?.message || e) };
+      return { ok: false, error: userFacingError(e, i18nT('操作失败，请稍后重试')) };
     }
   });
 
@@ -803,7 +804,7 @@ export function registerBidWriterHandlers(deps: IpcDeps): void {
       if (!text) return { ok: false, error: i18nT('这个文件没抽出文字（可能是扫描件），请换可选中文字的版本。') };
       return { ok: true, title: basename(path), text, warnings: doc.warning ? [doc.warning] : undefined };
     } catch (e: any) {
-      return { ok: false, error: String(e?.message || e) };
+      return { ok: false, error: userFacingError(e, i18nT('操作失败，请稍后重试')) };
     }
   });
 
@@ -839,7 +840,7 @@ export function registerBidWriterHandlers(deps: IpcDeps): void {
         warnings: [parsed.note],
       };
     } catch (e: any) {
-      return { ok: false, error: String(e?.message || e) };
+      return { ok: false, error: userFacingError(e, i18nT('操作失败，请稍后重试')) };
     }
   });
 
@@ -869,7 +870,7 @@ export function registerBidWriterHandlers(deps: IpcDeps): void {
         warnings: [parsed.note],
       };
     } catch (e: any) {
-      return { ok: false, error: String(e?.message || e) };
+      return { ok: false, error: userFacingError(e, i18nT('操作失败，请稍后重试')) };
     }
   });
 
@@ -883,7 +884,7 @@ export function registerBidWriterHandlers(deps: IpcDeps): void {
     try {
       return await composeSection(deps, payload);
     } catch (e: any) {
-      return { ok: false, sectionId: String(payload?.sectionId || ''), error: String(e?.message || e) };
+      return { ok: false, sectionId: String(payload?.sectionId || ''), error: userFacingError(e, i18nT('操作失败，请稍后重试')) };
     }
   });
 
@@ -899,7 +900,7 @@ export function registerBidWriterHandlers(deps: IpcDeps): void {
     try {
       return await exportPackage(deps, payload);
     } catch (e: any) {
-      return { ok: false, error: String(e?.message || e) };
+      return { ok: false, error: userFacingError(e, i18nT('操作失败，请稍后重试')) };
     }
   });
 }

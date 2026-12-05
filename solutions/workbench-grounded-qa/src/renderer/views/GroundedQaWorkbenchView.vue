@@ -104,7 +104,7 @@
                 <i class="ri-loader-4-line spin"></i>{{ $t('检索并作答…') }}
               </div>
               <div v-else-if="turn.status === 'failed'" class="gqa__bubble failed">
-                <i class="ri-error-warning-line"></i>{{ turn.error }}
+                <i class="ri-error-warning-line"></i>{{ turn.error }}<!-- user-error-ok：turn.error 赋值处已过 errText（humanizeErrorMessage） -->
               </div>
               <div v-else-if="turn.status === 'refused'" class="gqa__bubble refusal">
                 <strong><i class="ri-shield-keyhole-line"></i>{{ reasonLabel(turn.reason) }}</strong>

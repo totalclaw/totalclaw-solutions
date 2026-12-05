@@ -128,7 +128,7 @@
         <div v-if="sendOutcomes.length" class="ss-note" :class="sendOutcomes.every((o) => o.ok) ? 'ok' : 'warn'">
           <i class="ri-mail-check-line"></i>
           <span>{{ $t('本次发送：成功 {a}，失败 {b}。', { a: sendOutcomes.filter((o) => o.ok).length, b: sendOutcomes.filter((o) => !o.ok).length }) }}
-            <template v-for="o in sendOutcomes.filter((x) => !x.ok)" :key="o.provider">{{ $t('{p0}：{p1}；', { p0: o.provider, p1: o.message }) }}</template></span>
+            <template v-for="o in sendOutcomes.filter((x) => !x.ok)" :key="o.provider">{{ $t('{p0}：{p1}；', { p0: o.provider, p1: errorMessage(o.message) }) }}</template></span>
         </div>
       </StepCard>
 

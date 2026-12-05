@@ -166,7 +166,7 @@ function hello() {
 async function run(el, fn) {
   if (el) { el.disabled = true; el.setAttribute('aria-busy', 'true'); }
   try { return await fn(); }
-  catch (e) { if (!EXPIRED) toast(e && e.message ? e.message : String(e), 'err'); return undefined; }
+  catch (e) { if (!EXPIRED) toast(uiErr(e), 'err'); return undefined; }
   finally { if (el && el.isConnected) { el.disabled = false; el.removeAttribute('aria-busy'); } }
 }
 function scrollToEl(el) {
@@ -268,7 +268,7 @@ async function route(soft) {
     else if (!handled) window.scrollTo(0, 0);
   } catch (e) {
     if (stale(seq)) return;
-    render(topBar(tx('appTitle'), { back: !ROOTS[name] }) + '<div class="err"><p>' + esc(e && e.message ? e.message : e) + '</p>' +
+    render(topBar(tx('appTitle'), { back: !ROOTS[name] }) + '<div class="err"><p>' + esc(uiErr(e)) + '</p>' +
       btn('reload', tx('common.retry'), 'pri') + '</div>' + (ROOTS[name] ? tabBar(name) : ''));
     ACTS.reload = function () { route(false); };
   }
@@ -768,7 +768,7 @@ PAGES.meeting = async function (r, seq, soft) {
       PLAYING = playKey;
       markPlaying();
     } catch (e) {
-      if (pseq === PLAY_SEQ && !stale(seq)) toast(e && e.message ? e.message : String(e), 'err');
+      if (pseq === PLAY_SEQ && !stale(seq)) toast(uiErr(e), 'err');
     } finally {
       if (el.isConnected) el.disabled = false;
     }
@@ -1052,7 +1052,7 @@ function bindUpload(m) {
       UPLOADING = false;
       if (EXPIRED) return;
       if (msg) msg.textContent = '';
-      toast(tx('meeting.uploadFailed', { msg: e && e.message ? e.message : e }), 'err');
+      toast(tx('meeting.uploadFailed', { msg: uiErr(e) }), 'err');
       if (el.isConnected) el.disabled = false;
       draw();
     }
@@ -1203,7 +1203,7 @@ PAGES.plan = async function (r, seq) {
     run(el, async function () { await save(); delete DRAFT.plan[m.id]; toast(tx('plan.savedToast')); reload(); });
   };
   ACTS.planConfirm = async function (el) {
-    try { validate(); } catch (e) { toast(e.message, 'err'); return; }
+    try { validate(); } catch (e) { toast(uiErr(e), 'err'); return; }
     if (!(await confirmBox(tx('plan.confirmAsk'), tx('plan.confirm')))) return;
     run(el, async function () {
       await save();
@@ -1832,7 +1832,7 @@ async function start() {
     await Promise.all([loadMeta(), loadBoot(true)]);
   } catch (e) {
     if (EXPIRED) return;
-    render(topBar(tx('appTitle')) + '<div class="err"><p>' + esc(e && e.message ? e.message : e) + '</p>' + btn('restart', tx('common.retry'), 'pri') + '</div>');
+    render(topBar(tx('appTitle')) + '<div class="err"><p>' + esc(uiErr(e)) + '</p>' + btn('restart', tx('common.retry'), 'pri') + '</div>');
     ACTS.restart = function () { location.reload(); };
     return;
   }

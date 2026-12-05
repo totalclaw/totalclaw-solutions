@@ -42,6 +42,7 @@ import {
   parseJsonLoose, tidyText, replyPrompt, stableId, verifyMonitorItems,
 } from './extract';
 import { assertNotLoginPage, extractComments, extractProfile, extractWorks, hasApiData, loginVerdict, readRisk } from './readers';
+import { userFacingError } from '../../utils/userFacingError';
 
 const F = {
   state: `${DATA_DIR}/state.json`,
@@ -496,7 +497,7 @@ export class CreatorHubService implements HubCore {
     try {
       return await this.deps.llm(module, prompt, timeoutMs);
     } catch (e) {
-      throw new CreatorHubError('LLM_ERROR', i18nT('调用模型失败：{p0}', { p0: (e as Error)?.message || String(e) }));
+      throw new CreatorHubError('LLM_ERROR', i18nT('调用模型失败：{p0}', { p0: userFacingError(e, i18nT('操作失败，请稍后重试')) }));
     }
   }
 
@@ -506,7 +507,7 @@ export class CreatorHubService implements HubCore {
       text = await this.deps.llm(module, prompt, timeoutMs);
     } catch (e) {
       // 模型通道的问题不是平台的问题：不暂停监控、不记成平台出错
-      throw new CreatorHubError('LLM_ERROR', i18nT('调用模型失败：{p0}', { p0: (e as Error)?.message || String(e) }));
+      throw new CreatorHubError('LLM_ERROR', i18nT('调用模型失败：{p0}', { p0: userFacingError(e, i18nT('操作失败，请稍后重试')) }));
     }
     try {
       return parseJsonLoose(text);

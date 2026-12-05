@@ -26,7 +26,7 @@ import { ref } from 'vue';
 import TModal from '../../../components/TModal.vue';
 import { t as i18nT } from '../../../i18n';
 import { TaskCancelled, useHub } from '../console/hubContext';
-import { errorMessage, platformName } from '../shared';
+import { errorMessage, platformName, serverNotice } from '../shared';
 import type { RemixProject, TargetPlatform } from '../../../../main/services/creatorHub/remix/model';
 import { LANG_OPTIONS, PLATFORM_OPTIONS, baseName, runOp, rx } from './api';
 
@@ -52,7 +52,7 @@ async function go(): Promise<void> {
     const r = await runOp<{ project: RemixProject; vision: boolean; reason?: string; withNumbers: number }>(ctx, i18nT('看片写解说：{p0}', { p0: baseName(file.value) }), 'narrate', {
       path: file.value, lang: lang.value, style: style.value, platform: platform.value,
     });
-    if (!r.vision) ctx.toast('warn', r.reason || i18nT('看图模型不可用'));
+    if (!r.vision) ctx.toast('warn', serverNotice(r.reason, i18nT('看图模型不可用')));
     else if (r.withNumbers) ctx.toast('warn', i18nT('有 {n} 句旁白含数字，已标「未核实」，请对照画面确认', { n: r.withNumbers }));
     emit('created', r.project.id);
   } catch (e) {

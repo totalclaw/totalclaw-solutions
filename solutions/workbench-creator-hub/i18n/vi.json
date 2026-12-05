@@ -2591,7 +2591,6 @@
   "缺 {n}": "Thiếu {n}",
   "缺少{p0}": "Thiếu {p0}",
   "网络出口": "Lối ra mạng",
-  "网页没加载出来（{p0}）：请检查网络；开着系统代理 / VPN 的，把这个平台的网址设为直连后再试": "Trang web chưa tải được ({p0}): hãy kiểm tra mạng. Nếu đang bật proxy hệ thống hoặc VPN, hãy đặt các trang của nền tảng này kết nối trực tiếp rồi thử lại",
   "置顶": "ghim lên trên",
   "置顶优先": "Mục đã ghim trước",
   "群组": "Nhóm",
@@ -3380,5 +3379,11 @@
   "风控冷却后恢复": "Tiếp tục sau thời gian làm nguội do kiểm soát rủi ro",
   "风控探测": "Thăm dò kiểm soát rủi ro",
   "：": ": ",
-  "（{p0}）": "({p0})"
+  "（{p0}）": "({p0})",
+  "操作失败，请稍后重试": "Thao tác không thành công. Vui lòng thử lại sau.",
+  "AI 没写出来，交给你写": "AI không viết được câu này, để bạn tự viết",
+  "这次没读到内容，请稍后再试": "Lần này không đọc được nội dung. Vui lòng thử lại sau.",
+  "读取完成": "Đã đọc xong",
+  "这一步没读成，请稍后重试": "Bước này không đọc được. Vui lòng thử lại sau.",
+  "网页没加载出来：请检查网络；开着系统代理 / VPN 的，把这个平台的网址设为直连后再试": "Trang web chưa tải được: hãy kiểm tra mạng. Nếu đang bật proxy hệ thống hoặc VPN, hãy đặt các trang của nền tảng này kết nối trực tiếp rồi thử lại"
 }

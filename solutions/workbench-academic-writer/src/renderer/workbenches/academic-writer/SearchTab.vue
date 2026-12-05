@@ -47,7 +47,7 @@
             <i :class="busy === 'search' ? 'ri-loader-4-line spin' : 'ri-search-line'"></i>{{ $t('检索') }}
           </button>
         </div>
-        <p v-for="e in lastSearch?.errors || []" :key="e.source" class="ss-note warn"><i class="ri-error-warning-line"></i>{{ $t('{p0} 没查成：{p1}', { p0: sourceLabel(e.source), p1: e.message }) }}</p>
+        <p v-for="e in lastSearch?.errors || []" :key="e.source" class="ss-note warn"><i class="ri-error-warning-line"></i>{{ $t('{p0} 没查成：{p1}', { p0: sourceLabel(e.source), p1: errorMessage(e.message) }) }}</p>
       </StepCard>
 
       <!-- ③ 结果 -->

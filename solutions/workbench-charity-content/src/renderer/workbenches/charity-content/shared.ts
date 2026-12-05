@@ -8,6 +8,7 @@ import type {
 import { t as i18nT, contentLangLabel, uiContentLang } from '../../i18n';
 import { CHARITY_PROMPT_MAX, DEFAULT_CONTENT_PROMPT, DEFAULT_VIDEO_PROMPT } from '../../../shared/charityPrompts';
 import { toPlain } from '../../utils/ipcPlain';
+import { humanizeErrorMessage } from '../../utils/humanize';
 import type { StepKind } from '../../composables/useStepWatchdog';
 
 export type Lang = CharityLang;
@@ -170,10 +171,13 @@ export function api(): any {
 
 export function solutionApi(): any { return (window as any).electronAPI?.solution; }
 
-export function errorMessage(e: unknown): string {
-  if (!e) return i18nT('未知错误');
-  const raw = (e as Error)?.message || String(e);
-  return raw.replace(/^Error invoking remote method '[^']+': /, '').replace(/^Error: /, '');
+/**
+ * 报错 → 界面语言的一句人话（K23）：剥 IPC 外壳、错误码映射，技术原文（异常类名 / 状态码 / 栈帧 / 内部名）
+ * 换成按类别的一句话，语种不符给场景兜底；原文由 humanizeErrorMessage 落控制台，不上界面。
+ */
+export function errorMessage(e: unknown, fallback?: string): string {
+  if (!e) return fallback || i18nT('未知错误');
+  return humanizeErrorMessage(e, fallback || i18nT('操作失败，请稍后重试'));
 }
 
 export { openPath } from '../service-settlement/shared';

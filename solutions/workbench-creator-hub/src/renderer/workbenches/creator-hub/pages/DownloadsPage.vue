@@ -129,7 +129,7 @@
               <li v-for="f in lastRecord.files" :key="f.index">
                 <i :class="f.done ? 'ri-checkbox-circle-fill chd-ok' : 'ri-close-circle-line chd-bad'"></i>
                 <span class="ellipsis grow" :title="f.path">{{ f.path ? baseName(f.path) : `#${f.index}` }}</span>
-                <small v-if="f.error" class="chd-bad ellipsis" :title="f.error">{{ f.error }}</small>
+                <small v-if="f.error" class="chd-bad ellipsis" :title="errorMessage(f.error)">{{ errorMessage(f.error) }}</small>
                 <small v-else class="ch-muted">{{ fmtBytes(f.bytes) }}</small>
                 <button v-if="f.done" type="button" class="ch-btn xs ghost" :title="$t('在文件夹中显示')" @click="revealPath(f.path)"><i class="ri-folder-open-line"></i></button>
               </li>
@@ -201,7 +201,7 @@
                 {{ r.files.length }}<small class="ch-muted"> · {{ fmtBytes(r.bytes) }}</small>
                 <small v-if="r.missing" class="chd-bad" :title="$t('记录里有、但本机已经找不到的文件')"> · {{ $t('缺 {n}', { n: r.missing }) }}</small>
               </td>
-              <td class="ellipsis" :title="[r.error, ...(r.notes || [])].filter(Boolean).join('\n')">{{ r.error || (r.notes || [])[0] || '' }}</td>
+              <td class="ellipsis" :title="[r.error ? errorMessage(r.error) : '', ...(r.notes || [])].filter(Boolean).join('\n')">{{ r.error ? errorMessage(r.error) : (r.notes || [])[0] || '' }}</td>
               <td class="ops">
                 <button v-if="r.files.length" type="button" class="ch-btn xs" @click="previewIdx = i">{{ $t('预览') }}</button>
                 <button v-if="r.files.length" type="button" class="ch-btn xs ghost" :title="$t('在文件夹中显示')" @click="revealPath(r.files[0])"><i class="ri-folder-open-line"></i></button>

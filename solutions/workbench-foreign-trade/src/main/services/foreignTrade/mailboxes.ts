@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { t as i18nT } from '@totalclaw/i18n';
 import type { FtAttachment, FtMailbox, FtMailboxPreset, FtMailboxTestResult, FtMessage } from '@totalclaw/ipc-contracts';
 import { isAutomatedSender } from '../mailIntakeProc';
+import { userFacingError } from '../../utils/userFacingError';
 
 export const FIRST_SYNC_DAYS = 3;
 export const MAX_PER_FOLDER = 50;
@@ -231,7 +232,7 @@ export async function testMailbox(mb: FtMailbox, password: string): Promise<FtMa
       await client.logout().catch(() => undefined);
       result.imap = { ok: true, message: status?.messages != null ? i18nT('收件箱共 {p0} 封', { p0: status.messages }) : i18nT('连接成功') };
     } catch (error) {
-      result.imap = { ok: false, message: humanizeMailError(error) };
+      result.imap = { ok: false, message: humanizeMailError(error, mb.imapHost) };
     }
   }
   if (!mb.smtpHost) {
@@ -246,16 +247,19 @@ export async function testMailbox(mb: FtMailbox, password: string): Promise<FtMa
       await transport.verify();
       result.smtp = { ok: true, message: i18nT('连接成功') };
     } catch (error) {
-      result.smtp = { ok: false, message: humanizeMailError(error) };
+      result.smtp = { ok: false, message: humanizeMailError(error, mb.smtpHost) };
     }
   }
   return result;
 }
 
-export function humanizeMailError(error: unknown): string {
+export function humanizeMailError(error: unknown, host?: string): string {
   const raw = (error as Error)?.message || String(error);
-  if (/auth|login|credential|invalid|535|534/i.test(raw)) return i18nT('认证失败：多数邮箱要用「授权码 / 应用专用密码」，不是登录密码（{p0}）', { p0: raw.slice(0, 120) });
-  if (/ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(raw)) return i18nT('找不到服务器地址，请检查服务器填写（{p0}）', { p0: raw.slice(0, 120) });
-  if (/ETIMEDOUT|timeout|ECONNREFUSED|ECONNRESET/i.test(raw)) return i18nT('连不上服务器，请检查端口或本机网络（{p0}）', { p0: raw.slice(0, 120) });
-  return raw.slice(0, 200);
+  // 原文（服务器回的英文 / 系统错误码）只进日志，界面给一句能照做的话（K23）
+  try { console.warn('[foreign-trade] mail error:', host || '', raw.slice(0, 300)); } catch { /* 控制台不可用不影响 */ }
+  const server = String(host || '').trim();
+  if (/auth|login|credential|invalid|535|534/i.test(raw)) return i18nT('多数邮箱要用「授权码 / 应用专用密码」而不是登录密码');
+  if (/ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(raw)) return server ? i18nT('找不到服务器地址，请检查服务器填写（{p0}）', { p0: server }) : i18nT('找不到服务器地址，请检查网络设置');
+  if (/ETIMEDOUT|timeout|ECONNREFUSED|ECONNRESET/i.test(raw)) return server ? i18nT('连不上服务器，请检查端口或本机网络（{p0}）', { p0: server }) : userFacingError(raw, i18nT('连接失败'));
+  return userFacingError(raw, i18nT('连接失败'));
 }

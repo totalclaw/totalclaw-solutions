@@ -15,6 +15,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import { t as i18nT } from '@totalclaw/i18n';
+import { userFacingError } from '../../utils/userFacingError';
 
 export const AIBOT_WS_URL = 'wss://openws.work.weixin.qq.com';
 const HEARTBEAT_MS = 30_000;
@@ -157,7 +158,7 @@ export class WecomAiBot {
     try {
       ws = this.o.createSocket ? this.o.createSocket(AIBOT_WS_URL) : defaultSocket(AIBOT_WS_URL);
     } catch (e) {
-      this.scheduleReconnect(i18nT('连不上企业微信：{p0}', { p0: (e as Error)?.message || '-' }));
+      this.scheduleReconnect(i18nT('连不上企业微信：{p0}', { p0: userFacingError(e, i18nT('连接失败')) }));
       return;
     }
     this.ws = ws;

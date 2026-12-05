@@ -53,10 +53,10 @@
                 <small>{{ t.stage || $t('进行中') }}<template v-if="eta(t)"> · {{ $t('剩余') }} {{ eta(t) }}</template></small>
               </template>
               <small v-else-if="t.state === 'waiting'" class="warn">
-                {{ t.waitReason || $t('等待中') }}<template v-if="t.waitUntil && t.waitUntil > now"> · {{ $t('还要 {n}', { n: countdown(t.waitUntil) }) }}</template>
+                {{ serverNotice(t.waitReason, $t('等待中')) }}<template v-if="t.waitUntil && t.waitUntil > now"> · {{ $t('还要 {n}', { n: countdown(t.waitUntil) }) }}</template>
               </small>
-              <small v-else-if="t.state === 'skipped'" class="warn">{{ t.waitReason || $t('已跳过') }}</small>
-              <small v-else-if="t.state === 'failed'" class="bad">{{ t.error }}</small>
+              <small v-else-if="t.state === 'skipped'" class="warn">{{ serverNotice(t.waitReason, $t('已跳过')) }}</small>
+              <small v-else-if="t.state === 'failed'" class="bad">{{ errorMessage(t.error) }}</small>
               <small v-else-if="t.state === 'review'">{{ t.note && !t.note.startsWith('page:') ? t.note : $t('结果要你到平台上核对后标记') }}</small>
               <small v-else-if="t.note && !t.note.startsWith('page:')">{{ t.note }}</small>
               <!-- 读页面诊断：这次读取走到哪一步、为什么停 -->
@@ -114,7 +114,7 @@ import { inScope, useHub, type PageId } from '../console/hubContext';
 import { etaText } from '../console/taskRunner';
 import { jobStates, setBackground } from '../console/scheduler';
 import { PAGES } from '../console/pages';
-import { errorMessage, fmtTime, hub as call, platformName } from '../shared';
+import { errorMessage, fmtTime, hub as call, platformName, serverNotice } from '../shared';
 
 const hub = useHub();
 const b = computed(() => hub.boot.value!);
