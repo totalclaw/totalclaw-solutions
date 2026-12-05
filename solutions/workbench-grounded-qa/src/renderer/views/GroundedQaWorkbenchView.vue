@@ -350,7 +350,7 @@ onUnmounted(() => { stopProgress?.(); stopReady?.(); });
 .gqa__panel-head:hover { background: var(--color-bg-hover); }
 .gqa__arrow { font-size: 20px; color: var(--color-text-secondary); transition: transform .18s ease; flex-shrink: 0; }
 .gqa__panel.open .gqa__arrow { transform: rotate(90deg); }
-:global([dir="rtl"]) .gqa__panel:not(.open) .gqa__arrow { transform: rotate(180deg); }
+[dir="rtl"] .gqa__panel:not(.open) .gqa__arrow { transform: rotate(180deg); }
 .gqa__panel-title { display: grid; gap: 2px; min-width: 0; flex: 1; }
 .gqa__panel-title strong { font-size: var(--font-size-base); }
 .gqa__panel-title small { color: var(--color-text-secondary); font-size: var(--font-size-sm); }

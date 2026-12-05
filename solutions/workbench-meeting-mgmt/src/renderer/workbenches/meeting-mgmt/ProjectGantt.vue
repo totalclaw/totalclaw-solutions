@@ -219,7 +219,7 @@ watch(frame, (el) => { if (el) void nextTick(() => scrollToToday()); });
 /* 时间轴：按天 / 按周画竖线（起点对齐到周一） */
 .mm-gantt__track { position: relative; min-width: 0; }
 .mm-gantt__body .mm-gantt__track { background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(var(--px) * 7 - 1px), color-mix(in srgb, var(--color-border) 70%, transparent) calc(var(--px) * 7 - 1px), color-mix(in srgb, var(--color-border) 70%, transparent) calc(var(--px) * 7)); }
-:global([dir='rtl']) .mm-gantt__body .mm-gantt__track { background-image: repeating-linear-gradient(to left, transparent 0, transparent calc(var(--px) * 7 - 1px), color-mix(in srgb, var(--color-border) 70%, transparent) calc(var(--px) * 7 - 1px), color-mix(in srgb, var(--color-border) 70%, transparent) calc(var(--px) * 7)); }
+[dir='rtl'] .mm-gantt__body .mm-gantt__track { background-image: repeating-linear-gradient(to left, transparent 0, transparent calc(var(--px) * 7 - 1px), color-mix(in srgb, var(--color-border) 70%, transparent) calc(var(--px) * 7 - 1px), color-mix(in srgb, var(--color-border) 70%, transparent) calc(var(--px) * 7)); }
 /* 按月看时一周只有 28px，周线太密，不画 */
 .mm-gantt__frame.scale-month .mm-gantt__body .mm-gantt__track { background-image: none; }
 .mm-gantt__track.head { display: grid; grid-template-rows: 24px 24px; }
