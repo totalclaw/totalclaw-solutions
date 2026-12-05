@@ -189,7 +189,7 @@ describe('首页', () => {
   }
   const optionTexts = (w: VueWrapper, dt: string) => w.findAll(`[data-test="${dt}"] option`).map((o) => o.text());
 
-  it('三个模块：待处理 / 待跟进 / 我的项目；没有通知栏、通知按钮、全部 / 会议 / 任务 / 项目胶囊；待处理按所属模块（会议 / 任务 / 项目）分组，每条标出是什么事', async () => {
+  it('三个模块：待处理 / 待跟进 / 我的项目；没有通知栏、通知按钮、全部 / 会议 / 任务 / 项目胶囊；待处理按紧急程度分组，每条标出来自哪个模块', async () => {
     bootAs('u1', '林晓', true);
     setup({ 'home.get': () => homeView() });
     const w = mountIt(HomeTab);
@@ -202,17 +202,17 @@ describe('首页', () => {
     expect(w.find('[data-test^="mm-todo-filter-"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-todo-count"]').text()).toBe('4');
     const cats = () => w.findAll('[data-test="mm-home-todos"] .mm-cat').map((c) => c.attributes('data-test'));
-    // 不按状态分（2026-12-05）：按所属模块，顺序和页签一致
-    expect(cats()).toEqual(['mm-todo-cat-meeting', 'mm-todo-cat-task']);
-    expect(w.find('[data-test="mm-todo-cat-meeting"] .mm-cat__head').text()).toBe('会议2');
-    expect(w.find('[data-test="mm-todo-cat-task"] .mm-cat__head').text()).toBe('任务2');
-    expect(w.find('[data-test="mm-todo-cat-task"]').classes()).toContain('urgent');
-    expect(w.find('[data-test="mm-todo-cat-meeting"]').classes()).not.toContain('urgent');
-    // 组内紧急的在前；每条是什么事写在小标签上
-    expect(w.findAll('[data-test="mm-todo-cat-task"] .mm-todo').map((x) => x.attributes('data-test'))).toEqual(['mm-todo-a', 'mm-todo-d']);
-    expect(w.find('[data-test="mm-todo-type-a"]').text()).toBe('待裁决');
-    expect(w.find('[data-test="mm-todo-type-d"]').text()).toBe('待接收');
-    expect(w.find('[data-test="mm-todo-type-b"]').text()).toBe('发言确认');
+    // 按紧急程度分（2026-12-05 用户定，和手机页一致）：紧急 → 今天 → 本周
+    expect(cats()).toEqual(['mm-todo-cat-urgent', 'mm-todo-cat-today', 'mm-todo-cat-week']);
+    expect(w.find('[data-test="mm-todo-cat-urgent"] .mm-cat__head').text()).toBe('紧急1');
+    expect(w.find('[data-test="mm-todo-cat-today"] .mm-cat__head').text()).toBe('今天2');
+    expect(w.find('[data-test="mm-todo-cat-week"] .mm-cat__head').text()).toBe('本周1');
+    expect(w.find('[data-test="mm-todo-cat-urgent"]').classes()).toContain('urgent');
+    expect(w.find('[data-test="mm-todo-cat-today"]').classes()).not.toContain('urgent');
+    // 每条标出来自哪个模块
+    expect(w.find('[data-test="mm-todo-module-a"]').text()).toBe('任务');
+    expect(w.find('[data-test="mm-todo-module-b"]').text()).toBe('会议');
+    expect(w.find('[data-test="mm-todo-module-d"]').text()).toBe('任务');
     expect(w.find('[data-test="mm-todo-a"]').classes()).toContain('urgent');
     expect(w.find('[data-test="mm-todo-d"]').exists()).toBe(true);
   });
@@ -273,14 +273,14 @@ describe('首页', () => {
     setup({ 'home.get': () => homeView({ todos: many }) });
     const w = mountIt(HomeTab);
     await flushPromises();
-    const items = () => w.findAll('[data-test="mm-todo-cat-meeting"] .mm-todo').map((x) => x.attributes('data-test'));
+    const items = () => w.findAll('[data-test="mm-todo-cat-week"] .mm-todo').map((x) => x.attributes('data-test'));
     expect(items()).toEqual(['mm-todo-p', 'mm-todo-q', 'mm-todo-r']);
-    const more = w.find('[data-test="mm-todo-cat-more-meeting"]');
+    const more = w.find('[data-test="mm-todo-cat-more-week"]');
     expect(more.text()).toContain('展开其余 2 项');
     await more.trigger('click');
     expect(items()).toHaveLength(5);
-    expect(w.find('[data-test="mm-todo-cat-more-meeting"]').text()).toContain('收起');
-    await w.find('[data-test="mm-todo-cat-more-meeting"]').trigger('click');
+    expect(w.find('[data-test="mm-todo-cat-more-week"]').text()).toContain('收起');
+    await w.find('[data-test="mm-todo-cat-more-week"]').trigger('click');
     expect(items()).toHaveLength(3);
   });
 

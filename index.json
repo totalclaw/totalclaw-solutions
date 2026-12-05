@@ -1493,7 +1493,7 @@
       "icon": "icon-solutions",
       "order": 230,
       "description": "以项目会议为源头：上传录音、录屏或文字记录，本机转写并按声纹识别发言人，发言人确认、主持人终审后生成正式纪要；AI 从决议拆出任务派给各部门负责人，跟进进度、处理异议与裁决，最后生成项目总结并归档。",
-      "version": "2.0.33",
+      "version": "2.0.34",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1541,10 +1541,10 @@
       "capabilities": [],
       "path": "solutions/workbench-meeting-mgmt",
       "fileCount": 12,
-      "size": 3077248,
-      "treeDigest": "7df0975c84e4aa2f6f9aed0ced42d928e5fc1e2fa3c5f38c6a0902139d201ef7",
+      "size": 3077086,
+      "treeDigest": "8ceaee29d9d4249d2e07769b60fa6a6b67a0e92cc98c2f3137ca1fe97705fcfc",
       "largeAssets": [],
-      "changelog": "- 首页「待处理」：我接收的任务除了已完成 / 已取消的，全部列出来（原来异议在等任务负责人复核、等项目负责人裁决的不出现）；这类写明「异议处理中，等某某复核 / 裁决」。每项任务只出现一次。\n- 首页「待处理」不再按状态分组（待指认 / 方案确认 / 异议复核 / 待接收…），改按所属模块分成「会议」「任务」「项目」三组，顺序和页签一致；每条是什么事写在标题前的小标签上，紧急的标红。",
+      "changelog": "- 首页「待处理」改回按紧急程度分组（紧急 / 今天 / 本周，和手机页一致，只出有事项的组），每条标题前的小标签改为标出来自哪个模块（会议 / 任务 / 项目）。",
       "filesRef": "index/workbench-meeting-mgmt.json"
     },
     {

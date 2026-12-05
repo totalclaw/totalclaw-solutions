@@ -33,7 +33,7 @@
             >
               <div class="mm-todo__main">
                 <span class="mm-todo__top">
-                  <span class="mm-todo__type" :class="t.urgency" :data-test="`mm-todo-type-${t.id}`">{{ TODO_TYPE_LABEL[t.type] }}</span>
+                  <span class="mm-todo__type" :data-test="`mm-todo-module-${t.id}`">{{ TODO_MODULE_LABEL[t.group] || TODO_MODULE_LABEL.task }}</span>
                   <strong :title="t.title">{{ t.title }}</strong>
                 </span>
                 <small v-if="t.subtitle" :title="t.subtitle">{{ t.subtitle }}</small>
@@ -140,8 +140,8 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import type { MmFollowup, MmHomeView } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
-import { TODO_ACTION_LABEL, TODO_TYPE_LABEL, errorMessage, fmtAgo, goTab, mm, openLink } from './shared';
-import { applyScope, groupFollowups, groupTodosByModule, homeRoleLabel, type ScopeFilter } from './meetingUi';
+import { TODO_ACTION_LABEL, errorMessage, fmtAgo, goTab, mm, openLink } from './shared';
+import { TODO_MODULE_LABEL, applyScope, groupFollowups, groupTodosByUrgency, homeRoleLabel, type ScopeFilter } from './meetingUi';
 import ProjectColumns from './ProjectColumns.vue';
 import ScopeSelect from './ScopeSelect.vue';
 
@@ -161,7 +161,7 @@ const allFollowups = computed(() => home.value?.followups ?? []);
 const tree = computed(() => home.value?.projectTree ?? []);
 const todoList = computed(() => applyScope(allTodos.value, todoScope.value));
 const followList = computed(() => applyScope(allFollowups.value, followScope.value));
-const todoGroups = computed(() => groupTodosByModule(todoList.value));
+const todoGroups = computed(() => groupTodosByUrgency(todoList.value));
 const followGroups = computed(() => groupFollowups(followList.value));
 
 function shown<T>(key: string, items: T[]): T[] {
@@ -345,15 +345,14 @@ defineExpose({ refresh });
 .mm-todo.urgent { border-inline-start: 3px solid var(--color-danger); }
 .mm-todo__main { display: grid; gap: 2px; min-width: 0; }
 .mm-todo__main strong { font-size: 13.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* 待处理按模块分组后，每条是什么事写在标题前的小标签上（2026-12-05） */
+/* 待处理按紧急程度分组，每条来自哪个模块（会议 / 任务 / 项目）写在标题前的小标签上（2026-12-05） */
 .mm-todo__top { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .mm-todo__top strong { min-width: 0; }
 .mm-todo__type {
   flex: none; padding: 1px 7px; border-radius: var(--radius-2, 4px); font-size: 11px; font-weight: 600; white-space: nowrap;
   background: var(--color-bg-hover); color: var(--color-text-secondary);
 }
-.mm-todo__type.urgent { background: color-mix(in srgb, var(--color-danger) 10%, transparent); color: var(--color-danger); }
-.mm-todo__type.today { background: color-mix(in srgb, var(--color-warning) 14%, transparent); color: var(--color-warning); }
+
 .mm-todo__main small { color: var(--color-text-secondary); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mm-todo__side { display: grid; justify-items: end; gap: 4px; }
 .mm-todo__hint { font-size: 11.5px; white-space: nowrap; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }

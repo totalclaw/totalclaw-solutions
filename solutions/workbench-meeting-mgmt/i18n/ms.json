@@ -1954,5 +1954,6 @@
   "开始整理": "Mula menyusun",
   "{h} 小时 {m} 分": "{h} jam {m} minit",
   "{p0} · 异议处理中，等 {p1} 复核 · 截止 {p2}": "{p0} · Bantahan dalam proses, menunggu semakan {p1} · Tarikh akhir {p2}",
-  "{p0} · 异议处理中，等 {p1} 裁决 · 截止 {p2}": "{p0} · Bantahan dalam proses, menunggu keputusan {p1} · Tarikh akhir {p2}"
+  "{p0} · 异议处理中，等 {p1} 裁决 · 截止 {p2}": "{p0} · Bantahan dalam proses, menunggu keputusan {p1} · Tarikh akhir {p2}",
+  "本周": "Minggu ini"
 }

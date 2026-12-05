@@ -1954,5 +1954,6 @@
   "开始整理": "Bắt đầu sắp xếp",
   "{h} 小时 {m} 分": "{h} giờ {m} phút",
   "{p0} · 异议处理中，等 {p1} 复核 · 截止 {p2}": "{p0} · Đang xử lý phản đối, chờ {p1} xem xét · Hạn {p2}",
-  "{p0} · 异议处理中，等 {p1} 裁决 · 截止 {p2}": "{p0} · Đang xử lý phản đối, chờ {p1} phán quyết · Hạn {p2}"
+  "{p0} · 异议处理中，等 {p1} 裁决 · 截止 {p2}": "{p0} · Đang xử lý phản đối, chờ {p1} phán quyết · Hạn {p2}",
+  "本周": "Tuần này"
 }

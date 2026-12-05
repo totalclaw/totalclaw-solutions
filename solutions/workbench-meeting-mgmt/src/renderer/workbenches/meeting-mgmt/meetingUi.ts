@@ -288,29 +288,27 @@ export function applyScope<T extends ScopeTagged>(items: T[] | null | undefined,
   return list.filter((x) => (!f.projectId || x.projectId === f.projectId) && (!f.meetingId || x.meetingId === f.meetingId));
 }
 
-/** 首页「待我处理」按所属模块（会议 / 任务 / 项目，和页签同名）分的一组（2026-12-05 用户定：不按状态分） */
-export interface TodoModuleGroup {
-  key: MmTodo['group'];
+/** 首页「待我处理」按紧急程度分的一组（2026-12-05 用户定：按紧急程度分，和手机页一致；每条标出来自哪个模块） */
+export interface TodoUrgencyGroup {
+  key: MmTodo['urgency'];
   title: string;
-  /** 组里有紧急的（标红） */
+  /** 紧急组（标红） */
   urgent: boolean;
   items: MmTodo[];
 }
 const URGENCY_RANK: Record<MmTodo['urgency'], number> = { urgent: 0, today: 1, week: 2 };
-const MODULE_ORDER: Array<MmTodo['group']> = ['meeting', 'task', 'project'];
-const MODULE_TITLE: Record<MmTodo['group'], string> = { meeting: i18nT('会议'), task: i18nT('任务'), project: i18nT('项目') };
+const URGENCY_ORDER: Array<MmTodo['urgency']> = ['urgent', 'today', 'week'];
+const URGENCY_TITLE: Record<MmTodo['urgency'], string> = { urgent: i18nT('紧急'), today: i18nT('今天'), week: i18nT('本周') };
+/** 待办来自哪个模块（卡片上的小标签，和页签同名） */
+export const TODO_MODULE_LABEL: Record<MmTodo['group'], string> = { meeting: i18nT('会议'), task: i18nT('任务'), project: i18nT('项目') };
 
-/**
- * 首页「待处理」按所属模块分组：会议 → 任务 → 项目（和页签顺序一致，只出有事项的模块）；
- * 组内紧急 → 今天 → 本周、同级等得久的在前。每条是什么事（待指认 / 待接收 / 异议复核…）写在卡片的小标签上。
- */
-export function groupTodosByModule(todos: MmTodo[] | null | undefined): TodoModuleGroup[] {
+/** 首页「待处理」按紧急程度分组：紧急 → 今天 → 本周（只出有事项的），组内等得久的在前 */
+export function groupTodosByUrgency(todos: MmTodo[] | null | undefined): TodoUrgencyGroup[] {
   const list = Array.isArray(todos) ? todos : [];
-  return MODULE_ORDER
+  return URGENCY_ORDER
     .map((key) => {
-      const items = list.filter((t) => (t.group || 'task') === key)
-        .sort((a, b) => URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency] || (a.at || 0) - (b.at || 0));
-      return { key, title: MODULE_TITLE[key], urgent: items.some((t) => t.urgency === 'urgent'), items };
+      const items = list.filter((t) => (t.urgency || 'week') === key).sort((a, b) => (a.at || 0) - (b.at || 0));
+      return { key, title: URGENCY_TITLE[key], urgent: key === 'urgent', items };
     })
     .filter((g) => g.items.length);
 }

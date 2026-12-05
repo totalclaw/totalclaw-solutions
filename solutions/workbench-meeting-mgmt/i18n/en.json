@@ -1954,5 +1954,6 @@
   "开始整理": "Start organizing",
   "{h} 小时 {m} 分": "{h} h {m} min",
   "{p0} · 异议处理中，等 {p1} 复核 · 截止 {p2}": "{p0} · Objection in progress, waiting for {p1} to review · Due {p2}",
-  "{p0} · 异议处理中，等 {p1} 裁决 · 截止 {p2}": "{p0} · Objection in progress, waiting for {p1} to rule · Due {p2}"
+  "{p0} · 异议处理中，等 {p1} 裁决 · 截止 {p2}": "{p0} · Objection in progress, waiting for {p1} to rule · Due {p2}",
+  "本周": "This week"
 }
