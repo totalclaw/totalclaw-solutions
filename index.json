@@ -1493,7 +1493,7 @@
       "icon": "icon-solutions",
       "order": 230,
       "description": "以项目会议为源头：上传录音、录屏或文字记录，本机转写并按声纹识别发言人，发言人确认、主持人终审后生成正式纪要；AI 从决议拆出任务派给各部门负责人，跟进进度、处理异议与裁决，最后生成项目总结并归档。",
-      "version": "2.0.24",
+      "version": "2.0.25",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1541,10 +1541,10 @@
       "capabilities": [],
       "path": "solutions/workbench-meeting-mgmt",
       "fileCount": 12,
-      "size": 3037731,
-      "treeDigest": "c76c5505f85088c39f2caac58c6f61171599c3efdbe6141c57631ccfca0c0a39",
+      "size": 3038119,
+      "treeDigest": "cef37912a0fc87a08d7d698ad1fae416554d53f7f4df2b728d4b6f78d8b007b2",
       "largeAssets": [],
-      "changelog": "- 新增「热词增强模型」（阿里 FunASR 的 SeACo-Paraformer 中文热词版，约 337MB，系统设置 → AI 能力配置 → 转写术语表下方一键下载，从自建 CDN 下、逐文件校验）。下好后本机转写时，每段再按术语表带热词识别一遍，把识别出的行业词按位置换进主转写（主转写仍是 FireRedASR2 / SenseVoice，其它字不动）。用户录音实测（与钉钉逐字比）：19.7% → 18.3%，「轻松→签收」「漏水率→漏扫率」「中斑→中班」「个仓→各仓」都改对；同一份术语表拿去跑无关的会议，一处都不改。\n- 防误改：只换字数相同的一截；含数字的、本来就有这个词的、跨了标点的不换（实测里「四十七岁」差点被换成「四十签收岁」）。\n- 术语表里以「率 / 量」结尾的指标自动加上去掉尾字的说法（「漏扫率」也认「漏扫」）。\n- 处理记录写明热词增强纠正了几处；填了术语表但没下热词模型时提示去下载。\n- 热词模型只对中文录音、本机转写（FireRedASR2 / SenseVoice）生效；在线接口 / AI 服务转写不受影响。",
+      "changelog": "- 英文 / 阿拉伯文界面里又改对几处带数量的提示（部门负责人缺失、处理完成统计、热词纠正数等），数量为 1 时不再出现复数名词；参数设置里「天」单位补上自带译文。",
       "filesRef": "index/workbench-meeting-mgmt.json"
     },
     {
@@ -1693,7 +1693,7 @@
       "icon": "icon-solutions",
       "order": 245,
       "description": "抖音、小红书、快手、视频号、B 站、TikTok、YouTube 等 11 个平台的运营控制台：账号矩阵（同一平台可登录多个账号，各用独立浏览器档案）与人设组、本账号作品与每日数据、评论 / 弹幕 / 私信 AI 起草回复、自动评论规则、多平台发布与定时发布、关键词采集与主页监控、汇总预览库与链接下载、文案提取、视频二创、报表导出、AI 助手。你本人登录、你本人发布，数据只存本机。",
-      "version": "1.2.5",
+      "version": "1.2.6",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1738,10 +1738,10 @@
       "capabilities": [],
       "path": "solutions/workbench-creator-hub",
       "fileCount": 11,
-      "size": 4410837,
-      "treeDigest": "20a9f090718b3edc86785b0139dcb962f4eea7f5b0199f10722580e4b63fc434",
+      "size": 4411400,
+      "treeDigest": "761a1c2eac2ab94989aa36683d53d131c488a582eb225e3cd824240d13d091dd",
       "largeAssets": [],
-      "changelog": "- 英文 / 阿拉伯文界面里带数量的提示改对了：数量为 1 时不再是「1 accounts」一类的复数，阿拉伯文把数量放在「名称: 数」位置，不再出现与数量不搭的名词形式；「张」「家」「条」等量词原来被音译或误译（如 Zhang、home），改成对应的名词。",
+      "changelog": "- 英文 / 阿拉伯文界面里又改对二十多处带数量的提示（采集、私信、评论、导出、轮播等），统一写成「名称: 数」，数量为 1 时不再出现复数名词。",
       "filesRef": "index/workbench-creator-hub.json"
     },
     {
