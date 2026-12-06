@@ -16,7 +16,7 @@ import { join } from 'path';
 import { Converter } from 'opencc-js/t2cn';
 import { t as i18nT } from '@totalclaw/i18n';
 import type { MmMeetingFile, MmProcessStage, MmSegment, MmSpeakerSlot } from '../../../../shared/meetingMgmt/types';
-import { abortError, classifyMeetingFile, concatWav16k, convertToWav16k, ensureFreeSpace, frameEnergiesDb, isDiskFullError, meetingDecodeBytesNeeded, probeAudioStreams, readPcmRange, readWavInfo, wavHeader, type MediaKind } from './audio';
+import { abortError, classifyMeetingFile, concatWav16k, convertToWav16k, ensureFreeSpace, frameEnergiesDb, isDiskFullError, meetingDecodeBytesNeeded, probeAudioStreams, QUIET_TARGET_DB, readPcmRange, readWavInfo, wavHeader, type MediaKind } from './audio';
 import { planSlices, type PlannedSlice } from './slice';
 import { cloudTranscribe } from '../cloudAsr';
 import { asrEngineLabel, asrModelArg, autoParallelism, pickMeetingAsrEngine, pipelineConfig, resolveMeetingRuntime, type AgentAsrResult, type MeetingAsrPick, type MeetingRuntime } from './runtime';
@@ -32,6 +32,7 @@ import { AUDIO_FILE, CLIP_DIR, clipPathFor, cutClip, workerSpecFor } from './voi
 import { splitSentences } from './util';
 import { hotwordsFromGlossary } from './hotwordModel';
 import { transplantGlossaryTerms } from './glossaryTransplant';
+import { asrChunkAudio, planAsrChunks } from './asrChunks';
 import type { PipelineInput, PipelineResult } from './types';
 
 export type { MmLlm, PipelineInput, PipelineResult } from './types';
@@ -174,27 +175,6 @@ function buildSegmentsWithAlts(
   return { segments, altTexts };
 }
 
-/** sherpa 引擎转写前把同人连续短切片合为完整语境块（不跨人、停顿 ≤ 1.8s、单块 ≤ 18s），减少 FireRedASR2-AED 碎切错字 */
-const ASR_MERGE_MAX_GAP_SEC = 1.8;
-const ASR_MERGE_MAX_SEC = 18;
-interface AsrChunk extends PlannedSlice { label: string; sliceIndices: number[] }
-function mergeSameSpeakerForAsr(slices: PlannedSlice[], labels: string[]): AsrChunk[] {
-  const out: AsrChunk[] = [];
-  for (let i = 0; i < slices.length; i++) {
-    const s = slices[i]!;
-    const label = labels[i] || 'S1';
-    const prev = out[out.length - 1];
-    if (prev && prev.label === label && s.start - prev.end <= ASR_MERGE_MAX_GAP_SEC && s.end - prev.start <= ASR_MERGE_MAX_SEC) {
-      prev.end = s.end;
-      prev.speech = Math.round((prev.speech + s.speech) * 1000) / 1000;
-      prev.sliceIndices.push(i);
-    } else {
-      out.push({ start: s.start, end: s.end, speech: s.speech, label, sliceIndices: [i] });
-    }
-  }
-  return out;
-}
-
 function round2(x: number): number {
   return Math.round(x * 100) / 100;
 }
@@ -326,7 +306,15 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
     const p = join(tmp, `part-${k}.wav`);
     const cv = await convertToWav16k(rt.ffmpeg, files[k]!.path, p, files[k]!.name, signal, { ffprobe: rt.ffprobe || undefined });
     if (cv && cv.tracks > 1) report('extract', 1 + Math.round(((k + 1) / files.length) * 4), i18nT('{p0} 里有 {p1} 条音轨，已合在一起转写', { p0: files[k]!.name, p1: cv.tracks }));
-    if (cv && cv.gainDb > 0) report('extract', 1 + Math.round(((k + 1) / files.length) * 4), i18nT('{p0} 录音音量很小，已自动放大 {p1} dB', { p0: files[k]!.name, p1: Math.round(cv.gainDb) }));
+    if (cv && cv.gainDb > 0) {
+      // 「很小」= 放大前的说话电平离正常音量差 15dB 以上；只是偏低（-26 ~ -35dBFS）的说「偏小」。
+      // 看电平、不看放大了多少：一直有很响的低频声时放大会受限，只放大了 10dB 的录音原来可能是 -45dBFS
+      const args = { p0: files[k]!.name, p1: Math.round(cv.gainDb) };
+      const veryQuiet = cv.speechDb != null ? cv.speechDb <= QUIET_TARGET_DB - 15 : cv.gainDb >= 15;
+      report('extract', 1 + Math.round(((k + 1) / files.length) * 4), veryQuiet
+        ? i18nT('{p0} 录音音量很小，已自动放大 {p1} dB', args)
+        : i18nT('{p0} 录音音量偏小，已自动放大 {p1} dB', args));
+    }
     parts.push(p);
   }
   const wav = join(workDir, AUDIO_FILE);
@@ -464,10 +452,13 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
     checkAbort(signal);
   }
 
-  // sherpa 引擎在已有声纹时先做说话人归类，再把同人连续短切片合为完整语境块（≤18s）送转写，
-  // 既 100% 保留插话边界，又避免 FireRedASR2-AED 因 2~5 秒碎切丢失上下文导致同音误识
+  // sherpa 引擎在已有声纹时先做说话人归类，再把同一个人挨着的切片拼成块送转写（asrChunks.ts，停顿 ≤ 3 秒、整块 ≤ 18 秒），
+  // 每块两头各多带 0.2 秒音频：既保留插话边界，又不让模型因为 2~5 秒的碎片看不到上下文、句头句尾的轻声被切在片外。
+  // 没下载声纹模型时不拼、不多带（照旧逐片转写）：不分人硬拼实测 3 场里 2 场变好、1 场变差 3 个点，没有把握（见 asrChunks.ts）。
   let preDiar: ReturnType<typeof diarize> | null = null;
   let asrSlices: PlannedSlice[] = slices;
+  // 实际送进模型的音频（和 asrSlices 一一对应）：拼块后每块两头各多带一点，块本身的起止时间（纪要里这一段的时间）不变
+  let asrAudio: Array<{ start: number; end: number }> = slices;
   let asrLabels: string[] | null = null;
   if (!useAgent && (engine === 'firered' || engine === 'sensevoice') && hasSpeakerModel && preEmbs) {
     preDiar = diarize({
@@ -475,8 +466,9 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
       voiceprints: vpInputs,
       threshold: input.threshold,
     });
-    const merged = mergeSameSpeakerForAsr(slices, preDiar.labels);
+    const merged = planAsrChunks(slices, preDiar.labels);
     asrSlices = merged;
+    asrAudio = asrChunkAudio(merged);
     asrLabels = merged.map(m => m.label);
   }
 
@@ -512,7 +504,7 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   } else {
     const needEmbInAsr = hasSpeakerModel && !preEmbs;
     let svWarned = false;
-    outs = await runSlices(workerSpecFor(rt, { asr: true, emb: needEmbInAsr, threads: par.threads, model: asrArg }), wav, asrSlices, {
+    outs = await runSlices(workerSpecFor(rt, { asr: true, emb: needEmbInAsr, threads: par.threads, model: asrArg }), wav, asrAudio, {
       workers: par.workers, asr: true, emb: needEmbInAsr, lang, prompt,
       beam, batchCount: par.batch,
       signal, onProgress, createWorker: cfg.createWorker,
@@ -543,7 +535,7 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
     report('transcribe', 82, i18nT('有 {p0} 段只识别出了提示语，正在不带提示重新转写', { p0: retry.length }));
     let rescued = 0;
     try {
-      const again = await runSlices(workerSpecFor(rt, { asr: true, emb: false, threads: par.threads, model: asrArg }), wav, retry.map(i => asrSlices[i]!), {
+      const again = await runSlices(workerSpecFor(rt, { asr: true, emb: false, threads: par.threads, model: asrArg }), wav, retry.map(i => asrAudio[i]!), {
         workers: par.workers, asr: true, emb: false, lang, prompt: '',
         beam, batchCount: par.batch,
         signal, createWorker: cfg.createWorker,

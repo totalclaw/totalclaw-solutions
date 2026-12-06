@@ -3219,10 +3219,11 @@ async function convertToWav16k(ffmpeg, input, output, displayName, signal, opts 
   const q = boostQuietRecording(output);
   return { tracks: used, gainDb: q.gainDb, speechDb: q.speechDb };
 }
-var QUIET_SPEECH_DB = -40;
+var QUIET_SPEECH_DB = -26;
 var QUIET_TARGET_DB = -20;
 var QUIET_MAX_GAIN_DB = 30;
 var QUIET_MIN_GAIN_DB = 6;
+var SPEECH_CREST_MAX_DB = 24;
 var LEVEL_HIGHPASS_HZ = 200;
 function measureLevels(path, info = readWavInfo(path)) {
   assertMono16k(info);
@@ -3280,31 +3281,90 @@ function measureLevels(path, info = readWavInfo(path)) {
     }
     return 0;
   };
-  return { speechDb: pct2(eHist, 0.99), peakDb: pct2(pHist, 0.9999), frames: counted };
+  return { speechDb: pct2(eHist, 0.99), peakDb: pct2(pHist, 0.9999), loudDb: pct2(pHist, 0.99), frames: counted };
 }
-function quietGainDb(stats) {
+function quietGainDb(stats, quietSpeechDb = QUIET_SPEECH_DB) {
   if (stats.frames < 50) return 0;
-  if (stats.speechDb >= QUIET_SPEECH_DB) return 0;
+  if (stats.speechDb >= quietSpeechDb) return 0;
   if (stats.speechDb <= -100) return 0;
-  const gain = Math.min(QUIET_TARGET_DB - stats.speechDb, QUIET_MAX_GAIN_DB, -1 - stats.peakDb);
+  const speechPeakDb = Math.min(stats.peakDb, Math.max(stats.speechDb + SPEECH_CREST_MAX_DB, stats.loudDb ?? -Infinity));
+  const gain = Math.min(QUIET_TARGET_DB - stats.speechDb, QUIET_MAX_GAIN_DB, -1 - speechPeakDb);
   return gain >= QUIET_MIN_GAIN_DB ? Math.round(gain * 10) / 10 : 0;
 }
-function applyGainInPlace(path, gainDb, info = readWavInfo(path)) {
+var LIMIT_BLOCK = 160;
+var LIMIT_RELEASE_DB_PER_SEC = 6;
+var LIMIT_SUSTAIN_WINDOW = 30;
+var LIMIT_SUSTAIN_BLOCKS = 6;
+function applyGainInPlace(path, gainDb, info = readWavInfo(path), opts = {}) {
   assertMono16k(info);
   const g = 10 ** (gainDb / 20);
   const bytes = info.dataBytes - info.dataBytes % 2;
-  const step = 4 * 1024 * 1024;
+  const blockBytes = LIMIT_BLOCK * 2;
+  const step = Math.max(blockBytes, Math.floor((opts.stepBytes ?? 4 * 1024 * 1024) / blockBytes) * blockBytes);
+  const nBlocks = Math.ceil(bytes / blockBytes);
   const fd = (0, import_fs.openSync)(path, "r+");
   try {
     const buf = Buffer.alloc(step);
+    let cap = null;
     for (let off = 0; off < bytes; off += step) {
-      const len = Math.min(step, bytes - off);
-      const n = (0, import_fs.readSync)(fd, buf, 0, len, info.dataOffset + off);
+      const n = (0, import_fs.readSync)(fd, buf, 0, Math.min(step, bytes - off), info.dataOffset + off);
       if (n <= 0) break;
       const view = new Int16Array(buf.buffer, buf.byteOffset, Math.floor(n / 2));
-      for (let i = 0; i < view.length; i++) {
-        const v = Math.round(view[i] * g);
-        view[i] = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+      for (let i = 0; i < view.length; i += LIMIT_BLOCK) {
+        const end = Math.min(view.length, i + LIMIT_BLOCK);
+        let pos = 0, neg = 0;
+        for (let k = i; k < end; k++) {
+          const v = view[k];
+          if (v > pos) pos = v;
+          else if (-v > neg) neg = -v;
+        }
+        if (Math.round(pos * g) > 32767 || Math.round(neg * g) > 32768) {
+          if (!cap) cap = new Float64Array(nBlocks).fill(g);
+          cap[(off / 2 + i) / LIMIT_BLOCK] = Math.min(g, pos > 0 ? 32767 / pos : Infinity, neg > 0 ? 32768 / neg : Infinity);
+        }
+      }
+    }
+    let gains = null;
+    if (cap) {
+      gains = new Float64Array(nBlocks);
+      for (let b = 0; b < nBlocks; b++) gains[b] = Math.min(b > 0 ? cap[b - 1] : g, cap[b], b + 1 < nBlocks ? cap[b + 1] : g);
+      const rel = opts.releaseDbPerSec ?? LIMIT_RELEASE_DB_PER_SEC;
+      const sustain = opts.sustainBlocks ?? LIMIT_SUSTAIN_BLOCKS;
+      if (rel > 0) {
+        const up = 10 ** (rel * (LIMIT_BLOCK / 16e3) / 20);
+        const over = new Int32Array(nBlocks + 1);
+        for (let b = 0; b < nBlocks; b++) over[b + 1] = over[b] + (cap[b] < g ? 1 : 0);
+        let hold = Infinity;
+        for (let b = 0; b < nBlocks; b++) {
+          hold = hold < g ? hold * up : Infinity;
+          if (cap[b] < g && over[Math.min(nBlocks, b + LIMIT_SUSTAIN_WINDOW + 1)] - over[Math.max(0, b - LIMIT_SUSTAIN_WINDOW)] >= sustain && gains[b] < hold) hold = gains[b];
+          if (hold < gains[b]) gains[b] = hold;
+        }
+      }
+    }
+    for (let off = 0; off < bytes; off += step) {
+      const n = (0, import_fs.readSync)(fd, buf, 0, Math.min(step, bytes - off), info.dataOffset + off);
+      if (n <= 0) break;
+      const view = new Int16Array(buf.buffer, buf.byteOffset, Math.floor(n / 2));
+      for (let i = 0; i < view.length; i += LIMIT_BLOCK) {
+        const end = Math.min(view.length, i + LIMIT_BLOCK);
+        const b = (off / 2 + i) / LIMIT_BLOCK;
+        const gPrev = gains ? gains[Math.max(0, b - 1)] : g;
+        const gCur = gains ? gains[b] : g;
+        const gNext = gains ? gains[Math.min(nBlocks - 1, b + 1)] : g;
+        if (gPrev === g && gCur === g && gNext === g) {
+          for (let k = i; k < end; k++) {
+            const v = Math.round(view[k] * g);
+            view[k] = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+          }
+          continue;
+        }
+        for (let k = i; k < end; k++) {
+          const t = (k - i + 0.5) / LIMIT_BLOCK;
+          const gi = t < 0.5 ? gPrev + (gCur - gPrev) * (t + 0.5) : gCur + (gNext - gCur) * (t - 0.5);
+          const v = Math.round(view[k] * gi);
+          view[k] = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+        }
       }
       (0, import_fs.writeSync)(fd, buf, 0, view.length * 2, info.dataOffset + off);
     }
@@ -9653,6 +9713,35 @@ function transplantGlossaryTerms(main, hw, glossary) {
   return { text: out + main.slice(at), changes };
 }
 
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/asrChunks.ts
+var ASR_MERGE_MAX_GAP_SEC = 3;
+var ASR_MERGE_MAX_SEC = 18;
+var ASR_PAD_SEC = 0.2;
+var ASR_AUDIO_MAX_SEC = 20;
+function planAsrChunks(slices, labels) {
+  const out = [];
+  for (let i = 0; i < slices.length; i++) {
+    const s = slices[i];
+    const label = labels[i] || "S1";
+    const prev = out[out.length - 1];
+    if (prev && prev.label === label && s.start - prev.end <= ASR_MERGE_MAX_GAP_SEC && s.end - prev.start <= ASR_MERGE_MAX_SEC) {
+      prev.end = s.end;
+      prev.speech = Math.round((prev.speech + s.speech) * 1e3) / 1e3;
+      prev.sliceIndices.push(i);
+    } else {
+      out.push({ start: s.start, end: s.end, speech: s.speech, label, sliceIndices: [i] });
+    }
+  }
+  return out;
+}
+function asrChunkAudio(chunks, pad3 = ASR_PAD_SEC) {
+  const round33 = (x) => Math.round(x * 1e3) / 1e3;
+  return chunks.map((c) => {
+    const p = Math.max(0, Math.min(pad3 > 0 ? pad3 : 0, (ASR_AUDIO_MAX_SEC - (c.end - c.start)) / 2));
+    return { start: round33(Math.max(0, c.start - p)), end: round33(c.end + p) };
+  });
+}
+
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/plan.ts
 var import_i18n8 = require("npm:@totalclaw/i18n");
 var DEPT_SUFFIX = /(部门|事业部|中心|部|组|室|处|科|办公室|办|团队|小组)$/;
@@ -10439,24 +10528,6 @@ function buildSegmentsWithAlts(slices, texts, labels, alts) {
   flush();
   return { segments, altTexts };
 }
-var ASR_MERGE_MAX_GAP_SEC = 1.8;
-var ASR_MERGE_MAX_SEC = 18;
-function mergeSameSpeakerForAsr(slices, labels) {
-  const out = [];
-  for (let i = 0; i < slices.length; i++) {
-    const s = slices[i];
-    const label = labels[i] || "S1";
-    const prev = out[out.length - 1];
-    if (prev && prev.label === label && s.start - prev.end <= ASR_MERGE_MAX_GAP_SEC && s.end - prev.start <= ASR_MERGE_MAX_SEC) {
-      prev.end = s.end;
-      prev.speech = Math.round((prev.speech + s.speech) * 1e3) / 1e3;
-      prev.sliceIndices.push(i);
-    } else {
-      out.push({ start: s.start, end: s.end, speech: s.speech, label, sliceIndices: [i] });
-    }
-  }
-  return out;
-}
 function round2(x) {
   return Math.round(x * 100) / 100;
 }
@@ -10569,7 +10640,11 @@ async function runAudio(input, files, rt, report) {
     const p = (0, import_path5.join)(tmp, `part-${k}.wav`);
     const cv = await convertToWav16k(rt.ffmpeg, files[k].path, p, files[k].name, signal, { ffprobe: rt.ffprobe || void 0 });
     if (cv && cv.tracks > 1) report("extract", 1 + Math.round((k + 1) / files.length * 4), (0, import_i18n10.t)("{p0} \u91CC\u6709 {p1} \u6761\u97F3\u8F68\uFF0C\u5DF2\u5408\u5728\u4E00\u8D77\u8F6C\u5199", { p0: files[k].name, p1: cv.tracks }));
-    if (cv && cv.gainDb > 0) report("extract", 1 + Math.round((k + 1) / files.length * 4), (0, import_i18n10.t)("{p0} \u5F55\u97F3\u97F3\u91CF\u5F88\u5C0F\uFF0C\u5DF2\u81EA\u52A8\u653E\u5927 {p1} dB", { p0: files[k].name, p1: Math.round(cv.gainDb) }));
+    if (cv && cv.gainDb > 0) {
+      const args = { p0: files[k].name, p1: Math.round(cv.gainDb) };
+      const veryQuiet = cv.speechDb != null ? cv.speechDb <= QUIET_TARGET_DB - 15 : cv.gainDb >= 15;
+      report("extract", 1 + Math.round((k + 1) / files.length * 4), veryQuiet ? (0, import_i18n10.t)("{p0} \u5F55\u97F3\u97F3\u91CF\u5F88\u5C0F\uFF0C\u5DF2\u81EA\u52A8\u653E\u5927 {p1} dB", args) : (0, import_i18n10.t)("{p0} \u5F55\u97F3\u97F3\u91CF\u504F\u5C0F\uFF0C\u5DF2\u81EA\u52A8\u653E\u5927 {p1} dB", args));
+    }
     parts.push(p);
   }
   const wav = (0, import_path5.join)(workDir, AUDIO_FILE);
@@ -10701,6 +10776,7 @@ async function runAudio(input, files, rt, report) {
   }
   let preDiar = null;
   let asrSlices = slices;
+  let asrAudio = slices;
   let asrLabels = null;
   if (!useAgent && (engine === "firered" || engine === "sensevoice") && hasSpeakerModel && preEmbs) {
     preDiar = diarize({
@@ -10708,8 +10784,9 @@ async function runAudio(input, files, rt, report) {
       voiceprints: vpInputs,
       threshold: input.threshold
     });
-    const merged = mergeSameSpeakerForAsr(slices, preDiar.labels);
+    const merged = planAsrChunks(slices, preDiar.labels);
     asrSlices = merged;
+    asrAudio = asrChunkAudio(merged);
     asrLabels = merged.map((m) => m.label);
   }
   const started = Date.now();
@@ -10738,7 +10815,7 @@ async function runAudio(input, files, rt, report) {
   } else {
     const needEmbInAsr = hasSpeakerModel && !preEmbs;
     let svWarned = false;
-    outs = await runSlices(workerSpecFor(rt, { asr: true, emb: needEmbInAsr, threads: par.threads, model: asrArg }), wav, asrSlices, {
+    outs = await runSlices(workerSpecFor(rt, { asr: true, emb: needEmbInAsr, threads: par.threads, model: asrArg }), wav, asrAudio, {
       workers: par.workers,
       asr: true,
       emb: needEmbInAsr,
@@ -10773,7 +10850,7 @@ async function runAudio(input, files, rt, report) {
     report("transcribe", 82, (0, import_i18n10.t)("\u6709 {p0} \u6BB5\u53EA\u8BC6\u522B\u51FA\u4E86\u63D0\u793A\u8BED\uFF0C\u6B63\u5728\u4E0D\u5E26\u63D0\u793A\u91CD\u65B0\u8F6C\u5199", { p0: retry.length }));
     let rescued = 0;
     try {
-      const again = await runSlices(workerSpecFor(rt, { asr: true, emb: false, threads: par.threads, model: asrArg }), wav, retry.map((i) => asrSlices[i]), {
+      const again = await runSlices(workerSpecFor(rt, { asr: true, emb: false, threads: par.threads, model: asrArg }), wav, retry.map((i) => asrAudio[i]), {
         workers: par.workers,
         asr: true,
         emb: false,

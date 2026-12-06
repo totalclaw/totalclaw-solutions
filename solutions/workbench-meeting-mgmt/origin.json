@@ -126,8 +126,16 @@
       "from": "main/services/meetingMgmt/pipeline/diarize.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/pipeline/asrChunks.test.ts",
+      "from": "main/services/meetingMgmt/pipeline/asrChunks.test.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/pipeline/glossaryTransplant.test.ts",
       "from": "main/services/meetingMgmt/pipeline/glossaryTransplant.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/pipeline/asrChunks.ts",
+      "from": "main/services/meetingMgmt/pipeline/asrChunks.ts"
     },
     {
       "path": "src/main/services/meetingMgmt/pipeline/glossaryTransplant.ts",

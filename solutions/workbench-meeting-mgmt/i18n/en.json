@@ -102,6 +102,7 @@
   "{p0} 人既没有企微账号也没有手机号：群消息里只能写姓名，提醒不到本人": "People with neither a WeCom account nor a mobile number: {p0}. Group messages can only show their names and can't mention them directly",
   "{p0} 完成": "Done {p0}",
   "{p0} 已接收，还没开始": "Accepted by {p0}, not started yet",
+  "{p0} 录音音量偏小，已自动放大 {p1} dB": "The recording {p0} is on the quiet side; it was automatically boosted by {p1} dB.",
   "{p0} 录音音量很小，已自动放大 {p1} dB": "The recording {p0} is very quiet; it was automatically boosted by {p1} dB.",
   "{p0} 本机模型文件 SHA-256 校验通过，无需重新下载": "{p0}: local model files passed SHA-256 verification, no re-download needed",
   "{p0} 负责 · 进度 {n}% · {d} 天前更新": "Owned by {p0} · {n}% done · Updated {d} d ago",

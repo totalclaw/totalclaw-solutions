@@ -102,6 +102,7 @@
   "{p0} 人既没有企微账号也没有手机号：群消息里只能写姓名，提醒不到本人": "{p0} người không có tài khoản WeCom lẫn số điện thoại: tin nhắn nhóm chỉ ghi được họ tên, không nhắc đến trực tiếp được người đó",
   "{p0} 完成": "Hoàn thành {p0}",
   "{p0} 已接收，还没开始": "{p0} đã nhận, chưa bắt đầu",
+  "{p0} 录音音量偏小，已自动放大 {p1} dB": "Bản ghi {p0} hơi nhỏ, đã tự động khuếch đại {p1} dB.",
   "{p0} 录音音量很小，已自动放大 {p1} dB": "Bản ghi {p0} rất nhỏ, đã tự động khuếch đại {p1} dB.",
   "{p0} 本机模型文件 SHA-256 校验通过，无需重新下载": "{p0}: các tệp mô hình trên máy đã qua kiểm tra SHA-256, không cần tải lại",
   "{p0} 负责 · 进度 {n}% · {d} 天前更新": "{p0} phụ trách · Tiến độ {n}% · Cập nhật {d} ngày trước",

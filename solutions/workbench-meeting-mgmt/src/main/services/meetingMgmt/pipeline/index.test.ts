@@ -5,7 +5,8 @@ import { join } from 'path';
 import type { MmMeetingFile, MmPerson, MmProcessStage } from '../../../../shared/meetingMgmt/types';
 import { buildSegments, cleanAsrText, configureMeetingPipeline, echoesPrompt, languageSamples, languageVoteOk, runMeetingPipeline, simplifyZh } from './index';
 import { __resetMeetingPipelineConfig } from './runtime';
-import { readWavInfo } from './audio';
+import { frameEnergiesDb, readWavInfo } from './audio';
+import { planSlices } from './slice';
 import { AUDIO_FILE } from './voiceprint';
 import { FFMPEG, FFPROBE, fakeWorkerFactory, hasEncoder, speakerVector, speechExpr, synth } from './testHelpers';
 
@@ -549,6 +550,125 @@ describe.skipIf(!FFMPEG || !FFPROBE || !hasEncoder('aac'))('runMeetingPipeline',
     expect(online.segments[0]!.text).toBe('今天讨论班车交接，跟留仓问题。');
     expect(online.segments[1]!.text).toBe('整体的漏扫率在8.9‰，环比上升0.5‰。');
     expect(online.segments.every(s => s.originalText === undefined)).toBe(true);
+  });
+
+  describe('转写前拼块（asrChunks.ts，2026-12-05）', () => {
+    // A 说 0~6 秒 → B 插一句 6.6~7.9 秒 → A 8.5~14 秒接着说 → B 15~21 秒正经发言
+    const whoBr = (s: number, e: number) => { const m = (s + e) / 2; return (m > 6.3 && m < 8.2) || m > 14.5 ? 'B' : 'A'; };
+    const bridgeFile = () => {
+      const p = join(dir, 'bridge.m4a');
+      if (!existsSync(p)) synth(p, speechExpr({ duration: 21, silences: [[6.0, 6.6], [7.9, 8.5], [14.0, 15.0]] }), 21, ['-c:a', 'aac']);
+      return p;
+    };
+    const sherpa = { fireRedDir: '/fake/fr', senseVoiceDir: '/fake/sv', whisperModel: '', detectModel: '' };
+    const vps = [{ personId: 'u1', vector: voice(1, 9001), consentAt: 0, enrolledAt: 0, sampleSeconds: 12 }, { personId: 'u2', vector: voice(2, 9002), consentAt: 0, enrolledAt: 0, sampleSeconds: 12 }];
+
+    it('A 说到一半 B 插一句、A 接着说：不跨过插话接 —— 四片各转各的，纪要按录音的先后排（A、B、A、B）', async () => {
+      const log: Array<{ op: string; slices: any[]; spec: any }> = [];
+      useRuntime(sherpa, fakeWorkerFactory({
+        log,
+        text: (s, e) => (whoBr(s, e) === 'B' ? ((s + e) / 2 < 12 ? '对。' : '我补充一下进度。') : `甲从第${Math.round(s)}秒说起。`),
+        emb: (s, e, k) => voice(whoBr(s, e) === 'A' ? 1 : 2, Math.round(s * 10) + k),
+      }));
+      const r = await runMeetingPipeline({
+        meetingId: 'm-bridge', workDir: join(dir, 'w-bridge'), files: [file(bridgeFile(), '插话.m4a')], attendees, voiceprints: vps,
+        threshold: 0.5, asr: 'local', asrModel: 'firered', llm: async () => null, onStage: () => {},
+      });
+      const asr = log.filter(l => l.op === 'run' && l.spec.model).flatMap(l => l.slices);
+      expect(asr).toHaveLength(4);
+      expect(asr.every(it => it.length === 2 && typeof it[0] === 'number' && typeof it[1] === 'number')).toBe(true);
+      expect(r.segments.map(s => s.speakerLabel)).toEqual(['S1', 'S2', 'S1', 'S2']);
+      expect(r.segments[1]!.text).toBe('对。');
+      // 各段时间先后分明、互不重叠
+      for (let k = 1; k < r.segments.length; k++) expect(r.segments[k]!.start).toBeGreaterThanOrEqual(r.segments[k - 1]!.end);
+      expect(r.speakers.map(s => s.personId)).toEqual(['u1', 'u2']);
+      // 每一块送去转写的音频比纪要里这一段两头各长 0.2 秒（不看离相邻的块多远）；第一块前面是录音开头，带不出 0 秒以前
+      expect(asr[0][0]).toBeGreaterThanOrEqual(0);
+      for (let k = 0; k < 4; k++) {
+        if (k > 0) expect(r.segments[k]!.start - asr[k][0]).toBeCloseTo(0.2, 1);
+        expect(asr[k][1] - r.segments[k]!.end).toBeCloseTo(0.2, 1);
+      }
+      // 送去的音频可以和相邻块重叠一点，但纪要里各段的时间不重叠（上面已核）；送去的顺序和纪要一致
+      for (let k = 1; k < 4; k++) expect(asr[k][0]).toBeGreaterThan(asr[k - 1][0]);
+    });
+
+    it('同一个人中间停了 2.5 秒：前后两片拼成一块送转写（以前停顿超过 1.8 秒就各转各的）', async () => {
+      // A 说 0~5 秒，停 2.5 秒，接着说 7.5~12 秒；B 13.5~19 秒
+      const p = join(dir, 'pause.m4a');
+      synth(p, speechExpr({ duration: 19, silences: [[5.0, 7.5], [12.0, 13.5]] }), 19, ['-c:a', 'aac']);
+      const whoP = (s: number, e: number) => ((s + e) / 2 > 12.7 ? 'B' : 'A');
+      const log: Array<{ op: string; slices: any[]; spec: any }> = [];
+      useRuntime(sherpa, fakeWorkerFactory({ log, text: (s, e) => `第${Math.round(s)}到${Math.round(e)}秒。`, emb: (s, e, k) => voice(whoP(s, e) === 'A' ? 1 : 2, Math.round(s * 10) + k) }));
+      const r = await runMeetingPipeline({
+        meetingId: 'm-pause', workDir: join(dir, 'w-pause'), files: [file(p, '停顿.m4a')], attendees, voiceprints: vps,
+        threshold: 0.5, asr: 'local', asrModel: 'firered', llm: async () => null, onStage: () => {},
+      });
+      const asr = log.filter(l => l.op === 'run' && l.spec.model).flatMap(l => l.slices);
+      expect(asr).toHaveLength(2);
+      // A 的一块是连续的一整段 [起, 止]，从 0 秒附近到 12 秒附近（停顿那 2.5 秒在里面）
+      expect(Array.isArray(asr[0][0])).toBe(false);
+      expect(asr[0][0]).toBeLessThan(0.5);
+      expect(asr[0][1]).toBeGreaterThan(11.5);
+      expect(asr[0][1]).toBeLessThan(12.6);
+      expect(asr[1][0]).toBeGreaterThan(13);
+      expect(r.segments.map(s => s.speakerLabel)).toEqual(['S1', 'S2']);
+      // 送转写的音频两头各多带 0.2 秒（句头句尾的轻声常被切在片外）；纪要里这一段的起止时间还是切片的，不跟着变
+      expect(asr[0][1] - r.segments[0]!.end).toBeCloseTo(0.2, 1);
+      expect(r.segments[1]!.start - asr[1][0]).toBeCloseTo(0.2, 1);
+      expect(r.segments[1]!.start - r.segments[0]!.end).toBeGreaterThan(1);
+    });
+
+    it('没下载声纹模型：不拼块，照旧一片一片送转写（不分人硬拼没有实测把握）', async () => {
+      const log: Array<{ op: string; slices: any[]; spec: any }> = [];
+      useRuntime({ ...sherpa, campp: null }, fakeWorkerFactory({ log, text: (s, e) => `第${Math.round(s)}到${Math.round(e)}秒。` }));
+      const r = await runMeetingPipeline({
+        meetingId: 'm-nospk', workDir: join(dir, 'w-nospk'), files: [file(bridgeFile(), '插话.m4a')], attendees, voiceprints: [],
+        threshold: 0.5, asr: 'local', asrModel: 'firered', llm: async () => null, onStage: () => {},
+      });
+      const asr = log.filter(l => l.op === 'run' && l.spec.model).flatMap(l => l.slices);
+      // 切片有 4 片（0~6 / 6.6~7.9 / 8.5~14 / 15~21），一片一个请求项、都是 [起, 止]
+      expect(asr).toHaveLength(4);
+      expect(asr.every(it => !Array.isArray(it[0]))).toBe(true);
+      // 也不多带两头：送去的就是切片本身的起止（这条路没有实测过多带的效果）
+      const wav16k = join(dir, 'w-nospk', AUDIO_FILE);
+      const plain = planSlices(frameEnergiesDb(wav16k, readWavInfo(wav16k), 10, { highPassHz: 200 }));
+      expect(asr).toEqual(plain.map(s => [s.start, s.end]));
+      expect(new Set(r.segments.map(s => s.speakerLabel))).toEqual(new Set(['S1']));
+      expect(r.speakers).toHaveLength(1);
+    });
+  });
+
+  it('录音音量小：自动放大并在处理记录里说明 —— 偏小和很小分开说（看放大前的说话电平）；正常音量不提', async () => {
+    const run = async (amp: string, id: string, extra = '') => {
+      const src = join(dir, `${id}.wav`);
+      synth(src, MEETING_EXPR.replace('0.35*', `${amp}*`) + extra, 34, ['-c:a', 'pcm_s16le']);
+      useRuntime();
+      const logs: string[] = [];
+      const r = await runMeetingPipeline({
+        meetingId: id, workDir: join(dir, `w-${id}`), files: [file(src, `${id}.wav`)], attendees, voiceprints: [], threshold: 0.5, asr: 'local', llm: async () => null,
+        onStage: (_s: MmProcessStage, _p: number, d?: string) => { if (d) logs.push(d); },
+      });
+      return { logs: logs.filter(l => l.includes('已自动放大')), segments: r.segments.length };
+    };
+    // 说话电平约 -28dBFS：以前不动，现在放大 8dB 左右，说「偏小」
+    const low = await run('0.06', 'lvl-low');
+    expect(low.logs).toHaveLength(1);
+    expect(low.logs[0]).toContain('录音音量偏小');
+    expect(Number(/放大 (\d+) dB/.exec(low.logs[0]!)![1])).toBeGreaterThanOrEqual(6);
+    expect(Number(/放大 (\d+) dB/.exec(low.logs[0]!)![1])).toBeLessThan(15);
+    expect(low.segments).toBeGreaterThan(0);
+    // 约 -52dBFS：放大 30dB，说「很小」
+    const tiny = await run('0.0035', 'lvl-tiny');
+    expect(tiny.logs).toHaveLength(1);
+    expect(tiny.logs[0]).toContain('录音音量很小');
+    expect(tiny.segments).toBeGreaterThan(0);
+    // 同样很小声，但一直有很响的电源哼声（峰值约 -14dBFS）：只能放大十来 dB，照样说「很小」—— 说的是录音本身，不是放大了多少
+    const hum = await run('0.0035', 'lvl-hum', '+0.2*sin(2*PI*50*t)');
+    expect(hum.logs).toHaveLength(1);
+    expect(hum.logs[0]).toContain('录音音量很小');
+    expect(Number(/放大 (\d+) dB/.exec(hum.logs[0]!)![1])).toBeLessThan(15);
+    // 正常音量（约 -13dBFS）：不提
+    expect((await run('0.35', 'lvl-normal')).logs).toEqual([]);
   });
 
   it('出错都是中文：文件不在 / 没有音轨 / 格式不支持 / 模型没下载 / 取消', async () => {

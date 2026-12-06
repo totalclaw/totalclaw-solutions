@@ -345,14 +345,26 @@ export async function convertToWav16k(ffmpeg: string, input: string, output: str
 
 // ─── 很小声的录音自动放大 ──────────────────────────────────────────────────────
 
-/** 说话电平（高通后 10ms 帧能量的 99 分位）低于这个才放大。正常会议录音在 -30 ~ -10dBFS，切段的绝对静音线是 -55dBFS */
-export const QUIET_SPEECH_DB = -40;
+/**
+ * 说话电平（高通后 10ms 帧能量的 99 分位）低于这个才放大 —— 也就是离目标电平差 6dB 以上（再少不值得动）。
+ *
+ * 2026-12-05 以前是 -40（只管「很小声」的录音）。实测 8 场公开远场会议（AliMeeting Eval），有 5 场说话电平在 -27 ~ -34dBFS：
+ * 这个电平下轻声的话有不少落在切段的绝对静音线（-55dBFS）以下，切片就没切到。放大到 -20 后，
+ * 切片盖住的说话时间 92.7% → 94.3%，字错率（按时间顺序）26.84% → 26.39%；5 场里 3 场变好（-0.6 / -0.6 / -3.9），
+ * 2 场变差（+0.2 / +0.5）。把握不如同一轮的其它几项，有新的标注录音应该再量一次（docs/meeting-mgmt-workbench.md 第十九节）。
+ */
+export const QUIET_SPEECH_DB = -26;
 /** 放大到说话电平约 -20dBFS */
 export const QUIET_TARGET_DB = -20;
 /** 最多放大 30dB（再多只是在放大底噪） */
 export const QUIET_MAX_GAIN_DB = 30;
 /** 不到 6dB 不值得动 */
 export const QUIET_MIN_GAIN_DB = 6;
+/**
+ * 说话的峰值最多比说话电平高这么多。实测 8 场会议录音（AliMeeting 远场）是 15~22dB；
+ * 比这还高的峰值是关门、杯子放桌上这类响动，不是说话，不能让它决定「还能放大多少」。
+ */
+export const SPEECH_CREST_MAX_DB = 24;
 /** 与切段一致的高通（index.ts 的 SLICE_HIGHPASS_HZ），空调 / 风扇的低频底噪不算说话 */
 const LEVEL_HIGHPASS_HZ = 200;
 
@@ -361,6 +373,12 @@ export interface LevelStats {
   speechDb: number;
   /** 峰值：每 10ms 帧最大幅度的 99.99 分位（dBFS），偶发的一两下爆音不算 */
   peakDb: number;
+  /**
+   * 持续的响度：每 10ms 帧最大幅度的 99 分位（dBFS，没过高通）—— 至少有 1% 的时间比这还响。
+   * 说话电平是过了 200Hz 高通量的，电源哼声、空调 / 车辆的低频轰鸣不算在里面，但它们照样占着波形的幅度：
+   * 这种录音放大多了，整段波形顶到满幅，骑在上面的说话声就被削掉了。不给 = 没有这种持续的大声。
+   */
+  loudDb?: number;
   frames: number;
 }
 
@@ -418,35 +436,136 @@ export function measureLevels(path: string, info: WavInfo = readWavInfo(path)): 
     for (let b = 0; b < BINS; b++) { acc += h[b]!; if (acc >= want) return b / 4 - 130; }
     return 0;
   };
-  return { speechDb: pct(eHist, 0.99), peakDb: pct(pHist, 0.9999), frames: counted };
+  return { speechDb: pct(eHist, 0.99), peakDb: pct(pHist, 0.9999), loudDb: pct(pHist, 0.99), frames: counted };
 }
 
-/** 该放大多少 dB（0 = 不动）：只在说话电平低于 QUIET_SPEECH_DB 时放大，且不让峰值超过 -1dBFS */
-export function quietGainDb(stats: LevelStats): number {
+/**
+ * 该放大多少 dB（0 = 不动）：只在说话电平低于 quietSpeechDb 时放大，且不让说话的峰值超过 -1dBFS。
+ *
+ * 「说话的峰值」= 实测峰值，但最多按「说话电平 + SPEECH_CREST_MAX_DB」算：
+ * 以前直接用实测峰值，很小声的录音里只要有几下大响动（占 0.01% 以上的帧，半小时里不到 0.2 秒），
+ * 峰值就已经顶到满幅 → 一点都不放大 → 说话声大半落在切段的绝对静音线（-55dBFS）以下，被当成静音丢掉。
+ * 实测（AliMeeting 一场 27 分钟的会议，衰减后插 30 下响动）：说话 -43dBFS 时切出来的发言只剩一半（1467 → 752 秒），
+ * -53dBFS 时只剩 31 秒。比「说话的峰值」还响的地方，放大时把那里的增益压回满幅以内（applyGainInPlace），不削顶。
+ *
+ * 「偶发」要量过才算：有 1% 以上的时间都比「说话电平 + SPEECH_CREST_MAX_DB」响（loudDb），那不是几下响动，
+ * 是一直都在的低频噪声（电源哼声、轰鸣 —— 说话电平过了高通量不到它）或者很频繁的敲击声；
+ * 这时按它（最响的 1% 时间里的峰值）算，不然整段都得靠限幅压着，实际放大不了多少、音量还忽大忽小。
+ */
+export function quietGainDb(stats: LevelStats, quietSpeechDb: number = QUIET_SPEECH_DB): number {
   if (stats.frames < 50) return 0; // 不到半秒有声，没什么可放大的
-  if (stats.speechDb >= QUIET_SPEECH_DB) return 0;
+  if (stats.speechDb >= quietSpeechDb) return 0;
   if (stats.speechDb <= -100) return 0; // 实际是数字静音
-  const gain = Math.min(QUIET_TARGET_DB - stats.speechDb, QUIET_MAX_GAIN_DB, -1 - stats.peakDb);
+  const speechPeakDb = Math.min(stats.peakDb, Math.max(stats.speechDb + SPEECH_CREST_MAX_DB, stats.loudDb ?? -Infinity));
+  const gain = Math.min(QUIET_TARGET_DB - stats.speechDb, QUIET_MAX_GAIN_DB, -1 - speechPeakDb);
   return gain >= QUIET_MIN_GAIN_DB ? Math.round(gain * 10) / 10 : 0;
 }
 
-/** 原地给 wav 的 PCM 乘增益（超出 16 位的削到满幅） */
-export function applyGainInPlace(path: string, gainDb: number, info: WavInfo = readWavInfo(path)): void {
+/** 限幅按这么长一块算（采样点，10 毫秒） */
+const LIMIT_BLOCK = 160;
+/** 连着超的地方压下去以后每秒最多回升多少 dB */
+const LIMIT_RELEASE_DB_PER_SEC = 6;
+/** 前后各看这么多块（0.3 秒）里超了几块 */
+const LIMIT_SUSTAIN_WINDOW = 30;
+/** 超了这么多块以上算「连着超」（近处有人在说话），少于这个数算磕碰一下、过了就回到原来的增益 */
+const LIMIT_SUSTAIN_BLOCKS = 6;
+
+/**
+ * 原地给 wav 的 PCM 乘增益。乘完会超出 16 位的地方不削顶，而是把那里的增益压低到刚好不超：波形的形状不变，只是没有放大那么多。
+ *
+ * 为什么不直接削顶：放大多少是按「说话的峰值」算的（quietGainDb），比它还响的东西会超。那多半是关门、
+ * 杯子放桌上这类响动，削了也无所谓；但也可能是坐在录音设备旁边、全场只说了几句话的人（说话时间不到 1%，
+ * 量不进「说话的峰值」）—— 削顶会把他的话削成方波。
+ *
+ * 按 10 毫秒一块算：
+ *   - 会超的块：增益压到刚好不超，前后各一块跟着压，块与块之间以块的中心为节点线性过渡
+ *     （所以改动的范围 = 会超的那几块，加上前后各一块半）；
+ *   - 孤零零超一下的（磕碰）：过了就回到原来的增益；
+ *   - 一阵一阵连着超的（前后 0.3 秒里有 LIMIT_SUSTAIN_BLOCKS 块以上会超 —— 近处有人在说话）：压下去以后每秒最多回升
+ *     LIMIT_RELEASE_DB_PER_SEC。不这样的话每 10 毫秒各压各的，响的音节和轻的音节都被顶到满幅，音节的起伏没了。
+ * 没压过的地方和直接乘增益逐个采样点相同。
+ *
+ * 回升速度是量出来的（2026-12-05）：把一场会议整场调小到说话 -38dBFS，其中 4 段 14 秒的独白调到峰值 -3dBFS，
+ * 按规则放大 13 dB。这 4 段的声纹和原声的相似度（越接近 1 越好）：削顶 0.89，每块各压各的 0.86，
+ * 连着超的每秒回升 20 dB 0.94、12 dB 0.96、6 dB 0.98、3 dB 0.99；转写没有差别（354 字里错 80~86 个，原声错 83~86 个）。
+ * 回升越慢，近处的人说完以后远处的人有越长一截没放大够（不会比原始音量小），取 6。
+ * 8 场评测录音里连着超的只有 2 处：受影响的 12 块重新转写，10 块逐字相同，2 块各差一个字（一好一坏），总的字错率不变。
+ *
+ * opts 里的 releaseDbPerSec / sustainBlocks 只给评测脚本（scripts/meeting-asr-bench/nearexp.ts）和测试用。
+ */
+export function applyGainInPlace(path: string, gainDb: number, info: WavInfo = readWavInfo(path), opts: { stepBytes?: number; releaseDbPerSec?: number; sustainBlocks?: number } = {}): void {
   assertMono16k(info);
   const g = 10 ** (gainDb / 20);
   const bytes = info.dataBytes - (info.dataBytes % 2);
-  const step = 4 * 1024 * 1024;
+  const blockBytes = LIMIT_BLOCK * 2;
+  // 每次读写的字节数是整块的倍数：块的边界和读写的边界对齐
+  const step = Math.max(blockBytes, Math.floor((opts.stepBytes ?? 4 * 1024 * 1024) / blockBytes) * blockBytes);
+  const nBlocks = Math.ceil(bytes / blockBytes);
   const fd = openSync(path, 'r+');
   try {
     const buf = Buffer.alloc(step);
+    // 第一遍：哪些块乘完会超、最多能乘多少
+    let cap: Float64Array | null = null;
     for (let off = 0; off < bytes; off += step) {
-      const len = Math.min(step, bytes - off);
-      const n = readSync(fd, buf, 0, len, info.dataOffset + off);
+      const n = readSync(fd, buf, 0, Math.min(step, bytes - off), info.dataOffset + off);
       if (n <= 0) break;
       const view = new Int16Array(buf.buffer, buf.byteOffset, Math.floor(n / 2));
-      for (let i = 0; i < view.length; i++) {
-        const v = Math.round(view[i]! * g);
-        view[i] = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+      for (let i = 0; i < view.length; i += LIMIT_BLOCK) {
+        const end = Math.min(view.length, i + LIMIT_BLOCK);
+        // 正负两边分开看：16 位能装 -32768 ~ 32767，乘完正好落在 -32768 的不算超
+        let pos = 0, neg = 0;
+        for (let k = i; k < end; k++) { const v = view[k]!; if (v > pos) pos = v; else if (-v > neg) neg = -v; }
+        if (Math.round(pos * g) > 32767 || Math.round(neg * g) > 32768) {
+          if (!cap) cap = new Float64Array(nBlocks).fill(g);
+          cap[(off / 2 + i) / LIMIT_BLOCK] = Math.min(g, pos > 0 ? 32767 / pos : Infinity, neg > 0 ? 32768 / neg : Infinity);
+        }
+      }
+    }
+    // 每块用的增益 = 自己和前后各一块里最小的那个（过渡段里也不会超）
+    let gains: Float64Array | null = null;
+    if (cap) {
+      gains = new Float64Array(nBlocks);
+      for (let b = 0; b < nBlocks; b++) gains[b] = Math.min(b > 0 ? cap[b - 1]! : g, cap[b]!, b + 1 < nBlocks ? cap[b + 1]! : g);
+      // 一阵一阵连着超的（前后 0.3 秒里超了 sustain 块以上）：压下去以后慢慢放回来，每秒最多回升 rel dB
+      const rel = opts.releaseDbPerSec ?? LIMIT_RELEASE_DB_PER_SEC;
+      const sustain = opts.sustainBlocks ?? LIMIT_SUSTAIN_BLOCKS;
+      if (rel > 0) {
+        const up = 10 ** (rel * (LIMIT_BLOCK / 16000) / 20);
+        const over = new Int32Array(nBlocks + 1);
+        for (let b = 0; b < nBlocks; b++) over[b + 1] = over[b]! + (cap[b]! < g ? 1 : 0);
+        let hold = Infinity;
+        for (let b = 0; b < nBlocks; b++) {
+          hold = hold < g ? hold * up : Infinity;
+          if (cap[b]! < g && over[Math.min(nBlocks, b + LIMIT_SUSTAIN_WINDOW + 1)]! - over[Math.max(0, b - LIMIT_SUSTAIN_WINDOW)]! >= sustain && gains[b]! < hold) hold = gains[b]!;
+          if (hold < gains[b]!) gains[b] = hold;
+        }
+      }
+    }
+    // 第二遍：乘增益
+    for (let off = 0; off < bytes; off += step) {
+      const n = readSync(fd, buf, 0, Math.min(step, bytes - off), info.dataOffset + off);
+      if (n <= 0) break;
+      const view = new Int16Array(buf.buffer, buf.byteOffset, Math.floor(n / 2));
+      for (let i = 0; i < view.length; i += LIMIT_BLOCK) {
+        const end = Math.min(view.length, i + LIMIT_BLOCK);
+        const b = (off / 2 + i) / LIMIT_BLOCK;
+        const gPrev = gains ? gains[Math.max(0, b - 1)]! : g;
+        const gCur = gains ? gains[b]! : g;
+        const gNext = gains ? gains[Math.min(nBlocks - 1, b + 1)]! : g;
+        if (gPrev === g && gCur === g && gNext === g) {
+          for (let k = i; k < end; k++) {
+            const v = Math.round(view[k]! * g);
+            view[k] = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+          }
+          continue;
+        }
+        // 以块的中心为节点线性过渡：前半块从上一块的增益过渡到这一块的，后半块从这一块的过渡到下一块的
+        for (let k = i; k < end; k++) {
+          const t = (k - i + 0.5) / LIMIT_BLOCK;
+          const gi = t < 0.5 ? gPrev + (gCur - gPrev) * (t + 0.5) : gCur + (gNext - gCur) * (t - 0.5);
+          const v = Math.round(view[k]! * gi);
+          view[k] = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+        }
       }
       writeSync(fd, buf, 0, view.length * 2, info.dataOffset + off);
     }
