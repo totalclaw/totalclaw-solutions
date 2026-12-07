@@ -1488,6 +1488,20 @@ function acceptTask(t, actor, now) {
   t.acceptedAt = now;
   log(t, actor, "accepted", now);
 }
+function assignTask(t, actor, toId, note, now, deptId) {
+  if (t.assigneeId !== actor && !taskOwners(t).includes(actor)) fail((0, import_i18n.t)("\u53EA\u6709\u63A5\u6536\u4EFB\u52A1\u7684\u4EBA\u6216\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u6307\u6D3E\u7ED9\u522B\u4EBA"));
+  assertNoObjection(t);
+  assertTaskStatus(t, ["to_accept", "not_started", "in_progress"], (0, import_i18n.t)("\u6307\u6D3E"));
+  if (toId === t.assigneeId) fail((0, import_i18n.t)("\u8FD9\u4E2A\u4EFB\u52A1\u5DF2\u7ECF\u5728\u8FD9\u4F4D\u540C\u4E8B\u624B\u4E0A\u4E86"));
+  const prev = t.assigneeId;
+  t.assigneeId = toId;
+  if (deptId) t.deptId = deptId;
+  t.status = "to_accept";
+  delete t.acceptedAt;
+  t.reminders = {};
+  log(t, actor, "assigned", now, note || void 0);
+  return prev;
+}
 function updateProgress(t, actor, percent, note, now, status) {
   assertAssignee(t, actor, (0, import_i18n.t)("\u66F4\u65B0\u8FDB\u5EA6"));
   assertNoObjection(t);
@@ -13205,7 +13219,8 @@ var MM_MOBILE_TEXT = {
     arbitrate_adjust: "\u88C1\u51B3\uFF1A\u6309\u5F02\u8BAE\u8C03\u6574",
     cancelled: "\u5220\u9664\u4EFB\u52A1",
     adjusted: "\u8C03\u6574\u4EFB\u52A1",
-    nudged: "\u50AC\u529E"
+    nudged: "\u50AC\u529E",
+    assigned: "\u6307\u6D3E\u7ED9\u522B\u4EBA"
   },
   home: {
     title: (0, import_brand.brandText)("\u6CF0\u9014\u4F1A\u8BAE\u667A\u80FD\u7BA1\u7406"),
@@ -13501,6 +13516,12 @@ var MM_MOBILE_TEXT = {
     completeAsk: "\u786E\u8BA4\u8FD9\u9879\u4EFB\u52A1\u5DF2\u5B8C\u6210\uFF1F\u5B8C\u6210\u540E\u4F1A\u901A\u77E5\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u3002",
     completeNote: "\u5B8C\u6210\u8BF4\u660E\uFF08\u53EF\u4E0D\u586B\uFF09",
     completedToast: "\u5DF2\u6807\u8BB0\u5B8C\u6210",
+    assign: "\u6307\u6D3E",
+    assignPick: "\u6307\u6D3E\u7ED9\u8C01",
+    assignTitle: "\u6307\u6D3E\u7ED9 {name}",
+    assignAsk: "{name} \u4F1A\u6536\u5230\u300C\u65B0\u4EFB\u52A1\u5F85\u63A5\u6536\u300D\u7684\u901A\u77E5\uFF0C\u63A5\u6536\u540E\u7531\u5BF9\u65B9\u66F4\u65B0\u8FDB\u5EA6\uFF1B\u73B0\u5728\u7684\u8FDB\u5EA6\u548C\u8BB0\u5F55\u90FD\u4FDD\u7559\u3002",
+    assignNote: "\u8BF4\u660E\uFF08\u53EF\u4E0D\u586B\uFF09",
+    assignedToast: "\u5DF2\u6307\u6D3E\u7ED9 {name}",
     objectTitle: "\u63D0\u51FA\u5F02\u8BAE",
     changeTitle: "\u7533\u8BF7\u53D8\u66F4",
     targetLabel: "\u9488\u5BF9",
@@ -14464,7 +14485,8 @@ async function pickPeople(o) {
   var sel = {};
   (o.selected || []).forEach(function (id) { if (id) sel[id] = 1; });
   var only = o.onlyIds ? o.onlyIds.reduce(function (m, id) { m[id] = 1; return m; }, {}) : null;
-  var list = org.people.filter(function (p) { return !p.left && (!only || only[p.id]); });
+  var not = (o.excludeIds || []).reduce(function (m, id) { m[id] = 1; return m; }, {});
+  var list = org.people.filter(function (p) { return !p.left && !not[p.id] && (!only || only[p.id]); });
   var count = function () { return Object.keys(sel).length; };
   return openSheet({
     title: o.title || tx('picker.title'),
@@ -15587,6 +15609,7 @@ PAGES.task = async function (r, seq) {
   if (can.change) b.push(btn('change', tx('task.change'), 'ghost'));
   if (can.progress) b.push(btn('progress', tx('task.updateProgress'), ''));
   if (can.complete) b.push(btn('complete', tx('task.complete'), 'pri'));
+  if (can.assign) b.push(btn('taskAssign', tx('task.assign'), 'ghost'));
   if (can.review) b.push(btn('reviewReject', tx('task.reject'), 'danger'), btn('reviewAdopt', tx('task.adopt'), 'pri'));
   if (can.reply) b.push(btn('replyAccept', tx('task.replyAccept'), 'ghost'));
   if (can.escalate) b.push(btn('escalate', tx('task.escalate'), 'pri'));
@@ -15710,6 +15733,20 @@ PAGES.task = async function (r, seq) {
       body: '<div class="sheet-msg">' + esc(tx('task.completeAsk')) + '</div><label class="f">' + esc(tx('task.completeNote')) + '</label><textarea id="cn"></textarea>',
       submit: async function (sh) { await api('task.complete', { id: t.id, note: val(sh, '#cn').trim() }); },
     }).then(function (ok) { if (ok) done(tx('task.completedToast')); });
+  };
+  // hand the task to someone else: pick a person (current assignee not listed), then confirm with an optional note
+  ACTS.taskAssign = async function () {
+    var picked = await pickPeople({ title: tx('task.assignPick'), excludeIds: [t.assigneeId] });
+    if (!picked || !picked.length) return;
+    var org = await people();
+    var who = org.people.filter(function (p) { return p.id === picked[0]; })[0];
+    var name = who ? who.name : nm(names, picked[0]);
+    formSheet({
+      title: tx('task.assignTitle', { name: name }),
+      okText: tx('task.assign'),
+      body: '<div class="sheet-msg">' + esc(tx('task.assignAsk', { name: name })) + '</div><label class="f">' + esc(tx('task.assignNote')) + '</label><textarea id="an" maxlength="200"></textarea>',
+      submit: async function (sh) { await api('task.assign', { id: t.id, assigneeId: picked[0], note: val(sh, '#an').trim() }); },
+    }).then(function (ok) { if (ok) done(tx('task.assignedToast', { name: name })); });
   };
   var review = function (decision) {
     formSheet({
@@ -16516,6 +16553,7 @@ var MM_MOBILE_ACTIONS = /* @__PURE__ */ new Set([
   "task.accept",
   "task.progress",
   "task.complete",
+  "task.assign",
   "task.objection.raise",
   "task.objection.review",
   "task.objection.reply",
@@ -18978,6 +19016,7 @@ var MeetingMgmtService = class {
           progress: live && isAssignee && running && !o,
           complete: live && isAssignee && t.status === "in_progress" && !o,
           change: live && isAssignee && running && !o,
+          assign: live && (isAssignee || taskOwners(t).includes(me.id)) && !o && (t.status === "to_accept" || running),
           review: live && !!o && o.stage === "review" && taskOwners(t).includes(me.id),
           reply: live && !!o && o.stage === "dept_reply" && isAssignee,
           escalate: live && !!o && o.stage === "dept_reply" && isAssignee,
@@ -19002,6 +19041,38 @@ var MeetingMgmtService = class {
         title: (0, import_i18n18.t)("\u4EFB\u52A1\u8FDB\u5EA6\u66F4\u65B0\uFF1A{p0}", { p0: t.title }),
         summary,
         link: { kind: "task", id: t.id }
+      })), c.now);
+      return t;
+    },
+    /**
+     * 指派给别人（用户 2026-12-07）：接收任务的人自己转出去，或任务负责人换人来做。
+     * 新的人收到「新任务待接收」；原来接收的人和各位任务负责人收到一条「任务已指派」（操作的人自己不收）。
+     */
+    "task.assign": (c, p) => {
+      const me = this.me(c);
+      const to = requireActivePerson(this.s().org, str2(p.assigneeId), (0, import_i18n18.t)("\u6307\u6D3E\u5BF9\u8C61"));
+      const note = str2(p.note).trim().slice(0, 200);
+      let prev = "";
+      const t = this.taskAction(c, p.id, (x, actor, pj) => {
+        prev = assignTask(x, actor, to.id, note ? `\u2192 ${to.name}\uFF1A${note}` : `\u2192 ${to.name}`, c.now, to.deptId || void 0);
+        ensureMembers(pj, [to.id]);
+      });
+      const link = { kind: "task", id: t.id };
+      const by = this.nameOf(me.id);
+      this.notify([{
+        to: to.id,
+        type: "task_new",
+        title: (0, import_i18n18.t)("\u65B0\u4EFB\u52A1\u5F85\u63A5\u6536\uFF1A{p0}", { p0: t.title }),
+        summary: [(0, import_i18n18.t)("{p0}\u628A\u8FD9\u4E2A\u4EFB\u52A1\u6307\u6D3E\u7ED9\u4F60", { p0: by }), cardSummary.task(t), note].filter(Boolean).join("\n"),
+        link
+      }], c.now);
+      const others = [.../* @__PURE__ */ new Set([prev, ...taskOwners(t)])].filter((id) => id && id !== me.id && id !== to.id);
+      this.notify(others.map((id) => ({
+        to: id,
+        type: "task_progress",
+        title: (0, import_i18n18.t)("\u4EFB\u52A1\u5DF2\u6307\u6D3E\uFF1A{p0}", { p0: t.title }),
+        summary: (0, import_i18n18.t)("{p0}\u628A\u4EFB\u52A1\u4ECE{p1}\u6307\u6D3E\u7ED9{p2}", { p0: by, p1: this.nameOf(prev), p2: to.name }),
+        link
       })), c.now);
       return t;
     },

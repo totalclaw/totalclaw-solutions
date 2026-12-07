@@ -212,6 +212,7 @@ export const MM_MOBILE_TEXT = {
     cancelled: '删除任务',
     adjusted: '调整任务',
     nudged: '催办',
+    assigned: '指派给别人',
   },
 
   home: {
@@ -514,6 +515,12 @@ export const MM_MOBILE_TEXT = {
     completeAsk: '确认这项任务已完成？完成后会通知任务负责人。',
     completeNote: '完成说明（可不填）',
     completedToast: '已标记完成',
+    assign: '指派',
+    assignPick: '指派给谁',
+    assignTitle: '指派给 {name}',
+    assignAsk: '{name} 会收到「新任务待接收」的通知，接收后由对方更新进度；现在的进度和记录都保留。',
+    assignNote: '说明（可不填）',
+    assignedToast: '已指派给 {name}',
     objectTitle: '提出异议',
     changeTitle: '申请变更',
     targetLabel: '针对',

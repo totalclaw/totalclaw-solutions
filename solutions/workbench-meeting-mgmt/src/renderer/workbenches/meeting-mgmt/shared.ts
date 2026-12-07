@@ -130,8 +130,11 @@ export function goTab(tab: MmTab): void {
 
 /** 跳到系统设置的某个分区（如首页「推送失败」→ 消息推送）；设置页打开时读走并清空 */
 export const mmSettingsSection = ref('');
-export function goSettings(section: string): void {
+/** 进了分区以后要滚到哪一块（如 'push-failed' = 推送失败记录）；那一块显示出来后读走并清空 */
+export const mmSettingsFocus = ref('');
+export function goSettings(section: string, focus = ''): void {
   mmSettingsSection.value = section;
+  mmSettingsFocus.value = focus;
   goTab('settings');
 }
 

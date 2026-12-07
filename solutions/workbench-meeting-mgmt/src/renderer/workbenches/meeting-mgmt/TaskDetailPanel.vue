@@ -90,6 +90,19 @@
           </div>
         </section>
 
+        <section v-if="form === 'assign'" class="mm-td__form" data-test="mm-form-assign">
+          <h4>{{ $t('指派给别人') }}</h4>
+          <p class="ss-muted">{{ $t('对方会收到「新任务待接收」的通知，接收后由对方更新进度；现在的进度和记录都保留。原来接收的人和任务负责人也会收到一条通知。') }}</p>
+          <label class="ss-field"><span>{{ $t('指派给') }}</span>
+            <PersonSearchSelect v-model="assignForm.to" :people="people" :exclude="[task.assigneeId]" :aria-label="$t('指派给')" data-test="mm-assign-select" />
+          </label>
+          <label class="ss-field"><span>{{ $t('说明（可选）') }}</span><textarea v-model="assignForm.note" rows="2" maxlength="200" :placeholder="$t('为什么交给对方、需要注意什么')" data-test="mm-assign-note"></textarea></label>
+          <div class="ss-actions">
+            <button type="button" class="ss-btn primary sm" :disabled="busy || !assignForm.to" data-test="mm-assign-submit" @click="submitAssign"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-user-shared-line'"></i>{{ $t('确认指派') }}</button>
+            <button type="button" class="ss-link" @click="form = ''">{{ $t('取消') }}</button>
+          </div>
+        </section>
+
         <section v-if="form === 'complete'" class="mm-td__form" data-test="mm-form-complete">
           <h4>{{ $t('标记完成') }}</h4>
           <p class="ss-muted">{{ $t('标记后通知任务负责人 {name}；完成后不能再改进度。', { name: task.ownerName }) }}</p>
@@ -124,6 +137,7 @@
         <button v-if="can.progress" type="button" class="ss-btn primary" :disabled="busy" data-test="mm-task-progress" @click="openForm('progress')"><i class="ri-line-chart-line"></i>{{ $t('更新进度') }}</button>
         <button v-if="can.complete" type="button" class="ss-btn" :disabled="busy" data-test="mm-task-complete" @click="openForm('complete')"><i class="ri-check-double-line"></i>{{ $t('标记完成') }}</button>
         <button v-if="can.change" type="button" class="ss-btn ghost" :disabled="busy" data-test="mm-task-change" @click="openForm('raise')"><i class="ri-edit-2-line"></i>{{ $t('申请变更') }}</button>
+        <button v-if="can.assign" type="button" class="ss-btn" :disabled="busy" data-test="mm-task-assign" @click="openForm('assign')"><i class="ri-user-shared-line"></i>{{ $t('指派') }}</button>
       </footer>
     </template>
   </aside>
@@ -140,6 +154,8 @@ import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import ObjectionPanel from './ObjectionPanel.vue';
 import PersonChip from './PersonChip.vue';
+import PersonSearchSelect from './PersonSearchSelect.vue';
+import { loadPeople, type MmPeople } from './meetingUi';
 import { OBJECTION_TARGET_LABEL, TASK_STATUS_LABEL, errorMessage, fmtDue, mm, mmBoot, openLink } from './shared';
 import {
   defaultDrawerTab, fmtMdHm, fmtMs, hasOpenObjection, nameOf, pct, taskLongStatus, taskRole, taskTone, todayIso,
@@ -169,7 +185,9 @@ const loading = ref(false);
 const busy = ref(false);
 const error = ref('');
 const tab = ref<TabKey>('detail');
-const form = ref<'' | 'progress' | 'complete' | 'raise'>('');
+const form = ref<'' | 'progress' | 'complete' | 'raise' | 'assign'>('');
+const assignForm = reactive({ to: '', note: '' });
+const people = ref<MmPeople | null>(null);
 // 状态由主进程按规则推进（更新进度 → 进行中），界面只展示，固定传 in_progress
 const progressForm = reactive({ percent: 0, note: '' });
 const completeNote = ref('');
@@ -178,7 +196,7 @@ const raiseForm = reactive({ target: 'time' as MmObjection['target'], reason: ''
 const task = computed(() => data.value?.task ?? null);
 const can = computed<TaskCan>(() => data.value?.can ?? {});
 const openObjection = computed(() => !!task.value && hasOpenObjection(task.value));
-const hasFooter = computed(() => !!(can.value.accept || can.value.object || can.value.progress || can.value.complete || can.value.change));
+const hasFooter = computed(() => !!(can.value.accept || can.value.object || can.value.progress || can.value.complete || can.value.change || can.value.assign));
 const progressLog = computed(() => [...(task.value?.progressLog ?? [])].sort((a, b) => b.at - a.at));
 const raiseTitle = computed(() => (can.value.object ? i18nT('提出异议') : i18nT('申请变更')));
 
@@ -220,11 +238,16 @@ watch(() => props.taskId, () => {
 }, { immediate: true });
 watch(() => props.refreshSeq, () => { void load(false); });
 
-function openForm(kind: 'progress' | 'complete' | 'raise'): void {
+function openForm(kind: 'progress' | 'complete' | 'raise' | 'assign'): void {
   const t = task.value;
   if (!t) return;
   if (kind === 'progress') Object.assign(progressForm, { percent: pct(t.percent), note: '' });
   if (kind === 'complete') completeNote.value = '';
+  if (kind === 'assign') {
+    Object.assign(assignForm, { to: '', note: '' });
+    // 名单只在要指派时取一次（取不到就让选人框自己再取）
+    void loadPeople().then((v) => { if (!unmounted) people.value = v; }).catch(() => { /* 选人框会自己取 */ });
+  }
   if (kind === 'raise') Object.assign(raiseForm, { target: 'time', reason: '', suggestion: '', suggestedDue: '' });
   form.value = kind;
 }
@@ -253,6 +276,10 @@ async function afterAction(): Promise<void> {
   emit('changed');
 }
 
+function submitAssign(): Promise<void> {
+  if (!assignForm.to) return Promise.resolve();
+  return run('task.assign', { id: props.taskId, assigneeId: assignForm.to, note: assignForm.note.trim() || undefined }, i18nT('已指派，对方会收到通知'));
+}
 function accept(): Promise<void> {
   return run('task.accept', { id: props.taskId }, i18nT('已接收任务'));
 }

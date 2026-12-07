@@ -57,7 +57,7 @@
         <i class="ri-wifi-line"></i>
         <span>
           {{ $t('这是公司内网地址：手机要连公司 Wi-Fi（和这台电脑同一个网络）才能打开，用 4G 或在公司外面打不开。发到企业微信的消息里也会注明这一点。') }}
-          <template v-if="isAdmin">{{ $t('要在外面也能打开，需要一个外网能访问到这台电脑的地址，填到 系统设置 → 企业微信 →「卡片跳转地址前缀」。') }}</template>
+          <template v-if="isAdmin">{{ $t('要在外面也能打开，需要一个外网能访问到这台电脑的地址，填到 系统设置 → 消息推送 →「卡片跳转地址前缀」。') }}</template>
         </span>
       </p>
     </template>
@@ -96,7 +96,7 @@
         <i class="ri-wifi-line"></i>
         <span>
           {{ $t('这是公司内网地址：手机要连公司 Wi-Fi（和这台电脑同一个网络）才能打开，用 4G 或在公司外面打不开。发到企业微信的消息里也会注明这一点。') }}
-          <template v-if="isAdmin">{{ $t('要在外面也能打开，需要一个外网能访问到这台电脑的地址，填到 系统设置 → 企业微信 →「卡片跳转地址前缀」。') }}</template>
+          <template v-if="isAdmin">{{ $t('要在外面也能打开，需要一个外网能访问到这台电脑的地址，填到 系统设置 → 消息推送 →「卡片跳转地址前缀」。') }}</template>
         </span>
       </p>
       <p v-else-if="status.publicBase" class="ss-note info" data-test="mm-mobile-public"><i class="ri-global-line"></i>{{ $t('消息里的链接用外网地址：{url}', { url: status.publicBase }) }}</p>

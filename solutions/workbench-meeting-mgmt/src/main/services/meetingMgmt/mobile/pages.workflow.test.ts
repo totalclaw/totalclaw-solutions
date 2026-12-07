@@ -263,3 +263,50 @@ describe('手机页 · 我的声纹', () => {
     await waitFor(() => m.calls.find((c) => c.action === 'voiceprint.samples.clear'));
   });
 });
+
+describe('手机页 · 任务指派给别人', () => {
+  const task = (over: any = {}) => ({
+    id: 't1', projectId: 'pj1', meetingId: 'm1', title: '主控芯片到货跟踪', standard: '到货 200 套', due: '2026-12-15', status: 'in_progress', percent: 30,
+    assigneeId: 'p1', ownerId: 'p2', ownerIds: ['p2'], assigneeName: '赵磊', ownerName: '李娜', deptName: '研发部', projectName: 'A2', meetingTitle: '周会',
+    objectionHistory: [], progressLog: [], events: [], reminders: {}, overdue: false, overdueDays: 0, ...over,
+  });
+  const NAMES = { p1: '赵磊', p2: '李娜', p3: '周婷' };
+
+  it('有权限才有「指派」；选人时不列现在接收的人；确认后发 task.assign（带说明），提示指派给了谁并重新加载', async () => {
+    let current = task();
+    const m = mount('/m?t=tok#/task/t1', (a, p) => {
+      if (a === 'boot') return bootOf(ME);
+      if (a === 'people.list') return PEOPLE;
+      if (a === 'task.get') return { task: current, names: NAMES, can: { progress: true, assign: true } };
+      if (a === 'task.assign') { current = task({ assigneeId: p.assigneeId, assigneeName: '周婷', status: 'to_accept' }); return current; }
+      return { ok: true };
+    });
+    const b = await waitFor(() => $('[data-act="taskAssign"]'));
+    expect(b.textContent).toBe('指派');
+    b.click();
+    await inSheet('#pk-list .pick-row');
+    const rows = [...document.querySelectorAll('.mask.show #pk-list .pick-row')].map((r) => r.textContent || '');
+    expect(rows.some((r) => r.includes('周婷'))).toBe(true);
+    expect(rows.some((r) => r.includes('李娜'))).toBe(true);
+    expect(rows.some((r) => r.includes('赵磊'))).toBe(false);
+    const radio = (await inSheet('#pk-list input[value="p3"]')) as HTMLInputElement;
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change', { bubbles: true }));
+    (await waitFor(() => { const l = document.querySelectorAll('.mask.show .btn.pri'); return (l[l.length - 1] as HTMLElement | undefined) || null; })).click();
+    const note = (await inSheet('#an')) as HTMLTextAreaElement;
+    expect(document.querySelector('.mask.show')!.textContent).toContain('周婷 会收到「新任务待接收」的通知');
+    note.value = '  她在现场  ';
+    (await sheetBtn(1)).click();
+    await waitFor(() => m.calls.find((c) => c.action === 'task.assign'));
+    expect(m.calls.filter((c) => c.action === 'task.assign').map((c) => c.payload)).toEqual([{ id: 't1', assigneeId: 'p3', note: '她在现场' }]);
+    await waitFor(() => (document.querySelector('.toast')?.textContent || '').includes('已指派给 周婷'));
+    await waitFor(() => m.calls.filter((c) => c.action === 'task.get').length >= 2);
+  });
+
+  it('没有权限：没有「指派」按钮；选人时取消：不发请求', async () => {
+    const m = mount('/m?t=tok#/task/t1', (a) => (a === 'boot' ? bootOf(ME) : a === 'people.list' ? PEOPLE : a === 'task.get' ? { task: task(), names: NAMES, can: { progress: true } } : { ok: true }));
+    await waitFor(() => $('[data-act="progress"]'));
+    expect($('[data-act="taskAssign"]')).toBeNull();
+    expect(m.calls.some((c) => c.action === 'task.assign')).toBe(false);
+  });
+});

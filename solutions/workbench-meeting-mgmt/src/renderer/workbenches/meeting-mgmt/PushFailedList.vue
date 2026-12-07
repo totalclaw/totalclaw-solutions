@@ -1,5 +1,5 @@
 <template>
-  <section class="mm-pf" data-test="mm-push-failed">
+  <section ref="rootEl" class="mm-pf" data-test="mm-push-failed">
     <div class="mm-pf__head">
       <h4>{{ $t('推送失败记录') }} <small>{{ $t('{n} 条', { n: total }) }}</small></h4>
       <span class="mm-grow"></span>
@@ -33,8 +33,8 @@
 
 <script setup lang="ts">
 /** 设置 · 消息推送 · 推送失败记录（管理员）：notice.push.failed 列表、notice.push.retry 单条 / 全部重发 */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { errorMessage, errorText, mm, mmBoot, onMmEvent, refreshBoot } from './shared';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { errorMessage, errorText, mm, mmBoot, mmSettingsFocus, onMmEvent, refreshBoot } from './shared';
 import { fmtMs } from './meetingUi';
 
 interface FailedItem { id: string; at: number; to: string; toName: string; type: string; title: string; error: string }
@@ -42,6 +42,13 @@ interface FailedItem { id: string; at: number; to: string; toName: string; type:
 const items = ref<FailedItem[]>([]);
 const total = ref(0);
 const loaded = ref(false);
+const rootEl = ref<HTMLElement | null>(null);
+/** 从右上角「N 条通知没发出去」进来：列表出来后滚到这一块（它排在消息推送的中间，不滚的话要自己往下找） */
+function focusIfAsked(): void {
+  if (mmSettingsFocus.value !== 'push-failed') return;
+  mmSettingsFocus.value = '';
+  void nextTick(() => rootEl.value?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }));
+}
 const busy = ref('');
 const error = ref('');
 const result = ref<{ sent: number; failed: number } | null>(null);
@@ -57,6 +64,7 @@ async function load(): Promise<void> {
     error.value = errorMessage(e);
   } finally {
     loaded.value = true;
+    focusIfAsked();
   }
 }
 async function retry(id?: string): Promise<void> {
@@ -73,6 +81,8 @@ async function retry(id?: string): Promise<void> {
   }
 }
 
+// 列表已经在屏幕上时又从右上角点进来：同样滚过来
+watch(mmSettingsFocus, () => { if (loaded.value) focusIfAsked(); });
 let off: (() => void) | null = null;
 onMounted(() => {
   void load();

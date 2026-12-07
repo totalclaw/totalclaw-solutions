@@ -217,7 +217,8 @@ async function pickPeople(o) {
   var sel = {};
   (o.selected || []).forEach(function (id) { if (id) sel[id] = 1; });
   var only = o.onlyIds ? o.onlyIds.reduce(function (m, id) { m[id] = 1; return m; }, {}) : null;
-  var list = org.people.filter(function (p) { return !p.left && (!only || only[p.id]); });
+  var not = (o.excludeIds || []).reduce(function (m, id) { m[id] = 1; return m; }, {});
+  var list = org.people.filter(function (p) { return !p.left && !not[p.id] && (!only || only[p.id]); });
   var count = function () { return Object.keys(sel).length; };
   return openSheet({
     title: o.title || tx('picker.title'),
@@ -1340,6 +1341,7 @@ PAGES.task = async function (r, seq) {
   if (can.change) b.push(btn('change', tx('task.change'), 'ghost'));
   if (can.progress) b.push(btn('progress', tx('task.updateProgress'), ''));
   if (can.complete) b.push(btn('complete', tx('task.complete'), 'pri'));
+  if (can.assign) b.push(btn('taskAssign', tx('task.assign'), 'ghost'));
   if (can.review) b.push(btn('reviewReject', tx('task.reject'), 'danger'), btn('reviewAdopt', tx('task.adopt'), 'pri'));
   if (can.reply) b.push(btn('replyAccept', tx('task.replyAccept'), 'ghost'));
   if (can.escalate) b.push(btn('escalate', tx('task.escalate'), 'pri'));
@@ -1463,6 +1465,20 @@ PAGES.task = async function (r, seq) {
       body: '<div class="sheet-msg">' + esc(tx('task.completeAsk')) + '</div><label class="f">' + esc(tx('task.completeNote')) + '</label><textarea id="cn"></textarea>',
       submit: async function (sh) { await api('task.complete', { id: t.id, note: val(sh, '#cn').trim() }); },
     }).then(function (ok) { if (ok) done(tx('task.completedToast')); });
+  };
+  // hand the task to someone else: pick a person (current assignee not listed), then confirm with an optional note
+  ACTS.taskAssign = async function () {
+    var picked = await pickPeople({ title: tx('task.assignPick'), excludeIds: [t.assigneeId] });
+    if (!picked || !picked.length) return;
+    var org = await people();
+    var who = org.people.filter(function (p) { return p.id === picked[0]; })[0];
+    var name = who ? who.name : nm(names, picked[0]);
+    formSheet({
+      title: tx('task.assignTitle', { name: name }),
+      okText: tx('task.assign'),
+      body: '<div class="sheet-msg">' + esc(tx('task.assignAsk', { name: name })) + '</div><label class="f">' + esc(tx('task.assignNote')) + '</label><textarea id="an" maxlength="200"></textarea>',
+      submit: async function (sh) { await api('task.assign', { id: t.id, assigneeId: picked[0], note: val(sh, '#an').trim() }); },
+    }).then(function (ok) { if (ok) done(tx('task.assignedToast', { name: name })); });
   };
   var review = function (decision) {
     formSheet({

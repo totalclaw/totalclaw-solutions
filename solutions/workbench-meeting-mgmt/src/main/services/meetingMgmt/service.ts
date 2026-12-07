@@ -1958,6 +1958,7 @@ export class MeetingMgmtService {
           progress: live && isAssignee && running && !o,
           complete: live && isAssignee && t.status === 'in_progress' && !o,
           change: live && isAssignee && running && !o,
+          assign: live && (isAssignee || R.taskOwners(t).includes(me.id)) && !o && (t.status === 'to_accept' || running),
           review: live && !!o && o.stage === 'review' && R.taskOwners(t).includes(me.id),
           reply: live && !!o && o.stage === 'dept_reply' && isAssignee,
           escalate: live && !!o && o.stage === 'dept_reply' && isAssignee,
@@ -1980,6 +1981,33 @@ export class MeetingMgmtService {
         : i18nT('{p0}更新到 {p1}%', { p0: this.nameOf(actor), p1: t.percent });
       this.notify(R.taskOwners(t).filter((to) => to !== actor).map((to) => ({
         to, type: 'task_progress' as const, title: i18nT('任务进度更新：{p0}', { p0: t.title }), summary, link: { kind: 'task' as const, id: t.id },
+      })), c.now);
+      return t;
+    },
+
+    /**
+     * 指派给别人（用户 2026-12-07）：接收任务的人自己转出去，或任务负责人换人来做。
+     * 新的人收到「新任务待接收」；原来接收的人和各位任务负责人收到一条「任务已指派」（操作的人自己不收）。
+     */
+    'task.assign': (c, p) => {
+      const me = this.me(c);
+      const to = R.requireActivePerson(this.s().org, str(p.assigneeId), i18nT('指派对象'));
+      const note = str(p.note).trim().slice(0, 200);
+      let prev = '';
+      const t = this.taskAction(c, p.id, (x, actor, pj) => {
+        prev = R.assignTask(x, actor, to.id, note ? `→ ${to.name}：${note}` : `→ ${to.name}`, c.now, to.deptId || undefined);
+        R.ensureMembers(pj, [to.id]);
+      });
+      const link = { kind: 'task' as const, id: t.id };
+      const by = this.nameOf(me.id);
+      this.notify([{
+        to: to.id, type: 'task_new' as const, title: i18nT('新任务待接收：{p0}', { p0: t.title }),
+        summary: [i18nT('{p0}把这个任务指派给你', { p0: by }), cardSummary.task(t), note].filter(Boolean).join('\n'), link,
+      }], c.now);
+      const others = [...new Set([prev, ...R.taskOwners(t)])].filter((id) => id && id !== me.id && id !== to.id);
+      this.notify(others.map((id) => ({
+        to: id, type: 'task_progress' as const, title: i18nT('任务已指派：{p0}', { p0: t.title }),
+        summary: i18nT('{p0}把任务从{p1}指派给{p2}', { p0: by, p1: this.nameOf(prev), p2: to.name }), link,
       })), c.now);
       return t;
     },

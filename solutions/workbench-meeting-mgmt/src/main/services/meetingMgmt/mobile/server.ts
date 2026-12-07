@@ -84,7 +84,7 @@ export const MM_MOBILE_ACTIONS: ReadonlySet<string> = new Set([
   'meeting.segment.dispute', 'meeting.segment.dispute.keep', 'meeting.confirm.proxy', 'meeting.process.cancel', 'meeting.minutes.reorganize',
   'meeting.review.return', 'meeting.review.approve', 'meeting.decide',
   'meeting.plan.owner', 'meeting.plan.save', 'meeting.plan.confirm',
-  'task.list', 'task.get', 'task.accept', 'task.progress', 'task.complete',
+  'task.list', 'task.get', 'task.accept', 'task.progress', 'task.complete', 'task.assign',
   'task.objection.raise', 'task.objection.review', 'task.objection.reply', 'task.objection.arbitrate',
   'voiceprint.list', 'voiceprint.enroll', 'voiceprint.autoLearn.set', 'voiceprint.delete', 'voiceprint.samples.clear',
 ]);

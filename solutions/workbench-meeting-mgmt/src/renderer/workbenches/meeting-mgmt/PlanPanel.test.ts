@@ -69,6 +69,46 @@ async function aiApply(w: VueWrapper, items: MmPlanItem[], changedIds: string[],
   await flushPromises();
 }
 
+describe('执行方案 · 指定任务负责人', () => {
+  const asHost = (d: MmMeetingDetail): MmMeetingDetail => ({ ...d, my: { ...d.my, isHost: true } });
+
+  it('还没指定（待指定）：主持人看到「指定任务负责人」一栏，选人后发 meeting.plan.owner', async () => {
+    invoke.mockImplementation(async (action: string) => {
+      if (action === 'people.list') return PEOPLE;
+      if (action === 'meeting.plan.owner') return { ok: true };
+      throw new Error(`unexpected action ${action}`);
+    });
+    const d = asHost(detail({ status: 'pending_owner', isPlanOwner: false }));
+    (d.meeting.plan as any).ownerIds = [];
+    const w = await mountIt(d);
+    const bar = w.find('[data-test="mm-plan-owner"]');
+    expect(bar.exists()).toBe(true);
+    expect(bar.text()).toContain('指定任务负责人（可多选）');
+    await w.find('[data-test="mm-plan-owner-select"]').trigger('focus');
+    await flushPromises();
+    (document.body.querySelector('[data-test="mm-plan-owner-select-opt-u2"]') as HTMLElement).click();
+    await flushPromises();
+    await w.find('[data-test="mm-plan-owner-save"]').trigger('click');
+    await flushPromises();
+    expect(invoke).toHaveBeenCalledWith('meeting.plan.owner', { id: 'm1', ownerIds: ['u2'] });
+  });
+
+  it('指定以后（方案待确认）：没有「更换任务负责人」这一栏，主持人自己就是任务负责人时也没有；负责人看右上角标签', async () => {
+    for (const isPlanOwner of [true, false]) {
+      const w = await mountIt(asHost(detail({ status: 'plan_confirm', isPlanOwner })));
+      expect(w.find('[data-test="mm-plan-owner"]').exists()).toBe(false);
+      expect(w.find('[data-test="mm-plan-owner-select"]').exists()).toBe(false);
+      expect(w.text()).not.toContain('更换任务负责人');
+      expect(w.find('[data-test="mm-plan-owner-chip"]').text()).toBe('任务负责人：林晓');
+    }
+  });
+
+  it('已下发：同样没有这一栏', async () => {
+    const w = await mountIt(asHost(detail({ status: 'dispatched' })));
+    expect(w.find('[data-test="mm-plan-owner"]').exists()).toBe(false);
+  });
+});
+
 describe('执行方案 · 对话改任务回填', () => {
   it('底部停靠栏只给能改方案的人；只读的人看不到对话和保存按钮', async () => {
     expect((await mountIt()).find('[data-test="mm-plan-dock"] [data-test="mm-plan-chat"]').exists()).toBe(true);

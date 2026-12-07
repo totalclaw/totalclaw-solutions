@@ -1746,3 +1746,115 @@ describe('首页「待跟进」与催办、「我的项目」树（2026-12-02）
     expect([...memberView.meetings.flatMap((m: any) => m.tasks), ...memberView.otherTasks].length).toBeGreaterThan(seenTasks.length);
   });
 });
+
+describe('2.0.42：任务指派给别人', () => {
+  const people = (t: ReturnType<typeof make>) => t.store.read().org.people;
+  const taskOf = (t: ReturnType<typeof make>, id: string) => t.store.read().tasks.find((x) => x.id === id)!;
+  const owners = (t: ReturnType<typeof make>, id: string) => { const x = taskOf(t, id); return x.ownerIds?.length ? x.ownerIds : [x.ownerId]; };
+  /** 既不是接收人也不是任务负责人的在职同事 */
+  const outsider = (t: ReturnType<typeof make>, id: string, not: string[] = []) => people(t).find((p) => !p.left && p.id !== taskOf(t, id).assigneeId && !owners(t, id).includes(p.id) && !not.includes(p.id))!;
+
+  it('接收任务的人转给别人：对方变成接收人、要重新接收，进度和记录都留着；对方收到「新任务待接收」，任务负责人收到「任务已指派」，自己不收', async () => {
+    const t = make('assign-by-assignee');
+    await t.call('linxiao', 'boot'); // 演示数据在第一次调用时才装进去
+    const id = 'mt_a2_kickoff_k2'; // 周婷，进行中 40%
+    const before = structuredClone(taskOf(t, id));
+    expect(before.status).toBe('in_progress');
+    const to = outsider(t, id);
+    const r = await t.call<any>(before.assigneeId, 'task.assign', { id, assigneeId: to.id, note: '她更熟悉这家供应商' });
+    expect(r).toMatchObject({ assigneeId: to.id, status: 'to_accept', percent: before.percent, assigneeName: to.name });
+    const after = taskOf(t, id);
+    expect(after.acceptedAt).toBeUndefined();
+    expect(after.deptId).toBe(to.deptId || before.deptId);
+    expect(after.progressLog).toEqual(before.progressLog);
+    expect(after.reminders).toEqual({});
+    expect(after.events.at(-1)).toMatchObject({ by: before.assigneeId, action: 'assigned', note: `→ ${to.name}：她更熟悉这家供应商` });
+    expect(after.events.slice(0, -1)).toEqual(before.events);
+    // 通知
+    const mine = t.notices(to.id, 'task_new');
+    expect(mine).toHaveLength(1);
+    expect(mine[0].title).toBe(`新任务待接收：${before.title}`);
+    expect(mine[0].summary).toContain('把这个任务指派给你');
+    expect(mine[0].summary).toContain('她更熟悉这家供应商');
+    expect(mine[0].link).toEqual({ kind: 'task', id });
+    for (const o of owners(t, id).filter((x) => x !== before.assigneeId && x !== to.id)) {
+      const n = t.notices(o, 'task_progress').filter((x) => x.title === `任务已指派：${before.title}`);
+      expect(n).toHaveLength(1);
+      expect(n[0].summary).toContain(to.name);
+    }
+    expect(t.notices(before.assigneeId).filter((x) => x.title.includes('已指派') || x.type === 'task_new')).toEqual([]);
+    // 对方进了项目成员，看得到、能接收；接收后带着原进度算「进行中」
+    expect(t.store.read().projects.find((p) => p.id === after.projectId)!.memberIds).toContain(to.id);
+    const got = await t.call<any>(to.id, 'task.get', { id });
+    expect(got.can).toMatchObject({ accept: true, progress: false, assign: true });
+    expect((await t.call<any>(to.id, 'task.accept', { id })).status).toBe('in_progress');
+    // 原来的人不能再更新进度；任务也不再算在他手上
+    await expect(t.call(before.assigneeId, 'task.progress', { id, percent: 50, note: '' })).rejects.toThrow('只有接收任务的部门负责人');
+    await expect(t.call(before.assigneeId, 'task.assign', { id, assigneeId: before.assigneeId })).rejects.toThrow('只有接收任务的人或任务负责人');
+  });
+
+  it('任务负责人换人来做：原来接收的人收到「任务已指派」，新的人收到「新任务待接收」；不写说明也行', async () => {
+    const t = make('assign-by-owner');
+    await t.call('linxiao', 'boot'); // 演示数据在第一次调用时才装进去
+    const id = 'mt_a2_kickoff_k1'; // 郑凯，待接收
+    const before = structuredClone(taskOf(t, id));
+    const owner = owners(t, id).find((x) => x !== before.assigneeId)!;
+    const to = outsider(t, id);
+    const r = await t.call<any>(owner, 'task.assign', { id, assigneeId: to.id });
+    expect(r).toMatchObject({ assigneeId: to.id, status: 'to_accept' });
+    expect(taskOf(t, id).events.at(-1)).toMatchObject({ by: owner, action: 'assigned', note: `→ ${to.name}` });
+    expect(t.notices(to.id, 'task_new')).toHaveLength(1);
+    const prev = t.notices(before.assigneeId, 'task_progress').filter((x) => x.title === `任务已指派：${before.title}`);
+    expect(prev).toHaveLength(1);
+    expect(prev[0].summary).toContain(to.name);
+    expect(t.notices(owner).filter((x) => x.title.includes('已指派'))).toEqual([]);
+    // 原来的人接收不了了
+    await expect(t.call(before.assigneeId, 'task.accept', { id })).rejects.toThrow('只有接收任务的部门负责人');
+  });
+
+  it('不该指派的都拒绝，任务一个字段都不变、不发任何通知', async () => {
+    const t = make('assign-refuse');
+    await t.call('linxiao', 'boot'); // 演示数据在第一次调用时才装进去
+    const id = 'mt_a2_kickoff_k2';
+    const snap = () => JSON.stringify(t.store.read().tasks);
+    const before = snap();
+    const noticesBefore = t.notices().length;
+    const x = taskOf(t, id);
+    const other = outsider(t, id);
+    const target = outsider(t, id, [other.id]);
+    // 无关的人
+    await expect(t.call(other.id, 'task.assign', { id, assigneeId: target.id })).rejects.toThrow('只有接收任务的人或任务负责人');
+    // 指派给现在的人、不存在的人、没填
+    await expect(t.call(x.assigneeId, 'task.assign', { id, assigneeId: x.assigneeId })).rejects.toThrow('已经在这位同事手上');
+    await expect(t.call(x.assigneeId, 'task.assign', { id, assigneeId: 'nobody-here' })).rejects.toThrow();
+    await expect(t.call(x.assigneeId, 'task.assign', { id, assigneeId: '' })).rejects.toThrow();
+    // 已完成的任务
+    const doneId = t.store.read().tasks.find((k) => k.status === 'done')!.id;
+    await expect(t.call(taskOf(t, doneId).assigneeId, 'task.assign', { id: doneId, assigneeId: target.id })).rejects.toThrow('不能指派');
+    // 异议处理中的任务
+    const objId = t.store.read().tasks.find((k) => k.objection && k.objection.stage !== 'resolved')!.id;
+    await expect(t.call(taskOf(t, objId).assigneeId, 'task.assign', { id: objId, assigneeId: target.id })).rejects.toThrow('异议处理中');
+    // 离职的人
+    t.store.update((st) => { st.org.people.find((p) => p.id === target.id)!.left = true; });
+    const beforeLeft = snap();
+    await expect(t.call(x.assigneeId, 'task.assign', { id, assigneeId: target.id })).rejects.toThrow();
+    expect(snap()).toBe(beforeLeft);
+    expect(beforeLeft).toBe(before);
+    expect(t.notices().length).toBe(noticesBefore);
+    // 界面按钮也按同一套规则给
+    expect((await t.call<any>(taskOf(t, doneId).assigneeId, 'task.get', { id: doneId })).can.assign).toBe(false);
+    expect((await t.call<any>(taskOf(t, objId).assigneeId, 'task.get', { id: objId })).can.assign).toBe(false);
+    expect((await t.call<any>(x.assigneeId, 'task.get', { id })).can.assign).toBe(true);
+    expect((await t.call<any>(owners(t, id)[0], 'task.get', { id })).can.assign).toBe(true);
+  });
+
+  it('归档的项目里不能指派', async () => {
+    const t = make('assign-archived');
+    await t.call('linxiao', 'boot'); // 演示数据在第一次调用时才装进去
+    const id = 'mt_a2_kickoff_k2';
+    const x = taskOf(t, id);
+    t.store.update((st) => { st.projects.find((p) => p.id === x.projectId)!.status = 'archived'; });
+    await expect(t.call(x.assigneeId, 'task.assign', { id, assigneeId: outsider(t, id).id })).rejects.toThrow();
+    expect(taskOf(t, id).assigneeId).toBe(x.assigneeId);
+  });
+});

@@ -463,6 +463,46 @@ describe('会议详情', () => {
     expect(w.classes()).not.toContain('mm-dt--tabs-stuck');
   });
 
+  it('方案待确认 · 任务负责人：没有「请确认执行方案」横幅（纪要内容、执行方案两个页签都没有）；打开会议照旧落在纪要内容，会议列表不被收起', async () => {
+    bootAs('u1', '李娜');
+    const plan = { items: [{ id: 'pi_1', deptId: 'd1', title: '设备清单', standard: '清单', due: '2026-12-10' }], summary: '概述', generatedAt: 1, ownerIds: ['u1'] };
+    setup({
+      'meeting.get': () => detailOf(meeting({ status: 'plan_confirm', plan } as any), { isPlanOwner: true, isHost: true }),
+      'people.list': () => ({ depts: [{ id: 'd1', name: '研发部', leaderIds: ['u1'] }], people: [{ id: 'u1', name: '李娜', deptId: 'd1' }] }),
+    });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-dtab-minutes"]').classes()).toContain('on');
+    expect((w.emitted('wide') ?? []).every((x) => x[0] === false)).toBe(true);
+    expect(w.find('[data-test="mm-meeting-banner"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-action-goPlan"]').exists()).toBe(false);
+    expect(w.text()).not.toContain('请确认执行方案');
+    await w.find('[data-test="mm-dtab-plan"]').trigger('click');
+    await flushPromises();
+    expect(w.findComponent(PlanPanel).exists()).toBe(true);
+    expect(w.find('[data-test="mm-meeting-banner"]').exists()).toBe(false);
+    expect(w.text()).not.toContain('请确认执行方案');
+  });
+
+  it('方案待确认 · 其他人：照旧看到「等待任务负责人确认方案」；待指定 · 主持人：照旧有「去指定」', async () => {
+    bootAs('u2', '赵磊');
+    const plan = { items: [{ id: 'pi_1', deptId: 'd1', title: '设备清单', standard: '清单', due: '2026-12-10' }], summary: '概述', generatedAt: 1, ownerIds: ['u1'] };
+    const people = () => ({ depts: [{ id: 'd1', name: '研发部', leaderIds: ['u1'] }], people: [{ id: 'u1', name: '李娜', deptId: 'd1' }] });
+    setup({ 'meeting.get': () => detailOf(meeting({ status: 'plan_confirm', plan } as any), { isPlanOwner: false }), 'people.list': people });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('等待任务负责人 李娜 确认方案');
+    expect(w.find('[data-test="mm-dtab-minutes"]').classes()).toContain('on');
+
+    setup({ 'meeting.get': () => detailOf(meeting({ status: 'pending_owner', plan: { ...plan, ownerIds: [] } } as any), { isHost: true }), 'people.list': people });
+    const w2 = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w2.find('[data-test="mm-meeting-banner"]').text()).toContain('执行方案已生成，请指定任务负责人');
+    await w2.find('[data-test="mm-action-goPlan"]').trigger('click');
+    await flushPromises();
+    expect(w2.find('[data-test="mm-dtab-plan"]').classes()).toContain('on');
+  });
+
   it('不能改方案的人（不是任务负责人 / 方案已下发）看执行方案：不要求腾宽度', async () => {
     bootAs('u2', '赵磊');
     const plan = { items: [{ id: 'pi_1', deptId: 'd1', title: '设备清单', standard: '清单', due: '2026-12-10' }], summary: '概述', generatedAt: 1, ownerIds: ['u1'] };

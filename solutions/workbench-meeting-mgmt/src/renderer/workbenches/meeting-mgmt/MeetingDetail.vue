@@ -470,8 +470,9 @@ const stageBanner = computed<Banner | null>(() => {
         ? { tone: 'brand', icon: 'ri-user-star-line', title: i18nT('执行方案已生成，请指定任务负责人'), desc: i18nT('任务负责人负责确认方案；确认后自动下发给各部门负责人'), actions: tab.value === 'plan' ? [] : act('goPlan', i18nT('去指定')) }
         : wait(i18nT('执行方案已生成，等待主持人 {name} 指定任务负责人', { name: host }));
     case 'plan_confirm':
+      // 任务负责人这一侧不放横幅（用户 2026-12-06：「请确认执行方案」这张卡不要）：状态标签和进度条已经写明「方案待确认」，确认按钮在「执行方案」底部
       return my.isPlanOwner
-        ? { tone: 'brand', icon: 'ri-file-list-3-line', title: i18nT('请确认执行方案'), desc: i18nT('可以编辑任务、增删、设完成时间；确认后按部门下发给第一负责人'), actions: tab.value === 'plan' ? [] : act('goPlan', i18nT('去确认方案')) }
+        ? null
         : wait(i18nT('等待任务负责人 {name} 确认方案', { name: (mt.plan?.ownerIds?.length ? mt.plan.ownerIds : mt.plan?.ownerId ? [mt.plan.ownerId] : []).map((id) => nameOf(id)).filter(Boolean).join(i18nT('、')) }));
     case 'dispatched':
       return { tone: 'ok', icon: 'ri-send-plane-line', title: i18nT('已派发 {n} 项任务', { n: dt.tasks.length || mt.taskIds.length }), desc: i18nT('各部门负责人接收后开始执行，进度在「任务」里跟进'), actions: tab.value === 'tasks' ? [] : [{ key: 'goTasks', label: i18nT('查看关联任务'), kind: 'soft' }] };
@@ -644,6 +645,8 @@ watch(() => props.focus?.seq, () => {
  * 打开会议时落在哪个页签（只在第一次拿到数据时定一次，之后状态变了也不把人拽走）：
  * 还没确认本人发言的发言人直接进「发言确认」（默认只看自己的发言），其余进「纪要内容」。
  * 通知 / 首页点进来指定了页签、或已经手动切过页签的不动。
+ * 该确认方案的任务负责人不自动带去「执行方案」：那个页签会把左边的会议列表收成窄栏，一进「会议」就收起来反而找不到列表
+ * （2026-12-06 真窗口里试过）；首页待办「去确认方案」本来就直接落在执行方案。
  */
 watch(d, (v) => {
   if (!v || autoTabDone) return;

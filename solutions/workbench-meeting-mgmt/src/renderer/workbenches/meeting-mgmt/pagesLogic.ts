@@ -255,6 +255,7 @@ export function eventText(ev: Pick<MmTaskEvent, 'action'>): string {
     case 'cancelled': return i18nT('删除了该任务');
     case 'adjusted': return i18nT('调整了任务');
     case 'nudged': return i18nT('催办');
+    case 'assigned': return i18nT('指派给别人');
     default: return ev.action;
   }
 }
@@ -297,6 +298,8 @@ export function initialChanges(task: Pick<MmTaskView, 'title' | 'standard' | 'du
 export interface TaskCan {
   accept?: boolean; object?: boolean; progress?: boolean; complete?: boolean; change?: boolean;
   review?: boolean; reply?: boolean; escalate?: boolean; arbitrate?: boolean;
+  /** 指派给别人（接收任务的人或任务负责人） */
+  assign?: boolean;
 }
 
 /** 打开抽屉时默认落在哪个页签：轮到我处理异议 / 有处理中的异议 → 「异议与变更」 */

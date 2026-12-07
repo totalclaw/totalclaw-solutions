@@ -1212,6 +1212,26 @@ export function acceptTask(t: MmTask, actor: string, now: number): void {
   log(t, actor, 'accepted', now);
 }
 
+/**
+ * 指派给别人（用户 2026-12-07）：接收任务的人自己转给别人，或任务负责人换一个人来做。
+ * 新的人要重新接收（状态回到「待接收」）；进度、记录都留着，提醒从头算。返回原来接收的人。
+ * 异议处理中不能指派（那条流程里「谁回应、谁复核」是按当时的人定的）。
+ */
+export function assignTask(t: MmTask, actor: string, toId: string, note: string, now: number, deptId?: string): string {
+  if (t.assigneeId !== actor && !taskOwners(t).includes(actor)) fail(i18nT('只有接收任务的人或任务负责人可以指派给别人'));
+  assertNoObjection(t);
+  assertTaskStatus(t, ['to_accept', 'not_started', 'in_progress'], i18nT('指派'));
+  if (toId === t.assigneeId) fail(i18nT('这个任务已经在这位同事手上了'));
+  const prev = t.assigneeId;
+  t.assigneeId = toId;
+  if (deptId) t.deptId = deptId;
+  t.status = 'to_accept';
+  delete t.acceptedAt;
+  t.reminders = {};
+  log(t, actor, 'assigned', now, note || undefined);
+  return prev;
+}
+
 /** 更新进度：未开始 → 进行中 */
 /** 更新进度：默认算「进行中」；明确选「未开始」时进度必须是 0（手机端进度弹窗可选） */
 export function updateProgress(t: MmTask, actor: string, percent: number, note: string, now: number, status?: 'not_started' | 'in_progress'): void {

@@ -10,10 +10,10 @@
         <span v-if="plan.confirmedAt" class="ss-chip ok">{{ $t('{t} 已确认', { t: fmtMs(plan.confirmedAt) }) }}</span>
       </header>
 
-      <!-- 主持人指定任务负责人 -->
+      <!-- 主持人指定任务负责人：只在还没指定时出现；指定以后这一栏收起，负责人看右上角的标签（用户 2026-12-06：不要「更换任务负责人」这一栏） -->
       <div v-if="canAssign" class="mm-plan__owner" data-test="mm-plan-owner">
         <i class="ri-user-star-line" aria-hidden="true"></i>
-        <span>{{ m.status === 'pending_owner' ? $t('指定任务负责人（可多选）：其中任何一位都能确认方案，确认后按部门下发给各部门负责人') : $t('更换任务负责人（可多选）') }}</span>
+        <span>{{ $t('指定任务负责人（可多选）：其中任何一位都能确认方案，确认后按部门下发给各部门负责人') }}</span>
         <PersonSearchSelect v-model:values="ownerPicks" multiple :max="10" class="mm-plan__owner-pick" :people="people" :aria-label="$t('任务负责人')" data-test="mm-plan-owner-select" />
         <button type="button" class="ss-btn sm primary" :disabled="!ownerPicks.length || samePicks || !!busy" data-test="mm-plan-owner-save" @click="assignOwner">
           <i :class="busy === 'owner' ? 'ri-loader-4-line spin' : 'ri-check-line'"></i>{{ $t('指定') }}
@@ -215,7 +215,7 @@ const today = ymd(Date.now());
 const m = computed(() => props.detail.meeting);
 const plan = computed(() => m.value.plan);
 const canEdit = computed(() => m.value.status === 'plan_confirm' && props.detail.my.isPlanOwner);
-const canAssign = computed(() => props.detail.my.isHost && (m.value.status === 'pending_owner' || m.value.status === 'plan_confirm'));
+const canAssign = computed(() => props.detail.my.isHost && m.value.status === 'pending_owner');
 
 function nameOf(id: string): string {
   return props.detail.names[id]?.name || people.value.people.find((p) => p.id === id)?.name || id;

@@ -14,6 +14,16 @@
           :title="boot.wecomConnected ? $t('通讯录与消息卡片走企业微信') : boot.pushChannel === 'webhook' ? $t('通知发到企微群（群机器人）') : $t('没有配置企业微信：通知只进系统内消息中心')"
           data-test="mm-wecom"
         >{{ boot.wecomConnected ? $t('企微已连接') : boot.pushChannel === 'webhook' ? $t('群机器人已连接') : $t('未连接企微') }}</span>
+        <!-- 有企微通知没发出去（只有管理员有数）：哪个页签都看得到，点开直接到「系统设置 → 消息推送 → 推送失败记录」去重发。
+             首页不放横幅（2.0.15 定的）；但那次以后就没有任何入口提示「有通知卡住了」，用户找不到重发的地方（2026-12-07） -->
+        <button
+          v-if="pushFailed"
+          type="button"
+          class="mm-pushfail"
+          :title="$t('这些通知的企微卡片没发出去（系统内消息照常有），点开查看原因并重发')"
+          data-test="mm-push-failed-entry"
+          @click="goSettings('wecom', 'push-failed')"
+        ><i class="ri-error-warning-line" aria-hidden="true"></i>{{ $t('{n} 条通知没发出去', { n: pushFailed }) }}</button>
         <!-- 手机端：原来在首页底部的横条，收进这个按钮（点开是同一张卡：服务开关、地址、本人专属二维码） -->
         <div v-if="boot" ref="mobRoot" class="mm-mobbtn">
           <button
@@ -136,7 +146,7 @@
  * 页签内容：首页、会议在 workbenches/meeting-mgmt/{HomeTab,MeetingsTab}.vue；任务、项目、系统设置在同目录的 Tasks/Projects/SettingsTab.vue。
  * 页签组件可以 emit('role', '主持人') 告诉外壳在胶囊里显示什么角色；defineExpose({ refresh }) 的页签在数据变了时会被叫刷新。
  */
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { t as i18nT } from '../i18n';
 import { useNotificationStore } from '../stores/notification';
@@ -148,7 +158,7 @@ import ProjectsTab from '../workbenches/meeting-mgmt/ProjectsTab.vue';
 import SettingsTab from '../workbenches/meeting-mgmt/SettingsTab.vue';
 import SetupWizard from '../workbenches/meeting-mgmt/SetupWizard.vue';
 import MobileAccessCard from '../workbenches/meeting-mgmt/MobileAccessCard.vue';
-import { avatarOf, errorMessage, goTab, mm, mmBoot, mmNav, mmSetupAutoShown, onMmEvent, openLink, parseOpenParam, refreshBoot, type MmTab } from '../workbenches/meeting-mgmt/shared';
+import { avatarOf, errorMessage, goSettings, goTab, mm, mmBoot, mmNav, mmSetupAutoShown, onMmEvent, openLink, parseOpenParam, refreshBoot, type MmTab } from '../workbenches/meeting-mgmt/shared';
 import {
   clearPeopleCache, groupPeopleByDept, loadPeople, operatorAdminId, rememberOperatorAdmin, type MmPeople,
 } from '../workbenches/meeting-mgmt/meetingUi';
@@ -161,11 +171,12 @@ const TABS: Array<{ key: MmTab; title: string }> = [
   { key: 'projects', title: i18nT('项目') },
   { key: 'settings', title: i18nT('系统设置') },
 ];
-const TAB_KEY = 'totalclaw:meeting-mgmt-tab:v1';
 
 const notif = useNotificationStore();
 const boot = mmBoot;
 const me = computed(() => boot.value?.me ?? null);
+/** 没发出去的企微通知条数：主进程只给管理员数（别人恒为 0） */
+const pushFailed = computed(() => (me.value?.isAdmin ? boot.value?.pushFailed || 0 : 0));
 const active = computed<MmTab>(() => mmNav.value.tab);
 const loadError = ref('');
 const demoBusy = ref(false);
@@ -308,11 +319,20 @@ watch(() => me.value?.person?.id, () => { for (const k of Object.keys(roleByTab)
 watch([active, () => me.value?.isAdmin, boot], () => {
   if (boot.value && active.value === 'settings' && !me.value?.isAdmin) goTab('home');
 });
-watch(active, (k) => { try { localStorage.setItem(TAB_KEY, k); } catch { /* 忽略 */ } });
 
 // 点了「转写完成 / 失败」的系统通知：主进程把窗口导航到 ?mmOpen=meeting:<id>，这里打开会议详情，再把参数去掉（刷新不重复打开）
 const route = useRoute();
 const router = useRouter();
+/**
+ * 每次进工作台都从首页开始（用户 2026-12-06）：不记上次停在哪个页签，离开工作台（去了别的页面）时把页签收回首页、
+ * 连同上次打开的对象一起清掉。只是地址栏参数变了不算离开 —— 通知入口去掉 ?mmOpen 后宿主按完整地址整页重挂一次，
+ * 重挂后还要接着打开那场会议 / 任务。
+ */
+const entryPath = route?.path || '';
+function resetNavOnLeave(): void {
+  if ((route?.path || '') === entryPath) return;
+  if (mmNav.value.tab !== 'home' || mmNav.value.link) goTab('home');
+}
 function applyRouteOpen(): void {
   const q = (route?.query || {}) as Record<string, unknown>;
   const link = parseOpenParam(q.mmOpen);
@@ -326,12 +346,6 @@ watch(() => [route?.query?.mmOpen, route?.query?.mmN], applyRouteOpen, { immedia
 
 let off: (() => void) | null = null;
 onMounted(() => {
-  if (mmNav.value.seq === 0) {
-    try {
-      const saved = localStorage.getItem(TAB_KEY);
-      if (saved && TABS.some((t) => t.key === saved) && saved !== 'home') goTab(saved as MmTab);
-    } catch { /* 忽略 */ }
-  }
   void reload();
   off = onMmEvent((ev) => {
     if (!ev) return;
@@ -351,6 +365,8 @@ onBeforeUnmount(() => {
   document.removeEventListener('mousedown', onDocDown);
   document.removeEventListener('keydown', onDocKey);
 });
+// 页签都卸载完了再收回首页（它们在盯 mmNav，卸载前改会让正要走的页签再响应一次）
+onUnmounted(resetNavOnLeave);
 </script>
 
 <style scoped>
@@ -364,6 +380,12 @@ onBeforeUnmount(() => {
 .mm-grow { flex: 1; }
 .mm-wecom { font-size: var(--font-size-md); color: var(--color-text-secondary); white-space: nowrap; }
 .mm-wecom:not(.on) { color: var(--color-warning); }
+.mm-pushfail {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: var(--font-size-sm); color: var(--color-danger);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 35%, transparent); background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+}
+.mm-pushfail:hover { background: color-mix(in srgb, var(--color-danger) 14%, transparent); }
 
 .mm-mobbtn { position: relative; }
 .mm-mobbtn > .ss-btn.on { border-color: var(--color-brand); color: var(--color-brand); }

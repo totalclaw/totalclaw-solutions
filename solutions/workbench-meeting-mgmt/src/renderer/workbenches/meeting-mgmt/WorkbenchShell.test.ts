@@ -5,7 +5,7 @@ import { createPinia } from 'pinia';
 import { routeLocationKey, routerKey } from 'vue-router';
 import MeetingMgmtWorkbenchView from '../../views/MeetingMgmtWorkbenchView.vue';
 import MobileAccessCard from './MobileAccessCard.vue';
-import { mmBoot, mmNav } from './shared';
+import { mmBoot, mmNav, mmSettingsFocus, mmSettingsSection, openLink } from './shared';
 import { operatorAdminId } from './meetingUi';
 
 const $t = (s: string, args?: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k) => String(args?.[k] ?? k));
@@ -52,7 +52,110 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** 进工作台默认在首页（用户 2026-12-06）：页签用桩，只看外壳选中了谁 */
+describe('进工作台默认在首页', () => {
+  const PATH = '/workbenches/meeting-mgmt';
+  const TAB_STUBS = { HomeTab: true, MeetingsTab: true, TasksTab: true, ProjectsTab: true, SettingsTab: true };
+  /** route 是活的：宿主的 useRoute() 跟着当前地址变，离开工作台时组件卸载前它已经是新地址 */
+  function mountAt(route: { path: string; params: Record<string, unknown>; query: Record<string, unknown> }, router: Record<string, unknown> = { push: vi.fn(), back: vi.fn() }) {
+    const w = mount(MeetingMgmtWorkbenchView, { global: { plugins: [createPinia()], mocks: { $t }, stubs: TAB_STUBS, provide: { [routerKey as symbol]: router, [routeLocationKey as symbol]: route } } });
+    wrappers.push(w);
+    return w;
+  }
+  const selected = (w: VueWrapper) => w.findAll('[role="tab"]').filter((t) => t.attributes('aria-selected') === 'true').map((t) => t.attributes('data-test'));
+  const handlers = () => ({ boot: () => boot('u1', '林晓', true) });
+  function leave(w: VueWrapper, route: { path: string }, to: string): void {
+    route.path = to;
+    w.unmount();
+    wrappers = wrappers.filter((x) => x !== w);
+  }
+
+  it('以前的版本记过「上次停在任务」：不再恢复，进来就是首页', async () => {
+    localStorage.setItem('totalclaw:meeting-mgmt-tab:v1', 'tasks');
+    setup(handlers());
+    const w = mountAt({ path: PATH, params: {}, query: {} });
+    await flushPromises();
+    expect(selected(w)).toEqual(['mm-tab-home']);
+    expect(mmNav.value.tab).toBe('home');
+  });
+
+  it('切到别的页签（或打开过某个对象）后离开工作台：再进来回到首页，不带着上次的对象', async () => {
+    setup(handlers());
+    const route = { path: PATH, params: {}, query: {} };
+    const w = mountAt(route);
+    await flushPromises();
+    await w.find('[data-test="mm-tab-tasks"]').trigger('click');
+    expect(selected(w)).toEqual(['mm-tab-tasks']);
+    leave(w, route, '/solutions');
+    expect(mmNav.value.tab).toBe('home');
+
+    const w2 = mountAt({ path: PATH, params: {}, query: {} });
+    await flushPromises();
+    expect(selected(w2)).toEqual(['mm-tab-home']);
+
+    // 首页待办点进了某个任务，然后离开
+    const route2 = { path: PATH, params: {}, query: {} };
+    const w3 = mountAt(route2);
+    await flushPromises();
+    openLink({ kind: 'task', id: 't1' });
+    await flushPromises();
+    expect(selected(w3)).toEqual(['mm-tab-tasks']);
+    leave(w3, route2, '/browse');
+    expect(mmNav.value).toMatchObject({ tab: 'home' });
+    expect(mmNav.value.link).toBeUndefined();
+  });
+
+  it('通知入口（?mmOpen）：去掉地址栏参数后宿主整页重挂一次，不算离开 —— 要打开的会议还在，页签不回首页', async () => {
+    setup(handlers());
+    const replace = vi.fn();
+    const route = { path: PATH, params: {}, query: { mmOpen: 'meeting:m1', mmN: '3' } as Record<string, unknown> };
+    const w = mountAt(route, { push: vi.fn(), back: vi.fn(), replace });
+    await flushPromises();
+    expect(replace).toHaveBeenCalledWith({ path: PATH, query: {} });
+    expect(mmNav.value).toMatchObject({ tab: 'meetings', link: { kind: 'meeting', id: 'm1' } });
+    // 宿主按完整地址给页面定 key：参数去掉 = 换了 key，旧的卸载、新的挂上；路径没变
+    route.query = {};
+    leave(w, route, PATH);
+    expect(mmNav.value).toMatchObject({ tab: 'meetings', link: { kind: 'meeting', id: 'm1' } });
+    const w2 = mountAt({ path: PATH, params: {}, query: {} }, { push: vi.fn(), back: vi.fn(), replace });
+    await flushPromises();
+    expect(selected(w2)).toEqual(['mm-tab-meetings']);
+    expect(mmNav.value.link).toEqual({ kind: 'meeting', id: 'm1' });
+  });
+});
+
 describe('会议智能管理外壳', () => {
+  it('有企微通知没发出去：管理员在右上角看到条数，点开直达「系统设置 → 消息推送」并要求滚到失败记录；没有失败、不是管理员都不显示', async () => {
+    setup({ boot: () => boot('u1', '林晓', true, { pushFailed: 3 }), 'home.get': () => home('林晓', '林晓'), 'settings.get': () => { throw new Error('这条用例不关心设置页内容'); }, 'people.list': () => ({ depts: [], people: [] }) });
+    const w = mountShell();
+    await flushPromises();
+    const entry = w.find('[data-test="mm-push-failed-entry"]');
+    expect(entry.exists()).toBe(true);
+    expect(entry.text()).toBe('3 条通知没发出去');
+    await entry.trigger('click');
+    expect(mmNav.value.tab).toBe('settings');
+    expect(mmSettingsFocus.value).toBe('push-failed');
+    await flushPromises();
+    w.unmount();
+    wrappers = [];
+    mmNav.value = { tab: 'home', seq: 0 };
+    mmSettingsFocus.value = '';
+    mmSettingsSection.value = '';
+
+    // 没有失败
+    setup({ boot: () => boot('u1', '林晓', true, { pushFailed: 0 }), 'home.get': () => home('林晓', '林晓') });
+    const w2 = mountShell();
+    await flushPromises();
+    expect(w2.find('[data-test="mm-push-failed-entry"]').exists()).toBe(false);
+    w2.unmount();
+    wrappers = [];
+    // 不是管理员（主进程本来只给管理员数；这里故意给了数也不显示）
+    setup({ boot: () => boot('u2', '赵磊', false, { pushFailed: 5 }), 'home.get': () => home('赵磊') });
+    const w3 = mountShell();
+    await flushPromises();
+    expect(w3.find('[data-test="mm-push-failed-entry"]').exists()).toBe(false);
+  });
+
   it('标题、企微状态、页签与红色角标；身份胶囊按首页上下文显示角色', async () => {
     setup({ boot: () => boot('u1', '林晓', true), 'home.get': () => home('林晓', '林晓') });
     const w = mountShell();
