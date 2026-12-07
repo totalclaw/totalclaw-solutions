@@ -56,13 +56,18 @@
     <div class="ch-card" data-test="platform-matrix">
       <h3>
         <i class="ri-layout-grid-line"></i>{{ $t('平台态势') }}
+        <!-- 同一平台有多个账号时才有：按平台 = 各账号合计（原来的样子），按账号 = 每个账号一张卡 -->
+        <span v-if="canSplit" class="ch-seg ch-by" role="group" :aria-label="$t('查看方式')" data-test="matrix-by">
+          <button type="button" :class="{ on: by === 'platform' }" :aria-pressed="by === 'platform'" data-test="matrix-by-platform" @click="setBy('platform')">{{ $t('按平台') }}</button>
+          <button type="button" :class="{ on: by === 'account' }" :aria-pressed="by === 'account'" data-test="matrix-by-account" @click="setBy('account')">{{ $t('按账号') }}</button>
+        </span>
         <label class="ch-check small"><input v-model="hideEmpty" type="checkbox" />{{ $t('收起没有数据的平台') }}</label>
       </h3>
       <div class="ch-grid">
-        <button v-for="p in matrix" :key="p.id" type="button" class="ch-pstat" :data-platform="p.id" @click="hub.setPlatform(p.id)">
+        <button v-for="p in cards" :key="p.key" type="button" class="ch-pstat" :data-platform="p.id" :data-account="p.accountId || undefined" @click="hub.setPlatform(p.id)">
           <header>
             <span class="ch-dot" :class="p.dot"></span>
-            <strong>{{ platformName(p.id) }}</strong>
+            <strong>{{ p.title }}</strong>
             <small v-if="p.accounts > 1" class="ch-muted">{{ $t('{n} 个账号', { n: p.accounts }) }}</small>
             <span class="ch-chip" :class="p.status">{{ p.statusText }}</span>
           </header>
@@ -75,7 +80,7 @@
           <p v-if="p.risk" class="ch-pnote ch-perr">{{ p.risk }}</p>
         </button>
       </div>
-      <p v-if="!matrix.length" class="ch-empty">{{ $t('还没有任何平台的数据：先去「平台账号」登录你的账号') }}</p>
+      <p v-if="!cards.length" class="ch-empty">{{ $t('还没有任何平台的数据：先去「平台账号」登录你的账号') }}</p>
     </div>
 
     <!-- B03 近期捕获画廊 -->
@@ -99,10 +104,10 @@
 import { computed, ref } from 'vue';
 import { t as i18nT } from '../../../i18n';
 import type { CreatorPlatformId } from '../../../../shared/creatorHub/platforms';
-import { alertCounts, dailySeries, followerDelta, localDay } from '../../../../shared/creatorHub/stats';
+import { accountStat, alertCounts, dailySeries, followerDelta, localDay } from '../../../../shared/creatorHub/stats';
 import { useHub, type PageId } from '../console/hubContext';
 import MiniChart from '../console/MiniChart.vue';
-import { fmtNum, fmtTime, platformAccounts, platformName } from '../shared';
+import { accountName, fmtNum, fmtTime, platformAccounts, platformName } from '../shared';
 import { openForUser } from '../pageIo';
 
 const hub = useHub();
@@ -220,7 +225,10 @@ const matrix = computed(() => {
     const status = accs.some((a) => a!.status === 'logged_in') ? 'logged_in' : accs.some((a) => a!.status === 'logged_out') ? 'logged_out' : 'unknown';
     const works = ids.reduce((n, id) => n + (b.value.works[id]?.items.length || 0), 0);
     return {
+      key: p.id as string,
       id: p.id as CreatorPlatformId,
+      accountId: '',
+      title: platformName(p.id),
       accounts: ids.length,
       status,
       statusText: status === 'logged_in' ? i18nT('已登录') : status === 'logged_out' ? i18nT('未登录') : i18nT('未检测'),
@@ -234,6 +242,47 @@ const matrix = computed(() => {
       empty: status !== 'logged_in' && !works && followers === null && !b.value.monitors.some((m) => m.platform === p.id),
     };
   }).filter((p) => !hideEmpty.value || scope.value !== 'all' || !p.empty);
+});
+
+/**
+ * 「平台态势」怎么看：按平台（各账号合计）/ 按账号（每个账号一张卡）。选择记在本机，下次进来还是它。
+ * 没有哪个平台有多个账号时两种看法一样，不出切换。
+ */
+const BY_KEY = 'creator-hub.overview.matrixBy';
+function loadBy(): 'platform' | 'account' {
+  try { return localStorage.getItem(BY_KEY) === 'account' ? 'account' : 'platform'; } catch { return 'platform'; }
+}
+const by = ref<'platform' | 'account'>(loadBy());
+function setBy(v: 'platform' | 'account'): void {
+  by.value = v;
+  try { localStorage.setItem(BY_KEY, v); } catch { /* 记不住就只管这一次 */ }
+}
+const canSplit = computed(() => scopePlatforms.value.some((p) => accIds(p.id).length > 1));
+
+/** 卡片：按平台就是 matrix；按账号把每个平台拆成它的各个账号（平台整体被「收起没有数据的平台」收掉的不拆） */
+const cards = computed(() => {
+  if (by.value !== 'account' || !canSplit.value) return matrix.value;
+  const t = Date.now();
+  return matrix.value.flatMap((p) => accIds(p.id).map((id) => {
+    const s = accountStat(b.value, p.id, id, t);
+    return {
+      key: `${p.id}:${id}`,
+      id: p.id,
+      accountId: id,
+      title: accountName(b.value, id),
+      accounts: 1,
+      status: s.status,
+      statusText: s.status === 'logged_in' ? i18nT('已登录') : s.status === 'logged_out' ? i18nT('未登录') : i18nT('未检测'),
+      dot: s.risk ? 'risk' : s.status,
+      followers: s.followers,
+      delta: s.delta,
+      works: s.works,
+      monitors: s.monitors,
+      today: s.today,
+      risk: s.risk ? (s.risk.needsManual ? i18nT('风控：等你解除') : i18nT('风控冷却到 {t}', { t: fmtTime(s.risk.cooldownUntil) })) : '',
+      empty: false,
+    };
+  }));
 });
 
 /** 页面上的数字原文（1.2万 / 3.4w / 12K / 1,234）→ 数值，用于排序；解析不了按 0 */
@@ -272,6 +321,8 @@ const captures = computed(() => {
 .ch-quick { display: flex; flex-wrap: wrap; gap: 8px; }
 h3.sub { margin: 6px 0 0; font-size: 13.5px; display: flex; align-items: center; gap: 6px; }
 .ch-check.small { margin-inline-start: auto; font-size: 12px; font-weight: 400; color: var(--color-text-secondary); }
+.ch-by { margin-inline-start: 6px; font-weight: 400; }
+.ch-pstat header strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ch-pstat { border: 1px solid var(--color-border); border-radius: var(--radius-5); padding: 10px 12px; background: var(--color-bg-card); display: grid; gap: 8px; text-align: start; font: inherit; color: inherit; cursor: pointer; }
 .ch-pstat:hover { border-color: var(--color-brand); }
 .ch-pstat header { display: flex; align-items: center; gap: 8px; }

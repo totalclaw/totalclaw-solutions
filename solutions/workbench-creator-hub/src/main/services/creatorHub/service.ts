@@ -38,7 +38,7 @@ import { DEDUPE_MS, MAX_LOG, maskChannel, validateChannel, type NotifyMessage } 
 export { CreatorHubError, DATA_DIR, platformLabel };
 export type { DownloadRequest, HubIo };
 import {
-  captionPrompt, compactText, csvCell, detectLogin, detectRisk, localDate, monitorPrompt,
+  captionPrompt, compactText, csvCell, detectLogin, detectRisk, localDate, mergeScreenWork, monitorPrompt,
   parseJsonLoose, tidyText, replyPrompt, stableId, verifyMonitorItems,
 } from './extract';
 import { assertNotLoginPage, extractComments, extractProfile, extractWorks, hasApiData, loginVerdict, readRisk } from './readers';
@@ -543,7 +543,9 @@ export class CreatorHubService implements HubCore {
       const have = new Set(prev!.items.map((x) => x.id));
       const fresh = items.filter((x) => !have.has(x.id));
       newInBatch = fresh.length;
-      items = [...prev!.items.map((x) => items.find((y) => y.id === x.id) || x), ...fresh].slice(0, MAX_WORKS);
+      // 同一条作品这一屏又读到：这一屏没核对上的数字不覆盖前面几屏已经核对上的
+      const again = new Map(items.map((y) => [y.id, y] as const));
+      items = [...prev!.items.map((x) => (again.has(x.id) ? mergeScreenWork(x, again.get(x.id)!) : x)), ...fresh].slice(0, MAX_WORKS);
     }
     // 丢弃条数按条目去重：同一批次的几屏里模型反复给出同一条对不上原文的作品，只算一条；后面几屏认出来的不再算丢弃
     const keptIds = new Set(items.map((x) => x.id));

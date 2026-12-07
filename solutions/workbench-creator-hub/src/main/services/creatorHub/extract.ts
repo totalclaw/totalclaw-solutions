@@ -273,13 +273,17 @@ export interface RowWindowOpts {
  *   往前最多 120 字，且不越过上一条标题（不借上一行的数字）；布局写明数字在标题后面的平台从标题开始。
  */
 export function rowWindows(pageNormalized: string, title: string, max = 5, stops: ReadonlyArray<number | TitleSpan> = [], opts: RowWindowOpts = {}): string[] {
+  return rowSlices(pageNormalized, title, max, stops, opts).map((r) => r.text);
+}
+
+/** 一条作品自己的那一段原文，以及标题在这一段里从哪开始（titleAt 之前是往前多看的部分，可能是上一行的尾巴） */
+export interface RowSlice { text: string; titleAt: number }
+
+export function rowSlices(pageNormalized: string, title: string, max = 5, stops: ReadonlyArray<number | TitleSpan> = [], opts: RowWindowOpts = {}): RowSlice[] {
   const t = normalizeText(title);
-  const probe = titleProbe(pageNormalized, t);
-  if (probe.length < 2) return [];
   const spans = stops.map((s) => (typeof s === 'number' ? { at: s, end: s } : s));
-  const out: string[] = [];
-  let at = pageNormalized.indexOf(probe);
-  while (at >= 0 && out.length < max) {
+  const out: RowSlice[] = [];
+  for (const { at, end: titleEnd } of titleSpans(pageNormalized, t, max)) {
     let next = Infinity;
     let prevEnd = 0;
     for (const s of spans) {
@@ -287,9 +291,8 @@ export function rowWindows(pageNormalized: string, title: string, max = 5, stops
       if (s.end <= at && s.end > prevEnd) prevEnd = s.end;
     }
     const start = opts.numbersAfterTitle ? at : Math.max(0, at - 120, prevEnd);
-    const end = Math.min(at + t.length + 400, next);
-    out.push(pageNormalized.slice(start, end));
-    at = pageNormalized.indexOf(probe, at + probe.length);
+    const end = Math.min(Math.max(titleEnd, at + t.length) + 400, next);
+    out.push({ text: pageNormalized.slice(start, end), titleAt: at - start });
   }
   return out;
 }
@@ -299,20 +302,144 @@ function titleProbe(page: string, t: string): string {
   return t.length >= 2 && page.includes(t) ? t : t.slice(0, Math.min(t.length, 16));
 }
 
+/** 宽松定位时不看的字符：空白、常见标点（与 compactText 同一批）和格子分隔 */
+const LOOSE_DROP = /[\s·•|,，.。:：;；!！?？"'“”‘’()（）[\]【】<>《》\-—_/\\#@~`^*+=…⏎]/;
+/** 一段文字去掉 LOOSE_DROP 后的样子，以及留下的每个字符在原文里的位置 */
+function looseIndex(s: string): { text: string; pos: number[] } {
+  const out: string[] = [];
+  const pos: number[] = [];
+  for (let i = 0; i < s.length; i += 1) {
+    const ch = s[i];
+    if (LOOSE_DROP.test(ch)) continue;
+    const low = ch.toLowerCase();
+    out.push(low.length === 1 ? low : ch);
+    pos.push(i);
+  }
+  return { text: out.join(''), pos };
+}
+let looseMemo: { page: string; idx: { text: string; pos: number[] } } | null = null;
+function looseOf(page: string): { text: string; pos: number[] } {
+  if (looseMemo?.page !== page) looseMemo = { page, idx: looseIndex(page) };
+  return looseMemo.idx;
+}
+/** 同一个标题在一页里最多认多少处（一屏作品列表最多 50 条；「无作品描述」这种同名标题每一行都要有边界） */
+const SAME_TITLE_MAX = 60;
+/** 宽松定位至少要这么多个有效字符（太短的容易撞上别处的文字） */
+const LOOSE_MIN = 4;
+
+/**
+ * 标题在页面文字里的每一处 [at, end)。先原样找（整条 → 开头 16 字）；原样一处都找不到时宽松找：不看空白、标点和换行 ——
+ * 标题收不收是按宽松比对判的（appearsIn），定位也得认同一批写法，否则「标题中间有换行」「模型少抄一个空格 / 顿号」的作品
+ * 标题收下了、那一行却定位不到，五个数字全部判成未核实。
+ */
+function titleSpans(page: string, t: string, max = 5): TitleSpan[] {
+  const out: TitleSpan[] = [];
+  const probe = titleProbe(page, t);
+  if (probe.length >= 2) {
+    let at = page.indexOf(probe);
+    while (at >= 0 && out.length < max) {
+      out.push({ at, end: at + probe.length });
+      at = page.indexOf(probe, at + probe.length);
+    }
+  }
+  if (out.length) return out;
+  const full = looseIndex(t).text;
+  if (full.length < LOOSE_MIN) return out;
+  const idx = looseOf(page);
+  const key = idx.text.includes(full) ? full : full.slice(0, 16);
+  let k = idx.text.indexOf(key);
+  while (k >= 0 && out.length < max) {
+    out.push({ at: idx.pos[k], end: idx.pos[k + key.length - 1] + 1 });
+    k = idx.text.indexOf(key, k + key.length);
+  }
+  return out;
+}
+
 /** 模型给的各条标题在页面里出现的位置（每条最多 5 处，按位置排好序），用来给每一行的数字划边界 */
 export function titleStops(pageNormalized: string, titles: readonly string[]): TitleSpan[] {
   const at = new Map<number, number>();
   for (const raw of titles) {
-    const t = normalizeText(raw);
-    const probe = titleProbe(pageNormalized, t);
-    if (probe.length < 2) continue;
-    let i = pageNormalized.indexOf(probe);
-    for (let k = 0; i >= 0 && k < 5; k += 1) {
-      at.set(i, Math.max(at.get(i) || 0, i + probe.length));
-      i = pageNormalized.indexOf(probe, i + probe.length);
-    }
+    for (const s of titleSpans(pageNormalized, normalizeText(raw), SAME_TITLE_MAX)) at.set(s.at, Math.max(at.get(s.at) || 0, s.end));
   }
   return [...at].map(([a, end]) => ({ at: a, end })).sort((a, b) => a.at - b.at);
+}
+
+// ── 一行里「名称一格、数值紧跟在下一格」的数据项 ─────────────────────────
+// i18n-ignore：页面原文里的数据项名称，按原样匹配
+const METRIC_LABEL_TEXT = 'plays=播放,播放量,播放数,观看,观看量,浏览,浏览量,阅读,阅读量,views,plays;likes=点赞,点赞量,点赞数,赞,likes;comments=评论,评论量,评论数,comments;shares=分享,分享量,分享数,转发,转发量,shares;collects=收藏,收藏量,收藏数,saves,favorites';
+const LABEL_TO_METRIC = new Map<string, MetricKey>(
+  METRIC_LABEL_TEXT.split(';').flatMap((part) => {
+    const [key, names] = part.split('=');
+    return names.split(',').map((n) => [n, key as MetricKey] as const);
+  }),
+);
+/** 整格就是一个数（可带单位 / 加号）：511、1.2万、3,456、10w+ */
+const NUM_CELL = new RegExp(`^\\d+(?:[.,]\\d+)*\\s?(?:${ALL_UNITS})?\\+?$`, 'iu');
+// i18n-ignore：页面原文里「这一项没有数」的占位写法
+const BLANK_CELL = /^(?:-{1,3}|—{1,2}|–|\/|暂无|无|n\/a)$/i;
+
+/** 模型给的值里一个数字都没有（「-」「--」「暂无」…）：页面在这一项没给数，不是数字、也谈不上核对 */
+export function isBlankMetric(raw: unknown): boolean {
+  return !/\d/.test(asciiDigits(String(raw ?? '').normalize('NFKC')));
+}
+
+export type LabeledMetrics = Partial<Record<MetricKey, { value?: string; blank?: boolean }>>;
+
+/**
+ * 这一行原文自己写着的数据项（抖音作品管理：「播放 ⏎ 511 ⏎ 点赞 ⏎ 9 …」，没有数的写「播放 ⏎ -」）。
+ * 只看标题之后的格子；名称后面那一格不是数也不是占位的不算（「分享」按钮后面是「删除作品」）；
+ * 同一项第二次出现 = 已经到下一行了，停。value 是页面原文的写法，blank = 页面写的是占位（平台没给数）。
+ */
+export function labeledMetrics(row: RowSlice): LabeledMetrics {
+  const cells = row.text.slice(Math.max(0, row.titleAt)).split('⏎').map((c) => c.trim());
+  const out: LabeledMetrics = {};
+  for (let i = 0; i + 1 < cells.length; i += 1) {
+    const key = LABEL_TO_METRIC.get(cells[i].toLowerCase());
+    if (!key) continue;
+    const next = cells[i + 1];
+    const isNum = NUM_CELL.test(next);
+    if (!isNum && !BLANK_CELL.test(next)) continue;
+    if (out[key]) break;
+    out[key] = isNum ? { value: next } : { blank: true };
+  }
+  return out;
+}
+
+/** 几处原文各自读到的数据项：只留各处说法一致的（同名标题的几行分不清是哪一行时，不一致的那一项不用） */
+function agreedLabels(rows: readonly RowSlice[]): LabeledMetrics {
+  const all = rows.map(labeledMetrics);
+  const out: LabeledMetrics = {};
+  for (const key of METRIC_KEYS) {
+    const seen = all.map((m) => m[key]).filter((x): x is { value?: string; blank?: boolean } => !!x);
+    if (!seen.length) continue;
+    const first = seen[0];
+    if (seen.every((x) => x.value === first.value && !!x.blank === !!first.blank)) out[key] = first;
+  }
+  return out;
+}
+
+/**
+ * 同一次多屏读取里同一条作品又读到一次：后一屏没核对上（或没给）的数字不覆盖前一屏已经核对上的，
+ * 发布时间 / 状态 / 链接同理。后一屏核对上的照常以后一屏为准。
+ */
+export function mergeScreenWork(prev: CreatorWork, next: CreatorWork): CreatorWork {
+  const metrics: CreatorWork['metrics'] = { ...next.metrics };
+  const raw: CreatorWork['raw'] = { ...next.raw };
+  const had = (k: MetricKey) => typeof prev.metrics[k] === 'number' && !prev.unverified.includes(k);
+  for (const k of METRIC_KEYS) {
+    if (typeof metrics[k] === 'number' || !had(k)) continue;
+    metrics[k] = prev.metrics[k];
+    if (prev.raw?.[k]) raw[k] = prev.raw[k];
+  }
+  return {
+    ...next,
+    ...(!next.publishedAt && prev.publishedAt ? { publishedAt: prev.publishedAt } : {}),
+    ...(!next.status && prev.status ? { status: prev.status } : {}),
+    ...(!next.url && prev.url ? { url: prev.url } : {}),
+    metrics,
+    raw,
+    unverified: next.unverified.filter((k) => typeof metrics[k] !== 'number'),
+  };
 }
 
 /** 这个平台的作品列表是不是「每行标题在前、数字在后」（platforms 的 read.numbersAfterTitle） */
@@ -572,7 +699,8 @@ export function verifyProfile(platform: CreatorPlatformId, raw: any, page: PageC
   const unverified: ProfileMetricKey[] = [];
   for (const key of PROFILE_METRIC_KEYS) {
     const v = tidyText(String(raw?.[key] ?? '')).slice(0, 30);
-    if (!v) continue;
+    // 空的、或照抄了占位（「-」「暂无」）：页面没给这个数，不算未核实
+    if (!v || isBlankMetric(v)) continue;
     // 在每个标签词前后 30 个字符里找这个数字（「粉丝 1.2万」「1.2万 粉丝」「Followers 3,456」都认）
     let ok = false;
     if (numberToken(v, forms.dot)) {
@@ -617,6 +745,12 @@ export interface VerifyStats {
   samples: Array<{ key: string; model: string; page: string[] }>;
 }
 
+/** 整条标题原样出现在页面文字里（只给宽松比对后不足 2 个字的标题用：全是标点 / 符号的） */
+function verbatimIn(pageNormalized: string, title: string): boolean {
+  const t = normalizeText(title);
+  return t.length >= 2 && compactText(t).length < 2 && pageNormalized.includes(t);
+}
+
 /** 模型整理出的作品 → 核对后的作品；标题对不上原文的整条丢弃 */
 export function verifyWorks(
   def: Pick<CreatorPlatformDef, 'id'>,
@@ -629,8 +763,16 @@ export function verifyWorks(
   const items: CreatorWork[] = [];
   const seen = new Set<string>();
   const stats: VerifyStats = { model: list.length, titleMissing: 0, numbers: 0, numbersFailed: 0, samples: [] };
-  const stops = titleStops(forms.lines, list.map((r) => tidyText(String((r as any)?.title || '')).slice(0, 200)).filter((t) => t && appearsIn(forms.compact, t)));
+  // 标题在不在原文里：宽松比对（不看空白 / 标点）；全是标点 / 符号的标题（「？？？？」）宽松比对滤空了，改成整条原样找
+  const titleInText = (t: string) => appearsIn(forms.compact, t) || verbatimIn(forms.normalized, t);
+  const stops = titleStops(forms.lines, list.map((r) => tidyText(String((r as any)?.title || '')).slice(0, 200)).filter((t) => t && titleInText(t)));
   const rowOpts: RowWindowOpts = { numbersAfterTitle: numbersAfterTitle(def.id, 'works') };
+  // 模型给的清单里每个标题用了几次（>1 = 几条作品同名）
+  const titleUses = new Map<string, number>();
+  for (const r of list) {
+    const k = normalizeText(tidyText(String((r as any)?.title || '')).slice(0, 200));
+    if (k) titleUses.set(k, (titleUses.get(k) || 0) + 1);
+  }
   // 丢弃的条目也按收下时同一个键去重：模型把同一条编出来的作品给两次只算一条（多屏合并时跨屏也按它去重）
   const droppedKeys = new Set<string>();
   for (const r of list) {
@@ -638,7 +780,7 @@ export function verifyWorks(
     const title = tidyText(String(row.title || '')).slice(0, 200);
     const url = verifiedLink(forms.links, row.url);
     const id = stableId(def.id, url || compactText(title).slice(0, 40), normalizeText(String(row.publishedAt || '')));
-    const inText = !!title && appearsIn(forms.compact, title);
+    const inText = !!title && titleInText(title);
     const label = title && !inText ? linkLabelWith(page.links, title) : '';
     if (!title || (!inText && !label)) { droppedKeys.add(id); stats.titleMissing += 1; continue; }
     if (seen.has(id)) continue;
@@ -646,11 +788,34 @@ export function verifyWorks(
     const metrics: CreatorWork['metrics'] = {};
     const raw: CreatorWork['raw'] = {};
     const unverified: MetricKey[] = [];
-    const windows = inText ? rowWindows(forms.lines, title, 5, stops, rowOpts) : [canonNumbers(normalizeText(label), forms.dot)];
+    const publishedAt = tidyText(String(row.publishedAt || '')).slice(0, 40);
+    // 几条作品同一个标题（「无作品描述」）：只认写着这条作品发布时间的那一行，别的同名行的数字借不过来。
+    // 这时把同名的每一处都看一遍（可能不止 5 行），找不到写着它的那一行才退回前 5 处。
+    // 标题只属于一条作品时照旧：它在页面上出现的几处（概览卡片、列表、读屏说明行）都算它的
+    const shared = !!publishedAt && (titleUses.get(normalizeText(title)) || 0) > 1;
+    let slices = inText ? rowSlices(forms.lines, title, shared ? SAME_TITLE_MAX : 5, stops, rowOpts) : [];
+    if (slices.length > 1 && shared) {
+      // 只在标题之后找（往前多看的那段是上一行的尾巴，上一行的发布时间可能就在里面）
+      const dated = slices.filter((s) => appearsIn(compactText(s.text.slice(Math.max(0, s.titleAt))), publishedAt));
+      slices = dated.length ? dated : slices.slice(0, 5);
+    }
+    const windows = inText ? slices.map((s) => s.text) : [canonNumbers(normalizeText(label), forms.dot)];
     const around = windows[0] || '';
+    // 这一行自己写着「名称 + 数值」的：以页面原文为准（模型把别的行的数挪过来、把「-」写成 0 都不影响结果）
+    const labeled = agreedLabels(slices);
     for (const key of METRIC_KEYS) {
+      const own = labeled[key];
+      // 页面在这一项写的是「-」：平台没给数，留空，不算未核实
+      if (own?.blank) continue;
+      if (own?.value && windows.some((w) => numberAppearsIn(w, own.value!, forms.dot))) {
+        stats.numbers += 1;
+        metrics[key] = parseCount(own.value, forms.dot);
+        raw[key] = own.value;
+        continue;
+      }
       const v = tidyText(String(row[key] ?? ''));
-      if (!v) continue;
+      // 模型照抄了占位（「-」「--」「暂无」）：同样是没给数
+      if (!v || isBlankMetric(v)) continue;
       stats.numbers += 1;
       if (windows.some((w) => numberAppearsIn(w, v, forms.dot))) {
         metrics[key] = parseCount(v, forms.dot);
@@ -662,7 +827,6 @@ export function verifyWorks(
         if (stats.samples.length < 3) stats.samples.push({ key, model: v.slice(0, 20), page: around ? numberSamples(inText ? afterTitle(around, title) : around, 4, forms.dot) : [] });
       }
     }
-    const publishedAt = tidyText(String(row.publishedAt || '')).slice(0, 40);
     const status = tidyText(String(row.status || '')).slice(0, 30);
     items.push({
       id,

@@ -135,6 +135,14 @@ describe('读页面脚本：正文以外看得见的文字', () => {
     const parts = String((0, eval)(probeScript(['Views', '发布于']))).split('|');
     expect(parts[3]).toBe('1');
   });
+
+  it('探测脚本：只有导航 + 「加载中，请稍候...」的页面标成还在加载；列表出来后（哪怕正文里有 loading 字样）不标', () => {
+    // 抖音创作者中心刚打开时的真实样子（2026-12-07 实读）
+    document.body.innerHTML = '<nav>作品发布 首页 内容管理 数据中心 收入变现 创作服务</nav><div>0</div><div>加载中，请稍候...</div>';
+    expect(String((0, eval)(probeScript())).split('|')[4]).toBe('1');
+    document.body.innerHTML = `<nav>内容管理</nav>${'<div>这是一条作品的标题 播放 511 点赞 9 评论 0 Loading tips for creators</div>'.repeat(12)}`;
+    expect(String((0, eval)(probeScript())).split('|')[4]).toBe('0');
+  });
 });
 
 describe('平台读法', () => {
@@ -187,6 +195,50 @@ describe('capturePage：等列表、读接口、外部 Chrome 全文', () => {
     const page = await p;
     expect(page.meta).toMatchObject({ ready: 'found', readyMark: '发布于', stable: true, scrolls: 0, source: 'dom', bodyChars: 30 });
     expect(page.meta!.waitedMs).toBeGreaterThan(0);
+  });
+
+  it('页面还停在「加载中」占位：文字长度不变也不算读完，等列表出来再读', async () => {
+    let n = 0;
+    const seq = vi.fn(() => { n += 1; return n <= 6 ? 'complete|40|0|-1|1' : 'complete|1300|0|-1|0'; });
+    const cmd = (window as any).electronAPI.browserTabs.command;
+    (window as any).electronAPI.browserTabs.command = vi.fn(async (p: any) => (String(p.args?.[0] || '').includes('readyState') ? { success: true, data: { result: seq() } } : cmd(p)));
+    const p = capturePage({ browser: 'embedded', contextId: 'creator-hub-douyin', url: 'https://creator.douyin.com/creator-micro/content/manage', timeoutMs: 20_000 });
+    await vi.runAllTimersAsync();
+    const page = await p;
+    expect(page.meta?.stable).toBe(true);
+    // 占位那 6 次探测都不算稳定：至少探测了 6 + 3 次才读
+    expect(seq.mock.calls.length).toBeGreaterThanOrEqual(9);
+    expect(page.meta!.waitedMs).toBeGreaterThanOrEqual(9000);
+  });
+
+  it('宿主等整页加载超时报错，但标签已经停在要读的那一页上：接着读，不当成没打开', async () => {
+    probe = 'complete|1300|0|-1|0';
+    const tabsApi = (window as any).electronAPI.browserTabs;
+    tabsApi.create = vi.fn(async () => { throw new Error('页面加载超过 45 秒仍未完成：https://creator.xiaohongshu.com/new/note-manager'); });
+    tabsApi.list = vi.fn(async () => ({ tabs: [{ contextId: 'creator-hub-xiaohongshu', url: 'https://creator.xiaohongshu.com/new/note-manager/' }] }));
+    const p = capturePage({ browser: 'embedded', contextId: 'creator-hub-xiaohongshu', url: 'https://creator.xiaohongshu.com/new/note-manager' });
+    await vi.runAllTimersAsync();
+    expect((await p).text).toContain('笔记管理');
+  });
+
+  it('打开时报错、标签停在别处（被带去登录页）或根本没开出来：照原样报错', async () => {
+    const tabsApi = (window as any).electronAPI.browserTabs;
+    tabsApi.create = vi.fn(async () => { throw new Error('页面加载超过 45 秒仍未完成'); });
+    tabsApi.list = vi.fn(async () => ({ tabs: [{ contextId: 'creator-hub-xiaohongshu', url: 'https://creator.xiaohongshu.com/login?redirectReason=401' }] }));
+    await expect(capturePage({ browser: 'embedded', contextId: 'creator-hub-xiaohongshu', url: 'https://creator.xiaohongshu.com/new/note-manager' })).rejects.toThrow(/45 秒/);
+    tabsApi.list = vi.fn(async () => ({ tabs: [] }));
+    await expect(capturePage({ browser: 'embedded', contextId: 'creator-hub-xiaohongshu', url: 'https://creator.xiaohongshu.com/new/note-manager' })).rejects.toThrow(/45 秒/);
+    tabsApi.list = vi.fn(async () => ({ tabs: [{ contextId: 'creator-hub-xiaohongshu', url: 'chrome-error://chromewebdata/' }] }));
+    await expect(capturePage({ browser: 'embedded', contextId: 'creator-hub-xiaohongshu', url: 'https://creator.xiaohongshu.com/new/note-manager' })).rejects.toThrow(/45 秒/);
+  });
+
+  it('一直是「加载中」：等到超时为止，记成没稳定（主进程据此报页面没加载出来）', async () => {
+    probe = 'complete|40|0|-1|1';
+    const p = capturePage({ browser: 'embedded', contextId: 'creator-hub-douyin', url: 'https://creator.douyin.com/creator-micro/content/manage', timeoutMs: 8000 });
+    await vi.runAllTimersAsync();
+    const page = await p;
+    expect(page.meta?.stable).toBe(false);
+    expect(page.meta!.waitedMs).toBeGreaterThanOrEqual(8000);
   });
 
   it('等到超时也没出现列表：记 missing（稳定后最多再等 readyWaitMs）', async () => {

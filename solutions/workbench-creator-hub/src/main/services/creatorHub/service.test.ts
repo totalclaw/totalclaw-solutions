@@ -127,6 +127,23 @@ describe('作品与数据', () => {
     expect((await s2.ingestWorks('douyin', WORKS_PAGE, 'b1')).works.dropped).toBe(2);
     expect((await s2.ingestWorks('douyin', WORKS_PAGE, 'b2')).works.dropped).toBe(2);
   });
+  it('多屏读取：后一屏把同一条作品的数字读错（未核实）时，前一屏已经核对上的数不被冲掉', async () => {
+    const good = { title: '周末露营装备清单', publishedAt: '2026-11-30', plays: '1.2万', url: 'https://www.douyin.com/video/111' };
+    deps.llm = llmFor({ works: { items: [good] } });
+    const s = new CreatorHubService(deps);
+    const first = await s.ingestWorks('douyin', WORKS_PAGE, 'b1');
+    expect(first.works.items[0].metrics.plays).toBe(12000);
+    // 第 2 屏：模型把播放写成了页面上没有的数
+    deps.llm = llmFor({ works: { items: [{ ...good, plays: '88万' }] } });
+    const second = await new CreatorHubService(deps).ingestWorks('douyin', WORKS_PAGE, 'b1');
+    expect(second.works.screens).toBe(2);
+    expect(second.works.items[0].metrics.plays).toBe(12000);
+    expect(second.works.items[0].unverified).toEqual([]);
+    expect(second.unverified).toBe(0);
+    // 换一批（重新读）不沿用旧数：读错了就是未核实
+    const third = await new CreatorHubService(deps).ingestWorks('douyin', WORKS_PAGE, 'b2');
+    expect(third.works.items[0].unverified).toEqual(['plays']);
+  });
   it('验证页 / 别的网站 / 空页面不读、不调模型', async () => {
     await expect(svc.ingestWorks('douyin', { ...WORKS_PAGE, url: 'https://www.douyin.com/captcha' })).rejects.toThrow(/验证/);
     await expect(svc.ingestWorks('douyin', { ...WORKS_PAGE, url: 'https://evil.example/x' })).rejects.toThrow(/不是/);

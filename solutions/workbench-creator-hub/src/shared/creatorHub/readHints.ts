@@ -58,7 +58,11 @@ const BILI_NAVSTAT: PlatformApiDef = { key: 'bili.navstat', url: 'https://api.bi
 
 // i18n-ignore：平台页面上的原文字样与给模型的布局说明（模型可见内容），按原样匹配 / 原样给模型，不翻译
 export const READ_HINTS: Readonly<Record<string, PlatformReadHints>> = {
-  douyin: {},
+  douyin: {
+    hints: {
+      works: '作品管理里每条作品依次是：封面上的视频时长（如 00:07）或图片张数（如 1张图）—— 这两样不是标题；然后才是标题 / 描述（没写描述的显示「无作品描述」，这时标题就照抄「无作品描述」）；「编辑作品 / 设置权限 / 作品置顶 / 分享 / 删除作品」是按钮；接着是发布时间（如 2026年01月01日 10:30）和状态（已发布 等）；最后是「播放 / 点赞 / 评论 / 分享 / 收藏」各自跟着一个数，没有数据的写「-」，这时留空。几条作品标题相同时每条都要列出，发布时间照抄各自那一行的。',
+    },
+  },
   xiaohongshu: {
     loggedIn: ['笔记管理', '发布笔记', '数据看板'],
     ready: { works: ['发布于'] },

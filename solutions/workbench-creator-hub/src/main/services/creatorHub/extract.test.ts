@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  appearsIn, compactText, detectLogin, detectRisk, normalizeLines, numberAppearsIn, parseCount, parseJsonLoose, verifyComments, verifyMonitorItems, verifyWorks,
+  appearsIn, compactText, detectLogin, detectRisk, isBlankMetric, labeledMetrics, mergeScreenWork, normalizeLines, numberAppearsIn, parseCount, parseJsonLoose,
+  rowSlices, verifyComments, verifyMonitorItems, verifyProfile, verifyWorks,
 } from './extract';
-import type { PageCapture } from '../../../shared/creatorHub/types';
+import type { CreatorWork, PageCapture } from '../../../shared/creatorHub/types';
 
 const page = (text: string, links: Array<[string, string]> = [], url = 'https://creator.douyin.com/creator-micro/content/manage'): PageCapture => ({ url, title: 't', text, links });
 
@@ -288,5 +289,160 @@ describe('1.2.2 审查回归：点号千分位只在用点号作千分位的界�
     expect(vi.items[0].metrics.plays).toBe(1234);
     const cn = verifyWorks({ id: 'douyin' }, [{ title: '我的视频标题一', plays: '4567' }], page('我的视频标题一 评分 4.567'), 0);
     expect(cn.items[0].unverified).toEqual(['plays']);
+  });
+});
+
+describe('1.2.9：平台没给数的作品不再标「未核实」，行里写着的数直接按原文读', () => {
+  // 抖音作品管理页的真实排版（2026-12-07 实读）：名称一格、数值一格；没有数的作品每一项写「-」
+  const row = (title: string, date: string, v: string[], status = '') => [
+    '00:07', title, '编辑作品', '设置权限', '分享', '删除作品', date, ...(status ? [status] : []),
+    '播放', v[0], '点赞', v[1], '评论', v[2], '分享', v[3], '收藏', v[4], '完播率', '21.85%', '2秒跳出率', '42.31%', '吸粉量', '0',
+  ].join('\n');
+  const text = [
+    '内容管理', '作品 (3)',
+    row('没有数据的那条视频', '2026年05月15日 19:36', ['-', '-', '-', '-', '-']),
+    row('有数据的这条视频标题', '2025年05月16日 04:11', ['511', '9', '0', '0', '25'], '已发布'),
+    row('第三条视频的标题在这', '2023年09月08日 21:11', ['3909', '115', '7', '0', '1.2万'], '已发布'),
+  ].join('\n');
+
+  it('页面写「-」、模型照抄「-」：留空，不算未核实，也不计入核对个数', () => {
+    const r = verifyWorks({ id: 'douyin' }, [{ title: '没有数据的那条视频', publishedAt: '2026年05月15日 19:36', plays: '-', likes: '-', comments: '-', shares: '--', collects: '暂无' }], page(text), 0);
+    expect(r.items[0].unverified).toEqual([]);
+    expect(r.items[0].metrics).toEqual({});
+    expect(r.stats.numbers).toBe(0);
+    expect(r.stats.numbersFailed).toBe(0);
+  });
+
+  it('页面写「-」、模型自己写成 0（或把下一条的数挪过来）：同样留空，不收模型的数', () => {
+    const r = verifyWorks({ id: 'douyin' }, [
+      { title: '没有数据的那条视频', plays: '0', likes: '0', comments: '0', shares: '0', collects: '0' },
+      { title: '有数据的这条视频标题', plays: '511', likes: '9', comments: '0', shares: '0', collects: '25' },
+    ], page(text), 0);
+    expect(r.items[0].metrics).toEqual({});
+    expect(r.items[0].unverified).toEqual([]);
+    expect(r.items[1].metrics).toEqual({ plays: 511, likes: 9, comments: 0, shares: 0, collects: 25 });
+  });
+
+  it('模型把两项写反 / 借了上一条的数：以这一行原文写着的为准', () => {
+    const r = verifyWorks({ id: 'douyin' }, [
+      { title: '有数据的这条视频标题', plays: '9', likes: '511', comments: '25', shares: '', collects: '0' },
+      { title: '第三条视频的标题在这', plays: '511', likes: '9', comments: '7', shares: '0', collects: '1.2万' },
+    ], page(text), 0);
+    expect(r.items[0].metrics).toEqual({ plays: 511, likes: 9, comments: 0, shares: 0, collects: 25 });
+    expect(r.items[1].metrics).toEqual({ plays: 3909, likes: 115, comments: 7, shares: 0, collects: 12000 });
+    expect(r.items.flatMap((x) => x.unverified)).toEqual([]);
+  });
+
+  it('「分享」按钮后面是「删除作品」不当数据项；同一项第二次出现 = 下一行，不借', () => {
+    const lines = normalizeLines(text);
+    const [s] = rowSlices(lines, '有数据的这条视频标题');
+    expect(labeledMetrics(s)).toEqual({ plays: { value: '511' }, likes: { value: '9' }, comments: { value: '0' }, shares: { value: '0' }, collects: { value: '25' } });
+    // 这一行没有「收藏」：400 字窗口里下一行的「收藏」不能借过来
+    const short = ['短的这一条标题', '播放', '12', '点赞', '3', '下一条的标题在这里', '播放', '99', '点赞', '8', '收藏', '77'].join('\n');
+    const [one] = rowSlices(normalizeLines(short), '短的这一条标题');
+    expect(labeledMetrics(one)).toEqual({ plays: { value: '12' }, likes: { value: '3' } });
+  });
+
+  it('同名标题（无作品描述）的几行：按发布时间认各自那一行，不互相借数', () => {
+    const same = [
+      row('无作品描述', '2025年05月30日 03:36', ['-', '-', '-', '-', '-']),
+      row('无作品描述', '2025年05月16日 04:11', ['511', '9', '0', '0', '0'], '已发布'),
+    ].join('\n');
+    const r = verifyWorks({ id: 'douyin' }, [
+      { title: '无作品描述', publishedAt: '2025年05月30日 03:36', plays: '511', likes: '9', comments: '0', shares: '0', collects: '0' },
+      { title: '无作品描述', publishedAt: '2025年05月16日 04:11', plays: '511', likes: '9', comments: '0', shares: '0', collects: '0' },
+    ], page(same), 0);
+    expect(r.items).toHaveLength(2);
+    expect(r.items[0].metrics).toEqual({});
+    expect(r.items[0].unverified).toEqual([]);
+    expect(r.items[1].metrics).toEqual({ plays: 511, likes: 9, comments: 0, shares: 0, collects: 0 });
+  });
+
+  it('同名标题超过 5 行：第 6、7 行也按发布时间认自己那一行，不借前面同名行的数', () => {
+    const dates = ['2025年05月30日 03:36', '2025年05月16日 04:11', '2025年05月14日 05:45', '2025年05月13日 08:22', '2022年07月19日 07:22', '2021年09月03日 22:52', '2021年01月15日 02:41'];
+    const many = dates.map((d, i) => row('无作品描述', d, i === 1 ? ['511', '9', '0', '0', '0'] : i === 6 ? ['8', '1', '0', '0', '0'] : ['-', '-', '-', '-', '-'], i === 1 ? '已发布' : '')).join('\n');
+    const r = verifyWorks({ id: 'douyin' }, dates.map((d) => ({ title: '无作品描述', publishedAt: d, plays: '0', likes: '0', comments: '0', shares: '0', collects: '0' })), page(many), 0);
+    expect(r.items).toHaveLength(7);
+    expect(r.items.map((x) => x.metrics.plays)).toEqual([undefined, 511, undefined, undefined, undefined, undefined, 8]);
+    expect(r.items.flatMap((x) => x.unverified)).toEqual([]);
+  });
+
+  it('标题全是标点（「？？？？」）：以前整条丢弃，现在按原样找到就收，数字照读；页面上没有的照旧丢弃', () => {
+    const t2 = [row('？？？？', '2025年05月13日 02:02', ['270', '4', '1', '1', '1'], '已发布'), row('正常的一条视频标题', '2025年05月12日 10:00', ['5', '0', '0', '0', '0'])].join('\n');
+    const r = verifyWorks({ id: 'douyin' }, [
+      { title: '？？？？', publishedAt: '2025年05月13日 02:02', plays: '270', likes: '4', comments: '1', shares: '1', collects: '1' },
+      { title: '！！！', publishedAt: '', plays: '5' },
+    ], page(t2), 0);
+    expect(r.items).toHaveLength(1);
+    expect(r.items[0].metrics).toEqual({ plays: 270, likes: 4, comments: 1, shares: 1, collects: 1 });
+    expect(r.dropped).toBe(1);
+  });
+
+  it('isBlankMetric：没有数字的都算占位；有数字的不算', () => {
+    for (const v of ['-', '--', '—', '/', '暂无', '', ' ']) expect(isBlankMetric(v)).toBe(true);
+    for (const v of ['0', '1.2万', '٣', '-1']) expect(isBlankMetric(v)).toBe(false);
+  });
+
+  it('账号资料同理：模型照抄的「-」不算未核实', () => {
+    const p = verifyProfile('douyin', { nickname: '某某', followers: '376', following: '-', likesTotal: '129', worksCount: '--' }, page('某某 关注 - 粉丝 376 获赞 129'), 0);
+    expect(p.unverified).toEqual([]);
+    expect(p.metrics.followers).toBe(376);
+  });
+});
+
+describe('1.2.9：标题收下了，那一行也要定位得到', () => {
+  // 小红书笔记管理的排版（布局说明）：标题、发布于…、5 个只有图标的数字
+  const note = (title: string, n: string[]) => [title, '发布于 2026年11月30日 20:15', ...n, '权限设置', '置顶', '编辑', '删除'].join('\n');
+
+  it('标题在页面上分成两行、模型抄成一行：以前五个数字全判未核实，现在照收', () => {
+    const text = ['笔记管理', note('可交互、可复用、高包容。\nAI动态工作流制作年度汇报网页', ['1234', '5', '67', '8', '9']), note('第二篇笔记的标题', ['10', '0', '1', '2', '3'])].join('\n');
+    const r = verifyWorks({ id: 'xiaohongshu' }, [
+      { title: '可交互、可复用、高包容。AI动态工作流制作年度汇报网页', plays: '1234', comments: '5', likes: '67', collects: '8', shares: '9' },
+      { title: '第二篇笔记的标题', plays: '10', comments: '0', likes: '1', collects: '2', shares: '3' },
+    ], page(text, [], 'https://creator.xiaohongshu.com/new/note-manager'), 0);
+    expect(r.items.map((x) => x.unverified)).toEqual([[], []]);
+    expect(r.items[0].metrics).toEqual({ plays: 1234, comments: 5, likes: 67, collects: 8, shares: 9 });
+    expect(r.items[1].metrics).toEqual({ plays: 10, comments: 0, likes: 1, collects: 2, shares: 3 });
+  });
+
+  it('模型少抄了空格 / 竖线（标题仍按宽松比对收下）：数字照收', () => {
+    const text = ['笔记管理', note('AI 工具 | 效率翻倍、亲测好用', ['88', '1', '2', '3', '4']), note('另一篇的标题在这里', ['7', '7', '7', '7', '7'])].join('\n');
+    const r = verifyWorks({ id: 'xiaohongshu' }, [
+      { title: 'AI工具效率翻倍、亲测好用', plays: '88', comments: '1', likes: '2', collects: '3', shares: '4' },
+    ], page(text, [], 'https://creator.xiaohongshu.com/new/note-manager'), 0);
+    expect(r.items[0].unverified).toEqual([]);
+    expect(r.items[0].metrics.plays).toBe(88);
+  });
+
+  it('宽松定位不放松核对：别的行的数字照旧借不过来', () => {
+    const text = ['笔记管理', note('上一篇笔记的标题哦', ['900', '90', '9', '99', '999']), note('这一篇 的标题\n分了行', ['1', '2', '3', '4', '5'])].join('\n');
+    const r = verifyWorks({ id: 'xiaohongshu' }, [
+      { title: '上一篇笔记的标题哦', plays: '900', comments: '90', likes: '9', collects: '99', shares: '999' },
+      { title: '这一篇的标题分了行', plays: '900', comments: '2', likes: '3', collects: '4', shares: '999' },
+    ], page(text, [], 'https://creator.xiaohongshu.com/new/note-manager'), 0);
+    expect(r.items[1].unverified).toEqual(['plays', 'shares']);
+    expect(r.items[1].metrics).toMatchObject({ comments: 2, likes: 3, collects: 4 });
+  });
+
+  it('太短的标题不做宽松定位（容易撞上别处的字）', () => {
+    expect(rowSlices(normalizeLines('导航 a·b·c\n别的内容'), 'abc')).toEqual([]);
+  });
+});
+
+describe('1.2.9：多屏合并时后一屏没核对上的不覆盖前一屏核对上的', () => {
+  const w = (over: Partial<CreatorWork>): CreatorWork => ({ id: 'w1', platform: 'xiaohongshu', title: '标题', metrics: {}, raw: {}, unverified: [], fetchedAt: 1, ...over });
+  it('前一屏核对上、后一屏未核实或没给：保留前一屏的数；后一屏核对上的以后一屏为准', () => {
+    const prev = w({ metrics: { plays: 100, likes: 5, comments: null }, raw: { plays: '100', likes: '5' }, unverified: ['comments'], publishedAt: '发布于 2026年11月30日 20:15' });
+    const next = w({ metrics: { plays: null, likes: 6, comments: 2 }, raw: { likes: '6', comments: '2' }, unverified: ['plays'], fetchedAt: 2 });
+    const m = mergeScreenWork(prev, next);
+    expect(m.metrics).toEqual({ plays: 100, likes: 6, comments: 2 });
+    expect(m.raw).toEqual({ plays: '100', likes: '6', comments: '2' });
+    expect(m.unverified).toEqual([]);
+    expect(m.publishedAt).toBe('发布于 2026年11月30日 20:15');
+    expect(m.fetchedAt).toBe(2);
+  });
+  it('两屏都没核对上的仍是未核实', () => {
+    const m = mergeScreenWork(w({ metrics: { plays: null }, unverified: ['plays'] }), w({ metrics: { plays: null }, unverified: ['plays'] }));
+    expect(m.unverified).toEqual(['plays']);
   });
 });

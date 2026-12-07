@@ -212,19 +212,25 @@ export const CAPTURE_SCRIPT = `(() => {
   });
 })()`;
 
+// i18n-ignore：页面原文里「内容还在加载」的字样，按原样匹配
+const LOADING_WORDS = ['加载中', '请稍候', '正在加载', 'loading'];
+/** 页面文字不到这么多字、又写着「加载中」：只是加载占位（抖音创作者中心先画导航 + 「加载中，请稍候...」，列表十来秒后才到） */
+const LOADING_MAX_CHARS = 400;
+
 /**
- * 等页面时的探测：readyState | 可见文字总长（含 shadow DOM / 同源框架）| <video> 个数 | 命中的字样序号（-1 = 没命中）。
+ * 等页面时的探测：readyState | 可见文字总长（含 shadow DOM / 同源框架）| <video> 个数 | 命中的字样序号（-1 = 没命中）| 是不是还在加载占位（1 / 0）。
  * marks 是平台「列表已出现」与「列表是空的」两组字样拼在一起（小写比对）。
  */
 export function probeScript(marks: readonly string[] = []): string {
-  return `((marks) => {
+  return `((marks, loadingWords) => {
   ${EXTRAS_JS}
   const all = (document.body ? String(document.body.innerText || '') : '') + '\\n' + extras.shadow.join('\\n') + '\\n' + extras.frames.join('\\n');
   const low = all.toLowerCase().replace(/\\s+/g, ' ');
   let hit = -1;
   for (let i = 0; i < marks.length; i++) if (marks[i] && low.includes(marks[i])) { hit = i; break; }
-  return (document.readyState || '') + '|' + all.trim().length + '|' + document.querySelectorAll('video').length + '|' + hit;
-})(${JSON.stringify(marks.map((m) => String(m || '').toLowerCase().replace(/\s+/g, ' ').trim()))})`;
+  const loading = low.trim().length < ${LOADING_MAX_CHARS} && loadingWords.some((w) => low.includes(w)) ? 1 : 0;
+  return (document.readyState || '') + '|' + all.trim().length + '|' + document.querySelectorAll('video').length + '|' + hit + '|' + loading;
+})(${JSON.stringify(marks.map((m) => String(m || '').toLowerCase().replace(/\s+/g, ' ').trim()))}, ${JSON.stringify(LOADING_WORDS)})`;
 }
 
 const PROBE_SCRIPT = probeScript();
@@ -287,6 +293,21 @@ export async function hasContextTab(contextId: string): Promise<boolean> {
   try {
     const snap = await (window as any).electronAPI?.browserTabs?.list?.();
     return Array.isArray(snap?.tabs) && snap.tabs.some((t: any) => t?.contextId === contextId);
+  } catch {
+    return false;
+  }
+}
+
+/** 这个上下文的标签是不是已经停在要读的那一页上（同一个站点、同一个路径） */
+export async function contextTabAt(contextId: string, url: string): Promise<boolean> {
+  try {
+    const snap = await (window as any).electronAPI?.browserTabs?.list?.();
+    const tab = Array.isArray(snap?.tabs) ? snap.tabs.find((x: any) => x?.contextId === contextId) : undefined;
+    if (!tab?.url) return false;
+    const now = new URL(String(tab.url));
+    const want = new URL(url);
+    const path = (u: URL) => u.pathname.replace(/\/+$/, '');
+    return /^https?:$/.test(now.protocol) && now.hostname === want.hostname && path(now) === path(want);
   } catch {
     return false;
   }
@@ -408,10 +429,11 @@ async function waitStable(contextId: string, timeoutMs: number, waitVideo: boole
     await sleep(1000);
     let probe = '';
     try { probe = String(await evalIn(contextId, script)); } catch { continue; }
-    const [state, lenRaw, videos, hitRaw] = probe.split('|');
+    const [state, lenRaw, videos, hitRaw, loadingRaw] = probe.split('|');
     const len = Number(lenRaw) || 0;
     hit = Number.isFinite(Number(hitRaw)) ? Number(hitRaw) : -1;
-    if (state === 'complete' && len > 30 && len === last && (!waitVideo || Number(videos) > 0)) {
+    // 还停在「加载中」占位：文字长度不变也不算稳定，接着等（等到超时仍是它，主进程会报「页面没加载出来」）
+    if (state === 'complete' && len > 30 && len === last && loadingRaw !== '1' && (!waitVideo || Number(videos) > 0)) {
       stable += 1;
       if (stable >= 2) {
         if (!marks.length || hit >= 0) break;
@@ -451,7 +473,13 @@ export async function capturePage(opts: CaptureOptions): Promise<PageCapture> {
   if (opts.browser === 'external') return captureExternal(opts, timeoutMs);
   const t = tabs();
   if (opts.url) {
-    await t.create({ url: opts.url, contextId: opts.contextId, source: 'agent', activate: true });
+    try {
+      await t.create({ url: opts.url, contextId: opts.contextId, source: 'agent', activate: true });
+    } catch (e) {
+      // 宿主等「整页加载完成」有 45 秒上限：慢网络下个别资源一直挂着就会超时报错，可列表这时往往已经显示出来了。
+      // 这个标签已经停在要读的那一页上就接着读（有没有内容、是不是验证页，后面照常检查）；没开出来、停在别处（登录页等）的照原样报错
+      if (!(await contextTabAt(opts.contextId, opts.url))) throw e;
+    }
   } else if (!(await hasContextTab(opts.contextId))) {
     throw new Error(i18nT('还没有打开这个平台的页面，请先点「打开」'));
   }

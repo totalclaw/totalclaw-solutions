@@ -52,7 +52,11 @@ var BILI_ARCHIVES = {
 var BILI_NAV = { key: "bili.nav", url: "https://api.bilibili.com/x/web-interface/nav" };
 var BILI_NAVSTAT = { key: "bili.navstat", url: "https://api.bilibili.com/x/web-interface/nav/stat" };
 var READ_HINTS = {
-  douyin: {},
+  douyin: {
+    hints: {
+      works: "\u4F5C\u54C1\u7BA1\u7406\u91CC\u6BCF\u6761\u4F5C\u54C1\u4F9D\u6B21\u662F\uFF1A\u5C01\u9762\u4E0A\u7684\u89C6\u9891\u65F6\u957F\uFF08\u5982 00:07\uFF09\u6216\u56FE\u7247\u5F20\u6570\uFF08\u5982 1\u5F20\u56FE\uFF09\u2014\u2014 \u8FD9\u4E24\u6837\u4E0D\u662F\u6807\u9898\uFF1B\u7136\u540E\u624D\u662F\u6807\u9898 / \u63CF\u8FF0\uFF08\u6CA1\u5199\u63CF\u8FF0\u7684\u663E\u793A\u300C\u65E0\u4F5C\u54C1\u63CF\u8FF0\u300D\uFF0C\u8FD9\u65F6\u6807\u9898\u5C31\u7167\u6284\u300C\u65E0\u4F5C\u54C1\u63CF\u8FF0\u300D\uFF09\uFF1B\u300C\u7F16\u8F91\u4F5C\u54C1 / \u8BBE\u7F6E\u6743\u9650 / \u4F5C\u54C1\u7F6E\u9876 / \u5206\u4EAB / \u5220\u9664\u4F5C\u54C1\u300D\u662F\u6309\u94AE\uFF1B\u63A5\u7740\u662F\u53D1\u5E03\u65F6\u95F4\uFF08\u5982 2026\u5E7401\u670801\u65E5 10:30\uFF09\u548C\u72B6\u6001\uFF08\u5DF2\u53D1\u5E03 \u7B49\uFF09\uFF1B\u6700\u540E\u662F\u300C\u64AD\u653E / \u70B9\u8D5E / \u8BC4\u8BBA / \u5206\u4EAB / \u6536\u85CF\u300D\u5404\u81EA\u8DDF\u7740\u4E00\u4E2A\u6570\uFF0C\u6CA1\u6709\u6570\u636E\u7684\u5199\u300C-\u300D\uFF0C\u8FD9\u65F6\u7559\u7A7A\u3002\u51E0\u6761\u4F5C\u54C1\u6807\u9898\u76F8\u540C\u65F6\u6BCF\u6761\u90FD\u8981\u5217\u51FA\uFF0C\u53D1\u5E03\u65F6\u95F4\u7167\u6284\u5404\u81EA\u90A3\u4E00\u884C\u7684\u3002"
+    }
+  },
   xiaohongshu: {
     loggedIn: ["\u7B14\u8BB0\u7BA1\u7406", "\u53D1\u5E03\u7B14\u8BB0", "\u6570\u636E\u770B\u677F"],
     ready: { works: ["\u53D1\u5E03\u4E8E"] },
@@ -806,6 +810,7 @@ function platformLabel(id) {
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/notify.ts
 var import_node_crypto = require("node:crypto");
+var import_userFacingError = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var OFFICIAL_HOSTS = {
   dingtalk: /^oapi\.dingtalk\.com$/i,
   wecom: /^qyapi\.weixin\.qq\.com$/i,
@@ -902,7 +907,7 @@ async function sendAll(channels, msg, deps) {
         deps.desktop?.(msg.title, msg.body);
         results.push({ channel: ch.id, ok: true });
       } catch (e) {
-        results.push({ channel: ch.id, ok: false, error: e?.message || String(e) });
+        results.push({ channel: ch.id, ok: false, error: (0, import_userFacingError.userFacingError)(e) });
       }
       continue;
     }
@@ -1086,13 +1091,13 @@ function rowWindow(pageNormalized, title) {
   return pageNormalized.slice(Math.max(0, at - 120), at + t.length + 400);
 }
 function rowWindows(pageNormalized, title, max = 5, stops = [], opts = {}) {
+  return rowSlices(pageNormalized, title, max, stops, opts).map((r) => r.text);
+}
+function rowSlices(pageNormalized, title, max = 5, stops = [], opts = {}) {
   const t = normalizeText(title);
-  const probe2 = titleProbe(pageNormalized, t);
-  if (probe2.length < 2) return [];
   const spans = stops.map((s2) => typeof s2 === "number" ? { at: s2, end: s2 } : s2);
   const out = [];
-  let at = pageNormalized.indexOf(probe2);
-  while (at >= 0 && out.length < max) {
+  for (const { at, end: titleEnd } of titleSpans(pageNormalized, t, max)) {
     let next = Infinity;
     let prevEnd = 0;
     for (const s2 of spans) {
@@ -1100,28 +1105,118 @@ function rowWindows(pageNormalized, title, max = 5, stops = [], opts = {}) {
       if (s2.end <= at && s2.end > prevEnd) prevEnd = s2.end;
     }
     const start = opts.numbersAfterTitle ? at : Math.max(0, at - 120, prevEnd);
-    const end = Math.min(at + t.length + 400, next);
-    out.push(pageNormalized.slice(start, end));
-    at = pageNormalized.indexOf(probe2, at + probe2.length);
+    const end = Math.min(Math.max(titleEnd, at + t.length) + 400, next);
+    out.push({ text: pageNormalized.slice(start, end), titleAt: at - start });
   }
   return out;
 }
 function titleProbe(page, t) {
   return t.length >= 2 && page.includes(t) ? t : t.slice(0, Math.min(t.length, 16));
 }
+var LOOSE_DROP = /[\s·•|,，.。:：;；!！?？"'“”‘’()（）[\]【】<>《》\-—_/\\#@~`^*+=…⏎]/;
+function looseIndex(s2) {
+  const out = [];
+  const pos = [];
+  for (let i = 0; i < s2.length; i += 1) {
+    const ch = s2[i];
+    if (LOOSE_DROP.test(ch)) continue;
+    const low = ch.toLowerCase();
+    out.push(low.length === 1 ? low : ch);
+    pos.push(i);
+  }
+  return { text: out.join(""), pos };
+}
+var looseMemo = null;
+function looseOf(page) {
+  if (looseMemo?.page !== page) looseMemo = { page, idx: looseIndex(page) };
+  return looseMemo.idx;
+}
+var SAME_TITLE_MAX = 60;
+var LOOSE_MIN = 4;
+function titleSpans(page, t, max = 5) {
+  const out = [];
+  const probe2 = titleProbe(page, t);
+  if (probe2.length >= 2) {
+    let at = page.indexOf(probe2);
+    while (at >= 0 && out.length < max) {
+      out.push({ at, end: at + probe2.length });
+      at = page.indexOf(probe2, at + probe2.length);
+    }
+  }
+  if (out.length) return out;
+  const full = looseIndex(t).text;
+  if (full.length < LOOSE_MIN) return out;
+  const idx2 = looseOf(page);
+  const key = idx2.text.includes(full) ? full : full.slice(0, 16);
+  let k = idx2.text.indexOf(key);
+  while (k >= 0 && out.length < max) {
+    out.push({ at: idx2.pos[k], end: idx2.pos[k + key.length - 1] + 1 });
+    k = idx2.text.indexOf(key, k + key.length);
+  }
+  return out;
+}
 function titleStops(pageNormalized, titles) {
   const at = /* @__PURE__ */ new Map();
   for (const raw of titles) {
-    const t = normalizeText(raw);
-    const probe2 = titleProbe(pageNormalized, t);
-    if (probe2.length < 2) continue;
-    let i = pageNormalized.indexOf(probe2);
-    for (let k = 0; i >= 0 && k < 5; k += 1) {
-      at.set(i, Math.max(at.get(i) || 0, i + probe2.length));
-      i = pageNormalized.indexOf(probe2, i + probe2.length);
-    }
+    for (const s2 of titleSpans(pageNormalized, normalizeText(raw), SAME_TITLE_MAX)) at.set(s2.at, Math.max(at.get(s2.at) || 0, s2.end));
   }
   return [...at].map(([a, end]) => ({ at: a, end })).sort((a, b2) => a.at - b2.at);
+}
+var METRIC_LABEL_TEXT = "plays=\u64AD\u653E,\u64AD\u653E\u91CF,\u64AD\u653E\u6570,\u89C2\u770B,\u89C2\u770B\u91CF,\u6D4F\u89C8,\u6D4F\u89C8\u91CF,\u9605\u8BFB,\u9605\u8BFB\u91CF,views,plays;likes=\u70B9\u8D5E,\u70B9\u8D5E\u91CF,\u70B9\u8D5E\u6570,\u8D5E,likes;comments=\u8BC4\u8BBA,\u8BC4\u8BBA\u91CF,\u8BC4\u8BBA\u6570,comments;shares=\u5206\u4EAB,\u5206\u4EAB\u91CF,\u5206\u4EAB\u6570,\u8F6C\u53D1,\u8F6C\u53D1\u91CF,shares;collects=\u6536\u85CF,\u6536\u85CF\u91CF,\u6536\u85CF\u6570,saves,favorites";
+var LABEL_TO_METRIC = new Map(
+  METRIC_LABEL_TEXT.split(";").flatMap((part) => {
+    const [key, names] = part.split("=");
+    return names.split(",").map((n) => [n, key]);
+  })
+);
+var NUM_CELL = new RegExp(`^\\d+(?:[.,]\\d+)*\\s?(?:${ALL_UNITS})?\\+?$`, "iu");
+var BLANK_CELL = /^(?:-{1,3}|—{1,2}|–|\/|暂无|无|n\/a)$/i;
+function isBlankMetric(raw) {
+  return !/\d/.test(asciiDigits(String(raw ?? "").normalize("NFKC")));
+}
+function labeledMetrics(row) {
+  const cells = row.text.slice(Math.max(0, row.titleAt)).split("\u23CE").map((c) => c.trim());
+  const out = {};
+  for (let i = 0; i + 1 < cells.length; i += 1) {
+    const key = LABEL_TO_METRIC.get(cells[i].toLowerCase());
+    if (!key) continue;
+    const next = cells[i + 1];
+    const isNum = NUM_CELL.test(next);
+    if (!isNum && !BLANK_CELL.test(next)) continue;
+    if (out[key]) break;
+    out[key] = isNum ? { value: next } : { blank: true };
+  }
+  return out;
+}
+function agreedLabels(rows) {
+  const all = rows.map(labeledMetrics);
+  const out = {};
+  for (const key of METRIC_KEYS) {
+    const seen = all.map((m) => m[key]).filter((x) => !!x);
+    if (!seen.length) continue;
+    const first = seen[0];
+    if (seen.every((x) => x.value === first.value && !!x.blank === !!first.blank)) out[key] = first;
+  }
+  return out;
+}
+function mergeScreenWork(prev, next) {
+  const metrics = { ...next.metrics };
+  const raw = { ...next.raw };
+  const had = (k) => typeof prev.metrics[k] === "number" && !prev.unverified.includes(k);
+  for (const k of METRIC_KEYS) {
+    if (typeof metrics[k] === "number" || !had(k)) continue;
+    metrics[k] = prev.metrics[k];
+    if (prev.raw?.[k]) raw[k] = prev.raw[k];
+  }
+  return {
+    ...next,
+    ...!next.publishedAt && prev.publishedAt ? { publishedAt: prev.publishedAt } : {},
+    ...!next.status && prev.status ? { status: prev.status } : {},
+    ...!next.url && prev.url ? { url: prev.url } : {},
+    metrics,
+    raw,
+    unverified: next.unverified.filter((k) => typeof metrics[k] !== "number")
+  };
 }
 function numbersAfterTitle(platform, kind) {
   return READ_HINTS[platform]?.numbersAfterTitle?.[kind] === true;
@@ -1314,7 +1409,7 @@ function verifyProfile(platform, raw, page, now) {
   const unverified = [];
   for (const key of PROFILE_METRIC_KEYS) {
     const v = tidyText(String(raw?.[key] ?? "")).slice(0, 30);
-    if (!v) continue;
+    if (!v || isBlankMetric(v)) continue;
     let ok = false;
     if (numberToken(v, forms.dot)) {
       const text = forms.lines;
@@ -1345,21 +1440,31 @@ function verifyProfile(platform, raw, page, now) {
     sourceUrl: String(page.url || "")
   };
 }
+function verbatimIn(pageNormalized, title) {
+  const t = normalizeText(title);
+  return t.length >= 2 && compactText(t).length < 2 && pageNormalized.includes(t);
+}
 function verifyWorks(def, rawItems, page, now) {
   const forms = pageForms(page, def.id);
   const list = Array.isArray(rawItems) ? rawItems.slice(0, 50) : [];
   const items = [];
   const seen = /* @__PURE__ */ new Set();
   const stats = { model: list.length, titleMissing: 0, numbers: 0, numbersFailed: 0, samples: [] };
-  const stops = titleStops(forms.lines, list.map((r) => tidyText(String(r?.title || "")).slice(0, 200)).filter((t) => t && appearsIn(forms.compact, t)));
+  const titleInText = (t) => appearsIn(forms.compact, t) || verbatimIn(forms.normalized, t);
+  const stops = titleStops(forms.lines, list.map((r) => tidyText(String(r?.title || "")).slice(0, 200)).filter((t) => t && titleInText(t)));
   const rowOpts = { numbersAfterTitle: numbersAfterTitle(def.id, "works") };
+  const titleUses = /* @__PURE__ */ new Map();
+  for (const r of list) {
+    const k = normalizeText(tidyText(String(r?.title || "")).slice(0, 200));
+    if (k) titleUses.set(k, (titleUses.get(k) || 0) + 1);
+  }
   const droppedKeys = /* @__PURE__ */ new Set();
   for (const r of list) {
     const row = r && typeof r === "object" ? r : {};
     const title = tidyText(String(row.title || "")).slice(0, 200);
     const url = verifiedLink(forms.links, row.url);
     const id = stableId(def.id, url || compactText(title).slice(0, 40), normalizeText(String(row.publishedAt || "")));
-    const inText = !!title && appearsIn(forms.compact, title);
+    const inText = !!title && titleInText(title);
     const label = title && !inText ? linkLabelWith(page.links, title) : "";
     if (!title || !inText && !label) {
       droppedKeys.add(id);
@@ -1371,11 +1476,27 @@ function verifyWorks(def, rawItems, page, now) {
     const metrics = {};
     const raw = {};
     const unverified = [];
-    const windows = inText ? rowWindows(forms.lines, title, 5, stops, rowOpts) : [canonNumbers(normalizeText(label), forms.dot)];
+    const publishedAt = tidyText(String(row.publishedAt || "")).slice(0, 40);
+    const shared = !!publishedAt && (titleUses.get(normalizeText(title)) || 0) > 1;
+    let slices = inText ? rowSlices(forms.lines, title, shared ? SAME_TITLE_MAX : 5, stops, rowOpts) : [];
+    if (slices.length > 1 && shared) {
+      const dated = slices.filter((s2) => appearsIn(compactText(s2.text.slice(Math.max(0, s2.titleAt))), publishedAt));
+      slices = dated.length ? dated : slices.slice(0, 5);
+    }
+    const windows = inText ? slices.map((s2) => s2.text) : [canonNumbers(normalizeText(label), forms.dot)];
     const around = windows[0] || "";
+    const labeled = agreedLabels(slices);
     for (const key of METRIC_KEYS) {
+      const own = labeled[key];
+      if (own?.blank) continue;
+      if (own?.value && windows.some((w) => numberAppearsIn(w, own.value, forms.dot))) {
+        stats.numbers += 1;
+        metrics[key] = parseCount(own.value, forms.dot);
+        raw[key] = own.value;
+        continue;
+      }
       const v = tidyText(String(row[key] ?? ""));
-      if (!v) continue;
+      if (!v || isBlankMetric(v)) continue;
       stats.numbers += 1;
       if (windows.some((w) => numberAppearsIn(w, v, forms.dot))) {
         metrics[key] = parseCount(v, forms.dot);
@@ -1387,7 +1508,6 @@ function verifyWorks(def, rawItems, page, now) {
         if (stats.samples.length < 3) stats.samples.push({ key, model: v.slice(0, 20), page: around ? numberSamples(inText ? afterTitle(around, title) : around, 4, forms.dot) : [] });
       }
     }
-    const publishedAt = tidyText(String(row.publishedAt || "")).slice(0, 40);
     const status = tidyText(String(row.status || "")).slice(0, 30);
     items.push({
       id,
@@ -2040,6 +2160,7 @@ function assertNotLoginPage(def, page) {
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/service.ts
+var import_userFacingError2 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var F = {
   state: `${DATA_DIR}/state.json`,
   tasks: `${DATA_DIR}/tasks.json`,
@@ -2402,7 +2523,7 @@ var CreatorHubService = class {
     try {
       return await this.deps.llm(module2, prompt, timeoutMs);
     } catch (e) {
-      throw new CreatorHubError("LLM_ERROR", (0, import_i18n4.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: e?.message || String(e) }));
+      throw new CreatorHubError("LLM_ERROR", (0, import_i18n4.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: (0, import_userFacingError2.userFacingError)(e, (0, import_i18n4.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) }));
     }
   }
   async llmJson(module2, prompt, timeoutMs = 18e4) {
@@ -2410,7 +2531,7 @@ var CreatorHubService = class {
     try {
       text = await this.deps.llm(module2, prompt, timeoutMs);
     } catch (e) {
-      throw new CreatorHubError("LLM_ERROR", (0, import_i18n4.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: e?.message || String(e) }));
+      throw new CreatorHubError("LLM_ERROR", (0, import_i18n4.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: (0, import_userFacingError2.userFacingError)(e, (0, import_i18n4.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) }));
     }
     try {
       return parseJsonLoose(text);
@@ -2442,7 +2563,8 @@ var CreatorHubService = class {
       const have = new Set(prev.items.map((x) => x.id));
       const fresh = items.filter((x) => !have.has(x.id));
       newInBatch = fresh.length;
-      items = [...prev.items.map((x) => items.find((y) => y.id === x.id) || x), ...fresh].slice(0, MAX_WORKS);
+      const again = new Map(items.map((y) => [y.id, y]));
+      items = [...prev.items.map((x) => again.has(x.id) ? mergeScreenWork(x, again.get(x.id)) : x), ...fresh].slice(0, MAX_WORKS);
     }
     const keptIds = new Set(items.map((x) => x.id));
     const prevKeys = sameBatch ? prev.droppedKeys : [];
@@ -4300,6 +4422,7 @@ var import_node_path4 = require("node:path");
 var import_node_stream2 = require("node:stream");
 var import_promises2 = require("node:stream/promises");
 var import_i18n8 = require("npm:@totalclaw/i18n");
+var import_userFacingError3 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var DownloadFailed = class extends Error {
   constructor(message, dest, bytes, total, cancelled = false) {
     super(message);
@@ -4362,7 +4485,7 @@ async function fetchFile(fetchFn, input, opts) {
     try {
       res = await fetchFn(input.url, { signal: ctrl.signal, headers, ...input.referer ? { referrer: input.referer } : {} });
     } catch (e) {
-      throw new DownloadFailed(opts.signal?.aborted ? (0, import_i18n8.t)("\u5DF2\u53D6\u6D88") : (0, import_i18n8.t)("\u8FDE\u4E0D\u4E0A\u6587\u4EF6\u5730\u5740\uFF1A{p0}", { p0: e?.message || String(e) }), dest, partBytes, input.expectedTotal, !!opts.signal?.aborted);
+      throw new DownloadFailed(opts.signal?.aborted ? (0, import_i18n8.t)("\u5DF2\u53D6\u6D88") : (0, import_i18n8.t)("\u8FDE\u4E0D\u4E0A\u6587\u4EF6\u5730\u5740\uFF1A{p0}", { p0: (0, import_userFacingError3.userFacingError)(e, (0, import_i18n8.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) }), dest, partBytes, input.expectedTotal, !!opts.signal?.aborted);
     }
     if (res.status === 416 && partBytes > 0 && dest) {
       (0, import_node_fs3.renameSync)(`${dest}.part`, dest);
@@ -9905,6 +10028,7 @@ function voiceDir(store, id) {
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/remix/ai.ts
+var import_userFacingError4 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var MODULE = "remix";
 function platformNameOf(p) {
   return p === "generic" ? (0, import_i18n17.t)("\u901A\u7528") : platformLabel(p);
@@ -9994,7 +10118,7 @@ async function aiLook(ctx, p) {
   try {
     raw = await vision(sheet, lookPrompt(frames.length));
   } catch (e) {
-    return { available: false, reason: (0, import_i18n17.t)("\u770B\u56FE\u6A21\u578B\u4E0D\u53EF\u7528\uFF08{p0}\uFF09\uFF1A\u8BF7\u5728\u300C\u8BBE\u7F6E \u2192 \u6A21\u578B\u300D\u91CC\u914D\u4E00\u4E2A\u652F\u6301\u770B\u56FE\u7684\u6A21\u578B\uFF1B\u6CA1\u6709\u770B\u56FE\u80FD\u529B\u65F6\uFF0CAI \u5BFC\u6F14\u53EA\u80FD\u4F9D\u636E\u53F0\u8BCD\u548C\u5B57\u5E55\u7ED9\u5EFA\u8BAE", { p0: String(e?.message || e).slice(0, 120) }) };
+    return { available: false, reason: (0, import_i18n17.t)("\u770B\u56FE\u6A21\u578B\u4E0D\u53EF\u7528\uFF08{p0}\uFF09\uFF1A\u8BF7\u5728\u300C\u8BBE\u7F6E \u2192 \u6A21\u578B\u300D\u91CC\u914D\u4E00\u4E2A\u652F\u6301\u770B\u56FE\u7684\u6A21\u578B\uFF1B\u6CA1\u6709\u770B\u56FE\u80FD\u529B\u65F6\uFF0CAI \u5BFC\u6F14\u53EA\u80FD\u4F9D\u636E\u53F0\u8BCD\u548C\u5B57\u5E55\u7ED9\u5EFA\u8BAE", { p0: (0, import_userFacingError4.userFacingError)(e, (0, import_i18n17.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")).slice(0, 120) }) };
   } finally {
     (0, import_node_fs13.rmSync)(dir, { recursive: true, force: true });
   }
@@ -10076,7 +10200,7 @@ async function highlightScore(ctx, cues, total) {
     const scored = verifyChapterScores(chapters, raw).map((c) => unsupportedNumbers(c.title, src).length ? { ...c, title: "" } : c);
     return { chapters: scored, scored: true };
   } catch (e) {
-    return { chapters: chapters.map((c) => ({ ...c, score: null, title: "", reason: "" })), scored: false, reason: (0, import_i18n17.t)("\u6A21\u578B\u4E0D\u53EF\u7528\uFF0C\u6CA1\u6253\u5206\uFF1A{p0}", { p0: String(e?.message || e).slice(0, 120) }) };
+    return { chapters: chapters.map((c) => ({ ...c, score: null, title: "", reason: "" })), scored: false, reason: (0, import_i18n17.t)("\u6A21\u578B\u4E0D\u53EF\u7528\uFF0C\u6CA1\u6253\u5206\uFF1A{p0}", { p0: (0, import_userFacingError4.userFacingError)(e, (0, import_i18n17.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")).slice(0, 120) }) };
   }
 }
 async function personFocus(tools, file, start, end, dir, registry) {
@@ -10139,7 +10263,7 @@ async function narrate(ctx, file, total, lang, style, platform, name) {
     raw = await vision(sheet, narrationPrompt(total, frames.length, lang || "zh", charsPerSec(lang || "zh"), style), 2500);
   } catch (e) {
     even2();
-    return { project: p, vision: false, reason: (0, import_i18n17.t)("\u770B\u56FE\u6A21\u578B\u4E0D\u53EF\u7528\uFF08{p0}\uFF09\uFF1A\u5DF2\u6309 4 \u79D2\u5207\u597D\u955C\u5934\uFF0C\u8BF7\u5728\u300C\u5206\u955C\u53F0\u672C\u300D\u91CC\u81EA\u5DF1\u5199\u65C1\u767D", { p0: String(e?.message || e).slice(0, 120) }), withNumbers: 0 };
+    return { project: p, vision: false, reason: (0, import_i18n17.t)("\u770B\u56FE\u6A21\u578B\u4E0D\u53EF\u7528\uFF08{p0}\uFF09\uFF1A\u5DF2\u6309 4 \u79D2\u5207\u597D\u955C\u5934\uFF0C\u8BF7\u5728\u300C\u5206\u955C\u53F0\u672C\u300D\u91CC\u81EA\u5DF1\u5199\u65C1\u767D", { p0: (0, import_userFacingError4.userFacingError)(e, (0, import_i18n17.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")).slice(0, 120) }), withNumbers: 0 };
   } finally {
     (0, import_node_fs13.rmSync)(dir, { recursive: true, force: true });
   }
@@ -10222,7 +10346,7 @@ async function brollMatch(ctx, p, dir, useAi) {
     }
     return { picks: aiPicks, candidates: cands.length, ai: true };
   } catch (e) {
-    return { picks, candidates: cands.length, ai: false, reason: (0, import_i18n17.t)("\u6A21\u578B\u4E0D\u53EF\u7528\uFF0C\u6539\u7528\u5173\u952E\u8BCD\u5339\u914D\uFF1A{p0}", { p0: String(e?.message || e).slice(0, 120) }) };
+    return { picks, candidates: cands.length, ai: false, reason: (0, import_i18n17.t)("\u6A21\u578B\u4E0D\u53EF\u7528\uFF0C\u6539\u7528\u5173\u952E\u8BCD\u5339\u914D\uFF1A{p0}", { p0: (0, import_userFacingError4.userFacingError)(e, (0, import_i18n17.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")).slice(0, 120) }) };
   }
 }
 function applyBroll(p, picks) {
@@ -17568,6 +17692,7 @@ function copyRuleTo(rule, platform, now) {
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/interact/service.ts
+var import_userFacingError5 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var FILES = {
   comments: `${DATA_DIR}/comments.json`,
   works: `${DATA_DIR}/works.json`,
@@ -18080,7 +18205,7 @@ var InteractService = class {
         const r = this.saveRule(copyRuleTo(src, p, this.now()));
         out.push({ platform: p, ok: true, id: r.id });
       } catch (e) {
-        out.push({ platform: p, ok: false, error: e?.message || String(e) });
+        out.push({ platform: p, ok: false, error: (0, import_userFacingError5.userFacingError)(e, (0, import_i18n34.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) });
       }
     }
     return out;
@@ -18658,6 +18783,7 @@ function ruleReplyPrompt(platformName, persona, items, hint) {
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/interact/index.ts
+var import_userFacingError6 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var SOFT = /* @__PURE__ */ new Set(["NOT_OWN_PAGE", "EMPTY_PAGE", "LLM_FORMAT", "TOO_SOON", "NO_WORK", "EMPTY_THREAD"]);
 async function soft(fn) {
   try {
@@ -18693,7 +18819,7 @@ function register6(core, h, env) {
       try {
         return (await llmHost().llm(`${MODEL_MODULE}${model}`, prompt)).text;
       } catch (e) {
-        throw new CreatorHubError("LLM_ERROR", (0, import_i18n35.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: e?.message || String(e) }));
+        throw new CreatorHubError("LLM_ERROR", (0, import_i18n35.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: (0, import_userFacingError6.userFacingError)(e, (0, import_i18n35.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) }));
       }
     },
     localBase: env.isE2E ? localBaseOf(core) : ""
@@ -19669,6 +19795,7 @@ function mcpScriptSource() {
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/assistant/mcp.ts
+var import_userFacingError7 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var MCP_SCRIPT_REL = "creator-hub/mcp/creator-hub-mcp.mjs";
 function probeMcp(o) {
   const started = Date.now();
@@ -19724,7 +19851,7 @@ function probeMcp(o) {
     child.stderr.on("data", (c) => {
       stderr = (stderr + c).slice(-2e3);
     });
-    child.on("error", (e) => done({ ok: false, tools: [], error: (0, import_i18n37.t)("\u542F\u52A8\u5931\u8D25\uFF1A{p0}", { p0: e.message }) }));
+    child.on("error", (e) => done({ ok: false, tools: [], error: (0, import_i18n37.t)("\u542F\u52A8\u5931\u8D25\uFF1A{p0}", { p0: (0, import_userFacingError7.userFacingError)(e, (0, import_i18n37.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) }) }));
     child.on("exit", (code) => done({ ok: false, tools: [], error: (0, import_i18n37.t)("\u670D\u52A1\u63D0\u524D\u9000\u51FA\uFF08\u9000\u51FA\u7801 {p0}\uFF09", { p0: String(code) }) + (stderr ? ` \xB7 ${stderr.slice(-300)}` : "") }));
     void (async () => {
       const init = await request(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "totalclaw-self-test", version: "1" } });
@@ -20272,6 +20399,7 @@ function stepAction(step) {
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-creator-hub/src/main/services/creatorHub/assistant/runner.ts
+var import_userFacingError8 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var MAX_RUNNING = 2;
 var RUN_TIMEOUT_MS = 18e4;
 var MAX_QUESTION = 2e3;
@@ -20461,7 +20589,7 @@ ${question}` });
     } catch (e) {
       if (l.stopped || !this.live.has(turnId)) return;
       this.live.delete(turnId);
-      const msg = e instanceof CreatorHubError ? e.message : (0, import_i18n39.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: e?.message || String(e) });
+      const msg = e instanceof CreatorHubError ? e.message : (0, import_i18n39.t)("\u8C03\u7528\u6A21\u578B\u5931\u8D25\uFF1A{p0}", { p0: (0, import_userFacingError8.userFacingError)(e, (0, import_i18n39.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) });
       const fin = this.d.now();
       this.d.store.updateTurn(l.conversationId, turnId, { status: "failed", partial: splitReasoning(l.partial).answer, error: clip(msg, 500), finishedAt: fin }, fin);
       this.d.emit("ai.done", { turnId, conversationId: l.conversationId, status: "failed" });

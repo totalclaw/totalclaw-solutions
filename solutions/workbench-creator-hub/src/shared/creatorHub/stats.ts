@@ -2,8 +2,9 @@
  * 多平台内容运营工作台 · 统计（纯函数，主进程报表与渲染层看板共用，不 import electron / i18n）。
  * 输入都是本机已存的数据；没有的数字一律 null，不估算、不补零冒充。
  */
+import { accountKey } from './accounts';
 import type { CreatorPlatformId } from './platforms';
-import type { CreatorHubBoot, CreatorWork, FollowerSnapshot, PlatformWorks } from './types';
+import type { AccountStatus, CreatorHubBoot, CreatorWork, FollowerSnapshot, PlatformWorks } from './types';
 
 const DAY = 24 * 3_600_000;
 
@@ -80,6 +81,49 @@ export function followerDelta(snaps: FollowerSnapshot[], platform: CreatorPlatfo
   const pts = followerSeries(snaps, platform, days, now).filter((p) => typeof p.followers === 'number') as Array<{ date: string; followers: number }>;
   if (pts.length < 2) return null;
   return pts[pts.length - 1].followers - pts[0].followers;
+}
+
+/** 工作概览「平台态势」按账号看时，一个账号的一行。数字只来自本机已存的数据，没读到的是 null（不按 0 算）。 */
+export interface AccountStat {
+  /** 账号 id（默认账号的 id 就是平台 id） */
+  accountId: string;
+  platform: CreatorPlatformId;
+  status: AccountStatus;
+  followers: number | null;
+  /** 近 7 天粉丝净增；快照不足两天 → null */
+  delta: number | null;
+  works: number;
+  /** 用这个账号在看的监控（不含已暂停的） */
+  monitors: number;
+  /** 今日入库：这个账号的监控今天新抓到的 + 今天读到的这个账号的评论 */
+  today: number;
+  /** 风控（没有 → null） */
+  risk: { needsManual: boolean; cooldownUntil?: number } | null;
+}
+
+/**
+ * 一个账号的态势。监控 / 评论按「归哪个账号」分（没写 accountId 的是这个平台的默认账号），
+ * 所以同一平台各账号的监控数、今日入库加起来 = 平台合计（指向已删除账号的记录除外）。
+ */
+export function accountStat(b: CreatorHubBoot, platform: CreatorPlatformId, accountId: string, now: number): AccountStat {
+  const day = localDay(now);
+  const mine = (x: { platform?: string; accountId?: string }): boolean => x.platform === platform && accountKey(x) === accountId;
+  const followers = b.profiles[accountId]?.metrics.followers;
+  const risk = b.risk[accountId];
+  const status = b.accounts[accountId]?.status;
+  const monitors = b.monitors.filter(mine);
+  return {
+    accountId,
+    platform,
+    status: status === 'logged_in' || status === 'logged_out' ? status : 'unknown',
+    followers: typeof followers === 'number' ? followers : null,
+    delta: followerDelta(b.followerSnapshots, accountId, 7, now),
+    works: b.works[accountId]?.items.length || 0,
+    monitors: monitors.filter((m) => !m.pausedReason).length,
+    today: monitors.reduce((n, m) => n + m.runs.filter((r) => localDay(r.at) === day).reduce((k, r) => k + r.newCount, 0), 0)
+      + b.comments.filter((c) => mine(c) && localDay(c.fetchedAt) === day).length,
+    risk: risk && risk.level > 0 ? { needsManual: !!risk.needsManual, cooldownUntil: risk.cooldownUntil } : null,
+  };
 }
 
 function sumMetric(items: CreatorWork[], key: 'plays' | 'likes' | 'comments' | 'shares'): number | null {

@@ -1693,7 +1693,7 @@
       "icon": "icon-solutions",
       "order": 245,
       "description": "抖音、小红书、快手、视频号、B 站、TikTok、YouTube 等 11 个平台的运营控制台：账号矩阵（同一平台可登录多个账号，各用独立浏览器档案）与人设组、本账号作品与每日数据、评论 / 弹幕 / 私信 AI 起草回复、自动评论规则、多平台发布与定时发布、关键词采集与主页监控、汇总预览库与链接下载、文案提取、视频二创、报表导出、AI 助手。你本人登录、你本人发布，数据只存本机。",
-      "version": "1.2.8",
+      "version": "1.2.10",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1738,10 +1738,10 @@
       "capabilities": [],
       "path": "solutions/workbench-creator-hub",
       "fileCount": 11,
-      "size": 4414185,
-      "treeDigest": "c33cf7637ba6f06f0d94f02d41a6f70a324e86a0718524d39eb1ac3b5954555b",
+      "size": 4432265,
+      "treeDigest": "1b7c08cbb7b1d3f712c861ee996c44d088c1aeae989c80282d6afccf1f076236",
       "largeAssets": [],
-      "changelog": "- 队列页「X 小时 Y 分」的英文 / 阿拉伯文 / 越南文 / 马来文译文重新由方案自带词典提供，不再依赖宿主词典里有这一条。",
+      "changelog": "- 工作概览「平台态势」可以按账号看：同一平台有多个账号时，标题旁多了「按平台 / 按账号」。按账号时每个账号一张卡，各自的登录状态、粉丝（近 7 天净增）、作品、监控、今日入库和风控；没登录的账号也列出来。按平台还是原来的各账号合计。选择记在本机，下次进来还是它。",
       "filesRef": "index/workbench-creator-hub.json"
     },
     {
