@@ -329,3 +329,26 @@ describe('我的项目树：说明文字', () => {
     expect(T.taskNote(acc, s, NOW)).toMatch(/^(逾期 \d+ 天 · )?等 .+ 接收$/);
   });
 });
+
+describe('任务视图带项目负责人（任务表「项目负责人」列）', () => {
+  it('每个任务都带上所属项目的负责人姓名和部门；项目没了 / 负责人不在通讯录时不报错', () => {
+    const inp = input();
+    expect(inp.tasks.length).toBeGreaterThan(0);
+    for (const t of inp.tasks) {
+      const v = T.taskView(t, inp, NOW);
+      const project = inp.projects.find((p) => p.id === t.projectId)!;
+      const owner = inp.org.people.find((p) => p.id === project.ownerId)!;
+      expect(v.projectOwnerId).toBe(project.ownerId);
+      expect(v.projectOwnerName).toBe(owner.name);
+      expect(v.projectOwnerDeptName).toBe(inp.org.depts.find((d) => d.id === owner.deptId)!.name);
+    }
+    // 演示数据里至少有两个项目、负责人不是同一个人（这一列确实按项目变）
+    const owners = new Set(inp.tasks.map((t) => T.taskView(t, inp, NOW).projectOwnerName));
+    expect(owners.size).toBeGreaterThan(1);
+
+    const t0 = inp.tasks[0];
+    expect(T.taskView({ ...t0, projectId: 'no-such-project' }, inp, NOW)).toMatchObject({ projectOwnerId: '', projectOwnerName: '', projectOwnerDeptName: '' });
+    const gone = { ...inp, projects: inp.projects.map((p) => (p.id === t0.projectId ? { ...p, ownerId: 'nobody' } : p)) };
+    expect(T.taskView(t0, gone, NOW)).toMatchObject({ projectOwnerId: 'nobody', projectOwnerName: '未知人员', projectOwnerDeptName: '' });
+  });
+});

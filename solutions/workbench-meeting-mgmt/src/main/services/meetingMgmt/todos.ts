@@ -71,11 +71,17 @@ export function deptName(org: MmOrg, id: string | undefined | null): string {
 
 /** 任务视图：带好显示用的名字和逾期标记 */
 export function taskView(t: MmTask, s: Pick<TodoInput, 'org' | 'projects' | 'meetings'>, now: number): MmTaskView {
+  const project = s.projects.find((p) => p.id === t.projectId);
+  const projectOwnerId = project?.ownerId || '';
+  const projectOwner = projectOwnerId ? s.org.people.find((p) => p.id === projectOwnerId) : undefined;
   return {
     ...t,
     overdue: isTaskOverdue(t, now),
     overdueDays: taskOverdueDays(t, now),
-    projectName: s.projects.find((p) => p.id === t.projectId)?.name || '',
+    projectName: project?.name || '',
+    projectOwnerId,
+    projectOwnerName: personName(s.org, projectOwnerId),
+    projectOwnerDeptName: projectOwner ? deptName(s.org, projectOwner.deptId) : '',
     meetingTitle: s.meetings.find((m) => m.id === t.meetingId)?.title || '',
     deptName: deptName(s.org, t.deptId),
     assigneeName: personName(s.org, t.assigneeId),

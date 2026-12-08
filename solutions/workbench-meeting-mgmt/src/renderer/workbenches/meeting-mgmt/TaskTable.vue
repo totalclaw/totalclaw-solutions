@@ -1,9 +1,10 @@
 <template>
   <div class="mm-tt" :class="{ ops: actions }">
-    <!-- 表头：各列可由调用方放筛选（任务页：任务名称 / 部门负责人 / 截止 / 状态） -->
+    <!-- 表头：各列可由调用方放筛选（任务页：任务名称 / 部门负责人 / 项目负责人 / 截止 / 状态） -->
     <div class="mm-tt__head" data-test="mm-tt-head">
       <span><slot name="head-title">{{ $t('任务') }}</slot></span>
       <span><slot name="head-assignee">{{ $t('部门负责人') }}</slot></span>
+      <span><slot name="head-project-owner">{{ $t('项目负责人') }}</slot></span>
       <span><slot name="head-due">{{ $t('截止') }}</slot></span>
       <span>{{ $t('进度') }}</span>
       <span><slot name="head-status">{{ $t('状态') }}</slot></span>
@@ -26,6 +27,10 @@
         <small>{{ showProject ? `${t.projectName} · ${t.meetingTitle}` : t.meetingTitle }}</small>
       </span>
       <span><PersonChip :name="t.assigneeName" :dept="t.deptName" /></span>
+      <span :data-test="`mm-task-project-owner-${t.id}`">
+        <PersonChip v-if="t.projectOwnerName" :name="t.projectOwnerName" :dept="t.projectOwnerDeptName" />
+        <template v-else>—</template>
+      </span>
       <span class="mm-tt__due" :class="{ bad: t.overdue }">
         {{ fmtDue(t.due) }}
         <small v-if="t.overdue && t.overdueDays > 0">{{ $t('逾期 {n} 天', { n: t.overdueDays }) }}</small>
@@ -44,7 +49,8 @@
 
 <script setup lang="ts">
 /**
- * 任务表（原型 03：任务 / 部门负责人 / 截止 / 进度 / 状态；任务页另有「操作」列）。
+ * 任务表（原型 03：任务 / 部门负责人 / 项目负责人 / 截止 / 进度 / 状态；任务页另有「操作」列）。
+ * 2026-12-08（2.0.45）：部门负责人后面加「项目负责人」（任务所属项目的负责人；老版本主进程不带时显示 —）。
  * 2026-12-02：去掉分组行，平铺一张表；2026-12-05 起按截止日期倒序（orderTasks），状态按表头「状态」筛。
  */
 import { computed } from 'vue';
@@ -70,8 +76,9 @@ const rows = computed(() => orderTasks(props.tasks));
 
 <style scoped>
 .mm-tt { display: grid; font-size: 13px; }
-.mm-tt__head, .mm-tt__row { display: grid; grid-template-columns: minmax(180px, 2.2fr) minmax(130px, 1.3fr) minmax(92px, 150px) minmax(120px, 1.1fr) minmax(104px, 150px); align-items: center; gap: 12px; padding: 0 16px; }
-.mm-tt.ops .mm-tt__head, .mm-tt.ops .mm-tt__row { grid-template-columns: minmax(180px, 2.2fr) minmax(130px, 1.3fr) minmax(92px, 150px) minmax(120px, 1.1fr) minmax(104px, 150px) 92px; }
+.mm-tt__head, .mm-tt__row { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(120px, 1.2fr) minmax(120px, 1.2fr) minmax(92px, 140px) minmax(120px, 1fr) minmax(96px, 140px); align-items: center; gap: 12px; padding: 0 16px; }
+.mm-tt.ops .mm-tt__head, .mm-tt.ops .mm-tt__row { grid-template-columns: minmax(180px, 2fr) minmax(120px, 1.2fr) minmax(120px, 1.2fr) minmax(92px, 140px) minmax(120px, 1fr) minmax(96px, 140px) 92px; }
+.mm-tt__row > span { min-width: 0; }
 .mm-tt__head > span { min-width: 0; display: flex; align-items: center; }
 .mm-tt__ops .ss-link { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 12.5px; }
 .mm-tt__head { height: 40px; color: var(--color-text-secondary); font-size: 12.5px; background: var(--color-bg-hover); border-radius: var(--radius-3) var(--radius-3) 0 0; }

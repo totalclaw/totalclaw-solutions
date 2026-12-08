@@ -1697,11 +1697,17 @@ function deptName(org, id) {
   return org.depts.find((d) => d.id === id)?.name || (0, import_i18n2.t)("\u672A\u77E5\u90E8\u95E8");
 }
 function taskView(t, s, now) {
+  const project = s.projects.find((p) => p.id === t.projectId);
+  const projectOwnerId = project?.ownerId || "";
+  const projectOwner = projectOwnerId ? s.org.people.find((p) => p.id === projectOwnerId) : void 0;
   return {
     ...t,
     overdue: isTaskOverdue(t, now),
     overdueDays: taskOverdueDays(t, now),
-    projectName: s.projects.find((p) => p.id === t.projectId)?.name || "",
+    projectName: project?.name || "",
+    projectOwnerId,
+    projectOwnerName: personName(s.org, projectOwnerId),
+    projectOwnerDeptName: projectOwner ? deptName(s.org, projectOwner.deptId) : "",
     meetingTitle: s.meetings.find((m) => m.id === t.meetingId)?.title || "",
     deptName: deptName(s.org, t.deptId),
     assigneeName: personName(s.org, t.assigneeId),
