@@ -1,7 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {EventEmitter} from 'node:events'
-import {libtvLogin,LOGIN_WAIT_MS} from '../local/libtv.mjs'
+import {mkdtemp,rm} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {libtvLogin,magiService,LOGIN_WAIT_MS} from '../local/libtv.mjs'
 
 // 假的 libtv login web：起来就打印带本机回调的 LibTV 登录链接；exit(code) 模拟登录完成 / 过期退出
 function fakeCli(){
@@ -62,4 +65,26 @@ test('LibTV 登录：等回调超时就结束 CLI 并报已过期', async () => 
   await login.openBrowser()
   assert.equal(runs.length,2,'过期后再点会重新起')
   runs[1].child.exit(0)
+})
+
+test('LibTV 登录：页面发的 libtvOpenLogin 经服务分发能走到系统浏览器（不报「未知的 LibTV 操作」）', async t => {
+  const root=await mkdtemp(join(tmpdir(),'frame-open-login-'))
+  t.after(()=>rm(root,{recursive:true,force:true}))
+  const {runs,spawnFn}=fakeCli()
+  const opened=[]
+  const login=libtvLogin('/bin/libtv',{spawnFn,openUrl:async url=>{opened.push(url)}})
+  let signedIn=false
+  const run=async args=>{
+    if(args[0]==='account'){if(signedIn)return {user:{uuid:'owner'}};throw Object.assign(new Error('未登录'),{status:401})}
+    assert.fail(args.join(' '))
+  }
+  const rpc=magiService(root,run,login)
+  const reply=await rpc({action:'libtvOpenLogin',input:{}})
+  assert.equal(reply.state,'pending')
+  assert.equal(reply.opened,true)
+  assert.deepEqual(opened,[runs[0].url])
+  runs[0].child.exit(0)
+  signedIn=true
+  assert.deepEqual(await rpc({action:'libtvOpenLogin',input:{}}),{state:'connected'},'已登录直接回 connected，不再开浏览器')
+  assert.equal(runs.length,1)
 })

@@ -908,7 +908,7 @@ export function magiService(root,run,login,requestGeneration=generationApi,trash
     const submitImage=action==='libtvImageSubmit'
     if(audioAction)action=action.replace('Audio','')
     if(imageAction)action=submitImage?'libtvRun':action.replace('Image','')
-    if(!['libtvAuth','libtvLogin','libtvPrepare','libtvRun','libtvStatus','libtvFile'].includes(action))throw fail('未知的 LibTV 操作。')
+    if(!['libtvAuth','libtvLogin','libtvOpenLogin','libtvPrepare','libtvRun','libtvStatus','libtvFile'].includes(action))throw fail('未知的 LibTV 操作。')
     // 用系统浏览器打开 LibTV 授权页（已登录就直接回 connected）
     if(action==='libtvOpenLogin'){
       try{await account();return {state:'connected'}}catch(err){if(err.status!==401)throw err}

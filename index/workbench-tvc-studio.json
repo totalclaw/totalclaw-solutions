@@ -1,12 +1,12 @@
 {
   "id": "workbench-tvc-studio",
-  "version": "1.2.3",
-  "treeDigest": "04fcb97bfca4e0600edd5057565152a00bbb7732f071c9594f233f864fc7e2f5",
+  "version": "1.2.4",
+  "treeDigest": "4407b2c6a934ad237666379212199e01c8abb8c15829d3298e72fe270f21e283",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 42303,
-      "sha256": "84c2cba2662d950e7ed46ca48b335898c44efd7df05351e96ed4a09138422283"
+      "size": 42729,
+      "sha256": "98b20a93a76da42129d1366e10a227b477b2fc1d799bc21a888267dc7fceacc7"
     },
     {
       "path": "README.md",
@@ -120,8 +120,8 @@
     },
     {
       "path": "app/local/libtv.mjs",
-      "size": 89905,
-      "sha256": "1ccd55d4bb358bfe23ff4531271d07d9d0d634c5c41b56e5d4a052096a993bbc"
+      "size": 89922,
+      "sha256": "95dc97c868128005154f8da0faf3a26baa26c16b8066a1d334b4bdcd7053ae5b"
     },
     {
       "path": "app/local/magi-video.mjs",
@@ -1416,7 +1416,7 @@
     {
       "path": "solution.json",
       "size": 2993,
-      "sha256": "ad1f9961397dec55561c23802d3c6940d2999d73548569d0b128575c26d4ffd9"
+      "sha256": "c913a34d3df0270152e5ee640174504d4178225067c96e1c09a1597aceef0783"
     },
     {
       "path": "src/host-modules.json",
@@ -1460,6 +1460,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.2.4",
+      "ref": "workbench-tvc-studio@1.2.4",
+      "treeDigest": "4407b2c6a934ad237666379212199e01c8abb8c15829d3298e72fe270f21e283",
+      "filesRef": "index/workbench-tvc-studio/1.2.4.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-08"
+    },
     {
       "version": "1.2.3",
       "ref": "workbench-tvc-studio@1.2.3",
