@@ -69,8 +69,8 @@
       "capabilities": [],
       "path": "solutions/workbench-edu-hub",
       "fileCount": 8,
-      "size": 239183,
-      "treeDigest": "75fdcc8506df5d73ec87d2fb47a823008ac0fedf7ef1fa14cf63beb394a57969",
+      "size": 239062,
+      "treeDigest": "bf5555e113023068ed5b419f1f4b9cb5f9ba8e5f3d59e83d5929c38d7de39d56",
       "largeAssets": [],
       "changelog": "- 报错说人话（K23）：资料解析失败、教案生成失败的原因先人话化再显示（含悬停提示），不再出现异常原文。",
       "filesRef": "index/workbench-edu-hub.json"
@@ -410,7 +410,7 @@
       "icon": "icon-solutions",
       "order": 60,
       "description": "多源数据归一、销售与库存对账、采购到货、补货调拨和出入库执行。",
-      "version": "2.0.3",
+      "version": "2.0.2",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -455,10 +455,10 @@
       "capabilities": [],
       "path": "solutions/workbench-warehouse",
       "fileCount": 8,
-      "size": 194041,
-      "treeDigest": "126c3b379d3e227b63db6904ad7ae7ebd880a1480a659fcba53ce8b321addfd0",
+      "size": 194381,
+      "treeDigest": "a07bf4a6c3d5c5a0df700d7f7f07658a7e28f5408fb784382fecf2576d05700e",
       "largeAssets": [],
-      "changelog": null,
+      "changelog": "- 界面样式改用宿主设计 token（同步 qiye-app master 的界面改造）；需要 App 2.0.6 起。\n- 数据归一页的产品名随品牌显示（白标版不再写死 TotalClaw）（同步 qiye-app yitiji 分支的品牌统一改动）。\n- 需要 App 2.0.6 起（宿主模块注册表新增 renderer/utils/brand.ts）；更早的 App 继续使用 2.0.1。",
       "filesRef": "index/workbench-warehouse.json"
     },
     {
@@ -882,8 +882,8 @@
       "capabilities": [],
       "path": "solutions/workbench-digital-human",
       "fileCount": 8,
-      "size": 113293,
-      "treeDigest": "c068099e70e8456b2f9df6b559d03493d071bf5f849bf1f419cec63729e9a082",
+      "size": 112287,
+      "treeDigest": "0d13e7b00e8f7832110907165f7667e2b14a899d34f00fc1b5cbc831bc43731c",
       "largeAssets": [],
       "changelog": "- 报错说人话（K23）：数字人状态、保存、直播起会话 / 投喂 / 插播失败与服务商不可用原因不再显示异常原文或英文原句，改为界面语言的一句话。",
       "filesRef": "index/workbench-digital-human.json"
@@ -946,8 +946,8 @@
       "capabilities": [],
       "path": "solutions/workbench-foreign-trade",
       "fileCount": 8,
-      "size": 916195,
-      "treeDigest": "a05aefc9496f8e45c6c59f2b08206cceea2b5cc27c7cb22459e2bdca55d76d38",
+      "size": 914402,
+      "treeDigest": "c1c99112129458f8dcc9baa599ea123a8f01f1becbb159d3aea4521b973e4b4b",
       "largeAssets": [
         {
           "path": "resources/bundled-skills/foreign-trade/ft-trade-knowledge-base/references/领英获客.pdf",
@@ -1082,8 +1082,8 @@
       "capabilities": [],
       "path": "solutions/workbench-finance-agent",
       "fileCount": 8,
-      "size": 777767,
-      "treeDigest": "09bd9c8b88c970421a83f59d2b22ddc361e755f00f3bc27b835fa88c6f3fa4ec",
+      "size": 777128,
+      "treeDigest": "ae4fcea73b6fdb4ad0dffc630ee143516ff9968e1250f5d3aab7b6ff8a7ac58f",
       "largeAssets": [],
       "changelog": "- 报错说人话（K23）：后台接收服务状态、模型补字段 / 识别 / 审核失败的说明不再带异常原文，改为界面语言的一句话。",
       "filesRef": "index/workbench-finance-agent.json"
@@ -1472,8 +1472,8 @@
       "capabilities": [],
       "path": "solutions/workbench-campus-ai",
       "fileCount": 8,
-      "size": 657288,
-      "treeDigest": "c4399165d2667d8065d4947cbedaa48abfb972c2f5d73675f34fcdd55c8e6340",
+      "size": 656429,
+      "treeDigest": "25b5c19f1eefd5974465f3f643c6cbbfd45b01b670ab8909c70f60059ec08a7c",
       "largeAssets": [],
       "changelog": "- 报错说人话（K23）：知识库文档构建失败、预警通知发送失败、手机助教提问失败、模型批改失败等处不再显示异常原文，改为界面语言的一句话。",
       "filesRef": "index/workbench-campus-ai.json"
@@ -1693,7 +1693,7 @@
       "icon": "icon-solutions",
       "order": 245,
       "description": "抖音、小红书、快手、视频号、B 站、TikTok、YouTube 等 11 个平台的运营控制台：账号矩阵（同一平台可登录多个账号，各用独立浏览器档案）与人设组、本账号作品与每日数据、评论 / 弹幕 / 私信 AI 起草回复、自动评论规则、多平台发布与定时发布、关键词采集与主页监控、汇总预览库与链接下载、文案提取、视频二创、报表导出、AI 助手。你本人登录、你本人发布，数据只存本机。",
-      "version": "1.2.11",
+      "version": "1.2.10",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1738,10 +1738,10 @@
       "capabilities": [],
       "path": "solutions/workbench-creator-hub",
       "fileCount": 11,
-      "size": 4433150,
-      "treeDigest": "51084399a70ffde6fab06987d9233bdc0bc7aa4f7c48c484bda42a92095ee65e",
+      "size": 4432265,
+      "treeDigest": "1b7c08cbb7b1d3f712c861ee996c44d088c1aeae989c80282d6afccf1f076236",
       "largeAssets": [],
-      "changelog": null,
+      "changelog": "- 工作概览「平台态势」可以按账号看：同一平台有多个账号时，标题旁多了「按平台 / 按账号」。按账号时每个账号一张卡，各自的登录状态、粉丝（近 7 天净增）、作品、监控、今日入库和风控；没登录的账号也列出来。按平台还是原来的各账号合计。选择记在本机，下次进来还是它。",
       "filesRef": "index/workbench-creator-hub.json"
     },
     {
@@ -2326,7 +2326,7 @@
       "icon": "icon-solutions",
       "order": 290,
       "description": "从素材整理、脚本、配音配乐到成片审核，一次准备抖音、快手、小红书和微信视频号版本。",
-      "version": "2.0.9",
+      "version": "2.0.8",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2370,10 +2370,10 @@
       "capabilities": [],
       "path": "solutions/embedded-video-studio",
       "fileCount": 7,
-      "size": 224601,
-      "treeDigest": "f88b96b16eaccf9ba23bfb4140b6c9e6fc56ae70b7ca1661cabde45924e16d5b",
+      "size": 223804,
+      "treeDigest": "085a4dae2ee09d7c8134dec3a1214113b952811a3f61ffdf79507064c40fea4a",
       "largeAssets": [],
-      "changelog": null,
+      "changelog": "- 报错说人话（K23）：成片校验没通过时的原因先人话化再显示，不再带出原始报错。",
       "filesRef": "index/embedded-video-studio.json"
     },
     {
