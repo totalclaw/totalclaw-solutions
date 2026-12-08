@@ -71,6 +71,20 @@ export const WECOM_URLS = {
   webhookDoc: 'https://developer.work.weixin.qq.com/document/path/91770',
 } as const;
 
+/**
+ * 「企业可信 IP」该填什么：泰途转发服务器的固定 IP（主进程 wecom.relay）。
+ * 直连被企业微信以 IP 不可信拒绝时，请求会改从转发服务器出去，所以全公司只用填这一个、填一次。
+ * 没有这条通道（被关掉 / 方案主进程是旧的）时给空串，界面退回「填这台电脑的出口 IP」的说法。
+ */
+export async function loadWecomRelayIp(): Promise<string> {
+  try {
+    const r = await mm<{ enabled?: boolean; ips?: string[] }>('wecom.relay');
+    return r?.enabled && r.ips?.[0] ? String(r.ips[0]) : '';
+  } catch {
+    return '';
+  }
+}
+
 /** 用系统默认浏览器打开外部网页（Electron preload 暴露在 electronAPI.openExternal） */
 export function openExternalUrl(url: string): void {
   if (!url) return;

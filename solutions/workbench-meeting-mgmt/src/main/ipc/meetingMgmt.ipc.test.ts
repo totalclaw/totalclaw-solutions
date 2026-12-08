@@ -22,6 +22,8 @@ const h = vi.hoisted(() => ({
   mobileStop: null as any,
   notifs: [] as any[],
   win: { scripts: [] as string[], shown: 0, focused: 0, restored: 0, minimized: false },
+  /** 应用的登录会话（null = 没登录）；企业微信出口凭它认人 */
+  session: null as null | { accessToken: string },
 }));
 
 vi.mock('electron', () => ({
@@ -88,6 +90,8 @@ beforeAll(() => {
       webContents: { send: (c: string, ev: unknown) => h.sent.push([c, ev]), executeJavaScript: async (js: string) => { h.win.scripts.push(js); return 'sdk'; } },
     }),
     authState: { authenticated: true }, qiyeApiProc: null,
+    // 真的 ServiceAuth 的这两个方法：readSession 没登录给 null；tryRefreshAndMe 给回新会话
+    serviceAuth: { readSession: () => h.session, tryRefreshAndMe: async () => h.session },
   } as any);
 });
 afterAll(() => rmSync(h.root, { recursive: true, force: true }));
@@ -99,6 +103,28 @@ describe('meetingMgmt.ipc', () => {
     expect(pipelineConfig().agentTranscribe).toBeTypeOf('function'); // 设置选 agent 转写时用 agent 自己的 STT
     const boot = await call('boot');
     expect(boot.me.person.name).toBe('林晓');
+  });
+
+  it('「企业可信 IP」该填什么：经真的接线拿到转发服务器的固定 IP；应用登没登录跟着会话走', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      asked.push(String(url));
+      return new Response(JSON.stringify({ ok: true, wecom: { ips: ['39.103.124.158'], tunnel: 'https://taituai.com/mm-open/api/wecom-tunnel' } }), { status: 200 });
+    }));
+    try {
+      h.session = null;
+      expect(await call('wecom.relay')).toEqual({ enabled: true, ips: ['39.103.124.158'], signedIn: false });
+      expect(asked).toEqual(['https://taituai.com/mm-open/api/egress']);
+      // 登录以后（令牌几秒内不重复读，所以等过这几秒）
+      h.session = { accessToken: 'at-u1-0123456789abcdef' };
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 4000 });
+      expect(await call('wecom.relay')).toEqual({ enabled: true, ips: ['39.103.124.158'], signedIn: true });
+      expect(asked).toHaveLength(1); // 固定 IP 十分钟内不重复问
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      h.session = null;
+    }
   });
 
   it('越权 / 未知动作：抛可读中文错误', async () => {

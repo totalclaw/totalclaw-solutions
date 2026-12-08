@@ -28,6 +28,8 @@ import { openPathGuarded } from '../utils/openPathGuarded';
 import { userFacingError } from '../utils/userFacingError';
 import { onAppWillQuit } from '../util/quitRegistry';
 import { MM_PICK_EXTENSIONS, MeetingMgmtService } from '../services/meetingMgmt/service';
+import { WecomClient } from '../services/meetingMgmt/wecom';
+import { createWecomRelay, resolveWecomRelayEndpoint } from '../services/meetingMgmt/wecomRelay';
 import { createMeetingLlm } from '../services/meetingMgmt/llm';
 import { configureMeetingPipeline } from '../services/meetingMgmt/pipeline/runtime';
 import { downloadMeetingModelFromCdn, quarantineCorruptMeetingModelFiles, type CdnDownloadResult } from '../services/meetingMgmt/setupCheck';
@@ -193,11 +195,40 @@ export function registerMeetingMgmtHandlers(deps: WorkbenchIpcDeps): () => void 
     getWindow: win,
     logger,
   });
+  // 企业微信出口：直连被企微以「出口 IP 不在企业可信 IP 里」拒绝时，改从泰途转发服务器出去（wecomRelay.ts）。
+  // 转发服务器凭应用当前登录的账号认人；令牌几秒内不重复读（同步通讯录一次几百个请求）。
+  const relayEndpoint = resolveWecomRelayEndpoint();
+  let tokenAt = 0;
+  let tokenNow = '';
+  const accountToken = (): string => {
+    if (Date.now() - tokenAt > 3000) {
+      tokenAt = Date.now();
+      try { tokenNow = String(deps.serviceAuth?.readSession?.()?.accessToken || ''); } catch { tokenNow = ''; }
+    }
+    return tokenNow;
+  };
+  const wecomRelay = relayEndpoint ? createWecomRelay({
+    endpoint: relayEndpoint,
+    getToken: accountToken,
+    refreshToken: async () => {
+      const auth = deps.serviceAuth;
+      if (typeof auth?.tryRefreshAndMe !== 'function') return '';
+      const session = await auth.tryRefreshAndMe({ forceTokenRefresh: true });
+      tokenAt = 0;
+      return String(session?.accessToken || '');
+    },
+  }) : null;
   const service = new MeetingMgmtService({
     llm: createMeetingLlm(deps),
     emit,
     logger,
     ext: {
+      createWecom: (cfg) => new WecomClient(cfg, undefined, { relay: wecomRelay }),
+      wecomRelayInfo: async () => ({
+        enabled: !!wecomRelay,
+        ips: wecomRelay ? await wecomRelay.refreshIps() : [],
+        signedIn: !!wecomRelay?.ready(),
+      }),
       desktopNotify,
       installModel: (id, onProgress, signal, opts) => installMeetingModel(id, onProgress, signal, opts, {
         installer: deps.pyPluginInstaller ?? null,
@@ -317,6 +348,7 @@ export function registerMeetingMgmtHandlers(deps: WorkbenchIpcDeps): () => void 
     if (stopped) return;
     stopped = true;
     void service.stop();
+    wecomRelay?.close();
   };
   const offQuit = onAppWillQuit('meeting-mgmt', stop, { once: true });
   // 卸载 / 停用时由宿主调用（宿主只撤 IPC 通道，后台任务要自己停）

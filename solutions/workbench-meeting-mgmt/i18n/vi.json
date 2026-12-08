@@ -2064,5 +2064,22 @@
   "指派给": "Giao cho",
   "为什么交给对方、需要注意什么": "Vì sao giao cho người này và cần lưu ý điều gì",
   "确认指派": "Xác nhận giao việc",
-  "已指派，对方会收到通知": "Đã giao. Người mới sẽ nhận được thông báo."
+  "已指派，对方会收到通知": "Đã giao. Người mới sẽ nhận được thông báo.",
+  "有自建应用（CorpID、AgentID、Secret）时，直接从企微同步通讯录，通知按人发卡片。「企业可信 IP」全公司只用填一个固定 IP，见下面的步骤。": "Nếu có ứng dụng tự xây dựng (CorpID, AgentID, Secret), danh bạ được đồng bộ trực tiếp từ WeCom và thông báo được gửi dạng thẻ cho từng người. Cả công ty chỉ cần điền một IP cố định vào \"IP doanh nghiệp tin cậy\"; xem các bước bên dưới.",
+  "同一页「企业可信 IP」：填 {ip}。这是泰途转发服务器的固定 IP，全公司只用填这一次，以后换电脑、换网络、新同事装机都不用再改": "\"IP doanh nghiệp tin cậy\" trên cùng trang: điền {ip}. Đây là IP cố định của máy chủ chuyển tiếp Taitu; cả công ty chỉ cần điền một lần, sau này đổi máy tính, đổi mạng hay đồng nghiệp mới cài đặt đều không phải sửa lại",
+  "这台电脑和企业微信之间的请求全程加密，转发服务器只负责转发，看不到 Secret、通讯录和消息内容。也可以改填这台电脑自己的公网出口 IP：不经转发，但每台电脑、每次换网络都要重新填": "Yêu cầu giữa máy tính này và WeCom được mã hóa toàn bộ; máy chủ chuyển tiếp chỉ chuyển tiếp và không thấy được Secret, danh bạ hay nội dung tin nhắn. Bạn cũng có thể điền IP công cộng đi ra của chính máy tính này: không qua chuyển tiếp, nhưng mỗi máy tính và mỗi lần đổi mạng đều phải điền lại",
+  "企业微信管理后台的「企业可信 IP」填 {ip}（泰途转发服务器的固定 IP）：全公司只用填一次，换电脑、换网络、新同事装机都不用再改。请求全程加密，转发服务器只负责转发，看不到 Secret、通讯录和消息内容": "Tại \"IP doanh nghiệp tin cậy\" trong trang quản trị WeCom, điền {ip} (IP cố định của máy chủ chuyển tiếp Taitu): cả công ty chỉ cần điền một lần, đổi máy tính, đổi mạng hay đồng nghiệp mới cài đặt đều không phải sửa lại. Yêu cầu được mã hóa toàn bộ; máy chủ chuyển tiếp chỉ chuyển tiếp và không thấy được Secret, danh bạ hay nội dung tin nhắn",
+  "连接正常（经泰途转发服务器）": "Kết nối bình thường (qua máy chủ chuyển tiếp Taitu)",
+  "企业微信的「企业可信 IP」里还没有泰途转发服务器的固定 IP：请在企业微信管理后台「应用管理 → 本应用 → 企业可信 IP」里加上 {p0}，约 1 分钟后生效。全公司只用加这一次，以后换电脑、换网络、新同事装机都不用再改（企业微信错误码 60020）": "IP cố định của máy chủ chuyển tiếp Taitu chưa có trong \"IP tin cậy của doanh nghiệp\" trên WeCom: hãy thêm {p0} tại \"Quản lý ứng dụng → Ứng dụng này → IP tin cậy của doanh nghiệp\" trong trang quản trị WeCom, có hiệu lực sau khoảng 1 phút. Cả công ty chỉ cần thêm một lần, sau này đổi máy tính, đổi mạng hay đồng nghiệp mới cài đặt đều không phải sửa lại (mã lỗi WeCom 60020)",
+  "企业可信 IP 里要有泰途转发服务器的固定 IP {p0}（全公司只用加一次，在企业微信管理后台「应用管理 → 本应用 → 企业可信 IP」）。这一次本机直连被企业微信拒绝（本机出口 IP {p1} 不在可信 IP 里），改从转发服务器出去也没成功：{p2}。请稍后重试（企业微信错误码 60020）": "IP tin cậy của doanh nghiệp cần có IP cố định của máy chủ chuyển tiếp Taitu là {p0} (cả công ty chỉ cần thêm một lần, tại \"Quản lý ứng dụng → Ứng dụng này → IP tin cậy của doanh nghiệp\" trong trang quản trị WeCom). Lần này kết nối trực tiếp từ máy này bị WeCom từ chối (IP đi ra {p1} không nằm trong IP tin cậy), và đi qua máy chủ chuyển tiếp cũng không thành công: {p2}. Vui lòng thử lại sau (mã lỗi WeCom 60020)",
+  "经泰途转发服务器连企业微信没成功：{p0}": "Không kết nối được WeCom qua máy chủ chuyển tiếp Taitu: {p0}",
+  "应用的账号登录已过期，请重新登录": "Phiên đăng nhập tài khoản của ứng dụng đã hết hạn, vui lòng đăng nhập lại",
+  "应用还没有登录账号": "Ứng dụng chưa đăng nhập tài khoản",
+  "泰途转发服务器暂时不可用": "Máy chủ chuyển tiếp Taitu tạm thời không khả dụng",
+  "泰途转发服务器繁忙": "Máy chủ chuyển tiếp Taitu đang bận",
+  "经转发服务器和企业微信的加密连接没建起来": "Không thiết lập được kết nối mã hóa tới WeCom qua máy chủ chuyển tiếp",
+  "这条通道只通往企业微信接口": "Kênh này chỉ dẫn tới API của WeCom",
+  "连不上泰途转发服务器": "Không kết nối được máy chủ chuyển tiếp Taitu",
+  "已复制": "Đã sao chép",
+  "连接中断": "Kết nối bị ngắt"
 }

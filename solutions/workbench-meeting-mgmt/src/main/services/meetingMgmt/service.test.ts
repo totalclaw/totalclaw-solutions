@@ -618,6 +618,21 @@ describe('定时提醒（只发提醒、记提醒时间，不改状态）', () =
 });
 
 describe('企业微信', () => {
+  it('「企业可信 IP」该填什么：给转发服务器的固定 IP；没接通道、问不到、给的是空都说「没有」，不抛错；手机页拿不到', async () => {
+    // 没接这条通道（单测 / 被关掉）
+    expect(await make('relay-off').call('linxiao', 'wecom.relay')).toEqual({ enabled: false, ips: [], signedIn: false });
+    const info = vi.fn(async () => ({ enabled: true, ips: ['39.103.124.158'], signedIn: true }));
+    const on = make('relay-on', { wecomRelayInfo: info });
+    expect(await on.call('linxiao', 'wecom.relay')).toEqual({ enabled: true, ips: ['39.103.124.158'], signedIn: true });
+    // 不是管理员也能看（只是一个公开的地址）；还没选身份时也不拦（第一次打开引导就要显示）
+    expect((await on.call<any>('zhouting', 'wecom.relay')).ips).toEqual(['39.103.124.158']);
+    expect((await on.call<any>('nobody-here', 'wecom.relay')).enabled).toBe(true);
+    await expect(on.call('linxiao', 'wecom.relay', {}, 'mobile')).rejects.toThrow('手机页不能执行');
+    expect(await make('relay-broken', { wecomRelayInfo: async () => { throw new Error('offline'); } }).call('linxiao', 'wecom.relay')).toEqual({ enabled: false, ips: [], signedIn: false });
+    expect(await make('relay-empty', { wecomRelayInfo: async () => ({ enabled: true, ips: [], signedIn: true }) }).call('linxiao', 'wecom.relay')).toEqual({ enabled: false, ips: [], signedIn: true });
+    expect(await make('relay-closed', { wecomRelayInfo: async () => ({ enabled: false, ips: ['1.1.1.1'], signedIn: false }) }).call('linxiao', 'wecom.relay')).toEqual({ enabled: false, ips: ['1.1.1.1'], signedIn: false });
+  });
+
   it('Secret 只进主进程（加密单独存）；配好后通知发卡片，链接带本人令牌', async () => {
     const t = make('wecom');
     const w = await t.call<any>('linxiao', 'wecom.save', { corpId: 'ww1', agentId: '1000002', secret: 'top-secret', cardBaseUrl: 'https://mm.example.com' });

@@ -236,7 +236,7 @@ var import_node_fs7 = require("node:fs");
 var import_node_path7 = require("node:path");
 var import_electron = require("electron");
 var import_ipc_contracts = require("npm:@totalclaw/ipc-contracts");
-var import_i18n19 = require("npm:@totalclaw/i18n");
+var import_i18n20 = require("npm:@totalclaw/i18n");
 var import_openPathGuarded = require("host:apps/desktop-shell/src/main/utils/openPathGuarded.ts");
 var import_userFacingError7 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var import_quitRegistry = require("host:apps/desktop-shell/src/main/util/quitRegistry.ts");
@@ -11434,9 +11434,15 @@ var WecomApiError = class extends Error {
     this.api = api;
     this.name = "WecomApiError";
   }
+  /** 这次是从哪条路出去的 */
+  route = "direct";
+  /** 走转发时：通道还没建起来就失败了（请求肯定没到企微） */
+  notSent = false;
 };
+var IP_NOT_TRUSTED = 60020;
+var ipIn = (errmsg) => /from ip:\s*([0-9a-fA-F.:]+)/i.exec(errmsg)?.[1] ?? "";
 function wecomErrorText(errcode, errmsg = "") {
-  const ip = /from ip:\s*([0-9a-fA-F.:]+)/i.exec(errmsg)?.[1];
+  const ip = ipIn(errmsg);
   switch (errcode) {
     case -1:
       return (0, import_i18n12.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7CFB\u7EDF\u7E41\u5FD9\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
@@ -11500,6 +11506,13 @@ function wecomErrorText(errcode, errmsg = "") {
 }
 var tokenCache = /* @__PURE__ */ new Map();
 var tokenInflight = /* @__PURE__ */ new Map();
+var routeCache = /* @__PURE__ */ new Map();
+function wecomUntrustedText(relayIp, localIp, relayReason = "") {
+  if (!relayReason) {
+    return (0, import_i18n12.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7684\u300C\u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u8FD8\u6CA1\u6709\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7684\u56FA\u5B9A IP\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u52A0\u4E0A {p0}\uFF0C\u7EA6 1 \u5206\u949F\u540E\u751F\u6548\u3002\u5168\u516C\u53F8\u53EA\u7528\u52A0\u8FD9\u4E00\u6B21\uFF0C\u4EE5\u540E\u6362\u7535\u8111\u3001\u6362\u7F51\u7EDC\u3001\u65B0\u540C\u4E8B\u88C5\u673A\u90FD\u4E0D\u7528\u518D\u6539\uFF08\u4F01\u4E1A\u5FAE\u4FE1\u9519\u8BEF\u7801 60020\uFF09", { p0: relayIp });
+  }
+  return (0, import_i18n12.t)("\u4F01\u4E1A\u53EF\u4FE1 IP \u91CC\u8981\u6709\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7684\u56FA\u5B9A IP {p0}\uFF08\u5168\u516C\u53F8\u53EA\u7528\u52A0\u4E00\u6B21\uFF0C\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\uFF09\u3002\u8FD9\u4E00\u6B21\u672C\u673A\u76F4\u8FDE\u88AB\u4F01\u4E1A\u5FAE\u4FE1\u62D2\u7EDD\uFF08\u672C\u673A\u51FA\u53E3 IP {p1} \u4E0D\u5728\u53EF\u4FE1 IP \u91CC\uFF09\uFF0C\u6539\u4ECE\u8F6C\u53D1\u670D\u52A1\u5668\u51FA\u53BB\u4E5F\u6CA1\u6210\u529F\uFF1A{p2}\u3002\u8BF7\u7A0D\u540E\u91CD\u8BD5\uFF08\u4F01\u4E1A\u5FAE\u4FE1\u9519\u8BEF\u7801 60020\uFF09", { p0: relayIp, p1: localIp || "-", p2: relayReason });
+}
 var str = (v) => v === void 0 || v === null ? "" : String(v);
 async function mapLimit(items, limit, fn) {
   const out = new Array(items.length);
@@ -11517,12 +11530,18 @@ var WecomClient = class {
   cfg;
   fetchImpl;
   cacheKey;
-  constructor(cfg, fetchImpl) {
+  relay;
+  constructor(cfg, fetchImpl, opts) {
     this.cfg = { corpId: str(cfg?.corpId).trim(), agentId: str(cfg?.agentId).trim(), secret: str(cfg?.secret).trim() };
     this.fetchImpl = fetchImpl ?? ((...a) => globalThis.fetch(...a));
     this.cacheKey = (0, import_node_crypto2.createHash)("sha256").update(`${this.cfg.corpId}\0${this.cfg.secret}`).digest("hex");
+    this.relay = opts?.relay ?? null;
   }
-  /** 校验配置：能取到令牌、AgentId 与 Secret 属于同一个应用、本机 IP 在可信 IP 里 */
+  /** 现在走的是哪条路（没走通过任何一条时是 direct） */
+  route() {
+    return routeCache.get(this.cacheKey) ?? "direct";
+  }
+  /** 校验配置：能取到令牌、AgentId 与 Secret 属于同一个应用、出口 IP 在可信 IP 里（直连或经转发服务器，有一条通就行） */
   async test() {
     try {
       this.checkConfig(true);
@@ -11535,7 +11554,7 @@ var WecomClient = class {
       if (agent.allow_userinfos || agent.allow_partys || agent.allow_tags) {
         if (visible === 0) return { ok: false, error: (0, import_i18n12.t)("\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u4E3A\u7A7A\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u628A\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u8BBE\u4E3A\u9700\u8981\u540C\u6B65\u7684\u90E8\u95E8"), agentName: agent.name };
       }
-      return { ok: true, agentName: agent.name };
+      return { ok: true, agentName: agent.name, ...this.relay ? { route: this.route() } : {} };
     } catch (e) {
       return { ok: false, error: (0, import_userFacingError3.userFacingError)(e, (0, import_i18n12.t)("\u8FDE\u63A5\u5931\u8D25")) };
     }
@@ -11722,33 +11741,89 @@ var WecomClient = class {
       }
     }
   }
+  /**
+   * 发一个请求：先走记住的那条路（没记住就直连）；这条路被企微以 IP 不可信拒绝、或转发通道没建起来时，
+   * 同一个请求换另一条路再发一次。换路只在「企微肯定没执行这个请求」时做，所以写接口不会被执行两遍。
+   */
   async request(api, method, query, body) {
+    const relay = this.relay?.ready() ? this.relay : null;
+    const first = relay && routeCache.get(this.cacheKey) === "relay" ? "relay" : "direct";
+    try {
+      return await this.requestVia(first, api, method, query, body);
+    } catch (e1) {
+      if (!relay || !(e1 instanceof WecomApiError) || !canSwitch(e1, method)) throw e1;
+      const second = first === "direct" ? "relay" : "direct";
+      let out;
+      try {
+        out = await this.requestVia(second, api, method, query, body);
+      } catch (e2) {
+        if (e2 instanceof WecomApiError && e2.errcode !== IP_NOT_TRUSTED && e2.errcode !== -2) {
+          routeCache.set(this.cacheKey, second);
+          throw e2;
+        }
+        throw bothFailed(e1, e2, relay, api);
+      }
+      routeCache.set(this.cacheKey, second);
+      return out;
+    }
+  }
+  async requestVia(route, api, method, query, body) {
     const qs = new URLSearchParams(query).toString();
     const url = `${WECOM_API_BASE}/${api}${qs ? `?${qs}` : ""}`;
+    const tag = (e, notSent = false) => {
+      e.route = route;
+      e.notSent = notSent;
+      return e;
+    };
+    const init = {
+      method,
+      headers: body === void 0 ? void 0 : { "Content-Type": "application/json; charset=utf-8" },
+      body: body === void 0 ? void 0 : JSON.stringify(body),
+      signal: typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(REQUEST_TIMEOUT_MS) : void 0
+    };
     let res;
     try {
-      res = await this.fetchImpl(url, {
-        method,
-        headers: body === void 0 ? void 0 : { "Content-Type": "application/json; charset=utf-8" },
-        body: body === void 0 ? void 0 : JSON.stringify(body),
-        signal: typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(REQUEST_TIMEOUT_MS) : void 0
-      });
+      res = route === "relay" && this.relay ? await this.relay.fetch(url, init) : await this.fetchImpl(url, init);
     } catch (e) {
       const reason = e?.name === "TimeoutError" ? (0, import_i18n12.t)("\u8BF7\u6C42\u8D85\u65F6") : str(e?.message) || "network";
-      throw new WecomApiError((0, import_i18n12.t)("\u8FDE\u4E0D\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\uFF08{p0}\uFF09\uFF1A\u8BF7\u68C0\u67E5\u672C\u673A\u7F51\u7EDC\uFF0C\u80FD\u5426\u8BBF\u95EE qyapi.weixin.qq.com", { p0: reason }), -2, reason, api);
+      if (route === "relay") {
+        throw tag(new WecomApiError((0, import_i18n12.t)("\u7ECF\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u8FDE\u4F01\u4E1A\u5FAE\u4FE1\u6CA1\u6210\u529F\uFF1A{p0}", { p0: reason }), -2, reason, api), e?.phase === "connect");
+      }
+      throw tag(new WecomApiError((0, import_i18n12.t)("\u8FDE\u4E0D\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\uFF08{p0}\uFF09\uFF1A\u8BF7\u68C0\u67E5\u672C\u673A\u7F51\u7EDC\uFF0C\u80FD\u5426\u8BBF\u95EE qyapi.weixin.qq.com", { p0: reason }), -2, reason, api));
     }
-    if (!res.ok) throw new WecomApiError((0, import_i18n12.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u8FD4\u56DE HTTP {p0}", { p0: res.status }), -2, `HTTP ${res.status}`, api);
+    if (!res.ok) throw tag(new WecomApiError((0, import_i18n12.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u8FD4\u56DE HTTP {p0}", { p0: res.status }), -2, `HTTP ${res.status}`, api));
     let data;
     try {
       data = await res.json();
     } catch {
-      throw new WecomApiError((0, import_i18n12.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u7684\u5185\u5BB9\u65E0\u6CD5\u89E3\u6790"), -2, "bad json", api);
+      throw tag(new WecomApiError((0, import_i18n12.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u7684\u5185\u5BB9\u65E0\u6CD5\u89E3\u6790"), -2, "bad json", api));
     }
     const code = Number(data?.errcode ?? 0);
-    if (code !== 0) throw new WecomApiError(wecomErrorText(code, str(data?.errmsg)), code, str(data?.errmsg), api);
+    if (code !== 0) throw tag(new WecomApiError(wecomErrorText(code, str(data?.errmsg)), code, str(data?.errmsg), api));
     return data;
   }
 };
+function canSwitch(e, method) {
+  if (e.errcode === IP_NOT_TRUSTED) return true;
+  return e.route === "relay" && e.errcode === -2 && (e.notSent || method === "GET");
+}
+function bothFailed(e1, e2, relay, api) {
+  const pick = (r) => [e1, e2].find((e) => e instanceof WecomApiError && e.route === r) ?? null;
+  const viaRelay = pick("relay");
+  const direct = pick("direct");
+  if (!viaRelay || !direct) return e2;
+  const relayIp = (viaRelay.errcode === IP_NOT_TRUSTED ? ipIn(viaRelay.errmsg) : "") || relay.ips()[0] || "";
+  const localIp = direct.errcode === IP_NOT_TRUSTED ? ipIn(direct.errmsg) : "";
+  if (viaRelay.errcode === IP_NOT_TRUSTED && relayIp) {
+    const err = new WecomApiError(wecomUntrustedText(relayIp, localIp), IP_NOT_TRUSTED, viaRelay.errmsg, api);
+    err.route = "relay";
+    return err;
+  }
+  if (direct.errcode === IP_NOT_TRUSTED && relayIp) {
+    return new WecomApiError(wecomUntrustedText(relayIp, localIp, viaRelay.errmsg || viaRelay.message), IP_NOT_TRUSTED, direct.errmsg, api);
+  }
+  return direct;
+}
 var HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 var escapeCardText = (s) => s.replace(/[&<>"]/g, (c) => HTML_ESCAPES[c]);
 function clipChars(s, max, ellipsis = "\u2026") {
@@ -17293,6 +17368,7 @@ var MOBILE_BLOCKED = /* @__PURE__ */ new Set([
   "demo.transcript",
   "wecom.save",
   "wecom.test",
+  "wecom.relay",
   "wecom.webhook.save",
   "wecom.webhook.test",
   "org.sync",
@@ -19382,6 +19458,12 @@ var MeetingMgmtService = class {
       if (!client) throw new Error((0, import_i18n18.t)("\u8BF7\u5148\u586B\u5199\u4F01\u4E1A\u5FAE\u4FE1\u7684 CorpID\u3001AgentID \u548C Secret"));
       return client.test();
     },
+    /** 「企业可信 IP」该填什么：转发服务器的固定 IP（引导和消息推送页显示给管理员复制）。只是一个公开的地址，不含任何企业信息 */
+    "wecom.relay": async () => {
+      const info = this.ext.wecomRelayInfo ? await this.ext.wecomRelayInfo().catch(() => null) : null;
+      const ips = (info?.ips ?? []).map((x) => String(x)).filter(Boolean).slice(0, 8);
+      return { enabled: !!info?.enabled && ips.length > 0, ips, signedIn: !!info?.signedIn };
+    },
     // ── 声纹 ──
     "voiceprint.list": async (c) => {
       const me = this.me(c);
@@ -20662,6 +20744,324 @@ function applySettingsPatch(st, patch) {
   }
 }
 
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomRelay.ts
+var import_node_http = __toESM(require("node:http"));
+var import_node_https = __toESM(require("node:https"));
+var import_node_tls = __toESM(require("node:tls"));
+var import_i18n19 = require("npm:@totalclaw/i18n");
+var WECOM_RELAY_ENDPOINT = "https://taituai.com/mm-open/api/wecom-tunnel";
+var WECOM_RELAY_BUILTIN_IPS = ["39.103.124.158"];
+var WECOM_RELAY_PROTOCOL = "tc-wecom-tunnel";
+var WECOM_HOST = "qyapi.weixin.qq.com";
+var HANDSHAKE_TIMEOUT_MS = 1e4;
+var REQUEST_TIMEOUT_MS3 = 15e3;
+var IDLE_MS = 15e3;
+var MAX_POOLED = 4;
+var MAX_BODY_BYTES = 64 * 1024 * 1024;
+var IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/;
+var WecomRelayError = class extends Error {
+  constructor(code, phase, message, status) {
+    super(message);
+    this.code = code;
+    this.phase = phase;
+    this.status = status;
+    this.name = "WecomRelayError";
+  }
+  /** 复用的连接上还没收到回应就断了（多半是对方先关的）：读接口可以换一条新连接重发 */
+  stale = false;
+  /**
+   * 原始原因（ECONNREFUSED、证书报错…），只进日志。message 里不放它：
+   * 宿主整理报错时见到这类技术字样会把整句换成通用提示，后面「该往企业可信 IP 里加哪个」的指引就丢了。
+   */
+  detail = "";
+};
+function resolveWecomRelayEndpoint(env = process.env) {
+  const raw = String(env.TOTALCLAW_MM_WECOM_RELAY ?? "").trim();
+  if (!raw) return WECOM_RELAY_ENDPOINT;
+  if (/^(off|0|false|no)$/i.test(raw)) return null;
+  try {
+    const u = new URL(raw);
+    if (u.protocol === "https:") return u.toString();
+    const loopback = u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname === "[::1]";
+    return u.protocol === "http:" && loopback ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+function relayInfoUrl(endpoint) {
+  const u = new URL(endpoint);
+  u.pathname = u.pathname.replace(/\/[^/]*$/, "/egress");
+  u.search = "";
+  return u.toString();
+}
+var reasonOf = (e) => String(e?.message || e || "").slice(0, 200);
+var withDetail = (err, cause) => {
+  err.detail = reasonOf(cause);
+  return err;
+};
+function limiter(max) {
+  let active = 0;
+  const waiting = [];
+  return async (fn) => {
+    if (active >= max) await new Promise((r) => waiting.push(r));
+    else active += 1;
+    try {
+      return await fn();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else active -= 1;
+    }
+  };
+}
+var TunnelAgent = class extends import_node_http.default.Agent {
+  constructor(open, keepAlive, idleMs) {
+    super(keepAlive ? { keepAlive: true, maxSockets: MAX_POOLED, maxFreeSockets: MAX_POOLED, timeout: idleMs, scheduling: "lifo" } : { keepAlive: false, maxSockets: Infinity });
+    this.open = open;
+  }
+  // 连接是异步建起来的：建好后交给回调，不直接返回（http.Agent 两种方式都认，见 Node 文档 agent.createConnection）
+  createConnection(_options, callback) {
+    this.open().then((s) => callback?.(null, s), (e) => callback?.(e, void 0));
+    return void 0;
+  }
+};
+function createWecomRelay(opts) {
+  const endpoint = new URL(opts.endpoint || WECOM_RELAY_ENDPOINT);
+  const handshakeMs = opts.handshakeTimeoutMs ?? HANDSHAKE_TIMEOUT_MS;
+  const requestMs = opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS3;
+  const idleMs = opts.idleMs ?? IDLE_MS;
+  let opens = 0;
+  let knownIps = [...WECOM_RELAY_BUILTIN_IPS];
+  let ipsAt = 0;
+  let ipsRunning = null;
+  const token = () => {
+    try {
+      return String(opts.getToken() || "").trim();
+    } catch {
+      return "";
+    }
+  };
+  function handshake(bearer) {
+    return new Promise((resolve4, reject) => {
+      const mod = endpoint.protocol === "http:" ? import_node_http.default : import_node_https.default;
+      let settled = false;
+      const done = (fn) => {
+        if (!settled) {
+          settled = true;
+          fn();
+        }
+      };
+      const req = mod.request({
+        host: endpoint.hostname,
+        port: endpoint.port || (endpoint.protocol === "http:" ? 80 : 443),
+        path: endpoint.pathname + endpoint.search,
+        method: "GET",
+        agent: false,
+        timeout: handshakeMs,
+        headers: { Connection: "Upgrade", Upgrade: WECOM_RELAY_PROTOCOL, Authorization: `Bearer ${bearer}` }
+      });
+      req.once("upgrade", (res, socket, head2) => {
+        if (res.statusCode !== 101 || String(res.headers.upgrade || "").toLowerCase() !== WECOM_RELAY_PROTOCOL) {
+          socket.destroy();
+          return done(() => reject(withDetail(new WecomRelayError("unreachable", "connect", (0, import_i18n19.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u6682\u65F6\u4E0D\u53EF\u7528"), res.statusCode), `unexpected upgrade ${res.statusCode}`)));
+        }
+        socket.setTimeout(0);
+        if (head2?.length) socket.unshift(head2);
+        return done(() => resolve4(socket));
+      });
+      req.once("response", (res) => {
+        res.resume();
+        const s = res.statusCode ?? 0;
+        const err = s === 401 ? new WecomRelayError("denied", "connect", (0, import_i18n19.t)("\u5E94\u7528\u7684\u8D26\u53F7\u767B\u5F55\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55"), s) : s === 429 ? new WecomRelayError("busy", "connect", (0, import_i18n19.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7E41\u5FD9"), s) : new WecomRelayError("unreachable", "connect", (0, import_i18n19.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u6682\u65F6\u4E0D\u53EF\u7528"), s);
+        done(() => reject(withDetail(err, `handshake status ${s}`)));
+      });
+      req.once("timeout", () => req.destroy(new Error("timeout")));
+      req.once("error", (e) => done(() => reject(withDetail(new WecomRelayError("unreachable", "connect", (0, import_i18n19.t)("\u8FDE\u4E0D\u4E0A\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668")), e))));
+      req.end();
+    });
+  }
+  function secure(raw) {
+    return new Promise((resolve4, reject) => {
+      let settled = false;
+      raw.on("error", () => {
+      });
+      const s = import_node_tls.default.connect({ socket: raw, servername: WECOM_HOST, ALPNProtocols: ["http/1.1"], ...opts.tls || {} });
+      s.once("close", () => raw.destroy());
+      raw.once("close", () => s.destroy());
+      const timer = setTimeout(() => s.destroy(new Error("timeout")), handshakeMs);
+      s.once("secureConnect", () => {
+        clearTimeout(timer);
+        settled = true;
+        s.setTimeout(idleMs);
+        s.on("timeout", () => s.destroy());
+        s.on("error", () => {
+        });
+        resolve4(s);
+      });
+      s.once("error", (e) => {
+        clearTimeout(timer);
+        if (settled) return;
+        settled = true;
+        raw.destroy();
+        reject(withDetail(new WecomRelayError("tls", "connect", (0, import_i18n19.t)("\u7ECF\u8F6C\u53D1\u670D\u52A1\u5668\u548C\u4F01\u4E1A\u5FAE\u4FE1\u7684\u52A0\u5BC6\u8FDE\u63A5\u6CA1\u5EFA\u8D77\u6765")), e));
+      });
+    });
+  }
+  async function open() {
+    const first = token();
+    if (!first) throw new WecomRelayError("signed-out", "connect", (0, import_i18n19.t)("\u5E94\u7528\u8FD8\u6CA1\u6709\u767B\u5F55\u8D26\u53F7"));
+    opens += 1;
+    let raw;
+    try {
+      raw = await handshake(first);
+    } catch (e) {
+      if (!(e instanceof WecomRelayError) || e.code !== "denied" || !opts.refreshToken) throw e;
+      const next = String(await opts.refreshToken().catch(() => "") || "").trim();
+      if (!next || next === first) throw e;
+      opens += 1;
+      raw = await handshake(next);
+    }
+    return secure(raw);
+  }
+  const pooled = new TunnelAgent(open, true, idleMs);
+  const oneShot = new TunnelAgent(open, false, idleMs);
+  const readSlots = limiter(MAX_POOLED);
+  const writeSlots = limiter(MAX_POOLED);
+  function once(method, path, headers, body, signal, agent) {
+    return new Promise((resolve4, reject) => {
+      let settled = false;
+      let gotResponse = false;
+      let assigned = false;
+      const finish2 = (fn) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", onAbort);
+        fn();
+      };
+      const req = import_node_http.default.request({
+        agent,
+        host: WECOM_HOST,
+        port: 443,
+        method,
+        path,
+        setHost: false,
+        headers: {
+          Host: WECOM_HOST,
+          Accept: "application/json",
+          ...headers,
+          ...body === void 0 ? {} : { "Content-Length": String(Buffer.byteLength(body)) },
+          ...agent === pooled ? {} : { Connection: "close" }
+        }
+      });
+      const fail2 = (e) => finish2(() => {
+        if (e instanceof WecomRelayError) return reject(e);
+        const timedOut = e?.name === "TimeoutError";
+        const err = withDetail(new WecomRelayError("broken", assigned ? "transfer" : "connect", timedOut ? (0, import_i18n19.t)("\u8BF7\u6C42\u8D85\u65F6") : (0, import_i18n19.t)("\u8FDE\u63A5\u4E2D\u65AD")), e);
+        err.stale = !timedOut && !gotResponse && req.reusedSocket === true;
+        return reject(err);
+      });
+      req.once("socket", () => {
+        assigned = true;
+      });
+      const timer = setTimeout(() => {
+        const e = new Error((0, import_i18n19.t)("\u8BF7\u6C42\u8D85\u65F6"));
+        e.name = "TimeoutError";
+        req.destroy(e);
+      }, requestMs);
+      const onAbort = () => {
+        req.destroy(signal?.reason ?? new Error("aborted"));
+      };
+      if (signal?.aborted) onAbort();
+      else signal?.addEventListener("abort", onAbort, { once: true });
+      req.once("error", fail2);
+      req.once("response", (res) => {
+        gotResponse = true;
+        const chunks = [];
+        let size = 0;
+        res.on("data", (c) => {
+          size += c.length;
+          if (size > MAX_BODY_BYTES) return req.destroy(new Error("response too large"));
+          chunks.push(c);
+          return void 0;
+        });
+        res.once("error", fail2);
+        res.once("aborted", () => fail2(new Error("aborted")));
+        res.once("end", () => finish2(() => resolve4({ res, data: Buffer.concat(chunks) })));
+      });
+      req.end(body);
+    });
+  }
+  async function relayFetch(url, init = {}) {
+    const u = new URL(url);
+    if (u.protocol !== "https:" || u.hostname !== WECOM_HOST || u.port && u.port !== "443") {
+      throw withDetail(new WecomRelayError("unreachable", "connect", (0, import_i18n19.t)("\u8FD9\u6761\u901A\u9053\u53EA\u901A\u5F80\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3")), u.host);
+    }
+    const method = String(init.method || "GET").toUpperCase();
+    const path = u.pathname + u.search;
+    const headers = init.headers || {};
+    let out;
+    if (method === "GET") {
+      out = await readSlots(async () => {
+        try {
+          return await once(method, path, headers, void 0, init.signal, pooled);
+        } catch (e) {
+          if (!(e instanceof WecomRelayError) || !e.stale) throw e;
+          return once(method, path, headers, void 0, init.signal, oneShot);
+        }
+      });
+    } else {
+      out = await writeSlots(() => once(method, path, headers, init.body, init.signal, oneShot));
+    }
+    const status = out.res.statusCode ?? 0;
+    const h = new Headers();
+    for (const [k, v] of Object.entries(out.res.headers)) {
+      if (v === void 0) continue;
+      try {
+        h.set(k, Array.isArray(v) ? v.join(", ") : v);
+      } catch {
+      }
+    }
+    const noBody = status === 204 || status === 205 || status === 304;
+    return new Response(noBody ? null : new Uint8Array(out.data), { status: status >= 200 && status <= 599 ? status : 502, headers: h });
+  }
+  async function refreshIps() {
+    if (Date.now() - ipsAt < 10 * 6e4) return [...knownIps];
+    if (ipsRunning) return ipsRunning;
+    ipsRunning = (async () => {
+      try {
+        const res = await globalThis.fetch(relayInfoUrl(endpoint.toString()), {
+          signal: typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(4e3) : void 0
+        });
+        const j = res.ok ? await res.json() : null;
+        const ips = Array.isArray(j?.wecom?.ips) ? j.wecom.ips.map((x) => String(x)).filter((x) => IPV4.test(x)) : [];
+        if (ips.length) {
+          knownIps = ips.slice(0, 8);
+          ipsAt = Date.now();
+        }
+      } catch {
+      }
+      return [...knownIps];
+    })();
+    try {
+      return await ipsRunning;
+    } finally {
+      ipsRunning = null;
+    }
+  }
+  return {
+    ready: () => !!token(),
+    ips: () => [...knownIps],
+    refreshIps,
+    fetch: relayFetch,
+    close: () => {
+      pooled.destroy();
+      oneShot.destroy();
+    },
+    opened: () => opens
+  };
+}
+
 // ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/llm.ts
 var import_councilChatRouter = require("host:apps/desktop-shell/src/main/services/councilChatRouter.ts");
 var import_llmReply = require("host:apps/desktop-shell/src/main/services/bidWriter/llmReply.ts");
@@ -20728,11 +21128,11 @@ async function installMeetingModel(id, onProgress, signal, opts, d) {
       await d.unload(id);
     } catch {
     }
-    if (signal.aborted) return { ok: false, error: (0, import_i18n19.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
+    if (signal.aborted) return { ok: false, error: (0, import_i18n20.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
   }
   const download = d.download ?? ((mid, o) => downloadMeetingModelFromCdn(mid, o));
   const cdn = await download(id, { signal, force, onProgress: (p) => onProgress({ percent: p.percent, line: p.line }) });
-  if (signal.aborted) return { ok: false, error: !cdn.ok ? cdn.error : (0, import_i18n19.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
+  if (signal.aborted) return { ok: false, error: !cdn.ok ? cdn.error : (0, import_i18n20.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
   if (!cdn.ok && cdn.code === "disk_full") return { ok: false, error: cdn.error };
   if (id === MEETING_HOTWORD_ID) return cdn.ok ? { ok: true } : { ok: false, error: cdn.error };
   let quarantined = null;
@@ -20741,7 +21141,7 @@ async function installMeetingModel(id, onProgress, signal, opts, d) {
     if (force && d.installer) {
       try {
         quarantined = await (d.quarantine ?? quarantineCorruptMeetingModelFiles)(id);
-        if (quarantined.moved.length) onProgress({ percent: null, line: (0, import_i18n19.t)("\u5DF2\u628A\u6821\u9A8C\u4E0D\u901A\u8FC7\u7684 {p0} \u4E2A\u6A21\u578B\u6587\u4EF6\u6682\u65F6\u79FB\u5F00\uFF0C\u6B63\u5728\u4ECE\u5907\u7528\u901A\u9053\u91CD\u65B0\u4E0B\u8F7D\u2026", { p0: quarantined.moved.length }) });
+        if (quarantined.moved.length) onProgress({ percent: null, line: (0, import_i18n20.t)("\u5DF2\u628A\u6821\u9A8C\u4E0D\u901A\u8FC7\u7684 {p0} \u4E2A\u6A21\u578B\u6587\u4EF6\u6682\u65F6\u79FB\u5F00\uFF0C\u6B63\u5728\u4ECE\u5907\u7528\u901A\u9053\u91CD\u65B0\u4E0B\u8F7D\u2026", { p0: quarantined.moved.length }) });
       } catch {
         quarantined = null;
       }
@@ -20750,7 +21150,7 @@ async function installMeetingModel(id, onProgress, signal, opts, d) {
   if (!d.installer) return cdn.ok ? { ok: true } : { ok: false, error: cdn.error };
   onProgress({
     percent: cdn.ok ? 99 : null,
-    line: cdn.ok ? (0, import_i18n19.t)("\u6A21\u578B\u5DF2\u4E0B\u8F7D\uFF0C\u6B63\u5728\u6838\u5BF9\u8FD0\u884C\u7EC4\u4EF6\u2026") : (0, import_i18n19.t)("\u6B63\u5728\u5207\u6362\u5907\u7528\u901A\u9053\u4E0B\u8F7D\u2026")
+    line: cdn.ok ? (0, import_i18n20.t)("\u6A21\u578B\u5DF2\u4E0B\u8F7D\uFF0C\u6B63\u5728\u6838\u5BF9\u8FD0\u884C\u7EC4\u4EF6\u2026") : (0, import_i18n20.t)("\u6B63\u5728\u5207\u6362\u5907\u7528\u901A\u9053\u4E0B\u8F7D\u2026")
   });
   let r;
   try {
@@ -20758,11 +21158,11 @@ async function installMeetingModel(id, onProgress, signal, opts, d) {
       if (p?.line) onProgress({ percent: typeof p.percent === "number" ? p.percent : null, line: String(p.line).slice(0, 200) });
     });
   } catch (e) {
-    r = { ok: false, error: (0, import_userFacingError7.userFacingError)(e, (0, import_i18n19.t)("\u8FD0\u884C\u7EC4\u4EF6\u5B89\u88C5\u5931\u8D25")) };
+    r = { ok: false, error: (0, import_userFacingError7.userFacingError)(e, (0, import_i18n20.t)("\u8FD0\u884C\u7EC4\u4EF6\u5B89\u88C5\u5931\u8D25")) };
   }
   if (!r?.ok) {
     quarantined?.restore();
-    return { ok: false, error: r?.error || (cdn.ok ? (0, import_i18n19.t)("\u8FD0\u884C\u7EC4\u4EF6\u5B89\u88C5\u5931\u8D25") : cdn.error) };
+    return { ok: false, error: r?.error || (cdn.ok ? (0, import_i18n20.t)("\u8FD0\u884C\u7EC4\u4EF6\u5B89\u88C5\u5931\u8D25") : cdn.error) };
   }
   quarantined?.discard();
   return { ok: true };
@@ -20838,11 +21238,42 @@ function registerMeetingMgmtHandlers(deps) {
     getWindow: win,
     logger
   });
+  const relayEndpoint = resolveWecomRelayEndpoint();
+  let tokenAt = 0;
+  let tokenNow = "";
+  const accountToken = () => {
+    if (Date.now() - tokenAt > 3e3) {
+      tokenAt = Date.now();
+      try {
+        tokenNow = String(deps.serviceAuth?.readSession?.()?.accessToken || "");
+      } catch {
+        tokenNow = "";
+      }
+    }
+    return tokenNow;
+  };
+  const wecomRelay = relayEndpoint ? createWecomRelay({
+    endpoint: relayEndpoint,
+    getToken: accountToken,
+    refreshToken: async () => {
+      const auth = deps.serviceAuth;
+      if (typeof auth?.tryRefreshAndMe !== "function") return "";
+      const session = await auth.tryRefreshAndMe({ forceTokenRefresh: true });
+      tokenAt = 0;
+      return String(session?.accessToken || "");
+    }
+  }) : null;
   const service = new MeetingMgmtService({
     llm: createMeetingLlm(deps),
     emit,
     logger,
     ext: {
+      createWecom: (cfg) => new WecomClient(cfg, void 0, { relay: wecomRelay }),
+      wecomRelayInfo: async () => ({
+        enabled: !!wecomRelay,
+        ips: wecomRelay ? await wecomRelay.refreshIps() : [],
+        signedIn: !!wecomRelay?.ready()
+      }),
       desktopNotify,
       installModel: (id, onProgress, signal, opts) => installMeetingModel(id, onProgress, signal, opts, {
         installer: deps.pyPluginInstaller ?? null,
@@ -20868,27 +21299,27 @@ function registerMeetingMgmtHandlers(deps) {
   const handlers = {
     "meeting.pickFiles": async (p) => {
       const paths = await pick({
-        title: (0, import_i18n19.t)("\u9009\u62E9\u4F1A\u8BAE\u5F55\u97F3\u3001\u5F55\u5C4F\u6216\u6587\u5B57\u8BB0\u5F55"),
+        title: (0, import_i18n20.t)("\u9009\u62E9\u4F1A\u8BAE\u5F55\u97F3\u3001\u5F55\u5C4F\u6216\u6587\u5B57\u8BB0\u5F55"),
         properties: ["openFile", "multiSelections"],
-        filters: [{ name: (0, import_i18n19.t)("\u4F1A\u8BAE\u6587\u4EF6"), extensions: MM_PICK_EXTENSIONS }, { name: (0, import_i18n19.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
+        filters: [{ name: (0, import_i18n20.t)("\u4F1A\u8BAE\u6587\u4EF6"), extensions: MM_PICK_EXTENSIONS }, { name: (0, import_i18n20.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
       });
       if (!paths.length) return null;
       return service.dispatchPc("meeting.upload", { id: p?.id, paths });
     },
     "voiceprint.import": async (p) => {
       const paths = await pick({
-        title: (0, import_i18n19.t)("\u9009\u62E9\u4E00\u6BB5 10~15 \u79D2\u7684\u672C\u4EBA\u5F55\u97F3"),
+        title: (0, import_i18n20.t)("\u9009\u62E9\u4E00\u6BB5 10~15 \u79D2\u7684\u672C\u4EBA\u5F55\u97F3"),
         properties: ["openFile"],
-        filters: [{ name: (0, import_i18n19.t)("\u5F55\u97F3"), extensions: VOICE_EXTENSIONS }, { name: (0, import_i18n19.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
+        filters: [{ name: (0, import_i18n20.t)("\u5F55\u97F3"), extensions: VOICE_EXTENSIONS }, { name: (0, import_i18n20.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
       });
       if (!paths.length) return null;
       return service.dispatchPc("voiceprint.enroll", { personId: p?.personId, path: paths[0], consent: p?.consent === true, ...typeof p?.autoLearn === "boolean" ? { autoLearn: p.autoLearn } : {} });
     },
     "org.importFile": async () => {
       const paths = await pick({
-        title: (0, import_i18n19.t)("\u9009\u62E9\u901A\u8BAF\u5F55\u8868\u683C\uFF08\u4F01\u5FAE\u540E\u53F0\u300C\u901A\u8BAF\u5F55 \u2192 \u5BFC\u51FA\u6210\u5458\u300D\u5BFC\u51FA\u7684\u6587\u4EF6\uFF09"),
+        title: (0, import_i18n20.t)("\u9009\u62E9\u901A\u8BAF\u5F55\u8868\u683C\uFF08\u4F01\u5FAE\u540E\u53F0\u300C\u901A\u8BAF\u5F55 \u2192 \u5BFC\u51FA\u6210\u5458\u300D\u5BFC\u51FA\u7684\u6587\u4EF6\uFF09"),
         properties: ["openFile"],
-        filters: [{ name: (0, import_i18n19.t)("\u8868\u683C"), extensions: ["xlsx", "xls", "csv"] }, { name: (0, import_i18n19.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
+        filters: [{ name: (0, import_i18n20.t)("\u8868\u683C"), extensions: ["xlsx", "xls", "csv"] }, { name: (0, import_i18n20.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
       });
       if (!paths.length) return null;
       return service.dispatchPc("org.import", { path: paths[0] });
@@ -20896,18 +21327,18 @@ function registerMeetingMgmtHandlers(deps) {
     "file.open": async (p) => {
       const path = service.resolveMeetingFile(service.pcActorId(), p);
       const err = await (0, import_openPathGuarded.openPathGuarded)(path);
-      if (err) throw new Error((0, import_i18n19.t)("\u6253\u5F00\u6587\u4EF6\u5931\u8D25\uFF1A{p0}", { p0: err }));
+      if (err) throw new Error((0, import_i18n20.t)("\u6253\u5F00\u6587\u4EF6\u5931\u8D25\uFF1A{p0}", { p0: err }));
       return true;
     },
     "meeting.exportAudio": async (p) => {
       const src = service.resolveMeetingAudioExport(service.pcActorId(), p);
       const ext = (0, import_node_path7.extname)(src.defaultName).replace(/^\./, "").toLowerCase();
       const dest = await pickSave({
-        title: (0, import_i18n19.t)("\u5BFC\u51FA\u4F1A\u8BAE\u5F55\u97F3"),
+        title: (0, import_i18n20.t)("\u5BFC\u51FA\u4F1A\u8BAE\u5F55\u97F3"),
         defaultPath: src.defaultName,
         filters: [
           ...ext ? [{ name: ext.toUpperCase(), extensions: [ext] }] : [],
-          { name: (0, import_i18n19.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }
+          { name: (0, import_i18n20.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }
         ]
       });
       if (!dest) return null;
@@ -20932,14 +21363,14 @@ function registerMeetingMgmtHandlers(deps) {
     "meeting.exportClips": async (p) => {
       const plan = await service.prepareClipExport(service.pcActorId(), p);
       const dest = await pickSave({
-        title: plan.segments > 1 ? (0, import_i18n19.t)("\u5BFC\u51FA\u6240\u9009\u53D1\u8A00\u7684\u5F55\u97F3") : (0, import_i18n19.t)("\u5BFC\u51FA\u8FD9\u6BB5\u53D1\u8A00\u7684\u5F55\u97F3"),
+        title: plan.segments > 1 ? (0, import_i18n20.t)("\u5BFC\u51FA\u6240\u9009\u53D1\u8A00\u7684\u5F55\u97F3") : (0, import_i18n20.t)("\u5BFC\u51FA\u8FD9\u6BB5\u53D1\u8A00\u7684\u5F55\u97F3"),
         defaultPath: `${plan.defaultName}.wav`,
-        filters: [{ name: "WAV", extensions: ["wav"] }, { name: (0, import_i18n19.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
+        filters: [{ name: "WAV", extensions: ["wav"] }, { name: (0, import_i18n20.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
       });
       if (!dest) return null;
       const out = (0, import_node_path7.resolve)(dest);
       const own = [...(plan.sources || []).map((x) => x.path).filter(Boolean), plan.wav16k || ""].filter(Boolean).map((x) => (0, import_node_path7.resolve)(x));
-      if (own.includes(out)) throw new Error((0, import_i18n19.t)("\u4E0D\u80FD\u5B58\u6210\u4F1A\u8BAE\u81EA\u5DF1\u7684\u5F55\u97F3\u6587\u4EF6\uFF0C\u8BF7\u6362\u4E00\u4E2A\u6587\u4EF6\u540D"));
+      if (own.includes(out)) throw new Error((0, import_i18n20.t)("\u4E0D\u80FD\u5B58\u6210\u4F1A\u8BAE\u81EA\u5DF1\u7684\u5F55\u97F3\u6587\u4EF6\uFF0C\u8BF7\u6362\u4E00\u4E2A\u6587\u4EF6\u540D"));
       const r = await service.renderClipExport(plan, out, p?.withText === true);
       return { ...r, name: (0, import_node_path7.basename)(r.path), ...r.textPath ? { textName: (0, import_node_path7.basename)(r.textPath) } : {} };
     }
@@ -20960,6 +21391,7 @@ function registerMeetingMgmtHandlers(deps) {
     if (stopped) return;
     stopped = true;
     void service.stop();
+    wecomRelay?.close();
   };
   const offQuit = (0, import_quitRegistry.onAppWillQuit)("meeting-mgmt", stop, { once: true });
   return () => {

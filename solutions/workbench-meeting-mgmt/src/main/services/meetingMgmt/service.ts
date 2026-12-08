@@ -75,7 +75,7 @@ export interface PipelineInputLike {
 }
 
 export interface WecomLike {
-  test(): Promise<{ ok: boolean; error?: string }>;
+  test(): Promise<{ ok: boolean; error?: string; route?: 'direct' | 'relay' }>;
   fetchOrg(): Promise<{ depts: MmDept[]; people: MmPerson[] }>;
   sendCard(toUserIds: string[], card: { title: string; description: string; url: string; btntxt?: string }): Promise<{ ok: boolean; error?: string }>;
 }
@@ -103,6 +103,11 @@ export interface MmExternals {
   meetingVoiceSample(workDir: string, ranges: Array<{ start: number; end: number }>): Promise<{ vector?: number[]; vector2?: number[]; seconds: number } | null>;
   exportSpeakerClip(i: { meeting: MmMeeting; label: string; workDir: string }): Promise<string | null>;
   createWecom(cfg: { corpId: string; agentId: string; secret: string }): WecomLike;
+  /**
+   * 企业微信出口（泰途转发服务器）：enabled = 有这条通道；ips = 它对外的固定 IP（管理员往「企业可信 IP」里填的就是它）；
+   * signedIn = 应用有登录账号（通道凭它认人）。没接这条通道的环境（单测）不给。
+   */
+  wecomRelayInfo?(): Promise<{ enabled: boolean; ips: string[]; signedIn: boolean }>;
   createWebhook(url: string): WebhookLike;
   diffOrg(prev: MmOrg, next: { depts: MmDept[]; people: MmPerson[] }): { added: string[]; changed: string[]; left: string[] };
   noticeCard(n: MmNotice, ctx: { linkFor: (personId: string, link: MmLink) => string; footnote?: string }): { title: string; description: string; url: string; btntxt: string };
@@ -241,7 +246,7 @@ export const MM_PICK_EXTENSIONS = [...AUDIO_EXT, ...VIDEO_EXT, ...TRANSCRIPT_EXT
 /** 手机页不能执行的动作（只在电脑端：切身份、选文件、开手机页服务、演示数据、企微 / 系统设置写入） */
 const MOBILE_BLOCKED = new Set([
   'identity.set', 'meeting.pickFiles', 'meeting.exportAudio', 'file.open', 'mobile.start', 'mobile.stop', 'mobile.status', 'mobile.link', 'demo.load', 'demo.clear', 'demo.transcript',
-  'wecom.save', 'wecom.test', 'wecom.webhook.save', 'wecom.webhook.test', 'org.sync', 'org.import', 'org.person.contact',
+  'wecom.save', 'wecom.test', 'wecom.relay', 'wecom.webhook.save', 'wecom.webhook.test', 'org.sync', 'org.import', 'org.person.contact',
   'setup.status', 'setup.finish', 'setup.llmTest', 'voiceprint.enrollData', 'wecom.secret.reveal', 'settings.save', 'voiceprint.link', 'voiceprint.send', 'voiceprint.import',
   'asr.mode.save', 'asr.cloud.save', 'asr.cloud.test', 'asr.cloud.reveal', 'model.download.status', 'model.download.start',
 ]);
@@ -2286,6 +2291,13 @@ export class MeetingMgmtService {
       const client = this.wecomClient();
       if (!client) throw new Error(i18nT('请先填写企业微信的 CorpID、AgentID 和 Secret'));
       return client.test();
+    },
+
+    /** 「企业可信 IP」该填什么：转发服务器的固定 IP（引导和消息推送页显示给管理员复制）。只是一个公开的地址，不含任何企业信息 */
+    'wecom.relay': async () => {
+      const info = this.ext.wecomRelayInfo ? await this.ext.wecomRelayInfo().catch(() => null) : null;
+      const ips = (info?.ips ?? []).map((x) => String(x)).filter(Boolean).slice(0, 8);
+      return { enabled: !!info?.enabled && ips.length > 0, ips, signedIn: !!info?.signedIn };
     },
 
     // ── 声纹 ──

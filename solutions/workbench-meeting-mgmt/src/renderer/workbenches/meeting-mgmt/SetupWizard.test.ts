@@ -272,6 +272,70 @@ describe('配置引导', () => {
     expect(w.find('[data-test="mm-setup-egress-ip"]').text()).toContain('113.57.20.8');
   });
 
+  it('企业可信 IP 的说明：有转发通道时让人填转发服务器的固定 IP（全公司一次），能一键复制；没有这条通道时还是原来的说法', async () => {
+    // 没有这条通道（方案主进程是旧的 / 被关掉）：原来的说法，不出现固定 IP
+    const off = setup();
+    await flushPromises();
+    await off.w.find('[data-test="mm-setup-step-org"]').trigger('click');
+    expect(off.names()).toContain('wecom.relay');
+    expect(off.w.find('[data-test="mm-setup-relay-ip"]').exists()).toBe(false);
+    expect(off.w.find('[data-test="mm-setup-app-guide"]').text()).toContain('填这台电脑所在网络的公网出口 IP');
+    expect(off.w.text()).toContain('且本机出口 IP 在企业可信 IP 里');
+    off.w.unmount();
+
+    const on = setup();
+    const invoke = (window as any).electronAPI.workbenches.meetingMgmt.invoke;
+    const base = invoke.getMockImplementation()!;
+    invoke.mockImplementation(async (a: string, p: any) => (a === 'wecom.relay' ? { enabled: true, ips: ['39.103.124.158', '1.1.1.1'], signedIn: true } : base(a, p)));
+    const w = mount(SetupWizard, { global: { plugins: [createPinia()], mocks: { $t } }, attachTo: document.body });
+    wrappers.push(w);
+    await flushPromises();
+    await w.find('[data-test="mm-setup-step-org"]').trigger('click');
+    const li = w.find('[data-test="mm-setup-relay-ip"]');
+    expect(li.text()).toContain('填 39.103.124.158。这是泰途转发服务器的固定 IP，全公司只用填这一次');
+    expect(li.text()).toContain('看不到 Secret、通讯录和消息内容');
+    expect(w.find('[data-test="mm-setup-app-guide"]').text()).not.toContain('填这台电脑所在网络的公网出口 IP');
+    expect(w.text()).toContain('「企业可信 IP」全公司只用填一个固定 IP');
+    expect(w.text()).not.toContain('且本机出口 IP 在企业可信 IP 里');
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await w.find('[data-test="mm-setup-relay-ip-copy"]').trigger('click');
+    await flushPromises();
+    expect(writeText).toHaveBeenCalledWith('39.103.124.158');
+    expect(w.find('[data-test="mm-setup-relay-ip-copy"]').text()).toBe('已复制');
+    void on;
+  });
+
+  it.each([
+    ['两条路都被企微拒绝', '企业微信的「企业可信 IP」里还没有泰途转发服务器的固定 IP：请在企业微信管理后台「应用管理 → 本应用 → 企业可信 IP」里加上 39.103.124.158，约 1 分钟后生效。全公司只用加这一次，以后换电脑、换网络、新同事装机都不用再改（企业微信错误码 60020）'],
+    ['直连被拒、转发通道没通', '企业可信 IP 里要有泰途转发服务器的固定 IP 39.103.124.158（全公司只用加一次，在企业微信管理后台「应用管理 → 本应用 → 企业可信 IP」）。这一次本机直连被企业微信拒绝（本机出口 IP 113.57.20.8 不在可信 IP 里），改从转发服务器出去也没成功：连不上泰途转发服务器。请稍后重试（企业微信错误码 60020）'],
+    // 别的语言界面：主进程给的是译文，认的是句子里的企微错误码（各语言的译文都留着它），不靠「可信 IP」这几个字
+    ['英文界面的译文', 'The Trusted Corporate IPs must include the Taitu relay server\'s fixed IP 39.103.124.158 (the whole company adds it only once). This time WeCom rejected the direct connection from this computer (its outbound IP 113.57.20.8 is not a trusted IP), and going out through the relay server did not succeed either: Cannot connect to the Taitu relay server. Please try again later (WeCom error code 60020)'],
+    ['阿语界面的译文', 'عنوان IP الثابت لخادم الترحيل من Taitu غير مدرج بعد: أضف 39.103.124.158 في لوحة إدارة WeCom (رمز خطأ WeCom 60020)'],
+  ])('同步失败（%s）：单独显示出来给人复制的是转发服务器的固定 IP，不是这台电脑的 IP', async (_name, err) => {
+    setup();
+    const invoke = (window as any).electronAPI.workbenches.meetingMgmt.invoke;
+    invoke.mockImplementation(async (a: string) => {
+      if (a === 'setup.status') return status();
+      if (a === 'wecom.save') return {};
+      if (a === 'wecom.relay') return { enabled: true, ips: ['39.103.124.158'], signedIn: true };
+      if (a === 'org.sync') return { error: err, added: [], changed: [], left: [] };
+      return null;
+    });
+    const w = mount(SetupWizard, { global: { plugins: [createPinia()], mocks: { $t } } });
+    wrappers.push(w);
+    await flushPromises();
+    await w.find('[data-test="mm-setup-step-org"]').trigger('click');
+    await w.find('[data-test="mm-setup-corp"]').setValue('ww123');
+    await w.find('[data-test="mm-setup-agent"]').setValue('1000002');
+    await w.find('[data-test="mm-setup-secret"]').setValue('s3cret');
+    await w.find('[data-test="mm-setup-app-sync"]').trigger('click');
+    await flushPromises();
+    const note = w.find('[data-test="mm-setup-egress-ip"]');
+    expect(note.text()).toContain('39.103.124.158');
+    expect(note.text()).not.toContain('113.57.20.8');
+  });
+
   it.each(['en-US', 'ar', 'ms', 'vi'])('%s 界面：出口 IP 不在可信 IP 里的错误是译文，照样把 IP 单独显示出来；别的错误里碰巧有 IP 的不显示（审查 R12）', async (locale) => {
     setup();
     const prev = i18n.global.locale.value;

@@ -676,6 +676,14 @@
     {
       "path": "src/shared/meetingMgmt/types.ts",
       "from": "shared/meetingMgmt/types.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/wecomRelay.ts",
+      "from": "main/services/meetingMgmt/wecomRelay.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/wecomRelay.test.ts",
+      "from": "main/services/meetingMgmt/wecomRelay.test.ts"
     }
   ],
   "sdkFiles": []

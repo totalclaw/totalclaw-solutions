@@ -965,6 +965,46 @@ describe('系统设置页签', () => {
     expect(r.find('[data-test="mm-roles-save"]').attributes('disabled')).toBeDefined();
   });
 
+  it('消息推送：有转发通道时告诉管理员「企业可信 IP」填哪个固定 IP、能复制；测试连接成功时说明走的是转发；没有这条通道时不显示', async () => {
+    const s0 = { ...MM_DEFAULT_SETTINGS, adminIds: ['u9'], wecom: { corpId: 'ww1', agentId: '1000002', hasSecret: true } };
+    const mountWecom = () => {
+      const w = mount(SettingsWecom, { props: { settings: s0 }, attachTo: document.body, global: { plugins: [createPinia()], mocks: { $t }, stubs: { teleport: true, PushFailedList: true } } });
+      wrappers.push(w);
+      return w;
+    };
+    install({ ...settingsHandlers(), 'wecom.relay': () => ({ enabled: true, ips: ['39.103.124.158'], signedIn: true }), 'wecom.test': () => ({ ok: true, agentName: '会议助手', route: 'relay' }) });
+    const w = mountWecom();
+    await flushPromises();
+    const note = w.find('[data-test="mm-wecom-relay-ip"]');
+    expect(note.text()).toContain('「企业可信 IP」填 39.103.124.158（泰途转发服务器的固定 IP）：全公司只用填一次');
+    const writeText = vi.fn(async () => ({ ok: true }));
+    (window as any).electronAPI.writeClipboardText = writeText;
+    await w.find('[data-test="mm-wecom-relay-ip-copy"]').trigger('click');
+    await flushPromises();
+    expect(writeText).toHaveBeenCalledWith('39.103.124.158');
+    expect(w.find('[data-test="mm-wecom-relay-ip-copy"]').text()).toBe('已复制');
+    await w.find('[data-test="mm-wecom-test"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-wecom-test-result"]').text()).toBe('连接正常（经泰途转发服务器）');
+
+    // 直连就通：还是原来那句
+    install({ ...settingsHandlers(), 'wecom.relay': () => ({ enabled: true, ips: ['39.103.124.158'], signedIn: true }), 'wecom.test': () => ({ ok: true, route: 'direct' }) });
+    const d = mountWecom();
+    await flushPromises();
+    await d.find('[data-test="mm-wecom-test"]').trigger('click');
+    await flushPromises();
+    expect(d.find('[data-test="mm-wecom-test-result"]').text()).toBe('连接正常');
+
+    // 没有这条通道（被关掉 / 方案主进程是旧的、不认这个动作）：不显示这一条，其余照常
+    for (const relay of [() => ({ enabled: false, ips: [], signedIn: false }), () => { throw new Error('未知操作：wecom.relay'); }]) {
+      install({ ...settingsHandlers(), 'wecom.relay': relay, 'wecom.test': () => ({ ok: true }) });
+      const off = mountWecom();
+      await flushPromises();
+      expect(off.find('[data-test="mm-wecom-relay-ip"]').exists()).toBe(false);
+      expect(off.find('[data-test="mm-wecom-save"]').exists()).toBe(true);
+    }
+  });
+
   it('消息推送：CorpID 填了没保存，先保存群机器人（设置随之刷新）—— CorpID 和 Secret 都还在；没动过的字段跟着新设置走', async () => {
     install({ ...settingsHandlers(), 'wecom.webhook.save': () => ({}) });
     const s0 = { ...MM_DEFAULT_SETTINGS, adminIds: ['u9'], wecom: { corpId: '', agentId: '', hasSecret: false } };

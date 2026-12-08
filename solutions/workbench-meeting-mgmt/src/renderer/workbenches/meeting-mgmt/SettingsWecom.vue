@@ -10,7 +10,7 @@
     </header>
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
     <p v-if="testResult" class="ss-note" :class="testResult.ok ? 'ok' : 'danger'" data-test="mm-wecom-test-result">
-      <i :class="testResult.ok ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'"></i>{{ testResult.ok ? $t('连接正常') : errorText(testResult.error, $t('连接失败')) }}
+      <i :class="testResult.ok ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'"></i>{{ testResult.ok ? (testResult.route === 'relay' ? $t('连接正常（经泰途转发服务器）') : $t('连接正常')) : errorText(testResult.error, $t('连接失败')) }}
     </p>
 
     <section class="mm-sw__form">
@@ -30,6 +30,11 @@
         <input v-model="form.cardBaseUrl" type="url" :placeholder="$t('留空 = 用手机页服务的局域网地址，如 http://192.168.1.10:8260')" spellcheck="false" data-test="mm-wecom-base" />
       </label>
       <p class="ss-muted">{{ $t('Secret 只保存在本机（系统加密存储），不会显示出来。卡片按钮会跳到「前缀 + 每人专属链接」，员工手机要能访问这个地址（同一局域网或可信域名）。CorpID 和 AgentID 都清空后保存 = 断开企微。') }}</p>
+      <p v-if="relayIp" class="ss-note mm-sw__relay" data-test="mm-wecom-relay-ip">
+        <i class="ri-global-line"></i>
+        <span>{{ $t('企业微信管理后台的「企业可信 IP」填 {ip}（泰途转发服务器的固定 IP）：全公司只用填一次，换电脑、换网络、新同事装机都不用再改。请求全程加密，转发服务器只负责转发，看不到 Secret、通讯录和消息内容', { ip: relayIp }) }}</span>
+        <button type="button" class="ss-btn sm" data-test="mm-wecom-relay-ip-copy" @click="copyRelayIp">{{ copied ? $t('已复制') : $t('复制') }}</button>
+      </p>
       <div class="ss-actions">
         <button type="button" class="ss-btn primary" :disabled="busy || !canSave" data-test="mm-wecom-save" @click="save"><i :class="busy && acting === 'save' ? 'ri-loader-4-line spin' : 'ri-save-line'"></i>{{ $t('保存') }}</button>
         <button type="button" class="ss-btn" :disabled="busy || (!settings.wecom.hasSecret && !connected)" data-test="mm-wecom-test" @click="test"><i :class="busy && acting === 'test' ? 'ri-loader-4-line spin' : 'ri-plug-line'"></i>{{ $t('测试连接') }}</button>
@@ -84,12 +89,13 @@
 
 <script setup lang="ts">
 /** 消息推送：企微 CorpID / AgentID / Secret（只写不回显）/ 卡片跳转前缀，测试连接；13 类通知说明 */
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import type { MmSettings } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useDialog } from '../../composables/useDialog';
 import { useNotificationStore } from '../../stores/notification';
-import { errorMessage, errorText, mm, mmBoot, openExternalUrl, refreshBoot, WECOM_URLS } from './shared';
+import { errorMessage, errorText, loadWecomRelayIp, mm, mmBoot, openExternalUrl, refreshBoot, WECOM_URLS } from './shared';
+import { copyText } from './pagesLogic';
 import PushFailedList from './PushFailedList.vue';
 
 const props = defineProps<{ settings: MmSettings }>();
@@ -118,8 +124,18 @@ const notif = useNotificationStore();
 const busy = ref(false);
 const acting = ref<'' | 'save' | 'test' | 'hook' | 'hookTest'>('');
 const error = ref('');
-const testResult = ref<{ ok: boolean; error?: string } | null>(null);
+const testResult = ref<{ ok: boolean; error?: string; route?: 'direct' | 'relay' } | null>(null);
 const form = reactive({ corpId: '', agentId: '', secret: '', cardBaseUrl: '' });
+/** 「企业可信 IP」该填的固定 IP（泰途转发服务器）；没有这条通道时不显示这一条 */
+const relayIp = ref('');
+const copied = ref(false);
+onMounted(async () => { relayIp.value = await loadWecomRelayIp(); });
+async function copyRelayIp(): Promise<void> {
+  // 走工作台共用的复制（优先主进程：窗口没聚焦时 navigator.clipboard 会拒绝）
+  if (!(await copyText(relayIp.value))) return;
+  copied.value = true;
+  setTimeout(() => { copied.value = false; }, 2000);
+}
 
 const connected = computed(() => !!mmBoot.value?.wecomConnected);
 const channel = computed(() => mmBoot.value?.pushChannel ?? (connected.value ? 'app' : null));
@@ -237,8 +253,8 @@ async function test(): Promise<void> {
   error.value = '';
   testResult.value = null;
   try {
-    const r = await mm<{ ok: boolean; error?: string }>('wecom.test');
-    testResult.value = { ok: !!r?.ok, error: r?.error };
+    const r = await mm<{ ok: boolean; error?: string; route?: 'direct' | 'relay' }>('wecom.test');
+    testResult.value = { ok: !!r?.ok, error: r?.error, route: r?.route };
     await refreshBoot().catch(() => null);
   } catch (e) {
     testResult.value = { ok: false, error: errorMessage(e) };
@@ -257,6 +273,8 @@ async function test(): Promise<void> {
 .mm-sp__head p { margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6; max-width: 80ch; }
 .mm-sw__form { display: grid; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--color-border-subtle); }
 .mm-sw__form .ss-muted { margin: 0; }
+.mm-sw__relay { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mm-sw__relay span { flex: 1; min-width: 240px; }
 .mm-sw__set { font-style: normal; margin-inline-start: 6px; padding: 0 6px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; color: var(--color-success); background: color-mix(in srgb, var(--color-success) 14%, transparent); }
 .mm-sw__h { margin: 0; font-size: 14.5px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .mm-sw__h small { font-weight: 400; font-size: 12.5px; color: var(--color-text-secondary); }

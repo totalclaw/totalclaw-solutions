@@ -2064,5 +2064,22 @@
   "指派给": "Assign to",
   "为什么交给对方、需要注意什么": "Why you are handing it over and what to watch out for",
   "确认指派": "Confirm assignment",
-  "已指派，对方会收到通知": "Assigned. The new person will be notified."
+  "已指派，对方会收到通知": "Assigned. The new person will be notified.",
+  "有自建应用（CorpID、AgentID、Secret）时，直接从企微同步通讯录，通知按人发卡片。「企业可信 IP」全公司只用填一个固定 IP，见下面的步骤。": "If you have a self-built app (CorpID, AgentID, Secret), contacts sync directly from WeCom and notifications are sent as cards to each person. The whole company only needs to enter one fixed IP under \"Trusted enterprise IP\"; see the steps below.",
+  "同一页「企业可信 IP」：填 {ip}。这是泰途转发服务器的固定 IP，全公司只用填这一次，以后换电脑、换网络、新同事装机都不用再改": "\"Trusted enterprise IP\" on the same page: enter {ip}. This is the fixed IP of the Taitu relay server; the whole company enters it only once, and nothing needs to change later when computers or networks change or new colleagues install the app",
+  "这台电脑和企业微信之间的请求全程加密，转发服务器只负责转发，看不到 Secret、通讯录和消息内容。也可以改填这台电脑自己的公网出口 IP：不经转发，但每台电脑、每次换网络都要重新填": "Requests between this computer and WeCom are encrypted end to end; the relay server only forwards them and cannot see the Secret, contacts or message content. You can instead enter this computer's own public outbound IP: no relay is used, but it must be entered again for every computer and every network change",
+  "企业微信管理后台的「企业可信 IP」填 {ip}（泰途转发服务器的固定 IP）：全公司只用填一次，换电脑、换网络、新同事装机都不用再改。请求全程加密，转发服务器只负责转发，看不到 Secret、通讯录和消息内容": "Under \"Trusted enterprise IP\" in the WeCom admin console, enter {ip} (the fixed IP of the Taitu relay server): the whole company enters it only once, and nothing needs to change when computers or networks change or new colleagues install the app. Requests are encrypted end to end; the relay server only forwards them and cannot see the Secret, contacts or message content",
+  "连接正常（经泰途转发服务器）": "Connection OK (via the Taitu relay server)",
+  "企业微信的「企业可信 IP」里还没有泰途转发服务器的固定 IP：请在企业微信管理后台「应用管理 → 本应用 → 企业可信 IP」里加上 {p0}，约 1 分钟后生效。全公司只用加这一次，以后换电脑、换网络、新同事装机都不用再改（企业微信错误码 60020）": "The fixed IP of the Taitu relay server is not yet among WeCom's \"Trusted Corporate IPs\": add {p0} under \"App Management → this app → Trusted Corporate IPs\" in the WeCom admin console; it takes effect in about 1 minute. The whole company adds it only once, and nothing needs to change later when computers or networks change or new colleagues install the app (WeCom error code 60020)",
+  "企业可信 IP 里要有泰途转发服务器的固定 IP {p0}（全公司只用加一次，在企业微信管理后台「应用管理 → 本应用 → 企业可信 IP」）。这一次本机直连被企业微信拒绝（本机出口 IP {p1} 不在可信 IP 里），改从转发服务器出去也没成功：{p2}。请稍后重试（企业微信错误码 60020）": "The Trusted Corporate IPs must include the Taitu relay server's fixed IP {p0} (the whole company adds it only once, under \"App Management → this app → Trusted Corporate IPs\" in the WeCom admin console). This time WeCom rejected the direct connection from this computer (its outbound IP {p1} is not a trusted IP), and going out through the relay server did not succeed either: {p2}. Please try again later (WeCom error code 60020)",
+  "经泰途转发服务器连企业微信没成功：{p0}": "Could not reach WeCom through the Taitu relay server: {p0}",
+  "应用的账号登录已过期，请重新登录": "The app's account sign-in has expired; please sign in again",
+  "应用还没有登录账号": "The app is not signed in to an account yet",
+  "泰途转发服务器暂时不可用": "The Taitu relay server is temporarily unavailable",
+  "泰途转发服务器繁忙": "The Taitu relay server is busy",
+  "经转发服务器和企业微信的加密连接没建起来": "The encrypted connection to WeCom through the relay server could not be established",
+  "这条通道只通往企业微信接口": "This channel only leads to the WeCom API",
+  "连不上泰途转发服务器": "Cannot connect to the Taitu relay server",
+  "已复制": "Copied",
+  "连接中断": "Connection interrupted"
 }

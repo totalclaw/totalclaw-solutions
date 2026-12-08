@@ -14,6 +14,12 @@
  *   - department/list 被拒（48009 通讯录同步助手新增 IP / 48005 接口废弃）→ department/simplelist + department/get；
  *   - user/list 被拒（同上）→ user/list_id（仅通讯录同步 Secret 可调）+ user/get。
  *
+ * 从哪出去（企业可信 IP）：先按原来的方式直连；企微以「出口 IP 不在企业可信 IP 里」（60020）拒绝时，
+ * 同一个请求改从泰途转发服务器出去（wecomRelay.ts：企微看到的是服务器的固定 IP，转发服务器只搬运密文），
+ * 通了就记住这条路，之后一直走它；反过来转发那条路不通 / 被拒时改回直连。两条路都被拒才报错，
+ * 报的是「把转发服务器的固定 IP 加进企业可信 IP」—— 全公司加一次，不用每台电脑各加各的。
+ * 只在「请求肯定没被企微执行」时换路重发（60020、通道没建起来）；发卡片这类写接口不会因为换路发两遍。
+ *
  * fetch 可注入（单测打桩，不真的请求企微）。错误码一律转成中文原因（给管理员看怎么修）。
  */
 import { createHash } from 'node:crypto';
@@ -60,19 +66,40 @@ export interface WecomSendResult {
   invalidUsers?: string[];
 }
 
+/** 企微接口从哪出去：direct = 这台电脑直连；relay = 经泰途转发服务器（企微看到的是服务器的固定 IP） */
+export type WecomRoute = 'direct' | 'relay';
+
+/** 转发通道（wecomRelay.ts 的 createWecomRelay；这里只认用到的这几样，单测可以给替身） */
+export interface WecomRelayLike {
+  /** 现在能不能走（应用有登录账号） */
+  ready(): boolean;
+  /** 转发服务器对外的固定 IP */
+  ips(): string[];
+  fetch(url: string, init?: { method?: string; headers?: Record<string, string>; body?: string; signal?: AbortSignal | null }): Promise<Response>;
+}
+
 /** 企微接口返回 errcode ≠ 0（或连不上）时抛的错误；message 已是中文原因 */
 export class WecomApiError extends Error {
+  /** 这次是从哪条路出去的 */
+  route: WecomRoute = 'direct';
+  /** 走转发时：通道还没建起来就失败了（请求肯定没到企微） */
+  notSent = false;
+
   constructor(message: string, readonly errcode: number, readonly errmsg: string, readonly api: string) {
     super(message);
     this.name = 'WecomApiError';
   }
 }
 
+/** 出口 IP 不在企业可信 IP 里 */
+const IP_NOT_TRUSTED = 60020;
+const ipIn = (errmsg: string): string => /from ip:\s*([0-9a-fA-F.:]+)/i.exec(errmsg)?.[1] ?? '';
+
 // ─── 错误码 → 中文原因 ────────────────────────────────────────────────
 
 /** 把企微 errcode 转成给管理员看的中文原因（带怎么修） */
 export function wecomErrorText(errcode: number, errmsg = ''): string {
-  const ip = /from ip:\s*([0-9a-fA-F.:]+)/i.exec(errmsg)?.[1];
+  const ip = ipIn(errmsg);
   switch (errcode) {
     case -1: return i18nT('企业微信系统繁忙，请稍后重试');
     case 40001:
@@ -116,10 +143,27 @@ interface CachedToken { token: string; expiresAt: number }
 const tokenCache = new Map<string, CachedToken>();
 const tokenInflight = new Map<string, Promise<string>>();
 
-/** 测试用：清空令牌缓存 */
+/** 上一次走通的是哪条路（同一份企微配置记一条；重启后从直连重新试起） */
+const routeCache = new Map<string, WecomRoute>();
+
+/** 测试用：清空令牌缓存和记住的路线 */
 export function clearWecomTokenCache(): void {
   tokenCache.clear();
   tokenInflight.clear();
+  routeCache.clear();
+}
+
+/**
+ * 两条路都没走通时给管理员看的原因。
+ *   - 转发那条路也被企微以 IP 不可信拒绝：让他把转发服务器的固定 IP 加进去（一次，全公司通用）；
+ *   - 直连被拒、转发那条路自己没通（没登录 / 服务器连不上）：两件事都说清楚。
+ * 句子里第一个出现的 IP 就是要加的那个（引导界面按这个取出来给人复制），末尾带企微错误码（各语言界面都按它认）。
+ */
+export function wecomUntrustedText(relayIp: string, localIp: string, relayReason = ''): string {
+  if (!relayReason) {
+    return i18nT('企业微信的「企业可信 IP」里还没有泰途转发服务器的固定 IP：请在企业微信管理后台「应用管理 → 本应用 → 企业可信 IP」里加上 {p0}，约 1 分钟后生效。全公司只用加这一次，以后换电脑、换网络、新同事装机都不用再改（企业微信错误码 60020）', { p0: relayIp });
+  }
+  return i18nT('企业可信 IP 里要有泰途转发服务器的固定 IP {p0}（全公司只用加一次，在企业微信管理后台「应用管理 → 本应用 → 企业可信 IP」）。这一次本机直连被企业微信拒绝（本机出口 IP {p1} 不在可信 IP 里），改从转发服务器出去也没成功：{p2}。请稍后重试（企业微信错误码 60020）', { p0: relayIp, p1: localIp || '-', p2: relayReason });
 }
 
 // ─── 企微原始返回 ─────────────────────────────────────────────────────
@@ -159,15 +203,22 @@ export class WecomClient {
   private readonly cfg: WecomConfig;
   private readonly fetchImpl: typeof fetch;
   private readonly cacheKey: string;
+  private readonly relay: WecomRelayLike | null;
 
-  constructor(cfg: { corpId: string; agentId: string; secret: string }, fetchImpl?: typeof fetch) {
+  constructor(cfg: { corpId: string; agentId: string; secret: string }, fetchImpl?: typeof fetch, opts?: { relay?: WecomRelayLike | null }) {
     this.cfg = { corpId: str(cfg?.corpId).trim(), agentId: str(cfg?.agentId).trim(), secret: str(cfg?.secret).trim() };
     this.fetchImpl = fetchImpl ?? ((...a: Parameters<typeof fetch>) => globalThis.fetch(...a));
     this.cacheKey = createHash('sha256').update(`${this.cfg.corpId}\u0000${this.cfg.secret}`).digest('hex');
+    this.relay = opts?.relay ?? null;
   }
 
-  /** 校验配置：能取到令牌、AgentId 与 Secret 属于同一个应用、本机 IP 在可信 IP 里 */
-  async test(): Promise<{ ok: boolean; error?: string; agentName?: string }> {
+  /** 现在走的是哪条路（没走通过任何一条时是 direct） */
+  route(): WecomRoute {
+    return routeCache.get(this.cacheKey) ?? 'direct';
+  }
+
+  /** 校验配置：能取到令牌、AgentId 与 Secret 属于同一个应用、出口 IP 在可信 IP 里（直连或经转发服务器，有一条通就行） */
+  async test(): Promise<{ ok: boolean; error?: string; agentName?: string; route?: WecomRoute }> {
     try {
       this.checkConfig(true);
       const agent = await this.call<WxBase & { name?: string; close?: number; allow_userinfos?: { user?: unknown[] }; allow_partys?: { partyid?: unknown[] }; allow_tags?: { tagid?: unknown[] } }>(
@@ -178,7 +229,8 @@ export class WecomClient {
       if (agent.allow_userinfos || agent.allow_partys || agent.allow_tags) {
         if (visible === 0) return { ok: false, error: i18nT('应用可见范围为空：请在企业微信管理后台把应用可见范围设为需要同步的部门'), agentName: agent.name };
       }
-      return { ok: true, agentName: agent.name };
+      // 接了转发通道才带上走的是哪条路（没接时返回的内容和以前一模一样）
+      return { ok: true, agentName: agent.name, ...(this.relay ? { route: this.route() } : {}) };
     } catch (e) {
       return { ok: false, error: userFacingError(e, i18nT('连接失败')) };
     }
@@ -376,32 +428,102 @@ export class WecomClient {
     }
   }
 
+  /**
+   * 发一个请求：先走记住的那条路（没记住就直连）；这条路被企微以 IP 不可信拒绝、或转发通道没建起来时，
+   * 同一个请求换另一条路再发一次。换路只在「企微肯定没执行这个请求」时做，所以写接口不会被执行两遍。
+   */
   private async request<T extends WxBase>(api: string, method: 'GET' | 'POST', query: Record<string, string>, body?: unknown): Promise<T> {
+    const relay = this.relay?.ready() ? this.relay : null;
+    const first: WecomRoute = relay && routeCache.get(this.cacheKey) === 'relay' ? 'relay' : 'direct';
+    try {
+      return await this.requestVia<T>(first, api, method, query, body);
+    } catch (e1) {
+      if (!relay || !(e1 instanceof WecomApiError) || !canSwitch(e1, method)) throw e1;
+      const second: WecomRoute = first === 'direct' ? 'relay' : 'direct';
+      let out: T;
+      try {
+        out = await this.requestVia<T>(second, api, method, query, body);
+      } catch (e2) {
+        // 第二条路过了 IP 这一关、是接口自己报的别的错（没权限、成员不存在…）：这就是结果，路也记住
+        if (e2 instanceof WecomApiError && e2.errcode !== IP_NOT_TRUSTED && e2.errcode !== -2) {
+          routeCache.set(this.cacheKey, second);
+          throw e2;
+        }
+        throw bothFailed(e1, e2, relay, api);
+      }
+      routeCache.set(this.cacheKey, second);
+      return out;
+    }
+  }
+
+  private async requestVia<T extends WxBase>(route: WecomRoute, api: string, method: 'GET' | 'POST', query: Record<string, string>, body?: unknown): Promise<T> {
     const qs = new URLSearchParams(query).toString();
     const url = `${WECOM_API_BASE}/${api}${qs ? `?${qs}` : ''}`;
+    const tag = <E extends WecomApiError>(e: E, notSent = false): E => { e.route = route; e.notSent = notSent; return e; };
+    const init = {
+      method,
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json; charset=utf-8' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(REQUEST_TIMEOUT_MS) : undefined,
+    };
     let res: Response;
     try {
-      res = await this.fetchImpl(url, {
-        method,
-        headers: body === undefined ? undefined : { 'Content-Type': 'application/json; charset=utf-8' },
-        body: body === undefined ? undefined : JSON.stringify(body),
-        signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(REQUEST_TIMEOUT_MS) : undefined,
-      });
+      res = route === 'relay' && this.relay ? await this.relay.fetch(url, init) : await this.fetchImpl(url, init);
     } catch (e) {
       const reason = (e as Error)?.name === 'TimeoutError' ? i18nT('请求超时') : str((e as Error)?.message) || 'network';
-      throw new WecomApiError(i18nT('连不上企业微信（{p0}）：请检查本机网络，能否访问 qyapi.weixin.qq.com', { p0: reason }), -2, reason, api);
+      if (route === 'relay') {
+        // reason 是通道给的人话（「连不上泰途转发服务器」「应用的账号登录已过期…」），不带系统错误码
+        throw tag(new WecomApiError(i18nT('经泰途转发服务器连企业微信没成功：{p0}', { p0: reason }), -2, reason, api), (e as { phase?: string })?.phase === 'connect');
+      }
+      throw tag(new WecomApiError(i18nT('连不上企业微信（{p0}）：请检查本机网络，能否访问 qyapi.weixin.qq.com', { p0: reason }), -2, reason, api));
     }
-    if (!res.ok) throw new WecomApiError(i18nT('企业微信接口返回 HTTP {p0}', { p0: res.status }), -2, `HTTP ${res.status}`, api);
+    if (!res.ok) throw tag(new WecomApiError(i18nT('企业微信接口返回 HTTP {p0}', { p0: res.status }), -2, `HTTP ${res.status}`, api));
     let data: T;
     try {
       data = (await res.json()) as T;
     } catch {
-      throw new WecomApiError(i18nT('企业微信返回的内容无法解析'), -2, 'bad json', api);
+      throw tag(new WecomApiError(i18nT('企业微信返回的内容无法解析'), -2, 'bad json', api));
     }
     const code = Number(data?.errcode ?? 0);
-    if (code !== 0) throw new WecomApiError(wecomErrorText(code, str(data?.errmsg)), code, str(data?.errmsg), api);
+    if (code !== 0) throw tag(new WecomApiError(wecomErrorText(code, str(data?.errmsg)), code, str(data?.errmsg), api));
     return data;
   }
+}
+
+// ─── 换路 ─────────────────────────────────────────────────────────────
+
+/**
+ * 这次失败之后能不能换另一条路重发同一个请求：
+ *   - 企微说出口 IP 不可信（60020）：请求被拒在门外，哪种接口都可以换；
+ *   - 转发通道没建起来（没登录、服务器连不上、握手被拒）：请求没发出去，可以换；
+ *   - 转发通道建起来以后断了 / 超时：读接口可以换；写接口（发卡片）可能已经发出去了，不换。
+ * 直连连不上企微（断网等）不换路：那是本机网络的问题，照原样报。
+ */
+function canSwitch(e: WecomApiError, method: 'GET' | 'POST'): boolean {
+  if (e.errcode === IP_NOT_TRUSTED) return true;
+  return e.route === 'relay' && e.errcode === -2 && (e.notSent || method === 'GET');
+}
+
+/** 两条路都没走通：合成一个给管理员看的原因 */
+function bothFailed(e1: unknown, e2: unknown, relay: WecomRelayLike, api: string): unknown {
+  const pick = (r: WecomRoute): WecomApiError | null => [e1, e2].find((e): e is WecomApiError => e instanceof WecomApiError && e.route === r) ?? null;
+  const viaRelay = pick('relay');
+  const direct = pick('direct');
+  if (!viaRelay || !direct) return e2;
+  const relayIp = (viaRelay.errcode === IP_NOT_TRUSTED ? ipIn(viaRelay.errmsg) : '') || relay.ips()[0] || '';
+  const localIp = direct.errcode === IP_NOT_TRUSTED ? ipIn(direct.errmsg) : '';
+  // 转发那条路到了企微、被拒在可信 IP 上：把转发服务器的 IP 加进去就好
+  if (viaRelay.errcode === IP_NOT_TRUSTED && relayIp) {
+    const err = new WecomApiError(wecomUntrustedText(relayIp, localIp), IP_NOT_TRUSTED, viaRelay.errmsg, api);
+    err.route = 'relay';
+    return err;
+  }
+  // 直连被拒、转发那条路自己没通
+  if (direct.errcode === IP_NOT_TRUSTED && relayIp) {
+    return new WecomApiError(wecomUntrustedText(relayIp, localIp, viaRelay.errmsg || viaRelay.message), IP_NOT_TRUSTED, direct.errmsg, api);
+  }
+  // 两条路都是连不上：按本机网络的问题报
+  return direct;
 }
 
 // ─── textcard 描述排版 ────────────────────────────────────────────────

@@ -2064,5 +2064,22 @@
   "指派给": "Serahkan kepada",
   "为什么交给对方、需要注意什么": "Mengapa diserahkan kepadanya dan apa yang perlu diberi perhatian",
   "确认指派": "Sahkan penyerahan",
-  "已指派，对方会收到通知": "Telah diserahkan. Orang baharu akan dimaklumkan."
+  "已指派，对方会收到通知": "Telah diserahkan. Orang baharu akan dimaklumkan.",
+  "有自建应用（CorpID、AgentID、Secret）时，直接从企微同步通讯录，通知按人发卡片。「企业可信 IP」全公司只用填一个固定 IP，见下面的步骤。": "Jika anda mempunyai aplikasi bina sendiri (CorpID, AgentID, Secret), kenalan disegerakkan terus dari WeCom dan pemberitahuan dihantar sebagai kad kepada setiap orang. Seluruh syarikat hanya perlu mengisi satu IP tetap di \"IP perusahaan dipercayai\"; lihat langkah di bawah.",
+  "同一页「企业可信 IP」：填 {ip}。这是泰途转发服务器的固定 IP，全公司只用填这一次，以后换电脑、换网络、新同事装机都不用再改": "\"IP perusahaan dipercayai\" pada halaman yang sama: isi {ip}. Ini ialah IP tetap pelayan geganti Taitu; seluruh syarikat hanya perlu mengisinya sekali, dan tidak perlu diubah lagi apabila menukar komputer, menukar rangkaian atau rakan sekerja baharu memasang aplikasi",
+  "这台电脑和企业微信之间的请求全程加密，转发服务器只负责转发，看不到 Secret、通讯录和消息内容。也可以改填这台电脑自己的公网出口 IP：不经转发，但每台电脑、每次换网络都要重新填": "Permintaan antara komputer ini dan WeCom disulitkan sepenuhnya; pelayan geganti hanya memajukannya dan tidak dapat melihat Secret, kenalan atau kandungan mesej. Anda juga boleh mengisi IP keluar awam komputer ini sendiri: tanpa geganti, tetapi perlu diisi semula bagi setiap komputer dan setiap kali rangkaian bertukar",
+  "企业微信管理后台的「企业可信 IP」填 {ip}（泰途转发服务器的固定 IP）：全公司只用填一次，换电脑、换网络、新同事装机都不用再改。请求全程加密，转发服务器只负责转发，看不到 Secret、通讯录和消息内容": "Di \"IP perusahaan dipercayai\" dalam konsol pentadbir WeCom, isi {ip} (IP tetap pelayan geganti Taitu): seluruh syarikat hanya perlu mengisinya sekali, dan tidak perlu diubah lagi apabila menukar komputer, menukar rangkaian atau rakan sekerja baharu memasang aplikasi. Permintaan disulitkan sepenuhnya; pelayan geganti hanya memajukannya dan tidak dapat melihat Secret, kenalan atau kandungan mesej",
+  "连接正常（经泰途转发服务器）": "Sambungan normal (melalui pelayan geganti Taitu)",
+  "企业微信的「企业可信 IP」里还没有泰途转发服务器的固定 IP：请在企业微信管理后台「应用管理 → 本应用 → 企业可信 IP」里加上 {p0}，约 1 分钟后生效。全公司只用加这一次，以后换电脑、换网络、新同事装机都不用再改（企业微信错误码 60020）": "IP tetap pelayan geganti Taitu belum ada dalam \"IP Dipercayai Syarikat\" WeCom: tambahkan {p0} di \"Pengurusan Aplikasi → aplikasi ini → IP Dipercayai Syarikat\" dalam konsol pentadbir WeCom; berkuat kuasa dalam kira-kira 1 minit. Seluruh syarikat hanya perlu menambahnya sekali, dan tidak perlu diubah lagi apabila menukar komputer, menukar rangkaian atau rakan sekerja baharu memasang aplikasi (kod ralat WeCom 60020)",
+  "企业可信 IP 里要有泰途转发服务器的固定 IP {p0}（全公司只用加一次，在企业微信管理后台「应用管理 → 本应用 → 企业可信 IP」）。这一次本机直连被企业微信拒绝（本机出口 IP {p1} 不在可信 IP 里），改从转发服务器出去也没成功：{p2}。请稍后重试（企业微信错误码 60020）": "IP Dipercayai Syarikat mesti mengandungi IP tetap pelayan geganti Taitu {p0} (seluruh syarikat hanya perlu menambahnya sekali, di \"Pengurusan Aplikasi → aplikasi ini → IP Dipercayai Syarikat\" dalam konsol pentadbir WeCom). Kali ini sambungan terus dari komputer ini ditolak oleh WeCom (IP keluarnya {p1} bukan IP dipercayai), dan keluar melalui pelayan geganti juga tidak berjaya: {p2}. Sila cuba lagi kemudian (kod ralat WeCom 60020)",
+  "经泰途转发服务器连企业微信没成功：{p0}": "Tidak dapat menghubungi WeCom melalui pelayan geganti Taitu: {p0}",
+  "应用的账号登录已过期，请重新登录": "Log masuk akaun aplikasi telah tamat tempoh; sila log masuk semula",
+  "应用还没有登录账号": "Aplikasi belum log masuk ke akaun",
+  "泰途转发服务器暂时不可用": "Pelayan geganti Taitu tidak tersedia buat sementara waktu",
+  "泰途转发服务器繁忙": "Pelayan geganti Taitu sedang sibuk",
+  "经转发服务器和企业微信的加密连接没建起来": "Sambungan tersulit ke WeCom melalui pelayan geganti tidak dapat diwujudkan",
+  "这条通道只通往企业微信接口": "Saluran ini hanya menuju ke API WeCom",
+  "连不上泰途转发服务器": "Tidak dapat menyambung ke pelayan geganti Taitu",
+  "已复制": "Telah disalin",
+  "连接中断": "Sambungan terputus"
 }

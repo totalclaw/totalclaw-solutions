@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MmOrg, MmPerson } from '../../../shared/meetingMgmt/types';
-import { TEXTCARD_LIMITS, WecomClient, clearWecomTokenCache, diffOrg, formatTextcardDescription, wecomErrorText } from './wecom';
+import { TEXTCARD_LIMITS, WecomClient, clearWecomTokenCache, diffOrg, formatTextcardDescription, wecomErrorText, wecomUntrustedText, type WecomRelayLike } from './wecom';
 
 type Handler = (url: URL, body: any) => unknown;
 
@@ -347,5 +347,232 @@ describe('diffOrg', () => {
 
   it('首次同步（之前没有组织）：全部是新增', () => {
     expect(diffOrg({ source: 'none', depts: [], people: [] }, { depts: [], people: [person('x')] })).toEqual({ added: ['x'], changed: [], left: [] });
+  });
+});
+
+// ─── 从哪出去：直连 / 经转发服务器 ────────────────────────────────────
+
+const RELAY_IP = '39.103.124.158';
+const LOCAL_IP = '113.87.12.34';
+/** 企微以「出口 IP 不在企业可信 IP 里」拒绝时的真实返回（errmsg 里带它看到的来源 IP） */
+const untrusted = (ip: string) => ({ errcode: 60020, errmsg: `not allow to access from your ip, hint: [1700000000_1_abc], from ip: ${ip}, more info at https://open.work.weixin.qq.com/devtool/query?e=60020` });
+
+/** 转发通道替身：和直连用同一套按路径打桩的写法；down 设了就按「通道出事」抛（phase 同 wecomRelay.ts 的 WecomRelayError） */
+function relayStub(routes: Record<string, Handler | unknown>, o: { ready?: boolean } = {}) {
+  const inner = stub(routes);
+  const state = { ready: o.ready ?? true, down: null as null | { phase: 'connect' | 'transfer'; message: string } };
+  const relay: WecomRelayLike = {
+    ready: () => state.ready,
+    ips: () => [RELAY_IP],
+    fetch: async (url, init) => {
+      if (state.down) {
+        const { phase, message } = state.down;
+        // 通道建起来以后才出的事：请求其实已经到了企微那边，照样记一笔（看写接口会不会被重发）
+        if (phase === 'transfer') await inner.fetch(url, init as RequestInit);
+        throw Object.assign(new Error(message), { name: 'WecomRelayError', phase });
+      }
+      return inner.fetch(url, init as RequestInit);
+    },
+  };
+  return { relay, state, calls: inner.calls, count: inner.count };
+}
+
+describe('企业可信 IP：直连被拒时改从转发服务器出去', () => {
+  it('直连就通：不走转发', async () => {
+    const d = stub(baseRoutes());
+    const r = relayStub(baseRoutes());
+    const c = new WecomClient(cfg, d.fetch, { relay: r.relay });
+    expect(await c.test()).toEqual({ ok: true, agentName: '会议助手', route: 'direct' });
+    expect(r.calls).toHaveLength(0);
+  });
+
+  it('直连被企微以 IP 不可信拒绝：同一个请求改走转发，通了；之后一直走转发，不再先撞一次直连', async () => {
+    const d = stub({ ...baseRoutes(), 'agent/get': untrusted(LOCAL_IP), 'department/list': untrusted(LOCAL_IP), 'user/list': untrusted(LOCAL_IP) });
+    const r = relayStub(baseRoutes());
+    const c = new WecomClient(cfg, d.fetch, { relay: r.relay });
+    expect(await c.test()).toEqual({ ok: true, agentName: '会议助手', route: 'relay' });
+    expect(d.count('agent/get')).toBe(1);
+    expect(r.count('agent/get')).toBe(1);
+    // 令牌是直连取的（取令牌不查 IP），原样带到转发那条路上
+    expect(r.calls[0].url.searchParams.get('access_token')).toBe('tok1');
+
+    const before = d.calls.length;
+    const org = await new WecomClient(cfg, d.fetch, { relay: r.relay }).fetchOrg();
+    expect(org.people.map((p) => p.id).sort()).toEqual(['ceo', 'li', 'lin', 'wang', 'zhou']);
+    expect(d.calls.length).toBe(before); // 另一个客户端实例也记得这条路
+    expect(r.count('department/list')).toBe(1);
+    expect(r.count('user/list')).toBe(3);
+  });
+
+  it('发卡片时直连被拒：改走转发，只发出去一张', async () => {
+    const d = stub({ ...baseRoutes(), 'message/send': untrusted(LOCAL_IP) });
+    const r = relayStub(baseRoutes());
+    const c = new WecomClient(cfg, d.fetch, { relay: r.relay });
+    expect(await c.sendCard(['lin'], { title: '发言待确认', description: '请确认', url: 'https://mm.taituai.com/aaaaaaaaaaaaaaaa/m?t=x' })).toEqual({ ok: true });
+    expect(d.count('message/send')).toBe(1); // 这一次被企微拒在门外，没有发出去
+    expect(r.count('message/send')).toBe(1);
+    expect(r.calls.find((x) => x.api === 'message/send')!.body.touser).toBe('lin');
+  });
+
+  it('两条路都被拒：让管理员加转发服务器的固定 IP（一次，全公司通用），句子里第一个 IP 就是它', async () => {
+    const d = stub({ ...baseRoutes(), 'agent/get': untrusted(LOCAL_IP) });
+    const r = relayStub({ ...baseRoutes(), 'agent/get': untrusted(RELAY_IP) });
+    const c = new WecomClient(cfg, d.fetch, { relay: r.relay });
+    const res = await c.test();
+    expect(res.ok).toBe(false);
+    expect(res.error).toBe(wecomUntrustedText(RELAY_IP, LOCAL_IP));
+    expect(res.error).toContain('全公司只用加这一次');
+    expect(/(\d{1,3}(?:\.\d{1,3}){3})/.exec(res.error!)![1]).toBe(RELAY_IP);
+    expect(res.error).toContain('60020');
+    expect(res.error).not.toContain(LOCAL_IP);
+    expect(c.route()).toBe('direct'); // 没有哪条路走通，不记
+
+    // 管理员把固定 IP 加上以后：不用改任何配置，再试就通
+    const r2 = relayStub(baseRoutes());
+    expect(await new WecomClient(cfg, d.fetch, { relay: r2.relay }).test()).toEqual({ ok: true, agentName: '会议助手', route: 'relay' });
+  });
+
+  it('直连被拒、转发通道自己没建起来（服务器连不上 / 登录过期）：两件事都说清楚，第一个 IP 仍是要加的那个', async () => {
+    const d = stub({ ...baseRoutes(), 'agent/get': untrusted(LOCAL_IP) });
+    const r = relayStub(baseRoutes());
+    r.state.down = { phase: 'connect', message: '连不上泰途转发服务器' };
+    const res = await new WecomClient(cfg, d.fetch, { relay: r.relay }).test();
+    expect(res.ok).toBe(false);
+    // 整句原样到界面：宿主整理报错时没有把它换成通用提示（原因里带系统错误码时会被换掉，所以通道只给人话）
+    expect(res.error).toBe(wecomUntrustedText(RELAY_IP, LOCAL_IP, '连不上泰途转发服务器'));
+    expect(/(\d{1,3}(?:\.\d{1,3}){3})/.exec(res.error!)![1]).toBe(RELAY_IP);
+    expect(res.error).toContain(LOCAL_IP);
+    expect(res.error).toContain('连不上泰途转发服务器');
+    expect(res.error).toContain('60020');
+  });
+
+  it('转发那条路过了 IP 这一关、接口自己报别的错：照实报那个错，路记住', async () => {
+    const d = stub({ ...baseRoutes(), 'agent/get': untrusted(LOCAL_IP) });
+    const r = relayStub({ ...baseRoutes(), 'agent/get': { errcode: 301002, errmsg: 'not allow operate another agent with this accesstoken' } });
+    const c = new WecomClient(cfg, d.fetch, { relay: r.relay });
+    const res = await c.test();
+    expect(res).toEqual({ ok: false, error: wecomErrorText(301002) });
+    expect(c.route()).toBe('relay');
+  });
+
+  it('同步通讯录走转发时，个别部门没权限照样跳过（不因为换路把整次同步判失败）', async () => {
+    const d = stub({ ...baseRoutes(), 'department/list': untrusted(LOCAL_IP), 'user/list': untrusted(LOCAL_IP) });
+    const r = relayStub({
+      ...baseRoutes(),
+      'user/list': (u: URL) => (u.searchParams.get('department_id') === '3' ? { errcode: 60011, errmsg: 'no privilege to access/modify contact/party/agent' } : ok({ userlist: USERS[u.searchParams.get('department_id') ?? ''] ?? [] })),
+    });
+    const org = await new WecomClient(cfg, d.fetch, { relay: r.relay }).fetchOrg();
+    expect(org.people.map((p) => p.id).sort()).toEqual(['ceo', 'lin', 'zhou']);
+  });
+
+  it('记住了走转发，转发通道后来建不起来：改回直连；直连通了就记直连', async () => {
+    const d = stub({ ...baseRoutes(), 'agent/get': untrusted(LOCAL_IP) });
+    const r = relayStub(baseRoutes());
+    const c = new WecomClient(cfg, d.fetch, { relay: r.relay });
+    await c.test();
+    expect(c.route()).toBe('relay');
+
+    // 管理员后来把这台电脑的 IP 也加了，而转发服务器正好连不上
+    const d2 = stub(baseRoutes());
+    r.state.down = { phase: 'connect', message: '连不上泰途转发服务器' };
+    const c2 = new WecomClient(cfg, d2.fetch, { relay: r.relay });
+    expect(await c2.sendCard(['lin'], { title: 't', description: 'd', url: 'https://x.example/m' })).toEqual({ ok: true });
+    expect(d2.count('message/send')).toBe(1);
+    expect(c2.route()).toBe('direct');
+  });
+
+  it('记住了走转发，转发那条路后来被企微拒绝（固定 IP 被管理员删了）：改回直连', async () => {
+    const d = stub({ ...baseRoutes(), 'agent/get': untrusted(LOCAL_IP) });
+    const r = relayStub(baseRoutes());
+    await new WecomClient(cfg, d.fetch, { relay: r.relay }).test();
+    const d2 = stub(baseRoutes());
+    const r2 = relayStub({ ...baseRoutes(), 'agent/get': untrusted(RELAY_IP) });
+    const c = new WecomClient(cfg, d2.fetch, { relay: r2.relay });
+    expect(await c.test()).toEqual({ ok: true, agentName: '会议助手', route: 'direct' });
+    expect(r2.count('agent/get')).toBe(1);
+  });
+
+  it('走转发发卡片时通道中途断了：可能已经发出去，不换路重发（否则一个人收到两张）', async () => {
+    const d = stub({ ...baseRoutes(), 'agent/get': untrusted(LOCAL_IP) });
+    const r = relayStub(baseRoutes());
+    const c = new WecomClient(cfg, d.fetch, { relay: r.relay });
+    await c.test();
+    r.state.down = { phase: 'transfer', message: '连接中断' };
+    const res = await c.sendCard(['lin'], { title: 't', description: 'd', url: 'https://x.example/m' });
+    expect(res.ok).toBe(false);
+    expect(res.error).toBe('经泰途转发服务器连企业微信没成功：连接中断');
+    expect(r.count('message/send')).toBe(1);
+    expect(d.count('message/send')).toBe(0);
+    expect(c.route()).toBe('relay');
+  });
+
+  it('走转发读接口时通道中途断了：读接口重发没有副作用，改走直连', async () => {
+    const d = stub({ ...baseRoutes(), 'agent/get': untrusted(LOCAL_IP) });
+    const r = relayStub(baseRoutes());
+    await new WecomClient(cfg, d.fetch, { relay: r.relay }).test();
+    r.state.down = { phase: 'transfer', message: '连接中断' };
+    const d2 = stub(baseRoutes());
+    const org = await new WecomClient(cfg, d2.fetch, { relay: r.relay }).fetchOrg();
+    expect(org.depts).toHaveLength(3);
+    expect(d2.count('department/list')).toBe(1);
+  });
+
+  it('两条路都连不上（断网）：按本机网络的问题报，不提可信 IP', async () => {
+    const d = stub({ ...baseRoutes(), 'agent/get': untrusted(LOCAL_IP) });
+    const r = relayStub(baseRoutes());
+    await new WecomClient(cfg, d.fetch, { relay: r.relay }).test();
+    r.state.down = { phase: 'connect', message: '连不上泰途转发服务器' };
+    const offline = vi.fn(async () => { throw new Error('fetch failed'); }) as unknown as typeof fetch;
+    const res = await new WecomClient(cfg, offline, { relay: r.relay }).test();
+    expect(res.ok).toBe(false);
+    expect(res.error).toContain('连不上企业微信');
+    expect(res.error).not.toContain('60020');
+    expect(res.error).not.toContain('可信 IP');
+  });
+
+  it('直连连不上企微（不是被拒）：不换路，照原样报', async () => {
+    const offline = vi.fn(async () => { throw new Error('fetch failed'); }) as unknown as typeof fetch;
+    const r = relayStub(baseRoutes());
+    const res = await new WecomClient(cfg, offline, { relay: r.relay }).test();
+    expect(res.ok).toBe(false);
+    expect(r.calls).toHaveLength(0);
+  });
+
+  it('应用没登录（转发认不了人）：不走转发，提示还是原来那句「加本机出口 IP」', async () => {
+    const d = stub({ ...baseRoutes(), 'agent/get': untrusted(LOCAL_IP) });
+    const r = relayStub(baseRoutes(), { ready: false });
+    const res = await new WecomClient(cfg, d.fetch, { relay: r.relay }).test();
+    expect(res).toEqual({ ok: false, error: wecomErrorText(60020, untrusted(LOCAL_IP).errmsg) });
+    expect(res.error).toContain(LOCAL_IP);
+    expect(r.calls).toHaveLength(0);
+  });
+
+  it('没有接转发通道（旧环境 / 被关掉）：行为和以前完全一样', async () => {
+    const d = stub({ ...baseRoutes(), 'agent/get': untrusted(LOCAL_IP) });
+    for (const c of [new WecomClient(cfg, d.fetch), new WecomClient(cfg, d.fetch, {}), new WecomClient(cfg, d.fetch, { relay: null })]) {
+      expect(await c.test()).toEqual({ ok: false, error: wecomErrorText(60020, untrusted(LOCAL_IP).errmsg) });
+    }
+  });
+
+  it('走转发时令牌失效：照样作废缓存、换新令牌重试一次', async () => {
+    const d = stub({ ...baseRoutes(), 'agent/get': untrusted(LOCAL_IP) });
+    let n = 0;
+    const r = relayStub({ ...baseRoutes(), 'department/list': () => (++n === 1 ? { errcode: 42001, errmsg: 'access_token expired' } : ok({ department: DEPTS })) });
+    const c = new WecomClient(cfg, d.fetch, { relay: r.relay });
+    await c.test();
+    const org = await c.fetchOrg();
+    expect(org.depts).toHaveLength(3);
+    expect(r.count('department/list')).toBe(2);
+    expect(r.count('gettoken')).toBe(1); // 新令牌也是从转发这条路取的
+  });
+
+  it('不同的企微配置各记各的路', async () => {
+    const d = stub({ ...baseRoutes(), 'agent/get': untrusted(LOCAL_IP) });
+    const r = relayStub(baseRoutes());
+    const a = new WecomClient(cfg, d.fetch, { relay: r.relay });
+    await a.test();
+    const other = new WecomClient({ ...cfg, corpId: 'wwOTHER' }, stub(baseRoutes()).fetch, { relay: r.relay });
+    expect(a.route()).toBe('relay');
+    expect(other.route()).toBe('direct');
   });
 });
