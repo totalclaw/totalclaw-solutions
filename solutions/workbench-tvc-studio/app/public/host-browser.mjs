@@ -1,6 +1,7 @@
 // 在 qiye-app 里打开时，LibTV 网页交给外壳用内置浏览器打开（登录状态保留）；单独在浏览器里打开时照常新开标签页。
 import {currentLanguage} from './locale.mjs'
 import {canvasUrl, isLibtvSiteUrl, libtvSite} from './libtv-site.mjs'
+import {accountRequest} from './jimeng-account.mjs'
 
 /** 按当前界面语言选的 LibTV 站点（中文 → 中国站；外语 → 国际版，官方没有国际版时仍是中国站并带 chinaOnly） */
 export const currentLibtvSite = () => libtvSite({language: currentLanguage()})
@@ -21,22 +22,35 @@ export function openLibtv(url = libtvWebUrl()) {
 }
 
 /**
- * 用系统浏览器打开 LibTV 网页（授权页）：授权完成后 LibTV 要回调本机 127.0.0.1 的 CLI，
- * 内置浏览器里这一步走不通，所以在 qiye-app 里交给外壳用系统浏览器打开；单独在浏览器里打开时照常新开标签页。
+ * 打开 LibTV 授权页：交给本机服务用系统浏览器打开（mac open / Windows rundll32 / Linux xdg-open）。
+ * - 授权完成后 LibTV 要跳回本机 127.0.0.1 的 CLI 回调，qiye-app 内置浏览器走不通这一步，所以一律用系统浏览器；
+ * - 由本机服务打开，不依赖宿主页面（方案 hotSwap:false，自动升级后宿主那边可能还是旧代码）；
+ * - 本机服务会先确认 CLI 还在等回调，过期了就重新起一个再开，不会打开已经没人听的旧回调地址。
+ * 本机服务打不开（旧服务、没有图形界面）时才退回：qiye-app 里交给外壳，单独运行时新开标签页。
+ * 返回本机服务的结果（{state, url, opened}），页面据此刷新连接状态。
  */
-export function openLibtvExternal(url) {
-  if (!isLibtvUrl(url)) return false
+export async function openLibtvLogin(url) {
+  try {
+    const reply = await accountRequest('libtvOpenLogin')
+    if (reply?.state !== 'pending' || reply.opened !== false) return reply
+    url = reply.url || url
+  } catch { /* 退回下面 */ }
+  if (!isLibtvUrl(url)) return null
   if (embedded()) window.parent.postMessage({type: 'tvc:open-external', url: String(url)}, '*')
   else window.open(url, '_blank', 'noopener')
-  return true
+  return null
 }
 
 // 页面里所有指向 LibTV 的链接都走这里（画布链接、生成结果里的「打开 LibTV 画布」等）
 document.addEventListener('click', (ev) => {
   const a = ev.target instanceof Element ? ev.target.closest('a[href]') : null
-  if (!a || ev.defaultPrevented || ev.button !== 0 || !isLibtvUrl(a.href) || !embedded()) return
+  if (!a || ev.defaultPrevented || ev.button !== 0 || !isLibtvUrl(a.href) || (!embedded() && !a.hasAttribute('data-external'))) return
   ev.preventDefault()
   // 带 data-external 的（LibTV 授权页）用系统浏览器，其它（画布等）用内置浏览器，登录状态留在内置浏览器里
-  if (a.hasAttribute('data-external')) openLibtvExternal(a.href)
+  // 授权链接在非 qiye-app 里也走本机服务：确保打开的是 CLI 还在等的那个回调地址
+  if (a.hasAttribute('data-external')) {
+    // 处理完把结果交给页面（刷新连接状态面板，可能已经换了新的授权链接）
+    void openLibtvLogin(a.href).then(reply => { if (reply) document.dispatchEvent(new CustomEvent('tvc:libtv-login', {detail: reply})) })
+  }
   else openLibtv(a.href)
 }, true)

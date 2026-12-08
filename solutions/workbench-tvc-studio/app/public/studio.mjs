@@ -528,6 +528,16 @@ import {initPolish} from './polish-module.mjs'
     clearTimeout(loginTimer)
     if(keys.account.state==='working')keys.account={state:'unknown'}
   }
+  // 授权链接经本机服务用系统浏览器打开后（见 host-browser.mjs）：按回来的状态刷新面板，授权链接可能已经换成新的
+  document.addEventListener('tvc:libtv-login',ev=>{
+    const reply=ev.detail||{}
+    if(reply.state==='connected'){void updateAccount('libtvAuth');return}
+    if(reply.state!=='pending')return
+    keys.account={...reply,expires:reply.expires||Date.now()+600000}
+    const panel=byId('accountPanel')
+    if(panel)panel.innerHTML=accountPanel(keys.account)
+    if(panel){clearTimeout(loginTimer);loginTimer=setTimeout(()=>updateAccount('libtvAuth'),4000)}
+  })
   async function updateAccount(action){
     const panel=byId('accountPanel')
     if(!panel||!(modal.open||pages.is('models')))return
@@ -541,7 +551,8 @@ import {initPolish} from './polish-module.mjs'
       const reply=await accountRequest(action,action==='libtvLogout'?{confirmed:true}:undefined)
       if(!active())return
       const state=reply.state==='signedOut'&&previous.state==='pending'&&previous.expires>Date.now()?previous:reply
-      if(reply.state==='pending')state.expires=Date.now()+300000
+      // 与本机服务等回调的时长一致（LibTV CLI 默认等 10 分钟）
+      if(reply.state==='pending')state.expires=reply.expires||Date.now()+600000
       keys.account=state;panel.innerHTML=accountPanel(state)
       if(state.state==='pending')loginTimer=setTimeout(()=>updateAccount('libtvAuth'),4000)
       if(state.state==='connected'&&panel.dataset.resume==='film'&&pending)await dispatch('saveKeys')
@@ -1776,7 +1787,7 @@ import {initPolish} from './polish-module.mjs'
     }
     const owner=p
     if((await accountRequest('libtvAuth')).state!=='connected'){
-      const login=await accountRequest('libtvLogin')
+      const login=await accountRequest('libtvOpenLogin')
       if(p!==owner)return
       if(login.state!=='connected'){
         pending=()=>generateSound(spec)
@@ -2096,7 +2107,7 @@ import {initPolish} from './polish-module.mjs'
     const account=await accountRequest(prefix+'Auth')
     if(p!==project||p.stage!==4)return
     if(account.state!=='connected'){
-      const login=await accountRequest(prefix+'Login')
+      const login=await accountRequest(prefix==='libtv'?'libtvOpenLogin':prefix+'Login')
       if(p!==project||p.stage!==4)return
       if(login.state!=='connected'){
         pending=()=>{if(p===project&&p.stage===4)return batchVideos(one,mode)}
@@ -2303,7 +2314,8 @@ import {initPolish} from './polish-module.mjs'
     if(action==='settings'){pending=null;close();await flushDraft();await toolPages.show('models');return}
     if(action==='openDeepseek'){pending=null;close();await flushDraft();toolPages.openDeepseek();return}
     if(action==='settingsDialog'){pending=null;settings(keys);if(keys.hostWriter)void refreshHostModel();await updateAccount('libtvAuth');return}
-    if(action==='loginAccount'){await updateAccount('libtvLogin');return}
+    // 登录：本机服务起 libtv login web 并直接用系统浏览器打开授权页（qiye-app 内置浏览器跳不回本机回调）
+    if(action==='loginAccount'){await updateAccount('libtvOpenLogin');return}
     if(action==='checkAccount'){await updateAccount('libtvAuth');return}
     if(action==='openLibtvSite'){openLibtvWeb(libtvWebUrl());return}
     if(action==='logoutAccount'||action==='logoutCancel'){const p=byId('accountPanel');keys.account={state:action==='logoutAccount'?'confirmLogout':'connected'};if(p)p.innerHTML=accountPanel(keys.account);return}

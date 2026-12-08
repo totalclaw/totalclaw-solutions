@@ -178,7 +178,9 @@ export default function createSolution(sdk) {
       onBeforeUnmount(() => { window.removeEventListener('message', onFrameMessage); langObserver?.disconnect(); });
 
       function backButton() {
-        if (hostBack) return h(hostBack, { fallback: '/solutions' });
+        // 不传 fallback：交给宿主的返回规则——从「工作台 → 智能体应用」进来就回原页签，否则回智能体应用首页（/manage?mode=agents）。
+        // 以前写死 '/solutions' 会把用户带回已经下线的旧「项目工作台」页面。
+        if (hostBack) return h(hostBack);
         return h('button', { type: 'button', class: 'tvc-back', title: t('返回上一步'), 'aria-label': t('返回上一步'), onClick: () => history.back() }, [h('i', { class: 'ri-arrow-left-line', 'aria-hidden': 'true' })]);
       }
 

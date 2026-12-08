@@ -273,15 +273,34 @@ export function libtvRunner(binary){
     child.stdin?.end()
   })
 }
-export function libtvLogin(binary){
-  let active
-  return ()=>{
+// 等授权回调的时长：与 LibTV CLI 自己的回调服务一致（libtv login web 默认等 10 分钟），注册 / 收短信慢也来得及
+export const LOGIN_WAIT_MS=600000
+/** 用系统默认浏览器打开网址（mac：open；Windows：rundll32 url.dll；Linux：xdg-open）。只给 LibTV 授权页用，调用前已核对过地址 */
+export function openSystemBrowser(url,spawnFn=spawn){
+  // Windows 不用 cmd /c start（& 和引号要转义，容易截断链接里的 callback_url）
+  const [cmd,args]=process.platform==='darwin'?['open',[url]]:process.platform==='win32'?['rundll32',['url.dll,FileProtocolHandler',url]]:['xdg-open',[url]]
+  return new Promise((resolve,reject)=>{
+    let child
+    try{child=spawnFn(cmd,args,{windowsHide:true,stdio:'ignore',detached:process.platform!=='win32'})}catch(err){reject(err);return}
+    child.once('error',reject)
+    child.once('spawn',()=>{child.unref?.();resolve()})
+  })
+}
+/**
+ * libtv login web：CLI 在本机 127.0.0.1 起回调服务，打印带 callback_url 的 LibTV 登录页；用户在浏览器登录后 LibTV 跳回回调地址，CLI 存好凭据退出。
+ * - 同一时间只跑一个；CLI 还在等回调时重复调用拿到的是同一个链接；
+ * - openBrowser()：用系统浏览器打开当前链接。CLI 已经退出（过期、被关）就先重新起一个，绝不打开已经没人听的旧回调地址；
+ *   qiye-app 的内置浏览器走不通跳回本机这一步，所以授权页一律交给系统浏览器。
+ */
+export function libtvLogin(binary,{waitMs=LOGIN_WAIT_MS,openUrl=openSystemBrowser,spawnFn=spawn}={}){
+  let active,pendingUrl=''
+  function login(){
     if(active)return active
     let child
     active=new Promise((resolve,reject)=>{
-      child=spawn(binary,['login','web'],{windowsHide:true,stdio:['ignore','pipe','pipe']})
+      child=spawnFn(binary,['login','web'],{windowsHide:true,stdio:['ignore','pipe','pipe']})
       let output=''
-      const timer=setTimeout(()=>{child.kill();reject(fail('LibTV 登录链接已过期，请再次连接。',410))},300000)
+      const timer=setTimeout(()=>{child.kill();reject(fail('LibTV 登录链接已过期，请再次连接。',410))},waitMs)
       function read(chunk){
         output=(output+chunk).slice(-5000)
         // CLI 打印的登录页：只认站点表里的 LibTV 域名，且回调必须是本机
@@ -292,14 +311,23 @@ export function libtvLogin(binary){
             return callback.protocol==='http:'&&['127.0.0.1','localhost'].includes(callback.hostname)&&callback.pathname==='/callback'
           }catch{return false}
         })
-        if(link)resolve({state:'pending',url:link})
+        if(link){pendingUrl=link;resolve({state:'pending',url:link,expires:Date.now()+waitMs})}
       }
       child.stdout.on('data',read);child.stderr.on('data',read)
-      child.once('error',err=>{clearTimeout(timer);active=null;reject(cliError(err,''))})
-      child.once('close',code=>{clearTimeout(timer);active=null;if(code===0)resolve({state:'connected'});else reject(fail('LibTV 授权已结束，请重新连接。',401))})
+      const done=()=>{clearTimeout(timer);active=null;pendingUrl=''}
+      child.once('error',err=>{done();reject(cliError(err,''))})
+      child.once('close',code=>{done();if(code===0)resolve({state:'connected'});else reject(fail('LibTV 授权已结束，请重新连接。',401))})
     })
     return active
   }
+  login.openBrowser=async()=>{
+    // 还在等回调就开当前链接；没有（已过期 / CLI 已退出）就重新起一个
+    const state=pendingUrl&&active?{state:'pending',url:pendingUrl}:await login()
+    if(state.state!=='pending')return state
+    try{await openUrl(state.url)}catch{return {...state,opened:false}}
+    return {...state,opened:true}
+  }
+  return login
 }
 
 // LibTV CLI 1.2 起 download 必须声明 --watermark（会员 false、非会员 true，与服务端会员态不符时报错）；
@@ -881,10 +909,17 @@ export function magiService(root,run,login,requestGeneration=generationApi,trash
     if(audioAction)action=action.replace('Audio','')
     if(imageAction)action=submitImage?'libtvRun':action.replace('Image','')
     if(!['libtvAuth','libtvLogin','libtvPrepare','libtvRun','libtvStatus','libtvFile'].includes(action))throw fail('未知的 LibTV 操作。')
+    // 用系统浏览器打开 LibTV 授权页（已登录就直接回 connected）
+    if(action==='libtvOpenLogin'){
+      try{await account();return {state:'connected'}}catch(err){if(err.status!==401)throw err}
+      if(typeof login.openBrowser!=='function')throw fail('当前版本不能直接打开系统浏览器，请复制链接到浏览器中打开。',501)
+      return login.openBrowser()
+    }
     if(action==='libtvAuth'||action==='libtvLogin'){
       try{await account();return {state:'connected'}}catch(err){
         if(err.status!==401)throw err
-        return action==='libtvLogin'?login():{state:'signedOut'}
+        if(action==='libtvLogin')return login()
+        return {state:'signedOut'}
       }
     }
     const id=action==='libtvPrepare'||submitImage?requestId:input.taskId

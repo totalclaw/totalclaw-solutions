@@ -1220,3 +1220,9 @@ test('tvc-studio: 主模型直连（流式）——只取正文、关思考参�
   assert.equal(pickJson('We need answer JSON only. no json here').truncated, true);
   assert.equal(pickJson('{"x":1} more {"y":', '', true).truncated, true);
 });
+
+test('返回箭头交给宿主的返回规则：不写死旧「项目工作台」/solutions', () => {
+  const src = readFileSync(join(DIR, 'src/renderer/index.mjs'), 'utf8');
+  assert.match(src, /h\(hostBack\)/);
+  assert.doesNotMatch(src, /fallback:\s*['"]\/solutions['"]/);
+});

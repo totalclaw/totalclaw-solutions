@@ -1407,5 +1407,7 @@ export default {
 "没有配置成功：{0}": "Setup failed: {0}",
 "当前系统主模型是泰途默认模型，故事和分镜可能生成不出来。建议先配置 DeepSeek API Key。": "The system main model is the Taitu default, which may fail to write stories and storyboards. Set up a DeepSeek API Key first.",
 "DeepSeek API Key 里不能有空格或换行，请重新粘贴。": "The DeepSeek API Key can't contain spaces or line breaks. Paste it again.",
-"会用系统浏览器（如 Chrome、Edge）打开授权页，授权完成后回到这里点「检查登录状态」。": "The authorization page opens in your system browser (such as Chrome or Edge). When you're done, come back and click Check sign-in status.",
+"已用系统浏览器（如 Chrome、Edge）打开 LibTV 授权页，在浏览器里登录后这里会自动连上；没看到浏览器可以点上面的按钮再开一次。": "The LibTV authorization page has opened in your system browser (such as Chrome or Edge). Sign in there and this page connects automatically. Don't see the browser? Click the button above to open it again.",
+"没能自动打开浏览器，请点上面的按钮，或把授权页链接复制到 Chrome、Edge 等浏览器里打开。": "Couldn't open the browser automatically. Click the button above, or copy the authorization link into a browser such as Chrome or Edge.",
+"当前版本不能直接打开系统浏览器，请复制链接到浏览器中打开。": "This version can't open the system browser directly. Copy the link into your browser.",
 }

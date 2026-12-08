@@ -1403,5 +1403,7 @@ export default {
   "没有配置成功：{0}": "Ayarlanamadı: {0}",
   "当前系统主模型是泰途默认模型，故事和分镜可能生成不出来。建议先配置 DeepSeek API Key。": "Sistem ana modeli Taitu varsayılan modeli; hikâye ve çekim planı üretilemeyebilir. Önce bir DeepSeek API anahtarı ayarlamanızı öneririz.",
   "DeepSeek API Key 里不能有空格或换行，请重新粘贴。": "DeepSeek API anahtarı boşluk veya satır sonu içeremez. Lütfen yeniden yapıştırın.",
-  "会用系统浏览器（如 Chrome、Edge）打开授权页，授权完成后回到这里点「检查登录状态」。": "Yetkilendirme sayfası sistem tarayıcınızda (Chrome, Edge gibi) açılır. Bitirdiğinizde buraya dönüp “Giriş durumunu kontrol et”e tıklayın.",
+  "已用系统浏览器（如 Chrome、Edge）打开 LibTV 授权页，在浏览器里登录后这里会自动连上；没看到浏览器可以点上面的按钮再开一次。": "LibTV yetkilendirme sayfası sistem tarayıcınızda (Chrome, Edge gibi) açıldı. Orada giriş yaptığınızda bu sayfa otomatik bağlanır. Tarayıcıyı görmüyorsanız yukarıdaki düğmeyle yeniden açın.",
+  "没能自动打开浏览器，请点上面的按钮，或把授权页链接复制到 Chrome、Edge 等浏览器里打开。": "Tarayıcı otomatik açılamadı. Yukarıdaki düğmeye tıklayın veya yetkilendirme bağlantısını Chrome, Edge gibi bir tarayıcıya kopyalayın.",
+  "当前版本不能直接打开系统浏览器，请复制链接到浏览器中打开。": "Bu sürüm sistem tarayıcısını doğrudan açamıyor. Bağlantıyı tarayıcınıza kopyalayın.",
 }

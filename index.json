@@ -2642,7 +2642,7 @@
       "order": 640,
       "description": "中文 TVC 广告制作：选投放规格、写一句话，检索同类广告后选故事，确认分镜、制作参考资产、对比最终提示词，再逐镜生成广告视频并合成导出；同一组素材可批量分剪出 20–30 条互不重复的成片。文本创作使用 qiye-app 主模型。",
       "descriptionEn": "Chinese TVC ad production: pick a delivery spec and write one line; after searching similar ads, choose a story, confirm the storyboard, build reference assets and compare the final prompts, then generate the ad shot by shot and export the finished film. One set of footage can be batch-cut into 20–30 distinct versions. Writing uses the qiye-app main model.",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2686,10 +2686,10 @@
       "capabilities": [],
       "path": "solutions/workbench-tvc-studio",
       "fileCount": 291,
-      "size": 5599227,
-      "treeDigest": "c5dc2367cfc34feb01cd108d4773c6fac240bfe957f1c841b78ff5da94d97b3b",
+      "size": 5608536,
+      "treeDigest": "04fcb97bfca4e0600edd5057565152a00bbb7732f071c9594f233f864fc7e2f5",
       "largeAssets": [],
-      "changelog": "- 系统主模型还是泰途默认模型时提醒去配 DeepSeek：泰途默认模型写长故事、分镜经常出不来，用户直接用会卡住。「模型配置 → 文本模型」在这种情况下显示提示和「配置 DeepSeek」按钮（主模型是其它服务时只留一行小字推荐）；「故事设定」里也有同样的提示，点按钮直接跳到模型配置并展开 DeepSeek 表单。\n- 「配置 DeepSeek」表单：在工作台里填 DeepSeek API Key、选模型（DeepSeek V4 Pro 推荐 / DeepSeek Flash），附 platform.deepseek.com 申请链接。保存时走 qiye-app「设置 → 模型」同一套接口：先用这个 Key 试一次，通过才存 Key 并设为系统主模型，顶栏通道跟着变；不通过就说明原因、什么都不改。已经存过 DeepSeek Key 的可以留空沿用。\n- 修复「前往 LibTV 官方授权」在 qiye-app 内置浏览器里打不开：授权完要回调本机 127.0.0.1 的 LibTV CLI，内置浏览器里走不通。现在授权页（含「连接生成账号」对话框里的授权链接）改用系统浏览器（Chrome、Edge 等）打开，只放行 LibTV 官网的 https 地址；LibTV 画布等其它链接仍在内置浏览器里打开，登录状态照旧保留。",
+      "changelog": "- 修复 LibTV 登录在浏览器里登录完、跳回 127.0.0.1:端口/callback 时打不开（连接被拒）：那个端口上等回调的 LibTV CLI 已经退出了（本机服务 5 分钟就把它结束，注册 / 收短信慢一点就赶不上；或者页面上还是之前那次的旧链接）。现在：\n  - 点「登录 LibTV 账号」由本机服务起 `libtv login web` 并直接用系统浏览器（mac open / Windows rundll32 / Linux xdg-open）打开授权页，不再依赖宿主页面（方案 hotSwap:false，自动升级后宿主那边可能还是旧代码，会把授权页又塞进内置浏览器）；\n  - 再点「前往 LibTV 官方授权」或「连接生成账号」里的授权链接时，先确认 CLI 还在等回调；已过期 / 已退出就重新起一个、换新链接再打开，不会再打开没人听的旧回调地址；\n  - 等回调的时长从 5 分钟放宽到 10 分钟，与 LibTV CLI 自己的等待时长一致，页面倒计时同步；\n  - 打不开系统浏览器时提示把链接复制到浏览器里打开。\n- 修复顶栏左上角返回箭头回到旧「项目工作台」页面：不再写死返回 /solutions，改由 qiye-app 统一的返回规则决定——从「工作台 → 智能体应用」（官方精选 / 智能体市场）点进来的回到原页签，直接打开的回智能体应用首页。",
       "filesRef": "index/workbench-tvc-studio.json"
     },
     {

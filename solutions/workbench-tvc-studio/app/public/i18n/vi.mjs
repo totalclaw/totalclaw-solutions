@@ -2073,5 +2073,7 @@ export default {
 "没有配置成功：{0}": "Cấu hình không thành công: {0}",
 "当前系统主模型是泰途默认模型，故事和分镜可能生成不出来。建议先配置 DeepSeek API Key。": "Mô hình chính của hệ thống đang là mô hình mặc định của Taitu, có thể không tạo được câu chuyện và phân cảnh. Nên cấu hình API Key DeepSeek trước.",
 "DeepSeek API Key 里不能有空格或换行，请重新粘贴。": "API Key DeepSeek không được có khoảng trắng hoặc xuống dòng, hãy dán lại.",
-"会用系统浏览器（如 Chrome、Edge）打开授权页，授权完成后回到这里点「检查登录状态」。": "Trang ủy quyền sẽ mở bằng trình duyệt hệ thống (như Chrome, Edge). Ủy quyền xong, quay lại đây và bấm “Kiểm tra trạng thái đăng nhập”.",
+"已用系统浏览器（如 Chrome、Edge）打开 LibTV 授权页，在浏览器里登录后这里会自动连上；没看到浏览器可以点上面的按钮再开一次。": "Đã mở trang ủy quyền LibTV bằng trình duyệt hệ thống (như Chrome, Edge). Đăng nhập ở đó, trang này sẽ tự kết nối. Không thấy trình duyệt? Bấm nút phía trên để mở lại.",
+"没能自动打开浏览器，请点上面的按钮，或把授权页链接复制到 Chrome、Edge 等浏览器里打开。": "Không tự mở được trình duyệt. Hãy bấm nút phía trên, hoặc sao chép liên kết ủy quyền vào trình duyệt như Chrome, Edge.",
+"当前版本不能直接打开系统浏览器，请复制链接到浏览器中打开。": "Phiên bản này không mở trực tiếp được trình duyệt hệ thống, hãy sao chép liên kết vào trình duyệt.",
 }
