@@ -2081,5 +2081,6 @@
   "这条通道只通往企业微信接口": "Saluran ini hanya menuju ke API WeCom",
   "连不上泰途转发服务器": "Tidak dapat menyambung ke pelayan geganti Taitu",
   "已复制": "Telah disalin",
-  "连接中断": "Sambungan terputus"
+  "连接中断": "Sambungan terputus",
+  "经泰途转发服务器发送时连接断开，这条消息可能已经发出：请先确认对方有没有收到，再决定要不要重发": "Sambungan melalui pelayan geganti Taitu terputus semasa menghantar, jadi mesej ini mungkin sudah sampai: semak sama ada penerima telah menerimanya sebelum memutuskan untuk menghantar semula"
 }

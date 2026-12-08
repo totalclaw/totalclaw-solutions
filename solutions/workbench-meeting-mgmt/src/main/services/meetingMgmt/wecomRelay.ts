@@ -137,6 +137,33 @@ export function relayInfoUrl(endpoint: string): string {
 
 const reasonOf = (e: unknown): string => String((e as Error)?.message || e || '').slice(0, 200);
 const withDetail = (err: WecomRelayError, cause: unknown): WecomRelayError => { err.detail = reasonOf(cause); return err; };
+/** 给一个可能永远不回来的 Promise 套上时限（到点 reject，原来那个照它自己的节奏结束） */
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timeout')), ms);
+    if (typeof t.unref === 'function') t.unref();
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}
+
+/** 应用登录的账号服务是不是泰途自己的（是才把它的登录令牌交给泰途转发服务器；私有化部署的令牌不发出去） */
+export function sameIssuerAsRelay(authBaseUrl: string): boolean {
+  try {
+    return new URL(authBaseUrl).hostname.replace(/^www\./, '') === new URL(WECOM_RELAY_ENDPOINT).hostname.replace(/^www\./, '');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 实际用哪个握手地址：显式设了 TOTALCLAW_MM_WECOM_RELAY 就照它（off = 关）；
+ * 没设时只有应用登录的是泰途自己的账号服务才用泰途转发服务器 —— 握手要带登录令牌，
+ * 私有化部署（账号服务换成了别家）的令牌不能发给泰途。
+ */
+export function relayEndpointFor(env: Record<string, string | undefined>, authBaseUrl: string): string | null {
+  if (String(env.TOTALCLAW_MM_WECOM_RELAY ?? '').trim()) return resolveWecomRelayEndpoint(env);
+  return sameIssuerAsRelay(authBaseUrl) ? WECOM_RELAY_ENDPOINT : null;
+}
 
 /**
  * 同时最多跑 max 个，其余排队。连接池自己的上限管不住这里：连接是异步建起来的，
@@ -220,6 +247,10 @@ export function createWecomRelay(opts: WecomRelayOptions): WecomRelay {
         done(() => reject(withDetail(err, `handshake status ${s}`)));
       });
       req.once('timeout', () => req.destroy(new Error('timeout')));
+      // timeout 选项只管「闲着多久」，对方一点一点回字节可以一直拖着：再加一个总时限
+      const deadline = setTimeout(() => req.destroy(new Error('handshake deadline')), handshakeMs);
+      if (typeof deadline.unref === 'function') deadline.unref();
+      req.once('close', () => clearTimeout(deadline));
       req.once('error', (e) => done(() => reject(withDetail(new WecomRelayError('unreachable', 'connect', i18nT('连不上泰途转发服务器')), e))));
       req.end();
     });
@@ -264,7 +295,8 @@ export function createWecomRelay(opts: WecomRelayOptions): WecomRelay {
     } catch (e) {
       if (!(e instanceof WecomRelayError) || e.code !== 'denied' || !opts.refreshToken) throw e;
       // 令牌过期：换一个新的再握一次；换不到 / 还是原来那个就照实报
-      const next = String(await opts.refreshToken().catch(() => '') || '').trim();
+      // 换令牌也有时限：宿主那边一次续签最多两个 15 秒的请求，不能让企微调用跟着一起挂
+      const next = String(await withTimeout(opts.refreshToken(), handshakeMs).catch(() => '') || '').trim();
       if (!next || next === first) throw e;
       opens += 1;
       raw = await handshake(next);
@@ -313,12 +345,18 @@ export function createWecomRelay(opts: WecomRelayOptions): WecomRelay {
         return reject(err);
       });
       req.once('socket', () => { assigned = true; });
+      // 超时 / 中止都直接结束这个请求：还没拿到连接时 req.destroy() 不发 error，
+      // 要等建连那一串（握手、换令牌、TLS）走完才轮到它，调用方的时限就不作数了
+      const stop = (e: Error): void => { fail(e); req.destroy(e); };
       const timer = setTimeout(() => {
         const e = new Error(i18nT('请求超时'));
         e.name = 'TimeoutError';
-        req.destroy(e);
+        stop(e);
       }, requestMs);
-      const onAbort = (): void => { req.destroy((signal?.reason as Error) ?? new Error('aborted')); };
+      const onAbort = (): void => {
+        const reason = signal?.reason;
+        stop(reason instanceof Error ? reason : Object.assign(new Error('aborted'), { name: 'AbortError' }));
+      };
       if (signal?.aborted) onAbort(); else signal?.addEventListener('abort', onAbort, { once: true });
       req.once('error', fail);
       req.once('response', (res) => {

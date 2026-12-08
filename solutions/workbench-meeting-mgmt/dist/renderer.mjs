@@ -74,7 +74,7 @@ const qe = {
 async function bl() {
   try {
     const l = await ne("wecom.relay");
-    return l?.enabled && l.ips?.[0] ? String(l.ips[0]) : "";
+    return l?.enabled && l.signedIn && l.ips?.[0] ? String(l.ips[0]) : "";
   } catch {
     return "";
   }

@@ -91,7 +91,8 @@ beforeAll(() => {
     }),
     authState: { authenticated: true }, qiyeApiProc: null,
     // 真的 ServiceAuth 的这两个方法：readSession 没登录给 null；tryRefreshAndMe 给回新会话
-    serviceAuth: { readSession: () => h.session, tryRefreshAndMe: async () => h.session },
+    // getApiBaseUrl 是泰途自己的账号服务，才会把登录令牌交给泰途转发服务器（私有化部署不发，见 wecomRelay.test.ts）
+    serviceAuth: { readSession: () => h.session, tryRefreshAndMe: async () => h.session, getApiBaseUrl: () => 'https://www.taituai.com' },
   } as any);
 });
 afterAll(() => rmSync(h.root, { recursive: true, force: true }));

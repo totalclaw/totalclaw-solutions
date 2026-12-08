@@ -84,6 +84,8 @@ export class WecomApiError extends Error {
   route: WecomRoute = 'direct';
   /** 走转发时：通道还没建起来就失败了（请求肯定没到企微） */
   notSent = false;
+  /** 走转发时通道给的原因类别（wecomRelay.ts 的 WecomRelayErrorCode） */
+  relayCode = '';
 
   constructor(message: string, readonly errcode: number, readonly errmsg: string, readonly api: string) {
     super(message);
@@ -204,12 +206,18 @@ export class WecomClient {
   private readonly fetchImpl: typeof fetch;
   private readonly cacheKey: string;
   private readonly relay: WecomRelayLike | null;
+  private readonly log: ((msg: string, meta: Record<string, unknown>) => void) | null;
 
-  constructor(cfg: { corpId: string; agentId: string; secret: string }, fetchImpl?: typeof fetch, opts?: { relay?: WecomRelayLike | null }) {
+  constructor(
+    cfg: { corpId: string; agentId: string; secret: string },
+    fetchImpl?: typeof fetch,
+    opts?: { relay?: WecomRelayLike | null; log?: (msg: string, meta: Record<string, unknown>) => void },
+  ) {
     this.cfg = { corpId: str(cfg?.corpId).trim(), agentId: str(cfg?.agentId).trim(), secret: str(cfg?.secret).trim() };
     this.fetchImpl = fetchImpl ?? ((...a: Parameters<typeof fetch>) => globalThis.fetch(...a));
     this.cacheKey = createHash('sha256').update(`${this.cfg.corpId}\u0000${this.cfg.secret}`).digest('hex');
     this.relay = opts?.relay ?? null;
+    this.log = opts?.log ?? null;
   }
 
   /** 现在走的是哪条路（没走通过任何一条时是 direct） */
@@ -472,8 +480,17 @@ export class WecomClient {
     } catch (e) {
       const reason = (e as Error)?.name === 'TimeoutError' ? i18nT('请求超时') : str((e as Error)?.message) || 'network';
       if (route === 'relay') {
-        // reason 是通道给的人话（「连不上泰途转发服务器」「应用的账号登录已过期…」），不带系统错误码
-        throw tag(new WecomApiError(i18nT('经泰途转发服务器连企业微信没成功：{p0}', { p0: reason }), -2, reason, api), (e as { phase?: string })?.phase === 'connect');
+        const re = e as { code?: string; phase?: string; detail?: string };
+        // 原始原因（ECONNREFUSED、证书报错、握手状态码）只进日志：界面上的话里带了会被宿主整句换成通用提示
+        try { this.log?.('wecom relay request failed', { api, method, code: re.code, phase: re.phase, detail: re.detail || str((e as Error)?.message) }); } catch { /* 日志失败不影响 */ }
+        const sent = re.phase !== 'connect';
+        // 写接口在通道建起来以后断了：企微可能已经执行了（卡片可能已经发出去），不能说「没成功、请重试」
+        const msg = sent && method === 'POST'
+          ? i18nT('经泰途转发服务器发送时连接断开，这条消息可能已经发出：请先确认对方有没有收到，再决定要不要重发')
+          : i18nT('经泰途转发服务器连企业微信没成功：{p0}', { p0: reason });
+        const err = tag(new WecomApiError(msg, -2, reason, api), !sent);
+        err.relayCode = str(re.code);
+        throw err;
       }
       throw tag(new WecomApiError(i18nT('连不上企业微信（{p0}）：请检查本机网络，能否访问 qyapi.weixin.qq.com', { p0: reason }), -2, reason, api));
     }
@@ -491,6 +508,22 @@ export class WecomClient {
 }
 
 // ─── 换路 ─────────────────────────────────────────────────────────────
+
+/**
+ * 「转发那条路为什么没通」放进 60020 长句里的那半句：只用几句固定的人话。
+ * 原因原文（「请求超时」、HTTP 502、内容解析不了）在英文等界面下会命中宿主的报错整理规则，
+ * 整句被换成「操作超时」之类的通用提示，「该往企业可信 IP 里加哪个」就丢了。
+ */
+function relayReasonText(e: WecomApiError): string {
+  switch (e.relayCode) {
+    case 'signed-out': return i18nT('应用还没有登录账号');
+    case 'denied': return i18nT('应用的账号登录已过期，请重新登录');
+    case 'busy': return i18nT('泰途转发服务器繁忙');
+    case 'tls': return i18nT('经转发服务器和企业微信的加密连接没建起来');
+    case 'unreachable': return i18nT('连不上泰途转发服务器');
+    default: return i18nT('泰途转发服务器暂时不可用');
+  }
+}
 
 /**
  * 这次失败之后能不能换另一条路重发同一个请求：
@@ -520,7 +553,7 @@ function bothFailed(e1: unknown, e2: unknown, relay: WecomRelayLike, api: string
   }
   // 直连被拒、转发那条路自己没通
   if (direct.errcode === IP_NOT_TRUSTED && relayIp) {
-    return new WecomApiError(wecomUntrustedText(relayIp, localIp, viaRelay.errmsg || viaRelay.message), IP_NOT_TRUSTED, direct.errmsg, api);
+    return new WecomApiError(wecomUntrustedText(relayIp, localIp, relayReasonText(viaRelay)), IP_NOT_TRUSTED, direct.errmsg, api);
   }
   // 两条路都是连不上：按本机网络的问题报
   return direct;

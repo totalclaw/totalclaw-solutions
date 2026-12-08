@@ -29,7 +29,7 @@ import { userFacingError } from '../utils/userFacingError';
 import { onAppWillQuit } from '../util/quitRegistry';
 import { MM_PICK_EXTENSIONS, MeetingMgmtService } from '../services/meetingMgmt/service';
 import { WecomClient } from '../services/meetingMgmt/wecom';
-import { createWecomRelay, resolveWecomRelayEndpoint } from '../services/meetingMgmt/wecomRelay';
+import { createWecomRelay, relayEndpointFor } from '../services/meetingMgmt/wecomRelay';
 import { createMeetingLlm } from '../services/meetingMgmt/llm';
 import { configureMeetingPipeline } from '../services/meetingMgmt/pipeline/runtime';
 import { downloadMeetingModelFromCdn, quarantineCorruptMeetingModelFiles, type CdnDownloadResult } from '../services/meetingMgmt/setupCheck';
@@ -197,7 +197,8 @@ export function registerMeetingMgmtHandlers(deps: WorkbenchIpcDeps): () => void 
   });
   // 企业微信出口：直连被企微以「出口 IP 不在企业可信 IP 里」拒绝时，改从泰途转发服务器出去（wecomRelay.ts）。
   // 转发服务器凭应用当前登录的账号认人；令牌几秒内不重复读（同步通讯录一次几百个请求）。
-  const relayEndpoint = resolveWecomRelayEndpoint();
+  const authBase = ((): string => { try { return String(deps.serviceAuth?.getApiBaseUrl?.() || ''); } catch { return ''; } })();
+  const relayEndpoint = relayEndpointFor(process.env, authBase);
   let tokenAt = 0;
   let tokenNow = '';
   const accountToken = (): string => {
@@ -223,7 +224,7 @@ export function registerMeetingMgmtHandlers(deps: WorkbenchIpcDeps): () => void 
     emit,
     logger,
     ext: {
-      createWecom: (cfg) => new WecomClient(cfg, undefined, { relay: wecomRelay }),
+      createWecom: (cfg) => new WecomClient(cfg, undefined, { relay: wecomRelay, log: (msg, meta) => logger?.warn?.('meeting-mgmt', msg, meta) }),
       wecomRelayInfo: async () => ({
         enabled: !!wecomRelay,
         ips: wecomRelay ? await wecomRelay.refreshIps() : [],

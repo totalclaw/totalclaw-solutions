@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   WECOM_RELAY_BUILTIN_IPS, WECOM_RELAY_ENDPOINT, WECOM_RELAY_PROTOCOL, WecomRelayError,
-  createWecomRelay, relayInfoUrl, resolveWecomRelayEndpoint, type WecomRelay,
+  createWecomRelay, relayEndpointFor, relayInfoUrl, resolveWecomRelayEndpoint, type WecomRelay,
 } from './wecomRelay';
 
 const API = 'https://qyapi.weixin.qq.com/cgi-bin';
@@ -140,6 +140,15 @@ describe('握手地址', () => {
     for (const v of ['http://127.0.0.1:3190/mm-open/api/wecom-tunnel', 'http://localhost:3190/mm-open/api/wecom-tunnel', 'http://[::1]:3190/mm-open/api/wecom-tunnel']) expect(resolveWecomRelayEndpoint({ TOTALCLAW_MM_WECOM_RELAY: v }), v).toBe(v);
   });
 
+  it('没显式设地址时，只有应用登录的是泰途自己的账号服务才用泰途转发服务器（私有化部署的令牌不发出去）', () => {
+    expect(relayEndpointFor({}, 'https://www.taituai.com')).toBe(WECOM_RELAY_ENDPOINT);
+    expect(relayEndpointFor({}, 'https://taituai.com/api')).toBe(WECOM_RELAY_ENDPOINT);
+    for (const base of ['https://sso.customer.example', 'https://taituai.com.evil.example', 'https://eviltaituai.com', '', 'not a url']) expect(relayEndpointFor({}, base), base).toBeNull();
+    // 显式设了就照它：自建转发服务 / 关掉
+    expect(relayEndpointFor({ TOTALCLAW_MM_WECOM_RELAY: 'https://relay.customer.example/mm-open/api/wecom-tunnel' }, 'https://sso.customer.example')).toBe('https://relay.customer.example/mm-open/api/wecom-tunnel');
+    expect(relayEndpointFor({ TOTALCLAW_MM_WECOM_RELAY: 'off' }, 'https://www.taituai.com')).toBeNull();
+  });
+
   it('「对外 IP」查询地址在握手地址旁边', () => {
     expect(relayInfoUrl(WECOM_RELAY_ENDPOINT)).toBe('https://taituai.com/mm-open/api/egress');
     expect(relayInfoUrl('http://127.0.0.1:3190/mm-open/api/wecom-tunnel?x=1')).toBe('http://127.0.0.1:3190/mm-open/api/egress');
@@ -202,6 +211,36 @@ describe('不需要连上企业微信的情形', () => {
     relay.state.mode = 'hold';
     const e = await client.fetch(`${API}/agent/get`).catch((x) => x);
     expect([e.code, e.phase]).toEqual(['unreachable', 'connect']);
+  });
+
+  it('还在建连（握手没回应）时：请求时限、调用方的中止都立刻生效，不用等握手时限；名额马上让出来', async () => {
+    client = createWecomRelay({ endpoint: relay.endpoint, getToken: () => TOKEN, handshakeTimeoutMs: 5000, requestTimeoutMs: 200 });
+    relay.state.mode = 'hold';
+    const t0 = Date.now();
+    const e = await client.fetch(`${API}/agent/get`).catch((x) => x);
+    expect(Date.now() - t0).toBeLessThan(1500);
+    expect([e.code, e.phase]).toEqual(['broken', 'connect']); // 还没拿到连接 = 请求肯定没发出去
+    expect(e.message).toBe('请求超时');
+
+    const ac = new AbortController();
+    const t1 = Date.now();
+    const p = client.fetch(`${API}/agent/get`, { method: 'POST', body: '{}', signal: ac.signal }).catch((x) => x);
+    setTimeout(() => ac.abort(), 100);
+    const e2 = await p;
+    expect(Date.now() - t1).toBeLessThan(1500);
+    expect(e2.phase).toBe('connect');
+
+    // 4 个读请求都卡在建连上、到时限结束以后，第 5 个能拿到名额（不会永远排队）
+    const many = await Promise.all(Array.from({ length: 5 }, () => client!.fetch(`${API}/user/get`).catch((x) => x)));
+    expect(many.every((x) => x instanceof WecomRelayError && x.phase === 'connect')).toBe(true);
+  });
+
+  it('换令牌那一步一直不回来：到时限照实报「登录过期」，不挂住', async () => {
+    client = createWecomRelay({ endpoint: relay.endpoint, getToken: () => 'at-old-0123456789abcdef', refreshToken: () => new Promise<string>(() => {}), handshakeTimeoutMs: 300, requestTimeoutMs: 5000 });
+    const t0 = Date.now();
+    const e = await client.fetch(`${API}/agent/get`).catch((x) => x);
+    expect(Date.now() - t0).toBeLessThan(2000);
+    expect([e.code, e.phase]).toEqual(['denied', 'connect']);
   });
 
   it('令牌过期：换一个新的再握一次；换不到、换回来还是原来那个就照实报', async () => {

@@ -2081,5 +2081,6 @@
   "这条通道只通往企业微信接口": "Kênh này chỉ dẫn tới API của WeCom",
   "连不上泰途转发服务器": "Không kết nối được máy chủ chuyển tiếp Taitu",
   "已复制": "Đã sao chép",
-  "连接中断": "Kết nối bị ngắt"
+  "连接中断": "Kết nối bị ngắt",
+  "经泰途转发服务器发送时连接断开，这条消息可能已经发出：请先确认对方有没有收到，再决定要不要重发": "Kết nối qua máy chủ chuyển tiếp Taitu bị ngắt khi đang gửi nên tin nhắn này có thể đã được gửi đi: hãy kiểm tra người nhận đã nhận được chưa rồi mới quyết định có gửi lại hay không"
 }

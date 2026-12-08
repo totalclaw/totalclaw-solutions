@@ -360,16 +360,16 @@ const untrusted = (ip: string) => ({ errcode: 60020, errmsg: `not allow to acces
 /** 转发通道替身：和直连用同一套按路径打桩的写法；down 设了就按「通道出事」抛（phase 同 wecomRelay.ts 的 WecomRelayError） */
 function relayStub(routes: Record<string, Handler | unknown>, o: { ready?: boolean } = {}) {
   const inner = stub(routes);
-  const state = { ready: o.ready ?? true, down: null as null | { phase: 'connect' | 'transfer'; message: string } };
+  const state = { ready: o.ready ?? true, down: null as null | { phase: 'connect' | 'transfer'; message: string; code?: string; detail?: string } };
   const relay: WecomRelayLike = {
     ready: () => state.ready,
     ips: () => [RELAY_IP],
     fetch: async (url, init) => {
       if (state.down) {
-        const { phase, message } = state.down;
+        const { phase, message, code, detail } = state.down;
         // 通道建起来以后才出的事：请求其实已经到了企微那边，照样记一笔（看写接口会不会被重发）
         if (phase === 'transfer') await inner.fetch(url, init as RequestInit);
-        throw Object.assign(new Error(message), { name: 'WecomRelayError', phase });
+        throw Object.assign(new Error(message), { name: 'WecomRelayError', phase, code: code ?? (phase === 'connect' ? 'unreachable' : 'broken'), detail: detail ?? '' });
       }
       return inner.fetch(url, init as RequestInit);
     },
@@ -500,7 +500,8 @@ describe('企业可信 IP：直连被拒时改从转发服务器出去', () => {
     r.state.down = { phase: 'transfer', message: '连接中断' };
     const res = await c.sendCard(['lin'], { title: 't', description: 'd', url: 'https://x.example/m' });
     expect(res.ok).toBe(false);
-    expect(res.error).toBe('经泰途转发服务器连企业微信没成功：连接中断');
+    // 不说「没成功、请重试」：可能已经发出去了，让人先确认再决定要不要重发
+    expect(res.error).toBe('经泰途转发服务器发送时连接断开，这条消息可能已经发出：请先确认对方有没有收到，再决定要不要重发');
     expect(r.count('message/send')).toBe(1);
     expect(d.count('message/send')).toBe(0);
     expect(c.route()).toBe('relay');
@@ -515,6 +516,40 @@ describe('企业可信 IP：直连被拒时改从转发服务器出去', () => {
     const org = await new WecomClient(cfg, d2.fetch, { relay: r.relay }).fetchOrg();
     expect(org.depts).toHaveLength(3);
     expect(d2.count('department/list')).toBe(1);
+  });
+
+  it('转发失败的原始原因只进日志（证书报错、握手状态码），界面上的话里没有', async () => {
+    const d = stub({ ...baseRoutes(), 'agent/get': untrusted(LOCAL_IP) });
+    const r = relayStub(baseRoutes());
+    r.state.down = { phase: 'connect', message: '经转发服务器和企业微信的加密连接没建起来', code: 'tls', detail: 'self-signed certificate in certificate chain' };
+    const log = vi.fn();
+    const res = await new WecomClient(cfg, d.fetch, { relay: r.relay, log }).test();
+    expect(log).toHaveBeenCalledWith('wecom relay request failed', expect.objectContaining({ api: 'agent/get', code: 'tls', phase: 'connect', detail: 'self-signed certificate in certificate chain' }));
+    expect(res.error).toBe(wecomUntrustedText(RELAY_IP, LOCAL_IP, '经转发服务器和企业微信的加密连接没建起来'));
+    expect(res.error).not.toContain('certificate');
+  });
+
+  it('60020 长句里「转发为什么没通」只用固定的几句人话：超时、HTTP 502、内容解析不了都归成「暂时不可用」', async () => {
+    const d = stub({ ...baseRoutes(), 'agent/get': untrusted(LOCAL_IP) });
+    const cases: Array<[Partial<{ phase: 'connect' | 'transfer'; message: string; code: string }> | Response, string]> = [
+      [{ phase: 'transfer', message: '请求超时', code: 'broken' }, '泰途转发服务器暂时不可用'],
+      [new Response('bad gateway', { status: 502 }), '泰途转发服务器暂时不可用'],
+      [new Response('<html>', { status: 200 }), '泰途转发服务器暂时不可用'],
+      [{ phase: 'connect', message: 'x', code: 'signed-out' }, '应用还没有登录账号'],
+      [{ phase: 'connect', message: 'x', code: 'denied' }, '应用的账号登录已过期，请重新登录'],
+      [{ phase: 'connect', message: 'x', code: 'busy' }, '泰途转发服务器繁忙'],
+      [{ phase: 'connect', message: 'x', code: 'unreachable' }, '连不上泰途转发服务器'],
+    ];
+    for (const [down, reason] of cases) {
+      clearWecomTokenCache();
+      const relay: WecomRelayLike = {
+        ready: () => true,
+        ips: () => [RELAY_IP],
+        fetch: async () => { if (down instanceof Response) return down.clone(); throw Object.assign(new Error(down.message), { name: 'WecomRelayError', ...down }); },
+      };
+      const res = await new WecomClient(cfg, d.fetch, { relay }).test();
+      expect(res.error, reason).toBe(wecomUntrustedText(RELAY_IP, LOCAL_IP, reason));
+    }
   });
 
   it('两条路都连不上（断网）：按本机网络的问题报，不提可信 IP', async () => {

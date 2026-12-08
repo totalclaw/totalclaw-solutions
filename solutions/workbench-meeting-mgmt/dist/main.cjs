@@ -11438,6 +11438,8 @@ var WecomApiError = class extends Error {
   route = "direct";
   /** 走转发时：通道还没建起来就失败了（请求肯定没到企微） */
   notSent = false;
+  /** 走转发时通道给的原因类别（wecomRelay.ts 的 WecomRelayErrorCode） */
+  relayCode = "";
 };
 var IP_NOT_TRUSTED = 60020;
 var ipIn = (errmsg) => /from ip:\s*([0-9a-fA-F.:]+)/i.exec(errmsg)?.[1] ?? "";
@@ -11531,11 +11533,13 @@ var WecomClient = class {
   fetchImpl;
   cacheKey;
   relay;
+  log;
   constructor(cfg, fetchImpl, opts) {
     this.cfg = { corpId: str(cfg?.corpId).trim(), agentId: str(cfg?.agentId).trim(), secret: str(cfg?.secret).trim() };
     this.fetchImpl = fetchImpl ?? ((...a) => globalThis.fetch(...a));
     this.cacheKey = (0, import_node_crypto2.createHash)("sha256").update(`${this.cfg.corpId}\0${this.cfg.secret}`).digest("hex");
     this.relay = opts?.relay ?? null;
+    this.log = opts?.log ?? null;
   }
   /** 现在走的是哪条路（没走通过任何一条时是 direct） */
   route() {
@@ -11787,7 +11791,16 @@ var WecomClient = class {
     } catch (e) {
       const reason = e?.name === "TimeoutError" ? (0, import_i18n12.t)("\u8BF7\u6C42\u8D85\u65F6") : str(e?.message) || "network";
       if (route === "relay") {
-        throw tag(new WecomApiError((0, import_i18n12.t)("\u7ECF\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u8FDE\u4F01\u4E1A\u5FAE\u4FE1\u6CA1\u6210\u529F\uFF1A{p0}", { p0: reason }), -2, reason, api), e?.phase === "connect");
+        const re = e;
+        try {
+          this.log?.("wecom relay request failed", { api, method, code: re.code, phase: re.phase, detail: re.detail || str(e?.message) });
+        } catch {
+        }
+        const sent = re.phase !== "connect";
+        const msg = sent && method === "POST" ? (0, import_i18n12.t)("\u7ECF\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u53D1\u9001\u65F6\u8FDE\u63A5\u65AD\u5F00\uFF0C\u8FD9\u6761\u6D88\u606F\u53EF\u80FD\u5DF2\u7ECF\u53D1\u51FA\uFF1A\u8BF7\u5148\u786E\u8BA4\u5BF9\u65B9\u6709\u6CA1\u6709\u6536\u5230\uFF0C\u518D\u51B3\u5B9A\u8981\u4E0D\u8981\u91CD\u53D1") : (0, import_i18n12.t)("\u7ECF\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u8FDE\u4F01\u4E1A\u5FAE\u4FE1\u6CA1\u6210\u529F\uFF1A{p0}", { p0: reason });
+        const err = tag(new WecomApiError(msg, -2, reason, api), !sent);
+        err.relayCode = str(re.code);
+        throw err;
       }
       throw tag(new WecomApiError((0, import_i18n12.t)("\u8FDE\u4E0D\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\uFF08{p0}\uFF09\uFF1A\u8BF7\u68C0\u67E5\u672C\u673A\u7F51\u7EDC\uFF0C\u80FD\u5426\u8BBF\u95EE qyapi.weixin.qq.com", { p0: reason }), -2, reason, api));
     }
@@ -11803,6 +11816,22 @@ var WecomClient = class {
     return data;
   }
 };
+function relayReasonText(e) {
+  switch (e.relayCode) {
+    case "signed-out":
+      return (0, import_i18n12.t)("\u5E94\u7528\u8FD8\u6CA1\u6709\u767B\u5F55\u8D26\u53F7");
+    case "denied":
+      return (0, import_i18n12.t)("\u5E94\u7528\u7684\u8D26\u53F7\u767B\u5F55\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55");
+    case "busy":
+      return (0, import_i18n12.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7E41\u5FD9");
+    case "tls":
+      return (0, import_i18n12.t)("\u7ECF\u8F6C\u53D1\u670D\u52A1\u5668\u548C\u4F01\u4E1A\u5FAE\u4FE1\u7684\u52A0\u5BC6\u8FDE\u63A5\u6CA1\u5EFA\u8D77\u6765");
+    case "unreachable":
+      return (0, import_i18n12.t)("\u8FDE\u4E0D\u4E0A\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668");
+    default:
+      return (0, import_i18n12.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u6682\u65F6\u4E0D\u53EF\u7528");
+  }
+}
 function canSwitch(e, method) {
   if (e.errcode === IP_NOT_TRUSTED) return true;
   return e.route === "relay" && e.errcode === -2 && (e.notSent || method === "GET");
@@ -11820,7 +11849,7 @@ function bothFailed(e1, e2, relay, api) {
     return err;
   }
   if (direct.errcode === IP_NOT_TRUSTED && relayIp) {
-    return new WecomApiError(wecomUntrustedText(relayIp, localIp, viaRelay.errmsg || viaRelay.message), IP_NOT_TRUSTED, direct.errmsg, api);
+    return new WecomApiError(wecomUntrustedText(relayIp, localIp, relayReasonText(viaRelay)), IP_NOT_TRUSTED, direct.errmsg, api);
   }
   return direct;
 }
@@ -20799,6 +20828,30 @@ var withDetail = (err, cause) => {
   err.detail = reasonOf(cause);
   return err;
 };
+function withTimeout(p, ms) {
+  return new Promise((resolve4, reject) => {
+    const t = setTimeout(() => reject(new Error("timeout")), ms);
+    if (typeof t.unref === "function") t.unref();
+    p.then((v) => {
+      clearTimeout(t);
+      resolve4(v);
+    }, (e) => {
+      clearTimeout(t);
+      reject(e);
+    });
+  });
+}
+function sameIssuerAsRelay(authBaseUrl) {
+  try {
+    return new URL(authBaseUrl).hostname.replace(/^www\./, "") === new URL(WECOM_RELAY_ENDPOINT).hostname.replace(/^www\./, "");
+  } catch {
+    return false;
+  }
+}
+function relayEndpointFor(env, authBaseUrl) {
+  if (String(env.TOTALCLAW_MM_WECOM_RELAY ?? "").trim()) return resolveWecomRelayEndpoint(env);
+  return sameIssuerAsRelay(authBaseUrl) ? WECOM_RELAY_ENDPOINT : null;
+}
 function limiter(max) {
   let active = 0;
   const waiting = [];
@@ -20876,6 +20929,9 @@ function createWecomRelay(opts) {
         done(() => reject(withDetail(err, `handshake status ${s}`)));
       });
       req.once("timeout", () => req.destroy(new Error("timeout")));
+      const deadline = setTimeout(() => req.destroy(new Error("handshake deadline")), handshakeMs);
+      if (typeof deadline.unref === "function") deadline.unref();
+      req.once("close", () => clearTimeout(deadline));
       req.once("error", (e) => done(() => reject(withDetail(new WecomRelayError("unreachable", "connect", (0, import_i18n19.t)("\u8FDE\u4E0D\u4E0A\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668")), e))));
       req.end();
     });
@@ -20916,7 +20972,7 @@ function createWecomRelay(opts) {
       raw = await handshake(first);
     } catch (e) {
       if (!(e instanceof WecomRelayError) || e.code !== "denied" || !opts.refreshToken) throw e;
-      const next = String(await opts.refreshToken().catch(() => "") || "").trim();
+      const next = String(await withTimeout(opts.refreshToken(), handshakeMs).catch(() => "") || "").trim();
       if (!next || next === first) throw e;
       opens += 1;
       raw = await handshake(next);
@@ -20964,13 +21020,18 @@ function createWecomRelay(opts) {
       req.once("socket", () => {
         assigned = true;
       });
+      const stop = (e) => {
+        fail2(e);
+        req.destroy(e);
+      };
       const timer = setTimeout(() => {
         const e = new Error((0, import_i18n19.t)("\u8BF7\u6C42\u8D85\u65F6"));
         e.name = "TimeoutError";
-        req.destroy(e);
+        stop(e);
       }, requestMs);
       const onAbort = () => {
-        req.destroy(signal?.reason ?? new Error("aborted"));
+        const reason = signal?.reason;
+        stop(reason instanceof Error ? reason : Object.assign(new Error("aborted"), { name: "AbortError" }));
       };
       if (signal?.aborted) onAbort();
       else signal?.addEventListener("abort", onAbort, { once: true });
@@ -21238,7 +21299,14 @@ function registerMeetingMgmtHandlers(deps) {
     getWindow: win,
     logger
   });
-  const relayEndpoint = resolveWecomRelayEndpoint();
+  const authBase = (() => {
+    try {
+      return String(deps.serviceAuth?.getApiBaseUrl?.() || "");
+    } catch {
+      return "";
+    }
+  })();
+  const relayEndpoint = relayEndpointFor(process.env, authBase);
   let tokenAt = 0;
   let tokenNow = "";
   const accountToken = () => {
@@ -21268,7 +21336,7 @@ function registerMeetingMgmtHandlers(deps) {
     emit,
     logger,
     ext: {
-      createWecom: (cfg) => new WecomClient(cfg, void 0, { relay: wecomRelay }),
+      createWecom: (cfg) => new WecomClient(cfg, void 0, { relay: wecomRelay, log: (msg, meta) => logger?.warn?.("meeting-mgmt", msg, meta) }),
       wecomRelayInfo: async () => ({
         enabled: !!wecomRelay,
         ips: wecomRelay ? await wecomRelay.refreshIps() : [],

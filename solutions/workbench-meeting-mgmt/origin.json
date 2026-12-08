@@ -684,6 +684,10 @@
     {
       "path": "src/main/services/meetingMgmt/wecomRelay.test.ts",
       "from": "main/services/meetingMgmt/wecomRelay.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/wecomUntrusted.i18n.test.ts",
+      "from": "main/services/meetingMgmt/wecomUntrusted.i18n.test.ts"
     }
   ],
   "sdkFiles": []

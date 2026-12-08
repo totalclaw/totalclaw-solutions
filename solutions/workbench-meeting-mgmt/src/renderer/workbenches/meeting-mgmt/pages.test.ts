@@ -995,8 +995,9 @@ describe('系统设置页签', () => {
     await flushPromises();
     expect(d.find('[data-test="mm-wecom-test-result"]').text()).toBe('连接正常');
 
-    // 没有这条通道（被关掉 / 方案主进程是旧的、不认这个动作）：不显示这一条，其余照常
-    for (const relay of [() => ({ enabled: false, ips: [], signedIn: false }), () => { throw new Error('未知操作：wecom.relay'); }]) {
+    // 没有这条通道（被关掉 / 方案主进程是旧的、不认这个动作）、或应用没登录账号（不会走转发，出错时提示的也是加本机 IP）：
+    // 不显示这一条，其余照常
+    for (const relay of [() => ({ enabled: false, ips: [], signedIn: false }), () => ({ enabled: true, ips: ['39.103.124.158'], signedIn: false }), () => { throw new Error('未知操作：wecom.relay'); }]) {
       install({ ...settingsHandlers(), 'wecom.relay': relay, 'wecom.test': () => ({ ok: true }) });
       const off = mountWecom();
       await flushPromises();
