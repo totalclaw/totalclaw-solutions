@@ -1,12 +1,12 @@
 {
   "id": "workbench-tvc-studio",
-  "version": "1.2.0",
-  "treeDigest": "050a73fc71b478633efaf072429c531b22f74f54c9de535c338694e26b6cbbc5",
+  "version": "1.2.1",
+  "treeDigest": "1fe314f4b99069ed643cec6d25107a291503ec7445c203506d94731aa78036b3",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 39347,
-      "sha256": "5a18c087fda2a67c1ba36511c3822f470f81d3c6c7cabbdfe561a45c380ff91c"
+      "size": 39661,
+      "sha256": "b18e27efa045ef1836a128253aba8582ced39efb1d4abd340c42bc847edbb355"
     },
     {
       "path": "README.md",
@@ -900,8 +900,8 @@
     },
     {
       "path": "app/public/studio.css",
-      "size": 118040,
-      "sha256": "39080ac87c368d9b3d4923fa868a3fce206c664741da741cb43dfccb89858924"
+      "size": 118104,
+      "sha256": "be5ce37d15bd76889e6efe2bbb049f81c264ba6255d7cd053b4ba6894f1e9f7b"
     },
     {
       "path": "app/public/studio.mjs",
@@ -1416,7 +1416,7 @@
     {
       "path": "solution.json",
       "size": 2993,
-      "sha256": "e96ed3d2219375d6aba85061dbb526bbc1b6308f06ba37bef9f331de75e6b445"
+      "sha256": "dedaa7355c8061dc50a4e6690028d38f9c973fc59b4a594a69057be7aece0057"
     },
     {
       "path": "src/host-modules.json",
@@ -1460,6 +1460,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.2.1",
+      "ref": "workbench-tvc-studio@1.2.1",
+      "treeDigest": "1fe314f4b99069ed643cec6d25107a291503ec7445c203506d94731aa78036b3",
+      "filesRef": "index/workbench-tvc-studio/1.2.1.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-08"
+    },
     {
       "version": "1.2.0",
       "ref": "workbench-tvc-studio@1.2.0",

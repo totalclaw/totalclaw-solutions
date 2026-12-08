@@ -2642,7 +2642,7 @@
       "order": 640,
       "description": "中文 TVC 广告制作：选投放规格、写一句话，检索同类广告后选故事，确认分镜、制作参考资产、对比最终提示词，再逐镜生成广告视频并合成导出；同一组素材可批量分剪出 20–30 条互不重复的成片。文本创作使用 qiye-app 主模型。",
       "descriptionEn": "Chinese TVC ad production: pick a delivery spec and write one line; after searching similar ads, choose a story, confirm the storyboard, build reference assets and compare the final prompts, then generate the ad shot by shot and export the finished film. One set of footage can be batch-cut into 20–30 distinct versions. Writing uses the qiye-app main model.",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2686,10 +2686,10 @@
       "capabilities": [],
       "path": "solutions/workbench-tvc-studio",
       "fileCount": 291,
-      "size": 5572960,
-      "treeDigest": "050a73fc71b478633efaf072429c531b22f74f54c9de535c338694e26b6cbbc5",
+      "size": 5573338,
+      "treeDigest": "1fe314f4b99069ed643cec6d25107a291503ec7445c203506d94731aa78036b3",
       "largeAssets": [],
-      "changelog": "- 修复视频一直生成不了（「画布的分镜提示词已变化，请重新准备视频」）：LibTV 画布现在保存提示词时把 {{Mixed n}} 改写成 {{Node 节点号}}（按节点直接绑定），逐字比较永远对不上。现在认这种写法：按本镜素材把占位符换成节点号再比；按节点绑定后只核对关联的素材集合、不再要求顺序；提交带音色的混合视频时按 mixedList 位置换回 {{Mixed n}}，引用了本镜没有的节点就拦下、不扣费。\n- 第 05 步「视频生成」每张视频卡加倒计时：正在准备分镜参考图、生成视频时显示「已用 m:ss · 预计还需约 m:ss」和细进度条（超时改为「比预计慢，仍在生成」），每秒原地更新；两段各按以往实际用时学习（默认准备 120 秒，视频按 MAGI-2 1080p 估 120 秒 + 每秒成片 20 秒），失败、重试过的不学；阿拉伯语下进度条从右往左。\n- 修复视频生成卡片报「本镜参考图尚未通过核对」：模型摘录的画面证据常把相邻短语拼起来或改字，逐字对不上就整份重来、三次就放弃。现在先在原文里找回能逐字对上的那一段再核对，修正机会 3 → 5 次，时限随主模型节奏放宽。\n- 修复视频生成卡片报「画布的分镜提示词已变化，请重新准备视频」：画布保存时会规整首尾空白、换行符等，刚写完立刻读也可能读到旧值，逐字比较就误报。现在比较前先规整、不一致隔一会儿重读两次；后续核对用规整后的指纹（旧任务的原文指纹照样认）。\n- 其它忙碌提示也有倒计时：逐镜复核出镜资产与提示词等「第 n / m 镜」的步骤显示「还剩 N 镜，预计还需约 m:ss」，其它单件事按以往用时显示预计剩余，都带进度条；按提示类型学习用时；不再在文字后拼「（已等待 N 秒）」。\n- 修复「一键生成图片」部分资产报「已达到可并行生图的任务数量上限（错误码 2020057）」：LibTV 每个账号同时生成的任务数有上限，一次提交多张时超出的那几张直接失败。现在撞上这个上限的任务会保持「正在生成」、等空位后自动重新提交（最多等 30 分钟，错开重试）；这种拒绝发生在建任务之前、不扣费，其它错误照旧不重跑，避免重复扣费。图片、视频、配音、快捷技能都适用。\n- 关思考的写稿请求同时带 reasoning_effort=low：实测 deepseek-v4-flash 通道只关思考时长提示仍要先想 70–100 秒，加上后首字 10–40 秒（资产清单一次 20–60 秒）；通道不认时自动去掉。\n- LibTV 站点：网页、接口、MCP 地址统一收在一张站点表（app/public/libtv-site.mjs），按界面语言自动选站（中文→中国站，外语→国际版）；经核实 LibTV 目前没有国际版（libtv.com、libtv.ai 都跳回 liblib.tv 中文站，官方 CLI / MCP 也没",
+      "changelog": "- 修复「批量分剪」素材库卡片底部的「片段 / 封面 / 加入」按钮被挤成一个字一行：按钮文字不再折行，卡片太窄放不下时「加入」自动换到下一行占满整行，宽的时候三个按钮仍在同一行；其它语言（如阿拉伯语）同样适用。",
       "filesRef": "index/workbench-tvc-studio.json"
     },
     {
