@@ -198,6 +198,15 @@ function mainCredential(ctx) {
   };
 }
 
+/** 页面要用系统浏览器打开的网址：只认 LibTV 官网（与 app/public/libtv-site.mjs 的 domains 同一份）的 https 地址 */
+const LIBTV_HOSTS = /(^|\.)(liblib\.tv|liblib\.art|liblib\.cloud)$/i;
+function libtvExternalUrl(raw) {
+  try {
+    const u = new URL(String(raw || ''));
+    return u.protocol === 'https:' && !u.username && !u.password && LIBTV_HOSTS.test(u.hostname) ? u.href : '';
+  } catch { return ''; }
+}
+
 function activate(ctx) {
   const workDir = ctx.dataPath(D);
   mkdirSync(workDir, { recursive: true });
@@ -241,6 +250,15 @@ function activate(ctx) {
     await shell.openExternal(url);
     return { opened: true };
   });
+  // LibTV 授权页：内置浏览器里授权后回调本机 127.0.0.1 会被拦，改用系统浏览器打开。只放行 LibTV 官网的 https 地址
+  ctx.handle('openExternal', async (payload) => {
+    const url = libtvExternalUrl(payload && payload.url);
+    if (!url) throw new Error('只能用系统浏览器打开 LibTV 的网页。');
+    const shell = electronShell();
+    if (!shell) return { opened: false, url };
+    await shell.openExternal(url);
+    return { opened: true };
+  });
   ctx.handle('revealWorkDir', async () => {
     const shell = electronShell();
     if (!shell) return { opened: false, path: workDir };
@@ -258,4 +276,5 @@ async function deactivate() {
   if (w) await w.stop();
 }
 
-module.exports = { activate, deactivate, mainCredential, __studio: null, __writer: null };
+module.exports = {
+  libtvExternalUrl, activate, deactivate, mainCredential, __studio: null, __writer: null };

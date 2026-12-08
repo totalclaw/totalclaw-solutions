@@ -932,3 +932,6 @@ button.tp-opt{font:inherit;color:inherit;text-align:start;width:100%}
 [dir=rtl] .tp-tilebar.can-prev .tp-tiles{-webkit-mask-image:linear-gradient(270deg,transparent 0,#000 72px);mask-image:linear-gradient(270deg,transparent 0,#000 72px)}
 [dir=rtl] .tp-tilebar.can-next .tp-tiles{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 72px),transparent 100%);mask-image:linear-gradient(270deg,#000 calc(100% - 72px),transparent 100%)}
 [dir=rtl] .tp-tilebar.can-prev.can-next .tp-tiles{-webkit-mask-image:linear-gradient(270deg,transparent 0,#000 72px,#000 calc(100% - 72px),transparent 100%);mask-image:linear-gradient(270deg,transparent 0,#000 72px,#000 calc(100% - 72px),transparent 100%)}
+/* 主模型是泰途默认模型时的 DeepSeek 提示（故事设定 / 模型配置） */
+.main-model-hint{align-items:center;margin:12px 0 0;font-size:13px}.main-model-hint>span{flex:1;min-width:0}.main-model-hint button{flex:none;min-height:30px;padding:3px 10px;font-size:13px;white-space:nowrap}
+.tp-ds-warn{margin:0 0 10px}.tp-ds-warn .tp-warn{font-size:13px}.tp-ds-warn .tp-actions{margin-top:6px}

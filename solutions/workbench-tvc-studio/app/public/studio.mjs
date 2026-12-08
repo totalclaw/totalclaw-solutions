@@ -13,7 +13,7 @@ import {numberStoryScript} from './story-numbering.mjs'
 import {applyPhotoRecognition,attachBriefPhoto,briefPhotos,editableBriefPhotos,isBriefAsset,photoManifest,photoRecognitionFields,proposedMarkRegions,recognitionKey,referenceContext,renumberBriefPhotos,productPhotoMaxBytes,saveBriefProductNames} from './brief-product.mjs'
 import {formatPropViews,propViewNames,readPropViews} from './prop-views.mjs'
 import {showImagePreview,refreshAssetPreviews} from './image-viewer.mjs'
-import {e,button,header,workspace,maxStage,originalProgress,soundCard,voiceCountLabel,storyActionLabel} from './view.mjs'
+import {mainModelHint,e,button,header,workspace,maxStage,originalProgress,soundCard,voiceCountLabel,storyActionLabel} from './view.mjs'
 import {assetText,seeds,types,detailLabels,shotFields} from './templates.mjs'
 import {validateShotCuts} from './shot-cuts.mjs'
 import {brandContext} from './brand-marks.mjs'
@@ -166,6 +166,13 @@ import {initPolish} from './polish-module.mjs'
     }catch{/* 只影响「API 配置」里显示的模型名 */}
     const shown=document.getElementById('hostModelName')
     if(shown)shown.textContent=keys.hostModel
+    // 主模型是哪家：泰途默认模型时故事设定里提示去配 DeepSeek（只换提示那一小块，不重画整页，免得打断输入）
+    try{
+      const r=await fetch('/api/host-settings',{method:'POST',cache:'no-store',headers:studioHeaders({'Content-Type':'application/json'}),body:JSON.stringify({method:'mainGet'})})
+      if(r.ok)keys.mainProvider=String((await r.json())?.result?.active?.provider||'')
+    }catch{/* 只影响提示 */}
+    const hint=document.getElementById('mainModelHint')
+    if(hint)hint.innerHTML=mainModelHint(keys.mainProvider)
   }
   let loginTimer,loginVersion=0
   const byId=id=>document.getElementById(id)
@@ -185,7 +192,7 @@ import {initPolish} from './polish-module.mjs'
     const focused=document.activeElement?.closest('.storyboard-blockage')&&document.activeElement.tagName
     // 忙时进度一更新就整页重画；语言下拉开着的话重画后照原样打开、焦点回到原来的选项
     const languageMenu=languageMenuState(root)
-    root.innerHTML=workspace(p,{busy:progressInPreview?'':busy,error,filter,media,imageRun,storyboardJob:localShotJobs?.visible(),writingNarration:!!narrationController&&!narrationController.signal.aborted,narrationIssue,configured:keys.writer||hasFilmKey(),channel:'libtv'})
+    root.innerHTML=workspace(p,{busy:progressInPreview?'':busy,error,filter,media,imageRun,storyboardJob:localShotJobs?.visible(),mainProvider:keys.mainProvider||'',writingNarration:!!narrationController&&!narrationController.signal.aborted,narrationIssue,configured:keys.writer||hasFilmKey(),channel:'libtv'})
     const disclosure=root.querySelector('.storyboard-blockage')
     if(disclosure){
       disclosure.open=disclosure.dataset.blockage===opened
@@ -1773,7 +1780,7 @@ import {initPolish} from './polish-module.mjs'
       if(p!==owner)return
       if(login.state!=='connected'){
         pending=()=>generateSound(spec)
-        dialog('连接生成账号','<a class="primary" href="'+e(login.url)+'" target="_blank" rel="noopener noreferrer">'+t("前往账号授权页")+'</a>',
+        dialog('连接生成账号','<a class="primary" href="'+e(login.url)+'" target="_blank" rel="noopener noreferrer" data-external>'+t("前往账号授权页")+'</a>',
           button('close','取消')+button('confirmAction','已授权，继续','check','primary'))
         return
       }
@@ -2093,7 +2100,7 @@ import {initPolish} from './polish-module.mjs'
       if(p!==project||p.stage!==4)return
       if(login.state!=='connected'){
         pending=()=>{if(p===project&&p.stage===4)return batchVideos(one,mode)}
-        dialog('连接生成账号',`<p>${t("请使用自己的账号授权分镜生成。")}</p>${login.code?'<p>'+t("请核对设备码")+' <strong>'+e(login.code)+'</strong></p>':''}<a class="primary" href="${e(login.url)}" target="_blank" rel="noopener noreferrer">${t("前往账号授权页")}</a>`,
+        dialog('连接生成账号',`<p>${t("请使用自己的账号授权分镜生成。")}</p>${login.code?'<p>'+t("请核对设备码")+' <strong>'+e(login.code)+'</strong></p>':''}<a class="primary" href="${e(login.url)}" target="_blank" rel="noopener noreferrer" data-external>${t("前往账号授权页")}</a>`,
           button('close','取消')+button('confirmAction','已授权，继续','check','primary'))
         return
       }
@@ -2294,6 +2301,7 @@ import {initPolish} from './polish-module.mjs'
     if(action==='start'){close();await flushDraft();await toolPages.show('start');return}
     if(action==='skills'){close();await flushDraft();await toolPages.show('skills');return}
     if(action==='settings'){pending=null;close();await flushDraft();await toolPages.show('models');return}
+    if(action==='openDeepseek'){pending=null;close();await flushDraft();toolPages.openDeepseek();return}
     if(action==='settingsDialog'){pending=null;settings(keys);if(keys.hostWriter)void refreshHostModel();await updateAccount('libtvAuth');return}
     if(action==='loginAccount'){await updateAccount('libtvLogin');return}
     if(action==='checkAccount'){await updateAccount('libtvAuth');return}

@@ -828,7 +828,7 @@ export function createToolPages(o){
   // 图片 / 视频 / 音频只有一个单选：用 LibTV（显示 LibTV 账号），或用自有模型（按类型分页签，在这里直接配置）。
   // 自有模型和系统主模型都直接写进系统设置（和「设置 → 模型」同一份），所以这里配好那边也就配好了。
   const OWN_KINDS=['image','video','music','tts']
-  const md={tab:'image',kinds:null,active:null,providers:[],loaded:false,error:'',saving:false,note:'',confirm:null,provider:{},editMain:false,mainNote:'',shared:{},syncing:false,syncNote:''}
+  const md={tab:'image',kinds:null,active:null,providers:[],loaded:false,error:'',saving:false,note:'',confirm:null,provider:{},editMain:false,mainNote:'',shared:{},syncing:false,syncNote:'',dsConfigured:false,ds:{open:false,saving:false,error:'',model:'deepseek-v4-pro'}}
   const settings=(method,payload)=>api('/api/host-settings',{method,payload}).then(r=>r.result)
   async function loadModels(){
     md.error=''
@@ -838,6 +838,7 @@ export function createToolPages(o){
       md.kinds=(media?.kinds||[]).filter(k=>OWN_KINDS.includes(k.kind)).sort((x,y)=>OWN_KINDS.indexOf(x.kind)-OWN_KINDS.indexOf(y.kind))
       md.active=main?.active?.provider?main.active:null
       md.providers=(main?.providers||[]).filter(x=>x.configured||x.id===main?.active?.provider)
+      md.dsConfigured=!!(main?.providers||[]).find(x=>x.id==='deepseek'&&x.configured)
     }catch(err){md.kinds=null;md.error=err.message}
     md.loaded=true
   }
@@ -926,7 +927,7 @@ export function createToolPages(o){
           <label>${t('模型名称')}<input class="input" id="mdMainName" value="${e((md.mainProvider||a?.provider)===a?.provider?shown(a?.model||''):'')}" placeholder="${(md.mainProvider||a?.provider)==='totalclaw'?t('auto（自动选模型），或填指定模型'):t('填这个服务的模型名称')}"></label></div>
         <div class="tp-actions"><button type="button" class="primary" data-tp="saveMain" ${md.saving?'disabled':''}>${icon('check',14)} ${t('更换系统主模型')}</button><button type="button" class="soft" data-tp="editMain" data-value="">${t('取消')}</button><span class="tiny">${t('只列出已配置好的服务；更换后整个系统（对话、各工作台）都用新的主模型，顶栏的通道也会跟着变。')}</span></div></div>`:''
     const text=keys.hostWriter
-      ?`<p>${t('故事、分镜、提示词、AI 剪辑和图片识别都用系统主模型，不需要另填密钥。')}</p><p class="tp-line"><span class="pill green">${icon('check',14)} ${t('系统主模型')}</span><b ${a?'':'id="hostModelName"'}>${e(mainLabel)}</b>${md.editMain||!md.loaded||!md.providers.length?'':`<button type="button" class="soft" data-tp="editMain" data-value="1">${icon('reload',14)} ${t('更换')}</button>`}</p>${mainForm}${md.mainNote?`<p class="tiny">${e(md.mainNote)}</p>`:''}`
+      ?`<p>${t('故事、分镜、提示词、AI 剪辑和图片识别都用系统主模型，不需要另填密钥。')}</p>${deepseekNotice()}<p class="tp-line"><span class="pill green">${icon('check',14)} ${t('系统主模型')}</span><b ${a?'':'id="hostModelName"'}>${e(mainLabel)}</b>${md.editMain||!md.loaded||!md.providers.length?'':`<button type="button" class="soft" data-tp="editMain" data-value="1">${icon('reload',14)} ${t('更换')}</button>`}</p>${mainForm}${deepseekForm()}${md.mainNote?`<p class="tiny">${e(md.mainNote)}</p>`:''}`
       :`<p>${t('单独运行时，文本模型用你自己的 DeepSeek 密钥。')}</p><p class="tp-line"><span class="pill ${keys.writer?'green':''}">${t(keys.writer?'已填写':'未填写')}</span><button type="button" class="soft" data-action="settingsDialog">${icon('key',15)} ${t('填写 DeepSeek 密钥')}</button></p>`
     const radio=(value,title,desc)=>`<label class="tp-opt ${mode===value&&md.tab!=='local'?'on':''}"><input type="radio" name="md-mode" data-tp-mode value="${value}" ${mode===value?'checked':''}><span><b>${t(title)}</b><small>${t(desc)}</small></span></label>`
     let body=''
@@ -1008,6 +1009,49 @@ export function createToolPages(o){
     md.syncNote=[done.length?t('已用系统主模型的密钥配好并设为默认：{0}。',done.join('、')):'',left.length?t('没有配好：{0}。可以切到对应页签手动保存。',left.join('；')):''].filter(Boolean).join(' ')
     renderModels()
   }
+  // ── DeepSeek 引导：系统默认的泰途模型写不出创作工作台要的长故事 / 分镜，这里提示并一步配好 DeepSeek 官方 ──
+  const DS_MODELS=[['deepseek-v4-pro','DeepSeek V4 Pro（推荐）'],['deepseek-flash','DeepSeek Flash（更快、更省）']]
+  function deepseekNotice(){
+    const p=md.active?.provider
+    if(!md.loaded||p==='deepseek'||md.ds.open)return ''
+    const open=`<button type="button" class="soft" data-tp="dsOpen">${icon('key',14)} ${t('配置 DeepSeek')}</button>`
+    if(p==='totalclaw')return `<div class="tp-ds-warn" role="note"><p class="tp-warn">${icon('info',14)} <span>${t('当前用的是泰途默认模型，创作工作台的故事、分镜这类长内容经常生成不出来。建议填写你自己的 DeepSeek API Key，改用 DeepSeek 官方模型。')}</span></p><div class="tp-actions">${open}</div></div>`
+    return `<p class="tiny tp-line">${t('创作工作台推荐用 DeepSeek 官方模型（需要你自己的 DeepSeek API Key）。')} ${open}</p>`
+  }
+  function deepseekForm(){
+    const d=md.ds
+    if(!d.open)return ''
+    return `<div class="tp-form" id="dsForm"><div class="tp-row2">
+        <label>${t('DeepSeek API Key')}${md.dsConfigured?'':' *'}<input class="input" id="dsKey" type="password" autocomplete="off" spellcheck="false" placeholder="${e(md.dsConfigured?t('已填写，留空则沿用'):'sk-…')}" ${d.saving?'disabled':''}></label>
+        <label>${t('模型名称')}<select class="input" id="dsModel" ${d.saving?'disabled':''}>${DS_MODELS.map(([v,l])=>`<option value="${v}" ${v===d.model?'selected':''}>${e(t(l))}</option>`).join('')}</select></label></div>
+      <p class="tiny">${t('还没有 Key？到 DeepSeek 开放平台注册并创建：')} <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer">platform.deepseek.com ${icon('link',12)}</a></p>
+      ${d.error?`<p class="error">${e(d.error)}</p>`:''}
+      <div class="tp-actions"><button type="button" class="primary" data-tp="dsSave" ${d.saving?'disabled':''}>${d.saving?'<i class="dot-loader"></i> '+t('正在验证并保存…'):icon('check',14)+' '+t('验证并设为系统主模型')}</button><button type="button" class="soft" data-tp="dsClose" ${d.saving?'disabled':''}>${t('取消')}</button>
+        <span class="tiny">${t('会先用这个 Key 试一次；通过后整个系统（对话、各工作台）都改用 DeepSeek，费用按你自己的 DeepSeek 账号计，密钥只保存在本机。')}</span></div></div>`
+  }
+  async function saveDeepseek(){
+    const apiKey=models.querySelector('#dsKey')?.value.trim()||''
+    const model=models.querySelector('#dsModel')?.value||md.ds.model
+    md.ds.model=model
+    if(!apiKey&&!md.dsConfigured){md.ds.error=t('请填写 DeepSeek API Key。');renderModels();models.querySelector('#dsKey')?.focus();return}
+    md.ds.saving=true;md.ds.error='';md.mainNote='';renderModels()
+    try{
+      const r=await settings('deepseekSetup',{apiKey,model})
+      if(!r?.ok){
+        const why=String(r?.error||'').trim()
+        throw new Error(r?.stage==='test'?t('这个 Key 没有通过验证：{0}',why||t('DeepSeek 没有响应')):why||t('系统没有接受这个模型'))
+      }
+      md.ds.open=false;md.editMain=false;await loadModels()
+      md.mainNote=t('已改用 DeepSeek 官方 · {0}，顶栏的通道已同步。',model)
+    }catch(err){md.ds.error=t('没有配置成功：{0}',statusText(err.message))}
+    md.ds.saving=false;renderModels();o.onModels?.()
+  }
+  /** 从其它页面（如故事设定的提示）直接打开「模型配置」并展开 DeepSeek 表单 */
+  function openDeepseek(){
+    md.tab=md.tab==='local'?'image':md.tab
+    md.ds.open=true;md.ds.error='';md.editMain=false
+    void show('models').then(()=>{const f=models.querySelector('#dsForm');f?.scrollIntoView({block:'center',behavior:'smooth'});models.querySelector('#dsKey')?.focus()})
+  }
   async function saveMain(){
     const provider=models.querySelector('#mdMainProvider')?.value||''
     let model=models.querySelector('#mdMainName')?.value.trim()||''
@@ -1087,7 +1131,10 @@ export function createToolPages(o){
         if(act==='mlRemove'){if(ml.confirm!==val){ml.confirm=val;renderModels();return}ml.confirm='';await localAct('remove',{id:val,confirmed:true});return}
         if(act==='mlMode'){await localAct('prefs-save',{[el.dataset.key]:val});return}
         if(act==='mlSaveOnline'){const v=models.querySelector('#mlSearchModel')?.value.trim()||'';await localAct('prefs-save',{searchOnline:{model:v}},()=>{ml.note=v?t('已保存在线向量模型：{0}',v):t('已清空在线向量模型。')});return}
-        if(act==='editMain'){md.editMain=!!val;md.mainProvider='';md.mainNote='';renderModels();return}
+        if(act==='editMain'){md.editMain=!!val;md.mainProvider='';md.mainNote='';if(val)md.ds.open=false;renderModels();return}
+        if(act==='dsOpen'){md.ds.open=true;md.ds.error='';md.editMain=false;md.mainNote='';renderModels();models.querySelector('#dsKey')?.focus();return}
+        if(act==='dsClose'){md.ds.open=false;md.ds.error='';renderModels();return}
+        if(act==='dsSave'){await saveDeepseek();return}
         if(act==='saveMedia'){await saveMedia();return}
         if(act==='syncMain'){await syncMain();return}
         if(act==='saveMain'){await saveMain();return}
@@ -1197,6 +1244,7 @@ export function createToolPages(o){
       if(el.dataset.tpMode!==undefined){setChannel('mode',el.value);if(md.tab==='local')md.tab='';renderModels();o.onModels?.();return}
       if(el.id==='mdProvider'){readMedia();md.note='';md.error='';md.confirm=null;renderModels()}
       if(el.id==='mdMainProvider'){md.mainProvider=el.value;renderModels()}
+      if(el.id==='dsModel'){md.ds.model=el.value}
     })
   }
   skillsPage.addEventListener('change',ev=>{
@@ -1231,5 +1279,5 @@ export function createToolPages(o){
   // 试看切片：播到这条的结尾就停
   slice.addEventListener('timeupdate',ev=>{const v=ev.target;if(sl.stopAt&&v.currentTime>=sl.stopAt){v.pause();sl.stopAt=0}},true)
 
-  return {show,open,repaint,openModels,is:name=>o.pages.is(name)}
+  return {show,open,repaint,openModels,openDeepseek,mainProvider:()=>md.loaded?md.active?.provider||'':null,is:name=>o.pages.is(name)}
 }

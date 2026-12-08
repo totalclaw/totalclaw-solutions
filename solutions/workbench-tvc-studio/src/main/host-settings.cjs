@@ -19,7 +19,25 @@ const METHODS = {
     provider: String(p.provider || '').slice(0, 80),
     model: String(p.model || '').slice(0, 200),
   })})})()`,
+  // 一步配好 DeepSeek 官方并设为系统主模型（泰途默认模型写不出长故事 / 分镜时，页面引导用户走这里）：
+  // 填了 Key 先用宿主的连通测试验一遍，通过再存 Key；然后和「设置 → 模型」一样先切到 totalclaw-agent 再设默认。
+  // 只认 deepseek 这一家；没填 Key 时沿用宿主里已存的 Key（页面只在已配置时才放行留空）。
+  deepseekSetup: (p) => `(async()=>{const q=${JSON.stringify({
+    provider: 'deepseek',
+    apiKey: String(p.apiKey || '').trim().slice(0, 400),
+    model: deepseekModel(p.model),
+  })};if(q.apiKey){if(api.modelsTestProvider){const r=await api.modelsTestProvider({provider:q.provider,apiKey:q.apiKey,model:q.model});if(!r||!r.ok)return {ok:false,stage:'test',error:String(r&&r.error||'')}}
+if(!api.modelsSaveProviderConfig)return {ok:false,stage:'save',error:''};const s=await api.modelsSaveProviderConfig({provider:q.provider,apiKey:q.apiKey});if(!s||s.ok===false)return {ok:false,stage:'save',error:String(s&&s.error||'')}}
+try{if(api.engineSetActive)await api.engineSetActive({engineId:'totalclaw-agent'})}catch(e){}
+const d=await api.modelsSetDefault({provider:q.provider,model:q.model});if(d&&d.ok===false)return {ok:false,stage:'default',error:String(d.error||'')};return {ok:true,model:q.model}})()`,
 };
+
+/** DeepSeek 官方现行的两个模型（qiye-app 模型注册表同口径）；其它值一律按推荐的 V4 Pro */
+const DEEPSEEK_MODELS = ['deepseek-v4-pro', 'deepseek-flash'];
+function deepseekModel(m) {
+  const v = String(m || '').trim();
+  return DEEPSEEK_MODELS.includes(v) ? v : DEEPSEEK_MODELS[0];
+}
 
 /**
  * 系统主模型和图片 / 视频 / 音频服务是同一家厂商时，密钥是同一把（宿主模型注册表也把豆包和 ARK_API_KEY 当成一回事）。
@@ -82,6 +100,7 @@ function createHostSettings(o = {}) {
     const build = Object.prototype.hasOwnProperty.call(METHODS, method) ? METHODS[method] : null;
     if (!build) throw Object.assign(new Error('不支持的设置操作'), { status: 400 });
     if (method === 'mainSet' && !(String(payload && payload.model || '').trim() && String(payload && payload.provider || '').trim())) throw Object.assign(new Error('请选择服务并填写模型名称'), { status: 400 });
+    if (method === 'deepseekSetup' && /\s/.test(String(payload && payload.apiKey || '').trim())) throw Object.assign(new Error('DeepSeek API Key 里不能有空格或换行，请重新粘贴。'), { status: 400 });
     if (method === 'mediaSave' && !(payload && payload.kind && payload.provider)) throw Object.assign(new Error('缺少模型类型或服务'), { status: 400 });
     const script = `(async()=>{const api=window.electronAPI;if(!api||!api.mediaModel||!api.modelsList||!api.modelsSetDefault)return {__none:true};const r=await (${build(payload || {})});return JSON.parse(JSON.stringify(r===undefined?null:r))})()`;
     let lastError = null;

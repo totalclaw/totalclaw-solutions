@@ -18,5 +18,7 @@
   "生成用的 CLI（libtv / dreamina）可以放在这个目录": "Có thể đặt CLI dùng để tạo nội dung (libtv / dreamina) trong thư mục này",
   "返回上一步": "Quay lại",
   "重启服务": "Khởi động lại dịch vụ",
-  "重试": "Thử lại"
+  "重试": "Thử lại",
+  "只能用系统浏览器打开 LibTV 的网页。": "Chỉ có thể mở trang web của LibTV bằng trình duyệt hệ thống.",
+  "已在系统浏览器打开 LibTV 授权页，授权完成后回到这里点「检查登录状态」。": "Đã mở trang ủy quyền LibTV bằng trình duyệt hệ thống. Ủy quyền xong, quay lại đây và bấm “Kiểm tra trạng thái đăng nhập”."
 }

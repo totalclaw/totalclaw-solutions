@@ -122,12 +122,17 @@ import {polishButton,polishPanel} from './polish-module.mjs'
       <div class="briefbox"><textarea id="brief" maxlength="2000" autocomplete="off" class="textarea" placeholder="${e(placeholder)}">${e(p.brief)}</textarea><span id="count" class="count">${p.brief.length} / 2000</span></div><div class="brief-brand" id="briefBrand" aria-live="polite"></div>
       <div class="brief-tags" role="group" aria-label="${e(t('创意标签'))}">${tags}</div>${referencePhotoField(p)}</div>`
   }
-  function storyForm(p){
+  /** 系统主模型还是泰途默认模型时，在故事设定里提醒：故事、分镜经常写不出来，一键去配 DeepSeek（main：主模型服务商 id，未知为空） */
+  function mainModelHint(main){
+    if(main!=='totalclaw')return ''
+    return `<p class="tp-warn main-model-hint">${icon('info',14)}<span>${t('当前系统主模型是泰途默认模型，故事和分镜可能生成不出来。建议先配置 DeepSeek API Key。')}</span>${button('openDeepseek','配置 DeepSeek','key','soft')}</p>`
+  }
+  function storyForm(p,main=''){
     return `<section class="panel">${panelhead('故事设定','slate')}<div class="formbody story-form"><div class="story-settings">
       <div class="field"><label for="platform">${t("投放渠道")}</label>${select('platform',channels,p.platform,icon('play',15))}</div>
       <div class="field"><div class="label">${t("画面比例")}</div><div class="segments" role="group" aria-label="${t("画面比例")}">${choice('ratio','16:9',icon('screen',15)+'16:9',p.ratio==='16:9')}${choice('ratio','9:16',icon('portrait',15)+'9:16',p.ratio==='9:16')}</div></div>
       <div class="field"><label for="durationPreset">${t("视频时长")}</label>${durationChoices(p)}</div>
-      </div>${briefField(p)}</div><footer class="formfoot"><span class="hint">${icon('layers',15)}${t("生成 3 个故事脚本供选择")}</span>${button('stories',`<span id="storyActionLabel">${storyActionLabel(p)}</span>`,'spark','primary')}</footer></section>`
+      </div>${briefField(p)}<div id="mainModelHint">${mainModelHint(main)}</div></div><footer class="formfoot"><span class="hint">${icon('layers',15)}${t("生成 3 个故事脚本供选择")}</span>${button('stories',`<span id="storyActionLabel">${storyActionLabel(p)}</span>`,'spark','primary')}</footer></section>`
   }
   // 写好但还没审核完的故事草稿：先给看（只读），点「继续审核故事」后才能选用
   function draftStories(p,busy=false){
@@ -366,7 +371,7 @@ import {polishButton,polishPanel} from './polish-module.mjs'
     const activeJob=job&&job.status!=='done'&&(job.status!=='failed'||job.blockage?.canRepair)
     // 分镜真正在跑、在等或正在提交修复时才锁住「确认故事，生成分镜」；失败了（哪怕能一键修复）也可以重新生成
     const generatingShots=Boolean(job&&(job.status==='running'||job.status==='waiting'||job.repairing))
-    const main=reviewPanel+[()=>storyForm(p)+stories(p,hasCurrentStories(p),generatingShots),()=>storyboard(p),()=>assetSection(p,filter,ctx.imageRun?.states),()=>waiting?'':soundSection(p,media,ctx.writingNarration,ctx.narrationIssue),()=>videos(p,media,channel)][p.stage]()
+    const main=reviewPanel+[()=>storyForm(p,ctx.mainProvider)+stories(p,hasCurrentStories(p),generatingShots),()=>storyboard(p),()=>assetSection(p,filter,ctx.imageRun?.states),()=>waiting?'':soundSection(p,media,ctx.writingNarration,ctx.narrationIssue),()=>videos(p,media,channel)][p.stage]()
     const showJob=(activeJob||job?.blockage)&&!busy
     // 「（已等待 N 秒）」不再拼进文字：状态条右边自己显示已用时间和预计剩余
     const message=(busy&&String(busy).replace(/（已等待 \d+ 秒）$/u,''))||(showJob&&(job.message||'正在安排分镜时长…'))
@@ -389,5 +394,5 @@ import {polishButton,polishPanel} from './polish-module.mjs'
     return `${header(configured)}<main class="workspace">${hero(p)}${flow(p)}${status}<div class="layout"><div class="stack">${main}</div>${p.stage===0?inspiration():summary(p)}</div><div id="saveError" role="status"></div></main>`
   }
 
-export { e,num,button,input,select,link,header,workspace,maxStage,badge,choice }
+export { mainModelHint,e,num,button,input,select,link,header,workspace,maxStage,badge,choice }
 

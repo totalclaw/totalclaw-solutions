@@ -18,5 +18,7 @@
   "生成用的 CLI（libtv / dreamina）可以放在这个目录": "Anda boleh meletakkan CLI penjanaan (libtv / dreamina) dalam folder ini",
   "返回上一步": "Kembali",
   "重启服务": "Mulakan semula perkhidmatan",
-  "重试": "Cuba lagi"
+  "重试": "Cuba lagi",
+  "只能用系统浏览器打开 LibTV 的网页。": "Hanya halaman web LibTV boleh dibuka dalam pelayar sistem.",
+  "已在系统浏览器打开 LibTV 授权页，授权完成后回到这里点「检查登录状态」。": "Halaman kebenaran LibTV dibuka dalam pelayar sistem. Selepas selesai, kembali ke sini dan klik “Semak status log masuk”."
 }

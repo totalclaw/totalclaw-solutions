@@ -155,6 +155,17 @@ export default function createSolution(sdk) {
         const d = ev && ev.data;
         if (d && d.type === 'tvc:brand?' && frame.value && ev.source === frame.value.contentWindow) { sendBrand(); return; }
         if (d && d.type === 'tvc:locale?' && frame.value && ev.source === frame.value.contentWindow) { sendLocale(); return; }
+        // LibTV 授权页：授权后要回调本机 127.0.0.1，内置浏览器里走不通，改用系统浏览器
+        if (d && d.type === 'tvc:open-external' && frame.value && ev.source === frame.value.contentWindow) {
+          const target = browserUrl(d.url);
+          if (!target) { sdk.notify.warn(t('只能用系统浏览器打开 LibTV 的网页。')); return; }
+          try {
+            const r = await sdk.invoke('openExternal', { url: target });
+            if (r && r.opened) sdk.notify.info(t('已在系统浏览器打开 LibTV 授权页，授权完成后回到这里点「检查登录状态」。'));
+            else window.open(target, '_blank', 'noopener');
+          } catch (e) { sdk.notify.warn(msgOf(e)); }
+          return;
+        }
         if (!d || d.type !== 'tvc:open-browser' || !frame.value || ev.source !== frame.value.contentWindow) return;
         const target = browserUrl(d.url);
         if (!target) { sdk.notify.warn(t('只能在内置浏览器里打开 LibTV 的网页。')); return; }

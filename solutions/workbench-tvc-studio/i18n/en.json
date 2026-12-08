@@ -18,5 +18,7 @@
   "生成用的 CLI（libtv / dreamina）可以放在这个目录": "You can put the generation CLIs (libtv / dreamina) in this folder",
   "返回上一步": "Back",
   "重启服务": "Restart service",
-  "重试": "Retry"
+  "重试": "Retry",
+  "只能用系统浏览器打开 LibTV 的网页。": "Only LibTV web pages can be opened in the system browser.",
+  "已在系统浏览器打开 LibTV 授权页，授权完成后回到这里点「检查登录状态」。": "LibTV authorization opened in your system browser. When you're done, come back and click Check sign-in status."
 }

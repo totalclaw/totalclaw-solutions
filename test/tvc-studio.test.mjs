@@ -966,6 +966,44 @@ test('系统模型设置桥：只放行白名单方法，参数做清洗，找�
   await assert.rejects(() => createHostSettings({ windows: () => [] }).call('mediaGet'), /主窗口/);
 });
 
+test('一步配好 DeepSeek 官方：先验 Key 再存，再设为系统主模型；只认 deepseek 和现行模型名', async () => {
+  const { createHostSettings } = req('./host-settings.cjs');
+  const scripts = [];
+  const win = { isDestroyed: () => false, webContents: { isDestroyed: () => false, executeJavaScript: async (s) => { scripts.push(s); return { ok: true }; } } };
+  const h = createHostSettings({ windows: () => [win] });
+  await h.call('deepseekSetup', { apiKey: ' sk-abc ', model: 'deepseek-flash', provider: 'evil' });
+  const s1 = scripts.at(-1);
+  assert.match(s1, /"provider":"deepseek","apiKey":"sk-abc","model":"deepseek-flash"/);
+  assert.doesNotMatch(s1, /evil/, '服务商写死 deepseek');
+  assert.ok(s1.indexOf('modelsTestProvider') < s1.indexOf('modelsSaveProviderConfig') && s1.indexOf('modelsSaveProviderConfig') < s1.lastIndexOf('modelsSetDefault'), '先验、再存、再设默认');
+  await h.call('deepseekSetup', { model: 'gpt-5' });
+  assert.match(scripts.at(-1), /"apiKey":"","model":"deepseek-v4-pro"/, '不认识的模型按推荐的 V4 Pro');
+  await assert.rejects(() => h.call('deepseekSetup', { apiKey: 'sk-a b' }), /空格或换行/);
+  // 真跑一遍生成的脚本：验证不通过就不存 Key、不改默认
+  const calls = [];
+  const api = {
+    mediaModel: {}, modelsList: () => ({}),
+    modelsTestProvider: async (q) => { calls.push(['test', q.provider]); return { ok: false, error: '401 无效的 Key' }; },
+    modelsSaveProviderConfig: async () => { calls.push(['save']); return { ok: true }; },
+    modelsSetDefault: async () => { calls.push(['default']); return { ok: true }; },
+  };
+  const run = (src) => new Function('window', `return ${src}`)({ electronAPI: api });
+  const bad = await run(s1);
+  assert.deepEqual(bad, { ok: false, stage: 'test', error: '401 无效的 Key' });
+  assert.deepEqual(calls, [['test', 'deepseek']]);
+  api.modelsTestProvider = async () => ({ ok: true });
+  calls.length = 0;
+  assert.deepEqual(await run(s1), { ok: true, model: 'deepseek-flash' });
+  assert.deepEqual(calls, [['save'], ['default']]);
+});
+
+test('LibTV 授权页用系统浏览器打开：只放行 LibTV 官网 https 地址', () => {
+  const { libtvExternalUrl } = req('./index.cjs');
+  assert.equal(libtvExternalUrl('https://www.liblib.tv/login?callback_url=http%3A%2F%2F127.0.0.1%3A5678%2Fcallback'), 'https://www.liblib.tv/login?callback_url=http%3A%2F%2F127.0.0.1%3A5678%2Fcallback');
+  assert.equal(libtvExternalUrl('https://api2.liblib.art/x'), 'https://api2.liblib.art/x');
+  for (const bad of ['http://www.liblib.tv/', 'https://liblib.tv.evil.com/', 'https://evil.com/?liblib.tv', 'file:///etc/passwd', 'https://user:pw@liblib.tv/', '', null]) assert.equal(libtvExternalUrl(bad), '', String(bad));
+});
+
 test('系统主模型的密钥同步给同一家的图片 / 视频服务：只回服务商名字，保存时在主进程里补密钥', async () => {
   const { createHostSettings } = req('./host-settings.cjs');
   const scripts = [];

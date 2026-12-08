@@ -94,7 +94,7 @@ export function wardrobeDialog(asset, draft) {
     if(state==='connected')return '<div class="actionrow account-on"><span class="pill green">'+icon('check',14)+' '+t("LibTV 账号已连接")+'</span>'+button('openLibtvSite','打开 LibTV','','soft')+button('logoutAccount','断开连接','','soft')+'</div>'
     if(state==='confirmLogout')return '<p class="tp-warn">'+icon('info',14)+' '+t("断开后，这台电脑上的 LibTV 登录会退出（包括其他用 LibTV CLI 的地方），需要时重新登录即可。进行中的 LibTV 任务不受影响，但要重新登录后才能取回结果。")+'</p><div class="actionrow">'+button('logoutConfirm','确认断开','','primary')+button('logoutCancel','取消','','soft')+'</div>'
     if(state==='working')return '<p class="row subtle" role="status"><i class="dot-loader"></i>'+t("正在连接 LibTV…")+'</p>'
-    if(state==='pending')return '<div class="actionrow"><a class="primary" href="'+e(account.url)+'" target="_blank" rel="noopener noreferrer">'+t("前往 LibTV 官方授权")+'</a>'+button('checkAccount','检查登录状态','','soft')+'</div><p class="tiny">'+t("在 qiye-app 里会用内置浏览器打开授权页，授权完成后回到这里点「检查登录状态」。")+'</p>'
+    if(state==='pending')return '<div class="actionrow"><a class="primary" href="'+e(account.url)+'" target="_blank" rel="noopener noreferrer" data-external>'+t("前往 LibTV 官方授权")+'</a>'+button('checkAccount','检查登录状态','','soft')+'</div><p class="tiny">'+t("会用系统浏览器（如 Chrome、Edge）打开授权页，授权完成后回到这里点「检查登录状态」。")+'</p>'
     return (state==='error'?'<p class="error">'+e(t(account.message))+'</p>':'')+button('loginAccount','登录 LibTV 账号','link','primary')
   }
   function settings(keys,needed='',kind=''){
