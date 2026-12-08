@@ -10,14 +10,14 @@
  *   - 定时提醒：scheduler.dueReminders 算动作，这里执行（只发提醒、记提醒时间，不改状态）。
  *   - 手机页服务：startMeetingMobileServer，dispatch 传自己，personByToken 用这里发放的每人令牌。
  */
-import { existsSync, promises as fsp, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, promises as fsp, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { t as i18nT } from '@totalclaw/i18n';
 import type {
   MmEvent, MmLink, MmMe, MmMeeting, MmMeetingFile, MmMeetingSource, MmModelDownloadState, MmNotice, MmOrg, MmOrgSyncResult, MmPerson,
   MmPlan, MmPlanItem, MmProcessStage, MmProject, MmProjectStatus, MmReport, MmSettings, MmTask, MmTaskStatus, MmTaskView, MmVoiceprint,
-  MmDept, MmFileKind, MmFollowup, MmHomeView, MmMeetingCard, MmMeetingDetail, MmPeople,
+  MmDept, MmFileKind, MmFollowup, MmHomeView, MmMeetingCard, MmMeetingDetail, MmPeople, MmAttachment, MmProgressSubmission,
 } from '../../../shared/meetingMgmt/types';
 import { MM_NUDGE_COOLDOWN_MS, MM_VOICEPRINT_MAX_EXTRA, type MmVoiceprintQuality, type MmVoiceprintSample } from '../../../shared/meetingMgmt/types';
 import { MeetingMgmtStore, newId, type MmStoredState } from './store';
@@ -26,6 +26,7 @@ import * as T from './todos';
 import { DEMO_ADMIN_ID, DEMO_TRANSCRIPT, DEMO_TRANSCRIPT_NAME, buildDemoData, buildDemoOrg } from './demo';
 import type { MmLlm } from './llm';
 import * as pipeline from './pipeline/index';
+import * as B from './board';
 // 一句话改方案是纯计算 + 模型调用，直接引用（测试里 pipeline/index 整个被替换，这个不跟着换）
 import { revisePlan } from './pipeline/plan';
 import { AUDIO_FILE, CLIP_DIR, enrollConflict } from './pipeline/voiceprint';
@@ -91,7 +92,7 @@ export interface MobileServerHandle { url: string; port: number; clearClipCache?
 
 export interface MmExternals {
   runMeetingPipeline(i: PipelineInputLike): Promise<R.PipelineOutput>;
-  generatePlan(i: { meeting: MmMeeting; project: MmProject; org: MmOrg; today: string; prompt?: string; llm: MmLlm }): Promise<MmPlan>;
+  generatePlan(i: { meeting: MmMeeting; project?: MmProject; projects?: MmProject[]; org: MmOrg; today: string; prompt?: string; llm: MmLlm }): Promise<MmPlan>;
   /** 按当前发言人和文字重新整理议题 / 决议 / 摘要（主持人定稿前手动触发） */
   organizeMinutes(i: { segments: MmMeeting['segments']; speakerNames: Record<string, string>; attendeeNames: string[]; llm: MmLlm; prompt?: string }): Promise<{
     segments: MmMeeting['segments']; topics: MmMeeting['topics']; decisions: MmMeeting['decisions']; summaryLines: string[]; note?: string;
@@ -109,6 +110,8 @@ export interface MmExternals {
    */
   wecomRelayInfo?(): Promise<{ enabled: boolean; ips: string[]; signedIn: boolean }>;
   createWebhook(url: string): WebhookLike;
+  /** AI「任务理解与支持」建议（2.1.0）：条目键 → Markdown；某一批没出来就不在返回里 */
+  generateSupport(i: { items: pipeline.SupportTaskInput[]; context?: string; llm: MmLlm }): Promise<Record<string, string>>;
   diffOrg(prev: MmOrg, next: { depts: MmDept[]; people: MmPerson[] }): { added: string[]; changed: string[]; left: string[] };
   noticeCard(n: MmNotice, ctx: { linkFor: (personId: string, link: MmLink) => string; footnote?: string }): { title: string; description: string; url: string; btntxt: string };
   dueReminders(s: { meetings: MmMeeting[]; tasks: MmTask[]; projects: MmProject[]; settings: MmSettings }, now: number): ReminderAction[];
@@ -186,6 +189,7 @@ function defaultExternals(): MmExternals {
     meetingVoiceSample: (d, r) => pipeline.meetingVoiceSample(d, r),
     exportSpeakerClip: (i) => pipeline.exportSpeakerClip(i),
     createWecom: (cfg) => new WecomClient(cfg),
+    generateSupport: (i) => pipeline.generateSupport(i),
     createWebhook: (url) => new WecomWebhook(url),
     diffOrg: (prev, next) => diffOrg(prev, next),
     noticeCard: (n, ctx) => noticeCard(n, ctx),
@@ -246,17 +250,20 @@ export const MM_PICK_EXTENSIONS = [...AUDIO_EXT, ...VIDEO_EXT, ...TRANSCRIPT_EXT
 /** 手机页不能执行的动作（只在电脑端：切身份、选文件、开手机页服务、演示数据、企微 / 系统设置写入） */
 const MOBILE_BLOCKED = new Set([
   'identity.set', 'meeting.pickFiles', 'meeting.exportAudio', 'file.open', 'mobile.start', 'mobile.stop', 'mobile.status', 'mobile.link', 'demo.load', 'demo.clear', 'demo.transcript',
+  'board.get', 'task.create', 'task.link', 'meeting.projects.set', 'meeting.plan.support', 'task.support.generate',
   'wecom.save', 'wecom.test', 'wecom.relay', 'wecom.webhook.save', 'wecom.webhook.test', 'org.sync', 'org.import', 'org.person.contact',
   'setup.status', 'setup.finish', 'setup.llmTest', 'voiceprint.enrollData', 'wecom.secret.reveal', 'settings.save', 'voiceprint.link', 'voiceprint.send', 'voiceprint.import',
   'asr.mode.save', 'asr.cloud.save', 'asr.cloud.test', 'asr.cloud.reveal', 'model.download.status', 'model.download.start',
 ]);
 /** 只在 ipc 层处理的动作 */
-const PC_ONLY_IPC = new Set(['meeting.pickFiles', 'meeting.exportAudio', 'meeting.exportClips', 'file.open', 'voiceprint.import', 'org.importFile']);
+const PC_ONLY_IPC = new Set(['meeting.pickFiles', 'meeting.exportAudio', 'meeting.exportClips', 'file.open', 'voiceprint.import', 'org.importFile', 'task.pickAttachments', 'task.attachment.open', 'task.attachment.preview']);
 
 const MEETING_FILTER_PROCESSING: string[] = ['pending_upload', 'processing', 'failed', 'pending_assign', 'pending_confirm', 'pending_review'];
 const MEETING_FILTER_FINAL: string[] = ['finalized', 'ended', 'pending_owner', 'plan_confirm', 'dispatched'];
 const TASK_STATUSES: MmTaskStatus[] = ['to_accept', 'not_started', 'in_progress', 'done', 'cancelled'];
 const MAX_CLIP_BYTES = 30 * 1024 * 1024;
+/** 进展附件里当图片显示的扩展名（其它按文件下载 / 打开） */
+const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp']);
 /** 会议时间的合理范围：2000-01-01 起，到现在往后十年 */
 const MEETING_TIME_MIN = Date.UTC(2000, 0, 1);
 const MEETING_TIME_AHEAD_MS = 3660 * 86_400_000;
@@ -453,7 +460,10 @@ export class MeetingMgmtService {
     return {
       person,
       isAdmin: this.isAdmin(person?.id),
-      canCreateProject: !!person && (this.isAdmin(person.id) || s.settings.projectCreatorIds.includes(person.id)),
+      // 2.1.0 起所有人都能建项目（用户 2026-12-08 定）
+      canCreateProject: !!person,
+      isManager: !!person && (s.settings.managerIds ?? []).includes(person.id),
+      canSeeBoard: !!person && !!B.boardScopeFor(s.org, person.id, { isAdmin: this.isAdmin(person.id), isManager: (s.settings.managerIds ?? []).includes(person.id) }),
     };
   }
 
@@ -472,23 +482,67 @@ export class MeetingMgmtService {
     return this.isAdmin(pid) || this.inProject(pid, p);
   }
 
-  private canSeeMeeting(pid: string, m: MmMeeting, p?: MmProject): boolean {
-    return (!!p && this.canSeeProject(pid, p)) || m.hostId === pid || m.attendeeIds.includes(pid) || R.planOwners(m.plan).includes(pid)
-      || m.confirmations.some((c) => c.personId === pid);
+  /** 会议关联的、还存在的项目（2.1.0 起可以没有，也可以多个） */
+  private meetingProjects(m: MmMeeting, s: MmStoredState = this.s()): MmProject[] {
+    return R.meetingProjects(m, s.projects);
   }
 
-  private assertMeetingWritable(p: MmProject): void {
-    R.assertProjectNotArchived(p);
-    if (p.status === 'closing') throw new Error(i18nT('项目结项中，会议只读'));
+  /**
+   * 要关联的项目：去重、必须存在、在进行中，而且操作的人是项目成员（或管理员）。返回规整后的 id 列表。
+   * （会议 / 任务的关联都用它：不能把东西挂进自己不在的项目，也不能挂进结项中 / 已归档的项目）
+   */
+  private linkableProjectIds(actorId: string, raw: unknown, s: MmStoredState = this.s()): string[] {
+    const ids = strArr(Array.isArray(raw) ? raw : raw ? [raw] : []);
+    if (ids.length > 20) throw new Error(i18nT('一场会议最多关联 20 个项目'));
+    for (const id of ids) {
+      const pj = this.findProject(s, id);
+      if (!this.canSeeProject(actorId, pj)) throw new Error(i18nT('你不是项目「{p0}」的成员，不能关联到这个项目', { p0: pj.name }));
+      R.assertProjectActive(pj);
+    }
+    return ids;
   }
 
-  private canDeleteMeeting(pid: string, m: MmMeeting, p?: MmProject): boolean {
-    if (p && p.status !== 'active') return false;
-    return this.isAdmin(pid) || m.hostId === pid || m.createdBy === pid || p?.ownerId === pid;
+  /** 任务要关联的会议：存在、看得到、没冻结（关联的项目没全部归档） */
+  private assertMeetingLinkable(actorId: string, meetingId: string, s: MmStoredState = this.s()): MmMeeting {
+    const m = this.findMeeting(s, meetingId);
+    if (!this.canSeeMeeting(actorId, m, this.meetingProjects(m, s))) throw new Error(i18nT('你没有参与这场会议，不能关联到它'));
+    R.assertMeetingNotFrozen(m, s.projects);
+    return m;
   }
 
-  private canSeeTask(pid: string, t: MmTask, p?: MmProject): boolean {
-    return (!!p && this.canSeeProject(pid, p)) || t.assigneeId === pid || R.taskOwners(t).includes(pid);
+  /** 看得到会议：管理员、创建人、主持人、参会人、方案的任务负责人、要确认发言的人，或看得到它关联的任何一个项目 */
+  private canSeeMeeting(pid: string, m: MmMeeting, ps: MmProject[] = this.meetingProjects(m)): boolean {
+    return this.isAdmin(pid) || ps.some((p) => this.canSeeProject(pid, p)) || m.createdBy === pid || m.hostId === pid
+      || m.attendeeIds.includes(pid) || R.planOwners(m.plan).includes(pid) || m.confirmations.some((c) => c.personId === pid);
+  }
+
+  /**
+   * 会议能不能改：没挂项目的照常；挂了项目的，关联的项目全部归档 → 只读；没有一个进行中（都在结项 / 归档）→ 只读。
+   * 还挂着别的进行中项目就照常（一场会议可以关联多个项目）。
+   */
+  private assertMeetingWritable(m: MmMeeting, ps: MmProject[] = this.meetingProjects(m)): void {
+    if (!ps.length) return;
+    R.assertMeetingNotFrozen(m, ps);
+    if (!ps.some((p) => p.status === 'active')) throw new Error(i18nT('项目结项中，会议只读'));
+  }
+
+  /** 能删会议：关联的项目都在进行中（结项中 / 已归档的项目里的会议不能删），且是管理员 / 主持人 / 创建人 / 任何一个关联项目的负责人 */
+  private canDeleteMeeting(pid: string, m: MmMeeting, ps: MmProject[] = this.meetingProjects(m)): boolean {
+    if (ps.some((p) => p.status !== 'active')) return false;
+    return this.isAdmin(pid) || m.hostId === pid || m.createdBy === pid || ps.some((p) => p.ownerId === pid);
+  }
+
+  /**
+   * 看得到任务：管理员、看得到它挂的项目的人、执行人、部门负责人、任务负责人、建任务的人、待审批进展的审批人。
+   * 没挂项目的任务，看得到它来自的那场会议的人也看得到（挂了项目的照旧按项目成员算，不因为参加了会议就看到项目里的全部任务）。
+   */
+  private canSeeTask(pid: string, t: MmTask, p: MmProject | undefined = R.taskProject(t, this.s().projects)): boolean {
+    const s = this.s();
+    if (this.isAdmin(pid) || (!!p && this.canSeeProject(pid, p)) || t.assigneeId === pid || R.taskOwners(t).includes(pid) || t.createdBy === pid) return true;
+    if (R.taskDeptLead(t, s.org) === pid || R.pendingReviewers(t, s.org).includes(pid)) return true;
+    if (t.projectId) return false;
+    const m = t.meetingId ? s.meetings.find((x) => x.id === t.meetingId) : undefined;
+    return !!m && this.canSeeMeeting(pid, m);
   }
 
   private findProject(s: MmStoredState, id: unknown): MmProject {
@@ -509,20 +563,20 @@ export class MeetingMgmtService {
     return t;
   }
 
-  private visibleMeeting(c: Ctx, id: unknown): { m: MmMeeting; p: MmProject } {
+  private visibleMeeting(c: Ctx, id: unknown): { m: MmMeeting; ps: MmProject[] } {
     const me = this.me(c);
     const s = this.s();
     const m = this.findMeeting(s, id);
-    const p = this.findProject(s, m.projectId);
-    if (!this.canSeeMeeting(me.id, m, p)) throw new Error(i18nT('你没有参与这场会议'));
-    return { m, p };
+    const ps = this.meetingProjects(m, s);
+    if (!this.canSeeMeeting(me.id, m, ps)) throw new Error(i18nT('你没有参与这场会议'));
+    return { m, ps };
   }
 
-  private visibleTask(c: Ctx, id: unknown): { t: MmTask; p: MmProject } {
+  private visibleTask(c: Ctx, id: unknown): { t: MmTask; p?: MmProject } {
     const me = this.me(c);
     const s = this.s();
     const t = this.findTask(s, id);
-    const p = this.findProject(s, t.projectId);
+    const p = R.taskProject(t, s.projects);
     if (!this.canSeeTask(me.id, t, p)) throw new Error(i18nT('你没有参与这个任务'));
     return { t, p };
   }
@@ -802,6 +856,7 @@ export class MeetingMgmtService {
       s.settings.adminIds = s.settings.adminIds.filter(valid);
       if (!s.settings.adminIds.length) s.settings.adminIds = [DEMO_ADMIN_ID];
       s.settings.projectCreatorIds = s.settings.projectCreatorIds.filter(valid);
+      s.settings.managerIds = (s.settings.managerIds ?? []).filter(valid);
       if (!valid(s.meId)) s.meId = s.settings.adminIds[0];
       if (!valid(s.operatorId)) s.operatorId = s.settings.adminIds[0];
       s.voiceprints = s.voiceprints.filter((v) => valid(v.personId));
@@ -823,7 +878,7 @@ export class MeetingMgmtService {
     return {
       id: p.id, name: p.name, desc: p.desc, status: p.status, ownerId: p.ownerId, ownerName: this.nameOf(p.ownerId),
       done, total, overdue: tasks.filter((t) => R.isTaskOverdue(t, now)).length, rate: total ? Math.round((done / total) * 100) : 0,
-      memberCount: p.memberIds.length, meetingCount: this.s().meetings.filter((m) => m.projectId === p.id).length,
+      memberCount: p.memberIds.length, meetingCount: this.s().meetings.filter((m) => R.meetingProjectIds(m).includes(p.id)).length,
     };
   }
 
@@ -833,8 +888,8 @@ export class MeetingMgmtService {
     return T.buildProjectTree(s, pid, now, {
       related: (p) => this.inProject(pid, p)
         || s.tasks.some((t) => t.projectId === p.id && t.status !== 'cancelled' && (t.assigneeId === pid || R.taskOwners(t).includes(pid)))
-        || s.meetings.some((m) => m.projectId === p.id && (m.hostId === pid || m.attendeeIds.includes(pid) || R.planOwners(m.plan).includes(pid))),
-      seeMeeting: (m, p) => this.canSeeMeeting(pid, m, p),
+        || s.meetings.some((m) => R.meetingProjectIds(m).includes(p.id) && (m.hostId === pid || m.attendeeIds.includes(pid) || R.planOwners(m.plan).includes(pid))),
+      seeMeeting: (m) => this.canSeeMeeting(pid, m),
       seeTask: (t, p) => this.canSeeTask(pid, t, p),
     });
   }
@@ -847,16 +902,16 @@ export class MeetingMgmtService {
 
   private meetingCard(m: MmMeeting, needsMe: Set<string>, actorId: string): MmMeetingCard {
     const s = this.s();
-    const project = s.projects.find((p) => p.id === m.projectId);
+    const ps = this.meetingProjects(m, s);
     const done = m.confirmations.filter((c) => c.status === 'confirmed').length;
     const confirmText = m.status === 'pending_confirm' ? i18nT('已确认 {p0}/{p1}', { p0: done, p1: m.confirmations.length })
       : m.status === 'processing' ? (m.process?.queued ? i18nT('排队中') : stageText(m.process?.stage)) : '';
     const taskCount = s.tasks.filter((t) => t.meetingId === m.id).length;
     return {
-      id: m.id, title: m.title, projectId: m.projectId, projectName: project?.name || '',
+      id: m.id, title: m.title, projectId: m.projectId, projectIds: ps.map((x) => x.id), projectName: ps.map((x) => x.name).join(i18nT('、')),
       time: m.time, status: m.status, source: m.source, hostId: m.hostId, hostName: this.nameOf(m.hostId),
       needsMe: needsMe.has(m.id),
-      canDelete: this.canDeleteMeeting(actorId, m, project),
+      canDelete: this.canDeleteMeeting(actorId, m, ps),
       ...(taskCount ? { taskCount } : {}),
       ...(confirmText ? { confirmText } : {}),
     };
@@ -1025,7 +1080,7 @@ export class MeetingMgmtService {
       const todos = this.myTodos(c);
       const mine = s.notices.filter((n) => n.to === me.id);
       const unread = mine.filter((n) => !n.read).length;
-      const visibleMeetings = s.meetings.filter((m) => this.canSeeMeeting(me.id, m, s.projects.find((p) => p.id === m.projectId)));
+      const visibleMeetings = s.meetings.filter((m) => this.canSeeMeeting(me.id, m));
       return {
         me: this.meView(me.id),
         greetingName: me.name,
@@ -1035,7 +1090,7 @@ export class MeetingMgmtService {
         projects: s.projects.filter((p) => this.inProject(me.id, p))
           .map((p) => { const x = this.projectCard(p, c.now); return { id: x.id, name: x.name, status: x.status, done: x.done, total: x.total, overdue: x.overdue, ownerName: x.ownerName }; }),
         recentMeetings: [...visibleMeetings].sort((a, b) => b.time - a.time).slice(0, 6)
-          .map((m) => ({ id: m.id, title: m.title, projectName: s.projects.find((p) => p.id === m.projectId)?.name || '', status: m.status, time: m.time })),
+          .map((m) => ({ id: m.id, title: m.title, projectName: R.projectNames(R.meetingProjectIds(m), s.projects), status: m.status, time: m.time })),
         notices: [...mine].sort((a, b) => b.at - a.at).slice(0, 10),
         followups: this.myFollowups(c),
         projectTree: this.projectTree(me.id, c.now),
@@ -1156,7 +1211,7 @@ export class MeetingMgmtService {
       const s = this.s();
       const project = this.findProject(s, p.id);
       if (!this.canSeeProject(me.id, project)) throw new Error(i18nT('你不是这个项目的成员'));
-      const meetings = s.meetings.filter((m) => m.projectId === project.id).sort((a, b) => b.time - a.time);
+      const meetings = s.meetings.filter((m) => R.meetingProjectIds(m).includes(project.id)).sort((a, b) => b.time - a.time);
       const tasks = s.tasks.filter((t) => t.projectId === project.id);
       const live = tasks.filter((t) => t.status !== 'cancelled');
       const week = R.weekRange(c.now);
@@ -1200,7 +1255,6 @@ export class MeetingMgmtService {
     'project.create': (c, p) => {
       const me = this.me(c);
       const s = this.s();
-      if (!this.meView(me.id).canCreateProject) throw new Error(i18nT('只有管理员或被授权的人可以新建项目'));
       const name = str(p.name, 100);
       if (!name) throw new Error(i18nT('请填写项目名称'));
       const owner = R.requireActivePerson(s.org, str(p.ownerId), i18nT('项目负责人'));
@@ -1303,8 +1357,9 @@ export class MeetingMgmtService {
       const q = str(p.q, 100).toLowerCase();
       const filter = String(p.filter || 'all');
       return s.meetings
-        .filter((m) => this.canSeeMeeting(me.id, m, s.projects.find((x) => x.id === m.projectId)))
-        .filter((m) => !p.projectId || m.projectId === p.projectId)
+        .filter((m) => this.canSeeMeeting(me.id, m))
+        // 按项目筛：关联了这个项目的都算（一场会议可以关联多个项目）；'__none__' = 没挂项目的
+        .filter((m) => !p.projectId || (p.projectId === '__none__' ? !R.meetingProjectIds(m).length : R.meetingProjectIds(m).includes(String(p.projectId))))
         .filter((m) => filter === 'todo' ? needsMe.has(m.id)
           : filter === 'processing' ? MEETING_FILTER_PROCESSING.includes(m.status)
             : filter === 'final' ? MEETING_FILTER_FINAL.includes(m.status) : true)
@@ -1315,13 +1370,14 @@ export class MeetingMgmtService {
 
     'meeting.get': (c, p): MmMeetingDetail => {
       const me = this.me(c);
-      const { m, p: project } = this.visibleMeeting(c, p.id);
+      const { m, ps } = this.visibleMeeting(c, p.id);
       const s = this.s();
       const tasks = s.tasks.filter((t) => t.meetingId === m.id).map((t) => this.taskView(t, c.now));
       const isHost = m.hostId === me.id;
       const isPlanOwner = R.planOwners(m.plan).includes(me.id);
       const myConf = m.confirmations.find((x) => x.personId === me.id);
-      const live = project.status === 'active';
+      // 没挂项目、或关联的项目里有进行中的：照常能改（一场会议可以关联多个项目）
+      const live = !ps.length || ps.some((x) => x.status === 'active');
       const planDepts = [...new Set([...(m.plan?.items || []).map((i) => i.deptId), ...s.org.depts.map((d) => d.id)])];
       const ids = new Set<string>([m.hostId, ...m.attendeeIds, ...R.speakerPersonIds(m), ...m.confirmations.map((x) => x.personId)]);
       for (const o of R.planOwners(m.plan)) ids.add(o);
@@ -1334,8 +1390,10 @@ export class MeetingMgmtService {
       }
       return {
         meeting: this.forOrigin(m, c.origin),
-        projectName: project.name,
-        projectStatus: project.status,
+        // 2.1.0 起会议可以不挂项目、可以关联多个：projectName 是名字连起来，projectStatus 取「最活跃」的那个（有进行中就是 active）
+        projectName: ps.map((x) => x.name).join(i18nT('、')),
+        projectStatus: (ps.length ? (ps.some((x) => x.status === 'active') ? 'active' : ps.some((x) => x.status === 'closing') ? 'closing' : 'archived') : 'active') as MmProjectStatus,
+        projects: ps.map((x) => ({ id: x.id, name: x.name, status: x.status })),
         names: this.namesFor(ids),
         my: { isHost, isSpeaker: !!myConf, isPlanOwner, myLabels: R.labelsOf(m, me.id), ...(myConf ? { confirmRev: myConf.rev ?? 0 } : {}) },
         confirm: { done: m.confirmations.filter((x) => x.status === 'confirmed').length, total: m.confirmations.length },
@@ -1355,7 +1413,7 @@ export class MeetingMgmtService {
           decide: live && isHost && m.status === 'finalized' && !m.taskDecision,
           setOwner: live && isHost && (m.status === 'pending_owner' || m.status === 'plan_confirm'),
           editPlan: live && isPlanOwner && m.status === 'plan_confirm',
-          confirmPlan: live && isPlanOwner && m.status === 'plan_confirm' && project.status === 'active',
+          confirmPlan: live && isPlanOwner && m.status === 'plan_confirm',
           cancel: live && isHost && m.status === 'processing',
           proxy: live && isHost && m.status === 'pending_confirm' && m.confirmations.some((x) => x.status === 'pending' && !R.activePerson(s.org, x.personId)),
         },
@@ -1365,9 +1423,8 @@ export class MeetingMgmtService {
     'meeting.create': (c, p) => {
       const me = this.me(c);
       const s = this.s();
-      const project = this.findProject(s, p.projectId);
-      if (!(project.ownerId === me.id || project.memberIds.includes(me.id) || this.isAdmin(me.id))) throw new Error(i18nT('你不是这个项目的成员'));
-      R.assertProjectActive(project);
+      // 2.1.0 起会议可以不挂项目，也可以关联多个项目；所有人都能建。关联哪个项目就要是那个项目的成员（或管理员），项目要在进行中
+      const projectIds = this.linkableProjectIds(me.id, p.projectIds ?? (p.projectId ? [p.projectId] : []), s);
       const title = str(p.title, 200);
       if (!title) throw new Error(i18nT('请填写会议主题'));
       const rawTime = p.time === undefined || p.time === null || p.time === '' ? c.now : Number(p.time);
@@ -1378,18 +1435,17 @@ export class MeetingMgmtService {
       const host = R.requireActivePerson(s.org, str(p.hostId) || me.id, i18nT('主持人'));
       const attendees = strArr(p.attendeeIds).map((id) => R.requireActivePerson(s.org, id, i18nT('参会人')).id);
       const meeting: MmMeeting = {
-        id: newId('mt'), projectId: project.id, title, time, source, hostId: host.id,
+        id: newId('mt'), projectId: projectIds[0] || '', projectIds, title, time, source, hostId: host.id,
         attendeeIds: [...new Set([host.id, ...attendees])], createdBy: me.id, createdAt: c.now, status: 'pending_upload',
         files: [], speakers: [], segments: [], topics: [], decisions: [], summaryLines: [], confirmations: [], taskIds: [],
       };
       this.store.update((st) => {
-        const pj = this.findProject(st, project.id);
-        R.assertProjectActive(pj);
+        for (const id of projectIds) R.assertProjectActive(this.findProject(st, id));
         st.meetings.push(meeting);
-        R.ensureMembers(pj, meeting.attendeeIds);
+        for (const id of projectIds) R.ensureMembers(this.findProject(st, id), meeting.attendeeIds);
       });
       this.changed('meeting', meeting.id);
-      this.changed('project', project.id);
+      for (const id of projectIds) this.changed('project', id);
       // 只有主持人能上传；会议是别人建的时主持人并不知道，告诉他一声
       if (host.id !== me.id) {
         this.notify([{
@@ -1405,9 +1461,9 @@ export class MeetingMgmtService {
       const id = str(p.id);
       const deletedTasks = this.store.update((st) => {
         const m = this.findMeeting(st, id);
-        const project = st.projects.find((x) => x.id === m.projectId);
-        if (project) this.assertMeetingWritable(project);
-        if (!this.canDeleteMeeting(me.id, m, project)) {
+        const ps = this.meetingProjects(m, st);
+        this.assertMeetingWritable(m, ps);
+        if (!this.canDeleteMeeting(me.id, m, ps)) {
           throw new Error(i18nT('只有主持人、创建人、项目负责人或管理员可以删除会议'));
         }
         const linkedTaskIds = new Set(m.taskIds);
@@ -1445,7 +1501,7 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
-        R.assertProjectActive(this.findProject(st, mm.projectId));
+        this.assertMeetingWritable(mm, this.meetingProjects(mm, st));
         R.startProcessing(mm, me.id, c.now, { retry: true });
         return mm;
       });
@@ -1459,7 +1515,7 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
-        R.assertProjectActive(this.findProject(st, mm.projectId));
+        this.assertMeetingWritable(mm, this.meetingProjects(mm, st));
         R.startProcessing(mm, me.id, c.now, { reprocess: true });
         return mm;
       });
@@ -1498,8 +1554,9 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const r = this.store.update((st) => {
         const m = this.findMeeting(st, p.id);
-        const pj = this.findProject(st, m.projectId);
-        this.assertMeetingWritable(pj);
+        const pjs = this.meetingProjects(m, st);
+        this.assertMeetingWritable(m, pjs);
+        const pj = { name: pjs.map((x) => x.name).join(i18nT('、')) };
         const out = R.disputeSegment(m, me.id, String(p.segmentId ?? ''), { note: str(p.note, 200), withdraw: p.withdraw === true }, c.now);
         // 他自己说不是他：这场会议补进他声纹的样本作废（可能就是用这段算的）
         if (out.disputed) { const v = st.voiceprints.find((x) => x.personId === me.id); if (v) this.dropSample(v, m.id); }
@@ -1569,7 +1626,7 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
-        this.assertMeetingWritable(this.findProject(st, mm.projectId));
+        this.assertMeetingWritable(mm, this.meetingProjects(mm, st));
         R.saveMinutesDraft(mm, me.id, {
           decisions: Array.isArray(p.decisions) ? p.decisions as Array<{ id?: string; text?: string }> : undefined,
           summaryLines: Array.isArray(p.summaryLines) ? (p.summaryLines as unknown[]).map(String) : undefined,
@@ -1586,7 +1643,7 @@ export class MeetingMgmtService {
       const what = i18nT('重新整理纪要');
       const s0 = this.s();
       const m0 = this.findMeeting(s0, p.id);
-      this.assertMeetingWritable(this.findProject(s0, m0.projectId));
+      this.assertMeetingWritable(m0, this.meetingProjects(m0, s0));
       R.assertMinutesDraftEditable(m0, me.id, what);
       if (!m0.segments.length) throw new Error(i18nT('还没有发言内容可以整理'));
       if (this.reorganizing.has(m0.id)) throw new Error(i18nT('正在重新整理，请稍候'));
@@ -1634,8 +1691,9 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const r = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
-        const pj = this.findProject(st, mm.projectId);
-        this.assertMeetingWritable(pj);
+        const pjs = this.meetingProjects(mm, st);
+        this.assertMeetingWritable(mm, pjs);
+        const pj = { name: pjs.map((x) => x.name).join(i18nT('、')) };
         const out = R.editSegment(mm, me.id, String(p.segmentId ?? ''), String(p.text ?? ''), c.now, optBool(p.reconfirm));
         return { m: mm, again: out.reconfirm, projectName: pj.name };
       });
@@ -1649,8 +1707,8 @@ export class MeetingMgmtService {
       const rev = p.rev === undefined || p.rev === null || p.rev === '' ? undefined : Number(p.rev);
       const r = this.store.update((st) => {
         const m = this.findMeeting(st, p.id);
-        const pj = this.findProject(st, m.projectId);
-        R.assertProjectNotArchived(pj);
+        R.assertMeetingNotFrozen(m, st.projects);
+        const pj = { name: R.projectNames(R.meetingProjectIds(m), st.projects) };
         const out = R.confirmSpeech(m, me.id, c.now, rev);
         // 确认了：这场会议给他的「发言待确认 / 催办」通知算处理完（之后主持人再改他的发言会重新发一条，不会被合并掉）
         for (const n of st.notices) {
@@ -1673,8 +1731,9 @@ export class MeetingMgmtService {
       const mode = p.mode === 'skip' ? 'skip' : p.mode === 'confirm' ? 'confirm' : (p.mode as any);
       const r = this.store.update((st) => {
         const m = this.findMeeting(st, p.id);
-        const pj = this.findProject(st, m.projectId);
-        this.assertMeetingWritable(pj);
+        const pjs = this.meetingProjects(m, st);
+        this.assertMeetingWritable(m, pjs);
+        const pj = { name: pjs.map((x) => x.name).join(i18nT('、')) };
         const out = R.proxyConfirm(m, me.id, personId, mode, str(p.note, 200), c.now, !R.activePerson(st.org, personId));
         return { m, all: out.allConfirmed, projectName: pj.name };
       });
@@ -1689,7 +1748,7 @@ export class MeetingMgmtService {
       const id = str(p.id);
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, id);
-        R.assertProjectNotArchived(this.findProject(st, mm.projectId));
+        R.assertMeetingNotFrozen(mm, st.projects);
         R.cancelProcessing(mm, me.id, c.now);
         return mm;
       });
@@ -1748,7 +1807,7 @@ export class MeetingMgmtService {
       const note = str(p.note, 500);
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
-        R.assertProjectNotArchived(this.findProject(st, mm.projectId));
+        R.assertMeetingNotFrozen(mm, st.projects);
         R.returnToSpeaker(mm, me.id, personId, note, c.now);
         return mm;
       });
@@ -1764,7 +1823,7 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
-        R.assertProjectNotArchived(this.findProject(st, mm.projectId));
+        R.assertMeetingNotFrozen(mm, st.projects);
         R.approveMinutes(mm, me.id, c.now);
         return mm;
       });
@@ -1783,18 +1842,17 @@ export class MeetingMgmtService {
       const decision = p.decision === 'generate' ? 'generate' : p.decision === 'none' ? 'none' : (p.decision as any);
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, id);
-        const pj = this.findProject(st, mm.projectId);
-        if (decision === 'generate') R.assertProjectActive(pj); else R.assertProjectNotArchived(pj);
+        if (decision === 'generate') this.assertMeetingWritable(mm, this.meetingProjects(mm, st)); else R.assertMeetingNotFrozen(mm, st.projects);
         R.decideTasks(mm, me.id, decision);
         return mm;
       });
       this.changed('meeting', id);
-      if (decision === 'none') { this.changed('project', m.projectId); return this.forOrigin(m, c.origin); }
+      if (decision === 'none') { for (const pid of R.meetingProjectIds(m)) this.changed('project', pid); return this.forOrigin(m, c.origin); }
       this.planJobs.add(id);
       try {
         const s = this.s();
         const plan = await this.ext.generatePlan({
-          meeting: m, project: this.findProject(s, m.projectId), org: s.org, today: R.ymd(c.now), prompt: s.settings.ai.planPrompt, llm: this.llm,
+          meeting: m, projects: this.meetingProjects(m, s), org: s.org, today: R.ymd(c.now), prompt: s.settings.ai.planPrompt, llm: this.llm,
         });
         const out = this.store.update((st) => {
           const mm = this.findMeeting(st, id);
@@ -1827,11 +1885,11 @@ export class MeetingMgmtService {
       let before: string[] = [];
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
-        const pj = this.findProject(st, mm.projectId);
-        R.assertProjectActive(pj);
+        const pjs = this.meetingProjects(mm, st);
+        this.assertMeetingWritable(mm, pjs);
         before = R.planOwners(mm.plan);
         R.setPlanOwner(mm, me.id, owners);
-        R.ensureMembers(pj, owners);
+        for (const pj of pjs) R.ensureMembers(pj, owners);
         return mm;
       });
       const added = owners.filter((id) => !before.includes(id));
@@ -1849,7 +1907,7 @@ export class MeetingMgmtService {
       const items = R.sanitizePlanItems(p.items, s.org, () => newId('pi'));
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
-        R.assertProjectActive(this.findProject(st, mm.projectId));
+        this.assertMeetingWritable(mm, this.meetingProjects(mm, st));
         R.savePlan(mm, me.id, items, typeof p.summary === 'string' ? p.summary : undefined);
         // 没有负责人的部门手工选了人：记成这个部门下次的默认下发人
         R.rememberDeptAssignees(st.settings, st.org, mm.plan!.items);
@@ -1867,7 +1925,7 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const s = this.s();
       const m = this.findMeeting(s, p.id);
-      R.assertProjectActive(this.findProject(s, m.projectId));
+      this.assertMeetingWritable(m, this.meetingProjects(m, s));
       R.assertPlanEditable(m, me.id, i18nT('修改执行方案'));
       const items: MmPlanItem[] = Array.isArray(p.items)
         ? (p.items as any[]).slice(0, 200).map((x, k) => ({
@@ -1878,6 +1936,9 @@ export class MeetingMgmtService {
           due: str(x?.due, 10),
           ...(typeof x?.decisionId === 'string' && x.decisionId ? { decisionId: x.decisionId } : {}),
           ...(typeof x?.assigneeId === 'string' && x.assigneeId ? { assigneeId: x.assigneeId } : {}),
+          // 2.1.0：所属项目和 AI 支持建议也要带上（改方案时不能把它们丢掉）
+          ...(typeof x?.projectId === 'string' ? { projectId: x.projectId } : {}),
+          ...(typeof x?.support === 'string' && x.support ? { support: str(x.support, R.MM_SUPPORT_MAX_CHARS) } : {}),
         }))
         : m.plan!.items;
       const history = Array.isArray(p.history)
@@ -1897,12 +1958,12 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const r = this.store.update((st) => {
         const m = this.findMeeting(st, p.id);
-        const pj = this.findProject(st, m.projectId);
-        const tasks = R.confirmPlan(m, me.id, pj, st.org, c.now, () => newId('tk'), st.settings.deptAssignees);
+        const tasks = R.confirmPlan(m, me.id, st.projects, st.org, c.now, () => newId('tk'), st.settings.deptAssignees);
         R.rememberDeptAssignees(st.settings, st.org, m.plan!.items);
         st.tasks.push(...tasks);
-        R.ensureMembers(pj, tasks.flatMap((t) => [t.assigneeId, ...R.taskOwners(t)]));
-        return { m, tasks, projectId: pj.id };
+        // 每个任务挂在自己选的项目里（可以不挂）：把接收人、任务负责人加进那个项目的成员
+        for (const t of tasks) { const pj = R.taskProject(t, st.projects); if (pj) R.ensureMembers(pj, [t.assigneeId, ...R.taskOwners(t)]); }
+        return { m, tasks, projectIds: [...new Set(tasks.map((t) => t.projectId).filter(Boolean))] };
       });
       this.notify(r.tasks.map((t) => ({
         to: t.assigneeId, type: 'task_new' as const, title: i18nT('新任务待接收：{p0}', { p0: t.title }),
@@ -1910,7 +1971,7 @@ export class MeetingMgmtService {
       })), c.now);
       this.changed('meeting', r.m.id);
       this.changed('task');
-      this.changed('project', r.projectId);
+      for (const pid of r.projectIds) this.changed('project', pid);
       return this.forOrigin(r.m, c.origin);
     },
 
@@ -1924,8 +1985,9 @@ export class MeetingMgmtService {
       const list = s.tasks.filter((t) => {
         if (view === 'received' && t.assigneeId !== me.id) return false;
         if (view === 'assigned' && !R.taskOwners(t).includes(me.id)) return false;
-        if (view === 'all' && !this.canSeeTask(me.id, t, s.projects.find((x) => x.id === t.projectId))) return false;
-        if (p.projectId && t.projectId !== p.projectId) return false;
+        if (view === 'all' && !this.canSeeTask(me.id, t)) return false;
+        // 按项目筛：'__none__' = 没挂项目的任务
+        if (p.projectId && (p.projectId === '__none__' ? !!t.projectId : t.projectId !== p.projectId)) return false;
         if (p.meetingId && t.meetingId !== p.meetingId) return false;
         if (p.deptId && t.deptId !== p.deptId) return false;
         if (status === 'overdue' && !R.isTaskOverdue(t, c.now)) return false;
@@ -1945,63 +2007,122 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const { t, p: project } = this.visibleTask(c, p.id);
       const s = this.s();
-      const live = project.status !== 'archived';
+      // 挂的项目归档了只读；没挂项目的照常
+      const live = !project || project.status !== 'archived';
       const o = R.hasOpenObjection(t) ? t.objection : undefined;
       const isAssignee = t.assigneeId === me.id;
+      const isOwner = R.taskOwners(t).includes(me.id);
+      const lead = R.taskDeptLead(t, s.org);
+      const isLead = lead === me.id;
+      const pending = t.pendingProgress;
       const running = t.status === 'not_started' || t.status === 'in_progress';
-      const ids = new Set<string>([t.assigneeId, ...R.taskOwners(t), project.ownerId, ...t.events.map((e) => e.by), ...t.progressLog.map((x) => x.by)]);
+      const ids = new Set<string>([t.assigneeId, lead, ...R.taskOwners(t), ...(project ? [project.ownerId] : []), ...t.events.map((e) => e.by), ...t.progressLog.map((x) => x.by)]);
       for (const h of [...t.objectionHistory, ...(o ? [o] : [])]) { ids.add(h.raisedBy); if (h.review) ids.add(h.review.by); if (h.arbitration) ids.add(h.arbitration.by); }
-      const meeting = s.meetings.find((m) => m.id === t.meetingId);
+      for (const x of t.progressLog) if (x.review) ids.add(x.review.by);
+      for (const x of [...(pending ? [pending] : []), ...(t.rejectedProgress ?? [])]) { ids.add(x.by); if (x.review) ids.add(x.review.by); }
+      const reviewers = R.progressReviewers(t, s.org);
+      for (const id of reviewers) ids.add(id);
+      const meeting = t.meetingId ? s.meetings.find((m) => m.id === t.meetingId) : undefined;
       return {
         task: this.taskView(t, c.now),
         names: this.namesFor(ids),
-        project: { id: project.id, name: project.name, status: project.status, ownerId: project.ownerId },
+        project: project ? { id: project.id, name: project.name, status: project.status, ownerId: project.ownerId } : null,
         meeting: meeting ? { id: meeting.id, title: meeting.title } : null,
+        /** 三个角色（2.1.0）：任务负责人 / 部门负责人 / 执行人 */
+        roles: { ownerIds: R.taskOwners(t), deptLeadId: lead, executorId: t.assigneeId },
+        /** 执行人交的进展要不要审批、谁来审 */
+        review: { needed: R.progressNeedsReview(t, s.org), reviewerIds: reviewers },
+        pendingProgress: pending ?? null,
+        rejectedProgress: (t.rejectedProgress ?? []).filter((x) => x.by === me.id || isLead || isOwner || reviewers.includes(me.id)).slice(-5),
         can: {
           accept: live && isAssignee && t.status === 'to_accept' && !o,
           object: live && isAssignee && t.status === 'to_accept' && !o,
           progress: live && isAssignee && running && !o,
           complete: live && isAssignee && t.status === 'in_progress' && !o,
           change: live && isAssignee && running && !o,
-          assign: live && (isAssignee || R.taskOwners(t).includes(me.id)) && !o && (t.status === 'to_accept' || running),
-          review: live && !!o && o.stage === 'review' && R.taskOwners(t).includes(me.id),
+          // 部门负责人转给员工；任务负责人换部门负责人（员工自己不能再往下转）
+          assign: live && (isLead || isOwner) && !o && (t.status === 'to_accept' || running),
+          review: live && !!o && o.stage === 'review' && isOwner,
           reply: live && !!o && o.stage === 'dept_reply' && isAssignee,
-          escalate: live && !!o && o.stage === 'dept_reply' && isAssignee,
-          arbitrate: live && !!o && o.stage === 'arbitration' && project.ownerId === me.id,
+          // 没挂项目的任务没有裁决环节：任务负责人驳回就是最终结果
+          escalate: live && !!o && o.stage === 'dept_reply' && isAssignee && !!project,
+          arbitrate: live && !!o && o.stage === 'arbitration' && !!project && project.ownerId === me.id,
+          approveProgress: live && !!pending && reviewers.includes(me.id),
+          // 改关联的项目 / 会议：任务负责人或管理员
+          link: live && (isOwner || this.isAdmin(me.id)),
         },
       };
     },
 
     'task.accept': (c, p) => this.taskAction(c, p.id, (t, me) => { R.acceptTask(t, me, c.now); }),
 
-    /** 更新进度：每位任务负责人收到一条「进度更新」（自己更新的不发给自己），点开就是这个任务 */
-    'task.progress': (c, p) => {
+    /**
+     * 更新进度（2.1.0：可以带附件和链接；员工交的要部门负责人审批）。
+     *   - 不用审批：直接生效，每位任务负责人收到「进度更新」（自己更新的不发给自己）；
+     *   - 要审批：任务进度先不变，审批人收到「进展待审批」。
+     * files 是本机文件路径（电脑端从选择框来；手机页由手机页服务换成本人刚上传的文件），单个不超过 50MB，最多 10 个。
+     */
+    'task.progress': (c, p) => this.submitTaskProgress(c, p, 'progress'),
+
+    /** 标记完成：和更新进度同一条路（员工的也要审批，通过后才算完成） */
+    'task.complete': (c, p) => this.submitTaskProgress(c, p, 'complete'),
+
+    /** 审批员工交的进展：decision = approve / reject（驳回要写原因） */
+    'task.progress.review': (c, p) => {
+      const decision = p.decision === 'approve' ? 'approve' : p.decision === 'reject' ? 'reject' : '';
+      if (!decision) throw new Error(i18nT('请选择通过或驳回'));
+      let sub: MmProgressSubmission | null = null;
       const t = this.taskAction(c, p.id, (x, me) => {
-        R.updateProgress(x, me, Number(p.percent), String(p.note ?? ''), c.now, p.status === 'not_started' ? 'not_started' : undefined);
+        sub = decision === 'approve' ? R.approveProgress(x, me, this.s().org, c.now) : R.rejectProgress(x, me, this.s().org, String(p.reason ?? ''), c.now);
       });
-      const actor = this.me(c).id;
-      const note = String(p.note ?? '').trim();
-      const summary = note
-        ? i18nT('{p0}更新到 {p1}%：{p2}', { p0: this.nameOf(actor), p1: t.percent, p2: note })
-        : i18nT('{p0}更新到 {p1}%', { p0: this.nameOf(actor), p1: t.percent });
-      this.notify(R.taskOwners(t).filter((to) => to !== actor).map((to) => ({
-        to, type: 'task_progress' as const, title: i18nT('任务进度更新：{p0}', { p0: t.title }), summary, link: { kind: 'task' as const, id: t.id },
-      })), c.now);
+      const s0 = sub as MmProgressSubmission | null;
+      if (!s0) return t;
+      const me = this.me(c);
+      const link = { kind: 'task' as const, id: t.id };
+      if (decision === 'approve') {
+        this.notify([{
+          to: s0.by, type: 'progress_result' as const, title: i18nT('进展已通过：{p0}', { p0: t.title }),
+          summary: s0.kind === 'complete' ? i18nT('{p0}通过了你的完成申请', { p0: me.name }) : i18nT('{p0}通过了你的进展（{n}%）', { p0: me.name, n: s0.percent }), link,
+        }], c.now);
+        this.notifyOwnersOfProgress(t, s0, me.id, c.now);
+      } else {
+        this.notify([{
+          to: s0.by, type: 'progress_result' as const, title: i18nT('进展被驳回：{p0}', { p0: t.title }),
+          summary: i18nT('{p0}驳回了你的进展：{p1}', { p0: me.name, p1: s0.review?.reason || '' }), link,
+        }], c.now);
+      }
       return t;
     },
 
+    /** 进展附件：在电脑上的路径（电脑端打开 / 手机页服务下载用）。看得到任务的人才能拿 */
+    'task.attachment': (c, p) => {
+      const { t } = this.visibleTask(c, p.id);
+      const all = [
+        ...t.progressLog.flatMap((x) => x.attachments ?? []),
+        ...(t.pendingProgress?.attachments ?? []),
+        ...(t.rejectedProgress ?? []).flatMap((x) => x.attachments),
+      ];
+      const a = all.find((x) => x.id === str(p.fileId));
+      if (!a) throw new Error(i18nT('附件不存在或已删除'));
+      const path = join(this.store.taskFilesDir(t.id), basename(a.file));
+      if (!existsSync(path)) throw new Error(i18nT('附件文件已经不在这台电脑上了'));
+      return { path, name: a.name, size: a.size, kind: a.kind };
+    },
+
     /**
-     * 指派给别人（用户 2026-12-07）：接收任务的人自己转出去，或任务负责人换人来做。
-     * 新的人收到「新任务待接收」；原来接收的人和各位任务负责人收到一条「任务已指派」（操作的人自己不收）。
+     * 指派（2.1.0 三个角色）：部门负责人转给员工（只换执行人），或任务负责人换一位部门负责人接活。
+     * 新的人收到「新任务待接收」；原来的执行人、部门负责人和各位任务负责人收到一条「任务已指派」（操作的人自己不收）。
      */
     'task.assign': (c, p) => {
       const me = this.me(c);
       const to = R.requireActivePerson(this.s().org, str(p.assigneeId), i18nT('指派对象'));
       const note = str(p.note).trim().slice(0, 200);
       let prev = '';
+      let lead = '';
       const t = this.taskAction(c, p.id, (x, actor, pj) => {
-        prev = R.assignTask(x, actor, to.id, note ? `→ ${to.name}：${note}` : `→ ${to.name}`, c.now, to.deptId || undefined);
-        R.ensureMembers(pj, [to.id]);
+        lead = R.taskDeptLead(x, this.s().org);
+        prev = R.assignTask(x, actor, to.id, note ? `→ ${to.name}：${note}` : `→ ${to.name}`, c.now, to.deptId || undefined, this.s().org).prev;
+        if (pj) R.ensureMembers(pj, [to.id]);
       });
       const link = { kind: 'task' as const, id: t.id };
       const by = this.nameOf(me.id);
@@ -2009,7 +2130,7 @@ export class MeetingMgmtService {
         to: to.id, type: 'task_new' as const, title: i18nT('新任务待接收：{p0}', { p0: t.title }),
         summary: [i18nT('{p0}把这个任务指派给你', { p0: by }), cardSummary.task(t), note].filter(Boolean).join('\n'), link,
       }], c.now);
-      const others = [...new Set([prev, ...R.taskOwners(t)])].filter((id) => id && id !== me.id && id !== to.id);
+      const others = [...new Set([prev, lead, ...R.taskOwners(t)])].filter((id) => id && id !== me.id && id !== to.id);
       this.notify(others.map((id) => ({
         to: id, type: 'task_progress' as const, title: i18nT('任务已指派：{p0}', { p0: t.title }),
         summary: i18nT('{p0}把任务从{p1}指派给{p2}', { p0: by, p1: this.nameOf(prev), p2: to.name }), link,
@@ -2017,13 +2138,139 @@ export class MeetingMgmtService {
       return t;
     },
 
-    'task.complete': (c, p) => {
-      const t = this.taskAction(c, p.id, (x, me) => { R.completeTask(x, me, typeof p.note === 'string' ? p.note : undefined, c.now); });
-      this.notify(R.taskOwners(t).map((to) => ({
-        to, type: 'task_done' as const, title: i18nT('任务已完成：{p0}', { p0: t.title }),
-        summary: i18nT('{p0}已标记完成', { p0: this.nameOf(t.assigneeId) }), link: { kind: 'task' as const, id: t.id },
-      })), c.now);
-      return t;
+    /**
+     * 在任务页直接建任务（2.1.0 需求 4，所有人都能建）：可以不挂项目也不挂会议；建的人默认是任务负责人（可以再加人）。
+     * 下发给谁：选了人就给他（他是部门负责人）；没选按责任部门的默认负责人。建好直接下发，对方「待接收」。
+     */
+    'task.create': (c, p) => {
+      const me = this.me(c);
+      const s = this.s();
+      const title = str(p.title, 200);
+      if (!title) throw new Error(i18nT('请填写任务名称'));
+      const due = str(p.due, 10);
+      if (!R.isYmd(due)) throw new Error(i18nT('截止日期请写成 2026-12-15 这样的日期'));
+      const deptId = str(p.deptId);
+      if (!deptId || !R.deptOf(s.org, deptId)) throw new Error(i18nT('请选择责任部门'));
+      const lead = R.planItemAssignee(s.org, { id: 'draft', deptId, title, standard: '', due, ...(str(p.assigneeId) ? { assigneeId: str(p.assigneeId) } : {}) }, s.settings.deptAssignees);
+      if (!lead) throw new Error(str(p.assigneeId) ? i18nT('「下发给」的人不在组织里或已离职') : (R.leaderProblem(s.org, deptId) || i18nT('这个部门还没有负责人，请在「下发给」里直接选人')));
+      const ownerIds = [...new Set([me.id, ...strArr(p.ownerIds)])].map((id) => R.requireActivePerson(s.org, id, i18nT('任务负责人')).id);
+      const projectIds = this.linkableProjectIds(me.id, p.projectId ? [p.projectId] : [], s);
+      const meetingId = str(p.meetingId);
+      if (meetingId) this.assertMeetingLinkable(me.id, meetingId, s);
+      const task: MmTask = {
+        id: newId('tk'), projectId: projectIds[0] || '', meetingId, planItemId: '', deptId, deptLeadId: lead.id,
+        assigneeId: lead.id, ownerId: ownerIds[0]!, ownerIds, title, standard: str(p.standard, 2000), due,
+        status: 'to_accept', percent: 0, createdAt: c.now, createdBy: me.id, objectionHistory: [], progressLog: [],
+        events: [{ at: c.now, by: me.id, action: 'created' }], reminders: {},
+        ...(str(p.support, R.MM_SUPPORT_MAX_CHARS) ? { support: str(p.support, R.MM_SUPPORT_MAX_CHARS) } : {}),
+      };
+      this.store.update((st) => {
+        for (const id of projectIds) R.assertProjectActive(this.findProject(st, id));
+        st.tasks.push(task);
+        if (task.projectId) R.ensureMembers(this.findProject(st, task.projectId), [task.assigneeId, ...ownerIds]);
+      });
+      this.notify([{
+        to: task.assigneeId, type: 'task_new' as const, title: i18nT('新任务待接收：{p0}', { p0: task.title }),
+        summary: [i18nT('{p0}给你派了一个任务', { p0: me.name }), cardSummary.task(task)].join('\n'), link: { kind: 'task' as const, id: task.id },
+      }].filter((n) => n.to !== me.id), c.now);
+      this.changed('task', task.id);
+      if (task.projectId) this.changed('project', task.projectId);
+      return this.taskView(task, c.now);
+    },
+
+    /** 改任务关联的项目 / 会议（任务负责人或管理员）：projectId / meetingId 传 '' = 解除；不传 = 不动 */
+    'task.link': (c, p) => {
+      const me = this.me(c);
+      const s = this.s();
+      const t0 = this.findTask(s, p.id);
+      if (!R.taskOwners(t0).includes(me.id) && !this.isAdmin(me.id)) throw new Error(i18nT('只有任务负责人可以修改任务关联的项目和会议'));
+      const nextProject = p.projectId === undefined ? undefined : (this.linkableProjectIds(me.id, p.projectId ? [p.projectId] : [], s)[0] || '');
+      const nextMeeting = p.meetingId === undefined ? undefined : str(p.meetingId);
+      if (nextMeeting) this.assertMeetingLinkable(me.id, nextMeeting, s);
+      const before = t0.projectId;
+      const t = this.taskAction(c, p.id, (x) => {
+        if (nextProject !== undefined) x.projectId = nextProject;
+        if (nextMeeting !== undefined) x.meetingId = nextMeeting;
+      });
+      if (t.projectId) {
+        this.store.update((st) => { R.ensureMembers(this.findProject(st, t.projectId), [t.assigneeId, R.taskDeptLead(t, st.org), ...R.taskOwners(t)]); });
+        this.changed('project', t.projectId);
+      }
+      if (before && before !== t.projectId) this.changed('project', before);
+      return this.taskView(this.findTask(this.s(), t.id), c.now);
+    },
+
+    /** 改会议关联的项目（主持人、创建人、管理员）：projectIds 整组替换（可以清空）；会议里已经派出的任务各自的项目不跟着变 */
+    'meeting.projects.set': (c, p) => {
+      const me = this.me(c);
+      const s = this.s();
+      const m0 = this.findMeeting(s, p.id);
+      if (m0.hostId !== me.id && m0.createdBy !== me.id && !this.isAdmin(me.id)) throw new Error(i18nT('只有主持人、创建人或管理员可以修改会议关联的项目'));
+      this.assertMeetingWritable(m0, this.meetingProjects(m0, s));
+      const prev = R.meetingProjectIds(m0);
+      const want = strArr(p.projectIds);
+      // 新加的项目要能关联（是成员、在进行中）；原来就关联着的可以留着（哪怕后来结项了）
+      const added = this.linkableProjectIds(me.id, want.filter((id) => !prev.includes(id)), s);
+      const next = want.filter((id) => prev.includes(id) || added.includes(id));
+      const m = this.store.update((st) => {
+        const mm = this.findMeeting(st, p.id);
+        R.setMeetingProjects(mm, next);
+        for (const id of added) R.ensureMembers(this.findProject(st, id), mm.attendeeIds);
+        return mm;
+      });
+      this.changed('meeting', m.id);
+      for (const id of new Set([...prev, ...next])) this.changed('project', id);
+      return this.forOrigin(m, c.origin);
+    },
+
+    /**
+     * AI「任务理解与支持」建议（2.1.0 需求 1）：给执行方案里的任务逐项生成（任务负责人在方案页左侧对话框点快捷按钮）。
+     * 用界面当前的草稿（p.items；没传用已保存的方案），只返回 { 条目 id → 建议 }，不保存 —— 界面填回草稿，任务负责人看过再保存 / 下发。
+     * p.ids 给了就只生成这几项（单项「重新生成」）。
+     */
+    'meeting.plan.support': async (c, p) => {
+      const me = this.me(c);
+      const s = this.s();
+      const m = this.findMeeting(s, p.id);
+      this.assertMeetingWritable(m, this.meetingProjects(m, s));
+      R.assertPlanEditable(m, me.id, i18nT('生成任务支持建议'));
+      const draft: any[] = Array.isArray(p.items) ? (p.items as any[]).slice(0, 200) : m.plan!.items;
+      const only = new Set(strArr(p.ids));
+      const items = draft.filter((x) => x && typeof x.id === 'string' && (!only.size || only.has(x.id))).map((x) => ({
+        key: String(x.id), title: str(x.title, 200), standard: str(x.standard, 2000), due: str(x.due, 10),
+        deptName: R.deptOf(s.org, String(x.deptId || ''))?.name || '',
+      })).filter((x) => x.title);
+      if (!items.length) throw new Error(i18nT('方案里还没有任务'));
+      const context = [m.title, ...(m.decisions || []).map((d, k) => `${k + 1}. ${d.text}`)].join('\n');
+      const out = await this.ext.generateSupport({ items, context, llm: this.llm });
+      return { supports: out, missing: items.filter((x) => !out[x.key]).map((x) => x.key) };
+    },
+
+    /** 直接建任务时生成 AI 支持建议（不保存，返回文字给建任务的对话框） */
+    'task.support.generate': async (c, p) => {
+      this.me(c);
+      const s = this.s();
+      const title = str(p.title, 200);
+      if (!title) throw new Error(i18nT('请先填写任务名称'));
+      const meeting = str(p.meetingId) ? s.meetings.find((x) => x.id === str(p.meetingId)) : undefined;
+      const context = meeting ? [meeting.title, ...(meeting.decisions || []).map((d, k) => `${k + 1}. ${d.text}`)].join('\n') : '';
+      const out = await this.ext.generateSupport({
+        items: [{ key: 'draft', title, standard: str(p.standard, 2000), due: str(p.due, 10), deptName: R.deptOf(s.org, str(p.deptId))?.name || '' }],
+        context, llm: this.llm,
+      });
+      if (!out.draft) throw new Error(i18nT('AI 没有生成出建议，请稍后再试'));
+      return { support: out.draft };
+    },
+
+    /** 看板（2.1.0 需求 3）：管理员 / 管理层看全公司，部门负责人看自己负责的部门及下级部门；其他人没有 */
+    'board.get': (c, p) => {
+      const me = this.me(c);
+      const s = this.s();
+      const scope = B.boardScopeFor(s.org, me.id, { isAdmin: this.isAdmin(me.id), isManager: (s.settings.managerIds ?? []).includes(me.id) });
+      if (!scope) throw new Error(i18nT('你没有看板的查看权限'));
+      return B.computeBoard({ org: s.org, tasks: s.tasks, projects: s.projects, meetings: s.meetings }, scope, c.now, {
+        projectId: str(p.projectId), isPendingApproval: (t) => !!t.pendingProgress,
+      });
     },
 
     'task.objection.raise': (c, p) => {
@@ -2054,7 +2301,11 @@ export class MeetingMgmtService {
     'task.objection.reply': (c, p) => {
       let result = 'accepted_reject' as R.ObjectionResult;
       const decision = p.decision === 'accept' ? 'accept' : p.decision === 'escalate' ? 'escalate' : p.decision;
-      const t = this.taskAction(c, p.id, (x, me) => { result = R.replyObjection(x, me, decision, c.now); });
+      const t = this.taskAction(c, p.id, (x, me, pj) => {
+        // 没挂项目的任务没有项目负责人，不能升级裁决：任务负责人驳回就是最终结果（用户 2026-12-08 定）
+        if (decision === 'escalate' && !pj) throw new Error(i18nT('这个任务没有挂项目，不能提交裁决：任务负责人驳回就是最终结果'));
+        result = R.replyObjection(x, me, decision, c.now);
+      });
       if (result === 'escalated') {
         const project = this.findProject(this.s(), t.projectId);
         this.notify([{
@@ -2071,7 +2322,10 @@ export class MeetingMgmtService {
     'task.objection.arbitrate': (c, p) => {
       let result = 'kept' as R.ObjectionResult;
       const decision = p.decision === 'keep' ? 'keep' : p.decision === 'adjust' ? 'adjust' : p.decision;
-      const t = this.taskAction(c, p.id, (x, me, pj) => { result = R.arbitrateObjection(x, me, pj.ownerId, decision, String(p.note ?? ''), p.changes, c.now); });
+      const t = this.taskAction(c, p.id, (x, me, pj) => {
+        if (!pj) throw new Error(i18nT('这个任务没有挂项目，没有裁决环节'));
+        result = R.arbitrateObjection(x, me, pj.ownerId, decision, String(p.note ?? ''), p.changes, c.now);
+      });
       const summary = result === 'cancelled' ? i18nT('裁决：删除该任务')
         : result === 'adjusted' ? i18nT('裁决：按异议调整（截止 {p0}）', { p0: t.due })
           : i18nT('裁决：维持原方案（截止 {p0}）', { p0: t.due });
@@ -2528,7 +2782,7 @@ export class MeetingMgmtService {
   /** 会议搜索匹配的文字：标题、项目名、主持人和参会人姓名 */
   private meetingSearchText(m: MmMeeting, s: MmStoredState): string {
     const names = [m.hostId, ...m.attendeeIds].map((id) => s.org.people.find((x) => x.id === id)?.name || '');
-    return [m.title, s.projects.find((x) => x.id === m.projectId)?.name || '', ...names].join('\n').toLowerCase();
+    return [m.title, R.projectNames(R.meetingProjectIds(m), s.projects), ...names].join('\n').toLowerCase();
   }
 
   /** 在线语音识别接口的完整配置（Key 解密，只在主进程里用）；没配齐为 null */
@@ -2638,12 +2892,12 @@ export class MeetingMgmtService {
   private speakerEdit(c: Ctx, meetingId: unknown, fn: (m: MmMeeting, st: MmStoredState) => R.SpeakerChange): MmMeeting {
     const r = this.store.update((st) => {
       const m = this.findMeeting(st, meetingId);
-      const pj = this.findProject(st, m.projectId);
-      this.assertMeetingWritable(pj);
+      const pjs = this.meetingProjects(m, st);
+      this.assertMeetingWritable(m, pjs);
       const prev = m.status;
       const staleBefore = m.minutesStale;
       const ch = fn(m, st);
-      R.ensureMembers(pj, R.speakerPersonIds(m));
+      for (const pj of pjs) R.ensureMembers(pj, R.speakerPersonIds(m));
       const nameOf = (id: string) => st.org.people.find((x) => x.id === id)?.name;
       R.replaceSpeakerLabels(m, nameOf);
       const fromName = ch.from.externalName || (ch.from.personId ? nameOf(ch.from.personId) : '') || '';
@@ -2661,7 +2915,7 @@ export class MeetingMgmtService {
         if (v) this.dropSample(v, m.id);
       }
       this.settleDisputeNotices(st, m);
-      return { m, prev, pending: ch.pending, projectName: pj.name };
+      return { m, prev, pending: ch.pending, projectName: pjs.map((x) => x.name).join(i18nT('、')) };
     });
     if (r.pending.length || r.m.status !== r.prev) this.afterSpeakersSettled(r.m, r.pending, r.projectName, c.now, true);
     this.changed('meeting', r.m.id);
@@ -2669,18 +2923,117 @@ export class MeetingMgmtService {
     return this.forOrigin(r.m, c.origin);
   }
 
-  /** 任务类动作的公共部分：项目未归档 → 改任务 → 刷新 */
-  private taskAction(c: Ctx, id: unknown, fn: (t: MmTask, actorId: string, p: MmProject) => void): MmTaskView {
+  /**
+   * 把本机文件收进任务的附件目录（2.1.0）：每个不超过 50MB、最多 10 个；图片按扩展名认。
+   * 文件名换成随机编号（原名只留着显示），不会覆盖、也拼不出目录外的路径。
+   */
+  private ingestAttachments(taskId: string, raw: unknown): MmAttachment[] {
+    const paths = strArr(raw);
+    if (!paths.length) return [];
+    if (paths.length > R.MM_PROGRESS_MAX_FILES) throw new Error(i18nT('每条进展最多 {n} 个附件', { n: R.MM_PROGRESS_MAX_FILES }));
+    const checked = paths.map((path) => {
+      let st;
+      try { st = statSync(path); } catch { throw new Error(i18nT('找不到文件：{p0}', { p0: basename(path) })); }
+      if (!st.isFile()) throw new Error(i18nT('不是文件：{p0}', { p0: basename(path) }));
+      if (st.size > R.MM_PROGRESS_MAX_FILE_BYTES) throw new Error(i18nT('文件太大：{p0}（单个附件不超过 50MB）', { p0: basename(path) }));
+      return { path, size: st.size };
+    });
+    const dir = this.store.taskFilesDir(taskId);
+    const out: MmAttachment[] = [];
+    try {
+      for (const x of checked) {
+        const id = newId('at');
+        const ext = extname(x.path).toLowerCase().replace(/[^.a-z0-9]/g, '').slice(0, 10);
+        const file = `${id}${ext}`;
+        copyFileSync(x.path, join(dir, file));
+        out.push({ id, name: basename(x.path).slice(0, 200), size: x.size, kind: IMAGE_EXT.has(ext) ? 'image' : 'file', file });
+      }
+    } catch (e) {
+      this.dropAttachments(taskId, out);
+      throw e;
+    }
+    return out;
+  }
+
+  /** 删掉附件文件（提交失败、被替换的待审批进展） */
+  private dropAttachments(taskId: string, list: MmAttachment[] | undefined): void {
+    for (const a of list ?? []) {
+      try { unlinkSync(join(this.store.taskFilesDir(taskId), basename(a.file))); } catch { /* 已经没了 */ }
+    }
+  }
+
+  /** 执行人提交进展 / 标记完成：收附件 → 按规则直接生效或存成待审批 → 发通知 */
+  private submitTaskProgress(c: Ctx, p: any, kind: 'progress' | 'complete'): MmTaskView {
+    const me = this.me(c);
+    const task0 = this.findTask(this.s(), p.id);
+    const links = R.sanitizeLinks(p.links);
+    const attachments = this.ingestAttachments(task0.id, p.files);
+    let out: ReturnType<typeof R.submitProgress> | null = null;
+    let t: MmTaskView;
+    try {
+      t = this.taskAction(c, p.id, (x, actor) => {
+        out = R.submitProgress(x, actor, this.s().org, {
+          kind, percent: Number(p.percent), note: typeof p.note === 'string' ? p.note : '',
+          status: p.status === 'not_started' ? 'not_started' : undefined, attachments, links,
+        }, c.now, () => newId('pg'));
+      });
+    } catch (e) {
+      this.dropAttachments(task0.id, attachments);
+      throw e;
+    }
+    const r = out as ReturnType<typeof R.submitProgress> | null;
+    if (r?.replaced) this.dropAttachments(t.id, r.replaced.attachments);
+    const link = { kind: 'task' as const, id: t.id };
+    if (r?.applied) {
+      const last = this.findTask(this.s(), t.id).progressLog.slice(-1)[0];
+      if (last) this.notifyOwnersOfProgress(t, { ...last, kind, by: me.id } as any, me.id, c.now);
+    } else if (r) {
+      const pp = this.findTask(this.s(), t.id).pendingProgress!;
+      const reviewers = R.progressReviewers(this.findTask(this.s(), t.id), this.s().org);
+      this.notify(reviewers.map((to) => ({
+        to, type: 'progress_review' as const, title: i18nT('进展待审批：{p0}', { p0: t.title }),
+        summary: kind === 'complete'
+          ? i18nT('{p0}申请标记完成', { p0: me.name })
+          : (pp.note ? i18nT('{p0}提交了进展：{n}%，{p1}', { p0: me.name, n: pp.percent, p1: pp.note }) : i18nT('{p0}提交了进展：{n}%', { p0: me.name, n: pp.percent })),
+        link,
+      })), c.now);
+    }
+    return t;
+  }
+
+  /** 进展生效后通知各位任务负责人（更新进度 → 进度更新；完成 → 任务已完成）；操作的人自己不收 */
+  private notifyOwnersOfProgress(t: MmTaskView, sub: { kind: 'progress' | 'complete'; by: string; percent: number; note: string }, actor: string, now: number): void {
+    const link = { kind: 'task' as const, id: t.id };
+    const who = this.nameOf(sub.by);
+    if (sub.kind === 'complete') {
+      this.notify(R.taskOwners(t).filter((to) => to !== actor).map((to) => ({
+        to, type: 'task_done' as const, title: i18nT('任务已完成：{p0}', { p0: t.title }),
+        summary: i18nT('{p0}已标记完成', { p0: who }), link,
+      })), now);
+      return;
+    }
+    const note = String(sub.note ?? '').trim();
+    const summary = note
+      ? i18nT('{p0}更新到 {p1}%：{p2}', { p0: who, p1: sub.percent, p2: note })
+      : i18nT('{p0}更新到 {p1}%', { p0: who, p1: sub.percent });
+    this.notify(R.taskOwners(t).filter((to) => to !== actor).map((to) => ({
+      to, type: 'task_progress' as const, title: i18nT('任务进度更新：{p0}', { p0: t.title }), summary, link,
+    })), now);
+  }
+
+  /** 任务类动作的公共部分：挂的项目没归档（没挂项目的照常）→ 改任务 → 刷新。p = 任务挂的项目（没挂时 undefined） */
+  private taskAction(c: Ctx, id: unknown, fn: (t: MmTask, actorId: string, p: MmProject | undefined) => void): MmTaskView {
     const me = this.me(c);
     const t = this.store.update((st) => {
       const task = this.findTask(st, id);
-      const pj = this.findProject(st, task.projectId);
-      R.assertProjectNotArchived(pj);
+      const pj = R.taskProject(task, st.projects);
+      if (task.projectId && !pj) throw new Error(i18nT('项目不存在或已删除'));
+      if (pj) R.assertProjectNotArchived(pj);
       fn(task, me.id, pj);
       return task;
     });
     this.changed('task', t.id);
-    this.changed('project', t.projectId);
+    if (t.projectId) this.changed('project', t.projectId);
     return this.taskView(t, c.now);
   }
 
@@ -2688,8 +3041,7 @@ export class MeetingMgmtService {
     const me = this.me(c);
     const s = this.s();
     const m = this.findMeeting(s, id);
-    const pj = this.findProject(s, m.projectId);
-    R.assertProjectActive(pj);
+    this.assertMeetingWritable(m, this.meetingProjects(m, s));
     // 先查权限和状态，再拷文件（录屏可能上 GB，越权的不要白拷）
     R.assertHost(m, me.id, i18nT('上传会议文件'));
     if (m.status !== 'pending_upload' && m.status !== 'failed') {
@@ -2731,7 +3083,7 @@ export class MeetingMgmtService {
     try {
       out = this.store.update((st) => {
         const mm = this.findMeeting(st, id);
-        R.assertProjectActive(this.findProject(st, mm.projectId));
+        this.assertMeetingWritable(mm, this.meetingProjects(mm, st));
         R.startProcessing(mm, me.id, this.nowFn(), { files });
         return mm;
       });
@@ -2828,7 +3180,7 @@ export class MeetingMgmtService {
           });
         } catch { /* 进度写失败不影响处理 */ }
       };
-      const projectName = s.projects.find((p) => p.id === m.projectId)?.name;
+      const projectName = R.projectNames(R.meetingProjectIds(m), s.projects) || undefined;
       const deptNames = s.org.depts.map((d) => d.name).filter(Boolean);
       const glossary = parseGlossary(s.settings.ai.glossary);
       const runOnce = () => this.ext.runMeetingPipeline({
@@ -2865,10 +3217,10 @@ export class MeetingMgmtService {
         const now = this.nowFn();
         const out = this.store.update((st) => {
           const mm = this.findMeeting(st, meetingId);
-          const pj = this.findProject(st, mm.projectId);
+          const pjs = this.meetingProjects(mm, st);
           const res = R.applyPipelineResult(mm, r, now, { threshold: s.settings.ai.voiceprintThreshold });
-          R.ensureMembers(pj, mm.attendeeIds);
-          return { m: mm, pending: res.pending, projectName: pj.name };
+          for (const pj of pjs) R.ensureMembers(pj, mm.attendeeIds);
+          return { m: mm, pending: res.pending, projectName: pjs.map((x) => x.name).join(i18nT('、')) };
         });
         this.emit({ type: 'process', meetingId, stage: 'done', progress: 100 });
         this.afterTranscribed(out.m, out.pending, out.projectName, now);
@@ -2886,7 +3238,7 @@ export class MeetingMgmtService {
             const mm = st.meetings.find((x) => x.id === meetingId);
             if (!mm) return null;
             R.failProcessing(mm, msg, this.nowFn(), detail || undefined);
-            return { m: mm, projectName: st.projects.find((p) => p.id === mm.projectId)?.name || '' };
+            return { m: mm, projectName: R.projectNames(R.meetingProjectIds(mm), st.projects) };
           });
         } catch { /* ignore */ }
         if (failed) this.sendTranscribeNotices(planTranscribeFailed(failed.m, msg, failed.projectName), this.nowFn());
@@ -3018,7 +3370,7 @@ export class MeetingMgmtService {
       const s = this.s();
       const project = this.findProject(s, projectId);
       const report = await this.ext.generateProjectSummary({
-        project, meetings: s.meetings.filter((m) => m.projectId === projectId), tasks: s.tasks.filter((t) => t.projectId === projectId),
+        project, meetings: s.meetings.filter((m) => R.meetingProjectIds(m).includes(projectId)), tasks: s.tasks.filter((t) => t.projectId === projectId),
         org: s.org, prompt: s.settings.ai.summaryPrompt, llm: this.llm,
       });
       const pj = this.store.update((st) => {
@@ -3098,7 +3450,7 @@ export class MeetingMgmtService {
     const periodFrom = from ?? (last ? (last.periodTo ?? last.generatedAt) : project.createdAt);
     const tasks = s.tasks.filter((t) => t.projectId === projectId);
     const report = await this.ext.generateWeeklyReport({
-      project, meetings: s.meetings.filter((m) => m.projectId === projectId), tasks, org: s.org, from: periodFrom, to: now, llm: this.llm,
+      project, meetings: s.meetings.filter((m) => R.meetingProjectIds(m).includes(projectId)), tasks, org: s.org, from: periodFrom, to: now, llm: this.llm,
     });
     const saved: MmReport = { ...report, kind: 'weekly', id: report.id || newId('rp'), generatedAt: report.generatedAt || now, periodFrom: report.periodFrom ?? periodFrom, periodTo: report.periodTo ?? now };
     this.store.update((st) => {
@@ -3424,8 +3776,8 @@ function speakersSig(m: MmMeeting): string {
 
 /** 不可通过重新下载模型修复的底层错误（缺 VC++、缺 numpy、内存/指令集、权限/杀软拦截） */
 const NON_REPAIRABLE_ASR_RE = /DLL load failed|vcruntime|msvcp|api-ms-win|0xc0000135|0xc0000139|0xc000007b|找不到指定的模块|无法定位程序输入点|numpy unavailable|out of memory|bad_alloc|MemoryError|Cannot allocate memory|paging file is too small|页面文件太小|SIGKILL|SIGILL|0xc000001d|EACCES|EPERM|ENOENT/i;
-const MISSING_RUNTIME_RE = /No module named '(sherpa_onnx|faster_whisper|ctranslate2)'/;
-const BROKEN_MODEL_RE = /model file missing or empty|FileNotFoundError|InvalidProtobuf|failed to open|unable to open|本地语音识别模型未下载/i;
+const MISSING_PY_DEP_RE = /No module named '(sherpa_onnx|faster_whisper|ctranslate2)'/;
+const CORRUPT_ASR_WEIGHTS_RE = /model file missing or empty|FileNotFoundError|InvalidProtobuf|failed to open|unable to open|本地语音识别模型未下载/i;
 /**
  * 模型加载阶段原生崩溃（访问冲突 / 栈溢出 / 安全检查失败）：可能是 DLL/内存/杀软问题，也可能是同大小但内容坏了的 onnx；
  * 走 verify_redownload 先核对本地文件 SHA-256，只重下确实损坏的模型，避免每次重试白下 1.4GB。
@@ -3448,8 +3800,8 @@ export function repairModeFor(err: unknown, errText: string): 'runtime' | 'redow
 
 function classifyLocalAsrRepair(errText: string): 'runtime' | 'redownload' | 'verify_redownload' | null {
   if (!errText || NON_REPAIRABLE_ASR_RE.test(errText)) return null;
-  if (MISSING_RUNTIME_RE.test(errText)) return 'runtime';
-  if (BROKEN_MODEL_RE.test(errText)) return 'redownload';
+  if (MISSING_PY_DEP_RE.test(errText)) return 'runtime';
+  if (CORRUPT_ASR_WEIGHTS_RE.test(errText)) return 'redownload';
   if (NATIVE_CRASH_RE.test(errText)) return 'verify_redownload';
   return null;
 }
@@ -3483,6 +3835,7 @@ export function applySettingsPatch(st: MmStoredState, patch: any): void {
     s.adminIds = ids;
   }
   if (patch.projectCreatorIds !== undefined) s.projectCreatorIds = strArr(patch.projectCreatorIds).filter(active);
+  if (patch.managerIds !== undefined) s.managerIds = strArr(patch.managerIds).filter(active);
   if (patch.confirmTimeoutHours !== undefined) s.confirmTimeoutHours = Math.round(clampNum(patch.confirmTimeoutHours, 1, 720, s.confirmTimeoutHours));
   if (patch.dueRemindDays !== undefined) s.dueRemindDays = Math.round(clampNum(patch.dueRemindDays, 0, 30, s.dueRemindDays));
   if (patch.trackCycleDays !== undefined) s.trackCycleDays = Math.round(clampNum(patch.trackCycleDays, 1, 90, s.trackCycleDays));

@@ -76,8 +76,10 @@ export interface MmWecomConfig {
 export interface MmSettings {
   /** 管理员（人员 id）；第一次打开时把当前身份设为管理员 */
   adminIds: string[];
-  /** 除管理员外可新建项目的人 */
+  /** 除管理员外可新建项目的人（2.1.0 起所有人都能建项目，这一项不再使用，留着兼容旧数据） */
   projectCreatorIds: string[];
+  /** 管理层（2.1.0）：和管理员一样能看全公司的看板（部门负责人只看自己负责的部门） */
+  managerIds?: string[];
   /** 参数（需求 9.8） */
   confirmTimeoutHours: number; // 默认 24
   dueRemindDays: number; // 默认 1
@@ -114,6 +116,7 @@ export interface MmSettings {
 export const MM_DEFAULT_SETTINGS: MmSettings = {
   adminIds: [],
   projectCreatorIds: [],
+  managerIds: [],
   confirmTimeoutHours: 24,
   dueRemindDays: 1,
   trackCycleDays: 7,
@@ -369,6 +372,13 @@ export interface MmPlanItem {
   decisionId?: string;
   /** 下发给谁：不填 = 责任部门在通讯录里的第一位负责人；部门没设负责人、或要交给别人时由任务负责人指定（组织里任何在职的人） */
   assigneeId?: string;
+  /**
+   * 这项任务归哪个项目（2.1.0 起，一个任务最多挂一个项目）：undefined = 默认（会议关联的第一个项目）；'' = 不挂项目；
+   * 只能选会议关联的项目之一
+   */
+  projectId?: string;
+  /** AI「任务理解与支持」建议（Markdown；方案里点按钮生成、可改，下发时随任务带给接收人） */
+  support?: string;
 }
 
 export interface MmPlan {
@@ -385,7 +395,13 @@ export interface MmPlan {
 
 export interface MmMeeting {
   id: string;
+  /**
+   * 第一个关联项目（兼容旧代码；没关联项目时是空串）。2.1.0 起会议和项目多对多、可以不挂项目：
+   * 判断「属于哪些项目」一律用 projectIds（rules.ts::meetingProjectIds），改关联用 rules.ts::setMeetingProjects（两项一起维护）
+   */
   projectId: string;
+  /** 关联的项目（0 个或多个，2.1.0 起；读的时候一律用 rules.ts::meetingProjectIds，旧数据没有这一项时取 projectId） */
+  projectIds?: string[];
   title: string;
   time: number;
   source: MmMeetingSource;
@@ -462,12 +478,56 @@ export interface MmObjection {
   resolvedAt?: number;
 }
 
+/** 任务进展里的附件（2.1.0）：存在运行会议管理的这台电脑上，任务自己的附件目录里 */
+export interface MmAttachment {
+  id: string;
+  /** 原文件名（显示用） */
+  name: string;
+  size: number;
+  /** 图片直接显示缩略图，其它按文件下载 / 打开 */
+  kind: 'image' | 'file';
+  /** 附件目录里的落盘文件名（不含路径） */
+  file: string;
+}
+
+/** 进展的审批结果（2.1.0：员工交的进展要部门负责人审批） */
+export interface MmProgressReview {
+  result: 'approved' | 'rejected';
+  by: string;
+  at: number;
+  /** 驳回原因（驳回必填） */
+  reason?: string;
+}
+
 export interface MmProgressLog {
   at: number;
   by: string;
   status: MmTaskStatus;
   percent: number;
   note: string;
+  /** 2.1.0 起：这条进展的编号、附件、链接；要审批的进展还带提交时间和审批结果 */
+  id?: string;
+  attachments?: MmAttachment[];
+  links?: string[];
+  /** 员工提交的时间（审批通过后才写进来，at 是生效时间） */
+  submittedAt?: number;
+  review?: MmProgressReview;
+}
+
+/** 等审批 / 被驳回的一次进展提交（员工交的进展：通过后才写进 progressLog、改任务进度） */
+export interface MmProgressSubmission {
+  id: string;
+  at: number;
+  by: string;
+  /** progress = 更新进度；complete = 标记完成 */
+  kind: 'progress' | 'complete';
+  status: MmTaskStatus;
+  percent: number;
+  note: string;
+  attachments: MmAttachment[];
+  links: string[];
+  /** 被驳回的才有 */
+  review?: MmProgressReview;
 }
 
 export interface MmTaskEvent {
@@ -480,8 +540,11 @@ export interface MmTaskEvent {
 
 export interface MmTask {
   id: string;
+  /** 所属项目（2.1.0 起可以不挂：空串）；建好后能改关联 */
   projectId: string;
+  /** 来自哪场会议（2.1.0 起可以没有：在任务页直接建的任务是空串）；建好后能改关联 */
   meetingId: string;
+  /** 来自执行方案的哪一项（直接建的任务是空串） */
   planItemId: string;
   deptId: string;
   /** 部门负责人（接收人） */
@@ -496,6 +559,19 @@ export interface MmTask {
   status: MmTaskStatus;
   percent: number;
   createdAt: number;
+  /** 谁建的（在任务页直接建的任务；方案派发的没有这一项） */
+  createdBy?: string;
+  /**
+   * 部门负责人：接下这个任务的人（2.1.0 起任务上三个角色：任务负责人派活验收、部门负责人接活 / 转给员工 / 审批员工的进展、
+   * 执行人 assigneeId 干活交进展）。部门负责人没转给别人时执行人就是他自己。旧任务没有这一项：rules.ts::taskDeptLead 推出来
+   */
+  deptLeadId?: string;
+  /** 员工交的、等部门负责人审批的进展（同一时间只有一条；再交就替换） */
+  pendingProgress?: MmProgressSubmission;
+  /** 被驳回的进展（留着给提交的人看原因） */
+  rejectedProgress?: MmProgressSubmission[];
+  /** AI「任务理解与支持」建议（Markdown；随任务下发，在任务详情里单独一块显示） */
+  support?: string;
   acceptedAt?: number;
   doneAt?: number;
   /** 处理中的异议（没有 = 不在异议处理中） */
@@ -534,7 +610,9 @@ export type MmNoticeType =
   | 'transcribe_failed' // 会议录音转写失败（通知上传人和主持人）
   | 'nudge' // 催办（派发人在首页「待跟进」里手动催对方处理）
   | 'meeting_upload' // 别人建的会议指定你当主持人，会后要你上传录音 / 文字记录
-  | 'summary_failed'; // 结项后总结报告没生成出来（通知项目负责人去重新生成）
+  | 'summary_failed' // 结项后总结报告没生成出来（通知项目负责人去重新生成）
+  | 'progress_review' // 员工交了进展，待部门负责人审批（2.1.0）
+  | 'progress_result'; // 进展审批结果（通过 / 驳回，通知提交的人）
 
 export type MmLinkKind = 'meeting' | 'meeting_plan' | 'task' | 'project' | 'project_summary' | 'report';
 
@@ -576,7 +654,8 @@ export type MmTodoType =
   | 'resolve_dispute' // 发言人说「这段不是我」待处理（主持人）
   | 'proxy_confirm' // 已离职的发言人还没确认，待代确认或跳过（主持人）
   | 'upload_files' // 会议开过了还没上传录音 / 文字记录（主持人）
-  | 'regen_report'; // 结项后总结报告没生成出来，待重新生成（项目负责人）
+  | 'regen_report' // 结项后总结报告没生成出来，待重新生成（项目负责人）
+  | 'review_progress'; // 员工交的进展待审批（部门负责人，2.1.0）
 
 export interface MmTodo {
   id: string;
@@ -649,7 +728,12 @@ export const MM_NUDGE_COOLDOWN_MS = 60 * 60 * 1000;
 export interface MmMe {
   person: MmPerson | null;
   isAdmin: boolean;
+  /** 2.1.0 起所有人都能建项目（在职就是 true） */
   canCreateProject: boolean;
+  /** 管理层（2.1.0） */
+  isManager?: boolean;
+  /** 能不能看看板（管理员 / 管理层看全公司，部门负责人看自己负责的部门） */
+  canSeeBoard?: boolean;
 }
 
 export interface MmTaskView extends MmTask {
@@ -662,6 +746,12 @@ export interface MmTaskView extends MmTask {
   ownerName: string;
   /** 每位任务负责人（= 派发人）的 id、名字和部门：任务页按派发人筛选、任务表「任务负责人」列用；老版本主进程不带（deptName 2.0.46 起才有） */
   owners?: Array<{ id: string; name: string; deptName?: string }>;
+  /** 部门负责人（2.1.0 三个角色：接活、转给员工、审批员工的进展）；assigneeName / deptName 是执行人 */
+  deptLeadId?: string;
+  deptLeadName?: string;
+  deptLeadDeptName?: string;
+  /** 有员工交的进展在等审批 */
+  pendingReview?: boolean;
 }
 
 /** people.list 的返回（不含已离职） */
@@ -689,6 +779,8 @@ export interface MmMeetingCard {
   canDelete?: boolean;
   /** 已派发的关联任务数（删除确认提示用） */
   taskCount?: number;
+  /** 关联的项目（2.1.0 起可以没有、可以多个；projectName 是它们的名字用顿号连起来） */
+  projectIds?: string[];
 }
 
 /** meeting.get 的返回 */
@@ -696,6 +788,8 @@ export interface MmMeetingDetail {
   meeting: MmMeeting;
   projectName: string;
   projectStatus: MmProjectStatus;
+  /** 关联的项目（2.1.0 起可以没有、可以多个） */
+  projects?: Array<{ id: string; name: string; status: MmProjectStatus }>;
   names: Record<string, { name: string; deptName: string; left?: boolean }>;
   /**
    * myLabels：当前身份在这场会议里对应的发言人标签（S1 / 昵称；声纹识别和手动指认都算）；

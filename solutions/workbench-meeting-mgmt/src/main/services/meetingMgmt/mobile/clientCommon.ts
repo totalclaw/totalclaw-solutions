@@ -289,6 +289,14 @@ function val(root, sel) { var e = root.querySelector(sel); return e ? e.value : 
 function mdInline(s) {
   return esc(s).replace(/\x60/g, '').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/__([^_]+)__/g, '<b>$1</b>');
 }
+// "- [ ] item" / "- [x] item": a plain (not clickable) checkbox square; the text itself still goes through mdInline (escaped)
+function mdListItem(text) {
+  var m = /^\[( |x|X)\]\s+(.*)$/.exec(text);
+  if (!m) return '<li>' + mdInline(text) + '</li>';
+  var checked = m[1] !== ' ';
+  return '<li class="md-chk" style="list-style:none;margin-left:-1.1em"><span aria-hidden="true" style="display:inline-block;width:.85em;height:.85em;border:1.5px solid currentColor;border-radius:3px;margin-right:6px;vertical-align:-1px;opacity:.55' +
+    (checked ? ';background:currentColor' : '') + '"></span>' + mdInline(m[2]) + '</li>';
+}
 function mdTable(rows) {
   var cells = function (r) { return r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return c.trim(); }); };
   var body = rows.filter(function (r) { return !/^\s*\|?\s*:?-{2,}/.test(r); });
@@ -313,7 +321,7 @@ function md(src) {
     if (/^\s*[-*+]\s+/.test(l)) {
       flush();
       var ul = [];
-      while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) { ul.push('<li>' + mdInline(lines[i].replace(/^\s*[-*+]\s+/, '')) + '</li>'); i++; }
+      while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) { ul.push(mdListItem(lines[i].replace(/^\s*[-*+]\s+/, ''))); i++; }
       out.push('<ul>' + ul.join('') + '</ul>');
       continue;
     }

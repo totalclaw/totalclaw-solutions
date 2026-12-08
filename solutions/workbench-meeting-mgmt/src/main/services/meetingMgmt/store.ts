@@ -89,6 +89,7 @@ export function normalizeState(raw: unknown): MmStoredState {
   const settings: MmSettings = {
     adminIds: arr<string>(s.adminIds).map(String),
     projectCreatorIds: arr<string>(s.projectCreatorIds).map(String),
+    managerIds: arr<string>(s.managerIds).map(String),
     confirmTimeoutHours: num(s.confirmTimeoutHours, def.confirmTimeoutHours),
     dueRemindDays: num(s.dueRemindDays, def.dueRemindDays),
     trackCycleDays: num(s.trackCycleDays, def.trackCycleDays),
@@ -113,13 +114,23 @@ export function normalizeState(raw: unknown): MmStoredState {
     settings,
     voiceprints: arr(r.voiceprints),
     projects: arr<any>(r.projects).map((p) => ({ ...p, memberIds: arr<string>(p?.memberIds), weeklyReports: arr(p?.weeklyReports) })),
-    meetings: arr<any>(r.meetings).map((m) => ({
-      ...m,
-      attendeeIds: arr<string>(m?.attendeeIds), files: arr(m?.files), speakers: arr(m?.speakers), segments: arr(m?.segments),
-      topics: arr(m?.topics), decisions: arr(m?.decisions), summaryLines: arr(m?.summaryLines), confirmations: arr(m?.confirmations), taskIds: arr(m?.taskIds),
-    })),
+    meetings: arr<any>(r.meetings).map((m) => {
+      // 2.1.0 起会议和项目多对多（projectIds）：旧数据只有 projectId，补成一项；projectId 始终是第一个关联项目
+      const ids = [...new Set(arr<unknown>(m?.projectIds).filter((x) => typeof x === 'string' && x) as string[])];
+      const projectIds = ids.length ? ids : (typeof m?.projectId === 'string' && m.projectId ? [m.projectId] : []);
+      return {
+        ...m,
+        projectIds, projectId: projectIds[0] || '',
+        attendeeIds: arr<string>(m?.attendeeIds), files: arr(m?.files), speakers: arr(m?.speakers), segments: arr(m?.segments),
+        topics: arr(m?.topics), decisions: arr(m?.decisions), summaryLines: arr(m?.summaryLines), confirmations: arr(m?.confirmations), taskIds: arr(m?.taskIds),
+      };
+    }),
     tasks: arr<any>(r.tasks).map((t) => ({
-      ...t, objectionHistory: arr(t?.objectionHistory), progressLog: arr(t?.progressLog), events: arr(t?.events), reminders: obj(t?.reminders),
+      ...t,
+      // 2.1.0 起任务可以不挂项目 / 会议（空串）
+      projectId: typeof t?.projectId === 'string' ? t.projectId : '', meetingId: typeof t?.meetingId === 'string' ? t.meetingId : '',
+      planItemId: typeof t?.planItemId === 'string' ? t.planItemId : '',
+      objectionHistory: arr(t?.objectionHistory), progressLog: arr(t?.progressLog), events: arr(t?.events), reminders: obj(t?.reminders),
     })),
     notices: arr(r.notices),
     meId: typeof r.meId === 'string' && r.meId ? r.meId : base.meId,
@@ -169,6 +180,8 @@ export class MeetingMgmtStore {
 
   /** files/<meetingId>/（流水线的 workDir） */
   filesDir(meetingId: string): string { return this.sub('files', safeSeg(meetingId)); }
+  /** task-files/<taskId>/（任务进展的附件，2.1.0） */
+  taskFilesDir(taskId: string): string { return this.sub('task-files', safeSeg(taskId)); }
   voiceprintsDir(): string { return this.sub('voiceprints'); }
   uploadsDir(): string { return this.sub('uploads'); }
   demoDir(): string { return this.sub('demo'); }

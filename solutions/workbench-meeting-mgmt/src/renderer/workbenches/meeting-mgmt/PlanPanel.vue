@@ -96,7 +96,30 @@
                 <td class="wrap c-title">
                   <input v-if="canEdit" v-model="r.x.title" type="text" class="wide" :placeholder="$t('执行事项')" @input="dirty = true" />
                   <span v-else class="mm-plan__title">{{ r.x.title }}</span>
-                  <small v-if="decisionNo(r.x.decisionId)" class="mm-plan__from">{{ $t('来自决议 {n}', { n: decisionNo(r.x.decisionId) }) }}</small>
+                  <!-- 次要信息一行（2.1.0）：来自决议 · 归属项目 · AI 建议 —— 不另开列，方案页已经很挤 -->
+                  <div v-if="decisionNo(r.x.decisionId) || projects.length || canEdit || r.x.support?.trim()" class="mm-plan__meta">
+                    <small v-if="decisionNo(r.x.decisionId)" class="mm-plan__from">{{ $t('来自决议 {n}', { n: decisionNo(r.x.decisionId) }) }}</small>
+                    <template v-if="projects.length">
+                      <label v-if="canEdit" class="mm-plan__proj" :title="$t('这项任务归哪个项目')">
+                        <i class="ri-folder-2-line" aria-hidden="true"></i>
+                        <select :value="projectOf(r.x)" :aria-label="$t('所属项目')" :data-test="`mm-plan-proj-${r.i}`" @change="setProject(r.x, ($event.target as HTMLSelectElement).value)">
+                          <option v-for="pj in projects" :key="pj.id" :value="pj.id">{{ pj.name }}</option>
+                          <option value="">{{ $t('不挂项目') }}</option>
+                          <option v-if="projectOf(r.x) && !projects.some((pj) => pj.id === projectOf(r.x))" :value="projectOf(r.x)" disabled>{{ $t('（已不在会议关联的项目里）') }}</option>
+                        </select>
+                      </label>
+                      <small v-else class="mm-plan__projtxt" :data-test="`mm-plan-projtxt-${r.i}`"><i class="ri-folder-2-line" aria-hidden="true"></i>{{ projectLabel(r.x) }}</small>
+                    </template>
+                    <button
+                      v-if="canEdit || r.x.support?.trim()"
+                      type="button"
+                      class="mm-plan__ai"
+                      :class="{ on: !!r.x.support?.trim() }"
+                      :title="r.x.support?.trim() ? $t('查看 / 修改这项任务的 AI 建议') : $t('还没有 AI 建议，点开可以生成')"
+                      :data-test="`mm-plan-ai-${r.i}`"
+                      @click="openSupport(r.x.id)"
+                    ><i :class="supportBusyId === r.x.id ? 'ri-loader-4-line spin' : 'ri-lightbulb-flash-line'" aria-hidden="true"></i>{{ $t('AI 建议') }}</button>
+                  </div>
                 </td>
                 <td class="mm-plan__to">
                   <template v-if="canEdit">
@@ -131,7 +154,7 @@
                 </td>
                 <td v-if="canEdit" class="mm-plan__ops">
                   <!-- 换部门：这一项会挪到对应部门的卡片里 -->
-                  <select v-model="r.x.deptId" :aria-label="$t('责任部门')" :title="$t('换部门')" @change="dirty = true">
+                  <select v-model="r.x.deptId" :aria-label="$t('责任部门')" :title="$t('换部门')" :data-test="`mm-plan-deptsel-${r.i}`" @change="dirty = true">
                     <option value="">{{ $t('选择部门') }}</option>
                     <option v-for="d in people.depts" :key="d.id" :value="d.id">{{ d.name }}</option>
                   </select>
@@ -152,7 +175,7 @@
           <button type="button" class="ss-link" data-test="mm-plan-stale-reset" @click="reset">{{ $t('放弃我的修改，看最新的') }}</button>
         </p>
         <Teleport :to="sideEl" :disabled="!split || !sideEl">
-          <PlanChat :key="m.id" :layout="split ? 'panel' : 'dock'" :meeting-id="m.id" :items="items" :summary="summary" :can-undo="canUndo" @apply="applyRevision" @undo="undoRevision" />
+          <PlanChat :key="m.id" :layout="split ? 'panel' : 'dock'" :meeting-id="m.id" :items="items" :summary="summary" :can-undo="canUndo" @apply="applyRevision" @undo="undoRevision" @support="applySupport" />
         </Teleport>
         <ul v-if="problems.length && showProblems" class="mm-plan__problems">
           <li v-for="p in problems" :key="p">{{ p }}</li>
@@ -174,6 +197,17 @@
       </div>
       </div>
     </template>
+    <PlanItemSupport
+      v-if="supportItem"
+      :title="supportItem.title"
+      :support="supportItem.support || ''"
+      :editable="canEdit"
+      :busy="supportBusyId === supportItem.id"
+      :error="supportErr"
+      @update="(v: string) => setSupport(supportItem!, v)"
+      @regenerate="regenSupport(supportItem!)"
+      @close="supportOpen = ''"
+    />
     <p v-if="error && !(plan && canEdit)" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
   </section>
 </template>
@@ -182,6 +216,11 @@
 /**
  * 会议详情 · 执行方案：AI 方案概述 + 任务清单。
  * 主持人指定任务负责人（meeting.plan.owner）；任务负责人编辑 / 增删任务、设完成时间（meeting.plan.save）、确认方案（meeting.plan.confirm → 已派发）。
+ * 2.1.0：
+ *   - 每项任务的「任务理解与支持」建议（support）：左侧对话框快捷按钮整批生成，条目上的「AI 建议」小标签点开侧滑面板看 / 改 / 单项重新生成；
+ *     都只改草稿，随「保存修改」/「确认方案并下发」一起提交，下发时随任务带给接收人。
+ *   - 每项任务归哪个项目（projectId）：会议关联了项目时，条目次要信息行里一个小下拉（会议关联的项目 + 不挂项目）；
+ *     没选过 = 第一个关联项目（AI 在多个项目时会给每项建议一个）。会议没关联项目时不显示。
  */
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { MmPlanItem } from '../../../shared/meetingMgmt/types';
@@ -192,6 +231,7 @@ import { errorMessage, mm } from './shared';
 import { fmtMs, loadPeople, ymd, type MmMeetingDetail, type MmPeople } from './meetingUi';
 import PersonSearchSelect from './PersonSearchSelect.vue';
 import PlanChat from './PlanChat.vue';
+import PlanItemSupport from './PlanItemSupport.vue';
 import { dropPlanDraft, getPlanDraft, planKey, setPlanDraft, type PlanRevision } from './planDraft';
 import { scrollParent } from './usePaneFit';
 import { mmConfirm } from './mmConfirm';
@@ -247,6 +287,71 @@ function setAssignee(x: MmPlanItem, id: string): void {
   else delete x.assigneeId;
   dirty.value = true;
 }
+/** 会议关联的项目（2.1.0 meeting.get 新加的 projects；旧主进程不给时当没有） */
+interface PlanProject { id: string; name: string; status: string }
+const projects = computed<PlanProject[]>(() => props.detail.projects ?? []);
+/** 这一项归哪个项目：选过就用选的（'' = 不挂）；没选过 = 第一个关联项目 */
+function projectOf(x: MmPlanItem): string {
+  if (typeof x.projectId === 'string') return x.projectId;
+  return projects.value[0]?.id ?? '';
+}
+function projectLabel(x: MmPlanItem): string {
+  const id = projectOf(x);
+  if (!id) return i18nT('不挂项目');
+  return projects.value.find((pj) => pj.id === id)?.name || i18nT('（已不在会议关联的项目里）');
+}
+function setProject(x: MmPlanItem, id: string): void {
+  x.projectId = id;
+  dirty.value = true;
+}
+
+// ── 任务支持建议（2.1.0 需求 1）──
+/** 打开着侧滑面板的那一项（条目 id） */
+const supportOpen = ref('');
+const supportItem = computed(() => (supportOpen.value ? items.value.find((x) => x.id === supportOpen.value) ?? null : null));
+/** 正在单项重新生成的那一项 */
+const supportBusyId = ref('');
+const supportErr = ref('');
+function openSupport(id: string): void {
+  supportErr.value = '';
+  supportOpen.value = id;
+}
+function setSupport(x: MmPlanItem, v: string): void {
+  if (v.trim()) x.support = v.trim();
+  else delete x.support;
+  dirty.value = true;
+}
+/** 对话框快捷按钮整批生成的结果：按条目 id 填进草稿（那期间被删掉的项跳过），填进去的行闪一下 */
+function applySupport(v: { supports: Record<string, string>; missing: string[] }): void {
+  const ids: string[] = [];
+  for (const x of items.value) {
+    const text = v.supports[x.id];
+    if (!text) continue;
+    x.support = text;
+    ids.push(x.id);
+  }
+  if (!ids.length) return;
+  dirty.value = true;
+  flash(ids, false);
+}
+/** 侧滑面板里「重新生成这一项」 */
+async function regenSupport(x: MmPlanItem): Promise<void> {
+  if (supportBusyId.value) return;
+  supportBusyId.value = x.id;
+  supportErr.value = '';
+  try {
+    const r = await mm<{ supports: Record<string, string>; missing: string[] }>('meeting.plan.support', { id: m.value.id, items: items.value, ids: [x.id] });
+    const text = r?.supports?.[x.id];
+    const cur = items.value.find((y) => y.id === x.id);
+    if (text && cur) setSupport(cur, text);
+    else if (!text) supportErr.value = i18nT('这一项没有生成出来，请稍后再试');
+  } catch (e) {
+    supportErr.value = errorMessage(e);
+  } finally {
+    supportBusyId.value = '';
+  }
+}
+
 function decisionNo(id?: string): number {
   if (!id) return 0;
   return m.value.decisions.findIndex((d) => d.id === id) + 1;
@@ -299,6 +404,8 @@ watch(savedKey, (k) => {
 });
 // 方案不能改了（别人已确认下发 / 换了任务负责人）：没保存的草稿作废，显示已保存的那份——否则只读状态下看到的是自己没保存的版本
 watch(canEdit, (v) => { if (!v) reset(); });
+// 面板里那一项没了（被删 / 撤销掉了）：关掉
+watch(supportItem, (x) => { if (!x && supportOpen.value) supportOpen.value = ''; });
 // 草稿随改随存（内存里，按会议）：面板重建后接着用
 watch([items, summary, dirty], () => {
   if (dirty.value && canEdit.value) setPlanDraft(m.value.id, { base: baseKey, items: items.value.map((x) => ({ ...x })), summary: summary.value, revs: revs.value });
@@ -322,6 +429,8 @@ const problems = computed(() => {
     if (!x.title.trim()) out.push(i18nT('第 {n} 项没有填执行事项', { n }));
     if (!/^\d{4}-\d{2}-\d{2}$/.test(x.due || '')) out.push(i18nT('第 {n} 项没有设完成时间', { n }));
     if (x.deptId && !x.assigneeId && people.value.depts.length && !leaderOf(x.deptId)) out.push(i18nT('第 {n} 项的部门没有负责人，请在「下发给」里选人', { n }));
+    // 选过的项目后来从会议里解除了关联（下发时会被拒）：让任务负责人重新选
+    if (x.projectId && projects.value.length && !projects.value.some((pj) => pj.id === x.projectId)) out.push(i18nT('第 {n} 项选的项目已不在这场会议关联的项目里，请重新选择', { n }));
   });
   return out;
 });
@@ -689,7 +798,23 @@ onMounted(async () => {
 .mm-plan__table select, .mm-plan__table input { width: 100%; box-sizing: border-box; min-width: 0; }
 .mm-plan__table td.wrap { white-space: normal; word-break: break-word; }
 .mm-plan__table input.wide { width: 100%; box-sizing: border-box; min-width: 0; }
-.mm-plan__from { display: block; margin-top: 2px; font-size: 11px; color: var(--color-brand); }
+.mm-plan__from { font-size: 11px; color: var(--color-brand); }
+/* 条目的次要信息一行：来自决议 · 归属项目 · AI 建议（2.1.0）。都很小、能换行，不撑宽表格 */
+.mm-plan__meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; min-width: 0; }
+.mm-plan__proj { display: inline-flex; align-items: center; gap: 3px; min-width: 0; max-width: 100%; color: var(--color-text-secondary); font-size: 11.5px; }
+.mm-plan__proj i, .mm-plan__projtxt i { font-size: 13px; flex: none; }
+.mm-plan__table .mm-plan__proj select {
+  width: auto; max-width: 200px; min-width: 0; height: 22px; padding: 0 4px; font-size: 11.5px; border-radius: var(--radius-2);
+  border: 1px solid var(--color-border); background: var(--color-bg-input); color: var(--color-text-primary);
+}
+.mm-plan__projtxt { display: inline-flex; align-items: center; gap: 3px; color: var(--color-text-secondary); font-size: 11.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.mm-plan__ai {
+  display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 7px; border-radius: 999px; flex: none;
+  border: 1px dashed var(--color-border); background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 11px; cursor: pointer;
+}
+.mm-plan__ai i { font-size: 12px; }
+.mm-plan__ai:hover { border-color: color-mix(in srgb, var(--color-brand) 50%, var(--color-border)); color: var(--color-brand); }
+.mm-plan__ai.on { border-style: solid; border-color: color-mix(in srgb, var(--color-brand) 40%, transparent); background: color-mix(in srgb, var(--color-brand) 10%, transparent); color: var(--color-brand); font-weight: 600; }
 .mm-plan__warn { display: block; font-size: 11px; color: var(--color-warning); }
 .mm-plan__del { color: var(--color-danger); font-size: 16px; }
 .mm-plan__to { min-width: 0; }

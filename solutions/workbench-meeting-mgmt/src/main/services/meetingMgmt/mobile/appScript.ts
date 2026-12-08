@@ -1325,6 +1325,122 @@ function collectChanges(sh, t) {
   return ch;
 }
 
+// ---------- 2.1.0: task roles, AI support, progress attachments / links, progress review ----------
+var ATTACH_MAX_BYTES = 50 * 1024 * 1024;
+var ATTACH_MAX_FILES = 10;
+var LINKS_MAX = 10;
+// three roles: task owners (assign / accept the result), department head (takes the task, hands it to staff, reviews their progress), executor (does it)
+function taskRoles(d, t) {
+  var r = d.roles || {};
+  return {
+    ownerIds: r.ownerIds && r.ownerIds.length ? r.ownerIds : taskOwnerIds(t),
+    deptLeadId: r.deptLeadId || t.deptLeadId || t.assigneeId || '',
+    executorId: r.executorId || t.assigneeId || '',
+  };
+}
+function fileUrl(taskId, fileId) { return 'api/file?task=' + enc(taskId) + '&file=' + enc(fileId) + '&t=' + enc(TOKEN); }
+function safeHref(u) { return /^https?:\/\/\S+$/i.test(String(u || '')) ? String(u) : ''; }
+function extrasHtml(taskId, x) {
+  var atts = (x && x.attachments) || [];
+  var links = (x && x.links) || [];
+  var html = '';
+  var imgs = atts.filter(function (a) { return a && a.kind === 'image'; });
+  var files = atts.filter(function (a) { return a && a.kind !== 'image'; });
+  if (imgs.length) {
+    html += '<div class="row wrap" style="gap:6px;margin-top:6px">' + imgs.map(function (a) {
+      var u = fileUrl(taskId, a.id);
+      return '<a href="' + esc(u) + '" target="_blank" rel="noopener" data-att="' + esc(a.id) + '"><img src="' + esc(u) + '" alt="' + esc(a.name) + '" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:8px;display:block"></a>';
+    }).join('') + '</div>';
+  }
+  if (files.length) {
+    html += '<div style="margin-top:6px">' + files.map(function (a) {
+      return '<div><a class="linkbtn" href="' + esc(fileUrl(taskId, a.id)) + '" target="_blank" rel="noopener" download="' + esc(a.name) + '" data-att="' + esc(a.id) + '">' + esc(a.name) + '</a> <span class="muted small">' + esc(fmtSize(a.size)) + '</span></div>';
+    }).join('') + '</div>';
+  }
+  var ok = links.map(safeHref).filter(Boolean);
+  if (ok.length) {
+    html += '<div style="margin-top:6px">' + ok.map(function (u) {
+      return '<div class="ell"><a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer" data-link="1">' + esc(u) + '</a></div>';
+    }).join('') + '</div>';
+  }
+  return html;
+}
+function submissionHtml(taskId, p, names) {
+  return '<div><b>' + esc(p.kind === 'complete' ? tx('task.pendingComplete') : lbl('taskStatus', p.status) + ' · ' + (p.percent || 0) + '%') + '</b></div>' +
+    (p.note ? '<div class="ink2" style="white-space:pre-wrap">' + esc(p.note) + '</div>' : '') + extrasHtml(taskId, p) +
+    '<div class="muted small" style="margin-top:4px">' + esc(tx('task.pendingBy', { name: nm(names, p.by), t: fmtDT(p.at) })) + '</div>';
+}
+// AI "task understanding & support" (markdown, escaped by md()); long text starts folded
+function supportHtml(text) {
+  if (!text) return '';
+  var long = String(text).length > 160 || String(text).split('\n').length > 6;
+  return '<div class="card" id="task-support"><h2>' + esc(tx('task.supportTitle')) + '</h2><div class="muted small">' + esc(tx('task.supportHint')) + '</div>' +
+    '<div class="md" id="sup-body"' + (long ? ' style="max-height:9.5em;overflow:hidden"' : '') + '>' + md(text) + '</div>' +
+    (long ? '<button type="button" class="linkbtn" data-act="supToggle">' + esc(tx('common.more')) + '</button>' : '') + '</div>';
+}
+// attachments + links part of the progress / complete forms
+function extrasForm() {
+  return '<label class="f">' + esc(tx('task.attachLabel', { max: fmtSize(ATTACH_MAX_BYTES), n: ATTACH_MAX_FILES })) + '</label>' +
+    '<input type="file" id="px-files" multiple><div class="muted small" id="px-chosen"></div>' +
+    '<label class="f">' + esc(tx('task.linksLabel', { n: LINKS_MAX })) + '</label><textarea id="px-links" rows="2" placeholder="' + esc(tx('task.linksPh')) + '"></textarea>' +
+    '<div class="muted small" id="px-up"></div>';
+}
+function bindExtras(sh) {
+  var input = sh.querySelector('#px-files');
+  var chosen = sh.querySelector('#px-chosen');
+  if (input && chosen) {
+    input.addEventListener('change', function () {
+      var n = input.files ? input.files.length : 0;
+      chosen.textContent = n ? tx('task.attachChosen', { n: n }) : '';
+    });
+  }
+}
+function parseLinks(text) {
+  var out = [];
+  String(text || '').split('\n').forEach(function (l) {
+    var u = l.trim();
+    if (!u) return;
+    if (!safeHref(u)) throw new Error(tx('task.linkBad', { url: u.slice(0, 80) }));
+    if (out.indexOf(u) < 0) out.push(u);
+  });
+  if (out.length > LINKS_MAX) throw new Error(tx('task.linksTooMany', { n: LINKS_MAX }));
+  return out;
+}
+// checks first (links, count, size), then uploads the chosen files one by one; returns what to put in the payload
+async function collectExtras(sh) {
+  var links = parseLinks(val(sh, '#px-links'));
+  var input = sh.querySelector('#px-files');
+  var list = input && input.files ? Array.prototype.slice.call(input.files) : [];
+  if (list.length > ATTACH_MAX_FILES) throw new Error(tx('task.attachTooMany', { n: ATTACH_MAX_FILES }));
+  list.forEach(function (f) {
+    if (!f.size) throw new Error(tx('common.emptyFile'));
+    if (f.size > ATTACH_MAX_BYTES) throw new Error(tx('task.attachTooBig', { name: f.name, size: fmtSize(f.size), max: fmtSize(ATTACH_MAX_BYTES) }));
+  });
+  var files = [];
+  var up = sh.querySelector('#px-up');
+  for (var i = 0; i < list.length; i++) {
+    if (up) up.textContent = tx('task.attachUploading', { i: i + 1, n: list.length, name: list[i].name });
+    var r = await uploadFile(list[i]);
+    files.push(r && r.path);
+  }
+  if (up) up.textContent = '';
+  var out = {};
+  if (files.length) out.files = files;
+  if (links.length) out.links = links;
+  return out;
+}
+// "from meeting · project" line: only the parts that exist (tasks / meetings can be unlinked since 2.1.0)
+function taskFromHtml(t) {
+  var parts = [];
+  if (t.meetingId && t.meetingTitle) parts.push('<a href="#/meeting/' + enc(t.meetingId) + '">' + esc(t.meetingTitle) + '</a>');
+  if (t.projectId && t.projectName) parts.push('<a href="#/project/' + enc(t.projectId) + '">' + esc(t.projectName) + '</a>');
+  return '<div class="muted small" data-role="from">' + (parts.length ? parts.join(' · ') : esc(tx('task.unlinked'))) + '</div>';
+}
+function withExtras(p, extras) {
+  for (var k in extras) if (Object.prototype.hasOwnProperty.call(extras, k)) p[k] = extras[k];
+  return p;
+}
+
 PAGES.task = async function (r, seq) {
   var id = r.parts[1] || '';
   var res = await Promise.all([api('task.get', { id: id }), loadBoot(false), people().catch(function () { return null; })]);
@@ -1335,13 +1451,21 @@ PAGES.task = async function (r, seq) {
   var names = d.names || {};
   var o = t.objection && t.objection.stage !== 'resolved' ? t.objection : null;
   var od = t.overdue && t.status !== 'done' && t.status !== 'cancelled';
+  var roles = taskRoles(d, t);
+  var me = myId();
+  var reviewerIds = (d.review && d.review.reviewerIds) || [];
+  var reviewNames = namesOf(names, reviewerIds);
+  var pending = d.pendingProgress || null;
+  var rejected = (d.rejectedProgress || []).slice(-3).reverse();
   var b = [];
   if (can.object) b.push(btn('object', tx('task.object'), 'ghost'));
   if (can.accept) b.push(btn('accept', tx('task.accept'), 'pri'));
   if (can.change) b.push(btn('change', tx('task.change'), 'ghost'));
   if (can.progress) b.push(btn('progress', tx('task.updateProgress'), ''));
   if (can.complete) b.push(btn('complete', tx('task.complete'), 'pri'));
-  if (can.assign) b.push(btn('taskAssign', tx('task.assign'), 'ghost'));
+  // department head hands the task to staff; task owner reassigns to another department head (staff can't pass it on)
+  if (can.assign) b.push(btn('taskAssign', roles.deptLeadId === me ? tx('task.assignToStaff') : tx('task.reassign'), 'ghost'));
+  if (can.approveProgress && pending) b.push(btn('progReject', tx('task.rejectProgress'), 'danger'), btn('progApprove', tx('task.approve'), 'pri'));
   if (can.review) b.push(btn('reviewReject', tx('task.reject'), 'danger'), btn('reviewAdopt', tx('task.adopt'), 'pri'));
   if (can.reply) b.push(btn('replyAccept', tx('task.replyAccept'), 'ghost'));
   if (can.escalate) b.push(btn('escalate', tx('task.escalate'), 'pri'));
@@ -1350,12 +1474,28 @@ PAGES.task = async function (r, seq) {
   html += '<div class="card"><div class="row wrap">' + taskTag(t) + '<span class="small ' + (od ? 'bad' : 'muted') + '">' + esc(tx('task.due', { d: t.due || '-' })) +
     (od ? ' · ' + esc(tx('task.overdue', { n: t.overdueDays || 0 })) : '') + '</span></div>' +
     '<div style="font-size:17px;font-weight:700;margin:8px 0 4px;line-height:1.45">' + esc(t.title) + '</div>' +
-    '<div class="muted small">' + esc(tx('task.dept', { dept: t.deptName || '', name: t.assigneeName || nm(names, t.assigneeId) })) + '</div>' +
-    '<div class="muted small">' + esc(tx('task.owner', { name: t.ownerName || namesOf(names, taskOwnerIds(t)) })) + '</div>' +
-    '<div class="muted small"><a href="#/meeting/' + enc(t.meetingId) + '">' + esc(t.meetingTitle || '') + '</a> · <a href="#/project/' + enc(t.projectId) + '">' + esc(t.projectName || '') + '</a></div>' +
+    '<div class="muted small" data-role="owner">' + esc(tx('task.roleOwner')) + ' ' + esc(namesOf(names, roles.ownerIds) || t.ownerName || '') + '</div>' +
+    '<div class="muted small" data-role="lead">' + esc(tx('task.roleLead')) + ' ' + esc([t.deptLeadName || nm(names, roles.deptLeadId), t.deptLeadDeptName].filter(Boolean).join(' · ')) + '</div>' +
+    '<div class="muted small" data-role="executor">' + esc(tx('task.roleExecutor')) + ' ' +
+      esc(roles.executorId === roles.deptLeadId ? tx('task.roleLeadSelf', { name: t.assigneeName || nm(names, roles.executorId) }) : [t.assigneeName || nm(names, roles.executorId), t.deptName].filter(Boolean).join(' · ')) + '</div>' +
+    taskFromHtml(t) +
     '<div class="row" style="margin-top:10px"><span class="small muted">' + esc(tx('task.progress')) + '</span>' + prog(t.percent, od) + '<b class="small">' + (t.percent || 0) + '%</b></div></div>';
   if (t.status === 'cancelled') html += '<div class="banner">' + esc(tx('task.cancelledNote')) + '</div>';
   html += '<div class="card"><h2>' + esc(tx('task.standard')) + '</h2><div class="ink2" style="white-space:pre-wrap">' + esc(t.standard || '-') + '</div></div>';
+  html += supportHtml(t.support);
+  if (can.reply) html += '<div class="banner warn">' + esc(can.escalate ? tx('task.replyAsk') : tx('task.replyAskNoProject')) + '</div>';
+  if (pending) {
+    html += '<div class="card" id="task-pending"><h2>' + esc(tx('task.pendingTitle')) + tag(tx('task.submittedForReview'), 'warn') + '</h2>' +
+      '<div class="muted small" style="margin-bottom:6px">' + esc(can.approveProgress ? tx('task.pendingAsk', { name: nm(names, pending.by) }) : tx('task.pendingWait', { names: reviewNames })) + '</div>' +
+      submissionHtml(t.id, pending, names) + '</div>';
+  }
+  if (rejected.length) {
+    html += '<div class="card" id="task-rejected"><h2>' + esc(tx('task.rejectedTitle')) + '</h2>' + rejected.map(function (x) {
+      var rv = x.review || {};
+      return '<div class="list-item"><div class="bad small">' + esc(tx('task.rejectedReason', { text: rv.reason || '-' })) + '</div>' +
+        '<div class="muted small">' + esc(tx('task.rejectedBy', { name: nm(names, rv.by), t: fmtDT(rv.at) })) + '</div>' + submissionHtml(t.id, x, names) + '</div>';
+    }).join('') + '</div>';
+  }
   if (o) {
     var rv = o.review;
     html += '<div class="card"><h2>' + esc(tx('task.objectionTitle', { target: lbl('objectionTarget', o.target) })) + tag(lbl('objectionStage', o.stage), 'warn') + '</h2><div class="side2">' +
@@ -1369,8 +1509,9 @@ PAGES.task = async function (r, seq) {
   }
   var logs = (t.progressLog || []).slice().reverse();
   html += '<div class="card"><h2>' + esc(tx('task.progressLog')) + '</h2>' + (logs.length ? '<ul class="timeline">' + logs.map(function (l) {
-    return '<li><b>' + esc(nm(names, l.by)) + '</b> ' + esc(lbl('taskStatus', l.status)) + ' · ' + (l.percent || 0) + '% <span class="muted small">' + esc(fmtDT(l.at)) + '</span>' +
-      (l.note ? '<div class="ink2">' + esc(l.note) + '</div>' : '') + '</li>';
+    var appr = l.review && l.review.result === 'approved' ? tag(tx('task.approvedBy', { name: nm(names, l.review.by) }), 'good') : '';
+    return '<li><b>' + esc(nm(names, l.by)) + '</b> ' + esc(lbl('taskStatus', l.status)) + ' · ' + (l.percent || 0) + '% <span class="muted small">' + esc(fmtDT(l.at)) + '</span>' + appr +
+      (l.note ? '<div class="ink2">' + esc(l.note) + '</div>' : '') + extrasHtml(t.id, l) + '</li>';
   }).join('') + '</ul>' : emptyBlock(tx('task.noLog'))) + '</div>';
   var evs = (t.events || []).slice().reverse();
   if (evs.length) {
@@ -1389,6 +1530,32 @@ PAGES.task = async function (r, seq) {
   render(html);
 
   var done = function (msg) { toast(msg); loadBoot(true).catch(function () {}); reload(); };
+  // staff's progress waits for the department head's review (2.1.0)
+  var needReview = !!(d.review && d.review.needed);
+  var reviewHint = function () { return needReview ? '<div class="banner warn" style="margin-top:10px">' + esc(tx('task.reviewNeeded', { names: reviewNames })) + '</div>' : ''; };
+  ACTS.supToggle = function (el) {
+    var body = document.getElementById('sup-body');
+    if (!body) return;
+    var open = body.style.maxHeight === 'none';
+    body.style.maxHeight = open ? '9.5em' : 'none';
+    el.textContent = open ? tx('common.more') : tx('common.less');
+  };
+  ACTS.progApprove = async function (el) {
+    if (!(await confirmBox(tx('task.approveAsk'), tx('task.approve')))) return;
+    run(el, async function () { await api('task.progress.review', { id: t.id, decision: 'approve' }); done(tx('task.approvedToast')); });
+  };
+  ACTS.progReject = function () {
+    formSheet({
+      title: tx('task.rejectTitle'),
+      okText: tx('task.rejectProgress'),
+      danger: true,
+      body: '<label class="f">' + esc(tx('task.rejectReason')) + '</label><textarea id="rj-reason" placeholder="' + esc(tx('task.rejectReasonPh')) + '"></textarea>',
+      submit: async function (sh) {
+        var reason = need(val(sh, '#rj-reason'), tx('task.rejectReason'));
+        await api('task.progress.review', { id: t.id, decision: 'reject', reason: reason });
+      },
+    }).then(function (ok) { if (ok) done(tx('task.rejectedToast')); });
+  };
   ACTS.accept = async function (el) {
     if (!(await confirmBox(tx('task.acceptAsk'), tx('task.accept')))) return;
     run(el, async function () { await api('task.accept', { id: t.id }); done(tx('task.acceptedToast')); });
@@ -1433,8 +1600,9 @@ PAGES.task = async function (r, seq) {
           return '<button type="button" data-v="' + k + '" class="' + (k === status ? 'on' : '') + '">' + esc(lbl('taskStatus', k)) + '</button>';
         }).join('') + '</div>' +
         '<label class="f" id="pp-l">' + esc(tx('task.percentLabel', { n: t.percent || 0 })) + '</label><input type="range" id="pp" min="0" max="100" step="5" value="' + (t.percent || 0) + '">' +
-        '<label class="f">' + esc(tx('task.noteLabel')) + '</label><textarea id="pn" placeholder="' + esc(tx('task.notePh')) + '"></textarea>',
+        '<label class="f">' + esc(tx('task.noteLabel')) + '</label><textarea id="pn" placeholder="' + esc(tx('task.notePh')) + '"></textarea>' + extrasForm() + reviewHint(),
       onMount: function (sh) {
+        bindExtras(sh);
         var pp = sh.querySelector('#pp');
         var pl = sh.querySelector('#pp-l');
         pp.addEventListener('input', function () {
@@ -1453,18 +1621,23 @@ PAGES.task = async function (r, seq) {
       },
       submit: async function (sh) {
         var note = val(sh, '#pn').trim();
-        if (status === 'done') await api('task.complete', { id: t.id, note: note });
-        else await api('task.progress', { id: t.id, percent: Number(val(sh, '#pp')) || 0, note: note, status: status });
+        var extras = await collectExtras(sh);
+        if (status === 'done') await api('task.complete', withExtras({ id: t.id, note: note }, extras));
+        else await api('task.progress', withExtras({ id: t.id, percent: Number(val(sh, '#pp')) || 0, note: note, status: status }, extras));
       },
-    }).then(function (ok) { if (ok) done(tx('task.progressSaved')); });
+    }).then(function (ok) { if (ok) done(needReview ? tx('task.submittedForReview') : tx('task.progressSaved')); });
   };
   ACTS.complete = function () {
     formSheet({
       title: tx('task.complete'),
       okText: tx('task.complete'),
-      body: '<div class="sheet-msg">' + esc(tx('task.completeAsk')) + '</div><label class="f">' + esc(tx('task.completeNote')) + '</label><textarea id="cn"></textarea>',
-      submit: async function (sh) { await api('task.complete', { id: t.id, note: val(sh, '#cn').trim() }); },
-    }).then(function (ok) { if (ok) done(tx('task.completedToast')); });
+      body: '<div class="sheet-msg">' + esc(tx('task.completeAsk')) + '</div><label class="f">' + esc(tx('task.completeNote')) + '</label><textarea id="cn"></textarea>' + extrasForm() + reviewHint(),
+      onMount: function (sh) { bindExtras(sh); },
+      submit: async function (sh) {
+        var extras = await collectExtras(sh);
+        await api('task.complete', withExtras({ id: t.id, note: val(sh, '#cn').trim() }, extras));
+      },
+    }).then(function (ok) { if (ok) done(needReview ? tx('task.submittedForReview') : tx('task.completedToast')); });
   };
   // hand the task to someone else: pick a person (current assignee not listed), then confirm with an optional note
   ACTS.taskAssign = async function () {
@@ -1794,14 +1967,15 @@ PAGES['new-meeting'] = async function (r, seq) {
   if (!DRAFT.newMeeting) {
     var t0 = Date.now() + 30 * 60000;
     t0 = t0 - (t0 % (30 * 60000));
-    DRAFT.newMeeting = { projectId: r.qs.get('project') || (projects[0] && projects[0].id) || '', title: '', time: localDT(t0), source: 'offline', hostId: me, attendeeIds: me ? [me] : [] };
+    // 2.1.0: a meeting doesn't have to belong to a project (default: none, unless opened from a project)
+    DRAFT.newMeeting = { projectId: r.qs.get('project') || '', title: '', time: localDT(t0), source: 'offline', hostId: me, attendeeIds: me ? [me] : [] };
   } else if (r.qs.get('project')) DRAFT.newMeeting.projectId = r.qs.get('project');
   var f = DRAFT.newMeeting;
   var draw = function () {
     var html = topBar(tx('newMeeting.title'), { back: true }) + '<div class="page with-bar"><div class="card">' +
-      '<label class="f">' + esc(tx('newMeeting.project')) + '</label>' + (projects.length ? '<select id="nm-project">' + projects.map(function (p) {
+      '<label class="f">' + esc(tx('newMeeting.project')) + '</label><select id="nm-project"><option value=""' + (f.projectId ? '' : ' selected') + '>' + esc(tx('newMeeting.projectOptional')) + '</option>' + projects.map(function (p) {
         return '<option value="' + esc(p.id) + '"' + (p.id === f.projectId ? ' selected' : '') + '>' + esc(p.name) + '</option>';
-      }).join('') + '</select>' : '<div class="muted">' + esc(tx('newMeeting.projectNone')) + '</div>') +
+      }).join('') + '</select>' +
       '<label class="f">' + esc(tx('newMeeting.meetingTitle')) + '</label><input type="text" id="nm-title" value="' + esc(f.title) + '" placeholder="' + esc(tx('newMeeting.meetingTitlePh')) + '">' +
       '<label class="f">' + esc(tx('newMeeting.time')) + '</label><input type="datetime-local" id="nm-time" value="' + esc(f.time) + '">' +
       '<label class="f">' + esc(tx('newMeeting.source')) + '</label><div class="seg-ctl" id="nm-src">' + ['offline', 'tencent', 'zoom'].map(function (k) {
@@ -1841,12 +2015,11 @@ PAGES['new-meeting'] = async function (r, seq) {
   };
   ACTS.nmSubmit = function (el) {
     run(el, async function () {
-      need(f.projectId, tx('newMeeting.project'));
       var title = need(f.title, tx('newMeeting.meetingTitle'));
       var time = parseDT(f.time);
       if (!time) need('', tx('newMeeting.time'));
       need(f.hostId, tx('newMeeting.host'));
-      var mt = await api('meeting.create', { projectId: f.projectId, title: title, time: time, source: f.source, hostId: f.hostId, attendeeIds: f.attendeeIds });
+      var mt = await api('meeting.create', { projectIds: f.projectId ? [f.projectId] : [], title: title, time: time, source: f.source, hostId: f.hostId, attendeeIds: f.attendeeIds });
       DRAFT.newMeeting = null;
       toast(tx('newMeeting.createdToast'));
       replaceHash(mt && mt.id ? '#/meeting/' + enc(mt.id) : '#/meetings');

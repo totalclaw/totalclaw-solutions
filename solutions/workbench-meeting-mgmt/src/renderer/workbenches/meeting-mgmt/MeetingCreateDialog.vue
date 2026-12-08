@@ -9,15 +9,15 @@
 
         <div class="mm-cd__body">
           <p v-if="loadError" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ loadError }}</p>
-          <p v-else-if="loaded && !projects.length" class="ss-note warn"><i class="ri-information-line"></i>{{ $t('没有进行中的项目：先在「项目」里新建项目（结项中、已归档的项目不能新建会议）。') }}</p>
-
-          <label class="ss-field">
-            <span>{{ $t('所属项目') }} <b class="req">*</b></span>
-            <select v-model="form.projectId" data-test="mm-create-project">
-              <option value="">{{ $t('选择项目') }}</option>
-              <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.name }}</option>
-            </select>
-          </label>
+          <div class="ss-field" data-test="mm-create-projects">
+            <span>{{ $t('关联项目（可不选，也可以选多个）') }}</span>
+            <div v-if="projects.length" class="mm-cd__projs">
+              <label v-for="p in projects" :key="p.id" class="mm-cd__proj" :class="{ on: form.projectIds.includes(p.id) }">
+                <input v-model="form.projectIds" type="checkbox" :value="p.id" :data-test="`mm-create-project-${p.id}`" />{{ p.name }}
+              </label>
+            </div>
+            <small v-else-if="loaded" class="ss-muted">{{ $t('你还没有进行中的项目；不挂项目也能开会，之后可以再关联') }}</small>
+          </div>
           <label class="ss-field">
             <span>{{ $t('会议主题') }} <b class="req">*</b></span>
             <input v-model="form.title" type="text" maxlength="80" :placeholder="$t('例如：A2 量产导入第 5 次周例会')" data-test="mm-create-title" />
@@ -129,7 +129,8 @@ function nextHour(): number {
   return d.getTime();
 }
 const form = reactive({
-  projectId: props.projectId || '',
+  // 2.1.0 起会议可以不挂项目，也可以关联多个项目
+  projectIds: (props.projectId ? [props.projectId] : []) as string[],
   title: '',
   time: toLocalInput(nextHour()),
   source: 'offline' as MmMeetingSource,
@@ -182,7 +183,6 @@ async function submit(): Promise<void> {
   if (busy.value) return;
   error.value = '';
   const time = fromLocalInput(form.time);
-  if (!form.projectId) { error.value = i18nT('请选择所属项目'); return; }
   if (!form.title.trim()) { error.value = i18nT('请填写会议主题'); return; }
   if (!Number.isFinite(time)) { error.value = i18nT('请填写会议时间'); return; }
   if (!form.hostId) { error.value = i18nT('请选择主持人'); return; }
@@ -191,7 +191,7 @@ async function submit(): Promise<void> {
   busy.value = true;
   try {
     const mt = await mm<MmMeeting>('meeting.create', {
-      projectId: form.projectId, title: form.title.trim(), time, source: form.source, hostId: form.hostId, attendeeIds,
+      projectIds: form.projectIds, title: form.title.trim(), time, source: form.source, hostId: form.hostId, attendeeIds,
     });
     notif.success(i18nT('会议已创建，下一步上传会议文件'));
     emit('created', mt.id);
@@ -211,7 +211,8 @@ onMounted(async () => {
     ]);
     projects.value = (Array.isArray(ps) ? ps : []).filter((p) => !p.status || p.status === 'active');
     people.value = pp;
-    if (!form.projectId && projects.value.length === 1) form.projectId = projects.value[0].id;
+    // 只剩一个进行中的项目时默认勾上（从项目里点「新建会议」进来的已经带着那个项目）
+    if (!form.projectIds.length && projects.value.length === 1) form.projectIds = [projects.value[0].id];
   } catch (e) {
     loadError.value = errorMessage(e);
   } finally {
@@ -255,4 +256,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 .mm-cd__foot { display: flex; align-items: center; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--color-border); flex-wrap: wrap; }
 .spin { animation: mm-spin 1s linear infinite; }
 @keyframes mm-spin { to { transform: rotate(360deg); } }
+.mm-cd__projs { display: flex; flex-wrap: wrap; gap: 6px; max-height: 120px; overflow-y: auto; }
+.mm-cd__proj { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-pill); border: 1px solid var(--color-border); background: var(--color-bg-card); font-size: 12.5px; cursor: pointer; }
+.mm-cd__proj.on { border-color: var(--color-brand); color: var(--color-brand); background: var(--color-brand-subtle); }
+.mm-cd__proj input { margin: 0; accent-color: var(--color-brand); }
 </style>

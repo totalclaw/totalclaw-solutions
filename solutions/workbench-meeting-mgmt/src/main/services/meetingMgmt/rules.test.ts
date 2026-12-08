@@ -440,8 +440,8 @@ describe('方案与任务下发', () => {
     const m = planned();
     const o = org();
     expect(() => R.savePlan(m, 'linxiao', [], undefined)).toThrow('只有任务负责人');
-    expect(() => R.confirmPlan(m, 'linxiao', project(), o, NOW, nid)).toThrow('只有任务负责人');
-    const tasks = R.confirmPlan(m, 'liuyang', project(), o, NOW, nid);
+    expect(() => R.confirmPlan(m, 'linxiao', [project()], o, NOW, nid)).toThrow('只有任务负责人');
+    const tasks = R.confirmPlan(m, 'liuyang', [project()], o, NOW, nid);
     expect(m.status).toBe('dispatched');
     expect(m.taskIds).toEqual(tasks.map((t) => t.id));
     expect(tasks.map((t) => [t.deptId, t.assigneeId, t.ownerId, t.status])).toEqual([['d_pur', 'zhouting', 'liuyang', 'to_accept'], ['d_rd', 'zhaolei', 'liuyang', 'to_accept']]);
@@ -457,7 +457,7 @@ describe('方案与任务下发', () => {
     // 旧数据只有 ownerId
     expect(R.planOwners({ ...m.plan!, ownerIds: undefined })).toEqual(['liuyang']);
     R.savePlan(m, 'zhaolei', m.plan!.items, '第二位负责人改的');
-    const tasks = R.confirmPlan(m, 'zhaolei', project(), org(), NOW, nid);
+    const tasks = R.confirmPlan(m, 'zhaolei', [project()], org(), NOW, nid);
     expect(tasks.every((t) => t.ownerId === 'liuyang' && JSON.stringify(t.ownerIds) === JSON.stringify(['liuyang', 'zhaolei']))).toBe(true);
     const t = tasks[0]!;
     t.status = 'not_started';
@@ -468,13 +468,13 @@ describe('方案与任务下发', () => {
   it('部门第一负责人不可用时报明确原因，不悄悄换人', () => {
     const o = org();
     o.depts.find((d) => d.id === 'd_pur')!.leaderIds = ['ghost', 'hejing'];
-    expect(() => R.confirmPlan(planned(), 'liuyang', project(), o, NOW, nid)).toThrow('第一负责人不在通讯录同步范围内');
+    expect(() => R.confirmPlan(planned(), 'liuyang', [project()], o, NOW, nid)).toThrow('第一负责人不在通讯录同步范围内');
     o.depts.find((d) => d.id === 'd_pur')!.leaderIds = ['zhouting', 'hejing'];
     o.people.find((p) => p.id === 'zhouting')!.left = true;
-    expect(() => R.confirmPlan(planned(), 'liuyang', project(), o, NOW, nid)).toThrow('已离职');
+    expect(() => R.confirmPlan(planned(), 'liuyang', [project()], o, NOW, nid)).toThrow('已离职');
     o.depts.find((d) => d.id === 'd_pur')!.leaderIds = [];
-    expect(() => R.confirmPlan(planned(), 'liuyang', project(), o, NOW, nid)).toThrow('没有设置负责人');
-    expect(() => R.confirmPlan(planned(), 'liuyang', project(), o, NOW, nid)).toThrow('可以在「下发给」里直接选人');
+    expect(() => R.confirmPlan(planned(), 'liuyang', [project()], o, NOW, nid)).toThrow('没有设置负责人');
+    expect(() => R.confirmPlan(planned(), 'liuyang', [project()], o, NOW, nid)).toThrow('可以在「下发给」里直接选人');
     expect(R.firstLeader(o, 'd_pur')).toBeNull();
   });
 
@@ -484,14 +484,14 @@ describe('方案与任务下发', () => {
     const m = planned();
     m.plan!.items[0].assigneeId = 'hejing';
     m.plan!.items[1].assigneeId = 'linxiao';
-    const tasks = R.confirmPlan(m, 'liuyang', project(), o, NOW, nid);
+    const tasks = R.confirmPlan(m, 'liuyang', [project()], o, NOW, nid);
     expect(tasks.map((t) => [t.deptId, t.assigneeId])).toEqual([['d_pur', 'hejing'], ['d_rd', 'linxiao']]);
     // 指定的人离职 / 不在组织里：报出来，不悄悄换回部门负责人
     const m2 = planned();
     m2.plan!.items[0].assigneeId = 'hejing';
     m2.plan!.items[1].assigneeId = 'zhaolei';
     o.people.find((p) => p.id === 'zhaolei')!.left = true;
-    expect(() => R.confirmPlan(m2, 'liuyang', project(), o, NOW, nid)).toThrow('「下发给」的人不在组织里或已离职');
+    expect(() => R.confirmPlan(m2, 'liuyang', [project()], o, NOW, nid)).toThrow('「下发给」的人不在组织里或已离职');
     // 保存方案时也校验，空值不写进去（= 部门负责人）
     expect(() => R.sanitizePlanItems([{ deptId: 'd_pur', title: 'x', due: '2026-12-01', assigneeId: 'ghost' }], o, nid)).toThrow('「下发给」的人不在组织里或已离职');
     const items = R.sanitizePlanItems([{ deptId: 'd_pur', title: 'x', due: '2026-12-01', assigneeId: 'hejing' }, { deptId: 'd_rd', title: 'y', due: '2026-12-01', assigneeId: '' }], o, nid);
@@ -511,10 +511,10 @@ describe('方案与任务下发', () => {
     expect(R.rememberDeptAssignees(settings, o, m.plan!.items)).toBe(false);
     // 下一次的方案没指定「下发给」：默认下发给记住的人
     expect(R.deptDefaultAssignee(o, 'd_pur', settings.deptAssignees)).toMatchObject({ person: { id: 'hejing' }, remembered: true });
-    const tasks = R.confirmPlan(planned(), 'liuyang', project(), o, NOW, nid, settings.deptAssignees);
+    const tasks = R.confirmPlan(planned(), 'liuyang', [project()], o, NOW, nid, settings.deptAssignees);
     expect(tasks.find((t) => t.deptId === 'd_pur')!.assigneeId).toBe('hejing');
     // 不带记忆（旧调用方）照旧报「没有设置负责人」
-    expect(() => R.confirmPlan(planned(), 'liuyang', project(), o, NOW, nid)).toThrow('没有设置负责人');
+    expect(() => R.confirmPlan(planned(), 'liuyang', [project()], o, NOW, nid)).toThrow('没有设置负责人');
     // 通讯录后来设了负责人：负责人优先
     o.depts.find((d) => d.id === 'd_pur')!.leaderIds = ['zhouting'];
     expect(R.deptDefaultAssignee(o, 'd_pur', settings.deptAssignees)).toMatchObject({ person: { id: 'zhouting' }, remembered: false });
@@ -522,19 +522,19 @@ describe('方案与任务下发', () => {
     o.depts.find((d) => d.id === 'd_pur')!.leaderIds = [];
     o.people.find((p) => p.id === 'hejing')!.left = true;
     expect(R.deptDefaultAssignee(o, 'd_pur', settings.deptAssignees)).toBeNull();
-    expect(() => R.confirmPlan(planned(), 'liuyang', project(), o, NOW, nid, settings.deptAssignees)).toThrow('没有设置负责人');
+    expect(() => R.confirmPlan(planned(), 'liuyang', [project()], o, NOW, nid, settings.deptAssignees)).toThrow('没有设置负责人');
   });
 
   it('结项中的项目不能再下发任务', () => {
-    expect(() => R.confirmPlan(planned(), 'liuyang', project({ status: 'closing' }), org(), NOW, nid)).toThrow('正在结项');
-    expect(() => R.confirmPlan(planned(), 'liuyang', project({ status: 'archived' }), org(), NOW, nid)).toThrow('已归档');
+    expect(() => R.confirmPlan(planned(), 'liuyang', [project({ status: 'closing' })], org(), NOW, nid)).toThrow('正在结项');
+    expect(() => R.confirmPlan(planned(), 'liuyang', [project({ status: 'archived' })], org(), NOW, nid)).toThrow('已归档');
   });
 });
 
 describe('任务状态机', () => {
   it('待接收 → 接收 → 未开始 → 更新进度 → 进行中 → 标记完成 → 已完成', () => {
     const t = task();
-    expect(() => R.acceptTask(t, 'liuyang', NOW)).toThrow('只有接收任务的部门负责人');
+    expect(() => R.acceptTask(t, 'liuyang', NOW)).toThrow('只有任务的执行人');
     R.acceptTask(t, 'zhouting', NOW);
     expect(t.status).toBe('not_started');
     expect(() => R.acceptTask(t, 'zhouting', NOW)).toThrow('不能接收');
@@ -561,7 +561,7 @@ describe('任务状态机', () => {
 
   it('接收时叫「提出异议」，执行中叫「申请变更」；异议期间不能接收 / 更新', () => {
     const a = task();
-    expect(() => R.raiseObjection(a, 'liuyang', { target: 'time', reason: 'x', suggestion: '' }, NOW, 'o1')).toThrow('只有接收任务的部门负责人');
+    expect(() => R.raiseObjection(a, 'liuyang', { target: 'time', reason: 'x', suggestion: '' }, NOW, 'o1')).toThrow('只有任务的执行人');
     expect(() => R.raiseObjection(a, 'zhouting', { target: 'time', reason: '', suggestion: '' }, NOW, 'o1')).toThrow('请填写异议原因');
     expect(() => R.raiseObjection(a, 'zhouting', { target: 'x' as any, reason: 'r', suggestion: '' }, NOW, 'o1')).toThrow('请选择异议针对');
     expect(R.raiseObjection(a, 'zhouting', { target: 'time', reason: '交期紧', suggestion: '推迟', suggestedDue: '2026-12-20' }, NOW, 'o1')).toMatchObject({ kind: 'objection', prevStatus: 'to_accept', stage: 'review' });
@@ -613,7 +613,7 @@ describe('任务状态机', () => {
     R.raiseObjection(t, 'zhouting', { target: 'time', reason: 'r', suggestion: '' }, NOW, 'o1');
     expect(R.reviewObjection(t, 'liuyang', 'reject', '按原计划', undefined, NOW)).toBe('rejected');
     expect(t.objection?.stage).toBe('dept_reply');
-    expect(() => R.replyObjection(t, 'liuyang', 'accept', NOW)).toThrow('只有接收任务的部门负责人');
+    expect(() => R.replyObjection(t, 'liuyang', 'accept', NOW)).toThrow('只有任务的执行人');
     expect(R.replyObjection(t, 'zhouting', 'accept', NOW)).toBe('accepted_reject');
     expect(t.status).toBe('in_progress');
     expect(t.objection).toBeUndefined();

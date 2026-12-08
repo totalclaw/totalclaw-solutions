@@ -71,8 +71,10 @@ export interface TaskFilter {
   meetingId: string;
   /** 任务名称，模糊匹配 */
   name: string;
-  /** 负责人 = 部门负责人（接收人） */
+  /** 执行人（2.1.0 起；原来叫「部门负责人 / 接收人」） */
   assigneeId: string;
+  /** 部门负责人（2.1.0 三个角色：接活、转给员工、审批员工的进展）；老调用方不传也行 */
+  deptLeadId?: string;
   /** 派发人 = 任务负责人（确认方案、把任务下发出去的人） */
   ownerId: string;
   /** 截止日期区间 'YYYY-MM-DD'，空 = 不限 */
@@ -122,15 +124,18 @@ export function taskStatusKey(t: Pick<MmTaskView, 'status' | 'objection'>): stri
 /** 状态下拉的先后：按流程走（待接收 → 异议各阶段 → 未开始 → 进行中 → 已完成 → 已取消） */
 const STATUS_ORDER = ['to_accept', 'objection_review', 'objection_dept_reply', 'objection_arbitration', 'not_started', 'in_progress', 'done', 'cancelled'];
 
-type FilterKey = 'project' | 'meeting' | 'name' | 'assignee' | 'owner' | 'due' | 'status';
+type FilterKey = 'project' | 'meeting' | 'name' | 'assignee' | 'lead' | 'owner' | 'due' | 'status';
+/** 项目筛选里「未挂项目」的取值（2.1.0 起任务可以不挂项目） */
+export const MM_NO_PROJECT = '__none__';
 /** 按筛选条件过滤；skip 用来算「除了这一项以外都满足」（下拉选项、被日期挡住的件数） */
 export function applyTaskFilter(tasks: MmTaskView[], f: TaskFilter, skip: FilterKey[] = []): MmTaskView[] {
   const no = (k: FilterKey) => !skip.includes(k);
   return tasks.filter((t) => {
-    if (no('project') && f.projectId && t.projectId !== f.projectId) return false;
+    if (no('project') && f.projectId && (f.projectId === MM_NO_PROJECT ? !!t.projectId : t.projectId !== f.projectId)) return false;
     if (no('meeting') && f.meetingId && t.meetingId !== f.meetingId) return false;
     if (no('name') && f.name.trim() && !fuzzyIncludes(t.title, f.name)) return false;
     if (no('assignee') && f.assigneeId && t.assigneeId !== f.assigneeId) return false;
+    if (no('lead') && f.deptLeadId && (t.deptLeadId || t.assigneeId) !== f.deptLeadId) return false;
     if (no('owner') && f.ownerId && !taskOwnerIds(t).includes(f.ownerId)) return false;
     if (no('status') && f.status && taskStatusKey(t) !== f.status) return false;
     if (no('due') && (f.dueFrom || f.dueTo)) {
@@ -160,14 +165,20 @@ function countOptions(list: MmTaskView[], pick: (t: MmTaskView) => Array<{ id: s
  * 会议 / 负责人 / 派发人 / 状态下拉：只列当前范围里有任务的（带件数；人按出现先后——列表已按紧急程度排好，状态按流程先后）。
  * 会议跟着项目走；负责人、派发人、状态跟着项目 + 会议走（不受名称、日期和彼此影响，免得下拉随手输入跳来跳去）。
  */
-export function taskFilterOptions(tasks: MmTaskView[], f: TaskFilter): { meetings: TaskFilterOption[]; assignees: TaskFilterOption[]; owners: TaskFilterOption[]; statuses: TaskFilterOption[] } {
-  const inProject = applyTaskFilter(tasks, { ...f, meetingId: '' }, ['name', 'assignee', 'owner', 'due', 'status']);
-  const inMeeting = applyTaskFilter(tasks, f, ['name', 'assignee', 'owner', 'due', 'status']);
+export function taskFilterOptions(tasks: MmTaskView[], f: TaskFilter): { meetings: TaskFilterOption[]; assignees: TaskFilterOption[]; leads: TaskFilterOption[]; owners: TaskFilterOption[]; statuses: TaskFilterOption[] } {
+  const inProject = applyTaskFilter(tasks, { ...f, meetingId: '' }, ['name', 'assignee', 'lead', 'owner', 'due', 'status']);
+  const inMeeting = applyTaskFilter(tasks, f, ['name', 'assignee', 'lead', 'owner', 'due', 'status']);
   const rank = (id: string) => { const k = STATUS_ORDER.indexOf(id); return k < 0 ? STATUS_ORDER.length : k; };
   return {
     statuses: countOptions(inMeeting, (t) => [{ id: taskStatusKey(t), label: taskShortStatus(t) }]).sort((a, b) => rank(a.id) - rank(b.id)),
     meetings: countOptions(inProject, (t) => [{ id: t.meetingId, label: t.meetingTitle }]),
     assignees: countOptions(inMeeting, (t) => [{ id: t.assigneeId, label: t.deptName ? `${t.assigneeName} · ${t.deptName}` : t.assigneeName }]),
+    leads: countOptions(inMeeting, (t) => {
+      const id = t.deptLeadId || t.assigneeId;
+      const name = t.deptLeadName || t.assigneeName;
+      const dept = t.deptLeadName ? t.deptLeadDeptName : t.deptName;
+      return [{ id, label: dept ? `${name} · ${dept}` : name }];
+    }),
     owners: countOptions(inMeeting, (t) => {
       if (t.owners?.length) return t.owners.map((o) => ({ id: o.id, label: o.name }));
       const ids = taskOwnerIds(t);
@@ -298,13 +309,19 @@ export function initialChanges(task: Pick<MmTaskView, 'title' | 'standard' | 'du
 export interface TaskCan {
   accept?: boolean; object?: boolean; progress?: boolean; complete?: boolean; change?: boolean;
   review?: boolean; reply?: boolean; escalate?: boolean; arbitrate?: boolean;
-  /** 指派给别人（接收任务的人或任务负责人） */
+  /** 指派给别人（2.1.0：部门负责人转给员工，或任务负责人改派） */
   assign?: boolean;
+  /** 审批员工交的进展（2.1.0） */
+  approveProgress?: boolean;
+  /** 改任务关联的项目 / 会议（任务负责人或管理员） */
+  link?: boolean;
 }
 
 /** 打开抽屉时默认落在哪个页签：轮到我处理异议 / 有处理中的异议 → 「异议与变更」 */
 export function defaultDrawerTab(task: Pick<MmTaskView, 'objection'>, can: TaskCan | undefined): 'detail' | 'progress' | 'objection' {
   if (can?.review || can?.reply || can?.escalate || can?.arbitrate || hasOpenObjection(task)) return 'objection';
+  // 有员工交的进展等我审批：直接落在「进展」页签
+  if (can?.approveProgress) return 'progress';
   return 'detail';
 }
 
@@ -314,16 +331,20 @@ export function defaultDrawerTab(task: Pick<MmTaskView, 'objection'>, can: TaskC
  * 否则按 部门负责人 → 任务负责人 → 项目负责人 → 项目成员 的顺序。
  */
 export function taskRole(
-  task: Pick<MmTaskView, 'assigneeId' | 'ownerId' | 'ownerIds'>,
+  task: Pick<MmTaskView, 'assigneeId' | 'ownerId' | 'ownerIds'> & { deptLeadId?: string },
   meId: string | undefined,
   projectOwnerId?: string,
   can: TaskCan = {},
 ): string {
   if (!meId) return '';
+  // 2.1.0 三个角色：部门负责人没转给员工时，执行人就是他自己 —— 这时显示「部门负责人」
+  const isLead = (task.deptLeadId || task.assigneeId) === meId;
   if (can.arbitrate) return i18nT('项目负责人');
   if (can.review) return i18nT('任务负责人');
-  if (can.accept || can.object || can.progress || can.complete || can.change || can.reply || can.escalate) return i18nT('部门负责人');
-  if (task.assigneeId === meId) return i18nT('部门负责人');
+  if (can.approveProgress) return i18nT('部门负责人');
+  if (can.accept || can.object || can.progress || can.complete || can.change || can.reply || can.escalate) return isLead ? i18nT('部门负责人') : i18nT('执行人');
+  if (isLead) return i18nT('部门负责人');
+  if (task.assigneeId === meId) return i18nT('执行人');
   if ((task.ownerIds?.length ? task.ownerIds : [task.ownerId]).includes(meId)) return i18nT('任务负责人');
   if (projectOwnerId && projectOwnerId === meId) return i18nT('项目负责人');
   return i18nT('项目成员');

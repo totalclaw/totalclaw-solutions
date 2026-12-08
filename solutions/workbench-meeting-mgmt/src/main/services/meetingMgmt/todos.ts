@@ -12,8 +12,7 @@ import {
   type MmTreeMeeting, type MmTreeProject, type MmTreeTask,
 } from '../../../shared/meetingMgmt/types';
 import {
-  DAY_MS, HOUR_MS, activePerson, daysBetweenYmd, endOfDay, hasOpenObjection, isSlotResolved, isTaskOverdue, isYmd, planOwners, taskOverdueDays, taskOwners, weekRange, ymd, ymdStart,
-} from './rules';
+  DAY_MS, HOUR_MS, activePerson, daysBetweenYmd, endOfDay, hasOpenObjection, isSlotResolved, isTaskOverdue, isYmd, planOwners, taskOverdueDays, taskOwners, weekRange, ymd, ymdStart, meetingFrozen, meetingProjectIds, projectNames, pendingReviewers, taskDeptLead } from './rules';
 
 /** 多位任务负责人的名字（顿号连起来） */
 const ownerNames = (org: MmOrg, ids: string[]): string => ids.map((id) => personName(org, id)).filter(Boolean).join(i18nT('、'));
@@ -69,6 +68,13 @@ export function deptName(org: MmOrg, id: string | undefined | null): string {
   return org.depts.find((d) => d.id === id)?.name || i18nT('未知部门');
 }
 
+/** 部门负责人（2.1.0 三个角色）：id、姓名、部门 */
+function deptLeadView(t: MmTask, org: TodoInput['org']): Pick<MmTaskView, 'deptLeadId' | 'deptLeadName' | 'deptLeadDeptName'> {
+  const lead = taskDeptLead(t, org);
+  const person = org.people.find((p) => p.id === lead);
+  return { deptLeadId: lead, deptLeadName: personName(org, lead), deptLeadDeptName: person ? deptName(org, person.deptId) : '' };
+}
+
 /** 任务视图：带好显示用的名字和逾期标记 */
 export function taskView(t: MmTask, s: Pick<TodoInput, 'org' | 'projects' | 'meetings'>, now: number): MmTaskView {
   return {
@@ -80,6 +86,8 @@ export function taskView(t: MmTask, s: Pick<TodoInput, 'org' | 'projects' | 'mee
     deptName: deptName(s.org, t.deptId),
     assigneeName: personName(s.org, t.assigneeId),
     ownerName: ownerNames(s.org, taskOwners(t)),
+    ...deptLeadView(t, s.org),
+    ...(t.pendingProgress ? { pendingReview: true } : {}),
     owners: taskOwners(t).map((id) => {
       const person = s.org.people.find((p) => p.id === id);
       return { id, name: personName(s.org, id), deptName: person ? deptName(s.org, person.deptId) : '' };
@@ -116,6 +124,8 @@ export function lastProgressAt(t: MmTask): number {
 export function needsProgressUpdate(t: MmTask, settings: MmSettings, now: number): boolean {
   if (t.status !== 'not_started' && t.status !== 'in_progress') return false;
   if (hasOpenObjection(t)) return false;
+  // 交了进展在等审批：不催（等部门负责人审批）
+  if (t.pendingProgress) return false;
   if (isTaskOverdue(t, now)) return true;
   if (isYmd(t.due) && daysBetweenYmd(ymd(now), t.due) <= Math.max(0, settings.dueRemindDays)) return true;
   return now - lastProgressAt(t) >= Math.max(1, settings.trackCycleDays) * DAY_MS;
@@ -126,29 +136,31 @@ export function computeTodos(s: TodoInput, personId: string | null, now: number)
   if (!personId) return [];
   const todos: MmTodo[] = [];
   const projectOf = (id: string): MmProject | undefined => s.projects.find((p) => p.id === id);
-  const live = (projectId: string): boolean => { const p = projectOf(projectId); return !!p && p.status !== 'archived'; };
-  const pname = (projectId: string): string => projectOf(projectId)?.name || '';
+  // 2.1.0 起会议 / 任务可以不挂项目：没挂的照常算；挂了的，项目归档（会议：关联的全归档）就不算；挂的项目已删除的不算
+  const live = (projectId: string): boolean => { if (!projectId) return true; const p = projectOf(projectId); return !!p && p.status !== 'archived'; };
+  const mname = (m: MmMeeting): string => projectNames(meetingProjectIds(m), s.projects) || i18nT('未关联项目');
+  const tname = (t: MmTask): string => projectOf(t.projectId)?.name || s.meetings.find((m) => m.id === t.meetingId)?.title || i18nT('独立任务');
   const timeoutMs = Math.max(1, s.settings.confirmTimeoutHours) * HOUR_MS;
 
   for (const m of s.meetings) {
-    if (!live(m.projectId)) continue;
+    if (meetingFrozen(m, s.projects)) continue;
     const base = { at: m.time, group: 'meeting' as const };
     const isHost = m.hostId === personId;
     // 会议开过了还没上传：只有主持人能上传，创建人不是主持人时没人知道该谁动手（还没到时间的会议不催）
     if (isHost && m.status === 'pending_upload' && m.time <= now) {
       todos.push({ ...base, id: `upload_files:${m.id}`, type: 'upload_files', title: m.title,
-        subtitle: i18nT('{p0} · 会议开过了，请上传录音或文字记录', { p0: pname(m.projectId) }),
+        subtitle: i18nT('{p0} · 会议开过了，请上传录音或文字记录', { p0: mname(m) }),
         urgency: 'week', hint: waitedHint(m.time, now), link: { kind: 'meeting', id: m.id } });
     }
     if (isHost && m.status === 'failed') {
       todos.push({ ...base, id: `retry_process:${m.id}`, type: 'retry_process', title: m.title,
-        subtitle: i18nT('{p0} · 处理失败：{p1}', { p0: pname(m.projectId), p1: m.process?.error || i18nT('原因未知') }),
+        subtitle: i18nT('{p0} · 处理失败：{p1}', { p0: mname(m), p1: m.process?.error || i18nT('原因未知') }),
         urgency: 'week', hint: waitedHint(m.process?.finishedAt, now), link: { kind: 'meeting', id: m.id }, at: m.process?.finishedAt || m.time });
     }
     if (isHost && m.status === 'pending_assign') {
       const n = m.speakers.filter((x) => !isSlotResolved(x)).length;
       todos.push({ ...base, id: `assign_speaker:${m.id}`, type: 'assign_speaker', title: m.title,
-        subtitle: i18nT('{p0} · 有 {n} 位发言人没有识别出来，请指认', { p0: pname(m.projectId), n }),
+        subtitle: i18nT('{p0} · 有 {n} 位发言人没有识别出来，请指认', { p0: mname(m), n }),
         urgency: 'week', hint: waitedHint(m.process?.finishedAt, now), link: { kind: 'meeting', id: m.id }, at: m.process?.finishedAt || m.time });
     }
     if (m.status === 'pending_confirm') {
@@ -159,8 +171,8 @@ export function computeTodos(s: TodoInput, personId: string | null, now: number)
         const urgency: MmTodo['urgency'] = deadline <= endOfDay(now) ? 'today' : 'week';
         todos.push({ ...base, id: `confirm_speech:${m.id}`, type: 'confirm_speech', title: m.title,
           subtitle: c.returnedAt
-            ? i18nT('{p0} · 主持人退回了你的发言：{p1}', { p0: pname(m.projectId), p1: c.returnNote || i18nT('请重新核对') })
-            : i18nT('{p0} · 请核对并确认你的发言', { p0: pname(m.projectId) }),
+            ? i18nT('{p0} · 主持人退回了你的发言：{p1}', { p0: mname(m), p1: c.returnNote || i18nT('请重新核对') })
+            : i18nT('{p0} · 请核对并确认你的发言', { p0: mname(m) }),
           urgency, hint: deadline > now ? remainHint(deadline, now) : waitedHint(start, now), link: { kind: 'meeting', id: m.id }, at: start });
       }
     }
@@ -170,7 +182,7 @@ export function computeTodos(s: TodoInput, personId: string | null, now: number)
         const since = Math.min(...disputed.map((g) => g.disputed!.at));
         const who = [...new Set(disputed.map((g) => g.disputed!.by))];
         todos.push({ ...base, id: `resolve_dispute:${m.id}`, type: 'resolve_dispute', title: m.title,
-          subtitle: i18nT('{p0} · {p1}说有 {n} 段不是本人的发言，请改发言人或确认就是本人', { p0: pname(m.projectId), p1: ownerNames(s.org, who), n: disputed.length }),
+          subtitle: i18nT('{p0} · {p1}说有 {n} 段不是本人的发言，请改发言人或确认就是本人', { p0: mname(m), p1: ownerNames(s.org, who), n: disputed.length }),
           urgency: 'week', hint: waitedHint(since, now), link: { kind: 'meeting', id: m.id, anchor: disputed[0]!.id }, at: since });
       }
     }
@@ -179,37 +191,46 @@ export function computeTodos(s: TodoInput, personId: string | null, now: number)
       const gone = m.confirmations.filter((c) => c.status === 'pending' && !activePerson(s.org, c.personId)).map((c) => c.personId);
       if (gone.length) {
         todos.push({ ...base, id: `proxy_confirm:${m.id}`, type: 'proxy_confirm', title: m.title,
-          subtitle: i18nT('{p0} · {p1}已离职，确认不了本人发言，请代为确认或跳过', { p0: pname(m.projectId), p1: ownerNames(s.org, gone) }),
+          subtitle: i18nT('{p0} · {p1}已离职，确认不了本人发言，请代为确认或跳过', { p0: mname(m), p1: ownerNames(s.org, gone) }),
           urgency: 'week', hint: waitedHint(m.process?.finishedAt, now), link: { kind: 'meeting', id: m.id, anchor: 'confirm' }, at: m.process?.finishedAt || m.time });
       }
     }
     if (isHost && m.status === 'pending_review') {
       const since = m.reviewStartedAt || m.time;
       todos.push({ ...base, id: `review_minutes:${m.id}`, type: 'review_minutes', title: m.title,
-        subtitle: i18nT('{p0} · 发言人已全部确认，待你终审', { p0: pname(m.projectId) }),
+        subtitle: i18nT('{p0} · 发言人已全部确认，待你终审', { p0: mname(m) }),
         urgency: now - since >= timeoutMs ? 'today' : 'week', hint: waitedHint(since, now), link: { kind: 'meeting', id: m.id }, at: since });
     }
     if (isHost && m.status === 'finalized' && !m.taskDecision) {
       todos.push({ ...base, id: `decide_tasks:${m.id}`, type: 'decide_tasks', title: m.title,
-        subtitle: i18nT('{p0} · 纪要已定稿，请选择是否生成任务', { p0: pname(m.projectId) }),
+        subtitle: i18nT('{p0} · 纪要已定稿，请选择是否生成任务', { p0: mname(m) }),
         urgency: 'week', hint: waitedHint(m.finalizedAt, now), link: { kind: 'meeting', id: m.id }, at: m.finalizedAt || m.time });
     }
     if (isHost && m.status === 'pending_owner') {
       todos.push({ ...base, id: `assign_owner:${m.id}`, type: 'assign_owner', title: m.title,
-        subtitle: i18nT('{p0} · AI 已生成执行方案（{n} 项任务），请指定任务负责人', { p0: pname(m.projectId), n: m.plan?.items.length || 0 }),
+        subtitle: i18nT('{p0} · AI 已生成执行方案（{n} 项任务），请指定任务负责人', { p0: mname(m), n: m.plan?.items.length || 0 }),
         urgency: 'week', hint: waitedHint(m.plan?.generatedAt, now), link: { kind: 'meeting_plan', id: m.id }, at: m.plan?.generatedAt || m.time });
     }
     if (m.status === 'plan_confirm' && m.plan && planOwners(m.plan).includes(personId)) {
       todos.push({ ...base, id: `confirm_plan:${m.id}`, type: 'confirm_plan', title: m.title,
-        subtitle: i18nT('{p0} · {n} 项任务待你确认后下发', { p0: pname(m.projectId), n: m.plan.items.length }),
+        subtitle: i18nT('{p0} · {n} 项任务待你确认后下发', { p0: mname(m), n: m.plan.items.length }),
         urgency: 'week', hint: waitedHint(m.plan.generatedAt, now), link: { kind: 'meeting_plan', id: m.id }, at: m.plan.generatedAt || m.time });
     }
   }
 
   for (const t of s.tasks) {
     if (!live(t.projectId)) continue;
-    const project = projectOf(t.projectId)!;
+    const project = { name: tname(t), ownerId: projectOf(t.projectId)?.ownerId ?? '' };
     const link = { kind: 'task' as const, id: t.id };
+    // 员工交的进展等我审批（2.1.0）
+    if (t.pendingProgress && pendingReviewers(t, s.org).includes(personId)) {
+      const pp = t.pendingProgress;
+      todos.push({ id: `review_progress:${t.id}`, type: 'review_progress', title: t.title,
+        subtitle: pp.kind === 'complete'
+          ? i18nT('{p0} · {p1}申请标记完成', { p0: project.name, p1: personName(s.org, pp.by) })
+          : i18nT('{p0} · {p1}提交了进展：{n}%', { p0: project.name, p1: personName(s.org, pp.by), n: pp.percent }),
+        urgency: isTaskOverdue(t, now) ? 'urgent' : 'today', hint: waitedHint(pp.at, now), link, at: pp.at, group: 'task' });
+    }
     const o = t.objection && t.objection.stage !== 'resolved' ? t.objection : undefined;
     if (t.assigneeId === personId && t.status === 'to_accept' && !o) {
       const since = [...t.events].reverse().find((e) => e.action === 'review_adopt')?.at || t.createdAt;
@@ -314,14 +335,15 @@ export function computeFollowups(s: TodoInput, personId: string | null, now: num
   if (!personId) return [];
   const out: Array<Omit<MmFollowup, 'projectId' | 'projectName' | 'meetingId' | 'meetingTitle' | 'nudge' | 'nextNudgeAt'>> = [];
   const projectOf = (id: string): MmProject | undefined => s.projects.find((p) => p.id === id);
-  const live = (projectId: string): boolean => { const p = projectOf(projectId); return !!p && p.status !== 'archived'; };
-  const pname = (projectId: string): string => projectOf(projectId)?.name || '';
+  const live = (projectId: string): boolean => { if (!projectId) return true; const p = projectOf(projectId); return !!p && p.status !== 'archived'; };
+  const mname = (m: MmMeeting): string => projectNames(meetingProjectIds(m), s.projects) || i18nT('未关联项目');
+  const tname = (t: MmTask): string => projectOf(t.projectId)?.name || s.meetings.find((m) => m.id === t.meetingId)?.title || i18nT('独立任务');
   const people = (ids: string[]) => ids.map((id) => ({ id, name: personName(s.org, id) }));
   const names = (ids: string[]) => ownerNames(s.org, ids);
   const timeoutMs = Math.max(1, s.settings.confirmTimeoutHours) * HOUR_MS;
 
   for (const m of s.meetings) {
-    if (!live(m.projectId) || m.hostId !== personId) continue;
+    if (meetingFrozen(m, s.projects) || m.hostId !== personId) continue;
     if (m.status === 'pending_confirm') {
       const waiting = m.confirmations.filter((c) => c.status === 'pending' && c.personId !== personId && activePerson(s.org, c.personId)).map((c) => c.personId);
       if (waiting.length) {
@@ -329,7 +351,7 @@ export function computeFollowups(s: TodoInput, personId: string | null, now: num
         const deadline = since + timeoutMs;
         const done = m.confirmations.filter((c) => c.status === 'confirmed').length;
         out.push({ id: `speech_confirm:${m.id}`, type: 'speech_confirm', title: m.title,
-          subtitle: i18nT('{p0} · 等 {p1} 确认发言（已确认 {c}/{n}）', { p0: pname(m.projectId), p1: names(waiting), c: done, n: m.confirmations.length }),
+          subtitle: i18nT('{p0} · 等 {p1} 确认发言（已确认 {c}/{n}）', { p0: mname(m), p1: names(waiting), c: done, n: m.confirmations.length }),
           targets: people(waiting), urgency: deadline <= now ? 'urgent' : deadline <= endOfDay(now) ? 'today' : 'week',
           hint: deadline > now ? remainHint(deadline, now) : waitedHint(since, now), since, link: { kind: 'meeting', id: m.id } });
       }
@@ -339,7 +361,7 @@ export function computeFollowups(s: TodoInput, personId: string | null, now: num
       if (waiting.length) {
         const since = m.plan.generatedAt || m.time;
         out.push({ id: `plan_confirm:${m.id}`, type: 'plan_confirm', title: m.title,
-          subtitle: i18nT('{p0} · 等 {p1} 确认执行方案（{n} 项任务）', { p0: pname(m.projectId), p1: names(waiting), n: m.plan.items.length }),
+          subtitle: i18nT('{p0} · 等 {p1} 确认执行方案（{n} 项任务）', { p0: mname(m), p1: names(waiting), n: m.plan.items.length }),
           targets: people(waiting), urgency: now - since >= timeoutMs ? 'today' : 'week', hint: waitedHint(since, now), since, link: { kind: 'meeting_plan', id: m.id } });
       }
     }
@@ -348,7 +370,7 @@ export function computeFollowups(s: TodoInput, personId: string | null, now: num
   for (const t of s.tasks) {
     if (!live(t.projectId) || !taskOwners(t).includes(personId) || t.assigneeId === personId) continue;
     if (t.status === 'done' || t.status === 'cancelled' || !activePerson(s.org, t.assigneeId)) continue;
-    const project = projectOf(t.projectId)!;
+    const project = { name: tname(t), ownerId: projectOf(t.projectId)?.ownerId ?? '' };
     const link = { kind: 'task' as const, id: t.id };
     const who = personName(s.org, t.assigneeId);
     const target = people([t.assigneeId]);
@@ -492,7 +514,7 @@ export function buildProjectTree(
   for (const p of s.projects) {
     if (p.status === 'archived' || !can.related(p)) continue;
     const all = s.tasks.filter((t) => t.projectId === p.id && t.status !== 'cancelled');
-    const meetings = s.meetings.filter((m) => m.projectId === p.id && can.seeMeeting(m, p)).sort((a, b) => b.time - a.time);
+    const meetings = s.meetings.filter((m) => meetingProjectIds(m).includes(p.id) && can.seeMeeting(m, p)).sort((a, b) => b.time - a.time);
     const seen = new Set(meetings.map((m) => m.id));
     const visible = all.filter((t) => can.seeTask(t, p));
     const st = stat(all);

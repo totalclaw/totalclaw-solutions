@@ -68,7 +68,7 @@
                 ><i :class="deletingId === c.id ? 'ri-loader-4-line spin' : 'ri-delete-bin-line'" aria-hidden="true"></i></button>
               </span>
               <span class="mm-mcard__meta">
-                <small>{{ c.projectName }} · {{ fmtMd(c.time) }}</small>
+                <small>{{ c.projectName ? `${c.projectName} · ${fmtMd(c.time)}` : fmtMd(c.time) }}</small>
                 <span class="mm-tag" :class="MEETING_STATUS_TONE[c.status]">{{ c.confirmText || MEETING_STATUS_LABEL[c.status] }}</span>
               </span>
             </div>

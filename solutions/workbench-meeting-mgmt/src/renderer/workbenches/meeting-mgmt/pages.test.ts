@@ -131,9 +131,11 @@ describe('任务页签', () => {
     expect(w.find('[data-test="mm-task-row-t1"]').text()).toContain('待裁决');
     // 表头多了「操作」列，每行都有「查看详情」
     expect(w.find('.mm-tt__head').text()).toContain('操作');
-    // 「部门负责人」后面紧跟「任务负责人」（确认方案、派发任务的人）；每行是「姓名 · 部门」
+    // 2.1.0 三个角色：任务 / 任务负责人 / 部门负责人 / 执行人；每行是「姓名 · 部门」
     const heads = w.findAll('.mm-tt__head > span').map((x) => x.text());
-    expect(heads.indexOf('任务负责人')).toBe(heads.indexOf('部门负责人') + 1);
+    expect(heads.indexOf('任务负责人')).toBe(1);
+    expect(heads.indexOf('部门负责人')).toBe(2);
+    expect(heads.indexOf('执行人')).toBe(3);
     expect(heads).not.toContain('项目负责人');
     const ownerCell = w.find('[data-test="mm-task-owner-t3"]');
     expect(ownerCell.find('.mm-pc__name').text()).toBe('刘洋');
@@ -271,7 +273,8 @@ describe('任务页签', () => {
     await w.find('[data-test="mm-task-accept"]').trigger('click');
     await flushPromises();
     expect(sent('task.accept')[0]).toEqual({ id: 't2' });
-    expect(mmRole.value).toBe('部门负责人');
+    // 替身里当前身份（u9）不是这个任务的部门负责人（u1），能接收就是执行人（2.1.0 三个角色）
+    expect(mmRole.value).toBe('执行人');
   });
 });
 
@@ -325,14 +328,14 @@ describe('任务页签 · 筛选与详情弹窗（2026-12-02）', () => {
     const w = mountReal(TasksTab);
     await flushPromises();
     const head = B().find('.mm-tt__head');
-    for (const k of ['name-filter', 'assignee', 'due', 'status']) expect(head.find(`[data-test="mm-tasks-${k}"]`).exists()).toBe(true);
+    for (const k of ['name-filter', 'lead', 'assignee', 'due', 'status']) expect(head.find(`[data-test="mm-tasks-${k}"]`).exists()).toBe(true);
     const bar = B().find('[data-test="mm-tasks-filters"]');
     for (const k of ['project', 'meeting', 'owner']) expect(bar.find(`[data-test="mm-tasks-${k}"]`).exists()).toBe(true);
     expect(bar.find('[data-test="mm-tasks-name"]').exists()).toBe(false);
     expect(bar.find('[data-test="mm-tasks-assignee"]').exists()).toBe(false);
     // 全部是同一个筛选控件（不再混用原生 select / 日期框 / 搜索框）
     expect(w.findAll('select')).toHaveLength(0);
-    expect(w.findAllComponents(FilterMenu)).toHaveLength(7);
+    expect(w.findAllComponents(FilterMenu)).toHaveLength(8);
     // 默认什么都没筛（截止日期也不限）：表头不显示所选值、漏斗空心
     expect(B().find('[data-test="mm-tasks-due-value"]').exists()).toBe(false);
     expect(B().find('[data-test="mm-tasks-due"] i').classes()).toContain('ri-filter-3-line');
@@ -959,7 +962,7 @@ describe('系统设置页签', () => {
     expect(valueOf(w, 'mm-param-dueRemindDays')).toBe('3');
   });
 
-  it('角色权限：设置刷新后刚勾上还没保存的管理员还在，没动过的「可新建项目的人」跟着新设置走', async () => {
+  it('角色权限：设置刷新后刚勾上还没保存的管理员还在，没动过的「管理层」跟着新设置走', async () => {
     install(settingsHandlers());
     const s0 = { ...MM_DEFAULT_SETTINGS, adminIds: ['u9'] };
     const people = [{ id: 'u9', name: '林晓', deptId: 'd1' }, { id: 'u3', name: '赵磊', deptId: 'd1' }, { id: 'u4', name: '钱程', deptId: 'd1' }];
@@ -967,7 +970,7 @@ describe('系统设置页签', () => {
     const picked = (i: number, id: string) => w.findAll(`[data-test="mm-pp-${id}"]`)[i]!.attributes('aria-selected');
     await w.findAll('[data-test="mm-pp-u3"]')[0]!.trigger('click'); // 管理员里勾上赵磊，没保存
     expect(picked(0, 'u3')).toBe('true');
-    await w.setProps({ settings: { ...s0, adminIds: ['u9'], projectCreatorIds: ['u4'] } });
+    await w.setProps({ settings: { ...s0, adminIds: ['u9'], managerIds: ['u4'] } });
     expect(picked(0, 'u3')).toBe('true');
     expect(picked(0, 'u9')).toBe('true');
     expect(picked(1, 'u4')).toBe('true');

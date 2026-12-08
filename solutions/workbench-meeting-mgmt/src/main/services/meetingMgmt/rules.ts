@@ -11,8 +11,8 @@
  */
 import { t as i18nT } from '@totalclaw/i18n';
 import type {
-  MmCloseCheckItem, MmDecision, MmDept, MmMeeting, MmMeetingBackup, MmMeetingFile, MmMeetingStatus, MmObjection, MmOrg, MmPerson, MmPlan, MmPlanItem,
-  MmProject, MmSegment, MmSettings, MmSpeakerSlot, MmTask, MmTaskStatus, MmTopic,
+  MmAttachment, MmCloseCheckItem, MmDecision, MmDept, MmMeeting, MmMeetingBackup, MmMeetingFile, MmMeetingStatus, MmObjection, MmOrg, MmPerson, MmPlan, MmPlanItem,
+  MmProgressSubmission, MmProject, MmSegment, MmSettings, MmSpeakerSlot, MmTask, MmTaskStatus, MmTopic,
 } from '../../../shared/meetingMgmt/types';
 
 export const DAY_MS = 86_400_000;
@@ -165,6 +165,57 @@ export function deptOf(org: MmOrg, deptId: string): MmDept | undefined {
   return org.depts.find((d) => d.id === deptId);
 }
 
+// ─── 关联（2.1.0 起会议 / 任务 / 项目解耦）────────────────────────────
+//
+// 会议可以不挂项目，也可以关联多个项目；任务最多挂一个项目、一个会议，也可以都不挂；建好后都能改关联。
+// 项目归档以后，挂在它下面的东西只读：任务看自己那一个项目；会议要关联的项目「全部」归档才只读（还挂着别的进行中项目就照常）。
+
+/** 会议关联的项目 id（去重；旧数据只有 projectId 时取它） */
+export function meetingProjectIds(m: Pick<MmMeeting, 'projectId' | 'projectIds'>): string[] {
+  const ids = Array.isArray(m.projectIds) && m.projectIds.length ? m.projectIds : (m.projectId ? [m.projectId] : []);
+  return [...new Set(ids.map(String).filter(Boolean))];
+}
+
+/** 改会议关联的项目：projectIds 和兼容用的 projectId（第一个）一起改 */
+export function setMeetingProjects(m: Pick<MmMeeting, 'projectId' | 'projectIds'>, ids: string[]): void {
+  const next = [...new Set(ids.map(String).filter(Boolean))];
+  m.projectIds = next;
+  m.projectId = next[0] || '';
+}
+
+/** 会议关联的、还存在的项目 */
+export function meetingProjects(m: Pick<MmMeeting, 'projectId' | 'projectIds'>, projects: MmProject[]): MmProject[] {
+  const ids = meetingProjectIds(m);
+  return ids.map((id) => projects.find((p) => p.id === id)).filter((p): p is MmProject => !!p);
+}
+
+/** 会议是不是只读：关联了项目、而且关联的项目全都归档了（没挂项目的会议不会因此只读） */
+export function meetingFrozen(m: Pick<MmMeeting, 'projectId' | 'projectIds'>, projects: MmProject[]): boolean {
+  const ps = meetingProjects(m, projects);
+  return ps.length > 0 && ps.every((p) => p.status === 'archived');
+}
+
+export function assertMeetingNotFrozen(m: Pick<MmMeeting, 'projectId' | 'projectIds'>, projects: MmProject[]): void {
+  const ps = meetingProjects(m, projects);
+  if (ps.length === 1 && ps[0].status === 'archived') assertProjectNotArchived(ps[0]); // 只挂一个项目时沿用原来的说法
+  if (meetingFrozen(m, projects)) fail(i18nT('这场会议关联的项目都已归档，只能查看'));
+}
+
+/** 任务挂的项目（没挂 / 项目已删除时是 undefined） */
+export function taskProject(t: Pick<MmTask, 'projectId'>, projects: MmProject[]): MmProject | undefined {
+  return t.projectId ? projects.find((p) => p.id === t.projectId) : undefined;
+}
+
+/** 任务是不是只读：挂的项目已归档 */
+export function taskFrozen(t: Pick<MmTask, 'projectId'>, projects: MmProject[]): boolean {
+  return taskProject(t, projects)?.status === 'archived';
+}
+
+/** 一组项目名（顿号连接；没有返回空串） */
+export function projectNames(ids: string[], projects: MmProject[]): string {
+  return ids.map((id) => projects.find((p) => p.id === id)?.name).filter(Boolean).join(i18nT('、'));
+}
+
 // ─── 项目 ─────────────────────────────────────────────────────────────
 
 export function assertProjectNotArchived(p: MmProject): void {
@@ -203,7 +254,7 @@ export const hasOpenObjection = (t: MmTask): boolean => !!t.objection && t.objec
 export function closeCheckItems(p: MmProject, meetings: MmMeeting[], tasks: MmTask[]): MmCloseCheckItem[] {
   const items: MmCloseCheckItem[] = [];
   for (const m of meetings) {
-    if (m.projectId !== p.id || isMeetingClosed(m)) continue;
+    if (!meetingProjectIds(m).includes(p.id) || isMeetingClosed(m)) continue;
     items.push({ kind: 'meeting', id: m.id, title: m.title, reason: i18nT('会议纪要状态：{p0}', { p0: meetingStatusLabel(m.status) }) });
   }
   for (const t of tasks) {
@@ -260,7 +311,7 @@ export function taskOwners(t: Pick<MmTask, 'ownerId' | 'ownerIds'>): string[] {
 export function memberOpenItems(personId: string, p: MmProject, meetings: MmMeeting[], tasks: MmTask[]): string[] {
   const out: string[] = [];
   for (const m of meetings) {
-    if (m.projectId !== p.id || isMeetingClosed(m)) continue;
+    if (!meetingProjectIds(m).includes(p.id) || isMeetingClosed(m)) continue;
     if (m.hostId === personId) out.push(m.title);
     else if (m.confirmations.some((c) => c.personId === personId && c.status === 'pending')) out.push(m.title);
     else if (planOwners(m.plan).includes(personId) && m.status === 'plan_confirm') out.push(m.title);
@@ -1117,9 +1168,15 @@ export function sanitizePlanItems(raw: unknown, org: MmOrg, newIdFn: () => strin
       due,
       ...(typeof it?.decisionId === 'string' && it.decisionId ? { decisionId: it.decisionId } : {}),
       ...(assigneeId ? { assigneeId } : {}),
+      // 2.1.0：这项归哪个项目（'' = 不挂；没给 = 默认第一个关联项目；确认派发时再核对是不是会议关联的项目）、AI 支持建议
+      ...(typeof it?.projectId === 'string' ? { projectId: it.projectId } : {}),
+      ...(typeof it?.support === 'string' && it.support.trim() ? { support: it.support.trim().slice(0, MM_SUPPORT_MAX_CHARS) } : {}),
     };
   });
 }
+
+/** AI「任务理解与支持」建议的长度上限（字） */
+export const MM_SUPPORT_MAX_CHARS = 6000;
 
 /** 能不能改方案（任务负责人、方案待确认）：一句话改方案用（2026-12-05） */
 export function assertPlanEditable(m: MmMeeting, actor: string, what: string): void {
@@ -1144,14 +1201,21 @@ export function planItemAssignee(org: MmOrg, it: MmPlanItem, remembered?: Record
  * 任务负责人确认方案 → 已派发：每项生成一个任务，下发给「下发给」里指定的人；没指定的下发给责任部门在通讯录里的第一位负责人。
  * 返回生成的任务（调用方负责存进 state、把接收人加进项目成员、发通知）。
  */
-export function confirmPlan(m: MmMeeting, actor: string, project: MmProject, org: MmOrg, now: number, newIdFn: () => string, remembered?: Record<string, string> | null): MmTask[] {
+export function confirmPlan(m: MmMeeting, actor: string, projects: MmProject[], org: MmOrg, now: number, newIdFn: () => string, remembered?: Record<string, string> | null): MmTask[] {
   assertMeetingStatus(m, ['plan_confirm'], i18nT('确认执行方案'));
   assertPlanOwner(m, actor, i18nT('确认执行方案'));
-  assertProjectActive(project);
+  assertMeetingNotFrozen(m, projects);
   const plan = m.plan!;
   if (!plan.items.length) fail(i18nT('方案里还没有任务'));
   const owners = planOwners(plan);
   const tasks: MmTask[] = plan.items.map((it, i) => {
+    // 每项任务归哪个项目：方案里逐项选（只能是会议关联的项目之一，或不挂）；没选过 = 会议关联的第一个项目
+    const projectId = planItemProjectId(m, it);
+    if (projectId) {
+      const pj = projects.find((x) => x.id === projectId);
+      if (!pj || !meetingProjectIds(m).includes(projectId)) fail(i18nT('第 {p0} 项任务选的项目不在这场会议关联的项目里，请重新选择', { p0: i + 1 }));
+      assertProjectActive(pj!);
+    }
     if (!deptOf(org, it.deptId)) fail(i18nT('第 {p0} 项任务的责任部门不在组织里', { p0: i + 1 }));
     const leader = planItemAssignee(org, it, remembered);
     if (!leader) {
@@ -1160,16 +1224,24 @@ export function confirmPlan(m: MmMeeting, actor: string, project: MmProject, org
     }
     if (!isYmd(it.due)) fail(i18nT('第 {p0} 项任务的完成时间请写成 2026-12-15 这样的日期', { p0: i + 1 }));
     return {
-      id: newIdFn(), projectId: m.projectId, meetingId: m.id, planItemId: it.id, deptId: it.deptId,
-      assigneeId: leader.id, ownerId: owners[0]!, ownerIds: owners, title: it.title, standard: it.standard, due: it.due,
+      id: newIdFn(), projectId, meetingId: m.id, planItemId: it.id, deptId: it.deptId,
+      // 下发给谁，谁就是这项任务的部门负责人（接活的人；没转给员工前自己就是执行人）——记下来，别靠读时推断
+      assigneeId: leader.id, deptLeadId: leader.id, ownerId: owners[0]!, ownerIds: owners, title: it.title, standard: it.standard, due: it.due,
       status: 'to_accept', percent: 0, createdAt: now, objectionHistory: [], progressLog: [],
       events: [{ at: now, by: actor, action: 'created' }], reminders: {},
+      ...(it.support?.trim() ? { support: it.support.trim() } : {}),
     };
   });
   plan.confirmedAt = now;
   m.status = 'dispatched';
   m.taskIds = tasks.map((t) => t.id);
   return tasks;
+}
+
+/** 方案里这一项归哪个项目：选过就用选的（'' = 不挂）；没选过 = 会议关联的第一个项目 */
+export function planItemProjectId(m: Pick<MmMeeting, 'projectId' | 'projectIds'>, it: Pick<MmPlanItem, 'projectId'>): string {
+  if (typeof it.projectId === 'string') return it.projectId;
+  return meetingProjectIds(m)[0] || '';
 }
 
 // ─── 任务 ─────────────────────────────────────────────────────────────
@@ -1185,7 +1257,7 @@ export function taskOverdueDays(t: MmTask, now: number): number {
 }
 
 function assertAssignee(t: MmTask, actor: string, what: string): void {
-  if (t.assigneeId !== actor) fail(i18nT('只有接收任务的部门负责人可以{p0}', { p0: what }));
+  if (t.assigneeId !== actor) fail(i18nT('只有任务的执行人可以{p0}', { p0: what }));
 }
 
 function assertNoObjection(t: MmTask): void {
@@ -1217,40 +1289,51 @@ export function acceptTask(t: MmTask, actor: string, now: number): void {
  * 新的人要重新接收（状态回到「待接收」）；进度、记录都留着，提醒从头算。返回原来接收的人。
  * 异议处理中不能指派（那条流程里「谁回应、谁复核」是按当时的人定的）。
  */
-export function assignTask(t: MmTask, actor: string, toId: string, note: string, now: number, deptId?: string): string {
-  if (t.assigneeId !== actor && !taskOwners(t).includes(actor)) fail(i18nT('只有接收任务的人或任务负责人可以指派给别人'));
+/**
+ * 指派（2.1.0 三个角色）：
+ *   - 部门负责人转给员工：只换执行人，部门负责人和部门不变（员工的进展由他审批）；
+ *   - 任务负责人改派：换成另一位部门负责人接活（部门跟着那个人走），执行人也是他；
+ *   - 员工（执行人）自己不能再往下转。
+ * 两种情况任务都回到「待接收」，新的执行人重新接收；进度和记录保留。还没审批的进展作废（换人了）。
+ */
+export function assignTask(t: MmTask, actor: string, toId: string, note: string, now: number, deptId: string | undefined, org: MmOrg): { prev: string; mode: 'executor' | 'lead' } {
+  const lead = taskDeptLead(t, org);
+  const isLead = actor === lead;
+  const isOwner = taskOwners(t).includes(actor);
+  if (!isLead && !isOwner) fail(i18nT('只有部门负责人或任务负责人可以指派给别人'));
   assertNoObjection(t);
   assertTaskStatus(t, ['to_accept', 'not_started', 'in_progress'], i18nT('指派'));
   if (toId === t.assigneeId) fail(i18nT('这个任务已经在这位同事手上了'));
   const prev = t.assigneeId;
+  const mode: 'executor' | 'lead' = isLead ? 'executor' : 'lead';
+  t.deptLeadId = mode === 'lead' ? toId : lead;
   t.assigneeId = toId;
-  if (deptId) t.deptId = deptId;
+  if (mode === 'lead' && deptId) t.deptId = deptId;
   t.status = 'to_accept';
   delete t.acceptedAt;
+  delete t.pendingProgress;
   t.reminders = {};
   log(t, actor, 'assigned', now, note || undefined);
-  return prev;
+  return { prev, mode };
 }
 
 /** 更新进度：未开始 → 进行中 */
 /** 更新进度：默认算「进行中」；明确选「未开始」时进度必须是 0（手机端进度弹窗可选） */
-export function updateProgress(t: MmTask, actor: string, percent: number, note: string, now: number, status?: 'not_started' | 'in_progress'): void {
+export function updateProgress(t: MmTask, actor: string, percent: number, note: string, now: number, status?: 'not_started' | 'in_progress', extra?: ProgressExtra): void {
   assertAssignee(t, actor, i18nT('更新进度'));
   assertNoObjection(t);
   assertTaskStatus(t, ['not_started', 'in_progress'], i18nT('更新进度'));
-  const p = Math.round(Number(percent));
-  if (!Number.isFinite(p) || p < 0 || p > 100) fail(i18nT('进度请填 0~100 之间的数'));
-  if (status === 'not_started' && p > 0) fail(i18nT('「未开始」的任务进度只能是 0'));
+  const p = checkPercent(percent, status);
   const text = String(note ?? '').trim().slice(0, 2000);
   const next = status === 'not_started' ? 'not_started' : 'in_progress';
   t.status = next;
   t.percent = p;
-  t.progressLog.push({ at: now, by: actor, status: next, percent: p, note: text });
+  t.progressLog.push({ at: now, by: actor, status: next, percent: p, note: text, ...progressExtra(extra) });
   log(t, actor, 'progress', now, text || undefined);
 }
 
 /** 标记完成：进行中 → 已完成 */
-export function completeTask(t: MmTask, actor: string, note: string | undefined, now: number): void {
+export function completeTask(t: MmTask, actor: string, note: string | undefined, now: number, extra?: ProgressExtra): void {
   assertAssignee(t, actor, i18nT('标记完成'));
   assertNoObjection(t);
   if (t.status === 'not_started') fail(i18nT('请先更新进度，再标记完成'));
@@ -1259,9 +1342,162 @@ export function completeTask(t: MmTask, actor: string, note: string | undefined,
   t.status = 'done';
   t.percent = 100;
   t.doneAt = now;
-  t.progressLog.push({ at: now, by: actor, status: 'done', percent: 100, note: text });
+  t.progressLog.push({ at: now, by: actor, status: 'done', percent: 100, note: text, ...progressExtra(extra) });
   log(t, actor, 'done', now, text || undefined);
 }
+
+// ─── 三个角色与进展审批（2.1.0，用户 2026-12-08 定）────────────────────
+//
+// 任务负责人派活、验收、复核异议；部门负责人（deptLeadId）接活，可以转给员工，审批员工交的进展；执行人（assigneeId）干活、交进展。
+// 员工交的进展（执行人既不是这个任务的部门负责人、也不是这个部门的负责人之一）要审批：通过后才写进进度，「标记完成」也一样；
+// 驳回要写原因。审批人：任务的部门负责人；他不在职时找这个部门在职的负责人；都没有就由任务负责人审。
+
+/** 进展里带的附件和链接（审批时原样带过去） */
+export interface ProgressExtra { id?: string; attachments?: MmAttachment[]; links?: string[]; submittedAt?: number; review?: MmProgressSubmission['review'] }
+
+function progressExtra(x?: ProgressExtra): Partial<MmTask['progressLog'][number]> {
+  if (!x) return {};
+  return {
+    ...(x.id ? { id: x.id } : {}),
+    ...(x.attachments?.length ? { attachments: x.attachments } : {}),
+    ...(x.links?.length ? { links: x.links } : {}),
+    ...(x.submittedAt ? { submittedAt: x.submittedAt } : {}),
+    ...(x.review ? { review: x.review } : {}),
+  };
+}
+
+function checkPercent(percent: number, status?: 'not_started' | 'in_progress'): number {
+  const p = Math.round(Number(percent));
+  if (!Number.isFinite(p) || p < 0 || p > 100) fail(i18nT('进度请填 0~100 之间的数'));
+  if (status === 'not_started' && p > 0) fail(i18nT('「未开始」的任务进度只能是 0'));
+  return p;
+}
+
+/** 某人是不是某部门的负责人（通讯录里的 leaderIds） */
+export function isDeptLeader(org: MmOrg, personId: string, deptId: string): boolean {
+  return !!deptOf(org, deptId)?.leaderIds.includes(personId);
+}
+
+/**
+ * 任务的部门负责人（接活的人）：新任务存在 deptLeadId 里；旧任务没有 —— 执行人本身是该部门负责人就是他，
+ * 否则取该部门第一位在职负责人，再没有就当执行人自己（这样旧任务的进展照旧直接生效）
+ */
+export function taskDeptLead(t: Pick<MmTask, 'deptLeadId' | 'assigneeId' | 'deptId'>, org: MmOrg): string {
+  if (t.deptLeadId) return t.deptLeadId;
+  if (isDeptLeader(org, t.assigneeId, t.deptId)) return t.assigneeId;
+  const lead = (deptOf(org, t.deptId)?.leaderIds ?? []).find((id) => activePerson(org, id));
+  return lead || t.assigneeId;
+}
+
+/** 执行人交的进展要不要审批：执行人就是部门负责人、或是这个部门的负责人之一时不用 */
+export function progressNeedsReview(t: MmTask, org: MmOrg): boolean {
+  return t.assigneeId !== taskDeptLead(t, org) && !isDeptLeader(org, t.assigneeId, t.deptId);
+}
+
+/** 谁来审：部门负责人（在职）→ 该部门其他在职负责人 → 任务负责人 */
+export function progressReviewers(t: MmTask, org: MmOrg): string[] {
+  const lead = taskDeptLead(t, org);
+  if (lead && lead !== t.assigneeId && activePerson(org, lead)) return [lead];
+  const leaders = (deptOf(org, t.deptId)?.leaderIds ?? []).filter((id) => id !== t.assigneeId && activePerson(org, id));
+  if (leaders.length) return leaders;
+  return taskOwners(t).filter((id) => id !== t.assigneeId && activePerson(org, id));
+}
+
+/** 有待审批的进展时，能审批的人（没有就是空） */
+export function pendingReviewers(t: MmTask, org: MmOrg): string[] {
+  return t.pendingProgress ? progressReviewers(t, org) : [];
+}
+
+export const MM_PROGRESS_MAX_FILES = 10;
+export const MM_PROGRESS_MAX_LINKS = 10;
+export const MM_PROGRESS_MAX_FILE_BYTES = 50 * 1024 * 1024;
+
+/** 规整进展里的链接：只收 http(s)，去重，最多 10 个，每个不超过 2000 字 */
+export function sanitizeLinks(raw: unknown): string[] {
+  const list = Array.isArray(raw) ? raw : [];
+  const out: string[] = [];
+  for (const x of list) {
+    const v = String(x ?? '').trim();
+    if (!v) continue;
+    if (v.length > 2000) fail(i18nT('链接太长了（最多 2000 个字符）'));
+    let u: URL | null = null;
+    try { u = new URL(v); } catch { u = null; }
+    if (!u) fail(i18nT('链接格式不对：{p0}', { p0: v.slice(0, 80) }));
+    if (u!.protocol !== 'http:' && u!.protocol !== 'https:') fail(i18nT('只能填 http:// 或 https:// 开头的链接'));
+    if (!out.includes(v)) out.push(v);
+  }
+  if (out.length > MM_PROGRESS_MAX_LINKS) fail(i18nT('每条进展最多 {n} 个链接', { n: MM_PROGRESS_MAX_LINKS }));
+  return out;
+}
+
+/**
+ * 执行人提交进展 / 标记完成。不用审批的直接生效（和原来一样）；要审批的存成待审批，任务的进度和状态先不变。
+ * 已经有一条待审批的：用新的替换（返回被替换的那条，调用方清掉它的附件文件）。
+ */
+export function submitProgress(
+  t: MmTask, actor: string, org: MmOrg,
+  sub: { kind: 'progress' | 'complete'; percent?: number; note?: string; status?: 'not_started' | 'in_progress'; attachments?: MmAttachment[]; links?: string[] },
+  now: number, newIdFn: () => string,
+): { applied: boolean; replaced?: MmProgressSubmission } {
+  const attachments = sub.attachments ?? [];
+  const links = sub.links ?? [];
+  if (attachments.length > MM_PROGRESS_MAX_FILES) fail(i18nT('每条进展最多 {n} 个附件', { n: MM_PROGRESS_MAX_FILES }));
+  const id = newIdFn();
+  if (!progressNeedsReview(t, org)) {
+    if (sub.kind === 'complete') completeTask(t, actor, sub.note, now, { id, attachments, links });
+    else updateProgress(t, actor, Number(sub.percent), String(sub.note ?? ''), now, sub.status, { id, attachments, links });
+    return { applied: true };
+  }
+  // 要审批：先做和直接生效时一样的校验（谁能交、什么状态能交、进度范围），通过了才存成待审批
+  const what = sub.kind === 'complete' ? i18nT('标记完成') : i18nT('更新进度');
+  assertAssignee(t, actor, what);
+  assertNoObjection(t);
+  if (sub.kind === 'complete') {
+    if (t.status === 'not_started') fail(i18nT('请先更新进度，再标记完成'));
+    assertTaskStatus(t, ['in_progress'], what);
+  } else {
+    assertTaskStatus(t, ['not_started', 'in_progress'], what);
+  }
+  const percent = sub.kind === 'complete' ? 100 : checkPercent(Number(sub.percent), sub.status);
+  const status: MmTaskStatus = sub.kind === 'complete' ? 'done' : sub.status === 'not_started' ? 'not_started' : 'in_progress';
+  const replaced = t.pendingProgress;
+  t.pendingProgress = {
+    id, at: now, by: actor, kind: sub.kind, status, percent,
+    note: String(sub.note ?? '').trim().slice(0, 2000), attachments, links,
+  };
+  log(t, actor, replaced ? 'progress_resubmitted' : 'progress_submitted', now, t.pendingProgress.note || undefined);
+  return { applied: false, ...(replaced ? { replaced } : {}) };
+}
+
+/** 审批人通过：把待审批的进展按提交的内容生效（记在提交人名下，生效时间是现在） */
+export function approveProgress(t: MmTask, actor: string, org: MmOrg, now: number): MmProgressSubmission {
+  const p = t.pendingProgress;
+  if (!p) fail(i18nT('这条进展已经处理过了'));
+  if (!progressReviewers(t, org).includes(actor)) fail(i18nT('只有部门负责人可以审批这条进展'));
+  if (p!.by !== t.assigneeId) fail(i18nT('任务已经换了执行人，这条进展不能再审批'));
+  const review = { result: 'approved' as const, by: actor, at: now };
+  const extra = { id: p!.id, attachments: p!.attachments, links: p!.links, submittedAt: p!.at, review };
+  if (p!.kind === 'complete') completeTask(t, p!.by, p!.note, now, extra);
+  else updateProgress(t, p!.by, p!.percent, p!.note, now, p!.status === 'not_started' ? 'not_started' : undefined, extra);
+  delete t.pendingProgress;
+  log(t, actor, 'progress_approved', now);
+  return p!;
+}
+
+/** 审批人驳回：任务不变，这条进展留在「被驳回」里给提交的人看原因 */
+export function rejectProgress(t: MmTask, actor: string, org: MmOrg, reason: string, now: number): MmProgressSubmission {
+  const p = t.pendingProgress;
+  if (!p) fail(i18nT('这条进展已经处理过了'));
+  if (!progressReviewers(t, org).includes(actor)) fail(i18nT('只有部门负责人可以审批这条进展'));
+  const why = String(reason ?? '').trim().slice(0, 500);
+  if (!why) fail(i18nT('请写明驳回原因'));
+  const done = { ...p!, review: { result: 'rejected' as const, by: actor, at: now, reason: why } };
+  t.rejectedProgress = [...(t.rejectedProgress ?? []), done].slice(-20);
+  delete t.pendingProgress;
+  log(t, actor, 'progress_rejected', now, why);
+  return done;
+}
+
 
 export interface ObjectionInput {
   target: MmObjection['target'];

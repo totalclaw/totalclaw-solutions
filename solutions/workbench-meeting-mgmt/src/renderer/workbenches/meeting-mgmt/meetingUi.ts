@@ -27,6 +27,8 @@ export interface MmMeetingDetail {
   meeting: MmMeeting;
   projectName: string;
   projectStatus: MmProjectStatus;
+  /** 关联的项目（2.1.0 起可以没有、可以多个） */
+  projects?: Array<{ id: string; name: string; status: MmProjectStatus }>;
   /** left：已离职 / 不在通讯录里了 */
   names: Record<string, { name: string; deptName: string; left?: boolean }>;
   /** myLabels：当前身份在这场会议里对应的发言人标签（S1 / 昵称），用来认「本人段」；confirmRev：确认时带上的版本 */

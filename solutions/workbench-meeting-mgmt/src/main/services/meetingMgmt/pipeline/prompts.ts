@@ -96,19 +96,25 @@ const PLAN_GUIDE = [
   '- summary: a short Markdown overview of the plan (goal, key tasks, timeline), 3-8 lines.',
 ].join('\n');
 
-export function planPrompt(i: { today: string; decisions: string; depts: string; meeting: string; custom?: string }): string {
+export function planPrompt(i: { today: string; decisions: string; depts: string; meeting: string; custom?: string; projects?: string }): string {
+  // 会议关联了多个项目（2.1.0）：每项任务还要选归哪个项目（只能选列出来的，或 "" 表示不挂项目）
+  const withProject = !!i.projects?.trim();
   return [
     i.custom?.trim() || PLAN_GUIDE,
     '',
     'Output: ONLY a JSON object, no markdown fence:',
-    '{ "summary": <markdown>, "items": [ { "decision": <decision number>, "dept": <department id from the list>, "title": <string>, "standard": <string>, "due": "YYYY-MM-DD" } ] }',
+    withProject
+      ? '{ "summary": <markdown>, "items": [ { "decision": <decision number>, "dept": <department id from the list>, "project": <project id from the list, or "">, "title": <string>, "standard": <string>, "due": "YYYY-MM-DD" } ] }'
+      : '{ "summary": <markdown>, "items": [ { "decision": <decision number>, "dept": <department id from the list>, "title": <string>, "standard": <string>, "due": "YYYY-MM-DD" } ] }',
     'The department MUST be one of the listed ids. Never invent a department.',
+    ...(withProject ? ['The project MUST be one of the listed project ids (the project this task belongs to, judged from the task content), or "" if it belongs to none of them.'] : []),
     'Write in the language of the decisions (Simplified Chinese for Chinese).',
     '',
     `Today: ${i.today}`,
     `Meeting: ${i.meeting}`,
     'Departments (id: name):',
     i.depts,
+    ...(withProject ? ['Projects this meeting is linked to (id: name):', i.projects!] : []),
     'Decisions (number. text):',
     i.decisions,
   ].join('\n');
@@ -210,5 +216,32 @@ export function summaryNarrativePrompt(facts: string, custom?: string): string {
     '',
     'Material (JSON):',
     facts,
+  ].join('\n');
+}
+
+/**
+ * 任务「理解与支持」建议（2.1.0 需求 1）：拆完任务、下发之前，给每项任务写一段怎么理解、怎么做、注意什么、交付前自查什么。
+ * 一次给一批任务（编号对应），返回每项的 Markdown。材料里没有的事实（人名、日期、数量、系统名）不许编；
+ * 叙述里的数字照例由 guardNumbers 回核。
+ */
+export function supportPrompt(i: { tasks: string; context?: string }): string {
+  return [
+    'You help a department head understand and carry out tasks assigned after a meeting.',
+    'For EACH task below, write short practical guidance in Markdown with exactly these four parts, each a bold label on its own line followed by content:',
+    '**任务理解**: one or two sentences on what this task must achieve and why (from the task and the meeting context).',
+    '**怎么做**: 3 to 5 numbered concrete steps, in order.',
+    '**注意事项**: 1 to 3 bullet points: risks, dependencies, who to coordinate with.',
+    '**交付前自查**: 2 to 4 checklist items written as "- [ ] ...", checking the delivery standard is met.',
+    'Rules:',
+    '- Use only facts given in the task and the context. Never invent people, dates, quantities, systems or deadlines. If something needed is unknown, say what to confirm and with whom (by role, not by name).',
+    '- Keep each task under 300 Chinese characters (or 180 English words). No preamble, no closing remarks.',
+    '- Write the labels and content in the language of the task (Simplified Chinese for Chinese tasks; translate the four labels for other languages).',
+    '',
+    'Output: ONLY a JSON object, no markdown fence:',
+    '{ "items": [ { "no": <task number>, "support": <markdown string> } ] }',
+    '',
+    ...(i.context?.trim() ? ['Context:', i.context.trim(), ''] : []),
+    'Tasks (number | department | task | delivery standard | due date):',
+    i.tasks,
   ].join('\n');
 }

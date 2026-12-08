@@ -27,12 +27,31 @@
 
       <div class="mm-dt__inforow">
         <p class="mm-dt__info">
-          <span>{{ d.projectName }}</span>
+          <span class="mm-dt__projs" data-test="mm-meeting-projects">
+            <template v-if="d.projectName">{{ d.projectName }}</template>
+            <span v-else class="ss-muted">{{ $t('未关联项目') }}</span>
+            <button v-if="canEditProjects && !projEdit" type="button" class="ss-link sm" data-test="mm-meeting-projects-edit" @click="openProjEdit"><i class="ri-links-line" aria-hidden="true"></i>{{ $t('修改关联') }}</button>
+          </span>
           <span>{{ fmtMs(m.time) }}</span>
           <span>{{ $t('主持人 {name}', { name: nameOf(m.hostId) }) }}</span>
           <span>{{ sourceText }}</span>
           <span v-if="m.durationSec">{{ fmtDuration(m.durationSec) }}</span>
         </p>
+        <!-- 改会议关联的项目（2.1.0：会议可以不挂项目、也可以关联多个；主持人 / 创建人 / 管理员能改） -->
+        <div v-if="projEdit" class="mm-dt__projedit" data-test="mm-meeting-projects-form">
+          <span>{{ $t('关联项目（可不选，也可以选多个）') }}</span>
+          <div class="mm-dt__projlist">
+            <label v-for="p in projOptions" :key="p.id" class="mm-dt__proj" :class="{ on: projPick.includes(p.id) }">
+              <input v-model="projPick" type="checkbox" :value="p.id" :data-test="`mm-meeting-project-${p.id}`" />{{ p.name }}
+            </label>
+            <small v-if="!projOptions.length" class="ss-muted">{{ $t('你还没有进行中的项目') }}</small>
+          </div>
+          <small class="ss-muted">{{ $t('会议里已经派出的任务各自挂的项目不变；要改任务的项目，去任务详情里改') }}</small>
+          <div class="ss-actions">
+            <button type="button" class="ss-btn primary sm" :disabled="!!busy" data-test="mm-meeting-projects-save" @click="saveProjects"><i class="ri-check-line"></i>{{ $t('保存') }}</button>
+            <button type="button" class="ss-link" @click="projEdit = false">{{ $t('取消') }}</button>
+          </div>
+        </div>
         <!-- 参会人（2026-12-02 从右栏挪到基本信息这一行）：主持人排第一、带圈；多了收成「+N」 -->
         <div class="mm-dt__people" data-test="mm-meeting-attendees">
           <span class="mm-dt__plabel">{{ $t('参会人 {n}', { n: m.attendeeIds.length }) }}<small v-if="confirmHint"> · {{ confirmHint }}</small></span>
@@ -310,6 +329,36 @@ const waitFrom = ref(0);
 /** 只在 d 有值的模板分支和带判空的逻辑里用 */
 const m = computed(() => d.value?.meeting as MmMeeting);
 const meId = computed(() => mmBoot.value?.me?.person?.id);
+/** 改会议关联的项目（2.1.0）：主持人、创建人、管理员；会议只读时不能改 */
+const canEditProjects = computed(() => !!d.value && d.value.projectStatus === 'active'
+  && (d.value.my.isHost || m.value.createdBy === meId.value || !!mmBoot.value?.me?.isAdmin));
+const projEdit = ref(false);
+const projPick = ref<string[]>([]);
+const projOptions = ref<Array<{ id: string; name: string }>>([]);
+async function openProjEdit(): Promise<void> {
+  const cur = d.value?.projects ?? [];
+  projPick.value = cur.map((p) => p.id);
+  projEdit.value = true;
+  try {
+    const ps = await mm<Array<{ id: string; name: string }>>('project.list', { status: 'active' });
+    const list = (ps ?? []).map((p) => ({ id: p.id, name: p.name }));
+    // 已经关联着的（哪怕后来结项了）也要列出来，不然一保存就被去掉
+    for (const p of cur) if (!list.some((x) => x.id === p.id)) list.unshift({ id: p.id, name: p.name });
+    projOptions.value = list;
+  } catch (e) {
+    notif.error(errorMessage(e));
+  }
+}
+async function saveProjects(): Promise<void> {
+  try {
+    await mm('meeting.projects.set', { id: m.value.id, projectIds: projPick.value });
+    projEdit.value = false;
+    notif.success(i18nT('会议关联的项目已保存'));
+    await refresh();
+  } catch (e) {
+    notif.error(errorMessage(e));
+  }
+}
 const timeoutHours = computed(() => mmBoot.value?.settings?.confirmTimeoutHours ?? 24);
 const stepIdx = computed(() => meetingStepIndex(m.value.status));
 const tone = computed<MmTone>(() => MEETING_STATUS_TONE[m.value.status] || 'muted');
@@ -819,4 +868,12 @@ defineExpose({ refresh });
 .mm-avatars .mm-av.more { background: var(--color-bg-hover); color: var(--color-text-secondary); font-size: 11px; }
 .spin { animation: mm-spin 1s linear infinite; }
 @keyframes mm-spin { to { transform: rotate(360deg); } }
+.mm-dt__projs { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mm-dt__projs .ss-link.sm { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; }
+.mm-dt__projedit { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--radius-5); background: var(--color-bg-hover); font-size: 13px; }
+.mm-dt__projedit small { font-size: 12px; }
+.mm-dt__projlist { display: flex; flex-wrap: wrap; gap: 6px; max-height: 120px; overflow-y: auto; }
+.mm-dt__proj { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-pill); border: 1px solid var(--color-border); background: var(--color-bg-card); font-size: 12.5px; cursor: pointer; }
+.mm-dt__proj.on { border-color: var(--color-brand); color: var(--color-brand); background: var(--color-brand-subtle); }
+.mm-dt__proj input { margin: 0; accent-color: var(--color-brand); }
 </style>

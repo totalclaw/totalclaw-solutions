@@ -131,6 +131,7 @@
           <MeetingsTab v-else-if="active === 'meetings'" ref="tabRef" @role="setRole('meetings', $event)" />
           <TasksTab v-else-if="active === 'tasks'" ref="tabRef" @role="setRole('tasks', $event)" />
           <ProjectsTab v-else-if="active === 'projects'" ref="tabRef" @role="setRole('projects', $event)" />
+          <BoardTab v-else-if="active === 'board' && me.canSeeBoard" ref="tabRef" @open-task="(id) => openLink({ kind: 'task', id })" />
         </template>
         <SettingsTab v-if="active === 'settings'" ref="tabRef" />
       </div>
@@ -154,6 +155,7 @@ import PageBackButton from '../components/PageBackButton.vue';
 import HomeTab from '../workbenches/meeting-mgmt/HomeTab.vue';
 import MeetingsTab from '../workbenches/meeting-mgmt/MeetingsTab.vue';
 import TasksTab from '../workbenches/meeting-mgmt/TasksTab.vue';
+import BoardTab from '../workbenches/meeting-mgmt/BoardTab.vue';
 import ProjectsTab from '../workbenches/meeting-mgmt/ProjectsTab.vue';
 import SettingsTab from '../workbenches/meeting-mgmt/SettingsTab.vue';
 import SetupWizard from '../workbenches/meeting-mgmt/SetupWizard.vue';
@@ -169,6 +171,8 @@ const TABS: Array<{ key: MmTab; title: string }> = [
   { key: 'meetings', title: i18nT('会议') },
   { key: 'tasks', title: i18nT('任务') },
   { key: 'projects', title: i18nT('项目') },
+  // 看板（2.1.0）：管理员 / 管理层看全公司，部门负责人看自己负责的部门；其他人看不到这个页签
+  { key: 'board', title: i18nT('看板') },
   { key: 'settings', title: i18nT('系统设置') },
 ];
 
@@ -188,7 +192,7 @@ const setupOpen = ref(false);
 
 const canAdmin = computed(() => !!me.value?.isAdmin || (boot.value?.settings.adminIds.length ?? 0) === 0);
 const canSwitch = computed(() => !!boot.value && (boot.value.canSwitchIdentity ?? (canAdmin.value || !!operatorAdminId.value)));
-const visibleTabs = computed(() => TABS.filter((t) => t.key !== 'settings' || !!me.value?.isAdmin));
+const visibleTabs = computed(() => TABS.filter((t) => (t.key !== 'settings' || !!me.value?.isAdmin) && (t.key !== 'board' || !!me.value?.canSeeBoard)));
 const identityKey = computed(() => `${me.value?.person?.id || 'none'}:${reloadKey.value}`);
 
 function badgeOf(k: MmTab): number {
@@ -318,6 +322,7 @@ watch(() => me.value?.person?.id, () => { for (const k of Object.keys(roleByTab)
 // 系统设置只对管理员显示
 watch([active, () => me.value?.isAdmin, boot], () => {
   if (boot.value && active.value === 'settings' && !me.value?.isAdmin) goTab('home');
+  if (boot.value && active.value === 'board' && !me.value?.canSeeBoard) goTab('home');
 });
 
 // 点了「转写完成 / 失败」的系统通知：主进程把窗口导航到 ?mmOpen=meeting:<id>，这里打开会议详情，再把参数去掉（刷新不重复打开）

@@ -9,9 +9,13 @@
         <span class="mm-tag" :class="taskTone(task)" data-test="mm-task-status">{{ taskLongStatus(task) }}</span>
         <h3>{{ task.title }}</h3>
         <p class="mm-td__meta">
-          <span>{{ task.deptName }} · {{ task.assigneeName }}</span>
+          <span>{{ $t('任务负责人 {name}', { name: ownerNames }) }}</span>
           <i aria-hidden="true">|</i>
-          <span>{{ $t('任务负责人 {name}', { name: task.ownerName }) }}</span>
+          <span data-test="mm-td-meta-lead">{{ $t('部门负责人 {name}', { name: leadName }) }}</span>
+          <template v-if="!execIsLead">
+            <i aria-hidden="true">|</i>
+            <span data-test="mm-td-meta-exec">{{ $t('执行人 {name}', { name: task.assigneeName }) }}</span>
+          </template>
           <i aria-hidden="true">|</i>
           <span :class="{ bad: task.overdue }">
             {{ $t('截止 {d}', { d: fmtDue(task.due) }) }}<template v-if="openObjection">{{ $t('（处理期间照常计时）') }}</template>
@@ -28,15 +32,30 @@
 
       <div class="mm-td__body">
         <!-- 详情 -->
-        <dl v-if="tab === 'detail'" class="mm-td__dl">
+        <template v-if="tab === 'detail'">
+        <dl class="mm-td__dl">
           <dt>{{ $t('来源会议') }}</dt>
-          <dd><button type="button" class="ss-link" @click="openLink({ kind: 'meeting', id: task.meetingId })">{{ task.meetingTitle || '—' }}</button></dd>
+          <dd class="mm-td__linkrow" data-test="mm-td-meeting">
+            <button v-if="task.meetingId" type="button" class="ss-link" @click="openLink({ kind: 'meeting', id: task.meetingId })">{{ task.meetingTitle || '—' }}</button>
+            <span v-else class="ss-muted">{{ $t('未关联会议') }}</span>
+            <button v-if="can.link && !form" type="button" class="ss-link sm" data-test="mm-td-link-edit" @click="openForm('link')"><i class="ri-links-line" aria-hidden="true"></i>{{ $t('修改关联') }}</button>
+          </dd>
           <dt>{{ $t('所属项目') }}</dt>
-          <dd><button type="button" class="ss-link" @click="openLink({ kind: 'project', id: task.projectId })">{{ task.projectName || '—' }}</button></dd>
+          <dd data-test="mm-td-project">
+            <button v-if="task.projectId" type="button" class="ss-link" @click="openLink({ kind: 'project', id: task.projectId })">{{ task.projectName || '—' }}</button>
+            <span v-else class="ss-muted">{{ $t('未挂项目') }}</span>
+          </dd>
           <dt>{{ $t('责任部门') }}</dt>
-          <dd><PersonChip :name="task.assigneeName" :dept="task.deptName" /></dd>
+          <dd>{{ task.deptLeadDeptName || task.deptName || '—' }}</dd>
           <dt>{{ $t('任务负责人') }}</dt>
-          <dd><PersonChip :name="task.ownerName" /></dd>
+          <dd class="mm-td__chips"><PersonChip v-for="o in owners" :key="o.id" :name="o.name" :dept="o.deptName" /></dd>
+          <dt>{{ $t('部门负责人') }}</dt>
+          <dd data-test="mm-td-lead"><PersonChip :name="leadName" :dept="task.deptLeadDeptName" /></dd>
+          <dt>{{ $t('执行人') }}</dt>
+          <dd data-test="mm-td-exec">
+            <span v-if="execIsLead" class="ss-muted">{{ $t('部门负责人自己') }}</span>
+            <PersonChip v-else :name="task.assigneeName" :dept="task.deptName" />
+          </dd>
           <dt>{{ $t('执行事项') }}</dt>
           <dd class="pre">{{ task.title }}</dd>
           <dt>{{ $t('交付标准') }}</dt>
@@ -50,16 +69,52 @@
           <template v-if="task.acceptedAt"><dt>{{ $t('接收时间') }}</dt><dd>{{ fmtMs(task.acceptedAt) }}</dd></template>
           <template v-if="task.doneAt"><dt>{{ $t('完成于') }}</dt><dd>{{ fmtMs(task.doneAt) }}</dd></template>
         </dl>
+        <TaskSupportBlock :text="task.support" />
+        </template>
 
         <!-- 进度记录 -->
         <div v-else-if="tab === 'progress'" class="mm-td__log">
-          <p v-if="!progressLog.length" class="ss-empty">{{ $t('还没有进度记录') }}</p>
-          <ol v-else class="mm-tl">
-            <li v-for="(p, i) in progressLog" :key="i">
+          <!-- 员工交的、等部门负责人审批的进展（2.1.0） -->
+          <section v-if="pending" class="mm-td__pending" data-test="mm-td-pending">
+            <header>
+              <span class="mm-tag warn">{{ $t('待审批') }}</span>
+              <b>{{ pending.kind === 'complete' ? $t('{name}申请标记完成', { name: nameOf(data.names, pending.by, pending.by) }) : $t('{name}提交了进展：{n}%', { name: nameOf(data.names, pending.by, pending.by), n: pct(pending.percent) }) }}</b>
+              <time>{{ fmtMdHm(pending.at) }}</time>
+            </header>
+            <p v-if="pending.note" class="mm-tl__note">{{ pending.note }}</p>
+            <ProgressAttachments :task-id="taskId" :attachments="pending.attachments" :links="pending.links" />
+            <p v-if="!can.approveProgress" class="ss-muted" data-test="mm-td-pending-wait">{{ $t('等待 {name} 审批，通过后才生效', { name: reviewerNames }) }}</p>
+            <div v-else class="mm-td__review" data-test="mm-td-review">
+              <label v-if="rejecting" class="ss-field"><span>{{ $t('驳回原因') }}</span><textarea v-model="rejectReason" rows="2" maxlength="500" :placeholder="$t('哪里不对、要补什么')" data-test="mm-td-reject-reason"></textarea></label>
+              <div class="ss-actions">
+                <template v-if="!rejecting">
+                  <button type="button" class="ss-btn primary sm" :disabled="busy" data-test="mm-td-approve" @click="review('approve')"><i class="ri-check-line"></i>{{ $t('批准') }}</button>
+                  <button type="button" class="ss-btn sm" :disabled="busy" data-test="mm-td-reject" @click="rejecting = true"><i class="ri-arrow-go-back-line"></i>{{ $t('驳回…') }}</button>
+                </template>
+                <template v-else>
+                  <button type="button" class="ss-btn sm danger" :disabled="busy || !rejectReason.trim()" data-test="mm-td-reject-submit" @click="review('reject')">{{ $t('确认驳回') }}</button>
+                  <button type="button" class="ss-link" @click="rejecting = false">{{ $t('取消') }}</button>
+                </template>
+              </div>
+            </div>
+          </section>
+          <section v-for="r in rejected" :key="r.id" class="mm-td__rejected" :data-test="`mm-td-rejected-${r.id}`">
+            <header>
+              <span class="mm-tag bad">{{ $t('已驳回') }}</span>
+              <b>{{ r.kind === 'complete' ? $t('完成申请') : $t('进展 {n}%', { n: pct(r.percent) }) }}</b>
+              <time>{{ fmtMdHm(r.at) }}</time>
+            </header>
+            <p class="mm-tl__note">{{ $t('{name}驳回：{reason}', { name: nameOf(data.names, r.review?.by || '', r.review?.by || ''), reason: r.review?.reason || '' }) }}</p>
+          </section>
+          <p v-if="!progressLog.length && !pending" class="ss-empty">{{ $t('还没有进度记录') }}</p>
+          <ol v-else-if="progressLog.length" class="mm-tl">
+            <li v-for="(p, i) in progressLog" :key="p.id || i">
               <i class="mm-tl__dot" aria-hidden="true"></i>
               <div>
                 <p><b>{{ nameOf(data.names, p.by, p.by) }}</b> {{ $t('更新进度到 {n}%', { n: pct(p.percent) }) }} · <span class="mm-tag sm" :class="statusTone(p.status)">{{ TASK_STATUS_LABEL[p.status] }}</span></p>
                 <p v-if="p.note" class="mm-tl__note">{{ p.note }}</p>
+                <ProgressAttachments :task-id="taskId" :attachments="p.attachments" :links="p.links" />
+                <p v-if="p.review" class="mm-tl__review">{{ $t('{name}审批通过', { name: nameOf(data.names, p.review.by, p.review.by) }) }}</p>
                 <time>{{ fmtMdHm(p.at) }}</time>
               </div>
             </li>
@@ -84,6 +139,8 @@
             <small>{{ task.status === 'not_started' ? $t('第一次更新进度后，任务从「未开始」变为「进行中」；做完了用「标记完成」') : $t('做完了用「标记完成」') }}</small>
           </p>
           <label class="ss-field"><span>{{ $t('说明') }}</span><textarea v-model="progressForm.note" rows="3" :placeholder="$t('这周做了什么、遇到什么问题')" data-test="mm-progress-note"></textarea></label>
+          <ProgressAttachInput ref="attachRef" :disabled="busy" />
+          <p v-if="needsReview" class="ss-note" data-test="mm-progress-review-hint"><i class="ri-shield-check-line"></i>{{ $t('提交后需要 {name} 审批，通过后才生效', { name: reviewerNames }) }}</p>
           <div class="ss-actions">
             <button type="button" class="ss-btn primary sm" :disabled="busy" data-test="mm-progress-submit" @click="submitProgress"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-check-line'"></i>{{ $t('提交进度') }}</button>
             <button type="button" class="ss-link" @click="form = ''">{{ $t('取消') }}</button>
@@ -91,8 +148,10 @@
         </section>
 
         <section v-if="form === 'assign'" class="mm-td__form" data-test="mm-form-assign">
-          <h4>{{ $t('指派给别人') }}</h4>
-          <p class="ss-muted">{{ $t('对方会收到「新任务待接收」的通知，接收后由对方更新进度；现在的进度和记录都保留。原来接收的人和任务负责人也会收到一条通知。') }}</p>
+          <h4>{{ assignAsLead ? $t('转给员工') : $t('改派给另一位部门负责人') }}</h4>
+          <p class="ss-muted">{{ assignAsLead
+            ? $t('交给员工去做：对方接收后由他更新进度，他交的进展要你审批才生效；现在的进度和记录都保留。')
+            : $t('换一位部门负责人接这个任务：对方会收到「新任务待接收」，现在的进度和记录都保留。原来的部门负责人和执行人也会收到一条通知。') }}</p>
           <label class="ss-field"><span>{{ $t('指派给') }}</span>
             <PersonSearchSelect v-model="assignForm.to" :people="people" :exclude="[task.assigneeId]" :aria-label="$t('指派给')" data-test="mm-assign-select" />
           </label>
@@ -105,17 +164,40 @@
 
         <section v-if="form === 'complete'" class="mm-td__form" data-test="mm-form-complete">
           <h4>{{ $t('标记完成') }}</h4>
-          <p class="ss-muted">{{ $t('标记后通知任务负责人 {name}；完成后不能再改进度。', { name: task.ownerName }) }}</p>
+          <p class="ss-muted">{{ $t('标记后通知任务负责人 {name}；完成后不能再改进度。', { name: ownerNames }) }}</p>
           <label class="ss-field"><span>{{ $t('完成说明（可选）') }}</span><textarea v-model="completeNote" rows="3" :placeholder="$t('交付物放在哪里、和交付标准的对照')"></textarea></label>
+          <ProgressAttachInput ref="attachRef" :disabled="busy" />
+          <p v-if="needsReview" class="ss-note" data-test="mm-complete-review-hint"><i class="ri-shield-check-line"></i>{{ $t('提交后需要 {name} 审批，通过后才算完成', { name: reviewerNames }) }}</p>
           <div class="ss-actions">
             <button type="button" class="ss-btn primary sm" :disabled="busy" data-test="mm-complete-submit" @click="submitComplete"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-check-double-line'"></i>{{ $t('确认完成') }}</button>
             <button type="button" class="ss-link" @click="form = ''">{{ $t('取消') }}</button>
           </div>
         </section>
 
+        <section v-if="form === 'link'" class="mm-td__form" data-test="mm-form-link">
+          <h4>{{ $t('修改任务关联') }}</h4>
+          <p class="ss-muted">{{ $t('任务可以不挂项目、不关联会议；只能挂到你所在的、进行中的项目。') }}</p>
+          <label class="ss-field"><span>{{ $t('所属项目') }}</span>
+            <select v-model="linkForm.projectId" data-test="mm-link-project">
+              <option value="">{{ $t('不挂项目') }}</option>
+              <option v-for="p in linkOptions.projects" :key="p.id" :value="p.id">{{ p.name }}</option>
+            </select>
+          </label>
+          <label class="ss-field"><span>{{ $t('来源会议') }}</span>
+            <select v-model="linkForm.meetingId" data-test="mm-link-meeting">
+              <option value="">{{ $t('不关联会议') }}</option>
+              <option v-for="m in linkOptions.meetings" :key="m.id" :value="m.id">{{ m.title }}</option>
+            </select>
+          </label>
+          <div class="ss-actions">
+            <button type="button" class="ss-btn primary sm" :disabled="busy" data-test="mm-link-submit" @click="submitLink"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-check-line'"></i>{{ $t('保存') }}</button>
+            <button type="button" class="ss-link" @click="form = ''">{{ $t('取消') }}</button>
+          </div>
+        </section>
+
         <section v-if="form === 'raise'" class="mm-td__form" data-test="mm-form-raise">
           <h4>{{ raiseTitle }}</h4>
-          <p class="ss-muted">{{ $t('提交后由任务负责人 {name} 复核；处理期间任务照常计时，原截止日有效。', { name: task.ownerName }) }}</p>
+          <p class="ss-muted">{{ $t('提交后由任务负责人 {name} 复核；处理期间任务照常计时，原截止日有效。', { name: ownerNames }) }}</p>
           <div class="mm-td__radios" role="radiogroup" :aria-label="$t('分歧点')">
             <label v-for="(label, key) in OBJECTION_TARGET_LABEL" :key="key" :class="{ on: raiseForm.target === key }">
               <input v-model="raiseForm.target" type="radio" :value="key" />{{ label }}
@@ -137,7 +219,7 @@
         <button v-if="can.progress" type="button" class="ss-btn primary" :disabled="busy" data-test="mm-task-progress" @click="openForm('progress')"><i class="ri-line-chart-line"></i>{{ $t('更新进度') }}</button>
         <button v-if="can.complete" type="button" class="ss-btn" :disabled="busy" data-test="mm-task-complete" @click="openForm('complete')"><i class="ri-check-double-line"></i>{{ $t('标记完成') }}</button>
         <button v-if="can.change" type="button" class="ss-btn ghost" :disabled="busy" data-test="mm-task-change" @click="openForm('raise')"><i class="ri-edit-2-line"></i>{{ $t('申请变更') }}</button>
-        <button v-if="can.assign" type="button" class="ss-btn" :disabled="busy" data-test="mm-task-assign" @click="openForm('assign')"><i class="ri-user-shared-line"></i>{{ $t('指派') }}</button>
+        <button v-if="can.assign" type="button" class="ss-btn" :disabled="busy" data-test="mm-task-assign" @click="openForm('assign')"><i class="ri-user-shared-line"></i>{{ assignAsLead ? $t('转给员工') : $t('改派') }}</button>
       </footer>
     </template>
   </aside>
@@ -149,7 +231,10 @@
  * 页签 详情 / 进度记录 / 异议与变更。按钮只按 task.get 返回的 can 显示，权限在主进程校验。
  */
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
-import type { MmObjection, MmTaskStatus, MmTaskView } from '../../../shared/meetingMgmt/types';
+import type { MmObjection, MmProgressSubmission, MmTaskStatus, MmTaskView } from '../../../shared/meetingMgmt/types';
+import ProgressAttachments from './ProgressAttachments.vue';
+import ProgressAttachInput from './ProgressAttachInput.vue';
+import TaskSupportBlock from './TaskSupportBlock.vue';
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import ObjectionPanel from './ObjectionPanel.vue';
@@ -169,8 +254,14 @@ interface TaskGet {
   task: MmTaskView;
   names: NameMap;
   can: TaskCan;
-  /** 主进程额外带的所属项目（项目负责人用于判断身份角色） */
-  project?: { id: string; name: string; status: string; ownerId: string };
+  /** 主进程额外带的所属项目（项目负责人用于判断身份角色）；2.1.0 起任务可以不挂项目（null） */
+  project?: { id: string; name: string; status: string; ownerId: string } | null;
+  /** 2.1.0 三个角色 */
+  roles?: { ownerIds: string[]; deptLeadId: string; executorId: string };
+  /** 执行人交的进展要不要审批、谁来审 */
+  review?: { needed: boolean; reviewerIds: string[] };
+  pendingProgress?: MmProgressSubmission | null;
+  rejectedProgress?: MmProgressSubmission[];
 }
 type TabKey = 'detail' | 'progress' | 'objection';
 const TABS: Array<{ key: TabKey; title: string }> = [
@@ -185,7 +276,12 @@ const loading = ref(false);
 const busy = ref(false);
 const error = ref('');
 const tab = ref<TabKey>('detail');
-const form = ref<'' | 'progress' | 'complete' | 'raise' | 'assign'>('');
+const form = ref<'' | 'progress' | 'complete' | 'raise' | 'assign' | 'link'>('');
+const attachRef = ref<InstanceType<typeof ProgressAttachInput> | null>(null);
+const rejecting = ref(false);
+const rejectReason = ref('');
+const linkForm = reactive({ projectId: '', meetingId: '' });
+const linkOptions = reactive({ projects: [] as Array<{ id: string; name: string }>, meetings: [] as Array<{ id: string; title: string }> });
 const assignForm = reactive({ to: '', note: '' });
 const people = ref<MmPeople | null>(null);
 // 状态由主进程按规则推进（更新进度 → 进行中），界面只展示，固定传 in_progress
@@ -197,6 +293,19 @@ const task = computed(() => data.value?.task ?? null);
 const can = computed<TaskCan>(() => data.value?.can ?? {});
 const openObjection = computed(() => !!task.value && hasOpenObjection(task.value));
 const hasFooter = computed(() => !!(can.value.accept || can.value.object || can.value.progress || can.value.complete || can.value.change || can.value.assign));
+const meId = computed(() => mmBoot.value?.me.person?.id || '');
+/** 任务负责人（带部门）：主进程给的 owners；老数据退回 ownerName */
+const owners = computed(() => task.value?.owners?.length ? task.value.owners : (task.value?.ownerName ? [{ id: task.value.ownerId, name: task.value.ownerName }] : []));
+const ownerNames = computed(() => owners.value.map((o) => o.name).join(i18nT('、')) || '—');
+const leadId = computed(() => data.value?.roles?.deptLeadId || task.value?.deptLeadId || task.value?.assigneeId || '');
+const leadName = computed(() => task.value?.deptLeadName || (data.value ? nameOf(data.value.names, leadId.value, '') : '') || task.value?.assigneeName || '—');
+const execIsLead = computed(() => !!task.value && leadId.value === task.value.assigneeId);
+/** 指派按钮的意思：我是部门负责人 → 转给员工；否则（任务负责人）→ 改派给另一位部门负责人 */
+const assignAsLead = computed(() => !!meId.value && leadId.value === meId.value);
+const pending = computed(() => data.value?.pendingProgress ?? null);
+const rejected = computed(() => [...(data.value?.rejectedProgress ?? [])].sort((a, b) => b.at - a.at).slice(0, 3));
+const needsReview = computed(() => !!data.value?.review?.needed);
+const reviewerNames = computed(() => (data.value?.review?.reviewerIds ?? []).map((id) => nameOf(data.value!.names, id, id)).join(i18nT('、')) || i18nT('部门负责人'));
 const progressLog = computed(() => [...(task.value?.progressLog ?? [])].sort((a, b) => b.at - a.at));
 const raiseTitle = computed(() => (can.value.object ? i18nT('提出异议') : i18nT('申请变更')));
 
@@ -238,9 +347,23 @@ watch(() => props.taskId, () => {
 }, { immediate: true });
 watch(() => props.refreshSeq, () => { void load(false); });
 
-function openForm(kind: 'progress' | 'complete' | 'raise' | 'assign'): void {
+function openForm(kind: 'progress' | 'complete' | 'raise' | 'assign' | 'link'): void {
   const t = task.value;
   if (!t) return;
+  if (kind === 'link') {
+    Object.assign(linkForm, { projectId: t.projectId || '', meetingId: t.meetingId || '' });
+    void Promise.all([
+      mm<Array<{ id: string; name: string }>>('project.list', { status: 'active' }).catch(() => []),
+      mm<Array<{ id: string; title: string }>>('meeting.list', {}).catch(() => []),
+    ]).then(([ps, ms]) => {
+      if (unmounted) return;
+      linkOptions.projects = (ps ?? []).map((p) => ({ id: p.id, name: p.name }));
+      // 当前挂着的项目 / 会议不在可选列表里（比如项目已结项）也要显示出来，免得一打开就被改掉
+      if (t.projectId && !linkOptions.projects.some((p) => p.id === t.projectId)) linkOptions.projects.unshift({ id: t.projectId, name: t.projectName || t.projectId });
+      linkOptions.meetings = (ms ?? []).map((m) => ({ id: m.id, title: m.title }));
+      if (t.meetingId && !linkOptions.meetings.some((m) => m.id === t.meetingId)) linkOptions.meetings.unshift({ id: t.meetingId, title: t.meetingTitle || t.meetingId });
+    });
+  }
   if (kind === 'progress') Object.assign(progressForm, { percent: pct(t.percent), note: '' });
   if (kind === 'complete') completeNote.value = '';
   if (kind === 'assign') {
@@ -283,12 +406,39 @@ function submitAssign(): Promise<void> {
 function accept(): Promise<void> {
   return run('task.accept', { id: props.taskId }, i18nT('已接收任务'));
 }
+/** 附件和链接（2.1.0）：先在界面上核对一遍（超大、链接格式），主进程还会再核对 */
+function extras(): Record<string, unknown> | null {
+  const a = attachRef.value;
+  if (!a) return {};
+  const err = a.check();
+  if (err) { a.setError(err); return null; }
+  const files = a.paths();
+  const links = a.links();
+  return { ...(files.length ? { files } : {}), ...(links.length ? { links } : {}) };
+}
 function submitProgress(): Promise<void> {
+  const x = extras();
+  if (!x) return Promise.resolve();
   const percent = Math.max(0, Math.min(100, Math.round(Number(progressForm.percent) || 0)));
-  return run('task.progress', { id: props.taskId, percent, note: progressForm.note.trim(), status: 'in_progress' }, i18nT('进度已更新'));
+  return run('task.progress', { id: props.taskId, percent, note: progressForm.note.trim(), status: 'in_progress', ...x },
+    needsReview.value ? i18nT('已提交，等待审批') : i18nT('进度已更新'));
 }
 function submitComplete(): Promise<void> {
-  return run('task.complete', { id: props.taskId, note: completeNote.value.trim() || undefined }, i18nT('已标记完成，已通知任务负责人'));
+  const x = extras();
+  if (!x) return Promise.resolve();
+  return run('task.complete', { id: props.taskId, note: completeNote.value.trim() || undefined, ...x },
+    needsReview.value ? i18nT('已提交完成申请，等待审批') : i18nT('已标记完成，已通知任务负责人'));
+}
+function review(decision: 'approve' | 'reject'): Promise<void> {
+  return run('task.progress.review', { id: props.taskId, decision, ...(decision === 'reject' ? { reason: rejectReason.value.trim() } : {}) },
+    decision === 'approve' ? i18nT('已通过，进展已生效') : i18nT('已驳回，对方会收到原因')).then(() => {
+    if (!error.value) { rejecting.value = false; rejectReason.value = ''; }
+  });
+}
+function submitLink(): Promise<void> {
+  const t = task.value;
+  if (!t) return Promise.resolve();
+  return run('task.link', { id: props.taskId, projectId: linkForm.projectId, meetingId: linkForm.meetingId }, i18nT('任务关联已保存'));
 }
 function submitRaise(): Promise<void> {
   const payload: Record<string, unknown> = {
@@ -346,6 +496,16 @@ function submitRaise(): Promise<void> {
 .mm-td__radios label.on { border-color: var(--color-brand); color: var(--color-brand); background: var(--color-brand-subtle); font-weight: 700; }
 .mm-td__radios input { position: absolute; opacity: 0; pointer-events: none; }
 .mm-td__radios label:focus-within { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.mm-td__chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.mm-td__linkrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mm-td__linkrow .ss-link.sm { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; }
+.mm-td__pending, .mm-td__rejected { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--radius-5); border: 1px solid color-mix(in srgb, var(--color-warning) 35%, var(--color-border-subtle)); background: color-mix(in srgb, var(--color-warning) 6%, var(--color-bg-card)); margin-bottom: 12px; }
+.mm-td__rejected { border-color: color-mix(in srgb, var(--color-danger) 28%, var(--color-border-subtle)); background: color-mix(in srgb, var(--color-danger) 4%, var(--color-bg-card)); }
+.mm-td__pending header, .mm-td__rejected header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.mm-td__pending time, .mm-td__rejected time { margin-inline-start: auto; font-size: 12px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.mm-td__pending .ss-muted { margin: 0; font-size: 12.5px; }
+.mm-td__review { display: grid; gap: 8px; }
+.mm-tl__review { color: var(--color-success); font-size: 12px; }
 .mm-td__foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 24px; border-top: 1px solid var(--color-border-subtle); background: var(--color-bg-card); }
 .mm-tag { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: var(--radius-2); font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--color-bg-hover); color: var(--color-text-secondary); }
 .mm-tag.sm { padding: 0 6px; font-size: 11.5px; }

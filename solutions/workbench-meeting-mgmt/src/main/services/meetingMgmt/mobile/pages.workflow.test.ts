@@ -277,12 +277,13 @@ describe('手机页 · 任务指派给别人', () => {
     const m = mount('/m?t=tok#/task/t1', (a, p) => {
       if (a === 'boot') return bootOf(ME);
       if (a === 'people.list') return PEOPLE;
-      if (a === 'task.get') return { task: current, names: NAMES, can: { progress: true, assign: true } };
+      if (a === 'task.get') return { task: current, names: NAMES, roles: { ownerIds: ['p2'], deptLeadId: 'p1', executorId: 'p1' }, can: { progress: true, assign: true } };
       if (a === 'task.assign') { current = task({ assigneeId: p.assigneeId, assigneeName: '周婷', status: 'to_accept' }); return current; }
       return { ok: true };
     });
+    // 2.1.0 三个角色：部门负责人看到的是「转给员工」（任务负责人看到「改派」，员工没有这个按钮）
     const b = await waitFor(() => $('[data-act="taskAssign"]'));
-    expect(b.textContent).toBe('指派');
+    expect(b.textContent).toBe('转给员工');
     b.click();
     await inSheet('#pk-list .pick-row');
     const rows = [...document.querySelectorAll('.mask.show #pk-list .pick-row')].map((r) => r.textContent || '');

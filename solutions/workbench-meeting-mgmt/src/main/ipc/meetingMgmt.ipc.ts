@@ -282,6 +282,30 @@ export function registerMeetingMgmtHandlers(deps: WorkbenchIpcDeps): () => void 
       if (!paths.length) return null;
       return service.dispatchPc('org.import', { path: paths[0] });
     },
+    /** 进展附件（2.1.0）：弹选择框选文件（多选），只回文件名和大小给界面显示，路径提交进展时带上 */
+    'task.pickAttachments': async () => {
+      const paths = await pick({ title: i18nT('选择要附上的文件'), properties: ['openFile', 'multiSelections'] });
+      return paths.map((path) => {
+        let size = 0;
+        try { size = statSync(path).size; } catch { /* 选完又被删了：提交时会报 */ }
+        return { path, name: basename(path), size, image: /\.(png|jpe?g|gif|webp|bmp)$/i.test(path) };
+      });
+    },
+    /** 用本机程序打开进展附件（只开这个任务附件目录里的文件，看得到任务的人才能开） */
+    'task.attachment.open': async (p) => {
+      const info = await service.dispatchPc('task.attachment', p) as { path: string };
+      const err = await openPathGuarded(info.path);
+      if (err) throw new Error(i18nT('打开文件失败：{p0}', { p0: err }));
+      return true;
+    },
+    /** 进展附件里的图片缩略图（只给图片，且不超过 8MB；界面用 data: 地址显示） */
+    'task.attachment.preview': async (p) => {
+      const info = await service.dispatchPc('task.attachment', p) as { path: string; kind: string; size: number };
+      if (info.kind !== 'image' || info.size > 8 * 1024 * 1024) return null;
+      const ext = extname(info.path).toLowerCase();
+      const mime = ext === '.png' ? 'image/png' : ext === '.gif' ? 'image/gif' : ext === '.webp' ? 'image/webp' : ext === '.bmp' ? 'image/bmp' : 'image/jpeg';
+      return `data:${mime};base64,${(await fsp.readFile(info.path)).toString('base64')}`;
+    },
     'file.open': async (p) => {
       const path = service.resolveMeetingFile(service.pcActorId(), p);
       const err = await openPathGuarded(path);

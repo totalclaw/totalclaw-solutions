@@ -70,6 +70,7 @@ function make(dirName: string, over: Partial<MmExternals> = {}) {
   };
   let enrollN = 0;
   const ext: MmExternals = {
+    generateSupport: vi.fn(async () => ({})),
     runMeetingPipeline: pipeline(),
     generatePlan: vi.fn(async () => ({ generatedAt: clock.now, summary: '', items: [] })),
     organizeMinutes: vi.fn(async ({ segments }) => ({

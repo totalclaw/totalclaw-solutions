@@ -1,8 +1,11 @@
 <template>
   <div class="mm-tasks" data-test="mm-tasks-tab">
-    <header class="mm-pagehead">
-      <h2>{{ $t('任务') }}</h2>
-      <p>{{ $t('会议决议拆出的任务，在这里接收、跟进、处理异议') }}</p>
+    <header class="mm-pagehead mm-tasks__head">
+      <div>
+        <h2>{{ $t('任务') }}</h2>
+        <p>{{ $t('会议决议拆出的任务和直接新建的任务，在这里接收、跟进、处理异议') }}</p>
+      </div>
+      <button type="button" class="ss-btn primary" data-test="mm-task-create" @click="createOpen = true"><i class="ri-add-line" aria-hidden="true"></i>{{ $t('新建任务') }}</button>
     </header>
 
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
@@ -10,7 +13,7 @@
     <section class="mm-tasks__card">
       <div class="mm-tasks__main">
         <!--
-          筛选（2026-12-02 统一样式）：同一个筛选控件 FilterMenu。表格里有对应列的在表头筛（任务名称 / 部门负责人 / 截止 / 状态），
+          筛选（2026-12-02 统一样式）：同一个筛选控件 FilterMenu。表格里有对应列的在表头筛（任务名称 / 部门负责人 / 执行人 / 截止 / 状态），
           没有对应列的放在顶部这一行（项目 / 会议 / 派发人）。
         -->
         <div class="mm-tasks__bar" data-test="mm-tasks-filters">
@@ -50,8 +53,11 @@
               </p>
             </FilterMenu>
           </template>
+          <template #head-lead>
+            <FilterMenu v-model="filter.deptLeadId" variant="head" :label="$t('部门负责人')" :options="options.leads" :hint="$t('部门负责人（接下任务、可以转给员工、审批员工交的进展）')" data-test="mm-tasks-lead" />
+          </template>
           <template #head-assignee>
-            <FilterMenu v-model="filter.assigneeId" variant="head" :label="$t('部门负责人')" :options="options.assignees" :hint="$t('部门负责人（接收并执行任务的人）')" data-test="mm-tasks-assignee" />
+            <FilterMenu v-model="filter.assigneeId" variant="head" :label="$t('执行人')" :options="options.assignees" :hint="$t('执行人（实际干活、交进展的人；部门负责人没转给员工时就是他自己）')" data-test="mm-tasks-assignee" />
           </template>
           <template #head-due>
             <FilterMenu variant="head" :label="$t('截止')" :active="!!(filter.dueFrom || filter.dueTo)" :value="dueText" data-test="mm-tasks-due">
@@ -81,6 +87,7 @@
     </section>
 
     <TaskDetailDialog v-if="selectedId" :key="selectedId" :task-id="selectedId" :refresh-seq="detailSeq" @close="selectedId = ''" @changed="reload" @role="setRole" />
+    <TaskCreateDialog v-if="createOpen" @close="createOpen = false" @created="onCreated" />
   </div>
 </template>
 
@@ -98,8 +105,9 @@ import { t as i18nT } from '../../i18n';
 import TaskTable from './TaskTable.vue';
 import FilterMenu from './FilterMenu.vue';
 import TaskDetailDialog from './TaskDetailDialog.vue';
+import TaskCreateDialog from './TaskCreateDialog.vue';
 import { errorMessage, mm, mmNav, mmRole, onMmEvent } from './shared';
-import { applyTaskFilter, dueRangeOf, taskFilterOptions, type TaskFilter } from './pagesLogic';
+import { applyTaskFilter, dueRangeOf, MM_NO_PROJECT, taskFilterOptions, type TaskFilter } from './pagesLogic';
 import '../service-settlement/styles.css';
 
 type ViewKey = 'received' | 'all' | 'assigned';
@@ -135,7 +143,7 @@ function presetRange(key: DuePreset): { dueFrom: string; dueTo: string } | null 
   return dueRangeOf(p.days);
 }
 function initialFilter(): TaskFilter {
-  return { projectId: '', meetingId: '', name: '', assigneeId: '', ownerId: '', status: '', ...presetRange('any')! };
+  return { projectId: '', meetingId: '', name: '', assigneeId: '', deptLeadId: '', ownerId: '', status: '', ...presetRange('any')! };
 }
 
 const view = ref<ViewKey>('all');
@@ -153,12 +161,21 @@ const options = computed(() => ({ projects: projectOptions.value, ...taskFilterO
 const projectOptions = computed(() => {
   const map = new Map<string, { id: string; label: string; count: number }>();
   for (const t of tasks.value) {
-    const o = map.get(t.projectId) ?? { id: t.projectId, label: t.projectName || t.projectId, count: 0 };
+    // 没挂项目的任务归到「未挂项目」这一项（2.1.0）
+    const id = t.projectId || MM_NO_PROJECT;
+    const o = map.get(id) ?? { id, label: t.projectId ? (t.projectName || t.projectId) : i18nT('未挂项目'), count: 0 };
     o.count += 1;
-    map.set(t.projectId, o);
+    map.set(id, o);
   }
   return [...map.values()];
 });
+const createOpen = ref(false);
+/** 新建好的任务：刷新列表并打开它 */
+async function onCreated(t: MmTaskView): Promise<void> {
+  createOpen.value = false;
+  await reload();
+  if (t?.id) selectedId.value = t.id;
+}
 const shown = computed(() => applyTaskFilter(tasks.value, filter));
 /** 其它条件都满足、只被截止日期挡住的件数（别让人以为任务没了） */
 const hiddenByDue = computed(() => {
@@ -197,6 +214,7 @@ watch(options, (o) => {
   if (filter.projectId && !o.projects.some((x) => x.id === filter.projectId)) filter.projectId = '';
   if (filter.meetingId && !o.meetings.some((x) => x.id === filter.meetingId)) filter.meetingId = '';
   if (filter.assigneeId && !o.assignees.some((x) => x.id === filter.assigneeId)) filter.assigneeId = '';
+  if (filter.deptLeadId && !o.leads.some((x) => x.id === filter.deptLeadId)) filter.deptLeadId = '';
   if (filter.ownerId && !o.owners.some((x) => x.id === filter.ownerId)) filter.ownerId = '';
   if (filter.status && !o.statuses.some((x) => x.id === filter.status)) filter.status = '';
 });
@@ -279,6 +297,8 @@ onBeforeUnmount(() => {
 .mm-tasks { display: grid; gap: 16px; }
 .mm-pagehead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .mm-pagehead h2 { margin: 0; font-size: 22px; font-weight: 700; }
+.mm-tasks__head { justify-content: space-between; align-items: flex-end; }
+.mm-tasks__head > div { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; min-width: 0; }
 .mm-pagehead p { margin: 0; color: var(--color-text-secondary); font-size: 13px; }
 .mm-tasks__card { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--color-border); border-radius: var(--radius-6); background: var(--color-bg-card); overflow: clip; min-height: 480px; }
 .mm-tasks__main { min-width: 0; padding: 18px 18px 22px; display: grid; gap: 14px; align-content: start; }

@@ -18,6 +18,14 @@
       "from": "main/ipc/meetingMgmt.ipc.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/board.test.ts",
+      "from": "main/services/meetingMgmt/board.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/board.ts",
+      "from": "main/services/meetingMgmt/board.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/cloudAsr.test.ts",
       "from": "main/services/meetingMgmt/cloudAsr.test.ts"
     },
@@ -48,6 +56,10 @@
     {
       "path": "src/main/services/meetingMgmt/mobile/clientCommon.ts",
       "from": "main/services/meetingMgmt/mobile/clientCommon.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/mobile/pages.tasks21.test.ts",
+      "from": "main/services/meetingMgmt/mobile/pages.tasks21.test.ts"
     },
     {
       "path": "src/main/services/meetingMgmt/mobile/pages.test.ts",
@@ -98,6 +110,14 @@
       "from": "main/services/meetingMgmt/orgImport.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/pipeline/asrChunks.test.ts",
+      "from": "main/services/meetingMgmt/pipeline/asrChunks.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/pipeline/asrChunks.ts",
+      "from": "main/services/meetingMgmt/pipeline/asrChunks.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/pipeline/audio.robust.test.ts",
       "from": "main/services/meetingMgmt/pipeline/audio.robust.test.ts"
     },
@@ -126,16 +146,8 @@
       "from": "main/services/meetingMgmt/pipeline/diarize.ts"
     },
     {
-      "path": "src/main/services/meetingMgmt/pipeline/asrChunks.test.ts",
-      "from": "main/services/meetingMgmt/pipeline/asrChunks.test.ts"
-    },
-    {
       "path": "src/main/services/meetingMgmt/pipeline/glossaryTransplant.test.ts",
       "from": "main/services/meetingMgmt/pipeline/glossaryTransplant.test.ts"
-    },
-    {
-      "path": "src/main/services/meetingMgmt/pipeline/asrChunks.ts",
-      "from": "main/services/meetingMgmt/pipeline/asrChunks.ts"
     },
     {
       "path": "src/main/services/meetingMgmt/pipeline/glossaryTransplant.ts",
@@ -220,6 +232,10 @@
     {
       "path": "src/main/services/meetingMgmt/pipeline/slice.ts",
       "from": "main/services/meetingMgmt/pipeline/slice.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/pipeline/support.ts",
+      "from": "main/services/meetingMgmt/pipeline/support.ts"
     },
     {
       "path": "src/main/services/meetingMgmt/pipeline/testHelpers.ts",
@@ -318,6 +334,10 @@
       "from": "main/services/meetingMgmt/service.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/service.v21.test.ts",
+      "from": "main/services/meetingMgmt/service.v21.test.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/service.workflow.test.ts",
       "from": "main/services/meetingMgmt/service.workflow.test.ts"
     },
@@ -370,6 +390,18 @@
       "from": "main/services/meetingMgmt/wecomAiBot.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/wecomRelay.test.ts",
+      "from": "main/services/meetingMgmt/wecomRelay.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/wecomRelay.ts",
+      "from": "main/services/meetingMgmt/wecomRelay.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/wecomUntrusted.i18n.test.ts",
+      "from": "main/services/meetingMgmt/wecomUntrusted.i18n.test.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/wecomWebhook.test.ts",
       "from": "main/services/meetingMgmt/wecomWebhook.test.ts"
     },
@@ -384,6 +416,14 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/AsrModelPicker.vue",
       "from": "renderer/workbenches/meeting-mgmt/AsrModelPicker.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/BoardTab.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/BoardTab.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/BoardTab.vue",
+      "from": "renderer/workbenches/meeting-mgmt/BoardTab.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/FilterMenu.vue",
@@ -446,24 +486,32 @@
       "from": "renderer/workbenches/meeting-mgmt/PersonSearchSelect.vue"
     },
     {
-      "path": "src/renderer/workbenches/meeting-mgmt/PlanPanel.vue",
-      "from": "renderer/workbenches/meeting-mgmt/PlanPanel.vue"
+      "path": "src/renderer/workbenches/meeting-mgmt/PlanChat.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/PlanChat.test.ts"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/PlanChat.vue",
       "from": "renderer/workbenches/meeting-mgmt/PlanChat.vue"
     },
     {
-      "path": "src/renderer/workbenches/meeting-mgmt/PlanChat.test.ts",
-      "from": "renderer/workbenches/meeting-mgmt/PlanChat.test.ts"
+      "path": "src/renderer/workbenches/meeting-mgmt/PlanItemSupport.vue",
+      "from": "renderer/workbenches/meeting-mgmt/PlanItemSupport.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/PlanPanel.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/PlanPanel.test.ts"
     },
     {
-      "path": "src/renderer/workbenches/meeting-mgmt/planDraft.ts",
-      "from": "renderer/workbenches/meeting-mgmt/planDraft.ts"
+      "path": "src/renderer/workbenches/meeting-mgmt/PlanPanel.vue",
+      "from": "renderer/workbenches/meeting-mgmt/PlanPanel.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/ProgressAttachInput.vue",
+      "from": "renderer/workbenches/meeting-mgmt/ProgressAttachInput.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/ProgressAttachments.vue",
+      "from": "renderer/workbenches/meeting-mgmt/ProgressAttachments.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/ProjectColumns.test.ts",
@@ -590,12 +638,20 @@
       "from": "renderer/workbenches/meeting-mgmt/SpeechClips.test.ts"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/TaskCreateDialog.vue",
+      "from": "renderer/workbenches/meeting-mgmt/TaskCreateDialog.vue"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/TaskDetailDialog.vue",
       "from": "renderer/workbenches/meeting-mgmt/TaskDetailDialog.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/TaskDetailPanel.vue",
       "from": "renderer/workbenches/meeting-mgmt/TaskDetailPanel.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/TaskSupportBlock.vue",
+      "from": "renderer/workbenches/meeting-mgmt/TaskSupportBlock.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/TaskTable.vue",
@@ -654,6 +710,10 @@
       "from": "renderer/workbenches/meeting-mgmt/pagesLogic.ts"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/planDraft.ts",
+      "from": "renderer/workbenches/meeting-mgmt/planDraft.ts"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/projectGantt.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/projectGantt.test.ts"
     },
@@ -666,6 +726,10 @@
       "from": "renderer/workbenches/meeting-mgmt/shared.ts"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/supportMd.ts",
+      "from": "renderer/workbenches/meeting-mgmt/supportMd.ts"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/useClipExport.ts",
       "from": "renderer/workbenches/meeting-mgmt/useClipExport.ts"
     },
@@ -674,20 +738,16 @@
       "from": "renderer/workbenches/meeting-mgmt/usePaneFit.ts"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/v21.ui.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/v21.ui.test.ts"
+    },
+    {
+      "path": "src/shared/meetingMgmt/board.ts",
+      "from": "shared/meetingMgmt/board.ts"
+    },
+    {
       "path": "src/shared/meetingMgmt/types.ts",
       "from": "shared/meetingMgmt/types.ts"
-    },
-    {
-      "path": "src/main/services/meetingMgmt/wecomRelay.ts",
-      "from": "main/services/meetingMgmt/wecomRelay.ts"
-    },
-    {
-      "path": "src/main/services/meetingMgmt/wecomRelay.test.ts",
-      "from": "main/services/meetingMgmt/wecomRelay.test.ts"
-    },
-    {
-      "path": "src/main/services/meetingMgmt/wecomUntrusted.i18n.test.ts",
-      "from": "main/services/meetingMgmt/wecomUntrusted.i18n.test.ts"
     }
   ],
   "sdkFiles": []

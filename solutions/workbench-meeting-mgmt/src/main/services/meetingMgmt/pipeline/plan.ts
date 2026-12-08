@@ -128,8 +128,8 @@ export function defaultDue(text: string, today: string): string {
   return addDays(today, URGENT_WORDS.some(w => text.includes(w)) ? 7 : 14);
 }
 
-function hostDept(meeting: MmMeeting, project: MmProject, org: MmOrg): string | null {
-  for (const pid of [meeting.hostId, project.ownerId, meeting.createdBy]) {
+function hostDept(meeting: MmMeeting, project: MmProject | undefined, org: MmOrg): string | null {
+  for (const pid of [meeting.hostId, project?.ownerId, meeting.createdBy]) {
     const p = org.people.find(x => x.id === pid);
     if (p && org.depts.some(d => d.id === p.deptId)) return p.deptId;
   }
@@ -137,7 +137,7 @@ function hostDept(meeting: MmMeeting, project: MmProject, org: MmOrg): string | 
 }
 
 /** 规则兜底：每条决议按点到的部门拆项 */
-export function fallbackPlanItems(decisions: MmDecision[], meeting: MmMeeting, project: MmProject, org: MmOrg, today: string): MmPlanItem[] {
+export function fallbackPlanItems(decisions: MmDecision[], meeting: MmMeeting, project: MmProject | undefined, org: MmOrg, today: string): MmPlanItem[] {
   const items: MmPlanItem[] = [];
   const fallbackDept = hostDept(meeting, project, org);
   for (const d of decisions) {
@@ -167,8 +167,15 @@ function fallbackSummary(meeting: MmMeeting, decisions: MmDecision[], items: MmP
   return lines.join('\n');
 }
 
-export async function generatePlan(i: { meeting: MmMeeting; project: MmProject; org: MmOrg; today: string; prompt?: string; llm: MmLlm }): Promise<MmPlan> {
-  const { meeting, project, org, today } = i;
+/**
+ * 2.1.0 起会议可以不挂项目、也可以关联多个项目：project 是第一个关联项目（可以没有），projects 是全部关联项目。
+ * 关联了多个项目时让模型给每项任务建议一个（只能选列出来的，或不挂）；只有一个 / 没有时不问。
+ */
+export async function generatePlan(i: { meeting: MmMeeting; project?: MmProject; projects?: MmProject[]; org: MmOrg; today: string; prompt?: string; llm: MmLlm }): Promise<MmPlan> {
+  const { meeting, org, today } = i;
+  const projects = i.projects ?? (i.project ? [i.project] : []);
+  const project = i.project ?? projects[0];
+  const projectLabel = projects.map((p) => p.name).join('、');
   let decisions = meeting.decisions || [];
   if (!decisions.length && meeting.segments?.length) decisions = fallbackDecisions(meeting.segments);
   const depts = org.depts;
@@ -187,10 +194,11 @@ export async function generatePlan(i: { meeting: MmMeeting; project: MmProject; 
   try {
     const raw = await i.llm(planPrompt({
       today,
-      meeting: `${meeting.title} (${project.name})`,
+      meeting: projectLabel ? `${meeting.title} (${projectLabel})` : meeting.title,
       depts: depts.map(d => `${d.id}: ${d.name}`).join('\n'),
       decisions: decisions.map((d, k) => `${k + 1}. ${d.text}`).join('\n'),
       custom: i.prompt,
+      ...(projects.length > 1 ? { projects: projects.map((p) => `${p.id}: ${p.name}`).join('\n') } : {}),
     }), { json: true, timeoutMs: 180_000 });
     const j = parseLlmJson<any>(raw);
     if (j && Array.isArray(j.items)) {
@@ -215,17 +223,23 @@ export async function generatePlan(i: { meeting: MmMeeting; project: MmProject; 
           const written = datesFromText(dec.text, today);
           if (written.length && due > written.reduce((a, b) => (a > b ? a : b))) due = dueFromText(dec.text, today)!;
         }
+        // 多个项目时模型建议的项目：认 id 或名字；认不出的不填（= 默认第一个项目，任务负责人在方案里改）；"" = 不挂项目
+        let projectId: string | undefined;
+        if (projects.length > 1 && it?.project !== undefined && it?.project !== null) {
+          const raw = String(it.project).trim();
+          projectId = raw === '' ? '' : projects.find((p) => p.id === raw || p.name === raw)?.id;
+        }
         for (const deptId of ids) {
           const key = `${deptId}|${title}`;
           if (seen.has(key)) continue;
           seen.add(key);
-          items.push({ id: '', deptId, title, standard, due, decisionId: dec?.id });
+          items.push({ id: '', deptId, title, standard, due, decisionId: dec?.id, ...(projectId !== undefined ? { projectId } : {}) });
         }
       }
       if (items.length && typeof j.summary === 'string' && j.summary.trim()) {
         const allowed = new Set([
           ...numberTokens(decisions.map(d => d.text).join('\n')),
-          ...numberTokens(`${today} ${meeting.title} ${project.name}`),
+          ...numberTokens(`${today} ${meeting.title} ${projectLabel}`),
           ...items.flatMap(x => numberTokens(`${x.due} ${x.title} ${x.standard}`)),
           String(items.length), String(decisions.length), String(new Set(items.map(x => x.deptId)).size),
         ]);

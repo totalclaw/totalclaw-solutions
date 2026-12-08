@@ -179,6 +179,21 @@ describe('会议智能管理外壳', () => {
     expect(w.find('[data-test="mm-identity-panel"]').exists()).toBe(false);
   });
 
+  it('看板页签（2.1.0）：canSeeBoard 的人才有；没有的人连地址里带着看板也回首页', async () => {
+    setup({ boot: () => boot('u2', '赵磊', false, { me: { person: { id: 'u2', name: '赵磊', deptId: 'd1' }, isAdmin: false, canSeeBoard: true } }), 'home.get': () => home('赵磊') });
+    const w = mountShell();
+    await flushPromises();
+    expect(w.find('[data-test="mm-tab-board"]').exists()).toBe(true);
+    w.unmount();
+    wrappers = wrappers.filter((x) => x !== w);
+    setup({ boot: () => boot('u3', '何静', false), 'home.get': () => home('何静') });
+    mmNav.value = { tab: 'board', seq: mmNav.value.seq + 1 };
+    const w2 = mountShell();
+    await flushPromises();
+    expect(w2.find('[data-test="mm-tab-board"]').exists()).toBe(false);
+    expect(mmNav.value.tab).toBe('home');
+  });
+
   it('管理员切换身份：调 identity.set 后刷新 boot', async () => {
     let current = boot('u1', '林晓', true);
     const calls = setup({

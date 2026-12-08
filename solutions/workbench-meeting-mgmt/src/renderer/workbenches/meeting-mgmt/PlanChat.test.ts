@@ -192,3 +192,91 @@ describe('和 AI 对话改任务', () => {
     expect(mountIt([items[0]!]).findAll('.mm-pchat__chip')).toHaveLength(2);
   });
 });
+
+describe('快捷按钮：生成任务支持建议（2.1.0 需求 1）', () => {
+  it('只给还没有建议的项生成：带当前草稿和这几项的 id；结果交给面板（emit support），留一条说明；没生成出来的告诉可以再点', async () => {
+    const list: MmPlanItem[] = [items[0]!, { ...items[1]!, support: '已经有的' }, { id: 'pi_3', deptId: 'd1', title: '', standard: '', due: '' }];
+    invoke.mockResolvedValue({ supports: { pi_1: '**任务理解**\n清单' }, missing: ['pi_x'] });
+    const w = mountIt(list);
+    const btn = w.find('[data-test="mm-plan-chat-support"]');
+    expect(btn.text()).toBe('生成任务支持建议');
+    await btn.trigger('click');
+    await flushPromises();
+    expect(invoke).toHaveBeenCalledWith('meeting.plan.support', { id: 'm1', items: list, ids: ['pi_1'] });
+    expect(w.emitted('support')?.[0]?.[0]).toEqual({ supports: { pi_1: '**任务理解**\n清单' }, missing: ['pi_x'] });
+    const all = msgs(w);
+    expect(all[0]).toBe('生成任务支持建议');
+    expect(all[1]).toContain('已为 1 项任务生成支持建议，填进了任务清单（还没保存）');
+    expect(all[1]).toContain('有 1 项没生成出来，可以再点一次');
+  });
+
+  it('全都有建议了：按钮变成「重新生成全部」，整批（有执行事项的）重新生成', async () => {
+    const list = items.map((x) => ({ ...x, support: '旧的' }));
+    invoke.mockResolvedValue({ supports: { pi_1: 'a', pi_2: 'b' }, missing: [] });
+    const w = mountIt(list);
+    expect(w.find('[data-test="mm-plan-chat-support"]').text()).toBe('重新生成全部任务支持建议');
+    await w.find('[data-test="mm-plan-chat-support"]').trigger('click');
+    await flushPromises();
+    expect(invoke.mock.calls[0]![1].ids).toEqual(['pi_1', 'pi_2']);
+    expect(msgs(w).at(-1)).not.toContain('没生成出来');
+  });
+
+  it('进行中：显示项数和已用时间，发送和快捷按钮都不能点；完成后恢复', async () => {
+    vi.useFakeTimers();
+    try {
+      let done!: (v: unknown) => void;
+      invoke.mockReturnValue(new Promise((r) => { done = r; }));
+      const w = mountIt();
+      await w.find('[data-test="mm-plan-chat-support"]').trigger('click');
+      expect(w.find('[data-test="mm-plan-chat-support-busy"]').text()).toContain('正在为 2 项任务生成支持建议（已用 0 秒）');
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(w.find('[data-test="mm-plan-chat-support-busy"]').text()).toContain('已用 3 秒');
+      // 超过预计（一批约 45 秒）两倍：改说比平时慢
+      await vi.advanceTimersByTimeAsync(90_000);
+      expect(w.find('[data-test="mm-plan-chat-support-busy"]').text()).toContain('比平时慢，仍在生成');
+      expect(w.find('[data-test="mm-plan-chat-support"]').attributes('disabled')).toBeDefined();
+      expect(w.find('[data-test="mm-plan-chat-input"]').attributes('disabled')).toBeDefined();
+      done({ supports: { pi_1: 'a' }, missing: [] });
+      await flushPromises();
+      expect(w.find('[data-test="mm-plan-chat-support-busy"]').exists()).toBe(false);
+      expect(w.find('[data-test="mm-plan-chat-support"]').attributes('disabled')).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('没填执行事项的不发请求；全没生成出来 / 报错：只回一句话，不交给面板；离开这一页再回来不套用', async () => {
+    const w = mountIt([{ id: 'pi_9', deptId: 'd1', title: '  ', standard: '', due: '' }]);
+    await w.find('[data-test="mm-plan-chat-support"]').trigger('click');
+    expect(invoke).not.toHaveBeenCalled();
+    expect(msgs(w).at(-1)).toBe('先给任务填上执行事项，再生成支持建议。');
+
+    resetPlanDrafts();
+    const w2 = mountIt(items, { meetingId: 'm2' });
+    invoke.mockResolvedValueOnce({ supports: {}, missing: ['pi_1', 'pi_2'] });
+    await w2.find('[data-test="mm-plan-chat-support"]').trigger('click');
+    await flushPromises();
+    expect(msgs(w2).at(-1)).toBe('AI 没有生成出建议，请稍后再点一次。');
+    invoke.mockRejectedValueOnce(new Error('网络断了'));
+    await w2.find('[data-test="mm-plan-chat-support"]').trigger('click');
+    await flushPromises();
+    expect(msgs(w2).at(-1)).toBeTruthy();
+    expect(w2.emitted('support')).toBeUndefined();
+
+    let done!: (v: unknown) => void;
+    invoke.mockReturnValueOnce(new Promise((r) => { done = r; }));
+    const w3 = mountIt(items, { meetingId: 'm3' });
+    await w3.find('[data-test="mm-plan-chat-support"]').trigger('click');
+    w3.unmount();
+    wrappers = wrappers.filter((x) => x !== w3);
+    done({ supports: { pi_1: 'a' }, missing: [] });
+    await flushPromises();
+    expect(w3.emitted('support')).toBeUndefined();
+    expect(msgs(mountIt(items, { meetingId: 'm3' })).at(-1)).toContain('回复到达时你已经离开了这一页');
+  });
+
+  it('两种排版都有这个按钮', () => {
+    expect(mountIt(items, { layout: 'panel' }).find('[data-test="mm-plan-chat-support"]').exists()).toBe(true);
+    expect(mountIt(items, { layout: 'dock', meetingId: 'm5' }).find('[data-test="mm-plan-chat-support"]').exists()).toBe(true);
+  });
+});

@@ -134,7 +134,7 @@ export const mmRole = ref('');
 
 // ── 页签导航（首页待办 / 通知点进去直接落到对象详情）──────────
 
-export type MmTab = 'home' | 'meetings' | 'tasks' | 'projects' | 'settings';
+export type MmTab = 'home' | 'meetings' | 'tasks' | 'projects' | 'board' | 'settings';
 
 /** 当前页签 + 要打开的对象；各页签 watch 这个 ref 打开对应详情 */
 export const mmNav = ref<{ tab: MmTab; link?: MmLink; seq: number }>({ tab: 'home', seq: 0 });
@@ -257,6 +257,7 @@ export const TODO_TYPE_LABEL: Record<MmTodoType, string> = {
   proxy_confirm: i18nT('离职人员待确认'),
   upload_files: i18nT('待上传'),
   regen_report: i18nT('总结报告未生成'),
+  review_progress: i18nT('进展待审批'),
 };
 
 /** 待办卡片右侧按钮文字（原型：去裁决 / 查看任务 / 确认发言 / 去终审 / 确认方案） */
@@ -279,6 +280,7 @@ export const TODO_ACTION_LABEL: Record<MmTodoType, string> = {
   proxy_confirm: i18nT('去代确认'),
   upload_files: i18nT('去上传'),
   regen_report: i18nT('去生成'),
+  review_progress: i18nT('去审批'),
 };
 
 export const NOTICE_TYPE_LABEL: Record<MmNoticeType, string> = {
@@ -306,6 +308,8 @@ export const NOTICE_TYPE_LABEL: Record<MmNoticeType, string> = {
   nudge: i18nT('催办'),
   meeting_upload: i18nT('会议待上传'),
   summary_failed: i18nT('总结报告未生成'),
+  progress_review: i18nT('进展待审批'),
+  progress_result: i18nT('进展审批结果'),
 };
 
 // ── 格式 ─────────────────────────────────────────────

@@ -14,11 +14,14 @@
  *   POST /api/invoke            {action, payload} → dispatch(personId, action, payload) → { ok, data } / { ok:false, error }
  *   POST /api/upload            原始文件流（?name= 文件名）落到 uploadDir/<人员目录>/，默认上限 2GB → { ok, data:{ path, name, size } }
  *   GET  /api/clip              ?meetingId&label：发言人试听片段（dispatch 'meeting.speaker.clip' → dataUrl，支持 Range）
+ *   GET  /api/file              ?task&file：任务进展附件（2.1.0；dispatch 'task.attachment' 按看得到任务的人放行）。
+ *                               只有 png / jpg / gif / webp / bmp 按图片内联显示，其它一律当下载（不让上传的 html / svg 在本页同源里执行）
  *
  * 手机端安全边界（主进程里 A 还会做按角色的权限校验，这里是第一道）：
  *   - 只放行手机端用得到的动作（MM_MOBILE_ACTIONS）：切 PC 身份、弹 PC 文件框、企微 / 系统设置、开关手机服务、
  *     取别人的专属链接、演示数据这些一律 403；
- *   - meeting.upload / voiceprint.enroll 的路径只认「本人刚通过 /api/upload 传上来的文件」，不能借手机让主进程去读本机任意文件；
+ *   - meeting.upload / voiceprint.enroll / task.progress / task.complete 的路径只认「本人刚通过 /api/upload 传上来的文件」，
+ *     不能借手机让主进程去读本机任意文件；
  *   - voiceprint.enroll / voiceprint.delete 一律以令牌本人为准（不能替别人采 / 删声纹）；
  *   - 声纹录音提取完特征即删（不论成败）；会议上传的临时文件由 A 拷进数据目录，这里 24 小时后清理。
  */
@@ -84,7 +87,7 @@ export const MM_MOBILE_ACTIONS: ReadonlySet<string> = new Set([
   'meeting.segment.dispute', 'meeting.segment.dispute.keep', 'meeting.confirm.proxy', 'meeting.process.cancel', 'meeting.minutes.reorganize',
   'meeting.review.return', 'meeting.review.approve', 'meeting.decide',
   'meeting.plan.owner', 'meeting.plan.save', 'meeting.plan.confirm',
-  'task.list', 'task.get', 'task.accept', 'task.progress', 'task.complete', 'task.assign',
+  'task.list', 'task.get', 'task.accept', 'task.progress', 'task.complete', 'task.assign', 'task.progress.review',
   'task.objection.raise', 'task.objection.review', 'task.objection.reply', 'task.objection.arbitrate',
   'voiceprint.list', 'voiceprint.enroll', 'voiceprint.autoLearn.set', 'voiceprint.delete', 'voiceprint.samples.clear',
 ]);
@@ -366,6 +369,11 @@ function sendBuffer(req: IncomingMessage, res: ServerResponse, buf: Buffer, mime
   res.end(buf);
 }
 
+/** 进展附件里能在本页内联显示的图片（其它一律当下载） */
+const SAFE_IMAGE_MIME: Record<string, string> = {
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.bmp': 'image/bmp',
+};
+
 const AUDIO_MIME: Record<string, string> = {
   '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.webm': 'audio/webm', '.flac': 'audio/flac',
 };
@@ -451,6 +459,12 @@ export async function startMeetingMobileServer(o: MeetingMobileServerOptions): P
       const abs = paths.map((p) => uploadPathOf(personId, p));
       if (!abs.length || abs.some((p) => !p)) { sendJson(c.res, 400, { ok: false, error: 'BAD_PATH' }); return; }
       payload = { ...payload, paths: abs };
+    } else if ((action === 'task.progress' || action === 'task.complete') && payload.files !== undefined) {
+      // 进展附件（2.1.0）：只认本人刚传上来的文件
+      const files: unknown[] = Array.isArray(payload.files) ? payload.files : [];
+      const abs = files.map((p) => uploadPathOf(personId, p));
+      if (abs.some((p) => !p)) { sendJson(c.res, 400, { ok: false, error: 'BAD_PATH' }); return; }
+      payload = { ...payload, files: abs };
     } else if (action === 'voiceprint.enroll') {
       cleanup = uploadPathOf(personId, payload.path);
       if (!cleanup) { sendJson(c.res, 400, { ok: false, error: 'BAD_PATH' }); return; }
@@ -576,6 +590,31 @@ export async function startMeetingMobileServer(o: MeetingMobileServerOptions): P
     });
   };
 
+  /** 任务进展附件（2.1.0）：看得到任务的人才能拿；只有安全的图片内联显示，其它当下载 */
+  const handleFile = async (c: LanCtx<string>): Promise<void> => {
+    const personId = authPerson(c);
+    if (!personId) return;
+    const q = queryOf(c.req);
+    const taskId = String(q.get('task') || '');
+    const fileId = String(q.get('file') || '');
+    if (!taskId || !fileId) { sendJson(c.res, 400, { ok: false, error: 'BAD_REQUEST' }); return; }
+    let info: { path?: unknown; name?: unknown } | null = null;
+    try {
+      info = (await o.dispatch(personId, 'task.attachment', { id: taskId, fileId })) as any;
+    } catch (e) {
+      log('mobile file failed', { personId, taskId, err: errMsg(e) });
+      sendJson(c.res, 404, { ok: false, error: 'NOT_FOUND' });
+      return;
+    }
+    const abs = typeof info?.path === 'string' ? resolve(info.path) : '';
+    if (!abs || !isInside(dataRoot, abs) || !existsSync(abs)) { sendJson(c.res, 404, { ok: false, error: 'NOT_FOUND' }); return; }
+    const name = typeof info?.name === 'string' && info.name ? info.name : basename(abs);
+    const image = SAFE_IMAGE_MIME[extname(abs).toLowerCase()];
+    c.res.setHeader('X-Content-Type-Options', 'nosniff');
+    c.res.setHeader('Content-Disposition', `${image ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(name)}`);
+    c.serveFile(abs, image || 'application/octet-stream');
+  };
+
   const handleClip = async (c: LanCtx<string>): Promise<void> => {
     const personId = authPerson(c);
     if (!personId) return;
@@ -624,6 +663,7 @@ export async function startMeetingMobileServer(o: MeetingMobileServerOptions): P
     { method: 'POST', path: '/api/invoke', auth: 'none', handler: handleInvoke },
     { method: 'POST', path: '/api/upload', auth: 'none', handler: handleUpload },
     { method: 'GET', path: '/api/clip', auth: 'none', handler: handleClip },
+    { method: 'GET', path: '/api/file', auth: 'none', handler: handleFile },
   ];
 
   const lan = new LanServer<string>({

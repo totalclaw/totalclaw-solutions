@@ -27,8 +27,9 @@ const saved: MmPlanItem[] = [
   { id: 'pi_1', deptId: 'd1', title: '设备清单', standard: '清单', due: '2026-12-10' },
   { id: 'pi_2', deptId: 'd2', title: '采购预算', standard: '预算表', due: '2026-12-12' },
 ];
-function detail(over: { items?: MmPlanItem[]; summary?: string; status?: string; isPlanOwner?: boolean } = {}): MmMeetingDetail {
+function detail(over: { items?: MmPlanItem[]; summary?: string; status?: string; isPlanOwner?: boolean; projects?: Array<{ id: string; name: string; status: string }> } = {}): MmMeetingDetail {
   return {
+    ...(over.projects ? { projects: over.projects } : {}),
     meeting: {
       id: 'm1', status: over.status ?? 'plan_confirm', hostId: 'u1', decisions: [],
       plan: { items: (over.items ?? saved).map((x) => ({ ...x })), summary: over.summary ?? '概述', generatedAt: 1, ownerIds: ['u1'] },
@@ -295,5 +296,147 @@ describe('执行方案 · 对话改任务回填', () => {
     expect(w.findAll('tbody tr')).toHaveLength(2);
     expect(w.find('[data-test="mm-plan-summary"]').classes()).toContain('flash');
     expect(w.find('[data-test="mm-plan-summary"]').text()).toContain('新的概述');
+  });
+});
+
+describe('执行方案 · 任务支持建议（2.1.0 需求 1）', () => {
+  const body = () => document.body.querySelector('[data-test="mm-psup"]');
+  const click = async (sel: string) => { (document.body.querySelector(sel) as HTMLElement).click(); await flushPromises(); };
+
+  it('对话框整批生成的结果按 id 填进草稿（不保存）、填进去的行闪一下；保存时随条目提交', async () => {
+    const w = await mountIt();
+    w.findComponent(PlanChat).vm.$emit('support', { supports: { pi_1: '**任务理解**\n要做清单', gone: 'x' }, missing: ['pi_2'] });
+    await flushPromises();
+    expect(w.find('[data-test="mm-plan-ai-0"]').classes()).toContain('on');
+    expect(w.find('[data-test="mm-plan-ai-1"]').classes()).not.toContain('on');
+    expect(w.find('[data-test="mm-plan-item-0"]').classes()).toContain('flash');
+    expect(w.find('[data-test="mm-plan-unsaved"]').exists()).toBe(true);
+    expect(invoke.mock.calls.some((c) => c[0] === 'meeting.plan.save')).toBe(false);
+    await w.find('[data-test="mm-plan-save"]').trigger('click');
+    await flushPromises();
+    const sent = invoke.mock.calls.find((c) => c[0] === 'meeting.plan.save')![1];
+    expect(sent.items[0].support).toBe('**任务理解**\n要做清单');
+    expect(sent.items[1].support).toBeUndefined();
+  });
+
+  it('条目上只放一个小标签；点开是侧滑面板：看、编辑后写回草稿、清空；保存带上改后的建议', async () => {
+    const w = await mountIt(detail({ items: [{ ...saved[0]!, support: '原来的建议' }, saved[1]!] }));
+    // 建议不在条目里铺开
+    expect(w.find('[data-test="mm-plan-item-0"]').text()).not.toContain('原来的建议');
+    await w.find('[data-test="mm-plan-ai-0"]').trigger('click');
+    expect(body()?.querySelector('[data-test="mm-psup-view"]')?.textContent).toContain('原来的建议');
+    await click('[data-test="mm-psup-edit"]');
+    const ta = document.body.querySelector('[data-test="mm-psup-input"]') as HTMLTextAreaElement;
+    ta.value = '改过的建议';
+    ta.dispatchEvent(new Event('input'));
+    await click('[data-test="mm-psup-done"]');
+    expect(body()?.querySelector('[data-test="mm-psup-view"]')?.textContent).toContain('改过的建议');
+    expect(w.find('[data-test="mm-plan-unsaved"]').exists()).toBe(true);
+    await click('[data-test="mm-psup-close"]');
+    expect(body()).toBeNull();
+    // 第二项：清空（没有建议时没有清空按钮）
+    await w.find('[data-test="mm-plan-ai-1"]').trigger('click');
+    expect(body()?.querySelector('[data-test="mm-psup-empty"]')).toBeTruthy();
+    expect(body()?.querySelector('[data-test="mm-psup-clear"]')).toBeNull();
+    await click('[data-test="mm-psup-close"]');
+    await w.find('[data-test="mm-plan-ai-0"]').trigger('click');
+    await click('[data-test="mm-psup-clear"]');
+    expect(body()?.querySelector('[data-test="mm-psup-empty"]')).toBeTruthy();
+    await click('[data-test="mm-psup-close"]');
+    await w.find('[data-test="mm-plan-save"]').trigger('click');
+    await flushPromises();
+    expect(invoke.mock.calls.find((c) => c[0] === 'meeting.plan.save')![1].items[0].support).toBeUndefined();
+  });
+
+  it('单项重新生成：带当前草稿和这一项的 id，结果填回这一项；没生成出来在面板里说', async () => {
+    invoke.mockImplementation(async (action: string, p: any) => {
+      if (action === 'people.list') return PEOPLE;
+      if (action === 'meeting.plan.support') return p.ids[0] === 'pi_2' ? { supports: { pi_2: '新建议' }, missing: [] } : { supports: {}, missing: p.ids };
+      throw new Error(`unexpected action ${action}`);
+    });
+    const w = await mountIt();
+    await w.find('[data-test="mm-plan-ai-1"]').trigger('click');
+    await click('[data-test="mm-psup-regen"]');
+    const call = invoke.mock.calls.find((c) => c[0] === 'meeting.plan.support')!;
+    expect(call[1]).toMatchObject({ id: 'm1', ids: ['pi_2'] });
+    expect(call[1].items.map((x: MmPlanItem) => x.id)).toEqual(['pi_1', 'pi_2']);
+    expect(body()?.querySelector('[data-test="mm-psup-view"]')?.textContent).toContain('新建议');
+    expect(w.find('[data-test="mm-plan-ai-1"]').classes()).toContain('on');
+    await click('[data-test="mm-psup-close"]');
+    await w.find('[data-test="mm-plan-ai-0"]').trigger('click');
+    await click('[data-test="mm-psup-regen"]');
+    expect(body()?.querySelector('[data-test="mm-psup-error"]')?.textContent).toContain('这一项没有生成出来');
+  });
+
+  it('只读（已下发 / 不是任务负责人）：有建议的才有标签，点开只能看不能改', async () => {
+    for (const d of [detail({ status: 'dispatched', items: [{ ...saved[0]!, support: '下发时带的建议' }, saved[1]!] }), detail({ isPlanOwner: false, items: [{ ...saved[0]!, support: '下发时带的建议' }, saved[1]!] })]) {
+      const w = await mountIt(d);
+      expect(w.find('[data-test="mm-plan-ai-1"]').exists()).toBe(false);
+      await w.find('[data-test="mm-plan-ai-0"]').trigger('click');
+      expect(body()?.querySelector('[data-test="mm-psup-view"]')?.textContent).toContain('下发时带的建议');
+      expect(body()?.querySelector('[data-test="mm-psup-edit"]')).toBeNull();
+      expect(body()?.querySelector('[data-test="mm-psup-regen"]')).toBeNull();
+      expect(body()?.querySelector('[data-test="mm-psup-clear"]')).toBeNull();
+      await click('[data-test="mm-psup-close"]');
+    }
+  });
+});
+
+describe('执行方案 · 每项归哪个项目（2.1.0 需求 2）', () => {
+  const P1 = { id: 'p1', name: 'A2 量产导入', status: 'active' };
+  const P2 = { id: 'p2', name: '数字化工厂', status: 'active' };
+  const opts = (w: VueWrapper, i: number) => w.find(`[data-test="mm-plan-proj-${i}"]`).findAll('option').filter((o) => !(o.element as HTMLOptionElement).disabled).map((o) => o.text());
+  const val = (w: VueWrapper, i: number) => (w.find(`[data-test="mm-plan-proj-${i}"]`).element as HTMLSelectElement).value;
+
+  it('会议没关联项目：不显示这一栏，保存时条目不带 projectId', async () => {
+    const w = await mountIt(detail({ projects: [] }));
+    expect(w.find('[data-test="mm-plan-proj-0"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-plan-projtxt-0"]').exists()).toBe(false);
+    await w.find('[data-test="mm-plan-due-0"]').setValue('2026-12-20');
+    await w.find('[data-test="mm-plan-due-0"]').trigger('change');
+    await w.find('[data-test="mm-plan-save"]').trigger('click');
+    await flushPromises();
+    expect(invoke.mock.calls.find((c) => c[0] === 'meeting.plan.save')![1].items[0]).not.toHaveProperty('projectId');
+  });
+
+  it('关联一个项目：默认就是它，可以改成不挂项目；保存带 projectId', async () => {
+    const w = await mountIt(detail({ projects: [P1] }));
+    expect(opts(w, 0)).toEqual(['A2 量产导入', '不挂项目']);
+    expect(val(w, 0)).toBe('p1');
+    await w.find('[data-test="mm-plan-proj-1"]').setValue('');
+    await w.find('[data-test="mm-plan-save"]').trigger('click');
+    await flushPromises();
+    const sent = invoke.mock.calls.find((c) => c[0] === 'meeting.plan.save')![1];
+    expect(sent.items[0]).not.toHaveProperty('projectId');
+    expect(sent.items[1].projectId).toBe('');
+  });
+
+  it('关联多个项目：默认是 AI 建议的那个（没建议就是第一个）；改了保存带上', async () => {
+    const w = await mountIt(detail({ projects: [P1, P2], items: [saved[0]!, { ...saved[1]!, projectId: 'p2' }] }));
+    expect(opts(w, 0)).toEqual(['A2 量产导入', '数字化工厂', '不挂项目']);
+    expect(val(w, 0)).toBe('p1');
+    expect(val(w, 1)).toBe('p2');
+    await w.find('[data-test="mm-plan-proj-0"]').setValue('p2');
+    expect(w.find('[data-test="mm-plan-unsaved"]').exists()).toBe(true);
+    await w.find('[data-test="mm-plan-save"]').trigger('click');
+    await flushPromises();
+    expect(invoke.mock.calls.find((c) => c[0] === 'meeting.plan.save')![1].items.map((x: MmPlanItem) => x.projectId)).toEqual(['p2', 'p2']);
+  });
+
+  it('选过的项目已不在会议关联的项目里：标出来，不让保存', async () => {
+    const w = await mountIt(detail({ projects: [P1], items: [{ ...saved[0]!, projectId: 'p_gone' }, saved[1]!] }));
+    await w.find('[data-test="mm-plan-due-1"]').setValue('2026-12-20');
+    await w.find('[data-test="mm-plan-due-1"]').trigger('change');
+    await w.find('[data-test="mm-plan-save"]').trigger('click');
+    await flushPromises();
+    expect(invoke.mock.calls.some((c) => c[0] === 'meeting.plan.save')).toBe(false);
+    expect(w.find('.mm-plan__problems').text()).toContain('第 1 项选的项目已不在这场会议关联的项目里');
+  });
+
+  it('只读：项目显示成文字（不挂项目 / 项目名），没有下拉', async () => {
+    const w = await mountIt(detail({ status: 'dispatched', projects: [P1, P2], items: [{ ...saved[0]!, projectId: '' }, { ...saved[1]!, projectId: 'p2' }] }));
+    expect(w.find('[data-test="mm-plan-proj-0"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-plan-projtxt-0"]').text()).toBe('不挂项目');
+    expect(w.find('[data-test="mm-plan-projtxt-1"]').text()).toBe('数字化工厂');
   });
 });

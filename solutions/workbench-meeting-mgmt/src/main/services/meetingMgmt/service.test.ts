@@ -70,6 +70,8 @@ function make(dirName: string, over: Partial<MmExternals> = {}) {
     test: vi.fn(async () => ({ ok: true })),
   };
   const ext: MmExternals = {
+    // AI 任务理解与支持建议（2.1.0）：默认每项给一句，测试里要别的结果时用 over 覆盖
+    generateSupport: vi.fn(async ({ items }: { items: Array<{ key: string; title: string }> }) => Object.fromEntries(items.map((x) => [x.key, `**任务理解**\n${x.title}`]))),
     runMeetingPipeline: fakePipeline(),
     generatePlan: vi.fn(async ({ meeting }) => ({
       generatedAt: clock.now, summary: '按决议拆为 3 项',
@@ -164,16 +166,15 @@ describe('权限', () => {
     ['zhouting', 'org.sync', {}, '只有管理员'],
     ['zhouting', 'mobile.start', {}, '只有管理员'],
     ['zhouting', 'demo.clear', {}, '只有管理员'],
-    ['zhouting', 'project.create', { name: 'x', ownerId: 'zhouting' }, '只有管理员或被授权的人可以新建项目'],
     ['qiancheng', 'project.get', { id: 'pj_dfactory' }, '你不是这个项目的成员'],
     ['qiancheng', 'meeting.get', { id: 'mt_df_weekly' }, '你没有参与这场会议'],
     ['qiancheng', 'task.get', { id: 'mt_df_kickoff_k1' }, '你没有参与这个任务'],
-    ['qiancheng', 'meeting.create', { projectId: 'pj_dfactory', title: 'x' }, '你不是这个项目的成员'],
+    ['qiancheng', 'meeting.create', { projectId: 'pj_dfactory', title: 'x' }, '不能关联到这个项目'],
     ['zhaolei', 'meeting.upload', { id: 'mt_a2_weekly', paths: ['/x'] }, '只有主持人'],
     ['zhaolei', 'meeting.review.approve', { id: 'mt_df_weekly' }, '只有主持人'],
     ['linxiao', 'meeting.decide', { id: 'mt_east_equip', decision: 'none' }, '只有主持人'],
     ['wugang', 'meeting.plan.save', { id: 'mt_east_plan', items: [] }, '只有任务负责人'],
-    ['liuyang', 'task.accept', { id: 'mt_df_kickoff_k1' }, '只有接收任务的部门负责人'],
+    ['liuyang', 'task.accept', { id: 'mt_df_kickoff_k1' }, '只有任务的执行人'],
     ['zhouting', 'task.objection.arbitrate', { id: 'mt_df_kickoff_k1', decision: 'keep' }, '只有项目负责人可以裁决'],
     ['linxiao', 'task.objection.review', { id: 'mt_a2_kickoff_k4', decision: 'adopt' }, '只有任务负责人可以复核异议'],
     ['zhaolei', 'project.close', { id: 'pj_dfactory' }, '只有项目负责人'],
@@ -1780,7 +1781,9 @@ describe('2.0.42：任务指派给别人', () => {
     expect(r).toMatchObject({ assigneeId: to.id, status: 'to_accept', percent: before.percent, assigneeName: to.name });
     const after = taskOf(t, id);
     expect(after.acceptedAt).toBeUndefined();
-    expect(after.deptId).toBe(to.deptId || before.deptId);
+    // 2.1.0 三个角色：部门负责人转给员工只换执行人，部门和部门负责人不变（员工的进展由他审批）
+    expect(after.deptId).toBe(before.deptId);
+    expect(after.deptLeadId).toBe(before.assigneeId);
     expect(after.progressLog).toEqual(before.progressLog);
     expect(after.reminders).toEqual({});
     expect(after.events.at(-1)).toMatchObject({ by: before.assigneeId, action: 'assigned', note: `→ ${to.name}：她更熟悉这家供应商` });
@@ -1801,11 +1804,14 @@ describe('2.0.42：任务指派给别人', () => {
     // 对方进了项目成员，看得到、能接收；接收后带着原进度算「进行中」
     expect(t.store.read().projects.find((p) => p.id === after.projectId)!.memberIds).toContain(to.id);
     const got = await t.call<any>(to.id, 'task.get', { id });
-    expect(got.can).toMatchObject({ accept: true, progress: false, assign: true });
+    // 2.1.0 三个角色：员工（执行人）不能再往下转
+    expect(got.can).toMatchObject({ accept: true, progress: false, assign: false });
     expect((await t.call<any>(to.id, 'task.accept', { id })).status).toBe('in_progress');
-    // 原来的人不能再更新进度；任务也不再算在他手上
-    await expect(t.call(before.assigneeId, 'task.progress', { id, percent: 50, note: '' })).rejects.toThrow('只有接收任务的部门负责人');
-    await expect(t.call(before.assigneeId, 'task.assign', { id, assigneeId: before.assigneeId })).rejects.toThrow('只有接收任务的人或任务负责人');
+    // 原来的人（部门负责人）不能替员工更新进度；但能把任务收回来或改给别的员工
+    await expect(t.call(before.assigneeId, 'task.progress', { id, percent: 50, note: '' })).rejects.toThrow('只有任务的执行人');
+    const third = outsider(t, id, [before.assigneeId, to.id]);
+    await expect(t.call(to.id, 'task.assign', { id, assigneeId: third.id })).rejects.toThrow('只有部门负责人或任务负责人');
+    expect((await t.call<any>(before.assigneeId, 'task.assign', { id, assigneeId: before.assigneeId })).assigneeId).toBe(before.assigneeId);
   });
 
   it('任务负责人换人来做：原来接收的人收到「任务已指派」，新的人收到「新任务待接收」；不写说明也行', async () => {
@@ -1824,7 +1830,7 @@ describe('2.0.42：任务指派给别人', () => {
     expect(prev[0].summary).toContain(to.name);
     expect(t.notices(owner).filter((x) => x.title.includes('已指派'))).toEqual([]);
     // 原来的人接收不了了
-    await expect(t.call(before.assigneeId, 'task.accept', { id })).rejects.toThrow('只有接收任务的部门负责人');
+    await expect(t.call(before.assigneeId, 'task.accept', { id })).rejects.toThrow('只有任务的执行人');
   });
 
   it('不该指派的都拒绝，任务一个字段都不变、不发任何通知', async () => {
@@ -1838,7 +1844,7 @@ describe('2.0.42：任务指派给别人', () => {
     const other = outsider(t, id);
     const target = outsider(t, id, [other.id]);
     // 无关的人
-    await expect(t.call(other.id, 'task.assign', { id, assigneeId: target.id })).rejects.toThrow('只有接收任务的人或任务负责人');
+    await expect(t.call(other.id, 'task.assign', { id, assigneeId: target.id })).rejects.toThrow('只有部门负责人或任务负责人');
     // 指派给现在的人、不存在的人、没填
     await expect(t.call(x.assigneeId, 'task.assign', { id, assigneeId: x.assigneeId })).rejects.toThrow('已经在这位同事手上');
     await expect(t.call(x.assigneeId, 'task.assign', { id, assigneeId: 'nobody-here' })).rejects.toThrow();
