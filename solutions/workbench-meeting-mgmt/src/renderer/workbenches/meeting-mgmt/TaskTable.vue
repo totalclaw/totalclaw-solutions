@@ -1,10 +1,10 @@
 <template>
   <div class="mm-tt" :class="{ ops: actions }">
-    <!-- 表头：各列可由调用方放筛选（任务页：任务名称 / 部门负责人 / 项目负责人 / 截止 / 状态） -->
+    <!-- 表头：各列可由调用方放筛选（任务页：任务名称 / 部门负责人 / 任务负责人 / 截止 / 状态） -->
     <div class="mm-tt__head" data-test="mm-tt-head">
       <span><slot name="head-title">{{ $t('任务') }}</slot></span>
       <span><slot name="head-assignee">{{ $t('部门负责人') }}</slot></span>
-      <span><slot name="head-project-owner">{{ $t('项目负责人') }}</slot></span>
+      <span><slot name="head-owner">{{ $t('任务负责人') }}</slot></span>
       <span><slot name="head-due">{{ $t('截止') }}</slot></span>
       <span>{{ $t('进度') }}</span>
       <span><slot name="head-status">{{ $t('状态') }}</slot></span>
@@ -27,8 +27,11 @@
         <small>{{ showProject ? `${t.projectName} · ${t.meetingTitle}` : t.meetingTitle }}</small>
       </span>
       <span><PersonChip :name="t.assigneeName" :dept="t.deptName" /></span>
-      <span :data-test="`mm-task-project-owner-${t.id}`">
-        <PersonChip v-if="t.projectOwnerName" :name="t.projectOwnerName" :dept="t.projectOwnerDeptName" />
+      <span class="mm-tt__owner" :data-test="`mm-task-owner-${t.id}`" :title="ownersOf(t).map((o) => o.name).join('、')">
+        <template v-if="ownersOf(t).length">
+          <PersonChip :name="ownersOf(t)[0].name" :dept="ownersOf(t)[0].deptName" />
+          <em v-if="ownersOf(t).length > 1" class="mm-tt__more" :data-test="`mm-task-owner-more-${t.id}`">+{{ ownersOf(t).length - 1 }}</em>
+        </template>
         <template v-else>—</template>
       </span>
       <span class="mm-tt__due" :class="{ bad: t.overdue }">
@@ -49,8 +52,9 @@
 
 <script setup lang="ts">
 /**
- * 任务表（原型 03：任务 / 部门负责人 / 项目负责人 / 截止 / 进度 / 状态；任务页另有「操作」列）。
- * 2026-12-08（2.0.45）：部门负责人后面加「项目负责人」（任务所属项目的负责人；老版本主进程不带时显示 —）。
+ * 任务表（原型 03：任务 / 部门负责人 / 任务负责人 / 截止 / 进度 / 状态；任务页另有「操作」列）。
+ * 2026-12-08：部门负责人后面加一列（2.0.45 是「项目负责人」，用户随即要求改叫「任务负责人」）。2.0.46 起显示任务真正的
+ * 任务负责人（确认方案、派发任务的人，可多位：显示第一位 +N，悬停看全部），和系统里其它地方的「任务负责人」同一个意思。
  * 2026-12-02：去掉分组行，平铺一张表；2026-12-05 起按截止日期倒序（orderTasks），状态按表头「状态」筛。
  */
 import { computed } from 'vue';
@@ -72,6 +76,12 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ (e: 'select', t: MmTaskView): void; (e: 'view', t: MmTaskView): void }>();
 
 const rows = computed(() => orderTasks(props.tasks));
+
+/** 任务负责人：主进程给的 owners（带部门）；老版本主进程没有 owners 时退回 ownerName（只有名字） */
+function ownersOf(t: MmTaskView): Array<{ name: string; deptName?: string }> {
+  if (t.owners?.length) return t.owners;
+  return t.ownerName ? [{ name: t.ownerName }] : [];
+}
 </script>
 
 <style scoped>
@@ -79,6 +89,8 @@ const rows = computed(() => orderTasks(props.tasks));
 .mm-tt__head, .mm-tt__row { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(120px, 1.2fr) minmax(120px, 1.2fr) minmax(92px, 140px) minmax(120px, 1fr) minmax(96px, 140px); align-items: center; gap: 12px; padding: 0 16px; }
 .mm-tt.ops .mm-tt__head, .mm-tt.ops .mm-tt__row { grid-template-columns: minmax(180px, 2fr) minmax(120px, 1.2fr) minmax(120px, 1.2fr) minmax(92px, 140px) minmax(120px, 1fr) minmax(96px, 140px) 92px; }
 .mm-tt__row > span { min-width: 0; }
+.mm-tt__owner { display: flex; align-items: center; gap: 6px; }
+.mm-tt__more { flex: 0 0 auto; font-style: normal; font-size: 12px; color: var(--color-text-secondary); }
 .mm-tt__head > span { min-width: 0; display: flex; align-items: center; }
 .mm-tt__ops .ss-link { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 12.5px; }
 .mm-tt__head { height: 40px; color: var(--color-text-secondary); font-size: 12.5px; background: var(--color-bg-hover); border-radius: var(--radius-3) var(--radius-3) 0 0; }

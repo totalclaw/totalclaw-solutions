@@ -1493,7 +1493,7 @@
       "icon": "icon-solutions",
       "order": 230,
       "description": "以项目会议为源头：上传录音、录屏或文字记录，本机转写并按声纹识别发言人，发言人确认、主持人终审后生成正式纪要；AI 从决议拆出任务派给各部门负责人，跟进进度、处理异议与裁决，最后生成项目总结并归档。",
-      "version": "2.0.45",
+      "version": "2.0.46",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1541,10 +1541,10 @@
       "capabilities": [],
       "path": "solutions/workbench-meeting-mgmt",
       "fileCount": 12,
-      "size": 3315078,
-      "treeDigest": "6e862128d49c554aa7079ed156a5f67969946d619b615449ec25eed985447ba3",
+      "size": 3316206,
+      "treeDigest": "e4e696457d7ad8ef3a79585460f0fcf5743632530bcb39b63657e21a72309fb2",
       "largeAssets": [],
-      "changelog": "- 任务表在「部门负责人」后面加了「项目负责人」列：每个任务所属项目的负责人（姓名 · 部门），跨项目看全部任务时一眼能看出该找谁。",
+      "changelog": "- 任务表上一版加的那一列改叫「任务负责人」，显示的是任务真正的任务负责人：确认执行方案、把任务派发出去的那个人，和系统里其它地方说的任务负责人是同一个人（2.0.45 里显示的是项目负责人，两者不一定相同）。有多位时显示第一位，后面跟「+N」，鼠标悬停能看到全部。",
       "filesRef": "index/workbench-meeting-mgmt.json"
     },
     {

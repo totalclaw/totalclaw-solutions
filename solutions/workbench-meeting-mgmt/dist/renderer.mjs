@@ -190,7 +190,7 @@ function Wt(l) {
   const r = new Date(l), n = (i) => String(i).padStart(2, "0");
   return `${r.getFullYear()}-${n(r.getMonth() + 1)}-${n(r.getDate())}`;
 }
-function Oe(l) {
+function Pe(l) {
   const r = Math.max(0, Math.floor(l || 0)), n = Math.floor(r / 3600), i = Math.floor(r % 3600 / 60), k = r % 60, o = (d) => String(d).padStart(2, "0");
   return n ? `${n}:${o(i)}:${o(k)}` : `${o(i)}:${o(k)}`;
 }
@@ -199,10 +199,10 @@ function wl(l, r = Date.now()) {
   const n = r - l;
   if (n < 6e4) return t.t("刚刚");
   if (n < 36e5) return t.t("{n} 分钟前", { n: Math.floor(n / 6e4) });
-  const i = new Date(l), k = (m) => String(m).padStart(2, "0"), o = new Date(r), d = new Date(r - 864e5), a = `${k(i.getHours())}:${k(i.getMinutes())}`;
+  const i = new Date(l), k = (c) => String(c).padStart(2, "0"), o = new Date(r), d = new Date(r - 864e5), a = `${k(i.getHours())}:${k(i.getMinutes())}`;
   return i.toDateString() === o.toDateString() ? t.t("今天 {t}", { t: a }) : i.toDateString() === d.toDateString() ? t.t("昨天 {t}", { t: a }) : `${k(i.getMonth() + 1)}-${k(i.getDate())} ${a}`;
 }
-const sl = e.ref(!1), Pt = e.ref(""), Sl = "totalclaw:meeting-mgmt-operator:v1";
+const sl = e.ref(!1), Ot = e.ref(""), Sl = "totalclaw:meeting-mgmt-operator:v1";
 function tn() {
   try {
     return localStorage.getItem(Sl) || "";
@@ -230,12 +230,12 @@ function Bt() {
   st = null;
 }
 function Dl(l, r = "", n) {
-  const i = r.trim().toLowerCase(), k = l.people.filter((m) => !m.left && !0 && (!i || m.name.toLowerCase().includes(i) || (m.title || "").toLowerCase().includes(i))), o = [], d = /* @__PURE__ */ new Set();
-  for (const m of l.depts) {
-    const c = k.filter((E) => E.deptId === m.id);
-    d.add(m.id), c.length && o.push({ id: m.id, name: m.name, people: c });
+  const i = r.trim().toLowerCase(), k = l.people.filter((c) => !c.left && !0 && (!i || c.name.toLowerCase().includes(i) || (c.title || "").toLowerCase().includes(i))), o = [], d = /* @__PURE__ */ new Set();
+  for (const c of l.depts) {
+    const m = k.filter((E) => E.deptId === c.id);
+    d.add(c.id), m.length && o.push({ id: c.id, name: c.name, people: m });
   }
-  const a = k.filter((m) => !d.has(m.deptId));
+  const a = k.filter((c) => !d.has(c.deptId));
   return a.length && o.push({ id: "", name: t.t("其他"), people: a }), o;
 }
 const Ue = (l) => String(l).padStart(2, "0");
@@ -328,22 +328,22 @@ function il(l, r) {
   const n = Array.isArray(l) ? l : [], i = /* @__PURE__ */ new Map(), k = /* @__PURE__ */ new Map();
   for (const a of n) {
     if (a.projectId) {
-      const m = i.get(a.projectId) ?? { id: a.projectId, label: a.projectName || a.projectId, count: 0 };
-      m.count += 1, i.set(a.projectId, m);
+      const c = i.get(a.projectId) ?? { id: a.projectId, label: a.projectName || a.projectId, count: 0 };
+      c.count += 1, i.set(a.projectId, c);
     }
     if (a.meetingId && (!r || a.projectId === r)) {
-      const m = k.get(a.meetingId) ?? { id: a.meetingId, label: "", title: a.meetingTitle || a.meetingId, projectName: a.projectName || "", count: 0 };
-      m.count += 1, k.set(a.meetingId, m);
+      const c = k.get(a.meetingId) ?? { id: a.meetingId, label: "", title: a.meetingTitle || a.meetingId, projectName: a.projectName || "", count: 0 };
+      c.count += 1, k.set(a.meetingId, c);
     }
   }
   const o = [...k.values()].map((a) => ({ ...a, label: r || !a.projectName ? a.title : `${a.title} · ${a.projectName}` })), d = /* @__PURE__ */ new Map();
   for (const a of o) {
-    const m = (d.get(a.label) ?? 0) + 1;
-    d.set(a.label, m), m > 1 && (a.label = `${a.label} (${m})`);
+    const c = (d.get(a.label) ?? 0) + 1;
+    d.set(a.label, c), c > 1 && (a.label = `${a.label} (${c})`);
   }
   return {
     projects: [...i.values()],
-    meetings: o.map(({ id: a, label: m, count: c }) => ({ id: a, label: m, count: c }))
+    meetings: o.map(({ id: a, label: c, count: m }) => ({ id: a, label: c, count: m }))
   };
 }
 function cl(l, r) {
@@ -428,10 +428,10 @@ function Vn(l, r, n = 2) {
     const d = i[o];
     if (!$t(l, d.speakerLabel, r)) continue;
     const a = [];
-    for (let m = o - 1; m >= 0 && a.length < n; m--) {
-      const c = i[m];
-      if ($t(l, c.speakerLabel, r)) break;
-      a.unshift(c);
+    for (let c = o - 1; c >= 0 && a.length < n; c--) {
+      const m = i[c];
+      if ($t(l, m.speakerLabel, r)) break;
+      a.unshift(m);
     }
     a.length && k.set(d.id, a);
   }
@@ -439,20 +439,20 @@ function Vn(l, r, n = 2) {
 }
 function hn(l) {
   const r = l.meeting, n = new Map(r.segments.map((a) => [a.id, a])), i = /* @__PURE__ */ new Set(), k = [], o = (a) => {
-    const m = [];
-    for (const c of a) {
-      const E = n.get(c);
+    const c = [];
+    for (const m of a) {
+      const E = n.get(m);
       if (!E) continue;
       const h = yt(l, E.speakerLabel);
-      m.includes(h) || m.push(h);
+      c.includes(h) || c.push(h);
     }
-    return m;
+    return c;
   };
   for (const a of r.topics || []) {
-    const m = (a.segmentIds || []).filter((c) => n.has(c) && !i.has(c));
-    m.forEach((c) => i.add(c)), k.push({ id: a.id, title: a.title, segmentIds: m, speakers: o(m) });
+    const c = (a.segmentIds || []).filter((m) => n.has(m) && !i.has(m));
+    c.forEach((m) => i.add(m)), k.push({ id: a.id, title: a.title, segmentIds: c, speakers: o(c) });
   }
-  const d = r.segments.filter((a) => !i.has(a.id)).sort((a, m) => a.start - m.start).map((a) => a.id);
+  const d = r.segments.filter((a) => !i.has(a.id)).sort((a, c) => a.start - c.start).map((a) => a.id);
   return d.length && k.push({ id: "__rest", title: k.length ? t.t("其他发言") : t.t("全部发言"), segmentIds: d, speakers: o(d) }), k;
 }
 function bn(l, r) {
@@ -468,7 +468,7 @@ const _n = 10 * 6e4, Bn = {
 }, Sn = { class: "mm-pcol__head" }, Dn = { class: "mm-pcol__n" }, Cn = ["aria-label"], Tn = ["aria-selected", "tabindex", "data-key", "data-test", "title", "onClick", "onDblclick"], In = { class: "mm-item__main" }, Mn = ["title"], zn = ["title"], An = { class: "mm-item__foot" }, jn = ["title"], Ln = { class: "mm-bar" }, Fn = {
   class: "mm-pcol c2",
   "data-test": "mm-pcol-meetings"
-}, On = { class: "mm-pcol__head" }, Pn = { class: "mm-pcol__n" }, Un = {
+}, Pn = { class: "mm-pcol__head" }, On = { class: "mm-pcol__n" }, Un = {
   key: 0,
   class: "mm-pcol__ctx",
   "data-test": "mm-pcol-project-ctx"
@@ -531,10 +531,10 @@ const _n = 10 * 6e4, Bn = {
       progress: d(D.done, D.total, D.overdue),
       late: D.overdue > 0
     })));
-    function m(D) {
+    function c(D) {
       return D.overdue ? "bad" : Tt[D.status] || "";
     }
-    function c(D) {
+    function m(D) {
       return [
         { text: Lt[D.status] || D.status, tone: Tt[D.status] || "" },
         ...D.isHost ? [{ text: t.t("我主持"), tone: "" }] : []
@@ -550,8 +550,8 @@ const _n = 10 * 6e4, Bn = {
         title: R.title,
         note: `${wt(R.time)} · ${R.note}`,
         icon: "ri-vidicon-line",
-        tone: m(R),
-        tags: c(R),
+        tone: c(R),
+        tags: m(R),
         progress: d(R.done, R.total, R.overdue),
         late: R.overdue > 0
       }));
@@ -584,14 +584,14 @@ const _n = 10 * 6e4, Bn = {
     e.watch(() => r.tree, (D) => {
       D.some((U) => U.id === E.value) || (E.value = D[0]?.id ?? ""), z();
     }, { immediate: !0 });
-    const C = e.ref(null), S = e.ref(null), O = e.ref(null);
+    const C = e.ref(null), S = e.ref(null), P = e.ref(null);
     function M(D) {
       D !== E.value && (E.value = D, h.value = "", z(), e.nextTick(() => {
-        S.value?.scrollTo?.({ top: 0 }), O.value?.scrollTo?.({ top: 0 });
+        S.value?.scrollTo?.({ top: 0 }), P.value?.scrollTo?.({ top: 0 });
       }));
     }
     function _(D) {
-      D !== h.value && (h.value = D, f.set(E.value, D), e.nextTick(() => O.value?.scrollTo?.({ top: 0 })));
+      D !== h.value && (h.value = D, f.set(E.value, D), e.nextTick(() => P.value?.scrollTo?.({ top: 0 })));
     }
     const y = e.ref(/* @__PURE__ */ new Set());
     function N(D) {
@@ -679,7 +679,7 @@ const _n = 10 * 6e4, Bn = {
       else if (D.key === "Home") ke(R[0]);
       else if (D.key === "End") ke(R[R.length - 1]);
       else if (D.key === "ArrowRight")
-        U === 0 && h.value ? Z(S.value, h.value) : U === 1 && e.nextTick(() => O.value?.querySelector("button")?.focus());
+        U === 0 && h.value ? Z(S.value, h.value) : U === 1 && e.nextTick(() => P.value?.querySelector("button")?.focus());
       else if (D.key === "ArrowLeft")
         U === 1 && Z(C.value, `p:${E.value}`);
       else if (D.key === "Enter") {
@@ -842,7 +842,7 @@ const _n = 10 * 6e4, Bn = {
             ]),
             e.createCommentVNode(" ② 会议（选中项目的） "),
             e.createElementVNode("section", Fn, [
-              e.createElementVNode("header", On, [
+              e.createElementVNode("header", Pn, [
                 U[8] || (U[8] = e.createElementVNode(
                   "span",
                   {
@@ -862,7 +862,7 @@ const _n = 10 * 6e4, Bn = {
                 ),
                 e.createElementVNode(
                   "span",
-                  Pn,
+                  On,
                   e.toDisplayString(b.value?.meetings.length ?? 0),
                   1
                   /* TEXT */
@@ -1066,7 +1066,7 @@ const _n = 10 * 6e4, Bn = {
                 "div",
                 {
                   ref_key: "col3",
-                  ref: O,
+                  ref: P,
                   class: "mm-pcol__body prog",
                   onKeydown: Y
                 },
@@ -1079,7 +1079,7 @@ const _n = 10 * 6e4, Bn = {
                         (e.openBlock(!0), e.createElementBlock(
                           e.Fragment,
                           null,
-                          e.renderList(c(V.value), (R) => (e.openBlock(), e.createElementBlock(
+                          e.renderList(m(V.value), (R) => (e.openBlock(), e.createElementBlock(
                             "span",
                             {
                               key: R.text,
@@ -1165,14 +1165,14 @@ const _n = 10 * 6e4, Bn = {
                       e.createElementVNode(
                         "p",
                         {
-                          class: e.normalizeClass(["mm-prog__note", m(V.value)]),
+                          class: e.normalizeClass(["mm-prog__note", c(V.value)]),
                           "data-test": "mm-prog-note"
                         },
                         [
                           e.createElementVNode(
                             "i",
                             {
-                              class: e.normalizeClass(n[m(V.value)] || "ri-information-line"),
+                              class: e.normalizeClass(n[c(V.value)] || "ri-information-line"),
                               "aria-hidden": "true"
                             },
                             null,
@@ -1627,7 +1627,7 @@ const _n = 10 * 6e4, Bn = {
   for (const [i, k] of r)
     n[i] = k;
   return n;
-}, Aa = /* @__PURE__ */ pe(za, [["__scopeId", "data-v-685f0188"]]), ja = ["data-test"], La = { class: "mm-select" }, Fa = ["value", "data-test"], Oa = { value: "" }, Pa = ["value"], Ua = { class: "mm-select" }, Ra = ["value", "disabled", "data-test"], qa = { value: "" }, Ha = ["value"], Ka = ["data-test"], Wa = /* @__PURE__ */ e.defineComponent({
+}, Aa = /* @__PURE__ */ pe(za, [["__scopeId", "data-v-685f0188"]]), ja = ["data-test"], La = { class: "mm-select" }, Fa = ["value", "data-test"], Pa = { value: "" }, Oa = ["value"], Ua = { class: "mm-select" }, Ra = ["value", "disabled", "data-test"], qa = { value: "" }, Ha = ["value"], Ka = ["data-test"], Wa = /* @__PURE__ */ e.defineComponent({
   __name: "ScopeSelect",
   props: {
     items: {},
@@ -1638,16 +1638,16 @@ const _n = 10 * 6e4, Bn = {
   setup(l, { emit: r }) {
     const n = l, i = r, k = e.computed(() => il(n.items, n.modelValue.projectId));
     function o(a) {
-      const m = !!n.modelValue.meetingId && il(n.items, a).meetings.some((c) => c.id === n.modelValue.meetingId);
-      i("update:modelValue", { projectId: a, meetingId: m ? n.modelValue.meetingId : "" });
+      const c = !!n.modelValue.meetingId && il(n.items, a).meetings.some((m) => m.id === n.modelValue.meetingId);
+      i("update:modelValue", { projectId: a, meetingId: c ? n.modelValue.meetingId : "" });
     }
     function d(a) {
       i("update:modelValue", { ...n.modelValue, meetingId: a });
     }
     return e.watch(k, (a) => {
-      const { projectId: m, meetingId: c } = n.modelValue, E = !!m && !a.projects.some((f) => f.id === m), h = !!c && !a.meetings.some((f) => f.id === c);
-      (E || h) && i("update:modelValue", { projectId: E ? "" : m, meetingId: E || h ? "" : c });
-    }), (a, m) => (e.openBlock(), e.createElementBlock("div", {
+      const { projectId: c, meetingId: m } = n.modelValue, E = !!c && !a.projects.some((f) => f.id === c), h = !!m && !a.meetings.some((f) => f.id === m);
+      (E || h) && i("update:modelValue", { projectId: E ? "" : c, meetingId: E || h ? "" : m });
+    }), (a, c) => (e.openBlock(), e.createElementBlock("div", {
       class: "mm-scope",
       "data-test": l.testId
     }, [
@@ -1662,11 +1662,11 @@ const _n = 10 * 6e4, Bn = {
         e.createElementVNode("select", {
           value: l.modelValue.projectId,
           "data-test": `${l.testId}-project`,
-          onChange: m[0] || (m[0] = (c) => o(c.target.value))
+          onChange: c[0] || (c[0] = (m) => o(m.target.value))
         }, [
           e.createElementVNode(
             "option",
-            Oa,
+            Pa,
             e.toDisplayString(a.$t("全部")),
             1
             /* TEXT */
@@ -1674,15 +1674,15 @@ const _n = 10 * 6e4, Bn = {
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
-            e.renderList(k.value.projects, (c) => (e.openBlock(), e.createElementBlock("option", {
-              key: c.id,
-              value: c.id
-            }, e.toDisplayString(a.$t("{p0}（{p1}）", { p0: c.label, p1: c.count })), 9, Pa))),
+            e.renderList(k.value.projects, (m) => (e.openBlock(), e.createElementBlock("option", {
+              key: m.id,
+              value: m.id
+            }, e.toDisplayString(a.$t("{p0}（{p1}）", { p0: m.label, p1: m.count })), 9, Oa))),
             128
             /* KEYED_FRAGMENT */
           ))
         ], 40, Fa),
-        m[3] || (m[3] = e.createElementVNode(
+        c[3] || (c[3] = e.createElementVNode(
           "i",
           {
             class: "ri-arrow-down-s-line",
@@ -1705,7 +1705,7 @@ const _n = 10 * 6e4, Bn = {
           value: l.modelValue.meetingId,
           disabled: !k.value.meetings.length,
           "data-test": `${l.testId}-meeting`,
-          onChange: m[1] || (m[1] = (c) => d(c.target.value))
+          onChange: c[1] || (c[1] = (m) => d(m.target.value))
         }, [
           e.createElementVNode(
             "option",
@@ -1717,15 +1717,15 @@ const _n = 10 * 6e4, Bn = {
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
-            e.renderList(k.value.meetings, (c) => (e.openBlock(), e.createElementBlock("option", {
-              key: c.id,
-              value: c.id
-            }, e.toDisplayString(a.$t("{p0}（{p1}）", { p0: c.label, p1: c.count })), 9, Ha))),
+            e.renderList(k.value.meetings, (m) => (e.openBlock(), e.createElementBlock("option", {
+              key: m.id,
+              value: m.id
+            }, e.toDisplayString(a.$t("{p0}（{p1}）", { p0: m.label, p1: m.count })), 9, Ha))),
             128
             /* KEYED_FRAGMENT */
           ))
         ], 40, Ra),
-        m[4] || (m[4] = e.createElementVNode(
+        c[4] || (c[4] = e.createElementVNode(
           "i",
           {
             class: "ri-arrow-down-s-line",
@@ -1741,7 +1741,7 @@ const _n = 10 * 6e4, Bn = {
         type: "button",
         class: "ss-link",
         "data-test": `${l.testId}-clear`,
-        onClick: m[2] || (m[2] = (c) => i("update:modelValue", { projectId: "", meetingId: "" }))
+        onClick: c[2] || (c[2] = (m) => i("update:modelValue", { projectId: "", meetingId: "" }))
       }, e.toDisplayString(a.$t("清除")), 9, Ka)) : e.createCommentVNode("v-if", !0)
     ], 8, ja));
   }
@@ -1791,11 +1791,11 @@ const _n = 10 * 6e4, Bn = {
 }, ho = ["data-test"], bo = { class: "mm-cat__head" }, _o = { class: "mm-cat__n" }, Bo = ["data-test", "onClick"], wo = { class: "mm-todo__main" }, So = ["title"], Do = ["title"], Co = ["data-test"], To = { class: "mm-todo__side" }, Io = ["disabled", "title", "data-test", "onClick"], Mo = ["data-test", "onClick"], zo = {
   class: "mm-card",
   "data-test": "mm-home-projects"
-}, Ao = { class: "mm-card__head" }, jo = { class: "mm-card__n" }, Lo = { class: "mm-card__sub" }, Fo = ["aria-label"], kt = 3, Oo = /* @__PURE__ */ e.defineComponent({
+}, Ao = { class: "mm-card__head" }, jo = { class: "mm-card__n" }, Lo = { class: "mm-card__sub" }, Fo = ["aria-label"], kt = 3, Po = /* @__PURE__ */ e.defineComponent({
   __name: "HomeTab",
   emits: ["role"],
   setup(l, { expose: r, emit: n }) {
-    const i = n, k = e.ref(null), o = e.ref(""), d = e.reactive({}), a = e.ref({ projectId: "", meetingId: "" }), m = e.ref({ projectId: "", meetingId: "" }), c = e.computed(() => k.value?.todos ?? []), E = e.computed(() => k.value?.followups ?? []), h = e.computed(() => k.value?.projectTree ?? []), f = e.computed(() => cl(c.value, a.value)), b = e.computed(() => cl(E.value, m.value)), I = e.computed(() => vn(f.value)), V = e.computed(() => gn(b.value));
+    const i = n, k = e.ref(null), o = e.ref(""), d = e.reactive({}), a = e.ref({ projectId: "", meetingId: "" }), c = e.ref({ projectId: "", meetingId: "" }), m = e.computed(() => k.value?.todos ?? []), E = e.computed(() => k.value?.followups ?? []), h = e.computed(() => k.value?.projectTree ?? []), f = e.computed(() => cl(m.value, a.value)), b = e.computed(() => cl(E.value, c.value)), I = e.computed(() => vn(f.value)), V = e.computed(() => gn(b.value));
     function v(x, ae) {
       return d[x] ? ae : ae.slice(0, kt);
     }
@@ -1811,7 +1811,7 @@ const _n = 10 * 6e4, Bn = {
     }
     const T = e.ref(Date.now());
     let z = null;
-    const C = e.reactive({}), S = e.ref(""), O = e.ref("");
+    const C = e.reactive({}), S = e.ref(""), P = e.ref("");
     let M = null;
     const _ = (x) => x.targets.map((ae) => ae.name).join(t.t("、"));
     function y(x) {
@@ -1824,11 +1824,11 @@ const _n = 10 * 6e4, Bn = {
       if (!(y(x) || C[x.id])) {
         C[x.id] = !0, S.value = "";
         try {
-          await ne("followup.nudge", { id: x.id }), O.value = t.t("已催办 {p0}：{p1}", { p0: _(x), p1: x.title }), M && clearTimeout(M), M = setTimeout(() => {
-            O.value = "";
+          await ne("followup.nudge", { id: x.id }), P.value = t.t("已催办 {p0}：{p1}", { p0: _(x), p1: x.title }), M && clearTimeout(M), M = setTimeout(() => {
+            P.value = "";
           }, 5e3), T.value = Date.now(), await B();
         } catch (ae) {
-          O.value = "", S.value = se.errorMessage(ae);
+          P.value = "", S.value = se.errorMessage(ae);
         } finally {
           C[x.id] = !1;
         }
@@ -1934,7 +1934,7 @@ const _n = 10 * 6e4, Bn = {
               e.createVNode(pl, {
                 modelValue: a.value,
                 "onUpdate:modelValue": ae[0] || (ae[0] = (le) => a.value = le),
-                items: c.value,
+                items: m.value,
                 "test-id": "mm-todo-scope"
               }, null, 8, ["modelValue", "items"])
             ]),
@@ -2048,7 +2048,7 @@ const _n = 10 * 6e4, Bn = {
               e.createElementVNode(
                 "span",
                 null,
-                e.toDisplayString(c.value.length ? x.$t("这个项目 / 会议下没有待处理的事") : x.$t("暂无待办")),
+                e.toDisplayString(m.value.length ? x.$t("这个项目 / 会议下没有待处理的事") : x.$t("暂无待办")),
                 1
                 /* TEXT */
               )
@@ -2098,8 +2098,8 @@ const _n = 10 * 6e4, Bn = {
                 /* CACHED */
               )),
               e.createVNode(pl, {
-                modelValue: m.value,
-                "onUpdate:modelValue": ae[1] || (ae[1] = (le) => m.value = le),
+                modelValue: c.value,
+                "onUpdate:modelValue": ae[1] || (ae[1] = (le) => c.value = le),
                 items: E.value,
                 "test-id": "mm-follow-scope"
               }, null, 8, ["modelValue", "items"])
@@ -2119,7 +2119,7 @@ const _n = 10 * 6e4, Bn = {
                 1
                 /* TEXT */
               )
-            ])) : O.value ? (e.openBlock(), e.createElementBlock("p", Eo, [
+            ])) : P.value ? (e.openBlock(), e.createElementBlock("p", Eo, [
               ae[11] || (ae[11] = e.createElementVNode(
                 "i",
                 { class: "ri-check-line" },
@@ -2130,7 +2130,7 @@ const _n = 10 * 6e4, Bn = {
               e.createElementVNode(
                 "span",
                 null,
-                e.toDisplayString(O.value),
+                e.toDisplayString(P.value),
                 1
                 /* TEXT */
               )
@@ -2400,7 +2400,7 @@ const _n = 10 * 6e4, Bn = {
       )) : e.createCommentVNode("v-if", !0)
     ]));
   }
-}), Po = /* @__PURE__ */ pe(Oo, [["__scopeId", "data-v-df21f1ec"]]);
+}), Oo = /* @__PURE__ */ pe(Po, [["__scopeId", "data-v-df21f1ec"]]);
 function It(l) {
   for (let r = l.parentElement; r; r = r.parentElement) {
     const n = getComputedStyle(r).overflowY;
@@ -2417,7 +2417,7 @@ function Cl(l, r = {}) {
     o.value = B > 0.01 ? Math.round(B * 1e3) / 1e3 : 0, k.value = Math.max(n, Math.floor(I - b - o.value - V - i));
   }
   let a = null;
-  function m() {
+  function c() {
     a?.disconnect(), a = null;
     const E = l.value;
     if (!E || (d(), typeof ResizeObserver > "u")) return;
@@ -2425,14 +2425,14 @@ function Cl(l, r = {}) {
     a = new ResizeObserver(() => d()), h && a.observe(h), E.parentElement && a.observe(E.parentElement);
   }
   e.onMounted(() => {
-    m(), window.addEventListener("resize", d);
+    c(), window.addEventListener("resize", d);
   }), e.watch(l, () => {
-    e.nextTick(m);
+    e.nextTick(c);
   }), e.onBeforeUnmount(() => {
     a?.disconnect(), a = null, window.removeEventListener("resize", d);
   });
-  const c = e.computed(() => k.value ? { "--mm-pane-h": `${k.value}px`, paddingTop: o.value ? `${o.value}px` : void 0 } : void 0);
-  return { paneH: k, paneNudge: o, paneStyle: c, fit: d };
+  const m = e.computed(() => k.value ? { "--mm-pane-h": `${k.value}px`, paddingTop: o.value ? `${o.value}px` : void 0 } : void 0);
+  return { paneH: k, paneNudge: o, paneStyle: m, fit: d };
 }
 const Me = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useDialog.ts"];
 if (!Me) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/useDialog.ts");
@@ -2542,15 +2542,15 @@ const Ro = {
   },
   emits: ["changed", "log", "wait"],
   setup(l, { emit: r }) {
-    const n = l, i = r, k = be.useNotificationStore(), o = e.ref(!1), d = e.ref(""), a = e.computed(() => n.detail.meeting), m = e.computed(() => n.detail.names[a.value.hostId]?.name || ""), c = e.computed(() => {
+    const n = l, i = r, k = be.useNotificationStore(), o = e.ref(!1), d = e.ref(""), a = e.computed(() => n.detail.meeting), c = e.computed(() => n.detail.names[a.value.hostId]?.name || ""), m = e.computed(() => {
       const S = a.value.process;
       return n.live ? { stage: n.live.stage, progress: n.live.progress, text: n.live.text } : { stage: S?.stage || "extract", progress: S?.progress || 0, text: S?.log?.length ? S.log[S.log.length - 1].text : "" };
-    }), E = e.computed(() => Math.max(0, Math.min(100, Math.round(c.value.progress || 0)))), h = e.computed(() => {
+    }), E = e.computed(() => Math.max(0, Math.min(100, Math.round(m.value.progress || 0)))), h = e.computed(() => {
       const S = a.value.files || [];
       if (S.length && S.every((M) => M.kind === "transcript")) return ["parse", "organize"];
-      const O = S.some((M) => M.kind === "video") ? ["extract", "transcribe", "diarize", "organize"] : ["transcribe", "diarize", "organize"];
-      return O.includes(c.value.stage) ? O : ["extract", "transcribe", "diarize", "parse", "organize"];
-    }), f = e.computed(() => Math.max(0, h.value.indexOf(c.value.stage))), b = e.computed(() => a.value.process?.startedAt || 0), I = e.computed(() => Math.max(bn(a.value.process, n.live?.at) || 0, n.waitFrom || 0)), V = e.computed(() => !!I.value && n.now - I.value > _n), v = e.computed(() => Math.floor((n.now - I.value) / 6e4)), p = e.computed(() => !!a.value.process?.queued), B = e.computed(() => !!n.detail.my.isHost && !!n.detail.can?.cancel);
+      const P = S.some((M) => M.kind === "video") ? ["extract", "transcribe", "diarize", "organize"] : ["transcribe", "diarize", "organize"];
+      return P.includes(m.value.stage) ? P : ["extract", "transcribe", "diarize", "parse", "organize"];
+    }), f = e.computed(() => Math.max(0, h.value.indexOf(m.value.stage))), b = e.computed(() => a.value.process?.startedAt || 0), I = e.computed(() => Math.max(bn(a.value.process, n.live?.at) || 0, n.waitFrom || 0)), V = e.computed(() => !!I.value && n.now - I.value > _n), v = e.computed(() => Math.floor((n.now - I.value) / 6e4)), p = e.computed(() => !!a.value.process?.queued), B = e.computed(() => !!n.detail.my.isHost && !!n.detail.can?.cancel);
     async function T() {
       if (!o.value && await Ke(t.t("取消这场会议的处理？重新转写的会保留原来的结果；第一次处理的可以之后重试或换文件。"))) {
         o.value = !0, d.value = "";
@@ -2587,14 +2587,14 @@ const Ro = {
         }
       }
     }
-    return (S, O) => (e.openBlock(), e.createElementBlock("section", Ro, [
+    return (S, P) => (e.openBlock(), e.createElementBlock("section", Ro, [
       e.createCommentVNode(" 待上传 "),
       a.value.status === "pending_upload" ? (e.openBlock(), e.createElementBlock(
         e.Fragment,
         { key: 0 },
         [
           l.detail.my.isHost ? (e.openBlock(), e.createElementBlock("div", qo, [
-            O[3] || (O[3] = e.createElementVNode(
+            P[3] || (P[3] = e.createElementVNode(
               "i",
               {
                 class: "ri-upload-cloud-2-line mm-up__icon",
@@ -2692,7 +2692,7 @@ const Ro = {
               /* TEXT */
             )
           ])) : (e.openBlock(), e.createElementBlock("p", Go, [
-            O[4] || (O[4] = e.createElementVNode(
+            P[4] || (P[4] = e.createElementVNode(
               "i",
               { class: "ri-time-line" },
               null,
@@ -2700,7 +2700,7 @@ const Ro = {
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(S.$t("等待主持人 {name} 上传会议文件", { name: m.value })),
+              e.toDisplayString(S.$t("等待主持人 {name} 上传会议文件", { name: c.value })),
               1
               /* TEXT */
             )
@@ -2716,7 +2716,7 @@ const Ro = {
           p.value ? (e.openBlock(), e.createElementBlock("div", Yo, [
             e.createElementVNode("p", xo, [
               e.createElementVNode("b", null, [
-                O[5] || (O[5] = e.createElementVNode(
+                P[5] || (P[5] = e.createElementVNode(
                   "i",
                   { class: "ri-time-line" },
                   null,
@@ -2729,7 +2729,7 @@ const Ro = {
                   /* TEXT */
                 )
               ]),
-              O[7] || (O[7] = e.createElementVNode(
+              P[7] || (P[7] = e.createElementVNode(
                 "span",
                 { class: "mm-grow" },
                 null,
@@ -2744,7 +2744,7 @@ const Ro = {
                 "data-test": "mm-process-cancel",
                 onClick: T
               }, [
-                O[6] || (O[6] = e.createElementVNode(
+                P[6] || (P[6] = e.createElementVNode(
                   "i",
                   { class: "ri-close-circle-line" },
                   null,
@@ -2814,18 +2814,18 @@ const Ro = {
               e.createElementVNode(
                 "b",
                 null,
-                e.toDisplayString(e.unref(dt)[c.value.stage]) + " · " + e.toDisplayString(E.value) + "%",
+                e.toDisplayString(e.unref(dt)[m.value.stage]) + " · " + e.toDisplayString(E.value) + "%",
                 1
                 /* TEXT */
               ),
-              c.value.text ? (e.openBlock(), e.createElementBlock(
+              m.value.text ? (e.openBlock(), e.createElementBlock(
                 "span",
                 ls,
-                e.toDisplayString(c.value.text),
+                e.toDisplayString(m.value.text),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0),
-              O[9] || (O[9] = e.createElementVNode(
+              P[9] || (P[9] = e.createElementVNode(
                 "span",
                 { class: "mm-grow" },
                 null,
@@ -2847,7 +2847,7 @@ const Ro = {
                 "data-test": "mm-process-cancel",
                 onClick: T
               }, [
-                O[8] || (O[8] = e.createElementVNode(
+                P[8] || (P[8] = e.createElementVNode(
                   "i",
                   { class: "ri-close-circle-line" },
                   null,
@@ -2862,7 +2862,7 @@ const Ro = {
               ], 8, as)) : e.createCommentVNode("v-if", !0)
             ]),
             V.value ? (e.openBlock(), e.createElementBlock("p", os, [
-              O[10] || (O[10] = e.createElementVNode(
+              P[10] || (P[10] = e.createElementVNode(
                 "i",
                 { class: "ri-hourglass-line" },
                 null,
@@ -2881,7 +2881,7 @@ const Ro = {
                 {
                   type: "button",
                   class: "ss-link",
-                  onClick: O[0] || (O[0] = (M) => i("wait"))
+                  onClick: P[0] || (P[0] = (M) => i("wait"))
                 },
                 e.toDisplayString(S.$t("继续等待")),
                 1
@@ -2892,7 +2892,7 @@ const Ro = {
                 {
                   type: "button",
                   class: "ss-link",
-                  onClick: O[1] || (O[1] = (M) => i("log"))
+                  onClick: P[1] || (P[1] = (M) => i("log"))
                 },
                 e.toDisplayString(S.$t("查看日志")),
                 1
@@ -2915,7 +2915,7 @@ const Ro = {
         [
           e.createCommentVNode(" 失败 "),
           e.createElementVNode("p", rs, [
-            O[11] || (O[11] = e.createElementVNode(
+            P[11] || (P[11] = e.createElementVNode(
               "i",
               { class: "ri-error-warning-line" },
               null,
@@ -2967,7 +2967,7 @@ const Ro = {
               disabled: o.value,
               onClick: z
             }, [
-              O[12] || (O[12] = e.createElementVNode(
+              P[12] || (P[12] = e.createElementVNode(
                 "i",
                 { class: "ri-folder-open-line" },
                 null,
@@ -2983,9 +2983,9 @@ const Ro = {
             e.createElementVNode("button", {
               type: "button",
               class: "ss-btn ghost",
-              onClick: O[2] || (O[2] = (M) => i("log"))
+              onClick: P[2] || (P[2] = (M) => i("log"))
             }, [
-              O[13] || (O[13] = e.createElementVNode(
+              P[13] || (P[13] = e.createElementVNode(
                 "i",
                 { class: "ri-file-list-3-line" },
                 null,
@@ -3001,7 +3001,7 @@ const Ro = {
             l.detail.my.isHost ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
               "span",
               ps,
-              e.toDisplayString(S.$t("等待主持人 {name} 重试", { name: m.value })),
+              e.toDisplayString(S.$t("等待主持人 {name} 重试", { name: c.value })),
               1
               /* TEXT */
             ))
@@ -3011,7 +3011,7 @@ const Ro = {
         /* STABLE_FRAGMENT */
       )) : e.createCommentVNode("v-if", !0),
       d.value ? (e.openBlock(), e.createElementBlock("p", vs, [
-        O[14] || (O[14] = e.createElementVNode(
+        P[14] || (P[14] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
           null,
@@ -3061,11 +3061,11 @@ const Ro = {
   },
   emits: ["update:modelValue", "change", "update:values"],
   setup(l, { emit: r }) {
-    const n = l, i = r, k = e.ref(null), o = e.ref(null), d = e.ref(null), a = e.ref(!1), m = e.ref(""), c = e.ref(0), E = e.ref(null), h = e.ref(!1), f = e.ref({}), b = `mm-pss-${Math.random().toString(36).slice(2, 9)}`, I = `${b}-list`, V = e.computed(() => n.placeholder || t.t("搜索姓名、拼音或部门")), v = e.computed(() => n.people ?? E.value ?? { depts: [], people: [] }), p = (j) => v.value.depts.find((F) => F.id === j)?.name || "";
+    const n = l, i = r, k = e.ref(null), o = e.ref(null), d = e.ref(null), a = e.ref(!1), c = e.ref(""), m = e.ref(0), E = e.ref(null), h = e.ref(!1), f = e.ref({}), b = `mm-pss-${Math.random().toString(36).slice(2, 9)}`, I = `${b}-list`, V = e.computed(() => n.placeholder || t.t("搜索姓名、拼音或部门")), v = e.computed(() => n.people ?? E.value ?? { depts: [], people: [] }), p = (j) => v.value.depts.find((F) => F.id === j)?.name || "";
     let B = null;
     const T = e.ref(!1);
     function z() {
-      B || T.value || Promise.resolve().then(() => IS).then((j) => {
+      B || T.value || Promise.resolve().then(() => MS).then((j) => {
         B = j.pinyin, T.value = !0;
       }).catch(() => {
       });
@@ -3075,17 +3075,17 @@ const Ro = {
       if (T.value, !B || !/[㐀-鿿]/.test(j)) return "";
       const F = C.get(j);
       if (F !== void 0) return F;
-      let P = "";
+      let O = "";
       try {
         const te = B(j, { toneType: "none", type: "array" }).map((ce) => String(ce).toLowerCase());
-        P = `${te.join("")} ${te.map((ce) => ce[0] || "").join("")}`;
+        O = `${te.join("")} ${te.map((ce) => ce[0] || "").join("")}`;
       } catch {
-        P = "";
+        O = "";
       }
-      return C.set(j, P), P;
+      return C.set(j, O), O;
     }
-    function O(j, F, P, te, ce = "") {
-      const ve = p(P) || ce, fe = he(F), Be = n.hint?.(j) || "";
+    function P(j, F, O, te, ce = "") {
+      const ve = p(O) || ce, fe = he(F), Be = n.hint?.(j) || "";
       return T.value, {
         value: j,
         label: F,
@@ -3093,31 +3093,31 @@ const Ro = {
         hint: Be,
         initial: fe.text,
         color: fe.color,
-        deptId: P,
+        deptId: O,
         search: `${F} ${ve} ${te || ""} ${S(F)}`.toLowerCase()
       };
     }
     const M = e.computed(() => {
       const j = n.only ? new Set(n.only) : null, F = new Set(n.exclude ?? []);
-      return v.value.people.filter((P) => !P.left && (!j || j.has(P.id)) && !F.has(P.id)).map((P) => O(P.id, P.name, P.deptId, P.title));
+      return v.value.people.filter((O) => !O.left && (!j || j.has(O.id)) && !F.has(O.id)).map((O) => P(O.id, O.name, O.deptId, O.title));
     }), _ = e.computed(() => (n.extras ?? []).map((j) => {
       const F = he(j.label);
       return { value: j.value, label: j.label, sub: j.sub || "", hint: "", initial: F.text, color: F.color, deptId: "", search: `${j.label} ${j.sub || ""} ${S(j.label)}`.toLowerCase() };
     })), y = e.computed(() => {
       const j = new Set(n.exclude ?? []);
       return (n.pinned ?? []).filter((F) => !j.has(F)).map((F) => {
-        const P = v.value.people.find((ce) => ce.id === F);
-        if (P) return O(P.id, P.name, P.deptId, P.title);
+        const O = v.value.people.find((ce) => ce.id === F);
+        if (O) return P(O.id, O.name, O.deptId, O.title);
         const te = n.names?.[F];
-        return O(F, te?.name || F, "", void 0, te?.deptName || "");
+        return P(F, te?.name || F, "", void 0, te?.deptName || "");
       });
     });
     function N(j, F) {
-      return F ? F.split(/\s+/).filter(Boolean).every((P) => j.search.includes(P)) : !0;
+      return F ? F.split(/\s+/).filter(Boolean).every((O) => j.search.includes(O)) : !0;
     }
     const A = e.computed(() => {
-      const j = m.value.trim().toLowerCase(), F = [], P = _.value.filter((ye) => N(ye, j));
-      P.length && F.push({ key: "__extras", label: n.extrasLabel || t.t("本场发言人"), options: P });
+      const j = c.value.trim().toLowerCase(), F = [], O = _.value.filter((ye) => N(ye, j));
+      O.length && F.push({ key: "__extras", label: n.extrasLabel || t.t("本场发言人"), options: O });
       const te = y.value.filter((ye) => N(ye, j));
       te.length && F.push({ key: "__pinned", label: n.pinnedLabel || t.t("本场参会人"), options: te });
       const ce = new Set(n.pinned ?? []), ve = M.value.filter((ye) => !ce.has(ye.value) && N(ye, j)), fe = /* @__PURE__ */ new Set();
@@ -3131,21 +3131,21 @@ const Ro = {
     }), x = e.computed(() => A.value.flatMap((j) => j.options)), ae = e.computed(() => n.multiple ? n.values.filter(Boolean) : n.modelValue ? [n.modelValue] : []), le = (j) => ae.value.includes(j), L = e.computed(() => n.multiple ? null : J(n.modelValue)), w = e.computed(() => ae.value.map(J).filter((j) => !!j));
     function J(j) {
       return j ? _.value.find((F) => F.value === j) ?? y.value.find((F) => F.value === j) ?? M.value.find((F) => F.value === j) ?? (() => {
-        const F = v.value.people.find((te) => te.id === j), P = n.names?.[j];
-        return F || P ? O(j, F?.name || P.name, F?.deptId || "", F?.title, P?.deptName || "") : null;
+        const F = v.value.people.find((te) => te.id === j), O = n.names?.[j];
+        return F || O ? P(j, F?.name || O.name, F?.deptId || "", F?.title, O?.deptName || "") : null;
       })() : null;
     }
     const H = (j) => `${b}-${j.value.replace(/[^A-Za-z0-9_-]/g, "_")}`;
     function W() {
       const j = k.value;
       if (!j) return;
-      const F = j.getBoundingClientRect(), P = window.innerHeight || 800, te = P - F.bottom - 12, ce = F.top - 12, ve = te < 220 && ce > te, fe = Math.max(160, Math.min(340, ve ? ce : te));
+      const F = j.getBoundingClientRect(), O = window.innerHeight || 800, te = O - F.bottom - 12, ce = F.top - 12, ve = te < 220 && ce > te, fe = Math.max(160, Math.min(340, ve ? ce : te));
       f.value = {
         position: "fixed",
         left: `${Math.round(F.left)}px`,
         width: `${Math.round(Math.max(F.width, 260))}px`,
         maxHeight: `${Math.round(fe)}px`,
-        ...ve ? { bottom: `${Math.round(P - F.top + 4)}px` } : { top: `${Math.round(F.bottom + 4)}px` }
+        ...ve ? { bottom: `${Math.round(O - F.top + 4)}px` } : { top: `${Math.round(F.bottom + 4)}px` }
       };
     }
     function X() {
@@ -3158,12 +3158,12 @@ const Ro = {
       }).catch(() => {
       }).finally(() => {
         h.value = !1;
-      })), m.value = "", a.value = !0;
+      })), c.value = "", a.value = !0;
       const j = x.value.findIndex((F) => le(F.value));
-      c.value = j >= 0 ? j : 0, W(), window.addEventListener("scroll", X, !0), window.addEventListener("resize", X), e.nextTick(me);
+      m.value = j >= 0 ? j : 0, W(), window.addEventListener("scroll", X, !0), window.addEventListener("resize", X), e.nextTick(me);
     }
     function re() {
-      a.value && (a.value = !1, m.value = "", window.removeEventListener("scroll", X, !0), window.removeEventListener("resize", X));
+      a.value && (a.value = !1, c.value = "", window.removeEventListener("scroll", X, !0), window.removeEventListener("resize", X));
     }
     function Y(j) {
       if (!n.disabled) {
@@ -3180,7 +3180,7 @@ const Ro = {
     function U(j) {
       if (!j) return;
       const F = ae.value;
-      F.includes(j) ? i("update:values", F.filter((P) => P !== j)) : (!n.max || F.length < n.max) && i("update:values", [...F, j]), m.value = "";
+      F.includes(j) ? i("update:values", F.filter((O) => O !== j)) : (!n.max || F.length < n.max) && i("update:values", [...F, j]), c.value = "";
     }
     function R() {
       if (n.multiple) {
@@ -3197,7 +3197,7 @@ const Ro = {
       j !== n.modelValue && (i("update:modelValue", j), i("change", j)), re(), o.value?.blur();
     }
     function me() {
-      const j = x.value[c.value];
+      const j = x.value[m.value];
       if (!j || !d.value) return;
       d.value.querySelector(`#${CSS.escape(H(j))}`)?.scrollIntoView?.({ block: "nearest" });
     }
@@ -3206,7 +3206,7 @@ const Ro = {
         j.key === "Escape" && a.value && j.stopPropagation();
         return;
       }
-      if (n.multiple && j.key === "Backspace" && !m.value && ae.value.length) {
+      if (n.multiple && j.key === "Backspace" && !c.value && ae.value.length) {
         U(ae.value[ae.value.length - 1]);
         return;
       }
@@ -3217,17 +3217,17 @@ const Ro = {
       if (!a.value) return;
       const F = x.value.length;
       if (j.key === "ArrowDown")
-        j.preventDefault(), F && (c.value = (c.value + 1) % F), e.nextTick(me);
+        j.preventDefault(), F && (m.value = (m.value + 1) % F), e.nextTick(me);
       else if (j.key === "ArrowUp")
-        j.preventDefault(), F && (c.value = (c.value - 1 + F) % F), e.nextTick(me);
+        j.preventDefault(), F && (m.value = (m.value - 1 + F) % F), e.nextTick(me);
       else if (j.key === "Enter") {
         j.preventDefault();
-        const P = x.value[c.value];
-        P && ie(P.value);
+        const O = x.value[m.value];
+        O && ie(O.value);
       } else j.key === "Escape" ? (j.preventDefault(), j.stopPropagation(), re()) : j.key === "Tab" && re();
     }
     return e.watch(() => x.value.length, (j) => {
-      c.value >= j && (c.value = Math.max(0, j - 1));
+      m.value >= j && (m.value = Math.max(0, j - 1));
     }), e.watch(() => n.disabled, (j) => {
       j && re();
     }), e.onMounted(() => {
@@ -3260,23 +3260,23 @@ const Ro = {
         l.multiple ? (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           { key: 0 },
-          e.renderList(w.value, (P) => (e.openBlock(), e.createElementBlock("span", {
-            key: P.value,
+          e.renderList(w.value, (O) => (e.openBlock(), e.createElementBlock("span", {
+            key: O.value,
             class: "mm-pss__chip",
-            "data-test": l.dataTest ? `${l.dataTest}-chip-${P.value}` : void 0
+            "data-test": l.dataTest ? `${l.dataTest}-chip-${O.value}` : void 0
           }, [
             e.createElementVNode(
               "span",
               {
                 class: "mm-pss__av",
-                style: e.normalizeStyle({ background: P.color })
+                style: e.normalizeStyle({ background: O.color })
               },
-              e.toDisplayString(P.initial),
+              e.toDisplayString(O.initial),
               5
               /* TEXT, STYLE */
             ),
             e.createTextVNode(
-              e.toDisplayString(P.label) + " ",
+              e.toDisplayString(O.label) + " ",
               1
               /* TEXT */
             ),
@@ -3284,11 +3284,11 @@ const Ro = {
               key: 0,
               type: "button",
               class: "mm-pss__chip-x",
-              "aria-label": j.$t("移除 {name}", { name: P.label }),
-              "data-test": l.dataTest ? `${l.dataTest}-chip-x-${P.value}` : void 0,
+              "aria-label": j.$t("移除 {name}", { name: O.label }),
+              "data-test": l.dataTest ? `${l.dataTest}-chip-x-${O.value}` : void 0,
               onMousedown: F[0] || (F[0] = e.withModifiers(() => {
               }, ["prevent", "stop"])),
-              onClick: (te) => U(P.value)
+              onClick: (te) => U(O.value)
             }, [...F[5] || (F[5] = [
               e.createElementVNode(
                 "i",
@@ -3335,7 +3335,7 @@ const Ro = {
         e.withDirectives(e.createElementVNode("input", {
           ref_key: "inputEl",
           ref: o,
-          "onUpdate:modelValue": F[1] || (F[1] = (P) => m.value = P),
+          "onUpdate:modelValue": F[1] || (F[1] = (O) => c.value = O),
           class: e.normalizeClass(["mm-pss__input", { ghost: !l.multiple && !a.value && !!L.value }]),
           type: "text",
           role: "combobox",
@@ -3345,16 +3345,16 @@ const Ro = {
           "aria-expanded": a.value,
           "aria-autocomplete": "list",
           "aria-controls": I,
-          "aria-activedescendant": a.value && x.value[c.value] ? H(x.value[c.value]) : void 0,
+          "aria-activedescendant": a.value && x.value[m.value] ? H(x.value[m.value]) : void 0,
           placeholder: l.multiple ? ae.value.length ? "" : V.value : !a.value && L.value ? "" : V.value,
           disabled: l.disabled,
           "data-test": l.dataTest,
           onFocus: Z,
-          onInput: F[2] || (F[2] = (P) => c.value = 0),
+          onInput: F[2] || (F[2] = (O) => m.value = 0),
           onKeydown: ke,
           onBlur: D
         }, null, 42, Vs), [
-          [e.vModelText, m.value]
+          [e.vModelText, c.value]
         ]),
         l.clearable && ae.value.length && !l.disabled ? (e.openBlock(), e.createElementBlock("button", {
           key: 2,
@@ -3391,30 +3391,30 @@ const Ro = {
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
-              e.renderList(A.value, (P) => (e.openBlock(), e.createElementBlock(
+              e.renderList(A.value, (O) => (e.openBlock(), e.createElementBlock(
                 e.Fragment,
                 {
-                  key: P.key
+                  key: O.key
                 },
                 [
                   e.createElementVNode(
                     "div",
                     Bs,
-                    e.toDisplayString(P.label),
+                    e.toDisplayString(O.label),
                     1
                     /* TEXT */
                   ),
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(P.options, (te) => (e.openBlock(), e.createElementBlock("div", {
+                    e.renderList(O.options, (te) => (e.openBlock(), e.createElementBlock("div", {
                       id: H(te),
                       key: te.value,
                       role: "option",
                       "aria-selected": le(te.value),
-                      class: e.normalizeClass(["mm-pss-pop__opt", { active: x.value[c.value]?.value === te.value, sel: le(te.value) }]),
+                      class: e.normalizeClass(["mm-pss-pop__opt", { active: x.value[m.value]?.value === te.value, sel: le(te.value) }]),
                       "data-test": l.dataTest ? `${l.dataTest}-opt-${te.value}` : void 0,
-                      onMouseenter: (ce) => c.value = x.value.indexOf(te),
+                      onMouseenter: (ce) => m.value = x.value.indexOf(te),
                       onClick: (ce) => ie(te.value)
                     }, [
                       e.createElementVNode(
@@ -3463,7 +3463,7 @@ const Ro = {
             x.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
               "div",
               Is,
-              e.toDisplayString(h.value ? j.$t("正在加载人员…") : m.value.trim() ? j.$t("没有找到「{q}」", { q: m.value.trim() }) : j.$t("没有可选的人员")),
+              e.toDisplayString(h.value ? j.$t("正在加载人员…") : c.value.trim() ? j.$t("没有找到「{q}」", { q: c.value.trim() }) : j.$t("没有可选的人员")),
               1
               /* TEXT */
             ))
@@ -3477,7 +3477,7 @@ const Ro = {
 }), ut = /* @__PURE__ */ pe(Ms, [["__scopeId", "data-v-ec9e9005"]]), zs = { class: "mm-sa__head" }, As = { key: 0 }, js = { class: "ss-muted" }, Ls = ["aria-expanded"], Fs = {
   key: 0,
   class: "ss-note"
-}, Os = ["data-test"], Ps = { class: "mm-sa__who" }, Us = { class: "mm-sa__label" }, Rs = ["data-test"], qs = { class: "mm-sa__sample" }, Hs = ["data-test"], Ks = ["src"], Ws = { class: "mm-sa__ops" }, Gs = ["disabled", "data-test", "onClick"], Ys = ["disabled", "title", "data-test", "onClick"], xs = ["data-test"], Js = ["data-test"], Qs = {
+}, Ps = ["data-test"], Os = { class: "mm-sa__who" }, Us = { class: "mm-sa__label" }, Rs = ["data-test"], qs = { class: "mm-sa__sample" }, Hs = ["data-test"], Ks = ["src"], Ws = { class: "mm-sa__ops" }, Gs = ["disabled", "data-test", "onClick"], Ys = ["disabled", "title", "data-test", "onClick"], xs = ["data-test"], Js = ["data-test"], Qs = {
   key: 2,
   class: "ss-chip ok"
 }, Xs = {
@@ -3508,19 +3508,19 @@ const Ro = {
       { key: "person", title: t.t("员工") },
       { key: "external", title: t.t("外部人员") },
       { key: "ignored", title: t.t("无效 / 杂音") }
-    ], d = e.reactive({}), a = e.reactive({}), m = e.reactive({}), c = e.reactive({}), E = e.reactive({}), h = e.reactive({}), f = e.ref(""), b = e.ref(""), I = e.ref(null), V = be.useNotificationStore(), v = e.ref(""), p = e.ref("");
+    ], d = e.reactive({}), a = e.reactive({}), c = e.reactive({}), m = e.reactive({}), E = e.reactive({}), h = e.reactive({}), f = e.ref(""), b = e.ref(""), I = e.ref(null), V = be.useNotificationStore(), v = e.ref(""), p = e.ref("");
     let B = !1;
-    const T = e.computed(() => n.detail.meeting), z = e.computed(() => T.value.status !== "pending_assign"), C = e.ref(!z.value || !!n.inDialog), S = e.computed(() => n.detail.projectStatus === "active" && ["pending_assign", "pending_confirm", "pending_review"].includes(T.value.status)), O = e.ref({ depts: [], people: [] });
+    const T = e.computed(() => n.detail.meeting), z = e.computed(() => T.value.status !== "pending_assign"), C = e.ref(!z.value || !!n.inDialog), S = e.computed(() => n.detail.projectStatus === "active" && ["pending_assign", "pending_confirm", "pending_review"].includes(T.value.status)), P = e.ref({ depts: [], people: [] });
     e.onMounted(async () => {
       try {
-        O.value = await Qe();
+        P.value = await Qe();
       } catch {
       }
     }), e.onBeforeUnmount(() => {
       B = !0, J();
     }), e.watch(() => T.value.id, () => {
       J();
-      for (const Y of [d, a, m, h, c, E]) Object.keys(Y).forEach((D) => {
+      for (const Y of [d, a, c, h, m, E]) Object.keys(Y).forEach((D) => {
         delete Y[D];
       });
       v.value = "", p.value = "";
@@ -3536,7 +3536,7 @@ const Ro = {
       return !!Y.personId || Y.kind === "external" || Y.kind === "ignored";
     }
     function x(Y) {
-      return c[Y] || "person";
+      return m[Y] || "person";
     }
     const ae = e.computed(() => {
       const Y = T.value.speakers.map((D) => {
@@ -3549,7 +3549,7 @@ const Ro = {
       return T.value.speakers.find((U) => U.personId === Y && U.label !== D)?.label || "";
     }
     function w(Y) {
-      v.value = Y.label, m[Y.label] = Y.personId || "", c[Y.label] = Y.kind === "external" ? "external" : Y.kind === "ignored" ? "ignored" : "person", E[Y.label] = Y.externalName || "";
+      v.value = Y.label, c[Y.label] = Y.personId || "", m[Y.label] = Y.kind === "external" ? "external" : Y.kind === "ignored" ? "ignored" : "person", E[Y.label] = Y.externalName || "";
     }
     e.watch(() => T.value.speakers.map((Y) => Y.label).join("|"), () => {
       for (const Y of T.value.speakers) E[Y.label] === void 0 && !/^S\d+$/.test(Y.label) && (E[Y.label] = Y.externalName || Y.label);
@@ -3615,12 +3615,12 @@ const Ro = {
       }
     }
     async function re(Y) {
-      const D = m[Y];
+      const D = c[Y];
       if (!D) return;
       let U;
       const R = Qt(T.value, D, ge.value?.me?.person?.id);
       if (R) {
-        const ie = n.detail.names[D]?.name || O.value.people.find((ke) => ke.id === D)?.name || D, me = await Xt(ie, R, "speaker", T.value.status === "pending_review");
+        const ie = n.detail.names[D]?.name || P.value.people.find((ke) => ke.id === D)?.name || D, me = await Xt(ie, R, "speaker", T.value.status === "pending_review");
         if (me === null) return;
         U = me;
       }
@@ -3714,7 +3714,7 @@ const Ro = {
                 class: e.normalizeClass(["mm-sa__row", { unknown: !A(U), ignored: U.kind === "ignored" }]),
                 "data-test": `mm-speaker-${U.label}`
               }, [
-                e.createElementVNode("div", Ps, [
+                e.createElementVNode("div", Os, [
                   e.createElementVNode(
                     "span",
                     Us,
@@ -3725,7 +3725,7 @@ const Ro = {
                   e.createElementVNode(
                     "small",
                     null,
-                    e.toDisplayString(Y.$t("{n} 段 · 约 {t}", { n: U.count, t: e.unref(Oe)(U.seconds) })),
+                    e.toDisplayString(Y.$t("{n} 段 · 约 {t}", { n: U.count, t: e.unref(Pe)(U.seconds) })),
                     1
                     /* TEXT */
                   ),
@@ -3905,7 +3905,7 @@ const Ro = {
                             "aria-checked": x(U.label) === R.key,
                             class: e.normalizeClass({ on: x(U.label) === R.key }),
                             "data-test": `mm-speaker-mode-${R.key}-${U.label}`,
-                            onClick: (ie) => c[U.label] = R.key
+                            onClick: (ie) => m[U.label] = R.key
                           }, e.toDisplayString(R.title), 11, tr)),
                           64
                           /* STABLE_FRAGMENT */
@@ -3916,10 +3916,10 @@ const Ro = {
                         { key: 0 },
                         [
                           e.createVNode(ut, {
-                            "model-value": m[U.label] || "",
-                            "onUpdate:modelValue": (R) => m[U.label] = R,
+                            "model-value": c[U.label] || "",
+                            "onUpdate:modelValue": (R) => c[U.label] = R,
                             class: "mm-sa__select",
-                            people: O.value,
+                            people: P.value,
                             pinned: T.value.attendeeIds,
                             "pinned-label": Y.$t("本场参会人"),
                             names: l.detail.names,
@@ -3930,7 +3930,7 @@ const Ro = {
                           e.createElementVNode("button", {
                             type: "button",
                             class: "ss-btn sm primary",
-                            disabled: !m[U.label] || f.value === U.label,
+                            disabled: !c[U.label] || f.value === U.label,
                             "data-test": `mm-speaker-save-${U.label}`,
                             onClick: (R) => re(U.label)
                           }, [
@@ -4053,7 +4053,7 @@ const Ro = {
                     /* TEXT */
                   ))
                 ])
-              ], 10, Os))),
+              ], 10, Ps))),
               128
               /* KEYED_FRAGMENT */
             )),
@@ -4068,7 +4068,7 @@ const Ro = {
               e.createElementVNode(
                 "span",
                 null,
-                e.toDisplayString(Y.$t("已导出 {name}（{n} 段，时长 {t}）", { name: I.value.name, n: I.value.segments, t: e.unref(Oe)(I.value.durationSec) })),
+                e.toDisplayString(Y.$t("已导出 {name}（{n} 段，时长 {t}）", { name: I.value.name, n: I.value.segments, t: e.unref(Pe)(I.value.durationSec) })),
                 1
                 /* TEXT */
               ),
@@ -4121,14 +4121,14 @@ const Ro = {
     function d(a) {
       a.key === "Escape" && !a.defaultPrevented && i("close");
     }
-    return e.onMounted(() => document.addEventListener("keydown", d)), e.onBeforeUnmount(() => document.removeEventListener("keydown", d)), (a, m) => (e.openBlock(), e.createBlock(e.Teleport, { to: "body" }, [
+    return e.onMounted(() => document.addEventListener("keydown", d)), e.onBeforeUnmount(() => document.removeEventListener("keydown", d)), (a, c) => (e.openBlock(), e.createBlock(e.Teleport, { to: "body" }, [
       e.createElementVNode("div", {
         class: "mm-sad-overlay",
         role: "dialog",
         "aria-modal": "true",
         "aria-label": o.value,
         "data-test": "mm-speaker-dialog",
-        onClick: m[2] || (m[2] = e.withModifiers((c) => i("close"), ["self"]))
+        onClick: c[2] || (c[2] = e.withModifiers((m) => i("close"), ["self"]))
       }, [
         e.createElementVNode("section", kr, [
           e.createElementVNode("header", gr, [
@@ -4170,8 +4170,8 @@ const Ro = {
               title: a.$t("关闭"),
               "aria-label": a.$t("关闭"),
               "data-test": "mm-speaker-dialog-close",
-              onClick: m[0] || (m[0] = (c) => i("close"))
-            }, [...m[3] || (m[3] = [
+              onClick: c[0] || (c[0] = (m) => i("close"))
+            }, [...c[3] || (c[3] = [
               e.createElementVNode(
                 "i",
                 { class: "ri-close-line" },
@@ -4186,7 +4186,7 @@ const Ro = {
               key: k.value ? "correct" : "assign",
               detail: l.detail,
               "in-dialog": "",
-              onChanged: m[1] || (m[1] = (c) => i("changed"))
+              onChanged: c[1] || (c[1] = (m) => i("changed"))
             }, null, 8, ["detail"]))
           ])
         ])
@@ -4219,10 +4219,10 @@ const Ro = {
 }, zr = ["onUpdate:modelValue", "aria-label", "data-test"], Ar = { class: "ss-actions" }, jr = ["disabled"], Lr = ["disabled"], Fr = {
   key: 3,
   class: "ss-note"
-}, Or = {
+}, Pr = {
   key: 4,
   class: "ss-note danger"
-}, Pr = /* @__PURE__ */ e.defineComponent({
+}, Or = /* @__PURE__ */ e.defineComponent({
   __name: "MinutesDraftSide",
   props: {
     detail: {},
@@ -4230,32 +4230,32 @@ const Ro = {
   },
   emits: ["changed"],
   setup(l, { emit: r }) {
-    const n = l, i = r, k = e.computed(() => n.detail.meeting), o = e.computed(() => !["finalized", "ended", "pending_owner", "plan_confirm", "dispatched"].includes(k.value.status)), d = e.computed(() => n.detail.my.isHost && n.detail.projectStatus === "active" && ["pending_assign", "pending_confirm", "pending_review"].includes(k.value.status)), a = e.computed(() => n.detail.my.isHost && !o.value && n.detail.projectStatus === "active"), m = e.ref(!1), c = e.ref(""), E = e.ref(""), h = e.ref(""), f = e.reactive({ summary: ["", "", ""] });
+    const n = l, i = r, k = e.computed(() => n.detail.meeting), o = e.computed(() => !["finalized", "ended", "pending_owner", "plan_confirm", "dispatched"].includes(k.value.status)), d = e.computed(() => n.detail.my.isHost && n.detail.projectStatus === "active" && ["pending_assign", "pending_confirm", "pending_review"].includes(k.value.status)), a = e.computed(() => n.detail.my.isHost && !o.value && n.detail.projectStatus === "active"), c = e.ref(!1), m = e.ref(""), E = e.ref(""), h = e.ref(""), f = e.reactive({ summary: ["", "", ""] });
     function b() {
-      f.summary = [0, 1, 2].map((v) => k.value.summaryLines[v] || ""), E.value = "", h.value = "", m.value = !0;
+      f.summary = [0, 1, 2].map((v) => k.value.summaryLines[v] || ""), E.value = "", h.value = "", c.value = !0;
     }
     async function I() {
-      c.value = "save", E.value = "";
+      m.value = "save", E.value = "";
       try {
         await ne("meeting.minutes.save", {
           id: k.value.id,
           summaryLines: f.summary.map((v) => v.trim()).filter(Boolean)
-        }), m.value = !1, i("changed");
+        }), c.value = !1, i("changed");
       } catch (v) {
         E.value = se.errorMessage(v);
       } finally {
-        c.value = "";
+        m.value = "";
       }
     }
     async function V() {
-      c.value = "ai", E.value = "", h.value = "";
+      m.value = "ai", E.value = "", h.value = "";
       try {
         const v = await ne("meeting.minutes.reorganize", { id: k.value.id });
         h.value = v?.note || t.t("已重新整理"), i("changed");
       } catch (v) {
         E.value = se.errorMessage(v);
       } finally {
-        c.value = "";
+        m.value = "";
       }
     }
     return (v, p) => (e.openBlock(), e.createElementBlock(
@@ -4278,14 +4278,14 @@ const Ro = {
             -1
             /* CACHED */
           )),
-          (d.value || a.value) && !m.value ? (e.openBlock(), e.createElementBlock(
+          (d.value || a.value) && !c.value ? (e.openBlock(), e.createElementBlock(
             e.Fragment,
             { key: 0 },
             [
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-link",
-                disabled: !!c.value,
+                disabled: !!m.value,
                 "data-test": "mm-minutes-edit",
                 onClick: b
               }, [
@@ -4306,14 +4306,14 @@ const Ro = {
                 key: 0,
                 type: "button",
                 class: "ss-link",
-                disabled: !!c.value || !k.value.segments.length,
+                disabled: !!m.value || !k.value.segments.length,
                 "data-test": "mm-minutes-reorganize",
                 onClick: V
               }, [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(c.value === "ai" ? "ri-loader-4-line spin" : "ri-sparkling-line")
+                    class: e.normalizeClass(m.value === "ai" ? "ri-loader-4-line spin" : "ri-sparkling-line")
                   },
                   null,
                   2
@@ -4330,7 +4330,7 @@ const Ro = {
             /* STABLE_FRAGMENT */
           )) : e.createCommentVNode("v-if", !0)
         ]),
-        d.value && k.value.minutesStale && !m.value ? (e.openBlock(), e.createElementBlock("p", _r, [
+        d.value && k.value.minutesStale && !c.value ? (e.openBlock(), e.createElementBlock("p", _r, [
           p[3] || (p[3] = e.createElementVNode(
             "i",
             { class: "ri-refresh-line" },
@@ -4348,14 +4348,14 @@ const Ro = {
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn sm primary",
-            disabled: !!c.value || !k.value.segments.length,
+            disabled: !!m.value || !k.value.segments.length,
             "data-test": "mm-minutes-stale-reorganize",
             onClick: V
           }, [
             e.createElementVNode(
               "i",
               {
-                class: e.normalizeClass(c.value === "ai" ? "ri-loader-4-line spin" : "ri-sparkling-line")
+                class: e.normalizeClass(m.value === "ai" ? "ri-loader-4-line spin" : "ri-sparkling-line")
               },
               null,
               2
@@ -4368,7 +4368,7 @@ const Ro = {
             )
           ], 8, Br)
         ])) : e.createCommentVNode("v-if", !0),
-        m.value ? (e.openBlock(), e.createElementBlock("div", Mr, [
+        c.value ? (e.openBlock(), e.createElementBlock("div", Mr, [
           e.createElementVNode(
             "h6",
             null,
@@ -4396,14 +4396,14 @@ const Ro = {
             e.createElementVNode("button", {
               type: "button",
               class: "ss-btn sm primary",
-              disabled: !!c.value,
+              disabled: !!m.value,
               "data-test": "mm-minutes-save",
               onClick: I
             }, [
               e.createElementVNode(
                 "i",
                 {
-                  class: e.normalizeClass(c.value === "save" ? "ri-loader-4-line spin" : "ri-check-line")
+                  class: e.normalizeClass(m.value === "save" ? "ri-loader-4-line spin" : "ri-check-line")
                 },
                 null,
                 2
@@ -4418,8 +4418,8 @@ const Ro = {
             e.createElementVNode("button", {
               type: "button",
               class: "ss-link",
-              disabled: !!c.value,
-              onClick: p[0] || (p[0] = (B) => m.value = !1)
+              disabled: !!m.value,
+              onClick: p[0] || (p[0] = (B) => c.value = !1)
             }, e.toDisplayString(v.$t("取消")), 9, Lr)
           ])
         ])) : (e.openBlock(), e.createElementBlock(
@@ -4487,7 +4487,7 @@ const Ro = {
             /* TEXT */
           )
         ])) : e.createCommentVNode("v-if", !0),
-        E.value ? (e.openBlock(), e.createElementBlock("p", Or, [
+        E.value ? (e.openBlock(), e.createElementBlock("p", Pr, [
           p[5] || (p[5] = e.createElementVNode(
             "i",
             { class: "ri-error-warning-line" },
@@ -4506,7 +4506,7 @@ const Ro = {
       /* CLASS */
     ));
   }
-}), Ur = /* @__PURE__ */ pe(Pr, [["__scopeId", "data-v-2c974122"]]), Rr = ["data-test"], qr = ["placeholder", "aria-label", "data-test"], Hr = ["disabled", "data-test"], Kr = {
+}), Ur = /* @__PURE__ */ pe(Or, [["__scopeId", "data-v-2c974122"]]), Rr = ["data-test"], qr = ["placeholder", "aria-label", "data-test"], Hr = ["disabled", "data-test"], Kr = {
   key: 1,
   class: "ss-note danger"
 }, Wr = /* @__PURE__ */ e.defineComponent({
@@ -4517,7 +4517,7 @@ const Ro = {
   },
   emits: ["done"],
   setup(l, { emit: r }) {
-    const n = l, i = r, k = e.computed(() => n.detail.meeting), o = e.computed(() => k.value.segments.find((p) => p.id === n.segmentId)?.speakerLabel || ""), d = e.ref(`label:${o.value}`), a = e.ref(""), m = e.ref(!1), c = e.ref(""), E = e.ref({ depts: [], people: [] }), h = e.computed(() => {
+    const n = l, i = r, k = e.computed(() => n.detail.meeting), o = e.computed(() => k.value.segments.find((p) => p.id === n.segmentId)?.speakerLabel || ""), d = e.ref(`label:${o.value}`), a = e.ref(""), c = e.ref(!1), m = e.ref(""), E = e.ref({ depts: [], people: [] }), h = e.computed(() => {
       const p = k.value.speakers.map((B) => ({
         value: `label:${B.label}`,
         label: B.kind === "external" ? t.t("{name}（外部人员）", { name: B.externalName || B.label }) : B.kind === "ignored" ? t.t("无效 / 杂音") : B.personId ? t.t("{p0}（{p1}）", { p0: yt(n.detail, B.label), p1: B.label }) : B.label,
@@ -4534,29 +4534,29 @@ const Ro = {
       p.isComposing || p.keyCode === 229 || v();
     }
     async function v() {
-      if (!I.value || m.value) return;
+      if (!I.value || c.value) return;
       const p = d.value.indexOf(":"), [B, T] = [d.value.slice(0, p), d.value.slice(p + 1)], z = B === "label" ? { label: T } : B === "external" ? { external: a.value.trim() } : B === "ignored" ? { ignored: !0 } : { personId: T }, C = B === "person" ? T : B === "label" ? k.value.speakers.find((M) => M.label === T && !M.kind)?.personId : void 0;
       let S;
-      const O = Qt(k.value, C, ge.value?.me?.person?.id);
-      if (O && C) {
-        const M = n.detail.names[C]?.name || E.value.people.find((y) => y.id === C)?.name || C, _ = await Xt(M, O, "speaker", k.value.status === "pending_review");
+      const P = Qt(k.value, C, ge.value?.me?.person?.id);
+      if (P && C) {
+        const M = n.detail.names[C]?.name || E.value.people.find((y) => y.id === C)?.name || C, _ = await Xt(M, P, "speaker", k.value.status === "pending_review");
         if (_ === null) return;
         S = _;
       }
-      m.value = !0, c.value = "";
+      c.value = !0, m.value = "";
       try {
         await ne("meeting.segment.speaker", { id: k.value.id, segmentId: n.segmentId, ...z, ...S === void 0 ? {} : { reconfirm: S } }), i("done", !0);
       } catch (M) {
-        c.value = se.errorMessage(M);
+        m.value = se.errorMessage(M);
       } finally {
-        m.value = !1;
+        c.value = !1;
       }
     }
     return e.onMounted(async () => {
       try {
         E.value = await Qe();
       } catch (p) {
-        c.value = se.errorMessage(p);
+        m.value = se.errorMessage(p);
       }
     }), (p, B) => (e.openBlock(), e.createElementBlock("div", {
       class: "mm-ssp",
@@ -4589,14 +4589,14 @@ const Ro = {
       e.createElementVNode("button", {
         type: "button",
         class: "ss-btn sm primary",
-        disabled: m.value || !I.value,
+        disabled: c.value || !I.value,
         "data-test": `mm-seg-speaker-save-${l.segmentId}`,
         onClick: v
       }, [
         e.createElementVNode(
           "i",
           {
-            class: e.normalizeClass(m.value ? "ri-loader-4-line spin" : "ri-check-line")
+            class: e.normalizeClass(c.value ? "ri-loader-4-line spin" : "ri-check-line")
           },
           null,
           2
@@ -4619,7 +4619,7 @@ const Ro = {
         1
         /* TEXT */
       ),
-      c.value ? (e.openBlock(), e.createElementBlock("p", Kr, [
+      m.value ? (e.openBlock(), e.createElementBlock("p", Kr, [
         B[3] || (B[3] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -4628,7 +4628,7 @@ const Ro = {
           /* CACHED */
         )),
         e.createTextVNode(
-          e.toDisplayString(c.value),
+          e.toDisplayString(m.value),
           1
           /* TEXT */
         )
@@ -4886,14 +4886,14 @@ function Zt(l, r, n) {
   const i = n.trim().toLowerCase();
   return i ? [l.name, l.title, r].some((k) => String(k || "").toLowerCase().includes(i)) : !0;
 }
-function Ol(l, r) {
+function Pl(l, r) {
   if (!r.length) return "none";
   const n = r.filter((i) => l.has(i)).length;
   return n === 0 ? "none" : n === r.length ? "all" : "some";
 }
 function di(l, r) {
   const n = new Set(l);
-  if (Ol(l, r) === "all") for (const i of r) n.delete(i);
+  if (Pl(l, r) === "all") for (const i of r) n.delete(i);
   else for (const i of r) n.add(i);
   return n;
 }
@@ -4945,39 +4945,39 @@ function vi(l) {
   }
 }
 function ki(l, r) {
-  const n = be.useNotificationStore(), i = t.t("这场会议是文字记录导入的，没有录音可以导出"), k = e.ref(!1), o = e.ref(/* @__PURE__ */ new Set()), d = e.ref(""), a = e.ref(!1), m = e.ref(""), c = e.ref(""), E = e.ref(null), h = e.computed(() => [...l().meeting.segments].sort((O, M) => O.start - M.start)), f = (O) => yt(l(), O), b = e.computed(() => mi(h.value, f)), I = e.computed(() => h.value.filter((O) => o.value.has(O.id))), V = e.computed(() => pi(I.value));
-  e.watch(() => l().meeting.segments.map((O) => O.id).join(","), () => {
-    const O = new Set(l().meeting.segments.map((_) => _.id)), M = new Set([...o.value].filter((_) => O.has(_)));
+  const n = be.useNotificationStore(), i = t.t("这场会议是文字记录导入的，没有录音可以导出"), k = e.ref(!1), o = e.ref(/* @__PURE__ */ new Set()), d = e.ref(""), a = e.ref(!1), c = e.ref(""), m = e.ref(""), E = e.ref(null), h = e.computed(() => [...l().meeting.segments].sort((P, M) => P.start - M.start)), f = (P) => yt(l(), P), b = e.computed(() => mi(h.value, f)), I = e.computed(() => h.value.filter((P) => o.value.has(P.id))), V = e.computed(() => pi(I.value));
+  e.watch(() => l().meeting.segments.map((P) => P.id).join(","), () => {
+    const P = new Set(l().meeting.segments.map((_) => _.id)), M = new Set([...o.value].filter((_) => P.has(_)));
     M.size !== o.value.size && (o.value = M);
   }), e.watch(() => l().meeting.id, () => {
-    o.value = /* @__PURE__ */ new Set(), d.value = "", k.value = !1, E.value = null, c.value = "";
+    o.value = /* @__PURE__ */ new Set(), d.value = "", k.value = !1, E.value = null, m.value = "";
   });
   function v() {
     k.value = !k.value, k.value || (d.value = "");
   }
-  function p(O) {
+  function p(P) {
     const M = new Set(o.value);
-    M.has(O) ? M.delete(O) : M.add(O), o.value = M;
+    M.has(P) ? M.delete(P) : M.add(P), o.value = M;
   }
-  function B(O) {
+  function B(P) {
     const M = new Set(o.value);
-    for (const _ of O) M.add(_);
+    for (const _ of P) M.add(_);
     o.value = M;
   }
   function T() {
     o.value = /* @__PURE__ */ new Set();
   }
-  async function z(O, M) {
-    if (!(!r() || m.value || !O.length)) {
-      m.value = M, c.value = "";
+  async function z(P, M) {
+    if (!(!r() || c.value || !P.length)) {
+      c.value = M, m.value = "";
       try {
-        const _ = await ne("meeting.exportClips", { id: l().meeting.id, segmentIds: O, withText: a.value });
+        const _ = await ne("meeting.exportClips", { id: l().meeting.id, segmentIds: P, withText: a.value });
         if (!_) return;
         E.value = _, n.success(t.t("已导出：{name}", { name: _.name }));
       } catch (_) {
-        c.value = se.errorMessage(_), n.error(c.value);
+        m.value = se.errorMessage(_), n.error(m.value);
       } finally {
-        m.value = "";
+        c.value = "";
       }
     }
   }
@@ -4987,8 +4987,8 @@ function ki(l, r) {
     picked: o,
     speakerFilter: d,
     withText: a,
-    busy: m,
-    error: c,
+    busy: c,
+    error: m,
     result: E,
     transcript: h,
     nameOf: f,
@@ -4999,8 +4999,8 @@ function ki(l, r) {
     togglePick: p,
     selectAll: B,
     clearSelection: T,
-    exportOne: (O) => z([O], O),
-    exportSelected: () => z(I.value.map((O) => O.id), "many")
+    exportOne: (P) => z([P], P),
+    exportSelected: () => z(I.value.map((P) => P.id), "many")
   };
 }
 const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
@@ -5029,10 +5029,10 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
 }, ji = {
   key: 1,
   class: "mm-min__empty"
-}, Li = ["data-test"], Fi = ["aria-expanded", "onClick"], Oi = {
+}, Li = ["data-test"], Fi = ["aria-expanded", "onClick"], Pi = {
   key: 0,
   class: "mm-topic__body"
-}, Pi = { class: "mm-seg__body" }, Ui = { class: "mm-seg__who" }, Ri = { class: "mm-seg__name" }, qi = {
+}, Oi = { class: "mm-seg__body" }, Ui = { class: "mm-seg__who" }, Ri = { class: "mm-seg__name" }, qi = {
   key: 0,
   class: "mm-mini"
 }, Hi = ["title", "data-test", "onClick"], Ki = { key: 2 }, Wi = {
@@ -5065,7 +5065,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
 }, Lc = ["data-test"], Fc = {
   key: 4,
   class: "mm-seg__return"
-}, Oc = ["placeholder", "data-test"], Pc = ["disabled", "data-test", "onClick"], Uc = {
+}, Pc = ["placeholder", "data-test"], Oc = ["disabled", "data-test", "onClick"], Uc = {
   key: 1,
   class: "mm-seg__ops"
 }, Rc = ["data-test", "onClick"], qc = ["data-test", "onClick"], Hc = ["data-test", "onClick"], Kc = ["data-test", "onClick"], Wc = ["data-test", "onClick"], Gc = {
@@ -5081,7 +5081,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
   },
   emits: ["changed"],
   setup(l, { emit: r }) {
-    const n = l, i = r, k = be.useNotificationStore(), o = Me.useDialog(), d = e.ref("all"), a = e.ref(/* @__PURE__ */ new Set()), m = e.ref(/* @__PURE__ */ new Set()), c = e.ref(""), E = e.ref(""), h = e.ref(""), f = e.ref(""), b = e.ref(""), I = e.ref(!1), V = e.ref(!1), v = e.ref(""), p = e.computed(() => n.detail.meeting), B = e.computed(() => ge.value?.me?.person?.id), T = e.computed(() => new Map(p.value.segments.map((s) => [s.id, s]))), z = e.computed(() => hn(n.detail)), C = e.computed(() => [...p.value.segments].sort((s, u) => s.start - u.start)), S = e.computed(() => p.value.confirmations.find((s) => s.personId === B.value)), O = e.computed(() => p.value.segments.filter((s) => $t(n.detail, s.speakerLabel, B.value)).length), M = e.computed(() => Vn(n.detail, B.value, 2)), _ = e.computed(() => {
+    const n = l, i = r, k = be.useNotificationStore(), o = Me.useDialog(), d = e.ref("all"), a = e.ref(/* @__PURE__ */ new Set()), c = e.ref(/* @__PURE__ */ new Set()), m = e.ref(""), E = e.ref(""), h = e.ref(""), f = e.ref(""), b = e.ref(""), I = e.ref(!1), V = e.ref(!1), v = e.ref(""), p = e.computed(() => n.detail.meeting), B = e.computed(() => ge.value?.me?.person?.id), T = e.computed(() => new Map(p.value.segments.map((s) => [s.id, s]))), z = e.computed(() => hn(n.detail)), C = e.computed(() => [...p.value.segments].sort((s, u) => s.start - u.start)), S = e.computed(() => p.value.confirmations.find((s) => s.personId === B.value)), P = e.computed(() => p.value.segments.filter((s) => $t(n.detail, s.speakerLabel, B.value)).length), M = e.computed(() => Vn(n.detail, B.value, 2)), _ = e.computed(() => {
       const s = z.value.map((u, $) => ({ ...u, origIndex: $ }));
       return d.value !== "mine" ? s : s.map((u) => {
         const $ = u.segmentIds.filter((K) => ke(K));
@@ -5089,7 +5089,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
       }).filter((u) => u.segmentIds.length > 0);
     }), y = e.computed(() => d.value === "mine" ? C.value.filter((s) => ke(s.id)) : C.value), N = e.computed(() => W.picking && W.speakerFilter && d.value === "all" ? ui(y.value, (s) => yt(n.detail, s), W.speakerFilter) : y.value), A = e.computed(() => p.value.segments.filter((s) => s.originalText !== void 0 && s.originalText !== s.text).length), x = e.ref(!1), ae = e.computed(() => p.value.status === "pending_review" && n.detail.my.isHost && n.detail.projectStatus === "active"), le = e.computed(() => n.detail.my.isHost && n.detail.projectStatus === "active" && ["pending_assign", "pending_confirm", "pending_review"].includes(p.value.status)), L = ["finalized", "ended", "pending_owner", "plan_confirm", "dispatched"], w = e.computed(() => L.includes(p.value.status)), J = e.computed(() => w.value && n.detail.my.isHost && n.detail.projectStatus === "active"), H = e.computed(() => p.value.files.some((s) => (s.kind === "audio" || s.kind === "video") && !!s.path)), W = e.reactive(ki(() => n.detail, () => H.value)), X = e.computed(() => {
       if (d.value === "mine")
-        return p.value.status === "pending_confirm" ? t.t("仅显示你的 {n} 段发言 · 可展开紧邻前情，点「修改」编辑", { n: O.value }) : t.t("仅显示你的 {n} 段发言 · 可展开紧邻前情", { n: O.value });
+        return p.value.status === "pending_confirm" ? t.t("仅显示你的 {n} 段发言 · 可展开紧邻前情，点「修改」编辑", { n: P.value }) : t.t("仅显示你的 {n} 段发言 · 可展开紧邻前情", { n: P.value });
       const s = (p.value.topics || []).length, u = n.view === "speeches" ? t.t("按时间顺序 · 共 {n} 段", { n: p.value.segments.length }) : s ? t.t("AI 整理 · {n} 个议题", { n: s }) : t.t("AI 整理");
       return ae.value ? `${u} · ${t.t("悬停段落可修改、退回或改发言人")}` : p.value.status === "pending_confirm" && n.detail.my.isHost ? `${u} · ${t.t("悬停段落可补全文字或改发言人")}` : p.value.status === "pending_confirm" && S.value ? `${u} · ${t.t("悬停本人发言可补全、修改，或标「这段不是我」")}` : le.value ? `${u} · ${t.t("发言人认错了：悬停段落可改发言人")}` : J.value ? `${u} · ${t.t("纪要已定稿；发现错字可悬停段落修改")}` : w.value ? `${u} · ${t.t("纪要已定稿")}` : u;
     });
@@ -5123,11 +5123,11 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
       return M.value.get(s) || [];
     }
     function F(s) {
-      return m.value.has(s);
+      return c.value.has(s);
     }
-    function P(s) {
-      const u = new Set(m.value);
-      u.has(s) ? u.delete(s) : u.add(s), m.value = u;
+    function O(s) {
+      const u = new Set(c.value);
+      u.has(s) ? u.delete(s) : u.add(s), c.value = u;
     }
     function te(s) {
       return ae.value || J.value ? !0 : n.detail.projectStatus !== "active" ? !1 : p.value.status === "pending_assign" ? n.detail.my.isHost : p.value.status !== "pending_confirm" ? !1 : n.detail.my.isHost || ke(s);
@@ -5145,7 +5145,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
           hl: n.anchor === s,
           picking: n.view === "speeches" && W.picking,
           picked: n.view === "speeches" && W.picked.has(s),
-          editing: c.value === s || h.value === s || b.value === s,
+          editing: m.value === s || h.value === s || b.value === s,
           ignored: $n(p.value, Z(s)),
           disputed: !!T.value.get(s)?.disputed
         }],
@@ -5202,11 +5202,11 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
     e.onBeforeUnmount(() => {
       G = !0, Q(), _e = null;
     }), e.watch(
-      [() => p.value.id, () => p.value.status, () => B.value || "", () => n.detail.my.isHost, () => S.value?.status || "", () => O.value > 0],
+      [() => p.value.id, () => p.value.status, () => B.value || "", () => n.detail.my.isHost, () => S.value?.status || "", () => P.value > 0],
       ([s, , u], $) => {
         if (!$ || $[0] !== s || $[2] !== u)
-          m.value = /* @__PURE__ */ new Set(), c.value = "", h.value = "", b.value = "", $ && $[0] !== s && Q();
-        else if (c.value && !te(c.value) && (c.value = ""), h.value && !ce(h.value) && (h.value = ""), b.value && !le.value && (b.value = ""), c.value || h.value || b.value) return;
+          c.value = /* @__PURE__ */ new Set(), m.value = "", h.value = "", b.value = "", $ && $[0] !== s && Q();
+        else if (m.value && !te(m.value) && (m.value = ""), h.value && !ce(h.value) && (h.value = ""), b.value && !le.value && (b.value = ""), m.value || h.value || b.value) return;
         d.value = n.view === "speeches" && Nn(n.detail, B.value) ? "mine" : "all";
       },
       { immediate: !0 }
@@ -5240,16 +5240,16 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
       }
     }
     function Ie(s) {
-      c.value = "", h.value = "", b.value = s;
+      m.value = "", h.value = "", b.value = s;
     }
     function Ye(s) {
       b.value = "", s && i("changed");
     }
     function Ee(s) {
-      b.value = "", h.value = "", c.value = s, E.value = T.value.get(s)?.text || "";
+      b.value = "", h.value = "", m.value = s, E.value = T.value.get(s)?.text || "";
     }
     function Fe(s) {
-      c.value = "", b.value = "", h.value = s, f.value = "";
+      m.value = "", b.value = "", h.value = s, f.value = "";
     }
     async function ze(s) {
       const u = E.value.trim();
@@ -5263,7 +5263,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
       }
       I.value = !0, v.value = "";
       try {
-        await ne("meeting.segment.edit", { id: p.value.id, segmentId: s, text: u, ...$ === void 0 ? {} : { reconfirm: $ } }), c.value = "", i("changed");
+        await ne("meeting.segment.edit", { id: p.value.id, segmentId: s, text: u, ...$ === void 0 ? {} : { reconfirm: $ } }), m.value = "", i("changed");
       } catch (de) {
         v.value = se.errorMessage(de);
       } finally {
@@ -5327,7 +5327,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
       "data-view": l.view
     }, [
       e.createElementVNode("div", fi, [
-        l.view === "speeches" && O.value > 0 ? (e.openBlock(), e.createElementBlock("div", yi, [
+        l.view === "speeches" && P.value > 0 ? (e.openBlock(), e.createElementBlock("div", yi, [
           e.createElementVNode("button", {
             type: "button",
             role: "tab",
@@ -5335,7 +5335,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
             "aria-selected": d.value === "mine",
             "data-test": "mm-minutes-mine",
             onClick: u[0] || (u[0] = ($) => d.value = "mine")
-          }, e.toDisplayString(s.$t("我的发言 {n}", { n: O.value })), 11, $i),
+          }, e.toDisplayString(s.$t("我的发言 {n}", { n: P.value })), 11, $i),
           e.createElementVNode("button", {
             type: "button",
             role: "tab",
@@ -5516,7 +5516,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
             e.createElementVNode(
               "span",
               Ii,
-              e.toDisplayString(s.$t("已选 {n} 段 · 共 {t}", { n: W.selectedList.length, t: e.unref(Oe)(W.selectedSec) })),
+              e.toDisplayString(s.$t("已选 {n} 段 · 共 {t}", { n: W.selectedList.length, t: e.unref(Pe)(W.selectedSec) })),
               1
               /* TEXT */
             ),
@@ -5582,7 +5582,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
               ),
               e.createElementVNode("span", null, [
                 e.createTextVNode(
-                  e.toDisplayString(s.$t("已导出 {name}（{n} 段，时长 {t}）", { name: W.result.name, n: W.result.segments, t: e.unref(Oe)(W.result.durationSec) })),
+                  e.toDisplayString(s.$t("已导出 {name}（{n} 段，时长 {t}）", { name: W.result.name, n: W.result.segments, t: e.unref(Pe)(W.result.durationSec) })),
                   1
                   /* TEXT */
                 ),
@@ -5685,7 +5685,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
                   )) : e.createCommentVNode("v-if", !0)
                 ])
               ], 8, Fi),
-              fe($.id) ? (e.openBlock(), e.createElementBlock("div", Oi, [
+              fe($.id) ? (e.openBlock(), e.createElementBlock("div", Pi, [
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
@@ -5710,7 +5710,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
                             5
                             /* TEXT, STYLE */
                           ),
-                          e.createElementVNode("div", Pi, [
+                          e.createElementVNode("div", Oi, [
                             e.createElementVNode("div", Ui, [
                               e.createElementVNode(
                                 "span",
@@ -5746,14 +5746,14 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
                                 e.createElementVNode(
                                   "time",
                                   null,
-                                  e.toDisplayString(e.unref(Oe)(T.value.get(K).start)),
+                                  e.toDisplayString(e.unref(Pe)(T.value.get(K).start)),
                                   1
                                   /* TEXT */
                                 )
                               ], 10, Hi)) : (e.openBlock(), e.createElementBlock(
                                 "time",
                                 Ki,
-                                e.toDisplayString(e.unref(Oe)(T.value.get(K).start)),
+                                e.toDisplayString(e.unref(Pe)(T.value.get(K).start)),
                                 1
                                 /* TEXT */
                               )),
@@ -5787,7 +5787,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
                               "segment-id": K,
                               onDone: Ye
                             }, null, 8, ["detail", "segment-id"])) : e.createCommentVNode("v-if", !0),
-                            c.value === K && te(K) ? (e.openBlock(), e.createElementBlock(
+                            m.value === K && te(K) ? (e.openBlock(), e.createElementBlock(
                               e.Fragment,
                               { key: 1 },
                               [
@@ -5827,7 +5827,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
                                     {
                                       type: "button",
                                       class: "ss-link",
-                                      onClick: u[10] || (u[10] = (oe) => c.value = "")
+                                      onClick: u[10] || (u[10] = (oe) => m.value = "")
                                     },
                                     e.toDisplayString(s.$t("取消")),
                                     1
@@ -5873,7 +5873,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
                               )
                             ])) : e.createCommentVNode("v-if", !0)
                           ]),
-                          c.value !== K && h.value !== K && b.value !== K && me(K) ? (e.openBlock(), e.createElementBlock("div", nc, [
+                          m.value !== K && h.value !== K && b.value !== K && me(K) ? (e.openBlock(), e.createElementBlock("div", nc, [
                             ie(K) ? (e.openBlock(), e.createElementBlock("button", {
                               key: 0,
                               type: "button",
@@ -6003,7 +6003,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
                   class: "mm-ctx__btn",
                   "aria-expanded": F($.id),
                   "data-test": `mm-ctx-toggle-${$.id}`,
-                  onClick: (K) => P($.id)
+                  onClick: (K) => O($.id)
                 }, [
                   e.createElementVNode(
                     "i",
@@ -6074,14 +6074,14 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
                             e.createElementVNode(
                               "time",
                               null,
-                              e.toDisplayString(e.unref(Oe)(K.start)),
+                              e.toDisplayString(e.unref(Pe)(K.start)),
                               1
                               /* TEXT */
                             )
                           ], 10, yc)) : (e.openBlock(), e.createElementBlock(
                             "time",
                             $c,
-                            e.toDisplayString(e.unref(Oe)(K.start)),
+                            e.toDisplayString(e.unref(Pe)(K.start)),
                             1
                             /* TEXT */
                           ))
@@ -6159,14 +6159,14 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
                         e.createElementVNode(
                           "time",
                           null,
-                          e.toDisplayString(e.unref(Oe)($.start)),
+                          e.toDisplayString(e.unref(Pe)($.start)),
                           1
                           /* TEXT */
                         )
                       ], 10, Bc)) : (e.openBlock(), e.createElementBlock(
                         "time",
                         wc,
-                        e.toDisplayString(e.unref(Oe)($.start)),
+                        e.toDisplayString(e.unref(Pe)($.start)),
                         1
                         /* TEXT */
                       )),
@@ -6198,7 +6198,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
                         type: "button",
                         class: "mm-clipone",
                         disabled: !!W.busy,
-                        title: s.$t("导出这段时间的录音（{a} - {b}）", { a: e.unref(Oe)($.start), b: e.unref(Oe)($.end) }),
+                        title: s.$t("导出这段时间的录音（{a} - {b}）", { a: e.unref(Pe)($.start), b: e.unref(Pe)($.end) }),
                         "data-test": `mm-clip-one-${$.id}`,
                         onClick: (K) => W.exportOne($.id)
                       }, [
@@ -6224,7 +6224,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
                       "segment-id": $.id,
                       onDone: Ye
                     }, null, 8, ["detail", "segment-id"])) : e.createCommentVNode("v-if", !0),
-                    c.value === $.id && te($.id) ? (e.openBlock(), e.createElementBlock(
+                    m.value === $.id && te($.id) ? (e.openBlock(), e.createElementBlock(
                       e.Fragment,
                       { key: 1 },
                       [
@@ -6264,7 +6264,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
                             {
                               type: "button",
                               class: "ss-link",
-                              onClick: u[14] || (u[14] = (K) => c.value = "")
+                              onClick: u[14] || (u[14] = (K) => m.value = "")
                             },
                             e.toDisplayString(s.$t("取消")),
                             1
@@ -6305,7 +6305,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
                         type: "text",
                         placeholder: s.$t("退回原因（发言人会看到），例如：这段数字需要核实"),
                         "data-test": `mm-seg-return-note-${$.id}`
-                      }, null, 8, Oc), [
+                      }, null, 8, Pc), [
                         [e.vModelText, f.value]
                       ]),
                       e.createElementVNode("button", {
@@ -6314,7 +6314,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
                         disabled: I.value,
                         "data-test": `mm-seg-return-ok-${$.id}`,
                         onClick: (K) => g($.id)
-                      }, e.toDisplayString(s.$t("确认退回")), 9, Pc),
+                      }, e.toDisplayString(s.$t("确认退回")), 9, Oc),
                       e.createElementVNode(
                         "button",
                         {
@@ -6328,7 +6328,7 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
                       )
                     ])) : e.createCommentVNode("v-if", !0)
                   ]),
-                  c.value !== $.id && h.value !== $.id && b.value !== $.id && me($.id) ? (e.openBlock(), e.createElementBlock("div", Uc, [
+                  m.value !== $.id && h.value !== $.id && b.value !== $.id && me($.id) ? (e.openBlock(), e.createElementBlock("div", Uc, [
                     ie($.id) ? (e.openBlock(), e.createElementBlock("button", {
                       key: 0,
                       type: "button",
@@ -6468,9 +6468,9 @@ const gi = ["data-view"], fi = { class: "mm-min__bar" }, yi = {
       ])) : e.createCommentVNode("v-if", !0)
     ], 10, gi));
   }
-}), yl = /* @__PURE__ */ pe(Yc, [["__scopeId", "data-v-53833adf"]]), Ot = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/markdown.ts"];
-if (!Ot) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/markdown.ts");
-Ot.default;
+}), yl = /* @__PURE__ */ pe(Yc, [["__scopeId", "data-v-53833adf"]]), Pt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/markdown.ts"];
+if (!Pt) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/markdown.ts");
+Pt.default;
 const el = /* @__PURE__ */ new Map(), $l = /* @__PURE__ */ new Map();
 function gt(l, r) {
   return JSON.stringify([l, r]);
@@ -6530,14 +6530,14 @@ const Xc = ["data-layout"], Zc = {
   },
   emits: ["apply", "undo"],
   setup(l, { emit: r }) {
-    const n = l, i = e.computed(() => n.layout === "panel"), k = r, o = e.ref(Qc(n.meetingId)), d = e.ref(""), a = e.ref(!1), m = e.ref(!1), c = e.ref(null);
+    const n = l, i = e.computed(() => n.layout === "panel"), k = r, o = e.ref(Qc(n.meetingId)), d = e.ref(""), a = e.ref(!1), c = e.ref(!1), m = e.ref(null);
     let E = !0;
     e.onMounted(() => V()), e.onBeforeUnmount(() => {
       E = !1;
     });
     const h = e.computed(() => {
-      const C = o.value.map((S, O) => ({ m: S, k: O }));
-      return i.value || m.value ? C : C.slice(-2);
+      const C = o.value.map((S, P) => ({ m: S, k: P }));
+      return i.value || c.value ? C : C.slice(-2);
     }), f = e.ref(null);
     e.watch(i, () => {
       const C = !!f.value && document.activeElement === f.value;
@@ -6554,12 +6554,12 @@ const Xc = ["data-layout"], Zc = {
     });
     function V() {
       e.nextTick(() => {
-        const C = c.value;
+        const C = m.value;
         C && (C.scrollTop = C.scrollHeight);
       });
     }
     function v() {
-      m.value = !m.value, V();
+      c.value = !c.value, V();
     }
     function p(C) {
       C.key !== "Enter" || C.shiftKey || C.isComposing || C.keyCode === 229 || (C.preventDefault(), T(d.value));
@@ -6574,8 +6574,8 @@ const Xc = ["data-layout"], Zc = {
     async function T(C) {
       const S = String(C || "").trim();
       if (!S || a.value) return;
-      const O = o.value, M = B(O), _ = gt(n.items, n.summary);
-      O.push({ role: "user", text: S }), d.value = "", a.value = !0, V();
+      const P = o.value, M = B(P), _ = gt(n.items, n.summary);
+      P.push({ role: "user", text: S }), d.value = "", a.value = !0, V();
       let y;
       try {
         const N = await ne("meeting.plan.revise", { id: n.meetingId, instruction: S, items: n.items, summary: n.summary, history: M });
@@ -6583,13 +6583,13 @@ const Xc = ["data-layout"], Zc = {
       } catch (N) {
         y = { role: "assistant", text: se.errorMessage(N) };
       }
-      O.push(y), a.value = !1, V();
+      P.push(y), a.value = !1, V();
     }
     function z(C) {
       k("undo"), C.undone = !0;
     }
     return (C, S) => (e.openBlock(), e.createElementBlock("section", {
-      class: e.normalizeClass(["mm-pchat", [`mm-pchat--${l.layout}`, { expanded: m.value }]]),
+      class: e.normalizeClass(["mm-pchat", [`mm-pchat--${l.layout}`, { expanded: c.value }]]),
       "data-layout": l.layout,
       "data-test": "mm-plan-chat"
     }, [
@@ -6635,7 +6635,7 @@ const Xc = ["data-layout"], Zc = {
               "data-test": "mm-plan-chat-toggle",
               onClick: v
             },
-            e.toDisplayString(m.value ? C.$t("收起") : C.$t("看全部 {n} 条", { n: o.value.length })),
+            e.toDisplayString(c.value ? C.$t("收起") : C.$t("看全部 {n} 条", { n: o.value.length })),
             1
             /* TEXT */
           )) : e.createCommentVNode("v-if", !0)
@@ -6644,7 +6644,7 @@ const Xc = ["data-layout"], Zc = {
           "div",
           {
             ref_key: "listEl",
-            ref: c,
+            ref: m,
             class: "mm-pchat__list",
             "data-test": "mm-plan-chat-list",
             "aria-live": "polite"
@@ -6663,23 +6663,23 @@ const Xc = ["data-layout"], Zc = {
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
-              e.renderList(h.value, (O) => (e.openBlock(), e.createElementBlock("div", {
-                key: O.k,
-                class: e.normalizeClass(["mm-pchat__msg", [O.m.role, { undone: O.m.undone }]]),
-                "data-test": `mm-plan-chat-msg-${O.k}`
+              e.renderList(h.value, (P) => (e.openBlock(), e.createElementBlock("div", {
+                key: P.k,
+                class: e.normalizeClass(["mm-pchat__msg", [P.m.role, { undone: P.m.undone }]]),
+                "data-test": `mm-plan-chat-msg-${P.k}`
               }, [
-                O.m.text ? (e.openBlock(), e.createElementBlock(
+                P.m.text ? (e.openBlock(), e.createElementBlock(
                   "p",
                   nd,
-                  e.toDisplayString(O.m.text),
+                  e.toDisplayString(P.m.text),
                   1
                   /* TEXT */
                 )) : e.createCommentVNode("v-if", !0),
-                O.m.changes?.length ? (e.openBlock(), e.createElementBlock("ul", ad, [
+                P.m.changes?.length ? (e.openBlock(), e.createElementBlock("ul", ad, [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(O.m.changes, (M, _) => (e.openBlock(), e.createElementBlock(
+                    e.renderList(P.m.changes, (M, _) => (e.openBlock(), e.createElementBlock(
                       "li",
                       { key: _ },
                       e.toDisplayString(M),
@@ -6690,11 +6690,11 @@ const Xc = ["data-layout"], Zc = {
                     /* KEYED_FRAGMENT */
                   ))
                 ])) : e.createCommentVNode("v-if", !0),
-                O.m.skipped?.length ? (e.openBlock(), e.createElementBlock("ul", od, [
+                P.m.skipped?.length ? (e.openBlock(), e.createElementBlock("ul", od, [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(O.m.skipped, (M, _) => (e.openBlock(), e.createElementBlock(
+                    e.renderList(P.m.skipped, (M, _) => (e.openBlock(), e.createElementBlock(
                       "li",
                       { key: _ },
                       e.toDisplayString(M),
@@ -6705,15 +6705,15 @@ const Xc = ["data-layout"], Zc = {
                     /* KEYED_FRAGMENT */
                   ))
                 ])) : e.createCommentVNode("v-if", !0),
-                O.m.ask ? (e.openBlock(), e.createElementBlock(
+                P.m.ask ? (e.openBlock(), e.createElementBlock(
                   "p",
                   sd,
-                  e.toDisplayString(O.m.ask),
+                  e.toDisplayString(P.m.ask),
                   1
                   /* TEXT */
                 )) : e.createCommentVNode("v-if", !0),
-                O.m.applied ? (e.openBlock(), e.createElementBlock("div", rd, [
-                  O.m.undone ? (e.openBlock(), e.createElementBlock("span", id, [
+                P.m.applied ? (e.openBlock(), e.createElementBlock("div", rd, [
+                  P.m.undone ? (e.openBlock(), e.createElementBlock("span", id, [
                     S[4] || (S[4] = e.createElementVNode(
                       "i",
                       {
@@ -6729,12 +6729,12 @@ const Xc = ["data-layout"], Zc = {
                       1
                       /* TEXT */
                     )
-                  ])) : O.k === b.value && l.canUndo ? (e.openBlock(), e.createElementBlock("button", {
+                  ])) : P.k === b.value && l.canUndo ? (e.openBlock(), e.createElementBlock("button", {
                     key: 1,
                     type: "button",
                     class: "ss-link",
                     "data-test": "mm-plan-chat-undo",
-                    onClick: (M) => z(O.m)
+                    onClick: (M) => z(P.m)
                   }, [
                     S[5] || (S[5] = e.createElementVNode(
                       "i",
@@ -6805,12 +6805,12 @@ const Xc = ["data-layout"], Zc = {
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
-              e.renderList(I.value, (O) => (e.openBlock(), e.createElementBlock("button", {
-                key: O,
+              e.renderList(I.value, (P) => (e.openBlock(), e.createElementBlock("button", {
+                key: P,
                 type: "button",
                 class: "mm-pchat__chip",
-                onClick: (M) => T(O)
-              }, e.toDisplayString(O), 9, pd))),
+                onClick: (M) => T(P)
+              }, e.toDisplayString(P), 9, pd))),
               128
               /* KEYED_FRAGMENT */
             ))
@@ -6823,11 +6823,11 @@ const Xc = ["data-layout"], Zc = {
         "form",
         {
           class: "mm-pchat__input",
-          onSubmit: S[1] || (S[1] = e.withModifiers((O) => T(d.value), ["prevent"]))
+          onSubmit: S[1] || (S[1] = e.withModifiers((P) => T(d.value), ["prevent"]))
         },
         [
           e.withDirectives(e.createElementVNode("textarea", {
-            "onUpdate:modelValue": S[0] || (S[0] = (O) => d.value = O),
+            "onUpdate:modelValue": S[0] || (S[0] = (P) => d.value = P),
             rows: "1",
             placeholder: C.$t("说一句话改任务，例如：把第 2 项推迟一周，交给张晶晶"),
             "aria-label": C.$t("和 AI 对话改任务"),
@@ -6870,13 +6870,13 @@ const Xc = ["data-layout"], Zc = {
         (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           null,
-          e.renderList(I.value, (O) => (e.openBlock(), e.createElementBlock("button", {
-            key: O,
+          e.renderList(I.value, (P) => (e.openBlock(), e.createElementBlock("button", {
+            key: P,
             type: "button",
             class: "mm-pchat__chip",
             disabled: a.value,
-            onClick: (M) => T(O)
-          }, e.toDisplayString(O), 9, fd))),
+            onClick: (M) => T(P)
+          }, e.toDisplayString(P), 9, fd))),
           128
           /* KEYED_FRAGMENT */
         ))
@@ -6905,7 +6905,7 @@ const Xc = ["data-layout"], Zc = {
 }, Dd = { class: "mm-plan__sumhead" }, Cd = ["innerHTML"], Td = {
   key: 2,
   class: "ss-muted"
-}, Id = { class: "mm-plan__sumhead" }, Md = { class: "ss-muted" }, zd = ["aria-label"], Ad = ["aria-selected"], jd = { class: "n" }, Ld = ["aria-selected", "data-test", "onClick"], Fd = { class: "n" }, Od = ["title"], Pd = {
+}, Id = { class: "mm-plan__sumhead" }, Md = { class: "ss-muted" }, zd = ["aria-label"], Ad = ["aria-selected"], jd = { class: "n" }, Ld = ["aria-selected", "data-test", "onClick"], Fd = { class: "n" }, Pd = ["title"], Od = {
   key: 1,
   class: "mm-plan__none"
 }, Ud = ["data-test"], Rd = { class: "mm-plan__dhead" }, qd = {
@@ -6957,7 +6957,7 @@ const Xc = ["data-layout"], Zc = {
   },
   emits: ["changed", "split"],
   setup(l, { emit: r }) {
-    const n = l, i = r, k = be.useNotificationStore(), o = e.ref({ depts: [], people: [] }), d = e.ref([]), a = e.ref(""), m = e.ref(!1), c = e.ref(!1), E = e.ref(!1), h = e.ref([]), f = e.ref(""), b = e.ref(""), I = Ct(Date.now()), V = e.computed(() => n.detail.meeting), v = e.computed(() => V.value.plan), p = e.computed(() => V.value.status === "plan_confirm" && n.detail.my.isPlanOwner), B = e.computed(() => n.detail.my.isHost && V.value.status === "pending_owner");
+    const n = l, i = r, k = be.useNotificationStore(), o = e.ref({ depts: [], people: [] }), d = e.ref([]), a = e.ref(""), c = e.ref(!1), m = e.ref(!1), E = e.ref(!1), h = e.ref([]), f = e.ref(""), b = e.ref(""), I = Ct(Date.now()), V = e.computed(() => n.detail.meeting), v = e.computed(() => V.value.plan), p = e.computed(() => V.value.status === "plan_confirm" && n.detail.my.isPlanOwner), B = e.computed(() => n.detail.my.isHost && V.value.status === "pending_owner");
     function T(u) {
       return n.detail.names[u]?.name || o.value.people.find(($) => $.id === u)?.name || u;
     }
@@ -6976,14 +6976,14 @@ const Xc = ["data-layout"], Zc = {
     function S(u) {
       return C(u)?.name || "";
     }
-    function O(u) {
+    function P(u) {
       return u ? o.value.people.filter(($) => $.deptId === u && !$.left).map(($) => $.id) : [];
     }
     function M(u) {
       return u.assigneeId ? T(u.assigneeId) : S(u.deptId);
     }
     function _(u, $) {
-      $ ? u.assigneeId = $ : delete u.assigneeId, m.value = !0;
+      $ ? u.assigneeId = $ : delete u.assigneeId, c.value = !0;
     }
     function y(u) {
       return u ? V.value.decisions.findIndex(($) => $.id === u) + 1 : 0;
@@ -6991,14 +6991,14 @@ const Xc = ["data-layout"], Zc = {
     const N = e.ref([]), A = e.ref(!1), x = e.computed(() => gt(v.value?.items || [], v.value?.summary || ""));
     let ae = "", le = 0;
     function L() {
-      d.value = (v.value?.items || []).map((u) => ({ ...u })), a.value = v.value?.summary || "", m.value = !1, c.value = !1, E.value = !1, N.value = [], A.value = !1, ae = x.value, Ut(V.value.id);
+      d.value = (v.value?.items || []).map((u) => ({ ...u })), a.value = v.value?.summary || "", c.value = !1, m.value = !1, E.value = !1, N.value = [], A.value = !1, ae = x.value, Ut(V.value.id);
     }
     function w() {
       const u = xc(V.value.id);
-      L(), !(!u || !p.value) && (d.value = u.items.map(($) => ({ ...$ })), a.value = u.summary, N.value = u.revs, ae = u.base, m.value = !0, A.value = u.base !== x.value);
+      L(), !(!u || !p.value) && (d.value = u.items.map(($) => ({ ...$ })), a.value = u.summary, N.value = u.revs, ae = u.base, c.value = !0, A.value = u.base !== x.value);
     }
     w(), e.watch(x, (u) => {
-      if (!m.value) {
+      if (!c.value) {
         L();
         return;
       }
@@ -7009,8 +7009,8 @@ const Xc = ["data-layout"], Zc = {
       u !== ae && (A.value = !0);
     }), e.watch(p, (u) => {
       u || L();
-    }), e.watch([d, a, m], () => {
-      m.value && p.value && Jc(V.value.id, { base: ae, items: d.value.map((u) => ({ ...u })), summary: a.value, revs: N.value });
+    }), e.watch([d, a, c], () => {
+      c.value && p.value && Jc(V.value.id, { base: ae, items: d.value.map((u) => ({ ...u })), summary: a.value, revs: N.value });
     }, { deep: !0 });
     const J = e.computed(() => {
       const u = v.value;
@@ -7045,8 +7045,8 @@ const Xc = ["data-layout"], Zc = {
       $.top < oe ? Q.scrollBy?.({ top: $.top - oe, behavior: "smooth" }) : $.bottom > de && Q.scrollBy?.({ top: $.bottom - de, behavior: "smooth" });
     }
     function ie(u) {
-      const $ = new Map(d.value.map((Ve) => [Ve.id, JSON.stringify(Ve)])), K = { items: d.value.map((Ve) => ({ ...Ve })), summary: a.value, dirty: m.value, afterKey: "" }, oe = u.summary !== a.value;
-      d.value = u.items.map((Ve) => ({ ...Ve })), a.value = u.summary, K.afterKey = gt(d.value, a.value), N.value.push(K), m.value = !0, E.value = !1, b.value = "";
+      const $ = new Map(d.value.map((Ve) => [Ve.id, JSON.stringify(Ve)])), K = { items: d.value.map((Ve) => ({ ...Ve })), summary: a.value, dirty: c.value, afterKey: "" }, oe = u.summary !== a.value;
+      d.value = u.items.map((Ve) => ({ ...Ve })), a.value = u.summary, K.afterKey = gt(d.value, a.value), N.value.push(K), c.value = !0, E.value = !1, b.value = "";
       const de = new Set(u.changedIds || []);
       for (const Ve of d.value) $.get(Ve.id) !== JSON.stringify(Ve) && de.add(Ve.id);
       U([...de], oe);
@@ -7058,12 +7058,12 @@ const Xc = ["data-layout"], Zc = {
     function ke() {
       if (!me.value) return;
       const u = N.value.pop(), $ = new Map(d.value.map((oe) => [oe.id, JSON.stringify(oe)])), K = u.summary !== a.value;
-      d.value = u.items.map((oe) => ({ ...oe })), a.value = u.summary, m.value = u.dirty, E.value = !1, b.value = "", m.value || Ut(V.value.id), U(d.value.filter((oe) => $.get(oe.id) !== JSON.stringify(oe)).map((oe) => oe.id), K);
+      d.value = u.items.map((oe) => ({ ...oe })), a.value = u.summary, c.value = u.dirty, E.value = !1, b.value = "", c.value || Ut(V.value.id), U(d.value.filter((oe) => $.get(oe.id) !== JSON.stringify(oe)).map((oe) => oe.id), K);
     }
     e.onBeforeUnmount(() => {
       Y && clearTimeout(Y);
     });
-    const j = e.ref(null), F = e.ref(null), P = e.ref(null), te = e.ref(null), ce = e.ref(0), ve = e.ref(0), fe = e.ref(0), Be = e.ref(0), ye = e.ref(0), Ne = e.computed(() => p.value && ce.value >= wm), Ce = e.computed(() => p.value && ve.value > 0 && ve.value < Sm);
+    const j = e.ref(null), F = e.ref(null), O = e.ref(null), te = e.ref(null), ce = e.ref(0), ve = e.ref(0), fe = e.ref(0), Be = e.ref(0), ye = e.ref(0), Ne = e.computed(() => p.value && ce.value >= wm), Ce = e.computed(() => p.value && ve.value > 0 && ve.value < Sm);
     let _e = -1;
     const Se = e.computed(() => Ne.value ? { "--mm-plan-side-top": `${fe.value}px`, "--mm-plan-side-h": `${Be.value}px`, "--mm-plan-work-min": `${ye.value}px` } : void 0);
     e.watch(Ne, (u) => {
@@ -7097,7 +7097,7 @@ const Xc = ["data-layout"], Zc = {
       G?.disconnect(), G = null, Q?.removeEventListener("scroll", ue), ee?.removeEventListener("scroll", ue), window.removeEventListener("resize", Ie);
     });
     function Ye(u = "") {
-      d.value.push({ id: `new-${Date.now().toString(36)}-${d.value.length}`, deptId: u, title: "", standard: "", due: "" }), m.value = !0;
+      d.value.push({ id: `new-${Date.now().toString(36)}-${d.value.length}`, deptId: u, title: "", standard: "", due: "" }), c.value = !0;
     }
     const Ee = e.ref(""), Fe = e.computed(() => {
       const u = /* @__PURE__ */ new Map();
@@ -7123,7 +7123,7 @@ const Xc = ["data-layout"], Zc = {
       Ee.value && !u.some(($) => ($.key || "-") === Ee.value) && (Ee.value = "");
     });
     function xe(u) {
-      d.value.splice(u, 1), m.value = !0;
+      d.value.splice(u, 1), c.value = !0;
     }
     async function q() {
       if (!(!h.value.length || f.value)) {
@@ -7143,7 +7143,7 @@ const Xc = ["data-layout"], Zc = {
         return b.value = t.t("还有没填完的任务，先补齐再保存"), !1;
       f.value = "save", b.value = "";
       try {
-        return await ne("meeting.plan.save", { id: V.value.id, items: d.value.map(($) => ({ ...$, title: $.title.trim(), standard: $.standard.trim() })), summary: a.value }), m.value = !1, c.value = !1, N.value = [], A.value = !1, le = Date.now() + 5e3, Ut(V.value.id), u || k.success(t.t("方案已保存")), i("changed"), !0;
+        return await ne("meeting.plan.save", { id: V.value.id, items: d.value.map(($) => ({ ...$, title: $.title.trim(), standard: $.standard.trim() })), summary: a.value }), c.value = !1, m.value = !1, N.value = [], A.value = !1, le = Date.now() + 5e3, Ut(V.value.id), u || k.success(t.t("方案已保存")), i("changed"), !0;
       } catch ($) {
         return b.value = se.errorMessage($), !1;
       } finally {
@@ -7155,7 +7155,7 @@ const Xc = ["data-layout"], Zc = {
         b.value = t.t("还有没填完的任务，先补齐再确认");
         return;
       }
-      if (await Ke(t.t("确认后将生成 {n} 项任务，按「下发给」一栏下发，方案不能再改。确定？", { n: d.value.length })) && !(m.value && !await g(!0))) {
+      if (await Ke(t.t("确认后将生成 {n} 项任务，按「下发给」一栏下发，方案不能再改。确定？", { n: d.value.length })) && !(c.value && !await g(!0))) {
         f.value = "confirm", b.value = "";
         try {
           await ne("meeting.plan.confirm", { id: V.value.id }), k.success(t.t("方案已确认，任务已下发")), i("changed");
@@ -7314,7 +7314,7 @@ const Xc = ["data-layout"], Zc = {
                 {
                   key: 0,
                   ref_key: "sideEl",
-                  ref: P,
+                  ref: O,
                   class: "mm-plan__side",
                   "data-test": "mm-plan-side"
                 },
@@ -7348,27 +7348,27 @@ const Xc = ["data-layout"], Zc = {
                           1
                           /* TEXT */
                         ),
-                        p.value && !c.value ? (e.openBlock(), e.createElementBlock(
+                        p.value && !m.value ? (e.openBlock(), e.createElementBlock(
                           "button",
                           {
                             key: 0,
                             type: "button",
                             class: "ss-link",
-                            onClick: $[1] || ($[1] = (K) => c.value = !0)
+                            onClick: $[1] || ($[1] = (K) => m.value = !0)
                           },
                           e.toDisplayString(u.$t("编辑")),
                           1
                           /* TEXT */
                         )) : e.createCommentVNode("v-if", !0)
                       ]),
-                      c.value ? e.withDirectives((e.openBlock(), e.createElementBlock(
+                      m.value ? e.withDirectives((e.openBlock(), e.createElementBlock(
                         "textarea",
                         {
                           key: 0,
                           "onUpdate:modelValue": $[2] || ($[2] = (K) => a.value = K),
                           rows: "6",
                           class: "mm-plan__textarea",
-                          onInput: $[3] || ($[3] = (K) => m.value = !0)
+                          onInput: $[3] || ($[3] = (K) => c.value = !0)
                         },
                         null,
                         544
@@ -7382,7 +7382,7 @@ const Xc = ["data-layout"], Zc = {
                           e.createCommentVNode(" eslint-disable-next-line vue/no-v-html -- renderMarkdown 已过 sanitizeHtml "),
                           e.createElementVNode("div", {
                             class: "mm-plan__md",
-                            innerHTML: e.unref(Ot.renderMarkdown)(a.value)
+                            innerHTML: e.unref(Pt.renderMarkdown)(a.value)
                           }, null, 8, Cd)
                         ],
                         2112
@@ -7476,7 +7476,7 @@ const Xc = ["data-layout"], Zc = {
                           key: 0,
                           class: "dot",
                           title: u.$t("这个部门还有没填完的任务")
-                        }, null, 8, Od)) : e.createCommentVNode("v-if", !0)
+                        }, null, 8, Pd)) : e.createCommentVNode("v-if", !0)
                       ], 10, Ld))),
                       128
                       /* KEYED_FRAGMENT */
@@ -7484,7 +7484,7 @@ const Xc = ["data-layout"], Zc = {
                   ], 8, zd)) : e.createCommentVNode("v-if", !0),
                   d.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
                     "p",
-                    Pd,
+                    Od,
                     e.toDisplayString(u.$t("AI 没有从决议里拆出任务")),
                     1
                     /* TEXT */
@@ -7662,7 +7662,7 @@ const Xc = ["data-layout"], Zc = {
                                       type: "text",
                                       class: "wide",
                                       placeholder: u.$t("执行事项"),
-                                      onInput: $[5] || ($[5] = (de) => m.value = !0)
+                                      onInput: $[5] || ($[5] = (de) => c.value = !0)
                                     }, null, 40, Zd)), [
                                       [e.vModelText, oe.x.title]
                                     ]) : (e.openBlock(), e.createElementBlock(
@@ -7689,7 +7689,7 @@ const Xc = ["data-layout"], Zc = {
                                         e.createVNode(ut, {
                                           "model-value": oe.x.assigneeId || "",
                                           people: o.value,
-                                          pinned: O(oe.x.deptId),
+                                          pinned: P(oe.x.deptId),
                                           "pinned-label": u.$t("本部门"),
                                           placeholder: C(oe.x.deptId) ? C(oe.x.deptId).remembered ? u.$t("默认：{name}（上次选的）", { name: C(oe.x.deptId).name }) : u.$t("默认：{name}", { name: C(oe.x.deptId).name }) : u.$t("选择下发给谁"),
                                           "aria-label": u.$t("下发给"),
@@ -7734,7 +7734,7 @@ const Xc = ["data-layout"], Zc = {
                                       type: "date",
                                       "aria-label": u.$t("完成时间"),
                                       "data-test": `mm-plan-due-${oe.i}`,
-                                      onChange: $[6] || ($[6] = (de) => m.value = !0)
+                                      onChange: $[6] || ($[6] = (de) => c.value = !0)
                                     }, null, 40, im)), [
                                       [e.vModelText, oe.x.due]
                                     ]) : (e.openBlock(), e.createElementBlock(
@@ -7762,7 +7762,7 @@ const Xc = ["data-layout"], Zc = {
                                       type: "text",
                                       class: "wide",
                                       placeholder: u.$t("交付标准"),
-                                      onInput: $[7] || ($[7] = (de) => m.value = !0)
+                                      onInput: $[7] || ($[7] = (de) => c.value = !0)
                                     }, null, 40, mm)), [
                                       [e.vModelText, oe.x.standard]
                                     ]) : (e.openBlock(), e.createElementBlock(
@@ -7779,7 +7779,7 @@ const Xc = ["data-layout"], Zc = {
                                       "onUpdate:modelValue": (de) => oe.x.deptId = de,
                                       "aria-label": u.$t("责任部门"),
                                       title: u.$t("换部门"),
-                                      onChange: $[8] || ($[8] = (de) => m.value = !0)
+                                      onChange: $[8] || ($[8] = (de) => c.value = !0)
                                     }, [
                                       e.createElementVNode(
                                         "option",
@@ -7870,8 +7870,8 @@ const Xc = ["data-layout"], Zc = {
                         )
                       ])) : e.createCommentVNode("v-if", !0),
                       (e.openBlock(), e.createBlock(e.Teleport, {
-                        to: P.value,
-                        disabled: !Ne.value || !P.value
+                        to: O.value,
+                        disabled: !Ne.value || !O.value
                       }, [
                         (e.openBlock(), e.createBlock($d, {
                           key: V.value.id,
@@ -7940,7 +7940,7 @@ const Xc = ["data-layout"], Zc = {
                           -1
                           /* CACHED */
                         )),
-                        m.value ? (e.openBlock(), e.createElementBlock("span", Vm, [
+                        c.value ? (e.openBlock(), e.createElementBlock("span", Vm, [
                           $[27] || ($[27] = e.createElementVNode(
                             "i",
                             {
@@ -7957,7 +7957,7 @@ const Xc = ["data-layout"], Zc = {
                             /* TEXT */
                           )
                         ])) : e.createCommentVNode("v-if", !0),
-                        m.value ? (e.openBlock(), e.createElementBlock("button", {
+                        c.value ? (e.openBlock(), e.createElementBlock("button", {
                           key: 1,
                           type: "button",
                           class: "ss-link",
@@ -7965,7 +7965,7 @@ const Xc = ["data-layout"], Zc = {
                           "data-test": "mm-plan-discard",
                           onClick: L
                         }, e.toDisplayString(u.$t("放弃修改")), 9, hm)) : e.createCommentVNode("v-if", !0),
-                        m.value ? (e.openBlock(), e.createElementBlock("button", {
+                        c.value ? (e.openBlock(), e.createElementBlock("button", {
                           key: 2,
                           type: "button",
                           class: "ss-btn sm",
@@ -8058,7 +8058,7 @@ const Xc = ["data-layout"], Zc = {
 }, Mm = { class: "mm-dt__titlerow" }, zm = { class: "mm-steps" }, Am = ["data-test"], jm = {
   key: 0,
   class: "mm-dt__procline"
-}, Lm = { class: "mm-dt__procbar" }, Fm = { class: "mm-dt__inforow" }, Om = { class: "mm-dt__info" }, Pm = { key: 0 }, Um = {
+}, Lm = { class: "mm-dt__procbar" }, Fm = { class: "mm-dt__inforow" }, Pm = { class: "mm-dt__info" }, Om = { key: 0 }, Um = {
   class: "mm-dt__people",
   "data-test": "mm-meeting-attendees"
 }, Rm = { class: "mm-dt__plabel" }, qm = { key: 0 }, Hm = ["aria-label"], Km = ["title"], Wm = ["title"], Gm = {
@@ -8136,7 +8136,7 @@ const Xc = ["data-layout"], Zc = {
 }, ju = {
   key: 1,
   class: "ss-table-wrap"
-}, Lu = { class: "ss-table" }, Fu = { class: "num" }, Ou = { class: "num" }, Pu = ["disabled", "data-test", "onClick"], Uu = {
+}, Lu = { class: "ss-table" }, Fu = { class: "num" }, Pu = { class: "num" }, Ou = ["disabled", "data-test", "onClick"], Uu = {
   key: 1,
   class: "ss-muted"
 }, Ru = { class: "mm-dt__sub" }, qu = {
@@ -8169,7 +8169,7 @@ const Xc = ["data-layout"], Zc = {
   },
   emits: ["changed", "role", "wide"],
   setup(l, { expose: r, emit: n }) {
-    const i = l, k = n, o = be.useNotificationStore(), d = Me.useDialog(), a = e.ref(null), m = e.ref(""), c = e.ref(""), E = {
+    const i = l, k = n, o = be.useNotificationStore(), d = Me.useDialog(), a = e.ref(null), c = e.ref(""), m = e.ref(""), E = {
       generate: t.t("AI 正在按纪要拆解执行方案，通常要半分钟左右"),
       approve: t.t("正在定稿并通知参会人"),
       pick: t.t("正在上传文件"),
@@ -8178,7 +8178,7 @@ const Xc = ["data-layout"], Zc = {
       exportAudio: t.t("正在导出录音")
     }, h = e.ref(0);
     let f = null;
-    e.watch(c, (q) => {
+    e.watch(m, (q) => {
       if (f && clearInterval(f), f = null, h.value = 0, !q) return;
       const g = Date.now();
       f = setInterval(() => {
@@ -8186,9 +8186,9 @@ const Xc = ["data-layout"], Zc = {
       }, 1e3);
     });
     const b = e.computed(() => {
-      const q = c.value ? E[c.value] : "";
+      const q = m.value ? E[m.value] : "";
       return q && h.value >= 2 ? t.t("{text}…已等 {n} 秒", { text: q, n: h.value }) : "";
-    }), I = e.ref("minutes"), V = e.ref(""), v = e.ref(0), p = e.ref(null), B = e.ref(Date.now()), T = e.ref(0), z = e.computed(() => a.value?.meeting), C = e.computed(() => ge.value?.me?.person?.id), S = e.computed(() => ge.value?.settings?.confirmTimeoutHours ?? 24), O = e.computed(() => Zl(z.value.status)), M = e.computed(() => Tt[z.value.status] || "muted"), _ = e.computed(() => {
+    }), I = e.ref("minutes"), V = e.ref(""), v = e.ref(0), p = e.ref(null), B = e.ref(Date.now()), T = e.ref(0), z = e.computed(() => a.value?.meeting), C = e.computed(() => ge.value?.me?.person?.id), S = e.computed(() => ge.value?.settings?.confirmTimeoutHours ?? 24), P = e.computed(() => Zl(z.value.status)), M = e.computed(() => Tt[z.value.status] || "muted"), _ = e.computed(() => {
       const q = z.value.status;
       return q === "pending_confirm" && a.value?.confirm.total ? t.t("待确认 {a}/{b}", { a: a.value.confirm.done, b: a.value.confirm.total }) : Lt[q];
     }), y = e.computed(() => p.value?.stage || z.value.process?.stage || "extract"), N = e.computed(() => Math.max(0, Math.min(100, Math.round(p.value?.progress ?? z.value.process?.progress ?? 0)))), A = e.computed(() => z.value.confirmations.find((q) => q.personId === C.value)), x = e.computed(() => z.value.files.some((q) => (q.kind === "audio" || q.kind === "video") && !!q.path)), ae = e.computed(() => !!a.value?.my.isHost && a.value.projectStatus === "active" && ["pending_assign", "pending_confirm", "pending_review", "failed"].includes(z.value.status) && x.value), le = (q) => q && a.value?.names[q]?.name || "", L = e.computed(() => {
@@ -8295,12 +8295,12 @@ const Xc = ["data-layout"], Zc = {
       try {
         const g = await ne("meeting.get", { id: q });
         if (q !== i.meetingId) return;
-        a.value = g, m.value = "", g?.meeting?.status !== "processing" && (p.value = null);
+        a.value = g, c.value = "", g?.meeting?.status !== "processing" && (p.value = null);
       } catch (g) {
-        m.value = se.errorMessage(g);
+        c.value = se.errorMessage(g);
       }
     }
-    function P() {
+    function O() {
       F(), k("changed");
     }
     let te = null;
@@ -8310,27 +8310,27 @@ const Xc = ["data-layout"], Zc = {
       }, 300);
     }
     async function ve(q) {
-      if (!(!a.value || c.value)) {
-        c.value = "exportAudio", m.value = "";
+      if (!(!a.value || m.value)) {
+        m.value = "exportAudio", c.value = "";
         try {
           const g = await ne("meeting.exportAudio", { id: a.value.meeting.id, ...q ? { fileId: q } : {} });
           g && o.success(t.t("已导出：{name}", { name: g.name }));
         } catch (g) {
-          m.value = se.errorMessage(g), o.error(se.errorMessage(g));
+          c.value = se.errorMessage(g), o.error(se.errorMessage(g));
         } finally {
-          c.value = "";
+          m.value = "";
         }
       }
     }
     async function fe(q) {
-      c.value = "approve", m.value = "", I.value = "minutes";
+      m.value = "approve", c.value = "", I.value = "minutes";
       try {
         const g = await ne("meeting.minutes.reorganize", { id: q });
         o.success(g?.note || t.t("纪要已重新整理，请核对后再审核通过")), await F(), k("changed");
       } catch (g) {
-        m.value = se.errorMessage(g), o.error(se.errorMessage(g));
+        c.value = se.errorMessage(g), o.error(se.errorMessage(g));
       } finally {
-        c.value = "";
+        m.value = "";
       }
     }
     async function Be(q) {
@@ -8350,7 +8350,7 @@ const Xc = ["data-layout"], Zc = {
         _e("confirm");
         return;
       }
-      if (!a.value || c.value) return;
+      if (!a.value || m.value) return;
       const g = a.value.meeting.id, s = a.value.my.confirmRev;
       if (q === "approve") {
         if (a.value.meeting.minutesStale) {
@@ -8363,36 +8363,36 @@ const Xc = ["data-layout"], Zc = {
         } else if (!await Ke(t.t("审核通过后纪要锁定，不能再改，并通知全部参会人。确定通过？"))) return;
       }
       if (!(q === "none" && !await Ke(t.t("确定无需生成任务？会议将直接结束。"))) && !(q === "reprocess" && !await Ke(t.t("用当前的转写模型把这场会议重新转写一遍？成功后发言人识别、确认状态和对纪要的修改都会换成新结果、重新走确认；重转失败或取消会保留现在的结果。"))) && !(q === "cancel" && !await Ke(t.t("取消这场会议的处理？重新转写的会保留原来的结果；第一次处理的可以之后重试或换文件。")))) {
-        c.value = q, m.value = "";
+        m.value = q, c.value = "";
         try {
           q === "pick" ? await ne("meeting.pickFiles", { id: g }) && o.success(t.t("文件已上传，开始处理")) : q === "retry" ? await ne("meeting.retry", { id: g }) : q === "reprocess" ? (await ne("meeting.reprocess", { id: g }), o.success(t.t("已开始重新转写"))) : q === "cancel" ? (await ne("meeting.process.cancel", { id: g }), o.success(t.t("已取消处理"))) : q === "confirm" ? (await ne("meeting.confirm", { id: g, ...typeof s == "number" ? { rev: s } : {} }), o.success(t.t("已确认你的发言"))) : q === "approve" ? (await ne("meeting.review.approve", { id: g }), o.success(t.t("纪要已定稿，已通知参会人"))) : q === "generate" ? (await ne("meeting.decide", { id: g, decision: "generate" }), o.success(t.t("执行方案已生成，下一步指定任务负责人")), I.value = "plan") : q === "none" && await ne("meeting.decide", { id: g, decision: "none" }), await F(), k("changed");
         } catch (u) {
-          if (m.value = se.errorMessage(u), o.error(se.errorMessage(u)), q === "confirm") {
+          if (c.value = se.errorMessage(u), o.error(se.errorMessage(u)), q === "confirm") {
             const $ = se.errorMessage(u);
             F().then(() => {
-              m.value = $;
+              c.value = $;
             });
           }
         } finally {
-          c.value = "";
+          m.value = "";
         }
       }
     }
     async function ye(q, g) {
-      if (!a.value || c.value) return;
+      if (!a.value || m.value) return;
       const s = le(q), u = await d.prompt({
         title: g === "skip" ? t.t("跳过确认") : t.t("代为确认"),
         message: g === "skip" ? t.t("跳过 {name} 的确认（已离职）？可以写一句原因（可不填）：", { name: s }) : t.t("代 {name}（已离职）确认发言？请先核对过他的发言。可以写一句说明（可不填）：", { name: s }),
         confirmLabel: g === "skip" ? t.t("跳过") : t.t("代为确认")
       });
       if (u !== null) {
-        c.value = "proxy", m.value = "";
+        m.value = "proxy", c.value = "";
         try {
           await ne("meeting.confirm.proxy", { id: a.value.meeting.id, personId: q, mode: g, note: u.trim() }), o.success(g === "skip" ? t.t("已跳过 {name}", { name: s }) : t.t("已代 {name} 确认", { name: s })), await F(), k("changed");
         } catch ($) {
-          m.value = se.errorMessage($);
+          c.value = se.errorMessage($);
         } finally {
-          c.value = "";
+          m.value = "";
         }
       }
     }
@@ -8449,7 +8449,7 @@ const Xc = ["data-layout"], Zc = {
         "data-test": "mm-meeting-detail"
       },
       [
-        m.value && !a.value ? (e.openBlock(), e.createElementBlock("p", Tm, [
+        c.value && !a.value ? (e.openBlock(), e.createElementBlock("p", Tm, [
           g[9] || (g[9] = e.createElementVNode(
             "i",
             { class: "ri-error-warning-line" },
@@ -8460,7 +8460,7 @@ const Xc = ["data-layout"], Zc = {
           e.createElementVNode(
             "span",
             null,
-            e.toDisplayString(m.value),
+            e.toDisplayString(c.value),
             1
             /* TEXT */
           ),
@@ -8534,7 +8534,7 @@ const Xc = ["data-layout"], Zc = {
                       null,
                       e.renderList(e.unref(_l), (s, u) => (e.openBlock(), e.createElementBlock("li", {
                         key: s.key,
-                        class: e.normalizeClass({ done: u < O.value || z.value.status === "dispatched" && u === O.value, cur: u === O.value && z.value.status !== "dispatched", bad: u === O.value && z.value.status === "failed" }),
+                        class: e.normalizeClass({ done: u < P.value || z.value.status === "dispatched" && u === P.value, cur: u === P.value && z.value.status !== "dispatched", bad: u === P.value && z.value.status === "failed" }),
                         "data-test": `mm-step-${s.key}`
                       }, [
                         g[11] || (g[11] = e.createElementVNode(
@@ -8580,7 +8580,7 @@ const Xc = ["data-layout"], Zc = {
               /* NEED_PATCH */
             ),
             e.createElementVNode("div", Fm, [
-              e.createElementVNode("p", Om, [
+              e.createElementVNode("p", Pm, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -8611,7 +8611,7 @@ const Xc = ["data-layout"], Zc = {
                 ),
                 z.value.durationSec ? (e.openBlock(), e.createElementBlock(
                   "span",
-                  Pm,
+                  Om,
                   e.toDisplayString(e.unref(sn)(z.value.durationSec)),
                   1
                   /* TEXT */
@@ -8719,11 +8719,11 @@ const Xc = ["data-layout"], Zc = {
                       key: s.key,
                       type: "button",
                       class: e.normalizeClass(["mm-btn", s.kind]),
-                      disabled: !!c.value,
+                      disabled: !!m.value,
                       "data-test": `mm-action-${s.key}`,
                       onClick: (u) => Be(s.key)
                     }, [
-                      c.value === s.key ? (e.openBlock(), e.createElementBlock("i", Zm)) : e.createCommentVNode("v-if", !0),
+                      m.value === s.key ? (e.openBlock(), e.createElementBlock("i", Zm)) : e.createCommentVNode("v-if", !0),
                       e.createTextVNode(
                         e.toDisplayString(s.label),
                         1
@@ -8742,7 +8742,7 @@ const Xc = ["data-layout"], Zc = {
             ie.value ? (e.openBlock(), e.createBlock(Vr, {
               key: 2,
               detail: a.value,
-              onChanged: P,
+              onChanged: O,
               onClose: g[0] || (g[0] = (s) => ie.value = !1)
             }, null, 8, ["detail"])) : e.createCommentVNode("v-if", !0),
             Y.value ? (e.openBlock(), e.createElementBlock("p", eu, [
@@ -8815,7 +8815,7 @@ const Xc = ["data-layout"], Zc = {
                 /* TEXT */
               )
             ])) : e.createCommentVNode("v-if", !0),
-            m.value ? (e.openBlock(), e.createElementBlock("p", au, [
+            c.value ? (e.openBlock(), e.createElementBlock("p", au, [
               g[18] || (g[18] = e.createElementVNode(
                 "i",
                 { class: "ri-error-warning-line" },
@@ -8824,7 +8824,7 @@ const Xc = ["data-layout"], Zc = {
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString(m.value),
+                e.toDisplayString(c.value),
                 1
                 /* TEXT */
               )
@@ -8884,7 +8884,7 @@ const Xc = ["data-layout"], Zc = {
                       live: p.value,
                       now: B.value,
                       "wait-from": T.value,
-                      onChanged: P,
+                      onChanged: O,
                       onLog: g[2] || (g[2] = (s) => I.value = "files"),
                       onWait: g[3] || (g[3] = (s) => T.value = Date.now())
                     }, null, 8, ["detail", "live", "now", "wait-from"])) : e.createCommentVNode("v-if", !0),
@@ -8896,12 +8896,12 @@ const Xc = ["data-layout"], Zc = {
                         e.createVNode(Ur, {
                           detail: a.value,
                           wide: "",
-                          onChanged: P
+                          onChanged: O
                         }, null, 8, ["detail"]),
                         e.createVNode(yl, {
                           view: "topics",
                           detail: a.value,
-                          onChanged: P
+                          onChanged: O
                         }, null, 8, ["detail"])
                       ],
                       64
@@ -9068,14 +9068,14 @@ const Xc = ["data-layout"], Zc = {
                                   e.createElementVNode("button", {
                                     type: "button",
                                     class: "ss-link",
-                                    disabled: !!c.value,
+                                    disabled: !!m.value,
                                     "data-test": `mm-proxy-confirm-${s.personId}`,
                                     onClick: (u) => ye(s.personId, "confirm")
                                   }, e.toDisplayString(q.$t("代为确认")), 9, Bu),
                                   e.createElementVNode("button", {
                                     type: "button",
                                     class: "ss-link",
-                                    disabled: !!c.value,
+                                    disabled: !!m.value,
                                     "data-test": `mm-proxy-skip-${s.personId}`,
                                     onClick: (u) => ye(s.personId, "skip")
                                   }, e.toDisplayString(q.$t("跳过")), 9, wu)
@@ -9130,7 +9130,7 @@ const Xc = ["data-layout"], Zc = {
                       detail: a.value,
                       anchor: V.value,
                       "anchor-seq": v.value,
-                      onChanged: P
+                      onChanged: O
                     }, null, 8, ["detail", "anchor", "anchor-seq"])) : (e.openBlock(), e.createElementBlock(
                       "p",
                       Cu,
@@ -9165,13 +9165,13 @@ const Xc = ["data-layout"], Zc = {
                         key: 0,
                         type: "button",
                         class: "ss-btn sm",
-                        disabled: !!c.value,
+                        disabled: !!m.value,
                         onClick: g[4] || (g[4] = (s) => Be("pick"))
                       }, [
                         e.createElementVNode(
                           "i",
                           {
-                            class: e.normalizeClass(c.value === "pick" ? "ri-loader-4-line spin" : "ri-upload-2-line")
+                            class: e.normalizeClass(m.value === "pick" ? "ri-loader-4-line spin" : "ri-upload-2-line")
                           },
                           null,
                           2
@@ -9187,14 +9187,14 @@ const Xc = ["data-layout"], Zc = {
                         key: 1,
                         type: "button",
                         class: "ss-btn sm",
-                        disabled: !!c.value,
+                        disabled: !!m.value,
                         "data-test": "mm-files-export-audio",
                         onClick: g[5] || (g[5] = (s) => ve())
                       }, [
                         e.createElementVNode(
                           "i",
                           {
-                            class: e.normalizeClass(c.value === "exportAudio" ? "ri-loader-4-line spin" : "ri-download-2-line")
+                            class: e.normalizeClass(m.value === "exportAudio" ? "ri-loader-4-line spin" : "ri-download-2-line")
                           },
                           null,
                           2
@@ -9210,7 +9210,7 @@ const Xc = ["data-layout"], Zc = {
                         key: 2,
                         type: "button",
                         class: "ss-btn sm",
-                        disabled: !!c.value,
+                        disabled: !!m.value,
                         "data-test": "mm-reprocess",
                         title: q.$t("换了更准的转写模型后，用现在的模型把这场会议重新转写一遍"),
                         onClick: g[6] || (g[6] = (s) => Be("reprocess"))
@@ -9218,7 +9218,7 @@ const Xc = ["data-layout"], Zc = {
                         e.createElementVNode(
                           "i",
                           {
-                            class: e.normalizeClass(c.value === "reprocess" ? "ri-loader-4-line spin" : "ri-refresh-line")
+                            class: e.normalizeClass(m.value === "reprocess" ? "ri-loader-4-line spin" : "ri-refresh-line")
                           },
                           null,
                           2
@@ -9295,7 +9295,7 @@ const Xc = ["data-layout"], Zc = {
                               ),
                               e.createElementVNode(
                                 "td",
-                                Ou,
+                                Pu,
                                 e.toDisplayString(e.unref(on)(s.size)),
                                 1
                                 /* TEXT */
@@ -9312,10 +9312,10 @@ const Xc = ["data-layout"], Zc = {
                                   key: 0,
                                   type: "button",
                                   class: "ss-link",
-                                  disabled: !!c.value,
+                                  disabled: !!m.value,
                                   "data-test": `mm-file-export-${s.id}`,
                                   onClick: (u) => ve(s.id)
-                                }, e.toDisplayString(q.$t("导出")), 9, Pu)) : (e.openBlock(), e.createElementBlock("span", Uu, "-"))
+                                }, e.toDisplayString(q.$t("导出")), 9, Ou)) : (e.openBlock(), e.createElementBlock("span", Uu, "-"))
                               ])
                             ]))),
                             128
@@ -9369,14 +9369,14 @@ const Xc = ["data-layout"], Zc = {
                         key: 1,
                         type: "button",
                         class: "ss-btn sm primary",
-                        disabled: !!c.value,
+                        disabled: !!m.value,
                         "data-test": "mm-files-retry",
                         onClick: g[7] || (g[7] = (s) => Be("retry"))
                       }, [
                         e.createElementVNode(
                           "i",
                           {
-                            class: e.normalizeClass(c.value === "retry" ? "ri-loader-4-line spin" : "ri-restart-line")
+                            class: e.normalizeClass(m.value === "retry" ? "ri-loader-4-line spin" : "ri-restart-line")
                           },
                           null,
                           2
@@ -9445,7 +9445,7 @@ const Xc = ["data-layout"], Zc = {
                       detail: a.value,
                       "sticky-top": $e.value + (Q.value ? Ie.value : 0),
                       onSplit: g[8] || (g[8] = (s) => G.value = s),
-                      onChanged: P
+                      onChanged: O
                     }, null, 8, ["detail", "sticky-top"])
                   ],
                   2112
@@ -9568,14 +9568,14 @@ const Xc = ["data-layout"], Zc = {
 }, Ap = { class: "ss-muted" }, jp = {
   key: 2,
   class: "ss-note danger"
-}, Lp = { class: "mm-cd__foot" }, Fp = { class: "ss-muted" }, Op = ["disabled"], Pp = /* @__PURE__ */ e.defineComponent({
+}, Lp = { class: "mm-cd__foot" }, Fp = { class: "ss-muted" }, Pp = ["disabled"], Op = /* @__PURE__ */ e.defineComponent({
   __name: "MeetingCreateDialog",
   props: {
     projectId: {}
   },
   emits: ["close", "created"],
   setup(l, { emit: r }) {
-    const n = l, i = r, k = ["offline", "tencent", "zoom"], o = be.useNotificationStore(), d = e.ref([]), a = e.ref({ depts: [], people: [] }), m = e.ref(!1), c = e.ref(""), E = e.ref(""), h = e.ref(!1), f = e.ref(""), b = e.ref(/* @__PURE__ */ new Set());
+    const n = l, i = r, k = ["offline", "tencent", "zoom"], o = be.useNotificationStore(), d = e.ref([]), a = e.ref({ depts: [], people: [] }), c = e.ref(!1), m = e.ref(""), E = e.ref(""), h = e.ref(!1), f = e.ref(""), b = e.ref(/* @__PURE__ */ new Set());
     function I() {
       const y = /* @__PURE__ */ new Date();
       return y.setMinutes(0, 0, 0), y.setHours(y.getHours() + 1), y.getTime();
@@ -9605,7 +9605,7 @@ const Xc = ["data-layout"], Zc = {
       h.value || i("close");
     }
     const S = e.ref(!1);
-    function O(y) {
+    function P(y) {
       const N = S.value && y.target === y.currentTarget;
       S.value = !1, N && C();
     }
@@ -9663,9 +9663,9 @@ const Xc = ["data-layout"], Zc = {
         ]);
         d.value = (Array.isArray(y) ? y : []).filter((A) => !A.status || A.status === "active"), a.value = N, !V.projectId && d.value.length === 1 && (V.projectId = d.value[0].id);
       } catch (y) {
-        c.value = se.errorMessage(y);
+        m.value = se.errorMessage(y);
       } finally {
-        m.value = !0;
+        c.value = !0;
       }
     }), e.onBeforeUnmount(() => document.removeEventListener("keydown", M)), (y, N) => (e.openBlock(), e.createBlock(e.Teleport, { to: "body" }, [
       e.createElementVNode("div", {
@@ -9675,7 +9675,7 @@ const Xc = ["data-layout"], Zc = {
         "aria-label": y.$t("创建会议"),
         "data-test": "mm-create-dialog",
         onMousedown: N[5] || (N[5] = (A) => S.value = A.target === A.currentTarget),
-        onMouseup: O
+        onMouseup: P
       }, [
         e.createElementVNode("section", ap, [
           e.createElementVNode("header", op, [
@@ -9702,7 +9702,7 @@ const Xc = ["data-layout"], Zc = {
             ])], 8, sp)
           ]),
           e.createElementVNode("div", rp, [
-            c.value ? (e.openBlock(), e.createElementBlock("p", ip, [
+            m.value ? (e.openBlock(), e.createElementBlock("p", ip, [
               N[7] || (N[7] = e.createElementVNode(
                 "i",
                 { class: "ri-error-warning-line" },
@@ -9711,11 +9711,11 @@ const Xc = ["data-layout"], Zc = {
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString(c.value),
+                e.toDisplayString(m.value),
                 1
                 /* TEXT */
               )
-            ])) : m.value && !d.value.length ? (e.openBlock(), e.createElementBlock("p", cp, [
+            ])) : c.value && !d.value.length ? (e.openBlock(), e.createElementBlock("p", cp, [
               N[8] || (N[8] = e.createElementVNode(
                 "i",
                 { class: "ri-information-line" },
@@ -10037,7 +10037,7 @@ const Xc = ["data-layout"], Zc = {
                     128
                     /* KEYED_FRAGMENT */
                   )),
-                  m.value && !v.value.length ? (e.openBlock(), e.createElementBlock(
+                  c.value && !v.value.length ? (e.openBlock(), e.createElementBlock(
                     "p",
                     zp,
                     e.toDisplayString(f.value.trim() ? y.$t("没有找到这个人") : y.$t("组织里还没有人员")),
@@ -10123,13 +10123,13 @@ const Xc = ["data-layout"], Zc = {
                 1
                 /* TEXT */
               )
-            ], 8, Op)
+            ], 8, Pp)
           ])
         ])
       ], 40, np)
     ]));
   }
-}), Up = /* @__PURE__ */ pe(Pp, [["__scopeId", "data-v-7ba6d1f1"]]), Rp = {
+}), Up = /* @__PURE__ */ pe(Op, [["__scopeId", "data-v-7ba6d1f1"]]), Rp = {
   class: "mm-meetings",
   "data-test": "mm-meetings"
 }, qp = { class: "mm-meetings__head" }, Hp = { class: "mm-search" }, Kp = ["placeholder"], Wp = {
@@ -10159,14 +10159,14 @@ const Xc = ["data-layout"], Zc = {
       { key: "todo", title: t.t("待我处理") },
       { key: "processing", title: t.t("处理中") },
       { key: "final", title: t.t("已定稿") }
-    ], k = n, o = be.useNotificationStore(), d = e.ref("all"), a = e.ref(""), m = e.ref(!1), c = e.ref(""), E = e.ref(""), h = e.ref(!1), f = e.ref(Pt.value), b = e.ref(null), I = e.ref(null), V = e.reactive({ all: [], todo: [], processing: [], final: [] }), v = e.ref(null), { paneStyle: p } = Cl(v), B = e.computed(() => ({ all: V.all.length, todo: V.todo.length, processing: V.processing.length, final: V.final.length })), T = e.computed(() => V[d.value]), z = e.computed(() => [
+    ], k = n, o = be.useNotificationStore(), d = e.ref("all"), a = e.ref(""), c = e.ref(!1), m = e.ref(""), E = e.ref(""), h = e.ref(!1), f = e.ref(Ot.value), b = e.ref(null), I = e.ref(null), V = e.reactive({ all: [], todo: [], processing: [], final: [] }), v = e.ref(null), { paneStyle: p } = Cl(v), B = e.computed(() => ({ all: V.all.length, todo: V.todo.length, processing: V.processing.length, final: V.final.length })), T = e.computed(() => V[d.value]), z = e.computed(() => [
       { key: "mine", title: t.t("需要我处理"), items: T.value.filter((w) => w.needsMe) },
       { key: "other", title: t.t("其他"), items: T.value.filter((w) => !w.needsMe) }
     ]);
     let C = 0, S = "";
-    async function O() {
+    async function P() {
       const w = ++C;
-      m.value = !0;
+      c.value = !0;
       try {
         const J = a.value.trim(), H = await Promise.all(i.map((X) => ne("meeting.list", { filter: X.key, ...J ? { q: J } : {} })));
         if (w !== C) return;
@@ -10181,14 +10181,14 @@ const Xc = ["data-layout"], Zc = {
       } catch (J) {
         w === C && (E.value = se.errorMessage(J));
       } finally {
-        w === C && (m.value = !1);
+        w === C && (c.value = !1);
       }
     }
     async function M() {
-      await Promise.all([O(), I.value?.refresh?.()]);
+      await Promise.all([P(), I.value?.refresh?.()]);
     }
     function _(w) {
-      w !== f.value && (b.value = null), f.value = w, Pt.value = w;
+      w !== f.value && (b.value = null), f.value = w, Ot.value = w;
     }
     e.watch(f, (w) => {
       w || k("role", "");
@@ -10198,21 +10198,21 @@ const Xc = ["data-layout"], Zc = {
       y.value = !1, N.value = !1;
     }, { flush: "sync" });
     function x(w) {
-      h.value = !1, d.value = "all", a.value = "", _(w), O();
+      h.value = !1, d.value = "all", a.value = "", _(w), P();
     }
     async function ae(w) {
-      if (c.value) return;
+      if (m.value) return;
       const J = w.taskCount ? t.t("确定删除会议「{title}」？该会议的文件、纪要以及关联的 {n} 项任务和通知都会一并删除，无法恢复。", { title: w.title, n: w.taskCount }) : t.t("确定删除会议「{title}」？该会议的文件、纪要和相关通知都会一并删除，无法恢复。", { title: w.title });
       if (await Ke(J, { danger: !0, okText: t.t("删除") })) {
-        c.value = w.id;
+        m.value = w.id;
         try {
-          await ne("meeting.delete", { id: w.id }), f.value === w.id && (f.value = "", Pt.value = ""), S === w.id && (S = ""), o.success(t.t("已删除会议")), await Promise.all([O(), De().catch(() => {
+          await ne("meeting.delete", { id: w.id }), f.value === w.id && (f.value = "", Ot.value = ""), S === w.id && (S = ""), o.success(t.t("已删除会议")), await Promise.all([P(), De().catch(() => {
           })]);
         } catch (H) {
           const W = se.errorMessage(H);
           E.value = W, o.error(W);
         } finally {
-          c.value = "";
+          m.value = "";
         }
       }
     }
@@ -10224,10 +10224,10 @@ const Xc = ["data-layout"], Zc = {
     let L = null;
     return e.watch(a, () => {
       L && clearTimeout(L), L = setTimeout(() => {
-        L = null, O();
+        L = null, P();
       }, 250);
     }), e.onMounted(() => {
-      le(), sl.value && (sl.value = !1, h.value = !0), O();
+      le(), sl.value && (sl.value = !1, h.value = !0), P();
     }), e.onBeforeUnmount(() => {
       L && clearTimeout(L);
     }), r({ refresh: M }), (w, J) => (e.openBlock(), e.createElementBlock("div", Rp, [
@@ -10412,7 +10412,7 @@ const Xc = ["data-layout"], Zc = {
                   /* STABLE_FRAGMENT */
                 ))
               ]),
-              m.value && !V.all.length ? (e.openBlock(), e.createElementBlock("p", Qp, [
+              c.value && !V.all.length ? (e.openBlock(), e.createElementBlock("p", Qp, [
                 J[14] || (J[14] = e.createElementVNode(
                   "i",
                   { class: "ri-loader-4-line spin" },
@@ -10482,7 +10482,7 @@ const Xc = ["data-layout"], Zc = {
                             key: 1,
                             type: "button",
                             class: "mm-mcard__del",
-                            disabled: c.value === W.id,
+                            disabled: m.value === W.id,
                             title: w.$t("删除会议"),
                             "aria-label": w.$t("删除会议"),
                             "data-test": `mm-meeting-delete-${W.id}`,
@@ -10491,7 +10491,7 @@ const Xc = ["data-layout"], Zc = {
                             e.createElementVNode(
                               "i",
                               {
-                                class: e.normalizeClass(c.value === W.id ? "ri-loader-4-line spin" : "ri-delete-bin-line"),
+                                class: e.normalizeClass(m.value === W.id ? "ri-loader-4-line spin" : "ri-delete-bin-line"),
                                 "aria-hidden": "true"
                               },
                               null,
@@ -10563,7 +10563,7 @@ const Xc = ["data-layout"], Zc = {
             "meeting-id": f.value,
             focus: b.value,
             onWide: J[5] || (J[5] = (H) => y.value = H),
-            onChanged: O,
+            onChanged: P,
             onRole: J[6] || (J[6] = (H) => k("role", H))
           }, null, 8, ["meeting-id", "focus"])) : (e.openBlock(), e.createElementBlock("section", sv, [
             J[16] || (J[16] = e.createElementVNode(
@@ -10659,10 +10659,10 @@ const Xc = ["data-layout"], Zc = {
 }, vv = { key: 0 }, kv = {
   key: 0,
   class: "mm-tt__empty"
-}, gv = { class: "mm-tt__title" }, fv = ["data-test"], yv = { key: 0 }, $v = { class: "mm-tt__prog" }, Ev = {
+}, gv = { class: "mm-tt__title" }, fv = ["data-test", "title"], yv = ["data-test"], $v = { key: 0 }, Ev = { class: "mm-tt__prog" }, Nv = {
   key: 0,
   class: "mm-tt__ops"
-}, Nv = ["data-test", "onClick"], Vv = /* @__PURE__ */ e.defineComponent({
+}, Vv = ["data-test", "onClick"], hv = /* @__PURE__ */ e.defineComponent({
   __name: "TaskTable",
   props: {
     tasks: {},
@@ -10674,45 +10674,48 @@ const Xc = ["data-layout"], Zc = {
   emits: ["select", "view"],
   setup(l, { emit: r }) {
     const n = l, i = r, k = e.computed(() => Yr(n.tasks));
-    return (o, d) => (e.openBlock(), e.createElementBlock(
+    function o(d) {
+      return d.owners?.length ? d.owners : d.ownerName ? [{ name: d.ownerName }] : [];
+    }
+    return (d, a) => (e.openBlock(), e.createElementBlock(
       "div",
       {
         class: e.normalizeClass(["mm-tt", { ops: l.actions }])
       },
       [
-        e.createCommentVNode(" 表头：各列可由调用方放筛选（任务页：任务名称 / 部门负责人 / 项目负责人 / 截止 / 状态） "),
+        e.createCommentVNode(" 表头：各列可由调用方放筛选（任务页：任务名称 / 部门负责人 / 任务负责人 / 截止 / 状态） "),
         e.createElementVNode("div", pv, [
           e.createElementVNode("span", null, [
-            e.renderSlot(o.$slots, "head-title", {}, () => [
+            e.renderSlot(d.$slots, "head-title", {}, () => [
               e.createTextVNode(
-                e.toDisplayString(o.$t("任务")),
+                e.toDisplayString(d.$t("任务")),
                 1
                 /* TEXT */
               )
             ], !0)
           ]),
           e.createElementVNode("span", null, [
-            e.renderSlot(o.$slots, "head-assignee", {}, () => [
+            e.renderSlot(d.$slots, "head-assignee", {}, () => [
               e.createTextVNode(
-                e.toDisplayString(o.$t("部门负责人")),
+                e.toDisplayString(d.$t("部门负责人")),
                 1
                 /* TEXT */
               )
             ], !0)
           ]),
           e.createElementVNode("span", null, [
-            e.renderSlot(o.$slots, "head-project-owner", {}, () => [
+            e.renderSlot(d.$slots, "head-owner", {}, () => [
               e.createTextVNode(
-                e.toDisplayString(o.$t("项目负责人")),
+                e.toDisplayString(d.$t("任务负责人")),
                 1
                 /* TEXT */
               )
             ], !0)
           ]),
           e.createElementVNode("span", null, [
-            e.renderSlot(o.$slots, "head-due", {}, () => [
+            e.renderSlot(d.$slots, "head-due", {}, () => [
               e.createTextVNode(
-                e.toDisplayString(o.$t("截止")),
+                e.toDisplayString(d.$t("截止")),
                 1
                 /* TEXT */
               )
@@ -10721,14 +10724,14 @@ const Xc = ["data-layout"], Zc = {
           e.createElementVNode(
             "span",
             null,
-            e.toDisplayString(o.$t("进度")),
+            e.toDisplayString(d.$t("进度")),
             1
             /* TEXT */
           ),
           e.createElementVNode("span", null, [
-            e.renderSlot(o.$slots, "head-status", {}, () => [
+            e.renderSlot(d.$slots, "head-status", {}, () => [
               e.createTextVNode(
-                e.toDisplayString(o.$t("状态")),
+                e.toDisplayString(d.$t("状态")),
                 1
                 /* TEXT */
               )
@@ -10737,7 +10740,7 @@ const Xc = ["data-layout"], Zc = {
           l.actions ? (e.openBlock(), e.createElementBlock(
             "span",
             vv,
-            e.toDisplayString(o.$t("操作")),
+            e.toDisplayString(d.$t("操作")),
             1
             /* TEXT */
           )) : e.createCommentVNode("v-if", !0)
@@ -10745,7 +10748,7 @@ const Xc = ["data-layout"], Zc = {
         k.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
           "p",
           kv,
-          e.toDisplayString(l.emptyText || o.$t("没有任务")),
+          e.toDisplayString(l.emptyText || d.$t("没有任务")),
           1
           /* TEXT */
         )),
@@ -10753,44 +10756,58 @@ const Xc = ["data-layout"], Zc = {
         (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           null,
-          e.renderList(k.value, (a) => (e.openBlock(), e.createBlock(e.resolveDynamicComponent(l.actions ? "div" : "button"), {
-            key: a.id,
+          e.renderList(k.value, (c) => (e.openBlock(), e.createBlock(e.resolveDynamicComponent(l.actions ? "div" : "button"), {
+            key: c.id,
             type: l.actions ? void 0 : "button",
-            class: e.normalizeClass(["mm-tt__row", { on: a.id === l.selectedId, ended: a.status === "done" || a.status === "cancelled" }]),
-            "data-test": `mm-task-row-${a.id}`,
-            onClick: (m) => i("select", a)
+            class: e.normalizeClass(["mm-tt__row", { on: c.id === l.selectedId, ended: c.status === "done" || c.status === "cancelled" }]),
+            "data-test": `mm-task-row-${c.id}`,
+            onClick: (m) => i("select", c)
           }, {
             default: e.withCtx(() => [
               e.createElementVNode("span", gv, [
                 e.createElementVNode(
                   "strong",
                   null,
-                  e.toDisplayString(a.title),
+                  e.toDisplayString(c.title),
                   1
                   /* TEXT */
                 ),
                 e.createElementVNode(
                   "small",
                   null,
-                  e.toDisplayString(l.showProject ? `${a.projectName} · ${a.meetingTitle}` : a.meetingTitle),
+                  e.toDisplayString(l.showProject ? `${c.projectName} · ${c.meetingTitle}` : c.meetingTitle),
                   1
                   /* TEXT */
                 )
               ]),
               e.createElementVNode("span", null, [
                 e.createVNode(tt, {
-                  name: a.assigneeName,
-                  dept: a.deptName
+                  name: c.assigneeName,
+                  dept: c.deptName
                 }, null, 8, ["name", "dept"])
               ]),
               e.createElementVNode("span", {
-                "data-test": `mm-task-project-owner-${a.id}`
+                class: "mm-tt__owner",
+                "data-test": `mm-task-owner-${c.id}`,
+                title: o(c).map((m) => m.name).join("、")
               }, [
-                a.projectOwnerName ? (e.openBlock(), e.createBlock(tt, {
-                  key: 0,
-                  name: a.projectOwnerName,
-                  dept: a.projectOwnerDeptName
-                }, null, 8, ["name", "dept"])) : (e.openBlock(), e.createElementBlock(
+                o(c).length ? (e.openBlock(), e.createElementBlock(
+                  e.Fragment,
+                  { key: 0 },
+                  [
+                    e.createVNode(tt, {
+                      name: o(c)[0].name,
+                      dept: o(c)[0].deptName
+                    }, null, 8, ["name", "dept"]),
+                    o(c).length > 1 ? (e.openBlock(), e.createElementBlock("em", {
+                      key: 0,
+                      class: "mm-tt__more",
+                      "data-test": `mm-task-owner-more-${c.id}`
+                    }, "+" + e.toDisplayString(o(c).length - 1), 9, yv)) : e.createCommentVNode("v-if", !0)
+                  ],
+                  64
+                  /* STABLE_FRAGMENT */
+                )) : (e.openBlock(), e.createElementBlock(
                   e.Fragment,
                   { key: 1 },
                   [
@@ -10803,18 +10820,18 @@ const Xc = ["data-layout"], Zc = {
               e.createElementVNode(
                 "span",
                 {
-                  class: e.normalizeClass(["mm-tt__due", { bad: a.overdue }])
+                  class: e.normalizeClass(["mm-tt__due", { bad: c.overdue }])
                 },
                 [
                   e.createTextVNode(
-                    e.toDisplayString(e.unref(Jt)(a.due)) + " ",
+                    e.toDisplayString(e.unref(Jt)(c.due)) + " ",
                     1
                     /* TEXT */
                   ),
-                  a.overdue && a.overdueDays > 0 ? (e.openBlock(), e.createElementBlock(
+                  c.overdue && c.overdueDays > 0 ? (e.openBlock(), e.createElementBlock(
                     "small",
-                    yv,
-                    e.toDisplayString(o.$t("逾期 {n} 天", { n: a.overdueDays })),
+                    $v,
+                    e.toDisplayString(d.$t("逾期 {n} 天", { n: c.overdueDays })),
                     1
                     /* TEXT */
                   )) : e.createCommentVNode("v-if", !0)
@@ -10822,17 +10839,17 @@ const Xc = ["data-layout"], Zc = {
                 2
                 /* CLASS */
               ),
-              e.createElementVNode("span", $v, [
+              e.createElementVNode("span", Ev, [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(["mm-bar", { bad: a.overdue }])
+                    class: e.normalizeClass(["mm-bar", { bad: c.overdue }])
                   },
                   [
                     e.createElementVNode(
                       "b",
                       {
-                        style: e.normalizeStyle({ width: `${e.unref(We)(a.percent)}%` })
+                        style: e.normalizeStyle({ width: `${e.unref(We)(c.percent)}%` })
                       },
                       null,
                       4
@@ -10845,7 +10862,7 @@ const Xc = ["data-layout"], Zc = {
                 e.createElementVNode(
                   "em",
                   null,
-                  e.toDisplayString(e.unref(We)(a.percent)) + "%",
+                  e.toDisplayString(e.unref(We)(c.percent)) + "%",
                   1
                   /* TEXT */
                 )
@@ -10854,21 +10871,21 @@ const Xc = ["data-layout"], Zc = {
                 e.createElementVNode(
                   "span",
                   {
-                    class: e.normalizeClass(["mm-tag", e.unref(Tl)(a)])
+                    class: e.normalizeClass(["mm-tag", e.unref(Tl)(c)])
                   },
-                  e.toDisplayString(e.unref(Mt)(a)),
+                  e.toDisplayString(e.unref(Mt)(c)),
                   3
                   /* TEXT, CLASS */
                 )
               ]),
-              l.actions ? (e.openBlock(), e.createElementBlock("span", Ev, [
+              l.actions ? (e.openBlock(), e.createElementBlock("span", Nv, [
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ss-link",
-                  "data-test": `mm-task-view-${a.id}`,
-                  onClick: e.withModifiers((m) => i("view", a), ["stop"])
+                  "data-test": `mm-task-view-${c.id}`,
+                  onClick: e.withModifiers((m) => i("view", c), ["stop"])
                 }, [
-                  d[0] || (d[0] = e.createElementVNode(
+                  a[0] || (a[0] = e.createElementVNode(
                     "i",
                     {
                       class: "ri-file-list-3-line",
@@ -10879,11 +10896,11 @@ const Xc = ["data-layout"], Zc = {
                     /* CACHED */
                   )),
                   e.createTextVNode(
-                    e.toDisplayString(o.$t("查看详情")),
+                    e.toDisplayString(d.$t("查看详情")),
                     1
                     /* TEXT */
                   )
-                ], 8, Nv)
+                ], 8, Vv)
               ])) : e.createCommentVNode("v-if", !0)
             ]),
             _: 2
@@ -10897,21 +10914,21 @@ const Xc = ["data-layout"], Zc = {
       /* CLASS */
     ));
   }
-}), hv = /* @__PURE__ */ pe(Vv, [["__scopeId", "data-v-060c6448"]]), bv = ["disabled", "aria-expanded", "aria-label", "title", "data-test"], _v = { class: "mm-fm__k" }, Bv = { class: "mm-fm__v" }, wv = { class: "mm-fm__k" }, Sv = ["data-test"], Dv = ["aria-label", "dir", "data-test"], Cv = {
+}), bv = /* @__PURE__ */ pe(hv, [["__scopeId", "data-v-f3bd8d8f"]]), _v = ["disabled", "aria-expanded", "aria-label", "title", "data-test"], Bv = { class: "mm-fm__k" }, wv = { class: "mm-fm__v" }, Sv = { class: "mm-fm__k" }, Dv = ["data-test"], Cv = ["aria-label", "dir", "data-test"], Tv = {
   key: 0,
   class: "mm-fm-pop__search"
-}, Tv = ["placeholder", "aria-label", "data-test"], Iv = ["aria-label"], Mv = { key: 0 }, zv = ["aria-selected", "data-test"], Av = {
+}, Iv = ["placeholder", "aria-label", "data-test"], Mv = ["aria-label"], zv = { key: 0 }, Av = ["aria-selected", "data-test"], jv = {
   key: 0,
   class: "ri-check-line",
   "aria-hidden": "true"
-}, jv = ["aria-selected", "title", "data-test", "onClick"], Lv = {
+}, Lv = ["aria-selected", "title", "data-test", "onClick"], Fv = {
   key: 0,
   class: "ri-check-line",
   "aria-hidden": "true"
-}, Fv = {
+}, Pv = {
   key: 1,
   class: "mm-fm-pop__none"
-}, Ov = 8, Vt = 6, at = 8, Pv = /* @__PURE__ */ e.defineComponent({
+}, Ov = 8, Vt = 6, at = 8, Uv = /* @__PURE__ */ e.defineComponent({
   __name: "FilterMenu",
   props: {
     label: {},
@@ -10927,43 +10944,43 @@ const Xc = ["data-layout"], Zc = {
   },
   emits: ["update:modelValue", "open", "close"],
   setup(l, { expose: r, emit: n }) {
-    const i = l, k = n, o = e.ref(!1), d = e.ref(""), a = e.ref(null), m = e.ref(null), c = e.ref(null), E = e.ref("ltr"), h = e.computed(() => i.options ? i.options.find((N) => N.id === i.modelValue) : void 0), f = e.computed(() => i.active !== void 0 ? i.active : !!i.modelValue), b = e.computed(() => i.options ? i.modelValue ? h.value?.label ?? i.modelValue : i.allText || t.t("全部") : i.value || i.allText || t.t("全部")), I = e.computed(() => f.value ? t.t("{label}：{value}", { label: i.label, value: b.value }) : i.label), V = e.computed(() => {
+    const i = l, k = n, o = e.ref(!1), d = e.ref(""), a = e.ref(null), c = e.ref(null), m = e.ref(null), E = e.ref("ltr"), h = e.computed(() => i.options ? i.options.find((N) => N.id === i.modelValue) : void 0), f = e.computed(() => i.active !== void 0 ? i.active : !!i.modelValue), b = e.computed(() => i.options ? i.modelValue ? h.value?.label ?? i.modelValue : i.allText || t.t("全部") : i.value || i.allText || t.t("全部")), I = e.computed(() => f.value ? t.t("{label}：{value}", { label: i.label, value: b.value }) : i.label), V = e.computed(() => {
       const N = i.options ?? [], A = d.value.trim();
       return A ? N.filter((x) => Il(x.label, A)) : N;
-    }), v = e.computed(() => c.value ? { top: `${c.value.top}px`, left: `${c.value.left}px`, maxHeight: `${c.value.maxH}px` } : { visibility: "hidden", top: "0px", left: "0px" });
+    }), v = e.computed(() => m.value ? { top: `${m.value.top}px`, left: `${m.value.left}px`, maxHeight: `${m.value.maxH}px` } : { visibility: "hidden", top: "0px", left: "0px" });
     function p() {
-      const N = a.value, A = m.value;
+      const N = a.value, A = c.value;
       if (!N || !A) return;
       const x = N.getBoundingClientRect(), ae = window.innerWidth, le = window.innerHeight, L = A.offsetWidth, w = A.scrollHeight;
       let H = E.value === "rtl" ? x.right - L : x.left;
       H = Math.min(Math.max(at, H), Math.max(at, ae - L - at));
       const W = le - x.bottom - Vt - at, X = x.top - Vt - at, Z = w > W && X > W, re = Math.max(120, Z ? X : W), Y = Z ? Math.max(at, x.top - Vt - Math.min(w, re)) : x.bottom + Vt;
-      c.value = { top: Math.round(Y), left: Math.round(H), maxH: Math.floor(re) };
+      m.value = { top: Math.round(Y), left: Math.round(H), maxH: Math.floor(re) };
     }
     function B() {
-      const N = m.value;
+      const N = c.value;
       if (!N) return;
       N.querySelector('input, [aria-selected="true"], button, select, [tabindex]:not([tabindex="-1"])')?.focus({ preventScroll: !0 });
     }
     async function T() {
-      o.value || i.disabled || (E.value = a.value?.closest("[dir]")?.getAttribute("dir") === "rtl" || getComputedStyle(a.value ?? document.body).direction === "rtl" ? "rtl" : "ltr", d.value = "", c.value = null, o.value = !0, k("open"), await e.nextTick(), p(), await e.nextTick(), B(), document.addEventListener("mousedown", S, !0), document.addEventListener("keydown", O, !0), window.addEventListener("resize", p), window.addEventListener("scroll", M, !0));
+      o.value || i.disabled || (E.value = a.value?.closest("[dir]")?.getAttribute("dir") === "rtl" || getComputedStyle(a.value ?? document.body).direction === "rtl" ? "rtl" : "ltr", d.value = "", m.value = null, o.value = !0, k("open"), await e.nextTick(), p(), await e.nextTick(), B(), document.addEventListener("mousedown", S, !0), document.addEventListener("keydown", P, !0), window.addEventListener("resize", p), window.addEventListener("scroll", M, !0));
     }
     function z(N = !0) {
-      o.value && (o.value = !1, c.value = null, document.removeEventListener("mousedown", S, !0), document.removeEventListener("keydown", O, !0), window.removeEventListener("resize", p), window.removeEventListener("scroll", M, !0), k("close"), N && a.value?.focus({ preventScroll: !0 }));
+      o.value && (o.value = !1, m.value = null, document.removeEventListener("mousedown", S, !0), document.removeEventListener("keydown", P, !0), window.removeEventListener("resize", p), window.removeEventListener("scroll", M, !0), k("close"), N && a.value?.focus({ preventScroll: !0 }));
     }
     function C() {
       o.value ? z() : T();
     }
     function S(N) {
       const A = N.target;
-      A && (m.value?.contains(A) || a.value?.contains(A)) || z(!1);
+      A && (c.value?.contains(A) || a.value?.contains(A)) || z(!1);
     }
-    function O(N) {
+    function P(N) {
       N.key !== "Escape" || !o.value || (N.preventDefault(), N.stopPropagation(), z());
     }
     function M(N) {
       const A = N.target;
-      A && m.value?.contains(A) || p();
+      A && c.value?.contains(A) || p();
     }
     function _(N) {
       k("update:modelValue", N), z();
@@ -10974,7 +10991,7 @@ const Xc = ["data-layout"], Zc = {
         return;
       }
       if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(N.key)) return;
-      const A = [...m.value?.querySelectorAll('[role="option"]') ?? []];
+      const A = [...c.value?.querySelectorAll('[role="option"]') ?? []];
       if (!A.length || N.target?.tagName === "INPUT" && (N.key === "Home" || N.key === "End")) return;
       N.preventDefault();
       const ae = A.indexOf(document.activeElement), le = N.key === "Home" ? 0 : N.key === "End" ? A.length - 1 : N.key === "ArrowDown" ? ae < 0 ? 0 : Math.min(A.length - 1, ae + 1) : ae <= 0 ? 0 : ae - 1;
@@ -11010,14 +11027,14 @@ ${I.value}` : l.hint : I.value,
             [
               e.createElementVNode(
                 "span",
-                _v,
+                Bv,
                 e.toDisplayString(l.label),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "span",
-                Bv,
+                wv,
                 e.toDisplayString(b.value),
                 1
                 /* TEXT */
@@ -11041,7 +11058,7 @@ ${I.value}` : l.hint : I.value,
             [
               e.createElementVNode(
                 "span",
-                wv,
+                Sv,
                 e.toDisplayString(l.label),
                 1
                 /* TEXT */
@@ -11050,7 +11067,7 @@ ${I.value}` : l.hint : I.value,
                 key: 0,
                 class: "mm-fm__badge",
                 "data-test": `${l.dataTest}-value`
-              }, e.toDisplayString(b.value), 9, Sv)) : e.createCommentVNode("v-if", !0),
+              }, e.toDisplayString(b.value), 9, Dv)) : e.createCommentVNode("v-if", !0),
               e.createElementVNode(
                 "i",
                 {
@@ -11065,12 +11082,12 @@ ${I.value}` : l.hint : I.value,
             64
             /* STABLE_FRAGMENT */
           ))
-        ], 8, bv),
+        ], 8, _v),
         (e.openBlock(), e.createBlock(e.Teleport, { to: "body" }, [
           o.value ? (e.openBlock(), e.createElementBlock("div", {
             key: 0,
             ref_key: "popEl",
-            ref: m,
+            ref: c,
             class: "mm-fm-pop",
             role: "dialog",
             "aria-label": l.label,
@@ -11083,7 +11100,7 @@ ${I.value}` : l.hint : I.value,
               e.Fragment,
               { key: 0 },
               [
-                l.options.length > Ov ? (e.openBlock(), e.createElementBlock("label", Cv, [
+                l.options.length > Ov ? (e.openBlock(), e.createElementBlock("label", Tv, [
                   A[3] || (A[3] = e.createElementVNode(
                     "i",
                     {
@@ -11100,7 +11117,7 @@ ${I.value}` : l.hint : I.value,
                     placeholder: N.$t("搜索"),
                     "aria-label": N.$t("搜索"),
                     "data-test": `${l.dataTest}-search`
-                  }, null, 8, Tv), [
+                  }, null, 8, Iv), [
                     [e.vModelText, d.value]
                   ])
                 ])) : e.createCommentVNode("v-if", !0),
@@ -11109,7 +11126,7 @@ ${I.value}` : l.hint : I.value,
                   role: "listbox",
                   "aria-label": l.label
                 }, [
-                  d.value.trim() ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("li", Mv, [
+                  d.value.trim() ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("li", zv, [
                     e.createElementVNode("button", {
                       type: "button",
                       role: "option",
@@ -11125,8 +11142,8 @@ ${I.value}` : l.hint : I.value,
                         1
                         /* TEXT */
                       ),
-                      l.modelValue ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("i", Av))
-                    ], 10, zv)
+                      l.modelValue ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("i", jv))
+                    ], 10, Av)
                   ])),
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
@@ -11157,16 +11174,16 @@ ${I.value}` : l.hint : I.value,
                           1
                           /* TEXT */
                         ),
-                        l.modelValue === x.id ? (e.openBlock(), e.createElementBlock("i", Lv)) : e.createCommentVNode("v-if", !0)
-                      ], 10, jv)
+                        l.modelValue === x.id ? (e.openBlock(), e.createElementBlock("i", Fv)) : e.createCommentVNode("v-if", !0)
+                      ], 10, Lv)
                     ]))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
-                ], 8, Iv),
+                ], 8, Mv),
                 d.value.trim() && !V.value.length ? (e.openBlock(), e.createElementBlock(
                   "p",
-                  Fv,
+                  Pv,
                   e.toDisplayString(N.$t("没有匹配的选项")),
                   1
                   /* TEXT */
@@ -11178,67 +11195,67 @@ ${I.value}` : l.hint : I.value,
               key: 1,
               close: z
             }, void 0, !0)
-          ], 44, Dv)) : e.createCommentVNode("v-if", !0)
+          ], 44, Cv)) : e.createCommentVNode("v-if", !0)
         ]))
       ],
       2
       /* CLASS */
     ));
   }
-}), Xe = /* @__PURE__ */ pe(Pv, [["__scopeId", "data-v-76f85d7e"]]), Uv = {
+}), Xe = /* @__PURE__ */ pe(Uv, [["__scopeId", "data-v-76f85d7e"]]), Rv = {
   class: "mm-ob",
   "data-test": "mm-objection-panel"
-}, Rv = {
+}, qv = {
   key: 0,
   class: "ss-note danger"
-}, qv = { class: "mm-ob__title" }, Hv = { class: "ss-chip" }, Kv = { class: "mm-ob__sides" }, Wv = {
+}, Hv = { class: "mm-ob__title" }, Kv = { class: "ss-chip" }, Wv = { class: "mm-ob__sides" }, Gv = {
   class: "mm-ob__side raiser",
   "data-test": "mm-ob-raiser"
-}, Gv = {
+}, Yv = {
   key: 0,
   class: "strong"
-}, Yv = {
+}, xv = {
   class: "mm-ob__side owner",
   "data-test": "mm-ob-owner"
-}, xv = {
+}, Jv = {
   key: 0,
   class: "strong"
-}, Jv = {
+}, Qv = {
   key: 1,
   class: "muted"
-}, Qv = { key: 2 }, Xv = {
+}, Xv = { key: 2 }, Zv = {
   key: 0,
   class: "mm-ob__box",
   "data-test": "mm-ob-review"
-}, Zv = { class: "sub" }, ek = { class: "mm-ob__btns" }, tk = ["disabled"], lk = ["disabled"], nk = ["disabled"], ak = {
+}, ek = { class: "sub" }, tk = { class: "mm-ob__btns" }, lk = ["disabled"], nk = ["disabled"], ak = ["disabled"], ok = {
   key: 1,
   class: "mm-ob__box",
   "data-test": "mm-ob-reply"
-}, ok = { class: "sub" }, sk = { class: "mm-ob__btns" }, rk = ["disabled"], ik = ["disabled"], ck = {
+}, sk = { class: "sub" }, rk = { class: "mm-ob__btns" }, ik = ["disabled"], ck = ["disabled"], dk = {
   key: 2,
   class: "mm-ob__box",
   "data-test": "mm-ob-arbitrate"
-}, dk = { class: "sub" }, mk = { class: "mm-ob__btns" }, uk = ["disabled"], pk = ["disabled"], vk = ["disabled"], kk = {
+}, mk = { class: "sub" }, uk = { class: "mm-ob__btns" }, pk = ["disabled"], vk = ["disabled"], kk = ["disabled"], gk = {
   key: 3,
   class: "ss-note info"
-}, gk = {
+}, fk = {
   key: 4,
   class: "mm-ob__form",
   "data-test": "mm-ob-form"
-}, fk = { class: "ss-muted" }, yk = { class: "ss-field" }, $k = { class: "ss-field" }, Ek = { class: "ss-field" }, Nk = { class: "ss-field" }, Vk = ["placeholder"], hk = { class: "ss-actions" }, bk = ["disabled"], _k = {
+}, yk = { class: "ss-muted" }, $k = { class: "ss-field" }, Ek = { class: "ss-field" }, Nk = { class: "ss-field" }, Vk = { class: "ss-field" }, hk = ["placeholder"], bk = { class: "ss-actions" }, _k = ["disabled"], Bk = {
   key: 2,
   class: "ss-empty"
-}, Bk = {
+}, wk = {
   key: 3,
   class: "mm-ob__hist"
-}, wk = { class: "ss-chip" }, Sk = { class: "mm-ob__log" }, Dk = {
+}, Sk = { class: "ss-chip" }, Dk = { class: "mm-ob__log" }, Ck = {
   key: 0,
   class: "ss-muted"
-}, Ck = {
+}, Tk = {
   key: 1,
   class: "mm-tl",
   "data-test": "mm-ob-log"
-}, Tk = /* @__PURE__ */ e.defineComponent({
+}, Ik = /* @__PURE__ */ e.defineComponent({
   __name: "ObjectionPanel",
   props: {
     task: {},
@@ -11252,7 +11269,7 @@ ${I.value}` : l.hint : I.value,
       review_reject: t.t("驳回并说明"),
       arb_keep: t.t("维持原方案"),
       arb_adjust: t.t("按异议调整")
-    }, o = Me.useDialog(), d = be.useNotificationStore(), a = e.ref(!1), m = e.ref(""), c = e.ref(""), E = e.ref(""), h = e.reactive({ title: "", standard: "", due: "" }), f = e.computed(() => nt(n.task) ? n.task.objection : null), b = e.computed(() => Gt(n.names, f.value?.raisedBy, n.task.assigneeName)), I = e.computed(() => {
+    }, o = Me.useDialog(), d = be.useNotificationStore(), a = e.ref(!1), c = e.ref(""), m = e.ref(""), E = e.ref(""), h = e.reactive({ title: "", standard: "", due: "" }), f = e.computed(() => nt(n.task) ? n.task.objection : null), b = e.computed(() => Gt(n.names, f.value?.raisedBy, n.task.assigneeName)), I = e.computed(() => {
       const M = f.value?.review;
       return M ? M.decision === "adopt" ? t.t("已采纳") : t.t("已驳回") : t.t("待复核");
     }), V = e.computed(() => !!(n.can.review || n.can.reply || n.can.escalate || n.can.arbitrate)), v = e.computed(() => {
@@ -11260,24 +11277,24 @@ ${I.value}` : l.hint : I.value,
       return M === "review" ? t.t("等待任务负责人 {name} 复核", { name: n.task.ownerName }) : M === "dept_reply" ? t.t("任务负责人已驳回，等待部门负责人 {name} 接受驳回或提交裁决", { name: b.value }) : M === "arbitration" ? t.t("已提交裁决，等待项目负责人裁决") : "";
     }), p = e.computed(() => [...n.task.objectionHistory ?? []].sort((M, _) => (_.resolvedAt || _.raisedAt) - (M.resolvedAt || M.raisedAt))), B = e.computed(() => Zr(n.task.events));
     e.watch([() => n.task.id, () => f.value?.stage], () => {
-      c.value = "", m.value = "";
+      m.value = "", c.value = "";
     });
     function T(M) {
-      Object.assign(h, li(n.task)), E.value = "", c.value = M;
+      Object.assign(h, li(n.task)), E.value = "", m.value = M;
     }
     async function z(M, _, y) {
-      a.value = !0, m.value = "";
+      a.value = !0, c.value = "";
       try {
-        return await ne(M, _), d.success(y), c.value = "", i("changed"), !0;
+        return await ne(M, _), d.success(y), m.value = "", i("changed"), !0;
       } catch (N) {
-        return m.value = se.errorMessage(N), !1;
+        return c.value = se.errorMessage(N), !1;
       } finally {
         a.value = !1;
       }
     }
     async function C() {
       const M = n.task.id, _ = E.value.trim(), y = ti(h, n.task);
-      switch (c.value) {
+      switch (m.value) {
         case "review_adopt":
           await z("task.objection.review", { id: M, decision: "adopt", note: _, changes: y }, t.t("已采纳，任务回到待接收，等待部门负责人重新确认"));
           break;
@@ -11295,7 +11312,7 @@ ${I.value}` : l.hint : I.value,
     async function S(M) {
       await o.confirm(M === "accept" ? { title: t.t("接受驳回"), message: t.t("接受后异议结束，任务回到发起前的状态，按原方案执行。") } : { title: t.t("提交裁决"), message: t.t("提交后由项目负责人裁决，裁决结果为最终结果。") }) && await z("task.objection.reply", { id: n.task.id, decision: M }, M === "accept" ? t.t("已接受驳回") : t.t("已提交项目负责人裁决"));
     }
-    async function O(M) {
+    async function P(M) {
       const _ = await o.prompt({
         title: t.t("删除该任务"),
         message: t.t("删除后任务变为「已取消」（终态，结项时视同完成），并通知相关负责人。请写明原因："),
@@ -11306,8 +11323,8 @@ ${I.value}` : l.hint : I.value,
       const y = _.trim() || t.t("删除该任务");
       M === "review" ? await z("task.objection.review", { id: n.task.id, decision: "adopt", note: y, changes: { cancel: !0 } }, t.t("任务已删除")) : await z("task.objection.arbitrate", { id: n.task.id, decision: "adjust", note: y, changes: { cancel: !0 } }, t.t("任务已删除"));
     }
-    return (M, _) => (e.openBlock(), e.createElementBlock("div", Uv, [
-      m.value ? (e.openBlock(), e.createElementBlock("p", Rv, [
+    return (M, _) => (e.openBlock(), e.createElementBlock("div", Rv, [
+      c.value ? (e.openBlock(), e.createElementBlock("p", qv, [
         _[13] || (_[13] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -11316,7 +11333,7 @@ ${I.value}` : l.hint : I.value,
           /* CACHED */
         )),
         e.createTextVNode(
-          e.toDisplayString(m.value),
+          e.toDisplayString(c.value),
           1
           /* TEXT */
         )
@@ -11325,7 +11342,7 @@ ${I.value}` : l.hint : I.value,
         e.Fragment,
         { key: 1 },
         [
-          e.createElementVNode("h4", qv, [
+          e.createElementVNode("h4", Hv, [
             e.createTextVNode(
               e.toDisplayString(M.$t("当前分歧：{t}", { t: e.unref(Kt)[f.value.target] })) + " ",
               1
@@ -11333,14 +11350,14 @@ ${I.value}` : l.hint : I.value,
             ),
             e.createElementVNode(
               "span",
-              Hv,
+              Kv,
               e.toDisplayString(f.value.kind === "change" ? M.$t("执行中申请变更") : M.$t("接收时提出异议")),
               1
               /* TEXT */
             )
           ]),
-          e.createElementVNode("div", Kv, [
-            e.createElementVNode("article", Wv, [
+          e.createElementVNode("div", Wv, [
+            e.createElementVNode("article", Gv, [
               e.createElementVNode("header", null, [
                 e.createElementVNode(
                   "i",
@@ -11375,7 +11392,7 @@ ${I.value}` : l.hint : I.value,
                 1
                 /* TEXT */
               ),
-              f.value.suggestion || f.value.suggestedDue ? (e.openBlock(), e.createElementBlock("p", Gv, [
+              f.value.suggestion || f.value.suggestedDue ? (e.openBlock(), e.createElementBlock("p", Yv, [
                 e.createTextVNode(
                   e.toDisplayString(f.value.suggestion),
                   1
@@ -11403,7 +11420,7 @@ ${I.value}` : l.hint : I.value,
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("article", Yv, [
+            e.createElementVNode("article", xv, [
               e.createElementVNode("header", null, [
                 e.createElementVNode(
                   "i",
@@ -11433,20 +11450,20 @@ ${I.value}` : l.hint : I.value,
               ]),
               f.value.review ? (e.openBlock(), e.createElementBlock(
                 "p",
-                xv,
+                Jv,
                 e.toDisplayString(f.value.review.note || "—"),
                 1
                 /* TEXT */
               )) : (e.openBlock(), e.createElementBlock(
                 "p",
-                Jv,
+                Qv,
                 e.toDisplayString(M.$t("还没有复核意见")),
                 1
                 /* TEXT */
               )),
               f.value.review ? (e.openBlock(), e.createElementBlock(
                 "time",
-                Qv,
+                Xv,
                 e.toDisplayString(e.unref(rt)(f.value.review.at)),
                 1
                 /* TEXT */
@@ -11454,7 +11471,7 @@ ${I.value}` : l.hint : I.value,
             ])
           ]),
           e.createCommentVNode(" 任务负责人复核 "),
-          l.can.review ? (e.openBlock(), e.createElementBlock("section", Xv, [
+          l.can.review ? (e.openBlock(), e.createElementBlock("section", Zv, [
             e.createElementVNode(
               "h5",
               null,
@@ -11464,33 +11481,33 @@ ${I.value}` : l.hint : I.value,
             ),
             e.createElementVNode(
               "p",
-              Zv,
+              ek,
               e.toDisplayString(M.$t("采纳后任务回到待接收，由部门负责人重新确认；驳回后由部门负责人决定接受驳回还是提交裁决")),
               1
               /* TEXT */
             ),
-            e.createElementVNode("div", ek, [
+            e.createElementVNode("div", tk, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn",
                 disabled: a.value,
                 "data-test": "mm-ob-reject",
                 onClick: _[0] || (_[0] = (y) => T("review_reject"))
-              }, e.toDisplayString(M.$t("驳回并说明")), 9, tk),
+              }, e.toDisplayString(M.$t("驳回并说明")), 9, lk),
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
                 disabled: a.value,
                 "data-test": "mm-ob-adopt",
                 onClick: _[1] || (_[1] = (y) => T("review_adopt"))
-              }, e.toDisplayString(M.$t("采纳并调整")), 9, lk)
+              }, e.toDisplayString(M.$t("采纳并调整")), 9, nk)
             ]),
             e.createElementVNode("button", {
               type: "button",
               class: "ss-link more",
               disabled: a.value,
               "data-test": "mm-ob-delete-review",
-              onClick: _[2] || (_[2] = (y) => O("review"))
+              onClick: _[2] || (_[2] = (y) => P("review"))
             }, [
               e.createTextVNode(
                 e.toDisplayString(M.$t("更多：删除该任务")) + " ",
@@ -11504,10 +11521,10 @@ ${I.value}` : l.hint : I.value,
                 -1
                 /* CACHED */
               ))
-            ], 8, nk)
+            ], 8, ak)
           ])) : e.createCommentVNode("v-if", !0),
           e.createCommentVNode(" 部门负责人回应驳回 "),
-          l.can.reply || l.can.escalate ? (e.openBlock(), e.createElementBlock("section", ak, [
+          l.can.reply || l.can.escalate ? (e.openBlock(), e.createElementBlock("section", ok, [
             e.createElementVNode(
               "h5",
               null,
@@ -11517,12 +11534,12 @@ ${I.value}` : l.hint : I.value,
             ),
             e.createElementVNode(
               "p",
-              ok,
+              sk,
               e.toDisplayString(M.$t("接受驳回则回到发起前的状态按原方案执行；不接受可以提交项目负责人裁决")),
               1
               /* TEXT */
             ),
-            e.createElementVNode("div", sk, [
+            e.createElementVNode("div", rk, [
               l.can.reply ? (e.openBlock(), e.createElementBlock("button", {
                 key: 0,
                 type: "button",
@@ -11530,7 +11547,7 @@ ${I.value}` : l.hint : I.value,
                 disabled: a.value,
                 "data-test": "mm-ob-accept-reject",
                 onClick: _[3] || (_[3] = (y) => S("accept"))
-              }, e.toDisplayString(M.$t("接受驳回")), 9, rk)) : e.createCommentVNode("v-if", !0),
+              }, e.toDisplayString(M.$t("接受驳回")), 9, ik)) : e.createCommentVNode("v-if", !0),
               l.can.escalate ? (e.openBlock(), e.createElementBlock("button", {
                 key: 1,
                 type: "button",
@@ -11538,11 +11555,11 @@ ${I.value}` : l.hint : I.value,
                 disabled: a.value,
                 "data-test": "mm-ob-escalate",
                 onClick: _[4] || (_[4] = (y) => S("escalate"))
-              }, e.toDisplayString(M.$t("提交裁决")), 9, ik)) : e.createCommentVNode("v-if", !0)
+              }, e.toDisplayString(M.$t("提交裁决")), 9, ck)) : e.createCommentVNode("v-if", !0)
             ])
           ])) : e.createCommentVNode("v-if", !0),
           e.createCommentVNode(" 项目负责人裁决 "),
-          l.can.arbitrate ? (e.openBlock(), e.createElementBlock("section", ck, [
+          l.can.arbitrate ? (e.openBlock(), e.createElementBlock("section", dk, [
             e.createElementVNode(
               "h5",
               null,
@@ -11552,33 +11569,33 @@ ${I.value}` : l.hint : I.value,
             ),
             e.createElementVNode(
               "p",
-              dk,
+              mk,
               e.toDisplayString(M.$t("裁决后通知任务负责人和部门负责人，记入总结报告")),
               1
               /* TEXT */
             ),
-            e.createElementVNode("div", mk, [
+            e.createElementVNode("div", uk, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn",
                 disabled: a.value,
                 "data-test": "mm-ob-keep",
                 onClick: _[5] || (_[5] = (y) => T("arb_keep"))
-              }, e.toDisplayString(M.$t("维持原方案")), 9, uk),
+              }, e.toDisplayString(M.$t("维持原方案")), 9, pk),
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary",
                 disabled: a.value,
                 "data-test": "mm-ob-adjust",
                 onClick: _[6] || (_[6] = (y) => T("arb_adjust"))
-              }, e.toDisplayString(M.$t("按异议调整")), 9, pk)
+              }, e.toDisplayString(M.$t("按异议调整")), 9, vk)
             ]),
             e.createElementVNode("button", {
               type: "button",
               class: "ss-link more",
               disabled: a.value,
               "data-test": "mm-ob-delete-arbitrate",
-              onClick: _[7] || (_[7] = (y) => O("arbitrate"))
+              onClick: _[7] || (_[7] = (y) => P("arbitrate"))
             }, [
               e.createTextVNode(
                 e.toDisplayString(M.$t("更多：删除该任务")) + " ",
@@ -11592,9 +11609,9 @@ ${I.value}` : l.hint : I.value,
                 -1
                 /* CACHED */
               ))
-            ], 8, vk)
+            ], 8, kk)
           ])) : e.createCommentVNode("v-if", !0),
-          V.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", kk, [
+          V.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", gk, [
             _[16] || (_[16] = e.createElementVNode(
               "i",
               { class: "ri-time-line" },
@@ -11609,26 +11626,26 @@ ${I.value}` : l.hint : I.value,
             )
           ])),
           e.createCommentVNode(" 复核 / 裁决的说明与调整内容 "),
-          c.value ? (e.openBlock(), e.createElementBlock("section", gk, [
+          m.value ? (e.openBlock(), e.createElementBlock("section", fk, [
             e.createElementVNode(
               "h5",
               null,
-              e.toDisplayString(k[c.value]),
+              e.toDisplayString(k[m.value]),
               1
               /* TEXT */
             ),
-            c.value === "review_adopt" || c.value === "arb_adjust" ? (e.openBlock(), e.createElementBlock(
+            m.value === "review_adopt" || m.value === "arb_adjust" ? (e.openBlock(), e.createElementBlock(
               e.Fragment,
               { key: 0 },
               [
                 e.createElementVNode(
                   "p",
-                  fk,
+                  yk,
                   e.toDisplayString(M.$t("按异议改好任务内容；没改的项保持原样。")),
                   1
                   /* TEXT */
                 ),
-                e.createElementVNode("label", yk, [
+                e.createElementVNode("label", $k, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -11650,7 +11667,7 @@ ${I.value}` : l.hint : I.value,
                     [e.vModelText, h.title]
                   ])
                 ]),
-                e.createElementVNode("label", $k, [
+                e.createElementVNode("label", Ek, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -11671,7 +11688,7 @@ ${I.value}` : l.hint : I.value,
                     [e.vModelText, h.standard]
                   ])
                 ]),
-                e.createElementVNode("label", Ek, [
+                e.createElementVNode("label", Nk, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -11697,28 +11714,28 @@ ${I.value}` : l.hint : I.value,
               64
               /* STABLE_FRAGMENT */
             )) : e.createCommentVNode("v-if", !0),
-            e.createElementVNode("label", Nk, [
+            e.createElementVNode("label", Vk, [
               e.createElementVNode(
                 "span",
                 null,
-                e.toDisplayString(c.value === "review_reject" ? M.$t("驳回理由") : M.$t("说明（可选）")),
+                e.toDisplayString(m.value === "review_reject" ? M.$t("驳回理由") : M.$t("说明（可选）")),
                 1
                 /* TEXT */
               ),
               e.withDirectives(e.createElementVNode("textarea", {
                 "onUpdate:modelValue": _[11] || (_[11] = (y) => E.value = y),
                 rows: "3",
-                placeholder: c.value === "review_reject" ? M.$t("写明为什么维持原方案，部门负责人会看到") : "",
+                placeholder: m.value === "review_reject" ? M.$t("写明为什么维持原方案，部门负责人会看到") : "",
                 "data-test": "mm-ob-note"
-              }, null, 8, Vk), [
+              }, null, 8, hk), [
                 [e.vModelText, E.value]
               ])
             ]),
-            e.createElementVNode("div", hk, [
+            e.createElementVNode("div", bk, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn primary sm",
-                disabled: a.value || c.value === "review_reject" && !E.value.trim(),
+                disabled: a.value || m.value === "review_reject" && !E.value.trim(),
                 "data-test": "mm-ob-submit",
                 onClick: C
               }, [
@@ -11736,13 +11753,13 @@ ${I.value}` : l.hint : I.value,
                   1
                   /* TEXT */
                 )
-              ], 8, bk),
+              ], 8, _k),
               e.createElementVNode(
                 "button",
                 {
                   type: "button",
                   class: "ss-link",
-                  onClick: _[12] || (_[12] = (y) => c.value = "")
+                  onClick: _[12] || (_[12] = (y) => m.value = "")
                 },
                 e.toDisplayString(M.$t("取消")),
                 1
@@ -11755,12 +11772,12 @@ ${I.value}` : l.hint : I.value,
         /* STABLE_FRAGMENT */
       )) : (e.openBlock(), e.createElementBlock(
         "p",
-        _k,
+        Bk,
         e.toDisplayString(M.$t("当前没有处理中的异议")),
         1
         /* TEXT */
       )),
-      p.value.length ? (e.openBlock(), e.createElementBlock("section", Bk, [
+      p.value.length ? (e.openBlock(), e.createElementBlock("section", wk, [
         e.createElementVNode(
           "h4",
           null,
@@ -11777,7 +11794,7 @@ ${I.value}` : l.hint : I.value,
             }, [
               e.createElementVNode(
                 "span",
-                wk,
+                Sk,
                 e.toDisplayString(y.kind === "change" ? M.$t("变更申请") : M.$t("异议")) + " · " + e.toDisplayString(e.unref(Kt)[y.target]),
                 1
                 /* TEXT */
@@ -11811,7 +11828,7 @@ ${I.value}` : l.hint : I.value,
           ))
         ])
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("section", Sk, [
+      e.createElementVNode("section", Dk, [
         e.createElementVNode(
           "h4",
           null,
@@ -11819,7 +11836,7 @@ ${I.value}` : l.hint : I.value,
           1
           /* TEXT */
         ),
-        B.value.length ? (e.openBlock(), e.createElementBlock("ol", Ck, [
+        B.value.length ? (e.openBlock(), e.createElementBlock("ol", Tk, [
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
@@ -11876,7 +11893,7 @@ ${I.value}` : l.hint : I.value,
           ))
         ])) : (e.openBlock(), e.createElementBlock(
           "p",
-          Dk,
+          Ck,
           e.toDisplayString(M.$t("没有变更记录")),
           1
           /* TEXT */
@@ -11884,50 +11901,50 @@ ${I.value}` : l.hint : I.value,
       ])
     ]));
   }
-}), Ik = /* @__PURE__ */ pe(Tk, [["__scopeId", "data-v-9d1f9a86"]]), Mk = ["aria-label"], zk = ["aria-label"], Ak = {
+}), Mk = /* @__PURE__ */ pe(Ik, [["__scopeId", "data-v-9d1f9a86"]]), zk = ["aria-label"], Ak = ["aria-label"], jk = {
   key: 0,
   class: "mm-td__loading"
-}, jk = {
+}, Lk = {
   key: 1,
   class: "ss-note danger"
-}, Lk = { class: "mm-td__head" }, Fk = { class: "mm-td__meta" }, Ok = {
+}, Fk = { class: "mm-td__head" }, Pk = { class: "mm-td__meta" }, Ok = {
   class: "mm-td__tabs",
   role: "tablist"
-}, Pk = ["aria-selected", "data-test", "onClick"], Uk = ["aria-label"], Rk = { class: "mm-td__body" }, qk = {
+}, Uk = ["aria-selected", "data-test", "onClick"], Rk = ["aria-label"], qk = { class: "mm-td__body" }, Hk = {
   key: 0,
   class: "mm-td__dl"
-}, Hk = { class: "pre" }, Kk = { class: "pre" }, Wk = { class: "mm-td__prog" }, Gk = { class: "mm-td__log" }, Yk = {
+}, Kk = { class: "pre" }, Wk = { class: "pre" }, Gk = { class: "mm-td__prog" }, Yk = { class: "mm-td__log" }, xk = {
   key: 0,
   class: "ss-empty"
-}, xk = {
+}, Jk = {
   key: 1,
   class: "mm-tl"
-}, Jk = {
+}, Qk = {
   key: 0,
   class: "mm-tl__note"
-}, Qk = {
+}, Xk = {
   key: 3,
   class: "mm-td__form",
   "data-test": "mm-form-progress"
-}, Xk = { class: "mm-td__range" }, Zk = { class: "mm-td__status" }, eg = { class: "mm-tag brand" }, tg = { class: "ss-field" }, lg = ["placeholder"], ng = { class: "ss-actions" }, ag = ["disabled"], og = {
+}, Zk = { class: "mm-td__range" }, eg = { class: "mm-td__status" }, tg = { class: "mm-tag brand" }, lg = { class: "ss-field" }, ng = ["placeholder"], ag = { class: "ss-actions" }, og = ["disabled"], sg = {
   key: 4,
   class: "mm-td__form",
   "data-test": "mm-form-assign"
-}, sg = { class: "ss-muted" }, rg = { class: "ss-field" }, ig = { class: "ss-field" }, cg = ["placeholder"], dg = { class: "ss-actions" }, mg = ["disabled"], ug = {
+}, rg = { class: "ss-muted" }, ig = { class: "ss-field" }, cg = { class: "ss-field" }, dg = ["placeholder"], mg = { class: "ss-actions" }, ug = ["disabled"], pg = {
   key: 5,
   class: "mm-td__form",
   "data-test": "mm-form-complete"
-}, pg = { class: "ss-muted" }, vg = { class: "ss-field" }, kg = ["placeholder"], gg = { class: "ss-actions" }, fg = ["disabled"], yg = {
+}, vg = { class: "ss-muted" }, kg = { class: "ss-field" }, gg = ["placeholder"], fg = { class: "ss-actions" }, yg = ["disabled"], $g = {
   key: 6,
   class: "mm-td__form",
   "data-test": "mm-form-raise"
-}, $g = { class: "ss-muted" }, Eg = ["aria-label"], Ng = ["value"], Vg = { class: "ss-field" }, hg = ["placeholder"], bg = { class: "ss-field" }, _g = ["placeholder"], Bg = {
+}, Eg = { class: "ss-muted" }, Ng = ["aria-label"], Vg = ["value"], hg = { class: "ss-field" }, bg = ["placeholder"], _g = { class: "ss-field" }, Bg = ["placeholder"], wg = {
   key: 0,
   class: "ss-field"
-}, wg = ["min"], Sg = { class: "ss-actions" }, Dg = ["disabled"], Cg = {
+}, Sg = ["min"], Dg = { class: "ss-actions" }, Cg = ["disabled"], Tg = {
   key: 0,
   class: "mm-td__foot"
-}, Tg = ["disabled"], Ig = ["disabled"], Mg = ["disabled"], zg = ["disabled"], Ag = ["disabled"], jg = ["disabled"], Lg = /* @__PURE__ */ e.defineComponent({
+}, Ig = ["disabled"], Mg = ["disabled"], zg = ["disabled"], Ag = ["disabled"], jg = ["disabled"], Lg = ["disabled"], Fg = /* @__PURE__ */ e.defineComponent({
   __name: "TaskDetailPanel",
   props: {
     taskId: {},
@@ -11940,7 +11957,7 @@ ${I.value}` : l.hint : I.value,
       { key: "detail", title: t.t("详情") },
       { key: "progress", title: t.t("进度记录") },
       { key: "objection", title: t.t("异议与变更") }
-    ], o = be.useNotificationStore(), d = e.ref(null), a = e.ref(!1), m = e.ref(!1), c = e.ref(""), E = e.ref("detail"), h = e.ref(""), f = e.reactive({ to: "", note: "" }), b = e.ref(null), I = e.reactive({ percent: 0, note: "" }), V = e.ref(""), v = e.reactive({ target: "time", reason: "", suggestion: "", suggestedDue: "" }), p = e.computed(() => d.value?.task ?? null), B = e.computed(() => d.value?.can ?? {}), T = e.computed(() => !!p.value && nt(p.value)), z = e.computed(() => !!(B.value.accept || B.value.object || B.value.progress || B.value.complete || B.value.change || B.value.assign)), C = e.computed(() => [...p.value?.progressLog ?? []].sort((H, W) => W.at - H.at)), S = e.computed(() => B.value.object ? t.t("提出异议") : t.t("申请变更")), O = (H) => H === "done" ? "ok" : H === "in_progress" ? "brand" : H === "to_accept" ? "warn" : "";
+    ], o = be.useNotificationStore(), d = e.ref(null), a = e.ref(!1), c = e.ref(!1), m = e.ref(""), E = e.ref("detail"), h = e.ref(""), f = e.reactive({ to: "", note: "" }), b = e.ref(null), I = e.reactive({ percent: 0, note: "" }), V = e.ref(""), v = e.reactive({ target: "time", reason: "", suggestion: "", suggestedDue: "" }), p = e.computed(() => d.value?.task ?? null), B = e.computed(() => d.value?.can ?? {}), T = e.computed(() => !!p.value && nt(p.value)), z = e.computed(() => !!(B.value.accept || B.value.object || B.value.progress || B.value.complete || B.value.change || B.value.assign)), C = e.computed(() => [...p.value?.progressLog ?? []].sort((H, W) => W.at - H.at)), S = e.computed(() => B.value.object ? t.t("提出异议") : t.t("申请变更")), P = (H) => H === "done" ? "ok" : H === "in_progress" ? "brand" : H === "to_accept" ? "warn" : "";
     let M = 0, _ = !1;
     e.onBeforeUnmount(() => {
       _ = !0;
@@ -11949,20 +11966,20 @@ ${I.value}` : l.hint : I.value,
       const W = n.taskId;
       if (!W) return;
       const X = ++M;
-      a.value = !0, c.value = "";
+      a.value = !0, m.value = "";
       try {
         const Z = await ne("task.get", { id: W });
         if (_ || X !== M || W !== n.taskId) return;
         d.value = Z, i("role", ai(Z.task, ge.value?.me.person?.id, Z.project?.ownerId, Z.can)), H && (E.value = ni(Z.task, Z.can), h.value = "");
       } catch (Z) {
         if (_ || X !== M) return;
-        c.value = se.errorMessage(Z), H && (d.value = null);
+        m.value = se.errorMessage(Z), H && (d.value = null);
       } finally {
         !_ && X === M && (a.value = !1);
       }
     }
     e.watch(() => n.taskId, () => {
-      d.value = null, h.value = "", c.value = "", y(!0);
+      d.value = null, h.value = "", m.value = "", y(!0);
     }, { immediate: !0 }), e.watch(() => n.refreshSeq, () => {
       y(!1);
     });
@@ -11974,16 +11991,16 @@ ${I.value}` : l.hint : I.value,
       })), H === "raise" && Object.assign(v, { target: "time", reason: "", suggestion: "", suggestedDue: "" }), h.value = H);
     }
     async function A(H, W, X) {
-      if (m.value) return;
+      if (c.value) return;
       const Z = n.taskId;
-      m.value = !0, c.value = "";
+      c.value = !0, m.value = "";
       try {
         if (await ne(H, W), _) return;
         o.success(X), h.value = "", n.taskId === Z ? await x() : i("changed");
       } catch (re) {
-        !_ && n.taskId === Z && (c.value = se.errorMessage(re));
+        !_ && n.taskId === Z && (m.value = se.errorMessage(re));
       } finally {
-        _ || (m.value = !1);
+        _ || (c.value = !1);
       }
     }
     async function x() {
@@ -12010,7 +12027,7 @@ ${I.value}` : l.hint : I.value,
         suggestion: v.suggestion.trim()
       };
       return v.target === "time" && v.suggestedDue && (H.suggestedDue = v.suggestedDue), A("task.objection.raise", H, t.t("已提交，等待任务负责人复核")).then(() => {
-        c.value || (E.value = "objection");
+        m.value || (E.value = "objection");
       });
     }
     return (H, W) => (e.openBlock(), e.createElementBlock("aside", {
@@ -12032,8 +12049,8 @@ ${I.value}` : l.hint : I.value,
           -1
           /* CACHED */
         )
-      ])], 8, zk),
-      a.value && !d.value ? (e.openBlock(), e.createElementBlock("p", Ak, [
+      ])], 8, Ak),
+      a.value && !d.value ? (e.openBlock(), e.createElementBlock("p", jk, [
         W[23] || (W[23] = e.createElementVNode(
           "i",
           { class: "ri-loader-4-line spin" },
@@ -12047,7 +12064,7 @@ ${I.value}` : l.hint : I.value,
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      c.value ? (e.openBlock(), e.createElementBlock("p", jk, [
+      m.value ? (e.openBlock(), e.createElementBlock("p", Lk, [
         W[24] || (W[24] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -12056,7 +12073,7 @@ ${I.value}` : l.hint : I.value,
           /* CACHED */
         )),
         e.createTextVNode(
-          e.toDisplayString(c.value),
+          e.toDisplayString(m.value),
           1
           /* TEXT */
         )
@@ -12065,7 +12082,7 @@ ${I.value}` : l.hint : I.value,
         e.Fragment,
         { key: 2 },
         [
-          e.createElementVNode("header", Lk, [
+          e.createElementVNode("header", Fk, [
             e.createElementVNode(
               "span",
               {
@@ -12083,7 +12100,7 @@ ${I.value}` : l.hint : I.value,
               1
               /* TEXT */
             ),
-            e.createElementVNode("p", Fk, [
+            e.createElementVNode("p", Pk, [
               e.createElementVNode(
                 "span",
                 null,
@@ -12177,15 +12194,15 @@ ${I.value}` : l.hint : I.value,
                   key: 0,
                   class: "mm-dot",
                   "aria-label": H.$t("有处理中的异议")
-                }, null, 8, Uk)) : e.createCommentVNode("v-if", !0)
-              ], 10, Pk)),
+                }, null, 8, Rk)) : e.createCommentVNode("v-if", !0)
+              ], 10, Uk)),
               64
               /* STABLE_FRAGMENT */
             ))
           ]),
-          e.createElementVNode("div", Rk, [
+          e.createElementVNode("div", qk, [
             e.createCommentVNode(" 详情 "),
-            E.value === "detail" ? (e.openBlock(), e.createElementBlock("dl", qk, [
+            E.value === "detail" ? (e.openBlock(), e.createElementBlock("dl", Hk, [
               e.createElementVNode(
                 "dt",
                 null,
@@ -12260,7 +12277,7 @@ ${I.value}` : l.hint : I.value,
               ),
               e.createElementVNode(
                 "dd",
-                Hk,
+                Kk,
                 e.toDisplayString(p.value.title),
                 1
                 /* TEXT */
@@ -12274,7 +12291,7 @@ ${I.value}` : l.hint : I.value,
               ),
               e.createElementVNode(
                 "dd",
-                Kk,
+                Wk,
                 e.toDisplayString(p.value.standard || "—"),
                 1
                 /* TEXT */
@@ -12321,7 +12338,7 @@ ${I.value}` : l.hint : I.value,
                 1
                 /* TEXT */
               ),
-              e.createElementVNode("dd", Wk, [
+              e.createElementVNode("dd", Gk, [
                 e.createElementVNode(
                   "i",
                   {
@@ -12412,8 +12429,8 @@ ${I.value}` : l.hint : I.value,
               { key: 1 },
               [
                 e.createCommentVNode(" 进度记录 "),
-                e.createElementVNode("div", Gk, [
-                  C.value.length ? (e.openBlock(), e.createElementBlock("ol", xk, [
+                e.createElementVNode("div", Yk, [
+                  C.value.length ? (e.openBlock(), e.createElementBlock("ol", Jk, [
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
@@ -12445,7 +12462,7 @@ ${I.value}` : l.hint : I.value,
                             e.createElementVNode(
                               "span",
                               {
-                                class: e.normalizeClass(["mm-tag sm", O(X.status)])
+                                class: e.normalizeClass(["mm-tag sm", P(X.status)])
                               },
                               e.toDisplayString(e.unref(mt)[X.status]),
                               3
@@ -12454,7 +12471,7 @@ ${I.value}` : l.hint : I.value,
                           ]),
                           X.note ? (e.openBlock(), e.createElementBlock(
                             "p",
-                            Jk,
+                            Qk,
                             e.toDisplayString(X.note),
                             1
                             /* TEXT */
@@ -12473,7 +12490,7 @@ ${I.value}` : l.hint : I.value,
                     ))
                   ])) : (e.openBlock(), e.createElementBlock(
                     "p",
-                    Yk,
+                    xk,
                     e.toDisplayString(H.$t("还没有进度记录")),
                     1
                     /* TEXT */
@@ -12487,7 +12504,7 @@ ${I.value}` : l.hint : I.value,
               { key: 2 },
               [
                 e.createCommentVNode(" 异议与变更 "),
-                e.createVNode(Ik, {
+                e.createVNode(Mk, {
                   task: p.value,
                   can: d.value.can,
                   names: d.value.names,
@@ -12498,7 +12515,7 @@ ${I.value}` : l.hint : I.value,
               /* STABLE_FRAGMENT, DEV_ROOT_FRAGMENT */
             )),
             e.createCommentVNode(" 动作表单 "),
-            h.value === "progress" ? (e.openBlock(), e.createElementBlock("section", Qk, [
+            h.value === "progress" ? (e.openBlock(), e.createElementBlock("section", Xk, [
               e.createElementVNode(
                 "h4",
                 null,
@@ -12506,7 +12523,7 @@ ${I.value}` : l.hint : I.value,
                 1
                 /* TEXT */
               ),
-              e.createElementVNode("label", Xk, [
+              e.createElementVNode("label", Zk, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -12563,7 +12580,7 @@ ${I.value}` : l.hint : I.value,
                   /* CACHED */
                 ))
               ]),
-              e.createElementVNode("p", Zk, [
+              e.createElementVNode("p", eg, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -12573,7 +12590,7 @@ ${I.value}` : l.hint : I.value,
                 ),
                 e.createElementVNode(
                   "span",
-                  eg,
+                  tg,
                   e.toDisplayString(e.unref(mt).in_progress),
                   1
                   /* TEXT */
@@ -12586,7 +12603,7 @@ ${I.value}` : l.hint : I.value,
                   /* TEXT */
                 )
               ]),
-              e.createElementVNode("label", tg, [
+              e.createElementVNode("label", lg, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -12599,22 +12616,22 @@ ${I.value}` : l.hint : I.value,
                   rows: "3",
                   placeholder: H.$t("这周做了什么、遇到什么问题"),
                   "data-test": "mm-progress-note"
-                }, null, 8, lg), [
+                }, null, 8, ng), [
                   [e.vModelText, I.note]
                 ])
               ]),
-              e.createElementVNode("div", ng, [
+              e.createElementVNode("div", ag, [
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ss-btn primary sm",
-                  disabled: m.value,
+                  disabled: c.value,
                   "data-test": "mm-progress-submit",
                   onClick: L
                 }, [
                   e.createElementVNode(
                     "i",
                     {
-                      class: e.normalizeClass(m.value ? "ri-loader-4-line spin" : "ri-check-line")
+                      class: e.normalizeClass(c.value ? "ri-loader-4-line spin" : "ri-check-line")
                     },
                     null,
                     2
@@ -12625,7 +12642,7 @@ ${I.value}` : l.hint : I.value,
                     1
                     /* TEXT */
                   )
-                ], 8, ag),
+                ], 8, og),
                 e.createElementVNode(
                   "button",
                   {
@@ -12639,7 +12656,7 @@ ${I.value}` : l.hint : I.value,
                 )
               ])
             ])) : e.createCommentVNode("v-if", !0),
-            h.value === "assign" ? (e.openBlock(), e.createElementBlock("section", og, [
+            h.value === "assign" ? (e.openBlock(), e.createElementBlock("section", sg, [
               e.createElementVNode(
                 "h4",
                 null,
@@ -12649,12 +12666,12 @@ ${I.value}` : l.hint : I.value,
               ),
               e.createElementVNode(
                 "p",
-                sg,
+                rg,
                 e.toDisplayString(H.$t("对方会收到「新任务待接收」的通知，接收后由对方更新进度；现在的进度和记录都保留。原来接收的人和任务负责人也会收到一条通知。")),
                 1
                 /* TEXT */
               ),
-              e.createElementVNode("label", rg, [
+              e.createElementVNode("label", ig, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -12671,7 +12688,7 @@ ${I.value}` : l.hint : I.value,
                   "data-test": "mm-assign-select"
                 }, null, 8, ["modelValue", "people", "exclude", "aria-label"])
               ]),
-              e.createElementVNode("label", ig, [
+              e.createElementVNode("label", cg, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -12685,22 +12702,22 @@ ${I.value}` : l.hint : I.value,
                   maxlength: "200",
                   placeholder: H.$t("为什么交给对方、需要注意什么"),
                   "data-test": "mm-assign-note"
-                }, null, 8, cg), [
+                }, null, 8, dg), [
                   [e.vModelText, f.note]
                 ])
               ]),
-              e.createElementVNode("div", dg, [
+              e.createElementVNode("div", mg, [
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ss-btn primary sm",
-                  disabled: m.value || !f.to,
+                  disabled: c.value || !f.to,
                   "data-test": "mm-assign-submit",
                   onClick: ae
                 }, [
                   e.createElementVNode(
                     "i",
                     {
-                      class: e.normalizeClass(m.value ? "ri-loader-4-line spin" : "ri-user-shared-line")
+                      class: e.normalizeClass(c.value ? "ri-loader-4-line spin" : "ri-user-shared-line")
                     },
                     null,
                     2
@@ -12711,7 +12728,7 @@ ${I.value}` : l.hint : I.value,
                     1
                     /* TEXT */
                   )
-                ], 8, mg),
+                ], 8, ug),
                 e.createElementVNode(
                   "button",
                   {
@@ -12725,7 +12742,7 @@ ${I.value}` : l.hint : I.value,
                 )
               ])
             ])) : e.createCommentVNode("v-if", !0),
-            h.value === "complete" ? (e.openBlock(), e.createElementBlock("section", ug, [
+            h.value === "complete" ? (e.openBlock(), e.createElementBlock("section", pg, [
               e.createElementVNode(
                 "h4",
                 null,
@@ -12735,12 +12752,12 @@ ${I.value}` : l.hint : I.value,
               ),
               e.createElementVNode(
                 "p",
-                pg,
+                vg,
                 e.toDisplayString(H.$t("标记后通知任务负责人 {name}；完成后不能再改进度。", { name: p.value.ownerName })),
                 1
                 /* TEXT */
               ),
-              e.createElementVNode("label", vg, [
+              e.createElementVNode("label", kg, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -12752,22 +12769,22 @@ ${I.value}` : l.hint : I.value,
                   "onUpdate:modelValue": W[10] || (W[10] = (X) => V.value = X),
                   rows: "3",
                   placeholder: H.$t("交付物放在哪里、和交付标准的对照")
-                }, null, 8, kg), [
+                }, null, 8, gg), [
                   [e.vModelText, V.value]
                 ])
               ]),
-              e.createElementVNode("div", gg, [
+              e.createElementVNode("div", fg, [
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ss-btn primary sm",
-                  disabled: m.value,
+                  disabled: c.value,
                   "data-test": "mm-complete-submit",
                   onClick: w
                 }, [
                   e.createElementVNode(
                     "i",
                     {
-                      class: e.normalizeClass(m.value ? "ri-loader-4-line spin" : "ri-check-double-line")
+                      class: e.normalizeClass(c.value ? "ri-loader-4-line spin" : "ri-check-double-line")
                     },
                     null,
                     2
@@ -12778,7 +12795,7 @@ ${I.value}` : l.hint : I.value,
                     1
                     /* TEXT */
                   )
-                ], 8, fg),
+                ], 8, yg),
                 e.createElementVNode(
                   "button",
                   {
@@ -12792,7 +12809,7 @@ ${I.value}` : l.hint : I.value,
                 )
               ])
             ])) : e.createCommentVNode("v-if", !0),
-            h.value === "raise" ? (e.openBlock(), e.createElementBlock("section", yg, [
+            h.value === "raise" ? (e.openBlock(), e.createElementBlock("section", $g, [
               e.createElementVNode(
                 "h4",
                 null,
@@ -12802,7 +12819,7 @@ ${I.value}` : l.hint : I.value,
               ),
               e.createElementVNode(
                 "p",
-                $g,
+                Eg,
                 e.toDisplayString(H.$t("提交后由任务负责人 {name} 复核；处理期间任务照常计时，原截止日有效。", { name: p.value.ownerName })),
                 1
                 /* TEXT */
@@ -12826,7 +12843,7 @@ ${I.value}` : l.hint : I.value,
                         "onUpdate:modelValue": W[12] || (W[12] = (re) => v.target = re),
                         type: "radio",
                         value: Z
-                      }, null, 8, Ng), [
+                      }, null, 8, Vg), [
                         [e.vModelRadio, v.target]
                       ]),
                       e.createTextVNode(
@@ -12841,8 +12858,8 @@ ${I.value}` : l.hint : I.value,
                   128
                   /* KEYED_FRAGMENT */
                 ))
-              ], 8, Eg),
-              e.createElementVNode("label", Vg, [
+              ], 8, Ng),
+              e.createElementVNode("label", hg, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -12855,11 +12872,11 @@ ${I.value}` : l.hint : I.value,
                   rows: "3",
                   placeholder: H.$t("为什么按原方案做不了"),
                   "data-test": "mm-raise-reason"
-                }, null, 8, hg), [
+                }, null, 8, bg), [
                   [e.vModelText, v.reason]
                 ])
               ]),
-              e.createElementVNode("label", bg, [
+              e.createElementVNode("label", _g, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -12872,11 +12889,11 @@ ${I.value}` : l.hint : I.value,
                   rows: "2",
                   placeholder: H.$t("你建议怎么调整"),
                   "data-test": "mm-raise-suggestion"
-                }, null, 8, _g), [
+                }, null, 8, Bg), [
                   [e.vModelText, v.suggestion]
                 ])
               ]),
-              v.target === "time" ? (e.openBlock(), e.createElementBlock("label", Bg, [
+              v.target === "time" ? (e.openBlock(), e.createElementBlock("label", wg, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -12889,22 +12906,22 @@ ${I.value}` : l.hint : I.value,
                   type: "date",
                   min: e.unref(jl)(),
                   "data-test": "mm-raise-due"
-                }, null, 8, wg), [
+                }, null, 8, Sg), [
                   [e.vModelText, v.suggestedDue]
                 ])
               ])) : e.createCommentVNode("v-if", !0),
-              e.createElementVNode("div", Sg, [
+              e.createElementVNode("div", Dg, [
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ss-btn primary sm",
-                  disabled: m.value || !v.reason.trim() || !v.suggestion.trim(),
+                  disabled: c.value || !v.reason.trim() || !v.suggestion.trim(),
                   "data-test": "mm-raise-submit",
                   onClick: J
                 }, [
                   e.createElementVNode(
                     "i",
                     {
-                      class: e.normalizeClass(m.value ? "ri-loader-4-line spin" : "ri-send-plane-line")
+                      class: e.normalizeClass(c.value ? "ri-loader-4-line spin" : "ri-send-plane-line")
                     },
                     null,
                     2
@@ -12915,7 +12932,7 @@ ${I.value}` : l.hint : I.value,
                     1
                     /* TEXT */
                   )
-                ], 8, Dg),
+                ], 8, Cg),
                 e.createElementVNode(
                   "button",
                   {
@@ -12930,12 +12947,12 @@ ${I.value}` : l.hint : I.value,
               ])
             ])) : e.createCommentVNode("v-if", !0)
           ]),
-          z.value && !h.value ? (e.openBlock(), e.createElementBlock("footer", Cg, [
+          z.value && !h.value ? (e.openBlock(), e.createElementBlock("footer", Tg, [
             B.value.accept ? (e.openBlock(), e.createElementBlock("button", {
               key: 0,
               type: "button",
               class: "ss-btn primary",
-              disabled: m.value,
+              disabled: c.value,
               "data-test": "mm-task-accept",
               onClick: le
             }, [
@@ -12951,12 +12968,12 @@ ${I.value}` : l.hint : I.value,
                 1
                 /* TEXT */
               )
-            ], 8, Tg)) : e.createCommentVNode("v-if", !0),
+            ], 8, Ig)) : e.createCommentVNode("v-if", !0),
             B.value.object ? (e.openBlock(), e.createElementBlock("button", {
               key: 1,
               type: "button",
               class: "ss-btn",
-              disabled: m.value,
+              disabled: c.value,
               "data-test": "mm-task-object",
               onClick: W[17] || (W[17] = (X) => N("raise"))
             }, [
@@ -12972,12 +12989,12 @@ ${I.value}` : l.hint : I.value,
                 1
                 /* TEXT */
               )
-            ], 8, Ig)) : e.createCommentVNode("v-if", !0),
+            ], 8, Mg)) : e.createCommentVNode("v-if", !0),
             B.value.progress ? (e.openBlock(), e.createElementBlock("button", {
               key: 2,
               type: "button",
               class: "ss-btn primary",
-              disabled: m.value,
+              disabled: c.value,
               "data-test": "mm-task-progress",
               onClick: W[18] || (W[18] = (X) => N("progress"))
             }, [
@@ -12993,12 +13010,12 @@ ${I.value}` : l.hint : I.value,
                 1
                 /* TEXT */
               )
-            ], 8, Mg)) : e.createCommentVNode("v-if", !0),
+            ], 8, zg)) : e.createCommentVNode("v-if", !0),
             B.value.complete ? (e.openBlock(), e.createElementBlock("button", {
               key: 3,
               type: "button",
               class: "ss-btn",
-              disabled: m.value,
+              disabled: c.value,
               "data-test": "mm-task-complete",
               onClick: W[19] || (W[19] = (X) => N("complete"))
             }, [
@@ -13014,12 +13031,12 @@ ${I.value}` : l.hint : I.value,
                 1
                 /* TEXT */
               )
-            ], 8, zg)) : e.createCommentVNode("v-if", !0),
+            ], 8, Ag)) : e.createCommentVNode("v-if", !0),
             B.value.change ? (e.openBlock(), e.createElementBlock("button", {
               key: 4,
               type: "button",
               class: "ss-btn ghost",
-              disabled: m.value,
+              disabled: c.value,
               "data-test": "mm-task-change",
               onClick: W[20] || (W[20] = (X) => N("raise"))
             }, [
@@ -13035,12 +13052,12 @@ ${I.value}` : l.hint : I.value,
                 1
                 /* TEXT */
               )
-            ], 8, Ag)) : e.createCommentVNode("v-if", !0),
+            ], 8, jg)) : e.createCommentVNode("v-if", !0),
             B.value.assign ? (e.openBlock(), e.createElementBlock("button", {
               key: 5,
               type: "button",
               class: "ss-btn",
-              disabled: m.value,
+              disabled: c.value,
               "data-test": "mm-task-assign",
               onClick: W[21] || (W[21] = (X) => N("assign"))
             }, [
@@ -13056,15 +13073,15 @@ ${I.value}` : l.hint : I.value,
                 1
                 /* TEXT */
               )
-            ], 8, jg)) : e.createCommentVNode("v-if", !0)
+            ], 8, Lg)) : e.createCommentVNode("v-if", !0)
           ])) : e.createCommentVNode("v-if", !0)
         ],
         64
         /* STABLE_FRAGMENT */
       )) : e.createCommentVNode("v-if", !0)
-    ], 10, Mk));
+    ], 10, zk));
   }
-}), Fg = /* @__PURE__ */ pe(Lg, [["__scopeId", "data-v-51faeb24"]]), Og = ["aria-label"], Pg = /* @__PURE__ */ e.defineComponent({
+}), Pg = /* @__PURE__ */ pe(Fg, [["__scopeId", "data-v-51faeb24"]]), Og = ["aria-label"], Ug = /* @__PURE__ */ e.defineComponent({
   __name: "TaskDetailDialog",
   props: {
     taskId: {},
@@ -13077,20 +13094,20 @@ ${I.value}` : l.hint : I.value,
     function d() {
       k.value && n("close"), k.value = !1;
     }
-    function a(m) {
-      m.key === "Escape" && !m.defaultPrevented && n("close");
+    function a(c) {
+      c.key === "Escape" && !c.defaultPrevented && n("close");
     }
     return e.onMounted(() => {
       o = document.activeElement instanceof HTMLElement ? document.activeElement : null, document.addEventListener("keydown", a), e.nextTick(() => i.value?.focus({ preventScroll: !0 }));
     }), e.onBeforeUnmount(() => {
       document.removeEventListener("keydown", a), o?.isConnected && o.focus({ preventScroll: !0 });
-    }), (m, c) => (e.openBlock(), e.createBlock(e.Teleport, { to: "body" }, [
+    }), (c, m) => (e.openBlock(), e.createBlock(e.Teleport, { to: "body" }, [
       e.createElementVNode(
         "div",
         {
           class: "mm-tdd-overlay",
           "data-test": "mm-task-dialog",
-          onMousedown: c[3] || (c[3] = e.withModifiers((E) => k.value = !0, ["self"])),
+          onMousedown: m[3] || (m[3] = e.withModifiers((E) => k.value = !0, ["self"])),
           onMouseup: e.withModifiers(d, ["self"])
         },
         [
@@ -13100,16 +13117,16 @@ ${I.value}` : l.hint : I.value,
             class: "mm-tdd",
             role: "dialog",
             "aria-modal": "true",
-            "aria-label": m.$t("任务详情"),
+            "aria-label": c.$t("任务详情"),
             tabindex: "-1"
           }, [
-            e.createVNode(Fg, {
+            e.createVNode(Pg, {
               "task-id": l.taskId,
               "refresh-seq": l.refreshSeq,
               "in-dialog": "",
-              onClose: c[0] || (c[0] = (E) => n("close")),
-              onChanged: c[1] || (c[1] = (E) => n("changed")),
-              onRole: c[2] || (c[2] = (E) => n("role", E))
+              onClose: m[0] || (m[0] = (E) => n("close")),
+              onChanged: m[1] || (m[1] = (E) => n("changed")),
+              onRole: m[2] || (m[2] = (E) => n("role", E))
             }, null, 8, ["task-id", "refresh-seq"])
           ], 8, Og)
         ],
@@ -13118,24 +13135,24 @@ ${I.value}` : l.hint : I.value,
       )
     ]));
   }
-}), Ug = /* @__PURE__ */ pe(Pg, [["__scopeId", "data-v-669c4a70"]]), Rg = {
+}), Rg = /* @__PURE__ */ pe(Ug, [["__scopeId", "data-v-669c4a70"]]), qg = {
   class: "mm-tasks",
   "data-test": "mm-tasks-tab"
-}, qg = { class: "mm-pagehead" }, Hg = {
+}, Hg = { class: "mm-pagehead" }, Kg = {
   key: 0,
   class: "ss-note danger"
-}, Kg = { class: "mm-tasks__card" }, Wg = { class: "mm-tasks__main" }, Gg = {
+}, Wg = { class: "mm-tasks__card" }, Gg = { class: "mm-tasks__main" }, Yg = {
   class: "mm-tasks__bar",
   "data-test": "mm-tasks-filters"
-}, Yg = ["aria-label"], xg = ["aria-selected", "title", "data-test", "onClick"], Jg = ["disabled", "aria-label", "title"], Qg = {
+}, xg = ["aria-label"], Jg = ["aria-selected", "title", "data-test", "onClick"], Qg = ["disabled", "aria-label", "title"], Xg = {
   key: 0,
   class: "mm-tasks__hint",
   "data-test": "mm-tasks-due-hidden"
-}, Xg = { class: "mm-fm-pop__field" }, Zg = ["placeholder", "aria-label"], ef = { class: "mm-fm-pop__foot" }, tf = ["aria-label"], lf = ["aria-selected", "data-test", "onClick"], nf = {
+}, Zg = { class: "mm-fm-pop__field" }, ef = ["placeholder", "aria-label"], tf = { class: "mm-fm-pop__foot" }, lf = ["aria-label"], nf = ["aria-selected", "data-test", "onClick"], af = {
   key: 0,
   class: "ri-check-line",
   "aria-hidden": "true"
-}, af = { class: "mm-fm-pop__cap" }, of = ["aria-label"], sf = ["max", "aria-label"], rf = ["min", "aria-label"], cf = /* @__PURE__ */ e.defineComponent({
+}, of = { class: "mm-fm-pop__cap" }, sf = ["aria-label"], rf = ["max", "aria-label"], cf = ["min", "aria-label"], df = /* @__PURE__ */ e.defineComponent({
   __name: "TasksTab",
   emits: ["role"],
   setup(l, { expose: r, emit: n }) {
@@ -13161,43 +13178,43 @@ ${I.value}` : l.hint : I.value,
     function a() {
       return { projectId: "", meetingId: "", name: "", assigneeId: "", ownerId: "", status: "", ...d("any") };
     }
-    const m = e.ref("all"), c = e.reactive(a()), E = e.ref([]), h = e.ref(""), f = e.ref(0), b = e.ref(!1), I = e.ref(!1), V = e.ref(""), v = n, p = e.computed(() => ({ projects: B.value, ...Jr(E.value, c) })), B = e.computed(() => {
+    const c = e.ref("all"), m = e.reactive(a()), E = e.ref([]), h = e.ref(""), f = e.ref(0), b = e.ref(!1), I = e.ref(!1), V = e.ref(""), v = n, p = e.computed(() => ({ projects: B.value, ...Jr(E.value, m) })), B = e.computed(() => {
       const X = /* @__PURE__ */ new Map();
       for (const Z of E.value) {
         const re = X.get(Z.projectId) ?? { id: Z.projectId, label: Z.projectName || Z.projectId, count: 0 };
         re.count += 1, X.set(Z.projectId, re);
       }
       return [...X.values()];
-    }), T = e.computed(() => zt(E.value, c)), z = e.computed(() => !c.dueFrom && !c.dueTo ? 0 : zt(E.value, c, ["due"]).length - T.value.length), C = e.computed({
+    }), T = e.computed(() => zt(E.value, m)), z = e.computed(() => !m.dueFrom && !m.dueTo ? 0 : zt(E.value, m, ["due"]).length - T.value.length), C = e.computed({
       get() {
         const X = o.find((Z) => {
           const re = d(Z.key);
-          return re.dueFrom === c.dueFrom && re.dueTo === c.dueTo;
+          return re.dueFrom === m.dueFrom && re.dueTo === m.dueTo;
         });
         return X ? X.key : "custom";
       },
       set(X) {
         const Z = d(X);
-        Z && Object.assign(c, Z);
+        Z && Object.assign(m, Z);
       }
     }), S = e.computed(() => {
       const X = o.find((Y) => Y.key === C.value);
       if (X) return X.label;
       const Z = `${(/* @__PURE__ */ new Date()).getFullYear()}-`, re = (Y) => Y.startsWith(Z) ? Y.slice(Z.length) : Y;
-      return `${c.dueFrom ? re(c.dueFrom) : "…"} ~ ${c.dueTo ? re(c.dueTo) : "…"}`;
-    }), O = e.computed(() => JSON.stringify(c) !== JSON.stringify(a())), M = e.computed(() => b.value && !I.value ? t.t("加载中…") : E.value.length ? t.t("没有符合筛选条件的任务") : k[m.value]);
+      return `${m.dueFrom ? re(m.dueFrom) : "…"} ~ ${m.dueTo ? re(m.dueTo) : "…"}`;
+    }), P = e.computed(() => JSON.stringify(m) !== JSON.stringify(a())), M = e.computed(() => b.value && !I.value ? t.t("加载中…") : E.value.length ? t.t("没有符合筛选条件的任务") : k[c.value]);
     function _() {
-      Object.assign(c, a());
+      Object.assign(m, a());
     }
     e.watch(p, (X) => {
-      c.projectId && !X.projects.some((Z) => Z.id === c.projectId) && (c.projectId = ""), c.meetingId && !X.meetings.some((Z) => Z.id === c.meetingId) && (c.meetingId = ""), c.assigneeId && !X.assignees.some((Z) => Z.id === c.assigneeId) && (c.assigneeId = ""), c.ownerId && !X.owners.some((Z) => Z.id === c.ownerId) && (c.ownerId = ""), c.status && !X.statuses.some((Z) => Z.id === c.status) && (c.status = "");
+      m.projectId && !X.projects.some((Z) => Z.id === m.projectId) && (m.projectId = ""), m.meetingId && !X.meetings.some((Z) => Z.id === m.meetingId) && (m.meetingId = ""), m.assigneeId && !X.assignees.some((Z) => Z.id === m.assigneeId) && (m.assigneeId = ""), m.ownerId && !X.owners.some((Z) => Z.id === m.ownerId) && (m.ownerId = ""), m.status && !X.statuses.some((Z) => Z.id === m.status) && (m.status = "");
     });
     let y = 0;
     async function N() {
       const X = ++y;
       b.value = !0;
       try {
-        const Z = await ne("task.list", { view: m.value });
+        const Z = await ne("task.list", { view: c.value });
         if (X !== y) return;
         E.value = Array.isArray(Z) ? Z : [], I.value = !0, V.value = "";
       } catch (Z) {
@@ -13209,7 +13226,7 @@ ${I.value}` : l.hint : I.value,
     async function A() {
       f.value += 1, await N();
     }
-    e.watch(m, () => {
+    e.watch(c, () => {
       N();
     });
     function x(X) {
@@ -13240,8 +13257,8 @@ ${I.value}` : l.hint : I.value,
       }));
     }), e.onBeforeUnmount(() => {
       W = !0, L?.(), L = null, le && clearTimeout(le), Dt.value = "";
-    }), (X, Z) => (e.openBlock(), e.createElementBlock("div", Rg, [
-      e.createElementVNode("header", qg, [
+    }), (X, Z) => (e.openBlock(), e.createElementBlock("div", qg, [
+      e.createElementVNode("header", Hg, [
         e.createElementVNode(
           "h2",
           null,
@@ -13257,7 +13274,7 @@ ${I.value}` : l.hint : I.value,
           /* TEXT */
         )
       ]),
-      V.value ? (e.openBlock(), e.createElementBlock("p", Hg, [
+      V.value ? (e.openBlock(), e.createElementBlock("p", Kg, [
         Z[13] || (Z[13] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -13271,13 +13288,13 @@ ${I.value}` : l.hint : I.value,
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("section", Kg, [
-        e.createElementVNode("div", Wg, [
+      e.createElementVNode("section", Wg, [
+        e.createElementVNode("div", Gg, [
           e.createCommentVNode(`
           筛选（2026-12-02 统一样式）：同一个筛选控件 FilterMenu。表格里有对应列的在表头筛（任务名称 / 部门负责人 / 截止 / 状态），
           没有对应列的放在顶部这一行（项目 / 会议 / 派发人）。
         `),
-          e.createElementVNode("div", Gg, [
+          e.createElementVNode("div", Yg, [
             e.createElementVNode("div", {
               class: "mm-seg",
               role: "tablist",
@@ -13290,41 +13307,41 @@ ${I.value}` : l.hint : I.value,
                   key: re.key,
                   type: "button",
                   role: "tab",
-                  "aria-selected": m.value === re.key,
-                  class: e.normalizeClass({ on: m.value === re.key }),
+                  "aria-selected": c.value === re.key,
+                  class: e.normalizeClass({ on: c.value === re.key }),
                   title: re.hint,
                   "data-test": `mm-tasks-view-${re.key}`,
-                  onClick: (Y) => m.value = re.key
-                }, e.toDisplayString(re.title), 11, xg)),
+                  onClick: (Y) => c.value = re.key
+                }, e.toDisplayString(re.title), 11, Jg)),
                 64
                 /* STABLE_FRAGMENT */
               ))
-            ], 8, Yg),
+            ], 8, xg),
             e.createVNode(Xe, {
-              modelValue: c.projectId,
-              "onUpdate:modelValue": Z[0] || (Z[0] = (re) => c.projectId = re),
+              modelValue: m.projectId,
+              "onUpdate:modelValue": Z[0] || (Z[0] = (re) => m.projectId = re),
               label: X.$t("项目"),
               options: p.value.projects,
               "data-test": "mm-tasks-project"
             }, null, 8, ["modelValue", "label", "options"]),
             e.createVNode(Xe, {
-              modelValue: c.meetingId,
-              "onUpdate:modelValue": Z[1] || (Z[1] = (re) => c.meetingId = re),
+              modelValue: m.meetingId,
+              "onUpdate:modelValue": Z[1] || (Z[1] = (re) => m.meetingId = re),
               label: X.$t("会议"),
               options: p.value.meetings,
               disabled: !p.value.meetings.length,
               "data-test": "mm-tasks-meeting"
             }, null, 8, ["modelValue", "label", "options", "disabled"]),
             e.createVNode(Xe, {
-              modelValue: c.ownerId,
-              "onUpdate:modelValue": Z[2] || (Z[2] = (re) => c.ownerId = re),
+              modelValue: m.ownerId,
+              "onUpdate:modelValue": Z[2] || (Z[2] = (re) => m.ownerId = re),
               label: X.$t("派发人"),
               options: p.value.owners,
               disabled: !p.value.owners.length,
               hint: X.$t("任务负责人（确认方案、把任务派发出去的人）"),
               "data-test": "mm-tasks-owner"
             }, null, 8, ["modelValue", "label", "options", "disabled", "hint"]),
-            O.value ? (e.openBlock(), e.createElementBlock("button", {
+            P.value ? (e.openBlock(), e.createElementBlock("button", {
               key: 0,
               type: "button",
               class: "ss-link mm-tasks__reset",
@@ -13371,9 +13388,9 @@ ${I.value}` : l.hint : I.value,
                 2
                 /* CLASS */
               )
-            ], 8, Jg)
+            ], 8, Qg)
           ]),
-          z.value ? (e.openBlock(), e.createElementBlock("p", Qg, [
+          z.value ? (e.openBlock(), e.createElementBlock("p", Xg, [
             Z[16] || (Z[16] = e.createElementVNode(
               "i",
               {
@@ -13404,7 +13421,7 @@ ${I.value}` : l.hint : I.value,
               /* TEXT */
             )
           ])) : e.createCommentVNode("v-if", !0),
-          e.createVNode(hv, {
+          e.createVNode(bv, {
             tasks: T.value,
             "selected-id": h.value,
             actions: "",
@@ -13416,12 +13433,12 @@ ${I.value}` : l.hint : I.value,
               e.createVNode(Xe, {
                 variant: "head",
                 label: X.$t("任务"),
-                active: !!c.name.trim(),
-                value: c.name.trim(),
+                active: !!m.name.trim(),
+                value: m.name.trim(),
                 "data-test": "mm-tasks-name-filter"
               }, {
                 default: e.withCtx(() => [
-                  e.createElementVNode("label", Xg, [
+                  e.createElementVNode("label", Zg, [
                     Z[17] || (Z[17] = e.createElementVNode(
                       "i",
                       {
@@ -13433,16 +13450,16 @@ ${I.value}` : l.hint : I.value,
                       /* CACHED */
                     )),
                     e.withDirectives(e.createElementVNode("input", {
-                      "onUpdate:modelValue": Z[4] || (Z[4] = (re) => c.name = re),
+                      "onUpdate:modelValue": Z[4] || (Z[4] = (re) => m.name = re),
                       type: "search",
                       placeholder: X.$t("任务名称（支持模糊匹配）"),
                       "aria-label": X.$t("任务名称"),
                       "data-test": "mm-tasks-name"
-                    }, null, 8, Zg), [
-                      [e.vModelText, c.name]
+                    }, null, 8, ef), [
+                      [e.vModelText, m.name]
                     ])
                   ]),
-                  e.createElementVNode("p", ef, [
+                  e.createElementVNode("p", tf, [
                     e.createElementVNode(
                       "span",
                       null,
@@ -13450,14 +13467,14 @@ ${I.value}` : l.hint : I.value,
                       1
                       /* TEXT */
                     ),
-                    c.name ? (e.openBlock(), e.createElementBlock(
+                    m.name ? (e.openBlock(), e.createElementBlock(
                       "button",
                       {
                         key: 0,
                         type: "button",
                         class: "ss-link",
                         "data-test": "mm-tasks-name-clear",
-                        onClick: Z[5] || (Z[5] = (re) => c.name = "")
+                        onClick: Z[5] || (Z[5] = (re) => m.name = "")
                       },
                       e.toDisplayString(X.$t("清除")),
                       1
@@ -13471,8 +13488,8 @@ ${I.value}` : l.hint : I.value,
             ]),
             "head-assignee": e.withCtx(() => [
               e.createVNode(Xe, {
-                modelValue: c.assigneeId,
-                "onUpdate:modelValue": Z[6] || (Z[6] = (re) => c.assigneeId = re),
+                modelValue: m.assigneeId,
+                "onUpdate:modelValue": Z[6] || (Z[6] = (re) => m.assigneeId = re),
                 variant: "head",
                 label: X.$t("部门负责人"),
                 options: p.value.assignees,
@@ -13484,7 +13501,7 @@ ${I.value}` : l.hint : I.value,
               e.createVNode(Xe, {
                 variant: "head",
                 label: X.$t("截止"),
-                active: !!(c.dueFrom || c.dueTo),
+                active: !!(m.dueFrom || m.dueTo),
                 value: S.value,
                 "data-test": "mm-tasks-due"
               }, {
@@ -13517,13 +13534,13 @@ ${I.value}` : l.hint : I.value,
                             1
                             /* TEXT */
                           ),
-                          C.value === Y.key ? (e.openBlock(), e.createElementBlock("i", nf)) : e.createCommentVNode("v-if", !0)
-                        ], 10, lf)
+                          C.value === Y.key ? (e.openBlock(), e.createElementBlock("i", af)) : e.createCommentVNode("v-if", !0)
+                        ], 10, nf)
                       ])),
                       64
                       /* STABLE_FRAGMENT */
                     ))
-                  ], 8, tf),
+                  ], 8, lf),
                   Z[18] || (Z[18] = e.createElementVNode(
                     "div",
                     {
@@ -13536,7 +13553,7 @@ ${I.value}` : l.hint : I.value,
                   )),
                   e.createElementVNode(
                     "span",
-                    af,
+                    of,
                     e.toDisplayString(C.value === "custom" ? X.$t("自定义（已选）") : X.$t("自定义")),
                     1
                     /* TEXT */
@@ -13547,13 +13564,13 @@ ${I.value}` : l.hint : I.value,
                     "aria-label": X.$t("截止日期范围")
                   }, [
                     e.withDirectives(e.createElementVNode("input", {
-                      "onUpdate:modelValue": Z[7] || (Z[7] = (Y) => c.dueFrom = Y),
+                      "onUpdate:modelValue": Z[7] || (Z[7] = (Y) => m.dueFrom = Y),
                       type: "date",
-                      max: c.dueTo || void 0,
+                      max: m.dueTo || void 0,
                       "aria-label": X.$t("开始日期"),
                       "data-test": "mm-tasks-due-from"
-                    }, null, 8, sf), [
-                      [e.vModelText, c.dueFrom]
+                    }, null, 8, rf), [
+                      [e.vModelText, m.dueFrom]
                     ]),
                     e.createElementVNode(
                       "span",
@@ -13563,15 +13580,15 @@ ${I.value}` : l.hint : I.value,
                       /* TEXT */
                     ),
                     e.withDirectives(e.createElementVNode("input", {
-                      "onUpdate:modelValue": Z[8] || (Z[8] = (Y) => c.dueTo = Y),
+                      "onUpdate:modelValue": Z[8] || (Z[8] = (Y) => m.dueTo = Y),
                       type: "date",
-                      min: c.dueFrom || void 0,
+                      min: m.dueFrom || void 0,
                       "aria-label": X.$t("结束日期"),
                       "data-test": "mm-tasks-due-to"
-                    }, null, 8, rf), [
-                      [e.vModelText, c.dueTo]
+                    }, null, 8, cf), [
+                      [e.vModelText, m.dueTo]
                     ])
-                  ], 8, of)
+                  ], 8, sf)
                 ]),
                 _: 1
                 /* STABLE */
@@ -13579,8 +13596,8 @@ ${I.value}` : l.hint : I.value,
             ]),
             "head-status": e.withCtx(() => [
               e.createVNode(Xe, {
-                modelValue: c.status,
-                "onUpdate:modelValue": Z[9] || (Z[9] = (re) => c.status = re),
+                modelValue: m.status,
+                "onUpdate:modelValue": Z[9] || (Z[9] = (re) => m.status = re),
                 variant: "head",
                 label: X.$t("状态"),
                 options: p.value.statuses,
@@ -13592,7 +13609,7 @@ ${I.value}` : l.hint : I.value,
           }, 8, ["tasks", "selected-id", "empty-text"])
         ])
       ]),
-      h.value ? (e.openBlock(), e.createBlock(Ug, {
+      h.value ? (e.openBlock(), e.createBlock(Rg, {
         key: h.value,
         "task-id": h.value,
         "refresh-seq": f.value,
@@ -13602,50 +13619,50 @@ ${I.value}` : l.hint : I.value,
       }, null, 8, ["task-id", "refresh-seq"])) : e.createCommentVNode("v-if", !0)
     ]));
   }
-}), df = /* @__PURE__ */ pe(cf, [["__scopeId", "data-v-f95668b4"]]), mf = { day: 30, week: 12, month: 4 }, uf = 864e5;
+}), mf = /* @__PURE__ */ pe(df, [["__scopeId", "data-v-f95668b4"]]), uf = { day: 30, week: 12, month: 4 }, pf = 864e5;
 function it(l) {
   const r = new Date(l);
   return new Date(r.getFullYear(), r.getMonth(), r.getDate()).getTime();
 }
-function pf(l) {
+function vf(l) {
   const r = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(l || ""));
   if (!r) return null;
   const n = new Date(Number(r[1]), Number(r[2]) - 1, Number(r[3])).getTime();
   return Number.isFinite(n) ? n : null;
 }
-function Pe(l, r) {
+function Oe(l, r) {
   const n = new Date(l);
   return new Date(n.getFullYear(), n.getMonth(), n.getDate() + r).getTime();
 }
-function Pl(l, r) {
-  return Math.round((r - l) / uf);
+function Ol(l, r) {
+  return Math.round((r - l) / pf);
 }
-function vf(l) {
+function kf(l) {
   return l.status === "done" ? "ok" : l.objection && l.objection.stage !== "resolved" ? "warn" : l.overdue ? "bad" : l.status === "to_accept" ? "muted" : "brand";
-}
-function kf(l, r) {
-  const n = new Date(l);
-  if (r === "month") return new Date(n.getFullYear(), n.getMonth(), 1).getTime();
-  const i = (n.getDay() + 6) % 7;
-  return Pe(it(l), -i);
 }
 function gf(l, r) {
   const n = new Date(l);
+  if (r === "month") return new Date(n.getFullYear(), n.getMonth(), 1).getTime();
+  const i = (n.getDay() + 6) % 7;
+  return Oe(it(l), -i);
+}
+function ff(l, r) {
+  const n = new Date(l);
   if (r === "month") return new Date(n.getFullYear(), n.getMonth() + 1, 1).getTime();
   const i = (7 - (n.getDay() + 6) % 7) % 7;
-  return Pe(it(l), i);
+  return Oe(it(l), i);
 }
 function Ul(l, r, n, i) {
   const k = it(n), o = r.filter((V) => V.status !== "cancelled"), d = (V) => {
-    const v = it(V.createdAt || n), p = pf(V.due);
-    let B = p !== null ? Pe(p, 1) : Math.max(Pe(k, 1), Pe(v, 1));
-    B <= v && (B = Pe(v, 1));
-    const T = V.status === "done" && V.doneAt ? it(V.doneAt) : void 0, z = V.overdue && p !== null && V.status !== "done" && k >= B ? Pe(k, 1) : void 0;
-    return { id: V.id, title: V.title, start: v, end: B, noDue: p === null, doneDay: T, lateUntil: z, percent: Math.max(0, Math.min(100, Math.round(V.percent || 0))), tone: vf(V), task: V };
-  }, a = (V, v) => V.start - v.start || V.end - v.end || V.title.localeCompare(v.title), m = (V, v) => {
+    const v = it(V.createdAt || n), p = vf(V.due);
+    let B = p !== null ? Oe(p, 1) : Math.max(Oe(k, 1), Oe(v, 1));
+    B <= v && (B = Oe(v, 1));
+    const T = V.status === "done" && V.doneAt ? it(V.doneAt) : void 0, z = V.overdue && p !== null && V.status !== "done" && k >= B ? Oe(k, 1) : void 0;
+    return { id: V.id, title: V.title, start: v, end: B, noDue: p === null, doneDay: T, lateUntil: z, percent: Math.max(0, Math.min(100, Math.round(V.percent || 0))), tone: kf(V), task: V };
+  }, a = (V, v) => V.start - v.start || V.end - v.end || V.title.localeCompare(v.title), c = (V, v) => {
     const p = v.map(d).sort(a), B = [
       ...p.flatMap((T) => [T.start, T.end, ...T.lateUntil ? [T.lateUntil] : []]),
-      ...V ? [V.day, Pe(V.day, 1)] : []
+      ...V ? [V.day, Oe(V.day, 1)] : []
     ];
     return {
       meeting: V,
@@ -13654,16 +13671,16 @@ function Ul(l, r, n, i) {
       done: v.filter((T) => T.status === "done").length,
       overdue: v.filter((T) => T.overdue && T.status !== "done").length
     };
-  }, c = new Set(l.map((V) => V.id)), E = [...l].sort((V, v) => V.time - v.time || V.title.localeCompare(v.title)).map((V) => m({ ...V, day: it(V.time) }, o.filter((v) => v.meetingId === V.id))), h = o.filter((V) => !c.has(V.meetingId));
-  h.length && E.push(m(null, h));
-  const f = [k, Pe(k, 1), ...E.flatMap((V) => [...V.span ? [V.span.start, V.span.end] : [], ...V.meeting ? [V.meeting.day] : []])], b = kf(Pe(Math.min(...f), -2), i), I = gf(Pe(Math.max(...f), 3), i);
-  return { from: b, to: I, days: Pl(b, I), today: k, groups: E };
+  }, m = new Set(l.map((V) => V.id)), E = [...l].sort((V, v) => V.time - v.time || V.title.localeCompare(v.title)).map((V) => c({ ...V, day: it(V.time) }, o.filter((v) => v.meetingId === V.id))), h = o.filter((V) => !m.has(V.meetingId));
+  h.length && E.push(c(null, h));
+  const f = [k, Oe(k, 1), ...E.flatMap((V) => [...V.span ? [V.span.start, V.span.end] : [], ...V.meeting ? [V.meeting.day] : []])], b = gf(Oe(Math.min(...f), -2), i), I = ff(Oe(Math.max(...f), 3), i);
+  return { from: b, to: I, days: Ol(b, I), today: k, groups: E };
 }
-function ff(l, r, n) {
+function yf(l, r, n) {
   const i = Ul(l, r, n, "day");
   return i.days <= 50 ? "day" : i.days <= 220 ? "week" : "month";
 }
-function yf(l, r) {
+function $f(l, r) {
   const n = [];
   let i = l;
   for (; i < r; ) {
@@ -13672,32 +13689,32 @@ function yf(l, r) {
   }
   return n;
 }
-function $f(l, r, n) {
+function Ef(l, r, n) {
   if (n === "month") return [];
   const i = [];
-  for (let k = l; k < r; k = Pe(k, n === "day" ? 1 : 7)) {
+  for (let k = l; k < r; k = Oe(k, n === "day" ? 1 : 7)) {
     const o = new Date(k);
     i.push(n === "day" ? { at: k, label: String(o.getDate()), weekend: o.getDay() === 0 || o.getDay() === 6 } : { at: k, label: `${o.getMonth() + 1}/${o.getDate()}` });
   }
   return i;
 }
-const Ef = {
+const Nf = {
   class: "mm-gantt",
   "data-test": "mm-gantt"
-}, Nf = { class: "mm-gantt__bar" }, Vf = {
+}, Vf = { class: "mm-gantt__bar" }, hf = {
   class: "ss-muted",
   "data-test": "mm-gantt-summary"
-}, hf = ["aria-label"], bf = ["aria-label"], _f = ["aria-selected", "data-test", "onClick"], Bf = {
+}, bf = ["aria-label"], _f = ["aria-label"], Bf = ["aria-selected", "data-test", "onClick"], wf = {
   key: 0,
   class: "ss-empty",
   "data-test": "mm-gantt-empty"
-}, wf = { class: "mm-gantt__row head" }, Sf = { class: "mm-gantt__label head" }, Df = { class: "mm-gantt__track head" }, Cf = { class: "mm-gantt__months" }, Tf = {
+}, Sf = { class: "mm-gantt__row head" }, Df = { class: "mm-gantt__label head" }, Cf = { class: "mm-gantt__track head" }, Tf = { class: "mm-gantt__months" }, If = {
   key: 0,
   class: "mm-gantt__ticks"
-}, If = { class: "mm-gantt__body" }, Mf = ["title"], zf = ["data-test"], Af = { class: "mm-gantt__label" }, jf = ["aria-expanded", "aria-label", "disabled", "onClick"], Lf = ["title", "onClick"], Ff = {
+}, Mf = { class: "mm-gantt__body" }, zf = ["title"], Af = ["data-test"], jf = { class: "mm-gantt__label" }, Lf = ["aria-expanded", "aria-label", "disabled", "onClick"], Ff = ["title", "onClick"], Pf = {
   key: 1,
   class: "mm-gantt__name static"
-}, Of = { class: "mm-gantt__track" }, Pf = ["title", "aria-label"], Uf = ["data-test"], Rf = { class: "mm-gantt__label" }, qf = ["title", "onClick"], Hf = { class: "mm-gantt__track" }, Kf = ["title", "aria-label", "data-test", "onClick"], Wf = ["title", "data-test"], Gf = ["title"], ht = 260, Yf = /* @__PURE__ */ e.defineComponent({
+}, Of = { class: "mm-gantt__track" }, Uf = ["title", "aria-label"], Rf = ["data-test"], qf = { class: "mm-gantt__label" }, Hf = ["title", "onClick"], Kf = { class: "mm-gantt__track" }, Wf = ["title", "aria-label", "data-test", "onClick"], Gf = ["title", "data-test"], Yf = ["title"], ht = 260, xf = /* @__PURE__ */ e.defineComponent({
   __name: "ProjectGantt",
   props: {
     meetings: {},
@@ -13709,7 +13726,7 @@ const Ef = {
       { key: "day", label: t.t("日") },
       { key: "week", label: t.t("周") },
       { key: "month", label: t.t("月") }
-    ], i = () => r.now ?? Date.now(), k = e.ref(ff(r.meetings, r.tasks, i())), o = e.computed(() => Ul(r.meetings, r.tasks, i(), k.value)), d = e.computed(() => mf[k.value]), a = e.computed(() => o.value.days * d.value), m = e.computed(() => yf(o.value.from, o.value.to)), c = e.computed(() => $f(o.value.from, o.value.to, k.value)), E = (_) => Pl(o.value.from, _) * d.value, h = e.computed(() => r.tasks.filter((_) => _.status !== "cancelled")), f = e.computed(() => h.value.length), b = e.computed(() => h.value.filter((_) => _.status === "done").length), I = e.computed(() => h.value.filter((_) => _.overdue && _.status !== "done").length), V = e.reactive(/* @__PURE__ */ new Set()), v = (_) => _.meeting?.id || "__other", p = (_) => _.tasks.length > 0 && !V.has(v(_));
+    ], i = () => r.now ?? Date.now(), k = e.ref(yf(r.meetings, r.tasks, i())), o = e.computed(() => Ul(r.meetings, r.tasks, i(), k.value)), d = e.computed(() => uf[k.value]), a = e.computed(() => o.value.days * d.value), c = e.computed(() => $f(o.value.from, o.value.to)), m = e.computed(() => Ef(o.value.from, o.value.to, k.value)), E = (_) => Ol(o.value.from, _) * d.value, h = e.computed(() => r.tasks.filter((_) => _.status !== "cancelled")), f = e.computed(() => h.value.length), b = e.computed(() => h.value.filter((_) => _.status === "done").length), I = e.computed(() => h.value.filter((_) => _.overdue && _.status !== "done").length), V = e.reactive(/* @__PURE__ */ new Set()), v = (_) => _.meeting?.id || "__other", p = (_) => _.tasks.length > 0 && !V.has(v(_));
     function B(_) {
       const y = v(_);
       V.has(y) ? V.delete(y) : V.add(y);
@@ -13731,24 +13748,24 @@ const Ef = {
 `);
     }
     const S = e.ref(null);
-    function O(_ = !1) {
+    function P(_ = !1) {
       const y = S.value;
       if (!y) return;
       const N = typeof getComputedStyle == "function" && getComputedStyle(y).direction === "rtl", A = Math.max(0, E(o.value.today) - (y.clientWidth - ht) / 3) * (N ? -1 : 1);
       _ && typeof y.scrollTo == "function" ? y.scrollTo({ left: A, behavior: "smooth" }) : y.scrollLeft = A;
     }
     function M(_) {
-      k.value = _, e.nextTick(() => O());
+      k.value = _, e.nextTick(() => P());
     }
     return e.onMounted(() => {
-      e.nextTick(() => O());
+      e.nextTick(() => P());
     }), e.watch(S, (_) => {
-      _ && e.nextTick(() => O());
-    }), (_, y) => (e.openBlock(), e.createElementBlock("div", Ef, [
-      e.createElementVNode("div", Nf, [
+      _ && e.nextTick(() => P());
+    }), (_, y) => (e.openBlock(), e.createElementBlock("div", Nf, [
+      e.createElementVNode("div", Vf, [
         e.createElementVNode(
           "span",
-          Vf,
+          hf,
           e.toDisplayString(_.$t("{m} 场会议 · {t} 项任务（已完成 {d}，逾期 {o}）", { m: l.meetings.length, t: f.value, d: b.value, o: I.value })),
           1
           /* TEXT */
@@ -13883,7 +13900,7 @@ const Ef = {
               /* TEXT */
             )
           ])
-        ], 8, hf),
+        ], 8, bf),
         e.createElementVNode("div", {
           class: "mm-gantt__scale",
           role: "tablist",
@@ -13900,16 +13917,16 @@ const Ef = {
               class: e.normalizeClass({ on: k.value === N.key }),
               "data-test": `mm-gantt-scale-${N.key}`,
               onClick: (A) => M(N.key)
-            }, e.toDisplayString(N.label), 11, _f)),
+            }, e.toDisplayString(N.label), 11, Bf)),
             64
             /* STABLE_FRAGMENT */
           ))
-        ], 8, bf),
+        ], 8, _f),
         e.createElementVNode("button", {
           type: "button",
           class: "ss-btn sm",
           "data-test": "mm-gantt-today",
-          onClick: y[0] || (y[0] = (N) => O(!0))
+          onClick: y[0] || (y[0] = (N) => P(!0))
         }, [
           y[8] || (y[8] = e.createElementVNode(
             "i",
@@ -13943,20 +13960,20 @@ const Ef = {
             },
             [
               e.createCommentVNode(" 表头：月份 + 刻度（滚动时贴顶） "),
-              e.createElementVNode("div", wf, [
+              e.createElementVNode("div", Sf, [
                 e.createElementVNode(
                   "div",
-                  Sf,
+                  Df,
                   e.toDisplayString(_.$t("会议 / 任务")),
                   1
                   /* TEXT */
                 ),
-                e.createElementVNode("div", Df, [
-                  e.createElementVNode("div", Cf, [
+                e.createElementVNode("div", Cf, [
+                  e.createElementVNode("div", Tf, [
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
-                      e.renderList(m.value, (N) => (e.openBlock(), e.createElementBlock(
+                      e.renderList(c.value, (N) => (e.openBlock(), e.createElementBlock(
                         "span",
                         {
                           key: N.start,
@@ -13970,11 +13987,11 @@ const Ef = {
                       /* KEYED_FRAGMENT */
                     ))
                   ]),
-                  c.value.length ? (e.openBlock(), e.createElementBlock("div", Tf, [
+                  m.value.length ? (e.openBlock(), e.createElementBlock("div", If, [
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
-                      e.renderList(c.value, (N) => (e.openBlock(), e.createElementBlock(
+                      e.renderList(m.value, (N) => (e.openBlock(), e.createElementBlock(
                         "span",
                         {
                           key: N.at,
@@ -13991,13 +14008,13 @@ const Ef = {
                   ])) : e.createCommentVNode("v-if", !0)
                 ])
               ]),
-              e.createElementVNode("div", If, [
+              e.createElementVNode("div", Mf, [
                 e.createElementVNode("div", {
                   class: "mm-gantt__today",
                   style: e.normalizeStyle({ insetInlineStart: `${ht + E(o.value.today) + d.value / 2}px` }),
                   title: _.$t("今天"),
                   "aria-hidden": "true"
-                }, null, 12, Mf),
+                }, null, 12, zf),
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
@@ -14012,7 +14029,7 @@ const Ef = {
                         class: "mm-gantt__row meeting",
                         "data-test": `mm-gantt-m-${N.meeting?.id || "other"}`
                       }, [
-                        e.createElementVNode("div", Af, [
+                        e.createElementVNode("div", jf, [
                           e.createElementVNode("button", {
                             type: "button",
                             class: "mm-gantt__fold",
@@ -14030,7 +14047,7 @@ const Ef = {
                               2
                               /* CLASS */
                             )
-                          ], 8, jf),
+                          ], 8, Lf),
                           N.meeting ? (e.openBlock(), e.createElementBlock("button", {
                             key: 0,
                             type: "button",
@@ -14065,7 +14082,7 @@ const Ef = {
                                 /* STABLE_FRAGMENT */
                               )) : e.createCommentVNode("v-if", !0)
                             ])
-                          ], 8, Lf)) : (e.openBlock(), e.createElementBlock("span", Ff, [
+                          ], 8, Ff)) : (e.openBlock(), e.createElementBlock("span", Pf, [
                             e.createElementVNode(
                               "strong",
                               null,
@@ -14102,9 +14119,9 @@ const Ef = {
                             title: `${N.meeting.title} · ${e.unref(rt)(N.meeting.time)}`,
                             role: "img",
                             "aria-label": _.$t("{t}，{d} 开会", { t: N.meeting.title, d: e.unref(Ze)(N.meeting.time) })
-                          }, null, 14, Pf)) : e.createCommentVNode("v-if", !0)
+                          }, null, 14, Uf)) : e.createCommentVNode("v-if", !0)
                         ])
-                      ], 8, zf),
+                      ], 8, Af),
                       e.createCommentVNode(" 任务行 "),
                       p(N) ? (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
@@ -14114,7 +14131,7 @@ const Ef = {
                           class: "mm-gantt__row task",
                           "data-test": `mm-gantt-t-${A.id}`
                         }, [
-                          e.createElementVNode("div", Rf, [
+                          e.createElementVNode("div", qf, [
                             e.createElementVNode("button", {
                               type: "button",
                               class: "mm-gantt__name task",
@@ -14148,9 +14165,9 @@ const Ef = {
                                   /* STABLE_FRAGMENT */
                                 )) : e.createCommentVNode("v-if", !0)
                               ])
-                            ], 8, qf)
+                            ], 8, Hf)
                           ]),
-                          e.createElementVNode("div", Hf, [
+                          e.createElementVNode("div", Kf, [
                             e.createElementVNode("button", {
                               type: "button",
                               class: e.normalizeClass(["mm-gantt__task", [A.tone, { nodue: A.noDue }]]),
@@ -14171,21 +14188,21 @@ const Ef = {
                                 4
                                 /* STYLE */
                               )
-                            ], 14, Kf),
+                            ], 14, Wf),
                             A.lateUntil ? (e.openBlock(), e.createElementBlock("i", {
                               key: 0,
                               class: "mm-gantt__late",
                               style: e.normalizeStyle({ insetInlineStart: `${E(A.end)}px`, width: `${E(A.lateUntil) - E(A.end)}px` }),
                               title: _.$t("逾期 {n} 天", { n: A.task.overdueDays }),
                               "data-test": `mm-gantt-late-${A.id}`
-                            }, null, 12, Wf)) : e.createCommentVNode("v-if", !0),
+                            }, null, 12, Gf)) : e.createCommentVNode("v-if", !0),
                             A.doneDay !== void 0 ? (e.openBlock(), e.createElementBlock("i", {
                               key: 1,
                               class: "mm-gantt__done",
                               style: e.normalizeStyle({ insetInlineStart: `${E(A.doneDay) + d.value / 2}px` }),
                               title: _.$t("完成于 {d}", { d: e.unref(Ze)(A.task.doneAt) }),
                               "aria-hidden": "true"
-                            }, null, 12, Gf)) : e.createCommentVNode("v-if", !0),
+                            }, null, 12, Yf)) : e.createCommentVNode("v-if", !0),
                             e.createElementVNode(
                               "span",
                               {
@@ -14197,7 +14214,7 @@ const Ef = {
                               /* TEXT, CLASS, STYLE */
                             )
                           ])
-                        ], 8, Uf))),
+                        ], 8, Rf))),
                         128
                         /* KEYED_FRAGMENT */
                       )) : e.createCommentVNode("v-if", !0)
@@ -14218,30 +14235,30 @@ const Ef = {
         /* CLASS, STYLE */
       )) : (e.openBlock(), e.createElementBlock(
         "p",
-        Bf,
+        wf,
         e.toDisplayString(_.$t("这个项目还没有会议和任务")),
         1
         /* TEXT */
       ))
     ]));
   }
-}), xf = /* @__PURE__ */ pe(Yf, [["__scopeId", "data-v-1efd3c33"]]), Jf = {
+}), Jf = /* @__PURE__ */ pe(xf, [["__scopeId", "data-v-1efd3c33"]]), Qf = {
   class: "mm-rv",
   "data-test": "mm-report-view"
-}, Qf = { class: "mm-rv__head" }, Xf = { class: "mm-rv__meta" }, Zf = { key: 0 }, ey = { key: 1 }, ty = {
+}, Xf = { class: "mm-rv__head" }, Zf = { class: "mm-rv__meta" }, ey = { key: 0 }, ty = { key: 1 }, ly = {
   key: 2,
   class: "ok"
-}, ly = ["aria-label"], ny = { key: 0 }, ay = { class: "mm-rv__hint" }, oy = ["innerHTML"], sy = /* @__PURE__ */ e.defineComponent({
+}, ny = ["aria-label"], ay = { key: 0 }, oy = { class: "mm-rv__hint" }, sy = ["innerHTML"], ry = /* @__PURE__ */ e.defineComponent({
   __name: "ReportView",
   props: {
     report: {},
     approverName: {}
   },
   setup(l) {
-    const r = l, n = e.computed(() => r.report.stats ?? { total: 0, done: 0, cancelled: 0, overdue: 0, onTime: 0, late: 0, completionRate: 0 }), i = e.computed(() => Ot.renderMarkdown(r.report.markdown || ""));
-    return (k, o) => (e.openBlock(), e.createElementBlock("article", Jf, [
-      e.createElementVNode("header", Qf, [
-        e.createElementVNode("div", Xf, [
+    const r = l, n = e.computed(() => r.report.stats ?? { total: 0, done: 0, cancelled: 0, overdue: 0, onTime: 0, late: 0, completionRate: 0 }), i = e.computed(() => Pt.renderMarkdown(r.report.markdown || ""));
+    return (k, o) => (e.openBlock(), e.createElementBlock("article", Qf, [
+      e.createElementVNode("header", Xf, [
+        e.createElementVNode("div", Zf, [
           e.createElementVNode(
             "strong",
             null,
@@ -14251,7 +14268,7 @@ const Ef = {
           ),
           l.report.periodFrom && l.report.periodTo ? (e.openBlock(), e.createElementBlock(
             "span",
-            Zf,
+            ey,
             e.toDisplayString(k.$t("统计区间 {a} ~ {b}", { a: e.unref(Wt)(l.report.periodFrom), b: e.unref(Wt)(l.report.periodTo) })),
             1
             /* TEXT */
@@ -14265,14 +14282,14 @@ const Ef = {
           ),
           l.report.editedAt ? (e.openBlock(), e.createElementBlock(
             "span",
-            ey,
+            ty,
             e.toDisplayString(k.$t("修改于 {t}", { t: e.unref(Ge)(l.report.editedAt) })),
             1
             /* TEXT */
           )) : e.createCommentVNode("v-if", !0),
           l.report.approvedAt ? (e.openBlock(), e.createElementBlock(
             "span",
-            ty,
+            ly,
             e.toDisplayString(k.$t("{who} 于 {t} 审核通过", { who: l.approverName || "—", t: e.unref(Ge)(l.report.approvedAt) })),
             1
             /* TEXT */
@@ -14378,7 +14395,7 @@ const Ef = {
             2
             /* CLASS */
           ),
-          n.value.cancelled ? (e.openBlock(), e.createElementBlock("li", ny, [
+          n.value.cancelled ? (e.openBlock(), e.createElementBlock("li", ay, [
             e.createElementVNode(
               "b",
               null,
@@ -14394,8 +14411,8 @@ const Ef = {
               /* TEXT */
             )
           ])) : e.createCommentVNode("v-if", !0)
-        ], 8, ly),
-        e.createElementVNode("p", ay, [
+        ], 8, ny),
+        e.createElementVNode("p", oy, [
           o[0] || (o[0] = e.createElementVNode(
             "i",
             {
@@ -14417,22 +14434,22 @@ const Ef = {
       e.createElementVNode("div", {
         class: "mm-rv__md",
         innerHTML: i.value
-      }, null, 8, oy)
+      }, null, 8, sy)
     ]));
   }
-}), Rl = /* @__PURE__ */ pe(sy, [["__scopeId", "data-v-776da457"]]), ry = {
+}), Rl = /* @__PURE__ */ pe(ry, [["__scopeId", "data-v-776da457"]]), iy = {
   class: "mm-prp",
   "data-test": "mm-project-reports"
-}, iy = { class: "mm-prp__bar" }, cy = { class: "ss-muted" }, dy = ["disabled"], my = {
+}, cy = { class: "mm-prp__bar" }, dy = { class: "ss-muted" }, my = ["disabled"], uy = {
   key: 0,
   class: "ss-note warn"
-}, uy = {
+}, py = {
   key: 1,
   class: "ss-note danger"
-}, py = {
+}, vy = {
   key: 2,
   class: "ss-empty"
-}, vy = { class: "mm-prp__stack" }, ky = ["disabled", "aria-label"], gy = ["aria-label"], fy = ["tabindex", "aria-selected", "data-id", "data-test", "onClick"], yy = ["disabled", "aria-label"], $y = /* @__PURE__ */ e.defineComponent({
+}, ky = { class: "mm-prp__stack" }, gy = ["disabled", "aria-label"], fy = ["aria-label"], yy = ["tabindex", "aria-selected", "data-id", "data-test", "onClick"], $y = ["disabled", "aria-label"], Ey = /* @__PURE__ */ e.defineComponent({
   __name: "ProjectReports",
   props: {
     project: {},
@@ -14441,16 +14458,16 @@ const Ef = {
   },
   emits: ["changed"],
   setup(l, { emit: r }) {
-    const n = l, i = r, k = be.useNotificationStore(), o = e.ref(!1), d = e.ref(""), a = e.ref(0), m = e.ref(""), c = e.ref(null);
+    const n = l, i = r, k = be.useNotificationStore(), o = e.ref(!1), d = e.ref(""), a = e.ref(0), c = e.ref(""), m = e.ref(null);
     let E = null;
     const h = e.computed(() => {
       const M = [...n.project.weeklyReports ?? []];
-      return c.value && !M.some((_) => _.id === c.value.id) && M.push(c.value), M.sort((_, y) => y.generatedAt - _.generatedAt);
-    }), f = e.computed(() => h.value.find((M) => M.id === m.value) ?? h.value[0] ?? null), b = e.computed(() => ge.value?.settings.reportCycleDays ?? 7);
+      return m.value && !M.some((_) => _.id === m.value.id) && M.push(m.value), M.sort((_, y) => y.generatedAt - _.generatedAt);
+    }), f = e.computed(() => h.value.find((M) => M.id === c.value) ?? h.value[0] ?? null), b = e.computed(() => ge.value?.settings.reportCycleDays ?? 7);
     e.watch([() => n.project.id, () => n.focusReportId], () => {
-      m.value = n.focusReportId && h.value.some((M) => M.id === n.focusReportId) ? n.focusReportId : "";
+      c.value = n.focusReportId && h.value.some((M) => M.id === n.focusReportId) ? n.focusReportId : "";
     }, { immediate: !0 }), e.watch(() => n.project.id, () => {
-      c.value = null, d.value = "";
+      m.value = null, d.value = "";
     });
     const I = e.ref(null), V = e.reactive({ left: !1, right: !1 });
     function v() {
@@ -14476,7 +14493,7 @@ const Ef = {
       });
     }
     function z(M) {
-      m.value = M, T(M);
+      c.value = M, T(M);
     }
     function C(M) {
       const _ = h.value;
@@ -14498,7 +14515,7 @@ const Ef = {
     }), e.watch(() => f.value?.id, (M) => {
       M && T(M);
     });
-    async function O() {
+    async function P() {
       o.value = !0, d.value = "", a.value = 0;
       const M = Date.now();
       E = setInterval(() => {
@@ -14506,7 +14523,7 @@ const Ef = {
       }, 1e3);
       try {
         const _ = await ne("project.report.generate", { id: n.project.id });
-        _?.id && (c.value = _, m.value = _.id), k.success(t.t("进度报告已生成")), i("changed");
+        _?.id && (m.value = _, c.value = _.id), k.success(t.t("进度报告已生成")), i("changed");
       } catch (_) {
         d.value = se.errorMessage(_);
       } finally {
@@ -14515,11 +14532,11 @@ const Ef = {
     }
     return e.onBeforeUnmount(() => {
       E && clearInterval(E), S?.disconnect();
-    }), (M, _) => (e.openBlock(), e.createElementBlock("div", ry, [
-      e.createElementVNode("div", iy, [
+    }), (M, _) => (e.openBlock(), e.createElementBlock("div", iy, [
+      e.createElementVNode("div", cy, [
         e.createElementVNode(
           "p",
-          cy,
+          dy,
           e.toDisplayString(l.canGenerate ? M.$t("每 {n} 天自动生成一份进度汇总报告，发给任务负责人和项目负责人；项目负责人也可以现在手动生成一份。", { n: b.value }) : M.$t("每 {n} 天自动生成一份进度汇总报告，发给任务负责人和项目负责人。", { n: b.value })),
           1
           /* TEXT */
@@ -14537,7 +14554,7 @@ const Ef = {
           class: "ss-btn primary sm",
           disabled: o.value,
           "data-test": "mm-report-generate",
-          onClick: O
+          onClick: P
         }, [
           e.createElementVNode(
             "i",
@@ -14553,9 +14570,9 @@ const Ef = {
             1
             /* TEXT */
           )
-        ], 8, dy)) : e.createCommentVNode("v-if", !0)
+        ], 8, my)) : e.createCommentVNode("v-if", !0)
       ]),
-      o.value && a.value > 60 ? (e.openBlock(), e.createElementBlock("p", my, [
+      o.value && a.value > 60 ? (e.openBlock(), e.createElementBlock("p", uy, [
         _[3] || (_[3] = e.createElementVNode(
           "i",
           { class: "ri-time-line" },
@@ -14569,7 +14586,7 @@ const Ef = {
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      d.value ? (e.openBlock(), e.createElementBlock("p", uy, [
+      d.value ? (e.openBlock(), e.createElementBlock("p", py, [
         _[4] || (_[4] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -14588,7 +14605,7 @@ const Ef = {
         { key: 3 },
         [
           e.createCommentVNode(" 上下结构（2026-12-02）：上面一行日期卡片，超出一行左右滚动选择；下面是选中的报告 "),
-          e.createElementVNode("div", vy, [
+          e.createElementVNode("div", ky, [
             e.createElementVNode(
               "div",
               {
@@ -14611,7 +14628,7 @@ const Ef = {
                     -1
                     /* CACHED */
                   )
-                ])], 8, ky)) : e.createCommentVNode("v-if", !0),
+                ])], 8, gy)) : e.createCommentVNode("v-if", !0),
                 e.createElementVNode("ul", {
                   ref_key: "listEl",
                   ref: I,
@@ -14653,12 +14670,12 @@ const Ef = {
                           1
                           /* TEXT */
                         )
-                      ], 10, fy)
+                      ], 10, yy)
                     ]))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
-                ], 40, gy),
+                ], 40, fy),
                 V.left || V.right ? (e.openBlock(), e.createElementBlock("button", {
                   key: 1,
                   type: "button",
@@ -14675,7 +14692,7 @@ const Ef = {
                     -1
                     /* CACHED */
                   )
-                ])], 8, yy)) : e.createCommentVNode("v-if", !0)
+                ])], 8, $y)) : e.createCommentVNode("v-if", !0)
               ],
               2
               /* CLASS */
@@ -14690,43 +14707,43 @@ const Ef = {
         /* STABLE_FRAGMENT, DEV_ROOT_FRAGMENT */
       )) : (e.openBlock(), e.createElementBlock(
         "p",
-        py,
+        vy,
         e.toDisplayString(M.$t("还没有进度报告")),
         1
         /* TEXT */
       ))
     ]));
   }
-}), Ey = /* @__PURE__ */ pe($y, [["__scopeId", "data-v-7124a69a"]]), Ny = {
+}), Ny = /* @__PURE__ */ pe(Ey, [["__scopeId", "data-v-7124a69a"]]), Vy = {
   class: "mm-psm",
   "data-test": "mm-project-summary"
-}, Vy = {
+}, hy = {
   key: 0,
   class: "ss-note danger"
-}, hy = {
+}, by = {
   key: 1,
   class: "ss-empty"
-}, by = {
+}, _y = {
   key: 0,
   class: "mm-psm__wait",
   "data-test": "mm-summary-waiting"
-}, _y = {
+}, By = {
   key: 1,
   class: "mm-psm__wait failed",
   "data-test": "mm-summary-missing"
-}, By = ["disabled"], wy = {
+}, wy = ["disabled"], Sy = {
   key: 0,
   class: "ss-note info"
-}, Sy = {
+}, Dy = {
   key: 1,
   class: "mm-psm__bar"
-}, Dy = { class: "ss-muted" }, Cy = ["disabled"], Ty = ["disabled"], Iy = ["disabled"], My = { class: "ss-muted" }, zy = ["disabled"], Ay = ["disabled"], jy = {
+}, Cy = { class: "ss-muted" }, Ty = ["disabled"], Iy = ["disabled"], My = ["disabled"], zy = { class: "ss-muted" }, Ay = ["disabled"], jy = ["disabled"], Ly = {
   key: 2,
   class: "ss-note info"
-}, Ly = {
+}, Fy = {
   key: 3,
   class: "ss-note ok"
-}, Fy = ["aria-label"], Oy = /* @__PURE__ */ e.defineComponent({
+}, Py = ["aria-label"], Oy = /* @__PURE__ */ e.defineComponent({
   __name: "ProjectSummary",
   props: {
     project: {},
@@ -14737,14 +14754,14 @@ const Ef = {
   },
   emits: ["changed"],
   setup(l, { emit: r }) {
-    const n = l, i = r, k = Me.useDialog(), o = be.useNotificationStore(), d = e.ref(!1), a = e.ref(""), m = e.ref(""), c = e.ref(!1), E = e.ref(""), h = e.ref(Date.now());
+    const n = l, i = r, k = Me.useDialog(), o = be.useNotificationStore(), d = e.ref(!1), a = e.ref(""), c = e.ref(""), m = e.ref(!1), E = e.ref(""), h = e.ref(Date.now());
     let f = null;
     const b = e.computed(() => n.project.summary ?? null), I = e.computed(() => n.members?.find((C) => C.id === b.value?.approvedBy)?.name || ""), V = e.computed(() => {
       const C = n.project.closeCheck?.at, S = C ? Math.max(0, Math.floor((h.value - C) / 1e3)) : 0;
       return C ? S > 300 ? t.t("已经 {m} 分钟了，比平时慢；可以点「重新生成」再试一次", { m: Math.floor(S / 60) }) : t.t("已用时 {s} 秒；生成完会自动显示在这里", { s: S }) : t.t("生成完会自动显示在这里");
     });
     e.watch(() => n.project.id, () => {
-      c.value = !1, m.value = "";
+      m.value = !1, c.value = "";
     }), e.onMounted(() => {
       f = setInterval(() => {
         h.value = Date.now();
@@ -14752,21 +14769,21 @@ const Ef = {
     }), e.onBeforeUnmount(() => {
       f && clearInterval(f);
     });
-    async function v(C, S, O, M) {
-      d.value = !0, a.value = C, m.value = "";
+    async function v(C, S, P, M) {
+      d.value = !0, a.value = C, c.value = "";
       try {
-        return await ne(S, O), o.success(M), i("changed"), !0;
+        return await ne(S, P), o.success(M), i("changed"), !0;
       } catch (_) {
-        return m.value = se.errorMessage(_), !1;
+        return c.value = se.errorMessage(_), !1;
       } finally {
         d.value = !1, a.value = "";
       }
     }
     function p() {
-      E.value = b.value?.markdown ?? "", c.value = !0;
+      E.value = b.value?.markdown ?? "", m.value = !0;
     }
     async function B() {
-      await v("save", "project.summary.save", { id: n.project.id, markdown: E.value }, t.t("总结报告已保存")) && (c.value = !1);
+      await v("save", "project.summary.save", { id: n.project.id, markdown: E.value }, t.t("总结报告已保存")) && (m.value = !1);
     }
     async function T(C) {
       C && !await k.confirm({
@@ -14782,8 +14799,8 @@ const Ef = {
         confirmLabel: t.t("通过并归档")
       }) && await v("approve", "project.summary.approve", { id: n.project.id }, t.t("项目已归档"));
     }
-    return (C, S) => (e.openBlock(), e.createElementBlock("div", Ny, [
-      m.value ? (e.openBlock(), e.createElementBlock("p", Vy, [
+    return (C, S) => (e.openBlock(), e.createElementBlock("div", Vy, [
+      c.value ? (e.openBlock(), e.createElementBlock("p", hy, [
         S[4] || (S[4] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -14792,14 +14809,14 @@ const Ef = {
           /* CACHED */
         )),
         e.createTextVNode(
-          e.toDisplayString(m.value),
+          e.toDisplayString(c.value),
           1
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
       l.project.status === "active" ? (e.openBlock(), e.createElementBlock(
         "p",
-        hy,
+        by,
         e.toDisplayString(C.$t("项目还在进行中。项目负责人「发起结项」且检查通过后，AI 会在这里生成项目总结报告（概况、关键决策、任务按期 / 延期完成情况、变更与裁决记录），审核通过后归档。")),
         1
         /* TEXT */
@@ -14807,7 +14824,7 @@ const Ef = {
         e.Fragment,
         { key: 3 },
         [
-          l.generating ? (e.openBlock(), e.createElementBlock("p", wy, [
+          l.generating ? (e.openBlock(), e.createElementBlock("p", Sy, [
             S[8] || (S[8] = e.createElementVNode(
               "i",
               { class: "ri-loader-4-line spin" },
@@ -14821,14 +14838,14 @@ const Ef = {
               /* TEXT */
             )
           ])) : e.createCommentVNode("v-if", !0),
-          l.project.status === "closing" && l.can.reviewSummary ? (e.openBlock(), e.createElementBlock("div", Sy, [
-            c.value ? (e.openBlock(), e.createElementBlock(
+          l.project.status === "closing" && l.can.reviewSummary ? (e.openBlock(), e.createElementBlock("div", Dy, [
+            m.value ? (e.openBlock(), e.createElementBlock(
               e.Fragment,
               { key: 1 },
               [
                 e.createElementVNode(
                   "p",
-                  My,
+                  zy,
                   e.toDisplayString(C.$t("直接改 Markdown 正文；统计数字以系统计算为准，不随正文修改。")),
                   1
                   /* TEXT */
@@ -14844,8 +14861,8 @@ const Ef = {
                   type: "button",
                   class: "ss-btn sm",
                   disabled: d.value,
-                  onClick: S[2] || (S[2] = (O) => c.value = !1)
-                }, e.toDisplayString(C.$t("取消")), 9, zy),
+                  onClick: S[2] || (S[2] = (P) => m.value = !1)
+                }, e.toDisplayString(C.$t("取消")), 9, Ay),
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ss-btn sm primary",
@@ -14867,7 +14884,7 @@ const Ef = {
                     1
                     /* TEXT */
                   )
-                ], 8, Ay)
+                ], 8, jy)
               ],
               64
               /* STABLE_FRAGMENT */
@@ -14877,7 +14894,7 @@ const Ef = {
               [
                 e.createElementVNode(
                   "p",
-                  Dy,
+                  Cy,
                   e.toDisplayString(C.$t("看一遍总结，需要的话在线修改；审核通过后项目归档，全部只读，并通知项目成员。")),
                   1
                   /* TEXT */
@@ -14908,13 +14925,13 @@ const Ef = {
                     1
                     /* TEXT */
                   )
-                ], 8, Cy),
+                ], 8, Ty),
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ss-btn sm",
                   disabled: d.value || l.generating,
                   "data-test": "mm-summary-regen",
-                  onClick: S[1] || (S[1] = (O) => T(!0))
+                  onClick: S[1] || (S[1] = (P) => T(!0))
                 }, [
                   e.createElementVNode(
                     "i",
@@ -14930,7 +14947,7 @@ const Ef = {
                     1
                     /* TEXT */
                   )
-                ], 8, Ty),
+                ], 8, Iy),
                 e.createElementVNode("button", {
                   type: "button",
                   class: "ss-btn sm primary",
@@ -14952,12 +14969,12 @@ const Ef = {
                     1
                     /* TEXT */
                   )
-                ], 8, Iy)
+                ], 8, My)
               ],
               64
               /* STABLE_FRAGMENT */
             ))
-          ])) : l.project.status === "closing" ? (e.openBlock(), e.createElementBlock("p", jy, [
+          ])) : l.project.status === "closing" ? (e.openBlock(), e.createElementBlock("p", Ly, [
             S[12] || (S[12] = e.createElementVNode(
               "i",
               { class: "ri-time-line" },
@@ -14970,7 +14987,7 @@ const Ef = {
               1
               /* TEXT */
             )
-          ])) : l.project.status === "archived" ? (e.openBlock(), e.createElementBlock("p", Ly, [
+          ])) : l.project.status === "archived" ? (e.openBlock(), e.createElementBlock("p", Fy, [
             S[13] || (S[13] = e.createElementVNode(
               "i",
               { class: "ri-archive-line" },
@@ -14984,14 +15001,14 @@ const Ef = {
               /* TEXT */
             )
           ])) : e.createCommentVNode("v-if", !0),
-          c.value ? e.withDirectives((e.openBlock(), e.createElementBlock("textarea", {
+          m.value ? e.withDirectives((e.openBlock(), e.createElementBlock("textarea", {
             key: 4,
-            "onUpdate:modelValue": S[3] || (S[3] = (O) => E.value = O),
+            "onUpdate:modelValue": S[3] || (S[3] = (P) => E.value = P),
             class: "mm-psm__editor",
             rows: "24",
             "aria-label": C.$t("总结报告正文"),
             "data-test": "mm-summary-editor"
-          }, null, 8, Fy)), [
+          }, null, 8, Py)), [
             [e.vModelText, E.value]
           ]) : (e.openBlock(), e.createBlock(Rl, {
             key: 5,
@@ -15005,7 +15022,7 @@ const Ef = {
         e.Fragment,
         { key: 2 },
         [
-          l.generating || d.value && a.value === "regen" ? (e.openBlock(), e.createElementBlock("div", by, [
+          l.generating || d.value && a.value === "regen" ? (e.openBlock(), e.createElementBlock("div", _y, [
             S[5] || (S[5] = e.createElementVNode(
               "i",
               {
@@ -15032,7 +15049,7 @@ const Ef = {
                 /* TEXT */
               )
             ])
-          ])) : (e.openBlock(), e.createElementBlock("div", _y, [
+          ])) : (e.openBlock(), e.createElementBlock("div", By, [
             S[7] || (S[7] = e.createElementVNode(
               "i",
               {
@@ -15065,7 +15082,7 @@ const Ef = {
               class: "ss-btn sm primary",
               disabled: d.value,
               "data-test": "mm-summary-regen-empty",
-              onClick: S[0] || (S[0] = (O) => T(!1))
+              onClick: S[0] || (S[0] = (P) => T(!1))
             }, [
               S[6] || (S[6] = e.createElementVNode(
                 "i",
@@ -15079,7 +15096,7 @@ const Ef = {
                 1
                 /* TEXT */
               )
-            ], 8, By)) : e.createCommentVNode("v-if", !0)
+            ], 8, wy)) : e.createCommentVNode("v-if", !0)
           ]))
         ],
         64
@@ -15087,19 +15104,19 @@ const Ef = {
       ))
     ]));
   }
-}), Py = /* @__PURE__ */ pe(Oy, [["__scopeId", "data-v-a7ff6e93"]]), ql = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/TModal.vue"];
+}), Uy = /* @__PURE__ */ pe(Oy, [["__scopeId", "data-v-a7ff6e93"]]), ql = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/TModal.vue"];
 if (!ql) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/TModal.vue");
-const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
+const jt = ql.default, Ry = { class: "mm-pp" }, qy = {
   key: 0,
   class: "mm-pp__chosen"
-}, qy = ["aria-label", "onClick"], Hy = { key: 1 }, Ky = { class: "mm-pp__search" }, Wy = ["placeholder"], Gy = ["aria-multiselectable"], Yy = { class: "mm-pp__dept" }, xy = ["aria-selected", "disabled", "data-test", "onClick"], Jy = { key: 0 }, Qy = {
+}, Hy = ["aria-label", "onClick"], Ky = { key: 1 }, Wy = { class: "mm-pp__search" }, Gy = ["placeholder"], Yy = ["aria-multiselectable"], xy = { class: "mm-pp__dept" }, Jy = ["aria-selected", "disabled", "data-test", "onClick"], Qy = { key: 0 }, Xy = {
   key: 1,
   class: "ri-check-line",
   "aria-hidden": "true"
-}, Xy = {
+}, Zy = {
   key: 0,
   class: "mm-pp__empty"
-}, Zy = /* @__PURE__ */ e.defineComponent({
+}, e1 = /* @__PURE__ */ e.defineComponent({
   __name: "PersonPicker",
   props: {
     people: {},
@@ -15115,9 +15132,9 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
     const n = l, i = r, k = e.ref(""), o = e.computed(() => {
       const f = n.modelValue;
       return Array.isArray(f) ? f : f ? [f] : [];
-    }), d = (f) => o.value.includes(f), a = (f) => n.depts.find((b) => b.id === f)?.name || "", m = e.computed(() => n.people.filter((f) => !f.left)), c = e.computed(() => o.value.map((f) => n.people.find((b) => b.id === f)).filter((f) => !!f)), E = e.computed(() => {
+    }), d = (f) => o.value.includes(f), a = (f) => n.depts.find((b) => b.id === f)?.name || "", c = e.computed(() => n.people.filter((f) => !f.left)), m = e.computed(() => o.value.map((f) => n.people.find((b) => b.id === f)).filter((f) => !!f)), E = e.computed(() => {
       const f = [], b = /* @__PURE__ */ new Map();
-      for (const I of m.value) {
+      for (const I of c.value) {
         if (!Zt(I, a(I.deptId), k.value)) continue;
         const V = b.get(I.deptId) ?? [];
         V.push(I), b.set(I.deptId, V);
@@ -15140,12 +15157,12 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       } else
         i("update:modelValue", [...o.value, f]);
     }
-    return (f, b) => (e.openBlock(), e.createElementBlock("div", Uy, [
-      l.multiple && c.value.length ? (e.openBlock(), e.createElementBlock("div", Ry, [
+    return (f, b) => (e.openBlock(), e.createElementBlock("div", Ry, [
+      l.multiple && m.value.length ? (e.openBlock(), e.createElementBlock("div", qy, [
         (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           null,
-          e.renderList(c.value, (I) => (e.openBlock(), e.createElementBlock("span", {
+          e.renderList(m.value, (I) => (e.openBlock(), e.createElementBlock("span", {
             key: I.id,
             class: "mm-pp__chip"
           }, [
@@ -15166,7 +15183,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             ),
             l.locked?.includes(I.id) ? (e.openBlock(), e.createElementBlock(
               "em",
-              Hy,
+              Ky,
               e.toDisplayString(l.lockedHint || ""),
               1
               /* TEXT */
@@ -15183,13 +15200,13 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 -1
                 /* CACHED */
               )
-            ])], 8, qy))
+            ])], 8, Hy))
           ]))),
           128
           /* KEYED_FRAGMENT */
         ))
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("div", Ky, [
+      e.createElementVNode("div", Wy, [
         b[2] || (b[2] = e.createElementVNode(
           "i",
           {
@@ -15204,7 +15221,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           "onUpdate:modelValue": b[0] || (b[0] = (I) => k.value = I),
           type: "search",
           placeholder: f.$t("搜索姓名、部门")
-        }, null, 8, Wy), [
+        }, null, 8, Gy), [
           [e.vModelText, k.value]
         ])
       ]),
@@ -15222,7 +15239,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           }, [
             e.createElementVNode(
               "p",
-              Yy,
+              xy,
               e.toDisplayString(I.name),
               1
               /* TEXT */
@@ -15259,13 +15276,13 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 ),
                 V.title ? (e.openBlock(), e.createElementBlock(
                   "small",
-                  Jy,
+                  Qy,
                   e.toDisplayString(V.title),
                   1
                   /* TEXT */
                 )) : e.createCommentVNode("v-if", !0),
-                d(V.id) ? (e.openBlock(), e.createElementBlock("b", Qy)) : e.createCommentVNode("v-if", !0)
-              ], 10, xy))),
+                d(V.id) ? (e.openBlock(), e.createElementBlock("b", Xy)) : e.createCommentVNode("v-if", !0)
+              ], 10, Jy))),
               128
               /* KEYED_FRAGMENT */
             ))
@@ -15275,25 +15292,25 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         )),
         E.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
           "li",
-          Xy,
+          Zy,
           e.toDisplayString(f.$t("没有匹配的人员")),
           1
           /* TEXT */
         ))
-      ], 12, Gy)
+      ], 12, Yy)
     ]));
   }
-}), lt = /* @__PURE__ */ pe(Zy, [["__scopeId", "data-v-60f28bb6"]]), e1 = {
+}), lt = /* @__PURE__ */ pe(e1, [["__scopeId", "data-v-60f28bb6"]]), t1 = {
   class: "mm-pmd",
   "data-test": "mm-project-members"
-}, t1 = { class: "ss-muted" }, l1 = {
+}, l1 = { class: "ss-muted" }, n1 = {
   key: 0,
   class: "ss-muted"
-}, n1 = {
+}, a1 = {
   key: 1,
   class: "ss-note danger",
   "data-test": "mm-pm-error"
-}, a1 = ["disabled"], o1 = /* @__PURE__ */ e.defineComponent({
+}, o1 = ["disabled"], s1 = /* @__PURE__ */ e.defineComponent({
   __name: "ProjectMembersDialog",
   props: {
     open: { type: Boolean },
@@ -15304,25 +15321,25 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
   },
   emits: ["close", "saved"],
   setup(l, { emit: r }) {
-    const n = l, i = r, k = e.ref([]), o = e.ref([]), d = e.ref([]), a = e.ref(!1), m = e.ref(""), c = e.computed(() => d.value.length !== n.memberIds.length || d.value.some((f) => !n.memberIds.includes(f))), E = e.computed(() => n.memberIds.filter((f) => !d.value.includes(f)).map((f) => k.value.find((b) => b.id === f)?.name || n.members?.find((b) => b.id === f)?.name || f));
+    const n = l, i = r, k = e.ref([]), o = e.ref([]), d = e.ref([]), a = e.ref(!1), c = e.ref(""), m = e.computed(() => d.value.length !== n.memberIds.length || d.value.some((f) => !n.memberIds.includes(f))), E = e.computed(() => n.memberIds.filter((f) => !d.value.includes(f)).map((f) => k.value.find((b) => b.id === f)?.name || n.members?.find((b) => b.id === f)?.name || f));
     e.watch(() => n.open, async (f) => {
       if (f) {
-        d.value = [...n.memberIds], m.value = "";
+        d.value = [...n.memberIds], c.value = "";
         try {
           const b = await ne("people.list"), I = (n.members ?? []).filter((V) => !(b?.people ?? []).some((v) => v.id === V.id)).map((V) => ({ ...V, left: !1 }));
           k.value = [...b?.people ?? [], ...I], o.value = b?.depts ?? [];
         } catch (b) {
-          m.value = se.errorMessage(b);
+          c.value = se.errorMessage(b);
         }
       }
     }, { immediate: !0 });
     async function h() {
-      a.value = !0, m.value = "";
+      a.value = !0, c.value = "";
       try {
         const f = [.../* @__PURE__ */ new Set([n.ownerId, ...d.value])], b = await ne("project.members", { id: n.projectId, memberIds: f });
         i("saved", b);
       } catch (f) {
-        m.value = se.errorMessage(f);
+        c.value = se.errorMessage(f);
       } finally {
         a.value = !1;
       }
@@ -15349,7 +15366,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         e.createElementVNode("button", {
           type: "button",
           class: "ss-btn primary",
-          disabled: a.value || !c.value,
+          disabled: a.value || !m.value,
           "data-test": "mm-pm-save",
           onClick: h
         }, [
@@ -15367,13 +15384,13 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             1
             /* TEXT */
           )
-        ], 8, a1)
+        ], 8, o1)
       ]),
       default: e.withCtx(() => [
-        e.createElementVNode("div", e1, [
+        e.createElementVNode("div", t1, [
           e.createElementVNode(
             "p",
-            t1,
+            l1,
             e.toDisplayString(f.$t("项目负责人不能移除；成员还有未完成的待办或任务时也不能移除。")),
             1
             /* TEXT */
@@ -15389,12 +15406,12 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           }, null, 8, ["modelValue", "people", "depts", "locked", "locked-hint"]),
           E.value.length ? (e.openBlock(), e.createElementBlock(
             "p",
-            l1,
+            n1,
             e.toDisplayString(f.$t("将移除：{names}", { names: E.value.join(f.$t("、")) })),
             1
             /* TEXT */
           )) : e.createCommentVNode("v-if", !0),
-          m.value ? (e.openBlock(), e.createElementBlock("p", n1, [
+          c.value ? (e.openBlock(), e.createElementBlock("p", a1, [
             b[3] || (b[3] = e.createElementVNode(
               "i",
               { class: "ri-error-warning-line" },
@@ -15403,7 +15420,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(m.value),
+              e.toDisplayString(c.value),
               1
               /* TEXT */
             )
@@ -15414,27 +15431,27 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       /* STABLE */
     }, 8, ["open", "title"]));
   }
-}), s1 = /* @__PURE__ */ pe(o1, [["__scopeId", "data-v-a1802897"]]), r1 = {
+}), r1 = /* @__PURE__ */ pe(s1, [["__scopeId", "data-v-a1802897"]]), i1 = {
   class: "mm-pd",
   "data-test": "mm-project-detail"
-}, i1 = {
+}, c1 = {
   key: 0,
   class: "mm-pd__loading"
-}, c1 = {
+}, d1 = {
   key: 1,
   class: "ss-note danger"
-}, d1 = { class: "mm-pd__head" }, m1 = { class: "mm-pd__titlerow" }, u1 = ["title"], p1 = ["aria-label"], v1 = ["aria-current"], k1 = ["aria-label", "aria-expanded"], g1 = {
+}, m1 = { class: "mm-pd__head" }, u1 = { class: "mm-pd__titlerow" }, p1 = ["title"], v1 = ["aria-label"], k1 = ["aria-current"], g1 = ["aria-label", "aria-expanded"], f1 = {
   key: 0,
   class: "mm-more__menu",
   role: "menu"
-}, f1 = ["disabled"], y1 = ["disabled"], $1 = { class: "mm-pd__metarow" }, E1 = { class: "mm-pd__meta" }, N1 = ["aria-label"], V1 = ["title", "aria-label"], h1 = ["title"], b1 = {
+}, y1 = ["disabled"], $1 = ["disabled"], E1 = { class: "mm-pd__metarow" }, N1 = { class: "mm-pd__meta" }, V1 = ["aria-label"], h1 = ["title", "aria-label"], b1 = ["title"], _1 = {
   key: 0,
   class: "mm-pd__fail",
   "data-test": "mm-close-fail"
-}, _1 = ["aria-label"], B1 = { class: "ss-muted" }, w1 = { class: "mm-block-list" }, S1 = { class: "t" }, D1 = ["onClick"], C1 = {
+}, B1 = ["aria-label"], w1 = { class: "ss-muted" }, S1 = { class: "mm-block-list" }, D1 = { class: "t" }, C1 = ["onClick"], T1 = {
   class: "mm-pd__tabs",
   role: "tablist"
-}, T1 = ["aria-selected", "data-test", "onClick"], I1 = { key: 0 }, Nl = 10, M1 = /* @__PURE__ */ e.defineComponent({
+}, I1 = ["aria-selected", "data-test", "onClick"], M1 = { key: 0 }, Nl = 10, z1 = /* @__PURE__ */ e.defineComponent({
   __name: "ProjectDetail",
   props: {
     projectId: {},
@@ -15443,14 +15460,14 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
   },
   emits: ["changed", "role"],
   setup(l, { emit: r }) {
-    const n = l, i = r, k = Me.useDialog(), o = be.useNotificationStore(), d = e.ref(null), a = e.ref(!1), m = e.ref(!1), c = e.ref(""), E = e.ref("gantt"), h = e.ref(""), f = e.ref(null), b = e.ref(!1), I = e.ref(!1), V = e.ref(null), v = e.computed(() => d.value?.project ?? null), p = e.computed(() => v.value ? si(v.value.status) : 0), B = e.computed(() => !!v.value && v.value.ownerId === ge.value?.me.person?.id), T = e.computed(() => [
+    const n = l, i = r, k = Me.useDialog(), o = be.useNotificationStore(), d = e.ref(null), a = e.ref(!1), c = e.ref(!1), m = e.ref(""), E = e.ref("gantt"), h = e.ref(""), f = e.ref(null), b = e.ref(!1), I = e.ref(!1), V = e.ref(null), v = e.computed(() => d.value?.project ?? null), p = e.computed(() => v.value ? si(v.value.status) : 0), B = e.computed(() => !!v.value && v.value.ownerId === ge.value?.me.person?.id), T = e.computed(() => [
       { key: "gantt", title: t.t("甘特图"), count: void 0 },
       { key: "reports", title: t.t("进度报告"), count: v.value?.weeklyReports?.length ?? 0 },
       { key: "summary", title: t.t("总结报告"), count: void 0 }
     ]), z = t.listSeparator(), C = e.computed(() => {
       const le = d.value?.members ?? [], L = v.value?.ownerId;
       return [...le.filter((w) => w.id === L), ...le.filter((w) => w.id !== L)];
-    }), S = e.computed(() => C.value.length > Nl ? C.value.slice(0, Nl - 1) : C.value), O = e.computed(() => C.value.slice(S.value.length));
+    }), S = e.computed(() => C.value.length > Nl ? C.value.slice(0, Nl - 1) : C.value), P = e.computed(() => C.value.slice(S.value.length));
     let M = 0, _ = !1;
     async function y() {
       const le = n.projectId;
@@ -15460,9 +15477,9 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       try {
         const w = await ne("project.get", { id: le });
         if (_ || L !== M || le !== n.projectId) return;
-        d.value = w, i("role", oi(w.project, ge.value?.me.person?.id)), c.value = "";
+        d.value = w, i("role", oi(w.project, ge.value?.me.person?.id)), m.value = "";
       } catch (w) {
-        !_ && L === M && (c.value = se.errorMessage(w));
+        !_ && L === M && (m.value = se.errorMessage(w));
       } finally {
         !_ && L === M && (a.value = !1);
       }
@@ -15475,14 +15492,14 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       n.focus && (E.value = n.focus.tab, h.value = n.focus.reportId || "");
     }, { immediate: !0 });
     async function N() {
-      if (!v.value || m.value) return;
+      if (!v.value || c.value) return;
       const le = v.value.id;
       if (!(!await k.confirm({
         title: t.t("发起结项"),
         message: t.t("先检查：所有会议已派发或已结束、所有任务已完成或已取消、没有处理中的异议。通过后项目进入「结项中」，不能再新建会议和任务，也不能撤回；AI 随后生成总结报告交你审核。"),
         confirmLabel: t.t("检查并结项")
       }) || _ || n.projectId !== le)) {
-        m.value = !0, c.value = "";
+        c.value = !0, m.value = "";
         try {
           const w = await ne("project.close", { id: le });
           if (_) return;
@@ -15492,9 +15509,9 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           }
           w?.ok ? (f.value = null, o.success(t.t("结项检查通过，项目进入结项中，AI 正在生成总结报告")), E.value = "summary") : f.value = ii(w?.items), await y(), i("changed");
         } catch (w) {
-          !_ && n.projectId === le && (c.value = se.errorMessage(w));
+          !_ && n.projectId === le && (m.value = se.errorMessage(w));
         } finally {
-          _ || (m.value = !1);
+          _ || (c.value = !1);
         }
       }
     }
@@ -15509,8 +15526,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
     }
     return e.onMounted(() => document.addEventListener("click", ae)), e.onBeforeUnmount(() => {
       _ = !0, document.removeEventListener("click", ae);
-    }), (le, L) => (e.openBlock(), e.createElementBlock("section", r1, [
-      a.value && !d.value ? (e.openBlock(), e.createElementBlock("p", i1, [
+    }), (le, L) => (e.openBlock(), e.createElementBlock("section", i1, [
+      a.value && !d.value ? (e.openBlock(), e.createElementBlock("p", c1, [
         L[5] || (L[5] = e.createElementVNode(
           "i",
           { class: "ri-loader-4-line spin" },
@@ -15524,7 +15541,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      c.value ? (e.openBlock(), e.createElementBlock("p", c1, [
+      m.value ? (e.openBlock(), e.createElementBlock("p", d1, [
         L[6] || (L[6] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -15533,7 +15550,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           /* CACHED */
         )),
         e.createTextVNode(
-          e.toDisplayString(c.value),
+          e.toDisplayString(m.value),
           1
           /* TEXT */
         )
@@ -15543,11 +15560,11 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         { key: 2 },
         [
           e.createCommentVNode(" 顶部：名称 + 状态 + 进度条（sticky，滚动时始终可见） "),
-          e.createElementVNode("header", d1, [
-            e.createElementVNode("div", m1, [
+          e.createElementVNode("header", m1, [
+            e.createElementVNode("div", u1, [
               e.createElementVNode("h3", {
                 title: v.value.desc || void 0
-              }, e.toDisplayString(v.value.name), 9, u1),
+              }, e.toDisplayString(v.value.name), 9, p1),
               e.createElementVNode(
                 "span",
                 {
@@ -15603,7 +15620,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                           1
                           /* TEXT */
                         )
-                      ], 10, v1)
+                      ], 10, k1)
                     ],
                     64
                     /* STABLE_FRAGMENT */
@@ -15611,7 +15628,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                   128
                   /* KEYED_FRAGMENT */
                 ))
-              ], 8, p1),
+              ], 8, v1),
               e.createElementVNode(
                 "div",
                 {
@@ -15635,8 +15652,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                       -1
                       /* CACHED */
                     )
-                  ])], 8, k1),
-                  b.value ? (e.openBlock(), e.createElementBlock("div", g1, [
+                  ])], 8, g1),
+                  b.value ? (e.openBlock(), e.createElementBlock("div", f1, [
                     e.createElementVNode("button", {
                       type: "button",
                       role: "menuitem",
@@ -15658,7 +15675,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                         1
                         /* TEXT */
                       )
-                    ], 8, f1),
+                    ], 8, y1),
                     e.createElementVNode("button", {
                       type: "button",
                       role: "menuitem",
@@ -15688,14 +15705,14 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 key: 0,
                 type: "button",
                 class: "ss-btn primary",
-                disabled: m.value,
+                disabled: c.value,
                 "data-test": "mm-project-close",
                 onClick: N
               }, [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(m.value ? "ri-loader-4-line spin" : "ri-flag-2-line")
+                    class: e.normalizeClass(c.value ? "ri-loader-4-line spin" : "ri-flag-2-line")
                   },
                   null,
                   2
@@ -15706,13 +15723,13 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                   1
                   /* TEXT */
                 )
-              ], 8, y1)) : e.createCommentVNode("v-if", !0)
+              ], 8, $1)) : e.createCommentVNode("v-if", !0)
             ]),
             e.createCommentVNode(" 负责人 / 成员数 / 创建时间 + 成员头像（2026-12-02 从概览挪上来） "),
-            e.createElementVNode("div", $1, [
+            e.createElementVNode("div", E1, [
               e.createElementVNode(
                 "p",
-                E1,
+                N1,
                 e.toDisplayString(le.$t("负责人 {owner} · {n} 位成员 · {date} 创建", { owner: d.value.ownerName, n: d.value.members.length, date: e.unref(Wt)(v.value.createdAt) })),
                 1
                 /* TEXT */
@@ -15734,22 +15751,22 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                     style: e.normalizeStyle({ background: e.unref(he)(w.name).color }),
                     title: w.id === v.value.ownerId ? le.$t("{name}（负责人）", { name: w.name }) : w.name,
                     "aria-label": w.name
-                  }, e.toDisplayString(e.unref(he)(w.name).text), 15, V1))),
+                  }, e.toDisplayString(e.unref(he)(w.name).text), 15, h1))),
                   128
                   /* KEYED_FRAGMENT */
                 )),
-                O.value.length ? (e.openBlock(), e.createElementBlock("i", {
+                P.value.length ? (e.openBlock(), e.createElementBlock("i", {
                   key: 0,
                   role: "listitem",
                   class: "more",
-                  title: O.value.map((w) => w.name).join(e.unref(z)),
+                  title: P.value.map((w) => w.name).join(e.unref(z)),
                   "data-test": "mm-project-members-more"
-                }, "+" + e.toDisplayString(O.value.length), 9, h1)) : e.createCommentVNode("v-if", !0)
-              ], 8, N1)) : e.createCommentVNode("v-if", !0)
+                }, "+" + e.toDisplayString(P.value.length), 9, b1)) : e.createCommentVNode("v-if", !0)
+              ], 8, V1)) : e.createCommentVNode("v-if", !0)
             ])
           ]),
           e.createCommentVNode(" 结项检查不通过：列出未完成事项 "),
-          f.value ? (e.openBlock(), e.createElementBlock("section", b1, [
+          f.value ? (e.openBlock(), e.createElementBlock("section", _1, [
             e.createElementVNode("header", null, [
               e.createElementVNode(
                 "strong",
@@ -15771,16 +15788,16 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                   -1
                   /* CACHED */
                 )
-              ])], 8, _1)
+              ])], 8, B1)
             ]),
             e.createElementVNode(
               "p",
-              B1,
+              w1,
               e.toDisplayString(le.$t("结项要求：所有会议已派发或已结束、所有任务已完成或已取消、没有处理中的异议。")),
               1
               /* TEXT */
             ),
-            e.createElementVNode("ul", w1, [
+            e.createElementVNode("ul", S1, [
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
@@ -15796,7 +15813,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                     3
                     /* TEXT, CLASS */
                   ),
-                  e.createElementVNode("span", S1, [
+                  e.createElementVNode("span", D1, [
                     e.createTextVNode(
                       e.toDisplayString(w.title),
                       1
@@ -15827,14 +15844,14 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                       -1
                       /* CACHED */
                     ))
-                  ], 8, D1)
+                  ], 8, C1)
                 ]))),
                 128
                 /* KEYED_FRAGMENT */
               ))
             ])
           ])) : e.createCommentVNode("v-if", !0),
-          e.createElementVNode("nav", C1, [
+          e.createElementVNode("nav", T1, [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
@@ -15854,27 +15871,27 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 ),
                 w.count !== void 0 ? (e.openBlock(), e.createElementBlock(
                   "em",
-                  I1,
+                  M1,
                   e.toDisplayString(w.count),
                   1
                   /* TEXT */
                 )) : e.createCommentVNode("v-if", !0)
-              ], 10, T1))),
+              ], 10, I1))),
               128
               /* KEYED_FRAGMENT */
             ))
           ]),
-          E.value === "gantt" ? (e.openBlock(), e.createBlock(xf, {
+          E.value === "gantt" ? (e.openBlock(), e.createBlock(Jf, {
             key: 1,
             meetings: d.value.meetings,
             tasks: d.value.tasks
-          }, null, 8, ["meetings", "tasks"])) : E.value === "reports" ? (e.openBlock(), e.createBlock(Ey, {
+          }, null, 8, ["meetings", "tasks"])) : E.value === "reports" ? (e.openBlock(), e.createBlock(Ny, {
             key: 2,
             project: v.value,
             "focus-report-id": h.value,
             "can-generate": d.value.can.generateReport ?? v.value.status !== "archived",
             onChanged: A
-          }, null, 8, ["project", "focus-report-id", "can-generate"])) : (e.openBlock(), e.createBlock(Py, {
+          }, null, 8, ["project", "focus-report-id", "can-generate"])) : (e.openBlock(), e.createBlock(Uy, {
             key: 3,
             project: v.value,
             can: d.value.can,
@@ -15887,7 +15904,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         64
         /* STABLE_FRAGMENT */
       )) : e.createCommentVNode("v-if", !0),
-      d.value && v.value ? (e.openBlock(), e.createBlock(s1, {
+      d.value && v.value ? (e.openBlock(), e.createBlock(r1, {
         key: 3,
         open: I.value,
         "project-id": v.value.id,
@@ -15899,21 +15916,21 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       }, null, 8, ["open", "project-id", "owner-id", "member-ids", "members"])) : e.createCommentVNode("v-if", !0)
     ]));
   }
-}), z1 = /* @__PURE__ */ pe(M1, [["__scopeId", "data-v-eaf6aae5"]]), A1 = { class: "ss-field" }, j1 = ["placeholder"], L1 = { class: "ss-field" }, F1 = ["placeholder"], O1 = { class: "mm-pcd__cols" }, P1 = { class: "mm-pcd__f" }, U1 = { class: "mm-pcd__f" }, R1 = { class: "ss-muted" }, q1 = {
+}), A1 = /* @__PURE__ */ pe(z1, [["__scopeId", "data-v-eaf6aae5"]]), j1 = { class: "ss-field" }, L1 = ["placeholder"], F1 = { class: "ss-field" }, P1 = ["placeholder"], O1 = { class: "mm-pcd__cols" }, U1 = { class: "mm-pcd__f" }, R1 = { class: "mm-pcd__f" }, q1 = { class: "ss-muted" }, H1 = {
   key: 0,
   class: "ss-note danger"
-}, H1 = ["disabled"], K1 = /* @__PURE__ */ e.defineComponent({
+}, K1 = ["disabled"], W1 = /* @__PURE__ */ e.defineComponent({
   __name: "ProjectCreateDialog",
   props: {
     open: { type: Boolean }
   },
   emits: ["close", "created"],
   setup(l, { emit: r }) {
-    const n = l, i = r, k = e.ref([]), o = e.ref([]), d = e.ref(!1), a = e.ref(""), m = e.reactive({ name: "", desc: "", ownerId: "", memberIds: [] }), c = e.computed(() => [.../* @__PURE__ */ new Set([...m.ownerId ? [m.ownerId] : [], ...m.memberIds])]);
+    const n = l, i = r, k = e.ref([]), o = e.ref([]), d = e.ref(!1), a = e.ref(""), c = e.reactive({ name: "", desc: "", ownerId: "", memberIds: [] }), m = e.computed(() => [.../* @__PURE__ */ new Set([...c.ownerId ? [c.ownerId] : [], ...c.memberIds])]);
     e.watch(() => n.open, async (p) => {
       if (!p) return;
       const B = ge.value?.me.person?.id || "";
-      Object.assign(m, { name: "", desc: "", ownerId: B, memberIds: B ? [B] : [] }), a.value = "";
+      Object.assign(c, { name: "", desc: "", ownerId: B, memberIds: B ? [B] : [] }), a.value = "";
       try {
         const T = await ne("people.list");
         k.value = T?.people ?? [], o.value = T?.depts ?? [];
@@ -15935,13 +15952,13 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
     function V(p) {
       document.removeEventListener("mousedown", f, !0), document.removeEventListener("keydown", b, !0), h = !1, p && (document.addEventListener("mousedown", f, !0), document.addEventListener("keydown", b, !0));
     }
-    e.watch(() => n.open, (p) => V(p), { immediate: !0 }), e.onBeforeUnmount(() => V(!1)), e.watch(() => m.ownerId, (p) => {
-      p && !m.memberIds.includes(p) && (m.memberIds = [p, ...m.memberIds]);
+    e.watch(() => n.open, (p) => V(p), { immediate: !0 }), e.onBeforeUnmount(() => V(!1)), e.watch(() => c.ownerId, (p) => {
+      p && !c.memberIds.includes(p) && (c.memberIds = [p, ...c.memberIds]);
     });
     async function v() {
       d.value = !0, a.value = "";
       try {
-        const p = await ne("project.create", { name: m.name.trim(), desc: m.desc.trim(), ownerId: m.ownerId, memberIds: c.value });
+        const p = await ne("project.create", { name: c.name.trim(), desc: c.desc.trim(), ownerId: c.ownerId, memberIds: m.value });
         i("created", p);
       } catch (p) {
         a.value = se.errorMessage(p);
@@ -15971,7 +15988,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         e.createElementVNode("button", {
           type: "button",
           class: "ss-btn primary",
-          disabled: d.value || !m.name.trim() || !m.ownerId,
+          disabled: d.value || !c.name.trim() || !c.ownerId,
           "data-test": "mm-pc-submit",
           onClick: v
         }, [
@@ -15989,7 +16006,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             1
             /* TEXT */
           )
-        ], 8, H1)
+        ], 8, K1)
       ]),
       default: e.withCtx(() => [
         e.createElementVNode(
@@ -16001,7 +16018,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             "data-test": "mm-project-create"
           },
           [
-            e.createElementVNode("label", A1, [
+            e.createElementVNode("label", j1, [
               e.createElementVNode(
                 "span",
                 null,
@@ -16010,16 +16027,16 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 /* TEXT */
               ),
               e.withDirectives(e.createElementVNode("input", {
-                "onUpdate:modelValue": B[0] || (B[0] = (T) => m.name = T),
+                "onUpdate:modelValue": B[0] || (B[0] = (T) => c.name = T),
                 type: "text",
                 maxlength: "60",
                 placeholder: p.$t("如：A2 量产导入项目"),
                 "data-test": "mm-pc-name"
-              }, null, 8, j1), [
-                [e.vModelText, m.name]
+              }, null, 8, L1), [
+                [e.vModelText, c.name]
               ])
             ]),
-            e.createElementVNode("label", L1, [
+            e.createElementVNode("label", F1, [
               e.createElementVNode(
                 "span",
                 null,
@@ -16028,16 +16045,16 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 /* TEXT */
               ),
               e.withDirectives(e.createElementVNode("textarea", {
-                "onUpdate:modelValue": B[1] || (B[1] = (T) => m.desc = T),
+                "onUpdate:modelValue": B[1] || (B[1] = (T) => c.desc = T),
                 rows: "3",
                 placeholder: p.$t("项目目标、范围、关键节点"),
                 "data-test": "mm-pc-desc"
-              }, null, 8, F1), [
-                [e.vModelText, m.desc]
+              }, null, 8, P1), [
+                [e.vModelText, c.desc]
               ])
             ]),
             e.createElementVNode("div", O1, [
-              e.createElementVNode("div", P1, [
+              e.createElementVNode("div", U1, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -16046,28 +16063,28 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                   /* TEXT */
                 ),
                 e.createVNode(lt, {
-                  modelValue: m.ownerId,
-                  "onUpdate:modelValue": B[2] || (B[2] = (T) => m.ownerId = T),
+                  modelValue: c.ownerId,
+                  "onUpdate:modelValue": B[2] || (B[2] = (T) => c.ownerId = T),
                   people: k.value,
                   depts: o.value,
                   multiple: !1,
                   "max-height": 240
                 }, null, 8, ["modelValue", "people", "depts"])
               ]),
-              e.createElementVNode("div", U1, [
+              e.createElementVNode("div", R1, [
                 e.createElementVNode(
                   "span",
                   null,
-                  e.toDisplayString(p.$t("项目成员（{n} 人）", { n: c.value.length })),
+                  e.toDisplayString(p.$t("项目成员（{n} 人）", { n: m.value.length })),
                   1
                   /* TEXT */
                 ),
                 e.createVNode(lt, {
-                  modelValue: m.memberIds,
-                  "onUpdate:modelValue": B[3] || (B[3] = (T) => m.memberIds = T),
+                  modelValue: c.memberIds,
+                  "onUpdate:modelValue": B[3] || (B[3] = (T) => c.memberIds = T),
                   people: k.value,
                   depts: o.value,
-                  locked: m.ownerId ? [m.ownerId] : [],
+                  locked: c.ownerId ? [c.ownerId] : [],
                   "locked-hint": p.$t("负责人"),
                   "max-height": 240
                 }, null, 8, ["modelValue", "people", "depts", "locked", "locked-hint"])
@@ -16075,12 +16092,12 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             ]),
             e.createElementVNode(
               "p",
-              R1,
+              q1,
               e.toDisplayString(p.$t("项目负责人自动成为成员；之后会议的主持人、参会人、任务负责人和接收任务的部门负责人也会自动加入。")),
               1
               /* TEXT */
             ),
-            a.value ? (e.openBlock(), e.createElementBlock("p", q1, [
+            a.value ? (e.openBlock(), e.createElementBlock("p", H1, [
               B[5] || (B[5] = e.createElementVNode(
                 "i",
                 { class: "ri-error-warning-line" },
@@ -16103,25 +16120,25 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       /* STABLE */
     }, 8, ["open", "title"]));
   }
-}), W1 = /* @__PURE__ */ pe(K1, [["__scopeId", "data-v-d84a7325"]]), G1 = {
+}), G1 = /* @__PURE__ */ pe(W1, [["__scopeId", "data-v-d84a7325"]]), Y1 = {
   class: "mm-projects",
   "data-test": "mm-projects-tab"
-}, Y1 = { class: "mm-pagehead" }, x1 = { class: "mm-search" }, J1 = ["placeholder", "aria-label"], Q1 = { class: "mm-pagehead__right" }, X1 = ["aria-label"], Z1 = ["aria-selected", "data-test", "onClick"], e$ = {
+}, x1 = { class: "mm-pagehead" }, J1 = { class: "mm-search" }, Q1 = ["placeholder", "aria-label"], X1 = { class: "mm-pagehead__right" }, Z1 = ["aria-label"], e$ = ["aria-selected", "data-test", "onClick"], t$ = {
   key: 0,
   class: "ss-note danger"
-}, t$ = { class: "mm-projects__grid" }, l$ = { class: "mm-plist" }, n$ = {
+}, l$ = { class: "mm-projects__grid" }, n$ = { class: "mm-plist" }, a$ = {
   key: 0,
   class: "mm-plist__empty"
-}, a$ = {
+}, o$ = {
   key: 1,
   class: "mm-plist__empty"
-}, o$ = ["data-test", "onClick"], s$ = { class: "mm-pcard__top" }, r$ = {
+}, s$ = ["data-test", "onClick"], r$ = { class: "mm-pcard__top" }, i$ = {
   key: 0,
   class: "mm-pcard__over"
-}, i$ = { class: "mm-pcard__bot" }, c$ = { class: "mm-bar" }, d$ = { class: "owner" }, m$ = { class: "mm-plist__foot" }, u$ = { class: "mm-projects__detail" }, p$ = {
+}, c$ = { class: "mm-pcard__bot" }, d$ = { class: "mm-bar" }, m$ = { class: "owner" }, u$ = { class: "mm-plist__foot" }, p$ = { class: "mm-projects__detail" }, v$ = {
   key: 1,
   class: "mm-projects__none"
-}, v$ = /* @__PURE__ */ e.defineComponent({
+}, k$ = /* @__PURE__ */ e.defineComponent({
   __name: "ProjectsTab",
   emits: ["role"],
   setup(l, { expose: r, emit: n }) {
@@ -16129,15 +16146,15 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       active: t.t("没有进行中的项目"),
       closing: t.t("没有结项中的项目"),
       archived: t.t("没有已归档的项目")
-    }, o = be.useNotificationStore(), d = e.ref([]), a = e.ref("active"), m = e.ref(""), c = e.ref(""), E = e.ref(0), h = e.ref(null), f = e.ref(!1), b = e.ref(!1), I = e.ref(""), V = n;
+    }, o = be.useNotificationStore(), d = e.ref([]), a = e.ref("active"), c = e.ref(""), m = e.ref(""), E = e.ref(0), h = e.ref(null), f = e.ref(!1), b = e.ref(!1), I = e.ref(""), V = n;
     function v(w) {
       Dt.value = w, V("role", w);
     }
-    e.watch(c, (w) => {
+    e.watch(m, (w) => {
       w || v("");
     });
     const p = e.computed(() => Object.fromEntries(i.map((w) => [w, d.value.filter((J) => J.status === w).length]))), B = e.computed(() => {
-      const w = m.value.trim().toLowerCase();
+      const w = c.value.trim().toLowerCase();
       return d.value.filter((J) => J.status === a.value && (!w || `${J.name} ${J.ownerName}`.toLowerCase().includes(w)));
     }), T = (w) => typeof w.rate == "number" && Number.isFinite(w.rate) ? We(w.rate) : Al(w.done, w.total);
     async function z() {
@@ -16153,24 +16170,24 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
     }
     let C = !0;
     function S() {
-      const w = d.value.find((J) => J.id === c.value);
+      const w = d.value.find((J) => J.id === m.value);
       if (w) {
         w.status !== a.value && (a.value = w.status);
         return;
       }
-      if (!(c.value && h.value)) {
+      if (!(m.value && h.value)) {
         if (C && !p.value[a.value]) {
           const J = i.find((H) => p.value[H] > 0);
           J && (a.value = J);
         }
-        C = !1, c.value = B.value[0]?.id ?? "";
+        C = !1, m.value = B.value[0]?.id ?? "";
       }
     }
     e.watch(a, () => {
-      B.value.some((w) => w.id === c.value) || (c.value = B.value[0]?.id ?? "");
+      B.value.some((w) => w.id === m.value) || (m.value = B.value[0]?.id ?? "");
     });
-    function O(w) {
-      c.value = w, h.value = null;
+    function P(w) {
+      m.value = w, h.value = null;
     }
     async function M(w) {
       if (d.value.some((J) => J.id === w)) return w;
@@ -16193,13 +16210,13 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         return;
       }
       const X = d.value.find((Z) => Z.id === H);
-      X && (a.value = X.status), m.value = "", c.value = H, h.value = { tab: J.tab, reportId: W, seq: w.seq };
+      X && (a.value = X.status), c.value = "", m.value = H, h.value = { tab: J.tab, reportId: W, seq: w.seq };
     }
     e.watch(() => Le.value.seq, () => {
       _();
     });
     async function y(w) {
-      f.value = !1, o.success(t.t("项目已创建")), a.value = "active", m.value = "", await z(), w?.id && O(w.id);
+      f.value = !1, o.success(t.t("项目已创建")), a.value = "active", c.value = "", await z(), w?.id && P(w.id);
     }
     let N = null, A = null, x = 0;
     function ae() {
@@ -16218,10 +16235,10 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       })));
     }), e.onBeforeUnmount(() => {
       L = !0, A?.(), A = null, N && clearTimeout(N), Dt.value = "";
-    }), (w, J) => (e.openBlock(), e.createElementBlock("div", G1, [
+    }), (w, J) => (e.openBlock(), e.createElementBlock("div", Y1, [
       e.createCommentVNode(" 顶栏（2026-12-02）：去掉「项目」标题；搜索对齐左侧项目列表，状态筛选对齐右侧详情 "),
-      e.createElementVNode("header", Y1, [
-        e.createElementVNode("label", x1, [
+      e.createElementVNode("header", x1, [
+        e.createElementVNode("label", J1, [
           J[4] || (J[4] = e.createElementVNode(
             "i",
             {
@@ -16233,16 +16250,16 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             /* CACHED */
           )),
           e.withDirectives(e.createElementVNode("input", {
-            "onUpdate:modelValue": J[0] || (J[0] = (H) => m.value = H),
+            "onUpdate:modelValue": J[0] || (J[0] = (H) => c.value = H),
             type: "search",
             placeholder: w.$t("搜索项目"),
             "aria-label": w.$t("搜索项目"),
             "data-test": "mm-projects-search"
-          }, null, 8, J1), [
-            [e.vModelText, m.value]
+          }, null, 8, Q1), [
+            [e.vModelText, c.value]
           ])
         ]),
-        e.createElementVNode("div", Q1, [
+        e.createElementVNode("div", X1, [
           e.createElementVNode("div", {
             class: "mm-plist__filters",
             role: "tablist",
@@ -16272,11 +16289,11 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                   1
                   /* TEXT */
                 )
-              ], 10, Z1)),
+              ], 10, e$)),
               64
               /* STABLE_FRAGMENT */
             ))
-          ], 8, X1),
+          ], 8, Z1),
           J[6] || (J[6] = e.createElementVNode(
             "span",
             { class: "grow" },
@@ -16306,7 +16323,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           ])) : e.createCommentVNode("v-if", !0)
         ])
       ]),
-      I.value ? (e.openBlock(), e.createElementBlock("p", e$, [
+      I.value ? (e.openBlock(), e.createElementBlock("p", t$, [
         J[7] || (J[7] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -16320,18 +16337,18 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("div", t$, [
-        e.createElementVNode("aside", l$, [
+      e.createElementVNode("div", l$, [
+        e.createElementVNode("aside", n$, [
           b.value && !d.value.length ? (e.openBlock(), e.createElementBlock(
             "p",
-            n$,
+            a$,
             e.toDisplayString(w.$t("加载中…")),
             1
             /* TEXT */
           )) : B.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
             "p",
-            a$,
-            e.toDisplayString(m.value ? w.$t("没有匹配的项目") : k[a.value]),
+            o$,
+            e.toDisplayString(c.value ? w.$t("没有匹配的项目") : k[a.value]),
             1
             /* TEXT */
           )),
@@ -16341,11 +16358,11 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             e.renderList(B.value, (H) => (e.openBlock(), e.createElementBlock("button", {
               key: H.id,
               type: "button",
-              class: e.normalizeClass(["mm-pcard", { on: H.id === c.value }]),
+              class: e.normalizeClass(["mm-pcard", { on: H.id === m.value }]),
               "data-test": `mm-project-card-${H.id}`,
-              onClick: (W) => O(H.id)
+              onClick: (W) => P(H.id)
             }, [
-              e.createElementVNode("span", s$, [
+              e.createElementVNode("span", r$, [
                 e.createElementVNode(
                   "strong",
                   null,
@@ -16355,14 +16372,14 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 ),
                 H.overdue > 0 ? (e.openBlock(), e.createElementBlock(
                   "span",
-                  r$,
+                  i$,
                   e.toDisplayString(w.$t("逾期 {n}", { n: H.overdue })),
                   1
                   /* TEXT */
                 )) : e.createCommentVNode("v-if", !0)
               ]),
-              e.createElementVNode("span", i$, [
-                e.createElementVNode("i", c$, [
+              e.createElementVNode("span", c$, [
+                e.createElementVNode("i", d$, [
                   e.createElementVNode(
                     "b",
                     {
@@ -16382,33 +16399,33 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 ),
                 e.createElementVNode(
                   "span",
-                  d$,
+                  m$,
                   e.toDisplayString(H.ownerName),
                   1
                   /* TEXT */
                 )
               ])
-            ], 10, o$))),
+            ], 10, s$))),
             128
             /* KEYED_FRAGMENT */
           )),
           e.createElementVNode(
             "p",
-            m$,
+            u$,
             e.toDisplayString(w.$t("只显示你参与的项目")),
             1
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", u$, [
-          c.value ? (e.openBlock(), e.createBlock(z1, {
+        e.createElementVNode("div", p$, [
+          m.value ? (e.openBlock(), e.createBlock(A1, {
             key: 0,
-            "project-id": c.value,
+            "project-id": m.value,
             "refresh-seq": E.value,
             focus: h.value,
             onChanged: z,
             onRole: v
-          }, null, 8, ["project-id", "refresh-seq", "focus"])) : (e.openBlock(), e.createElementBlock("div", p$, [
+          }, null, 8, ["project-id", "refresh-seq", "focus"])) : (e.openBlock(), e.createElementBlock("div", v$, [
             J[9] || (J[9] = e.createElementVNode(
               "i",
               {
@@ -16448,30 +16465,30 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           ]))
         ])
       ]),
-      e.createVNode(W1, {
+      e.createVNode(G1, {
         open: f.value,
         onClose: J[3] || (J[3] = (H) => f.value = !1),
         onCreated: y
       }, null, 8, ["open"])
     ]));
   }
-}), k$ = /* @__PURE__ */ pe(v$, [["__scopeId", "data-v-952ccf24"]]), g$ = {
+}), g$ = /* @__PURE__ */ pe(k$, [["__scopeId", "data-v-952ccf24"]]), f$ = {
   class: "mm-rec",
   "data-test": "mm-rec"
-}, f$ = { class: "mm-rec__tip" }, y$ = {
+}, y$ = { class: "mm-rec__tip" }, $$ = {
   class: "mm-rec__script",
   "data-test": "mm-rec-script"
-}, $$ = { class: "mm-rec__bar" }, E$ = ["disabled"], N$ = {
+}, E$ = { class: "mm-rec__bar" }, N$ = ["disabled"], V$ = {
   key: 0,
   class: "mm-rec__dot"
-}, V$ = { class: "mm-rec__meter" }, h$ = {
+}, h$ = { class: "mm-rec__meter" }, b$ = {
   key: 0,
   class: "ss-note warn"
-}, b$ = ["src"], _$ = {
+}, _$ = ["src"], B$ = {
   key: 2,
   class: "ss-note danger",
   "data-test": "mm-rec-error"
-}, Vl = 10, B$ = 15, w$ = /* @__PURE__ */ e.defineComponent({
+}, Vl = 10, w$ = 15, S$ = /* @__PURE__ */ e.defineComponent({
   __name: "VoiceRecorder",
   props: {
     script: {},
@@ -16479,8 +16496,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
   },
   emits: ["recorded", "reset"],
   setup(l, { emit: r }) {
-    const n = r, i = e.ref("idle"), k = e.ref(0), o = e.ref(0), d = e.ref(""), a = e.ref(""), m = e.ref(!1);
-    let c = !1, E = null, h = null, f = [], b = null, I = 0, V = null, v = 0;
+    const n = r, i = e.ref("idle"), k = e.ref(0), o = e.ref(0), d = e.ref(""), a = e.ref(""), c = e.ref(!1);
+    let m = !1, E = null, h = null, f = [], b = null, I = 0, V = null, v = 0;
     function p() {
       b && (clearInterval(b), b = null), I && (cancelAnimationFrame(I), I = 0);
       try {
@@ -16503,17 +16520,17 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       return "";
     }
     async function T() {
-      if (m.value || i.value === "recording") return;
-      m.value = !0, d.value = "", a.value && (URL.revokeObjectURL(a.value), a.value = ""), n("reset");
+      if (c.value || i.value === "recording") return;
+      c.value = !0, d.value = "", a.value && (URL.revokeObjectURL(a.value), a.value = ""), n("reset");
       let S;
       try {
         S = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !0, noiseSuppression: !1, autoGainControl: !0 } });
       } catch (M) {
-        if (m.value = !1, c) return;
+        if (c.value = !1, m) return;
         d.value = M?.name === "NotAllowedError" ? t.t("没有麦克风权限：请在系统设置 → 隐私与安全性 → 麦克风里允许本应用，或改用「导入录音文件」") : t.t("打不开麦克风：{p0}", { p0: M?.message || "-" }), p();
         return;
       }
-      if (m.value = !1, c) {
+      if (c.value = !1, m) {
         try {
           S.getTracks().forEach((M) => M.stop());
         } catch {
@@ -16521,16 +16538,16 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         return;
       }
       E = S;
-      const O = B();
+      const P = B();
       try {
-        h = O ? new MediaRecorder(E, { mimeType: O }) : new MediaRecorder(E);
+        h = P ? new MediaRecorder(E, { mimeType: P }) : new MediaRecorder(E);
       } catch (M) {
         d.value = t.t("这台电脑不支持录音：{p0}", { p0: M?.message || "-" }), p();
         return;
       }
       f = [], h.ondataavailable = (M) => {
         M.data && M.data.size && f.push(M.data);
-      }, h.onstop = () => void C(h?.mimeType || O);
+      }, h.onstop = () => void C(h?.mimeType || P);
       try {
         V = new AudioContext();
         const M = V.createAnalyser();
@@ -16545,15 +16562,15 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       } catch {
       }
       v = Date.now(), k.value = 0, i.value = "recording", h.start(250), b = setInterval(() => {
-        k.value = Math.floor((Date.now() - v) / 1e3), k.value >= B$ && z();
+        k.value = Math.floor((Date.now() - v) / 1e3), k.value >= w$ && z();
       }, 200);
     }
     function z() {
       h && h.state !== "inactive" && h.stop(), b && (clearInterval(b), b = null);
     }
     async function C(S) {
-      const O = Math.round((Date.now() - v) / 100) / 10;
-      p(), i.value = "done", k.value = Math.round(O);
+      const P = Math.round((Date.now() - v) / 100) / 10;
+      p(), i.value = "done", k.value = Math.round(P);
       const M = new Blob(f, { type: S || "audio/webm" });
       if (!M.size) {
         d.value = t.t("没有录到声音，请重录");
@@ -16564,40 +16581,40 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       let y = "";
       for (let A = 0; A < _.length; A += 32768) y += String.fromCharCode(..._.subarray(A, A + 32768));
       const N = /ogg/.test(S) ? "ogg" : /mp4/.test(S) ? "m4a" : "webm";
-      n("recorded", { data: btoa(y), ext: N, seconds: O });
+      n("recorded", { data: btoa(y), ext: N, seconds: P });
     }
     return e.onBeforeUnmount(() => {
-      c = !0;
+      m = !0;
       try {
         h && h.state !== "inactive" && h.stop();
       } catch {
       }
       p(), a.value && URL.revokeObjectURL(a.value);
-    }), (S, O) => (e.openBlock(), e.createElementBlock("div", g$, [
+    }), (S, P) => (e.openBlock(), e.createElementBlock("div", f$, [
       e.createElementVNode(
         "p",
-        f$,
+        y$,
         e.toDisplayString(S.$t("请在安静的地方，用平时开会说话的音量和语速，朗读下面这段话：")),
         1
         /* TEXT */
       ),
       e.createElementVNode(
         "blockquote",
-        y$,
+        $$,
         e.toDisplayString(l.script),
         1
         /* TEXT */
       ),
-      e.createElementVNode("div", $$, [
+      e.createElementVNode("div", E$, [
         i.value !== "recording" ? (e.openBlock(), e.createElementBlock("button", {
           key: 0,
           type: "button",
           class: e.normalizeClass(["ss-btn", i.value === "idle" ? "primary" : ""]),
-          disabled: l.disabled || m.value,
+          disabled: l.disabled || c.value,
           "data-test": "mm-rec-start",
           onClick: T
         }, [
-          O[0] || (O[0] = e.createElementVNode(
+          P[0] || (P[0] = e.createElementVNode(
             "i",
             { class: "ri-mic-line" },
             null,
@@ -16609,14 +16626,14 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             1
             /* TEXT */
           )
-        ], 10, E$)) : (e.openBlock(), e.createElementBlock("button", {
+        ], 10, N$)) : (e.openBlock(), e.createElementBlock("button", {
           key: 1,
           type: "button",
           class: "ss-btn danger",
           "data-test": "mm-rec-stop",
           onClick: z
         }, [
-          O[1] || (O[1] = e.createElementVNode(
+          P[1] || (P[1] = e.createElementVNode(
             "i",
             { class: "ri-stop-circle-line" },
             null,
@@ -16635,7 +16652,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             class: e.normalizeClass(["mm-rec__time", { live: i.value === "recording", short: k.value > 0 && k.value < Vl && i.value !== "recording" }])
           },
           [
-            i.value === "recording" ? (e.openBlock(), e.createElementBlock("i", N$)) : e.createCommentVNode("v-if", !0),
+            i.value === "recording" ? (e.openBlock(), e.createElementBlock("i", V$)) : e.createCommentVNode("v-if", !0),
             e.createTextVNode(
               e.toDisplayString(S.$t("{s} 秒", { s: k.value })),
               1
@@ -16645,7 +16662,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           2
           /* CLASS */
         ),
-        e.createElementVNode("i", V$, [
+        e.createElementVNode("i", h$, [
           e.createElementVNode(
             "b",
             {
@@ -16657,8 +16674,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           )
         ])
       ]),
-      i.value === "done" && k.value < Vl ? (e.openBlock(), e.createElementBlock("p", h$, [
-        O[2] || (O[2] = e.createElementVNode(
+      i.value === "done" && k.value < Vl ? (e.openBlock(), e.createElementBlock("p", b$, [
+        P[2] || (P[2] = e.createElementVNode(
           "i",
           { class: "ri-alert-line" },
           null,
@@ -16677,9 +16694,9 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         controls: "",
         class: "mm-rec__audio",
         "data-test": "mm-rec-preview"
-      }, null, 8, b$)) : e.createCommentVNode("v-if", !0),
-      d.value ? (e.openBlock(), e.createElementBlock("p", _$, [
-        O[3] || (O[3] = e.createElementVNode(
+      }, null, 8, _$)) : e.createCommentVNode("v-if", !0),
+      d.value ? (e.openBlock(), e.createElementBlock("p", B$, [
+        P[3] || (P[3] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
           null,
@@ -16694,48 +16711,48 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       ])) : e.createCommentVNode("v-if", !0)
     ]));
   }
-}), Hl = /* @__PURE__ */ pe(w$, [["__scopeId", "data-v-ef0b9931"]]), S$ = {
+}), Hl = /* @__PURE__ */ pe(S$, [["__scopeId", "data-v-ef0b9931"]]), D$ = {
   class: "mm-sv",
   "data-test": "mm-voiceprint"
-}, D$ = { class: "mm-sp__head" }, C$ = { class: "ss-actions" }, T$ = ["disabled"], I$ = ["disabled", "title"], M$ = {
+}, C$ = { class: "mm-sp__head" }, T$ = { class: "ss-actions" }, I$ = ["disabled"], M$ = ["disabled", "title"], z$ = {
   key: 0,
   class: "ss-note warn"
-}, z$ = { class: "ss-muted mm-sv__tip" }, A$ = {
+}, A$ = { class: "ss-muted mm-sv__tip" }, j$ = {
   key: 2,
   class: "ss-note danger"
-}, j$ = {
+}, L$ = {
   key: 3,
   class: "mm-sv__picked",
   "data-test": "mm-vp-picked"
-}, L$ = {
+}, F$ = {
   class: "mm-sv__cov",
   "data-test": "mm-vp-coverage"
-}, F$ = { class: "mm-sv__num" }, O$ = { class: "mm-sv__bar" }, P$ = { class: "mm-bar" }, U$ = { class: "mm-sv__tools" }, R$ = {
+}, P$ = { class: "mm-sv__num" }, O$ = { class: "mm-sv__bar" }, U$ = { class: "mm-bar" }, R$ = { class: "mm-sv__tools" }, q$ = {
   class: "mm-subtabs",
   role: "tablist"
-}, q$ = ["aria-selected", "data-test", "onClick"], H$ = { class: "mm-search" }, K$ = ["placeholder", "aria-label"], W$ = { class: "ss-table-wrap" }, G$ = { class: "ss-table mm-sv__table" }, Y$ = { class: "mm-sv__ck" }, x$ = ["checked", "disabled", "aria-label", "title"], J$ = { class: "num" }, Q$ = { key: 0 }, X$ = {
+}, H$ = ["aria-selected", "data-test", "onClick"], K$ = { class: "mm-search" }, W$ = ["placeholder", "aria-label"], G$ = { class: "ss-table-wrap" }, Y$ = { class: "ss-table mm-sv__table" }, x$ = { class: "mm-sv__ck" }, J$ = ["checked", "disabled", "aria-label", "title"], Q$ = { class: "num" }, X$ = { key: 0 }, Z$ = {
   colspan: "7",
   class: "mm-sv__empty"
-}, Z$ = ["data-test"], eE = { class: "mm-sv__ck" }, tE = ["checked", "disabled", "aria-label", "title", "data-test", "onChange"], lE = ["data-test"], nE = { class: "mm-sv__st" }, aE = ["title"], oE = ["title", "data-test"], sE = ["title", "data-test"], rE = { class: "mono" }, iE = ["data-test"], cE = { class: "mono" }, dE = { class: "num" }, mE = ["disabled", "data-test", "onClick"], uE = ["disabled", "onClick"], pE = ["disabled", "data-test", "onClick"], vE = ["disabled", "data-test", "title", "onClick"], kE = ["disabled", "data-test", "onClick"], gE = ["disabled", "data-test", "onClick"], fE = ["disabled", "data-test", "onClick"], yE = ["disabled", "data-test", "onClick"], $E = ["disabled", "data-test", "onClick"], EE = ["onClick"], NE = { class: "mm-sv__foot" }, VE = ["aria-label"], hE = ["disabled", "aria-label"], bE = ["aria-current", "onClick"], _E = ["disabled", "aria-label"], BE = {
+}, eE = ["data-test"], tE = { class: "mm-sv__ck" }, lE = ["checked", "disabled", "aria-label", "title", "data-test", "onChange"], nE = ["data-test"], aE = { class: "mm-sv__st" }, oE = ["title"], sE = ["title", "data-test"], rE = ["title", "data-test"], iE = { class: "mono" }, cE = ["data-test"], dE = { class: "mono" }, mE = { class: "num" }, uE = ["disabled", "data-test", "onClick"], pE = ["disabled", "onClick"], vE = ["disabled", "data-test", "onClick"], kE = ["disabled", "data-test", "title", "onClick"], gE = ["disabled", "data-test", "onClick"], fE = ["disabled", "data-test", "onClick"], yE = ["disabled", "data-test", "onClick"], $E = ["disabled", "data-test", "onClick"], EE = ["disabled", "data-test", "onClick"], NE = ["onClick"], VE = { class: "mm-sv__foot" }, hE = ["aria-label"], bE = ["disabled", "aria-label"], _E = ["aria-current", "onClick"], BE = ["disabled", "aria-label"], wE = {
   class: "mm-sv__imp",
   "data-test": "mm-vp-import-dialog"
-}, wE = { class: "mm-sv__f" }, SE = { class: "mm-sv__f" }, DE = {
+}, SE = { class: "mm-sv__f" }, DE = { class: "mm-sv__f" }, CE = {
   key: 0,
   class: "ss-muted"
-}, CE = { class: "mm-sv__consent" }, TE = {
+}, TE = { class: "mm-sv__consent" }, IE = {
   key: 0,
   class: "ss-note danger"
-}, IE = ["disabled"], ME = {
+}, ME = ["disabled"], zE = {
   class: "mm-sv__imp",
   "data-test": "mm-vp-record-dialog"
-}, zE = { class: "mm-sv__f" }, AE = {
+}, AE = { class: "mm-sv__f" }, jE = {
   key: 0,
   class: "mm-sv__pick",
   "data-test": "mm-vp-rec-pick-hint"
-}, jE = { class: "mm-sv__consent" }, LE = ["disabled"], FE = { key: 0 }, OE = { key: 1 }, PE = {
+}, LE = { class: "mm-sv__consent" }, FE = ["disabled"], PE = { key: 0 }, OE = { key: 1 }, UE = {
   key: 1,
   class: "ss-note danger"
-}, UE = ["disabled"], RE = 8, qE = /* @__PURE__ */ e.defineComponent({
+}, RE = ["disabled"], qE = 8, HE = /* @__PURE__ */ e.defineComponent({
   __name: "SettingsVoiceprint",
   props: {
     people: {},
@@ -16747,7 +16764,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       { key: "all", title: t.t("全部人员") },
       { key: "missing", title: t.t("未采集") },
       { key: "collected", title: t.t("已采集") }
-    ], n = l, i = Me.useDialog(), k = be.useNotificationStore(), o = e.ref([]), d = e.ref(!1), a = e.ref(!1), m = e.ref(""), c = e.ref({}), E = e.ref(null), h = e.ref("all"), f = e.ref(""), b = e.ref(1), I = e.ref(!1), V = e.reactive({ personId: "", path: "", consent: !1 }), v = e.ref(""), p = e.ref(null), B = e.ref(!1), T = e.reactive({ personId: "", consent: !1, recorded: null }), z = e.ref(""), C = e.computed(() => !!ge.value?.pushChannel || !!ge.value?.wecomConnected), S = e.computed(() => ge.value?.me.person?.id || ""), O = e.computed(() => !!ge.value?.me.isAdmin);
+    ], n = l, i = Me.useDialog(), k = be.useNotificationStore(), o = e.ref([]), d = e.ref(!1), a = e.ref(!1), c = e.ref(""), m = e.ref({}), E = e.ref(null), h = e.ref("all"), f = e.ref(""), b = e.ref(1), I = e.ref(!1), V = e.reactive({ personId: "", path: "", consent: !1 }), v = e.ref(""), p = e.ref(null), B = e.ref(!1), T = e.reactive({ personId: "", consent: !1, recorded: null }), z = e.ref(""), C = e.computed(() => !!ge.value?.pushChannel || !!ge.value?.wecomConnected), S = e.computed(() => ge.value?.me.person?.id || ""), P = e.computed(() => !!ge.value?.me.isAdmin);
     function M(G) {
       const Q = G.collectedBy && G.collectedBy !== G.person.id ? t.t("{name} 代为采集", { name: G.collectedByName || G.collectedBy }) : t.t("本人采集");
       return t.t("{who}授权 · {by}", { who: G.consentBy && G.consentBy !== G.person.id ? G.consentByName || G.consentBy : t.t("本人"), by: Q });
@@ -16760,7 +16777,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       return (G.samples || []).map((Q) => t.t("{title}（{s} 秒）", { title: Q.meetingTitle || Q.meetingId, s: Q.seconds })).join(`
 `);
     }
-    const N = e.computed(() => ge.value?.pushChannel === "webhook"), A = e.computed(() => o.value.filter((G) => G.status === "collected").length), x = e.computed(() => Al(A.value, o.value.length)), ae = (G) => G === "all" ? o.value.length : o.value.filter((Q) => Q.status === G).length, le = e.computed(() => o.value.filter((G) => h.value === "all" || G.status === h.value).filter((G) => Zt(G.person, G.deptName, f.value)).sort((G, Q) => G.status === Q.status ? (Q.enrolledAt || 0) - (G.enrolledAt || 0) : G.status === "missing" ? -1 : 1)), L = e.computed(() => Fl(le.value, b.value, RE)), w = e.ref(/* @__PURE__ */ new Set()), J = e.ref(null), H = e.computed(() => w.value.size > 0), W = e.computed(() => le.value.filter((G) => !G.left).map((G) => G.person.id)), X = e.computed(() => Ol(w.value, W.value));
+    const N = e.computed(() => ge.value?.pushChannel === "webhook"), A = e.computed(() => o.value.filter((G) => G.status === "collected").length), x = e.computed(() => Al(A.value, o.value.length)), ae = (G) => G === "all" ? o.value.length : o.value.filter((Q) => Q.status === G).length, le = e.computed(() => o.value.filter((G) => h.value === "all" || G.status === h.value).filter((G) => Zt(G.person, G.deptName, f.value)).sort((G, Q) => G.status === Q.status ? (Q.enrolledAt || 0) - (G.enrolledAt || 0) : G.status === "missing" ? -1 : 1)), L = e.computed(() => Fl(le.value, b.value, qE)), w = e.ref(/* @__PURE__ */ new Set()), J = e.ref(null), H = e.computed(() => w.value.size > 0), W = e.computed(() => le.value.filter((G) => !G.left).map((G) => G.person.id)), X = e.computed(() => Pl(w.value, W.value));
     e.watch([X, J], ([G, Q]) => {
       Q && (Q.indeterminate = G === "some");
     }, { immediate: !0 });
@@ -16784,9 +16801,9 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           const Q = new Set(o.value.filter((ue) => !ue.left).map((ue) => ue.person.id)), ee = new Set([...w.value].filter((ue) => Q.has(ue)));
           ee.size !== w.value.size && (w.value = ee);
         }
-        m.value = "";
+        c.value = "";
       } catch (G) {
-        m.value = se.errorMessage(G);
+        c.value = se.errorMessage(G);
       } finally {
         d.value = !1;
       }
@@ -16809,30 +16826,30 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         for (const $e of G.links) $e?.personId && $e.url && (Q[$e.personId] = $e.url);
       const ee = ge.value?.me.person?.id, ue = At(G);
       if (ee && ue && !Q[ee] && (Q[ee] = ue), !Object.keys(Q).length) throw new Error(t.t("没拿到采集链接，请先在「手机端」开启手机页服务"));
-      return c.value = Q, Q;
+      return m.value = Q, Q;
     }
-    async function P() {
-      a.value = !0, m.value = "";
+    async function O() {
+      a.value = !0, c.value = "";
       try {
         const G = await F(), Q = fl(o.value, w.value, { fallbackAll: !0 }), ee = Q.rows.filter(($e) => G[$e.person.id]);
         if (!ee.length) throw new Error(t.t("没拿到所选员工的采集链接"));
         const ue = ee.map(($e) => `${$e.person.name}${$e.deptName ? ` · ${$e.deptName}` : ""}${t.t("：")}${G[$e.person.id]}`).join(`
 `);
-        await pt(ue) ? k.success(Q.mode === "picked" ? t.t("已复制所选 {n} 人的采集链接（每人一条，请分别发给本人）", { n: ee.length }) : Q.mode === "missing" ? t.t("已复制 {n} 位未采集员工的采集链接（每人一条，请分别发给本人）", { n: ee.length }) : t.t("已复制 {n} 人的采集链接", { n: ee.length })) : m.value = t.t("复制失败，请重试");
+        await pt(ue) ? k.success(Q.mode === "picked" ? t.t("已复制所选 {n} 人的采集链接（每人一条，请分别发给本人）", { n: ee.length }) : Q.mode === "missing" ? t.t("已复制 {n} 位未采集员工的采集链接（每人一条，请分别发给本人）", { n: ee.length }) : t.t("已复制 {n} 人的采集链接", { n: ee.length })) : c.value = t.t("复制失败，请重试");
       } catch (G) {
-        m.value = se.errorMessage(G);
+        c.value = se.errorMessage(G);
       } finally {
         a.value = !1;
       }
     }
     async function te(G) {
-      a.value = !0, m.value = "";
+      a.value = !0, c.value = "";
       try {
-        const ee = (c.value[G.person.id] ? c.value : await F())[G.person.id];
+        const ee = (m.value[G.person.id] ? m.value : await F())[G.person.id];
         if (!ee) throw new Error(t.t("没拿到 {name} 的采集链接", { name: G.person.name }));
         await pt(ee) && k.success(t.t("已复制 {name} 的采集链接", { name: G.person.name }));
       } catch (Q) {
-        m.value = se.errorMessage(Q);
+        c.value = se.errorMessage(Q);
       } finally {
         a.value = !1;
       }
@@ -16843,7 +16860,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         title: N.value ? t.t("发送到企微群") : t.t("推送到企微"),
         message: Q ? (N.value ? t.t("在企微群里发一条声纹采集邀请，点名提醒所选的 {n} 人？", { n: G.rows.length }) : t.t("给所选的 {n} 人逐个推送声纹采集卡片？", { n: G.rows.length })) + ee : N.value ? t.t("在企微群里发一条声纹采集邀请，点名提醒还没采集的人（已采集的不打扰）？") : t.t("给还没采集的人逐个推送声纹采集卡片（已采集的不打扰）？")
       })) {
-        a.value = !0, m.value = "", E.value = null;
+        a.value = !0, c.value = "", E.value = null;
         try {
           const $e = await ne(
             "voiceprint.send",
@@ -16851,7 +16868,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           );
           E.value = { sent: Number($e?.sent) || 0, failed: Array.isArray($e?.failed) ? $e.failed : [] }, $e?.skipped ? k.success(t.t("所有人都已采集过声纹，不用再发")) : E.value.failed.length || k.success($e?.group ? t.t("采集邀请已发到企微群") : t.t("采集卡片已推送到企微"));
         } catch ($e) {
-          m.value = se.errorMessage($e);
+          c.value = se.errorMessage($e);
         } finally {
           a.value = !1;
         }
@@ -16864,11 +16881,11 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         danger: !0,
         confirmLabel: t.t("删除")
       })) {
-        a.value = !0, m.value = "";
+        a.value = !0, c.value = "";
         try {
           await ne("voiceprint.delete", { personId: G.person.id }), k.success(t.t("已删除并撤回授权")), await me();
         } catch (ee) {
-          m.value = se.errorMessage(ee);
+          c.value = se.errorMessage(ee);
         } finally {
           a.value = !1;
         }
@@ -16881,11 +16898,11 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         confirmLabel: t.t("删除"),
         danger: !0
       })) {
-        a.value = !0, m.value = "";
+        a.value = !0, c.value = "";
         try {
           await ne("voiceprint.samples.clear", { personId: G.person.id }), k.success(t.t("已删除补充样本")), await me();
         } catch (ee) {
-          m.value = se.errorMessage(ee);
+          c.value = se.errorMessage(ee);
         } finally {
           a.value = !1;
         }
@@ -16899,11 +16916,11 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         confirmLabel: t.t("关闭并删除样本"),
         danger: !0
       }))) {
-        a.value = !0, m.value = "";
+        a.value = !0, c.value = "";
         try {
           await ne("voiceprint.autoLearn.set", { enabled: Q, ...G.person.id !== S.value ? { personId: G.person.id } : {} }), k.success(Q ? t.t("已开启：之后确认会议发言时会自动补充声纹") : t.t("已关闭并删除会议补充样本")), await me();
         } catch (ee) {
-          m.value = se.errorMessage(ee);
+          c.value = se.errorMessage(ee);
         } finally {
           a.value = !1;
         }
@@ -16947,8 +16964,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         }
       }
     }
-    return (G, Q) => (e.openBlock(), e.createElementBlock("div", S$, [
-      e.createElementVNode("header", D$, [
+    return (G, Q) => (e.openBlock(), e.createElementBlock("div", D$, [
+      e.createElementVNode("header", C$, [
         e.createElementVNode("div", null, [
           e.createElementVNode(
             "h3",
@@ -16965,13 +16982,13 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", C$, [
+        e.createElementVNode("div", T$, [
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn",
             disabled: a.value || H.value && !Z.value.rows.length,
             "data-test": "mm-vp-copy",
-            onClick: P
+            onClick: O
           }, [
             Q[16] || (Q[16] = e.createElementVNode(
               "i",
@@ -16985,7 +17002,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               1
               /* TEXT */
             )
-          ], 8, T$),
+          ], 8, I$),
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn primary",
@@ -17006,10 +17023,10 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               1
               /* TEXT */
             )
-          ], 8, I$)
+          ], 8, M$)
         ])
       ]),
-      C.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", M$, [
+      C.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", z$, [
         Q[18] || (Q[18] = e.createElementVNode(
           "i",
           { class: "ri-information-line" },
@@ -17025,7 +17042,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       ])),
       e.createElementVNode(
         "p",
-        z$,
+        A$,
         e.toDisplayString(G.$t("每人的采集链接都带本人令牌（等同免登），只能本人打开录自己的声纹；复制时按人一条一行。")),
         1
         /* TEXT */
@@ -17069,7 +17086,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         2
         /* CLASS */
       )) : e.createCommentVNode("v-if", !0),
-      m.value ? (e.openBlock(), e.createElementBlock("p", A$, [
+      c.value ? (e.openBlock(), e.createElementBlock("p", j$, [
         Q[19] || (Q[19] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -17078,12 +17095,12 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           /* CACHED */
         )),
         e.createTextVNode(
-          e.toDisplayString(m.value),
+          e.toDisplayString(c.value),
           1
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      H.value ? (e.openBlock(), e.createElementBlock("div", j$, [
+      H.value ? (e.openBlock(), e.createElementBlock("div", L$, [
         Q[20] || (Q[20] = e.createElementVNode(
           "i",
           { class: "ri-checkbox-multiple-line" },
@@ -17131,8 +17148,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("div", L$, [
-        e.createElementVNode("div", F$, [
+      e.createElementVNode("div", F$, [
+        e.createElementVNode("div", P$, [
           e.createElementVNode(
             "b",
             null,
@@ -17156,7 +17173,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           )
         ]),
         e.createElementVNode("div", O$, [
-          e.createElementVNode("i", P$, [
+          e.createElementVNode("i", U$, [
             e.createElementVNode(
               "b",
               {
@@ -17176,8 +17193,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           )
         ])
       ]),
-      e.createElementVNode("div", U$, [
-        e.createElementVNode("nav", R$, [
+      e.createElementVNode("div", R$, [
+        e.createElementVNode("nav", q$, [
           (e.openBlock(), e.createElementBlock(
             e.Fragment,
             null,
@@ -17204,7 +17221,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 1
                 /* TEXT */
               )
-            ], 10, q$)),
+            ], 10, H$)),
             64
             /* STABLE_FRAGMENT */
           ))
@@ -17216,7 +17233,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           -1
           /* CACHED */
         )),
-        e.createElementVNode("label", H$, [
+        e.createElementVNode("label", K$, [
           Q[22] || (Q[22] = e.createElementVNode(
             "i",
             {
@@ -17233,7 +17250,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             placeholder: G.$t("搜索员工"),
             "aria-label": G.$t("搜索员工"),
             onInput: Q[1] || (Q[1] = (ee) => b.value = 1)
-          }, null, 40, K$), [
+          }, null, 40, W$), [
             [e.vModelText, f.value]
           ])
         ]),
@@ -17276,11 +17293,11 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           )
         ])
       ]),
-      e.createElementVNode("div", W$, [
-        e.createElementVNode("table", G$, [
+      e.createElementVNode("div", G$, [
+        e.createElementVNode("table", Y$, [
           e.createElementVNode("thead", null, [
             e.createElementVNode("tr", null, [
-              e.createElementVNode("th", Y$, [
+              e.createElementVNode("th", x$, [
                 e.createElementVNode("input", {
                   ref_key: "allEl",
                   ref: J,
@@ -17291,7 +17308,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                   title: G.$t("全选当前筛选结果（共 {n} 人，跨分页）", { n: W.value.length }),
                   "data-test": "mm-vp-pick-all",
                   onChange: R
-                }, null, 40, x$)
+                }, null, 40, J$)
               ]),
               e.createElementVNode(
                 "th",
@@ -17330,7 +17347,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               ),
               e.createElementVNode(
                 "th",
-                J$,
+                Q$,
                 e.toDisplayString(G.$t("操作")),
                 1
                 /* TEXT */
@@ -17338,10 +17355,10 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             ])
           ]),
           e.createElementVNode("tbody", null, [
-            L.value.rows.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("tr", Q$, [
+            L.value.rows.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("tr", X$, [
               e.createElementVNode(
                 "td",
-                X$,
+                Z$,
                 e.toDisplayString(d.value ? G.$t("加载中…") : G.$t("没有符合条件的员工")),
                 1
                 /* TEXT */
@@ -17355,7 +17372,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 class: e.normalizeClass({ picked: w.value.has(ee.person.id) }),
                 "data-test": `mm-vp-row-${ee.person.id}`
               }, [
-                e.createElementVNode("td", eE, [
+                e.createElementVNode("td", tE, [
                   e.createElementVNode("input", {
                     type: "checkbox",
                     checked: w.value.has(ee.person.id),
@@ -17364,7 +17381,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                     title: ee.left ? G.$t("已离职，不能发送") : "",
                     "data-test": `mm-vp-pick-${ee.person.id}`,
                     onChange: (ue) => U(ee)
-                  }, null, 40, tE)
+                  }, null, 40, lE)
                 ]),
                 e.createElementVNode("td", null, [
                   e.createVNode(tt, {
@@ -17374,7 +17391,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                     key: 0,
                     class: "ss-chip warn mm-sv__left",
                     "data-test": `mm-vp-left-${ee.person.id}`
-                  }, e.toDisplayString(G.$t("已离职")), 9, lE)) : e.createCommentVNode("v-if", !0)
+                  }, e.toDisplayString(G.$t("已离职")), 9, nE)) : e.createCommentVNode("v-if", !0)
                 ]),
                 e.createElementVNode(
                   "td",
@@ -17384,17 +17401,17 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                   /* TEXT */
                 ),
                 e.createElementVNode("td", null, [
-                  e.createElementVNode("span", nE, [
+                  e.createElementVNode("span", aE, [
                     e.createElementVNode("span", {
                       class: e.normalizeClass(["ss-chip", ee.status === "collected" ? "ok" : "warn"]),
                       title: _(ee)
-                    }, e.toDisplayString(ee.status === "collected" ? G.$t("已采集") : G.$t("未采集")), 11, aE),
+                    }, e.toDisplayString(ee.status === "collected" ? G.$t("已采集") : G.$t("未采集")), 11, oE),
                     ee.needsUpdate ? (e.openBlock(), e.createElementBlock("span", {
                       key: 0,
                       class: "ss-chip warn",
                       title: G.$t("这份声纹是旧模型采的。本机已装更准的声纹模型，请本人用采集链接重录一次（只要有一位参会人还是旧声纹，整场就只能用旧模型认人）"),
                       "data-test": `mm-vp-old-${ee.person.id}`
-                    }, e.toDisplayString(G.$t("建议重录")), 9, oE)) : e.createCommentVNode("v-if", !0),
+                    }, e.toDisplayString(G.$t("建议重录")), 9, sE)) : e.createCommentVNode("v-if", !0),
                     ee.autoLearn ? (e.openBlock(), e.createElementBlock("span", {
                       key: 1,
                       class: "mm-sv__learn",
@@ -17413,10 +17430,10 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                         1
                         /* TEXT */
                       )
-                    ], 8, sE)) : e.createCommentVNode("v-if", !0)
+                    ], 8, rE)) : e.createCommentVNode("v-if", !0)
                   ])
                 ]),
-                e.createElementVNode("td", rE, [
+                e.createElementVNode("td", iE, [
                   e.createTextVNode(
                     e.toDisplayString(ee.consentAt ? e.unref(Ge)(ee.consentAt, !0) : "—") + " ",
                     1
@@ -17426,16 +17443,16 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                     key: 0,
                     class: "mm-sv__who",
                     "data-test": `mm-vp-who-${ee.person.id}`
-                  }, e.toDisplayString(M(ee)), 9, iE)) : e.createCommentVNode("v-if", !0)
+                  }, e.toDisplayString(M(ee)), 9, cE)) : e.createCommentVNode("v-if", !0)
                 ]),
                 e.createElementVNode(
                   "td",
-                  cE,
+                  dE,
                   e.toDisplayString(ee.enrolledAt ? e.unref(Ge)(ee.enrolledAt) : "—"),
                   1
                   /* TEXT */
                 ),
-                e.createElementVNode("td", dE, [
+                e.createElementVNode("td", mE, [
                   ee.status === "collected" && ee.left ? (e.openBlock(), e.createElementBlock("button", {
                     key: 0,
                     type: "button",
@@ -17443,7 +17460,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                     disabled: a.value,
                     "data-test": `mm-vp-del-${ee.person.id}`,
                     onClick: (ue) => ve(ee)
-                  }, e.toDisplayString(G.$t("删除（已离职）")), 9, mE)) : ee.status === "collected" ? (e.openBlock(), e.createElementBlock(
+                  }, e.toDisplayString(G.$t("删除（已离职）")), 9, uE)) : ee.status === "collected" ? (e.openBlock(), e.createElementBlock(
                     e.Fragment,
                     { key: 1 },
                     [
@@ -17457,7 +17474,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                             disabled: a.value,
                             "data-test": "mm-vp-learn-toggle",
                             onClick: (ue) => Be(ee)
-                          }, e.toDisplayString(ee.autoLearn ? G.$t("关闭会议补充") : G.$t("开启会议补充")), 9, uE),
+                          }, e.toDisplayString(ee.autoLearn ? G.$t("关闭会议补充") : G.$t("开启会议补充")), 9, pE),
                           Q[27] || (Q[27] = e.createElementVNode(
                             "span",
                             {
@@ -17471,7 +17488,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                         ],
                         64
                         /* STABLE_FRAGMENT */
-                      )) : O.value && ee.autoLearn ? (e.openBlock(), e.createElementBlock(
+                      )) : P.value && ee.autoLearn ? (e.openBlock(), e.createElementBlock(
                         e.Fragment,
                         { key: 1 },
                         [
@@ -17481,7 +17498,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                             disabled: a.value,
                             "data-test": `mm-vp-learn-off-${ee.person.id}`,
                             onClick: (ue) => Be(ee)
-                          }, e.toDisplayString(G.$t("关闭会议补充")), 9, pE),
+                          }, e.toDisplayString(G.$t("关闭会议补充")), 9, vE),
                           Q[28] || (Q[28] = e.createElementVNode(
                             "span",
                             {
@@ -17496,7 +17513,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                         64
                         /* STABLE_FRAGMENT */
                       )) : e.createCommentVNode("v-if", !0),
-                      ee.extraCount && (ee.person.id === S.value || O.value) ? (e.openBlock(), e.createElementBlock(
+                      ee.extraCount && (ee.person.id === S.value || P.value) ? (e.openBlock(), e.createElementBlock(
                         e.Fragment,
                         { key: 2 },
                         [
@@ -17507,7 +17524,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                             "data-test": `mm-vp-samples-clear-${ee.person.id}`,
                             title: y(ee),
                             onClick: (ue) => fe(ee)
-                          }, e.toDisplayString(G.$t("删除补充样本")), 9, vE),
+                          }, e.toDisplayString(G.$t("删除补充样本")), 9, kE),
                           Q[29] || (Q[29] = e.createElementVNode(
                             "span",
                             {
@@ -17532,7 +17549,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                             disabled: a.value,
                             "data-test": `mm-vp-copy-${ee.person.id}`,
                             onClick: (ue) => te(ee)
-                          }, e.toDisplayString(G.$t("复制重录链接")), 9, kE),
+                          }, e.toDisplayString(G.$t("复制重录链接")), 9, gE),
                           Q[30] || (Q[30] = e.createElementVNode(
                             "span",
                             {
@@ -17553,7 +17570,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                         disabled: a.value,
                         "data-test": `mm-vp-rec-${ee.person.id}`,
                         onClick: (ue) => _e(ee.person.id)
-                      }, e.toDisplayString(G.$t("现场重录")), 9, gE),
+                      }, e.toDisplayString(G.$t("现场重录")), 9, fE),
                       Q[31] || (Q[31] = e.createElementVNode(
                         "span",
                         {
@@ -17570,7 +17587,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                         disabled: a.value,
                         "data-test": `mm-vp-del-${ee.person.id}`,
                         onClick: (ue) => ve(ee)
-                      }, e.toDisplayString(G.$t("删除（撤回授权）")), 9, fE)
+                      }, e.toDisplayString(G.$t("删除（撤回授权）")), 9, yE)
                     ],
                     64
                     /* STABLE_FRAGMENT */
@@ -17584,7 +17601,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                         disabled: a.value,
                         "data-test": `mm-vp-rec-${ee.person.id}`,
                         onClick: (ue) => _e(ee.person.id)
-                      }, e.toDisplayString(G.$t("现场录音")), 9, yE),
+                      }, e.toDisplayString(G.$t("现场录音")), 9, $E),
                       Q[32] || (Q[32] = e.createElementVNode(
                         "span",
                         {
@@ -17601,7 +17618,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                         disabled: a.value,
                         "data-test": `mm-vp-copy-${ee.person.id}`,
                         onClick: (ue) => te(ee)
-                      }, e.toDisplayString(G.$t("复制链接")), 9, $E),
+                      }, e.toDisplayString(G.$t("复制链接")), 9, EE),
                       Q[33] || (Q[33] = e.createElementVNode(
                         "span",
                         {
@@ -17616,20 +17633,20 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                         type: "button",
                         class: "ss-link",
                         onClick: (ue) => ye(ee.person.id)
-                      }, e.toDisplayString(G.$t("代为采集")), 9, EE)
+                      }, e.toDisplayString(G.$t("代为采集")), 9, NE)
                     ],
                     64
                     /* STABLE_FRAGMENT */
                   ))
                 ])
-              ], 10, Z$))),
+              ], 10, eE))),
               128
               /* KEYED_FRAGMENT */
             ))
           ])
         ])
       ]),
-      e.createElementVNode("footer", NE, [
+      e.createElementVNode("footer", VE, [
         e.createElementVNode(
           "span",
           null,
@@ -17662,7 +17679,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               -1
               /* CACHED */
             )
-          ])], 8, hE),
+          ])], 8, bE),
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
@@ -17672,7 +17689,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               class: e.normalizeClass({ on: ee === L.value.page }),
               "aria-current": ee === L.value.page ? "page" : void 0,
               onClick: (ue) => b.value = ee
-            }, e.toDisplayString(ee), 11, bE))),
+            }, e.toDisplayString(ee), 11, _E))),
             128
             /* KEYED_FRAGMENT */
           )),
@@ -17689,8 +17706,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               -1
               /* CACHED */
             )
-          ])], 8, _E)
-        ], 8, VE)) : e.createCommentVNode("v-if", !0)
+          ])], 8, BE)
+        ], 8, hE)) : e.createCommentVNode("v-if", !0)
       ]),
       e.createVNode(jt, {
         open: I.value,
@@ -17733,11 +17750,11 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               1
               /* TEXT */
             )
-          ], 8, IE)
+          ], 8, ME)
         ]),
         default: e.withCtx(() => [
-          e.createElementVNode("div", BE, [
-            e.createElementVNode("div", wE, [
+          e.createElementVNode("div", wE, [
+            e.createElementVNode("div", SE, [
               e.createElementVNode(
                 "span",
                 null,
@@ -17754,7 +17771,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 "max-height": 200
               }, null, 8, ["modelValue", "people", "depts"])
             ]),
-            e.createElementVNode("label", SE, [
+            e.createElementVNode("label", DE, [
               e.createElementVNode(
                 "span",
                 null,
@@ -17778,13 +17795,13 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               ),
               V.path ? (e.openBlock(), e.createElementBlock(
                 "small",
-                DE,
+                CE,
                 e.toDisplayString(V.path),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
             ]),
-            e.createElementVNode("label", CE, [
+            e.createElementVNode("label", TE, [
               e.withDirectives(e.createElementVNode(
                 "input",
                 {
@@ -17806,7 +17823,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 /* TEXT */
               )
             ]),
-            v.value ? (e.openBlock(), e.createElementBlock("p", TE, [
+            v.value ? (e.openBlock(), e.createElementBlock("p", IE, [
               Q[37] || (Q[37] = e.createElementVNode(
                 "i",
                 { class: "ri-error-warning-line" },
@@ -17866,11 +17883,11 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               1
               /* TEXT */
             )
-          ], 8, UE)
+          ], 8, RE)
         ]),
         default: e.withCtx(() => [
-          e.createElementVNode("div", ME, [
-            e.createElementVNode("div", zE, [
+          e.createElementVNode("div", zE, [
+            e.createElementVNode("div", AE, [
               e.createElementVNode(
                 "span",
                 null,
@@ -17888,7 +17905,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               }, null, 8, ["modelValue", "people", "depts"]),
               T.personId ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
                 "small",
-                AE,
+                jE,
                 e.toDisplayString(G.$t("先选被采集的是谁：不会默认成你自己，免得把别人的声音记到你名下")),
                 1
                 /* TEXT */
@@ -17901,13 +17918,13 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               onRecorded: Q[11] || (Q[11] = (ee) => T.recorded = ee),
               onReset: Q[12] || (Q[12] = (ee) => T.recorded = null)
             }, null, 8, ["script", "disabled"])) : e.createCommentVNode("v-if", !0),
-            e.createElementVNode("label", jE, [
+            e.createElementVNode("label", LE, [
               e.withDirectives(e.createElementVNode("input", {
                 "onUpdate:modelValue": Q[13] || (Q[13] = (ee) => T.consent = ee),
                 type: "checkbox",
                 disabled: !T.personId,
                 "data-test": "mm-vp-rec-consent"
-              }, null, 8, LE), [
+              }, null, 8, FE), [
                 [e.vModelCheckbox, T.consent]
               ]),
               T.personId ? (e.openBlock(), e.createElementBlock(
@@ -17918,13 +17935,13 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 /* TEXT */
               )) : (e.openBlock(), e.createElementBlock(
                 "span",
-                FE,
+                PE,
                 e.toDisplayString(G.$t("选好员工后在这里确认授权")),
                 1
                 /* TEXT */
               ))
             ]),
-            z.value ? (e.openBlock(), e.createElementBlock("p", PE, [
+            z.value ? (e.openBlock(), e.createElementBlock("p", UE, [
               Q[38] || (Q[38] = e.createElementVNode(
                 "i",
                 { class: "ri-error-warning-line" },
@@ -17945,42 +17962,42 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       }, 8, ["open", "title", "description"])
     ]));
   }
-}), HE = /* @__PURE__ */ pe(qE, [["__scopeId", "data-v-69ad4877"]]), KE = {
+}), KE = /* @__PURE__ */ pe(HE, [["__scopeId", "data-v-69ad4877"]]), WE = {
   class: "mm-so",
   "data-test": "mm-org"
-}, WE = { class: "mm-sp__head" }, GE = { class: "ss-actions" }, YE = ["disabled"], xE = ["disabled"], JE = {
+}, GE = { class: "mm-sp__head" }, YE = { class: "ss-actions" }, xE = ["disabled"], JE = ["disabled"], QE = {
   key: 0,
   class: "ss-note warn"
-}, QE = {
+}, XE = {
   key: 1,
   class: "ss-note warn",
   "data-test": "mm-org-warnings"
-}, XE = {
+}, ZE = {
   key: 2,
   class: "ss-note danger"
-}, ZE = {
+}, eN = {
   key: 3,
   class: "mm-so__last",
   "data-test": "mm-org-last"
-}, eN = { class: "mm-so__lasthead" }, tN = {
+}, tN = { class: "mm-so__lasthead" }, lN = {
   key: 0,
   class: "ss-chip bad"
-}, lN = {
+}, nN = {
   key: 0,
   class: "ss-note danger"
-}, nN = { class: "mm-so__diff" }, aN = ["disabled", "aria-expanded", "onClick"], oN = {
+}, aN = { class: "mm-so__diff" }, oN = ["disabled", "aria-expanded", "onClick"], sN = {
   key: 1,
   class: "mm-so__names"
-}, sN = {
+}, rN = {
   key: 4,
   class: "ss-muted"
-}, rN = { class: "mm-so__cols" }, iN = ["aria-label"], cN = { class: "mm-so__cap" }, dN = ["data-test", "onClick"], mN = {
+}, iN = { class: "mm-so__cols" }, cN = ["aria-label"], dN = { class: "mm-so__cap" }, mN = ["data-test", "onClick"], uN = {
   key: 0,
   class: "ss-muted"
-}, uN = { class: "ss-table-wrap" }, pN = { class: "ss-table" }, vN = { key: 0 }, kN = {
+}, pN = { class: "ss-table-wrap" }, vN = { class: "ss-table" }, kN = { key: 0 }, gN = {
   colspan: "7",
   class: "mm-so__empty"
-}, gN = ["data-test"], fN = ["placeholder"], yN = ["placeholder"], $N = { class: "mm-so__ops" }, EN = ["disabled", "onClick"], NN = ["title"], VN = { class: "mono" }, hN = { class: "mm-so__ops" }, bN = ["data-test", "onClick"], _N = /* @__PURE__ */ e.defineComponent({
+}, fN = ["data-test"], yN = ["placeholder"], $N = ["placeholder"], EN = { class: "mm-so__ops" }, NN = ["disabled", "onClick"], VN = ["title"], hN = { class: "mono" }, bN = { class: "mm-so__ops" }, _N = ["data-test", "onClick"], BN = /* @__PURE__ */ e.defineComponent({
   __name: "SettingsOrg",
   props: {
     people: {},
@@ -17992,7 +18009,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       { key: "added", title: t.t("新增") },
       { key: "changed", title: t.t("变更") },
       { key: "left", title: t.t("离职") }
-    ], i = l, k = r, o = be.useNotificationStore(), d = e.ref(!1), a = e.ref(""), m = e.ref(null), c = e.ref(""), E = e.ref(""), h = e.computed(() => !!ge.value?.wecomConnected), f = (y) => ge.value?.org.source !== "demo" || !!y.wecomIdManual, b = (y) => y.mobile || y.wecomUserId && f(y) ? t.t("群消息能提醒到本人") : t.t("没有手机号和企微账号：群消息里只写姓名"), I = e.ref(""), V = e.reactive({ mobile: "", wecomUserId: "" });
+    ], i = l, k = r, o = be.useNotificationStore(), d = e.ref(!1), a = e.ref(""), c = e.ref(null), m = e.ref(""), E = e.ref(""), h = e.computed(() => !!ge.value?.wecomConnected), f = (y) => ge.value?.org.source !== "demo" || !!y.wecomIdManual, b = (y) => y.mobile || y.wecomUserId && f(y) ? t.t("群消息能提醒到本人") : t.t("没有手机号和企微账号：群消息里只写姓名"), I = e.ref(""), V = e.reactive({ mobile: "", wecomUserId: "" });
     function v(y) {
       I.value = y.id, V.mobile = y.mobile || "", V.wecomUserId = y.wecomUserId && f(y) ? y.wecomUserId : "";
     }
@@ -18012,14 +18029,14 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       try {
         const y = await ne("org.importFile");
         if (!y) return;
-        m.value = y, o.success(t.t("导入完成：新增 {a}、变更 {b}、离职 {c}", { a: y.added.length, b: y.changed.length, c: y.left.length })), k("changed");
+        c.value = y, o.success(t.t("导入完成：新增 {a}、变更 {b}、离职 {c}", { a: y.added.length, b: y.changed.length, c: y.left.length })), k("changed");
       } catch (y) {
         a.value = se.errorMessage(y);
       } finally {
         d.value = !1;
       }
     }
-    const T = e.computed(() => m.value ?? ge.value?.org.lastSync ?? null), z = e.computed(() => i.people.filter((y) => y.deptId === E.value && !y.left)), C = (y) => i.people.find((N) => N.id === y)?.name || y, S = (y) => i.people.filter((N) => N.deptId === y && !N.left).length, O = (y) => y.leaderIds.map(C).join(t.t("、")), M = (y) => {
+    const T = e.computed(() => c.value ?? ge.value?.org.lastSync ?? null), z = e.computed(() => i.people.filter((y) => y.deptId === E.value && !y.left)), C = (y) => i.people.find((N) => N.id === y)?.name || y, S = (y) => i.people.filter((N) => N.deptId === y && !N.left).length, P = (y) => y.leaderIds.map(C).join(t.t("、")), M = (y) => {
       const N = i.depts.find((A) => A.id === E.value);
       return N ? N.leaderIds.indexOf(y) + 1 : 0;
     };
@@ -18030,15 +18047,15 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       d.value = !0, a.value = "";
       try {
         const y = await ne("org.sync");
-        m.value = y, y?.error ? a.value = we(y.error, t.t("同步出错")) : o.success(t.t("同步完成：新增 {a}、变更 {b}、离职 {c}", { a: y?.added?.length ?? 0, b: y?.changed?.length ?? 0, c: y?.left?.length ?? 0 })), k("changed");
+        c.value = y, y?.error ? a.value = we(y.error, t.t("同步出错")) : o.success(t.t("同步完成：新增 {a}、变更 {b}、离职 {c}", { a: y?.added?.length ?? 0, b: y?.changed?.length ?? 0, c: y?.left?.length ?? 0 })), k("changed");
       } catch (y) {
         a.value = se.errorMessage(y);
       } finally {
         d.value = !1;
       }
     }
-    return (y, N) => (e.openBlock(), e.createElementBlock("div", KE, [
-      e.createElementVNode("header", WE, [
+    return (y, N) => (e.openBlock(), e.createElementBlock("div", WE, [
+      e.createElementVNode("header", GE, [
         e.createElementVNode("div", null, [
           e.createElementVNode(
             "h3",
@@ -18081,7 +18098,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             ])
           ])
         ]),
-        e.createElementVNode("div", GE, [
+        e.createElementVNode("div", YE, [
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn",
@@ -18101,7 +18118,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               1
               /* TEXT */
             )
-          ], 8, YE),
+          ], 8, xE),
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn primary",
@@ -18123,10 +18140,10 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               1
               /* TEXT */
             )
-          ], 8, xE)
+          ], 8, JE)
         ])
       ]),
-      h.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", JE, [
+      h.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", QE, [
         N[6] || (N[6] = e.createElementVNode(
           "i",
           { class: "ri-information-line" },
@@ -18140,7 +18157,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           /* TEXT */
         )
       ])),
-      T.value?.warnings?.length ? (e.openBlock(), e.createElementBlock("div", QE, [
+      T.value?.warnings?.length ? (e.openBlock(), e.createElementBlock("div", XE, [
         N[7] || (N[7] = e.createElementVNode(
           "i",
           { class: "ri-alert-line" },
@@ -18164,7 +18181,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           ))
         ])
       ])) : e.createCommentVNode("v-if", !0),
-      a.value ? (e.openBlock(), e.createElementBlock("p", XE, [
+      a.value ? (e.openBlock(), e.createElementBlock("p", ZE, [
         N[8] || (N[8] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -18178,8 +18195,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      T.value ? (e.openBlock(), e.createElementBlock("section", ZE, [
-        e.createElementVNode("div", eN, [
+      T.value ? (e.openBlock(), e.createElementBlock("section", eN, [
+        e.createElementVNode("div", tN, [
           e.createElementVNode(
             "strong",
             null,
@@ -18212,7 +18229,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           ),
           T.value.error ? (e.openBlock(), e.createElementBlock(
             "span",
-            tN,
+            lN,
             e.toDisplayString(y.$t("同步出错")),
             1
             /* TEXT */
@@ -18220,12 +18237,12 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         ]),
         T.value.error ? (e.openBlock(), e.createElementBlock(
           "p",
-          lN,
+          nN,
           e.toDisplayString(e.unref(we)(T.value.error, y.$t("同步出错"))),
           1
           /* TEXT */
         )) : e.createCommentVNode("v-if", !0),
-        e.createElementVNode("ul", nN, [
+        e.createElementVNode("ul", aN, [
           (e.openBlock(), e.createElementBlock(
             e.Fragment,
             null,
@@ -18239,8 +18256,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 e.createElementVNode("button", {
                   type: "button",
                   disabled: !T.value[A.key].length,
-                  "aria-expanded": c.value === A.key,
-                  onClick: (x) => c.value = c.value === A.key ? "" : A.key
+                  "aria-expanded": m.value === A.key,
+                  onClick: (x) => m.value = m.value === A.key ? "" : A.key
                 }, [
                   e.createElementVNode(
                     "b",
@@ -18256,7 +18273,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                     1
                     /* TEXT */
                   )
-                ], 8, aN)
+                ], 8, oN)
               ],
               2
               /* CLASS */
@@ -18265,28 +18282,28 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             /* STABLE_FRAGMENT */
           ))
         ]),
-        c.value && T.value[c.value].length ? (e.openBlock(), e.createElementBlock(
+        m.value && T.value[m.value].length ? (e.openBlock(), e.createElementBlock(
           "p",
-          oN,
-          e.toDisplayString(T.value[c.value].map(C).join(y.$t("、"))),
+          sN,
+          e.toDisplayString(T.value[m.value].map(C).join(y.$t("、"))),
           1
           /* TEXT */
         )) : e.createCommentVNode("v-if", !0)
       ])) : (e.openBlock(), e.createElementBlock(
         "p",
-        sN,
+        rN,
         e.toDisplayString(y.$t("还没有同步过")),
         1
         /* TEXT */
       )),
-      e.createElementVNode("div", rN, [
+      e.createElementVNode("div", iN, [
         e.createElementVNode("nav", {
           class: "mm-so__depts",
           "aria-label": y.$t("部门")
         }, [
           e.createElementVNode(
             "p",
-            cN,
+            dN,
             e.toDisplayString(y.$t("部门（{n}）", { n: l.depts.length })),
             1
             /* TEXT */
@@ -18311,24 +18328,24 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               e.createElementVNode(
                 "small",
                 null,
-                e.toDisplayString(y.$t("{n} 人", { n: S(A.id) })) + " · " + e.toDisplayString(y.$t("负责人 {names}", { names: O(A) || "—" })),
+                e.toDisplayString(y.$t("{n} 人", { n: S(A.id) })) + " · " + e.toDisplayString(y.$t("负责人 {names}", { names: P(A) || "—" })),
                 1
                 /* TEXT */
               )
-            ], 10, dN))),
+            ], 10, mN))),
             128
             /* KEYED_FRAGMENT */
           )),
           l.depts.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
             "p",
-            mN,
+            uN,
             e.toDisplayString(y.$t("还没有部门")),
             1
             /* TEXT */
           ))
-        ], 8, iN),
-        e.createElementVNode("div", uN, [
-          e.createElementVNode("table", pN, [
+        ], 8, cN),
+        e.createElementVNode("div", pN, [
+          e.createElementVNode("table", vN, [
             e.createElementVNode("thead", null, [
               e.createElementVNode("tr", null, [
                 e.createElementVNode(
@@ -18383,10 +18400,10 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               ])
             ]),
             e.createElementVNode("tbody", null, [
-              z.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("tr", vN, [
+              z.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("tr", kN, [
                 e.createElementVNode(
                   "td",
-                  kN,
+                  gN,
                   e.toDisplayString(y.$t("这个部门没有成员")),
                   1
                   /* TEXT */
@@ -18441,7 +18458,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                           placeholder: y.$t("企微账号"),
                           spellcheck: "false",
                           "data-test": "mm-org-edit-uid"
-                        }, null, 8, fN), [
+                        }, null, 8, yN), [
                           [e.vModelText, V.wecomUserId]
                         ])
                       ]),
@@ -18452,18 +18469,18 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                           type: "tel",
                           placeholder: y.$t("手机号"),
                           "data-test": "mm-org-edit-mobile"
-                        }, null, 8, yN), [
+                        }, null, 8, $N), [
                           [e.vModelText, V.mobile]
                         ])
                       ]),
-                      e.createElementVNode("td", $N, [
+                      e.createElementVNode("td", EN, [
                         e.createElementVNode("button", {
                           type: "button",
                           class: "ss-link",
                           disabled: d.value,
                           "data-test": "mm-org-edit-save",
                           onClick: (x) => p(A)
-                        }, e.toDisplayString(y.$t("保存")), 9, EN),
+                        }, e.toDisplayString(y.$t("保存")), 9, NN),
                         e.createElementVNode(
                           "button",
                           {
@@ -18486,27 +18503,27 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                       e.createElementVNode("td", {
                         class: "mono",
                         title: b(A)
-                      }, e.toDisplayString(A.wecomUserId && f(A) ? A.wecomUserId : "—"), 9, NN),
+                      }, e.toDisplayString(A.wecomUserId && f(A) ? A.wecomUserId : "—"), 9, VN),
                       e.createElementVNode(
                         "td",
-                        VN,
+                        hN,
                         e.toDisplayString(A.mobile || "—"),
                         1
                         /* TEXT */
                       ),
-                      e.createElementVNode("td", hN, [
+                      e.createElementVNode("td", bN, [
                         e.createElementVNode("button", {
                           type: "button",
                           class: "ss-link",
                           "data-test": `mm-org-edit-${A.id}`,
                           onClick: (x) => v(A)
-                        }, e.toDisplayString(y.$t("编辑")), 9, bN)
+                        }, e.toDisplayString(y.$t("编辑")), 9, _N)
                       ])
                     ],
                     64
                     /* STABLE_FRAGMENT */
                   ))
-                ], 8, gN))),
+                ], 8, fN))),
                 128
                 /* KEYED_FRAGMENT */
               ))
@@ -18516,16 +18533,16 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       ])
     ]));
   }
-}), BN = /* @__PURE__ */ pe(_N, [["__scopeId", "data-v-2128e70b"]]), wN = {
+}), wN = /* @__PURE__ */ pe(BN, [["__scopeId", "data-v-2128e70b"]]), SN = {
   class: "mm-sr",
   "data-test": "mm-roles"
-}, SN = { class: "mm-sp__head" }, DN = {
+}, DN = { class: "mm-sp__head" }, CN = {
   key: 0,
   class: "ss-note danger"
-}, CN = { class: "mm-sr__cols" }, TN = { class: "mm-sr__card" }, IN = { class: "ss-muted" }, MN = { class: "mm-sr__card" }, zN = { class: "ss-muted" }, AN = {
+}, TN = { class: "mm-sr__cols" }, IN = { class: "mm-sr__card" }, MN = { class: "ss-muted" }, zN = { class: "mm-sr__card" }, AN = { class: "ss-muted" }, jN = {
   key: 1,
   class: "ss-note warn"
-}, jN = { class: "ss-actions" }, LN = ["disabled"], FN = /* @__PURE__ */ e.defineComponent({
+}, LN = { class: "ss-actions" }, FN = ["disabled"], PN = /* @__PURE__ */ e.defineComponent({
   __name: "SettingsRoles",
   props: {
     settings: {},
@@ -18534,22 +18551,22 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
   },
   emits: ["saved"],
   setup(l, { emit: r }) {
-    const n = l, i = r, k = Me.useDialog(), o = be.useNotificationStore(), d = e.ref(!1), a = e.ref(""), m = e.reactive({ adminIds: [], projectCreatorIds: [] }), c = (v, p) => v.length === p.length && v.every((B) => p.includes(B)), E = e.computed(() => !c(m.adminIds, n.settings.adminIds) || !c(m.projectCreatorIds, n.settings.projectCreatorIds)), h = e.computed(() => ge.value?.me.person?.id || ""), f = e.computed(() => !!h.value && n.settings.adminIds.includes(h.value) && !m.adminIds.includes(h.value));
+    const n = l, i = r, k = Me.useDialog(), o = be.useNotificationStore(), d = e.ref(!1), a = e.ref(""), c = e.reactive({ adminIds: [], projectCreatorIds: [] }), m = (v, p) => v.length === p.length && v.every((B) => p.includes(B)), E = e.computed(() => !m(c.adminIds, n.settings.adminIds) || !m(c.projectCreatorIds, n.settings.projectCreatorIds)), h = e.computed(() => ge.value?.me.person?.id || ""), f = e.computed(() => !!h.value && n.settings.adminIds.includes(h.value) && !c.adminIds.includes(h.value));
     let b = { adminIds: [...n.settings.adminIds], projectCreatorIds: [...n.settings.projectCreatorIds] };
     function I() {
-      b = { adminIds: [...n.settings.adminIds], projectCreatorIds: [...n.settings.projectCreatorIds] }, m.adminIds = [...b.adminIds], m.projectCreatorIds = [...b.projectCreatorIds];
+      b = { adminIds: [...n.settings.adminIds], projectCreatorIds: [...n.settings.projectCreatorIds] }, c.adminIds = [...b.adminIds], c.projectCreatorIds = [...b.projectCreatorIds];
     }
     I(), e.watch(() => n.settings, (v) => {
       const p = { adminIds: [...v.adminIds], projectCreatorIds: [...v.projectCreatorIds] };
-      for (const B of ["adminIds", "projectCreatorIds"]) c(m[B], b[B]) && (m[B] = [...p[B]]);
+      for (const B of ["adminIds", "projectCreatorIds"]) m(c[B], b[B]) && (c[B] = [...p[B]]);
       b = p;
     });
     async function V() {
       if (!(f.value && !await k.confirm({ title: t.t("去掉自己的管理员"), message: t.t("保存后你将无法再进入系统设置，确定吗？"), danger: !0 }))) {
         d.value = !0, a.value = "";
         try {
-          const v = await ne("settings.save", { patch: { adminIds: m.adminIds, projectCreatorIds: m.projectCreatorIds } });
-          b = { adminIds: [...m.adminIds], projectCreatorIds: [...m.projectCreatorIds] }, o.success(t.t("角色权限已保存")), i("saved", v);
+          const v = await ne("settings.save", { patch: { adminIds: c.adminIds, projectCreatorIds: c.projectCreatorIds } });
+          b = { adminIds: [...c.adminIds], projectCreatorIds: [...c.projectCreatorIds] }, o.success(t.t("角色权限已保存")), i("saved", v);
         } catch (v) {
           a.value = se.errorMessage(v);
         } finally {
@@ -18557,8 +18574,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         }
       }
     }
-    return (v, p) => (e.openBlock(), e.createElementBlock("div", wN, [
-      e.createElementVNode("header", SN, [
+    return (v, p) => (e.openBlock(), e.createElementBlock("div", SN, [
+      e.createElementVNode("header", DN, [
         e.createElementVNode("div", null, [
           e.createElementVNode(
             "h3",
@@ -18576,7 +18593,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           )
         ])
       ]),
-      a.value ? (e.openBlock(), e.createElementBlock("p", DN, [
+      a.value ? (e.openBlock(), e.createElementBlock("p", CN, [
         p[2] || (p[2] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -18590,55 +18607,55 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("div", CN, [
-        e.createElementVNode("section", TN, [
+      e.createElementVNode("div", TN, [
+        e.createElementVNode("section", IN, [
           e.createElementVNode(
             "h4",
             null,
-            e.toDisplayString(v.$t("管理员（{n}）", { n: m.adminIds.length })),
+            e.toDisplayString(v.$t("管理员（{n}）", { n: c.adminIds.length })),
             1
             /* TEXT */
           ),
           e.createElementVNode(
             "p",
-            IN,
+            MN,
             e.toDisplayString(v.$t("管理员可以进入系统设置、代办与演示时切换当前身份，也可以新建项目。至少保留一位。")),
             1
             /* TEXT */
           ),
           e.createVNode(lt, {
-            modelValue: m.adminIds,
-            "onUpdate:modelValue": p[0] || (p[0] = (B) => m.adminIds = B),
+            modelValue: c.adminIds,
+            "onUpdate:modelValue": p[0] || (p[0] = (B) => c.adminIds = B),
             people: l.people,
             depts: l.depts,
             "max-height": 260
           }, null, 8, ["modelValue", "people", "depts"])
         ]),
-        e.createElementVNode("section", MN, [
+        e.createElementVNode("section", zN, [
           e.createElementVNode(
             "h4",
             null,
-            e.toDisplayString(v.$t("可新建项目的人（{n}）", { n: m.projectCreatorIds.length })),
+            e.toDisplayString(v.$t("可新建项目的人（{n}）", { n: c.projectCreatorIds.length })),
             1
             /* TEXT */
           ),
           e.createElementVNode(
             "p",
-            zN,
+            AN,
             e.toDisplayString(v.$t("除管理员外，还有谁可以新建项目；建项目时指定的项目负责人不需要在这里。")),
             1
             /* TEXT */
           ),
           e.createVNode(lt, {
-            modelValue: m.projectCreatorIds,
-            "onUpdate:modelValue": p[1] || (p[1] = (B) => m.projectCreatorIds = B),
+            modelValue: c.projectCreatorIds,
+            "onUpdate:modelValue": p[1] || (p[1] = (B) => c.projectCreatorIds = B),
             people: l.people,
             depts: l.depts,
             "max-height": 260
           }, null, 8, ["modelValue", "people", "depts"])
         ])
       ]),
-      f.value ? (e.openBlock(), e.createElementBlock("p", AN, [
+      f.value ? (e.openBlock(), e.createElementBlock("p", jN, [
         p[3] || (p[3] = e.createElementVNode(
           "i",
           { class: "ri-alert-line" },
@@ -18652,11 +18669,11 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("div", jN, [
+      e.createElementVNode("div", LN, [
         e.createElementVNode("button", {
           type: "button",
           class: "ss-btn primary",
-          disabled: d.value || !E.value || !m.adminIds.length,
+          disabled: d.value || !E.value || !c.adminIds.length,
           "data-test": "mm-roles-save",
           onClick: V
         }, [
@@ -18674,7 +18691,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             1
             /* TEXT */
           )
-        ], 8, LN),
+        ], 8, FN),
         E.value ? (e.openBlock(), e.createElementBlock(
           "button",
           {
@@ -18690,53 +18707,53 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       ])
     ]));
   }
-}), ON = /* @__PURE__ */ pe(FN, [["__scopeId", "data-v-5a57acc8"]]), PN = {
+}), ON = /* @__PURE__ */ pe(PN, [["__scopeId", "data-v-5a57acc8"]]), UN = {
   class: "mm-asr",
   "data-test": "mm-asr"
-}, UN = ["aria-label"], RN = ["aria-checked"], qN = ["aria-checked"], HN = {
+}, RN = ["aria-label"], qN = ["aria-checked"], HN = ["aria-checked"], KN = {
   key: 0,
   class: "ss-muted"
-}, KN = { class: "mm-asr__tag" }, WN = {
+}, WN = { class: "mm-asr__tag" }, GN = {
   key: 0,
   class: "ss-chip ok",
   "data-test": "mm-asr-best-ready"
-}, GN = { class: "mm-asr__facts" }, YN = {
+}, YN = { class: "mm-asr__facts" }, xN = {
   key: 0,
   class: "ss-note warn mm-asr__why"
-}, xN = { class: "mm-asr__act" }, JN = ["disabled"], QN = { key: 0 }, XN = ["disabled"], ZN = {
+}, JN = { class: "mm-asr__act" }, QN = ["disabled"], XN = { key: 0 }, ZN = ["disabled"], eV = {
   class: "mm-asr__more",
   "data-test": "mm-asr-more"
-}, eV = { class: "ss-table-wrap" }, tV = { class: "ss-table mm-asr__table" }, lV = { class: "num" }, nV = { class: "num" }, aV = { class: "num" }, oV = { class: "num" }, sV = { class: "num" }, rV = ["data-test"], iV = { class: "num" }, cV = { class: "num" }, dV = { class: "num" }, mV = { class: "num" }, uV = { class: "num" }, pV = { class: "mm-asr__cell-act" }, vV = { class: "ss-chip ok" }, kV = ["disabled", "data-test", "onClick"], gV = ["disabled", "data-test", "onClick"], fV = {
+}, tV = { class: "ss-table-wrap" }, lV = { class: "ss-table mm-asr__table" }, nV = { class: "num" }, aV = { class: "num" }, oV = { class: "num" }, sV = { class: "num" }, rV = { class: "num" }, iV = ["data-test"], cV = { class: "num" }, dV = { class: "num" }, mV = { class: "num" }, uV = { class: "num" }, pV = { class: "num" }, vV = { class: "mm-asr__cell-act" }, kV = { class: "ss-chip ok" }, gV = ["disabled", "data-test", "onClick"], fV = ["disabled", "data-test", "onClick"], yV = {
   key: 2,
   class: "ss-muted"
-}, yV = { class: "ss-muted mm-asr__src" }, $V = { class: "ss-field mm-asr__pref" }, EV = { value: "auto" }, NV = {
+}, $V = { class: "ss-muted mm-asr__src" }, EV = { class: "ss-field mm-asr__pref" }, NV = { value: "auto" }, VV = {
   key: 2,
   class: "mm-asr__cloud",
   "data-test": "mm-asr-cloud"
-}, VV = { class: "ss-field" }, hV = { value: "dashscope" }, bV = { value: "siliconflow" }, _V = { value: "custom" }, BV = { class: "ss-field" }, wV = { class: "ss-field" }, SV = { id: "mm-asr-models" }, DV = ["value"], CV = { class: "ss-field" }, TV = {
+}, hV = { class: "ss-field" }, bV = { value: "dashscope" }, _V = { value: "siliconflow" }, BV = { value: "custom" }, wV = { class: "ss-field" }, SV = { class: "ss-field" }, DV = { id: "mm-asr-models" }, CV = ["value"], TV = { class: "ss-field" }, IV = {
   key: 0,
   class: "mm-asr__set"
-}, IV = { class: "mm-asr__secret" }, MV = ["type", "placeholder"], zV = ["title"], AV = { class: "ss-note info" }, jV = { class: "mm-asr__act" }, LV = ["disabled"], FV = ["disabled"], OV = ["disabled"], PV = {
+}, MV = { class: "mm-asr__secret" }, zV = ["type", "placeholder"], AV = ["title"], jV = { class: "ss-note info" }, LV = { class: "mm-asr__act" }, FV = ["disabled"], PV = ["disabled"], OV = ["disabled"], UV = {
   key: 3,
   class: "mm-asr__bar",
   "data-test": "mm-asr-bar"
-}, UV = {
+}, RV = {
   key: 4,
   class: "ss-muted mono mm-asr__log",
   "data-test": "mm-asr-log"
-}, RV = {
+}, qV = {
   key: 5,
   class: "ss-note danger",
   "data-test": "mm-asr-error"
-}, qV = /* @__PURE__ */ e.defineComponent({
+}, HV = /* @__PURE__ */ e.defineComponent({
   __name: "AsrModelPicker",
   emits: ["changed"],
   setup(l, { expose: r, emit: n }) {
-    const i = n, k = be.useNotificationStore(), o = e.ref(null), d = e.ref(!1), a = e.ref(!1), m = e.ref(""), c = e.ref(""), E = e.ref(""), h = e.ref(""), f = e.ref(null), b = /* @__PURE__ */ new Set(["asr-meeting-sensevoice", "asr-meeting-firered2"]), I = e.ref("local"), V = e.ref("auto"), v = e.reactive({ provider: "dashscope", baseUrl: "", model: "", apiKey: "" }), p = e.ref(!1), B = e.ref(""), T = e.ref(!1), z = e.computed(() => o.value?.asr.presets ?? []), C = e.computed(() => z.value.find((j) => j.id === v.provider)), S = e.computed(() => C.value?.models ?? []), O = e.computed(() => C.value?.keyUrl || ""), M = e.computed(() => !!o.value?.models.asrReady), _ = e.computed(() => o.value?.recommend.engine === "firered" ? { title: t.t("FireRedASR2（最准）+ SenseVoice 兜底"), desc: t.t("实测最准的本机模型：普通话、各地口音、吴语 / 上海话 / 闽南语 / 粤语和专业名词都明显好于以前的 Whisper。嘈杂片段自动换 SenseVoice 的结果，不会出乱码。") } : { title: t.t("SenseVoice（快速）"), desc: t.t("又快又小：普通话、口音和粤语都认，带标点，比以前的 Whisper 准一倍，1 小时录音一两分钟转完。") }), y = e.computed(() => {
+    const i = n, k = be.useNotificationStore(), o = e.ref(null), d = e.ref(!1), a = e.ref(!1), c = e.ref(""), m = e.ref(""), E = e.ref(""), h = e.ref(""), f = e.ref(null), b = /* @__PURE__ */ new Set(["asr-meeting-sensevoice", "asr-meeting-firered2"]), I = e.ref("local"), V = e.ref("auto"), v = e.reactive({ provider: "dashscope", baseUrl: "", model: "", apiKey: "" }), p = e.ref(!1), B = e.ref(""), T = e.ref(!1), z = e.computed(() => o.value?.asr.presets ?? []), C = e.computed(() => z.value.find((j) => j.id === v.provider)), S = e.computed(() => C.value?.models ?? []), P = e.computed(() => C.value?.keyUrl || ""), M = e.computed(() => !!o.value?.models.asrReady), _ = e.computed(() => o.value?.recommend.engine === "firered" ? { title: t.t("FireRedASR2（最准）+ SenseVoice 兜底"), desc: t.t("实测最准的本机模型：普通话、各地口音、吴语 / 上海话 / 闽南语 / 粤语和专业名词都明显好于以前的 Whisper。嘈杂片段自动换 SenseVoice 的结果，不会出乱码。") } : { title: t.t("SenseVoice（快速）"), desc: t.t("又快又小：普通话、口音和粤语都认，带标点，比以前的 Whisper 准一倍，1 小时录音一两分钟转完。") }), y = e.computed(() => {
       const j = o.value?.recommend, F = o.value?.hardware;
       if (!j?.downgradeReason || !F) return "";
-      const P = j.downgradeReason === "memory" ? t.t("内存 {n} GB", { n: F.memGb }) : j.downgradeReason === "cores" ? t.t("处理器 {n} 核", { n: F.cores }) : t.t("磁盘只剩 {n} GB", { n: F.freeDiskGb ?? 0 });
-      return t.t("最准的 FireRedASR2 需要 16 GB 以上内存、8 核以上处理器和约 1.5 GB 磁盘，这台电脑{why}，所以推荐 SenseVoice。", { why: P });
+      const O = j.downgradeReason === "memory" ? t.t("内存 {n} GB", { n: F.memGb }) : j.downgradeReason === "cores" ? t.t("处理器 {n} 核", { n: F.cores }) : t.t("磁盘只剩 {n} GB", { n: F.freeDiskGb ?? 0 });
+      return t.t("最准的 FireRedASR2 需要 16 GB 以上内存、8 核以上处理器和约 1.5 GB 磁盘，这台电脑{why}，所以推荐 SenseVoice。", { why: O });
     }), N = e.computed(() => {
       const j = o.value;
       if (!j) return [];
@@ -18748,8 +18765,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       ];
     });
     function A(j) {
-      const F = j.asr.cloud, P = F?.provider ?? "dashscope", te = j.asr.presets.find((ce) => ce.id === P);
-      return { mode: j.asr.mode, localModel: j.asr.localModel, cloud: { provider: P, baseUrl: F?.baseUrl ?? te?.baseUrl ?? "", model: F?.model ?? te?.models[0] ?? "", apiKey: "" } };
+      const F = j.asr.cloud, O = F?.provider ?? "dashscope", te = j.asr.presets.find((ce) => ce.id === O);
+      return { mode: j.asr.mode, localModel: j.asr.localModel, cloud: { provider: O, baseUrl: F?.baseUrl ?? te?.baseUrl ?? "", model: F?.model ?? te?.models[0] ?? "", apiKey: "" } };
     }
     function x(j) {
       const F = A(j);
@@ -18761,28 +18778,28 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
     }
     function le(j) {
       if (!j) return;
-      const F = j.activeId && b.has(j.activeId) ? j.activeId : (j.queue || []).find((te) => b.has(te)) || "", P = !!E.value;
-      E.value = F, F ? (h.value = j.line || t.t("正在下载…"), f.value = typeof j.percent == "number" ? j.percent : null, c.value = "") : (f.value = null, j.error ? (c.value = we(j.error, t.t("下载失败")), h.value = "") : P && (h.value = j.line || t.t("下载完成")));
+      const F = j.activeId && b.has(j.activeId) ? j.activeId : (j.queue || []).find((te) => b.has(te)) || "", O = !!E.value;
+      E.value = F, F ? (h.value = j.line || t.t("正在下载…"), f.value = typeof j.percent == "number" ? j.percent : null, m.value = "") : (f.value = null, j.error ? (m.value = we(j.error, t.t("下载失败")), h.value = "") : O && (h.value = j.line || t.t("下载完成")));
     }
     async function L() {
       d.value = !0;
       try {
-        const j = o.value, F = await ne("setup.status"), P = !!j && ae(j);
-        o.value = F, F && (P || x(F), le(F.modelDownload)), F?.modelDownload?.error || (c.value = "");
+        const j = o.value, F = await ne("setup.status"), O = !!j && ae(j);
+        o.value = F, F && (O || x(F), le(F.modelDownload)), F?.modelDownload?.error || (m.value = "");
       } catch (j) {
-        c.value = se.errorMessage(j);
+        m.value = se.errorMessage(j);
       } finally {
         d.value = !1;
       }
     }
     async function w(j, F) {
-      a.value = !0, m.value = j, c.value = "";
+      a.value = !0, c.value = j, m.value = "";
       try {
         await F();
-      } catch (P) {
-        c.value = se.errorMessage(P);
+      } catch (O) {
+        m.value = se.errorMessage(O);
       } finally {
-        a.value = !1, m.value = "";
+        a.value = !1, c.value = "";
       }
     }
     function J(j) {
@@ -18834,50 +18851,50 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         try {
           v.apiKey = (await ne("asr.cloud.reveal"))?.apiKey || "";
         } catch (j) {
-          c.value = se.errorMessage(j);
+          m.value = se.errorMessage(j);
           return;
         }
       p.value = !0;
     }
     function U() {
-      Ae(O.value);
+      Ae(P.value);
     }
     const R = () => window.electronAPI?.pyExt;
     async function ie(j, F = !1) {
-      const P = F ? [...j] : j.filter((ce) => !(ce === "asr-meeting-firered2" && o.value?.models.fireRed) && !(ce === "asr-meeting-sensevoice" && o.value?.models.senseVoice));
-      if (!P.length) {
+      const O = F ? [...j] : j.filter((ce) => !(ce === "asr-meeting-firered2" && o.value?.models.fireRed) && !(ce === "asr-meeting-sensevoice" && o.value?.models.senseVoice));
+      if (!O.length) {
         h.value = t.t("下载完成"), i("changed");
         return;
       }
-      c.value = "", E.value = P[0], f.value = 0, h.value = t.t("开始下载…");
+      m.value = "", E.value = O[0], f.value = 0, h.value = t.t("开始下载…");
       try {
-        const ce = await ne("model.download.start", { ids: P, ...F ? { force: !0 } : {} });
+        const ce = await ne("model.download.start", { ids: O, ...F ? { force: !0 } : {} });
         le(ce);
         return;
       } catch (ce) {
         if (!/未知操作|unexpected action/i.test(bt(ce))) {
-          E.value = "", f.value = null, c.value = se.errorMessage(ce);
+          E.value = "", f.value = null, m.value = se.errorMessage(ce);
           return;
         }
       }
       const te = R();
       if (!te?.install) {
-        E.value = "", f.value = null, c.value = t.t("组件安装器不可用，请到应用的 设置 → 语音 里下载");
+        E.value = "", f.value = null, m.value = t.t("组件安装器不可用，请到应用的 设置 → 语音 里下载");
         return;
       }
       try {
-        for (const ce of P) {
+        for (const ce of O) {
           E.value = ce, h.value = t.t("开始下载…"), F && te.remove && await te.remove(ce);
           const ve = await te.install(ce);
           if (!ve?.ok) {
-            c.value = we(ve?.error, t.t("下载失败"));
+            m.value = we(ve?.error, t.t("下载失败"));
             break;
           }
           await L();
         }
-        c.value || (h.value = t.t("下载完成")), i("changed");
+        m.value || (h.value = t.t("下载完成")), i("changed");
       } catch (ce) {
-        c.value = se.errorMessage(ce);
+        m.value = se.errorMessage(ce);
       } finally {
         E.value = "", f.value = null;
       }
@@ -18886,8 +18903,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
     return e.onMounted(() => {
       L(), ke = He((F) => {
         if (F.type !== "model_download") return;
-        const P = E.value;
-        le(F.status), P && !E.value && L().then(() => i("changed"));
+        const O = E.value;
+        le(F.status), O && !E.value && L().then(() => i("changed"));
       });
       const j = R();
       j?.onInstallProgress && (me = j.onInstallProgress((F) => {
@@ -18902,7 +18919,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         ke?.();
       } catch {
       }
-    }), r({ reload: L }), (j, F) => (e.openBlock(), e.createElementBlock("section", PN, [
+    }), r({ reload: L }), (j, F) => (e.openBlock(), e.createElementBlock("section", UN, [
       e.createElementVNode("div", {
         class: "mm-asr__modes",
         role: "radiogroup",
@@ -18914,7 +18931,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           "aria-checked": I.value !== "cloud",
           class: e.normalizeClass({ on: I.value !== "cloud" }),
           "data-test": "mm-asr-mode-local",
-          onClick: F[0] || (F[0] = (P) => J("local"))
+          onClick: F[0] || (F[0] = (O) => J("local"))
         }, [
           F[10] || (F[10] = e.createElementVNode(
             "i",
@@ -18939,14 +18956,14 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               /* TEXT */
             )
           ])
-        ], 10, RN),
+        ], 10, qN),
         e.createElementVNode("button", {
           type: "button",
           role: "radio",
           "aria-checked": I.value === "cloud",
           class: e.normalizeClass({ on: I.value === "cloud" }),
           "data-test": "mm-asr-mode-cloud",
-          onClick: F[1] || (F[1] = (P) => J("cloud"))
+          onClick: F[1] || (F[1] = (O) => J("cloud"))
         }, [
           F[11] || (F[11] = e.createElementVNode(
             "i",
@@ -18971,9 +18988,9 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               /* TEXT */
             )
           ])
-        ], 10, qN)
-      ], 8, UN),
-      d.value && !o.value ? (e.openBlock(), e.createElementBlock("p", HN, [
+        ], 10, HN)
+      ], 8, RN),
+      d.value && !o.value ? (e.openBlock(), e.createElementBlock("p", KN, [
         F[12] || (F[12] = e.createElementVNode(
           "i",
           { class: "ri-loader-4-line spin" },
@@ -18998,7 +19015,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             },
             [
               e.createElementVNode("header", null, [
-                e.createElementVNode("span", KN, [
+                e.createElementVNode("span", WN, [
                   F[13] || (F[13] = e.createElementVNode(
                     "i",
                     { class: "ri-medal-line" },
@@ -19014,7 +19031,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 ]),
                 M.value ? (e.openBlock(), e.createElementBlock(
                   "span",
-                  WN,
+                  GN,
                   e.toDisplayString(j.$t("已就绪")),
                   1
                   /* TEXT */
@@ -19034,7 +19051,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 1
                 /* TEXT */
               ),
-              e.createElementVNode("ul", GN, [
+              e.createElementVNode("ul", YN, [
                 e.createElementVNode("li", null, [
                   F[14] || (F[14] = e.createElementVNode(
                     "i",
@@ -19078,7 +19095,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                   )
                 ])
               ]),
-              o.value.recommend.downgradeReason ? (e.openBlock(), e.createElementBlock("p", YN, [
+              o.value.recommend.downgradeReason ? (e.openBlock(), e.createElementBlock("p", xN, [
                 F[17] || (F[17] = e.createElementVNode(
                   "i",
                   { class: "ri-information-line" },
@@ -19092,14 +19109,14 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                   /* TEXT */
                 )
               ])) : e.createCommentVNode("v-if", !0),
-              e.createElementVNode("div", xN, [
+              e.createElementVNode("div", JN, [
                 M.value ? (e.openBlock(), e.createElementBlock("button", {
                   key: 1,
                   type: "button",
                   class: "ss-btn sm",
                   disabled: !!E.value,
                   "data-test": "mm-asr-best-reinstall",
-                  onClick: F[3] || (F[3] = (P) => ie(o.value.recommend.installIds, !0))
+                  onClick: F[3] || (F[3] = (O) => ie(o.value.recommend.installIds, !0))
                 }, [
                   e.createElementVNode(
                     "i",
@@ -19115,7 +19132,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                     1
                     /* TEXT */
                   )
-                ], 8, XN)) : (e.openBlock(), e.createElementBlock(
+                ], 8, ZN)) : (e.openBlock(), e.createElementBlock(
                   e.Fragment,
                   { key: 0 },
                   [
@@ -19124,7 +19141,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                       class: "ss-btn primary",
                       disabled: !!E.value,
                       "data-test": "mm-asr-best-install",
-                      onClick: F[2] || (F[2] = (P) => ie(o.value.recommend.installIds))
+                      onClick: F[2] || (F[2] = (O) => ie(o.value.recommend.installIds))
                     }, [
                       e.createElementVNode(
                         "i",
@@ -19140,10 +19157,10 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                         1
                         /* TEXT */
                       )
-                    ], 8, JN),
+                    ], 8, QN),
                     o.value.recommend.installIds.length > 1 ? (e.openBlock(), e.createElementBlock(
                       "small",
-                      QN,
+                      XN,
                       e.toDisplayString(j.$t("会依次下载 SenseVoice（嘈杂片段的兜底）和 FireRedASR2")),
                       1
                       /* TEXT */
@@ -19157,7 +19174,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             2
             /* CLASS */
           ),
-          e.createElementVNode("details", ZN, [
+          e.createElementVNode("details", eV, [
             e.createElementVNode(
               "summary",
               null,
@@ -19165,8 +19182,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               1
               /* TEXT */
             ),
-            e.createElementVNode("div", eV, [
-              e.createElementVNode("table", tV, [
+            e.createElementVNode("div", tV, [
+              e.createElementVNode("table", lV, [
                 e.createElementVNode("thead", null, [
                   e.createElementVNode("tr", null, [
                     e.createElementVNode(
@@ -19178,35 +19195,35 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                     ),
                     e.createElementVNode(
                       "th",
-                      lV,
+                      nV,
                       e.toDisplayString(j.$t("会议室录音")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
-                      nV,
+                      aV,
                       e.toDisplayString(j.$t("电话音质")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
-                      aV,
+                      oV,
                       e.toDisplayString(j.$t("吴语方言")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
-                      oV,
+                      sV,
                       e.toDisplayString(j.$t("1 小时耗时")),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "th",
-                      sV,
+                      rV,
                       e.toDisplayString(j.$t("体积")),
                       1
                       /* TEXT */
@@ -19224,85 +19241,85 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(N.value, (P) => (e.openBlock(), e.createElementBlock("tr", {
-                      key: P.key,
-                      "data-test": `mm-asr-row-${P.key}`
+                    e.renderList(N.value, (O) => (e.openBlock(), e.createElementBlock("tr", {
+                      key: O.key,
+                      "data-test": `mm-asr-row-${O.key}`
                     }, [
                       e.createElementVNode("td", null, [
                         e.createElementVNode(
                           "strong",
                           null,
-                          e.toDisplayString(P.name),
+                          e.toDisplayString(O.name),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode(
                           "small",
                           null,
-                          e.toDisplayString(P.note),
+                          e.toDisplayString(O.note),
                           1
                           /* TEXT */
                         )
                       ]),
                       e.createElementVNode(
                         "td",
-                        iV,
-                        e.toDisplayString(P.room),
-                        1
-                        /* TEXT */
-                      ),
-                      e.createElementVNode(
-                        "td",
                         cV,
-                        e.toDisplayString(P.phone),
+                        e.toDisplayString(O.room),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         dV,
-                        e.toDisplayString(P.wu),
+                        e.toDisplayString(O.phone),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         mV,
-                        e.toDisplayString(P.time),
+                        e.toDisplayString(O.wu),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "td",
                         uV,
-                        e.toDisplayString(P.size),
+                        e.toDisplayString(O.time),
                         1
                         /* TEXT */
                       ),
-                      e.createElementVNode("td", pV, [
-                        P.ready ? (e.openBlock(), e.createElementBlock(
+                      e.createElementVNode(
+                        "td",
+                        pV,
+                        e.toDisplayString(O.size),
+                        1
+                        /* TEXT */
+                      ),
+                      e.createElementVNode("td", vV, [
+                        O.ready ? (e.openBlock(), e.createElementBlock(
                           e.Fragment,
                           { key: 0 },
                           [
                             e.createElementVNode(
                               "span",
-                              vV,
+                              kV,
                               e.toDisplayString(j.$t("已下载")),
                               1
                               /* TEXT */
                             ),
-                            P.installId ? (e.openBlock(), e.createElementBlock("button", {
+                            O.installId ? (e.openBlock(), e.createElementBlock("button", {
                               key: 0,
                               type: "button",
                               class: "ss-btn sm",
                               disabled: !!E.value,
-                              "data-test": `mm-asr-reinstall-${P.key}`,
-                              onClick: (te) => ie([P.installId], !0)
+                              "data-test": `mm-asr-reinstall-${O.key}`,
+                              onClick: (te) => ie([O.installId], !0)
                             }, [
                               e.createElementVNode(
                                 "i",
                                 {
-                                  class: e.normalizeClass(E.value === P.installId ? "ri-loader-4-line spin" : "ri-refresh-line")
+                                  class: e.normalizeClass(E.value === O.installId ? "ri-loader-4-line spin" : "ri-refresh-line")
                                 },
                                 null,
                                 2
@@ -19313,22 +19330,22 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                                 1
                                 /* TEXT */
                               )
-                            ], 8, kV)) : e.createCommentVNode("v-if", !0)
+                            ], 8, gV)) : e.createCommentVNode("v-if", !0)
                           ],
                           64
                           /* STABLE_FRAGMENT */
-                        )) : P.installId ? (e.openBlock(), e.createElementBlock("button", {
+                        )) : O.installId ? (e.openBlock(), e.createElementBlock("button", {
                           key: 1,
                           type: "button",
                           class: "ss-btn sm",
                           disabled: !!E.value,
-                          "data-test": `mm-asr-install-${P.key}`,
-                          onClick: (te) => ie([P.installId])
+                          "data-test": `mm-asr-install-${O.key}`,
+                          onClick: (te) => ie([O.installId])
                         }, [
                           e.createElementVNode(
                             "i",
                             {
-                              class: e.normalizeClass(E.value === P.installId ? "ri-loader-4-line spin" : "ri-download-2-line")
+                              class: e.normalizeClass(E.value === O.installId ? "ri-loader-4-line spin" : "ri-download-2-line")
                             },
                             null,
                             2
@@ -19339,15 +19356,15 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                             1
                             /* TEXT */
                           )
-                        ], 8, gV)) : (e.openBlock(), e.createElementBlock(
+                        ], 8, fV)) : (e.openBlock(), e.createElementBlock(
                           "small",
-                          fV,
+                          yV,
                           e.toDisplayString(j.$t("在 设置 → 语音 下载")),
                           1
                           /* TEXT */
                         ))
                       ])
-                    ], 8, rV))),
+                    ], 8, iV))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -19356,12 +19373,12 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             ]),
             e.createElementVNode(
               "p",
-              yV,
+              $V,
               e.toDisplayString(j.$t("表中是字错率（越低越准），用同一批带标准答案的录音在本机实测；耗时按这台电脑的配置估算。")),
               1
               /* TEXT */
             ),
-            e.createElementVNode("label", $V, [
+            e.createElementVNode("label", EV, [
               e.createElementVNode(
                 "span",
                 null,
@@ -19372,14 +19389,14 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               e.withDirectives(e.createElementVNode(
                 "select",
                 {
-                  "onUpdate:modelValue": F[4] || (F[4] = (P) => V.value = P),
+                  "onUpdate:modelValue": F[4] || (F[4] = (O) => V.value = O),
                   "data-test": "mm-asr-pref",
-                  onChange: F[5] || (F[5] = (P) => H())
+                  onChange: F[5] || (F[5] = (O) => H())
                 },
                 [
                   e.createElementVNode(
                     "option",
-                    EV,
+                    NV,
                     e.toDisplayString(j.$t("自动（推荐）：装了 FireRedASR2 用它，否则 SenseVoice")),
                     1
                     /* TEXT */
@@ -19416,8 +19433,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         ],
         64
         /* STABLE_FRAGMENT */
-      )) : o.value && I.value === "cloud" ? (e.openBlock(), e.createElementBlock("div", NV, [
-        e.createElementVNode("label", VV, [
+      )) : o.value && I.value === "cloud" ? (e.openBlock(), e.createElementBlock("div", VV, [
+        e.createElementVNode("label", hV, [
           e.createElementVNode(
             "span",
             null,
@@ -19428,21 +19445,21 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           e.withDirectives(e.createElementVNode(
             "select",
             {
-              "onUpdate:modelValue": F[6] || (F[6] = (P) => v.provider = P),
+              "onUpdate:modelValue": F[6] || (F[6] = (O) => v.provider = O),
               "data-test": "mm-asr-cloud-provider",
               onChange: W
             },
             [
               e.createElementVNode(
                 "option",
-                hV,
+                bV,
                 e.toDisplayString(j.$t("阿里云百炼 · Qwen3-ASR-Flash（方言好）")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "option",
-                bV,
+                _V,
                 e.toDisplayString(j.$t("硅基流动 · SenseVoice / TeleSpeech 方言")),
                 1
                 /* TEXT */
@@ -19456,7 +19473,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               )),
               e.createElementVNode(
                 "option",
-                _V,
+                BV,
                 e.toDisplayString(j.$t("其他（OpenAI 兼容接口）")),
                 1
                 /* TEXT */
@@ -19468,7 +19485,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             [e.vModelSelect, v.provider]
           ])
         ]),
-        e.createElementVNode("label", BV, [
+        e.createElementVNode("label", wV, [
           e.createElementVNode(
             "span",
             null,
@@ -19479,7 +19496,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           e.withDirectives(e.createElementVNode(
             "input",
             {
-              "onUpdate:modelValue": F[7] || (F[7] = (P) => v.baseUrl = P),
+              "onUpdate:modelValue": F[7] || (F[7] = (O) => v.baseUrl = O),
               type: "url",
               spellcheck: "false",
               placeholder: "https://…/v1",
@@ -19492,7 +19509,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             [e.vModelText, v.baseUrl]
           ])
         ]),
-        e.createElementVNode("label", wV, [
+        e.createElementVNode("label", SV, [
           e.createElementVNode(
             "span",
             null,
@@ -19503,7 +19520,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           e.withDirectives(e.createElementVNode(
             "input",
             {
-              "onUpdate:modelValue": F[8] || (F[8] = (P) => v.model = P),
+              "onUpdate:modelValue": F[8] || (F[8] = (O) => v.model = O),
               type: "text",
               spellcheck: "false",
               list: "mm-asr-models",
@@ -19515,20 +19532,20 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           ), [
             [e.vModelText, v.model]
           ]),
-          e.createElementVNode("datalist", SV, [
+          e.createElementVNode("datalist", DV, [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
-              e.renderList(S.value, (P) => (e.openBlock(), e.createElementBlock("option", {
-                key: P,
-                value: P
-              }, null, 8, DV))),
+              e.renderList(S.value, (O) => (e.openBlock(), e.createElementBlock("option", {
+                key: O,
+                value: O
+              }, null, 8, CV))),
               128
               /* KEYED_FRAGMENT */
             ))
           ])
         ]),
-        e.createElementVNode("label", CV, [
+        e.createElementVNode("label", TV, [
           e.createElementVNode("span", null, [
             F[23] || (F[23] = e.createTextVNode(
               "API Key ",
@@ -19537,21 +19554,21 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             )),
             o.value.asr.cloud?.hasKey ? (e.openBlock(), e.createElementBlock(
               "em",
-              TV,
+              IV,
               e.toDisplayString(j.$t("已保存")),
               1
               /* TEXT */
             )) : e.createCommentVNode("v-if", !0)
           ]),
-          e.createElementVNode("span", IV, [
+          e.createElementVNode("span", MV, [
             e.withDirectives(e.createElementVNode("input", {
-              "onUpdate:modelValue": F[9] || (F[9] = (P) => v.apiKey = P),
+              "onUpdate:modelValue": F[9] || (F[9] = (O) => v.apiKey = O),
               type: p.value ? "text" : "password",
               autocomplete: "new-password",
               spellcheck: "false",
               placeholder: o.value.asr.cloud?.hasKey ? j.$t("已保存，点右边的眼睛查看") : j.$t("粘贴 API Key"),
               "data-test": "mm-asr-cloud-key"
-            }, null, 8, MV), [
+            }, null, 8, zV), [
               [e.vModelDynamic, v.apiKey]
             ]),
             e.createElementVNode("button", {
@@ -19570,9 +19587,9 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 2
                 /* CLASS */
               )
-            ], 8, zV)
+            ], 8, AV)
           ]),
-          O.value ? (e.openBlock(), e.createElementBlock(
+          P.value ? (e.openBlock(), e.createElementBlock(
             "a",
             {
               key: 0,
@@ -19585,7 +19602,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             /* TEXT */
           )) : e.createCommentVNode("v-if", !0)
         ]),
-        e.createElementVNode("p", AV, [
+        e.createElementVNode("p", jV, [
           F[24] || (F[24] = e.createElementVNode(
             "i",
             { class: "ri-information-line" },
@@ -19625,7 +19642,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           2
           /* CLASS */
         )) : e.createCommentVNode("v-if", !0),
-        e.createElementVNode("div", jV, [
+        e.createElementVNode("div", LV, [
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn",
@@ -19636,7 +19653,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             e.createElementVNode(
               "i",
               {
-                class: e.normalizeClass(m.value === "test" ? "ri-loader-4-line spin" : "ri-plug-line")
+                class: e.normalizeClass(c.value === "test" ? "ri-loader-4-line spin" : "ri-plug-line")
               },
               null,
               2
@@ -19647,7 +19664,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               1
               /* TEXT */
             )
-          ], 8, LV),
+          ], 8, FV),
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn primary",
@@ -19658,7 +19675,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             e.createElementVNode(
               "i",
               {
-                class: e.normalizeClass(m.value === "save" ? "ri-loader-4-line spin" : "ri-save-line")
+                class: e.normalizeClass(c.value === "save" ? "ri-loader-4-line spin" : "ri-save-line")
               },
               null,
               2
@@ -19669,7 +19686,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               1
               /* TEXT */
             )
-          ], 8, FV),
+          ], 8, PV),
           o.value.asr.cloud ? (e.openBlock(), e.createElementBlock("button", {
             key: 0,
             type: "button",
@@ -19680,7 +19697,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           }, e.toDisplayString(j.$t("清除在线接口")), 9, OV)) : e.createCommentVNode("v-if", !0)
         ])
       ])) : e.createCommentVNode("v-if", !0),
-      E.value && f.value !== null ? (e.openBlock(), e.createElementBlock("div", PV, [
+      E.value && f.value !== null ? (e.openBlock(), e.createElementBlock("div", UV, [
         e.createElementVNode(
           "i",
           {
@@ -19693,12 +19710,12 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       ])) : e.createCommentVNode("v-if", !0),
       h.value ? (e.openBlock(), e.createElementBlock(
         "p",
-        UV,
+        RV,
         e.toDisplayString(h.value),
         1
         /* TEXT */
       )) : e.createCommentVNode("v-if", !0),
-      c.value ? (e.openBlock(), e.createElementBlock("p", RV, [
+      m.value ? (e.openBlock(), e.createElementBlock("p", qV, [
         F[25] || (F[25] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -19707,37 +19724,37 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           /* CACHED */
         )),
         e.createTextVNode(
-          e.toDisplayString(c.value),
+          e.toDisplayString(m.value),
           1
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0)
     ]));
   }
-}), Kl = /* @__PURE__ */ pe(qV, [["__scopeId", "data-v-5526f7d1"]]), HV = {
+}), Kl = /* @__PURE__ */ pe(HV, [["__scopeId", "data-v-5526f7d1"]]), KV = {
   class: "mm-sa",
   "data-test": "mm-ai"
-}, KV = { class: "mm-sp__head" }, WV = {
+}, WV = { class: "mm-sp__head" }, GV = {
   key: 0,
   class: "ss-note danger"
-}, GV = { class: "mm-sa__block" }, YV = { class: "ss-muted" }, xV = { class: "ss-field" }, JV = ["placeholder"], QV = { class: "ss-muted" }, XV = {
+}, YV = { class: "mm-sa__block" }, xV = { class: "ss-muted" }, JV = { class: "ss-field" }, QV = ["placeholder"], XV = { class: "ss-muted" }, ZV = {
   key: 0,
   class: "mm-sa__hw",
   "data-test": "mm-ai-hotword"
-}, ZV = {
+}, eh = {
   class: "ss-chip ok",
   "data-test": "mm-ai-hotword-ready"
-}, eh = { class: "ss-muted" }, th = { class: "ss-chip warn" }, lh = { class: "ss-muted" }, nh = ["disabled"], ah = {
+}, th = { class: "ss-muted" }, lh = { class: "ss-chip warn" }, nh = { class: "ss-muted" }, ah = ["disabled"], oh = {
   key: 2,
   class: "mm-sa__hwbar"
-}, oh = {
+}, sh = {
   key: 3,
   class: "ss-muted mono",
   "data-test": "mm-ai-hotword-log"
-}, sh = {
+}, rh = {
   key: 4,
   class: "ss-note danger"
-}, rh = { class: "mm-sa__block" }, ih = { class: "mm-sa__range" }, ch = { class: "ss-muted" }, dh = { class: "mm-sa__block" }, mh = { class: "ss-field" }, uh = ["placeholder"], ph = { class: "ss-field" }, vh = ["placeholder"], kh = { class: "ss-field" }, gh = ["placeholder"], fh = { class: "ss-actions" }, yh = ["disabled"], $h = /* @__PURE__ */ e.defineComponent({
+}, ih = { class: "mm-sa__block" }, ch = { class: "mm-sa__range" }, dh = { class: "ss-muted" }, mh = { class: "mm-sa__block" }, uh = { class: "ss-field" }, ph = ["placeholder"], vh = { class: "ss-field" }, kh = ["placeholder"], gh = { class: "ss-field" }, fh = ["placeholder"], yh = { class: "ss-actions" }, $h = ["disabled"], Eh = /* @__PURE__ */ e.defineComponent({
   __name: "SettingsAi",
   props: {
     settings: {}
@@ -19745,7 +19762,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
   emits: ["saved"],
   setup(l, { emit: r }) {
     const n = l, i = r, k = be.useNotificationStore(), o = e.ref(!1), d = e.ref(""), a = e.reactive({ voiceprintThreshold: 0.55, glossary: "", planPrompt: "", summaryPrompt: "", organizePrompt: "" });
-    function m(B) {
+    function c(B) {
       const T = B.ai ?? { voiceprintThreshold: 0.55 };
       return {
         voiceprintThreshold: Number.isFinite(T.voiceprintThreshold) ? T.voiceprintThreshold : 0.55,
@@ -19755,26 +19772,26 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         organizePrompt: T.organizePrompt ?? ""
       };
     }
-    const c = e.reactive({ loaded: !1, ready: !1, id: "asr-meeting-seaco-hotword", sizeMb: 337, installing: !1, pct: null, line: "", error: "" });
+    const m = e.reactive({ loaded: !1, ready: !1, id: "asr-meeting-seaco-hotword", sizeMb: 337, installing: !1, pct: null, line: "", error: "" });
     function E(B) {
       if (!B) return !1;
-      const T = B.activeId === c.id || (B.queue || []).includes(c.id), z = c.installing;
-      return c.installing = T, T ? (c.line = B.line || t.t("正在下载…"), c.pct = typeof B.percent == "number" ? B.percent : null, c.error = "") : z && (c.pct = null, B.error ? (c.error = we(B.error, t.t("下载失败")), c.line = "") : c.line = B.line || t.t("下载完成")), z && !T;
+      const T = B.activeId === m.id || (B.queue || []).includes(m.id), z = m.installing;
+      return m.installing = T, T ? (m.line = B.line || t.t("正在下载…"), m.pct = typeof B.percent == "number" ? B.percent : null, m.error = "") : z && (m.pct = null, B.error ? (m.error = we(B.error, t.t("下载失败")), m.line = "") : m.line = B.line || t.t("下载完成")), z && !T;
     }
     async function h() {
       try {
         const B = await ne("setup.status");
-        c.ready = !!B?.models?.hotword, B?.recommend?.hotwordInstallId && (c.id = B.recommend.hotwordInstallId), B?.recommend?.hotwordSizeMb && (c.sizeMb = B.recommend.hotwordSizeMb), E(B?.modelDownload), c.loaded = !0;
+        m.ready = !!B?.models?.hotword, B?.recommend?.hotwordInstallId && (m.id = B.recommend.hotwordInstallId), B?.recommend?.hotwordSizeMb && (m.sizeMb = B.recommend.hotwordSizeMb), E(B?.modelDownload), m.loaded = !0;
       } catch {
-        c.loaded = !1;
+        m.loaded = !1;
       }
     }
     async function f() {
-      c.error = "", c.installing = !0, c.pct = 0, c.line = t.t("开始下载…");
+      m.error = "", m.installing = !0, m.pct = 0, m.line = t.t("开始下载…");
       try {
-        E(await ne("model.download.start", { ids: [c.id] }));
+        E(await ne("model.download.start", { ids: [m.id] }));
       } catch (B) {
-        c.installing = !1, c.error = se.errorMessage(B);
+        m.installing = !1, m.error = se.errorMessage(B);
       }
     }
     let b = null;
@@ -19788,13 +19805,13 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       } catch {
       }
     });
-    const I = e.computed(() => JSON.stringify(m(n.settings)) !== JSON.stringify({ ...a, voiceprintThreshold: Number(a.voiceprintThreshold) }));
-    let V = m(n.settings);
+    const I = e.computed(() => JSON.stringify(c(n.settings)) !== JSON.stringify({ ...a, voiceprintThreshold: Number(a.voiceprintThreshold) }));
+    let V = c(n.settings);
     function v() {
-      V = m(n.settings), Object.assign(a, V);
+      V = c(n.settings), Object.assign(a, V);
     }
     v(), e.watch(() => n.settings, (B) => {
-      const T = m(B);
+      const T = c(B);
       for (const z of ["glossary", "planPrompt", "summaryPrompt", "organizePrompt"]) a[z] === V[z] && (a[z] = T[z]);
       Number(a.voiceprintThreshold) === V.voiceprintThreshold && (a.voiceprintThreshold = T.voiceprintThreshold), V = T;
     });
@@ -19816,8 +19833,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         o.value = !1;
       }
     }
-    return (B, T) => (e.openBlock(), e.createElementBlock("div", HV, [
-      e.createElementVNode("header", KV, [
+    return (B, T) => (e.openBlock(), e.createElementBlock("div", KV, [
+      e.createElementVNode("header", WV, [
         e.createElementVNode("div", null, [
           e.createElementVNode(
             "h3",
@@ -19835,7 +19852,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           )
         ])
       ]),
-      d.value ? (e.openBlock(), e.createElementBlock("p", WV, [
+      d.value ? (e.openBlock(), e.createElementBlock("p", GV, [
         T[5] || (T[5] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -19849,7 +19866,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("section", GV, [
+      e.createElementVNode("section", YV, [
         e.createElementVNode(
           "h4",
           null,
@@ -19860,12 +19877,12 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         e.createVNode(Kl),
         e.createElementVNode(
           "p",
-          YV,
+          xV,
           e.toDisplayString(B.$t("录音和录屏都按停顿切片后逐段转写；文字记录（txt / docx / srt / vtt 等）跳过转写。")),
           1
           /* TEXT */
         ),
-        e.createElementVNode("label", xV, [
+        e.createElementVNode("label", JV, [
           e.createElementVNode(
             "span",
             null,
@@ -19878,23 +19895,23 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             rows: "4",
             "data-test": "mm-ai-glossary",
             placeholder: B.$t("一行一个，例如：漏扫率、错分率、签收率、D仓、中班")
-          }, null, 8, JV), [
+          }, null, 8, QV), [
             [e.vModelText, a.glossary]
           ])
         ]),
         e.createElementVNode(
           "p",
-          QV,
+          XV,
           e.toDisplayString(B.$t("公司自己的指标名、仓号、班次、产品名、客户名等。语音识别常把这类词听成读音相近的别的词（「漏扫率」听成「漏水率」）：下好热词增强模型后，转写时就按这张表识别；连上大模型时，校对还会再按它改一遍。")),
           1
           /* TEXT */
         ),
-        c.loaded ? (e.openBlock(), e.createElementBlock("div", XV, [
-          c.ready ? (e.openBlock(), e.createElementBlock(
+        m.loaded ? (e.openBlock(), e.createElementBlock("div", ZV, [
+          m.ready ? (e.openBlock(), e.createElementBlock(
             e.Fragment,
             { key: 0 },
             [
-              e.createElementVNode("span", ZV, [
+              e.createElementVNode("span", eh, [
                 T[6] || (T[6] = e.createElementVNode(
                   "i",
                   { class: "ri-check-line" },
@@ -19910,7 +19927,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               ]),
               e.createElementVNode(
                 "small",
-                eh,
+                th,
                 e.toDisplayString(B.$t("转写时按术语表识别行业词，不用等大模型校对；术语表为空时不起作用。")),
                 1
                 /* TEXT */
@@ -19924,63 +19941,63 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             [
               e.createElementVNode(
                 "span",
-                th,
+                lh,
                 e.toDisplayString(B.$t("热词增强模型未下载")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "small",
-                lh,
-                e.toDisplayString(B.$t("下载后（约 {n} MB），本机转写时就按术语表识别行业词，比只靠大模型校对准；录音不出这台电脑。", { n: c.sizeMb })),
+                nh,
+                e.toDisplayString(B.$t("下载后（约 {n} MB），本机转写时就按术语表识别行业词，比只靠大模型校对准；录音不出这台电脑。", { n: m.sizeMb })),
                 1
                 /* TEXT */
               ),
               e.createElementVNode("button", {
                 type: "button",
                 class: "ss-btn sm",
-                disabled: c.installing,
+                disabled: m.installing,
                 "data-test": "mm-ai-hotword-install",
                 onClick: f
               }, [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(c.installing ? "ri-loader-4-line spin" : "ri-download-2-line")
+                    class: e.normalizeClass(m.installing ? "ri-loader-4-line spin" : "ri-download-2-line")
                   },
                   null,
                   2
                   /* CLASS */
                 ),
                 e.createTextVNode(
-                  e.toDisplayString(c.installing ? B.$t("正在下载…") : B.$t("下载")),
+                  e.toDisplayString(m.installing ? B.$t("正在下载…") : B.$t("下载")),
                   1
                   /* TEXT */
                 )
-              ], 8, nh)
+              ], 8, ah)
             ],
             64
             /* STABLE_FRAGMENT */
           )),
-          c.installing && c.pct !== null ? (e.openBlock(), e.createElementBlock("div", ah, [
+          m.installing && m.pct !== null ? (e.openBlock(), e.createElementBlock("div", oh, [
             e.createElementVNode(
               "i",
               {
-                style: e.normalizeStyle({ width: `${c.pct}%` })
+                style: e.normalizeStyle({ width: `${m.pct}%` })
               },
               null,
               4
               /* STYLE */
             )
           ])) : e.createCommentVNode("v-if", !0),
-          c.line ? (e.openBlock(), e.createElementBlock(
+          m.line ? (e.openBlock(), e.createElementBlock(
             "small",
-            oh,
-            e.toDisplayString(c.line),
+            sh,
+            e.toDisplayString(m.line),
             1
             /* TEXT */
           )) : e.createCommentVNode("v-if", !0),
-          c.error ? (e.openBlock(), e.createElementBlock("p", sh, [
+          m.error ? (e.openBlock(), e.createElementBlock("p", rh, [
             T[7] || (T[7] = e.createElementVNode(
               "i",
               { class: "ri-error-warning-line" },
@@ -19989,14 +20006,14 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(e.unref(we)(c.error, B.$t("下载失败"))),
+              e.toDisplayString(e.unref(we)(m.error, B.$t("下载失败"))),
               1
               /* TEXT */
             )
           ])) : e.createCommentVNode("v-if", !0)
         ])) : e.createCommentVNode("v-if", !0)
       ]),
-      e.createElementVNode("section", rh, [
+      e.createElementVNode("section", ih, [
         e.createElementVNode(
           "h4",
           null,
@@ -20004,7 +20021,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           1
           /* TEXT */
         ),
-        e.createElementVNode("label", ih, [
+        e.createElementVNode("label", ch, [
           e.createElementVNode(
             "span",
             null,
@@ -20043,13 +20060,13 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         ]),
         e.createElementVNode(
           "p",
-          ch,
+          dh,
           e.toDisplayString(B.$t("只和本场参会人的声纹比对；低于下限的发言人留给主持人试听后指认。调高更严（指认更多），调低更松（可能认错）。默认 0.55。")),
           1
           /* TEXT */
         )
       ]),
-      e.createElementVNode("section", dh, [
+      e.createElementVNode("section", mh, [
         e.createElementVNode("h4", null, [
           e.createTextVNode(
             e.toDisplayString(B.$t("提示词")) + " ",
@@ -20064,7 +20081,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             /* TEXT */
           )
         ]),
-        e.createElementVNode("label", mh, [
+        e.createElementVNode("label", uh, [
           e.createElementVNode(
             "span",
             null,
@@ -20076,11 +20093,11 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             "onUpdate:modelValue": T[2] || (T[2] = (z) => a.organizePrompt = z),
             rows: "4",
             placeholder: B.$t("留空使用内置")
-          }, null, 8, uh), [
+          }, null, 8, ph), [
             [e.vModelText, a.organizePrompt]
           ])
         ]),
-        e.createElementVNode("label", ph, [
+        e.createElementVNode("label", vh, [
           e.createElementVNode(
             "span",
             null,
@@ -20092,11 +20109,11 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             "onUpdate:modelValue": T[3] || (T[3] = (z) => a.planPrompt = z),
             rows: "4",
             placeholder: B.$t("留空使用内置")
-          }, null, 8, vh), [
+          }, null, 8, kh), [
             [e.vModelText, a.planPrompt]
           ])
         ]),
-        e.createElementVNode("label", kh, [
+        e.createElementVNode("label", gh, [
           e.createElementVNode(
             "span",
             null,
@@ -20108,12 +20125,12 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             "onUpdate:modelValue": T[4] || (T[4] = (z) => a.summaryPrompt = z),
             rows: "4",
             placeholder: B.$t("留空使用内置")
-          }, null, 8, gh), [
+          }, null, 8, fh), [
             [e.vModelText, a.summaryPrompt]
           ])
         ])
       ]),
-      e.createElementVNode("div", fh, [
+      e.createElementVNode("div", yh, [
         e.createElementVNode("button", {
           type: "button",
           class: "ss-btn primary",
@@ -20135,7 +20152,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             1
             /* TEXT */
           )
-        ], 8, yh),
+        ], 8, $h),
         I.value ? (e.openBlock(), e.createElementBlock(
           "button",
           {
@@ -20151,26 +20168,26 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       ])
     ]));
   }
-}), Eh = /* @__PURE__ */ pe($h, [["__scopeId", "data-v-056c36d4"]]), Nh = { class: "mm-pf__head" }, Vh = ["disabled", "title"], hh = { class: "ss-muted" }, bh = {
+}), Nh = /* @__PURE__ */ pe(Eh, [["__scopeId", "data-v-056c36d4"]]), Vh = { class: "mm-pf__head" }, hh = ["disabled", "title"], bh = { class: "ss-muted" }, _h = {
   key: 1,
   class: "ss-note danger"
-}, _h = {
+}, Bh = {
   key: 2,
   class: "mm-pf__empty"
-}, Bh = {
+}, wh = {
   key: 3,
   class: "ss-table-wrap"
-}, wh = { class: "ss-table" }, Sh = { class: "num" }, Dh = ["data-test"], Ch = { class: "nowrap" }, Th = { class: "nowrap" }, Ih = { class: "mm-pf__err" }, Mh = { class: "num" }, zh = ["disabled", "data-test", "onClick"], Ah = {
+}, Sh = { class: "ss-table" }, Dh = { class: "num" }, Ch = ["data-test"], Th = { class: "nowrap" }, Ih = { class: "nowrap" }, Mh = { class: "mm-pf__err" }, zh = { class: "num" }, Ah = ["disabled", "data-test", "onClick"], jh = {
   key: 4,
   class: "ss-muted"
-}, jh = /* @__PURE__ */ e.defineComponent({
+}, Lh = /* @__PURE__ */ e.defineComponent({
   __name: "PushFailedList",
   setup(l) {
     const r = e.ref([]), n = e.ref(0), i = e.ref(!1), k = e.ref(null);
     function o() {
       _t.value === "push-failed" && (_t.value = "", e.nextTick(() => k.value?.scrollIntoView?.({ block: "start", behavior: "smooth" })));
     }
-    const d = e.ref(""), a = e.ref(""), m = e.ref(null), c = e.computed(() => !!ge.value?.pushChannel || !!ge.value?.wecomConnected);
+    const d = e.ref(""), a = e.ref(""), c = e.ref(null), m = e.computed(() => !!ge.value?.pushChannel || !!ge.value?.wecomConnected);
     async function E() {
       try {
         const b = await ne("notice.push.failed");
@@ -20182,9 +20199,9 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       }
     }
     async function h(b) {
-      d.value = b || "all", a.value = "", m.value = null;
+      d.value = b || "all", a.value = "", c.value = null;
       try {
-        m.value = await ne("notice.push.retry", b ? { ids: [b] } : { all: !0 }), await Promise.all([E(), De().catch(() => null)]);
+        c.value = await ne("notice.push.retry", b ? { ids: [b] } : { all: !0 }), await Promise.all([E(), De().catch(() => null)]);
       } catch (I) {
         a.value = se.errorMessage(I);
       } finally {
@@ -20208,7 +20225,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         "data-test": "mm-push-failed"
       },
       [
-        e.createElementVNode("div", Nh, [
+        e.createElementVNode("div", Vh, [
           e.createElementVNode("h4", null, [
             e.createTextVNode(
               e.toDisplayString(b.$t("推送失败记录")) + " ",
@@ -20234,8 +20251,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             key: 0,
             type: "button",
             class: "ss-btn sm primary",
-            disabled: !!d.value || !c.value,
-            title: c.value ? "" : b.$t("先配置并连接企业微信"),
+            disabled: !!d.value || !m.value,
+            title: m.value ? "" : b.$t("先配置并连接企业微信"),
             "data-test": "mm-push-retry-all",
             onClick: I[0] || (I[0] = (V) => h())
           }, [
@@ -20253,34 +20270,34 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               1
               /* TEXT */
             )
-          ], 8, Vh)) : e.createCommentVNode("v-if", !0)
+          ], 8, hh)) : e.createCommentVNode("v-if", !0)
         ]),
         e.createElementVNode(
           "p",
-          hh,
+          bh,
           e.toDisplayString(b.$t("企微卡片没发出去的通知（系统内消息中心照常有）。常见原因：手机页服务没开、接收人不在企微应用可见范围。处理好原因后再重发。")),
           1
           /* TEXT */
         ),
-        m.value ? (e.openBlock(), e.createElementBlock(
+        c.value ? (e.openBlock(), e.createElementBlock(
           "p",
           {
             key: 0,
-            class: e.normalizeClass(["ss-note", m.value.failed ? "danger" : "ok"]),
+            class: e.normalizeClass(["ss-note", c.value.failed ? "danger" : "ok"]),
             "data-test": "mm-push-result"
           },
           [
             e.createElementVNode(
               "i",
               {
-                class: e.normalizeClass(m.value.failed ? "ri-error-warning-line" : "ri-checkbox-circle-line")
+                class: e.normalizeClass(c.value.failed ? "ri-error-warning-line" : "ri-checkbox-circle-line")
               },
               null,
               2
               /* CLASS */
             ),
             e.createTextVNode(
-              e.toDisplayString(b.$t("重发成功 {a} 条，仍失败 {b} 条", { a: m.value.sent, b: m.value.failed })),
+              e.toDisplayString(b.$t("重发成功 {a} 条，仍失败 {b} 条", { a: c.value.sent, b: c.value.failed })),
               1
               /* TEXT */
             )
@@ -20288,7 +20305,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           2
           /* CLASS */
         )) : e.createCommentVNode("v-if", !0),
-        a.value ? (e.openBlock(), e.createElementBlock("p", bh, [
+        a.value ? (e.openBlock(), e.createElementBlock("p", _h, [
           I[2] || (I[2] = e.createElementVNode(
             "i",
             { class: "ri-error-warning-line" },
@@ -20304,12 +20321,12 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         ])) : e.createCommentVNode("v-if", !0),
         !r.value.length && i.value ? (e.openBlock(), e.createElementBlock(
           "p",
-          _h,
+          Bh,
           e.toDisplayString(b.$t("没有发送失败的通知")),
           1
           /* TEXT */
-        )) : r.value.length ? (e.openBlock(), e.createElementBlock("div", Bh, [
-          e.createElementVNode("table", wh, [
+        )) : r.value.length ? (e.openBlock(), e.createElementBlock("div", wh, [
+          e.createElementVNode("table", Sh, [
             e.createElementVNode("thead", null, [
               e.createElementVNode("tr", null, [
                 e.createElementVNode(
@@ -20342,7 +20359,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 ),
                 e.createElementVNode(
                   "th",
-                  Sh,
+                  Dh,
                   e.toDisplayString(b.$t("操作")),
                   1
                   /* TEXT */
@@ -20359,14 +20376,14 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 }, [
                   e.createElementVNode(
                     "td",
-                    Ch,
+                    Th,
                     e.toDisplayString(e.unref(Re)(V.at)),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "td",
-                    Th,
+                    Ih,
                     e.toDisplayString(V.toName),
                     1
                     /* TEXT */
@@ -20380,21 +20397,21 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                   ),
                   e.createElementVNode(
                     "td",
-                    Ih,
+                    Mh,
                     e.toDisplayString(e.unref(we)(V.error, b.$t("发送失败"))),
                     1
                     /* TEXT */
                   ),
-                  e.createElementVNode("td", Mh, [
+                  e.createElementVNode("td", zh, [
                     e.createElementVNode("button", {
                       type: "button",
                       class: "ss-link",
-                      disabled: !!d.value || !c.value,
+                      disabled: !!d.value || !m.value,
                       "data-test": `mm-push-retry-${V.id}`,
                       onClick: (v) => h(V.id)
-                    }, e.toDisplayString(d.value === V.id ? b.$t("发送中…") : b.$t("重发")), 9, zh)
+                    }, e.toDisplayString(d.value === V.id ? b.$t("发送中…") : b.$t("重发")), 9, Ah)
                   ])
-                ], 8, Dh))),
+                ], 8, Ch))),
                 128
                 /* KEYED_FRAGMENT */
               ))
@@ -20403,7 +20420,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         ])) : e.createCommentVNode("v-if", !0),
         n.value > r.value.length ? (e.openBlock(), e.createElementBlock(
           "small",
-          Ah,
+          jh,
           e.toDisplayString(b.$t("只列出最近 {n} 条", { n: r.value.length })),
           1
           /* TEXT */
@@ -20413,27 +20430,27 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       /* NEED_PATCH */
     ));
   }
-}), Lh = /* @__PURE__ */ pe(jh, [["__scopeId", "data-v-eedbc8bb"]]), Fh = {
+}), Fh = /* @__PURE__ */ pe(Lh, [["__scopeId", "data-v-eedbc8bb"]]), Ph = {
   class: "mm-sw",
   "data-test": "mm-wecom"
-}, Oh = { class: "mm-sp__head" }, Ph = {
+}, Oh = { class: "mm-sp__head" }, Uh = {
   key: 0,
   class: "ss-note danger"
-}, Uh = { class: "mm-sw__form" }, Rh = { class: "ss-grid" }, qh = { class: "ss-field" }, Hh = { class: "ss-field" }, Kh = { class: "ss-field" }, Wh = {
+}, Rh = { class: "mm-sw__form" }, qh = { class: "ss-grid" }, Hh = { class: "ss-field" }, Kh = { class: "ss-field" }, Wh = { class: "ss-field" }, Gh = {
   key: 0,
   class: "mm-sw__set"
-}, Gh = { class: "mm-sw__secret" }, Yh = ["type", "placeholder"], xh = ["title", "disabled"], Jh = { class: "ss-field" }, Qh = ["placeholder"], Xh = { class: "ss-muted" }, Zh = {
+}, Yh = { class: "mm-sw__secret" }, xh = ["type", "placeholder"], Jh = ["title", "disabled"], Qh = { class: "ss-field" }, Xh = ["placeholder"], Zh = { class: "ss-muted" }, eb = {
   key: 0,
   class: "ss-note mm-sw__relay",
   "data-test": "mm-wecom-relay-ip"
-}, eb = { class: "ss-actions" }, tb = ["disabled"], lb = ["disabled"], nb = {
+}, tb = { class: "ss-actions" }, lb = ["disabled"], nb = ["disabled"], ab = {
   class: "mm-sw__form",
   "data-test": "mm-webhook"
-}, ab = { class: "mm-sw__h" }, ob = { class: "mm-sw__steps" }, sb = { class: "ss-field" }, rb = {
+}, ob = { class: "mm-sw__h" }, sb = { class: "mm-sw__steps" }, rb = { class: "ss-field" }, ib = {
   key: 0,
   class: "mm-sw__set",
   "data-test": "mm-webhook-set"
-}, ib = ["placeholder"], cb = { class: "ss-muted" }, db = { class: "ss-actions" }, mb = ["disabled"], ub = ["disabled"], pb = ["disabled"], vb = { class: "mm-sw__events" }, kb = { class: "ss-table-wrap" }, gb = { class: "ss-table" }, fb = { class: "num" }, yb = { class: "wrap" }, $b = { class: "wrap" }, Eb = { class: "ss-muted" }, Nb = /* @__PURE__ */ e.defineComponent({
+}, cb = ["placeholder"], db = { class: "ss-muted" }, mb = { class: "ss-actions" }, ub = ["disabled"], pb = ["disabled"], vb = ["disabled"], kb = { class: "mm-sw__events" }, gb = { class: "ss-table-wrap" }, fb = { class: "ss-table" }, yb = { class: "num" }, $b = { class: "wrap" }, Eb = { class: "wrap" }, Nb = { class: "ss-muted" }, Vb = /* @__PURE__ */ e.defineComponent({
   __name: "SettingsWecom",
   props: {
     settings: {}
@@ -20455,7 +20472,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       { event: t.t("进度汇总报告"), to: t.t("任务负责人、项目负责人"), card: t.t("完成率 + 逾期数") },
       { event: t.t("总结报告待审核"), to: t.t("项目负责人"), card: k },
       { event: t.t("项目已归档"), to: t.t("项目成员"), card: t.t("项目已归档") }
-    ], d = Me.useDialog(), a = be.useNotificationStore(), m = e.ref(!1), c = e.ref(""), E = e.ref(""), h = e.ref(null), f = e.reactive({ corpId: "", agentId: "", secret: "", cardBaseUrl: "" }), b = e.ref(""), I = e.ref(!1);
+    ], d = Me.useDialog(), a = be.useNotificationStore(), c = e.ref(!1), m = e.ref(""), E = e.ref(""), h = e.ref(null), f = e.reactive({ corpId: "", agentId: "", secret: "", cardBaseUrl: "" }), b = e.ref(""), I = e.ref(!1);
     e.onMounted(async () => {
       b.value = await bl();
     });
@@ -20476,7 +20493,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         }
       T.value = !T.value;
     }
-    const C = e.ref(null), S = e.computed(() => !f.corpId.trim() && !f.agentId.trim()), O = e.computed(() => S.value ? !!(n.settings.wecom.corpId || n.settings.wecom.agentId || n.settings.wecom.hasSecret) : !!f.corpId.trim() && !!f.agentId.trim() && (n.settings.wecom.hasSecret || !!f.secret)), M = (L) => ({ corpId: L?.corpId ?? "", agentId: L?.agentId ?? "", cardBaseUrl: L?.cardBaseUrl ?? "" });
+    const C = e.ref(null), S = e.computed(() => !f.corpId.trim() && !f.agentId.trim()), P = e.computed(() => S.value ? !!(n.settings.wecom.corpId || n.settings.wecom.agentId || n.settings.wecom.hasSecret) : !!f.corpId.trim() && !!f.agentId.trim() && (n.settings.wecom.hasSecret || !!f.secret)), M = (L) => ({ corpId: L?.corpId ?? "", agentId: L?.agentId ?? "", cardBaseUrl: L?.cardBaseUrl ?? "" });
     let _ = M(n.settings.wecom);
     Object.assign(f, _), e.watch(() => n.settings.wecom, (L) => {
       const w = M(L);
@@ -20489,25 +20506,25 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         message: t.t("清空企微配置后，通讯录不再从企微同步，通知只进系统内消息中心。确定吗？"),
         danger: !0
       }))) {
-        m.value = !0, c.value = "save", E.value = "", h.value = null;
+        c.value = !0, m.value = "save", E.value = "", h.value = null;
         try {
           const L = { corpId: f.corpId.trim(), agentId: f.agentId.trim(), cardBaseUrl: f.cardBaseUrl.trim() };
           f.secret && (L.secret = f.secret), await ne("wecom.save", L), _ = { corpId: f.corpId, agentId: f.agentId, cardBaseUrl: f.cardBaseUrl }, S.value && (f.secret = "", T.value = !1), a.success(S.value ? t.t("已断开企微") : t.t("企微配置已保存")), i("saved"), await De().catch(() => null);
         } catch (L) {
           E.value = se.errorMessage(L);
         } finally {
-          m.value = !1, c.value = "";
+          c.value = !1, m.value = "";
         }
       }
     }
     async function N(L, w) {
-      m.value = !0, c.value = L, E.value = "", C.value = null;
+      c.value = !0, m.value = L, E.value = "", C.value = null;
       try {
         await w();
       } catch (J) {
         C.value = { ok: !1, error: se.errorMessage(J) };
       } finally {
-        m.value = !1, c.value = "";
+        c.value = !1, m.value = "";
       }
     }
     function A() {
@@ -20527,17 +20544,17 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       });
     }
     async function le() {
-      m.value = !0, c.value = "test", E.value = "", h.value = null;
+      c.value = !0, m.value = "test", E.value = "", h.value = null;
       try {
         const L = await ne("wecom.test");
         h.value = { ok: !!L?.ok, error: L?.error, route: L?.route }, await De().catch(() => null);
       } catch (L) {
         h.value = { ok: !1, error: se.errorMessage(L) };
       } finally {
-        m.value = !1, c.value = "";
+        c.value = !1, m.value = "";
       }
     }
-    return (L, w) => (e.openBlock(), e.createElementBlock("div", Fh, [
+    return (L, w) => (e.openBlock(), e.createElementBlock("div", Ph, [
       e.createElementVNode("header", Oh, [
         e.createElementVNode("div", null, [
           e.createElementVNode(
@@ -20573,7 +20590,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           /* TEXT, CLASS */
         )
       ]),
-      E.value ? (e.openBlock(), e.createElementBlock("p", Ph, [
+      E.value ? (e.openBlock(), e.createElementBlock("p", Uh, [
         w[8] || (w[8] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -20613,9 +20630,9 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         2
         /* CLASS */
       )) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("section", Uh, [
-        e.createElementVNode("div", Rh, [
-          e.createElementVNode("label", qh, [
+      e.createElementVNode("section", Rh, [
+        e.createElementVNode("div", qh, [
+          e.createElementVNode("label", Hh, [
             w[9] || (w[9] = e.createElementVNode(
               "span",
               null,
@@ -20639,7 +20656,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               [e.vModelText, f.corpId]
             ])
           ]),
-          e.createElementVNode("label", Hh, [
+          e.createElementVNode("label", Kh, [
             w[10] || (w[10] = e.createElementVNode(
               "span",
               null,
@@ -20663,7 +20680,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               [e.vModelText, f.agentId]
             ])
           ]),
-          e.createElementVNode("label", Kh, [
+          e.createElementVNode("label", Wh, [
             e.createElementVNode("span", null, [
               w[11] || (w[11] = e.createTextVNode(
                 "Secret ",
@@ -20672,13 +20689,13 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               )),
               l.settings.wecom.hasSecret ? (e.openBlock(), e.createElementBlock(
                 "em",
-                Wh,
+                Gh,
                 e.toDisplayString(L.$t("已配置")),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
             ]),
-            e.createElementVNode("span", Gh, [
+            e.createElementVNode("span", Yh, [
               e.withDirectives(e.createElementVNode("input", {
                 "onUpdate:modelValue": w[2] || (w[2] = (J) => f.secret = J),
                 type: T.value ? "text" : "password",
@@ -20686,14 +20703,14 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 spellcheck: "false",
                 placeholder: l.settings.wecom.hasSecret ? L.$t("已保存，点右边的眼睛查看") : L.$t("应用的 Secret"),
                 "data-test": "mm-wecom-secret"
-              }, null, 8, Yh), [
+              }, null, 8, xh), [
                 [e.vModelDynamic, f.secret]
               ]),
               e.createElementVNode("button", {
                 type: "button",
                 class: "mm-sw__eye",
                 title: T.value ? L.$t("隐藏") : L.$t("查看"),
-                disabled: m.value,
+                disabled: c.value,
                 "data-test": "mm-wecom-secret-eye",
                 onClick: z
               }, [
@@ -20706,11 +20723,11 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                   2
                   /* CLASS */
                 )
-              ], 8, xh)
+              ], 8, Jh)
             ])
           ])
         ]),
-        e.createElementVNode("label", Jh, [
+        e.createElementVNode("label", Qh, [
           e.createElementVNode(
             "span",
             null,
@@ -20724,18 +20741,18 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             placeholder: L.$t("留空 = 用手机页服务的局域网地址，如 http://192.168.1.10:8260"),
             spellcheck: "false",
             "data-test": "mm-wecom-base"
-          }, null, 8, Qh), [
+          }, null, 8, Xh), [
             [e.vModelText, f.cardBaseUrl]
           ])
         ]),
         e.createElementVNode(
           "p",
-          Xh,
+          Zh,
           e.toDisplayString(L.$t("Secret 只保存在本机（系统加密存储），不会显示出来。卡片按钮会跳到「前缀 + 每人专属链接」，员工手机要能访问这个地址（同一局域网或可信域名）。CorpID 和 AgentID 都清空后保存 = 断开企微。")),
           1
           /* TEXT */
         ),
-        b.value ? (e.openBlock(), e.createElementBlock("p", Zh, [
+        b.value ? (e.openBlock(), e.createElementBlock("p", eb, [
           w[12] || (w[12] = e.createElementVNode(
             "i",
             { class: "ri-global-line" },
@@ -20763,18 +20780,18 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             /* TEXT */
           )
         ])) : e.createCommentVNode("v-if", !0),
-        e.createElementVNode("div", eb, [
+        e.createElementVNode("div", tb, [
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn primary",
-            disabled: m.value || !O.value,
+            disabled: c.value || !P.value,
             "data-test": "mm-wecom-save",
             onClick: y
           }, [
             e.createElementVNode(
               "i",
               {
-                class: e.normalizeClass(m.value && c.value === "save" ? "ri-loader-4-line spin" : "ri-save-line")
+                class: e.normalizeClass(c.value && m.value === "save" ? "ri-loader-4-line spin" : "ri-save-line")
               },
               null,
               2
@@ -20785,18 +20802,18 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               1
               /* TEXT */
             )
-          ], 8, tb),
+          ], 8, lb),
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn",
-            disabled: m.value || !l.settings.wecom.hasSecret && !v.value,
+            disabled: c.value || !l.settings.wecom.hasSecret && !v.value,
             "data-test": "mm-wecom-test",
             onClick: le
           }, [
             e.createElementVNode(
               "i",
               {
-                class: e.normalizeClass(m.value && c.value === "test" ? "ri-loader-4-line spin" : "ri-plug-line")
+                class: e.normalizeClass(c.value && m.value === "test" ? "ri-loader-4-line spin" : "ri-plug-line")
               },
               null,
               2
@@ -20807,7 +20824,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               1
               /* TEXT */
             )
-          ], 8, lb),
+          ], 8, nb),
           e.createElementVNode("button", {
             type: "button",
             class: "ss-link",
@@ -20848,8 +20865,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           ])
         ])
       ]),
-      e.createElementVNode("section", nb, [
-        e.createElementVNode("h4", ab, [
+      e.createElementVNode("section", ab, [
+        e.createElementVNode("h4", ob, [
           e.createTextVNode(
             e.toDisplayString(L.$t("企微群机器人")) + " ",
             1
@@ -20883,7 +20900,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             ))
           ])
         ]),
-        e.createElementVNode("ol", ob, [
+        e.createElementVNode("ol", sb, [
           e.createElementVNode(
             "li",
             null,
@@ -20906,7 +20923,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             /* TEXT */
           )
         ]),
-        e.createElementVNode("label", sb, [
+        e.createElementVNode("label", rb, [
           e.createElementVNode("span", null, [
             e.createTextVNode(
               e.toDisplayString(L.$t("Webhook 地址")) + " ",
@@ -20915,7 +20932,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             ),
             l.settings.wecom.hasWebhook ? (e.openBlock(), e.createElementBlock(
               "em",
-              rb,
+              ib,
               e.toDisplayString(L.$t("已配置")) + " " + e.toDisplayString(l.settings.wecom.webhookMasked),
               1
               /* TEXT */
@@ -20928,13 +20945,13 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             spellcheck: "false",
             placeholder: l.settings.wecom.hasWebhook ? L.$t("已配置，要换地址再粘贴") : "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…",
             "data-test": "mm-webhook-url"
-          }, null, 8, ib), [
+          }, null, 8, cb), [
             [e.vModelText, B.value]
           ])
         ]),
         e.createElementVNode(
           "p",
-          cb,
+          db,
           e.toDisplayString(L.$t("地址里的 key 等于发消息的凭据，只保存在本机（系统加密存储），不会显示出来。配了自建应用时通知发给个人，群机器人不再发。群消息里的按钮不带个人令牌：手机上打开过自己专属链接的人点了能直接进入。每个机器人每分钟最多发 20 条，同一事件的几个人合成一条。")),
           1
           /* TEXT */
@@ -20965,18 +20982,18 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           2
           /* CLASS */
         )) : e.createCommentVNode("v-if", !0),
-        e.createElementVNode("div", db, [
+        e.createElementVNode("div", mb, [
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn primary",
-            disabled: m.value || !B.value.trim(),
+            disabled: c.value || !B.value.trim(),
             "data-test": "mm-webhook-save",
             onClick: A
           }, [
             e.createElementVNode(
               "i",
               {
-                class: e.normalizeClass(m.value && c.value === "hook" ? "ri-loader-4-line spin" : "ri-save-line")
+                class: e.normalizeClass(c.value && m.value === "hook" ? "ri-loader-4-line spin" : "ri-save-line")
               },
               null,
               2
@@ -20987,18 +21004,18 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               1
               /* TEXT */
             )
-          ], 8, mb),
+          ], 8, ub),
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn",
-            disabled: m.value || !l.settings.wecom.hasWebhook,
+            disabled: c.value || !l.settings.wecom.hasWebhook,
             "data-test": "mm-webhook-test",
             onClick: x
           }, [
             e.createElementVNode(
               "i",
               {
-                class: e.normalizeClass(m.value && c.value === "hookTest" ? "ri-loader-4-line spin" : "ri-send-plane-line")
+                class: e.normalizeClass(c.value && m.value === "hookTest" ? "ri-loader-4-line spin" : "ri-send-plane-line")
               },
               null,
               2
@@ -21009,12 +21026,12 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               1
               /* TEXT */
             )
-          ], 8, ub),
+          ], 8, pb),
           l.settings.wecom.hasWebhook ? (e.openBlock(), e.createElementBlock("button", {
             key: 0,
             type: "button",
             class: "ss-btn",
-            disabled: m.value,
+            disabled: c.value,
             "data-test": "mm-webhook-remove",
             onClick: ae
           }, [
@@ -21030,11 +21047,11 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
               1
               /* TEXT */
             )
-          ], 8, pb)) : e.createCommentVNode("v-if", !0)
+          ], 8, vb)) : e.createCommentVNode("v-if", !0)
         ])
       ]),
-      e.createVNode(Lh),
-      e.createElementVNode("section", vb, [
+      e.createVNode(Fh),
+      e.createElementVNode("section", kb, [
         e.createElementVNode("h4", null, [
           e.createTextVNode(
             e.toDisplayString(L.$t("14 类通知")) + " ",
@@ -21049,8 +21066,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", kb, [
-          e.createElementVNode("table", gb, [
+        e.createElementVNode("div", gb, [
+          e.createElementVNode("table", fb, [
             e.createElementVNode("thead", null, [
               e.createElementVNode("tr", null, [
                 w[18] || (w[18] = e.createElementVNode(
@@ -21090,7 +21107,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 e.renderList(o, (J, H) => e.createElementVNode("tr", { key: H }, [
                   e.createElementVNode(
                     "td",
-                    fb,
+                    yb,
                     e.toDisplayString(H + 1),
                     1
                     /* TEXT */
@@ -21104,14 +21121,14 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                   ),
                   e.createElementVNode(
                     "td",
-                    yb,
+                    $b,
                     e.toDisplayString(J.to),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "td",
-                    $b,
+                    Eb,
                     e.toDisplayString(J.card),
                     1
                     /* TEXT */
@@ -21125,7 +21142,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
         ]),
         e.createElementVNode(
           "p",
-          Eb,
+          Nb,
           e.toDisplayString(L.$t("提醒周期（发言确认超时、到期提前、进度跟踪、周报）在「参数设置」里改。")),
           1
           /* TEXT */
@@ -21133,7 +21150,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       ])
     ]));
   }
-}), Vb = /* @__PURE__ */ pe(Nb, [["__scopeId", "data-v-406f14a6"]]), hb = {
+}), hb = /* @__PURE__ */ pe(Vb, [["__scopeId", "data-v-406f14a6"]]), bb = {
   adminIds: [],
   projectCreatorIds: [],
   confirmTimeoutHours: 24,
@@ -21143,16 +21160,16 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
   wecom: { corpId: "", agentId: "", hasSecret: !1 },
   // 声纹认人门槛：2026-11-16 用真实 67 分钟会议录音实测，同一会议室不同人之间余弦最高 0.53、本人 0.67~0.77，取 0.55
   ai: { asr: "local", voiceprintThreshold: 0.55 }
-}, bb = {
+}, _b = {
   class: "mm-spa",
   "data-test": "mm-params"
-}, _b = { class: "mm-sp__head" }, Bb = {
+}, Bb = { class: "mm-sp__head" }, wb = {
   key: 0,
   class: "ss-note danger"
-}, wb = { class: "mm-spa__list" }, Sb = { class: "mm-spa__num" }, Db = ["onUpdate:modelValue", "min", "max", "aria-label", "data-test"], Cb = {
+}, Sb = { class: "mm-spa__list" }, Db = { class: "mm-spa__num" }, Cb = ["onUpdate:modelValue", "min", "max", "aria-label", "data-test"], Tb = {
   key: 1,
   class: "ss-note warn"
-}, Tb = { class: "ss-actions" }, Ib = ["disabled"], Mb = /* @__PURE__ */ e.defineComponent({
+}, Ib = { class: "ss-actions" }, Mb = ["disabled"], zb = /* @__PURE__ */ e.defineComponent({
   __name: "SettingsParams",
   props: {
     settings: {}
@@ -21164,38 +21181,38 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       { key: "dueRemindDays", title: t.t("到期提前提醒"), hint: t.t("任务截止前几天提醒部门负责人"), unit: t.t("天"), min: 0, max: 30 },
       { key: "trackCycleDays", title: t.t("进度跟踪周期"), hint: t.t("多久提醒部门负责人更新一次进度"), unit: t.t("天"), min: 1, max: 90 },
       { key: "reportCycleDays", title: t.t("周报周期"), hint: t.t("多久给任务负责人和项目负责人发一份进度汇总报告"), unit: t.t("天"), min: 1, max: 90 }
-    ], i = l, k = r, o = be.useNotificationStore(), d = e.ref(!1), a = e.ref(""), m = e.reactive({ confirmTimeoutHours: 24, dueRemindDays: 1, trackCycleDays: 7, reportCycleDays: 7 }), c = e.computed(() => n.some((v) => Number(m[v.key]) !== i.settings[v.key])), E = e.computed(() => {
+    ], i = l, k = r, o = be.useNotificationStore(), d = e.ref(!1), a = e.ref(""), c = e.reactive({ confirmTimeoutHours: 24, dueRemindDays: 1, trackCycleDays: 7, reportCycleDays: 7 }), m = e.computed(() => n.some((v) => Number(c[v.key]) !== i.settings[v.key])), E = e.computed(() => {
       for (const v of n) {
-        const p = Number(m[v.key]);
+        const p = Number(c[v.key]);
         if (!Number.isInteger(p) || p < v.min || p > v.max) return t.t("「{t}」要填 {a}～{b} 之间的整数", { t: v.title, a: v.min, b: v.max });
       }
       return "";
     }), h = (v) => ({ confirmTimeoutHours: v.confirmTimeoutHours, dueRemindDays: v.dueRemindDays, trackCycleDays: v.trackCycleDays, reportCycleDays: v.reportCycleDays });
     let f = h(i.settings);
     function b() {
-      f = h(i.settings), Object.assign(m, f);
+      f = h(i.settings), Object.assign(c, f);
     }
     function I() {
-      for (const v of n) m[v.key] = hb[v.key];
+      for (const v of n) c[v.key] = bb[v.key];
     }
     b(), e.watch(() => i.settings, (v) => {
       const p = h(v);
-      for (const B of n) m[B.key] === f[B.key] && (m[B.key] = p[B.key]);
+      for (const B of n) c[B.key] === f[B.key] && (c[B.key] = p[B.key]);
       f = p;
     });
     async function V() {
       d.value = !0, a.value = "";
       try {
-        const v = Object.fromEntries(n.map((B) => [B.key, Number(m[B.key])])), p = await ne("settings.save", { patch: v });
-        f = { ...m }, o.success(t.t("参数已保存")), k("saved", p);
+        const v = Object.fromEntries(n.map((B) => [B.key, Number(c[B.key])])), p = await ne("settings.save", { patch: v });
+        f = { ...c }, o.success(t.t("参数已保存")), k("saved", p);
       } catch (v) {
         a.value = se.errorMessage(v);
       } finally {
         d.value = !1;
       }
     }
-    return (v, p) => (e.openBlock(), e.createElementBlock("div", bb, [
-      e.createElementVNode("header", _b, [
+    return (v, p) => (e.openBlock(), e.createElementBlock("div", _b, [
+      e.createElementVNode("header", Bb, [
         e.createElementVNode("div", null, [
           e.createElementVNode(
             "h3",
@@ -21213,7 +21230,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           )
         ])
       ]),
-      a.value ? (e.openBlock(), e.createElementBlock("p", Bb, [
+      a.value ? (e.openBlock(), e.createElementBlock("p", wb, [
         p[0] || (p[0] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -21227,7 +21244,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("ul", wb, [
+      e.createElementVNode("ul", Sb, [
         (e.openBlock(), e.createElementBlock(
           e.Fragment,
           null,
@@ -21250,19 +21267,19 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("label", Sb, [
+            e.createElementVNode("label", Db, [
               e.withDirectives(e.createElementVNode("input", {
-                "onUpdate:modelValue": (T) => m[B.key] = T,
+                "onUpdate:modelValue": (T) => c[B.key] = T,
                 type: "number",
                 min: B.min,
                 max: B.max,
                 step: "1",
                 "aria-label": B.title,
                 "data-test": `mm-param-${B.key}`
-              }, null, 8, Db), [
+              }, null, 8, Cb), [
                 [
                   e.vModelText,
-                  m[B.key],
+                  c[B.key],
                   void 0,
                   { number: !0 }
                 ]
@@ -21280,7 +21297,7 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           /* STABLE_FRAGMENT */
         ))
       ]),
-      E.value ? (e.openBlock(), e.createElementBlock("p", Cb, [
+      E.value ? (e.openBlock(), e.createElementBlock("p", Tb, [
         p[1] || (p[1] = e.createElementVNode(
           "i",
           { class: "ri-alert-line" },
@@ -21294,11 +21311,11 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("div", Tb, [
+      e.createElementVNode("div", Ib, [
         e.createElementVNode("button", {
           type: "button",
           class: "ss-btn primary",
-          disabled: d.value || !c.value || !!E.value,
+          disabled: d.value || !m.value || !!E.value,
           "data-test": "mm-params-save",
           onClick: V
         }, [
@@ -21316,8 +21333,8 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
             1
             /* TEXT */
           )
-        ], 8, Ib),
-        c.value ? (e.openBlock(), e.createElementBlock(
+        ], 8, Mb),
+        m.value ? (e.openBlock(), e.createElementBlock(
           "button",
           {
             key: 0,
@@ -21343,36 +21360,36 @@ const jt = ql.default, Uy = { class: "mm-pp" }, Ry = {
       ])
     ]));
   }
-}), zb = /* @__PURE__ */ pe(Mb, [["__scopeId", "data-v-75918ce0"]]), Wl = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:qrcode"];
+}), Ab = /* @__PURE__ */ pe(zb, [["__scopeId", "data-v-75918ce0"]]), Wl = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:qrcode"];
 if (!Wl) throw new Error("宿主模块未就绪：npm:qrcode");
-const Gl = Wl.default, Ab = {
+const Gl = Wl.default, jb = {
   class: "mm-sm",
   "data-test": "mm-mobile-settings"
-}, jb = { class: "mm-sp__head" }, Lb = {
+}, Lb = { class: "mm-sp__head" }, Fb = {
   key: 0,
   class: "ss-note danger"
-}, Fb = { class: "mm-sm__svc" }, Ob = { class: "mm-sm__addr" }, Pb = {
+}, Pb = { class: "mm-sm__svc" }, Ob = { class: "mm-sm__addr" }, Ub = {
   key: 0,
   class: "mono"
-}, Ub = {
+}, Rb = {
   key: 1,
   class: "muted"
-}, Rb = { class: "ss-muted" }, qb = { class: "mm-sm__tools" }, Hb = { class: "mm-sm__qr" }, Kb = { class: "mm-search" }, Wb = ["placeholder", "aria-label"], Gb = { class: "ss-table-wrap" }, Yb = { class: "ss-table" }, xb = { class: "num" }, Jb = { key: 0 }, Qb = {
+}, qb = { class: "ss-muted" }, Hb = { class: "mm-sm__tools" }, Kb = { class: "mm-sm__qr" }, Wb = { class: "mm-search" }, Gb = ["placeholder", "aria-label"], Yb = { class: "ss-table-wrap" }, xb = { class: "ss-table" }, Jb = { class: "num" }, Qb = { key: 0 }, Xb = {
   colspan: "4",
   class: "mm-sm__empty"
-}, Xb = { class: "mm-sm__link" }, Zb = { class: "mono" }, e_ = ["src", "alt"], t_ = {
+}, Zb = { class: "mm-sm__link" }, e_ = { class: "mono" }, t_ = ["src", "alt"], l_ = {
   key: 1,
   class: "ss-muted"
-}, l_ = { class: "num" }, n_ = ["disabled", "title", "data-test", "onClick"], a_ = ["disabled", "data-test", "onClick"], o_ = { class: "mm-sm__foot" }, s_ = ["aria-label"], r_ = ["disabled", "aria-label"], i_ = ["onClick"], c_ = ["disabled", "aria-label"], d_ = /* @__PURE__ */ e.defineComponent({
+}, n_ = { class: "num" }, a_ = ["disabled", "title", "data-test", "onClick"], o_ = ["disabled", "data-test", "onClick"], s_ = { class: "mm-sm__foot" }, r_ = ["aria-label"], i_ = ["disabled", "aria-label"], c_ = ["onClick"], d_ = ["disabled", "aria-label"], m_ = /* @__PURE__ */ e.defineComponent({
   __name: "SettingsMobile",
   props: {
     people: {},
     depts: {}
   },
   setup(l) {
-    const r = l, n = Me.useDialog(), i = be.useNotificationStore(), k = e.ref({ running: !!ge.value?.mobile.running, url: ge.value?.mobile.url }), o = e.ref(""), d = e.ref(""), a = e.ref(""), m = e.ref(1), c = e.ref(!1), E = e.reactive({}), h = e.reactive({}), f = (z) => r.depts.find((C) => C.id === z)?.name || "", b = e.computed(() => r.people.filter((z) => !z.left && Zt(z, f(z.deptId), a.value))), I = e.computed(() => Fl(b.value, m.value, 10));
+    const r = l, n = Me.useDialog(), i = be.useNotificationStore(), k = e.ref({ running: !!ge.value?.mobile.running, url: ge.value?.mobile.url }), o = e.ref(""), d = e.ref(""), a = e.ref(""), c = e.ref(1), m = e.ref(!1), E = e.reactive({}), h = e.reactive({}), f = (z) => r.depts.find((C) => C.id === z)?.name || "", b = e.computed(() => r.people.filter((z) => !z.left && Zt(z, f(z.deptId), a.value))), I = e.computed(() => Fl(b.value, c.value, 10));
     e.watch(a, () => {
-      m.value = 1;
+      c.value = 1;
     });
     async function V() {
       try {
@@ -21393,7 +21410,7 @@ const Gl = Wl.default, Ab = {
           if (!C) throw new Error(t.t("没拿到专属链接，请确认手机页服务已开启"));
           E[z.id] = C;
         }
-        c.value && await v(z.id), await pt(E[z.id]) && i.success(t.t("已复制 {name} 的专属链接", { name: z.name }));
+        m.value && await v(z.id), await pt(E[z.id]) && i.success(t.t("已复制 {name} 的专属链接", { name: z.name }));
       } catch (C) {
         d.value = se.errorMessage(C);
       } finally {
@@ -21411,7 +21428,7 @@ const Gl = Wl.default, Ab = {
         try {
           const S = At(await ne("mobile.link", { personId: z.id, reset: !0 }));
           if (!S) throw new Error(t.t("没拿到专属链接，请确认手机页服务已开启"));
-          E[z.id] = S, delete h[z.id], c.value && await v(z.id), i.success(t.t("已重置 {name} 的专属链接", { name: z.name }));
+          E[z.id] = S, delete h[z.id], m.value && await v(z.id), i.success(t.t("已重置 {name} 的专属链接", { name: z.name }));
         } catch (S) {
           d.value = se.errorMessage(S);
         } finally {
@@ -21419,7 +21436,7 @@ const Gl = Wl.default, Ab = {
         }
       }
     }
-    e.watch(c, (z) => {
+    e.watch(m, (z) => {
       z && Object.keys(E).forEach((C) => {
         v(C);
       });
@@ -21429,8 +21446,8 @@ const Gl = Wl.default, Ab = {
       V(), T = He((z) => {
         z.type === "mobile" && (k.value = { running: z.running, url: z.url }, z.running || (Object.keys(E).forEach((C) => delete E[C]), Object.keys(h).forEach((C) => delete h[C])));
       });
-    }), e.onBeforeUnmount(() => T?.()), (z, C) => (e.openBlock(), e.createElementBlock("div", Ab, [
-      e.createElementVNode("header", jb, [
+    }), e.onBeforeUnmount(() => T?.()), (z, C) => (e.openBlock(), e.createElementBlock("div", jb, [
+      e.createElementVNode("header", Lb, [
         e.createElementVNode("div", null, [
           e.createElementVNode(
             "h3",
@@ -21458,7 +21475,7 @@ const Gl = Wl.default, Ab = {
           /* TEXT, CLASS */
         )
       ]),
-      d.value ? (e.openBlock(), e.createElementBlock("p", Lb, [
+      d.value ? (e.openBlock(), e.createElementBlock("p", Fb, [
         C[5] || (C[5] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -21472,7 +21489,7 @@ const Gl = Wl.default, Ab = {
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("section", Fb, [
+      e.createElementVNode("section", Pb, [
         e.createElementVNode("div", Ob, [
           e.createElementVNode(
             "small",
@@ -21483,13 +21500,13 @@ const Gl = Wl.default, Ab = {
           ),
           k.value.running && k.value.url ? (e.openBlock(), e.createElementBlock(
             "b",
-            Pb,
+            Ub,
             e.toDisplayString(k.value.url),
             1
             /* TEXT */
           )) : (e.openBlock(), e.createElementBlock(
             "b",
-            Ub,
+            Rb,
             e.toDisplayString(z.$t("服务未开启")),
             1
             /* TEXT */
@@ -21517,12 +21534,12 @@ const Gl = Wl.default, Ab = {
       ]),
       e.createElementVNode(
         "p",
-        Rb,
+        qb,
         e.toDisplayString(z.$t("专属链接只发给本人，泄露了可以让管理员重置。")),
         1
         /* TEXT */
       ),
-      e.createElementVNode("div", qb, [
+      e.createElementVNode("div", Hb, [
         e.createElementVNode(
           "h4",
           null,
@@ -21537,11 +21554,11 @@ const Gl = Wl.default, Ab = {
           -1
           /* CACHED */
         )),
-        e.createElementVNode("label", Hb, [
+        e.createElementVNode("label", Kb, [
           e.withDirectives(e.createElementVNode(
             "input",
             {
-              "onUpdate:modelValue": C[1] || (C[1] = (S) => c.value = S),
+              "onUpdate:modelValue": C[1] || (C[1] = (S) => m.value = S),
               type: "checkbox",
               "data-test": "mm-mobile-qr"
             },
@@ -21549,7 +21566,7 @@ const Gl = Wl.default, Ab = {
             512
             /* NEED_PATCH */
           ), [
-            [e.vModelCheckbox, c.value]
+            [e.vModelCheckbox, m.value]
           ]),
           e.createTextVNode(
             e.toDisplayString(z.$t("同时显示二维码")),
@@ -21557,7 +21574,7 @@ const Gl = Wl.default, Ab = {
             /* TEXT */
           )
         ]),
-        e.createElementVNode("label", Kb, [
+        e.createElementVNode("label", Wb, [
           C[7] || (C[7] = e.createElementVNode(
             "i",
             {
@@ -21573,13 +21590,13 @@ const Gl = Wl.default, Ab = {
             type: "search",
             placeholder: z.$t("搜索员工"),
             "aria-label": z.$t("搜索员工")
-          }, null, 8, Wb), [
+          }, null, 8, Gb), [
             [e.vModelText, a.value]
           ])
         ])
       ]),
-      e.createElementVNode("div", Gb, [
-        e.createElementVNode("table", Yb, [
+      e.createElementVNode("div", Yb, [
+        e.createElementVNode("table", xb, [
           e.createElementVNode("thead", null, [
             e.createElementVNode("tr", null, [
               e.createElementVNode(
@@ -21605,7 +21622,7 @@ const Gl = Wl.default, Ab = {
               ),
               e.createElementVNode(
                 "th",
-                xb,
+                Jb,
                 e.toDisplayString(z.$t("操作")),
                 1
                 /* TEXT */
@@ -21613,10 +21630,10 @@ const Gl = Wl.default, Ab = {
             ])
           ]),
           e.createElementVNode("tbody", null, [
-            I.value.rows.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("tr", Jb, [
+            I.value.rows.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("tr", Qb, [
               e.createElementVNode(
                 "td",
-                Qb,
+                Xb,
                 e.toDisplayString(z.$t("没有符合条件的员工")),
                 1
                 /* TEXT */
@@ -21640,39 +21657,39 @@ const Gl = Wl.default, Ab = {
                   1
                   /* TEXT */
                 ),
-                e.createElementVNode("td", Xb, [
+                e.createElementVNode("td", Zb, [
                   E[S.id] ? (e.openBlock(), e.createElementBlock(
                     e.Fragment,
                     { key: 0 },
                     [
                       e.createElementVNode(
                         "span",
-                        Zb,
+                        e_,
                         e.toDisplayString(E[S.id]),
                         1
                         /* TEXT */
                       ),
-                      c.value && h[S.id] ? (e.openBlock(), e.createElementBlock("img", {
+                      m.value && h[S.id] ? (e.openBlock(), e.createElementBlock("img", {
                         key: 0,
                         src: h[S.id],
                         alt: z.$t("{name} 的专属链接二维码", { name: S.name }),
                         width: "120",
                         height: "120"
-                      }, null, 8, e_)) : e.createCommentVNode("v-if", !0)
+                      }, null, 8, t_)) : e.createCommentVNode("v-if", !0)
                     ],
                     64
                     /* STABLE_FRAGMENT */
-                  )) : (e.openBlock(), e.createElementBlock("span", t_, "—"))
+                  )) : (e.openBlock(), e.createElementBlock("span", l_, "—"))
                 ]),
-                e.createElementVNode("td", l_, [
+                e.createElementVNode("td", n_, [
                   e.createElementVNode("button", {
                     type: "button",
                     class: "ss-link",
                     disabled: !k.value.running || o.value === S.id,
                     title: k.value.running ? "" : z.$t("先开启手机页服务"),
                     "data-test": `mm-mobile-link-${S.id}`,
-                    onClick: (O) => p(S)
-                  }, e.toDisplayString(E[S.id] ? z.$t("复制链接") : z.$t("生成并复制")), 9, n_),
+                    onClick: (P) => p(S)
+                  }, e.toDisplayString(E[S.id] ? z.$t("复制链接") : z.$t("生成并复制")), 9, a_),
                   E[S.id] ? (e.openBlock(), e.createElementBlock(
                     e.Fragment,
                     { key: 0 },
@@ -21692,8 +21709,8 @@ const Gl = Wl.default, Ab = {
                         class: "ss-link danger",
                         disabled: o.value === S.id,
                         "data-test": `mm-mobile-reset-${S.id}`,
-                        onClick: (O) => B(S)
-                      }, e.toDisplayString(z.$t("重置")), 9, a_)
+                        onClick: (P) => B(S)
+                      }, e.toDisplayString(z.$t("重置")), 9, o_)
                     ],
                     64
                     /* STABLE_FRAGMENT */
@@ -21706,7 +21723,7 @@ const Gl = Wl.default, Ab = {
           ])
         ])
       ]),
-      e.createElementVNode("footer", o_, [
+      e.createElementVNode("footer", s_, [
         e.createElementVNode(
           "span",
           null,
@@ -21730,7 +21747,7 @@ const Gl = Wl.default, Ab = {
             type: "button",
             disabled: I.value.page <= 1,
             "aria-label": z.$t("上一页"),
-            onClick: C[3] || (C[3] = (S) => m.value = I.value.page - 1)
+            onClick: C[3] || (C[3] = (S) => c.value = I.value.page - 1)
           }, [...C[10] || (C[10] = [
             e.createElementVNode(
               "i",
@@ -21739,7 +21756,7 @@ const Gl = Wl.default, Ab = {
               -1
               /* CACHED */
             )
-          ])], 8, r_),
+          ])], 8, i_),
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
@@ -21747,8 +21764,8 @@ const Gl = Wl.default, Ab = {
               key: S,
               type: "button",
               class: e.normalizeClass({ on: S === I.value.page }),
-              onClick: (O) => m.value = S
-            }, e.toDisplayString(S), 11, i_))),
+              onClick: (P) => c.value = S
+            }, e.toDisplayString(S), 11, c_))),
             128
             /* KEYED_FRAGMENT */
           )),
@@ -21756,7 +21773,7 @@ const Gl = Wl.default, Ab = {
             type: "button",
             disabled: I.value.page >= I.value.pages,
             "aria-label": z.$t("下一页"),
-            onClick: C[4] || (C[4] = (S) => m.value = I.value.page + 1)
+            onClick: C[4] || (C[4] = (S) => c.value = I.value.page + 1)
           }, [...C[11] || (C[11] = [
             e.createElementVNode(
               "i",
@@ -21765,23 +21782,23 @@ const Gl = Wl.default, Ab = {
               -1
               /* CACHED */
             )
-          ])], 8, c_)
-        ], 8, s_)) : e.createCommentVNode("v-if", !0)
+          ])], 8, d_)
+        ], 8, r_)) : e.createCommentVNode("v-if", !0)
       ])
     ]));
   }
-}), m_ = /* @__PURE__ */ pe(d_, [["__scopeId", "data-v-cee4d1a1"]]), u_ = {
+}), u_ = /* @__PURE__ */ pe(m_, [["__scopeId", "data-v-cee4d1a1"]]), p_ = {
   class: "mm-sd",
   "data-test": "mm-demo"
-}, p_ = { class: "mm-sp__head" }, v_ = {
+}, v_ = { class: "mm-sp__head" }, k_ = {
   key: 0,
   class: "ss-note danger"
-}, k_ = { class: "ss-note warn" }, g_ = { class: "mm-sd__cards" }, f_ = { class: "mm-sd__card" }, y_ = ["disabled"], $_ = { class: "mm-sd__card" }, E_ = ["disabled"], N_ = /* @__PURE__ */ e.defineComponent({
+}, g_ = { class: "ss-note warn" }, f_ = { class: "mm-sd__cards" }, y_ = { class: "mm-sd__card" }, $_ = ["disabled"], E_ = { class: "mm-sd__card" }, N_ = ["disabled"], V_ = /* @__PURE__ */ e.defineComponent({
   __name: "SettingsDemo",
   emits: ["changed"],
   setup(l, { emit: r }) {
     const n = r, i = Me.useDialog(), k = be.useNotificationStore(), o = e.ref(!1), d = e.ref(""), a = e.ref("");
-    async function m(h, f) {
+    async function c(h, f) {
       o.value = !0, d.value = h, a.value = "";
       try {
         if (h === "clear")
@@ -21806,12 +21823,12 @@ const Gl = Wl.default, Ab = {
         o.value = !1, d.value = "";
       }
     }
-    async function c() {
+    async function m() {
       await i.confirm({
         title: t.t("载入演示数据"),
         message: t.t("载入演示组织和示例项目？现有的组织、项目、会议（含上传的文件）、任务和通知会被演示数据替换。"),
         confirmLabel: t.t("载入")
-      }) && await m("load", t.t("演示数据已载入"));
+      }) && await c("load", t.t("演示数据已载入"));
     }
     async function E() {
       await i.confirm({
@@ -21819,10 +21836,10 @@ const Gl = Wl.default, Ab = {
         message: t.t("删除全部项目、会议（含上传的文件）、任务和通知，不能撤销；组织、声纹与系统设置保留。确定清空吗？"),
         confirmLabel: t.t("清空"),
         danger: !0
-      }) && await m("clear", t.t("数据已清空"));
+      }) && await c("clear", t.t("数据已清空"));
     }
-    return (h, f) => (e.openBlock(), e.createElementBlock("div", u_, [
-      e.createElementVNode("header", p_, [
+    return (h, f) => (e.openBlock(), e.createElementBlock("div", p_, [
+      e.createElementVNode("header", v_, [
         e.createElementVNode("div", null, [
           e.createElementVNode(
             "h3",
@@ -21840,7 +21857,7 @@ const Gl = Wl.default, Ab = {
           )
         ])
       ]),
-      a.value ? (e.openBlock(), e.createElementBlock("p", v_, [
+      a.value ? (e.openBlock(), e.createElementBlock("p", k_, [
         f[0] || (f[0] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -21854,7 +21871,7 @@ const Gl = Wl.default, Ab = {
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      e.createElementVNode("p", k_, [
+      e.createElementVNode("p", g_, [
         f[1] || (f[1] = e.createElementVNode(
           "i",
           { class: "ri-alert-line" },
@@ -21868,8 +21885,8 @@ const Gl = Wl.default, Ab = {
           /* TEXT */
         )
       ]),
-      e.createElementVNode("div", g_, [
-        e.createElementVNode("section", f_, [
+      e.createElementVNode("div", f_, [
+        e.createElementVNode("section", y_, [
           f[2] || (f[2] = e.createElementVNode(
             "i",
             {
@@ -21901,7 +21918,7 @@ const Gl = Wl.default, Ab = {
             class: "ss-btn primary",
             disabled: o.value,
             "data-test": "mm-demo-load",
-            onClick: c
+            onClick: m
           }, [
             e.createElementVNode(
               "i",
@@ -21917,9 +21934,9 @@ const Gl = Wl.default, Ab = {
               1
               /* TEXT */
             )
-          ], 8, y_)
+          ], 8, $_)
         ]),
-        e.createElementVNode("section", $_, [
+        e.createElementVNode("section", E_, [
           f[3] || (f[3] = e.createElementVNode(
             "i",
             {
@@ -21967,25 +21984,25 @@ const Gl = Wl.default, Ab = {
               1
               /* TEXT */
             )
-          ], 8, E_)
+          ], 8, N_)
         ])
       ])
     ]));
   }
-}), V_ = /* @__PURE__ */ pe(N_, [["__scopeId", "data-v-79c9dbd1"]]), h_ = {
+}), h_ = /* @__PURE__ */ pe(V_, [["__scopeId", "data-v-79c9dbd1"]]), b_ = {
   class: "mm-settings",
   "data-test": "mm-settings-tab"
-}, b_ = { class: "mm-pagehead" }, __ = {
+}, __ = { class: "mm-pagehead" }, B_ = {
   key: 0,
   class: "ss-empty",
   "data-test": "mm-settings-denied"
-}, B_ = ["aria-label"], w_ = ["aria-current", "data-test", "onClick"], S_ = {
+}, w_ = ["aria-label"], S_ = ["aria-current", "data-test", "onClick"], D_ = {
   key: 0,
   class: "ss-note danger"
-}, D_ = {
+}, C_ = {
   key: 1,
   class: "ss-muted"
-}, C_ = /* @__PURE__ */ e.defineComponent({
+}, T_ = /* @__PURE__ */ e.defineComponent({
   __name: "SettingsTab",
   setup(l, { expose: r }) {
     const n = [
@@ -22003,7 +22020,7 @@ const Gl = Wl.default, Ab = {
     }), e.watch(qt, (C) => {
       C && n.some((S) => S.key === C) && (i.value = C), C && (qt.value = "");
     }, { immediate: !0 });
-    const a = e.ref(null), m = e.ref([]), c = e.ref([]), E = e.ref(0), h = e.ref(""), f = e.computed(() => !!ge.value?.me.isAdmin);
+    const a = e.ref(null), c = e.ref([]), m = e.ref([]), E = e.ref(0), h = e.ref(""), f = e.computed(() => !!ge.value?.me.isAdmin);
     async function b() {
       try {
         a.value = await ne("settings.get"), h.value = "";
@@ -22014,7 +22031,7 @@ const Gl = Wl.default, Ab = {
     async function I() {
       try {
         const C = await ne("people.list");
-        m.value = C?.people ?? [], c.value = C?.depts ?? [];
+        c.value = C?.people ?? [], m.value = C?.depts ?? [];
       } catch (C) {
         h.value = se.errorMessage(C);
       }
@@ -22043,8 +22060,8 @@ const Gl = Wl.default, Ab = {
     }
     return r({ refresh: z }), e.onBeforeUnmount(() => {
       T?.(), B && clearTimeout(B);
-    }), (C, S) => (e.openBlock(), e.createElementBlock("div", h_, [
-      e.createElementVNode("header", b_, [
+    }), (C, S) => (e.openBlock(), e.createElementBlock("div", b_, [
+      e.createElementVNode("header", __, [
         e.createElementVNode(
           "h2",
           null,
@@ -22082,33 +22099,33 @@ const Gl = Wl.default, Ab = {
                 (e.openBlock(), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(n, (O) => e.createElementVNode("button", {
-                    key: O.key,
+                  e.renderList(n, (P) => e.createElementVNode("button", {
+                    key: P.key,
                     type: "button",
-                    class: e.normalizeClass({ on: i.value === O.key }),
-                    "aria-current": i.value === O.key ? "page" : void 0,
-                    "data-test": `mm-settings-menu-${O.key}`,
-                    onClick: (M) => i.value = O.key
+                    class: e.normalizeClass({ on: i.value === P.key }),
+                    "aria-current": i.value === P.key ? "page" : void 0,
+                    "data-test": `mm-settings-menu-${P.key}`,
+                    onClick: (M) => i.value = P.key
                   }, [
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(O.title),
+                      e.toDisplayString(P.title),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "small",
                       null,
-                      e.toDisplayString(O.sub),
+                      e.toDisplayString(P.sub),
                       1
                       /* TEXT */
                     )
-                  ], 10, w_)),
+                  ], 10, S_)),
                   64
                   /* STABLE_FRAGMENT */
                 ))
-              ], 8, B_),
+              ], 8, w_),
               e.createElementVNode(
                 "section",
                 {
@@ -22118,7 +22135,7 @@ const Gl = Wl.default, Ab = {
                   "data-test": "mm-settings-panel"
                 },
                 [
-                  h.value ? (e.openBlock(), e.createElementBlock("p", S_, [
+                  h.value ? (e.openBlock(), e.createElementBlock("p", D_, [
                     S[0] || (S[0] = e.createElementVNode(
                       "i",
                       { class: "ri-error-warning-line" },
@@ -22134,7 +22151,7 @@ const Gl = Wl.default, Ab = {
                   ])) : e.createCommentVNode("v-if", !0),
                   !a.value && !h.value ? (e.openBlock(), e.createElementBlock(
                     "p",
-                    D_,
+                    C_,
                     e.toDisplayString(C.$t("加载中…")),
                     1
                     /* TEXT */
@@ -22142,39 +22159,39 @@ const Gl = Wl.default, Ab = {
                     e.Fragment,
                     { key: 2 },
                     [
-                      i.value === "voiceprint" ? (e.openBlock(), e.createBlock(HE, {
+                      i.value === "voiceprint" ? (e.openBlock(), e.createBlock(KE, {
                         key: 0,
-                        people: m.value,
-                        depts: c.value,
+                        people: c.value,
+                        depts: m.value,
                         "refresh-seq": E.value
-                      }, null, 8, ["people", "depts", "refresh-seq"])) : i.value === "org" ? (e.openBlock(), e.createBlock(BN, {
+                      }, null, 8, ["people", "depts", "refresh-seq"])) : i.value === "org" ? (e.openBlock(), e.createBlock(wN, {
                         key: 1,
-                        people: m.value,
-                        depts: c.value,
+                        people: c.value,
+                        depts: m.value,
                         onChanged: v
                       }, null, 8, ["people", "depts"])) : i.value === "roles" ? (e.openBlock(), e.createBlock(ON, {
                         key: 2,
                         settings: a.value,
-                        people: m.value,
-                        depts: c.value,
+                        people: c.value,
+                        depts: m.value,
                         onSaved: p
-                      }, null, 8, ["settings", "people", "depts"])) : i.value === "ai" ? (e.openBlock(), e.createBlock(Eh, {
+                      }, null, 8, ["settings", "people", "depts"])) : i.value === "ai" ? (e.openBlock(), e.createBlock(Nh, {
                         key: 3,
                         settings: a.value,
                         onSaved: p
-                      }, null, 8, ["settings"])) : i.value === "wecom" ? (e.openBlock(), e.createBlock(Vb, {
+                      }, null, 8, ["settings"])) : i.value === "wecom" ? (e.openBlock(), e.createBlock(hb, {
                         key: 4,
                         settings: a.value,
                         onSaved: p
-                      }, null, 8, ["settings"])) : i.value === "params" ? (e.openBlock(), e.createBlock(zb, {
+                      }, null, 8, ["settings"])) : i.value === "params" ? (e.openBlock(), e.createBlock(Ab, {
                         key: 5,
                         settings: a.value,
                         onSaved: p
-                      }, null, 8, ["settings"])) : i.value === "mobile" ? (e.openBlock(), e.createBlock(m_, {
+                      }, null, 8, ["settings"])) : i.value === "mobile" ? (e.openBlock(), e.createBlock(u_, {
                         key: 6,
-                        people: m.value,
-                        depts: c.value
-                      }, null, 8, ["people", "depts"])) : (e.openBlock(), e.createBlock(V_, {
+                        people: c.value,
+                        depts: m.value
+                      }, null, 8, ["people", "depts"])) : (e.openBlock(), e.createBlock(h_, {
                         key: 7,
                         onChanged: v
                       }))
@@ -22195,77 +22212,77 @@ const Gl = Wl.default, Ab = {
         /* STABLE_FRAGMENT, DEV_ROOT_FRAGMENT */
       )) : (e.openBlock(), e.createElementBlock(
         "p",
-        __,
+        B_,
         e.toDisplayString(C.$t("只有管理员可以查看和修改系统设置。如需调整，请联系管理员。")),
         1
         /* TEXT */
       ))
     ]));
   }
-}), T_ = /* @__PURE__ */ pe(C_, [["__scopeId", "data-v-bdf827d5"]]), I_ = { class: "mm-mob__bar" }, M_ = { class: "mm-mob__visual" }, z_ = ["title"], A_ = ["src", "alt"], j_ = {
+}), I_ = /* @__PURE__ */ pe(T_, [["__scopeId", "data-v-bdf827d5"]]), M_ = { class: "mm-mob__bar" }, z_ = { class: "mm-mob__visual" }, A_ = ["title"], j_ = ["src", "alt"], L_ = {
   key: 1,
   class: "mm-mob__qr-ph"
-}, L_ = {
+}, F_ = {
   key: 1,
   class: "mm-mob__idle-ico",
   "aria-hidden": "true"
-}, F_ = { class: "mm-mob__info" }, O_ = { class: "mm-mob__top" }, P_ = { class: "mm-mob__title" }, U_ = { class: "mm-mob__pill" }, R_ = {
+}, P_ = { class: "mm-mob__info" }, O_ = { class: "mm-mob__top" }, U_ = { class: "mm-mob__title" }, R_ = { class: "mm-mob__pill" }, q_ = {
   key: 0,
   class: "mono",
   "data-test": "mm-mobile-url"
-}, q_ = {
+}, H_ = {
   key: 1,
   class: "muted"
-}, H_ = {
+}, K_ = {
   key: 0,
   class: "mm-mob__pill info",
   "data-test": "mm-mobile-public"
-}, K_ = {
+}, W_ = {
   key: 0,
   class: "mm-mob__desc"
-}, W_ = { class: "mm-mob__note" }, G_ = { class: "mm-mob__ops" }, Y_ = ["disabled"], x_ = ["disabled"], J_ = {
+}, G_ = { class: "mm-mob__note" }, Y_ = { class: "mm-mob__ops" }, x_ = ["disabled"], J_ = ["disabled"], Q_ = {
   key: 0,
   class: "ss-note danger mm-mob__strip"
-}, Q_ = {
+}, X_ = {
   key: 1,
   class: "ss-note warn mm-mob__lan mm-mob__strip",
   "data-test": "mm-mobile-lan"
-}, X_ = { class: "mm-card__head" }, Z_ = ["disabled"], eB = ["disabled"], tB = {
+}, Z_ = { class: "mm-card__head" }, eB = ["disabled"], tB = ["disabled"], lB = {
   key: 0,
   class: "ss-note danger"
-}, lB = { class: "mm-mob__addr" }, nB = {
+}, nB = { class: "mm-mob__addr" }, aB = {
   key: 0,
   class: "mono",
   "data-test": "mm-mobile-url"
-}, aB = {
-  key: 1,
-  class: "muted"
 }, oB = {
   key: 1,
+  class: "muted"
+}, sB = {
+  key: 1,
   class: "mm-mob__qr"
-}, sB = ["src", "alt"], rB = {
+}, rB = ["src", "alt"], iB = {
   key: 1,
   class: "mm-mob__qr-ph"
-}, iB = { class: "mm-mob__qr-text" }, cB = { class: "mm-mob__qr-acts" }, dB = {
+}, cB = { class: "mm-mob__qr-text" }, dB = { class: "mm-mob__qr-acts" }, mB = {
   key: 2,
   class: "ss-note warn mm-mob__lan",
   "data-test": "mm-mobile-lan"
-}, mB = {
+}, uB = {
   key: 3,
   class: "ss-note info",
   "data-test": "mm-mobile-public"
-}, uB = { class: "mm-mob__note" }, pB = { class: "mm-mob-modal__box" }, vB = { class: "mm-mob-modal__head" }, kB = ["src", "alt"], gB = {
+}, pB = { class: "mm-mob__note" }, vB = { class: "mm-mob-modal__box" }, kB = { class: "mm-mob-modal__head" }, gB = ["src", "alt"], fB = {
   key: 0,
   class: "mono"
-}, fB = /* @__PURE__ */ e.defineComponent({
+}, yB = /* @__PURE__ */ e.defineComponent({
   __name: "MobileAccessCard",
   props: {
     compact: { type: Boolean }
   },
   setup(l) {
-    const r = be.useNotificationStore(), n = e.ref({ ...ge.value?.mobile ?? {}, running: !!ge.value?.mobile.running }), i = e.ref(!1), k = e.ref(""), o = e.ref(""), d = e.ref(""), a = e.ref(!1), m = e.computed(() => ge.value?.me?.person ?? null), c = e.computed(() => !!ge.value?.me?.isAdmin);
+    const r = be.useNotificationStore(), n = e.ref({ ...ge.value?.mobile ?? {}, running: !!ge.value?.mobile.running }), i = e.ref(!1), k = e.ref(""), o = e.ref(""), d = e.ref(""), a = e.ref(!1), c = e.computed(() => ge.value?.me?.person ?? null), m = e.computed(() => !!ge.value?.me?.isAdmin);
     async function E() {
-      if (o.value = "", d.value = "", a.value = !1, !(!n.value.running || !m.value))
+      if (o.value = "", d.value = "", a.value = !1, !(!n.value.running || !c.value))
         try {
           const v = At(await ne("mobile.link", {}));
           if (!v) return;
@@ -22299,7 +22316,7 @@ const Gl = Wl.default, Ab = {
     function I(v) {
       v.key === "Escape" && a.value && (a.value = !1);
     }
-    e.watch([() => n.value.running, () => n.value.url, () => m.value?.id], () => {
+    e.watch([() => n.value.running, () => n.value.url, () => c.value?.id], () => {
       E();
     });
     let V = null;
@@ -22320,8 +22337,8 @@ const Gl = Wl.default, Ab = {
           e.Fragment,
           { key: 0 },
           [
-            e.createElementVNode("div", I_, [
-              e.createElementVNode("div", M_, [
+            e.createElementVNode("div", M_, [
+              e.createElementVNode("div", z_, [
                 n.value.running ? (e.openBlock(), e.createElementBlock(
                   e.Fragment,
                   { key: 0 },
@@ -22339,7 +22356,7 @@ const Gl = Wl.default, Ab = {
                         width: "84",
                         height: "84",
                         "data-test": "mm-mobile-qr"
-                      }, null, 8, A_),
+                      }, null, 8, j_),
                       p[9] || (p[9] = e.createElementVNode(
                         "span",
                         {
@@ -22352,7 +22369,7 @@ const Gl = Wl.default, Ab = {
                         -1
                         /* CACHED */
                       ))
-                    ], 8, z_)) : (e.openBlock(), e.createElementBlock("span", j_, [...p[10] || (p[10] = [
+                    ], 8, A_)) : (e.openBlock(), e.createElementBlock("span", L_, [...p[10] || (p[10] = [
                       e.createElementVNode(
                         "i",
                         { class: "ri-loader-4-line spin" },
@@ -22364,7 +22381,7 @@ const Gl = Wl.default, Ab = {
                   ],
                   64
                   /* STABLE_FRAGMENT */
-                )) : (e.openBlock(), e.createElementBlock("span", L_, [...p[11] || (p[11] = [
+                )) : (e.openBlock(), e.createElementBlock("span", F_, [...p[11] || (p[11] = [
                   e.createElementVNode(
                     "i",
                     { class: "ri-smartphone-line" },
@@ -22374,9 +22391,9 @@ const Gl = Wl.default, Ab = {
                   )
                 ])]))
               ]),
-              e.createElementVNode("div", F_, [
+              e.createElementVNode("div", P_, [
                 e.createElementVNode("div", O_, [
-                  e.createElementVNode("span", P_, [
+                  e.createElementVNode("span", U_, [
                     p[12] || (p[12] = e.createElementVNode(
                       "span",
                       {
@@ -22407,7 +22424,7 @@ const Gl = Wl.default, Ab = {
                       /* TEXT, CLASS */
                     )
                   ]),
-                  e.createElementVNode("span", U_, [
+                  e.createElementVNode("span", R_, [
                     e.createElementVNode(
                       "small",
                       null,
@@ -22417,19 +22434,19 @@ const Gl = Wl.default, Ab = {
                     ),
                     n.value.running && n.value.url ? (e.openBlock(), e.createElementBlock(
                       "b",
-                      R_,
+                      q_,
                       e.toDisplayString(n.value.url),
                       1
                       /* TEXT */
                     )) : (e.openBlock(), e.createElementBlock(
                       "b",
-                      q_,
-                      e.toDisplayString(c.value ? v.$t("服务未开启") : v.$t("服务未开启，请管理员点右上角「手机端」开启")),
+                      H_,
+                      e.toDisplayString(m.value ? v.$t("服务未开启") : v.$t("服务未开启，请管理员点右上角「手机端」开启")),
                       1
                       /* TEXT */
                     ))
                   ]),
-                  n.value.publicBase && !(n.value.running && n.value.lanOnly) ? (e.openBlock(), e.createElementBlock("span", H_, [
+                  n.value.publicBase && !(n.value.running && n.value.lanOnly) ? (e.openBlock(), e.createElementBlock("span", K_, [
                     p[13] || (p[13] = e.createElementVNode(
                       "i",
                       { class: "ri-global-line" },
@@ -22446,7 +22463,7 @@ const Gl = Wl.default, Ab = {
                     )
                   ])) : e.createCommentVNode("v-if", !0)
                 ]),
-                n.value.running ? (e.openBlock(), e.createElementBlock("p", K_, [
+                n.value.running ? (e.openBlock(), e.createElementBlock("p", W_, [
                   e.createElementVNode(
                     "strong",
                     null,
@@ -22457,20 +22474,20 @@ const Gl = Wl.default, Ab = {
                   e.createElementVNode(
                     "span",
                     null,
-                    e.toDisplayString(m.value ? v.$t("这是 {name} 的专属链接，扫开就是本人身份，不要转发给别人。", { name: m.value.name }) : v.$t("当前身份无效，无法生成专属链接")),
+                    e.toDisplayString(c.value ? v.$t("这是 {name} 的专属链接，扫开就是本人身份，不要转发给别人。", { name: c.value.name }) : v.$t("当前身份无效，无法生成专属链接")),
                     1
                     /* TEXT */
                   )
                 ])) : e.createCommentVNode("v-if", !0),
                 e.createElementVNode(
                   "p",
-                  W_,
+                  G_,
                   e.toDisplayString(v.$t("手机和这台电脑要在同一个网络；第一次开启时系统可能询问是否允许接入网络，请选允许。服务会记住开关，电脑重启后自动开启。")),
                   1
                   /* TEXT */
                 )
               ]),
-              e.createElementVNode("div", G_, [
+              e.createElementVNode("div", Y_, [
                 n.value.running && o.value ? (e.openBlock(), e.createElementBlock(
                   e.Fragment,
                   { key: 0 },
@@ -22517,7 +22534,7 @@ const Gl = Wl.default, Ab = {
                   64
                   /* STABLE_FRAGMENT */
                 )) : e.createCommentVNode("v-if", !0),
-                c.value ? (e.openBlock(), e.createElementBlock(
+                m.value ? (e.openBlock(), e.createElementBlock(
                   e.Fragment,
                   { key: 1 },
                   [
@@ -22543,7 +22560,7 @@ const Gl = Wl.default, Ab = {
                         1
                         /* TEXT */
                       )
-                    ], 8, x_)) : (e.openBlock(), e.createElementBlock("button", {
+                    ], 8, J_)) : (e.openBlock(), e.createElementBlock("button", {
                       key: 0,
                       type: "button",
                       class: "ss-btn primary sm",
@@ -22565,14 +22582,14 @@ const Gl = Wl.default, Ab = {
                         1
                         /* TEXT */
                       )
-                    ], 8, Y_))
+                    ], 8, x_))
                   ],
                   64
                   /* STABLE_FRAGMENT */
                 )) : e.createCommentVNode("v-if", !0)
               ])
             ]),
-            k.value ? (e.openBlock(), e.createElementBlock("p", J_, [
+            k.value ? (e.openBlock(), e.createElementBlock("p", Q_, [
               p[16] || (p[16] = e.createElementVNode(
                 "i",
                 { class: "ri-error-warning-line" },
@@ -22586,7 +22603,7 @@ const Gl = Wl.default, Ab = {
                 /* TEXT */
               )
             ])) : e.createCommentVNode("v-if", !0),
-            n.value.running && n.value.lanOnly ? (e.openBlock(), e.createElementBlock("p", Q_, [
+            n.value.running && n.value.lanOnly ? (e.openBlock(), e.createElementBlock("p", X_, [
               p[17] || (p[17] = e.createElementVNode(
                 "i",
                 { class: "ri-wifi-line" },
@@ -22600,7 +22617,7 @@ const Gl = Wl.default, Ab = {
                   1
                   /* TEXT */
                 ),
-                c.value ? (e.openBlock(), e.createElementBlock(
+                m.value ? (e.openBlock(), e.createElementBlock(
                   e.Fragment,
                   { key: 0 },
                   [
@@ -22622,7 +22639,7 @@ const Gl = Wl.default, Ab = {
           e.Fragment,
           { key: 1 },
           [
-            e.createElementVNode("header", X_, [
+            e.createElementVNode("header", Z_, [
               e.createElementVNode(
                 "h3",
                 null,
@@ -22647,7 +22664,7 @@ const Gl = Wl.default, Ab = {
                 -1
                 /* CACHED */
               )),
-              c.value ? (e.openBlock(), e.createElementBlock(
+              m.value ? (e.openBlock(), e.createElementBlock(
                 e.Fragment,
                 { key: 0 },
                 [
@@ -22673,7 +22690,7 @@ const Gl = Wl.default, Ab = {
                       1
                       /* TEXT */
                     )
-                  ], 8, eB)) : (e.openBlock(), e.createElementBlock("button", {
+                  ], 8, tB)) : (e.openBlock(), e.createElementBlock("button", {
                     key: 0,
                     type: "button",
                     class: "ss-btn primary sm",
@@ -22695,13 +22712,13 @@ const Gl = Wl.default, Ab = {
                       1
                       /* TEXT */
                     )
-                  ], 8, Z_))
+                  ], 8, eB))
                 ],
                 64
                 /* STABLE_FRAGMENT */
               )) : e.createCommentVNode("v-if", !0)
             ]),
-            k.value ? (e.openBlock(), e.createElementBlock("p", tB, [
+            k.value ? (e.openBlock(), e.createElementBlock("p", lB, [
               p[19] || (p[19] = e.createElementVNode(
                 "i",
                 { class: "ri-error-warning-line" },
@@ -22715,7 +22732,7 @@ const Gl = Wl.default, Ab = {
                 /* TEXT */
               )
             ])) : e.createCommentVNode("v-if", !0),
-            e.createElementVNode("div", lB, [
+            e.createElementVNode("div", nB, [
               e.createElementVNode(
                 "small",
                 null,
@@ -22725,19 +22742,19 @@ const Gl = Wl.default, Ab = {
               ),
               n.value.running && n.value.url ? (e.openBlock(), e.createElementBlock(
                 "b",
-                nB,
+                aB,
                 e.toDisplayString(n.value.url),
                 1
                 /* TEXT */
               )) : (e.openBlock(), e.createElementBlock(
                 "b",
-                aB,
-                e.toDisplayString(c.value ? v.$t("服务未开启") : v.$t("服务未开启，请管理员点右上角「手机端」开启")),
+                oB,
+                e.toDisplayString(m.value ? v.$t("服务未开启") : v.$t("服务未开启，请管理员点右上角「手机端」开启")),
                 1
                 /* TEXT */
               ))
             ]),
-            n.value.running ? (e.openBlock(), e.createElementBlock("div", oB, [
+            n.value.running ? (e.openBlock(), e.createElementBlock("div", sB, [
               d.value ? (e.openBlock(), e.createElementBlock("img", {
                 key: 0,
                 src: d.value,
@@ -22745,7 +22762,7 @@ const Gl = Wl.default, Ab = {
                 width: "132",
                 height: "132",
                 "data-test": "mm-mobile-qr"
-              }, null, 8, sB)) : (e.openBlock(), e.createElementBlock("span", rB, [...p[20] || (p[20] = [
+              }, null, 8, rB)) : (e.openBlock(), e.createElementBlock("span", iB, [...p[20] || (p[20] = [
                 e.createElementVNode(
                   "i",
                   { class: "ri-loader-4-line spin" },
@@ -22754,7 +22771,7 @@ const Gl = Wl.default, Ab = {
                   /* CACHED */
                 )
               ])])),
-              e.createElementVNode("div", iB, [
+              e.createElementVNode("div", cB, [
                 e.createElementVNode(
                   "strong",
                   null,
@@ -22765,11 +22782,11 @@ const Gl = Wl.default, Ab = {
                 e.createElementVNode(
                   "small",
                   null,
-                  e.toDisplayString(m.value ? v.$t("这是 {name} 的专属链接，扫开就是本人身份，不要转发给别人。", { name: m.value.name }) : v.$t("当前身份无效，无法生成专属链接")),
+                  e.toDisplayString(c.value ? v.$t("这是 {name} 的专属链接，扫开就是本人身份，不要转发给别人。", { name: c.value.name }) : v.$t("当前身份无效，无法生成专属链接")),
                   1
                   /* TEXT */
                 ),
-                e.createElementVNode("div", cB, [
+                e.createElementVNode("div", dB, [
                   o.value ? (e.openBlock(), e.createElementBlock(
                     "button",
                     {
@@ -22806,7 +22823,7 @@ const Gl = Wl.default, Ab = {
                 ])
               ])
             ])) : e.createCommentVNode("v-if", !0),
-            n.value.running && n.value.lanOnly ? (e.openBlock(), e.createElementBlock("p", dB, [
+            n.value.running && n.value.lanOnly ? (e.openBlock(), e.createElementBlock("p", mB, [
               p[22] || (p[22] = e.createElementVNode(
                 "i",
                 { class: "ri-wifi-line" },
@@ -22820,7 +22837,7 @@ const Gl = Wl.default, Ab = {
                   1
                   /* TEXT */
                 ),
-                c.value ? (e.openBlock(), e.createElementBlock(
+                m.value ? (e.openBlock(), e.createElementBlock(
                   e.Fragment,
                   { key: 0 },
                   [
@@ -22834,7 +22851,7 @@ const Gl = Wl.default, Ab = {
                   /* STABLE_FRAGMENT */
                 )) : e.createCommentVNode("v-if", !0)
               ])
-            ])) : n.value.publicBase ? (e.openBlock(), e.createElementBlock("p", mB, [
+            ])) : n.value.publicBase ? (e.openBlock(), e.createElementBlock("p", uB, [
               p[23] || (p[23] = e.createElementVNode(
                 "i",
                 { class: "ri-global-line" },
@@ -22850,7 +22867,7 @@ const Gl = Wl.default, Ab = {
             ])) : e.createCommentVNode("v-if", !0),
             e.createElementVNode(
               "p",
-              uB,
+              pB,
               e.toDisplayString(v.$t("手机和这台电脑要在同一个网络；第一次开启时系统可能询问是否允许接入网络，请选允许。服务会记住开关，电脑重启后自动开启。")),
               1
               /* TEXT */
@@ -22867,8 +22884,8 @@ const Gl = Wl.default, Ab = {
             "aria-modal": "true",
             onClick: p[8] || (p[8] = e.withModifiers((B) => a.value = !1, ["self"]))
           }, [
-            e.createElementVNode("div", pB, [
-              e.createElementVNode("div", vB, [
+            e.createElementVNode("div", vB, [
+              e.createElementVNode("div", kB, [
                 e.createElementVNode(
                   "strong",
                   null,
@@ -22895,17 +22912,17 @@ const Gl = Wl.default, Ab = {
                 alt: v.$t("我的手机端专属链接二维码"),
                 width: "220",
                 height: "220"
-              }, null, 8, kB),
+              }, null, 8, gB),
               e.createElementVNode(
                 "small",
                 null,
-                e.toDisplayString(m.value ? v.$t("这是 {name} 的专属链接，扫开就是本人身份，不要转发给别人。", { name: m.value.name }) : ""),
+                e.toDisplayString(c.value ? v.$t("这是 {name} 的专属链接，扫开就是本人身份，不要转发给别人。", { name: c.value.name }) : ""),
                 1
                 /* TEXT */
               ),
               n.value.url ? (e.openBlock(), e.createElementBlock(
                 "b",
-                gB,
+                fB,
                 e.toDisplayString(n.value.url),
                 1
                 /* TEXT */
@@ -22918,90 +22935,90 @@ const Gl = Wl.default, Ab = {
       /* CLASS */
     ));
   }
-}), Yl = /* @__PURE__ */ pe(fB, [["__scopeId", "data-v-05f0284f"]]), yB = ["aria-label"], $B = { class: "mm-sw2" }, EB = { class: "mm-sw2__head" }, NB = { class: "mm-sw2__title" }, VB = {
+}), Yl = /* @__PURE__ */ pe(yB, [["__scopeId", "data-v-05f0284f"]]), $B = ["aria-label"], EB = { class: "mm-sw2" }, NB = { class: "mm-sw2__head" }, VB = { class: "mm-sw2__title" }, hB = {
   class: "mm-sw2__progress",
   "data-test": "mm-setup-progress"
-}, hB = { class: "mm-bar" }, bB = { class: "mm-sw2__body" }, _B = ["aria-label"], BB = ["data-test", "onClick"], wB = { class: "mm-sw2__num" }, SB = {
+}, bB = { class: "mm-bar" }, _B = { class: "mm-sw2__body" }, BB = ["aria-label"], wB = ["data-test", "onClick"], SB = { class: "mm-sw2__num" }, DB = {
   key: 0,
   class: "ri-check-line"
-}, DB = { class: "mm-sw2__stxt" }, CB = { class: "mm-sw2__panel" }, TB = {
+}, CB = { class: "mm-sw2__stxt" }, TB = { class: "mm-sw2__panel" }, IB = {
   key: 0,
   class: "mm-sw2__step",
   "data-test": "mm-setup-identity"
-}, IB = { class: "ss-muted" }, MB = ["placeholder"], zB = { class: "mm-sw2__people" }, AB = ["disabled", "data-test", "onClick"], jB = {
+}, MB = { class: "ss-muted" }, zB = ["placeholder"], AB = { class: "mm-sw2__people" }, jB = ["disabled", "data-test", "onClick"], LB = {
   key: 0,
   class: "ss-muted"
-}, LB = {
+}, FB = {
   key: 0,
   class: "ss-note danger"
-}, FB = {
+}, PB = {
   key: 0,
   class: "ss-note danger"
 }, OB = {
   key: 1,
   class: "ss-note"
-}, PB = {
+}, UB = {
   key: 0,
   class: "mm-sw2__step",
   "data-test": "mm-setup-models"
-}, UB = { class: "ss-muted" }, RB = {
+}, RB = { class: "ss-muted" }, qB = {
   class: "mm-sw2__hw",
   "data-test": "mm-setup-hw"
-}, qB = { class: "mm-sw2__items" }, HB = {
+}, HB = { class: "mm-sw2__items" }, KB = {
   class: "ss-chip ok",
   "data-test": "mm-setup-spk-ok"
-}, KB = ["disabled"], WB = ["disabled"], GB = {
+}, WB = ["disabled"], GB = ["disabled"], YB = {
   class: "ss-chip ok",
   "data-test": "mm-setup-ovl-ok"
-}, YB = ["disabled"], xB = ["disabled"], JB = {
+}, xB = ["disabled"], JB = ["disabled"], QB = {
   key: 0,
   class: "ss-muted mono mm-sw2__log",
   "data-test": "mm-setup-install-log"
-}, QB = {
+}, XB = {
   key: 1,
   class: "ss-note danger"
-}, XB = {
+}, ZB = {
   class: "mm-sw2__step",
   "data-test": "mm-setup-org"
-}, ZB = { class: "ss-muted" }, ew = {
+}, ew = { class: "ss-muted" }, tw = {
   class: "ss-note info",
   "data-test": "mm-setup-org-now"
-}, tw = { class: "mm-sw2__opts" }, lw = ["disabled"], nw = { class: "mm-sw2__row" }, aw = ["disabled"], ow = { key: 0 }, sw = { key: 1 }, rw = { class: "mm-sw2__links" }, iw = { class: "mm-sw2__form" }, cw = { class: "mm-sw2__secret" }, dw = ["type", "placeholder"], mw = ["title", "disabled"], uw = ["disabled"], pw = {
+}, lw = { class: "mm-sw2__opts" }, nw = ["disabled"], aw = { class: "mm-sw2__row" }, ow = ["disabled"], sw = { key: 0 }, rw = { key: 1 }, iw = { class: "mm-sw2__links" }, cw = { class: "mm-sw2__form" }, dw = { class: "mm-sw2__secret" }, mw = ["type", "placeholder"], uw = ["title", "disabled"], pw = ["disabled"], vw = {
   class: "mm-sw2__guide",
   "data-test": "mm-setup-app-guide"
-}, vw = { class: "mm-sw2__ol" }, kw = {
+}, kw = { class: "mm-sw2__ol" }, gw = {
   key: 0,
   "data-test": "mm-setup-relay-ip"
-}, gw = { key: 1 }, fw = {
+}, fw = { key: 1 }, yw = {
   key: 0,
   class: "ss-note warn mm-sw2__ip",
   "data-test": "mm-setup-egress-ip"
-}, yw = { class: "mono" }, $w = {
+}, $w = { class: "mono" }, Ew = {
   class: "mm-sw2__step",
   "data-test": "mm-setup-push"
-}, Ew = { class: "ss-muted" }, Nw = { class: "mm-sw2__box" }, Vw = { class: "mm-sw2__boxhead" }, hw = { class: "mm-sw2__ol" }, bw = { class: "mm-sw2__row" }, _w = ["placeholder"], Bw = ["disabled"], ww = ["disabled"], Sw = { class: "mm-sw2__box" }, Dw = {
+}, Nw = { class: "ss-muted" }, Vw = { class: "mm-sw2__box" }, hw = { class: "mm-sw2__boxhead" }, bw = { class: "mm-sw2__ol" }, _w = { class: "mm-sw2__row" }, Bw = ["placeholder"], ww = ["disabled"], Sw = ["disabled"], Dw = { class: "mm-sw2__box" }, Cw = {
   class: "ss-muted",
   "data-test": "mm-setup-mentionable"
-}, Cw = { class: "mm-sw2__row" }, Tw = { class: "mm-sw2__who" }, Iw = ["placeholder"], Mw = ["disabled"], zw = { class: "ss-muted" }, Aw = {
+}, Tw = { class: "mm-sw2__row" }, Iw = { class: "mm-sw2__who" }, Mw = ["placeholder"], zw = ["disabled"], Aw = { class: "ss-muted" }, jw = {
   class: "mm-sw2__step",
   "data-test": "mm-setup-mobile-step"
-}, jw = { class: "ss-muted" }, Lw = {
+}, Lw = { class: "ss-muted" }, Fw = {
   class: "mm-sw2__step",
   "data-test": "mm-setup-voice"
-}, Fw = { class: "ss-muted" }, Ow = {
+}, Pw = { class: "ss-muted" }, Ow = {
   key: 0,
   class: "ss-note warn"
-}, Pw = { class: "mm-sw2__consent" }, Uw = { class: "mm-sw2__row" }, Rw = ["disabled"], qw = ["disabled"], Hw = {
+}, Uw = { class: "mm-sw2__consent" }, Rw = { class: "mm-sw2__row" }, qw = ["disabled"], Hw = ["disabled"], Kw = {
   class: "mm-sw2__step",
   "data-test": "mm-setup-ai"
-}, Kw = { class: "ss-muted" }, Ww = ["disabled"], Gw = {
+}, Ww = { class: "ss-muted" }, Gw = ["disabled"], Yw = {
   class: "mm-sw2__step",
   "data-test": "mm-setup-finish"
-}, Yw = { class: "mm-sw2__sum" }, xw = ["onClick"], Jw = { class: "ss-muted" }, Qw = {
+}, xw = { class: "mm-sw2__sum" }, Jw = ["onClick"], Qw = { class: "ss-muted" }, Xw = {
   key: 7,
   class: "ss-note danger",
   "data-test": "mm-setup-error"
-}, Xw = { class: "mm-sw2__foot" }, Zw = ["disabled"], eS = ["disabled"], tS = /* @__PURE__ */ e.defineComponent({
+}, Zw = { class: "mm-sw2__foot" }, eS = ["disabled"], tS = ["disabled"], lS = /* @__PURE__ */ e.defineComponent({
   __name: "SetupWizard",
   emits: ["close", "done"],
   setup(l, { emit: r }) {
@@ -23012,7 +23029,7 @@ const Gl = Wl.default, Ab = {
       { key: "mobile", title: t.t("手机端") },
       { key: "voice", title: t.t("采集你的声纹") },
       { key: "ai", title: t.t("大模型") }
-    ], i = [...n.map((g) => g.key), "finish"], k = r, o = e.ref(null), d = e.ref("models"), a = e.computed(() => i.indexOf(d.value)), m = e.reactive(/* @__PURE__ */ new Set()), c = e.ref(""), E = e.ref(""), h = e.ref(!1), f = e.ref(""), b = e.ref(""), I = e.ref(""), V = e.ref(null), v = e.reactive({ corpId: "", agentId: "", secret: "" }), p = e.ref(""), B = e.ref(null), T = e.ref(""), z = e.ref(!1), C = e.ref(null), S = e.ref(null), O = e.ref(null), M = e.ref(!1), _ = e.ref(!1), y = e.ref(!1), N = e.ref([]), A = e.ref([]), x = e.ref(""), ae = e.computed(() => {
+    ], i = [...n.map((g) => g.key), "finish"], k = r, o = e.ref(null), d = e.ref("models"), a = e.computed(() => i.indexOf(d.value)), c = e.reactive(/* @__PURE__ */ new Set()), m = e.ref(""), E = e.ref(""), h = e.ref(!1), f = e.ref(""), b = e.ref(""), I = e.ref(""), V = e.ref(null), v = e.reactive({ corpId: "", agentId: "", secret: "" }), p = e.ref(""), B = e.ref(null), T = e.ref(""), z = e.ref(!1), C = e.ref(null), S = e.ref(null), P = e.ref(null), M = e.ref(!1), _ = e.ref(!1), y = e.ref(!1), N = e.ref([]), A = e.ref([]), x = e.ref(""), ae = e.computed(() => {
       const g = x.value.trim(), s = g ? N.value.filter((K) => K.name.includes(g)) : N.value, u = [];
       for (const K of A.value) {
         const oe = s.filter((de) => de.deptId === K.id);
@@ -23040,12 +23057,12 @@ const Gl = Wl.default, Ab = {
     let re = null;
     async function Y() {
       try {
-        o.value = await ne("setup.status"), c.value = "", y.value = !1;
+        o.value = await ne("setup.status"), m.value = "", y.value = !1;
         const g = o.value.me;
         (!re || re.id !== g.id || T.value.trim() === re.mobile) && (T.value = g.mobile || ""), re = { id: g.id, mobile: g.mobile || "" }, !v.corpId && o.value.wecom?.corpId && (v.corpId = o.value.wecom.corpId), !v.agentId && o.value.wecom?.agentId && (v.agentId = o.value.wecom.agentId), G(o.value.modelDownload);
       } catch (g) {
         const s = bt(g);
-        Z.test(s) || s.includes(t.t("当前身份无效，请先选择身份")) ? await D() : c.value = se.errorMessage(g);
+        Z.test(s) || s.includes(t.t("当前身份无效，请先选择身份")) ? await D() : m.value = se.errorMessage(g);
       }
     }
     async function D() {
@@ -23087,11 +23104,11 @@ const Gl = Wl.default, Ab = {
         case "voice":
           return s.me.voiceprint;
         case "ai":
-          return !!O.value?.ok;
+          return !!P.value?.ok;
       }
     }
     function me(g) {
-      return g === "finish" ? "todo" : ie(g) ? "done" : m.has(g) ? "skipped" : "todo";
+      return g === "finish" ? "todo" : ie(g) ? "done" : c.has(g) ? "skipped" : "todo";
     }
     const ke = e.computed(() => n.filter((g) => ie(g.key)).length);
     function j(g) {
@@ -23111,13 +23128,13 @@ const Gl = Wl.default, Ab = {
         case "voice":
           return s.me.voiceprint ? t.t("已采集") : t.t("未采集");
         case "ai":
-          return O.value ? O.value.ok ? t.t("可用") : t.t("没连上") : t.t("未测试");
+          return P.value ? P.value.ok ? t.t("可用") : t.t("没连上") : t.t("未测试");
       }
     }
     const F = e.computed(() => {
       const g = o.value?.org.source;
       return g === "wecom" ? t.t("企微通讯录") : g === "import" ? t.t("导入的通讯录") : g === "demo" ? t.t("演示组织") : t.t("还没有组织");
-    }), P = e.computed(() => ({ good: t.t("配置很好"), ok: t.t("够用"), weak: t.t("偏弱") })[o.value?.recommend.tier || "ok"]), te = e.computed(() => ({ good: "ok", ok: "brand", weak: "warn" })[o.value?.recommend.tier || "ok"]), ce = e.computed(() => t.t("大家好，我是{dept}的{name}。这是我的声纹采集录音，用于在会议纪要里自动识别我的发言。我会用平时开会说话的音量和语速，把这段话完整地读完。", {
+    }), O = e.computed(() => ({ good: t.t("配置很好"), ok: t.t("够用"), weak: t.t("偏弱") })[o.value?.recommend.tier || "ok"]), te = e.computed(() => ({ good: "ok", ok: "brand", weak: "warn" })[o.value?.recommend.tier || "ok"]), ce = e.computed(() => t.t("大家好，我是{dept}的{name}。这是我的声纹采集录音，用于在会议纪要里自动识别我的发言。我会用平时开会说话的音量和语速，把这段话完整地读完。", {
       dept: o.value?.me.deptName || "",
       name: o.value?.me.name || ""
     }));
@@ -23137,7 +23154,7 @@ const Gl = Wl.default, Ab = {
       g && (d.value = g, E.value = "");
     }
     function ye() {
-      d.value !== "finish" && m.add(d.value), Be(i[a.value + 1]);
+      d.value !== "finish" && c.add(d.value), Be(i[a.value + 1]);
     }
     e.watch(d, (g) => {
       g === "mobile" && o.value && !o.value.mobile.running && fe("mobile", async () => {
@@ -23247,7 +23264,7 @@ const Gl = Wl.default, Ab = {
     }
     function xe() {
       return fe("llm", async () => {
-        O.value = await ne("setup.llmTest");
+        P.value = await ne("setup.llmTest");
       });
     }
     function q() {
@@ -23283,9 +23300,9 @@ const Gl = Wl.default, Ab = {
       "aria-label": g.$t("配置引导"),
       "data-test": "mm-setup"
     }, [
-      e.createElementVNode("div", $B, [
-        e.createElementVNode("header", EB, [
-          e.createElementVNode("div", NB, [
+      e.createElementVNode("div", EB, [
+        e.createElementVNode("header", NB, [
+          e.createElementVNode("div", VB, [
             e.createElementVNode(
               "h2",
               null,
@@ -23315,8 +23332,8 @@ const Gl = Wl.default, Ab = {
           )
         ]),
         e.createCommentVNode(" 进度条固定在顶部，内容区自己滚 "),
-        e.createElementVNode("div", VB, [
-          e.createElementVNode("i", hB, [
+        e.createElementVNode("div", hB, [
+          e.createElementVNode("i", bB, [
             e.createElementVNode(
               "b",
               {
@@ -23335,7 +23352,7 @@ const Gl = Wl.default, Ab = {
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", bB, [
+        e.createElementVNode("div", _B, [
           e.createElementVNode("nav", {
             class: "mm-sw2__steps",
             "aria-label": g.$t("步骤")
@@ -23350,8 +23367,8 @@ const Gl = Wl.default, Ab = {
                 "data-test": `mm-setup-step-${u.key}`,
                 onClick: (K) => Be(u.key)
               }, [
-                e.createElementVNode("span", wB, [
-                  me(u.key) === "done" ? (e.openBlock(), e.createElementBlock("i", SB)) : (e.openBlock(), e.createElementBlock(
+                e.createElementVNode("span", SB, [
+                  me(u.key) === "done" ? (e.openBlock(), e.createElementBlock("i", DB)) : (e.openBlock(), e.createElementBlock(
                     e.Fragment,
                     { key: 1 },
                     [
@@ -23365,7 +23382,7 @@ const Gl = Wl.default, Ab = {
                     /* STABLE_FRAGMENT */
                   ))
                 ]),
-                e.createElementVNode("span", DB, [
+                e.createElementVNode("span", CB, [
                   e.createElementVNode(
                     "strong",
                     null,
@@ -23381,14 +23398,14 @@ const Gl = Wl.default, Ab = {
                     /* TEXT */
                   )
                 ])
-              ], 10, BB)),
+              ], 10, wB)),
               64
               /* STABLE_FRAGMENT */
             ))
-          ], 8, _B),
-          e.createElementVNode("section", CB, [
+          ], 8, BB),
+          e.createElementVNode("section", TB, [
             e.createCommentVNode(" 通讯录换成新的（企微同步 / 导入）后，原来的身份不在里面了：直接在这里选「你是谁」，选中的人成为管理员 "),
-            y.value ? (e.openBlock(), e.createElementBlock("div", TB, [
+            y.value ? (e.openBlock(), e.createElementBlock("div", IB, [
               e.createElementVNode(
                 "h3",
                 null,
@@ -23398,7 +23415,7 @@ const Gl = Wl.default, Ab = {
               ),
               e.createElementVNode(
                 "p",
-                IB,
+                MB,
                 e.toDisplayString(g.$t("组织已经换成新的通讯录（{n} 人），原来的演示身份不在里面了。选你自己，之后按你的身份继续配置；你会成为泰途会议智能管理的管理员。", { n: N.value.length })),
                 1
                 /* TEXT */
@@ -23409,10 +23426,10 @@ const Gl = Wl.default, Ab = {
                 type: "search",
                 placeholder: g.$t("搜索姓名"),
                 "data-test": "mm-setup-identity-search"
-              }, null, 8, MB), [
+              }, null, 8, zB), [
                 [e.vModelText, x.value]
               ]),
-              e.createElementVNode("div", zB, [
+              e.createElementVNode("div", AB, [
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
@@ -23454,7 +23471,7 @@ const Gl = Wl.default, Ab = {
                             1
                             /* TEXT */
                           )
-                        ], 8, AB))),
+                        ], 8, jB))),
                         128
                         /* KEYED_FRAGMENT */
                       ))
@@ -23467,13 +23484,13 @@ const Gl = Wl.default, Ab = {
                 )),
                 ae.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
                   "p",
-                  jB,
+                  LB,
                   e.toDisplayString(g.$t("没有找到这个人")),
                   1
                   /* TEXT */
                 ))
               ]),
-              E.value ? (e.openBlock(), e.createElementBlock("p", LB, [
+              E.value ? (e.openBlock(), e.createElementBlock("p", FB, [
                 s[24] || (s[24] = e.createElementVNode(
                   "i",
                   { class: "ri-error-warning-line" },
@@ -23491,7 +23508,7 @@ const Gl = Wl.default, Ab = {
               e.Fragment,
               { key: 1 },
               [
-                c.value ? (e.openBlock(), e.createElementBlock("p", FB, [
+                m.value ? (e.openBlock(), e.createElementBlock("p", PB, [
                   s[25] || (s[25] = e.createElementVNode(
                     "i",
                     { class: "ri-error-warning-line" },
@@ -23500,12 +23517,12 @@ const Gl = Wl.default, Ab = {
                     /* CACHED */
                   )),
                   e.createTextVNode(
-                    e.toDisplayString(c.value),
+                    e.toDisplayString(m.value),
                     1
                     /* TEXT */
                   )
                 ])) : e.createCommentVNode("v-if", !0),
-                !o.value && !c.value ? (e.openBlock(), e.createElementBlock("p", OB, [
+                !o.value && !m.value ? (e.openBlock(), e.createElementBlock("p", OB, [
                   s[26] || (s[26] = e.createElementVNode(
                     "i",
                     { class: "ri-loader-4-line spin" },
@@ -23524,7 +23541,7 @@ const Gl = Wl.default, Ab = {
                   { key: 2 },
                   [
                     e.createCommentVNode(" 1 电脑配置与语音模型 "),
-                    d.value === "models" ? (e.openBlock(), e.createElementBlock("div", PB, [
+                    d.value === "models" ? (e.openBlock(), e.createElementBlock("div", UB, [
                       e.createElementVNode(
                         "h3",
                         null,
@@ -23534,12 +23551,12 @@ const Gl = Wl.default, Ab = {
                       ),
                       e.createElementVNode(
                         "p",
-                        UB,
+                        RB,
                         e.toDisplayString(g.$t("按这台电脑的配置推荐跑得动的最准的转写模型（录音不出电脑）；也可以改填自己的在线语音识别接口。认人（声纹）始终在本机。")),
                         1
                         /* TEXT */
                       ),
-                      e.createElementVNode("div", RB, [
+                      e.createElementVNode("div", qB, [
                         e.createElementVNode("div", null, [
                           e.createElementVNode(
                             "small",
@@ -23609,7 +23626,7 @@ const Gl = Wl.default, Ab = {
                               {
                                 class: e.normalizeClass(["ss-chip", te.value])
                               },
-                              e.toDisplayString(P.value),
+                              e.toDisplayString(O.value),
                               3
                               /* TEXT, CLASS */
                             )
@@ -23620,7 +23637,7 @@ const Gl = Wl.default, Ab = {
                         "data-test": "mm-setup-asr",
                         onChanged: Y
                       }),
-                      e.createElementVNode("ul", qB, [
+                      e.createElementVNode("ul", HB, [
                         e.createElementVNode("li", null, [
                           e.createElementVNode("div", null, [
                             e.createElementVNode(
@@ -23644,7 +23661,7 @@ const Gl = Wl.default, Ab = {
                             [
                               e.createElementVNode(
                                 "span",
-                                HB,
+                                KB,
                                 e.toDisplayString(g.$t("已下载")),
                                 1
                                 /* TEXT */
@@ -23670,7 +23687,7 @@ const Gl = Wl.default, Ab = {
                                   1
                                   /* TEXT */
                                 )
-                              ], 8, KB)
+                              ], 8, WB)
                             ],
                             64
                             /* STABLE_FRAGMENT */
@@ -23696,7 +23713,7 @@ const Gl = Wl.default, Ab = {
                               1
                               /* TEXT */
                             )
-                          ], 8, WB))
+                          ], 8, GB))
                         ]),
                         e.createElementVNode("li", null, [
                           e.createElementVNode("div", null, [
@@ -23721,7 +23738,7 @@ const Gl = Wl.default, Ab = {
                             [
                               e.createElementVNode(
                                 "span",
-                                GB,
+                                YB,
                                 e.toDisplayString(g.$t("已下载")),
                                 1
                                 /* TEXT */
@@ -23747,7 +23764,7 @@ const Gl = Wl.default, Ab = {
                                   1
                                   /* TEXT */
                                 )
-                              ], 8, YB)
+                              ], 8, xB)
                             ],
                             64
                             /* STABLE_FRAGMENT */
@@ -23773,7 +23790,7 @@ const Gl = Wl.default, Ab = {
                               1
                               /* TEXT */
                             )
-                          ], 8, xB))
+                          ], 8, JB))
                         ]),
                         e.createElementVNode("li", null, [
                           e.createElementVNode("div", null, [
@@ -23805,12 +23822,12 @@ const Gl = Wl.default, Ab = {
                       ]),
                       I.value ? (e.openBlock(), e.createElementBlock(
                         "p",
-                        JB,
+                        QB,
                         e.toDisplayString(I.value),
                         1
                         /* TEXT */
                       )) : e.createCommentVNode("v-if", !0),
-                      o.value.models.python && o.value.models.ffmpeg ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", QB, [
+                      o.value.models.python && o.value.models.ffmpeg ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", XB, [
                         s[27] || (s[27] = e.createElementVNode(
                           "i",
                           { class: "ri-error-warning-line" },
@@ -23829,7 +23846,7 @@ const Gl = Wl.default, Ab = {
                       { key: 1 },
                       [
                         e.createCommentVNode(" 2 组织架构 "),
-                        e.createElementVNode("div", XB, [
+                        e.createElementVNode("div", ZB, [
                           e.createElementVNode(
                             "h3",
                             null,
@@ -23839,12 +23856,12 @@ const Gl = Wl.default, Ab = {
                           ),
                           e.createElementVNode(
                             "p",
-                            ZB,
+                            ew,
                             e.toDisplayString(g.$t("任务按部门派给部门负责人，发言人只在本场参会人里认，都要先有组织架构。")),
                             1
                             /* TEXT */
                           ),
-                          e.createElementVNode("p", ew, [
+                          e.createElementVNode("p", tw, [
                             s[28] || (s[28] = e.createElementVNode(
                               "i",
                               { class: "ri-team-line" },
@@ -23858,7 +23875,7 @@ const Gl = Wl.default, Ab = {
                               /* TEXT */
                             )
                           ]),
-                          e.createElementVNode("div", tw, [
+                          e.createElementVNode("div", lw, [
                             e.createElementVNode("article", null, [
                               e.createElementVNode(
                                 "strong",
@@ -23880,7 +23897,7 @@ const Gl = Wl.default, Ab = {
                                 disabled: h.value,
                                 "data-test": "mm-setup-org-demo",
                                 onClick: ee
-                              }, e.toDisplayString(o.value.org.source === "demo" ? g.$t("就用演示组织") : g.$t("换回演示组织")), 9, lw)
+                              }, e.toDisplayString(o.value.org.source === "demo" ? g.$t("就用演示组织") : g.$t("换回演示组织")), 9, nw)
                             ]),
                             e.createElementVNode("article", null, [
                               e.createElementVNode(
@@ -23897,7 +23914,7 @@ const Gl = Wl.default, Ab = {
                                 1
                                 /* TEXT */
                               ),
-                              e.createElementVNode("div", nw, [
+                              e.createElementVNode("div", aw, [
                                 e.createElementVNode("button", {
                                   type: "button",
                                   class: "ss-btn primary sm",
@@ -23919,7 +23936,7 @@ const Gl = Wl.default, Ab = {
                                     1
                                     /* TEXT */
                                   )
-                                ], 8, aw),
+                                ], 8, ow),
                                 e.createElementVNode("button", {
                                   type: "button",
                                   class: "ss-link",
@@ -23951,18 +23968,18 @@ const Gl = Wl.default, Ab = {
                               ),
                               J.value ? (e.openBlock(), e.createElementBlock(
                                 "small",
-                                ow,
+                                sw,
                                 e.toDisplayString(g.$t("有自建应用（CorpID、AgentID、Secret）时，直接从企微同步通讯录，通知按人发卡片。「企业可信 IP」全公司只用填一个固定 IP，见下面的步骤。")),
                                 1
                                 /* TEXT */
                               )) : (e.openBlock(), e.createElementBlock(
                                 "small",
-                                sw,
+                                rw,
                                 e.toDisplayString(g.$t("有自建应用（CorpID、AgentID、Secret，且本机出口 IP 在企业可信 IP 里）时，直接从企微同步通讯录，通知按人发卡片。")),
                                 1
                                 /* TEXT */
                               )),
-                              e.createElementVNode("div", rw, [
+                              e.createElementVNode("div", iw, [
                                 e.createElementVNode("button", {
                                   type: "button",
                                   class: "ss-link",
@@ -24002,7 +24019,7 @@ const Gl = Wl.default, Ab = {
                                   ))
                                 ])
                               ]),
-                              e.createElementVNode("div", iw, [
+                              e.createElementVNode("div", cw, [
                                 e.withDirectives(e.createElementVNode(
                                   "input",
                                   {
@@ -24033,7 +24050,7 @@ const Gl = Wl.default, Ab = {
                                 ), [
                                   [e.vModelText, v.agentId]
                                 ]),
-                                e.createElementVNode("span", cw, [
+                                e.createElementVNode("span", dw, [
                                   e.withDirectives(e.createElementVNode("input", {
                                     "onUpdate:modelValue": s[11] || (s[11] = (u) => v.secret = u),
                                     type: _.value ? "text" : "password",
@@ -24041,7 +24058,7 @@ const Gl = Wl.default, Ab = {
                                     autocomplete: "new-password",
                                     spellcheck: "false",
                                     "data-test": "mm-setup-secret"
-                                  }, null, 8, dw), [
+                                  }, null, 8, mw), [
                                     [e.vModelDynamic, v.secret]
                                   ]),
                                   e.createElementVNode("button", {
@@ -24061,7 +24078,7 @@ const Gl = Wl.default, Ab = {
                                       2
                                       /* CLASS */
                                     )
-                                  ], 8, mw)
+                                  ], 8, uw)
                                 ])
                               ]),
                               e.createElementVNode("button", {
@@ -24085,8 +24102,8 @@ const Gl = Wl.default, Ab = {
                                   1
                                   /* TEXT */
                                 )
-                              ], 8, uw),
-                              e.createElementVNode("details", pw, [
+                              ], 8, pw),
+                              e.createElementVNode("details", vw, [
                                 e.createElementVNode(
                                   "summary",
                                   null,
@@ -24094,7 +24111,7 @@ const Gl = Wl.default, Ab = {
                                   1
                                   /* TEXT */
                                 ),
-                                e.createElementVNode("ol", vw, [
+                                e.createElementVNode("ol", kw, [
                                   e.createElementVNode("li", null, [
                                     e.createTextVNode(
                                       e.toDisplayString(g.$t("应用管理 → 自建 → 创建应用；可见范围选全公司（应用只能读到可见范围里的部门和成员）")) + " ",
@@ -24127,7 +24144,7 @@ const Gl = Wl.default, Ab = {
                                     1
                                     /* TEXT */
                                   ),
-                                  J.value ? (e.openBlock(), e.createElementBlock("li", kw, [
+                                  J.value ? (e.openBlock(), e.createElementBlock("li", gw, [
                                     e.createTextVNode(
                                       e.toDisplayString(g.$t("同一页「企业可信 IP」：填 {ip}。这是泰途转发服务器的固定 IP，全公司只用填这一次，以后换电脑、换网络、新同事装机都不用再改", { ip: J.value })) + " ",
                                       1
@@ -24159,7 +24176,7 @@ const Gl = Wl.default, Ab = {
                                     )
                                   ])) : (e.openBlock(), e.createElementBlock(
                                     "li",
-                                    gw,
+                                    fw,
                                     e.toDisplayString(g.$t("同一页「企业可信 IP」：填这台电脑所在网络的公网出口 IP。不知道就先点上面的「保存并同步通讯录」，失败时这里会显示要填的 IP")),
                                     1
                                     /* TEXT */
@@ -24193,7 +24210,7 @@ const Gl = Wl.default, Ab = {
                               ])
                             ])
                           ]),
-                          w.value ? (e.openBlock(), e.createElementBlock("p", fw, [
+                          w.value ? (e.openBlock(), e.createElementBlock("p", yw, [
                             s[36] || (s[36] = e.createElementVNode(
                               "i",
                               { class: "ri-global-line" },
@@ -24209,7 +24226,7 @@ const Gl = Wl.default, Ab = {
                               ),
                               e.createElementVNode(
                                 "b",
-                                yw,
+                                $w,
                                 e.toDisplayString(w.value),
                                 1
                                 /* TEXT */
@@ -24298,7 +24315,7 @@ const Gl = Wl.default, Ab = {
                       { key: 2 },
                       [
                         e.createCommentVNode(" 3 通知推送 "),
-                        e.createElementVNode("div", $w, [
+                        e.createElementVNode("div", Ew, [
                           e.createElementVNode(
                             "h3",
                             null,
@@ -24308,7 +24325,7 @@ const Gl = Wl.default, Ab = {
                           ),
                           e.createElementVNode(
                             "p",
-                            Ew,
+                            Nw,
                             e.toDisplayString(g.$t("发言待确认、新任务、到期提醒这些通知发到哪里。不配也能用，通知只进系统内的消息中心。")),
                             1
                             /* TEXT */
@@ -24338,8 +24355,8 @@ const Gl = Wl.default, Ab = {
                             2
                             /* CLASS */
                           ),
-                          e.createElementVNode("article", Nw, [
-                            e.createElementVNode("div", Vw, [
+                          e.createElementVNode("article", Vw, [
+                            e.createElementVNode("div", hw, [
                               e.createElementVNode(
                                 "strong",
                                 null,
@@ -24367,7 +24384,7 @@ const Gl = Wl.default, Ab = {
                                 ))
                               ])
                             ]),
-                            e.createElementVNode("ol", hw, [
+                            e.createElementVNode("ol", bw, [
                               e.createElementVNode(
                                 "li",
                                 null,
@@ -24390,7 +24407,7 @@ const Gl = Wl.default, Ab = {
                                 /* TEXT */
                               )
                             ]),
-                            e.createElementVNode("div", bw, [
+                            e.createElementVNode("div", _w, [
                               e.withDirectives(e.createElementVNode("input", {
                                 "onUpdate:modelValue": s[17] || (s[17] = (u) => p.value = u),
                                 type: "password",
@@ -24398,7 +24415,7 @@ const Gl = Wl.default, Ab = {
                                 autocomplete: "off",
                                 placeholder: o.value.push.hasWebhook ? g.$t("已配置 {m}，要换地址再粘贴", { m: o.value.push.webhookMasked }) : "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…",
                                 "data-test": "mm-setup-hook"
-                              }, null, 8, _w), [
+                              }, null, 8, Bw), [
                                 [e.vModelText, p.value]
                               ]),
                               e.createElementVNode("button", {
@@ -24422,7 +24439,7 @@ const Gl = Wl.default, Ab = {
                                   1
                                   /* TEXT */
                                 )
-                              ], 8, Bw),
+                              ], 8, ww),
                               e.createElementVNode("button", {
                                 type: "button",
                                 class: "ss-btn sm",
@@ -24444,7 +24461,7 @@ const Gl = Wl.default, Ab = {
                                   1
                                   /* TEXT */
                                 )
-                              ], 8, ww)
+                              ], 8, Sw)
                             ]),
                             B.value ? (e.openBlock(), e.createElementBlock(
                               "p",
@@ -24458,7 +24475,7 @@ const Gl = Wl.default, Ab = {
                               /* TEXT, CLASS */
                             )) : e.createCommentVNode("v-if", !0)
                           ]),
-                          e.createElementVNode("article", Sw, [
+                          e.createElementVNode("article", Dw, [
                             e.createElementVNode(
                               "strong",
                               null,
@@ -24475,15 +24492,15 @@ const Gl = Wl.default, Ab = {
                             ),
                             e.createElementVNode(
                               "p",
-                              Dw,
+                              Cw,
                               e.toDisplayString(g.$t("现在能提醒到本人的：{a} / {b} 人", { a: o.value.org.mentionable, b: o.value.org.people })),
                               1
                               /* TEXT */
                             ),
-                            e.createElementVNode("div", Cw, [
+                            e.createElementVNode("div", Tw, [
                               e.createElementVNode(
                                 "span",
-                                Tw,
+                                Iw,
                                 e.toDisplayString(o.value.me.name),
                                 1
                                 /* TEXT */
@@ -24493,7 +24510,7 @@ const Gl = Wl.default, Ab = {
                                 type: "tel",
                                 placeholder: g.$t("你的手机号"),
                                 "data-test": "mm-setup-mobile"
-                              }, null, 8, Iw), [
+                              }, null, 8, Mw), [
                                 [e.vModelText, T.value]
                               ]),
                               e.createElementVNode("button", {
@@ -24502,11 +24519,11 @@ const Gl = Wl.default, Ab = {
                                 disabled: h.value || T.value.trim() === (o.value.me.mobile || ""),
                                 "data-test": "mm-setup-mobile-save",
                                 onClick: Ee
-                              }, e.toDisplayString(g.$t("保存")), 9, Mw)
+                              }, e.toDisplayString(g.$t("保存")), 9, zw)
                             ]),
                             e.createElementVNode(
                               "p",
-                              zw,
+                              Aw,
                               e.toDisplayString(g.$t("其他人的手机号、企微账号在「系统设置 → 通讯录」里逐个填。")),
                               1
                               /* TEXT */
@@ -24521,7 +24538,7 @@ const Gl = Wl.default, Ab = {
                       { key: 3 },
                       [
                         e.createCommentVNode(" 4 手机端 "),
-                        e.createElementVNode("div", Aw, [
+                        e.createElementVNode("div", jw, [
                           e.createElementVNode(
                             "h3",
                             null,
@@ -24531,7 +24548,7 @@ const Gl = Wl.default, Ab = {
                           ),
                           e.createElementVNode(
                             "p",
-                            jw,
+                            Lw,
                             e.toDisplayString(g.$t("同事用手机确认发言、接任务、录声纹，企微消息里的按钮也跳到这里。手机要和这台电脑在同一个网络。")),
                             1
                             /* TEXT */
@@ -24546,7 +24563,7 @@ const Gl = Wl.default, Ab = {
                       { key: 4 },
                       [
                         e.createCommentVNode(" 5 声纹 "),
-                        e.createElementVNode("div", Lw, [
+                        e.createElementVNode("div", Fw, [
                           e.createElementVNode(
                             "h3",
                             null,
@@ -24556,7 +24573,7 @@ const Gl = Wl.default, Ab = {
                           ),
                           e.createElementVNode(
                             "p",
-                            Fw,
+                            Pw,
                             e.toDisplayString(g.$t("采集过声纹的人，上传会议录音后会被自动认出来。先录你自己的；其他同事可以扫码在手机上自己录，或管理员在「系统设置 → 声纹库」代为导入。")),
                             1
                             /* TEXT */
@@ -24600,7 +24617,7 @@ const Gl = Wl.default, Ab = {
                               /* TEXT */
                             )
                           ])),
-                          e.createElementVNode("label", Pw, [
+                          e.createElementVNode("label", Uw, [
                             e.withDirectives(e.createElementVNode(
                               "input",
                               {
@@ -24628,7 +24645,7 @@ const Gl = Wl.default, Ab = {
                             onRecorded: s[20] || (s[20] = (u) => C.value = u),
                             onReset: s[21] || (s[21] = (u) => C.value = null)
                           }, null, 8, ["script", "disabled"]),
-                          e.createElementVNode("div", Uw, [
+                          e.createElementVNode("div", Rw, [
                             e.createElementVNode("button", {
                               type: "button",
                               class: "ss-btn primary",
@@ -24650,14 +24667,14 @@ const Gl = Wl.default, Ab = {
                                 1
                                 /* TEXT */
                               )
-                            ], 8, Rw),
+                            ], 8, qw),
                             e.createElementVNode("button", {
                               type: "button",
                               class: "ss-link",
                               disabled: h.value || !z.value || !o.value.models.speaker,
                               "data-test": "mm-setup-voice-import",
                               onClick: ze
-                            }, e.toDisplayString(g.$t("改用已有的录音文件")), 9, qw)
+                            }, e.toDisplayString(g.$t("改用已有的录音文件")), 9, Hw)
                           ]),
                           S.value ? (e.openBlock(), e.createElementBlock(
                             "p",
@@ -24679,7 +24696,7 @@ const Gl = Wl.default, Ab = {
                       { key: 5 },
                       [
                         e.createCommentVNode(" 6 大模型 "),
-                        e.createElementVNode("div", Hw, [
+                        e.createElementVNode("div", Kw, [
                           e.createElementVNode(
                             "h3",
                             null,
@@ -24689,7 +24706,7 @@ const Gl = Wl.default, Ab = {
                           ),
                           e.createElementVNode(
                             "p",
-                            Kw,
+                            Ww,
                             e.toDisplayString(g.$t("整理议题和决议、生成执行方案、写周报和项目总结，用的是应用里当前选的大模型（会议转写和声纹不用它，只在本机）。")),
                             1
                             /* TEXT */
@@ -24715,26 +24732,26 @@ const Gl = Wl.default, Ab = {
                               1
                               /* TEXT */
                             )
-                          ], 8, Ww),
-                          O.value ? (e.openBlock(), e.createElementBlock(
+                          ], 8, Gw),
+                          P.value ? (e.openBlock(), e.createElementBlock(
                             "p",
                             {
                               key: 0,
-                              class: e.normalizeClass(["ss-note", O.value.ok ? "ok" : "warn"]),
+                              class: e.normalizeClass(["ss-note", P.value.ok ? "ok" : "warn"]),
                               "data-test": "mm-setup-llm-result"
                             },
                             [
                               e.createElementVNode(
                                 "i",
                                 {
-                                  class: e.normalizeClass(O.value.ok ? "ri-checkbox-circle-line" : "ri-alert-line")
+                                  class: e.normalizeClass(P.value.ok ? "ri-checkbox-circle-line" : "ri-alert-line")
                                 },
                                 null,
                                 2
                                 /* CLASS */
                               ),
                               e.createTextVNode(
-                                " " + e.toDisplayString(O.value.ok ? g.$t("大模型可用：回复「{r}」，用时 {s} 秒", { r: O.value.reply, s: ((O.value.ms || 0) / 1e3).toFixed(1) }) : g.$t("没连上大模型：纪要整理和拆任务会按规则兜底，效果差很多。请到应用的「设置 → 模型」里选一个能用的模型，再回来测试。")),
+                                " " + e.toDisplayString(P.value.ok ? g.$t("大模型可用：回复「{r}」，用时 {s} 秒", { r: P.value.reply, s: ((P.value.ms || 0) / 1e3).toFixed(1) }) : g.$t("没连上大模型：纪要整理和拆任务会按规则兜底，效果差很多。请到应用的「设置 → 模型」里选一个能用的模型，再回来测试。")),
                                 1
                                 /* TEXT */
                               )
@@ -24751,7 +24768,7 @@ const Gl = Wl.default, Ab = {
                       { key: 6 },
                       [
                         e.createCommentVNode(" 完成 "),
-                        e.createElementVNode("div", Gw, [
+                        e.createElementVNode("div", Yw, [
                           e.createElementVNode(
                             "h3",
                             null,
@@ -24759,7 +24776,7 @@ const Gl = Wl.default, Ab = {
                             1
                             /* TEXT */
                           ),
-                          e.createElementVNode("ul", Yw, [
+                          e.createElementVNode("ul", xw, [
                             (e.openBlock(), e.createElementBlock(
                               e.Fragment,
                               null,
@@ -24798,7 +24815,7 @@ const Gl = Wl.default, Ab = {
                                     type: "button",
                                     class: "ss-link",
                                     onClick: ($) => Be(u.key)
-                                  }, e.toDisplayString(g.$t("去配置")), 9, xw)) : e.createCommentVNode("v-if", !0)
+                                  }, e.toDisplayString(g.$t("去配置")), 9, Jw)) : e.createCommentVNode("v-if", !0)
                                 ],
                                 2
                                 /* CLASS */
@@ -24809,7 +24826,7 @@ const Gl = Wl.default, Ab = {
                           ]),
                           e.createElementVNode(
                             "p",
-                            Jw,
+                            Qw,
                             e.toDisplayString(g.$t("没配好的也可以先用，之后点右上角「配置引导」继续。")),
                             1
                             /* TEXT */
@@ -24819,7 +24836,7 @@ const Gl = Wl.default, Ab = {
                       2112
                       /* STABLE_FRAGMENT, DEV_ROOT_FRAGMENT */
                     )) : e.createCommentVNode("v-if", !0),
-                    E.value ? (e.openBlock(), e.createElementBlock("p", Qw, [
+                    E.value ? (e.openBlock(), e.createElementBlock("p", Xw, [
                       s[39] || (s[39] = e.createElementVNode(
                         "i",
                         { class: "ri-error-warning-line" },
@@ -24843,14 +24860,14 @@ const Gl = Wl.default, Ab = {
             ))
           ])
         ]),
-        e.createElementVNode("footer", Xw, [
+        e.createElementVNode("footer", Zw, [
           e.createElementVNode("button", {
             type: "button",
             class: "ss-btn",
             disabled: a.value <= 0,
             "data-test": "mm-setup-prev",
             onClick: s[22] || (s[22] = (u) => Be(i[a.value - 1]))
-          }, e.toDisplayString(g.$t("上一步")), 9, Zw),
+          }, e.toDisplayString(g.$t("上一步")), 9, eS),
           s[40] || (s[40] = e.createElementVNode(
             "span",
             { class: "mm-grow" },
@@ -24890,56 +24907,56 @@ const Gl = Wl.default, Ab = {
             disabled: h.value,
             "data-test": "mm-setup-done",
             onClick: q
-          }, e.toDisplayString(g.$t("完成")), 9, eS))
+          }, e.toDisplayString(g.$t("完成")), 9, tS))
         ])
       ])
-    ], 8, yB));
+    ], 8, $B));
   }
-}), lS = /* @__PURE__ */ pe(tS, [["__scopeId", "data-v-1aebf9ed"]]), nS = {
+}), nS = /* @__PURE__ */ pe(lS, [["__scopeId", "data-v-1aebf9ed"]]), aS = {
   class: "mm-wb",
   "data-test": "mm-workbench"
-}, aS = { class: "mm-head" }, oS = { class: "mm-head__top" }, sS = { class: "mm-head__sub" }, rS = ["title"], iS = ["title"], cS = ["aria-expanded", "title"], dS = ["aria-label"], mS = ["disabled", "title"], uS = {
+}, oS = { class: "mm-head" }, sS = { class: "mm-head__top" }, rS = { class: "mm-head__sub" }, iS = ["title"], cS = ["title"], dS = ["aria-expanded", "title"], mS = ["aria-label"], uS = ["disabled", "title"], pS = {
   key: 2,
   class: "ri-arrow-down-s-line"
-}, pS = {
+}, vS = {
   key: 0,
   class: "mm-id__panel",
   "data-test": "mm-identity-panel"
-}, vS = { class: "mm-id__tip" }, kS = ["placeholder"], gS = {
+}, kS = { class: "mm-id__tip" }, gS = ["placeholder"], fS = {
   key: 1,
   class: "mm-id__state"
-}, fS = {
+}, yS = {
   key: 2,
   class: "mm-id__state danger"
-}, yS = {
+}, $S = {
   key: 3,
   class: "mm-id__list"
-}, $S = ["disabled", "data-test", "onClick"], ES = { class: "mm-id__name" }, NS = {
+}, ES = ["disabled", "data-test", "onClick"], NS = { class: "mm-id__name" }, VS = {
   key: 0,
   class: "mm-id__tag"
-}, VS = {
+}, hS = {
   key: 0,
   class: "mm-id__state"
-}, hS = {
+}, bS = {
   class: "mm-tabs",
   role: "tablist"
-}, bS = ["aria-selected", "data-test", "onClick"], _S = {
+}, _S = ["aria-selected", "data-test", "onClick"], BS = {
   key: 0,
   class: "mm-badge"
-}, BS = {
+}, wS = {
   key: 0,
   class: "ss-note danger"
-}, wS = {
+}, SS = {
   key: 1,
   class: "ss-note"
-}, SS = {
+}, DS = {
   key: 0,
   class: "ss-note info mm-setup",
   "data-test": "mm-no-org"
-}, DS = ["disabled"], CS = {
+}, CS = ["disabled"], TS = {
   key: 1,
   class: "ss-note warn"
-}, TS = /* @__PURE__ */ e.defineComponent({
+}, IS = /* @__PURE__ */ e.defineComponent({
   __name: "MeetingMgmtWorkbenchView",
   setup(l) {
     const r = [
@@ -24948,28 +24965,28 @@ const Gl = Wl.default, Ab = {
       { key: "tasks", title: t.t("任务") },
       { key: "projects", title: t.t("项目") },
       { key: "settings", title: t.t("系统设置") }
-    ], n = be.useNotificationStore(), i = ge, k = e.computed(() => i.value?.me ?? null), o = e.computed(() => k.value?.isAdmin && i.value?.pushFailed || 0), d = e.computed(() => Le.value.tab), a = e.ref(""), m = e.ref(!1), c = e.ref(0), E = e.ref(null), h = e.reactive({}), f = e.ref(!1), b = e.computed(() => !!k.value?.isAdmin || (i.value?.settings.adminIds.length ?? 0) === 0), I = e.computed(() => !!i.value && (i.value.canSwitchIdentity ?? (b.value || !!ot.value))), V = e.computed(() => r.filter((P) => P.key !== "settings" || !!k.value?.isAdmin)), v = e.computed(() => `${k.value?.person?.id || "none"}:${c.value}`);
-    function p(P) {
+    ], n = be.useNotificationStore(), i = ge, k = e.computed(() => i.value?.me ?? null), o = e.computed(() => k.value?.isAdmin && i.value?.pushFailed || 0), d = e.computed(() => Le.value.tab), a = e.ref(""), c = e.ref(!1), m = e.ref(0), E = e.ref(null), h = e.reactive({}), f = e.ref(!1), b = e.computed(() => !!k.value?.isAdmin || (i.value?.settings.adminIds.length ?? 0) === 0), I = e.computed(() => !!i.value && (i.value.canSwitchIdentity ?? (b.value || !!ot.value))), V = e.computed(() => r.filter((O) => O.key !== "settings" || !!k.value?.isAdmin)), v = e.computed(() => `${k.value?.person?.id || "none"}:${m.value}`);
+    function p(O) {
       const te = i.value?.badges;
-      return te ? P === "home" ? te.home : P === "meetings" ? te.meetings : P === "tasks" ? te.tasks : 0 : 0;
+      return te ? O === "home" ? te.home : O === "meetings" ? te.meetings : O === "tasks" ? te.tasks : 0 : 0;
     }
-    function B(P, te) {
-      h[P] = typeof te == "string" ? te : "";
+    function B(O, te) {
+      h[O] = typeof te == "string" ? te : "";
     }
     const T = e.computed(() => {
       if (d.value === "settings") return t.t("管理员");
-      const P = h[d.value];
-      return P || (k.value?.isAdmin ? t.t("管理员") : t.t("项目成员"));
-    }), z = e.ref(null), C = e.ref(!1), S = e.ref(""), O = e.ref(!1), M = e.ref(""), _ = e.ref(!1), y = e.ref({ depts: [], people: [] }), N = e.computed(() => Dl(y.value, S.value)), A = e.computed(() => y.value.people.find((P) => P.id === ot.value)?.name || ""), x = (P) => (i.value?.settings.adminIds || []).includes(P);
+      const O = h[d.value];
+      return O || (k.value?.isAdmin ? t.t("管理员") : t.t("项目成员"));
+    }), z = e.ref(null), C = e.ref(!1), S = e.ref(""), P = e.ref(!1), M = e.ref(""), _ = e.ref(!1), y = e.ref({ depts: [], people: [] }), N = e.computed(() => Dl(y.value, S.value)), A = e.computed(() => y.value.people.find((O) => O.id === ot.value)?.name || ""), x = (O) => (i.value?.settings.adminIds || []).includes(O);
     async function ae() {
       if (I.value) {
-        C.value = !0, S.value = "", O.value = !0, M.value = "";
+        C.value = !0, S.value = "", P.value = !0, M.value = "";
         try {
           y.value = await Qe();
-        } catch (P) {
-          M.value = se.errorMessage(P);
+        } catch (O) {
+          M.value = se.errorMessage(O);
         } finally {
-          O.value = !1;
+          P.value = !1;
         }
       }
     }
@@ -24980,15 +24997,15 @@ const Gl = Wl.default, Ab = {
       }
       ae();
     }
-    async function L(P) {
+    async function L(O) {
       if (!_.value) {
-        if (P === k.value?.person?.id) {
+        if (O === k.value?.person?.id) {
           C.value = !1;
           return;
         }
         _.value = !0;
         try {
-          await ne("identity.set", { personId: P }), await De(), C.value = !1;
+          await ne("identity.set", { personId: O }), await De(), C.value = !1;
           const te = k.value?.person?.name || "";
           n.success(t.t("当前身份已切换为 {name}", { name: te }));
         } catch (te) {
@@ -24999,31 +25016,31 @@ const Gl = Wl.default, Ab = {
       }
     }
     const w = e.ref(null), J = e.ref(!1);
-    function H(P) {
-      P.key === "Escape" && J.value && (J.value = !1);
+    function H(O) {
+      O.key === "Escape" && J.value && (J.value = !1);
     }
-    function W(P) {
-      if (J.value && P.target instanceof Element && !w.value?.contains(P.target) && !P.target.closest(".mm-mob-modal") && (J.value = !1), !C.value) return;
+    function W(O) {
+      if (J.value && O.target instanceof Element && !w.value?.contains(O.target) && !O.target.closest(".mm-mob-modal") && (J.value = !1), !C.value) return;
       const te = z.value;
-      te && P.target instanceof Node && te.contains(P.target) || (C.value = !1);
+      te && O.target instanceof Node && te.contains(O.target) || (C.value = !1);
     }
     async function X() {
       a.value = "";
       try {
         await De();
-      } catch (P) {
-        a.value = se.errorMessage(P);
+      } catch (O) {
+        a.value = se.errorMessage(O);
       }
     }
     async function Z() {
-      if (!m.value) {
-        m.value = !0;
+      if (!c.value) {
+        c.value = !0;
         try {
-          await ne("demo.load"), Bt(), await De(), c.value += 1, n.success(t.t("演示数据已载入"));
-        } catch (P) {
-          n.error(se.errorMessage(P));
+          await ne("demo.load"), Bt(), await De(), m.value += 1, n.success(t.t("演示数据已载入"));
+        } catch (O) {
+          n.error(se.errorMessage(O));
         } finally {
-          m.value = !1;
+          c.value = !1;
         }
       }
     }
@@ -25039,18 +25056,18 @@ const Gl = Wl.default, Ab = {
       }, 300));
     }
     const D = e.computed(() => !!i.value && !k.value?.person && i.value.org.peopleCount > 0 && !!i.value.canSwitchIdentity);
-    e.watch(() => i.value?.setupPending, (P) => {
-      P && !al.value && (al.value = !0, f.value = !0);
-    }, { immediate: !0 }), e.watch(D, (P) => {
-      P && (f.value = !0);
+    e.watch(() => i.value?.setupPending, (O) => {
+      O && !al.value && (al.value = !0, f.value = !0);
+    }, { immediate: !0 }), e.watch(D, (O) => {
+      O && (f.value = !0);
     }, { immediate: !0 });
     function U() {
-      f.value = !1, Bt(), c.value += 1, n.success(t.t("配置已保存，可以开始使用了"));
+      f.value = !1, Bt(), m.value += 1, n.success(t.t("配置已保存，可以开始使用了"));
     }
-    e.watch(() => k.value, (P) => {
-      P?.isAdmin && P.person?.id && ln(P.person.id);
+    e.watch(() => k.value, (O) => {
+      O?.isAdmin && O.person?.id && ln(O.person.id);
     }, { immediate: !0 }), e.watch(() => k.value?.person?.id, () => {
-      for (const P of Object.keys(h)) delete h[P];
+      for (const O of Object.keys(h)) delete h[O];
     }), e.watch([d, () => k.value?.isAdmin, i], () => {
       i.value && d.value === "settings" && !k.value?.isAdmin && ct("home");
     });
@@ -25059,11 +25076,11 @@ const Gl = Wl.default, Ab = {
       (R?.path || "") !== me && (Le.value.tab !== "home" || Le.value.link) && ct("home");
     }
     function j() {
-      const P = R?.query || {}, te = Xl(P.mmOpen);
+      const O = R?.query || {}, te = Xl(O.mmOpen);
       if (!te) return;
       Te(te);
       const ce = {};
-      for (const [ve, fe] of Object.entries(P)) ve !== "mmOpen" && ve !== "mmN" && (ce[ve] = fe);
+      for (const [ve, fe] of Object.entries(O)) ve !== "mmOpen" && ve !== "mmN" && (ce[ve] = fe);
       try {
         Promise.resolve(ie?.replace?.({ path: R.path, query: ce })).catch(() => {
         });
@@ -25073,14 +25090,14 @@ const Gl = Wl.default, Ab = {
     e.watch(() => [R?.query?.mmOpen, R?.query?.mmN], j, { immediate: !0 });
     let F = null;
     return e.onMounted(() => {
-      X(), F = He((P) => {
-        P && (P.type === "changed" ? ((P.scope === "org" || P.scope === "all") && Bt(), Y()) : P.type === "mobile" && i.value && (i.value = { ...i.value, mobile: { running: P.running, url: P.url } }));
+      X(), F = He((O) => {
+        O && (O.type === "changed" ? ((O.scope === "org" || O.scope === "all") && Bt(), Y()) : O.type === "mobile" && i.value && (i.value = { ...i.value, mobile: { running: O.running, url: O.url } }));
       }), document.addEventListener("mousedown", W), document.addEventListener("keydown", H);
     }), e.onBeforeUnmount(() => {
       F?.(), re && clearTimeout(re), document.removeEventListener("mousedown", W), document.removeEventListener("keydown", H);
-    }), e.onUnmounted(ke), (P, te) => (e.openBlock(), e.createElementBlock("div", nS, [
-      e.createElementVNode("section", aS, [
-        e.createElementVNode("div", oS, [
+    }), e.onUnmounted(ke), (O, te) => (e.openBlock(), e.createElementBlock("div", aS, [
+      e.createElementVNode("section", oS, [
+        e.createElementVNode("div", sS, [
           e.createVNode(Jl),
           te[15] || (te[15] = e.createElementVNode(
             "span",
@@ -25095,14 +25112,14 @@ const Gl = Wl.default, Ab = {
           e.createElementVNode(
             "h1",
             null,
-            e.toDisplayString(P.$t("泰途会议智能管理")),
+            e.toDisplayString(O.$t("泰途会议智能管理")),
             1
             /* TEXT */
           ),
           e.createElementVNode(
             "p",
-            sS,
-            e.toDisplayString(P.$t("会议 → 纪要 → 任务 → 跟进 → 归档，全流程闭环")),
+            rS,
+            e.toDisplayString(O.$t("会议 → 纪要 → 任务 → 跟进 → 归档，全流程闭环")),
             1
             /* TEXT */
           ),
@@ -25116,16 +25133,16 @@ const Gl = Wl.default, Ab = {
           e.unref(i) ? (e.openBlock(), e.createElementBlock("span", {
             key: 0,
             class: e.normalizeClass(["mm-wecom", { on: e.unref(i).wecomConnected || e.unref(i).pushChannel === "webhook" }]),
-            title: e.unref(i).wecomConnected ? P.$t("通讯录与消息卡片走企业微信") : e.unref(i).pushChannel === "webhook" ? P.$t("通知发到企微群（群机器人）") : P.$t("没有配置企业微信：通知只进系统内消息中心"),
+            title: e.unref(i).wecomConnected ? O.$t("通讯录与消息卡片走企业微信") : e.unref(i).pushChannel === "webhook" ? O.$t("通知发到企微群（群机器人）") : O.$t("没有配置企业微信：通知只进系统内消息中心"),
             "data-test": "mm-wecom"
-          }, e.toDisplayString(e.unref(i).wecomConnected ? P.$t("企微已连接") : e.unref(i).pushChannel === "webhook" ? P.$t("群机器人已连接") : P.$t("未连接企微")), 11, rS)) : e.createCommentVNode("v-if", !0),
+          }, e.toDisplayString(e.unref(i).wecomConnected ? O.$t("企微已连接") : e.unref(i).pushChannel === "webhook" ? O.$t("群机器人已连接") : O.$t("未连接企微")), 11, iS)) : e.createCommentVNode("v-if", !0),
           e.createCommentVNode(` 有企微通知没发出去（只有管理员有数）：哪个页签都看得到，点开直接到「系统设置 → 消息推送 → 推送失败记录」去重发。
              首页不放横幅（2.0.15 定的）；但那次以后就没有任何入口提示「有通知卡住了」，用户找不到重发的地方（2026-12-07） `),
           o.value ? (e.openBlock(), e.createElementBlock("button", {
             key: 1,
             type: "button",
             class: "mm-pushfail",
-            title: P.$t("这些通知的企微卡片没发出去（系统内消息照常有），点开查看原因并重发"),
+            title: O.$t("这些通知的企微卡片没发出去（系统内消息照常有），点开查看原因并重发"),
             "data-test": "mm-push-failed-entry",
             onClick: te[0] || (te[0] = (ce) => e.unref(Ql)("wecom", "push-failed"))
           }, [
@@ -25140,11 +25157,11 @@ const Gl = Wl.default, Ab = {
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(P.$t("{n} 条通知没发出去", { n: o.value })),
+              e.toDisplayString(O.$t("{n} 条通知没发出去", { n: o.value })),
               1
               /* TEXT */
             )
-          ], 8, iS)) : e.createCommentVNode("v-if", !0),
+          ], 8, cS)) : e.createCommentVNode("v-if", !0),
           e.createCommentVNode(" 手机端：原来在首页底部的横条，收进这个按钮（点开是同一张卡：服务开关、地址、本人专属二维码） "),
           e.unref(i) ? (e.openBlock(), e.createElementBlock(
             "div",
@@ -25159,7 +25176,7 @@ const Gl = Wl.default, Ab = {
                 type: "button",
                 class: e.normalizeClass(["ss-btn sm", { on: J.value }]),
                 "aria-expanded": J.value,
-                title: e.unref(i).mobile?.running ? P.$t("手机页服务运行中，点开扫码") : P.$t("手机页服务未开启"),
+                title: e.unref(i).mobile?.running ? O.$t("手机页服务运行中，点开扫码") : O.$t("手机页服务未开启"),
                 "data-test": "mm-mobile-toggle",
                 onClick: te[1] || (te[1] = (ce) => J.value = !J.value)
               }, [
@@ -25171,7 +25188,7 @@ const Gl = Wl.default, Ab = {
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString(P.$t("手机端")),
+                  e.toDisplayString(O.$t("手机端")),
                   1
                   /* TEXT */
                 ),
@@ -25185,16 +25202,16 @@ const Gl = Wl.default, Ab = {
                   2
                   /* CLASS */
                 )
-              ], 10, cS),
+              ], 10, dS),
               J.value ? (e.openBlock(), e.createElementBlock("div", {
                 key: 0,
                 class: "mm-mobbtn__panel",
                 role: "dialog",
-                "aria-label": P.$t("手机端"),
+                "aria-label": O.$t("手机端"),
                 "data-test": "mm-mobile-panel"
               }, [
                 e.createVNode(Yl)
-              ], 8, dS)) : e.createCommentVNode("v-if", !0)
+              ], 8, mS)) : e.createCommentVNode("v-if", !0)
             ],
             512
             /* NEED_PATCH */
@@ -25214,7 +25231,7 @@ const Gl = Wl.default, Ab = {
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(P.$t("配置引导")),
+              e.toDisplayString(O.$t("配置引导")),
               1
               /* TEXT */
             )
@@ -25231,7 +25248,7 @@ const Gl = Wl.default, Ab = {
                 type: "button",
                 class: e.normalizeClass(["mm-id__pill", { switchable: I.value }]),
                 disabled: !e.unref(i),
-                title: I.value ? P.$t("切换当前身份") : P.$t("只有管理员可以切换身份"),
+                title: I.value ? O.$t("切换当前身份") : O.$t("只有管理员可以切换身份"),
                 "data-test": "mm-identity",
                 onClick: le
               }, [
@@ -25252,7 +25269,7 @@ const Gl = Wl.default, Ab = {
                   { key: 1 },
                   [
                     e.createTextVNode(
-                      e.toDisplayString(P.$t("选择身份")),
+                      e.toDisplayString(O.$t("选择身份")),
                       1
                       /* TEXT */
                     )
@@ -25260,13 +25277,13 @@ const Gl = Wl.default, Ab = {
                   64
                   /* STABLE_FRAGMENT */
                 )),
-                I.value ? (e.openBlock(), e.createElementBlock("i", uS)) : e.createCommentVNode("v-if", !0)
-              ], 10, mS),
-              C.value ? (e.openBlock(), e.createElementBlock("div", pS, [
+                I.value ? (e.openBlock(), e.createElementBlock("i", pS)) : e.createCommentVNode("v-if", !0)
+              ], 10, uS),
+              C.value ? (e.openBlock(), e.createElementBlock("div", vS, [
                 e.createElementVNode(
                   "p",
-                  vS,
-                  e.toDisplayString(P.$t("切换后按这个人的角色显示按钮（管理员代办、演示用）")),
+                  kS,
+                  e.toDisplayString(O.$t("切换后按这个人的角色显示按钮（管理员代办、演示用）")),
                   1
                   /* TEXT */
                 ),
@@ -25284,7 +25301,7 @@ const Gl = Wl.default, Ab = {
                     /* CACHED */
                   )),
                   e.createTextVNode(
-                    e.toDisplayString(P.$t("回到 {name}（管理员）", { name: A.value })),
+                    e.toDisplayString(O.$t("回到 {name}（管理员）", { name: A.value })),
                     1
                     /* TEXT */
                   )
@@ -25293,11 +25310,11 @@ const Gl = Wl.default, Ab = {
                   "onUpdate:modelValue": te[4] || (te[4] = (ce) => S.value = ce),
                   class: "mm-id__search",
                   type: "search",
-                  placeholder: P.$t("搜索姓名")
-                }, null, 8, kS), [
+                  placeholder: O.$t("搜索姓名")
+                }, null, 8, gS), [
                   [e.vModelText, S.value]
                 ]),
-                O.value ? (e.openBlock(), e.createElementBlock("p", gS, [
+                P.value ? (e.openBlock(), e.createElementBlock("p", fS, [
                   te[14] || (te[14] = e.createElementVNode(
                     "i",
                     { class: "ri-loader-4-line spin" },
@@ -25306,17 +25323,17 @@ const Gl = Wl.default, Ab = {
                     /* CACHED */
                   )),
                   e.createTextVNode(
-                    e.toDisplayString(P.$t("正在加载人员…")),
+                    e.toDisplayString(O.$t("正在加载人员…")),
                     1
                     /* TEXT */
                   )
                 ])) : M.value ? (e.openBlock(), e.createElementBlock(
                   "p",
-                  fS,
+                  yS,
                   e.toDisplayString(M.value),
                   1
                   /* TEXT */
-                )) : (e.openBlock(), e.createElementBlock("div", yS, [
+                )) : (e.openBlock(), e.createElementBlock("div", $S, [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
@@ -25356,7 +25373,7 @@ const Gl = Wl.default, Ab = {
                             ),
                             e.createElementVNode(
                               "span",
-                              ES,
+                              NS,
                               e.toDisplayString(ve.name),
                               1
                               /* TEXT */
@@ -25370,12 +25387,12 @@ const Gl = Wl.default, Ab = {
                             ),
                             x(ve.id) ? (e.openBlock(), e.createElementBlock(
                               "span",
-                              NS,
-                              e.toDisplayString(P.$t("管理员")),
+                              VS,
+                              e.toDisplayString(O.$t("管理员")),
                               1
                               /* TEXT */
                             )) : e.createCommentVNode("v-if", !0)
-                          ], 10, $S))),
+                          ], 10, ES))),
                           128
                           /* KEYED_FRAGMENT */
                         ))
@@ -25388,8 +25405,8 @@ const Gl = Wl.default, Ab = {
                   )),
                   N.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
                     "p",
-                    VS,
-                    e.toDisplayString(P.$t("找不到人员请联系管理员同步通讯录")),
+                    hS,
+                    e.toDisplayString(O.$t("找不到人员请联系管理员同步通讯录")),
                     1
                     /* TEXT */
                   ))
@@ -25400,7 +25417,7 @@ const Gl = Wl.default, Ab = {
             /* NEED_PATCH */
           )
         ]),
-        e.createElementVNode("nav", hS, [
+        e.createElementVNode("nav", bS, [
           (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
@@ -25422,18 +25439,18 @@ const Gl = Wl.default, Ab = {
               ),
               p(ce.key) ? (e.openBlock(), e.createElementBlock(
                 "em",
-                _S,
+                BS,
                 e.toDisplayString(p(ce.key)),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
-            ], 10, bS))),
+            ], 10, _S))),
             128
             /* KEYED_FRAGMENT */
           ))
         ])
       ]),
-      a.value && !e.unref(i) ? (e.openBlock(), e.createElementBlock("p", BS, [
+      a.value && !e.unref(i) ? (e.openBlock(), e.createElementBlock("p", wS, [
         te[17] || (te[17] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -25455,7 +25472,7 @@ const Gl = Wl.default, Ab = {
             class: "ss-link",
             onClick: X
           },
-          e.toDisplayString(P.$t("重试")),
+          e.toDisplayString(O.$t("重试")),
           1
           /* TEXT */
         )
@@ -25463,7 +25480,7 @@ const Gl = Wl.default, Ab = {
         e.Fragment,
         { key: 2 },
         [
-          e.unref(i).org.peopleCount === 0 ? (e.openBlock(), e.createElementBlock("p", SS, [
+          e.unref(i).org.peopleCount === 0 ? (e.openBlock(), e.createElementBlock("p", DS, [
             te[19] || (te[19] = e.createElementVNode(
               "i",
               { class: "ri-team-line" },
@@ -25474,7 +25491,7 @@ const Gl = Wl.default, Ab = {
             e.createElementVNode(
               "span",
               null,
-              e.toDisplayString(b.value ? P.$t("还没有组织人员：可在「系统设置 → 通讯录同步」同步企业微信通讯录，也可以先载入演示数据走一遍全流程。") : P.$t("还没有组织人员，请联系管理员同步通讯录。")),
+              e.toDisplayString(b.value ? O.$t("还没有组织人员：可在「系统设置 → 通讯录同步」同步企业微信通讯录，也可以先载入演示数据走一遍全流程。") : O.$t("还没有组织人员，请联系管理员同步通讯录。")),
               1
               /* TEXT */
             ),
@@ -25482,26 +25499,26 @@ const Gl = Wl.default, Ab = {
               key: 0,
               type: "button",
               class: "ss-btn sm primary",
-              disabled: m.value,
+              disabled: c.value,
               "data-test": "mm-demo-load",
               onClick: Z
             }, [
               e.createElementVNode(
                 "i",
                 {
-                  class: e.normalizeClass(m.value ? "ri-loader-4-line spin" : "ri-magic-line")
+                  class: e.normalizeClass(c.value ? "ri-loader-4-line spin" : "ri-magic-line")
                 },
                 null,
                 2
                 /* CLASS */
               ),
               e.createTextVNode(
-                e.toDisplayString(P.$t("载入演示数据")),
+                e.toDisplayString(O.$t("载入演示数据")),
                 1
                 /* TEXT */
               )
-            ], 8, DS)) : e.createCommentVNode("v-if", !0)
-          ])) : k.value?.person ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", CS, [
+            ], 8, CS)) : e.createCommentVNode("v-if", !0)
+          ])) : k.value?.person ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", TS, [
             te[20] || (te[20] = e.createElementVNode(
               "i",
               { class: "ri-user-search-line" },
@@ -25512,7 +25529,7 @@ const Gl = Wl.default, Ab = {
             e.createElementVNode(
               "span",
               null,
-              e.toDisplayString(P.$t("还没有选择当前身份：点右上角选择你是谁，按钮按你的角色显示。")),
+              e.toDisplayString(O.$t("还没有选择当前身份：点右上角选择你是谁，按钮按你的角色显示。")),
               1
               /* TEXT */
             ),
@@ -25524,7 +25541,7 @@ const Gl = Wl.default, Ab = {
                 class: "ss-btn sm",
                 onClick: ae
               },
-              e.toDisplayString(P.$t("选择身份")),
+              e.toDisplayString(O.$t("选择身份")),
               1
               /* TEXT */
             )) : e.createCommentVNode("v-if", !0)
@@ -25538,7 +25555,7 @@ const Gl = Wl.default, Ab = {
               { key: 0 },
               [
                 d.value === "home" ? (e.openBlock(), e.createBlock(
-                  Po,
+                  Oo,
                   {
                     key: 0,
                     ref_key: "tabRef",
@@ -25560,7 +25577,7 @@ const Gl = Wl.default, Ab = {
                   512
                   /* NEED_PATCH */
                 )) : d.value === "tasks" ? (e.openBlock(), e.createBlock(
-                  df,
+                  mf,
                   {
                     key: 2,
                     ref_key: "tabRef",
@@ -25571,7 +25588,7 @@ const Gl = Wl.default, Ab = {
                   512
                   /* NEED_PATCH */
                 )) : d.value === "projects" ? (e.openBlock(), e.createBlock(
-                  k$,
+                  g$,
                   {
                     key: 3,
                     ref_key: "tabRef",
@@ -25587,7 +25604,7 @@ const Gl = Wl.default, Ab = {
               /* STABLE_FRAGMENT */
             )) : e.createCommentVNode("v-if", !0),
             d.value === "settings" ? (e.openBlock(), e.createBlock(
-              T_,
+              I_,
               {
                 key: 1,
                 ref_key: "tabRef",
@@ -25601,7 +25618,7 @@ const Gl = Wl.default, Ab = {
         ],
         64
         /* STABLE_FRAGMENT */
-      )) : (e.openBlock(), e.createElementBlock("p", wS, [
+      )) : (e.openBlock(), e.createElementBlock("p", SS, [
         te[18] || (te[18] = e.createElementVNode(
           "i",
           { class: "ri-loader-4-line spin" },
@@ -25610,24 +25627,24 @@ const Gl = Wl.default, Ab = {
           /* CACHED */
         )),
         e.createTextVNode(
-          e.toDisplayString(P.$t("正在加载工作台…")),
+          e.toDisplayString(O.$t("正在加载工作台…")),
           1
           /* TEXT */
         )
       ])),
-      f.value ? (e.openBlock(), e.createBlock(lS, {
+      f.value ? (e.openBlock(), e.createBlock(nS, {
         key: 3,
         onClose: te[9] || (te[9] = (ce) => f.value = !1),
         onDone: U
       })) : e.createCommentVNode("v-if", !0)
     ]));
   }
-}), MS = /* @__PURE__ */ pe(TS, [["__scopeId", "data-v-fa720ecc"]]), tl = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:pinyin-pro"];
+}), zS = /* @__PURE__ */ pe(IS, [["__scopeId", "data-v-fa720ecc"]]), tl = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:pinyin-pro"];
 if (!tl) throw new Error("宿主模块未就绪：npm:pinyin-pro");
 tl.default;
-const IS = /* @__PURE__ */ xl({
+const MS = /* @__PURE__ */ xl({
   __proto__: null
 }, [tl]);
 export {
-  MS as default
+  zS as default
 };

@@ -33,7 +33,7 @@ function task(p: Partial<MmTaskView> & { id: string }): MmTaskView {
     title: p.id, standard: '到货 200 套', due: '2026-12-15', status: 'in_progress', percent: 30, createdAt: 1,
     objectionHistory: [], progressLog: [], events: [], reminders: {},
     overdue: false, overdueDays: 0, projectName: 'A2 量产导入项目', meetingTitle: 'A2 第 3 次周例会', deptName: '采购部', assigneeName: '周婷', ownerName: '刘洋',
-    projectOwnerId: 'u5', projectOwnerName: '陈立峰', projectOwnerDeptName: '总经办',
+    owners: [{ id: 'u2', name: '刘洋', deptName: '运营中心' }],
     ...p,
   } as MmTaskView;
 }
@@ -131,24 +131,40 @@ describe('任务页签', () => {
     expect(w.find('[data-test="mm-task-row-t1"]').text()).toContain('待裁决');
     // 表头多了「操作」列，每行都有「查看详情」
     expect(w.find('.mm-tt__head').text()).toContain('操作');
-    // 「部门负责人」后面紧跟「项目负责人」；每行是「姓名 · 部门」
+    // 「部门负责人」后面紧跟「任务负责人」（确认方案、派发任务的人）；每行是「姓名 · 部门」
     const heads = w.findAll('.mm-tt__head > span').map((x) => x.text());
-    expect(heads.indexOf('项目负责人')).toBe(heads.indexOf('部门负责人') + 1);
-    const ownerCell = w.find('[data-test="mm-task-project-owner-t3"]');
-    expect(ownerCell.find('.mm-pc__name').text()).toBe('陈立峰');
-    expect(ownerCell.find('.mm-pc__dept').text()).toBe('总经办');
+    expect(heads.indexOf('任务负责人')).toBe(heads.indexOf('部门负责人') + 1);
+    expect(heads).not.toContain('项目负责人');
+    const ownerCell = w.find('[data-test="mm-task-owner-t3"]');
+    expect(ownerCell.find('.mm-pc__name').text()).toBe('刘洋');
+    expect(ownerCell.find('.mm-pc__dept').text()).toBe('运营中心');
+    expect(w.find('[data-test="mm-task-owner-more-t3"]').exists()).toBe(false);
     // 每行的格子数和表头一样多（列对得齐）
     expect(w.find('[data-test="mm-task-row-t3"]').findAll(':scope > span').length).toBe(heads.length);
     expect(w.find('[data-test="mm-task-view-t3"]').text()).toBe('查看详情');
   });
 
-  it('项目负责人列：老版本主进程没带这个字段时显示 —，不显示空胶囊', async () => {
-    install({ ...taskHandlers(), 'task.list': () => [task({ id: 't9', title: '旧数据', projectOwnerId: undefined, projectOwnerName: undefined, projectOwnerDeptName: undefined })] });
+  it('任务负责人列：多位时显示第一位 +N、悬停看全部；老版本主进程没有 owners 时退回名字；都没有显示 —', async () => {
+    install({
+      ...taskHandlers(),
+      'task.list': () => [
+        task({ id: 't7', title: '两位负责人', owners: [{ id: 'u2', name: '刘洋', deptName: '运营中心' }, { id: 'u5', name: '陈立峰', deptName: '总经办' }] }),
+        task({ id: 't8', title: '旧主进程', owners: undefined, ownerName: '刘洋' }),
+        task({ id: 't9', title: '没有负责人', owners: [], ownerName: '' }),
+      ],
+    });
     const w = mountIt(TasksTab);
     await flushPromises();
-    const cell = w.find('[data-test="mm-task-project-owner-t9"]');
-    expect(cell.text()).toBe('—');
-    expect(cell.find('.mm-pc').exists()).toBe(false);
+    const two = w.find('[data-test="mm-task-owner-t7"]');
+    expect(two.find('.mm-pc__name').text()).toBe('刘洋');
+    expect(w.find('[data-test="mm-task-owner-more-t7"]').text()).toBe('+1');
+    expect(two.attributes('title')).toBe('刘洋、陈立峰');
+    const old = w.find('[data-test="mm-task-owner-t8"]');
+    expect(old.find('.mm-pc__name').text()).toBe('刘洋');
+    expect(old.find('.mm-pc__dept').exists()).toBe(false);
+    const none = w.find('[data-test="mm-task-owner-t9"]');
+    expect(none.text()).toBe('—');
+    expect(none.find('.mm-pc').exists()).toBe(false);
   });
 
   it('切到「我接收的」按 received 重新拉列表；三个视图和手机端同名同序', async () => {

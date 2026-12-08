@@ -71,22 +71,19 @@ export function deptName(org: MmOrg, id: string | undefined | null): string {
 
 /** 任务视图：带好显示用的名字和逾期标记 */
 export function taskView(t: MmTask, s: Pick<TodoInput, 'org' | 'projects' | 'meetings'>, now: number): MmTaskView {
-  const project = s.projects.find((p) => p.id === t.projectId);
-  const projectOwnerId = project?.ownerId || '';
-  const projectOwner = projectOwnerId ? s.org.people.find((p) => p.id === projectOwnerId) : undefined;
   return {
     ...t,
     overdue: isTaskOverdue(t, now),
     overdueDays: taskOverdueDays(t, now),
-    projectName: project?.name || '',
-    projectOwnerId,
-    projectOwnerName: personName(s.org, projectOwnerId),
-    projectOwnerDeptName: projectOwner ? deptName(s.org, projectOwner.deptId) : '',
+    projectName: s.projects.find((p) => p.id === t.projectId)?.name || '',
     meetingTitle: s.meetings.find((m) => m.id === t.meetingId)?.title || '',
     deptName: deptName(s.org, t.deptId),
     assigneeName: personName(s.org, t.assigneeId),
     ownerName: ownerNames(s.org, taskOwners(t)),
-    owners: taskOwners(t).map((id) => ({ id, name: personName(s.org, id) })),
+    owners: taskOwners(t).map((id) => {
+      const person = s.org.people.find((p) => p.id === id);
+      return { id, name: personName(s.org, id), deptName: person ? deptName(s.org, person.deptId) : '' };
+    }),
   };
 }
 
