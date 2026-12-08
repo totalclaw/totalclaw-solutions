@@ -1,0 +1,22 @@
+{
+  "广告/视频创作工作台": "Ad & Video Creation Studio",
+  "中文 TVC 广告制作：选投放规格、写一句话，检索同类广告后选故事，确认分镜、制作参考资产、对比最终提示词，再逐镜生成广告视频并合成导出；同一组素材可批量分剪出 20–30 条互不重复的成片。文本创作使用 qiye-app 主模型。": "Chinese TVC ad production: pick a delivery spec and write one line; after searching similar ads, choose a story, confirm the storyboard, build reference assets and compare the final prompts, then generate the ad shot by shot and export the finished film. One set of footage can be batch-cut into 20–30 distinct versions. Writing uses the qiye-app main model.",
+  "只能在内置浏览器里打开 LibTV 的网页。": "Only LibTV pages can be opened in the built-in browser.",
+  "在浏览器中打开": "Open in browser",
+  "工作目录：": "Working folder: ",
+  "已在内置浏览器打开 LibTV。": "LibTV opened in the built-in browser.",
+  "已在系统浏览器打开。浏览器里的项目和工作台里的项目分开保存。": "Opened in your system browser. Projects in the browser are saved separately from projects in the workbench.",
+  "当前版本没有内置浏览器，已用系统浏览器打开。": "This version has no built-in browser, so it opened in your system browser.",
+  "打开工作目录": "Open working folder",
+  "未找到 LibTV CLI": "LibTV CLI not found",
+  "本机服务已重启": "Local service restarted",
+  "本机服务未运行": "Local service not running",
+  "本机服务没能启动": "The local service could not start",
+  "本机服务运行中": "Local service running",
+  "正在启动本机服务…": "Starting local service…",
+  "正在打开工作台…": "Opening the workbench…",
+  "生成用的 CLI（libtv / dreamina）可以放在这个目录": "You can put the generation CLIs (libtv / dreamina) in this folder",
+  "返回上一步": "Back",
+  "重启服务": "Restart service",
+  "重试": "Retry"
+}

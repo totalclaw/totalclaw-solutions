@@ -11,8 +11,8 @@ import { tmp } from './helpers.mjs';
 const index = JSON.parse(readFileSync(join(REPO_ROOT, 'index.json'), 'utf8'));
 const web = JSON.parse(readFileSync(join(REPO_ROOT, 'registry', 'web-solution-ids.json'), 'utf8')).items;
 
-test('totalclaw-web 目录中的方案 id 全部在仓库中（原 30 个 + 4 个市场包改为需授权 + 智能金融助手 + GxP AI 智能体平台）', () => {
-  assert.equal(web.length, 36);
+test('totalclaw-web 目录中的方案 id 全部在仓库中（原 30 个 + 4 个市场包改为需授权 + 智能金融助手 + GxP AI 智能体平台 + 创作工作台）', () => {
+  assert.equal(web.length, 37);
   const ids = new Set(index.items.map((it) => it.id));
   assert.deepEqual(web.map((w) => w.id).filter((id) => !ids.has(id)), []);
 });

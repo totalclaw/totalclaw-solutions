@@ -1,0 +1,22 @@
+{
+  "广告/视频创作工作台": "Studio Penciptaan Iklan & Video",
+  "中文 TVC 广告制作：选投放规格、写一句话，检索同类广告后选故事，确认分镜、制作参考资产、对比最终提示词，再逐镜生成广告视频并合成导出；同一组素材可批量分剪出 20–30 条互不重复的成片。文本创作使用 qiye-app 主模型。": "Penghasilan iklan TVC berbahasa Cina: pilih spesifikasi siaran dan tulis satu ayat; selepas mencari iklan yang serupa, pilih jalan cerita, sahkan papan cerita, hasilkan aset rujukan dan bandingkan gesaan akhir, kemudian jana video iklan syot demi syot dan eksport filem siap. Satu set bahan boleh dipotong secara berkelompok menjadi 20–30 versi yang berbeza. Penulisan teks menggunakan model utama qiye-app.",
+  "只能在内置浏览器里打开 LibTV 的网页。": "Hanya halaman LibTV boleh dibuka dalam pelayar terbina dalam.",
+  "在浏览器中打开": "Buka dalam pelayar",
+  "工作目录：": "Folder kerja: ",
+  "已在内置浏览器打开 LibTV。": "LibTV dibuka dalam pelayar terbina dalam.",
+  "已在系统浏览器打开。浏览器里的项目和工作台里的项目分开保存。": "Dibuka dalam pelayar sistem. Projek dalam pelayar disimpan berasingan daripada projek dalam ruang kerja.",
+  "当前版本没有内置浏览器，已用系统浏览器打开。": "Versi ini tiada pelayar terbina dalam, jadi ia dibuka dalam pelayar sistem.",
+  "打开工作目录": "Buka folder kerja",
+  "未找到 LibTV CLI": "LibTV CLI tidak ditemui",
+  "本机服务已重启": "Perkhidmatan setempat telah dimulakan semula",
+  "本机服务未运行": "Perkhidmatan setempat tidak berjalan",
+  "本机服务没能启动": "Perkhidmatan setempat gagal dimulakan",
+  "本机服务运行中": "Perkhidmatan setempat sedang berjalan",
+  "正在启动本机服务…": "Memulakan perkhidmatan setempat…",
+  "正在打开工作台…": "Membuka ruang kerja…",
+  "生成用的 CLI（libtv / dreamina）可以放在这个目录": "Anda boleh meletakkan CLI penjanaan (libtv / dreamina) dalam folder ini",
+  "返回上一步": "Kembali",
+  "重启服务": "Mulakan semula perkhidmatan",
+  "重试": "Cuba lagi"
+}

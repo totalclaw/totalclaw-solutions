@@ -1,0 +1,22 @@
+{
+  "广告/视频创作工作台": "Xưởng sáng tạo quảng cáo & video",
+  "中文 TVC 广告制作：选投放规格、写一句话，检索同类广告后选故事，确认分镜、制作参考资产、对比最终提示词，再逐镜生成广告视频并合成导出；同一组素材可批量分剪出 20–30 条互不重复的成片。文本创作使用 qiye-app 主模型。": "Sản xuất quảng cáo TVC tiếng Trung: chọn quy cách phát sóng và viết một câu; sau khi tìm các quảng cáo tương tự, chọn câu chuyện, xác nhận phân cảnh, tạo tài nguyên tham chiếu và so sánh câu lệnh cuối cùng, rồi tạo video quảng cáo theo từng cảnh và xuất thành phim hoàn chỉnh. Một bộ tư liệu có thể cắt hàng loạt thành 20–30 phiên bản không trùng nhau. Phần viết nội dung dùng mô hình chính của qiye-app.",
+  "只能在内置浏览器里打开 LibTV 的网页。": "Chỉ có thể mở trang LibTV trong trình duyệt tích hợp.",
+  "在浏览器中打开": "Mở trong trình duyệt",
+  "工作目录：": "Thư mục làm việc: ",
+  "已在内置浏览器打开 LibTV。": "Đã mở LibTV trong trình duyệt tích hợp.",
+  "已在系统浏览器打开。浏览器里的项目和工作台里的项目分开保存。": "Đã mở trong trình duyệt hệ thống. Dự án trong trình duyệt được lưu riêng với dự án trong không gian làm việc.",
+  "当前版本没有内置浏览器，已用系统浏览器打开。": "Phiên bản này không có trình duyệt tích hợp nên đã mở bằng trình duyệt hệ thống.",
+  "打开工作目录": "Mở thư mục làm việc",
+  "未找到 LibTV CLI": "Không tìm thấy LibTV CLI",
+  "本机服务已重启": "Đã khởi động lại dịch vụ cục bộ",
+  "本机服务未运行": "Dịch vụ cục bộ chưa chạy",
+  "本机服务没能启动": "Không khởi động được dịch vụ cục bộ",
+  "本机服务运行中": "Dịch vụ cục bộ đang chạy",
+  "正在启动本机服务…": "Đang khởi động dịch vụ cục bộ…",
+  "正在打开工作台…": "Đang mở không gian làm việc…",
+  "生成用的 CLI（libtv / dreamina）可以放在这个目录": "Có thể đặt CLI dùng để tạo nội dung (libtv / dreamina) trong thư mục này",
+  "返回上一步": "Quay lại",
+  "重启服务": "Khởi động lại dịch vụ",
+  "重试": "Thử lại"
+}

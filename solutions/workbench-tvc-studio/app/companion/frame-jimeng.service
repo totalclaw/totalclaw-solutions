@@ -1,0 +1,24 @@
+[Unit]
+Description=Frame Studio personal Dreamina generation service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/frame-jimeng
+StateDirectory=frame-jimeng
+StateDirectoryMode=0700
+Environment=JIMENG_DATA_DIR=/var/lib/frame-jimeng
+Environment=FRAME_DREAMINA_LINUX_BIN=/opt/frame-jimeng/companion/dreamina
+EnvironmentFile=/etc/frame-jimeng.env
+ExecStart=/usr/bin/env node /opt/frame-jimeng/companion/server.mjs
+Restart=on-failure
+RestartSec=15
+UMask=0077
+PrivateTmp=yes
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target
+

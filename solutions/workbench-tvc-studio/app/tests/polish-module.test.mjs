@@ -1,0 +1,150 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {api} from '../services/api.mjs'
+import {polishAttemptMs} from '../services/polish.mjs'
+
+const completion=value=>Response.json({choices:[{finish_reason:'stop',message:{content:typeof value==='string'?value:JSON.stringify(value)}}]})
+const run=(action,input,signal)=>api(new Request('https://studio.test/api/studio',{method:'POST',headers:{'Content-Type':'application/json'},signal,
+  body:JSON.stringify({action,credentials:{apiKey:'test'},input})}))
+const request=init=>{
+  const body=JSON.parse(init.body)
+  return {body,system:body.messages[0].content,user:JSON.parse(body.messages[1].content)}
+}
+
+const story={title:'清晨一杯',angle:'慢生活',summary:'她在窗边泡茶，热气升起。',
+  script:'镜头1：（0–3秒）\n画面：晨光照进窗台。\n旁白：“新的一天。”\n镜头2：（3–6秒）\n画面：她端起茶杯。\n音效：杯碟轻碰。'}
+const context={brief:'一款白茶的抖音广告，突出清晨的松弛感。',platform:'抖音',duration:15}
+
+test('story polish sends only the story text and minimum context, and returns the checked rewrite',async t=>{
+  const polished={...story,title:'窗边的第一杯茶',script:story.script.replace('晨光照进窗台。','清晨的光斜斜铺上窗台。')}
+  const fetch=t.mock.method(globalThis,'fetch',async(url,init)=>{
+    assert.equal(url,'https://api.deepseek.com/chat/completions')
+    const {body,system,user}=request(init)
+    assert.ok(body.max_tokens<=1500)
+    assert.deepEqual(body.response_format,{type:'json_object'})
+    assert.equal(body.messages.length,2)
+    // 只有这一张故事卡 + 创意、渠道、时长；项目里其他内容不发
+    assert.deepEqual(user,{instruction:'更有悬念',...context,story})
+    assert.match(system,/2 个镜头/u)
+    assert.match(system,/instruction 是用户这次的修改要求/u)
+    return completion(polished)
+  })
+  const response=await run('polishStory',{...context,instruction:' 更有悬念 ',story:{...story,id:'story-1',premiumTreatment:'inUse'},
+    shots:[{id:'s1',visual:'不该发出去'}],assets:[{name:'不该发出去'}],soundEdits:{narration:{line:'不该发出去'}}})
+  assert.equal(response.status,200)
+  assert.deepEqual(await response.json(),{story:polished})
+  assert.equal(fetch.mock.callCount(),1)
+})
+
+test('a story rewrite that drops a shot or a time mark is retried once, then rejected without changing anything',async t=>{
+  const merged={...story,script:'镜头1：（0–6秒）\n画面：晨光照进窗台，她端起茶杯。\n旁白：“新的一天。”'}
+  const systems=[]
+  t.mock.method(globalThis,'fetch',async(_url,init)=>{
+    systems.push(request(init).system)
+    return completion(merged)
+  })
+  const response=await run('polishStory',{...context,story})
+  assert.equal(response.status,422)
+  const body=await response.json()
+  assert.deepEqual(Object.keys(body),['error'])
+  assert.match(body.error,/原文没有改动/u)
+  assert.equal(systems.length,2)
+  assert.doesNotMatch(systems[0],/没有通过检查/u)
+  assert.match(systems[1],/上一次的结果没有通过检查：脚本应保持 2 个镜头/u)
+})
+
+test('shot polish keeps the duration, sends only the card text and makes the voice-over fit the shot seconds',async t=>{
+  const shot={title:'茶汤入杯',visual:'茶汤从壶嘴落入白瓷杯。',framing:'特写',lighting:'清晨侧光',voiceover:'旁白：一杯好茶。',sound:'水声',camera:'缓慢推近'}
+  const tooLong={...shot,voiceover:'旁白：'+'这是一杯从高山云雾里采来的白茶，'.repeat(3)}
+  const good={...shot,visual:'澄亮的茶汤从壶嘴落进白瓷杯，水面泛起细纹。',voiceover:'旁白：一杯好茶，慢慢来。'}
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const {body,system,user}=request(init)
+    calls.push(system)
+    assert.ok(body.max_tokens<=1500)
+    assert.deepEqual(user,{...context,shot:{...shot,duration:5}})
+    assert.match(system,/本镜 5 秒内念完/u)
+    return completion(calls.length===1?tooLong:{...good,duration:9})
+  })
+  const response=await run('polishShot',{...context,shot:{...shot,id:'shot-1',duration:5,beats:[{text:'不该发出去'}],review:{prompt:'不该发出去'}}})
+  assert.equal(response.status,200)
+  assert.deepEqual(await response.json(),{shot:good})
+  assert.equal(calls.length,2)
+  assert.match(calls[1],/对白旁白念完约需 .* 秒，超过本镜可用的 4\.7 秒/u)
+})
+
+test('a multi-cut card leaves picture, framing and camera to the per-cut editor',async t=>{
+  const shot={title:'两次硬切',lighting:'暖光',voiceover:'无对白',sound:'风声'}
+  t.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const {user}=request(init)
+    assert.deepEqual(user,{...context,shot:{...shot,duration:8}})
+    return completion({...shot,sound:'轻柔的风声掠过'})
+  })
+  const response=await run('polishShot',{...context,multiCut:true,shot:{...shot,visual:'镜头一；镜头二',framing:'近景；特写',camera:'固定；横移',duration:8}})
+  assert.equal(response.status,200)
+  assert.deepEqual(await response.json(),{shot:{...shot,sound:'轻柔的风声掠过'}})
+})
+
+test('narration polish keeps the 20-character sample and a reading style that does not quote the line',async t=>{
+  const track={kind:'narration',name:'旁白音色',line:'一杯好茶，慢慢来。',style:'温和、放松，语速偏慢'}
+  const replies=[{line:'一杯好茶，慢慢来。',style:'读“一杯好茶”时放慢'},{line:'一杯好茶，慢慢品。',style:'温润低沉，语速舒缓，尾音轻收'}]
+  const seen=[]
+  t.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const {body,user}=request(init)
+    assert.ok(body.max_tokens<=1500)
+    assert.deepEqual(user,{...context,track})
+    seen.push(replies[seen.length])
+    return completion(seen.at(-1))
+  })
+  const response=await run('polishSound',{...context,track:{...track,key:'narration',referenceOnly:true}})
+  assert.equal(response.status,200)
+  assert.deepEqual(await response.json(),{track:replies[1]})
+  assert.equal(seen.length,2)
+})
+
+test('a failed or stalled writer returns a clear Chinese error and no replacement text',async t=>{
+  const fetch=t.mock.method(globalThis,'fetch',async()=>Response.json({error:{message:'busy'}},{status:503}))
+  let response=await run('polishStory',{...context,story})
+  assert.equal(response.status,503)
+  let body=await response.json()
+  assert.deepEqual(Object.keys(body),['error'])
+  assert.match(body.error,/DeepSeek 服务暂时不可用/u)
+  assert.equal(fetch.mock.callCount(),1)
+
+  fetch.mock.mockImplementation(async()=>Response.json({choices:[{finish_reason:'length',message:{content:'{"title":"'}}]}))
+  response=await run('polishStory',{...context,story})
+  assert.equal(response.status,502)
+  assert.match((await response.json()).error,/太长.*原文没有改动/u)
+
+  const nativeTimeout=AbortSignal.timeout.bind(AbortSignal)
+  t.mock.method(AbortSignal,'timeout',ms=>nativeTimeout(ms===polishAttemptMs?5:ms))
+  fetch.mock.mockImplementation((_url,{signal})=>new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true})))
+  const before=fetch.mock.callCount()
+  const timer=setTimeout(()=>{},1000)
+  try{
+    response=await run('polishShot',{...context,shot:{title:'茶',visual:'茶汤',framing:'特写',lighting:'侧光',voiceover:'无对白',sound:'水声',camera:'推近',duration:5}})
+    assert.equal(response.status,504)
+    body=await response.json()
+    assert.deepEqual(Object.keys(body),['error'])
+    assert.match(body.error,/超过 1 分钟没有完成.*原文没有改动/u)
+    assert.equal(fetch.mock.callCount()-before,1)
+  }finally{clearTimeout(timer)}
+})
+
+test('oversized text, long instructions or missing modules are rejected before contacting the writer',async t=>{
+  const fetch=t.mock.method(globalThis,'fetch',()=>assert.fail('unexpected provider request'))
+  const cases=[
+    ['polishStory',{...context,story:{...story,script:'镜头1：'+'画面'.repeat(1000)}}],
+    ['polishStory',{...context,instruction:'改'.repeat(201),story}],
+    ['polishStory',{...context,story:{...story,script:''}}],
+    ['polishShot',{...context,shot:{title:'茶',duration:0}}],
+    ['polishSound',{...context,track:{kind:'other',style:'x'}}],
+    ['polishSound',{...context,track:{kind:'music',style:42}}],
+  ]
+  for(const [action,input] of cases){
+    const response=await run(action,input)
+    assert.equal(response.status,400,action+' '+JSON.stringify(input).slice(0,60))
+    assert.match((await response.json()).error,/\p{Script=Han}/u)
+  }
+  assert.equal(fetch.mock.callCount(),0)
+})

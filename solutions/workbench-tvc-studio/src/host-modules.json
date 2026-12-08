@@ -1,0 +1,15 @@
+{
+  "hostApi": 2,
+  "renderer": [
+    "apps/desktop-shell/src/renderer/components/PageBackButton.vue"
+  ],
+  "main": [
+    "apps/desktop-shell/src/main/services/qiyeApiBridge.ts",
+    "apps/desktop-shell/src/main/services/workbenchLlm.ts",
+    "apps/desktop-shell/src/main/services/ffmpegPath.ts",
+    "apps/desktop-shell/src/main/services/localAsr.ts",
+    "apps/desktop-shell/src/main/services/mediaModelConfig.ts",
+    "apps/desktop-shell/src/main/ipc/mediaFal.ipc.ts",
+    "apps/desktop-shell/src/main/services/media/ttsRouter.ts"
+  ]
+}
