@@ -23,6 +23,18 @@ function electronShell() {
   }
 }
 
+/** 系统「选择文件夹」对话框（我的项目 → 更改项目文件夹位置）；没有 Electron 时返回 null，取消返回 '' */
+async function pickFolder(defaultPath, title) {
+  let electron;
+  try { electron = require('electron'); } catch { return null; }
+  if (!electron || !electron.dialog) return null;
+  const win = (electron.BrowserWindow && electron.BrowserWindow.getFocusedWindow && electron.BrowserWindow.getFocusedWindow()) || undefined;
+  const opts = { title, properties: ['openDirectory', 'createDirectory'] };
+  if (typeof defaultPath === 'string' && defaultPath) opts.defaultPath = defaultPath;
+  const r = await electron.dialog.showOpenDialog(win, opts);
+  return r && !r.canceled && r.filePaths && r.filePaths[0] ? r.filePaths[0] : '';
+}
+
 /**
  * qiye-app 主模型：宿主 qiyeApiBridge.chatCompletionsForText（不传 provider / model = 跟对话同一个主模型）。
  * host: 模块只能在入口里 require（宿主加载器只给入口注入 require）；旧宿主没有时返回 null，本方案退回「自填 DeepSeek 密钥」。
@@ -258,6 +270,13 @@ function activate(ctx) {
     if (!shell) return { opened: false, url };
     await shell.openExternal(url);
     return { opened: true };
+  });
+  // 只负责弹框选文件夹，搬文件由本机服务做（app/local/project-folders.mjs）
+  ctx.handle('pickFolder', async (payload) => {
+    const title = String((payload && payload.title) || '选择文件夹').slice(0, 80);
+    const path = await pickFolder(payload && payload.defaultPath, title);
+    if (path === null) throw new Error('当前环境不能弹出选择文件夹的窗口。');
+    return { path };
   });
   ctx.handle('revealWorkDir', async () => {
     const shell = electronShell();

@@ -57,7 +57,8 @@ export function finishedMedia(node) {
 }
 
 export function worksStore(o) {
-  const root = join(o.work, WORKS_DIR)
+  // 默认项目的文件夹可以在「我的项目」里改位置（project-folders.mjs），没改过就是 <work>/默认项目
+  const root = o.root || join(o.work, WORKS_DIR)
   const filesDir = join(root, '作品'), thumbsDir = join(root, '.thumbs'), listFile = join(root, 'works.json')
   const libraryRoot = o.libraryRoot || join(o.work, '素材库')
   const jobsRoot = o.jobsRoot || join(o.work, 'personal-studio', 'libtv-jobs')
@@ -391,11 +392,12 @@ async function readBody(req) {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}') || {} } catch { return {} }
 }
 
-export async function handleWorks(req, res, url, {work, library, libtv}) {
+export async function handleWorks(req, res, url, {work, root, library, libtv}) {
   const send = (code, data) => { if (res.headersSent) return; res.writeHead(code, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}); res.end(JSON.stringify(data)) }
   try {
-    if (!stores.has(work)) stores.set(work, worksStore({work, library}))
-    const s = stores.get(work)
+    const at = root || work
+    if (!stores.has(at)) stores.set(at, worksStore({work, root, library}))
+    const s = stores.get(at)
     const path = url.pathname.slice('/api/works/'.length)
     const body = await readBody(req)
     if (path === 'list') return send(200, await s.list(body.brief === true))

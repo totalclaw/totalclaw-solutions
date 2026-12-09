@@ -73,8 +73,9 @@ import {polishButton,polishPanel} from './polish-module.mjs'
     const options=[...durationPresets.map(n=>[n,durationText(n,t)]),['custom','自定义']]
     const long=Number.isInteger(p.duration)&&p.duration>60?durationText(p.duration,t):''
     const seconds=custom?`<label class="customseconds subtle"><input id="seconds" class="input" type="number" min="4" max="${maxFilmSeconds}" step="1" value="${e(p.duration||'')}" aria-label="${t("自定义视频时长")}">${t("秒")}<small id="secondsText" class="tiny"${long?'':' hidden'}>${e(long?'= '+long:'')}</small></label>`:''
-    return `<div class="duration-control"><div class="segments duration" role="group" aria-label="${t("视频时长")}">${presets}${choice('duration','custom','自定义',custom)}</div>
-      ${select('durationPreset',options,custom?'custom':p.duration)}${seconds}</div>${p.duration>75?`<p class="hint duration-note">${icon('layers',14)}${t("长片按章节逐段设计分镜，每张视频卡 4–30 秒，全片最长 10 分钟。")}</p>`:''}`
+    // 控件与长片提示包在同一个容器里：.story-settings>.field 是两行 subgrid（标签 + 控件），多出第三个子元素会叠到按钮上
+    return `<div class="duration-field"><div class="duration-control"><div class="segments duration" role="group" aria-label="${t("视频时长")}">${presets}${choice('duration','custom','自定义',custom)}</div>
+      ${select('durationPreset',options,custom?'custom':p.duration)}${seconds}</div>${p.duration>75?`<p class="hint duration-note">${icon('layers',14)}<span>${t("长片按章节逐段设计分镜，每张视频卡 4–30 秒，全片最长 10 分钟。")}</span></p>`:''}</div>`
   }
   function referencePhotoField(project){
     const file='<input type="file" multiple id="briefPhotoInput" accept="image/jpeg,image/png,image/webp" aria-label="'+t("上传参考图")+'" hidden>'

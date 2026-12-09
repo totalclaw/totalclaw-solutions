@@ -8,6 +8,8 @@ import {stages} from './templates.mjs'
 import {coverStyle} from './project-cover.mjs'
 import {coverUrl} from './media-cover.mjs'
 import {studioHeaders} from './jimeng-account.mjs'
+import {DEFAULT_FOLDER_ID,localFolders,canPickFolder,folderInfo,revealFolder,moveFolder,syncFolder} from './project-folders.mjs'
+import {projectMediaFiles} from './projects.mjs'
 
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const DEFAULT_COVER='/media/proj-4.webp'
@@ -28,6 +30,8 @@ export function createProjectsPage(o){
   // 默认项目：作品列表、删除确认、去剪辑中、LibTV 拉取
   const dw={count:null,works:null,error:'',confirm:'',busy:'',scope:'workbench',sync:null,timer:0}
   const blobs=new Map()
+  // 每个项目的本机文件夹：位置、正在操作的项目、提示
+  const pf={info:new Map(),busy:'',note:'',error:''}
   async function fileUrl(id){
     if(!blobs.has(id)){
       const r=await fetch('/api/works/file',{method:'POST',cache:'no-store',headers:studioHeaders({'Content-Type':'application/json'}),body:JSON.stringify({id})})
@@ -45,7 +49,7 @@ export function createProjectsPage(o){
       <div class="pp-cover" aria-hidden="true" style="${e(coverStyle(p))}"><span>${e(name.slice(0,2))}</span>${mine?`<i class="pill green">${t('当前项目')}</i>`:''}</div>
       <div class="pp-body"><b dir="auto" title="${e(name)}">${e(name)}</b>
         <p class="tiny">${e(t(stages[stage]))} · ${e(durationText(p.duration,t))} · ${new Date(p.updated).toLocaleString(currentLanguage(),{dateStyle:'short',timeStyle:'short'})}</p>
-        <div class="pp-progress" title="${t('进度 {0}%',done)}"><i style="width:${done}%"></i></div></div>
+        <div class="pp-progress" title="${t('进度 {0}%',done)}"><i style="width:${done}%"></i></div>${folderRow(p.id)}</div>
       <div class="pp-actions"><button type="button" class="${mine?'soft':'primary'}" data-action="openProject" ${id}>${t(mine?'继续编辑':'打开')}</button>
         <button type="button" class="soft project-delete" data-action="deleteProject" ${id} aria-label="${e(t('删除项目「{0}」',name))}">${t('删除')}</button></div></article>`
   }
@@ -54,8 +58,62 @@ export function createProjectsPage(o){
     return `<article class="pp-card dw-card-pin">
       <div class="pp-cover" aria-hidden="true" style="background-image:linear-gradient(180deg,#0003,#0008),url('${DEFAULT_COVER}')">${icon('folder',30)}<i class="pill green dw-pill">${t('默认')}</i></div>
       <div class="pp-body"><b>${t('默认项目')}</b>
-        <p class="tiny">${dw.count==null?t('没选项目时生成的作品都在这里'):plural(dw.count,'{0} 个作品',dw.count)} · ${t('自有模型和 LibTV 生成的都收在本机')}</p></div>
+        <p class="tiny">${dw.count==null?t('没选项目时生成的作品都在这里'):plural(dw.count,'{0} 个作品',dw.count)} · ${t('自有模型和 LibTV 生成的都收在本机')}</p>${folderRow(DEFAULT_FOLDER_ID)}</div>
       <div class="pp-actions"><button type="button" class="primary" data-dw="open">${t('打开')}</button></div></article>`
+  }
+
+  /** 项目的本机文件夹：路径（悬停看全路径）+ 打开 + 更改位置（改过的可恢复默认） */
+  function folderRow(id,wide=false){
+    if(!localFolders())return ''
+    const i=pf.info.get(id),busy=pf.busy===id,path=i?.path||''
+    const missing=i&&i.custom&&!i.exists
+    return `<div class="pp-folder${wide?' wide':''}${missing?' missing':''}">
+      <span class="pp-folder-label">${icon('folder',13)}${t('存放位置')}</span>
+      <span class="pp-folder-path" title="${e(path)}">\u200e${e(path||t('读取中…'))}\u200e</span>
+      <span class="pp-folder-tools">
+        <button type="button" class="soft" data-pf="reveal" data-value="${e(id)}" ${!i||busy?'disabled':''} title="${t('打开文件夹')}">${busy&&pf.busyAct==='reveal'?'<i class="dot-loader"></i>':icon('folder',13)} ${t('打开')}</button>
+        ${canPickFolder()?`<button type="button" class="soft" data-pf="move" data-value="${e(id)}" ${!i||busy?'disabled':''}>${busy&&pf.busyAct!=='reveal'?'<i class="dot-loader"></i> '+t('正在搬移…'):t('更改位置')}</button>`:''}
+        ${canPickFolder()&&i?.custom&&!busy?`<button type="button" class="linkbtn" data-pf="reset" data-value="${e(id)}">${t('恢复默认')}</button>`:''}
+      </span>
+      ${missing?`<p class="error">${t('找不到这个文件夹（移动硬盘没接上，或文件夹被移走了）。')}</p>`:''}</div>`
+  }
+  const nameOf=id=>id===DEFAULT_FOLDER_ID?t('默认项目'):projectName(list.find(p=>p.id===id)||{stories:[],brief:''},'')
+  async function loadFolders(){
+    if(!localFolders())return
+    try{
+      const all=[{id:DEFAULT_FOLDER_ID,name:''},...list.map(p=>({id:p.id,name:projectName(p,'')}))]
+      for(const f of await folderInfo(all))pf.info.set(f.id,f)
+    }catch(err){pf.error=err.message}
+    if(o.pages.is('projects'))render()
+  }
+  /** 打开前先把浏览器里已有、文件夹里还没有的文件补上（以前生成的） */
+  async function fillFolder(id){
+    if(id===DEFAULT_FOLDER_ID)return
+    await syncFolder(id,nameOf(id),await projectMediaFiles(id))
+  }
+  async function folderAction(act,id){
+    pf.busy=id;pf.busyAct=act;pf.error='';pf.note='';render()
+    try{
+      if(act==='reveal'){
+        await fillFolder(id)
+        const r=await revealFolder(id,nameOf(id))
+        if(r.missing)pf.error=t('找不到这个文件夹（移动硬盘没接上，或文件夹被移走了）。')
+        else if(!r.opened)pf.note=r.path
+        pf.info.set(id,{...pf.info.get(id),...r})
+      }else{
+        const r=await moveFolder(id,nameOf(id),{reset:act==='reset',current:pf.info.get(id)?.path||''})
+        if(r&&!r.unchanged){
+          pf.info.set(id,r)
+          pf.note=t('「{0}」已搬到 {1}',nameOf(id)||t('未命名创意'),r.path)
+          if(id===DEFAULT_FOLDER_ID){blobs.clear();dw.works=null;void loadWorks()}
+          else await fillFolder(id)
+        }
+      }
+    }catch(err){pf.error=err.message}
+    pf.busy='';render()
+  }
+  function folderMessages(){
+    return `${pf.error?`<p class="error">${e(pf.error)}</p>`:''}${pf.note?`<p class="dw-saved">${icon('check',14)} ${e(pf.note)}</p>`:''}`
   }
 
   function render(){
@@ -68,6 +126,7 @@ export function createProjectsPage(o){
         <div class="pp-tools"><label class="pp-search">${icon('search',15)}<input class="input" id="ppSearch" type="search" placeholder="${t('搜索项目名称')}" value="${e(query)}"></label>
         <button type="button" class="primary" data-action="newProject">${icon('plus',15)} ${t('新建项目')}</button></div></div>
       ${error?`<p class="error">${e(error)}</p>`:''}
+      ${folderMessages()}
       ${shown.length||pin?`<div class="pp-grid">${pin?defaultCard():''}${shown.map(card).join('')}</div>`:
         `<div class="pp-empty">${icon('folder',30)}<p>${t(list.length?'没有匹配的项目。':'暂无项目。')}</p>${list.length?'':`<button type="button" class="primary" data-action="newProject">${icon('plus',15)} ${t('新建项目')}</button>`}</div>`}</main>`
   }
@@ -105,7 +164,9 @@ export function createProjectsPage(o){
     page.innerHTML=o.header()+`<main class="pp-main dw-main">
       <div class="pp-top"><div class="dw-title"><button type="button" class="soft tp-back" data-dw="back">${icon('left',14)} ${t('我的项目')}</button>
           <div><h1>${t('默认项目')} <i class="pill green dw-pill">${t('默认')}</i></h1><p class="tiny">${t('没选项目时生成的作品都存在这里（本机「默认项目」文件夹）。')}${works?' '+plural(works.length,'共 {0} 个作品。',works.length):''}</p></div></div>
-        <div class="pp-tools"><button type="button" class="soft" data-dw="reveal">${icon('folder',15)} ${t('打开文件夹')}</button></div></div>
+        ${localFolders()?'':`<div class="pp-tools"><button type="button" class="soft" data-dw="reveal">${icon('folder',15)} ${t('打开文件夹')}</button></div>`}</div>
+      ${folderRow(DEFAULT_FOLDER_ID,true)}
+      ${folderMessages()}
       ${syncBox()}
       ${dw.error?`<p class="error">${e(statusText(dw.error))}</p>`:''}
       ${works==null?`<p class="tiny">${t('正在读取作品…')}</p>`:works.length?`<div class="dw-grid">${works.map(workCard).join('')}</div>`
@@ -131,7 +192,7 @@ export function createProjectsPage(o){
     },ms)
   }
   function openWorks(){
-    view='works';dw.confirm='';render()
+    view='works';dw.confirm='';pf.note='';pf.error='';render()
     void loadWorks()
     // 上次的拉取还在跑就接着显示进度
     void api('/api/works/libtv-sync-status').then(s=>{if(s.state!=='idle'){dw.sync=s;if(s.state==='running')pollSync(1500);else if(view==='works')render()}}).catch(()=>{})
@@ -162,11 +223,13 @@ export function createProjectsPage(o){
   document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&modal)closePreview()})
 
   page.addEventListener('click',async ev=>{
+    const fb=ev.target.closest('[data-pf]')
+    if(fb){if(!fb.disabled&&!pf.busy)void folderAction(fb.dataset.pf,fb.dataset.value);return}
     const el=ev.target.closest('[data-dw]')
     if(!el||el.disabled)return
     const act=el.dataset.dw,val=el.dataset.value
     if(act==='open'){openWorks();return}
-    if(act==='back'){view='list';closePreview();render();void loadCount();return}
+    if(act==='back'){view='list';pf.note='';pf.error='';closePreview();render();void loadCount();return}
     if(act==='preview'){void preview(val);return}
     if(act==='reveal'){try{await api('/api/works/reveal')}catch(err){dw.error=err.message;render()}return}
     if(act==='remove'){dw.confirm=val;render();return}
@@ -201,14 +264,15 @@ export function createProjectsPage(o){
     get open(){return o.pages.is('projects')},
     /** 打开或刷新：传最新的项目列表和当前项目 id；view='works' 直接打开默认项目 */
     show(projects,currentId,message='',to='list'){
-      list=projects;current=currentId;error=message
+      list=projects;current=currentId;error=message;pf.note='';pf.error=''
       if(!o.pages.show('projects'))return false
+      void loadFolders()
       if(to==='works'){openWorks();return true}
       view='list';closePreview()
       render();void loadCount()
       return true
     },
-    refresh(projects,currentId){list=projects;current=currentId;render()},
+    refresh(projects,currentId){list=projects;current=currentId;render();void loadFolders()},
     fail(message){error=message;view='list';render()},
   }
 }

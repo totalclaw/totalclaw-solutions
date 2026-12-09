@@ -9,6 +9,7 @@ import {currentVideoAppearance,videoPhotoRevision} from './asset-appearance.mjs'
 import {normalizeSceneSettings} from './asset-images.mjs'
 import {invalidateVideoAppearance} from './video-prompts.mjs'
 import {mergeInventoryArchive} from './inventory-archive.mjs'
+import {mirrorFile} from './project-folders.mjs'
 
 const database = new Promise((resolve,reject)=>{
   const req = indexedDB.open('frame-studio-projects',1)
@@ -429,10 +430,27 @@ export function mergeCompletedStoryboard(project,stored){
   }
   return true
 }
-export const saveMedia=(key,blob)=>transaction('media','readwrite',async tx=>{
-  const media=tx.objectStore('media')
-  await requireLiveProject(media,key.split('/',1)[0])
-  return read(media.put(blob,key))
+export const saveMedia=async(key,blob)=>{
+  const id=key.split('/',1)[0]
+  const out=await transaction('media','readwrite',async tx=>{
+    const media=tx.objectStore('media')
+    await requireLiveProject(media,id)
+    return read(media.put(blob,key))
+  })
+  // 同时写一份到项目的本机文件夹（我的项目卡片上能看到、能改位置）；不等它，失败也不影响生成
+  void storedProjectName(id).then(name=>mirrorFile(id,name,key,blob)).catch(()=>{})
+  return out
+}
+/** 项目名（不走 getProject 的合并，只读原记录） */
+async function storedProjectName(id){
+  const p=await transaction('projects','readonly',tx=>read(tx.objectStore('projects').get(id)))
+  return p?projectName(p,''):''
+}
+/** 这个项目存在浏览器里的生成文件（只要 Blob；任务记录等不算），给项目文件夹补齐用 */
+export const projectMediaFiles=id=>transaction('media','readonly',async tx=>{
+  const range=IDBKeyRange.bound(id+'/',id+'0',false,true)
+  const [keys,values]=await Promise.all([read(tx.objectStore('media').getAllKeys(range)),read(tx.objectStore('media').getAll(range))])
+  return keys.map((key,i)=>({key,blob:values[i]})).filter(x=>x.blob instanceof Blob&&x.blob.size).map(x=>({...x,type:x.blob.type,size:x.blob.size}))
 })
 export const getMedia=key=>transaction('media','readonly',tx=>read(tx.objectStore('media').get(key)))
 

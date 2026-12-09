@@ -1,4 +1,5 @@
 import { projectName } from './projects.mjs'
+import {mirrorFile} from './project-folders.mjs'
 import {fileLabel} from './locale.mjs'
 import {decodeFilmAudio,playFilmAudio} from './film-audio.mjs'
 import {clipAudioMix,filmSoundtrack} from './soundtrack.mjs'
@@ -38,6 +39,8 @@ import {clipAudioMix,filmSoundtrack} from './soundtrack.mjs'
     const {assembleFilm}=await import('./assemble-film.mjs')
     const blob=await assembleFilm(files,project.ratio,music,progress,null,timeline)??await recordFilm(files,project.ratio,music,progress,timeline)
     const url=URL.createObjectURL(blob),a=document.createElement('a')
+    // 成片也存一份到项目的本机文件夹「成片/」
+    void mirrorFile(project.id,projectName(project,''),project.id+'/film/'+Date.now(),blob,projectName(project,'')||fileLabel('TVC广告'))
     a.href=url;a.download=(projectName(project,'')||fileLabel('TVC广告'))+'.'+(blob.type.includes('mp4')?'mp4':'webm')
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
   }

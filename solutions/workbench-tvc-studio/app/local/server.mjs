@@ -20,12 +20,15 @@ import {libtvCli} from './libtv-cli.mjs'
 import {storyboardJobs} from './storyboard-jobs.mjs'
 import {mediaLibrary,hostAsr} from './media-lib.mjs'
 import {handleAi} from './ai-edit.mjs'
+import {projectFolders,handleProjectFolders,DEFAULT_ID} from './project-folders.mjs'
 
 const here=dirname(fileURLToPath(import.meta.url))
 const project=dirname(here)
 // 方案内运行时由宿主指定工作目录 / 端口 / 是否允许嵌入；单独运行时保持原默认值（项目 work/、47835、禁止嵌入）
 const work=process.env.FRAME_STUDIO_WORK||join(project,'work')
 const data=join(work,'personal-studio')
+// 我的项目：每个项目（含默认项目）的本机文件夹，可在卡片上打开、更改位置（见 project-folders.mjs）
+const folders=projectFolders({work,data,appDir:dirname(dirname(project))}) // 安装目录的上一级：各版本的安装目录都不能当项目文件夹
 const port=Number(process.env.FRAME_STUDIO_PORT)||47835
 const embed=process.env.FRAME_STUDIO_EMBED==='1'
 // 方案内运行时文本模型走宿主主模型（见 services/writer.mjs）；页面据 data-host-writer 不再要求填 DeepSeek 密钥
@@ -186,7 +189,8 @@ const server=http.createServer({requestTimeout:180000},async(req,res)=>{
       if(url.pathname.startsWith('/api/media/'))return await library.handle(req,res,url)
       if(url.pathname.startsWith('/api/ai/'))return await handleAi(req,res,url)
       // 我的项目 → 默认项目：没选项目时生成的作品，以及从 LibTV 画布拉到本机的作品（拉取只读，不扣额度）
-      if(url.pathname.startsWith('/api/works/'))return await (await import('./works.mjs')).handleWorks(req,res,url,{work,library,libtv:libtvRunner(libtvBin)})
+      if(url.pathname.startsWith('/api/works/'))return await (await import('./works.mjs')).handleWorks(req,res,url,{work,root:await folders.folder(DEFAULT_ID),library,libtv:libtvRunner(libtvBin)})
+      if(url.pathname.startsWith('/api/project-folders/'))return await handleProjectFolders(req,res,url,folders)
       if(url.pathname.startsWith('/api/marketing/'))return await (await import('./marketing.mjs')).handleMarketing(req,res,url)
       if(url.pathname.startsWith('/api/brand/'))return await (await import('./brand-profile.mjs')).handleBrand(req,res,url,{work})
       // 本地模型（人脸检测 / 中文图文向量）：下载、安装、状态、偏好（离线 / 在线），文件给浏览器里的 onnxruntime 读

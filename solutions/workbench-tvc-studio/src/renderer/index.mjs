@@ -155,6 +155,17 @@ export default function createSolution(sdk) {
         const d = ev && ev.data;
         if (d && d.type === 'tvc:brand?' && frame.value && ev.source === frame.value.contentWindow) { sendBrand(); return; }
         if (d && d.type === 'tvc:locale?' && frame.value && ev.source === frame.value.contentWindow) { sendLocale(); return; }
+        // 我的项目 → 更改项目文件夹位置：宿主弹系统选择框；先回 ack（页面据此知道外壳支持），选完回路径（取消是空）
+        if (d && d.type === 'tvc:pick-folder' && frame.value && ev.source === frame.value.contentWindow) {
+          const w = frame.value.contentWindow;
+          const reply = (m) => { try { w.postMessage({ type: 'tvc:pick-folder-result', id: d.id, ...m }, new URL(url.value).origin); } catch { /* 页面已经换了 */ } };
+          reply({ ack: true });
+          try {
+            const r = await sdk.invoke('pickFolder', { title: String(d.title || ''), defaultPath: String(d.defaultPath || '') });
+            reply({ done: true, path: (r && r.path) || '' });
+          } catch (e) { reply({ done: true, error: msgOf(e) }); }
+          return;
+        }
         // LibTV 网页一律用系统浏览器：授权页要回调本机 127.0.0.1，内置浏览器里走不通；网站和画布也用系统浏览器，
         // 因为授权 LibTV 账号时是在系统浏览器里登录的，内置浏览器的 Cookie 是分开的，打开会显示未登录。
         // tvc:open-browser（内置浏览器）只给旧版页面留着。

@@ -2144,4 +2144,12 @@ export default {
 "本次提交 {0} 条视频，合计 {1}（全片 {2}）。条数多时会分批排队生成，用时较长。": "Gửi {0} video, tổng cộng {1} (độ dài phim {2}). Số lượng lớn sẽ xếp hàng theo lượt và mất nhiều thời gian hơn.",
 "正在安排第 {0}/{1} 章的分镜时长…": "Đang sắp xếp thời lượng cảnh cho chương {0}/{1}…",
 "用系统浏览器打开，和授权 LibTV 账号时是同一个浏览器、同一个登录状态": "Mở trong trình duyệt hệ thống, cùng trình duyệt và phiên đăng nhập đã dùng để ủy quyền LibTV",
+"存放位置": "Vị trí lưu",
+"读取中…": "Đang tải…",
+"正在搬移…": "Đang chuyển…",
+"更改位置": "Đổi vị trí",
+"找不到这个文件夹（移动硬盘没接上，或文件夹被移走了）。": "Không tìm thấy thư mục này (có thể ổ cứng ngoài chưa cắm hoặc thư mục đã bị di chuyển).",
+"「{0}」已搬到 {1}": "Đã chuyển “{0}” sang {1}",
+"请重启 qiye-app 后再更改位置（工作台刚更新，外壳还没换成新版本）。": "Hãy khởi động lại qiye-app trước khi đổi vị trí (bàn làm việc vừa cập nhật, phần vỏ vẫn là bản cũ).",
+"选择「{0}」的存放位置": "Chọn nơi lưu “{0}”",
 }

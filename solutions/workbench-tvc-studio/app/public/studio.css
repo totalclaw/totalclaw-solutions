@@ -37,7 +37,9 @@
 .customseconds{gap:3px;white-space:nowrap}
 .customseconds .input{width:60px;height:40px;padding:6px}
 .customseconds small{margin-inline-start:4px;color:var(--muted,inherit)}
-.duration-note{margin:6px 0 0;display:flex;align-items:center;gap:6px}
+.duration-field{min-width:0}
+.duration-note{margin:8px 0 0;display:flex;align-items:flex-start;gap:6px;line-height:1.45}
+.duration-note svg{flex:none;margin-top:2px}
 @container (max-width:34rem){
   .story-settings{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1fr);column-gap:clamp(5px,1.8cqi,10px)}
   .duration-control{flex-direction:column;align-items:stretch}
@@ -771,6 +773,19 @@ button.tp-opt{font:inherit;color:inherit;text-align:start;width:100%}
 .dw-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}.dw-modal-head b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dw-modal-media{display:grid;place-items:center;background:#0f1011;min-height:160px;padding:10px}.dw-modal-media video,.dw-modal-media img{max-width:100%;max-height:70dvh;display:block;border-radius:6px}.dw-modal-media audio{width:min(560px,100%)}.dw-modal-media .busy{margin:0}
 .dw-modal-prompt{padding:12px 16px;font-size:13px;line-height:1.6;color:#c8cbca;max-height:18dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+/* 我的项目 → 每个项目的存放位置（卡片里两行：路径 / 按钮；默认项目页里一行） */
+.pp-folder{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 8px;margin-top:10px;padding-top:9px;border-top:1px solid #2c2f2c;font-size:12px;color:#a9aca7}
+.pp-folder-label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:#c3c7c0}
+.pp-folder-path{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left;font:11.5px/1.6 Consolas,Menlo,monospace;color:#cfd3cb}
+.pp-folder-tools{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pp-folder-tools .soft{min-height:28px;padding:3px 10px;font-size:12px;gap:5px}
+.pp-folder-tools .linkbtn{font-size:12px}
+.pp-folder .error{grid-column:1/-1;margin:0;font-size:12px}
+.pp-folder.missing .pp-folder-path{color:#e49a8c}
+.pp-folder.wide{grid-template-columns:auto minmax(0,1fr) auto;margin:0 0 16px;padding:10px 14px;border:1px solid #33372f;background:#1a1c1a;border-radius:10px;font-size:13px}
+.pp-folder.wide .pp-folder-tools{grid-column:auto}
+.pp-folder.wide .pp-folder-path{font-size:12.5px;background:#141517;border:1px solid #2e3130;border-radius:6px;padding:4px 9px}
+@media(max-width:780px){.pp-folder.wide{grid-template-columns:auto minmax(0,1fr)}.pp-folder.wide .pp-folder-tools{grid-column:1/-1}}
 @media(max-width:780px){.dw-title{flex-direction:column;gap:8px}.dw-sync-row .primary{margin-left:0}}
 /* 素材封面（首屏图）：工具页素材列表缩略图、预览下面的「封面」条、批量分剪素材卡片的封面菜单 */
 .tp-item.has-thumb{grid-template-columns:56px minmax(0,1fr);column-gap:9px;align-items:center}
