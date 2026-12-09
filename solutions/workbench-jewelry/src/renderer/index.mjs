@@ -1,5 +1,5 @@
 /**
- * FORMA 珠宝设计工作台（渲染入口，ESM）。
+ * 泰途珠宝设计工作台（渲染入口，ESM）。
  * 版式同创作工作台：宿主左侧主菜单保留；内容区顶栏 = 宿主统一的返回箭头 + 方案名 + 版本 / 服务状态 + 右侧操作，
  * 下面整块嵌入本机服务的工作台页面。不 import 'vue'：用 sdk.vue。返回箭头取宿主模块 PageBackButton，取不到时用自带的。
  * 嵌入页与宿主不同源（127.0.0.1:端口），碰不到宿主窗口的能力桥；要宿主做的事（系统浏览器打开 LibTV 授权页）走 postMessage。
@@ -171,7 +171,7 @@ export default function createSolution(sdk) {
             ref: frame,
             class: 'forma-frame',
             src: url.value,
-            title: t('FORMA 珠宝设计工作台'),
+            title: t('泰途珠宝设计工作台'),
             allow: 'clipboard-read; clipboard-write; fullscreen',
             allowfullscreen: true,
             referrerpolicy: 'no-referrer',
@@ -192,7 +192,7 @@ export default function createSolution(sdk) {
       return () => h('div', { class: 'forma-page', 'data-test': 'jewelry-workbench-page' }, [
         h('div', { class: 'forma-bar' }, [
           backButton(),
-          h('strong', { class: 'forma-name' }, t('FORMA 珠宝设计工作台')),
+          h('strong', { class: 'forma-name' }, t('泰途珠宝设计工作台')),
           statusLine(),
           h('div', { class: 'forma-actions' }, [
             h('button', { type: 'button', class: 'forma-link', disabled: st.busy || st.phase !== 'ready', onClick: openInBrowser }, [h('i', { class: 'ri-external-link-line', 'aria-hidden': 'true' }), t('在浏览器中打开')]),

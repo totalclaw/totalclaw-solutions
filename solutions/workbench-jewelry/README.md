@@ -1,4 +1,4 @@
-# FORMA 珠宝设计工作台
+# 泰途珠宝设计工作台
 
 - id：`workbench-jewelry`
 - 分类：珠宝设计
