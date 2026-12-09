@@ -1,0 +1,20 @@
+{
+  "FORMA 珠宝设计工作台": "Studio Reka Bentuk Barang Kemas FORMA",
+  "本机服务已重启": "Perkhidmatan setempat dimulakan semula",
+  "已在系统浏览器打开，和工作台里是同一份项目。": "Dibuka dalam pelayar sistem, dengan projek yang sama seperti di meja kerja.",
+  "已在系统浏览器打开 LibTV 授权页，授权完成后回到这里点「已完成授权」。": "Halaman kebenaran LibTV dibuka dalam pelayar sistem. Selepas memberi kebenaran, kembali ke sini dan klik \"Kebenaran selesai\".",
+  "返回上一步": "Kembali",
+  "本机服务未运行": "Perkhidmatan setempat tidak berjalan",
+  "本机服务运行中": "Perkhidmatan setempat sedang berjalan",
+  "正在启动本机服务…": "Memulakan perkhidmatan setempat…",
+  "未找到 LibTV CLI": "LibTV CLI tidak ditemui",
+  "本机服务没能启动": "Perkhidmatan setempat tidak dapat dimulakan",
+  "工作目录：": "Folder kerja: ",
+  "重试": "Cuba lagi",
+  "正在打开工作台…": "Membuka meja kerja…",
+  "在浏览器中打开": "Buka dalam pelayar",
+  "项目、原图和模型保存在这个目录；libtv 也可以放在这里": "Projek, imej asal dan model disimpan dalam folder ini; anda juga boleh meletakkan libtv di sini",
+  "打开工作目录": "Buka folder kerja",
+  "重启服务": "Mulakan semula perkhidmatan",
+  "只能用系统浏览器打开 LibTV 的网页。": "Hanya halaman LibTV boleh dibuka dalam pelayar sistem."
+}

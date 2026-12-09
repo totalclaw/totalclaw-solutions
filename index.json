@@ -2693,6 +2693,72 @@
       "filesRef": "index/workbench-tvc-studio.json"
     },
     {
+      "id": "workbench-jewelry",
+      "name": "FORMA 珠宝设计工作台",
+      "aliases": [
+        "珠宝设计工作台",
+        "FORMA 戒指设计工作台",
+        "戒指设计工作台",
+        "jewelry-workbench",
+        "FORMA"
+      ],
+      "kind": "workbench",
+      "category": "珠宝设计",
+      "icon": "icon-solutions",
+      "order": 645,
+      "description": "戒指设计：写下构想、选金属 / 主石 / 工艺 / 风格等参数，一键生成四款候选图（LibTV · Seedream），为选定款式生成竖版参数提案，再用款式图和戒臂侧视图在 Tripo（官方国内站或阿里云百炼）生成可旋转的三维模型；项目图库按款式关联原图、提案与模型。",
+      "descriptionEn": "Ring design: write an idea, pick metal, center stone, craft, style and more, and generate four candidate designs in one click (LibTV · Seedream). Create a portrait spec sheet for the design you pick, then turn the design and a band side view into a rotatable 3D model with Tripo (official China site or Alibaba Cloud Model Studio). The project gallery links each design to its source image, spec sheets and model.",
+      "version": "1.0.0",
+      "release": {
+        "channel": "stable",
+        "rollout": 100
+      },
+      "compat": {
+        "minAppVersion": "2.0.5",
+        "hostApi": 2
+      },
+      "access": {
+        "requiresSolutionGrant": false,
+        "feature": null,
+        "hidden": false
+      },
+      "runtime": {
+        "mode": "dynamic",
+        "runner": "workbench",
+        "route": "/workbenches/jewelry",
+        "renderer": "src/renderer/index.mjs",
+        "main": "src/main/index.cjs",
+        "hotSwap": false,
+        "routes": [
+          {
+            "path": "/workbenches/jewelry",
+            "name": "JewelryWorkbench"
+          }
+        ],
+        "entries": {
+          "renderer": "src/renderer/index.mjs",
+          "main": "src/main/index.cjs",
+          "hostModules": "src/host-modules.json"
+        }
+      },
+      "dependsOn": [],
+      "data": {
+        "schemaVersion": 1,
+        "paths": [
+          "jewelry/"
+        ],
+        "localStorage": []
+      },
+      "capabilities": [],
+      "path": "solutions/workbench-jewelry",
+      "fileCount": 158,
+      "size": 5049953,
+      "treeDigest": "cf655e60465141d93ab87a5cca90517dac7ec4e7701647023b23d7d214b57ca3",
+      "largeAssets": [],
+      "changelog": "- 新方案：FORMA 珠宝设计工作台，复刻 FORMA 戒指设计工作台（jewelry-workbench 提交 6af408b）的全部功能，嵌进 qiye-app 运行。\n  - 款式设计：写构想、选参数，一键生成 A–D 四款候选图（LibTV · Seedream 5.5，3K · 4:3），提交前按实时报价核对积分，多组排队、断点可查、可补生成单张。\n  - 参数细节：为选定款式生成竖版参数提案（Lib Image 2.6 Pro，3:4 · 2K），可重新生成、点缩略图放大、分屏对比。\n  - 款式模型：Seedream 生成戒臂侧视图，与款式原图一起提交 Tripo 国内站多视图建模；生成中显示粒子预览和进度，完成后可旋转、缩放、全屏。\n  - 项目图库：款式、提案、模型按同一款戒指关联查看；删除款式 / 提案 / 项目会同步删除 LibTV 画布节点和本机文件。\n- 方案内运行：本机服务在账号数据目录 `jewelry/` 下启动，项目、原图、模型、LibTV 会话和 Tripo 密钥都存这里；工作台重开、qiye-app 重启都沿用同一个本机会话，不用重新连接 LibTV 账号。\n- 界面调整：顶栏标识改为文字「泰途珠宝设计工作台」（去掉 FORMA 字标）；去掉右上角账号按钮，「模型设置」（LibTV 账号连接、Tripo 密钥）改为导航里与「设计工作台」「项目图库」并列的模块页面，导航上的圆点表示是否已连接账号，页面右上角「返回」回到进来前的页面；未连接账号时新建项目或生成会转到模型设置。导航左端与页面标题后的说明文字对齐；「模型设置」单独靠右，与「隐藏导航」右对齐。\n- 3D 建模服务支持两家：「模型设置 → 3D 建模服务」里选「Tripo 官方（国内站）」或「阿里云百炼」，两家的 API Key 分别验证、分别保存，标「使用中」的那家用于生成模型；切换服务不丢另一家的密钥。\n  - 阿里云百炼调用同一个 Tripo H3.1 模型（正视图 + 左视图多图建模，PBR 材质），需要华北 2（北京）地域的 API Key；业务空间 ID 可选，填了就走该空间的专属地址。验证密钥用查询任务接口，不产生费用。\n  - 百炼只收图片地址：LibTV 原图能公开读取（PNG / JPEG）时直接把地址交给百炼，否则转存到百炼临时存储（oss://，48 小时有效）。\n  - 百炼任务没有进度值，进度条按已用时间估算；已提交的任务记住提交时用的服务，中途切换服务也能查到结果。\n  - 百炼密钥只认在模型设置里保存的那一把，不读环境变量。\n- 每个项目关联一个本机文件夹：生成完成的款式图、参数提案、三维模型自动复制进去（分「款式图」「参数提案」「三维模型」三个子文件夹，按卡片标题命名）。默认在工作目录的「项目」下；在「切换项目」中可以打开、更改位",
+      "filesRef": "index/workbench-jewelry.json"
+    },
+    {
       "id": "legion-rd",
       "name": "产品研发部",
       "aliases": [

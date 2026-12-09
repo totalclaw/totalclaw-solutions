@@ -1,0 +1,20 @@
+{
+  "FORMA 珠宝设计工作台": "Xưởng thiết kế trang sức FORMA",
+  "本机服务已重启": "Đã khởi động lại dịch vụ cục bộ",
+  "已在系统浏览器打开，和工作台里是同一份项目。": "Đã mở trong trình duyệt hệ thống, dùng chung dự án với bàn làm việc.",
+  "已在系统浏览器打开 LibTV 授权页，授权完成后回到这里点「已完成授权」。": "Đã mở trang ủy quyền LibTV trong trình duyệt hệ thống. Ủy quyền xong, quay lại đây và bấm \"Đã ủy quyền xong\".",
+  "返回上一步": "Quay lại",
+  "本机服务未运行": "Dịch vụ cục bộ chưa chạy",
+  "本机服务运行中": "Dịch vụ cục bộ đang chạy",
+  "正在启动本机服务…": "Đang khởi động dịch vụ cục bộ…",
+  "未找到 LibTV CLI": "Không tìm thấy LibTV CLI",
+  "本机服务没能启动": "Không khởi động được dịch vụ cục bộ",
+  "工作目录：": "Thư mục làm việc: ",
+  "重试": "Thử lại",
+  "正在打开工作台…": "Đang mở bàn làm việc…",
+  "在浏览器中打开": "Mở trong trình duyệt",
+  "项目、原图和模型保存在这个目录；libtv 也可以放在这里": "Dự án, ảnh gốc và mô hình được lưu trong thư mục này; bạn cũng có thể đặt libtv ở đây",
+  "打开工作目录": "Mở thư mục làm việc",
+  "重启服务": "Khởi động lại dịch vụ",
+  "只能用系统浏览器打开 LibTV 的网页。": "Chỉ có thể mở trang LibTV bằng trình duyệt hệ thống."
+}

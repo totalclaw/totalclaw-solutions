@@ -1,0 +1,51 @@
+{
+  "manifestVersion": 2,
+  "schemaVersion": 1,
+  "id": "workbench-jewelry",
+  "name": "FORMA 珠宝设计工作台",
+  "aliases": ["珠宝设计工作台", "FORMA 戒指设计工作台", "戒指设计工作台", "jewelry-workbench", "FORMA"],
+  "version": "1.0.0",
+  "kind": "workbench",
+  "category": "珠宝设计",
+  "icon": "icon-solutions",
+  "order": 645,
+  "description": "戒指设计：写下构想、选金属 / 主石 / 工艺 / 风格等参数，一键生成四款候选图（LibTV · Seedream），为选定款式生成竖版参数提案，再用款式图和戒臂侧视图在 Tripo（官方国内站或阿里云百炼）生成可旋转的三维模型；项目图库按款式关联原图、提案与模型。",
+  "descriptionEn": "Ring design: write an idea, pick metal, center stone, craft, style and more, and generate four candidate designs in one click (LibTV · Seedream). Create a portrait spec sheet for the design you pick, then turn the design and a band side view into a rotatable 3D model with Tripo (official China site or Alibaba Cloud Model Studio). The project gallery links each design to its source image, spec sheets and model.",
+  "detail": "三步流程：款式设计（四张一组，先 A、B 后 C、D，3K · 4:3，提交前按 LibTV 实时报价核对积分）→ 参数细节（Lib Image 2.6 Pro 竖版提案，3:4 · 2K，可重新生成、分屏对比）→ 款式模型（Seedream 戒臂侧视图 + Tripo 双图建模，可选 Tripo 国内站或阿里云百炼，粒子预览进度，完成后可旋转缩放）。项目对应 LibTV 画布，删除款式 / 项目会同步删除画布节点和本机文件。本方案在本机运行 FORMA 珠宝工作台的本机服务并嵌入工作台；生成费用按用户自己的 LibTV / Tripo / 阿里云百炼账号计费。",
+  "shortcuts": ["一键生成四款戒指", "生成参数提案", "生成三维模型"],
+  "highlights": ["四款候选并排比较", "款式 · 提案 · 模型一一关联", "粒子预览与可旋转三维模型"],
+  "access": { "requiresSolutionGrant": false, "feature": null, "hidden": false },
+  "compat": { "minAppVersion": "2.0.5", "hostApi": 2 },
+  "runtime": {
+    "mode": "dynamic",
+    "runner": "workbench",
+    "route": "/workbenches/jewelry",
+    "renderer": "src/renderer/index.mjs",
+    "main": "src/main/index.cjs",
+    "hotSwap": false,
+    "routes": [{ "path": "/workbenches/jewelry", "name": "JewelryWorkbench" }],
+    "entries": { "renderer": "src/renderer/index.mjs", "main": "src/main/index.cjs", "hostModules": "src/host-modules.json" }
+  },
+  "dependsOn": [],
+  "data": { "schemaVersion": 1, "paths": ["jewelry/"], "localStorage": [] },
+  "capabilities": [],
+  "largeAssets": [],
+  "distribution": {
+    "channel": "stable",
+    "path": "solutions/workbench-jewelry",
+    "files": [
+      "solution.json",
+      "README.md",
+      "CHANGELOG.md",
+      "src/main/",
+      "src/renderer/",
+      "src/host-modules.json",
+      "app/server.mjs",
+      "app/server/",
+      "app/dist/",
+      "app/README.md",
+      "app/使用说明.md",
+      "i18n/"
+    ]
+  }
+}

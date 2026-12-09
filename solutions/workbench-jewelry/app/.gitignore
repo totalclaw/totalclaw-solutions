@@ -1,0 +1,11 @@
+.atelier-data/
+.local/
+.openai/
+.libtv/
+.env
+.env.*
+tripo-key.txt
+outputs/
+*.log
+libtv.exe
+libtv

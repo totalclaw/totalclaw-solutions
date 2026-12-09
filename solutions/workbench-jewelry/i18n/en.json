@@ -1,0 +1,20 @@
+{
+  "FORMA 珠宝设计工作台": "FORMA Jewelry Design Studio",
+  "本机服务已重启": "Local service restarted",
+  "已在系统浏览器打开，和工作台里是同一份项目。": "Opened in your system browser. It shows the same projects as the workbench.",
+  "已在系统浏览器打开 LibTV 授权页，授权完成后回到这里点「已完成授权」。": "The LibTV authorization page opened in your system browser. After authorizing, come back and click \"Authorization done\".",
+  "返回上一步": "Back",
+  "本机服务未运行": "Local service not running",
+  "本机服务运行中": "Local service running",
+  "正在启动本机服务…": "Starting local service…",
+  "未找到 LibTV CLI": "LibTV CLI not found",
+  "本机服务没能启动": "The local service could not start",
+  "工作目录：": "Working folder: ",
+  "重试": "Retry",
+  "正在打开工作台…": "Opening the workbench…",
+  "在浏览器中打开": "Open in browser",
+  "项目、原图和模型保存在这个目录；libtv 也可以放在这里": "Projects, source images and models are saved in this folder; you can also put libtv here",
+  "打开工作目录": "Open working folder",
+  "重启服务": "Restart service",
+  "只能用系统浏览器打开 LibTV 的网页。": "Only LibTV pages can be opened in the system browser."
+}

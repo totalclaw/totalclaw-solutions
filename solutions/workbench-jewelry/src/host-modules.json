@@ -1,0 +1,9 @@
+{
+  "hostApi": 2,
+  "renderer": [
+    "apps/desktop-shell/src/renderer/components/PageBackButton.vue"
+  ],
+  "main": [
+    "apps/desktop-shell/src/main/services/qiyeApiBridge.ts"
+  ]
+}

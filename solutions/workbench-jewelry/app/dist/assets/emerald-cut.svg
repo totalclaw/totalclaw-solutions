@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 580" fill="none">
+  <defs>
+    <linearGradient id="crown" x1=".18" y1="0" x2=".74" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#0b2a26"/><stop offset=".28" stop-color="#47715b"/>
+      <stop offset=".51" stop-color="#152f28"/><stop offset=".74" stop-color="#295f4e"/><stop offset="1" stop-color="#0a191c"/>
+    </linearGradient>
+    <linearGradient id="table" x1="215" y1="133" x2="593" y2="416" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#284c3c"/><stop offset=".23" stop-color="#173c33"/><stop offset=".4" stop-color="#102c29"/>
+      <stop offset=".56" stop-color="#1e443c"/><stop offset=".58" stop-color="#254b40"/><stop offset=".68" stop-color="#18312f"/>
+      <stop offset="1" stop-color="#172c2b"/>
+    </linearGradient>
+    <linearGradient id="flash" x1="0" y1="0" x2="1" y2=".75" gradientUnits="objectBoundingBox">
+      <stop stop-color="#162e27"/><stop offset=".23" stop-color="#59886b"/><stop offset=".37" stop-color="#a2c599"/>
+      <stop offset=".43" stop-color="#638e72"/><stop offset=".65" stop-color="#32594c"/><stop offset="1" stop-color="#142e29"/>
+    </linearGradient>
+    <linearGradient id="cold" x1="0" y1="1" x2=".9" y2="0" gradientUnits="objectBoundingBox">
+      <stop stop-color="#14262c"/><stop offset=".42" stop-color="#32535a"/><stop offset=".68" stop-color="#558a79"/><stop offset="1" stop-color="#264739"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="100" y1="60" x2="728" y2="461" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8ebfad" stop-opacity=".14"/><stop offset=".31" stop-color="#d1efba" stop-opacity=".7"/>
+      <stop offset=".55" stop-color="#579b86" stop-opacity=".21"/><stop offset=".85" stop-color="#98d2ae" stop-opacity=".58"/><stop offset="1" stop-color="#589789" stop-opacity=".12"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#crown)" d="M40 205 170 80 570 38 735 110 780 282 656 448 256 533 74 438Z"/>
+  <path fill="url(#flash)" d="m170 80 400-42-10 32-373 40Z"/>
+  <path fill="#284e3e" d="m570 38 165 72-31 18-144-58Z"/>
+  <path fill="url(#cold)" d="m735 110 45 172-34-4-42-150Z"/>
+  <path fill="#182a25" d="m780 282-124 166-19-32 109-138Z"/>
+  <path fill="url(#flash)" d="m656 448-400 85 9-39 372-78Z"/>
+  <path fill="#1b3331" d="m256 533-182-95 29-20 162 76Z"/>
+  <path fill="url(#cold)" d="m74 438-34-233 35 9 28 204Z"/>
+  <path fill="#35624f" d="m40 205 130-125 17 30L75 214Z"/>
+  <path fill="#18382f" d="m187 110 373-40-34 60-290 29Z"/>
+  <path fill="url(#flash)" d="m560 70 144 58-76 42-102-40Z"/>
+  <path fill="#234b43" d="m704 128 42 150-86-8-32-100Z"/>
+  <path fill="url(#cold)" d="m746 278-109 138-54-60 77-86Z"/>
+  <path fill="#2c5648" d="m637 416-372 78 17-76 301-62Z"/>
+  <path fill="url(#flash)" d="m265 494-162-76 80-51 99 51Z"/>
+  <path fill="#25473d" d="M103 418 75 214l90 23 18 130Z"/>
+  <path fill="url(#cold)" d="m75 214 112-104 49 49-71 78Z"/>
+  <path fill="url(#table)" d="m165 237 71-78 290-29 102 40 32 100-77 86-301 62-99-51Z"/>
+  <g stroke="url(#edge)" stroke-linejoin="round">
+    <path d="M40 205 170 80 570 38 735 110 780 282 656 448 256 533 74 438Z"/>
+    <path d="m75 214 112-104 373-40 144 58 42 150-109 138-372 78-162-76Z"/>
+    <path opacity=".7" d="m107 223 99-94 341-35 128 54 41 128-101 119-344 74-141-66Z"/>
+    <path d="m165 237 71-78 290-29 102 40 32 100-77 86-301 62-99-51Z"/>
+    <path opacity=".58" d="m40 205 125 32m5-157 66 79M570 38l-44 92m209-20-107 60m152 112-120-12M656 448l-73-92m-327 177 26-115M74 438l109-71"/>
+  </g>
+</svg>
