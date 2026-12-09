@@ -24,6 +24,9 @@
       </div>
     </section>
 
+    <!-- 问看板（2.2.0 智能体助手）：只回答，不改数据；范围同看板 -->
+    <BoardAsk :project-id="projectId" :tasks="board?.tasks ?? []" :depts="board?.depts ?? []" @dept="pickDept" />
+
     <!-- 部门维度 -->
     <section class="mm-board__card" data-test="mm-board-depts">
       <div class="mm-board__secthead">
@@ -87,7 +90,7 @@
     </section>
 
     <!-- 任务维度 -->
-    <section class="mm-board__card" data-test="mm-board-tasks">
+    <section ref="tasksEl" class="mm-board__card" data-test="mm-board-tasks">
       <div class="mm-board__secthead">
         <h3>{{ $t('任务进展') }}</h3>
         <button v-if="selectedRow" type="button" class="mm-board__deptchip" data-test="mm-board-dept-clear" :title="$t('取消部门筛选')" @click="selectedDept = ''">
@@ -114,6 +117,7 @@
         :empty-text="loading && !board ? $t('加载中…') : $t('没有符合条件的任务')"
         @select="(t) => emit('open-task', t.id)"
         @view="(t) => emit('open-task', t.id)"
+        @act="onRowAct"
       />
     </section>
   </div>
@@ -125,14 +129,17 @@
  * 管理员和「管理层」看全公司；部门负责人只看自己负责的部门及其所有下级部门（范围由主进程 board.get 定，这里只显示）。
  * 部门表默认显示「含下级部门」的合计，可切「仅本部门」；点某个部门，任务维度只看这个部门（含下级时连下级一起）。
  * 任务行点开：发 open-task 事件交给外层打开任务详情。
+ * 2.2.0：总览下面加「问看板」（BoardAsk，AI 只回答）；筛选存在 mmViewState，点进任务再返回时还在。
  */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { MmTaskView } from '../../../shared/meetingMgmt/types';
 import { MM_BOARD_OTHER_DEPT, type MmBoard, type MmBoardCounts, type MmBoardDeptRow } from '../../../shared/meetingMgmt/board';
 import { t as i18nT } from '../../i18n';
-import TaskTable from './TaskTable.vue';
+import TaskTable, { type TaskRowAct } from './TaskTable.vue';
 import FilterMenu from './FilterMenu.vue';
-import { errorMessage, mm, onMmEvent } from './shared';
+import BoardAsk from './BoardAsk.vue';
+import { errorMessage, mm, mmViewState, onMmEvent, openLink } from './shared';
+import { useNotificationStore } from '../../stores/notification';
 import '../service-settlement/styles.css';
 
 type StatusKey = 'all' | 'overdue' | 'pending' | 'in_progress' | 'done';
@@ -149,10 +156,12 @@ const emit = defineEmits<{ (e: 'open-task', id: string): void }>();
 const board = ref<MmBoard | null>(null);
 const loading = ref(false);
 const error = ref('');
-const projectId = ref('');
-const countMode = ref<'rollup' | 'own'>('rollup');
-const selectedDept = ref('');
-const status = ref<StatusKey>('all');
+// 筛选放在 mmViewState（2.2.0）：从看板点进任务再「返回」，项目 / 口径 / 部门 / 状态都还在
+const projectId = mmViewState<string>('board.projectId', () => '');
+const countMode = mmViewState<'rollup' | 'own'>('board.countMode', () => 'rollup');
+const selectedDept = mmViewState<string>('board.dept', () => '');
+const status = mmViewState<StatusKey>('board.status', () => 'all');
+const tasksEl = ref<HTMLElement | null>(null);
 const sep = i18nT('、');
 
 const scopeText = computed(() => {
@@ -207,6 +216,12 @@ const shownTasks = computed(() => deptTasks.value.filter((t) => matchStatus(t, s
 function toggleDept(id: string): void {
   selectedDept.value = selectedDept.value === id ? '' : id;
 }
+/** 「问看板」答案里点了某个部门：和点部门表那一行一样筛任务（不是来回切换），并把任务表露出来 */
+function pickDept(id: string): void {
+  if (!board.value?.depts.some((r) => r.deptId === id)) return;
+  selectedDept.value = id;
+  void nextTick(() => tasksEl.value?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }));
+}
 
 let reqSeq = 0;
 async function load(): Promise<void> {
@@ -244,11 +259,27 @@ onBeforeUnmount(() => {
   if (timer) clearTimeout(timer);
 });
 
+/** 「⋯」菜单里的动作（2.1.1）：接收任务就地办；其余跳到任务页打开详情并展开对应表单 */
+const notif = useNotificationStore();
+async function onRowAct(t: MmTaskView, kind: TaskRowAct): Promise<void> {
+  if (kind !== 'accept') {
+    openLink({ kind: 'task', id: t.id }, kind);
+    return;
+  }
+  try {
+    await mm('task.accept', { id: t.id });
+    notif.success(i18nT('已接收任务'));
+  } catch (e) {
+    notif.error(errorMessage(e));
+  }
+  await load();
+}
+
 defineExpose({ load });
 </script>
 
 <style scoped>
-.mm-board { display: grid; gap: 16px; min-width: 0; }
+.mm-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .mm-pagehead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .mm-pagehead h2 { margin: 0; font-size: 22px; font-weight: 700; }
 .mm-pagehead p { margin: 0; color: var(--color-text-secondary); font-size: 13px; }

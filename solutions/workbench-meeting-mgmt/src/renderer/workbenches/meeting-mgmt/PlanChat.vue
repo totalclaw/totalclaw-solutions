@@ -34,26 +34,16 @@
         </div>
       </div>
     </div>
-    <template v-else>
-      <p class="mm-pchat__hint">
-        <i class="ri-chat-smile-3-line" aria-hidden="true"></i>
-        <span>{{ $t('和 AI 对话改任务：改时间、换人、加一项、删一项、拆分、合并、调顺序，直接说就行。改好后填进任务清单，不会自动保存。') }}</span>
-      </p>
-      <div class="mm-pchat__chips">
-        <button v-for="c in chips" :key="c" type="button" class="mm-pchat__chip" @click="send(c)">{{ c }}</button>
-      </div>
-    </template>
-    <!-- 快捷按钮（2.1.0 需求 1）：给每项任务生成「任务理解与支持」建议；两种排版都一直在，矮窗口也不收 -->
-    <div class="mm-pchat__quick">
-      <button type="button" class="ss-btn sm mm-pchat__qbtn" :disabled="busy || supportBusy || !items.length" data-test="mm-plan-chat-support" @click="runSupport">
-        <i :class="supportBusy ? 'ri-loader-4-line spin' : 'ri-magic-line'" aria-hidden="true"></i>{{ supportLabel }}
-      </button>
-      <small class="mm-pchat__qhint">{{ $t('每项任务写一段：怎么理解、怎么做、注意什么、交付前自查什么') }}</small>
+    <!-- 停靠排版、还没开始对话：只留标题（2.1.1：快捷说法和长说明都去掉） -->
+    <div v-else class="mm-pchat__loghead">
+      <i class="ri-chat-smile-3-line" aria-hidden="true"></i>
+      <b>{{ $t('和 AI 对话改任务') }}</b>
     </div>
-    <form class="mm-pchat__input" @submit.prevent="send(input)">
+    <!-- 输入区（2.1.1 整理）：一个框——上面打字，下面一行左边「生成任务支持建议」、右边「发送」 -->
+    <form class="mm-pchat__composer" :class="{ off: busy || supportBusy }" @submit.prevent="send(input)">
       <textarea
         v-model="input"
-        rows="1"
+        rows="2"
         :placeholder="$t('说一句话改任务，例如：把第 2 项推迟一周，交给张晶晶')"
         :aria-label="$t('和 AI 对话改任务')"
         :disabled="busy || supportBusy"
@@ -61,14 +51,24 @@
         data-test="mm-plan-chat-input"
         @keydown="onKey"
       ></textarea>
-      <button type="submit" class="ss-btn sm primary" :disabled="busy || supportBusy || !input.trim()" data-test="mm-plan-chat-send">
-        <i :class="busy ? 'ri-loader-4-line spin' : 'ri-send-plane-2-line'" aria-hidden="true"></i>{{ $t('发送') }}
-      </button>
+      <div class="mm-pchat__bar">
+        <!-- 快捷按钮（2.1.0 需求 1）：给每项任务生成「任务理解与支持」建议 -->
+        <button
+          type="button"
+          class="mm-pchat__qbtn"
+          :disabled="busy || supportBusy || !items.length"
+          :title="$t('每项任务写一段：怎么理解、怎么做、注意什么、交付前自查什么')"
+          data-test="mm-plan-chat-support"
+          @click="runSupport"
+        >
+          <i :class="supportBusy ? 'ri-loader-4-line spin' : 'ri-magic-line'" aria-hidden="true"></i><span>{{ supportLabel }}</span>
+        </button>
+        <span class="mm-grow"></span>
+        <button type="submit" class="ss-btn sm primary" :disabled="busy || supportBusy || !input.trim()" data-test="mm-plan-chat-send">
+          <i :class="busy ? 'ri-loader-4-line spin' : 'ri-send-plane-2-line'" aria-hidden="true"></i>{{ $t('发送') }}
+        </button>
+      </div>
     </form>
-    <!-- 面板排版：快捷说法一直放在输入框下面 -->
-    <div v-if="panel" class="mm-pchat__chips">
-      <button v-for="c in chips" :key="c" type="button" class="mm-pchat__chip" :disabled="busy || supportBusy" @click="send(c)">{{ c }}</button>
-    </div>
   </section>
 </template>
 
@@ -141,14 +141,6 @@ watch(panel, () => {
 const lastApplied = computed(() => {
   for (let k = msgs.value.length - 1; k >= 0; k--) if (msgs.value[k]!.applied && !msgs.value[k]!.undone) return k;
   return -1;
-});
-
-/** 快捷说法：按当前清单给几条常用的（开始对话后收起，给清单让地方） */
-const chips = computed(() => {
-  const out = [i18nT('所有任务的完成时间推迟一周')];
-  if (props.items.length) out.push(i18nT('把第 1 项改到下周五完成'));
-  if (props.items.length >= 2) out.push(i18nT('第 2 项的交付标准写具体一些'));
-  return out;
 });
 
 function scrollDown(): void {
@@ -271,7 +263,7 @@ function undo(m: PlanChatMsg): void {
 }
 .mm-grow { flex: 1; }
 .mm-pchat__loghead { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.mm-pchat__loghead i, .mm-pchat__hint i { color: var(--color-brand); font-size: 16px; flex: none; }
+.mm-pchat__loghead i { color: var(--color-brand); font-size: 16px; flex: none; }
 .mm-pchat__loghead b { font-size: 13px; }
 .mm-pchat__loghead small { color: var(--color-text-secondary); font-size: 12px; }
 .mm-pchat__log { display: grid; gap: 6px; min-width: 0; }
@@ -291,26 +283,26 @@ function undo(m: PlanChatMsg): void {
 .mm-pchat__ops { margin-top: 4px; display: flex; gap: 10px; font-size: 12px; }
 .mm-pchat__ops .ss-link, .mm-pchat__undone { display: inline-flex; align-items: center; gap: 3px; }
 .mm-pchat__undone { color: var(--color-text-secondary); }
-.mm-pchat__hint { margin: 0; display: flex; align-items: flex-start; gap: 6px; color: var(--color-text-secondary); font-size: 12.5px; line-height: 1.55; }
-.mm-pchat__chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.mm-pchat__chip {
-  padding: 2px 10px; border-radius: 999px; border: 1px dashed color-mix(in srgb, var(--color-brand) 40%, var(--color-border));
-  background: var(--color-bg-card); color: var(--color-text-secondary); font: inherit; font-size: 12px; cursor: pointer;
+/* 输入区：一个框，上面打字、下面一行按钮（快捷按钮在左、发送在右） */
+.mm-pchat__composer { display: grid; gap: 6px; padding: 8px 8px 8px 10px; border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); }
+.mm-pchat__composer:focus-within { border-color: var(--color-brand); }
+.mm-pchat__composer textarea {
+  width: 100%; min-width: 0; resize: none; min-height: 44px; max-height: 96px; padding: 2px 0; border: none; outline: none;
+  background: transparent; color: var(--color-text-primary); font: inherit; font-size: 13px; line-height: 1.55; box-sizing: border-box;
+  field-sizing: content; /* 按内容长高，到四行为止 */
 }
-.mm-pchat__chip:hover { color: var(--color-brand); border-style: solid; }
-.mm-pchat__input { display: flex; gap: 8px; align-items: flex-end; }
-/* 快捷按钮一行：按钮 + 一句说明（窄时说明换到下一行） */
-.mm-pchat__quick { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
-.mm-pchat__qbtn { flex: none; }
-.mm-pchat__qbtn i { color: var(--color-brand); }
-.mm-pchat__qhint { flex: 1 1 160px; min-width: 0; color: var(--color-text-secondary); font-size: 11.5px; line-height: 1.4; }
+.mm-pchat__bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mm-pchat__qbtn {
+  display: inline-flex; align-items: center; gap: 5px; min-width: 0; height: 28px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: var(--radius-pill);
+  background: var(--color-bg-card); color: var(--color-text-primary); font: inherit; font-size: 12.5px; cursor: pointer;
+}
+.mm-pchat__qbtn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-pchat__qbtn i { flex: none; color: var(--color-brand); font-size: 14px; }
+.mm-pchat__qbtn:hover:not(:disabled) { border-color: var(--color-brand); color: var(--color-brand); }
+.mm-pchat__qbtn:disabled { opacity: .5; cursor: not-allowed; }
+.mm-pchat__qbtn:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+.mm-pchat__bar .ss-btn { flex: none; }
 .mm-pchat__msg.typing span { white-space: normal; }
-.mm-pchat__input textarea {
-  flex: 1; min-width: 0; resize: none; min-height: 36px; max-height: 84px; padding: 7px 10px; border-radius: var(--radius-3); border: 1px solid var(--color-border);
-  background: var(--color-bg-input); color: var(--color-text-primary); font: inherit; font-size: 13px; line-height: 1.5; box-sizing: border-box;
-  field-sizing: content; /* 按内容长高，到三行为止 */
-}
-.mm-pchat__input textarea:focus { outline: none; border-color: var(--color-brand); }
 /* 面板排版（左右排的左栏）：占满整栏高，消息区吃掉剩下的高度自己滚，输入框和快捷说法贴底 */
 .mm-pchat--panel { height: 100%; box-sizing: border-box; padding: 14px; gap: 10px; }
 .mm-pchat--panel .mm-pchat__log { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -318,15 +310,9 @@ function undo(m: PlanChatMsg): void {
 .mm-pchat--panel .mm-pchat__list { flex: 1; min-height: 0; max-height: none; gap: 8px; }
 .mm-pchat--panel .mm-pchat__msg { padding: 8px 12px; line-height: 1.6; }
 .mm-pchat__msg.intro { color: var(--color-text-secondary); }
-/* 面板排版、窗口矮：快捷说法收成一行（横向滚），把高度留给对话 */
-@media (max-height: 800px) {
-  .mm-pchat--panel .mm-pchat__chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .mm-pchat--panel .mm-pchat__chip { flex: none; }
-}
 /* 停靠排版、窗口矮的时候（笔记本）再省一点高度，把地方留给任务清单 */
 @media (max-height: 780px) {
   .mm-pchat--dock .mm-pchat__list { max-height: 92px; }
-  .mm-pchat--dock .mm-pchat__chips, .mm-pchat--dock .mm-pchat__hint, .mm-pchat--dock .mm-pchat__qhint { display: none; }
 }
 .spin { animation: mm-pchat-spin 1s linear infinite; }
 @keyframes mm-pchat-spin { to { transform: rotate(360deg); } }

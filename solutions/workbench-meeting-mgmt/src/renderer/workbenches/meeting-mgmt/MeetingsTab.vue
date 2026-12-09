@@ -2,8 +2,21 @@
   <div class="mm-meetings" data-test="mm-meetings">
     <header class="mm-meetings__head">
       <h2>{{ $t('会议') }}</h2>
-      <p>{{ $t('上传会议文件后自动转写、识别发言人、整理纪要') }}</p>
+      <p :title="$t('上传会议文件后自动转写、识别发言人、整理纪要')">{{ $t('上传会议文件后自动转写、识别发言人、整理纪要') }}</p>
       <span class="mm-grow"></span>
+      <!-- 状态筛选（2.1.1）：从会议列表上方挪到这里，和搜索一行 -->
+      <div class="mm-chips" role="group" :aria-label="$t('会议状态')">
+        <button
+          v-for="f in FILTERS"
+          :key="f.key"
+          type="button"
+          class="mm-chip"
+          :class="{ on: filter === f.key }"
+          :aria-pressed="filter === f.key"
+          :data-test="`mm-meeting-filter-${f.key}`"
+          @click="filter = f.key"
+        >{{ f.title }} <span>{{ counts[f.key] }}</span></button>
+      </div>
       <label class="mm-search">
         <i class="ri-search-line" aria-hidden="true"></i>
         <input v-model="q" type="search" :placeholder="$t('搜索会议、项目')" data-test="mm-meeting-search" />
@@ -13,30 +26,31 @@
 
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i><span>{{ error }}</span><button type="button" class="ss-link" @click="refresh">{{ $t('重试') }}</button></p>
 
-    <div ref="gridEl" class="mm-meetings__grid" :class="{ 'mm-meetings__grid--wide': listFolded }" :style="paneStyle">
-      <!-- 正在改执行方案时会议列表收成一条窄栏（给「左对话、右清单」腾宽度），点一下展开 -->
-      <button v-if="listFolded" type="button" class="mm-mrail" :title="$t('展开会议列表')" :aria-label="$t('展开会议列表')" data-test="mm-meeting-list-expand" @click="listPinned = true">
+    <!-- 一场会议都没有：说清楚会议是干什么的，只给一个按钮 -->
+    <section v-if="noMeetings" class="mm-empty" data-test="mm-meeting-empty">
+      <i class="ri-team-line" aria-hidden="true"></i>
+      <h3>{{ $t('还没有会议') }}</h3>
+      <p>{{ $t('建一场会议，上传录音、录屏或文字记录：系统自动转写、认出发言人、整理纪要；每人确认自己的发言、主持人终审后，可以把决议拆成任务派下去。') }}</p>
+      <button type="button" class="mm-btn primary" data-test="mm-meeting-empty-create" @click="createOpen = true"><i class="ri-add-line"></i>{{ $t('建一场会议') }}</button>
+    </section>
+
+    <div v-else ref="gridEl" class="mm-meetings__grid" :class="{ 'mm-meetings__grid--wide': listFolded }" :style="paneStyle">
+      <!-- 会议列表收成一条窄栏（自己收起的，或正在改执行方案要腾宽度），点一下展开 -->
+      <button v-if="listFolded" type="button" class="mm-mrail" :title="$t('展开会议列表')" :aria-label="$t('展开会议列表')" data-test="mm-meeting-list-expand" @click="expandList">
         <i class="ri-side-bar-line" aria-hidden="true"></i><span>{{ $t('会议列表') }}</span>
       </button>
       <aside v-show="!listFolded" class="mm-mlist" data-test="mm-meeting-list-pane">
-        <button v-if="detailWide" type="button" class="mm-mlist__fold" data-test="mm-meeting-list-fold" @click="listPinned = false">
+        <button v-if="selectedId && detailWide" type="button" class="mm-mlist__fold" data-test="mm-meeting-list-fold" @click="listPinned = false">
           <i class="ri-side-bar-line" aria-hidden="true"></i>{{ $t('收起会议列表') }}
         </button>
-        <div class="mm-chips">
-          <button
-            v-for="f in FILTERS"
-            :key="f.key"
-            type="button"
-            class="mm-chip"
-            :class="{ on: filter === f.key }"
-            :data-test="`mm-meeting-filter-${f.key}`"
-            @click="filter = f.key"
-          >{{ f.title }} <span>{{ counts[f.key] }}</span></button>
-        </div>
-        <p v-if="loading && !lists.all.length" class="mm-mlist__state"><i class="ri-loader-4-line spin"></i>{{ $t('正在加载会议…') }}</p>
-        <div v-else-if="!shown.length" class="mm-mlist__empty">
-          <span>{{ q.trim() ? $t('没有找到匹配的会议') : filter === 'all' ? $t('还没有参加过会议') : $t('这个筛选下没有会议') }}</span>
-          <button v-if="filter === 'all' && !q.trim()" type="button" class="ss-link" @click="createOpen = true">{{ $t('新建会议') }}</button>
+        <button v-else-if="selectedId" type="button" class="mm-mlist__fold" data-test="mm-meeting-list-collapse" @click="listCollapsed = true">
+          <i class="ri-side-bar-line" aria-hidden="true"></i>{{ $t('收起会议列表') }}
+        </button>
+        <p v-if="loading && !loadedOnce" class="mm-mlist__state"><i class="ri-loader-4-line spin"></i>{{ $t('正在加载会议…') }}</p>
+        <!-- 筛选 / 搜索把会议都筛掉了：只给「清除筛选」 -->
+        <div v-else-if="!shown.length" class="mm-mlist__empty" data-test="mm-meeting-filtered-empty">
+          <span>{{ q.trim() ? $t('没有找到匹配的会议') : $t('这个筛选下没有会议') }}</span>
+          <button type="button" class="ss-link" data-test="mm-meeting-clear-filters" @click="clearFilters">{{ $t('清除筛选') }}</button>
         </div>
         <template v-else>
           <template v-for="g in grouped" :key="g.key">
@@ -87,9 +101,9 @@
         @changed="refreshList"
         @role="emit('role', $event)"
       />
-      <section v-else class="mm-placeholder">
+      <section v-else class="mm-placeholder" data-test="mm-meeting-placeholder">
         <i class="ri-file-list-3-line" aria-hidden="true"></i>
-        <p>{{ lists.all.length ? $t('选择左侧的会议查看详情') : $t('新建一场会议，上传录音或文字记录后自动整理纪要') }}</p>
+        <p>{{ $t('选择左侧的会议查看详情') }}</p>
       </section>
     </div>
 
@@ -99,15 +113,16 @@
 
 <script setup lang="ts">
 /**
- * 会议智能管理 · 会议页签（原型 02-会议.png）：左列会议列表（全部 / 待我处理 / 处理中 / 已定稿 + 计数，
- * 「需要我处理」「其他」分组），右侧会议详情；「+ 创建会议」与搜索。
- * 首页待办 / 通知点进来时经 mmNav 直接选中会议（meeting_plan 落到「执行方案」页签）。
+ * 会议智能管理 · 会议页签（2.2.0 列表模板）：标题 +「创建会议」；一行状态筛选（全部 / 待我处理 / 处理中 / 已定稿 + 计数）和搜索；
+ * 左列会议列表（「需要我处理」「其他」分组），右侧会议详情。
+ * 筛选、搜索词、「收起会议列表」存在 mmViewState 里：跳去任务再「返回」、切页签再切回来都还在。
+ * 首页待办 / 通知点进来时经 mmNav 直接选中会议（meeting_plan 落到「方案」环节）；点顶部「会议」页签（不带对象）回到列表、不选中会议。
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { usePaneFit } from './usePaneFit';
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
-import { MEETING_STATUS_LABEL, errorMessage, mm, mmNav, refreshBoot } from './shared';
+import { MEETING_STATUS_LABEL, errorMessage, mm, mmNav, mmViewState, refreshBoot, setMmHere } from './shared';
 import { MEETING_STATUS_TONE, fmtMd, lastMeetingId, pendingCreateMeeting, type MmMeetingCard } from './meetingUi';
 import MeetingDetail from './MeetingDetail.vue';
 import MeetingCreateDialog from './MeetingCreateDialog.vue';
@@ -124,13 +139,18 @@ const FILTERS: Array<{ key: Filter; title: string }> = [
 const emit = defineEmits<{ (e: 'role', label: string): void }>();
 
 const notif = useNotificationStore();
-const filter = ref<Filter>('all');
-const q = ref('');
+const filter = mmViewState<Filter>('meetings.filter', () => 'all');
+const q = mmViewState<string>('meetings.q', () => '');
+/** 打开着会议时自己点了「收起会议列表」（记住，返回 / 切页签回来还收着） */
+const listCollapsed = mmViewState<boolean>('meetings.listCollapsed', () => false);
 const loading = ref(false);
+const loadedOnce = ref(false);
 const deletingId = ref('');
 const error = ref('');
 const createOpen = ref(false);
 const selectedId = ref(lastMeetingId.value);
+/** 在看列表（点了顶部「会议」页签 / 返回到列表）：不自动选中会议 */
+const listMode = ref(false);
 const focus = ref<{ tab?: string; anchor?: string; seq: number } | null>(null);
 const detailRef = ref<{ refresh?: () => Promise<void> } | null>(null);
 const lists = reactive<Record<Filter, MmMeetingCard[]>>({ all: [], todo: [], processing: [], final: [] });
@@ -140,11 +160,13 @@ const gridEl = ref<HTMLElement | null>(null);
 const { paneStyle } = usePaneFit(gridEl);
 
 const counts = computed(() => ({ all: lists.all.length, todo: lists.todo.length, processing: lists.processing.length, final: lists.final.length }));
-const shown = computed(() => lists[filter.value]);
+const shown = computed(() => lists[filter.value] ?? []);
 const grouped = computed(() => [
   { key: 'mine', title: i18nT('需要我处理'), items: shown.value.filter((c) => c.needsMe) },
   { key: 'other', title: i18nT('其他'), items: shown.value.filter((c) => !c.needsMe) },
 ]);
+/** 一场会议都没有（不是被筛掉的）：整块换成说明 +「建一场会议」 */
+const noMeetings = computed(() => loadedOnce.value && !lists.all.length && !q.value.trim() && !selectedId.value);
 
 let listSeq = 0;
 /** 从链接点进来的会议：列表里暂时没有也不要被自动选中别的会议顶掉 */
@@ -159,6 +181,8 @@ async function refreshList(): Promise<void> {
     if (seq !== listSeq) return;
     FILTERS.forEach((f, i) => { lists[f.key] = Array.isArray(res[i]) ? res[i] : []; });
     error.value = '';
+    loadedOnce.value = true;
+    if (listMode.value) return;
     const lost = !lists.all.some((c) => c.id === selectedId.value) && !query && selectedId.value !== navPinnedId;
     if (!selectedId.value || lost) {
       const pick = lists.all.find((c) => c.needsMe) || lists.all[0];
@@ -176,20 +200,39 @@ async function refresh(): Promise<void> {
 }
 
 function select(id: string): void {
-  // 换了会议：上一次从链接带来的「定位到某页签 / 段落」不再适用
+  // 换了会议：上一次从链接带来的「定位到某环节 / 段落」不再适用
   if (id !== selectedId.value) focus.value = null;
+  listMode.value = false;
   selectedId.value = id;
   lastMeetingId.value = id;
 }
+/** 回到列表：不选中会议 */
+function deselect(): void {
+  listMode.value = true;
+  focus.value = null;
+  navPinnedId = '';
+  selectedId.value = '';
+}
 watch(selectedId, (id) => { if (!id) emit('role', ''); });
+/** 外壳的「返回」靠它记来路：选中会议 = 正在看这场会议；没选中 = 在看列表 */
+function syncHere(): void { setMmHere(selectedId.value ? { kind: 'meeting', id: selectedId.value } : null); }
+watch(selectedId, syncHere);
 /**
  * 会议详情正在改执行方案（左对话、右清单要宽度）：会议列表收成窄栏；用户点开过（listPinned）就留着，换会议时恢复自动。
- * 换会议时同步清掉（新详情挂载前），免得上一场的状态带过来。
+ * 换会议时同步清掉（新详情挂载前），免得上一场的状态带过来。另外打开着会议时可以自己收起列表（listCollapsed，记住）。
  */
 const detailWide = ref(false);
 const listPinned = ref(false);
-const listFolded = computed(() => detailWide.value && !listPinned.value);
+const listFolded = computed(() => !!selectedId.value && (listCollapsed.value || (detailWide.value && !listPinned.value)));
 watch(selectedId, () => { detailWide.value = false; listPinned.value = false; }, { flush: 'sync' });
+function expandList(): void {
+  listPinned.value = true;
+  listCollapsed.value = false;
+}
+function clearFilters(): void {
+  filter.value = 'all';
+  q.value = '';
+}
 function onCreated(id: string): void {
   createOpen.value = false;
   filter.value = 'all';
@@ -223,12 +266,18 @@ async function removeMeeting(c: MmMeetingCard): Promise<void> {
   }
 }
 
-/** 首页 / 通知点进来：选中会议，执行方案类直接落到方案页签 */
+/**
+ * 导航到会议页签：
+ * - 不带对象（点顶部「会议」页签、返回到列表）：回到列表，不选中会议；
+ * - 带会议（首页待办 / 通知 / 别处的关联）：选中它，执行方案类落到「方案」环节；
+ *   这场会议被当前筛选 / 搜索挡住时清掉筛选，「返回」带回来的不清（筛选原样保留）。
+ */
 function applyNav(): void {
   const nav = mmNav.value;
-  if (nav.tab !== 'meetings' || !nav.link) return;
+  if (nav.tab !== 'meetings') return;
+  if (!nav.link) { deselect(); return; }
   if (nav.link.kind !== 'meeting' && nav.link.kind !== 'meeting_plan') return;
-  if (!lists.all.some((c) => c.id === nav.link!.id)) { filter.value = 'all'; q.value = ''; }
+  if (!nav.back && !lists.all.some((c) => c.id === nav.link!.id)) clearFilters();
   navPinnedId = nav.link.id;
   select(nav.link.id);
   // 同一场会议再次点进来也要重新定位：seq 每次导航都会变
@@ -244,6 +293,7 @@ watch(q, () => {
 
 onMounted(() => {
   applyNav();
+  syncHere();
   if (pendingCreateMeeting.value) { pendingCreateMeeting.value = false; createOpen.value = true; }
   void refreshList();
 });
@@ -252,10 +302,17 @@ defineExpose({ refresh });
 </script>
 
 <style scoped>
-.mm-meetings { display: grid; gap: 14px; }
+/* 列宽钉在可用宽度内：默认 auto 列会被最宽的子项（不换行的页头、方案表单）撑开，整页横向溢出、方案栏判断成「够宽」 */
+.mm-meetings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .mm-meetings__head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .mm-meetings__head h2 { margin: 0; font-size: 24px; font-weight: 800; }
 .mm-meetings__head p { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-md); }
+/* 2.1.1：状态筛选挪进页头后一行放不下时，先让说明文字收成省略号、搜索框变窄，「创建会议」不掉到第二行 */
+.mm-meetings__head { flex-wrap: nowrap; }
+.mm-meetings__head h2, .mm-meetings__head > .mm-chips, .mm-meetings__head > .mm-btn { flex: none; }
+.mm-meetings__head > .mm-chips { flex-wrap: nowrap; }
+.mm-meetings__head p { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mm-meetings__head > .mm-search { flex: 0 1 260px; width: auto; min-width: 160px; }
 .mm-grow { flex: 1; }
 .mm-search { display: inline-flex; align-items: center; gap: 8px; height: 40px; width: 300px; max-width: 100%; padding: 0 12px; border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); color: var(--color-text-secondary); }
 .mm-search:focus-within { border-color: var(--color-brand); }
@@ -284,7 +341,6 @@ defineExpose({ refresh });
 .mm-meetings__grid > .mm-mlist,
 .mm-meetings__grid > .mm-meetings__detail { max-height: var(--mm-pane-h, none); overflow-y: auto; overscroll-behavior: contain; }
 .mm-meetings__grid > .mm-mlist { padding-right: 4px; scrollbar-gutter: stable; }
-.mm-meetings__grid > .mm-mlist > .mm-chips { position: sticky; top: 0; z-index: 1; padding-bottom: 6px; background: var(--color-bg-main, var(--color-bg-canvas)); }
 @media (max-width: 1000px) {
   .mm-meetings__grid { grid-template-columns: minmax(0, 1fr); }
   .mm-mrail { flex-direction: row; width: auto; height: auto; min-height: 0; padding: 6px 12px; }
@@ -296,7 +352,7 @@ defineExpose({ refresh });
 .mm-mlist { display: grid; gap: 8px; align-content: start; min-width: 0; }
 /* 嵌套 grid 的隐式列是 auto，会被卡片里不换行的「项目 · 日期」撑宽、溢出左栏：每一层锁成 minmax(0, 1fr)，让它省略 */
 .mm-mlist, .mm-mcard { grid-template-columns: minmax(0, 1fr); }
-.mm-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.mm-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .mm-chip { height: 32px; padding: 0 12px; border-radius: var(--radius-pill); border: 1px solid var(--color-border); background: var(--color-bg-card); color: var(--color-text-primary); font: inherit; font-size: var(--font-size-md); cursor: pointer; white-space: nowrap; }
 .mm-chip span { color: var(--color-text-secondary); }
 .mm-chip:hover { border-color: var(--color-brand); }
@@ -327,6 +383,10 @@ defineExpose({ refresh });
 .mm-tag.ok { background: color-mix(in srgb, var(--color-success) 14%, transparent); color: var(--color-success); }
 .mm-tag.brand { background: color-mix(in srgb, var(--color-brand) 12%, transparent); color: var(--color-brand); }
 
+.mm-empty { display: grid; justify-items: center; gap: 10px; padding: 48px 24px; border: 1px dashed var(--color-border); border-radius: var(--radius-6); background: var(--color-bg-card); text-align: center; color: var(--color-text-secondary); }
+.mm-empty > i { font-size: 40px; opacity: .6; }
+.mm-empty h3 { margin: 0; color: var(--color-text-primary); font-size: 18px; }
+.mm-empty p { margin: 0; max-width: 560px; line-height: 1.7; font-size: var(--font-size-md); }
 .mm-placeholder { display: grid; place-items: center; gap: 8px; min-height: 360px; border: 1px dashed var(--color-border); border-radius: var(--radius-6); color: var(--color-text-secondary); font-size: var(--font-size-md); text-align: center; padding: 24px; }
 .mm-placeholder i { font-size: 36px; opacity: .6; }
 .mm-placeholder p { margin: 0; }

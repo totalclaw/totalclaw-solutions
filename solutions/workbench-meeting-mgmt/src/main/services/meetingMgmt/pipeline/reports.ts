@@ -7,7 +7,7 @@
 import { t as i18nT } from '@totalclaw/i18n';
 import type { MmMeeting, MmObjection, MmOrg, MmProject, MmReport, MmReportStats, MmTask } from '../../../../shared/meetingMgmt/types';
 import { summaryNarrativePrompt, weeklyNarrativePrompt } from './prompts';
-import { daysBetween, endOfDayMs, guardNumbers, isDateStr, localDateStr, numberTokens, parseLlmJson, randomId, truncate } from './util';
+import { allowedNumbers, daysBetween, endOfDayMs, guardNumbers, isDateStr, localDateStr, parseLlmJson, randomId, truncate } from './util';
 import type { MmLlm } from './types';
 
 /** 逾期：未开始 / 进行中且过了截止日当天（逾期是标记不是状态） */
@@ -124,7 +124,8 @@ export async function generateWeeklyReport(i: { project: MmProject; meetings: Mm
     meetingsThisPeriod: periodMeetings,
   };
   const factsText = JSON.stringify(facts);
-  const allowed = new Set(numberTokens(factsText));
+  // 统计材料：日期不给单个数字作证（材料里有 2026-12-09 不放过「9 项」）
+  const allowed = allowedNumbers(factsText, { strict: true });
   const n = await narrative<{ progress: string; focus: string }>(i.llm, weeklyNarrativePrompt(factsText), ['progress', 'focus'], allowed);
 
   const progress = n.progress || [
@@ -226,7 +227,8 @@ export async function generateProjectSummary(i: { project: MmProject; meetings: 
     changesAndArbitrations: { total: records.length, arbitrations, records: records.slice(0, 60) },
   };
   const factsText = JSON.stringify(facts);
-  const allowed = new Set(numberTokens(factsText));
+  // 统计材料：日期不给单个数字作证（材料里有 2026-12-09 不放过「9 项」）
+  const allowed = allowedNumbers(factsText, { strict: true });
   const n = await narrative<{ overall: string; lessons: string }>(i.llm, summaryNarrativePrompt(factsText, i.prompt), ['overall', 'lessons'], allowed);
 
   const overall = n.overall || i18nT('项目共召开 {p0} 场会议，形成 {p1} 项决议，派发 {p2} 项任务，按期完成 {p3} 项、延期完成 {p4} 项。', {

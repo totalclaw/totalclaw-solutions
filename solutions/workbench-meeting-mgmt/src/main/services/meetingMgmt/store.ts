@@ -46,6 +46,11 @@ export interface MmStoredState {
   setupDoneAt?: number;
   /** 首页「待跟进」的催办记录：待跟进 id → 最近一次（谁、什么时候、第几次） */
   nudges: Record<string, MmNudgeRecord>;
+  /**
+   * 企业微信智能机器人（2.2.0，在企微里直接和会议助手对话）：Bot ID 和开关。Secret 走系统加密另存（wecom-bot-secret.txt），这里没有。
+   * 不放进 settings：settings.get 手机页也能读，Bot ID 只给管理员在电脑端看。
+   */
+  wecomBot?: { botId: string; enabled: boolean };
 }
 
 export function newId(prefix: string): string {
@@ -139,6 +144,8 @@ export function normalizeState(raw: unknown): MmStoredState {
     demoLoaded: r.demoLoaded === true,
     mobileOn: r.mobileOn === true,
     ...(typeof r.setupDoneAt === 'number' && r.setupDoneAt > 0 ? { setupDoneAt: r.setupDoneAt } : {}),
+    ...(obj(r.wecomBot).botId && typeof obj(r.wecomBot).botId === 'string'
+      ? { wecomBot: { botId: String(obj(r.wecomBot).botId).slice(0, 200), enabled: obj(r.wecomBot).enabled === true } } : {}),
     nudges: Object.fromEntries(Object.entries(obj(r.nudges)).flatMap(([k, v]) => {
       const x = obj(v);
       return typeof x.at === 'number' && x.at > 0 && typeof x.by === 'string' && x.by
@@ -171,6 +178,7 @@ export class MeetingMgmtStore {
   secretPath(): string { return join(this.root(), 'wecom-secret.txt'); }
   webhookPath(): string { return join(this.root(), 'wecom-webhook.txt'); }
   cloudAsrKeyPath(): string { return join(this.root(), 'cloud-asr-key.txt'); }
+  botSecretPath(): string { return join(this.root(), 'wecom-bot-secret.txt'); }
 
   private sub(name: string, ...rest: string[]): string {
     const d = join(this.root(), name, ...rest);
@@ -261,6 +269,17 @@ export class MeetingMgmtStore {
   }
   writeCloudAsrKey(sealed: string | null): void {
     const f = this.cloudAsrKeyPath();
+    if (!sealed) { try { unlinkSync(f); } catch { /* 本来就没有 */ } return; }
+    writeFileAtomicSync(f, sealed, 0o600);
+  }
+
+  /** 企业微信智能机器人 Secret 的密文（2.2.0）；没有返回 '' */
+  readBotSecret(): string {
+    const f = this.botSecretPath();
+    try { return existsSync(f) ? readFileSync(f, 'utf-8').trim() : ''; } catch { return ''; }
+  }
+  writeBotSecret(sealed: string | null): void {
+    const f = this.botSecretPath();
     if (!sealed) { try { unlinkSync(f); } catch { /* 本来就没有 */ } return; }
     writeFileAtomicSync(f, sealed, 0o600);
   }

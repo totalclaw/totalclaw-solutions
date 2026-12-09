@@ -1,0 +1,556 @@
+// @vitest-environment happy-dom
+/**
+ * 会议智能管理 2.2.0 · 会议页（信息组织 + 智能体助手）：
+ * - 会议详情三层模板：环节条是唯一的二级导航（没有页签行），原来各页签的内容都能从对应环节打开；meeting_plan 链接落到「方案」；
+ * - 会议列表：选中 / 不选中时登记 mmHere；筛选、搜索、收起列表经 mmViewState 跨重新挂载保留；不带对象的导航回到列表；
+ * - 智能体助手只在对应的已有操作出现时出现，只调 assist.*（不调任何改数据的动作）；一句话建会议只填表、不建会议。
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia } from 'pinia';
+import type { MmMeeting } from '../../../shared/meetingMgmt/types';
+
+const dialogConfirm = vi.fn(async () => true);
+vi.mock('../../composables/useDialog', () => ({ useDialog: () => ({ confirm: dialogConfirm, prompt: vi.fn(async () => '') }) }));
+
+import MeetingDetail from './MeetingDetail.vue';
+import MeetingsTab from './MeetingsTab.vue';
+import MeetingCreateDialog from './MeetingCreateDialog.vue';
+import MinutesAsk from './MinutesAsk.vue';
+import PlanPanel from './PlanPanel.vue';
+import { mmBoot, mmHere, mmNav, resetMmSession } from './shared';
+import { clearPeopleCache, lastMeetingId, toLocalInput, type MmMeetingDetail } from './meetingUi';
+
+const $t = (s: string, args?: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k) => String(args?.[k] ?? k));
+
+/** 只读的动作（助手之外，界面打开时本来就会调的） */
+const READ_ACTIONS = new Set(['meeting.get', 'meeting.list', 'people.list', 'project.list']);
+const PEOPLE = { depts: [{ id: 'd1', name: '运营中心', leaderIds: ['u1'] }], people: [{ id: 'u1', name: '李娜', deptId: 'd1' }, { id: 'u2', name: '赵磊', deptId: 'd1' }, { id: 'u3', name: '孙浩', deptId: 'd1' }] };
+
+type Handlers = Record<string, (p: any) => unknown>;
+let wrappers: VueWrapper[] = [];
+function setup(handlers: Handlers) {
+  const calls: Array<[string, any]> = [];
+  const invoke = vi.fn(async (action: string, payload: any) => {
+    calls.push([action, payload]);
+    const fn = handlers[action] ?? (action === 'people.list' ? () => PEOPLE : undefined);
+    if (!fn) throw new Error(`unexpected action ${action}`);
+    return fn(payload);
+  });
+  (window as any).electronAPI = { workbenches: { meetingMgmt: { invoke, onEvent: () => () => {} } } };
+  return {
+    calls,
+    names: () => calls.map((c) => c[0]),
+    last: (a: string) => calls.filter((c) => c[0] === a).at(-1)?.[1],
+    /** 从第 from 次调用起，除了只读动作和 assist.* 以外还调了什么 */
+    writesSince: (from: number) => calls.slice(from).map((c) => c[0]).filter((n) => !READ_ACTIONS.has(n) && !n.startsWith('assist.')),
+  };
+}
+function mountIt(component: any, props: Record<string, unknown> = {}) {
+  const w = mount(component, { props, global: { plugins: [createPinia()], mocks: { $t } }, attachTo: document.body });
+  wrappers.push(w);
+  return w;
+}
+function bootAs(personId: string, name: string) {
+  mmBoot.value = {
+    me: { person: { id: personId, name, deptId: 'd1' }, isAdmin: false, canCreateProject: false },
+    org: { source: 'demo', deptCount: 1, peopleCount: 3 },
+    settings: { adminIds: ['admin'], projectCreatorIds: [], confirmTimeoutHours: 24, dueRemindDays: 1, trackCycleDays: 7, reportCycleDays: 7, wecom: { corpId: '', agentId: '', hasSecret: false }, ai: { asr: 'local', voiceprintThreshold: 0.55 } },
+    wecomConnected: false, mobile: { running: false }, badges: { home: 0, meetings: 0, tasks: 0 },
+  } as any;
+}
+afterEach(() => {
+  wrappers.forEach((w) => w.unmount());
+  wrappers = [];
+  delete (window as any).electronAPI;
+  mmBoot.value = null;
+  mmNav.value = { tab: 'home', seq: 0 };
+  lastMeetingId.value = '';
+  resetMmSession();
+  clearPeopleCache();
+  document.body.innerHTML = '';
+  vi.restoreAllMocks();
+});
+
+function meeting(over: Partial<MmMeeting> = {}): MmMeeting {
+  return {
+    id: 'm1', projectId: 'p1', title: '客户沟通会', time: Date.now(), source: 'offline', hostId: 'u1', attendeeIds: ['u1', 'u2', 'u3'],
+    createdBy: 'u1', createdAt: 0, status: 'pending_review', files: [{ id: 'f', name: 'a.m4a', kind: 'audio', size: 1, path: '/x', uploadedAt: 0 }],
+    speakers: [{ label: 'S1', personId: 'u1' }, { label: 'S2', personId: 'u2' }],
+    segments: [
+      { id: 'a', start: 0, end: 3, speakerLabel: 'S1', text: '开会，先过进度' },
+      { id: 'b', start: 4, end: 8, speakerLabel: 'S2', text: '接口文档我周五前给' },
+      { id: 'c', start: 9, end: 12, speakerLabel: 'S1', text: '好，预算按 30 万' },
+    ],
+    topics: [], decisions: [{ id: 'x1', text: '赵磊周五前给接口文档', segmentIds: ['b'] }], summaryLines: [],
+    confirmations: [{ personId: 'u1', status: 'confirmed' }, { personId: 'u2', status: 'confirmed' }], taskIds: [],
+    process: { stage: 'done', progress: 100, finishedAt: 1, log: [{ at: 1, text: '转写完成' }] },
+    ...over,
+  } as MmMeeting;
+}
+function detailOf(m: MmMeeting, my: Partial<MmMeetingDetail['my']> = {}, extra: Partial<MmMeetingDetail> = {}): MmMeetingDetail {
+  return {
+    meeting: m, projectName: '数字化工厂一期', projectStatus: 'active', projects: [{ id: 'p1', name: '数字化工厂一期', status: 'active' }],
+    names: { u1: { name: '李娜', deptName: '运营中心' }, u2: { name: '赵磊', deptName: '运营中心' }, u3: { name: '孙浩', deptName: '运营中心' } },
+    my: { isHost: false, isSpeaker: false, isPlanOwner: false, myLabels: [], ...my },
+    confirm: { done: m.confirmations.filter((c) => c.status === 'confirmed').length, total: m.confirmations.length }, tasks: [], ...extra,
+  };
+}
+const PLAN = { items: [{ id: 'pi_1', deptId: 'd1', title: '设备清单', standard: '清单', due: '2026-12-10' }], summary: '概述', generatedAt: 1, ownerIds: ['u1'] };
+const TASK = { id: 't1', title: '给接口文档', deptName: '运营中心', assigneeName: '赵磊', due: '2026-12-12', status: 'not_started', percent: 20, overdue: false, overdueDays: 0 };
+
+describe('会议详情：环节条是唯一的二级导航', () => {
+  it('没有页签行；每个 role=tab 都是环节条上的环节；还没到的环节不能点', async () => {
+    bootAs('u1', '李娜');
+    setup({ 'meeting.get': () => detailOf(meeting({ status: 'pending_confirm', confirmations: [{ personId: 'u1', status: 'confirmed' }, { personId: 'u2', status: 'pending' }] }), { isHost: true, myLabels: ['S1'] }) });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('.mm-dt__tabs').exists()).toBe(false);
+    // 除了发言列表自己的「我的 / 全部」切换，页面上的 tab 全在吸顶头的环节条里，每个对应一个环节
+    const inContent = (el: Element) => !!el.closest('[data-test="mm-minutes"]');
+    const tabs = w.findAll('[role="tab"]').filter((t) => !inContent(t.element));
+    expect(tabs.length).toBe(3);
+    expect(w.findAll('[data-test="mm-meeting-steps"] .mm-stages [role="tab"]').length).toBe(tabs.length);
+    for (const t of tabs) expect(t.attributes('data-stage')).toBeTruthy();
+    expect(w.findAll('[role="tablist"]').filter((t) => !inContent(t.element)).length).toBe(1);
+    // 打开落在当前环节「发言确认」
+    expect(w.find('[data-test="mm-dtab-confirm"]').classes()).toContain('on');
+    expect(w.find('[data-test="mm-stage-content"]').attributes('data-stage')).toBe('confirm');
+    expect(w.find('[data-test="mm-stage-lead"]').text()).toContain('每位发言人确认自己说的话');
+    // 终审 / 定稿 / 方案 / 已派发还没到：没有按钮
+    for (const k of ['review', 'final', 'plan', 'dispatched']) {
+      const step = w.find(`[data-test="mm-step-${k}"]`);
+      expect(step.find('button').exists()).toBe(false);
+      expect(step.find('[aria-disabled="true"]').exists()).toBe(true);
+    }
+    // 环节外面包了说明（悬停看这一步做什么）
+    expect(w.find('[data-test="mm-step-review"] [data-test="mm-term-step:review"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-term-meeting:pending_confirm"] [data-test="mm-meeting-status"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-term-role:host"]').text()).toContain('主持人 李娜');
+  });
+
+  it('原来各页签的内容都能从环节打开：纪要 / 发言确认 / 文件 / 处理记录 / 方案 / 关联任务', async () => {
+    bootAs('u1', '李娜');
+    const m = meeting({ status: 'dispatched', plan: PLAN as any, taskIds: ['t1'], finalizedAt: 1, finalizedBy: 'u1' });
+    setup({ 'meeting.get': () => detailOf(m, { isHost: true, isPlanOwner: true, myLabels: ['S1'] }, { tasks: [TASK as any] }) });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    // 已派发 = 原「关联任务」，打开就在这
+    expect(w.find('[data-test="mm-dtab-tasks"]').classes()).toContain('on');
+    expect(w.find('[data-test="mm-meeting-tasks"]').exists()).toBe(true);
+    // 关联任务用统一的对象链接，点了经 openLink 去任务
+    await w.find('[data-test="mm-meeting-task-t1"]').trigger('click');
+    expect(mmNav.value.tab).toBe('tasks');
+    expect(mmNav.value.link).toEqual({ kind: 'task', id: 't1' });
+    // 纪要（原「纪要内容」）：在定稿环节，沿用 mm-dtab-minutes
+    await w.find('[data-test="mm-dtab-minutes"]').trigger('click');
+    expect(w.find('[data-test="mm-dtab-minutes"]').attributes('data-stage')).toBe('final');
+    expect(w.find('[data-test="mm-minutes"]').attributes('data-view')).toBe('topics');
+    expect(w.find('[data-test="mm-decisions"]').exists()).toBe(true);
+    // 发言确认
+    await w.find('[data-test="mm-dtab-confirm"]').trigger('click');
+    expect(w.find('[data-test="mm-confirm-table"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-minutes"]').attributes('data-view')).toBe('speeches');
+    // 上传 = 原「文件与处理记录」的文件部分
+    await w.find('[data-test="mm-dtab-files"]').trigger('click');
+    expect(w.find('[data-test="mm-file-export-f"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-files-export-audio"]').exists()).toBe(true);
+    // 处理记录：第三层，默认收起，点开才有
+    expect(w.find('.mm-log').exists()).toBe(false);
+    await w.find('[data-test="mm-process-log-toggle"]').trigger('click');
+    expect(w.find('.mm-log').text()).toContain('转写完成');
+    // 已经过去的终审：给一条记录
+    await w.find('[data-test="mm-dtab-review"]').trigger('click');
+    expect(w.find('[data-test="mm-review-record"]').text()).toContain('李娜');
+    expect(w.find('[data-test="mm-review-record"]').text()).toContain('审核通过');
+    // 方案
+    await w.find('[data-test="mm-dtab-plan"]').trigger('click');
+    await flushPromises();
+    expect(w.findComponent(PlanPanel).exists()).toBe(true);
+    // 归属路径：项目 › 本会议（项目可点）
+    expect(w.find('[data-test="mm-meeting-projects"]').text()).toContain('数字化工厂一期');
+    await w.find('[data-test="mm-crumb-project"]').trigger('click');
+    expect(mmNav.value.link).toEqual({ kind: 'project', id: 'p1' });
+  });
+
+  it('处理中：重新转写在「处理」环节；处理记录可以从上传区的「查看记录」展开', async () => {
+    bootAs('u1', '李娜');
+    setup({ 'meeting.get': () => detailOf(meeting({ status: 'pending_review' }), { isHost: true, myLabels: ['S1'] }) });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-dtab-minutes"]').attributes('data-stage')).toBe('review');
+    await w.find('[data-test="mm-dtab-process"]').trigger('click');
+    expect(w.find('[data-test="mm-reprocess"]').exists()).toBe(true);
+    // 纪要已经在「终审」：处理环节只留记录 + 去看纪要
+    expect(w.find('[data-test="mm-minutes"]').exists()).toBe(false);
+    await w.find('[data-test="mm-process-goto-minutes"]').trigger('click');
+    expect(w.find('[data-test="mm-stage-content"]').attributes('data-stage')).toBe('review');
+  });
+
+  it('通知带着老页签名 / 段落打开：files → 上传、tasks → 已派发、段落 → 发言确认并高亮', async () => {
+    bootAs('u1', '李娜');
+    setup({ 'meeting.get': () => detailOf(meeting(), { isHost: true, myLabels: ['S1'] }) });
+    const w1 = mountIt(MeetingDetail, { meetingId: 'm1', focus: { tab: 'files', seq: 1 } });
+    await flushPromises();
+    expect(w1.find('[data-test="mm-dtab-files"]').classes()).toContain('on');
+    const w2 = mountIt(MeetingDetail, { meetingId: 'm1', focus: { anchor: 'b', seq: 2 } });
+    await flushPromises();
+    expect(w2.find('[data-test="mm-dtab-confirm"]').classes()).toContain('on');
+    expect(w2.find('[data-test="mm-seg-b"]').classes()).toContain('hl');
+    // 换环节：上一处的高亮不带过去
+    await w2.find('[data-test="mm-dtab-minutes"]').trigger('click');
+    expect(w2.find('.hl').exists()).toBe(false);
+  });
+
+  it('自己审核通过后跟到新的当前环节（定稿）；别处的刷新不把人拽走', async () => {
+    bootAs('u1', '李娜');
+    let cur = meeting();
+    const h = setup({
+      'meeting.get': () => detailOf(cur, { isHost: true, myLabels: ['S1'] }),
+      'meeting.review.approve': () => { cur = meeting({ status: 'finalized', finalizedAt: 1, finalizedBy: 'u1' }); return { ok: true }; },
+    });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-stage="review"][role="tab"]').classes()).toContain('on');
+    await w.find('[data-test="mm-action-approve"]').trigger('click');
+    await flushPromises();
+    expect(h.names()).toContain('meeting.review.approve');
+    expect(w.find('[data-stage="final"][role="tab"]').classes()).toContain('on');
+    // 看着「上传」时别处改了会议：刷新后还停在「上传」
+    await w.find('[data-test="mm-dtab-files"]').trigger('click');
+    cur = meeting({ status: 'ended', finalizedAt: 1 });
+    await (w.vm as any).refresh();
+    await flushPromises();
+    expect(w.find('[data-test="mm-dtab-files"]').classes()).toContain('on');
+  });
+});
+
+describe('会议列表：链接、mmHere、mmViewState', () => {
+  const cards = [
+    { id: 'm1', title: '客户沟通会', projectName: '数字化工厂一期', time: 0, status: 'plan_confirm', needsMe: true },
+    { id: 'm2', title: '华东扩产专题会', projectName: '华东', time: 0, status: 'processing', needsMe: false },
+  ];
+  function listHandlers(): Handlers {
+    return {
+      'meeting.list': (p: any) => {
+        const hit = cards.filter((c) => !p.q || c.title.includes(p.q) || c.projectName.includes(p.q));
+        return p.filter === 'todo' ? hit.filter((c) => c.needsMe) : p.filter === 'processing' ? hit.filter((c) => c.status === 'processing') : p.filter === 'final' ? [] : hit;
+      },
+      'meeting.get': (p: any) => detailOf(meeting({ id: p.id, status: p.id === 'm1' ? 'plan_confirm' : 'pending_review', plan: PLAN as any }), { isPlanOwner: true, isHost: true }),
+    };
+  }
+
+  it('meeting_plan 链接落到「方案」环节', async () => {
+    bootAs('u1', '李娜');
+    setup(listHandlers());
+    mmNav.value = { tab: 'meetings', link: { kind: 'meeting_plan', id: 'm1' }, seq: 5 };
+    const w = mountIt(MeetingsTab);
+    await flushPromises();
+    expect(w.find('[data-test="mm-meeting-m1"]').classes()).toContain('on');
+    expect(w.find('[data-test="mm-dtab-plan"]').classes()).toContain('on');
+    expect(w.findComponent(PlanPanel).exists()).toBe(true);
+  });
+
+  it('选中 / 换会议登记 mmHere；不带对象的导航回到列表（不选中、mmHere 清空）；带对象的导航再选中', async () => {
+    bootAs('u1', '李娜');
+    setup(listHandlers());
+    const w = mountIt(MeetingsTab);
+    await flushPromises();
+    expect(mmHere.value).toEqual({ kind: 'meeting', id: 'm1' });
+    await w.find('[data-test="mm-meeting-m2"]').trigger('click');
+    await flushPromises();
+    expect(mmHere.value).toEqual({ kind: 'meeting', id: 'm2' });
+    // 点顶部「会议」页签（不带对象）：回到列表
+    mmNav.value = { tab: 'meetings', seq: mmNav.value.seq + 1 };
+    await flushPromises();
+    expect(w.find('[data-test="mm-meeting-detail"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-meeting-placeholder"]').exists()).toBe(true);
+    expect(mmHere.value).toBeNull();
+    // 列表刷新也不自动选中
+    await (w.vm as any).refresh();
+    await flushPromises();
+    expect(w.find('[data-test="mm-meeting-detail"]').exists()).toBe(false);
+    mmNav.value = { tab: 'meetings', link: { kind: 'meeting', id: 'm2' }, seq: mmNav.value.seq + 1 };
+    await flushPromises();
+    expect(w.find('[data-test="mm-meeting-m2"]').classes()).toContain('on');
+    expect(mmHere.value).toEqual({ kind: 'meeting', id: 'm2' });
+  });
+
+  it('筛选、搜索、收起列表经 mmViewState 跨重新挂载保留；「返回」带回来不清筛选，别处点进来清', async () => {
+    bootAs('u1', '李娜');
+    const h = setup(listHandlers());
+    const w = mountIt(MeetingsTab);
+    await flushPromises();
+    await w.find('[data-test="mm-meeting-filter-processing"]').trigger('click');
+    await w.find('[data-test="mm-meeting-search"]').setValue('华东');
+    await w.find('[data-test="mm-meeting-m2"]').trigger('click');
+    await flushPromises();
+    await w.find('[data-test="mm-meeting-list-collapse"]').trigger('click');
+    expect(w.find('[data-test="mm-meeting-list-expand"]').exists()).toBe(true);
+    w.unmount();
+    wrappers = wrappers.filter((x) => x !== w);
+
+    const w2 = mountIt(MeetingsTab);
+    await flushPromises();
+    expect(w2.find('[data-test="mm-meeting-filter-processing"]').attributes('aria-pressed')).toBe('true');
+    expect((w2.find('[data-test="mm-meeting-search"]').element as HTMLInputElement).value).toBe('华东');
+    expect(h.calls.filter((c) => c[0] === 'meeting.list').at(-1)?.[1]).toMatchObject({ q: '华东' });
+    // 打开着会议时列表还收着；点窄栏展开（不再记成收起）
+    expect(w2.find('[data-test="mm-meeting-list-expand"]').exists()).toBe(true);
+    await w2.find('[data-test="mm-meeting-list-expand"]').trigger('click');
+    expect(w2.find('[data-test="mm-meeting-list-expand"]').exists()).toBe(false);
+
+    // 「返回」带回 m1（不在当前筛选里）：筛选原样
+    mmNav.value = { tab: 'meetings', link: { kind: 'meeting', id: 'm1' }, seq: mmNav.value.seq + 1, back: true };
+    await flushPromises();
+    expect(w2.find('[data-test="mm-meeting-filter-processing"]').attributes('aria-pressed')).toBe('true');
+    // 别处点进来（不是返回）：清掉筛选让它露出来
+    mmNav.value = { tab: 'meetings', link: { kind: 'meeting', id: 'm1' }, seq: mmNav.value.seq + 1 };
+    await flushPromises();
+    expect(w2.find('[data-test="mm-meeting-filter-all"]').attributes('aria-pressed')).toBe('true');
+    expect((w2.find('[data-test="mm-meeting-search"]').element as HTMLInputElement).value).toBe('');
+  });
+
+  it('空状态各只有一个按钮：没有会议 →「建一场会议」；筛掉了 →「清除筛选」', async () => {
+    bootAs('u1', '李娜');
+    setup({ 'meeting.list': () => [], 'project.list': () => [] });
+    const w = mountIt(MeetingsTab);
+    await flushPromises();
+    const empty = w.find('[data-test="mm-meeting-empty"]');
+    expect(empty.exists()).toBe(true);
+    expect(empty.findAll('button').length).toBe(1);
+    await empty.find('[data-test="mm-meeting-empty-create"]').trigger('click');
+    expect(document.body.querySelector('[data-test="mm-create-dialog"]')).not.toBeNull();
+    w.unmount();
+    wrappers = wrappers.filter((x) => x !== w);
+    resetMmSession();
+
+    setup(listHandlers());
+    const w2 = mountIt(MeetingsTab);
+    await flushPromises();
+    await w2.find('[data-test="mm-meeting-filter-final"]').trigger('click');
+    const fe = w2.find('[data-test="mm-meeting-filtered-empty"]');
+    expect(fe.findAll('button').length).toBe(1);
+    await fe.find('[data-test="mm-meeting-clear-filters"]').trigger('click');
+    expect(w2.find('[data-test="mm-meeting-filter-all"]').attributes('aria-pressed')).toBe('true');
+    expect(w2.find('[data-test="mm-meeting-m1"]').exists()).toBe(true);
+  });
+});
+
+describe('智能体助手：出现条件和对应的已有操作一致，只调 assist.*', () => {
+  it('「AI 帮我过一遍我的发言」：只给还没确认、有本人发言的发言人（和「确认我的发言」同时出现）；点引用定位到那一段', async () => {
+    bootAs('u2', '赵磊');
+    const m = meeting({ status: 'pending_confirm', confirmations: [{ personId: 'u1', status: 'confirmed' }, { personId: 'u2', status: 'pending' }] });
+    const brief = {
+      points: [{ text: '接口文档周五前给', citations: [{ segmentId: 'b', quote: '接口文档我周五前给', start: 4, speakerName: '赵磊' }] }],
+      assigned: [{ text: '给接口文档', citations: [{ segmentId: 'b', quote: '我周五前给' }] }],
+      suspicious: [{ segmentId: 'c', reason: '数字可能听错' }],
+    };
+    const h = setup({ 'meeting.get': () => detailOf(m, { isSpeaker: true, myLabels: ['S2'] }), 'assist.meeting.brief': () => brief });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-action-confirm"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-assist-brief"]').exists()).toBe(false);
+    const from = h.calls.length;
+    await w.find('[data-test="mm-assist-brief-run"]').trigger('click');
+    await flushPromises();
+    expect(h.last('assist.meeting.brief')).toEqual({ id: 'm1' });
+    const card = w.find('[data-test="mm-assist-brief"]');
+    expect(card.text()).toContain('我说的要点');
+    expect(card.text()).toContain('交给我的事');
+    expect(card.text()).toContain('建议重点核对');
+    expect(card.text()).toContain('数字可能听错');
+    // 核对项是别人的段：切到全部发言并高亮
+    await card.find('[data-test="mm-assist-brief-check-c"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-seg-c"]').classes()).toContain('hl');
+    await card.findAll('[data-test="mm-cite-b"]')[0]!.trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-seg-b"]').classes()).toContain('hl');
+    expect(w.find('[data-test="mm-seg-c"]').classes()).not.toContain('hl');
+    await card.find('[data-test="mm-assist-brief-regen"]').trigger('click');
+    await flushPromises();
+    expect(h.writesSince(from)).toEqual([]);
+
+    // 已确认 / 没有本人发言 / 项目只读：和「确认我的发言」一起不出现
+    const cases: Array<[MmMeetingDetail, boolean]> = [
+      [detailOf(meeting({ status: 'pending_confirm', confirmations: [{ personId: 'u2', status: 'confirmed' }] }), { isSpeaker: true, myLabels: ['S2'] }), false],
+      [detailOf(meeting({ status: 'pending_confirm', segments: [meeting().segments[0]!], confirmations: [{ personId: 'u2', status: 'pending' }] }), { isSpeaker: true, myLabels: ['S2'] }), true],
+      [detailOf(m, { isSpeaker: true, myLabels: ['S2'] }, { projectStatus: 'closing' as any }), false],
+    ];
+    for (const [dt, confirmShown] of cases) {
+      setup({ 'meeting.get': () => dt });
+      const x = mountIt(MeetingDetail, { meetingId: 'm1' });
+      await flushPromises();
+      await x.find('[data-test="mm-dtab-confirm"]').trigger('click');
+      expect(x.find('[data-test="mm-action-confirm"]').exists()).toBe(confirmShown);
+      expect(x.find('[data-test="mm-assist-brief-run"]').exists()).toBe(false);
+    }
+  });
+
+  it('「问纪要」：有转写内容就有（任何能看的人）；带上最近几轮问答；找不到依据时照答案原样显示；只调 assist.meeting.ask', async () => {
+    bootAs('u3', '孙浩');
+    let n = 0;
+    const h = setup({
+      'meeting.get': () => detailOf(meeting(), {}),
+      'assist.meeting.ask': (p: any) => (++n === 1
+        ? { answer: '赵磊负责，周五前给', citations: [{ segmentId: 'b', quote: '接口文档我周五前给' }], noAnswer: false }
+        : { answer: '纪要里没有提到这件事', citations: [], noAnswer: true }),
+    });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    // 不是主持人也不是发言人，照样能问；问纪要在纪要所处的环节（终审）
+    expect(w.find('[data-test="mm-stage-content"]').attributes('data-stage')).toBe('review');
+    const from = h.calls.length;
+    await w.find('[data-test="mm-assist-ask-input"]').setValue('接口文档谁负责？');
+    await w.find('[data-test="mm-assist-ask-send"]').trigger('click');
+    await flushPromises();
+    expect(h.last('assist.meeting.ask')).toEqual({ id: 'm1', question: '接口文档谁负责？' });
+    expect(w.find('[data-test="mm-assist-ask-answer"]').text()).toBe('赵磊负责，周五前给');
+    await w.find('[data-test="mm-assist-ask"] [data-test="mm-cite-b"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-seg-b"]').classes()).toContain('hl');
+    // 第二问：带上第一轮
+    await w.find('[data-test="mm-assist-ask-input"]').setValue('预算多少？');
+    await w.find('[data-test="mm-assist-ask-input"]').trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+    expect(h.last('assist.meeting.ask')).toEqual({ id: 'm1', question: '预算多少？', history: [{ question: '接口文档谁负责？', answer: '赵磊负责，周五前给' }] });
+    expect(w.find('[data-test="mm-assist-ask-noanswer"]').text()).toBe('纪要里没有提到这件事');
+    expect(h.writesSince(from)).toEqual([]);
+
+    // 还没有转写内容：没有问纪要
+    setup({ 'meeting.get': () => detailOf(meeting({ status: 'processing', segments: [], process: { stage: 'transcribe', progress: 10 } as any }), { isHost: true }) });
+    const w2 = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w2.find('[data-test="mm-assist-ask-input"]').exists()).toBe(false);
+  });
+
+  it('「问纪要」换会议时清空', async () => {
+    bootAs('u1', '李娜');
+    setup({ 'assist.meeting.ask': () => ({ answer: '有', citations: [], noAnswer: false }) });
+    const w = mountIt(MinutesAsk, { detail: detailOf(meeting()) });
+    await w.find('[data-test="mm-assist-ask-input"]').setValue('有吗');
+    await w.find('[data-test="mm-assist-ask-send"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-assist-ask"]').exists()).toBe(true);
+    await w.setProps({ detail: detailOf(meeting({ id: 'm2' })) });
+    expect(w.find('[data-test="mm-assist-ask"]').exists()).toBe(false);
+  });
+
+  it('「终审前检查」：只给终审中的主持人（和「审核通过」同时出现）；问题带类型、能跳到段落 / 决议；没问题写「没发现问题」', async () => {
+    bootAs('u1', '李娜');
+    let items: any[] = [
+      { kind: 'decision_no_owner', text: '「周五前给接口文档」没写谁负责', segmentIds: [], decisionId: 'x1' },
+      { kind: 'number_conflict', text: '预算前后说法不一', segmentIds: ['c'] },
+    ];
+    const h = setup({ 'meeting.get': () => detailOf(meeting(), { isHost: true, myLabels: ['S1'] }), 'assist.meeting.precheck': () => ({ items }) });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-action-approve"]').exists()).toBe(true);
+    const from = h.calls.length;
+    await w.find('[data-test="mm-assist-precheck-run"]').trigger('click');
+    await flushPromises();
+    expect(h.last('assist.meeting.precheck')).toEqual({ id: 'm1' });
+    const card = w.find('[data-test="mm-assist-precheck"]');
+    expect(card.find('[data-test="mm-assist-precheck-item-0"]').text()).toContain('决议没有负责人');
+    expect(card.find('[data-test="mm-assist-precheck-item-1"]').text()).toContain('数字对不上');
+    await card.find('[data-test="mm-assist-precheck-decision-x1"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-seg-b"]').classes()).toContain('hl');
+    await card.find('[data-test="mm-cite-c"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-seg-c"]').classes()).toContain('hl');
+    items = [];
+    await card.find('[data-test="mm-assist-precheck-regen"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-assist-precheck-ok"]').text()).toBe('没发现问题');
+    expect(h.writesSince(from)).toEqual([]);
+
+    // 不是主持人 / 项目只读 / 还没到终审：和「审核通过」一起不出现
+    const cases: MmMeetingDetail[] = [
+      detailOf(meeting(), { isSpeaker: true, myLabels: ['S2'] }),
+      detailOf(meeting(), { isHost: true }, { projectStatus: 'archived' as any }),
+      detailOf(meeting({ status: 'finalized', finalizedAt: 1 }), { isHost: true }),
+    ];
+    for (const dt of cases) {
+      setup({ 'meeting.get': () => dt });
+      const x = mountIt(MeetingDetail, { meetingId: 'm1' });
+      await flushPromises();
+      expect(x.find('[data-test="mm-action-approve"]').exists()).toBe(false);
+      expect(x.find('[data-test="mm-assist-precheck-run"]').exists()).toBe(false);
+      const review = x.find('[data-stage="review"][role="tab"]');
+      if (review.exists()) { await review.trigger('click'); expect(x.find('[data-test="mm-assist-precheck-run"]').exists()).toBe(false); }
+    }
+  });
+});
+
+describe('新建会议 · 一句话建会议', () => {
+  it('「AI 帮我填」只把草稿填进表单，不调 meeting.create；提示、上次没办完的任务只读展示；点「创建会议」才建', async () => {
+    bootAs('u1', '李娜');
+    const at = new Date(2026, 11, 20, 15, 0).getTime();
+    const h = setup({
+      'project.list': () => [{ id: 'p1', name: '数字化工厂一期', status: 'active' }, { id: 'p2', name: '华东', status: 'active' }],
+      'assist.meeting.draft': () => ({
+        title: '接口联调对齐会', time: at, hostId: 'u2', attendeeIds: ['u2', 'u3'], projectIds: ['p1', 'p9'],
+        carryOver: [{ taskId: 't1', title: '给接口文档', assigneeName: '赵磊', status: 'in_progress' }],
+        hints: ['「小王」在组织里没找到，没有加进参会人'],
+      }),
+      'meeting.create': () => ({ id: 'new1' }),
+    });
+    const w = mountIt(MeetingCreateDialog);
+    await flushPromises();
+    const root = () => document.body;
+    const input = root().querySelector('[data-test="mm-assist-meeting-draft-input"]') as HTMLInputElement;
+    input.value = '周日下午三点和赵磊、孙浩对接口，赵磊主持';
+    input.dispatchEvent(new Event('input'));
+    await flushPromises();
+    (root().querySelector('[data-test="mm-assist-meeting-draft-run"]') as HTMLElement).click();
+    await flushPromises();
+    expect(h.last('assist.meeting.draft')).toEqual({ text: '周日下午三点和赵磊、孙浩对接口，赵磊主持' });
+    expect(h.names()).not.toContain('meeting.create');
+    expect((root().querySelector('[data-test="mm-create-title"]') as HTMLInputElement).value).toBe('接口联调对齐会');
+    expect((root().querySelector('[data-test="mm-create-clock"]') as HTMLInputElement).value).toBe('15:00');
+    expect((root().querySelector('[data-test="mm-create-project-p1"]') as HTMLInputElement).checked).toBe(true);
+    expect((root().querySelector('[data-test="mm-create-project-p2"]') as HTMLInputElement).checked).toBe(false);
+    expect((root().querySelector('[data-test="mm-create-person-u3"] input') as HTMLInputElement).checked).toBe(true);
+    expect(root().querySelector('[data-test="mm-assist-meeting-draft-hints"]')!.textContent).toContain('小王');
+    expect(root().querySelector('[data-test="mm-assist-meeting-draft-carry-t1"]')!.textContent).toContain('给接口文档');
+    expect(root().querySelector('[data-test="mm-assist-meeting-draft"]')!.textContent).toContain('这些项目上次会议还没办完的任务');
+    expect(h.writesSince(0)).toEqual([]);
+    // 用户自己点「创建会议」才建，按填好的表单
+    (root().querySelector('[data-test="mm-create-submit"]') as HTMLElement).click();
+    await flushPromises();
+    expect(h.last('meeting.create')).toMatchObject({ title: '接口联调对齐会', time: new Date(toLocalInput(at)).getTime(), hostId: 'u2', projectIds: ['p1'] });
+    expect([...h.last('meeting.create').attendeeIds].sort()).toEqual(['u2', 'u3']);
+    expect(w.emitted('created')?.[0]).toEqual(['new1']);
+  });
+
+  it('时间说不清（null）不动原来的时间；AI 出错显示原因、表单不变', async () => {
+    bootAs('u1', '李娜');
+    let fail = false;
+    setup({
+      'project.list': () => [],
+      'assist.meeting.draft': () => {
+        if (fail) throw new Error('AI 暂时不可用');
+        return { title: '周会', time: null, hostId: '', attendeeIds: [], projectIds: [], carryOver: [], hints: [] };
+      },
+    });
+    mountIt(MeetingCreateDialog);
+    await flushPromises();
+    const clock = () => (document.body.querySelector('[data-test="mm-create-clock"]') as HTMLInputElement).value;
+    const before = clock();
+    const input = document.body.querySelector('[data-test="mm-assist-meeting-draft-input"]') as HTMLInputElement;
+    input.value = '开个周会';
+    input.dispatchEvent(new Event('input'));
+    await flushPromises();
+    (document.body.querySelector('[data-test="mm-assist-meeting-draft-run"]') as HTMLElement).click();
+    await flushPromises();
+    expect((document.body.querySelector('[data-test="mm-create-title"]') as HTMLInputElement).value).toBe('周会');
+    expect(clock()).toBe(before);
+    fail = true;
+    (document.body.querySelector('[data-test="mm-assist-meeting-draft-regen"]') as HTMLElement).click();
+    await flushPromises();
+    expect(document.body.querySelector('[data-test="mm-assist-meeting-draft-error"]')?.textContent).toContain('AI 暂时不可用');
+    expect((document.body.querySelector('[data-test="mm-create-title"]') as HTMLInputElement).value).toBe('周会');
+  });
+});

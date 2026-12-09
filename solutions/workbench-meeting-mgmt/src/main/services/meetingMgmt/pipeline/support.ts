@@ -5,7 +5,7 @@
  * 一批最多 12 项一次调用；某一批没出来就跳过这一批（返回里没有那几项，界面提示「有几项没生成出来」），不整体失败。
  * 叙述里材料没有的数字整句删掉（guardNumbers），防止模型编日期、数量。
  */
-import { guardNumbers, numberTokens, parseLlmJson, truncate } from './util';
+import { allowedNumbers, guardNumbers, parseLlmJson, truncate } from './util';
 import { supportPrompt } from './prompts';
 import type { MmLlm } from './types';
 
@@ -43,7 +43,7 @@ export async function generateSupport(i: { items: SupportTaskInput[]; context?: 
       const text = typeof it?.support === 'string' ? it.support.trim() : '';
       if (!text) continue;
       // 材料里有的数字（截止日期、交付标准、会议里的数字）才能出现在建议里
-      const allowed = new Set([...numberTokens(`${task.title} ${task.standard || ''} ${task.due || ''}`), ...numberTokens(context)]);
+      const allowed = allowedNumbers([`${task.title} ${task.standard || ''} ${task.due || ''}`, context]);
       const guarded = guardNumbers(text, allowed).text;
       if (guarded) out[task.key] = guarded.slice(0, MAX_CHARS);
     }

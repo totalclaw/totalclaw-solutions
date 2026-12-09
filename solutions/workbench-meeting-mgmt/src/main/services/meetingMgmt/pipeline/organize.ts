@@ -9,7 +9,7 @@ import type { MmDecision, MmSegment, MmTopic } from '../../../../shared/meetingM
 import { CN_SOURCE_UNITS, DECISION_WORDS } from './matchWords';
 import { extractNumericTokens } from './proofread';
 import { organizePrompt } from './prompts';
-import { fmtClock, guardNumbers, numberTokens, parseLlmJson, splitSentences, truncate } from './util';
+import { allowedNumbers, fmtClock, guardNumbers, numberAllowed, numberTokens, parseLlmJson, splitSentences, truncate } from './util';
 import type { MmLlm } from './types';
 
 export interface OrganizeInput {
@@ -159,7 +159,8 @@ const SOURCE_UNITS = new Set(CN_SOURCE_UNITS);
  * 这些都是原文里有的数，要认：两个字以上的中文数字都算；单个数字字后面跟着量词 / 单位才算（「一致」「统一」里的「一」不算）。
  */
 export function sourceNumberTokens(text: string): Set<string> {
-  const out = new Set(numberTokens(text));
+  // 会议原话里的日期 / 时刻，拆开的月、日、时、分也算原文有的数（决议常只写「15 号前」）
+  const out = allowedNumbers(text);
   const add = (v: number): void => { if (Number.isFinite(v)) out.add(String(Math.round(v * 100) / 100)); };
   for (const m of text.matchAll(CN_NUM_RUN_RE)) {
     const run = m[0];
@@ -193,7 +194,7 @@ export function validateOrganize(raw: any, segments: MmSegment[]): { topics: MmT
   for (const d of Array.isArray(raw.decisions) ? raw.decisions : []) {
     const text = typeof d === 'string' ? d.trim() : typeof d?.text === 'string' ? d.text.trim() : '';
     if (text.length < 4 || text.length > 300 || seen.has(text)) { dropped++; continue; }
-    if (numberTokens(text).some(n => !allowed.has(n))) { dropped++; unbackedDecisions++; continue; }
+    if (numberTokens(text).some(n => !numberAllowed(n, allowed))) { dropped++; unbackedDecisions++; continue; }
     seen.add(text);
     const ids = segRefs(d?.segments, segments);
     decisions.push({ id: '', text, segmentIds: ids.length ? ids : bestSegmentFor(text, segments) });

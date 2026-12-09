@@ -65,11 +65,48 @@ describe('发言人分组与筛选（纯函数）', () => {
   });
 });
 
+/** 2.1.1：导出相关收进工具条右边的「⋯」（菜单挂在 body 上） */
+const menuItem = (test: string) => document.body.querySelector<HTMLElement>(`[data-test="mm-minutes-menu"] [data-test="${test}"]`);
+async function openMenu(w: ReturnType<typeof mountIt>) {
+  await w.find('[data-test="mm-minutes-more"]').trigger('click');
+  await flushPromises();
+}
+async function menuPick(w: ReturnType<typeof mountIt>, test: string) {
+  if (!menuItem(test)) await openMenu(w);
+  const el = menuItem(test);
+  if (!el) throw new Error(`菜单里没有 ${test}`);
+  el.click();
+  await flushPromises();
+}
+
+describe('发言确认：工具条一行（2.1.1）', () => {
+  it('左边 我的发言 / 全部发言 + 段数，右边 对照转写原文 + 「⋯」；「⋯」里是 选择发言导出 / 导出录音 / 同时导出文字；选择时底栏有「退出选择」', async () => {
+    setup();
+    const w = mountIt();
+    const bar = w.find('.mm-min__bar');
+    expect(bar.find('.ss-muted').text()).toBe('共 4 段');
+    expect(bar.find('[data-test="mm-show-original"]').exists()).toBe(true);
+    expect(bar.findAll('button').map((b) => b.attributes('data-test'))).toEqual(['mm-minutes-mine', 'mm-minutes-all', 'mm-minutes-more']);
+    expect(w.text()).not.toContain('悬停');
+    await openMenu(w);
+    const menu = document.body.querySelector('[data-test="mm-minutes-menu"]')!;
+    expect([...menu.querySelectorAll('[role^="menuitem"]')].map((x) => x.textContent!.trim())).toEqual(['选择发言导出', '导出录音', '同时导出文字']);
+    expect(menuItem('mm-clip-with-text')!.getAttribute('aria-checked')).toBe('false');
+    await menuPick(w, 'mm-clip-with-text');
+    expect(menuItem('mm-clip-with-text')!.getAttribute('aria-checked')).toBe('true');
+    await menuPick(w, 'mm-clip-select-toggle');
+    expect(document.body.querySelector('[data-test="mm-minutes-menu"]')).toBeNull();
+    expect(w.find('[data-test="mm-clip-bar"]').exists()).toBe(true);
+    await w.find('[data-test="mm-clip-exit"]').trigger('click');
+    expect(w.find('[data-test="mm-clip-bar"]').exists()).toBe(false);
+  });
+});
+
 describe('发言确认：按发言导出录音（原「转写原文」）', () => {
   it('导出这段：只发这一段；勾了「同时导出文字」就带上；结果显示文件名、段数、时长', async () => {
     setup();
     const w = mountIt();
-    await w.find('[data-test="mm-clip-with-text"]').setValue(true);
+    await menuPick(w, 'mm-clip-with-text');
     await w.find('[data-test="mm-clip-one-g2"]').trigger('click');
     await flushPromises();
     expect(calls).toEqual([['meeting.exportClips', { id: 'm1', segmentIds: ['g2'], withText: true }]]);
@@ -80,7 +117,7 @@ describe('发言确认：按发言导出录音（原「转写原文」）', () =
     setup();
     const w = mountIt();
     expect(w.find('[data-test="mm-clip-bar"]').exists()).toBe(false);
-    await w.find('[data-test="mm-clip-select-toggle"]').trigger('click');
+    await menuPick(w, 'mm-clip-select-toggle');
     const opts = w.findAll('[data-test="mm-clip-speaker"] option').map((o) => o.text());
     expect(opts).toEqual(['全部发言人（4 段）', '张三（2 段）', '李四（1 段）', '客户 王总（1 段）']);
     await w.find('[data-test="mm-clip-speaker"]').setValue('张三');
@@ -110,15 +147,13 @@ describe('发言确认：按发言导出录音（原「转写原文」）', () =
     expect(w.find('[data-test="mm-clip-error"]').text()).toContain('找不到这场会议的录音文件');
   });
 
-  it('文字记录导入的会议：说明原因；选择导出、同时导出文字置灰；每段不出「导出这段」、没有「导出录音」', async () => {
+  it('文字记录导入的会议：没有录音可导，工具条不出「⋯」，每段不出「导出这段」', async () => {
     setup();
     const w = mountIt({ audio: false });
-    expect(w.find('[data-test="mm-clip-no-audio"]').text()).toContain('文字记录导入的，没有录音可以导出');
+    expect(w.find('[data-test="mm-minutes-more"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-clip-one-g1"]').exists()).toBe(false);
-    expect(w.find('[data-test="mm-clip-select-toggle"]').attributes('disabled')).toBeDefined();
-    expect(w.find('[data-test="mm-clip-select-toggle"]').attributes('title')).toContain('没有录音');
-    expect(w.find('[data-test="mm-clip-with-text"]').attributes('disabled')).toBeDefined();
-    expect(w.find('[data-test="mm-minutes-export-audio"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-clip-no-audio"]').exists()).toBe(false);
+    expect(document.body.querySelector('[data-test="mm-clip-select-toggle"], [data-test="mm-minutes-export-audio"]')).toBeNull();
   });
 
   it('按时间顺序；对照转写原文：只有改过的段下面显示原文（默认不显示）', async () => {
@@ -139,7 +174,7 @@ describe('发言确认：按发言导出录音（原「转写原文」）', () =
     const w = mountIt({ d });
     expect(w.find('[data-test="mm-minutes-mine"]').classes()).toContain('on');
     expect(rowIds(w)).toEqual(['mm-seg-g1', 'mm-seg-g3']);
-    await w.find('[data-test="mm-clip-select-toggle"]').trigger('click');
+    await menuPick(w, 'mm-clip-select-toggle');
     expect(w.find('[data-test="mm-clip-speaker"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-clip-all"]').text()).toBe('全选 2 段');
     await w.find('[data-test="mm-clip-all"]').trigger('click');
@@ -158,6 +193,7 @@ describe('发言确认：按发言导出录音（原「转写原文」）', () =
     const w = mountIt({ d, view: 'topics' });
     expect(w.find('[data-test="mm-topic-t1"]').exists()).toBe(true);
     expect(w.find('[data-test="mm-minutes-mine"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-minutes-more"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-clip-select-toggle"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-minutes-export-audio"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-show-original"]').exists()).toBe(false);

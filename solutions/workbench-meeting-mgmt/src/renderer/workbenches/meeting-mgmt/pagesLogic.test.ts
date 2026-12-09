@@ -4,6 +4,7 @@ import {
   applyTaskFilter, blockerView, buildChanges, dedupeBlockers, changeLog, defaultDrawerTab, dueRangeOf, eventText, filterTasks, fuzzyIncludes, initialChanges, orderTasks,
   nameOf, paginate, pct, pickUrl, projectRole, projectStepIndex, ratioPct, resolveProjectLink, taskStatusKey,
   taskFilterOptions, taskLongStatus, taskOwnerIds, taskRole, taskShortStatus, taskTone, type TaskFilter,
+  addDaysYmd, taskDays, parseYmdInput, isFullYmd, taskStartYmd,
 } from './pagesLogic';
 
 function task(p: Partial<MmTaskView> & { id: string }): MmTaskView {
@@ -279,5 +280,58 @@ describe('任务页 · 状态筛选（2026-12-02 表头「状态」）', () => {
     // 老调用方不带 status 字段也照常
     const legacy = { projectId: '', meetingId: '', name: '', assigneeId: '', ownerId: '', dueFrom: '', dueTo: '' } as TaskFilter;
     expect(applyTaskFilter(list, legacy)).toHaveLength(list.length);
+  });
+});
+
+describe('任务时间（2.1.1）：开始 + 截止 → 天数', () => {
+  it('含首尾两天；跨月、跨年、闰年、夏令时都按日历日', () => {
+    expect(taskDays('2026-12-08', '2026-12-15')).toBe(8);
+    expect(taskDays('2026-12-15', '2026-12-15')).toBe(1);
+    expect(taskDays('2026-11-28', '2026-12-03')).toBe(6);
+    expect(taskDays('2026-12-30', '2027-01-02')).toBe(4);
+    expect(taskDays('2028-02-28', '2028-03-01')).toBe(3); // 闰年 2 月 29
+    expect(taskDays('2026-03-07', '2026-03-09')).toBe(3); // 美国夏令时切换那周
+    expect(taskDays('2026-10-24', '2026-10-26')).toBe(3); // 欧洲冬令时切换那周
+  });
+  it('缺一个、不是日期、截止早于开始：null（界面不显示天数）', () => {
+    expect(taskDays(undefined, '2026-12-15')).toBeNull();
+    expect(taskDays('2026-12-08', '')).toBeNull();
+    expect(taskDays('2026-02-30', '2026-03-02')).toBeNull();
+    expect(taskDays('2026/12/08', '2026-12-15')).toBeNull();
+    expect(taskDays('2026-12-16', '2026-12-15')).toBeNull();
+  });
+  it('日期加减天数', () => {
+    expect(addDaysYmd('2026-12-30', 3)).toBe('2027-01-02');
+    expect(addDaysYmd('2028-02-28', 1)).toBe('2028-02-29');
+    expect(addDaysYmd('2026-12-08', 0)).toBe('2026-12-08');
+    expect(addDaysYmd('不是日期', 1)).toBe('不是日期');
+  });
+});
+
+describe('日期输入（2.1.1）：按年-月-日解析', () => {
+  it('认常见写法，补零；不存在的日期、年份离谱、别的文字都不认', () => {
+    expect(parseYmdInput('')).toBe('');
+    expect(parseYmdInput('  ')).toBe('');
+    expect(parseYmdInput(undefined)).toBe('');
+    for (const [raw, want] of [['2026-12-08', '2026-12-08'], ['2026/12/8', '2026-12-08'], ['2026.1.2', '2026-01-02'], ['2026年12月8日', '2026-12-08'], ['2026 年 1 月 2 日', '2026-01-02'], ['20261208', '2026-12-08'], ['2028-02-29', '2028-02-29']] as const) {
+      expect(parseYmdInput(raw)).toBe(want);
+    }
+    for (const bad of ['2026-02-30', '2027-02-29', '2026-13-01', '2026-00-10', '08.12.2026', '12/08/2026', '0026-12-08', '9999-12-08', '明天', '2026-12', '2026-12-08T10:00']) {
+      expect(parseYmdInput(bad)).toBeNull();
+    }
+  });
+  it('「写全了」只认标准写法：打字途中不改值', () => {
+    expect(isFullYmd('2026-12-08')).toBe(true);
+    expect(isFullYmd('2026-12-0')).toBe(false);
+    expect(isFullYmd('2026-12-1')).toBe(false);
+    expect(isFullYmd('2026-02-30')).toBe(false);
+    expect(isFullYmd('2026/12/08')).toBe(false);
+  });
+  it('任务的起始日期：填了就用；没填（会议方案派发的）按下发那天；都没有空着', () => {
+    const at = new Date(2026, 11, 1, 9).getTime();
+    expect(taskStartYmd({ start: '2026-12-05', createdAt: at })).toBe('2026-12-05');
+    expect(taskStartYmd({ createdAt: at })).toBe('2026-12-01');
+    expect(taskStartYmd({ start: '坏的', createdAt: at })).toBe('2026-12-01');
+    expect(taskStartYmd({})).toBe('');
   });
 });

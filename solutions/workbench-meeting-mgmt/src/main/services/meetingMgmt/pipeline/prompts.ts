@@ -245,3 +245,264 @@ export function supportPrompt(i: { tasks: string; context?: string }): string {
     i.tasks,
   ].join('\n');
 }
+
+// ─── 2.2.0 智能体助手（assist.*，逻辑在 assist.ts）──────────────────────────
+//
+// 约定（E2E 假模型照这里写）：
+//   - 每个提示词第一行是固定标记「【会议助手:<kind>】」，假模型按它分流；之后是说明和材料。
+//   - 调用时 json: true（llm.ts 会在末尾追加 “Return ONLY one valid JSON object…”）。
+//   - 会议原话一律按「#序号 [时:分:秒] 发言人: 原文」逐行给（序号从 1 起，就是这次给模型的顺序），
+//     模型引用原话写 { "seg": <序号>, "quote": <从那一段里逐字抄的一小段> }；代码按序号找回段落 id，
+//     逐字核对（去掉空白和标点后比），对不上的引用丢掉。
+//   - 叙述里材料没有的数字整句删掉（util.guardNumbers）；返回的任务 / 部门编号必须是材料里给过的。
+
+/** 助手提示词的第一行（E2E 假模型按它分流） */
+export function assistMarker(kind: string): string {
+  return `【会议助手:${kind}】`;
+}
+
+const ASSIST_TRANSCRIPT_NOTE = 'Segments are numbered (#number). To cite one, give its number as "seg" and copy a short phrase from that segment character for character as "quote" (do not paraphrase, do not join two segments).';
+
+/**
+ * kind = progress-draft（assist.progress.draft）：执行人的一句话 → 进展草稿。
+ * 模型返回：{ "percent": <0~100 的整数，说不出就 null>, "note": <整理后的完整句子>, "complete": <true|false>, "hints": [<要本人补的地方，最多 2 条>] }
+ * 话里明说的百分比 / 「六成」「一半」「做完了」由代码认，覆盖模型的 percent。
+ */
+export function progressDraftPrompt(i: { title: string; standard: string; status: string; percent: number; text: string; mode: 'progress' | 'complete' }): string {
+  return [
+    assistMarker('progress-draft'),
+    'You help an employee turn what they said about their task into a progress update for their manager.',
+    'Rules:',
+    '1. "note": rewrite what they said as one or two clear, complete sentences, in the language they used. Keep every fact they said (what is done, what is left, problems, dates). Do NOT add any fact, number, date, name or reason they did not say. Only remove filler words.',
+    '2. "percent": how far along the WHOLE task is, 0-100, estimated only from what they said; null if nothing they said tells how far along it is.',
+    '3. "complete": true ONLY if they clearly say the whole task is finished. "Almost done", "one part is done", "will finish on Friday" are NOT complete.',
+    '4. "hints": at most 2 short notes, in the language they used, on important things the manager will ask about that they did not say (e.g. when it will be finished, what is blocking it). [] if nothing important is missing.',
+    ...(i.mode === 'complete' ? ['They are marking the task as finished: write the note as a completion summary.'] : []),
+    '',
+    'Output: ONLY a JSON object, no markdown fence:',
+    '{ "percent": <integer 0-100 or null>, "note": <string>, "complete": <true or false>, "hints": [<string>] }',
+    '',
+    `Task: ${i.title}`,
+    `Delivery standard: ${i.standard || '(none)'}`,
+    `Current status: ${i.status}; current progress: ${i.percent}%`,
+    'What they said:',
+    i.text,
+  ].join('\n');
+}
+
+/**
+ * kind = progress-check（assist.progress.check）：进展对照交付标准逐条核对。
+ * 模型返回：{ "items": [ { "no": <要求序号>, "verdict": "met" | "missing" | "unclear", "evidence": <met 时从材料里逐字抄的依据；missing 写缺什么；unclear 写要核对什么> } ],
+ *            "summary": <一两句结论>, "rejectDraft": <有 missing 时给提交人的驳回理由，否则 ""> }
+ * met 的依据在材料里找不到原文 → 代码改判 unclear。
+ */
+export function progressCheckPrompt(i: { title: string; requirements: string; material: string }): string {
+  return [
+    assistMarker('progress-check'),
+    'You check a progress submission against the delivery standard of a task, requirement by requirement, for the person who has to approve or accept it.',
+    'Rules:',
+    '1. For EACH numbered requirement decide: "met" (the material clearly shows it is done), "missing" (the material shows it is not done, or says nothing about something it should show), or "unclear" (cannot tell from the material).',
+    '2. "evidence": for "met", copy a short phrase from the material (progress note, link, attachment name or attachment content) that shows it, character for character. For "missing", say briefly what is missing. For "unclear", say briefly what the approver should check.',
+    '3. Use only the material. Never assume something was done because it is likely.',
+    '4. "summary": one or two sentences. "rejectDraft": if any requirement is "missing", a short polite message to the submitter listing what to add; otherwise "".',
+    '5. Write in the language of the requirements.',
+    '',
+    'Output: ONLY a JSON object, no markdown fence:',
+    '{ "items": [ { "no": <requirement number>, "verdict": "met" | "missing" | "unclear", "evidence": <string> } ], "summary": <string>, "rejectDraft": <string> }',
+    '',
+    `Task: ${i.title}`,
+    'Requirements (number. text):',
+    i.requirements,
+    'Material:',
+    i.material,
+  ].join('\n');
+}
+
+/**
+ * kind = speaker-brief（assist.meeting.brief）：确认发言前给本人的摘要。只给本人的发言（#序号 [时间] 原文，不带发言人）。
+ * 模型返回：{ "points": [ { "text": <一句话>, "cites": [ { "seg": <序号>, "quote": <逐字原话> } ] } ],
+ *            "assigned": [ 同 points ], "suspicious": [ { "seg": <序号>, "reason": <简短原因> } ] }
+ * 没有一条核对得上的引用的要点会被丢掉；suspicious 只认给出的序号。
+ */
+export function speakerBriefPrompt(i: { meeting: string; speaker: string; transcript: string }): string {
+  return [
+    assistMarker('speaker-brief'),
+    `Below is everything ${i.speaker} said in a meeting. Before they confirm their speech, give them a short personal summary.`,
+    '- "points": the main points they made (at most 6), one sentence each.',
+    '- "assigned": things the meeting gave to them or that they promised to do (at most 6), one sentence each; [] if none.',
+    '- "suspicious": segments that look mis-transcribed or not said by them (garbled words, a sentence that does not fit, content that contradicts their other segments), each with a short reason; [] if none; at most 5.',
+    '- Every point and assigned item MUST cite the segment(s) it comes from.',
+    `- ${ASSIST_TRANSCRIPT_NOTE}`,
+    '- Use only these segments. Do not invent facts, numbers, dates or names. Write in the language of the segments.',
+    '',
+    'Output: ONLY a JSON object, no markdown fence:',
+    '{ "points": [ { "text": <string>, "cites": [ { "seg": <number>, "quote": <string> } ] } ], "assigned": [ { "text": <string>, "cites": [ { "seg": <number>, "quote": <string> } ] } ], "suspicious": [ { "seg": <number>, "reason": <string> } ] }',
+    '',
+    `Meeting: ${i.meeting}`,
+    `Segments by ${i.speaker} (#number [time] text):`,
+    i.transcript,
+  ].join('\n');
+}
+
+/**
+ * kind = minutes-ask（assist.meeting.ask）：问纪要。给的是代码按问题挑出来的相关发言（#序号 [时间] 发言人: 原文）。
+ * 模型返回：{ "answer": <回答>, "cites": [ { "seg": <序号>, "quote": <逐字原话> } ], "noAnswer": <true|false> }
+ * 没有一条核对得上的引用 → 当作「会上没有找到相关内容」。
+ */
+export function minutesAskPrompt(i: { meeting: string; context: string; transcript: string; history: string; question: string }): string {
+  return [
+    assistMarker('minutes-ask'),
+    'Answer a question about a meeting using ONLY the transcript excerpts below.',
+    'Rules:',
+    '1. Answer briefly (1-4 sentences) in the language of the question.',
+    `2. Support every claim with citations. ${ASSIST_TRANSCRIPT_NOTE}`,
+    '3. If the excerpts do not contain the answer, set "noAnswer" to true and say briefly that the meeting did not discuss it. Do not guess.',
+    '4. Do not write numbers, dates or names that are not in the excerpts.',
+    '',
+    'Output: ONLY a JSON object, no markdown fence:',
+    '{ "answer": <string>, "cites": [ { "seg": <number>, "quote": <string> } ], "noAnswer": <true or false> }',
+    '',
+    `Meeting: ${i.meeting}`,
+    ...(i.context ? ['Topics, decisions and summary (for orientation only; cannot be cited):', i.context] : []),
+    'Transcript excerpts (#number [time] speaker: text):',
+    i.transcript,
+    ...(i.history ? ['Conversation so far:', i.history] : []),
+    'Question:',
+    i.question,
+  ].join('\n');
+}
+
+/**
+ * kind = review-precheck（assist.meeting.precheck）：终审前检查。决议按 1. 2. 编号，原话按 #序号。
+ * 模型返回：{ "items": [ { "kind": "decision_no_owner" | "date_conflict" | "number_conflict" | "other", "text": <一句话>, "segs": [<序号>], "decision": <决议序号或 null> } ] }
+ * 一条既没有核对得上的序号、也没有有效的决议序号 → 丢掉。「认人没把握」「被说不是我」由代码判，不在这里。
+ */
+export function reviewPrecheckPrompt(i: { meeting: string; decisions: string; transcript: string }): string {
+  return [
+    assistMarker('review-precheck'),
+    'You help the host do a final check of meeting minutes before approving them. Report real problems only:',
+    '- "decision_no_owner": a decision that needs someone to act, but neither the decision nor the transcript says who (a person or a department).',
+    '- "date_conflict": a deadline or date stated differently in different places (decision vs transcript, or two speakers).',
+    '- "number_conflict": a quantity or number stated differently in different places.',
+    '- "other": another clear error, e.g. a decision that contradicts what was said.',
+    'Rules: every item must give the transcript segments (#numbers in "segs") that show the problem, and/or the decision number in "decision". Do not report wording or style. Do not invent. At most 8 items; [] if there is no problem. "text" is one sentence in the language of the minutes.',
+    '',
+    'Output: ONLY a JSON object, no markdown fence:',
+    '{ "items": [ { "kind": "decision_no_owner" | "date_conflict" | "number_conflict" | "other", "text": <string>, "segs": [<number>], "decision": <decision number or null> } ] }',
+    '',
+    `Meeting: ${i.meeting}`,
+    'Decisions (number. text):',
+    i.decisions || '(none)',
+    'Transcript (#number [time] speaker: text):',
+    i.transcript,
+  ].join('\n');
+}
+
+/**
+ * kind = objection-brief（assist.objection.brief）：给处理异议的人（复核 / 回应 / 裁决）准备材料。
+ * 模型返回：{ "background": <会上为什么这么定，材料里没有就 "">, "cites": [ { "seg": <序号>, "quote": <逐字原话> } ],
+ *            "objection": <异议整理成一两句>, "adoptDraft": <回复草稿>, "rejectDraft": <回复草稿> }
+ * 影响（截止日差几天、手上几项在办…）由代码算，在 Facts 里给模型看，模型不另算数字。
+ */
+export function objectionBriefPrompt(i: {
+  role: string; adoptLabel: string; rejectLabel: string; task: string; objection: string; review: string; facts: string;
+  meeting: string; decision: string; transcript: string;
+}): string {
+  return [
+    assistMarker('objection-brief'),
+    'You prepare material for the person who has to handle an objection (异议) to a task.',
+    `Their role: ${i.role}`,
+    'Write:',
+    '- "background": 1-3 sentences on why the meeting decided this task, using ONLY the meeting material below; "" if there is no meeting material or it does not explain it.',
+    `- "cites": transcript segments supporting the background. ${ASSIST_TRANSCRIPT_NOTE}`,
+    '- "objection": restate the objection in 1-2 plain sentences.',
+    `- "adoptDraft": a short reply (1-3 sentences) written as the handler, for: ${i.adoptLabel}.`,
+    `- "rejectDraft": a short reply (1-3 sentences) written as the handler, for: ${i.rejectLabel}.`,
+    'Rules: do not invent facts, dates, numbers or names; do not decide for the handler; be polite and specific. Write in the language of the task.',
+    '',
+    'Output: ONLY a JSON object, no markdown fence:',
+    '{ "background": <string>, "cites": [ { "seg": <number>, "quote": <string> } ], "objection": <string>, "adoptDraft": <string>, "rejectDraft": <string> }',
+    '',
+    'Task:',
+    i.task,
+    'Objection:',
+    i.objection,
+    ...(i.review ? ['Earlier handling:', i.review] : []),
+    'Facts computed by the system:',
+    i.facts || '(none)',
+    ...(i.meeting ? [`Meeting: ${i.meeting}`] : ['Meeting: (this task did not come from a meeting)']),
+    ...(i.decision ? ['Decision this task came from:', i.decision] : []),
+    ...(i.transcript ? ['Transcript excerpts (#number [time] speaker: text):', i.transcript] : []),
+  ].join('\n');
+}
+
+/**
+ * kind = followup-risk（assist.followup.risk）：任务负责人派出去、有风险的任务（代码已算好风险分和事实）。
+ * 模型返回：{ "items": { "<任务 id>": { "reason": <一句话判断>, "message": <给执行人的催办话术> } } }（键用给出的任务 id 原样）
+ */
+export function followupRiskPrompt(i: { tasks: string }): string {
+  return [
+    assistMarker('followup-risk'),
+    'You help a task owner follow up on tasks they assigned that look at risk. The facts for each task were computed by the system.',
+    'For EACH task write:',
+    '- "reason": one sentence judging the risk, based only on its facts.',
+    '- "message": a short, polite nudge (1-2 sentences) addressed to the assignee by name, asking for an update or what help they need. Do not blame or threaten.',
+    'Do not write numbers or dates that are not in the facts. Write in the language of the task titles.',
+    '',
+    'Output: ONLY a JSON object, no markdown fence. Use the task ids exactly as given as the keys:',
+    '{ "items": { "<task id>": { "reason": <string>, "message": <string> } } }',
+    '',
+    'Tasks (task id | title | assignee | status | progress | due | facts):',
+    i.tasks,
+  ].join('\n');
+}
+
+/**
+ * kind = meeting-draft（assist.meeting.draft）：一句话建会议。模型只抽取原话，时间换算、认人、认项目都由代码做。
+ * 模型返回：{ "title": <会议主题>, "time": <原话里说时间的词，如「明天下午三点」，没说就 "">, "host": <另指定的主持人原话名字或 "">,
+ *            "people": [<参会人名字，原样>], "projects": [<项目名，原样>] }
+ */
+export function meetingDraftPrompt(i: { text: string }): string {
+  return [
+    assistMarker('meeting-draft'),
+    'Someone described in one sentence a meeting they want to set up. Extract the fields. Copy names and time words exactly as said; do not convert, translate or guess.',
+    '- "title": a short meeting title (at most 20 Chinese characters or 8 English words) based on what they said.',
+    '- "time": the words that say when the meeting is, copied exactly (e.g. 明天下午三点, 下周一上午10点, tomorrow 3pm); "" if not said.',
+    '- "host": the name of the host if they said someone else will host; "" otherwise.',
+    '- "people": names of people to invite, copied exactly as said. Leave out the speaker ("我", "I").',
+    '- "projects": names of projects mentioned, copied exactly as said.',
+    '',
+    'Output: ONLY a JSON object, no markdown fence:',
+    '{ "title": <string>, "time": <string>, "host": <string>, "people": [<string>], "projects": [<string>] }',
+    '',
+    'Sentence:',
+    i.text,
+  ].join('\n');
+}
+
+/**
+ * kind = board-ask（assist.board.ask）：看板问答。Facts 是代码按看板算好的（部门 D1…、任务 T1…）。
+ * 模型返回：{ "answer": <回答>, "tasks": [<"T1">…], "depts": [<"D1">…] }
+ * 回答里每个数字都要能在 Facts 里找到：第一次有对不上的数字 → 带 bad 再问一次（strict）；还对不上就删掉那几句。
+ */
+export function boardAskPrompt(i: { facts: string; question: string; history?: string; bad?: string[] }): string {
+  return [
+    assistMarker('board-ask'),
+    'Answer a manager\'s question about task progress using ONLY the facts below (computed by the system).',
+    'Rules:',
+    '1. Answer in 1-5 sentences in the language of the question.',
+    '2. Every number you write must appear in the facts exactly as written. Do not calculate new numbers (no sums, differences, averages or new percentages).',
+    '3. "tasks": the refs (T1, T2…) of the tasks your answer is about; "depts": the refs (D1, D2…) of the departments. Only refs that appear in the facts.',
+    '4. If the facts do not answer the question, say so plainly.',
+    ...(i.bad?.length ? [`IMPORTANT: your previous answer used numbers that are not in the facts (${i.bad.join(', ')}). Rewrite it using only numbers that appear in the facts, or no numbers at all.`] : []),
+    '',
+    'Output: ONLY a JSON object, no markdown fence:',
+    '{ "answer": <string>, "tasks": [<string>], "depts": [<string>] }',
+    '',
+    'Facts:',
+    i.facts,
+    ...(i.history ? ['Conversation so far:', i.history] : []),
+    'Question:',
+    i.question,
+  ].join('\n');
+}

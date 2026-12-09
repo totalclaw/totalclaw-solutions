@@ -1,5 +1,6 @@
 <template>
   <div class="mm-tasks" data-test="mm-tasks-tab">
+    <!-- 第 1 层：标题 + 新建 -->
     <header class="mm-pagehead mm-tasks__head">
       <div>
         <h2>{{ $t('任务') }}</h2>
@@ -10,36 +11,41 @@
 
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
 
+    <!--
+      第 2 层：范围与筛选一行（2.2.0）。筛选（2026-12-02 统一样式）：同一个筛选控件 FilterMenu。表格里有对应列的在表头筛
+      （任务名称 / 部门负责人 / 执行人 / 截止 / 状态），没有对应列的放在这一行（项目 / 会议 / 派发人）。
+      视图和筛选存在 mmViewState 里：跳去会议 / 项目再「返回」、或切页签再回来都还在。
+    -->
+    <div class="mm-tasks__filters">
+      <div class="mm-tasks__bar" data-test="mm-tasks-filters">
+        <div class="mm-seg" role="tablist" :aria-label="$t('任务视图')">
+          <button v-for="v in VIEWS" :key="v.key" type="button" role="tab" :aria-selected="view === v.key" :class="{ on: view === v.key }" :title="v.hint" :data-test="`mm-tasks-view-${v.key}`" @click="view = v.key">{{ v.title }}</button>
+        </div>
+        <FilterMenu v-model="filter.projectId" :label="$t('项目')" :options="options.projects" data-test="mm-tasks-project" />
+        <FilterMenu v-model="filter.meetingId" :label="$t('会议')" :options="options.meetings" :disabled="!options.meetings.length" data-test="mm-tasks-meeting" />
+        <FilterMenu v-model="filter.ownerId" :label="$t('派发人')" :options="options.owners" :disabled="!options.owners.length" :hint="$t('任务负责人（确认方案、把任务派发出去的人）')" data-test="mm-tasks-owner" />
+        <button v-if="filterTouched" type="button" class="ss-link mm-tasks__reset" data-test="mm-tasks-reset" @click="resetFilter"><i class="ri-refresh-line" aria-hidden="true"></i>{{ $t('重置') }}</button>
+        <span class="grow"></span>
+        <button type="button" class="mm-icon-btn" :disabled="loading" :aria-label="$t('刷新')" :title="$t('刷新')" @click="reload"><i :class="loading ? 'ri-loader-4-line spin' : 'ri-refresh-line'"></i></button>
+      </div>
+      <p v-if="hiddenByDue" class="mm-tasks__hint" data-test="mm-tasks-due-hidden">
+        <i class="ri-information-line" aria-hidden="true"></i>
+        <span>{{ $t('另有 {n} 项任务的截止日期不在所选范围', { n: hiddenByDue }) }}</span>
+        <button type="button" class="ss-link" data-test="mm-tasks-due-clear" @click="duePreset = 'any'">{{ $t('不限日期') }}</button>
+      </p>
+    </div>
+
+    <!-- 第 3 层：列表 -->
     <section class="mm-tasks__card">
       <div class="mm-tasks__main">
-        <!--
-          筛选（2026-12-02 统一样式）：同一个筛选控件 FilterMenu。表格里有对应列的在表头筛（任务名称 / 部门负责人 / 执行人 / 截止 / 状态），
-          没有对应列的放在顶部这一行（项目 / 会议 / 派发人）。
-        -->
-        <div class="mm-tasks__bar" data-test="mm-tasks-filters">
-          <div class="mm-seg" role="tablist" :aria-label="$t('任务视图')">
-            <button v-for="v in VIEWS" :key="v.key" type="button" role="tab" :aria-selected="view === v.key" :class="{ on: view === v.key }" :title="v.hint" :data-test="`mm-tasks-view-${v.key}`" @click="view = v.key">{{ v.title }}</button>
-          </div>
-          <FilterMenu v-model="filter.projectId" :label="$t('项目')" :options="options.projects" data-test="mm-tasks-project" />
-          <FilterMenu v-model="filter.meetingId" :label="$t('会议')" :options="options.meetings" :disabled="!options.meetings.length" data-test="mm-tasks-meeting" />
-          <FilterMenu v-model="filter.ownerId" :label="$t('派发人')" :options="options.owners" :disabled="!options.owners.length" :hint="$t('任务负责人（确认方案、把任务派发出去的人）')" data-test="mm-tasks-owner" />
-          <button v-if="filterTouched" type="button" class="ss-link mm-tasks__reset" data-test="mm-tasks-reset" @click="resetFilter"><i class="ri-refresh-line" aria-hidden="true"></i>{{ $t('重置') }}</button>
-          <span class="grow"></span>
-          <button type="button" class="mm-icon-btn" :disabled="loading" :aria-label="$t('刷新')" :title="$t('刷新')" @click="reload"><i :class="loading ? 'ri-loader-4-line spin' : 'ri-refresh-line'"></i></button>
-        </div>
-        <p v-if="hiddenByDue" class="mm-tasks__hint" data-test="mm-tasks-due-hidden">
-          <i class="ri-information-line" aria-hidden="true"></i>
-          <span>{{ $t('另有 {n} 项任务的截止日期不在所选范围', { n: hiddenByDue }) }}</span>
-          <button type="button" class="ss-link" data-test="mm-tasks-due-clear" @click="duePreset = 'any'">{{ $t('不限日期') }}</button>
-        </p>
-
         <TaskTable
           :tasks="shown"
           :selected-id="selectedId"
           actions
           :empty-text="emptyText"
-          @select="(t) => (selectedId = t.id)"
-          @view="(t) => (selectedId = t.id)"
+          @select="(t) => openTask(t.id)"
+          @view="(t) => openTask(t.id)"
+          @act="onRowAct"
         >
           <template #head-title>
             <FilterMenu variant="head" :label="$t('任务')" :active="!!filter.name.trim()" :value="filter.name.trim()" data-test="mm-tasks-name-filter">
@@ -60,7 +66,7 @@
             <FilterMenu v-model="filter.assigneeId" variant="head" :label="$t('执行人')" :options="options.assignees" :hint="$t('执行人（实际干活、交进展的人；部门负责人没转给员工时就是他自己）')" data-test="mm-tasks-assignee" />
           </template>
           <template #head-due>
-            <FilterMenu variant="head" :label="$t('截止')" :active="!!(filter.dueFrom || filter.dueTo)" :value="dueText" data-test="mm-tasks-due">
+            <FilterMenu variant="head" :label="$t('任务时间')" :active="!!(filter.dueFrom || filter.dueTo)" :value="dueText" data-test="mm-tasks-due">
               <template #default="{ close }">
                 <ul class="mm-fm-pop__list" role="listbox" :aria-label="$t('截止日期范围')">
                   <li v-for="o in DUE_PRESETS" :key="o.key">
@@ -72,9 +78,9 @@
                 <div class="mm-fm-pop__sep" aria-hidden="true"></div>
                 <span class="mm-fm-pop__cap">{{ duePreset === 'custom' ? $t('自定义（已选）') : $t('自定义') }}</span>
                 <div class="mm-fm-pop__range" role="group" :aria-label="$t('截止日期范围')">
-                  <input v-model="filter.dueFrom" type="date" :max="filter.dueTo || undefined" :aria-label="$t('开始日期')" data-test="mm-tasks-due-from" />
+                  <DateInput v-model="filter.dueFrom" class="mm-tasks__rd" :max="filter.dueTo || undefined" :aria-label="$t('起始日期')" data-test="mm-tasks-due-from" />
                   <span>{{ $t('至') }}</span>
-                  <input v-model="filter.dueTo" type="date" :min="filter.dueFrom || undefined" :aria-label="$t('结束日期')" data-test="mm-tasks-due-to" />
+                  <DateInput v-model="filter.dueTo" class="mm-tasks__rd" :min="filter.dueFrom || undefined" :aria-label="$t('结束日期')" data-test="mm-tasks-due-to" />
                 </div>
               </template>
             </FilterMenu>
@@ -82,11 +88,20 @@
           <template #head-status>
             <FilterMenu v-model="filter.status" variant="head" :label="$t('状态')" :options="options.statuses" data-test="mm-tasks-status" />
           </template>
+          <!-- 空状态（2.2.0）：说清这里会出现什么、怎么让它出现，给一个入口 -->
+          <template #empty>
+            <div class="mm-tasks__empty" data-test="mm-tasks-empty">
+              <p>{{ empty.text }}</p>
+              <button v-if="empty.action === 'create'" type="button" class="ss-btn sm primary" data-test="mm-tasks-empty-create" @click="createOpen = true"><i class="ri-add-line" aria-hidden="true"></i>{{ $t('直接建任务') }}</button>
+              <button v-else-if="empty.action === 'all'" type="button" class="ss-btn sm" data-test="mm-tasks-empty-all" @click="view = 'all'">{{ $t('看全部任务') }}</button>
+              <button v-else-if="empty.action === 'clear'" type="button" class="ss-btn sm" data-test="mm-tasks-empty-clear" @click="resetFilter"><i class="ri-filter-off-line" aria-hidden="true"></i>{{ $t('清除筛选') }}</button>
+            </div>
+          </template>
         </TaskTable>
       </div>
     </section>
 
-    <TaskDetailDialog v-if="selectedId" :key="selectedId" :task-id="selectedId" :refresh-seq="detailSeq" @close="selectedId = ''" @changed="reload" @role="setRole" />
+    <TaskDetailDialog v-if="selectedId" :key="selectedId" :task-id="selectedId" :refresh-seq="detailSeq" :initial-form="initialForm" @close="selectedId = ''" @changed="reload" @role="setRole" />
     <TaskCreateDialog v-if="createOpen" @close="createOpen = false" @created="onCreated" />
   </div>
 </template>
@@ -96,17 +111,24 @@
  * 任务页签（原型 03-任务.png）：三种视图（我接收的 / 我分派的 / 全部任务，与手机端同名）；
  * 筛选（2026-12-02）：项目、会议、派发人（任务负责人）在顶部一行；任务名称（模糊匹配）、部门负责人、截止日期区间（默认不限）、状态在表头；
  * 两处是同一个筛选控件（FilterMenu）。表格不分组，按截止日期倒序平铺（2026-12-05）。
- * 表格末尾「操作 → 查看详情」和点整行都打开任务详情弹窗。
+ * 点整行打开任务详情弹窗；表格末尾「操作」是一个「⋯」菜单（2.1.1）：查看详情 + 这条任务我现在能做的动作（接收任务直接办，
+ * 提出异议 / 申请变更 / 更新进度 / 标记完成 / 转给员工（改派）打开详情并展开对应表单）。
  * 首页待办 / 通知点进来：mmNav.link = { kind:'task', id } → 直接打开对应任务的详情弹窗（不受筛选影响）。
+ *
+ * 2.2.0 信息组织：列表页三层 —— 标题 + 新建 / 范围与筛选一行 / 列表；视图和筛选存在 mmViewState（跳走再「返回」还在）；
+ * 打开详情登记 setMmHere（在详情里点会议 / 项目，外壳能「返回」到这个任务），关掉清掉；
+ * 点「任务」页签或返回到列表（mmNav 没带对象）时收起打开着的详情；「返回」带回来的不弹行菜单带过来的表单。
  */
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { MmTaskView } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
-import TaskTable from './TaskTable.vue';
+import TaskTable, { type TaskRowAct } from './TaskTable.vue';
 import FilterMenu from './FilterMenu.vue';
+import DateInput from './DateInput.vue';
 import TaskDetailDialog from './TaskDetailDialog.vue';
 import TaskCreateDialog from './TaskCreateDialog.vue';
-import { errorMessage, mm, mmNav, mmRole, onMmEvent } from './shared';
+import { errorMessage, mm, mmNav, mmRole, mmViewState, onMmEvent, setMmHere } from './shared';
+import { useNotificationStore } from '../../stores/notification';
 import { applyTaskFilter, dueRangeOf, MM_NO_PROJECT, taskFilterOptions, type TaskFilter } from './pagesLogic';
 import '../service-settlement/styles.css';
 
@@ -117,10 +139,11 @@ const VIEWS: Array<{ key: ViewKey; title: string; hint: string }> = [
   { key: 'assigned', title: i18nT('我分派的'), hint: i18nT('我作为任务负责人确认下发的任务') },
   { key: 'all', title: i18nT('全部任务'), hint: i18nT('我参与的项目里的全部任务') },
 ];
-const EMPTY: Record<ViewKey, string> = {
-  received: i18nT('没有下发给你的任务'),
-  all: i18nT('你参与的项目里还没有任务'),
-  assigned: i18nT('你还没有下发过任务'),
+/** 某个视图一项任务都没有时：说清这里会出现什么、怎么让它出现，再给一个入口（所有人都能直接建任务） */
+const EMPTY: Record<ViewKey, { text: string; action: 'create' | 'all' }> = {
+  received: { text: i18nT('还没有交给你的任务。派给你或你部门的任务会出现在这里。'), action: 'all' },
+  all: { text: i18nT('还没有任务。任务来自会议派发，也可以直接建一个。'), action: 'create' },
+  assigned: { text: i18nT('你还没有派出过任务。确认会议的执行方案，或者直接建一个任务，都会出现在这里。'), action: 'create' },
 };
 
 /**
@@ -146,11 +169,35 @@ function initialFilter(): TaskFilter {
   return { projectId: '', meetingId: '', name: '', assigneeId: '', deptLeadId: '', ownerId: '', status: '', ...presetRange('any')! };
 }
 
-const view = ref<ViewKey>('all');
-const filter = reactive<TaskFilter>(initialFilter());
+// 视图和筛选放在页签视图状态里（2.2.0）：去别的对象再「返回」、切页签再回来都还在；换身份 / 离开工作台清空
+const view = mmViewState<ViewKey>('tasks.view', () => 'all');
+/** 筛选对象本身是响应式的（mmViewState 用 ref 包着）；只改字段、不整体替换 */
+const filter: TaskFilter = mmViewState<TaskFilter>('tasks.filter', initialFilter).value;
 const tasks = ref<MmTaskView[]>([]);
 const selectedId = ref('');
 const detailSeq = ref(0);
+/** 从行菜单点动作打开详情时，详情里直接展开的表单 */
+const initialForm = ref<'' | Exclude<TaskRowAct, 'accept'>>('');
+const notif = useNotificationStore();
+
+function openTask(id: string, form: '' | Exclude<TaskRowAct, 'accept'> = ''): void {
+  initialForm.value = form;
+  selectedId.value = id;
+}
+/** 行菜单里的动作：接收任务直接办（和详情里点一下一样，不弹确认）；其余打开详情并展开对应表单 */
+async function onRowAct(t: MmTaskView, kind: TaskRowAct): Promise<void> {
+  if (kind !== 'accept') {
+    openTask(t.id, kind);
+    return;
+  }
+  try {
+    await mm('task.accept', { id: t.id });
+    notif.success(i18nT('已接收任务'));
+  } catch (e) {
+    notif.error(errorMessage(e));
+  }
+  await reload();
+}
 const loading = ref(false);
 const loaded = ref(false);
 const error = ref('');
@@ -174,7 +221,7 @@ const createOpen = ref(false);
 async function onCreated(t: MmTaskView): Promise<void> {
   createOpen.value = false;
   await reload();
-  if (t?.id) selectedId.value = t.id;
+  if (t?.id) openTask(t.id);
 }
 const shown = computed(() => applyTaskFilter(tasks.value, filter));
 /** 其它条件都满足、只被截止日期挡住的件数（别让人以为任务没了） */
@@ -201,11 +248,14 @@ const dueText = computed(() => {
   return `${filter.dueFrom ? short(filter.dueFrom) : '…'} ~ ${filter.dueTo ? short(filter.dueTo) : '…'}`;
 });
 const filterTouched = computed(() => JSON.stringify(filter) !== JSON.stringify(initialFilter()));
-const emptyText = computed(() => {
-  if (loading.value && !loaded.value) return i18nT('加载中…');
+/** 列表空着时显示什么：加载中 / 这个视图还没有任务（说清怎么会有）/ 被筛选挡住了（给「清除筛选」） */
+const empty = computed<{ text: string; action: '' | 'create' | 'all' | 'clear' }>(() => {
+  if (loading.value && !loaded.value) return { text: i18nT('加载中…'), action: '' };
+  if (!loaded.value && error.value) return { text: i18nT('任务没有取到，点刷新再试'), action: '' };
   if (!tasks.value.length) return EMPTY[view.value];
-  return i18nT('没有符合筛选条件的任务');
+  return { text: i18nT('没有符合筛选条件的任务'), action: 'clear' };
 });
+const emptyText = computed(() => empty.value.text);
 function resetFilter(): void {
   Object.assign(filter, initialFilter());
 }
@@ -248,13 +298,35 @@ function setRole(label: string): void {
   mmRole.value = label;
   emit('role', label);
 }
-watch(selectedId, (id) => { if (!id) setRole(''); });
+/**
+ * 打开 / 关掉详情：登记「现在打开着哪个任务」（在详情里点会议 / 项目跳走时，外壳据此记下来路，「返回」能回到这个任务）。
+ * 只在真的关掉时清掉；跳去别的页签时本页签直接卸载，不会走到这里，不会把刚登记的新对象冲掉。
+ */
+watch(selectedId, (id) => {
+  if (id) {
+    setMmHere({ kind: 'task', id });
+  } else {
+    setRole('');
+    setMmHere(null);
+  }
+});
 
-/** 首页 / 通知 → 直接打开某个任务的详情弹窗（弹窗按 id 取数，不受当前视图和筛选影响） */
+/**
+ * 导航到任务页签（mmNav）：
+ *  - 带任务（首页待办 / 通知 / 别处点任务 / 返回）→ 直接打开它的详情弹窗（按 id 取数，不受当前视图和筛选影响）；
+ *    「返回」带回来的不再展开行菜单带过来的表单；
+ *  - 没带对象（点了「任务」页签、或返回到列表）→ 收起打开着的详情，回到列表（筛选照旧）。
+ */
 function handleNav(): void {
   const nav = mmNav.value;
-  if (nav.tab !== 'tasks' || nav.link?.kind !== 'task') return;
-  selectedId.value = nav.link.id;
+  if (nav.tab !== 'tasks') return;
+  if (!nav.link) {
+    selectedId.value = '';
+    initialForm.value = '';
+    return;
+  }
+  if (nav.link.kind !== 'task') return;
+  openTask(nav.link.id, nav.back ? '' : (nav.taskForm ?? ''));
 }
 watch(() => mmNav.value.seq, handleNav);
 
@@ -294,7 +366,9 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.mm-tasks { display: grid; gap: 16px; }
+/* 截止日期范围里的两个日期框（年-月-日） */
+.mm-tasks__rd { width: 128px; flex: none; }
+.mm-tasks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .mm-pagehead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .mm-pagehead h2 { margin: 0; font-size: 22px; font-weight: 700; }
 .mm-tasks__head { justify-content: space-between; align-items: flex-end; }
@@ -302,10 +376,14 @@ onBeforeUnmount(() => {
 .mm-pagehead p { margin: 0; color: var(--color-text-secondary); font-size: 13px; }
 .mm-tasks__card { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--color-border); border-radius: var(--radius-6); background: var(--color-bg-card); overflow: clip; min-height: 480px; }
 .mm-tasks__main { min-width: 0; padding: 18px 18px 22px; display: grid; gap: 14px; align-content: start; }
+.mm-tasks__filters { display: grid; gap: 8px; }
 .mm-tasks__bar { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+.mm-tasks__empty { display: grid; justify-items: center; gap: 10px; }
+.mm-tasks__empty p { margin: 0; max-width: 460px; line-height: 1.6; color: var(--color-text-secondary); font-size: 13px; }
+.mm-tasks__empty .ss-btn { display: inline-flex; align-items: center; gap: 4px; }
 .mm-tasks__reset { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; }
 .mm-tasks__bar .grow { flex: 1; }
-.mm-tasks__hint { margin: -4px 0 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--color-text-secondary); font-size: 12.5px; }
+.mm-tasks__hint { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--color-text-secondary); font-size: 12.5px; }
 .mm-tasks__hint .ss-link { font-size: 12.5px; }
 .mm-seg { display: inline-flex; padding: 3px; border-radius: var(--radius-4); background: var(--color-bg-hover); }
 .mm-seg button { height: 32px; padding: 0 14px; border: none; border-radius: var(--radius-3); background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 13px; cursor: pointer; }

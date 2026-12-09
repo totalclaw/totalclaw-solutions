@@ -9,15 +9,9 @@
 
         <div class="mm-cd__body">
           <p v-if="loadError" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ loadError }}</p>
-          <div class="ss-field" data-test="mm-create-projects">
-            <span>{{ $t('关联项目（可不选，也可以选多个）') }}</span>
-            <div v-if="projects.length" class="mm-cd__projs">
-              <label v-for="p in projects" :key="p.id" class="mm-cd__proj" :class="{ on: form.projectIds.includes(p.id) }">
-                <input v-model="form.projectIds" type="checkbox" :value="p.id" :data-test="`mm-create-project-${p.id}`" />{{ p.name }}
-              </label>
-            </div>
-            <small v-else-if="loaded" class="ss-muted">{{ $t('你还没有进行中的项目；不挂项目也能开会，之后可以再关联') }}</small>
-          </div>
+          <!-- 一句话建会议（2.2.0）：AI 只把结果填进下面的表单，建不建还是点「创建会议」 -->
+          <MeetingDraftAssist @fill="applyDraft" />
+          <!-- 渐进式披露（2.1.1）：必填的主题 / 时间 / 参会人在前，可选的所属项目放最后 -->
           <label class="ss-field">
             <span>{{ $t('会议主题') }} <b class="req">*</b></span>
             <input v-model="form.title" type="text" maxlength="80" :placeholder="$t('例如：A2 量产导入第 5 次周例会')" data-test="mm-create-title" />
@@ -25,7 +19,11 @@
           <div class="mm-cd__row">
             <label class="ss-field">
               <span>{{ $t('会议时间') }} <b class="req">*</b></span>
-              <input v-model="form.time" type="datetime-local" data-test="mm-create-time" />
+              <!-- 2.1.1：日期按「年-月-日」显示（系统自带的日期时间框按地区显示，有的机器上是「08.12.2026」），时间单独一个框 -->
+              <div class="mm-cd__dt">
+                <DateInput v-model="timeDate" required :aria-label="$t('会议时间')" data-test="mm-create-time" />
+                <input v-model="timeClock" type="time" required :aria-label="$t('会议时间')" data-test="mm-create-clock" />
+              </div>
             </label>
             <div class="ss-field">
               <span>{{ $t('来源') }}</span>
@@ -44,12 +42,12 @@
             </div>
           </div>
           <div class="ss-field">
-            <span>{{ $t('主持人') }}<small class="ss-muted">{{ $t('（默认是你，可以改；主持人负责上传、指认、终审）') }}</small></span>
+            <span>{{ $t('主持人') }}</span>
             <PersonSearchSelect v-model="form.hostId" :people="people" :aria-label="$t('主持人')" data-test="mm-create-host" />
           </div>
 
           <div class="ss-field">
-            <span>{{ $t('参会人') }} <b class="req">*</b><small class="ss-muted">{{ $t('已选 {n} 人（主持人自动参会）', { n: attendeeCount }) }}</small></span>
+            <span>{{ $t('参会人') }} <b class="req">*</b><small class="ss-muted">{{ $t('已选 {n} 人', { n: attendeeCount }) }}</small></span>
             <div v-if="selectedPeople.length" class="mm-cd__chips">
               <span v-for="p in selectedPeople" :key="p.id" class="mm-cd__chip">
                 {{ p.name }}
@@ -74,14 +72,22 @@
                 <p v-if="loaded && !pickGroups.length" class="mm-cd__none">{{ q.trim() ? $t('没有找到这个人') : $t('组织里还没有人员') }}</p>
               </div>
             </div>
-            <small class="ss-muted"><i class="ri-information-line"></i> {{ $t('找不到人员请联系管理员同步通讯录') }}</small>
+          </div>
+
+          <!-- 所属项目：可不选、可多选；没有进行中的项目就不显示这一项（2.1.1：字段旁不放说明小字） -->
+          <div v-if="projects.length" class="ss-field" data-test="mm-create-projects">
+            <span>{{ $t('所属项目') }}</span>
+            <div class="mm-cd__projs">
+              <label v-for="p in projects" :key="p.id" class="mm-cd__proj" :class="{ on: form.projectIds.includes(p.id) }">
+                <input v-model="form.projectIds" type="checkbox" :value="p.id" :data-test="`mm-create-project-${p.id}`" />{{ p.name }}
+              </label>
+            </div>
           </div>
 
           <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
         </div>
 
         <footer class="mm-cd__foot">
-          <span class="ss-muted">{{ $t('创建后在会议详情里上传录音、录屏或文字记录') }}</span>
           <span class="mm-grow"></span>
           <button type="button" class="ss-btn" @click="close">{{ $t('取消') }}</button>
           <button type="button" class="ss-btn primary" :disabled="busy" data-test="mm-create-submit" @click="submit">
@@ -97,14 +103,17 @@
 /**
  * 新建会议弹窗：所属项目（只列进行中的项目）、主题、时间、来源（线下 / 腾讯会议 / Zoom）、
  * 主持人（默认自己，可改）、参会人（多选，按部门分组 + 搜索）。提交 meeting.create。
+ * 2.2.0：顶上一行「一句话说清楚要开什么会」+「AI 帮我填」（MeetingDraftAssist）只把草稿填进这些字段，不建会议。
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
-import type { MmMeeting, MmMeetingSource } from '../../../shared/meetingMgmt/types';
+import type { MmAssistMeetingDraft, MmMeeting, MmMeetingSource } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import { MEETING_SOURCE_LABEL, avatarOf, errorMessage, mm, mmBoot } from './shared';
 import { fromLocalInput, groupPeopleByDept, loadPeople, toLocalInput, type MmPeople } from './meetingUi';
 import PersonSearchSelect from './PersonSearchSelect.vue';
+import DateInput from './DateInput.vue';
+import MeetingDraftAssist from './MeetingDraftAssist.vue';
 
 const props = defineProps<{ projectId?: string }>();
 const emit = defineEmits<{ (e: 'close'): void; (e: 'created', id: string): void }>();
@@ -128,6 +137,15 @@ function nextHour(): number {
   d.setHours(d.getHours() + 1);
   return d.getTime();
 }
+/** 会议时间拆成日期 + 时间两个框；form.time 仍是 YYYY-MM-DDTHH:mm */
+const timeDate = computed({
+  get: () => form.time.slice(0, 10),
+  set: (d: string) => { form.time = `${d}T${form.time.slice(11, 16) || '09:00'}`; },
+});
+const timeClock = computed({
+  get: () => form.time.slice(11, 16),
+  set: (v: string) => { form.time = `${form.time.slice(0, 10)}T${v || '00:00'}`; },
+});
 const form = reactive({
   // 2.1.0 起会议可以不挂项目，也可以关联多个项目
   projectIds: (props.projectId ? [props.projectId] : []) as string[],
@@ -159,6 +177,20 @@ function toggleDept(list: MmPeople['people']): void {
     if (all) next.delete(p.id); else next.add(p.id);
   }
   picked.value = next;
+}
+
+/**
+ * 「AI 帮我填」的草稿填进表单（只填，不提交）：主题有才换；时间说不清（null）不动；主持人、参会人只认组织里有的人；
+ * 所属项目只认这里列得出来的进行中项目（列表还没拿到时先照填）。参会人按这句话重来，不和之前勾的合并。
+ */
+function applyDraft(r: MmAssistMeetingDraft): void {
+  const knownPerson = (id: string) => !people.value.people.length || people.value.people.some((p) => p.id === id);
+  if (r.title.trim()) form.title = r.title.trim().slice(0, 80);
+  if (typeof r.time === 'number' && Number.isFinite(r.time)) form.time = toLocalInput(r.time);
+  if (r.hostId && knownPerson(r.hostId)) form.hostId = r.hostId;
+  picked.value = new Set(r.attendeeIds.filter((id) => id !== form.hostId && knownPerson(id)));
+  form.projectIds = r.projectIds.filter((id) => !loaded.value || projects.value.some((p) => p.id === id));
+  error.value = '';
 }
 
 function close(): void {
@@ -223,6 +255,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 </script>
 
 <style scoped>
+.mm-cd__dt { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 6px; }
 .mm-dialog-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, var(--color-bg-overlay) 88%, #101326 12%); backdrop-filter: var(--overlay-blur); }
 .mm-cd { width: min(720px, 100%); max-height: calc(100vh - 48px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; border-radius: var(--radius-6); background: var(--color-bg-card); border: 1px solid var(--color-border); box-shadow: 0 24px 60px color-mix(in srgb, var(--color-text-primary) 22%, transparent); }
 .mm-cd__head { display: flex; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--color-border); }

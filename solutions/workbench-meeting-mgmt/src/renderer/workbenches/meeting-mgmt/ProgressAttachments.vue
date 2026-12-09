@@ -27,22 +27,29 @@
 /**
  * 进展里的附件和链接（2.1.0）：图片显示缩略图（task.attachment.preview 取 data: 地址），点开用本机程序打开；
  * 其它文件显示文件名和大小，点了用本机程序打开（task.attachment.open）；链接用系统浏览器打开。
+ * lazy（2.2.0）：放在默认收起的「记录与历史」里时先不取缩略图，展开（lazy 变 false）后才取，每张只取一次。
  */
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import type { MmAttachment } from '../../../shared/meetingMgmt/types';
 import { errorMessage, mm, openExternalUrl } from './shared';
 
-const props = defineProps<{ taskId: string; attachments?: MmAttachment[]; links?: string[] }>();
+const props = defineProps<{ taskId: string; attachments?: MmAttachment[]; links?: string[]; lazy?: boolean }>();
 const images = computed(() => (props.attachments ?? []).filter((a) => a.kind === 'image'));
 const files = computed(() => (props.attachments ?? []).filter((a) => a.kind !== 'image'));
 const thumbs = reactive<Record<string, string>>({});
 const error = ref('');
+const asked = new Set<string>();
 
-onMounted(() => {
+function loadThumbs(): void {
+  if (props.lazy) return;
   for (const a of images.value) {
+    if (asked.has(a.id)) continue;
+    asked.add(a.id);
     void mm<string | null>('task.attachment.preview', { id: props.taskId, fileId: a.id }).then((url) => { if (url) thumbs[a.id] = url; }).catch(() => { /* 缩略图取不到就显示图标 */ });
   }
-});
+}
+onMounted(loadThumbs);
+watch(() => props.lazy, loadThumbs);
 
 async function open(a: MmAttachment): Promise<void> {
   error.value = '';

@@ -1,9 +1,9 @@
 <template>
-  <div class="mm-pcols" :class="{ empty: !tree.length }" data-test="mm-pcols">
+  <div class="mm-pcols" :class="{ empty: !tree.length, single }" data-test="mm-pcols">
     <p v-if="!tree.length" class="mm-pcols__empty"><i class="ri-folder-open-line" aria-hidden="true"></i><span>{{ $t('还没有参与的项目') }}</span></p>
     <template v-else>
-      <!-- ① 项目 -->
-      <section class="mm-pcol c1" data-test="mm-pcol-projects">
+      <!-- ① 项目（single：首页项目卡片里展开的只是这一个项目，不再列项目栏） -->
+      <section v-if="!single" class="mm-pcol c1" data-test="mm-pcol-projects">
         <header class="mm-pcol__head">
           <span class="mm-pcol__no" aria-hidden="true">1</span>
           <strong>{{ $t('项目') }}</strong>
@@ -48,11 +48,11 @@
           <strong>{{ $t('会议') }}</strong>
           <span class="mm-pcol__n">{{ project?.meetings.length ?? 0 }}</span>
           <span class="mm-grow"></span>
-          <button v-if="project" type="button" class="ss-link mm-pcol__link" data-test="mm-pcol-open-project" @click="openLink({ kind: 'project', id: project.id })">
+          <button v-if="project && !single" type="button" class="ss-link mm-pcol__link" data-test="mm-pcol-open-project" @click="openLink({ kind: 'project', id: project.id })">
             {{ $t('打开项目') }}<i class="ri-arrow-right-up-line" aria-hidden="true"></i>
           </button>
         </header>
-        <p v-if="project" class="mm-pcol__ctx" data-test="mm-pcol-project-ctx">
+        <p v-if="project && !single" class="mm-pcol__ctx" data-test="mm-pcol-project-ctx">
           <i class="ri-folder-3-line" aria-hidden="true"></i>
           <span :title="project.name">{{ project.name }}</span>
           <em>{{ $t('负责人 {p0}', { p0: project.isOwner ? $t('{p0}（我）', { p0: project.ownerName }) : project.ownerName }) }}</em>
@@ -196,6 +196,7 @@
  * ③ 进展：选中会议的阶段条、说明、关键信息和它派发的任务（每条任务点开看自己的阶段与关键信息）；项目还没有会议时是项目概况。
  * 选项目时会议栏换成它的会议并自动选上（记住每个项目上次选的会议）；数据刷新后保留选择。
  * 键盘：栏内 ↑↓ / Home / End 移动，→ 去下一栏，← 回上一栏，Enter 打开对应页面。
+ * 2.2.0：首页不再默认摆三层（项目 → 会议 → 进展）；项目卡片点「展开」才出这里的 single 模式（会议 + 进展两栏）。
  */
 import { computed, nextTick, ref, watch } from 'vue';
 import type { MmTreeMeeting, MmTreeProject, MmTreeTask } from '../../../shared/meetingMgmt/types';
@@ -203,7 +204,8 @@ import { t as i18nT } from '../../i18n';
 import { MEETING_STATUS_LABEL, PROJECT_STATUS_LABEL, TASK_STATUS_LABEL, fmtAgo, openLink } from './shared';
 import { MEETING_STATUS_TONE, dueDayLabel, fmtMd } from './meetingUi';
 
-const props = defineProps<{ tree: MmTreeProject[] }>();
+/** single（2.2.0）：只摆会议、进展两栏（首页「我的项目」卡片里点「展开」时，tree 只给这一个项目） */
+const props = defineProps<{ tree: MmTreeProject[]; single?: boolean }>();
 
 type Tone = '' | 'ok' | 'brand' | 'warn' | 'bad' | 'muted';
 interface Tag { text: string; tone: Tone }
@@ -429,7 +431,7 @@ function onListKey(ev: KeyboardEvent, col: 0 | 1): void {
     if (col === 0 && meetingKey.value) focusIn(col2.value, meetingKey.value);
     else if (col === 1) void nextTick(() => col3.value?.querySelector<HTMLElement>('button')?.focus());
   } else if (ev.key === 'ArrowLeft') {
-    if (col === 1) focusIn(col1.value, `p:${projectId.value}`);
+    if (col === 1 && !props.single) focusIn(col1.value, `p:${projectId.value}`);
   } else if (ev.key === 'Enter') {
     const it = list[i];
     if (it?.kind === 'project') openLink({ kind: 'project', id: it.id });
@@ -462,12 +464,15 @@ function onProgressKey(ev: KeyboardEvent): void {
   border: 1px solid var(--color-border); border-radius: var(--radius-5, var(--radius-4)); overflow: hidden;
 }
 .mm-pcols.empty { border: none; border-radius: 0; overflow: visible; }
+.mm-pcols.single { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+.mm-pcols.single .mm-pcol { height: clamp(320px, 46vh, 520px); }
 @media (max-width: 1180px) {
   .mm-pcols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .mm-pcol.prog { grid-column: 1 / -1; height: auto; max-height: 560px; }
+  .mm-pcols.single .mm-pcol.prog { grid-column: auto; }
 }
 @media (max-width: 760px) {
-  .mm-pcols { grid-template-columns: minmax(0, 1fr); }
+  .mm-pcols, .mm-pcols.single { grid-template-columns: minmax(0, 1fr); }
   .mm-pcol { height: auto; max-height: 420px; }
 }
 .mm-pcols__empty {

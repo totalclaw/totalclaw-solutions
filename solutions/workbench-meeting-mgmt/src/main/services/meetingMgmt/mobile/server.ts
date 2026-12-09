@@ -90,6 +90,8 @@ export const MM_MOBILE_ACTIONS: ReadonlySet<string> = new Set([
   'task.list', 'task.get', 'task.accept', 'task.progress', 'task.complete', 'task.assign', 'task.progress.review',
   'task.objection.raise', 'task.objection.review', 'task.objection.reply', 'task.objection.arbitrate',
   'voiceprint.list', 'voiceprint.enroll', 'voiceprint.autoLearn.set', 'voiceprint.delete', 'voiceprint.samples.clear',
+  // 2.2.0 一句话说进展：只出草稿不改数据，权限同 task.progress（执行人）
+  'assist.progress.draft',
 ]);
 
 export interface MeetingMobileServerOptions {

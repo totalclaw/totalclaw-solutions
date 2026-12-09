@@ -4,11 +4,11 @@
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
 
     <template v-if="d && p">
-      <!-- 顶部：名称 + 状态 + 进度条（sticky，滚动时始终可见） -->
+      <!-- 详情模板（2.2.0）第 1 层 概要：名称 + 状态（带说明）+ 进度条 + 负责人与成员（sticky，滚动时始终可见） -->
       <header class="mm-pd__head">
         <div class="mm-pd__titlerow">
           <h3 :title="p.desc || undefined">{{ p.name }}</h3>
-          <span class="mm-tag" :class="projectTone(p.status)" data-test="mm-project-status">{{ PROJECT_STATUS_LABEL[p.status] }}</span>
+          <TermTip :term="`project:${p.status}`"><span class="mm-tag" :class="projectTone(p.status)" data-test="mm-project-status">{{ PROJECT_STATUS_LABEL[p.status] }}</span></TermTip>
           <span class="grow"></span>
           <ol class="mm-steps" :aria-label="$t('项目状态')">
             <template v-for="(s, i) in PROJECT_STEPS" :key="s">
@@ -23,15 +23,23 @@
             <div v-if="menuOpen" class="mm-more__menu" role="menu">
               <button type="button" role="menuitem" :disabled="!d.can.editMembers" data-test="mm-project-edit-members" @click="menuOpen = false; membersOpen = true"><i class="ri-team-line"></i>{{ $t('编辑成员') }}</button>
               <button type="button" role="menuitem" @click="menuOpen = false; load()"><i class="ri-refresh-line"></i>{{ $t('刷新') }}</button>
+              <!-- 还有没办完的事：结项是收尾动作，收进「更多」，并写明还差几项（点了照样走结项检查、列出未完成事项） -->
+              <button v-if="canClose && !closeReady" type="button" role="menuitem" :disabled="busy" data-test="mm-project-close" @click="menuOpen = false; closeProject()">
+                <i class="ri-flag-2-line"></i>{{ $t('发起结项') }}<small class="mm-more__note" data-test="mm-project-close-left">{{ $t('还有 {n} 项未完成', { n: openBlockers }) }}</small>
+              </button>
             </div>
           </div>
-          <button v-if="d.can.close && p.status === 'active'" type="button" class="ss-btn primary" :disabled="busy" data-test="mm-project-close" @click="closeProject">
+          <!-- 事情都办完了（会议已派发 / 结束、任务完成 / 取消、没有异议）才把「发起结项」摆成主按钮 -->
+          <button v-if="canClose && closeReady" type="button" class="ss-btn primary" :disabled="busy" data-test="mm-project-close" @click="closeProject">
             <i :class="busy ? 'ri-loader-4-line spin' : 'ri-flag-2-line'"></i>{{ $t('发起结项') }}
           </button>
         </div>
         <!-- 负责人 / 成员数 / 创建时间 + 成员头像（2026-12-02 从概览挪上来） -->
         <div class="mm-pd__metarow">
-          <p class="mm-pd__meta">{{ $t('负责人 {owner} · {n} 位成员 · {date} 创建', { owner: d.ownerName, n: d.members.length, date: fmtDate(p.createdAt) }) }}</p>
+          <p class="mm-pd__meta">
+            <TermTip term="role:projectOwner">{{ $t('负责人 {name}', { name: d.ownerName }) }}</TermTip>
+            <span>{{ $t('· {n} 位成员 · {date} 创建', { n: d.members.length, date: fmtDate(p.createdAt) }) }}</span>
+          </p>
           <div v-if="d.members.length" class="mm-avs" role="list" :aria-label="$t('成员')" data-test="mm-project-members">
             <i
               v-for="m in shownMembers"
@@ -64,14 +72,39 @@
       </section>
 
       <nav class="mm-pd__tabs" role="tablist">
-        <button v-for="tb in tabs" :key="tb.key" type="button" role="tab" :aria-selected="tab === tb.key" :class="{ on: tab === tb.key }" :data-test="`mm-pd-tab-${tb.key}`" @click="tab = tb.key">
+        <button v-for="tb in tabs" :key="tb.key" type="button" role="tab" :aria-selected="tab === tb.key" :class="{ on: tab === tb.key }" :data-test="`mm-pd-tab-${tb.key}`" @click="pickTab(tb.key)">
           {{ tb.title }}<em v-if="tb.count !== undefined">{{ tb.count }}</em>
         </button>
       </nav>
 
+      <!-- 第 2 层 正文：甘特图 / 进度报告 / 总结报告 -->
       <ProjectGantt v-if="tab === 'gantt'" :meetings="d.meetings" :tasks="d.tasks" />
       <ProjectReports v-else-if="tab === 'reports'" :project="p" :focus-report-id="focusReportId" :can-generate="d.can.generateReport ?? p.status !== 'archived'" @changed="onChildChanged" />
       <ProjectSummary v-else :project="p" :can="d.can" :members="d.members" :generating="!!d.summaryGenerating" :is-owner="isOwner" @changed="onChildChanged" />
+
+      <!-- 第 3 层 记录（默认收起）：各场会议定下的决议，点会议名回到那场会 -->
+      <details v-if="d.decisions?.length" class="mm-pd__records" data-test="mm-project-records">
+        <summary>
+          <i class="ri-arrow-right-s-line mm-pd__records-caret" aria-hidden="true"></i>
+          <strong>{{ $t('决议记录') }}</strong><em>{{ d.decisions.length }}</em>
+          <small>{{ $t('各场会议定下的事') }}</small>
+        </summary>
+        <ul class="mm-pd__decisions">
+          <li v-for="(x, i) in d.decisions" :key="`${x.at}-${i}`" :data-test="`mm-project-decision-${i}`">
+            <span class="t">{{ x.text }}</span>
+            <button
+              v-if="x.meetingId"
+              type="button"
+              class="mm-linkchip"
+              :title="x.meetingTitle"
+              :data-test="`mm-project-decision-meeting-${i}`"
+              @click="openLink({ kind: 'meeting', id: x.meetingId })"
+            ><i class="ri-calendar-event-line" aria-hidden="true"></i>{{ x.meetingTitle }}</button>
+            <span v-else-if="x.meetingTitle" class="mm-linkchip plain"><i class="ri-calendar-event-line" aria-hidden="true"></i>{{ x.meetingTitle }}</span>
+            <small>{{ fmtDate(x.at) }}</small>
+          </li>
+        </ul>
+      </details>
     </template>
 
     <ProjectMembersDialog
@@ -92,6 +125,8 @@
  * 项目详情（原型 04 右侧）：名称 + 状态、sticky 状态进度条（进行中—结项中—已归档）、··· 编辑成员、发起结项；
  * 负责人行带成员头像；页签 甘特图 / 进度报告 / 总结报告（2026-12-02：概览 / 会议 / 任务三个页签和统计条删掉，
  * 换成甘特图——会议、任务放在一条时间轴上总览；结项检查不通过时照样列出未完成事项）。
+ * 2.2.0 详情模板：第 1 层 概要（名称、状态与负责人带一句话说明）· 第 2 层 正文（三个页签）· 第 3 层 记录（决议，默认收起）。
+ * 载入后把项目名告诉上层（路径用），换页签时告诉上层（「返回」回到这个页签）。
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type {
@@ -104,6 +139,7 @@ import ProjectGantt from './ProjectGantt.vue';
 import ProjectReports from './ProjectReports.vue';
 import ProjectSummary from './ProjectSummary.vue';
 import ProjectMembersDialog from './ProjectMembersDialog.vue';
+import TermTip from './TermTip.vue';
 import { PROJECT_STATUS_LABEL, avatarOf, errorMessage, fmtDate, mm, mmBoot, openLink } from './shared';
 import {
   PROJECT_STEPS, blockerView, dedupeBlockers, projectRole, projectStepIndex, projectTone, type ProjectTabKey,
@@ -130,7 +166,14 @@ const props = withDefaults(defineProps<{
   /** 外部要求切到某个页签（首页 / 通知点进来）；seq 变了才生效 */
   focus?: { tab: ProjectTabKey; reportId?: string; seq: number } | null;
 }>(), { refreshSeq: 0, focus: null });
-const emit = defineEmits<{ (e: 'changed'): void; (e: 'role', label: string): void }>();
+const emit = defineEmits<{
+  (e: 'changed'): void;
+  (e: 'role', label: string): void;
+  /** 载入后的项目名 */
+  (e: 'loaded', name: string): void;
+  /** 用户换了内页签（外部 focus 带进来的不算） */
+  (e: 'tab', tab: ProjectTabKey): void;
+}>();
 
 const dialog = useDialog();
 const notif = useNotificationStore();
@@ -147,6 +190,10 @@ const moreEl = ref<HTMLElement | null>(null);
 
 const p = computed(() => d.value?.project ?? null);
 const stepIdx = computed(() => (p.value ? projectStepIndex(p.value.status) : 0));
+const canClose = computed(() => !!d.value?.can.close && p.value?.status === 'active');
+/** 结项检查还没过的事项数（project.get 对进行中的项目按结项同一套规则算好；同一件事多条只算一次） */
+const openBlockers = computed(() => dedupeBlockers(d.value?.closeBlockers).length);
+const closeReady = computed(() => openBlockers.value === 0);
 const isOwner = computed(() => !!p.value && p.value.ownerId === mmBoot.value?.me.person?.id);
 const tabs = computed(() => [
   { key: 'gantt' as const, title: i18nT('甘特图'), count: undefined as number | undefined },
@@ -176,6 +223,7 @@ async function load(): Promise<void> {
     if (unmounted || my !== reqSeq || id !== props.projectId) return;
     d.value = r;
     emit('role', projectRole(r.project, mmBoot.value?.me.person?.id));
+    if (r?.project?.name) emit('loaded', r.project.name);
     error.value = '';
   } catch (e) {
     if (!unmounted && my === reqSeq) error.value = errorMessage(e);
@@ -194,6 +242,11 @@ watch(() => props.projectId, () => {
   void load();
 }, { immediate: true });
 watch(() => props.refreshSeq, () => { void load(); });
+function pickTab(k: ProjectTabKey): void {
+  if (tab.value === k) return;
+  tab.value = k;
+  emit('tab', k);
+}
 watch(() => props.focus?.seq, () => {
   if (!props.focus) return;
   tab.value = props.focus.tab;
@@ -260,7 +313,7 @@ onBeforeUnmount(() => { unmounted = true; document.removeEventListener('click', 
 .mm-pd__titlerow h3 { margin: 0; font-size: 21px; font-weight: 700; }
 .mm-pd__titlerow .grow { flex: 1; }
 .mm-pd__metarow { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; min-height: 28px; }
-.mm-pd__meta { margin: 0; color: var(--color-text-secondary); font-size: 13px; }
+.mm-pd__meta { margin: 0; color: var(--color-text-secondary); font-size: 13px; display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 4px; }
 .mm-steps { list-style: none; margin: 0 4px 0 0; padding: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-text-muted); }
 .mm-steps__step { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .mm-steps__step i { width: 9px; height: 9px; border-radius: 50%; background: var(--color-border); display: inline-block; }
@@ -277,6 +330,8 @@ onBeforeUnmount(() => { unmounted = true; document.removeEventListener('click', 
 .mm-more__menu button { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: none; background: none; border-radius: var(--radius-2); font: inherit; font-size: 13px; color: var(--color-text-primary); cursor: pointer; text-align: left; }
 .mm-more__menu button:hover:not(:disabled) { background: var(--color-bg-hover); }
 .mm-more__menu button:disabled { opacity: .5; cursor: not-allowed; }
+.mm-more__menu { min-width: 190px; }
+.mm-more__note { margin-inline-start: auto; padding-inline-start: 12px; font-size: 11.5px; color: var(--color-warning); white-space: nowrap; }
 .mm-pd__fail { margin: 0 26px; display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--radius-5); border: 1px solid color-mix(in srgb, var(--color-danger) 40%, var(--color-border)); background: color-mix(in srgb, var(--color-danger) 5%, var(--color-bg-card)); }
 .mm-pd__fail header { display: flex; align-items: center; justify-content: space-between; color: var(--color-danger); }
 .mm-pd__fail .ss-muted { margin: 0; }
@@ -287,6 +342,29 @@ onBeforeUnmount(() => { unmounted = true; document.removeEventListener('click', 
 .mm-pd__tabs button.on { color: var(--color-text-primary); font-weight: 700; }
 .mm-pd__tabs button.on::after { content: ''; position: absolute; inset-inline: 0; bottom: -1px; height: 2px; border-radius: 1px; background: var(--color-brand); }
 .mm-pd__tabs + * { margin: 0 26px 26px; }
+/* 第 3 层 记录：默认收起 */
+.mm-pd__records { margin: 0 26px 26px; border: 1px solid var(--color-border); border-radius: var(--radius-5); background: var(--color-bg-card); }
+.mm-pd__records > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer; font-size: 13px; }
+.mm-pd__records > summary::-webkit-details-marker { display: none; }
+.mm-pd__records > summary:focus-visible { outline: 2px solid var(--color-brand); outline-offset: -2px; border-radius: var(--radius-5); }
+.mm-pd__records > summary em { font-style: normal; font-size: 11.5px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-bg-hover); color: var(--color-text-secondary); }
+.mm-pd__records > summary small { color: var(--color-text-secondary); font-size: 12px; }
+.mm-pd__records-caret { transition: transform .15s; color: var(--color-text-secondary); }
+.mm-pd__records[open] .mm-pd__records-caret { transform: rotate(90deg); }
+[dir='rtl'] .mm-pd__records:not([open]) .mm-pd__records-caret { transform: scaleX(-1); }
+.mm-pd__decisions { list-style: none; margin: 0; padding: 0 14px 12px; display: grid; gap: 8px; }
+.mm-pd__decisions li { display: flex; align-items: center; gap: 10px; font-size: 13px; min-width: 0; }
+.mm-pd__decisions .t { flex: 1; min-width: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.mm-pd__decisions small { color: var(--color-text-secondary); font-size: 12px; white-space: nowrap; }
+/* 关联的会议 / 任务：全工作台同一种小标签（BoardAsk 里同款） */
+.mm-linkchip {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 240px; height: 24px; padding: 0 8px; border-radius: var(--radius-pill); flex: none;
+  border: 1px solid color-mix(in srgb, var(--color-brand) 30%, var(--color-border)); background: color-mix(in srgb, var(--color-brand) 6%, var(--color-bg-card));
+  color: var(--color-brand); font: inherit; font-size: 12px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mm-linkchip:hover { background: color-mix(in srgb, var(--color-brand) 12%, var(--color-bg-card)); }
+.mm-linkchip:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+.mm-linkchip.plain { cursor: default; color: var(--color-text-secondary); border-color: var(--color-border); background: var(--color-bg-hover); }
 .mm-pd h4 { margin: 0 0 10px; font-size: 14.5px; display: flex; align-items: baseline; gap: 8px; }
 .mm-pd h4 small { font-size: 12.5px; font-weight: 400; color: var(--color-text-secondary); }
 .mm-block-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

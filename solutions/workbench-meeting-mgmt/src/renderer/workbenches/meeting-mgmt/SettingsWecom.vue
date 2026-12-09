@@ -65,6 +65,31 @@
       </div>
     </section>
 
+    <section v-if="botAvailable" class="mm-sw__form" data-test="mm-bot">
+      <h4 class="mm-sw__h">
+        {{ $t('企微智能机器人') }} <small>{{ $t('员工直接回复机器人办事') }}</small>
+        <span class="ss-chip" :class="botChip.cls" data-test="mm-bot-status">{{ botChip.text }}</span>
+      </h4>
+      <ol class="mm-sw__steps">
+        <li>{{ $t('在企业微信管理后台 → 智能机器人里新建一个机器人，选「API 模式」→「长连接」，记下 Bot ID 和 Secret') }}</li>
+        <li>{{ $t('填到下面，打开「启用」后保存；状态变成「在线」就能用了（用的是出站长连接，不需要公网地址和企业可信 IP）') }}</li>
+        <li>{{ $t('员工在企业微信里私聊机器人：「我的任务」看待办，「收到」接任务，「进度 60%，样品已到」交进展，「背景 2」看任务要求') }}</li>
+      </ol>
+      <div class="ss-grid">
+        <label class="ss-field"><span>Bot ID</span><input v-model="botForm.botId" type="text" autocomplete="off" spellcheck="false" data-test="mm-bot-id" /></label>
+        <label class="ss-field">
+          <span>Secret <em v-if="botState?.configured" class="mm-sw__set">{{ $t('已配置') }}</em></span>
+          <input v-model="botForm.secret" type="password" autocomplete="new-password" spellcheck="false" :placeholder="botState?.configured ? $t('已配置，不改请留空') : $t('机器人的 Secret')" data-test="mm-bot-secret" />
+        </label>
+      </div>
+      <label class="mm-sw__switch"><input v-model="botForm.enabled" type="checkbox" data-test="mm-bot-enabled" />{{ $t('启用') }}</label>
+      <p class="ss-muted">{{ $t('机器人以发消息的员工本人的身份办事，权限和手机页一样；改状态的操作（接收、交进展、标记完成）都会先给员工看一眼，回复「确认」才执行。机器人只认从企业微信同步或导入的通讯录，以及在「通讯录」里手动填过的企业微信账号（演示组织里的账号不算）；对不上的人机器人不办事。同一个机器人只能连一台电脑，也不要和应用「消息平台」共用。Secret 只保存在本机，不会显示出来。') }}</p>
+      <p v-if="botError" class="ss-note danger" data-test="mm-bot-error"><i class="ri-error-warning-line"></i>{{ botError }}</p>
+      <div class="ss-actions">
+        <button type="button" class="ss-btn primary" :disabled="busy || !canSaveBot" data-test="mm-bot-save" @click="saveBot"><i :class="busy && acting === 'bot' ? 'ri-loader-4-line spin' : 'ri-save-line'"></i>{{ $t('保存') }}</button>
+      </div>
+    </section>
+
     <PushFailedList />
 
     <section class="mm-sw__events">
@@ -89,12 +114,12 @@
 
 <script setup lang="ts">
 /** 消息推送：企微 CorpID / AgentID / Secret（只写不回显）/ 卡片跳转前缀，测试连接；13 类通知说明 */
-import { computed, onMounted, reactive, ref, watch } from 'vue';
-import type { MmSettings } from '../../../shared/meetingMgmt/types';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import type { MmSettings, MmWecomBotState } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useDialog } from '../../composables/useDialog';
 import { useNotificationStore } from '../../stores/notification';
-import { errorMessage, errorText, loadWecomRelayIp, mm, mmBoot, openExternalUrl, refreshBoot, WECOM_URLS } from './shared';
+import { errorMessage, errorSource, errorText, loadWecomRelayIp, mm, mmBoot, onMmEvent, openExternalUrl, refreshBoot, WECOM_URLS } from './shared';
 import { copyText } from './pagesLogic';
 import PushFailedList from './PushFailedList.vue';
 
@@ -122,7 +147,7 @@ const EVENTS: Array<{ event: string; to: string; card: string }> = [
 const dialog = useDialog();
 const notif = useNotificationStore();
 const busy = ref(false);
-const acting = ref<'' | 'save' | 'test' | 'hook' | 'hookTest'>('');
+const acting = ref<'' | 'save' | 'test' | 'hook' | 'hookTest' | 'bot'>('');
 const error = ref('');
 const testResult = ref<{ ok: boolean; error?: string; route?: 'direct' | 'relay' } | null>(null);
 const form = reactive({ corpId: '', agentId: '', secret: '', cardBaseUrl: '' });
@@ -263,6 +288,87 @@ async function test(): Promise<void> {
     acting.value = '';
   }
 }
+
+// ─── 企微智能机器人（2.2.0）：员工在企微里直接回复机器人接任务、交进展、问任务 ───
+/** 主进程不认 wecom.bot.*（方案主进程是旧的）：这一块不显示 */
+const botAvailable = ref(true);
+const botState = ref<MmWecomBotState | null>(null);
+const botError = ref('');
+const botForm = reactive({ botId: '', secret: '', enabled: false });
+/** 表单上一次是按哪份状态带出来的：重拉状态时只换没动过的框（和上面企微配置一样，正在填的不被冲掉）；Secret 从不回显 */
+let botBase = { botId: '', enabled: false };
+let botPoll: ReturnType<typeof setTimeout> | null = null;
+let botUnmounted = false;
+
+const botChip = computed<{ cls: string; text: string }>(() => {
+  const s = botState.value;
+  if (!s || !s.enabled || s.status === 'off') return { cls: '', text: i18nT('未启用') };
+  if (s.status === 'online') return { cls: 'ok', text: i18nT('在线') };
+  if (s.status === 'connecting') return { cls: 'warn', text: i18nT('连接中') };
+  return { cls: 'bad', text: i18nT('出错：{p0}', { p0: errorText(s.error, i18nT('连接失败')) }) };
+});
+/** 启用时要有 Bot ID，Secret 没存过就得填；停用随时能存 */
+const canSaveBot = computed(() => (botForm.enabled ? !!botForm.botId.trim() && (!!botState.value?.configured || !!botForm.secret) : true));
+
+function applyBotState(s: MmWecomBotState | null): void {
+  botState.value = s;
+  const next = { botId: s?.botId ?? '', enabled: !!s?.enabled };
+  if (botForm.botId === botBase.botId) botForm.botId = next.botId;
+  if (botForm.enabled === botBase.enabled) botForm.enabled = next.enabled;
+  botBase = next;
+  scheduleBotPoll();
+}
+
+/** 连接中：主进程连上 / 出错时会发「设置变了」，这里再每 3 秒补查一次，免得状态停在「连接中」 */
+function scheduleBotPoll(): void {
+  if (botPoll) { clearTimeout(botPoll); botPoll = null; }
+  if (botUnmounted || botState.value?.status !== 'connecting') return;
+  botPoll = setTimeout(() => { botPoll = null; void loadBot(); }, 3000);
+}
+
+async function loadBot(): Promise<void> {
+  try {
+    applyBotState((await mm<MmWecomBotState>('wecom.bot.status')) ?? null);
+  } catch (e) {
+    if (/未知操作|unknown action/i.test(errorSource(e))) { botAvailable.value = false; return; }
+    botError.value = errorMessage(e);
+  }
+}
+
+async function saveBot(): Promise<void> {
+  busy.value = true;
+  acting.value = 'bot';
+  botError.value = '';
+  try {
+    const payload: { botId: string; enabled: boolean; secret?: string } = { botId: botForm.botId.trim(), enabled: botForm.enabled };
+    // 留空 = 用已存的 Secret
+    if (botForm.secret) payload.secret = botForm.secret;
+    const s = await mm<MmWecomBotState>('wecom.bot.save', payload);
+    botForm.secret = '';
+    // 存进去了：框里的值跟着保存结果走
+    botBase = { botId: botForm.botId, enabled: botForm.enabled };
+    applyBotState(s ?? null);
+    notif.success(botForm.enabled ? i18nT('机器人已保存，正在连接') : i18nT('机器人已保存，未启用'));
+  } catch (e) {
+    botError.value = errorMessage(e);
+  } finally {
+    busy.value = false;
+    acting.value = '';
+  }
+}
+
+let offBot: (() => void) | null = null;
+onMounted(() => {
+  void loadBot();
+  offBot = onMmEvent((ev) => {
+    if (ev.type === 'changed' && (ev.scope === 'settings' || ev.scope === 'all') && acting.value !== 'bot') void loadBot();
+  });
+});
+onBeforeUnmount(() => {
+  botUnmounted = true;
+  offBot?.();
+  if (botPoll) { clearTimeout(botPoll); botPoll = null; }
+});
 </script>
 
 <style scoped>
@@ -279,6 +385,8 @@ async function test(): Promise<void> {
 .mm-sw__h { margin: 0; font-size: 14.5px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .mm-sw__h small { font-weight: 400; font-size: 12.5px; color: var(--color-text-secondary); }
 .mm-sw__steps { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; font-size: 13px; line-height: 1.6; color: var(--color-text-secondary); }
+.mm-sw__switch { display: inline-flex; align-items: center; gap: 6px; width: fit-content; font-size: 13px; cursor: pointer; }
+.mm-sw__switch input { margin: 0; }
 .mm-sw__secret { position: relative; display: block; }
 .mm-sw__secret input { width: 100%; box-sizing: border-box; padding-inline-end: 34px; }
 .mm-sw__eye { position: absolute; inset-inline-end: 4px; top: 50%; transform: translateY(-50%); border: 0; background: none; cursor: pointer; color: var(--color-text-secondary); font-size: 16px; padding: 4px; }

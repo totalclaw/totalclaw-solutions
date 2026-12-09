@@ -58,6 +58,10 @@
       "from": "main/services/meetingMgmt/mobile/clientCommon.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/mobile/pages.assist22.test.ts",
+      "from": "main/services/meetingMgmt/mobile/pages.assist22.test.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/mobile/pages.tasks21.test.ts",
       "from": "main/services/meetingMgmt/mobile/pages.tasks21.test.ts"
     },
@@ -116,6 +120,14 @@
     {
       "path": "src/main/services/meetingMgmt/pipeline/asrChunks.ts",
       "from": "main/services/meetingMgmt/pipeline/asrChunks.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/pipeline/assist.test.ts",
+      "from": "main/services/meetingMgmt/pipeline/assist.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/pipeline/assist.ts",
+      "from": "main/services/meetingMgmt/pipeline/assist.ts"
     },
     {
       "path": "src/main/services/meetingMgmt/pipeline/audio.robust.test.ts",
@@ -314,6 +326,10 @@
       "from": "main/services/meetingMgmt/scheduler.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/service.assist22.test.ts",
+      "from": "main/services/meetingMgmt/service.assist22.test.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/service.clips13.test.ts",
       "from": "main/services/meetingMgmt/service.clips13.test.ts"
     },
@@ -386,8 +402,20 @@
       "from": "main/services/meetingMgmt/wecom.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/wecomAiBot.socket.test.ts",
+      "from": "main/services/meetingMgmt/wecomAiBot.socket.test.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/wecomAiBot.ts",
       "from": "main/services/meetingMgmt/wecomAiBot.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/wecomBotBridge.test.ts",
+      "from": "main/services/meetingMgmt/wecomBotBridge.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/wecomBotBridge.ts",
+      "from": "main/services/meetingMgmt/wecomBotBridge.ts"
     },
     {
       "path": "src/main/services/meetingMgmt/wecomRelay.test.ts",
@@ -418,6 +446,14 @@
       "from": "renderer/workbenches/meeting-mgmt/AsrModelPicker.vue"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/AssistCard.vue",
+      "from": "renderer/workbenches/meeting-mgmt/AssistCard.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/BoardAsk.vue",
+      "from": "renderer/workbenches/meeting-mgmt/BoardAsk.vue"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/BoardTab.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/BoardTab.test.ts"
     },
@@ -426,8 +462,24 @@
       "from": "renderer/workbenches/meeting-mgmt/BoardTab.vue"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/DateInput.vue",
+      "from": "renderer/workbenches/meeting-mgmt/DateInput.vue"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/FilterMenu.vue",
       "from": "renderer/workbenches/meeting-mgmt/FilterMenu.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/FirstTour.vue",
+      "from": "renderer/workbenches/meeting-mgmt/FirstTour.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/FollowRiskAssist.vue",
+      "from": "renderer/workbenches/meeting-mgmt/FollowRiskAssist.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/HelpMenu.vue",
+      "from": "renderer/workbenches/meeting-mgmt/HelpMenu.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/HomeAndMeetings.test.ts",
@@ -446,12 +498,20 @@
       "from": "renderer/workbenches/meeting-mgmt/MeetingDetail.vue"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/MeetingDraftAssist.vue",
+      "from": "renderer/workbenches/meeting-mgmt/MeetingDraftAssist.vue"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/MeetingWorkflow.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/MeetingWorkflow.test.ts"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/MeetingsTab.vue",
       "from": "renderer/workbenches/meeting-mgmt/MeetingsTab.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/MinutesAsk.vue",
+      "from": "renderer/workbenches/meeting-mgmt/MinutesAsk.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/MinutesDraftSide.vue",
@@ -462,8 +522,16 @@
       "from": "renderer/workbenches/meeting-mgmt/MinutesPanel.vue"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/MmCrumbs.vue",
+      "from": "renderer/workbenches/meeting-mgmt/MmCrumbs.vue"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/MobileAccessCard.vue",
       "from": "renderer/workbenches/meeting-mgmt/MobileAccessCard.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/ObjectionBriefAssist.vue",
+      "from": "renderer/workbenches/meeting-mgmt/ObjectionBriefAssist.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/ObjectionPanel.vue",
@@ -514,6 +582,10 @@
       "from": "renderer/workbenches/meeting-mgmt/ProgressAttachments.vue"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/ProgressDraftAssist.vue",
+      "from": "renderer/workbenches/meeting-mgmt/ProgressDraftAssist.vue"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/ProjectColumns.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/ProjectColumns.test.ts"
     },
@@ -556,6 +628,10 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/ReportView.vue",
       "from": "renderer/workbenches/meeting-mgmt/ReportView.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/ReviewPrecheck.vue",
+      "from": "renderer/workbenches/meeting-mgmt/ReviewPrecheck.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/ScopeSelect.vue",
@@ -606,6 +682,10 @@
       "from": "renderer/workbenches/meeting-mgmt/SettingsVoiceprint.vue"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/SettingsWecom.bot.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/SettingsWecom.bot.test.ts"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/SettingsWecom.vue",
       "from": "renderer/workbenches/meeting-mgmt/SettingsWecom.vue"
     },
@@ -634,8 +714,20 @@
       "from": "renderer/workbenches/meeting-mgmt/SpeakerAssignPanel.vue"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/SpeakerBriefAssist.vue",
+      "from": "renderer/workbenches/meeting-mgmt/SpeakerBriefAssist.vue"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/SpeechClips.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/SpeechClips.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/StartGuide.vue",
+      "from": "renderer/workbenches/meeting-mgmt/StartGuide.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/SubmissionCheckAssist.vue",
+      "from": "renderer/workbenches/meeting-mgmt/SubmissionCheckAssist.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/TaskCreateDialog.vue",
@@ -662,6 +754,10 @@
       "from": "renderer/workbenches/meeting-mgmt/TasksTab.vue"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/TermTip.vue",
+      "from": "renderer/workbenches/meeting-mgmt/TermTip.vue"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/TranscriptClips.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/TranscriptClips.test.ts"
     },
@@ -686,6 +782,14 @@
       "from": "renderer/workbenches/meeting-mgmt/dialogBackdrop.test.ts"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/frame22.ui.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/frame22.ui.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/glossary.ts",
+      "from": "renderer/workbenches/meeting-mgmt/glossary.ts"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/meetingUi.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/meetingUi.test.ts"
     },
@@ -694,8 +798,16 @@
       "from": "renderer/workbenches/meeting-mgmt/meetingUi.ts"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/meetings22.ui.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/meetings22.ui.test.ts"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/mmConfirm.ts",
       "from": "renderer/workbenches/meeting-mgmt/mmConfirm.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/nav22.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/nav22.test.ts"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/pages.test.ts",
@@ -728,6 +840,10 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/supportMd.ts",
       "from": "renderer/workbenches/meeting-mgmt/supportMd.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/tasks22.ui.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/tasks22.ui.test.ts"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/useClipExport.ts",

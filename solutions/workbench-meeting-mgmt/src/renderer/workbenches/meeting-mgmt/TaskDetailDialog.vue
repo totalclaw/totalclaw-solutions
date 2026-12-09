@@ -10,6 +10,7 @@
         <TaskDetailPanel
           :task-id="taskId"
           :refresh-seq="refreshSeq"
+          :initial-form="initialForm"
           in-dialog
           @close="emit('close')"
           @changed="emit('changed')"
@@ -22,7 +23,8 @@
 
 <script setup lang="ts">
 /**
- * 任务页「查看详情」弹窗（2026-12-02，原来是表格右侧的抽屉）：内容就是 TaskDetailPanel（详情 / 进度记录 / 异议与变更 + 动作表单）。
+ * 任务页「查看详情」弹窗（2026-12-02，原来是表格右侧的抽屉）：内容就是 TaskDetailPanel
+ * （2.2.0 起分三层：概要 / 正文与现在要处理的 / 记录与历史，记录默认收起）。打开 / 关掉时由任务页登记「现在打开着哪个任务」（setMmHere）。
  * 关闭：右上角 ×、Esc（下拉里的 Esc 被拦住时不关）、在遮罩上按下并松开（在弹窗里拖选文字拖到外面松手不算）。
  * 打开时焦点进弹窗，关掉后回到打开它的按钮。
  * 遮罩类名必须以 -overlay 结尾：内置浏览器看到这类遮罩会让出位置，不会盖在弹窗上面。
@@ -30,7 +32,12 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import TaskDetailPanel from './TaskDetailPanel.vue';
 
-withDefaults(defineProps<{ taskId: string; refreshSeq?: number }>(), { refreshSeq: 0 });
+withDefaults(defineProps<{
+  taskId: string;
+  refreshSeq?: number;
+  /** 从任务表行菜单点动作进来：打开后直接展开这个表单（2.1.1） */
+  initialForm?: '' | 'raise' | 'progress' | 'complete' | 'assign';
+}>(), { refreshSeq: 0, initialForm: '' });
 const emit = defineEmits<{ (e: 'close'): void; (e: 'changed'): void; (e: 'role', label: string): void }>();
 
 const box = ref<HTMLElement | null>(null);

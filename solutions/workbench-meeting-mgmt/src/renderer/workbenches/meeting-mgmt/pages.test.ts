@@ -113,7 +113,7 @@ describe('任务页签', () => {
   it('平铺表（不分组，按截止日期倒序，已完成也直接列出）；没有「执行方案待确认」横幅，也不再为它拉首页数据', async () => {
     install({
       ...taskHandlers(),
-      'task.list': () => [{ ...done, due: '2026-12-30' }, { ...guide, due: '2026-12-01' }, { ...chip, due: '2026-12-15' }, { ...jig, due: '2026-12-20' }],
+      'task.list': () => [{ ...done, due: '2026-12-30' }, { ...guide, start: '2026-11-25', due: '2026-12-01' }, { ...chip, due: '2026-12-15', createdAt: new Date(2026, 11, 2, 9).getTime() }, { ...jig, due: '2026-12-20' }],
     });
     const w = mountIt(TasksTab);
     await flushPromises();
@@ -128,8 +128,17 @@ describe('任务页签', () => {
     const order = w.findAll('[data-test^="mm-task-row-"]').map((r) => r.attributes('data-test')!.replace('mm-task-row-', ''));
     expect(order).toEqual(['t4', 't2', 't1', 't3']); // 截止 12-30 → 12-20 → 12-15 → 12-01，不按状态分档
     expect(w.find('[data-test="mm-task-row-t3"]').text()).toContain('逾期 2 天');
+    // 2.1.1：「截止」列改成「任务时间」：起始日期在上、截止日期在下（带年份）；逾期只把截止那行标红
+    expect(w.find('[data-test="mm-tasks-due"]').text()).toContain('任务时间');
+    expect(w.find('.mm-tt__head').text()).not.toContain('截止');
+    const cell = w.find('[data-test="mm-task-time-t3"]');
+    expect(cell.findAll('.mm-tt__d').map((x) => x.text())).toEqual(['2026-11-25', '2026-12-01']);
+    expect(cell.find('.mm-tt__d.due').text()).toBe('2026-12-01');
+    expect(cell.classes()).toContain('bad');
+    // 没填起始日期（会议方案派发的）：起始按下发那天
+    expect(w.find('[data-test="mm-task-time-t1"]').findAll('.mm-tt__d').map((x) => x.text())).toEqual(['2026-12-02', '2026-12-15']);
     expect(w.find('[data-test="mm-task-row-t1"]').text()).toContain('待裁决');
-    // 表头多了「操作」列，每行都有「查看详情」
+    // 表头多了「操作」列，每行一个「⋯」（2.1.1：「查看详情」和动作都收在它的菜单里）
     expect(w.find('.mm-tt__head').text()).toContain('操作');
     // 2.1.0 三个角色：任务 / 任务负责人 / 部门负责人 / 执行人；每行是「姓名 · 部门」
     const heads = w.findAll('.mm-tt__head > span').map((x) => x.text());
@@ -143,7 +152,8 @@ describe('任务页签', () => {
     expect(w.find('[data-test="mm-task-owner-more-t3"]').exists()).toBe(false);
     // 每行的格子数和表头一样多（列对得齐）
     expect(w.find('[data-test="mm-task-row-t3"]').findAll(':scope > span').length).toBe(heads.length);
-    expect(w.find('[data-test="mm-task-view-t3"]').text()).toBe('查看详情');
+    expect(w.find('[data-test="mm-task-more-t3"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-task-view-t3"]').exists()).toBe(false); // 不再常摆在行里
   });
 
   it('任务负责人列：多位时显示第一位 +N、悬停看全部；老版本主进程没有 owners 时退回名字；都没有显示 —', async () => {
@@ -474,11 +484,19 @@ describe('任务页签 · 筛选与详情弹窗（2026-12-02）', () => {
     expect(pop(w, 'status').exists()).toBe(false);
   });
 
-  it('操作列「查看详情」打开详情弹窗；点整行也打开；×、Esc、遮罩关闭', async () => {
+  /** 操作列「⋯」→ 菜单（2.1.1） */
+  const openMenu = async (w: VueWrapper, id: string) => {
+    await w.find(`[data-test="mm-task-more-${id}"]`).trigger('click');
+    await flushPromises();
+  };
+  const menuLabels = (w: VueWrapper, id: string) => w.findAll(`[data-test="mm-task-menu-${id}"] [role="menuitem"]`).map((b) => b.text());
+
+  it('操作列「⋯ → 查看详情」打开详情弹窗；点整行也打开；×、Esc、遮罩关闭', async () => {
     install(handlers());
     const w = mountIt(TasksTab);
     await flushPromises();
     expect(w.find('[data-test="mm-task-dialog"]').exists()).toBe(false);
+    await openMenu(w, 'a');
     await w.find('[data-test="mm-task-view-a"]').trigger('click');
     await flushPromises();
     expect(sent('task.get').at(-1)).toEqual({ id: 'a' });
@@ -496,6 +514,7 @@ describe('任务页签 · 筛选与详情弹窗（2026-12-02）', () => {
     await flushPromises();
     expect(w.find('[data-test="mm-task-dialog"]').exists()).toBe(false);
     // 遮罩：按下和松开都在遮罩上才关
+    await openMenu(w, 'a');
     await w.find('[data-test="mm-task-view-a"]').trigger('click');
     await flushPromises();
     await w.find('[data-test="mm-task-dialog"]').trigger('mouseup');
@@ -503,6 +522,85 @@ describe('任务页签 · 筛选与详情弹窗（2026-12-02）', () => {
     await w.find('[data-test="mm-task-dialog"]').trigger('mousedown');
     await w.find('[data-test="mm-task-dialog"]').trigger('mouseup');
     expect(w.find('[data-test="mm-task-dialog"]').exists()).toBe(false);
+  });
+
+  it('「⋯」菜单：查看详情 + 详情底部同样的动作（按 task.get 的权限，只读）；接收任务直接办，其余打开详情并展开表单', async () => {
+    const can: Record<string, Record<string, boolean>> = {
+      a: { progress: true, complete: true, change: true },
+      d: { accept: true, object: true, assign: true },
+    };
+    install({
+      ...handlers(),
+      'task.get': ({ id }) => ({ task: many.find((t) => t.id === id), names: {}, roles: { ownerIds: ['u9'], deptLeadId: id === 'd' ? 'u9' : 'u1', executorId: '' }, can: can[id] ?? {} }),
+      'task.accept': () => ({}),
+    });
+    const w = mountIt(TasksTab);
+    await flushPromises();
+    // 待接收、我是部门负责人：接收任务 / 提出异议 / 转给员工
+    await openMenu(w, 'd');
+    expect(sent('task.get').at(-1)).toEqual({ id: 'd' });
+    expect(menuLabels(w, 'd')).toEqual(['查看详情', '接收任务', '提出异议', '转给员工']);
+    expect(w.find('[data-test="mm-task-dialog"]').exists()).toBe(false); // 只开菜单，不开详情
+    // 再点一次「⋯」收起；换一行只开那一行的
+    await openMenu(w, 'd');
+    expect(w.find('[data-test="mm-task-menu-d"]').exists()).toBe(false);
+    await openMenu(w, 'a');
+    expect(menuLabels(w, 'a')).toEqual(['查看详情', '更新进度', '标记完成', '申请变更']);
+    // 更新进度：打开详情并直接展开进度表单
+    await w.find('[data-test="mm-task-menu-progress"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-task-menu-a"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-task-dialog"] [data-test="mm-form-progress"]').exists()).toBe(true);
+    await w.find('[data-test="mm-task-detail-close"]').trigger('click');
+    // 之后正常点开同一行：不再自动展开表单
+    await w.find('[data-test="mm-task-row-a"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-form-progress"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-task-progress"]').exists()).toBe(true); // 详情底部的按钮还在
+    await w.find('[data-test="mm-task-detail-close"]').trigger('click');
+    // 申请变更 → 异议 / 变更表单
+    await openMenu(w, 'a');
+    await w.find('[data-test="mm-task-menu-change"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-form-raise"]').exists()).toBe(true);
+    await w.find('[data-test="mm-task-detail-close"]').trigger('click');
+    // 接收任务：不开详情，直接接收并刷新列表
+    const lists = sent('task.list').length;
+    await openMenu(w, 'd');
+    await w.find('[data-test="mm-task-menu-accept"]').trigger('click');
+    await flushPromises();
+    expect(sent('task.accept')).toEqual([{ id: 'd' }]);
+    expect(sent('task.list').length).toBe(lists + 1);
+    expect(w.find('[data-test="mm-task-dialog"]').exists()).toBe(false);
+  });
+
+  it('「⋯」菜单：取不到权限只留「查看详情」；不是部门负责人时指派叫「改派」', async () => {
+    install({
+      ...handlers(),
+      'task.get': ({ id }) => {
+        if (id === 'b') throw new Error('网络断了');
+        return { task: many.find((t) => t.id === id), names: {}, roles: { ownerIds: ['u9'], deptLeadId: 'u1', executorId: '' }, can: { assign: true } };
+      },
+    });
+    const w = mountIt(TasksTab);
+    await flushPromises();
+    await openMenu(w, 'b');
+    expect(menuLabels(w, 'b')).toEqual(['查看详情']);
+    expect(w.find('[data-test="mm-task-menu-loading"]').exists()).toBe(false);
+    await openMenu(w, 'c');
+    expect(menuLabels(w, 'c')).toEqual(['查看详情', '改派']);
+    await w.find('[data-test="mm-task-menu-assign"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-form-assign"]').exists()).toBe(true);
+  });
+
+  it('看板「⋯ → 更新进度」跳过来（mmNav.taskForm）：打开详情并直接展开进度表单', async () => {
+    install(handlers());
+    mmNav.value = { tab: 'tasks', link: { kind: 'task', id: 'b' }, seq: 7, taskForm: 'progress' };
+    const w = mountIt(TasksTab);
+    await flushPromises();
+    expect(w.find('[data-test="mm-task-detail"]').text()).toContain('首件检验方案');
+    expect(w.find('[data-test="mm-form-progress"]').exists()).toBe(true);
   });
 
   it('首页 / 通知点进来：直接打开详情弹窗，不改筛选（默认不限日期，过了截止的也在表里）', async () => {
@@ -530,7 +628,12 @@ const projectGet = (status: 'active' | 'closing' = 'active') => ({
 });
 
 describe('项目页签', () => {
-  it('列表计数、默认选中第一个；顶栏 = 搜索 + 状态筛选 + 新建项目（没有「项目」标题）；详情页签 甘特图 / 进度报告 / 总结报告（默认甘特图），成员头像在负责人行', async () => {
+  /** 2.1.1：项目页默认是卡片页，点卡片进项目详情（二级页） */
+  const openProject = async (w: ReturnType<typeof mountIt>, id = 'p1') => {
+    await w.find(`[data-test="mm-project-card-${id}"]`).trigger('click');
+    await flushPromises();
+  };
+  it('默认是项目卡片（不自动打开）：顶栏 = 搜索 + 状态筛选 + 新建项目；点卡片进二级页（项目详情：甘特图 / 进度报告 / 总结报告，默认甘特图），返回回到卡片', async () => {
     install({
       'project.list': () => [
         { id: 'p1', name: 'A2 量产导入项目', status: 'active', ownerName: '陈立峰', done: 16, total: 18, overdue: 1, rate: 89 },
@@ -544,19 +647,34 @@ describe('项目页签', () => {
     });
     const w = mountIt(ProjectsTab);
     await flushPromises();
-    // 顶栏：搜索、状态筛选、新建项目都在同一行；页面标题和说明删掉
+    // 顶栏（2.2.0 列表模板，和会议 / 任务页一致）：第 1 层 标题 + 新建项目；第 2 层 搜索与状态筛选一行
     const head = w.find('.mm-pagehead');
-    expect(head.find('[data-test="mm-projects-search"]').exists()).toBe(true);
-    expect(head.find('[data-test="mm-projects-filter-active"]').exists()).toBe(true);
+    expect(head.find('h2').text()).toBe('项目');
     expect(head.find('[data-test="mm-project-new"]').exists()).toBe(true);
-    expect(head.find('h2').exists()).toBe(false);
+    const filters = head.find('[data-test="mm-projects-filters"]');
+    expect(filters.find('[data-test="mm-projects-search"]').exists()).toBe(true);
+    expect(filters.find('[data-test="mm-projects-filter-active"]').exists()).toBe(true);
+    expect(filters.find('[data-test="mm-project-new"]').exists()).toBe(false);
     expect(w.text()).not.toContain('汇总查看项目下的会议、任务和报告');
-    expect(w.find('.mm-plist [data-test="mm-projects-search"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-projects-filter-active"]').text()).toContain('2');
     expect(w.find('[data-test="mm-projects-filter-archived"]').text()).toContain('1');
-    expect(w.find('[data-test="mm-project-card-p1"]').classes()).toContain('on');
-    expect(w.find('[data-test="mm-project-card-p1"]').text()).toContain('逾期 1');
-    expect(w.find('[data-test="mm-project-card-p1"]').text()).toContain('89%');
+    // 卡片页：进行中的两个项目都是卡片，没有打开任何项目、没有「选择左侧的一个项目」
+    expect(w.findAll('[data-test="mm-projects-grid"] .mm-pcard').map((c) => c.attributes('data-test'))).toEqual(['mm-project-card-p1', 'mm-project-card-p2']);
+    expect(sent('project.get')).toHaveLength(0);
+    expect(w.find('[data-test="mm-pd-tab-gantt"]').exists()).toBe(false);
+    expect(w.text()).not.toContain('选择左侧的一个项目查看详情');
+    expect(w.text()).not.toContain('只显示你参与的项目');
+    const card = w.find('[data-test="mm-project-card-p1"]');
+    expect(card.text()).toContain('逾期 1');
+    expect(card.text()).toContain('89%');
+    expect(card.text()).toContain('负责人 陈立峰');
+    expect(card.text()).toContain('16/18 项完成');
+    // 点卡片进二级页：顶栏（搜索 / 筛选）不在了，左上角「全部项目」
+    await openProject(w);
+    expect(sent('project.get')).toEqual([{ id: 'p1' }]);
+    expect(w.find('[data-test="mm-projects-search"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-projects-grid"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-projects-back"]').text()).toBe('全部项目');
     expect(mmRole.value).toBe('项目成员');
     // 统计条、项目说明、概览 / 会议 / 任务页签都删掉；换成甘特图，默认落在甘特图
     expect(w.find('[data-test="mm-project-stats"]').exists()).toBe(false);
@@ -573,6 +691,18 @@ describe('项目页签', () => {
     const members = w.find('.mm-pd__metarow [data-test="mm-project-members"]');
     expect(members.findAll('i').map((i) => i.attributes('title'))).toEqual(['陈立峰（负责人）', '周婷']);
     expect(members.find('i.owner').text()).toBe('陈');
+    // 返回：回到卡片页、身份胶囊清掉
+    await w.find('[data-test="mm-projects-back"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-projects-grid"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-pd-tab-gantt"]').exists()).toBe(false);
+    expect(mmRole.value).toBe('');
+    // 再点一次「项目」页签（goTab，不带要打开的项目）也回到卡片页
+    await openProject(w, 'p2');
+    expect(w.find('[data-test="mm-projects-back"]').exists()).toBe(true);
+    mmNav.value = { tab: 'projects', seq: mmNav.value.seq + 1 };
+    await flushPromises();
+    expect(w.find('[data-test="mm-projects-grid"]').exists()).toBe(true);
   });
 
   it('成员超过 10 位：摆 9 个头像，其余收成「+N」，悬停看名字', async () => {
@@ -583,6 +713,7 @@ describe('项目页签', () => {
     });
     const w = mountIt(ProjectsTab);
     await flushPromises();
+    await openProject(w);
     const avs = w.findAll('[data-test="mm-project-members"] i');
     expect(avs).toHaveLength(10);
     expect(avs[0]!.attributes('title')).toBe('成员12（负责人）');
@@ -599,11 +730,45 @@ describe('项目页签', () => {
     });
     const w = mountIt(ProjectsTab);
     await flushPromises();
+    await openProject(w);
+    // 渐进式披露（2.1.1）：还有没办完的事，「发起结项」不当主按钮，收在「更多」里并写明还差几项
+    expect(w.find('[data-test="mm-project-close"]').exists()).toBe(false);
+    await w.find('[data-test="mm-project-more"]').trigger('click');
+    expect(w.find('[data-test="mm-project-close-left"]').text()).toBe('还有 2 项未完成');
     await w.find('[data-test="mm-project-close"]').trigger('click');
     await flushPromises();
     expect(sent('project.close')[0]).toEqual({ id: 'p1' });
     expect(w.find('[data-test="mm-close-fail"]').text()).toContain('结项检查未通过，还有 1 项未完成');
     expect(w.find('[data-test="mm-close-fail"]').text()).toContain('同步更新作业指导书');
+  });
+
+  it('事情都办完了（没有结项阻碍）：「发起结项」才是主按钮，「更多」里不再重复', async () => {
+    install({
+      'project.list': () => [{ id: 'p1', name: 'A2 量产导入项目', status: 'active', ownerName: '陈立峰', done: 18, total: 18, overdue: 0, rate: 100 }],
+      'project.get': () => ({ ...projectGet(), closeBlockers: [] }),
+      'project.close': () => ({ ok: true, items: [] }),
+    });
+    const w = mountIt(ProjectsTab);
+    await flushPromises();
+    await openProject(w);
+    const btn = w.find('[data-test="mm-project-close"]');
+    expect(btn.exists()).toBe(true);
+    expect(btn.classes()).toContain('primary');
+    await w.find('[data-test="mm-project-more"]').trigger('click');
+    expect(w.findAll('[data-test="mm-project-close"]').length).toBe(1);
+    expect(w.find('[data-test="mm-project-close-left"]').exists()).toBe(false);
+  });
+
+  it('不能结项的人（不是负责人）：主按钮和「更多」里都没有结项', async () => {
+    install({
+      'project.list': () => [{ id: 'p1', name: 'A2 量产导入项目', status: 'active', ownerName: '陈立峰', done: 16, total: 18, overdue: 1, rate: 89 }],
+      'project.get': () => ({ ...projectGet(), can: { ...projectGet().can, close: false } }),
+    });
+    const w = mountIt(ProjectsTab);
+    await flushPromises();
+    await openProject(w);
+    await w.find('[data-test="mm-project-more"]').trigger('click');
+    expect(w.find('[data-test="mm-project-close"]').exists()).toBe(false);
   });
 
   it('首页「总结报告待审核」点进来：切到结项中筛选并打开总结报告页签', async () => {
@@ -620,11 +785,15 @@ describe('项目页签', () => {
     mmNav.value = { tab: 'projects', link: { kind: 'project_summary', id: 'p2' }, seq: 7 };
     const w = mountIt(ProjectsTab);
     await flushPromises();
-    expect(w.find('[data-test="mm-projects-filter-closing"]').classes()).toContain('on');
     expect(sent('project.get').at(-1)).toEqual({ id: 'p2' });
     expect(w.find('[data-test="mm-project-summary"]').exists()).toBe(true);
     expect(w.find('[data-test="mm-report-view"]').html()).toContain('<h1');
     expect(w.find('[data-test="mm-summary-approve"]').exists()).toBe(true);
+    // 直接进的是二级页；返回卡片页时停在「结项中」那一栏
+    await w.find('[data-test="mm-projects-back"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-projects-filter-closing"]').classes()).toContain('on');
+    expect(w.find('[data-test="mm-project-card-p2"]').exists()).toBe(true);
   });
 
   it('进度报告上下结构：日期卡片一行、放不下左右滚动（箭头 / 滚轮 / ← →），下面是选中的报告', async () => {
@@ -635,6 +804,7 @@ describe('项目页签', () => {
     });
     const w = mountIt(ProjectsTab);
     await flushPromises();
+    await openProject(w);
     await w.find('[data-test="mm-pd-tab-reports"]').trigger('click');
     const list = w.find('.mm-prp__list');
     expect(list.attributes('aria-orientation')).toBe('horizontal');
@@ -714,6 +884,7 @@ describe('项目页签', () => {
       install({ 'project.list': () => [{ id: 'p1', name: 'A2', status: 'active', ownerName: '陈立峰', done: 1, total: 4, overdue: 1, rate: 25 }], 'project.get': get });
       const w = mountIt(ProjectsTab);
       await flushPromises();
+      await openProject(w);
       return w;
     };
     const left = (el: { attributes: (k: string) => string | undefined }) => Number(/inset-inline-start:\s*([\d.]+)px/.exec(el.attributes('style') || '')?.[1]);
@@ -893,14 +1064,26 @@ describe('系统设置页签', () => {
     // 别人：只显示状态，没有开关；旧模型提示重录 + 复制重录链接
     expect(w.find('[data-test="mm-vp-learn-u3"]').text()).toContain('会议补充 3 条');
     expect(w.find('[data-test="mm-vp-old-u3"]').exists()).toBe(true);
-    expect(w.find('[data-test="mm-vp-row-u3"]').text()).toContain('复制重录链接');
-    expect(w.findAll('[data-test="mm-vp-learn-toggle"]').length).toBe(1);
-    expect(w.find('[data-test="mm-vp-row-u9"] [data-test="mm-vp-learn-toggle"]').text()).toBe('开启会议补充');
-    await w.find('[data-test="mm-vp-learn-toggle"]').trigger('click');
+    expect(w.find('[data-test="mm-vp-row-u3"]').text()).toContain('复制重录链接'); // 旧声纹：复制重录链接摆在行里
+    // 2.1.1：会议补充开关收进本人那一行的「⋯」菜单（菜单挂在 body）
+    expect(document.body.querySelectorAll('[data-test="mm-vp-learn-toggle"]').length).toBe(0);
+    await w.find('[data-test="mm-vp-more-u3"]').trigger('click');
+    await flushPromises();
+    expect(document.body.querySelector('[data-test="mm-vp-menu-u3"] [data-test="mm-vp-learn-toggle"]')).toBeNull(); // 别人的菜单里没有开关
+    await w.find('[data-test="mm-vp-more-u9"]').trigger('click');
+    await flushPromises();
+    expect(document.body.querySelector('[data-test="mm-vp-menu-u3"]')).toBeNull(); // 同时只开一个菜单
+    const toggle = () => document.body.querySelector('[data-test="mm-vp-menu-u9"] [data-test="mm-vp-learn-toggle"]') as HTMLElement;
+    expect(document.body.querySelectorAll('[data-test="mm-vp-learn-toggle"]').length).toBe(1);
+    expect(toggle().textContent).toBe('开启会议补充');
+    toggle().click();
     await flushPromises();
     expect(sent('voiceprint.autoLearn.set')[0]).toEqual({ enabled: true });
+    expect(document.body.querySelector('[data-test="mm-vp-menu-u9"]')).toBeNull(); // 点完菜单收起
     expect(w.find('[data-test="mm-vp-learn-u9"]').text()).toContain('会议补充 2 条');
-    expect(w.find('[data-test="mm-vp-learn-toggle"]').text()).toBe('关闭会议补充');
+    await w.find('[data-test="mm-vp-more-u9"]').trigger('click');
+    await flushPromises();
+    expect(toggle().textContent).toBe('关闭会议补充');
   });
 
   it('参数设置：只把四个周期作为 patch 保存', async () => {

@@ -48,8 +48,10 @@ describe('和 AI 对话改任务', () => {
     const next = [{ ...items[0]!, due: '2026-12-17' }, items[1]!];
     invoke.mockResolvedValue(res({ reply: '好', items: next, changes: ['第 1 项「设备清单」：完成时间 2026-12-10 → 2026-12-17'], changedIds: ['pi_1'], skipped: ['新加的一项：通讯录里没有「火星部」这个部门，没加'] }));
     const w = mountIt();
-    // 没开始对话：一句说明 + 快捷说法，不占地方
-    expect(w.find('.mm-pchat__hint').exists()).toBe(true);
+    // 没开始对话（停靠排版）：只有标题，没有长说明和快捷说法（2.1.1）
+    expect(w.find('.mm-pchat__loghead').text()).toBe('和 AI 对话改任务');
+    expect(w.find('.mm-pchat__hint').exists()).toBe(false);
+    expect(w.findAll('.mm-pchat__chip')).toHaveLength(0);
     await say(w, '第 1 项推迟一周');
     expect(invoke).toHaveBeenCalledWith('meeting.plan.revise', expect.objectContaining({ id: 'm1', instruction: '第 1 项推迟一周', items, summary: '概述', history: [] }));
     expect(w.emitted('apply')?.[0]?.[0]).toEqual({ items: next, summary: '概述', changedIds: ['pi_1'] });
@@ -145,7 +147,7 @@ describe('和 AI 对话改任务', () => {
     expect(msgs(mountIt(items, { meetingId: 'm2' }))).toEqual([]);
   });
 
-  it('面板排版（左右排的左栏）：开头一条用法说明，消息全部列出不折叠，快捷说法一直在输入框下面', async () => {
+  it('面板排版（左右排的左栏）：开头一条用法说明，消息全部列出不折叠；输入区是一个框（上面打字，下面一行：生成支持建议 · 发送），没有快捷说法', async () => {
     invoke.mockResolvedValue(res({ reply: '没有改动。' }));
     const w = mountIt(items, { layout: 'panel' });
     expect(w.find('[data-test="mm-plan-chat"]').attributes('data-layout')).toBe('panel');
@@ -155,7 +157,13 @@ describe('和 AI 对话改任务', () => {
     await say(w, '第二句');
     expect(msgs(w).slice(1)).toEqual(['第一句', '没有改动。', '第二句', '没有改动。']);
     expect(w.find('[data-test="mm-plan-chat-toggle"]').exists()).toBe(false);
-    expect(w.findAll('.mm-pchat__chip')).toHaveLength(3);
+    // 2.1.1：快捷说法删掉；快捷按钮和发送在输入框同一个框的底栏，没有一行说明小字
+    expect(w.findAll('.mm-pchat__chip')).toHaveLength(0);
+    const box = w.find('form.mm-pchat__composer');
+    expect(box.find('textarea[data-test="mm-plan-chat-input"]').exists()).toBe(true);
+    expect(box.findAll('.mm-pchat__bar > button').map((b) => b.attributes('data-test'))).toEqual(['mm-plan-chat-support', 'mm-plan-chat-send']);
+    expect(w.find('.mm-pchat__qhint').exists()).toBe(false);
+    expect(w.find('[data-test="mm-plan-chat-support"]').attributes('title')).toContain('怎么理解、怎么做');
     // 换成停靠排版（窗口变窄）：同一个实例，对话还在，只露最近一问一答
     await w.setProps({ layout: 'dock' });
     expect(msgs(w)).toEqual(['第二句', '没有改动。']);
@@ -173,10 +181,9 @@ describe('和 AI 对话改任务', () => {
     expect(msgs(w)).toEqual(['第一句', '没有改动。', '第二句', '没有改动。']);
   });
 
-  it('回车发送；输入法选字时的回车、Shift+回车不发送；空的不发；快捷说法按清单条数给', async () => {
+  it('回车发送；输入法选字时的回车、Shift+回车不发送；空的不发', async () => {
     invoke.mockResolvedValue(res());
     const w = mountIt();
-    expect(w.findAll('.mm-pchat__chip').map((x) => x.text())).toEqual(['所有任务的完成时间推迟一周', '把第 1 项改到下周五完成', '第 2 项的交付标准写具体一些']);
     const ta = w.find('[data-test="mm-plan-chat-input"]');
     await ta.setValue('推迟一周');
     await ta.trigger('keydown', { key: 'Enter', isComposing: true });
@@ -188,8 +195,6 @@ describe('和 AI 对话改任务', () => {
     await ta.setValue('   ');
     await ta.trigger('keydown', { key: 'Enter' });
     expect(invoke).toHaveBeenCalledTimes(1);
-    resetPlanDrafts();
-    expect(mountIt([items[0]!]).findAll('.mm-pchat__chip')).toHaveLength(2);
   });
 });
 

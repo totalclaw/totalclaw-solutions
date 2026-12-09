@@ -48,6 +48,17 @@ export const CN_WAN = '万';
 /** 只由数字字组成（「二〇二六」逐位读） */
 export const CN_DIGITS_ONLY_RE = /^[零〇一二两三四五六七八九]+$/;
 /** 「数 + 量词」；前面是「第」的是序数，不算 */
+/**
+ * 数字回核里整体算一个的日期 / 时刻写法（2.2.0）：材料里有「2026-12-09」时，不能让它给叙述里的「9 项」作证。
+ * 日期一律折成「月-日」比（叙述常不写年份），年份、月份单独记；时刻按「时:分」比。
+ */
+export const NUM_DATE_FULL_RE = /(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*[日号]?/g;
+export const NUM_DATE_MD_RE = /(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]/g;
+export const NUM_YEAR_RE = /(\d{4})\s*年/g;
+/** 「12 月」「12月份」：后面不跟日子 */
+export const NUM_MONTH_RE = /(\d{1,2})\s*月(?!\s*\d)/g;
+export const NUM_CLOCK_RE = /(?<![\d:])(\d{1,2}):(\d{2})(?::\d{2})?(?![\d:])/g;
+
 export function cnNumberWithUnitRe(units: string): RegExp {
   return new RegExp(`(^|[^第])([零〇一二两三四五六七八九十百千万]+)(?=[${units}])`, 'g');
 }

@@ -556,6 +556,8 @@ export interface MmTask {
   title: string;
   standard: string;
   due: string;
+  /** 开始日期（2.1.1，YYYY-MM-DD）：在任务页直接建任务时选；方案派发的、老数据没有。任务天数 = 截止 − 开始 + 1（含首尾两天） */
+  start?: string;
   status: MmTaskStatus;
   percent: number;
   createdAt: number;
@@ -915,4 +917,162 @@ export type MmEvent =
 export interface MmInvokeRequest {
   action: string;
   payload?: unknown;
+}
+
+// ─── 2.2.0 智能体助手（assist.*） ─────────────────────────────────────────
+// 规矩：
+//   1. 只出草稿 / 建议，从不改数据；要改状态，界面把草稿给人看过、点确认后走原来的动作（task.progress、followup.nudge…），
+//      所以权限与原来完全一致：每个 assist 动作的权限 = 它所服务的那个原动作的权限。
+//   2. 数字、排序、日期由代码算；模型只写叙述。引用原话必须能在原文里逐字找到（找不到的引用丢掉）。
+//   3. 模型不可用：纯代码能算的部分照常返回，要模型的部分抛中文错误「AI 暂时不可用…」。
+//   4. 每个提示词第一行是固定标记「【会议助手:<kind>】」（kind 见下面各动作），E2E 的假模型按它分流。
+
+/** 引用的会议原话（segmentId 必须是这场会议里的；quote 必须是那段原文里的连续文字） */
+export interface MmAssistCitation {
+  segmentId: string;
+  quote: string;
+  /** 这段话在录音里的起点（秒），界面用来定位 / 试听 */
+  start?: number;
+  speakerName?: string;
+}
+
+/** assist.progress.draft { taskId, text } → 一句话写进展（kind=progress-draft）。权限同 task.progress / task.complete（执行人） */
+export interface MmAssistProgressDraft {
+  /** 0~100，按这句话推断；没提到就沿用当前进度 */
+  percent: number;
+  /** 整理后的进展说明（给审批人看的完整句子） */
+  note: string;
+  /** 这句话的意思是「做完了」→ 界面建议走「标记完成」 */
+  complete: boolean;
+  /** 模型没把握、需要本人补的地方（如「没说预计哪天完成」） */
+  hints: string[];
+}
+
+/** 进展对照交付标准逐条核对的一条 */
+export interface MmAssistCheckItem {
+  /** 交付标准里的一条要求（从标准原文拆出） */
+  requirement: string;
+  verdict: 'met' | 'missing' | 'unclear';
+  /** 依据：进展说明 / 附件名 / 附件内容里的原文片段；missing 时写缺什么 */
+  evidence: string;
+}
+
+/**
+ * assist.progress.check { taskId, submissionId? } → 审进展 / 验收（kind=progress-check）。
+ * 带 submissionId：核对待审批的那次提交，权限同 task.progress.review（审批人）；
+ * 不带：核对最近一次已生效的进展（验收用），权限 = 任务负责人或审批人。
+ */
+export interface MmAssistSubmissionCheck {
+  items: MmAssistCheckItem[];
+  /** 一两句结论 */
+  summary: string;
+  /** 有 missing 时给的驳回理由草稿（没有就是空串）；用不用由人定 */
+  rejectDraft: string;
+  /** 读不出内容的附件名（图片、加密、格式不支持…），界面提示「这几个要自己看」 */
+  unreadable: string[];
+}
+
+/** assist.meeting.brief { id } → 发言确认前的个人摘要（kind=speaker-brief）。权限：这场会里有我的发言 */
+export interface MmAssistSpeakerBrief {
+  /** 我在会上说的要点 */
+  points: Array<{ text: string; citations: MmAssistCitation[] }>;
+  /** 会上交给我 / 我答应的事 */
+  assigned: Array<{ text: string; citations: MmAssistCitation[] }>;
+  /** 我的发言里可能转写错 / 认错人的段落，建议重点看 */
+  suspicious: Array<{ segmentId: string; reason: string }>;
+}
+
+/** assist.meeting.ask { id, question, history? } → 问纪要（kind=minutes-ask）。权限同 meeting.get */
+export interface MmAssistAnswer {
+  answer: string;
+  citations: MmAssistCitation[];
+  /** 纪要里找不到依据：answer 是「会上没有谈到…」一类的说明 */
+  noAnswer: boolean;
+}
+
+/** 终审前检查的一条 */
+export interface MmAssistPrecheckItem {
+  kind: 'decision_no_owner' | 'date_conflict' | 'number_conflict' | 'speaker_uncertain' | 'segment_disputed' | 'other';
+  text: string;
+  segmentIds: string[];
+  decisionId?: string;
+}
+
+/** assist.meeting.precheck { id } → 终审前检查（kind=review-precheck）。权限同 meeting.review.approve（主持人）；能由代码判的（认人没把握、被说不是我）不靠模型 */
+export interface MmAssistPrecheck {
+  items: MmAssistPrecheckItem[];
+}
+
+/**
+ * assist.objection.brief { taskId } → 异议复核 / 裁决的材料（kind=objection-brief）。
+ * 权限：当前能处理这条异议的人（task.get 的 can.review / can.reply / can.arbitrate 之一）。
+ */
+export interface MmAssistObjectionBrief {
+  /** 会上为什么这么定（任务来自会议时有；直接建的任务是空串） */
+  background: string;
+  backgroundCitations: MmAssistCitation[];
+  /** 异议说了什么（整理成一两句） */
+  objection: string;
+  /** 影响（代码算的事实：截止日变化几天、这个人手上还有几项在办…，模型不编数字） */
+  impact: string[];
+  /** 两种处理的回复草稿 */
+  adoptDraft: string;
+  rejectDraft: string;
+}
+
+/** 有风险的一件事（任务负责人派出去的） */
+export interface MmAssistRiskItem {
+  taskId: string;
+  title: string;
+  assigneeName: string;
+  /** 代码算的风险分（越大越该催），只用来排序 */
+  score: number;
+  /** 代码算的事实：「已逾期 3 天」「12 天没更新进度」「进度 20%，时间已过 80%」 */
+  facts: string[];
+  /** 模型写的一句话判断 */
+  reason: string;
+  /** 模型写的催办话术草稿（发不发、改不改由人定） */
+  message: string;
+  /** 对应首页「待跟进」里的那件事：有就能直接用 followup.nudge { id, note } 发出去 */
+  followupId?: string;
+}
+
+/** assist.followup.risk {} → 我派出去的任务里哪些有风险（kind=followup-risk）。只看当前身份是任务负责人的任务 */
+export interface MmAssistRisk {
+  items: MmAssistRiskItem[];
+}
+
+/** assist.meeting.draft { text } → 一句话建会议（kind=meeting-draft）。所有在职的人都能用（和 meeting.create 一致） */
+export interface MmAssistMeetingDraft {
+  title: string;
+  /** 毫秒时间戳；说不清就 null，界面让人自己选 */
+  time: number | null;
+  hostId: string;
+  attendeeIds: string[];
+  /** 只会是当前身份看得到的进行中项目 */
+  projectIds: string[];
+  /** 代码查的：这些项目上一场会派出去、还没办完的任务，供开会时过一遍（只展示，不保存） */
+  carryOver: Array<{ taskId: string; title: string; assigneeName: string; status: MmTaskStatus }>;
+  /** 没对上的名字、没说清的时间等，给人看 */
+  hints: string[];
+}
+
+/** assist.board.ask { question, projectId? } → 看板问答（kind=board-ask）。权限与范围同 board.get */
+export interface MmAssistBoardAnswer {
+  answer: string;
+  /** 答案依据的任务 / 部门，界面做成可点的链接 */
+  taskIds: string[];
+  deptIds: string[];
+}
+
+/**
+ * 企微「智能机器人」对话（2.2.0）：员工在企微里直接回复机器人就能接任务、交进展、问任务背景。
+ * 机器人凭据（Bot ID + Secret）只在主进程；配置动作 wecom.bot.save { botId, secret?, enabled }（管理员、仅电脑端）。
+ */
+export interface MmWecomBotState {
+  configured: boolean;
+  enabled: boolean;
+  botId: string;
+  status: 'off' | 'connecting' | 'online' | 'error';
+  error?: string;
 }

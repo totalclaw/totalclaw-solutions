@@ -2,7 +2,7 @@
   <section v-if="blocks.length" class="mm-tsb" :class="{ open, bare }" :data-test="bare ? undefined : 'mm-task-support'">
     <header v-if="!bare">
       <i class="ri-sparkling-2-line" aria-hidden="true"></i>
-      <h4>{{ $t('任务理解与支持') }}</h4>
+      <h4><TermTip term="word:support">{{ $t('任务理解与支持') }}</TermTip></h4>
       <small>{{ $t('AI 生成，任务负责人看过后随任务下发') }}</small>
     </header>
     <div class="mm-tsb__body" :class="{ clamp: !open && long && !bare }">
@@ -28,6 +28,7 @@
  */
 import { computed, ref } from 'vue';
 import { parseSupportMd } from './supportMd';
+import TermTip from './TermTip.vue';
 
 const props = defineProps<{ text?: string | null; bare?: boolean }>();
 const blocks = computed(() => parseSupportMd(props.text));

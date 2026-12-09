@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, cnToInt, daysBetween, endOfDayMs, fmtClock, guardNumbers, isDateStr, numberTokens, parseLlmJson, splitSentences } from './util';
+import { addDays, allowedNumbers, cnToInt, daysBetween, endOfDayMs, fmtClock, guardNumbers, isDateStr, numberTokens, parseLlmJson, splitSentences } from './util';
 
 describe('parseLlmJson', () => {
   it('直接 JSON / 代码围栏 / 前后有废话 / 思考块', () => {
@@ -44,7 +44,30 @@ describe('数字回核', () => {
     expect(r.dropped).toBe(1);
   });
 
-  it('切句保留句末标点', () => {
+  it('日期 / 时刻整体算一个：材料里的日期不给叙述里同样的单个数字作证（2026-12-09 不放过「9 项」）', () => {
+    expect(numberTokens('周期 2026-12-01 至 2026-12-09')).toEqual(['d:12-1', 'y:2026', 'm:12', 'd:12-9', 'y:2026', 'm:12']);
+    expect(numberTokens('12月9日 14:30 开会，12 月底完成 3 项')).toEqual(['d:12-9', 'm:12', 't:14:30', 'm:12', '3']);
+    expect(numberTokens('[00:12:30] 说了两句')).toEqual(['t:0:12']);
+    const allowed = '项目周期：2026-10-01 至 2026-12-09；任务：6 项';
+    const r = guardNumbers('项目共派发 6 项任务。有 9 项任务延期。12 月 9 日收尾。2026 年 12 月完成。有 12 项没做。', allowedNumbers(allowed, { strict: true }));
+    expect(r.text).toBe('项目共派发 6 项任务。12 月 9 日收尾。2026 年 12 月完成。');
+    expect(r.dropped).toBe(2);
+    // 不是日期的写法照旧按数字认
+    expect(numberTokens('2026-13-40')).toEqual(['2026', '13', '40']);
+  });
+
+  it('默认（会议原话 / 任务内容）：日期拆开的月、日、时、分也算有出处；strict（报告 / 看板）只认同一个日期', () => {
+    const src = '样品12月15号前交，下午3:30 开会';
+    const lenient = guardNumbers('样品要在 15 号前交。请在 12-15 前提交。12/15 前交。周会下午 3 点半。共 9 项。', src);
+    expect(lenient.text).toBe('样品要在 15 号前交。请在 12-15 前提交。12/15 前交。周会下午 3 点半。');
+    expect(lenient.dropped).toBe(1);
+    const strict = guardNumbers('12 月 15 日前交。要在 15 号前交。', allowedNumbers(src, { strict: true }));
+    expect(strict.text).toBe('12 月 15 日前交。');
+    expect(allowedNumbers(['2026-12-09', '3 项']).has('9')).toBe(true);
+    expect(allowedNumbers(['2026-12-09', '3 项'], { strict: true }).has('9')).toBe(false);
+  });
+
+    it('切句保留句末标点', () => {
     expect(splitSentences('决定上线。谁负责？张三！好的')).toEqual(['决定上线。', '谁负责？', '张三！', '好的']);
   });
 });

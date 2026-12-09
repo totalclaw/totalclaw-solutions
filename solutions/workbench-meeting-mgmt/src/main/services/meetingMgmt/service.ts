@@ -18,6 +18,8 @@ import type {
   MmEvent, MmLink, MmMe, MmMeeting, MmMeetingFile, MmMeetingSource, MmModelDownloadState, MmNotice, MmOrg, MmOrgSyncResult, MmPerson,
   MmPlan, MmPlanItem, MmProcessStage, MmProject, MmProjectStatus, MmReport, MmSettings, MmTask, MmTaskStatus, MmTaskView, MmVoiceprint,
   MmDept, MmFileKind, MmFollowup, MmHomeView, MmMeetingCard, MmMeetingDetail, MmPeople, MmAttachment, MmProgressSubmission,
+  MmAssistAnswer, MmAssistBoardAnswer, MmAssistMeetingDraft, MmAssistObjectionBrief, MmAssistPrecheck, MmAssistProgressDraft,
+  MmAssistRisk, MmAssistSpeakerBrief, MmAssistSubmissionCheck, MmWecomBotState,
 } from '../../../shared/meetingMgmt/types';
 import { MM_NUDGE_COOLDOWN_MS, MM_VOICEPRINT_MAX_EXTRA, type MmVoiceprintQuality, type MmVoiceprintSample } from '../../../shared/meetingMgmt/types';
 import { MeetingMgmtStore, newId, type MmStoredState } from './store';
@@ -27,6 +29,9 @@ import { DEMO_ADMIN_ID, DEMO_TRANSCRIPT, DEMO_TRANSCRIPT_NAME, buildDemoData, bu
 import type { MmLlm } from './llm';
 import * as pipeline from './pipeline/index';
 import * as B from './board';
+// 2.2.0 智能体助手：纯计算 + 模型调用（只读，不改数据）
+import * as A from './pipeline/assist';
+import { WecomBotBridge, type WecomBotBridgeDeps } from './wecomBotBridge';
 // 一句话改方案是纯计算 + 模型调用，直接引用（测试里 pipeline/index 整个被替换，这个不跟着换）
 import { revisePlan } from './pipeline/plan';
 import { AUDIO_FILE, CLIP_DIR, enrollConflict } from './pipeline/voiceprint';
@@ -142,7 +147,13 @@ export interface MmExternals {
   probeAudioDuration?(path: string): Promise<number | null>;
   /** 按发言导出：截取并拼接（ffmpeg 由默认实现自己找） */
   renderClips?(o: Omit<RenderOptions, 'ffmpeg' | 'ffprobe'>): Promise<RenderResult>;
+  /** 企业微信智能机器人（2.2.0，长连接收发消息）；单测换成假的，不联网 */
+  createWecomBot?(deps: WecomBotBridgeDeps): MmWecomBotHandle;
+  /** 读进展附件里的文字（AI 对照交付标准核对用）；图片、读不出的返回 null */
+  readAttachmentText?(path: string, name: string): Promise<string | null>;
 }
+
+export interface MmWecomBotHandle { start(): void; stop(): Promise<void> }
 
 /** 按发言导出的计划（主进程内部用：先算好，弹完保存框再截取） */
 export interface MmClipExportPlan {
@@ -225,6 +236,14 @@ function defaultExternals(): MmExternals {
       const f = join(workDir, AUDIO_FILE);
       return existsSync(f) ? pipeline.sliceWavBase64(f, { start, end }) : null;
     },
+    createWecomBot: (d) => new WecomBotBridge(d),
+    readAttachmentText: async (path, name) => {
+      if (IMAGE_EXT.has(extname(name).toLowerCase())) return null;
+      const { extractDocument } = await import('../documentExtractor');
+      const doc = await extractDocument(path, name, { maxPdfPages: 30, maxSheetRows: 500 });
+      const text = String(doc.text || '').trim();
+      return text ? text.slice(0, 20_000) : null;
+    },
   };
 }
 
@@ -254,6 +273,8 @@ const MOBILE_BLOCKED = new Set([
   'wecom.save', 'wecom.test', 'wecom.relay', 'wecom.webhook.save', 'wecom.webhook.test', 'org.sync', 'org.import', 'org.person.contact',
   'setup.status', 'setup.finish', 'setup.llmTest', 'voiceprint.enrollData', 'wecom.secret.reveal', 'settings.save', 'voiceprint.link', 'voiceprint.send', 'voiceprint.import',
   'asr.mode.save', 'asr.cloud.save', 'asr.cloud.test', 'asr.cloud.reveal', 'model.download.status', 'model.download.start',
+  // 2.2.0：看板问答和看板一样只在电脑端；企微智能机器人的配置只在电脑端
+  'assist.board.ask', 'wecom.bot.status', 'wecom.bot.save',
 ]);
 /** 只在 ipc 层处理的动作 */
 const PC_ONLY_IPC = new Set(['meeting.pickFiles', 'meeting.exportAudio', 'meeting.exportClips', 'file.open', 'voiceprint.import', 'org.importFile', 'task.pickAttachments', 'task.attachment.open', 'task.attachment.preview']);
@@ -321,6 +342,10 @@ export class MeetingMgmtService {
   private modelDownloadRunning = false;
   private modelDownloadAbort: AbortController | null = null;
   private readonly modelDownloadForce = new Set<string>();
+  /** 企业微信智能机器人（2.2.0）：在跑的连接；key 变了（换账号 / 换 Bot ID / 换 Secret）就重连 */
+  private bot: { handle: MmWecomBotHandle; key: string; gen: number } | null = null;
+  private botGen = 0;
+  private botStatus: { status: MmWecomBotState['status']; error?: string } = { status: 'off' };
 
   constructor(o: MeetingMgmtServiceOptions) {
     this.store = o.store ?? new MeetingMgmtStore(undefined, (m) => o.logger?.warn?.('meeting-mgmt', m));
@@ -339,6 +364,7 @@ export class MeetingMgmtService {
     if (this.stopScheduler) return;
     this.stopped = false;
     this.stopScheduler = this.ext.startScheduler(() => this.tick(), this.schedulerIntervalMs);
+    this.syncBot();
   }
 
   /** 停掉定时器、手机页服务、正在跑的流水线（应用退出 / 工作台卸载） */
@@ -354,6 +380,7 @@ export class MeetingMgmtService {
     const m = this.mobile;
     this.mobile = null;
     if (m) { try { await m.stop(); } catch { /* ignore */ } }
+    await this.stopBot();
   }
 
   /** 等后台任务（流水线、方案、总结、企微发送）都跑完（单测用） */
@@ -409,6 +436,11 @@ export class MeetingMgmtService {
     const root = this.store.root();
     if (this.initializedRoot === root) return;
     this.initializedRoot = root;
+    // 换了账号（数据目录变了）：企微智能机器人按新账号的配置重连 / 停掉
+    try { this.initRoot(); } finally { this.syncBot(); }
+  }
+
+  private initRoot(): void {
     const now = this.nowFn();
     let s = this.store.read();
     if (s.org.source === 'none' && !s.org.people.length && !s.settings.adminIds.length) {
@@ -581,7 +613,38 @@ export class MeetingMgmtService {
     return { t, p };
   }
 
-  private nameOf = (id: string): string => T.personName(this.s().org, id);
+  /** 某人对某个任务现在能做什么（task.get 的 can；2.2.0 助手按同一套判权限） */
+  private taskCan(meId: string, t: MmTask, project: MmProject | undefined) {
+    const s = this.s();
+    // 挂的项目归档了只读；没挂项目的照常
+    const live = !project || project.status !== 'archived';
+    const o = R.hasOpenObjection(t) ? t.objection : undefined;
+    const isAssignee = t.assigneeId === meId;
+    const isOwner = R.taskOwners(t).includes(meId);
+    const isLead = R.taskDeptLead(t, s.org) === meId;
+    const pending = t.pendingProgress;
+    const running = t.status === 'not_started' || t.status === 'in_progress';
+    const reviewers = R.progressReviewers(t, s.org);
+    return {
+      accept: live && isAssignee && t.status === 'to_accept' && !o,
+      object: live && isAssignee && t.status === 'to_accept' && !o,
+      progress: live && isAssignee && running && !o,
+      complete: live && isAssignee && t.status === 'in_progress' && !o,
+      change: live && isAssignee && running && !o,
+      // 部门负责人转给员工；任务负责人换部门负责人（员工自己不能再往下转）
+      assign: live && (isLead || isOwner) && !o && (t.status === 'to_accept' || running),
+      review: live && !!o && o.stage === 'review' && isOwner,
+      reply: live && !!o && o.stage === 'dept_reply' && isAssignee,
+      // 没挂项目的任务没有裁决环节：任务负责人驳回就是最终结果
+      escalate: live && !!o && o.stage === 'dept_reply' && isAssignee && !!project,
+      arbitrate: live && !!o && o.stage === 'arbitration' && !!project && project.ownerId === meId,
+      approveProgress: live && !!pending && reviewers.includes(meId),
+      // 改关联的项目 / 会议：任务负责人或管理员
+      link: live && (isOwner || this.isAdmin(meId)),
+    };
+  }
+
+  private nameOf =(id: string): string => T.personName(this.s().org, id);
   /** 多个人名用顿号连起来（任务负责人可以多位） */
   private namesOf = (ids: string[]): string => ids.map((id) => this.nameOf(id)).filter(Boolean).join(i18nT('、'));
 
@@ -1110,6 +1173,8 @@ export class MeetingMgmtService {
         throw new Error(i18nT('刚催过，{n} 分钟后才能再催', { n: Math.max(1, Math.ceil((f.nextNudgeAt - c.now) / 60_000)) }));
       }
       if (!f.targets.length) throw new Error(i18nT('没有可以催的人'));
+      // 2.2.0：可以带一句话（AI 风险提醒里写好的催办话术，或自己写的），接在通知摘要后面
+      const note = str(p.note, 300);
       const ask: Record<MmFollowup['type'], string> = {
         speech_confirm: i18nT('请确认你在会上的发言'),
         plan_confirm: i18nT('请确认执行方案'),
@@ -1122,7 +1187,7 @@ export class MeetingMgmtService {
       const sent = this.notify(f.targets.map((t) => ({
         to: t.id, type: 'nudge' as const,
         title: i18nT('催办：{p0}', { p0: f.title }),
-        summary: i18nT('{p0}催你处理：{p1}（{p2}）', { p0: me.name, p1: ask[f.type], p2: f.hint }),
+        summary: i18nT('{p0}催你处理：{p1}（{p2}）', { p0: me.name, p1: ask[f.type], p2: f.hint }) + (note ? `\n${note}` : ''),
         link,
       })), c.now);
       const objId = f.link.id;
@@ -2007,15 +2072,11 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const { t, p: project } = this.visibleTask(c, p.id);
       const s = this.s();
-      // 挂的项目归档了只读；没挂项目的照常
-      const live = !project || project.status !== 'archived';
       const o = R.hasOpenObjection(t) ? t.objection : undefined;
-      const isAssignee = t.assigneeId === me.id;
       const isOwner = R.taskOwners(t).includes(me.id);
       const lead = R.taskDeptLead(t, s.org);
       const isLead = lead === me.id;
       const pending = t.pendingProgress;
-      const running = t.status === 'not_started' || t.status === 'in_progress';
       const ids = new Set<string>([t.assigneeId, lead, ...R.taskOwners(t), ...(project ? [project.ownerId] : []), ...t.events.map((e) => e.by), ...t.progressLog.map((x) => x.by)]);
       for (const h of [...t.objectionHistory, ...(o ? [o] : [])]) { ids.add(h.raisedBy); if (h.review) ids.add(h.review.by); if (h.arbitration) ids.add(h.arbitration.by); }
       for (const x of t.progressLog) if (x.review) ids.add(x.review.by);
@@ -2034,23 +2095,7 @@ export class MeetingMgmtService {
         review: { needed: R.progressNeedsReview(t, s.org), reviewerIds: reviewers },
         pendingProgress: pending ?? null,
         rejectedProgress: (t.rejectedProgress ?? []).filter((x) => x.by === me.id || isLead || isOwner || reviewers.includes(me.id)).slice(-5),
-        can: {
-          accept: live && isAssignee && t.status === 'to_accept' && !o,
-          object: live && isAssignee && t.status === 'to_accept' && !o,
-          progress: live && isAssignee && running && !o,
-          complete: live && isAssignee && t.status === 'in_progress' && !o,
-          change: live && isAssignee && running && !o,
-          // 部门负责人转给员工；任务负责人换部门负责人（员工自己不能再往下转）
-          assign: live && (isLead || isOwner) && !o && (t.status === 'to_accept' || running),
-          review: live && !!o && o.stage === 'review' && isOwner,
-          reply: live && !!o && o.stage === 'dept_reply' && isAssignee,
-          // 没挂项目的任务没有裁决环节：任务负责人驳回就是最终结果
-          escalate: live && !!o && o.stage === 'dept_reply' && isAssignee && !!project,
-          arbitrate: live && !!o && o.stage === 'arbitration' && !!project && project.ownerId === me.id,
-          approveProgress: live && !!pending && reviewers.includes(me.id),
-          // 改关联的项目 / 会议：任务负责人或管理员
-          link: live && (isOwner || this.isAdmin(me.id)),
-        },
+        can: this.taskCan(me.id, t, project),
       };
     },
 
@@ -2149,6 +2194,10 @@ export class MeetingMgmtService {
       if (!title) throw new Error(i18nT('请填写任务名称'));
       const due = str(p.due, 10);
       if (!R.isYmd(due)) throw new Error(i18nT('截止日期请写成 2026-12-15 这样的日期'));
+      // 开始日期（2.1.1，可不填）：不能晚于截止日期
+      const start = str(p.start, 10);
+      if (start && !R.isYmd(start)) throw new Error(i18nT('起始日期请写成 2026-12-08 这样的日期'));
+      if (start && start > due) throw new Error(i18nT('截止日期不能早于起始日期'));
       const deptId = str(p.deptId);
       if (!deptId || !R.deptOf(s.org, deptId)) throw new Error(i18nT('请选择责任部门'));
       const lead = R.planItemAssignee(s.org, { id: 'draft', deptId, title, standard: '', due, ...(str(p.assigneeId) ? { assigneeId: str(p.assigneeId) } : {}) }, s.settings.deptAssignees);
@@ -2159,7 +2208,7 @@ export class MeetingMgmtService {
       if (meetingId) this.assertMeetingLinkable(me.id, meetingId, s);
       const task: MmTask = {
         id: newId('tk'), projectId: projectIds[0] || '', meetingId, planItemId: '', deptId, deptLeadId: lead.id,
-        assigneeId: lead.id, ownerId: ownerIds[0]!, ownerIds, title, standard: str(p.standard, 2000), due,
+        assigneeId: lead.id, ownerId: ownerIds[0]!, ownerIds, title, standard: str(p.standard, 2000), due, ...(start ? { start } : {}),
         status: 'to_accept', percent: 0, createdAt: c.now, createdBy: me.id, objectionHistory: [], progressLog: [],
         events: [{ at: c.now, by: me.id, action: 'created' }], reminders: {},
         ...(str(p.support, R.MM_SUPPORT_MAX_CHARS) ? { support: str(p.support, R.MM_SUPPORT_MAX_CHARS) } : {}),
@@ -2271,6 +2320,220 @@ export class MeetingMgmtService {
       return B.computeBoard({ org: s.org, tasks: s.tasks, projects: s.projects, meetings: s.meetings }, scope, c.now, {
         projectId: str(p.projectId), isPendingApproval: (t) => !!t.pendingProgress,
       });
+    },
+
+    // ── 2.2.0 智能体助手：只出草稿 / 建议，一律不改数据；权限和对应的原动作一样（逻辑在 pipeline/assist.ts） ──
+
+    /** 一句话 → 进展草稿（谁能更新进度 / 标记完成谁能用；手机页也能用） */
+    'assist.progress.draft': async (c, p): Promise<MmAssistProgressDraft> => {
+      const me = this.me(c);
+      const { t, p: project } = this.visibleTask(c, p.taskId);
+      const can = this.taskCan(me.id, t, project);
+      if (!can.progress && !can.complete) throw new Error(i18nT('你现在不能更新这个任务的进度'));
+      const mode = p.kind === 'complete' ? 'complete' : 'progress';
+      if (mode === 'complete' && !can.complete) throw new Error(i18nT('任务还没开始，要先提交一次进度，之后才能标记完成'));
+      const text = str(p.text, 500);
+      if (!text) throw new Error(i18nT('请先说一句进展'));
+      return A.draftProgress({
+        text, mode, task: { title: t.title, standard: t.standard, status: t.status, percent: t.percent }, canComplete: can.complete, llm: this.llm,
+      });
+    },
+
+    /**
+     * 进展对照交付标准逐条核对。带 submissionId：核对那条待审批的进展（审批人）；
+     * 不带：核对最近一次生效的进展（任务负责人或审批人）。
+     */
+    'assist.progress.check': async (c, p): Promise<MmAssistSubmissionCheck> => {
+      const me = this.me(c);
+      const { t, p: project } = this.visibleTask(c, p.taskId);
+      const subId = str(p.submissionId, 100);
+      let material: { note: string; links: string[]; attachments: MmAttachment[] };
+      if (subId) {
+        if (!this.taskCan(me.id, t, project).approveProgress) throw new Error(i18nT('只有审批人可以核对待审批的进展'));
+        const sub = t.pendingProgress;
+        if (!sub || sub.id !== subId) throw new Error(i18nT('这条进展已经处理过了，刷新看看'));
+        material = { note: sub.note || '', links: [...(sub.links ?? [])], attachments: [...(sub.attachments ?? [])] };
+      } else {
+        if (!R.taskOwners(t).includes(me.id) && !R.progressReviewers(t, this.s().org).includes(me.id)) {
+          throw new Error(i18nT('只有任务负责人或审批人可以核对进展'));
+        }
+        const last = t.progressLog[t.progressLog.length - 1];
+        if (!last) throw new Error(i18nT('这个任务还没有进展'));
+        material = { note: last.note || '', links: [...(last.links ?? [])], attachments: [...(last.attachments ?? [])] };
+      }
+      const task = { id: t.id, title: t.title, standard: t.standard };
+      const attachments: A.CheckAttachment[] = [];
+      for (const a of material.attachments.slice(0, 10)) attachments.push({ name: a.name, text: await this.attachmentText(task.id, a) });
+      return A.checkSubmission({ title: task.title, standard: task.standard, note: material.note, links: material.links, attachments, llm: this.llm });
+    },
+
+    /** 确认发言前：我在这场会上说了什么、交给我什么事、哪几段可能转错了（只拿本人的发言给 AI） */
+    'assist.meeting.brief': async (c, p): Promise<MmAssistSpeakerBrief> => {
+      const me = this.me(c);
+      const { m } = this.visibleMeeting(c, p.id);
+      const labels = R.labelsOf(m, me.id);
+      const mine = m.segments.filter((g) => labels.includes(g.speakerLabel));
+      if (!mine.length) throw new Error(i18nT('这场会议里没有你的发言'));
+      const threshold = m.voiceprintThreshold ?? this.s().settings.ai.voiceprintThreshold ?? 0.55;
+      const segs: A.BriefSeg[] = mine.map((g) => {
+        const slot = m.speakers.find((x) => x.label === g.speakerLabel);
+        const weak = !!slot?.uncertain || (slot?.matchedBy === 'voiceprint' && typeof slot.score === 'number' && slot.score < threshold + 0.05);
+        return { id: g.id, text: g.text, start: g.start, speakerName: me.name, ...(g.disputed ? { disputed: true } : {}), ...(weak ? { uncertainMatch: true } : {}) };
+      });
+      return A.speakerBrief({ meeting: m.title, speaker: me.name, segs, llm: this.llm });
+    },
+
+    /** 问纪要：回答带会上原话的引用；会上没说的就说没找到（看得到会议的人能用） */
+    'assist.meeting.ask': async (c, p): Promise<MmAssistAnswer> => {
+      const { m } = this.visibleMeeting(c, p.id);
+      const question = str(p.question, 500);
+      if (!question) throw new Error(i18nT('请输入问题'));
+      if (!m.segments.length) throw new Error(i18nT('这场会议还没有纪要内容'));
+      const history = (Array.isArray(p.history) ? p.history : []).slice(-4)
+        .map((h: any) => ({ q: str(h?.q, 500), a: str(h?.a, 1000) })).filter((h: { q: string }) => !!h.q);
+      return A.askMinutes({
+        meeting: m.title, segs: this.assistSegs(m), question, history,
+        topics: m.topics.map((x) => x.title).filter(Boolean),
+        decisions: m.decisions.map((d) => ({ text: d.text, segmentIds: [...d.segmentIds] })),
+        summary: [...m.summaryLines], llm: this.llm,
+      });
+    },
+
+    /** 终审前检查（主持人，纪要在等终审时）：被说「不是我」的段、认人没把握的组 + AI 找的决议没负责人 / 日期数字对不上 */
+    'assist.meeting.precheck': async (c, p): Promise<MmAssistPrecheck> => {
+      const me = this.me(c);
+      const { m } = this.visibleMeeting(c, p.id);
+      R.assertHost(m, me.id, i18nT('终审纪要'));
+      if (m.status !== 'pending_review') throw new Error(i18nT('会议当前状态是「{p0}」，不能做终审检查', { p0: R.meetingStatusLabel(m.status) }));
+      R.assertMeetingNotFrozen(m, this.s().projects);
+      const segsOf = (label: string): string[] => m.segments.filter((g) => g.speakerLabel === label).map((g) => g.id);
+      const slotName = (sp: MmMeeting['speakers'][number]): string => (sp.personId ? this.nameOf(sp.personId) : sp.kind === 'external' ? (sp.externalName || '') : '');
+      const codeItems = A.codePrecheckItems({
+        disputed: R.disputedSegments(m).map((g) => ({ segmentId: g.id, byName: this.nameOf(g.disputed!.by) || i18nT('有人') })),
+        uncertain: m.speakers.filter((sp) => sp.uncertain && sp.kind !== 'ignored' && R.isSlotResolved(sp))
+          .map((sp) => ({ label: sp.label, ownerName: slotName(sp), segmentIds: segsOf(sp.label) })).filter((x) => x.segmentIds.length),
+        unresolved: m.speakers.filter((sp) => !R.isSlotResolved(sp))
+          .map((sp) => ({ label: sp.label, segmentIds: segsOf(sp.label) })).filter((x) => x.segmentIds.length),
+      });
+      const out = await A.precheckMinutes({
+        meeting: m.title, segs: this.assistSegs(m),
+        decisions: m.decisions.map((d) => ({ id: d.id, text: d.text, segmentIds: [...d.segmentIds] })),
+        codeItems, llm: this.llm,
+      });
+      return { items: out.items };
+    },
+
+    /** 处理异议的材料（复核 / 回应驳回 / 裁决的人）：会上为什么这么定、异议说了什么、影响、两种处理的回复草稿 */
+    'assist.objection.brief': async (c, p): Promise<MmAssistObjectionBrief> => {
+      const me = this.me(c);
+      const { t, p: project } = this.visibleTask(c, p.taskId);
+      const can = this.taskCan(me.id, t, project);
+      if (!can.review && !can.reply && !can.arbitrate) throw new Error(i18nT('只有处理这个异议的人可以查看异议材料'));
+      const s = this.s();
+      const o = t.objection!;
+      const stage = o.stage as 'review' | 'dept_reply' | 'arbitration';
+      // 执行人手上的其他任务：只数看这份材料的人本来就看得到的（不借这里透露别的项目里的任务）
+      const others = s.tasks.filter((x) => x.id !== t.id && x.assigneeId === t.assigneeId && !R.isTaskClosed(x) && this.canSeeTask(me.id, x));
+      const impact = A.objectionImpact({
+        today: R.ymd(c.now), due: t.due, ...(o.suggestedDue ? { suggestedDue: o.suggestedDue } : {}), status: t.status, percent: t.percent,
+        executorName: this.nameOf(t.assigneeId), otherOpen: others.length, otherOverdue: others.filter((x) => R.isTaskOverdue(x, c.now)).length,
+        hasProject: !!project,
+      });
+      // 给 AI 看的材料（不是界面文案）：任务负责人之前怎么处理的
+      const review = o.review
+        ? `${this.nameOf(o.review.by)} (task owner) ${o.review.decision === 'adopt' ? 'adopted' : 'rejected'} the objection: ${o.review.note || '-'}`
+        : '';
+      // 会上为什么这么定：只在看得到那场会议时给（任务的方案条目 → 决议 → 决议引用的原话前后各一段）
+      const m = t.meetingId ? s.meetings.find((x) => x.id === t.meetingId) : undefined;
+      let meeting: { title: string; decision: string; segs: A.AssistSeg[] } | undefined;
+      if (m && m.segments.length && this.canSeeMeeting(me.id, m)) {
+        const item = t.planItemId ? m.plan?.items.find((x) => x.id === t.planItemId) : undefined;
+        const decision = item?.decisionId ? m.decisions.find((d) => d.id === item.decisionId) : undefined;
+        const all = this.assistSegs(m);
+        let segs: A.AssistSeg[] = [];
+        if (decision?.segmentIds.length) {
+          const keep = new Set<number>();
+          all.forEach((g, k) => { if (decision.segmentIds.includes(g.id)) { keep.add(k - 1); keep.add(k); keep.add(k + 1); } });
+          segs = all.filter((_, k) => keep.has(k)).slice(0, 30);
+        }
+        if (!segs.length) {
+          segs = A.pickRelevant(all, `${t.title} ${t.standard} ${o.reason}`, { anchorIds: new Set(m.decisions.flatMap((d) => d.segmentIds)), cap: 5000 });
+        }
+        meeting = { title: m.title, decision: decision?.text || '', segs };
+      }
+      return A.objectionBrief({
+        stage,
+        task: { title: t.title, standard: t.standard, due: t.due, assigneeName: this.nameOf(t.assigneeId) },
+        objection: { kind: o.kind, target: o.target, reason: o.reason, suggestion: o.suggestion, ...(o.suggestedDue ? { suggestedDue: o.suggestedDue } : {}) },
+        review, impact, ...(meeting ? { meeting } : {}), llm: this.llm,
+      });
+    },
+
+    /** 我派出去的任务里哪些有风险（我是任务负责人、别人在做、没结束的）：代码打分取前 8，AI 写一句判断和催办话术 */
+    'assist.followup.risk': async (c): Promise<MmAssistRisk> => {
+      const me = this.me(c);
+      const s = this.s();
+      const items: A.RiskInput[] = [];
+      for (const t of s.tasks) {
+        if (R.isTaskClosed(t) || !R.taskOwners(t).includes(me.id) || t.assigneeId === me.id) continue;
+        if (R.taskProject(t, s.projects)?.status === 'archived' || !R.activePerson(s.org, t.assigneeId)) continue;
+        const adjustedAt = [...t.events].reverse().find((e) => e.action === 'review_adopt' || e.action === 'arbitrate_adjust')?.at;
+        items.push({
+          taskId: t.id, title: t.title, assigneeName: this.nameOf(t.assigneeId), status: t.status, percent: t.percent, due: t.due,
+          ...(t.start ? { start: t.start } : {}), startedAt: t.acceptedAt || t.createdAt, lastProgressAt: T.lastProgressAt(t),
+          ...(t.status === 'to_accept' ? { waitingSince: adjustedAt || t.createdAt } : {}), hasObjection: R.hasOpenObjection(t),
+        });
+      }
+      const rows = await A.riskReport({ items, now: c.now, llm: this.llm });
+      const followups = this.myFollowups(c);
+      return {
+        items: rows.map((r) => {
+          const f = followups.find((x) => x.link.kind === 'task' && x.link.id === r.taskId);
+          return { ...r, ...(f ? { followupId: f.id } : {}) };
+        }),
+      };
+    },
+
+    /** 一句话建会议：只出草稿（标题、时间、主持人、参会人、项目、上次会议没做完的任务），建会议还是走 meeting.create */
+    'assist.meeting.draft': async (c, p): Promise<MmAssistMeetingDraft> => {
+      const me = this.me(c);
+      const text = str(p.text, 500);
+      if (!text) throw new Error(i18nT('请先说一句想开什么会'));
+      const s = this.s();
+      const d = await A.draftMeeting({
+        text, now: c.now, meId: me.id,
+        people: s.org.people.filter((x) => !x.left).map((x) => ({ id: x.id, name: x.name })),
+        // 能关联的项目：进行中、而且我是成员（或管理员）——和 meeting.create 一样
+        projects: s.projects.filter((x) => x.status === 'active' && this.canSeeProject(me.id, x)).map((x) => ({ id: x.id, name: x.name })),
+        llm: this.llm,
+      });
+      const s2 = this.s();
+      const carryOver: MmAssistMeetingDraft['carryOver'] = [];
+      for (const pid of d.projectIds) {
+        const last = s2.meetings.filter((m) => R.meetingProjectIds(m).includes(pid) && s2.tasks.some((t) => t.meetingId === m.id))
+          .sort((a, b) => b.time - a.time)[0];
+        if (!last) continue;
+        for (const t of s2.tasks) {
+          if (t.meetingId !== last.id || R.isTaskClosed(t) || carryOver.some((x) => x.taskId === t.id) || !this.canSeeTask(me.id, t)) continue;
+          carryOver.push({ taskId: t.id, title: t.title, assigneeName: this.nameOf(t.assigneeId), status: t.status });
+        }
+      }
+      return { ...d, carryOver: carryOver.slice(0, 20) };
+    },
+
+    /** 看板问答（和看板同一个范围；只在电脑端）：回答里的数字都要能在看板数据里找到 */
+    'assist.board.ask': async (c, p): Promise<MmAssistBoardAnswer> => {
+      const me = this.me(c);
+      const s = this.s();
+      const scope = B.boardScopeFor(s.org, me.id, { isAdmin: this.isAdmin(me.id), isManager: (s.settings.managerIds ?? []).includes(me.id) });
+      if (!scope) throw new Error(i18nT('你没有看板的查看权限'));
+      const question = str(p.question, 500);
+      if (!question) throw new Error(i18nT('请输入问题'));
+      const board = B.computeBoard({ org: s.org, tasks: s.tasks, projects: s.projects, meetings: s.meetings }, scope, c.now, {
+        projectId: str(p.projectId), isPendingApproval: (t) => !!t.pendingProgress,
+      });
+      const projectLabel = board.projectId ? board.projects.find((x) => x.id === board.projectId)?.label || '' : '';
+      return A.answerBoard({ question, facts: A.boardFacts(board, { projectLabel }), llm: this.llm });
     },
 
     'task.objection.raise': (c, p) => {
@@ -2465,6 +2728,35 @@ export class MeetingMgmtService {
       });
       this.changed('settings');
       return wecom;
+    },
+
+    /** 企业微信智能机器人（2.2.0）：管理员、电脑端；Secret 永远不回给界面 */
+    'wecom.bot.status': (c): MmWecomBotState => {
+      this.requireAdmin(c, i18nT('查看企业微信智能机器人'));
+      return this.botState();
+    },
+
+    /** 保存智能机器人：secret 不填 = 沿用已保存的；botId 清空 = 移除；改完按新配置连接 / 重连 / 断开 */
+    'wecom.bot.save': (c, p): MmWecomBotState => {
+      this.requireAdmin(c, i18nT('配置企业微信智能机器人'));
+      const botId = str(p.botId, 200);
+      const secret = String(p.secret ?? '').trim().slice(0, 500);
+      const enabled = p.enabled === true;
+      if (!botId) {
+        if (enabled) throw new Error(i18nT('请先填写机器人的 Bot ID 和 Secret'));
+        this.store.writeBotSecret(null);
+        this.store.update((st) => { delete st.wecomBot; });
+      } else {
+        if (enabled && !secret && !this.store.readBotSecret()) throw new Error(i18nT('请先填写机器人的 Bot ID 和 Secret'));
+        if (secret) {
+          if (!this.ext.seal.can()) throw new Error(i18nT('本机无法安全保存机器人 Secret（系统钥匙串不可用）'));
+          this.store.writeBotSecret(this.ext.seal.seal(secret));
+        }
+        this.store.update((st) => { st.wecomBot = { botId, enabled }; });
+      }
+      this.syncBot();
+      this.changed('settings');
+      return this.botState();
     },
 
     'wecom.webhook.test': async (c) => {
@@ -2857,6 +3149,126 @@ export class MeetingMgmtService {
     } catch (e) {
       this.logger?.warn?.('meeting-mgmt', 'mobile server resume failed', { error: (e as Error)?.message });
     }
+  }
+
+  // ─── 2.2.0 智能体助手 / 企微智能机器人 ─────────────────────────────────
+
+  /** 给助手的会议原话（发言人名字：员工用姓名、外部人员用称呼、没认出来的用标签） */
+  private assistSegs(m: MmMeeting): A.AssistSeg[] {
+    const names: Record<string, string> = {};
+    for (const sp of m.speakers) names[sp.label] = sp.kind === 'external' ? (sp.externalName || sp.label) : (sp.personId && this.nameOf(sp.personId)) || sp.label;
+    return m.segments.map((g) => ({ id: g.id, text: String(g.text || ''), start: Number(g.start) || 0, speakerName: names[g.speakerLabel] || g.speakerLabel }));
+  }
+
+  /** 进展附件里的文字（AI 核对用）：图片、文件不在了、读不出来都是 null */
+  private async attachmentText(taskId: string, a: MmAttachment): Promise<string | null> {
+    if (a.kind === 'image') return null;
+    const path = join(this.store.taskFilesDir(taskId), basename(a.file));
+    if (!existsSync(path) || !this.ext.readAttachmentText) return null;
+    try {
+      const text = await this.ext.readAttachmentText(path, a.name);
+      return text && text.trim() ? text.slice(0, 20_000) : null;
+    } catch (e) {
+      this.warn('assist attachment read failed', { name: a.name, error: (e as Error)?.message });
+      return null;
+    }
+  }
+
+  /**
+   * 企微 userid → 在职的人（智能机器人认人用）。和 @ 提醒同一条可信规则（mentionOf）：只认从企微同步 / 导入的通讯录，
+   * 或管理员手动填过的企微账号 —— 演示组织里编的账号（lina、zhaolei…）不认，免得真员工碰巧同名就冒充了演示里的人。
+   * 先按原样比，再不分大小写比；任一步匹配到不止一个人就谁都不认（不猜）。
+   */
+  personByWecomUserId(userid: string): string | null {
+    const u = String(userid ?? '').trim();
+    if (!u || u.startsWith('@')) return null;
+    const source = this.s().org.source;
+    const people = this.s().org.people.filter((x) => !x.left && x.wecomUserId && !x.wecomUserId.startsWith('@')
+      && (source === 'wecom' || source === 'import' || x.wecomIdManual));
+    const exact = people.filter((x) => x.wecomUserId === u);
+    if (exact.length) return exact.length === 1 ? exact[0]!.id : null;
+    const loose = people.filter((x) => x.wecomUserId!.toLowerCase() === u.toLowerCase());
+    return loose.length === 1 ? loose[0]!.id : null;
+  }
+
+  private botState(): MmWecomBotState {
+    const cfg = this.s().wecomBot;
+    const botId = cfg?.botId || '';
+    const configured = !!botId && !!this.store.readBotSecret();
+    const enabled = !!cfg?.enabled;
+    const st = enabled && configured ? this.botStatus : { status: 'off' as const };
+    return { configured, enabled, botId, status: st.status, ...(st.error ? { error: st.error } : {}) };
+  }
+
+  private setBotStatus(status: MmWecomBotState['status'], error?: string): void {
+    // user-error-ok：error 只来自本方案自写的 i18nT 文案或已过 userFacingError 的结果（见 syncBot / WecomBotBridge.onBotState）
+    const next = { status, ...(error ? { error: String(error).slice(0, 300) } : {}) };
+    if (next.status === this.botStatus.status && next.error === this.botStatus.error) return;
+    this.botStatus = next;
+    this.changed('settings');
+  }
+
+  /**
+   * 按当前配置开 / 关 / 重连智能机器人：工作台在跑、开关打开、Bot ID 和 Secret 都有 → 连；
+   * 连着的和现在的配置不一样（换账号、换 Bot ID、换 Secret）→ 断开重连；否则断开。
+   */
+  private syncBot(): void {
+    let want: { botId: string; secret: string; key: string } | null = null;
+    let error = '';
+    if (!this.stopped) {
+      try {
+        const cfg = this.s().wecomBot;
+        const sealed = cfg?.enabled && cfg.botId ? this.store.readBotSecret() : '';
+        if (cfg?.enabled && cfg.botId && sealed) {
+          let secret = '';
+          try { secret = this.ext.seal.unseal(sealed) || ''; } catch { secret = ''; }
+          if (secret) want = { botId: cfg.botId, secret, key: `${this.store.root()}\n${cfg.botId}\n${sealed}` };
+          else error = i18nT('本机读不出已保存的机器人 Secret（系统钥匙串不可用），请重新填写');
+        }
+      } catch (e) {
+        this.warn('wecom bot config read failed', { error: (e as Error)?.message });
+      }
+    }
+    if (this.bot && (!want || this.bot.key !== want.key)) {
+      const old = this.bot;
+      this.bot = null;
+      void old.handle.stop().catch((e) => this.warn('wecom bot stop failed', { error: (e as Error)?.message }));
+    }
+    if (!want) { this.setBotStatus(error ? 'error' : 'off', error || undefined); return; }
+    if (this.bot) return;
+    const gen = ++this.botGen;
+    const create = this.ext.createWecomBot ?? ((d: WecomBotBridgeDeps) => new WecomBotBridge(d));
+    let handle: MmWecomBotHandle;
+    try {
+      handle = create({
+        botId: want.botId, secret: want.secret,
+        personByWecomUserId: (uid) => this.personByWecomUserId(uid),
+        dispatch: (personId, action, payload) => this.dispatch(personId, action, payload, 'mobile'),
+        llm: this.llm,
+        onStatus: (status, err) => { if (this.bot?.gen === gen) this.setBotStatus(status, err); },
+        log: (msg, meta) => this.logger?.info?.('meeting-mgmt', msg, meta),
+      });
+    } catch (e) {
+      this.setBotStatus('error', userFacingError(e));
+      return;
+    }
+    this.bot = { handle, key: want.key, gen };
+    this.setBotStatus('connecting');
+    try {
+      handle.start();
+    } catch (e) {
+      if (this.bot?.gen === gen) this.bot = null;
+      void handle.stop().catch(() => {});
+      this.setBotStatus('error', userFacingError(e));
+    }
+  }
+
+  private async stopBot(): Promise<void> {
+    const b = this.bot;
+    this.bot = null;
+    this.botGen++;
+    this.setBotStatus('off');
+    if (b) { try { await b.handle.stop(); } catch (e) { this.warn('wecom bot stop failed', { error: (e as Error)?.message }); } }
   }
 
   /**

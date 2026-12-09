@@ -1,110 +1,127 @@
 <template>
-  <div class="mm-wb" data-test="mm-workbench">
+  <div ref="rootEl" class="mm-wb" data-test="mm-workbench">
     <section class="mm-head">
       <div class="mm-head__top">
-        <PageBackButton />
-        <span class="mm-mark" aria-hidden="true"></span>
-        <h1>{{ $t('泰途会议智能管理') }}</h1>
-        <p class="mm-head__sub">{{ $t('会议 → 纪要 → 任务 → 跟进 → 归档，全流程闭环') }}</p>
-        <span class="mm-grow"></span>
-        <span
-          v-if="boot"
-          class="mm-wecom"
-          :class="{ on: boot.wecomConnected || boot.pushChannel === 'webhook' }"
-          :title="boot.wecomConnected ? $t('通讯录与消息卡片走企业微信') : boot.pushChannel === 'webhook' ? $t('通知发到企微群（群机器人）') : $t('没有配置企业微信：通知只进系统内消息中心')"
-          data-test="mm-wecom"
-        >{{ boot.wecomConnected ? $t('企微已连接') : boot.pushChannel === 'webhook' ? $t('群机器人已连接') : $t('未连接企微') }}</span>
-        <!-- 有企微通知没发出去（只有管理员有数）：哪个页签都看得到，点开直接到「系统设置 → 消息推送 → 推送失败记录」去重发。
-             首页不放横幅（2.0.15 定的）；但那次以后就没有任何入口提示「有通知卡住了」，用户找不到重发的地方（2026-12-07） -->
-        <button
-          v-if="pushFailed"
-          type="button"
-          class="mm-pushfail"
-          :title="$t('这些通知的企微卡片没发出去（系统内消息照常有），点开查看原因并重发')"
-          data-test="mm-push-failed-entry"
-          @click="goSettings('wecom', 'push-failed')"
-        ><i class="ri-error-warning-line" aria-hidden="true"></i>{{ $t('{n} 条通知没发出去', { n: pushFailed }) }}</button>
-        <!-- 手机端：原来在首页底部的横条，收进这个按钮（点开是同一张卡：服务开关、地址、本人专属二维码） -->
-        <div v-if="boot" ref="mobRoot" class="mm-mobbtn">
-          <button
-            type="button"
-            class="ss-btn sm"
-            :class="{ on: mobileOpen }"
-            :aria-expanded="mobileOpen"
-            :title="boot.mobile?.running ? $t('手机页服务运行中，点开扫码') : $t('手机页服务未开启')"
-            data-test="mm-mobile-toggle"
-            @click="mobileOpen = !mobileOpen"
-          >
-            <i class="ri-smartphone-line"></i>{{ $t('手机端') }}<i class="mm-mobbtn__dot" :class="{ on: boot.mobile?.running }" aria-hidden="true"></i>
-          </button>
-          <div v-if="mobileOpen" class="mm-mobbtn__panel" role="dialog" :aria-label="$t('手机端')" data-test="mm-mobile-panel">
-            <MobileAccessCard />
-          </div>
+        <!-- 左边只放「我在哪」：返回、标识、产品名（主线口号挪到首页「从这里开始」当主线图的标题） -->
+        <div class="mm-head__where">
+          <PageBackButton />
+          <span class="mm-mark" aria-hidden="true"></span>
+          <h1>{{ $t('泰途会议智能管理') }}</h1>
         </div>
-        <button v-if="boot && (me?.isAdmin || needPickMe)" type="button" class="ss-btn sm" data-test="mm-setup-open" @click="setupOpen = true"><i class="ri-settings-4-line"></i>{{ $t('配置引导') }}</button>
-        <div ref="idRoot" class="mm-id">
-          <button
-            type="button"
-            class="mm-id__pill"
-            :class="{ switchable: canSwitch }"
-            :disabled="!boot"
-            :title="canSwitch ? $t('切换当前身份') : $t('只有管理员可以切换身份')"
-            data-test="mm-identity"
-            @click="toggleSwitcher"
-          >
-            <template v-if="me?.person">{{ roleLabel }} · {{ me.person.name }}</template>
-            <template v-else>{{ $t('选择身份') }}</template>
-            <i v-if="canSwitch" class="ri-arrow-down-s-line"></i>
-          </button>
-          <div v-if="switcherOpen" class="mm-id__panel" data-test="mm-identity-panel">
-            <p class="mm-id__tip">{{ $t('切换后按这个人的角色显示按钮（管理员代办、演示用）') }}</p>
+        <span class="mm-grow"></span>
+        <!-- 右边一组：全局状态（企微连接 + 没发出去的通知合成一个标记）· 手机端 · 配置引导 · 帮助 · 当前身份 -->
+        <div class="mm-head__tools">
+          <div v-if="boot" ref="statusRoot" class="mm-status">
             <button
-              v-if="operatorAdminId && operatorAdminId !== me?.person?.id && operatorName"
               type="button"
-              class="mm-id__back"
-              @click="switchTo(operatorAdminId)"
-            ><i class="ri-arrow-go-back-line"></i>{{ $t('回到 {name}（管理员）', { name: operatorName }) }}</button>
-            <input v-model="idQuery" class="mm-id__search" type="search" :placeholder="$t('搜索姓名')" />
-            <p v-if="idLoading" class="mm-id__state"><i class="ri-loader-4-line spin"></i>{{ $t('正在加载人员…') }}</p>
-            <p v-else-if="idError" class="mm-id__state danger">{{ idError }}</p>
-            <div v-else class="mm-id__list">
-              <template v-for="g in idGroups" :key="g.id">
-                <h5>{{ g.name }}</h5>
-                <button
-                  v-for="p in g.people"
-                  :key="p.id"
-                  type="button"
-                  class="mm-id__row"
-                  :class="{ on: p.id === me?.person?.id }"
-                  :disabled="switching"
-                  :data-test="`mm-identity-${p.id}`"
-                  @click="switchTo(p.id)"
-                >
-                  <span class="mm-av" :style="{ background: avatarOf(p.name).color }">{{ avatarOf(p.name).text }}</span>
-                  <span class="mm-id__name">{{ p.name }}</span>
-                  <small>{{ p.title || '' }}</small>
-                  <span v-if="isAdminId(p.id)" class="mm-id__tag">{{ $t('管理员') }}</span>
-                </button>
+              class="mm-wecom"
+              :class="statusTone"
+              aria-haspopup="dialog"
+              :aria-expanded="statusOpen"
+              :title="statusDetail"
+              data-test="mm-wecom"
+              @click="statusOpen = !statusOpen"
+            ><i :class="statusIcon" aria-hidden="true"></i>{{ statusText }}<i class="ri-arrow-down-s-line mm-wecom__caret" aria-hidden="true"></i></button>
+            <!-- 点开看连接详情；有企微通知没发出去（只有管理员有数）时给入口，直达「系统设置 → 消息推送 → 推送失败记录」去重发（2026-12-07 的入口，2.2.0 收进这个标记） -->
+            <div v-if="statusOpen" class="mm-status__panel" role="dialog" :aria-label="$t('通知状态')" data-test="mm-wecom-panel">
+              <p class="mm-status__conn" :class="connTone"><i :class="connIcon" aria-hidden="true"></i><strong>{{ connText }}</strong></p>
+              <p class="mm-status__desc">{{ connDetail }}</p>
+              <template v-if="pushFailed">
+                <p class="mm-status__fail"><i class="ri-error-warning-line" aria-hidden="true"></i>{{ $t('{n} 条通知的企微卡片没发出去，系统内消息照常有。', { n: pushFailed }) }}</p>
+                <button type="button" class="ss-btn sm primary" data-test="mm-push-failed-entry" @click="openPushFailed">{{ $t('查看原因并重发') }}</button>
               </template>
-              <p v-if="!idGroups.length" class="mm-id__state">{{ $t('找不到人员请联系管理员同步通讯录') }}</p>
+              <button v-else-if="me?.isAdmin" type="button" class="ss-link" data-test="mm-wecom-settings" @click="openWecomSettings">{{ $t('消息推送设置') }}<i class="ri-arrow-right-s-line" aria-hidden="true"></i></button>
+            </div>
+          </div>
+          <!-- 手机端：原来在首页底部的横条，收进这个按钮（点开是同一张卡：服务开关、地址、本人专属二维码） -->
+          <div v-if="boot" ref="mobRoot" class="mm-mobbtn">
+            <button
+              type="button"
+              class="ss-btn sm"
+              :class="{ on: mobileOpen }"
+              :aria-expanded="mobileOpen"
+              :title="boot.mobile?.running ? $t('手机页服务运行中，点开扫码') : $t('手机页服务未开启')"
+              data-test="mm-mobile-toggle"
+              @click="mobileOpen = !mobileOpen"
+            >
+              <i class="ri-smartphone-line"></i>{{ $t('手机端') }}<i class="mm-mobbtn__dot" :class="{ on: boot.mobile?.running }" aria-hidden="true"></i>
+            </button>
+            <div v-if="mobileOpen" class="mm-mobbtn__panel" role="dialog" :aria-label="$t('手机端')" data-test="mm-mobile-panel">
+              <MobileAccessCard />
+            </div>
+          </div>
+          <button v-if="boot && (me?.isAdmin || needPickMe)" type="button" class="ss-btn sm" data-test="mm-setup-open" @click="setupOpen = true"><i class="ri-settings-4-line"></i>{{ $t('配置引导') }}</button>
+          <HelpMenu ref="helpRef" :can-demo="canDemoNow" :demo-busy="demoBusy" @tour="replayTour" @demo="startDemo" />
+          <div ref="idRoot" class="mm-id">
+            <button
+              type="button"
+              class="mm-id__pill"
+              :class="{ switchable: canSwitch }"
+              :disabled="!boot"
+              :title="canSwitch ? $t('切换当前身份') : $t('只有管理员可以切换身份')"
+              data-test="mm-identity"
+              @click="toggleSwitcher"
+            >
+              <template v-if="me?.person">{{ roleLabel }} · {{ me.person.name }}</template>
+              <template v-else>{{ $t('选择身份') }}</template>
+              <i v-if="canSwitch" class="ri-arrow-down-s-line"></i>
+            </button>
+            <div v-if="switcherOpen" class="mm-id__panel" data-test="mm-identity-panel">
+              <p class="mm-id__tip">{{ $t('切换后按这个人的角色显示按钮（管理员代办、演示用）') }}</p>
+              <button
+                v-if="operatorAdminId && operatorAdminId !== me?.person?.id && operatorName"
+                type="button"
+                class="mm-id__back"
+                @click="switchTo(operatorAdminId)"
+              ><i class="ri-arrow-go-back-line"></i>{{ $t('回到 {name}（管理员）', { name: operatorName }) }}</button>
+              <input v-model="idQuery" class="mm-id__search" type="search" :placeholder="$t('搜索姓名')" />
+              <p v-if="idLoading" class="mm-id__state"><i class="ri-loader-4-line spin"></i>{{ $t('正在加载人员…') }}</p>
+              <p v-else-if="idError" class="mm-id__state danger">{{ idError }}</p>
+              <div v-else class="mm-id__list">
+                <template v-for="g in idGroups" :key="g.id">
+                  <h5>{{ g.name }}</h5>
+                  <button
+                    v-for="p in g.people"
+                    :key="p.id"
+                    type="button"
+                    class="mm-id__row"
+                    :class="{ on: p.id === me?.person?.id }"
+                    :disabled="switching"
+                    :data-test="`mm-identity-${p.id}`"
+                    @click="switchTo(p.id)"
+                  >
+                    <span class="mm-av" :style="{ background: avatarOf(p.name).color }">{{ avatarOf(p.name).text }}</span>
+                    <span class="mm-id__name">{{ p.name }}</span>
+                    <small>{{ p.title || '' }}</small>
+                    <span v-if="isAdminId(p.id)" class="mm-id__tag">{{ $t('管理员') }}</span>
+                  </button>
+                </template>
+                <p v-if="!idGroups.length" class="mm-id__state">{{ $t('找不到人员请联系管理员同步通讯录') }}</p>
+              </div>
             </div>
           </div>
         </div>
       </div>
-      <nav class="mm-tabs" role="tablist">
-        <button
-          v-for="t in visibleTabs"
-          :key="t.key"
-          type="button"
-          role="tab"
-          class="mm-tab"
-          :class="{ active: active === t.key }"
-          :aria-selected="active === t.key"
-          :data-test="`mm-tab-${t.key}`"
-          @click="goTab(t.key)"
-        >
-          <span>{{ t.title }}</span><em v-if="badgeOf(t.key)" class="mm-badge">{{ badgeOf(t.key) }}</em>
-        </button>
+      <!-- 页签分组（2.2.0，顺序不变）：首页 ｜ 会议 任务（主线）｜ 项目 看板（归类与汇总）……… 系统设置（后台，最右） -->
+      <nav class="mm-tabs" role="tablist" :aria-label="$t('工作台页签')" data-test="mm-tabs">
+        <template v-for="(g, gi) in tabGroups" :key="g.key">
+          <span v-if="gi > 0 && g.key !== 'admin'" class="mm-tabs__sep" aria-hidden="true"></span>
+          <div class="mm-tabs__group" :class="`g-${g.key}`" role="presentation" :data-test="`mm-tabgroup-${g.key}`">
+            <button
+              v-for="t in g.tabs"
+              :key="t.key"
+              type="button"
+              role="tab"
+              class="mm-tab"
+              :class="{ active: active === t.key }"
+              :aria-selected="active === t.key"
+              :data-test="`mm-tab-${t.key}`"
+              @click="goTab(t.key)"
+            >
+              <span>{{ t.title }}</span><em v-if="badgeOf(t.key)" class="mm-badge">{{ badgeOf(t.key) }}</em>
+            </button>
+          </div>
+        </template>
       </nav>
     </section>
 
@@ -117,7 +134,7 @@
       <p v-if="boot.org.peopleCount === 0" class="ss-note info mm-setup" data-test="mm-no-org">
         <i class="ri-team-line"></i>
         <span>{{ canAdmin ? $t('还没有组织人员：可在「系统设置 → 通讯录同步」同步企业微信通讯录，也可以先载入演示数据走一遍全流程。') : $t('还没有组织人员，请联系管理员同步通讯录。') }}</span>
-        <button v-if="canAdmin" type="button" class="ss-btn sm primary" :disabled="demoBusy" data-test="mm-demo-load" @click="loadDemo">
+        <button v-if="canAdmin" type="button" class="ss-btn sm primary" :disabled="demoBusy" data-test="mm-demo-load" @click="startDemo">
           <i :class="demoBusy ? 'ri-loader-4-line spin' : 'ri-magic-line'"></i>{{ $t('载入演示数据') }}
         </button>
       </p>
@@ -125,9 +142,15 @@
         <i class="ri-user-search-line"></i><span>{{ $t('还没有选择当前身份：点右上角选择你是谁，按钮按你的角色显示。') }}</span>
         <button v-if="canSwitch" type="button" class="ss-btn sm" @click="openSwitcher">{{ $t('选择身份') }}</button>
       </p>
+      <!-- 返回（2.2.0）：从一个对象点到别的页签后，回到原来的页签、对象和滚动位置 -->
+      <div v-if="backLabel" class="mm-backrow">
+        <button type="button" class="mm-backrow__btn" data-test="mm-back" @click="mmBack()">
+          <i class="ri-arrow-left-line" aria-hidden="true"></i>{{ $t('返回{name}', { name: backLabel }) }}
+        </button>
+      </div>
       <div :key="identityKey" class="mm-body">
         <template v-if="me?.person">
-          <HomeTab v-if="active === 'home'" ref="tabRef" @role="setRole('home', $event)" />
+          <HomeTab v-if="active === 'home'" ref="tabRef" :demo-busy="demoBusy" @role="setRole('home', $event)" @tour="replayTour" @glossary="openGlossary" @demo="startDemo" />
           <MeetingsTab v-else-if="active === 'meetings'" ref="tabRef" @role="setRole('meetings', $event)" />
           <TasksTab v-else-if="active === 'tasks'" ref="tabRef" @role="setRole('tasks', $event)" />
           <ProjectsTab v-else-if="active === 'projects'" ref="tabRef" @role="setRole('projects', $event)" />
@@ -137,13 +160,18 @@
       </div>
     </template>
     <SetupWizard v-if="setupOpen" @close="setupOpen = false" @done="onSetupDone" />
+    <FirstTour ref="tourRef" :auto="tourAuto" />
   </div>
 </template>
 
 <script setup lang="ts">
 /**
  * 解决方案 · 会议智能管理（workbench-meeting-mgmt）外壳。docs/meeting-mgmt-workbench.md
- * 顶部：返回 + 标题 + 企微连接状态 + 当前身份胶囊（管理员可切换身份）；页签：首页 / 会议 / 任务 / 项目 / 系统设置（仅管理员）。
+ * 顶部（2.2.0 分区）：左边只放「我在哪」（返回 + 标识 + 产品名）；右边一组 = 全局状态标记（企微连接与没发出去的通知合成一个，
+ * 点开看详情和入口）· 手机端 · 配置引导 · 帮助（重看新手引导 / 名词解释 / 看一遍演示）· 当前身份胶囊（管理员可切换身份）。
+ * 页签分组、顺序不变：首页 ｜ 会议 任务 ｜ 项目 看板 ……… 系统设置（仅管理员，最右）；看板只给 canSeeBoard 的人。
+ * 跨页签打开对象后，页签下面出「← 返回…」（shared.ts mmHistory / mmBack），回到原来的页签、对象和滚动位置。
+ * 第一次进来给一段可跳过的新手引导（FirstTour，每台电脑一次）。
  * 页签内容：首页、会议在 workbenches/meeting-mgmt/{HomeTab,MeetingsTab}.vue；任务、项目、系统设置在同目录的 Tasks/Projects/SettingsTab.vue。
  * 页签组件可以 emit('role', '主持人') 告诉外壳在胶囊里显示什么角色；defineExpose({ refresh }) 的页签在数据变了时会被叫刷新。
  */
@@ -151,6 +179,7 @@ import { computed, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, watch
 import { useRoute, useRouter } from 'vue-router';
 import { t as i18nT } from '../i18n';
 import { useNotificationStore } from '../stores/notification';
+import { useDialog } from '../composables/useDialog';
 import PageBackButton from '../components/PageBackButton.vue';
 import HomeTab from '../workbenches/meeting-mgmt/HomeTab.vue';
 import MeetingsTab from '../workbenches/meeting-mgmt/MeetingsTab.vue';
@@ -160,7 +189,12 @@ import ProjectsTab from '../workbenches/meeting-mgmt/ProjectsTab.vue';
 import SettingsTab from '../workbenches/meeting-mgmt/SettingsTab.vue';
 import SetupWizard from '../workbenches/meeting-mgmt/SetupWizard.vue';
 import MobileAccessCard from '../workbenches/meeting-mgmt/MobileAccessCard.vue';
-import { avatarOf, errorMessage, goSettings, goTab, mm, mmBoot, mmNav, mmSetupAutoShown, onMmEvent, openLink, parseOpenParam, refreshBoot, type MmTab } from '../workbenches/meeting-mgmt/shared';
+import HelpMenu from '../workbenches/meeting-mgmt/HelpMenu.vue';
+import FirstTour from '../workbenches/meeting-mgmt/FirstTour.vue';
+import {
+  avatarOf, errorMessage, goSettings, goTab, mm, mmBack, mmBackLabel, mmBoot, mmNav, mmRestoreScroll, mmSetupAutoShown, onMmEvent, openLink,
+  parseOpenParam, refreshBoot, resetMmSession, setMmScrollReader, type MmTab,
+} from '../workbenches/meeting-mgmt/shared';
 import {
   clearPeopleCache, groupPeopleByDept, loadPeople, operatorAdminId, rememberOperatorAdmin, type MmPeople,
 } from '../workbenches/meeting-mgmt/meetingUi';
@@ -175,8 +209,16 @@ const TABS: Array<{ key: MmTab; title: string }> = [
   { key: 'board', title: i18nT('看板') },
   { key: 'settings', title: i18nT('系统设置') },
 ];
+/** 页签分组（2.2.0）：工作（首页）｜ 主线（会议、任务）｜ 归类与汇总（项目、看板）｜ 后台（系统设置，挪到最右） */
+const TAB_GROUPS: Array<{ key: 'work' | 'main' | 'org' | 'admin'; tabs: MmTab[] }> = [
+  { key: 'work', tabs: ['home'] },
+  { key: 'main', tabs: ['meetings', 'tasks'] },
+  { key: 'org', tabs: ['projects', 'board'] },
+  { key: 'admin', tabs: ['settings'] },
+];
 
 const notif = useNotificationStore();
+const dialog = useDialog();
 const boot = mmBoot;
 const me = computed(() => boot.value?.me ?? null);
 /** 没发出去的企微通知条数：主进程只给管理员数（别人恒为 0） */
@@ -193,6 +235,10 @@ const setupOpen = ref(false);
 const canAdmin = computed(() => !!me.value?.isAdmin || (boot.value?.settings.adminIds.length ?? 0) === 0);
 const canSwitch = computed(() => !!boot.value && (boot.value.canSwitchIdentity ?? (canAdmin.value || !!operatorAdminId.value)));
 const visibleTabs = computed(() => TABS.filter((t) => (t.key !== 'settings' || !!me.value?.isAdmin) && (t.key !== 'board' || !!me.value?.canSeeBoard)));
+/** 可见性规则和原来一样（上面 visibleTabs），只是按组摆；组里一个都看不到就整组不出 */
+const tabGroups = computed(() => TAB_GROUPS
+  .map((g) => ({ key: g.key, tabs: visibleTabs.value.filter((t) => g.tabs.includes(t.key)) }))
+  .filter((g) => g.tabs.length));
 const identityKey = computed(() => `${me.value?.person?.id || 'none'}:${reloadKey.value}`);
 
 function badgeOf(k: MmTab): number {
@@ -209,6 +255,64 @@ const roleLabel = computed(() => {
   const r = roleByTab[active.value];
   if (r) return r;
   return me.value?.isAdmin ? i18nT('管理员') : i18nT('项目成员');
+});
+
+// ── 全局状态标记（企微连接 + 没发出去的通知）────────────
+const statusRoot = ref<HTMLElement | null>(null);
+const statusOpen = ref(false);
+const connOn = computed(() => !!boot.value && (boot.value.wecomConnected || boot.value.pushChannel === 'webhook'));
+const connText = computed(() => (boot.value?.wecomConnected ? i18nT('企微已连接') : boot.value?.pushChannel === 'webhook' ? i18nT('群机器人已连接') : i18nT('未连接企微')));
+const connDetail = computed(() => (boot.value?.wecomConnected ? i18nT('通讯录与消息卡片走企业微信') : boot.value?.pushChannel === 'webhook' ? i18nT('通知发到企微群（群机器人）') : i18nT('没有配置企业微信：通知只进系统内消息中心')));
+const connTone = computed(() => (connOn.value ? 'on' : 'warn'));
+const connIcon = computed(() => (connOn.value ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'));
+/** 标记上的字：有没发出去的通知时它优先（标红），否则是连接状态 */
+const statusText = computed(() => (pushFailed.value ? i18nT('{n} 条通知没发出去', { n: pushFailed.value }) : connText.value));
+const statusTone = computed(() => (pushFailed.value ? 'bad' : connTone.value));
+const statusIcon = computed(() => (pushFailed.value ? 'ri-error-warning-line' : connOn.value ? 'ri-wechat-line' : 'ri-error-warning-line'));
+const statusDetail = computed(() => (pushFailed.value ? i18nT('这些通知的企微卡片没发出去（系统内消息照常有），点开查看原因并重发') : connDetail.value));
+function openPushFailed(): void {
+  statusOpen.value = false;
+  goSettings('wecom', 'push-failed');
+}
+function openWecomSettings(): void {
+  statusOpen.value = false;
+  goSettings('wecom');
+}
+
+// ── 帮助、新手引导、演示 ─────────────────────────────
+const helpRef = ref<{ openGlossary?: () => void } | null>(null);
+const tourRef = ref<{ start?: () => void } | null>(null);
+/** 看一遍演示：和「载入演示数据」同一个条件（管理员，或者还没有管理员） */
+const canDemoNow = computed(() => !!boot.value && canAdmin.value);
+/** 新手引导自动弹：加载好了、选了身份、没开配置引导、在首页（每台电脑一次，FirstTour 自己记） */
+const tourAuto = computed(() => !!boot.value && !!me.value?.person && !setupOpen.value && active.value === 'home');
+function replayTour(): void {
+  if (active.value !== 'home') goTab('home');
+  tourRef.value?.start?.();
+}
+function openGlossary(): void {
+  helpRef.value?.openGlossary?.();
+}
+
+// ── 返回（2.2.0）────────────────────────────────────
+const rootEl = ref<HTMLElement | null>(null);
+const backLabel = mmBackLabel;
+let restoreTimer: ReturnType<typeof setTimeout> | null = null;
+/** 返回后：等页签内容出来（能滚到那么远了）再滚过去，最多等 2 秒；读走后置 null */
+watch(mmRestoreScroll, (top) => {
+  if (top == null) return;
+  if (restoreTimer) clearTimeout(restoreTimer);
+  const t0 = Date.now();
+  const step = (): void => {
+    restoreTimer = null;
+    const el = rootEl.value;
+    if (!el) { mmRestoreScroll.value = null; return; }
+    const reachable = el.scrollHeight - el.clientHeight >= top;
+    if (!reachable && Date.now() - t0 < 2000) { restoreTimer = setTimeout(step, 50); return; }
+    el.scrollTop = top;
+    mmRestoreScroll.value = null;
+  };
+  restoreTimer = setTimeout(step, 0);
 });
 
 // ── 身份切换 ──────────────────────────────────────
@@ -257,9 +361,11 @@ const mobRoot = ref<HTMLElement | null>(null);
 const mobileOpen = ref(false);
 function onDocKey(ev: KeyboardEvent): void {
   if (ev.key === 'Escape' && mobileOpen.value) mobileOpen.value = false;
+  if (ev.key === 'Escape' && statusOpen.value) statusOpen.value = false;
 }
 
 function onDocDown(ev: MouseEvent): void {
+  if (statusOpen.value && ev.target instanceof Node && !statusRoot.value?.contains(ev.target)) statusOpen.value = false;
   // 二维码放大层 Teleport 到 body，不在 mobRoot 里：点它不算点外面
   if (mobileOpen.value && ev.target instanceof Element && !mobRoot.value?.contains(ev.target) && !ev.target.closest('.mm-mob-modal')) mobileOpen.value = false;
   if (!switcherOpen.value) return;
@@ -273,11 +379,33 @@ async function reload(): Promise<void> {
   loadError.value = '';
   try { await refreshBoot(); } catch (e) { loadError.value = errorMessage(e); }
 }
-async function loadDemo(): Promise<void> {
+/**
+ * 载入演示数据（空组织时的「载入演示数据」、首页「看一遍演示」、帮助菜单共用）。
+ * 现有的是正式数据时主进程不直接动手、返回 needConfirm：不在这里另做一个确认，交给「系统设置 → 演示数据」里原来那个
+ * 列出会被替换多少的确认（只有管理员进得去；不是管理员时提示找管理员）。
+ */
+async function startDemo(): Promise<void> {
   if (demoBusy.value) return;
+  // 起步区 / 帮助里的「看一遍演示」：和系统设置里的「载入」一样先说清会替换什么（演示数据写进当前账号，会盖掉现有的会议和任务）；
+  // 还没有任何组织人员时没有可替换的，不问
+  const ok = (boot.value?.org.peopleCount ?? 0) === 0 || await dialog.confirm({
+    title: i18nT('载入演示数据'),
+    message: i18nT('载入演示组织和示例项目？现有的组织、项目、会议（含上传的文件）、任务和通知会被演示数据替换。'),
+    confirmLabel: i18nT('载入'),
+  });
+  if (!ok) return;
   demoBusy.value = true;
   try {
-    await mm('demo.load');
+    const r = await mm<{ ok?: boolean; needConfirm?: unknown } | null>('demo.load');
+    if (r && r.ok === false && r.needConfirm) {
+      if (me.value?.isAdmin) {
+        goSettings('demo');
+        notif.info(i18nT('工作台里已有正式数据：请在「演示数据」里看清会替换哪些数据，确认后再载入'));
+      } else {
+        notif.warn(i18nT('工作台里已有正式数据，载入演示数据要管理员在「系统设置 → 演示数据」里确认'));
+      }
+      return;
+    }
     clearPeopleCache();
     await refreshBoot();
     reloadKey.value += 1;
@@ -317,8 +445,11 @@ function onSetupDone(): void {
 watch(() => me.value, (m) => {
   if (m?.isAdmin && m.person?.id) rememberOperatorAdmin(m.person.id);
 }, { immediate: true });
-// 身份变了：角色胶囊重新由页签上报
-watch(() => me.value?.person?.id, () => { for (const k of Object.keys(roleByTab)) delete roleByTab[k as MmTab]; });
+// 身份变了：角色胶囊重新由页签上报；换了人（不是第一次加载）时来路清掉（上一个人打开过的对象，这个人未必看得到）
+watch(() => me.value?.person?.id, (id, prev) => {
+  for (const k of Object.keys(roleByTab)) delete roleByTab[k as MmTab];
+  if (prev && id !== prev) resetMmSession();
+});
 // 系统设置只对管理员显示
 watch([active, () => me.value?.isAdmin, boot], () => {
   if (boot.value && active.value === 'settings' && !me.value?.isAdmin) goTab('home');
@@ -337,6 +468,8 @@ const entryPath = route?.path || '';
 function resetNavOnLeave(): void {
   if ((route?.path || '') === entryPath) return;
   if (mmNav.value.tab !== 'home' || mmNav.value.link) goTab('home');
+  // 2.2.0：来路、当前对象、各页签的筛选也一起清掉（每次进来都从首页开始）
+  resetMmSession();
 }
 function applyRouteOpen(): void {
   const q = (route?.query || {}) as Record<string, unknown>;
@@ -351,6 +484,8 @@ watch(() => [route?.query?.mmOpen, route?.query?.mmN], applyRouteOpen, { immedia
 
 let off: (() => void) | null = null;
 onMounted(() => {
+  // 「返回」要记下离开时滚到哪：滚动的是外壳根节点
+  setMmScrollReader(() => rootEl.value?.scrollTop ?? 0);
   void reload();
   off = onMmEvent((ev) => {
     if (!ev) return;
@@ -367,6 +502,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
   off?.();
   if (timer) clearTimeout(timer);
+  if (restoreTimer) clearTimeout(restoreTimer);
+  setMmScrollReader(() => 0);
   document.removeEventListener('mousedown', onDocDown);
   document.removeEventListener('keydown', onDocKey);
 });
@@ -380,17 +517,40 @@ onUnmounted(resetNavOnLeave);
 .mm-head__top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--color-border); }
 .mm-head__top :deep(.page-back) { align-self: center; }
 .mm-mark { width: 14px; height: 14px; border-radius: 4px; background: var(--color-brand); flex: 0 0 auto; margin-inline-start: 6px; }
-.mm-head h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: .02em; }
-.mm-head__sub { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-md); }
+.mm-head h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
+.mm-head__where { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mm-head__tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .mm-grow { flex: 1; }
-.mm-wecom { font-size: var(--font-size-md); color: var(--color-text-secondary); white-space: nowrap; }
-.mm-wecom:not(.on) { color: var(--color-warning); }
-.mm-pushfail {
-  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap;
-  font: inherit; font-size: var(--font-size-sm); color: var(--color-danger);
-  border: 1px solid color-mix(in srgb, var(--color-danger) 35%, transparent); background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+
+/* 全局状态标记：一个胶囊；正常灰、没连企微橙、有没发出去的通知红 */
+.mm-status { position: relative; }
+.mm-wecom {
+  display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 8px 0 11px; border-radius: var(--radius-pill); cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: var(--font-size-sm); color: var(--color-text-secondary);
+  border: 1px solid var(--color-border); background: var(--color-bg-card);
 }
-.mm-pushfail:hover { background: color-mix(in srgb, var(--color-danger) 14%, transparent); }
+.mm-wecom:hover { border-color: color-mix(in srgb, var(--color-brand) 40%, var(--color-border)); }
+.mm-wecom:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.mm-wecom.on > i:first-child { color: var(--color-success); }
+.mm-wecom.warn { color: var(--color-warning); border-color: color-mix(in srgb, var(--color-warning) 35%, var(--color-border)); }
+.mm-wecom.bad {
+  color: var(--color-danger); font-weight: 700;
+  border-color: color-mix(in srgb, var(--color-danger) 35%, transparent); background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+}
+.mm-wecom.bad:hover { background: color-mix(in srgb, var(--color-danger) 14%, transparent); }
+.mm-wecom__caret { opacity: .7; }
+.mm-status__panel {
+  position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 40; width: 290px; padding: 12px 14px; display: grid; gap: 8px; justify-items: start;
+  border: 1px solid var(--color-border); border-radius: var(--radius-5); background: var(--color-bg-elevated, var(--color-bg-card));
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--color-text-primary) 16%, transparent);
+}
+.mm-status__conn { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.mm-status__conn.on i { color: var(--color-success); }
+.mm-status__conn.warn { color: var(--color-warning); }
+.mm-status__desc { margin: 0; font-size: 12px; line-height: 1.5; color: var(--color-text-secondary); }
+.mm-status__fail { margin: 0; display: flex; align-items: flex-start; gap: 6px; font-size: 12.5px; line-height: 1.5; color: var(--color-danger); }
+.mm-status__fail i { margin-top: 2px; }
+.mm-status__panel .ss-link { display: inline-flex; align-items: center; gap: 2px; font-size: 12.5px; }
 
 .mm-mobbtn { position: relative; }
 .mm-mobbtn > .ss-btn.on { border-color: var(--color-brand); color: var(--color-brand); }
@@ -420,7 +580,11 @@ onUnmounted(resetNavOnLeave);
 .mm-id__tag { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--color-brand) 14%, transparent); color: var(--color-brand); }
 .mm-av { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--color-on-accent); font-size: 11.5px; font-weight: 700; flex: 0 0 auto; }
 
-.mm-tabs { display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.mm-tabs { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+/* 页签分组：组内紧挨、组间一道细竖线隔开；系统设置一组推到最右 */
+.mm-tabs__group { display: flex; gap: 2px; flex: none; }
+.mm-tabs__group.g-admin { margin-inline-start: auto; padding-inline-start: 16px; }
+.mm-tabs__sep { flex: none; align-self: center; width: 1px; height: 18px; margin: 0 6px; background: var(--color-border); }
 .mm-tab { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 14px 26px 13px; border: none; background: transparent; cursor: pointer; font: inherit; font-size: 15px; font-weight: 500; color: var(--color-text-secondary); white-space: nowrap; flex: 0 0 auto; }
 .mm-tab::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: transparent; }
 .mm-tab:hover { color: var(--color-brand); }
@@ -430,7 +594,17 @@ onUnmounted(resetNavOnLeave);
 
 .mm-setup { align-items: center; }
 .mm-setup span { flex: 1; }
-.mm-body { display: grid; gap: 16px; min-width: 0; }
+.mm-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+/* 返回：页签下面一条窄行 */
+.mm-backrow { display: flex; align-items: center; margin: -6px 0 -6px; }
+.mm-backrow__btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 6px; border: none; border-radius: var(--radius-3); cursor: pointer;
+  background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 13px;
+}
+.mm-backrow__btn:hover { background: var(--color-bg-hover); color: var(--color-brand); }
+.mm-backrow__btn:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+.mm-backrow__btn > i { font-size: 15px; }
+[dir='rtl'] .mm-backrow__btn > i { transform: scaleX(-1); }
 .spin { animation: mm-spin 1s linear infinite; }
 @keyframes mm-spin { to { transform: rotate(360deg); } }
 </style>

@@ -199,4 +199,10 @@ input[type=range]{width:100%;accent-color:var(--pri)}
 .rec-t{text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 .okmark{width:76px;height:76px;margin:24px auto 12px;border-radius:50%;background:var(--goodSoft);color:var(--good);display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700}
 audio{width:100%;margin:8px 0}
+.ai-say{margin-top:10px;padding:10px 12px 12px;border:1px dashed var(--priLine);border-radius:12px;background:#fafbff}
+.ai-say label.f{margin-top:0}
+.ai-say textarea{min-height:56px}
+.ai-out{margin-top:8px}
+.ai-note{margin-top:6px;color:var(--ink)}
+.ai-hints{margin:4px 0 0;padding-left:18px;font-size:12.5px;color:var(--ink2);line-height:1.6}
 `;

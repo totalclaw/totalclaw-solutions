@@ -3,14 +3,23 @@
     <div ref="formEl" class="mm-pcd" data-test="mm-project-create">
       <label class="ss-field"><span>{{ $t('项目名称') }}</span><input v-model="form.name" type="text" maxlength="60" :placeholder="$t('如：A2 量产导入项目')" data-test="mm-pc-name" /></label>
       <label class="ss-field"><span>{{ $t('项目说明') }}</span><textarea v-model="form.desc" rows="3" :placeholder="$t('项目目标、范围、关键节点')" data-test="mm-pc-desc"></textarea></label>
+      <!-- 负责人默认是你、成员之后会自动加入：都收成一行选人框，要改再点开搜（不再常开两整棵通讯录） -->
       <div class="mm-pcd__cols">
         <div class="mm-pcd__f">
           <span>{{ $t('项目负责人') }}</span>
-          <PersonPicker v-model="form.ownerId" :people="people" :depts="depts" :multiple="false" :max-height="240" />
+          <PersonSearchSelect :model-value="form.ownerId" :people="peopleData" :aria-label="$t('项目负责人')" data-test="mm-pc-owner" @update:model-value="setOwner" />
         </div>
         <div class="mm-pcd__f">
           <span>{{ $t('项目成员（{n} 人）', { n: memberIds.length }) }}</span>
-          <PersonPicker v-model="form.memberIds" :people="people" :depts="depts" :locked="form.ownerId ? [form.ownerId] : []" :locked-hint="$t('负责人')" :max-height="240" />
+          <PersonSearchSelect
+            v-model:values="form.extraMemberIds"
+            multiple
+            :people="peopleData"
+            :exclude="form.ownerId ? [form.ownerId] : []"
+            :placeholder="$t('添加成员（可选）')"
+            :aria-label="$t('项目成员')"
+            data-test="mm-pc-members"
+          />
         </div>
       </div>
       <p class="ss-muted">{{ $t('项目负责人自动成为成员；之后会议的主持人、参会人、任务负责人和接收任务的部门负责人也会自动加入。') }}</p>
@@ -26,11 +35,14 @@
 </template>
 
 <script setup lang="ts">
-/** 新建项目弹窗：名称、说明、项目负责人、项目成员（project.create） */
+/**
+ * 新建项目弹窗：名称、说明、项目负责人、项目成员（project.create）
+ * 渐进式披露（2.1.1）：负责人默认是你、成员之后开会派任务会自动加入，两个都收成一行选人框。
+ */
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import type { MmDept, MmPerson, MmProject } from '../../../shared/meetingMgmt/types';
 import TModal from '../../components/TModal.vue';
-import PersonPicker from './PersonPicker.vue';
+import PersonSearchSelect from './PersonSearchSelect.vue';
 import { errorMessage, mm, mmBoot } from './shared';
 
 const props = defineProps<{ open: boolean }>();
@@ -40,15 +52,26 @@ const people = ref<MmPerson[]>([]);
 const depts = ref<MmDept[]>([]);
 const busy = ref(false);
 const error = ref('');
-const form = reactive({ name: '', desc: '', ownerId: '', memberIds: [] as string[] });
+/** extraMemberIds：负责人以外的成员（负责人总是成员，不在这里选） */
+const form = reactive({ name: '', desc: '', ownerId: '', extraMemberIds: [] as string[] });
+const peopleData = computed(() => ({ depts: depts.value, people: people.value }));
 
-/** 提交的成员 = 选中的 + 负责人 */
-const memberIds = computed(() => [...new Set([...(form.ownerId ? [form.ownerId] : []), ...form.memberIds])]);
+/** 提交的成员 = 负责人 + 另外选的 */
+const memberIds = computed(() => [...new Set([...(form.ownerId ? [form.ownerId] : []), ...form.extraMemberIds])]);
+
+/** 换负责人：新负责人不再算「另外选的」；原负责人留下当成员（和以前一样，换了负责人原来的人不会被踢出去） */
+function setOwner(id: string): void {
+  const old = form.ownerId;
+  if (!id || id === old) return;
+  form.ownerId = id;
+  const rest = form.extraMemberIds.filter((x) => x !== id);
+  form.extraMemberIds = old && !rest.includes(old) ? [old, ...rest] : rest;
+}
 
 watch(() => props.open, async (open) => {
   if (!open) return;
   const me = mmBoot.value?.me.person?.id || '';
-  Object.assign(form, { name: '', desc: '', ownerId: me, memberIds: me ? [me] : [] });
+  Object.assign(form, { name: '', desc: '', ownerId: me, extraMemberIds: [] });
   error.value = '';
   try {
     const r = await mm<{ depts: MmDept[]; people: MmPerson[] }>('people.list');
@@ -86,11 +109,6 @@ function watchGestures(on: boolean): void {
 }
 watch(() => props.open, (open) => watchGestures(open), { immediate: true });
 onBeforeUnmount(() => watchGestures(false));
-
-// 换了负责人：新负责人进成员
-watch(() => form.ownerId, (id) => {
-  if (id && !form.memberIds.includes(id)) form.memberIds = [id, ...form.memberIds];
-});
 
 async function submit(): Promise<void> {
   busy.value = true;

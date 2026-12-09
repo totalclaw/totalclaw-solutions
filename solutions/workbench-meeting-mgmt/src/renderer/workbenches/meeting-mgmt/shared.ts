@@ -3,7 +3,7 @@
  * 各页签 / 详情组件只依赖这里和 shared/meetingMgmt/types.ts，彼此不互相 import 内部实现。
  * 动作清单见 docs/meeting-mgmt-workbench.md 第 3.2 节。
  */
-import { ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, type Ref } from 'vue';
 import type {
   MmEvent, MmLink, MmMe, MmMeetingSource, MmMeetingStatus, MmNoticeType, MmObjection, MmOrgSyncResult,
   MmProjectStatus, MmSettings, MmTaskStatus, MmTodoType,
@@ -137,10 +137,94 @@ export const mmRole = ref('');
 export type MmTab = 'home' | 'meetings' | 'tasks' | 'projects' | 'board' | 'settings';
 
 /** 当前页签 + 要打开的对象；各页签 watch 这个 ref 打开对应详情 */
-export const mmNav = ref<{ tab: MmTab; link?: MmLink; seq: number }>({ tab: 'home', seq: 0 });
+/** taskForm：打开任务详情后直接展开的表单（2.1.1，看板「⋯」菜单里点「更新进度」等带过来） */
+export type MmTaskForm = 'raise' | 'progress' | 'complete' | 'assign';
+/** back：这次是「返回」带回来的（页签可据此不重置筛选 / 不弹表单） */
+export const mmNav = ref<{ tab: MmTab; link?: MmLink; seq: number; taskForm?: MmTaskForm; back?: boolean }>({ tab: 'home', seq: 0 });
 
+/** 点顶部页签 = 回到这个分区的起点（列表）：清空来路，打开着的详情也收起 */
 export function goTab(tab: MmTab): void {
+  mmHistory.value = [];
+  mmHere.value = null;
   mmNav.value = { tab, seq: mmNav.value.seq + 1 };
+}
+
+// ── 返回（2.2.0 连接层）──────────────────────────────
+// 在一个对象里点它关联的另一个对象（任务里点会议、会议里点项目…）会换页签；这里记下来路，外壳显示「返回」，
+// 点了回到原来的页签、原来打开的对象、原来的滚动位置；筛选 / 搜索放在 mmViewState 里，回来时还在。
+// 点顶部页签算重新开始（清空来路）。离开工作台时 resetMmSession 一并清掉（每次进来都从首页开始）。
+
+/** 各页签当前打开着的对象（自己在列表里点开的也算）：打开详情时 setMmHere(link)，关掉时 setMmHere(null) */
+export const mmHere = ref<MmLink | null>(null);
+export function setMmHere(link: MmLink | null): void { mmHere.value = link; }
+
+export interface MmNavEntry { tab: MmTab; link?: MmLink; scrollTop: number }
+export const mmHistory = ref<MmNavEntry[]>([]);
+const MM_HISTORY_MAX = 20;
+
+/** 外壳登记「现在滚到哪了」（滚动的是外壳的 .mm-wb） */
+let readScroll: () => number = () => 0;
+export function setMmScrollReader(fn: () => number): void { readScroll = fn; }
+/** 返回后要恢复的滚动位置：外壳等页签内容出来后滚过去，读走后置 null */
+export const mmRestoreScroll = ref<number | null>(null);
+
+function pushHistory(): void {
+  const cur = mmNav.value;
+  const entry: MmNavEntry = { tab: cur.tab, ...(mmHere.value ? { link: mmHere.value } : {}), scrollTop: readScroll() };
+  const list = mmHistory.value.slice(-(MM_HISTORY_MAX - 1));
+  mmHistory.value = [...list, entry];
+}
+
+/** 页签名字（「返回首页」「返回看板」…用） */
+export function mmTabTitle(tab: MmTab): string {
+  switch (tab) {
+    case 'home': return i18nT('首页');
+    case 'meetings': return i18nT('会议');
+    case 'tasks': return i18nT('任务');
+    case 'projects': return i18nT('项目');
+    case 'board': return i18nT('看板');
+    default: return i18nT('系统设置');
+  }
+}
+/** 有来路时上一处的页签名（外壳页签下的「返回」和任务弹窗里的「返回」共用）；没有来路为空串 */
+export const mmBackLabel = computed(() => {
+  const prev = mmHistory.value[mmHistory.value.length - 1];
+  return prev ? mmTabTitle(prev.tab) : '';
+});
+
+/** 回到上一处；没有来路返回 false */
+export function mmBack(): boolean {
+  const list = mmHistory.value;
+  const prev = list[list.length - 1];
+  if (!prev) return false;
+  mmHistory.value = list.slice(0, -1);
+  mmHere.value = prev.link ?? null;
+  mmRestoreScroll.value = prev.scrollTop;
+  mmNav.value = { tab: prev.tab, ...(prev.link ? { link: prev.link } : {}), seq: mmNav.value.seq + 1, back: true };
+  return true;
+}
+
+/**
+ * 页签的视图状态（筛选、搜索词、展开的分组、当前子页签…）：存在模块里而不是组件里，
+ * 跳去别的对象再「返回」、或切页签再切回来都还在；换身份 / 离开工作台清空。
+ * 用法：const filter = mmViewState('tasks.filter', () => 'all')；key 用「页签.名字」，各页签自己的 key 不要重。
+ */
+const viewStates = new Map<string, Ref<unknown>>();
+let viewStateOwner = '';
+export function mmViewState<T>(key: string, init: () => T): Ref<T> {
+  const owner = mmBoot.value?.me?.person?.id || '';
+  if (owner !== viewStateOwner) { viewStates.clear(); viewStateOwner = owner; }
+  let r = viewStates.get(key);
+  if (!r) { r = ref(init()) as Ref<unknown>; viewStates.set(key, r); }
+  return r as Ref<T>;
+}
+
+/** 离开工作台：来路、当前对象、各页签的筛选全部清掉 */
+export function resetMmSession(): void {
+  mmHistory.value = [];
+  mmHere.value = null;
+  mmRestoreScroll.value = null;
+  viewStates.clear();
 }
 
 /** 跳到系统设置的某个分区（如首页「推送失败」→ 消息推送）；设置页打开时读走并清空 */
@@ -153,11 +237,15 @@ export function goSettings(section: string, focus = ''): void {
   goTab('settings');
 }
 
-export function openLink(link: MmLink): void {
+/** 打开一个对象（跨页签跳转）：先记下来路，外壳会显示「返回」；打开的就是现在这个对象时不记 */
+export function openLink(link: MmLink, taskForm?: MmTaskForm): void {
   const tab: MmTab = link.kind === 'task' ? 'tasks'
     : link.kind === 'meeting' || link.kind === 'meeting_plan' ? 'meetings'
       : 'projects';
-  mmNav.value = { tab, link, seq: mmNav.value.seq + 1 };
+  const here = mmHere.value;
+  if (!(here && here.kind === link.kind && here.id === link.id)) pushHistory();
+  mmHere.value = link;
+  mmNav.value = { tab, link, seq: mmNav.value.seq + 1, ...(taskForm && link.kind === 'task' ? { taskForm } : {}) };
 }
 
 /**
@@ -324,7 +412,7 @@ export function avatarOf(name: string | undefined): { text: string; color: strin
 }
 
 /** 'YYYY-MM-DD' → 'MM-DD' */
-export const fmtDue = (d: string | undefined): string => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.slice(5) : d || '-');
+export const fmtDue = (d: string | undefined): string => d || '-'; // 2.1.1：截止日期一律带年份（年-月-日），不再省成「12-18」
 
 export function fmtDate(ms: number | undefined): string {
   if (!ms) return '-';
@@ -357,4 +445,96 @@ export function fmtAgo(ms: number | undefined, now = Date.now()): string {
   if (d.toDateString() === today.toDateString()) return i18nT('今天 {t}', { t: hm });
   if (d.toDateString() === yest.toDateString()) return i18nT('昨天 {t}', { t: hm });
   return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${hm}`;
+}
+
+// ── 表格行尾「⋯」操作菜单（2.1.1 渐进式披露，声纹库 / 任务表共用）──
+// 菜单挂到 body（表格容器的 overflow 裁不到），贴着按钮结束边摆、下面放不下翻到上面、横向夹在窗口里；RTL 和按钮开始边对齐。
+// 收起：再点一次按钮、Esc（捕获阶段吃掉，外面的弹窗不跟着关）、点菜单外面、调用方 close()；窗口缩放 / 滚动时跟着按钮走。
+// 菜单里方向键 / Home / End 在菜单项之间移焦点；打开时焦点落到第一项，Esc 收起后回到「⋯」。
+export interface RowMenuState { id: string; dir: 'ltr' | 'rtl'; top: number; left: number; placed: boolean }
+export function useRowMenu() {
+  const GAP = 4;
+  const EDGE = 8;
+  const state = ref<RowMenuState | null>(null);
+  let el: HTMLElement | null = null;
+  let btn: HTMLElement | null = null;
+  const style = computed(() => (state.value?.placed
+    ? { top: `${state.value.top}px`, left: `${state.value.left}px` }
+    : { top: '0px', left: '0px', visibility: 'hidden' as const }));
+
+  /** 模板里 :ref="setRowMenuEl"（菜单在 Teleport + v-if 里，元素会来回换） */
+  function setEl(e: unknown): void { el = e instanceof HTMLElement ? e : null; }
+  function place(): void {
+    const m = state.value;
+    if (!m || !btn || !el) return;
+    const r = btn.getBoundingClientRect();
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    let left = m.dir === 'rtl' ? r.left : r.right - w;
+    left = Math.min(Math.max(EDGE, left), Math.max(EDGE, window.innerWidth - w - EDGE));
+    const below = window.innerHeight - r.bottom - GAP - EDGE;
+    const top = h > below && r.top - GAP - EDGE > below ? Math.max(EDGE, r.top - GAP - h) : r.bottom + GAP;
+    state.value = { ...m, top: Math.round(top), left: Math.round(left), placed: true };
+  }
+  function onDocDown(ev: MouseEvent): void {
+    const t = ev.target as Node | null;
+    if (t && (el?.contains(t) || btn?.contains(t))) return;
+    close(false);
+  }
+  function onDocKey(ev: KeyboardEvent): void {
+    if (ev.key !== 'Escape' || !state.value) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    close();
+  }
+  function onScroll(ev: Event): void {
+    const t = ev.target as Node | null;
+    if (t && el?.contains(t)) return;
+    place();
+  }
+  function close(refocus = true): void {
+    document.removeEventListener('mousedown', onDocDown, true);
+    document.removeEventListener('keydown', onDocKey, true);
+    window.removeEventListener('resize', place);
+    window.removeEventListener('scroll', onScroll, true);
+    if (!state.value) return;
+    state.value = null;
+    if (refocus && btn?.isConnected) btn.focus({ preventScroll: true });
+    btn = null;
+  }
+  /** 点「⋯」：同一行再点是收起（返回 false），否则打开这一行的菜单（返回 true） */
+  async function toggle(id: string, ev: MouseEvent): Promise<boolean> {
+    const again = state.value?.id === id;
+    close(false);
+    if (again) return false;
+    btn = ev.currentTarget instanceof HTMLElement ? ev.currentTarget : null;
+    const rtl = btn?.closest('[dir]')?.getAttribute('dir') === 'rtl' || (!!btn && getComputedStyle(btn).direction === 'rtl');
+    state.value = { id, dir: rtl ? 'rtl' : 'ltr', top: 0, left: 0, placed: false };
+    await nextTick();
+    place();
+    await nextTick();
+    el?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true });
+    document.addEventListener('mousedown', onDocDown, true);
+    document.addEventListener('keydown', onDocKey, true);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', onScroll, true);
+    return true;
+  }
+  /** 菜单内容变了（比如权限取回来多了几项）：按新高度重摆 */
+  async function relayout(): Promise<void> {
+    await nextTick();
+    place();
+  }
+  function onKey(ev: KeyboardEvent): void {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(ev.key)) return;
+    const items = [...(el?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
+    if (!items.length) return;
+    ev.preventDefault();
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next = ev.key === 'Home' ? 0 : ev.key === 'End' ? items.length - 1
+      : ev.key === 'ArrowDown' ? (i + 1) % items.length : (i <= 0 ? items.length - 1 : i - 1);
+    items[next]?.focus();
+  }
+  onBeforeUnmount(() => close(false));
+  return { state, style, setEl, toggle, close, relayout, onKey };
 }

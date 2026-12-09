@@ -10,7 +10,7 @@ import type { MmDecision, MmDept, MmMeeting, MmOrg, MmPlan, MmPlanItem, MmProjec
 import { URGENT_WORDS } from './matchWords';
 import { fallbackDecisions } from './organize';
 import { calendarHint, planPrompt, planRevisePrompt } from './prompts';
-import { addDays, cnToInt, daysBetween, guardNumbers, isDateStr, numberTokens, parseLlmJson, truncate } from './util';
+import { addDays, allowedNumbers, cnToInt, daysBetween, guardNumbers, isDateStr, parseLlmJson, truncate } from './util';
 import type { MmLlm } from './types';
 
 const DEPT_SUFFIX = /(部门|事业部|中心|部|组|室|处|科|办公室|办|团队|小组)$/;
@@ -237,10 +237,10 @@ export async function generatePlan(i: { meeting: MmMeeting; project?: MmProject;
         }
       }
       if (items.length && typeof j.summary === 'string' && j.summary.trim()) {
+        // 今天的日期只给同一个日期作证（不让「12-09」放过「9 项」）；决议和任务内容里的日期拆开也认
         const allowed = new Set([
-          ...numberTokens(decisions.map(d => d.text).join('\n')),
-          ...numberTokens(`${today} ${meeting.title} ${projectLabel}`),
-          ...items.flatMap(x => numberTokens(`${x.due} ${x.title} ${x.standard}`)),
+          ...allowedNumbers([decisions.map(d => d.text).join('\n'), `${meeting.title} ${projectLabel}`, ...items.map(x => `${x.due} ${x.title} ${x.standard}`)]),
+          ...allowedNumbers(today, { strict: true }),
           String(items.length), String(decisions.length), String(new Set(items.map(x => x.deptId)).size),
         ]);
         summary = guardNumbers(j.summary.trim(), allowed).text;
@@ -450,8 +450,8 @@ export async function revisePlan(i: PlanReviseInput): Promise<PlanReviseResult> 
   if (typeof j.summary === 'string' && j.summary.trim() && j.summary.trim() !== summary.trim()) {
     // 概述里不许冒出材料里没有的数字（同生成方案）
     const allowed = new Set([
-      ...numberTokens(`${i.summary} ${instruction} ${today}`),
-      ...out.flatMap((x) => numberTokens(`${x.due} ${x.title} ${x.standard}`)),
+      ...allowedNumbers([`${i.summary} ${instruction}`, ...out.map((x) => `${x.due} ${x.title} ${x.standard}`)]),
+      ...allowedNumbers(today, { strict: true }),
       String(out.length), String(new Set(out.map((x) => x.deptId)).size),
     ]);
     summary = truncate(guardNumbers(j.summary.trim(), allowed).text, 20000);

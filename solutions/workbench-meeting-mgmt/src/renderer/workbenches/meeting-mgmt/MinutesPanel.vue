@@ -7,24 +7,49 @@
       </div>
       <span class="ss-muted">{{ hintText }}</span>
       <span class="mm-grow"></span>
-      <!-- 发言确认：对照转写原文 + 按发言导出录音（原「转写原文」页签的功能） -->
+      <!-- 发言确认（2.1.1 整理成一行）：对照转写原文留在外面；导出相关的收进「⋯」（选择发言导出 / 导出录音 / 同时导出文字） -->
       <template v-if="view === 'speeches' && m.segments.length">
         <label v-if="editedCount" class="mm-min__check" :title="$t('改过的段下面显示转写时的原文')">
           <input v-model="showOriginal" type="checkbox" data-test="mm-show-original" />{{ $t('对照转写原文（{n} 段改过）', { n: editedCount }) }}
         </label>
-        <label class="mm-min__check" :class="{ off: !hasAudio }">
-          <input v-model="clips.withText" type="checkbox" :disabled="!hasAudio" data-test="mm-clip-with-text" />{{ $t('同时导出文字') }}
-        </label>
-        <button type="button" class="ss-btn sm" :class="{ on: clips.picking }" :disabled="!hasAudio" :title="hasAudio ? '' : clips.noAudioText" data-test="mm-clip-select-toggle" @click="clips.togglePicking()">
-          <i class="ri-checkbox-multiple-line"></i>{{ clips.picking ? $t('退出选择') : $t('选择发言导出') }}
-        </button>
-        <button v-if="hasAudio" type="button" class="ss-btn sm" :disabled="exporting" data-test="mm-minutes-export-audio" @click="exportAudio">
-          <i :class="exporting ? 'ri-loader-4-line spin' : 'ri-download-2-line'"></i>{{ $t('导出录音') }}
-        </button>
+        <button
+          v-if="hasAudio"
+          type="button"
+          class="mm-min__more"
+          :class="{ on: !!toolMenu }"
+          :aria-label="$t('更多操作')"
+          :title="$t('更多操作')"
+          aria-haspopup="menu"
+          :aria-expanded="!!toolMenu"
+          data-test="mm-minutes-more"
+          @click.stop="toggleToolMenu('speech-tools', $event)"
+        ><i class="ri-more-fill" aria-hidden="true"></i></button>
       </template>
+      <Teleport to="body">
+        <div
+          v-if="toolMenu"
+          :ref="setToolMenuEl"
+          class="mm-min-menu"
+          role="menu"
+          :aria-label="$t('更多操作')"
+          :dir="toolMenu.dir"
+          :style="toolMenuStyle"
+          data-test="mm-minutes-menu"
+          @keydown="onToolMenuKey"
+        >
+          <button type="button" role="menuitem" data-test="mm-clip-select-toggle" @click="closeToolMenu(); clips.togglePicking()">
+            <i class="ri-checkbox-multiple-line" aria-hidden="true"></i>{{ clips.picking ? $t('退出选择') : $t('选择发言导出') }}
+          </button>
+          <button type="button" role="menuitem" :disabled="exporting" data-test="mm-minutes-export-audio" @click="closeToolMenu(); exportAudio()">
+            <i :class="exporting ? 'ri-loader-4-line spin' : 'ri-download-2-line'" aria-hidden="true"></i>{{ $t('导出录音') }}
+          </button>
+          <button type="button" role="menuitemcheckbox" :aria-checked="clips.withText" data-test="mm-clip-with-text" @click="clips.withText = !clips.withText">
+            <i :class="clips.withText ? 'ri-checkbox-line' : 'ri-checkbox-blank-line'" aria-hidden="true"></i>{{ $t('同时导出文字') }}
+          </button>
+        </div>
+      </Teleport>
     </div>
     <template v-if="view === 'speeches' && m.segments.length">
-      <p v-if="!hasAudio" class="mm-min__note" data-test="mm-clip-no-audio"><i class="ri-information-line"></i>{{ clips.noAudioText }}</p>
       <div v-if="clips.picking" class="mm-min__clipbar" data-test="mm-clip-bar">
         <select v-if="scope === 'all'" v-model="clips.speakerFilter" class="mm-min__sel" :aria-label="$t('按发言人筛选')" data-test="mm-clip-speaker">
           <option value="">{{ $t('全部发言人（{n} 段）', { n: clips.transcript.length }) }}</option>
@@ -36,6 +61,7 @@
         <span class="mm-min__count" data-test="mm-clip-count">{{ $t('已选 {n} 段 · 共 {t}', { n: clips.selectedList.length, t: fmtClock(clips.selectedSec) }) }}</span>
         <button v-if="clips.selectedList.length" type="button" class="ss-link" data-test="mm-clip-clear" @click="clips.clearSelection()">{{ $t('清空选择') }}</button>
         <span class="mm-grow"></span>
+        <button type="button" class="ss-btn sm" data-test="mm-clip-exit" @click="clips.togglePicking()">{{ $t('退出选择') }}</button>
         <button type="button" class="ss-btn sm primary" :disabled="!clips.selectedList.length || !!clips.busy || !hasAudio" data-test="mm-clip-export" @click="clips.exportSelected()">
           <i :class="clips.busy === 'many' ? 'ri-loader-4-line spin' : 'ri-scissors-cut-line'"></i>{{ $t('导出所选 {n} 段', { n: clips.selectedList.length }) }}
         </button>
@@ -194,7 +220,7 @@ import type { MmSegment } from '../../../shared/meetingMgmt/types';
 import { listSeparator, t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import { useDialog } from '../../composables/useDialog';
-import { avatarOf, errorMessage, errorText, fmtClock, mm, mmBoot } from './shared';
+import { avatarOf, errorMessage, errorText, fmtClock, mm, mmBoot, useRowMenu } from './shared';
 import { defaultOwnFilter, isIgnoredLabel, isOwnSegment, precedingContextMap, speakerName, speakerPersonId, speakerTag, topicBlocks, topicNo, type MmMeetingDetail } from './meetingUi';
 import SegmentSpeakerPicker from './SegmentSpeakerPicker.vue';
 import { useClipExport } from './useClipExport';
@@ -255,15 +281,14 @@ const isFinalHost = computed(() => isFinal.value && props.detail.my.isHost && pr
 const hasAudio = computed(() => m.value.files.some((f) => (f.kind === 'audio' || f.kind === 'video') && !!f.path));
 const clips = reactive(useClipExport(() => props.detail, () => hasAudio.value));
 
+/** 发言确认页右上「⋯」：导出相关（选择发言导出 / 导出录音 / 同时导出文字） */
+const { state: toolMenu, style: toolMenuStyle, setEl: setToolMenuEl, toggle: toggleToolMenu, close: closeToolMenu, onKey: onToolMenuKey } = useRowMenu();
+
+/** 工具条左边的小字：发言确认页只写段数（2.1.1：不放操作说明，和「我的发言 n」重复的也不写） */
 const hintText = computed(() => {
-  if (scope.value === 'mine') {
-    if (m.value.status === 'pending_confirm') return i18nT('仅显示你的 {n} 段发言 · 可展开紧邻前情，点「修改」编辑', { n: ownCount.value });
-    return i18nT('仅显示你的 {n} 段发言 · 可展开紧邻前情', { n: ownCount.value });
-  }
+  if (props.view === 'speeches') return scope.value === 'mine' ? '' : i18nT('共 {n} 段', { n: m.value.segments.length });
   const n = (m.value.topics || []).length;
-  const base = props.view === 'speeches'
-    ? i18nT('按时间顺序 · 共 {n} 段', { n: m.value.segments.length })
-    : n ? i18nT('AI 整理 · {n} 个议题', { n }) : i18nT('AI 整理');
+  const base = n ? i18nT('AI 整理 · {n} 个议题', { n }) : i18nT('AI 整理');
   if (isReview.value) return `${base} · ${i18nT('悬停段落可修改、退回或改发言人')}`;
   if (m.value.status === 'pending_confirm' && props.detail.my.isHost) return `${base} · ${i18nT('悬停段落可补全文字或改发言人')}`;
   if (m.value.status === 'pending_confirm' && myConf.value) return `${base} · ${i18nT('悬停本人发言可补全、修改，或标「这段不是我」')}`;
@@ -563,9 +588,17 @@ async function doReturn(sid: string): Promise<void> {
 .mm-seg-switch button.on { background: var(--color-bg-card); color: var(--color-brand); font-weight: 700; box-shadow: 0 1px 3px color-mix(in srgb, var(--color-text-primary) 10%, transparent); }
 .mm-min__check { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--color-text-secondary); cursor: pointer; white-space: nowrap; }
 .mm-min__check.off { opacity: .5; cursor: not-allowed; }
+.mm-min__more { width: 30px; height: 30px; display: inline-grid; place-items: center; padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius-3); background: var(--color-bg-card); color: var(--color-text-secondary); font-size: 16px; cursor: pointer; }
+.mm-min__more:hover, .mm-min__more.on { border-color: var(--color-brand); color: var(--color-brand); background: var(--color-brand-subtle); }
+.mm-min__more:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+.mm-min-menu { position: fixed; z-index: 1100; min-width: 160px; padding: 4px; display: grid; border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); box-shadow: var(--shadow-pop, 0 12px 32px color-mix(in srgb, var(--color-text-primary) 18%, transparent)); }
+.mm-min-menu button { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border: none; border-radius: var(--radius-3); background: none; font: inherit; font-size: 13px; color: var(--color-text-primary); text-align: start; white-space: nowrap; cursor: pointer; }
+.mm-min-menu button i { font-size: 15px; color: var(--color-text-secondary); }
+.mm-min-menu button[aria-checked='true'] i { color: var(--color-brand); }
+.mm-min-menu button:hover:not(:disabled), .mm-min-menu button:focus-visible { background: var(--color-bg-hover); outline: none; }
+.mm-min-menu button:disabled { opacity: .5; cursor: not-allowed; }
 .mm-min__check input { margin: 0; accent-color: var(--color-brand); }
 .mm-min .ss-btn.on { border-color: var(--color-brand); color: var(--color-brand); }
-.mm-min__note { margin: 0; display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--radius-4); background: var(--color-bg-hover); color: var(--color-text-secondary); font-size: 12.5px; }
 .mm-min__clipbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: var(--radius-4); background: var(--color-brand-subtle, color-mix(in srgb, var(--color-brand) 8%, transparent)); font-size: 12.5px; }
 .mm-min__sel { height: 30px; max-width: 240px; padding: 0 8px; border: 1px solid var(--color-border); border-radius: var(--radius-3); background: var(--color-bg-card); color: var(--color-text-primary); font: inherit; font-size: 12.5px; }
 .mm-min__count { color: var(--color-brand); font-variant-numeric: tabular-nums; }

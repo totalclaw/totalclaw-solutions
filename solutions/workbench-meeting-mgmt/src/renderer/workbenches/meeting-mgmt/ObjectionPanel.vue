@@ -1,11 +1,12 @@
 <template>
-  <div class="mm-ob" data-test="mm-objection-panel">
-    <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
+  <div ref="rootEl" class="mm-ob" :class="`part-${part}`" :data-test="part === 'records' ? 'mm-objection-records' : 'mm-objection-panel'">
+    <p v-if="error && part !== 'records'" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
 
-    <template v-if="o">
+    <template v-if="o && part !== 'records'">
       <h4 class="mm-ob__title">
         {{ $t('当前分歧：{t}', { t: OBJECTION_TARGET_LABEL[o.target] }) }}
         <span class="ss-chip">{{ o.kind === 'change' ? $t('执行中申请变更') : $t('接收时提出异议') }}</span>
+        <TermTip v-if="o.stage !== 'resolved'" :term="`objection:${o.stage}`"><span class="ss-chip" data-test="mm-ob-stage">{{ STAGE_LABEL[o.stage] }}</span></TermTip>
       </h4>
       <div class="mm-ob__sides">
         <article class="mm-ob__side raiser" data-test="mm-ob-raiser">
@@ -29,6 +30,15 @@
           <time v-if="o.review">{{ fmtMdHm(o.review.at) }}</time>
         </article>
       </div>
+
+      <!-- AI 整理处理材料（2.2.0）：只给现在轮到处理这条异议的人；只填说明框，不替人提交 -->
+      <ObjectionBriefAssist
+        v-if="can.review || can.reply || can.arbitrate"
+        :task-id="task.id"
+        :fillable="!!(can.review || can.arbitrate)"
+        :arbitrating="!can.review && !!can.arbitrate"
+        @use="useDraft"
+      />
 
       <!-- 任务负责人复核 -->
       <section v-if="can.review" class="mm-ob__box" data-test="mm-ob-review">
@@ -71,7 +81,7 @@
           <p class="ss-muted">{{ $t('按异议改好任务内容；没改的项保持原样。') }}</p>
           <label class="ss-field"><span>{{ $t('任务标题') }}</span><input v-model="changes.title" type="text" data-test="mm-ob-title" /></label>
           <label class="ss-field"><span>{{ $t('交付标准') }}</span><textarea v-model="changes.standard" rows="2"></textarea></label>
-          <label class="ss-field"><span>{{ $t('截止日期') }}</span><input v-model="changes.due" type="date" data-test="mm-ob-due" /></label>
+          <label class="ss-field"><span>{{ $t('截止日期') }}</span><DateInput v-model="changes.due" required data-test="mm-ob-due" /></label>
         </template>
         <label class="ss-field">
           <span>{{ mode === 'review_reject' ? $t('驳回理由') : $t('说明（可选）') }}</span>
@@ -83,9 +93,9 @@
         </div>
       </section>
     </template>
-    <p v-else class="ss-empty">{{ $t('当前没有处理中的异议') }}</p>
+    <p v-else-if="part === 'all'" class="ss-empty">{{ $t('当前没有处理中的异议') }}</p>
 
-    <section v-if="history.length" class="mm-ob__hist">
+    <section v-if="part !== 'current' && history.length" class="mm-ob__hist">
       <h4>{{ $t('以往的异议') }}</h4>
       <ul>
         <li v-for="h in history" :key="h.id">
@@ -97,7 +107,7 @@
       </ul>
     </section>
 
-    <section class="mm-ob__log">
+    <section v-if="part !== 'current'" class="mm-ob__log">
       <h4>{{ $t('变更记录') }}</h4>
       <p v-if="!log.length" class="ss-muted">{{ $t('没有变更记录') }}</p>
       <ol v-else class="mm-tl" data-test="mm-ob-log">
@@ -115,23 +125,44 @@
 
 <script setup lang="ts">
 /**
- * 「异议与变更」页签（原型 03 右侧）：当前分歧（双方意见卡）→ 按身份与阶段给操作：
+ * 异议与变更（原型 03 右侧）：当前分歧（双方意见卡）→ 按身份与阶段给操作：
  * 任务负责人复核（采纳并调整 / 驳回并说明）、部门负责人回应（接受驳回 / 提交裁决）、
- * 项目负责人裁决（维持原方案 / 按异议调整，更多：删除该任务）；下方是变更记录时间线。
+ * 项目负责人裁决（维持原方案 / 按异议调整，更多：删除该任务）；下方是以往的异议和变更记录时间线。
+ *
+ * 2.2.0 任务详情按三层摆：part='current' 只出当前分歧和操作（放第 2 层「现在要处理的」），
+ * part='records' 只出以往的异议和变更记录（放第 3 层「记录与历史」）；不传（all）照旧全部显示。
+ * 「AI 整理处理材料」只给现在轮到处理的人（can.review / can.reply / can.arbitrate），草稿只填进说明框。
  */
-import { computed, reactive, ref, watch } from 'vue';
-import type { MmTaskView } from '../../../shared/meetingMgmt/types';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
+import type { MmObjectionStage, MmTaskView } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useDialog } from '../../composables/useDialog';
 import { useNotificationStore } from '../../stores/notification';
+import DateInput from './DateInput.vue';
+import TermTip from './TermTip.vue';
+import ObjectionBriefAssist from './ObjectionBriefAssist.vue';
 import { OBJECTION_TARGET_LABEL, avatarOf, errorMessage, fmtDue, mm } from './shared';
 import {
   buildChanges, changeLog, eventText, fmtMdHm, hasOpenObjection, initialChanges, nameOf, outcomeLabel,
   type NameMap, type TaskCan,
 } from './pagesLogic';
 
-const props = defineProps<{ task: MmTaskView; can: TaskCan; names: NameMap }>();
+const props = withDefaults(defineProps<{
+  task: MmTaskView;
+  can: TaskCan;
+  names: NameMap;
+  /** 只显示哪一部分（2.2.0 三层详情）：current = 当前分歧与操作；records = 以往的异议与变更记录；all = 全部（默认） */
+  part?: 'all' | 'current' | 'records';
+}>(), { part: 'all' });
 const emit = defineEmits<{ (e: 'changed'): void }>();
+
+/** 当前分歧走到哪一步（旁边一句话说明谁在做什么） */
+const STAGE_LABEL: Record<MmObjectionStage, string> = {
+  review: i18nT('待复核'),
+  dept_reply: i18nT('待部门回应'),
+  arbitration: i18nT('待裁决'),
+  resolved: '',
+};
 
 type Mode = '' | 'review_adopt' | 'review_reject' | 'arb_keep' | 'arb_adjust';
 const MODE_TITLE: Record<Exclude<Mode, ''>, string> = {
@@ -175,6 +206,25 @@ function startMode(m: Exclude<Mode, ''>): void {
   Object.assign(changes, initialChanges(props.task));
   note.value = '';
   mode.value = m;
+}
+
+const rootEl = ref<HTMLElement | null>(null);
+/**
+ * 「用采纳回复 / 用驳回回复」（AI 处理材料）：打开对应的处理表单（复核：采纳并调整 / 驳回并说明；
+ * 裁决：按异议调整 / 维持原方案），把草稿填进说明框。不提交：还是要人点「确认」。
+ */
+function useDraft(kind: 'adopt' | 'reject', text: string): void {
+  const target: Exclude<Mode, ''> | '' = props.can.review
+    ? (kind === 'adopt' ? 'review_adopt' : 'review_reject')
+    : props.can.arbitrate ? (kind === 'adopt' ? 'arb_adjust' : 'arb_keep') : '';
+  if (!target) return;
+  if (mode.value !== target) startMode(target);
+  note.value = text;
+  void nextTick(() => {
+    const ta = rootEl.value?.querySelector<HTMLTextAreaElement>('[data-test="mm-ob-note"]');
+    ta?.scrollIntoView?.({ block: 'nearest' });
+    ta?.focus({ preventScroll: true });
+  });
 }
 
 async function run(action: string, payload: Record<string, unknown>, okText: string): Promise<boolean> {

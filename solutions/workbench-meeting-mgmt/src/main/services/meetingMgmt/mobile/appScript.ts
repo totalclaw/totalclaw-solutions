@@ -6,6 +6,7 @@
  *   #/meeting/<id>[?anchor=<segmentId>]   纪要页：上传 / 处理进度 / 指认（可试听）/ 本人发言核对确认 / 终审（逐段改、退回、通过、选生成任务）/ 指定任务负责人
  *   #/plan/<meetingId>                     执行方案：任务负责人逐项编辑、设完成时间、增删、确认下发
  *   #/task/<id>                            任务：接收 / 异议 / 更新进度 / 标记完成 / 申请变更 / 复核 / 回应 / 裁决
+ *                                          （更新进度、标记完成表单里有「一句话说进展」：assist.progress.draft 只填表，提交仍由人点）
  *   #/project/<id>  #/summary/<projectId>  #/report/<projectId>/<reportId>
  *   #/new-meeting[?project=<id>]  #/new-project  #/voice（跳声纹采集页 /v）
  *
@@ -1441,6 +1442,63 @@ function withExtras(p, extras) {
   return p;
 }
 
+// ---------- 2.2.0: "say it in one sentence" -> AI fills percent / note; nothing is submitted until the user taps submit ----------
+function pctOf(v, dflt) {
+  var n = Math.round(Number(v));
+  return isFinite(n) ? Math.max(0, Math.min(100, n)) : dflt;
+}
+function aiSayForm() {
+  return '<div class="ai-say" data-role="ai-say"><label class="f" for="ai-text">' + esc(tx('task.aiSayLabel')) + '</label>' +
+    '<textarea id="ai-text" rows="2" maxlength="500" placeholder="' + esc(tx('task.aiSayPh')) + '"></textarea>' +
+    '<div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="ai-go">' + esc(tx('task.aiDraftBtn')) + '</button>' +
+    '<span class="small muted grow" id="ai-msg"></span></div>' +
+    '<div class="ai-out" id="ai-out" style="display:none"></div></div>';
+}
+// extra = { text, done } from apply(): a note under the label; done = offer the "switch to done" link
+function aiOutHtml(d, extra) {
+  var hints = (Array.isArray(d.hints) ? d.hints : []).map(function (h) { return String(h == null ? '' : h).trim(); }).filter(Boolean).slice(0, 5);
+  return '<div><span class="tag warn" data-role="ai-label">' + esc(tx('task.aiGenerated')) + '</span></div>' +
+    (extra && extra.text ? '<div class="small ai-note" data-role="ai-note">' + esc(extra.text) +
+      (extra.done ? ' <button type="button" class="linkbtn" id="ai-done">' + esc(tx('task.aiSwitchDone')) + '</button>' : '') + '</div>' : '') +
+    (hints.length ? '<div class="small muted" style="margin-top:6px">' + esc(tx('task.aiHints')) + '</div><ul class="ai-hints">' +
+      hints.map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('') + '</ul>' : '');
+}
+// kind: 'progress' | 'complete'; apply(draft) fills the form and returns null or { text, done }
+function bindAiSay(sh, taskId, kind, apply) {
+  var go = sh.querySelector('#ai-go');
+  var msg = sh.querySelector('#ai-msg');
+  var out = sh.querySelector('#ai-out');
+  if (!go || !msg || !out) return;
+  var busy = false;
+  var setMsg = function (text, bad) { msg.className = 'small grow ' + (bad ? 'bad' : 'muted'); msg.textContent = text || ''; };
+  go.addEventListener('click', async function () {
+    if (busy) return;
+    var text = val(sh, '#ai-text').trim();
+    if (!text) { setMsg(tx('task.aiNeedText'), true); return; }
+    busy = true;
+    go.disabled = true;
+    go.setAttribute('aria-busy', 'true');
+    go.textContent = tx('task.aiDrafting');
+    setMsg('');
+    try {
+      var d = await api('assist.progress.draft', { taskId: taskId, text: text, kind: kind });
+      if (!d || typeof d !== 'object') throw new Error(tx('task.aiFailed'));
+      var extra = apply(d);
+      out.innerHTML = aiOutHtml(d, extra);
+      out.style.display = '';
+      setMsg(tx(kind === 'complete' ? 'task.aiFilledComplete' : 'task.aiFilled'));
+    } catch (e) {
+      var m = uiErr(e);
+      setMsg(m && m !== tx('common.failed') ? m : tx('task.aiFailed'), true);
+    } finally {
+      busy = false;
+      go.disabled = false;
+      go.removeAttribute('aria-busy');
+      go.textContent = tx('task.aiDraftBtn');
+    }
+  });
+}
+
 PAGES.task = async function (r, seq) {
   var id = r.parts[1] || '';
   var res = await Promise.all([api('task.get', { id: id }), loadBoot(false), people().catch(function () { return null; })]);
@@ -1596,6 +1654,7 @@ PAGES.task = async function (r, seq) {
     formSheet({
       title: tx('task.updateProgress'),
       body: '<div style="font-weight:600;margin-bottom:4px">' + esc(t.title) + '</div><div class="muted small">' + esc(tx('task.due', { d: t.due })) + ' · ' + esc(tx('task.owner', { name: t.ownerName || '' })) + '</div>' +
+        aiSayForm() +
         '<label class="f">' + esc(tx('task.statusLabel')) + '</label><div class="seg-ctl" id="ps">' + opts.map(function (k) {
           return '<button type="button" data-v="' + k + '" class="' + (k === status ? 'on' : '') + '">' + esc(lbl('taskStatus', k)) + '</button>';
         }).join('') + '</div>' +
@@ -1618,6 +1677,29 @@ PAGES.task = async function (r, seq) {
           if (status === 'done') { pp.value = 100; pl.textContent = tx('task.percentLabel', { n: 100 }); }
           sync();
         });
+        // AI fills percent + note (the status follows the same rule as dragging the slider); "done" is only suggested
+        bindAiSay(sh, t.id, 'progress', function (d) {
+          var n = pctOf(d.percent, Number(pp.value) || 0);
+          if (n % 5) pp.step = '1';
+          pp.value = String(n);
+          pl.textContent = tx('task.percentLabel', { n: n });
+          if (n > 0 && status === 'not_started') status = 'in_progress';
+          sync();
+          var pn = sh.querySelector('#pn');
+          if (pn) pn.value = String(d.note == null ? '' : d.note);
+          if (d.complete && status !== 'done') return can.complete ? { text: tx('task.aiSuggestDone'), done: true } : { text: tx('task.aiDoneNeedProgress') };
+          if (!d.complete && status === 'done') return { text: tx('task.aiNotDone', { n: n }) };
+          return null;
+        });
+        sh.querySelector('#ai-out').addEventListener('click', function (ev) {
+          var bt = ev.target.closest ? ev.target.closest('#ai-done') : null;
+          if (!bt) return;
+          status = 'done';
+          pp.value = 100;
+          pl.textContent = tx('task.percentLabel', { n: 100 });
+          sync();
+          bt.remove();
+        });
       },
       submit: async function (sh) {
         var note = val(sh, '#pn').trim();
@@ -1631,8 +1713,17 @@ PAGES.task = async function (r, seq) {
     formSheet({
       title: tx('task.complete'),
       okText: tx('task.complete'),
-      body: '<div class="sheet-msg">' + esc(tx('task.completeAsk')) + '</div><label class="f">' + esc(tx('task.completeNote')) + '</label><textarea id="cn"></textarea>' + extrasForm() + reviewHint(),
-      onMount: function (sh) { bindExtras(sh); },
+      body: '<div class="sheet-msg">' + esc(tx('task.completeAsk')) + '</div>' + aiSayForm() +
+        '<label class="f">' + esc(tx('task.completeNote')) + '</label><textarea id="cn"></textarea>' + extrasForm() + reviewHint(),
+      onMount: function (sh) {
+        bindExtras(sh);
+        // AI writes the completion note; if it thinks the work isn't finished, say so (the user still decides)
+        bindAiSay(sh, t.id, 'complete', function (d) {
+          var cn = sh.querySelector('#cn');
+          if (cn) cn.value = String(d.note == null ? '' : d.note);
+          return d.complete ? null : { text: tx('task.aiNotDone', { n: pctOf(d.percent, t.percent || 0) }) };
+        });
+      },
       submit: async function (sh) {
         var extras = await collectExtras(sh);
         await api('task.complete', withExtras({ id: t.id, note: val(sh, '#cn').trim() }, extras));

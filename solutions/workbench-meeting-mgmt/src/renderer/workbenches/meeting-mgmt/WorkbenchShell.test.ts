@@ -5,7 +5,7 @@ import { createPinia } from 'pinia';
 import { routeLocationKey, routerKey } from 'vue-router';
 import MeetingMgmtWorkbenchView from '../../views/MeetingMgmtWorkbenchView.vue';
 import MobileAccessCard from './MobileAccessCard.vue';
-import { mmBoot, mmNav, mmSettingsFocus, mmSettingsSection, openLink } from './shared';
+import { mmBoot, mmNav, mmSettingsFocus, mmSettingsSection, openLink, resetMmSession } from './shared';
 import { operatorAdminId } from './meetingUi';
 
 const $t = (s: string, args?: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k) => String(args?.[k] ?? k));
@@ -48,6 +48,7 @@ afterEach(() => {
   mmBoot.value = null;
   mmNav.value = { tab: 'home', seq: 0 };
   operatorAdminId.value = '';
+  resetMmSession();
   try { localStorage.clear(); } catch { /* 忽略 */ }
   vi.restoreAllMocks();
 });
@@ -125,14 +126,21 @@ describe('进工作台默认在首页', () => {
 });
 
 describe('会议智能管理外壳', () => {
-  it('有企微通知没发出去：管理员在右上角看到条数，点开直达「系统设置 → 消息推送」并要求滚到失败记录；没有失败、不是管理员都不显示', async () => {
+  it('有企微通知没发出去：管理员在右上角状态标记上看到条数（2.2.0 和企微状态合成一个），点开再点「查看原因并重发」直达「系统设置 → 消息推送」并要求滚到失败记录；没有失败、不是管理员都不显示', async () => {
     setup({ boot: () => boot('u1', '林晓', true, { pushFailed: 3 }), 'home.get': () => home('林晓', '林晓'), 'settings.get': () => { throw new Error('这条用例不关心设置页内容'); }, 'people.list': () => ({ depts: [], people: [] }) });
     const w = mountShell();
     await flushPromises();
+    const marker = w.find('[data-test="mm-wecom"]');
+    expect(marker.text()).toBe('3 条通知没发出去');
+    expect(marker.classes()).toContain('bad');
+    expect(w.find('[data-test="mm-push-failed-entry"]').exists()).toBe(false);
+    await marker.trigger('click');
+    expect(w.find('[data-test="mm-wecom-panel"]').text()).toContain('企微已连接');
     const entry = w.find('[data-test="mm-push-failed-entry"]');
     expect(entry.exists()).toBe(true);
-    expect(entry.text()).toBe('3 条通知没发出去');
+    expect(entry.text()).toBe('查看原因并重发');
     await entry.trigger('click');
+    expect(w.find('[data-test="mm-wecom-panel"]').exists()).toBe(false);
     expect(mmNav.value.tab).toBe('settings');
     expect(mmSettingsFocus.value).toBe('push-failed');
     await flushPromises();
@@ -146,6 +154,8 @@ describe('会议智能管理外壳', () => {
     setup({ boot: () => boot('u1', '林晓', true, { pushFailed: 0 }), 'home.get': () => home('林晓', '林晓') });
     const w2 = mountShell();
     await flushPromises();
+    expect(w2.find('[data-test="mm-wecom"]').text()).toBe('企微已连接');
+    await w2.find('[data-test="mm-wecom"]').trigger('click');
     expect(w2.find('[data-test="mm-push-failed-entry"]').exists()).toBe(false);
     w2.unmount();
     wrappers = [];
@@ -153,6 +163,8 @@ describe('会议智能管理外壳', () => {
     setup({ boot: () => boot('u2', '赵磊', false, { pushFailed: 5 }), 'home.get': () => home('赵磊') });
     const w3 = mountShell();
     await flushPromises();
+    expect(w3.find('[data-test="mm-wecom"]').text()).toBe('企微已连接');
+    await w3.find('[data-test="mm-wecom"]').trigger('click');
     expect(w3.find('[data-test="mm-push-failed-entry"]').exists()).toBe(false);
   });
 

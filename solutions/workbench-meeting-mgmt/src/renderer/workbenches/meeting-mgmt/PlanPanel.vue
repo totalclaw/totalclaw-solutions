@@ -45,7 +45,11 @@
       <!-- 任务清单 -->
       <div class="mm-plan__sumhead">
         <b>{{ $t('任务清单 · {n} 项', { n: items.length }) }}</b>
-        <span class="ss-muted">{{ $t('每项一个责任部门；「下发给」默认是该部门在通讯录里的第一位负责人，部门没有负责人时默认是上次给这个部门选的人，可以改成任何人') }}</span>
+        <span class="mm-grow"></span>
+        <!-- 2.1.1：默认只读表格，靠左边的对话改；对话改不了（比如 AI 服务没配）时再手动编辑 -->
+        <button v-if="canEdit && items.length" type="button" class="ss-link" data-test="mm-plan-edit-toggle" @click="manualEdit = !manualEdit">
+          <i :class="manualEdit ? 'ri-check-line' : 'ri-edit-line'" aria-hidden="true"></i>{{ manualEdit ? $t('完成编辑') : $t('手动编辑') }}
+        </button>
       </div>
       <!--
         按部门切换（2026-12-05 用户要的样式）：上面一排部门标签（「全部」+ 方案里出现的每个部门，带件数；有没填完的标橙点），
@@ -71,6 +75,55 @@
         </button>
       </div>
       <p v-if="!items.length" class="mm-plan__none">{{ $t('AI 没有从决议里拆出任务') }}</p>
+      <!-- 只读表格（2.1.1 默认）：一张表、按部门标签筛；改内容在左边的对话里说（「把第 2 项推迟一周」「第 1 项交给张晶晶」） -->
+      <div v-if="!editing && items.length" class="ss-table-wrap" data-test="mm-plan-table">
+        <table class="ss-table mm-plan__table ro">
+          <colgroup>
+            <col class="c-no" /><col /><col class="c-dept" /><col class="c-to" /><col class="c-due" /><col />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>#</th><th>{{ $t('执行事项') }}</th><th>{{ $t('责任部门') }}</th><th>{{ $t('下发给') }}</th><th>{{ $t('完成时间') }}</th><th>{{ $t('交付标准') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in shownRows" :key="r.x.id" :class="{ flash: flashIds.has(r.x.id) }" :data-test="`mm-plan-item-${r.i}`">
+              <td class="num">{{ r.i + 1 }}</td>
+              <td class="wrap c-title">
+                <span class="mm-plan__title" :class="{ 'mm-plan__warn': !r.x.title.trim() }">{{ r.x.title.trim() || $t('（没有写执行事项）') }}</span>
+                <div v-if="decisionNo(r.x.decisionId) || projects.length || canEdit || r.x.support?.trim()" class="mm-plan__meta">
+                  <small v-if="decisionNo(r.x.decisionId)" class="mm-plan__from">{{ $t('来自决议 {n}', { n: decisionNo(r.x.decisionId) }) }}</small>
+                  <small v-if="projects.length" class="mm-plan__projtxt" :data-test="`mm-plan-projtxt-${r.i}`"><i class="ri-folder-2-line" aria-hidden="true"></i>{{ projectLabel(r.x) }}</small>
+                  <button
+                    v-if="canEdit || r.x.support?.trim()"
+                    type="button"
+                    class="mm-plan__ai"
+                    :class="{ on: !!r.x.support?.trim() }"
+                    :title="r.x.support?.trim() ? $t('查看 / 修改这项任务的 AI 建议') : $t('还没有 AI 建议，点开可以生成')"
+                    :data-test="`mm-plan-ai-${r.i}`"
+                    @click="openSupport(r.x.id)"
+                  ><i :class="supportBusyId === r.x.id ? 'ri-loader-4-line spin' : 'ri-lightbulb-flash-line'" aria-hidden="true"></i>{{ $t('AI 建议') }}</button>
+                </div>
+              </td>
+              <td :data-test="`mm-plan-deptcell-${r.i}`">
+                <span v-if="r.x.deptId">{{ deptName(r.x.deptId) }}</span>
+                <span v-else class="mm-plan__warn">{{ $t('未选部门') }}</span>
+              </td>
+              <td class="mm-plan__to" :data-test="`mm-plan-tocell-${r.i}`">
+                <span v-if="assigneeName(r.x)">{{ assigneeName(r.x) }}</span>
+                <span v-else-if="r.x.deptId" class="mm-plan__warn" :title="$t('企微通讯录里这个部门没有设置负责人，确认后无法下发')">{{ $t('部门没有负责人') }}</span>
+                <span v-else>-</span>
+              </td>
+              <td class="c-due">
+                <span class="mm-plan__due" :class="{ late: r.x.due && r.x.due < today }">{{ r.x.due || '-' }}</span>
+              </td>
+              <td class="wrap c-std">{{ r.x.standard || '-' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <!-- 手动编辑（点「手动编辑」才出现）：按部门分卡片的表单，和 2.1.1 以前一样 -->
+      <template v-if="editing">
       <section v-for="g in shownGroups" :key="g.key || '-'" class="mm-plan__dcard" :data-test="`mm-plan-dept-${g.key || 'none'}`">
         <header class="mm-plan__dhead">
           <span class="mm-plan__dico" aria-hidden="true">{{ g.name.slice(0, 1) }}</span>
@@ -78,29 +131,29 @@
           <span class="ss-muted">{{ $t('{n} 项', { n: g.rows.length }) }}</span>
           <span class="mm-grow"></span>
           <span v-if="g.key" class="mm-plan__dlead">{{ g.lead }}</span>
-          <button v-if="canEdit" type="button" class="ss-link" :data-test="`mm-plan-add-${g.key || 'none'}`" @click="add(g.key)"><i class="ri-add-line"></i>{{ $t('加一项') }}</button>
+          <button v-if="editing" type="button" class="ss-link" :data-test="`mm-plan-add-${g.key || 'none'}`" @click="add(g.key)"><i class="ri-add-line"></i>{{ $t('加一项') }}</button>
         </header>
         <div class="ss-table-wrap">
-          <table class="ss-table mm-plan__table" :class="{ edit: canEdit }">
+          <table class="ss-table mm-plan__table" :class="{ edit: editing }">
             <colgroup>
-              <col class="c-no" /><col /><col class="c-to" /><col class="c-due" /><col /><col v-if="canEdit" class="c-ops" />
+              <col class="c-no" /><col /><col class="c-to" /><col class="c-due" /><col /><col v-if="editing" class="c-ops" />
             </colgroup>
             <thead>
               <tr>
-                <th>#</th><th>{{ $t('执行事项') }}</th><th>{{ $t('下发给') }}</th><th>{{ $t('完成时间') }}</th><th>{{ $t('交付标准') }}</th><th v-if="canEdit"></th>
+                <th>#</th><th>{{ $t('执行事项') }}</th><th>{{ $t('下发给') }}</th><th>{{ $t('完成时间') }}</th><th>{{ $t('交付标准') }}</th><th v-if="editing"></th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="r in g.rows" :key="r.x.id" :class="{ flash: flashIds.has(r.x.id) }" :data-test="`mm-plan-item-${r.i}`">
                 <td class="num">{{ r.i + 1 }}</td>
                 <td class="wrap c-title">
-                  <input v-if="canEdit" v-model="r.x.title" type="text" class="wide" :placeholder="$t('执行事项')" @input="dirty = true" />
+                  <input v-if="editing" v-model="r.x.title" type="text" class="wide" :placeholder="$t('执行事项')" @input="dirty = true" />
                   <span v-else class="mm-plan__title">{{ r.x.title }}</span>
                   <!-- 次要信息一行（2.1.0）：来自决议 · 归属项目 · AI 建议 —— 不另开列，方案页已经很挤 -->
-                  <div v-if="decisionNo(r.x.decisionId) || projects.length || canEdit || r.x.support?.trim()" class="mm-plan__meta">
+                  <div v-if="decisionNo(r.x.decisionId) || projects.length || editing || r.x.support?.trim()" class="mm-plan__meta">
                     <small v-if="decisionNo(r.x.decisionId)" class="mm-plan__from">{{ $t('来自决议 {n}', { n: decisionNo(r.x.decisionId) }) }}</small>
                     <template v-if="projects.length">
-                      <label v-if="canEdit" class="mm-plan__proj" :title="$t('这项任务归哪个项目')">
+                      <label v-if="editing" class="mm-plan__proj" :title="$t('这项任务归哪个项目')">
                         <i class="ri-folder-2-line" aria-hidden="true"></i>
                         <select :value="projectOf(r.x)" :aria-label="$t('所属项目')" :data-test="`mm-plan-proj-${r.i}`" @change="setProject(r.x, ($event.target as HTMLSelectElement).value)">
                           <option v-for="pj in projects" :key="pj.id" :value="pj.id">{{ pj.name }}</option>
@@ -111,7 +164,7 @@
                       <small v-else class="mm-plan__projtxt" :data-test="`mm-plan-projtxt-${r.i}`"><i class="ri-folder-2-line" aria-hidden="true"></i>{{ projectLabel(r.x) }}</small>
                     </template>
                     <button
-                      v-if="canEdit || r.x.support?.trim()"
+                      v-if="editing || r.x.support?.trim()"
                       type="button"
                       class="mm-plan__ai"
                       :class="{ on: !!r.x.support?.trim() }"
@@ -122,7 +175,7 @@
                   </div>
                 </td>
                 <td class="mm-plan__to">
-                  <template v-if="canEdit">
+                  <template v-if="editing">
                     <!-- 不选 = 部门默认下发人（显示在占位里）；部门没设负责人或要交给别人时直接选人 -->
                     <PersonSearchSelect
                       :model-value="r.x.assigneeId || ''"
@@ -144,15 +197,15 @@
                   </template>
                 </td>
                 <td class="c-due">
-                  <input v-if="canEdit" v-model="r.x.due" type="date" :aria-label="$t('完成时间')" :data-test="`mm-plan-due-${r.i}`" @change="dirty = true" />
+                  <DateInput v-if="editing" v-model="r.x.due" :aria-label="$t('完成时间')" :data-test="`mm-plan-due-${r.i}`" @change="dirty = true" />
                   <span v-else class="mm-plan__due" :class="{ late: r.x.due && r.x.due < today }">{{ r.x.due || '-' }}</span>
-                  <small v-if="canEdit && r.x.due && r.x.due < today" class="mm-plan__warn">{{ $t('早于今天') }}</small>
+                  <small v-if="editing && r.x.due && r.x.due < today" class="mm-plan__warn">{{ $t('早于今天') }}</small>
                 </td>
                 <td class="wrap c-std">
-                  <input v-if="canEdit" v-model="r.x.standard" type="text" class="wide" :placeholder="$t('交付标准')" @input="dirty = true" />
+                  <input v-if="editing" v-model="r.x.standard" type="text" class="wide" :placeholder="$t('交付标准')" @input="dirty = true" />
                   <span v-else>{{ r.x.standard || '-' }}</span>
                 </td>
-                <td v-if="canEdit" class="mm-plan__ops">
+                <td v-if="editing" class="mm-plan__ops">
                   <!-- 换部门：这一项会挪到对应部门的卡片里 -->
                   <select v-model="r.x.deptId" :aria-label="$t('责任部门')" :title="$t('换部门')" :data-test="`mm-plan-deptsel-${r.i}`" @change="dirty = true">
                     <option value="">{{ $t('选择部门') }}</option>
@@ -165,7 +218,7 @@
           </table>
         </div>
       </section>
-
+      </template>
 
       <!-- 底部停靠栏：保存 / 确认按钮停在可视区域底部；上下排时对话也在这里 -->
       <div v-if="canEdit" ref="dockEl" class="mm-plan__dock" data-test="mm-plan-dock">
@@ -182,7 +235,7 @@
         </ul>
         <p v-if="error" class="ss-note danger mm-plan__err"><i class="ri-error-warning-line"></i>{{ error }}</p>
         <div class="ss-actions">
-          <button type="button" class="ss-btn sm" data-test="mm-plan-add" @click="add(deptTab && deptTab !== '-' ? deptTab : '')"><i class="ri-add-line"></i>{{ $t('添加任务') }}</button>
+          <button v-if="editing" type="button" class="ss-btn sm" data-test="mm-plan-add" @click="add(deptTab && deptTab !== '-' ? deptTab : '')"><i class="ri-add-line"></i>{{ $t('添加任务') }}</button>
           <span class="grow"></span>
           <span v-if="dirty" class="mm-plan__unsaved" data-test="mm-plan-unsaved"><i class="ri-edit-circle-line" aria-hidden="true"></i>{{ $t('有没保存的修改') }}</span>
           <button v-if="dirty" type="button" class="ss-link" :disabled="!!busy" data-test="mm-plan-discard" @click="reset">{{ $t('放弃修改') }}</button>
@@ -231,6 +284,7 @@ import { errorMessage, mm } from './shared';
 import { fmtMs, loadPeople, ymd, type MmMeetingDetail, type MmPeople } from './meetingUi';
 import PersonSearchSelect from './PersonSearchSelect.vue';
 import PlanChat from './PlanChat.vue';
+import DateInput from './DateInput.vue';
 import PlanItemSupport from './PlanItemSupport.vue';
 import { dropPlanDraft, getPlanDraft, planKey, setPlanDraft, type PlanRevision } from './planDraft';
 import { scrollParent } from './usePaneFit';
@@ -256,6 +310,9 @@ const m = computed(() => props.detail.meeting);
 const plan = computed(() => m.value.plan);
 const canEdit = computed(() => m.value.status === 'plan_confirm' && props.detail.my.isPlanOwner);
 const canAssign = computed(() => props.detail.my.isHost && m.value.status === 'pending_owner');
+/** 2.1.1：任务清单默认只读（表格），改内容靠左边的对话；点「手动编辑」才出现表单 */
+const manualEdit = ref(false);
+const editing = computed(() => canEdit.value && manualEdit.value);
 
 function nameOf(id: string): string {
   return props.detail.names[id]?.name || people.value.people.find((p) => p.id === id)?.name || id;
@@ -627,6 +684,8 @@ const deptGroups = computed<DeptGroup[]>(() => {
   return [...list.filter((g) => g.key), ...list.filter((g) => !g.key)];
 });
 const shownGroups = computed(() => (!deptTab.value ? deptGroups.value : deptGroups.value.filter((g) => (g.key || '-') === deptTab.value)));
+/** 只读表格的行：方案里的顺序（序号不变），选了部门标签只留这个部门的 */
+const shownRows = computed(() => items.value.map((x, i) => ({ x, i })).filter((r) => !deptTab.value || (r.x.deptId || '-') === deptTab.value));
 // 选中的部门已经没有任务了（都挪走 / 删掉了）：回到「全部」
 watch(deptGroups, (gs) => { if (deptTab.value && !gs.some((g) => (g.key || '-') === deptTab.value)) deptTab.value = ''; });
 function remove(i: number): void {
@@ -789,6 +848,7 @@ onMounted(async () => {
 .mm-plan__table col.c-ops { width: 168px; }
 /* 只读时时间 / 下发给都是短文字，多让些宽度给执行事项和交付标准 */
 .mm-plan__table:not(.edit) col.c-due { width: 110px; }
+.mm-plan__table.ro col.c-dept { width: 120px; }
 .mm-plan__table:not(.edit) col.c-to { width: 120px; }
 .mm-plan__title { font-weight: 700; }
 .mm-plan__due.late { color: var(--color-danger); font-weight: 600; }

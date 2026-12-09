@@ -61,11 +61,11 @@
               />
             </th>
             <th>{{ $t('员工') }}</th><th>{{ $t('部门') }}</th><th>{{ $t('状态') }}</th>
-            <th>{{ $t('授权时间（个保法单独同意）') }}</th><th>{{ $t('采集时间') }}</th><th class="num">{{ $t('操作') }}</th>
+            <th :title="$t('授权时间（个保法单独同意）')">{{ $t('采集 / 授权') }}</th><th class="num">{{ $t('操作') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="!paged.rows.length"><td colspan="7" class="mm-sv__empty">{{ loading ? $t('加载中…') : $t('没有符合条件的员工') }}</td></tr>
+          <tr v-if="!paged.rows.length"><td colspan="6" class="mm-sv__empty">{{ loading ? $t('加载中…') : $t('没有符合条件的员工') }}</td></tr>
           <tr v-for="r in paged.rows" :key="r.person.id" :class="{ picked: picked.has(r.person.id) }" :data-test="`mm-vp-row-${r.person.id}`">
             <td class="mm-sv__ck">
               <input
@@ -87,48 +87,66 @@
                 <span v-if="r.autoLearn" class="mm-sv__learn" :title="$t('确认会议发言后，用本人的发言自动补充声纹')" :data-test="`mm-vp-learn-${r.person.id}`"><i class="ri-loop-right-line"></i>{{ r.extraCount ? $t('会议补充 {n} 条', { n: r.extraCount }) : $t('会议补充已开') }}</span>
               </span>
             </td>
+            <!-- 采集时间 + 授权（个保法单独同意的时间带秒、谁授权谁采集）合成一列 -->
             <td class="mono">
-              {{ r.consentAt ? fmtMs(r.consentAt, true) : '—' }}
-              <small v-if="r.consentAt" class="mm-sv__who" :data-test="`mm-vp-who-${r.person.id}`">{{ whoText(r) }}</small>
+              {{ r.enrolledAt ? fmtMs(r.enrolledAt) : '—' }}
+              <small v-if="r.consentAt" class="mm-sv__who" :data-test="`mm-vp-who-${r.person.id}`">{{ fmtMs(r.consentAt, true) }} {{ whoText(r) }}</small>
             </td>
-            <td class="mono">{{ r.enrolledAt ? fmtMs(r.enrolledAt) : '—' }}</td>
+            <!-- 操作：只摆最常用的一个，其余收进「⋯」（菜单挂到 body，表格容器裁不到） -->
             <td class="num">
-              <template v-if="r.status === 'collected' && r.left">
-                <button type="button" class="ss-link danger" :disabled="busy" :data-test="`mm-vp-del-${r.person.id}`" @click="remove(r)">{{ $t('删除（已离职）') }}</button>
-              </template>
-              <template v-else-if="r.status === 'collected'">
-                <template v-if="r.person.id === myId">
-                  <button type="button" class="ss-link" :disabled="busy" :data-test="`mm-vp-learn-toggle`" @click="toggleLearn(r)">{{ r.autoLearn ? $t('关闭会议补充') : $t('开启会议补充') }}</button>
-                  <span class="mm-sv__sep" aria-hidden="true">·</span>
-                </template>
-                <template v-else-if="isAdmin && r.autoLearn">
-                  <button type="button" class="ss-link" :disabled="busy" :data-test="`mm-vp-learn-off-${r.person.id}`" @click="toggleLearn(r)">{{ $t('关闭会议补充') }}</button>
-                  <span class="mm-sv__sep" aria-hidden="true">·</span>
-                </template>
-                <template v-if="r.extraCount && (r.person.id === myId || isAdmin)">
-                  <button type="button" class="ss-link" :disabled="busy" :data-test="`mm-vp-samples-clear-${r.person.id}`" :title="sampleTitle(r)" @click="clearSamples(r)">{{ $t('删除补充样本') }}</button>
-                  <span class="mm-sv__sep" aria-hidden="true">·</span>
-                </template>
-                <template v-if="r.needsUpdate">
-                  <button type="button" class="ss-link" :disabled="busy" :data-test="`mm-vp-copy-${r.person.id}`" @click="copyOne(r)">{{ $t('复制重录链接') }}</button>
-                  <span class="mm-sv__sep" aria-hidden="true">·</span>
-                </template>
-                <button type="button" class="ss-link" :disabled="busy" :data-test="`mm-vp-rec-${r.person.id}`" @click="openRecord(r.person.id)">{{ $t('现场重录') }}</button>
-                <span class="mm-sv__sep" aria-hidden="true">·</span>
-                <button type="button" class="ss-link danger" :disabled="busy" :data-test="`mm-vp-del-${r.person.id}`" @click="remove(r)">{{ $t('删除（撤回授权）') }}</button>
-              </template>
-              <template v-else>
-                <button type="button" class="ss-link" :disabled="busy" :data-test="`mm-vp-rec-${r.person.id}`" @click="openRecord(r.person.id)">{{ $t('现场录音') }}</button>
-                <span class="mm-sv__sep" aria-hidden="true">·</span>
-                <button type="button" class="ss-link" :disabled="busy" :data-test="`mm-vp-copy-${r.person.id}`" @click="copyOne(r)">{{ $t('复制链接') }}</button>
-                <span class="mm-sv__sep" aria-hidden="true">·</span>
-                <button type="button" class="ss-link" @click="openImport(r.person.id)">{{ $t('代为采集') }}</button>
-              </template>
+              <span v-if="actsOf(r).length" class="mm-sv__acts">
+                <button
+                  type="button"
+                  class="ss-link"
+                  :class="{ danger: actsOf(r)[0]!.danger }"
+                  :disabled="busy"
+                  :title="actsOf(r)[0]!.title"
+                  :data-test="actsOf(r)[0]!.test"
+                  @click="actsOf(r)[0]!.run()"
+                >{{ actsOf(r)[0]!.label }}</button>
+                <button
+                  v-if="actsOf(r).length > 1"
+                  type="button"
+                  class="mm-sv__more"
+                  :class="{ on: rowMenu?.id === r.person.id }"
+                  :aria-label="$t('更多操作')"
+                  :title="$t('更多操作')"
+                  aria-haspopup="menu"
+                  :aria-expanded="rowMenu?.id === r.person.id"
+                  :data-test="`mm-vp-more-${r.person.id}`"
+                  @click="toggleRowMenu(r, $event)"
+                ><i class="ri-more-fill" aria-hidden="true"></i></button>
+              </span>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
+    <Teleport to="body">
+      <div
+        v-if="rowMenu && menuActs.length"
+        :ref="setRowMenuEl"
+        class="mm-sv-menu"
+        role="menu"
+        :aria-label="$t('更多操作')"
+        :dir="rowMenu.dir"
+        :style="rowMenuStyle"
+        :data-test="`mm-vp-menu-${rowMenu.id}`"
+        @keydown="onRowMenuKey"
+      >
+        <button
+          v-for="a in menuActs"
+          :key="a.key"
+          type="button"
+          role="menuitem"
+          :class="{ danger: a.danger }"
+          :disabled="busy"
+          :title="a.title"
+          :data-test="a.test"
+          @click="runRowAct(a)"
+        >{{ a.label }}</button>
+      </div>
+    </Teleport>
     <footer class="mm-sv__foot">
       <span>{{ $t('共 {n} 人', { n: filtered.length }) }}</span>
       <span class="grow"></span>
@@ -200,7 +218,7 @@ import TModal from '../../components/TModal.vue';
 import PersonChip from './PersonChip.vue';
 import PersonPicker from './PersonPicker.vue';
 import VoiceRecorder from './VoiceRecorder.vue';
-import { errorMessage, errorText, mm, mmBoot } from './shared';
+import { errorMessage, errorText, mm, mmBoot, useRowMenu } from './shared';
 import { copyText, filePath, fmtMs, matchPerson, paginate, pickUrl, ratioPct, selectAllState, toggleAllSelected, voiceprintTargets } from './pagesLogic';
 
 interface VpRow {
@@ -259,6 +277,54 @@ function qualityText(r: VpRow): string {
 function sampleTitle(r: VpRow): string {
   return (r.samples || []).map((x) => i18nT('{title}（{s} 秒）', { title: x.meetingTitle || x.meetingId, s: x.seconds })).join('\n');
 }
+
+// ── 行操作：第一个摆在行里，其余进「⋯」菜单（2.1.1 渐进式披露：原来一行最多摊开 5 个，操作列被挤出可视区） ──
+interface VpAct { key: string; label: string; test: string; danger?: boolean; title?: string; run: () => void }
+function rowActs(r: VpRow): VpAct[] {
+  const id = r.person.id;
+  const rec = (label: string): VpAct => ({ key: 'rec', label, test: `mm-vp-rec-${id}`, run: () => openRecord(id) });
+  if (r.status === 'collected' && r.left) {
+    return [{ key: 'del', label: i18nT('删除（已离职）'), test: `mm-vp-del-${id}`, danger: true, run: () => void remove(r) }];
+  }
+  if (r.status !== 'collected') {
+    return [
+      rec(i18nT('现场录音')),
+      { key: 'copy', label: i18nT('复制链接'), test: `mm-vp-copy-${id}`, run: () => void copyOne(r) },
+      { key: 'import', label: i18nT('代为采集'), test: `mm-vp-import-${id}`, run: () => openImport(id) },
+    ];
+  }
+  const out: VpAct[] = [];
+  // 旧模型声纹：最该做的是让本人重录，复制重录链接排第一
+  if (r.needsUpdate) out.push({ key: 'copy', label: i18nT('复制重录链接'), test: `mm-vp-copy-${id}`, run: () => void copyOne(r) });
+  out.push(rec(i18nT('现场重录')));
+  if (id === myId.value) {
+    out.push({ key: 'learn', label: r.autoLearn ? i18nT('关闭会议补充') : i18nT('开启会议补充'), test: 'mm-vp-learn-toggle', run: () => void toggleLearn(r) });
+  } else if (isAdmin.value && r.autoLearn) {
+    out.push({ key: 'learn', label: i18nT('关闭会议补充'), test: `mm-vp-learn-off-${id}`, run: () => void toggleLearn(r) });
+  }
+  if (r.extraCount && (id === myId.value || isAdmin.value)) {
+    out.push({ key: 'samples', label: i18nT('删除补充样本'), test: `mm-vp-samples-clear-${id}`, title: sampleTitle(r), run: () => void clearSamples(r) });
+  }
+  out.push({ key: 'del', label: i18nT('删除（撤回授权）'), test: `mm-vp-del-${id}`, danger: true, run: () => void remove(r) });
+  return out;
+}
+/** 当前页每行的操作（模板里一行要取好几次，算一遍缓存起来） */
+const actsByRow = computed(() => new Map(paged.value.rows.map((r) => [r.person.id, rowActs(r)] as const)));
+const actsOf = (r: VpRow): VpAct[] => actsByRow.value.get(r.person.id) ?? rowActs(r);
+
+const { state: rowMenu, style: rowMenuStyle, setEl: setRowMenuEl, toggle: toggleMenu, close: closeRowMenu, onKey: onRowMenuKey } = useRowMenu();
+const menuActs = computed(() => {
+  const id = rowMenu.value?.id;
+  const r = id ? rows.value.find((x) => x.person.id === id) : undefined;
+  return r ? rowActs(r).slice(1) : [];
+});
+function toggleRowMenu(r: VpRow, ev: MouseEvent): void {
+  void toggleMenu(r.person.id, ev);
+}
+function runRowAct(a: VpAct): void {
+  closeRowMenu(false);
+  a.run();
+}
 /** 只配了群机器人：发一条群消息（@ 还没采集的人），按钮是不带令牌的群链接 */
 const groupMode = computed(() => mmBoot.value?.pushChannel === 'webhook');
 const collected = computed(() => rows.value.filter((r) => r.status === 'collected').length);
@@ -270,6 +336,10 @@ const filtered = computed(() => rows.value
   // 未采集的排前面（原型），已采集按采集时间新的在前
   .sort((a, b) => (a.status === b.status ? (b.enrolledAt || 0) - (a.enrolledAt || 0) : a.status === 'missing' ? -1 : 1)));
 const paged = computed(() => paginate(filtered.value, page.value, PAGE_SIZE));
+// 翻页 / 筛选 / 重新加载后那一行不在当前页了：行操作菜单跟着关
+watch(() => paged.value.rows.map((r) => r.person.id).join('|'), () => {
+  if (rowMenu.value && !paged.value.rows.some((r) => r.person.id === rowMenu.value!.id)) closeRowMenu(false);
+});
 
 // ── 勾选要通知的人：存人员 id，换页 / 换筛选 / 搜索都保留；离职的不能勾 ──
 const picked = ref<Set<string>>(new Set());
@@ -542,7 +612,15 @@ async function submitRecord(): Promise<void> {
 .mm-sp__head h3 { margin: 0; font-size: 18px; }
 .mm-sp__head p { margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6; }
 .mm-sv__tip { margin: -6px 0 0; }
-.mm-sv__sep { margin: 0 6px; color: var(--color-text-muted); }
+.mm-sv__acts { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.mm-sv__more { width: 28px; height: 28px; display: inline-grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: var(--radius-3); background: none; color: var(--color-text-secondary); font-size: 16px; cursor: pointer; }
+.mm-sv__more:hover, .mm-sv__more.on { border-color: var(--color-border); background: var(--color-bg-hover); color: var(--color-text-primary); }
+.mm-sv__more:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+.mm-sv-menu { position: fixed; z-index: 1100; min-width: 160px; padding: 4px; display: grid; border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); box-shadow: var(--shadow-pop, 0 12px 32px color-mix(in srgb, var(--color-text-primary) 18%, transparent)); }
+.mm-sv-menu button { display: flex; align-items: center; min-height: 32px; padding: 0 12px; border: none; border-radius: var(--radius-3); background: none; font: inherit; font-size: 13px; color: var(--color-text-primary); text-align: start; white-space: nowrap; cursor: pointer; }
+.mm-sv-menu button:hover:not(:disabled), .mm-sv-menu button:focus-visible { background: var(--color-bg-hover); outline: none; }
+.mm-sv-menu button.danger { color: var(--color-danger); }
+.mm-sv-menu button:disabled { opacity: .5; cursor: not-allowed; }
 .mm-sv__left { margin-inline-start: 6px; }
 .mm-sv__who { display: block; font-family: inherit; font-size: 11.5px; color: var(--color-text-secondary); }
 .mm-sv__pick { color: var(--color-warning); }

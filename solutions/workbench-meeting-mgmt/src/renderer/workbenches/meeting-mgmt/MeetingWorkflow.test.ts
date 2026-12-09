@@ -295,7 +295,10 @@ describe('会议详情 · 「这段不是我」与确认版本', () => {
     await w.find('[data-test="mm-seg-keep-b"]').trigger('click');
     await flushPromises();
     expect(h.last('meeting.segment.dispute.keep')).toEqual({ id: 'm1', segmentId: 'b' });
-    // 右栏：需要重新整理
+    // 2.2.0：打开落在当前环节「发言确认」；纪要（含「需要重新整理」）在纪要所处的环节（这时是「处理」，沿用 mm-dtab-minutes）
+    expect(w.find('[data-test="mm-dtab-confirm"]').classes()).toContain('on');
+    await w.find('[data-test="mm-dtab-minutes"]').trigger('click');
+    expect(w.find('[data-test="mm-dtab-minutes"]').attributes('data-stage')).toBe('process');
     expect(w.find('[data-test="mm-minutes-stale"]').exists()).toBe(true);
     await w.find('[data-test="mm-minutes-stale-reorganize"]').trigger('click');
     await flushPromises();
@@ -373,17 +376,30 @@ describe('声纹库', () => {
     expect(w.find('[data-test="mm-vp-who-u2"]').text()).toContain('李娜 代为采集');
     expect(w.find('[data-test="mm-vp-who-u1"]').text()).toContain('本人采集');
     expect(w.find('[data-test="mm-vp-left-u3"]').exists()).toBe(true);
+    // 已离职的只有一个操作「删除（已离职）」，直接摆在行里、没有「⋯」
+    expect(w.find('[data-test="mm-vp-more-u3"]').exists()).toBe(false);
     await w.find('[data-test="mm-vp-del-u3"]').trigger('click');
     await flushPromises();
     expect(h.last('voiceprint.delete')).toEqual({ personId: 'u3' });
-    await w.find('[data-test="mm-vp-samples-clear-u2"]').trigger('click');
+    // 其余操作在「⋯」菜单里（2.1.1）：行里只摆「现场重录」
+    const menuItem = async (personId: string, dt: string): Promise<HTMLElement | null> => {
+      if (!document.body.querySelector(`[data-test="mm-vp-menu-${personId}"]`)) {
+        await w.find(`[data-test="mm-vp-more-${personId}"]`).trigger('click');
+        await flushPromises();
+      }
+      return document.body.querySelector<HTMLElement>(`[data-test="mm-vp-menu-${personId}"] [data-test="${dt}"]`);
+    };
+    expect(w.find('[data-test="mm-vp-row-u2"] [data-test="mm-vp-rec-u2"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-vp-row-u2"] [data-test="mm-vp-samples-clear-u2"]').exists()).toBe(false);
+    (await menuItem('u2', 'mm-vp-samples-clear-u2'))!.click();
     await flushPromises();
     expect(h.last('voiceprint.samples.clear')).toEqual({ personId: 'u2' });
-    await w.find('[data-test="mm-vp-learn-off-u2"]').trigger('click');
+    (await menuItem('u2', 'mm-vp-learn-off-u2'))!.click();
     await flushPromises();
     expect(h.last('voiceprint.autoLearn.set')).toEqual({ enabled: false, personId: 'u2' });
     // 管理员不能替别人「开」：u3（已离职）没有开关入口，u1 是本人走本人开关
-    expect(w.find('[data-test="mm-vp-learn-off-u3"]').exists()).toBe(false);
+    expect(document.body.querySelector('[data-test="mm-vp-learn-off-u3"]')).toBeNull();
+    expect(await menuItem('u1', 'mm-vp-learn-toggle')).not.toBeNull();
   });
 
   describe('现场录音（VoiceRecorder）· 等麦克风权限的那一会儿（审查 R7）', () => {

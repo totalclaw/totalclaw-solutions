@@ -25,19 +25,21 @@
 /**
  * 进展的附件和链接输入（2.1.0）：电脑端用系统选择框选文件（task.pickAttachments，只回文件名、大小和路径），
  * 提交时由调用方把 paths() / links() 带进 task.progress / task.complete。链接只收 http(s)，最多 10 个。
+ * seed / snapshot()（2.2.0）：从「更新进度」改为「标记完成」时，已经选好的附件和链接带过去，不用重选。
  */
 import { computed, ref } from 'vue';
 import { t as i18nT } from '../../i18n';
 import { errorMessage, mm } from './shared';
 
-defineProps<{ disabled?: boolean }>();
+export interface ProgressAttachSnapshot { files: Array<{ path: string; name: string; size: number; image: boolean }>; linkText: string }
+const props = defineProps<{ disabled?: boolean; seed?: ProgressAttachSnapshot | null }>();
 
 interface Picked { path: string; name: string; size: number; image: boolean }
 const MAX_FILES = 10;
 const MAX_LINKS = 10;
 const MAX_BYTES = 50 * 1024 * 1024;
-const files = ref<Picked[]>([]);
-const linkText = ref('');
+const files = ref<Picked[]>(props.seed?.files ? props.seed.files.slice(0, MAX_FILES).map((f) => ({ ...f })) : []);
+const linkText = ref(props.seed?.linkText ?? '');
 const error = ref('');
 
 const tooBig = (f: Picked) => f.size > MAX_BYTES;
@@ -81,6 +83,7 @@ defineExpose({
   links: () => linkList.value,
   check,
   setError: (msg: string) => { error.value = msg; },
+  snapshot: (): ProgressAttachSnapshot => ({ files: files.value.map((f) => ({ ...f })), linkText: linkText.value }),
 });
 </script>
 

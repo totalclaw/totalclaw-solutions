@@ -39,6 +39,8 @@ export interface AiBotInbound {
   text: string;
   /** 收到这条的 req_id：回复时透传 */
   reqId: string;
+  /** 企微的消息 id（重投的同一条消息 id 相同，用来去重）；事件、取不到时为空 */
+  msgId?: string;
   eventType?: string;
 }
 
@@ -217,12 +219,14 @@ export class WecomAiBot {
         this.setState('kicked', i18nT('这个机器人在别处也连上了（另一台电脑，或应用「消息平台」里配了同一个机器人）。同一个机器人只能有一条连接，会议通知请单独建一个机器人'));
         return;
       }
-      const chatType: 'single' | 'group' = b.chattype === 'group' ? 'group' : 'single';
+      // 只有明说是单聊才当私聊；缺了、认不出的一律按群聊（任务信息不往群里回）
+      const chatType: 'single' | 'group' = b.chattype === 'single' ? 'single' : 'group';
       const userId = String(b.from?.userid || '');
       const chatId = chatType === 'group' ? String(b.chatid || '') : userId;
       if (!chatId) return;
       const text = b.msgtype === 'text' ? stripMention(String(b.text?.content || '')) : '';
-      try { this.o.onInbound?.({ kind: eventType === undefined ? 'message' : 'event', chatType, chatId, userId, text, reqId, ...(eventType ? { eventType } : {}) }); } catch (e) {
+      const msgId = String(b.msgid || '');
+      try { this.o.onInbound?.({ kind: eventType === undefined ? 'message' : 'event', chatType, chatId, userId, text, reqId, ...(msgId ? { msgId } : {}), ...(eventType ? { eventType } : {}) }); } catch (e) {
         this.o.logger?.warn?.('aibot inbound handler failed', { error: (e as Error)?.message });
       }
       return;
@@ -304,9 +308,28 @@ export class WecomAiBot {
   }
 }
 
-function defaultSocket(url: string): WsLike {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const mod = require('ws') as { WebSocket?: unknown; default?: unknown };
-  const Ctor = (mod.WebSocket || mod.default || mod) as new (u: string) => WsLike;
-  return new Ctor(url);
+/**
+ * 真连接：用运行时自带的 WebSocket（Electron 43 / Node 24 主进程里就有），包成 WsLike。
+ * 不用 ws 包：方案包里的主进程代码只能用宿主开放的 npm 模块，ws 不在里面（2.2.0 实测会在连接时报找不到模块）。
+ */
+export function defaultSocket(url: string, Ctor: unknown = (globalThis as { WebSocket?: unknown }).WebSocket): WsLike {
+  if (typeof Ctor !== 'function') throw new Error(i18nT('当前运行环境不支持长连接'));
+  const sock = new (Ctor as new (u: string) => {
+    readyState: number; binaryType: string;
+    send(d: string): void; close(): void;
+    addEventListener(ev: string, cb: (e: any) => void): void;
+  })(url);
+  try { sock.binaryType = 'arraybuffer'; } catch { /* 只读的实现忽略 */ }
+  return {
+    get readyState() { return sock.readyState; },
+    send: (d: string) => sock.send(d),
+    close: () => sock.close(),
+    on(ev: 'open' | 'message' | 'close' | 'error', cb: (...a: any[]) => void) {
+      if (ev === 'message') sock.addEventListener('message', (e) => cb(e?.data instanceof ArrayBuffer ? Buffer.from(e.data) : e?.data));
+      else if (ev === 'close') sock.addEventListener('close', (e) => cb(Number(e?.code ?? 0)));
+      else if (ev === 'error') sock.addEventListener('error', (e) => cb(e?.error instanceof Error ? e.error : new Error(String(e?.message || 'socket error'))));
+      else sock.addEventListener('open', () => cb());
+      return undefined;
+    },
+  } as WsLike;
 }

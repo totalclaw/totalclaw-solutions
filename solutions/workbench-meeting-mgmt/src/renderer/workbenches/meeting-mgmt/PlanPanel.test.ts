@@ -62,8 +62,19 @@ async function mountIt(d = detail()) {
   await flushPromises();
   return w;
 }
-const dues = (w: VueWrapper) => w.findAll('input[type="date"]').map((x) => (x.element as HTMLInputElement).value);
-const titles = (w: VueWrapper) => w.findAll('tbody input.wide').filter((_, k) => k % 2 === 0).map((x) => (x.element as HTMLInputElement).value);
+/** 2.1.1：任务清单默认是只读表格；手动编辑时是表单（日期框是 DateInput，按年-月-日显示） */
+const roTable = (w: VueWrapper) => w.find('[data-test="mm-plan-table"]');
+const dues = (w: VueWrapper) => (roTable(w).exists()
+  ? roTable(w).findAll('.mm-plan__due').map((x) => x.text())
+  : w.findAll('input[data-test^="mm-plan-due-"]').map((x) => (x.element as HTMLInputElement).value));
+const titles = (w: VueWrapper) => (roTable(w).exists()
+  ? roTable(w).findAll('.mm-plan__title').map((x) => x.text())
+  : w.findAll('tbody input.wide').filter((_, k) => k % 2 === 0).map((x) => (x.element as HTMLInputElement).value));
+/** 点「手动编辑」进表单 */
+async function manual(w: VueWrapper) {
+  await w.find('[data-test="mm-plan-edit-toggle"]').trigger('click');
+  await flushPromises();
+}
 /** 模拟 AI 改完回填（PlanChat 发 apply） */
 async function aiApply(w: VueWrapper, items: MmPlanItem[], changedIds: string[], summary = '概述') {
   w.findComponent(PlanChat).vm.$emit('apply', { items, summary, changedIds });
@@ -110,6 +121,50 @@ describe('执行方案 · 指定任务负责人', () => {
   });
 });
 
+describe('执行方案 · 任务清单默认只读表格（2.1.1）', () => {
+  it('任务负责人打开：一张只读表格（序号 / 执行事项 / 责任部门 / 下发给 / 完成时间 / 交付标准），没有输入框、加一项、删除；按部门标签筛；点「手动编辑」才是表单', async () => {
+    const w = await mountIt();
+    const t = roTable(w);
+    expect(t.exists()).toBe(true);
+    expect(t.findAll('thead th').map((x) => x.text())).toEqual(['#', '执行事项', '责任部门', '下发给', '完成时间', '交付标准']);
+    expect(w.findAll('[data-test="mm-plan"] tbody input').length).toBe(0);
+    expect(w.findAll('[data-test="mm-plan"] tbody select').length).toBe(0);
+    expect(w.find('[data-test="mm-plan-add"]').exists()).toBe(false);
+    expect(w.find('.mm-plan__del').exists()).toBe(false);
+    expect(w.find('[data-test^="mm-plan-add-"]').exists()).toBe(false);
+    expect(titles(w)).toEqual(['设备清单', '采购预算']);
+    expect(dues(w)).toEqual(['2026-12-10', '2026-12-12']);
+    expect(w.find('[data-test="mm-plan-deptcell-1"]').text()).toBe('采购部');
+    expect(w.find('[data-test="mm-plan-tocell-1"]').text()).toBe('周婷');
+    expect(w.text()).not.toContain('可以改成任何人');
+    // 按部门标签筛：只剩采购部那一行，序号还是 2
+    await w.find('[data-test="mm-plan-dtab-d2"]').trigger('click');
+    expect(roTable(w).findAll('tbody tr').map((r) => r.attributes('data-test'))).toEqual(['mm-plan-item-1']);
+    await w.find('[data-test="mm-plan-dtab-all"]').trigger('click');
+    // 对话、保存 / 确认还在
+    expect(w.find('[data-test="mm-plan-chat"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-plan-confirm"]').exists()).toBe(true);
+    // 手动编辑：表单出来（日期框、加一项、删除），再点「完成编辑」回到表格，改动留在草稿里
+    await manual(w);
+    expect(roTable(w).exists()).toBe(false);
+    expect(w.find('[data-test="mm-plan-due-0"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-plan-add"]').exists()).toBe(true);
+    await w.find('[data-test="mm-plan-due-0"]').setValue('2026-12-18');
+    expect(w.find('[data-test="mm-plan-edit-toggle"]').text()).toBe('完成编辑');
+    await manual(w);
+    expect(dues(w)).toEqual(['2026-12-18', '2026-12-12']);
+    expect(w.find('[data-test="mm-plan-unsaved"]').exists()).toBe(true);
+  });
+
+  it('只读的人（不是任务负责人 / 已下发）：同一张表，没有「手动编辑」', async () => {
+    for (const d of [detail({ isPlanOwner: false }), detail({ status: 'dispatched' })]) {
+      const w = await mountIt(d);
+      expect(roTable(w).exists()).toBe(true);
+      expect(w.find('[data-test="mm-plan-edit-toggle"]').exists()).toBe(false);
+    }
+  });
+});
+
 describe('执行方案 · 对话改任务回填', () => {
   it('底部停靠栏只给能改方案的人；只读的人看不到对话和保存按钮', async () => {
     expect((await mountIt()).find('[data-test="mm-plan-dock"] [data-test="mm-plan-chat"]').exists()).toBe(true);
@@ -146,6 +201,7 @@ describe('执行方案 · 对话改任务回填', () => {
     expect(dues(w)).toEqual(['2026-12-17', '2026-12-12']);
     expect(w.findComponent(PlanChat).props('canUndo')).toBe(true);
     // 手动改了一格：清单已经不是 AI 改完的样子
+    await manual(w);
     await w.find('[data-test="mm-plan-due-1"]').setValue('2026-12-20');
     await w.find('[data-test="mm-plan-due-1"]').trigger('change');
     expect(w.findComponent(PlanChat).props('canUndo')).toBe(false);
@@ -212,6 +268,7 @@ describe('执行方案 · 对话改任务回填', () => {
     expect(getPlanDraft('m1')).toBeUndefined();
     expect(w.findComponent(PlanChat).props('canUndo')).toBe(false);
     // 刷新回来之前又手动改了一格，然后自己那次保存的结果到了
+    await manual(w);
     await w.find('[data-test="mm-plan-due-1"]').setValue('2026-12-20');
     await w.find('[data-test="mm-plan-due-1"]').trigger('change');
     await w.setProps({ detail: detail({ items: next }) });
@@ -392,6 +449,8 @@ describe('执行方案 · 每项归哪个项目（2.1.0 需求 2）', () => {
     const w = await mountIt(detail({ projects: [] }));
     expect(w.find('[data-test="mm-plan-proj-0"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-plan-projtxt-0"]').exists()).toBe(false);
+    await manual(w);
+    expect(w.find('[data-test="mm-plan-proj-0"]').exists()).toBe(false);
     await w.find('[data-test="mm-plan-due-0"]').setValue('2026-12-20');
     await w.find('[data-test="mm-plan-due-0"]').trigger('change');
     await w.find('[data-test="mm-plan-save"]').trigger('click');
@@ -401,6 +460,7 @@ describe('执行方案 · 每项归哪个项目（2.1.0 需求 2）', () => {
 
   it('关联一个项目：默认就是它，可以改成不挂项目；保存带 projectId', async () => {
     const w = await mountIt(detail({ projects: [P1] }));
+    await manual(w);
     expect(opts(w, 0)).toEqual(['A2 量产导入', '不挂项目']);
     expect(val(w, 0)).toBe('p1');
     await w.find('[data-test="mm-plan-proj-1"]').setValue('');
@@ -413,6 +473,7 @@ describe('执行方案 · 每项归哪个项目（2.1.0 需求 2）', () => {
 
   it('关联多个项目：默认是 AI 建议的那个（没建议就是第一个）；改了保存带上', async () => {
     const w = await mountIt(detail({ projects: [P1, P2], items: [saved[0]!, { ...saved[1]!, projectId: 'p2' }] }));
+    await manual(w);
     expect(opts(w, 0)).toEqual(['A2 量产导入', '数字化工厂', '不挂项目']);
     expect(val(w, 0)).toBe('p1');
     expect(val(w, 1)).toBe('p2');
@@ -425,6 +486,7 @@ describe('执行方案 · 每项归哪个项目（2.1.0 需求 2）', () => {
 
   it('选过的项目已不在会议关联的项目里：标出来，不让保存', async () => {
     const w = await mountIt(detail({ projects: [P1], items: [{ ...saved[0]!, projectId: 'p_gone' }, saved[1]!] }));
+    await manual(w);
     await w.find('[data-test="mm-plan-due-1"]').setValue('2026-12-20');
     await w.find('[data-test="mm-plan-due-1"]').trigger('change');
     await w.find('[data-test="mm-plan-save"]').trigger('click');

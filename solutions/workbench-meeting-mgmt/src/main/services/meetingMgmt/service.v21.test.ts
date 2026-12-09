@@ -161,6 +161,21 @@ describe('需求 4：直接建任务 + 所有人都能建项目', () => {
     expect((await t.call<any[]>('hejing', 'task.list', { view: 'all', projectId: '__none__' })).map((y) => y.id)).toContain(r.id);
   });
 
+  it('开始日期（2.1.1）：选了就存在任务上（任务天数按开始到截止算）；不选没有这一项；格式不对、晚于截止都拒绝', async () => {
+    const r = await t.call<any>('hejing', 'task.create', { title: '整理供应商名录', due: '2026-12-15', start: '2026-12-08', deptId: 'd_pur' });
+    expect(t.task(r.id)).toMatchObject({ start: '2026-12-08', due: '2026-12-15' });
+    expect(r.start).toBe('2026-12-08');
+    expect((await t.call<any>('zhouting', 'task.get', { id: r.id })).task.start).toBe('2026-12-08');
+    const r2 = await t.call<any>('hejing', 'task.create', { title: '不选开始日期', due: '2026-12-15', deptId: 'd_pur' });
+    expect('start' in t.task(r2.id)).toBe(false);
+    // 当天开始当天截止可以（1 天）
+    const r3 = await t.call<any>('hejing', 'task.create', { title: '一天的事', due: '2026-12-15', start: '2026-12-15', deptId: 'd_pur' });
+    expect(t.task(r3.id).start).toBe('2026-12-15');
+    await expect(t.call('hejing', 'task.create', { title: 'x', due: '2026-12-15', start: '2026-12-16', deptId: 'd_pur' })).rejects.toThrow('截止日期不能早于起始日期');
+    await expect(t.call('hejing', 'task.create', { title: 'x', due: '2026-12-15', start: '下周一', deptId: 'd_pur' })).rejects.toThrow('起始日期请写成');
+    await expect(t.call('hejing', 'task.create', { title: 'x', due: '2026-12-15', start: '2026-02-30', deptId: 'd_pur' })).rejects.toThrow('起始日期请写成');
+  });
+
   it('校验：名称、日期、部门必填；关联的项目要是自己所在的；手机页不能直接建', async () => {
     await expect(t.call('hejing', 'task.create', { title: '', due: '2026-11-30', deptId: 'd_pur' })).rejects.toThrow('请填写任务名称');
     await expect(t.call('hejing', 'task.create', { title: 'x', due: '下周', deptId: 'd_pur' })).rejects.toThrow('截止日期');

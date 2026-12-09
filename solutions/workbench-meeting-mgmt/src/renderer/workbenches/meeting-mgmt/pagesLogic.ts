@@ -526,3 +526,55 @@ export function filePath(file: File | undefined | null): string {
     return '';
   }
 }
+
+// ── 任务时间（2.1.1）：开始日期 + 截止日期 → 任务天数 ──
+const YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+/** YYYY-MM-DD → UTC 零点毫秒（按日历日算，不受夏令时 / 时区影响）；不是合法日期返回 null */
+function ymdUtc(s: string | undefined): number | null {
+  const m = YMD_RE.exec(s || '');
+  if (!m) return null;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const t = Date.UTC(y, mo - 1, d);
+  const dt = new Date(t);
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d ? t : null;
+}
+/** 任务天数：开始到截止，含首尾两天（12-08 → 12-15 是 8 天）；缺一个、不是日期、截止早于开始都返回 null */
+export function taskDays(start: string | undefined, due: string | undefined): number | null {
+  const a = ymdUtc(start);
+  const b = ymdUtc(due);
+  if (a === null || b === null || b < a) return null;
+  return Math.round((b - a) / 86_400_000) + 1;
+}
+/** 日期加减天数（YYYY-MM-DD 进出）；不是合法日期原样返回 */
+export function addDaysYmd(s: string, n: number): string {
+  const t = ymdUtc(s);
+  if (t === null) return s;
+  const d = new Date(t + n * 86_400_000);
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+}
+
+// ── 日期框（2.1.1）：一律按「年-月-日」显示 / 输入 ──
+/**
+ * 日期框里打的字 → YYYY-MM-DD；空 → ''；认不出、不是真实日期 → null。
+ * 认：2026-12-08、2026/12/8、2026.12.8、2026年12月8日、20261208（年份 1900–2999）。
+ */
+export function parseYmdInput(raw: string | undefined): string | null {
+  const s = (raw || '').trim();
+  if (!s) return '';
+  const m = /^(\d{4})(\d{2})(\d{2})$/.exec(s) || /^(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?$/.exec(s);
+  if (!m) return null;
+  const y = Number(m[1]);
+  if (y < 1900 || y > 2999) return null;
+  const out = `${m[1]}-${p2(Number(m[2]))}-${p2(Number(m[3]))}`;
+  return ymdUtc(out) === null ? null : out;
+}
+/** 打字过程中只认写全了的 YYYY-MM-DD（打到一半不改值，免得「2026-12-1」先被当成 12 月 1 日） */
+export function isFullYmd(raw: string | undefined): boolean {
+  const s = (raw || '').trim();
+  return YMD_RE.test(s) && ymdUtc(s) !== null;
+}
+/** 任务的起始日期：直接建任务时填的；没填（会议方案派发的）按下发那天算，和项目甘特图一致 */
+export function taskStartYmd(t: { start?: string; createdAt?: number }): string {
+  if (t.start && ymdUtc(t.start) !== null) return t.start;
+  return typeof t.createdAt === 'number' && Number.isFinite(t.createdAt) && t.createdAt > 0 ? todayIso(t.createdAt) : '';
+}

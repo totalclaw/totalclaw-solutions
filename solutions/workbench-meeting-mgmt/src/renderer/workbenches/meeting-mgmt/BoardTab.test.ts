@@ -9,6 +9,7 @@ import { createPinia } from 'pinia';
 import type { MmTaskView } from '../../../shared/meetingMgmt/types';
 import { MM_BOARD_NO_PROJECT, type MmBoard, type MmBoardCounts } from '../../../shared/meetingMgmt/board';
 import BoardTab from './BoardTab.vue';
+import { mmNav, resetMmSession } from './shared';
 
 const $t = (s: string, args?: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k) => String(args?.[k] ?? k));
 
@@ -76,6 +77,8 @@ afterEach(() => {
   wrappers.forEach((w) => w.unmount());
   wrappers = [];
   delete (window as any).electronAPI;
+  // 2.2.0：看板的筛选存在 mmViewState（跨挂载保留），用例之间清掉
+  resetMmSession();
 });
 
 describe('看板页签', () => {
@@ -174,13 +177,42 @@ describe('看板页签', () => {
     expect(w.find('[data-test="mm-board-dept-clear"]').exists()).toBe(false);
   });
 
-  it('点任务行或「查看详情」：发 open-task 带任务 id', async () => {
+  it('点任务行或「⋯ → 查看详情」：发 open-task 带任务 id', async () => {
     install(() => board());
     const w = mountIt();
     await flushPromises();
     await w.find('[data-test="mm-task-row-tc"]').trigger('click');
+    await w.find('[data-test="mm-task-more-te"]').trigger('click');
+    await flushPromises();
     await w.find('[data-test="mm-task-view-te"]').trigger('click');
     expect(w.emitted('open-task')).toEqual([['tc'], ['te']]);
+  });
+
+  it('「⋯」菜单（2.1.1）：接收任务就地办并刷新看板；其余动作跳到任务页、带上要展开的表单', async () => {
+    calls = [];
+    const invoke = vi.fn(async (action: string, payload: any) => {
+      calls.push([action, payload]);
+      if (action === 'board.get') return board();
+      if (action === 'task.get') return { task: { id: payload.id }, roles: { deptLeadId: 'someone' }, can: payload.id === 'tc' ? { accept: true } : { progress: true } };
+      if (action === 'task.accept') return {};
+      throw new Error(`unexpected action ${action}`);
+    });
+    (window as any).electronAPI = { workbenches: { meetingMgmt: { invoke, onEvent: () => () => {} } } };
+    const w = mountIt();
+    await flushPromises();
+    const boards = calls.filter((c) => c[0] === 'board.get').length;
+    await w.find('[data-test="mm-task-more-tc"]').trigger('click');
+    await flushPromises();
+    await w.find('[data-test="mm-task-menu-accept"]').trigger('click');
+    await flushPromises();
+    expect(calls.filter((c) => c[0] === 'task.accept').map((c) => c[1])).toEqual([{ id: 'tc' }]);
+    expect(calls.filter((c) => c[0] === 'board.get').length).toBe(boards + 1);
+    expect(w.emitted('open-task')).toBeUndefined();
+    await w.find('[data-test="mm-task-more-te"]').trigger('click');
+    await flushPromises();
+    const seq = mmNav.value.seq;
+    await w.find('[data-test="mm-task-menu-progress"]').trigger('click');
+    expect(mmNav.value).toMatchObject({ tab: 'tasks', link: { kind: 'task', id: 'te' }, taskForm: 'progress', seq: seq + 1 });
   });
 
   it('取不到（没有权限等）：显示错误；刷新后恢复', async () => {
