@@ -278,7 +278,10 @@ async function submit(lib,project,dir,source,key,env,attempt) {
     for (const candidate of TRIPO_MODELS) {
       try {
         task=await request(key,'/generation/multiview-to-model',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({inputs:[{front},{left}],model:candidate,orientation:'align_image',texture:true,pbr:true,texture_quality:'standard'})})
+          body:JSON.stringify({inputs:[{front},{left}],model:candidate,orientation:'align_image',texture:true,pbr:true,texture_quality:'standard',
+            // 去掉参考图里拍进去的光影（delight 只有贴图模型 v3.5-20260815 认）：款式图多为深色背景下的镜面金属，
+            // 不去光影时 Tripo 把暗反射烤进基础色，模型在预览里发黑
+            texture_version:'v3.5-20260815',delight:true})})
         model=candidate
         break
       } catch (err) {

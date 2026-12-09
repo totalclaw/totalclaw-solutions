@@ -1,12 +1,12 @@
 {
   "id": "workbench-jewelry",
-  "version": "1.0.3",
-  "treeDigest": "2957f5bc442f470ca7daf85cdd8b8fcfedddf3add22c95dfb7f15153534a6b09",
+  "version": "1.0.4",
+  "treeDigest": "db434be247c0be287450ecb3ae444b0024d50885f289bc1bdb9e9c32f4342653",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 7040,
-      "sha256": "9389661a2fb3600c35f327ac46766cf7c5f4fb2aa903e7ff6fa2a4dd01abb426"
+      "size": 9986,
+      "sha256": "e87a913a448c4de8d30ef699436a9eea61905905617a09d1bd2a7aebdbc79c26"
     },
     {
       "path": "README.md",
@@ -20,8 +20,8 @@
     },
     {
       "path": "app/dist/app.mjs",
-      "size": 64842,
-      "sha256": "90b2df6a54593405097192b40802275cc26f6c476113b792bb583b77742eae30"
+      "size": 65093,
+      "sha256": "fd0f69dded1dfd27601cec0c9b59620c9e7710ada38f40d09dd728001982ec82"
     },
     {
       "path": "app/dist/assets/basalt-faces.svg",
@@ -57,6 +57,11 @@
       "path": "app/dist/assets/glass-grain.svg",
       "size": 426,
       "sha256": "e8f81d931e1dde87b309e75f5981d60cc85b29fff2da6ae9c96987a9b6743abc"
+    },
+    {
+      "path": "app/dist/assets/jewelry-studio.hdr",
+      "size": 524337,
+      "sha256": "9a8c3e05ad8be7c3c13939cdc5eb806c51fe7619474490e2b10833d07c35c7b1"
     },
     {
       "path": "app/dist/assets/mark.svg",
@@ -630,8 +635,8 @@
     },
     {
       "path": "app/dist/catalog.mjs",
-      "size": 6451,
-      "sha256": "dc74b94317f7b79ad4f13e8a9722b1941a0c7affdaa8649937b4d2feabda088b"
+      "size": 6802,
+      "sha256": "f2c1500d4ab099f6c34f12b1e80645bd0a64fc8d694f2f400bfcb43e3d0d78d3"
     },
     {
       "path": "app/dist/fireflies.mjs",
@@ -650,8 +655,8 @@
     },
     {
       "path": "app/dist/model-preview.mjs",
-      "size": 9033,
-      "sha256": "e65dc9ea840fbdd0e397f67fa90524e8c2a9d04a1885b8391d037d244b05fe91"
+      "size": 13823,
+      "sha256": "d94be84bc72db7b0a2832f603af9a216519cf7938551da7a336781dcf54599d8"
     },
     {
       "path": "app/dist/pair.html",
@@ -725,23 +730,23 @@
     },
     {
       "path": "app/server/studio.mjs",
-      "size": 28562,
-      "sha256": "3c1851e43137248234cd580d42453f807e3c7b2f2254a71fdd0e4052bd4862a6"
+      "size": 28577,
+      "sha256": "f7e274899256e0690352e8ddda51d0f20db5e2f3878192ccc541f95df3790880"
     },
     {
       "path": "app/server/tripo.mjs",
-      "size": 18134,
-      "sha256": "2cc525159540111bf45a76659a9da74f31d5fb08375292546c03e33c95befb0a"
+      "size": 18437,
+      "sha256": "ff5fa0bc47c6010e446f5640aa478453a37c57808224ae1bed29792274a468f4"
     },
     {
       "path": "app/server.mjs",
-      "size": 12799,
-      "sha256": "5b6047ad59a16f7f6a801571ab7bceb6a172d9f66c824d937bdd775e50b1d339"
+      "size": 12833,
+      "sha256": "b6038083cd5fec21e3edd232f9b6766f6631a77f2b47e9b778dbca2f94aec6d9"
     },
     {
       "path": "app/使用说明.md",
-      "size": 7954,
-      "sha256": "071a2dccbef34dc862241c3d29141490aaadffdcdc630ff73407487cb745aa51"
+      "size": 8127,
+      "sha256": "982dc20fd85dc9df9dcb7d3d1d80f3ddc1af93b5a06dbac14adf7c523c17908d"
     },
     {
       "path": "i18n/ar.json",
@@ -765,8 +770,8 @@
     },
     {
       "path": "solution.json",
-      "size": 3131,
-      "sha256": "07181ac0b4eaf4aa0710944adaa4304e2f5e800278a6da2b004e9f08fefcb7c8"
+      "size": 3140,
+      "sha256": "f6c073c3fa229f13b6e05558d65b191d2fb962302bbf92f81c9e29648fda3176"
     },
     {
       "path": "src/host-modules.json",
@@ -780,8 +785,8 @@
     },
     {
       "path": "src/main/polish.cjs",
-      "size": 3059,
-      "sha256": "7358c9cd33c1d536c051a971f3e598d2804d11aaa6da8e02da7f0378bffe323f"
+      "size": 6138,
+      "sha256": "9769aa2df6564c0cdbd59deb61e84e5bbe3a521548d60dd88570d4fc00e6a5ab"
     },
     {
       "path": "src/main/studio.cjs",
@@ -795,6 +800,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.0.4",
+      "ref": "workbench-jewelry@1.0.4",
+      "treeDigest": "db434be247c0be287450ecb3ae444b0024d50885f289bc1bdb9e9c32f4342653",
+      "filesRef": "index/workbench-jewelry/1.0.4.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-09"
+    },
     {
       "version": "1.0.3",
       "ref": "workbench-jewelry@1.0.3",

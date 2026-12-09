@@ -33,7 +33,7 @@ export const defaults = {
 // 以及仍是上一个类型推荐值、用户没动过的项；用户自己选过的不动。「默认戒指」沿用 defaults
 const p = (metal, style, finish, outline, structure, layers, stone, accent, setting, cut, craft = []) =>
   ({metal: [metal], style: [style], craft, detail: [], finish, outline: [outline], structure: structure ? [structure] : [], layers: layers ? [layers] : [],
-    stone: [stone], accent: [accent], setting: setting ? [setting] : [], cut: cut ? [cut] : []})
+    stone: [stone], accent: accent ? [accent] : [], setting: setting ? [setting] : [], cut: cut ? [cut] : []})
 export const typePresets = {
   默认戒指: (({type, ...rest}) => ({...rest, detail: [], structure: [], layers: []}))(defaults),
   单头女戒: p('Pt950铂金', '婚嫁礼赠', ['镜面抛光', '高亮边缘'], '纤细轻巧', '默认', '', '钻石', '无辅石', '单主石', '圆环符号'),
@@ -43,7 +43,8 @@ export const typePresets = {
   开口戒: p('18K黄金', '年轻时尚', ['镜面抛光'], '异形轮廓', '可开合', '', '珍珠', '无辅石', '单主石', ''),
   宽版戒: p('18K白金', '年轻时尚', ['拉丝纹理', '高亮边缘'], '宽厚版型', '默认', '浅浮雕', '无主石', '无辅石', '', ''),
   装饰戒: p('Pt950铂金', '节日礼物', ['哑光磨砂'], '圆形', '默认', '高浮雕', '无主石', '无辅石', '', ''),
-  排钻戒: p('18K白金', '婚嫁礼赠', ['镜面抛光', '高亮边缘'], '纤细轻巧', '默认', '', '钻石', '无辅石', '排石布局', '圆环符号'),
+  // 排钻戒：主石是戒面一排大小相近的圆钻（排石布局），辅石为排钻之间和戒肩的小钻点缀
+  排钻戒: p('18K白金', '婚嫁礼赠', ['镜面抛光', '高亮边缘'], '纤细轻巧', '默认', '', '钻石', '小钻点缀', '排石布局', '圆环符号'),
   围镶戒: p('Pt950铂金', '彩宝设计', ['镜面抛光', '高亮边缘'], '圆润饱满', '默认', '', '蓝宝石', '小钻点缀', '围镶布局', '圆环符号'),
 }
 /** 换类型：返回新的 choices。空着的项、仍等于上一个类型推荐值的项换成新类型的推荐值；其余（用户自己选的）不动 */
@@ -72,8 +73,10 @@ export function validateSpec(spec) {
   return {idea: spec.idea.trim(), choices}
 }
 export function infoRows({choices: c}) {
-  const join = (...fields) => fields.flatMap(f => c[f] || []).join('、') || '未指定'
-  return [['类型',join('type')],['材质',join('metal')],['风格',join('style')],['工艺',join('craft','detail','finish')],
-    ['版型',join('outline','structure','layers')],['镶嵌','主石：'+join('stone')+'、辅石：'+join('accent')],
-    ['排石',join('setting')],['主石切工',join('cut')]]
+  const join = (fallback, ...fields) => fields.flatMap(f => c[f] || []).join('、') || fallback
+  const all = (...fields) => join('未指定', ...fields)
+  // 排石、切工空着时生图按「无」处理（无主石、珍珠、素圈等），界面也写「无」，不写「未指定」
+  return [['类型',all('type')],['材质',all('metal')],['风格',all('style')],['工艺',all('craft','detail','finish')],
+    ['版型',all('outline','structure','layers')],['镶嵌','主石：'+all('stone')+'、辅石：'+all('accent')],
+    ['排石',join('无','setting')],['主石切工',join('无','cut')]]
 }

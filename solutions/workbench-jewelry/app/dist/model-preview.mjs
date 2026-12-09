@@ -82,6 +82,65 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
     message.append(' ',reload)
   }
   function later(ms=3500){clearTimeout(timer);if(!closed)timer=setTimeout(read,ms)}
+  // Tripo 常把款式照里的暗光和偏色烤进金属基础色（白金实测中位数只有线性 0.085，即 sRGB≈82；黄金偏成铜色），
+  // 镜面金属于是发黑、发红。加载后按金属度贴图（B 通道）找出金属像素：明暗层次取自贴图，颜色换成所选材质的真实反射色
+  // （物理 F0），中位亮度落在 F0 的 80%，最亮处不超过 F0——不会比真金属还亮。双色、拼色或没有材质信息时保留贴图色相，只提亮并收一点偏色。
+  // 只改显示，不改保存的模型文件；宝石（非金属像素）不动；基础色本来就正常的模型不处理
+  const METAL_F0={ // 线性 RGB
+    gold:[1,0.766,0.336], fine:[0.98,0.70,0.26], white:[0.80,0.79,0.76], platinum:[0.673,0.637,0.585], silver:[0.95,0.93,0.88], rose:[0.94,0.62,0.50]}
+  function metalTone(metal=''){
+    if (/双色|拼色|黄白|玫白/.test(metal)) return 'mixed'
+    if (/玫瑰金/.test(metal)) return METAL_F0.rose
+    if (/足金|古法金|5G/.test(metal)) return METAL_F0.fine
+    if (/黄金|14K金/.test(metal)) return METAL_F0.gold
+    if (/白金/.test(metal)) return METAL_F0.white
+    if (/铂金|Pt/.test(metal)) return METAL_F0.platinum
+    if (/银/.test(metal)) return METAL_F0.silver
+    return null
+  }
+  const linear=c=>{c/=255;return c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4}
+  const gamma=l=>255*(l<=0.0031308?l*12.92:1.055*l**(1/2.4)-0.055)
+  async function brightenMetal(viewer) {
+    const load=url=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>ok(img);img.onerror=no;img.src=url})
+    // 材质：先看所选参数，没选就看构想里写的金属；都没有时按贴图冷暖判断（见下）
+    const spec=source.spec||{}
+    const named=metalTone((spec.choices?.metal||[]).join('')) || metalTone((String(spec.idea||'').match(/(足金|古法金|5G黄金|18K黄金|14K金|黄金|18K白金|白金|铂金|Pt950|925银|泰银|银|玫瑰金|双色|拼色)/)||[])[1])
+    for (const material of viewer.model?.materials || []) {
+      const pbr=material.pbrMetallicRoughness, base=pbr.baseColorTexture?.texture, mr=pbr.metallicRoughnessTexture?.texture
+      if (!base?.source || !mr?.source || pbr.metallicFactor<0.5) continue
+      const size=2048
+      const [baseImg,mrImg]=await Promise.all([load(await base.source.createThumbnail(size,size)),load(await mr.source.createThumbnail(size,size))])
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=size
+      const g=canvas.getContext('2d',{willReadFrequently:true})
+      g.drawImage(mrImg,0,0,size,size);const metal=g.getImageData(0,0,size,size).data
+      g.drawImage(baseImg,0,0,size,size);const image=g.getImageData(0,0,size,size),d=image.data
+      const levels=[]
+      for (let i=0;i<d.length;i+=64) if (metal[i+2]>=128) levels.push((linear(d[i])+linear(d[i+1])+linear(d[i+2]))/3)
+      if (!levels.length) continue
+      levels.sort((x,y)=>x-y)
+      const median=Math.max(levels[levels.length>>1],1e-3)
+      if (median>=0.35) continue // 已经够亮（例如 Tripo 去掉光影后的新模型）
+      let tone=named==='mixed'?null:named
+      if (!tone && named!=='mixed') { // 贴图偏暖就是黄金，否则按白金
+        let warm=0,n=0
+        for (let i=0;i<d.length;i+=256) if (metal[i+2]>=128) {warm+=(d[i]-d[i+2])/Math.max(1,(d[i]+d[i+1]+d[i+2])/3);n++}
+        tone=warm/n>0.25?METAL_F0.gold:METAL_F0.white
+      }
+      // 黄金类：Tripo 偶尔把戒臂内侧标成非金属，留下铜褐色斑块；明显偏暖的非金属像素也按金属上色（宝石接近无彩色，不受影响）
+      const warmTone=tone && tone[2]<0.5
+      for (let i=0;i<d.length;i+=4) {
+        if (metal[i+2]<128 && !(warmTone && (d[i]-d[i+2])/Math.max(1,(d[i]+d[i+1]+d[i+2])/3)>0.45)) continue
+        const r=linear(d[i]),gg=linear(d[i+1]),b=linear(d[i+2]),l=(r+gg+b)/3
+        const level=Math.min(1,0.8*l/median)
+        let out
+        if (tone) out=tone.map(c=>c*level)
+        else { const k=0.8*0.75/median, grey=l*k; out=[r,gg,b].map(c=>Math.min(0.95,grey+(c*k-grey)*0.6)) }
+        d[i]=gamma(out[0]);d[i+1]=gamma(out[1]);d[i+2]=gamma(out[2])
+      }
+      g.putImageData(image,0,0)
+      pbr.baseColorTexture.setTexture(await viewer.createTexture(canvas.toDataURL('image/png')))
+    }
+  }
   async function showModel() {
     if(loading||modelURL)return
     loading=true
@@ -95,8 +154,14 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
       viewer.alt=source.title+' · 三维戒指模型'
       viewer.setAttribute('loading','eager')
       viewer.setAttribute('max-camera-orbit','auto auto 150%')
-      for(const [name,value] of Object.entries({'camera-controls':'','touch-action':'none','interaction-prompt':'none','shadow-intensity':'.65','exposure':'1.08','environment-image':'neutral'}))viewer.setAttribute(name,value)
-      viewer.addEventListener('load',()=>{
+      // 环境光用珠宝影棚 HDR（tools/make-studio-hdr.mjs 生成）：Tripo 的金属是镜面材质，只反射环境，
+      // 用 model-viewer 自带的 neutral 环境会整体发黑
+      const studio=new URL('./assets/jewelry-studio.hdr',import.meta.url).href
+      for(const [name,value] of Object.entries({'camera-controls':'','touch-action':'none','interaction-prompt':'none','shadow-intensity':'.65','exposure':'1.1','environment-image':studio,'tone-mapping':'neutral'}))viewer.setAttribute(name,value)
+      viewer.addEventListener('load',async()=>{
+        if(!valid())return
+        // 先校正金属颜色再显示，避免先黑一下再变亮；校正失败也照常显示
+        await brightenMetal(viewer).catch(()=>{})
         if(!valid())return
         stopParticles();stage(true)
         viewport.classList.remove('is-generating')

@@ -153,7 +153,7 @@ export async function prepareModelSideView(project,source,dir,env) {
   const record=readJson(file,{})
   if (!record.node) {
     const args=['node','create','模型参考 · 戒臂侧视图 · '+randomUUID(),'-p',project.canvas,'-t','image',
-      '--prompt',sidePrompt,'-s','model=Seedream 5.5','-s','quality=2K','-s','ratio=4:3','-s','count=1','-s','modeType=image2image','--left',source.node]
+      '--prompt',sidePrompt,'-s','model=Lib Image 2.6 Pro','-s','quality=medium','-s','resolution=2K','-s','ratio=4:3','-s','modeType=image2image','--left',source.node]
     const created=await withCanvasWrite(project.canvas,()=>run(args,{env}))
     record.node=created.newNodeKey || created.nodeKey
     if (!record.node) throw problem('LibTV 尚未返回模型参考图节点。',502)

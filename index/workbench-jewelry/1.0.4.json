@@ -1,0 +1,802 @@
+{
+  "id": "workbench-jewelry",
+  "version": "1.0.4",
+  "treeDigest": "db434be247c0be287450ecb3ae444b0024d50885f289bc1bdb9e9c32f4342653",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 9986,
+      "sha256": "e87a913a448c4de8d30ef699436a9eea61905905617a09d1bd2a7aebdbc79c26"
+    },
+    {
+      "path": "README.md",
+      "size": 5210,
+      "sha256": "42fd98b7d721ca2552b861b940d25ca3bcc1b1bbba9f70f926d349e24de49dda"
+    },
+    {
+      "path": "app/README.md",
+      "size": 2204,
+      "sha256": "e59b13cd1057b8c7d768e78d0b44c0fc82347d52d199243a502be9266e2a19f3"
+    },
+    {
+      "path": "app/dist/app.mjs",
+      "size": 65093,
+      "sha256": "fd0f69dded1dfd27601cec0c9b59620c9e7710ada38f40d09dd728001982ec82"
+    },
+    {
+      "path": "app/dist/assets/basalt-faces.svg",
+      "size": 1039,
+      "sha256": "44fa217e18d2497cde54cfc852c4eb11b60c1ed8e760326fdfb4eb118e7cef23"
+    },
+    {
+      "path": "app/dist/assets/basalt-inclusions.svg",
+      "size": 5522,
+      "sha256": "8f43ad051a9212a05dfbccc28d82ea3e6c627315b02e81a68cb919aba071817f"
+    },
+    {
+      "path": "app/dist/assets/basalt-studio.jpg",
+      "size": 158262,
+      "sha256": "1a82ddb93af1ef8df4033d305ba1f8848e15e57d685d828c6283cf3e93765a5e"
+    },
+    {
+      "path": "app/dist/assets/board-a.jpg",
+      "size": 334816,
+      "sha256": "b93acae21434a6ab284c30dcb3272ecf7228a47d573a2eae9c4ac7f2d465a087"
+    },
+    {
+      "path": "app/dist/assets/board-b.jpg",
+      "size": 352262,
+      "sha256": "7ae99c7ab400587bbc3e72ae6f3a2e941e5f7df499f07c32bc2c31ef6c0bf6b7"
+    },
+    {
+      "path": "app/dist/assets/emerald-cut.svg",
+      "size": 3554,
+      "sha256": "2ae50e6328fff221c0811c7e07366e7b822672557eb00ea06e489d7b04649859"
+    },
+    {
+      "path": "app/dist/assets/glass-grain.svg",
+      "size": 426,
+      "sha256": "e8f81d931e1dde87b309e75f5981d60cc85b29fff2da6ae9c96987a9b6743abc"
+    },
+    {
+      "path": "app/dist/assets/jewelry-studio.hdr",
+      "size": 524337,
+      "sha256": "9a8c3e05ad8be7c3c13939cdc5eb806c51fe7619474490e2b10833d07c35c7b1"
+    },
+    {
+      "path": "app/dist/assets/mark.svg",
+      "size": 213,
+      "sha256": "49b9e187717d7753d5c205d74c3d4dc06ca62570c2d85f938cb0bf458c2f2052"
+    },
+    {
+      "path": "app/dist/assets/metals/14k-gold.jpg",
+      "size": 14184,
+      "sha256": "d4b1c8775fe5b59c0a4dc78b8c015d8a02e17af154dd7cd0eb509bb12d1fa730"
+    },
+    {
+      "path": "app/dist/assets/metals/18k-rose-white.jpg",
+      "size": 19151,
+      "sha256": "0ef79353ea6aadca9a6271f331b8cd2d307a4c14b8567afb438f835ff5cecfa1"
+    },
+    {
+      "path": "app/dist/assets/metals/18k-rose.jpg",
+      "size": 16760,
+      "sha256": "7d23bdf4070287ed0d14c8cf4988105dcb9f8d79940d490a3d618ce30dd5b38e"
+    },
+    {
+      "path": "app/dist/assets/metals/18k-white.jpg",
+      "size": 16285,
+      "sha256": "2eee77f0e28f4a7fe7035abf0301f6a0dcf0512a9e28f721f7bbf32c335b1a70"
+    },
+    {
+      "path": "app/dist/assets/metals/18k-yellow-white.jpg",
+      "size": 20484,
+      "sha256": "de7c2d79b9ebf0f95e7f6d6a7ee3bc94e1c22ef3b6914fb2902f1af5e7faec7f"
+    },
+    {
+      "path": "app/dist/assets/metals/18k-yellow.jpg",
+      "size": 16704,
+      "sha256": "df34613cd9c3ce553865ee5e5fcd4ec27743dbde3459c023ba2616bb4a86324a"
+    },
+    {
+      "path": "app/dist/assets/metals/fine-gold.jpg",
+      "size": 19850,
+      "sha256": "51174cd9bcef01d51ceb77fdc93cd807f6e5e3b4893d15abe26fe2873d787373"
+    },
+    {
+      "path": "app/dist/assets/metals/gold-silver.jpg",
+      "size": 31033,
+      "sha256": "fc326fc3a5a4f5d8e85a57d504c1838f82f3aa261dbe1f7fad2c0469a6312829"
+    },
+    {
+      "path": "app/dist/assets/metals/pt950.jpg",
+      "size": 25506,
+      "sha256": "6bc586c1e5c6c5f8833bd7f399664f155011e4620b26732c27ebb4737e22775b"
+    },
+    {
+      "path": "app/dist/assets/metals/silver-925.jpg",
+      "size": 15999,
+      "sha256": "241a5c53c25b9ce49e818be42f01ea19b3f95a3afe336cda41af7540fabf272c"
+    },
+    {
+      "path": "app/dist/assets/metals/thai-silver.jpg",
+      "size": 40609,
+      "sha256": "27d5451bc697e0d06e0ff4eb37ca8803c7f32e3048e1e5e06353f1a4be7a0060"
+    },
+    {
+      "path": "app/dist/assets/options/accent/小钻点缀.jpg",
+      "size": 11398,
+      "sha256": "f342409ba529ca6015f76ea050aacb66691ee9b3606c7df0d2c7182cbfcb1355"
+    },
+    {
+      "path": "app/dist/assets/options/accent/彩宝点缀.jpg",
+      "size": 11581,
+      "sha256": "99d20d6261ca7b087b354a56f56a4dc9bc9ee7a135d13e8a0c15f0a31ca01146"
+    },
+    {
+      "path": "app/dist/assets/options/accent/无辅石.jpg",
+      "size": 10954,
+      "sha256": "96301096c79bfc8542c18a9d0da4b98d24f797d00591681e3dab4ea1eae2fa73"
+    },
+    {
+      "path": "app/dist/assets/options/accent/渐变辅石.jpg",
+      "size": 12169,
+      "sha256": "2bed51c59edb95dca12a4b05a9a7a7aa05b6bb76172985e010908924946b6cc7"
+    },
+    {
+      "path": "app/dist/assets/options/accent/珍珠点缀.jpg",
+      "size": 11044,
+      "sha256": "cc5f7debe18ccafe2edd82a2971bbb4a1a58b741a9a6ac89c5405cfde93b6ed5"
+    },
+    {
+      "path": "app/dist/assets/options/accent/碎钻满镶.jpg",
+      "size": 12490,
+      "sha256": "aa515114c8ce15f5cae3cc9202b28105eb2b9713633b14b1ea5196898d3e851e"
+    },
+    {
+      "path": "app/dist/assets/options/craft/5G黄金.jpg",
+      "size": 23789,
+      "sha256": "eb19913ad4a1eb307ea9cd17afe1e8985f54fd753434d3bb76521f219e44582c"
+    },
+    {
+      "path": "app/dist/assets/options/craft/古法金.jpg",
+      "size": 25119,
+      "sha256": "7331abbb47f18890a2db009de04a771b380a954efaa58b823179503073e07b9a"
+    },
+    {
+      "path": "app/dist/assets/options/craft/国潮珐琅.jpg",
+      "size": 26766,
+      "sha256": "de8f76612a0bcb0a436aef73534cf494363421275b968621fe9d45fefdf85a24"
+    },
+    {
+      "path": "app/dist/assets/options/craft/花丝镶嵌.jpg",
+      "size": 32259,
+      "sha256": "db68725ad0386802503519c3cd29d665a9b1d08cd38770ed70c450c162d4442a"
+    },
+    {
+      "path": "app/dist/assets/options/craft/黄金錾刻.jpg",
+      "size": 34045,
+      "sha256": "2a188bac6e289c7fa73f9d88592c7abdc32f36e79838e25e1dd78944527eb184"
+    },
+    {
+      "path": "app/dist/assets/options/cut/公主方形.jpg",
+      "size": 15016,
+      "sha256": "274d9877136f07d710668e8afdd156db7d77e741ff374492276e108b86513044"
+    },
+    {
+      "path": "app/dist/assets/options/cut/圆环符号.jpg",
+      "size": 14114,
+      "sha256": "d2381be115f06c0725b6cccbe1c86b2c7d8245a070378fb1b852e1ad36d6a661"
+    },
+    {
+      "path": "app/dist/assets/options/cut/心形.jpg",
+      "size": 14184,
+      "sha256": "e437419adeb3919fa90da72d36397f6e9320dbd76609a04fac7b08eaa49b1d76"
+    },
+    {
+      "path": "app/dist/assets/options/cut/枕形.jpg",
+      "size": 14692,
+      "sha256": "5e0e86b5b9c43f4db3aed8bfce8ea98513450a549183e2b93c51c0d56d5c21a4"
+    },
+    {
+      "path": "app/dist/assets/options/cut/梨形水滴.jpg",
+      "size": 14207,
+      "sha256": "00d810f04547b0e43f1a15efe515558f3cc999ece2cb63ff68a7f96da9c9c371"
+    },
+    {
+      "path": "app/dist/assets/options/cut/椭圆形.jpg",
+      "size": 14769,
+      "sha256": "1dc2b5254900f6c611cb9ffda728e07b9ff772a80e820d1ddacd0ed2ad54dddf"
+    },
+    {
+      "path": "app/dist/assets/options/cut/祖母绿形.jpg",
+      "size": 13592,
+      "sha256": "eedfedb74edf0563598ec359585ae88a1a1b211bd820b822c64d15b4b2181974"
+    },
+    {
+      "path": "app/dist/assets/options/cut/马眼形.jpg",
+      "size": 13666,
+      "sha256": "cd54439327c9d3829b8e3af079acc90a487dcf867e497469b9f9b8218ed88e03"
+    },
+    {
+      "path": "app/dist/assets/options/detail/喷砂.jpg",
+      "size": 33006,
+      "sha256": "bd1af98951049b20fe30c6040a8b3ff5c930e0ce6d11034155d26c5a62031fd9"
+    },
+    {
+      "path": "app/dist/assets/options/detail/浮雕.jpg",
+      "size": 33192,
+      "sha256": "5c93ce48601200f5ebadc018c302d5026503eb97e6d1e7ebb5184b939c015c64"
+    },
+    {
+      "path": "app/dist/assets/options/detail/点翠效果.jpg",
+      "size": 35838,
+      "sha256": "b0b87a1f5c695c4f3822f017ad1548c3583d7f7fbbedaae86242a01c67ae65c0"
+    },
+    {
+      "path": "app/dist/assets/options/detail/珠边.jpg",
+      "size": 19366,
+      "sha256": "f538b95a4532f79b4a3c5eadf64e2bb7c3d0173063c32332a52fdc4743fe93ea"
+    },
+    {
+      "path": "app/dist/assets/options/detail/织纹.jpg",
+      "size": 29822,
+      "sha256": "04eee3f800782ac9739a8d700c419b4698b813ea22b5122d7a6fd45aac43bba4"
+    },
+    {
+      "path": "app/dist/assets/options/detail/花丝.jpg",
+      "size": 34150,
+      "sha256": "1e898d5f306ebd19652230afeac8e65aefd8790cf403b118360abc49d95fffee"
+    },
+    {
+      "path": "app/dist/assets/options/detail/花丝卷草.jpg",
+      "size": 35437,
+      "sha256": "2996942d63ba6a2f4678b5f6b3c95e4f1ae131feb201fa5b65f2386b55bae925"
+    },
+    {
+      "path": "app/dist/assets/options/detail/车花.jpg",
+      "size": 29765,
+      "sha256": "e4d3144956981bcaf20444cbb9d18d6ddb113fb27dfd02bbf793f3fd2c839ab7"
+    },
+    {
+      "path": "app/dist/assets/options/detail/錾刻.jpg",
+      "size": 24898,
+      "sha256": "24df7a0160c9663dddf5c57ae3add82ae3ee339b560ca0ca264204d63db7d0dc"
+    },
+    {
+      "path": "app/dist/assets/options/finish/做旧氧化.jpg",
+      "size": 29741,
+      "sha256": "ca3a3e4eddf385010768ed11382e7a5ca67029c15e0259585f650c94a21915f9"
+    },
+    {
+      "path": "app/dist/assets/options/finish/双色分色.jpg",
+      "size": 15164,
+      "sha256": "6300270b6a3dd411a99fe6ffb84a2522717735308db97365570f693217be9dbb"
+    },
+    {
+      "path": "app/dist/assets/options/finish/哑光古银.jpg",
+      "size": 23936,
+      "sha256": "43fa44ab273dd12802d25b4135154b24974c04a8e81d230c02c439ed4fcd66ac"
+    },
+    {
+      "path": "app/dist/assets/options/finish/哑光磨砂.jpg",
+      "size": 16962,
+      "sha256": "b19ae24fe5a96ccc20e7d3a9560a335c262c587e3420df73e43cf9de8d9b5136"
+    },
+    {
+      "path": "app/dist/assets/options/finish/扭绳边.jpg",
+      "size": 20406,
+      "sha256": "f5408633580242aa4f8be28b1cc6c8ac0c84cdc01ef4dff7e374dedadd8b8525"
+    },
+    {
+      "path": "app/dist/assets/options/finish/拉丝纹理.jpg",
+      "size": 19944,
+      "sha256": "4b838ac8289ddcc6ae2f9376670a818127fa0c8d3630bb9f540d689394caa474"
+    },
+    {
+      "path": "app/dist/assets/options/finish/掐丝珐琅.jpg",
+      "size": 26037,
+      "sha256": "1de0fec224beab00e1f05d004c40634d1a2cfe0e10f0a8b474cdf8f5fb26d1fd"
+    },
+    {
+      "path": "app/dist/assets/options/finish/砂金质感.jpg",
+      "size": 34593,
+      "sha256": "4771a5ddceefc7ac1877ddf3a1265320d5dda06d1829698f68a8d21666c83ca7"
+    },
+    {
+      "path": "app/dist/assets/options/finish/磨砂亮面对比.jpg",
+      "size": 19133,
+      "sha256": "34eba0dd64e455a80eb707c913cbe02e95a21626fef8b0858e9b6b06b1ad1fd9"
+    },
+    {
+      "path": "app/dist/assets/options/finish/锤纹肌理.jpg",
+      "size": 20504,
+      "sha256": "e35b98cf8225979c07f5f368831a5ac0633e54436fd4de08fc70fdeb976084ee"
+    },
+    {
+      "path": "app/dist/assets/options/finish/镜面抛光.jpg",
+      "size": 16143,
+      "sha256": "d9aeab30cded06e3e1a71a2dc58c2a5aba64b522125598cb5bf1472d0f43510a"
+    },
+    {
+      "path": "app/dist/assets/options/finish/高亮边缘.jpg",
+      "size": 17800,
+      "sha256": "241313fafb065959fc1e3aa620f7374c4528e7e5f8c081785ce4a83db9bec00f"
+    },
+    {
+      "path": "app/dist/assets/options/layers/双层叠加.jpg",
+      "size": 11061,
+      "sha256": "2ea173762e09bd1d798084a78c7c14bc4674ab3c030297cc4b162360213cd471"
+    },
+    {
+      "path": "app/dist/assets/options/layers/多层立体.jpg",
+      "size": 11272,
+      "sha256": "03498bff7f5bdb186e822df1ea9a4b87b5c9cbc7a0974858a3b6a88538e6cc4b"
+    },
+    {
+      "path": "app/dist/assets/options/layers/扁平化.jpg",
+      "size": 8428,
+      "sha256": "da18cea74fb8b48dc41de422ed23016d2c75d2f8a27d06a5dd33652df0638db8"
+    },
+    {
+      "path": "app/dist/assets/options/layers/浅浮雕.jpg",
+      "size": 11480,
+      "sha256": "385da37b99ec888e0ae012ab41f1f942af58c193011ab8b09b60c94c6d14f3ec"
+    },
+    {
+      "path": "app/dist/assets/options/layers/镂空透空.jpg",
+      "size": 16042,
+      "sha256": "b586b39b8db160ecc3c68b1fe81cd6a105fb90de4916a828e22f55e61577d64d"
+    },
+    {
+      "path": "app/dist/assets/options/layers/高浮雕.jpg",
+      "size": 17106,
+      "sha256": "1f268df6cd32b2574ee2d53d5d2ff3384ce83fe0c8ae207c8ca946d2e4dc3b76"
+    },
+    {
+      "path": "app/dist/assets/options/outline/圆形.jpg",
+      "size": 8642,
+      "sha256": "a293a24b8c1f2492863dd85f519af7c9efcd8fc21f0102c86b4a4e7b2a50fc23"
+    },
+    {
+      "path": "app/dist/assets/options/outline/圆润饱满.jpg",
+      "size": 9019,
+      "sha256": "401ae5bb243589c216b5c401b650240c19fdf9683e911052fa020fa9442dcead"
+    },
+    {
+      "path": "app/dist/assets/options/outline/外圆内方.jpg",
+      "size": 9680,
+      "sha256": "c5867784786d465a4cfe4334a97079335f221034bbb0b5e47a5565cfe0a81915"
+    },
+    {
+      "path": "app/dist/assets/options/outline/宽厚版型.jpg",
+      "size": 11111,
+      "sha256": "5d7cb0be1a126f01aaddbf03093b6e06fab0afc5628ec9ce33c0516ffdd7fe23"
+    },
+    {
+      "path": "app/dist/assets/options/outline/异形轮廓.jpg",
+      "size": 10890,
+      "sha256": "a792ca830a7a014ef621bdf512494fe6d6c137b0c42e0ac2d36e25e7c021755f"
+    },
+    {
+      "path": "app/dist/assets/options/outline/方圆结合.jpg",
+      "size": 8495,
+      "sha256": "303422f052278acf356b61dabbffe57430bcbde9a9254e058f3a97739e07d756"
+    },
+    {
+      "path": "app/dist/assets/options/outline/椭圆型.jpg",
+      "size": 8720,
+      "sha256": "7692b4f67ba9c888fb40c4dff271ff4a4cba66220c71ddfdb739058922777ee5"
+    },
+    {
+      "path": "app/dist/assets/options/outline/盾牌形.jpg",
+      "size": 8835,
+      "sha256": "7ce9fdcc8db0e63f9f1a67f09aa7c1411a0b20b1eda021408086767911b098a3"
+    },
+    {
+      "path": "app/dist/assets/options/outline/纤细轻巧.jpg",
+      "size": 7729,
+      "sha256": "e36819730387c7d0661790ad23be6499d56b91b74943a81ad907d18e7a5828c0"
+    },
+    {
+      "path": "app/dist/assets/options/setting/中心单钻.jpg",
+      "size": 13628,
+      "sha256": "4d202449b1933b7e7d9ad5cd50b6cba0ab59038d7fa9cd2ab43b950c4a384884"
+    },
+    {
+      "path": "app/dist/assets/options/setting/主辅石.jpg",
+      "size": 14793,
+      "sha256": "49b870b70506f315407cb17ecca06114970f42d17456f906fe620bf79059456f"
+    },
+    {
+      "path": "app/dist/assets/options/setting/单主石.jpg",
+      "size": 12909,
+      "sha256": "aa6acaa623f1469dc5fcbc95d5a78efc5eecf683c1eb81fce29c9ec82b11fe2b"
+    },
+    {
+      "path": "app/dist/assets/options/setting/围镶布局.jpg",
+      "size": 17497,
+      "sha256": "0d14454f4ee293eb3c14d297702c5fda899ee52ab1f90849dec5c0b8a1932fc5"
+    },
+    {
+      "path": "app/dist/assets/options/setting/排石布局.jpg",
+      "size": 13540,
+      "sha256": "5ebf8e9d1987e032e2d5b51572419ebb9805b894bb6d2a79e50e511924cd8168"
+    },
+    {
+      "path": "app/dist/assets/options/setting/散点镶嵌.jpg",
+      "size": 13282,
+      "sha256": "bfea5a61047f811aa605016e8e58bea3b29b4433a11e02d819db863869966473"
+    },
+    {
+      "path": "app/dist/assets/options/setting/渐变宝石.jpg",
+      "size": 14706,
+      "sha256": "d5a09918c4dbdfc95e4dd30d87fed7b1be4f40df9503164650f3a89ed6da9ffe"
+    },
+    {
+      "path": "app/dist/assets/options/setting/满镶铺石.jpg",
+      "size": 20815,
+      "sha256": "3ae375a2d64f93974d174cad2be0a4d60dd1ca12b4c561c137481742cb744717"
+    },
+    {
+      "path": "app/dist/assets/options/setting/环形辅石.jpg",
+      "size": 17545,
+      "sha256": "e5cd6d15a474c4dbb8e55223773e0ee527a79fee7714ea7f6029c6e15a7975dc"
+    },
+    {
+      "path": "app/dist/assets/options/stone/坦桑石.jpg",
+      "size": 16782,
+      "sha256": "161f6212a39faee7c5688c35e94db37b81683e9fcdcb7a45288ec92629a187e3"
+    },
+    {
+      "path": "app/dist/assets/options/stone/托帕石.jpg",
+      "size": 17282,
+      "sha256": "eab45ed63b38023cbfc8a9b8a19d076c5f41ecb9c6754c72ebb1b9972f0af088"
+    },
+    {
+      "path": "app/dist/assets/options/stone/摩根石.jpg",
+      "size": 16010,
+      "sha256": "26ab019e798a935054aad8fd642a4615dd5e18885098fa6c01f941ddbce6ed8f"
+    },
+    {
+      "path": "app/dist/assets/options/stone/无主石.jpg",
+      "size": 9517,
+      "sha256": "1c8bc11ce283509e946093a4cc6825bfab2a5c2e856beacb0de444a13d839d43"
+    },
+    {
+      "path": "app/dist/assets/options/stone/月光石.jpg",
+      "size": 11236,
+      "sha256": "f11eedc3129aee92a28cf751f01d05b0c7a805a8e7c04237d0b46e10c7e746a9"
+    },
+    {
+      "path": "app/dist/assets/options/stone/欧泊.jpg",
+      "size": 12171,
+      "sha256": "bec4e94573c406b2639cdfa30c7907fc5ffa92ecfde7885240141b1e2d373b3d"
+    },
+    {
+      "path": "app/dist/assets/options/stone/海蓝宝.jpg",
+      "size": 15940,
+      "sha256": "f70bbb84885f3a53495975a51f110c9d54bf8c8c269cb6dd9304e521e11f0747"
+    },
+    {
+      "path": "app/dist/assets/options/stone/珍珠.jpg",
+      "size": 9553,
+      "sha256": "5621d480641071f2def4f675b87508dad02fc70894ffdf3e1c5a7bb57eb779a6"
+    },
+    {
+      "path": "app/dist/assets/options/stone/石榴石.jpg",
+      "size": 13679,
+      "sha256": "61068c1998ef9965635835d003afe9532d27077b5573d647e3a5abb8097459d9"
+    },
+    {
+      "path": "app/dist/assets/options/stone/碧玺.jpg",
+      "size": 15015,
+      "sha256": "1922b144c04bafb3ca69094cf06a74c9a91a170fe67f125679ae16136f18bbbf"
+    },
+    {
+      "path": "app/dist/assets/options/stone/祖母绿.jpg",
+      "size": 15965,
+      "sha256": "51c5cbc7d7db9d713a2427338ffcb4abe89c1f8060f18dda71f9e79ab82020d6"
+    },
+    {
+      "path": "app/dist/assets/options/stone/紫水晶.jpg",
+      "size": 15878,
+      "sha256": "8cd3b6a6c1c7ea87e0972af8064d926469e2edd3cb6f8f0d3fa18d5b31846d7d"
+    },
+    {
+      "path": "app/dist/assets/options/stone/红宝石.jpg",
+      "size": 13768,
+      "sha256": "b2ee4bec6082046e956096f46c1372e1a8f37a6b6e1c5bfa087a1145d1ac0314"
+    },
+    {
+      "path": "app/dist/assets/options/stone/蓝宝石.jpg",
+      "size": 14402,
+      "sha256": "7b9ad657f8b013e115b1607e7559c4032ba7cfd0bd33134811fab04c3771c09b"
+    },
+    {
+      "path": "app/dist/assets/options/stone/钻石.jpg",
+      "size": 16541,
+      "sha256": "beabe53c79e397215d4f2fa39179aae93adf7f5b051797642bf5e448417fe3f3"
+    },
+    {
+      "path": "app/dist/assets/options/structure/可开合.jpg",
+      "size": 10582,
+      "sha256": "db7bddb4553715acf38bc34a5de1fa28c78dcb2f6099df6ca3851e6784c3f793"
+    },
+    {
+      "path": "app/dist/assets/options/structure/默认.jpg",
+      "size": 9915,
+      "sha256": "b1c664ce6c79225fff929b742f346a47dc04b4a4eb99f42972e7c66ecca317f4"
+    },
+    {
+      "path": "app/dist/assets/options/style/多材质风格.jpg",
+      "size": 14425,
+      "sha256": "643e0f5895db111d073f432ca68e9a01cd6f6f9474285384b9868ef774fd8077"
+    },
+    {
+      "path": "app/dist/assets/options/style/婚嫁礼赠.jpg",
+      "size": 13609,
+      "sha256": "a9c5079e9d4d86845c82ad178c2599bec784999c9dc0405282c5e41c47c74791"
+    },
+    {
+      "path": "app/dist/assets/options/style/年轻时尚.jpg",
+      "size": 12849,
+      "sha256": "67655cff3ce93ca8b055acba02a2cd3735d804a99460f589375cfcbf85266255"
+    },
+    {
+      "path": "app/dist/assets/options/style/彩宝设计.jpg",
+      "size": 16167,
+      "sha256": "508519e1db27c87977dff1512152d02d600e6d9dc76f9088f849d920242e0d00"
+    },
+    {
+      "path": "app/dist/assets/options/style/节日礼物.jpg",
+      "size": 15950,
+      "sha256": "916ce6d191131c6b844491423e43297931b2d1c8c3c785af005974a4580ad853"
+    },
+    {
+      "path": "app/dist/assets/options/style/轻奢日常.jpg",
+      "size": 8516,
+      "sha256": "7c72f2f130ec8a13a0b4dc8051538344119fa39ccfbcab907269083bcbce2cca"
+    },
+    {
+      "path": "app/dist/assets/options/style/高级珠宝.jpg",
+      "size": 14976,
+      "sha256": "f49845f221a67161218d28928178351263e0083137e88f17d94951d5700589cc"
+    },
+    {
+      "path": "app/dist/assets/options/type/单头女戒.jpg",
+      "size": 9413,
+      "sha256": "8612ee5f56d55f58487353922178032dd3f46dfe28988f0e5b1821233c434c3b"
+    },
+    {
+      "path": "app/dist/assets/options/type/围镶戒.jpg",
+      "size": 14946,
+      "sha256": "855b57ab152c5826c09b7d556c39fa135981ebd19cfec806e6c99d04f6c4c08a"
+    },
+    {
+      "path": "app/dist/assets/options/type/宽版戒.jpg",
+      "size": 9152,
+      "sha256": "3fcb0af50cc4b28fba15df800039b8e0cb495e01845c3667b317f1118576f4fb"
+    },
+    {
+      "path": "app/dist/assets/options/type/常规女戒.jpg",
+      "size": 9089,
+      "sha256": "6569d75c32e593a7f6ba56e8917e2e0908038fd4150656dd7602738b5e0a5558"
+    },
+    {
+      "path": "app/dist/assets/options/type/常规男戒.jpg",
+      "size": 9844,
+      "sha256": "43054e588404dd9cbfa05c9cc87a7527265d4e190a09b71f9d41fd493b346b32"
+    },
+    {
+      "path": "app/dist/assets/options/type/开口戒.jpg",
+      "size": 8573,
+      "sha256": "5a0c70fa4e2ddcccfab945f5b1dbae3c12a13bc673c51a719a7c5ddf278a6510"
+    },
+    {
+      "path": "app/dist/assets/options/type/排钻戒.jpg",
+      "size": 9687,
+      "sha256": "3fe5566a1e930c42d45548c96718c10b37f4d276877dd5887198dc2d2e5d0a68"
+    },
+    {
+      "path": "app/dist/assets/options/type/素圈戒.jpg",
+      "size": 9517,
+      "sha256": "1c8bc11ce283509e946093a4cc6825bfab2a5c2e856beacb0de444a13d839d43"
+    },
+    {
+      "path": "app/dist/assets/options/type/装饰戒.jpg",
+      "size": 17676,
+      "sha256": "edc20badf8e546dcf025785768d7c876b34391e3b598631ce71fb250bf013b2f"
+    },
+    {
+      "path": "app/dist/assets/options/type/默认戒指.jpg",
+      "size": 8335,
+      "sha256": "ba82bcd60b8e33ec300c331b103774295c168692785cd1cc6001f7964212205b"
+    },
+    {
+      "path": "app/dist/assets/particle-logo.mjs",
+      "size": 33549,
+      "sha256": "bbb8c434259902216fcf9be0268e87b307b0089b65906ed2cf96bd05b3d8b961"
+    },
+    {
+      "path": "app/dist/assets/particle-logo.png",
+      "size": 359465,
+      "sha256": "077f60d885c150c0de93fa719ec67ce6f9fcb3b21fadca3c189f03f93b022442"
+    },
+    {
+      "path": "app/dist/assets/ring-a.jpg",
+      "size": 301277,
+      "sha256": "fc476c1a0f46b42a4477e053e1015e1e157dc33c6b26f3833475e8f275321249"
+    },
+    {
+      "path": "app/dist/assets/ring-b.jpg",
+      "size": 275692,
+      "sha256": "1183ee08ab7f089ef0e146a16ad566a0586a8f7dd90109a16493cd6dc9f4961c"
+    },
+    {
+      "path": "app/dist/catalog.mjs",
+      "size": 6802,
+      "sha256": "f2c1500d4ab099f6c34f12b1e80645bd0a64fc8d694f2f400bfcb43e3d0d78d3"
+    },
+    {
+      "path": "app/dist/fireflies.mjs",
+      "size": 2788,
+      "sha256": "f461149d84441b82b7b50ec8f03fdeaf8b9a3ceaa57b68b50a89668c7950e1dc"
+    },
+    {
+      "path": "app/dist/icons.mjs",
+      "size": 3285,
+      "sha256": "adf5228e857a6cd12e9316fddd1f687d73de303fa8af8f73f414fc53afcd7378"
+    },
+    {
+      "path": "app/dist/index.html",
+      "size": 1900,
+      "sha256": "28b6b7115051bdd7d2cfcc55fd5336ca85db773e03cd19bcac0d2e4c7883f84b"
+    },
+    {
+      "path": "app/dist/model-preview.mjs",
+      "size": 13823,
+      "sha256": "d94be84bc72db7b0a2832f603af9a216519cf7938551da7a336781dcf54599d8"
+    },
+    {
+      "path": "app/dist/pair.html",
+      "size": 946,
+      "sha256": "ae29aecf4297e1fb96a1307eb73aef53aa5cedf7b5d00b67ff53a9eb616023b4"
+    },
+    {
+      "path": "app/dist/ring-particles.mjs",
+      "size": 12008,
+      "sha256": "ce13597e49caa1ffa39f81409110798bbe8ad39f1879c1e58cb2d42222d4d873"
+    },
+    {
+      "path": "app/dist/style.css",
+      "size": 46752,
+      "sha256": "e744e587234a8764f7a4f709cfdfb6124f8f6fca05cb3b0335e44014a77f2e22"
+    },
+    {
+      "path": "app/dist/vendor/model-viewer/LICENSE",
+      "size": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "app/dist/vendor/model-viewer/model-viewer.min.js",
+      "size": 1069272,
+      "sha256": "18b2e711035aa4705ee281530a55dc2338ff05eed3d70ae16d54105282a75ed5"
+    },
+    {
+      "path": "app/dist/viewer.mjs",
+      "size": 3383,
+      "sha256": "4808f0f8589a8e333e5ce10aab8f705372bf1ec61aa111254cf400c89578f186"
+    },
+    {
+      "path": "app/server/bailian.mjs",
+      "size": 9629,
+      "sha256": "c4a4692451710cfc55c0e5208f713593cbffb9d5617bc84b68c0138812465d9d"
+    },
+    {
+      "path": "app/server/canvas-project.mjs",
+      "size": 2110,
+      "sha256": "37f3c0f47433e795219ff244ee1494c428c54babc60550113b006ca72a972ebf"
+    },
+    {
+      "path": "app/server/cli.mjs",
+      "size": 4690,
+      "sha256": "7aff347faef23a076f3d6c15d2a502518afca454c27abb6e9e062dac9dceb179"
+    },
+    {
+      "path": "app/server/design-credits.mjs",
+      "size": 3513,
+      "sha256": "9e48d5d371513fd931791d4966938e5661b10d220bbc5aa909b06dcc473dc17c"
+    },
+    {
+      "path": "app/server/design-tasks.mjs",
+      "size": 4386,
+      "sha256": "c4dfd8dd362f153a12c16bf357fa85c7a3f55141778e85dc724d724362db116e"
+    },
+    {
+      "path": "app/server/model-photo.mjs",
+      "size": 2108,
+      "sha256": "2c89ea486b5a0402959cdec99dd76a900f5fce785d7a0387dce3a4aa70ad618b"
+    },
+    {
+      "path": "app/server/project-folders.mjs",
+      "size": 10612,
+      "sha256": "b3c4deb4172a0b2a75510aef3614c37523dc6a75150c51864c20ead8a4239f8d"
+    },
+    {
+      "path": "app/server/prompts.mjs",
+      "size": 6314,
+      "sha256": "bc869f2ccb05ce5fccf713a44ed5b82af6b3e14a2e3ab5fd59de0cb7d082a3c4"
+    },
+    {
+      "path": "app/server/studio.mjs",
+      "size": 28577,
+      "sha256": "f7e274899256e0690352e8ddda51d0f20db5e2f3878192ccc541f95df3790880"
+    },
+    {
+      "path": "app/server/tripo.mjs",
+      "size": 18437,
+      "sha256": "ff5fa0bc47c6010e446f5640aa478453a37c57808224ae1bed29792274a468f4"
+    },
+    {
+      "path": "app/server.mjs",
+      "size": 12833,
+      "sha256": "b6038083cd5fec21e3edd232f9b6766f6631a77f2b47e9b778dbca2f94aec6d9"
+    },
+    {
+      "path": "app/使用说明.md",
+      "size": 8127,
+      "sha256": "982dc20fd85dc9df9dcb7d3d1d80f3ddc1af93b5a06dbac14adf7c523c17908d"
+    },
+    {
+      "path": "i18n/ar.json",
+      "size": 1741,
+      "sha256": "1f153643892d4da182ba2ce802e9aeb128f05322b76548b018f0fe4b200646bc"
+    },
+    {
+      "path": "i18n/en.json",
+      "size": 1352,
+      "sha256": "267cba8ca5a0cfdc191cdae34ba555d6d4f8e8f0c07ea57a4633a75c1818b27c"
+    },
+    {
+      "path": "i18n/ms.json",
+      "size": 1455,
+      "sha256": "8591355ed0bee47eb72293afe21d8a206c0117a20ab73131738d4a5271ff24f6"
+    },
+    {
+      "path": "i18n/vi.json",
+      "size": 1603,
+      "sha256": "04dd80a0eec89c7e5035180ff086322033c0bd57d0889e0d96004be8097c8910"
+    },
+    {
+      "path": "solution.json",
+      "size": 3140,
+      "sha256": "f6c073c3fa229f13b6e05558d65b191d2fb962302bbf92f81c9e29648fda3176"
+    },
+    {
+      "path": "src/host-modules.json",
+      "size": 185,
+      "sha256": "3d087b418f7c93905dea58d18e75bd2c7032325dd57504488add7e0680ff4c80"
+    },
+    {
+      "path": "src/main/index.cjs",
+      "size": 6728,
+      "sha256": "1b8a2f37a719345f00e9fbf171264360ff70a8a2389c56c057527b9bb71f1269"
+    },
+    {
+      "path": "src/main/polish.cjs",
+      "size": 6138,
+      "sha256": "9769aa2df6564c0cdbd59deb61e84e5bbe3a521548d60dd88570d4fc00e6a5ab"
+    },
+    {
+      "path": "src/main/studio.cjs",
+      "size": 10870,
+      "sha256": "4651fe3a2b31dc3e42af570aee299d1267eab4e06a252c5e90e3a1ce4cca4981"
+    },
+    {
+      "path": "src/renderer/index.mjs",
+      "size": 11557,
+      "sha256": "09bb70ab3b085240b3a1e63f8ec8dfa2c1e84cad1735b8c00ebb69bc8bc99e14"
+    }
+  ]
+}

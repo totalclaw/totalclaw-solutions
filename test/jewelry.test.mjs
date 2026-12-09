@@ -181,8 +181,22 @@ test('AI 润色：带上已选参数、关思考，清掉思考和前缀；空�
   assert.equal(out.idea, '三颗圆形明亮式钻石呈一字排列，铂金爪镶。');
   assert.equal(seen.thinking, false);
   assert.equal(seen.messages[0].role, 'system');
-  assert.match(seen.messages[1].content, /材质：铂金\n主石切工：圆形明亮式[\s\S]*三个钻石$/);
+  assert.match(seen.messages[1].content, /材质：铂金\n主石切工：圆形明亮式[\s\S]*三个钻石\n\n必须遵守：\n金属只用铂金。$/);
+  assert.match(seen.messages[0].content, /以参数为准/);
   await assert.rejects(polish({ idea: '   ' }), /先写几个字/);
+  // 参数优先：无辅石 / 无主石写成排除项；圆环符号换成圆形明亮式；构想为空时只按参数写
+  await polish({ idea: '', params: [['类型', '排钻戒'], ['材质', '18K白金'], ['镶嵌', '主石：钻石、辅石：无辅石'], ['主石切工', '圆环符号']] });
+  const user = seen.messages[1].content;
+  assert.match(user, /主石切工：圆形明亮式/);
+  assert.doesNotMatch(user, /圆环符号/);
+  assert.match(user, /（空，只根据参数写）/);
+  assert.match(user, /必须遵守：\n不要任何辅石、碎钻或彩色点缀（直接不提，不写否定句）。\n金属只用18K白金。/);
+  assert.match(user, /类型：排钻戒\n类型说明：戒圈正面一排大小相近的圆钻/);
+  assert.match(seen.messages[0].content, /不要写「无辅石」「不设辅石」/);
+  const { TYPE_HINTS } = req('./polish.cjs');
+  const { catalog } = await import(join(DIR, 'app/dist/catalog.mjs'));
+  assert.deepEqual(Object.keys(TYPE_HINTS).sort(), [...catalog.类型[0].values].sort(), '每种类型都有结构说明');
+  assert.equal(seen.temperature, 0.4);
   await assert.rejects(createPolisher({ complete: async () => { throw new Error('402 余额不足'); } })({ idea: '三个钻石' }), /主模型没有返回润色结果：402 余额不足/);
   await assert.rejects(createPolisher({ complete: async () => '<think>只有思考</think>' })({ idea: '三个钻石' }), /内容为空/);
   assert.equal(cleanPolished('x'.repeat(2000)).length, 1500);

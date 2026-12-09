@@ -361,7 +361,7 @@ let polishing=false,ideaBeforePolish=null
 function polishActions(){
   if(!embedded)return ''
   return '<div class="polish-actions">'+(ideaBeforePolish!==null&&!polishing?btn('undo-polish','撤销','text-btn polish-undo'):'')+
-    '<button type="button" class="btn compact polish-btn" data-act="polish-idea"'+(polishing?' disabled aria-busy="true"':'')+' title="用 qiye-app 主模型把构想写成更完整的设计描述">'+icon('sparkle',15)+(polishing?'润色中…':'AI 润色')+'</button></div>'
+    '<button type="button" class="btn compact polish-btn" data-act="polish-idea"'+(polishing?' disabled aria-busy="true"':'')+' title="用 qiye-app 主模型按下方已选参数，把构想写成完整的设计描述；与参数冲突的内容以参数为准">'+icon('sparkle',15)+(polishing?'润色中…':'AI 润色')+'</button></div>'
 }
 function refreshPolishActions(){const old=$('.idea-section .polish-actions');if(old)old.outerHTML=polishActions();else $('.idea-section .section-head')?.insertAdjacentHTML('beforeend',polishActions())}
 function askHostPolish(idea){
@@ -768,7 +768,9 @@ const actions={
   'new-board':()=>submitDesign('board',true),
   async 'polish-idea'(){
     const idea=($('#idea')?.value||state.form.idea).trim()
-    if(!idea){toast('先写几个字的设计构想，再让 AI 润色');$('#idea')?.focus();return}
+    // 构想空着也能润色：只要选了参数，就按参数写一段描述
+    const picked=Object.values(state.form.choices).some(v=>v.length)
+    if(!idea&&!picked){toast('先写几个字的设计构想，或在下方选好参数，再让 AI 润色');$('#idea')?.focus();return}
     if(polishing)return
     polishing=true;refreshPolishActions()
     try{

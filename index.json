@@ -2709,7 +2709,7 @@
       "order": 645,
       "description": "戒指设计：写下构想、选金属 / 主石 / 工艺 / 风格等参数，一键生成四款候选图（LibTV · Seedream），为选定款式生成竖版参数提案，再用款式图和戒臂侧视图在 Tripo（官方国内站或阿里云百炼）生成可旋转的三维模型；项目图库按款式关联原图、提案与模型。",
       "descriptionEn": "Ring design: write an idea, pick metal, center stone, craft, style and more, and generate four candidate designs in one click (LibTV · Seedream). Create a portrait spec sheet for the design you pick, then turn the design and a band side view into a rotatable 3D model with Tripo (official China site or Alibaba Cloud Model Studio). The project gallery links each design to its source image, spec sheets and model.",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2752,11 +2752,11 @@
       },
       "capabilities": [],
       "path": "solutions/workbench-jewelry",
-      "fileCount": 158,
-      "size": 5057482,
-      "treeDigest": "2957f5bc442f470ca7daf85cdd8b8fcfedddf3add22c95dfb7f15153534a6b09",
+      "fileCount": 159,
+      "size": 5593770,
+      "treeDigest": "db434be247c0be287450ecb3ae444b0024d50885f289bc1bdb9e9c32f4342653",
       "largeAssets": [],
-      "changelog": "- 修复选了戒指类型后「已选参数」只有类型：现在选类型会带出这类戒指的推荐参数（材质、风格、表面工艺、版型、主石 / 辅石、排石、切工），十种类型各有一套，例如「装饰戒」带出 Pt950 铂金、节日礼物、哑光磨砂、圆形、高浮雕、无主石、无辅石。\n  - 已经手动选过的项不会被覆盖；换类型时，仍是上一个类型推荐值的项换成新类型的推荐值。\n  - 类型下方提示「选中后带出这类戒指的推荐参数」，带出时弹出提示；不需要的可以在「已选参数」里删掉或点「一键清除」。",
+      "changelog": "- 修复 AI 润色不按下方已选参数写：已选参数（类型、材质、风格、工艺、版型、镶嵌、排石、切工）改为硬性要求，构想里与参数冲突的内容以参数为准；不再自己加参数里没有的宝石、碎钻或彩色点缀（例如辅石选「无辅石」却写出蓝色点缀）。\n- 「圆环符号」切工交给主模型时写成「圆形明亮式」，不再出现「圆环符号切工」这样的说法。\n- 构想空着、只选了参数时也能润色，按参数写一段设计描述。\n- AI 润色按类型理解戒指结构（十种类型各有一句说明，例如排钻戒是一排大小相近的钻石并列镶嵌、这排钻石就是主体），不再把排钻戒写成单颗主石；没有的东西直接不提，不再写「不设辅石」「无辅石与额外点缀」这类否定句。\n- 「排钻戒」的推荐参数改为主石钻石（戒面一排等大圆钻，排石布局）、辅石小钻点缀，不再是「无辅石」。\n- 款式参数里排石、主石切工空着时显示「无」（生图本来就按「无」处理），不再显示「未指定」；选任一类型后镶嵌、排石、切工都有值。\n- 修复三维模型发黑。原因是 Tripo 把款式照里的暗光和偏色烤进了金属的基础色（白金实测中位数 sRGB≈82，只反射约 8% 的光，真实白金约 60–70%；黄金偏成铜色），而且金属是镜面材质（metallic 1、roughness 0），环境光再亮也照不亮：\n  - 预览加载模型后校正金属颜色：按金属度贴图找出金属部分，明暗层次取自贴图，颜色换成所选材质的真实反射色（黄金、足金、白金、铂金、银、玫瑰金），中位亮度落在真实金属的 80%，不会比真金属还亮。没选材质时看构想里写的金属，再没有就按贴图冷暖判断；双色、拼色保留贴图色相。黄金戒臂内侧被 Tripo 标成非金属的铜褐色斑块一并按金属上色。宝石不动；只改显示，不改保存的模型文件，已生成的模型重新打开即生效。\n  - 预览改用中等亮度的珠宝影棚环境光（`app/dist/assets/jewelry-studio.hdr`，由 `tools/make-studio-hdr.mjs` 生成：顶光、左右侧光、背后轮廓光，加几条暗带勾出金属弧度），曝光 1.1，替换 model-viewer 自带的 neutral 环境；白金、黄金都按「不过亮、不发黑」对照调过。\n  - Tripo 官方建模加上 `delight: true`（贴图模型 `v3.5-20260815`）：去掉款式图里拍进去的光影，不再把深色背景的暗反射烤进基础色。阿里云百炼的 Tripo 文档没有这个参数，百炼仍按原参数提交。\n- 建模用的戒臂侧视图改用 LibTV 的 Lib Image 2.6 Pro 生成（原为 Seedream 5.5；标准画质、2K、4:3，仍以款式原图为参考）。Seedream 常把侧视图画成正面或两个交叉的戒圈，Tripo 据此建出裂成两半的模型。",
       "filesRef": "index/workbench-jewelry.json"
     },
     {

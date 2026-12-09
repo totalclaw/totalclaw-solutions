@@ -94,6 +94,7 @@ test('both entry points share one private side view, two uploads and one multivi
       const body=JSON.parse(options.body)
       assert.deepEqual(body.inputs,[{front:'original'},{left:'side'}])
       assert.equal(body.model,'v3.5-20261108','官方默认用最新的 H3.5')
+      assert.equal(body.texture_version,'v3.5-20260815');assert.equal(body.delight,true,'去掉参考图里的光影，避免金属发黑')
       return ok({task_id:'task-1'})
     }
     if(url.endsWith('/tasks/task-1')){
@@ -124,7 +125,7 @@ test('both entry points share one private side view, two uploads and one multivi
   assert.equal(create[create.indexOf('--left')+1],design.node)
   assert.equal(create[create.indexOf('-p')+1],project.canvas)
   assert.match(create[create.indexOf('--prompt')+1],/纯黑背景，戒臂侧视图.*戒孔不可见.*左侧戒肩/)
-  assert.deepEqual(create.flatMap((arg,i)=>arg==='-s'?[create[i+1]]:[]).sort(),['model=Seedream 5.5','quality=2K','ratio=4:3','modeType=image2image','count=1'].sort())
+  assert.deepEqual(create.flatMap((arg,i)=>arg==='-s'?[create[i+1]]:[]).sort(),['model=Lib Image 2.6 Pro','quality=medium','resolution=2K','ratio=4:3','modeType=image2image'].sort())
   assert.deepEqual(project.items.map(item=>item.kind),['design','board'])
   assert.doesNotThrow(()=>checkModelDeletion(lib,design))
 })

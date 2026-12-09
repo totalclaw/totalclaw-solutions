@@ -17,7 +17,7 @@ const local = 'http://127.0.0.1:'+port
 // 方案内运行（qiye-app 珠宝设计工作台）：嵌进工作台，不接托管网页；宿主给一个固定的本机会话，重开不用重新连接账号
 const embed = process.env.FORMA_EMBED === '1'
 const hosted = embed ? '' : 'https://forma-ring-atelier-k8m2.candidbuddy10.chatgpt.site'
-const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.mjs':'application/javascript; charset=utf-8','.js':'application/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.zip':'application/zip'}
+const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.mjs':'application/javascript; charset=utf-8','.js':'application/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.zip':'application/zip','.hdr':'application/octet-stream'}
 const sessionsDir = join(data,'profiles')
 mkdirSync(sessionsDir,{recursive:true,mode:0o700})
 const allowed = new Set([local,'http://localhost:'+port,...(hosted?[hosted]:[])])
