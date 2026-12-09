@@ -2,7 +2,7 @@ import {createHash, randomUUID} from 'node:crypto'
 import {mkdirSync, existsSync, readFileSync, writeFileSync, renameSync, readdirSync, rmSync} from 'node:fs'
 import {dirname,join,resolve} from 'node:path'
 import {validateSpec} from '../dist/catalog.mjs'
-import {designPrompt, boardPrompt} from './prompts.mjs'
+import {designPrompt, boardPrompt, sideViewPrompt} from './prompts.mjs'
 import {problem, run} from './cli.mjs'
 import {designTasks} from './design-tasks.mjs'
 
@@ -145,7 +145,6 @@ async function collect(lib, project, item, env) {
   delete item.error;delete item.downloadStartedAt
   lib.save()
 }
-const sidePrompt='纯黑背景，戒臂侧视图（侧缘朝向镜头）：镜头从一侧戒肩水平看向另一侧。戒圈侧对镜头，投影为一条竖直窄带，戒孔不可见；顶部清楚展示镶座高度和镶爪向上张开的轮廓。取左侧视角，从左侧戒肩看向右侧戒肩。'
 export async function prepareModelSideView(project,source,dir,env) {
   if (!source.node || source.kind!=='design' || source.status!=='done' || source.deletePending) throw problem('缺少可引用的 LibTV 款式原图。',409)
   mkdirSync(dir,{recursive:true})
@@ -153,7 +152,7 @@ export async function prepareModelSideView(project,source,dir,env) {
   const record=readJson(file,{})
   if (!record.node) {
     const args=['node','create','模型参考 · 戒臂侧视图 · '+randomUUID(),'-p',project.canvas,'-t','image',
-      '--prompt',sidePrompt,'-s','model=Lib Image 2.6 Pro','-s','quality=medium','-s','resolution=2K','-s','ratio=4:3','-s','modeType=image2image','--left',source.node]
+      '--prompt',sideViewPrompt(source.spec),'-s','model=Lib Image 2.6 Pro','-s','quality=medium','-s','resolution=2K','-s','ratio=4:3','-s','modeType=image2image','--left',source.node]
     const created=await withCanvasWrite(project.canvas,()=>run(args,{env}))
     record.node=created.newNodeKey || created.nodeKey
     if (!record.node) throw problem('LibTV 尚未返回模型参考图节点。',502)
