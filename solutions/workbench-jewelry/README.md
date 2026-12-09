@@ -37,7 +37,7 @@
 - **LibTV**：安装官方 LibTV CLI。安装脚本默认装到 `~/.libtv/libtv`，本方案会自动找到；也可以把 `libtv`（Windows 为 `libtv.exe`）放在工作目录 `jewelry/` 下，或设置环境变量 `LIBTV_CLI`。在导航「模型设置」里选择「使用本机已登录账号」，或「登录其他 LibTV 账号」（授权页在系统浏览器打开）。
 - **3D 建模**：「模型设置 → 3D 建模服务」二选一，两家的密钥分别保存在 `jewelry/data/accounts/<账号>/`，当前用哪家记在 `model-provider.json`。
   - **Tripo 官方（国内站）**：`tripo-key.txt`；也可以在启动 qiye-app 前设置环境变量 `TRIPO_API_KEY`，或把密钥写进 `jewelry/local/tripo-key.txt`。上传两张参考图后调用 `multiview-to-model`。
-  - **阿里云百炼**：`bailian-key.txt`（只认这里保存的，不读 `DASHSCOPE_API_KEY`）。实现见 `app/server/bailian.mjs`：`POST /api/v1/services/aigc/video-generation/3d-generation`（`X-DashScope-Async: enable`，模型 `Tripo/Tripo-H3.1`，`input.images` 为正 / 左 / 空 / 空），`GET /api/v1/tasks/{id}` 查询，取 `output.results[].pbr_model_url`。默认 `https://dashscope.aliyuncs.com`，填了业务空间 ID 时用 `https://<ID>.cn-beijing.maas.aliyuncs.com`。百炼只收图片地址：先用 LibTV 节点的 CDN 地址（不带凭据能读到 PNG / JPEG 才用），否则上传到百炼临时存储得到 `oss://`，提交时加 `X-DashScope-OssResourceResolve: enable`。
+  - **阿里云百炼**：`bailian-key.txt`（只认这里保存的，不读 `DASHSCOPE_API_KEY`）。实现见 `app/server/bailian.mjs`：`POST /api/v1/services/aigc/video-generation/3d-generation`（`X-DashScope-Async: enable`，模型先试 `Tripo/Tripo-H3.5`，百炼返回「Model not exist」（不建任务）时退回 `Tripo/Tripo-H3.1` 并在一小时内直接用 H3.1，`input.images` 为正 / 左 / 空 / 空），`GET /api/v1/tasks/{id}` 查询，取 `output.results[].pbr_model_url`。默认 `https://dashscope.aliyuncs.com`，填了业务空间 ID 时用 `https://<ID>.cn-beijing.maas.aliyuncs.com`。百炼只收图片地址：先用 LibTV 节点的 CDN 地址（不带凭据能读到 PNG / JPEG 才用），否则上传到百炼临时存储得到 `oss://`，提交时加 `X-DashScope-OssResourceResolve: enable`。
 
 ## 测试
 

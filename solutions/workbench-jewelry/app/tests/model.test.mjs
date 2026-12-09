@@ -91,7 +91,10 @@ test('both entry points share one private side view, two uploads and one multivi
       return ok({file_token:'side'})
     }
     if(url.endsWith('/generation/multiview-to-model')){
-      assert.deepEqual(JSON.parse(options.body).inputs,[{front:'original'},{left:'side'}]);return ok({task_id:'task-1'})
+      const body=JSON.parse(options.body)
+      assert.deepEqual(body.inputs,[{front:'original'},{left:'side'}])
+      assert.equal(body.model,'v3.5-20261108','官方默认用最新的 H3.5')
+      return ok({task_id:'task-1'})
     }
     if(url.endsWith('/tasks/task-1')){
       progress.push(1)
@@ -216,4 +219,25 @@ test('retry after an incomplete upload reuses the finished side view',async t=>{
   assert.equal(jobs,1)
   assert.equal(sideUploads,2)
   assert.equal(cli.filter(call=>call.args.includes('--run')).length,1)
+})
+
+test('官方 Tripo：H3.5 被以参数错误拒收（不建任务）时改用 H3.1 再提交一次；额度不足等其它错误不重试',async t=>{
+  for (const [reject,expectModels,expected] of [
+    [Response.json({code:1004,message:'model invalid'},{status:400}),['v3.5-20261108','v3.1-20260211'],'queued'],
+    [Response.json({code:2010,message:'balance'},{status:402}),['v3.5-20261108'],'failed']]) {
+    const {lib,project}=fixture(t)
+    mockSideView(t)
+    const models=[]
+    t.mock.method(globalThis,'fetch',async(url,options)=>{
+      if (url.endsWith('/files')) return ok({file_token:options.body.get('file').name})
+      assert.ok(url.endsWith('/generation/multiview-to-model'),url)
+      models.push(JSON.parse(options.body).model)
+      return models.length===1 ? reject.clone() : ok({task_id:'fallback-task'})
+    })
+    await startModel(lib,project,'b')
+    await waitForResult(lib,project,expected)
+    assert.deepEqual(models,expectModels)
+    if (expected==='queued') assert.equal(JSON.parse(readFileSync(join(lib.dir,'d','tripo.json'),'utf8')).model,'v3.1-20260211')
+    t.mock.restoreAll()
+  }
 })

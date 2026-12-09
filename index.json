@@ -2709,7 +2709,7 @@
       "order": 645,
       "description": "戒指设计：写下构想、选金属 / 主石 / 工艺 / 风格等参数，一键生成四款候选图（LibTV · Seedream），为选定款式生成竖版参数提案，再用款式图和戒臂侧视图在 Tripo（官方国内站或阿里云百炼）生成可旋转的三维模型；项目图库按款式关联原图、提案与模型。",
       "descriptionEn": "Ring design: write an idea, pick metal, center stone, craft, style and more, and generate four candidate designs in one click (LibTV · Seedream). Create a portrait spec sheet for the design you pick, then turn the design and a band side view into a rotatable 3D model with Tripo (official China site or Alibaba Cloud Model Studio). The project gallery links each design to its source image, spec sheets and model.",
-      "version": "1.0.1",
+      "version": "1.0.3",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2753,10 +2753,10 @@
       "capabilities": [],
       "path": "solutions/workbench-jewelry",
       "fileCount": 158,
-      "size": 5050258,
-      "treeDigest": "5b5bfb28fb1303d45af52f0e18c3d845002cc4ae0797077d258aba870b403687",
+      "size": 5057482,
+      "treeDigest": "2957f5bc442f470ca7daf85cdd8b8fcfedddf3add22c95dfb7f15153534a6b09",
       "largeAssets": [],
-      "changelog": "- 方案名改为「泰途珠宝设计工作台」（与页面顶部标识一致；「FORMA 珠宝设计工作台」保留为别名，搜得到）。\n- 改为按账号开通：需要管理员在 totalclaw-web 后台的方案权限里给账号开通后才显示。",
+      "changelog": "- 修复选了戒指类型后「已选参数」只有类型：现在选类型会带出这类戒指的推荐参数（材质、风格、表面工艺、版型、主石 / 辅石、排石、切工），十种类型各有一套，例如「装饰戒」带出 Pt950 铂金、节日礼物、哑光磨砂、圆形、高浮雕、无主石、无辅石。\n  - 已经手动选过的项不会被覆盖；换类型时，仍是上一个类型推荐值的项换成新类型的推荐值。\n  - 类型下方提示「选中后带出这类戒指的推荐参数」，带出时弹出提示；不需要的可以在「已选参数」里删掉或点「一键清除」。",
       "filesRef": "index/workbench-jewelry.json"
     },
     {

@@ -4,7 +4,7 @@
   "id": "workbench-jewelry",
   "name": "泰途珠宝设计工作台",
   "aliases": ["珠宝设计工作台", "FORMA 珠宝设计工作台", "FORMA 戒指设计工作台", "戒指设计工作台", "jewelry-workbench", "FORMA"],
-  "version": "1.0.1",
+  "version": "1.0.3",
   "kind": "workbench",
   "category": "珠宝设计",
   "icon": "icon-solutions",

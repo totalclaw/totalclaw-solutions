@@ -99,7 +99,7 @@ test('百炼建模：LibTV 原图可公开读取时直接给地址，正视图 +
   const {lib,project}=fixture(t)
   writeFileSync(join(lib.dir,'bailian-key.txt'),'sk-bailian-test-1')
   writeFileSync(join(lib.dir,'model-provider.json'),JSON.stringify({provider:'bailian',workspace:''}))
-  const cli=mockLibtv(t), model=glb(), calls=[]
+  const cli=mockLibtv(t), model=glb(), calls=[], submitted=[]
   let polls=0
   t.mock.method(globalThis,'fetch',async(url,options={})=>{
     calls.push(url)
@@ -108,6 +108,9 @@ test('百炼建模：LibTV 原图可公开读取时直接给地址，正视图 +
       return new Response(png)
     }
     if (url==='https://dashscope.aliyuncs.com/api/v1/services/aigc/video-generation/3d-generation') {
+      submitted.push(JSON.parse(options.body).model)
+      // 百炼还没上架 H3.5：提交即拒收，不建任务
+      if (JSON.parse(options.body).model==='Tripo/Tripo-H3.5') return json({request_id:'r0',code:'InvalidParameter',message:'Model not exist.'},400)
       assert.equal(options.headers['X-DashScope-Async'],'enable')
       assert.equal(options.headers['X-DashScope-OssResourceResolve'],undefined,'直接用公开地址时不需要解析 oss://')
       assert.equal(options.headers.Authorization,'Bearer sk-bailian-test-1')
@@ -131,6 +134,8 @@ test('百炼建模：LibTV 原图可公开读取时直接给地址，正视图 +
   assert.ok(running.progress>=10 && running.progress<=95,'百炼没有进度值，按已用时间估')
   const record=JSON.parse(readFileSync(join(lib.dir,'d','tripo.json'),'utf8'))
   assert.equal(record.provider,'bailian');assert.equal(record.taskId,'bl-task-1')
+  assert.deepEqual(submitted,['Tripo/Tripo-H3.5','Tripo/Tripo-H3.1'],'先试 H3.5，百炼没有时退回 H3.1')
+  assert.equal(record.model,'Tripo/Tripo-H3.1')
   await waitFor(lib,project,'done')
   assert.deepEqual(readFileSync(modelPath(lib,project,'d')),model)
   assert.ok(cli.some(args=>args[0]==='node' && args[1]==='design-node' && args.includes('-p')))
@@ -145,7 +150,7 @@ test('百炼建模：LibTV 地址取不到时改传百炼临时存储，提交�
   const uploads=[]
   t.mock.method(globalThis,'fetch',async(url,options={})=>{
     if (url.startsWith('https://cdn.libtv.example/')) return new Response('forbidden',{status:403})
-    if (url.startsWith('https://dashscope.aliyuncs.com/api/v1/uploads?action=getPolicy&model=Tripo%2FTripo-H3.1')) {
+    if (url.startsWith('https://dashscope.aliyuncs.com/api/v1/uploads?action=getPolicy&model=Tripo%2FTripo-H3.')) {
       return json({data:{upload_host:'https://dashscope-file.oss.example',upload_dir:'dashscope-instant/u/2026-12-09/x',oss_access_key_id:'id',signature:'sig',policy:'pol',x_oss_object_acl:'private',x_oss_forbid_overwrite:'true'}})
     }
     if (url==='https://dashscope-file.oss.example') {
@@ -156,9 +161,10 @@ test('百炼建模：LibTV 地址取不到时改传百炼临时存储，提交�
       return new Response('',{status:200})
     }
     if (url.endsWith('/3d-generation')) {
+      if (JSON.parse(options.body).model==='Tripo/Tripo-H3.5') return json({code:'InvalidParameter',message:'Model not exist.'},400)
       assert.equal(options.headers['X-DashScope-OssResourceResolve'],'enable')
       const images=JSON.parse(options.body).input.images
-      assert.deepEqual(images.slice(0,2).map(i=>i.file_token),uploads.map(k=>'oss://'+k))
+      assert.deepEqual(images.slice(0,2).map(i=>i.file_token),uploads.slice(-2).map(k=>'oss://'+k),'换模型后用重新上传的那两张')
       return json({output:{task_id:'bl-task-2',task_status:'PENDING'}})
     }
     if (url.endsWith('/tasks/bl-task-2')) return json({output:{task_status:'FAILED',code:'InvalidParameter',message:'image too small'}})
@@ -169,7 +175,7 @@ test('百炼建模：LibTV 地址取不到时改传百炼临时存储，提交�
   for (let i=0;i<200;i++) {state=modelStatus(lib,project,'d');if (state.status==='failed') break;await pause(25)}
   assert.equal(state.status,'failed')
   assert.match(state.error,/百炼建模失败：image too small/)
-  assert.equal(uploads.length,2)
+  assert.equal(uploads.length,2,'上一条测试已记下百炼没有 H3.5，一小时内直接用 H3.1，不多传一遍')
   assert.ok(uploads.every(k=>k.startsWith('dashscope-instant/u/2026-12-09/x/')))
 })
 
@@ -184,4 +190,15 @@ test('百炼任务失败原因：没开通 Tripo 给出开通步骤，其它原�
   assert.equal(off.status,'failed')
   assert.match(off.error,/还没有开通 Tripo 3D.*立即开通.*模型授权/)
   assert.equal((await pollBailian(cred,'other')).error,'阿里云百炼建模失败：image too small')
+})
+
+test('百炼模型顺序：先 H3.5 后 H3.1；记下 H3.5 不存在后一小时内只用 H3.1，过后再试',async()=>{
+  const {BAILIAN_MODELS,bailianModels,markBailianModelMissing,bailianModelMissing}=await import('../server/bailian.mjs')
+  assert.deepEqual(BAILIAN_MODELS,['Tripo/Tripo-H3.5','Tripo/Tripo-H3.1'])
+  const now=Date.now()+10*3600000
+  markBailianModelMissing('Tripo/Tripo-H3.5',now)
+  assert.deepEqual(bailianModels(now+1000),['Tripo/Tripo-H3.1'])
+  assert.deepEqual(bailianModels(now+3600001),BAILIAN_MODELS)
+  assert.ok(bailianModelMissing({code:'InvalidParameter',detail:'Model not exist.'}))
+  assert.ok(!bailianModelMissing({code:'InvalidParameter',detail:'input must contain prompt, image, or images'}))
 })

@@ -29,6 +29,35 @@ export const defaults = {
   metal: ['18K黄金'], type: ['默认戒指'], style: ['高级珠宝'], craft: [], detail: [], finish: ['镜面抛光','高亮边缘'],
   outline: ['圆润饱满'], structure: [], layers: [], stone: ['坦桑石'], accent: ['小钻点缀'], setting: ['主辅石'], cut: ['椭圆形']
 }
+// 选戒指类型时带出的推荐参数（每项都必须是上面目录里的值）。只填用户还没选的项，
+// 以及仍是上一个类型推荐值、用户没动过的项；用户自己选过的不动。「默认戒指」沿用 defaults
+const p = (metal, style, finish, outline, structure, layers, stone, accent, setting, cut, craft = []) =>
+  ({metal: [metal], style: [style], craft, detail: [], finish, outline: [outline], structure: structure ? [structure] : [], layers: layers ? [layers] : [],
+    stone: [stone], accent: [accent], setting: setting ? [setting] : [], cut: cut ? [cut] : []})
+export const typePresets = {
+  默认戒指: (({type, ...rest}) => ({...rest, detail: [], structure: [], layers: []}))(defaults),
+  单头女戒: p('Pt950铂金', '婚嫁礼赠', ['镜面抛光', '高亮边缘'], '纤细轻巧', '默认', '', '钻石', '无辅石', '单主石', '圆环符号'),
+  常规女戒: p('18K玫瑰金', '轻奢日常', ['镜面抛光'], '纤细轻巧', '默认', '', '钻石', '小钻点缀', '主辅石', '圆环符号'),
+  常规男戒: p('18K白金', '高级珠宝', ['拉丝纹理', '高亮边缘'], '方圆结合', '默认', '扁平化', '无主石', '无辅石', '', ''),
+  素圈戒: p('足金', '轻奢日常', ['镜面抛光'], '圆润饱满', '默认', '扁平化', '无主石', '无辅石', '', '', ['古法金']),
+  开口戒: p('18K黄金', '年轻时尚', ['镜面抛光'], '异形轮廓', '可开合', '', '珍珠', '无辅石', '单主石', ''),
+  宽版戒: p('18K白金', '年轻时尚', ['拉丝纹理', '高亮边缘'], '宽厚版型', '默认', '浅浮雕', '无主石', '无辅石', '', ''),
+  装饰戒: p('Pt950铂金', '节日礼物', ['哑光磨砂'], '圆形', '默认', '高浮雕', '无主石', '无辅石', '', ''),
+  排钻戒: p('18K白金', '婚嫁礼赠', ['镜面抛光', '高亮边缘'], '纤细轻巧', '默认', '', '钻石', '无辅石', '排石布局', '圆环符号'),
+  围镶戒: p('Pt950铂金', '彩宝设计', ['镜面抛光', '高亮边缘'], '圆润饱满', '默认', '', '蓝宝石', '小钻点缀', '围镶布局', '圆环符号'),
+}
+/** 换类型：返回新的 choices。空着的项、仍等于上一个类型推荐值的项换成新类型的推荐值；其余（用户自己选的）不动 */
+export function applyTypePreset(choices, type, previousType) {
+  const next = typePresets[type], prev = previousType ? typePresets[previousType] : null
+  const out = {...choices, type: [type]}
+  if (!next) return out
+  const same = (a = [], b = []) => a.length === b.length && a.every((v, i) => v === b[i])
+  for (const [field, values] of Object.entries(next)) {
+    const current = choices[field] || []
+    if (!current.length || (prev && same(current, prev[field]))) out[field] = [...values]
+  }
+  return out
+}
 export function validateSpec(spec) {
   if (!spec || typeof spec.idea !== 'string' || spec.idea.length > 1500 || !spec.choices) throw new Error('请检查设计构想和参数。')
   const choices = {}

@@ -8,7 +8,7 @@ import {pipeline} from 'node:stream/promises'
 import {hash, prepareModelSideView, readJson, writeJson} from './studio.mjs'
 import {problem} from './cli.mjs'
 import {modelPhoto} from './model-photo.mjs'
-import {validWorkspace,verifyBailian,libtvPublicImage,bailianTempUpload,submitBailian,pollBailian} from './bailian.mjs'
+import {validWorkspace,verifyBailian,libtvPublicImage,bailianTempUpload,submitBailian,pollBailian,bailianModels,bailianModelMissing,markBailianModelMissing} from './bailian.mjs'
 
 const base = 'https://openapi.tripo3d.com/v3'
 const localKey = process.env.FORMA_LOCAL_DIR ? join(process.env.FORMA_LOCAL_DIR,'tripo-key.txt') : fileURLToPath(new URL('../.local/tripo-key.txt',import.meta.url))
@@ -84,7 +84,8 @@ async function request(key,path,options={}) {
   if (res.ok && payload?.code==null) throw problem('Tripo 未返回可识别的回执。',502)
   if (!res.ok || payload?.code !== 0) {
     const message = {401:'Tripo 国内站密钥无效，请更新密钥。',403:'Tripo 账户没有此操作权限。',402:'Tripo 账户额度不足。',429:'Tripo 请求较多，请稍后再试。'}[res.status]
-    throw problem(message || 'Tripo 请求失败' + (payload?.code ? '（'+payload.code+'）' : '')+'。',res.ok ? 422 : res.status)
+    throw Object.assign(problem(message || 'Tripo 请求失败' + (payload?.code ? '（'+payload.code+'）' : '')+'。',res.ok ? 422 : res.status),
+      {code:payload?.code,detail:String(payload?.message || '').slice(0,300)})
   }
   return payload.data
 }
@@ -223,24 +224,37 @@ async function uploadPhoto(key,{bytes,mime},name) {
   return result.file_token
 }
 /** 百炼只收图片地址：LibTV 原图能公开读取就直接用，否则转成 JPEG / PNG 传到百炼临时存储 */
-async function bailianImage(cred,project,node,file,mime,name,env) {
+async function bailianImage(cred,project,node,file,mime,name,env,model) {
   if (['image/png','image/jpeg'].includes(mime)) {
     const direct=await libtvPublicImage(project.canvas,node,env)
     if (direct) return direct
   }
-  return bailianTempUpload(cred,await modelPhoto(file,mime),name)
+  return bailianTempUpload(cred,await modelPhoto(file,mime),name,model)
 }
+// Tripo 官方：最新 H3.5（v3.5-20261108，公开预览）。多视图接口的文档对 H3.5 前后不一，
+// 若 Tripo 以参数错误拒收（不建任务、不计费），改用 H3.1 再提交一次
+export const TRIPO_MODELS=['v3.5-20261108','v3.1-20260211']
+const tripoParamRejected=err=>err?.status===400 || err?.status===422 || [1004,2001,2002].includes(Number(err?.code))
 async function submitToBailian(lib,project,dir,source,cred,env,attempt) {
   let submitting=false
   try {
     const side=await prepareModelSideView(project,source,join(dir,'model-inputs',attempt),env)
     save(dir,{attempt,status:'uploading',provider:'bailian'})
-    const front=await bailianImage(cred,project,source.node,join(dir,source.file),source.mime,'design',env)
-    const left=await bailianImage(cred,project,side.node,side.path,side.mime,'side',env)
-    save(dir,{attempt,status:'submitting',provider:'bailian'})
-    submitting=true
-    const taskId=await submitBailian(cred,front,left)
-    const result=save(dir,{taskId,status:'queued',progress:3,provider:'bailian',workspace:cred.workspace,submittedAt:Date.now()})
+    let taskId,model
+    for (const candidate of bailianModels()) {
+      // 临时存储的文件按模型发放，换模型时重新上传（LibTV 公开原图不受影响）
+      const front=await bailianImage(cred,project,source.node,join(dir,source.file),source.mime,'design',env,candidate)
+      const left=await bailianImage(cred,project,side.node,side.path,side.mime,'side',env,candidate)
+      save(dir,{attempt,status:'submitting',provider:'bailian'})
+      submitting=true
+      try {taskId=await submitBailian(cred,front,left,candidate);model=candidate;break}
+      catch (err) {
+        if (!bailianModelMissing(err) || candidate===bailianModels().at(-1)) throw err
+        markBailianModelMissing(candidate)
+        submitting=false
+      }
+    }
+    const result=save(dir,{taskId,model,status:'queued',progress:3,provider:'bailian',workspace:cred.workspace,submittedAt:Date.now()})
     schedule(lib,dir,bailianPollMs)
     return result
   } catch (err) {
@@ -260,10 +274,19 @@ async function submit(lib,project,dir,source,key,env,attempt) {
     const left=await uploadPhoto(key,sidePhoto,'side')
     save(dir,{attempt,status:'submitting'})
     submitting=true
-    const task=await request(key,'/generation/multiview-to-model',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({inputs:[{front},{left}],model:'v3.1-20260211',orientation:'align_image',texture:true,pbr:true,texture_quality:'standard'})})
+    let task,model
+    for (const candidate of TRIPO_MODELS) {
+      try {
+        task=await request(key,'/generation/multiview-to-model',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({inputs:[{front},{left}],model:candidate,orientation:'align_image',texture:true,pbr:true,texture_quality:'standard'})})
+        model=candidate
+        break
+      } catch (err) {
+        if (!tripoParamRejected(err) || candidate===TRIPO_MODELS.at(-1)) throw err
+      }
+    }
     if (typeof task?.task_id!=='string' || !task.task_id) throw problem('Tripo 未返回任务编号。',502)
-    const result=save(dir,{taskId:task.task_id,status:'queued'})
+    const result=save(dir,{taskId:task.task_id,model,status:'queued'})
     schedule(lib,dir,500)
     return result
   } catch (err) {

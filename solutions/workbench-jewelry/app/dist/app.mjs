@@ -1,4 +1,4 @@
-import {catalog,infoRows,validateSpec} from './catalog.mjs'
+import {catalog,infoRows,validateSpec,applyTypePreset,typePresets} from './catalog.mjs'
 import {icon} from './icons.mjs'
 import {stage,mountStage} from './viewer.mjs'
 import {mountModel} from './model-preview.mjs'
@@ -123,7 +123,7 @@ function tripoSettings(){
     const choice=state.providerChoice||mp.active,bailian=choice==='bailian',saved=!!mp[choice],inUse=saved&&mp.active===choice
     const names={tripo:'Tripo 官方（国内站）',bailian:'阿里云百炼'}
     content='<div class="provider-switch" role="radiogroup" aria-label="建模服务">'+['tripo','bailian'].map(p=>'<label class="'+(p===choice?'active':'')+'"><input type="radio" name="model-provider" value="'+p+'"'+(p===choice?' checked':'')+'>'+names[p]+(mp[p]&&mp.active===p?'<span class="provider-tag">使用中</span>':'')+'</label>').join('')+'</div>'+
-      '<p class="helper provider-note">'+(bailian?'通过阿里云百炼调用 Tripo 3D（H3.1），请使用华北 2（北京）地域的 API Key，费用计入百炼账号。':'直接调用 Tripo 国内站，费用计入 Tripo 账号。')+'</p>'+
+      '<p class="helper provider-note">'+(bailian?'通过阿里云百炼调用 Tripo 3D：优先用最新的 H3.5，百炼尚未上架时自动用 H3.1。请使用华北 2（北京）地域的 API Key，费用计入百炼账号。':'直接调用 Tripo 国内站的最新模型 H3.5（预览版），费用计入 Tripo 账号。')+'</p>'+
       '<form class="tripo-key-form" data-provider="'+choice+'" data-saved="'+(saved?'1':'')+'"><div><label for="tripo-api-key">'+(bailian?'百炼 API Key':'国内站 API Key')+'</label><div class="tripo-key-field">'+
       '<input id="tripo-api-key" class="masked" type="text" '+(saved?'placeholder="'+savedKeyMask+'"':'required')+' autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off" data-1p-ignore data-lpignore="true" aria-describedby="tripo-key-status">'+
       '<button type="button" class="icon-btn key-paste" aria-label="从剪贴板粘贴" title="从剪贴板粘贴" aria-controls="tripo-api-key">'+icon('paste',18)+'</button>'+
@@ -331,7 +331,7 @@ function paramsHTML(){
         '<img class="choice-photo" src="'+image+'" alt="" draggable="false">'+
         '<span class="choice-name">'+esc(v)+'</span>'+
         (on?'<span class="choice-check">'+icon('check',10)+'</span>':'')+'</button>'
-    }).join('')+'</div><div class="choice-note">'+(g.limit>1?'最多可选 '+g.limit+' 项':'单选')+'</div></div>'
+    }).join('')+'</div><div class="choice-note">'+(g.limit>1?'最多可选 '+g.limit+' 项':g.field==='type'?'单选 · 选中后带出这类戒指的推荐参数，已手动选过的项不变':'单选')+'</div></div>'
 }
 const categoryByField=new Map()
 for(const [category,groups] of Object.entries(catalog)){
@@ -834,6 +834,14 @@ document.addEventListener('click',async e=>{
   if(el.dataset.choice){
     const g=catalog[state.tab][state.sub],v=el.dataset.choice,list=state.form.choices[g.field]
     if(list.includes(v))state.form.choices[g.field]=list.filter(x=>x!==v)
+    else if(g.field==='type'){
+      // 选类型时带出这类戒指的推荐参数；用户自己选过的项保留
+      const before=JSON.stringify(state.form.choices)
+      state.form.choices=applyTypePreset(state.form.choices,v,list[0])
+      updateChoices()
+      if(JSON.stringify(state.form.choices)!==before && typePresets[v])toast('已带出「'+v+'」的推荐参数，可在各分类里调整')
+      return
+    }
     else if(g.limit===1)state.form.choices[g.field]=[v]
     else if(list.length<g.limit)list.push(v)
     else return toast(g.name+'最多选择 '+g.limit+' 项')

@@ -4,7 +4,17 @@
 import {randomUUID} from 'node:crypto'
 import {problem, run} from './cli.mjs'
 
-export const BAILIAN_MODEL = 'Tripo/Tripo-H3.1'
+// 先用最新的 Tripo H3.5；百炼还没上架时（提交即返回 InvalidParameter「Model not exist」，不建任务、不计费）退回 H3.1。
+// 退回后一小时内直接用 H3.1，不再每次多试一回
+export const BAILIAN_MODELS = ['Tripo/Tripo-H3.5', 'Tripo/Tripo-H3.1']
+export const BAILIAN_MODEL = BAILIAN_MODELS.at(-1)
+const unavailable = new Map()
+export const bailianModelMissing = err => err?.code === 'InvalidParameter' && /model\s+not\s+exist/i.test(String(err?.detail || ''))
+export function bailianModels(now = Date.now()) {
+  const list = BAILIAN_MODELS.filter(m => !(unavailable.get(m) > now))
+  return list.length ? list : [BAILIAN_MODEL]
+}
+export function markBailianModelMissing(model, now = Date.now()) { unavailable.set(model, now + 3600000) }
 const CREATE = '/api/v1/services/aigc/video-generation/3d-generation'
 const UPLOAD_BASE = 'https://dashscope.aliyuncs.com'
 const WORKSPACE = /^[A-Za-z0-9-]{3,64}$/
@@ -31,10 +41,11 @@ const known = {
 function failure(status, payload) {
   const code = String(payload?.code || '')
   const hit = known[code] || Object.entries(known).find(([k]) => code.startsWith(k + '.'))?.[1]
-  if (hit) return problem(hit[1], hit[0])
-  if (status === 401) return problem(known.InvalidApiKey[1], 401)
-  if (status === 429) return problem(known.Throttling[1], 429)
-  return problem('阿里云百炼请求失败' + (code ? '（' + code + '）' : '') + '。', status >= 400 && status < 600 ? status : 502)
+  const tag = err => Object.assign(err, {code, detail: String(payload?.message || '').slice(0, 300)})
+  if (hit) return tag(problem(hit[1], hit[0]))
+  if (status === 401) return tag(problem(known.InvalidApiKey[1], 401))
+  if (status === 429) return tag(problem(known.Throttling[1], 429))
+  return tag(problem('阿里云百炼请求失败' + (code ? '（' + code + '）' : '') + '。', status >= 400 && status < 600 ? status : 502))
 }
 async function call({key, workspace}, path, {method = 'GET', body, headers = {}} = {}) {
   let res
@@ -83,10 +94,10 @@ export async function libtvPublicImage(canvas, node, env) {
 }
 
 /** 百炼临时存储（48 小时有效）：取上传凭证 → 传到 OSS → oss:// 地址；调用模型时要带 X-DashScope-OssResourceResolve */
-export async function bailianTempUpload({key}, {bytes, mime}, name) {
+export async function bailianTempUpload({key}, {bytes, mime}, name, model = BAILIAN_MODEL) {
   let res
   try {
-    res = await fetch(UPLOAD_BASE + '/api/v1/uploads?action=getPolicy&model=' + encodeURIComponent(BAILIAN_MODEL),
+    res = await fetch(UPLOAD_BASE + '/api/v1/uploads?action=getPolicy&model=' + encodeURIComponent(model),
       {headers: {Authorization: 'Bearer ' + key}, redirect: 'error', signal: AbortSignal.timeout(30000)})
   } catch { throw problem('暂时无法连接阿里云百炼，请稍后重试。', 503) }
   const payload = await res.json().catch(() => null)
@@ -110,10 +121,10 @@ export async function bailianTempUpload({key}, {bytes, mime}, name) {
 }
 
 /** 提交多图建模：正视图 + 左视图，另两格留空 */
-export async function submitBailian(cred, front, left) {
+export async function submitBailian(cred, front, left, model = BAILIAN_MODEL) {
   const headers = {'X-DashScope-Async': 'enable', ...(front.oss || left.oss ? {'X-DashScope-OssResourceResolve': 'enable'} : {})}
   const payload = await call(cred, CREATE, {method: 'POST', headers, body: {
-    model: BAILIAN_MODEL,
+    model,
     input: {images: [{type: front.type, file_token: front.url}, {type: left.type, file_token: left.url}, {}, {}]},
     parameters: {texture: true, pbr: true, texture_quality: 'standard', orientation: 'align_image'},
   }})
