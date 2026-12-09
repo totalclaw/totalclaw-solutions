@@ -837,7 +837,8 @@ export function createToolPages(o){
       md.shared=shared?.envs||{}
       md.kinds=(media?.kinds||[]).filter(k=>OWN_KINDS.includes(k.kind)).sort((x,y)=>OWN_KINDS.indexOf(x.kind)-OWN_KINDS.indexOf(y.kind))
       md.active=main?.active?.provider?main.active:null
-      md.providers=(main?.providers||[]).filter(x=>x.configured||x.id===main?.active?.provider)
+      // 已配置的排前面；没配置过的也列出来（选了就填 API Key），本机 / 自定义这类填不了 Key 的只列已配置的
+      md.providers=(main?.providers||[]).filter(x=>x.configured||x.id===main?.active?.provider||!x.keyless).sort((x,y)=>(y.configured?1:0)-(x.configured?1:0))
       md.dsConfigured=!!(main?.providers||[]).find(x=>x.id==='deepseek'&&x.configured)
     }catch(err){md.kinds=null;md.error=err.message}
     md.loaded=true
@@ -851,11 +852,20 @@ export function createToolPages(o){
   const syncable=()=>(md.kinds||[]).filter(k=>!k.activeProvider).map(k=>({k,p:k.providers.find(p=>p.featured&&coverable(p))||k.providers.find(coverable)})).filter(x=>x.p)
 
   // ── 本地模型（人脸检测、中文图文向量、人像抠图）：下载安装 / 取消 / 删除，各功能用本地还是在线 ──
-  const ml={state:null,error:'',note:'',confirm:'',focus:'',flash:'',timer:0,busy:''}
+  const ml={state:null,error:'',note:'',confirm:'',focus:'',flash:'',timer:0,busy:'',online:null,arkEdit:false,arkConfirm:''}
+  // 素材语义搜索的在线向量：没填模型名称时用的默认模型（和 semantic-search.mjs 的 ONLINE_MODEL 一致）
+  const SEARCH_ONLINE_MODEL='doubao-embedding-vision-251215'
+  /** 在线向量现在能不能用（主进程看有没有火山方舟密钥）；不在企业助手里打开时为 null */
+  async function probeOnline(){
+    if(!ml.state?.host){ml.online=null;return}
+    const model=ml.state.prefs?.searchOnline?.model||SEARCH_ONLINE_MODEL
+    try{const r=await api('/api/search/embed-online',{probe:true,model});ml.online={ready:!!r.ready,message:r.message||''}}catch(err){ml.online={ready:false,message:err.message}}
+  }
   const ML_USE={face:'人脸跟随裁剪（智能裁剪 → 跟随人脸）',search:'素材语义搜索（用一句话找镜头）',matting:'AI 抠像（绿幕抠像 → AI 抠像，普通背景的人像视频）'}
   const mb=n=>n>=1024*1024?(Math.round(n/1024/1024*10)/10)+' MB':Math.max(1,Math.round(n/1024))+' KB'
   async function loadLocal(){
     try{ml.state=await modelsState(true);ml.error=''}catch(err){ml.error=err.message}
+    if(!ml.state?.models?.some(m=>m.state==='downloading'))await probeOnline()
     pollLocal()
   }
   /** 有模型在下载就每秒刷新一次；正在输入在线模型名称时不重画（免得打断输入） */
@@ -874,6 +884,39 @@ export function createToolPages(o){
     void show('models')
   }
   setModelsOpener(openModels)
+  /** 语义搜索的在线配置：火山方舟密钥（和「自有模型 → 图片 → 豆包 Seedream」同一份）+ 在线向量模型名称 */
+  function searchOnlinePanel(P){
+    const o=ml.online,ready=!!o?.ready
+    const status=!o?`<span class="tiny">${t('正在检查…')}</span>`:ready?`<span class="pill green">${icon('check',12)} ${t('在线可用')}</span>`:`<span class="pill ml-bad">${t('在线还不能用')}</span>`
+    const keyForm=!ready||ml.arkEdit
+      ?`<div class="tp-row2"><label>${t('火山方舟 API Key')}<input class="input" id="mlArkKey" type="password" autocomplete="off" spellcheck="false" maxlength="400" placeholder="${t(ready?'留空就不改':'粘贴火山方舟（豆包）的 API Key')}"></label>
+        <div class="tp-actions"><button type="button" class="primary" data-tp="mlSaveArk" ${ml.busy?'disabled':''}>${ml.busy==='ark'?'<i class="dot-loader"></i> '+t('正在保存…'):icon('key',14)+' '+t('保存密钥')}</button>${ready?`<button type="button" class="soft" data-tp="mlArkEdit" data-value="">${t('取消')}</button>`:''}</div></div>
+        ${ml.arkConfirm?`<p class="tp-warn">${icon('info',14)} ${e(ml.arkConfirm)}</p><div class="tp-actions"><button type="button" class="soft" data-tp="mlSaveArk" data-value="confirm">${t('仍然保存')}</button></div>`:''}
+        <p class="tiny">${t('在火山引擎控制台「火山方舟 → API Key 管理」创建，并开通多模态向量模型。这份密钥和「自有模型 → 图片 → 豆包 Seedream」共用，只存在本机系统设置里。')}</p>`
+      :`<div class="tp-actions"><span class="tiny">${t('火山方舟密钥已配置。')}</span><button type="button" class="soft" data-tp="mlArkEdit" data-value="1">${icon('key',14)} ${t('更换密钥')}</button></div>`
+    return `<div class="field ml-online"><div class="fieldhead"><span>${t('在线配置')}</span>${status}</div>
+      ${o&&!ready&&o.message?`<p class="tiny">${e(statusText(o.message))}</p>`:''}
+      ${keyForm}
+      <div class="tp-row2"><label>${t('在线向量模型名称（可不填）')}<input class="input" id="mlSearchModel" value="${e(P.searchOnline?.model||'')}" placeholder="${e(SEARCH_ONLINE_MODEL)}" autocomplete="off" maxlength="80"></label>
+        <div class="tp-actions"><button type="button" class="soft" data-tp="mlSaveOnline" ${ml.busy?'disabled':''}>${icon('check',14)} ${t('保存')}</button></div></div></div>`
+  }
+  /** 存火山方舟密钥：走宿主「模型配置」同一个接口（豆包 Seedream 那一项），不改默认服务；宿主验证不了时让用户确认 */
+  async function saveArkKey(confirmed){
+    const key=models.querySelector('#mlArkKey')?.value.trim()||''
+    if(!key&&!confirmed){ml.error=t('请粘贴火山方舟 API Key。');renderModels();return}
+    if(/\s/.test(key)){ml.error=t('密钥里不能有空格或换行，请重新粘贴。');renderModels();return}
+    if(key)ml.arkKey=key
+    const apiKey=key||ml.arkKey||''
+    if(!apiKey){ml.arkConfirm='';renderModels();return}
+    ml.busy='ark';ml.error='';ml.note='';ml.arkConfirm='';renderModels()
+    try{
+      const r=await settings('mediaSave',{kind:'image',provider:'seedream',env:{ARK_API_KEY:apiKey},setDefault:false,...(confirmed?{confirmUnverified:true}:{})})
+      if(r?.ok){ml.note=t('已保存火山方舟密钥。');ml.arkEdit=false;ml.arkKey=''}
+      else if(r?.needsConfirm)ml.arkConfirm=(r.message||t('没能验证这个服务是否可用。'))+' '+t('确认无误可以仍然保存。')
+      else ml.error=r?.message||t('没有保存成功。')
+    }catch(err){ml.error=err.message}
+    ml.busy='';await probeOnline();if(o.pages.is('models'))renderModels()
+  }
   function localCard(m){
     const s=ml.state,P=s.prefs||{},pref=P[m.feature]||'auto',now=featureMode(s,m.feature)
     const pill=m.state==='ready'?`<span class="pill green">${icon('check',12)} ${t('已安装')}</span>`:m.state==='downloading'?`<span class="pill">${t('下载中 {0}%',Math.round(m.progress*100))}</span>`:m.state==='failed'?`<span class="pill ml-bad">${t('下载失败')}</span>`:`<span class="pill">${t('未安装')}</span>`
@@ -887,9 +930,8 @@ export function createToolPages(o){
       :`${m.error?`<p class="error">${e(statusText(m.error))}</p>`:''}<div class="tp-actions"><button type="button" class="primary" data-tp="mlInstall" data-value="${e(m.id)}" ${ml.busy||!m.files?'disabled':''}>${icon('download',14)} ${t(m.state==='failed'?'重新下载':'下载安装')}</button>${m.files?'':`<span class="tiny">${t('还没有可下载的文件。')}</span>`}</div>`
     const online=m.feature==='face'
       ?t('在线：系统主模型看图（每个镜头看一帧），按主模型计费。')+(s.host?'':' '+t('在线只有在企业助手里打开时才能用。'))
-      :t('在线：火山方舟多模态向量模型，密钥用系统「设置 → 模型」里火山方舟的密钥，这里不填密钥。')+(s.host?'':' '+t('在线只有在企业助手里打开时才能用。'))
-    const searchField=m.feature==='search'?`<div class="tp-row2 ml-online"><label>${t('在线向量模型名称')}<input class="input" id="mlSearchModel" value="${e(P.searchOnline?.model||'')}" placeholder="doubao-embedding-vision-250615" autocomplete="off" maxlength="80"></label>
-        <div class="tp-actions"><button type="button" class="soft" data-tp="mlSaveOnline" ${ml.busy?'disabled':''}>${icon('check',14)} ${t('保存')}</button></div></div>`:''
+      :t('在线：火山方舟多模态向量模型，按调用计费，在下面配置。')+(s.host?'':' '+t('在线只有在企业助手里打开时才能用。'))
+    const searchField=m.feature==='search'&&s.host&&pref!=='local'?searchOnlinePanel(P):''
     return `<div class="ml-card ${ml.flash===m.id?'focus':''}" id="ml-${e(m.id)}">
       <div class="ml-head"><b>${e(m.label)}</b>${pill}</div>
       <dl class="ml-meta"><dt>${t('用途')}</dt><dd>${t(ML_USE[m.feature]||'')}</dd><dt>${t('大小')}</dt><dd>${m.size?mb(m.size):'—'}${e(extra)}</dd><dt>${t('许可')}</dt><dd>${e(m.license)}</dd><dt>${t('来源')}</dt><dd>${e(m.source)}</dd></dl>
@@ -915,6 +957,93 @@ export function createToolPages(o){
     try{const r=await api('/api/models/'+path,body);await after?.(r)}catch(err){ml.error=err.message}
     ml.busy='';await loadLocal();if(o.pages.is('models'))renderModels()
   }
+  // ── LibTV MCP：把 qiye-app MCP 市场里的 LibTV 装成系统连接器，对话 / 智能体里就能直接用 LibTV ──
+  // 和上面的「LibTV 账号」（本工作台生成用的 LibTV CLI）分开授权；授权由智能体内核在系统浏览器里完成，令牌不经过页面。
+  const mc={state:null,loading:false,busy:'',error:'',note:'',confirm:false,login:false,timer:0}
+  async function loadMcp(){
+    mc.loading=true
+    try{mc.state=await settings('mcpGet');mc.error=''}catch(err){mc.error=err.message}
+    mc.loading=false
+  }
+  const mcpRepaint=()=>{if(o.pages.is('models')&&md.tab==='mcp')renderModels()}
+  /** 授权进行中：每 2 秒看一次，直到智能体那边结束（最长约 6 分钟） */
+  function pollMcpLogin(started=Date.now()){
+    clearTimeout(mc.timer)
+    mc.timer=setTimeout(async()=>{
+      let st=null
+      try{st=await settings('mcpLoginState')}catch{}
+      await loadMcp()
+      if(st?.running&&mc.state?.oauth!=='logged_in'&&Date.now()-started<9*60000){mcpRepaint();pollMcpLogin(started);return}
+      mc.login=false
+      if(mc.state?.oauth==='logged_in'){mc.note=t('LibTV MCP 已授权，正在测试连接…');mcpRepaint();await mcpAct('mcpTest',null,r=>{mc.note=r?.status==='ready'?t('LibTV MCP 已连接，可用工具 {0} 个。',r.tools.length):''})}
+      else{mc.note='';mc.error=st?.result?.message||t('没有拿到 LibTV 的授权，请在浏览器里完成登录后再试。');mcpRepaint()}
+    },2000)
+  }
+  async function mcpAct(method,payload,after){
+    mc.busy=method;mc.error='';if(method!=='mcpTest')mc.note='';mcpRepaint()
+    try{
+      const r=await settings(method,payload)
+      if(r?.unsupported)mc.state={unsupported:true}
+      else if(r&&r.ok===false)mc.error=r.error||t('没有完成这个操作。')
+      else{if(r&&'installed' in r)mc.state=r;await after?.(r)}
+    }catch(err){mc.error=err.message}
+    mc.busy='';mcpRepaint()
+  }
+  /** fresh：刚装好（宿主已经在重启智能体服务、会自己开授权页），不再额外触发重连 */
+  async function mcpLogin(reopen,fresh){
+    mc.error='';if(!reopen)mc.note=''
+    try{
+      const r=await settings('mcpLogin',reopen?{reopen:true}:fresh?{fresh:true}:{})
+      if(r?.ok===false){mc.error=r.error;mcpRepaint();return}
+      if(reopen){
+        // 宿主那边的话（已重新打开 / 登录页还没准备好 / 没有等待中的登录页）原样给用户
+        mc.note=r?.message||(r?.opened?t('已重新打开登录页。'):'')
+        if(!r?.opened&&!r?.running){clearTimeout(mc.timer);mc.login=false}
+        mcpRepaint();return
+      }
+      if(r?.loggedIn){await loadMcp();await mcpAct('mcpTest',null,x=>{mc.note=x?.status==='ready'?t('LibTV MCP 已连接，可用工具 {0} 个。',x.tools.length):''});return}
+      mc.login=true
+      mc.note=r?.opened?t('已在浏览器里打开 LibTV 授权页，请在 5 分钟内登录并同意授权。'):t('正在让智能体重新连接 LibTV，浏览器一般半分钟内弹出授权页（有对话在进行时会等它跑完）；请在 5 分钟内登录并同意授权。')
+      mcpRepaint();pollMcpLogin()
+    }catch(err){mc.error=err.message;mcpRepaint()}
+  }
+  /** 不再等这次授权（宿主那边的登录照常在后台结束；之后授权成功，再进这页就是已授权） */
+  function mcpCancelLogin(){
+    clearTimeout(mc.timer);mc.login=false;mc.note='';mc.error='';mcpRepaint()
+  }
+  // 授权前先登录 LibTV 网站：LibTV 授权页在网站登录过期时不会跳去登录（还显示旧账号，点「允许」没反应）。
+  // 文案以 MCP 市场（totalclaw-mcp）条目 runtimes[].signin 为准，宿主没带过来时用这里的同款文字。
+  const MCP_SIGNIN={url:'https://www.liblib.tv',label_zh:'先登录 LibTV 网站',note_zh:'授权前请先在浏览器里打开 liblib.tv 并登录（右上角显示头像，而不是「注册/登录」）。没登录时授权页可能还显示旧账号，点「允许」会没反应。'}
+  function mcpSignin(){
+    const g=mc.state?.signin
+    const url=/^https:\/\/([a-z0-9-]+\.)*(liblib\.tv|libtv\.com|liblib\.art)\//i.test(String(g?.url||'')+'/')?g.url:MCP_SIGNIN.url
+    return {url,label:g?.label_zh||MCP_SIGNIN.label_zh,note:g?.note_zh||MCP_SIGNIN.note_zh}
+  }
+  function mcpSigninStep(busy){
+    const g=mcpSignin()
+    return `<div class="tp-form"><p class="tiny"><b>1. ${e(t(g.label))}</b> ${e(t(g.note))}</p><div class="tp-actions"><button type="button" class="primary" data-tp="mcpSignin" ${busy?'disabled':''}>${icon('link',14)} ${t('打开 liblib.tv 登录')}</button></div><p class="tiny"><b>2. ${t('登录好了再授权')}</b></p></div>`
+  }
+  function mcpPanel(){
+    const s=mc.state
+    const intro=''
+    const msg=`${mc.error?`<p class="error">${e(statusText(mc.error))}</p>`:''}${mc.note?`<p class="tiny" aria-live="polite">${e(mc.note)}</p>`:''}`
+    if(!s)return intro+(mc.error?msg:`<p class="busy"><i class="dot-loader"></i>${t('正在读取 MCP 连接器…')}</p>`)
+    if(s.unsupported)return intro+`<p class="tp-warn">${icon('info',14)} ${t('当前 qiye-app 版本不支持在工作台里安装 MCP，请升级 qiye-app，或到「连接器 → MCP 市场」里安装 LibTV。')}</p>`
+    const busy=!!mc.busy||mc.login
+    if(!s.installed)return intro+msg+`<div class="tp-actions"><button type="button" class="primary" data-tp="mcpInstall" ${busy?'disabled':''}>${mc.busy==='mcpInstall'?'<i class="dot-loader"></i> '+t('正在安装…'):icon('download',14)+' '+t('从 MCP 市场安装并授权')}</button></div>`
+    const authed=s.oauth==='logged_in'
+    const pill=!s.enabled?`<span class="pill">${t('已停用')}</span>`:authed?`<span class="pill green">${icon('check',12)} ${t('已授权')}</span>`:`<span class="pill">${t(s.oauth==='expired'?'授权已过期':'未授权')}</span>`
+    const status=s.status==='ready'?t('已连接 · 可用工具 {0} 个',s.tools.length):s.status==='error'?t('连接出错'):''
+    const actions=mc.login
+      ?`<p class="busy"><i class="dot-loader"></i>${t('正在等你在浏览器里完成授权…')}</p><div class="tp-actions"><button type="button" class="soft" data-tp="mcpReopen">${icon('link',14)} ${t('浏览器没弹出或登录页关掉了？重新打开')}</button><button type="button" class="soft" data-tp="mcpCancel">${t('取消')}</button><button type="button" class="soft" data-tp="mcpSignin">${icon('link',14)} ${t('打开 liblib.tv 登录')}</button></div><p class="tiny">${t('点了「允许」没反应，或页面显示「保存凭据失败」？多半是浏览器里 LibTV 网站的登录过期了（网站右上角显示「注册/登录」）。先在 liblib.tv 重新登录，再点上面的「重新打开」。')}</p>`
+      :mc.confirm?`<p class="tp-warn">${icon('info',14)} ${t('移除后对话里就用不了 LibTV MCP，授权也一起清掉；需要时可以再装。')}</p><div class="tp-actions"><button type="button" class="primary" data-tp="mcpRemove" ${busy?'disabled':''}>${icon('trash',14)} ${t('确认移除')}</button><button type="button" class="soft" data-tp="mcpRemoveCancel">${t('取消')}</button></div>`
+      :`${authed?'':mcpSigninStep(busy)}<div class="tp-actions">${authed?'':`<button type="button" class="primary" data-tp="mcpLogin" ${busy?'disabled':''}>${icon('key',14)} ${t(s.oauth==='expired'?'重新授权':'授权 LibTV 账号')}</button>`}
+        ${authed?`<button type="button" class="soft" data-tp="mcpTest" ${busy?'disabled':''}>${mc.busy==='mcpTest'?'<i class="dot-loader"></i> '+t('正在测试…'):icon('reload',14)+' '+t('测试连接')}</button>`:''}
+        <button type="button" class="soft" data-tp="mcpRemove" ${busy?'disabled':''}>${icon('trash',14)} ${t('移除')}</button></div>`
+    return intro+`<p class="tp-line">${pill}<b>${e(s.name||'LibTV')}</b>${status?`<span class="tiny">${e(status)}</span>`:''}</p>`
+      +(s.lastError&&s.status==='error'?`<p class="error">${e(statusText(s.lastError))}</p>`:'')+msg+actions
+      +(s.toolTimeoutMs&&s.toolTimeoutMs<600000?`<p class="tiny">${t('提示：这个连接器的调用超时只有 {0} 秒，生成视频可能等不完；移除后在这里重新安装会按 1200 秒。',Math.round(s.toolTimeoutMs/1000))}</p>`:'')
+  }
   function renderModels(){
     const keys=o.keys()
     const mode=mediaChannel('mode')==='own'?'own':'libtv'
@@ -923,9 +1052,16 @@ export function createToolPages(o){
     const shown=m=>m==='totalclaw-free'?'auto':m
     const pname=id=>id==='totalclaw'?t('泰途'):md.providers.find(x=>x.id===id)?.name||id
     const mainLabel=a?`${pname(a.provider)} · ${shown(a.model)}`:(keys.hostModel||t('系统默认'))
-    const mainForm=md.editMain?`<div class="tp-form"><div class="tp-row2"><label>${t('服务')}<select class="input" id="mdMainProvider">${md.providers.map(x=>`<option value="${e(x.id)}" ${x.id===(md.mainProvider||a?.provider)?'selected':''}>${e(pname(x.id))}</option>`).join('')}</select></label>
-          <label>${t('模型名称')}<input class="input" id="mdMainName" value="${e((md.mainProvider||a?.provider)===a?.provider?shown(a?.model||''):'')}" placeholder="${(md.mainProvider||a?.provider)==='totalclaw'?t('auto（自动选模型），或填指定模型'):t('填这个服务的模型名称')}"></label></div>
-        <div class="tp-actions"><button type="button" class="primary" data-tp="saveMain" ${md.saving?'disabled':''}>${icon('check',14)} ${t('更换系统主模型')}</button><button type="button" class="soft" data-tp="editMain" data-value="">${t('取消')}</button><span class="tiny">${t('只列出已配置好的服务；更换后整个系统（对话、各工作台）都用新的主模型，顶栏的通道也会跟着变。')}</span></div></div>`:''
+    // 选中的服务要 API Key：没配置过的必填，已配置的可以留空沿用
+    const mainKeyField=()=>{
+      const pv=md.providers.find(x=>x.id===(md.mainProvider||a?.provider))
+      if(!pv||pv.keyless)return ''
+      return `<div class="tp-row2"><label>${t('API Key')}<input class="input" id="mdMainKey" type="password" autocomplete="off" spellcheck="false" maxlength="400" placeholder="${pv.configured?t('已配置，留空就沿用已保存的'):t('填写这个服务的 API Key')}"></label><span></span></div>`
+    }
+    const mainForm=md.editMain?`<div class="tp-form"><div class="tp-row2"><label>${t('服务')}<select class="input" id="mdMainProvider">${md.providers.map(x=>`<option value="${e(x.id)}" ${x.id===(md.mainProvider||a?.provider)?'selected':''}>${e(pname(x.id))}${x.configured?'':' '+t('（未配置）')}</option>`).join('')}</select></label>
+          <label>${t('模型名称')}<input class="input" id="mdMainName" value="${e(md.mainDraft??((md.mainProvider||a?.provider)===a?.provider?shown(a?.model||''):''))}" placeholder="${(md.mainProvider||a?.provider)==='totalclaw'?t('auto（自动选模型），或填指定模型'):t('填这个服务的模型名称')}"></label></div>
+        ${mainKeyField()}
+        <div class="tp-actions"><button type="button" class="primary" data-tp="saveMain" ${md.saving?'disabled':''}>${icon('check',14)} ${t('更换系统主模型')}</button><button type="button" class="soft" data-tp="editMain" data-value="">${t('取消')}</button><span class="tiny">${t('没配置过的服务填上 API Key 就能用（先验证再保存）；更换后整个系统（对话、各工作台）都用新的主模型，顶栏的通道也会跟着变。')}</span></div></div>`:''
     const text=keys.hostWriter
       ?`<p>${t('故事、分镜、提示词、AI 剪辑和图片识别都用系统主模型，不需要另填密钥。')}</p>${deepseekNotice()}<p class="tp-line"><span class="pill green">${icon('check',14)} ${t('系统主模型')}</span><b ${a?'':'id="hostModelName"'}>${e(mainLabel)}</b>${md.editMain||!md.loaded||!md.providers.length?'':`<button type="button" class="soft" data-tp="editMain" data-value="1">${icon('reload',14)} ${t('更换')}</button>`}</p>${mainForm}${deepseekForm()}${md.mainNote?`<p class="tiny">${e(md.mainNote)}</p>`:''}`
       :`<p>${t('单独运行时，文本模型用你自己的 DeepSeek 密钥。')}</p><p class="tp-line"><span class="pill ${keys.writer?'green':''}">${t(keys.writer?'已填写':'未填写')}</span><button type="button" class="soft" data-action="settingsDialog">${icon('key',15)} ${t('填写 DeepSeek 密钥')}</button></p>`
@@ -937,7 +1073,8 @@ export function createToolPages(o){
     const tabRow=first=>first?`<div class="bc-tabs tp-tabs" role="tablist">${first}</div>`:''
     const kindTabs=on=>(md.kinds||[]).map(x=>tabBtn(x.kind,x.label.replace(/（.*）/,''),x.kind===on,!!x.activeProvider)).join('')
     if(local)body=localPanel()
-    else if(mode==='libtv')body=tabRow(tabBtn('libtv',t('LibTV 账号'),true))+`<div class="tp-sub2"><h3>${icon('plug',16)} ${t('LibTV 个人账号')}</h3><div class="account-panel" id="accountPanel" aria-live="polite" data-resume="">${accountPanel(keys.account)}</div></div>`
+    else if(mode==='libtv'&&md.tab==='mcp')body=tabRow(tabBtn('libtv',t('LibTV 账号'),false)+tabBtn('mcp',t('LibTV MCP'),true,mc.state?.oauth==='logged_in'))+`<div class="tp-sub2"><h3>${icon('plug',16)} ${t('LibTV MCP（对话里用）')}</h3><div class="mcp-panel">${mcpPanel()}</div></div>`
+    else if(mode==='libtv')body=tabRow(tabBtn('libtv',t('LibTV 账号'),true)+tabBtn('mcp',t('LibTV MCP'),false,mc.state?.oauth==='logged_in'))+`<div class="tp-sub2"><h3>${icon('plug',16)} ${t('LibTV 个人账号')}</h3><div class="account-panel" id="accountPanel" aria-live="polite" data-resume="">${accountPanel(keys.account)}</div></div>`
     else if(!md.loaded)body=tabRow('')+`<p class="busy"><i class="dot-loader"></i>${t('正在读取系统的模型设置…')}</p>`
     else if(!md.kinds)body=tabRow('')+`<p class="tp-warn">${icon('info',14)} ${e(statusText(md.error)||t('读不到系统的模型设置。'))}</p>`
     else{
@@ -1056,12 +1193,16 @@ export function createToolPages(o){
     const provider=models.querySelector('#mdMainProvider')?.value||''
     let model=models.querySelector('#mdMainName')?.value.trim()||''
     if(provider==='totalclaw'&&(!model||model.toLowerCase()==='auto'))model='totalclaw-free'
+    md.mainDraft=models.querySelector('#mdMainName')?.value??null
     if(!model){md.mainNote=t('请填写模型名称。');renderModels();return}
+    const apiKey=models.querySelector('#mdMainKey')?.value.trim()||''
+    const pv=md.providers.find(x=>x.id===provider)
+    if(pv&&!pv.keyless&&!pv.configured&&!apiKey){md.mainNote=t('这个服务还没配置，请填写 API Key。');renderModels();models.querySelector('#mdMainKey')?.focus();return}
     md.saving=true;md.mainNote='';renderModels()
     try{
-      const r=await settings('mainSet',{provider,model})
-      if(r&&r.ok===false)throw new Error(r.error||t('系统没有接受这个模型'))
-      md.editMain=false;md.mainProvider='';await loadModels()
+      const r=await settings('mainSet',{provider,model,...(apiKey?{apiKey}:{})})
+      if(r&&r.ok===false)throw new Error(r.stage==='test'?t('这个 Key 没有通过验证：{0}',String(r.error||'').trim()||t('服务没有响应')):r.error||t('系统没有接受这个模型'))
+      md.editMain=false;md.mainProvider='';md.mainDraft=null;await loadModels()
       md.mainNote=t('系统主模型已更换，顶栏的通道已同步。')
     }catch(err){md.mainNote=t('没有更换成功：{0}',err.message)}
     md.saving=false;renderModels();o.onModels?.()
@@ -1124,14 +1265,25 @@ export function createToolPages(o){
       if(act==='coverUp'){page.querySelector('.tp-cover-file')?.click();return}
       if(act==='coverAuto'){await changeCover(val,t('正在按内容重新挑选…'),()=>coverReset(val));return}
       if(page===models){
-        if(act==='mdTab'){md.tab=val;md.note='';md.error='';md.confirm=null;ml.confirm='';renderModels();if(val==='local')void loadLocal().then(()=>{if(o.pages.is('models')&&md.tab==='local')renderModels()});return}
+        if(act==='mdTab'){md.tab=val;md.note='';md.error='';md.confirm=null;ml.confirm='';mc.confirm=false;renderModels();if(val==='local')void loadLocal().then(()=>{if(o.pages.is('models')&&md.tab==='local')renderModels()});if(val==='mcp')void loadMcp().then(mcpRepaint);return}
+        if(act==='mcpInstall'){await mcpAct('mcpInstall',null,async r=>{if(r?.installed)await mcpLogin(false,true)});return}
+        if(act==='mcpLogin'){await mcpLogin(false);return}
+        if(act==='mcpReopen'){await mcpLogin(true);return}
+        if(act==='mcpTest'){await mcpAct('mcpTest',null,r=>{mc.note=r?.status==='ready'?t('LibTV MCP 已连接，可用工具 {0} 个。',r.tools.length):''});return}
+        if(act==='mcpCancel'){mcpCancelLogin();return}
+        // 用系统浏览器打开：授权页也是在系统浏览器里开的，登录状态要在同一个浏览器里
+        if(act==='mcpSignin'){if(window.parent!==window)window.parent.postMessage({type:'tvc:open-external',url:mcpSignin().url,purpose:'signin'},'*');else window.open(mcpSignin().url,'_blank','noopener');return}
+        if(act==='mcpRemoveCancel'){mc.confirm=false;renderModels();return}
+        if(act==='mcpRemove'){if(!mc.confirm){mc.confirm=true;renderModels();return}mc.confirm=false;await mcpAct('mcpRemove',{confirmed:true},()=>{mc.note=t('已移除 LibTV MCP。')});return}
         if(act==='mlInstall'){await localAct('install',{id:val});return}
         if(act==='mlCancel'){await localAct('cancel',{id:val});return}
         if(act==='mlRemoveCancel'){ml.confirm='';renderModels();return}
         if(act==='mlRemove'){if(ml.confirm!==val){ml.confirm=val;renderModels();return}ml.confirm='';await localAct('remove',{id:val,confirmed:true});return}
         if(act==='mlMode'){await localAct('prefs-save',{[el.dataset.key]:val});return}
+        if(act==='mlSaveArk'){await saveArkKey(val==='confirm');return}
+        if(act==='mlArkEdit'){ml.arkEdit=!!val;ml.arkConfirm='';renderModels();if(val)models.querySelector('#mlArkKey')?.focus();return}
         if(act==='mlSaveOnline'){const v=models.querySelector('#mlSearchModel')?.value.trim()||'';await localAct('prefs-save',{searchOnline:{model:v}},()=>{ml.note=v?t('已保存在线向量模型：{0}',v):t('已清空在线向量模型。')});return}
-        if(act==='editMain'){md.editMain=!!val;md.mainProvider='';md.mainNote='';if(val)md.ds.open=false;renderModels();return}
+        if(act==='editMain'){md.editMain=!!val;md.mainDraft=null;md.mainProvider='';md.mainNote='';if(val)md.ds.open=false;renderModels();return}
         if(act==='dsOpen'){md.ds.open=true;md.ds.error='';md.editMain=false;md.mainNote='';renderModels();models.querySelector('#dsKey')?.focus();return}
         if(act==='dsClose'){md.ds.open=false;md.ds.error='';renderModels();return}
         if(act==='dsSave'){await saveDeepseek();return}
@@ -1243,7 +1395,7 @@ export function createToolPages(o){
       if(el.id==='tlLutFile'){const f=el.files?.[0];el.value='';if(f)void importLut(f);return}
       if(el.dataset.tpMode!==undefined){setChannel('mode',el.value);if(md.tab==='local')md.tab='';renderModels();o.onModels?.();return}
       if(el.id==='mdProvider'){readMedia();md.note='';md.error='';md.confirm=null;renderModels()}
-      if(el.id==='mdMainProvider'){md.mainProvider=el.value;renderModels()}
+      if(el.id==='mdMainProvider'){md.mainProvider=el.value;md.mainDraft=null;renderModels()}
       if(el.id==='dsModel'){md.ds.model=el.value}
     })
   }

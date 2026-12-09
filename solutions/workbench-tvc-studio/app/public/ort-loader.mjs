@@ -78,10 +78,10 @@ export function createSession(id, name, options = {}) {
   return sessions.get(key)
 }
 
-/** 在线是否可用：人脸跟随用系统主模型看图（要在企业助手里打开）；语义搜索还要填了在线向量模型名称；抠像没有在线服务 */
+/** 在线是否可用：人脸跟随用系统主模型看图、语义搜索用火山方舟向量（没填模型名称用默认模型，密钥由主进程查），都要在企业助手里打开；抠像没有在线服务 */
 function onlineOk(state, feature) {
   if (!state?.host || feature === 'matting') return false
-  return feature === 'search' ? !!state.prefs?.searchOnline?.model : true
+  return true
 }
 /** 按偏好决定这次用本地还是在线：auto = 本地模型装好了用本地，否则在线能用就在线；都不行返回 '' */
 export function featureMode(state, feature) {

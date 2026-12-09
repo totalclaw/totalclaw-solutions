@@ -2642,7 +2642,7 @@
       "order": 640,
       "description": "中文 TVC 广告制作：选投放规格、写一句话，检索同类广告后选故事，确认分镜、制作参考资产、对比最终提示词，再逐镜生成广告视频并合成导出；同一组素材可批量分剪出 20–30 条互不重复的成片。文本创作使用 qiye-app 主模型。",
       "descriptionEn": "Chinese TVC ad production: pick a delivery spec and write one line; after searching similar ads, choose a story, confirm the storyboard, build reference assets and compare the final prompts, then generate the ad shot by shot and export the finished film. One set of footage can be batch-cut into 20–30 distinct versions. Writing uses the qiye-app main model.",
-      "version": "1.2.4",
+      "version": "1.2.5",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2685,11 +2685,11 @@
       },
       "capabilities": [],
       "path": "solutions/workbench-tvc-studio",
-      "fileCount": 291,
-      "size": 5608979,
-      "treeDigest": "4407b2c6a934ad237666379212199e01c8abb8c15829d3298e72fe270f21e283",
+      "fileCount": 292,
+      "size": 5681246,
+      "treeDigest": "43f7e273b5bca6c9c5d23b903b66ef4352172fc15cc1da1f4e3712d8e448b06b",
       "largeAssets": [],
-      "changelog": "- 修复「模型配置 → LibTV 个人账号」点「登录 LibTV 账号」报「未知的 LibTV 操作」、登录页打不开：1.2.3 新加的「由本机服务直接用系统浏览器打开授权页」这个操作，本机服务的操作白名单里漏登记了，请求在走到它之前就被拦下。现在补上；「连接生成账号」对话框里的授权按钮和「去登录」入口同样恢复。",
+      "changelog": "- 「模型配置 → LibTV」新增「LibTV MCP」页签：一键从 qiye-app 的 MCP 市场装上 LibTV 官方 MCP（mcp.liblib.tv）并在系统浏览器里授权，装好后在 qiye-app 的对话里就能让智能体直接用你的 LibTV 账号建项目、生成图片和视频、查任务、导出成片。和「连接器 → MCP 市场」走同一套接口；授权由智能体内核完成，令牌不经过工作台页面。\n  - 调用超时按 LibTV 条目声明的 1200 秒（市场安装默认只有 60 秒，生成视频等不完）；已装的超时过短时会提示。\n  - 修复点「授权 LibTV 账号」一直转圈、浏览器不弹：以前借 qiye-app 的「登录」接口让智能体去调一次 LibTV 的工具来触发授权，但之前某次授权没完成后智能体会把 LibTV「停放」、工具不再挂出来，智能体找不到工具就去调别的、卡在等权限上，授权页永远不开。现在不走这条路：有开着的登录页就直接重新打开；没有的话改一下连接器的启动超时（30 ↔ 31 秒，无实际影响）让 qiye-app 在进行中的对话跑完后重启智能体服务，新进程连 LibTV 时自己打开授权页；之后只看有没有拿到令牌。\n  - 授权进行中不会再发起第二次（只开一个登录窗口）；浏览器没弹出或登录页关掉了可以「重新打开」（授权进行中也真的会去开）；等待中可以「取消」，转圈不会关不掉。登录页 5 分钟内有效。\n  - 没授权时先引导登录 LibTV 网站：LibTV 的授权页在网站登录过期时不会跳去登录（还显示浏览器里缓存的旧账号，点「允许」没反应），所以「授权 LibTV 账号」前面加了「1. 先登录 LibTV 网站」和「打开 liblib.tv 登录」按钮（用系统浏览器打开，和授权页同一个浏览器）。文案取自 MCP 市场 LibTV 条目新加的 `signin`（totalclaw-mcp），qiye-app 没带过来时用工作台内置的同款文字。\n  - 可「测试连接」看可用工具数，「移除」前要确认。旧版 qiye-app 没有连接器接口时如实提示去升级或到 MCP 市场安装。\n- 修复「本机工作台未找到官方 LibTV CLI」（Windows 上常见）：本机没有 LibTV CLI 时，第一次用到就按官方一键安装脚本的做法自动下载官方安装包，装到 `~/.libtv`（`LIBTV_CLI_INSTALL_DIR` 可改），不需要 PowerShell / curl；同时只下载一次，下载失败说明原因、下次再试。顶栏不再显示「未找到 LibTV CLI」。\n- LibTV 登录失败时说清原因：浏览器里 LibTV 网站的登录过期了（网站右上角显示「注册/登录」）、却还留着旧凭据时，网站照样把旧 token 回调给 CLI，页面只显示「保存凭据失败」、授权页",
       "filesRef": "index/workbench-tvc-studio.json"
     },
     {

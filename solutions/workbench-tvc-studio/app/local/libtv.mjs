@@ -247,9 +247,11 @@ function cliError(err,output){
   const line=output.split(/\r?\n/).filter(s=>s.trim()&&!/token|cookie|https?:|password|secret/i.test(s)).at(-1)
   return fail('LibTV '+(line?.trim().slice(0,170)||'暂未返回结果，请查看画布任务。'),502)
 }
+/** binary：路径，或返回路径的（异步）函数 —— 后者用于找不到 CLI 时先自动装好 */
+const cliPath=binary=>Promise.resolve(typeof binary==='function'?binary():binary)
 export function libtvRunner(binary){
-  return (args,timeout=90000)=>new Promise((resolve,reject)=>{
-    const child=execFile(binary,args,{windowsHide:true,timeout,maxBuffer:8*1024*1024},(err,out,stderr)=>{
+  return (args,timeout=90000)=>cliPath(binary).then(bin=>new Promise((resolve,reject)=>{
+    const child=execFile(bin,args,{windowsHide:true,timeout,maxBuffer:8*1024*1024},(err,out,stderr)=>{
       if(err){
         if(args.includes('--run')){
           try{
@@ -271,7 +273,7 @@ export function libtvRunner(binary){
       }catch{reject(fail('LibTV 未返回完整的任务记录。',502))}
     })
     child.stdin?.end()
-  })
+  }))
 }
 // 等授权回调的时长：与 LibTV CLI 自己的回调服务一致（libtv login web 默认等 10 分钟），注册 / 收短信慢也来得及
 export const LOGIN_WAIT_MS=600000
@@ -292,13 +294,23 @@ export function openSystemBrowser(url,spawnFn=spawn){
  * - openBrowser()：用系统浏览器打开当前链接。CLI 已经退出（过期、被关）就先重新起一个，绝不打开已经没人听的旧回调地址；
  *   qiye-app 的内置浏览器走不通跳回本机这一步，所以授权页一律交给系统浏览器。
  */
+/** CLI 登录没成功时给用户看的原因。浏览器里 LibTV 网站的登录过期了、却还留着旧凭据时，网站照样把旧 token 回调给 CLI，
+ * CLI 拿它查不到用户（getUserInfo），页面只显示「保存凭据失败」—— 这里说清楚要先在网站上重新登录 */
+export function loginFailure(output){
+  if(/token\s*无效|getUserInfo|无法拉取用户信息/i.test(output))return 'LibTV 网站上的登录已过期，没能取到账号。请在浏览器里打开 liblib.tv 重新登录（右上角显示「注册/登录」就是已过期），再回来点「登录 LibTV 账号」。'
+  if(/回调超时|timed?\s*out/i.test(output))return 'LibTV 登录等待超时，请再点一次「登录 LibTV 账号」。'
+  const line=String(output).split(/\r?\n/).filter(s=>s.trim()&&!/token|cookie|https?:|password|secret/i.test(s)).at(-1)
+  return line?'LibTV 登录没有完成：'+line.trim().slice(0,160):'LibTV 授权已结束，请重新连接。'
+}
+const LOGIN_FAILURE_KEEP_MS=10*60000
 export function libtvLogin(binary,{waitMs=LOGIN_WAIT_MS,openUrl=openSystemBrowser,spawnFn=spawn}={}){
-  let active,pendingUrl=''
+  let active,pendingUrl='',failed=null
   function login(){
     if(active)return active
+    failed=null
     let child
-    active=new Promise((resolve,reject)=>{
-      child=spawnFn(binary,['login','web'],{windowsHide:true,stdio:['ignore','pipe','pipe']})
+    active=cliPath(binary).then(bin=>new Promise((resolve,reject)=>{
+      child=spawnFn(bin,['login','web'],{windowsHide:true,stdio:['ignore','pipe','pipe']})
       let output=''
       const timer=setTimeout(()=>{child.kill();reject(fail('LibTV 登录链接已过期，请再次连接。',410))},waitMs)
       function read(chunk){
@@ -316,10 +328,18 @@ export function libtvLogin(binary,{waitMs=LOGIN_WAIT_MS,openUrl=openSystemBrowse
       child.stdout.on('data',read);child.stderr.on('data',read)
       const done=()=>{clearTimeout(timer);active=null;pendingUrl=''}
       child.once('error',err=>{done();reject(cliError(err,''))})
-      child.once('close',code=>{done();if(code===0)resolve({state:'connected'});else reject(fail('LibTV 授权已结束，请重新连接。',401))})
-    })
+      child.once('close',code=>{
+        done()
+        if(code===0)return resolve({state:'connected'})
+        const message=loginFailure(output)
+        failed={message,at:Date.now()}
+        reject(fail(message,401))
+      })
+    })).catch(err=>{active=null;pendingUrl='';throw err})
     return active
   }
+  /** 最近一次登录失败的原因（10 分钟内、且没有新的登录在等）；面板轮询时据此不再一直显示「等待授权」 */
+  login.failure=()=>!active&&failed&&Date.now()-failed.at<LOGIN_FAILURE_KEEP_MS?failed.message:''
   login.openBrowser=async()=>{
     // 还在等回调就开当前链接；没有（已过期 / CLI 已退出）就重新起一个
     const state=pendingUrl&&active?{state:'pending',url:pendingUrl}:await login()
@@ -919,7 +939,8 @@ export function magiService(root,run,login,requestGeneration=generationApi,trash
       try{await account();return {state:'connected'}}catch(err){
         if(err.status!==401)throw err
         if(action==='libtvLogin')return login()
-        return {state:'signedOut'}
+        const why=typeof login.failure==='function'?login.failure():''
+        return why?{state:'error',message:why}:{state:'signedOut'}
       }
     }
     const id=action==='libtvPrepare'||submitImage?requestId:input.taskId

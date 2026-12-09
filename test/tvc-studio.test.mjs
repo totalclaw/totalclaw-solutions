@@ -959,11 +959,38 @@ test('系统模型设置桥：只放行白名单方法，参数做清洗，找�
   assert.equal(scripts.length, 2, '第一个窗口没有宿主接口，换下一个');
   assert.match(scripts[1], /api\.mediaModel\.save\(\{"kind":"image","provider":"fal","env":\{"FAL_KEY":"k"\},"setDefault":true,"model":"m"\}\)/);
   await h.call('mainSet', { provider: 'deepseek', model: 'deepseek-chat', evil: '1' });
-  assert.match(scripts.at(-1), /api\.modelsSetDefault\(\{"provider":"deepseek","model":"deepseek-chat"\}\)/);
+  assert.match(scripts.at(-1), /const q=\{"provider":"deepseek","model":"deepseek-chat","apiKey":""\}/);
+  assert.doesNotMatch(scripts.at(-1), /evil/);
   await assert.rejects(() => h.call('mainSet', { provider: 'deepseek', model: ' ' }), /模型名称/);
+  await assert.rejects(() => h.call('mainSet', { provider: 'zhipu', model: 'glm-5', apiKey: 'a b' }), /空格/);
   await assert.rejects(() => h.call('mediaRemove', {}), /不支持/);
   await assert.rejects(() => h.call('__proto__', {}), /不支持/);
   await assert.rejects(() => createHostSettings({ windows: () => [] }).call('mediaGet'), /主窗口/);
+});
+
+test('更换系统主模型：没配置过的服务带 API Key，先验证再存 Key 再设默认；验证不过不存；不带 Key 只设默认', async () => {
+  const { createHostSettings } = req('./host-settings.cjs');
+  const scripts = [];
+  const win = { isDestroyed: () => false, webContents: { isDestroyed: () => false, executeJavaScript: async (s) => { scripts.push(s); return null; } } };
+  const h = createHostSettings({ windows: () => [win] });
+  const calls = [];
+  let testOk = true;
+  const api = {
+    mediaModel: {}, modelsList: () => ({}),
+    modelsTestProvider: async (q) => { calls.push(['test', q.provider, q.apiKey, q.model]); return testOk ? { ok: true } : { ok: false, error: '401 invalid key' }; },
+    modelsSaveProviderConfig: async (q) => { calls.push(['save', q.provider, q.apiKey]); return { ok: true }; },
+    engineSetActive: async () => { calls.push(['engine']); },
+    modelsSetDefault: async (q) => { calls.push(['default', q.provider, q.model]); return { ok: true }; },
+  };
+  const run = async (payload) => { await h.call('mainSet', payload); return new Function('window', `return ${scripts.at(-1)}`)({ electronAPI: api }); };
+  assert.deepEqual(await run({ provider: 'zhipu', model: 'glm-5', apiKey: ' zk-1 ' }), { ok: true });
+  assert.deepEqual(calls, [['test', 'zhipu', 'zk-1', 'glm-5'], ['save', 'zhipu', 'zk-1'], ['engine'], ['default', 'zhipu', 'glm-5']]);
+  calls.length = 0; testOk = false;
+  assert.deepEqual(await run({ provider: 'zhipu', model: 'glm-5', apiKey: 'bad' }), { ok: false, stage: 'test', error: '401 invalid key' });
+  assert.deepEqual(calls, [['test', 'zhipu', 'bad', 'glm-5']], '验证不过：不存 Key、不改默认');
+  calls.length = 0;
+  assert.deepEqual(await run({ provider: 'deepseek', model: 'deepseek-flash' }), { ok: true });
+  assert.deepEqual(calls, [['engine'], ['default', 'deepseek', 'deepseek-flash']], '已配置的服务不带 Key：只设默认');
 });
 
 test('一步配好 DeepSeek 官方：先验 Key 再存，再设为系统主模型；只认 deepseek 和现行模型名', async () => {
@@ -995,6 +1022,85 @@ test('一步配好 DeepSeek 官方：先验 Key 再存，再设为系统主模�
   calls.length = 0;
   assert.deepEqual(await run(s1), { ok: true, model: 'deepseek-flash' });
   assert.deepEqual(calls, [['save'], ['default']]);
+});
+
+test('LibTV MCP：从 MCP 市场装成宿主连接器（调用超时 1200 秒）、发起授权不等、测试、确认后才移除', async () => {
+  const { createHostSettings } = req('./host-settings.cjs');
+  const scripts = [];
+  const win = { isDestroyed: () => false, webContents: { isDestroyed: () => false, executeJavaScript: async (s) => { scripts.push(s); return null; } } };
+  const h = createHostSettings({ windows: () => [win] });
+  const calls = [];
+  let saved = null;
+  let loginDone;
+  let page = false;
+  let loggedIn = false;
+  let signin = null;
+  const view = (def) => ({ def, status: 'idle', oauth: { state: loggedIn ? 'logged_in' : 'logged_out', canRefresh: false }, tools: [], lastError: '' });
+  const window = {
+    electronAPI: {
+      mediaModel: {}, modelsList: () => ({}), modelsSetDefault: () => ({}),
+      connectors: {
+        registryEntry: async (name) => { calls.push(['entry', name]); return { id: 'mcp-libtv', name: 'LibTV', transport: { kind: 'http', url: 'https://mcp.liblib.tv/mcp' }, auth: 'oauth', approval: 'ask', ...(signin ? { signin } : {}) }; },
+        save: async (def) => { calls.push(['save']); saved = def; return [view(def)]; },
+        list: async () => (saved ? [view(saved)] : [{ def: { id: 'other', transport: { kind: 'stdio' } } }]),
+        oauthLogin: (id, opts) => {
+          calls.push(['login', id, opts || null]);
+          if (opts && opts.reopen) return Promise.resolve(page ? { ok: false, pending: true, message: '已重新打开登录页，请在约 4 分钟内完成登录' } : { ok: false, pending: false, message: '现在没有等待中的登录页，请点登录重新发起' });
+          return new Promise((r) => { loginDone = r; });
+        },
+        test: async (id) => { calls.push(['test', id]); return { ...view(saved), status: 'ready', oauth: { state: 'logged_in' }, tools: [{ name: 'doctor' }, { name: 'create_project' }] }; },
+        remove: async (id) => { calls.push(['remove', id]); saved = null; return []; },
+      },
+    },
+  };
+  const run = async (method, payload) => { await h.call(method, payload); return new Function('window', `return ${scripts.at(-1)}`)(window); };
+  assert.deepEqual(await run('mcpGet'), { installed: false }, '别的连接器不算');
+  const inst = await run('mcpInstall');
+  assert.equal(inst.ok, true);
+  assert.equal(saved.toolTimeoutMs, 1200000, '生成要几分钟：按条目声明的 1200 秒，不用市场默认的 60 秒');
+  assert.deepEqual(saved.auth, { kind: 'oauth', issuer: '' });
+  assert.equal(saved.enabled, true);
+  // 没授权：带上 MCP 市场条目里的 signin（totalclaw-mcp runtimes[].signin），宿主没带就没有
+  assert.equal((await run('mcpGet')).signin, undefined);
+  signin = { url: 'https://www.liblib.tv', label_zh: '先登录 LibTV 网站', note_zh: '授权前请先登录' };
+  assert.deepEqual((await run('mcpGet')).signin, signin);
+  // 授权：没有开着的登录页 → 改启动超时让宿主重启智能体服务（新进程连 LibTV 时自己开授权页），不再走「让智能体调工具」那条会卡住的路
+  const saves0 = calls.filter((c) => c[0] === 'save').length;
+  const started = await run('mcpLogin');
+  assert.deepEqual(started, { ok: true, started: true, opened: false, restarting: true }, '发起授权就回，不等浏览器');
+  assert.deepEqual(calls.filter((c) => c[0] === 'login'), [['login', 'mcp-libtv', { reopen: true }]], '只试着重新打开已有登录页，不调宿主那个让智能体调工具的登录');
+  assert.equal(calls.filter((c) => c[0] === 'save').length, saves0 + 1);
+  assert.equal(saved.startupTimeoutMs, 31000, '启动超时 30 秒 ↔ 31 秒切换，触发智能体服务重连');
+  page = true;
+  assert.deepEqual(await run('mcpLogin'), { ok: true, started: false, opened: true }, '已在授权中不再发起第二次，只把已有登录页重新打开');
+  assert.equal(calls.filter((c) => c[0] === 'save').length, saves0 + 1, '不再重复触发重连');
+  assert.deepEqual(await run('mcpLogin', { reopen: true }), { ok: true, running: true, opened: true, message: '已重新打开登录页，请在约 4 分钟内完成登录' }, '授权进行中点「重新打开」也真的去开');
+  assert.deepEqual(await run('mcpLoginState'), { running: true, result: null });
+  loggedIn = true;
+  await new Promise((r) => setTimeout(r, 2300));
+  assert.deepEqual(await run('mcpLoginState'), { running: false, result: { ok: true, message: '' } }, '只看凭据：拿到令牌就算成功');
+  assert.deepEqual(await run('mcpLogin'), { ok: true, started: false, loggedIn: true }, '已授权：直接回，不再开页面');
+  page = false;
+  loggedIn = false;
+  const s1 = calls.filter((c) => c[0] === 'save').length;
+  assert.equal((await run('mcpLogin', { fresh: true })).restarting, false, '刚装好（宿主已在重启）不再额外触发重连');
+  assert.equal(calls.filter((c) => c[0] === 'save').length, s1);
+  page = false;
+  assert.deepEqual(await run('mcpLogin', { reopen: true }), { ok: true, running: true, opened: false, message: '现在没有等待中的登录页，请点登录重新发起' });
+  assert.deepEqual(calls.filter((c) => c[0] === 'login').at(-1), ['login', 'mcp-libtv', { reopen: true }], '登录页误关了：重新打开同一个页面');
+  loggedIn = true;
+  await new Promise((r) => setTimeout(r, 2300));
+  const tested = await run('mcpTest');
+  assert.equal(tested.status, 'ready');
+  assert.deepEqual(tested.tools, ['doctor', 'create_project']);
+  assert.equal(tested.oauth, 'logged_in');
+  assert.deepEqual(await run('mcpRemove', {}), { ok: false, error: '请先确认移除。' });
+  assert.ok(saved, '没确认不删');
+  assert.deepEqual(await run('mcpRemove', { confirmed: true }), { installed: false });
+  assert.equal(saved, null);
+  // 旧宿主没有连接器接口：如实回不支持
+  delete window.electronAPI.connectors;
+  assert.deepEqual(await run('mcpGet'), { unsupported: true });
 });
 
 test('LibTV 授权页用系统浏览器打开：只放行 LibTV 官网 https 地址', () => {

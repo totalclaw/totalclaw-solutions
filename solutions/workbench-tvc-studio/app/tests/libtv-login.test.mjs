@@ -88,3 +88,23 @@ test('LibTV 登录：页面发的 libtvOpenLogin 经服务分发能走到系统�
   assert.deepEqual(await rpc({action:'libtvOpenLogin',input:{}}),{state:'connected'},'已登录直接回 connected，不再开浏览器')
   assert.equal(runs.length,1)
 })
+
+test('LibTV 登录：网站登录已过期（CLI 拿旧 token 查不到用户）时，面板说清原因，不一直显示等待授权', async t => {
+  const root=await mkdtemp(join(tmpdir(),'frame-login-fail-'))
+  t.after(()=>rm(root,{recursive:true,force:true}))
+  const {runs,spawnFn}=fakeCli()
+  const login=libtvLogin(async()=>'/bin/libtv',{spawnFn,openUrl:async()=>{}})
+  const run=async args=>{if(args[0]==='account')throw Object.assign(new Error('未登录'),{status:401});assert.fail(args.join(' '))}
+  const rpc=magiService(root,run,login)
+  assert.equal((await rpc({action:'libtvOpenLogin',input:{}})).state,'pending')
+  assert.deepEqual(runs[0].args,['login','web'],'binary 可以是异步函数（找不到 CLI 时先自动装）')
+  assert.deepEqual(await rpc({action:'libtvAuth',input:{}}),{state:'signedOut'},'还在等回调')
+  runs[0].child.stderr.emit('data','登录失败：token 无效或无法拉取用户信息（getUserInfo）\n')
+  runs[0].child.exit(1)
+  const reply=await rpc({action:'libtvAuth',input:{}})
+  assert.equal(reply.state,'error')
+  assert.match(reply.message,/LibTV 网站上的登录已过期.*liblib\.tv 重新登录/)
+  assert.equal((await rpc({action:'libtvOpenLogin',input:{}})).state,'pending','再点登录：重新起 CLI')
+  assert.deepEqual(await rpc({action:'libtvAuth',input:{}}),{state:'signedOut'},'新的登录在等：不再报上次的失败')
+  runs[1].child.exit(0)
+})

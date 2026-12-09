@@ -196,7 +196,7 @@ export function createSemanticSearch() {
     const {modelsState, featureMode, featureWhy} = await loader()
     const state = await modelsState(fresh)
     const via = featureMode(state, 'search')
-    const online = String(state?.prefs?.searchOnline?.model || '')
+    const online = String(state?.prefs?.searchOnline?.model || ONLINE_MODEL)
     if (via === 'local') picked = {mode: 'local', model: CLIP_ID, label: '本地模型 · Chinese-CLIP'}
     else if (via === 'online') {
       const ok = await onlineReady(online)

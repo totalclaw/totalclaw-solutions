@@ -16,6 +16,7 @@ import {rpcHandler} from '../companion/server.mjs'
 import {api} from '../services/api.mjs'
 import {canvasDrafts,canvasRunner} from '../companion/canvas-drafts.mjs'
 import {magiService,libtvRunner,libtvLogin} from './libtv.mjs'
+import {libtvCli} from './libtv-cli.mjs'
 import {storyboardJobs} from './storyboard-jobs.mjs'
 import {mediaLibrary,hostAsr} from './media-lib.mjs'
 import {handleAi} from './ai-edit.mjs'
@@ -65,7 +66,9 @@ function personalAccount(run,owner){
 }
 const dispatch=createService({root:data,runner:()=>run,accounts:personalAccount})
 const drafts=canvasDrafts(join(data,'canvas-drafts'),canvasRunner(process.env.FRAME_CANVAS_CLI||join(work,process.platform==='win32'?'dreamina-canvas.exe':'dreamina-canvas')))
-const libtvBin=process.env.FRAME_LIBTV_CLI||join(work,process.platform==='win32'?'libtv.exe':'libtv')
+// 官方 LibTV CLI：找不到就在第一次用到时自动装到 ~/.libtv（和官方一键安装脚本同一位置）
+const libtvTool=libtvCli({work})
+const libtvBin=()=>libtvTool.ensure()
 const magi=magiService(join(data,'libtv-jobs'),libtvRunner(libtvBin),libtvLogin(libtvBin))
 const handleLibtv=rpcHandler((_actor,body)=>magi(body))
 const storyboard=storyboardJobs(join(data,'storyboard-jobs'))

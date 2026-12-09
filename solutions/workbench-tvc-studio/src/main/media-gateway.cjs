@@ -213,8 +213,8 @@ function createMediaGateway(o) {
   async function embed(req, signal) {
     const c = arkCfg();
     const model = String((req && req.model) || '').trim().slice(0, 120) || EMBED_MODEL;
-    if (req && req.probe) return c ? { ready: true, model } : { ready: false, model, message: '还没有火山方舟密钥：请在「模型配置」里配置豆包（火山方舟）后再用在线向量。' };
-    if (!c) throw fail('还没有火山方舟密钥：请在「模型配置」里配置豆包（火山方舟）后再用在线向量。', 400);
+    if (req && req.probe) return c ? { ready: true, model } : { ready: false, model, message: '还没有火山方舟密钥：请到「模型配置 → 特殊模型 → 中文图文向量 → 在线配置」填写。' };
+    if (!c) throw fail('还没有火山方舟密钥：请到「模型配置 → 特殊模型 → 中文图文向量 → 在线配置」填写。', 400);
     const base = String(c.baseUrl || ARK_BASE).replace(/\/+$/, '').replace(/\/(images|embeddings)\/[\w/]*$/, '');
     const inputs = [
       ...(Array.isArray(req.texts) ? req.texts : []).map((t) => String(t || '').slice(0, 2000)).filter(Boolean).map((text) => ({ type: 'text', text })),

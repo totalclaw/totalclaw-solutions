@@ -161,7 +161,7 @@ export default function createSolution(sdk) {
           if (!target) { sdk.notify.warn(t('只能用系统浏览器打开 LibTV 的网页。')); return; }
           try {
             const r = await sdk.invoke('openExternal', { url: target });
-            if (r && r.opened) sdk.notify.info(t('已在系统浏览器打开 LibTV 授权页，授权完成后回到这里点「检查登录状态」。'));
+            if (r && r.opened) sdk.notify.info(d.purpose === 'signin' ? t('已在系统浏览器打开 liblib.tv，登录好后回到这里点「授权 LibTV 账号」。') : t('已在系统浏览器打开 LibTV 授权页，授权完成后回到这里点「检查登录状态」。'));
             else window.open(target, '_blank', 'noopener');
           } catch (e) { sdk.notify.warn(msgOf(e)); }
           return;
@@ -191,7 +191,7 @@ export default function createSolution(sdk) {
         if (st.phase === 'error') parts.push(t('本机服务未运行'));
         else if (s && s.running) parts.push(t('本机服务运行中'));
         else parts.push(t('正在启动本机服务…'));
-        if (s && s.cli && s.cli.libtv && !s.cli.libtv.present) parts.push(t('未找到 LibTV CLI'));
+        // LibTV CLI 不在本机时，第一次用到会自动安装（app/local/libtv-cli.mjs），这里不再报「未找到」
         const dot = st.phase === 'error' ? 'bad' : s && s.running ? 'on' : '';
         return h('span', { class: 'tvc-muted', title: s && s.origin ? `${s.origin} · ${s.runtime || ''}` : '' }, [h('i', { class: `tvc-dot ${dot}`, 'aria-hidden': 'true' }), parts.join(' · ')]);
       }

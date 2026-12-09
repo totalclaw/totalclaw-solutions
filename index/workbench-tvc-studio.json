@@ -1,12 +1,12 @@
 {
   "id": "workbench-tvc-studio",
-  "version": "1.2.4",
-  "treeDigest": "4407b2c6a934ad237666379212199e01c8abb8c15829d3298e72fe270f21e283",
+  "version": "1.2.5",
+  "treeDigest": "43f7e273b5bca6c9c5d23b903b66ef4352172fc15cc1da1f4e3712d8e448b06b",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 42729,
-      "sha256": "98b20a93a76da42129d1366e10a227b477b2fc1d799bc21a888267dc7fceacc7"
+      "size": 46319,
+      "sha256": "566b2ef84cec40e67c60db36b9d6f5ecb0e662b8f9a7b7624a1f59de4fc6946e"
     },
     {
       "path": "README.md",
@@ -119,9 +119,14 @@
       "sha256": "33aae0e9250df1acf5d3171c4aade676d85428fa54f47f1fae22144decf9d6ab"
     },
     {
+      "path": "app/local/libtv-cli.mjs",
+      "size": 5323,
+      "sha256": "2ffae63719170a3a04f55965910c81404b37640f67bb2cd7131361a33165c96e"
+    },
+    {
       "path": "app/local/libtv.mjs",
-      "size": 89922,
-      "sha256": "95dc97c868128005154f8da0faf3a26baa26c16b8066a1d334b4bdcd7053ae5b"
+      "size": 91706,
+      "sha256": "3603ae3df73da3a958c09f1b86879db683152fab30b40cced2148cafab187afb"
     },
     {
       "path": "app/local/magi-video.mjs",
@@ -150,8 +155,8 @@
     },
     {
       "path": "app/local/server.mjs",
-      "size": 23643,
-      "sha256": "0b11e8397a2c66d12e16ea646d40b4d9fbd0566d8390c4d840bbe40697f0b0d1"
+      "size": 23775,
+      "sha256": "9d532a3e42bfd004eb285f17cf6c2a5cd7b0cd6411e18f902325bdaf23d2d05d"
     },
     {
       "path": "app/local/session.js",
@@ -355,28 +360,28 @@
     },
     {
       "path": "app/public/i18n/ar.mjs",
-      "size": 243740,
-      "sha256": "1e2533a92a167cf9a824beda2068e171dd93478515d77c5d541a70d9b0c94382"
+      "size": 252343,
+      "sha256": "17ffbfe9ae3bb4a548bf86890296376bc344b3f0529ebd76d34fef5a09e7c3f8"
     },
     {
       "path": "app/public/i18n/en.mjs",
-      "size": 129700,
-      "sha256": "e5a2dc8a969dc0b9a8e5fb8962d5384c6639e4c39c6c66d7a9687598953bf2aa"
+      "size": 136590,
+      "sha256": "82b0af6204bff38332404cf754c3d28f561947288a29d29c65844d2a23d7bd9e"
     },
     {
       "path": "app/public/i18n/ms.mjs",
-      "size": 190148,
-      "sha256": "9a1a4839e9867beed31fd6a3be4467b41475d12427a86f08cc316375db0ec39d"
+      "size": 197293,
+      "sha256": "4a3ba4a06fcaa14a6bfd42457c1042bc565fb1801e9909ed83ef07227616df21"
     },
     {
       "path": "app/public/i18n/tr.mjs",
-      "size": 141175,
-      "sha256": "e5ad16c15d1c2c35db997419ad0216170e9d3a8e9e734f45cdb7c5235eee1ece"
+      "size": 148705,
+      "sha256": "e15a7381f8c09c129a1d20062e1c89944d696186f4e135f04a6a73f845da4fd4"
     },
     {
       "path": "app/public/i18n/vi.mjs",
-      "size": 212600,
-      "sha256": "dc39b268419fb674ae07fdb72ebe9b7728c56487a1dd0a8e6efb41b29d027cb4"
+      "size": 220345,
+      "sha256": "6d18cab712c1d0d0a1ef9a464611d4c4b45171bf79f8d65a119e7eca91605ce5"
     },
     {
       "path": "app/public/icons.mjs",
@@ -765,8 +770,8 @@
     },
     {
       "path": "app/public/ort-loader.mjs",
-      "size": 7287,
-      "sha256": "d041a8f37f17b40ed585bc83066c4e0b7a156c58583461241e80dec69ec8fe6b"
+      "size": 7275,
+      "sha256": "34f480e361954c8ffb6b26ef5c8f47efd6d3ff66c42390ed037fde717024a572"
     },
     {
       "path": "app/public/outfit-references.mjs",
@@ -840,8 +845,8 @@
     },
     {
       "path": "app/public/semantic-search.mjs",
-      "size": 12668,
-      "sha256": "708bdffde8e4b6f753861aeb832fcf3b3da9f23c6260742535e6ab3a588ee41c"
+      "size": 12678,
+      "sha256": "2cd654c794fade41721f6e91e5f628cd8c2d1b1d443ea441de2f18b303809010"
     },
     {
       "path": "app/public/shot-brand.mjs",
@@ -920,8 +925,8 @@
     },
     {
       "path": "app/public/tool-pages.mjs",
-      "size": 132053,
-      "sha256": "68cdbb7cfaa52377e79d71a73b31438115a90957dc8670a4fa741a73dd9f946a"
+      "size": 147458,
+      "sha256": "5534c7dc221246ca5e825f5050b44405d10f16381d168f210eec1ca5038c2f5e"
     },
     {
       "path": "app/public/vendor/ort/LICENSE",
@@ -1110,23 +1115,23 @@
     },
     {
       "path": "i18n/ar.json",
-      "size": 3163,
-      "sha256": "d982aa01baab6add419cf2bb5a3913cbb735abaceeaf71ac277a3660f745ef02"
+      "size": 3393,
+      "sha256": "8c2a5d80563c7eadcfbf0f590a58bc7bd360e5f076314f0444fb606786ce75ca"
     },
     {
       "path": "i18n/en.json",
-      "size": 2394,
-      "sha256": "ad075df91a2529a302a253556c153735099c72bfebc29f27ef4158fa637545f9"
+      "size": 2604,
+      "sha256": "26c1925df3afb9f30f8981649091cd6de5d2c057a94c87f13a9f36f5db5ef0c9"
     },
     {
       "path": "i18n/ms.json",
-      "size": 2558,
-      "sha256": "16ec184dae0e65c6115ad10417f3ad60caeed844f7efd7a07076aba042ca0732"
+      "size": 2766,
+      "sha256": "bfdeea87cefccd71607e676b93329357a0822d58e4aae54b90fb36069911ce86"
     },
     {
       "path": "i18n/vi.json",
-      "size": 2914,
-      "sha256": "dd346988057669c2960bb4c6f8cc5a3e89f93fb1aa0440adc1a338ce54a522c1"
+      "size": 3155,
+      "sha256": "30376aa53e531b913d8ddd2ac5429c191ed38d2ad418339792fd488fba8c06c5"
     },
     {
       "path": "resources/skills/libtv-cli/SKILL.md",
@@ -1416,7 +1421,7 @@
     {
       "path": "solution.json",
       "size": 2993,
-      "sha256": "c913a34d3df0270152e5ee640174504d4178225067c96e1c09a1597aceef0783"
+      "sha256": "3980c885f16f676693b1fe247d821df531170f8d1bf02e9e9f1dc6695741cb93"
     },
     {
       "path": "src/host-modules.json",
@@ -1425,8 +1430,8 @@
     },
     {
       "path": "src/main/host-settings.cjs",
-      "size": 8721,
-      "sha256": "ff3d2ce8a73545b9a64deb739e7d028ab6013f4b709f876e73bb893f80b6ffc3"
+      "size": 15777,
+      "sha256": "14cb10fc56b9ec45b6bcc7d96cb35d201723acc2d2f9b5b270fde1d1820dd70b"
     },
     {
       "path": "src/main/host-writer.cjs",
@@ -1440,8 +1445,8 @@
     },
     {
       "path": "src/main/media-gateway.cjs",
-      "size": 18150,
-      "sha256": "632aa0015f85eb05e08458ff868fb039bd0a8fbaf2ab2ec73b0fb1af6adefd0a"
+      "size": 18168,
+      "sha256": "26b6f202c43c183a3d670ff765d669775fbbb30bff1363ae1cca386c6d7216f4"
     },
     {
       "path": "src/main/stream-complete.cjs",
@@ -1455,11 +1460,22 @@
     },
     {
       "path": "src/renderer/index.mjs",
-      "size": 14389,
-      "sha256": "c1cd2fae6a7a52ea3a3a499706c8d920e98cedae0025051607a04d04e95e18d8"
+      "size": 14548,
+      "sha256": "7d5ce438f39ad079b82ac83ae19d91d15bade8fdb8b443869f6f0fa1853f1651"
     }
   ],
   "versions": [
+    {
+      "version": "1.2.5",
+      "ref": "workbench-tvc-studio@1.2.5",
+      "treeDigest": "43f7e273b5bca6c9c5d23b903b66ef4352172fc15cc1da1f4e3712d8e448b06b",
+      "filesRef": "index/workbench-tvc-studio/1.2.5.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-09"
+    },
     {
       "version": "1.2.4",
       "ref": "workbench-tvc-studio@1.2.4",
