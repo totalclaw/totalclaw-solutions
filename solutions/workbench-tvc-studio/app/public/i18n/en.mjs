@@ -1473,4 +1473,13 @@ export default {
 "授权前请先在浏览器里打开 liblib.tv 并登录（右上角显示头像，而不是「注册/登录」）。没登录时授权页可能还显示旧账号，点「允许」会没反应。": "Before authorizing, open liblib.tv in your browser and sign in (the top right should show your avatar, not “注册/登录”). If you are signed out, the authorization page may still show an old account and clicking “允许” (Allow) does nothing.",
 "打开 liblib.tv 登录": "Open liblib.tv to sign in",
 "登录好了再授权": "Then authorize",
+"{0} 分钟": "{0} min",
+"{0} 分 {1} 秒": "{0} min {1} s",
+"分钟": "min",
+"长片按章节逐段设计分镜，每张视频卡 4–30 秒，全片最长 10 分钟。": "Long films are storyboarded chapter by chapter. Each video clip is 4–30 s; a film can run up to 10 minutes.",
+"第 {0} 章": "Chapter {0}",
+"{0} 张卡": "{0} clips",
+"本次提交 {0} 条视频，合计 {1}（全片 {2}）。条数多时会分批排队生成，用时较长。": "Submitting {0} videos totalling {1} (film length {2}). Large batches queue in turns and take longer.",
+"正在安排第 {0}/{1} 章的分镜时长…": "Planning shot timing for chapter {0}/{1}…",
+"用系统浏览器打开，和授权 LibTV 账号时是同一个浏览器、同一个登录状态": "Opens in your system browser, the same browser and sign-in you used to authorize LibTV",
 }

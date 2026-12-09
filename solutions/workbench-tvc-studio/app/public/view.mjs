@@ -13,7 +13,7 @@ import {cutTimeline} from './shot-cuts.mjs'
 import {soundTracks,currentSound,soundSignature,filmSoundtrack,narrationAuditionStyle,narrationDisabled,speechEnabled,shotSpeechLines} from './soundtrack.mjs'
 import {voiceSampleLimit,narrationStyleLimit} from './narration-delivery.mjs'
 import {directionFields,shotDirection,needsDirectionReview} from './shot-direction.mjs'
-import {durationPresets,signature,projectName,hasCurrentStories,currentStoryDraft,hasCurrentShots,reachedStage} from './projects.mjs'
+import {durationPresets,durationText,maxFilmSeconds,signature,projectName,hasCurrentStories,currentStoryDraft,hasCurrentShots,reachedStage} from './projects.mjs'
 import {numberStoryScript} from './story-numbering.mjs'
 import {polishButton,polishPanel} from './polish-module.mjs'
 
@@ -52,7 +52,7 @@ import {polishButton,polishPanel} from './polish-module.mjs'
   }
   // view：当前在哪个页面（start 开始创作 / home 创作工作台 / batch 批量分剪 / projects 我的项目 / skills 技能广场 / models 模型配置）；旧调用传 true 表示 projects
   function header(config,view='home'){const on=v=>(view===true?'projects':view||'home')===v?'active':'';return `<header class="top"><div class="top-inner"><button class="brand" data-action="home" aria-label="${t("泰途创作工作台")}"><small class="brand-name">${t("广告/视频创作工作台")}</small></button><nav aria-label="${t("主导航")}"><button class="nav ${on('start')}" data-action="start">${icon('spark',16)}${t("开始创作")}</button><button class="nav ${on('home')}" data-action="home">${icon('board',16)}${t("创作工作台")}</button><button class="nav ${on('batch')}" data-action="batchCut">${icon('film',16)}${t("批量分剪")}</button><button class="nav ${on('skills')}" data-action="skills">${icon('layers',16)}${t("技能广场")}</button><button class="nav ${on('projects')}" data-action="projects">${icon('folder',16)}${t("我的项目")}</button></nav><div class="top-actions">${languagePicker()}${button('settings',`${t('模型配置')} <i class="${config?'on':''}"></i>`,'settings','api-button'+(on('models')?' active':''))}</div></div></header>`}
-  const hero=p=>`<div class="hero"><div><div class="eyebrow">${t("AI PRODUCTION STUDIO")}</div><h1 aria-label="${t('泰途'+'广告/视频创作工作台')}"><em>${t("泰途")}</em>${t("广告/视频创作工作台")}</h1><p>${t("从一句创意，到一支完整的广告片。")}</p></div><span class="hero-corner notranslate" translate="no"><i aria-hidden="true"></i> ${e(p.ratio)} · ${e(t('{0} 秒',p.duration))}</span></div>`
+  const hero=p=>`<div class="hero"><div><div class="eyebrow">${t("AI PRODUCTION STUDIO")}</div><h1 aria-label="${t('泰途'+'广告/视频创作工作台')}"><em>${t("泰途")}</em>${t("广告/视频创作工作台")}</h1><p>${t("从一句创意，到一支完整的广告片。")}</p></div><span class="hero-corner notranslate" translate="no"><i aria-hidden="true"></i> ${e(p.ratio)} · ${e(durationText(p.duration,t))}</span></div>`
   function flow(p){
     const outfitIssue=p.assets.length&&outfitBlocker(p.assets)
     return `<nav class="flow" aria-label="${t("制作流程")}">${stages.map((title,i)=>{
@@ -67,11 +67,14 @@ import {polishButton,polishPanel} from './polish-module.mjs'
   }
   function durationChoices(p){
     const custom=p.customDuration||!durationPresets.includes(p.duration)
-    const presets=durationPresets.map(n=>choice('duration',n,`<b>${n}</b><span>${t("秒")}</span>`,!custom&&p.duration===n)).join('')
-    const options=[...durationPresets.map(n=>[n,t('{0} 秒',n)]),['custom','自定义']]
-    const seconds=custom?`<label class="customseconds subtle"><input id="seconds" class="input" type="number" min="4" max="600" step="1" value="${e(p.duration||'')}" aria-label="${t("自定义视频时长")}">${t("秒")}</label>`:''
+    // 60 秒以上的档位按分钟标注，例如「3 分钟」
+    const unit=n=>n>60&&n%60===0?[n/60,t("分钟")]:[n,t("秒")]
+    const presets=durationPresets.map(n=>{const [v,u]=unit(n);return choice('duration',n,`<b>${v}</b><span>${u}</span>`,!custom&&p.duration===n)}).join('')
+    const options=[...durationPresets.map(n=>[n,durationText(n,t)]),['custom','自定义']]
+    const long=Number.isInteger(p.duration)&&p.duration>60?durationText(p.duration,t):''
+    const seconds=custom?`<label class="customseconds subtle"><input id="seconds" class="input" type="number" min="4" max="${maxFilmSeconds}" step="1" value="${e(p.duration||'')}" aria-label="${t("自定义视频时长")}">${t("秒")}<small id="secondsText" class="tiny"${long?'':' hidden'}>${e(long?'= '+long:'')}</small></label>`:''
     return `<div class="duration-control"><div class="segments duration" role="group" aria-label="${t("视频时长")}">${presets}${choice('duration','custom','自定义',custom)}</div>
-      ${select('durationPreset',options,custom?'custom':p.duration)}${seconds}</div>`
+      ${select('durationPreset',options,custom?'custom':p.duration)}${seconds}</div>${p.duration>75?`<p class="hint duration-note">${icon('layers',14)}${t("长片按章节逐段设计分镜，每张视频卡 4–30 秒，全片最长 10 分钟。")}</p>`:''}`
   }
   function referencePhotoField(project){
     const file='<input type="file" multiple id="briefPhotoInput" accept="image/jpeg,image/png,image/webp" aria-label="'+t("上传参考图")+'" hidden>'
@@ -170,7 +173,7 @@ import {polishButton,polishPanel} from './polish-module.mjs'
   function summary(p){
     const count=p.shots.reduce((sum,shot)=>sum+(shot.cuts?.length||1),0)
     const total=count>p.shots.length?t('{0} 张卡 · {1} 个镜头',p.shots.length,count):t('{0} 个',count)
-    return `<aside class="panel side">${panelhead('制作概览','slate')}<div class="content project-meta"><div><span>${t("投放渠道")}</span><b>${e(t(channelLabel(p.platform)))}</b></div><div><span>${t("画面比例")}</span><b>${e(p.ratio)}</b></div><div><span>${t("广告时长")}</span><b>${t('{0} 秒',p.duration)}</b></div><div><span>${t("分镜数量")}</span><b>${e(total)}</b></div>${p.assets.length?`<div><span>${t("参考资产")}</span><b>${p.assets.filter(a=>a.url).length} / ${p.assets.length}</b></div>`:''}</div></aside>`
+    return `<aside class="panel side">${panelhead('制作概览','slate')}<div class="content project-meta"><div><span>${t("投放渠道")}</span><b>${e(t(channelLabel(p.platform)))}</b></div><div><span>${t("画面比例")}</span><b>${e(p.ratio)}</b></div><div><span>${t("广告时长")}</span><b>${e(durationText(p.duration,t))}</b></div><div><span>${t("分镜数量")}</span><b>${e(total)}</b></div>${p.assets.length?`<div><span>${t("参考资产")}</span><b>${p.assets.filter(a=>a.url).length} / ${p.assets.length}</b></div>`:''}</div></aside>`
   }
   function cutList(cuts){
     if(!cuts||cuts.length<2)return ''
@@ -188,7 +191,13 @@ import {polishButton,polishPanel} from './polish-module.mjs'
     return shots.map((s,i)=>{
       const direction=shotDirection(s)
       const storyIds=s.cuts?.length===1?s.cuts[0].storyShotIds:null
-      return `<article class="shot"><div class="between"><span class="sectionmeta mono">${t('SHOT {0}',num(i+1))}${storyIds?.length?' · '+e(t('故事镜头 {0}',storyIds.join(' / '))):''}</span>${badge(t('{0} 秒',s.duration))}</div><h3>${e(s.title)}</h3>
+      // 长片分章排卡：每章第一张卡前加章节标题，写明本章卡数和时长
+      const chapter=Number.isInteger(s.chapter)&&s.chapter!==shots[i-1]?.chapter?(()=>{
+        const cards=shots.filter(x=>x.chapter===s.chapter)
+        const seconds=cards.reduce((sum,x)=>sum+Number(x.duration||0),0)
+        return `<div class="chapter-head" role="heading" aria-level="3">${t('第 {0} 章',s.chapter)}<span>${t('{0} 张卡',cards.length)} · ${e(durationText(seconds,t))}</span></div>`
+      })():''
+      return chapter+`<article class="shot"><div class="between"><span class="sectionmeta mono">${t('SHOT {0}',num(i+1))}${storyIds?.length?' · '+e(t('故事镜头 {0}',storyIds.join(' / '))):''}</span>${badge(t('{0} 秒',s.duration))}</div><h3>${e(s.title)}</h3>
         <dl><dt>${t(shotFields.visual)}</dt><dd>${e(s.visual)}</dd></dl>
         ${cutList(s.cuts)}
         <details class="shot-details"><summary>${t('分镜详情')}</summary>

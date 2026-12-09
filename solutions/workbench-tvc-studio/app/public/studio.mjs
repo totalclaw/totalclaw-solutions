@@ -5,7 +5,7 @@ import {boardTimer,learnedEta,mediaEtaText,mediaPace,nextEta,shotPace,stepPace,s
 import {applySkillToBrief} from './skills.mjs'
 import {createCanvasPage} from './canvas-page.mjs'
 import {openLibtv as openLibtvWeb,libtvWebUrl} from './host-browser.mjs'
-import {generationError,generationFailure,inventoryTimeoutMs,promptReviewTimeoutMs,readGenerationProgress,storyboardTimeoutMs} from './story-progress.mjs'
+import {generationError,generationFailure,inventoryTimeoutMs,promptReviewTimeoutMs,readGenerationProgress,storyboardTimeoutMs,storyDeadlineMs} from './story-progress.mjs'
 import {beginReview,continueReviews,reviewDestination} from './review-continuation.mjs'
 import {channelRatio,serviceMessage} from './display-copy.mjs'
 import {selectedTagCategory} from './creative-category.mjs'
@@ -17,7 +17,7 @@ import {mainModelHint,e,button,header,workspace,maxStage,originalProgress,soundC
 import {assetText,seeds,types,detailLabels,shotFields} from './templates.mjs'
 import {validateShotCuts} from './shot-cuts.mjs'
 import {brandContext} from './brand-marks.mjs'
-import {fresh,signature,storyContent,hasCurrentStories,currentStoryDraft,projectName,reachedStage,saveProject,getProject,listProjects,deleteProject,getMedia,saveMedia,mergeProjectImages,mergeStoryboardReceipts,mergeCompletedStoryboard,storyboardInput} from './projects.mjs'
+import {fresh,durationText,maxFilmSeconds,signature,storyContent,hasCurrentStories,currentStoryDraft,projectName,reachedStage,saveProject,getProject,listProjects,deleteProject,getMedia,saveMedia,mergeProjectImages,mergeStoryboardReceipts,mergeCompletedStoryboard,storyboardInput} from './projects.mjs'
 import {storyboardJobs} from './storyboard-job.mjs'
 import {modal,close,dialog,settings,modalError,deleteProjectDialog,assetEditor,accountPanel,storyEditor,shotEditor,briefPhotoEditor} from './dialogs.mjs'
 import {accountRequest,imageData,studioHeaders} from './jimeng-account.mjs'
@@ -775,7 +775,7 @@ import {initPolish} from './polish-module.mjs'
       let result
       for(let attempt=0;;attempt++){
         try{
-          result=await api('stories',input,{apiKey:keys.writer},AbortSignal.timeout(610000),report)
+          result=await api('stories',input,{apiKey:keys.writer},AbortSignal.timeout(storyDeadlineMs(input.duration)+10000),report)
           break
         }catch(err){
           if(p!==owner||source!==signature(p))return
@@ -2056,6 +2056,9 @@ import {initPolish} from './polish-module.mjs'
       newFrames?t('将生成 {0} 张分镜参考图和 {1} 条视频，费用由你配置的生成服务账号承担。',newFrames,shots.length):
       t('将沿用本镜的分镜参考图生成 {0} 条视频，费用由你配置的生成服务账号承担。',shots.length)
     const notice=shots.some(s=>s.job&&s.job.status!=='failed')?'<p>'+t('原视频仍在排队。确认后将另行提交视频，两笔任务分别计费。')+'</p>':''
+    // 长片一次提交的卡多：写明本次提交的视频总时长，确认前看清规模
+    const seconds=shots.reduce((sum,shot)=>sum+Number(shot.duration||0),0)
+    const scale=project.duration>60&&shots.length>1?'<p>'+e(t('本次提交 {0} 条视频，合计 {1}（全片 {2}）。条数多时会分批排队生成，用时较长。',shots.length,durationText(seconds,t),durationText(project.duration,t)))+'</p>':''
     pending=async()=>{
       if(p!==project||p.stage!==4)return
       const queue=async()=>{
@@ -2091,7 +2094,7 @@ import {initPolish} from './polish-module.mjs'
         else await queue()
       })
     }
-    dialog('确认生成视频','<p>'+e(copy)+'</p>'+notice,button('close','取消')+button('confirmAction',t('确认生成 {0} 条视频',shots.length),'play','primary'))
+    dialog('确认生成视频','<p>'+e(copy)+'</p>'+scale+notice,button('close','取消')+button('confirmAction',t('确认生成 {0} 条视频',shots.length),'play','primary'))
   }
 
   async function startVideos(one,mode){
@@ -2672,6 +2675,12 @@ import {initPolish} from './polish-module.mjs'
       }else{
         p.customDuration=true
         p.duration=Number(event.target.value)
+        const minutes=byId('secondsText')
+        if(minutes){
+          const long=Number.isInteger(p.duration)&&p.duration>60&&p.duration<=maxFilmSeconds
+          minutes.hidden=!long
+          minutes.textContent=long?'= '+durationText(p.duration,t):''
+        }
       }
       changed()
       const current=hasCurrentStories(p)

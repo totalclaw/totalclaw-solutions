@@ -3,7 +3,7 @@ import {serviceMessage} from './display-copy.mjs'
 import {e,button,input,select,link,num,previewButton,regenerateButton} from './view.mjs'
 import {types,rules,detailLabels,stages,shotFields} from './templates.mjs'
 import {directionFields,shotDirection} from './shot-direction.mjs'
-import {projectName} from './projects.mjs'
+import {projectName,durationText} from './projects.mjs'
 import {icon} from './icons.mjs'
 import {wardrobeParts} from './wardrobe.mjs'
 import {lookSources,wearableReferencePhoto} from './character-looks.mjs'
@@ -91,7 +91,7 @@ export function wardrobeDialog(asset, draft) {
   }
   function accountState(account){
     const state=account?.state
-    if(state==='connected')return '<div class="actionrow account-on"><span class="pill green">'+icon('check',14)+' '+t("LibTV 账号已连接")+'</span>'+button('openLibtvSite','打开 LibTV','','soft')+button('logoutAccount','断开连接','','soft')+'</div>'
+    if(state==='connected')return '<div class="actionrow account-on"><span class="pill green">'+icon('check',14)+' '+t("LibTV 账号已连接")+'</span>'+button('openLibtvSite','打开 LibTV','','soft','title="'+e(t('用系统浏览器打开，和授权 LibTV 账号时是同一个浏览器、同一个登录状态'))+'"')+button('logoutAccount','断开连接','','soft')+'</div>'
     if(state==='confirmLogout')return '<p class="tp-warn">'+icon('info',14)+' '+t("断开后，这台电脑上的 LibTV 登录会退出（包括其他用 LibTV CLI 的地方），需要时重新登录即可。进行中的 LibTV 任务不受影响，但要重新登录后才能取回结果。")+'</p><div class="actionrow">'+button('logoutConfirm','确认断开','','primary')+button('logoutCancel','取消','','soft')+'</div>'
     if(state==='working')return '<p class="row subtle" role="status"><i class="dot-loader"></i>'+t("正在连接 LibTV…")+'</p>'
     if(state==='pending')return '<div class="actionrow"><a class="primary" href="'+e(account.url)+'" target="_blank" rel="noopener noreferrer" data-external>'+t("前往 LibTV 官方授权")+'</a>'+button('checkAccount','检查登录状态','','soft')+'</div><p class="tiny">'+t(account.opened===false?"没能自动打开浏览器，请点上面的按钮，或把授权页链接复制到 Chrome、Edge 等浏览器里打开。":"已用系统浏览器（如 Chrome、Edge）打开 LibTV 授权页，在浏览器里登录后这里会自动连上；没看到浏览器可以点上面的按钮再开一次。")+'</p>'
@@ -137,7 +137,7 @@ export function wardrobeDialog(asset, draft) {
       const name=projectName(p,t('未命名创意')),idAttr=`data-value="${e(p.id)}"`
       const open=button('openProject',p.id===current?'当前项目':'打开','','soft',idAttr)
       const remove=button('deleteProject','删除','','soft project-delete',idAttr+` aria-label="${e(t('删除项目「{0}」',name))}"`)
-      return `<div class="project"><div class="project-text"><b dir="auto">${e(name)}</b><p class="tiny">${e(t(stages[p.stage]))} · ${t('{0} 秒',p.duration)} · ${new Date(p.updated).toLocaleDateString(currentLanguage())}</p></div><div class="project-actions">${open}${remove}</div></div>`
+      return `<div class="project"><div class="project-text"><b dir="auto">${e(name)}</b><p class="tiny">${e(t(stages[p.stage]))} · ${e(durationText(p.duration,t))} · ${new Date(p.updated).toLocaleDateString(currentLanguage())}</p></div><div class="project-actions">${open}${remove}</div></div>`
     })
     const body=rows.length?`<div class="stack">${rows.join('')}</div><p class="next-step">${t('项目保存在当前浏览器中。')}</p>`:`<p class="muted-text">${t('暂无项目。')}</p>`
     dialog('我的项目',body,button('newProject','新建项目','plus','primary'))

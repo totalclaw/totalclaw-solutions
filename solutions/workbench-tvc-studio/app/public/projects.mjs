@@ -446,7 +446,8 @@ export async function deleteProject(id){
     await Promise.all([read(media.put(true,deletionKey(id))),read(tx.objectStore('projects').delete(id)),read(media.delete(mediaRange))])
   })
 }
-export const durationPresets=[15,20]
+export {durationPresets,maxFilmSeconds,durationText} from './film-duration.mjs'
+import {durationPresets} from './film-duration.mjs'
 
 export function fresh(){
   const platform='抖音'

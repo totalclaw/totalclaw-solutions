@@ -1,12 +1,12 @@
 {
   "id": "workbench-tvc-studio",
-  "version": "1.2.5",
-  "treeDigest": "43f7e273b5bca6c9c5d23b903b66ef4352172fc15cc1da1f4e3712d8e448b06b",
+  "version": "1.3.0",
+  "treeDigest": "762b25a04161eee0093b992bee811848d69211024fd3e7d97a12dd1900691982",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 46319,
-      "sha256": "566b2ef84cec40e67c60db36b9d6f5ecb0e662b8f9a7b7624a1f59de4fc6946e"
+      "size": 48485,
+      "sha256": "762edcec4182902597939c43c5884d55f5e9f15dc28866d6e921bdf97b689897"
     },
     {
       "path": "README.md",
@@ -170,8 +170,8 @@
     },
     {
       "path": "app/local/storyboard-jobs.mjs",
-      "size": 16836,
-      "sha256": "9c58314d394b969e12b413f8613e9f596091615e6ecc7ac154440386b63f3937"
+      "size": 16923,
+      "sha256": "8faf97b2086c153a7a1e33d41a5de397e20c559967a395a6acc16fd51e451ec6"
     },
     {
       "path": "app/local/studio.html",
@@ -285,8 +285,8 @@
     },
     {
       "path": "app/public/dialogs.mjs",
-      "size": 19209,
-      "sha256": "eaf9c0e8b31e5078a1ca94482372c5211e1ebb33ff25489b2f605d35eef2565c"
+      "size": 19348,
+      "sha256": "54c91cdc9e2b836e02b54a3f77cee43028e04d16098731921736468fb156ae31"
     },
     {
       "path": "app/public/display-copy.mjs",
@@ -339,6 +339,11 @@
       "sha256": "e85d56905b51fe404b6074dc307a3d5e277f75d0503042cb5b4d020f0a813f52"
     },
     {
+      "path": "app/public/film-duration.mjs",
+      "size": 627,
+      "sha256": "446fd520984c0e2051ea022f2b2691fafc4bffda59cb8b8591d7f4b12be9dc9a"
+    },
+    {
       "path": "app/public/flags.mjs",
       "size": 3743,
       "sha256": "29f6b1bd2957ad29fbf40b7d4d359d4fa16932498ac9a67112fc0bc549852b77"
@@ -355,33 +360,33 @@
     },
     {
       "path": "app/public/host-browser.mjs",
-      "size": 3486,
-      "sha256": "5d8b7411dc00574ad7b26baf94c98e9ddd987755460deb9f1439f63c24ae9d1d"
+      "size": 4000,
+      "sha256": "5e6525c14e826105fc6ec244fa6bfbe0c11fdf1550f75dda3f15aa1b55953bfc"
     },
     {
       "path": "app/public/i18n/ar.mjs",
-      "size": 252343,
-      "sha256": "17ffbfe9ae3bb4a548bf86890296376bc344b3f0529ebd76d34fef5a09e7c3f8"
+      "size": 253409,
+      "sha256": "16d272f064befd3b3135e1b57c8142c53b4f806ea5cd0aaac039d97ffb5f02f0"
     },
     {
       "path": "app/public/i18n/en.mjs",
-      "size": 136590,
-      "sha256": "82b0af6204bff38332404cf754c3d28f561947288a29d29c65844d2a23d7bd9e"
+      "size": 137436,
+      "sha256": "6b257bfeeb4861caa021eada85233f56b62f43b5bf0a83f36d08b966fc8fcfa5"
     },
     {
       "path": "app/public/i18n/ms.mjs",
-      "size": 197293,
-      "sha256": "4a3ba4a06fcaa14a6bfd42457c1042bc565fb1801e9909ed83ef07227616df21"
+      "size": 198150,
+      "sha256": "68b0a6c0e53dc915fc5d8f23a7148f30e14ec1d8f75302fadb194d3ff5083489"
     },
     {
       "path": "app/public/i18n/tr.mjs",
-      "size": 148705,
-      "sha256": "e15a7381f8c09c129a1d20062e1c89944d696186f4e135f04a6a73f845da4fd4"
+      "size": 149611,
+      "sha256": "f51f251479f87cb6dfff523c380f2ab528298a81cde83f746cf38616010191c5"
     },
     {
       "path": "app/public/i18n/vi.mjs",
-      "size": 220345,
-      "sha256": "6d18cab712c1d0d0a1ef9a464611d4c4b45171bf79f8d65a119e7eca91605ce5"
+      "size": 221288,
+      "sha256": "2f587a250a075d2ca859afdd898428008e533f799be831e4c2384d0647775696"
     },
     {
       "path": "app/public/icons.mjs",
@@ -415,8 +420,8 @@
     },
     {
       "path": "app/public/locale.mjs",
-      "size": 98413,
-      "sha256": "6c02e92f01b6ea440ad7cfff15f7b557bf77bf6684f2d4f13c0ca1b4850a2afb"
+      "size": 98523,
+      "sha256": "0a9c8a9042ab80b91ef84226578f6a39ec641babc05cc9bfef1060927f7587b6"
     },
     {
       "path": "app/public/mark-crop.mjs",
@@ -805,13 +810,13 @@
     },
     {
       "path": "app/public/projects-page.mjs",
-      "size": 16046,
-      "sha256": "491f76acbad155d674c04e83b49e20113634edcd4b747b3281bc48e46c9d7742"
+      "size": 16065,
+      "sha256": "258d4896e12a1d7e2944fa88fd5c1951af19f3d05982b09d4cacb5be6cb3e637"
     },
     {
       "path": "app/public/projects.mjs",
-      "size": 25878,
-      "sha256": "109d05bd14481efa2c58cddf88599ba66fba4e97a146e0400f6aab99203e8e3c"
+      "size": 25973,
+      "sha256": "3b8602bddf1919c10469fc16f1736ec58b908a917b057ae20cd5e30c200b0644"
     },
     {
       "path": "app/public/prop-views.mjs",
@@ -890,8 +895,8 @@
     },
     {
       "path": "app/public/story-progress.mjs",
-      "size": 3918,
-      "sha256": "13c7e0c06cf9b8e08fe576a5393d9448773cffd3ff1b80ba4741f019d586ef6c"
+      "size": 5276,
+      "sha256": "95f84578bfea6a76390bdd06d193c32b6c0034a449f352e4eb13e47ff8f0fa84"
     },
     {
       "path": "app/public/storyboard-frames.mjs",
@@ -905,13 +910,13 @@
     },
     {
       "path": "app/public/studio.css",
-      "size": 118510,
-      "sha256": "5f22c42f0f54e464435b53c85a945ce3c8f2730f3aa87f3669ac29cccfd791c5"
+      "size": 118878,
+      "sha256": "52017bd54fabcd36d804e50d059e9bde1bec81874db45b53fa48db1dce96684d"
     },
     {
       "path": "app/public/studio.mjs",
-      "size": 156369,
-      "sha256": "e31bc90b46c3d5d0cd1600a70672c0e9ef94e36f8c26807aae8b629964e5b2b5"
+      "size": 157146,
+      "sha256": "28b0a5387ab7f358600ea00f4625187b81bd6a78a7ead2a507301deb259c7bb6"
     },
     {
       "path": "app/public/subtitles.mjs",
@@ -950,8 +955,8 @@
     },
     {
       "path": "app/public/view.mjs",
-      "size": 43336,
-      "sha256": "8d126ae0396c7251b9e5e7eee985a2c6d0710c270a90f73f338a78a5cb3d9044"
+      "size": 44420,
+      "sha256": "91c2eefd150973e85a2cd3502a6ab63a66cf7d0cdd56b64dd834250242a9b817"
     },
     {
       "path": "app/public/wardrobe.mjs",
@@ -985,8 +990,8 @@
     },
     {
       "path": "app/services/card-planning.mjs",
-      "size": 7884,
-      "sha256": "7d255e2954d22f2fd7b4e4d5eaccbf61dad8a44c56dff00863fbb233be49d581"
+      "size": 10566,
+      "sha256": "1b62ba57c4740321ccdd1fc850f17179fab08d754afb436132b64361dec36b15"
     },
     {
       "path": "app/services/cut-framing.mjs",
@@ -1090,8 +1095,8 @@
     },
     {
       "path": "app/services/writer.mjs",
-      "size": 305507,
-      "sha256": "e4a5826d2f813f6fafdb481978a643784eb00e57b3c2fe1ca689b63f8e0fc0c8"
+      "size": 310467,
+      "sha256": "06d9c2d2363c1b88778823c867ff6fa9ceb2a3dcc97685332b6360ec149045a1"
     },
     {
       "path": "app/vendor/mediabunny-1.66.5.LICENSE",
@@ -1115,23 +1120,23 @@
     },
     {
       "path": "i18n/ar.json",
-      "size": 3393,
-      "sha256": "8c2a5d80563c7eadcfbf0f590a58bc7bd360e5f076314f0444fb606786ce75ca"
+      "size": 3618,
+      "sha256": "2d958a2edd1133da098ba07b5f208fc7a6a3d4ab81ffb46a578e10155ea3ad90"
     },
     {
       "path": "i18n/en.json",
-      "size": 2604,
-      "sha256": "26c1925df3afb9f30f8981649091cd6de5d2c057a94c87f13a9f36f5db5ef0c9"
+      "size": 2798,
+      "sha256": "fb7fcfb6679b5b0652a6a39bd35cc2c471d0ea46b8f79d8a9f18261ee9723365"
     },
     {
       "path": "i18n/ms.json",
-      "size": 2766,
-      "sha256": "bfdeea87cefccd71607e676b93329357a0822d58e4aae54b90fb36069911ce86"
+      "size": 2963,
+      "sha256": "219e41955186eefd38930c9c38d33bed86517e66793952de74cb356c5d3d2944"
     },
     {
       "path": "i18n/vi.json",
-      "size": 3155,
-      "sha256": "30376aa53e531b913d8ddd2ac5429c191ed38d2ad418339792fd488fba8c06c5"
+      "size": 3381,
+      "sha256": "9ec7c8cfd6b7bd0cd5c574d4a845ca617a6fa3df8d0123caf860ddc6d6180d33"
     },
     {
       "path": "resources/skills/libtv-cli/SKILL.md",
@@ -1420,8 +1425,8 @@
     },
     {
       "path": "solution.json",
-      "size": 2993,
-      "sha256": "3980c885f16f676693b1fe247d821df531170f8d1bf02e9e9f1dc6695741cb93"
+      "size": 3098,
+      "sha256": "41b984e9211b4829c6a8e2e43fb80328f3c7eb1635310484793497b0494df83a"
     },
     {
       "path": "src/host-modules.json",
@@ -1460,11 +1465,22 @@
     },
     {
       "path": "src/renderer/index.mjs",
-      "size": 14548,
-      "sha256": "7d5ce438f39ad079b82ac83ae19d91d15bade8fdb8b443869f6f0fa1853f1651"
+      "size": 14926,
+      "sha256": "f2a6bc7abed3c658721c0a3e999c600612cea169c75e0a0530a97165ba9852b7"
     }
   ],
   "versions": [
+    {
+      "version": "1.3.0",
+      "ref": "workbench-tvc-studio@1.3.0",
+      "treeDigest": "762b25a04161eee0093b992bee811848d69211024fd3e7d97a12dd1900691982",
+      "filesRef": "index/workbench-tvc-studio/1.3.0.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-09"
+    },
     {
       "version": "1.2.5",
       "ref": "workbench-tvc-studio@1.2.5",

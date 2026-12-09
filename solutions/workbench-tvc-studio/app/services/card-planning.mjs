@@ -125,3 +125,59 @@ export function draftCuts(row,timing,initial){
     cut.storyShotIds.join(',')!==planned[i].storyShotIds.join(','))))throw Error('子镜顺序、原故事编号和时长须与已确定的切点一致')
   return cuts
 }
+
+// 长片按章节排时间表：一次让模型排完几十张卡又慢又容易超时，所以超过一章的片子
+// 先按原故事镜头切成若干章，每章单独排卡，最后合并。每章约 chapterSeconds 秒。
+export const chapterSeconds=75
+
+function chapterFloor(shotCount){
+  // 每张卡至少 4 秒、最多容纳 3 个原镜头；每章至少留 8 秒
+  return Math.max(8,4*Math.ceil(shotCount/3))
+}
+
+// storyShots 是 storyCutContext 读出的已编号原镜头。返回 [{shots,duration}]；
+// 不需要分章（或分不开）时返回空数组，此时沿用整片一次排卡。
+export function storyChapters(storyShots,total,{target=chapterSeconds}={}){
+  if(!Array.isArray(storyShots)||!Number.isInteger(total))return []
+  const count=Math.min(storyShots.length,Math.ceil(total/target))
+  if(count<2)return []
+  // 按每个原镜头的文字量估计它需要的时间：画面、旁白越多，分到的秒数越多
+  const weights=storyShots.map(shot=>Math.max(12,String(shot.text??'').replace(/\s+/gu,'').length))
+  const prefix=[0]
+  for(const w of weights)prefix.push(prefix.at(-1)+w)
+  const sum=prefix.at(-1)
+  const bounds=[0]
+  for(let k=1;k<count;k++){
+    const goal=sum*k/count
+    let best=bounds.at(-1)+1
+    for(let b=best;b<=storyShots.length-(count-k);b++){
+      if(Math.abs(prefix[b]-goal)<Math.abs(prefix[best]-goal))best=b
+    }
+    bounds.push(best)
+  }
+  bounds.push(storyShots.length)
+  const chapters=bounds.slice(1).map((end,i)=>({shots:storyShots.slice(bounds[i],end),weight:prefix[end]-prefix[bounds[i]]}))
+  const floors=chapters.map(c=>chapterFloor(c.shots.length))
+  if(floors.reduce((a,b)=>a+b,0)>total)return []
+  // 按文字量比例分秒数（最大余数取整），再把低于下限的章补足、从最宽裕的章扣回
+  const ideal=chapters.map(c=>total*c.weight/sum)
+  const seconds=ideal.map(Math.floor)
+  let left=total-seconds.reduce((a,b)=>a+b,0)
+  const order=ideal.map((v,i)=>[v-Math.floor(v),i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1])
+  for(let i=0;left>0;i=(i+1)%order.length,left--)seconds[order[i][1]]++
+  for(const [i,floor] of floors.entries()){
+    while(seconds[i]<floor){
+      let donor=-1
+      for(const [j,value] of seconds.entries())if(value>floors[j]&&(donor<0||value-floors[j]>seconds[donor]-floors[donor]))donor=j
+      seconds[donor]--
+      seconds[i]++
+    }
+  }
+  return chapters.map((c,i)=>({shots:c.shots,duration:seconds[i]}))
+}
+
+// 把一章的原镜头还原成脚本正文，镜号保持全片编号
+export function chapterScript(chapter,leadIn=''){
+  const body=chapter.shots.map(shot=>'镜头'+shot.id+'：'+shot.text).join('\n\n')
+  return leadIn?leadIn+'\n\n'+body:body
+}

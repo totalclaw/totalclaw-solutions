@@ -2136,4 +2136,12 @@ export default {
 "授权前请先在浏览器里打开 liblib.tv 并登录（右上角显示头像，而不是「注册/登录」）。没登录时授权页可能还显示旧账号，点「允许」会没反应。": "Trước khi cấp quyền, hãy mở liblib.tv trong trình duyệt và đăng nhập (góc trên bên phải phải hiện ảnh đại diện, không phải “注册/登录”). Nếu chưa đăng nhập, trang cấp quyền có thể vẫn hiện tài khoản cũ và bấm “允许” (Cho phép) sẽ không có phản hồi.",
 "打开 liblib.tv 登录": "Mở liblib.tv để đăng nhập",
 "登录好了再授权": "Sau đó cấp quyền",
+"{0} 分 {1} 秒": "{0} phút {1} giây",
+"分钟": "phút",
+"长片按章节逐段设计分镜，每张视频卡 4–30 秒，全片最长 10 分钟。": "Phim dài được lên phân cảnh theo từng chương. Mỗi clip video dài 4–30 giây; phim dài tối đa 10 phút.",
+"第 {0} 章": "Chương {0}",
+"{0} 张卡": "{0} clip",
+"本次提交 {0} 条视频，合计 {1}（全片 {2}）。条数多时会分批排队生成，用时较长。": "Gửi {0} video, tổng cộng {1} (độ dài phim {2}). Số lượng lớn sẽ xếp hàng theo lượt và mất nhiều thời gian hơn.",
+"正在安排第 {0}/{1} 章的分镜时长…": "Đang sắp xếp thời lượng cảnh cho chương {0}/{1}…",
+"用系统浏览器打开，和授权 LibTV 账号时是同一个浏览器、同一个登录状态": "Mở trong trình duyệt hệ thống, cùng trình duyệt và phiên đăng nhập đã dùng để ủy quyền LibTV",
 }

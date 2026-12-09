@@ -3,7 +3,7 @@
 // 点开是本页里的作品视图（不进创作工作台）：预览、打开文件夹、去剪辑、删除，以及「从 LibTV 拉取」。
 import {t,currentLanguage,statusText,plural} from './locale.mjs'
 import {icon} from './icons.mjs'
-import {projectName} from './projects.mjs'
+import {projectName,durationText} from './projects.mjs'
 import {stages} from './templates.mjs'
 import {coverStyle} from './project-cover.mjs'
 import {coverUrl} from './media-cover.mjs'
@@ -44,7 +44,7 @@ export function createProjectsPage(o){
     return `<article class="pp-card ${mine?'current':''}">
       <div class="pp-cover" aria-hidden="true" style="${e(coverStyle(p))}"><span>${e(name.slice(0,2))}</span>${mine?`<i class="pill green">${t('当前项目')}</i>`:''}</div>
       <div class="pp-body"><b dir="auto" title="${e(name)}">${e(name)}</b>
-        <p class="tiny">${e(t(stages[stage]))} · ${t('{0} 秒',p.duration)} · ${new Date(p.updated).toLocaleString(currentLanguage(),{dateStyle:'short',timeStyle:'short'})}</p>
+        <p class="tiny">${e(t(stages[stage]))} · ${e(durationText(p.duration,t))} · ${new Date(p.updated).toLocaleString(currentLanguage(),{dateStyle:'short',timeStyle:'short'})}</p>
         <div class="pp-progress" title="${t('进度 {0}%',done)}"><i style="width:${done}%"></i></div></div>
       <div class="pp-actions"><button type="button" class="${mine?'soft':'primary'}" data-action="openProject" ${id}>${t(mine?'继续编辑':'打开')}</button>
         <button type="button" class="soft project-delete" data-action="deleteProject" ${id} aria-label="${e(t('删除项目「{0}」',name))}">${t('删除')}</button></div></article>`

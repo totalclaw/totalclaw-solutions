@@ -38,7 +38,7 @@ function issueSummary(value){
 
 function failureInfo(error,checkpoint,writerRevision){
   const status=Number(error.status)||undefined
-  const phase=!checkpoint?'planning':checkpoint.draft?'review':'writing'
+  const phase=!checkpoint?.plan?'planning':checkpoint.draft?'review':'writing'
   const shotId=checkpoint?.plan?.[checkpoint.shots.length]?.id
   const info={status,phase,shotId}
   if(status===422){
@@ -187,7 +187,8 @@ export function storyboardJobs(directory,{generate=generateShots,retryDelays=[40
         async onStoryboardCheckpoint(next){
           preserveApproved(entry.record.checkpoint,next.shots)
           const previous=entry.record.checkpoint
-          const advanced=next.shots.length>(previous?.shots?.length??0)||(!previous?.plan&&next.plan?.length)||(!previous?.draft&&next.draft)
+          const advanced=next.shots.length>(previous?.shots?.length??0)||(!previous?.plan&&next.plan?.length)||(!previous?.draft&&next.draft)||
+            (next.chapterPlans?.length??0)>(previous?.chapterPlans?.length??0)
           const repaired=entry.record.storyboardRepair&&next.shots.some(shot=>shot.id===entry.record.storyboardRepair.shotId)
           await commit(entry,{checkpoint:structuredClone(next),...(repaired&&{storyboardRepair:undefined}),
             ...(advanced&&{failures:0,reviewFailures:0,lastFailure:undefined})})

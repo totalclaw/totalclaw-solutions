@@ -1469,4 +1469,13 @@ export default {
   "授权前请先在浏览器里打开 liblib.tv 并登录（右上角显示头像，而不是「注册/登录」）。没登录时授权页可能还显示旧账号，点「允许」会没反应。": "Yetkilendirmeden önce tarayıcınızda liblib.tv'yi açıp oturum açın (sağ üstte “注册/登录” yerine profil resminiz görünmeli). Oturum kapalıysa yetkilendirme sayfası eski bir hesabı gösterebilir ve “允许”a (İzin ver) tıklamak hiçbir şey yapmaz.",
   "打开 liblib.tv 登录": "Oturum açmak için liblib.tv'yi aç",
   "登录好了再授权": "Ardından yetkilendirin",
+"{0} 分钟": "{0} dk",
+"{0} 分 {1} 秒": "{0} dk {1} sn",
+"分钟": "dk",
+"长片按章节逐段设计分镜，每张视频卡 4–30 秒，全片最长 10 分钟。": "Uzun filmlerin çekim planı bölüm bölüm hazırlanır. Her video klip 4–30 sn; film en fazla 10 dakika olabilir.",
+"第 {0} 章": "{0}. bölüm",
+"{0} 张卡": "{0} klip",
+"本次提交 {0} 条视频，合计 {1}（全片 {2}）。条数多时会分批排队生成，用时较长。": "Toplam {1} süren {0} video gönderiliyor (film süresi {2}). Çok sayıda video sırayla üretilir ve daha uzun sürer.",
+"正在安排第 {0}/{1} 章的分镜时长…": "{0}/{1}. bölümün çekim süreleri planlanıyor…",
+"用系统浏览器打开，和授权 LibTV 账号时是同一个浏览器、同一个登录状态": "Sistem tarayıcınızda açılır; LibTV yetkilendirmesinde kullandığınız tarayıcı ve oturumla aynıdır",
 }

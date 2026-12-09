@@ -36,6 +36,8 @@
 .duration-control .choice{flex:1;min-width:0;white-space:nowrap;padding-inline:5px}
 .customseconds{gap:3px;white-space:nowrap}
 .customseconds .input{width:60px;height:40px;padding:6px}
+.customseconds small{margin-inline-start:4px;color:var(--muted,inherit)}
+.duration-note{margin:6px 0 0;display:flex;align-items:center;gap:6px}
 @container (max-width:34rem){
   .story-settings{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1fr);column-gap:clamp(5px,1.8cqi,10px)}
   .duration-control{flex-direction:column;align-items:stretch}
@@ -935,3 +937,6 @@ button.tp-opt{font:inherit;color:inherit;text-align:start;width:100%}
 /* 主模型是泰途默认模型时的 DeepSeek 提示（故事设定 / 模型配置） */
 .main-model-hint{align-items:center;margin:12px 0 0;font-size:13px}.main-model-hint>span{flex:1;min-width:0}.main-model-hint button{flex:none;min-height:30px;padding:3px 10px;font-size:13px;white-space:nowrap}
 .tp-ds-warn{margin:0 0 10px}.tp-ds-warn .tp-warn{font-size:13px}.tp-ds-warn .tp-actions{margin-top:6px}
+.chapter-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:14px 0 2px;font-weight:600}
+.chapter-head:first-child{margin-top:0}
+.chapter-head span{font-weight:400;font-size:.86em;opacity:.7}

@@ -33,8 +33,8 @@ import {alignShotDirection,directionBrief,directionFields,directionVersion,shotD
 import {dressingConflict,dressingFrame,showsWardrobeTransition} from '../public/dressing-shots.mjs'
 import {cutShot,validateShotCuts} from '../public/shot-cuts.mjs'
 import {cameraExecutionRule,checkEditExecution,editPlanRule,lockedPremiumCamera,movementDirection,productDirection,readEditPlan,selectDetailSegment} from './edit-plan.mjs'
-import {cardOutputRule,cardPlanningRule,draftCuts,mapPlannedCuts,storyCutContext} from './card-planning.mjs'
-import {generationError,inventoryTimeoutMs,promptReviewTimeoutMs,storyboardTimeoutMs,writerAttemptMs,writerPace} from '../public/story-progress.mjs'
+import {cardOutputRule,cardPlanningRule,chapterScript,chapterSeconds,draftCuts,mapPlannedCuts,storyChapters,storyCutContext} from './card-planning.mjs'
+import {generationError,inventoryTimeoutMs,longStoryRule,promptReviewTimeoutMs,storyboardTimeoutMs,storyDeadlineMs,storyDraftBudget,writerAttemptMs,writerPace} from '../public/story-progress.mjs'
 import {currentAppearanceRule} from './appearance-review.mjs'
 // The browser supplies its visitor's DeepSeek API key for this request only.
 const DEEPSEEK = 'https://api.deepseek.com';
@@ -827,7 +827,8 @@ async function research(options, project,progress) {
 // 宿主主模型单次要 45–75 秒（关不掉思考），写稿 + 复核三轮下来要几分钟：给 6 分钟
 export const STORY_DEADLINE_MS=600000;
 export async function generateStories(options,progress=()=>{}) {
-  const deadline=AbortSignal.timeout(STORY_DEADLINE_MS);
+  // 长片多给时间：见 storyDeadlineMs
+  const deadline=AbortSignal.timeout(Math.max(STORY_DEADLINE_MS,storyDeadlineMs(options.duration)));
   const signal=options.signal?AbortSignal.any([options.signal,deadline]):deadline;
   function storyAttempt(stage,attempt,issue,path,feedback,candidate,failures){
     const checking=stage.endsWith('方案复核');
@@ -1184,7 +1185,9 @@ async function writeStories(options,progress) {
     catch{throw fail('这份草稿无法按当前故事规则读取，请重新生成故事。',422)}
   }else{
     const source={...brief,references};
-    const sourceRules='\n'+productRule+photoRule+(references.length?'':'\n本次未取得外部参考。请直接依据创意和已识别的参考图独立编写，不引用外部案例。');
+    const longRule=longStoryRule(project.duration);
+    const sourceRules='\n'+productRule+photoRule+(references.length?'':'\n本次未取得外部参考。请直接依据创意和已识别的参考图独立编写，不引用外部案例。')+(longRule?'\n'+longRule:'');
+    const draftBudget=storyDraftBudget(project.duration);
     async function preserveDrafts(error){
       const timedOut=options.signal.aborted&&options.signal.reason?.name==='TimeoutError';
       if(!checkedDrafts.some(Boolean)||(!timedOut&&error.status!==429&&!(error.status>=500)))throw error;
@@ -1205,7 +1208,8 @@ async function writeStories(options,progress) {
       if(resume){
         try{drafts=readDrafts(saved)}
         catch(error){throw Object.assign(error,{code:'STORY_REPAIR_STALLED',candidate:saved,issue:error.message})}
-      }else if(options.batchStories??!HOST_WRITER){
+      }else if((options.batchStories??!HOST_WRITER)&&!longRule){
+        // 长片三份脚本合起来太长，一次写完容易被截断，改为三份并行各写一案
         // 直连 DeepSeek 时一次写三份；走宿主主模型（慢、关不掉思考）时三份并行
         drafts=await generateDraftJSON(undefined,storyInstructions(highEnd,project.brief)+sourceRules,
           source,8192,readDrafts,'故事脚本生成',decodeDraftBatch);
@@ -1218,7 +1222,7 @@ async function writeStories(options,progress) {
           const instructions=storyInstructions(highEnd,project.brief,storyNumber)+sourceRules+
             (highEnd?'':'\n三个方案由三位编剧同时各写一案。本案优先用「'+slotHooks[index]+'」开场钩子；用户明确指定了钩子或风格时以用户为准，此时通过人物视角、场景或产品揭示方式与其他两案拉开区别。')+
             '\n片名取自本案独有的画面或创意，不要只用品牌名或泛称做片名。';
-          checkedDrafts[index]=await generateDraftJSON(index,instructions,{...source,storyNumber},4096,
+          checkedDrafts[index]=await generateDraftJSON(index,instructions,{...source,storyNumber},draftBudget,
             value=>reviewAt('story',()=>checkDraft(value?.story,index)),'故事方案 '+storyNumber+' 撰写',singleDraftDecoder(index,[]));
         }));
         const failed=outcomes.find(o=>o.status==='rejected');
@@ -1237,7 +1241,7 @@ async function writeStories(options,progress) {
           const instructions=storyInstructions(highEnd,project.brief,storyNumber)+sourceRules+
             '\n按照 issue 修正本案。已有草稿时保留可用的创意和细节，需要时重新构思整案。与 otherStories 中已经完成的创意区分，使用独立片名。';
           checkedDrafts[index]=await generateDraftJSON(index,instructions,
-            {...source,storyNumber,previousDraft,otherStories,issue:draftIssues[index]||error.issue},4096,
+            {...source,storyNumber,previousDraft,otherStories,issue:draftIssues[index]||error.issue},draftBudget,
             value=>reviewAt('story',()=>checkDraft(value?.story,index)),'故事方案 '+storyNumber+' 独立重写',singleDraftDecoder(index,originals));
         }
         drafts=checkedDrafts;
@@ -2691,7 +2695,45 @@ function suggestedShotSeconds(value){
   return Number.isFinite(value)?Math.min(30,Math.max(4,value)):null;
 }
 
-async function planShotSchedule(options,project,story,issue){
+// 长片（超过一章）按章节分段排卡：每章一次模型调用，已排好的章节存进分镜任务的进度，
+// 某章多次复核不过只重试这一章。章节划分只取决于故事脚本和总时长，断点续跑时结果一致。
+export function scheduleChapters(story,project){
+  const context=storyCutContext(story.script,project.brief);
+  if(context.singleTake||project.duration<=chapterSeconds)return {context,chapters:[]};
+  return {context,chapters:storyChapters(context.storyShots,project.duration)};
+}
+
+async function planShotSchedule(options,project,story,issue,progress){
+  const {context,chapters}=scheduleChapters(story,project);
+  if(!chapters.length)return planChapterSchedule(options,project,story,issue);
+  const outline=context.storyShots.map(shot=>'镜头'+shot.id+'：'+shot.text.replace(/\s+/gu,' ').slice(0,80));
+  const done=Array.isArray(progress?.chapterPlans)?structuredClone(progress.chapterPlans):[];
+  for(let index=done.length;index<chapters.length;index++){
+    const chapter=chapters[index];
+    const previous=done.at(-1)?.slice(-2).map(({event,duration,scene})=>({event,duration,...(scene?{scene}:{})}))??[];
+    const next=chapters[index+1]?.shots[0];
+    const part={index:index+1,count:chapters.length,seconds:chapter.duration,
+      storyShotIds:chapter.shots.map(shot=>shot.id),storyOutline:outline,
+      ...(previous.length&&{previousCards:previous}),
+      ...(next&&{nextChapterOpening:'镜头'+next.id+'：'+next.text.replace(/\s+/gu,' ').slice(0,160)})};
+    const chapterStory={...story,script:chapterScript(chapter,index?'':context.leadIn)};
+    const chapterProject={...project,duration:chapter.duration};
+    let plan;
+    try{plan=await planChapterSchedule(options,chapterProject,chapterStory,index?undefined:issue,part)}
+    catch(error){
+      if(error.code!=='STORYBOARD_REPAIR_STALLED')throw error;
+      try{plan=await planChapterSchedule(options,chapterProject,chapterStory,error.issue,part)}
+      catch(retry){throw Object.assign(retry,{chapterRetried:true})}
+    }
+    done.push(plan.map(card=>({...card,chapter:index+1})));
+    // 最后一章排完后由调用方直接保存整片时间表
+    if(index<chapters.length-1)await progress?.save?.(done);
+  }
+  // 合并后按全片顺序重编卡号
+  return done.flat().map((card,i)=>({...card,id:'shot-'+(i+1)}));
+}
+
+async function planChapterSchedule(options,project,story,issue,chapter){
   const total=project.duration;
   const context=storyCutContext(story.script,project.brief);
   const treatment={premiumTreatment:story.premiumTreatment,brief:project.brief};
@@ -2715,14 +2757,15 @@ async function planShotSchedule(options,project,story,issue){
     :'先读用户选定的完整故事，按叙事事件、表演、'+spoken+'所需的自然语速和产品展示选切点，自行决定镜头数量和各镜秒数。';
   const compactPlan=tokenBudget===16384?'长片时间表请保持简洁，每行只写该卡的事件、时长、节奏、代表运镜、detail、特写段号 detailSegment 与统一地点 scene，有原故事编号则加 storyShotIds 数组。把子镜的完整画面、景别与精确切点留给逐卡撰写阶段。':'';
   let correctingPacing=false;
+  const chapterRule=chapter?'本片较长，按章节分段排卡。本次只排全片第 '+chapter.index+'/'+chapter.count+' 章：story.script 是本章的原故事镜头（镜号沿用全片编号），本章共 '+total+' 秒。storyOutline 是全片各镜的梗概，只用来理解前后剧情；previousCards 是上一章最后的卡，本章开头要自然承接；nextChapterOpening 是下一章的开场，本章结尾为它留好过渡，不要提前演出下一章的内容。\n':'';
   return generateVisualJSON(options,creativeRoles.storyboard,
-    reviewerFinalizationRule+'\n'+opening+cardNarrationRule+(isHighEndProject(options)?premiumAudioRule+'结合简报的旁白或留白要求，把对应的故事事件和旁白要传达的重点写入每卡 event。合并故事镜头时按一句精简旁白估时，并在对应卡的画面中落实故事交代环境的那次取景。':'')+
+    chapterRule+reviewerFinalizationRule+'\n'+opening+cardNarrationRule+(isHighEndProject(options)?premiumAudioRule+'结合简报的旁白或留白要求，把对应的故事事件和旁白要传达的重点写入每卡 event。合并故事镜头时按一句精简旁白估时，并在对应卡的画面中落实故事交代环境的那次取景。':'')+
     '时间表将作为后续分镜依据。定稿前请用原商品图识别和选定故事核对 event、detail 和每个子镜中的商品本色、材质、零件及印字。光源或布景的颜色只描述环境；零件本色无依据时只写能确认的可见结构。'+
     '先估计每个动作从触发到结果所需时间，再决定切点。简短揭示可快切，操作过程、情绪转折和需要读完的'+spoken+'要留足时间。卡数必须在 shotCountRange 内。多张卡禁止平均分，最长卡必须比最短卡长，个别卡可以同长。用 pace 标出最需要展开的卡和最适合短切的卡，其余写常规。'+
     cardPlanningRule+cardOutputRule+' 应保留明确编号故事里的每个镜头；卡数受最低时长限制时优先用可行的卡数容纳这些拍法。例如 15 秒、5 个原镜头可规划为 3 张卡，把同场相邻镜头组合。只有原镜数超过卡容量时才把相邻、可在一个取景内完成的事件合并到同一子镜，列出全部源编号。'+
     (context.continueStoryShots?'本片时长需要将长镜头接续到相邻视频卡。前卡最后和后卡最先的 storyShotIds 可共用正在延续的同一原镜号，动作沿时间继续，其余编号按顺序完整覆盖。':'')+
     editPlanRule+' 返回 {"productShowcase":布尔值,"plan":[{"event":"这张卡覆盖的故事事件","duration":整数秒数,"pace":"展开/短切/常规","move":"代表本卡的主运镜","detail":"具体特写或空字符串","detailSegment":承担特写的本卡段号（从1开始，无特写可省略）,"cuts":[...]}]}。多镜卡各段可用各自运镜，在承担特写的子镜 visual 中表现 detail 的商品部位、动作与可见结果。无原编号的单镜卡可省略 cuts。依故事顺序完整覆盖全片，每卡 4–30 秒，全部卡时长相加等于用户指定总时长。'+compactPlan,
-    {...project,story,shotCountRange:{min:minShots,max:maxShots},...(context.storyShots.length&&{numberedStoryShots:context.storyShots}),...(issue&&{reviewIssue:issue})},tokenBudget,value=>{
+    {...project,story,shotCountRange:{min:minShots,max:maxShots},...(context.storyShots.length&&{numberedStoryShots:context.storyShots}),...(chapter&&{chapter}),...(issue&&{reviewIssue:issue})},tokenBudget,value=>{
       if(Array.isArray(value?.plan)&&value.plan.length>maxShots)correctingPacing=true;
       const min=correctingPacing?Math.min(maxShots,Math.max(2,minShots)):minShots;
       if(!Array.isArray(value?.plan)||value.plan.length<min||value.plan.length>maxShots){
@@ -2777,7 +2820,7 @@ async function planShotSchedule(options,project,story,issue){
         reviewAt('plan',()=>{throw new Error('目前 '+schedule.length+' 镜全为 '+seconds+' 秒。把需要读完对白或看清完整动作的一镜改为 '+(seconds+1)+' 秒，把只需短暂揭示的另一镜改为 '+(seconds-1)+' 秒，其余镜头保留 '+seconds+' 秒。总长 '+total+' 秒。')});
       }
       return mapPlannedCuts(value.plan,schedule,context,maxShots);
-    },'分镜时长设计');
+    },chapter?'分镜时长设计（第 '+chapter.index+'/'+chapter.count+' 章）':'分镜时长设计');
 }
 
 export async function generateShots(options,progress=()=>{}) {
@@ -2803,6 +2846,7 @@ export async function generateShots(options,progress=()=>{}) {
     if(issue)progress('正在修正'+(range?'镜头 '+range:'分镜时间表')+'…');
     else if(stage!==lastStage){
       if(stage==='分镜时间表商品外观复核')progress('正在核对分镜中的商品外观…');
+      else if(!range&&/第 \d+\/\d+ 章/u.test(stage))progress('正在安排'+/第 \d+\/\d+ 章/u.exec(stage)[0]+'的分镜时长…');
       else if(!range)progress('正在安排分镜时长…');
       else if(stage.includes('动作描述'))progress('正在补写镜头 '+range+' 的动作…');
       else if(stage.startsWith('分镜导演复核'))progress('正在复核镜头 '+range+' 的导演调度…');
@@ -2815,7 +2859,14 @@ export async function generateShots(options,progress=()=>{}) {
   const scoped={...options,[storyReviewScope]:true,signal,onAttempt,mergeWriterRepair:mergeDirectorRepair,waitForWriterRepair:(_attempt,callSignal)=>waitForRepair(repetitions,callSignal)};
   if(resumable){
     const checkpoint=structuredClone(options.storyboardCheckpoint??null);
-    if(checkpoint&&(!Array.isArray(checkpoint.plan)||!checkpoint.plan.length||!Array.isArray(checkpoint.shots)||
+    // 长片分章排卡途中保存的进度：还没有整片时间表，只有已排好的章节
+    const chapterProgress=checkpoint&&checkpoint.plan===undefined&&Array.isArray(checkpoint.chapterPlans);
+    if(chapterProgress&&(!Array.isArray(checkpoint.shots)||checkpoint.shots.length||checkpoint.draft||
+      checkpoint.chapterPlans.some(cards=>!Array.isArray(cards)||!cards.length||cards.some(card=>!Number.isSafeInteger(card?.duration)||card.duration<4))||
+      checkpoint.chapterPlans.flat().reduce((sum,card)=>sum+card.duration,0)>=project.duration)){
+      throw fail('分镜保存进度与本项目的章节或时长不符。',409);
+    }
+    if(checkpoint&&!chapterProgress&&(!Array.isArray(checkpoint.plan)||!checkpoint.plan.length||!Array.isArray(checkpoint.shots)||
       checkpoint.shots.length>checkpoint.plan.length||
       checkpoint.plan.some((card,i)=>card?.id!=='shot-'+(i+1)||!Number.isSafeInteger(card.duration)||card.duration<4)||
       checkpoint.plan.reduce((sum,card)=>sum+card.duration,0)!==project.duration||
@@ -3136,6 +3187,15 @@ async function writeShots(options,project) {
   }
   const run=options[storyboardRun];
   let saved=run?.checkpoint;
+  // 长片分章排卡的中途进度：交给 planShotSchedule 从下一章继续
+  const chapterProgress={
+    chapterPlans:saved&&!saved.plan&&Array.isArray(saved.chapterPlans)?saved.chapterPlans:[],
+    async save(chapterPlans){
+      this.chapterPlans=chapterPlans;
+      if(run)await run.save({chapterPlans,shots:[]});
+    },
+  };
+  if(saved&&!saved.plan)saved=undefined;
   let plan=structuredClone(saved?.plan);
   if(run&&options.storyboardRepair){
     const {shotId,reason}=options.storyboardRepair;
@@ -3149,10 +3209,11 @@ async function writeShots(options,project) {
     }
   }
   if(!plan){
-    try{plan=await planShotSchedule(options,project,story)}
+    try{plan=await planShotSchedule(options,project,story,undefined,chapterProgress)}
     catch(error){
-      if(error.code!=='STORYBOARD_REPAIR_STALLED')throw error;
-      plan=await planShotSchedule(options,project,story,error.issue);
+      // 分章排卡已在章内重试过，不再从第一章重来
+      if(error.code!=='STORYBOARD_REPAIR_STALLED'||error.chapterRetried)throw error;
+      plan=await planShotSchedule(options,project,story,error.issue,chapterProgress);
     }
     // Older projects can recover their brand instructions while planning the timeline.
     if(highEnd&&options.brandMarkSource!==initialBrandSource)cues=prepareNarration();
@@ -3197,6 +3258,8 @@ async function writeShots(options,project) {
       if(run)await run.save({plan,shots,draft:batch[0]});
     }
     const checked=await storyboardPass(options,'分镜导演复核','你是广告分镜复核导演。'+productDirection+'检查初稿中每一镜真正入画的角色、环境、被持握及展示的物品和动作连续性。把指代改为能关联资产的具体名称；已有出镜角色的局部写明归属及取景范围；逐人通读全片：能辨认脸或人物整体的，其局部镜头保留身份与裁切；全片仅有该人的匿名局部时，直接写可见动作，勿为其虚构身份或人物出场，保持产品主体和镜头时长。核对表情动作和可见眼部的眨眼是否自然、导演级布光能否落实、构图是否适配画幅，特写须交代焦点、清晰范围及前后景虚实。逐项检查七项调度与本镜动作、光源、材质和介质的一致性，修正空泛的形容词、错误的物理效果及不连贯的切点，将修订同步到 visual、framing、lighting、camera 与 beats。保留镜头意图、'+(isHighEndProject(options)?'独立旁白':'台词')+'、顺序与字段。按初稿 ID 在 shots 中逐镜交付复核结论；每项问题都给出本镜可直接采用的具体修改稿。\n'+directionBrief,{story,shotCount,...continuity,shots:batch},schedule);
+    // 长片分章排卡：把章节号带到定稿分镜上，分镜页按章分组显示
+    for(const [i,shot] of checked.entries())if(Number.isInteger(schedule[i]?.chapter))shot.chapter=schedule[i].chapter;
     shots.push(...checked);
     if(run)await saveReviewedShot(run,plan,shots,checked[0]);
   }

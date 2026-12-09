@@ -21,5 +21,6 @@
   "重试": "Thử lại",
   "只能用系统浏览器打开 LibTV 的网页。": "Chỉ có thể mở trang web của LibTV bằng trình duyệt hệ thống.",
   "已在系统浏览器打开 LibTV 授权页，授权完成后回到这里点「检查登录状态」。": "Đã mở trang ủy quyền LibTV bằng trình duyệt hệ thống. Ủy quyền xong, quay lại đây và bấm “Kiểm tra trạng thái đăng nhập”.",
-  "已在系统浏览器打开 liblib.tv，登录好后回到这里点「授权 LibTV 账号」。": "Đã mở liblib.tv trong trình duyệt hệ thống. Hãy đăng nhập rồi quay lại bấm “Cấp quyền tài khoản LibTV”."
+  "已在系统浏览器打开 liblib.tv，登录好后回到这里点「授权 LibTV 账号」。": "Đã mở liblib.tv trong trình duyệt hệ thống. Hãy đăng nhập rồi quay lại bấm “Cấp quyền tài khoản LibTV”.",
+  "已在系统浏览器打开 LibTV（和授权 LibTV 账号时是同一个浏览器）。": "Đã mở LibTV trong trình duyệt hệ thống (cùng trình duyệt bạn đã dùng để ủy quyền tài khoản LibTV)."
 }

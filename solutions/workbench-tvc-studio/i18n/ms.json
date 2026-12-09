@@ -21,5 +21,6 @@
   "重试": "Cuba lagi",
   "只能用系统浏览器打开 LibTV 的网页。": "Hanya halaman web LibTV boleh dibuka dalam pelayar sistem.",
   "已在系统浏览器打开 LibTV 授权页，授权完成后回到这里点「检查登录状态」。": "Halaman kebenaran LibTV dibuka dalam pelayar sistem. Selepas selesai, kembali ke sini dan klik “Semak status log masuk”.",
-  "已在系统浏览器打开 liblib.tv，登录好后回到这里点「授权 LibTV 账号」。": "liblib.tv dibuka dalam pelayar sistem. Log masuk, kemudian kembali dan klik “Benarkan akaun LibTV”."
+  "已在系统浏览器打开 liblib.tv，登录好后回到这里点「授权 LibTV 账号」。": "liblib.tv dibuka dalam pelayar sistem. Log masuk, kemudian kembali dan klik “Benarkan akaun LibTV”.",
+  "已在系统浏览器打开 LibTV（和授权 LibTV 账号时是同一个浏览器）。": "LibTV dibuka dalam pelayar sistem anda (pelayar yang sama digunakan untuk membenarkan akaun LibTV)."
 }

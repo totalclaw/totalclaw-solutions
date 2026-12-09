@@ -2129,4 +2129,12 @@ export default {
 "授权前请先在浏览器里打开 liblib.tv 并登录（右上角显示头像，而不是「注册/登录」）。没登录时授权页可能还显示旧账号，点「允许」会没反应。": "Sebelum memberi kebenaran, buka liblib.tv dalam pelayar dan log masuk (bahagian atas kanan patut menunjukkan avatar anda, bukan “注册/登录”). Jika anda belum log masuk, halaman kebenaran mungkin masih menunjukkan akaun lama dan klik “允许” (Benarkan) tidak berkesan.",
 "打开 liblib.tv 登录": "Buka liblib.tv untuk log masuk",
 "登录好了再授权": "Kemudian beri kebenaran",
+"{0} 分 {1} 秒": "{0} minit {1} saat",
+"分钟": "minit",
+"长片按章节逐段设计分镜，每张视频卡 4–30 秒，全片最长 10 分钟。": "Filem panjang dirancang papan cerita bab demi bab. Setiap klip video 4–30 saat; filem boleh mencapai 10 minit.",
+"第 {0} 章": "Bab {0}",
+"{0} 张卡": "{0} klip",
+"本次提交 {0} 条视频，合计 {1}（全片 {2}）。条数多时会分批排队生成，用时较长。": "Menghantar {0} video berjumlah {1} (panjang filem {2}). Kelompok besar beratur mengikut giliran dan mengambil masa lebih lama.",
+"正在安排第 {0}/{1} 章的分镜时长…": "Merancang masa syot untuk bab {0}/{1}…",
+"用系统浏览器打开，和授权 LibTV 账号时是同一个浏览器、同一个登录状态": "Dibuka dalam pelayar sistem, pelayar dan log masuk yang sama digunakan untuk membenarkan LibTV",
 }

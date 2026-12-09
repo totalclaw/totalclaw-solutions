@@ -1,4 +1,7 @@
-// 在 qiye-app 里打开时，LibTV 网页交给外壳用内置浏览器打开（登录状态保留）；单独在浏览器里打开时照常新开标签页。
+// 在 qiye-app 里打开时，LibTV 网页交给外壳用系统浏览器打开；单独在浏览器里打开时照常新开标签页。
+// 为什么不用 qiye-app 内置浏览器：「LibTV 账号已连接」是官方 CLI 的凭据，授权时用户是在系统浏览器里登录 liblib.tv 的；
+// 内置浏览器的 Cookie 和系统浏览器分开，打开后右上角是「注册/登录」，看起来像没连上。宿主也没有给内置浏览器写入登录状态的接口，
+// CLI 的令牌也不该交给网页。所以统一用系统浏览器，和授权时同一个浏览器、同一个登录状态。
 import {currentLanguage} from './locale.mjs'
 import {canvasUrl, isLibtvSiteUrl, libtvSite} from './libtv-site.mjs'
 import {accountRequest} from './jimeng-account.mjs'
@@ -13,10 +16,10 @@ export function isLibtvUrl(raw) {
   try { return isLibtvSiteUrl(new URL(String(raw || ''), location.href).href) } catch { return false }
 }
 
-/** 打开 LibTV 网页：在 qiye-app 里走内置浏览器，否则新标签页 */
+/** 打开 LibTV 网页：在 qiye-app 里走系统浏览器（与授权 LibTV 账号时同一个浏览器），否则新标签页 */
 export function openLibtv(url = libtvWebUrl()) {
   if (!isLibtvUrl(url)) return false
-  if (embedded()) window.parent.postMessage({type: 'tvc:open-browser', url: String(url)}, '*')
+  if (embedded()) window.parent.postMessage({type: 'tvc:open-external', url: String(url), purpose: 'site'}, '*')
   else window.open(url, '_blank', 'noopener')
   return true
 }
@@ -46,7 +49,7 @@ document.addEventListener('click', (ev) => {
   const a = ev.target instanceof Element ? ev.target.closest('a[href]') : null
   if (!a || ev.defaultPrevented || ev.button !== 0 || !isLibtvUrl(a.href) || (!embedded() && !a.hasAttribute('data-external'))) return
   ev.preventDefault()
-  // 带 data-external 的（LibTV 授权页）用系统浏览器，其它（画布等）用内置浏览器，登录状态留在内置浏览器里
+  // 带 data-external 的（LibTV 授权页）走本机服务确认回调地址后再开；其它（画布等）直接用系统浏览器
   // 授权链接在非 qiye-app 里也走本机服务：确保打开的是 CLI 还在等的那个回调地址
   if (a.hasAttribute('data-external')) {
     // 处理完把结果交给页面（刷新连接状态面板，可能已经换了新的授权链接）
