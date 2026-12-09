@@ -13,10 +13,14 @@ const METHODS = {
     ...(typeof p.model === 'string' ? { model: p.model.slice(0, 200) } : {}),
     ...(p.confirmUnverified === true ? { confirmUnverified: true } : {}),
   })})`,
-  // 系统主模型：和「设置 → 模型」的通道卡片走同一个接口（modelsList / modelsSetDefault）。只回名称和是否已配置，不回密钥掩码。
-  mainGet: () => `api.modelsList().then(l=>({active:{provider:String(l&&l.configuration&&l.configuration.activeProvider||''),model:String(l&&l.configuration&&l.configuration.activeModel||'')},providers:Object.entries(l&&l.providers||{}).map(([id,v])=>({id,name:String(v&&v.name||id),configured:!!(v&&v.configured),keyless:id==='totalclaw'||id==='ollama'||id.startsWith('custom:')}))}))`,
-  // 填了 API Key（没配置过的服务、或要换 Key）：先用宿主的连通测试验一遍，通过再存 Key；
-  // 然后和「设置 → 模型」一样先切到 totalclaw-agent 再设默认。没填 Key 就沿用宿主里已存的。
+  // 系统主模型：和「设置 → 模型」的通道卡片走同一个接口（modelsList / modelsSetDefault / modelCatalogGet）。
+  // 每家服务回：名称、是否已配置、已存的模型、打码后的 Key（宿主已打码，和设置页显示的一样，不回明文）、推荐的对话模型（下拉用）。
+  mainGet: () => `(async()=>{const l=await api.modelsList();let cat=null;try{cat=api.modelCatalogGet?await api.modelCatalogGet():null}catch(e){cat=null}
+const txt=v=>{if(typeof v==='string')return {zh:v};const o={};if(v&&typeof v==='object')for(const k of ['zh','en','ar','vi','ms','tr'])if(typeof v[k]==='string'&&v[k])o[k]=v[k].slice(0,80);return o};
+return {active:{provider:String(l&&l.configuration&&l.configuration.activeProvider||''),model:String(l&&l.configuration&&l.configuration.activeModel||'')},
+providers:Object.entries(l&&l.providers||{}).map(([id,v])=>{const c=cat&&cat.providers&&cat.providers[id];
+const models=(c&&Array.isArray(c.models)?c.models:[]).filter(m=>m&&typeof m.id==='string'&&m.id&&(!Array.isArray(m.kinds)||m.kinds.includes('chat'))).slice(0,60).map(m=>({id:m.id.slice(0,120),name:txt(m.name),featured:!!m.featured}));
+return {id,name:String(v&&v.name||id),configured:!!(v&&v.configured),keyless:id==='totalclaw'||id==='ollama'||id.startsWith('custom:'),model:String(v&&v.model||''),keyMasked:String(v&&v.apiKeyMasked||'').slice(0,40),defaultModel:String(c&&c.defaultModel||''),models}})}})()`,
   mainSet: (p) => `(async()=>{const q=${JSON.stringify({
     provider: String(p.provider || '').slice(0, 80),
     model: String(p.model || '').slice(0, 200),

@@ -1332,3 +1332,37 @@ test('返回箭头交给宿主的返回规则：不写死旧「项目工作台�
   assert.match(src, /h\(hostBack\)/);
   assert.doesNotMatch(src, /fallback:\s*['"]\/solutions['"]/);
 });
+
+test('host settings: mainGet returns each provider\'s saved model, masked key and recommended chat models for the model dropdown', async () => {
+  const { createHostSettings } = req('./host-settings.cjs');
+  const api = {
+    mediaModel: {}, modelsSetDefault: async () => ({}),
+    modelsList: async () => ({
+      configuration: { activeProvider: 'deepseek', activeModel: 'deepseek-flash' },
+      providers: {
+        openai: { name: 'OpenAI GPT', configured: false, apiKeyMasked: '' },
+        deepseek: { name: 'DeepSeek', configured: true, apiKeyMasked: 'sk-1****ab', model: 'deepseek-flash' },
+        totalclaw: { name: 'TotalClaw', configured: true, apiKeyMasked: 'sk-9****cc', model: 'totalclaw-free' },
+      },
+    }),
+    modelCatalogGet: async () => ({ providers: { openai: { defaultModel: 'gpt-6.1-sol', models: [
+      { id: 'gpt-6.1-sol', name: { zh: 'GPT 6.1', en: 'GPT 6.1' }, kinds: ['chat'], featured: true },
+      { id: 'tts-1', name: { zh: '语音' }, kinds: ['tts'] },
+    ] } } }),
+  };
+  // 和宿主一样在页面上下文里执行生成的脚本
+  const win = { isDestroyed: () => false, webContents: { isDestroyed: () => false, executeJavaScript: async (script) => new Function('window', `return ${script}`)({ electronAPI: api }) } };
+  const r = await createHostSettings({ windows: () => [win] }).call('mainGet', {});
+  assert.deepEqual(r.active, { provider: 'deepseek', model: 'deepseek-flash' });
+  const by = Object.fromEntries(r.providers.map((p) => [p.id, p]));
+  assert.deepEqual(by.openai.models, [{ id: 'gpt-6.1-sol', name: { zh: 'GPT 6.1', en: 'GPT 6.1' }, featured: true }]);
+  assert.equal(by.openai.defaultModel, 'gpt-6.1-sol');
+  assert.equal(by.openai.configured, false);
+  assert.equal(by.deepseek.keyMasked, 'sk-1****ab');
+  assert.equal(by.deepseek.model, 'deepseek-flash');
+  assert.equal(by.totalclaw.keyless, true);
+  // 宿主没有模型目录（旧版）也照常回服务列表
+  delete api.modelCatalogGet;
+  const old = await createHostSettings({ windows: () => [win] }).call('mainGet', {});
+  assert.deepEqual(old.providers.find((p) => p.id === 'openai').models, []);
+});

@@ -4,7 +4,7 @@
   "id": "workbench-tvc-studio",
   "name": "广告/视频创作工作台",
   "aliases": ["创作工作台", "帧序 · TVC 广告工作台", "TVC 广告工作台", "Frame Studio", "TVC 视频生成", "tvc-video-generation"],
-  "version": "1.3.1",
+  "version": "1.3.2",
   "kind": "workbench",
   "category": "全媒体运营",
   "icon": "icon-solutions",

@@ -544,21 +544,27 @@ import {initPolish} from './polish-module.mjs'
     if(!localMagi){panel.textContent=t('请在本机工作台连接 LibTV。');return}
     const version=++loginVersion
     clearTimeout(loginTimer)
-    const active=()=>version===loginVersion&&(modal.open||pages.is('models'))&&byId('accountPanel')===panel
+    // 等结果期间页面可能整页重画（如模型配置页读完模型设置、点「更换」），#accountPanel 会换成新的元素：
+    // 只看这次请求是不是最新的，结果画到当时页面上的面板里；以前要求还是同一个元素，换了就丢掉结果，面板一直转「正在连接」
+    const active=()=>version===loginVersion
+    const visible=()=>modal.open||pages.is('models')
+    const paint=state=>{const p=byId('accountPanel');if(p)p.innerHTML=accountPanel(state);return p}
     const previous=keys.account
-    if(previous.state!=='pending'){keys.account={state:'working'};panel.innerHTML=accountPanel(keys.account)}
+    // 已连接时再查一次（如进模型配置页）不先显示「正在连接」，查完有变化才换；授权等待中保留授权链接
+    if(previous.state!=='pending'&&!(previous.state==='connected'&&action==='libtvAuth')){keys.account={state:'working'};paint(keys.account)}
     try{
       const reply=await accountRequest(action,action==='libtvLogout'?{confirmed:true}:undefined)
       if(!active())return
       const state=reply.state==='signedOut'&&previous.state==='pending'&&previous.expires>Date.now()?previous:reply
       // 与本机服务等回调的时长一致（LibTV CLI 默认等 10 分钟）
       if(reply.state==='pending')state.expires=reply.expires||Date.now()+600000
-      keys.account=state;panel.innerHTML=accountPanel(state)
-      if(state.state==='pending')loginTimer=setTimeout(()=>updateAccount('libtvAuth'),4000)
-      if(state.state==='connected'&&panel.dataset.resume==='film'&&pending)await dispatch('saveKeys')
+      keys.account=state
+      const now=paint(state)
+      if(state.state==='pending'&&visible())loginTimer=setTimeout(()=>updateAccount('libtvAuth'),4000)
+      if(state.state==='connected'&&now?.dataset.resume==='film'&&pending)await dispatch('saveKeys')
     }catch(err){
       if(!active())return
-      keys.account={state:'error',message:err.message};panel.innerHTML=accountPanel(keys.account)
+      keys.account={state:'error',message:err.message};paint(keys.account)
     }
   }
   function confirmAction(title,body,run){

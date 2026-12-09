@@ -1052,16 +1052,43 @@ export function createToolPages(o){
     const shown=m=>m==='totalclaw-free'?'auto':m
     const pname=id=>id==='totalclaw'?t('泰途'):md.providers.find(x=>x.id===id)?.name||id
     const mainLabel=a?`${pname(a.provider)} · ${shown(a.model)}`:(keys.hostModel||t('系统默认'))
-    // 选中的服务要 API Key：没配置过的必填，已配置的可以留空沿用
-    const mainKeyField=()=>{
-      const pv=md.providers.find(x=>x.id===(md.mainProvider||a?.provider))
-      if(!pv||pv.keyless)return ''
-      return `<div class="tp-row2"><label>${t('API Key')}<input class="input" id="mdMainKey" type="password" autocomplete="off" spellcheck="false" maxlength="400" placeholder="${pv.configured?t('已配置，留空就沿用已保存的'):t('填写这个服务的 API Key')}"></label><span></span></div>`
+    // 更换主模型（和 qiye-app「设置 → 模型」一致）：选服务 → 模型从这家的推荐列表下拉选，也可以「自定义模型」；
+    // API Key 跟着服务变：已配置的显示打码后的 Key、留空沿用，没配置的必填
+    const mainPv=()=>md.providers.find(x=>x.id===(md.mainProvider||a?.provider))||null
+    const lang=String(currentLanguage()||'zh').slice(0,2)
+    const modelName=m=>{const n=m.name||{};return n[lang]||n.zh||''}
+    const savedModel=pv=>shown(pv.id===a?.provider?a?.model||'':pv.model||'')
+    const modelOptions=pv=>{
+      const list=[]
+      if(pv.id==='totalclaw')list.push({id:'auto',label:t('auto（自动选模型）')})
+      for(const m of pv.models||[]){const n=modelName(m);list.push({id:m.id,label:(n&&n!==m.id?`${n} · ${m.id}`:m.id)+(m.featured?' ★':'')})}
+      const saved=savedModel(pv)
+      if(saved&&!list.some(x=>x.id===saved))list.unshift({id:saved,label:saved})
+      return list
     }
-    const mainForm=md.editMain?`<div class="tp-form"><div class="tp-row2"><label>${t('服务')}<select class="input" id="mdMainProvider">${md.providers.map(x=>`<option value="${e(x.id)}" ${x.id===(md.mainProvider||a?.provider)?'selected':''}>${e(pname(x.id))}${x.configured?'':' '+t('（未配置）')}</option>`).join('')}</select></label>
-          <label>${t('模型名称')}<input class="input" id="mdMainName" value="${e(md.mainDraft??((md.mainProvider||a?.provider)===a?.provider?shown(a?.model||''):''))}" placeholder="${(md.mainProvider||a?.provider)==='totalclaw'?t('auto（自动选模型），或填指定模型'):t('填这个服务的模型名称')}"></label></div>
-        ${mainKeyField()}
-        <div class="tp-actions"><button type="button" class="primary" data-tp="saveMain" ${md.saving?'disabled':''}>${icon('check',14)} ${t('更换系统主模型')}</button><button type="button" class="soft" data-tp="editMain" data-value="">${t('取消')}</button><span class="tiny">${t('没配置过的服务填上 API Key 就能用（先验证再保存）；更换后整个系统（对话、各工作台）都用新的主模型，顶栏的通道也会跟着变。')}</span></div></div>`:''
+    const pickedModel=pv=>{
+      const list=modelOptions(pv)
+      const want=md.mainModel??(savedModel(pv)||pv.defaultModel||list[0]?.id||'')
+      return want==='__custom'||list.some(x=>x.id===want)?want:'__custom'
+    }
+    const mainKeyField=pv=>{
+      if(!pv||pv.keyless)return '<span></span>'
+      // 已配置的把打码后的 Key 显示在输入框里（占位文字），和 qiye-app 设置页一样；没配置的提示必填
+      const hint=pv.configured?(pv.keyMasked?t('已配置：{0}，留空就沿用',pv.keyMasked):t('已配置，留空就沿用已保存的 Key')):t('填写这个服务的 API Key')
+      return `<label>${t('API Key')}<input class="input" id="mdMainKey" type="password" autocomplete="off" spellcheck="false" maxlength="400" placeholder="${e(hint)}"></label>`
+    }
+    const mainForm=(()=>{
+      if(!md.editMain)return ''
+      const pv=mainPv()
+      if(!pv)return ''
+      const options=modelOptions(pv),sel=pickedModel(pv),custom=sel==='__custom'
+      const select=`<select class="input" id="mdMainModel">${options.map(x=>`<option value="${e(x.id)}" ${x.id===sel?'selected':''}>${e(x.label)}</option>`).join('')}<option value="__custom" ${custom?'selected':''}>${t('自定义模型…')}</option></select>`
+      const customField=custom?`<label>${t('自定义模型名称')}<input class="input" id="mdMainName" value="${e(md.mainDraft??(options.some(x=>x.id===savedModel(pv))?'':savedModel(pv)))}" placeholder="${pv.id==='totalclaw'?t('填指定模型，如 deepseek-v4-flash'):e(pv.defaultModel||t('填这个服务的模型名称'))}"></label>`:'<span></span>'
+      return `<div class="tp-form"><div class="tp-row2"><label>${t('服务')}<select class="input" id="mdMainProvider">${md.providers.map(x=>`<option value="${e(x.id)}" ${x.id===pv.id?'selected':''}>${e(pname(x.id))}${x.configured?' ✓':' '+t('（未配置）')}</option>`).join('')}</select></label>
+          <label>${t('模型')}${select}</label></div>
+        <div class="tp-row2">${mainKeyField(pv)}${customField}</div>
+        <div class="tp-actions"><button type="button" class="primary" data-tp="saveMain" ${md.saving?'disabled':''}>${md.saving?'<i class="dot-loader"></i> '+t('正在验证并保存…'):icon('check',14)+' '+t('更换系统主模型')}</button><button type="button" class="soft" data-tp="editMain" data-value="">${t('取消')}</button><span class="tiny">${t('没配置过的服务填上 API Key 就能用（先验证再保存）；更换后整个系统（对话、各工作台）都用新的主模型，顶栏的通道也会跟着变。')}</span></div></div>`
+    })()
     const text=keys.hostWriter
       ?`<p>${t('故事、分镜、提示词、AI 剪辑和图片识别都用系统主模型，不需要另填密钥。')}</p>${deepseekNotice()}<p class="tp-line"><span class="pill green">${icon('check',14)} ${t('系统主模型')}</span><b ${a?'':'id="hostModelName"'}>${e(mainLabel)}</b>${md.editMain||!md.loaded||!md.providers.length?'':`<button type="button" class="soft" data-tp="editMain" data-value="1">${icon('reload',14)} ${t('更换')}</button>`}</p>${mainForm}${deepseekForm()}${md.mainNote?`<p class="tiny">${e(md.mainNote)}</p>`:''}`
       :`<p>${t('单独运行时，文本模型用你自己的 DeepSeek 密钥。')}</p><p class="tp-line"><span class="pill ${keys.writer?'green':''}">${t(keys.writer?'已填写':'未填写')}</span><button type="button" class="soft" data-action="settingsDialog">${icon('key',15)} ${t('填写 DeepSeek 密钥')}</button></p>`
@@ -1191,10 +1218,11 @@ export function createToolPages(o){
   }
   async function saveMain(){
     const provider=models.querySelector('#mdMainProvider')?.value||''
-    let model=models.querySelector('#mdMainName')?.value.trim()||''
+    const sel=models.querySelector('#mdMainModel')?.value||'__custom'
+    let model=sel==='__custom'?models.querySelector('#mdMainName')?.value.trim()||'':sel
     if(provider==='totalclaw'&&(!model||model.toLowerCase()==='auto'))model='totalclaw-free'
-    md.mainDraft=models.querySelector('#mdMainName')?.value??null
-    if(!model){md.mainNote=t('请填写模型名称。');renderModels();return}
+    md.mainModel=sel;md.mainDraft=models.querySelector('#mdMainName')?.value??null
+    if(!model){md.mainNote=t('请选择模型，或填写自定义模型名称。');renderModels();models.querySelector('#mdMainName')?.focus();return}
     const apiKey=models.querySelector('#mdMainKey')?.value.trim()||''
     const pv=md.providers.find(x=>x.id===provider)
     if(pv&&!pv.keyless&&!pv.configured&&!apiKey){md.mainNote=t('这个服务还没配置，请填写 API Key。');renderModels();models.querySelector('#mdMainKey')?.focus();return}
@@ -1202,7 +1230,7 @@ export function createToolPages(o){
     try{
       const r=await settings('mainSet',{provider,model,...(apiKey?{apiKey}:{})})
       if(r&&r.ok===false)throw new Error(r.stage==='test'?t('这个 Key 没有通过验证：{0}',String(r.error||'').trim()||t('服务没有响应')):r.error||t('系统没有接受这个模型'))
-      md.editMain=false;md.mainProvider='';md.mainDraft=null;await loadModels()
+      md.editMain=false;md.mainProvider='';md.mainModel=null;md.mainDraft=null;await loadModels()
       md.mainNote=t('系统主模型已更换，顶栏的通道已同步。')
     }catch(err){md.mainNote=t('没有更换成功：{0}',err.message)}
     md.saving=false;renderModels();o.onModels?.()
@@ -1283,7 +1311,7 @@ export function createToolPages(o){
         if(act==='mlSaveArk'){await saveArkKey(val==='confirm');return}
         if(act==='mlArkEdit'){ml.arkEdit=!!val;ml.arkConfirm='';renderModels();if(val)models.querySelector('#mlArkKey')?.focus();return}
         if(act==='mlSaveOnline'){const v=models.querySelector('#mlSearchModel')?.value.trim()||'';await localAct('prefs-save',{searchOnline:{model:v}},()=>{ml.note=v?t('已保存在线向量模型：{0}',v):t('已清空在线向量模型。')});return}
-        if(act==='editMain'){md.editMain=!!val;md.mainDraft=null;md.mainProvider='';md.mainNote='';if(val)md.ds.open=false;renderModels();return}
+        if(act==='editMain'){md.editMain=!!val;md.mainDraft=null;md.mainModel=null;md.mainProvider='';md.mainNote='';if(val)md.ds.open=false;renderModels();return}
         if(act==='dsOpen'){md.ds.open=true;md.ds.error='';md.editMain=false;md.mainNote='';renderModels();models.querySelector('#dsKey')?.focus();return}
         if(act==='dsClose'){md.ds.open=false;md.ds.error='';renderModels();return}
         if(act==='dsSave'){await saveDeepseek();return}
@@ -1395,7 +1423,8 @@ export function createToolPages(o){
       if(el.id==='tlLutFile'){const f=el.files?.[0];el.value='';if(f)void importLut(f);return}
       if(el.dataset.tpMode!==undefined){setChannel('mode',el.value);if(md.tab==='local')md.tab='';renderModels();o.onModels?.();return}
       if(el.id==='mdProvider'){readMedia();md.note='';md.error='';md.confirm=null;renderModels()}
-      if(el.id==='mdMainProvider'){md.mainProvider=el.value;md.mainDraft=null;renderModels()}
+      if(el.id==='mdMainProvider'){md.mainProvider=el.value;md.mainModel=null;md.mainDraft=null;renderModels()}
+      if(el.id==='mdMainModel'){md.mainDraft=models.querySelector('#mdMainName')?.value??md.mainDraft;md.mainModel=el.value;renderModels();if(el.value==='__custom')models.querySelector('#mdMainName')?.focus()}
       if(el.id==='dsModel'){md.ds.model=el.value}
     })
   }
