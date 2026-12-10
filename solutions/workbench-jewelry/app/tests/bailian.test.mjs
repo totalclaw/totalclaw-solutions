@@ -35,7 +35,7 @@ function mockLibtv(t) {
   const mock=t.mock.method(childProcess,'execFile',(_bin,args,_options,callback)=>{
     calls.push(args)
     let result
-    if (args[0]==='node' && args[1]==='create') result={newNodeKey:'side-node'}
+    if (args[0]==='node' && args[1]==='create') result={newNodeKey:args[2].includes('正视图')?'front-node':'side-node'}
     else if (args.includes('--run')) result={status:2}
     else if (args[0]==='download') {writeFileSync(join(args[args.indexOf('-o')+1],'side.png'),png);result={}}
     else if (args[0]==='node') result={nodeKey:args[1],data:{url:['https://cdn.libtv.example/'+args[1]+'.png']}}
@@ -116,7 +116,7 @@ test('百炼建模：LibTV 原图可公开读取时直接给地址，正视图 +
       assert.equal(options.headers.Authorization,'Bearer sk-bailian-test-1')
       const body=JSON.parse(options.body)
       assert.equal(body.model,'Tripo/Tripo-H3.1')
-      assert.deepEqual(body.input.images,[{type:'png',file_token:'https://cdn.libtv.example/design-node.png'},{type:'png',file_token:'https://cdn.libtv.example/side-node.png'},{},{}])
+      assert.deepEqual(body.input.images,[{type:'png',file_token:'https://cdn.libtv.example/front-node.png'},{type:'png',file_token:'https://cdn.libtv.example/side-node.png'},{},{}])
       assert.deepEqual(body.parameters,{texture:true,pbr:true,texture_quality:'standard',orientation:'align_image'})
       return json({request_id:'r1',output:{task_id:'bl-task-1',task_status:'PENDING'}})
     }
@@ -138,7 +138,7 @@ test('百炼建模：LibTV 原图可公开读取时直接给地址，正视图 +
   assert.equal(record.model,'Tripo/Tripo-H3.1')
   await waitFor(lib,project,'done')
   assert.deepEqual(readFileSync(modelPath(lib,project,'d')),model)
-  assert.ok(cli.some(args=>args[0]==='node' && args[1]==='design-node' && args.includes('-p')))
+  assert.ok(cli.some(args=>args[0]==='node' && args[1]==='front-node' && args.includes('-p')),'正面传生成的正视图，不是款式原图')
   assert.equal(calls.filter(u=>u.includes('/uploads')).length,0,'公开地址可用时不走临时存储')
 })
 

@@ -26,7 +26,7 @@
 | `app/server.mjs` | `FORMA_EMBED=1` 时不接托管网页；`FORMA_EMBED_KEY` 固定本机会话；`/local-health` 健康检查；`FORMA_EXIT_WITH_PARENT` 随宿主退出；嵌入时查看 Tripo 密钥认本机会话（跨站 iframe 里拿不到 SameSite=Strict 的 Cookie） |
 | `app/server/tripo.mjs`、`app/server/cli.mjs` | `.local` 目录可由 `FORMA_LOCAL_DIR` 指到工作目录（方案包只读、随升级替换）；`tripo.mjs` 增加建模服务选择（Tripo 官方 / 阿里云百炼），任务记录带 `provider` |
 | `app/server/bailian.mjs`（新增）、`app/tests/bailian.test.mjs`（新增） | 阿里云百炼上的 Tripo 3D 客户端与测试 |
-| `app/server/studio.mjs` | 侧视图准备结果多返回 LibTV 节点编号（百炼直接引用节点原图地址） |
+| `app/server/studio.mjs` | 建模参考图（正视图、侧视图）准备结果多返回 LibTV 节点编号（百炼直接引用节点原图地址） |
 | `app/dist/app.mjs` | 读地址里的 `#session=`；嵌入时 LibTV 链接改由宿主用系统浏览器打开；账号设置从右上角弹框改为导航模块页面「模型设置」（`settings`，带「返回」） |
 | `app/dist/index.html`、`app/dist/style.css` | 标识改为文字「泰途珠宝设计工作台」；去掉右上角账号按钮，导航加「模型设置」，导航左端与页面标题后的说明文字对齐 |
 

@@ -1,11 +1,12 @@
-import {existsSync, readFileSync, readdirSync, writeFileSync, renameSync, createWriteStream} from 'node:fs'
+import {existsSync, readFileSync, readdirSync, writeFileSync, renameSync, createWriteStream, statSync} from 'node:fs'
 import {open, rm} from 'node:fs/promises'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {randomUUID} from 'node:crypto'
 import {Readable} from 'node:stream'
 import {pipeline} from 'node:stream/promises'
-import {hash, prepareModelSideView, readJson, writeJson} from './studio.mjs'
+import {hash, prepareModelViews, readJson, writeJson} from './studio.mjs'
+import {readGlb, analyzeMesh, meshIssues} from './mesh.mjs'
 import {problem} from './cli.mjs'
 import {modelPhoto} from './model-photo.mjs'
 import {validWorkspace,verifyBailian,libtvPublicImage,bailianTempUpload,submitBailian,pollBailian,bailianModels,bailianModelMissing,markBailianModelMissing} from './bailian.mjs'
@@ -21,6 +22,23 @@ function visible(dir,{status,progress,error,taskId}) {
   if(status==='done')result.revision=hash(taskId||dir)
   if((status==='failed'||status==='uncertain') && existsSync(resultFile(dir)))result.hasSavedModel=true
   return result
+}
+
+// 模型检查（本机几何分析，见 mesh.mjs）：结果按模型文件的大小和修改时间缓存在 model-check.json，换了模型自动重算
+const checkFile = dir => join(dir,'model-check.json')
+export function modelCheck(dir,source) {
+  const file=resultFile(dir)
+  if (!existsSync(file)) return undefined
+  const stat=statSync(file), key=stat.size+':'+Math.round(stat.mtimeMs)
+  let saved=readJson(checkFile(dir),{})
+  if (saved.v!==1 || saved.key!==key) {
+    try {saved={v:1,key,report:analyzeMesh(readGlb(file))}}
+    catch (err) {saved={v:1,key,error:err.message}}
+    writeJson(checkFile(dir),saved)
+  }
+  if (!saved.report) return {error:saved.error}
+  const openRing=(source?.spec?.choices?.type||[]).includes('开口戒')
+  return {report:saved.report,issues:meshIssues(saved.report,{openRing})}
 }
 
 export function originalDesign(project,id) {
@@ -214,7 +232,9 @@ export function modelStatus(lib,project,id) {
     if (record.status==='submitting') return save(dir,{...record,status:'uncertain',error:'提交回执中断。请在'+(record.provider==='bailian'?'阿里云百炼':' Tripo ')+'核对是否已创建任务。'})
     if (record.taskId && ['queued','running','downloading'].includes(record.status)) schedule(lib,dir,50)
   }
-  return visible(dir,record)
+  const result=visible(dir,record)
+  if (result.status==='done' || result.hasSavedModel) result.check=modelCheck(dir,source)
+  return result
 }
 async function uploadPhoto(key,{bytes,mime},name) {
   const body=new FormData()
@@ -238,13 +258,13 @@ const tripoParamRejected=err=>err?.status===400 || err?.status===422 || [1004,20
 async function submitToBailian(lib,project,dir,source,cred,env,attempt) {
   let submitting=false
   try {
-    const side=await prepareModelSideView(project,source,join(dir,'model-inputs',attempt),env)
+    const views=await prepareModelViews(project,source,join(dir,'model-inputs',attempt),env)
     save(dir,{attempt,status:'uploading',provider:'bailian'})
     let taskId,model
     for (const candidate of bailianModels()) {
       // 临时存储的文件按模型发放，换模型时重新上传（LibTV 公开原图不受影响）
-      const front=await bailianImage(cred,project,source.node,join(dir,source.file),source.mime,'design',env,candidate)
-      const left=await bailianImage(cred,project,side.node,side.path,side.mime,'side',env,candidate)
+      const front=await bailianImage(cred,project,views.front.node,views.front.path,views.front.mime,'front',env,candidate)
+      const left=await bailianImage(cred,project,views.side.node,views.side.path,views.side.mime,'side',env,candidate)
       save(dir,{attempt,status:'submitting',provider:'bailian'})
       submitting=true
       try {taskId=await submitBailian(cred,front,left,candidate);model=candidate;break}
@@ -266,11 +286,11 @@ async function submitToBailian(lib,project,dir,source,cred,env,attempt) {
 async function submit(lib,project,dir,source,key,env,attempt) {
   let submitting=false
   try {
-    const original=await modelPhoto(join(dir,source.file),source.mime)
-    const side=await prepareModelSideView(project,source,join(dir,'model-inputs',attempt),env)
-    const sidePhoto=await modelPhoto(side.path,side.mime)
+    const views=await prepareModelViews(project,source,join(dir,'model-inputs',attempt),env)
+    const frontPhoto=await modelPhoto(views.front.path,views.front.mime)
+    const sidePhoto=await modelPhoto(views.side.path,views.side.mime)
     save(dir,{attempt,status:'uploading'})
-    const front=await uploadPhoto(key,original,'design')
+    const front=await uploadPhoto(key,frontPhoto,'front')
     const left=await uploadPhoto(key,sidePhoto,'side')
     save(dir,{attempt,status:'submitting'})
     submitting=true

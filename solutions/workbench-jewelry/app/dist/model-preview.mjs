@@ -1,7 +1,7 @@
 import {mountParticles} from './ring-particles.mjs'
 import {icon} from './icons.mjs'
 
-const labels={idle:'等待生成模型',preparing:'正在准备戒臂侧视图',uploading:'正在上传两张参考图',submitting:'正在提交模型任务',queued:'正在排队',running:'正在生成模型',downloading:'正在保存模型',done:'模型已生成',failed:'生成失败',uncertain:'需要核对提交状态'}
+const labels={idle:'等待生成模型',preparing:'正在准备正视图和侧视图',uploading:'正在上传两张参考图',submitting:'正在提交模型任务',queued:'正在排队',running:'正在生成模型',downloading:'正在保存模型',done:'模型已生成',failed:'生成失败',uncertain:'需要核对提交状态'}
 const pending=new Set(['preparing','uploading','submitting','queued','running','downloading'])
 // 宝石像素：很亮、几乎无彩色（sRGB）。Tripo 常把钻石也标成金属，黄金类校正时据此认出宝石，不给它上金色
 export function stoneTexel(r,g,b){const hi=Math.max(r,g,b);return hi>=170 && (hi-Math.min(r,g,b))/hi<0.15}
@@ -52,6 +52,20 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
   const status=find('.model-status'),bar=find('progress'),percent=find('.model-percent'),message=find('.model-message')
   const progressBox=find('.model-progress')
   const hint=find('.model-gesture'),full=find('.model-fullscreen'),placeholder=find('.model-placeholder')
+  // 模型检查结果（本机几何分析）：有问题逐条列出，没问题给一句结论
+  const check=document.createElement('div');check.className='model-check';check.hidden=true;message.after(check)
+  function paintCheck(record){
+    const result=record.check, show=!!result?.report && !pending.has(record.status)
+    check.hidden=!show
+    if(!show)return
+    const issues=result.issues||[]
+    check.classList.toggle('has-issues',issues.length>0)
+    const title=document.createElement('strong')
+    title.textContent=issues.length?'模型检查：发现 '+issues.length+' 处问题':'模型检查通过：一整块、戒圈闭合、表面封闭'
+    const list=document.createElement('ul')
+    for(const issue of issues){const li=document.createElement('li');li.textContent=issue.text;list.append(li)}
+    check.replaceChildren(title,...(issues.length?[list]:[]))
+  }
   const releaseFullscreen=mountModelFullscreen(viewport)
   let closed=false,timer,modelURL='',loading=false,current,particles
   let modelEpoch=0,readEpoch=0
@@ -231,6 +245,7 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
     if(hasProgress)bar.value=record.progress
     else bar.removeAttribute('value')
     message.textContent=record.error||''
+    paintCheck(record)
     if(button){
       button.disabled=active
       button.textContent=state==='failed'?'重新生成模型':state==='uncertain'?'核对后重新提交':state==='done'?'重新生成':active?'正在生成…':'生成模型'

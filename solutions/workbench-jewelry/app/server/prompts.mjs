@@ -86,9 +86,26 @@ export function sideViewPrompt(spec = {}) {
     '纯黑背景，戒臂侧视图（侧缘朝向镜头）：镜头从一侧戒肩水平看向另一侧。戒圈侧对镜头，投影为一条竖直窄带，戒孔不可见；',
     noStone ? '这枚戒指没有主石，顶部不画宝石、镶座或镶爪，只展示戒圈本身的厚度和弧度。' : '顶部清楚展示镶座高度和镶爪向上张开的轮廓。',
     '取左侧视角，从左侧戒肩看向右侧戒肩。画面中只有这一个戒圈，不要出现第二个或交叉的戒圈。\n',
-    '保持戒指造型一致性，整体和细节的结构必须清晰合理，真实可制作的珠宝结构，锁定整体轮廓、结构数量、线条走向、宝石数量与位置、颜色、材质、尺寸和连接方式。',
+    KEEP_SHAPE,
   ]
   if (SIDE_TYPE[type]) parts.push('款式：' + SIDE_TYPE[type] + '。')
+  if ((c.metal || []).length) parts.push('金属为' + c.metal.join('、') + '。')
+  return parts.join('')
+}
+
+// 建模用的正视图：与左侧视图成 90°，整圈戒指完整可见（款式原图常把戒圈底部挡在石头、布料后面）
+const KEEP_SHAPE='保持戒指造型一致性，整体和细节的结构必须清晰合理，真实可制作的珠宝结构，锁定整体轮廓、结构数量、线条走向、宝石数量与位置、颜色、材质、尺寸和连接方式。'
+export function frontViewPrompt(spec = {}) {
+  const c = spec.choices || {}
+  const type = (c.type || [])[0]
+  const stones = c.stone || []
+  const noStone = stones.includes('无主石') || (!stones.length && PLAIN_TYPES.includes(type))
+  const parts = [
+    '纯黑背景，戒指正视图（戒孔朝向镜头）：镜头沿手指穿入的方向水平正对戒圈，戒孔呈完整的圆形，看得到戒圈内壁；整个戒圈一圈完整可见，底部闭合、不被任何物体遮挡；',
+    noStone ? '戒圈顶部是戒面本身，没有宝石、镶座或镶爪。' : '主石和镶座位于戒圈正上方，左右戒肩对称展开。',
+    '画面中只有这一枚戒指，居中完整，不要石头、布料、底座、手或其他物体，不要第二个戒圈。\n',
+    KEEP_SHAPE,
+  ]
   if ((c.metal || []).length) parts.push('金属为' + c.metal.join('、') + '。')
   return parts.join('')
 }

@@ -2707,9 +2707,9 @@
       "category": "珠宝设计",
       "icon": "icon-solutions",
       "order": 645,
-      "description": "戒指设计：写下构想、选金属 / 主石 / 工艺 / 风格等参数，一键生成四款候选图（LibTV · Seedream），为选定款式生成竖版参数提案，再用款式图和戒臂侧视图在 Tripo（官方国内站或阿里云百炼）生成可旋转的三维模型；项目图库按款式关联原图、提案与模型。",
+      "description": "戒指设计：写下构想、选金属 / 主石 / 工艺 / 风格等参数，一键生成四款候选图（LibTV · Seedream），为选定款式生成竖版参数提案，再用款式图重画的正视图和戒臂侧视图在 Tripo（官方国内站或阿里云百炼）生成可旋转的三维模型；项目图库按款式关联原图、提案与模型。",
       "descriptionEn": "Ring design: write an idea, pick metal, center stone, craft, style and more, and generate four candidate designs in one click (LibTV · Seedream). Create a portrait spec sheet for the design you pick, then turn the design and a band side view into a rotatable 3D model with Tripo (official China site or Alibaba Cloud Model Studio). The project gallery links each design to its source image, spec sheets and model.",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2752,11 +2752,11 @@
       },
       "capabilities": [],
       "path": "solutions/workbench-jewelry",
-      "fileCount": 159,
-      "size": 5599129,
-      "treeDigest": "0f0f975948546784dbbea431634d16d4957690d7c70e1fe013ec9f3122191450",
+      "fileCount": 160,
+      "size": 5618061,
+      "treeDigest": "505484c8b68f12b6ae23ce5214404ffc3cf2ed07223bc93100e9a3219370fb02",
       "largeAssets": [],
-      "changelog": "- 建模用的戒臂侧视图提示词改用给定的侧视图写法：「纯黑背景，戒臂侧视图（侧缘朝向镜头）：镜头从一侧戒肩水平看向另一侧。戒圈侧对镜头，投影为一条竖直窄带，戒孔不可见；顶部清楚展示镶座高度和镶爪向上张开的轮廓。取左侧视角，从左侧戒肩看向右侧戒肩。」加上造型一致性要求（锁定整体轮廓、结构数量、线条走向、宝石数量与位置、颜色、材质、尺寸和连接方式）。没有主石时把「镶座和镶爪」一句换成不画宝石、镶座和镶爪；仍要求画面只有一个戒圈，并附上类型说明和金属。\n- 修复黄金、玫瑰金戒指的三维预览把钻石显示成金色：Tripo 常把钻石也标成镜面金属，预览校正金属颜色时连钻石一起涂成了金色。现在很亮且几乎无彩色的像素按宝石处理，不上色并改为非金属，显示为白色宝石；金属基础色本来正常、不需要校正颜色的模型也会做这一步。白金、银等无彩色金属分不出宝石，保持原样。只改显示，已生成的模型重新打开即生效。",
+      "changelog": "- 修复三维模型戒圈底部断开、破碎：以前把款式原图直接当正面提交给 Tripo，原图多是斜角的场景照，戒圈底部常被石头、布料挡住，Tripo 看不到底部只能乱补；斜角也和正交的侧视图对不上。现在建模前先用 Lib Image 2.6 Pro 以款式原图为参考画一张黑底正视图（正对戒圈，戒孔是完整的圆，整圈包括底部完整可见、不被任何物体遮挡，没有主石时不画宝石和镶爪），用它作为主视图，和戒臂左侧视图一起提交（官方 Tripo 和阿里云百炼都一样）。每次建模多用一次 LibTV 生图额度（共两次）。\n- 建模进度「正在准备戒臂侧视图」改为「正在准备正视图和侧视图」。\n- 新增模型自动检查（本机计算，不联网、不花额度）：模型生成后检查是不是一整块、戒圈一圈是否闭合、表面是否封闭，并量出戒孔内径、戒臂宽厚和体积；有问题时在模型预览下方逐条列出（例如「戒圈没有闭合，有一处约 20° 的缺口」），没问题显示「模型检查通过」。开口戒的戒圈不闭合不算问题。已生成的模型打开时也会检查。",
       "filesRef": "index/workbench-jewelry.json"
     },
     {

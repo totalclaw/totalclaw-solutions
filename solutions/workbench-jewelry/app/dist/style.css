@@ -683,3 +683,9 @@ dialog::backdrop{background:#050705c9;backdrop-filter:blur(4px)}
 .project-entry .project-row{border-bottom:0}
 .project-folder .folder-path{direction:rtl;text-align:left}
 .project-folder .folder-missing{flex-shrink:0}
+
+/* 模型检查结果 */
+.model-check{margin-top:12px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:8px;font-size:.86rem;line-height:1.6}
+.model-check strong{font-weight:600}
+.model-check.has-issues{border-color:#d9a441;background:color-mix(in srgb,#d9a441 10%,transparent)}
+.model-check ul{margin:6px 0 0;padding-left:18px}

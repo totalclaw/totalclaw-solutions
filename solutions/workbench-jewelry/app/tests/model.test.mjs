@@ -22,6 +22,7 @@ function fixture(t) {
   return {lib:{dir},project:{canvas:'project-canvas',items:[design,board]},design,board}
 }
 const sideBytes=Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),Buffer.from('side fixture')])
+const frontBytes=Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),Buffer.from('front fixture')])
 function mockSideView(t,{failRender=false}={}) {
   const calls=[]
   const mock=t.mock.method(childProcess,'execFile',(_binary,args,options,callback)=>{
@@ -30,7 +31,8 @@ function mockSideView(t,{failRender=false}={}) {
     if (args[0]==='node' && args[1]==='create') result={newNodeKey:'side-'+calls.length}
     else if (args.includes('--run')) result={status:failRender?3:2}
     else if (args[0]==='download') {
-      writeFileSync(join(args[args.indexOf('-o')+1],'side.png'),sideBytes)
+      const out=args[args.indexOf('-o')+1]
+      writeFileSync(join(out,'view.png'),out.endsWith('front')?frontBytes:sideBytes)
       result={}
     } else throw Error('Unexpected LibTV command')
     queueMicrotask(()=>callback(null,JSON.stringify(result),''))
@@ -85,14 +87,14 @@ test('both entry points share one private side view, two uploads and one multivi
     calls.push(url)
     if(url.endsWith('/files')){
       const file=options.body.get('file')
-      if (file.name==='design.png') {assert.equal(await file.text(),'design');return ok({file_token:'original'})}
+      if (file.name==='front.png') {assert.deepEqual(Buffer.from(await file.arrayBuffer()),frontBytes,'正面传的是生成的正视图，不是款式原图');return ok({file_token:'front'})}
       assert.equal(file.name,'side.png')
       assert.deepEqual(Buffer.from(await file.arrayBuffer()),sideBytes)
       return ok({file_token:'side'})
     }
     if(url.endsWith('/generation/multiview-to-model')){
       const body=JSON.parse(options.body)
-      assert.deepEqual(body.inputs,[{front:'original'},{left:'side'}])
+      assert.deepEqual(body.inputs,[{front:'front'},{left:'side'}])
       assert.equal(body.model,'v3.5-20261108','官方默认用最新的 H3.5')
       assert.equal(body.texture_version,'v3.5-20260815');assert.equal(body.delight,true,'去掉参考图里的光影，避免金属发黑')
       return ok({task_id:'task-1'})
@@ -119,13 +121,17 @@ test('both entry points share one private side view, two uploads and one multivi
   assert.equal((await startModel(lib,project,'b')).status,'done')
   assert.equal(calls.filter(url=>url.endsWith('/generation/multiview-to-model')).length,1)
   assert.equal(calls.filter(url=>url.endsWith('/files')).length,2)
-  assert.equal(cli.length,3)
+  assert.equal(cli.length,6,'正视图、侧视图各建节点、跑、下载一次')
   assert.ok(cli.every(call=>call.env===env))
-  const create=cli[0].args
-  assert.equal(create[create.indexOf('--left')+1],design.node)
-  assert.equal(create[create.indexOf('-p')+1],project.canvas)
-  assert.match(create[create.indexOf('--prompt')+1],/纯黑背景，戒臂侧视图（侧缘朝向镜头）.*戒孔不可见.*取左侧视角.*锁定整体轮廓/s)
-  assert.deepEqual(create.flatMap((arg,i)=>arg==='-s'?[create[i+1]]:[]).sort(),['model=Lib Image 2.6 Pro','quality=medium','resolution=2K','ratio=4:3','modeType=image2image'].sort())
+  const creates=cli.filter(call=>call.args[1]==='create').map(call=>call.args)
+  assert.equal(creates.length,2)
+  for (const create of creates) {
+    assert.equal(create[create.indexOf('--left')+1],design.node)
+    assert.equal(create[create.indexOf('-p')+1],project.canvas)
+    assert.deepEqual(create.flatMap((arg,i)=>arg==='-s'?[create[i+1]]:[]).sort(),['model=Lib Image 2.6 Pro','quality=medium','resolution=2K','ratio=4:3','modeType=image2image'].sort())
+  }
+  assert.match(creates[0][creates[0].indexOf('--prompt')+1],/纯黑背景，戒指正视图.*戒孔呈完整的圆形.*底部闭合、不被任何物体遮挡.*锁定整体轮廓/s)
+  assert.match(creates[1][creates[1].indexOf('--prompt')+1],/纯黑背景，戒臂侧视图（侧缘朝向镜头）.*戒孔不可见.*取左侧视角.*锁定整体轮廓/s)
   assert.deepEqual(project.items.map(item=>item.kind),['design','board'])
   assert.doesNotThrow(()=>checkModelDeletion(lib,design))
 })
@@ -174,7 +180,7 @@ test('regeneration uses the viewed revision once and preserves the last model wh
   assert.deepEqual(readFileSync(modelPath(lib,project,'d')),replacement)
   assert.equal((await again(next.revision)).status,'failed')
   assert.equal(jobs,2)
-  assert.equal(cli.filter(call=>call.args.includes('--run')).length,2)
+  assert.equal(cli.filter(call=>call.args.includes('--run')).length,4,'两次尝试各画一张正视图和一张侧视图')
 })
 test('a lost receipt requires deliberate confirmation before a second submission',async t=>{
   const {lib,project}=fixture(t)
@@ -189,16 +195,16 @@ test('a lost receipt requires deliberate confirmation before a second submission
   assert.equal((await startModel(lib,project,'b')).status,'uncertain')
   assert.equal(submitted,1)
 })
-test('a failed side render stops before either upload',async t=>{
+test('a failed reference render stops before either upload',async t=>{
   const {lib,project}=fixture(t)
   const cli=mockSideView(t,{failRender:true})
   const fetch=t.mock.method(globalThis,'fetch',()=>assert.fail('unexpected Tripo call'))
   await startModel(lib,project,'b')
   assert.match((await waitForResult(lib,project,'failed')).error,/参考图生成失败/)
-  assert.equal(cli.filter(call=>call.args.includes('--run')).length,1)
+  assert.equal(cli.filter(call=>call.args.includes('--run')).length,1,'正视图失败就停，不再画侧视图')
   assert.equal(fetch.mock.callCount(),0)
 })
-test('retry after an incomplete upload reuses the finished side view',async t=>{
+test('retry after an incomplete upload reuses the finished front and side views',async t=>{
   const {lib,project}=fixture(t)
   const cli=mockSideView(t)
   let sideUploads=0,jobs=0
@@ -219,7 +225,7 @@ test('retry after an incomplete upload reuses the finished side view',async t=>{
   await waitForResult(lib,project,'queued')
   assert.equal(jobs,1)
   assert.equal(sideUploads,2)
-  assert.equal(cli.filter(call=>call.args.includes('--run')).length,1)
+  assert.equal(cli.filter(call=>call.args.includes('--run')).length,2,'正视图、侧视图都只画一次')
 })
 
 test('官方 Tripo：H3.5 被以参数错误拒收（不建任务）时改用 H3.1 再提交一次；额度不足等其它错误不重试',async t=>{

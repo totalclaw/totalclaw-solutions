@@ -1,17 +1,17 @@
 {
   "id": "workbench-jewelry",
-  "version": "1.0.6",
-  "treeDigest": "0f0f975948546784dbbea431634d16d4957690d7c70e1fe013ec9f3122191450",
+  "version": "1.0.7",
+  "treeDigest": "505484c8b68f12b6ae23ce5214404ffc3cf2ed07223bc93100e9a3219370fb02",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 11769,
-      "sha256": "ed92f8a136705e2d52c2b0e325fb27f71eef3e97cef56c845badbbe018366140"
+      "size": 12986,
+      "sha256": "fe3ea09ce8d4f3e8650d71e3b7062c1047acd67bf7ee0564bf4a5ce285cecc6f"
     },
     {
       "path": "README.md",
-      "size": 5210,
-      "sha256": "42fd98b7d721ca2552b861b940d25ca3bcc1b1bbba9f70f926d349e24de49dda"
+      "size": 5243,
+      "sha256": "7a3fa39795e071439ec182113bf364e39d0e6b1cef9380b12bd7ceba616b85b6"
     },
     {
       "path": "app/README.md",
@@ -655,8 +655,8 @@
     },
     {
       "path": "app/dist/model-preview.mjs",
-      "size": 15116,
-      "sha256": "17c79f45925f80634637905d7eddf1701e5dffa03b39070f41810ea68095d4ec"
+      "size": 16029,
+      "sha256": "8f4c307419b75ff22483004a78fa725796e4414bf27108db0c590dc80617aa62"
     },
     {
       "path": "app/dist/pair.html",
@@ -670,8 +670,8 @@
     },
     {
       "path": "app/dist/style.css",
-      "size": 46752,
-      "sha256": "e744e587234a8764f7a4f709cfdfb6124f8f6fca05cb3b0335e44014a77f2e22"
+      "size": 47130,
+      "sha256": "ee819655bb308cfb89a6ee1a07f3655905636e9ac53a1227c8ddabbc227aba63"
     },
     {
       "path": "app/dist/vendor/model-viewer/LICENSE",
@@ -714,6 +714,11 @@
       "sha256": "c4dfd8dd362f153a12c16bf357fa85c7a3f55141778e85dc724d724362db116e"
     },
     {
+      "path": "app/server/mesh.mjs",
+      "size": 12961,
+      "sha256": "ff35f3efe2e0865a6859011cf5eb5860f9327a4add835ebfe3cb17c7c564e7d6"
+    },
+    {
       "path": "app/server/model-photo.mjs",
       "size": 2108,
       "sha256": "2c89ea486b5a0402959cdec99dd76a900f5fce785d7a0387dce3a4aa70ad618b"
@@ -725,18 +730,18 @@
     },
     {
       "path": "app/server/prompts.mjs",
-      "size": 8872,
-      "sha256": "13e68c99d09fb73f1ee3c0c8849926ddb47fb86f9494627bc429739487c30182"
+      "size": 9957,
+      "sha256": "9e019b364414f964b976e58346a358baf4fcb1685981882332021018e625b44c"
     },
     {
       "path": "app/server/studio.mjs",
-      "size": 28302,
-      "sha256": "c36b4bbee22d4953c6fb62918f2fe65b27704453730da21ab9cf869aea7826c5"
+      "size": 29287,
+      "sha256": "e5dddec2f78e248d22b3fb8d48f1df06674edfe07399667c100ddd397ba53ef1"
     },
     {
       "path": "app/server/tripo.mjs",
-      "size": 18437,
-      "sha256": "ff5fa0bc47c6010e446f5640aa478453a37c57808224ae1bed29792274a468f4"
+      "size": 19473,
+      "sha256": "df8f9ebb66366bd4c4e03a152d42df39a358eb37bf4e33e9a64c31ddd48cfda2"
     },
     {
       "path": "app/server.mjs",
@@ -745,8 +750,8 @@
     },
     {
       "path": "app/使用说明.md",
-      "size": 8127,
-      "sha256": "982dc20fd85dc9df9dcb7d3d1d80f3ddc1af93b5a06dbac14adf7c523c17908d"
+      "size": 8421,
+      "sha256": "7120686e7e23b053b51acebd2caa68e9e8205a8dda236f7f58e64fac48054807"
     },
     {
       "path": "i18n/ar.json",
@@ -770,8 +775,8 @@
     },
     {
       "path": "solution.json",
-      "size": 3140,
-      "sha256": "bc4fb20431cc4d7b3890c83db5e2ba27ca2e6d6197e3491cc8f0cdbdb16c66be"
+      "size": 3170,
+      "sha256": "b910ef4dbfa9376457323279cf96f32e890af81463c58764106b15f5117fd5d7"
     },
     {
       "path": "src/host-modules.json",
@@ -800,6 +805,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.0.7",
+      "ref": "workbench-jewelry@1.0.7",
+      "treeDigest": "505484c8b68f12b6ae23ce5214404ffc3cf2ed07223bc93100e9a3219370fb02",
+      "filesRef": "index/workbench-jewelry/1.0.7.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-10"
+    },
     {
       "version": "1.0.6",
       "ref": "workbench-jewelry@1.0.6",

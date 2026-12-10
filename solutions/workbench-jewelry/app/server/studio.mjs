@@ -2,7 +2,7 @@ import {createHash, randomUUID} from 'node:crypto'
 import {mkdirSync, existsSync, readFileSync, writeFileSync, renameSync, readdirSync, rmSync} from 'node:fs'
 import {dirname,join,resolve} from 'node:path'
 import {validateSpec} from '../dist/catalog.mjs'
-import {designPrompt, boardPrompt, sideViewPrompt} from './prompts.mjs'
+import {designPrompt, boardPrompt, sideViewPrompt, frontViewPrompt} from './prompts.mjs'
 import {problem, run} from './cli.mjs'
 import {designTasks} from './design-tasks.mjs'
 
@@ -145,14 +145,26 @@ async function collect(lib, project, item, env) {
   delete item.error;delete item.downloadStartedAt
   lib.save()
 }
-export async function prepareModelSideView(project,source,dir,env) {
+/**
+ * 建模用的两张参考图，都以款式原图为参考、用 Lib Image 2.6 Pro 重画成纯黑背景的单枚戒指：
+ * - 正视图（front）：正对戒圈，戒孔是完整的圆，整圈可见。款式原图多是斜角的场景照，戒圈底部常被石头、布料挡住，
+ *   直接拿去当正面，Tripo 看不到戒圈底部，会建出断开、破碎的底部；斜角也和正交的侧视图对不上。
+ * - 左侧视图（left）：戒臂侧视图，与正视图成 90°。
+ * 侧视图记录放在本次尝试目录（沿用 view.json），正视图放在 front/ 子目录，两张图各自下载、互不混淆。
+ */
+export async function prepareModelViews(project,source,dir,env) {
+  const front=await prepareModelView(project,source,join(dir,'front'),env,{label:'正视图',prompt:frontViewPrompt(source.spec)})
+  const side=await prepareModelView(project,source,dir,env,{label:'戒臂侧视图',prompt:sideViewPrompt(source.spec)})
+  return {front,side}
+}
+async function prepareModelView(project,source,dir,env,{label,prompt}) {
   if (!source.node || source.kind!=='design' || source.status!=='done' || source.deletePending) throw problem('缺少可引用的 LibTV 款式原图。',409)
   mkdirSync(dir,{recursive:true})
   const file=join(dir,'view.json')
   const record=readJson(file,{})
   if (!record.node) {
-    const args=['node','create','模型参考 · 戒臂侧视图 · '+randomUUID(),'-p',project.canvas,'-t','image',
-      '--prompt',sideViewPrompt(source.spec),'-s','model=Lib Image 2.6 Pro','-s','quality=medium','-s','resolution=2K','-s','ratio=4:3','-s','modeType=image2image','--left',source.node]
+    const args=['node','create','模型参考 · '+label+' · '+randomUUID(),'-p',project.canvas,'-t','image',
+      '--prompt',prompt,'-s','model=Lib Image 2.6 Pro','-s','quality=medium','-s','resolution=2K','-s','ratio=4:3','-s','modeType=image2image','--left',source.node]
     const created=await withCanvasWrite(project.canvas,()=>run(args,{env}))
     record.node=created.newNodeKey || created.nodeKey
     if (!record.node) throw problem('LibTV 尚未返回模型参考图节点。',502)
