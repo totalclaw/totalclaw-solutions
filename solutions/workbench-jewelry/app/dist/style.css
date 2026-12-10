@@ -729,3 +729,7 @@ dialog::backdrop{background:#050705c9;backdrop-filter:blur(4px)}
 .model-parametric-form option{color:#111}
 .model-parametric-drawing{margin:10px 0;border-radius:8px;overflow:hidden;background:#fff}
 .model-parametric-drawing svg{display:block;width:100%;height:auto}
+
+.model-calibrate{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:6px 0}
+.model-calibrate input,.model-calibrate select{width:118px;padding:5px 8px;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:6px;background:transparent;color:inherit;font:inherit}
+.model-calibrate select{width:auto}.model-calibrate option{color:#111}

@@ -1,12 +1,12 @@
 {
   "id": "workbench-jewelry",
-  "version": "1.1.0",
-  "treeDigest": "1d37a281103f5209ac9b9e2020250ea4c978221227049aef846f97a568b4c3b2",
+  "version": "1.2.0",
+  "treeDigest": "73e0180b5c6f7d05209979f3770e0863ae040a65d782e250b9406256400ec802",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 16894,
-      "sha256": "280bd9b144b57393e31de41085a25093fd9ac9921c37a2fc2040e932a0e4a65e"
+      "size": 18788,
+      "sha256": "bdfb60ecafc575b435721c3f4bdb86ca60cbc947d4bf47f5308fa41507a6dd6a"
     },
     {
       "path": "README.md",
@@ -655,8 +655,8 @@
     },
     {
       "path": "app/dist/model-preview.mjs",
-      "size": 29968,
-      "sha256": "239b1ceee54bc848a605c65d88b291f1b82cc75cbcefbe3a1d5e4cdbaa933f82"
+      "size": 36001,
+      "sha256": "0bf10bf394fd5627a225f827a7087007d9940972a6988e97142510c9e4ad5b24"
     },
     {
       "path": "app/dist/pair.html",
@@ -665,8 +665,8 @@
     },
     {
       "path": "app/dist/production.mjs",
-      "size": 7732,
-      "sha256": "4fb21ea118660b9eed1375fda5fa55949f20176ef69f5a305cab1afe16358561"
+      "size": 9565,
+      "sha256": "cd4e290fa82128366ffe77f6a4bbe0a2d11b29ee9a6e06c48ae9da4c7c89e35b"
     },
     {
       "path": "app/dist/ring-particles.mjs",
@@ -675,8 +675,8 @@
     },
     {
       "path": "app/dist/style.css",
-      "size": 49712,
-      "sha256": "e6bcf5e5565d7062fe837c9d8b67e36f4922d92afa05b12896c4bbc124a9979c"
+      "size": 50083,
+      "sha256": "a13d99d2a01a55c5ac9784f6dfada3dea8da46631c8ff1bba5489501acaba279"
     },
     {
       "path": "app/dist/vendor/model-viewer/LICENSE",
@@ -720,8 +720,8 @@
     },
     {
       "path": "app/server/export.mjs",
-      "size": 15293,
-      "sha256": "33b003704310bd2ad5f26a68543f58d99f47c498138e0c51fa318919d5ac0fa1"
+      "size": 15469,
+      "sha256": "daf34f047416e46b8d3c61e25dcb8e9a74657d43d1d521ce235cd0d2f70dea35"
     },
     {
       "path": "app/server/mesh.mjs",
@@ -735,8 +735,8 @@
     },
     {
       "path": "app/server/parametric.mjs",
-      "size": 20083,
-      "sha256": "306d25912830356d5e865081457048b89b34af350c5f67636ab23a750e98c79a"
+      "size": 22135,
+      "sha256": "64185766773946cf7f01d04405d45ab1659387f73a536e3c436b891c3a23c7d6"
     },
     {
       "path": "app/server/project-folders.mjs",
@@ -745,8 +745,13 @@
     },
     {
       "path": "app/server/prompts.mjs",
-      "size": 10421,
-      "sha256": "da2b43bab0fad2ed7c38b0fe9a1fe4d6db93bbd05cf3123cda166385d0d2425a"
+      "size": 11246,
+      "sha256": "22d244f90fd7bf9347491faafa701a36ad96a078952edec2ffe3fb001770a56c"
+    },
+    {
+      "path": "app/server/solid.mjs",
+      "size": 2615,
+      "sha256": "61127eeb0c4b4e5c08e173c6109b23790999c2d2445024610cd314c741976844"
     },
     {
       "path": "app/server/studio.mjs",
@@ -755,18 +760,38 @@
     },
     {
       "path": "app/server/tripo.mjs",
-      "size": 40077,
-      "sha256": "0ae3b21914478c0413fa4622caa438709a7622c9f2764a4c20bc647412a55814"
+      "size": 43528,
+      "sha256": "82dd3f3cda27d89e0c7ec810be3c16e32a84b44dc8621bb242ba6d49f27cf806"
+    },
+    {
+      "path": "app/server/vendor/manifold/LICENSE",
+      "size": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "app/server/vendor/manifold/README.txt",
+      "size": 124,
+      "sha256": "03451c630eaa3186002a7df61134b66abff506642f9596d6148593fbf47c6488"
+    },
+    {
+      "path": "app/server/vendor/manifold/manifold.js",
+      "size": 74762,
+      "sha256": "860b5c9702a807d1f93b9eb5b4fce15dd1de1af35c508301791986bc4e70c552"
+    },
+    {
+      "path": "app/server/vendor/manifold/manifold.wasm",
+      "size": 541470,
+      "sha256": "73e3b419ad31294f6b1cc478173944e50efc4a34bfdeeff0107bdfc12975f11c"
     },
     {
       "path": "app/server.mjs",
-      "size": 14996,
-      "sha256": "06593b7791ea7afd5bd1489c8a32506a1957ea25cb5946d7862ccc0d12ffdc17"
+      "size": 15191,
+      "sha256": "01a72c9909c0d289efb0bbb894cf8475d8564545cacce40c7407f578cbf38603"
     },
     {
       "path": "app/使用说明.md",
-      "size": 10683,
-      "sha256": "1c3a3ee2d0c6058bbb2d50828f0373b788f60729a036b742992c5725dfa31f80"
+      "size": 11173,
+      "sha256": "b8c4a315c1bdeb2c15b36e5e83cd614810df600cf991dbf500c4bd6cfa5d7e77"
     },
     {
       "path": "i18n/ar.json",
@@ -791,7 +816,7 @@
     {
       "path": "solution.json",
       "size": 3170,
-      "sha256": "dcb1f70a6c0e584e34c704f3180edf657496680d33d72dbf9342eb69d2227da1"
+      "sha256": "191c5b00caeaba280cf957d833307e4b8d2a03393d98f0adb7ad2cef56b45858"
     },
     {
       "path": "src/host-modules.json",
@@ -820,6 +845,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.2.0",
+      "ref": "workbench-jewelry@1.2.0",
+      "treeDigest": "73e0180b5c6f7d05209979f3770e0863ae040a65d782e250b9406256400ec802",
+      "filesRef": "index/workbench-jewelry/1.2.0.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-10"
+    },
     {
       "version": "1.1.0",
       "ref": "workbench-jewelry@1.1.0",

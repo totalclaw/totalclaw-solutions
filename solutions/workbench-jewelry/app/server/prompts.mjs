@@ -78,6 +78,11 @@ const SIDE_TYPE = {
   围镶戒: '中心主石外围一圈小钻，侧面展示围镶镶座的高度',
 }
 const PLAIN_TYPES = ['素圈戒', '宽版戒', '常规男戒']
+// 辅石（戒肩、戒臂上的小钻）：参考图里常常只是一片亮斑，建模会建成粘在一起的一团。要求逐颗画清楚
+const ACCENT_CLEAR = '戒肩和戒臂上如有小钻（辅石），逐颗画清楚：每颗都是完整的圆形，大小一致、排列整齐，颗与颗之间有金属隔开，不粘连成一片，不画成模糊的亮斑；参考图里没有的小钻不要添加。'
+// 建模参考图要均匀打光：强反光和黑色暗斑会被烤进模型贴图
+const EVEN_LIGHT = '正交视角，没有透视变形；光线柔和均匀，金属和宝石表面不要强烈的反光、黑色倒影或暗斑。'
+const hasAccent = c => !(c.accent || []).includes('无辅石')
 export function sideViewPrompt(spec = {}) {
   const c = spec.choices || {}
   const type = (c.type || [])[0]
@@ -89,6 +94,7 @@ export function sideViewPrompt(spec = {}) {
     noStone ? '这枚戒指没有主石，顶部不画宝石、镶座或镶爪，只展示戒圈本身的厚度和弧度。' : '顶部清楚展示镶座高度和镶爪向上张开的轮廓，每根镶爪等长、等粗。',
     '取左侧视角，从左侧戒肩看向右侧戒肩。画面中只有这一个戒圈，不要出现第二个或交叉的戒圈。\n',
     KEEP_SHAPE,
+    ...(hasAccent(c) ? [ACCENT_CLEAR] : []), EVEN_LIGHT,
   ]
   if (SIDE_TYPE[type]) parts.push('款式：' + SIDE_TYPE[type] + '。')
   if ((c.metal || []).length) parts.push('金属为' + c.metal.join('、') + '。')
@@ -107,6 +113,7 @@ export function frontViewPrompt(spec = {}) {
     noStone ? '戒圈顶部是戒面本身，没有宝石、镶座或镶爪。' : '主石和镶座位于戒圈正上方，左右戒肩对称展开；镶爪数量与参考图一致，每根等长、等粗、左右对称。',
     '画面中只有这一枚戒指，居中完整，不要石头、布料、底座、手或其他物体，不要第二个戒圈。\n',
     KEEP_SHAPE,
+    ...(hasAccent(c) ? [ACCENT_CLEAR] : []), EVEN_LIGHT,
   ]
   if ((c.metal || []).length) parts.push('金属为' + c.metal.join('、') + '。')
   return parts.join('')

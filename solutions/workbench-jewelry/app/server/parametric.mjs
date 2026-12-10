@@ -8,7 +8,7 @@ const problem = message => Object.assign(Error(message), {status: 400})
 const clamp = (value, min, max, fallback) => { const n = Number(value); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback }
 const round3 = value => Math.round(value * 1000) / 1000
 
-export const PARAMETRIC_TYPES = {band: '素圈戒', solitaire: '单钻戒（爪镶）', row: '排钻戒（槽镶）'}
+export const PARAMETRIC_TYPES = {band: '素圈戒', solitaire: '单钻戒（爪镶）', bezel: '单石戒（包镶）', row: '排钻戒（槽镶）'}
 export const BAND_PROFILES = {flat: '平面', dome: '弧面', comfort: '内弧舒适'}
 
 /** 整理参数：缺的给默认值，超范围的收回范围内。长度单位毫米 */
@@ -68,6 +68,11 @@ function stoneProfile(d) {
   const g = 0.03 * d / 2
   return ccw([[0, -0.43 * d - g], [0.01 * d, -0.43 * d - g], [d / 2, -g], [d / 2, g], [0.285 * d, 0.15 * d + g], [0, 0.15 * d + g]])
 }
+// 石位刀具：比石头大出石位余量。open 为 true 时腰棱以上是直筒（槽镶：石头从上面放进去）；否则就是放大的石头外形（爪镶：在爪上切出卡位）
+function cutterProfile(d, clearance, open) {
+  const D = d + clearance, g = 0.03 * D / 2
+  return open ? ccw([[0, -0.43 * D - g], [0.01 * D, -0.43 * D - g], [D / 2, -g], [D / 2, 0.4 * D], [0, 0.4 * D]]) : stoneProfile(D)
+}
 const frame = (origin, axis, ref) => ({origin, axis, ref})
 
 /**
@@ -77,10 +82,10 @@ export function buildRing(input, settings = {}) {
   const p = ringParams(input)
   const R = p.innerDiameter / 2, top = R + p.bandThickness
   const solids = [{name: '戒圈', kind: 'metal', frame: frame([0, 0, 0], [1, 0, 0], [0, 0, 1]), profile: bandProfile(p)}]
-  const stones = []
+  const stones = [], cutters = []
   if (p.type === 'solitaire') {
     // 爪镶戒头：上下两圈托架（上圈托住亭部，下圈坐在戒圈上）+ 向外张开、上细下粗、圆头的镶爪。比实心漏斗省金，也是常见的做法
-    const d = p.stoneDiameter, zg = Math.max(top + 0.9, R + 0.5 + 0.45 * d) // 腰棱高度：底尖离手指至少 0.5 mm
+    const d = p.stoneDiameter, zg = top + 0.2 + 0.445 * d // 腰棱高度：底尖悬在戒圈上方 0.2 mm，不钻进戒圈
     const z = frame([0, 0, 0], [0, 0, 1], [1, 0, 0])
     const tube = Math.min(0.55, Math.max(0.32, 0.07 * d)) // 托架圆丝的半径
     const pavilion = rho => zg - 0.43 * d * (1 - 2 * rho / d) // 亭部表面在半径 rho 处的高度
@@ -101,21 +106,36 @@ export function buildRing(input, settings = {}) {
       solids.push({name: '镶爪 ' + (k + 1), kind: 'metal', frame: frame([out[0] * base[0], out[1] * base[0], base[1]], axis, [-Math.sin(a), Math.cos(a), 0]), profile: prongProfile})
     }
     solids.push({name: '主石', kind: 'stone', frame: frame([0, 0, zg], [0, 0, 1], [1, 0, 0]), profile: stoneProfile(d)})
+    cutters.push({name: '主石石位', kind: 'cutter', frame: frame([0, 0, zg], [0, 0, 1], [1, 0, 0]), profile: cutterProfile(d, p.seatClearance, false)})
     stones.push({role: '主石', cut: '圆形明亮式', diameter: round3(d), carat: roundCarat(d), count: 1, seat: round3(d + p.seatClearance), prongs: p.prongs,
       prongDiameter: round3(pr * 2), girdleHeight: round3(zg - R)})
+  }
+  if (p.type === 'bezel') {
+    // 包镶：一圈金属筒包住石头。筒内有一级台阶托住腰棱，筒口高出腰棱，镶石时把筒口压向石头
+    const d = p.stoneDiameter, zg = top + 0.2 + 0.445 * d, seat = d / 2 + p.seatClearance / 2
+    const wall = Math.min(0.8, Math.max(0.45, 0.08 * d + 0.2)), outer = seat + wall, bore = Math.max(0.3, d / 2 - 0.35)
+    const h = zg - top + 0.3 + outer * outer / (2 * top) // 筒底埋进戒圈：补上戒圈顶面的弧度
+    const lip = 0.1 * d, ledge = -0.03 * d
+    const f = frame([0, 0, zg], [0, 0, 1], [1, 0, 0])
+    solids.push({name: '包镶筒', kind: 'metal', frame: f, profile: ccw([[bore, -h], [Math.max(bore + 0.45, outer * 0.68), -h], [outer, -0.2 * d], [outer, lip - 0.12], [outer - 0.12, lip], [seat, lip], [seat, ledge], [bore, ledge - (seat - bore)]])}) // 筒身上大下小，筒口倒角
+    solids.push({name: '主石', kind: 'stone', frame: f, profile: stoneProfile(d)})
+    cutters.push({name: '主石石位', kind: 'cutter', frame: f, profile: cutterProfile(d, p.seatClearance, false)})
+    stones.push({role: '主石', cut: '圆形明亮式', diameter: round3(d), carat: roundCarat(d), count: 1, seat: round3(d + p.seatClearance), wall: round3(wall), girdleHeight: round3(zg - R)})
   }
   if (p.type === 'row') {
     // 槽镶：石头沉在戒圈里，腰棱略低于戒面，台面略高出戒面；石位由宝石实体对戒圈做差集得到（金重里已扣掉）
     const d = p.stoneDiameter, zg = top - 0.05 * d, pitch = (d + 0.15) / top
     for (let k = 0; k < p.stoneCount; k++) {
       const a = (k - (p.stoneCount - 1) / 2) * pitch, axis = [0, Math.sin(a), Math.cos(a)]
-      solids.push({name: '排钻 ' + (k + 1), kind: 'stone', frame: frame(axis.map(v => v * zg), axis, [1, 0, 0]), profile: stoneProfile(d)})
+      const f = frame(axis.map(v => v * zg), axis, [1, 0, 0])
+      solids.push({name: '排钻 ' + (k + 1), kind: 'stone', frame: f, profile: stoneProfile(d)})
+      cutters.push({name: '石位 ' + (k + 1), kind: 'cutter', frame: f, profile: cutterProfile(d, p.seatClearance, true)})
     }
     stones.push({role: '排钻', cut: '圆形明亮式', diameter: round3(d), carat: roundCarat(d), count: p.stoneCount, seat: round3(d + p.seatClearance), pitch: round3(d + 0.15)})
   }
   const spare = Number.isFinite(Number(settings.stoneSpare)) ? Number(settings.stoneSpare) : 5
   for (const stone of stones) { stone.totalCarat = round3(stone.carat * stone.count); stone.order = stone.count > 1 ? withSpare(stone.count, spare) : stone.count }
-  return {params: p, solids, stones}
+  return {params: p, solids, stones, cutters}
 }
 
 // —— 体积 ——

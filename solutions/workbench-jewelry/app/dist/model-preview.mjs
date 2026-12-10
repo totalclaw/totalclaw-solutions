@@ -4,6 +4,10 @@ import {icon} from './icons.mjs'
 const labels={idle:'等待生成模型',preparing:'正在准备正视图和侧视图',uploading:'正在上传两张参考图',submitting:'正在提交模型任务',queued:'正在排队',running:'正在生成模型',downloading:'正在保存模型',done:'模型已生成',failed:'生成失败',uncertain:'需要核对提交状态'}
 const pending=new Set(['preparing','uploading','submitting','queued','running','downloading'])
 // 宝石像素：很亮、几乎无彩色（sRGB）。Tripo 常把钻石也标成金属，黄金类校正时据此认出宝石，不给它上金色
+// 宝石像素的粗糙度上限（0–255）：越小越亮、反射越清晰
+export const STONE_ROUGHNESS=26
+// 紧挨着宝石的像素：无彩色（不论明暗）或接近黑色，是烤进贴图的反光暗斑；偏暖的是金属，不算
+export function nearStoneTexel(r,g,b){const hi=Math.max(r,g,b);return hi<60 || (hi-Math.min(r,g,b))/hi<0.2}
 export function stoneTexel(r,g,b){const hi=Math.max(r,g,b);return hi>=170 && (hi-Math.min(r,g,b))/hi<0.15}
 
 function mountModelFullscreen(viewport){
@@ -128,7 +132,8 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
       // 损耗设置：按账号保存
       if(record.settings && !savedOnly){
         const box=document.createElement('details');box.className='model-loss'
-        box.append(el('summary','损耗设置'+(record.settings.custom?'':'（当前是默认值，请按工厂实际填写）')))
+        const cal=record.settings.calibrated||{loss:{}}, calibratedLoss=Object.entries(cal.loss||{}).filter(([,v])=>v).map(([k])=>k)
+        box.append(el('summary','损耗设置'+(cal.shrink&&calibratedLoss.length?'（收缩和'+calibratedLoss.join('、')+'损耗已按工厂实测校准）':'（'+[!cal.shrink&&'收缩',!calibratedLoss.length&&'损耗'].filter(Boolean).join('、')+'未校准，是'+(record.settings.custom?'手填值':'默认值')+'）')))
         const fields=[['shrink','铸造收缩补偿 %',record.settings.shrink],...Object.entries(record.settings.loss).map(([kind,value])=>['loss.'+kind,kind+'损耗率 %',value]),['stoneSpare','配石备用率 %',record.settings.stoneSpare]]
         const inputs={}
         for(const [key,label,value] of fields){const wrap=el('label',label+' ');const input=document.createElement('input');input.type='number';input.min='0';input.step='0.1';input.value=value;inputs[key]=input;wrap.append(input);box.append(wrap)}
@@ -139,6 +144,23 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
           try{await api('production-settings',body);await read()}
           catch(err){exportNote.textContent=err.message;exportNote.hidden=false;save.disabled=false}}
         box.append(save)
+        // 工厂校准：用一次打样的实测数据算出收缩和损耗
+        const num=(placeholder)=>{const input=document.createElement('input');input.type='number';input.min='0';input.step='0.001';input.placeholder=placeholder;return input}
+        const calNote=el('p','','model-production-note')
+        const run=async(body,button)=>{button.disabled=true;calNote.textContent=''
+          try{await api('production-calibrate',{projectId,...body});await read()}catch(err){calNote.textContent=err.message;button.disabled=false}}
+        const shrinkRow=el('div','','model-calibrate');const m=num('模型尺寸 mm'),c=num('铸件实测 mm'),sb=el('button','算出收缩并保存','btn');sb.type='button'
+        sb.onclick=()=>void run({kind:'shrink',model:m.value,cast:c.value},sb)
+        shrinkRow.append(el('span','校准收缩：量同一处（建议外径）'),m,c,sb)
+        const lossRow=el('div','','model-calibrate');const kind=document.createElement('select');for(const k of Object.keys(record.settings.loss)){const o=el('option',k);o.value=k;kind.append(o)}
+        const issued=num('发料重 g'),finished=num('成品净重 g'),recovered=num('回收 g（可空）'),lb=el('button','算出损耗并保存','btn');lb.type='button'
+        lb.onclick=()=>void run({kind:'loss',metal:kind.value,issued:issued.value,finished:finished.value,recovered:recovered.value},lb)
+        lossRow.append(el('span','校准损耗：'),kind,issued,finished,recovered,lb)
+        const done=[]
+        if(cal.shrink)done.push('收缩 '+record.settings.shrink+'%：模型 '+cal.shrink.model+' mm → 铸件 '+cal.shrink.cast+' mm（'+String(cal.shrink.at).slice(0,10)+'）')
+        for(const [k,v] of Object.entries(cal.loss||{}))if(v)done.push(k+'损耗 '+record.settings.loss[k]+'%：发料 '+v.issued+' g，成品 '+v.finished+' g，回收 '+v.recovered+' g（'+String(v.at).slice(0,10)+'）')
+        box.append(el('p','打样后用实测数据校准，比填经验值准：','model-production-note'),shrinkRow,lossRow,calNote)
+        if(done.length)box.append(el('p','校准依据：'+done.join('；'),'model-production-note'))
         parts.push(box)
       }
     }
@@ -204,7 +226,7 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
     const field=(key,label,make)=>{const wrap=el('label',label+' ');const input=make();fields[key]=input;wrap.append(input);wrap.dataset.field=key;form.append(wrap);return input}
     const select=options=>()=>{const node=document.createElement('select');for(const [value,text] of options){const o=el('option',text);o.value=value;node.append(o)}return node}
     const number=(min,max,step)=>()=>{const node=document.createElement('input');node.type='number';node.min=min;node.max=max;node.step=step;return node}
-    field('type','类型',select([['band','素圈戒'],['solitaire','单钻戒（爪镶）'],['row','排钻戒（槽镶）']]))
+    field('type','类型',select([['band','素圈戒'],['solitaire','单钻戒（爪镶）'],['bezel','单石戒（包镶）'],['row','排钻戒（槽镶）']]))
     field('size','圈号（港度）',number(5,30,1))
     field('bandWidth','戒臂宽 mm',number(1.2,12,0.05))
     field('bandThickness','戒臂厚 mm',number(0.8,4,0.05))
@@ -221,7 +243,8 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
     const show=data=>{fill(data.params)
       const table=el('dl','','model-production');for(const [k,v] of data.rows){table.append(el('dt',k),el('dd',v))}
       const drawing=el('div','','model-parametric-drawing');drawing.innerHTML=data.svg
-      result.replaceChildren(drawing,table)}
+      result.replaceChildren(drawing,table)
+      if(data.from==='model'&&data.measured)note.textContent='戒臂宽厚取自这款的 AI 模型（宽 '+data.measured.bandWidth+' mm，厚 '+data.measured.bandThickness+' mm），可以改。'}
     const run=async(send={})=>{note.textContent='';try{show(await api('parametric',{projectId,id:source.id,params:send}))}catch(err){note.textContent=err.message}}
     const preview=el('button','按参数生成','btn');preview.type='button';preview.onclick=()=>void run(collect())
     const save=el('button','导出 STEP 和生产文件','btn');save.type='button'
@@ -286,12 +309,21 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
   }
   const linear=c=>{c/=255;return c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4}
   const gamma=l=>255*(l<=0.0031308?l*12.92:1.055*l**(1/2.4)-0.055)
+  // 模型文件里某个材质的原始基础色贴图（不经过缩略图转换，颜色不变）
+  async function originalBase(index) {
+    const bytes=new Uint8Array(await (await fetch(modelURL)).arrayBuffer()), view=new DataView(bytes.buffer)
+    const jsonLength=view.getUint32(12,true), gltf=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+jsonLength)))
+    const texture=gltf.textures?.[gltf.materials?.[index]?.pbrMetallicRoughness?.baseColorTexture?.index], image=gltf.images?.[texture?.source], bv=gltf.bufferViews?.[image?.bufferView]
+    if (!bv) return null
+    const start=20+jsonLength+8+(bv.byteOffset||0)
+    return createImageBitmap(new Blob([bytes.subarray(start,start+bv.byteLength)],{type:image.mimeType||'image/png'}))
+  }
   async function brightenMetal(viewer) {
     const load=url=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>ok(img);img.onerror=no;img.src=url})
     // 材质：先看所选参数，没选就看构想里写的金属；都没有时按贴图冷暖判断（见下）
     const spec=source.spec||{}
     const named=metalTone((spec.choices?.metal||[]).join('')) || metalTone((String(spec.idea||'').match(/(足金|古法金|5G黄金|18K黄金|14K金|黄金|18K白金|白金|铂金|Pt950|925银|泰银|银|玫瑰金|双色|拼色)/)||[])[1])
-    for (const material of viewer.model?.materials || []) {
+    for (const [materialIndex,material] of (viewer.model?.materials || []).entries()) {
       const pbr=material.pbrMetallicRoughness, base=pbr.baseColorTexture?.texture, mr=pbr.metallicRoughnessTexture?.texture
       if (!base?.source || !mr?.source || pbr.metallicFactor<0.5) continue
       const size=2048
@@ -308,12 +340,31 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
         tone=n&&warm/n>0.25?METAL_F0.gold:METAL_F0.white
       }
       const warmTone=tone && tone[2]<0.5
-      // 黄金类：Tripo 常把钻石也标成镜面金属，校正时会被涂成金色。很亮且几乎无彩色的像素当宝石：不上色，改成非金属，显示为白色宝石。
+      // 黄金类：Tripo 常把钻石也标成镜面金属，校正时会被涂成金色。很亮且几乎无彩色的像素当宝石：不上色，保持无色并改成高光亮面，
+      // 靠环境反射出明暗（像钻石的闪光）。以前改成非金属，小钻会显示成一块死白。
       // 白金、银等本身就是无彩色，分不出宝石，不做这一步
-      const stone=i=>warmTone && stoneTexel(d[i],d[i+1],d[i+2])
+      // 宝石区域：先找很亮的无彩色像素，再把它周围几像素内的无彩色或很暗的像素也算进来——
+      // Tripo 常把钻石的反光烤成黑色碎斑，不补上就会在钻石上留下黑点
+      let mask=null
+      if (warmTone) {
+        mask=new Uint8Array(size*size)
+        let any=false
+        for (let p=0,i=0;p<mask.length;p++,i+=4) if (stoneTexel(d[i],d[i+1],d[i+2])) {mask[p]=1;any=true}
+        if (any) {
+          const R=10, row=new Uint8Array(size*size), near=new Uint8Array(size*size)
+          for (let y=0;y<size;y++) {let last=-1e9;const o=y*size
+            for (let x=0;x<size;x++) {if (mask[o+x]) last=x;if (x-last<=R) row[o+x]=1}
+            last=1e9;for (let x=size-1;x>=0;x--) {if (mask[o+x]) last=x;if (last-x<=R) row[o+x]=1}}
+          for (let x=0;x<size;x++) {let last=-1e9
+            for (let y=0;y<size;y++) {if (row[y*size+x]) last=y;if (y-last<=R) near[y*size+x]=1}
+            last=1e9;for (let y=size-1;y>=0;y--) {if (row[y*size+x]) last=y;if (last-y<=R) near[y*size+x]=1}}
+          for (let p=0,i=0;p<mask.length;p++,i+=4) if (!mask[p] && near[p] && nearStoneTexel(d[i],d[i+1],d[i+2])) mask[p]=2
+        } else mask=null
+      }
+      const stone=i=>mask!==null && mask[i>>2]>0
       const levels=[]
       let stones=0
-      for (let i=0;i<d.length;i+=64) if (metal[i+2]>=128) { if (stone(i)) stones++; else levels.push((linear(d[i])+linear(d[i+1])+linear(d[i+2]))/3) }
+      for (let i=0;i<d.length;i+=64) if (stone(i)) stones++; else if (metal[i+2]>=128) levels.push((linear(d[i])+linear(d[i+1])+linear(d[i+2]))/3)
       if (!levels.length) continue
       levels.sort((x,y)=>x-y)
       const median=Math.max(levels[levels.length>>1],1e-3)
@@ -322,7 +373,9 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
       // 黄金类：Tripo 偶尔把戒臂内侧标成非金属，留下铜褐色斑块；明显偏暖的非金属像素也按金属上色
       let stoneFixed=false
       for (let i=0;i<d.length;i+=4) {
-        if (stone(i)) { if (metal[i+2]>=128) {metal[i+2]=0;stoneFixed=true} continue }
+        if (stone(i)) { metal[i+2]=255;metal[i+1]=Math.min(metal[i+1],STONE_ROUGHNESS);stoneFixed=true
+          if (mask[i>>2]===2) {d[i]=228;d[i+1]=231;d[i+2]=236} // 补进来的暗斑改成和钻石一样的浅色
+          continue }
         if (!recolor) continue
         if (metal[i+2]<128 && !(warmTone && (d[i]-d[i+2])/Math.max(1,(d[i]+d[i+1]+d[i+2])/3)>0.45)) continue
         const r=linear(d[i]),gg=linear(d[i+1]),b=linear(d[i+2]),l=(r+gg+b)/3
@@ -337,7 +390,18 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
         const mg=mc.getContext('2d');const mrImage=mg.createImageData(size,size);mrImage.data.set(metal);mg.putImageData(mrImage,0,0)
         pbr.metallicRoughnessTexture.setTexture(await viewer.createTexture(mc.toDataURL('image/png')))
       }
-      if (!recolor) continue
+      if (!recolor) {
+        // 金属颜色不用改：只在原始贴图上把钻石里的暗斑补成浅色。不能把缩略图写回去——缩略图的颜色经过转换，写回去金属会偏橙
+        if (!stoneFixed || !mask.includes(2)) continue
+        const original=await originalBase(materialIndex).catch(()=>null)
+        if (!original) continue
+        g.clearRect(0,0,size,size);g.drawImage(original,0,0,size,size)
+        const true_=g.getImageData(0,0,size,size), t=true_.data
+        for (let p=0,i=0;p<mask.length;p++,i+=4) if (mask[p]===2) {t[i]=228;t[i+1]=231;t[i+2]=236;t[i+3]=255}
+        g.putImageData(true_,0,0)
+        pbr.baseColorTexture.setTexture(await viewer.createTexture(canvas.toDataURL('image/png')))
+        continue
+      }
       g.putImageData(image,0,0)
       pbr.baseColorTexture.setTexture(await viewer.createTexture(canvas.toDataURL('image/png')))
     }

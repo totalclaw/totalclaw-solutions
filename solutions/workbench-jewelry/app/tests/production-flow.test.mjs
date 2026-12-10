@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {modelStatus, exportProduction, setReview, saveProductionSettings, productionSettings} from '../server/tripo.mjs'
+import {modelStatus, exportProduction, setReview, saveProductionSettings, productionSettings, calibrateProduction} from '../server/tripo.mjs'
 import {stoneList, roundDiameter, roundCarat, withSpare} from '../dist/production.mjs'
 
 /** 圆环 GLB（戒孔沿 x）；gap 为 true 时缺一段 */
@@ -78,4 +78,18 @@ test('导出：六个文件，工艺单含参数、用料、石头清单、审�
   const data=readFileSync(join(target,done.files.find(f=>f.endsWith('生产数据.txt'))),'utf8')
   assert.match(data,/石头清单\n- 主石：钻石，圆形明亮式，0\.5 克拉（直径约 5\.13 mm），1 颗/);assert.match(data,/审核状态：设计师已审核/)
   assert.equal(modelStatus(lib,project,'d').review.log.at(-1).action,'导出生产文件')
+})
+
+test('工厂校准：用实测数据算收缩和损耗并记下依据；手改数值后该项不再算已校准',t=>{
+  const {lib}=fixture(t)
+  assert.equal(productionSettings(lib).calibrated.shrink,null)
+  // 模型外径 20.30 mm，铸件实测 20.00 mm → 放大 1.5%
+  assert.equal(calibrateProduction(lib,{kind:'shrink',model:20.3,cast:20}).shrink,1.5)
+  // 发料 10 g，回收 6.2 g，成品 3.5 g → 损耗 (10-6.2-3.5)/3.5 = 8.57%
+  const done=calibrateProduction(lib,{kind:'loss',metal:'K金',issued:10,finished:3.5,recovered:6.2})
+  assert.equal(done.loss.K金,8.57);assert.equal(done.loss.足金,3);assert.deepEqual([done.calibrated.shrink.model,done.calibrated.loss.K金.issued,done.calibrated.loss.足金],[20.3,10,null])
+  assert.throws(()=>calibrateProduction(lib,{kind:'shrink',model:20,cast:25}),/不在 0–10% 之间/)
+  assert.throws(()=>calibrateProduction(lib,{kind:'loss',metal:'铜',issued:10,finished:3}),{status:400})
+  const edited=saveProductionSettings(lib,{shrink:1.5,stoneSpare:5,loss:{足金:3,K金:9,铂金:10,银:6}})
+  assert.ok(edited.calibrated.shrink,'没改的收缩仍算已校准');assert.equal(edited.calibrated.loss.K金,null,'手改过的 K 金损耗不再算已校准')
 })

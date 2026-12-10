@@ -174,7 +174,8 @@ export function threeViewSvg(mesh, info) {
   const pxPerMm = Math.min(40, 900 / Math.max(size[1], size[2]))
   const front = renderView(mesh, 1, 2, 0, pxPerMm), side = renderView(mesh, 0, 2, 1, pxPerMm), top = renderView(mesh, 1, 0, 2, pxPerMm)
   const pad = 90, gap = 120
-  const W = pad * 2 + front.width + gap + side.width + 160, H = pad * 2 + front.height + gap + top.height + 40 + Math.max(0, (info.rows?.length || 0) * 22 - top.height)
+  const longest = Math.max(0, ...(info.rows || []).map(([k, v]) => [...(k + '：' + v)].reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? 14 : 7.6), 0)))
+  const W = pad * 2 + front.width + gap + Math.max(side.width + 160, longest + 20), H = pad * 2 + front.height + gap + top.height + 40 + Math.max(0, (info.rows?.length || 0) * 22 - top.height)
   const out = []
   const image = (view, x, y) => out.push(`<image x="${x}" y="${y}" width="${view.width}" height="${view.height}" href="data:image/png;base64,${view.png.toString('base64')}"/>`)
   const label = (x, y, text, anchor = 'middle', extra = '') => out.push(`<text x="${x}" y="${y}" text-anchor="${anchor}" ${extra}>${esc(text)}</text>`)

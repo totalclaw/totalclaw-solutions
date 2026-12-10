@@ -7,7 +7,8 @@ import {Readable} from 'node:stream'
 import {pipeline} from 'node:stream/promises'
 import {hash, prepareModelViews, readJson, writeJson} from './studio.mjs'
 import {readGlb, analyzeMesh, meshIssues} from './mesh.mjs'
-import {productionEstimate, lossSettings, stoneList, metalOf, ringSize, STONE_SIZES, roundDiameter} from '../dist/production.mjs'
+import {shrinkFromSample, lossFromSample, productionEstimate, lossSettings, stoneList, metalOf, ringSize, STONE_SIZES, roundDiameter} from '../dist/production.mjs'
+import {castingSolid} from './solid.mjs'
 import {buildRing, stepFile, tessellate, unionVolume, seatVolume, PARAMETRIC_TYPES, BAND_PROFILES} from './parametric.mjs'
 import {infoRows} from '../dist/catalog.mjs'
 import {orientToMillimetres, writeStl, writeObj, threeViewSvg, writeText} from './export.mjs'
@@ -420,6 +421,29 @@ export function saveProductionSettings(lib,input={}) {
   const check=(value,max,name)=>{const n=Number(value);if(!Number.isFinite(n) || n<0 || n>max) throw problem(name+'请填 0–'+max+' 之间的数字。',400);return Math.round(n*100)/100}
   const next={shrink:check(input.shrink,10,'铸造收缩补偿'),stoneSpare:check(input.stoneSpare,100,'配石备用率'),loss:{}}
   for (const kind of Object.keys(productionSettings(lib).loss)) next.loss[kind]=check(input.loss?.[kind],50,kind+'损耗率')
+  // 校准记录只在数值没被手改时保留
+  const before=readJson(settingsFile(lib),{}), kept={loss:{}}
+  if (before.calibration?.shrink && before.shrink===next.shrink) kept.shrink=before.calibration.shrink
+  for (const kind of Object.keys(next.loss)) if (before.calibration?.loss?.[kind] && before.loss?.[kind]===next.loss[kind]) kept.loss[kind]=before.calibration.loss[kind]
+  next.calibration=kept
+  writeJson(settingsFile(lib),next)
+  return productionSettings(lib)
+}
+/** 工厂校准：用实测数据算出收缩或损耗并保存，记下依据。input = {kind:'shrink',model,cast} 或 {kind:'loss',metal,issued,finished,recovered} */
+export function calibrateProduction(lib,input={}) {
+  const current=productionSettings(lib), saved=readJson(settingsFile(lib),{})
+  const next={shrink:current.shrink,stoneSpare:current.stoneSpare,loss:{...current.loss},calibration:{shrink:saved.calibration?.shrink,loss:{...(saved.calibration?.loss||{})}}}
+  const at=new Date().toISOString()
+  try {
+    if (input.kind==='shrink') {
+      next.shrink=shrinkFromSample(input.model,input.cast)
+      next.calibration.shrink={at,model:Number(input.model),cast:Number(input.cast)}
+    } else if (input.kind==='loss') {
+      if (!(input.metal in current.loss)) throw Error('请选择金属类别。')
+      next.loss[input.metal]=lossFromSample(input.issued,input.finished,input.recovered)
+      next.calibration.loss[input.metal]={at,issued:Number(input.issued),finished:Number(input.finished),recovered:Number(input.recovered)||0}
+    } else throw Error('不支持的校准项。')
+  } catch (error) {throw problem(error.message,400)}
   writeJson(settingsFile(lib),next)
   return productionSettings(lib)
 }
@@ -515,19 +539,31 @@ ${source.spec?.idea?'<h2>设计构想</h2><p>'+esc(source.spec.idea)+'</p>':''}
 export function parametricDefaults(lib,project,id) {
   const source=originalDesign(project,id), dir=join(lib.dir,source.id), c=source.spec?.choices||{}
   const saved=readJson(join(dir,'parametric.json'),null)
-  if (saved) return saved
+  if (saved) return {params:saved,from:'saved'}
   const type=(c.type||[])[0], noStone=(c.stone||[]).includes('无主石') || !(c.stone||[]).length
-  const carat=STONE_SIZES[(c.stoneSize||[])[0]]
-  return {type:type==='排钻戒'?'row':noStone || ['素圈戒','宽版戒','常规男戒'].includes(type)?'band':'solitaire',size:ringSize(c).size,
-    ...(type==='宽版戒'?{bandWidth:6}:{}),...(carat && type!=='排钻戒'?{stoneDiameter:roundDiameter(carat)}:{})}
+  const carat=STONE_SIZES[(c.stoneSize||[])[0]], text=String(source.spec?.idea||'')
+  const kind=type==='排钻戒'?'row':noStone || ['素圈戒','宽版戒','常规男戒'].includes(type)?'band':/包镶/.test(text)?'bezel':'solitaire'
+  const params={type:kind,size:ringSize(c).size,...(type==='宽版戒'?{bandWidth:6}:{}),...(carat && kind!=='row'?{stoneDiameter:roundDiameter(carat)}:{}),...(/四爪/.test(text)&&kind==='solitaire'?{prongs:4}:{})}
+  // 这款已经有 AI 模型且检查通过时，戒臂宽厚取模型上量出来的值（取整到 0.05 mm），让参数化模型贴近款式
+  const check=modelCheck(dir,source), band=check?.production?.band
+  let measured=null
+  if (band && !check.issues?.length && band.width>0 && band.thickness>0) {
+    const snap=value=>Math.round(value*20)/20
+    measured={bandWidth:snap(band.width),bandThickness:snap(band.thickness)}
+    if (kind!=='row' && !params.bandWidth) Object.assign(params,measured); else if (kind==='row') params.bandThickness=measured.bandThickness
+  }
+  return {params,from:measured?'model':'choices',measured}
 }
-/** 生成参数化戒指的数据（不写文件）：整理后的参数、尺寸、金重、石头清单、三视图 */
-export function parametricRing(lib,project,id,input) {
+/** 生成参数化戒指的数据（不写文件）：整理后的参数、尺寸、金重、石头清单、三视图。金属先合并成一个整体并切出石位，体积取合并后的实体 */
+export async function parametricRing(lib,project,id,input) {
   const source=originalDesign(project,id)
   const settings=productionSettings(lib)
-  const ring=buildRing({...parametricDefaults(lib,project,id),...input},settings)
+  const start=parametricDefaults(lib,project,id)
+  const ring=buildRing({...start.params,...input},settings)
   const metalSolids=ring.solids.filter(solid=>solid.kind==='metal')
-  const volume=unionVolume(metalSolids)-seatVolume(metalSolids,ring.solids.filter(solid=>solid.kind==='stone'))
+  let cast=null, volume
+  try {cast=await castingSolid(ring);volume=cast.volume}
+  catch {volume=unionVolume(metalSolids)-seatVolume(metalSolids,ring.solids.filter(solid=>solid.kind==='stone'))} // 布尔库加载不了时退回估算
   const metal=metalOf(source.spec)
   const round=value=>Math.round(value*1000)/1000
   const mesh=tessellate(ring.solids,160)
@@ -535,45 +571,49 @@ export function parametricRing(lib,project,id,input) {
   const p=ring.params
   const rows=[['类型',PARAMETRIC_TYPES[p.type]],['圈号','港度 '+p.size+' 号，内径 '+p.innerDiameter+' mm'],
     ['戒臂','宽 '+p.bandWidth+' mm，厚 '+p.bandThickness+' mm，截面'+BAND_PROFILES[p.profile]],
-    ['外形','高 '+size[2]+' × 宽 '+size[1]+' × 厚 '+size[0]+' mm'],['金属体积',round(volume)+' mm³（不含宝石）']]
+    ['外形','高 '+size[2]+' × 宽 '+size[1]+' × 厚 '+size[0]+' mm'],['金属体积',round(volume)+' mm³（'+(cast?'已合并成一个整体'+(ring.cutters.length?'并切出石位':''):'估算，未能合并')+'）']]
   let weight=null
   if (metal) {
     const net=volume/1000*metal.density, rate=settings.loss[metal.kind]
     weight={name:metal.name,density:metal.density,net:round(net),lossRate:rate,gross:round(net*(1+rate/100)),pure:round(net*(1+rate/100)*metal.fineness)}
-    rows.push(['材质',metal.name+'，密度 '+metal.density+' g/cm³'],['净重',weight.net+' g'],['含损耗用金',weight.gross+' g（损耗 '+rate+'%），折纯 '+weight.pure+' g'])
+    rows.push(['材质',metal.name+'，密度 '+metal.density+' g/cm³'],['净重',weight.net+' g'],['含损耗用金',weight.gross+' g（损耗 '+rate+'%'+(settings.calibrated?.loss?.[metal.kind]?'，已按工厂实测校准':'，未校准')+'），折纯 '+weight.pure+' g'])
   }
   for (const stone of ring.stones) rows.push([stone.role,stone.cut+' Ø'+stone.diameter+' mm（约 '+stone.carat+' 克拉）× '+stone.count+' 颗，共 '+stone.totalCarat+' 克拉'
-    +(stone.order>stone.count?'，配石 '+stone.order+' 颗':'')+'；石位内径 '+stone.seat+' mm'+(stone.prongs?'，'+stone.prongs+' 爪，爪径 '+stone.prongDiameter+' mm':'')+(stone.pitch?'，石距 '+stone.pitch+' mm':'')])
-  rows.push(['铸造放大','收缩补偿 '+settings.shrink+'%'])
+    +(stone.order>stone.count?'，配石 '+stone.order+' 颗':'')+'；石位内径 '+stone.seat+' mm'+(stone.prongs?'，'+stone.prongs+' 爪，爪径 '+stone.prongDiameter+' mm':'')+(stone.wall?'，包边厚 '+stone.wall+' mm':'')+(stone.pitch?'，石距 '+stone.pitch+' mm':'')])
+  rows.push(['铸造放大','收缩补偿 '+settings.shrink+'%'+(settings.calibrated?.shrink?'（已按工厂实测校准）':'（未校准）')])
   const svg=threeViewSvg(mesh,{title:(source.title||'戒指')+' · 参数化模型',rows,hole:p.innerDiameter,band:{width:p.bandWidth,thickness:p.bandThickness},
     stone:ring.stones[0]?.role==='主石'?ring.stones[0]:null,note:'按参数生成，图形与 STEP 实体一致，尺寸即参数值 · 第一角画法：正视沿戒孔方向'})
-  return {source,ring,metalSolids,rows,svg,weight,settings,params:p,size,volume:round(volume),stones:ring.stones,solids:ring.solids.length}
+  return {source,ring,cast,metalSolids,rows,svg,weight,settings,params:p,size,volume:round(volume),stones:ring.stones,solids:ring.solids.length,from:start.from,measured:start.measured}
 }
-/** 导出参数化模型：STEP（金属和宝石分开的实体）、金属 STL（设计尺寸和铸造放大）、宝石 STL、三视图、数据清单；并记住这款的参数 */
-export function exportParametric(lib,project,id,input,target) {
-  const built=parametricRing(lib,project,id,input), {source,ring,metalSolids,rows,svg,settings,params:p}=built
+/** 导出参数化模型：整体金属 STL（已合并、已开石位；设计尺寸和铸造放大各一份）、STEP（各部件和宝石是分开的实体）、宝石 STL、三视图、数据清单；并记住这款的参数 */
+export async function exportParametric(lib,project,id,input,target) {
+  const built=await parametricRing(lib,project,id,input), {source,ring,cast,metalSolids,rows,svg,settings,params:p}=built
   const dir=join(lib.dir,source.id)
   writeJson(join(dir,'parametric.json'),p)
   mkdirSync(target,{recursive:true})
   const stem=(source.title||'戒指').replace(/[\\/:*?"<>|]/g,' ').trim()+' · 参数化 · 港度'+p.size+'号'
   const files=[stem+'.step',stem+' · 金属.stl',stem+' · 金属 · 铸造放大'+settings.shrink+'%.stl',stem+' · 三视图.svg',stem+' · 生产数据.txt']
   writeText(join(target,files[0]),stepFile(ring.solids,'ring HK'+p.size))
-  const metalMesh=tessellate(metalSolids,256)
+  const metalMesh=cast||tessellate(metalSolids,256)
   writeStl(join(target,files[1]),metalMesh,'ring metal HK'+p.size)
   const k=1+settings.shrink/100
   writeStl(join(target,files[2]),{positions:metalMesh.positions.map(v=>v*k),indices:metalMesh.indices},'ring metal cast')
   writeText(join(target,files[3]),svg)
   const stoneSolids=ring.solids.filter(solid=>solid.kind==='stone')
   if (stoneSolids.length) {files.push(stem+' · 宝石.stl');writeStl(join(target,files.at(-1)),tessellate(stoneSolids,128),'stones')}
+  const uncalibrated=[!settings.calibrated?.shrink&&'铸造收缩',!Object.values(settings.calibrated?.loss||{}).some(Boolean)&&'金属损耗'].filter(Boolean)
   writeText(join(target,files[4]),[(source.title||'戒指')+' · 参数化模型','',...rows.map(([key,value])=>key+'：'+value),'',
-    '文件说明','- '+files[0]+'：STEP 实体（金属部件和宝石是分开的实体，名称以 METAL / STONE 开头），可在 Rhino、MatrixGold、SolidWorks 等 CAD 里打开和编辑',
-    '- '+files[1]+'：金属部分的网格，设计尺寸','- '+files[2]+'：金属部分按铸造收缩放大后的网格，用于打印蜡模',
+    ...(uncalibrated.length?['【未校准】'+uncalibrated.join('、')+'用的是默认值，不是工厂实测值。打样后请在「损耗设置」里用实测数据校准，再重新导出。','']:[]),
+    '文件说明',
+    '- '+files[1]+'：'+(cast?'金属整体，一个封闭实体：各部件已合并，石位已按石头直径加石位余量切好。可直接用于打印蜡模（设计尺寸）':'金属部分的网格（各部件未合并）'),
+    '- '+files[2]+'：同上，按铸造收缩放大，用于打印蜡模后铸造',
+    '- '+files[0]+'：STEP 实体，供 CAD 继续编辑。各金属部件和宝石是分开的实体（名称以 METAL / STONE 开头），在 Rhino、MatrixGold、SolidWorks 等 CAD 里可合并、可改',
     ...(stoneSolids.length?['- '+files.at(-1)+'：宝石的网格，仅作位置参考，不铸造']:[]),'- '+files[3]+'：带尺寸标注的三视图','',
-    '坐标：原点在戒孔中心，X 沿戒孔方向，Z 朝戒头，单位毫米。尺寸由参数直接生成，STEP 里的数值就是参数值。',
-    '注意：托圈、镶爪与戒圈之间有少量重叠，在 CAD 里做一次合并（布尔并集）即成一个整体；宝石实体与金属重合的部分就是石位，用宝石对金属做差集即可开出。金属体积已按合并并扣除石位计算。',
-    '镶爪按直爪生成（圆头、向外张开），镶石时由师傅压爪；槽镶的槽口和卡位由镶石师傅按石头实际尺寸修。石位余量、损耗和收缩比例'+(settings.custom?'按已保存的设置':'是默认值，请按工厂实际调整')+'；金属密度为参考值。'].join('\n'))
+    '坐标：原点在戒孔中心，X 沿戒孔方向，Z 朝戒头，单位毫米。尺寸由参数直接生成。',
+    '镶爪按直爪生成（圆头、向外张开），爪上的卡位已按石头外形切出，镶石时由师傅压爪；槽镶的石位腰棱以上是直筒，石头从上方放入后由师傅压边。金属密度为参考值。',
+    '实体合并使用开源几何库 Manifold（Apache-2.0）。'].join('\n'))
   logReview(dir,{action:'导出参数化模型',note:PARAMETRIC_TYPES[p.type]+' · 港度 '+p.size+' 号 · '+files.length+' 个文件'})
-  return {files,rows:built.rows,params:p}
+  return {files,rows:built.rows,params:p,merged:Boolean(cast)}
 }
 export function savedModelIds(lib,project) {
   return project.items.filter(i=>i.kind==='design' && i.status==='done' && !i.deletePending &&

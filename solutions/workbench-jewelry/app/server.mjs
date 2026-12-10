@@ -7,7 +7,7 @@ import {identity,hash,library,createProject,generateWithCreditCheck,recover,dele
 import {trashLibTvProject} from './server/canvas-project.mjs'
 import {projectFolders, safeName} from './server/project-folders.mjs'
 import {problem,login} from './server/cli.mjs'
-import {modelStatus,modelPath,parametricRing,exportParametric,setReview,saveProductionSettings,restoreModel,modelViews,exportProduction,originalDesign,savedModelIds,startModel,checkModelDeletion,configureTripo,hasTripoKey,revealPersonalTripoKey,resumeModels,modelProviderState} from './server/tripo.mjs'
+import {modelStatus,modelPath,calibrateProduction,parametricRing,exportParametric,setReview,saveProductionSettings,restoreModel,modelViews,exportProduction,originalDesign,savedModelIds,startModel,checkModelDeletion,configureTripo,hasTripoKey,revealPersonalTripoKey,resumeModels,modelProviderState} from './server/tripo.mjs'
 
 const root = fileURLToPath(new URL('./',import.meta.url))
 const dist = join(root,'dist')
@@ -194,15 +194,16 @@ const server = http.createServer(async (req,res) => {
     // 参数化模型：preview 只算数据和三视图；export 写 STEP / STL 等到项目文件夹
     if (path==='/api/parametric') {
       if (input.export!==true) {
-        const built=parametricRing(lib,project,input.id,input.params||{})
-        return send(res,200,{params:built.params,rows:built.rows,svg:built.svg,solids:built.solids})
+        const built=await parametricRing(lib,project,input.id,input.params||{})
+        return send(res,200,{params:built.params,rows:built.rows,svg:built.svg,solids:built.solids,from:built.from,measured:built.measured,merged:Boolean(built.cast)})
       }
       const source=originalDesign(project,input.id)
       const target=join(await folders.ensure(lib,project),'生产文件',safeName(source.title,'戒指')+'-'+source.id.slice(0,6),'参数化模型')
-      const result=exportParametric(lib,project,input.id,input.params||{},target)
+      const result=await exportParametric(lib,project,input.id,input.params||{},target)
       return send(res,200,{...result,folder:target,opened:folders.openPath(target)})
     }
     if (path==='/api/production-review') return send(res,200,setReview(lib,project,input.id,input))
+    if (path==='/api/production-calibrate') return send(res,200,calibrateProduction(lib,input))
     if (path==='/api/production-settings') return send(res,200,saveProductionSettings(lib,input))
     if (path==='/api/model-restore') return send(res,200,restoreModel(lib,project,input.id,input.version))
     if (path==='/api/model-export') {

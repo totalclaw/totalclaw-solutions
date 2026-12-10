@@ -57,7 +57,31 @@ export function lossSettings(saved = {}) {
   const loss = {}
   for (const kind of Object.keys(DEFAULT_LOSS.loss)) loss[kind] = number(saved.loss?.[kind], DEFAULT_LOSS.loss[kind], 50)
   return {shrink: number(saved.shrink, DEFAULT_LOSS.shrink, 10), loss, stoneSpare: number(saved.stoneSpare, DEFAULT_LOSS.stoneSpare, 100),
-    custom: !!saved && Object.keys(saved).length > 0}
+    custom: !!saved && Object.keys(saved).length > 0,
+    // 哪些数是用工厂实测数据校准出来的（其余是默认值或手填）
+    calibrated: {shrink: saved.calibration?.shrink || null, loss: Object.fromEntries(Object.keys(DEFAULT_LOSS.loss).map(kind => [kind, saved.calibration?.loss?.[kind] || null]))}}
+}
+/**
+ * 用一次打样的实测数据算铸造收缩：model 为送去铸造的模型（蜡模）上某个尺寸，cast 为铸件上同一处的实测尺寸（毫米）。
+ * 返回需要的放大比例（%）：模型要比成品大这么多，铸出来才是设计尺寸。量大尺寸（如外径）更准。
+ */
+export function shrinkFromSample(model, cast) {
+  model = Number(model); cast = Number(cast)
+  if (!(model > 0) || !(cast > 0)) throw Error('请填模型尺寸和铸件实测尺寸（毫米）。')
+  const rate = (model / cast - 1) * 100
+  if (rate < 0 || rate > 10) throw Error('算出的收缩是 ' + rate.toFixed(2) + '%，不在 0–10% 之间，请检查两个尺寸是不是同一处。')
+  return Math.round(rate * 100) / 100
+}
+/**
+ * 用一单的称重数据算加工损耗率：issued 发料重，finished 成品净重（不含石），recovered 回收的水口、金粉（克，可不填）。
+ * 损耗率 =（发料 − 回收 − 成品）÷ 成品，与「用金量 = 净重 ×（1 + 损耗率）」的口径一致。
+ */
+export function lossFromSample(issued, finished, recovered = 0) {
+  issued = Number(issued); finished = Number(finished); recovered = Number(recovered) || 0
+  if (!(issued > 0) || !(finished > 0) || recovered < 0) throw Error('请填发料重和成品净重（克）。')
+  const rate = (issued - recovered - finished) / finished * 100
+  if (rate < 0 || rate > 50) throw Error('算出的损耗率是 ' + rate.toFixed(2) + '%，不在 0–50% 之间，请检查重量。')
+  return Math.round(rate * 100) / 100
 }
 
 const mm = value => Math.round(value * 1000) / 1000
