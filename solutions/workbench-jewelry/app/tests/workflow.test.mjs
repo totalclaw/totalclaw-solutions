@@ -12,8 +12,8 @@ import {hash,library,identity,createProject,generate,publicProjects,recover,dele
 // 原图下载失败会自动重试；测试里不等待、不重试，失败直接交给断言
 process.env.FORMA_DOWNLOAD_RETRY_MS=''
 
-test('six parameter tabs enforce their individual selection limits',()=>{
-  assert.deepEqual(Object.keys(catalog),['类型','风格','版型','材质','工艺','镶嵌'])
+test('parameter tabs enforce their individual selection limits',()=>{
+  assert.deepEqual(Object.keys(catalog),['类型','风格','版型','材质','工艺','镶嵌','尺寸'])
   for(const groups of Object.values(catalog))for(const g of groups){
     const spec={idea:'',choices:structuredClone(defaults)}
     spec.choices[g.field]=g.values.slice(0,g.limit)

@@ -20,7 +20,7 @@ test('侧视图：素圈（未选主石）和「无主石」都不画宝石和�
 test('侧视图：有主石时展示镶座高度和镶爪轮廓，写出类型和金属',()=>{
   for (const spec of [{},{choices:{type:['排钻戒'],stone:['钻石'],metal:['18K白金']}}]) {
     const p=sideViewPrompt(spec)
-    assert.match(p,/顶部清楚展示镶座高度和镶爪向上张开的轮廓。/);assert.doesNotMatch(p,/没有主石/)
+    assert.match(p,/顶部清楚展示镶座高度和镶爪向上张开的轮廓，每根镶爪等长、等粗。/);assert.doesNotMatch(p,/没有主石/)
   }
   const p=sideViewPrompt({choices:{type:['排钻戒'],stone:['钻石'],metal:['18K白金']}})
   assert.match(p,/一排大小相近的钻石/);assert.match(p,/金属为18K白金/)

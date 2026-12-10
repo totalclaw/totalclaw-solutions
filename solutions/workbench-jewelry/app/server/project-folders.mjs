@@ -175,13 +175,14 @@ export function projectFolders(o) {
     if (current.custom && !current.exists) return {...current, opened: false, missing: true}
     const path = await ensure(lib, project)
     await sync(lib, project).catch(() => {})
+    return {...(await info(project)), opened: openPath(path)}
+  }
+  /** 在访达 / 资源管理器里打开一个文件夹 */
+  function openPath(path) {
+    if (o.noReveal) return false
     const [cmd, args] = process.platform === 'darwin' ? ['open', [path]] : process.platform === 'win32' ? ['explorer.exe', [path]] : ['xdg-open', [path]]
-    let opened = false
-    if (!o.noReveal) {
-      try { const child = spawn(cmd, args, {stdio: 'ignore', detached: true, windowsHide: true}); child.on('error', () => {}); child.unref(); opened = true } catch { opened = false }
-    }
-    return {...(await info(project)), opened}
+    try { const child = spawn(cmd, args, {stdio: 'ignore', detached: true, windowsHide: true}); child.on('error', () => {}); child.unref(); return true } catch { return false }
   }
 
-  return {info, ensure, sync, syncSoon, forget, move, reveal, defaultPath}
+  return {info, ensure, sync, syncSoon, forget, move, reveal, defaultPath, openPath}
 }

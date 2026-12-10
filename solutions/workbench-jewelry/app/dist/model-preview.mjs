@@ -64,7 +64,177 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
     title.textContent=issues.length?'模型检查：发现 '+issues.length+' 处问题':'模型检查通过：一整块、戒圈闭合、表面封闭'
     const list=document.createElement('ul')
     for(const issue of issues){const li=document.createElement('li');li.textContent=issue.text;list.append(li)}
-    check.replaceChildren(title,...(issues.length?[list]:[]))
+    const parts=[title,...(issues.length?[list]:[])]
+    // 生产数据：按圈号内径把模型换算成毫米（见 production.mjs）
+    const p=result.production
+    if(p){
+      const rows=[['圈号','港度 '+p.ring.size+' 号 · 内径 '+p.ring.diameter+' mm'+(p.ring.assumed?'（未选，按默认）':'')],
+        ['外形','高 '+p.size.height+' × 宽 '+p.size.across+' × 厚 '+p.size.width+' mm'],
+        ['戒臂','宽 '+p.band.width+' mm · 厚 '+p.band.thickness+' mm（最薄 '+p.band.minThickness+' mm）'],
+        ['体积',p.volume+' mm³'+(p.reliable?'':'（模型不封闭或不是一整块，数值不可靠）')]]
+      if(p.metal)rows.push(['估算金重',p.metal.name+(p.metal.assumed?'（按构想）':'')+' 净重约 '+p.metal.net+' g'],
+        ['含损耗用金','约 '+p.metal.gross+' g（损耗 '+p.metal.lossRate+'%），折纯约 '+p.metal.pure+' g'])
+      rows.push(['铸造放大','收缩补偿 '+p.shrink+'%，出模比例 ×'+p.castScale])
+      const table=document.createElement('dl');table.className='model-production'
+      for(const [k,v] of rows){const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;table.append(dt,dd)}
+      const note=document.createElement('p');note.className='model-production-note'
+      note.textContent='体积和金重含宝石部分，带石款会偏重；损耗和收缩比例'+(p.lossCustom?'按已保存的设置':'是默认值，请按工厂实际调整')+'。AI 模型的尺寸只供打样参考。'
+      parts.push(table,note)
+      // 导出生产文件：STL / OBJ（毫米）、铸造放大的 STL、带标注的三视图、数据清单，放进项目文件夹
+      const exportButton=document.createElement('button')
+      exportButton.type='button';exportButton.className='btn model-export';exportButton.textContent='导出生产文件'
+      const exportNote=document.createElement('p');exportNote.className='model-production-note';exportNote.hidden=true
+      exportButton.onclick=async()=>{
+        exportButton.disabled=true;exportButton.textContent='正在导出…';exportNote.hidden=true
+        try{
+          const done=await api('model-export',{projectId,id:source.id})
+          exportNote.textContent='已导出 '+done.files.length+' 个文件到：'+done.folder+(done.opened?'（已打开文件夹）':'')
+        }catch(err){exportNote.textContent='导出失败：'+err.message}
+        exportNote.hidden=false;exportButton.disabled=false;exportButton.textContent='导出生产文件'
+      }
+      parts.push(exportButton,exportNote)
+      const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node}
+      const refresh=next=>{paint(next)}
+      // 石头清单（按款式参数能确定的部分）
+      if(record.stones?.length){
+        const stones=el('ul','','model-stones')
+        for(const stone of record.stones)stones.append(el('li',stone.role+'：'+stone.name+(stone.cut?' · '+stone.cut:'')+(stone.carat?' · '+stone.carat+' 克拉':'')+(stone.diameter?'（约 '+stone.diameter+' mm）':'')+' · '+(stone.count?stone.count+' 颗':'颗数待定')+'。'+stone.note))
+        parts.push(el('strong','石头清单'),stones)
+      }
+      // 审核：设计师审核 → 工厂确认；模型换了要重新审核
+      if(record.review && !savedOnly){
+        const review=el('div','','model-review')
+        review.append(el('strong','审核状态：'+record.review.label))
+        const by=document.createElement('input');by.placeholder='经手人';by.maxLength=40
+        const note=document.createElement('input');note.placeholder='备注（可不填）';note.maxLength=200
+        const row=el('div','','model-review-row');row.append(by,note)
+        const set=(text,status)=>{const b=el('button',text,'btn');b.type='button'
+          b.onclick=async()=>{b.disabled=true
+            try{refresh(await api('production-review',{projectId,id:source.id,status,by:by.value,note:note.value}))}
+            catch(err){exportNote.textContent=err.message;exportNote.hidden=false;b.disabled=false}}
+          row.append(b)}
+        const state=record.review.stale?'draft':record.review.status
+        if(state==='draft')set('设计师审核通过','reviewed')
+        if(state==='reviewed')set('工厂确认','approved')
+        if(state!=='draft'||record.review.stale)set('退回草稿','draft')
+        review.append(row)
+        if(record.review.log.length){
+          const log=el('ul','','model-history')
+          for(const entry of record.review.log.slice(-5).reverse())log.append(el('li',new Date(entry.at).toLocaleString('zh-CN',{hour12:false})+' · '+entry.action+(entry.by?' · '+entry.by:'')+(entry.note?' · '+entry.note:'')))
+          review.append(log)
+        }
+        parts.push(review)
+      }
+      // 损耗设置：按账号保存
+      if(record.settings && !savedOnly){
+        const box=document.createElement('details');box.className='model-loss'
+        box.append(el('summary','损耗设置'+(record.settings.custom?'':'（当前是默认值，请按工厂实际填写）')))
+        const fields=[['shrink','铸造收缩补偿 %',record.settings.shrink],...Object.entries(record.settings.loss).map(([kind,value])=>['loss.'+kind,kind+'损耗率 %',value]),['stoneSpare','配石备用率 %',record.settings.stoneSpare]]
+        const inputs={}
+        for(const [key,label,value] of fields){const wrap=el('label',label+' ');const input=document.createElement('input');input.type='number';input.min='0';input.step='0.1';input.value=value;inputs[key]=input;wrap.append(input);box.append(wrap)}
+        const save=el('button','保存','btn');save.type='button'
+        save.onclick=async()=>{save.disabled=true
+          const body={projectId,shrink:inputs.shrink.value,stoneSpare:inputs.stoneSpare.value,loss:{}}
+          for(const key of Object.keys(inputs))if(key.startsWith('loss.'))body.loss[key.slice(5)]=inputs[key].value
+          try{await api('production-settings',body);await read()}
+          catch(err){exportNote.textContent=err.message;exportNote.hidden=false;save.disabled=false}}
+        box.append(save)
+        parts.push(box)
+      }
+    }
+    check.replaceChildren(...parts)
+  }
+  // 补救：看这次建模用的两张参考图，哪张不对就只重画哪张；参考图没问题就只让 Tripo 重建一次；旧版本可以恢复
+  const remedy=document.createElement('div');remedy.className='model-remedy';remedy.hidden=true;check.after(remedy)
+  const precise=document.createElement('input');precise.type='checkbox'
+  let remedyKey=''
+  function paintRemedy(record){
+    const show=!savedOnly && (record.status==='done'||record.hasSavedModel) && !pending.has(record.status)
+    remedy.hidden=!show
+    if(!show){remedyKey='';return}
+    const key=[record.revision,record.status,(record.views||[]).join(),(record.history||[]).join()].join('|')
+    if(key===remedyKey)return
+    remedyKey=key
+    const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node}
+    const parts=[el('strong','模型不满意？')]
+    const views=record.views||[]
+    if(views.length){
+      const thumbs=el('div','','model-views')
+      for(const [name,label] of [['front','正视图'],['side','侧视图']]){
+        if(!views.includes(name))continue
+        const figure=el('figure');const img=document.createElement('img')
+        img.alt='建模用的'+label;img.loading='lazy'
+        api('model-view/'+path+'/'+name,undefined,{blob:true}).then(blob=>{if(!closed)img.src=URL.createObjectURL(blob)}).catch(()=>{})
+        figure.append(img,el('figcaption','建模用的'+label));thumbs.append(figure)
+      }
+      parts.push(thumbs,el('p','先看这两张参考图：哪张和款式不符就只重画哪张；两张都没问题，说明是建模本身的偏差，重建一次即可。','model-production-note'))
+    }
+    if(record.status==='done'){
+      const actions=el('div','','model-remedy-actions')
+      const act=(text,title,options)=>{const b=el('button',text,'btn');b.type='button';b.title=title
+        b.onclick=()=>void start({...options,quality:precise.checked?'detailed':undefined});actions.append(b)}
+      if(views.length===2)act('只重建模型','沿用这两张参考图，只用一次 Tripo 额度',{reuse:'both'})
+      if(views.includes('side'))act('重画正视图','沿用侧视图：一次 LibTV 额度 + 一次 Tripo 额度',{reuse:'side'})
+      if(views.includes('front'))act('重画侧视图','沿用正视图：一次 LibTV 额度 + 一次 Tripo 额度',{reuse:'front'})
+      const label=el('label','','model-precise');label.append(precise,' 高精度建模（镶爪、花纹更规整；Tripo 多收 15 credits，仅官方 Tripo）')
+      parts.push(actions,label)
+    }
+    const history=record.history||[]
+    if(history.length){
+      const list=el('ul','','model-history')
+      for(const version of history){
+        const li=el('li',new Date(version).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' 的版本 ')
+        const back=el('button','恢复','text-btn');back.type='button'
+        back.onclick=async()=>{back.disabled=true
+          try{const next=await api('model-restore',{projectId,id:source.id,version});clearModel();paint(next);void read()}
+          catch(err){message.textContent=err.message;back.disabled=false}}
+        li.append(back);list.append(li)
+      }
+      parts.push(el('strong','之前的模型（保留最近 3 版）'),list)
+    }
+    remedy.replaceChildren(...parts)
+  }
+  // 参数化模型（可开模）：按参数由程序生成精确几何，导出 STEP。不依赖 AI 模型，也不花额度
+  if(!savedOnly){
+    const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node}
+    const panel=document.createElement('details');panel.className='model-parametric'
+    panel.append(el('summary','参数化模型（可导出 STEP，尺寸精确）'))
+    const form=el('div','','model-parametric-form'),result=el('div','','model-parametric-result'),note=el('p','','model-production-note')
+    const fields={}
+    const field=(key,label,make)=>{const wrap=el('label',label+' ');const input=make();fields[key]=input;wrap.append(input);wrap.dataset.field=key;form.append(wrap);return input}
+    const select=options=>()=>{const node=document.createElement('select');for(const [value,text] of options){const o=el('option',text);o.value=value;node.append(o)}return node}
+    const number=(min,max,step)=>()=>{const node=document.createElement('input');node.type='number';node.min=min;node.max=max;node.step=step;return node}
+    field('type','类型',select([['band','素圈戒'],['solitaire','单钻戒（爪镶）'],['row','排钻戒（槽镶）']]))
+    field('size','圈号（港度）',number(5,30,1))
+    field('bandWidth','戒臂宽 mm',number(1.2,12,0.05))
+    field('bandThickness','戒臂厚 mm',number(0.8,4,0.05))
+    field('profile','截面',select([['flat','平面'],['dome','弧面'],['comfort','内弧舒适']]))
+    field('stoneDiameter','石头直径 mm',number(1,12,0.01))
+    field('prongs','镶爪',select([['4','四爪'],['6','六爪']]))
+    field('stoneCount','排钻颗数',number(3,40,1))
+    field('seatClearance','石位余量 mm',number(0,0.3,0.01))
+    const visible=()=>{const type=fields.type.value
+      for(const wrap of form.querySelectorAll('label')){const key=wrap.dataset.field
+        wrap.hidden=(['stoneDiameter','seatClearance'].includes(key)&&type==='band')||(key==='prongs'&&type!=='solitaire')||(key==='stoneCount'&&type!=='row')}}
+    const collect=()=>{const out={};for(const [key,input] of Object.entries(fields))if(input.value!==''&&!input.closest('label').hidden)out[key]=input.value;return out}
+    const fill=params=>{for(const [key,input] of Object.entries(fields))if(params[key]!==undefined)input.value=String(params[key]);visible()}
+    const show=data=>{fill(data.params)
+      const table=el('dl','','model-production');for(const [k,v] of data.rows){table.append(el('dt',k),el('dd',v))}
+      const drawing=el('div','','model-parametric-drawing');drawing.innerHTML=data.svg
+      result.replaceChildren(drawing,table)}
+    const run=async(send={})=>{note.textContent='';try{show(await api('parametric',{projectId,id:source.id,params:send}))}catch(err){note.textContent=err.message}}
+    const preview=el('button','按参数生成','btn');preview.type='button';preview.onclick=()=>void run(collect())
+    const save=el('button','导出 STEP 和生产文件','btn');save.type='button'
+    save.onclick=async()=>{save.disabled=true;note.textContent='正在导出…'
+      try{const done=await api('parametric',{projectId,id:source.id,params:collect(),export:true});note.textContent='已导出 '+done.files.length+' 个文件到：'+done.folder+(done.opened?'（已打开文件夹）':'')}
+      catch(err){note.textContent='导出失败：'+err.message}
+      save.disabled=false}
+    fields.type.onchange=()=>{for(const key of ['bandWidth','bandThickness','profile','stoneDiameter','stoneCount'])fields[key].value='';visible();void run({type:fields.type.value,size:fields.size.value})}
+    const actions=el('div','','model-remedy-actions');actions.append(preview,save)
+    panel.append(el('p','戒圈、托圈、镶爪和宝石由程序按下面的数值生成，STEP 文件里的尺寸就是这些数值，金属和宝石是分开的实体。款式上的雕花等自由造型不在其中，可在 CAD 里以此为基础添加。','model-production-note'),form,actions,note,result)
+    let loaded=false
+    panel.addEventListener('toggle',()=>{if(panel.open&&!loaded){loaded=true;void run()}})
+    root.querySelector('.model-preview').append(panel)
   }
   const releaseFullscreen=mountModelFullscreen(viewport)
   let closed=false,timer,modelURL='',loading=false,current,particles
@@ -246,6 +416,7 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
     else bar.removeAttribute('value')
     message.textContent=record.error||''
     paintCheck(record)
+    paintRemedy(record)
     if(button){
       button.disabled=active
       button.textContent=state==='failed'?'重新生成模型':state==='uncertain'?'核对后重新提交':state==='done'?'重新生成':active?'正在生成…':'生成模型'
@@ -267,15 +438,15 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
       button.disabled=true;later(7000)
     }
   }
-  if(button)button.onclick=async()=>{
-    if(button.disabled)return
+  async function start(options={}){
+    if(pending.has(current?.status))return
     const regenerateFrom=current?.status==='done'?current.revision:undefined
     const retryUncertain=current?.status==='uncertain'
     if(retryUncertain&&!window.confirm('请先在 Tripo 任务列表核对。继续可能会创建第二个计费任务，确认重新提交？'))return
     readEpoch++;clearTimeout(timer)
     paint({status:'preparing'})
     clearTimeout(timer)
-    try{paint(await api('models',{projectId,id:source.id,retryUncertain,regenerateFrom}))}
+    try{paint(await api('models',{projectId,id:source.id,retryUncertain,regenerateFrom,...options}))}
     catch(err){
       if(closed)return
       const reason=err.message
@@ -283,6 +454,7 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
       if(!closed)message.textContent=reason
     }
   }
+  if(button)button.onclick=()=>{if(!button.disabled)void start({quality:precise.checked?'detailed':undefined})}
   function keySaved(){
     if(current?.status!=='done' && !pending.has(current?.status))void read()
   }

@@ -5,9 +5,9 @@ import {join,resolve,extname,sep} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {identity,hash,library,createProject,generateWithCreditCheck,recover,deleteResult,deleteProject,publicProjects,readJson,writeJson} from './server/studio.mjs'
 import {trashLibTvProject} from './server/canvas-project.mjs'
-import {projectFolders} from './server/project-folders.mjs'
+import {projectFolders, safeName} from './server/project-folders.mjs'
 import {problem,login} from './server/cli.mjs'
-import {modelStatus,modelPath,savedModelIds,startModel,checkModelDeletion,configureTripo,hasTripoKey,revealPersonalTripoKey,resumeModels,modelProviderState} from './server/tripo.mjs'
+import {modelStatus,modelPath,parametricRing,exportParametric,setReview,saveProductionSettings,restoreModel,modelViews,exportProduction,originalDesign,savedModelIds,startModel,checkModelDeletion,configureTripo,hasTripoKey,revealPersonalTripoKey,resumeModels,modelProviderState} from './server/tripo.mjs'
 
 const root = fileURLToPath(new URL('./',import.meta.url))
 const dist = join(root,'dist')
@@ -141,6 +141,13 @@ const server = http.createServer(async (req,res) => {
       return send(res,200,{name:account?.name || '',owner:account?.owner || '',projects,tripoKeyConfigured:!!lib && hasTripoKey(lib),modelProvider:lib?modelProviderState(lib):null})
     }
     if (!settings.account) throw problem('请先连接自己的 LibTV 账号。',401)
+    const viewRoute=path.match(/^\/api\/model-view\/([^/]+)\/([^/]+)\/(front|side)$/)
+    if (viewRoute && req.method==='GET') {
+      const lib=library(data,settings.account.owner), project=lib.data.find(p=>p.id===viewRoute[1] && p.canvas)
+      const view=modelViews(lib,project,viewRoute[2])[viewRoute[3]]
+      if (!view) throw problem('这次建模没有保存这张参考图。',404)
+      return sendFile(res,view.path,view.mime)
+    }
     const modelRoute=path.match(/^\/api\/(models|model-file)\/([^/]+)\/([^/]+)$/)
     if (modelRoute && req.method==='GET') {
       const [,action,projectId,id]=modelRoute, lib=library(data,settings.account.owner)
@@ -183,6 +190,27 @@ const server = http.createServer(async (req,res) => {
     if (!project) throw problem('请先新建或选择自己的项目。',404)
     // 项目文件夹：打开、更改位置（chosen 为空 + reset 回到默认位置）。等待删除的项目也能打开文件夹
     if (path==='/api/project-folder/reveal') return send(res,200,await folders.reveal(lib,project))
+    // 导出生产文件（STL / OBJ / 三视图 / 数据清单）到项目文件夹的「生产文件」里，并打开那个文件夹
+    // 参数化模型：preview 只算数据和三视图；export 写 STEP / STL 等到项目文件夹
+    if (path==='/api/parametric') {
+      if (input.export!==true) {
+        const built=parametricRing(lib,project,input.id,input.params||{})
+        return send(res,200,{params:built.params,rows:built.rows,svg:built.svg,solids:built.solids})
+      }
+      const source=originalDesign(project,input.id)
+      const target=join(await folders.ensure(lib,project),'生产文件',safeName(source.title,'戒指')+'-'+source.id.slice(0,6),'参数化模型')
+      const result=exportParametric(lib,project,input.id,input.params||{},target)
+      return send(res,200,{...result,folder:target,opened:folders.openPath(target)})
+    }
+    if (path==='/api/production-review') return send(res,200,setReview(lib,project,input.id,input))
+    if (path==='/api/production-settings') return send(res,200,saveProductionSettings(lib,input))
+    if (path==='/api/model-restore') return send(res,200,restoreModel(lib,project,input.id,input.version))
+    if (path==='/api/model-export') {
+      const source=originalDesign(project,input.id)
+      const target=join(await folders.ensure(lib,project),'生产文件',safeName(source.title,'戒指')+'-'+source.id.slice(0,6))
+      const result=exportProduction(lib,project,input.id,target)
+      return send(res,200,{...result,folder:target,opened:folders.openPath(target)})
+    }
     if (path==='/api/project-folder/move') {
       if (origin===hosted) throw problem('请在本机工作台更改项目文件夹。',403)
       const moved=await folders.move(lib,project,{chosen:input.path,reset:input.reset===true})
@@ -191,7 +219,7 @@ const server = http.createServer(async (req,res) => {
     }
     if (project.deletion) throw problem('项目正在等待删除，请在「切换项目」中完成删除。',409)
     if (path==='/api/models') return send(res,202,await startModel(lib,project,input.id,{
-      env,retryUncertain:input.retryUncertain===true,regenerateFrom:input.regenerateFrom
+      env,retryUncertain:input.retryUncertain===true,regenerateFrom:input.regenerateFrom,reuse:input.reuse,quality:input.quality
     }))
     if (path==='/api/generate') {
       const items=await generateWithCreditCheck(lib,project,input,env,account)

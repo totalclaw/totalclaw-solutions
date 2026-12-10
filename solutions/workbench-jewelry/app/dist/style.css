@@ -689,3 +689,43 @@ dialog::backdrop{background:#050705c9;backdrop-filter:blur(4px)}
 .model-check strong{font-weight:600}
 .model-check.has-issues{border-color:#d9a441;background:color-mix(in srgb,#d9a441 10%,transparent)}
 .model-check ul{margin:6px 0 0;padding-left:18px}
+
+.model-production{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:10px 0 0;font-variant-numeric:tabular-nums}
+.model-production dt{opacity:.65;white-space:nowrap}
+.model-production dd{margin:0}
+.model-production-note{margin:8px 0 0;font-size:.8rem;opacity:.65}
+.model-export{margin-top:10px}
+
+/* 模型补救 */
+.model-remedy{margin-top:12px;padding:10px 12px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:8px;font-size:.86rem;line-height:1.6}
+.model-views{display:flex;gap:10px;margin:8px 0 2px}
+.model-views figure{margin:0;flex:1;max-width:220px}
+.model-views img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#000;border-radius:6px}
+.model-views figcaption{margin-top:4px;font-size:.8rem;opacity:.7;text-align:center}
+.model-remedy-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
+.model-precise{display:flex;align-items:center;gap:6px;font-size:.82rem;opacity:.85}
+.model-history{margin:4px 0 0;padding-left:18px}
+
+.model-stones{margin:4px 0 8px;padding-left:18px}
+.model-check>strong{display:block;margin-top:10px}
+.model-check>strong:first-child{margin-top:0}
+.model-review{margin-top:12px}
+.model-review-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.model-review-row input,.model-loss input{padding:5px 8px;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:6px;background:transparent;color:inherit;font:inherit}
+.model-loss{margin-top:12px}
+.model-loss summary{cursor:pointer}
+.model-loss label{display:inline-flex;align-items:center;gap:6px;margin:8px 14px 0 0}
+.model-loss input{width:74px}
+.model-loss .btn{margin-top:8px}
+
+/* 参数化模型 */
+.model-parametric{margin-top:12px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:8px;font-size:.86rem;line-height:1.6}
+.model-parametric summary{cursor:pointer;font-weight:600}
+.model-parametric-form{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}
+.model-parametric-form label{display:inline-flex;align-items:center;gap:6px}
+.model-parametric-form label[hidden]{display:none}
+.model-parametric-form input,.model-parametric-form select{width:92px;padding:5px 8px;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:6px;background:transparent;color:inherit;font:inherit}
+.model-parametric-form select{width:auto}
+.model-parametric-form option{color:#111}
+.model-parametric-drawing{margin:10px 0;border-radius:8px;overflow:hidden;background:#fff}
+.model-parametric-drawing svg{display:block;width:100%;height:auto}

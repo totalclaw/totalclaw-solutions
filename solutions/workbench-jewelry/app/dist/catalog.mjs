@@ -1,3 +1,4 @@
+import {ringSizeLabels, stoneSizeLabels} from './production.mjs'
 const words = value => value.split('、')
 const group = (name, field, values, limit = 1) => ({name, field, values: words(values), limit})
 export const catalog = {
@@ -23,11 +24,13 @@ export const catalog = {
     group('辅石', 'accent', '无辅石、小钻点缀、彩宝点缀、珍珠点缀、碎钻满镶、渐变辅石'),
     group('排石', 'setting', '单主石、主辅石、排石布局、围镶布局、散点镶嵌、满镶铺石、渐变宝石、中心单钻、环形辅石'),
     group('切工', 'cut', '圆环符号、椭圆形、梨形水滴、马眼形、祖母绿形、公主方形、枕形、心形')
-  ]
+  ],
+  // 生产尺寸：圈号按港度，内径见 production.mjs（周生生香港圈度表）。模型按它换算成毫米，用来估金重和导出
+  尺寸: [group('圈号（港度）', 'size', ringSizeLabels.join('、')), group('主石大小', 'stoneSize', stoneSizeLabels.join('、'))]
 }
 export const defaults = {
   metal: ['18K黄金'], type: ['默认戒指'], style: ['高级珠宝'], craft: [], detail: [], finish: ['镜面抛光','高亮边缘'],
-  outline: ['圆润饱满'], structure: [], layers: [], stone: ['坦桑石'], accent: ['小钻点缀'], setting: ['主辅石'], cut: ['椭圆形']
+  outline: ['圆润饱满'], structure: [], layers: [], stone: ['坦桑石'], accent: ['小钻点缀'], setting: ['主辅石'], cut: ['椭圆形'], size: ['13号'], stoneSize: []
 }
 // 选戒指类型时带出的推荐参数（每项都必须是上面目录里的值）。只填用户还没选的项，
 // 以及仍是上一个类型推荐值、用户没动过的项；用户自己选过的不动。「默认戒指」沿用 defaults
@@ -35,7 +38,7 @@ const p = (metal, style, finish, outline, structure, layers, stone, accent, sett
   ({metal: [metal], style: [style], craft, detail: [], finish, outline: [outline], structure: structure ? [structure] : [], layers: layers ? [layers] : [],
     stone: [stone], accent: accent ? [accent] : [], setting: setting ? [setting] : [], cut: cut ? [cut] : []})
 export const typePresets = {
-  默认戒指: (({type, ...rest}) => ({...rest, detail: [], structure: [], layers: []}))(defaults),
+  默认戒指: (({type, size, stoneSize, ...rest}) => ({...rest, detail: [], structure: [], layers: []}))(defaults),
   单头女戒: p('Pt950铂金', '婚嫁礼赠', ['镜面抛光', '高亮边缘'], '纤细轻巧', '默认', '', '钻石', '无辅石', '单主石', '圆环符号'),
   常规女戒: p('18K玫瑰金', '轻奢日常', ['镜面抛光'], '纤细轻巧', '默认', '', '钻石', '小钻点缀', '主辅石', '圆环符号'),
   常规男戒: p('18K白金', '高级珠宝', ['拉丝纹理', '高亮边缘'], '方圆结合', '默认', '扁平化', '无主石', '无辅石', '', ''),
@@ -78,5 +81,5 @@ export function infoRows({choices: c}) {
   // 排石、切工空着时生图按「无」处理（无主石、珍珠、素圈等），界面也写「无」，不写「未指定」
   return [['类型',all('type')],['材质',all('metal')],['风格',all('style')],['工艺',all('craft','detail','finish')],
     ['版型',all('outline','structure','layers')],['镶嵌','主石：'+all('stone')+'、辅石：'+all('accent')],
-    ['排石',join('无','setting')],['主石切工',join('无','cut')]]
+    ['排石',join('无','setting')],['主石切工',join('无','cut')],['圈号',join('13号（默认）','size')],...(c.stoneSize?.length?[['主石大小',c.stoneSize.join('、')]]:[])]
 }

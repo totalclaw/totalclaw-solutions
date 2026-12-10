@@ -6,7 +6,7 @@ import {mkdtempSync,mkdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {setTimeout as pause} from 'node:timers/promises'
-import {modelStatus,startModel,modelPath,savedModelIds,originalDesign,checkModelDeletion,configureTripo,hasTripoKey,revealPersonalTripoKey} from '../server/tripo.mjs'
+import {modelStatus,startModel,modelPath,restoreModel,modelViews,savedModelIds,originalDesign,checkModelDeletion,configureTripo,hasTripoKey,revealPersonalTripoKey} from '../server/tripo.mjs'
 // 原图下载失败会自动重试；测试里不等待、不重试，失败直接交给断言
 process.env.FORMA_DOWNLOAD_RETRY_MS=''
 
@@ -247,4 +247,48 @@ test('官方 Tripo：H3.5 被以参数错误拒收（不建任务）时改用 H3
     if (expected==='queued') assert.equal(JSON.parse(readFileSync(join(lib.dir,'d','tripo.json'),'utf8')).model,'v3.1-20260211')
     t.mock.restoreAll()
   }
+})
+
+test('补救：沿用参考图重建不再画图；只重画一张；旧模型留在历史里可以恢复；高精度参数',async t=>{
+  const {lib,project,design}=fixture(t)
+  const cli=mockSideView(t)
+  const dir=join(lib.dir,design.id),file=join(dir,'model.glb')
+  const glb=text=>{const b=Buffer.alloc(20+text.length);b.write('glTF');b.writeUInt32LE(2,4);b.writeUInt32LE(b.length,8);b.write(text,20);return b}
+  let jobs=0
+  const bodies=[]
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    if(url.endsWith('/files'))return ok({file_token:options.body.get('file').name})
+    if(url.endsWith('/generation/multiview-to-model')){bodies.push(JSON.parse(options.body));return ok({task_id:'job-'+(++jobs)})}
+    const task=url.match(/\/tasks\/job-(\d)$/)
+    if(task)return ok({status:'success',output:{model_url:'https://storage.example/'+task[1]+'.glb'}})
+    return new Response(glb('model-'+url.match(/(\d)\.glb$/)[1]))
+  })
+  const runs=()=>cli.filter(call=>call.args.includes('--run')).length
+  const done=async()=>{for(let i=0;i<150;i++){const s=modelStatus(lib,project,'d');if(s.status==='done'&&!['preparing'].includes(s.status)&&readFileSync(file).length)return s;await pause(50)}assert.fail('timeout')}
+  const settle=async previous=>{for(let i=0;i<150;i++){const s=modelStatus(lib,project,'d');if(s.status==='done'&&s.revision!==previous)return s;await pause(50)}assert.fail('timeout')}
+  await startModel(lib,project,'d')
+  const first=await done()
+  assert.equal(runs(),2);assert.deepEqual(first.views.sort(),['front','side']);assert.deepEqual(first.history,[])
+  assert.equal(bodies[0].geometry_quality,undefined)
+  // 两张都沿用：不画图，只重建
+  await startModel(lib,project,'d',{regenerateFrom:first.revision,reuse:'both',quality:'detailed'})
+  const second=await settle(first.revision)
+  assert.equal(runs(),2,'沿用两张参考图，不再调用 LibTV 画图');assert.equal(jobs,2)
+  assert.equal(bodies[1].geometry_quality,'detailed')
+  assert.equal(second.history.length,1,'上一版进了历史')
+  assert.equal(readFileSync(file).toString('utf8',20),'model-2')
+  assert.ok(modelViews(lib,project,'d').front && modelViews(lib,project,'d').side,'新一次尝试里仍有两张参考图')
+  // 沿用正视图，只重画侧视图
+  await startModel(lib,project,'d',{regenerateFrom:second.revision,reuse:'front'})
+  const third=await settle(second.revision)
+  assert.equal(runs(),3,'只多画了一张');assert.equal(third.history.length,2)
+  const create=cli.filter(call=>call.args[1]==='create').at(-1).args
+  assert.match(create[2],/戒臂侧视图/)
+  // 恢复第一版
+  const oldest=third.history.at(-1)
+  const restored=restoreModel(lib,project,'d',oldest)
+  assert.equal(restored.status,'done');assert.notEqual(restored.revision,third.revision)
+  assert.equal(readFileSync(file).toString('utf8',20),'model-1')
+  assert.equal(modelStatus(lib,project,'d').history.length,2,'被换下的当前模型进了历史')
+  assert.throws(()=>restoreModel(lib,project,'d',12345),{status:404})
 })
