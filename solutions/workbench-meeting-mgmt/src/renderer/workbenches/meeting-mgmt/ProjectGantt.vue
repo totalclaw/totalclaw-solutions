@@ -192,12 +192,13 @@ watch(frame, (el) => { if (el) void nextTick(() => scrollToToday()); });
 .mm-gantt__legend .sw { width: 16px; height: 8px; border-radius: 4px; }
 .mm-gantt__legend .dia { width: 9px; height: 9px; transform: rotate(45deg); background: var(--color-brand); border-radius: 2px; }
 .mm-gantt__legend .now { width: 2px; height: 12px; background: var(--color-danger); }
-.mm-gantt__scale { display: inline-flex; padding: 3px; border-radius: var(--radius-4); background: var(--color-bg-hover); }
-.mm-gantt__scale button { height: 28px; min-width: 36px; padding: 0 10px; border: none; border-radius: var(--radius-3); background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 12.5px; cursor: pointer; }
-.mm-gantt__scale button.on { background: var(--color-bg-card); color: var(--color-brand); font-weight: 700; box-shadow: 0 1px 3px color-mix(in srgb, var(--color-text-primary) 10%, transparent); }
+.mm-gantt__scale { display: inline-flex; padding: 3px; border-radius: var(--radius-4); background: color-mix(in srgb, var(--color-bg-hover) 85%, transparent); }
+.mm-gantt__scale button { height: 28px; min-width: 36px; padding: 0 11px; border: none; border-radius: var(--radius-3); background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: transform var(--mm-t-fast) var(--mm-ease-out), background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease, box-shadow var(--mm-t-fast) ease; }
+.mm-gantt__scale button:hover:not(.on) { color: var(--color-text-primary); }
+.mm-gantt__scale button.on { background: var(--color-bg-card); color: var(--color-brand); font-weight: 600; box-shadow: var(--shadow-sm); }
 
 /* 外框：两个方向都能滚；左列贴左、表头贴顶 */
-.mm-gantt__frame { position: relative; overflow: auto; max-height: min(68vh, 720px); border: 1px solid var(--color-border); border-radius: var(--radius-5); background: var(--color-bg-card); overscroll-behavior: contain; }
+.mm-gantt__frame { position: relative; overflow: auto; max-height: min(68vh, 720px); border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-4); background: var(--color-bg-card); overscroll-behavior: contain; }
 .mm-gantt__inner { position: relative; min-width: 100%; }
 .mm-gantt__row { display: grid; grid-template-columns: var(--lw) var(--cw); min-height: 40px; border-bottom: 1px solid var(--color-border-subtle, var(--color-border)); }
 .mm-gantt__row.head { position: sticky; top: 0; z-index: 4; min-height: 50px; background: var(--color-bg-card); border-bottom-color: var(--color-border); }

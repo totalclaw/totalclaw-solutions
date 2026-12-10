@@ -409,6 +409,8 @@ export interface MmMeeting {
   attendeeIds: string[];
   createdBy: string;
   createdAt: number;
+  /** 最近一次编辑 / 状态变更时间（排序「最近更新」用） */
+  updatedAt?: number;
   status: MmMeetingStatus;
   files: MmMeetingFile[];
   process?: MmProcessState;
@@ -768,6 +770,8 @@ export interface MmMeetingCard {
   title: string;
   projectName: string;
   time: number;
+  /** 最近一次编辑 / 操作时间（ms） */
+  updatedAt?: number;
   status: MmMeetingStatus;
   /** 这场会议上有当前身份的待办 */
   needsMe: boolean;
@@ -783,6 +787,10 @@ export interface MmMeetingCard {
   taskCount?: number;
   /** 关联的项目（2.1.0 起可以没有、可以多个；projectName 是它们的名字用顿号连起来） */
   projectIds?: string[];
+  /** 处理中（2.3.0）：进度 0~100；排队时 queued + 前面还有几场 */
+  progress?: number;
+  queued?: boolean;
+  queueAhead?: number;
 }
 
 /** meeting.get 的返回 */
@@ -988,6 +996,18 @@ export interface MmAssistAnswer {
   citations: MmAssistCitation[];
   /** 纪要里找不到依据：answer 是「会上没有谈到…」一类的说明 */
   noAnswer: boolean;
+}
+
+/**
+ * assist.minutes.revise { id, instruction, base?, history? } → 用一句话改纪要的摘要 / 议题（2.3.0，kind=minutes-revise）。
+ * 只出草稿：summaryLines / topics 有值才表示要改（没值 = 不改）；点「应用」走 meeting.minutes.save。权限同改纪要摘要（主持人）。
+ */
+export interface MmAssistMinutesRevision {
+  reply: string;
+  summaryLines?: string[];
+  topics?: Array<{ id?: string; title: string; segmentIds: string[] }>;
+  /** 要求不是改摘要 / 议题（比如是在提问），或做不到 */
+  unsupported?: boolean;
 }
 
 /** 终审前检查的一条 */

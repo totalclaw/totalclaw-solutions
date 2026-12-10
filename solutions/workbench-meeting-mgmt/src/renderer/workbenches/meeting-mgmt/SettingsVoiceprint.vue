@@ -613,10 +613,10 @@ async function submitRecord(): Promise<void> {
 .mm-sp__head p { margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6; }
 .mm-sv__tip { margin: -6px 0 0; }
 .mm-sv__acts { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.mm-sv__more { width: 28px; height: 28px; display: inline-grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: var(--radius-3); background: none; color: var(--color-text-secondary); font-size: 16px; cursor: pointer; }
-.mm-sv__more:hover, .mm-sv__more.on { border-color: var(--color-border); background: var(--color-bg-hover); color: var(--color-text-primary); }
+.mm-sv__more { width: 28px; height: 28px; display: inline-grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: var(--radius-3); background: none; color: var(--color-text-secondary); font-size: 16px; cursor: pointer; transition: transform var(--mm-t-fast) var(--mm-ease-out), border-color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease; }
+.mm-sv__more:hover, .mm-sv__more.on { border-color: var(--mm-line, var(--color-border)); background: var(--color-bg-hover); color: var(--color-text-primary); }
 .mm-sv__more:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
-.mm-sv-menu { position: fixed; z-index: 1100; min-width: 160px; padding: 4px; display: grid; border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); box-shadow: var(--shadow-pop, 0 12px 32px color-mix(in srgb, var(--color-text-primary) 18%, transparent)); }
+.mm-sv-menu { position: fixed; z-index: 1100; min-width: 160px; padding: 4px; display: grid; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-4); background: var(--color-bg-elevated, var(--color-bg-card)); box-shadow: var(--mm-shadow-pop); }
 .mm-sv-menu button { display: flex; align-items: center; min-height: 32px; padding: 0 12px; border: none; border-radius: var(--radius-3); background: none; font: inherit; font-size: 13px; color: var(--color-text-primary); text-align: start; white-space: nowrap; cursor: pointer; }
 .mm-sv-menu button:hover:not(:disabled), .mm-sv-menu button:focus-visible { background: var(--color-bg-hover); outline: none; }
 .mm-sv-menu button.danger { color: var(--color-danger); }
@@ -633,16 +633,17 @@ async function submitRecord(): Promise<void> {
 .mm-sv__num small { grid-column: 1 / -1; font-size: 12.5px; color: var(--color-text-secondary); }
 .mm-sv__bar { display: grid; gap: 8px; }
 .mm-sv__bar small { font-size: 12.5px; color: var(--color-text-secondary); }
-.mm-bar { display: block; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--color-border) 70%, transparent); overflow: hidden; }
-.mm-bar b { display: block; height: 100%; border-radius: 4px; background: var(--gradient-brand, var(--color-brand)); }
-.mm-sv__tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--color-border-subtle); }
+.mm-bar { display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-border) 70%, transparent); overflow: hidden; }
+.mm-bar b { display: block; height: 100%; border-radius: 3px; background: var(--color-brand); }
+.mm-sv__tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--mm-line-soft, var(--color-border-subtle)); }
 .mm-sv__tools .grow { flex: 1; }
 .mm-subtabs { display: flex; gap: 22px; }
-.mm-subtabs button { position: relative; height: 40px; padding: 0; border: none; background: none; font: inherit; font-size: 14px; color: var(--color-text-secondary); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-.mm-subtabs button em { font-style: normal; font-size: 11.5px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-bg-hover); }
-.mm-subtabs button.on { color: var(--color-text-primary); font-weight: 700; }
-.mm-subtabs button.on::after { content: ''; position: absolute; inset-inline: 0; bottom: -1px; height: 2px; border-radius: 1px; background: var(--color-brand); }
-.mm-search { display: flex; align-items: center; gap: 8px; width: min(100%, 240px); height: 34px; padding: 0 12px; margin-bottom: 6px; border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); color: var(--color-text-muted); }
+.mm-subtabs button { position: relative; height: 40px; padding: 0; border: none; background: none; font: inherit; font-size: 14px; color: var(--color-text-secondary); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: color var(--mm-t-fast) ease; }
+.mm-subtabs button:hover { color: var(--color-text-primary); }
+.mm-subtabs button em { font-style: normal; font-size: 11.5px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-bg-hover); font-variant-numeric: tabular-nums; }
+.mm-subtabs button.on { color: var(--color-brand); font-weight: 650; }
+.mm-subtabs button.on::after { content: ''; position: absolute; inset-inline: 0; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--color-brand); }
+.mm-search { display: flex; align-items: center; gap: 7px; width: min(100%, 240px); height: var(--mm-ctl-h, 34px); padding: 0 11px; margin-bottom: 6px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--mm-ctl-r, 8px); background: var(--mm-ctl-bg, var(--color-bg-input)); color: var(--color-text-muted); }
 .mm-search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font: inherit; font-size: 13px; color: var(--color-text-primary); }
 .mm-sv__tools .ss-btn { margin-bottom: 6px; }
 .mm-sv__table td { height: 44px; font-size: 13px; }

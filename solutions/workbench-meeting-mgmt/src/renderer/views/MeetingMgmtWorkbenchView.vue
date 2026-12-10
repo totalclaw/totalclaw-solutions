@@ -1,6 +1,6 @@
 <template>
-  <div ref="rootEl" class="mm-wb" data-test="mm-workbench">
-    <section class="mm-head">
+  <div ref="rootEl" class="mm-wb" :style="wbHeadStyle" data-test="mm-workbench">
+    <section ref="headEl" class="mm-head">
       <div class="mm-head__top">
         <!-- 左边只放「我在哪」：返回、标识、产品名（主线口号挪到首页「从这里开始」当主线图的标题） -->
         <div class="mm-head__where">
@@ -23,15 +23,17 @@
               @click="statusOpen = !statusOpen"
             ><i :class="statusIcon" aria-hidden="true"></i>{{ statusText }}<i class="ri-arrow-down-s-line mm-wecom__caret" aria-hidden="true"></i></button>
             <!-- 点开看连接详情；有企微通知没发出去（只有管理员有数）时给入口，直达「系统设置 → 消息推送 → 推送失败记录」去重发（2026-12-07 的入口，2.2.0 收进这个标记） -->
-            <div v-if="statusOpen" class="mm-status__panel" role="dialog" :aria-label="$t('通知状态')" data-test="mm-wecom-panel">
-              <p class="mm-status__conn" :class="connTone"><i :class="connIcon" aria-hidden="true"></i><strong>{{ connText }}</strong></p>
-              <p class="mm-status__desc">{{ connDetail }}</p>
-              <template v-if="pushFailed">
-                <p class="mm-status__fail"><i class="ri-error-warning-line" aria-hidden="true"></i>{{ $t('{n} 条通知的企微卡片没发出去，系统内消息照常有。', { n: pushFailed }) }}</p>
-                <button type="button" class="ss-btn sm primary" data-test="mm-push-failed-entry" @click="openPushFailed">{{ $t('查看原因并重发') }}</button>
-              </template>
-              <button v-else-if="me?.isAdmin" type="button" class="ss-link" data-test="mm-wecom-settings" @click="openWecomSettings">{{ $t('消息推送设置') }}<i class="ri-arrow-right-s-line" aria-hidden="true"></i></button>
-            </div>
+            <Transition name="mm-pop">
+              <div v-if="statusOpen" class="mm-status__panel" role="dialog" :aria-label="$t('通知状态')" data-test="mm-wecom-panel">
+                <p class="mm-status__conn" :class="connTone"><i :class="connIcon" aria-hidden="true"></i><strong>{{ connText }}</strong></p>
+                <p class="mm-status__desc">{{ connDetail }}</p>
+                <template v-if="pushFailed">
+                  <p class="mm-status__fail"><i class="ri-error-warning-line" aria-hidden="true"></i>{{ $t('{n} 条通知的企微卡片没发出去，系统内消息照常有。', { n: pushFailed }) }}</p>
+                  <button type="button" class="ss-btn sm primary" data-test="mm-push-failed-entry" @click="openPushFailed">{{ $t('查看原因并重发') }}</button>
+                </template>
+                <button v-else-if="me?.isAdmin" type="button" class="ss-link" data-test="mm-wecom-settings" @click="openWecomSettings">{{ $t('消息推送设置') }}<i class="ri-arrow-right-s-line" aria-hidden="true"></i></button>
+              </div>
+            </Transition>
           </div>
           <!-- 手机端：原来在首页底部的横条，收进这个按钮（点开是同一张卡：服务开关、地址、本人专属二维码） -->
           <div v-if="boot" ref="mobRoot" class="mm-mobbtn">
@@ -46,9 +48,11 @@
             >
               <i class="ri-smartphone-line"></i>{{ $t('手机端') }}<i class="mm-mobbtn__dot" :class="{ on: boot.mobile?.running }" aria-hidden="true"></i>
             </button>
-            <div v-if="mobileOpen" class="mm-mobbtn__panel" role="dialog" :aria-label="$t('手机端')" data-test="mm-mobile-panel">
-              <MobileAccessCard />
-            </div>
+            <Transition name="mm-pop">
+              <div v-if="mobileOpen" class="mm-mobbtn__panel" role="dialog" :aria-label="$t('手机端')" data-test="mm-mobile-panel">
+                <MobileAccessCard />
+              </div>
+            </Transition>
           </div>
           <button v-if="boot && (me?.isAdmin || needPickMe)" type="button" class="ss-btn sm" data-test="mm-setup-open" @click="setupOpen = true"><i class="ri-settings-4-line"></i>{{ $t('配置引导') }}</button>
           <HelpMenu ref="helpRef" :can-demo="canDemoNow" :demo-busy="demoBusy" @tour="replayTour" @demo="startDemo" />
@@ -56,7 +60,7 @@
             <button
               type="button"
               class="mm-id__pill"
-              :class="{ switchable: canSwitch }"
+              :class="{ switchable: canSwitch, open: switcherOpen }"
               :disabled="!boot"
               :title="canSwitch ? $t('切换当前身份') : $t('只有管理员可以切换身份')"
               data-test="mm-identity"
@@ -64,46 +68,48 @@
             >
               <template v-if="me?.person">{{ roleLabel }} · {{ me.person.name }}</template>
               <template v-else>{{ $t('选择身份') }}</template>
-              <i v-if="canSwitch" class="ri-arrow-down-s-line"></i>
+              <i v-if="canSwitch" class="ri-arrow-down-s-line mm-id__caret"></i>
             </button>
-            <div v-if="switcherOpen" class="mm-id__panel" data-test="mm-identity-panel">
-              <p class="mm-id__tip">{{ $t('切换后按这个人的角色显示按钮（管理员代办、演示用）') }}</p>
-              <button
-                v-if="operatorAdminId && operatorAdminId !== me?.person?.id && operatorName"
-                type="button"
-                class="mm-id__back"
-                @click="switchTo(operatorAdminId)"
-              ><i class="ri-arrow-go-back-line"></i>{{ $t('回到 {name}（管理员）', { name: operatorName }) }}</button>
-              <input v-model="idQuery" class="mm-id__search" type="search" :placeholder="$t('搜索姓名')" />
-              <p v-if="idLoading" class="mm-id__state"><i class="ri-loader-4-line spin"></i>{{ $t('正在加载人员…') }}</p>
-              <p v-else-if="idError" class="mm-id__state danger">{{ idError }}</p>
-              <div v-else class="mm-id__list">
-                <template v-for="g in idGroups" :key="g.id">
-                  <h5>{{ g.name }}</h5>
-                  <button
-                    v-for="p in g.people"
-                    :key="p.id"
-                    type="button"
-                    class="mm-id__row"
-                    :class="{ on: p.id === me?.person?.id }"
-                    :disabled="switching"
-                    :data-test="`mm-identity-${p.id}`"
-                    @click="switchTo(p.id)"
-                  >
-                    <span class="mm-av" :style="{ background: avatarOf(p.name).color }">{{ avatarOf(p.name).text }}</span>
-                    <span class="mm-id__name">{{ p.name }}</span>
-                    <small>{{ p.title || '' }}</small>
-                    <span v-if="isAdminId(p.id)" class="mm-id__tag">{{ $t('管理员') }}</span>
-                  </button>
-                </template>
-                <p v-if="!idGroups.length" class="mm-id__state">{{ $t('找不到人员请联系管理员同步通讯录') }}</p>
+            <Transition name="mm-pop">
+              <div v-if="switcherOpen" class="mm-id__panel" data-test="mm-identity-panel">
+                <p class="mm-id__tip">{{ $t('切换后按这个人的角色显示按钮（管理员代办、演示用）') }}</p>
+                <button
+                  v-if="operatorAdminId && operatorAdminId !== me?.person?.id && operatorName"
+                  type="button"
+                  class="mm-id__back"
+                  @click="switchTo(operatorAdminId)"
+                ><i class="ri-arrow-go-back-line"></i>{{ $t('回到 {name}（管理员）', { name: operatorName }) }}</button>
+                <input v-model="idQuery" class="mm-id__search" type="search" :placeholder="$t('搜索姓名')" />
+                <p v-if="idLoading" class="mm-id__state"><i class="ri-loader-4-line spin"></i>{{ $t('正在加载人员…') }}</p>
+                <p v-else-if="idError" class="mm-id__state danger">{{ idError }}</p>
+                <div v-else class="mm-id__list">
+                  <template v-for="g in idGroups" :key="g.id">
+                    <h5>{{ g.name }}</h5>
+                    <button
+                      v-for="p in g.people"
+                      :key="p.id"
+                      type="button"
+                      class="mm-id__row"
+                      :class="{ on: p.id === me?.person?.id }"
+                      :disabled="switching"
+                      :data-test="`mm-identity-${p.id}`"
+                      @click="switchTo(p.id)"
+                    >
+                      <span class="mm-av" :style="{ background: avatarOf(p.name).color }">{{ avatarOf(p.name).text }}</span>
+                      <span class="mm-id__name">{{ p.name }}</span>
+                      <small>{{ p.title || '' }}</small>
+                      <span v-if="isAdminId(p.id)" class="mm-id__tag">{{ $t('管理员') }}</span>
+                    </button>
+                  </template>
+                  <p v-if="!idGroups.length" class="mm-id__state">{{ $t('找不到人员请联系管理员同步通讯录') }}</p>
+                </div>
               </div>
-            </div>
+            </Transition>
           </div>
         </div>
       </div>
       <!-- 页签分组（2.2.0，顺序不变）：首页 ｜ 会议 任务（主线）｜ 项目 看板（归类与汇总）……… 系统设置（后台，最右） -->
-      <nav class="mm-tabs" role="tablist" :aria-label="$t('工作台页签')" data-test="mm-tabs">
+      <nav ref="tabsEl" class="mm-tabs" :class="{ 'has-ink': tabInk.ready }" role="tablist" :aria-label="$t('工作台页签')" data-test="mm-tabs">
         <template v-for="(g, gi) in tabGroups" :key="g.key">
           <span v-if="gi > 0 && g.key !== 'admin'" class="mm-tabs__sep" aria-hidden="true"></span>
           <div class="mm-tabs__group" :class="`g-${g.key}`" role="presentation" :data-test="`mm-tabgroup-${g.key}`">
@@ -122,6 +128,7 @@
             </button>
           </div>
         </template>
+        <span class="mm-tabs__ink" :class="{ animate: tabInk.animate }" :style="tabInkStyle" aria-hidden="true"></span>
       </nav>
     </section>
 
@@ -143,11 +150,13 @@
         <button v-if="canSwitch" type="button" class="ss-btn sm" @click="openSwitcher">{{ $t('选择身份') }}</button>
       </p>
       <!-- 返回（2.2.0）：从一个对象点到别的页签后，回到原来的页签、对象和滚动位置 -->
-      <div v-if="backLabel" class="mm-backrow">
-        <button type="button" class="mm-backrow__btn" data-test="mm-back" @click="mmBack()">
-          <i class="ri-arrow-left-line" aria-hidden="true"></i>{{ $t('返回{name}', { name: backLabel }) }}
-        </button>
-      </div>
+      <Transition name="mm-reveal">
+        <div v-if="backLabel" class="mm-backrow">
+          <button type="button" class="mm-backrow__btn" data-test="mm-back" @click="mmBack()">
+            <i class="ri-arrow-left-line" aria-hidden="true"></i>{{ $t('返回{name}', { name: backLabel }) }}
+          </button>
+        </div>
+      </Transition>
       <div :key="identityKey" class="mm-body">
         <template v-if="me?.person">
           <HomeTab v-if="active === 'home'" ref="tabRef" :demo-busy="demoBusy" @role="setRole('home', $event)" @tour="replayTour" @glossary="openGlossary" @demo="startDemo" />
@@ -175,7 +184,7 @@
  * 页签内容：首页、会议在 workbenches/meeting-mgmt/{HomeTab,MeetingsTab}.vue；任务、项目、系统设置在同目录的 Tasks/Projects/SettingsTab.vue。
  * 页签组件可以 emit('role', '主持人') 告诉外壳在胶囊里显示什么角色；defineExpose({ refresh }) 的页签在数据变了时会被叫刷新。
  */
-import { computed, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { t as i18nT } from '../i18n';
 import { useNotificationStore } from '../stores/notification';
@@ -199,6 +208,7 @@ import {
   clearPeopleCache, groupPeopleByDept, loadPeople, operatorAdminId, rememberOperatorAdmin, type MmPeople,
 } from '../workbenches/meeting-mgmt/meetingUi';
 import '../workbenches/service-settlement/styles.css';
+import '../workbenches/meeting-mgmt/mmPolish.css';
 
 const TABS: Array<{ key: MmTab; title: string }> = [
   { key: 'home', title: i18nT('首页') },
@@ -482,10 +492,51 @@ function applyRouteOpen(): void {
 }
 watch(() => [route?.query?.mmOpen, route?.query?.mmN], applyRouteOpen, { immediate: true });
 
+// ── 顶部页签滑动指示条（GPU transform，不触发重排）与固定页头高度测量 ──
+const headEl = ref<HTMLElement | null>(null);
+const headHeight = ref(0);
+const wbHeadStyle = computed(() => (headHeight.value ? { '--mm-head-h': `${headHeight.value}px` } : undefined));
+const tabsEl = ref<HTMLElement | null>(null);
+const tabInk = reactive({ left: 0, width: 0, ready: false, animate: false });
+const tabInkStyle = computed(() => (tabInk.ready
+  ? { transform: `translateX(${tabInk.left}px) scaleX(${tabInk.width})`, opacity: '1' }
+  : { opacity: '0' }));
+let tabsRo: ResizeObserver | null = null;
+function measureHeadHeight(): void {
+  const h = headEl.value?.offsetHeight ?? 0;
+  if (h > 0) headHeight.value = h;
+}
+function measureTabInk(allowAnimate = true): void {
+  const nav = tabsEl.value;
+  if (!nav) return;
+  const cur = nav.querySelector<HTMLElement>('.mm-tab.active');
+  if (!cur) { tabInk.ready = false; return; }
+  const left = cur.offsetLeft;
+  const width = cur.offsetWidth;
+  if (width <= 0) { tabInk.ready = false; return; }
+  tabInk.animate = allowAnimate && tabInk.ready;
+  tabInk.left = left;
+  tabInk.width = width;
+  tabInk.ready = true;
+}
+watch([active, tabGroups], () => { void nextTick(() => measureTabInk(true)); });
+
 let off: (() => void) | null = null;
 onMounted(() => {
   // 「返回」要记下离开时滚到哪：滚动的是外壳根节点
   setMmScrollReader(() => rootEl.value?.scrollTop ?? 0);
+  void nextTick(() => {
+    measureHeadHeight();
+    measureTabInk(false);
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    tabsRo = new ResizeObserver(() => {
+      measureHeadHeight();
+      measureTabInk(false);
+    });
+    if (tabsEl.value) tabsRo.observe(tabsEl.value);
+    if (headEl.value) tabsRo.observe(headEl.value);
+  }
   void reload();
   off = onMmEvent((ev) => {
     if (!ev) return;
@@ -501,6 +552,8 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   off?.();
+  tabsRo?.disconnect();
+  tabsRo = null;
   if (timer) clearTimeout(timer);
   if (restoreTimer) clearTimeout(restoreTimer);
   setMmScrollReader(() => 0);
@@ -512,99 +565,152 @@ onUnmounted(resetNavOnLeave);
 </script>
 
 <style scoped>
-.mm-wb { display: grid; gap: 16px; padding: 18px 22px 40px; max-width: 1440px; margin: 0 auto; width: 100%; box-sizing: border-box; flex: 1; min-height: 0; overflow-y: auto; align-content: start; }
-.mm-head { border: 1px solid var(--color-border); border-radius: var(--radius-6); background: var(--color-bg-card); padding: 16px 22px 0; display: grid; }
-.mm-head__top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--color-border); }
+.mm-wb { display: grid; gap: 20px; padding: 0 28px 48px; max-width: 1360px; margin: 0 auto; width: 100%; box-sizing: border-box; flex: 1; min-height: 0; overflow-y: auto; align-content: start; }
+/* 固定吸顶页头：滚动时始终停在顶部，毛玻璃背景同时适配白天 / 夜间主题 */
+.mm-head {
+  position: sticky; top: 0; z-index: 20;
+  display: grid; gap: 2px;
+  margin: 0 -28px; padding: 14px 28px 0;
+  background: color-mix(in srgb, var(--color-bg-primary, var(--color-bg, #f6f7f8)) 90%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--mm-line-soft, var(--color-border-subtle));
+}
+.mm-head__top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; }
 .mm-head__top :deep(.page-back) { align-self: center; }
-.mm-mark { width: 14px; height: 14px; border-radius: 4px; background: var(--color-brand); flex: 0 0 auto; margin-inline-start: 6px; }
-.mm-head h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
-.mm-head__where { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.mm-head__tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.mm-mark { width: 8px; height: 8px; border-radius: 2.5px; background: var(--color-brand); flex: 0 0 auto; margin-inline-start: 2px; }
+.mm-head h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+.mm-head__where { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mm-head__tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .mm-grow { flex: 1; }
 
 /* 全局状态标记：一个胶囊；正常灰、没连企微橙、有没发出去的通知红 */
 .mm-status { position: relative; }
 .mm-wecom {
-  display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 8px 0 11px; border-radius: var(--radius-pill); cursor: pointer; white-space: nowrap;
-  font: inherit; font-size: var(--font-size-sm); color: var(--color-text-secondary);
-  border: 1px solid var(--color-border); background: var(--color-bg-card);
+  display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 9px 0 11px; border-radius: var(--radius-pill); cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: var(--font-size-sm); font-weight: 500; color: var(--color-text-secondary);
+  border: 1px solid var(--mm-line, var(--color-border)); background: var(--color-bg-card);
+  transition: transform var(--mm-t-fast) var(--mm-ease-out), border-color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease;
 }
-.mm-wecom:hover { border-color: color-mix(in srgb, var(--color-brand) 40%, var(--color-border)); }
+.mm-wecom:hover { border-color: color-mix(in srgb, var(--color-brand) 40%, var(--color-border)); background: color-mix(in srgb, var(--color-brand) 4%, var(--color-bg-card)); }
+.mm-wecom:active { transform: scale(0.97); }
 .mm-wecom:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 .mm-wecom.on > i:first-child { color: var(--color-success); }
 .mm-wecom.warn { color: var(--color-warning); border-color: color-mix(in srgb, var(--color-warning) 35%, var(--color-border)); }
 .mm-wecom.bad {
-  color: var(--color-danger); font-weight: 700;
+  color: var(--color-danger); font-weight: 600;
   border-color: color-mix(in srgb, var(--color-danger) 35%, transparent); background: color-mix(in srgb, var(--color-danger) 8%, transparent);
 }
 .mm-wecom.bad:hover { background: color-mix(in srgb, var(--color-danger) 14%, transparent); }
-.mm-wecom__caret { opacity: .7; }
+.mm-wecom__caret { opacity: .65; transition: transform 180ms var(--mm-ease-out); }
+.mm-wecom[aria-expanded="true"] .mm-wecom__caret { transform: rotate(180deg); }
 .mm-status__panel {
-  position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 40; width: 290px; padding: 12px 14px; display: grid; gap: 8px; justify-items: start;
-  border: 1px solid var(--color-border); border-radius: var(--radius-5); background: var(--color-bg-elevated, var(--color-bg-card));
-  box-shadow: 0 12px 32px color-mix(in srgb, var(--color-text-primary) 16%, transparent);
+  position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 40; width: 296px; padding: 14px 16px; display: grid; gap: 8px; justify-items: start;
+  border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-5); background: var(--color-bg-elevated, var(--color-bg-card));
+  box-shadow: var(--mm-shadow-pop); transform-origin: top right;
 }
+[dir='rtl'] .mm-status__panel { transform-origin: top left; }
 .mm-status__conn { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .mm-status__conn.on i { color: var(--color-success); }
 .mm-status__conn.warn { color: var(--color-warning); }
-.mm-status__desc { margin: 0; font-size: 12px; line-height: 1.5; color: var(--color-text-secondary); }
-.mm-status__fail { margin: 0; display: flex; align-items: flex-start; gap: 6px; font-size: 12.5px; line-height: 1.5; color: var(--color-danger); }
+.mm-status__desc { margin: 0; font-size: 12px; line-height: 1.55; color: var(--color-text-secondary); }
+.mm-status__fail { margin: 0; display: flex; align-items: flex-start; gap: 6px; font-size: 12.5px; line-height: 1.55; color: var(--color-danger); }
 .mm-status__fail i { margin-top: 2px; }
 .mm-status__panel .ss-link { display: inline-flex; align-items: center; gap: 2px; font-size: 12.5px; }
 
 .mm-mobbtn { position: relative; }
-.mm-mobbtn > .ss-btn.on { border-color: var(--color-brand); color: var(--color-brand); }
-.mm-mobbtn__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--color-text-tertiary, var(--color-border)); margin-inline-start: 2px; }
+.mm-mobbtn > .ss-btn.on { border-color: var(--color-brand); color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 6%, var(--color-bg-card)); }
+.mm-mobbtn__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-text-tertiary, var(--color-border)); margin-inline-start: 2px; transition: background-color var(--mm-t-base) ease, box-shadow var(--mm-t-base) ease; }
 .mm-mobbtn__dot.on { background: var(--color-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-success) 18%, transparent); }
-.mm-mobbtn__panel { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 40; width: min(440px, calc(100vw - 48px)); max-height: min(640px, calc(100vh - 140px)); overflow-y: auto; border-radius: var(--radius-6); box-shadow: 0 12px 32px color-mix(in srgb, var(--color-text-primary) 16%, transparent); }
+.mm-mobbtn__panel { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 40; width: min(440px, calc(100vw - 48px)); max-height: min(640px, calc(100vh - 140px)); overflow-y: auto; border-radius: var(--radius-6); box-shadow: var(--mm-shadow-pop); transform-origin: top right; }
+[dir='rtl'] .mm-mobbtn__panel { transform-origin: top left; }
 .mm-mobbtn__panel :deep(.mm-mob) { margin: 0; }
+
 .mm-id { position: relative; }
-.mm-id__pill { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 14px; border-radius: var(--radius-pill); border: none; background: color-mix(in srgb, var(--color-brand) 12%, transparent); color: var(--color-brand); font: inherit; font-size: var(--font-size-md); font-weight: 700; white-space: nowrap; cursor: default; }
+.mm-id__pill {
+  display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 12px; border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 22%, transparent);
+  background: color-mix(in srgb, var(--color-brand) 10%, transparent); color: var(--color-brand);
+  font: inherit; font-size: var(--font-size-sm); font-weight: 600; white-space: nowrap; cursor: default;
+  transition: transform var(--mm-t-fast) var(--mm-ease-out), background-color var(--mm-t-fast) ease, border-color var(--mm-t-fast) ease;
+}
 .mm-id__pill.switchable { cursor: pointer; }
-.mm-id__pill.switchable:hover { background: color-mix(in srgb, var(--color-brand) 20%, transparent); }
-.mm-id__pill:disabled { opacity: .6; }
-.mm-id__panel { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 40; width: 300px; max-height: 460px; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 8px; padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-5); background: var(--color-bg-elevated, var(--color-bg-card)); box-shadow: 0 12px 32px color-mix(in srgb, var(--color-text-primary) 16%, transparent); }
+.mm-id__pill.switchable:hover { background: color-mix(in srgb, var(--color-brand) 16%, transparent); border-color: color-mix(in srgb, var(--color-brand) 36%, transparent); }
+.mm-id__pill.switchable:active { transform: scale(0.97); }
+.mm-id__pill:disabled { opacity: .55; }
+.mm-id__caret { transition: transform 180ms var(--mm-ease-out); }
+.mm-id__pill.open .mm-id__caret { transform: rotate(180deg); }
+.mm-id__panel {
+  position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 40; width: 304px; max-height: 460px;
+  display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 8px; padding: 12px;
+  border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-5); background: var(--color-bg-elevated, var(--color-bg-card));
+  box-shadow: var(--mm-shadow-pop); transform-origin: top right;
+}
+[dir='rtl'] .mm-id__panel { transform-origin: top left; }
 .mm-id__tip { margin: 0; font-size: 11.5px; color: var(--color-text-secondary); line-height: 1.5; }
-.mm-id__back { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: var(--radius-3); border: 1px dashed var(--color-brand); background: transparent; color: var(--color-brand); font: inherit; font-size: var(--font-size-sm); font-weight: 700; cursor: pointer; }
-.mm-id__search { height: 32px; border-radius: var(--radius-3); border: 1px solid var(--color-border); background: var(--color-bg-input); color: var(--color-text-primary); font: inherit; font-size: var(--font-size-md); padding: 0 10px; }
-.mm-id__search:focus { outline: none; border-color: var(--color-brand); }
+.mm-id__back { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: var(--radius-3); border: 1px dashed var(--color-brand); background: transparent; color: var(--color-brand); font: inherit; font-size: var(--font-size-sm); font-weight: 600; cursor: pointer; transition: background-color var(--mm-t-fast) ease; }
+.mm-id__back:hover { background: color-mix(in srgb, var(--color-brand) 8%, transparent); }
+.mm-id__search { height: 32px; border-radius: var(--radius-3); border: 1px solid var(--mm-line, var(--color-border)); background: var(--color-bg-input); color: var(--color-text-primary); font: inherit; font-size: var(--font-size-md); padding: 0 10px; transition: border-color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease, box-shadow var(--mm-t-fast) ease; }
+.mm-id__search:focus { outline: none; background: var(--color-bg-card); border-color: var(--color-brand); box-shadow: var(--mm-ring); }
 .mm-id__state { margin: 0; font-size: 12.5px; color: var(--color-text-secondary); display: flex; gap: 6px; align-items: center; }
 .mm-id__state.danger { color: var(--color-danger); }
 .mm-id__list { overflow-y: auto; min-height: 0; display: grid; gap: 2px; align-content: start; }
-.mm-id__list h5 { margin: 8px 0 2px; font-size: 11.5px; color: var(--color-text-secondary); font-weight: 700; }
-.mm-id__row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: none; border-radius: var(--radius-3); background: transparent; color: var(--color-text-primary); font: inherit; font-size: var(--font-size-md); text-align: start; cursor: pointer; }
+.mm-id__list h5 { margin: 8px 0 2px; padding: 0 6px; font-size: 11px; color: var(--color-text-muted); font-weight: 600; letter-spacing: .02em; }
+.mm-id__row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: none; border-radius: var(--radius-3); background: transparent; color: var(--color-text-primary); font: inherit; font-size: var(--font-size-md); text-align: start; cursor: pointer; transition: background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease; }
 .mm-id__row:hover { background: var(--color-bg-hover); }
-.mm-id__row.on { background: color-mix(in srgb, var(--color-brand) 10%, transparent); color: var(--color-brand); font-weight: 700; }
+.mm-id__row.on { background: color-mix(in srgb, var(--color-brand) 10%, transparent); color: var(--color-brand); font-weight: 600; }
 .mm-id__row small { color: var(--color-text-secondary); font-size: 11.5px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mm-id__name { white-space: nowrap; }
-.mm-id__tag { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--color-brand) 14%, transparent); color: var(--color-brand); }
+.mm-id__tag { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--color-brand) 12%, transparent); color: var(--color-brand); }
 .mm-av { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--color-on-accent); font-size: 11.5px; font-weight: 700; flex: 0 0 auto; }
 
-.mm-tabs { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
-/* 页签分组：组内紧挨、组间一道细竖线隔开；系统设置一组推到最右 */
+/* 页签分组：直接贴齐页头底线，无额外外框 */
+.mm-tabs { position: relative; display: flex; align-items: stretch; gap: 2px; margin-bottom: -1px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.mm-tabs::-webkit-scrollbar { display: none; }
 .mm-tabs__group { display: flex; gap: 2px; flex: none; }
 .mm-tabs__group.g-admin { margin-inline-start: auto; padding-inline-start: 16px; }
-.mm-tabs__sep { flex: none; align-self: center; width: 1px; height: 18px; margin: 0 6px; background: var(--color-border); }
-.mm-tab { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 14px 26px 13px; border: none; background: transparent; cursor: pointer; font: inherit; font-size: 15px; font-weight: 500; color: var(--color-text-secondary); white-space: nowrap; flex: 0 0 auto; }
-.mm-tab::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: transparent; }
-.mm-tab:hover { color: var(--color-brand); }
-.mm-tab.active { color: var(--color-brand); font-weight: 700; }
-.mm-tab.active::after { background: var(--color-brand); }
-.mm-badge { font-style: normal; font-size: 11px; font-weight: 800; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--color-danger); color: var(--color-on-accent); display: inline-flex; align-items: center; justify-content: center; }
+.mm-tabs__sep { flex: none; align-self: center; width: 1px; height: 14px; margin: 0 8px; background: var(--mm-line-soft, var(--color-border-subtle)); }
+.mm-tab {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px 11px; border: none; background: transparent; cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 500; color: var(--color-text-secondary); white-space: nowrap; flex: 0 0 auto;
+  border-radius: var(--radius-3) var(--radius-3) 0 0;
+  transition: color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease;
+}
+.mm-tab::after { content: ''; position: absolute; inset-inline: 10px; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: transparent; transition: background-color var(--mm-t-fast) ease; }
+.mm-tab:hover { color: var(--color-text-primary); background: color-mix(in srgb, var(--color-text-primary) 3%, transparent); }
+.mm-tab:focus-visible { outline: 2px solid var(--color-brand); outline-offset: -2px; }
+.mm-tab.active { color: var(--color-brand); font-weight: 600; }
+.mm-tabs:not(.has-ink) .mm-tab.active::after { background: var(--color-brand); }
+.mm-tabs__ink {
+  position: absolute; left: 0; bottom: 0; width: 1px; height: 2.5px; border-radius: 2px 2px 0 0;
+  background: var(--color-brand); transform-origin: 0 50%; pointer-events: none; opacity: 0;
+}
+.mm-tabs__ink.animate { transition: transform 240ms var(--mm-ease-in-out), opacity 140ms ease; }
+.mm-badge { font-style: normal; font-size: 11px; font-weight: 700; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; background: var(--color-danger); color: var(--color-on-accent); display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
 
 .mm-setup { align-items: center; }
 .mm-setup span { flex: 1; }
 .mm-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.mm-body > * { animation: mm-view-enter 210ms var(--mm-ease-out) both; }
+
 /* 返回：页签下面一条窄行 */
-.mm-backrow { display: flex; align-items: center; margin: -6px 0 -6px; }
+.mm-backrow { display: flex; align-items: center; margin: -8px 0 -8px; }
 .mm-backrow__btn {
-  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 6px; border: none; border-radius: var(--radius-3); cursor: pointer;
-  background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px 0 6px; border: none; border-radius: var(--radius-3); cursor: pointer;
+  background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 13px; font-weight: 500;
+  transition: transform var(--mm-t-fast) var(--mm-ease-out), background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease;
 }
 .mm-backrow__btn:hover { background: var(--color-bg-hover); color: var(--color-brand); }
 .mm-backrow__btn:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
-.mm-backrow__btn > i { font-size: 15px; }
+.mm-backrow__btn > i { font-size: 15px; transition: transform var(--mm-t-fast) var(--mm-ease-out); }
+.mm-backrow__btn:hover > i { transform: translateX(-2px); }
 [dir='rtl'] .mm-backrow__btn > i { transform: scaleX(-1); }
-.spin { animation: mm-spin 1s linear infinite; }
+[dir='rtl'] .mm-backrow__btn:hover > i { transform: scaleX(-1) translateX(-2px); }
+.spin { animation: mm-spin .85s linear infinite; }
 @keyframes mm-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .mm-tabs__ink.animate { transition: none; }
+  .mm-body > * { animation: mm-overlay-in 120ms ease both; }
+  .mm-wecom:active, .mm-id__pill.switchable:active, .mm-backrow__btn:hover > i { transform: none; }
+  .spin { animation: none; }
+}
 </style>

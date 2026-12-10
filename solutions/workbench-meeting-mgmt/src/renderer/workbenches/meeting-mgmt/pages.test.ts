@@ -120,7 +120,7 @@ describe('任务页签', () => {
     expect(w.find('[data-test="mm-plan-banner"]').exists()).toBe(false);
     expect(w.text()).not.toContain('执行方案待你确认');
     expect(sent('home.get')).toEqual([]);
-    expect(sent('task.list')[0]).toEqual({ view: 'all' });
+    expect(sent('task.list')[0]).toEqual({ view: 'received' }); // 2.3.0 用户定：默认「我接收的」
     // 没有分组行、没有展开 / 收起
     expect(w.find('.mm-tt__group').exists()).toBe(false);
     expect(w.find('[data-test^="mm-tt-fold-"]').exists()).toBe(false);
@@ -201,7 +201,8 @@ describe('任务页签', () => {
     // 默认落在「异议与变更」：双方意见、变更记录
     expect(drawer.find('[data-test="mm-ob-raiser"]').text()).toContain('周婷');
     expect(drawer.find('[data-test="mm-ob-owner"]').text()).toContain('已驳回');
-    expect(drawer.find('[data-test="mm-ob-log"]').text()).toContain('不接受驳回，提交裁决');
+    // 2.3.0：变更记录并进任务的「动态」时间线
+    expect(drawer.find('[data-test="mm-td-records"]').text()).toContain('不接受驳回，提交裁决');
     await drawer.find('[data-test="mm-ob-adjust"]').trigger('click');
     expect((drawer.find('[data-test="mm-ob-due"]').element as HTMLInputElement).value).toBe('2026-12-20');
     await drawer.find('[data-test="mm-ob-submit"]').trigger('click');
@@ -667,8 +668,11 @@ describe('项目页签', () => {
     const card = w.find('[data-test="mm-project-card-p1"]');
     expect(card.text()).toContain('逾期 1');
     expect(card.text()).toContain('89%');
-    expect(card.text()).toContain('负责人 陈立峰');
-    expect(card.text()).toContain('16/18 项完成');
+    // 2.3.0 卡片：统计一行（会议 / 任务完成 / 成员），负责人在卡片底部
+    expect(card.find('.mm-pcard__foot').text()).toContain('陈立峰');
+    expect(card.find('.mm-pcard__foot').text()).toContain('负责人');
+    expect(card.find('.mm-pcard__stats').text()).toContain('16/18');
+    expect(card.find('.mm-pcard__stats').text()).toContain('任务完成');
     // 点卡片进二级页：顶栏（搜索 / 筛选）不在了，左上角「全部项目」
     await openProject(w);
     expect(sent('project.get')).toEqual([{ id: 'p1' }]);
@@ -681,7 +685,8 @@ describe('项目页签', () => {
     expect(w.find('[data-test="mm-close-blockers"]').exists()).toBe(false);
     expect(w.find('.mm-pd__desc').exists()).toBe(false);
     expect(w.find('.mm-pd__titlerow h3').attributes('title')).toBe('首批量产导入');
-    expect(w.findAll('.mm-pd__tabs [role="tab"]').map((b) => b.text().replace(/\d+$/, '').trim())).toEqual(['甘特图', '进度报告', '总结报告']);
+    // 2.3.0：决议记录从总结报告下面的折叠块挪成第四个页签
+    expect(w.findAll('.mm-pd__tabs [role="tab"]').map((b) => b.text().replace(/\d+$/, '').trim())).toEqual(['甘特图', '进度报告', '总结报告', '决议记录']);
     expect(w.find('[data-test="mm-pd-tab-gantt"]').classes()).toContain('on');
     expect(w.find('[data-test="mm-gantt"]').exists()).toBe(true);
     await w.find('[data-test="mm-pd-tab-reports"]').trigger('click');

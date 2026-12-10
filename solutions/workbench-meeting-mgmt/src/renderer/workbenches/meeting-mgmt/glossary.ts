@@ -61,7 +61,7 @@ const TERMS: Record<MmTermKey, string> = {
   'word:pendingReview': i18nT('员工交了进展，等部门负责人批准；批准前进度不变。'),
   'word:overdue': i18nT('过了截止日期还没完成。逾期是标记，不是状态。'),
   'word:dispatch': i18nT('确认执行方案后，系统把每项任务发给对应部门的负责人。'),
-  'word:support': i18nT('AI 写的任务理解与支持：怎么理解、怎么做、注意什么、交付前自查什么。随任务下发。'),
+  'word:support': i18nT('AI 写的分析建议：怎么理解、怎么做、注意什么、交付前自查什么。随任务下发。'),
   'word:arbitrate': i18nT('部门不接受任务负责人的驳回时，由项目负责人做最终决定。没挂项目的任务没有这一步。'),
   'word:closeProject': i18nT('项目里的会议和任务都办完后，项目负责人发起结项，AI 写总结，审核后归档。'),
 };

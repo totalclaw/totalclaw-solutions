@@ -165,13 +165,13 @@ onBeforeUnmount(() => { if (tick) clearInterval(tick); ro?.disconnect(); });
 .mm-prp__strip { display: flex; align-items: stretch; gap: 6px; min-width: 0; }
 .mm-prp__list { list-style: none; margin: 0; padding: 2px; display: flex; gap: 8px; flex: 1; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; }
 .mm-prp__list li { flex: 0 0 auto; scroll-snap-align: start; }
-.mm-prp__list button { width: 186px; height: 100%; display: grid; gap: 2px; padding: 9px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); text-align: start; cursor: pointer; font: inherit; color: var(--color-text-primary); }
-.mm-prp__list button:hover { border-color: var(--color-brand); }
+.mm-prp__list button { width: 186px; height: 100%; display: grid; gap: 2px; padding: 9px 12px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-4); background: var(--color-bg-card); text-align: start; cursor: pointer; font: inherit; color: var(--color-text-primary); transition: border-color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease; }
+.mm-prp__list button:hover { border-color: color-mix(in srgb, var(--color-brand) 44%, var(--color-border)); }
 .mm-prp__list button.on { border-color: var(--color-brand); background: var(--color-brand-subtle); }
 .mm-prp__list button:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
 .mm-prp__list strong { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mm-prp__list small { font-size: 12px; color: var(--color-text-secondary); white-space: nowrap; }
-.mm-prp__nav { flex: 0 0 32px; border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); color: var(--color-text-secondary); font-size: 18px; cursor: pointer; display: grid; place-items: center; }
+.mm-prp__nav { flex: 0 0 32px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-4); background: var(--color-bg-card); color: var(--color-text-secondary); font-size: 18px; cursor: pointer; display: grid; place-items: center; transition: transform var(--mm-t-fast) var(--mm-ease-out), color var(--mm-t-fast) ease, border-color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease; }
 .mm-prp__nav:hover:not(:disabled) { color: var(--color-brand); border-color: var(--color-brand); }
 .mm-prp__nav:disabled { opacity: .35; cursor: default; }
 [dir='rtl'] .mm-prp__nav i { transform: scaleX(-1); }

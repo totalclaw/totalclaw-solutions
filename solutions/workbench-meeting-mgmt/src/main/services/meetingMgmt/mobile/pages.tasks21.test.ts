@@ -201,7 +201,7 @@ describe('手机页 2.1.0 · AI「任务理解与支持」', () => {
     (window as any).mmXss = 0;
     mount('/m?t=tok#/task/t1', (a) => (a === 'boot' ? bootOf(STAFF) : a === 'people.list' ? PEOPLE : a === 'task.get' ? detail(task({ support })) : null));
     const box = await waitFor(() => $('#task-support'));
-    expect(box.querySelector('h2')!.textContent).toBe('任务理解与支持');
+    expect(box.querySelector('h2')!.textContent).toBe('AI分析建议');
     expect([...box.querySelectorAll('b')].map((b) => b.textContent)).toEqual(expect.arrayContaining(['任务理解', '怎么做', '注意事项', '交付前自查']));
     expect(box.querySelectorAll('ol li')).toHaveLength(2);
     const chk = box.querySelectorAll('li.md-chk');

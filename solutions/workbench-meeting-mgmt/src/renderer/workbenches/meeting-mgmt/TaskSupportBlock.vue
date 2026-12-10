@@ -2,7 +2,7 @@
   <section v-if="blocks.length" class="mm-tsb" :class="{ open, bare }" :data-test="bare ? undefined : 'mm-task-support'">
     <header v-if="!bare">
       <i class="ri-sparkling-2-line" aria-hidden="true"></i>
-      <h4><TermTip term="word:support">{{ $t('任务理解与支持') }}</TermTip></h4>
+      <h4><TermTip term="word:support">{{ $t('AI分析建议') }}</TermTip></h4>
       <small>{{ $t('AI 生成，任务负责人看过后随任务下发') }}</small>
     </header>
     <div class="mm-tsb__body" :class="{ clamp: !open && long && !bare }">
@@ -22,7 +22,7 @@
 
 <script setup lang="ts">
 /**
- * 「任务理解与支持」（2.1.0）：按块渲染、不用 v-html。任务详情里带标题、内容长时先收起；
+ * 「AI分析建议」（2.1.0 叫「任务理解与支持」，2.3.0 全站改名）：按块渲染、不用 v-html。任务详情里带标题、内容长时先收起；
  * bare：只要正文（方案页侧滑面板用），电脑端两处看到的排版一致。
  * 不用通用 Markdown：AI 常把「**注意事项**」紧贴在编号列表后面写，按 Markdown 会被并进上一条列表项里缩进显示。
  */

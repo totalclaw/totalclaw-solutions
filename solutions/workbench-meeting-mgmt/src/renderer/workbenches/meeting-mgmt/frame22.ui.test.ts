@@ -622,6 +622,11 @@ describe('看板「问看板」', () => {
     wrappers.push(w);
     await flushPromises();
     expect(sent('board.get')[0]![1]).toEqual({ projectId: 'p1' });
+    // 2.3.0：默认收成右下角的圆形按钮，点开才拉起会话框
+    expect(w.find('[data-test="mm-board-ask-panel"]').exists()).toBe(false);
+    await w.find('[data-test="mm-board-ask-fab"]').trigger('click');
+    expect(w.find('[data-test="mm-board-ask-panel"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-board-ask-scope"]').text()).toContain('一号项目');
     await w.find('[data-test="mm-board-ask-input"]').setValue('哪个部门逾期最多？');
     await w.find('[data-test="mm-board-ask-input"]').element.closest('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await flushPromises();
@@ -647,6 +652,7 @@ describe('看板「问看板」', () => {
     const w = mount(BoardTab, { global: { plugins: [createPinia()], mocks: { $t }, stubs: { teleport: true } } });
     wrappers.push(w);
     await flushPromises();
+    await w.find('[data-test="mm-board-ask-fab"]').trigger('click');
     await w.find('[data-test="mm-board-ask-ex-2"]').trigger('click');
     await flushPromises();
     expect(sent('assist.board.ask')).toEqual([['assist.board.ask', { question: '哪些任务在等审批？' }]]);
@@ -694,7 +700,7 @@ describe('项目页：列表模板 + 详情模板 + 当前对象', () => {
     expect(w.find('[data-test="mm-project-card-p1"]').exists()).toBe(true);
   });
 
-  it('详情：路径「全部项目 › 项目名」，状态和负责人带说明，决议记录默认收起（会议名可点）；打开 / 关闭时记当前对象', async () => {
+  it('详情：路径「全部项目 › 项目名」，状态和负责人带说明，决议记录是一个页签（会议名可点）；打开 / 关闭 / 换页签时记当前对象', async () => {
     const w = await mountProjects();
     await w.find('[data-test="mm-project-card-p1"]').trigger('click');
     await flushPromises();
@@ -703,16 +709,21 @@ describe('项目页：列表模板 + 详情模板 + 当前对象', () => {
     expect(w.find('[data-test="mm-term-project:active"]').exists()).toBe(true);
     expect(w.find('[data-test="mm-term-role:projectOwner"]').text()).toBe('负责人 林晓');
     expect(w.find('.mm-pd__meta').text()).toContain('1 位成员');
-    const rec = w.find('[data-test="mm-project-records"]');
-    expect(rec.element.tagName).toBe('DETAILS');
-    expect(rec.attributes('open')).toBeUndefined();
-    expect(w.find('[data-test="mm-project-decision-meeting-1"]').exists()).toBe(false);
+    // 2.3.0：决议记录不再折在总结报告下面，是第四个页签（带条数）；默认在甘特图，不显示
+    expect(w.find('[data-test="mm-pd-tab-decisions"]').text()).toContain('决议记录');
+    expect(w.find('[data-test="mm-pd-tab-decisions"]').text()).toContain('2');
+    expect(w.find('[data-test="mm-project-records"]').exists()).toBe(false);
     // 换内页签：当前对象跟着换（从这里去别处再返回，回到这个内页签）
     await w.find('[data-test="mm-pd-tab-summary"]').trigger('click');
     expect(mmHere.value).toEqual({ kind: 'project_summary', id: 'p1' });
+    await w.find('[data-test="mm-pd-tab-decisions"]').trigger('click');
+    expect(mmHere.value).toEqual({ kind: 'project', id: 'p1', anchor: 'decisions' });
+    const rec = w.find('[data-test="mm-project-records"]');
+    expect(rec.text()).toContain('全尺寸检验作为放行条件');
+    expect(w.find('[data-test="mm-project-decision-meeting-1"]').exists()).toBe(false); // 没有会议 id 的只显示名字、不能点
     await w.find('[data-test="mm-project-decision-meeting-0"]').trigger('click');
     expect(mmNav.value).toMatchObject({ tab: 'meetings', link: { kind: 'meeting', id: 'm3' } });
-    expect(mmHistory.value.at(-1)).toMatchObject({ tab: 'home', link: { kind: 'project_summary', id: 'p1' } });
+    expect(mmHistory.value.at(-1)).toMatchObject({ tab: 'home', link: { kind: 'project', id: 'p1', anchor: 'decisions' } });
     // 回到列表：当前对象清掉
     await w.find('[data-test="mm-projects-back"]').trigger('click');
     expect(mmHere.value).toBeNull();

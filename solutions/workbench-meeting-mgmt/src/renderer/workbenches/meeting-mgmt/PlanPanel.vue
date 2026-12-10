@@ -99,10 +99,10 @@
                     type="button"
                     class="mm-plan__ai"
                     :class="{ on: !!r.x.support?.trim() }"
-                    :title="r.x.support?.trim() ? $t('查看 / 修改这项任务的 AI 建议') : $t('还没有 AI 建议，点开可以生成')"
+                    :title="r.x.support?.trim() ? $t('查看 / 修改这项任务的AI分析建议') : $t('还没有AI分析建议，点开可以生成')"
                     :data-test="`mm-plan-ai-${r.i}`"
                     @click="openSupport(r.x.id)"
-                  ><i :class="supportBusyId === r.x.id ? 'ri-loader-4-line spin' : 'ri-lightbulb-flash-line'" aria-hidden="true"></i>{{ $t('AI 建议') }}</button>
+                  ><i :class="supportBusyId === r.x.id ? 'ri-loader-4-line spin' : 'ri-lightbulb-flash-line'" aria-hidden="true"></i>{{ $t('AI分析建议') }}</button>
                 </div>
               </td>
               <td :data-test="`mm-plan-deptcell-${r.i}`">
@@ -168,10 +168,10 @@
                       type="button"
                       class="mm-plan__ai"
                       :class="{ on: !!r.x.support?.trim() }"
-                      :title="r.x.support?.trim() ? $t('查看 / 修改这项任务的 AI 建议') : $t('还没有 AI 建议，点开可以生成')"
+                      :title="r.x.support?.trim() ? $t('查看 / 修改这项任务的AI分析建议') : $t('还没有AI分析建议，点开可以生成')"
                       :data-test="`mm-plan-ai-${r.i}`"
                       @click="openSupport(r.x.id)"
-                    ><i :class="supportBusyId === r.x.id ? 'ri-loader-4-line spin' : 'ri-lightbulb-flash-line'" aria-hidden="true"></i>{{ $t('AI 建议') }}</button>
+                    ><i :class="supportBusyId === r.x.id ? 'ri-loader-4-line spin' : 'ri-lightbulb-flash-line'" aria-hidden="true"></i>{{ $t('AI分析建议') }}</button>
                   </div>
                 </td>
                 <td class="mm-plan__to">
@@ -789,9 +789,11 @@ onMounted(async () => {
 */
 .mm-plan__dock {
   position: sticky; bottom: -26px; z-index: 2; display: grid; gap: 8px; min-width: 0;
-  margin: 0 -26px -26px; padding: 10px 26px 14px; background: var(--color-bg-card);
-  border-top: 1px solid var(--color-border); border-radius: 0 0 var(--radius-6) var(--radius-6);
-  box-shadow: 0 -12px 20px -16px rgb(0 0 0 / 0.35);
+  margin: 0 -26px -26px; padding: 10px 26px 14px;
+  background: color-mix(in srgb, var(--color-bg-card) 94%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--mm-line-soft, var(--color-border-subtle)); border-radius: 0 0 var(--radius-6) var(--radius-6);
+  box-shadow: 0 -10px 20px -16px color-mix(in srgb, var(--color-text-primary) 28%, transparent);
 }
 .mm-plan__dock .ss-note, .mm-plan__dock .mm-plan__problems { margin: 0; }
 .mm-plan__dock .mm-plan__problems { max-height: 96px; overflow-y: auto; }
@@ -813,27 +815,28 @@ onMounted(async () => {
 .mm-plan__owner i { color: var(--color-brand); font-size: 18px; }
 .mm-plan__owner span { flex: 1; min-width: 220px; }
 .mm-plan__owner .mm-plan__owner-pick { flex: 1 1 320px; max-width: 560px; }
-.mm-plan__summary { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); }
+.mm-plan__summary { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--mm-line-soft, var(--color-border-subtle)); border-radius: var(--radius-4); background: color-mix(in srgb, var(--color-bg-hover) 28%, var(--color-bg-card)); }
 .mm-plan__sumhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: var(--font-size-md); }
 .mm-plan__md { font-size: var(--font-size-md); line-height: 1.7; }
 .mm-plan__md :deep(p) { margin: 0 0 6px; }
 .mm-plan__md :deep(ul), .mm-plan__md :deep(ol) { margin: 0 0 6px; padding-inline-start: 20px; }
-.mm-plan__textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: var(--radius-3); border: 1px solid var(--color-brand); background: var(--color-bg-input); color: var(--color-text-primary); font: inherit; font-size: var(--font-size-md); line-height: 1.6; resize: vertical; }
+.mm-plan__textarea { width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: var(--mm-ctl-r, 8px); border: 1px solid var(--mm-line, var(--color-border)); background: var(--mm-ctl-bg, var(--color-bg-input)); color: var(--color-text-primary); font: inherit; font-size: 13px; line-height: 1.6; resize: vertical; }
 /* 部门标签（按部门切换） */
-.mm-plan__dtabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.mm-plan__dtabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .mm-plan__dtab {
-  position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: var(--radius-3);
-  border: 1px solid var(--color-border); background: var(--color-bg-card); color: var(--color-text-primary); font: inherit; font-size: 13px; cursor: pointer;
+  position: relative; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 13px; border-radius: var(--radius-pill);
+  border: 1px solid var(--mm-line, var(--color-border)); background: var(--color-bg-card); color: var(--color-text-secondary); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer;
+  transition: transform var(--mm-t-fast) var(--mm-ease-out), border-color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease;
 }
-.mm-plan__dtab:hover { border-color: color-mix(in srgb, var(--color-brand) 45%, var(--color-border)); }
-.mm-plan__dtab .n { font-size: 11.5px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
-.mm-plan__dtab.on { background: var(--color-text-primary); border-color: var(--color-text-primary); color: var(--color-bg-card); font-weight: 700; }
-.mm-plan__dtab.on .n { color: color-mix(in srgb, var(--color-bg-card) 75%, transparent); }
+.mm-plan__dtab:hover:not(.on) { border-color: color-mix(in srgb, var(--color-brand) 42%, var(--color-border)); color: var(--color-text-primary); }
+.mm-plan__dtab .n { font-size: 11.5px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.mm-plan__dtab.on { background: var(--color-text-primary); border-color: var(--color-text-primary); color: var(--color-bg-card); font-weight: 600; }
+.mm-plan__dtab.on .n { color: inherit; opacity: .75; }
 .mm-plan__dtab .dot { position: absolute; top: 4px; inset-inline-end: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--color-warning); }
 /* 每个部门一张卡片 */
-.mm-plan__dcard { border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); overflow: hidden; }
+.mm-plan__dcard { border: 1px solid var(--mm-line-soft, var(--color-border-subtle)); border-radius: var(--radius-4); background: var(--color-bg-card); overflow: hidden; }
 .mm-plan__dcard .ss-table-wrap { border: none; border-radius: 0; }
-.mm-plan__dhead { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--color-border); flex-wrap: wrap; }
+.mm-plan__dhead { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--mm-line-soft, var(--color-border-subtle)); background: color-mix(in srgb, var(--color-bg-hover) 40%, var(--color-bg-card)); flex-wrap: wrap; }
 .mm-plan__dhead b { font-size: 15px; }
 .mm-plan__dico {
   width: 30px; height: 30px; border-radius: var(--radius-3); display: grid; place-items: center; flex: none;

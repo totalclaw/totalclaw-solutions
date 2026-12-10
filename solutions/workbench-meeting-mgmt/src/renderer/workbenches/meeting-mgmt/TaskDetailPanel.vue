@@ -5,7 +5,7 @@
     <p v-if="error" class="ss-note danger mm-td__err"><i class="ri-error-warning-line"></i>{{ error }}</p>
 
     <template v-if="data && task">
-      <!-- ① 概要：它是什么、到了哪一步、和谁有关、属于哪个项目 / 会议 -->
+      <!-- ① 概要：它是什么、到了哪一步、和谁有关、进度、属于哪个项目 / 会议 -->
       <header class="mm-td__head" data-test="mm-td-summary">
         <!-- 弹窗盖住了页签下的「返回」：从别处点进这个任务时，弹窗里也给一个（2.2.0） -->
         <button v-if="inDialog && mmBackLabel" type="button" class="mm-td__back" data-test="mm-td-back" @click="mmBack()">
@@ -23,8 +23,22 @@
         <dl class="mm-td__facts">
           <div>
             <dt><TermTip term="role:owner">{{ $t('任务负责人') }}</TermTip></dt>
+            <!-- 人多了不折行（2.3.0）：一行摆前两位，其余收成「+N」，点开看全部 -->
             <dd class="mm-td__chips" data-test="mm-td-owners">
-              <PersonChip v-for="o in owners" :key="o.id" :name="o.name" :dept="o.deptName" />
+              <PersonChip v-for="o in ownersShown" :key="o.id" :name="o.name" :dept="ownersMore.length ? undefined : o.deptName" />
+              <span v-if="ownersMore.length" class="mm-td__more-wrap">
+                <button
+                  type="button"
+                  class="mm-td__more"
+                  :aria-expanded="ownersOpen"
+                  :title="owners.map((o) => o.name).join(listSep)"
+                  data-test="mm-td-owners-more"
+                  @click="ownersOpen = !ownersOpen"
+                >+{{ ownersMore.length }}</button>
+                <span v-if="ownersOpen" class="mm-td__owners-pop" role="list" data-test="mm-td-owners-pop">
+                  <PersonChip v-for="o in owners" :key="o.id" role="listitem" :name="o.name" :dept="o.deptName" />
+                </span>
+              </span>
               <span v-if="!owners.length">—</span>
             </dd>
           </div>
@@ -35,7 +49,7 @@
           <div :data-test="execIsLead ? undefined : 'mm-td-meta-exec'">
             <dt><TermTip term="role:executor">{{ $t('执行人') }}</TermTip></dt>
             <dd data-test="mm-td-exec">
-              <span v-if="execIsLead" class="ss-muted">{{ $t('部门负责人自己') }}</span>
+              <span v-if="execIsLead" class="ss-muted" :title="$t('还没指派给员工，由部门负责人自己执行')">-</span>
               <PersonChip v-else :name="task.assigneeName" :dept="task.deptName" />
             </dd>
           </div>
@@ -63,20 +77,37 @@
           </div>
           <div>
             <dt>{{ $t('来源会议') }}</dt>
-            <dd class="mm-td__linkrow" data-test="mm-td-meeting">
+            <dd data-test="mm-td-meeting">
               <button v-if="task.meetingId" type="button" class="mm-td__chip" :title="task.meetingTitle" data-test="mm-td-meeting-link" @click="openLink({ kind: 'meeting', id: task.meetingId })">
                 <i class="ri-team-line" aria-hidden="true"></i><span>{{ task.meetingTitle || '—' }}</span>
               </button>
               <span v-else class="ss-muted">{{ $t('未关联会议') }}</span>
-              <button v-if="can.link && !form" type="button" class="ss-link sm" data-test="mm-td-link-edit" @click="openForm('link')"><i class="ri-links-line" aria-hidden="true"></i>{{ $t('修改关联') }}</button>
+            </dd>
+          </div>
+          <!-- 当前进度（2.3.0 从正文挪上来，和起止日期、截止日期放在一起看） -->
+          <div data-test="mm-td-progress-now">
+            <dt>{{ $t('当前进度') }}</dt>
+            <dd class="mm-td__progfact">
+              <span class="mm-td__prog"><i class="mm-bar" :class="{ bad: task.overdue }"><b :style="{ width: `${pct(task.percent)}%` }"></b></i><em>{{ pct(task.percent) }}%</em></span>
+              <small v-if="task.doneAt" class="mm-td__last">{{ $t('完成于') }} {{ fmtMs(task.doneAt) }}</small>
+              <small v-else-if="lastLog" class="mm-td__last">{{ $t('最近更新') }} · {{ nameOf(data.names, lastLog.by, lastLog.by) }} · {{ fmtMdHm(lastLog.at) }}</small>
             </dd>
           </div>
         </dl>
       </header>
 
       <div class="mm-td__body" data-test="mm-td-content">
-        <!-- ② 正文 · 现在要处理的：我的下一步放最前（待审批的进展、处理中的异议、我能做的动作和它的表单） -->
+        <!-- ② 参考信息：先看清要做到什么程度、AI 怎么建议，再决定怎么处理（2.3.0：处理动作排在参考信息之后） -->
+        <section class="mm-td__sec" data-test="mm-td-standard">
+          <h4>{{ $t('交付标准') }}</h4>
+          <p class="pre">{{ task.standard || '—' }}</p>
+          <SubmissionCheckAssist v-if="canAcceptCheck" :task-id="taskId" data-test="mm-td-accept-check" />
+        </section>
+        <TaskSupportBlock :text="task.support" />
+
+        <!-- ③ 现在要处理的：待审批的进展、立着的驳回、处理中的异议、正在填的表单（按钮都在底部操作条里） -->
         <section v-if="hasNow" class="mm-td__now" data-test="mm-td-now">
+          <h4 class="mm-td__now-title"><i class="ri-flashlight-line" aria-hidden="true"></i>{{ $t('现在要处理') }}</h4>
           <!-- 员工交的、等部门负责人审批的进展（2.1.0） -->
           <section v-if="pending" class="mm-td__pending" data-test="mm-td-pending">
             <header>
@@ -91,34 +122,23 @@
               <!-- AI 对照交付标准核对（2.2.0）：只给审批人；「用作驳回理由」只填进下面的驳回原因，驳不驳还是点按钮 -->
               <SubmissionCheckAssist :task-id="taskId" :submission-id="pending.id" can-reject @use-reject="useRejectDraft" />
               <label v-if="rejecting" class="ss-field"><span>{{ $t('驳回原因') }}</span><textarea ref="rejectEl" v-model="rejectReason" rows="2" maxlength="500" :placeholder="$t('哪里不对、要补什么')" data-test="mm-td-reject-reason"></textarea></label>
-              <div class="ss-actions">
-                <template v-if="!rejecting">
-                  <button type="button" class="ss-btn primary sm" :disabled="busy" data-test="mm-td-approve" @click="review('approve')"><i class="ri-check-line"></i>{{ $t('批准') }}</button>
-                  <button type="button" class="ss-btn sm" :disabled="busy" data-test="mm-td-reject" @click="rejecting = true"><i class="ri-arrow-go-back-line"></i>{{ $t('驳回…') }}</button>
-                </template>
-                <template v-else>
-                  <button type="button" class="ss-btn sm danger" :disabled="busy || !rejectReason.trim()" data-test="mm-td-reject-submit" @click="review('reject')">{{ $t('确认驳回') }}</button>
-                  <button type="button" class="ss-link" @click="rejecting = false">{{ $t('取消') }}</button>
-                </template>
-              </div>
             </div>
           </section>
 
-          <!-- 处理中的异议：当前分歧和轮到我的操作（以往的异议、变更记录在下面「记录与历史」里） -->
-          <ObjectionPanel v-if="openObjection" part="current" :task="task" :can="data.can" :names="data.names" @changed="afterAction" />
+          <!-- 上次交的进展被驳回、之后还没有新的进展：原因放在这里（执行人重交时要看） -->
+          <section v-if="standingRejection" class="mm-td__rejected" data-test="mm-td-rejected-now">
+            <header>
+              <span class="mm-tag bad">{{ $t('已驳回') }}</span>
+              <b>{{ standingRejection.kind === 'complete' ? $t('完成申请') : $t('进展 {n}%', { n: pct(standingRejection.percent) }) }}</b>
+              <time>{{ fmtMdHm(standingRejection.at) }}</time>
+            </header>
+            <p class="mm-tl__note">{{ $t('{name}驳回：{reason}', { name: nameOf(data.names, standingRejection.review?.by || '', standingRejection.review?.by || ''), reason: standingRejection.review?.reason || '' }) }}</p>
+          </section>
 
-          <!-- 我现在能做的（按钮只按 task.get 的 can 显示；主要的下一步排最前） -->
-          <div v-if="hasActions && !form" class="mm-td__actions" data-test="mm-td-actions">
-            <span class="mm-td__cap">{{ $t('你现在可以') }}</span>
-            <button v-if="can.accept" type="button" class="ss-btn primary" :disabled="busy" data-test="mm-task-accept" @click="accept"><i class="ri-checkbox-circle-line"></i>{{ $t('接收任务') }}</button>
-            <button v-if="can.progress" type="button" class="ss-btn primary" :disabled="busy" data-test="mm-task-progress" @click="openForm('progress')"><i class="ri-line-chart-line"></i>{{ $t('更新进度') }}</button>
-            <button v-if="can.complete" type="button" class="ss-btn" :disabled="busy" data-test="mm-task-complete" @click="openForm('complete')"><i class="ri-check-double-line"></i>{{ $t('标记完成') }}</button>
-            <button v-if="can.object" type="button" class="ss-btn" :disabled="busy" data-test="mm-task-object" @click="openForm('raise')"><i class="ri-question-answer-line"></i>{{ $t('提出异议') }}</button>
-            <button v-if="can.change" type="button" class="ss-btn ghost" :disabled="busy" data-test="mm-task-change" @click="openForm('raise')"><i class="ri-edit-2-line"></i>{{ $t('申请变更') }}</button>
-            <button v-if="can.assign" type="button" class="ss-btn" :disabled="busy" data-test="mm-task-assign" @click="openForm('assign')"><i class="ri-user-shared-line"></i>{{ assignAsLead ? $t('转给员工') : $t('改派') }}</button>
-          </div>
+          <!-- 处理中的异议：当前分歧；轮到我的操作按钮送进底部操作条 -->
+          <ObjectionPanel v-if="openObjection" part="current" :task="task" :can="data.can" :names="data.names" :bar-target="`#${obBarId}`" @changed="afterAction" />
 
-          <!-- 动作表单 -->
+          <!-- 动作表单：只放要填的内容，提交 / 取消在底部操作条 -->
           <section v-if="form === 'progress'" class="mm-td__form" data-test="mm-form-progress">
             <h4>{{ $t('更新进度') }}</h4>
             <ProgressDraftAssist :task-id="taskId" kind="progress" :can-complete="!!can.complete" @fill="fillProgress" @to-complete="switchToComplete" />
@@ -136,10 +156,6 @@
             <label class="ss-field"><span>{{ $t('说明') }}</span><textarea v-model="progressForm.note" rows="3" :placeholder="$t('这周做了什么、遇到什么问题')" data-test="mm-progress-note"></textarea></label>
             <ProgressAttachInput ref="attachRef" :disabled="busy" />
             <p v-if="needsReview" class="ss-note" data-test="mm-progress-review-hint"><i class="ri-shield-check-line"></i>{{ $t('提交后需要 {name} 审批，通过后才生效', { name: reviewerNames }) }}</p>
-            <div class="ss-actions">
-              <button type="button" class="ss-btn primary sm" :disabled="busy" data-test="mm-progress-submit" @click="submitProgress"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-check-line'"></i>{{ $t('提交进度') }}</button>
-              <button type="button" class="ss-link" @click="form = ''">{{ $t('取消') }}</button>
-            </div>
           </section>
 
           <section v-if="form === 'assign'" class="mm-td__form" data-test="mm-form-assign">
@@ -151,10 +167,6 @@
               <PersonSearchSelect v-model="assignForm.to" :people="people" :exclude="[task.assigneeId]" :aria-label="$t('指派给')" data-test="mm-assign-select" />
             </label>
             <label class="ss-field"><span>{{ $t('说明（可选）') }}</span><textarea v-model="assignForm.note" rows="2" maxlength="200" :placeholder="$t('为什么交给对方、需要注意什么')" data-test="mm-assign-note"></textarea></label>
-            <div class="ss-actions">
-              <button type="button" class="ss-btn primary sm" :disabled="busy || !assignForm.to" data-test="mm-assign-submit" @click="submitAssign"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-user-shared-line'"></i>{{ $t('确认指派') }}</button>
-              <button type="button" class="ss-link" @click="form = ''">{{ $t('取消') }}</button>
-            </div>
           </section>
 
           <section v-if="form === 'complete'" class="mm-td__form" data-test="mm-form-complete">
@@ -164,30 +176,16 @@
             <label class="ss-field"><span>{{ $t('完成说明（可选）') }}</span><textarea v-model="completeNote" rows="3" :placeholder="$t('交付物放在哪里、和交付标准的对照')" data-test="mm-complete-note"></textarea></label>
             <ProgressAttachInput ref="attachRef" :disabled="busy" :seed="attachSeed" />
             <p v-if="needsReview" class="ss-note" data-test="mm-complete-review-hint"><i class="ri-shield-check-line"></i>{{ $t('提交后需要 {name} 审批，通过后才算完成', { name: reviewerNames }) }}</p>
-            <div class="ss-actions">
-              <button type="button" class="ss-btn primary sm" :disabled="busy" data-test="mm-complete-submit" @click="submitComplete"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-check-double-line'"></i>{{ $t('确认完成') }}</button>
-              <button type="button" class="ss-link" @click="form = ''">{{ $t('取消') }}</button>
-            </div>
           </section>
 
           <section v-if="form === 'link'" class="mm-td__form" data-test="mm-form-link">
             <h4>{{ $t('修改任务关联') }}</h4>
             <p class="ss-muted">{{ $t('任务可以不挂项目、不关联会议；只能挂到你所在的、进行中的项目。') }}</p>
-            <label class="ss-field"><span>{{ $t('所属项目') }}</span>
-              <select v-model="linkForm.projectId" data-test="mm-link-project">
-                <option value="">{{ $t('不挂项目') }}</option>
-                <option v-for="p in linkOptions.projects" :key="p.id" :value="p.id">{{ p.name }}</option>
-              </select>
-            </label>
-            <label class="ss-field"><span>{{ $t('来源会议') }}</span>
-              <select v-model="linkForm.meetingId" data-test="mm-link-meeting">
-                <option value="">{{ $t('不关联会议') }}</option>
-                <option v-for="m in linkOptions.meetings" :key="m.id" :value="m.id">{{ m.title }}</option>
-              </select>
-            </label>
-            <div class="ss-actions">
-              <button type="button" class="ss-btn primary sm" :disabled="busy" data-test="mm-link-submit" @click="submitLink"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-check-line'"></i>{{ $t('保存') }}</button>
-              <button type="button" class="ss-link" @click="form = ''">{{ $t('取消') }}</button>
+            <div class="ss-field"><span>{{ $t('所属项目') }}</span>
+              <OptionSelect v-model="linkForm.projectId" :options="linkProjectOpts" :none-label="$t('不挂项目')" icon="ri-folder-3-line" :placeholder="$t('搜索项目名称')" :aria-label="$t('所属项目')" data-test="mm-link-project" />
+            </div>
+            <div class="ss-field"><span>{{ $t('来源会议') }}</span>
+              <OptionSelect v-model="linkForm.meetingId" :options="linkMeetingOpts" :none-label="$t('不关联会议')" icon="ri-team-line" :placeholder="$t('搜索会议名称')" :aria-label="$t('来源会议')" data-test="mm-link-meeting" />
             </div>
           </section>
 
@@ -202,112 +200,95 @@
             <label class="ss-field"><span>{{ $t('原因') }}</span><textarea v-model="raiseForm.reason" rows="3" :placeholder="$t('为什么按原方案做不了')" data-test="mm-raise-reason"></textarea></label>
             <label class="ss-field"><span>{{ $t('建议') }}</span><textarea v-model="raiseForm.suggestion" rows="2" :placeholder="$t('你建议怎么调整')" data-test="mm-raise-suggestion"></textarea></label>
             <label v-if="raiseForm.target === 'time'" class="ss-field"><span>{{ $t('建议的新截止日') }}</span><DateInput v-model="raiseForm.suggestedDue" :min="todayIso()" data-test="mm-raise-due" /></label>
-            <div class="ss-actions">
-              <button type="button" class="ss-btn primary sm" :disabled="busy || !raiseForm.reason.trim() || !raiseForm.suggestion.trim()" data-test="mm-raise-submit" @click="submitRaise"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-send-plane-line'"></i>{{ $t('提交') }}</button>
-              <button type="button" class="ss-link" @click="form = ''">{{ $t('取消') }}</button>
-            </div>
           </section>
         </section>
 
-        <!-- ② 正文 · 当前进度 -->
-        <section class="mm-td__sec" data-test="mm-td-progress-now">
-          <h4>{{ $t('当前进度') }}</h4>
-          <div class="mm-td__prog"><i class="mm-bar" :class="{ bad: task.overdue }"><b :style="{ width: `${pct(task.percent)}%` }"></b></i><em>{{ pct(task.percent) }}%</em></div>
-          <p v-if="task.doneAt" class="mm-td__last">{{ $t('完成于') }} {{ fmtMs(task.doneAt) }}</p>
-          <p v-else-if="lastLog" class="mm-td__last">{{ $t('最近更新') }} · {{ nameOf(data.names, lastLog.by, lastLog.by) }} · {{ fmtMdHm(lastLog.at) }}</p>
-          <!-- 上次交的进展被驳回、之后还没有新的进展：原因放在这里（执行人重交时要看） -->
-          <section v-if="standingRejection" class="mm-td__rejected" data-test="mm-td-rejected-now">
-            <header>
-              <span class="mm-tag bad">{{ $t('已驳回') }}</span>
-              <b>{{ standingRejection.kind === 'complete' ? $t('完成申请') : $t('进展 {n}%', { n: pct(standingRejection.percent) }) }}</b>
-              <time>{{ fmtMdHm(standingRejection.at) }}</time>
-            </header>
-            <p class="mm-tl__note">{{ $t('{name}驳回：{reason}', { name: nameOf(data.names, standingRejection.review?.by || '', standingRejection.review?.by || ''), reason: standingRejection.review?.reason || '' }) }}</p>
-          </section>
-        </section>
-
-        <!-- ② 正文 · 交付标准（任务负责人看已完成的任务：AI 验收核对） -->
-        <section class="mm-td__sec" data-test="mm-td-standard">
-          <h4>{{ $t('交付标准') }}</h4>
-          <p class="pre">{{ task.standard || '—' }}</p>
-          <SubmissionCheckAssist v-if="canAcceptCheck" :task-id="taskId" data-test="mm-td-accept-check" />
-        </section>
-
-        <!-- ② 正文 · 任务理解与支持 -->
-        <TaskSupportBlock :text="task.support" />
-
-        <!-- ③ 记录与历史：默认收起，点开看（进度记录、被驳回的提交、以往的异议、变更记录） -->
-        <section class="mm-td__records" :class="{ open: recordsOpen }" data-test="mm-td-records">
-          <header>
-            <button
-              type="button"
-              class="mm-td__rec-toggle"
-              :aria-expanded="recordsOpen"
-              :aria-controls="recordsId"
-              data-test="mm-td-records-toggle"
-              @click="recordsOpen = !recordsOpen"
-            >
-              <i :class="recordsOpen ? 'ri-arrow-down-s-line' : 'ri-arrow-right-s-line'" aria-hidden="true"></i>
-              {{ $t('记录与历史') }}<em data-test="mm-td-records-count">{{ recordCount }}</em>
-            </button>
-            <div class="mm-td__rec-tabs" role="tablist" :aria-label="$t('记录与历史')">
+        <!-- ④ 动态（2.3.0）：下发、接收、进度、驳回、指派、催办、异议与变更合成一条时间线，新的在前；默认看最近几条 -->
+        <section class="mm-td__feed" data-test="mm-td-records">
+          <header class="mm-td__feed-head">
+            <h4>{{ $t('动态') }}<em data-test="mm-td-records-count">{{ timeline.length }}</em></h4>
+            <div class="mm-td__rec-tabs" role="tablist" :aria-label="$t('动态')">
               <button
-                v-for="tb in REC_TABS"
+                v-for="tb in FEED_TABS"
                 :key="tb.key"
                 type="button"
                 role="tab"
-                :aria-selected="recordsOpen && recTab === tb.key"
-                :aria-controls="recordsId"
-                :class="{ on: recordsOpen && recTab === tb.key }"
+                :aria-selected="feedTab === tb.key"
+                :class="{ on: feedTab === tb.key }"
                 :data-test="`mm-td-tab-${tb.key}`"
-                @click="showRecords(tb.key)"
-              >{{ tb.title }}<em>{{ tb.key === 'progress' ? progressRecordCount : objectionRecordCount }}</em></button>
+                @click="feedTab = tb.key; feedAll = false"
+              >{{ tb.title }}<em>{{ feedCount(tb.key) }}</em></button>
             </div>
           </header>
-          <div v-show="recordsOpen" :id="recordsId" class="mm-td__rec-body">
-            <div v-show="recTab === 'progress'" class="mm-td__log" data-test="mm-td-progress-records">
-              <section v-for="r in rejectedHistory" :key="r.id" class="mm-td__rejected" :data-test="`mm-td-rejected-${r.id}`">
-                <header>
-                  <span class="mm-tag bad">{{ $t('已驳回') }}</span>
-                  <b>{{ r.kind === 'complete' ? $t('完成申请') : $t('进展 {n}%', { n: pct(r.percent) }) }}</b>
-                  <time>{{ fmtMdHm(r.at) }}</time>
-                </header>
-                <p class="mm-tl__note">{{ $t('{name}驳回：{reason}', { name: nameOf(data.names, r.review?.by || '', r.review?.by || ''), reason: r.review?.reason || '' }) }}</p>
-              </section>
-              <p v-if="!progressLog.length" class="ss-empty">{{ $t('还没有进度记录') }}</p>
-              <ol v-else class="mm-tl">
-                <li v-for="(p, i) in progressLog" :key="p.id || i">
-                  <i class="mm-tl__dot" aria-hidden="true"></i>
-                  <div>
-                    <p><b>{{ nameOf(data.names, p.by, p.by) }}</b> {{ $t('更新进度到 {n}%', { n: pct(p.percent) }) }} · <span class="mm-tag sm" :class="statusTone(p.status)">{{ TASK_STATUS_LABEL[p.status] }}</span></p>
-                    <p v-if="p.note" class="mm-tl__note">{{ p.note }}</p>
-                    <ProgressAttachments :task-id="taskId" :attachments="p.attachments" :links="p.links" :lazy="!(recordsOpen && recTab === 'progress')" />
-                    <p v-if="p.review" class="mm-tl__review">{{ $t('{name}审批通过', { name: nameOf(data.names, p.review.by, p.review.by) }) }}</p>
-                    <time>{{ fmtMdHm(p.at) }}</time>
-                  </div>
-                </li>
-              </ol>
-              <dl class="mm-td__times">
-                <dt>{{ $t('下发时间') }}</dt><dd>{{ fmtMs(task.createdAt) }}</dd>
-                <template v-if="task.acceptedAt"><dt>{{ $t('接收时间') }}</dt><dd>{{ fmtMs(task.acceptedAt) }}</dd></template>
-                <template v-if="task.doneAt"><dt>{{ $t('完成于') }}</dt><dd>{{ fmtMs(task.doneAt) }}</dd></template>
-              </dl>
-            </div>
-            <ObjectionPanel v-show="recTab === 'objection'" part="records" :task="task" :can="data.can" :names="data.names" @changed="afterAction" />
-          </div>
+          <p v-if="!feedList.length" class="mm-td__feed-empty">{{ feedTab === 'objection' ? $t('没有异议和变更') : $t('还没有记录') }}</p>
+          <ol v-else class="mm-feed" :data-test="`mm-td-feed-${feedTab}`">
+            <li v-for="it in feedShown" :key="it.key" class="mm-feed__item" :class="`k-${it.kind}`" :data-test="it.kind === 'rejected' && it.rejected ? `mm-td-rejected-${it.rejected.id}` : `mm-td-feed-${it.kind}`">
+              <span class="mm-feed__ico" aria-hidden="true"><i :class="FEED_ICON[it.kind]"></i></span>
+              <div class="mm-feed__body">
+                <p class="mm-feed__line">
+                  <b v-if="it.by">{{ nameOf(data.names, it.by, it.by) }}</b>
+                  <span>{{ feedText(it) }}</span>
+                  <span v-if="it.log && it.kind === 'progress'" class="mm-tag sm" :class="statusTone(it.log.status)">{{ TASK_STATUS_LABEL[it.log.status] }}</span>
+                  <time>{{ fmtMdHm(it.at) }}</time>
+                </p>
+                <p v-if="it.kind === 'rejected' && it.rejected" class="mm-feed__note bad">{{ $t('{name}驳回：{reason}', { name: nameOf(data.names, it.rejected.review?.by || '', it.rejected.review?.by || ''), reason: it.rejected.review?.reason || '' }) }}</p>
+                <p v-if="it.note" class="mm-feed__note">{{ it.note }}</p>
+                <ProgressAttachments v-if="it.log" :task-id="taskId" :attachments="it.log.attachments" :links="it.log.links" />
+                <p v-if="it.log?.review" class="mm-feed__ok">{{ $t('{name}审批通过', { name: nameOf(data.names, it.log.review.by, it.log.review.by) }) }}</p>
+              </div>
+            </li>
+          </ol>
+          <button v-if="feedList.length > FEED_LIMIT" type="button" class="ss-link mm-td__feed-more" :aria-expanded="feedAll" data-test="mm-td-records-toggle" @click="feedAll = !feedAll">
+            {{ feedAll ? $t('收起') : $t('查看全部 {n} 条', { n: feedList.length }) }}<i :class="feedAll ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'" aria-hidden="true"></i>
+          </button>
         </section>
       </div>
+
+      <!--
+        ⑤ 底部固定操作条（2.3.0 标准）：这个任务上能点的按钮都在这里，不夹在信息流里 ——
+        平时是「你现在可以」的动作；打开了表单就换成这个表单的提交 / 取消；异议的操作由 ObjectionPanel 送进右边那一格。
+      -->
+      <footer v-show="hasBar" class="mm-td__bar" data-test="mm-td-bar">
+        <div class="mm-td__bar-own" data-test="mm-td-actions">
+          <template v-if="form">
+            <button type="button" class="ss-btn primary" :disabled="busy || !formReady" :data-test="FORM_SUBMIT_TEST[form]" @click="submitForm"><i :class="busy ? 'ri-loader-4-line spin' : FORM_SUBMIT_ICON[form]"></i>{{ formSubmitLabel }}</button>
+            <button type="button" class="ss-btn ghost" :disabled="busy" data-test="mm-td-form-cancel" @click="form = ''">{{ $t('取消') }}</button>
+          </template>
+          <template v-else-if="rejecting && pending && can.approveProgress">
+            <button type="button" class="ss-btn danger" :disabled="busy || !rejectReason.trim()" data-test="mm-td-reject-submit" @click="review('reject')">{{ $t('确认驳回') }}</button>
+            <button type="button" class="ss-btn ghost" :disabled="busy" data-test="mm-td-reject-cancel" @click="rejecting = false">{{ $t('取消') }}</button>
+          </template>
+          <template v-else>
+            <span v-if="hasOwnActions" class="mm-td__cap">{{ $t('你现在可以') }}</span>
+            <template v-if="pending && can.approveProgress">
+              <button type="button" class="ss-btn primary" :disabled="busy" data-test="mm-td-approve" @click="review('approve')"><i class="ri-check-line"></i>{{ $t('批准') }}</button>
+              <button type="button" class="ss-btn" :disabled="busy" data-test="mm-td-reject" @click="startReject"><i class="ri-arrow-go-back-line"></i>{{ $t('驳回…') }}</button>
+            </template>
+            <button v-if="can.accept" type="button" class="ss-btn primary" :disabled="busy" data-test="mm-task-accept" @click="accept"><i class="ri-checkbox-circle-line"></i>{{ $t('接收任务') }}</button>
+            <button v-if="can.progress" type="button" class="ss-btn primary" :disabled="busy" data-test="mm-task-progress" @click="openForm('progress')"><i class="ri-line-chart-line"></i>{{ $t('更新进度') }}</button>
+            <button v-if="can.complete" type="button" class="ss-btn" :disabled="busy" data-test="mm-task-complete" @click="openForm('complete')"><i class="ri-check-double-line"></i>{{ $t('标记完成') }}</button>
+            <button v-if="can.object" type="button" class="ss-btn" :disabled="busy" data-test="mm-task-object" @click="openForm('raise')"><i class="ri-question-answer-line"></i>{{ $t('提出异议') }}</button>
+            <button v-if="can.change" type="button" class="ss-btn" :disabled="busy" data-test="mm-task-change" @click="openForm('raise')"><i class="ri-edit-2-line"></i>{{ $t('申请变更') }}</button>
+            <button v-if="can.assign" type="button" class="ss-btn" :disabled="busy" data-test="mm-task-assign" @click="openForm('assign')"><i class="ri-user-shared-line"></i>{{ assignAsLead ? $t('转给员工') : $t('改派') }}</button>
+          </template>
+        </div>
+        <div :id="obBarId" class="mm-td__bar-ext"></div>
+        <span class="mm-td__bar-grow"></span>
+        <button v-if="can.link && !form && !rejecting" type="button" class="ss-btn ghost" :disabled="busy" data-test="mm-td-link-edit" @click="openForm('link')"><i class="ri-links-line" aria-hidden="true"></i>{{ $t('修改关联') }}</button>
+      </footer>
     </template>
   </aside>
 </template>
 
 <script setup lang="ts">
 /**
- * 任务详情（任务页弹窗里）。2.2.0 信息组织：和会议、项目详情一样分三层，学一次就会看所有详情 ——
- *  ① 概要：归属路径（项目 › 会议 › 任务，没挂的那一级不显示）、状态 / 逾期 / 待审批（悬停有一句话说明）、标题、
- *     三个角色（任务负责人 / 部门负责人 / 执行人）、起止日期、所属项目与来源会议（修改关联）；
- *  ② 正文：现在要处理的（待审批的进展、处理中的异议、我能做的动作和它的表单，我的下一步排最前）、当前进度、交付标准、任务理解与支持；
- *  ③ 记录与历史：进度记录、被驳回的提交、以往的异议、变更记录，默认收起、标着条数，点开看。
+ * 任务详情（任务页弹窗里）。2.3.0 信息组织（用户 2026-12-09 定）：
+ *  ① 概要：归属路径（项目 › 会议 › 任务）、状态 / 逾期 / 待审批（悬停有一句话说明）、标题、
+ *     三个角色（任务负责人人多时一行摆两位、其余收成 +N）、起止日期、所属项目与来源会议、当前进度；
+ *  ② 参考信息：交付标准、AI分析建议 —— 处理动作要在看完这些之后做，所以排在它们后面；
+ *  ③ 现在要处理的：待审批的进展、立着的驳回、处理中的异议、正在填的表单（只有要填的内容）；
+ *  ④ 动态：下发、接收、进度、驳回、指派、催办、异议与变更合成一条时间线，新的在前，默认看最近几条；
+ *  ⑤ 底部固定操作条：这个任务上所有能点的按钮（动作、表单的提交 / 取消、异议的处理），不夹在信息流里。
  * 按钮只按 task.get 返回的 can 显示，权限在主进程校验（和改版前完全一样）。
  * 智能体助手（2.2.0）只出草稿：一句话说进展、对照交付标准核对、异议处理材料；点了「填进表单 / 用作驳回理由 / 用采纳回复」
  * 只是填进原来的表单，交不交、批不批由人点原来的按钮。
@@ -317,9 +298,10 @@ import type { MmObjection, MmProgressSubmission, MmTaskStatus, MmTaskView } from
 import ProgressAttachments from './ProgressAttachments.vue';
 import ProgressAttachInput, { type ProgressAttachSnapshot } from './ProgressAttachInput.vue';
 import TaskSupportBlock from './TaskSupportBlock.vue';
-import { t as i18nT } from '../../i18n';
+import { listSeparator, t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import ObjectionPanel from './ObjectionPanel.vue';
+import OptionSelect, { type OptionSelectItem } from './OptionSelect.vue';
 import PersonChip from './PersonChip.vue';
 import PersonSearchSelect from './PersonSearchSelect.vue';
 import DateInput from './DateInput.vue';
@@ -330,8 +312,8 @@ import SubmissionCheckAssist from './SubmissionCheckAssist.vue';
 import { loadPeople, type MmPeople } from './meetingUi';
 import { OBJECTION_TARGET_LABEL, TASK_STATUS_LABEL, errorMessage, mm, mmBack, mmBackLabel, mmBoot, openLink } from './shared';
 import {
-  CHANGE_ACTIONS, fmtMdHm, fmtMs, hasOpenObjection, nameOf, pct, taskDays, taskLongStatus, taskOwnerIds, taskStartYmd, taskRole, taskTone, todayIso,
-  type NameMap, type TaskCan,
+  eventText, fmtMdHm, fmtMs, hasOpenObjection, nameOf, pct, taskDays, taskLongStatus, taskOwnerIds, taskStartYmd, taskRole, taskTimeline, taskTone, todayIso,
+  type NameMap, type TaskCan, type TaskTimelineItem, type TaskTimelineKind,
 } from './pagesLogic';
 
 const props = withDefaults(defineProps<{
@@ -357,11 +339,31 @@ interface TaskGet {
   pendingProgress?: MmProgressSubmission | null;
   rejectedProgress?: MmProgressSubmission[];
 }
-type RecTab = 'progress' | 'objection';
-const REC_TABS: Array<{ key: RecTab; title: string }> = [
-  { key: 'progress', title: i18nT('进度记录') },
+type FeedTab = 'all' | 'progress' | 'objection';
+const FEED_TABS: Array<{ key: FeedTab; title: string }> = [
+  { key: 'all', title: i18nT('全部') },
+  { key: 'progress', title: i18nT('进度') },
   { key: 'objection', title: i18nT('异议与变更') },
 ];
+/** 动态默认露几条 */
+const FEED_LIMIT = 4;
+const FEED_ICON: Record<TaskTimelineKind, string> = {
+  created: 'ri-send-plane-line',
+  accepted: 'ri-checkbox-circle-line',
+  assigned: 'ri-user-shared-line',
+  nudged: 'ri-alarm-warning-line',
+  progress: 'ri-line-chart-line',
+  done: 'ri-check-double-line',
+  rejected: 'ri-arrow-go-back-line',
+  change: 'ri-question-answer-line',
+};
+type FormKind = 'progress' | 'complete' | 'raise' | 'assign' | 'link';
+const FORM_SUBMIT_TEST: Record<FormKind, string> = {
+  progress: 'mm-progress-submit', complete: 'mm-complete-submit', raise: 'mm-raise-submit', assign: 'mm-assign-submit', link: 'mm-link-submit',
+};
+const FORM_SUBMIT_ICON: Record<FormKind, string> = {
+  progress: 'ri-check-line', complete: 'ri-check-double-line', raise: 'ri-send-plane-line', assign: 'ri-user-shared-line', link: 'ri-check-line',
+};
 
 const notif = useNotificationStore();
 const rootEl = ref<HTMLElement | null>(null);
@@ -370,11 +372,15 @@ const data = ref<TaskGet | null>(null);
 const loading = ref(false);
 const busy = ref(false);
 const error = ref('');
-/** 第 3 层「记录与历史」：默认收起；点开后看哪一类 */
-const recordsOpen = ref(false);
-const recTab = ref<RecTab>('progress');
-const recordsId = `mm-td-rec-${Math.random().toString(36).slice(2, 9)}`;
-const form = ref<'' | 'progress' | 'complete' | 'raise' | 'assign' | 'link'>('');
+/** 动态：看哪一类、是否展开全部 */
+const feedTab = ref<FeedTab>('all');
+const feedAll = ref(false);
+const uid = Math.random().toString(36).slice(2, 9);
+/** 底部操作条里给异议操作留的那一格（ObjectionPanel 把按钮送进来） */
+const obBarId = `mm-td-obbar-${uid}`;
+const ownersOpen = ref(false);
+const listSep = listSeparator();
+const form = ref<'' | FormKind>('');
 const attachRef = ref<InstanceType<typeof ProgressAttachInput> | null>(null);
 /** 从「更新进度」改成「标记完成」时带过去的附件和链接 */
 const attachSeed = ref<ProgressAttachSnapshot | null>(null);
@@ -416,6 +422,10 @@ const meId = computed(() => mmBoot.value?.me.person?.id || '');
 /** 任务负责人（带部门）：主进程给的 owners；老数据退回 ownerName */
 const owners = computed(() => task.value?.owners?.length ? task.value.owners : (task.value?.ownerName ? [{ id: task.value.ownerId, name: task.value.ownerName }] : []));
 const ownerNames = computed(() => owners.value.map((o) => o.name).join(i18nT('、')) || '—');
+/** 一行摆前两位（只有一位时带部门），其余收成 +N */
+const OWNERS_INLINE = 2;
+const ownersShown = computed(() => owners.value.slice(0, owners.value.length > OWNERS_INLINE + 1 ? OWNERS_INLINE : OWNERS_INLINE + 1));
+const ownersMore = computed(() => owners.value.slice(ownersShown.value.length));
 const leadId = computed(() => data.value?.roles?.deptLeadId || task.value?.deptLeadId || task.value?.assigneeId || '');
 const leadName = computed(() => task.value?.deptLeadName || (data.value ? nameOf(data.value.names, leadId.value, '') : '') || task.value?.assigneeName || '—');
 const execIsLead = computed(() => !!task.value && leadId.value === task.value.assigneeId);
@@ -439,7 +449,30 @@ const standingRejection = computed(() => {
 });
 const rejectedHistory = computed(() => rejected.value.filter((r) => r !== standingRejection.value));
 const raiseTitle = computed(() => (can.value.object ? i18nT('提出异议') : i18nT('申请变更')));
-const hasNow = computed(() => !!(pending.value || openObjection.value || hasActions.value || form.value));
+const hasNow = computed(() => !!(pending.value || standingRejection.value || openObjection.value || form.value));
+/** 异议这一步现在轮到我（按钮在底部操作条右边那一格） */
+const objectionActs = computed(() => openObjection.value && !!(can.value.review || can.value.reply || can.value.escalate || can.value.arbitrate));
+/** 操作条左边自己的按钮：动作，或待我审批的进展 */
+const hasOwnActions = computed(() => hasActions.value || (!!pending.value && !!can.value.approveProgress));
+const hasBar = computed(() => !!(form.value || rejecting.value || hasOwnActions.value || objectionActs.value || can.value.link));
+const formSubmitLabel = computed(() => {
+  switch (form.value) {
+    case 'progress': return i18nT('提交进度');
+    case 'complete': return i18nT('确认完成');
+    case 'raise': return i18nT('提交');
+    case 'assign': return i18nT('确认指派');
+    case 'link': return i18nT('保存');
+    default: return '';
+  }
+});
+/** 表单必填的填了没有（没填时提交按钮灰掉，和原来表单里的按钮一样） */
+const formReady = computed(() => {
+  if (form.value === 'assign') return !!assignForm.to;
+  if (form.value === 'raise') return !!raiseForm.reason.trim() && !!raiseForm.suggestion.trim();
+  return true;
+});
+const linkProjectOpts = computed<OptionSelectItem[]>(() => linkOptions.projects.map((p) => ({ id: p.id, label: p.name })));
+const linkMeetingOpts = computed<OptionSelectItem[]>(() => linkOptions.meetings.map((m) => ({ id: m.id, label: m.title })));
 /** 任务负责人看已完成的任务：给「AI 验收核对」（主进程按任务负责人 / 审批人放行） */
 const canAcceptCheck = computed(() => {
   const t = task.value;
@@ -447,26 +480,26 @@ const canAcceptCheck = computed(() => {
   const ids = data.value?.roles?.ownerIds?.length ? data.value.roles.ownerIds : taskOwnerIds(t);
   return ids.includes(meId.value);
 });
-const progressRecordCount = computed(() => progressLog.value.length + rejectedHistory.value.length);
-const objectionRecordCount = computed(() => {
-  const t = task.value;
-  if (!t) return 0;
-  // 和 ObjectionPanel 的「变更记录」同一套事件
-  const changes = (t.events ?? []).filter((e) => CHANGE_ACTIONS.has(e.action)).length;
-  return (t.objectionHistory ?? []).length + changes;
-});
-const recordCount = computed(() => progressRecordCount.value + objectionRecordCount.value);
+/** 动态：所有记录合成一条时间线（被驳回的提交全部算上，最近那条「立着」的也在 ③ 里单独提醒） */
+// 立着的驳回已经在「现在要处理」里，动态里只放更早的（不重复）
+const timeline = computed<TaskTimelineItem[]>(() => (task.value ? taskTimeline(task.value, rejectedHistory.value) : []));
+const feedList = computed(() => (feedTab.value === 'all' ? timeline.value : timeline.value.filter((x) => x.group === feedTab.value)));
+const feedShown = computed(() => (feedAll.value ? feedList.value : feedList.value.slice(0, FEED_LIMIT)));
+function feedCount(k: FeedTab): number {
+  return k === 'all' ? timeline.value.length : timeline.value.filter((x) => x.group === k).length;
+}
+function feedText(it: TaskTimelineItem): string {
+  switch (it.kind) {
+    case 'created': return it.by ? i18nT('下发了任务') : i18nT('任务已下发');
+    case 'progress': return i18nT('更新进度到 {n}%', { n: pct(it.log?.percent ?? 0) });
+    case 'done': return i18nT('标记完成');
+    case 'rejected': return it.rejected?.kind === 'complete' ? i18nT('交的完成申请被驳回') : i18nT('交的进展 {n}% 被驳回', { n: pct(it.rejected?.percent ?? 0) });
+    default: return eventText({ action: it.action || '' });
+  }
+}
 
 const statusTone = (s: MmTaskStatus) => (s === 'done' ? 'ok' : s === 'in_progress' ? 'brand' : s === 'to_accept' ? 'warn' : '');
 
-function showRecords(key: RecTab): void {
-  if (recordsOpen.value && recTab.value === key) {
-    recordsOpen.value = false;
-    return;
-  }
-  recTab.value = key;
-  recordsOpen.value = true;
-}
 
 let reqSeq = 0;
 let unmounted = false;
@@ -485,8 +518,9 @@ async function load(reset: boolean): Promise<void> {
     emit('role', taskRole(r.task, mmBoot.value?.me.person?.id, r.project?.ownerId, r.can));
     if (reset) {
       form.value = '';
-      recordsOpen.value = false;
-      recTab.value = 'progress';
+      feedTab.value = 'all';
+      feedAll.value = false;
+      ownersOpen.value = false;
       applyInitialForm(r.can);
     }
   } catch (e) {
@@ -526,14 +560,9 @@ function applyInitialForm(c: TaskCan): void {
   const ok = kind === 'raise' ? !!(c.object || c.change) : !!c[kind];
   if (!ok) return;
   openForm(kind);
-  void nextTick(() => {
-    const sec = rootEl.value?.querySelector<HTMLElement>(`[data-test="mm-form-${kind}"]`);
-    sec?.scrollIntoView?.({ block: 'nearest' });
-    firstField(sec)?.focus({ preventScroll: true });
-  });
 }
 
-function openForm(kind: 'progress' | 'complete' | 'raise' | 'assign' | 'link'): void {
+function openForm(kind: FormKind): void {
   const t = task.value;
   if (!t) return;
   if (kind === 'link') {
@@ -559,7 +588,32 @@ function openForm(kind: 'progress' | 'complete' | 'raise' | 'assign' | 'link'): 
   }
   if (kind === 'raise') Object.assign(raiseForm, { target: 'time', reason: '', suggestion: '', suggestedDue: '' });
   attachSeed.value = null;
+  rejecting.value = false;
   form.value = kind;
+  // 按钮在底部操作条里：表单在信息流里展开，滚过去并把光标放进第一个要填的框
+  void nextTick(() => {
+    const sec = rootEl.value?.querySelector<HTMLElement>(`[data-test="mm-form-${kind}"]`);
+    sec?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    firstField(sec)?.focus({ preventScroll: true });
+  });
+}
+function submitForm(): Promise<void> {
+  switch (form.value) {
+    case 'progress': return submitProgress();
+    case 'complete': return submitComplete();
+    case 'raise': return submitRaise();
+    case 'assign': return submitAssign();
+    case 'link': return submitLink();
+    default: return Promise.resolve();
+  }
+}
+/** 驳回：打开驳回原因框（在 ③ 里），确认按钮在操作条里 */
+function startReject(): void {
+  rejecting.value = true;
+  void nextTick(() => {
+    rejectEl.value?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    rejectEl.value?.focus({ preventScroll: true });
+  });
 }
 
 // ── AI 草稿填进原来的表单（不调用任何会改数据的动作）──
@@ -580,9 +634,8 @@ function switchToComplete(v: { note: string }): void {
 }
 /** 「用作驳回理由」：打开驳回原因框并填进去；驳不驳由人点「确认驳回」 */
 function useRejectDraft(text: string): void {
-  rejecting.value = true;
   rejectReason.value = text;
-  void nextTick(() => rejectEl.value?.focus({ preventScroll: true }));
+  startReject();
 }
 
 async function run(action: string, payload: Record<string, unknown>, okText: string): Promise<void> {
@@ -661,106 +714,161 @@ function submitRaise(): Promise<void> {
 </script>
 
 <style scoped>
-.mm-td { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 100%; border-inline-start: 1px solid var(--color-border); background: var(--color-bg-card); }
-.mm-td.flat { border-inline-start: none; min-height: 0; background: transparent; }
-.mm-td__close { position: absolute; top: 14px; inset-inline-end: 14px; width: 30px; height: 30px; border-radius: var(--radius-3); border: none; background: transparent; color: var(--color-text-secondary); cursor: pointer; font-size: 18px; display: grid; place-items: center; z-index: 1; }
+.mm-td { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 100%; border-inline-start: 1px solid var(--mm-line, var(--color-border)); background: var(--color-bg-card); }
+/* 弹窗里：撑满弹窗高度，内容少时底部操作条也贴着弹窗底边 */
+.mm-td.flat { border-inline-start: none; background: transparent; }
+.mm-td__close { position: absolute; top: 14px; inset-inline-end: 14px; width: 30px; height: 30px; border-radius: var(--radius-3); border: none; background: transparent; color: var(--color-text-secondary); cursor: pointer; font-size: 18px; display: grid; place-items: center; z-index: 1; transition: transform var(--mm-t-fast) var(--mm-ease-out), background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease; }
+.mm-td__close:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
+.mm-td__close:active { transform: scale(0.94); }
 .mm-td__back {
-  display: inline-flex; align-items: center; gap: 6px; height: 26px; margin: -4px 0 0 -8px; padding: 0 10px 0 6px; border: none; border-radius: var(--radius-3);
+  display: inline-flex; align-items: center; gap: 5px; height: 26px; margin: -4px 0 0 -8px; padding: 0 10px 0 6px; border: none; border-radius: var(--radius-3);
   background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 13px; cursor: pointer;
+  transition: background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease;
 }
 .mm-td__back:hover { background: var(--color-bg-hover); color: var(--color-brand); }
 .mm-td__back:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
 .mm-td__back > i { font-size: 15px; }
 [dir='rtl'] .mm-td__back > i { transform: scaleX(-1); }
-.mm-td__close:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
 .mm-td__loading { margin: 0; padding: 24px; color: var(--color-text-secondary); display: flex; gap: 6px; align-items: center; }
 .mm-td__err { margin: 16px 52px 0 24px; }
 
 /* ① 概要 */
-.mm-td__head { padding: 18px 52px 16px 24px; display: grid; gap: 8px; justify-items: start; border-bottom: 1px solid var(--color-border-subtle); }
-.mm-td__head h3 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.35; text-wrap: balance; }
+.mm-td__head { padding: 20px 52px 16px 24px; display: grid; gap: 10px; justify-items: start; border-bottom: 1px solid var(--mm-line-soft, var(--color-border-subtle)); }
+.mm-td__head h3 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.015em; line-height: 1.35; text-wrap: balance; }
 .mm-td__tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.mm-td__facts { margin: 4px 0 0; justify-self: stretch; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 8px 24px; font-size: 13px; }
+.mm-td__facts { margin: 2px 0 0; justify-self: stretch; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 8px 24px; font-size: 13px; }
 .mm-td__facts > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; align-items: baseline; min-width: 0; }
-.mm-td__facts dt { color: var(--color-text-secondary); }
+.mm-td__facts dt { color: var(--color-text-muted); font-size: 12.5px; }
 .mm-td__facts dd { margin: 0; min-width: 0; line-height: 1.55; }
 .mm-td__facts .bad { color: var(--color-danger); }
-.mm-td__chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.mm-td__linkrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.mm-td__linkrow .ss-link.sm { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; }
+/* 任务负责人：一行，不折行；其余收成 +N（点开浮层看全部） */
+.mm-td__chips { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; }
+.mm-td__chips > :deep(.mm-pc) { min-width: 0; flex: 0 1 auto; }
+.mm-td__more-wrap { position: relative; flex: none; }
+.mm-td__more {
+  height: 22px; min-width: 30px; padding: 0 7px; border-radius: var(--radius-pill); border: 1px solid var(--mm-line, var(--color-border)); background: var(--color-bg-card);
+  color: var(--color-text-secondary); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.mm-td__more:hover, .mm-td__more[aria-expanded='true'] { border-color: var(--color-brand); color: var(--color-brand); }
+.mm-td__more:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+.mm-td__owners-pop {
+  position: absolute; top: calc(100% + 6px); inset-inline-start: 0; z-index: 5; display: grid; gap: 6px; min-width: 180px; max-height: 240px; overflow-y: auto;
+  padding: 10px 12px; border-radius: var(--radius-4); border: 1px solid var(--mm-line, var(--color-border)); background: var(--color-bg-card); box-shadow: var(--shadow-lg, 0 12px 32px rgba(0, 0, 0, .16));
+  animation: mm-reveal-enter 160ms var(--mm-ease-out, ease) both;
+}
+.mm-td__progfact { display: grid; gap: 2px; }
 /* 关联对象的标签：项目、会议同一种样子（和顶部归属路径一致：图标 + 名称，点了跳过去，可以返回） */
-.mm-td__chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; padding: 1px 8px; border-radius: var(--radius-2); border: 1px solid var(--color-border-subtle); background: var(--color-bg-hover); color: var(--color-text-primary); font: inherit; font-size: 12.5px; cursor: pointer; }
+.mm-td__chip {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; padding: 2px 9px; border-radius: var(--radius-pill);
+  border: 1px solid var(--mm-line-soft, var(--color-border-subtle)); background: color-mix(in srgb, var(--color-bg-hover) 65%, transparent);
+  color: var(--color-text-primary); font: inherit; font-size: 12px; cursor: pointer;
+  transition: transform var(--mm-t-fast) var(--mm-ease-out), color var(--mm-t-fast) ease, border-color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease;
+}
 .mm-td__chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mm-td__chip i { flex: none; color: var(--color-text-secondary); }
-.mm-td__chip:hover { color: var(--color-brand); border-color: var(--color-brand); }
+.mm-td__chip i { flex: none; color: var(--color-text-muted); }
+.mm-td__chip:hover { color: var(--color-brand); border-color: color-mix(in srgb, var(--color-brand) 45%, var(--color-border)); background: color-mix(in srgb, var(--color-brand) 6%, var(--color-bg-card)); }
 .mm-td__chip:hover i { color: var(--color-brand); }
+.mm-td__chip:active { transform: scale(0.97); }
 .mm-td__chip:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
 
-/* ② 正文 */
-.mm-td__body { flex: 1; padding: 16px 24px 20px; display: grid; gap: 18px; align-content: start; }
-.mm-td__now { display: grid; gap: 12px; }
-.mm-td__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.mm-td__cap { font-size: 12.5px; color: var(--color-text-secondary); margin-inline-end: 2px; }
+/* ② 参考信息 + ③ 现在要处理的 + ④ 动态 */
+.mm-td__body { flex: 1; padding: 18px 24px 22px; display: grid; gap: 18px; align-content: start; }
+.mm-td__now { display: grid; gap: 12px; padding-top: 14px; border-top: 1px dashed var(--mm-line, var(--color-border)); }
+.mm-td__now-title { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--color-text-secondary); }
+.mm-td__now-title i { color: var(--color-warning); }
 .mm-td__sec { display: grid; gap: 6px; }
-.mm-td__sec h4 { margin: 0; font-size: 13px; font-weight: 700; color: var(--color-text-secondary); }
-.mm-td__sec .pre { margin: 0; white-space: pre-wrap; font-size: 13px; line-height: 1.6; }
+.mm-td__sec h4 { margin: 0; font-size: 12.5px; font-weight: 650; color: var(--color-text-muted); }
+.mm-td__sec .pre { margin: 0; white-space: pre-wrap; font-size: 13.5px; line-height: 1.65; }
 .mm-td__last { margin: 0; font-size: 12px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
-.mm-td__prog { display: flex; align-items: center; gap: 10px; }
-.mm-td__prog em { font-style: normal; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
-.mm-bar { flex: 1; max-width: 240px; height: 6px; border-radius: 3px; background: var(--color-bg-hover); overflow: hidden; display: block; }
+.mm-td__prog { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mm-td__prog em { font-style: normal; color: var(--color-text-muted); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.mm-bar { flex: 1; min-width: 60px; max-width: 240px; height: 5px; border-radius: 3px; background: var(--color-bg-hover); overflow: hidden; display: block; }
 .mm-bar b { display: block; height: 100%; border-radius: 3px; background: var(--color-brand); }
 .mm-bar.bad b { background: var(--color-danger); }
-.mm-td__form { display: grid; gap: 10px; padding: 14px; border-radius: var(--radius-5); background: var(--color-bg-hover); }
-.mm-td__form h4 { margin: 0; font-size: 14px; }
+.mm-td__form {
+  display: grid; gap: 10px; padding: 14px 16px; border-radius: var(--radius-5);
+  border: 1px solid var(--mm-line-soft, var(--color-border-subtle));
+  background: color-mix(in srgb, var(--color-bg-hover) 58%, transparent);
+  animation: mm-reveal-enter 180ms var(--mm-ease-out) both;
+}
+.mm-td__form h4 { margin: 0; font-size: 14px; font-weight: 650; }
 .mm-td__form .ss-muted { margin: 0; }
 .mm-td__range { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--color-text-secondary); }
 .mm-td__range input[type="range"] { flex: 1; accent-color: var(--color-brand); }
-.mm-td__range input.num { width: 64px; height: 30px; border-radius: var(--radius-3); border: 1px solid var(--color-border); background: var(--color-bg-input); color: var(--color-text-primary); font: inherit; text-align: right; padding: 0 8px; }
+.mm-td__range input.num { width: 64px; height: 30px; border-radius: var(--radius-3); border: 1px solid var(--mm-line, var(--color-border)); background: var(--color-bg-card); color: var(--color-text-primary); font: inherit; text-align: right; padding: 0 8px; font-variant-numeric: tabular-nums; }
 .mm-td__range em { font-style: normal; }
 .mm-td__status { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--color-text-secondary); }
 .mm-td__status small { font-size: 12px; }
-.mm-td__radios { display: flex; gap: 8px; flex-wrap: wrap; }
-.mm-td__radios label { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--radius-pill); border: 1px solid var(--color-border); background: var(--color-bg-card); font-size: 12.5px; cursor: pointer; }
-.mm-td__radios label.on { border-color: var(--color-brand); color: var(--color-brand); background: var(--color-brand-subtle); font-weight: 700; }
+.mm-td__radios { display: flex; gap: 6px; flex-wrap: wrap; }
+.mm-td__radios label {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--radius-pill);
+  border: 1px solid var(--mm-line, var(--color-border)); background: var(--color-bg-card); font-size: 12.5px; cursor: pointer;
+  transition: border-color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease;
+}
+.mm-td__radios label:hover:not(.on) { border-color: color-mix(in srgb, var(--color-brand) 40%, var(--color-border)); }
+.mm-td__radios label.on { border-color: var(--color-brand); color: var(--color-brand); background: var(--color-brand-subtle); font-weight: 600; }
 .mm-td__radios input { position: absolute; opacity: 0; pointer-events: none; }
 .mm-td__radios label:focus-within { outline: 2px solid var(--color-brand); outline-offset: 2px; }
-.mm-td__pending, .mm-td__rejected { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--radius-5); border: 1px solid color-mix(in srgb, var(--color-warning) 35%, var(--color-border-subtle)); background: color-mix(in srgb, var(--color-warning) 6%, var(--color-bg-card)); }
-.mm-td__rejected { border-color: color-mix(in srgb, var(--color-danger) 28%, var(--color-border-subtle)); background: color-mix(in srgb, var(--color-danger) 4%, var(--color-bg-card)); }
+.mm-td__pending, .mm-td__rejected { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--radius-5); border: 1px solid color-mix(in srgb, var(--color-warning) 30%, var(--color-border-subtle)); background: color-mix(in srgb, var(--color-warning) 5.5%, var(--color-bg-card)); }
+.mm-td__rejected { border-color: color-mix(in srgb, var(--color-danger) 24%, var(--color-border-subtle)); background: color-mix(in srgb, var(--color-danger) 4%, var(--color-bg-card)); }
 .mm-td__pending header, .mm-td__rejected header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
 .mm-td__pending time, .mm-td__rejected time { margin-inline-start: auto; font-size: 12px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .mm-td__pending .ss-muted { margin: 0; font-size: 12.5px; }
 .mm-td__review { display: grid; gap: 8px; }
 
-/* ③ 记录与历史 */
-.mm-td__records { display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--color-border-subtle); }
-.mm-td__records > header { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
-.mm-td__rec-toggle { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 2px; border: none; border-radius: var(--radius-3); background: none; font: inherit; font-size: 13.5px; font-weight: 700; color: var(--color-text-primary); cursor: pointer; }
-.mm-td__rec-toggle:hover { background: var(--color-bg-hover); }
-.mm-td__rec-toggle:focus-visible, .mm-td__rec-tabs button:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
-.mm-td__rec-toggle em, .mm-td__rec-tabs em { font-style: normal; font-weight: 400; font-size: 12px; color: var(--color-text-muted); margin-inline-start: 4px; font-variant-numeric: tabular-nums; }
-.mm-td__rec-tabs { display: inline-flex; gap: 4px; padding: 2px; border-radius: var(--radius-4); background: var(--color-bg-hover); }
+/* ④ 动态：一条时间线，每条一个类型图标 */
+.mm-td__feed { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--mm-line-soft, var(--color-border-subtle)); }
+.mm-td__feed-head { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.mm-td__feed-head h4 { margin: 0; font-size: 13.5px; font-weight: 700; display: inline-flex; align-items: baseline; gap: 6px; }
+.mm-td__feed-head h4 em, .mm-td__rec-tabs em { font-style: normal; font-weight: 400; font-size: 12px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.mm-td__rec-tabs em { margin-inline-start: 4px; }
+.mm-td__rec-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-4); background: color-mix(in srgb, var(--color-bg-hover) 85%, transparent); }
 .mm-td__rec-tabs button { height: 26px; padding: 0 10px; border: none; border-radius: var(--radius-3); background: none; font: inherit; font-size: 12.5px; color: var(--color-text-secondary); cursor: pointer; }
-.mm-td__rec-tabs button.on { background: var(--color-bg-card); color: var(--color-brand); font-weight: 700; box-shadow: var(--shadow-sm); }
-.mm-td__rec-body { display: grid; gap: 12px; }
-.mm-td__log { display: grid; gap: 12px; }
-.mm-td__times { margin: 0; display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 4px 14px; font-size: 12.5px; color: var(--color-text-secondary); }
-.mm-td__times dd { margin: 0; font-variant-numeric: tabular-nums; }
-.mm-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-.mm-tl li { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 10px; position: relative; }
-.mm-tl li:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: 4px; top: 14px; bottom: -14px; width: 1px; background: var(--color-border); }
-.mm-tl__dot { width: 9px; height: 9px; border-radius: 50%; background: var(--color-brand); margin-top: 5px; display: block; }
-.mm-tl p { margin: 0; font-size: 13px; line-height: 1.55; }
-.mm-tl__note { color: var(--color-text-secondary); white-space: pre-wrap; margin: 0; font-size: 13px; }
-.mm-tl time { font-size: 12px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
-.mm-tl__review { color: var(--color-success); font-size: 12px; }
+.mm-td__rec-tabs button.on { background: var(--color-bg-card); color: var(--color-brand); font-weight: 600; box-shadow: var(--shadow-sm); }
+.mm-td__rec-tabs button:focus-visible, .mm-td__feed-more:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+.mm-td__feed-empty { margin: 0; font-size: 12.5px; color: var(--color-text-muted); }
+.mm-feed { list-style: none; margin: 0; padding: 0; display: grid; }
+.mm-feed__item { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; padding-bottom: 14px; }
+.mm-feed__item:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: 12.5px; top: 28px; bottom: 2px; width: 1px; background: var(--mm-line-soft, var(--color-border-subtle)); }
+.mm-feed__ico {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px;
+  background: var(--color-bg-hover); color: var(--color-text-secondary); border: 1px solid var(--color-border-subtle);
+}
+.mm-feed__item.k-progress .mm-feed__ico { background: color-mix(in srgb, var(--color-brand) 10%, var(--color-bg-card)); color: var(--color-brand); border-color: color-mix(in srgb, var(--color-brand) 24%, transparent); }
+.mm-feed__item.k-done .mm-feed__ico, .mm-feed__item.k-accepted .mm-feed__ico { background: color-mix(in srgb, var(--color-success) 12%, var(--color-bg-card)); color: var(--color-success); border-color: color-mix(in srgb, var(--color-success) 26%, transparent); }
+.mm-feed__item.k-rejected .mm-feed__ico { background: color-mix(in srgb, var(--color-danger) 10%, var(--color-bg-card)); color: var(--color-danger); border-color: color-mix(in srgb, var(--color-danger) 24%, transparent); }
+.mm-feed__item.k-change .mm-feed__ico, .mm-feed__item.k-nudged .mm-feed__ico { background: color-mix(in srgb, var(--color-warning) 12%, var(--color-bg-card)); color: var(--color-warning); border-color: color-mix(in srgb, var(--color-warning) 26%, transparent); }
+.mm-feed__body { display: grid; gap: 4px; min-width: 0; padding-top: 3px; }
+.mm-feed__line { margin: 0; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 13px; line-height: 1.5; }
+.mm-feed__line time { margin-inline-start: auto; font-size: 12px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mm-feed__note { margin: 0; padding: 6px 10px; border-radius: var(--radius-3); background: var(--color-bg-hover); color: var(--color-text-secondary); font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mm-feed__note.bad { background: color-mix(in srgb, var(--color-danger) 6%, var(--color-bg-card)); color: var(--color-text-primary); }
+.mm-feed__ok { margin: 0; font-size: 12px; color: var(--color-success); }
+.mm-td__feed-more { justify-self: start; display: inline-flex; align-items: center; gap: 2px; font-size: 12.5px; }
 
-.mm-tag { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: var(--radius-2); font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--color-bg-hover); color: var(--color-text-secondary); }
-.mm-tag.sm { padding: 0 6px; font-size: 11.5px; }
-.mm-tag.bad { background: color-mix(in srgb, var(--color-danger) 12%, transparent); color: var(--color-danger); }
-.mm-tag.warn { background: color-mix(in srgb, var(--color-warning) 16%, transparent); color: var(--color-warning); }
-.mm-tag.brand { background: color-mix(in srgb, var(--color-brand) 12%, transparent); color: var(--color-brand); }
-.mm-tag.ok { background: color-mix(in srgb, var(--color-success) 14%, transparent); color: var(--color-success); }
-.spin { animation: mm-td-spin 1s linear infinite; }
+/* ⑤ 底部固定操作条：滚到哪都在底边；按钮只在这里 */
+.mm-td__bar {
+  position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: auto;
+  padding: 12px 24px; border-top: 1px solid var(--mm-line, var(--color-border)); background: color-mix(in srgb, var(--color-bg-card) 94%, transparent);
+  backdrop-filter: blur(6px); box-shadow: 0 -6px 16px color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+}
+.mm-td__bar-own, .mm-td__bar-ext { display: contents; }
+.mm-td__bar-grow { flex: 1; }
+.mm-td__cap { font-size: 12.5px; color: var(--color-text-secondary); margin-inline-end: 2px; }
+.mm-td__bar .ss-btn.danger { background: var(--color-danger); border-color: var(--color-danger); color: var(--color-on-accent, #fff); }
+.mm-tl__note { color: var(--color-text-secondary); white-space: pre-wrap; margin: 0; font-size: 13px; }
+
+.mm-tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--radius-3); font-size: 11.5px; font-weight: 600; white-space: nowrap; background: var(--color-bg-hover); color: var(--color-text-secondary); }
+.mm-tag.sm { padding: 0 6px; font-size: 11px; }
+.mm-tag.bad { background: color-mix(in srgb, var(--color-danger) 10%, transparent); color: var(--color-danger); }
+.mm-tag.warn { background: color-mix(in srgb, var(--color-warning) 14%, transparent); color: var(--color-warning); }
+.mm-tag.brand { background: color-mix(in srgb, var(--color-brand) 10%, transparent); color: var(--color-brand); }
+.mm-tag.ok { background: color-mix(in srgb, var(--color-success) 13%, transparent); color: var(--color-success); }
+.spin { animation: mm-td-spin .85s linear infinite; }
 @keyframes mm-td-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .mm-td__form, .mm-td__rec-body { animation: none; }
+  .mm-td__close:active, .mm-td__chip:active { transform: none; }
+  .spin { animation: none; }
+}
 </style>

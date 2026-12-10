@@ -18,7 +18,7 @@ import type {
   MmEvent, MmLink, MmMe, MmMeeting, MmMeetingFile, MmMeetingSource, MmModelDownloadState, MmNotice, MmOrg, MmOrgSyncResult, MmPerson,
   MmPlan, MmPlanItem, MmProcessStage, MmProject, MmProjectStatus, MmReport, MmSettings, MmTask, MmTaskStatus, MmTaskView, MmVoiceprint,
   MmDept, MmFileKind, MmFollowup, MmHomeView, MmMeetingCard, MmMeetingDetail, MmPeople, MmAttachment, MmProgressSubmission,
-  MmAssistAnswer, MmAssistBoardAnswer, MmAssistMeetingDraft, MmAssistObjectionBrief, MmAssistPrecheck, MmAssistProgressDraft,
+  MmAssistAnswer, MmAssistBoardAnswer, MmAssistMeetingDraft, MmAssistMinutesRevision, MmAssistObjectionBrief, MmAssistPrecheck, MmAssistProgressDraft,
   MmAssistRisk, MmAssistSpeakerBrief, MmAssistSubmissionCheck, MmWecomBotState,
 } from '../../../shared/meetingMgmt/types';
 import { MM_NUDGE_COOLDOWN_MS, MM_VOICEPRINT_MAX_EXTRA, type MmVoiceprintQuality, type MmVoiceprintSample } from '../../../shared/meetingMgmt/types';
@@ -400,8 +400,42 @@ export class MeetingMgmtService {
 
   private changed(scope: Extract<MmEvent, { type: 'changed' }>['scope'], id?: string): void {
     if (scope === 'all') this.mobile?.clearClipCache?.();
-    else if (scope === 'meeting') this.mobile?.clearClipCache?.(id);
+    else if (scope === 'meeting') {
+      if (id) this.touchMeeting(id);
+      this.mobile?.clearClipCache?.(id);
+    }
     this.emit({ type: 'changed', scope, ...(id ? { id } : {}) });
+  }
+
+  /** 记录会议最近一次编辑 / 流转时间，让「最近更新」排序稳定记住刚操作过的会议 */
+  private touchMeeting(id: string): void {
+    const now = this.nowFn();
+    if (!this.s().meetings.some((m) => m.id === id)) return;
+    this.store.update((s) => {
+      const m = s.meetings.find((x) => x.id === id);
+      if (m && (m.updatedAt ?? 0) < now) m.updatedAt = now;
+    });
+  }
+
+  /** 推算会议最近活动时间（兼容老数据没有 updatedAt 字段时，取文件 / 编辑 / 确认 / 终审 / 方案等最新时间戳） */
+  private meetingActivityAt(m: MmMeeting): number {
+    let best = Math.max(
+      m.updatedAt || 0,
+      m.createdAt || 0,
+      m.finalizedAt || 0,
+      m.reviewStartedAt || 0,
+      m.plan?.confirmedAt || 0,
+      m.plan?.generatedAt || 0,
+      m.process?.finishedAt || 0,
+      m.process?.startedAt || 0,
+      m.minutesStale?.at || 0,
+      m.time || 0,
+    );
+    for (const f of m.files) if ((f.uploadedAt || 0) > best) best = f.uploadedAt;
+    for (const sp of m.speakers) if ((sp.markedAt || 0) > best) best = sp.markedAt!;
+    for (const sg of m.segments) if ((sg.editedAt || 0) > best) best = sg.editedAt!;
+    for (const cf of m.confirmations) if ((cf.confirmedAt || 0) > best) best = cf.confirmedAt!;
+    return best;
   }
 
   private warn(msg: string, meta?: unknown): void {
@@ -938,10 +972,19 @@ export class MeetingMgmtService {
     const tasks = this.s().tasks.filter((t) => t.projectId === p.id && t.status !== 'cancelled');
     const done = tasks.filter((t) => t.status === 'done').length;
     const total = tasks.length;
+    const meetings = this.s().meetings.filter((m) => R.meetingProjectIds(m).includes(p.id));
+    // 卡片上的重点信息（2.3.0，只读）：处理中的异议、最近一场会议、最近要到期的未完成任务、还在流程里的会议
+    const open = tasks.filter((t) => t.status !== 'done').sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
+    const next = open.find((t) => !!t.due);
+    const last = [...meetings].sort((a, b) => b.time - a.time)[0];
     return {
       id: p.id, name: p.name, desc: p.desc, status: p.status, ownerId: p.ownerId, ownerName: this.nameOf(p.ownerId),
       done, total, overdue: tasks.filter((t) => R.isTaskOverdue(t, now)).length, rate: total ? Math.round((done / total) * 100) : 0,
-      memberCount: p.memberIds.length, meetingCount: this.s().meetings.filter((m) => R.meetingProjectIds(m).includes(p.id)).length,
+      memberCount: p.memberIds.length, meetingCount: meetings.length,
+      objections: tasks.filter((t) => R.hasOpenObjection(t)).length,
+      inFlowMeetings: meetings.filter((m) => !['ended', 'dispatched'].includes(m.status)).length,
+      ...(next ? { nextDue: { id: next.id, title: next.title, due: next.due, overdue: R.isTaskOverdue(next, now) } } : {}),
+      ...(last ? { lastMeeting: { id: last.id, title: last.title, time: last.time } } : {}),
     };
   }
 
@@ -972,11 +1015,13 @@ export class MeetingMgmtService {
     const taskCount = s.tasks.filter((t) => t.meetingId === m.id).length;
     return {
       id: m.id, title: m.title, projectId: m.projectId, projectIds: ps.map((x) => x.id), projectName: ps.map((x) => x.name).join(i18nT('、')),
-      time: m.time, status: m.status, source: m.source, hostId: m.hostId, hostName: this.nameOf(m.hostId),
+      time: m.time, updatedAt: this.meetingActivityAt(m), status: m.status, source: m.source, hostId: m.hostId, hostName: this.nameOf(m.hostId),
       needsMe: needsMe.has(m.id),
       canDelete: this.canDeleteMeeting(actorId, m, ps),
       ...(taskCount ? { taskCount } : {}),
       ...(confirmText ? { confirmText } : {}),
+      // 处理中（2.3.0）：列表卡片直接显示进度条 / 排在第几，不用点进去看
+      ...(m.status === 'processing' ? { progress: Math.max(0, Math.min(100, Math.round(m.process?.progress ?? 0))), ...(m.process?.queued ? { queued: true, queueAhead: this.queueAhead(m.id) } : {}) } : {}),
     };
   }
 
@@ -1429,7 +1474,7 @@ export class MeetingMgmtService {
           : filter === 'processing' ? MEETING_FILTER_PROCESSING.includes(m.status)
             : filter === 'final' ? MEETING_FILTER_FINAL.includes(m.status) : true)
         .filter((m) => !q || this.meetingSearchText(m, s).includes(q))
-        .sort((a, b) => b.time - a.time)
+        .sort((a, b) => (this.meetingActivityAt(b) - this.meetingActivityAt(a)) || (b.time - a.time))
         .map((m) => this.meetingCard(m, needsMe, me.id));
     },
 
@@ -1686,7 +1731,7 @@ export class MeetingMgmtService {
       return { dataUrl: `data:audio/wav;base64,${readFileSync(path).toString('base64')}` };
     },
 
-    /** 主持人定稿前改决议事项和 3 行摘要：p.decisions = [{ id?, text }]，p.summaryLines = [..] */
+    /** 主持人定稿前改决议事项和 3 行摘要：p.decisions = [{ id?, text }]，p.summaryLines = [..]；2.3.0 起 p.topics = [{ title, segmentIds }]（整份替换议题） */
     'meeting.minutes.save': (c, p) => {
       const me = this.me(c);
       const m = this.store.update((st) => {
@@ -1695,6 +1740,7 @@ export class MeetingMgmtService {
         R.saveMinutesDraft(mm, me.id, {
           decisions: Array.isArray(p.decisions) ? p.decisions as Array<{ id?: string; text?: string }> : undefined,
           summaryLines: Array.isArray(p.summaryLines) ? (p.summaryLines as unknown[]).map(String) : undefined,
+          topics: Array.isArray(p.topics) ? p.topics as Array<{ title?: string; segmentIds?: string[] }> : undefined,
         }, () => newId('dc'));
         return mm;
       });
@@ -2282,7 +2328,7 @@ export class MeetingMgmtService {
       const s = this.s();
       const m = this.findMeeting(s, p.id);
       this.assertMeetingWritable(m, this.meetingProjects(m, s));
-      R.assertPlanEditable(m, me.id, i18nT('生成任务支持建议'));
+      R.assertPlanEditable(m, me.id, i18nT('生成AI分析建议'));
       const draft: any[] = Array.isArray(p.items) ? (p.items as any[]).slice(0, 200) : m.plan!.items;
       const only = new Set(strArr(p.ids));
       const items = draft.filter((x) => x && typeof x.id === 'string' && (!only.size || only.has(x.id))).map((x) => ({
@@ -2389,14 +2435,42 @@ export class MeetingMgmtService {
       const question = str(p.question, 500);
       if (!question) throw new Error(i18nT('请输入问题'));
       if (!m.segments.length) throw new Error(i18nT('这场会议还没有纪要内容'));
+      // 前端一直发的是 { question, answer }，这里原来只认 { q, a }，多轮问答的上文没带给模型（2.3.0 两种都认）
       const history = (Array.isArray(p.history) ? p.history : []).slice(-4)
-        .map((h: any) => ({ q: str(h?.q, 500), a: str(h?.a, 1000) })).filter((h: { q: string }) => !!h.q);
+        .map((h: any) => ({ q: str(h?.q ?? h?.question, 500), a: str(h?.a ?? h?.answer, 1000) })).filter((h: { q: string }) => !!h.q);
       return A.askMinutes({
         meeting: m.title, segs: this.assistSegs(m), question, history,
         topics: m.topics.map((x) => x.title).filter(Boolean),
         decisions: m.decisions.map((d) => ({ text: d.text, segmentIds: [...d.segmentIds] })),
         summary: [...m.summaryLines], llm: this.llm,
       });
+    },
+
+    /**
+     * 用一句话改纪要（2.3.0，主持人；和改摘要同一个权限）：只出摘要 / 议题的草稿，不保存，点「应用」走 meeting.minutes.save。
+     * base：界面上还没应用的上一版草稿（接着改）；不给就按会议现在的纪要改。base 里的段只认这场会议里有的。
+     */
+    'assist.minutes.revise': async (c, p): Promise<MmAssistMinutesRevision> => {
+      const me = this.me(c);
+      const { m } = this.visibleMeeting(c, p.id);
+      const what = i18nT('修改纪要');
+      this.assertMeetingWritable(m, this.meetingProjects(m, this.s()));
+      R.assertMinutesEditable(m, me.id, what);
+      const instruction = str(p.instruction, 500);
+      if (!instruction) throw new Error(i18nT('请说一下要怎么改'));
+      if (!m.segments.length) throw new Error(i18nT('这场会议还没有纪要内容'));
+      const segIds = new Set(m.segments.map((g) => g.id));
+      const b = p.base && typeof p.base === 'object' ? p.base as Record<string, unknown> : null;
+      const base = {
+        summaryLines: Array.isArray(b?.summaryLines) ? (b!.summaryLines as unknown[]).map((x) => str(x, 200)).filter(Boolean).slice(0, 3) : [...m.summaryLines],
+        topics: Array.isArray(b?.topics)
+          ? (b!.topics as any[]).slice(0, R.MAX_TOPICS).map((t) => ({ title: str(t?.title, R.MAX_TOPIC_TITLE), segmentIds: (Array.isArray(t?.segmentIds) ? t.segmentIds : []).map(String).filter((id: string) => segIds.has(id)) }))
+            .filter((t) => t.title && t.segmentIds.length)
+          : m.topics.map((t) => ({ title: t.title, segmentIds: [...t.segmentIds] })),
+      };
+      const history = (Array.isArray(p.history) ? p.history : []).slice(-4)
+        .map((h: any) => ({ q: str(h?.q ?? h?.question, 500), a: str(h?.a ?? h?.answer, 600) })).filter((h: { q: string }) => !!h.q);
+      return A.reviseMinutes({ meeting: m.title, segs: this.assistSegs(m), instruction, history, base, llm: this.llm });
     },
 
     /** 终审前检查（主持人，纪要在等终审时）：被说「不是我」的段、认人没把握的组 + AI 找的决议没负责人 / 日期数字对不上 */

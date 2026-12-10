@@ -14,6 +14,7 @@ import type { MmTaskView } from '../../../shared/meetingMgmt/types';
 import TaskDetailPanel from './TaskDetailPanel.vue';
 import TasksTab from './TasksTab.vue';
 import ObjectionPanel from './ObjectionPanel.vue';
+import TaskCreateDialog from './TaskCreateDialog.vue';
 import { clearPeopleCache } from './meetingUi';
 import { goTab, mmBack, mmBoot, mmHere, mmHistory, mmNav, resetMmSession } from './shared';
 
@@ -101,61 +102,64 @@ afterEach(() => {
 describe('任务详情：三层（概要 / 正文 / 记录与历史）', () => {
   const pending = { id: 'ps1', at: 50, by: 'u5', kind: 'progress', status: 'in_progress', percent: 60, note: '核了一半', attachments: [], links: [] };
 
-  it('概要在最上（状态 / 角色带说明）、正文里先是我能做的、记录默认收起并标着条数；点「异议与变更」展开那一类', async () => {
+  it('2.3.0 布局：概要（状态 / 角色带说明、当前进度）→ 参考信息（交付标准）→ 现在要处理（有才出）→ 动态；按钮都在底部操作条', async () => {
     const w = detail('u5', { progress: true, complete: true, object: false }, {
       progressLog: [
         { id: 'l1', at: 10, by: 'u5', status: 'in_progress', percent: 20, note: '开工' },
         { id: 'l2', at: 20, by: 'u5', status: 'in_progress', percent: 30, note: '第一批' },
       ],
       objectionHistory: [{ id: 'o0', kind: 'objection', target: 'time', reason: '太紧', suggestion: '延后', raisedBy: 'u1', raisedAt: 5, prevStatus: 'to_accept', stage: 'resolved', outcome: 'accepted_reject', resolvedAt: 6 }],
-      events: [{ at: 5, by: 'u1', action: 'objection_raised' }, { at: 6, by: 'u1', action: 'reply_accept' }, { at: 10, by: 'u5', action: 'progress' }],
+      events: [{ at: 5, by: 'u1', action: 'objection_raised', note: '太紧' }, { at: 6, by: 'u1', action: 'reply_accept' }, { at: 10, by: 'u5', action: 'progress' }],
     } as any);
     await flushPromises();
     const sum = w.find('[data-test="mm-td-summary"]');
     const body = w.find('[data-test="mm-td-content"]');
     expect(sum.exists() && body.exists()).toBe(true);
-    // 第 1 层：状态、三个角色都包着一句话说明
+    // 概要：状态、三个角色都包着一句话说明；当前进度挪进概要（和起止日期放一起）
     expect(sum.find('[data-test="mm-term-task:in_progress"] [data-test="mm-task-status"]').text()).toBe('进行中');
     for (const r of ['owner', 'lead', 'executor']) expect(sum.find(`[data-test="mm-term-role:${r}"]`).exists()).toBe(true);
     expect(sum.text()).toContain('刘洋');
     expect(sum.find('[data-test="mm-td-meta-lead"]').text()).toContain('周婷');
     expect(sum.find('[data-test="mm-td-meta-exec"]').text()).toContain('何静');
-    // 第 2 层：我能做的放在正文最前面，主要的下一步（更新进度）排第一
-    const now = body.find('[data-test="mm-td-now"]');
-    expect(now.exists()).toBe(true);
-    const order = [...body.element.querySelectorAll('[data-test="mm-td-now"], [data-test="mm-td-progress-now"], [data-test="mm-td-standard"], [data-test="mm-td-records"]')].map((e) => e.getAttribute('data-test'));
-    expect(order).toEqual(['mm-td-now', 'mm-td-progress-now', 'mm-td-standard', 'mm-td-records']);
-    expect(now.findAll('[data-test="mm-td-actions"] button').map((b) => b.attributes('data-test'))).toEqual(['mm-task-progress', 'mm-task-complete']);
+    expect(sum.find('[data-test="mm-td-progress-now"]').text()).toContain('30%');
+    // 正文：先看参考信息；没有待审批 / 驳回 / 异议 / 表单时不出「现在要处理」
     expect(body.find('[data-test="mm-td-standard"]').text()).toContain('两批都核完');
-    expect(body.find('[data-test="mm-td-progress-now"]').text()).toContain('30%');
-    // 第 3 层：默认收起，条数 = 进度 2 + 以往异议 1 + 变更记录 2
+    expect(body.find('[data-test="mm-td-now"]').exists()).toBe(false);
+    const order = [...body.element.querySelectorAll('[data-test="mm-td-standard"], [data-test="mm-td-records"]')].map((e) => e.getAttribute('data-test'));
+    expect(order).toEqual(['mm-td-standard', 'mm-td-records']);
+    // 按钮都在底部操作条（主要的下一步排第一），信息流里没有按钮
+    const bar = w.find('[data-test="mm-td-bar"]');
+    expect(bar.findAll('[data-test="mm-td-actions"] button').map((b) => b.attributes('data-test'))).toEqual(['mm-task-progress', 'mm-task-complete']);
+    expect(body.find('[data-test="mm-task-progress"]').exists()).toBe(false);
+    // 动态：一条时间线，新的在前；条数 = 进度 2 + 异议 / 变更事件 2（+ 下发）
     const rec = w.find('[data-test="mm-td-records"]');
-    expect(rec.find('[data-test="mm-td-records-toggle"]').attributes('aria-expanded')).toBe('false');
-    expect(rec.find('[data-test="mm-td-records-count"]').text()).toBe('5');
-    const recBody = rec.find('.mm-td__rec-body');
-    expect((recBody.element as HTMLElement).style.display).toBe('none');
-    // 记录在页面里（收着），不是没了
-    expect(rec.find('[data-test="mm-td-progress-records"]').text()).toContain('第一批');
+    const items = () => rec.findAll('.mm-feed__item');
+    expect(Number(rec.find('[data-test="mm-td-records-count"]').text())).toBeGreaterThanOrEqual(4);
+    expect(items()[0]!.text()).toContain('第一批');
+    expect(items()[1]!.text()).toContain('开工');
+    // 只看「异议与变更」：提出异议（带原因）、接受驳回
     await w.find('[data-test="mm-td-tab-objection"]').trigger('click');
-    expect(rec.find('[data-test="mm-td-records-toggle"]').attributes('aria-expanded')).toBe('true');
-    expect((recBody.element as HTMLElement).style.display).toBe('');
-    expect((rec.find('[data-test="mm-objection-records"]').element as HTMLElement).style.display).toBe('');
-    expect((rec.find('[data-test="mm-td-progress-records"]').element as HTMLElement).style.display).toBe('none');
-    expect(rec.find('[data-test="mm-objection-records"]').text()).toContain('以往的异议');
-    // 再点同一类收起
-    await w.find('[data-test="mm-td-tab-objection"]').trigger('click');
-    expect((recBody.element as HTMLElement).style.display).toBe('none');
+    expect(items()).toHaveLength(2);
+    expect(items().every((li) => li.classes().includes('k-change'))).toBe(true);
+    expect(rec.text()).toContain('太紧');
+    // 只看「进度」
+    await w.find('[data-test="mm-td-tab-progress"]').trigger('click');
+    expect(rec.text()).toContain('第一批');
+    expect(rec.text()).not.toContain('太紧');
   });
 
-  it('记录里图片缩略图：收着不取，展开「进度记录」才取', async () => {
-    const w = detail('u5', {}, {
-      progressLog: [{ id: 'l1', at: 10, by: 'u5', status: 'in_progress', percent: 20, note: '现场', attachments: [{ id: 'a1', name: '现场.png', size: 10, kind: 'image', file: 'a1.png' }] }],
-    } as any);
+  it('动态默认露最近 4 条，多了「查看全部 N 条」；收着的那几条的图片不先取', async () => {
+    const img = (id: string, at: number) => ({ id, at, by: 'u5', status: 'in_progress', percent: at, note: `第${at}次`, attachments: [{ id: `a${id}`, name: `${id}.png`, size: 10, kind: 'image', file: `${id}.png` }] });
+    const w = detail('u5', {}, { progressLog: [img('l1', 1), img('l2', 2), img('l3', 3), img('l4', 4), img('l5', 5)], events: [] } as any);
     await flushPromises();
-    expect(sent('task.attachment.preview')).toEqual([]);
-    await w.find('[data-test="mm-td-tab-progress"]').trigger('click');
+    const rec = w.find('[data-test="mm-td-records"]');
+    expect(rec.findAll('.mm-feed__item')).toHaveLength(4);
+    // 最早那条（l1）收着：它的图还没取
+    expect(sent('task.attachment.preview').map((x: any) => x.fileId)).not.toContain('al1');
+    await rec.find('[data-test="mm-td-records-toggle"]').trigger('click');
     await flushPromises();
-    expect(sent('task.attachment.preview')).toEqual([{ id: 't1', fileId: 'a1' }]);
+    expect(rec.findAll('.mm-feed__item').length).toBeGreaterThanOrEqual(5);
+    expect(sent('task.attachment.preview').map((x: any) => x.fileId)).toContain('al1');
   });
 
   it('待审批的进展和处理中的异议在第 2 层（不用切页签就看得到）；逾期、待审批在概要里有标记和说明', async () => {
@@ -180,7 +184,7 @@ describe('任务详情：三层（概要 / 正文 / 记录与历史）', () => {
     const rej = (id: string, at: number, reason: string) => ({ id, at, by: 'u5', kind: 'progress', status: 'in_progress', percent: 50, note: '', attachments: [], links: [], review: { result: 'rejected', by: 'u1', at: at + 1, reason } });
     const w = detail('u5', { progress: true }, { rejectedProgress: [rej('r1', 10, '缺第一批'), rej('r2', 40, '缺联系人电话')], progressLog: [{ id: 'l1', at: 20, by: 'u5', status: 'in_progress', percent: 30, note: '' }] } as any);
     await flushPromises();
-    expect(w.find('[data-test="mm-td-now"] ~ [data-test="mm-td-progress-now"] [data-test="mm-td-rejected-now"]').text()).toContain('缺联系人电话');
+    expect(w.find('[data-test="mm-td-now"] [data-test="mm-td-rejected-now"]').text()).toContain('缺联系人电话');
     expect(w.find('[data-test="mm-td-records"] [data-test="mm-td-rejected-r1"]').text()).toContain('缺第一批');
     expect(w.find('[data-test="mm-td-records"] [data-test="mm-td-rejected-r2"]').exists()).toBe(false);
   });
@@ -282,7 +286,7 @@ describe('任务页：登记当前对象、视图状态、导航、空状态', (
     resetMmSession();
     w = tab(list, { progress: true }, true);
     await flushPromises();
-    expect(sent('task.list')[0]).toEqual({ view: 'all' });
+    expect(sent('task.list')[0]).toEqual({ view: 'received' }); // 2.3.0 默认「我接收的」
     expect(w.findAll('[data-test^="mm-task-row-"]')).toHaveLength(2);
   });
 
@@ -334,20 +338,58 @@ describe('任务页：登记当前对象、视图状态、导航、空状态', (
     expect(mmHere.value).toEqual({ kind: 'task', id: 'a' });
   });
 
+  it('2.3.0 新建任务后：不在「我接收的」里就换到能看到它的视图（自己是任务负责人 → 我分派的，否则 → 全部任务），列表里有它、详情打开', async () => {
+    const created = task({ id: 'n1', title: '整理供应商名录', assigneeId: 'u1', ownerIds: ['u5'], owners: [{ id: 'u5', name: '何静' }] });
+    const byView = (v: string) => (v === 'received' ? [] : [created]);
+    install({
+      'task.list': ({ view }) => byView(view),
+      'task.get': () => taskGet(created, {}),
+      'people.list': () => ({ depts: [], people: [] }),
+      'project.list': () => [],
+      'meeting.list': () => [],
+    });
+    me('u5');
+    const w = mountIt(TasksTab);
+    await flushPromises();
+    expect(w.find('[data-test="mm-tasks-view-received"]').attributes('aria-selected')).toBe('true');
+    await w.find('[data-test="mm-task-create"]').trigger('click');
+    await flushPromises();
+    w.findComponent(TaskCreateDialog).vm.$emit('created', created);
+    await flushPromises();
+    expect(w.find('[data-test="mm-tasks-view-assigned"]').attributes('aria-selected')).toBe('true');
+    expect(w.find('[data-test="mm-task-row-n1"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-task-detail"]').text()).toContain('整理供应商名录');
+    expect(sent('task.list').map((x) => x.view)).toEqual(['received', 'received', 'assigned']);
+    // 不是任务负责人（比如管理员替别人建的）→ 全部任务
+    w.unmount();
+    wrappers = [];
+    resetMmSession();
+    const other = { ...created, id: 'n2', owners: [{ id: 'u2', name: '刘洋' }] };
+    install({ 'task.list': ({ view }) => (view === 'all' ? [other] : []), 'task.get': () => taskGet(other, {}), 'people.list': () => ({ depts: [], people: [] }), 'project.list': () => [], 'meeting.list': () => [] });
+    const w2 = mountIt(TasksTab);
+    await flushPromises();
+    await w2.find('[data-test="mm-task-create"]').trigger('click');
+    await flushPromises();
+    w2.findComponent(TaskCreateDialog).vm.$emit('created', other);
+    await flushPromises();
+    expect(w2.find('[data-test="mm-tasks-view-all"]').attributes('aria-selected')).toBe('true');
+    expect(w2.find('[data-test="mm-task-row-n2"]').exists()).toBe(true);
+  });
+
   it('空状态：一项任务都没有 → 说清任务从哪来 + 直接建任务；我接收的为空 → 看全部任务；筛空了 → 清除筛选', async () => {
     let w = tab([]);
     await flushPromises();
     const empty = () => w.find('[data-test="mm-tasks-empty"]');
-    expect(empty().text()).toContain('还没有任务。任务来自会议派发，也可以直接建一个。');
-    await empty().find('[data-test="mm-tasks-empty-create"]').trigger('click');
-    await flushPromises();
-    expect(w.find('[data-test="mm-task-create-dialog"]').exists()).toBe(true);
-    await w.find('[data-test="mm-tasks-view-received"]').trigger('click');
-    await flushPromises();
+    // 2.3.0 默认「我接收的」：为空时说清这里放什么，并给「看全部任务」
+    expect(w.find('[data-test="mm-tasks-view-received"]').attributes('aria-selected')).toBe('true');
     expect(empty().text()).toContain('派给你或你部门的任务会出现在这里');
     await empty().find('[data-test="mm-tasks-empty-all"]').trigger('click');
     await flushPromises();
     expect(w.find('[data-test="mm-tasks-view-all"]').attributes('aria-selected')).toBe('true');
+    expect(empty().text()).toContain('还没有任务。任务来自会议派发，也可以直接建一个。');
+    await empty().find('[data-test="mm-tasks-empty-create"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-task-create-dialog"]').exists()).toBe(true);
     w.unmount();
     wrappers = [];
     document.body.innerHTML = '';
@@ -375,7 +417,7 @@ describe('智能体助手：权限与原来的表单 / 动作一致，打开不�
     expect(w.find('[data-test="mm-assist-progress-entry"]').exists()).toBe(false);
     await w.find('[data-test="mm-task-progress"]').trigger('click');
     expect(w.find('[data-test="mm-form-progress"] [data-test="mm-assist-progress-entry"]').exists()).toBe(true);
-    await w.find('[data-test="mm-form-progress"] .ss-link').trigger('click'); // 取消
+    await w.find('[data-test="mm-td-form-cancel"]').trigger('click'); // 取消（2.3.0 在底部操作条）
     await w.find('[data-test="mm-task-complete"]').trigger('click');
     expect(w.find('[data-test="mm-form-complete"] [data-test="mm-assist-progress-entry"]').exists()).toBe(true);
     w.unmount();

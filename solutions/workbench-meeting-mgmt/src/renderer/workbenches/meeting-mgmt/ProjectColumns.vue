@@ -575,12 +575,13 @@ function onProgressKey(ev: KeyboardEvent): void {
 .mm-prog__head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .mm-grow { flex: 1; }
 .mm-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 28px; padding: 0 10px; border-radius: var(--radius-3);
-  border: 1px solid var(--color-border); background: var(--color-bg-card); color: var(--color-text-primary); font: inherit; font-size: var(--font-size-sm); font-weight: 700; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: var(--mm-ctl-h-sm, 30px); padding: 0 11px; border-radius: var(--mm-ctl-r-sm, 6px);
+  border: 1px solid var(--mm-line, var(--color-border)); background: var(--color-bg-card); color: var(--color-text-primary); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: transform var(--mm-t-fast) var(--mm-ease-out), border-color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease;
 }
-.mm-btn.sm { height: 26px; padding: 0 9px; font-size: 12px; }
-.mm-btn.soft { background: color-mix(in srgb, var(--color-brand) 7%, var(--color-bg-card)); border-color: color-mix(in srgb, var(--color-brand) 32%, var(--color-border)); color: var(--color-brand); }
-.mm-btn.soft:hover { background: color-mix(in srgb, var(--color-brand) 14%, var(--color-bg-card)); }
+.mm-btn.sm { height: var(--mm-ctl-h-sm, 30px); padding: 0 10px; font-size: 12px; }
+.mm-btn.soft { background: color-mix(in srgb, var(--color-brand) 6%, var(--color-bg-card)); border-color: color-mix(in srgb, var(--color-brand) 26%, var(--color-border)); color: var(--color-brand); }
+.mm-btn.soft:hover { background: color-mix(in srgb, var(--color-brand) 12%, var(--color-bg-card)); }
 
 .mm-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .mm-steps li { position: relative; display: grid; justify-items: center; gap: 4px; text-align: center; min-width: 0; }
@@ -625,16 +626,15 @@ function onProgressKey(ev: KeyboardEvent): void {
 .mm-ptasks { display: grid; gap: 6px; }
 .mm-ptasks h5 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--color-text-secondary); }
 .mm-ptasks h5 span { opacity: .75; font-variant-numeric: tabular-nums; }
-.mm-ptasks ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.mm-ptask { border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); border-inline-start-width: 3px; min-width: 0; }
-.mm-ptask.ok { border-inline-start-color: var(--color-success); }
-.mm-ptask.brand { border-inline-start-color: var(--color-brand); }
-.mm-ptask.warn { border-inline-start-color: var(--color-warning); }
-.mm-ptask.bad { border-inline-start-color: var(--color-danger); }
+.mm-ptasks ul { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--mm-line-soft, var(--color-border-subtle)); border-radius: var(--radius-4); background: var(--color-bg-card); overflow: hidden; }
+.mm-ptask { min-width: 0; }
+.mm-ptask + .mm-ptask { border-top: 1px solid var(--mm-line-soft, var(--color-border-subtle)); }
 .mm-ptask__row {
-  width: 100%; display: grid; grid-template-columns: 18px minmax(0, 1fr) 16px; align-items: start; gap: 8px; padding: 8px 10px;
-  border: none; background: transparent; font: inherit; color: inherit; text-align: start; cursor: pointer; border-radius: var(--radius-4);
+  width: 100%; display: grid; grid-template-columns: 18px minmax(0, 1fr) 16px; align-items: start; gap: 8px; padding: 9px 11px;
+  border: none; background: transparent; font: inherit; color: inherit; text-align: start; cursor: pointer;
+  transition: background-color var(--mm-t-fast) ease;
 }
+.mm-ptask__row:hover { background: color-mix(in srgb, var(--color-text-primary) 2.5%, transparent); }
 .mm-ptask__row:hover strong { color: var(--color-brand); }
 .mm-ptask__row:focus-visible { outline: 2px solid var(--color-brand); outline-offset: -2px; }
 .mm-ptask__ico { font-size: 15px; line-height: 18px; color: var(--color-text-secondary); }
@@ -642,9 +642,9 @@ function onProgressKey(ev: KeyboardEvent): void {
 .mm-ptask.brand .mm-ptask__ico { color: var(--color-brand); }
 .mm-ptask.warn .mm-ptask__ico { color: var(--color-warning); }
 .mm-ptask.bad .mm-ptask__ico { color: var(--color-danger); }
-.mm-ptask .mm-item__main strong { font-size: 12.5px; font-weight: 700; }
+.mm-ptask .mm-item__main strong { font-size: 12.5px; font-weight: 600; }
 .mm-ptask.bad .mm-item__main > small { color: var(--color-danger); }
 .mm-ptask__caret { color: var(--color-text-secondary); font-size: 16px; line-height: 18px; }
-.mm-ptask__det { display: grid; gap: 10px; padding: 4px 12px 12px 36px; border-top: 1px dashed var(--color-border); padding-top: 10px; }
+.mm-ptask__det { display: grid; gap: 10px; padding: 10px 12px 12px 36px; border-top: 1px solid var(--mm-line-soft, var(--color-border-subtle)); background: color-mix(in srgb, var(--color-bg-hover) 32%, transparent); animation: mm-reveal-enter 180ms var(--mm-ease-out) both; }
 .mm-ptask__act { display: flex; justify-content: flex-end; }
 </style>

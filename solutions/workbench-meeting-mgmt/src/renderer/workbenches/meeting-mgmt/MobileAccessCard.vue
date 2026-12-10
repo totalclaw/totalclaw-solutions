@@ -222,7 +222,7 @@ onBeforeUnmount(() => {
 .mm-grow { flex: 1; }
 .mm-tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--radius-3); font-size: var(--font-size-sm); font-weight: 600; background: var(--color-bg-hover); color: var(--color-text-secondary); white-space: nowrap; }
 .mm-tag.ok { background: color-mix(in srgb, var(--color-success) 14%, transparent); color: var(--color-success); }
-.ss-btn.sm { height: 32px; padding: 0 12px; font-size: var(--font-size-sm); }
+.ss-btn.sm { height: var(--mm-ctl-h-sm, 30px); padding: 0 11px; font-size: 12.5px; }
 .mm-mob__addr { display: grid; gap: 3px; padding: 12px 14px; border-radius: var(--radius-4); background: var(--color-bg-hover); }
 .mm-mob__addr small { font-size: 12px; color: var(--color-text-secondary); }
 .mm-mob__addr b { font-size: 15px; word-break: break-all; }

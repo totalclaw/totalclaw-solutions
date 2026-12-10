@@ -156,8 +156,8 @@ async function approve(): Promise<void> {
 .mm-psm__wait.failed > i { color: var(--color-warning); }
 .mm-psm__wait div { flex: 1; display: grid; gap: 2px; }
 .mm-psm__wait small { color: var(--color-text-secondary); font-size: 12.5px; }
-.mm-psm__editor { width: 100%; min-height: 420px; padding: 12px 14px; border-radius: var(--radius-4); border: 1px solid var(--color-border); background: var(--color-bg-input); color: var(--color-text-primary); font-family: var(--font-mono); font-size: 13px; line-height: 1.65; resize: vertical; box-sizing: border-box; }
-.mm-psm__editor:focus { outline: none; border-color: var(--color-brand); }
+.mm-psm__editor { width: 100%; min-height: 420px; padding: 12px 14px; border-radius: var(--mm-ctl-r, 8px); border: 1px solid var(--mm-line, var(--color-border)); background: var(--mm-ctl-bg, var(--color-bg-input)); color: var(--color-text-primary); font-family: var(--font-mono); font-size: 13px; line-height: 1.65; resize: vertical; box-sizing: border-box; transition: border-color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease, box-shadow var(--mm-t-fast) ease; }
+.mm-psm__editor:focus { outline: none; border-color: var(--color-brand); background: var(--mm-ctl-bg-focus, var(--color-bg-card)); box-shadow: var(--mm-ring); }
 .spin { animation: mm-psm-spin 1s linear infinite; }
 @keyframes mm-psm-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }

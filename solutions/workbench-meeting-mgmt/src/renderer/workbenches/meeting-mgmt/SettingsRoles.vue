@@ -93,9 +93,9 @@ async function save(): Promise<void> {
 .mm-sp__head > div:first-child { flex: 1; min-width: 260px; display: grid; gap: 6px; }
 .mm-sp__head h3 { margin: 0; font-size: 18px; }
 .mm-sp__head p { margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6; max-width: 80ch; }
-.mm-sr__cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
-.mm-sr__card { display: grid; gap: 8px; align-content: start; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-5); }
-.mm-sr__card h4 { margin: 0; font-size: 14px; }
+.mm-sr__cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 24px; }
+.mm-sr__card { display: grid; gap: 8px; align-content: start; }
+.mm-sr__card h4 { margin: 0; font-size: 14px; font-weight: 650; }
 .mm-sr__card .ss-muted { margin: 0; }
 .spin { animation: mm-sr-spin 1s linear infinite; }
 @keyframes mm-sr-spin { to { transform: rotate(360deg); } }

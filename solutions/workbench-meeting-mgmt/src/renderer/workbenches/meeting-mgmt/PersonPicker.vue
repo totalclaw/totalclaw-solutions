@@ -103,11 +103,11 @@ function toggle(id: string): void {
 .mm-pp__chip button { border: none; background: none; cursor: pointer; color: var(--color-text-secondary); padding: 0 2px; display: inline-flex; }
 .mm-pp__chip button:hover { color: var(--color-danger); }
 .mm-pp__chip em { font-style: normal; font-size: var(--font-size-xs); color: var(--color-text-secondary); padding-inline-end: 4px; }
-.mm-pp__search { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: var(--radius-3); background: var(--color-bg-input); color: var(--color-text-secondary); }
-.mm-pp__search input { flex: 1; border: none; outline: none; background: transparent; font: inherit; font-size: 12.5px; color: var(--color-text-primary); min-width: 0; }
-.mm-pp__list { list-style: none; margin: 0; padding: 4px; overflow: auto; border: 1px solid var(--color-border); border-radius: var(--radius-3); background: var(--color-bg-card); }
-.mm-pp__dept { margin: 6px 6px 2px; font-size: var(--font-size-xs); color: var(--color-text-secondary); font-weight: 700; }
-.mm-pp__opt { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border: none; background: none; border-radius: var(--radius-2); cursor: pointer; font: inherit; font-size: 12.5px; color: var(--color-text-primary); text-align: left; }
+.mm-pp__search { display: flex; align-items: center; gap: 7px; height: var(--mm-ctl-h, 34px); padding: 0 11px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--mm-ctl-r, 8px); background: var(--mm-ctl-bg, var(--color-bg-input)); color: var(--color-text-muted); }
+.mm-pp__search input { flex: 1; border: none; outline: none; background: transparent; font: inherit; font-size: 13px; color: var(--color-text-primary); min-width: 0; }
+.mm-pp__list { list-style: none; margin: 0; padding: 4px; overflow: auto; border: 1px solid var(--mm-line-soft, var(--color-border-subtle)); border-radius: var(--radius-4); background: var(--color-bg-card); }
+.mm-pp__dept { margin: 6px 6px 2px; font-size: var(--font-size-xs); color: var(--color-text-muted); font-weight: 600; }
+.mm-pp__opt { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: none; background: none; border-radius: var(--radius-3); cursor: pointer; font: inherit; font-size: 12.5px; color: var(--color-text-primary); text-align: left; transition: background-color var(--mm-t-fast) ease; }
 .mm-pp__opt:hover:not(:disabled) { background: var(--color-bg-hover); }
 .mm-pp__opt.on { background: var(--color-brand-subtle); }
 .mm-pp__opt:disabled { cursor: default; }

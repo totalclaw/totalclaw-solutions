@@ -186,7 +186,8 @@ async function sync(): Promise<void> {
 .mm-so__lasthead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; color: var(--color-text-secondary); }
 .mm-so__lasthead strong { color: var(--color-text-primary); }
 .mm-so__diff { list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; flex-wrap: wrap; }
-.mm-so__diff button { display: grid; gap: 2px; min-width: 96px; padding: 8px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); cursor: pointer; font: inherit; text-align: left; color: var(--color-text-primary); }
+.mm-so__diff button { display: grid; gap: 2px; min-width: 96px; padding: 8px 14px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-4); background: var(--color-bg-card); cursor: pointer; font: inherit; text-align: left; color: var(--color-text-primary); transition: border-color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease; }
+.mm-so__diff button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-brand) 44%, var(--color-border)); }
 .mm-so__diff button:disabled { cursor: default; opacity: .7; }
 .mm-so__diff button[aria-expanded="true"] { border-color: var(--color-brand); }
 .mm-so__diff b { font-size: 20px; font-variant-numeric: tabular-nums; }
@@ -195,16 +196,17 @@ async function sync(): Promise<void> {
 .mm-so__diff .left b { color: var(--color-danger); }
 .mm-so__names { margin: 0; font-size: 12.5px; color: var(--color-text-secondary); line-height: 1.6; }
 .mm-so__cols { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 16px; align-items: start; }
-.mm-so__depts { display: grid; gap: 4px; max-height: 520px; overflow: auto; }
-.mm-so__cap { margin: 0 0 4px; font-size: 12.5px; color: var(--color-text-secondary); font-weight: 700; }
-.mm-so__depts button { display: grid; gap: 2px; padding: 8px 12px; border: none; border-radius: var(--radius-3); background: transparent; text-align: left; cursor: pointer; font: inherit; color: var(--color-text-primary); }
+.mm-so__depts { display: grid; gap: 2px; max-height: 520px; overflow: auto; }
+.mm-so__cap { margin: 0 0 4px; font-size: 12.5px; color: var(--color-text-muted); font-weight: 600; }
+.mm-so__depts button { display: grid; gap: 2px; padding: 8px 10px; border: none; border-radius: var(--radius-3); background: transparent; text-align: left; cursor: pointer; font: inherit; color: var(--color-text-primary); transition: background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease; }
 .mm-so__depts button:hover { background: var(--color-bg-hover); }
-.mm-so__depts button.on { background: var(--color-brand-subtle); }
-.mm-so__depts strong { font-size: 13.5px; }
+.mm-so__depts button.on { background: color-mix(in srgb, var(--color-brand) 9%, transparent); }
+.mm-so__depts button.on strong { color: var(--color-brand); }
+.mm-so__depts strong { font-size: 13.5px; font-weight: 600; }
 .mm-so__depts small { font-size: 12px; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mm-so__empty { text-align: center !important; color: var(--color-text-secondary); }
 td.mono { font-family: var(--font-mono); font-size: 12px; }
-.mm-so__in { width: 100%; min-width: 110px; padding: 4px 8px; border: 1px solid var(--color-border); border-radius: var(--radius-3); background: var(--color-bg); color: inherit; font-size: 12px; }
+.mm-so__in { width: 100%; min-width: 110px; height: var(--mm-ctl-h-sm, 30px); padding: 0 9px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--mm-ctl-r-sm, 6px); background: var(--mm-ctl-bg, var(--color-bg-input)); color: inherit; font-size: 12.5px; }
 .mm-so__ops { white-space: nowrap; display: flex; gap: 8px; }
 .spin { animation: mm-so-spin 1s linear infinite; }
 @keyframes mm-so-spin { to { transform: rotate(360deg); } }

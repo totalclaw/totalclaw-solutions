@@ -19,14 +19,16 @@
         <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
         <p v-if="!settings && !error" class="ss-muted">{{ $t('加载中…') }}</p>
         <template v-else-if="settings">
-          <SettingsVoiceprint v-if="active === 'voiceprint'" :people="people" :depts="depts" :refresh-seq="seq" />
-          <SettingsOrg v-else-if="active === 'org'" :people="people" :depts="depts" @changed="reloadAll" />
-          <SettingsRoles v-else-if="active === 'roles'" :settings="settings" :people="people" :depts="depts" @saved="onSaved" />
-          <SettingsAi v-else-if="active === 'ai'" :settings="settings" @saved="onSaved" />
-          <SettingsWecom v-else-if="active === 'wecom'" :settings="settings" @saved="onSaved" />
-          <SettingsParams v-else-if="active === 'params'" :settings="settings" @saved="onSaved" />
-          <SettingsMobile v-else-if="active === 'mobile'" :people="people" :depts="depts" />
-          <SettingsDemo v-else @changed="reloadAll" />
+          <div :key="active" class="mm-settings__pane">
+            <SettingsVoiceprint v-if="active === 'voiceprint'" :people="people" :depts="depts" :refresh-seq="seq" />
+            <SettingsOrg v-else-if="active === 'org'" :people="people" :depts="depts" @changed="reloadAll" />
+            <SettingsRoles v-else-if="active === 'roles'" :settings="settings" :people="people" :depts="depts" @saved="onSaved" />
+            <SettingsAi v-else-if="active === 'ai'" :settings="settings" @saved="onSaved" />
+            <SettingsWecom v-else-if="active === 'wecom'" :settings="settings" @saved="onSaved" />
+            <SettingsParams v-else-if="active === 'params'" :settings="settings" @saved="onSaved" />
+            <SettingsMobile v-else-if="active === 'mobile'" :people="people" :depts="depts" />
+            <SettingsDemo v-else @changed="reloadAll" />
+          </div>
         </template>
       </section>
     </div>
@@ -140,25 +142,36 @@ onBeforeUnmount(() => {
 <style scoped>
 .mm-settings { display: grid; gap: 16px; }
 .mm-pagehead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.mm-pagehead h2 { margin: 0; font-size: 22px; font-weight: 700; }
-.mm-pagehead p { margin: 0; color: var(--color-text-secondary); font-size: 13px; }
-.mm-settings__grid { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 20px; align-items: start; }
-.mm-smenu { display: grid; gap: 4px; align-content: start; padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-6); background: var(--color-bg-card); }
+.mm-pagehead h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.mm-pagehead p { margin: 0; color: var(--color-text-muted); font-size: 13px; }
+.mm-settings__grid { display: grid; grid-template-columns: minmax(196px, 240px) minmax(0, 1fr); gap: 20px; align-items: start; }
+/* 左侧目录直接落在画布上，去掉外框 */
+.mm-smenu { display: grid; gap: 2px; align-content: start; padding: 0; }
 /* 两栏各自滚动（高度由 usePaneFit 算好放在 --mm-pane-h）：外层不滚，左侧菜单一直在原处 */
 .mm-settings__grid > .mm-smenu,
 .mm-settings__grid > .mm-settings__panel { max-height: var(--mm-pane-h, none); overflow-y: auto; overscroll-behavior: contain; }
-.mm-smenu button { display: grid; gap: 3px; padding: 11px 14px; border: none; border-radius: var(--radius-4); background: transparent; text-align: left; cursor: pointer; font: inherit; color: var(--color-text-primary); }
-.mm-smenu button:hover { background: var(--color-bg-hover); }
-.mm-smenu button.on { background: var(--color-brand-subtle); }
+.mm-smenu button {
+  display: grid; gap: 2px; padding: 9px 12px; border: none; border-radius: var(--radius-4);
+  background: transparent; text-align: left; cursor: pointer; font: inherit; color: var(--color-text-primary);
+  transition: transform var(--mm-t-fast) var(--mm-ease-out), background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease;
+}
+.mm-smenu button:hover { background: color-mix(in srgb, var(--color-bg-hover) 72%, transparent); }
+.mm-smenu button:active { transform: scale(0.985); }
+.mm-smenu button.on { background: color-mix(in srgb, var(--color-brand) 9%, transparent); }
 .mm-smenu button.on strong { color: var(--color-brand); }
 .mm-smenu button:focus-visible { outline: 2px solid var(--color-brand); outline-offset: -2px; }
-.mm-smenu strong { font-size: 14px; }
-.mm-smenu small { font-size: 12px; color: var(--color-text-secondary); }
-.mm-settings__panel { min-width: 0; padding: 22px 26px 26px; border: 1px solid var(--color-border); border-radius: var(--radius-6); background: var(--color-bg-card); display: grid; gap: 16px; align-content: start; min-height: 420px; }
+.mm-smenu strong { font-size: 13.5px; font-weight: 600; }
+.mm-smenu small { font-size: 11.5px; color: var(--color-text-muted); }
+.mm-settings__panel { min-width: 0; padding: 22px 26px 26px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-5); background: var(--color-bg-card); display: grid; gap: 16px; align-content: start; min-height: 420px; }
+.mm-settings__pane { min-width: 0; animation: mm-view-enter 190ms var(--mm-ease-out) both; }
 @media (max-width: 900px) {
   .mm-settings__grid { grid-template-columns: 1fr; }
   .mm-smenu { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
   .mm-settings__grid > .mm-smenu,
   .mm-settings__grid > .mm-settings__panel { max-height: none; overflow-y: visible; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-settings__pane { animation: mm-overlay-in 120ms ease both; }
+  .mm-smenu button:active { transform: none; }
 }
 </style>

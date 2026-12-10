@@ -9,20 +9,22 @@
       data-test="mm-help"
       @click="open = !open"
     ><i class="ri-question-line" aria-hidden="true"></i>{{ $t('帮助') }}</button>
-    <div v-if="open" ref="menu" class="mm-help__menu" role="menu" :aria-label="$t('帮助')" data-test="mm-help-menu" @keydown="onMenuKey">
-      <button type="button" role="menuitem" data-test="mm-help-tour" @click="pick('tour')">
-        <i class="ri-route-line" aria-hidden="true"></i>
-        <span><strong>{{ $t('重看新手引导') }}</strong><small>{{ $t('从哪开始、页签怎么分工') }}</small></span>
-      </button>
-      <button type="button" role="menuitem" data-test="mm-help-glossary" @click="openGlossary">
-        <i class="ri-book-2-line" aria-hidden="true"></i>
-        <span><strong>{{ $t('名词解释') }}</strong><small>{{ $t('状态、阶段、角色各是什么意思') }}</small></span>
-      </button>
-      <button v-if="canDemo" type="button" role="menuitem" :disabled="demoBusy" data-test="mm-help-demo" @click="pick('demo')">
-        <i :class="demoBusy ? 'ri-loader-4-line spin' : 'ri-magic-line'" aria-hidden="true"></i>
-        <span><strong>{{ $t('看一遍演示') }}</strong><small>{{ $t('载入演示组织和项目，走一遍完整流程') }}</small></span>
-      </button>
-    </div>
+    <Transition name="mm-pop">
+      <div v-if="open" ref="menu" class="mm-help__menu" role="menu" :aria-label="$t('帮助')" data-test="mm-help-menu" @keydown="onMenuKey">
+        <button type="button" role="menuitem" data-test="mm-help-tour" @click="pick('tour')">
+          <i class="ri-route-line" aria-hidden="true"></i>
+          <span><strong>{{ $t('重看新手引导') }}</strong><small>{{ $t('从哪开始、页签怎么分工') }}</small></span>
+        </button>
+        <button type="button" role="menuitem" data-test="mm-help-glossary" @click="openGlossary">
+          <i class="ri-book-2-line" aria-hidden="true"></i>
+          <span><strong>{{ $t('名词解释') }}</strong><small>{{ $t('状态、阶段、角色各是什么意思') }}</small></span>
+        </button>
+        <button v-if="canDemo" type="button" role="menuitem" :disabled="demoBusy" data-test="mm-help-demo" @click="pick('demo')">
+          <i :class="demoBusy ? 'ri-loader-4-line spin' : 'ri-magic-line'" aria-hidden="true"></i>
+          <span><strong>{{ $t('看一遍演示') }}</strong><small>{{ $t('载入演示组织和项目，走一遍完整流程') }}</small></span>
+        </button>
+      </div>
+    </Transition>
 
     <TModal :open="glossaryOpen" :title="$t('名词解释')" icon="ri-book-2-line" size="lg" @close="glossaryOpen = false">
       <div class="mm-gloss" data-test="mm-glossary">
@@ -74,7 +76,7 @@ const WORD_LABEL: Record<string, string> = {
   pendingReview: i18nT('进展待审批'),
   overdue: i18nT('逾期'),
   dispatch: i18nT('派发'),
-  support: i18nT('任务理解与支持'),
+  support: i18nT('AI分析建议'),
   arbitrate: i18nT('裁决'),
   closeProject: i18nT('结项'),
 };
@@ -148,30 +150,36 @@ defineExpose({ openGlossary });
 
 <style scoped>
 .mm-help { position: relative; }
-.mm-help > .ss-btn.on { border-color: var(--color-brand); color: var(--color-brand); }
+.mm-help > .ss-btn.on { border-color: var(--color-brand); color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 6%, var(--color-bg-card)); }
 .mm-help__menu {
-  position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 40; width: 260px; padding: 6px; display: grid; gap: 2px;
-  border: 1px solid var(--color-border); border-radius: var(--radius-5); background: var(--color-bg-elevated, var(--color-bg-card));
-  box-shadow: 0 12px 32px color-mix(in srgb, var(--color-text-primary) 16%, transparent);
+  position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 40; width: 264px; padding: 6px; display: grid; gap: 2px;
+  border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-5); background: var(--color-bg-elevated, var(--color-bg-card));
+  box-shadow: var(--mm-shadow-pop); transform-origin: top right;
 }
+[dir='rtl'] .mm-help__menu { transform-origin: top left; }
 .mm-help__menu button {
   display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border: none; border-radius: var(--radius-3); background: transparent;
   color: var(--color-text-primary); font: inherit; text-align: start; cursor: pointer;
+  transition: transform var(--mm-t-fast) var(--mm-ease-out), background-color var(--mm-t-fast) ease;
 }
 .mm-help__menu button:hover:not(:disabled), .mm-help__menu button:focus-visible { background: var(--color-bg-hover); outline: none; }
+.mm-help__menu button:active:not(:disabled) { transform: scale(0.985); }
 .mm-help__menu button:disabled { opacity: .55; cursor: default; }
 .mm-help__menu button > i { font-size: 16px; color: var(--color-brand); margin-top: 1px; }
 .mm-help__menu span { display: grid; gap: 2px; min-width: 0; }
-.mm-help__menu strong { font-size: 13px; font-weight: 700; }
-.mm-help__menu small { font-size: 11.5px; color: var(--color-text-secondary); line-height: 1.45; }
+.mm-help__menu strong { font-size: 13px; font-weight: 650; }
+.mm-help__menu small { font-size: 11.5px; color: var(--color-text-muted); line-height: 1.45; }
 
 .mm-gloss { display: grid; gap: 16px; }
-.mm-gloss__lead { margin: 0; font-size: 12.5px; color: var(--color-text-secondary); }
-.mm-gloss__group h4 { margin: 0 0 8px; font-size: 13.5px; font-weight: 800; }
+.mm-gloss__lead { margin: 0; font-size: 12.5px; color: var(--color-text-muted); }
+.mm-gloss__group h4 { margin: 0 0 8px; font-size: 13.5px; font-weight: 700; }
 .mm-gloss__group dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; font-size: 12.5px; line-height: 1.55; }
-.mm-gloss__group dt { font-weight: 700; color: var(--color-text-primary); white-space: nowrap; }
+.mm-gloss__group dt { font-weight: 650; color: var(--color-text-primary); white-space: nowrap; }
 .mm-gloss__group dd { margin: 0; color: var(--color-text-secondary); }
-.spin { animation: mm-help-spin 1s linear infinite; }
+.spin { animation: mm-help-spin .85s linear infinite; }
 @keyframes mm-help-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .mm-help__menu button:active { transform: none; }
+  .spin { animation: none; }
+}
 </style>

@@ -60,17 +60,35 @@
           :data-test="`mm-project-card-${c.id}`"
           @click="select(c.id)"
         >
+          <!-- 2.3.0 卡片重点信息：名称 + 风险标记（逾期 / 异议）、说明、三个数（会议 / 任务 / 成员）、进度、最近要到期的任务、最近一场会议、负责人 -->
           <span class="mm-pcard__top">
+            <span class="mm-pcard__ico" :class="c.overdue > 0 ? 'bad' : 'brand'" aria-hidden="true"><i class="ri-folder-3-line"></i></span>
             <strong :title="c.name">{{ c.name }}</strong>
-            <span v-if="c.overdue > 0" class="mm-pcard__over">{{ $t('逾期 {n}', { n: c.overdue }) }}</span>
+            <span v-if="c.overdue > 0" class="mm-pcard__over" :data-test="`mm-project-card-overdue-${c.id}`">{{ $t('逾期 {n}', { n: c.overdue }) }}</span>
+            <span v-if="c.objections" class="mm-pcard__warn" :data-test="`mm-project-card-objections-${c.id}`">{{ $t('异议 {n}', { n: c.objections }) }}</span>
           </span>
-          <span class="mm-pcard__meta">
-            <span>{{ $t('负责人 {name}', { name: c.ownerName }) }}</span>
-            <span v-if="c.total > 0">{{ $t('{d}/{n} 项完成', { d: c.done, n: c.total }) }}</span>
+          <span class="mm-pcard__desc" :class="{ empty: !c.desc }" :title="c.desc || undefined">{{ c.desc || $t('没有项目说明') }}</span>
+          <span class="mm-pcard__stats">
+            <span><b>{{ c.meetingCount ?? 0 }}</b><small>{{ c.inFlowMeetings ? $t('会议 · {n} 场在流程中', { n: c.inFlowMeetings }) : $t('会议') }}</small></span>
+            <span><b>{{ c.done }}<i>/{{ c.total }}</i></b><small>{{ $t('任务完成') }}</small></span>
+            <span><b>{{ c.memberCount ?? 0 }}</b><small>{{ $t('成员') }}</small></span>
           </span>
           <span class="mm-pcard__bot">
-            <i class="mm-bar"><b :style="{ width: `${cardPct(c)}%` }"></b></i>
+            <i class="mm-bar" :class="{ bad: c.overdue > 0 }"><b :style="{ width: `${cardPct(c)}%` }"></b></i>
             <em>{{ cardPct(c) }}%</em>
+          </span>
+          <span class="mm-pcard__facts">
+            <span v-if="c.nextDue" :class="{ bad: c.nextDue.overdue }" :title="c.nextDue.title" :data-test="`mm-project-card-next-${c.id}`">
+              <i class="ri-flag-line" aria-hidden="true"></i>{{ c.nextDue.overdue ? $t('已逾期') : $t('最近截止') }} {{ c.nextDue.due }}<small>{{ c.nextDue.title }}</small>
+            </span>
+            <span v-if="c.lastMeeting" :title="c.lastMeeting.title" :data-test="`mm-project-card-meeting-${c.id}`">
+              <i class="ri-calendar-event-line" aria-hidden="true"></i>{{ $t('最近会议') }} {{ fmtMd(c.lastMeeting.time) }}<small>{{ c.lastMeeting.title }}</small>
+            </span>
+            <span v-if="!c.nextDue && !c.lastMeeting" class="muted"><i class="ri-information-line" aria-hidden="true"></i>{{ $t('还没有会议和任务') }}</span>
+          </span>
+          <span class="mm-pcard__foot">
+            <PersonChip :name="c.ownerName" />
+            <small>{{ $t('负责人') }}</small>
           </span>
         </button>
       </div>
@@ -95,11 +113,18 @@ import { useNotificationStore } from '../../stores/notification';
 import ProjectDetail from './ProjectDetail.vue';
 import ProjectCreateDialog from './ProjectCreateDialog.vue';
 import MmCrumbs from './MmCrumbs.vue';
+import PersonChip from './PersonChip.vue';
+import { fmtMd } from './meetingUi';
 import { PROJECT_STATUS_LABEL, errorMessage, mm, mmBoot, mmNav, mmRole, mmViewState, onMmEvent, setMmHere } from './shared';
 import { pct, ratioPct, resolveProjectLink, type ProjectTabKey } from './pagesLogic';
 import '../service-settlement/styles.css';
 
-interface ProjectCard { id: string; name: string; status: MmProjectStatus; ownerName: string; done: number; total: number; overdue: number; rate: number }
+interface ProjectCard {
+  id: string; name: string; desc?: string; status: MmProjectStatus; ownerName: string; done: number; total: number; overdue: number; rate: number;
+  memberCount?: number; meetingCount?: number; objections?: number; inFlowMeetings?: number;
+  nextDue?: { id: string; title: string; due: string; overdue: boolean };
+  lastMeeting?: { id: string; title: string; time: number };
+}
 
 const STATUSES: MmProjectStatus[] = ['active', 'closing', 'archived'];
 const EMPTY: Record<MmProjectStatus, string> = {
@@ -246,7 +271,7 @@ async function handleNav(): Promise<void> {
 function onDetailTab(tab: ProjectTabKey): void {
   const id = selectedId.value;
   if (!id) return;
-  setMmHere(tab === 'summary' ? { kind: 'project_summary', id } : tab === 'reports' ? { kind: 'report', id } : { kind: 'project', id });
+  setMmHere(tab === 'summary' ? { kind: 'project_summary', id } : tab === 'reports' ? { kind: 'report', id } : tab === 'decisions' ? { kind: 'project', id, anchor: 'decisions' } : { kind: 'project', id });
 }
 watch(() => mmNav.value.seq, () => { void handleNav(); });
 
@@ -302,50 +327,105 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .mm-projects { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-/* 列表模板（2.2.0）：标题 + 新建一行，搜索与状态筛选一行 */
-.mm-pagehead { display: grid; gap: 12px; }
+/* 列表模板（2.2.0）：标题 + 新建一行，搜索与状态筛选一行，滚动卡片时吸顶保留 */
+.mm-pagehead {
+  position: sticky;
+  top: var(--mm-head-h, 0px);
+  z-index: 12;
+  display: grid;
+  gap: 12px;
+  margin: -20px -28px 0;
+  padding: 20px 28px 12px;
+  background: color-mix(in srgb, var(--color-bg-primary, var(--color-bg, #f6f7f8)) 94%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
 .mm-pagehead__title { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
-.mm-pagehead__text { display: grid; gap: 2px; min-width: 0; }
-.mm-pagehead__text h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
-.mm-pagehead__text p { margin: 0; font-size: 12.5px; color: var(--color-text-secondary); }
-.mm-pagehead__filters { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.mm-pagehead__text { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.mm-pagehead__text h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.mm-pagehead__text p { margin: 0; font-size: 13px; color: var(--color-text-muted); }
+.mm-pagehead__filters { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; }
 .mm-pagehead .grow { flex: 1; }
-.mm-search { display: flex; align-items: center; gap: 8px; flex: 0 1 300px; min-width: 200px; height: 40px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); color: var(--color-text-muted); }
+.mm-search {
+  display: flex; align-items: center; gap: 7px; flex: 0 1 280px; min-width: 200px; height: 34px; padding: 0 11px;
+  border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-4); background: var(--color-bg-card); color: var(--color-text-muted);
+  transition: border-color var(--mm-t-fast) ease, box-shadow var(--mm-t-fast) ease;
+}
 .mm-search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font: inherit; font-size: 13px; color: var(--color-text-primary); }
-.mm-search:focus-within { border-color: var(--color-brand); }
-.mm-plist__filters { display: flex; gap: 8px; flex-wrap: wrap; }
-.mm-plist__filters button { height: 34px; padding: 0 16px; border-radius: var(--radius-pill); border: 1px solid var(--color-border); background: var(--color-bg-card); color: var(--color-text-primary); font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-.mm-plist__filters button em { font-style: normal; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
-.mm-plist__filters button.on { background: var(--color-text-primary); border-color: var(--color-text-primary); color: var(--color-bg-card); }
-.mm-plist__filters button.on em { color: inherit; opacity: .8; }
+.mm-search:focus-within { border-color: var(--color-brand); box-shadow: var(--mm-ring); }
+.mm-plist__filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.mm-plist__filters button {
+  height: 30px; padding: 0 13px; border-radius: var(--radius-pill); border: 1px solid var(--mm-line, var(--color-border));
+  background: var(--color-bg-card); color: var(--color-text-secondary); font: inherit; font-size: 12.5px; font-weight: 500;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  transition: transform var(--mm-t-fast) var(--mm-ease-out), border-color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease;
+}
+.mm-plist__filters button:hover:not(.on) { border-color: color-mix(in srgb, var(--color-brand) 42%, var(--color-border)); color: var(--color-text-primary); }
+.mm-plist__filters button:active { transform: scale(0.97); }
+.mm-plist__filters button em { font-style: normal; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.mm-plist__filters button.on { background: var(--color-text-primary); border-color: var(--color-text-primary); color: var(--color-bg-card); font-weight: 600; }
+.mm-plist__filters button.on em { color: inherit; opacity: .78; }
 .mm-plist__filters button:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 /* 卡片网格：窗口多宽排多少列，每张至少 280px */
-.mm-pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-.mm-pcard { display: grid; gap: 12px; align-content: start; min-width: 0; padding: 18px 20px; border: 1px solid var(--color-border); border-radius: var(--radius-5); background: var(--color-bg-card); cursor: pointer; font: inherit; color: var(--color-text-primary); text-align: start; transition: border-color .12s, box-shadow .12s; }
-.mm-pcard:hover { border-color: color-mix(in srgb, var(--color-brand) 45%, var(--color-border)); box-shadow: var(--shadow-sm); }
+.mm-pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(288px, 1fr)); gap: 14px; animation: mm-view-enter 200ms var(--mm-ease-out) both; }
+.mm-pcard {
+  display: grid; gap: 12px; align-content: start; min-width: 0; padding: 18px 20px;
+  border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-6); background: var(--color-bg-card);
+  box-shadow: var(--mm-shadow-card); cursor: pointer; font: inherit; color: var(--color-text-primary); text-align: start;
+  transition: transform var(--mm-t-fast) var(--mm-ease-out), border-color var(--mm-t-fast) ease, box-shadow var(--mm-t-fast) ease;
+}
+.mm-pcard:hover { border-color: color-mix(in srgb, var(--color-brand) 42%, var(--color-border)); box-shadow: var(--mm-shadow-hover); }
+.mm-pcard:active { transform: scale(0.988); }
 .mm-pcard:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 .mm-pcard__top { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.mm-pcard__top strong { flex: 1; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mm-pcard__over { padding: 1px 8px; border-radius: var(--radius-2); font-size: 12px; font-weight: 700; color: var(--color-danger); background: color-mix(in srgb, var(--color-danger) 12%, transparent); white-space: nowrap; }
-.mm-pcard__meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--color-text-secondary); }
-.mm-pcard__meta > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mm-pcard__bot { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
-.mm-pcard__bot em { font-style: normal; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; min-width: 34px; text-align: end; }
-.mm-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--color-bg-hover); overflow: hidden; display: block; }
-.mm-bar b { display: block; height: 100%; border-radius: 3px; background: var(--gradient-brand, var(--color-brand)); }
-.mm-projects__none { display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 320px; margin: 0; border: 1px dashed var(--color-border); border-radius: var(--radius-6); color: var(--color-text-secondary); font-size: 13px; }
-.mm-projects__none > i { font-size: 36px; color: var(--color-text-muted); }
+.mm-pcard__top strong { flex: 1; min-width: 0; font-size: 15px; font-weight: 650; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-pcard__over { padding: 2px 8px; border-radius: var(--radius-3); font-size: 11.5px; font-weight: 600; color: var(--color-danger); background: color-mix(in srgb, var(--color-danger) 10%, transparent); white-space: nowrap; }
+.mm-pcard__ico { width: 28px; height: 28px; flex: none; border-radius: var(--radius-3); display: grid; place-items: center; font-size: 15px; }
+.mm-pcard__ico.brand { background: color-mix(in srgb, var(--color-brand) 12%, transparent); color: var(--color-brand); }
+.mm-pcard__ico.bad { background: color-mix(in srgb, var(--color-danger) 12%, transparent); color: var(--color-danger); }
+.mm-pcard__warn { padding: 2px 8px; border-radius: var(--radius-3); font-size: 11.5px; font-weight: 600; color: var(--color-warning); background: color-mix(in srgb, var(--color-warning) 12%, transparent); white-space: nowrap; }
+.mm-pcard__desc { font-size: 12.5px; line-height: 1.55; color: var(--color-text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: calc(1.55em * 2); }
+.mm-pcard__desc.empty { color: var(--color-text-muted); }
+.mm-pcard__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px 0; border-block: 1px solid var(--mm-line-soft, var(--color-border-subtle)); }
+.mm-pcard__stats > span { display: grid; gap: 2px; min-width: 0; }
+.mm-pcard__stats b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.mm-pcard__stats b i { font-style: normal; font-size: 13px; font-weight: 600; color: var(--color-text-secondary); }
+.mm-pcard__stats small { font-size: 11.5px; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-pcard__facts { display: grid; gap: 4px; font-size: 12.5px; color: var(--color-text-secondary); min-width: 0; }
+.mm-pcard__facts > span { display: flex; align-items: baseline; gap: 5px; min-width: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mm-pcard__facts > span.bad { color: var(--color-danger); }
+.mm-pcard__facts > span.muted { color: var(--color-text-muted); }
+.mm-pcard__facts i { flex: none; }
+.mm-pcard__facts small { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-text-primary); font-size: 12.5px; margin-inline-start: 4px; }
+.mm-pcard__foot { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-muted); }
+.mm-pcard__bot { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.mm-pcard__bot em { font-style: normal; color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 34px; text-align: end; }
+.mm-bar { flex: 1; height: 5px; border-radius: 3px; background: var(--color-bg-hover); overflow: hidden; display: block; }
+.mm-bar b { display: block; height: 100%; border-radius: 3px; background: var(--color-brand); }
+.mm-bar.bad b { background: var(--color-danger); }
+.mm-projects__none { display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 300px; margin: 0; border: 1px solid var(--mm-line-soft, var(--color-border-subtle)); border-radius: var(--radius-6); background: var(--color-bg-card); color: var(--color-text-secondary); font-size: 13px; }
+.mm-projects__none > i { font-size: 34px; color: var(--color-text-muted); opacity: .6; }
 .mm-projects__none p { margin: 0; }
-.mm-projects__none p strong { font-size: 14px; color: var(--color-text-primary); }
-.mm-projects__none small { max-width: 420px; text-align: center; font-size: 12.5px; line-height: 1.6; }
+.mm-projects__none p strong { font-size: 14.5px; color: var(--color-text-primary); }
+.mm-projects__none small { max-width: 420px; text-align: center; font-size: 12.5px; line-height: 1.6; color: var(--color-text-muted); }
 /* 二级页 */
 .mm-projects__crumb { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .mm-projects__sep { color: var(--color-text-muted); font-size: 14px; }
 [dir='rtl'] .mm-projects__sep { transform: scaleX(-1); }
-.mm-projects__back { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 8px; margin-inline-start: -8px; border: none; border-radius: var(--radius-3); background: none; font: inherit; font-size: 13px; color: var(--color-text-secondary); cursor: pointer; }
-.mm-projects__back:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
+.mm-projects__back {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px 0 7px; margin-inline-start: -7px;
+  border: none; border-radius: var(--radius-3); background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--color-text-secondary); cursor: pointer;
+  transition: transform var(--mm-t-fast) var(--mm-ease-out), background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease;
+}
+.mm-projects__back:hover { background: var(--color-bg-hover); color: var(--color-brand); }
 .mm-projects__back:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
-.mm-projects__back > i { font-size: 16px; }
+.mm-projects__back > i { font-size: 16px; transition: transform var(--mm-t-fast) var(--mm-ease-out); }
+.mm-projects__back:hover > i { transform: translateX(-2px); }
 [dir='rtl'] .mm-projects__back > i { transform: scaleX(-1); }
-.mm-projects__detail { min-width: 0; border: 1px solid var(--color-border); border-radius: var(--radius-6); background: var(--color-bg-card); min-height: 480px; }
+[dir='rtl'] .mm-projects__back:hover > i { transform: scaleX(-1) translateX(-2px); }
+.mm-projects__detail { min-width: 0; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-6); background: var(--color-bg-card); box-shadow: var(--mm-shadow-card); min-height: 480px; animation: mm-view-enter 210ms var(--mm-ease-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  .mm-pgrid, .mm-projects__detail { animation: mm-overlay-in 120ms ease both; }
+  .mm-pcard:active, .mm-plist__filters button:active, .mm-projects__back:hover > i { transform: none; }
+}
 </style>

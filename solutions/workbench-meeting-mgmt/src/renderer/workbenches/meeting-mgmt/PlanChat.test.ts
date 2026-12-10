@@ -204,14 +204,14 @@ describe('快捷按钮：生成任务支持建议（2.1.0 需求 1）', () => {
     invoke.mockResolvedValue({ supports: { pi_1: '**任务理解**\n清单' }, missing: ['pi_x'] });
     const w = mountIt(list);
     const btn = w.find('[data-test="mm-plan-chat-support"]');
-    expect(btn.text()).toBe('生成任务支持建议');
+    expect(btn.text()).toBe('生成AI分析建议');
     await btn.trigger('click');
     await flushPromises();
     expect(invoke).toHaveBeenCalledWith('meeting.plan.support', { id: 'm1', items: list, ids: ['pi_1'] });
     expect(w.emitted('support')?.[0]?.[0]).toEqual({ supports: { pi_1: '**任务理解**\n清单' }, missing: ['pi_x'] });
     const all = msgs(w);
-    expect(all[0]).toBe('生成任务支持建议');
-    expect(all[1]).toContain('已为 1 项任务生成支持建议，填进了任务清单（还没保存）');
+    expect(all[0]).toBe('生成AI分析建议');
+    expect(all[1]).toContain('已为 1 项任务生成AI分析建议，填进了任务清单（还没保存）');
     expect(all[1]).toContain('有 1 项没生成出来，可以再点一次');
   });
 
@@ -219,7 +219,7 @@ describe('快捷按钮：生成任务支持建议（2.1.0 需求 1）', () => {
     const list = items.map((x) => ({ ...x, support: '旧的' }));
     invoke.mockResolvedValue({ supports: { pi_1: 'a', pi_2: 'b' }, missing: [] });
     const w = mountIt(list);
-    expect(w.find('[data-test="mm-plan-chat-support"]').text()).toBe('重新生成全部任务支持建议');
+    expect(w.find('[data-test="mm-plan-chat-support"]').text()).toBe('重新生成全部AI分析建议');
     await w.find('[data-test="mm-plan-chat-support"]').trigger('click');
     await flushPromises();
     expect(invoke.mock.calls[0]![1].ids).toEqual(['pi_1', 'pi_2']);
@@ -233,7 +233,7 @@ describe('快捷按钮：生成任务支持建议（2.1.0 需求 1）', () => {
       invoke.mockReturnValue(new Promise((r) => { done = r; }));
       const w = mountIt();
       await w.find('[data-test="mm-plan-chat-support"]').trigger('click');
-      expect(w.find('[data-test="mm-plan-chat-support-busy"]').text()).toContain('正在为 2 项任务生成支持建议（已用 0 秒）');
+      expect(w.find('[data-test="mm-plan-chat-support-busy"]').text()).toContain('正在为 2 项任务生成AI分析建议（已用 0 秒）');
       await vi.advanceTimersByTimeAsync(3000);
       expect(w.find('[data-test="mm-plan-chat-support-busy"]').text()).toContain('已用 3 秒');
       // 超过预计（一批约 45 秒）两倍：改说比平时慢
@@ -254,7 +254,7 @@ describe('快捷按钮：生成任务支持建议（2.1.0 需求 1）', () => {
     const w = mountIt([{ id: 'pi_9', deptId: 'd1', title: '  ', standard: '', due: '' }]);
     await w.find('[data-test="mm-plan-chat-support"]').trigger('click');
     expect(invoke).not.toHaveBeenCalled();
-    expect(msgs(w).at(-1)).toBe('先给任务填上执行事项，再生成支持建议。');
+    expect(msgs(w).at(-1)).toBe('先给任务填上执行事项，再生成AI分析建议。');
 
     resetPlanDrafts();
     const w2 = mountIt(items, { meetingId: 'm2' });

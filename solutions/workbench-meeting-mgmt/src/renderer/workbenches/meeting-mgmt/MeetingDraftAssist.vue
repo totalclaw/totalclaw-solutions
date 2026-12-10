@@ -111,11 +111,11 @@ function close(): void {
 </script>
 
 <style scoped>
-.mm-mda { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--radius-5); background: color-mix(in srgb, var(--color-brand) 4%, var(--color-bg-card)); border: 1px dashed color-mix(in srgb, var(--color-brand) 30%, var(--color-border)); }
+.mm-mda { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--radius-4); background: color-mix(in srgb, var(--color-brand) 3.5%, var(--color-bg-card)); border: 1px solid color-mix(in srgb, var(--color-brand) 20%, var(--color-border-subtle)); }
 .mm-mda__label { font-size: 13px; font-weight: 600; color: var(--color-text-primary); }
 .mm-mda__bar { display: flex; gap: 8px; align-items: center; }
-.mm-mda__bar input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: var(--radius-3); background: var(--color-bg-input); color: var(--color-text-primary); font: inherit; font-size: var(--font-size-md); }
-.mm-mda__bar input:focus { outline: none; border-color: var(--color-brand); }
+.mm-mda__bar input { flex: 1; min-width: 0; height: var(--mm-ctl-h, 34px); padding: 0 11px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--mm-ctl-r, 8px); background: var(--mm-ctl-bg, var(--color-bg-input)); color: var(--color-text-primary); font: inherit; font-size: 13px; }
+.mm-mda__bar input:focus { outline: none; border-color: var(--color-brand); background: var(--mm-ctl-bg-focus, var(--color-bg-card)); box-shadow: var(--mm-ring); }
 .mm-mda__bar .ss-btn { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .mm-mda__tip { margin: 0; color: var(--color-text-secondary); font-size: 12.5px; }
 .mm-mda__hints { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 12.5px; color: var(--color-warning); }

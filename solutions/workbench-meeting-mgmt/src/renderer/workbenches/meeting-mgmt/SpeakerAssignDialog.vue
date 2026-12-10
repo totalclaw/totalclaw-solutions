@@ -54,16 +54,13 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
   border-radius: var(--radius-6); background: var(--color-bg-card); border: 1px solid var(--color-border);
   box-shadow: 0 24px 60px color-mix(in srgb, var(--color-text-primary) 22%, transparent);
 }
-.mm-sad__head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--color-border); min-width: 0; }
-.mm-sad__icon {
-  width: 34px; height: 34px; border-radius: var(--radius-4); display: grid; place-items: center; flex: none; font-size: 18px;
-  background: color-mix(in srgb, var(--color-brand) 12%, transparent); color: var(--color-brand);
-}
-.mm-sad__icon.warn { background: color-mix(in srgb, var(--color-warning) 16%, transparent); color: var(--color-warning); }
+.mm-sad__head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--mm-line-soft, var(--color-border-subtle)); min-width: 0; }
+.mm-sad__icon { display: inline-flex; align-items: center; justify-content: center; flex: none; font-size: 19px; color: var(--color-brand); }
+.mm-sad__icon.warn { color: var(--color-warning); }
 .mm-sad__title { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.mm-sad__title h3 { margin: 0; font-size: 17px; }
-.mm-sad__title small { color: var(--color-text-secondary); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mm-sad__x { width: 32px; height: 32px; border: none; border-radius: var(--radius-3); background: transparent; color: var(--color-text-secondary); font-size: 20px; cursor: pointer; flex: none; }
-.mm-sad__x:hover { background: var(--color-bg-hover); }
+.mm-sad__title h3 { margin: 0; font-size: 16.5px; font-weight: 700; letter-spacing: -.015em; }
+.mm-sad__title small { color: var(--color-text-muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-sad__x { width: 30px; height: 30px; display: inline-grid; place-items: center; border: none; border-radius: var(--radius-3); background: transparent; color: var(--color-text-secondary); font-size: 19px; cursor: pointer; flex: none; transition: transform var(--mm-t-fast) var(--mm-ease-out), background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease; }
+.mm-sad__x:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
 .mm-sad__body { overflow-y: auto; min-height: 0; padding: 14px 18px 18px; overscroll-behavior: contain; }
 </style>

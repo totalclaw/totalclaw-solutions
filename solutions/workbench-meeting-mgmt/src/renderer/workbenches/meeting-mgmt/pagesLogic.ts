@@ -3,9 +3,9 @@
  * 只依赖契约类型与 shared.ts 的标签，不碰界面；单测见 pagesLogic.test.ts。
  */
 import type {
-  MmCloseCheckItem, MmLink, MmObjection, MmProjectStatus, MmTaskEvent, MmTaskView,
+  MmCloseCheckItem, MmLink, MmObjection, MmProgressLog, MmProgressSubmission, MmProjectStatus, MmTaskEvent, MmTaskView,
 } from '../../../shared/meetingMgmt/types';
-import { t as i18nT } from '../../i18n';
+import { listSeparator, t as i18nT } from '../../i18n';
 import { TASK_STATUS_LABEL, objectionLabel } from './shared';
 
 export type Tone = 'bad' | 'warn' | 'brand' | 'ok' | 'muted' | '';
@@ -276,6 +276,44 @@ export function changeLog(events: MmTaskEvent[] | undefined): MmTaskEvent[] {
   return (events ?? []).filter((e) => CHANGE_ACTIONS.has(e.action)).sort((a, b) => b.at - a.at);
 }
 
+/**
+ * 任务详情「动态」（2.3.0）：一条按时间倒序的时间线，把原来分开的「进度记录 / 被驳回的提交 / 以往的异议 / 变更记录 / 下发·接收·完成时间」
+ * 合成一列，每条一个类型图标。进度、完成用 progressLog（带百分比、说明、附件、审批）；被驳回的提交单独一条；
+ * 其它（下发、接收、指派、催办、异议与变更）用 events —— events 里的 progress / done 和 progressLog 重复，不再要。
+ * group：筛选用（progress = 进度相关，objection = 异议与变更）。
+ */
+export type TaskTimelineKind = 'created' | 'accepted' | 'assigned' | 'nudged' | 'progress' | 'done' | 'rejected' | 'change';
+export interface TaskTimelineItem {
+  key: string;
+  at: number;
+  by: string;
+  kind: TaskTimelineKind;
+  group: 'progress' | 'objection';
+  /** events 的 action（change / assigned / nudged 用来出文字） */
+  action?: string;
+  note?: string;
+  log?: MmProgressLog;
+  rejected?: MmProgressSubmission;
+}
+export function taskTimeline(t: Pick<MmTaskView, 'events' | 'progressLog' | 'createdAt'>, rejected: MmProgressSubmission[] = []): TaskTimelineItem[] {
+  const out: TaskTimelineItem[] = [];
+  let hasCreated = false;
+  (t.events ?? []).forEach((e, i) => {
+    if (e.action === 'progress' || e.action === 'done') return;
+    const kind: TaskTimelineKind = CHANGE_ACTIONS.has(e.action) ? 'change'
+      : e.action === 'created' ? 'created' : e.action === 'accepted' ? 'accepted' : e.action === 'assigned' ? 'assigned' : e.action === 'nudged' ? 'nudged' : 'change';
+    if (kind === 'created') hasCreated = true;
+    out.push({ key: `e${i}`, at: e.at, by: e.by, kind, group: kind === 'change' ? 'objection' : 'progress', action: e.action, ...(e.note ? { note: e.note } : {}) });
+  });
+  // 老数据没有「下发」事件：按任务的建立时间补一条
+  if (!hasCreated && t.createdAt) out.push({ key: 'created', at: t.createdAt, by: '', kind: 'created', group: 'progress', action: 'created' });
+  (t.progressLog ?? []).forEach((p, i) => {
+    out.push({ key: p.id || `p${i}`, at: p.at, by: p.by, kind: p.status === 'done' ? 'done' : 'progress', group: 'progress', log: p, ...(p.note ? { note: p.note } : {}) });
+  });
+  for (const r of rejected) out.push({ key: `r${r.id}`, at: r.review?.at ?? r.at, by: r.by, kind: 'rejected', group: 'progress', rejected: r });
+  return out.sort((a, b) => b.at - a.at);
+}
+
 export function outcomeLabel(o: MmObjection['outcome']): string {
   switch (o) {
     case 'adopted': return i18nT('已采纳并调整');
@@ -389,7 +427,7 @@ export function blockerView(
 }
 
 /** 项目详情页签（2026-12-02 起只剩 进度报告 / 总结报告） */
-export type ProjectTabKey = 'gantt' | 'reports' | 'summary';
+export type ProjectTabKey = 'gantt' | 'reports' | 'summary' | 'decisions';
 
 /** 结项检查清单去重：同一任务既「未完成」又「异议处理中」时只留异议那条（原型每个任务一行） */
 export function dedupeBlockers(items: MmCloseCheckItem[] | undefined): MmCloseCheckItem[] {
@@ -406,7 +444,8 @@ export interface ProjectNavTarget {
 }
 export function resolveProjectLink(link: MmLink | undefined): ProjectNavTarget | null {
   if (!link) return null;
-  if (link.kind === 'project') return { projectId: link.id, tab: 'gantt' };
+  // 决议记录页签（2.3.0）：{ kind:'project', anchor:'decisions' }，从那里去别处再「返回」回到这个页签
+  if (link.kind === 'project') return { projectId: link.id, tab: link.anchor === 'decisions' ? 'decisions' : 'gantt' };
   if (link.kind === 'project_summary') return { projectId: link.id, tab: 'summary' };
   if (link.kind === 'report') {
     // 约定 { kind:'report', id: 项目 id, anchor: 报告 id }；只给了 id 时它可能是项目 id，也可能是报告 id，由调用方再查
@@ -577,4 +616,47 @@ export function isFullYmd(raw: string | undefined): boolean {
 export function taskStartYmd(t: { start?: string; createdAt?: number }): string {
   if (t.start && ymdUtc(t.start) !== null) return t.start;
   return typeof t.createdAt === 'number' && Number.isFinite(t.createdAt) && t.createdAt > 0 ? todayIso(t.createdAt) : '';
+}
+
+// ── 纪要助手：用一句话改摘要 / 议题（2.3.0）─────────────────────────
+
+/** 左边纪要按这份草稿预览（只有要改的部分有值） */
+export interface MinutesPreview {
+  summaryLines?: string[];
+  topics?: Array<{ id?: string; title: string; segmentIds: string[] }>;
+}
+
+/**
+ * 这句话像不像在改纪要（「提问 / 改纪要」没手动选过时用来自动切换）。
+ * i18n-ignore：拿去和用户原话比对的模式，不是界面文案。
+ */
+const REVISE_RE = /(改成|改为|改得|改一下|换成|重写|重新写|精简|缩短|简短|简洁|合并|拆分|拆成|拆开|删掉|删除|去掉|加上|加一|增加|新增|补充|调整|挪到|移到|放到|归到|标题|议题.{0,6}(改|叫|合|拆|删)|摘要.{0,6}(改|写|加|删|短))|\b(rename|merge|split|rewrite|shorten|remove|delete|add|change|move|combine|tukar|ubah|gabung\w*|pisah\w*|padam|buang|tambah|pindah\w*|ringkas\w*)\b|(đổi|sửa|gộp|tách|xóa|xoá|thêm|chuyển|rút gọn|viết lại)|(غيّ?ر|عدّ?ل|اختصر|ادمج|دمج|قسّ?م|احذف|حذف|أضف|اضف|انقل|أعد كتابة)/i;
+/** 开头就是「把 / 将 …」「帮我把…」「Please merge …」这类，哪怕带问号也是在提要求 */
+const REVISE_LEAD_RE = /^(?:(?:能不能|能否|可不可以|可以|能|麻烦|请|帮忙)?你?(?:帮我)?(?:把|将))|^(?:(?:please|pls|can you|could you)\s+)?(?:rename|merge|split|rewrite|shorten|remove|delete|add|change|move|combine)\b|^(?:tolong\s+)?(?:tukar|ubah|gabung|pisah|padam|buang|tambah|pindah|ringkas)|^(?:hãy\s+|vui lòng\s+)?(?:đổi|sửa|gộp|tách|xóa|xoá|thêm|chuyển|rút gọn|viết lại)|^(?:من فضلك\s+|رجاءً?\s+)?(?:غيّ?ر|عدّ?ل|اختصر|ادمج|قسّ?م|احذف|أضف|اضف|انقل|أعد)/i;
+const ASK_RE = /^(谁|什么|哪|为什么|为何|怎么样|多少|几|是否|有没有|是不是|会上|请问)|^(who|what|when|where|why|how|which|is|are|was|were|does|did|siapa|apa|bila|mengapa|kenapa|bagaimana|berapa|ai|tại sao|khi nào|bao nhiêu|có phải)\b|^(من|ما|ماذا|متى|لماذا|كيف|هل|كم)\s|[？?؟]\s*$/i;
+export function looksLikeMinutesRevise(text: string): boolean {
+  const t = String(text || '').trim();
+  if (t.length < 2) return false;
+  if (REVISE_LEAD_RE.test(t)) return true;
+  if (ASK_RE.test(t)) return false;
+  return REVISE_RE.test(t);
+}
+
+/** 这次修改的要点（给会话里的回复列出来）：摘要改了几行、议题数变化、改名 / 新增 / 合并 */
+export function revisionChangeNotes(
+  base: { summaryLines: string[]; topics: Array<{ title: string; segmentIds: string[] }> },
+  r: { summaryLines?: string[]; topics?: Array<{ title: string; segmentIds: string[] }> },
+): string[] {
+  const out: string[] = [];
+  if (r.summaryLines) {
+    const changed = r.summaryLines.filter((l, k) => l !== base.summaryLines[k]).length + Math.max(0, base.summaryLines.length - r.summaryLines.length);
+    out.push(i18nT('摘要：{a} 行 → {b} 行，改了 {n} 处', { a: base.summaryLines.length, b: r.summaryLines.length, n: changed }));
+  }
+  if (r.topics) {
+    const before = new Set(base.topics.map((t) => t.title));
+    const added = r.topics.filter((t) => !before.has(t.title)).map((t) => t.title);
+    out.push(i18nT('议题：{a} 个 → {b} 个', { a: base.topics.length, b: r.topics.length }));
+    if (added.length) out.push(i18nT('新标题：{list}', { list: added.slice(0, 4).join(listSeparator()) + (added.length > 4 ? '…' : '') }));
+  }
+  return out;
 }

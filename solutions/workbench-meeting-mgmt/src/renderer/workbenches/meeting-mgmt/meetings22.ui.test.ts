@@ -335,6 +335,38 @@ describe('会议列表：链接、mmHere、mmViewState', () => {
     expect(w2.find('[data-test="mm-meeting-filter-all"]').attributes('aria-pressed')).toBe('true');
     expect(w2.find('[data-test="mm-meeting-m1"]').exists()).toBe(true);
   });
+
+  it('列表排序：默认按「最近更新」排，刚编辑完且不再需要我处理的会议依然排第一；可切换「待处理」与「会议时间」', async () => {
+    bootAs('u1', '李娜');
+    let list = [
+      { id: 'm_new', title: '今天新会', projectName: 'A', time: 3000, updatedAt: 3000, status: 'pending_assign', needsMe: true },
+      { id: 'm_old', title: '上周老会', projectName: 'B', time: 1000, updatedAt: 1000, status: 'pending_review', needsMe: true },
+    ];
+    setup({
+      'meeting.list': () => list,
+      'meeting.get': (p: any) => detailOf(meeting({ id: p.id }), { isHost: true }),
+    });
+    const w = mountIt(MeetingsTab);
+    await flushPromises();
+    const order = () => w.findAll('.mm-mcard').map((c) => c.attributes('data-test'));
+    expect(order()).toEqual(['mm-meeting-m_new', 'mm-meeting-m_old']);
+    // 选中并编辑老会，编辑完成后它不再需要我处理（needsMe=false），在「最近更新」下仍排第一
+    await w.find('[data-test="mm-meeting-m_old"]').trigger('click');
+    await flushPromises();
+    list = [
+      { id: 'm_new', title: '今天新会', projectName: 'A', time: 3000, updatedAt: 3000, status: 'pending_assign', needsMe: true },
+      { id: 'm_old', title: '上周老会', projectName: 'B', time: 1000, updatedAt: 9000, status: 'dispatched', needsMe: false },
+    ];
+    w.findComponent(MeetingDetail).vm.$emit('changed');
+    await flushPromises();
+    expect(order()).toEqual(['mm-meeting-m_old', 'mm-meeting-m_new']);
+    expect(w.find('[data-test="mm-meeting-m_old"]').text()).toContain('刚编辑');
+    // 切到「待处理」分组：需要我处理的排在前面；切到「会议时间」：按开会时间倒序
+    await w.find('[data-test="mm-meeting-sort-todo"]').trigger('click');
+    expect(order()).toEqual(['mm-meeting-m_new', 'mm-meeting-m_old']);
+    await w.find('[data-test="mm-meeting-sort-time"]').trigger('click');
+    expect(order()).toEqual(['mm-meeting-m_new', 'mm-meeting-m_old']);
+  });
 });
 
 describe('智能体助手：出现条件和对应的已有操作一致，只调 assist.*', () => {
@@ -414,7 +446,8 @@ describe('智能体助手：出现条件和对应的已有操作一致，只调 
     await w.find('[data-test="mm-assist-ask-input"]').setValue('预算多少？');
     await w.find('[data-test="mm-assist-ask-input"]').trigger('keydown', { key: 'Enter' });
     await flushPromises();
-    expect(h.last('assist.meeting.ask')).toEqual({ id: 'm1', question: '预算多少？', history: [{ question: '接口文档谁负责？', answer: '赵磊负责，周五前给' }] });
+    // 历史按主进程认的 { q, a } 带（2.3.0 修：原来带的是 question / answer，主进程读不到，上一轮其实没带上）
+    expect(h.last('assist.meeting.ask')).toEqual({ id: 'm1', question: '预算多少？', history: [{ q: '接口文档谁负责？', a: '赵磊负责，周五前给' }] });
     expect(w.find('[data-test="mm-assist-ask-noanswer"]').text()).toBe('纪要里没有提到这件事');
     expect(h.writesSince(from)).toEqual([]);
 
@@ -510,9 +543,11 @@ describe('新建会议 · 一句话建会议', () => {
     expect(h.names()).not.toContain('meeting.create');
     expect((root().querySelector('[data-test="mm-create-title"]') as HTMLInputElement).value).toBe('接口联调对齐会');
     expect((root().querySelector('[data-test="mm-create-clock"]') as HTMLInputElement).value).toBe('15:00');
-    expect((root().querySelector('[data-test="mm-create-project-p1"]') as HTMLInputElement).checked).toBe(true);
-    expect((root().querySelector('[data-test="mm-create-project-p2"]') as HTMLInputElement).checked).toBe(false);
-    expect((root().querySelector('[data-test="mm-create-person-u3"] input') as HTMLInputElement).checked).toBe(true);
+    // 2.3.0：关联项目 / 参会人是搜索选择框，选中的显示成标签（p9 不在可选项目里，不带）
+    expect(root().querySelector('[data-test="mm-create-projects-chip-p1"]')).not.toBeNull();
+    expect(root().querySelector('[data-test="mm-create-projects-chip-p2"]')).toBeNull();
+    expect(root().querySelector('[data-test="mm-create-projects-chip-p9"]')).toBeNull();
+    expect(root().querySelector('[data-test="mm-create-attendees-chip-u3"]')).not.toBeNull();
     expect(root().querySelector('[data-test="mm-assist-meeting-draft-hints"]')!.textContent).toContain('小王');
     expect(root().querySelector('[data-test="mm-assist-meeting-draft-carry-t1"]')!.textContent).toContain('给接口文档');
     expect(root().querySelector('[data-test="mm-assist-meeting-draft"]')!.textContent).toContain('这些项目上次会议还没办完的任务');

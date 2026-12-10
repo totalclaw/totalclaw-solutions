@@ -30,7 +30,7 @@
         <div v-if="busy" class="mm-pchat__msg assistant typing" data-test="mm-plan-chat-busy"><i class="ri-loader-4-line spin" aria-hidden="true"></i>{{ $t('正在改…') }}</div>
         <div v-if="supportBusy" class="mm-pchat__msg assistant typing" data-test="mm-plan-chat-support-busy">
           <i class="ri-loader-4-line spin" aria-hidden="true"></i>
-          <span>{{ supportSlow ? $t('比平时慢，仍在生成（{n} 项任务，已用 {s} 秒）…', { n: supportCount, s: supportElapsed }) : $t('正在为 {n} 项任务生成支持建议（已用 {s} 秒）…', { n: supportCount, s: supportElapsed }) }}</span>
+          <span>{{ supportSlow ? $t('比平时慢，仍在生成（{n} 项任务，已用 {s} 秒）…', { n: supportCount, s: supportElapsed }) : $t('正在为 {n} 项任务生成AI分析建议（已用 {s} 秒）…', { n: supportCount, s: supportElapsed }) }}</span>
         </div>
       </div>
     </div>
@@ -123,7 +123,7 @@ const supportSlow = computed(() => supportElapsed.value > Math.max(1, Math.ceil(
 /** 有执行事项、还没有建议的项 */
 const lacking = computed(() => props.items.filter((x) => x.title.trim() && !x.support?.trim()));
 const allHave = computed(() => props.items.some((x) => x.title.trim()) && !lacking.value.length);
-const supportLabel = computed(() => (allHave.value ? i18nT('重新生成全部任务支持建议') : i18nT('生成任务支持建议')));
+const supportLabel = computed(() => (allHave.value ? i18nT('重新生成全部AI分析建议') : i18nT('生成AI分析建议')));
 
 /** 面板排版全部列出；停靠排版收起时只露最近一问一答（带着在全部记录里的序号） */
 const shown = computed(() => {
@@ -210,7 +210,7 @@ async function runSupport(): Promise<void> {
   const list = msgs.value;
   list.push({ role: 'user', text: supportLabel.value });
   if (!targets.length) {
-    list.push({ role: 'assistant', text: i18nT('先给任务填上执行事项，再生成支持建议。') });
+    list.push({ role: 'assistant', text: i18nT('先给任务填上执行事项，再生成AI分析建议。') });
     scrollDown();
     return;
   }
@@ -233,8 +233,8 @@ async function runSupport(): Promise<void> {
       emit('support', { supports, missing });
       reply = {
         role: 'assistant',
-        text: i18nT('已为 {n} 项任务生成支持建议，填进了任务清单（还没保存）。点每项下面的「AI 建议」查看和修改。', { n }),
-        ...(missing.length ? { skipped: [i18nT('有 {n} 项没生成出来，可以再点一次「生成任务支持建议」。', { n: missing.length })] } : {}),
+        text: i18nT('已为 {n} 项任务生成AI分析建议，填进了任务清单（还没保存）。点每项下面的「AI分析建议」查看和修改。', { n }),
+        ...(missing.length ? { skipped: [i18nT('有 {n} 项没生成出来，可以再点一次「生成AI分析建议」。', { n: missing.length })] } : {}),
       };
     } else {
       reply = { role: 'assistant', text: i18nT('AI 没有生成出建议，请稍后再点一次。') };
@@ -284,8 +284,8 @@ function undo(m: PlanChatMsg): void {
 .mm-pchat__ops .ss-link, .mm-pchat__undone { display: inline-flex; align-items: center; gap: 3px; }
 .mm-pchat__undone { color: var(--color-text-secondary); }
 /* 输入区：一个框，上面打字、下面一行按钮（快捷按钮在左、发送在右） */
-.mm-pchat__composer { display: grid; gap: 6px; padding: 8px 8px 8px 10px; border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); }
-.mm-pchat__composer:focus-within { border-color: var(--color-brand); }
+.mm-pchat__composer { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--mm-ctl-r, var(--radius-4)); background: var(--mm-ctl-bg, var(--color-bg-card)); }
+.mm-pchat__composer:focus-within { background: var(--mm-ctl-bg-focus, var(--color-bg-card)); border-color: var(--color-brand); box-shadow: var(--mm-ring); }
 .mm-pchat__composer textarea {
   width: 100%; min-width: 0; resize: none; min-height: 44px; max-height: 96px; padding: 2px 0; border: none; outline: none;
   background: transparent; color: var(--color-text-primary); font: inherit; font-size: 13px; line-height: 1.55; box-sizing: border-box;
@@ -293,12 +293,13 @@ function undo(m: PlanChatMsg): void {
 }
 .mm-pchat__bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .mm-pchat__qbtn {
-  display: inline-flex; align-items: center; gap: 5px; min-width: 0; height: 28px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: var(--radius-pill);
-  background: var(--color-bg-card); color: var(--color-text-primary); font: inherit; font-size: 12.5px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px; min-width: 0; height: 28px; padding: 0 10px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-pill);
+  background: var(--color-bg-card); color: var(--color-text-secondary); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;
+  transition: transform var(--mm-t-fast) var(--mm-ease-out), border-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease;
 }
 .mm-pchat__qbtn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mm-pchat__qbtn i { flex: none; color: var(--color-brand); font-size: 14px; }
-.mm-pchat__qbtn:hover:not(:disabled) { border-color: var(--color-brand); color: var(--color-brand); }
+.mm-pchat__qbtn:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-brand) 46%, var(--color-border)); color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 5%, var(--color-bg-card)); }
 .mm-pchat__qbtn:disabled { opacity: .5; cursor: not-allowed; }
 .mm-pchat__qbtn:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
 .mm-pchat__bar .ss-btn { flex: none; }

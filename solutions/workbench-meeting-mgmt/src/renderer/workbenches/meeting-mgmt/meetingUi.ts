@@ -16,11 +16,53 @@ export interface MmMeetingCard {
   title: string;
   projectName: string;
   time: number;
+  updatedAt?: number;
   status: MmMeetingStatus;
   needsMe: boolean;
   confirmText?: string;
   canDelete?: boolean;
   taskCount?: number;
+  /** 处理中（2.3.0）：进度 0~100；排队时 queued + 前面还有几场 */
+  progress?: number;
+  queued?: boolean;
+  queueAhead?: number;
+}
+
+/** 已定稿之后的状态（和主进程 meeting.list 的「已定稿」筛选同一口径） */
+export const MEETING_FINAL_STATUSES: ReadonlySet<MmMeetingStatus> = new Set<MmMeetingStatus>(['finalized', 'ended', 'pending_owner', 'plan_confirm', 'dispatched']);
+export type MeetingGroupKey = 'processing' | 'mine' | 'flow' | 'final' | 'rest';
+export interface MeetingGroup { key: MeetingGroupKey; title: string; items: MmMeetingCard[] }
+/** 会议列表的排序方式：最近更新（默认）/ 待处理（按要不要我处理分组）/ 会议时间 */
+export type MeetingSortKey = 'recent' | 'todo' | 'time';
+/**
+ * 会议列表分组（2.3.0 用户定：正在上传 / 转写的会议不能混在「其他」里、要到下面去找进度）：
+ * 不管按什么排序，「处理中」（转写 / 识别 / 整理、排队）都单独一组放最上面；其余的：
+ * - 待处理：需要我处理 → 进行中（等别人确认 / 终审…）→ 已定稿；
+ * - 最近更新 / 会议时间：一组排下来（上面有「处理中」时这组叫「其余会议」，否则不带组名）。
+ * 不给 sort 时按「待处理」分组、组内保持服务端的顺序（新的在前）；给了 activityOf 时组内按最近活动排。
+ */
+export function groupMeetingCards(
+  cards: MmMeetingCard[] | null | undefined,
+  opts: { sort?: MeetingSortKey; activityOf?: (c: MmMeetingCard) => number } = {},
+): MeetingGroup[] {
+  const list = Array.isArray(cards) ? [...cards] : [];
+  const act = opts.activityOf;
+  const byActivity = (a: MmMeetingCard, b: MmMeetingCard) => (act ? act(b) - act(a) : 0) || ((b.time || 0) - (a.time || 0));
+  if (act || opts.sort === 'time') {
+    list.sort(opts.sort === 'time' ? (a, b) => ((b.time || 0) - (a.time || 0)) || (act ? act(b) - act(a) : 0) : byActivity);
+  }
+  const processing = list.filter((c) => c.status === 'processing');
+  const rest = list.filter((c) => c.status !== 'processing');
+  const head: MeetingGroup = { key: 'processing', title: i18nT('处理中'), items: processing };
+  if (opts.sort === 'recent' || opts.sort === 'time') {
+    return [head, { key: 'rest', title: processing.length ? i18nT('其余会议') : '', items: rest }];
+  }
+  return [
+    head,
+    { key: 'mine', title: i18nT('需要我处理'), items: rest.filter((c) => c.needsMe) },
+    { key: 'flow', title: i18nT('进行中'), items: rest.filter((c) => !c.needsMe && !MEETING_FINAL_STATUSES.has(c.status)) },
+    { key: 'final', title: i18nT('已定稿'), items: rest.filter((c) => !c.needsMe && MEETING_FINAL_STATUSES.has(c.status)) },
+  ];
 }
 
 export interface MmMeetingDetail {
@@ -304,12 +346,28 @@ const URGENCY_TITLE: Record<MmTodo['urgency'], string> = { urgent: i18nT('紧急
 /** 待办来自哪个模块（卡片上的小标签，和页签同名） */
 export const TODO_MODULE_LABEL: Record<MmTodo['group'], string> = { meeting: i18nT('会议'), task: i18nT('任务'), project: i18nT('项目') };
 
-/** 首页「待处理」按紧急程度分组：紧急 → 今天 → 本周（只出有事项的），组内等得久的在前 */
-export function groupTodosByUrgency(todos: MmTodo[] | null | undefined): TodoUrgencyGroup[] {
+/** 多久之内到的待办算「新到的」（首页标「新」、排在组内最前） */
+export const TODO_FRESH_MS = 24 * 3_600_000;
+/** 这条待办是不是刚到的（给了 now 才算） */
+export function isFreshTodo(t: Pick<MmTodo, 'at'>, now?: number): boolean {
+  return typeof now === 'number' && !!t.at && now - t.at >= 0 && now - t.at < TODO_FRESH_MS;
+}
+/**
+ * 首页「待处理」按紧急程度分组：紧急 → 今天 → 本周（只出有事项的）。
+ * 组内（2.3.0 用户定：刚收到的不能被挤到最后、等到逾期才被看见）：给了 now 时，24 小时内新到的排最前（新的在前），
+ * 其余等得久的在前；不给 now 照旧只按等的时间排。
+ */
+export function groupTodosByUrgency(todos: MmTodo[] | null | undefined, now?: number): TodoUrgencyGroup[] {
   const list = Array.isArray(todos) ? todos : [];
+  const order = (a: MmTodo, b: MmTodo): number => {
+    const fa = isFreshTodo(a, now);
+    const fb = isFreshTodo(b, now);
+    if (fa !== fb) return fa ? -1 : 1;
+    return fa ? (b.at || 0) - (a.at || 0) : (a.at || 0) - (b.at || 0);
+  };
   return URGENCY_ORDER
     .map((key) => {
-      const items = list.filter((t) => (t.urgency || 'week') === key).sort((a, b) => (a.at || 0) - (b.at || 0));
+      const items = list.filter((t) => (t.urgency || 'week') === key).sort(order);
       return { key, title: URGENCY_TITLE[key], urgent: key === 'urgent', items };
     })
     .filter((g) => g.items.length);

@@ -373,6 +373,41 @@ export function minutesAskPrompt(i: { meeting: string; context: string; transcri
 }
 
 /**
+ * kind = minutes-revise（assist.minutes.revise，2.3.0）：主持人用一句话改纪要的摘要 / 议题，只出草稿，点「应用」才保存。
+ * 段落按会议里的全局顺序编号（#序号），长会议只给每个议题的头尾和与要求相关的段（其余用「…」省略）。
+ * 模型返回：{ "reply": <一两句话说改了什么>, "summary": [<行>] 或 null（不改）, "topics": [ { "title": <标题>, "segs": [<序号或 "a-b" 区间>] } ] 或 null（不改）, "unsupported": <true|false> }
+ * 校验在 assist.reviseMinutes：序号要在范围内、一段只归一个议题，没分到的段接到时间上前一个议题；材料里没有的数字整句删掉。
+ */
+export function minutesRevisePrompt(i: { meeting: string; summary: string; topics: string; transcript: string; history: string; instruction: string; total: number }): string {
+  return [
+    assistMarker('minutes-revise'),
+    'You help the meeting host revise the meeting minutes: the summary (at most 3 lines) and the topic grouping of the transcript.',
+    'Change ONLY what the instruction asks for, keep everything else exactly as it is.',
+    'Rules:',
+    '1. Write in the language of the existing minutes. Keep each summary line short (under 80 characters).',
+    '2. Do not add facts, numbers, dates or names that are not in the transcript or the current minutes.',
+    `3. Topics group the transcript segments #1 to #${i.total} in time order. Every segment that is in a topic now must stay in exactly one topic. To remove a topic, merge its segments into a neighbouring topic. To split a topic, give each part a title and its own segment range.`,
+    '4. If you change the topics, return the FULL new topic list (all topics, in time order). If you do not change topics, return "topics": null. Same for "summary".',
+    '5. If the instruction is not about the summary or the topics (for example a question), or it cannot be done, set "unsupported": true and explain briefly in "reply".',
+    '6. "reply" is one or two short sentences, in the language of the instruction, saying what you changed.',
+    '',
+    'Output: ONLY a JSON object, no markdown fence:',
+    '{ "reply": <string>, "summary": [<string>] or null, "topics": [ { "title": <string>, "segs": [<number or "a-b">] } ] or null, "unsupported": <true or false> }',
+    '',
+    `Meeting: ${i.meeting}`,
+    'Current summary:',
+    i.summary || '(empty)',
+    'Current topics (segment ranges):',
+    i.topics || '(none)',
+    'Transcript (#number [time] speaker: text; "…" means segments omitted for length):',
+    i.transcript,
+    ...(i.history ? ['Earlier requests in this conversation:', i.history] : []),
+    'Instruction:',
+    i.instruction,
+  ].join('\n');
+}
+
+/**
  * kind = review-precheck（assist.meeting.precheck）：终审前检查。决议按 1. 2. 编号，原话按 #序号。
  * 模型返回：{ "items": [ { "kind": "decision_no_owner" | "date_conflict" | "number_conflict" | "other", "text": <一句话>, "segs": [<序号>], "decision": <决议序号或 null> } ] }
  * 一条既没有核对得上的序号、也没有有效的决议序号 → 丢掉。「认人没把握」「被说不是我」由代码判，不在这里。

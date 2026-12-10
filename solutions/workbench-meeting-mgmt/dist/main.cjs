@@ -29,7 +29,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts
 function hotwordModelTargetDir(modelsDir) {
   return (0, import_node_path2.join)(modelsDir, "meeting-hotword", HOTWORD_MODEL_DIRNAME);
 }
@@ -59,7 +59,7 @@ function hotwordsFromGlossary(glossary) {
 }
 var import_node_fs2, import_node_path2, MEETING_HOTWORD_ID, HOTWORD_MODEL_DIRNAME, HOTWORD_MODEL_FILES, HOTWORD_MODEL_MB, HOTWORD_MAX_LEN, HOTWORD_MAX_COUNT;
 var init_hotwordModel = __esm({
-  "../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts"() {
+  "../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts"() {
     import_node_fs2 = require("node:fs");
     import_node_path2 = require("node:path");
     MEETING_HOTWORD_ID = "asr-meeting-seaco-hotword";
@@ -77,7 +77,7 @@ var init_hotwordModel = __esm({
   }
 });
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts
 var runtime_exports = {};
 __export(runtime_exports, {
   FIRERED_LANGS: () => FIRERED_LANGS,
@@ -209,7 +209,7 @@ function autoParallelism(model, override, hw) {
 }
 var import_os, SENSEVOICE_LANGS, FIRERED_LANGS, FIRERED_MIN_MEM_GB, SV_LANG_LOCK, config, MEETING_ASR_MODEL;
 var init_runtime = __esm({
-  "../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts"() {
+  "../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts"() {
     import_os = require("os");
     init_hotwordModel();
     SENSEVOICE_LANGS = ["zh", "yue", "en", "ja", "ko"];
@@ -221,7 +221,7 @@ var init_runtime = __esm({
   }
 });
 
-// apps/desktop-shell/node_modules/.cache/solutions-build/workbench-meeting-mgmt/entry.main.ts
+// node_modules/.cache/solutions-build/workbench-meeting-mgmt/entry.main.ts
 var entry_main_exports = {};
 __export(entry_main_exports, {
   activate: () => activate,
@@ -231,7 +231,7 @@ __export(entry_main_exports, {
 });
 module.exports = __toCommonJS(entry_main_exports);
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
 var import_node_fs7 = require("node:fs");
 var import_node_path7 = require("node:path");
 var import_electron = require("electron");
@@ -241,13 +241,13 @@ var import_openPathGuarded = require("host:apps/desktop-shell/src/main/utils/ope
 var import_userFacingError9 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var import_quitRegistry = require("host:apps/desktop-shell/src/main/util/quitRegistry.ts");
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_node_fs6 = require("node:fs");
 var import_node_path6 = require("node:path");
 var import_node_crypto7 = require("node:crypto");
 var import_i18n22 = require("npm:@totalclaw/i18n");
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/types.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/types.ts
 var MM_DEFAULT_SETTINGS = {
   adminIds: [],
   projectCreatorIds: [],
@@ -264,7 +264,7 @@ var MM_ENROLL_CONFLICT_SIM = 0.85;
 var MM_VOICEPRINT_MAX_EXTRA = 5;
 var MM_NUDGE_COOLDOWN_MS = 60 * 60 * 1e3;
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/store.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/store.ts
 var import_node_fs = require("node:fs");
 var import_node_path = require("node:path");
 var import_node_crypto = require("node:crypto");
@@ -558,7 +558,7 @@ var MeetingMgmtStore = class _MeetingMgmtStore {
   }
 };
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/rules.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/rules.ts
 var import_i18n = require("npm:@totalclaw/i18n");
 var DAY_MS = 864e5;
 var HOUR_MS = 36e5;
@@ -1242,9 +1242,54 @@ function minutesMention(m, name) {
   const re = latin ? new RegExp(`(?<![A-Za-z0-9])${escRe(a)}(?![A-Za-z0-9])`) : new RegExp(escRe(a));
   return m.decisions.some((d) => re.test(d.text)) || m.summaryLines.some((t) => re.test(t)) || m.topics.some((t) => re.test(t.title));
 }
+var MAX_TOPICS = 30;
+var MAX_TOPIC_TITLE = 60;
+function arrangeTopics(input, segments, owned) {
+  const order = segments.map((g) => g.id);
+  const pos = new Map(order.map((id, i) => [id, i]));
+  const seen = /* @__PURE__ */ new Set();
+  const topics = [];
+  for (const t of input) {
+    const title = t.title.trim();
+    if (!title) continue;
+    const ids = [];
+    for (const id of t.segmentIds) {
+      if (!pos.has(id) || seen.has(id)) continue;
+      seen.add(id);
+      ids.push(id);
+    }
+    if (ids.length) topics.push({ title, segmentIds: ids });
+  }
+  if (!topics.length) return [];
+  const owner = /* @__PURE__ */ new Map();
+  topics.forEach((t, k) => t.segmentIds.forEach((id) => owner.set(id, k)));
+  const leftovers = new Set([...owned].filter((id) => pos.has(id) && !seen.has(id)));
+  if (leftovers.size) {
+    const firstOwned = order.find((id) => owner.has(id));
+    const firstTopic = firstOwned !== void 0 ? owner.get(firstOwned) : 0;
+    let prev = -1;
+    for (const id of order) {
+      const k = owner.get(id);
+      if (k !== void 0) {
+        prev = k;
+        continue;
+      }
+      if (!leftovers.has(id)) continue;
+      const target = prev >= 0 ? prev : firstTopic;
+      topics[target].segmentIds.push(id);
+      owner.set(id, target);
+    }
+  }
+  for (const t of topics) t.segmentIds.sort((a, b) => pos.get(a) - pos.get(b));
+  topics.sort((a, b) => pos.get(a.segmentIds[0]) - pos.get(b.segmentIds[0]));
+  return topics.map((t, k) => ({ id: `tp_${k + 1}`, title: t.title, segmentIds: t.segmentIds }));
+}
+function assertMinutesEditable(m, actor, what) {
+  assertHost(m, actor, what);
+  if (!FINALIZED_STATUSES.includes(m.status)) assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, what, true);
+}
 function saveMinutesDraft(m, actor, input, newIdFn) {
-  assertHost(m, actor, (0, import_i18n.t)("\u4FEE\u6539\u51B3\u8BAE\u548C\u6458\u8981"));
-  if (!FINALIZED_STATUSES.includes(m.status)) assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, (0, import_i18n.t)("\u4FEE\u6539\u51B3\u8BAE\u548C\u6458\u8981"), true);
+  assertMinutesEditable(m, actor, (0, import_i18n.t)("\u4FEE\u6539\u51B3\u8BAE\u548C\u6458\u8981"));
   if (Array.isArray(input.decisions)) {
     if (input.decisions.length > 50) fail((0, import_i18n.t)("\u51B3\u8BAE\u4E8B\u9879\u6700\u591A 50 \u6761"));
     const next = [];
@@ -1262,6 +1307,30 @@ function saveMinutesDraft(m, actor, input, newIdFn) {
     if (lines.length > 3) fail((0, import_i18n.t)("\u6458\u8981\u6700\u591A 3 \u884C"));
     if (lines.some((l) => l.length > 200)) fail((0, import_i18n.t)("\u4E00\u884C\u6458\u8981\u4E0D\u80FD\u8D85\u8FC7 200 \u5B57"));
     m.summaryLines = lines;
+  }
+  if (Array.isArray(input.topics)) {
+    if (input.topics.length > MAX_TOPICS) fail((0, import_i18n.t)("\u8BAE\u9898\u6700\u591A {n} \u4E2A", { n: MAX_TOPICS }));
+    const list = input.topics.map((t) => ({
+      title: String(t?.title ?? "").trim(),
+      segmentIds: Array.isArray(t?.segmentIds) ? t.segmentIds.map(String) : []
+    }));
+    if (list.some((t) => !t.title)) fail((0, import_i18n.t)("\u8BAE\u9898\u6807\u9898\u4E0D\u80FD\u4E3A\u7A7A"));
+    if (list.some((t) => t.title.length > MAX_TOPIC_TITLE)) fail((0, import_i18n.t)("\u8BAE\u9898\u6807\u9898\u4E0D\u80FD\u8D85\u8FC7 {n} \u4E2A\u5B57", { n: MAX_TOPIC_TITLE }));
+    const known = new Set(m.segments.map((g) => g.id));
+    const used = /* @__PURE__ */ new Set();
+    for (const t of list) {
+      for (const id of t.segmentIds) {
+        if (!known.has(id)) fail((0, import_i18n.t)("\u8BAE\u9898\u91CC\u6709\u8FD9\u573A\u4F1A\u8BAE\u6CA1\u6709\u7684\u6BB5\u843D\uFF0C\u7EAA\u8981\u53EF\u80FD\u521A\u88AB\u6539\u8FC7\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u65B0\u6539"));
+        if (used.has(id)) fail((0, import_i18n.t)("\u540C\u4E00\u6BB5\u53EA\u80FD\u5F52\u4E00\u4E2A\u8BAE\u9898"));
+        used.add(id);
+      }
+    }
+    const owned = m.topics.flatMap((t) => t.segmentIds);
+    const next = arrangeTopics(list, m.segments, owned);
+    if (!next.length && owned.length) fail((0, import_i18n.t)("\u81F3\u5C11\u4FDD\u7559\u4E00\u4E2A\u8BAE\u9898"));
+    m.topics = next;
+    const topicOf = new Map(next.flatMap((t) => t.segmentIds.map((id) => [id, t.id])));
+    for (const g of m.segments) g.topicId = topicOf.get(g.id);
   }
   m.minutesStale = void 0;
   m.minutesHandEdited = true;
@@ -1874,7 +1943,7 @@ function arbitrateObjection(t, actor, projectOwnerId, decision, note, changes, n
   fail((0, import_i18n.t)("\u8BF7\u9009\u62E9\u300C\u7EF4\u6301\u539F\u65B9\u6848\u300D\u6216\u300C\u6309\u5F02\u8BAE\u8C03\u6574\u300D"));
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/todos.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/todos.ts
 var import_i18n2 = require("npm:@totalclaw/i18n");
 var ownerNames = (org, ids) => ids.map((id) => personName(org, id)).filter(Boolean).join((0, import_i18n2.t)("\u3001"));
 function waitedHint(since, now) {
@@ -2552,7 +2621,7 @@ function homeCounts(todos, s, personId, unread, now) {
   };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/demo.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/demo.ts
 var DAY = 864e5;
 var HOUR = 36e5;
 var DEMO_ADMIN_ID = "linxiao";
@@ -3130,13 +3199,13 @@ var DEMO_TRANSCRIPT = `\u6797\u6653 00:00:05
 \u8C03\u8BD5\u53C2\u6570\u521D\u7248\u51FA\u6765\u540E\uFF0C\u6211\u7EA6\u751F\u4EA7\u4E00\u8D77\u8FC7\u4E00\u904D\u3002
 `;
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 var import_fs5 = require("fs");
 var import_path5 = require("path");
 var import_t2cn = require("npm:opencc-js/t2cn");
 var import_i18n10 = require("npm:@totalclaw/i18n");
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/audio.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/audio.ts
 var import_child_process = require("child_process");
 var import_fs = require("fs");
 var import_path = require("path");
@@ -3855,7 +3924,7 @@ function pcmFrameDb(pcm, hopMs = 10) {
   return out;
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/slice.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/slice.ts
 var DEFAULT_SLICE_OPTIONS = {
   hopSec: 0.01,
   minPauseSec: 0.15,
@@ -4111,7 +4180,7 @@ function round3(x) {
   return Math.round(x * 1e3) / 1e3;
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/cloudAsr.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/cloudAsr.ts
 var import_i18n4 = require("npm:@totalclaw/i18n");
 var import_userFacingError = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var CLOUD_ASR_PRESETS = [
@@ -4311,10 +4380,10 @@ function silenceWav(seconds = 1) {
   return buf;
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 init_runtime();
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
 var import_child_process2 = require("child_process");
 var import_crypto = require("crypto");
 var import_fs2 = require("fs");
@@ -4323,7 +4392,7 @@ var import_path2 = require("path");
 var import_node_runtime2 = require("npm:@totalclaw/node-runtime");
 var import_i18n5 = require("npm:@totalclaw/i18n");
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/worker.py.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/worker.py.ts
 var MEETING_WORKER_PY = `
 import sys, json, os, re, struct, time, traceback, warnings
 from contextlib import contextmanager
@@ -5221,7 +5290,7 @@ for line in sys.stdin:
         emit({"id": rid, "done": True, "error": str(e)[:300], "etype": type(e).__name__})
 `;
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
 var cachedWorkerScript = null;
 function ensureWorkerScriptFile() {
   try {
@@ -6026,7 +6095,7 @@ async function detectLanguage(spec, wavPath, sample, createWorker, signal) {
   }
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/diarize.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/diarize.ts
 var DEFAULT_DIARIZE_OPTIONS = {
   reliableSec: 1.5,
   clusterSim: 0.58,
@@ -7070,7 +7139,7 @@ function diarize(input) {
   return { labels: Array.from(groupOf, (gi) => labelOf.get(gi) || "S1"), speakers, model: { cluster: clusterModel, match: matchModel } };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/segment.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/segment.ts
 function splitAtOverlaps(slices, overlaps, mask, minSideSec = 0.8) {
   if (!overlaps.length) return { slices, cuts: 0 };
   const out = [];
@@ -7586,10 +7655,10 @@ async function splitIslands(cur, mask, spec, wavPath, scanOptsBase, origCount, o
   return done({ slices, embs, emb2s }, islands);
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
 var import_i18n6 = require("npm:@totalclaw/i18n");
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/matchWords.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/matchWords.ts
 var DECISION_WORDS = [
   // 用户给的六个词，加上意思同样明确的几个；「安排 / 推进 / 下周」这类太泛，议程介绍里也到处是，不收
   "\u51B3\u5B9A",
@@ -7989,7 +8058,7 @@ var EN_TOPIC_LABELS = [
 ];
 var MEETING_TITLE_LABEL_RE = /(?:纪要|会议|周会|例会|晨会|夕会|月会|评审会|总结|记录|日程|议程)$/;
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/prompts.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/prompts.ts
 function asrInitialPrompt(lang, names) {
   if (lang && !lang.startsWith("zh")) return names.filter((n) => /[A-Za-z]/.test(n)).slice(0, 20).join(", ");
   const list = names.filter(Boolean).slice(0, 30).join("\u3001");
@@ -8274,6 +8343,34 @@ function minutesAskPrompt(i) {
     i.question
   ].join("\n");
 }
+function minutesRevisePrompt(i) {
+  return [
+    assistMarker("minutes-revise"),
+    "You help the meeting host revise the meeting minutes: the summary (at most 3 lines) and the topic grouping of the transcript.",
+    "Change ONLY what the instruction asks for, keep everything else exactly as it is.",
+    "Rules:",
+    "1. Write in the language of the existing minutes. Keep each summary line short (under 80 characters).",
+    "2. Do not add facts, numbers, dates or names that are not in the transcript or the current minutes.",
+    `3. Topics group the transcript segments #1 to #${i.total} in time order. Every segment that is in a topic now must stay in exactly one topic. To remove a topic, merge its segments into a neighbouring topic. To split a topic, give each part a title and its own segment range.`,
+    '4. If you change the topics, return the FULL new topic list (all topics, in time order). If you do not change topics, return "topics": null. Same for "summary".',
+    '5. If the instruction is not about the summary or the topics (for example a question), or it cannot be done, set "unsupported": true and explain briefly in "reply".',
+    '6. "reply" is one or two short sentences, in the language of the instruction, saying what you changed.',
+    "",
+    "Output: ONLY a JSON object, no markdown fence:",
+    '{ "reply": <string>, "summary": [<string>] or null, "topics": [ { "title": <string>, "segs": [<number or "a-b">] } ] or null, "unsupported": <true or false> }',
+    "",
+    `Meeting: ${i.meeting}`,
+    "Current summary:",
+    i.summary || "(empty)",
+    "Current topics (segment ranges):",
+    i.topics || "(none)",
+    'Transcript (#number [time] speaker: text; "\u2026" means segments omitted for length):',
+    i.transcript,
+    ...i.history ? ["Earlier requests in this conversation:", i.history] : [],
+    "Instruction:",
+    i.instruction
+  ].join("\n");
+}
 function reviewPrecheckPrompt(i) {
   return [
     assistMarker("review-precheck"),
@@ -8377,7 +8474,7 @@ function boardAskPrompt(i) {
   ].join("\n");
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/util.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/util.ts
 function parseLlmJson(raw) {
   if (!raw) return null;
   let s = String(raw).replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
@@ -8583,7 +8680,7 @@ function randomId(prefix) {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/proofread.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/proofread.ts
 var SPECIAL_TOKEN_RE = /<\|[^|]*\|>|<(?:sil|unk|sos|eos|blank|pad|noise)>/gi;
 var PHRASE_LOOP_RE = /(.{2,12}?)\1{2,}/g;
 var HAS_WORD_CHAR_RE = /[\u3400-\u9fffA-Za-z]/;
@@ -9180,7 +9277,7 @@ async function proofreadSegments(input) {
   return { segments: out, corrected, rejected, repaired, llmAvailable: true };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
 var ORGANIZE_TRANSCRIPT_BUDGET = 6e4;
 function transcriptChars(segments, names) {
   return segments.reduce((a, s, k) => a + `#${k + 1} [${fmtClock(s.start)}] ${names[s.speakerLabel] || s.speakerLabel}: `.length + s.text.replace(/\s+/g, " ").length + 1, 0);
@@ -9430,7 +9527,7 @@ async function organizeMinutes(i) {
   };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/transcriptParse.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/transcriptParse.ts
 var import_fs3 = require("fs");
 var import_path3 = require("path");
 function parseDeclaredTime(text) {
@@ -9846,7 +9943,7 @@ function decodeText(buf) {
   return utf8.replace(/^﻿/, "");
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/voiceprint.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/voiceprint.ts
 var import_fs4 = require("fs");
 var import_os3 = require("os");
 var import_path4 = require("path");
@@ -10123,10 +10220,10 @@ async function meetingVoiceSample(workDir, ranges) {
   return { ...vector ? { vector } : {}, ...vector2 ? { vector2 } : {}, seconds: Math.round(total * 10) / 10 };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 init_hotwordModel();
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/glossaryTransplant.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/glossaryTransplant.ts
 var DROP_RE = /[\s，。？！；：、,.?!;:“”"'‘’（）()《》【】\[\]…—\-~·]/;
 var DIGIT_RE = /[0-9０-９零〇一二两三四五六七八九十百千万亿]/;
 function contentChars(text) {
@@ -10237,7 +10334,7 @@ function transplantGlossaryTerms(main, hw, glossary) {
   return { text: out + main.slice(at), changes };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/asrChunks.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/asrChunks.ts
 var ASR_MERGE_MAX_GAP_SEC = 3;
 var ASR_MERGE_MAX_SEC = 18;
 var ASR_PAD_SEC = 0.2;
@@ -10266,7 +10363,7 @@ function asrChunkAudio(chunks, pad4 = ASR_PAD_SEC) {
   });
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/plan.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/plan.ts
 var import_i18n8 = require("npm:@totalclaw/i18n");
 var DEPT_SUFFIX = /(部门|事业部|中心|部|组|室|处|科|办公室|办|团队|小组)$/;
 function deptAliases(d) {
@@ -10719,7 +10816,7 @@ function diffPlan(before, after, org) {
   return { lines: out, ids };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/support.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/support.ts
 var BATCH = 12;
 var MAX_CHARS = 6e3;
 async function generateSupport(i) {
@@ -10750,7 +10847,7 @@ async function generateSupport(i) {
   return out;
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/reports.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/reports.ts
 var import_i18n9 = require("npm:@totalclaw/i18n");
 function isTaskOverdue2(t, now) {
   return (t.status === "not_started" || t.status === "in_progress") && isDateStr(t.due) && now > endOfDayMs(t.due);
@@ -10995,7 +11092,7 @@ async function generateProjectSummary(i) {
   return { id: randomId("rpt"), kind: "summary", generatedAt: now, markdown: md.join("\n"), stats };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 init_runtime();
 var MERGE_MAX_SEC = 120;
 var MERGE_MAX_CHARS = 600;
@@ -11680,14 +11777,14 @@ async function agentTranscribeAll(wav, slices, rt, par, signal, onProgress, repo
   return out;
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/board.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/board.ts
 var import_i18n11 = require("npm:@totalclaw/i18n");
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/board.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/board.ts
 var MM_BOARD_NO_PROJECT = "__none__";
 var MM_BOARD_OTHER_DEPT = "__other__";
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/board.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/board.ts
 function childrenMap(org) {
   const ids = new Set(org.depts.map((d) => d.id));
   const map = /* @__PURE__ */ new Map();
@@ -11840,7 +11937,7 @@ function computeBoard(input, scope, now, o = {}) {
   };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assist.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assist.ts
 var import_i18n12 = require("npm:@totalclaw/i18n");
 var DAY2 = 864e5;
 var ASK_TIMEOUT_MS = 6e4;
@@ -12215,6 +12312,109 @@ A: ${h.a}`).join("\n");
   const citations = verifyCitations(j.cites ?? j.citations, segs, 6);
   if (!citations.length || !answer) return { answer: notFound, citations: [], noAnswer: true };
   return { answer, citations, noAnswer: false };
+}
+var REVISE_TRANSCRIPT_CAP = 14e3;
+var REVISE_PER_SEG = 80;
+function parseSegRefs(v, total) {
+  const out = [];
+  const add = (n) => {
+    if (Number.isInteger(n) && n >= 1 && n <= total) out.push(n - 1);
+  };
+  for (const x of Array.isArray(v) ? v : [v]) {
+    if (typeof x === "number") {
+      add(x);
+      continue;
+    }
+    if (typeof x !== "string") continue;
+    const m = x.replace(/\s+/g, "").match(/^#?(\d{1,5})(?:[-~–—至到]#?(\d{1,5}))?$/);
+    if (!m) continue;
+    const a = Number(m[1]);
+    const b = m[2] ? Number(m[2]) : a;
+    if (b < a || b - a > 5e3) continue;
+    for (let n = a; n <= b; n++) add(n);
+  }
+  return out;
+}
+function rangesOf(idx) {
+  const xs = [...new Set(idx)].sort((a, b) => a - b);
+  const parts = [];
+  for (let k = 0; k < xs.length; k++) {
+    const start = xs[k];
+    while (k + 1 < xs.length && xs[k + 1] === xs[k] + 1) k++;
+    parts.push(start === xs[k] ? `#${start + 1}` : `#${start + 1}-#${xs[k] + 1}`);
+  }
+  return parts.join(", ");
+}
+async function reviseMinutes(i) {
+  const instruction = String(i.instruction || "").trim().slice(0, 500);
+  const total = i.segs.length;
+  const idxOf = new Map(i.segs.map((g, k) => [g.id, k]));
+  const baseTopics = i.base.topics.map((t) => ({ title: t.title, idx: t.segmentIds.map((id) => idxOf.get(id)).filter((k) => k !== void 0) })).filter((t) => t.idx.length);
+  const line = (k) => `#${k + 1} [${fmtClock(i.segs[k].start)}] ${i.segs[k].speakerName || "?"}: ${truncate(i.segs[k].text.replace(/\s+/g, " "), REVISE_PER_SEG)}`;
+  const full = i.segs.map((_, k) => line(k));
+  let keep;
+  if (full.reduce((n, l) => n + l.length + 1, 0) <= REVISE_TRANSCRIPT_CAP) keep = new Set(full.map((_, k) => k));
+  else {
+    keep = /* @__PURE__ */ new Set();
+    for (const t of baseTopics) {
+      const xs = [...t.idx].sort((a, b) => a - b);
+      [...xs.slice(0, 3), ...xs.slice(-2)].forEach((k) => keep.add(k));
+    }
+    for (const g of pickRelevant(i.segs, instruction, { cap: REVISE_TRANSCRIPT_CAP / 2 })) keep.add(idxOf.get(g.id));
+    let used = [...keep].reduce((n, k) => n + full[k].length + 1, 0);
+    for (let k = 0; k < total && used < REVISE_TRANSCRIPT_CAP; k += Math.max(1, Math.floor(total / 200))) {
+      if (!keep.has(k)) {
+        keep.add(k);
+        used += full[k].length + 1;
+      }
+    }
+  }
+  const lines = [];
+  let gap = false;
+  for (let k = 0; k < total; k++) {
+    if (keep.has(k)) {
+      lines.push(full[k]);
+      gap = false;
+    } else if (!gap) {
+      lines.push("\u2026");
+      gap = true;
+    }
+  }
+  const history = i.history.map((h) => `Request: ${h.q}
+Result: ${h.a}`).join("\n");
+  const j = await askJson(i.llm, minutesRevisePrompt({
+    meeting: i.meeting,
+    summary: i.base.summaryLines.map((l, k) => `${k + 1}. ${l}`).join("\n"),
+    topics: baseTopics.map((t, k) => `Topic ${k + 1}: ${t.title} (${rangesOf(t.idx)})`).join("\n"),
+    transcript: lines.join("\n"),
+    history,
+    instruction,
+    total
+  }), LONG_TIMEOUT_MS);
+  if (!j) throw aiUnavailableError();
+  const allowed = tokensOf(i.meeting, instruction, ...i.base.summaryLines, ...i.base.topics.map((t) => t.title), ...i.segs.map((g) => `${g.speakerName} ${g.text}`));
+  const reply = guard(textOf(j.reply, 300), allowed);
+  if (j.unsupported === true) {
+    return { reply: reply || (0, import_i18n12.t)("\u8FD9\u53E5\u8BDD\u4E0D\u662F\u5728\u6539\u6458\u8981\u6216\u8BAE\u9898\u3002\u8981\u63D0\u95EE\u8BF7\u5207\u5230\u300C\u63D0\u95EE\u300D\u3002"), unsupported: true };
+  }
+  const out = { reply };
+  if (Array.isArray(j.summary)) {
+    const next = j.summary.map((x) => guard(textOf(x, 200), allowed)).filter(Boolean).slice(0, 3);
+    const same = next.length === i.base.summaryLines.length && next.every((l, k) => l === i.base.summaryLines[k]);
+    if (next.length && !same) out.summaryLines = next;
+  }
+  if (Array.isArray(j.topics)) {
+    const raw = j.topics.slice(0, MAX_TOPICS).map((t) => ({
+      title: guard(textOf(t?.title, MAX_TOPIC_TITLE), allowed),
+      segmentIds: parseSegRefs(t?.segs ?? t?.segments, total).map((k) => i.segs[k].id)
+    }));
+    const owned = i.base.topics.flatMap((t) => t.segmentIds);
+    const next = arrangeTopics(raw, i.segs, owned);
+    const key2 = (ts) => JSON.stringify(ts.map((t) => [t.title, t.segmentIds]));
+    if (next.length && key2(next) !== key2(arrangeTopics(i.base.topics, i.segs, owned))) out.topics = next.map((t) => ({ title: t.title, segmentIds: t.segmentIds }));
+  }
+  if (!out.summaryLines && !out.topics && !out.reply) out.reply = (0, import_i18n12.t)("\u6CA1\u6709\u9700\u8981\u6539\u7684\u5730\u65B9");
+  return out;
 }
 function codePrecheckItems(i) {
   const out = [];
@@ -12723,10 +12923,10 @@ async function answerBoard(i) {
   return { answer, taskIds: refs(j.tasks, i.facts.taskRefs), deptIds: refs(j.depts, i.facts.deptRefs) };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
 var import_i18n15 = require("npm:@totalclaw/i18n");
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomAiBot.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomAiBot.ts
 var import_node_crypto2 = require("node:crypto");
 var import_i18n13 = require("npm:@totalclaw/i18n");
 var import_userFacingError3 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
@@ -13050,7 +13250,7 @@ function defaultSocket(url, Ctor = globalThis.WebSocket) {
   };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
 var import_i18n14 = require("npm:@totalclaw/i18n");
 var WEBHOOK_SEND_URL = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send";
 var REQUEST_TIMEOUT_MS = 15e3;
@@ -13219,7 +13419,7 @@ ${(0, import_i18n14.t)("\u7FA4\u673A\u5668\u4EBA\u5DF2\u8FDE\u63A5\uFF1A\u4F1A\u
   }
 };
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
 var import_userFacingError4 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var BOT_LIST_TTL_MS = 30 * 6e4;
 var BOT_PENDING_TTL_MS = 10 * 6e4;
@@ -13664,7 +13864,7 @@ ${(0, import_i18n15.t)("\u56DE\u590D\u7F16\u53F7\u5C31\u884C\uFF0C\u4F8B\u5982\u
     if (!support) return head2;
     const tail = `
 
-${(0, import_i18n15.t)("\u4EFB\u52A1\u7406\u89E3\u4E0E\u652F\u6301\uFF08AI \u5EFA\u8BAE\uFF0C\u4EC5\u4F9B\u53C2\u8003\uFF09\uFF1A")}
+${(0, import_i18n15.t)("AI\u5206\u6790\u5EFA\u8BAE\uFF08\u4EC5\u4F9B\u53C2\u8003\uFF09\uFF1A")}
 `;
     const room = AIBOT_MARKDOWN_MAX_BYTES - utf8Bytes3(head2 + tail) - 16;
     return head2 + tail + (room > 0 ? clipBytes2(safeBlock(support), room) : "");
@@ -13741,7 +13941,7 @@ ${(0, import_i18n15.t)("\u4E5F\u53EF\u4EE5\u5728\u624B\u673A\u9875\u7684\u4EFB\u
   }
 };
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/clipExport.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/clipExport.ts
 var import_node_fs3 = require("node:fs");
 var import_node_os = require("node:os");
 var import_node_path3 = require("node:path");
@@ -14020,10 +14220,10 @@ async function renderClips(o) {
   return { durationSec: Math.round(info.duration * 1e3) / 1e3, sampleRate: info.sampleRate, channels: info.channels, from, ...note ? { note } : {} };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 init_hotwordModel();
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecom.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecom.ts
 var import_node_crypto3 = require("node:crypto");
 var import_i18n17 = require("npm:@totalclaw/i18n");
 var import_userFacingError5 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
@@ -14521,7 +14721,7 @@ function diffOrg(prev, next) {
   return { added, changed, left };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/notifier.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/notifier.ts
 var import_i18n18 = require("npm:@totalclaw/i18n");
 var LINE_MAX = 60;
 var PLAN_LINES = 3;
@@ -14711,7 +14911,7 @@ var cardSummary = {
   }
 };
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/transcribeNotice.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/transcribeNotice.ts
 var import_i18n19 = require("npm:@totalclaw/i18n");
 function transcribeRecipients(m) {
   const out = [];
@@ -14812,7 +15012,7 @@ function planTranscribeFailed(m, error, projectName) {
   };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgImport.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgImport.ts
 var import_node_crypto4 = require("node:crypto");
 var import_i18n20 = require("npm:@totalclaw/i18n");
 var COLS = {
@@ -14999,10 +15199,10 @@ ${dept}` : "";
   };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_spreadsheetRead = require("host:apps/desktop-shell/src/main/services/spreadsheetRead.ts");
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/setupCheck.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/setupCheck.ts
 var import_node_crypto5 = require("node:crypto");
 var import_node_fs4 = require("node:fs");
 var import_node_os2 = require("node:os");
@@ -15414,7 +15614,7 @@ async function verifyMeetingModelIntegrity(id, opts = {}) {
   return !!insp && insp.files.every((f) => f.status === "ok");
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/scheduler.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/scheduler.ts
 var ownersOf = (t) => Array.isArray(t.ownerIds) && t.ownerIds.length ? t.ownerIds : t.ownerId ? [t.ownerId] : [];
 var MEETING_SCHEDULER_INTERVAL_MS = 10 * 60 * 1e3;
 var MEETING_SCHEDULER_FIRST_TICK_MS = 30 * 1e3;
@@ -15568,7 +15768,7 @@ function startMeetingScheduler(tick, intervalMs = MEETING_SCHEDULER_INTERVAL_MS)
   };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
 var import_node_crypto6 = require("node:crypto");
 var import_node_fs5 = require("node:fs");
 var import_node_path5 = require("node:path");
@@ -15576,7 +15776,7 @@ var import_node_zlib = require("node:zlib");
 var import_lanServer = require("host:apps/desktop-shell/src/main/services/lanServer.ts");
 var import_userFacingError7 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/text.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/text.ts
 var import_brand = require("host:apps/desktop-shell/src/main/services/brand.ts");
 var MM_MOBILE_TEXT = {
   appTitle: (0, import_brand.brandText)("\u6CF0\u9014\u4F1A\u8BAE\u667A\u80FD\u7BA1\u7406"),
@@ -16043,8 +16243,8 @@ var MM_MOBILE_TEXT = {
     roleExecutor: "\u6267\u884C\u4EBA",
     roleLeadSelf: "{name}\uFF08\u90E8\u95E8\u8D1F\u8D23\u4EBA\u672C\u4EBA\uFF09",
     unlinked: "\u672A\u5173\u8054\u9879\u76EE\u548C\u4F1A\u8BAE",
-    // AI 任务理解与支持
-    supportTitle: "\u4EFB\u52A1\u7406\u89E3\u4E0E\u652F\u6301",
+    // AI分析建议（2.1.0 叫「任务理解与支持」，2.3.0 全站改名）
+    supportTitle: "AI\u5206\u6790\u5EFA\u8BAE",
     supportHint: "AI \u6839\u636E\u4EFB\u52A1\u5185\u5BB9\u7ED9\u51FA\u7684\u5EFA\u8BAE\uFF0C\u4EC5\u4F9B\u53C2\u8003",
     // 进展附件与链接
     attachLabel: "\u9644\u4EF6\uFF08\u53EF\u591A\u9009\uFF0C\u5355\u4E2A\u4E0D\u8D85\u8FC7 {max}\uFF0C\u6700\u591A {n} \u4E2A\uFF09",
@@ -16352,29 +16552,33 @@ function mmText(path, vars) {
   return vars ? v.replace(/\{(\w+)\}/g, (_m, k) => vars[k] == null ? "" : String(vars[k])) : v;
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/styles.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/styles.ts
 var MM_MOBILE_CSS = String.raw`
-:root{--pri:#5b5bf0;--pri2:#7c4dff;--priSoft:#eef0ff;--priLine:#d9dcff;--ink:#1f2329;--ink2:#4e5561;--ink3:#8f959e;
---bg:#f5f6fa;--card:#fff;--line:#eceef3;--bad:#e5484d;--badSoft:#fdeeee;--warn:#d97706;--warnSoft:#fdf3e2;
---good:#16a34a;--goodSoft:#e6f6ec;--radius:14px;--safeB:env(safe-area-inset-bottom)}
+:root{--pri:#5b5bf0;--pri2:#4c4ce0;--priSoft:#eef0ff;--priLine:#d9dcff;--ink:#1b1f26;--ink2:#4d5562;--ink3:#848c99;
+--bg:#f6f7fa;--card:#fff;--barBg:rgba(255,255,255,.94);--topBg:rgba(246,247,250,.88);--line:#e9ecf2;--mutedBg:#f0f2f6;--bad:#dc2626;--badSoft:#fef2f2;--badLine:#f4c7c8;--warn:#d97706;--warnSoft:#fffbeb;
+--good:#059669;--goodSoft:#ecfdf5;--radius:14px;--safeB:env(safe-area-inset-bottom);
+--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--pri:#9388ff;--pri2:#a49aff;--priSoft:rgba(147,136,255,.15);--priLine:rgba(147,136,255,.32);--ink:#edf0f3;--ink2:#b0b7c2;--ink3:#8b94a3;--bg:#14161a;--card:#1e2126;--barBg:rgba(24,27,32,.92);--topBg:rgba(20,22,26,.88);--line:#2e333c;--mutedBg:#282c34;--bad:#f87171;--badSoft:rgba(248,113,113,.13);--badLine:rgba(248,113,113,.35);--warn:#fbbf24;--warnSoft:rgba(251,191,36,.13);--good:#34d399;--goodSoft:rgba(52,211,153,.13)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 i{font-style:normal}
-body{background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei","Noto Sans SC",sans-serif;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei","Noto Sans SC",sans-serif;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
 a{color:var(--pri);text-decoration:none}
 button,input,select,textarea{font:inherit;color:inherit}
-#app{max-width:640px;margin:0 auto;min-height:100vh}
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;height:48px;padding:0 8px;background:rgba(245,246,250,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.top h1{flex:1;margin:0;font-size:17px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top .side{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border:0;background:none;font-size:22px;color:var(--ink2);position:relative;cursor:pointer}
+#app{max-width:640px;margin:0 auto;min-height:100dvh}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;height:48px;padding:0 8px;background:var(--topBg);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top h1{flex:1;margin:0;font-size:16.5px;font-weight:650;letter-spacing:-.015em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .side{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border:0;border-radius:10px;background:none;font-size:21px;color:var(--ink2);position:relative;cursor:pointer;transition:transform 140ms var(--ease-out),background-color 140ms ease}
+.top .side:active{transform:scale(.93);background:rgba(27,31,38,.06)}
 .top .side .dot{position:absolute;top:3px;left:calc(50% + 3px);box-sizing:border-box;font-style:normal;min-width:16px;height:16px;padding:0 4px;border-radius:8px;box-shadow:0 0 0 2px var(--bg);background:var(--bad);color:#fff;font-size:10px;line-height:1;font-weight:700;display:inline-flex;align-items:center;justify-content:center;text-align:center;font-variant-numeric:tabular-nums}
-.page{padding:12px 14px calc(96px + var(--safeB))}
+.page{padding:14px 14px calc(96px + var(--safeB));animation:mm-m-in 200ms var(--ease-out) both}
 .page.with-bar{padding-bottom:calc(150px + var(--safeB))}
-.card{background:var(--card);border-radius:var(--radius);padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(20,24,40,.04)}
-.card h2{margin:0 0 10px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+@keyframes mm-m-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid rgba(27,31,38,.05);border-radius:var(--radius);padding:15px;margin-bottom:12px;box-shadow:0 1px 2px rgba(20,24,40,.035)}
+.card h2{margin:0 0 10px;font-size:15px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
 .card h2 .r{margin-left:auto;font-size:13px;font-weight:500;color:var(--pri)}
-.sec-t{margin:16px 2px 8px;font-size:13px;font-weight:700;color:var(--ink2);display:flex;align-items:center;gap:6px}
-.sec-t .n{color:var(--ink3);font-weight:500}
+.sec-t{margin:16px 2px 8px;font-size:12.5px;font-weight:650;color:var(--ink2);display:flex;align-items:center;gap:6px}
+.sec-t .n{color:var(--ink3);font-weight:500;font-variant-numeric:tabular-nums}
 .muted{color:var(--ink3);font-size:13px}
 .small{font-size:12.5px}
 .ink2{color:var(--ink2)}
@@ -16383,49 +16587,61 @@ button,input,select,textarea{font:inherit;color:inherit}
 .row.wrap{flex-wrap:wrap}
 .grow{flex:1;min-width:0}
 .ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;background:var(--priSoft);color:var(--pri);white-space:nowrap}
-.tag.gray{background:#f0f1f4;color:var(--ink2)}.tag.bad{background:var(--badSoft);color:var(--bad)}
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:11.5px;font-weight:600;background:var(--priSoft);color:var(--pri);white-space:nowrap}
+.tag.gray{background:var(--mutedBg);color:var(--ink2)}.tag.bad{background:var(--badSoft);color:var(--bad)}
 .tag.warn{background:var(--warnSoft);color:var(--warn)}.tag.good{background:var(--goodSoft);color:var(--good)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 16px;border-radius:10px;border:1px solid var(--priLine);background:var(--priSoft);color:var(--pri);font-size:14.5px;font-weight:600;cursor:pointer;text-align:center}
-.btn.pri{background:linear-gradient(90deg,var(--pri),var(--pri2));border-color:transparent;color:#fff}
-.btn.ghost{background:#fff;border-color:var(--line);color:var(--ink)}
-.btn.danger{background:#fff;border-color:#f4c7c8;color:var(--bad)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 16px;border-radius:10px;border:1px solid var(--priLine);background:var(--priSoft);color:var(--pri);font-size:14.5px;font-weight:600;cursor:pointer;text-align:center;transition:transform 140ms var(--ease-out),background-color 140ms ease,border-color 140ms ease,opacity 140ms ease}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 1px 3px rgba(91,91,240,.25)}
+.btn.pri:active:not(:disabled){background:var(--pri2)}
+.btn.ghost{background:var(--card);border-color:var(--line);color:var(--ink)}
+.btn.danger{background:var(--card);border-color:var(--badLine);color:var(--bad)}
 .btn.sm{min-height:32px;padding:4px 12px;font-size:13px;border-radius:8px}
 .btn.block{display:flex;width:100%}
 .btn:disabled,.btn[aria-busy=true]{opacity:.5;pointer-events:none}
-.linkbtn{border:0;background:none;color:var(--pri);padding:4px 0;font-size:13.5px;font-weight:600;cursor:pointer}
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + var(--safeB))}
+.linkbtn{border:0;background:none;color:var(--pri);padding:4px 0;font-size:13.5px;font-weight:600;cursor:pointer;transition:opacity 140ms ease}
+.linkbtn:active{opacity:.65}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--barBg);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:10px 14px calc(10px + var(--safeB))}
 .bar-in{max-width:612px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px}
 .bar-in .btn{flex:1;min-width:30%}
 .bar-note{max-width:612px;margin:0 auto 8px;font-size:12.5px;color:var(--ink3)}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;background:#fff;border-top:1px solid var(--line);padding-bottom:var(--safeB)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--barBg);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:var(--safeB)}
 .tabs-in{max-width:640px;margin:0 auto;display:flex}
-.tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;color:var(--ink3);font-size:11.5px;position:relative}
+.tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;color:var(--ink3);font-size:11.5px;position:relative;transition:transform 140ms var(--ease-out),color 140ms ease}
+.tabs a:active{transform:scale(.94)}
 .tabs a svg{width:22px;height:22px}
 .tabs a.on{color:var(--pri);font-weight:600}
-.tabs a .badge{position:absolute;top:3px;left:calc(50% + 6px);box-sizing:border-box;font-style:normal;min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:10.5px;line-height:1;font-weight:700;display:inline-flex;align-items:center;justify-content:center;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px #fff}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.tabs a .badge{position:absolute;top:3px;left:calc(50% + 6px);box-sizing:border-box;font-style:normal;min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:10.5px;line-height:1;font-weight:700;display:inline-flex;align-items:center;justify-content:center;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--card)}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:0 0 auto;height:32px;padding:0 14px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:13.5px;cursor:pointer}
-.chip.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
-.search{width:100%;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;padding:0 12px;margin-bottom:10px;font-size:14px}
-.hello{font-size:20px;font-weight:700;margin:2px 0 2px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:12px}
+.chip{flex:0 0 auto;height:32px;padding:0 13px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:13px;cursor:pointer;transition:transform 140ms var(--ease-out),background-color 140ms ease,border-color 140ms ease,color 140ms ease}
+.chip:active{transform:scale(.96)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--card);font-weight:600}
+.search{width:100%;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px;margin-bottom:10px;font-size:14px;transition:border-color 140ms ease,box-shadow 140ms ease}
+.hello{font-size:20px;font-weight:700;letter-spacing:-.02em;margin:2px 0 2px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
 .stats.s3{grid-template-columns:repeat(3,1fr)}
-.stat{text-align:center;padding:6px 0;border-radius:10px;cursor:pointer}
-.stat b{display:block;font-size:22px;line-height:1.2}
+.stat{text-align:center;padding:8px 0;border-radius:10px;cursor:pointer;transition:transform 140ms var(--ease-out),background-color 140ms ease}
+.stat:active{transform:scale(.96);background:var(--bg)}
+.stat b{display:block;font-size:21px;line-height:1.2;font-variant-numeric:tabular-nums}
 .stat span{font-size:12px;color:var(--ink3)}
-.item{display:flex;gap:10px;align-items:center;padding:12px;border-radius:12px;border:1px solid var(--line);background:#fff;margin-bottom:8px;cursor:pointer}
-.item.urgent{border-color:#f6c9ca;background:#fffafa}
+.item{display:flex;gap:10px;align-items:center;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card);margin-bottom:8px;cursor:pointer;transition:transform 140ms var(--ease-out),border-color 140ms ease,background-color 140ms ease}
+.item:active{transform:scale(.985);background:var(--bg)}
+.item.urgent{border-color:var(--badLine);background:var(--badSoft)}
+.card .item{margin-bottom:0;border:0;border-radius:0;padding:11px 2px;background:transparent;border-bottom:1px solid var(--line)}
+.card .item:last-child{border-bottom:0;padding-bottom:2px}
+.card .item:active{transform:none;background:rgba(27,31,38,.03)}
+.card .item.urgent{background:transparent}
 .item .tit{font-weight:600;font-size:14.5px}
 .item .sub{font-size:12.5px;color:var(--ink3);margin-top:1px}
-.item .hint{font-size:12px;font-weight:600}
-.list-item{display:block;padding:12px 2px;border-bottom:1px solid var(--line);color:inherit}
+.item .hint{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.list-item{display:block;padding:12px 2px;border-bottom:1px solid var(--line);color:inherit;transition:opacity 140ms ease}
+.list-item:active{opacity:.7}
 .list-item:last-child{border-bottom:0}
 .list-item.row{display:flex}
-.udot{width:8px;height:8px;border-radius:50%;background:var(--bad);flex:0 0 auto}
-.prog{height:6px;border-radius:3px;background:#eceef6;overflow:hidden;flex:1}
-.prog i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--pri),var(--pri2))}
+.udot{width:7px;height:7px;border-radius:50%;background:var(--bad);flex:0 0 auto}
+.prog{height:5px;border-radius:3px;background:var(--mutedBg);overflow:hidden;flex:1}
+.prog i{display:block;height:100%;border-radius:3px;background:var(--pri);transition:width 300ms var(--ease-out)}
 .prog.bad i{background:var(--bad)}
 .dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px}
 .dl dt{color:var(--ink3)}.dl dd{margin:0}
@@ -16435,30 +16651,33 @@ button,input,select,textarea{font:inherit;color:inherit}
 .steps .st:first-child::before{display:none}
 .steps .st i{width:12px;height:12px;border-radius:50%;background:var(--line);position:relative;z-index:1}
 .steps .st.done i,.steps .st.done::before,.steps .st.cur::before{background:var(--pri)}
-.steps .st.cur i{background:#fff;border:3px solid var(--pri)}
+.steps .st.cur i{background:var(--card);border:3px solid var(--pri)}
 .steps .st.cur{color:var(--pri);font-weight:700}
-.banner{border-radius:12px;padding:12px;margin-bottom:12px;background:var(--priSoft);color:var(--ink);font-size:14px}
+.banner{border-radius:12px;padding:12px 14px;margin-bottom:12px;background:var(--priSoft);color:var(--ink);font-size:14px}
 .banner.warn{background:var(--warnSoft)}.banner.bad{background:var(--badSoft)}.banner.good{background:var(--goodSoft)}
 .banner b{display:block;margin-bottom:2px}
-.seg{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;margin-bottom:8px}
+.seg{padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card);margin-bottom:8px;transition:border-color 160ms ease}
 .seg.mine{border-color:var(--pri);box-shadow:0 0 0 2px var(--priSoft)}
 .seg.flash{animation:flash 1.6s ease 2}
 @keyframes flash{50%{background:var(--priSoft)}}
 .seg .who{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink3);margin-bottom:4px}
 .seg .who b{color:var(--ink2);font-weight:600}
-.segplay{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 9px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink3);font-size:12px;font-variant-numeric:tabular-nums;cursor:pointer}
-.segplay.on{color:var(--pri);border-color:var(--pri);background:color-mix(in srgb,var(--pri) 10%,#fff)}
-.segedit{margin-left:auto;display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--pri) 45%,var(--line));background:color-mix(in srgb,var(--pri) 8%,#fff);color:var(--pri);font-size:12.5px;font-weight:600;cursor:pointer}
+.segplay{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 9px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink3);font-size:12px;font-variant-numeric:tabular-nums;cursor:pointer;transition:transform 140ms var(--ease-out),border-color 140ms ease,color 140ms ease}
+.segplay:active{transform:scale(.95)}
+.segplay.on{color:var(--pri);border-color:var(--pri);background:var(--priSoft)}
+.segedit{margin-left:auto;display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 11px;border-radius:999px;border:1px solid var(--priLine);background:var(--priSoft);color:var(--pri);font-size:12.5px;font-weight:600;cursor:pointer;transition:transform 140ms var(--ease-out)}
+.segedit:active{transform:scale(.95)}
 .seg .txt{font-size:14.5px;white-space:pre-wrap;word-break:break-word}
 .seg .orig{margin-top:4px;font-size:12px;color:var(--ink3)}
 .seg .segops{display:flex;flex-wrap:wrap;gap:14px;margin-top:6px}
 .seg.ignored .txt{color:var(--ink3);font-size:13px;text-decoration:line-through}
 .seg.disputed{border-color:var(--warn);box-shadow:0 0 0 2px var(--warnSoft)}
 .seg-ctx{margin:10px 0 4px}
-.ctx-toggle{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:#f7f8fb;color:var(--ink2);font-size:12px;font-weight:500;cursor:pointer}
+.ctx-toggle{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--mutedBg);color:var(--ink2);font-size:12px;font-weight:500;cursor:pointer;transition:transform 140ms var(--ease-out),border-color 140ms ease,color 140ms ease}
+.ctx-toggle:active{transform:scale(.96)}
 .ctx-toggle[aria-expanded=true]{border-color:var(--priLine);background:var(--priSoft);color:var(--pri)}
-.ctx-list{display:none;margin:6px 0 2px;padding:8px 10px;border-left:3px solid var(--priLine);border-radius:0 10px 10px 0;background:#f7f8fb}
-.seg-ctx.open .ctx-list{display:block}
+.ctx-list{display:none;margin:6px 0 2px;padding:8px 10px;border-left:3px solid var(--priLine);border-radius:0 10px 10px 0;background:var(--mutedBg)}
+.seg-ctx.open .ctx-list{display:block;animation:mm-m-in 180ms var(--ease-out) both}
 .ctx-item{padding:6px 0;border-bottom:1px dashed var(--line)}
 .ctx-item:first-child{padding-top:0}
 .ctx-item:last-child{padding-bottom:0;border-bottom:0}
@@ -16468,16 +16687,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 .topic-t{margin:14px 2px 8px;font-size:14px;font-weight:700}
 .av{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:11.5px;font-weight:700;flex:0 0 auto}
 .av.lg{width:52px;height:52px;font-size:22px}
-textarea,input[type=text],input[type=date],input[type=datetime-local],input[type=search],select{width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;padding:9px 11px;font-size:14.5px;outline:none}
-textarea:focus,input:focus,select:focus{border-color:var(--pri)}
+textarea,input[type=text],input[type=date],input[type=datetime-local],input[type=search],select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:9px 11px;font-size:14.5px;outline:none;transition:border-color 140ms ease,box-shadow 140ms ease}
+textarea:focus,input:focus,select:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--priSoft)}
 textarea{min-height:84px;resize:vertical;line-height:1.55}
 label.f{display:block;margin:12px 0 6px;font-size:13px;font-weight:600;color:var(--ink2)}
 label.chk{display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.55;cursor:pointer}
 label.chk input{width:20px;height:20px;margin-top:1px;flex:0 0 auto;accent-color:var(--pri)}
-.seg-ctl{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
-.seg-ctl button{flex:1;height:38px;border:0;background:none;font-size:14px;color:var(--ink2);cursor:pointer}
-.seg-ctl button+button{border-left:1px solid var(--line)}
-.seg-ctl button.on{background:var(--priSoft);color:var(--pri);font-weight:700}
+.seg-ctl{display:flex;padding:3px;border:0;border-radius:10px;overflow:hidden;background:var(--mutedBg);gap:2px}
+.seg-ctl button{flex:1;height:34px;border:0;border-radius:8px;background:none;font-size:13.5px;color:var(--ink2);cursor:pointer;transition:background-color 160ms ease,color 160ms ease,box-shadow 160ms ease}
+.seg-ctl button.on{background:var(--card);color:var(--pri);font-weight:650;box-shadow:0 1px 3px rgba(0,0,0,.1)}
 input[type=range]{width:100%;accent-color:var(--pri)}
 .md h1,.md h2,.md h3,.md h4{font-size:15.5px;margin:14px 0 6px}
 .md h1{font-size:17px}
@@ -16485,18 +16703,18 @@ input[type=range]{width:100%;accent-color:var(--pri)}
 .md ul,.md ol{margin:6px 0;padding-left:20px}
 .md table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0;display:block;overflow-x:auto}
 .md th,.md td{border:1px solid var(--line);padding:5px 7px;text-align:left;white-space:nowrap}
-.md th{background:#f7f8fb}
+.md th{background:var(--mutedBg)}
 .mdblk{position:relative;padding:4px 0;border-bottom:1px dashed var(--line)}
 .mdblk:last-child{border-bottom:0}
 .mdblk .linkbtn{position:absolute;top:6px;right:0}
-.big{font-size:28px;font-weight:700;line-height:1.2}
+.big{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .kpis.k3{grid-template-columns:repeat(3,1fr)}
-.kpi{background:#fff;border-radius:12px;padding:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
 .kpi span{display:block;font-size:12px;color:var(--ink3)}
 .dept-row{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13.5px}
 .dept-row .nm{width:72px;flex:0 0 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dept-row .v{width:48px;text-align:right;color:var(--ink3);font-size:12.5px}
+.dept-row .v{width:48px;text-align:right;color:var(--ink3);font-size:12.5px;font-variant-numeric:tabular-nums}
 .empty{padding:28px 0;text-align:center;color:var(--ink3);font-size:13.5px}
 .loading{padding:60px 0;text-align:center;color:var(--ink3)}
 .err{padding:40px 16px;text-align:center;color:var(--ink2)}
@@ -16510,18 +16728,19 @@ input[type=range]{width:100%;accent-color:var(--pri)}
 .side2>div{border-radius:10px;padding:10px;font-size:13px;background:var(--warnSoft)}
 .side2>div+div{background:var(--priSoft)}
 .side2 b{display:block;margin-bottom:4px;font-size:13.5px}
-.upl{border:1px dashed var(--priLine);border-radius:12px;padding:12px;background:#fafaff}
+.upl{border:1px dashed var(--priLine);border-radius:12px;padding:12px;background:var(--priSoft)}
 .upl-file{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .upl-file:last-child{border-bottom:0}
 .hidden-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.mask{position:fixed;inset:0;z-index:60;background:rgba(15,18,30,.45);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .2s}
+.mask{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.48);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity 220ms var(--ease-out)}
 .mask.show{opacity:1}
-.sheet{width:100%;max-width:640px;max-height:88vh;background:#fff;border-radius:18px 18px 0 0;display:flex;flex-direction:column;transform:translateY(30px);transition:transform .2s}
-.mask.show .sheet{transform:none}
+.sheet{width:100%;max-width:640px;max-height:88vh;background:var(--card);border-radius:18px 18px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform 320ms var(--ease-drawer);box-shadow:0 -8px 32px rgba(0,0,0,.22)}
+.mask.show .sheet{transform:translateY(0)}
 .sheet.full{height:88vh}
 .sheet-h{display:flex;align-items:center;padding:14px 16px 8px;font-size:16px;font-weight:700}
 .sheet-h span{flex:1}
-.sheet-h button{border:0;background:none;font-size:22px;color:var(--ink3);cursor:pointer;width:32px;height:32px}
+.sheet-h button{border:0;background:none;font-size:22px;color:var(--ink3);cursor:pointer;width:32px;height:32px;border-radius:8px;transition:background-color 140ms ease}
+.sheet-h button:active{background:var(--bg)}
 .sheet-b{flex:1;overflow-y:auto;padding:4px 16px 12px;-webkit-overflow-scrolling:touch}
 .sheet-f{display:flex;gap:10px;padding:10px 16px calc(12px + var(--safeB));border-top:1px solid var(--line)}
 .sheet-f .btn{flex:1}
@@ -16530,34 +16749,36 @@ input[type=range]{width:100%;accent-color:var(--pri)}
 .pick-dept{margin:12px 0 4px;font-size:12.5px;font-weight:700;color:var(--ink3)}
 .pick-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14.5px}
 .pick-row input{width:19px;height:19px;accent-color:var(--pri);flex:0 0 auto}
-.toast{position:fixed;left:50%;top:22%;z-index:90;max-width:84%;transform:translate(-50%,-6px);background:rgba(25,28,40,.9);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;line-height:1.5;text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
-.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast{position:fixed;left:50%;top:22%;z-index:90;max-width:84%;transform:translate(-50%,-8px) scale(.96);background:rgba(25,28,40,.92);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;line-height:1.5;text-align:center;opacity:0;transition:opacity 180ms var(--ease-out),transform 180ms var(--ease-out);pointer-events:none;box-shadow:0 8px 24px rgba(15,18,30,.2)}
+.toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
 .toast.err{background:rgba(190,40,45,.94)}
 .expired{max-width:420px;margin:18vh auto 0;padding:0 24px;text-align:center}
 .expired .ic{width:64px;height:64px;margin:0 auto 16px;border-radius:50%;background:var(--warnSoft);color:var(--warn);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700}
 .expired h1{font-size:19px;margin:0 0 8px}
 .expired p{color:var(--ink2);font-size:14.5px;margin:0 0 6px}
 .chips-person{display:flex;flex-wrap:wrap;gap:6px}
-.chips-person span{display:inline-flex;align-items:center;gap:4px;padding:3px 8px 3px 3px;border-radius:14px;background:#f2f3f7;font-size:13px}
+.chips-person span{display:inline-flex;align-items:center;gap:4px;padding:3px 8px 3px 3px;border-radius:14px;background:var(--mutedBg);font-size:13px}
 .vp-step{display:flex;gap:6px;margin:4px 0 14px}
-.vp-step i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.vp-step i{flex:1;height:4px;border-radius:2px;background:var(--line);transition:background-color 220ms var(--ease-out)}
 .vp-step i.on{background:var(--pri)}
 .vp-script{background:var(--priSoft);border-radius:12px;padding:14px;font-size:16.5px;line-height:1.8;color:var(--ink)}
-.rec{width:96px;height:96px;margin:18px auto 8px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(91,91,240,.35);cursor:pointer}
-.rec.on{background:var(--bad);box-shadow:0 0 0 10px rgba(229,72,77,.15);animation:pulse 1.2s ease infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 18px rgba(229,72,77,.06)}}
+.rec{width:96px;height:96px;margin:18px auto 8px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(91,91,240,.32);cursor:pointer;transition:transform 160ms var(--ease-out),background-color 180ms ease}
+.rec:active{transform:scale(.94)}
+.rec.on{background:var(--bad);box-shadow:0 0 0 10px rgba(220,38,38,.15);animation:pulse 1.2s ease infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 18px rgba(220,38,38,.06)}}
 .rec-t{text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 .okmark{width:76px;height:76px;margin:24px auto 12px;border-radius:50%;background:var(--goodSoft);color:var(--good);display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700}
 audio{width:100%;margin:8px 0}
-.ai-say{margin-top:10px;padding:10px 12px 12px;border:1px dashed var(--priLine);border-radius:12px;background:#fafbff}
+.ai-say{margin-top:10px;padding:10px 12px 12px;border:1px solid var(--priLine);border-radius:12px;background:var(--priSoft)}
 .ai-say label.f{margin-top:0}
 .ai-say textarea{min-height:56px}
 .ai-out{margin-top:8px}
 .ai-note{margin-top:6px;color:var(--ink)}
 .ai-hints{margin:4px 0 0;padding-left:18px;font-size:12.5px;color:var(--ink2);line-height:1.6}
+@media(prefers-reduced-motion:reduce){.page,.seg-ctx.open .ctx-list{animation:none}.btn:active,.chip:active,.item:active,.stat:active,.tabs a:active,.top .side:active,.rec:active{transform:none}.sheet{transition:opacity 140ms ease}}
 `;
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/clientCommon.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/clientCommon.ts
 var MM_CLIENT_COMMON_JS = String.raw`
 var TOKEN = '';
 try { TOKEN = new URLSearchParams(location.search).get('t') || ''; } catch (e) { TOKEN = ''; }
@@ -16916,7 +17137,7 @@ function splitBlocks(src) {
 function joinBlocks(blocks) { return blocks.map(function (b) { return String(b).trim(); }).filter(Boolean).join('\n\n') + '\n'; }
 `;
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/appScript.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/appScript.ts
 var MM_APP_JS = String.raw`
 var APP = document.getElementById('app');
 var BOOT = null;
@@ -19089,7 +19310,7 @@ async function start() {
 window.__mmApp = { route: route, linkHash: linkHash, parseHash: parseHash, md: md, splitBlocks: splitBlocks, joinBlocks: joinBlocks, ready: start() };
 `;
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/voiceScript.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/voiceScript.ts
 var MM_VOICE_JS = String.raw`
 var ROOT = document.getElementById('app');
 var V = { step: 'loading', me: null, deptName: '', agreed: false, file: null, url: '', dur: 0, recSecs: 0, err: '', result: null, existing: null, rec: null, starting: false, micFailed: false, progress: 0, checking: false };
@@ -19359,7 +19580,7 @@ async function startVoice() {
 window.__mmVoice = { state: V, ready: startVoice() };
 `;
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/pages.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/pages.ts
 var LS = String.fromCharCode(8232);
 var PS = String.fromCharCode(8233);
 function scriptSafeJson(v) {
@@ -19387,7 +19608,7 @@ var MEETING_MOBILE_EXPIRED_HTML = `${head(mmText("expired.title"))}${expiredBody
 var MEETING_MOBILE_EXPIRED_CLEAR_HTML = `${head(mmText("expired.title"))}${expiredBody}<script>try{localStorage.removeItem(${JSON.stringify(MM_TOKEN_STORAGE_KEY)})}catch(e){}</script></body></html>`;
 var MEETING_GROUP_ENTRY_HTML = `${head(mmText("group.title"))}<body><div id="app"><div class="expired"><p id="g-open">${escHtml(mmText("group.opening"))}</p><div id="g-need" style="display:none"><div class="ic">i</div><h1>${escHtml(mmText("group.need"))}</h1><p class="muted">${escHtml(mmText("group.how"))}</p></div></div></div><script>(function(){var t='';try{t=localStorage.getItem(${JSON.stringify(MM_TOKEN_STORAGE_KEY)})||''}catch(e){}var p='m';try{if(new URLSearchParams(location.search).get('p')==='v')p='v'}catch(e){}if(t){location.replace(p+'?t='+encodeURIComponent(t)+location.hash);return}document.getElementById('g-open').style.display='none';document.getElementById('g-need').style.display='block'})();</script></body></html>`;
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
 var MM_MOBILE_DEFAULT_PORT = 8280;
 var MM_MOBILE_MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024;
 var JSON_BODY_LIMIT = 2 * 1024 * 1024;
@@ -20164,7 +20385,7 @@ ${label}`;
   };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_sealedSecret = require("host:apps/desktop-shell/src/main/services/sealedSecret.ts");
 var import_userFacingError8 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 function defaultExternals() {
@@ -20384,8 +20605,40 @@ var MeetingMgmtService = class {
   }
   changed(scope, id) {
     if (scope === "all") this.mobile?.clearClipCache?.();
-    else if (scope === "meeting") this.mobile?.clearClipCache?.(id);
+    else if (scope === "meeting") {
+      if (id) this.touchMeeting(id);
+      this.mobile?.clearClipCache?.(id);
+    }
     this.emit({ type: "changed", scope, ...id ? { id } : {} });
+  }
+  /** 记录会议最近一次编辑 / 流转时间，让「最近更新」排序稳定记住刚操作过的会议 */
+  touchMeeting(id) {
+    const now = this.nowFn();
+    if (!this.s().meetings.some((m) => m.id === id)) return;
+    this.store.update((s) => {
+      const m = s.meetings.find((x) => x.id === id);
+      if (m && (m.updatedAt ?? 0) < now) m.updatedAt = now;
+    });
+  }
+  /** 推算会议最近活动时间（兼容老数据没有 updatedAt 字段时，取文件 / 编辑 / 确认 / 终审 / 方案等最新时间戳） */
+  meetingActivityAt(m) {
+    let best = Math.max(
+      m.updatedAt || 0,
+      m.createdAt || 0,
+      m.finalizedAt || 0,
+      m.reviewStartedAt || 0,
+      m.plan?.confirmedAt || 0,
+      m.plan?.generatedAt || 0,
+      m.process?.finishedAt || 0,
+      m.process?.startedAt || 0,
+      m.minutesStale?.at || 0,
+      m.time || 0
+    );
+    for (const f of m.files) if ((f.uploadedAt || 0) > best) best = f.uploadedAt;
+    for (const sp of m.speakers) if ((sp.markedAt || 0) > best) best = sp.markedAt;
+    for (const sg of m.segments) if ((sg.editedAt || 0) > best) best = sg.editedAt;
+    for (const cf of m.confirmations) if ((cf.confirmedAt || 0) > best) best = cf.confirmedAt;
+    return best;
   }
   warn(msg, meta) {
     this.logger?.warn?.("meeting-mgmt", msg, meta);
@@ -20900,6 +21153,10 @@ var MeetingMgmtService = class {
     const tasks = this.s().tasks.filter((t) => t.projectId === p.id && t.status !== "cancelled");
     const done = tasks.filter((t) => t.status === "done").length;
     const total = tasks.length;
+    const meetings = this.s().meetings.filter((m) => meetingProjectIds(m).includes(p.id));
+    const open = tasks.filter((t) => t.status !== "done").sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"));
+    const next = open.find((t) => !!t.due);
+    const last = [...meetings].sort((a, b) => b.time - a.time)[0];
     return {
       id: p.id,
       name: p.name,
@@ -20912,7 +21169,11 @@ var MeetingMgmtService = class {
       overdue: tasks.filter((t) => isTaskOverdue(t, now)).length,
       rate: total ? Math.round(done / total * 100) : 0,
       memberCount: p.memberIds.length,
-      meetingCount: this.s().meetings.filter((m) => meetingProjectIds(m).includes(p.id)).length
+      meetingCount: meetings.length,
+      objections: tasks.filter((t) => hasOpenObjection(t)).length,
+      inFlowMeetings: meetings.filter((m) => !["ended", "dispatched"].includes(m.status)).length,
+      ...next ? { nextDue: { id: next.id, title: next.title, due: next.due, overdue: isTaskOverdue(next, now) } } : {},
+      ...last ? { lastMeeting: { id: last.id, title: last.title, time: last.time } } : {}
     };
   }
   /** 「我的项目」三级树（项目 → 会议 → 任务），可见性按本模块的权限规则 */
@@ -20942,6 +21203,7 @@ var MeetingMgmtService = class {
       projectIds: ps.map((x) => x.id),
       projectName: ps.map((x) => x.name).join((0, import_i18n22.t)("\u3001")),
       time: m.time,
+      updatedAt: this.meetingActivityAt(m),
       status: m.status,
       source: m.source,
       hostId: m.hostId,
@@ -20949,7 +21211,9 @@ var MeetingMgmtService = class {
       needsMe: needsMe.has(m.id),
       canDelete: this.canDeleteMeeting(actorId, m, ps),
       ...taskCount ? { taskCount } : {},
-      ...confirmText ? { confirmText } : {}
+      ...confirmText ? { confirmText } : {},
+      // 处理中（2.3.0）：列表卡片直接显示进度条 / 排在第几，不用点进去看
+      ...m.status === "processing" ? { progress: Math.max(0, Math.min(100, Math.round(m.process?.progress ?? 0))), ...m.process?.queued ? { queued: true, queueAhead: this.queueAhead(m.id) } : {} } : {}
     };
   }
   namesFor(ids) {
@@ -21394,7 +21658,7 @@ ${note}` : ""),
       const needsMe = new Set(todos.filter((t) => t.group === "meeting").map((t) => t.link.id));
       const q = str2(p.q, 100).toLowerCase();
       const filter = String(p.filter || "all");
-      return s.meetings.filter((m) => this.canSeeMeeting(me.id, m)).filter((m) => !p.projectId || (p.projectId === "__none__" ? !meetingProjectIds(m).length : meetingProjectIds(m).includes(String(p.projectId)))).filter((m) => filter === "todo" ? needsMe.has(m.id) : filter === "processing" ? MEETING_FILTER_PROCESSING.includes(m.status) : filter === "final" ? MEETING_FILTER_FINAL.includes(m.status) : true).filter((m) => !q || this.meetingSearchText(m, s).includes(q)).sort((a, b) => b.time - a.time).map((m) => this.meetingCard(m, needsMe, me.id));
+      return s.meetings.filter((m) => this.canSeeMeeting(me.id, m)).filter((m) => !p.projectId || (p.projectId === "__none__" ? !meetingProjectIds(m).length : meetingProjectIds(m).includes(String(p.projectId)))).filter((m) => filter === "todo" ? needsMe.has(m.id) : filter === "processing" ? MEETING_FILTER_PROCESSING.includes(m.status) : filter === "final" ? MEETING_FILTER_FINAL.includes(m.status) : true).filter((m) => !q || this.meetingSearchText(m, s).includes(q)).sort((a, b) => this.meetingActivityAt(b) - this.meetingActivityAt(a) || b.time - a.time).map((m) => this.meetingCard(m, needsMe, me.id));
     },
     "meeting.get": (c, p) => {
       const me = this.me(c);
@@ -21658,7 +21922,7 @@ ${note}` : ""),
       if (size > MAX_CLIP_BYTES) throw new Error((0, import_i18n22.t)("\u8BD5\u542C\u7247\u6BB5\u592A\u5927"));
       return { dataUrl: `data:audio/wav;base64,${(0, import_node_fs6.readFileSync)(path).toString("base64")}` };
     },
-    /** 主持人定稿前改决议事项和 3 行摘要：p.decisions = [{ id?, text }]，p.summaryLines = [..] */
+    /** 主持人定稿前改决议事项和 3 行摘要：p.decisions = [{ id?, text }]，p.summaryLines = [..]；2.3.0 起 p.topics = [{ title, segmentIds }]（整份替换议题） */
     "meeting.minutes.save": (c, p) => {
       const me = this.me(c);
       const m = this.store.update((st) => {
@@ -21666,7 +21930,8 @@ ${note}` : ""),
         this.assertMeetingWritable(mm, this.meetingProjects(mm, st));
         saveMinutesDraft(mm, me.id, {
           decisions: Array.isArray(p.decisions) ? p.decisions : void 0,
-          summaryLines: Array.isArray(p.summaryLines) ? p.summaryLines.map(String) : void 0
+          summaryLines: Array.isArray(p.summaryLines) ? p.summaryLines.map(String) : void 0,
+          topics: Array.isArray(p.topics) ? p.topics : void 0
         }, () => newId("dc"));
         return mm;
       });
@@ -22299,7 +22564,7 @@ ${note}` : ""),
       const s = this.s();
       const m = this.findMeeting(s, p.id);
       this.assertMeetingWritable(m, this.meetingProjects(m, s));
-      assertPlanEditable(m, me.id, (0, import_i18n22.t)("\u751F\u6210\u4EFB\u52A1\u652F\u6301\u5EFA\u8BAE"));
+      assertPlanEditable(m, me.id, (0, import_i18n22.t)("\u751F\u6210AI\u5206\u6790\u5EFA\u8BAE"));
       const draft = Array.isArray(p.items) ? p.items.slice(0, 200) : m.plan.items;
       const only = new Set(strArr(p.ids));
       const items = draft.filter((x) => x && typeof x.id === "string" && (!only.size || only.has(x.id))).map((x) => ({
@@ -22408,7 +22673,7 @@ ${note}` : ""),
       const question = str2(p.question, 500);
       if (!question) throw new Error((0, import_i18n22.t)("\u8BF7\u8F93\u5165\u95EE\u9898"));
       if (!m.segments.length) throw new Error((0, import_i18n22.t)("\u8FD9\u573A\u4F1A\u8BAE\u8FD8\u6CA1\u6709\u7EAA\u8981\u5185\u5BB9"));
-      const history = (Array.isArray(p.history) ? p.history : []).slice(-4).map((h) => ({ q: str2(h?.q, 500), a: str2(h?.a, 1e3) })).filter((h) => !!h.q);
+      const history = (Array.isArray(p.history) ? p.history : []).slice(-4).map((h) => ({ q: str2(h?.q ?? h?.question, 500), a: str2(h?.a ?? h?.answer, 1e3) })).filter((h) => !!h.q);
       return askMinutes({
         meeting: m.title,
         segs: this.assistSegs(m),
@@ -22419,6 +22684,28 @@ ${note}` : ""),
         summary: [...m.summaryLines],
         llm: this.llm
       });
+    },
+    /**
+     * 用一句话改纪要（2.3.0，主持人；和改摘要同一个权限）：只出摘要 / 议题的草稿，不保存，点「应用」走 meeting.minutes.save。
+     * base：界面上还没应用的上一版草稿（接着改）；不给就按会议现在的纪要改。base 里的段只认这场会议里有的。
+     */
+    "assist.minutes.revise": async (c, p) => {
+      const me = this.me(c);
+      const { m } = this.visibleMeeting(c, p.id);
+      const what = (0, import_i18n22.t)("\u4FEE\u6539\u7EAA\u8981");
+      this.assertMeetingWritable(m, this.meetingProjects(m, this.s()));
+      assertMinutesEditable(m, me.id, what);
+      const instruction = str2(p.instruction, 500);
+      if (!instruction) throw new Error((0, import_i18n22.t)("\u8BF7\u8BF4\u4E00\u4E0B\u8981\u600E\u4E48\u6539"));
+      if (!m.segments.length) throw new Error((0, import_i18n22.t)("\u8FD9\u573A\u4F1A\u8BAE\u8FD8\u6CA1\u6709\u7EAA\u8981\u5185\u5BB9"));
+      const segIds = new Set(m.segments.map((g) => g.id));
+      const b = p.base && typeof p.base === "object" ? p.base : null;
+      const base = {
+        summaryLines: Array.isArray(b?.summaryLines) ? b.summaryLines.map((x) => str2(x, 200)).filter(Boolean).slice(0, 3) : [...m.summaryLines],
+        topics: Array.isArray(b?.topics) ? b.topics.slice(0, MAX_TOPICS).map((t) => ({ title: str2(t?.title, MAX_TOPIC_TITLE), segmentIds: (Array.isArray(t?.segmentIds) ? t.segmentIds : []).map(String).filter((id) => segIds.has(id)) })).filter((t) => t.title && t.segmentIds.length) : m.topics.map((t) => ({ title: t.title, segmentIds: [...t.segmentIds] }))
+      };
+      const history = (Array.isArray(p.history) ? p.history : []).slice(-4).map((h) => ({ q: str2(h?.q ?? h?.question, 500), a: str2(h?.a ?? h?.answer, 600) })).filter((h) => !!h.q);
+      return reviseMinutes({ meeting: m.title, segs: this.assistSegs(m), instruction, history, base, llm: this.llm });
     },
     /** 终审前检查（主持人，纪要在等终审时）：被说「不是我」的段、认人没把握的组 + AI 找的决议没负责人 / 日期数字对不上 */
     "assist.meeting.precheck": async (c, p) => {
@@ -24424,7 +24711,7 @@ function applySettingsPatch(st, patch) {
   }
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomRelay.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomRelay.ts
 var import_node_http = __toESM(require("node:http"));
 var import_node_https = __toESM(require("node:https"));
 var import_node_tls = __toESM(require("node:tls"));
@@ -24774,7 +25061,7 @@ function createWecomRelay(opts) {
   };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/llm.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/llm.ts
 var import_councilChatRouter = require("host:apps/desktop-shell/src/main/services/councilChatRouter.ts");
 var import_llmReply = require("host:apps/desktop-shell/src/main/services/bidWriter/llmReply.ts");
 var MM_LLM_DEFAULT_TIMEOUT_MS = 12e4;
@@ -24829,7 +25116,7 @@ function createMeetingLlm(deps, opts = {}) {
   };
 }
 
-// ../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
+// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
 init_runtime();
 init_hotwordModel();
 var VOICE_EXTENSIONS = ["wav", "mp3", "m4a", "aac", "amr", "flac", "ogg", "opus", "webm", "caf", "aiff", "wma"];
@@ -25146,7 +25433,7 @@ function registerMeetingMgmtHandlers(deps) {
   };
 }
 
-// apps/desktop-shell/node_modules/.cache/solutions-build/workbench-meeting-mgmt/entry.main.ts
+// node_modules/.cache/solutions-build/workbench-meeting-mgmt/entry.main.ts
 var hostApi = 2;
 var registerFunction = "registerMeetingMgmtHandlers";
 var cleanup;

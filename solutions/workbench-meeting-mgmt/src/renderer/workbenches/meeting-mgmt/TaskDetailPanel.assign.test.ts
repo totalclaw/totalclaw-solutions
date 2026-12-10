@@ -55,10 +55,17 @@ describe('任务详情 · 指派给别人', () => {
     expect(w.find('[data-test="mm-task-assign"]').exists()).toBe(false);
   });
 
-  it('只能指派时（任务负责人看别人的任务）底部也有按钮', async () => {
+  it('只能指派时底部也有按钮：部门负责人看到「转给员工」，任务负责人看到「改派」（2.1.0 三个角色）', async () => {
     const { w } = setup({ assign: true });
     await flushPromises();
-    expect(w.find('[data-test="mm-task-assign"]').text()).toBe('指派');
+    expect(w.find('[data-test="mm-task-assign"]').text()).toBe('转给员工'); // 当前身份周婷 = 部门负责人
+    w.unmount();
+    const o = setup({ assign: true });
+    mmBoot.value = { me: { person: { id: 'u2', name: '刘洋', deptId: 'd1' }, isAdmin: false, canCreateProject: true } } as any; // 任务负责人
+    await flushPromises();
+    expect(o.w.find('[data-test="mm-task-assign"]').text()).toBe('改派');
+    await o.w.find('[data-test="mm-task-assign"]').trigger('click');
+    expect(o.w.find('[data-test="mm-form-assign"]').text()).toContain('新任务待接收');
   });
 
   it('点「指派」→ 选人（不列现在的接收人和离职的人）→ 填说明 → 发 task.assign；成功后表单收起、任务重新读一遍', async () => {
@@ -66,7 +73,9 @@ describe('任务详情 · 指派给别人', () => {
     await flushPromises();
     await w.find('[data-test="mm-task-assign"]').trigger('click');
     await flushPromises();
-    expect(w.find('[data-test="mm-form-assign"]').text()).toContain('新任务待接收');
+    // 部门负责人自己点：是「转给员工」，说明里写明员工的进展要他审批
+    expect(w.find('[data-test="mm-form-assign"]').text()).toContain('转给员工');
+    expect(w.find('[data-test="mm-form-assign"]').text()).toContain('要你审批才生效');
     // 没选人不能提交
     expect((w.find('[data-test="mm-assign-submit"]').element as HTMLButtonElement).disabled).toBe(true);
     await w.find('[data-test="mm-assign-select"]').trigger('focus');

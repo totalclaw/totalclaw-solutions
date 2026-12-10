@@ -14,13 +14,10 @@
           <small v-if="dateErr" class="mm-tcd__bad" role="alert" data-test="mm-tcd-days">{{ dateErr }}</small>
           <small v-else-if="days" class="ss-muted" data-test="mm-tcd-days">{{ $t('共 {n} 天', { n: days }) }}</small>
         </div>
-        <label class="ss-field">
+        <div class="ss-field">
           <span>{{ $t('责任部门') }}</span>
-          <select v-model="form.deptId" data-test="mm-tcd-dept">
-            <option value="">{{ $t('请选择') }}</option>
-            <option v-for="d in depts" :key="d.id" :value="d.id">{{ d.name }}</option>
-          </select>
-        </label>
+          <OptionSelect v-model="form.deptId" :options="deptOpts" icon="ri-building-line" :placeholder="$t('选择或搜索部门')" :aria-label="$t('责任部门')" data-test="mm-tcd-dept" />
+        </div>
       </div>
 
       <!--
@@ -54,38 +51,40 @@
         </div>
       </div>
 
-      <!-- 任务理解与支持：平时只露一行入口（AI 生成 / 自己写），点了才展开文本框 -->
+      <!-- AI分析建议（2.3.0 改名）：平时只露一行入口（AI 生成 / 自己写），点了才展开；展开后是「预览 / 编辑」编辑器，不再是裸文本框 -->
       <section class="mm-tcd__support" :class="{ open: supportOpen }" data-test="mm-tcd-support">
         <header>
-          <span><i class="ri-sparkling-2-line" aria-hidden="true"></i>{{ $t('任务理解与支持') }}</span>
+          <span><i class="ri-sparkling-2-line" aria-hidden="true"></i>{{ $t('AI分析建议') }}</span>
           <span class="grow"></span>
-          <button v-if="!supportOpen" type="button" class="ss-btn sm" data-test="mm-tcd-support-write" @click="supportOpen = true">
+          <button v-if="!supportOpen" type="button" class="ss-btn sm" data-test="mm-tcd-support-write" @click="supportWrite = true; supportOpen = true">
             <i class="ri-edit-line"></i>{{ $t('自己写') }}
           </button>
           <button type="button" class="ss-btn sm" :disabled="genBusy || !form.title.trim()" :title="form.title.trim() ? '' : $t('先填任务名称')" data-test="mm-tcd-support-gen" @click="generate">
             <i :class="genBusy ? 'ri-loader-4-line spin' : 'ri-magic-line'"></i>{{ form.support ? $t('重新生成') : $t('AI 生成建议') }}
           </button>
         </header>
-        <textarea v-if="supportOpen" v-model="form.support" rows="7" maxlength="6000" :placeholder="$t('可以让 AI 生成后再改，也可以自己写；不填也能建')" data-test="mm-tcd-support-text"></textarea>
+        <SupportEditor
+          v-if="supportOpen"
+          v-model="form.support"
+          :maxlength="6000"
+          :start-editing="supportWrite"
+          :placeholder="$t('可以让 AI 生成后再改，也可以自己写；不填也能建')"
+          :aria-label="$t('AI分析建议')"
+          data-test="mm-tcd-support-text"
+        />
         <p v-if="genError" class="ss-note warn"><i class="ri-alert-line"></i>{{ genError }}</p>
       </section>
 
-      <!-- 所属项目 / 会议：直接摆出来，默认空（2.1.1 用户定：不再收成分组） -->
+      <!-- 所属项目 / 会议：直接摆出来，默认空（2.1.1 用户定：不再收成分组）；2.3.0 按名称模糊搜索 -->
       <div class="mm-tcd__cols">
-        <label class="ss-field">
+        <div class="ss-field">
           <span>{{ $t('所属项目') }}</span>
-          <select v-model="form.projectId" data-test="mm-tcd-project">
-            <option value=""></option>
-            <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.name }}</option>
-          </select>
-        </label>
-        <label class="ss-field">
+          <OptionSelect v-model="form.projectId" :options="projectOpts" clearable icon="ri-folder-3-line" :placeholder="$t('不挂项目（可搜索）')" :aria-label="$t('所属项目')" data-test="mm-tcd-project" />
+        </div>
+        <div class="ss-field">
           <span>{{ $t('所属会议') }}</span>
-          <select v-model="form.meetingId" data-test="mm-tcd-meeting">
-            <option value=""></option>
-            <option v-for="m in meetings" :key="m.id" :value="m.id">{{ m.title }}</option>
-          </select>
-        </label>
+          <OptionSelect v-model="form.meetingId" :options="meetingOpts" clearable icon="ri-team-line" :placeholder="$t('不关联会议（可搜索）')" :aria-label="$t('所属会议')" data-test="mm-tcd-meeting" />
+        </div>
       </div>
 
       <p v-if="error" class="ss-note danger" data-test="mm-tcd-error"><i class="ri-error-warning-line"></i>{{ error }}</p>
@@ -103,10 +102,11 @@
 /**
  * 在任务页直接建任务（2.1.0 需求 4）：所有人都能建；可以不挂项目也不挂会议；建好直接下发给部门负责人（待接收）。
  * 部门负责人不选 = 责任部门的默认负责人（主进程按通讯录 / 记住的下发人挑）。
- * 「任务理解与支持」可以让 AI 生成（task.support.generate，不保存）再改，随 task.create 一起提交。
+ * 「AI分析建议」（2.3.0 前叫「任务理解与支持」）可以让 AI 生成（task.support.generate，不保存）再改，随 task.create 一起提交；
+ * 2.3.0 编辑器换成「预览 / 编辑」两种（SupportEditor），项目 / 会议 / 部门换成可搜索的选择框（OptionSelect）。
  *
  * 渐进式披露（2.1.1）：必填只有名称、截止（已预填）、责任部门。两个负责人都有默认，收成一行选人框；
- * 「任务理解与支持」只露入口，点 AI 生成 / 自己写才展开。所属项目 / 会议直接摆出来、默认空；字段旁不放说明小字（用户定）。
+ * 「AI分析建议」只露入口，点 AI 生成 / 自己写才展开。所属项目 / 会议直接摆出来、默认空；字段旁不放说明小字（用户定）。
  */
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import type { MmDept, MmPerson, MmTaskView } from '../../../shared/meetingMgmt/types';
@@ -115,6 +115,8 @@ import TModal from '../../components/TModal.vue';
 import PersonSearchSelect from './PersonSearchSelect.vue';
 import DateInput from './DateInput.vue';
 import TermTip from './TermTip.vue';
+import OptionSelect, { type OptionSelectItem } from './OptionSelect.vue';
+import SupportEditor from './SupportEditor.vue';
 import { errorMessage, mm, mmBoot } from './shared';
 import { addDaysYmd, taskDays } from './pagesLogic';
 
@@ -154,6 +156,11 @@ watch(() => form.start, (s, old) => {
 const canSubmit = computed(() => !!form.title.trim() && !!form.due && !!form.deptId && !dateErr.value);
 
 const supportOpen = ref(false);
+/** 点的是「自己写」：编辑器直接进编辑（AI 生成的先看预览） */
+const supportWrite = ref(false);
+const deptOpts = computed<OptionSelectItem[]>(() => depts.value.map((d) => ({ id: d.id, label: d.name })));
+const projectOpts = computed<OptionSelectItem[]>(() => projects.value.map((p) => ({ id: p.id, label: p.name })));
+const meetingOpts = computed<OptionSelectItem[]>(() => meetings.value.map((m) => ({ id: m.id, label: m.title })));
 const peopleData = computed(() => ({ depts: depts.value, people: people.value }));
 const deptName = computed(() => depts.value.find((d) => d.id === form.deptId)?.name || '');
 /** 选了责任部门：这个部门的人排在选人框最前面 */
@@ -224,7 +231,6 @@ async function submit(): Promise<void> {
 .mm-tcd__support header { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
 .mm-tcd__support header > span { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; }
 .mm-tcd__support header > .grow { flex: 1; }
-.mm-tcd__support textarea { width: 100%; box-sizing: border-box; font-size: 13px; line-height: 1.6; resize: vertical; }
 .mm-tcd__support:not(.open) { padding: 10px 12px; }
 .spin { animation: mm-tcd-spin 1s linear infinite; }
 @keyframes mm-tcd-spin { to { transform: rotate(360deg); } }

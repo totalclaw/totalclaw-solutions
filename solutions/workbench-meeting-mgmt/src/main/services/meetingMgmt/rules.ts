@@ -880,14 +880,73 @@ export function minutesMention(m: MmMeeting, name: string): boolean {
 }
 
 /** 主持人定稿前改决议事项 / 3 行摘要（AI 初稿只是草稿；决议会拆成任务、摘要进纪要卡片） */
+/** 一场会议最多几个议题、议题标题多长（2.3.0 用一句话改议题） */
+export const MAX_TOPICS = 30;
+export const MAX_TOPIC_TITLE = 60;
+
+/**
+ * 议题重排（2.3.0）：按给的标题和段落排出完整的议题列表 ——
+ * 只认这场会议里有的段，一段只归第一个认领它的议题；没有段的议题丢掉；
+ * 原来在议题里、这次没被分到的段接到时间上前一个议题（开头的接到第一个），不会因为改议题丢发言；
+ * 议题按第一段的时间排，编号 tp_1、tp_2…（和 AI 整理出来的一致）。
+ */
+export function arrangeTopics(
+  input: Array<{ title: string; segmentIds: string[] }>,
+  segments: Array<{ id: string }>,
+  owned: Iterable<string>,
+): MmTopic[] {
+  const order = segments.map((g) => g.id);
+  const pos = new Map(order.map((id, i) => [id, i]));
+  const seen = new Set<string>();
+  const topics: Array<{ title: string; segmentIds: string[] }> = [];
+  for (const t of input) {
+    // 没标题的议题不认领段落：它的段当「没分到」接到前一个议题（预览和保存一个结果）
+    const title = t.title.trim();
+    if (!title) continue;
+    // 一段只归一个议题，同一个议题里重复列的也只算一次（逐个认领，不是先过滤再登记）
+    const ids: string[] = [];
+    for (const id of t.segmentIds) {
+      if (!pos.has(id) || seen.has(id)) continue;
+      seen.add(id);
+      ids.push(id);
+    }
+    if (ids.length) topics.push({ title, segmentIds: ids });
+  }
+  if (!topics.length) return [];
+  const owner = new Map<string, number>();
+  topics.forEach((t, k) => t.segmentIds.forEach((id) => owner.set(id, k)));
+  const leftovers = new Set([...owned].filter((id) => pos.has(id) && !seen.has(id)));
+  if (leftovers.size) {
+    const firstOwned = order.find((id) => owner.has(id));
+    const firstTopic = firstOwned !== undefined ? owner.get(firstOwned)! : 0;
+    let prev = -1;
+    for (const id of order) {
+      const k = owner.get(id);
+      if (k !== undefined) { prev = k; continue; }
+      if (!leftovers.has(id)) continue;
+      const target = prev >= 0 ? prev : firstTopic;
+      topics[target]!.segmentIds.push(id);
+      owner.set(id, target);
+    }
+  }
+  for (const t of topics) t.segmentIds.sort((a, b) => pos.get(a)! - pos.get(b)!);
+  topics.sort((a, b) => pos.get(a.segmentIds[0]!)! - pos.get(b.segmentIds[0]!)!);
+  return topics.map((t, k) => ({ id: `tp_${k + 1}`, title: t.title, segmentIds: t.segmentIds }));
+}
+
+/** 改纪要（决议 / 摘要 / 议题）的权限：主持人；定稿前要在能改发言人的环节，定稿后可以修正 */
+export function assertMinutesEditable(m: MmMeeting, actor: string, what: string): void {
+  assertHost(m, actor, what);
+  if (!FINALIZED_STATUSES.includes(m.status)) assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, what, true);
+}
+
 export function saveMinutesDraft(
   m: MmMeeting, actor: string,
-  input: { decisions?: Array<{ id?: string; text?: string }>; summaryLines?: string[] },
+  input: { decisions?: Array<{ id?: string; text?: string }>; summaryLines?: string[]; topics?: Array<{ title?: string; segmentIds?: string[] }> },
   newIdFn: () => string,
 ): void {
-  assertHost(m, actor, i18nT('修改决议和摘要'));
   // 定稿后主持人也能修正决议和摘要的文字（已拆出的任务不跟着变）
-  if (!FINALIZED_STATUSES.includes(m.status)) assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, i18nT('修改决议和摘要'), true);
+  assertMinutesEditable(m, actor, i18nT('修改决议和摘要'));
   if (Array.isArray(input.decisions)) {
     if (input.decisions.length > 50) fail(i18nT('决议事项最多 50 条'));
     const next: MmMeeting['decisions'] = [];
@@ -905,6 +964,32 @@ export function saveMinutesDraft(
     if (lines.length > 3) fail(i18nT('摘要最多 3 行'));
     if (lines.some((l) => l.length > 200)) fail(i18nT('一行摘要不能超过 200 字'));
     m.summaryLines = lines;
+  }
+  // 议题（2.3.0）：整份替换；原来在议题里的段不会因为改议题丢掉（接到前一个议题）
+  if (Array.isArray(input.topics)) {
+    if (input.topics.length > MAX_TOPICS) fail(i18nT('议题最多 {n} 个', { n: MAX_TOPICS }));
+    const list = input.topics.map((t) => ({
+      title: String(t?.title ?? '').trim(),
+      segmentIds: Array.isArray(t?.segmentIds) ? t.segmentIds.map(String) : [],
+    }));
+    if (list.some((t) => !t.title)) fail(i18nT('议题标题不能为空'));
+    if (list.some((t) => t.title.length > MAX_TOPIC_TITLE)) fail(i18nT('议题标题不能超过 {n} 个字', { n: MAX_TOPIC_TITLE }));
+    // 段号要是这场会议现在有的、且只出现一次：对不上多半是纪要在这期间变了（重新转写 / 拆段），不悄悄丢段，让人重来
+    const known = new Set(m.segments.map((g) => g.id));
+    const used = new Set<string>();
+    for (const t of list) {
+      for (const id of t.segmentIds) {
+        if (!known.has(id)) fail(i18nT('议题里有这场会议没有的段落，纪要可能刚被改过，请刷新后重新改'));
+        if (used.has(id)) fail(i18nT('同一段只能归一个议题'));
+        used.add(id);
+      }
+    }
+    const owned = m.topics.flatMap((t) => t.segmentIds);
+    const next = arrangeTopics(list, m.segments, owned);
+    if (!next.length && owned.length) fail(i18nT('至少保留一个议题'));
+    m.topics = next;
+    const topicOf = new Map(next.flatMap((t) => t.segmentIds.map((id) => [id, t.id] as const)));
+    for (const g of m.segments) g.topicId = topicOf.get(g.id);
   }
   // 主持人亲手核对改过了：「需要重新整理」的提示收掉；之后改发言人不再自动替换纪要里的人名
   m.minutesStale = undefined;

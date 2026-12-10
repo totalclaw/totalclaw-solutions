@@ -44,32 +44,18 @@
       <section v-if="can.review" class="mm-ob__box" data-test="mm-ob-review">
         <h5>{{ $t('你的复核') }}</h5>
         <p class="sub">{{ $t('采纳后任务回到待接收，由部门负责人重新确认；驳回后由部门负责人决定接受驳回还是提交裁决') }}</p>
-        <div class="mm-ob__btns">
-          <button type="button" class="ss-btn" :disabled="busy" data-test="mm-ob-reject" @click="startMode('review_reject')">{{ $t('驳回并说明') }}</button>
-          <button type="button" class="ss-btn primary" :disabled="busy" data-test="mm-ob-adopt" @click="startMode('review_adopt')">{{ $t('采纳并调整') }}</button>
-        </div>
-        <button type="button" class="ss-link more" :disabled="busy" data-test="mm-ob-delete-review" @click="removeTask('review')">{{ $t('更多：删除该任务') }} <i class="ri-arrow-right-s-line"></i></button>
       </section>
 
       <!-- 部门负责人回应驳回 -->
       <section v-if="can.reply || can.escalate" class="mm-ob__box" data-test="mm-ob-reply">
         <h5>{{ $t('任务负责人驳回了你的异议') }}</h5>
         <p class="sub">{{ $t('接受驳回则回到发起前的状态按原方案执行；不接受可以提交项目负责人裁决') }}</p>
-        <div class="mm-ob__btns">
-          <button v-if="can.reply" type="button" class="ss-btn" :disabled="busy" data-test="mm-ob-accept-reject" @click="reply('accept')">{{ $t('接受驳回') }}</button>
-          <button v-if="can.escalate" type="button" class="ss-btn primary" :disabled="busy" data-test="mm-ob-escalate" @click="reply('escalate')">{{ $t('提交裁决') }}</button>
-        </div>
       </section>
 
       <!-- 项目负责人裁决 -->
       <section v-if="can.arbitrate" class="mm-ob__box" data-test="mm-ob-arbitrate">
         <h5>{{ $t('你的裁决（最终结果）') }}</h5>
         <p class="sub">{{ $t('裁决后通知任务负责人和部门负责人，记入总结报告') }}</p>
-        <div class="mm-ob__btns">
-          <button type="button" class="ss-btn" :disabled="busy" data-test="mm-ob-keep" @click="startMode('arb_keep')">{{ $t('维持原方案') }}</button>
-          <button type="button" class="ss-btn primary" :disabled="busy" data-test="mm-ob-adjust" @click="startMode('arb_adjust')">{{ $t('按异议调整') }}</button>
-        </div>
-        <button type="button" class="ss-link more" :disabled="busy" data-test="mm-ob-delete-arbitrate" @click="removeTask('arbitrate')">{{ $t('更多：删除该任务') }} <i class="ri-arrow-right-s-line"></i></button>
       </section>
 
       <p v-if="!anyAction" class="ss-note info"><i class="ri-time-line"></i>{{ waitingText }}</p>
@@ -87,11 +73,35 @@
           <span>{{ mode === 'review_reject' ? $t('驳回理由') : $t('说明（可选）') }}</span>
           <textarea v-model="note" rows="3" :placeholder="mode === 'review_reject' ? $t('写明为什么维持原方案，部门负责人会看到') : ''" data-test="mm-ob-note"></textarea>
         </label>
-        <div class="ss-actions">
-          <button type="button" class="ss-btn primary sm" :disabled="busy || (mode === 'review_reject' && !note.trim())" data-test="mm-ob-submit" @click="submit"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-check-line'"></i>{{ $t('确认') }}</button>
-          <button type="button" class="ss-link" @click="mode = ''">{{ $t('取消') }}</button>
-        </div>
       </section>
+
+      <!--
+        操作按钮（2.3.0 底部操作条标准）：在任务详情里传 barTarget，按钮送进详情底部固定的操作条，不夹在信息流里；
+        不传就摆在这里（单独用时）。正在写复核 / 裁决说明时只给「确认 / 取消」。
+      -->
+      <Teleport :to="barTarget || 'body'" :disabled="!barTarget" defer>
+        <div v-if="anyAction || mode" class="mm-ob__bar" data-test="mm-ob-actions">
+          <template v-if="mode">
+            <button type="button" class="ss-btn primary" :disabled="busy || (mode === 'review_reject' && !note.trim())" data-test="mm-ob-submit" @click="submit"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-check-line'"></i>{{ $t('确认{action}', { action: MODE_TITLE[mode] }) }}</button>
+            <button type="button" class="ss-btn ghost" :disabled="busy" data-test="mm-ob-cancel" @click="mode = ''">{{ $t('取消') }}</button>
+          </template>
+          <template v-else>
+            <template v-if="can.review">
+              <button type="button" class="ss-btn primary" :disabled="busy" data-test="mm-ob-adopt" @click="startMode('review_adopt')"><i class="ri-check-line"></i>{{ $t('采纳并调整') }}</button>
+              <button type="button" class="ss-btn" :disabled="busy" data-test="mm-ob-reject" @click="startMode('review_reject')"><i class="ri-arrow-go-back-line"></i>{{ $t('驳回并说明') }}</button>
+            </template>
+            <template v-if="can.reply || can.escalate">
+              <button v-if="can.escalate" type="button" class="ss-btn primary" :disabled="busy" data-test="mm-ob-escalate" @click="reply('escalate')"><i class="ri-scales-3-line"></i>{{ $t('提交裁决') }}</button>
+              <button v-if="can.reply" type="button" class="ss-btn" :disabled="busy" data-test="mm-ob-accept-reject" @click="reply('accept')">{{ $t('接受驳回') }}</button>
+            </template>
+            <template v-if="can.arbitrate">
+              <button type="button" class="ss-btn primary" :disabled="busy" data-test="mm-ob-adjust" @click="startMode('arb_adjust')"><i class="ri-check-line"></i>{{ $t('按异议调整') }}</button>
+              <button type="button" class="ss-btn" :disabled="busy" data-test="mm-ob-keep" @click="startMode('arb_keep')">{{ $t('维持原方案') }}</button>
+            </template>
+            <button v-if="can.review || can.arbitrate" type="button" class="ss-btn ghost danger-text" :disabled="busy" :data-test="can.review ? 'mm-ob-delete-review' : 'mm-ob-delete-arbitrate'" @click="removeTask(can.review ? 'review' : 'arbitrate')"><i class="ri-delete-bin-line"></i>{{ $t('删除该任务') }}</button>
+          </template>
+        </div>
+      </Teleport>
     </template>
     <p v-else-if="part === 'all'" class="ss-empty">{{ $t('当前没有处理中的异议') }}</p>
 
@@ -153,7 +163,9 @@ const props = withDefaults(defineProps<{
   names: NameMap;
   /** 只显示哪一部分（2.2.0 三层详情）：current = 当前分歧与操作；records = 以往的异议与变更记录；all = 全部（默认） */
   part?: 'all' | 'current' | 'records';
-}>(), { part: 'all' });
+  /** 操作按钮送去哪个元素（任务详情底部的固定操作条；选择器）。不给就摆在面板里 */
+  barTarget?: string;
+}>(), { part: 'all', barTarget: '' });
 const emit = defineEmits<{ (e: 'changed'): void }>();
 
 /** 当前分歧走到哪一步（旁边一句话说明谁在做什么） */
@@ -302,13 +314,13 @@ async function removeTask(by: 'review' | 'arbitrate'): Promise<void> {
 .mm-ob__side p.muted { color: var(--color-text-secondary); }
 .mm-ob__side time { font-size: 12px; color: var(--color-text-muted); }
 .av { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font-style: normal; font-size: 11px; font-weight: 700; flex: 0 0 22px; }
-.mm-ob__box { display: grid; gap: 10px; padding: 16px 18px; border-radius: var(--radius-5); background: var(--color-bg-hover); }
-.mm-ob__box h5, .mm-ob__form h5 { margin: 0; font-size: 14px; }
+.mm-ob__box { display: grid; gap: 10px; padding: 14px 16px; border-radius: var(--radius-4); background: color-mix(in srgb, var(--color-bg-hover) 58%, transparent); }
+.mm-ob__box h5, .mm-ob__form h5 { margin: 0; font-size: 14px; font-weight: 650; }
 .mm-ob__box .sub { margin: 0; font-size: 12.5px; color: var(--color-text-secondary); }
-.mm-ob__btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.mm-ob__btns .ss-btn { height: 40px; font-size: 13.5px; }
+.mm-ob__bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mm-ob__bar .danger-text { color: var(--color-danger); }
 .mm-ob__box .more { justify-self: start; display: inline-flex; align-items: center; gap: 2px; font-size: 12.5px; }
-.mm-ob__form { display: grid; gap: 10px; padding: 14px 16px; border-radius: var(--radius-5); border: 1px solid var(--color-brand); background: var(--color-bg-card); }
+.mm-ob__form { display: grid; gap: 10px; padding: 14px 16px; border-radius: var(--radius-4); border: 1px solid var(--mm-line, var(--color-border)); background: var(--color-bg-card); animation: mm-reveal-enter 180ms var(--mm-ease-out) both; }
 .mm-ob__form .ss-muted { margin: 0; }
 .mm-ob__hist ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 12.5px; }
 .mm-ob__hist li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--color-text-secondary); }

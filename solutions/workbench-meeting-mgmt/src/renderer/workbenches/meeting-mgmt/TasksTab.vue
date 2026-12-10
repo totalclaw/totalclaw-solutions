@@ -1,42 +1,45 @@
 <template>
   <div class="mm-tasks" data-test="mm-tasks-tab">
-    <!-- 第 1 层：标题 + 新建 -->
-    <header class="mm-pagehead mm-tasks__head">
-      <div>
-        <h2>{{ $t('任务') }}</h2>
-        <p>{{ $t('会议决议拆出的任务和直接新建的任务，在这里接收、跟进、处理异议') }}</p>
-      </div>
-      <button type="button" class="ss-btn primary" data-test="mm-task-create" @click="createOpen = true"><i class="ri-add-line" aria-hidden="true"></i>{{ $t('新建任务') }}</button>
-    </header>
-
-    <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
-
-    <!--
-      第 2 层：范围与筛选一行（2.2.0）。筛选（2026-12-02 统一样式）：同一个筛选控件 FilterMenu。表格里有对应列的在表头筛
-      （任务名称 / 部门负责人 / 执行人 / 截止 / 状态），没有对应列的放在这一行（项目 / 会议 / 派发人）。
-      视图和筛选存在 mmViewState 里：跳去会议 / 项目再「返回」、或切页签再回来都还在。
-    -->
-    <div class="mm-tasks__filters">
-      <div class="mm-tasks__bar" data-test="mm-tasks-filters">
-        <div class="mm-seg" role="tablist" :aria-label="$t('任务视图')">
-          <button v-for="v in VIEWS" :key="v.key" type="button" role="tab" :aria-selected="view === v.key" :class="{ on: view === v.key }" :title="v.hint" :data-test="`mm-tasks-view-${v.key}`" @click="view = v.key">{{ v.title }}</button>
+    <!-- 顶部标题 + 筛选栏固定在页头下方，仅下方任务表滚动 -->
+    <div class="mm-tasks__sticky">
+      <!-- 第 1 层：标题 + 新建 -->
+      <header class="mm-pagehead mm-tasks__head">
+        <div>
+          <h2>{{ $t('任务') }}</h2>
+          <p>{{ $t('会议决议拆出的任务和直接新建的任务，在这里接收、跟进、处理异议') }}</p>
         </div>
-        <FilterMenu v-model="filter.projectId" :label="$t('项目')" :options="options.projects" data-test="mm-tasks-project" />
-        <FilterMenu v-model="filter.meetingId" :label="$t('会议')" :options="options.meetings" :disabled="!options.meetings.length" data-test="mm-tasks-meeting" />
-        <FilterMenu v-model="filter.ownerId" :label="$t('派发人')" :options="options.owners" :disabled="!options.owners.length" :hint="$t('任务负责人（确认方案、把任务派发出去的人）')" data-test="mm-tasks-owner" />
-        <button v-if="filterTouched" type="button" class="ss-link mm-tasks__reset" data-test="mm-tasks-reset" @click="resetFilter"><i class="ri-refresh-line" aria-hidden="true"></i>{{ $t('重置') }}</button>
-        <span class="grow"></span>
-        <button type="button" class="mm-icon-btn" :disabled="loading" :aria-label="$t('刷新')" :title="$t('刷新')" @click="reload"><i :class="loading ? 'ri-loader-4-line spin' : 'ri-refresh-line'"></i></button>
+        <button type="button" class="ss-btn primary" data-test="mm-task-create" @click="createOpen = true"><i class="ri-add-line" aria-hidden="true"></i>{{ $t('新建任务') }}</button>
+      </header>
+
+      <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
+
+      <!--
+        第 2 层：范围与筛选一行（2.2.0）。筛选（2026-12-02 统一样式）：同一个筛选控件 FilterMenu。表格里有对应列的在表头筛
+        （任务名称 / 部门负责人 / 执行人 / 截止 / 状态），没有对应列的放在这一行（项目 / 会议 / 派发人）。
+        视图和筛选存在 mmViewState 里：跳去会议 / 项目再「返回」、或切页签再回来都还在。
+      -->
+      <div class="mm-tasks__filters">
+        <div class="mm-tasks__bar" data-test="mm-tasks-filters">
+          <div class="mm-seg" role="tablist" :aria-label="$t('任务视图')">
+            <button v-for="v in VIEWS" :key="v.key" type="button" role="tab" :aria-selected="view === v.key" :class="{ on: view === v.key }" :title="v.hint" :data-test="`mm-tasks-view-${v.key}`" @click="view = v.key">{{ v.title }}</button>
+          </div>
+          <FilterMenu v-model="filter.projectId" :label="$t('项目')" :options="options.projects" searchable data-test="mm-tasks-project" />
+          <FilterMenu v-model="filter.meetingId" :label="$t('会议')" :options="options.meetings" :disabled="!options.meetings.length" searchable data-test="mm-tasks-meeting" />
+          <FilterMenu v-model="filter.ownerId" :label="$t('派发人')" :options="options.owners" :disabled="!options.owners.length" :hint="$t('任务负责人（确认方案、把任务派发出去的人）')" data-test="mm-tasks-owner" />
+          <button v-if="filterTouched" type="button" class="ss-link mm-tasks__reset" data-test="mm-tasks-reset" @click="resetFilter"><i class="ri-refresh-line" aria-hidden="true"></i>{{ $t('重置') }}</button>
+          <span class="grow"></span>
+          <button type="button" class="mm-icon-btn" :disabled="loading" :aria-label="$t('刷新')" :title="$t('刷新')" @click="reload"><i :class="loading ? 'ri-loader-4-line spin' : 'ri-refresh-line'"></i></button>
+        </div>
+        <p v-if="hiddenByDue" class="mm-tasks__hint" data-test="mm-tasks-due-hidden">
+          <i class="ri-information-line" aria-hidden="true"></i>
+          <span>{{ $t('另有 {n} 项任务的截止日期不在所选范围', { n: hiddenByDue }) }}</span>
+          <button type="button" class="ss-link" data-test="mm-tasks-due-clear" @click="duePreset = 'any'">{{ $t('不限日期') }}</button>
+        </p>
       </div>
-      <p v-if="hiddenByDue" class="mm-tasks__hint" data-test="mm-tasks-due-hidden">
-        <i class="ri-information-line" aria-hidden="true"></i>
-        <span>{{ $t('另有 {n} 项任务的截止日期不在所选范围', { n: hiddenByDue }) }}</span>
-        <button type="button" class="ss-link" data-test="mm-tasks-due-clear" @click="duePreset = 'any'">{{ $t('不限日期') }}</button>
-      </p>
     </div>
 
-    <!-- 第 3 层：列表 -->
-    <section class="mm-tasks__card">
+    <!-- 第 3 层：列表（占满剩余视口高度，表头吸顶、行内容独立滚动） -->
+    <section ref="cardEl" class="mm-tasks__card" :style="paneStyle">
       <div class="mm-tasks__main">
         <TaskTable
           :tasks="shown"
@@ -127,7 +130,8 @@ import FilterMenu from './FilterMenu.vue';
 import DateInput from './DateInput.vue';
 import TaskDetailDialog from './TaskDetailDialog.vue';
 import TaskCreateDialog from './TaskCreateDialog.vue';
-import { errorMessage, mm, mmNav, mmRole, mmViewState, onMmEvent, setMmHere } from './shared';
+import { errorMessage, mm, mmBoot, mmNav, mmRole, mmViewState, onMmEvent, setMmHere } from './shared';
+import { usePaneFit } from './usePaneFit';
 import { useNotificationStore } from '../../stores/notification';
 import { applyTaskFilter, dueRangeOf, MM_NO_PROJECT, taskFilterOptions, type TaskFilter } from './pagesLogic';
 import '../service-settlement/styles.css';
@@ -170,7 +174,8 @@ function initialFilter(): TaskFilter {
 }
 
 // 视图和筛选放在页签视图状态里（2.2.0）：去别的对象再「返回」、切页签再回来都还在；换身份 / 离开工作台清空
-const view = mmViewState<ViewKey>('tasks.view', () => 'all');
+// 默认「我接收的」（2.3.0 用户定：先看交给我的）
+const view = mmViewState<ViewKey>('tasks.view', () => 'received');
 /** 筛选对象本身是响应式的（mmViewState 用 ref 包着）；只改字段、不整体替换 */
 const filter: TaskFilter = mmViewState<TaskFilter>('tasks.filter', initialFilter).value;
 const tasks = ref<MmTaskView[]>([]);
@@ -217,11 +222,26 @@ const projectOptions = computed(() => {
   return [...map.values()];
 });
 const createOpen = ref(false);
-/** 新建好的任务：刷新列表并打开它 */
+const cardEl = ref<HTMLElement | null>(null);
+const { paneStyle } = usePaneFit(cardEl, { minHeight: 360, bottomGap: 12 });
+/**
+ * 新建好的任务：刷新列表并打开它。
+ * 默认视图是「我接收的」，自己建、交给别人的任务不在里面 —— 这时换到能看到它的视图（我分派的 → 全部任务），
+ * 并提示一句，免得刚建的任务在列表里「找不到」。
+ */
 async function onCreated(t: MmTaskView): Promise<void> {
   createOpen.value = false;
   await reload();
-  if (t?.id) openTask(t.id);
+  if (!t?.id) return;
+  if (!tasks.value.some((x) => x.id === t.id)) {
+    const me = mmBoot.value?.me.person?.id || '';
+    const next: ViewKey = me && (t.owners ?? []).some((o) => o.id === me) ? 'assigned' : 'all';
+    if (next !== view.value) {
+      view.value = next; // watch(view) 会重新拉列表
+      notif.info(i18nT('新任务在「{view}」里，已切过去', { view: VIEWS.find((v) => v.key === next)!.title }));
+    }
+  }
+  openTask(t.id);
 }
 const shown = computed(() => applyTaskFilter(tasks.value, filter));
 /** 其它条件都满足、只被截止日期挡住的件数（别让人以为任务没了） */
@@ -368,30 +388,60 @@ onBeforeUnmount(() => {
 <style scoped>
 /* 截止日期范围里的两个日期框（年-月-日） */
 .mm-tasks__rd { width: 128px; flex: none; }
-.mm-tasks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.mm-tasks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+/* 标题 + 筛选栏固定吸顶，滚动任务时永不移走 */
+.mm-tasks__sticky {
+  position: sticky;
+  top: var(--mm-head-h, 0px);
+  z-index: 12;
+  display: grid;
+  gap: 12px;
+  margin: -20px -28px 0;
+  padding: 20px 28px 10px;
+  background: color-mix(in srgb, var(--color-bg-primary, var(--color-bg, #f6f7f8)) 94%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.mm-tasks__sticky > .ss-note { margin: 0; }
 .mm-pagehead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.mm-pagehead h2 { margin: 0; font-size: 22px; font-weight: 700; }
-.mm-tasks__head { justify-content: space-between; align-items: flex-end; }
+.mm-pagehead h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.mm-tasks__head { justify-content: space-between; align-items: center; }
 .mm-tasks__head > div { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; min-width: 0; }
-.mm-pagehead p { margin: 0; color: var(--color-text-secondary); font-size: 13px; }
-.mm-tasks__card { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--color-border); border-radius: var(--radius-6); background: var(--color-bg-card); overflow: clip; min-height: 480px; }
-.mm-tasks__main { min-width: 0; padding: 18px 18px 22px; display: grid; gap: 14px; align-content: start; }
+.mm-pagehead p { margin: 0; color: var(--color-text-muted); font-size: 13px; }
+.mm-tasks__card { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-5); background: var(--color-bg-card); overflow: hidden; min-height: 0; }
+.mm-tasks__main { min-width: 0; padding: 0; display: grid; align-content: start; }
+.mm-tasks__card :deep(.mm-ttable) {
+  max-height: var(--mm-pane-h, none);
+  min-height: 320px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+}
 .mm-tasks__filters { display: grid; gap: 8px; }
-.mm-tasks__bar { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
-.mm-tasks__empty { display: grid; justify-items: center; gap: 10px; }
-.mm-tasks__empty p { margin: 0; max-width: 460px; line-height: 1.6; color: var(--color-text-secondary); font-size: 13px; }
+.mm-tasks__bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mm-tasks__empty { display: grid; justify-items: center; gap: 10px; padding: 16px 0; }
+.mm-tasks__empty p { margin: 0; max-width: 460px; line-height: 1.6; color: var(--color-text-muted); font-size: 13px; }
 .mm-tasks__empty .ss-btn { display: inline-flex; align-items: center; gap: 4px; }
-.mm-tasks__reset { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; }
+.mm-tasks__reset { display: inline-flex; align-items: center; gap: 3px; font-size: 12.5px; }
 .mm-tasks__bar .grow { flex: 1; }
 .mm-tasks__hint { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--color-text-secondary); font-size: 12.5px; }
 .mm-tasks__hint .ss-link { font-size: 12.5px; }
-.mm-seg { display: inline-flex; padding: 3px; border-radius: var(--radius-4); background: var(--color-bg-hover); }
-.mm-seg button { height: 32px; padding: 0 14px; border: none; border-radius: var(--radius-3); background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 13px; cursor: pointer; }
-.mm-seg button.on { background: var(--color-bg-card); color: var(--color-brand); font-weight: 700; box-shadow: var(--shadow-sm); }
+.mm-seg { display: inline-flex; padding: 3px; border-radius: var(--radius-4); background: color-mix(in srgb, var(--color-bg-hover) 85%, transparent); }
+.mm-seg button {
+  height: 28px; padding: 0 13px; border: none; border-radius: var(--radius-3); background: transparent; color: var(--color-text-secondary);
+  font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer;
+  transition: transform var(--mm-t-fast) var(--mm-ease-out), background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease, box-shadow var(--mm-t-fast) ease;
+}
+.mm-seg button:hover:not(.on) { color: var(--color-text-primary); }
+.mm-seg button.on { background: var(--color-bg-card); color: var(--color-brand); font-weight: 600; box-shadow: var(--shadow-sm); }
 .mm-seg button:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
-.mm-icon-btn { width: 34px; height: 34px; border-radius: var(--radius-3); border: 1px solid var(--color-border); background: var(--color-bg-card); color: var(--color-text-secondary); cursor: pointer; display: grid; place-items: center; }
-.mm-icon-btn:hover:not(:disabled) { color: var(--color-brand); border-color: var(--color-brand); }
-.spin { animation: mm-tasks-spin 1s linear infinite; }
+.mm-icon-btn {
+  width: 34px; height: 34px; border-radius: var(--radius-3); border: 1px solid var(--mm-line, var(--color-border));
+  background: var(--color-bg-card); color: var(--color-text-secondary); cursor: pointer; display: grid; place-items: center;
+  transition: transform var(--mm-t-fast) var(--mm-ease-out), color var(--mm-t-fast) ease, border-color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease;
+}
+.mm-icon-btn:hover:not(:disabled) { color: var(--color-brand); border-color: color-mix(in srgb, var(--color-brand) 42%, var(--color-border)); background: color-mix(in srgb, var(--color-brand) 4%, var(--color-bg-card)); }
+.spin { animation: mm-tasks-spin .85s linear infinite; }
 @keyframes mm-tasks-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 </style>

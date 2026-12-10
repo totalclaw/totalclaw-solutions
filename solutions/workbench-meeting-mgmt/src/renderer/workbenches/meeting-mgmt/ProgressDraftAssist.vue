@@ -139,8 +139,8 @@ watch(() => props.taskId, () => { close(); text.value = ''; });
 .mm-pda__line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .mm-pda__label { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--color-text-secondary); white-space: nowrap; }
 .mm-pda__label i { color: var(--color-brand); }
-.mm-pda__line input { flex: 1; min-width: 180px; height: 32px; padding: 0 10px; border-radius: var(--radius-3); border: 1px solid var(--color-border); background: var(--color-bg-input); color: var(--color-text-primary); font: inherit; font-size: 13px; }
-.mm-pda__line input:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+.mm-pda__line input { flex: 1; min-width: 180px; height: var(--mm-ctl-h, 34px); padding: 0 11px; border-radius: var(--mm-ctl-r, 8px); border: 1px solid var(--mm-line, var(--color-border)); background: var(--mm-ctl-bg, var(--color-bg-input)); color: var(--color-text-primary); font: inherit; font-size: 13px; }
+.mm-pda__line input:focus { outline: none; border-color: var(--color-brand); background: var(--mm-ctl-bg-focus, var(--color-bg-card)); box-shadow: var(--mm-ring); }
 .mm-pda__pct, .mm-pda__note, .mm-pda__done { margin: 0; }
 .mm-pda__pct b { font-variant-numeric: tabular-nums; }
 .mm-pda__note { white-space: pre-wrap; }

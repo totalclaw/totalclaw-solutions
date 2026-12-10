@@ -12,7 +12,7 @@ import SpeakerAssignDialog from './SpeakerAssignDialog.vue';
 import MeetingsTab from './MeetingsTab.vue';
 import MobileAccessCard from './MobileAccessCard.vue';
 import PushFailedList from './PushFailedList.vue';
-import { mmBoot, mmNav, resetMmSession } from './shared';
+import { mmBoot, mmNav, mmViewState, resetMmSession } from './shared';
 import { clearPeopleCache, type MmMeetingDetail } from './meetingUi';
 
 const $t = (s: string, args?: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k) => String(args?.[k] ?? k));
@@ -184,13 +184,28 @@ describe('企微推送失败', () => {
 
 describe('首页', () => {
   /** 选下拉（ScopeSelect 是原生 select） */
+  // 2.3.0：项目 / 会议筛选是 FilterMenu 胶囊（点开按名称模糊搜索），选项浮层在 body 上
   async function choose(w: VueWrapper, dt: string, value: string): Promise<void> {
-    const el = w.find(`[data-test="${dt}"]`);
-    (el.element as HTMLSelectElement).value = value;
-    await el.trigger('change');
+    await w.find(`[data-test="${dt}"]`).trigger('click');
+    await flushPromises();
+    (document.body.querySelector(`[data-test="${dt}-opt-${value || 'all'}"]`) as HTMLElement).click();
     await flushPromises();
   }
-  const optionTexts = (w: VueWrapper, dt: string) => w.findAll(`[data-test="${dt}"] option`).map((o) => o.text());
+  /** 点开看选项（「全部」+「名称（件数）」），看完关上 */
+  async function optionTexts(w: VueWrapper, dt: string): Promise<string[]> {
+    await w.find(`[data-test="${dt}"]`).trigger('click');
+    await flushPromises();
+    const texts = [...document.body.querySelectorAll(`[data-test="${dt}-pop"] [role="option"]`)].map((o) => {
+      const name = o.querySelector('span')?.textContent?.trim() ?? '';
+      const n = o.querySelector('small')?.textContent?.trim();
+      return n ? `${name}（${n}）` : name;
+    });
+    await w.find(`[data-test="${dt}"]`).trigger('click');
+    await flushPromises();
+    return texts;
+  }
+  /** 筛选没选（= 全部） */
+  const isAll = (w: VueWrapper, dt: string) => !w.find(`[data-test="${dt}"]`).element.closest('.mm-fm')!.classList.contains('on');
 
   it('三个模块：待处理 / 待跟进 / 我的项目；没有通知栏、通知按钮、全部 / 会议 / 任务 / 项目胶囊；待处理按紧急程度分组，每条标出来自哪个模块', async () => {
     bootAs('u1', '林晓', true);
@@ -231,19 +246,19 @@ describe('首页', () => {
     setup({ 'home.get': () => homeView({ todos }) });
     const w = mountIt(HomeTab);
     await flushPromises();
-    expect(optionTexts(w, 'mm-todo-scope-project')).toEqual(['全部', '数字化工厂一期（2）', 'A2 量产导入（2）']);
+    expect(await optionTexts(w, 'mm-todo-scope-project')).toEqual(['全部', '数字化工厂一期（2）', 'A2 量产导入（2）']);
     // 没选项目时会议名带项目名（两个「周例会」分得清）
-    expect(optionTexts(w, 'mm-todo-scope-meeting')).toEqual(['全部', '周例会 · 数字化工厂一期（1）', '启动会 · 数字化工厂一期（1）', '周例会 · A2 量产导入（1）']);
+    expect(await optionTexts(w, 'mm-todo-scope-meeting')).toEqual(['全部', '周例会 · 数字化工厂一期（1）', '启动会 · 数字化工厂一期（1）', '周例会 · A2 量产导入（1）']);
     const shown = () => w.findAll('[data-test="mm-home-todos"] .mm-todo').map((x) => x.attributes('data-test')).sort();
     await choose(w, 'mm-todo-scope-project', 'p1');
     expect(shown()).toEqual(['mm-todo-a', 'mm-todo-b']);
     expect(w.find('[data-test="mm-todo-count"]').text()).toBe('2');
-    expect(optionTexts(w, 'mm-todo-scope-meeting')).toEqual(['全部', '周例会（1）', '启动会（1）']);
+    expect(await optionTexts(w, 'mm-todo-scope-meeting')).toEqual(['全部', '周例会（1）', '启动会（1）']);
     await choose(w, 'mm-todo-scope-meeting', 'm2');
     expect(shown()).toEqual(['mm-todo-b']);
     // 换到 A2：启动会不在 A2 里 → 会议筛选清掉
     await choose(w, 'mm-todo-scope-project', 'p2');
-    expect((w.find('[data-test="mm-todo-scope-meeting"]').element as HTMLSelectElement).value).toBe('');
+    expect(isAll(w, 'mm-todo-scope-meeting')).toBe(true);
     expect(shown()).toEqual(['mm-todo-c', 'mm-todo-d']);
     // 选了会议时项目类待办（没有会议）不显示
     await choose(w, 'mm-todo-scope-meeting', 'm3');
@@ -265,26 +280,48 @@ describe('首页', () => {
     todos = [todos[1]!];
     await (w.vm as any).refresh();
     await flushPromises();
-    expect((w.find('[data-test="mm-todo-scope-project"]').element as HTMLSelectElement).value).toBe('');
+    expect(isAll(w, 'mm-todo-scope-project')).toBe(true);
     expect(w.findAll('[data-test="mm-home-todos"] .mm-todo').map((x) => x.attributes('data-test'))).toEqual(['mm-todo-b']);
     expect(w.find('[data-test="mm-todo-empty"]').exists()).toBe(false);
   });
 
-  it('一组超过 3 条：先露 3 条，「展开其余 N 项」看全部，再点收起', async () => {
+  it('2.3.0 不折叠：一类再多也全列出；24 小时内新到的排在本类最前（新的在前）、标「新」，其余按等得久的在前', async () => {
     bootAs('u1', '林晓', true);
-    const many = ['p', 'q', 'r', 's', 't'].map((id, i) => ({ ...todo(id, 'confirm_speech', 'week'), at: i + 1 }));
+    const NOW = Date.now();
+    const H = 3600_000;
+    const at = { p: NOW - 120 * H, q: NOW - 72 * H, r: NOW - 2 * H, s: NOW - 0.5 * H, t: NOW - 48 * H } as Record<string, number>;
+    const many = Object.keys(at).map((id) => ({ ...todo(id, 'confirm_speech', 'week'), at: at[id]! }));
     setup({ 'home.get': () => homeView({ todos: many }) });
     const w = mountIt(HomeTab);
     await flushPromises();
     const items = () => w.findAll('[data-test="mm-todo-cat-week"] .mm-todo').map((x) => x.attributes('data-test'));
-    expect(items()).toEqual(['mm-todo-p', 'mm-todo-q', 'mm-todo-r']);
-    const more = w.find('[data-test="mm-todo-cat-more-week"]');
-    expect(more.text()).toContain('展开其余 2 项');
-    await more.trigger('click');
-    expect(items()).toHaveLength(5);
-    expect(w.find('[data-test="mm-todo-cat-more-week"]').text()).toContain('收起');
-    await w.find('[data-test="mm-todo-cat-more-week"]').trigger('click');
-    expect(items()).toHaveLength(3);
+    expect(items()).toEqual(['mm-todo-s', 'mm-todo-r', 'mm-todo-p', 'mm-todo-q', 'mm-todo-t']);
+    expect(w.find('[data-test="mm-todo-cat-more-week"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-todo-new-s"]').text()).toBe('新');
+    expect(w.find('[data-test="mm-todo-new-r"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-todo-new-p"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-todo-s"]').classes()).toContain('fresh');
+  });
+
+  it('2.3.0 指标卡：待处理 / 今天到期 / 已逾期 / 待跟进 / 进行中的项目；点了去对应的地方；待处理和待跟进左右并排', async () => {
+    bootAs('u1', '林晓', true);
+    setup({ 'home.get': () => homeView({ followups: [follow('x', 'accept_task', 'week')] }) });
+    const w = mountIt(HomeTab);
+    await flushPromises();
+    const n = (k: string) => w.find(`[data-test="mm-kpi-${k}-n"]`).text();
+    expect(['todos', 'due', 'overdue', 'follow', 'projects'].map(n)).toEqual(['4', '1', '1', '1', '0']);
+    expect(w.find('[data-test="mm-kpi-todos"]').text()).toContain('紧急 1 项');
+    expect(w.find('[data-test="mm-kpi-overdue"]').classes()).toContain('bad');
+    // 待处理 | 待跟进 在同一个并排容器里（宽屏两列）
+    expect(w.find('.mm-home__duo [data-test="mm-home-todos"]').exists()).toBe(true);
+    expect(w.find('.mm-home__duo [data-test="mm-home-followups"]').exists()).toBe(true);
+    // 今天到期 / 已逾期 → 任务页「我接收的」
+    mmViewState<string>('tasks.view', () => 'received').value = 'all';
+    await w.find('[data-test="mm-kpi-overdue"]').trigger('click');
+    expect(mmNav.value.tab).toBe('tasks');
+    expect(mmViewState<string>('tasks.view', () => 'received').value).toBe('received');
+    await w.find('[data-test="mm-kpi-projects"]').trigger('click');
+    expect(mmNav.value.tab).toBe('projects');
   });
 
   it('点待办直接去处理：页签跳到对象所在页', async () => {
@@ -657,7 +694,9 @@ describe('会议详情', () => {
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
     const card = w.find('[data-test="mm-decisions"]');
-    expect(card.text()).toContain('纪要摘要（草稿）');
+    // 2.3.0：摘要在「会议纪要」框里（和议题一个整体），小标题就叫「摘要」
+    expect(w.find('[data-test="mm-minutes-box"] [data-test="mm-decisions"]').exists()).toBe(true);
+    expect(card.text()).toContain('摘要（草稿）');
     expect(card.text()).not.toContain('AI 识别的决议事项');
     expect(card.find('.mm-decisions').exists()).toBe(false);
     await w.find('[data-test="mm-minutes-edit"]').trigger('click');
@@ -809,7 +848,7 @@ describe('会议详情', () => {
     expect(w.find('[data-test="mm-dtab-transcript"]').exists()).toBe(false);
   });
 
-  it('参会人在基本信息行（主持人排第一、带圈，超过 12 人收成 +N）；没有右栏，纪要内容 = 决议 / 摘要（宽版）+ 议题', async () => {
+  it('2.3.0 会议信息在头部（时间 / 来源 / 时长 | 主持人、参会人排第一带圈、超过 12 人收成 +N）；纪要 = 左「会议纪要」（摘要 + 议题）| 右纪要助手', async () => {
     bootAs('u3', '王芳');
     const ids = Array.from({ length: 14 }, (_, i) => `p${i + 1}`);
     const m = meeting({ hostId: 'p5', attendeeIds: ids, status: 'pending_review' });
@@ -818,10 +857,13 @@ describe('会议详情', () => {
     setup({ 'meeting.get': () => d });
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
-    const people = w.find('.mm-dt__inforow [data-test="mm-meeting-attendees"]');
+    const meta = w.find('[data-test="mm-meeting-steps"] [data-test="mm-meeting-meta"]'); // 在吸顶的头部里
+    expect(meta.exists()).toBe(true);
+    const people = meta.find('[data-test="mm-meeting-attendees"]');
     expect(people.exists()).toBe(true);
-    // 和「项目 · 时间 · 主持人 · 来源 · 时长」在同一行
-    expect(w.find('.mm-dt__inforow .mm-dt__info').text()).toContain('主持人 成员5');
+    // 左边「什么时候、怎么开」，右边「谁参加」：主持人和参会人放一起
+    expect(meta.find('.mm-dt__info').text()).not.toContain('主持人');
+    expect(people.text()).toContain('主持人 成员5');
     expect(people.text()).toContain('参会人 14');
     const avs = people.findAll('[role="listitem"]');
     expect(avs).toHaveLength(12);
@@ -831,13 +873,13 @@ describe('会议详情', () => {
     const more = w.find('[data-test="mm-meeting-attendees-more"]');
     expect(more.text()).toBe('+3');
     expect(more.attributes('title')).toBe('成员12、成员13、成员14');
-    // 没有右栏：决议 / 摘要在纪要内容主列里、宽版，下面接议题
-    expect(w.find('aside').exists()).toBe(false);
+    // 纪要：左边「会议纪要」框（摘要在上、议题在下，一个整体），右边纪要助手（有转写内容才有）
     expect(w.find('[data-test="mm-dtab-minutes"]').classes()).toContain('on');
-    const main = w.find('.mm-dt__main');
-    expect(main.find('[data-test="mm-decisions"]').classes()).toContain('wide');
-    expect(main.find('[data-test="mm-minutes"]').attributes('data-view')).toBe('topics');
-    expect(main.find('[data-test="mm-topic-t1"]').exists()).toBe(true);
+    const box = w.find('[data-test="mm-minutes-layout"] [data-test="mm-minutes-box"]');
+    expect(box.find('[data-test="mm-decisions"]').classes()).toContain('flat');
+    expect(box.find('[data-test="mm-minutes"]').attributes('data-view')).toBe('topics');
+    expect(box.find('[data-test="mm-topic-t1"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-minutes-layout"] aside [data-test="mm-minutes-chat"]').exists()).toBe(true);
     expect(w.findAll('[role="tab"]').map((t) => t.attributes('data-test'))).not.toContain('mm-dtab-transcript');
 
     // 12 人以内全摆出来，不出 +N

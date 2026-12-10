@@ -130,10 +130,10 @@ defineExpose({ run });
 .mm-risk__reason { margin: 0; font-size: 12.5px; color: var(--color-text-primary); }
 .mm-risk__msg { display: grid; gap: 4px; font-size: 12px; color: var(--color-text-secondary); }
 .mm-risk__msg textarea {
-  width: 100%; box-sizing: border-box; resize: vertical; min-height: 44px; padding: 6px 8px; border-radius: var(--radius-3);
-  border: 1px solid var(--color-border); background: var(--color-bg-input); color: var(--color-text-primary); font: inherit; font-size: 12.5px; line-height: 1.5;
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 52px; padding: 7px 10px; border-radius: var(--mm-ctl-r-sm, 6px);
+  border: 1px solid var(--mm-line, var(--color-border)); background: var(--mm-ctl-bg, var(--color-bg-input)); color: var(--color-text-primary); font: inherit; font-size: 12.5px; line-height: 1.5;
 }
-.mm-risk__msg textarea:focus { outline: none; border-color: var(--color-brand); }
+.mm-risk__msg textarea:focus { outline: none; border-color: var(--color-brand); background: var(--mm-ctl-bg-focus, var(--color-bg-card)); box-shadow: var(--mm-ring); }
 .mm-risk__err { margin: 0; display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--color-danger); }
 .mm-risk__act { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .mm-risk__act .ss-link { font-size: 12.5px; }

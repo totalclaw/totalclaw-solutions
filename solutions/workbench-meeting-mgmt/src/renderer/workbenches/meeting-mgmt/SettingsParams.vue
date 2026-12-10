@@ -107,15 +107,16 @@ async function save(): Promise<void> {
 .mm-sp__head > div:first-child { flex: 1; min-width: 260px; display: grid; gap: 6px; }
 .mm-sp__head h3 { margin: 0; font-size: 18px; }
 .mm-sp__head p { margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6; }
-.mm-spa__list { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--color-border); border-radius: var(--radius-5); }
-.mm-spa__list li { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-bottom: 1px solid var(--color-border-subtle); }
+.mm-spa__list { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--mm-line-soft, var(--color-border-subtle)); border-bottom: 1px solid var(--mm-line-soft, var(--color-border-subtle)); }
+.mm-spa__list li { display: flex; align-items: center; gap: 16px; padding: 14px 2px; border-bottom: 1px solid var(--mm-line-soft, var(--color-border-subtle)); }
 .mm-spa__list li:last-child { border-bottom: none; }
 .mm-spa__list li > div { flex: 1; display: grid; gap: 3px; }
-.mm-spa__list strong { font-size: 14px; }
+.mm-spa__list strong { font-size: 14px; font-weight: 600; }
 .mm-spa__list small { font-size: 12.5px; color: var(--color-text-secondary); }
 .mm-spa__num { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-text-secondary); }
-.mm-spa__num input { width: 90px; height: 34px; border-radius: var(--radius-3); border: 1px solid var(--color-border); background: var(--color-bg-input); color: var(--color-text-primary); font: inherit; font-size: 14px; text-align: right; padding: 0 10px; font-variant-numeric: tabular-nums; }
-.mm-spa__num input:focus { outline: none; border-color: var(--color-brand); }
+.mm-spa__num span { min-width: 28px; }
+.mm-spa__num input { width: 88px; height: var(--mm-ctl-h, 34px); border-radius: var(--mm-ctl-r, 8px); border: 1px solid var(--mm-line, var(--color-border)); background: var(--mm-ctl-bg, var(--color-bg-input)); color: var(--color-text-primary); font: inherit; font-size: 13.5px; text-align: right; padding: 0 10px; font-variant-numeric: tabular-nums; }
+.mm-spa__num input:focus { outline: none; border-color: var(--color-brand); background: var(--mm-ctl-bg-focus, var(--color-bg-card)); box-shadow: var(--mm-ring); }
 .spin { animation: mm-spa-spin 1s linear infinite; }
 @keyframes mm-spa-spin { to { transform: rotate(360deg); } }
 </style>

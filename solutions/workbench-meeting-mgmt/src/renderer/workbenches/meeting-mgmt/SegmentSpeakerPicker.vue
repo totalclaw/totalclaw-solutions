@@ -121,8 +121,8 @@ onMounted(async () => {
 <style scoped>
 .mm-ssp { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
 .mm-ssp__select { flex: 0 1 300px; max-width: 100%; }
-.mm-ssp__ext { flex: 0 1 200px; min-width: 150px; height: 30px; padding: 0 10px; border-radius: var(--radius-3); border: 1px solid var(--color-border); background: var(--color-bg-input); color: var(--color-text-primary); font: inherit; font-size: 13px; }
-.mm-ssp__ext:focus { outline: none; border-color: var(--color-brand); }
+.mm-ssp__ext { flex: 0 1 200px; min-width: 150px; height: var(--mm-ctl-h-sm, 30px); padding: 0 10px; border-radius: var(--mm-ctl-r-sm, 6px); border: 1px solid var(--mm-line, var(--color-border)); background: var(--mm-ctl-bg, var(--color-bg-input)); color: var(--color-text-primary); font: inherit; font-size: 12.5px; }
+.mm-ssp__ext:focus { outline: none; border-color: var(--color-brand); background: var(--mm-ctl-bg-focus, var(--color-bg-card)); box-shadow: var(--mm-ring); }
 .mm-ssp .ss-note { flex-basis: 100%; margin: 0; }
 .spin { animation: mm-ssp-spin 1s linear infinite; }
 @keyframes mm-ssp-spin { to { transform: rotate(360deg); } }

@@ -15,7 +15,33 @@
           <h3>{{ m.title }}</h3>
           <TermTip :term="`meeting:${m.status}`"><span class="ss-chip" :class="tone" data-test="mm-meeting-status">{{ statusText }}</span></TermTip>
         </div>
-        <!-- 环节条：点已经走到的环节看那一步的内容 / 记录；还没到的环节不能点，悬停看那一步要做什么 -->
+        <!-- 会议信息（2.3.0 从标题下单独一行挪进头部）：左边「什么时候、怎么开」（时间 / 来源 / 时长），右边「谁参加」（主持人 / 参会人 / 确认进度） -->
+        <div class="mm-dt__meta" data-test="mm-meeting-meta">
+          <p class="mm-dt__info">
+            <span><i class="ri-calendar-event-line" aria-hidden="true"></i>{{ fmtMs(m.time) }}</span>
+            <span><i :class="m.source === 'offline' ? 'ri-map-pin-line' : 'ri-vidicon-line'" aria-hidden="true"></i>{{ sourceText }}</span>
+            <span v-if="m.durationSec"><i class="ri-time-line" aria-hidden="true"></i>{{ fmtDuration(m.durationSec) }}</span>
+          </p>
+          <span class="mm-dt__metasep" aria-hidden="true"></span>
+          <!-- 参会人：主持人排第一、带圈；多了收成「+N」 -->
+          <div class="mm-dt__people" data-test="mm-meeting-attendees">
+            <TermTip term="role:host"><span class="mm-dt__host"><i class="ri-user-star-line" aria-hidden="true"></i>{{ $t('主持人 {name}', { name: nameOf(m.hostId) }) }}</span></TermTip>
+            <span class="mm-avatars" role="list" :aria-label="$t('参会人')">
+              <span
+                v-for="pid in shownAttendees"
+                :key="pid"
+                role="listitem"
+                class="mm-av sm"
+                :class="{ host: pid === m.hostId }"
+                :style="{ background: avatarOf(nameOf(pid)).color }"
+                :title="pid === m.hostId ? $t('{name}（主持人）', { name: nameOf(pid) }) : nameOf(pid)"
+              >{{ avatarOf(nameOf(pid)).text }}</span>
+              <span v-if="moreAttendees.length" role="listitem" class="mm-av sm more" :title="moreAttendees.map((x) => nameOf(x)).join(i18nT('、'))" data-test="mm-meeting-attendees-more">+{{ moreAttendees.length }}</span>
+            </span>
+            <span class="mm-dt__plabel">{{ $t('参会人 {n}', { n: m.attendeeIds.length }) }}<b v-if="confirmHint" :class="{ ok: confirmAll }" data-test="mm-meeting-confirm-hint">{{ confirmHint }}</b></span>
+          </div>
+        </div>
+        <!-- 环节条（2.3.0 做成能点的样子）：走到的环节是带边框的按钮（悬停变色），选中的填色；还没到的环节虚线 + 锁，不能点，悬停看那一步要做什么 -->
         <nav class="mm-stages" role="tablist" :aria-label="$t('会议环节')">
           <ol class="mm-steps" role="presentation">
             <li
@@ -36,8 +62,8 @@
                   :data-test="stageTest(s.key as StageKey)"
                   :data-stage="s.key"
                   @click.stop="pickStage(s.key as StageKey)"
-                ><i class="mm-steps__dot"></i>{{ s.label }}<span v-if="stageExtra(s.key as StageKey)" class="mm-dt__extra">{{ stageExtra(s.key as StageKey) }}</span></button>
-                <span v-else class="mm-steps__btn off" aria-disabled="true" :data-stage="s.key"><i class="mm-steps__dot"></i>{{ s.label }}</span>
+                ><i class="mm-steps__dot" aria-hidden="true"><i v-if="i < stepIdx || (m.status === 'dispatched' && i === stepIdx)" class="ri-check-line"></i></i>{{ s.label }}<span v-if="stageExtra(s.key as StageKey)" class="mm-dt__extra">{{ stageExtra(s.key as StageKey) }}</span></button>
+                <span v-else class="mm-steps__btn off" aria-disabled="true" :data-stage="s.key"><i class="ri-lock-line mm-steps__lock" aria-hidden="true"></i>{{ s.label }}</span>
               </TermTip>
             </li>
           </ol>
@@ -48,30 +74,6 @@
         </div>
       </div>
 
-      <div class="mm-dt__inforow">
-        <p class="mm-dt__info">
-          <span>{{ fmtMs(m.time) }}</span>
-          <TermTip term="role:host">{{ $t('主持人 {name}', { name: nameOf(m.hostId) }) }}</TermTip>
-          <span>{{ sourceText }}</span>
-          <span v-if="m.durationSec">{{ fmtDuration(m.durationSec) }}</span>
-        </p>
-        <!-- 参会人：主持人排第一、带圈；多了收成「+N」 -->
-        <div class="mm-dt__people" data-test="mm-meeting-attendees">
-          <span class="mm-dt__plabel">{{ $t('参会人 {n}', { n: m.attendeeIds.length }) }}<small v-if="confirmHint"> · {{ confirmHint }}</small></span>
-          <span class="mm-avatars" role="list" :aria-label="$t('参会人')">
-            <span
-              v-for="pid in shownAttendees"
-              :key="pid"
-              role="listitem"
-              class="mm-av sm"
-              :class="{ host: pid === m.hostId }"
-              :style="{ background: avatarOf(nameOf(pid)).color }"
-              :title="pid === m.hostId ? $t('{name}（主持人）', { name: nameOf(pid) }) : nameOf(pid)"
-            >{{ avatarOf(nameOf(pid)).text }}</span>
-            <span v-if="moreAttendees.length" role="listitem" class="mm-av sm more" :title="moreAttendees.map((x) => nameOf(x)).join(i18nT('、'))" data-test="mm-meeting-attendees-more">+{{ moreAttendees.length }}</span>
-          </span>
-        </div>
-      </div>
       <!-- 改会议关联的项目（2.1.0：会议可以不挂项目、也可以关联多个；主持人 / 创建人 / 管理员能改） -->
       <div v-if="projEdit" class="mm-dt__projedit" data-test="mm-meeting-projects-form">
         <span>{{ $t('关联项目（可不选，也可以选多个）') }}</span>
@@ -152,12 +154,30 @@
           <!-- 终审：主持人终审前可以让 AI 先检查一遍（只出建议） -->
           <ReviewPrecheck v-if="stage === 'review' && canPrecheck" :detail="d" @jump="jumpTo" />
 
-          <!-- 纪要（决议 + 摘要 + 问纪要 + 议题）：放在纪要现在所处的环节里（处理 → 终审 → 定稿） -->
-          <template v-if="showMinutes">
-            <MinutesDraftSide :detail="d" wide @changed="onChildChanged" />
-            <MinutesAsk v-if="m.segments.length" :detail="d" @jump="jumpTo" />
-            <MinutesPanel view="topics" :detail="d" :anchor="anchor" :anchor-seq="anchorSeq" @changed="onChildChanged" />
-          </template>
+          <!--
+            纪要：放在纪要现在所处的环节里（处理 → 终审 → 定稿）。
+            2.3.0（用户 2026-12-09）：左右布局 —— 左边「会议纪要」把摘要和议题当一个整体；右边纪要助手（提问 + 用一句话改摘要 / 议题），
+            AI 改好的先在左边预览（previewDetail），在助手底部点「应用到纪要」才保存。
+          -->
+          <div v-if="showMinutes" class="mm-mwrap" :class="{ 'has-chat': m.segments.length > 0 }" data-test="mm-minutes-layout">
+            <section class="mm-mbox" :class="{ previewing: !!minutesPreview }" data-test="mm-minutes-box">
+              <header class="mm-mbox__head">
+                <span class="mm-mbox__ico" aria-hidden="true"><i class="ri-file-text-line"></i></span>
+                <h4>{{ $t('会议纪要') }}</h4>
+                <small>{{ $t('摘要 {a} 行 · 议题 {b} 个', { a: previewDetail.meeting.summaryLines.length, b: previewDetail.meeting.topics.length }) }}</small>
+                <span class="mm-grow"></span>
+                <span v-if="minutesPreview" class="mm-mbox__preview" data-test="mm-minutes-previewing"><i class="ri-eye-line" aria-hidden="true"></i>{{ $t('预览：AI 改过的样子，还没保存') }}</span>
+              </header>
+              <MinutesDraftSide :detail="previewDetail" flat :preview="!!minutesPreview?.summaryLines" @changed="onChildChanged" />
+              <div class="mm-mbox__sec">
+                <h5><i class="ri-list-check-2" aria-hidden="true"></i>{{ $t('议题') }}<em>{{ previewDetail.meeting.topics.length }}</em></h5>
+                <MinutesPanel view="topics" :detail="previewDetail" :anchor="anchor" :anchor-seq="anchorSeq" @changed="onChildChanged" />
+              </div>
+            </section>
+            <aside v-if="m.segments.length" class="mm-mwrap__chat">
+              <MinutesAsk :detail="d" :can-revise="canReviseMinutes" @jump="jumpTo" @preview="minutesPreview = $event" @changed="onChildChanged" />
+            </aside>
+          </div>
 
           <!-- 上传：上传的文件 -->
           <template v-if="stage === 'upload'">
@@ -311,6 +331,7 @@ import {
   speakerPersonId, type MmMeetingDetail, type MmTone,
 } from './meetingUi';
 import { termText } from './glossary';
+import type { MinutesPreview } from './pagesLogic';
 import TermTip from './TermTip.vue';
 import MmCrumbs from './MmCrumbs.vue';
 import UploadPanel from './UploadPanel.vue';
@@ -478,6 +499,7 @@ const orderedAttendees = computed(() => {
 });
 const shownAttendees = computed(() => (orderedAttendees.value.length > MAX_ATTENDEES ? orderedAttendees.value.slice(0, MAX_ATTENDEES - 1) : orderedAttendees.value));
 const moreAttendees = computed(() => orderedAttendees.value.slice(shownAttendees.value.length));
+const confirmAll = computed(() => !!d.value?.confirm?.total && d.value.confirm.done >= d.value.confirm.total);
 const confirmHint = computed(() => {
   const c = d.value?.confirm;
   if (!c?.total) return '';
@@ -576,6 +598,26 @@ const confirmEmptyText = computed(() => {
 const canBrief = computed(() => !!d.value && d.value.projectStatus === 'active' && m.value.status === 'pending_confirm'
   && myConf.value?.status === 'pending' && mySegCount.value > 0);
 /** 「终审前检查」：和「审核通过」同一条件 */
+/** 纪要助手能不能用一句话改摘要 / 议题：和改纪要摘要同一个条件（主持人；定稿前在指认 / 确认 / 终审，或定稿后修正；项目进行中） */
+const canReviseMinutes = computed(() => !!d.value && d.value.my.isHost && d.value.projectStatus === 'active'
+  && ['pending_assign', 'pending_confirm', 'pending_review', 'finalized', 'ended', 'pending_owner', 'plan_confirm', 'dispatched'].includes(m.value.status));
+/** 纪要助手改好、还没应用的草稿：左边按它预览 */
+const minutesPreview = ref<MinutesPreview | null>(null);
+// 纪要助手收起来了（换了环节 / 会议）：不再预览
+watch(() => showMinutes.value && (d.value?.meeting.segments.length ?? 0) > 0, (v) => { if (!v) minutesPreview.value = null; });
+const previewDetail = computed<MmMeetingDetail>(() => {
+  const base = d.value!;
+  const pv = minutesPreview.value;
+  if (!pv) return base;
+  return {
+    ...base,
+    meeting: {
+      ...base.meeting,
+      ...(pv.summaryLines ? { summaryLines: pv.summaryLines } : {}),
+      ...(pv.topics ? { topics: pv.topics.map((t, k) => ({ id: t.id || `tp_${k + 1}`, title: t.title, segmentIds: [...t.segmentIds] })) } : {}),
+    },
+  };
+});
 const canPrecheck = computed(() => !!d.value && d.value.my.isHost && d.value.projectStatus === 'active' && m.value.status === 'pending_review');
 
 interface Banner { tone: MmTone; icon: string; title: string; desc?: string; actions: Array<{ key: ActionKey; label: string; kind: 'primary' | 'soft' | 'plain' }> }
@@ -946,77 +988,120 @@ defineExpose({ refresh });
 </script>
 
 <style scoped>
-.mm-dt { display: grid; gap: 14px; align-content: start; min-width: 0; padding: 0 26px 26px; border: 1px solid var(--color-border); border-radius: var(--radius-6); background: var(--color-bg-card); }
+.mm-dt { display: grid; gap: 16px; align-content: start; min-width: 0; padding: 0 26px 26px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-6); background: var(--color-bg-card); box-shadow: var(--mm-shadow-card); }
 .mm-dt > .ss-note:first-child { margin-top: 22px; }
 .mm-grow { flex: 1; }
 
-.mm-dt__sticky { position: sticky; top: 0; z-index: 3; display: grid; gap: 8px; margin: 0 -26px; padding: 18px 26px 0; background: var(--color-bg-card); border-radius: var(--radius-6) var(--radius-6) 0 0; border-bottom: 1px solid var(--color-border); }
-.mm-dt__path { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 24px; font-size: 12.5px; }
+.mm-dt__sticky {
+  position: sticky; top: 0; z-index: 3; display: grid; gap: 8px; margin: 0 -26px; padding: 16px 26px 0;
+  background: color-mix(in srgb, var(--color-bg-card) 92%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-radius: var(--radius-6) var(--radius-6) 0 0; border-bottom: 1px solid var(--mm-line-soft, var(--color-border-subtle));
+}
+.mm-dt__path { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 22px; font-size: 12.5px; }
 .mm-dt__path .ss-link.sm { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; }
-.mm-dt__titlerow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.mm-dt__titlerow h3 { margin: 0; font-size: 22px; font-weight: 800; }
+.mm-dt__titlerow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mm-dt__titlerow h3 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; }
 
 /* 环节条 = 唯一的二级导航 */
 .mm-stages { overflow-x: auto; scrollbar-width: thin; }
-.mm-steps { list-style: none; margin: 0; padding: 0; display: flex; align-items: stretch; gap: 0; font-size: var(--font-size-md); color: var(--color-text-secondary); }
+.mm-steps { list-style: none; margin: 0; padding: 0 0 12px; display: flex; align-items: center; gap: 0; font-size: var(--font-size-md); color: var(--color-text-secondary); }
 .mm-steps li { display: inline-flex; align-items: center; white-space: nowrap; }
-.mm-steps li + li::before { content: ''; width: 22px; height: 1px; margin: 0 2px; background: var(--color-border); flex: none; }
-.mm-steps__btn { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 10px 8px 11px; border: none; background: transparent; color: inherit; font: inherit; white-space: nowrap; }
-button.mm-steps__btn { cursor: pointer; border-radius: var(--radius-3) var(--radius-3) 0 0; }
-button.mm-steps__btn:hover { color: var(--color-brand); }
-button.mm-steps__btn:focus-visible { outline: 2px solid var(--color-brand); outline-offset: -2px; }
-.mm-steps__btn::after { content: ''; position: absolute; inset-inline: 4px; bottom: -1px; height: 2px; background: transparent; }
-.mm-steps__btn.on { color: var(--color-text-primary); font-weight: 700; }
-.mm-steps__btn.on::after { background: var(--color-brand); }
-.mm-steps__btn.off { opacity: .55; cursor: default; }
-.mm-steps__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-border); flex: 0 0 auto; }
-.mm-steps li.done { color: var(--color-text-primary); }
-.mm-steps li.done .mm-steps__dot { background: color-mix(in srgb, var(--color-brand) 55%, var(--color-bg-card)); }
-.mm-steps li.done + li::before, .mm-steps li.cur::before { background: color-mix(in srgb, var(--color-brand) 45%, var(--color-border)); }
-.mm-steps li.cur { color: var(--color-brand); font-weight: 700; }
-.mm-steps li.cur .mm-steps__dot { background: var(--color-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 22%, transparent); }
-.mm-steps li.bad { color: var(--color-danger); }
-.mm-steps li.bad .mm-steps__dot { background: var(--color-danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 22%, transparent); }
-.mm-dt__extra { padding: 0 6px; border-radius: var(--radius-3); background: var(--color-bg-hover); color: var(--color-text-secondary); font-size: var(--font-size-sm); font-weight: 600; }
+.mm-steps li + li::before { content: ''; width: 16px; height: 2px; margin: 0 4px; border-radius: 1px; background: var(--color-border); flex: none; }
+.mm-steps__btn { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--radius-pill); border: 1px solid var(--color-border); background: var(--color-bg-card); color: inherit; font: inherit; white-space: nowrap; }
+button.mm-steps__btn { cursor: pointer; color: var(--color-text-primary); transition: border-color var(--mm-t-fast, .15s) ease, background-color var(--mm-t-fast, .15s) ease, color var(--mm-t-fast, .15s) ease, box-shadow var(--mm-t-fast, .15s) ease, transform var(--mm-t-fast, .15s) var(--mm-ease-out, ease); }
+button.mm-steps__btn:hover { border-color: var(--color-brand); color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 6%, var(--color-bg-card)); box-shadow: 0 2px 8px color-mix(in srgb, var(--color-brand) 16%, transparent); transform: translateY(-1px); }
+button.mm-steps__btn:active { transform: none; }
+button.mm-steps__btn:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.mm-steps__btn.on, button.mm-steps__btn.on:hover { border-color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 12%, var(--color-bg-card)); color: var(--color-brand); font-weight: 700; box-shadow: none; transform: none; }
+.mm-steps__btn.off { border-style: dashed; background: transparent; color: var(--color-text-muted); cursor: not-allowed; }
+.mm-steps__lock { font-size: 12px; }
+.mm-steps__dot { width: 16px; height: 16px; border-radius: 50%; background: var(--color-bg-hover); border: 1.5px solid var(--color-border); flex: 0 0 auto; display: inline-grid; place-items: center; font-style: normal; font-size: 11px; box-sizing: border-box; }
+.mm-steps li.done .mm-steps__dot { background: color-mix(in srgb, var(--color-brand) 80%, var(--color-bg-card)); border-color: transparent; color: var(--color-on-accent, #fff); }
+.mm-steps li.done + li::before, .mm-steps li.cur::before { background: color-mix(in srgb, var(--color-brand) 55%, var(--color-border)); }
+.mm-steps li.cur .mm-steps__btn:not(.on) { border-color: color-mix(in srgb, var(--color-brand) 55%, var(--color-border)); }
+.mm-steps li.cur .mm-steps__dot { background: var(--color-brand); border-color: transparent; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 22%, transparent); }
+.mm-steps li.bad .mm-steps__btn { color: var(--color-danger); border-color: color-mix(in srgb, var(--color-danger) 55%, var(--color-border)); }
+.mm-steps li.bad .mm-steps__dot { background: var(--color-danger); border-color: transparent; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 22%, transparent); }
+.mm-dt__extra { padding: 0 6px; border-radius: var(--radius-3); background: var(--color-bg-hover); color: var(--color-text-secondary); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .mm-dt__procline { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; }
 .mm-dt__procbar { flex: 1; height: 4px; border-radius: 2px; background: var(--color-bg-hover); overflow: hidden; }
-.mm-dt__procbar i { display: block; height: 100%; background: var(--color-brand); transition: width .3s; }
-.mm-dt__procline small { color: var(--color-brand); font-size: var(--font-size-sm); white-space: nowrap; }
+.mm-dt__procbar i { display: block; height: 100%; background: var(--color-brand); transition: width 320ms var(--mm-ease-out); }
+.mm-dt__procline small { color: var(--color-brand); font-size: var(--font-size-sm); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-.mm-dt__inforow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 24px; min-height: 30px; }
-.mm-dt__info { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 0; color: var(--color-text-secondary); font-size: var(--font-size-md); }
-.mm-dt__info > * + *::before { content: '·'; margin: 0 8px; }
-.mm-dt__people { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
-.mm-dt__plabel { color: var(--color-text-secondary); font-size: var(--font-size-md); white-space: nowrap; }
-.mm-dt__plabel small { font-size: var(--font-size-sm); }
+.mm-dt__meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; min-height: 28px; }
+.mm-dt__info { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; color: var(--color-text-secondary); font-size: var(--font-size-md); }
+.mm-dt__info > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.mm-dt__info i, .mm-dt__host i { color: var(--color-text-muted); font-size: 15px; }
+.mm-dt__metasep { width: 1px; height: 16px; background: var(--color-border); }
+.mm-dt__people { display: inline-flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.mm-dt__host { display: inline-flex; align-items: center; gap: 5px; color: var(--color-text-secondary); font-size: var(--font-size-md); white-space: nowrap; }
+.mm-dt__plabel { display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-secondary); font-size: var(--font-size-md); white-space: nowrap; }
+.mm-dt__plabel b { padding: 0 7px; border-radius: var(--radius-pill); font-size: 11.5px; font-weight: 600; line-height: 20px; background: color-mix(in srgb, var(--color-warning) 14%, transparent); color: var(--color-warning); }
+.mm-dt__plabel b.ok { background: color-mix(in srgb, var(--color-success) 14%, transparent); color: var(--color-success); }
 
-.mm-banner { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border-radius: var(--radius-5); border: 1px solid color-mix(in srgb, var(--color-brand) 30%, var(--color-border)); background: color-mix(in srgb, var(--color-brand) 6%, var(--color-bg-card)); flex-wrap: wrap; }
-.mm-banner__icon { width: 40px; height: 40px; border-radius: var(--radius-4); display: inline-flex; align-items: center; justify-content: center; background: var(--color-brand); color: var(--color-on-accent); font-size: 20px; flex: 0 0 auto; }
-.mm-banner__text { flex: 1; min-width: 220px; display: grid; gap: 3px; }
-.mm-banner__text strong { font-size: 16px; }
+/* 操作横幅：干净扁平条，去掉厚重方底图标框 */
+.mm-banner {
+  display: flex; align-items: center; gap: 10px 12px; padding: 11px 14px; border-radius: var(--radius-4);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 20%, var(--color-border-subtle));
+  background: color-mix(in srgb, var(--color-brand) 4%, var(--color-bg-card)); flex-wrap: wrap;
+}
+.mm-banner__icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--color-brand); font-size: 18px; flex: 0 0 auto;
+}
+.mm-banner__text { flex: 1; min-width: 220px; display: grid; gap: 2px; }
+.mm-banner__text strong { font-size: 14px; font-weight: 650; }
 .mm-banner__text small { color: var(--color-text-secondary); font-size: 12.5px; line-height: 1.55; }
 .mm-banner__ops { display: flex; gap: 8px; flex-wrap: wrap; }
-.mm-banner.ok { border-color: color-mix(in srgb, var(--color-success) 35%, var(--color-border)); background: color-mix(in srgb, var(--color-success) 6%, var(--color-bg-card)); }
-.mm-banner.ok .mm-banner__icon { background: var(--color-success); }
-.mm-banner.warn { border-color: color-mix(in srgb, var(--color-warning) 40%, var(--color-border)); background: color-mix(in srgb, var(--color-warning) 7%, var(--color-bg-card)); }
-.mm-banner.warn .mm-banner__icon { background: var(--color-warning); }
-.mm-banner.bad { border-color: color-mix(in srgb, var(--color-danger) 40%, var(--color-border)); background: color-mix(in srgb, var(--color-danger) 6%, var(--color-bg-card)); }
-.mm-banner.bad .mm-banner__icon { background: var(--color-danger); }
-.mm-banner.muted { border-color: var(--color-border); background: var(--color-bg-hover); }
-.mm-banner.muted .mm-banner__icon { background: color-mix(in srgb, var(--color-text-secondary) 60%, transparent); }
+.mm-banner.ok { border-color: color-mix(in srgb, var(--color-success) 24%, var(--color-border-subtle)); background: color-mix(in srgb, var(--color-success) 4.5%, var(--color-bg-card)); }
+.mm-banner.ok .mm-banner__icon { color: var(--color-success); }
+.mm-banner.warn { border-color: color-mix(in srgb, var(--color-warning) 26%, var(--color-border-subtle)); background: color-mix(in srgb, var(--color-warning) 5%, var(--color-bg-card)); }
+.mm-banner.warn .mm-banner__icon { color: var(--color-warning); }
+.mm-banner.bad { border-color: color-mix(in srgb, var(--color-danger) 26%, var(--color-border-subtle)); background: color-mix(in srgb, var(--color-danger) 4.5%, var(--color-bg-card)); }
+.mm-banner.bad .mm-banner__icon { color: var(--color-danger); }
+.mm-banner.muted { border-color: var(--mm-line-soft, var(--color-border-subtle)); background: color-mix(in srgb, var(--color-bg-hover) 55%, transparent); }
+.mm-banner.muted .mm-banner__icon { color: var(--color-text-secondary); }
 
-.mm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 120px; height: 42px; padding: 0 20px; border-radius: var(--radius-4); border: 1px solid var(--color-border); background: var(--color-bg-card); color: var(--color-text-primary); font: inherit; font-size: var(--font-size-md); font-weight: 700; cursor: pointer; white-space: nowrap; }
-.mm-btn:disabled { opacity: .6; cursor: not-allowed; }
-.mm-btn.primary { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-on-accent); }
-.mm-btn.primary:hover:where(:not(:disabled)) { filter: brightness(1.06); }
-.mm-btn.soft { background: color-mix(in srgb, var(--color-brand) 7%, var(--color-bg-card)); border-color: color-mix(in srgb, var(--color-brand) 35%, var(--color-border)); color: var(--color-brand); }
-.mm-btn.plain:hover:where(:not(:disabled)) { border-color: var(--color-brand); color: var(--color-brand); }
+.mm-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 84px; height: var(--mm-ctl-h, 34px); padding: 0 15px; border-radius: var(--mm-ctl-r, 8px);
+  border: 1px solid var(--mm-line, var(--color-border)); background: var(--color-bg-card); color: var(--color-text-primary);
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: transform var(--mm-t-fast) var(--mm-ease-out), background-color var(--mm-t-fast) ease, border-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease, box-shadow var(--mm-t-fast) ease;
+}
+.mm-btn:disabled { opacity: .55; cursor: not-allowed; }
+.mm-btn.primary { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-on-accent); box-shadow: 0 1px 2px color-mix(in srgb, var(--color-brand) 28%, transparent); }
+.mm-btn.primary:hover:where(:not(:disabled)) { background: var(--color-brand-hover, var(--color-brand)); border-color: var(--color-brand-hover, var(--color-brand)); box-shadow: 0 3px 10px color-mix(in srgb, var(--color-brand) 28%, transparent); }
+.mm-btn.soft { background: color-mix(in srgb, var(--color-brand) 7%, var(--color-bg-card)); border-color: color-mix(in srgb, var(--color-brand) 28%, var(--color-border)); color: var(--color-brand); }
+.mm-btn.soft:hover:where(:not(:disabled)) { background: color-mix(in srgb, var(--color-brand) 13%, var(--color-bg-card)); }
+.mm-btn.plain:hover:where(:not(:disabled)) { border-color: color-mix(in srgb, var(--color-brand) 45%, var(--color-border)); color: var(--color-brand); }
 
 .mm-dt__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
-.mm-dt__main { display: grid; gap: 12px; min-width: 0; align-content: start; }
-.mm-stage-lead { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; color: var(--color-text-secondary); font-size: 12.5px; }
-.mm-stage-lead b { color: var(--color-text-primary); font-size: var(--font-size-md); }
-.mm-dt__empty { margin: 0; padding: 12px 14px; border-radius: var(--radius-4); background: var(--color-bg-hover); color: var(--color-text-secondary); font-size: 12.5px; }
+/* 纪要：左「会议纪要」（摘要 + 议题一个整体）| 右纪要助手（吸在头部下面，高度跟着视口）；窄了上下排 */
+.mm-dt__main { container-type: inline-size; }
+.mm-mwrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+/* 上下排时会话框固定高；并排时（下面的容器查询，写在后面才盖得住）跟着视口 */
+.mm-mwrap__chat { min-width: 0; height: 560px; }
+/* 左右并排从 760px 起（1440 宽的窗口、会议列表开着时正文约 820px，也要并排） */
+@container (min-width: 760px) {
+  .mm-mwrap.has-chat { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); }
+  .mm-mwrap__chat { position: sticky; top: calc(var(--mm-dt-head-h, 160px) + 12px); height: calc(100vh - var(--mm-dt-head-h, 160px) - 140px); min-height: 420px; max-height: 720px; }
+}
+.mm-mbox { display: grid; gap: 14px; min-width: 0; padding: 16px 18px 18px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-5); background: var(--color-bg-card); transition: border-color .2s, box-shadow .2s; }
+.mm-mbox.previewing { border-color: color-mix(in srgb, var(--color-warning) 55%, var(--color-border)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning) 12%, transparent); }
+.mm-mbox__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--color-border-subtle, var(--color-border)); }
+.mm-mbox__head h4 { margin: 0; font-size: 16px; font-weight: 800; }
+.mm-mbox__head small { color: var(--color-text-secondary); font-size: 12px; }
+.mm-mbox__ico { width: 28px; height: 28px; border-radius: var(--radius-3); display: grid; place-items: center; background: color-mix(in srgb, var(--color-brand) 12%, transparent); color: var(--color-brand); font-size: 15px; }
+.mm-mbox__preview { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--color-warning) 14%, transparent); color: var(--color-warning); font-size: 12px; font-weight: 600; }
+.mm-mbox__sec { display: grid; gap: 10px; min-width: 0; }
+.mm-mbox__sec > h5 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; }
+.mm-mbox__sec > h5 > i { color: var(--color-brand); }
+.mm-mbox__sec > h5 em { font-style: normal; font-size: 11.5px; font-weight: 600; padding: 0 7px; border-radius: var(--radius-pill); background: var(--color-bg-hover); color: var(--color-text-secondary); }
+.mm-dt__main { display: grid; gap: 14px; min-width: 0; align-content: start; }
+.mm-stage-lead { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; color: var(--color-text-muted); font-size: 12.5px; }
+.mm-stage-lead b { color: var(--color-text-primary); font-size: 13.5px; font-weight: 650; }
+.mm-dt__empty { margin: 0; padding: 14px 16px; border-radius: var(--radius-4); background: color-mix(in srgb, var(--color-bg-hover) 55%, transparent); color: var(--color-text-secondary); font-size: 12.5px; }
 .mm-dt__next { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .mm-dt__next > span { flex: 1; min-width: 200px; }
 .mm-dt__sub { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: var(--font-size-md); }
@@ -1027,44 +1112,50 @@ button.mm-steps__btn:focus-visible { outline: 2px solid var(--color-brand); outl
 .mm-dt__proxy { display: inline-flex; gap: 10px; margin-inline-start: 8px; }
 
 /* 第三层：记录与历史，默认收起 */
-.mm-dt__history { display: grid; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px dashed var(--color-border); }
-.mm-dt__histhead { display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 2px 0; border: none; background: transparent; color: var(--color-text-primary); font: inherit; font-size: var(--font-size-md); cursor: pointer; }
+.mm-dt__history { display: grid; gap: 8px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--mm-line-soft, var(--color-border-subtle)); }
+.mm-dt__histhead { display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 4px 8px 4px 4px; margin-inline-start: -4px; border: none; border-radius: var(--radius-3); background: transparent; color: var(--color-text-primary); font: inherit; font-size: 13px; cursor: pointer; transition: background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease; }
+.mm-dt__histhead:hover { background: var(--color-bg-hover); }
 .mm-dt__histhead:hover b { color: var(--color-brand); }
-.mm-dt__histhead .ss-muted { font-size: 12.5px; }
+.mm-dt__histhead .ss-muted { font-size: 12px; }
 
 .mm-person { display: inline-flex; align-items: center; gap: 8px; }
-.mm-av { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--color-on-accent); font-size: var(--font-size-md); font-weight: 700; flex: 0 0 auto; }
-.mm-av.sm { width: 24px; height: 24px; font-size: 11.5px; }
+.mm-av { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--color-on-accent); font-size: var(--font-size-md); font-weight: 700; flex: 0 0 auto; }
+.mm-av.sm { width: 24px; height: 24px; font-size: 11px; }
 
-.mm-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 12.5px; line-height: 1.6; }
-.mm-log time { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); }
+.mm-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 12.5px; line-height: 1.6; animation: mm-reveal-enter 180ms var(--mm-ease-out) both; }
+.mm-log time { color: var(--color-text-muted); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); }
 .mm-log li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px; }
 .mm-log li span { overflow-wrap: anywhere; }
 
-.mm-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.mm-tasks li { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-4); cursor: pointer; flex-wrap: wrap; }
-.mm-tasks li:hover { border-color: color-mix(in srgb, var(--color-brand) 45%, var(--color-border)); }
-.mm-tasks__main { flex: 1; min-width: 220px; display: grid; gap: 4px; justify-items: start; }
-.mm-tasks__main small { color: var(--color-text-secondary); font-size: 12.5px; }
-.mm-tasks__bar { width: 110px; height: 6px; border-radius: 3px; background: var(--color-bg-hover); overflow: hidden; }
-.mm-tasks__bar i { display: block; height: 100%; background: var(--color-brand); }
+.mm-tasks { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--mm-line-soft, var(--color-border-subtle)); border-radius: var(--radius-4); overflow: hidden; }
+.mm-tasks li { display: flex; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; flex-wrap: wrap; transition: background-color var(--mm-t-fast) ease; }
+.mm-tasks li + li { border-top: 1px solid var(--mm-line-soft, var(--color-border-subtle)); }
+.mm-tasks li:hover { background: color-mix(in srgb, var(--color-text-primary) 2.5%, transparent); }
+.mm-tasks__main { flex: 1; min-width: 220px; display: grid; gap: 3px; justify-items: start; }
+.mm-tasks__main small { color: var(--color-text-muted); font-size: 12px; }
+.mm-tasks__bar { width: 110px; height: 5px; border-radius: 3px; background: var(--color-bg-hover); overflow: hidden; }
+.mm-tasks__bar i { display: block; height: 100%; border-radius: 3px; background: var(--color-brand); }
 .mm-tasks__bar i.bad { background: var(--color-danger); }
-.mm-tasks__pct { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; min-width: 34px; }
+.mm-tasks__pct { color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 34px; font-size: 12px; }
 /* 会议里关联的对象（任务）统一一种链接样式，和顶部归属路径里的项目一样点了就过去 */
-.mm-objchip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; padding: 2px 8px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-bg-card); color: var(--color-text-primary); font: inherit; font-size: var(--font-size-md); font-weight: 600; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-objchip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; padding: 2px 9px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-pill); background: var(--color-bg-card); color: var(--color-text-primary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: transform var(--mm-t-fast) var(--mm-ease-out), color var(--mm-t-fast) ease, border-color var(--mm-t-fast) ease; }
 .mm-objchip i { color: var(--color-text-secondary); flex: none; }
-.mm-objchip:hover, .mm-objchip:focus-visible { color: var(--color-brand); border-color: color-mix(in srgb, var(--color-brand) 50%, var(--color-border)); outline: none; }
+.mm-objchip:hover, .mm-objchip:focus-visible { color: var(--color-brand); border-color: color-mix(in srgb, var(--color-brand) 45%, var(--color-border)); outline: none; }
 
 .mm-avatars { display: inline-flex; align-items: center; padding-inline-start: 6px; }
 .mm-avatars .mm-av { margin-inline-start: -6px; border: 2px solid var(--color-bg-card); cursor: default; }
 .mm-avatars .mm-av.host { box-shadow: 0 0 0 2px var(--color-brand); position: relative; z-index: 1; }
 .mm-avatars .mm-av.more { background: var(--color-bg-hover); color: var(--color-text-secondary); font-size: 11px; }
-.spin { animation: mm-spin 1s linear infinite; }
+.spin { animation: mm-spin .85s linear infinite; }
 @keyframes mm-spin { to { transform: rotate(360deg); } }
-.mm-dt__projedit { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--radius-5); background: var(--color-bg-hover); font-size: 13px; }
+.mm-dt__projedit { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--radius-5); background: color-mix(in srgb, var(--color-bg-hover) 72%, transparent); font-size: 13px; animation: mm-reveal-enter 180ms var(--mm-ease-out) both; }
 .mm-dt__projedit small { font-size: 12px; }
 .mm-dt__projlist { display: flex; flex-wrap: wrap; gap: 6px; max-height: 120px; overflow-y: auto; }
-.mm-dt__proj { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-pill); border: 1px solid var(--color-border); background: var(--color-bg-card); font-size: 12.5px; cursor: pointer; }
+.mm-dt__proj { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-pill); border: 1px solid var(--mm-line, var(--color-border)); background: var(--color-bg-card); font-size: 12.5px; cursor: pointer; transition: border-color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease; }
 .mm-dt__proj.on { border-color: var(--color-brand); color: var(--color-brand); background: var(--color-brand-subtle); }
 .mm-dt__proj input { margin: 0; accent-color: var(--color-brand); }
+@media (prefers-reduced-motion: reduce) {
+  .mm-log, .mm-dt__projedit { animation: none; }
+  .spin { animation: none; }
+}
 </style>

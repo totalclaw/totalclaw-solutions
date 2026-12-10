@@ -710,7 +710,8 @@ onBeforeUnmount(() => {
 .mm-sw2__progress .mm-bar b { display: block; height: 100%; background: var(--color-brand); transition: width 200ms; }
 .mm-sw2__body { display: grid; grid-template-columns: 240px 1fr; min-height: 0; }
 .mm-sw2__steps { border-inline-end: 1px solid var(--color-border-subtle); padding: 12px; display: grid; align-content: start; gap: 4px; overflow-y: auto; }
-.mm-sw2__steps button { display: flex; gap: 10px; align-items: flex-start; text-align: start; padding: 10px; border: 0; border-radius: var(--radius-4); background: none; cursor: pointer; color: inherit; }
+.mm-sw2__steps button { display: flex; gap: 10px; align-items: flex-start; text-align: start; padding: 9px 10px; border: 0; border-radius: var(--radius-4); background: none; cursor: pointer; color: inherit; transition: background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease; }
+.mm-sw2__steps button:hover { background: var(--color-bg-hover); }
 .mm-sw2__steps button.on { background: color-mix(in srgb, var(--color-brand) 10%, transparent); }
 .mm-sw2__num { flex: 0 0 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--color-border-subtle); }
 .mm-sw2__steps button.ok .mm-sw2__num { background: var(--color-success); color: #fff; }
@@ -719,7 +720,7 @@ onBeforeUnmount(() => {
 .mm-sw2__stxt strong { font-size: 13.5px; }
 .mm-sw2__stxt small { font-size: 12px; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mm-sw2__panel { padding: 18px 22px; overflow-y: auto; min-height: 0; }
-.mm-sw2__step { display: grid; gap: 12px; }
+.mm-sw2__step { display: grid; gap: 12px; animation: mm-view-enter 190ms var(--mm-ease-out) both; }
 .mm-sw2__step h3 { margin: 0; font-size: 16px; }
 .mm-sw2__hw { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
 .mm-sw2__hw > div { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-4); }

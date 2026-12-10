@@ -1,11 +1,11 @@
 <template>
   <Teleport to="body">
     <div class="mm-psup-overlay" data-test="mm-psup" @mousedown.self="emit('close')">
-      <aside class="mm-psup" role="dialog" aria-modal="true" :aria-label="$t('任务理解与支持')" @keydown.esc.stop="emit('close')">
+      <aside class="mm-psup" role="dialog" aria-modal="true" :aria-label="$t('AI分析建议')" @keydown.esc.stop="emit('close')">
         <header class="mm-psup__head">
           <i class="ri-lightbulb-flash-line" aria-hidden="true"></i>
           <div class="mm-psup__ttl">
-            <b>{{ $t('任务理解与支持') }}</b>
+            <b>{{ $t('AI分析建议') }}</b>
             <small :title="title">{{ title || $t('（还没填执行事项）') }}</small>
           </div>
           <button ref="closeEl" type="button" class="mm-psup__x" :aria-label="$t('关闭')" data-test="mm-psup-close" @click="emit('close')"><i class="ri-close-line" aria-hidden="true"></i></button>
@@ -17,13 +17,13 @@
             v-model="draft"
             class="mm-psup__ta"
             rows="14"
-            :aria-label="$t('任务理解与支持')"
+            :aria-label="$t('AI分析建议')"
             data-test="mm-psup-input"
           ></textarea>
           <!-- 和任务详情同一份渲染（不走通用 Markdown：标签紧贴列表写时会被并进列表项） -->
           <div v-else-if="support.trim()" class="mm-psup__md" data-test="mm-psup-view"><TaskSupportBlock :text="support" bare /></div>
           <p v-else class="mm-psup__empty" data-test="mm-psup-empty">
-            {{ editable ? $t('还没有生成。点下面的「生成这一项」，AI 会写一段：这个任务怎么理解、分几步做、要注意什么、交付前自查什么。下发时随任务一起给接收人。') : $t('这项任务没有 AI 建议。') }}
+            {{ editable ? $t('还没有生成。点下面的「生成这一项」，AI 会写一段：这个任务怎么理解、分几步做、要注意什么、交付前自查什么。下发时随任务一起给接收人。') : $t('这项任务没有AI分析建议。') }}
           </p>
           <p v-if="busy" class="mm-psup__busy" data-test="mm-psup-busy"><i class="ri-loader-4-line spin" aria-hidden="true"></i>{{ $t('正在生成这一项的建议…') }}</p>
         </div>
@@ -97,8 +97,8 @@ onMounted(() => { void nextTick(() => closeEl.value?.focus()); });
 .mm-psup__empty { margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.7; }
 .mm-psup__busy { margin: 0; display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-secondary); font-size: 12.5px; }
 .mm-psup__ta {
-  width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: var(--radius-3); border: 1px solid var(--color-brand);
-  background: var(--color-bg-input); color: var(--color-text-primary); font: inherit; font-size: 13px; line-height: 1.65; resize: vertical;
+  width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: var(--mm-ctl-r, 8px); border: 1px solid var(--mm-line, var(--color-border));
+  background: var(--mm-ctl-bg, var(--color-bg-input)); color: var(--color-text-primary); font: inherit; font-size: 13px; line-height: 1.65; resize: vertical;
 }
 .mm-psup__foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 18px 16px; border-top: 1px solid var(--color-border); }
 .mm-psup__clear { color: var(--color-danger); }

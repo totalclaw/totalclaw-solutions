@@ -334,6 +334,10 @@
       "from": "main/services/meetingMgmt/service.clips13.test.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/service.minutes23.test.ts",
+      "from": "main/services/meetingMgmt/service.minutes23.test.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/service.notify12.test.ts",
       "from": "main/services/meetingMgmt/service.notify12.test.ts"
     },
@@ -454,6 +458,10 @@
       "from": "renderer/workbenches/meeting-mgmt/BoardAsk.vue"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/BoardCharts.vue",
+      "from": "renderer/workbenches/meeting-mgmt/BoardCharts.vue"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/BoardTab.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/BoardTab.test.ts"
     },
@@ -536,6 +544,10 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/ObjectionPanel.vue",
       "from": "renderer/workbenches/meeting-mgmt/ObjectionPanel.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/OptionSelect.vue",
+      "from": "renderer/workbenches/meeting-mgmt/OptionSelect.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/PersonChip.vue",
@@ -730,6 +742,10 @@
       "from": "renderer/workbenches/meeting-mgmt/SubmissionCheckAssist.vue"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/SupportEditor.vue",
+      "from": "renderer/workbenches/meeting-mgmt/SupportEditor.vue"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/TaskCreateDialog.vue",
       "from": "renderer/workbenches/meeting-mgmt/TaskCreateDialog.vue"
     },
@@ -806,6 +822,10 @@
       "from": "renderer/workbenches/meeting-mgmt/mmConfirm.ts"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/mmPolish.css",
+      "from": "renderer/workbenches/meeting-mgmt/mmPolish.css"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/nav22.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/nav22.test.ts"
     },
@@ -856,6 +876,10 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/v21.ui.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/v21.ui.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/v23.ui.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/v23.ui.test.ts"
     },
     {
       "path": "src/shared/meetingMgmt/board.ts",

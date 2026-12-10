@@ -185,7 +185,7 @@ onBeforeUnmount(() => off?.());
 .mm-sm__tools h4 { margin: 0; font-size: 14.5px; }
 .mm-sm__tools .grow { flex: 1; }
 .mm-sm__qr { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--color-text-secondary); }
-.mm-search { display: flex; align-items: center; gap: 8px; width: min(100%, 220px); height: 34px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card); color: var(--color-text-muted); }
+.mm-search { display: flex; align-items: center; gap: 7px; width: min(100%, 220px); height: var(--mm-ctl-h, 34px); padding: 0 11px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--mm-ctl-r, 8px); background: var(--mm-ctl-bg, var(--color-bg-input)); color: var(--color-text-muted); }
 .mm-search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font: inherit; font-size: 13px; color: var(--color-text-primary); }
 .mm-sm__link { white-space: normal !important; max-width: 420px; }
 .mm-sm__link .mono { display: block; font-size: 12px; word-break: break-all; }

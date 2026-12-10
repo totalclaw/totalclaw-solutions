@@ -417,22 +417,22 @@ defineExpose({ reload: load });
 .mm-asr__modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .mm-asr__modes button {
   display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; cursor: pointer;
-  border: 1px solid var(--color-border); border-radius: var(--radius-5); background: var(--color-bg-elevated, var(--color-bg));
-  color: var(--color-text); transition: border-color .15s, background .15s;
+  border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-4); background: var(--color-bg-card);
+  color: var(--color-text); transition: border-color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease;
 }
-.mm-asr__modes button:hover { border-color: var(--color-brand); }
-.mm-asr__modes button.on { border-color: var(--color-brand); background: var(--color-brand-subtle); box-shadow: inset 0 0 0 1px var(--color-brand); }
+.mm-asr__modes button:hover { border-color: color-mix(in srgb, var(--color-brand) 46%, var(--color-border)); }
+.mm-asr__modes button.on { border-color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 6%, var(--color-bg-card)); }
 .mm-asr__modes button > i { font-size: 20px; color: var(--color-brand); }
 .mm-asr__modes span { display: grid; gap: 2px; }
 .mm-asr__modes strong { font-size: 13.5px; }
 .mm-asr__modes small { font-size: 12px; color: var(--color-text-secondary); }
 
 .mm-asr__best {
-  display: grid; gap: 8px; padding: 16px 18px; border-radius: var(--radius-6, 12px);
-  border: 1px solid color-mix(in srgb, var(--color-brand) 35%, var(--color-border));
-  background: linear-gradient(135deg, var(--color-brand-subtle), transparent 70%);
+  display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--radius-4);
+  border: 1px solid var(--mm-line-soft, var(--color-border-subtle));
+  background: color-mix(in srgb, var(--color-bg-hover) 40%, var(--color-bg-card));
 }
-.mm-asr__best.ready { border-color: color-mix(in srgb, var(--color-success, #16a34a) 35%, var(--color-border)); }
+.mm-asr__best.ready { border-color: color-mix(in srgb, var(--color-success, #16a34a) 30%, var(--color-border-subtle)); }
 .mm-asr__best header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .mm-asr__tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--color-brand); }
 .mm-asr__best h4 { margin: 0; font-size: 16px; }

@@ -135,10 +135,11 @@ function onPick(e: Event): void {
   position: absolute; top: 50%; inset-inline-end: 4px; transform: translateY(-50%);
   display: grid; place-items: center; width: 26px; height: 26px; padding: 0;
   border: none; border-radius: var(--radius-3); background: transparent;
-  color: var(--color-text-secondary); font-size: 15px; cursor: pointer;
+  color: var(--color-text-muted); font-size: 15px; cursor: pointer;
+  transition: background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease;
 }
-.mm-date__btn:hover:not(:disabled) { background: var(--color-bg-hover); color: var(--color-text-primary); }
-.mm-date__btn:disabled { cursor: default; opacity: .5; }
+.mm-date__btn:hover:not(:disabled) { background: var(--color-bg-hover); color: var(--color-brand); }
+.mm-date__btn:disabled { cursor: default; opacity: .45; }
 .mm-date__native {
   position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
   margin: 0 !important; padding: 0 !important; border: 0 !important; min-width: 0 !important;

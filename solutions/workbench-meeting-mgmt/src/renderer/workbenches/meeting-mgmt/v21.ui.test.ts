@@ -49,6 +49,17 @@ function mountIt(comp: any, props: Record<string, unknown> = {}) {
   wrappers.push(w);
   return w;
 }
+/** 2.3.0：部门 / 项目 / 会议 / 参会人都是能按名称搜索的下拉，选项浮层在 body 上：聚焦输入框、点选项 */
+async function pickOpt(w: VueWrapper, tid: string, id: string) {
+  await w.find(`[data-test="${tid}"]`).trigger('focus');
+  await flushPromises();
+  const el = document.body.querySelector(`[data-test="${tid}-opt-${id}"]`) as HTMLElement | null;
+  if (!el) throw new Error(`下拉 ${tid} 里没有选项 ${id}`);
+  el.click();
+  await flushPromises();
+  await w.find(`[data-test="${tid}"]`).trigger('blur');
+  await flushPromises();
+}
 afterEach(() => {
   wrappers.forEach((w) => w.unmount());
   wrappers = [];
@@ -108,23 +119,26 @@ describe('直接新建任务', () => {
     // 2.1.1（用户定）：字段旁不放说明小字；所属项目 / 会议直接摆出来、默认空，不再收成分组
     for (const hint of ['接下这个任务的人', '（1 位）', '派活、验收', '不选人就给部门的负责人', '可不选', '可选', '怎么理解、怎么做', '关联']) expect(w.text()).not.toContain(hint);
     expect(w.find('[data-test="mm-tcd-links-toggle"]').exists()).toBe(false);
-    expect(w.find('[data-test="mm-tcd-project"]').element.closest('label')!.textContent).toContain('所属项目');
-    expect(w.find('[data-test="mm-tcd-meeting"]').element.closest('label')!.textContent).toContain('所属会议');
+    expect(w.find('[data-test="mm-tcd-project"]').element.closest('.ss-field')!.textContent).toContain('所属项目');
+    expect(w.find('[data-test="mm-tcd-meeting"]').element.closest('.ss-field')!.textContent).toContain('所属会议');
     for (const dt of ['mm-tcd-project', 'mm-tcd-meeting']) {
-      const sel = w.find(`[data-test="${dt}"]`).element as HTMLSelectElement;
-      expect(sel.value).toBe('');
-      expect(sel.selectedOptions[0]!.textContent).toBe('');
+      expect((w.find(`[data-test="${dt}"]`).element as HTMLInputElement).value).toBe('');
+      expect(w.find(`[data-test="${dt}-value"]`).exists()).toBe(false); // 默认空：什么都没选
     }
     await w.find('[data-test="mm-tcd-title"]').setValue('整理供应商名录');
-    await w.find('[data-test="mm-tcd-dept"]').setValue('d1');
+    await pickOpt(w, 'mm-tcd-dept', 'd1');
     expect((submit().element as HTMLButtonElement).disabled).toBe(false);
     await w.find('[data-test="mm-tcd-support-gen"]').trigger('click');
     await flushPromises();
     expect(h.sent('task.support.generate')[0]).toMatchObject({ title: '整理供应商名录', deptId: 'd1' });
-    const ta = w.find('[data-test="mm-tcd-support-text"]'); // 点了 AI 生成，文本框才展开
+    // 点了 AI 生成，编辑器才展开；2.3.0 生成完先是排好版的预览（不露 ** 这些符号），点「编辑」才是文本框
+    expect(w.find('[data-test="mm-tcd-support-text-rendered"]').text()).toContain('整理供应商名录');
+    expect(w.find('[data-test="mm-tcd-support-text-rendered"]').text()).not.toContain('**');
+    await w.find('[data-test="mm-tcd-support-text-edit"]').trigger('click');
+    const ta = w.find('[data-test="mm-tcd-support-text"]');
     expect((ta.element as HTMLTextAreaElement).value).toBe('**任务理解**\n整理供应商名录');
     await ta.setValue('**任务理解**\n整理供应商名录\n**注意**\n先问采购部');
-    await w.find('[data-test="mm-tcd-project"]').setValue('p1');
+    await pickOpt(w, 'mm-tcd-project', 'p1');
     await submit().trigger('click');
     await flushPromises();
     const p = h.sent('task.create')[0];
@@ -143,7 +157,7 @@ describe('直接新建任务', () => {
     const w = mountIt(TaskCreateDialog);
     await flushPromises();
     await w.find('[data-test="mm-tcd-title"]').setValue('整理供应商名录');
-    await w.find('[data-test="mm-tcd-dept"]').setValue('d1');
+    await pickOpt(w, 'mm-tcd-dept', 'd1');
     // 部门负责人：采购部的人排在最前面
     const pick = async (dt: string, id: string) => {
       (document.body.querySelector(`[data-test="${dt}-opt-${id}"]`) as HTMLElement).click();
@@ -185,7 +199,7 @@ describe('直接新建任务', () => {
       expect([start().value, due().value]).toEqual(['2026-12-08', '2026-12-15']);
       expect(days().text()).toBe('共 8 天');
       await w.find('[data-test="mm-tcd-title"]').setValue('整理供应商名录');
-      await w.find('[data-test="mm-tcd-dept"]').setValue('d1');
+      await pickOpt(w, 'mm-tcd-dept', 'd1');
       await w.find('[data-test="mm-tcd-due"]').setValue('2026-12-10');
       expect(days().text()).toBe('共 3 天');
       // 开始挪到截止后面：截止跟着挪，还是 3 天；截止最早只能选开始那天
@@ -219,7 +233,7 @@ describe('直接新建任务', () => {
     const w = mountIt(TaskCreateDialog);
     await flushPromises();
     await w.find('[data-test="mm-tcd-title"]').setValue('x');
-    await w.find('[data-test="mm-tcd-dept"]').setValue('d2');
+    await pickOpt(w, 'mm-tcd-dept', 'd2');
     await w.find('[data-test="mm-tcd-submit"]').trigger('click');
     await flushPromises();
     expect(w.find('[data-test="mm-tcd-error"]').text()).toContain('请选择责任部门');
@@ -375,8 +389,13 @@ describe('任务详情：三个角色、进展审批、附件、改关联', () =
     await flushPromises();
     await w.find('[data-test="mm-td-link-edit"]').trigger('click');
     await flushPromises();
-    await w.find('[data-test="mm-link-project"]').setValue('p1');
-    await w.find('[data-test="mm-link-meeting"]').setValue('m1');
+    // 2.3.0：项目 / 会议是能按名称搜索的下拉（OptionSelect），选项浮层在 body 上
+    for (const [tid, id] of [['mm-link-project', 'p1'], ['mm-link-meeting', 'm1']] as const) {
+      await w.find(`[data-test="${tid}"]`).trigger('focus');
+      await flushPromises();
+      (document.body.querySelector(`[data-test="${tid}-opt-${id}"]`) as HTMLElement).click();
+      await flushPromises();
+    }
     await w.find('[data-test="mm-link-submit"]').trigger('click');
     await flushPromises();
     expect(sent('task.link')[0]).toEqual({ id: 't1', projectId: 'p1', meetingId: 'm1' });
@@ -402,9 +421,12 @@ describe('新建会议：项目可不选、可多选', () => {
   }
   async function fillAndSubmit(w: VueWrapper) {
     await w.find('[data-test="mm-create-title"]').setValue('采购周会');
-    // 再选一位参会人
-    const pick = w.find('[data-test="mm-create-person-u1"]').exists() ? w.find('[data-test="mm-create-person-u1"]') : w.findAll('[data-test^="mm-create-person-"]')[0]!;
-    await pick.trigger('click');
+    // 再选一位参会人（2.3.0：搜索选人框，选项在 body 上）
+    await w.find('[data-test="mm-create-attendees"]').trigger('focus');
+    await flushPromises();
+    const first = document.body.querySelector('[data-test="mm-create-attendees-opt-u1"]') ?? document.body.querySelector('[data-test^="mm-create-attendees-opt-"]');
+    (first as HTMLElement).click();
+    await flushPromises();
     await w.find('[data-test="mm-create-submit"]').trigger('click');
     await flushPromises();
   }
@@ -414,9 +436,9 @@ describe('新建会议：项目可不选、可多选', () => {
     await flushPromises();
     expect(w.text()).not.toContain('请选择所属项目');
     // 渐进式披露（2.1.1）：必填的主题、参会人在前，可选的「关联项目」排在最后
-    const order = [...document.body.querySelectorAll('[data-test="mm-create-title"], [data-test="mm-create-search"], [data-test="mm-create-projects"]')]
+    const order = [...document.body.querySelectorAll('[data-test="mm-create-title"], [data-test="mm-create-attendees"], [data-test="mm-create-projects"]')]
       .map((e) => e.getAttribute('data-test'));
-    expect(order).toEqual(['mm-create-title', 'mm-create-search', 'mm-create-projects']);
+    expect(order).toEqual(['mm-create-title', 'mm-create-attendees', 'mm-create-projects']);
     await fillAndSubmit(w);
     expect(sent('meeting.create')[0].projectIds).toEqual([]);
   });
@@ -424,8 +446,8 @@ describe('新建会议：项目可不选、可多选', () => {
   it('勾两个：两个都带上；从项目里点进来默认勾上那个项目', async () => {
     const { w, sent } = setup({ projectId: 'p2' });
     await flushPromises();
-    expect((w.find('[data-test="mm-create-project-p2"]').element as HTMLInputElement).checked).toBe(true);
-    await w.find('[data-test="mm-create-project-p1"]').setValue(true);
+    expect(w.find('[data-test="mm-create-projects-chip-p2"]').exists()).toBe(true);
+    await pickOpt(w, 'mm-create-projects', 'p1');
     await fillAndSubmit(w);
     expect([...sent('meeting.create')[0].projectIds].sort()).toEqual(['p1', 'p2']);
   });

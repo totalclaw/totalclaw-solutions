@@ -52,19 +52,28 @@ defineEmits<{ regenerate: []; close: [] }>();
 </script>
 
 <style scoped>
-.mm-ac { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--radius-5); border: 1px solid color-mix(in srgb, var(--color-brand) 22%, var(--color-border-subtle)); background: color-mix(in srgb, var(--color-brand) 4%, var(--color-bg-card)); min-width: 0; }
+.mm-ac {
+  display: grid; gap: 10px; padding: 13px 16px; border-radius: var(--radius-5);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 20%, var(--color-border-subtle));
+  background: color-mix(in srgb, var(--color-brand) 3.5%, var(--color-bg-card)); min-width: 0;
+  animation: mm-reveal-enter 190ms var(--mm-ease-out) both;
+}
 .mm-ac__head { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; min-width: 0; }
-.mm-ac__head > i { color: var(--color-brand); }
-.mm-ac__head h4 { margin: 0; font-size: 13.5px; color: var(--color-text-primary); }
-.mm-ac__head small { font-size: 12px; color: var(--color-text-secondary); }
-.mm-ac__tag { padding: 0 6px; border-radius: var(--radius-2); font-size: 11px; line-height: 18px; font-weight: 600; color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 12%, transparent); white-space: nowrap; }
+.mm-ac__head > i { color: var(--color-brand); font-size: 15px; }
+.mm-ac__head h4 { margin: 0; font-size: 13.5px; font-weight: 650; color: var(--color-text-primary); }
+.mm-ac__head small { font-size: 12px; color: var(--color-text-muted); }
+.mm-ac__tag { padding: 0 6px; border-radius: var(--radius-pill); font-size: 11px; line-height: 18px; font-weight: 600; color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 10%, transparent); white-space: nowrap; }
 .mm-ac__grow { flex: 1; }
-.mm-ac__x { display: inline-grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: var(--radius-2); background: transparent; color: var(--color-text-secondary); cursor: pointer; }
-.mm-ac__x:hover { background: var(--color-bg-hover); }
+.mm-ac__x { display: inline-grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: var(--radius-3); background: transparent; color: var(--color-text-secondary); cursor: pointer; transition: background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease; }
+.mm-ac__x:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
 .mm-ac__busy, .mm-ac__err { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--color-text-secondary); }
 .mm-ac__err { color: var(--color-danger, #c0392b); }
-.mm-ac__body { display: grid; gap: 6px; font-size: 13px; line-height: 1.6; color: var(--color-text-primary); min-width: 0; }
-.mm-ac__foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 4px; border-top: 1px dashed var(--color-border-subtle); }
-.spin { animation: mm-ac-spin 1s linear infinite; }
+.mm-ac__body { display: grid; gap: 6px; font-size: 13px; line-height: 1.65; color: var(--color-text-primary); min-width: 0; }
+.mm-ac__foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--mm-line-soft, var(--color-border-subtle)); }
+.spin { animation: mm-ac-spin .85s linear infinite; }
 @keyframes mm-ac-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .mm-ac { animation: none; }
+  .spin { animation: none; }
+}
 </style>

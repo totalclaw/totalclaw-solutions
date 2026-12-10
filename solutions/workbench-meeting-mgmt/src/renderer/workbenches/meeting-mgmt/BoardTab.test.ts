@@ -227,4 +227,17 @@ describe('看板页签', () => {
     expect(w.find('[data-test="mm-board-error"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-board-kpi-total"]').text()).toContain('5');
   });
+
+  it('可视化图表区：渲染 4 张图表卡片，点击部门柱条与逾期胶囊可联动筛选下方任务', async () => {
+    install(() => board());
+    const w = mountIt();
+    await flushPromises();
+    const charts = w.find('[data-test="mm-board-charts"]');
+    expect(charts.exists()).toBe(true);
+    expect(charts.findAll('article.mm-bc')).toHaveLength(4);
+    await charts.find('.mm-bc__alert').trigger('click');
+    expect(w.find('[data-test="mm-board-status-overdue"]').attributes('aria-selected')).toBe('true');
+    await charts.find('.mm-dbar').trigger('click');
+    expect(w.find('[data-test="mm-board-dept-clear"]').exists()).toBe(true);
+  });
 });

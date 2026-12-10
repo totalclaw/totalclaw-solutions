@@ -116,7 +116,7 @@ describe('列表与编号', () => {
     const bg = await s.say('背景 1');
     expect(s.acts('task.get').at(-1)!.payload).toEqual({ id: 't1' });
     expect(bg).toContain('到货 200 套，附验收单');
-    expect(bg).toContain('任务理解与支持');
+    expect(bg).toContain('AI分析建议');
     expect(bg).toContain('先联系供应商');
     // 中文编号、编号在前
     expect(await s.say('第三个的要求')).toContain('「供应商对账」');

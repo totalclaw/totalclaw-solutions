@@ -515,7 +515,7 @@ export class WecomBotBridge {
       safeBlock(String(task.standard ?? '').trim()) || '-',
     ].join('\n');
     if (!support) return head;
-    const tail = `\n\n${i18nT('任务理解与支持（AI 建议，仅供参考）：')}\n`;
+    const tail = `\n\n${i18nT('AI分析建议（仅供参考）：')}\n`;
     const room = AIBOT_MARKDOWN_MAX_BYTES - utf8Bytes(head + tail) - 16;
     return head + tail + (room > 0 ? clipBytes(safeBlock(support), room) : '');
   }

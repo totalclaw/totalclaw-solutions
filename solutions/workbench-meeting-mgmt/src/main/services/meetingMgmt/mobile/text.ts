@@ -491,8 +491,8 @@ export const MM_MOBILE_TEXT = {
     roleExecutor: '执行人',
     roleLeadSelf: '{name}（部门负责人本人）',
     unlinked: '未关联项目和会议',
-    // AI 任务理解与支持
-    supportTitle: '任务理解与支持',
+    // AI分析建议（2.1.0 叫「任务理解与支持」，2.3.0 全站改名）
+    supportTitle: 'AI分析建议',
     supportHint: 'AI 根据任务内容给出的建议，仅供参考',
     // 进展附件与链接
     attachLabel: '附件（可多选，单个不超过 {max}，最多 {n} 个）',

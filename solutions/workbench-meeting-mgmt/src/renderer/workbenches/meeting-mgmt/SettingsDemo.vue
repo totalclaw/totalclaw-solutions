@@ -107,9 +107,10 @@ async function clear(): Promise<void> {
 .mm-sp__head > div:first-child { flex: 1; min-width: 260px; display: grid; gap: 6px; }
 .mm-sp__head h3 { margin: 0; font-size: 18px; }
 .mm-sp__head p { margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6; max-width: 80ch; }
-.mm-sd__cards { display: grid; gap: 12px; }
-.mm-sd__card { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid var(--color-border); border-radius: var(--radius-5); }
-.mm-sd__card > i { font-size: 24px; color: var(--color-brand); }
+.mm-sd__cards { display: grid; border-top: 1px solid var(--mm-line-soft, var(--color-border-subtle)); border-bottom: 1px solid var(--mm-line-soft, var(--color-border-subtle)); }
+.mm-sd__card { display: flex; align-items: center; gap: 14px; padding: 14px 2px; }
+.mm-sd__card + .mm-sd__card { border-top: 1px solid var(--mm-line-soft, var(--color-border-subtle)); }
+.mm-sd__card > i { font-size: 20px; color: var(--color-brand); }
 .mm-sd__card > i.danger { color: var(--color-danger); }
 .mm-sd__card div { flex: 1; display: grid; gap: 3px; }
 .mm-sd__card strong { font-size: 14px; }

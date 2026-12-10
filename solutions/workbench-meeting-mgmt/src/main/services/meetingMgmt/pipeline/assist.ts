@@ -13,16 +13,17 @@
  */
 import { t as i18nT } from '@totalclaw/i18n';
 import type {
-  MmAssistAnswer, MmAssistBoardAnswer, MmAssistCheckItem, MmAssistCitation, MmAssistObjectionBrief, MmAssistPrecheckItem,
+  MmAssistAnswer, MmAssistBoardAnswer, MmAssistCheckItem, MmAssistCitation, MmAssistMinutesRevision, MmAssistObjectionBrief, MmAssistPrecheckItem,
   MmAssistProgressDraft, MmAssistRiskItem, MmAssistSpeakerBrief, MmAssistSubmissionCheck, MmTaskStatus,
 } from '../../../../shared/meetingMgmt/types';
 import type { MmBoard, MmBoardCounts } from '../../../../shared/meetingMgmt/board';
 import { allowedNumbers, cnToInt, fmtClock, guardNumbers, numberAllowed, numberTokens, parseLlmJson, truncate } from './util';
 import {
-  boardAskPrompt, followupRiskPrompt, meetingDraftPrompt, minutesAskPrompt, objectionBriefPrompt, progressCheckPrompt,
+  boardAskPrompt, followupRiskPrompt, meetingDraftPrompt, minutesAskPrompt, minutesRevisePrompt, objectionBriefPrompt, progressCheckPrompt,
   progressDraftPrompt, reviewPrecheckPrompt, speakerBriefPrompt,
 } from './prompts';
 import type { MmLlm } from './types';
+import { MAX_TOPICS, MAX_TOPIC_TITLE, arrangeTopics } from '../rules';
 
 const DAY = 86_400_000;
 /** 交互式的助手：模型最长空闲等待（llm.ts 另有 4 倍的总时长上限） */
@@ -507,6 +508,111 @@ export async function askMinutes(i: {
   const citations = verifyCitations(j.cites ?? j.citations, segs, 6);
   if (!citations.length || !answer) return { answer: notFound, citations: [], noAnswer: true };
   return { answer, citations, noAnswer: false };
+}
+
+// ─── 用一句话改纪要（2.3.0）────────────────────────────────────────────────
+
+/** 给模型看的文字稿最多多少字（长会议只给每个议题的头尾和与要求相关的段） */
+const REVISE_TRANSCRIPT_CAP = 14_000;
+const REVISE_PER_SEG = 80;
+
+/** 模型给的段序号：数字、"12"、"#12"、"12-30"、"#12-#30" → 0 起的下标（超出范围的丢掉） */
+export function parseSegRefs(v: unknown, total: number): number[] {
+  const out: number[] = [];
+  const add = (n: number) => { if (Number.isInteger(n) && n >= 1 && n <= total) out.push(n - 1); };
+  for (const x of Array.isArray(v) ? v : [v]) {
+    if (typeof x === 'number') { add(x); continue; }
+    if (typeof x !== 'string') continue;
+    const m = x.replace(/\s+/g, '').match(/^#?(\d{1,5})(?:[-~–—至到]#?(\d{1,5}))?$/);
+    if (!m) continue;
+    const a = Number(m[1]);
+    const b = m[2] ? Number(m[2]) : a;
+    if (b < a || b - a > 5000) continue;
+    for (let n = a; n <= b; n++) add(n);
+  }
+  return out;
+}
+
+/** 段下标列表 → 「#1-#5, #8」 */
+function rangesOf(idx: number[]): string {
+  const xs = [...new Set(idx)].sort((a, b) => a - b);
+  const parts: string[] = [];
+  for (let k = 0; k < xs.length; k++) {
+    const start = xs[k]!;
+    while (k + 1 < xs.length && xs[k + 1] === xs[k]! + 1) k++;
+    parts.push(start === xs[k] ? `#${start + 1}` : `#${start + 1}-#${xs[k]! + 1}`);
+  }
+  return parts.join(', ');
+}
+
+/**
+ * assist.minutes.revise：主持人用一句话改纪要的摘要 / 议题，只出草稿（不保存）。
+ * base 是改之前的样子（界面上还没应用的上一版草稿，或者会议现在的纪要）。
+ * 摘要：最多 3 行、每行 200 字内，材料（原话 + 现在的纪要 + 这句要求）里没有的数字整句删掉；和 base 一样就当没改。
+ * 议题：段序号要在范围内、一段只归一个议题，没分到的段接到前一个议题（rules.arrangeTopics）；标题 60 字内、同样核对数字；和 base 一样就当没改。
+ */
+export async function reviseMinutes(i: {
+  meeting: string; segs: AssistSeg[]; instruction: string; history: Array<{ q: string; a: string }>;
+  base: { summaryLines: string[]; topics: Array<{ title: string; segmentIds: string[] }> }; llm: MmLlm;
+}): Promise<MmAssistMinutesRevision> {
+  const instruction = String(i.instruction || '').trim().slice(0, 500);
+  const total = i.segs.length;
+  const idxOf = new Map(i.segs.map((g, k) => [g.id, k]));
+  const baseTopics = i.base.topics.map((t) => ({ title: t.title, idx: t.segmentIds.map((id) => idxOf.get(id)).filter((k): k is number => k !== undefined) }))
+    .filter((t) => t.idx.length);
+  // 文字稿：放得下就全给；放不下给每个议题的头 3 段、尾 2 段 + 与要求相关的段，其余用「…」
+  const line = (k: number) => `#${k + 1} [${fmtClock(i.segs[k]!.start)}] ${i.segs[k]!.speakerName || '?'}: ${truncate(i.segs[k]!.text.replace(/\s+/g, ' '), REVISE_PER_SEG)}`;
+  const full = i.segs.map((_, k) => line(k));
+  let keep: Set<number>;
+  if (full.reduce((n, l) => n + l.length + 1, 0) <= REVISE_TRANSCRIPT_CAP) keep = new Set(full.map((_, k) => k));
+  else {
+    keep = new Set<number>();
+    for (const t of baseTopics) { const xs = [...t.idx].sort((a, b) => a - b); [...xs.slice(0, 3), ...xs.slice(-2)].forEach((k) => keep.add(k)); }
+    for (const g of pickRelevant(i.segs, instruction, { cap: REVISE_TRANSCRIPT_CAP / 2 })) keep.add(idxOf.get(g.id)!);
+    let used = [...keep].reduce((n, k) => n + full[k]!.length + 1, 0);
+    for (let k = 0; k < total && used < REVISE_TRANSCRIPT_CAP; k += Math.max(1, Math.floor(total / 200))) {
+      if (!keep.has(k)) { keep.add(k); used += full[k]!.length + 1; }
+    }
+  }
+  const lines: string[] = [];
+  let gap = false;
+  for (let k = 0; k < total; k++) {
+    if (keep.has(k)) { lines.push(full[k]!); gap = false; } else if (!gap) { lines.push('…'); gap = true; }
+  }
+  const history = i.history.map((h) => `Request: ${h.q}\nResult: ${h.a}`).join('\n');
+  const j = await askJson(i.llm, minutesRevisePrompt({
+    meeting: i.meeting,
+    summary: i.base.summaryLines.map((l, k) => `${k + 1}. ${l}`).join('\n'),
+    topics: baseTopics.map((t, k) => `Topic ${k + 1}: ${t.title} (${rangesOf(t.idx)})`).join('\n'),
+    transcript: lines.join('\n'), history, instruction, total,
+  }), LONG_TIMEOUT_MS);
+  if (!j) throw aiUnavailableError();
+
+  const allowed = tokensOf(i.meeting, instruction, ...i.base.summaryLines, ...i.base.topics.map((t) => t.title), ...i.segs.map((g) => `${g.speakerName} ${g.text}`));
+  const reply = guard(textOf(j.reply, 300), allowed);
+  if (j.unsupported === true) {
+    return { reply: reply || i18nT('这句话不是在改摘要或议题。要提问请切到「提问」。'), unsupported: true };
+  }
+  const out: MmAssistMinutesRevision = { reply };
+  // 摘要
+  if (Array.isArray(j.summary)) {
+    const next = j.summary.map((x: unknown) => guard(textOf(x, 200), allowed)).filter(Boolean).slice(0, 3);
+    const same = next.length === i.base.summaryLines.length && next.every((l: string, k: number) => l === i.base.summaryLines[k]);
+    if (next.length && !same) out.summaryLines = next;
+  }
+  // 议题
+  if (Array.isArray(j.topics)) {
+    const raw = (j.topics as unknown[]).slice(0, MAX_TOPICS).map((t: any) => ({
+      title: guard(textOf(t?.title, MAX_TOPIC_TITLE), allowed),
+      segmentIds: parseSegRefs(t?.segs ?? t?.segments, total).map((k) => i.segs[k]!.id),
+    }));
+    const owned = i.base.topics.flatMap((t) => t.segmentIds);
+    const next = arrangeTopics(raw, i.segs, owned);
+    const key = (ts: Array<{ title: string; segmentIds: string[] }>) => JSON.stringify(ts.map((t) => [t.title, t.segmentIds]));
+    if (next.length && key(next) !== key(arrangeTopics(i.base.topics, i.segs, owned))) out.topics = next.map((t) => ({ title: t.title, segmentIds: t.segmentIds }));
+  }
+  if (!out.summaryLines && !out.topics && !out.reply) out.reply = i18nT('没有需要改的地方');
+  return out;
 }
 
 // ─── 终审前检查 ───────────────────────────────────────────────────────────
