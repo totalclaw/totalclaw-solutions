@@ -124,7 +124,7 @@ test('both entry points share one private side view, two uploads and one multivi
   const create=cli[0].args
   assert.equal(create[create.indexOf('--left')+1],design.node)
   assert.equal(create[create.indexOf('-p')+1],project.canvas)
-  assert.match(create[create.indexOf('--prompt')+1],/纯黑背景，这一枚戒指的左侧视图.*戒孔不可见.*不要出现第二个戒圈/)
+  assert.match(create[create.indexOf('--prompt')+1],/纯黑背景，戒臂侧视图（侧缘朝向镜头）.*戒孔不可见.*取左侧视角.*锁定整体轮廓/s)
   assert.deepEqual(create.flatMap((arg,i)=>arg==='-s'?[create[i+1]]:[]).sort(),['model=Lib Image 2.6 Pro','quality=medium','resolution=2K','ratio=4:3','modeType=image2image'].sort())
   assert.deepEqual(project.items.map(item=>item.kind),['design','board'])
   assert.doesNotThrow(()=>checkModelDeletion(lib,design))

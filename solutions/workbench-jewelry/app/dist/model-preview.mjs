@@ -3,6 +3,8 @@ import {icon} from './icons.mjs'
 
 const labels={idle:'等待生成模型',preparing:'正在准备戒臂侧视图',uploading:'正在上传两张参考图',submitting:'正在提交模型任务',queued:'正在排队',running:'正在生成模型',downloading:'正在保存模型',done:'模型已生成',failed:'生成失败',uncertain:'需要核对提交状态'}
 const pending=new Set(['preparing','uploading','submitting','queued','running','downloading'])
+// 宝石像素：很亮、几乎无彩色（sRGB）。Tripo 常把钻石也标成金属，黄金类校正时据此认出宝石，不给它上金色
+export function stoneTexel(r,g,b){const hi=Math.max(r,g,b);return hi>=170 && (hi-Math.min(r,g,b))/hi<0.15}
 
 function mountModelFullscreen(viewport){
   const toggle=viewport.querySelector('.model-fullscreen')
@@ -85,7 +87,7 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
   // Tripo 常把款式照里的暗光和偏色烤进金属基础色（白金实测中位数只有线性 0.085，即 sRGB≈82；黄金偏成铜色），
   // 镜面金属于是发黑、发红。加载后按金属度贴图（B 通道）找出金属像素：明暗层次取自贴图，颜色换成所选材质的真实反射色
   // （物理 F0），中位亮度落在 F0 的 80%，最亮处不超过 F0——不会比真金属还亮。双色、拼色或没有材质信息时保留贴图色相，只提亮并收一点偏色。
-  // 只改显示，不改保存的模型文件；宝石（非金属像素）不动；基础色本来就正常的模型不处理
+  // 只改显示，不改保存的模型文件；宝石不上色（黄金类里被标成金属的钻石改回非金属）；基础色本来就正常的模型不改颜色
   const METAL_F0={ // 线性 RGB
     gold:[1,0.766,0.336], fine:[0.98,0.70,0.26], white:[0.80,0.79,0.76], platinum:[0.673,0.637,0.585], silver:[0.95,0.93,0.88], rose:[0.94,0.62,0.50]}
   function metalTone(metal=''){
@@ -114,21 +116,30 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
       const g=canvas.getContext('2d',{willReadFrequently:true})
       g.drawImage(mrImg,0,0,size,size);const metal=g.getImageData(0,0,size,size).data
       g.drawImage(baseImg,0,0,size,size);const image=g.getImageData(0,0,size,size),d=image.data
+      // 材质色：所选参数或构想里的金属；都没有时贴图偏暖就是黄金，否则按白金
+      let tone=named==='mixed'?null:named
+      if (!tone && named!=='mixed') {
+        let warm=0,n=0
+        for (let i=0;i<d.length;i+=256) if (metal[i+2]>=128) {warm+=(d[i]-d[i+2])/Math.max(1,(d[i]+d[i+1]+d[i+2])/3);n++}
+        tone=n&&warm/n>0.25?METAL_F0.gold:METAL_F0.white
+      }
+      const warmTone=tone && tone[2]<0.5
+      // 黄金类：Tripo 常把钻石也标成镜面金属，校正时会被涂成金色。很亮且几乎无彩色的像素当宝石：不上色，改成非金属，显示为白色宝石。
+      // 白金、银等本身就是无彩色，分不出宝石，不做这一步
+      const stone=i=>warmTone && stoneTexel(d[i],d[i+1],d[i+2])
       const levels=[]
-      for (let i=0;i<d.length;i+=64) if (metal[i+2]>=128) levels.push((linear(d[i])+linear(d[i+1])+linear(d[i+2]))/3)
+      let stones=0
+      for (let i=0;i<d.length;i+=64) if (metal[i+2]>=128) { if (stone(i)) stones++; else levels.push((linear(d[i])+linear(d[i+1])+linear(d[i+2]))/3) }
       if (!levels.length) continue
       levels.sort((x,y)=>x-y)
       const median=Math.max(levels[levels.length>>1],1e-3)
-      if (median>=0.35) continue // 已经够亮（例如 Tripo 去掉光影后的新模型）
-      let tone=named==='mixed'?null:named
-      if (!tone && named!=='mixed') { // 贴图偏暖就是黄金，否则按白金
-        let warm=0,n=0
-        for (let i=0;i<d.length;i+=256) if (metal[i+2]>=128) {warm+=(d[i]-d[i+2])/Math.max(1,(d[i]+d[i+1]+d[i+2])/3);n++}
-        tone=warm/n>0.25?METAL_F0.gold:METAL_F0.white
-      }
-      // 黄金类：Tripo 偶尔把戒臂内侧标成非金属，留下铜褐色斑块；明显偏暖的非金属像素也按金属上色（宝石接近无彩色，不受影响）
-      const warmTone=tone && tone[2]<0.5
+      const recolor=median<0.35 // 已经够亮（例如 Tripo 去掉光影后的新模型）就不改金属颜色
+      if (!recolor && !stones) continue
+      // 黄金类：Tripo 偶尔把戒臂内侧标成非金属，留下铜褐色斑块；明显偏暖的非金属像素也按金属上色
+      let stoneFixed=false
       for (let i=0;i<d.length;i+=4) {
+        if (stone(i)) { if (metal[i+2]>=128) {metal[i+2]=0;stoneFixed=true} continue }
+        if (!recolor) continue
         if (metal[i+2]<128 && !(warmTone && (d[i]-d[i+2])/Math.max(1,(d[i]+d[i+1]+d[i+2])/3)>0.45)) continue
         const r=linear(d[i]),gg=linear(d[i+1]),b=linear(d[i+2]),l=(r+gg+b)/3
         const level=Math.min(1,0.8*l/median)
@@ -137,6 +148,12 @@ export function mountModel(root,{projectId,source,getSourceURL,api,savedOnly=fal
         else { const k=0.8*0.75/median, grey=l*k; out=[r,gg,b].map(c=>Math.min(0.95,grey+(c*k-grey)*0.6)) }
         d[i]=gamma(out[0]);d[i+1]=gamma(out[1]);d[i+2]=gamma(out[2])
       }
+      if (stoneFixed) {
+        const mc=document.createElement('canvas');mc.width=mc.height=size
+        const mg=mc.getContext('2d');const mrImage=mg.createImageData(size,size);mrImage.data.set(metal);mg.putImageData(mrImage,0,0)
+        pbr.metallicRoughnessTexture.setTexture(await viewer.createTexture(mc.toDataURL('image/png')))
+      }
+      if (!recolor) continue
       g.putImageData(image,0,0)
       pbr.baseColorTexture.setTexture(await viewer.createTexture(canvas.toDataURL('image/png')))
     }

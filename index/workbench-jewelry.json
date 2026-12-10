@@ -1,12 +1,12 @@
 {
   "id": "workbench-jewelry",
-  "version": "1.0.5",
-  "treeDigest": "2155f4b541dc69b93ef672b68ad663a6adc218b96d6d91e5c915a4fc282dd2c0",
+  "version": "1.0.6",
+  "treeDigest": "0f0f975948546784dbbea431634d16d4957690d7c70e1fe013ec9f3122191450",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 10600,
-      "sha256": "c5df10d073a35cb47aee7040df90ac8700226bfe061d0cf83301374c2c791344"
+      "size": 11769,
+      "sha256": "ed92f8a136705e2d52c2b0e325fb27f71eef3e97cef56c845badbbe018366140"
     },
     {
       "path": "README.md",
@@ -655,8 +655,8 @@
     },
     {
       "path": "app/dist/model-preview.mjs",
-      "size": 13823,
-      "sha256": "d94be84bc72db7b0a2832f603af9a216519cf7938551da7a336781dcf54599d8"
+      "size": 15116,
+      "sha256": "17c79f45925f80634637905d7eddf1701e5dffa03b39070f41810ea68095d4ec"
     },
     {
       "path": "app/dist/pair.html",
@@ -725,8 +725,8 @@
     },
     {
       "path": "app/server/prompts.mjs",
-      "size": 8677,
-      "sha256": "2031d59bda43e4d8f2afde0257d2d5dfcb8664b652b3db61e156c757c4c9605c"
+      "size": 8872,
+      "sha256": "13e68c99d09fb73f1ee3c0c8849926ddb47fb86f9494627bc429739487c30182"
     },
     {
       "path": "app/server/studio.mjs",
@@ -771,7 +771,7 @@
     {
       "path": "solution.json",
       "size": 3140,
-      "sha256": "cd683bacf5e47aa64b8d49adfe62317523f1beaa3b14f76ebbf5ef27f37666ec"
+      "sha256": "bc4fb20431cc4d7b3890c83db5e2ba27ca2e6d6197e3491cc8f0cdbdb16c66be"
     },
     {
       "path": "src/host-modules.json",
@@ -800,6 +800,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.0.6",
+      "ref": "workbench-jewelry@1.0.6",
+      "treeDigest": "0f0f975948546784dbbea431634d16d4957690d7c70e1fe013ec9f3122191450",
+      "filesRef": "index/workbench-jewelry/1.0.6.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-10"
+    },
     {
       "version": "1.0.5",
       "ref": "workbench-jewelry@1.0.5",
