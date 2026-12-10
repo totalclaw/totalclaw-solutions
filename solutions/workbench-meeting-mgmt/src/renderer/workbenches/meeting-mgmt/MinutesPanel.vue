@@ -1,5 +1,5 @@
 <template>
-  <section class="mm-min" :class="`is-${view}`" data-test="mm-minutes" :data-view="view">
+  <section ref="rootEl" class="mm-min" :class="`is-${view}`" data-test="mm-minutes" :data-view="view">
     <div class="mm-min__bar">
       <div v-if="view === 'speeches' && ownCount > 0" class="mm-seg-switch" role="tablist">
         <button type="button" role="tab" :class="{ on: scope === 'mine' }" :aria-selected="scope === 'mine'" data-test="mm-minutes-mine" @click="scope = 'mine'">{{ $t('我的发言 {n}', { n: ownCount }) }}</button>
@@ -215,7 +215,7 @@
  * 定稿前（待指认 / 待确认 / 终审）主持人可逐段「改发言人」（SegmentSpeakerPicker → meeting.segment.speaker）。
  * 定稿后主持人仍可修正错字（项目归档前）。有录音的会议每段都能点播放听原声（meeting.segment.audio）。
  */
-import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import type { MmSegment } from '../../../shared/meetingMgmt/types';
 import { listSeparator, t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
@@ -228,7 +228,11 @@ import { visibleSegments } from './pagesLogic';
 import { askReconfirm, mmConfirm, reconfirmAsk } from './mmConfirm';
 
 const props = withDefaults(defineProps<{ detail: MmMeetingDetail; anchor?: string; anchorSeq?: number; view?: 'topics' | 'speeches' }>(), { anchor: '', anchorSeq: 0, view: 'topics' });
-const emit = defineEmits<{ (e: 'changed'): void }>();
+const emit = defineEmits<{
+  (e: 'changed'): void;
+  /** 发言确认里本人待确认时：本人发言已经在屏幕上出现过几段（null = 不统计） */
+  (e: 'seen', v: { seen: number; total: number } | null): void;
+}>();
 
 const notif = useNotificationStore();
 const dialog = useDialog();
@@ -339,6 +343,45 @@ function canReturn(sid: string): boolean {
   const pid = speakerPersonId(m.value, segLabel(sid));
   return !!pid && m.value.confirmations.some((c) => c.personId === pid);
 }
+/*
+ * 「已看过 x / N 段」（2.4.0，P1 发言确认「先看后做」）：本人待确认时，记下本人发言里已经在屏幕上出现过的段，
+ * 报给会议页放在底部操作条上。只是提示，不拦「确认我的发言」。没有 IntersectionObserver（测试环境）就不报。
+ */
+const rootEl = ref<HTMLElement | null>(null);
+const seenOwn = ref(new Set<string>());
+const trackSeen = computed(() => props.view === 'speeches' && m.value.status === 'pending_confirm' && myConf.value?.status === 'pending'
+  && typeof IntersectionObserver !== 'undefined');
+const ownSegIds = computed(() => m.value.segments.filter((s) => isOwn(s.id)).map((s) => s.id));
+let seenIo: IntersectionObserver | null = null;
+function observeOwn(): void {
+  seenIo?.disconnect();
+  seenIo = null;
+  if (!trackSeen.value || !rootEl.value) return;
+  seenIo = new IntersectionObserver((entries) => {
+    let next: Set<string> | null = null;
+    for (const e of entries) {
+      const sid = (e.target as HTMLElement).dataset.seg;
+      if (!sid || !e.isIntersecting || seenOwn.value.has(sid)) continue;
+      // 大半段在屏幕上（很长的段：占了屏幕四成以上）才算看过
+      const vh = e.rootBounds?.height || window.innerHeight || 0;
+      if (e.intersectionRatio < 0.6 && e.intersectionRect.height < vh * 0.4) continue;
+      (next ??= new Set(seenOwn.value)).add(sid);
+    }
+    if (next) seenOwn.value = next;
+  // 阈值密一些：特别长的一段（比视口高好几倍）可见比例到不了 0.3，也要在它占满大半屏时回调到
+  }, { threshold: [0, 0.05, 0.1, 0.2, 0.3, 0.45, 0.6, 1] });
+  for (const el of rootEl.value.querySelectorAll<HTMLElement>('.mm-seg.own[data-seg]')) seenIo.observe(el);
+}
+watch(() => m.value.id, () => { seenOwn.value = new Set(); });
+watch([trackSeen, () => speechList.value, scope], observeOwn, { flush: 'post' });
+onMounted(observeOwn);
+onBeforeUnmount(() => { seenIo?.disconnect(); seenIo = null; });
+watch([trackSeen, seenOwn, ownSegIds], () => {
+  emit('seen', trackSeen.value && ownSegIds.value.length
+    ? { seen: ownSegIds.value.filter((id) => seenOwn.value.has(id)).length, total: ownSegIds.value.length }
+    : null);
+}, { immediate: true });
+
 function segAttrs(sid: string): Record<string, unknown> {
   return {
     class: ['mm-seg', {
@@ -580,7 +623,7 @@ async function doReturn(sid: string): Promise<void> {
 </script>
 
 <style scoped>
-.mm-min { display: grid; gap: 12px; min-width: 0; }
+.mm-min { display: grid; gap: 12px; min-width: 0; container: mm-min / inline-size; }
 .mm-min__bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .mm-grow { flex: 1; }
 .mm-seg-switch { display: inline-flex; padding: 3px; border-radius: var(--radius-4); background: color-mix(in srgb, var(--color-bg-hover) 85%, transparent); }
@@ -654,6 +697,15 @@ async function doReturn(sid: string): Promise<void> {
 .mm-seg__ops { display: flex; gap: 6px; align-items: center; opacity: 0; transition: opacity var(--mm-t-fast) ease; }
 .mm-seg.hoverable:hover .mm-seg__ops, .mm-seg__ops:focus-within { opacity: 1; }
 .mm-seg.own .mm-seg__ops { opacity: 1; }
+/* 窄栏（终审时纪要和助手并排）：操作按钮不再占行尾一列（之前约 340px，把正文挤成一字一行）。
+   本人的段按钮常驻 → 挪到正文下面一行；别人的段按钮只在悬停 / 键盘聚焦时出现 → 浮在这段右上角，不占位。 */
+@container mm-min (max-width: 680px) {
+  .mm-seg { grid-template-columns: 34px minmax(0, 1fr); }
+  .mm-seg.picking { grid-template-columns: 18px 34px minmax(0, 1fr); }
+  .mm-seg__ops { grid-column: -2 / -1; flex-wrap: wrap; }
+  .mm-seg:not(.own) .mm-seg__ops { position: absolute; top: 6px; inset-inline-end: 8px; z-index: 2; padding: 4px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-4); background: var(--color-bg-card); box-shadow: var(--mm-shadow-pop, var(--shadow-md)); pointer-events: none; }
+  .mm-seg.hoverable:not(.own):hover .mm-seg__ops, .mm-seg:not(.own) .mm-seg__ops:focus-within { pointer-events: auto; }
+}
 .mm-op { display: inline-flex; align-items: center; gap: 4px; height: var(--mm-ctl-h-sm, 30px); padding: 0 11px; border-radius: var(--mm-ctl-r-sm, 6px); border: 1px solid var(--mm-line, var(--color-border)); background: var(--color-bg-card); color: var(--color-text-primary); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: transform var(--mm-t-fast) var(--mm-ease-out), border-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease; }
 .mm-op:hover { border-color: color-mix(in srgb, var(--color-brand) 46%, var(--color-border)); color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 4.5%, var(--color-bg-card)); }
 .mm-op.danger { color: var(--color-danger); border-color: color-mix(in srgb, var(--color-danger) 36%, var(--color-border)); background: var(--color-bg-card); }

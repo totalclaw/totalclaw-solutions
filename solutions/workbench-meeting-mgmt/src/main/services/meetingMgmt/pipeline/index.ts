@@ -39,7 +39,7 @@ export type { MmLlm, PipelineInput, PipelineResult } from './types';
 export { diffPlanItems, generatePlan, revisePlan, type PlanReviseResult } from './plan';
 export { organizeMinutes } from './organize';
 export { generateSupport, type SupportTaskInput } from './support';
-export { buildReportStats, generateWeeklyReport, generateProjectSummary, isTaskOverdue } from './reports';
+export { buildReportStats, generateWeeklyReport, generateProjectSummary, isTaskOverdue, projectSummaryMaterial } from './reports';
 export { enrollVoiceprint, exportSpeakerClip, meetingVoiceSample } from './voiceprint';
 export { configureMeetingPipeline, type MeetingPipelineConfig } from './runtime';
 export { classifyMeetingFile, mediaKindByExt, AUDIO_EXTS, VIDEO_EXTS, TRANSCRIPT_EXTS } from './audio';

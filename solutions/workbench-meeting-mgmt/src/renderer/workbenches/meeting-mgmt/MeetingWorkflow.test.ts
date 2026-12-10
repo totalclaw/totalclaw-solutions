@@ -487,14 +487,15 @@ describe('会议详情 · 指认 / 更正发言人收进提示条右侧按钮的
     segments: [{ id: 'a', start: 0, end: 3, speakerLabel: 'S1', text: '开会' }, { id: 'b', start: 4, end: 8, speakerLabel: 'S2', text: '我来讲进度' }],
   });
 
-  it('待指认（主持人）：纪要内容里不再内嵌指认面板；提示条右侧「指认发言人」打开弹窗；Esc / 点遮罩 / × 关闭', async () => {
+  it('待指认（主持人）：纪要内容里不再内嵌指认面板；底部操作条「指认发言人」打开弹窗（2.4.0 起按钮不在提示条里）；Esc / 点遮罩 / × 关闭', async () => {
     bootAs('u1', '李娜');
     setup({ 'meeting.get': () => detailOf(pendingAssign(), { isHost: true }) });
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
     expect(w.find('[data-test="mm-speaker-assign"]').exists()).toBe(false);
     expect(document.body.querySelector('[data-test="mm-speaker-dialog"]')).toBeNull();
-    const btn = w.find('[data-test="mm-meeting-banner"] [data-test="mm-action-openSpeakers"]');
+    expect(w.find('[data-test="mm-meeting-banner"] button').exists()).toBe(false);
+    const btn = w.find('[data-test="mm-meeting-dock"] [data-test="mm-action-openSpeakers"]');
     expect(btn.text()).toBe('指认发言人');
     expect(btn.classes()).toContain('primary');
     let dlg = await openSpeakers(w);
@@ -517,7 +518,7 @@ describe('会议详情 · 指认 / 更正发言人收进提示条右侧按钮的
     expect(dlg.exists()).toBe(true);
   });
 
-  it('全部指认完、会议进入发言确认：弹窗自动关，提示条换成确认进度，并多一个「更正发言人」', async () => {
+  it('全部指认完、会议进入发言确认：弹窗自动关，提示条换成确认进度，底部操作条多一个「更正发言人」', async () => {
     bootAs('u1', '李娜');
     let current = pendingAssign();
     setup({
@@ -537,7 +538,8 @@ describe('会议详情 · 指认 / 更正发言人收进提示条右侧按钮的
     expect(w.findComponent(SpeakerAssignDialog).exists()).toBe(false);
     const banner = w.find('[data-test="mm-meeting-banner"]');
     expect(banner.text()).not.toContain('没认出来');
-    expect(banner.find('[data-test="mm-action-openSpeakers"]').text()).toBe('更正发言人');
+    expect(banner.find('button').exists()).toBe(false);
+    expect(w.find('[data-test="mm-meeting-dock"] [data-test="mm-action-openSpeakers"]').text()).toBe('更正发言人');
   });
 
   it('更正发言人：只给主持人、项目进行中；发言确认 / 终审都有；弹窗标题是「更正发言人」', async () => {

@@ -1,11 +1,11 @@
 <template>
-  <section class="mm-pd" data-test="mm-project-detail">
+  <section class="mm-pd" :style="headH ? { '--mm-pd-head-h': `${headH}px` } : undefined" data-test="mm-project-detail">
     <p v-if="loading && !d" class="mm-pd__loading"><i class="ri-loader-4-line spin"></i>{{ $t('加载中…') }}</p>
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
 
     <template v-if="d && p">
       <!-- 详情模板（2.2.0）第 1 层 概要：名称 + 状态（带说明）+ 进度条 + 负责人与成员（sticky，滚动时始终可见） -->
-      <header class="mm-pd__head">
+      <header ref="headEl" class="mm-pd__head">
         <div class="mm-pd__titlerow">
           <h3 :title="p.desc || undefined">{{ p.name }}</h3>
           <TermTip :term="`project:${p.status}`"><span class="mm-tag" :class="projectTone(p.status)" data-test="mm-project-status">{{ PROJECT_STATUS_LABEL[p.status] }}</span></TermTip>
@@ -304,6 +304,20 @@ function onDocClick(ev: MouseEvent): void {
 }
 onMounted(() => document.addEventListener('click', onDocClick));
 onBeforeUnmount(() => { unmounted = true; document.removeEventListener('click', onDocClick); });
+
+/** 吸顶的项目头有多高：放进 --mm-pd-head-h，总结助手（右栏，sticky）停在它下面 */
+const headEl = ref<HTMLElement | null>(null);
+const headH = ref(0);
+let headRo: ResizeObserver | null = null;
+watch(headEl, (h) => {
+  headRo?.disconnect();
+  headRo = null;
+  headH.value = Math.round(h?.getBoundingClientRect().height ?? 0);
+  if (!h || typeof ResizeObserver === 'undefined') return;
+  headRo = new ResizeObserver(() => { headH.value = Math.round(h.getBoundingClientRect().height); });
+  headRo.observe(h);
+}, { flush: 'post' });
+onBeforeUnmount(() => { headRo?.disconnect(); headRo = null; });
 </script>
 
 <style scoped>

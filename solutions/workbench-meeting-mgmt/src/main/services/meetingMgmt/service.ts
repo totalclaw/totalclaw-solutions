@@ -19,7 +19,7 @@ import type {
   MmPlan, MmPlanItem, MmProcessStage, MmProject, MmProjectStatus, MmReport, MmSettings, MmTask, MmTaskStatus, MmTaskView, MmVoiceprint,
   MmDept, MmFileKind, MmFollowup, MmHomeView, MmMeetingCard, MmMeetingDetail, MmPeople, MmAttachment, MmProgressSubmission,
   MmAssistAnswer, MmAssistBoardAnswer, MmAssistMeetingDraft, MmAssistMinutesRevision, MmAssistObjectionBrief, MmAssistPrecheck, MmAssistProgressDraft,
-  MmAssistRisk, MmAssistSpeakerBrief, MmAssistSubmissionCheck, MmWecomBotState,
+  MmAssistRisk, MmAssistSpeakerBrief, MmAssistSubmissionCheck, MmAssistSummaryRevision, MmWecomBotState,
 } from '../../../shared/meetingMgmt/types';
 import { MM_NUDGE_COOLDOWN_MS, MM_VOICEPRINT_MAX_EXTRA, type MmVoiceprintQuality, type MmVoiceprintSample } from '../../../shared/meetingMgmt/types';
 import { MeetingMgmtStore, newId, type MmStoredState } from './store';
@@ -1422,10 +1422,16 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const markdown = String(p.markdown ?? '');
       if (!markdown.trim()) throw new Error(i18nT('总结报告不能为空'));
+      // 正在重新生成：现在存了也会被生成结果盖掉（界面上这时按钮本来就是灰的，这里兜住别的入口 / 竞态）
+      if (this.summaryJobs.has(String(p.id))) throw new Error(i18nT('总结报告正在生成，请稍候'));
       const summary = this.store.update((st) => {
         const pj = this.findProject(st, p.id);
         R.assertSummaryEditable(pj, me.id);
         if (!pj.summary) throw new Error(i18nT('总结报告还没有生成好'));
+        // basedOn：总结助手的草稿是按哪一版改的。已保存的已经变了（别处改过 / 重新生成过），旧草稿不能盖上去
+        if (typeof p.basedOn === 'string' && p.basedOn !== pj.summary.markdown) {
+          throw new Error(i18nT('总结报告刚被改过，这份修改是按改之前的内容写的，没有保存；请刷新后再改一次'));
+        }
         pj.summary.markdown = markdown.slice(0, 200_000);
         pj.summary.editedAt = c.now;
         return pj.summary;
@@ -2471,6 +2477,30 @@ export class MeetingMgmtService {
       const history = (Array.isArray(p.history) ? p.history : []).slice(-4)
         .map((h: any) => ({ q: str(h?.q ?? h?.question, 500), a: str(h?.a ?? h?.answer, 600) })).filter((h: { q: string }) => !!h.q);
       return A.reviseMinutes({ meeting: m.title, segs: this.assistSegs(m), instruction, history, base, llm: this.llm });
+    },
+
+    /**
+     * 用一句话改项目总结报告（2.4.0，项目负责人、结项中，权限同「在线修改」）：只出草稿，点「应用」走 project.summary.save。
+     * base = 还没应用的草稿（接着改）；模型能用的事实和能写的数字，和生成总结时同一份材料。
+     */
+    'assist.project.summary.revise': async (c, p): Promise<MmAssistSummaryRevision> => {
+      const me = this.me(c);
+      const s = this.s();
+      const pj = this.findProject(s, p.id);
+      R.assertSummaryEditable(pj, me.id);
+      if (this.summaryJobs.has(pj.id)) throw new Error(i18nT('总结报告正在生成，请稍候'));
+      if (!pj.summary) throw new Error(i18nT('总结报告还没有生成好'));
+      const instruction = str(p.instruction, 500);
+      if (!instruction) throw new Error(i18nT('请说一下要怎么改'));
+      const base = typeof p.base === 'string' && p.base.trim() ? p.base.slice(0, 200_000) : pj.summary.markdown;
+      const history = (Array.isArray(p.history) ? p.history : []).slice(-4)
+        .map((h: any) => ({ q: str(h?.q ?? h?.question, 500), a: str(h?.a ?? h?.answer, 600) })).filter((h: { q: string }) => !!h.q);
+      const material = pipeline.projectSummaryMaterial({
+        project: pj, meetings: s.meetings.filter((m) => R.meetingProjectIds(m).includes(pj.id)), tasks: s.tasks.filter((t) => t.projectId === pj.id), org: s.org,
+        // 材料按报告生成那一刻算（「项目周期 … 至」那天），和报告里写的对得上
+        now: pj.summary.generatedAt || c.now,
+      });
+      return A.reviseSummary({ project: pj.name, facts: material.factsText, saved: pj.summary.markdown, base, instruction, history, llm: this.llm });
     },
 
     /** 终审前检查（主持人，纪要在等终审时）：被说「不是我」的段、认人没把握的组 + AI 找的决议没负责人 / 日期数字对不上 */

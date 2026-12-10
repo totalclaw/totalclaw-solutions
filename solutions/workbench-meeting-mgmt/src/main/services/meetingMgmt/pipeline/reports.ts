@@ -189,9 +189,14 @@ function targetLabel(t: MmObjection['target']): string {
   return t === 'time' ? i18nT('时间') : t === 'requirement' ? i18nT('要求') : i18nT('内容');
 }
 
-export async function generateProjectSummary(i: { project: MmProject; meetings: MmMeeting[]; tasks: MmTask[]; org: MmOrg; prompt?: string; llm: MmLlm }): Promise<MmReport> {
+/**
+ * 项目总结用的材料（统计、决议、延期任务、变更与裁决记录）和交给模型的事实 JSON。
+ * 生成总结（generateProjectSummary）和用一句话改总结（assist.project.summary.revise）共用同一份，
+ * 改总结时模型能用的事实、能写的数字和生成时一样。
+ */
+export function projectSummaryMaterial(i: { project: MmProject; meetings: MmMeeting[]; tasks: MmTask[]; org: MmOrg; now?: number }) {
   const { project, org } = i;
-  const now = Date.now();
+  const now = i.now ?? Date.now();
   const tasks = i.tasks.filter(t => !t.projectId || t.projectId === project.id);
   const meetings = i.meetings.filter(m => !m.projectId || m.projectId === project.id).slice().sort((a, b) => a.time - b.time);
   const names = nameMaps(org);
@@ -226,7 +231,12 @@ export async function generateProjectSummary(i: { project: MmProject; meetings: 
     lateTasks,
     changesAndArbitrations: { total: records.length, arbitrations, records: records.slice(0, 60) },
   };
-  const factsText = JSON.stringify(facts);
+  return { now, names, stats, meetings, decisions, lateTasks, unfinished, records, arbitrations, firstDay, lastDay, facts, factsText: JSON.stringify(facts) };
+}
+
+export async function generateProjectSummary(i: { project: MmProject; meetings: MmMeeting[]; tasks: MmTask[]; org: MmOrg; prompt?: string; llm: MmLlm }): Promise<MmReport> {
+  const { project } = i;
+  const { now, names, stats, meetings, decisions, lateTasks, unfinished, records, arbitrations, firstDay, lastDay, factsText } = projectSummaryMaterial(i);
   // 统计材料：日期不给单个数字作证（材料里有 2026-12-09 不放过「9 项」）
   const allowed = allowedNumbers(factsText, { strict: true });
   const n = await narrative<{ overall: string; lessons: string }>(i.llm, summaryNarrativePrompt(factsText, i.prompt), ['overall', 'lessons'], allowed);

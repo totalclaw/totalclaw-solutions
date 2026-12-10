@@ -14,13 +14,13 @@
 import { t as i18nT } from '@totalclaw/i18n';
 import type {
   MmAssistAnswer, MmAssistBoardAnswer, MmAssistCheckItem, MmAssistCitation, MmAssistMinutesRevision, MmAssistObjectionBrief, MmAssistPrecheckItem,
-  MmAssistProgressDraft, MmAssistRiskItem, MmAssistSpeakerBrief, MmAssistSubmissionCheck, MmTaskStatus,
+  MmAssistProgressDraft, MmAssistRiskItem, MmAssistSpeakerBrief, MmAssistSubmissionCheck, MmAssistSummaryRevision, MmTaskStatus,
 } from '../../../../shared/meetingMgmt/types';
 import type { MmBoard, MmBoardCounts } from '../../../../shared/meetingMgmt/board';
 import { allowedNumbers, cnToInt, fmtClock, guardNumbers, numberAllowed, numberTokens, parseLlmJson, truncate } from './util';
 import {
   boardAskPrompt, followupRiskPrompt, meetingDraftPrompt, minutesAskPrompt, minutesRevisePrompt, objectionBriefPrompt, progressCheckPrompt,
-  progressDraftPrompt, reviewPrecheckPrompt, speakerBriefPrompt,
+  progressDraftPrompt, reviewPrecheckPrompt, speakerBriefPrompt, summaryRevisePrompt,
 } from './prompts';
 import type { MmLlm } from './types';
 import { MAX_TOPICS, MAX_TOPIC_TITLE, arrangeTopics } from '../rules';
@@ -612,6 +612,155 @@ export async function reviseMinutes(i: {
     if (next.length && key(next) !== key(arrangeTopics(i.base.topics, i.segs, owned))) out.topics = next.map((t) => ({ title: t.title, segmentIds: t.segmentIds }));
   }
   if (!out.summaryLines && !out.topics && !out.reply) out.reply = i18nT('没有需要改的地方');
+  return out;
+}
+
+// ─── 用一句话改项目总结（2.4.0）────────────────────────────────────────────
+
+/** 报告的一个章节（「## 小标题」到下一个「## 」之前） */
+export interface ReportSection { heading: string; body: string }
+
+/** 报告按「## 小标题」分章节；head 是第一个章节前面的部分（报告标题等，不让改） */
+export function splitReport(markdown: string): { head: string; sections: ReportSection[] } {
+  const head: string[] = [];
+  const sections: Array<{ heading: string; lines: string[] }> = [];
+  let fence = '';
+  for (const line of String(markdown || '').replace(/\r\n?/g, '\n').split('\n')) {
+    // 代码块里的「## 」不是章节标题
+    const f = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
+    if (f) fence = !fence ? f[1]![0]!.repeat(3) : (f[1]!.startsWith(fence) ? '' : fence);
+    // 结尾的 #（closing sequence）要和标题隔一个空格才算，「## C#」的 # 是标题的一部分
+    const h = fence ? null : /^##(?!#)\s+(.*?)(?:\s+#+)?\s*$/.exec(line);
+    if (h) { sections.push({ heading: h[1]!.trim(), lines: [] }); continue; }
+    (sections.length ? sections[sections.length - 1]!.lines : head).push(line);
+  }
+  // 只去掉前后的空行，不动首行缩进（缩进代码块、嵌套列表）
+  const tidy = (lines: string[]): string => lines.join('\n').replace(/^(?:[ \t]*\n)+/, '').trimEnd();
+  return { head: tidy(head), sections: sections.map((x) => ({ heading: x.heading, body: tidy(x.lines) })) };
+}
+
+export function joinReport(head: string, sections: ReportSection[]): string {
+  return `${[head.trimEnd(), ...sections.map((x) => (x.body ? `## ${x.heading}\n\n${x.body}` : `## ${x.heading}`))].filter(Boolean).join('\n\n')}\n`;
+}
+
+/** 一个章节太长就不让模型改（提示词里只给开头，改了会丢内容） */
+const SUMMARY_SECTION_EDIT_MAX = 12_000;
+const SUMMARY_FACTS_CAP = 30_000;
+const SUMMARY_MAX_SECTIONS = 30;
+const SUMMARY_MAX_CHANGES = 12;
+
+/**
+ * assist.project.summary.revise：项目负责人用一句话改项目总结报告，只出草稿（不保存）。
+ * 模型只回要改的章节；没提到的章节原样保留（统计表不会被顺手改掉）。章节正文里材料（项目事实、已保存的报告、当前草稿、
+ * 这句要求）没有的数字整句删掉，删了几句回给界面。报告标题（第一个「## 」前面）不让改；一二级标题不许写进章节正文。
+ */
+export async function reviseSummary(i: {
+  project: string; facts: string; saved: string; base: string; instruction: string; history: Array<{ q: string; a: string }>; llm: MmLlm;
+}): Promise<MmAssistSummaryRevision> {
+  const instruction = String(i.instruction || '').trim().slice(0, 500);
+  const { head, sections } = splitReport(i.base);
+  if (!sections.length) {
+    return { reply: i18nT('这份报告没有按「## 小标题」分章节，没法按章节改；请用「在线修改」直接改。'), unsupported: true };
+  }
+  const readOnly = sections.map((x) => x.body.length > SUMMARY_SECTION_EDIT_MAX);
+  const sectionsText = sections.map((x, k) => [
+    `S${k + 1}: ${x.heading}${readOnly[k] ? ' (read only)' : ''}`,
+    readOnly[k] ? `${x.body.slice(0, 2000)}\n…` : (x.body || '(empty)'),
+  ].join('\n')).join('\n\n');
+  const history = i.history.map((h) => `Request: ${h.q}\nResult: ${h.a}`).join('\n');
+  const j = await askJson(i.llm, summaryRevisePrompt({
+    project: i.project, facts: truncate(i.facts, SUMMARY_FACTS_CAP), sections: sectionsText, history, instruction,
+  }), LONG_TIMEOUT_MS);
+  if (!j) throw aiUnavailableError();
+
+  // 报告按统计数字说话：日期只给同一个日期作证（和生成总结时一样 strict）
+  const allowed = allowedNumbers([i.facts, i.saved, i.base, instruction], { strict: true });
+  const reply = guard(textOf(j.reply, 300), allowed);
+  if (j.unsupported === true) {
+    return { reply: reply || i18nT('这句话不是在改总结报告。'), unsupported: true };
+  }
+  const idxOf = (v: unknown): number => {
+    const m = /^S?(\d+)$/i.exec(String(v ?? '').trim());
+    const k = m ? Number(m[1]) - 1 : -1;
+    return k >= 0 && k < sections.length ? k : -1;
+  };
+  /**
+   * 章节正文：一二级标题去掉（会打乱章节；前面带最多 3 个空格的也算），setext 标题的下划线行（=== / ---）去掉，三级以下保留。
+   * 不截断：超过上限的整条不采用（截断会悄悄丢掉原来的结尾）
+   */
+  const clean = (v: unknown): string => (typeof v === 'string'
+    ? v.replace(/\r\n?/g, '\n').split('\n').filter((l) => !/^ {0,3}#{1,2}(?!#)(\s|$)/.test(l) && !/^ {0,3}(=+|-{2,})\s*$/.test(l)).join('\n').replace(/\n{3,}/g, '\n\n').replace(/^(?:[ \t]*\n)+/, '').trimEnd()
+    : '');
+  /** 没改成的原因（回给界面；模型的回复可能说改了） */
+  const skipped: string[] = [];
+  const skip = (note: string): void => { if (!skipped.includes(note)) skipped.push(note); };
+  const next = sections.map((x) => ({ heading: x.heading, body: x.body, removed: false }));
+  const adds: Array<{ after: number; heading: string; body: string }> = [];
+  const touched = new Set<number>();
+  let dropped = 0;
+  const rewrite = (k: number, text: string): void => {
+    const g = guardNumbers(text, allowed);
+    dropped += g.dropped;
+    if (g.text && g.text !== sections[k]!.body) { next[k]!.body = g.text; touched.add(k); }
+  };
+  let attempted = 0;
+  for (const c of (Array.isArray(j.changes) ? j.changes : []).slice(0, SUMMARY_MAX_CHANGES) as any[]) {
+    if (!c || typeof c !== 'object') continue;
+    attempted++;
+    const k = idxOf(c.section);
+    if (k >= 0) {
+      if (readOnly[k]) { skip(i18nT('「{h}」太长，只能用「在线修改」改', { h: sections[k]!.heading })); continue; }
+      if (touched.has(k)) continue;
+      if (c.remove === true) { next[k]!.removed = true; touched.add(k); continue; }
+      const text = clean(c.text);
+      if (text.length > SUMMARY_SECTION_EDIT_MAX) { skip(i18nT('改完的「{h}」超过 {n} 字，没有采用', { h: sections[k]!.heading, n: SUMMARY_SECTION_EDIT_MAX })); continue; }
+      if (text && text !== sections[k]!.body) rewrite(k, text);
+      continue;
+    }
+    if (String(c.section ?? '').trim().toLowerCase() !== 'new') { skip(i18nT('AI 指的章节对不上，那一处没有改')); continue; }
+    const rawHeading = textOf(c.heading, 40).replace(/^#+\s*/, '');
+    const heading = guard(rawHeading, allowed);
+    // 新章节标题带了材料里没有的数字：整节不加，算进「删掉的句子」
+    if (rawHeading && !heading) { dropped += 1; continue; }
+    const text = clean(c.text);
+    if (!heading || !text) continue;
+    if (text.length > SUMMARY_SECTION_EDIT_MAX) { skip(i18nT('新章节「{h}」超过 {n} 字，没有采用', { h: heading, n: SUMMARY_SECTION_EDIT_MAX })); continue; }
+    // 和已有章节同名：当成改写那一章
+    const same = sections.findIndex((x, n) => x.heading === heading && !readOnly[n] && !touched.has(n));
+    if (same >= 0) { rewrite(same, text); continue; }
+    if (sections.length + adds.length >= SUMMARY_MAX_SECTIONS) { skip(i18nT('章节已经有 {n} 个，不能再加', { n: SUMMARY_MAX_SECTIONS })); continue; }
+    const g = guardNumbers(text, allowed);
+    dropped += g.dropped;
+    if (g.text) adds.push({ after: idxOf(c.after), heading, body: g.text });
+  }
+  // 不能把章节删光：删除全部撤回，回复改成说明（模型的回复会说「删了」，和结果对不上）
+  let keptAll = false;
+  if (!adds.length && next.every((x) => x.removed)) {
+    keptAll = true;
+    for (const [k, x] of next.entries()) { if (x.removed) { x.removed = false; touched.delete(k); } }
+  }
+
+  const result: ReportSection[] = [];
+  const pushAdds = (after: number): void => { for (const a of adds) if (a.after === after) result.push({ heading: a.heading, body: a.body }); };
+  next.forEach((x, k) => { if (!x.removed) result.push({ heading: x.heading, body: x.body }); pushAdds(k); });
+  pushAdds(-1);
+
+  const out: MmAssistSummaryRevision = { reply: keptAll ? i18nT('不能把所有章节都删掉，删除没有做。') : reply };
+  const markdown = joinReport(head, result);
+  if (markdown !== joinReport(head, sections)) {
+    out.markdown = markdown;
+    out.changes = [
+      ...[...touched].sort((a, b) => a - b).map((k) => ({ heading: sections[k]!.heading, kind: next[k]!.removed ? 'remove' as const : 'edit' as const })),
+      ...adds.map((a) => ({ heading: a.heading, kind: 'add' as const })),
+    ];
+  }
+  if (dropped) out.dropped = dropped;
+  if (skipped.length) out.skipped = skipped;
+  // 模型给了修改、结果什么都没改成，它的回复却可能说「已改好」：换成如实的说明
+  if (!out.markdown && !keptAll && attempted) {
+    out.reply = skipped.length || dropped ? i18nT('这次没有改成，原报告没动。') : i18nT('改完和原来一样，原报告没动。');
+  }
+  if (!out.markdown && !out.reply) out.reply = i18nT('没有需要改的地方');
   return out;
 }
 

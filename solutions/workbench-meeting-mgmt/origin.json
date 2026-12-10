@@ -888,6 +888,26 @@
     {
       "path": "src/shared/meetingMgmt/types.ts",
       "from": "shared/meetingMgmt/types.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/service.summary24.test.ts",
+      "from": "main/services/meetingMgmt/service.summary24.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/SummaryAsk.vue",
+      "from": "renderer/workbenches/meeting-mgmt/SummaryAsk.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/mmChat.css",
+      "from": "renderer/workbenches/meeting-mgmt/mmChat.css"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/v24.ui.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/v24.ui.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/useFitAboveDock.ts",
+      "from": "renderer/workbenches/meeting-mgmt/useFitAboveDock.ts"
     }
   ],
   "sdkFiles": []

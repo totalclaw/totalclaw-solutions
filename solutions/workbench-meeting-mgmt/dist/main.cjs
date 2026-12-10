@@ -8371,6 +8371,33 @@ function minutesRevisePrompt(i) {
     i.instruction
   ].join("\n");
 }
+function summaryRevisePrompt(i) {
+  return [
+    assistMarker("summary-revise"),
+    'You help the project owner revise the project summary report. The report is split into sections S1, S2, ... by its "##" headings.',
+    "Change ONLY what the instruction asks for. Return only the sections you change; every other section stays exactly as it is.",
+    "Rules:",
+    '1. Write in the language of the existing report. Keep Markdown (lists, tables, bold). Do not put "#" or "##" headings inside a section text.',
+    "2. Use only facts from the project material and the current report. Never invent numbers, dates, names, causes or results. If the material does not say something, do not write it.",
+    '3. To rewrite a section: { "section": "S3", "text": <the FULL new text of that section> }.',
+    '   To add a section: { "section": "new", "heading": <short heading>, "after": <section id it goes after, or null for the end>, "text": <text> }.',
+    '   To delete a section: { "section": "S4", "remove": true }. Sections marked (read only) must not be changed.',
+    '4. If the instruction is not about changing the report (for example a question), or it cannot be done with the material, set "unsupported": true and explain briefly in "reply".',
+    '5. "reply" is one or two short sentences, in the language of the instruction, saying what you changed.',
+    "",
+    "Output: ONLY a JSON object, no markdown fence:",
+    '{ "reply": <string>, "changes": [ { "section": <string>, "heading": <string or null>, "after": <string or null>, "text": <string or null>, "remove": <true or false> } ], "unsupported": <true or false> }',
+    "",
+    `Project: ${i.project}`,
+    "Project material (JSON):",
+    i.facts,
+    "Current report sections:",
+    i.sections,
+    ...i.history ? ["Earlier requests in this conversation:", i.history] : [],
+    "Instruction:",
+    i.instruction
+  ].join("\n");
+}
 function reviewPrecheckPrompt(i) {
   return [
     assistMarker("review-precheck"),
@@ -11004,9 +11031,9 @@ function outcomeLabel(o) {
 function targetLabel(t) {
   return t === "time" ? (0, import_i18n9.t)("\u65F6\u95F4") : t === "requirement" ? (0, import_i18n9.t)("\u8981\u6C42") : (0, import_i18n9.t)("\u5185\u5BB9");
 }
-async function generateProjectSummary(i) {
+function projectSummaryMaterial(i) {
   const { project, org } = i;
-  const now = Date.now();
+  const now = i.now ?? Date.now();
   const tasks = i.tasks.filter((t) => !t.projectId || t.projectId === project.id);
   const meetings = i.meetings.filter((m) => !m.projectId || m.projectId === project.id).slice().sort((a, b) => a.time - b.time);
   const names = nameMaps(org);
@@ -11043,7 +11070,11 @@ async function generateProjectSummary(i) {
     lateTasks,
     changesAndArbitrations: { total: records.length, arbitrations, records: records.slice(0, 60) }
   };
-  const factsText = JSON.stringify(facts);
+  return { now, names, stats, meetings, decisions, lateTasks, unfinished, records, arbitrations, firstDay, lastDay, facts, factsText: JSON.stringify(facts) };
+}
+async function generateProjectSummary(i) {
+  const { project } = i;
+  const { now, names, stats, meetings, decisions, lateTasks, unfinished, records, arbitrations, firstDay, lastDay, factsText } = projectSummaryMaterial(i);
   const allowed = allowedNumbers(factsText, { strict: true });
   const n = await narrative(i.llm, summaryNarrativePrompt(factsText, i.prompt), ["overall", "lessons"], allowed);
   const overall = n.overall || (0, import_i18n9.t)("\u9879\u76EE\u5171\u53EC\u5F00 {p0} \u573A\u4F1A\u8BAE\uFF0C\u5F62\u6210 {p1} \u9879\u51B3\u8BAE\uFF0C\u6D3E\u53D1 {p2} \u9879\u4EFB\u52A1\uFF0C\u6309\u671F\u5B8C\u6210 {p3} \u9879\u3001\u5EF6\u671F\u5B8C\u6210 {p4} \u9879\u3002", {
@@ -12414,6 +12445,171 @@ Result: ${h.a}`).join("\n");
     if (next.length && key2(next) !== key2(arrangeTopics(i.base.topics, i.segs, owned))) out.topics = next.map((t) => ({ title: t.title, segmentIds: t.segmentIds }));
   }
   if (!out.summaryLines && !out.topics && !out.reply) out.reply = (0, import_i18n12.t)("\u6CA1\u6709\u9700\u8981\u6539\u7684\u5730\u65B9");
+  return out;
+}
+function splitReport(markdown) {
+  const head2 = [];
+  const sections = [];
+  let fence = "";
+  for (const line of String(markdown || "").replace(/\r\n?/g, "\n").split("\n")) {
+    const f = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
+    if (f) fence = !fence ? f[1][0].repeat(3) : f[1].startsWith(fence) ? "" : fence;
+    const h = fence ? null : /^##(?!#)\s+(.*?)(?:\s+#+)?\s*$/.exec(line);
+    if (h) {
+      sections.push({ heading: h[1].trim(), lines: [] });
+      continue;
+    }
+    (sections.length ? sections[sections.length - 1].lines : head2).push(line);
+  }
+  const tidy = (lines) => lines.join("\n").replace(/^(?:[ \t]*\n)+/, "").trimEnd();
+  return { head: tidy(head2), sections: sections.map((x) => ({ heading: x.heading, body: tidy(x.lines) })) };
+}
+function joinReport(head2, sections) {
+  return `${[head2.trimEnd(), ...sections.map((x) => x.body ? `## ${x.heading}
+
+${x.body}` : `## ${x.heading}`)].filter(Boolean).join("\n\n")}
+`;
+}
+var SUMMARY_SECTION_EDIT_MAX = 12e3;
+var SUMMARY_FACTS_CAP = 3e4;
+var SUMMARY_MAX_SECTIONS = 30;
+var SUMMARY_MAX_CHANGES = 12;
+async function reviseSummary(i) {
+  const instruction = String(i.instruction || "").trim().slice(0, 500);
+  const { head: head2, sections } = splitReport(i.base);
+  if (!sections.length) {
+    return { reply: (0, import_i18n12.t)("\u8FD9\u4EFD\u62A5\u544A\u6CA1\u6709\u6309\u300C## \u5C0F\u6807\u9898\u300D\u5206\u7AE0\u8282\uFF0C\u6CA1\u6CD5\u6309\u7AE0\u8282\u6539\uFF1B\u8BF7\u7528\u300C\u5728\u7EBF\u4FEE\u6539\u300D\u76F4\u63A5\u6539\u3002"), unsupported: true };
+  }
+  const readOnly = sections.map((x) => x.body.length > SUMMARY_SECTION_EDIT_MAX);
+  const sectionsText = sections.map((x, k) => [
+    `S${k + 1}: ${x.heading}${readOnly[k] ? " (read only)" : ""}`,
+    readOnly[k] ? `${x.body.slice(0, 2e3)}
+\u2026` : x.body || "(empty)"
+  ].join("\n")).join("\n\n");
+  const history = i.history.map((h) => `Request: ${h.q}
+Result: ${h.a}`).join("\n");
+  const j = await askJson(i.llm, summaryRevisePrompt({
+    project: i.project,
+    facts: truncate(i.facts, SUMMARY_FACTS_CAP),
+    sections: sectionsText,
+    history,
+    instruction
+  }), LONG_TIMEOUT_MS);
+  if (!j) throw aiUnavailableError();
+  const allowed = allowedNumbers([i.facts, i.saved, i.base, instruction], { strict: true });
+  const reply = guard(textOf(j.reply, 300), allowed);
+  if (j.unsupported === true) {
+    return { reply: reply || (0, import_i18n12.t)("\u8FD9\u53E5\u8BDD\u4E0D\u662F\u5728\u6539\u603B\u7ED3\u62A5\u544A\u3002"), unsupported: true };
+  }
+  const idxOf = (v) => {
+    const m = /^S?(\d+)$/i.exec(String(v ?? "").trim());
+    const k = m ? Number(m[1]) - 1 : -1;
+    return k >= 0 && k < sections.length ? k : -1;
+  };
+  const clean = (v) => typeof v === "string" ? v.replace(/\r\n?/g, "\n").split("\n").filter((l) => !/^ {0,3}#{1,2}(?!#)(\s|$)/.test(l) && !/^ {0,3}(=+|-{2,})\s*$/.test(l)).join("\n").replace(/\n{3,}/g, "\n\n").replace(/^(?:[ \t]*\n)+/, "").trimEnd() : "";
+  const skipped = [];
+  const skip = (note) => {
+    if (!skipped.includes(note)) skipped.push(note);
+  };
+  const next = sections.map((x) => ({ heading: x.heading, body: x.body, removed: false }));
+  const adds = [];
+  const touched = /* @__PURE__ */ new Set();
+  let dropped = 0;
+  const rewrite = (k, text) => {
+    const g = guardNumbers(text, allowed);
+    dropped += g.dropped;
+    if (g.text && g.text !== sections[k].body) {
+      next[k].body = g.text;
+      touched.add(k);
+    }
+  };
+  let attempted = 0;
+  for (const c of (Array.isArray(j.changes) ? j.changes : []).slice(0, SUMMARY_MAX_CHANGES)) {
+    if (!c || typeof c !== "object") continue;
+    attempted++;
+    const k = idxOf(c.section);
+    if (k >= 0) {
+      if (readOnly[k]) {
+        skip((0, import_i18n12.t)("\u300C{h}\u300D\u592A\u957F\uFF0C\u53EA\u80FD\u7528\u300C\u5728\u7EBF\u4FEE\u6539\u300D\u6539", { h: sections[k].heading }));
+        continue;
+      }
+      if (touched.has(k)) continue;
+      if (c.remove === true) {
+        next[k].removed = true;
+        touched.add(k);
+        continue;
+      }
+      const text2 = clean(c.text);
+      if (text2.length > SUMMARY_SECTION_EDIT_MAX) {
+        skip((0, import_i18n12.t)("\u6539\u5B8C\u7684\u300C{h}\u300D\u8D85\u8FC7 {n} \u5B57\uFF0C\u6CA1\u6709\u91C7\u7528", { h: sections[k].heading, n: SUMMARY_SECTION_EDIT_MAX }));
+        continue;
+      }
+      if (text2 && text2 !== sections[k].body) rewrite(k, text2);
+      continue;
+    }
+    if (String(c.section ?? "").trim().toLowerCase() !== "new") {
+      skip((0, import_i18n12.t)("AI \u6307\u7684\u7AE0\u8282\u5BF9\u4E0D\u4E0A\uFF0C\u90A3\u4E00\u5904\u6CA1\u6709\u6539"));
+      continue;
+    }
+    const rawHeading = textOf(c.heading, 40).replace(/^#+\s*/, "");
+    const heading = guard(rawHeading, allowed);
+    if (rawHeading && !heading) {
+      dropped += 1;
+      continue;
+    }
+    const text = clean(c.text);
+    if (!heading || !text) continue;
+    if (text.length > SUMMARY_SECTION_EDIT_MAX) {
+      skip((0, import_i18n12.t)("\u65B0\u7AE0\u8282\u300C{h}\u300D\u8D85\u8FC7 {n} \u5B57\uFF0C\u6CA1\u6709\u91C7\u7528", { h: heading, n: SUMMARY_SECTION_EDIT_MAX }));
+      continue;
+    }
+    const same = sections.findIndex((x, n) => x.heading === heading && !readOnly[n] && !touched.has(n));
+    if (same >= 0) {
+      rewrite(same, text);
+      continue;
+    }
+    if (sections.length + adds.length >= SUMMARY_MAX_SECTIONS) {
+      skip((0, import_i18n12.t)("\u7AE0\u8282\u5DF2\u7ECF\u6709 {n} \u4E2A\uFF0C\u4E0D\u80FD\u518D\u52A0", { n: SUMMARY_MAX_SECTIONS }));
+      continue;
+    }
+    const g = guardNumbers(text, allowed);
+    dropped += g.dropped;
+    if (g.text) adds.push({ after: idxOf(c.after), heading, body: g.text });
+  }
+  let keptAll = false;
+  if (!adds.length && next.every((x) => x.removed)) {
+    keptAll = true;
+    for (const [k, x] of next.entries()) {
+      if (x.removed) {
+        x.removed = false;
+        touched.delete(k);
+      }
+    }
+  }
+  const result = [];
+  const pushAdds = (after) => {
+    for (const a of adds) if (a.after === after) result.push({ heading: a.heading, body: a.body });
+  };
+  next.forEach((x, k) => {
+    if (!x.removed) result.push({ heading: x.heading, body: x.body });
+    pushAdds(k);
+  });
+  pushAdds(-1);
+  const out = { reply: keptAll ? (0, import_i18n12.t)("\u4E0D\u80FD\u628A\u6240\u6709\u7AE0\u8282\u90FD\u5220\u6389\uFF0C\u5220\u9664\u6CA1\u6709\u505A\u3002") : reply };
+  const markdown = joinReport(head2, result);
+  if (markdown !== joinReport(head2, sections)) {
+    out.markdown = markdown;
+    out.changes = [
+      ...[...touched].sort((a, b) => a - b).map((k) => ({ heading: sections[k].heading, kind: next[k].removed ? "remove" : "edit" })),
+      ...adds.map((a) => ({ heading: a.heading, kind: "add" }))
+    ];
+  }
+  if (dropped) out.dropped = dropped;
+  if (skipped.length) out.skipped = skipped;
+  if (!out.markdown && !keptAll && attempted) {
+    out.reply = skipped.length || dropped ? (0, import_i18n12.t)("\u8FD9\u6B21\u6CA1\u6709\u6539\u6210\uFF0C\u539F\u62A5\u544A\u6CA1\u52A8\u3002") : (0, import_i18n12.t)("\u6539\u5B8C\u548C\u539F\u6765\u4E00\u6837\uFF0C\u539F\u62A5\u544A\u6CA1\u52A8\u3002");
+  }
+  if (!out.markdown && !out.reply) out.reply = (0, import_i18n12.t)("\u6CA1\u6709\u9700\u8981\u6539\u7684\u5730\u65B9");
   return out;
 }
 function codePrecheckItems(i) {
@@ -21614,10 +21810,14 @@ ${note}` : ""),
       const me = this.me(c);
       const markdown = String(p.markdown ?? "");
       if (!markdown.trim()) throw new Error((0, import_i18n22.t)("\u603B\u7ED3\u62A5\u544A\u4E0D\u80FD\u4E3A\u7A7A"));
+      if (this.summaryJobs.has(String(p.id))) throw new Error((0, import_i18n22.t)("\u603B\u7ED3\u62A5\u544A\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
       const summary = this.store.update((st) => {
         const pj = this.findProject(st, p.id);
         assertSummaryEditable(pj, me.id);
         if (!pj.summary) throw new Error((0, import_i18n22.t)("\u603B\u7ED3\u62A5\u544A\u8FD8\u6CA1\u6709\u751F\u6210\u597D"));
+        if (typeof p.basedOn === "string" && p.basedOn !== pj.summary.markdown) {
+          throw new Error((0, import_i18n22.t)("\u603B\u7ED3\u62A5\u544A\u521A\u88AB\u6539\u8FC7\uFF0C\u8FD9\u4EFD\u4FEE\u6539\u662F\u6309\u6539\u4E4B\u524D\u7684\u5185\u5BB9\u5199\u7684\uFF0C\u6CA1\u6709\u4FDD\u5B58\uFF1B\u8BF7\u5237\u65B0\u540E\u518D\u6539\u4E00\u6B21"));
+        }
         pj.summary.markdown = markdown.slice(0, 2e5);
         pj.summary.editedAt = c.now;
         return pj.summary;
@@ -22706,6 +22906,31 @@ ${note}` : ""),
       };
       const history = (Array.isArray(p.history) ? p.history : []).slice(-4).map((h) => ({ q: str2(h?.q ?? h?.question, 500), a: str2(h?.a ?? h?.answer, 600) })).filter((h) => !!h.q);
       return reviseMinutes({ meeting: m.title, segs: this.assistSegs(m), instruction, history, base, llm: this.llm });
+    },
+    /**
+     * 用一句话改项目总结报告（2.4.0，项目负责人、结项中，权限同「在线修改」）：只出草稿，点「应用」走 project.summary.save。
+     * base = 还没应用的草稿（接着改）；模型能用的事实和能写的数字，和生成总结时同一份材料。
+     */
+    "assist.project.summary.revise": async (c, p) => {
+      const me = this.me(c);
+      const s = this.s();
+      const pj = this.findProject(s, p.id);
+      assertSummaryEditable(pj, me.id);
+      if (this.summaryJobs.has(pj.id)) throw new Error((0, import_i18n22.t)("\u603B\u7ED3\u62A5\u544A\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
+      if (!pj.summary) throw new Error((0, import_i18n22.t)("\u603B\u7ED3\u62A5\u544A\u8FD8\u6CA1\u6709\u751F\u6210\u597D"));
+      const instruction = str2(p.instruction, 500);
+      if (!instruction) throw new Error((0, import_i18n22.t)("\u8BF7\u8BF4\u4E00\u4E0B\u8981\u600E\u4E48\u6539"));
+      const base = typeof p.base === "string" && p.base.trim() ? p.base.slice(0, 2e5) : pj.summary.markdown;
+      const history = (Array.isArray(p.history) ? p.history : []).slice(-4).map((h) => ({ q: str2(h?.q ?? h?.question, 500), a: str2(h?.a ?? h?.answer, 600) })).filter((h) => !!h.q);
+      const material = projectSummaryMaterial({
+        project: pj,
+        meetings: s.meetings.filter((m) => meetingProjectIds(m).includes(pj.id)),
+        tasks: s.tasks.filter((t) => t.projectId === pj.id),
+        org: s.org,
+        // 材料按报告生成那一刻算（「项目周期 … 至」那天），和报告里写的对得上
+        now: pj.summary.generatedAt || c.now
+      });
+      return reviseSummary({ project: pj.name, facts: material.factsText, saved: pj.summary.markdown, base, instruction, history, llm: this.llm });
     },
     /** 终审前检查（主持人，纪要在等终审时）：被说「不是我」的段、认人没把握的组 + AI 找的决议没负责人 / 日期数字对不上 */
     "assist.meeting.precheck": async (c, p) => {

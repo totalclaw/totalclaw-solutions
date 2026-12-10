@@ -408,6 +408,39 @@ export function minutesRevisePrompt(i: { meeting: string; summary: string; topic
 }
 
 /**
+ * kind = summary-revise（assist.project.summary.revise，2.4.0）：项目负责人用一句话改项目总结报告，只出草稿，点「应用」才保存。
+ * 报告按「## 小标题」分成章节（S1、S2…），模型只回要改的章节：改写（section + text）、新增（section="new" + heading + after）、
+ * 删除（section + remove）。没改的章节代码原样保留；章节正文里材料没有的数字由 guardNumbers 整句删掉。
+ */
+export function summaryRevisePrompt(i: { project: string; facts: string; sections: string; history: string; instruction: string }): string {
+  return [
+    assistMarker('summary-revise'),
+    'You help the project owner revise the project summary report. The report is split into sections S1, S2, ... by its "##" headings.',
+    'Change ONLY what the instruction asks for. Return only the sections you change; every other section stays exactly as it is.',
+    'Rules:',
+    '1. Write in the language of the existing report. Keep Markdown (lists, tables, bold). Do not put "#" or "##" headings inside a section text.',
+    '2. Use only facts from the project material and the current report. Never invent numbers, dates, names, causes or results. If the material does not say something, do not write it.',
+    '3. To rewrite a section: { "section": "S3", "text": <the FULL new text of that section> }.',
+    '   To add a section: { "section": "new", "heading": <short heading>, "after": <section id it goes after, or null for the end>, "text": <text> }.',
+    '   To delete a section: { "section": "S4", "remove": true }. Sections marked (read only) must not be changed.',
+    '4. If the instruction is not about changing the report (for example a question), or it cannot be done with the material, set "unsupported": true and explain briefly in "reply".',
+    '5. "reply" is one or two short sentences, in the language of the instruction, saying what you changed.',
+    '',
+    'Output: ONLY a JSON object, no markdown fence:',
+    '{ "reply": <string>, "changes": [ { "section": <string>, "heading": <string or null>, "after": <string or null>, "text": <string or null>, "remove": <true or false> } ], "unsupported": <true or false> }',
+    '',
+    `Project: ${i.project}`,
+    'Project material (JSON):',
+    i.facts,
+    'Current report sections:',
+    i.sections,
+    ...(i.history ? ['Earlier requests in this conversation:', i.history] : []),
+    'Instruction:',
+    i.instruction,
+  ].join('\n');
+}
+
+/**
  * kind = review-precheck（assist.meeting.precheck）：终审前检查。决议按 1. 2. 编号，原话按 #序号。
  * 模型返回：{ "items": [ { "kind": "decision_no_owner" | "date_conflict" | "number_conflict" | "other", "text": <一句话>, "segs": [<序号>], "decision": <决议序号或 null> } ] }
  * 一条既没有核对得上的序号、也没有有效的决议序号 → 丢掉。「认人没把握」「被说不是我」由代码判，不在这里。

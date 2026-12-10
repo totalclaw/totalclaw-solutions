@@ -1010,6 +1010,24 @@ export interface MmAssistMinutesRevision {
   unsupported?: boolean;
 }
 
+/**
+ * assist.project.summary.revise { id, instruction, base?, history? } → 用一句话改项目总结报告（2.4.0，kind=summary-revise）。
+ * 只出草稿：markdown 有值才表示要改（没值 = 不改）；点「应用」走 project.summary.save。权限同在线修改总结（项目负责人、结项中）。
+ */
+export interface MmAssistSummaryRevision {
+  reply: string;
+  /** 改好的整份正文 */
+  markdown?: string;
+  /** 这次改了哪些章节（会话里列「改了什么」） */
+  changes?: Array<{ heading: string; kind: 'edit' | 'add' | 'remove' }>;
+  /** 带了材料里没有的数字、整句删掉的句子数 */
+  dropped?: number;
+  /** 没改成的地方和原因（只读的长章节、改完超长、章节对不上等） */
+  skipped?: string[];
+  /** 要求不是改报告（比如是在提问），或做不到 */
+  unsupported?: boolean;
+}
+
 /** 终审前检查的一条 */
 export interface MmAssistPrecheckItem {
   kind: 'decision_no_owner' | 'date_conflict' | 'number_conflict' | 'speaker_uncertain' | 'segment_disputed' | 'other';

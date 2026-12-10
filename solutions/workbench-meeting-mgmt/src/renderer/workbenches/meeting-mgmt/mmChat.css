@@ -1,0 +1,76 @@
+/*
+ * 会话助手的共用样式（纪要助手 MinutesAsk、总结助手 SummaryAsk）。
+ * 组件里用 <style scoped src="./mmChat.css">：每个组件各自加作用域，选择器优先级和写在组件里一样。
+ */
+.mm-mchat { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; min-width: 0; min-height: 0; height: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-5); background: var(--color-bg-card); overflow: hidden; }
+.mm-mchat__head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 14px; border-bottom: 1px solid var(--color-border-subtle, var(--color-border)); background: color-mix(in srgb, var(--color-brand) 4%, var(--color-bg-card)); }
+.mm-mchat__ico { width: 30px; height: 30px; flex: none; border-radius: var(--radius-4); display: grid; place-items: center; background: color-mix(in srgb, var(--color-brand) 14%, transparent); color: var(--color-brand); font-size: 16px; }
+.mm-mchat__title { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.mm-mchat__title h4 { margin: 0; font-size: 14px; font-weight: 700; }
+.mm-mchat__title small { font-size: 11.5px; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-mchat__tag { padding: 0 6px; border-radius: var(--radius-2); font-size: 11px; line-height: 18px; font-weight: 600; color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 12%, transparent); white-space: nowrap; }
+.mm-mchat__icon { width: 28px; height: 28px; flex: none; border: none; border-radius: var(--radius-3); background: transparent; color: var(--color-text-secondary); cursor: pointer; display: grid; place-items: center; font-size: 15px; }
+.mm-mchat__icon:hover:not(:disabled) { background: var(--color-bg-hover); color: var(--color-text-primary); }
+.mm-mchat__icon:disabled { opacity: .45; cursor: default; }
+
+.mm-mchat__list { overflow-y: auto; overscroll-behavior: contain; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 160px; }
+.mm-mchat__intro { display: grid; gap: 8px; }
+.mm-mchat__intro p { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--color-text-secondary); }
+.mm-mchat__label { font-size: 12px; color: var(--color-text-secondary); }
+.mm-mchat__examples { display: grid; gap: 6px; }
+.mm-mchat__ex {
+  display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 6px 10px; border-radius: var(--radius-4); text-align: start;
+  border: 1px solid color-mix(in srgb, var(--color-brand) 25%, var(--color-border)); background: color-mix(in srgb, var(--color-brand) 4%, var(--color-bg-card));
+  color: var(--color-text-primary); font: inherit; font-size: 12.5px; cursor: pointer;
+}
+.mm-mchat__ex i { color: var(--color-brand); }
+.mm-mchat__ex:hover:not(:disabled) { border-color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 9%, var(--color-bg-card)); }
+.mm-mchat__ex:disabled { opacity: .55; cursor: default; }
+
+.mm-mchat__msg { max-width: 92%; display: grid; gap: 6px; }
+.mm-mchat__msg p { margin: 0; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mm-mchat__msg.me { align-self: flex-end; padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: var(--color-brand); color: var(--color-on-accent, #fff); }
+[dir='rtl'] .mm-mchat__msg.me { border-radius: 14px 14px 14px 4px; }
+.mm-mchat__kind { justify-self: start; padding: 0 6px; border-radius: var(--radius-2); font-size: 10.5px; line-height: 16px; font-weight: 700; background: color-mix(in srgb, #fff 22%, transparent); }
+.mm-mchat__msg.ai { align-self: flex-start; padding: 10px 12px; border-radius: 14px 14px 14px 4px; background: var(--color-bg-hover); color: var(--color-text-primary); }
+[dir='rtl'] .mm-mchat__msg.ai { border-radius: 14px 14px 4px 14px; }
+.mm-mchat__msg.ai.err { background: color-mix(in srgb, var(--color-danger) 8%, var(--color-bg-card)); }
+.mm-mchat__msg.busy p { display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-secondary); font-size: 12.5px; }
+.mm-mchat__err { display: flex; align-items: center; gap: 6px; color: var(--color-danger); }
+.mm-mchat__plain { color: var(--color-text-secondary); }
+.mm-mchat__changes { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 12px; color: var(--color-text-secondary); }
+.mm-mchat__changes li { display: flex; align-items: baseline; gap: 6px; }
+.mm-mchat__changes i { font-size: 6px; color: var(--color-brand); transform: translateY(-2px); }
+.mm-mchat__state { justify-self: start; padding: 0 8px; border-radius: var(--radius-pill); font-size: 11.5px; line-height: 20px; font-weight: 600; }
+.mm-mchat__state.pending { background: color-mix(in srgb, var(--color-warning) 15%, transparent); color: var(--color-warning); }
+.mm-mchat__state.applied { background: color-mix(in srgb, var(--color-success) 14%, transparent); color: var(--color-success); }
+.mm-mchat__state.discarded, .mm-mchat__state.replaced { background: var(--color-bg-card); color: var(--color-text-muted); }
+
+.mm-mchat__pending { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid color-mix(in srgb, var(--color-warning) 35%, var(--color-border)); background: color-mix(in srgb, var(--color-warning) 8%, var(--color-bg-card)); font-size: 12.5px; }
+.mm-mchat__pending > i { color: var(--color-warning); }
+.mm-mchat__pending .ss-btn { display: inline-flex; align-items: center; gap: 4px; }
+.mm-mchat__applyerr { margin: 0; padding: 6px 12px; display: flex; align-items: center; gap: 6px; color: var(--color-danger); font-size: 12.5px; }
+
+.mm-mchat__bar { display: grid; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--color-border-subtle, var(--color-border)); }
+.mm-mchat__modes { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.mm-mchat__modes button { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: var(--radius-pill); border: 1px solid var(--color-border); background: var(--color-bg-card); color: var(--color-text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
+.mm-mchat__modes button.on { border-color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 10%, var(--color-bg-card)); color: var(--color-brand); font-weight: 700; }
+.mm-mchat__auto { font-size: 11.5px; color: var(--color-text-muted); margin-inline-start: 4px; }
+.mm-mchat__input { display: flex; align-items: flex-end; gap: 8px; }
+.mm-mchat__input textarea {
+  flex: 1; min-width: 0; min-height: 38px; max-height: 120px; resize: none; box-sizing: border-box; padding: 9px 12px; border-radius: 19px;
+  border: 1px solid var(--color-border); background: var(--color-bg-input, var(--color-bg-card)); color: var(--color-text-primary); font: inherit; font-size: 13px; line-height: 1.5; outline: none;
+}
+.mm-mchat__input textarea:focus { border-color: var(--color-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 14%, transparent); }
+.mm-mchat__send { width: 38px; height: 38px; flex: none; border-radius: 50%; border: none; cursor: pointer; display: grid; place-items: center; font-size: 16px; background: var(--color-brand); color: var(--color-on-accent, #fff); transition: filter .15s, opacity .15s; }
+.mm-mchat__send:hover:not(:disabled) { filter: brightness(1.08); }
+.mm-mchat__send:disabled { opacity: .4; cursor: default; }
+[dir='rtl'] .mm-mchat__send i { transform: scaleX(-1); }
+
+.mm-grow { flex: 1; }
+.mm-cites { display: flex; flex-wrap: wrap; gap: 4px; }
+.mm-cite { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; padding: 1px 8px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-bg-card); color: var(--color-text-secondary); font: inherit; font-size: 12px; line-height: 20px; cursor: pointer; }
+.mm-cite:hover, .mm-cite:focus-visible { color: var(--color-brand); border-color: color-mix(in srgb, var(--color-brand) 50%, var(--color-border)); outline: none; }
+.mm-cite q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; color: var(--color-text-primary); }
+.spin { animation: mm-mchat-spin 1s linear infinite; }
+@keyframes mm-mchat-spin { to { transform: rotate(360deg); } }

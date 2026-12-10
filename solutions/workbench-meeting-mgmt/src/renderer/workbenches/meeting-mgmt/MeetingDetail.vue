@@ -93,24 +93,12 @@
         <i class="ri-lock-line"></i>{{ d.projectStatus === 'archived' ? $t('项目已归档，会议只读') : $t('项目结项中，会议只读') }}
       </p>
 
-      <!-- 当前环节的操作横幅 -->
+      <!-- 当前环节的提示条：只说这一步要做什么（2.4.0：按钮挪到底部固定操作条，先看内容再操作） -->
       <div v-if="banner" class="mm-banner" :class="banner.tone" data-test="mm-meeting-banner">
         <span class="mm-banner__icon"><i :class="banner.icon"></i></span>
         <div class="mm-banner__text">
           <strong>{{ banner.title }}</strong>
           <small v-if="banner.desc">{{ banner.desc }}</small>
-        </div>
-        <div v-if="banner.actions.length" class="mm-banner__ops">
-          <button
-            v-for="a in banner.actions"
-            :key="a.key"
-            type="button"
-            class="mm-btn"
-            :class="a.kind"
-            :disabled="!!busy"
-            :data-test="`mm-action-${a.key}`"
-            @click="runAction(a.key)"
-          ><i v-if="busy === a.key" class="ri-loader-4-line spin"></i>{{ a.label }}</button>
         </div>
       </div>
       <!-- 指认 / 更正发言人：从提示条右侧按钮打开的弹窗 -->
@@ -174,7 +162,7 @@
                 <MinutesPanel view="topics" :detail="previewDetail" :anchor="anchor" :anchor-seq="anchorSeq" @changed="onChildChanged" />
               </div>
             </section>
-            <aside v-if="m.segments.length" class="mm-mwrap__chat">
+            <aside v-if="m.segments.length" ref="minutesChatEl" class="mm-mwrap__chat">
               <MinutesAsk :detail="d" :can-revise="canReviseMinutes" @jump="jumpTo" @preview="minutesPreview = $event" @changed="onChildChanged" />
             </aside>
           </div>
@@ -253,7 +241,7 @@
             <!-- 发言人核对本人发言前，可以让 AI 先过一遍（只出要点和核对建议，确认还是点上面的「确认我的发言」） -->
             <SpeakerBriefAssist v-if="canBrief" :detail="d" @jump="jumpTo" />
             <p v-if="!m.segments.length" class="mm-dt__empty">{{ $t('还没有转写内容') }}</p>
-            <MinutesPanel v-else view="speeches" :detail="d" :anchor="anchor" :anchor-seq="anchorSeq" @changed="onChildChanged" />
+            <MinutesPanel v-else view="speeches" :detail="d" :anchor="anchor" :anchor-seq="anchorSeq" @changed="onChildChanged" @seen="speechSeen = $event" />
           </template>
 
           <!-- 终审已经过了：留一条记录 -->
@@ -302,6 +290,25 @@
           </section>
         </div>
       </div>
+
+      <!--
+        底部固定操作条（2.4.0，和任务详情、方案的停靠栏一个标准）：这一步能点的按钮都在这里，不夹在内容中间。
+        「确认我的发言」「审核通过」只在看着对应内容时给（先看后做）；在别的环节时换成「去核对我的发言」「去终审」。
+      -->
+      <footer v-if="dockActions.length" ref="dockEl" class="mm-dt__dock" data-test="mm-meeting-dock">
+        <span class="mm-dt__dockcap" :class="{ ok: seenAll }" data-test="mm-meeting-dock-cap">{{ dockCap }}</span>
+        <span class="mm-grow"></span>
+        <button
+          v-for="a in dockActions"
+          :key="a.key"
+          type="button"
+          class="ss-btn"
+          :class="{ primary: a.kind === 'primary', ghost: a.kind === 'plain' }"
+          :disabled="!!busy"
+          :data-test="`mm-action-${a.key}`"
+          @click="runAction(a.key)"
+        ><i :class="busy === a.key ? 'ri-loader-4-line spin' : actionIcon(a.key)" aria-hidden="true"></i>{{ a.label }}</button>
+      </footer>
     </template>
   </section>
 </template>
@@ -338,6 +345,7 @@ import UploadPanel from './UploadPanel.vue';
 import SpeakerAssignDialog from './SpeakerAssignDialog.vue';
 import MinutesDraftSide from './MinutesDraftSide.vue';
 import MinutesPanel from './MinutesPanel.vue';
+import { useFitAboveDock } from './useFitAboveDock';
 import MinutesAsk from './MinutesAsk.vue';
 import SpeakerBriefAssist from './SpeakerBriefAssist.vue';
 import ReviewPrecheck from './ReviewPrecheck.vue';
@@ -345,7 +353,7 @@ import PlanPanel from './PlanPanel.vue';
 import { askApproveStale, mmConfirm } from './mmConfirm';
 
 type StageKey = 'upload' | 'process' | 'confirm' | 'review' | 'final' | 'plan' | 'dispatched';
-type ActionKey = 'pick' | 'retry' | 'confirm' | 'approve' | 'generate' | 'none' | 'goPlan' | 'goTasks' | 'openSpeakers' | 'goConfirm' | 'reprocess' | 'exportAudio' | 'cancel' | 'proxy';
+type ActionKey = 'pick' | 'retry' | 'confirm' | 'approve' | 'generate' | 'none' | 'goPlan' | 'goTasks' | 'openSpeakers' | 'goConfirm' | 'goReview' | 'reprocess' | 'exportAudio' | 'cancel' | 'proxy';
 
 const STAGE_KEYS = MEETING_STEPS.map((s) => s.key as StageKey);
 /**
@@ -633,6 +641,33 @@ watch(() => d.value?.meeting.status, (cur, before) => {
   if (before === 'pending_assign' || !(cur === 'pending_confirm' || cur === 'pending_review')) speakersOpen.value = false;
 });
 
+/** 发言确认里本人发言已经看过几段（MinutesPanel 报上来；只是提示，不拦确认） */
+const speechSeen = ref<{ seen: number; total: number } | null>(null);
+watch([() => d.value?.meeting.id, stage], () => { speechSeen.value = null; });
+/** 底部操作条上的按钮 = 提示条这一步的动作；确认 / 审核通过只在看着对应内容时给，别处换成「去…」 */
+const dockActions = computed<Banner['actions']>(() => (banner.value?.actions ?? []).map((a) => {
+  if (a.key === 'confirm' && stage.value !== 'confirm') return { key: 'goConfirm' as const, label: i18nT('去核对我的发言'), kind: 'primary' as const };
+  if (a.key === 'approve' && stage.value !== 'review') return { key: 'goReview' as const, label: i18nT('去终审'), kind: 'primary' as const };
+  return a;
+}));
+const seenAll = computed(() => !!speechSeen.value && speechSeen.value.seen >= speechSeen.value.total);
+/** 操作条左边一句：在核对本人发言时写看过几段，其余写「你现在可以」 */
+const dockCap = computed(() => {
+  const v = speechSeen.value;
+  if (v && dockActions.value.some((a) => a.key === 'confirm')) {
+    return v.seen >= v.total ? i18nT('你的 {n} 段发言都看过了', { n: v.total }) : i18nT('已看过 {a} / {b} 段', { a: v.seen, b: v.total });
+  }
+  return i18nT('你现在可以');
+});
+const ACTION_ICON: Partial<Record<ActionKey, string>> = {
+  pick: 'ri-upload-2-line', retry: 'ri-refresh-line', cancel: 'ri-close-circle-line', confirm: 'ri-check-double-line', approve: 'ri-file-shield-2-line',
+  generate: 'ri-list-check-3', none: 'ri-flag-line', openSpeakers: 'ri-user-search-line', goConfirm: 'ri-chat-check-line', goReview: 'ri-file-search-line',
+  goPlan: 'ri-user-star-line', goTasks: 'ri-checkbox-circle-line',
+};
+function actionIcon(k: ActionKey): string {
+  return ACTION_ICON[k] || 'ri-arrow-right-line';
+}
+
 const banner = computed<Banner | null>(() => {
   const b = stageBanner.value;
   if (!b || !canCorrectSpeakers.value) return b;
@@ -674,14 +709,14 @@ const stageBanner = computed<Banner | null>(() => {
       const c = dt.confirm;
       if (myConf.value?.status === 'pending') {
         const returned = myConf.value.returnedAt ? i18nT('主持人退回了你的发言：{note}。改完后重新确认。', { note: myConf.value.returnNote || i18nT('（没有写原因）') }) : '';
-        return { tone: returned ? 'warn' : 'brand', icon: 'ri-chat-check-line', title: i18nT('请核对你的 {n} 段发言', { n: mySegCount.value }), desc: returned || i18nT('在「发言确认」里核对，有误直接修改；没问题就点「确认我的发言」'), actions: act('confirm', i18nT('确认我的发言')) };
+        return { tone: returned ? 'warn' : 'brand', icon: 'ri-chat-check-line', title: i18nT('请核对你的 {n} 段发言', { n: mySegCount.value }), desc: returned || i18nT('在下面「我的发言」里逐段核对：有误直接修改，不是你说的标「这段不是我」；核对完点底部的「确认我的发言」'), actions: act('confirm', i18nT('确认我的发言')) };
       }
       if (myConf.value?.status === 'confirmed') return { tone: 'ok', icon: 'ri-check-double-line', title: i18nT('你已确认本人发言'), desc: i18nT('其他发言人确认中（{a}/{b}），全部确认后进入主持人终审', { a: c.done, b: c.total }), actions: [] };
       return { tone: 'brand', icon: 'ri-chat-check-line', title: i18nT('发言人确认中 {a}/{b}', { a: c.done, b: c.total }), desc: my.isHost ? i18nT('全部确认后自动进入你的终审；超时未确认的系统自动催办') : i18nT('全部确认后进入主持人终审'), actions: stage.value === 'confirm' ? [] : [{ key: 'goConfirm', label: i18nT('查看确认进度'), kind: 'soft' }] };
     }
     case 'pending_review':
       return my.isHost
-        ? { tone: 'brand', icon: 'ri-check-line', title: i18nT('{n} 位发言人已全部确认，等你终审', { n: dt.confirm.total }), desc: i18nT('可直接修改任意段落，或把某段退回给指定发言人（只有被退回的人需要重新确认）'), actions: act('approve', i18nT('审核通过')) }
+        ? { tone: 'brand', icon: 'ri-check-line', title: i18nT('{n} 位发言人已全部确认，等你终审', { n: dt.confirm.total }), desc: i18nT('先看下面的检查结果和纪要：可直接修改任意段落，或把某段退回给指定发言人（只有被退回的人需要重新确认）；没问题点底部的「审核通过」'), actions: act('approve', i18nT('审核通过')) }
         : wait(i18nT('发言人已全部确认，等待主持人 {name} 终审', { name: host }));
     case 'finalized':
       return my.isHost
@@ -844,6 +879,7 @@ async function runAction(key: ActionKey): Promise<void> {
   if (key === 'goTasks') { pickStage('dispatched'); return; }
   if (key === 'openSpeakers') { speakersOpen.value = true; return; }
   if (key === 'goConfirm') { pickStage('confirm'); return; }
+  if (key === 'goReview') { pickStage('review'); return; }
   if (!d.value || busy.value) return;
   const id = d.value.meeting.id;
   const rev = d.value.my.confirmRev;
@@ -940,6 +976,10 @@ watch(wide, (v) => emit('wide', v), { immediate: true });
 const planSplit = ref(false);
 const tabsStuck = computed(() => wide.value && planSplit.value);
 const headEl = ref<HTMLElement | null>(null);
+const minutesChatEl = ref<HTMLElement | null>(null);
+const dockEl = ref<HTMLElement | null>(null);
+// 纪要助手的输入框始终停在底部操作条上面（终审时有「审核通过」那一条）
+useFitAboveDock(minutesChatEl, dockEl);
 const headH = ref(0);
 const stuckStyle = computed(() => (headH.value ? { '--mm-dt-head-h': `${headH.value}px` } : undefined));
 let stuckRo: ResizeObserver | null = null;
@@ -1053,7 +1093,21 @@ button.mm-steps__btn:focus-visible { outline: 2px solid var(--color-brand); outl
 .mm-banner__text { flex: 1; min-width: 220px; display: grid; gap: 2px; }
 .mm-banner__text strong { font-size: 14px; font-weight: 650; }
 .mm-banner__text small { color: var(--color-text-secondary); font-size: 12.5px; line-height: 1.55; }
-.mm-banner__ops { display: flex; gap: 8px; flex-wrap: wrap; }
+/*
+  底部固定操作条（2.4.0）：和「方案」的停靠栏同一个做法 —— 粘在滚动区域底边（会议详情自己滚），左右撑到卡片边（卡片左右内边距 26px）。
+  bottom 是 -26px：sticky 的参照范围不含滚动容器的内边距，写 0 会停在离底边 26px 的地方。
+*/
+.mm-dt__dock {
+  position: sticky; bottom: -26px; z-index: 3; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0;
+  margin: 0 -26px -26px; padding: 12px 26px 14px;
+  background: color-mix(in srgb, var(--color-bg-card) 94%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--mm-line-soft, var(--color-border-subtle)); border-radius: 0 0 var(--radius-6) var(--radius-6);
+  box-shadow: 0 -10px 20px -16px color-mix(in srgb, var(--color-text-primary) 28%, transparent);
+}
+.mm-dt__dockcap { font-size: 12.5px; color: var(--color-text-secondary); }
+.mm-dt__dockcap.ok { color: var(--color-success); font-weight: 600; }
+.mm-dt__dock .ss-btn { display: inline-flex; align-items: center; gap: 4px; }
 .mm-banner.ok { border-color: color-mix(in srgb, var(--color-success) 24%, var(--color-border-subtle)); background: color-mix(in srgb, var(--color-success) 4.5%, var(--color-bg-card)); }
 .mm-banner.ok .mm-banner__icon { color: var(--color-success); }
 .mm-banner.warn { border-color: color-mix(in srgb, var(--color-warning) 26%, var(--color-border-subtle)); background: color-mix(in srgb, var(--color-warning) 5%, var(--color-bg-card)); }
@@ -1085,7 +1139,8 @@ button.mm-steps__btn:focus-visible { outline: 2px solid var(--color-brand); outl
 /* 左右并排从 760px 起（1440 宽的窗口、会议列表开着时正文约 820px，也要并排） */
 @container (min-width: 760px) {
   .mm-mwrap.has-chat { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); }
-  .mm-mwrap__chat { position: sticky; top: calc(var(--mm-dt-head-h, 160px) + 12px); height: calc(100vh - var(--mm-dt-head-h, 160px) - 140px); min-height: 420px; max-height: 720px; }
+  /* 高度由 useFitAboveDock 按「顶边 → 底部操作条上沿（没有就是窗口底边）」实时算；这里的只是脚本接管前的初值 */
+  .mm-mwrap__chat { position: sticky; top: calc(var(--mm-dt-head-h, 160px) + 12px); height: 480px; min-height: 320px; max-height: 720px; }
 }
 .mm-mbox { display: grid; gap: 14px; min-width: 0; padding: 16px 18px 18px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-5); background: var(--color-bg-card); transition: border-color .2s, box-shadow .2s; }
 .mm-mbox.previewing { border-color: color-mix(in srgb, var(--color-warning) 55%, var(--color-border)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning) 12%, transparent); }
