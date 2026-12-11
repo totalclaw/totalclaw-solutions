@@ -213,8 +213,9 @@ function ownersOf(t: MmTaskView): Array<{ name: string; deptName?: string }> {
 
 <style scoped>
 .mm-ttable { display: grid; font-size: 13px; overflow-x: auto; }
-.mm-tt__head, .mm-tt__row { display: grid; grid-template-columns: minmax(150px, 2fr) repeat(3, minmax(108px, 1.1fr)) minmax(136px, 156px) minmax(96px, 1fr) minmax(96px, 136px); align-items: center; gap: 12px; padding: 0 14px; min-width: 980px; box-sizing: border-box; }
-.mm-ttable.ops .mm-tt__head, .mm-ttable.ops .mm-tt__row { grid-template-columns: minmax(150px, 2fr) repeat(3, minmax(108px, 1.1fr)) minmax(136px, 156px) minmax(96px, 1fr) minmax(96px, 136px) 52px; min-width: 980px; }
+.mm-tt__head, .mm-tt__row { display: grid; grid-template-columns: minmax(130px, 2fr) repeat(3, minmax(96px, 1.1fr)) minmax(136px, 156px) minmax(88px, 1fr) minmax(88px, 136px); align-items: center; gap: 12px; padding: 0 14px; min-width: 848px; box-sizing: border-box; }
+.mm-ttable.ops .mm-tt__head, .mm-ttable.ops .mm-tt__row { grid-template-columns: minmax(130px, 2fr) repeat(3, minmax(96px, 1.1fr)) minmax(136px, 156px) minmax(88px, 1fr) minmax(88px, 136px) 52px; min-width: 900px; }
+/* 2.5.0 右侧会议助手占了 360px：1440 宽的窗口里任务表约 937px 宽，原来最小 980px 会横向滚 43px。人名、进度、状态列的最小宽度收一点（任务时间列不动：表头筛选值「近 7 天」要完整显示），最小 900px */
 .mm-tt__same { font-style: normal; font-size: 12px; color: var(--color-text-muted); }
 .mm-tt__status { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .mm-tt__row > span { min-width: 0; }

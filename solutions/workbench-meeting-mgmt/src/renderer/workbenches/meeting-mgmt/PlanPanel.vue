@@ -22,13 +22,8 @@
       <p v-else-if="m.status === 'pending_owner'" class="ss-note"><i class="ri-time-line"></i>{{ $t('等待主持人 {name} 指定任务负责人', { name: nameOf(m.hostId) }) }}</p>
       <p v-else-if="m.status === 'plan_confirm' && !detail.my.isPlanOwner" class="ss-note"><i class="ri-time-line"></i>{{ $t('等待任务负责人 {name} 确认方案', { name: ownerNames }) }}</p>
 
-      <!--
-        左右排（2026-12-05，参考「任务目标 | 任务参数」的结构）：能改方案的人（任务负责人、方案待确认）看到左边对话、右边任务清单，
-        两边同时在眼前，AI 一改右边立刻跟着变。宽度不够（方案区域 < 880px）时退回上下排：对话停在底部。
-        对话组件只有一个实例，左右排时用 Teleport 挪进左栏（换排版不丢正在输入的话和进行中的请求）。
-      -->
-      <div ref="workEl" class="mm-plan__work" :class="{ split }" :style="workStyle">
-      <aside v-if="canEdit" v-show="split" ref="sideEl" class="mm-plan__side" data-test="mm-plan-side"></aside>
+      <!-- 2.5.0：原来左边的「和 AI 对话改任务」收进工作台右侧的会议助手（改好的照旧填进这里的清单，还没保存，可撤销） -->
+      <div class="mm-plan__work">
       <div ref="mainEl" class="mm-plan__main" :class="{ compact }">
       <!-- 方案概述 -->
       <div class="mm-plan__summary" :class="{ flash: summaryFlash }" data-test="mm-plan-summary">
@@ -227,9 +222,6 @@
           <span>{{ $t('方案刚被别的任务负责人改过并保存了。你这里还有没保存的修改，继续保存会盖掉对方的版本。') }}</span>
           <button type="button" class="ss-link" data-test="mm-plan-stale-reset" @click="reset">{{ $t('放弃我的修改，看最新的') }}</button>
         </p>
-        <Teleport :to="sideEl" :disabled="!split || !sideEl">
-          <PlanChat :key="m.id" :layout="split ? 'panel' : 'dock'" :meeting-id="m.id" :items="items" :summary="summary" :can-undo="canUndo" @apply="applyRevision" @undo="undoRevision" @support="applySupport" />
-        </Teleport>
         <ul v-if="problems.length && showProblems" class="mm-plan__problems">
           <li v-for="p in problems" :key="p">{{ p }}</li>
         </ul>
@@ -283,16 +275,16 @@ import { useNotificationStore } from '../../stores/notification';
 import { errorMessage, mm } from './shared';
 import { fmtMs, loadPeople, ymd, type MmMeetingDetail, type MmPeople } from './meetingUi';
 import PersonSearchSelect from './PersonSearchSelect.vue';
-import PlanChat from './PlanChat.vue';
 import DateInput from './DateInput.vue';
 import PlanItemSupport from './PlanItemSupport.vue';
 import { dropPlanDraft, getPlanDraft, planKey, setPlanDraft, type PlanRevision } from './planDraft';
 import { scrollParent } from './usePaneFit';
 import { mmConfirm } from './mmConfirm';
+import { useAssistHost, type AssistPlanHost } from './assistBus';
 
-/** stickyTop：会议详情里吸顶的部分（会议头，左右排时还有页签）一共多高 —— 左边对话栏停在它下面 */
+/** stickyTop：会议详情里吸顶的部分（会议头）一共多高 —— 把改过的行滚出来时别停在它下面 */
 const props = withDefaults(defineProps<{ detail: MmMeetingDetail; stickyTop?: number }>(), { stickyTop: 0 });
-const emit = defineEmits<{ (e: 'changed'): void; (e: 'split', v: boolean): void }>();
+const emit = defineEmits<{ (e: 'changed'): void }>();
 
 const notif = useNotificationStore();
 const people = ref<MmPeople>({ depts: [], people: [] });
@@ -378,8 +370,8 @@ function setSupport(x: MmPlanItem, v: string): void {
   else delete x.support;
   dirty.value = true;
 }
-/** 对话框快捷按钮整批生成的结果：按条目 id 填进草稿（那期间被删掉的项跳过），填进去的行闪一下 */
-function applySupport(v: { supports: Record<string, string>; missing: string[] }): void {
+/** 会议助手整批生成的结果：按条目 id 填进草稿（那期间被删掉的项跳过），填进去的行闪一下；返回填进去几项 */
+function applySupport(v: { supports: Record<string, string>; missing: string[] }): number {
   const ids: string[] = [];
   for (const x of items.value) {
     const text = v.supports[x.id];
@@ -387,9 +379,10 @@ function applySupport(v: { supports: Record<string, string>; missing: string[] }
     x.support = text;
     ids.push(x.id);
   }
-  if (!ids.length) return;
+  if (!ids.length) return 0;
   dirty.value = true;
   flash(ids, false);
+  return ids.length;
 }
 /** 侧滑面板里「重新生成这一项」 */
 async function regenSupport(x: MmPlanItem): Promise<void> {
@@ -561,65 +554,20 @@ function undoRevision(): void {
 onBeforeUnmount(() => { if (flashTimer) clearTimeout(flashTimer); });
 
 /*
- * 左右排的几何：
- *   split   —— 方案区域够宽（≥ SPLIT_MIN）且能改方案：左对话、右清单
- *   compact —— 清单栏不够放六列的表（< TABLE_MIN：固定列约 600px，执行事项和交付标准各要 200px）：每项任务排成两行
- *              （执行事项 / 下发给 / 完成时间；交付标准 / 部门）。左右排时右栏一定不够，上下排时多数窗口也不够。
- * 左栏是 sticky 的：顶边停在会议头和页签（吸顶，高度由会议详情用 stickyTop 传进来）下面，高度 = 从它现在的位置到滚动区域（或窗口）底边，
- * 滚动时跟着算，输入框始终在眼前。
- * 进到左右排时自动把两栏对齐到吸顶部分下面（上面的提示条滚出去），这样对话栏一上来就是整栏高；用户自己滚过之后不再动它。
+ * compact —— 清单栏不够放六列的表（< TABLE_MIN：固定列约 600px，执行事项和交付标准各要 200px）：每项任务排成两行
+ *            （执行事项 / 下发给 / 完成时间；交付标准 / 部门）。
+ * 2.5.0：左边的对话栏收进了工作台右侧的会议助手，方案区域不再左右排。
  */
-const SPLIT_MIN = 880;
 const TABLE_MIN = 1000;
-const SIDE_MIN = 180;
-const workEl = ref<HTMLElement | null>(null);
 const dockEl = ref<HTMLElement | null>(null);
-const sideEl = ref<HTMLElement | null>(null);
 const mainEl = ref<HTMLElement | null>(null);
-const rootW = ref(0);
 const mainW = ref(0);
-const sideTop = ref(0);
-const sideH = ref(0);
-/** 对齐到顶之后左栏的高度：两栏所在的格子至少这么高，保证滚得到对齐的位置（任务很少时也是） */
-const sideFullH = ref(0);
-const split = computed(() => canEdit.value && rootW.value >= SPLIT_MIN);
 const compact = computed(() => canEdit.value && mainW.value > 0 && mainW.value < TABLE_MIN);
-/** 上次自动对齐后的滚动位置（-1：还没对齐过）。之后位置变了 = 用户自己滚过（或刚把改动滚出来），就不再自动对齐 */
-let autoTop = -1;
-const workStyle = computed(() => (split.value ? { '--mm-plan-side-top': `${sideTop.value}px`, '--mm-plan-side-h': `${sideH.value}px`, '--mm-plan-work-min': `${sideFullH.value}px` } : undefined));
-// 每次进到左右排（刚打开、窗口拉宽、收起会议列表）都重新对齐一次
-watch(split, (v) => { emit('split', v); if (v) autoTop = -1; }, { immediate: true });
 let geoRo: ResizeObserver | null = null;
-/** pane：会议详情（自己滚）；outer：它外面的页面滚动容器（窗口太矮时详情有最小高度，外层兜底滚） */
+/** pane：会议详情（自己滚）—— 把改过的行滚出来用 */
 let pane: HTMLElement | null = null;
-let outer: HTMLElement | null = null;
-function placeSide(): void {
-  const work = workEl.value;
-  if (!work || !split.value) return;
-  const paneTop = pane ? pane.getBoundingClientRect().top : 0;
-  const bottom = Math.min(pane ? pane.getBoundingClientRect().bottom : window.innerHeight, window.innerHeight) - 14;
-  const top = Math.round(props.stickyTop) + 10;
-  const y = Math.max(work.getBoundingClientRect().top, paneTop + top);
-  sideTop.value = top;
-  // 下限 SIDE_MIN：窗口很矮、又滚回最上面看提示条时，对话栏只剩标题 + 输入框（消息区让出去），输入框仍在屏幕里
-  // 滚到最底时两栏的底边会比可视区域的底边高一点（详情卡片的下内边距），左栏不能伸出两栏所在的格子，否则会被顶上去、上沿钻到页签下面
-  sideH.value = Math.max(SIDE_MIN, Math.floor(Math.min(bottom, Math.max(work.getBoundingClientRect().bottom, y + SIDE_MIN)) - y));
-  sideFullH.value = Math.max(SIDE_MIN, Math.floor(bottom - (paneTop + top)));
-}
-function alignWork(): void {
-  const work = workEl.value;
-  if (!work || !pane || !split.value) return;
-  if (autoTop >= 0 && Math.abs(pane.scrollTop - autoTop) > 1) return;
-  const delta = work.getBoundingClientRect().top - (pane.getBoundingClientRect().top + sideTop.value);
-  if (Math.abs(delta) > 1) pane.scrollTop += delta;
-  autoTop = pane.scrollTop;
-  placeSide();
-}
 function measure(): void {
-  const root = self?.proxy?.$el as HTMLElement | undefined;
-  rootW.value = root?.clientWidth || 0;
   mainW.value = mainEl.value?.clientWidth || 0;
-  placeSide();
 }
 onMounted(() => {
   const root = self?.proxy?.$el as HTMLElement | undefined;
@@ -628,28 +576,71 @@ onMounted(() => {
   if (typeof ResizeObserver === 'undefined') return;
   geoRo = new ResizeObserver(() => measure());
   geoRo.observe(root);
-  if (pane) geoRo.observe(pane);
-  outer = pane ? scrollParent(pane) : null;
-  pane?.addEventListener('scroll', placeSide, { passive: true });
-  outer?.addEventListener('scroll', placeSide, { passive: true });
   window.addEventListener('resize', measure);
   measure();
-  void nextTick(alignWork);
 });
-// 方案出现 / 排版变了 / 吸顶部分高度变了之后，栏宽和左栏位置都要重算
-watch([split, plan, canEdit, () => props.stickyTop], () => {
+// 方案出现 / 能不能改变了之后，清单栏宽度要重量
+watch([plan, canEdit], () => {
   void nextTick(() => {
     if (mainEl.value && geoRo) geoRo.observe(mainEl.value);
     measure();
-    void nextTick(alignWork);
   });
 }, { flush: 'post' });
 onBeforeUnmount(() => {
   geoRo?.disconnect();
   geoRo = null;
-  pane?.removeEventListener('scroll', placeSide);
-  outer?.removeEventListener('scroll', placeSide);
   window.removeEventListener('resize', measure);
+});
+
+// ── 会议助手（2.5.0）：任务负责人改方案时登记为「方案」宿主 ──
+let alive = true;
+onBeforeUnmount(() => { alive = false; });
+/** 整批生成 AI 分析建议（原来方案对话框的快捷按钮）：都有了就全部重新生成，否则只生成还没有的 */
+async function runSupportAll(): Promise<{ done: number; missing: number }> {
+  const titled = items.value.filter((x) => x.title.trim());
+  const lacking = titled.filter((x) => !x.support?.trim());
+  const ids = (lacking.length ? lacking : titled).map((x) => x.id);
+  if (!ids.length) throw new Error(i18nT('先给任务填上执行事项，再生成AI分析建议。'));
+  const r = await mm<{ supports: Record<string, string>; missing: string[] }>('meeting.plan.support', { id: m.value.id, items: items.value, ids });
+  // 回复到达时已经离开了这一页（清单不在眼前）：不悄悄改
+  if (!alive) throw new Error(i18nT('回复到达时你已经离开了执行方案，这次的结果没有套用，请再说一遍。'));
+  const supports = r?.supports || {};
+  const missing = Array.isArray(r?.missing) ? r.missing : [];
+  const done = applySupport({ supports, missing });
+  return { done, missing: ids.length - done };
+}
+/** 会议助手里点「确认并下发」：助手的确认卡就是确认，不再弹一次；出错抛给助手显示 */
+async function dispatchFromAssistant(): Promise<boolean> {
+  showProblems.value = true;
+  if (problems.value.length) throw new Error(i18nT('还有没填完的任务，先补齐再确认'));
+  if (dirty.value && !(await save(true))) throw new Error(error.value || i18nT('方案没保存成功，请重试'));
+  busy.value = 'confirm';
+  error.value = '';
+  try {
+    await mm('meeting.plan.confirm', { id: m.value.id });
+    notif.success(i18nT('方案已确认，任务已下发'));
+    emit('changed');
+    return true;
+  } finally {
+    busy.value = '';
+  }
+}
+let assistHost: AssistPlanHost | null = null;
+useAssistHost('plan', () => {
+  if (!canEdit.value || !plan.value) return null;
+  const id = m.value.id;
+  if (assistHost?.meetingId === id) return assistHost;
+  assistHost = {
+    meetingId: id,
+    draft: () => ({ items: items.value.map((x) => ({ ...x })), summary: summary.value }),
+    apply: (v) => applyRevision(v),
+    undo: () => undoRevision(),
+    canUndo: () => canUndo.value,
+    runSupport: () => runSupportAll(),
+    dispatch: () => dispatchFromAssistant(),
+    problemText: () => (problems.value.length ? i18nT('还有没填完的任务，先补齐再确认') : ''),
+  };
+  return assistHost;
 });
 
 function add(deptId = ''): void {
@@ -759,13 +750,9 @@ onMounted(async () => {
 .mm-plan { display: grid; gap: 12px; min-width: 0; }
 .mm-plan__work { display: grid; gap: 12px; min-width: 0; }
 .mm-plan__main { display: grid; gap: 12px; min-width: 0; align-content: start; }
-/* 左右排：左对话（停在可视区域里，位置和高度由脚本算好）、右任务清单 */
-.mm-plan__work.split { grid-template-columns: clamp(300px, 32%, 400px) minmax(0, 1fr); column-gap: 20px; align-items: start; min-height: var(--mm-plan-work-min, 0px); }
-.mm-plan__side { position: sticky; top: var(--mm-plan-side-top, 0px); height: var(--mm-plan-side-h, 420px); min-width: 0; z-index: 1; }
 /* 按钮栏只在清单这一栏：靠对话栏的一侧少伸一点，靠卡片边的一侧撑到边（用逻辑方向，阿拉伯语从右到左时两栏对调也对） */
-.mm-plan__work.split .mm-plan__dock { margin-inline: -10px -26px; padding-inline: 10px 26px; border-radius: 0; border-end-end-radius: var(--radius-6); }
 /*
-  清单栏不够宽放六列的表时（左右排的右栏一定不够，上下排时多数窗口也不够）：每项任务排成两行——
+  清单栏不够宽放六列的表时（多数窗口都不够）：每项任务排成两行——
   第一行 序号 / 执行事项 / 下发给 / 完成时间，第二行 交付标准 / 换部门 + 删除。表头不要了（格子里有占位提示）。
 */
 .mm-plan__main.compact .mm-plan__table.edit, .mm-plan__main.compact .mm-plan__table.edit tbody { display: block; }

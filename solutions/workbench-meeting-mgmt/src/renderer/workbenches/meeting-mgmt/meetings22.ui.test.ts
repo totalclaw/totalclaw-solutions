@@ -16,7 +16,6 @@ vi.mock('../../composables/useDialog', () => ({ useDialog: () => ({ confirm: dia
 import MeetingDetail from './MeetingDetail.vue';
 import MeetingsTab from './MeetingsTab.vue';
 import MeetingCreateDialog from './MeetingCreateDialog.vue';
-import MinutesAsk from './MinutesAsk.vue';
 import PlanPanel from './PlanPanel.vue';
 import { mmBoot, mmHere, mmNav, resetMmSession } from './shared';
 import { clearPeopleCache, lastMeetingId, toLocalInput, type MmMeetingDetail } from './meetingUi';
@@ -463,55 +462,7 @@ describe('智能体助手：出现条件和对应的已有操作一致，只调 
     }
   });
 
-  it('「问纪要」：有转写内容就有（任何能看的人）；带上最近几轮问答；找不到依据时照答案原样显示；只调 assist.meeting.ask', async () => {
-    bootAs('u3', '孙浩');
-    let n = 0;
-    const h = setup({
-      'meeting.get': () => detailOf(meeting(), {}),
-      'assist.meeting.ask': (p: any) => (++n === 1
-        ? { answer: '赵磊负责，周五前给', citations: [{ segmentId: 'b', quote: '接口文档我周五前给' }], noAnswer: false }
-        : { answer: '纪要里没有提到这件事', citations: [], noAnswer: true }),
-    });
-    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
-    await flushPromises();
-    // 不是主持人也不是发言人，照样能问；问纪要在纪要所处的环节（终审）
-    expect(w.find('[data-test="mm-stage-content"]').attributes('data-stage')).toBe('review');
-    const from = h.calls.length;
-    await w.find('[data-test="mm-assist-ask-input"]').setValue('接口文档谁负责？');
-    await w.find('[data-test="mm-assist-ask-send"]').trigger('click');
-    await flushPromises();
-    expect(h.last('assist.meeting.ask')).toEqual({ id: 'm1', question: '接口文档谁负责？' });
-    expect(w.find('[data-test="mm-assist-ask-answer"]').text()).toBe('赵磊负责，周五前给');
-    await w.find('[data-test="mm-assist-ask"] [data-test="mm-cite-b"]').trigger('click');
-    await flushPromises();
-    expect(w.find('[data-test="mm-seg-b"]').classes()).toContain('hl');
-    // 第二问：带上第一轮
-    await w.find('[data-test="mm-assist-ask-input"]').setValue('预算多少？');
-    await w.find('[data-test="mm-assist-ask-input"]').trigger('keydown', { key: 'Enter' });
-    await flushPromises();
-    // 历史按主进程认的 { q, a } 带（2.3.0 修：原来带的是 question / answer，主进程读不到，上一轮其实没带上）
-    expect(h.last('assist.meeting.ask')).toEqual({ id: 'm1', question: '预算多少？', history: [{ q: '接口文档谁负责？', a: '赵磊负责，周五前给' }] });
-    expect(w.find('[data-test="mm-assist-ask-noanswer"]').text()).toBe('纪要里没有提到这件事');
-    expect(h.writesSince(from)).toEqual([]);
-
-    // 还没有转写内容：没有问纪要
-    setup({ 'meeting.get': () => detailOf(meeting({ status: 'processing', segments: [], process: { stage: 'transcribe', progress: 10 } as any }), { isHost: true }) });
-    const w2 = mountIt(MeetingDetail, { meetingId: 'm1' });
-    await flushPromises();
-    expect(w2.find('[data-test="mm-assist-ask-input"]').exists()).toBe(false);
-  });
-
-  it('「问纪要」换会议时清空', async () => {
-    bootAs('u1', '李娜');
-    setup({ 'assist.meeting.ask': () => ({ answer: '有', citations: [], noAnswer: false }) });
-    const w = mountIt(MinutesAsk, { detail: detailOf(meeting()) });
-    await w.find('[data-test="mm-assist-ask-input"]').setValue('有吗');
-    await w.find('[data-test="mm-assist-ask-send"]').trigger('click');
-    await flushPromises();
-    expect(w.find('[data-test="mm-assist-ask"]').exists()).toBe(true);
-    await w.setProps({ detail: detailOf(meeting({ id: 'm2' })) });
-    expect(w.find('[data-test="mm-assist-ask"]').exists()).toBe(false);
-  });
+  // 「问纪要」两条用例 2.5.0 起挪到 assistant25.ui.test.ts（问会议收进了右侧会议助手）
 
   it('2.4.1：终审不放提示条、环节说明和「终审前检查」，只有纪要 + 底部「审核通过」；已派发不放提示条也没有底部操作条；别的环节提示条照旧', async () => {
     bootAs('u1', '李娜');

@@ -3,9 +3,9 @@
  * 会议智能管理 2.4.0（交互优化 P1）界面用例：
  *   - 会议详情：提示条只说明这一步要做什么，按钮都在底部固定操作条；「确认我的发言」「审核通过」只在看着对应内容时给，
  *     在别的环节换成「去核对我的发言」「去终审」；发言确认里底部写「已看过 x / N 段」（只提示，不拦确认）
- *   - 项目总结：左边报告、右边总结助手（一句话改 → 先预览 → 应用 / 放弃，接着改带草稿）；
- *     「在线修改 / 重新生成 / 审核通过并归档」在底部操作条，助手的修改没应用时先不让点；在线修改时助手收起来；
- *     和纪要助手一样处理两个竞态（放弃时作废正在改的那一句；已保存的报告变了就作废旧草稿）
+ *   - 项目总结：报告整栏；一句话改（2.5.0 起在右侧会议助手里，这里只验报告和助手之间的交接：登记宿主、按草稿预览、锁操作条）；
+ *     「在线修改 / 重新生成 / 审核通过并归档」在底部操作条，助手的修改没应用时先不让点；在线修改时不再接助手
+ *     （对话、竞态的用例在 assistant25.ui.test.ts）
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
@@ -17,7 +17,7 @@ vi.mock('../../composables/useDialog', () => ({ useDialog: () => ({ confirm: dia
 
 import MeetingDetail from './MeetingDetail.vue';
 import ProjectSummary from './ProjectSummary.vue';
-import MinutesAsk from './MinutesAsk.vue';
+import { assistBus, resetAssistBus } from './assistBus';
 import { mmBoot, mmNav } from './shared';
 import { clearPeopleCache, type MmMeetingDetail } from './meetingUi';
 
@@ -60,6 +60,7 @@ afterEach(() => {
   (globalThis as any).IntersectionObserver = realIO;
   document.body.innerHTML = '';
   dialogConfirm.mockClear();
+  resetAssistBus();
 });
 
 function meeting(over: Partial<MmMeeting> = {}): MmMeeting {
@@ -223,224 +224,77 @@ function project(over: Partial<MmProject> = {}): MmProject {
 function mountSummary(props: Record<string, unknown> = {}) {
   return mountIt(ProjectSummary, { project: project(), can: { reviewSummary: true }, members: [], isOwner: true, ...props });
 }
-async function say(w: VueWrapper, text: string) {
-  await w.find('[data-test="mm-summary-chat-input"]').setValue(text);
-  await w.find('[data-test="mm-summary-chat-send"]').trigger('click');
-  await flushPromises();
-}
 const md = (w: VueWrapper) => w.find('[data-test="mm-summary-doc"] .mm-rv__md').text();
 const dockBtns = (w: VueWrapper) => w.findAll('[data-test="mm-summary-dock"] button');
 
-describe('项目总结 · 左正文右助手 + 底部操作条', () => {
-  it('项目负责人审核：说明在上、报告在左、助手在右；三个按钮在底部操作条（不再在正文上面）', () => {
+describe('项目总结 · 报告 + 底部操作条（一句话改在右侧会议助手）', () => {
+  it('项目负责人审核：说明在上、报告整栏、没有内嵌助手；登记为「总结报告」宿主；三个按钮在底部操作条', () => {
     setup({});
     const w = mountSummary();
-    expect(w.find('[data-test="mm-summary-lead"]').text()).toContain('在右边用一句话改');
-    expect(w.find('[data-test="mm-summary-layout"]').classes()).toContain('has-chat');
-    expect(w.find('[data-test="mm-summary-chat"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-summary-lead"]').text()).toContain('右侧会议助手');
+    expect(w.find('[data-test="mm-summary-layout"]').classes()).not.toContain('has-chat');
+    expect(w.find('.mm-psm__chat').exists()).toBe(false);
+    expect(assistBus.summary?.projectId).toBe('p1');
+    expect(assistBus.summary?.saved()).toBe(SAVED);
+    expect(assistBus.summary?.disabledText()).toBe('');
     expect(dockBtns(w).map((b) => b.attributes('data-test'))).toEqual(['mm-summary-edit', 'mm-summary-regen', 'mm-summary-approve']);
     expect(before(w.find('[data-test="mm-summary-doc"]').element, w.find('[data-test="mm-summary-dock"]').element)).toBe(true);
-    expect(w.find('.mm-psm__bar').exists()).toBe(false);
+    w.unmount();
+    wrappers = wrappers.filter((x) => x !== w);
+    expect(assistBus.summary).toBe(null);
   });
 
-  it('不是项目负责人 / 已归档：只读，没有助手、没有操作条', () => {
+  it('不是项目负责人 / 已归档：只读，不登记宿主、没有操作条；别人的草稿预览也不显示', () => {
     setup({});
+    assistBus.summaryPreview = { projectId: 'p1', markdown: REVISED };
     const other = mountSummary({ can: { reviewSummary: false }, isOwner: false });
     expect(other.text()).toContain('总结报告待项目负责人审核');
-    expect(other.find('[data-test="mm-summary-chat"]').exists()).toBe(false);
+    expect(assistBus.summary).toBe(null);
+    expect(other.find('[data-test="mm-summary-previewing"]').exists()).toBe(false);
     expect(other.find('[data-test="mm-summary-dock"]').exists()).toBe(false);
     const archived = mountSummary({ project: project({ status: 'archived' }), can: { reviewSummary: false } });
     expect(archived.text()).toContain('项目已归档');
     expect(archived.find('[data-test="mm-summary-dock"]').exists()).toBe(false);
   });
 
-  it('一句话改 → 左边预览（还没保存）→ 操作条先不让点并说明 → 应用走 project.summary.save', async () => {
-    const h = setup({
-      'assist.project.summary.revise': () => ({ reply: '把建议写具体了。', markdown: REVISED, changes: [{ heading: '总结与建议', kind: 'edit' }], dropped: 1 }),
-      'project.summary.save': () => ({ ok: true }),
-    });
+  it('助手的草稿：报告按它预览（还没保存），操作条先不让点并说明；助手在改时也锁住；草稿是别的项目的不显示', async () => {
+    setup({});
     const w = mountSummary();
-    await say(w, '总结与建议写具体点');
-    expect(h.sent('assist.project.summary.revise')).toEqual([{ id: 'p1', instruction: '总结与建议写具体点' }]);
-    expect(w.find('[data-test="mm-summary-doc"]').classes()).toContain('previewing');
-    expect(w.find('[data-test="mm-summary-previewing"]').exists()).toBe(true);
-    expect(md(w)).toContain('建议立项时预留缓冲时间');
-    const notes = w.find('[data-test="mm-summary-revise-changes"]').text();
-    expect(notes).toContain('改写「总结与建议」');
-    expect(notes).toContain('有 1 句带了材料里没有的数字，已删掉');
-    expect(dockBtns(w).every((b) => b.attributes('disabled') !== undefined)).toBe(true);
-    expect(w.find('[data-test="mm-summary-dock-hint"]').text()).toContain('先在右边应用或放弃');
-    expect(h.sent('project.summary.save')).toEqual([]);
-
-    await w.find('[data-test="mm-summary-revise-apply"]').trigger('click');
+    assistBus.summaryPreview = { projectId: 'p1', markdown: REVISED };
     await flushPromises();
-    // basedOn：草稿是按哪一版改的（服务端发现已保存的变了就不存）
-    expect(h.sent('project.summary.save')).toEqual([{ id: 'p1', markdown: REVISED, basedOn: SAVED }]);
-    expect(w.emitted('changed')).toBeTruthy();
-    // 父组件刷新：已保存的变成改过的；不算「别处改了」，不提示作废
-    await w.setProps({ project: project({ summary: { ...project().summary!, markdown: REVISED } }) });
-    expect(w.find('[data-test="mm-summary-revise-state"]').text()).toContain('已应用到总结报告');
-    expect(w.text()).not.toContain('总结报告刚被改过');
+    expect(w.find('[data-test="mm-summary-doc"]').classes()).toContain('previewing');
+    expect(md(w)).toContain('建议立项时预留缓冲时间');
+    expect(dockBtns(w).every((b) => b.attributes('disabled') !== undefined)).toBe(true);
+    expect(w.find('[data-test="mm-summary-dock-hint"]').text()).toContain('先在右侧会议助手里应用或放弃');
+    assistBus.summaryPreview = { projectId: 'p2', markdown: REVISED };
+    await flushPromises();
     expect(w.find('[data-test="mm-summary-doc"]').classes()).not.toContain('previewing');
+    expect(md(w)).toContain('建议多沟通');
+    assistBus.summaryPreview = null;
+    assistBus.summaryBusy = true;
+    await flushPromises();
+    expect(dockBtns(w).every((b) => b.attributes('disabled') !== undefined)).toBe(true);
+    expect(w.find('[data-test="mm-summary-dock-hint"]').text()).toContain('会议助手正在改');
+    assistBus.summaryBusy = false;
+    await flushPromises();
     expect(dockBtns(w).every((b) => b.attributes('disabled') === undefined)).toBe(true);
   });
 
-  it('接着改：在没应用的草稿上改（带 base 和上一轮）；放弃后左边回到已保存的', async () => {
-    let n = 0;
-    const h = setup({ 'assist.project.summary.revise': () => ({ reply: `第${++n}次`, markdown: n === 1 ? REVISED : `${REVISED}\n更多。\n`, changes: [{ heading: '总结与建议', kind: 'edit' }] }) });
-    const w = mountSummary();
-    await say(w, '写具体点');
-    await say(w, '再加一句');
-    expect(h.sent('assist.project.summary.revise')[1]).toEqual({ id: 'p1', instruction: '再加一句', base: REVISED, history: [{ q: '写具体点', a: '第1次' }] });
-    expect(w.findAll('.mm-mchat__state').map((x) => x.text())).toEqual(['已被下一次修改替代', '左边是预览，还没保存']);
-    await w.find('[data-test="mm-summary-revise-discard"]').trigger('click');
-    expect(w.find('[data-test="mm-summary-doc"]').classes()).not.toContain('previewing');
-    expect(md(w)).toContain('建议多沟通');
-  });
-
-  it('正在接着改时点「放弃」：那一句也作废，回来的结果不会把草稿带回来', async () => {
-    let release: (v: unknown) => void = () => {};
-    let n = 0;
-    const h = setup({
-      'assist.project.summary.revise': () => (++n === 1 ? { reply: '改了。', markdown: REVISED, changes: [] } : new Promise((r) => { release = r; })),
-      'project.summary.save': () => ({ ok: true }),
-    });
-    const w = mountSummary();
-    await say(w, '写具体点');
-    await say(w, '再短一点');
-    expect(w.find('[data-test="mm-summary-chat-busy"]').exists()).toBe(true);
-    await w.find('[data-test="mm-summary-revise-discard"]').trigger('click');
-    expect(w.find('[data-test="mm-summary-chat-busy"]').exists()).toBe(false);
-    release({ reply: '短了。', markdown: `${REVISED}x\n` });
-    await flushPromises();
-    expect(w.find('[data-test="mm-summary-revise-pending"]').exists()).toBe(false);
-    expect(w.text()).toContain('AI 正在改的那一句也不用了');
-    expect(w.text()).not.toContain('短了。');
-    expect(h.sent('project.summary.save')).toEqual([]);
-  });
-
-  it('草稿出来后已保存的报告变了（在线修改 / 重新生成）：草稿作废并说明，不拿旧草稿盖掉', async () => {
-    const h = setup({ 'assist.project.summary.revise': () => ({ reply: '改了。', markdown: REVISED, changes: [] }), 'project.summary.save': () => ({ ok: true }) });
-    const w = mountSummary();
-    await say(w, '写具体点');
-    expect(w.find('[data-test="mm-summary-revise-pending"]').exists()).toBe(true);
-    await w.setProps({ project: project({ summary: { ...project().summary!, markdown: `${SAVED}\n别处改的。\n` } }) });
-    expect(w.find('[data-test="mm-summary-revise-pending"]').exists()).toBe(false);
-    expect(w.text()).toContain('总结报告刚被改过');
-    expect(h.sent('project.summary.save')).toEqual([]);
-  });
-
-  it('在线修改：正文换成编辑框、助手收起来；操作条换成「取消 / 保存修改」；正在生成时助手不能用', async () => {
+  it('在线修改：正文换成编辑框、不再接助手（撤掉宿主）；操作条换成「取消 / 保存修改」；正在生成时宿主说明不能改', async () => {
     const h = setup({ 'project.summary.save': () => ({ ok: true }) });
     const w = mountSummary();
     await w.find('[data-test="mm-summary-edit"]').trigger('click');
     expect(w.find('[data-test="mm-summary-editor"]').exists()).toBe(true);
-    expect((w.find('.mm-psm__chat').element as HTMLElement).style.display).toBe('none');
+    expect(assistBus.summary).toBe(null);
     expect(dockBtns(w).map((b) => b.attributes('data-test'))).toEqual(['mm-summary-cancel', 'mm-summary-save']);
     await w.find('[data-test="mm-summary-editor"]').setValue('# 手改的');
     await w.find('[data-test="mm-summary-save"]').trigger('click');
     await flushPromises();
     expect(h.sent('project.summary.save')).toEqual([{ id: 'p1', markdown: '# 手改的' }]);
+    expect(assistBus.summary?.projectId).toBe('p1');
 
-    const gen = mountSummary({ generating: true });
-    expect(gen.find('[data-test="mm-summary-chat-disabled"]').text()).toContain('正在重新生成');
-    expect(gen.find('[data-test="mm-summary-chat-input"]').attributes('disabled')).toBeDefined();
-  });
-});
-
-// ─────────────────────────────────────────────────────────────
-describe('审查补：应用和「接着改」的竞态、开始重新生成、没改成的原因', () => {
-  it('接着改的请求还在跑：「应用到总结」和底部三个按钮先不让点并说明；回来后应用的是新的一份', async () => {
-    let release: (v: unknown) => void = () => {};
-    let n = 0;
-    const h = setup({
-      'assist.project.summary.revise': () => (++n === 1 ? { reply: '改了。', markdown: REVISED, changes: [] } : new Promise((r) => { release = r; })),
-      'project.summary.save': () => ({ ok: true }),
-    });
-    const w = mountSummary();
-    await say(w, '写具体点');
-    await say(w, '再加一句');
-    expect(w.find('[data-test="mm-summary-revise-apply"]').attributes('disabled')).toBeDefined();
-    expect(dockBtns(w).every((b) => b.attributes('disabled') !== undefined)).toBe(true);
-    expect(w.find('[data-test="mm-summary-dock-hint"]').text()).toContain('总结助手正在改');
-    await w.find('[data-test="mm-summary-revise-apply"]').trigger('click');
-    await flushPromises();
-    expect(h.sent('project.summary.save')).toEqual([]);
-    release({ reply: '又加了一句。', markdown: `${REVISED}\n更多。\n`, changes: [] });
-    await flushPromises();
-    expect(w.find('[data-test="mm-summary-revise-apply"]').attributes('disabled')).toBeUndefined();
-    await w.find('[data-test="mm-summary-revise-apply"]').trigger('click');
-    await flushPromises();
-    expect(h.sent('project.summary.save')).toEqual([{ id: 'p1', markdown: `${REVISED}\n更多。\n`, basedOn: SAVED }]);
-  });
-
-  it('应用后马上接着改、父组件这时才刷新到刚应用的内容：不算「别处改过」，接着改的那一句照常回来', async () => {
-    let release: (v: unknown) => void = () => {};
-    let n = 0;
-    setup({
-      'assist.project.summary.revise': () => (++n === 1 ? { reply: '改了。', markdown: REVISED, changes: [] } : new Promise((r) => { release = r; })),
-      'project.summary.save': () => ({ ok: true }),
-    });
-    const w = mountSummary();
-    await say(w, '写具体点');
-    await w.find('[data-test="mm-summary-revise-apply"]').trigger('click');
-    await flushPromises();
-    await say(w, '再短一点');
-    await w.setProps({ project: project({ summary: { ...project().summary!, markdown: REVISED } }) });
-    expect(w.text()).not.toContain('总结报告刚被改过');
-    expect(w.find('[data-test="mm-summary-chat-busy"]').exists()).toBe(true);
-    release({ reply: '短了。', markdown: `${REVISED}短。\n`, changes: [] });
-    await flushPromises();
-    expect(w.find('[data-test="mm-summary-revise-pending"]').exists()).toBe(true);
-    expect(w.text()).toContain('短了。');
-  });
-
-  it('草稿还没应用时开始重新生成：草稿作废，会话里说明是因为重新生成', async () => {
-    setup({ 'assist.project.summary.revise': () => ({ reply: '改了。', markdown: REVISED, changes: [] }) });
-    const w = mountSummary();
-    await say(w, '写具体点');
     await w.setProps({ generating: true });
-    expect(w.find('[data-test="mm-summary-revise-pending"]').exists()).toBe(false);
-    expect(w.text()).toContain('总结报告开始重新生成，没应用的修改已作废');
-  });
-
-  it('没改成：把原因列出来（模型回复不会说成「改好了」由服务端保证）', async () => {
-    setup({ 'assist.project.summary.revise': () => ({ reply: '这次没有改成，原报告没动。', skipped: ['「总结与建议」太长，只能用「在线修改」改'] }) });
-    const w = mountSummary();
-    await say(w, '写短');
-    expect(w.find('[data-test="mm-summary-revise-reply"]').text()).toBe('这次没有改成，原报告没动。');
-    expect(w.find('[data-test="mm-summary-revise-changes"]').text()).toContain('「总结与建议」太长，只能用「在线修改」改');
-    expect(w.find('[data-test="mm-summary-revise-pending"]').exists()).toBe(false);
-  });
-
-  it('纪要助手同样：接着改时「应用到纪要」不能点；应用后马上接着改、刷新到刚应用的纪要不算「别处改过」', async () => {
-    bootAs('u1', '李娜');
-    let release: (v: unknown) => void = () => {};
-    let n = 0;
-    const h = setup({
-      'assist.minutes.revise': () => (++n === 2 ? new Promise((r) => { release = r; }) : { reply: `第${n}次。`, summaryLines: [`摘要${n}`] }),
-      'meeting.minutes.save': () => ({ ok: true }),
-    });
-    const m = meeting({ status: 'pending_review' });
-    const w = mountIt(MinutesAsk, { detail: detailOf(m, { isHost: true }), canRevise: true });
-    const revise = async (q: string) => {
-      await w.find('[data-test="mm-minutes-chat-mode-revise"]').trigger('click');
-      await w.find('[data-test="mm-assist-ask-input"]').setValue(q);
-      await w.find('[data-test="mm-assist-ask-send"]').trigger('click');
-      await flushPromises();
-    };
-    await revise('摘要改短');
-    await revise('再短一点');
-    expect(w.find('[data-test="mm-minutes-revise-apply"]').attributes('disabled')).toBeDefined();
-    release({ reply: '第2次。', summaryLines: ['摘要2'] });
-    await flushPromises();
-    await w.find('[data-test="mm-minutes-revise-apply"]').trigger('click');
-    await flushPromises();
-    expect(h.sent('meeting.minutes.save')).toEqual([{ id: 'm1', summaryLines: ['摘要2'] }]);
-    await revise('再改一句');
-    await w.setProps({ detail: detailOf({ ...m, summaryLines: ['摘要2'] }, { isHost: true }) });
-    expect(w.text()).not.toContain('纪要刚被改过');
-    expect(w.find('[data-test="mm-minutes-revise-pending"]').exists()).toBe(true);
+    expect(assistBus.summary?.disabledText()).toContain('正在重新生成');
   });
 });
 

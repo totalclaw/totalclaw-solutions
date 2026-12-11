@@ -1,5 +1,5 @@
 <template>
-  <section class="mm-dt" :class="{ 'mm-dt--tabs-stuck': tabsStuck }" :style="stuckStyle" data-test="mm-meeting-detail">
+  <section class="mm-dt" :style="stuckStyle" data-test="mm-meeting-detail">
     <p v-if="error && !d" class="ss-note danger"><i class="ri-error-warning-line"></i><span>{{ error }}</span><button type="button" class="ss-link" @click="refresh">{{ $t('重试') }}</button></p>
     <p v-else-if="!d" class="ss-note"><i class="ri-loader-4-line spin"></i>{{ $t('正在加载会议…') }}</p>
 
@@ -45,8 +45,9 @@
               </template>
               <b v-else class="mm-dt__fnone" data-test="mm-meeting-projects-none">-</b>
             </span>
+            <!-- 分隔线挂在信息行末尾（不单独占一格）：信息行自己换了行时，分隔线不会落到第二行、把参会人往右推 17px -->
+            <span class="mm-dt__metasep" aria-hidden="true"></span>
           </p>
-          <span class="mm-dt__metasep" aria-hidden="true"></span>
           <!-- 参会人：主持人排第一、带圈；最多摆 3 个头像，多了中间收成「…」（悬停看是谁） -->
           <div class="mm-dt__people" data-test="mm-meeting-attendees">
             <TermTip term="role:host"><span class="mm-dt__host"><i class="ri-user-star-line" aria-hidden="true"></i>{{ $t('主持人 {name}', { name: nameOf(m.hostId) }) }}</span></TermTip>
@@ -172,11 +173,10 @@
           </div>
 
           <!--
-            纪要：放在纪要现在所处的环节里（处理 → 终审 → 定稿）。
-            2.3.0（用户 2026-12-09）：左右布局 —— 左边「会议纪要」把摘要和议题当一个整体；右边纪要助手（提问 + 用一句话改摘要 / 议题），
-            AI 改好的先在左边预览（previewDetail），在助手底部点「应用到纪要」才保存。
+            纪要：放在纪要现在所处的环节里（处理 → 终审 → 定稿）。「会议纪要」把摘要和议题当一个整体。
+            2.5.0：原来右边的纪要助手收进工作台右侧的会议助手；AI 改好的照旧在这里预览（previewDetail），在会议助手底部点「应用」才保存。
           -->
-          <div v-if="showMinutes" class="mm-mwrap" :class="{ 'has-chat': m.segments.length > 0 }" data-test="mm-minutes-layout">
+          <div v-if="showMinutes" class="mm-mwrap" data-test="mm-minutes-layout">
             <section class="mm-mbox" :class="{ previewing: !!minutesPreview }" data-test="mm-minutes-box">
               <header class="mm-mbox__head">
                 <span class="mm-mbox__ico" aria-hidden="true"><i class="ri-file-text-line"></i></span>
@@ -191,9 +191,6 @@
                 <MinutesPanel view="topics" :detail="previewDetail" :anchor="anchor" :anchor-seq="anchorSeq" @changed="onChildChanged" />
               </div>
             </section>
-            <aside v-if="m.segments.length" ref="minutesChatEl" class="mm-mwrap__chat">
-              <MinutesAsk :detail="d" :can-revise="canReviseMinutes" @jump="jumpTo" @preview="minutesPreview = $event" @changed="onChildChanged" />
-            </aside>
           </div>
 
           <!-- 上传：上传的文件 -->
@@ -282,7 +279,7 @@
           </template>
 
           <!-- 执行方案 -->
-          <PlanPanel v-else-if="stage === 'plan'" :detail="d" :sticky-top="headH" @split="planSplit = $event" @changed="onChildChanged" />
+          <PlanPanel v-else-if="stage === 'plan'" :detail="d" :sticky-top="headH" @changed="onChildChanged" />
 
           <!-- 已派发：关联任务 -->
           <template v-else-if="stage === 'dispatched'">
@@ -346,11 +343,11 @@ import { useNotificationStore } from '../../stores/notification';
 import { useDialog } from '../../composables/useDialog';
 import {
   MEETING_SOURCE_LABEL, MEETING_STATUS_LABEL, MEETING_STEPS, TASK_STATUS_LABEL,
-  avatarOf, errorMessage, errorText, meetingStepIndex, mm, mmBoot, objectionLabel, onMmEvent, openLink,
+  avatarOf, errorMessage, errorText, fmtClock, meetingStepIndex, mm, mmBoot, objectionLabel, onMmEvent, openLink,
 } from './shared';
 import {
   FILE_KIND_LABEL, MEETING_STATUS_TONE, STAGE_LABEL, fmtDuration, fmtMs, fmtSize, meetingRoleLabel,
-  speakerPersonId, type MmMeetingDetail, type MmTone,
+  speakerName, speakerPersonId, type MmMeetingDetail, type MmTone,
 } from './meetingUi';
 import type { MinutesPreview } from './pagesLogic';
 import TermTip from './TermTip.vue';
@@ -359,11 +356,10 @@ import UploadPanel from './UploadPanel.vue';
 import SpeakerAssignDialog from './SpeakerAssignDialog.vue';
 import MinutesDraftSide from './MinutesDraftSide.vue';
 import MinutesPanel from './MinutesPanel.vue';
-import { useFitAboveDock } from './useFitAboveDock';
-import MinutesAsk from './MinutesAsk.vue';
+import { useAssistFocus, useAssistHost, assistBus, type AssistMeetingHost } from './assistBus';
 import SpeakerBriefAssist from './SpeakerBriefAssist.vue';
 import PlanPanel from './PlanPanel.vue';
-import { askApproveStale, mmConfirm } from './mmConfirm';
+import { askApproveStale, askReconfirm, mmConfirm, reconfirmAsk } from './mmConfirm';
 
 type StageKey = 'upload' | 'process' | 'confirm' | 'review' | 'final' | 'plan' | 'dispatched';
 type ActionKey = 'pick' | 'retry' | 'confirm' | 'approve' | 'generate' | 'none' | 'goPlan' | 'openSpeakers' | 'goConfirm' | 'goReview' | 'exportAudio' | 'cancel' | 'proxy';
@@ -631,10 +627,60 @@ const canBrief = computed(() => !!d.value && d.value.projectStatus === 'active' 
 /** 纪要助手能不能用一句话改摘要 / 议题：和改纪要摘要同一个条件（主持人；定稿前在指认 / 确认 / 终审，或定稿后修正；项目进行中） */
 const canReviseMinutes = computed(() => !!d.value && d.value.my.isHost && d.value.projectStatus === 'active'
   && ['pending_assign', 'pending_confirm', 'pending_review', 'finalized', 'ended', 'pending_owner', 'plan_confirm', 'dispatched'].includes(m.value.status));
-/** 纪要助手改好、还没应用的草稿：左边按它预览 */
-const minutesPreview = ref<MinutesPreview | null>(null);
-// 纪要助手收起来了（换了环节 / 会议）：不再预览
-watch(() => showMinutes.value && (d.value?.meeting.segments.length ?? 0) > 0, (v) => { if (!v) minutesPreview.value = null; });
+/** 会议助手改好、还没应用的纪要草稿（2.5.0 从右侧会议助手来）：这里按它预览 */
+const minutesPreview = computed<MinutesPreview | null>(() => {
+  const pv = assistBus.minutesPreview;
+  return pv && d.value && pv.meetingId === d.value.meeting.id ? pv.draft : null;
+});
+
+// ── 会议助手（2.5.0）：报「正在看这场会议」，登记为纪要 / 发言的宿主（预览、定位、改发言前核对） ──
+useAssistFocus(() => (d.value ? { meetingId: d.value.meeting.id, label: i18nT('会议「{t}」', { t: d.value.meeting.title }) } : {}));
+let assistHost: AssistMeetingHost | null = null;
+useAssistHost('meeting', () => {
+  const id = d.value?.meeting.id;
+  if (!id) return null;
+  if (assistHost?.meetingId === id) return assistHost;
+  const segOf = (sid: string) => (d.value?.meeting.id === id ? m.value.segments.find((g) => g.id === sid) : undefined);
+  assistHost = {
+    meetingId: id,
+    title: () => m.value.title,
+    savedMinutes: () => ({ summaryLines: [...m.value.summaryLines], topics: m.value.topics.map((t) => ({ id: t.id, title: t.title, segmentIds: [...t.segmentIds] })) }),
+    segText: (sid) => segOf(sid)?.text ?? null,
+    // 主持人改了已确认的人的发言：每人问一次要不要请他重新确认（和手动改发言同一个问法）
+    askReconfirm: async (sids) => {
+      const out: Record<string, boolean> = {};
+      if (!d.value?.my.isHost) return out;
+      const groups = new Map<string, { kind: 'confirmed' | 'new'; sids: string[] }>();
+      for (const sid of sids) {
+        const g = segOf(sid);
+        const owner = g ? speakerPersonId(m.value, g.speakerLabel) : undefined;
+        const kind = owner ? reconfirmAsk(m.value, owner, meId.value) : null;
+        if (!owner || !kind) continue;
+        const x = groups.get(owner) ?? { kind, sids: [] };
+        x.sids.push(sid);
+        groups.set(owner, x);
+      }
+      for (const [owner, x] of groups) {
+        const r = await askReconfirm(d.value.names[owner]?.name || owner, x.kind, 'text', m.value.status === 'pending_review');
+        if (r === null) return null;
+        for (const sid of x.sids) out[sid] = r;
+      }
+      return out;
+    },
+    revealMinutes: () => { if (minStage.value) pickStage(minStage.value); },
+    // 引用的段：本环节显示着发言 / 纪要就在这里定位，否则先切到纪要所在的环节
+    jump: (sid) => {
+      if (!showMinutes.value && stage.value !== 'confirm' && minStage.value) pickStage(minStage.value);
+      jumpTo(sid);
+    },
+    segLabel: (sid) => {
+      const g = segOf(sid);
+      return g && d.value ? `${speakerName(d.value, g.speakerLabel)} · ${fmtClock(g.start)}` : '';
+    },
+    canReviseMinutes: () => canReviseMinutes.value,
+  };
+  return assistHost;
+});
 const previewDetail = computed<MmMeetingDetail>(() => {
   const base = d.value!;
   const pv = minutesPreview.value;
@@ -1033,21 +1079,13 @@ async function proxy(personId: string, mode: 'confirm' | 'skip'): Promise<void> 
 
 /**
  * 正在「方案」里改方案（任务负责人、方案待确认，且是自己点进 / 链接带进「方案」的）：告诉会议页把左边的会议列表收起来，
- * 给「左对话、右清单」腾宽度。打开会议时自动落在「方案」不收（一进「会议」就收起来反而找不到列表，2026-12-06 真窗口里试过）。
+ * 给任务清单腾宽度（2.5.0 起对话在右侧会议助手里，右边还要再占一栏）。打开会议时自动落在「方案」不收（一进「会议」就收起来反而找不到列表，2026-12-06 真窗口里试过）。
  */
 const wide = computed(() => stage.value === 'plan' && explicit.value && !!d.value && d.value.meeting.status === 'plan_confirm' && !!d.value.my.isPlanOwner);
 watch(wide, (v) => emit('wide', v), { immediate: true });
-/*
- * 方案面板排成左右两栏时（planSplit）对齐到吸顶的会议头（含环节条）下面。吸顶部分的高度量出来交给方案面板。
- * mm-dt--tabs-stuck 这个类保留（环节条本来就在吸顶头里，不需要额外样式）。
- */
-const planSplit = ref(false);
-const tabsStuck = computed(() => wide.value && planSplit.value);
+/* 吸顶部分（会议头，含环节条）的高度量出来交给方案面板（把改过的行滚出来时别停在它下面） */
 const headEl = ref<HTMLElement | null>(null);
-const minutesChatEl = ref<HTMLElement | null>(null);
 const dockEl = ref<HTMLElement | null>(null);
-// 纪要助手的输入框始终停在底部操作条上面（终审时有「审核通过」那一条）
-useFitAboveDock(minutesChatEl, dockEl);
 const headH = ref(0);
 const stuckStyle = computed(() => (headH.value ? { '--mm-dt-head-h': `${headH.value}px` } : undefined));
 let stuckRo: ResizeObserver | null = null;
@@ -1214,17 +1252,9 @@ button.mm-steps__btn:focus-visible { outline: 2px solid var(--color-brand); outl
 .mm-btn.plain:hover:where(:not(:disabled)) { border-color: color-mix(in srgb, var(--color-brand) 45%, var(--color-border)); color: var(--color-brand); }
 
 .mm-dt__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
-/* 纪要：左「会议纪要」（摘要 + 议题一个整体）| 右纪要助手（吸在头部下面，高度跟着视口）；窄了上下排 */
+/* 纪要：「会议纪要」（摘要 + 议题一个整体）占满整栏（2.5.0 纪要助手收进右侧会议助手） */
 .mm-dt__main { container-type: inline-size; }
 .mm-mwrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-/* 上下排时会话框固定高；并排时（下面的容器查询，写在后面才盖得住）跟着视口 */
-.mm-mwrap__chat { min-width: 0; height: 560px; }
-/* 左右并排从 760px 起（1440 宽的窗口、会议列表开着时正文约 820px，也要并排） */
-@container (min-width: 760px) {
-  .mm-mwrap.has-chat { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); }
-  /* 高度由 useFitAboveDock 按「顶边 → 底部操作条上沿（没有就是窗口底边）」实时算；这里的只是脚本接管前的初值 */
-  .mm-mwrap__chat { position: sticky; top: calc(var(--mm-dt-head-h, 160px) + 12px); height: 480px; min-height: 320px; max-height: 720px; }
-}
 .mm-mbox { display: grid; gap: 14px; min-width: 0; padding: 16px 18px 18px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-5); background: var(--color-bg-card); transition: border-color .2s, box-shadow .2s; }
 .mm-mbox.previewing { border-color: color-mix(in srgb, var(--color-warning) 55%, var(--color-border)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning) 12%, transparent); }
 .mm-mbox__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--color-border-subtle, var(--color-border)); }

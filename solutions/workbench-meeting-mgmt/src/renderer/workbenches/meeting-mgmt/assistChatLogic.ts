@@ -1,0 +1,135 @@
+/**
+ * 统一会议助手（2.5.0）界面的纯逻辑：会话记录的结构、带给后台的对话记录、发言修改前后对比、草稿合并。
+ * 组件在 MeetingAssistant.vue；后台入口 assist.chat（main/services/meetingMgmt/service.ts）。
+ */
+import type {
+  MmAssistAction, MmAssistChatReply, MmAssistMinutesRevision, MmAssistSummaryRevision,
+} from '../../../shared/meetingMgmt/types';
+import { t as i18nT } from '../../i18n';
+import type { MinutesPreview } from './pagesLogic';
+
+/**
+ * 一条会话：
+ *   user —— 用户说的话；note —— 系统补的一句（草稿作废的原因等）；
+ *   ai   —— 助手的回复（reply）或出错（error）。草稿 / 动作带状态：
+ *     草稿（纪要 / 总结 / 发言）：pending 待应用 → applied / discarded / replaced；
+ *     动作：proposed 待确认 → running → done / cancelled（出错留在 proposed，带 error 可以再点）；
+ *     方案：applied 已填进清单（可撤销）→ undone。
+ */
+export type AssistMsgStatus = 'pending' | 'applied' | 'discarded' | 'replaced' | 'proposed' | 'running' | 'done' | 'cancelled' | 'undone';
+export interface AssistMsg {
+  id: number;
+  role: 'user' | 'ai' | 'note';
+  text?: string;
+  reply?: MmAssistChatReply;
+  errorText?: string;
+  status?: AssistMsgStatus;
+  /** 动作执行后的结果一句话 / 执行出错 */
+  result?: string;
+  actionError?: string;
+  /** 催办：可以改的那句话 */
+  note?: string;
+  /** 发言修改：不要的段 */
+  off?: string[];
+  /** 这句话是对着哪个对象说的（会议 / 项目 / 任务）：带给后台的对话记录只取同一个对象的，别把 A 会议的问答带到 B 会议 */
+  ctx?: string;
+}
+
+/** 带给后台的对话记录：用户原话 + 助手回复的要点（最近 8 条） */
+export function historyOf(msgs: readonly AssistMsg[], max = 8): Array<{ role: 'user' | 'assistant'; text: string }> {
+  const out: Array<{ role: 'user' | 'assistant'; text: string }> = [];
+  for (const m of msgs) {
+    if (m.role === 'user' && m.text) out.push({ role: 'user', text: m.text });
+    else if (m.role === 'ai') {
+      const t = m.errorText ? '' : replyText(m);
+      if (t) out.push({ role: 'assistant', text: t });
+    }
+  }
+  return out.slice(-max);
+}
+
+/** 一条回复的要点（给模型看上文用；也是测试里核对的文字） */
+export function replyText(m: AssistMsg): string {
+  const r = m.reply;
+  if (!r) return '';
+  const undone = m.status === 'undone' ? i18nT('（这次修改后来被撤销了）') : m.status === 'discarded' ? i18nT('（这次修改没有应用）') : '';
+  switch (r.kind) {
+    case 'text': return r.text;
+    case 'meeting_answer': return r.answer.answer;
+    case 'overall_answer': return r.answer.answer;
+    case 'minutes': return [r.revision.reply, undone].filter(Boolean).join('\n');
+    case 'summary': return [r.revision.reply, ...(r.revision.changes ?? []).map((c) => c.heading), undone].filter(Boolean).join('\n');
+    case 'transcript': return [r.reply, ...r.edits.map((e) => `${e.speakerName}: ${e.after}`), undone].filter(Boolean).join('\n').slice(0, 600);
+    case 'plan': return [r.revision.reply, ...r.revision.changes, ...r.revision.skipped, r.revision.ask || '', undone].filter(Boolean).join('\n');
+    case 'action': return actionTitle(r.action) + (m.status === 'done' ? i18nT('（已执行）') : m.status === 'cancelled' ? i18nT('（取消了）') : '');
+  }
+  return '';
+}
+
+export function actionTitle(a: MmAssistAction): string {
+  switch (a.type) {
+    case 'nudge': return i18nT('催办「{title}」', { title: a.title });
+    case 'dispatch_plan': return i18nT('确认「{title}」的执行方案并下发', { title: a.meetingTitle });
+    case 'plan_support': return i18nT('为「{title}」的执行方案生成AI分析建议', { title: a.meetingTitle });
+    case 'link_meeting_projects': return i18nT('修改会议「{title}」关联的项目', { title: a.meetingTitle });
+    case 'link_task': return i18nT('修改任务「{title}」的关联', { title: a.taskTitle });
+  }
+  return '';
+}
+
+/** 两段文字的差异：相同的开头、被换掉的部分、换成的部分、相同的结尾（按字比，够用来标出改了哪儿） */
+export function textDiff(before: string, after: string): { pre: string; del: string; ins: string; post: string } {
+  const a = [...before];
+  const b = [...after];
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  let j = 0;
+  while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  return { pre: a.slice(0, i).join(''), del: a.slice(i, a.length - j).join(''), ins: b.slice(i, b.length - j).join(''), post: a.slice(a.length - j).join('') };
+}
+
+/** 差异两边各留多少字的上下文（长段只看改动附近） */
+export function clipDiff(d: ReturnType<typeof textDiff>, ctx = 24): { pre: string; del: string; ins: string; post: string } {
+  const pre = [...d.pre];
+  const post = [...d.post];
+  return {
+    pre: pre.length > ctx ? `…${pre.slice(-ctx).join('')}` : d.pre,
+    del: d.del,
+    ins: d.ins,
+    post: post.length > ctx ? `${post.slice(0, ctx).join('')}…` : d.post,
+  };
+}
+
+/**
+ * 改纪要的回复叠到还没应用的草稿上：这次没动的部分沿用草稿（后台是在草稿上改的）；不是在改纪要（unsupported）就只回一句。
+ */
+export function mergeMinutes(res: MmAssistMinutesRevision, draft: MinutesPreview | null): MmAssistMinutesRevision {
+  const keep = !res?.unsupported;
+  return {
+    reply: String(res?.reply || ''),
+    ...(Array.isArray(res?.summaryLines) ? { summaryLines: res.summaryLines.map(String) } : (keep && draft?.summaryLines ? { summaryLines: draft.summaryLines } : {})),
+    ...(Array.isArray(res?.topics) ? { topics: res.topics } : (keep && draft?.topics ? { topics: draft.topics } : {})),
+    ...(res?.unsupported ? { unsupported: true } : {}),
+  };
+}
+export function minutesChanged(r: MmAssistMinutesRevision): boolean {
+  return !r.unsupported && !!(r.summaryLines || r.topics);
+}
+
+/** 改总结的回复：只认非空的整份正文 */
+export function normalizeSummary(res: MmAssistSummaryRevision): MmAssistSummaryRevision {
+  const markdown = typeof res?.markdown === 'string' && res.markdown.trim() && !res.unsupported ? res.markdown : undefined;
+  return {
+    reply: String(res?.reply || ''),
+    ...(markdown ? { markdown } : {}),
+    ...(markdown && Array.isArray(res?.changes) ? { changes: res.changes } : {}),
+    ...(typeof res?.dropped === 'number' && res.dropped > 0 ? { dropped: res.dropped } : {}),
+    ...(Array.isArray(res?.skipped) && res.skipped.length ? { skipped: res.skipped.map(String) } : {}),
+    ...(res?.unsupported ? { unsupported: true } : {}),
+  };
+}
+
+/** 摘要 / 议题的比较键（判断已保存的纪要变没变） */
+export function minutesKey(lines: readonly string[], topics: ReadonlyArray<{ title: string; segmentIds: readonly string[] }>): string {
+  return JSON.stringify([lines, topics.map((t) => [t.title, t.segmentIds])]);
+}

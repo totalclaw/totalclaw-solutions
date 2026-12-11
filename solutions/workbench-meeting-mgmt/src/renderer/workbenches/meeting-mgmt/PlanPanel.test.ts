@@ -4,7 +4,7 @@
  * AI 的改动填进草稿不保存、改过的行高亮；可以整步撤销（之后手动改过就不能了）；
  * 切走再回来（面板重建）草稿和撤销都还在；有草稿时已保存的方案被别人改了要提示；方案不能改了草稿作废；
  * 保存后草稿清掉。底部停靠栏只给能改方案的人。
- * 排版：够宽时左对话、右清单（对话挪进左栏），不够宽退回底部停靠 —— 同一个对话实例，换排版不丢输入。
+ * 2.5.0：对话收进工作台右侧的会议助手 —— 面板登记为「方案」宿主（assistBus.plan），这里直接调宿主模拟助手的回填 / 撤销 / 整批生成建议 / 下发。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
@@ -14,7 +14,7 @@ import type { MmPlanItem } from '../../../shared/meetingMgmt/types';
 vi.mock('../../composables/useDialog', () => ({ useDialog: () => ({ confirm: vi.fn(async () => true), prompt: vi.fn(async () => '') }) }));
 
 import PlanPanel from './PlanPanel.vue';
-import PlanChat from './PlanChat.vue';
+import { assistBus, resetAssistBus } from './assistBus';
 import { clearPeopleCache, type MmMeetingDetail } from './meetingUi';
 import { getPlanDraft, resetPlanDrafts } from './planDraft';
 
@@ -55,6 +55,7 @@ afterEach(() => {
   wrappers = [];
   delete (window as any).electronAPI;
   clearPeopleCache();
+  resetAssistBus();
 });
 async function mountIt(d = detail()) {
   const w = mount(PlanPanel, { props: { detail: d }, global: { plugins: [createPinia()], mocks: { $t } }, attachTo: document.body });
@@ -75,9 +76,14 @@ async function manual(w: VueWrapper) {
   await w.find('[data-test="mm-plan-edit-toggle"]').trigger('click');
   await flushPromises();
 }
-/** 模拟 AI 改完回填（PlanChat 发 apply） */
-async function aiApply(w: VueWrapper, items: MmPlanItem[], changedIds: string[], summary = '概述') {
-  w.findComponent(PlanChat).vm.$emit('apply', { items, summary, changedIds });
+/** 模拟会议助手改完回填（调「方案」宿主） */
+async function aiApply(_w: VueWrapper, items: MmPlanItem[], changedIds: string[], summary = '概述') {
+  assistBus.plan!.apply({ items, summary, changedIds });
+  await flushPromises();
+}
+const canUndo = () => !!assistBus.plan?.canUndo();
+async function aiUndo() {
+  assistBus.plan!.undo();
   await flushPromises();
 }
 
@@ -141,8 +147,8 @@ describe('执行方案 · 任务清单默认只读表格（2.1.1）', () => {
     await w.find('[data-test="mm-plan-dtab-d2"]').trigger('click');
     expect(roTable(w).findAll('tbody tr').map((r) => r.attributes('data-test'))).toEqual(['mm-plan-item-1']);
     await w.find('[data-test="mm-plan-dtab-all"]').trigger('click');
-    // 对话、保存 / 确认还在
-    expect(w.find('[data-test="mm-plan-chat"]').exists()).toBe(true);
+    // 保存 / 确认还在（对话在右侧会议助手，这里登记着「方案」宿主）
+    expect(assistBus.plan?.meetingId).toBe('m1');
     expect(w.find('[data-test="mm-plan-confirm"]').exists()).toBe(true);
     // 手动编辑：表单出来（日期框、加一项、删除），再点「完成编辑」回到表格，改动留在草稿里
     await manual(w);
@@ -166,8 +172,8 @@ describe('执行方案 · 任务清单默认只读表格（2.1.1）', () => {
 });
 
 describe('执行方案 · 对话改任务回填', () => {
-  it('底部停靠栏只给能改方案的人；只读的人看不到对话和保存按钮', async () => {
-    expect((await mountIt()).find('[data-test="mm-plan-dock"] [data-test="mm-plan-chat"]').exists()).toBe(true);
+  it('底部停靠栏只给能改方案的人；只读的人看不到保存按钮', async () => {
+    expect((await mountIt()).find('[data-test="mm-plan-dock"] [data-test="mm-plan-confirm"]').exists()).toBe(true);
     expect((await mountIt(detail({ isPlanOwner: false }))).find('[data-test="mm-plan-dock"]').exists()).toBe(false);
     expect((await mountIt(detail({ status: 'dispatched' }))).find('[data-test="mm-plan-dock"]').exists()).toBe(false);
   });
@@ -181,13 +187,12 @@ describe('执行方案 · 对话改任务回填', () => {
     expect(w.find('[data-test="mm-plan-item-1"]').classes()).not.toContain('flash');
     expect(w.find('[data-test="mm-plan-unsaved"]').exists()).toBe(true);
     expect(invoke.mock.calls.some((c) => c[0] === 'meeting.plan.save')).toBe(false);
-    expect(w.findComponent(PlanChat).props('canUndo')).toBe(true);
+    expect(canUndo()).toBe(true);
 
-    w.findComponent(PlanChat).vm.$emit('undo');
-    await flushPromises();
+    await aiUndo();
     expect(dues(w)).toEqual(['2026-12-10', '2026-12-12']);
     expect(w.find('[data-test="mm-plan-unsaved"]').exists()).toBe(false);
-    expect(w.findComponent(PlanChat).props('canUndo')).toBe(false);
+    expect(canUndo()).toBe(false);
     expect(getPlanDraft('m1')).toBeUndefined();
   });
 
@@ -196,17 +201,15 @@ describe('执行方案 · 对话改任务回填', () => {
     await aiApply(w, [{ ...saved[0]!, due: '2026-12-17' }, saved[1]!], ['pi_1']);
     await aiApply(w, [{ ...saved[0]!, due: '2026-12-17' }], []);
     expect(dues(w)).toEqual(['2026-12-17']);
-    w.findComponent(PlanChat).vm.$emit('undo');
-    await flushPromises();
+    await aiUndo();
     expect(dues(w)).toEqual(['2026-12-17', '2026-12-12']);
-    expect(w.findComponent(PlanChat).props('canUndo')).toBe(true);
+    expect(canUndo()).toBe(true);
     // 手动改了一格：清单已经不是 AI 改完的样子
     await manual(w);
     await w.find('[data-test="mm-plan-due-1"]').setValue('2026-12-20');
     await w.find('[data-test="mm-plan-due-1"]').trigger('change');
-    expect(w.findComponent(PlanChat).props('canUndo')).toBe(false);
-    w.findComponent(PlanChat).vm.$emit('undo');
-    await flushPromises();
+    expect(canUndo()).toBe(false);
+    await aiUndo();
     expect(dues(w)).toEqual(['2026-12-17', '2026-12-20']);
   });
 
@@ -219,9 +222,8 @@ describe('执行方案 · 对话改任务回填', () => {
     expect(titles(back)).toEqual(['设备清单（含备件）', '采购预算']);
     expect(back.find('[data-test="mm-plan-unsaved"]').exists()).toBe(true);
     expect(back.find('[data-test="mm-plan-stale"]').exists()).toBe(false);
-    expect(back.findComponent(PlanChat).props('canUndo')).toBe(true);
-    back.findComponent(PlanChat).vm.$emit('undo');
-    await flushPromises();
+    expect(canUndo()).toBe(true);
+    await aiUndo();
     expect(titles(back)).toEqual(['设备清单', '采购预算']);
   });
 
@@ -266,7 +268,7 @@ describe('执行方案 · 对话改任务回填', () => {
     expect(invoke.mock.calls.find((c) => c[0] === 'meeting.plan.save')![1]).toMatchObject({ id: 'm1', items: next, summary: '概述' });
     expect(w.emitted('changed')).toHaveLength(1);
     expect(getPlanDraft('m1')).toBeUndefined();
-    expect(w.findComponent(PlanChat).props('canUndo')).toBe(false);
+    expect(canUndo()).toBe(false);
     // 刷新回来之前又手动改了一格，然后自己那次保存的结果到了
     await manual(w);
     await w.find('[data-test="mm-plan-due-1"]').setValue('2026-12-20');
@@ -276,7 +278,7 @@ describe('执行方案 · 对话改任务回填', () => {
     expect(dues(w)).toEqual(['2026-12-17', '2026-12-20']);
   });
 
-  describe('左右排（够宽时）', () => {
+  describe('排版（2.5.0：不再左右排，对话在右侧会议助手）', () => {
     // happy-dom 不排版、也没有 ResizeObserver：宽度用 clientWidth 顶，尺寸变化由测试自己触发
     let width = 0;
     let fire: () => void = () => {};
@@ -289,60 +291,56 @@ describe('执行方案 · 对话改任务回填', () => {
       delete (globalThis as any).ResizeObserver;
       delete (HTMLElement.prototype as any).clientWidth;
     });
-    const layout = (w: VueWrapper) => w.find('[data-test="mm-plan-chat"]').attributes('data-layout');
 
-    it('对话在左栏（面板排版）、保存 / 确认按钮在右边清单底部；通知上层排成了左右', async () => {
+    it('没有左栏和内嵌对话；保存 / 确认在清单底部；任务负责人登记为「方案」宿主，只读的人不登记、卸载撤掉', async () => {
       const w = await mountIt();
-      expect(w.find('[data-test="mm-plan-side"] [data-test="mm-plan-chat"]').exists()).toBe(true);
-      expect(w.find('[data-test="mm-plan-dock"] [data-test="mm-plan-chat"]').exists()).toBe(false);
-      expect(layout(w)).toBe('panel');
-      expect(w.find('.mm-plan__work').classes()).toContain('split');
-      expect(w.find('.mm-plan__main [data-test="mm-plan-dock"] [data-test="mm-plan-confirm"]').exists()).toBe(true);
-      expect(w.emitted('split')!.at(-1)).toEqual([true]);
-      // AI 改完照样回填右边的清单
-      await aiApply(w, [{ ...saved[0]!, due: '2026-12-17' }, saved[1]!], ['pi_1']);
-      expect(dues(w)).toEqual(['2026-12-17', '2026-12-12']);
-      expect(w.find('[data-test="mm-plan-item-0"]').classes()).toContain('flash');
-    });
-
-    it('变窄退回底部停靠、再变宽回到左栏：同一个对话实例，正在输入的话不丢', async () => {
-      const w = await mountIt();
-      const uid = w.findComponent(PlanChat).vm.$.uid;
-      await w.find('[data-test="mm-plan-chat-input"]').setValue('写到一半的话');
-      width = 700;
-      fire();
-      await flushPromises();
-      expect(layout(w)).toBe('dock');
-      expect(w.find('[data-test="mm-plan-dock"] [data-test="mm-plan-chat"]').exists()).toBe(true);
-      expect(w.find('[data-test="mm-plan-side"] [data-test="mm-plan-chat"]').exists()).toBe(false);
+      expect(w.find('[data-test="mm-plan-side"]').exists()).toBe(false);
+      expect(w.find('[data-test="mm-plan-chat"]').exists()).toBe(false);
       expect(w.find('.mm-plan__work').classes()).not.toContain('split');
-      expect(w.emitted('split')!.at(-1)).toEqual([false]);
-      expect(w.findComponent(PlanChat).vm.$.uid).toBe(uid);
-      expect((w.find('[data-test="mm-plan-chat-input"]').element as HTMLTextAreaElement).value).toBe('写到一半的话');
-      width = 1100;
-      fire();
-      await flushPromises();
-      expect(layout(w)).toBe('panel');
-      expect(w.find('[data-test="mm-plan-side"] [data-test="mm-plan-chat"]').exists()).toBe(true);
-      expect(w.findComponent(PlanChat).vm.$.uid).toBe(uid);
-      expect((w.find('[data-test="mm-plan-chat-input"]').element as HTMLTextAreaElement).value).toBe('写到一半的话');
+      expect(w.find('.mm-plan__main [data-test="mm-plan-dock"] [data-test="mm-plan-confirm"]').exists()).toBe(true);
+      expect(assistBus.plan?.meetingId).toBe('m1');
+      expect(assistBus.plan?.draft()).toEqual({ items: saved, summary: '概述' });
+      w.unmount();
+      wrappers = [];
+      expect(assistBus.plan).toBe(null);
+      await mountIt(detail({ isPlanOwner: false }));
+      expect(assistBus.plan).toBe(null);
+      await mountIt(detail({ status: 'dispatched' }));
+      expect(assistBus.plan).toBe(null);
     });
 
-    it('右边清单栏不够放整张表：每项任务排成两行（compact）；只读的人再宽也不左右排', async () => {
+    it('清单栏不够放整张表：每项任务排成两行（compact）；只读的人不排', async () => {
       const w = await mountIt();
       expect(w.find('.mm-plan__main').classes()).not.toContain('compact');
-      width = 800; // 仍然左右排不了（< 880），这里只看清单栏宽度的判断
+      width = 800;
       fire();
       await flushPromises();
       expect(w.find('.mm-plan__main').classes()).toContain('compact');
       const ro = await mountIt(detail({ isPlanOwner: false }));
-      width = 1400;
       fire();
       await flushPromises();
-      expect(ro.find('[data-test="mm-plan-side"]').exists()).toBe(false);
-      expect(ro.find('.mm-plan__work').classes()).not.toContain('split');
-      expect(ro.emitted('split')!.every((x) => x[0] === false)).toBe(true);
+      expect(ro.find('.mm-plan__main').classes()).not.toContain('compact');
     });
+  });
+
+  it('会议助手「确认并下发」：有没填完的不下发（说明原因）；有没保存的先保存再确认；不再弹确认框（助手的确认卡就是确认）', async () => {
+    const w = await mountIt();
+    await aiApply(w, [{ ...saved[0]!, title: '' }, saved[1]!], ['pi_1']);
+    expect(assistBus.plan!.problemText()).toContain('没填完');
+    await expect(assistBus.plan!.dispatch()).rejects.toThrow('没填完');
+    expect(invoke.mock.calls.some((c) => c[0] === 'meeting.plan.confirm')).toBe(false);
+    invoke.mockImplementation(async (action: string) => {
+      if (action === 'people.list') return PEOPLE;
+      if (action === 'meeting.plan.save' || action === 'meeting.plan.confirm') return { ok: true };
+      throw new Error(`unexpected action ${action}`);
+    });
+    await aiApply(w, [{ ...saved[0]!, due: '2026-12-17' }, saved[1]!], ['pi_1']);
+    expect(assistBus.plan!.problemText()).toBe('');
+    await expect(assistBus.plan!.dispatch()).resolves.toBe(true);
+    const names = invoke.mock.calls.map((c) => c[0]).filter((a) => a !== 'people.list');
+    expect(names).toEqual(['meeting.plan.save', 'meeting.plan.confirm']);
+    expect(invoke.mock.calls.find((c) => c[0] === 'meeting.plan.save')![1].items[0].due).toBe('2026-12-17');
+    expect(w.emitted('changed')).toBeTruthy();
   });
 
   it('概述改了：概述闪一下；正看着某个部门而改动在别的部门：切回「全部」', async () => {
@@ -360,9 +358,15 @@ describe('执行方案 · 任务支持建议（2.1.0 需求 1）', () => {
   const body = () => document.body.querySelector('[data-test="mm-psup"]');
   const click = async (sel: string) => { (document.body.querySelector(sel) as HTMLElement).click(); await flushPromises(); };
 
-  it('对话框整批生成的结果按 id 填进草稿（不保存）、填进去的行闪一下；保存时随条目提交', async () => {
+  it('会议助手整批生成的结果按 id 填进草稿（不保存）、填进去的行闪一下；保存时随条目提交', async () => {
+    invoke.mockImplementation(async (action: string, p: any) => {
+      if (action === 'people.list') return PEOPLE;
+      if (action === 'meeting.plan.save') return { ok: true };
+      if (action === 'meeting.plan.support') { expect(p.ids).toEqual(['pi_1', 'pi_2']); return { supports: { pi_1: '**任务理解**\n要做清单', gone: 'x' }, missing: ['pi_2'] }; }
+      throw new Error(`unexpected action ${action}`);
+    });
     const w = await mountIt();
-    w.findComponent(PlanChat).vm.$emit('support', { supports: { pi_1: '**任务理解**\n要做清单', gone: 'x' }, missing: ['pi_2'] });
+    await expect(assistBus.plan!.runSupport()).resolves.toEqual({ done: 1, missing: 1 });
     await flushPromises();
     expect(w.find('[data-test="mm-plan-ai-0"]').classes()).toContain('on');
     expect(w.find('[data-test="mm-plan-ai-1"]').classes()).not.toContain('on');

@@ -335,6 +335,7 @@ import TermTip from './TermTip.vue';
 import ProgressDraftAssist from './ProgressDraftAssist.vue';
 import SubmissionCheckAssist from './SubmissionCheckAssist.vue';
 import { loadPeople, type MmPeople } from './meetingUi';
+import { useAssistFocus } from './assistBus';
 import { OBJECTION_TARGET_LABEL, TASK_STATUS_LABEL, errorMessage, mm, mmBack, mmBackLabel, mmBoot, openLink } from './shared';
 import {
   eventText, fmtMdHm, fmtMs, hasOpenObjection, nameOf, pct, taskDays, taskLongStatus, taskOwnerIds, taskStartYmd, taskRole, taskTimeline, taskTone, todayIso,
@@ -424,6 +425,8 @@ const completeNote = ref('');
 const raiseForm = reactive({ target: 'time' as MmObjection['target'], reason: '', suggestion: '', suggestedDue: '' });
 
 const task = computed(() => data.value?.task ?? null);
+// 会议助手（2.5.0）：正在看这个任务（问全部时优先说它、改关联时就是它）
+useAssistFocus(() => (task.value ? { taskId: task.value.id, label: i18nT('任务「{t}」', { t: task.value.title }) } : {}));
 const can = computed<TaskCan>(() => data.value?.can ?? {});
 const openObjection = computed(() => !!task.value && hasOpenObjection(task.value));
 /** 状态旁的一句话说明：异议处理中按阶段说（谁在复核 / 回应 / 裁决），否则按任务状态 */

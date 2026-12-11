@@ -17,6 +17,8 @@ import MeetingMgmtWorkbenchView from '../../views/MeetingMgmtWorkbenchView.vue';
 import HomeTab from './HomeTab.vue';
 import BoardTab from './BoardTab.vue';
 import FirstTour from './FirstTour.vue';
+import MeetingAssistant from './MeetingAssistant.vue';
+import { resetAssistBus } from './assistBus';
 import {
   goTab, mmBoot, mmHere, mmHistory, mmNav, mmRestoreScroll, mmSettingsFocus, mmSettingsSection, mmViewState, openLink, resetMmSession,
 } from './shared';
@@ -98,6 +100,7 @@ afterEach(() => {
   mmSettingsSection.value = '';
   operatorAdminId.value = '';
   resetMmSession();
+  resetAssistBus();
   try { localStorage.clear(); } catch { /* 忽略 */ }
   document.body.querySelectorAll('[data-fake-target]').forEach((e) => e.remove());
   vi.restoreAllMocks();
@@ -556,7 +559,7 @@ describe('首页「催办」确认弹窗（2.4.2 起替代「AI 看看哪些要�
 });
 
 // ─────────────────────────────────────────────────────────────
-describe('看板「问看板」', () => {
+describe('看板 · 问全部（2.5.0 收进右侧会议助手）', () => {
   function counts(p: Partial<MmBoardCounts> = {}): MmBoardCounts {
     return { total: 0, toAccept: 0, notStarted: 0, inProgress: 0, pendingApproval: 0, done: 0, overdue: 0, completionRate: 0, avgPercent: 0, ...p };
   }
@@ -576,51 +579,59 @@ describe('看板「问看板」', () => {
   };
   const rowIds = (w: VueWrapper) => w.findAll('[data-test^="mm-task-row-"]').map((r) => r.attributes('data-test')!.replace('mm-task-row-', '')).sort();
 
-  it('带上看板当前的项目；任务标签 openLink 去任务页（能返回）；部门标签把下面的任务筛成这个部门；只发只读动作', async () => {
+  /** 看板和会议助手一起挂（两者只通过 assistBus 说话） */
+  async function mountBoardWithAssistant() {
+    const board = mount(BoardTab, { attachTo: document.body, global: { plugins: [createPinia()], mocks: { $t }, stubs: { teleport: true } } });
+    const asst = mount(MeetingAssistant, { attachTo: document.body, global: { plugins: [createPinia()], mocks: { $t } } });
+    wrappers.push(board, asst);
+    await flushPromises();
+    return { board, asst };
+  }
+  async function ask(asst: VueWrapper, text: string) {
+    await asst.find('[data-test="mm-assistant-input"]').setValue(text);
+    await asst.find('[data-test="mm-assistant-input"]').trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+  }
+
+  it('助手知道正在看看板和筛的项目（带 boardProjectId）；任务标签 openLink 去任务页（能返回）；部门标签把看板下面的任务筛成这个部门；没有写动作', async () => {
     mmViewState<string>('board.projectId', () => 'p1');
     setup({
       'board.get': (p) => ({ ...BOARD, projectId: p?.projectId ?? '' }),
-      'assist.board.ask': () => ({ answer: '前端组逾期最多，登录页和首页改版要盯一下。', taskIds: ['tc', 'tb', 'gone'], deptIds: ['fe', 'nope'] }),
+      'assist.chat': () => ({ kind: 'overall_answer', answer: { answer: '前端组逾期最多，登录页和首页改版要盯一下。', links: [{ kind: 'dept', id: 'fe', label: '前端组' }, { kind: 'task', id: 'tc', label: '登录页' }] } }),
     });
-    const w = mount(BoardTab, { attachTo: document.body, global: { plugins: [createPinia()], mocks: { $t }, stubs: { teleport: true } } });
-    wrappers.push(w);
-    await flushPromises();
+    const { board, asst } = await mountBoardWithAssistant();
     expect(sent('board.get')[0]![1]).toEqual({ projectId: 'p1' });
-    // 2.3.0：默认收成右下角的圆形按钮，点开才拉起会话框
-    expect(w.find('[data-test="mm-board-ask-panel"]').exists()).toBe(false);
-    await w.find('[data-test="mm-board-ask-fab"]').trigger('click');
-    expect(w.find('[data-test="mm-board-ask-panel"]').exists()).toBe(true);
-    expect(w.find('[data-test="mm-board-ask-scope"]').text()).toContain('一号项目');
-    await w.find('[data-test="mm-board-ask-input"]').setValue('哪个部门逾期最多？');
-    await w.find('[data-test="mm-board-ask-input"]').element.closest('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    await flushPromises();
-    expect(sent('assist.board.ask')).toEqual([['assist.board.ask', { question: '哪个部门逾期最多？', projectId: 'p1' }]]);
-    expect(w.find('[data-test="mm-assist-board-answer"]').text()).toBe('前端组逾期最多，登录页和首页改版要盯一下。');
-    expect(w.find('[data-test="mm-assist-board-task-tc"]').text()).toBe('登录页');
-    expect(w.find('[data-test="mm-assist-board-task-gone"]').text()).toBe('打开任务');
-    expect(w.find('[data-test="mm-assist-board-dept-nope"]').exists()).toBe(false);
+    expect(asst.find('[data-test="mm-assistant-focus"]').text()).toContain('看板 · 一号项目');
+    await ask(asst, '哪个部门逾期最多？');
+    const req = sent('assist.chat')[0]![1];
+    expect(req).toMatchObject({ message: '哪个部门逾期最多？', focus: { boardProjectId: 'p1' }, targets: [], history: [] });
+    expect(asst.find('[data-test="mm-assistant-answer"]').text()).toBe('前端组逾期最多，登录页和首页改版要盯一下。');
 
-    await w.find('[data-test="mm-assist-board-dept-fe"]').trigger('click');
+    await asst.find('[data-test="mm-assistant-link-dept-fe"]').trigger('click');
     await flushPromises();
-    expect(rowIds(w)).toEqual(['tb', 'tc']);
-    expect(w.find('[data-test="mm-board-dept-clear"]').exists()).toBe(true);
+    expect(rowIds(board)).toEqual(['tb', 'tc']);
+    expect(board.find('[data-test="mm-board-dept-clear"]').exists()).toBe(true);
 
-    await w.find('[data-test="mm-assist-board-task-tc"]').trigger('click');
+    await asst.find('[data-test="mm-assistant-link-task-tc"]').trigger('click');
     expect(mmNav.value).toMatchObject({ tab: 'tasks', link: { kind: 'task', id: 'tc' } });
     expect(mmHistory.value.at(-1)).toMatchObject({ tab: 'home' });
-    expect([...new Set(calls.map((c) => c[0]))].sort()).toEqual(['assist.board.ask', 'board.get']);
+    expect([...new Set(calls.map((c) => c[0]))].sort()).toEqual(['assist.chat', 'board.get']);
   });
 
-  it('点示例问题直接问；看板没筛项目时不带 projectId', async () => {
-    setup({ 'board.get': () => BOARD, 'assist.board.ask': () => ({ answer: '有 1 条在等审批。', taskIds: [], deptIds: [] }) });
-    const w = mount(BoardTab, { global: { plugins: [createPinia()], mocks: { $t }, stubs: { teleport: true } } });
-    wrappers.push(w);
+  it('看板没筛项目时不带 boardProjectId；点示例问题直接问（按「问全部」）；看板不在了，部门标签点不了', async () => {
+    setup({ 'board.get': () => BOARD, 'assist.chat': () => ({ kind: 'overall_answer', answer: { answer: '有 1 条在等审批。', links: [{ kind: 'dept', id: 'fe', label: '前端组' }] } }) });
+    const { board, asst } = await mountBoardWithAssistant();
+    expect(asst.find('[data-test="mm-assistant-focus"]').text()).toContain('看板 · 全部项目');
+    await asst.find('[data-test="mm-assistant-ex-2"]').trigger('click');
     await flushPromises();
-    await w.find('[data-test="mm-board-ask-fab"]').trigger('click');
-    await w.find('[data-test="mm-board-ask-ex-2"]').trigger('click');
+    const req = sent('assist.chat')[0]![1];
+    expect(req.focus.boardProjectId).toBeUndefined();
+    expect(req.tool).toBe('ask_overall');
+    expect(asst.find('[data-test="mm-assistant-answer"]').text()).toBe('有 1 条在等审批。');
+    board.unmount();
+    wrappers = wrappers.filter((x) => x !== board);
     await flushPromises();
-    expect(sent('assist.board.ask')).toEqual([['assist.board.ask', { question: '哪些任务在等审批？' }]]);
-    expect(w.find('[data-test="mm-assist-board-answer"]').text()).toBe('有 1 条在等审批。');
+    expect(asst.find('[data-test="mm-assistant-link-dept-fe"]').attributes('disabled')).toBeDefined();
   });
 });
 

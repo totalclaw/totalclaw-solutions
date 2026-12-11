@@ -28,28 +28,25 @@
       <p v-if="generating" class="ss-note info"><i class="ri-loader-4-line spin"></i>{{ $t('AI 正在重新生成总结报告，生成完会自动刷新') }}</p>
       <!-- 这一步要做什么写在上面；能点的按钮都在底部操作条（2.4.0，和任务详情、会议各环节一样） -->
       <p v-if="canReview" class="mm-psm__lead" data-test="mm-summary-lead">
-        {{ editing ? $t('直接改 Markdown 正文；统计数字以系统计算为准，不随正文修改。') : $t('看一遍总结，需要的话在右边用一句话改，或在线修改；审核通过后项目归档，全部只读，并通知项目成员。') }}
+        {{ editing ? $t('直接改 Markdown 正文；统计数字以系统计算为准，不随正文修改。') : $t('看一遍总结，需要的话在右侧会议助手里用一句话改，或在线修改；审核通过后项目归档，全部只读，并通知项目成员。') }}
       </p>
       <p v-else-if="project.status === 'closing'" class="ss-note info"><i class="ri-time-line"></i>{{ $t('总结报告待项目负责人审核，审核通过后项目归档。') }}</p>
       <p v-else-if="project.status === 'archived'" class="ss-note ok"><i class="ri-archive-line"></i>{{ $t('项目已归档，全部内容只读。') }}</p>
 
-      <!-- 左边报告正文（总结助手改好的先在这里预览），右边总结助手；在线修改时正文换成编辑框、助手先收起来 -->
-      <div class="mm-psm__wrap" :class="{ 'has-chat': chatShown }" data-test="mm-summary-layout">
+      <!-- 报告正文（右侧会议助手改好的先在这里预览）；在线修改时正文换成编辑框、助手不再接这份报告 -->
+      <div class="mm-psm__wrap" data-test="mm-summary-layout">
         <section class="mm-psm__doc" :class="{ previewing: previewMd !== null }" data-test="mm-summary-doc">
           <p v-if="previewMd !== null" class="mm-psm__preview" data-test="mm-summary-previewing"><i class="ri-eye-line" aria-hidden="true"></i>{{ $t('预览：AI 改过的样子，还没保存') }}</p>
           <textarea v-if="editing" v-model="draft" class="mm-psm__editor" rows="24" :aria-label="$t('总结报告正文')" data-test="mm-summary-editor"></textarea>
           <ReportView v-else :report="shownReport!" :approver-name="approverName" />
         </section>
-        <aside v-if="canReview" v-show="chatShown" ref="chatEl" class="mm-psm__chat">
-          <SummaryAsk :project-id="project.id" :saved="summary.markdown" :disabled-text="chatDisabledText" @preview="previewMd = $event" @busy="chatBusy = $event" @changed="emit('changed')" />
-        </aside>
       </div>
 
       <!-- 底部固定操作条：平时是「在线修改 / 重新生成 / 审核通过并归档」，在线修改时换成「取消 / 保存修改」 -->
       <footer v-if="canReview" ref="dockEl" class="mm-psm__dock" data-test="mm-summary-dock">
         <template v-if="!editing">
-          <span v-if="chatBusy" class="mm-psm__hint" data-test="mm-summary-dock-hint"><i class="ri-loader-4-line spin" aria-hidden="true"></i>{{ $t('总结助手正在改，改完再操作') }}</span>
-          <span v-else-if="previewMd !== null" class="mm-psm__hint" data-test="mm-summary-dock-hint"><i class="ri-eye-line" aria-hidden="true"></i>{{ $t('AI 改的内容还没应用：先在右边应用或放弃') }}</span>
+          <span v-if="chatBusy" class="mm-psm__hint" data-test="mm-summary-dock-hint"><i class="ri-loader-4-line spin" aria-hidden="true"></i>{{ $t('会议助手正在改，改完再操作') }}</span>
+          <span v-else-if="previewMd !== null" class="mm-psm__hint" data-test="mm-summary-dock-hint"><i class="ri-eye-line" aria-hidden="true"></i>{{ $t('AI 改的内容还没应用：先在右侧会议助手里应用或放弃') }}</span>
           <span class="grow"></span>
           <button type="button" class="ss-btn" :disabled="dockLocked" data-test="mm-summary-edit" @click="startEdit"><i class="ri-edit-line"></i>{{ $t('在线修改') }}</button>
           <button type="button" class="ss-btn" :disabled="dockLocked" data-test="mm-summary-regen" @click="regenerate(true)"><i :class="busy && acting === 'regen' ? 'ri-loader-4-line spin' : 'ri-refresh-line'"></i>{{ $t('重新生成') }}</button>
@@ -69,7 +66,7 @@
 /**
  * 项目详情「总结报告」页签：结项中可查看 / 在线修改 / 重新生成 / 审核通过→归档（project.summary.*）；
  * 已归档只读。总结是结项检查通过后主进程异步生成的，生成完会推 changed 事件。
- * 2.4.0（P1）：项目负责人审核时左边报告、右边总结助手（一句话改，先预览后应用，见 SummaryAsk）；
+ * 2.4.0（P1）：项目负责人审核时一句话改报告，先预览后应用（2.5.0 起在工作台右侧的会议助手里，这里登记为「总结报告」宿主）；
  * 「在线修改 / 重新生成 / 审核通过并归档」挪到底部固定操作条。助手的修改没应用时这三个先不让点（免得改的东西悄悄没了），
  * 操作条上说明要先应用或放弃。
  */
@@ -79,8 +76,7 @@ import { t as i18nT } from '../../i18n';
 import { useDialog } from '../../composables/useDialog';
 import { useNotificationStore } from '../../stores/notification';
 import ReportView from './ReportView.vue';
-import SummaryAsk from './SummaryAsk.vue';
-import { useFitAboveDock } from './useFitAboveDock';
+import { assistBus, useAssistHost, type AssistSummaryHost } from './assistBus';
 import { errorMessage, mm } from './shared';
 
 const props = withDefaults(defineProps<{
@@ -107,20 +103,28 @@ let tick: ReturnType<typeof setInterval> | null = null;
 const summary = computed(() => props.project.summary ?? null);
 /** 项目负责人在结项中审核总结：能改、能用总结助手、有底部操作条 */
 const canReview = computed(() => props.project.status === 'closing' && !!props.can.reviewSummary);
-/** 总结助手改好、还没应用的正文：左边按它预览 */
-const previewMd = ref<string | null>(null);
-/** 总结助手正在改（请求还没回来） */
-const chatBusy = ref(false);
+/** 会议助手改好、还没应用的正文：这里按它预览 */
+const previewMd = computed<string | null>(() => {
+  const pv = assistBus.summaryPreview;
+  return pv && canReview.value && pv.projectId === props.project.id ? pv.markdown : null;
+});
+/** 会议助手正在改这份报告（请求还没回来） */
+const chatBusy = computed(() => canReview.value && assistBus.summaryBusy);
 /** 底部三个按钮：自己在忙、正在生成、助手在改或有没应用的草稿时先不让点（免得改的东西悄悄没了） */
 const dockLocked = computed(() => busy.value || props.generating || chatBusy.value || previewMd.value !== null);
 const shownReport = computed(() => (summary.value && previewMd.value !== null ? { ...summary.value, markdown: previewMd.value } : summary.value));
-/** 在线修改时助手先收起来（正文换成编辑框，左右都在改容易乱） */
-const chatShown = computed(() => canReview.value && !editing.value);
-const chatEl = ref<HTMLElement | null>(null);
+/** 在线修改时助手不接这份报告（正文换成编辑框，两边都在改容易乱） */
+const chatShown = computed(() => canReview.value && !editing.value && !!summary.value);
 const dockEl = ref<HTMLElement | null>(null);
-// 助手的输入框始终停在操作条上面（不被盖住、不掉出窗口）
-useFitAboveDock(chatEl, dockEl);
 const chatDisabledText = computed(() => (props.generating || (busy.value && acting.value === 'regen') ? i18nT('总结报告正在重新生成，生成完再改') : ''));
+let assistHost: AssistSummaryHost | null = null;
+useAssistHost('summary', () => {
+  if (!chatShown.value) return null;
+  const id = props.project.id;
+  if (assistHost?.projectId === id) return assistHost;
+  assistHost = { projectId: id, saved: () => (props.project.id === id ? props.project.summary?.markdown ?? '' : ''), disabledText: () => chatDisabledText.value };
+  return assistHost;
+});
 const approverName = computed(() => props.members?.find((m) => m.id === summary.value?.approvedBy)?.name || '');
 const waitText = computed(() => {
   const from = props.project.closeCheck?.at;
@@ -130,9 +134,7 @@ const waitText = computed(() => {
   return i18nT('已用时 {s} 秒；生成完会自动显示在这里', { s });
 });
 
-watch(() => props.project.id, () => { editing.value = false; error.value = ''; previewMd.value = null; });
-// 不能再审核了（归档 / 换了身份）：预览收掉
-watch(canReview, (v) => { if (!v) { previewMd.value = null; chatBusy.value = false; } });
+watch(() => props.project.id, () => { editing.value = false; error.value = ''; });
 onMounted(() => { tick = setInterval(() => { now.value = Date.now(); }, 1000); });
 onBeforeUnmount(() => { if (tick) clearInterval(tick); });
 
@@ -185,20 +187,12 @@ async function approve(): Promise<void> {
 </script>
 
 <style scoped>
-/* container：正文区够宽（760px 起）才左右并排，和会议纪要一样 */
 .mm-psm { display: grid; gap: 12px; container-type: inline-size; }
 .mm-psm__lead { margin: 0; font-size: 13px; line-height: 1.6; color: var(--color-text-secondary); }
 .mm-psm__wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .mm-psm__doc { display: grid; gap: 12px; min-width: 0; padding: 16px 18px 18px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-5); background: var(--color-bg-card); transition: border-color .2s, box-shadow .2s; }
 .mm-psm__doc.previewing { border-color: color-mix(in srgb, var(--color-warning) 55%, var(--color-border)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning) 12%, transparent); }
 .mm-psm__preview { justify-self: start; margin: 0; display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--color-warning) 14%, transparent); color: var(--color-warning); font-size: 12px; font-weight: 600; }
-.mm-psm__chat { min-width: 0; height: 560px; }
-@container (min-width: 760px) {
-  .mm-psm__wrap.has-chat { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); }
-  /* 停在项目头（吸顶，高度由项目详情量好放在 --mm-pd-head-h）下面 */
-  /* 高度由 useFitAboveDock 按「顶边 → 操作条上沿」实时算；这里的只是脚本接管前的初值 */
-  .mm-psm__chat { position: sticky; top: calc(var(--mm-head-h, 0px) + var(--mm-pd-head-h, 110px) + 12px); height: 480px; min-height: 320px; max-height: 720px; }
-}
 /*
   底部固定操作条：粘在可视区域底边，左右撑到卡片边（项目详情正文左右 / 下边距 26px），和会议「方案」的停靠栏一个样子。
   bottom 是 -48px：sticky 的参照范围不含滚动容器（工作台 .mm-wb，下内边距 48px）的内边距，写 0 会停在离底边 48px 的地方，下面漏出一截正文。

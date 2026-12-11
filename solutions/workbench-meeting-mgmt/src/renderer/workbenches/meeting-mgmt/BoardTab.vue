@@ -66,9 +66,6 @@
       @open-task="emit('open-task', $event)"
     />
 
-    <!-- 问看板（2.2.0 智能体助手）：只回答，不改数据；范围同看板。2.3.0 收成右下角的圆形按钮，点了拉起会话框 -->
-    <BoardAsk :project-id="projectId" :project-name="projectOptions.find((o) => o.id === projectId)?.label" :tasks="board?.tasks ?? []" :depts="board?.depts ?? []" @dept="pickDept" />
-
     <!-- 部门维度 -->
     <section class="mm-board__card" data-test="mm-board-depts">
       <div class="mm-board__secthead">
@@ -171,7 +168,7 @@
  * 管理员和「管理层」看全公司；部门负责人只看自己负责的部门及其所有下级部门（范围由主进程 board.get 定，这里只显示）。
  * 部门表默认显示「含下级部门」的合计，可切「仅本部门」；点某个部门，任务维度只看这个部门（含下级时连下级一起）。
  * 任务行点开：发 open-task 事件交给外层打开任务详情。
- * 2.2.0：总览下面加「问看板」（BoardAsk，AI 只回答）；筛选存在 mmViewState，点进任务再返回时还在。
+ * 2.2.0：总览下面加「问看板」（AI 只回答；2.5.0 收进右侧会议助手，看板报项目筛选、登记「点部门」）；筛选存在 mmViewState，点进任务再返回时还在。
  * 2.3.0：「问看板」默认收起成右下角的圆形按钮，点了向上拉起会话框（不再占看板版面）。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -180,7 +177,7 @@ import { MM_BOARD_OTHER_DEPT, type MmBoard, type MmBoardCounts, type MmBoardDept
 import { t as i18nT } from '../../i18n';
 import TaskTable, { type TaskRowAct } from './TaskTable.vue';
 import FilterMenu from './FilterMenu.vue';
-import BoardAsk from './BoardAsk.vue';
+import { assistBus, useAssistFocus } from './assistBus';
 import BoardCharts from './BoardCharts.vue';
 import { errorMessage, mm, mmViewState, onMmEvent, openLink } from './shared';
 import { useNotificationStore } from '../../stores/notification';
@@ -299,6 +296,13 @@ async function load(): Promise<void> {
 }
 
 watch(projectId, () => { void load(); });
+// 会议助手（2.5.0）：问全部时按看板的项目筛选算；答案里点部门 → 看板筛到这个部门
+useAssistFocus(() => {
+  const name = projectId.value ? projectOptions.value.find((o) => o.id === projectId.value)?.label : '';
+  return { boardProjectId: projectId.value || undefined, label: name ? i18nT('看板 · {p}', { p: name }) : i18nT('看板 · 全部项目') };
+});
+assistBus.pickDept = pickDept;
+onBeforeUnmount(() => { if (assistBus.pickDept === pickDept) assistBus.pickDept = null; });
 
 let off: (() => void) | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;

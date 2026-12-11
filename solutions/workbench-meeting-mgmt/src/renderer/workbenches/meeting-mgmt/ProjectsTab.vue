@@ -116,6 +116,7 @@ import MmCrumbs from './MmCrumbs.vue';
 import PersonChip from './PersonChip.vue';
 import { fmtMd } from './meetingUi';
 import { PROJECT_STATUS_LABEL, errorMessage, mm, mmBoot, mmNav, mmRole, mmViewState, onMmEvent, setMmHere } from './shared';
+import { useAssistFocus } from './assistBus';
 import { pct, ratioPct, resolveProjectLink, type ProjectTabKey } from './pagesLogic';
 import '../service-settlement/styles.css';
 
@@ -141,6 +142,12 @@ const selectedId = ref('');
 /** 详情载入后拿到的项目名（路径用；列表里没有这个项目时也有名字） */
 const detailName = ref('');
 const detailSeq = ref(0);
+// 会议助手（2.5.0）：正在看这个项目
+useAssistFocus(() => {
+  if (!selectedId.value) return {};
+  const name = detailName.value || cards.value.find((c) => c.id === selectedId.value)?.name || '';
+  return { projectId: selectedId.value, label: name ? i18nT('项目「{p}」', { p: name }) : i18nT('项目') };
+});
 const focus = ref<{ tab: ProjectTabKey; reportId?: string; seq: number } | null>(null);
 const createOpen = ref(false);
 const loading = ref(false);

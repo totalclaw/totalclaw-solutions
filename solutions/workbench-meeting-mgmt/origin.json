@@ -130,6 +130,10 @@
       "from": "main/services/meetingMgmt/pipeline/assist.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/pipeline/assistChat.ts",
+      "from": "main/services/meetingMgmt/pipeline/assistChat.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/pipeline/audio.robust.test.ts",
       "from": "main/services/meetingMgmt/pipeline/audio.robust.test.ts"
     },
@@ -330,6 +334,10 @@
       "from": "main/services/meetingMgmt/service.assist22.test.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/service.assist25.test.ts",
+      "from": "main/services/meetingMgmt/service.assist25.test.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/service.clips13.test.ts",
       "from": "main/services/meetingMgmt/service.clips13.test.ts"
     },
@@ -458,10 +466,6 @@
       "from": "renderer/workbenches/meeting-mgmt/AssistCard.vue"
     },
     {
-      "path": "src/renderer/workbenches/meeting-mgmt/BoardAsk.vue",
-      "from": "renderer/workbenches/meeting-mgmt/BoardAsk.vue"
-    },
-    {
       "path": "src/renderer/workbenches/meeting-mgmt/BoardCharts.vue",
       "from": "renderer/workbenches/meeting-mgmt/BoardCharts.vue"
     },
@@ -502,6 +506,10 @@
       "from": "renderer/workbenches/meeting-mgmt/HomeTab.vue"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/MeetingAssistant.vue",
+      "from": "renderer/workbenches/meeting-mgmt/MeetingAssistant.vue"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/MeetingCreateDialog.vue",
       "from": "renderer/workbenches/meeting-mgmt/MeetingCreateDialog.vue"
     },
@@ -520,10 +528,6 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/MeetingsTab.vue",
       "from": "renderer/workbenches/meeting-mgmt/MeetingsTab.vue"
-    },
-    {
-      "path": "src/renderer/workbenches/meeting-mgmt/MinutesAsk.vue",
-      "from": "renderer/workbenches/meeting-mgmt/MinutesAsk.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/MinutesDraftSide.vue",
@@ -572,14 +576,6 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/PersonSearchSelect.vue",
       "from": "renderer/workbenches/meeting-mgmt/PersonSearchSelect.vue"
-    },
-    {
-      "path": "src/renderer/workbenches/meeting-mgmt/PlanChat.test.ts",
-      "from": "renderer/workbenches/meeting-mgmt/PlanChat.test.ts"
-    },
-    {
-      "path": "src/renderer/workbenches/meeting-mgmt/PlanChat.vue",
-      "from": "renderer/workbenches/meeting-mgmt/PlanChat.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/PlanItemSupport.vue",
@@ -746,10 +742,6 @@
       "from": "renderer/workbenches/meeting-mgmt/SubmissionCheckAssist.vue"
     },
     {
-      "path": "src/renderer/workbenches/meeting-mgmt/SummaryAsk.vue",
-      "from": "renderer/workbenches/meeting-mgmt/SummaryAsk.vue"
-    },
-    {
       "path": "src/renderer/workbenches/meeting-mgmt/SupportEditor.vue",
       "from": "renderer/workbenches/meeting-mgmt/SupportEditor.vue"
     },
@@ -800,6 +792,18 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/WorkbenchShell.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/WorkbenchShell.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/assistBus.ts",
+      "from": "renderer/workbenches/meeting-mgmt/assistBus.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/assistChatLogic.ts",
+      "from": "renderer/workbenches/meeting-mgmt/assistChatLogic.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/assistant25.ui.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/assistant25.ui.test.ts"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/dialogBackdrop.test.ts",
@@ -880,10 +884,6 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/useClipExport.ts",
       "from": "renderer/workbenches/meeting-mgmt/useClipExport.ts"
-    },
-    {
-      "path": "src/renderer/workbenches/meeting-mgmt/useFitAboveDock.ts",
-      "from": "renderer/workbenches/meeting-mgmt/useFitAboveDock.ts"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/usePaneFit.ts",

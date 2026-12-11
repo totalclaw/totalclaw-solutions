@@ -1117,6 +1117,86 @@ export interface MmAssistBoardAnswer {
   deptIds: string[];
 }
 
+// ─── 统一会议助手（2.5.0）─────────────────────────────────────────────────
+/*
+ * 原来嵌在页面里的四个对话（纪要助手、方案对话、总结助手、问看板）收进一个固定在右侧的会议助手。
+ * assist.chat { message, focus, history?, targets?, drafts? } → MmAssistChatReply：
+ *   后台按「正在看什么」（focus）和现有的权限判断算出这一句能用哪些本事，再让模型挑一个（模型不可用时按关键词挑），
+ *   交给原来的处理逻辑（问纪要 / 改纪要 / 改方案 / 改总结 / 问看板）或新加的（改发言原文、问全部）。
+ * 边界：只改用户填写的内容和 AI 生成的内容 —— 纪要摘要 / 议题、执行方案、总结报告、终审之前的发言原文；
+ *   动作（催办、确认方案并下发、生成分析建议、改关联）只出「提议」，界面上点「执行」才走原来的动作；
+ *   不代人确认发言、终审、审核进度、裁决异议，不碰设置、权限、声纹。
+ * 草稿一律不保存：纪要 / 总结在页面上预览，点「应用」走原来的保存动作；发言走 assist.transcript.apply；方案填进清单，照旧由人保存 / 下发。
+ */
+
+/** 助手的本事（路由的结果） */
+export type MmAssistTool =
+  | 'ask_meeting' | 'ask_overall'
+  | 'revise_minutes' | 'revise_transcript' | 'revise_plan' | 'revise_summary'
+  | 'nudge' | 'dispatch_plan' | 'plan_support' | 'link_meeting_projects' | 'link_task';
+
+/** 页面上现在能预览 / 套用草稿的地方（对应的组件在场才有）：会议纪要、会议发言、执行方案、总结报告 */
+export type MmAssistTarget = 'minutes' | 'transcript' | 'plan' | 'summary';
+
+/** 用户正在看什么 */
+export interface MmAssistFocus {
+  tab?: string;
+  meetingId?: string;
+  taskId?: string;
+  projectId?: string;
+  /** 看板上筛的项目 */
+  boardProjectId?: string;
+}
+
+/** 改发言原文的一处修改 */
+export interface MmAssistTranscriptEdit {
+  segmentId: string;
+  before: string;
+  after: string;
+  speakerName: string;
+  /** 秒 */
+  start: number;
+}
+
+/** 执行方案的一句话修改（meeting.plan.revise 的结果） */
+export interface MmAssistPlanRevision {
+  ok: boolean;
+  reply: string;
+  ask?: string;
+  items: MmPlanItem[];
+  summary: string;
+  changes: string[];
+  changedIds?: string[];
+  skipped: string[];
+}
+
+/** 助手提议的动作：界面出确认卡，点「执行」才做（走原来的动作，权限照原来的判断） */
+export type MmAssistAction =
+  | { type: 'nudge'; followupId: string; title: string; targetNames: string[]; hint: string; facts: string[]; message: string }
+  | { type: 'dispatch_plan'; meetingId: string; meetingTitle: string; count: number }
+  | { type: 'plan_support'; meetingId: string; meetingTitle: string }
+  | { type: 'link_meeting_projects'; meetingId: string; meetingTitle: string; projectIds: string[]; projectNames: string[]; beforeNames: string[] }
+  | { type: 'link_task'; taskId: string; taskTitle: string; projectId?: string; projectName?: string; meetingId?: string; meetingTitle?: string };
+
+/** 问全部（不针对一场会议）的回答：链接指向答案依据的会议 / 任务 / 项目 */
+export interface MmAssistOverallAnswer {
+  answer: string;
+  /** dept：看板范围里的部门（在看板上点了筛到这个部门） */
+  links: Array<{ kind: 'meeting' | 'task' | 'project' | 'dept'; id: string; label: string }>;
+  noAnswer?: boolean;
+}
+
+export type MmAssistChatReply =
+  | { kind: 'meeting_answer'; meetingId: string; meetingTitle: string; answer: MmAssistAnswer }
+  | { kind: 'overall_answer'; answer: MmAssistOverallAnswer }
+  | { kind: 'minutes'; meetingId: string; revision: MmAssistMinutesRevision }
+  | { kind: 'transcript'; meetingId: string; reply: string; edits: MmAssistTranscriptEdit[]; skipped: string[] }
+  | { kind: 'plan'; meetingId: string; revision: MmAssistPlanRevision }
+  | { kind: 'summary'; projectId: string; revision: MmAssistSummaryRevision }
+  | { kind: 'action'; action: MmAssistAction }
+  /** 做不了 / 需要说清楚一点：只回一句话 */
+  | { kind: 'text'; text: string };
+
 /**
  * 企微「智能机器人」对话（2.2.0）：员工在企微里直接回复机器人就能接任务、交进展、问任务背景。
  * 机器人凭据（Bot ID + Secret）只在主进程；配置动作 wecom.bot.save { botId, secret?, enabled }（管理员、仅电脑端）。

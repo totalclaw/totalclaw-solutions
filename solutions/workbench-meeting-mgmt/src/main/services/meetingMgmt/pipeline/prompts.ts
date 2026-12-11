@@ -577,6 +577,87 @@ export function meetingDraftPrompt(i: { text: string }): string {
  * 模型返回：{ "answer": <回答>, "tasks": [<"T1">…], "depts": [<"D1">…] }
  * 回答里每个数字都要能在 Facts 里找到：第一次有对不上的数字 → 带 bad 再问一次（strict）；还对不上就删掉那几句。
  */
+/**
+ * kind = route（assist.chat，2.5.0）：统一会议助手先挑这一句交给哪个本事。只给当前能用的本事（后台按权限和正在看的东西算好）；
+ * 返回 { tool, args }，tool 不在给的里面按「做不了」处理。args 里的编号（F1、P2、M3…）只认上下文里给过的。
+ */
+export function assistRoutePrompt(i: { tools: Array<{ name: string; use: string; args?: string }>; context: string; history: string; message: string }): string {
+  return [
+    assistMarker('route'),
+    'You route messages for the assistant of a meeting-management system. Pick the ONE tool that should handle the user\'s latest message.',
+    'Rules:',
+    '1. Pick only a tool from the list below. If the message asks for information, pick an ask tool even when it mentions changing something.',
+    '2. If the message asks to change or do something that no listed tool can do, pick "none".',
+    '3. Fill "args" only with the fields the chosen tool lists. Refs (F1, P2, M3 …) must be ones that appear in the context.',
+    '4. Use the conversation so far to understand short follow-ups like "also merge the last two" or "yes, do it".',
+    '',
+    'Output: ONLY a JSON object, no markdown fence:',
+    '{ "tool": <string>, "args": { } }',
+    '',
+    'What the user is looking at:',
+    i.context || '(nothing in particular)',
+    'Tools:',
+    ...i.tools.map((t) => `- ${t.name}: ${t.use}${t.args ? ` args: ${t.args}` : ''}`),
+    '- none: the message asks for something none of these tools can do.',
+    ...(i.history ? ['Conversation so far:', i.history] : []),
+    'Message:',
+    i.message,
+  ].join('\n');
+}
+
+/**
+ * kind = transcript-revise（assist.chat → revise_transcript，2.5.0）：终审之前，用一句话改会议发言的原文（错字、识别错的词、漏的字）。
+ * 只给这个人能改的段；模型回要改的段和改后的整段文字。代码核对：段号要是给过的、改后不能为空、和原文一样的不算。
+ */
+export function transcriptRevisePrompt(i: { meeting: string; transcript: string; history: string; instruction: string }): string {
+  return [
+    assistMarker('transcript-revise'),
+    'You help fix the transcript of a meeting: wrong words from speech recognition, typos, missing words.',
+    'Change ONLY what the instruction asks for. Never change what people meant, never add content they did not say, never rewrite style.',
+    'Rules:',
+    '1. You may only edit the segments listed below (#number). Return each changed segment with its FULL new text.',
+    '2. Keep the language and wording of the original; fix only the words the instruction is about.',
+    '3. If the instruction is not about the wording of these segments (for example a question, or a change to the summary or tasks), or it cannot be done, set "unsupported": true and explain briefly in "reply".',
+    '4. "reply" is one short sentence, in the language of the instruction, saying what you changed.',
+    '',
+    'Output: ONLY a JSON object, no markdown fence:',
+    '{ "reply": <string>, "edits": [ { "seg": <number>, "text": <string> } ], "unsupported": <true or false> }',
+    '',
+    `Meeting: ${i.meeting}`,
+    'Segments you may edit (#number [time] speaker: text):',
+    i.transcript,
+    ...(i.history ? ['Earlier requests in this conversation:', i.history] : []),
+    'Instruction:',
+    i.instruction,
+  ].join('\n');
+}
+
+/**
+ * kind = overall-ask（assist.chat → ask_overall，2.5.0）：不针对一场会议的问题，按这个人能看到的会议、任务、项目回答。
+ * 数字只能是材料里有的（同看板问答，代码核对）；refs 是答案依据的编号（M / T / P），界面做成链接。
+ */
+export function overallAskPrompt(i: { facts: string; question: string; history?: string; bad?: string[] }): string {
+  return [
+    assistMarker('overall-ask'),
+    'Answer the user\'s question about their meetings, tasks and projects using ONLY the facts below (computed by the system, limited to what this user may see).',
+    'Rules:',
+    '1. Answer in 1-6 sentences in the language of the question. Be concrete: name the meeting, task or project.',
+    '2. Every number you write must appear in the facts exactly as written. Do not calculate new numbers.',
+    '3. "refs": the refs (M1, T2, P3, D4 …) of the meetings, tasks, projects and departments your answer is about. Only refs that appear in the facts.',
+    '4. If the facts do not answer the question, set "noAnswer": true and say so plainly.',
+    ...(i.bad?.length ? [`IMPORTANT: your previous answer used numbers that are not in the facts (${i.bad.join(', ')}). Rewrite it using only numbers that appear in the facts, or no numbers at all.`] : []),
+    '',
+    'Output: ONLY a JSON object, no markdown fence:',
+    '{ "answer": <string>, "refs": [<string>], "noAnswer": <true or false> }',
+    '',
+    'Facts:',
+    i.facts,
+    ...(i.history ? ['Conversation so far:', i.history] : []),
+    'Question:',
+    i.question,
+  ].join('\n');
+}
+
 export function boardAskPrompt(i: { facts: string; question: string; history?: string; bad?: string[] }): string {
   return [
     assistMarker('board-ask'),

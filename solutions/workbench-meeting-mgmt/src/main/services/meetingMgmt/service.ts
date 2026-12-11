@@ -20,6 +20,7 @@ import type {
   MmDept, MmFileKind, MmFollowup, MmHomeView, MmMeetingCard, MmMeetingDetail, MmPeople, MmAttachment, MmProgressSubmission,
   MmAssistAnswer, MmAssistBoardAnswer, MmAssistMeetingDraft, MmAssistMinutesRevision, MmAssistObjectionBrief, MmAssistPrecheck, MmAssistProgressDraft,
   MmAssistNudgeDraft, MmAssistRisk, MmAssistSpeakerBrief, MmAssistSubmissionCheck, MmAssistSummaryRevision, MmWecomBotState,
+  MmAssistAction, MmAssistChatReply, MmAssistPlanRevision, MmAssistTool,
 } from '../../../shared/meetingMgmt/types';
 import { MM_NUDGE_COOLDOWN_MS, MM_VOICEPRINT_MAX_EXTRA, type MmVoiceprintQuality, type MmVoiceprintSample } from '../../../shared/meetingMgmt/types';
 import { MeetingMgmtStore, newId, type MmStoredState } from './store';
@@ -31,6 +32,7 @@ import * as pipeline from './pipeline/index';
 import * as B from './board';
 // 2.2.0 智能体助手：纯计算 + 模型调用（只读，不改数据）
 import * as A from './pipeline/assist';
+import * as AC from './pipeline/assistChat';
 import { WecomBotBridge, type WecomBotBridgeDeps } from './wecomBotBridge';
 // 一句话改方案是纯计算 + 模型调用，直接引用（测试里 pipeline/index 整个被替换，这个不跟着换）
 import { revisePlan } from './pipeline/plan';
@@ -275,6 +277,8 @@ const MOBILE_BLOCKED = new Set([
   'asr.mode.save', 'asr.cloud.save', 'asr.cloud.test', 'asr.cloud.reveal', 'model.download.status', 'model.download.start',
   // 2.2.0：看板问答和看板一样只在电脑端；企微智能机器人的配置只在电脑端
   'assist.board.ask', 'wecom.bot.status', 'wecom.bot.save',
+  // 2.5.0：统一会议助手在电脑端右侧（问全部会带上看板范围的任务，和看板问答一样只在电脑端）
+  'assist.chat', 'assist.transcript.apply',
 ]);
 /** 只在 ipc 层处理的动作 */
 const PC_ONLY_IPC = new Set(['meeting.pickFiles', 'meeting.exportAudio', 'meeting.exportClips', 'file.open', 'voiceprint.import', 'org.importFile', 'task.pickAttachments', 'task.attachment.open', 'task.attachment.preview']);
@@ -315,6 +319,16 @@ export interface MeetingMgmtServiceOptions {
 const str = (v: unknown, max = 500): string => String(v ?? '').trim().slice(0, max);
 const strArr = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.map((x) => String(x ?? '').trim()).filter(Boolean))] : []);
 /** 可选的布尔参数：只认 true / false，其它（没传）返回 undefined */
+/** 统一会议助手能改发言原文的会议状态：终审之前（待指认、待确认）。终审中及以后只能在发言里手动改（2.5.0，用户定） */
+const ASSIST_TRANSCRIPT_STATUSES: readonly string[] = ['pending_assign', 'pending_confirm'];
+/** 给模型看的会议状态 */
+const MEETING_STATUS_EN: Record<string, string> = {
+  pending_upload: 'waiting for upload', processing: 'processing', failed: 'processing failed', pending_assign: 'speakers being identified',
+  pending_confirm: 'speakers confirming their speech', pending_review: 'waiting for final review', finalized: 'minutes finalized', ended: 'ended',
+  pending_owner: 'waiting for a task owner', plan_confirm: 'execution plan waiting for confirmation', dispatched: 'tasks dispatched',
+};
+const TASK_STATUS_EN: Record<string, string> = { to_accept: 'waiting to be accepted', not_started: 'not started', in_progress: 'in progress', done: 'done', cancelled: 'cancelled' };
+const PROJECT_STATUS_EN: Record<string, string> = { active: 'active', closing: 'closing', archived: 'archived' };
 const optBool = (v: unknown): boolean | undefined => (v === true ? true : v === false ? false : undefined);
 
 export class MeetingMgmtService {
@@ -2665,6 +2679,218 @@ export class MeetingMgmtService {
       return A.answerBoard({ question, facts: A.boardFacts(board, { projectLabel }), llm: this.llm });
     },
 
+    /**
+     * 统一会议助手（2.5.0）：一句话 → 先算这一句能用哪些本事（正在看的会议 / 任务 / 项目 + 原来的权限判断 + 页面上能预览的地方 targets），
+     * 再挑一个交给原来的处理逻辑。改的都只是草稿；动作只出提议（kind:'action'），界面点「执行」才走原来的动作。
+     * p: { message, focus{tab,meetingId,taskId,projectId,boardProjectId}, history[{role,text}], targets[], drafts{minutes,plan,summary}, tool? }
+     */
+    'assist.chat': async (c, p): Promise<MmAssistChatReply> => {
+      const me = this.me(c);
+      const s = this.s();
+      const message = str(p.message, 500);
+      if (!message) throw new Error(i18nT('请输入要问或要改的内容'));
+      const f = (p.focus && typeof p.focus === 'object' ? p.focus : {}) as Record<string, unknown>;
+      const targets = new Set(strArr(p.targets));
+      const drafts = (p.drafts && typeof p.drafts === 'object' ? p.drafts : {}) as Record<string, any>;
+      const history = (Array.isArray(p.history) ? p.history : []).slice(-8)
+        .map((h: any) => ({ role: h?.role === 'user' ? 'user' as const : 'assistant' as const, text: str(h?.text, 600) }))
+        .filter((h: { text: string }) => !!h.text) as Array<{ role: 'user' | 'assistant'; text: string }>;
+      // 一问一答（问纪要 / 改纪要 / 改总结 / 改发言要的格式）
+      const qa: Array<{ q: string; a: string }> = [];
+      for (let k = 0; k + 1 < history.length; k++) if (history[k]!.role === 'user' && history[k + 1]!.role === 'assistant') qa.push({ q: history[k]!.text, a: history[k + 1]!.text });
+      const can = (fn: () => void): boolean => { try { fn(); return true; } catch { return false; } };
+      const opt = <T>(fn: () => T): T | null => { try { return fn(); } catch { return null; } };
+      // 正在看的东西（看不到的当没有）
+      const meeting = str(f.meetingId) ? opt(() => this.visibleMeeting(c, f.meetingId).m) : null;
+      const task = str(f.taskId) ? opt(() => this.visibleTask(c, f.taskId).t) : null;
+      const project = str(f.projectId) ? s.projects.find((x) => x.id === str(f.projectId) && this.inProject(me.id, x)) ?? null : null;
+      const meetingWritable = !!meeting && can(() => this.assertMeetingWritable(meeting, this.meetingProjects(meeting, s)));
+
+      const tools: MmAssistTool[] = ['ask_overall'];
+      if (meeting?.segments.length) tools.push('ask_meeting');
+      if (meeting?.segments.length && targets.has('minutes') && meetingWritable && can(() => R.assertMinutesEditable(meeting, me.id, i18nT('修改纪要')))) tools.push('revise_minutes');
+      const editSegs = meeting && targets.has('transcript') && meetingWritable ? this.assistEditableSegs(meeting, me.id) : [];
+      if (editSegs.length) tools.push('revise_transcript');
+      if (meeting && targets.has('plan') && meetingWritable && can(() => R.assertPlanEditable(meeting, me.id, i18nT('修改执行方案')))) tools.push('revise_plan', 'plan_support', 'dispatch_plan');
+      if (project?.summary && targets.has('summary') && !this.summaryJobs.has(project.id) && can(() => R.assertSummaryEditable(project, me.id))) tools.push('revise_summary');
+      const followups = this.myFollowups(c).filter((x) => x.targets.length);
+      if (followups.length) tools.push('nudge');
+      if (meeting && meetingWritable && (meeting.hostId === me.id || meeting.createdBy === me.id || this.isAdmin(me.id))) tools.push('link_meeting_projects');
+      if (task && (R.taskOwners(task).includes(me.id) || this.isAdmin(me.id))) tools.push('link_task');
+
+      // 给路由模型的上下文 + 编号
+      const fRefs = new Map<string, MmFollowup>();
+      followups.slice(0, 30).forEach((x, k) => fRefs.set(`F${k + 1}`, x));
+      const linkable = s.projects.filter((x) => this.inProject(me.id, x) && x.status === 'active');
+      const pRefs = new Map<string, MmProject>();
+      const pList = [...linkable];
+      for (const id of [...(meeting ? R.meetingProjectIds(meeting) : []), task?.projectId || '']) {
+        const x = id ? s.projects.find((y) => y.id === id) : undefined;
+        if (x && !pList.includes(x)) pList.push(x);
+      }
+      pList.slice(0, 40).forEach((x, k) => pRefs.set(`P${k + 1}`, x));
+      const mRefs = new Map<string, MmMeeting>();
+      if (tools.includes('link_task')) {
+        s.meetings.filter((m) => this.canSeeMeeting(me.id, m)).sort((a, b) => b.time - a.time).slice(0, 30).forEach((m, k) => mRefs.set(`M${k + 1}`, m));
+        const cur = task?.meetingId ? s.meetings.find((m) => m.id === task.meetingId) : undefined;
+        if (cur && ![...mRefs.values()].includes(cur)) mRefs.set(`M${mRefs.size + 1}`, cur);
+      }
+      const context = [
+        `Tab: ${str(f.tab, 40) || '-'}`,
+        ...(meeting ? [`Meeting: "${meeting.title}" (${MEETING_STATUS_EN[meeting.status] || meeting.status}; the user ${meeting.hostId === me.id ? 'is the host' : 'is not the host'}; projects: ${R.projectNames(R.meetingProjectIds(meeting), s.projects) || 'none'})`] : []),
+        ...(task ? [`Task: "${task.title}" (project: ${R.projectNames(task.projectId ? [task.projectId] : [], s.projects) || 'none'}; meeting: ${s.meetings.find((m) => m.id === task.meetingId)?.title || 'none'})`] : []),
+        ...(project ? [`Project: "${project.name}" (${PROJECT_STATUS_EN[project.status] || project.status})`] : []),
+        ...(tools.includes('nudge') ? ['Follow-ups the user is waiting on (ref | what | waiting for | how long):', ...[...fRefs].map(([r, x]) => `${r} | ${x.title} | ${x.targets.map((t) => t.name).join(', ')} | ${x.hint}`)] : []),
+        ...(tools.includes('link_meeting_projects') || tools.includes('link_task') ? ['Projects (ref | name):', ...[...pRefs].map(([r, x]) => `${r} | ${x.name}`)] : []),
+        ...(mRefs.size ? ['Meetings (ref | title | date):', ...[...mRefs].map(([r, m]) => `${r} | ${m.title} | ${R.ymd(m.time)}`)] : []),
+      ].join('\n');
+
+      const hint = str(p.tool, 40) as MmAssistTool;
+      const route = hint && tools.includes(hint) && !['nudge', 'link_meeting_projects', 'link_task'].includes(hint)
+        ? { tool: hint, args: {} as Record<string, unknown>, viaModel: false }
+        : await AC.routeAssist({
+          message, context, tools, llm: this.llm,
+          history: history.slice(-6).map((h) => `${h.role === 'user' ? 'User' : 'Assistant'}: ${h.text}`).join('\n'),
+        });
+      const can_do = (): string => {
+        const labels: Partial<Record<MmAssistTool, string>> = {
+          ask_meeting: i18nT('回答这场会议上说了什么'), ask_overall: i18nT('回答会议、任务、项目的问题'), revise_minutes: i18nT('改纪要的摘要和议题'),
+          revise_transcript: i18nT('改终审之前的发言文字'), revise_plan: i18nT('改执行方案里的任务'), plan_support: i18nT('生成任务的AI分析建议'),
+          revise_summary: i18nT('改项目总结报告'), nudge: i18nT('催办'), dispatch_plan: i18nT('确认方案并下发'),
+          link_meeting_projects: i18nT('改会议关联的项目'), link_task: i18nT('改任务关联的项目和会议'),
+        };
+        return tools.map((x) => labels[x]).filter(Boolean).join(i18nT('、'));
+      };
+      const tool = route.tool;
+      const args = route.args;
+      const text = (t: string): MmAssistChatReply => ({ kind: 'text', text: t });
+      const act = (action: MmAssistAction): MmAssistChatReply => ({ kind: 'action', action });
+
+      if (tool === 'none') return text(i18nT('这个我做不了。现在我能：{list}。确认发言、终审、审核进度、裁决异议要你自己来。', { list: can_do() }));
+      switch (tool) {
+        case 'ask_meeting': {
+          const answer = await (this.actions['assist.meeting.ask']!(c, { id: meeting!.id, question: message, history: qa }) as Promise<MmAssistAnswer>);
+          return { kind: 'meeting_answer', meetingId: meeting!.id, meetingTitle: meeting!.title, answer };
+        }
+        case 'ask_overall': {
+          const facts = AC.overallFacts(this.overallInput(c, me.id, str(f.boardProjectId)));
+          const answer = await AC.answerOverall({ question: message, history: qa.map((h) => `Q: ${h.q}\nA: ${h.a}`).join('\n'), facts, llm: this.llm });
+          return { kind: 'overall_answer', answer };
+        }
+        case 'revise_minutes': {
+          const revision = await (this.actions['assist.minutes.revise']!(c, { id: meeting!.id, instruction: message, base: drafts.minutes, history: qa }) as Promise<MmAssistMinutesRevision>);
+          return { kind: 'minutes', meetingId: meeting!.id, revision };
+        }
+        case 'revise_transcript': {
+          const r = await AC.reviseTranscript({ meeting: meeting!.title, segs: editSegs, instruction: message, history: qa, llm: this.llm });
+          const byId = new Map(editSegs.map((g) => [g.id, g]));
+          return {
+            kind: 'transcript', meetingId: meeting!.id, reply: r.reply, skipped: r.skipped,
+            edits: r.edits.map((e) => { const g = byId.get(e.segmentId)!; return { segmentId: e.segmentId, before: g.text, after: e.text, speakerName: g.speakerName, start: g.start }; }),
+          };
+        }
+        case 'revise_plan': {
+          const plan = drafts.plan && typeof drafts.plan === 'object' ? drafts.plan as Record<string, unknown> : {};
+          const revision = await (this.actions['meeting.plan.revise']!(c, {
+            id: meeting!.id, instruction: message, ...(Array.isArray(plan.items) ? { items: plan.items } : {}),
+            ...(typeof plan.summary === 'string' ? { summary: plan.summary } : {}), history: history.slice(-6),
+          }) as Promise<MmAssistPlanRevision>);
+          return { kind: 'plan', meetingId: meeting!.id, revision };
+        }
+        case 'revise_summary': {
+          const revision = await (this.actions['assist.project.summary.revise']!(c, { id: project!.id, instruction: message, base: drafts.summary, history: qa }) as Promise<MmAssistSummaryRevision>);
+          return { kind: 'summary', projectId: project!.id, revision };
+        }
+        case 'plan_support':
+          return act({ type: 'plan_support', meetingId: meeting!.id, meetingTitle: meeting!.title });
+        case 'dispatch_plan': {
+          const plan = drafts.plan && typeof drafts.plan === 'object' ? drafts.plan as Record<string, unknown> : {};
+          const count = Array.isArray(plan.items) ? plan.items.length : meeting!.plan?.items.length ?? 0;
+          return act({ type: 'dispatch_plan', meetingId: meeting!.id, meetingTitle: meeting!.title, count });
+        }
+        case 'nudge': {
+          // 催哪一件：模型给的编号 → 正在看的那件 → 话里提到标题的 → 只有一件
+          const lower = message.toLowerCase();
+          const fu = AC.refOf(args.item, 'F', fRefs)
+            ?? followups.find((x) => (meeting && x.link.id === meeting.id) || (task && x.link.id === task.id))
+            ?? followups.find((x) => x.title && lower.includes(x.title.toLowerCase()))
+            ?? (followups.length === 1 ? followups[0]! : null);
+          if (!fu) return text(i18nT('你想催哪一件？在等的有：{list}', { list: followups.slice(0, 8).map((x) => `「${x.title}」`).join(i18nT('、')) }));
+          if (fu.nextNudgeAt && fu.nextNudgeAt > c.now) {
+            return text(i18nT('「{title}」刚催过，{n} 分钟后才能再催', { title: fu.title, n: Math.max(1, Math.ceil((fu.nextNudgeAt - c.now) / 60_000)) }));
+          }
+          const draft = await (this.actions['assist.followup.draft']!(c, { id: fu.id }) as Promise<MmAssistNudgeDraft>);
+          return act({ type: 'nudge', followupId: fu.id, title: fu.title, targetNames: fu.targets.map((x) => x.name), hint: fu.hint, facts: draft.facts, message: draft.message });
+        }
+        case 'link_meeting_projects': {
+          const m = meeting!;
+          const before = R.meetingProjectIds(m);
+          let ids: string[] | null = null;
+          if (Array.isArray(args.projects)) ids = (args.projects as unknown[]).map((r) => AC.refOf(r, 'P', pRefs)?.id).filter((x): x is string => !!x);
+          if (!ids || (!ids.length && (args.projects as unknown[]).length)) {
+            // 模型没给 / 给的编号都对不上：按话里提到的项目名，加到原来的上
+            const named = pList.filter((x) => x.name && message.includes(x.name)).map((x) => x.id);
+            ids = named.length ? [...new Set([...before, ...named])] : null;
+          }
+          if (!ids) return text(i18nT('要关联到哪个项目？可以关联的有：{list}', { list: linkable.slice(0, 10).map((x) => `「${x.name}」`).join(i18nT('、')) || i18nT('（没有进行中的项目）') }));
+          const next = [...new Set(ids)];
+          if (next.length === before.length && next.every((x) => before.includes(x))) return text(i18nT('会议现在关联的就是这些项目，不用改'));
+          const nameOf = (id: string): string => s.projects.find((x) => x.id === id)?.name || id;
+          return act({ type: 'link_meeting_projects', meetingId: m.id, meetingTitle: m.title, projectIds: next, projectNames: next.map(nameOf), beforeNames: before.map(nameOf) });
+        }
+        case 'link_task': {
+          const t = task!;
+          const pick = (raw: unknown, prefix: string, map: Map<string, { id: string }>): string | undefined => {
+            if (raw === undefined || raw === null) return undefined;
+            if (String(raw).trim() === '') return '';
+            return AC.refOf(raw, prefix, map)?.id;
+          };
+          let projectId = pick(args.project, 'P', pRefs);
+          let meetingId = pick(args.meeting, 'M', mRefs);
+          if (projectId === undefined && meetingId === undefined) {
+            projectId = pList.find((x) => x.name && message.includes(x.name))?.id;
+            meetingId = [...mRefs.values()].find((m) => m.title && message.includes(m.title))?.id;
+          }
+          if (projectId === t.projectId) projectId = undefined;
+          if (meetingId === t.meetingId) meetingId = undefined;
+          if (projectId === undefined && meetingId === undefined) return text(i18nT('没听明白要把任务关联到哪个项目或会议，换个说法试试（写上项目名或会议名）'));
+          return act({
+            type: 'link_task', taskId: t.id, taskTitle: t.title,
+            ...(projectId !== undefined ? { projectId, projectName: projectId ? s.projects.find((x) => x.id === projectId)?.name || '' : '' } : {}),
+            ...(meetingId !== undefined ? { meetingId, meetingTitle: meetingId ? s.meetings.find((x) => x.id === meetingId)?.title || '' : '' } : {}),
+          });
+        }
+      }
+      return text(i18nT('这个我做不了。现在我能：{list}。', { list: can_do() }));
+    },
+
+    /**
+     * 统一会议助手改发言原文的「应用」（2.5.0）：只在终审之前（待指认 / 待确认）；每段照手动改发言的规则（R.editSegment：谁能改哪段、保留原文、
+     * 记谁改的、改了已确认的人的发言可选请他重新确认）。一段不行整批不改（store.update 抛错不落盘）。
+     */
+    'assist.transcript.apply': (c, p) => {
+      const me = this.me(c);
+      const edits = (Array.isArray(p.edits) ? p.edits : []).slice(0, AC.TRANSCRIPT_MAX_EDITS)
+        .map((e: any) => ({ segmentId: str(e?.segmentId, 100), text: String(e?.text ?? ''), reconfirm: optBool(e?.reconfirm) }))
+        .filter((e: { segmentId: string }) => !!e.segmentId);
+      if (!edits.length) throw new Error(i18nT('没有要应用的修改'));
+      const r = this.store.update((st) => {
+        const mm = this.findMeeting(st, p.id);
+        const pjs = this.meetingProjects(mm, st);
+        this.assertMeetingWritable(mm, pjs);
+        if (!ASSIST_TRANSCRIPT_STATUSES.includes(mm.status)) throw new Error(i18nT('会议已经进入终审，助手不能再改发言原文；需要改请在发言里手动修改'));
+        const again: string[] = [];
+        for (const e of edits) {
+          const out = R.editSegment(mm, me.id, e.segmentId, e.text, c.now, e.reconfirm);
+          if (out.reconfirm) again.push(out.reconfirm);
+        }
+        return { m: mm, again: [...new Set(again)], projectName: pjs.map((x) => x.name).join(i18nT('、')) };
+      });
+      if (r.again.length) this.afterSpeakersSettled(r.m, r.again, r.projectName, c.now);
+      this.changed('meeting', r.m.id);
+      return this.forOrigin(r.m, c.origin);
+    },
+
     'task.objection.raise': (c, p) => {
       const t = this.taskAction(c, p.id, (x, me) => {
         R.raiseObjection(x, me, { target: p.target, reason: String(p.reason ?? ''), suggestion: String(p.suggestion ?? ''), suggestedDue: p.suggestedDue ? String(p.suggestedDue) : undefined }, c.now, newId('ob'));
@@ -3283,6 +3509,63 @@ export class MeetingMgmtService {
   // ─── 2.2.0 智能体助手 / 企微智能机器人 ─────────────────────────────────
 
   /** 给助手的会议原话（发言人名字：员工用姓名、外部人员用称呼、没认出来的用标签） */
+  /** 助手能改的发言（只在终审之前）：待指认时主持人全部；待确认时主持人全部、发言人本人的段（和 R.editSegment 同一套规则） */
+  private assistEditableSegs(m: MmMeeting, meId: string): A.AssistSeg[] {
+    if (!ASSIST_TRANSCRIPT_STATUSES.includes(m.status)) return [];
+    const all = this.assistSegs(m);
+    if (m.hostId === meId) return all;
+    if (m.status !== 'pending_confirm') return [];
+    const mine = new Set(m.speakers.filter((sp) => sp.personId === meId).map((sp) => sp.label));
+    return all.filter((_, k) => mine.has(m.segments[k]!.speakerLabel));
+  }
+
+  /** 问全部的材料：这个人能看到的会议、任务、项目（有看板权限的再加上看板范围里的任务） */
+  private overallInput(c: Ctx, meId: string, boardProjectId = ''): AC.OverallInput {
+    const s = this.s();
+    const meetings = s.meetings.filter((m) => this.canSeeMeeting(meId, m))
+      .sort((a, b) => (this.meetingActivityAt(b) - this.meetingActivityAt(a)) || (b.time - a.time));
+    const scope = B.boardScopeFor(s.org, meId, { isAdmin: this.isAdmin(meId), isManager: (s.settings.managerIds ?? []).includes(meId) });
+    const boardIds = new Set<string>();
+    let depts: AC.OverallInput['depts'];
+    let boardProject = '';
+    if (scope) {
+      const board = B.computeBoard({ org: s.org, tasks: s.tasks, projects: s.projects, meetings: s.meetings }, scope, c.now, { isPendingApproval: (t) => !!t.pendingProgress });
+      for (const t of board.tasks) boardIds.add(t.id);
+      // 部门统计按看板上筛的项目算（和看板上看到的一致）
+      const shown = boardProjectId
+        ? B.computeBoard({ org: s.org, tasks: s.tasks, projects: s.projects, meetings: s.meetings }, scope, c.now, { projectId: boardProjectId, isPendingApproval: (t) => !!t.pendingProgress })
+        : board;
+      boardProject = shown.projectId ? shown.projects.find((x) => x.id === shown.projectId)?.label || '' : '';
+      depts = shown.depts.map((d) => ({
+        id: d.deptId, name: d.name,
+        stats: `total ${d.rollup.total}, waiting to be accepted ${d.rollup.toAccept}, in progress ${d.rollup.inProgress}, done ${d.rollup.done}, overdue ${d.rollup.overdue}, completion rate ${d.rollup.completionRate}%, average progress ${d.rollup.avgPercent}%`,
+      }));
+    }
+    const tasks = s.tasks.filter((t) => t.status !== 'cancelled' && (boardIds.has(t.id) || this.canSeeTask(meId, t))).map((t) => this.taskView(t, c.now));
+    const rank = (t: MmTaskView): number => (t.overdue ? 0 : t.status === 'to_accept' ? 1 : t.status === 'in_progress' ? 2 : t.status === 'not_started' ? 3 : 4);
+    tasks.sort((a, b) => rank(a) - rank(b) || (b.overdueDays - a.overdueDays) || a.due.localeCompare(b.due));
+    const d = (ms: number): string => R.ymd(ms);
+    return {
+      today: R.ymd(c.now),
+      scope: scope ? (scope.all ? 'the whole company (the user can see the board)' : `the user's own work plus the departments they lead: ${scope.leadDeptIds.map((id) => s.org.depts.find((x) => x.id === id)?.name).filter(Boolean).join(', ')}`) : 'only meetings, tasks and projects the user takes part in',
+      projects: s.projects.filter((x) => this.inProject(meId, x)).map((x) => {
+        const card = this.projectCard(x, c.now);
+        return { id: x.id, name: x.name, status: PROJECT_STATUS_EN[x.status] || x.status, owner: card.ownerName, done: card.done, total: card.total, overdue: card.overdue };
+      }),
+      meetings: meetings.map((m) => ({
+        id: m.id, title: m.title, date: d(m.time), status: MEETING_STATUS_EN[m.status] || m.status,
+        projects: R.projectNames(R.meetingProjectIds(m), s.projects), host: this.nameOf(m.hostId),
+        summary: m.summaryLines.join(' / '), decisions: m.decisions.length, tasks: s.tasks.filter((t) => t.meetingId === m.id && t.status !== 'cancelled').length,
+      })),
+      tasks: tasks.map((t) => ({
+        id: t.id, title: t.title, assignee: t.assigneeName, dept: t.deptName, status: TASK_STATUS_EN[t.status] || t.status,
+        percent: t.status === 'done' ? 100 : Math.round(t.percent) || 0, due: t.due, overdueDays: t.overdue ? t.overdueDays : 0,
+        project: t.projectName, meeting: t.meetingTitle,
+      })),
+      ...(depts ? { depts, boardProject } : {}),
+    };
+  }
+
   private assistSegs(m: MmMeeting): A.AssistSeg[] {
     const names: Record<string, string> = {};
     for (const sp of m.speakers) names[sp.label] = sp.kind === 'external' ? (sp.externalName || sp.label) : (sp.personId && this.nameOf(sp.personId)) || sp.label;

@@ -13,6 +13,7 @@ import MeetingsTab from './MeetingsTab.vue';
 import MobileAccessCard from './MobileAccessCard.vue';
 import PushFailedList from './PushFailedList.vue';
 import { mmBoot, mmNav, mmViewState, resetMmSession } from './shared';
+import { assistBus, resetAssistBus } from './assistBus';
 import { clearPeopleCache, type MmMeetingDetail } from './meetingUi';
 
 const $t = (s: string, args?: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k) => String(args?.[k] ?? k));
@@ -55,6 +56,7 @@ function bootAs(personId: string, name: string, isAdmin = false) {
   };
 }
 afterEach(() => {
+  resetAssistBus();
   wrappers.forEach((w) => w.unmount());
   wrappers = [];
   delete (window as any).electronAPI;
@@ -605,7 +607,7 @@ function detailOf(m: MmMeeting, my: Partial<MmMeetingDetail['my']> = {}): MmMeet
 }
 
 describe('会议详情', () => {
-  it('正在改执行方案（任务负责人、方案待确认）：通知会议页腾宽度；方案面板排成左右两栏时页签跟着吸顶；切走都恢复', async () => {
+  it('正在改执行方案（任务负责人、方案待确认）：通知会议页腾宽度；登记为会议助手的「方案」宿主；切走都恢复', async () => {
     bootAs('u1', '李娜');
     const plan = { items: [{ id: 'pi_1', deptId: 'd1', title: '设备清单', standard: '清单', due: '2026-12-10' }], summary: '概述', generatedAt: 1, ownerIds: ['u1'] };
     setup({
@@ -617,14 +619,16 @@ describe('会议详情', () => {
     await w.find('[data-test="mm-dtab-plan"]').trigger('click');
     await flushPromises();
     expect(w.emitted('wide')!.at(-1)).toEqual([true]);
+    // 2.5.0：方案面板不再左右排（对话在右侧会议助手），没有吸顶页签这一说
     expect(w.classes()).not.toContain('mm-dt--tabs-stuck');
-    w.findComponent(PlanPanel).vm.$emit('split', true);
-    await flushPromises();
-    expect(w.classes()).toContain('mm-dt--tabs-stuck');
+    expect(w.find('[data-test="mm-plan-side"]').exists()).toBe(false);
+    expect(assistBus.plan?.meetingId).toBe('m1');
+    expect(assistBus.plan?.draft().items.map((x) => x.title)).toEqual(['设备清单']);
     await w.find('[data-test="mm-dtab-minutes"]').trigger('click');
     await flushPromises();
     expect(w.emitted('wide')!.at(-1)).toEqual([false]);
-    expect(w.classes()).not.toContain('mm-dt--tabs-stuck');
+    expect(assistBus.plan).toBe(null);
+    expect(assistBus.meeting?.meetingId).toBe('m1');
   });
 
   it('方案待确认 · 任务负责人：没有「请确认执行方案」横幅（纪要、方案两个阶段都没有）；打开会议落在当前阶段「方案」（2.2.0 阶段条是唯一的二级导航），会议列表不被收起', async () => {
@@ -972,7 +976,7 @@ describe('会议详情', () => {
     expect(w.find('[data-test="mm-dtab-transcript"]').exists()).toBe(false);
   });
 
-  it('2.3.0 会议信息在头部（时间 / 来源 / 时长 | 主持人、参会人排第一带圈、2.4.1 起最多 3 个头像，多了中间收成「…」）；纪要 = 左「会议纪要」（摘要 + 议题）| 右纪要助手', async () => {
+  it('2.3.0 会议信息在头部（时间 / 来源 / 时长 | 主持人、参会人排第一带圈、2.4.1 起最多 3 个头像，多了中间收成「…」）；纪要 =「会议纪要」（摘要 + 议题）占整栏，2.5.0 起没有内嵌纪要助手（在右侧会议助手）', async () => {
     bootAs('u3', '王芳');
     const ids = Array.from({ length: 14 }, (_, i) => `p${i + 1}`);
     const m = meeting({ hostId: 'p5', attendeeIds: ids, status: 'pending_review' });
@@ -1003,13 +1007,14 @@ describe('会议详情', () => {
     expect(more.text()).toBe('…');
     // 悬停「…」看被收起来的 11 位（不含主持人、第二位和最后一位）
     expect(more.attributes('title')).toBe(['成员2', '成员3', '成员4', ...Array.from({ length: 8 }, (_, i) => `成员${i + 6}`)].join('、'));
-    // 纪要：左边「会议纪要」框（摘要在上、议题在下，一个整体），右边纪要助手（有转写内容才有）
+    // 纪要：「会议纪要」框（摘要在上、议题在下，一个整体）；问 / 改在右侧会议助手（这里登记着会议宿主）
     expect(w.find('[data-test="mm-dtab-minutes"]').classes()).toContain('on');
     const box = w.find('[data-test="mm-minutes-layout"] [data-test="mm-minutes-box"]');
     expect(box.find('[data-test="mm-decisions"]').classes()).toContain('flat');
     expect(box.find('[data-test="mm-minutes"]').attributes('data-view')).toBe('topics');
     expect(box.find('[data-test="mm-topic-t1"]').exists()).toBe(true);
-    expect(w.find('[data-test="mm-minutes-layout"] aside [data-test="mm-minutes-chat"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-minutes-layout"] aside').exists()).toBe(false);
+    expect(assistBus.meeting?.meetingId).toBe((w.props() as { meetingId: string }).meetingId);
     expect(w.findAll('[role="tab"]').map((t) => t.attributes('data-test'))).not.toContain('mm-dtab-transcript');
 
     // 3 人以内全摆出来，不出「…」；4 人时 2 + … + 1

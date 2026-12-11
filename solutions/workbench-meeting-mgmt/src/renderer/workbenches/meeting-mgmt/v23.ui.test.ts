@@ -4,7 +4,7 @@
  * - 纯逻辑：「改纪要 / 提问」自动判断（中英阿马越）、首页待办「新到的排前面」、会议列表「处理中」永远单独一组放最上面、任务动态时间线；
  * - OptionSelect：按名称模糊搜索、键盘选、清除、多选标签；
  * - SupportEditor（AI分析建议）：有内容先看排好版的预览、点「编辑」才是文本框，外面换了内容回到预览；
- * - 纪要助手：主持人一句话改纪要 → 左边预览 → 应用（meeting.minutes.save 带 summaryLines / topics）/ 放弃；不是主持人没有「改纪要」；
+ * - （纪要助手的用例 2.5.0 起挪到 assistant25.ui.test.ts：收进了右侧会议助手）
  * - 会议列表：处理中的会议在最上面一组、带进度条，收到处理进度事件就跟着走。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -16,7 +16,6 @@ vi.mock('../../composables/useDialog', () => ({ useDialog: () => ({ confirm: vi.
 
 import OptionSelect from './OptionSelect.vue';
 import SupportEditor from './SupportEditor.vue';
-import MinutesAsk from './MinutesAsk.vue';
 import MeetingsTab from './MeetingsTab.vue';
 import { mmBoot, mmNav, resetMmSession } from './shared';
 import { clearPeopleCache, groupMeetingCards, groupTodosByUrgency, lastMeetingId, type MmMeetingCard, type MmMeetingDetail } from './meetingUi';
@@ -211,147 +210,6 @@ function detailOf(m: MmMeeting, isHost: boolean): MmMeetingDetail {
     my: { isHost, isSpeaker: false, isPlanOwner: false, myLabels: [] }, confirm: { done: 0, total: 0 }, tasks: [],
   };
 }
-
-describe('纪要助手：一句话改纪要 → 左边预览 → 应用 / 放弃', () => {
-  it('主持人：话像在改就自动切到「改纪要」；结果先预览（emit preview），底部「应用到纪要」才保存；接着说就在草稿上改', async () => {
-    bootAs('u1', '李娜');
-    const h = setup({
-      'assist.minutes.revise': (p: any) => (p.instruction.includes('合并')
-        ? { reply: '合并成一个议题。', topics: [{ title: '进度和预算', segmentIds: ['a', 'b', 'c'] }] }
-        : { reply: '摘要改短了。', summaryLines: ['一切正常'] }),
-      'meeting.minutes.save': () => ({ ok: true }),
-    });
-    const w = mountIt(MinutesAsk, { detail: detailOf(meeting(), true), canRevise: true });
-    expect(w.find('[data-test="mm-minutes-chat-mode-ask"]').attributes('aria-checked')).toBe('true');
-    await w.find('[data-test="mm-assist-ask-input"]').setValue('把议题一和议题二合并');
-    await w.find('[data-test="mm-assist-ask-input"]').trigger('input');
-    expect(w.find('[data-test="mm-minutes-chat-mode-revise"]').attributes('aria-checked')).toBe('true');
-    await w.find('[data-test="mm-assist-ask-send"]').trigger('click');
-    await flushPromises();
-    expect(h.sent('assist.minutes.revise')[0]).toMatchObject({ id: 'm1', instruction: '把议题一和议题二合并' });
-    expect(w.find('[data-test="mm-minutes-revise-reply"]').text()).toBe('合并成一个议题。');
-    expect(w.find('[data-test="mm-minutes-revise-state"]').text()).toContain('还没保存');
-    expect(w.emitted('preview')!.at(-1)![0]).toMatchObject({ topics: [{ title: '进度和预算', segmentIds: ['a', 'b', 'c'] }] });
-    expect(h.sent('meeting.minutes.save')).toEqual([]);
-    // 接着说：base 带上没应用的草稿
-    await w.find('[data-test="mm-minutes-chat-mode-revise"]').trigger('click');
-    await w.find('[data-test="mm-assist-ask-input"]').setValue('摘要再短一点');
-    await w.find('[data-test="mm-assist-ask-send"]').trigger('click');
-    await flushPromises();
-    const second = h.sent('assist.minutes.revise')[1];
-    expect(second.base.topics).toEqual([{ title: '进度和预算', segmentIds: ['a', 'b', 'c'] }]);
-    expect(second.history).toEqual([{ q: '把议题一和议题二合并', a: '合并成一个议题。' }]);
-    expect(w.emitted('preview')!.at(-1)![0]).toMatchObject({ summaryLines: ['一切正常'], topics: [{ title: '进度和预算' }] });
-    // 应用：一次保存摘要和议题
-    await w.find('[data-test="mm-minutes-revise-apply"]').trigger('click');
-    await flushPromises();
-    expect(h.sent('meeting.minutes.save')).toEqual([{ id: 'm1', summaryLines: ['一切正常'], topics: [{ title: '进度和预算', segmentIds: ['a', 'b', 'c'] }] }]);
-    expect(w.emitted('preview')!.at(-1)).toEqual([null]);
-    expect(w.emitted('changed')).toBeTruthy();
-    expect(w.find('[data-test="mm-minutes-revise-pending"]').exists()).toBe(false);
-  });
-
-  it('放弃：预览撤掉、不保存；保存失败把原因显示出来、草稿还在', async () => {
-    bootAs('u1', '李娜');
-    const h = setup({
-      'assist.minutes.revise': () => ({ reply: '改了。', summaryLines: ['新摘要'] }),
-      'meeting.minutes.save': () => { throw new Error('会议当前状态不能改纪要'); },
-    });
-    const w = mountIt(MinutesAsk, { detail: detailOf(meeting(), true), canRevise: true });
-    await w.find('[data-test="mm-minutes-chat-mode-revise"]').trigger('click');
-    await w.find('[data-test="mm-assist-ask-input"]').setValue('摘要改一下');
-    await w.find('[data-test="mm-assist-ask-send"]').trigger('click');
-    await flushPromises();
-    await w.find('[data-test="mm-minutes-revise-apply"]').trigger('click');
-    await flushPromises();
-    expect(w.find('[data-test="mm-minutes-revise-error"]').text()).toContain('会议当前状态不能改纪要');
-    expect(w.find('[data-test="mm-minutes-revise-pending"]').exists()).toBe(true);
-    await w.find('[data-test="mm-minutes-revise-discard"]').trigger('click');
-    expect(w.emitted('preview')!.at(-1)).toEqual([null]);
-    expect(w.find('[data-test="mm-minutes-revise-pending"]').exists()).toBe(false);
-    expect(h.sent('meeting.minutes.save')).toHaveLength(1);
-  });
-
-  it('正在接着改时点「放弃」：那一句也作废，回来的结果不会把草稿带回来（审查发现的竞态）', async () => {
-    bootAs('u1', '李娜');
-    let release: (v: unknown) => void = () => {};
-    let n = 0;
-    const h = setup({
-      'assist.minutes.revise': () => (++n === 1
-        ? { reply: '改短了。', summaryLines: ['短摘要'] }
-        : new Promise((r) => { release = r; })),
-      'meeting.minutes.save': () => ({ ok: true }),
-    });
-    const w = mountIt(MinutesAsk, { detail: detailOf(meeting(), true), canRevise: true });
-    await w.find('[data-test="mm-minutes-chat-mode-revise"]').trigger('click');
-    await w.find('[data-test="mm-assist-ask-input"]').setValue('摘要改短');
-    await w.find('[data-test="mm-assist-ask-send"]').trigger('click');
-    await flushPromises();
-    expect(w.find('[data-test="mm-minutes-revise-pending"]').exists()).toBe(true);
-    // 接着改（在草稿上），还没回来就放弃
-    await w.find('[data-test="mm-minutes-chat-mode-revise"]').trigger('click');
-    await w.find('[data-test="mm-assist-ask-input"]').setValue('议题再合并一下');
-    await w.find('[data-test="mm-assist-ask-send"]').trigger('click');
-    await flushPromises();
-    expect(w.find('[data-test="mm-minutes-chat-busy"]').exists()).toBe(true);
-    await w.find('[data-test="mm-minutes-revise-discard"]').trigger('click');
-    expect(w.find('[data-test="mm-minutes-chat-busy"]').exists()).toBe(false);
-    expect(w.emitted('preview')!.at(-1)).toEqual([null]);
-    release({ reply: '合并了。', topics: [{ title: '全部', segmentIds: ['a', 'b', 'c'] }] });
-    await flushPromises();
-    expect(w.find('[data-test="mm-minutes-revise-pending"]').exists()).toBe(false);
-    expect(w.emitted('preview')!.at(-1)).toEqual([null]);
-    expect(w.text()).toContain('AI 正在改的那一句也不用了');
-    expect(w.text()).not.toContain('合并了。');
-    expect(h.sent('meeting.minutes.save')).toEqual([]);
-  });
-
-  it('草稿出来后，已保存的纪要被改了（AI 重新整理 / 改发言人带着改了人名）：草稿作废并说明，不会拿旧草稿盖掉新内容；自己「应用」后的刷新不算', async () => {
-    bootAs('u1', '李娜');
-    const h = setup({
-      'assist.minutes.revise': () => ({ reply: '合并了。', topics: [{ title: '全部', segmentIds: ['a', 'b', 'c'] }] }),
-      'meeting.minutes.save': () => ({ ok: true }),
-    });
-    const w = mountIt(MinutesAsk, { detail: detailOf(meeting(), true), canRevise: true });
-    const revise = async (q: string) => {
-      await w.find('[data-test="mm-minutes-chat-mode-revise"]').trigger('click');
-      await w.find('[data-test="mm-assist-ask-input"]').setValue(q);
-      await w.find('[data-test="mm-assist-ask-send"]').trigger('click');
-      await flushPromises();
-    };
-    await revise('议题合并');
-    expect(w.find('[data-test="mm-minutes-revise-pending"]').exists()).toBe(true);
-    // 刷新回来、内容没变：草稿还在
-    await w.setProps({ detail: detailOf(meeting(), true) });
-    expect(w.find('[data-test="mm-minutes-revise-pending"]').exists()).toBe(true);
-    // 已保存的议题变了（AI 重新整理）
-    await w.setProps({ detail: detailOf(meeting({ topics: [{ id: 't1', title: '重新整理后的', segmentIds: ['a', 'b', 'c'] }] } as any), true) });
-    expect(w.find('[data-test="mm-minutes-revise-pending"]').exists()).toBe(false);
-    expect(w.emitted('preview')!.at(-1)).toEqual([null]);
-    expect(w.text()).toContain('纪要刚被改过');
-    expect(h.sent('meeting.minutes.save')).toEqual([]);
-    // 再改一次、应用；应用后的刷新（内容变成草稿的样子）不再提示作废
-    await revise('议题再合并');
-    await w.find('[data-test="mm-minutes-revise-apply"]').trigger('click');
-    await flushPromises();
-    expect(h.sent('meeting.minutes.save')).toHaveLength(1);
-    const notesBefore = w.text().split('纪要刚被改过').length;
-    await w.setProps({ detail: detailOf(meeting({ topics: [{ id: 'tp_1', title: '全部', segmentIds: ['a', 'b', 'c'] }] } as any), true) });
-    expect(w.text().split('纪要刚被改过').length).toBe(notesBefore);
-    expect(w.find('[data-test="mm-minutes-revise-state"]').text()).toContain('已应用');
-  });
-
-  it('不是主持人：没有「改纪要」，只能提问（只调 assist.meeting.ask）', async () => {
-    bootAs('u2', '赵磊');
-    const h = setup({ 'assist.meeting.ask': () => ({ answer: '李娜主持', citations: [], noAnswer: false }) });
-    const w = mountIt(MinutesAsk, { detail: detailOf(meeting(), false), canRevise: false });
-    expect(w.find('[data-test="mm-minutes-chat-mode-revise"]').exists()).toBe(false);
-    await w.find('[data-test="mm-assist-ask-input"]').setValue('把议题合并');
-    await w.find('[data-test="mm-assist-ask-send"]').trigger('click');
-    await flushPromises();
-    expect(h.calls.map((c) => c[0])).toEqual(['assist.meeting.ask']);
-  });
-});
 
 // ─────────────────────────────────────────────────────────────
 describe('会议列表：处理中的放最上面、带进度', () => {

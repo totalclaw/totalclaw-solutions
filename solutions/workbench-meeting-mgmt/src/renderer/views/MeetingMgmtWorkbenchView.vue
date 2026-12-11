@@ -1,4 +1,6 @@
 <template>
+  <!-- 2.5.0：左边工作台（自己滚），右边固定的会议助手（可收起；窗口窄时浮在内容上） -->
+  <div ref="frameEl" class="mm-wbframe" :class="{ 'assist-on': assistShown, 'assist-overlay': assistOverlay }" :style="wbHeadStyle">
   <div ref="rootEl" class="mm-wb" :style="wbHeadStyle" data-test="mm-workbench">
     <section ref="headEl" class="mm-head">
       <div class="mm-head__top">
@@ -55,6 +57,17 @@
             </Transition>
           </div>
           <button v-if="boot && (me?.isAdmin || needPickMe)" type="button" class="ss-btn sm" data-test="mm-setup-open" @click="setupOpen = true"><i class="ri-settings-4-line"></i>{{ $t('配置引导') }}</button>
+          <!-- 会议助手（2.5.0）开关 -->
+          <button
+            v-if="boot && me?.person"
+            type="button"
+            class="ss-btn sm mm-assist-toggle"
+            :class="{ on: assistShown }"
+            :aria-pressed="assistShown"
+            :title="assistShown ? $t('收起会议助手') : $t('打开会议助手：问会议、任务、项目，一句话改纪要和方案')"
+            data-test="mm-assist-toggle"
+            @click="toggleAssist"
+          ><i class="ri-sparkling-2-line" aria-hidden="true"></i>{{ $t('会议助手') }}</button>
           <HelpMenu ref="helpRef" :can-demo="canDemoNow" :demo-busy="demoBusy" @tour="replayTour" @demo="startDemo" />
           <div ref="idRoot" class="mm-id">
             <button
@@ -171,6 +184,12 @@
     <SetupWizard v-if="setupOpen" @close="setupOpen = false" @done="onSetupDone" />
     <FirstTour ref="tourRef" :auto="tourAuto" />
   </div>
+  <!--
+    换了身份就是另一个人的助手：对话从头来（权限不同）。
+    收起只是藏起来（v-show）：对话、没应用的草稿、正在处理的那一句都还在，页面上的预览也还能回来应用（审查发现：卸载会把页面卡在预览里）。
+  -->
+  <MeetingAssistant v-if="boot && me?.person" v-show="assistShown" :key="identityKey" class="mm-wbframe__assist" :overlay="assistOverlay" @close="toggleAssist" />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -200,6 +219,8 @@ import SetupWizard from '../workbenches/meeting-mgmt/SetupWizard.vue';
 import MobileAccessCard from '../workbenches/meeting-mgmt/MobileAccessCard.vue';
 import HelpMenu from '../workbenches/meeting-mgmt/HelpMenu.vue';
 import FirstTour from '../workbenches/meeting-mgmt/FirstTour.vue';
+import MeetingAssistant from '../workbenches/meeting-mgmt/MeetingAssistant.vue';
+import { useAssistFocus } from '../workbenches/meeting-mgmt/assistBus';
 import {
   avatarOf, errorMessage, goSettings, goTab, mm, mmBack, mmBackLabel, mmBoot, mmNav, mmRestoreScroll, mmSetupAutoShown, onMmEvent, openLink,
   parseOpenParam, refreshBoot, resetMmSession, setMmScrollReader, type MmTab,
@@ -250,6 +271,37 @@ const tabGroups = computed(() => TAB_GROUPS
   .map((g) => ({ key: g.key, tabs: visibleTabs.value.filter((t) => g.tabs.includes(t.key)) }))
   .filter((g) => g.tabs.length));
 const identityKey = computed(() => `${me.value?.person?.id || 'none'}:${reloadKey.value}`);
+
+// ── 会议助手（2.5.0）：默认开着，开 / 关记在本机；工作台窄于 ASSIST_OVERLAY_BELOW 时浮在内容上，这时只在点了按钮后才出来 ──
+const ASSIST_KEY = 'mm.assistant.open';
+const ASSIST_OVERLAY_BELOW = 1100;
+const frameEl = ref<HTMLElement | null>(null);
+const frameW = ref(0);
+function readAssistPref(): boolean {
+  try { return localStorage.getItem(ASSIST_KEY) !== '0'; } catch { return true; }
+}
+const assistPref = ref(readAssistPref());
+/** 窄窗口下这次点开过（浮层不记到本机，换回宽窗口按记下的来） */
+const assistOverlayOpen = ref(false);
+const assistOverlay = computed(() => frameW.value > 0 && frameW.value < ASSIST_OVERLAY_BELOW);
+const assistShown = computed(() => !!boot.value && !!me.value?.person && (assistOverlay.value ? assistOverlayOpen.value : assistPref.value));
+function toggleAssist(): void {
+  if (assistOverlay.value) { assistOverlayOpen.value = !assistOverlayOpen.value; return; }
+  assistPref.value = !assistPref.value;
+  try { localStorage.setItem(ASSIST_KEY, assistPref.value ? '1' : '0'); } catch { /* 存不下就只管这次 */ }
+}
+watch(assistOverlay, (v) => { if (!v) assistOverlayOpen.value = false; });
+let frameRo: ResizeObserver | null = null;
+onMounted(() => {
+  const el = frameEl.value;
+  if (!el) return;
+  frameW.value = el.clientWidth;
+  if (typeof ResizeObserver === 'undefined') return;
+  frameRo = new ResizeObserver(() => { frameW.value = el.clientWidth; });
+  frameRo.observe(el);
+});
+onBeforeUnmount(() => { frameRo?.disconnect(); frameRo = null; });
+useAssistFocus(() => ({ tab: active.value }));
 
 function badgeOf(k: MmTab): number {
   const b = boot.value?.badges;
@@ -565,6 +617,12 @@ onUnmounted(resetNavOnLeave);
 </script>
 
 <style scoped>
+/* 外框：左工作台、右会议助手（2.5.0）。外框接替原来 .mm-wb 在页面里的 flex: 1 */
+.mm-wbframe { position: relative; display: flex; flex: 1; min-height: 0; width: 100%; }
+.mm-wbframe__assist { flex: 0 0 360px; width: 360px; min-width: 0; }
+/* 浮层从页头下面开始：页头的「会议助手」开关、身份胶囊不被盖住 */
+.mm-wbframe.assist-overlay .mm-wbframe__assist { position: absolute; inset-block-start: var(--mm-head-h, 0px); inset-block-end: 0; inset-inline-end: 0; z-index: 40; width: min(360px, 100%); height: auto; }
+.mm-assist-toggle.on { border-color: var(--color-brand); color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 8%, transparent); }
 .mm-wb { display: grid; gap: 20px; padding: 0 28px 48px; max-width: 1360px; margin: 0 auto; width: 100%; box-sizing: border-box; flex: 1; min-height: 0; overflow-y: auto; align-content: start; }
 /* 固定吸顶页头：滚动时始终停在顶部，毛玻璃背景同时适配白天 / 夜间主题 */
 .mm-head {
