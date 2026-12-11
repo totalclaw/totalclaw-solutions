@@ -15267,7 +15267,7 @@ const Mf = {
       /* STYLE */
     ));
   }
-}), sE = /* @__PURE__ */ Te(oE, [["__scopeId", "data-v-5cd64f12"]]), rE = {
+}), sE = /* @__PURE__ */ Te(oE, [["__scopeId", "data-v-210b2052"]]), rE = {
   class: "mm-meetings",
   "data-test": "mm-meetings"
 }, iE = { class: "mm-meetings__head" }, cE = ["title"], dE = ["aria-label"], mE = ["aria-pressed", "data-test", "onClick"], uE = { class: "mm-search" }, pE = ["placeholder"], vE = {

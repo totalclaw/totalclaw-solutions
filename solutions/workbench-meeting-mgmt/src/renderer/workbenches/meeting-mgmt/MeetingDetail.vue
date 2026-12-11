@@ -1357,12 +1357,13 @@ button.mm-steps__btn:focus-visible { outline: 2px solid var(--color-brand); outl
 .mm-dt__ttable { table-layout: fixed; width: 100%; }
 .mm-dt__ttable td, .mm-dt__ttable th { white-space: normal; vertical-align: top; }
 .mm-dt__ttable td.wrap { word-break: break-word; }
-.mm-dt__ttable col.c-no { width: 40px; }
-.mm-dt__ttable col.c-dept { width: 120px; }
-.mm-dt__ttable col.c-who { width: 96px; }
-.mm-dt__ttable col.c-due { width: 112px; }
-.mm-dt__ttable col.c-prog { width: 150px; }
-.mm-dt__ttable col.c-st { width: 140px; }
+/* 按比例分，执行事项拿剩下的（真窗口实测：开着会议助手时详情栏约 735px，原来各列写死共 658px，执行事项只剩不到 80px、四五个字一折） */
+.mm-dt__ttable col.c-no { width: 36px; }
+.mm-dt__ttable col.c-dept { width: 14%; }
+.mm-dt__ttable col.c-who { width: 11%; }
+.mm-dt__ttable col.c-due { width: 13%; }
+.mm-dt__ttable col.c-prog { width: 15%; }
+.mm-dt__ttable col.c-st { width: 10%; }
 .mm-dt__ttable tbody tr { cursor: pointer; }
 .mm-dt__ttable tbody tr:hover td { background: color-mix(in srgb, var(--color-text-primary) 2.5%, transparent); }
 .mm-dt__ttable td.bad { color: var(--color-danger); }
@@ -1370,7 +1371,8 @@ button.mm-steps__btn:focus-visible { outline: 2px solid var(--color-brand); outl
 .mm-dt__tlink { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--color-text-primary); text-align: start; cursor: pointer; }
 .mm-dt__tlink:hover, .mm-dt__tlink:focus-visible { color: var(--color-brand); text-decoration: underline; outline: none; }
 .mm-dt__prog { display: inline-flex; align-items: center; gap: 8px; }
-.mm-dt__prog .mm-tasks__bar { width: 80px; }
+.mm-dt__prog { max-width: 100%; }
+.mm-dt__prog .mm-tasks__bar { width: 56px; flex: 0 1 56px; min-width: 24px; }
 .mm-tasks__bar { width: 110px; height: 5px; border-radius: 3px; background: var(--color-bg-hover); overflow: hidden; }
 .mm-tasks__bar i { display: block; height: 100%; border-radius: 3px; background: var(--color-brand); }
 .mm-tasks__bar i.bad { background: var(--color-danger); }

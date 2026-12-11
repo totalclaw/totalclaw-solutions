@@ -1,12 +1,12 @@
 {
   "id": "workbench-meeting-mgmt",
-  "version": "2.6.0",
-  "treeDigest": "d2509337e63c2cc0d056af50844c8154703e4c54892f2823991d4e0af0a9997b",
+  "version": "2.6.1",
+  "treeDigest": "bd8ae1f89d7a7763ac13315a4ccb2a3b2874bcbb7e2252070a2cb7b7a3aeeb3e",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 93483,
-      "sha256": "c19c78568bc6b25c5fe2007bad593b96bfddbae538f0dafae13be59850b71f3a"
+      "size": 93732,
+      "sha256": "de678c8497dfbb6cabc418dfa144aa1fcbeb3cd796f8f3be8c712b76635e32b8"
     },
     {
       "path": "README.md",
@@ -26,12 +26,12 @@
     {
       "path": "dist/renderer.mjs",
       "size": 1600321,
-      "sha256": "345af973840f9eaa9370e4a5cdeebb232af5a2639872be4d6f536e26797e1a07"
+      "sha256": "cf8c4cb05cbf27d587b5b0f9326465508b6faf64f0cab9ebab50b9a59f2c68ef"
     },
     {
       "path": "dist/style.css",
-      "size": 352220,
-      "sha256": "b6a10521a2b6627d98668bcb46f37a09c5f1bfec6ea3d0dcca61c31273df6b17"
+      "size": 352285,
+      "sha256": "7b57720649e91d06ac48c328822e331eed882effe90ae76d770b3c9a090cad8a"
     },
     {
       "path": "i18n/ar.json",
@@ -61,10 +61,21 @@
     {
       "path": "solution.json",
       "size": 2693,
-      "sha256": "06a8b30940143fa349dbc95e87c2d2a72a7c396994f046ca3ce8f60324dc1009"
+      "sha256": "6e73daf8364c3b8ca9c4bd4f924d7bcedff5c10e510e3542c8b185122021d2f0"
     }
   ],
   "versions": [
+    {
+      "version": "2.6.1",
+      "ref": "workbench-meeting-mgmt@2.6.1",
+      "treeDigest": "bd8ae1f89d7a7763ac13315a4ccb2a3b2874bcbb7e2252070a2cb7b7a3aeeb3e",
+      "filesRef": "index/workbench-meeting-mgmt/2.6.1.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.19",
+      "hostApi": 2,
+      "publishedAt": "2026-12-11"
+    },
     {
       "version": "2.6.0",
       "ref": "workbench-meeting-mgmt@2.6.0",
@@ -378,17 +389,6 @@
       "ref": "workbench-meeting-mgmt@2.0.27",
       "treeDigest": "df1a27fa92c990b73a3ec46b8447b256e9ed082442d09772082a9e19d340ce13",
       "filesRef": "index/workbench-meeting-mgmt/2.0.27.json",
-      "channel": "stable",
-      "rollout": 100,
-      "minAppVersion": "2.0.19",
-      "hostApi": 2,
-      "publishedAt": "2026-12-05"
-    },
-    {
-      "version": "2.0.26",
-      "ref": "workbench-meeting-mgmt@2.0.26",
-      "treeDigest": "1555a76f6b2128a1578ba5e40d361a0f6b5d08c7287bf069bcb0c8d63094dc6e",
-      "filesRef": "index/workbench-meeting-mgmt/2.0.26.json",
       "channel": "stable",
       "rollout": 100,
       "minAppVersion": "2.0.19",
