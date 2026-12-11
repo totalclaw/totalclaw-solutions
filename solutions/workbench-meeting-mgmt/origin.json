@@ -642,10 +642,6 @@
       "from": "renderer/workbenches/meeting-mgmt/ReportView.vue"
     },
     {
-      "path": "src/renderer/workbenches/meeting-mgmt/ReviewPrecheck.vue",
-      "from": "renderer/workbenches/meeting-mgmt/ReviewPrecheck.vue"
-    },
-    {
       "path": "src/renderer/workbenches/meeting-mgmt/ScopeSelect.vue",
       "from": "renderer/workbenches/meeting-mgmt/ScopeSelect.vue"
     },

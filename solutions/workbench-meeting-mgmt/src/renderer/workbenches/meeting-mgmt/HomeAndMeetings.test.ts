@@ -574,16 +574,21 @@ describe('会议详情', () => {
     expect((w.emitted('wide') ?? []).every((x) => x[0] === false)).toBe(true);
   });
 
-  it('主持人终审：横幅「等你终审」+ 审核通过；进度条停在终审；悬停段落可退回', async () => {
+  it('主持人终审：不放横幅（2.4.1），底部「审核通过」；进度条停在终审；悬停段落可退回', async () => {
     bootAs('u1', '李娜');
     let current = detailOf(meeting(), { isHost: true, isSpeaker: true, myLabels: ['S1'] });
     const h = setup({ 'meeting.get': () => current, 'meeting.review.approve': () => { current = detailOf(meeting({ status: 'finalized' }), { isHost: true }); return { ok: true }; } });
     dialogConfirm.mockResolvedValue(true);
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
-    expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('2 位发言人已全部确认，等你终审');
+    expect(w.find('[data-test="mm-meeting-banner"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-meeting-dock"] [data-test="mm-action-approve"]').exists()).toBe(true);
     expect(w.find('[data-test="mm-step-review"]').classes()).toContain('cur');
     expect(w.find('[data-test="mm-step-confirm"]').classes()).toContain('done');
+    // 2.4.1：纪要里的议题默认全部收起，点开才看到段落
+    expect(w.find('[data-test="mm-topic-t1"]').classes()).not.toContain('open');
+    expect(w.find('[data-test="mm-seg-return-b"]').exists()).toBe(false);
+    await w.find('[data-test="mm-topic-t1"] .mm-topic__head').trigger('click');
     expect(w.find('[data-test="mm-seg-return-b"]').exists()).toBe(true);
     expect(w.find('[data-test="mm-seg-modify-a"]').exists()).toBe(true);
     expect(w.emitted('role')?.at(-1)).toEqual(['主持人']);
@@ -617,7 +622,8 @@ describe('会议详情', () => {
       await vi.advanceTimersByTimeAsync(400);
       await flushPromises();
       expect(gets()).toBe(before + 1); // 连着两个事件合成一次
-      expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('2 位发言人已全部确认，等你终审');
+      expect(w.find('[data-test="mm-step-review"]').classes()).toContain('cur');
+      expect(w.find('[data-test="mm-meeting-banner"]').exists()).toBe(false); // 终审这一步不放横幅（2.4.1）
     } finally { vi.useRealTimers(); }
   });
 
@@ -736,6 +742,8 @@ describe('会议详情', () => {
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
     expect(w.find('[data-test="mm-minutes"]').text()).toContain('纪要已定稿；发现错字可悬停段落修改');
+    await w.find('[data-test="mm-topic-t1"] .mm-topic__head').trigger('click');
+    expect(w.find('[data-test="mm-seg-play-b"]').exists()).toBe(true);
     expect(w.find('[data-test="mm-seg-move-b"]').exists()).toBe(false);
     await w.find('[data-test="mm-seg-play-b"]').trigger('click');
     await flushPromises();
@@ -754,6 +762,7 @@ describe('会议详情', () => {
     setup({ 'meeting.get': () => detailOf(fin, { isSpeaker: true, myLabels: ['S2'] }) });
     const w2 = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
+    await w2.find('[data-test="mm-topic-t1"] .mm-topic__head').trigger('click');
     expect(w2.find('[data-test="mm-seg-play-b"]').exists()).toBe(true);
     expect(w2.find('[data-test="mm-seg-modify-b"]').exists()).toBe(false);
     expect(w2.find('[data-test="mm-minutes-edit"]').exists()).toBe(false);
@@ -765,9 +774,12 @@ describe('会议详情', () => {
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
     expect(w.find('[data-test="mm-action-approve"]').exists()).toBe(false);
+    await w.find('[data-test="mm-topic-t1"] .mm-topic__head').trigger('click'); // 议题默认收起（2.4.1），点开再看
+    expect(w.find('[data-test="mm-seg-a"]').exists()).toBe(true);
     expect(w.find('[data-test="mm-seg-return-a"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-seg-modify-b"]').exists()).toBe(false);
-    expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('等待主持人 李娜 终审');
+    expect(w.find('[data-test="mm-meeting-banner"]').exists()).toBe(false); // 2.4.1 终审这一步不放横幅
+    expect(w.find('[data-test="mm-meeting-status"]').text()).toContain('待终审');
   });
 
   it('发言人待确认：只能改本人段，确认调 meeting.confirm', async () => {
@@ -848,7 +860,7 @@ describe('会议详情', () => {
     expect(w.find('[data-test="mm-dtab-transcript"]').exists()).toBe(false);
   });
 
-  it('2.3.0 会议信息在头部（时间 / 来源 / 时长 | 主持人、参会人排第一带圈、超过 12 人收成 +N）；纪要 = 左「会议纪要」（摘要 + 议题）| 右纪要助手', async () => {
+  it('2.3.0 会议信息在头部（时间 / 来源 / 时长 | 主持人、参会人排第一带圈、2.4.1 起最多 3 个头像，多了中间收成「…」）；纪要 = 左「会议纪要」（摘要 + 议题）| 右纪要助手', async () => {
     bootAs('u3', '王芳');
     const ids = Array.from({ length: 14 }, (_, i) => `p${i + 1}`);
     const m = meeting({ hostId: 'p5', attendeeIds: ids, status: 'pending_review' });
@@ -866,13 +878,19 @@ describe('会议详情', () => {
     expect(people.text()).toContain('主持人 成员5');
     expect(people.text()).toContain('参会人 14');
     const avs = people.findAll('[role="listitem"]');
-    expect(avs).toHaveLength(12);
+    // 主持人、第二位、「…」、最后一位：一共 3 个头像 + 中间一个「…」
+    expect(avs.map((a) => a.text())).toEqual(['成', '成', '…', '成'].map((x, i) => (i === 2 ? x : avs[i].text())));
+    expect(avs).toHaveLength(4);
     expect(avs[0].classes()).toContain('host');
     expect(avs[0].attributes('title')).toBe('成员5（主持人）');
+    expect(avs[1].attributes('title')).toBe('成员1');
+    expect(avs[3].attributes('title')).toBe('成员14');
     expect(avs.filter((a) => a.classes().includes('host'))).toHaveLength(1);
     const more = w.find('[data-test="mm-meeting-attendees-more"]');
-    expect(more.text()).toBe('+3');
-    expect(more.attributes('title')).toBe('成员12、成员13、成员14');
+    expect(avs[2].attributes('data-test')).toBe('mm-meeting-attendees-more');
+    expect(more.text()).toBe('…');
+    // 悬停「…」看被收起来的 11 位（不含主持人、第二位和最后一位）
+    expect(more.attributes('title')).toBe(['成员2', '成员3', '成员4', ...Array.from({ length: 8 }, (_, i) => `成员${i + 6}`)].join('、'));
     // 纪要：左边「会议纪要」框（摘要在上、议题在下，一个整体），右边纪要助手（有转写内容才有）
     expect(w.find('[data-test="mm-dtab-minutes"]').classes()).toContain('on');
     const box = w.find('[data-test="mm-minutes-layout"] [data-test="mm-minutes-box"]');
@@ -882,7 +900,19 @@ describe('会议详情', () => {
     expect(w.find('[data-test="mm-minutes-layout"] aside [data-test="mm-minutes-chat"]').exists()).toBe(true);
     expect(w.findAll('[role="tab"]').map((t) => t.attributes('data-test'))).not.toContain('mm-dtab-transcript');
 
-    // 12 人以内全摆出来，不出 +N
+    // 3 人以内全摆出来，不出「…」；4 人时 2 + … + 1
+    for (const [n, shown] of [[3, 3], [4, 4]] as const) {
+      const ids3 = Array.from({ length: n }, (_, i) => `q${i + 1}`);
+      const d3 = detailOf(meeting({ hostId: 'q1', attendeeIds: ids3 }));
+      d3.names = Object.fromEntries(ids3.map((id, i) => [id, { name: `同事${i + 1}`, deptName: '研发部' }]));
+      setup({ 'meeting.get': () => d3 });
+      const w3 = mountIt(MeetingDetail, { meetingId: 'm1' });
+      await flushPromises();
+      const items = w3.findAll('[data-test="mm-meeting-attendees"] [role="listitem"]');
+      expect(items).toHaveLength(shown);
+      expect(w3.find('[data-test="mm-meeting-attendees-more"]').exists()).toBe(n > 3);
+      if (n > 3) expect(w3.find('[data-test="mm-meeting-attendees-more"]').attributes('title')).toBe('同事3');
+    }
     const d2 = detailOf(meeting({ hostId: 'u2', attendeeIds: ['u1', 'u2'] }));
     setup({ 'meeting.get': () => d2 });
     const w2 = mountIt(MeetingDetail, { meetingId: 'm1' });

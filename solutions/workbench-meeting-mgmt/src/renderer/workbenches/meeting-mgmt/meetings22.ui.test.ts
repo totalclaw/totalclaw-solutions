@@ -116,7 +116,9 @@ describe('会议详情：环节条是唯一的二级导航', () => {
     // 打开落在当前环节「发言确认」
     expect(w.find('[data-test="mm-dtab-confirm"]').classes()).toContain('on');
     expect(w.find('[data-test="mm-stage-content"]').attributes('data-stage')).toBe('confirm');
-    expect(w.find('[data-test="mm-stage-lead"]').text()).toContain('每位发言人确认自己说的话');
+    // 2.4.1：内容上方不再有「发言确认 每位发言人确认自己说的话。」这一行环节说明
+    expect(w.find('[data-test="mm-stage-lead"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-stage-content"]').text()).not.toContain('每位发言人确认自己说的话');
     // 终审 / 定稿 / 方案 / 已派发还没到：没有按钮
     for (const k of ['review', 'final', 'plan', 'dispatched']) {
       const step = w.find(`[data-test="mm-step-${k}"]`);
@@ -155,10 +157,39 @@ describe('会议详情：环节条是唯一的二级导航', () => {
     await w.find('[data-test="mm-dtab-files"]').trigger('click');
     expect(w.find('[data-test="mm-file-export-f"]').exists()).toBe(true);
     expect(w.find('[data-test="mm-files-export-audio"]').exists()).toBe(true);
-    // 处理记录：第三层，默认收起，点开才有
+    // 处理记录（2.4.1）：在头部会议信息行里，默认收起，点开是下拉面板
+    expect(w.find('[data-test="mm-meeting-meta"] [data-test="mm-process-log-toggle"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-stage-content"] [data-test="mm-process-log"]').exists()).toBe(false);
     expect(w.find('.mm-log').exists()).toBe(false);
     await w.find('[data-test="mm-process-log-toggle"]').trigger('click');
-    expect(w.find('.mm-log').text()).toContain('转写完成');
+    expect(w.find('[data-test="mm-process-log-panel"] .mm-log').text()).toContain('转写完成');
+    expect(w.find('[data-test="mm-process-log-toggle"]').attributes('aria-expanded')).toBe('true');
+    // 点面板里面不收起；点外面、按 Esc 收起
+    await w.find('[data-test="mm-process-log-panel"]').trigger('pointerdown');
+    expect(w.find('[data-test="mm-process-log-panel"]').exists()).toBe(true);
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await flushPromises();
+    expect(w.find('[data-test="mm-process-log-panel"]').exists()).toBe(false);
+    await w.find('[data-test="mm-process-log-toggle"]').trigger('click');
+    expect(w.find('[data-test="mm-process-log-toggle"]').attributes('aria-controls')).toBe(w.find('[data-test="mm-process-log-panel"]').attributes('id'));
+    // 上传区「查看日志」本身就是打开面板的：点它不先收起（审查后补的，不然一收一开闪一下）
+    const trig = document.createElement('button');
+    trig.setAttribute('data-mm-log-trigger', '');
+    document.body.appendChild(trig);
+    trig.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await flushPromises();
+    expect(w.find('[data-test="mm-process-log-panel"]').exists()).toBe(true);
+    trig.remove();
+    // 输入法还在组字时按的 Esc 不收；别处已经处理过的 Esc 也不收
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true }));
+    const handled = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    handled.preventDefault();
+    document.dispatchEvent(handled);
+    await flushPromises();
+    expect(w.find('[data-test="mm-process-log-panel"]').exists()).toBe(true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await flushPromises();
+    expect(w.find('[data-test="mm-process-log-panel"]').exists()).toBe(false);
     // 已经过去的终审：给一条记录
     await w.find('[data-test="mm-dtab-review"]').trigger('click');
     expect(w.find('[data-test="mm-review-record"]').text()).toContain('李娜');
@@ -470,50 +501,52 @@ describe('智能体助手：出现条件和对应的已有操作一致，只调 
     expect(w.find('[data-test="mm-assist-ask"]').exists()).toBe(false);
   });
 
-  it('「终审前检查」：只给终审中的主持人（和「审核通过」同时出现）；问题带类型、能跳到段落 / 决议；没问题写「没发现问题」', async () => {
+  it('2.4.1：终审不放提示条、环节说明和「终审前检查」，只有纪要 + 底部「审核通过」；已派发不放提示条也没有底部操作条；别的环节提示条照旧', async () => {
     bootAs('u1', '李娜');
-    let items: any[] = [
-      { kind: 'decision_no_owner', text: '「周五前给接口文档」没写谁负责', segmentIds: [], decisionId: 'x1' },
-      { kind: 'number_conflict', text: '预算前后说法不一', segmentIds: ['c'] },
-    ];
-    const h = setup({ 'meeting.get': () => detailOf(meeting(), { isHost: true, myLabels: ['S1'] }), 'assist.meeting.precheck': () => ({ items }) });
+    const h = setup({ 'meeting.get': () => detailOf(meeting(), { isHost: true, myLabels: ['S1'] }), 'assist.meeting.precheck': () => ({ items: [] }) });
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
+    expect(w.find('[data-test="mm-stage-content"]').attributes('data-stage')).toBe('review');
     expect(w.find('[data-test="mm-action-approve"]').exists()).toBe(true);
-    const from = h.calls.length;
-    await w.find('[data-test="mm-assist-precheck-run"]').trigger('click');
-    await flushPromises();
-    expect(h.last('assist.meeting.precheck')).toEqual({ id: 'm1' });
-    const card = w.find('[data-test="mm-assist-precheck"]');
-    expect(card.find('[data-test="mm-assist-precheck-item-0"]').text()).toContain('决议没有负责人');
-    expect(card.find('[data-test="mm-assist-precheck-item-1"]').text()).toContain('数字对不上');
-    await card.find('[data-test="mm-assist-precheck-decision-x1"]').trigger('click');
-    await flushPromises();
-    expect(w.find('[data-test="mm-seg-b"]').classes()).toContain('hl');
-    await card.find('[data-test="mm-cite-c"]').trigger('click');
-    await flushPromises();
-    expect(w.find('[data-test="mm-seg-c"]').classes()).toContain('hl');
-    items = [];
-    await card.find('[data-test="mm-assist-precheck-regen"]').trigger('click');
-    await flushPromises();
-    expect(w.find('[data-test="mm-assist-precheck-ok"]').text()).toBe('没发现问题');
-    expect(h.writesSince(from)).toEqual([]);
+    expect(w.find('[data-test="mm-meeting-banner"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-stage-lead"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-assist-precheck-run"]').exists()).toBe(false);
+    expect(w.text()).not.toContain('终审前检查');
+    expect(w.text()).not.toContain('等你终审');
+    expect(w.find('[data-test="mm-minutes-box"]').exists()).toBe(true);
+    expect(h.names()).not.toContain('assist.meeting.precheck');
 
-    // 不是主持人 / 项目只读 / 还没到终审：和「审核通过」一起不出现
-    const cases: MmMeetingDetail[] = [
-      detailOf(meeting(), { isSpeaker: true, myLabels: ['S2'] }),
-      detailOf(meeting(), { isHost: true }, { projectStatus: 'archived' as any }),
-      detailOf(meeting({ status: 'finalized', finalizedAt: 1 }), { isHost: true }),
-    ];
-    for (const dt of cases) {
+    // 不是主持人 / 项目只读：终审这一步同样没有提示条
+    for (const dt of [detailOf(meeting(), { isSpeaker: true, myLabels: ['S2'] }), detailOf(meeting(), { isHost: true }, { projectStatus: 'archived' as any })]) {
       setup({ 'meeting.get': () => dt });
       const x = mountIt(MeetingDetail, { meetingId: 'm1' });
       await flushPromises();
-      expect(x.find('[data-test="mm-action-approve"]').exists()).toBe(false);
+      expect(x.find('[data-test="mm-meeting-banner"]').exists()).toBe(false);
       expect(x.find('[data-test="mm-assist-precheck-run"]').exists()).toBe(false);
-      const review = x.find('[data-stage="review"][role="tab"]');
-      if (review.exists()) { await review.trigger('click'); expect(x.find('[data-test="mm-assist-precheck-run"]').exists()).toBe(false); }
     }
+    // 已派发：不放「已派发 N 项任务」提示条；看别的环节时底部也没有「查看关联任务」（整条操作条都没有）
+    const sent = meeting({ status: 'dispatched', finalizedAt: 1, taskDecision: 'generate', plan: PLAN as any, taskIds: ['t1'], confirmations: [{ personId: 'u1', status: 'confirmed', confirmedAt: 1 }] });
+    setup({ 'meeting.get': () => detailOf(sent, { isHost: true, myLabels: ['S1'] }, { tasks: [TASK as any] }) });
+    const z = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(z.find('[data-test="mm-meeting-banner"]').exists()).toBe(false);
+    expect(z.find('[data-test="mm-meeting-dock"]').exists()).toBe(false);
+    await z.find('[data-test="mm-dtab-confirm"]').trigger('click');
+    expect(z.find('[data-test="mm-stage-content"]').attributes('data-stage')).toBe('confirm');
+    expect(z.find('[data-test="mm-meeting-banner"]').exists()).toBe(false);
+    expect(z.find('[data-test="mm-meeting-dock"]').exists()).toBe(false);
+    expect(z.text()).not.toContain('查看关联任务');
+    expect(z.find('[data-test="mm-stage-lead"]').exists()).toBe(false);
+    // 环节条上点「已派发」照样看关联任务
+    await z.find('[data-test="mm-dtab-tasks"]').trigger('click');
+    expect(z.find('[data-test="mm-meeting-tasks"]').exists()).toBe(true);
+    // 别的环节照旧有提示条（只去掉终审、已派发这两步的）
+    setup({ 'meeting.get': () => detailOf(meeting({ status: 'finalized', finalizedAt: 1 }), { isHost: true }) });
+    const y = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(y.find('[data-test="mm-meeting-banner"]').text()).toContain('纪要已定稿');
+    expect(y.find('[data-test="mm-action-generate"]').exists()).toBe(true);
+    expect(y.find('[data-test="mm-stage-lead"]').exists()).toBe(false);
   });
 });
 

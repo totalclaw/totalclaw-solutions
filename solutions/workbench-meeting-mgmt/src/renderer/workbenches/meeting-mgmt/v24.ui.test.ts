@@ -171,15 +171,14 @@ describe('会议详情 · 底部操作条（先看后做）', () => {
     expect(cap().classes()).toContain('ok');
   });
 
-  it('主持人终审：提示条说先看检查和纪要；底部「审核通过」+「更正发言人」；回看发言确认时换成「去终审」', async () => {
+  it('主持人终审：2.4.1 起不放提示条，纪要下面就是底部「审核通过」+「更正发言人」；回看发言确认时换成「去终审」', async () => {
     bootAs('u1', '李娜');
     const m = meeting({ status: 'pending_review', confirmations: [{ personId: 'u1', status: 'confirmed' }, { personId: 'u2', status: 'confirmed' }] });
     const h = setup({ 'meeting.get': () => detailOf(m, { isHost: true }), 'meeting.review.approve': () => ({ ok: true }) });
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
     expect(w.find('[data-test="mm-stage-content"]').attributes('data-stage')).toBe('review');
-    expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('先看下面的检查结果和纪要');
-    expect(w.find('[data-test="mm-meeting-banner"] button').exists()).toBe(false);
+    expect(w.find('[data-test="mm-meeting-banner"]').exists()).toBe(false);
     expect(dock(w).findAll('button').map((b) => b.attributes('data-test'))).toEqual(['mm-action-approve', 'mm-action-openSpeakers']);
     expect(before(w.find('[data-test="mm-minutes-layout"]').element, dock(w).element)).toBe(true);
 
@@ -198,7 +197,8 @@ describe('会议详情 · 底部操作条（先看后做）', () => {
     setup({ 'meeting.get': () => detailOf(meeting({ status: 'pending_review' }), { isSpeaker: true, myLabels: ['S2'] }) });
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
-    expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('等待主持人');
+    expect(w.find('[data-test="mm-meeting-banner"]').exists()).toBe(false); // 2.4.1 终审这一步不放提示条
+    expect(w.find('[data-test="mm-meeting-status"]').text()).toContain('待终审');
     expect(dock(w).exists()).toBe(false);
   });
 });

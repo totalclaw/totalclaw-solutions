@@ -47,7 +47,7 @@
           <i class="ri-hourglass-line"></i>
           <span>{{ $t('已经 {m} 分钟没有新进度。长录音转写较慢，可以继续等待；也可以看看处理日志。', { m: stalledMinutes }) }}</span>
           <button type="button" class="ss-link" @click="emit('wait')">{{ $t('继续等待') }}</button>
-          <button type="button" class="ss-link" @click="emit('log')">{{ $t('查看日志') }}</button>
+          <button type="button" class="ss-link" data-mm-log-trigger @click="emit('log')">{{ $t('查看日志') }}</button>
         </p>
         <small v-else class="ss-muted">{{ $t('处理在后台进行，可以先去做别的事；完成后发言人会收到确认通知。') }}</small>
       </div>
@@ -65,7 +65,7 @@
           <i :class="busy ? 'ri-loader-4-line spin' : 'ri-restart-line'"></i>{{ $t('重试') }}
         </button>
         <button v-if="detail.my.isHost" type="button" class="ss-btn" :disabled="busy" @click="pick"><i class="ri-folder-open-line"></i>{{ $t('换文件重新上传') }}</button>
-        <button type="button" class="ss-btn ghost" @click="emit('log')"><i class="ri-file-list-3-line"></i>{{ $t('查看处理日志') }}</button>
+        <button type="button" class="ss-btn ghost" data-mm-log-trigger @click="emit('log')"><i class="ri-file-list-3-line"></i>{{ $t('查看处理日志') }}</button>
         <span v-if="!detail.my.isHost" class="ss-muted">{{ $t('等待主持人 {name} 重试', { name: hostName }) }}</span>
       </div>
     </template>

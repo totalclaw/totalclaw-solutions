@@ -23,22 +23,50 @@
             <span v-if="m.durationSec"><i class="ri-time-line" aria-hidden="true"></i>{{ fmtDuration(m.durationSec) }}</span>
           </p>
           <span class="mm-dt__metasep" aria-hidden="true"></span>
-          <!-- 参会人：主持人排第一、带圈；多了收成「+N」 -->
+          <!-- 参会人：主持人排第一、带圈；最多摆 3 个头像，多了中间收成「…」（悬停看是谁） -->
           <div class="mm-dt__people" data-test="mm-meeting-attendees">
             <TermTip term="role:host"><span class="mm-dt__host"><i class="ri-user-star-line" aria-hidden="true"></i>{{ $t('主持人 {name}', { name: nameOf(m.hostId) }) }}</span></TermTip>
             <span class="mm-avatars" role="list" :aria-label="$t('参会人')">
-              <span
-                v-for="pid in shownAttendees"
-                :key="pid"
-                role="listitem"
-                class="mm-av sm"
-                :class="{ host: pid === m.hostId }"
-                :style="{ background: avatarOf(nameOf(pid)).color }"
-                :title="pid === m.hostId ? $t('{name}（主持人）', { name: nameOf(pid) }) : nameOf(pid)"
-              >{{ avatarOf(nameOf(pid)).text }}</span>
-              <span v-if="moreAttendees.length" role="listitem" class="mm-av sm more" :title="moreAttendees.map((x) => nameOf(x)).join(i18nT('、'))" data-test="mm-meeting-attendees-more">+{{ moreAttendees.length }}</span>
+              <template v-for="a in attendeeAvatars" :key="a.kind === 'more' ? '…' : a.id">
+                <span
+                  v-if="a.kind === 'more'"
+                  role="listitem"
+                  class="mm-av sm more"
+                  :title="a.ids.map((x) => nameOf(x)).join(i18nT('、'))"
+                  :aria-label="$t('另外 {n} 位：{names}', { n: a.ids.length, names: a.ids.map((x) => nameOf(x)).join(i18nT('、')) })"
+                  data-test="mm-meeting-attendees-more"
+                >…</span>
+                <span
+                  v-else
+                  role="listitem"
+                  class="mm-av sm"
+                  :class="{ host: a.id === m.hostId }"
+                  :style="{ background: avatarOf(nameOf(a.id)).color }"
+                  :title="a.id === m.hostId ? $t('{name}（主持人）', { name: nameOf(a.id) }) : nameOf(a.id)"
+                >{{ avatarOf(nameOf(a.id)).text }}</span>
+              </template>
             </span>
             <span class="mm-dt__plabel">{{ $t('参会人 {n}', { n: m.attendeeIds.length }) }}<b v-if="confirmHint" :class="{ ok: confirmAll }" data-test="mm-meeting-confirm-hint">{{ confirmHint }}</b></span>
+          </div>
+          <!-- 处理记录（2.4.1 从页面最底下挪到这里）：默认收起，点了在下面展开一个面板；点面板外面或按 Esc 收起 -->
+          <div v-if="m.process || m.files.length" ref="logEl" class="mm-dt__logdrop" data-test="mm-process-log">
+            <button
+              type="button"
+              class="mm-dt__logbtn"
+              :class="{ on: logOpen, bad: !!m.process?.error }"
+              :aria-expanded="logOpen"
+              :aria-controls="logPanelId"
+              data-test="mm-process-log-toggle"
+              @click="logOpen = !logOpen"
+            ><i class="ri-history-line" aria-hidden="true"></i>{{ $t('处理记录') }}<i :class="logOpen ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'" aria-hidden="true"></i></button>
+            <div v-if="logOpen" :id="logPanelId" class="mm-dt__logpanel" role="region" :aria-label="$t('处理记录')" :style="logPanelStyle" data-test="mm-process-log-panel">
+              <p v-if="m.process" class="mm-dt__logsum">{{ $t('{stage} · {p}%', { stage: STAGE_LABEL[m.process.stage], p: Math.round(m.process.progress || 0) }) }}<template v-if="m.process.finishedAt"> · {{ $t('完成于 {t}', { t: fmtMs(m.process.finishedAt) }) }}</template></p>
+              <p v-if="m.process?.error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ errorText(m.process.error, $t('处理失败')) }}</p>
+              <p v-if="!m.process?.log?.length" class="mm-dt__empty">{{ $t('还没有处理记录') }}</p>
+              <ol v-else class="mm-log">
+                <li v-for="(l, i) in m.process.log" :key="i"><time>{{ fmtMs(l.at) }}</time><span>{{ l.text }}</span></li>
+              </ol>
+            </div>
           </div>
         </div>
         <!-- 环节条（2.3.0 做成能点的样子）：走到的环节是带边框的按钮（悬停变色），选中的填色；还没到的环节虚线 + 锁，不能点，悬停看那一步要做什么 -->
@@ -93,8 +121,8 @@
         <i class="ri-lock-line"></i>{{ d.projectStatus === 'archived' ? $t('项目已归档，会议只读') : $t('项目结项中，会议只读') }}
       </p>
 
-      <!-- 当前环节的提示条：只说这一步要做什么（2.4.0：按钮挪到底部固定操作条，先看内容再操作） -->
-      <div v-if="banner" class="mm-banner" :class="banner.tone" data-test="mm-meeting-banner">
+      <!-- 当前环节的提示条：只说这一步要做什么（2.4.0：按钮挪到底部固定操作条，先看内容再操作；2.4.1：终审、已派发不放） -->
+      <div v-if="banner && showBanner" class="mm-banner" :class="banner.tone" data-test="mm-meeting-banner">
         <span class="mm-banner__icon"><i :class="banner.icon"></i></span>
         <div class="mm-banner__text">
           <strong>{{ banner.title }}</strong>
@@ -115,7 +143,6 @@
       <!-- 第二层 · 选中环节的内容（默认是当前环节；点已完成的环节看那一步的记录） -->
       <div class="mm-dt__grid">
         <div class="mm-dt__main" role="tabpanel" :data-stage="stage" data-test="mm-stage-content">
-          <p class="mm-stage-lead" data-test="mm-stage-lead"><b>{{ stageLabel }}</b><span>{{ termText(`step:${stage}`) }}</span></p>
 
           <!-- 上传 / 处理：上传区（待上传、处理中、处理失败） -->
           <UploadPanel
@@ -138,9 +165,6 @@
               <i :class="busy === 'reprocess' ? 'ri-loader-4-line spin' : 'ri-refresh-line'"></i>{{ $t('用当前模型重新转写') }}
             </button>
           </div>
-
-          <!-- 终审：主持人终审前可以让 AI 先检查一遍（只出建议） -->
-          <ReviewPrecheck v-if="stage === 'review' && canPrecheck" :detail="d" @jump="jumpTo" />
 
           <!--
             纪要：放在纪要现在所处的环节里（处理 → 终审 → 定稿）。
@@ -272,22 +296,6 @@
               </li>
             </ul>
           </template>
-
-          <!-- 第三层 · 记录与历史（默认收起）：处理记录 -->
-          <section v-if="m.process || m.files.length" ref="logEl" class="mm-dt__history" data-test="mm-process-log">
-            <button type="button" class="mm-dt__histhead" :aria-expanded="logOpen" data-test="mm-process-log-toggle" @click="logOpen = !logOpen">
-              <i :class="logOpen ? 'ri-arrow-down-s-line' : 'ri-arrow-right-s-line'" aria-hidden="true"></i>
-              <b>{{ $t('处理记录') }}</b>
-              <span v-if="m.process" class="ss-muted">{{ $t('{stage} · {p}%', { stage: STAGE_LABEL[m.process.stage], p: Math.round(m.process.progress || 0) }) }}<template v-if="m.process.finishedAt"> · {{ $t('完成于 {t}', { t: fmtMs(m.process.finishedAt) }) }}</template></span>
-            </button>
-            <template v-if="logOpen">
-              <p v-if="m.process?.error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ errorText(m.process.error, $t('处理失败')) }}</p>
-              <p v-if="!m.process?.log?.length" class="mm-dt__empty">{{ $t('还没有处理记录') }}</p>
-              <ol v-else class="mm-log">
-                <li v-for="(l, i) in m.process.log" :key="i"><time>{{ fmtMs(l.at) }}</time><span>{{ l.text }}</span></li>
-              </ol>
-            </template>
-          </section>
         </div>
       </div>
 
@@ -319,12 +327,14 @@
  * 第一层 概要（sticky）：归属路径（关联的项目 › 本会议）、标题 + 状态、「上传—处理—发言确认—终审—定稿—方案—已派发」环节条。
  *   环节条是唯一的二级导航：默认停在当前环节；点已完成的环节看那一步的记录；还没到的环节不能点（悬停说明那一步做什么）。
  * 第二层 选中环节的内容：上传 = 上传区 + 上传的文件；处理 = 处理进度、处理结果（纪要还在这一步时含纪要）、重新转写；
- *   发言确认 = 确认进度 + 发言；终审 = 终审前检查 + 纪要；定稿 = 纪要；方案 = 执行方案；已派发 = 关联任务。
- * 第三层 记录与历史（默认收起）：处理记录。
- * 2.2.0 智能体助手（只出草稿，点了才调）：发言确认里「AI 帮我过一遍我的发言」、纪要里「问纪要」、终审里「终审前检查」。
+ *   发言确认 = 确认进度 + 发言；终审 = 纪要；定稿 = 纪要；方案 = 执行方案；已派发 = 关联任务。
+ * 处理记录：2.4.1 起在头部会议信息行最右边，点了展开下拉面板（默认收起）。
+ * 2.2.0 智能体助手（只出草稿，点了才调）：发言确认里「AI 帮我过一遍我的发言」、纪要里「问纪要」。
+ * 2.4.1（用户 2026-12-10）：去掉每个环节内容上方的环节说明（「发言确认 每位发言人确认自己说的话」那一行）；
+ *   终审、已派发不放提示条；终审去掉「终审前检查」，只留纪要 + 底部「审核通过」。
  * 按钮按 meeting.get 返回的 my 和状态显示，越权由主进程再拦一次。
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { MmConfirmation, MmLinkKind, MmMeeting, MmMeetingStatus, MmProcessStage, MmTaskView } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
@@ -337,7 +347,6 @@ import {
   FILE_KIND_LABEL, MEETING_STATUS_TONE, STAGE_LABEL, fmtDuration, fmtMs, fmtSize, meetingRoleLabel,
   speakerPersonId, type MmMeetingDetail, type MmTone,
 } from './meetingUi';
-import { termText } from './glossary';
 import type { MinutesPreview } from './pagesLogic';
 import TermTip from './TermTip.vue';
 import MmCrumbs from './MmCrumbs.vue';
@@ -348,12 +357,11 @@ import MinutesPanel from './MinutesPanel.vue';
 import { useFitAboveDock } from './useFitAboveDock';
 import MinutesAsk from './MinutesAsk.vue';
 import SpeakerBriefAssist from './SpeakerBriefAssist.vue';
-import ReviewPrecheck from './ReviewPrecheck.vue';
 import PlanPanel from './PlanPanel.vue';
 import { askApproveStale, mmConfirm } from './mmConfirm';
 
 type StageKey = 'upload' | 'process' | 'confirm' | 'review' | 'final' | 'plan' | 'dispatched';
-type ActionKey = 'pick' | 'retry' | 'confirm' | 'approve' | 'generate' | 'none' | 'goPlan' | 'goTasks' | 'openSpeakers' | 'goConfirm' | 'goReview' | 'reprocess' | 'exportAudio' | 'cancel' | 'proxy';
+type ActionKey = 'pick' | 'retry' | 'confirm' | 'approve' | 'generate' | 'none' | 'goPlan' | 'openSpeakers' | 'goConfirm' | 'goReview' | 'reprocess' | 'exportAudio' | 'cancel' | 'proxy';
 
 const STAGE_KEYS = MEETING_STEPS.map((s) => s.key as StageKey);
 /**
@@ -424,6 +432,8 @@ const anchor = ref('');
 const anchorSeq = ref(0);
 const logOpen = ref(false);
 const logEl = ref<HTMLElement | null>(null);
+const logPanelId = computed(() => `mm-process-log-${props.meetingId}`);
+const logPanelStyle = ref<Record<string, string>>({});
 
 const live = ref<{ stage: MmProcessStage; progress: number; text?: string; at: number } | null>(null);
 const now = ref(Date.now());
@@ -499,14 +509,19 @@ const sourceText = computed(() => {
   const kinds = [...new Set(m.value.files.map((f) => f.kind))].map((k) => FILE_KIND_LABEL[k]).join(' / ');
   return kinds ? `${MEETING_SOURCE_LABEL[m.value.source]} ${kinds}` : MEETING_SOURCE_LABEL[m.value.source];
 });
-/** 参会人头像最多摆 12 个（主持人排第一），其余收成「+N」 */
-const MAX_ATTENDEES = 12;
+/** 参会人头像最多摆 3 个（主持人排第一）：超过时摆前两个和最后一个，中间收成一个「…」（2.4.1，用户 2026-12-10） */
+const MAX_ATTENDEES = 3;
 const orderedAttendees = computed(() => {
   const ids = m.value.attendeeIds;
   return [...ids.filter((x) => x === m.value.hostId), ...ids.filter((x) => x !== m.value.hostId)];
 });
-const shownAttendees = computed(() => (orderedAttendees.value.length > MAX_ATTENDEES ? orderedAttendees.value.slice(0, MAX_ATTENDEES - 1) : orderedAttendees.value));
-const moreAttendees = computed(() => orderedAttendees.value.slice(shownAttendees.value.length));
+type AttendeeAvatar = { kind: 'person'; id: string } | { kind: 'more'; ids: string[] };
+const attendeeAvatars = computed<AttendeeAvatar[]>(() => {
+  const all = orderedAttendees.value;
+  const person = (id: string): AttendeeAvatar => ({ kind: 'person', id });
+  if (all.length <= MAX_ATTENDEES) return all.map(person);
+  return [...all.slice(0, MAX_ATTENDEES - 1).map(person), { kind: 'more', ids: all.slice(MAX_ATTENDEES - 1, -1) }, person(all[all.length - 1])];
+});
 const confirmAll = computed(() => !!d.value?.confirm?.total && d.value.confirm.done >= d.value.confirm.total);
 const confirmHint = computed(() => {
   const c = d.value?.confirm;
@@ -570,7 +585,6 @@ function stageExtra(k: StageKey): string {
   if (k === 'dispatched') return dt.tasks.length ? String(dt.tasks.length) : '';
   return '';
 }
-const stageLabel = computed(() => MEETING_STEPS.find((s) => s.key === stage.value)?.label || '');
 /** 纪要（决议 + 摘要 + 问纪要 + 议题）显示在纪要现在所处的环节；处理中 / 失败还没有转写内容时先不放 */
 const showMinutes = computed(() => !!d.value && stage.value === minStage.value
   && (m.value.segments.length > 0 || !['processing', 'failed'].includes(m.value.status)));
@@ -605,7 +619,6 @@ const confirmEmptyText = computed(() => {
 /** 「AI 帮我过一遍我的发言」：和「确认我的发言」同一条件，且我有发言 */
 const canBrief = computed(() => !!d.value && d.value.projectStatus === 'active' && m.value.status === 'pending_confirm'
   && myConf.value?.status === 'pending' && mySegCount.value > 0);
-/** 「终审前检查」：和「审核通过」同一条件 */
 /** 纪要助手能不能用一句话改摘要 / 议题：和改纪要摘要同一个条件（主持人；定稿前在指认 / 确认 / 终审，或定稿后修正；项目进行中） */
 const canReviseMinutes = computed(() => !!d.value && d.value.my.isHost && d.value.projectStatus === 'active'
   && ['pending_assign', 'pending_confirm', 'pending_review', 'finalized', 'ended', 'pending_owner', 'plan_confirm', 'dispatched'].includes(m.value.status));
@@ -626,7 +639,13 @@ const previewDetail = computed<MmMeetingDetail>(() => {
     },
   };
 });
-const canPrecheck = computed(() => !!d.value && d.value.my.isHost && d.value.projectStatus === 'active' && m.value.status === 'pending_review');
+
+/**
+ * 提示条只是说明。2.4.1（用户 2026-12-10）：终审、已派发不放 —— 状态标签和环节条已经写明；
+ * 终审的「审核通过」照旧在底部操作条里（dockActions 仍按 banner 算），已派发没有按钮、也就没有操作条。
+ */
+const BANNERLESS: ReadonlySet<MmMeetingStatus> = new Set(['pending_review', 'dispatched']);
+const showBanner = computed(() => !!d.value && !BANNERLESS.has(m.value.status));
 
 interface Banner { tone: MmTone; icon: string; title: string; desc?: string; actions: Array<{ key: ActionKey; label: string; kind: 'primary' | 'soft' | 'plain' }> }
 
@@ -662,7 +681,7 @@ const dockCap = computed(() => {
 const ACTION_ICON: Partial<Record<ActionKey, string>> = {
   pick: 'ri-upload-2-line', retry: 'ri-refresh-line', cancel: 'ri-close-circle-line', confirm: 'ri-check-double-line', approve: 'ri-file-shield-2-line',
   generate: 'ri-list-check-3', none: 'ri-flag-line', openSpeakers: 'ri-user-search-line', goConfirm: 'ri-chat-check-line', goReview: 'ri-file-search-line',
-  goPlan: 'ri-user-star-line', goTasks: 'ri-checkbox-circle-line',
+  goPlan: 'ri-user-star-line',
 };
 function actionIcon(k: ActionKey): string {
   return ACTION_ICON[k] || 'ri-arrow-right-line';
@@ -738,7 +757,8 @@ const stageBanner = computed<Banner | null>(() => {
         ? null
         : wait(i18nT('等待任务负责人 {name} 确认方案', { name: (mt.plan?.ownerIds?.length ? mt.plan.ownerIds : mt.plan?.ownerId ? [mt.plan.ownerId] : []).map((id) => nameOf(id)).filter(Boolean).join(i18nT('、')) }));
     case 'dispatched':
-      return { tone: 'ok', icon: 'ri-send-plane-line', title: i18nT('已派发 {n} 项任务', { n: dt.tasks.length || mt.taskIds.length }), desc: i18nT('各部门负责人接收后开始执行，进度在「任务」里跟进'), actions: stage.value === 'dispatched' ? [] : [{ key: 'goTasks', label: i18nT('查看关联任务'), kind: 'soft' }] };
+      // 2.4.1（用户 2026-12-10）：已派发不放提示条、底部也不放「查看关联任务」（环节条上点「已派发」就是关联任务）
+      return { tone: 'ok', icon: 'ri-send-plane-line', title: i18nT('已派发 {n} 项任务', { n: dt.tasks.length || mt.taskIds.length }), desc: i18nT('各部门负责人接收后开始执行，进度在「任务」里跟进'), actions: [] };
     default:
       return null;
   }
@@ -758,11 +778,53 @@ function jumpTo(segmentId: string): void {
   anchor.value = segmentId;
   anchorSeq.value += 1;
 }
-async function openLog(): Promise<void> {
+/** 上传区「看处理记录」：展开头部的处理记录面板（头部吸顶，不用滚） */
+function openLog(): void {
   logOpen.value = true;
-  await nextTick();
-  logEl.value?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
 }
+/**
+ * 面板量着会议详情的滚动区放：高度到滚动区（和窗口）下沿为止、宽度到滚动区左沿为止。
+ * 头部吸顶，面板超出的部分怎么滚都看不到；处理失败时最后几行往往就是原因（审查后补的）。
+ */
+function fitLogPanel(): void {
+  const drop = logEl.value;
+  const box = drop?.closest('.mm-dt') as HTMLElement | null;
+  if (!drop || !box) return;
+  const b = box.getBoundingClientRect();
+  const r = drop.getBoundingClientRect();
+  if (!b.width || !b.height) return; // 没布局（测试环境）就用样式表里的默认尺寸
+  const rtl = getComputedStyle(drop).direction === 'rtl';
+  const h = Math.min(420, Math.min(b.bottom, window.innerHeight) - (r.bottom + 6) - 10);
+  const w = Math.min(460, rtl ? b.right - r.left - 12 : r.right - b.left - 12);
+  logPanelStyle.value = { maxHeight: `${Math.max(120, Math.round(h))}px`, width: `${Math.max(240, Math.round(w))}px` };
+}
+/** 处理记录面板开着时：点面板外面、按 Esc 收起。上传区的「查看日志」本身就是打开它的，点它不先收起（不然一收一开闪一下） */
+function onLogOutside(e: Event): void {
+  const el = logEl.value;
+  if (el && e.target instanceof Node && el.contains(e.target)) return;
+  if (e.target instanceof Element && e.target.closest('[data-mm-log-trigger]')) return;
+  logOpen.value = false;
+}
+function onLogKey(e: KeyboardEvent): void {
+  if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented) return;
+  const inside = !!logEl.value?.contains(document.activeElement);
+  logOpen.value = false;
+  if (inside) logEl.value?.querySelector<HTMLElement>('[data-test="mm-process-log-toggle"]')?.focus();
+}
+function unbindLogClose(): void {
+  document.removeEventListener('pointerdown', onLogOutside, true);
+  document.removeEventListener('keydown', onLogKey, true);
+  window.removeEventListener('resize', fitLogPanel);
+}
+watch(logOpen, (open) => {
+  unbindLogClose();
+  if (!open) return;
+  fitLogPanel();
+  document.addEventListener('pointerdown', onLogOutside, true);
+  document.addEventListener('keydown', onLogKey, true);
+  window.addEventListener('resize', fitLogPanel);
+});
+onBeforeUnmount(unbindLogClose);
 
 /** 链接带来的定位：环节落到那一步（到不了的落当前环节），段落锚点进「发言确认」并高亮 */
 function applyFocus(): void {
@@ -876,7 +938,6 @@ async function reorganizeBeforeApprove(id: string): Promise<void> {
 
 async function runAction(key: ActionKey): Promise<void> {
   if (key === 'goPlan') { pickStage('plan'); return; }
-  if (key === 'goTasks') { pickStage('dispatched'); return; }
   if (key === 'openSpeakers') { speakersOpen.value = true; return; }
   if (key === 'goConfirm') { pickStage('confirm'); return; }
   if (key === 'goReview') { pickStage('review'); return; }
@@ -1033,7 +1094,7 @@ defineExpose({ refresh });
 .mm-grow { flex: 1; }
 
 .mm-dt__sticky {
-  position: sticky; top: 0; z-index: 3; display: grid; gap: 8px; margin: 0 -26px; padding: 16px 26px 0;
+  position: sticky; top: 0; z-index: 4; /* 比底部操作条（3）高：处理记录面板从这里往下展开，窗口矮时会压到操作条上 */ display: grid; gap: 8px; margin: 0 -26px; padding: 16px 26px 0;
   background: color-mix(in srgb, var(--color-bg-card) 92%, transparent);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   border-radius: var(--radius-6) var(--radius-6) 0 0; border-bottom: 1px solid var(--mm-line-soft, var(--color-border-subtle));
@@ -1154,8 +1215,6 @@ button.mm-steps__btn:focus-visible { outline: 2px solid var(--color-brand); outl
 .mm-mbox__sec > h5 > i { color: var(--color-brand); }
 .mm-mbox__sec > h5 em { font-style: normal; font-size: 11.5px; font-weight: 600; padding: 0 7px; border-radius: var(--radius-pill); background: var(--color-bg-hover); color: var(--color-text-secondary); }
 .mm-dt__main { display: grid; gap: 14px; min-width: 0; align-content: start; }
-.mm-stage-lead { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; color: var(--color-text-muted); font-size: 12.5px; }
-.mm-stage-lead b { color: var(--color-text-primary); font-size: 13.5px; font-weight: 650; }
 .mm-dt__empty { margin: 0; padding: 14px 16px; border-radius: var(--radius-4); background: color-mix(in srgb, var(--color-bg-hover) 55%, transparent); color: var(--color-text-secondary); font-size: 12.5px; }
 .mm-dt__next { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .mm-dt__next > span { flex: 1; min-width: 200px; }
@@ -1166,12 +1225,22 @@ button.mm-steps__btn:focus-visible { outline: 2px solid var(--color-brand); outl
 .mm-dt__left { margin-inline-start: 6px; }
 .mm-dt__proxy { display: inline-flex; gap: 10px; margin-inline-start: 8px; }
 
-/* 第三层：记录与历史，默认收起 */
-.mm-dt__history { display: grid; gap: 8px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--mm-line-soft, var(--color-border-subtle)); }
-.mm-dt__histhead { display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 4px 8px 4px 4px; margin-inline-start: -4px; border: none; border-radius: var(--radius-3); background: transparent; color: var(--color-text-primary); font: inherit; font-size: 13px; cursor: pointer; transition: background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease; }
-.mm-dt__histhead:hover { background: var(--color-bg-hover); }
-.mm-dt__histhead:hover b { color: var(--color-brand); }
-.mm-dt__histhead .ss-muted { font-size: 12px; }
+/* 处理记录（2.4.1）：会议信息行最右边的下拉，默认收起 */
+.mm-dt__logdrop { position: relative; margin-inline-start: auto; }
+.mm-dt__logbtn { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 0 10px; border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-pill); background: var(--color-bg-card); color: var(--color-text-secondary); font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; transition: border-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease; }
+.mm-dt__logbtn > i:first-child { font-size: 14px; color: var(--color-text-muted); }
+.mm-dt__logbtn:hover, .mm-dt__logbtn.on, .mm-dt__logbtn:focus-visible { color: var(--color-brand); border-color: color-mix(in srgb, var(--color-brand) 45%, var(--color-border)); outline: none; }
+.mm-dt__logbtn:focus-visible { box-shadow: var(--mm-ring); }
+.mm-dt__logbtn:hover > i:first-child, .mm-dt__logbtn.on > i:first-child { color: var(--color-brand); }
+.mm-dt__logbtn.bad, .mm-dt__logbtn.bad > i:first-child { color: var(--color-danger); }
+.mm-dt__logpanel {
+  position: absolute; top: calc(100% + 6px); inset-inline-end: 0; z-index: 6;
+  display: grid; gap: 10px; width: min(460px, 86vw); max-height: min(420px, 60vh); overflow-y: auto; padding: 12px 14px;
+  border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-5); background: var(--color-bg-card); box-shadow: var(--shadow-lg, 0 12px 32px rgba(15, 23, 42, .16));
+  animation: mm-reveal-enter 160ms var(--mm-ease-out) both;
+}
+.mm-dt__logsum { margin: 0; color: var(--color-text-secondary); font-size: 12.5px; }
+.mm-dt__logpanel .ss-note { margin: 0; }
 
 .mm-person { display: inline-flex; align-items: center; gap: 8px; }
 .mm-av { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--color-on-accent); font-size: var(--font-size-md); font-weight: 700; flex: 0 0 auto; }
@@ -1210,7 +1279,7 @@ button.mm-steps__btn:focus-visible { outline: 2px solid var(--color-brand); outl
 .mm-dt__proj.on { border-color: var(--color-brand); color: var(--color-brand); background: var(--color-brand-subtle); }
 .mm-dt__proj input { margin: 0; accent-color: var(--color-brand); }
 @media (prefers-reduced-motion: reduce) {
-  .mm-log, .mm-dt__projedit { animation: none; }
+  .mm-log, .mm-dt__projedit, .mm-dt__logpanel { animation: none; }
   .spin { animation: none; }
 }
 </style>

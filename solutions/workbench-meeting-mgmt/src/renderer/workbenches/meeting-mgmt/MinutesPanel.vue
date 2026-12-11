@@ -476,14 +476,19 @@ watch(
   },
   { immediate: true },
 );
-// 只看我的发言时默认展开所有含本人发言的议题，免得跨议题逐个翻找；看全部时默认展开第一个议题
+// 纪要里的议题（view='topics'）默认全部收起（2.4.1，用户 2026-12-10），点开过的刷新后保留；
+// 发言确认里只看我的发言时默认展开所有含本人发言的议题，免得跨议题逐个翻找；看全部时默认展开第一个议题
 watch([() => visibleBlocks.value.map((b) => b.id).join('|'), scope], () => {
+  const keep = new Set([...opened.value].filter((id) => visibleBlocks.value.some((b) => b.id === id)));
+  if (props.view === 'topics') {
+    opened.value = keep;
+    return;
+  }
   if (scope.value === 'mine') {
     opened.value = new Set(visibleBlocks.value.map((b) => b.id));
     return;
   }
   const first = visibleBlocks.value[0]?.id;
-  const keep = new Set([...opened.value].filter((id) => visibleBlocks.value.some((b) => b.id === id)));
   if (!keep.size && first) keep.add(first);
   opened.value = keep;
 }, { immediate: true });

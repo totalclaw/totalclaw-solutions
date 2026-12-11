@@ -197,8 +197,15 @@ describe('发言确认：按发言导出录音（原「转写原文」）', () =
     expect(w.find('[data-test="mm-clip-select-toggle"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-minutes-export-audio"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-show-original"]').exists()).toBe(false);
+    // 2.4.1：议题默认全部收起，点开才有段落
+    expect(w.find('[data-test="mm-topic-t1"]').classes()).not.toContain('open');
+    expect(w.find('[data-test="mm-seg-g2"]').exists()).toBe(false);
+    await w.find('[data-test="mm-topic-t1"] .mm-topic__head').trigger('click');
     expect(w.find('[data-test="mm-clip-one-g1"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-seg-g2"]').exists()).toBe(true); // 别人的段也在
+    // 刷新（数据变了）时点开过的议题保持展开
+    await w.setProps({ detail: { ...d, meeting: { ...d.meeting } } });
+    expect(w.find('[data-test="mm-topic-t1"]').classes()).toContain('open');
   });
 });
 
