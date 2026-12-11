@@ -146,8 +146,12 @@ function statusTermOf(t: MmTaskView): string {
 }
 
 /** 来源：项目 · 会议（2.1.0 起都可以没有；都没有时写「独立任务」）；只看会议的表不带项目名 */
+/** 任务名下面那行（2.5.1，用户 2026-12-11「标注清楚 项目：XXX 会议：XXXX」：原来只摆名字，项目叫「会议1」时分不清是项目还是会议） */
 function sourceOf(t: MmTaskView): string {
-  const parts = (props.showProject ? [t.projectName, t.meetingTitle] : [t.meetingTitle]).filter(Boolean);
+  const parts = [
+    props.showProject && t.projectName ? i18nT('项目：{name}', { name: t.projectName }) : '',
+    t.meetingTitle ? i18nT('会议：{name}', { name: t.meetingTitle }) : '',
+  ].filter(Boolean);
   return parts.length ? parts.join(' · ') : i18nT('独立任务');
 }
 

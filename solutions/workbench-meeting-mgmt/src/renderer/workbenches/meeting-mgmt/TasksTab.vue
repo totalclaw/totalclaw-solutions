@@ -45,6 +45,7 @@
           :tasks="shown"
           :selected-id="selectedId"
           actions
+          show-project
           :empty-text="emptyText"
           @select="(t) => openTask(t.id)"
           @view="(t) => openTask(t.id)"

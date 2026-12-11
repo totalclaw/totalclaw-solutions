@@ -7,6 +7,7 @@ import MeetingMgmtWorkbenchView from '../../views/MeetingMgmtWorkbenchView.vue';
 import MobileAccessCard from './MobileAccessCard.vue';
 import { mmBoot, mmNav, mmSettingsFocus, mmSettingsSection, openLink, resetMmSession } from './shared';
 import { operatorAdminId } from './meetingUi';
+import { assistBus, resetAssistBus } from './assistBus';
 
 const $t = (s: string, args?: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k) => String(args?.[k] ?? k));
 
@@ -49,6 +50,7 @@ afterEach(() => {
   mmNav.value = { tab: 'home', seq: 0 };
   operatorAdminId.value = '';
   resetMmSession();
+  resetAssistBus();
   try { localStorage.clear(); } catch { /* 忽略 */ }
   vi.restoreAllMocks();
 });
@@ -179,6 +181,34 @@ describe('会议智能管理外壳', () => {
     expect(w.find('[data-test="mm-tab-tasks"]').text()).toContain('3');
     expect(w.find('[data-test="mm-tab-settings"]').exists()).toBe(true);
     expect(w.find('[data-test="mm-identity"]').text()).toContain('项目负责人 · 林晓');
+  });
+
+  it('会议助手收起后右边缘留把手（用户 2026-12-11：「收起来就无法再找到了」）：点把手打开；有没应用的修改时把手上亮点', async () => {
+    setup({ boot: () => boot('u1', '林晓', true), 'home.get': () => home('林晓', '林晓') });
+    const w = mountShell();
+    await flushPromises();
+    const panel = () => w.find('[data-test="mm-assistant"]');
+    const rail = () => w.find('[data-test="mm-assist-rail"]');
+    // 收起是 v-show（对话和草稿留着）：看 display
+    const shown = () => panel().exists() && !/display: none/.test(panel().attributes('style') || '');
+    expect(shown()).toBe(true);
+    expect(rail().exists()).toBe(false);
+    // 面板自己的收起按钮
+    await w.find('[data-test="mm-assistant-close"]').trigger('click');
+    expect(shown()).toBe(false);
+    expect(rail().exists()).toBe(true);
+    expect(rail().text()).toContain('会议助手');
+    expect(w.find('[data-test="mm-assist-rail-dot"]').exists()).toBe(false);
+    // 收着的时候页面上正预览着 AI 改的内容：把手上亮点提醒
+    assistBus.summaryPreview = { projectId: 'p1', markdown: '# x' } as any;
+    await flushPromises();
+    expect(w.find('[data-test="mm-assist-rail-dot"]').exists()).toBe(true);
+    expect(rail().attributes('title')).toContain('还没应用');
+    // 点把手：打开、把手消失，记到本机
+    await rail().trigger('click');
+    expect(shown()).toBe(true);
+    expect(rail().exists()).toBe(false);
+    expect(localStorage.getItem('mm.assistant.open')).toBe('1');
   });
 
   it('不是管理员：看不到系统设置，身份不能切', async () => {

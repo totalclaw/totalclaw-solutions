@@ -122,7 +122,7 @@ describe('会议详情 · 底部操作条（先看后做）', () => {
     expect(dock(w).exists()).toBe(false);
   });
 
-  it('在别的环节看着：不放提示条（2.4.2）；操作条给「去核对我的发言」（不让没看就确认），点了回到发言确认，按钮换回「确认我的发言」', async () => {
+  it('在别的环节看着：不放提示条（2.4.2），也没有底部操作条（2.5.1「这个常驻的底部的不要」）；点回发言确认，提示条和「确认我的发言」都回来', async () => {
     bootAs('u2', '赵磊');
     setup({ 'meeting.get': () => detailOf(meeting(), { isSpeaker: true, myLabels: ['S2'], confirmRev: 2 }) });
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
@@ -134,10 +134,10 @@ describe('会议详情 · 底部操作条（先看后做）', () => {
     await stageBtn(w, 'process').trigger('click');
     expect(w.find('[data-test="mm-stage-content"]').attributes('data-stage')).toBe('process');
     expect(w.find('[data-test="mm-meeting-banner"]').exists()).toBe(false);
-    expect(dock(w).find('[data-test="mm-action-confirm"]').exists()).toBe(false);
-    const go = dock(w).find('[data-test="mm-action-goConfirm"]');
-    expect(go.text()).toBe('去核对我的发言');
-    await go.trigger('click');
+    expect(w.find('[data-test="mm-meeting-dock"]').exists()).toBe(false);
+    await stageBtn(w, 'upload').trigger('click');
+    expect(w.find('[data-test="mm-meeting-dock"]').exists()).toBe(false);
+    await stageBtn(w, 'confirm').trigger('click');
     expect(w.find('[data-test="mm-stage-content"]').attributes('data-stage')).toBe('confirm');
     expect(dock(w).find('[data-test="mm-action-confirm"]').exists()).toBe(true);
     expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('请核对你的 2 段发言');
@@ -179,7 +179,7 @@ describe('会议详情 · 底部操作条（先看后做）', () => {
     expect(cap().classes()).toContain('ok');
   });
 
-  it('主持人终审：2.4.1 起不放提示条，纪要下面就是底部「审核通过」+「更正发言人」；回看发言确认时换成「去终审」', async () => {
+  it('主持人终审：2.4.1 起不放提示条，纪要下面就是底部「审核通过」+「更正发言人」；回看发言确认时没有操作条（2.5.1）', async () => {
     bootAs('u1', '李娜');
     const m = meeting({ status: 'pending_review', confirmations: [{ personId: 'u1', status: 'confirmed' }, { personId: 'u2', status: 'confirmed' }] });
     const h = setup({ 'meeting.get': () => detailOf(m, { isHost: true }), 'meeting.review.approve': () => ({ ok: true }) });
@@ -191,8 +191,8 @@ describe('会议详情 · 底部操作条（先看后做）', () => {
     expect(before(w.find('[data-test="mm-minutes-layout"]').element, dock(w).element)).toBe(true);
 
     await stageBtn(w, 'confirm').trigger('click');
-    expect(dock(w).find('[data-test="mm-action-approve"]').exists()).toBe(false);
-    await dock(w).find('[data-test="mm-action-goReview"]').trigger('click');
+    expect(w.find('[data-test="mm-meeting-dock"]').exists()).toBe(false);
+    await stageBtn(w, 'review').trigger('click');
     expect(w.find('[data-test="mm-stage-content"]').attributes('data-stage')).toBe('review');
     await dock(w).find('[data-test="mm-action-approve"]').trigger('click');
     await flushPromises();

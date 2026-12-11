@@ -13,7 +13,10 @@
       <!-- 主持人指定任务负责人：只在还没指定时出现；指定以后这一栏收起，负责人看右上角的标签（用户 2026-12-06：不要「更换任务负责人」这一栏） -->
       <div v-if="canAssign" class="mm-plan__owner" data-test="mm-plan-owner">
         <i class="ri-user-star-line" aria-hidden="true"></i>
-        <span>{{ $t('指定任务负责人（可多选）：其中任何一位都能确认方案，确认后按部门下发给各部门负责人') }}</span>
+        <span class="mm-plan__owner-text">
+          <b>{{ $t('指定任务负责人（可多选）') }}</b>
+          <small data-test="mm-plan-owner-desc">{{ $t('任务负责人负责确认方案，其中任何一位确认即可；确认后自动按部门下发给各部门负责人') }}</small>
+        </span>
         <PersonSearchSelect v-model:values="ownerPicks" multiple :max="10" class="mm-plan__owner-pick" :people="people" :aria-label="$t('任务负责人')" data-test="mm-plan-owner-select" />
         <button type="button" class="ss-btn sm primary" :disabled="!ownerPicks.length || samePicks || !!busy" data-test="mm-plan-owner-save" @click="assignOwner">
           <i :class="busy === 'owner' ? 'ri-loader-4-line spin' : 'ri-check-line'"></i>{{ $t('指定') }}
@@ -800,7 +803,9 @@ onMounted(async () => {
 .mm-grow { flex: 1; }
 .mm-plan__owner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border-radius: var(--radius-4); background: color-mix(in srgb, var(--color-brand) 6%, var(--color-bg-card)); border: 1px solid color-mix(in srgb, var(--color-brand) 30%, var(--color-border)); font-size: var(--font-size-md); }
 .mm-plan__owner i { color: var(--color-brand); font-size: 18px; }
-.mm-plan__owner span { flex: 1; min-width: 220px; }
+.mm-plan__owner-text { flex: 1; min-width: 220px; display: grid; gap: 2px; }
+.mm-plan__owner-text b { font-weight: 600; }
+.mm-plan__owner-text small { color: var(--color-text-secondary); font-size: 12.5px; line-height: 1.5; }
 .mm-plan__owner .mm-plan__owner-pick { flex: 1 1 320px; max-width: 560px; }
 .mm-plan__summary { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--mm-line-soft, var(--color-border-subtle)); border-radius: var(--radius-4); background: color-mix(in srgb, var(--color-bg-hover) 28%, var(--color-bg-card)); }
 .mm-plan__sumhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: var(--font-size-md); }

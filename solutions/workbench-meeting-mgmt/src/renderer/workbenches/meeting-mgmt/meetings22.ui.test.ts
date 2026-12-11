@@ -426,8 +426,13 @@ describe('智能体助手：出现条件和对应的已有操作一致，只调 
     expect(w.find('[data-test="mm-action-confirm"]').exists()).toBe(true);
     expect(w.find('[data-test="mm-assist-brief"]').exists()).toBe(false);
     const from = h.calls.length;
+    // 2.5.1（用户截图「移动」）：入口在「我的发言 / 全部发言」那一行的右侧、和「⋯」一行，不单独占一行
+    const bar = w.find('[data-test="mm-minutes"] .mm-min__bar');
+    expect(bar.find('[data-test="mm-minutes-mine"]').exists()).toBe(true);
+    expect(bar.find('[data-test="mm-assist-brief-run"]').exists()).toBe(true);
     await w.find('[data-test="mm-assist-brief-run"]').trigger('click');
     await flushPromises();
+    expect(w.find('[data-test="mm-assist-brief-run"]').exists()).toBe(false);
     expect(h.last('assist.meeting.brief')).toEqual({ id: 'm1' });
     const card = w.find('[data-test="mm-assist-brief"]');
     expect(card.text()).toContain('我说的要点');
@@ -445,6 +450,11 @@ describe('智能体助手：出现条件和对应的已有操作一致，只调 
     await card.find('[data-test="mm-assist-brief-regen"]').trigger('click');
     await flushPromises();
     expect(h.writesSince(from)).toEqual([]);
+    // 关掉卡片：按钮回到那一行
+    await w.find('[data-test="mm-assist-brief-close"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-assist-brief"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-minutes"] .mm-min__bar [data-test="mm-assist-brief-run"]').exists()).toBe(true);
 
     // 已确认 / 没有本人发言 / 项目只读：和「确认我的发言」一起不出现
     const cases: Array<[MmMeetingDetail, boolean]> = [

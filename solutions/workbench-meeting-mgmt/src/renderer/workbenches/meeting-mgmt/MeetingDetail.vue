@@ -264,10 +264,19 @@
               </table>
             </div>
             <div class="mm-dt__sub mm-dt__sub--gap"><b>{{ $t('发言') }}</b></div>
-            <!-- 发言人核对本人发言前，可以让 AI 先过一遍（只出要点和核对建议，确认还是点上面的「确认我的发言」） -->
-            <SpeakerBriefAssist v-if="canBrief" :detail="d" @jump="jumpTo" />
+            <!--
+              发言人核对本人发言前，可以让 AI 先过一遍（只出要点和核对建议，确认还是点底部的「确认我的发言」）。
+              2.5.1（用户截图「移动」）：入口按钮在「我的发言 / 全部发言」那一行的右侧、「⋯」旁边；结果卡片照旧出在发言列表上面。
+            -->
+            <SpeakerBriefAssist v-if="canBrief" ref="briefRef" :detail="d" @jump="jumpTo" />
             <p v-if="!m.segments.length" class="mm-dt__empty">{{ $t('还没有转写内容') }}</p>
-            <MinutesPanel v-else view="speeches" :detail="d" :anchor="anchor" :anchor-seq="anchorSeq" @changed="onChildChanged" @seen="speechSeen = $event" />
+            <MinutesPanel v-else view="speeches" :detail="d" :anchor="anchor" :anchor-seq="anchorSeq" @changed="onChildChanged" @seen="speechSeen = $event">
+              <template #bar-end>
+                <button v-if="canBrief && !briefRef?.open" type="button" class="ss-btn sm mm-dt__brief" data-test="mm-assist-brief-run" @click="briefRef?.run()">
+                  <i class="ri-sparkling-2-line" aria-hidden="true"></i>{{ $t('AI 帮我过一遍我的发言') }}
+                </button>
+              </template>
+            </MinutesPanel>
           </template>
 
           <!-- 终审已经过了：留一条记录 -->
@@ -303,7 +312,7 @@
 
       <!--
         底部固定操作条（2.4.0，和任务详情、方案的停靠栏一个标准）：这一步能点的按钮都在这里，不夹在内容中间。
-        「确认我的发言」「审核通过」只在看着对应内容时给（先看后做）；在别的环节时换成「去核对我的发言」「去终审」。
+        只在看着会议现在这一步时出（2.5.1）；回看别的环节没有操作条。
       -->
       <footer v-if="dockActions.length" ref="dockEl" class="mm-dt__dock" data-test="mm-meeting-dock">
         <span class="mm-dt__dockcap" :class="{ ok: seenAll }" data-test="mm-meeting-dock-cap">{{ dockCap }}</span>
@@ -622,6 +631,7 @@ const confirmEmptyText = computed(() => {
 
 // ── 智能体助手的出现条件：和对应的已有操作一样 ──
 /** 「AI 帮我过一遍我的发言」：和「确认我的发言」同一条件，且我有发言 */
+const briefRef = ref<InstanceType<typeof SpeakerBriefAssist> | null>(null);
 const canBrief = computed(() => !!d.value && d.value.projectStatus === 'active' && m.value.status === 'pending_confirm'
   && myConf.value?.status === 'pending' && mySegCount.value > 0);
 /** 纪要助手能不能用一句话改摘要 / 议题：和改纪要摘要同一个条件（主持人；定稿前在指认 / 确认 / 终审，或定稿后修正；项目进行中） */
@@ -699,7 +709,7 @@ const previewDetail = computed<MmMeetingDetail>(() => {
  * 提示条只是说明。2.4.1（用户 2026-12-10）：终审、已派发不放 —— 状态标签和环节条已经写明；
  * 终审的「审核通过」照旧在底部操作条里（dockActions 仍按 banner 算），已派发没有按钮、也就没有操作条。
  * 2.4.2（用户 2026-12-11「这是整个会议的状态条，不要固定在每个环节下显示」）：只在会议现在所处的那个环节里显示，
- * 回看别的环节时不放（底部操作条照旧给「去核对我的发言 / 去终审」这类跳回去的按钮）。
+ * 回看别的环节时不放；2.5.1 起底部操作条也只在当前环节出（见 dockActions）。
  */
 const BANNERLESS: ReadonlySet<MmMeetingStatus> = new Set(['pending_review', 'dispatched']);
 const showBanner = computed(() => !!d.value && !BANNERLESS.has(m.value.status) && stage.value === curStage.value);
@@ -720,12 +730,12 @@ watch(() => d.value?.meeting.status, (cur, before) => {
 /** 发言确认里本人发言已经看过几段（MinutesPanel 报上来；只是提示，不拦确认） */
 const speechSeen = ref<{ seen: number; total: number } | null>(null);
 watch([() => d.value?.meeting.id, stage], () => { speechSeen.value = null; });
-/** 底部操作条上的按钮 = 提示条这一步的动作；确认 / 审核通过只在看着对应内容时给，别处换成「去…」 */
-const dockActions = computed<Banner['actions']>(() => (banner.value?.actions ?? []).map((a) => {
-  if (a.key === 'confirm' && stage.value !== 'confirm') return { key: 'goConfirm' as const, label: i18nT('去核对我的发言'), kind: 'primary' as const };
-  if (a.key === 'approve' && stage.value !== 'review') return { key: 'goReview' as const, label: i18nT('去终审'), kind: 'primary' as const };
-  return a;
-}));
+/**
+ * 底部操作条上的按钮 = 会议现在这一步的动作，只在看着这一步时出（2.5.1，用户 2026-12-11「这个常驻的底部的不要」：
+ * 回看上传 / 处理等别的环节时，原来还常驻一条「你现在可以 · 指认发言人 / 更正发言人 / 去核对我的发言」）。
+ * 要做这一步的事，点环节条上亮着的那一格回来（提示条、操作条都在那里）。
+ */
+const dockActions = computed<Banner['actions']>(() => (stage.value === curStage.value ? banner.value?.actions ?? [] : []));
 const seenAll = computed(() => !!speechSeen.value && speechSeen.value.seen >= speechSeen.value.total);
 /** 操作条左边一句：在核对本人发言时写看过几段，其余写「你现在可以」 */
 const dockCap = computed(() => {
@@ -806,7 +816,8 @@ const stageBanner = computed<Banner | null>(() => {
       return { tone: 'muted', icon: 'ri-flag-line', title: i18nT('会议已结束（无需生成任务）'), desc: mt.finalizedAt ? i18nT('纪要于 {t} 定稿', { t: fmtMs(mt.finalizedAt) }) : '', actions: [] };
     case 'pending_owner':
       return my.isHost
-        ? { tone: 'brand', icon: 'ri-user-star-line', title: i18nT('执行方案已生成，请指定任务负责人'), desc: i18nT('任务负责人负责确认方案；确认后自动下发给各部门负责人'), actions: stage.value === 'plan' ? [] : act('goPlan', i18nT('去指定')) }
+        // 说明放进下面「指定任务负责人」那一栏（2.5.1，用户 2026-12-11「这个提示应该放在下边的框里」），提示条只留标题
+        ? { tone: 'brand', icon: 'ri-user-star-line', title: i18nT('执行方案已生成，请指定任务负责人'), actions: stage.value === 'plan' ? [] : act('goPlan', i18nT('去指定')) }
         : wait(i18nT('执行方案已生成，等待主持人 {name} 指定任务负责人', { name: host }));
     case 'plan_confirm':
       // 任务负责人这一侧不放横幅（用户 2026-12-06：「请确认执行方案」这张卡不要）：状态标签和环节条已经写明「方案待确认」，确认按钮在「方案」底部
@@ -1192,6 +1203,7 @@ button.mm-steps__btn:focus-visible { outline: 2px solid var(--color-brand); outl
 .mm-dt__flink:hover { text-decoration: underline; }
 .mm-dt__flink:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; border-radius: 3px; }
 .mm-dt__fnone { font-weight: 500; color: var(--color-text-muted); }
+.mm-dt__brief { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .mm-dt__metasep { width: 1px; height: 16px; background: var(--color-border); }
 /* 只藏不让位（visibility）：让位的话少了 17px 就又放得下一行 → 分隔线回来 → 又换行，来回跳 */
 .mm-dt__meta.wrapped .mm-dt__metasep { visibility: hidden; }

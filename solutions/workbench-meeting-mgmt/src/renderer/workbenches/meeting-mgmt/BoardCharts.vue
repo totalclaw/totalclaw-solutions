@@ -193,7 +193,7 @@
           >
             <span class="mm-frow__main">
               <strong :title="t.title">{{ t.title }}</strong>
-              <small>{{ t.assigneeName || t.deptLeadName || '—' }} · {{ t.deptName || $t('未分配部门') }}<template v-if="t.projectName"> · {{ t.projectName }}</template></small>
+              <small>{{ t.assigneeName || t.deptLeadName || '—' }} · {{ t.deptName || $t('未分配部门') }}<template v-if="t.projectName"> · {{ $t('项目：{name}', { name: t.projectName }) }}</template></small>
             </span>
             <span class="mm-frow__side">
               <span class="mm-frow__pct">{{ Math.round(t.percent || 0) }}%</span>

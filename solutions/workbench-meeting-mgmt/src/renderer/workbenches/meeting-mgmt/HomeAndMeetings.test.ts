@@ -667,11 +667,15 @@ describe('会议详情', () => {
     const w2 = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
     expect(w2.find('[data-test="mm-meeting-banner"]').text()).toContain('执行方案已生成，请指定任务负责人');
-    // 默认就在「方案」阶段：横幅的「去指定」不重复出现；先去看纪要，再点「去指定」回到方案
+    // 2.5.1（「这个提示应该放在下边的框里」）：说明不在提示条里，在「指定任务负责人」那一栏
+    expect(w2.find('[data-test="mm-meeting-banner"]').text()).not.toContain('确认后自动');
+    expect(w2.find('[data-test="mm-plan-owner"] [data-test="mm-plan-owner-desc"]').text()).toContain('确认后自动按部门下发给各部门负责人');
+    // 默认就在「方案」阶段；先去看纪要：2.5.1 起回看别的环节没有底部操作条（不再常驻「去指定」），点回「方案」
     expect(w2.find('[data-test="mm-dtab-plan"]').classes()).toContain('on');
     await w2.find('[data-test="mm-dtab-minutes"]').trigger('click');
     await flushPromises();
-    await w2.find('[data-test="mm-action-goPlan"]').trigger('click');
+    expect(w2.find('[data-test="mm-meeting-dock"]').exists()).toBe(false);
+    await w2.find('[data-test="mm-dtab-plan"]').trigger('click');
     await flushPromises();
     expect(w2.find('[data-test="mm-dtab-plan"]').classes()).toContain('on');
   });

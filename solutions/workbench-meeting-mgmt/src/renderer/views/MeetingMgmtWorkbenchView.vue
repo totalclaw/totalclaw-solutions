@@ -189,6 +189,23 @@
     收起只是藏起来（v-show）：对话、没应用的草稿、正在处理的那一句都还在，页面上的预览也还能回来应用（审查发现：卸载会把页面卡在预览里）。
   -->
   <MeetingAssistant v-if="boot && me?.person" v-show="assistShown" :key="identityKey" class="mm-wbframe__assist" :overlay="assistOverlay" @close="toggleAssist" />
+  <!--
+    收起后在右边缘留一条把手（用户 2026-12-11：「收起来就无法再找到了」—— 页头那颗按钮混在一排按钮里不显眼，面板从哪儿收的就从哪儿拿回来）。
+    有没应用的修改时把手上亮一个点，提醒回去应用或放弃。
+  -->
+  <button
+    v-if="boot && me?.person && !assistShown"
+    type="button"
+    class="mm-assist-rail"
+    :title="assistPending ? $t('打开会议助手：有 AI 改的内容还没应用') : $t('打开会议助手')"
+    :aria-label="$t('打开会议助手')"
+    data-test="mm-assist-rail"
+    @click="toggleAssist"
+  >
+    <i class="ri-sparkling-2-line" aria-hidden="true"></i>
+    <span class="mm-assist-rail__text">{{ $t('会议助手') }}</span>
+    <i v-if="assistPending" class="mm-assist-rail__dot" data-test="mm-assist-rail-dot" aria-hidden="true"></i>
+  </button>
   </div>
 </template>
 
@@ -220,7 +237,7 @@ import MobileAccessCard from '../workbenches/meeting-mgmt/MobileAccessCard.vue';
 import HelpMenu from '../workbenches/meeting-mgmt/HelpMenu.vue';
 import FirstTour from '../workbenches/meeting-mgmt/FirstTour.vue';
 import MeetingAssistant from '../workbenches/meeting-mgmt/MeetingAssistant.vue';
-import { useAssistFocus } from '../workbenches/meeting-mgmt/assistBus';
+import { assistBus, useAssistFocus } from '../workbenches/meeting-mgmt/assistBus';
 import {
   avatarOf, errorMessage, goSettings, goTab, mm, mmBack, mmBackLabel, mmBoot, mmNav, mmRestoreScroll, mmSetupAutoShown, onMmEvent, openLink,
   parseOpenParam, refreshBoot, resetMmSession, setMmScrollReader, type MmTab,
@@ -291,6 +308,8 @@ function toggleAssist(): void {
   try { localStorage.setItem(ASSIST_KEY, assistPref.value ? '1' : '0'); } catch { /* 存不下就只管这次 */ }
 }
 watch(assistOverlay, (v) => { if (!v) assistOverlayOpen.value = false; });
+/** 收着的助手里有没应用的修改（页面上正预览着） */
+const assistPending = computed(() => !!assistBus.minutesPreview || !!assistBus.summaryPreview);
 let frameRo: ResizeObserver | null = null;
 onMounted(() => {
   const el = frameEl.value;
@@ -620,6 +639,19 @@ onUnmounted(resetNavOnLeave);
 /* 外框：左工作台、右会议助手（2.5.0）。外框接替原来 .mm-wb 在页面里的 flex: 1 */
 .mm-wbframe { position: relative; display: flex; flex: 1; min-height: 0; width: 100%; }
 .mm-wbframe__assist { flex: 0 0 360px; width: 360px; min-width: 0; }
+/* 收起后的把手：贴在面板原来的位置（右边缘，从右到左时在左边缘），整条可点 */
+.mm-assist-rail {
+  position: relative; flex: 0 0 34px; width: 34px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 0 0;
+  margin-block-start: var(--mm-head-h, 0px); border: none; border-inline-start: 1px solid var(--mm-line, var(--color-border));
+  background: var(--color-bg-card); color: var(--color-brand); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: background-color var(--mm-t-fast, .15s) ease;
+}
+.mm-assist-rail:hover { background: color-mix(in srgb, var(--color-brand) 7%, var(--color-bg-card)); }
+.mm-assist-rail:focus-visible { outline: 2px solid var(--color-brand); outline-offset: -2px; }
+.mm-assist-rail > i { font-size: 17px; }
+.mm-assist-rail__text { writing-mode: vertical-rl; letter-spacing: .12em; color: var(--color-text-secondary); }
+.mm-assist-rail:hover .mm-assist-rail__text { color: var(--color-brand); }
+.mm-assist-rail__dot { position: absolute; inset-block-start: 10px; inset-inline-end: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-warning, #f59e0b); box-shadow: 0 0 0 2px var(--color-bg-card); }
 /* 浮层从页头下面开始：页头的「会议助手」开关、身份胶囊不被盖住 */
 .mm-wbframe.assist-overlay .mm-wbframe__assist { position: absolute; inset-block-start: var(--mm-head-h, 0px); inset-block-end: 0; inset-inline-end: 0; z-index: 40; width: min(360px, 100%); height: auto; }
 .mm-assist-toggle.on { border-color: var(--color-brand); color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 8%, transparent); }

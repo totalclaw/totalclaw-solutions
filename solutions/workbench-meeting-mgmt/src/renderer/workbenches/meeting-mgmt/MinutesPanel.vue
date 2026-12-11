@@ -12,6 +12,8 @@
         <label v-if="editedCount" class="mm-min__check" :title="$t('改过的段下面显示转写时的原文')">
           <input v-model="showOriginal" type="checkbox" data-test="mm-show-original" />{{ $t('对照转写原文（{n} 段改过）', { n: editedCount }) }}
         </label>
+        <!-- 行尾按钮（会议详情放「AI 帮我过一遍我的发言」，2.5.1）：和「⋯」排一起 -->
+        <slot name="bar-end" />
         <button
           v-if="hasAudio"
           type="button"

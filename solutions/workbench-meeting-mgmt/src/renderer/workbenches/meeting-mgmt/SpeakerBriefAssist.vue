@@ -1,10 +1,7 @@
 <template>
-  <div class="mm-ab">
-    <button v-if="!open" type="button" class="ss-btn sm mm-ab__run" data-test="mm-assist-brief-run" @click="run">
-      <i class="ri-sparkling-2-line" aria-hidden="true"></i>{{ $t('AI 帮我过一遍我的发言') }}
-    </button>
+  <!-- 2.5.1（用户 2026-12-11 截图「移动」）：入口按钮挪到发言列表那一行的右侧（会议详情放进 MinutesPanel 的 bar-end 槽，点了调这里的 run）；这里只放结果卡片 -->
+  <div v-if="open" class="mm-ab">
     <AssistCard
-      v-else
       :title="$t('我的发言要点')"
       :busy="busy"
       :busy-text="$t('AI 正在读你的发言…')"
@@ -135,11 +132,11 @@ function close(): void {
   r.value = null;
 }
 watch(() => props.detail.meeting.id, close);
+defineExpose({ run, open });
 </script>
 
 <style scoped>
 .mm-ab { display: grid; gap: 8px; min-width: 0; }
-.mm-ab__run { justify-self: start; display: inline-flex; align-items: center; gap: 5px; }
 .mm-ab__sec { display: grid; gap: 4px; }
 .mm-ab__sec h5 { margin: 4px 0 0; font-size: 12.5px; color: var(--color-text-secondary); font-weight: 700; }
 .mm-ab__sec ul { margin: 0; padding-inline-start: 18px; display: grid; gap: 6px; }

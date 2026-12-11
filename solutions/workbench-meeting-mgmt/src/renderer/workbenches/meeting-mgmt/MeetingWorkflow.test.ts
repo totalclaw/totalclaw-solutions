@@ -512,8 +512,10 @@ describe('会议详情 · 指认 / 更正发言人收进提示条右侧按钮的
     (document.body.querySelector('[data-test="mm-speaker-dialog"]') as HTMLElement).click();
     await flushPromises();
     expect(w.findComponent(SpeakerAssignDialog).exists()).toBe(false);
-    // 换个页签也能打开（不必先回「纪要内容」）
+    // 2.5.1（「这个常驻的底部的不要」）：回看别的环节时没有底部操作条；回到当前环节照旧能打开
     await w.find('[data-test="mm-dtab-files"]').trigger('click');
+    expect(w.find('[data-test="mm-meeting-dock"]').exists()).toBe(false);
+    await w.find('[data-test="mm-dtab-minutes"]').trigger('click');
     dlg = await openSpeakers(w);
     expect(dlg.exists()).toBe(true);
   });

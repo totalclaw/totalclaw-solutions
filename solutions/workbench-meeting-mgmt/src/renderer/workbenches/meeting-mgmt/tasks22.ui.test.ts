@@ -239,6 +239,13 @@ describe('任务页：登记当前对象、视图状态、导航、空状态', (
     return mountIt(TasksTab, {}, teleport);
   }
 
+  it('任务名下面一行标注清楚「项目：… · 会议：…」（2.5.1）；都没有的写「独立任务」', async () => {
+    const w = tab([...list, task({ id: 'c', title: '独立的事', projectId: '', projectName: '', meetingId: '', meetingTitle: '' })]);
+    await flushPromises();
+    expect(w.find('[data-test="mm-task-row-a"] .mm-tt__title small').text()).toBe('项目：A2 量产导入 · 会议：A2 周例会');
+    expect(w.find('[data-test="mm-task-row-c"] .mm-tt__title small').text()).toBe('独立任务');
+  });
+
   it('打开详情登记 setMmHere({ task })，关掉清空', async () => {
     const w = tab();
     await flushPromises();

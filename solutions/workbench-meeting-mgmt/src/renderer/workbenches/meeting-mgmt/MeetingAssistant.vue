@@ -425,6 +425,8 @@ function autosize(): void {
   if (!el) return;
   el.style.height = 'auto';
   el.style.height = `${Math.min(Math.max(el.scrollHeight, 38), 120)}px`;
+  // 一行时内容（19.5px 行高 + 上下内边距 + 边框）比 38px 高一点点，overflow:auto 会常驻一条滚动条；到了最高 120px 才让它滚
+  el.style.overflowY = el.scrollHeight > 120 ? 'auto' : 'hidden';
 }
 function onEnter(ev: KeyboardEvent): void {
   // 输入法拼字时的回车是选字；Shift+回车换行
@@ -777,6 +779,7 @@ defineExpose({ send, focusInput: () => inputEl.value?.focus() });
 
 <style scoped src="./mmChat.css"></style>
 <style scoped>
+.mm-asst .mm-mchat__input textarea { overflow-y: hidden; }
 /* 固定在工作台右侧：整栏高，消息区自己滚，输入框贴底 */
 .mm-asst { height: 100%; border-radius: 0; border-block: none; border-inline-end: none; }
 .mm-asst.overlay { box-shadow: var(--shadow-lg, 0 12px 40px rgba(0, 0, 0, .18)); }
