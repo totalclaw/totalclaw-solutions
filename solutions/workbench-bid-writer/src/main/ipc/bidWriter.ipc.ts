@@ -51,6 +51,12 @@ import { userFacingError } from '../utils/userFacingError';
 
 const COMPOSE_TIMEOUT_MS = 240_000;
 const EXTRACT_TIMEOUT_MS = 180_000;
+/**
+ * 投标目标只是一句话，不该按抽取/成文那种量级等：原来沿用 90 秒，
+ * 大脑配了但打不通（key 失效 / 网络断 / 引擎起不来）时，界面上的侧重标签会被禁用到 90 秒后才解禁。
+ * 本地草稿点完标签就已经写进输入框了，等再久也只是「润色」，30 秒不回就按兜底走。
+ */
+const GOAL_TIMEOUT_MS = 30_000;
 
 /** 标书用得上的公司字段（知识库 canonical key 优先，后三条是标书特有、知识库没有对应字段的） */
 const COMPANY_FIELD_KEYS = [
@@ -604,7 +610,7 @@ async function draftGoal(deps: IpcDeps, payload: BidWriterGoalRequest): Promise<
       budget: project.notice?.budget,
       scoring,
       lang: project.lang,
-    }), 90_000)).trim().replace(/^["'\u201c\u2018]|["'\u201d\u2019]$/g, '');
+    }), GOAL_TIMEOUT_MS)).trim().replace(/^["'\u201c\u2018]|["'\u201d\u2019]$/g, '');
     if (!text) throw new Error(i18nT('模型没有返回内容'));
     return { ok: true, text };
   } catch (e: any) {

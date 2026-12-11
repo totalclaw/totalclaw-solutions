@@ -1,12 +1,12 @@
 {
   "id": "workbench-bid-writer",
-  "version": "2.0.6",
-  "treeDigest": "adf2b03f2f9377ca14afbb98dd8a2b8821c791569a704cab4428e06577daca10",
+  "version": "2.0.7",
+  "treeDigest": "bec781c32e527412cfe7fe8eb5f3b620c4d65fcda049a0f8b85cfda0fffdf70b",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 1972,
-      "sha256": "983c140df188aabc7a7149383df3e47fb66358356cc09c534fa00f39824a41c5"
+      "size": 2805,
+      "sha256": "1f12abfa29854ba4fa3cf4f491e5f1f12522cb27b9c2ba616595dd977f2c0ca7"
     },
     {
       "path": "README.md",
@@ -15,18 +15,18 @@
     },
     {
       "path": "dist/host-modules.json",
-      "size": 1418,
-      "sha256": "a9515a6a5356cc97c0495b94f5f2b3b9f5d0fc1cddbd453d5bd446e44c745359"
+      "size": 1535,
+      "sha256": "9d0dfd1c6b11a26ec13a4c52133201b32d9affcb6af3a3be6893a0dfbc5b2511"
     },
     {
       "path": "dist/main.cjs",
-      "size": 90326,
-      "sha256": "b6e8a14ebade92b904e9b24735669c40d5d7b263f5c784e41154ec46c6c66e82"
+      "size": 91673,
+      "sha256": "ba0d147e1680f89f83dfcf3fa01d13cf75b11a8c05e8a629eb8666128c73605d"
     },
     {
       "path": "dist/renderer.mjs",
-      "size": 170209,
-      "sha256": "084e6b8d2e28047e83591582f75e1922b931698abea7c92c78aef57628e3e649"
+      "size": 170695,
+      "sha256": "d98fd24882980e9d80cce3dfdb2c4341d9058b81aed88bd4e5814c3927d9fcfe"
     },
     {
       "path": "dist/style.css",
@@ -41,10 +41,21 @@
     {
       "path": "solution.json",
       "size": 2694,
-      "sha256": "f9370cdfd0708e474af56fec225bde313199eb0a297ab653fcd4f0a8d98d9a01"
+      "sha256": "3d6851f812d6da785afad1fe738daa307b43e0c37d0cea4f15d53c1d3e73a321"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.7",
+      "ref": "workbench-bid-writer@2.0.7",
+      "treeDigest": "bec781c32e527412cfe7fe8eb5f3b620c4d65fcda049a0f8b85cfda0fffdf70b",
+      "filesRef": "index/workbench-bid-writer/2.0.7.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.11",
+      "hostApi": 2,
+      "publishedAt": "2026-12-11"
+    },
     {
       "version": "2.0.6",
       "ref": "workbench-bid-writer@2.0.6",

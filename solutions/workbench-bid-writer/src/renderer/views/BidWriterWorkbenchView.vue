@@ -871,9 +871,15 @@ async function draftGoal(force: boolean): Promise<void> {
   // 期间 goalEdited 保持 false，所以这版草稿不会挡住后续替换。
   const draft = localGoal(p.strategies, p.name);
   if (draft) { p.goal = draft; goalFallback.value = true; bw.save(); }
+  // 没配大脑就别去打：页面顶上那条黄条已经说了「还没配置 AI 大脑」，再发一次请求只会把
+  // 侧重标签与「按所选侧重重写」一起禁用到主进程超时（实测几十秒），而结果仍是这版本地草稿。
+  if (!bw.llmReady.value) return;
   goalDrafting.value = true;
   const requested = p.strategies.join('|');
   try {
+    // 主进程按磁盘上的快照找项目，而保存是 600ms 防抖的：刚建好 / 刚改完名就点标签会
+    // 落到「找不到这个标书项目」。先把当前状态落盘再问。
+    await bw.saveNow().catch(() => undefined);
     const r = await api().goalDraft({ projectId: p.id, strategies: p.strategies });
     if (!r?.ok || !r.text) throw new Error(r?.error || i18nT('目标没生成出来'));
     // 等待期间用户又改了标签或手动改了文案：这次的结果已经过期，不要覆盖他现在看到的

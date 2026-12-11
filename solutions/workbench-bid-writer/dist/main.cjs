@@ -26,7 +26,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// apps/desktop-shell/node_modules/.cache/solutions-build/workbench-bid-writer/entry.main.ts
+// node_modules/.cache/solutions-build/workbench-bid-writer/entry.main.ts
 var entry_main_exports = {};
 __export(entry_main_exports, {
   activate: () => activate,
@@ -36,7 +36,7 @@ __export(entry_main_exports, {
 });
 module.exports = __toCommonJS(entry_main_exports);
 
-// ../totalclaw-solutions/solutions/workbench-bid-writer/src/main/ipc/bidWriter.ipc.ts
+// ../../../totalclaw-solutions/solutions/workbench-bid-writer/src/main/ipc/bidWriter.ipc.ts
 var import_electron = require("electron");
 var import_node_path2 = require("node:path");
 var import_node_fs2 = require("node:fs");
@@ -52,7 +52,7 @@ var import_fieldCatalog = require("host:apps/desktop-shell/src/main/services/kno
 var import_noticeFetch = require("host:apps/desktop-shell/src/main/services/bidWriter/noticeFetch.ts");
 var import_noticeSearch = require("host:apps/desktop-shell/src/main/services/bidWriter/noticeSearch.ts");
 
-// ../totalclaw-solutions/solutions/workbench-bid-writer/src/main/services/bidWriter/noticeRules.ts
+// ../../../totalclaw-solutions/solutions/workbench-bid-writer/src/main/services/bidWriter/noticeRules.ts
 var import_i18n = require("npm:@totalclaw/i18n");
 var import_matchPatterns = require("host:apps/desktop-shell/src/main/services/bidWriter/matchPatterns.ts");
 function normalizeNoticeText(raw) {
@@ -227,10 +227,10 @@ function qualificationKind(text) {
   return import_matchPatterns.DECLARATION_QUALIFICATION_RE.test(t) ? "declaration" : "evidence";
 }
 
-// ../totalclaw-solutions/solutions/workbench-bid-writer/src/main/ipc/bidWriter.ipc.ts
+// ../../../totalclaw-solutions/solutions/workbench-bid-writer/src/main/ipc/bidWriter.ipc.ts
 var import_matchPatterns5 = require("host:apps/desktop-shell/src/main/services/bidWriter/matchPatterns.ts");
 
-// ../totalclaw-solutions/solutions/workbench-bid-writer/src/main/services/bidWriter/outline.ts
+// ../../../totalclaw-solutions/solutions/workbench-bid-writer/src/main/services/bidWriter/outline.ts
 var import_i18n2 = require("npm:@totalclaw/i18n");
 var import_matchPatterns2 = require("host:apps/desktop-shell/src/main/services/bidWriter/matchPatterns.ts");
 function numberedLevel(text) {
@@ -355,7 +355,7 @@ function parseOutline(text) {
   };
 }
 
-// ../totalclaw-solutions/solutions/workbench-bid-writer/src/main/services/bidWriter/compliance.ts
+// ../../../totalclaw-solutions/solutions/workbench-bid-writer/src/main/services/bidWriter/compliance.ts
 var import_i18n3 = require("npm:@totalclaw/i18n");
 var import_matchPatterns3 = require("host:apps/desktop-shell/src/main/services/bidWriter/matchPatterns.ts");
 var import_matchPatterns4 = require("host:apps/desktop-shell/src/main/services/bidWriter/matchPatterns.ts");
@@ -550,7 +550,7 @@ function hasBlocker(items) {
   return items.some((i) => i.level === "blocker");
 }
 
-// ../totalclaw-solutions/solutions/workbench-bid-writer/src/main/services/bidWriter/prompts.ts
+// ../../../totalclaw-solutions/solutions/workbench-bid-writer/src/main/services/bidWriter/prompts.ts
 var import_i18n4 = require("npm:@totalclaw/i18n");
 var KIND_LABEL = {
   qualification: () => (0, import_i18n4.t)("\u8D44\u683C\u8981\u6C42"),
@@ -691,11 +691,11 @@ function sectionPrompt(options) {
   return lines.join("\n");
 }
 
-// ../totalclaw-solutions/solutions/workbench-bid-writer/src/main/ipc/bidWriter.ipc.ts
+// ../../../totalclaw-solutions/solutions/workbench-bid-writer/src/main/ipc/bidWriter.ipc.ts
 var import_docx = require("host:apps/desktop-shell/src/main/services/bidWriter/docx.ts");
 var import_llmReply = require("host:apps/desktop-shell/src/main/services/bidWriter/llmReply.ts");
 
-// ../totalclaw-solutions/solutions/workbench-bid-writer/src/main/services/bidWriter/store.ts
+// ../../../totalclaw-solutions/solutions/workbench-bid-writer/src/main/services/bidWriter/store.ts
 var import_node_fs = require("node:fs");
 var import_node_path = require("node:path");
 var import_i18n5 = require("npm:@totalclaw/i18n");
@@ -795,9 +795,11 @@ function safeFileName(raw) {
   return String(raw || "").replace(/[\\/:*?"<>|\n\r\t]/g, "_").replace(/\s+/g, " ").trim().slice(0, 60) || "bid-document";
 }
 
-// ../totalclaw-solutions/solutions/workbench-bid-writer/src/main/ipc/bidWriter.ipc.ts
+// ../../../totalclaw-solutions/solutions/workbench-bid-writer/src/main/ipc/bidWriter.ipc.ts
+var import_userFacingError = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var COMPOSE_TIMEOUT_MS = 24e4;
 var EXTRACT_TIMEOUT_MS = 18e4;
+var GOAL_TIMEOUT_MS = 3e4;
 var COMPANY_FIELD_KEYS = [
   "company_name",
   "uscc",
@@ -1263,12 +1265,12 @@ async function draftGoal(deps, payload) {
       budget: project.notice?.budget,
       scoring,
       lang: project.lang
-    }), 9e4)).trim().replace(/^["'\u201c\u2018]|["'\u201d\u2019]$/g, "");
+    }), GOAL_TIMEOUT_MS)).trim().replace(/^["'\u201c\u2018]|["'\u201d\u2019]$/g, "");
     if (!text) throw new Error((0, import_i18n6.t)("\u6A21\u578B\u6CA1\u6709\u8FD4\u56DE\u5185\u5BB9"));
     return { ok: true, text };
   } catch (e) {
     const text = localGoalDraft(strategies, project.name);
-    return { ok: Boolean(text), text, fallback: true, error: String(e?.message || e) };
+    return { ok: Boolean(text), text, fallback: true, error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) };
   }
 }
 function buildChecklistWorkbook(project) {
@@ -1362,7 +1364,7 @@ function registerBidWriterHandlers(deps) {
     try {
       return await searchNotices(deps, payload);
     } catch (e) {
-      return { ok: false, keywords: String(payload?.keywords || ""), hits: [], error: String(e?.message || e) };
+      return { ok: false, keywords: String(payload?.keywords || ""), hits: [], error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) };
     }
   });
   import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_GOAL_DRAFT, async (_e, payload) => {
@@ -1370,7 +1372,7 @@ function registerBidWriterHandlers(deps) {
     try {
       return await draftGoal(deps, payload);
     } catch (e) {
-      return { ok: false, error: String(e?.message || e) };
+      return { ok: false, error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) };
     }
   });
   import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_PICK_ROOT, async () => {
@@ -1388,7 +1390,7 @@ function registerBidWriterHandlers(deps) {
       deps.logger.audit?.("bid-writer", (0, import_i18n6.t)("\u66F4\u6539\u6807\u4E66\u5B58\u653E\u4F4D\u7F6E"), { path: next });
       return { ok: true, docRoot: next, defaultDocRoot: defaultDocRoot() };
     } catch (e) {
-      return { ok: false, error: String(e?.message || e), docRoot: docRoot(), defaultDocRoot: defaultDocRoot() };
+      return { ok: false, error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")), docRoot: docRoot(), defaultDocRoot: defaultDocRoot() };
     }
   });
   import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_SET_ROOT, (_e, payload) => {
@@ -1397,7 +1399,7 @@ function registerBidWriterHandlers(deps) {
       deps.logger.audit?.("bid-writer", (0, import_i18n6.t)("\u66F4\u6539\u6807\u4E66\u5B58\u653E\u4F4D\u7F6E"), { path: next });
       return { ok: true, docRoot: next, defaultDocRoot: defaultDocRoot() };
     } catch (e) {
-      return { ok: false, error: String(e?.message || e), docRoot: docRoot(), defaultDocRoot: defaultDocRoot() };
+      return { ok: false, error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")), docRoot: docRoot(), defaultDocRoot: defaultDocRoot() };
     }
   });
   import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_STATE_SAVE, (_e, payload) => {
@@ -1424,7 +1426,7 @@ function registerBidWriterHandlers(deps) {
       };
     } catch (e) {
       emit(deps, { projectId, stage: "fetch", done: 1, total: 1, message: (0, import_i18n6.t)("\u6293\u53D6\u5931\u8D25") });
-      return { ok: false, error: String(e?.message || e) };
+      return { ok: false, error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) };
     }
   });
   import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_NOTICE_IMPORT, async () => {
@@ -1444,7 +1446,7 @@ function registerBidWriterHandlers(deps) {
       if (!text) return { ok: false, error: (0, import_i18n6.t)("\u8FD9\u4E2A\u6587\u4EF6\u6CA1\u62BD\u51FA\u6587\u5B57\uFF08\u53EF\u80FD\u662F\u626B\u63CF\u4EF6\uFF09\uFF0C\u8BF7\u6362\u53EF\u9009\u4E2D\u6587\u5B57\u7684\u7248\u672C\u3002") };
       return { ok: true, title: (0, import_node_path2.basename)(path), text, warnings: doc.warning ? [doc.warning] : void 0 };
     } catch (e) {
-      return { ok: false, error: String(e?.message || e) };
+      return { ok: false, error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) };
     }
   });
   import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_NOTICE_EXTRACT, async (_e, payload) => {
@@ -1480,7 +1482,7 @@ function registerBidWriterHandlers(deps) {
         warnings: [parsed.note]
       };
     } catch (e) {
-      return { ok: false, error: String(e?.message || e) };
+      return { ok: false, error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) };
     }
   });
   import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_TEMPLATE_SUGGEST, async (_e, payload) => {
@@ -1508,7 +1510,7 @@ function registerBidWriterHandlers(deps) {
         warnings: [parsed.note]
       };
     } catch (e) {
-      return { ok: false, error: String(e?.message || e) };
+      return { ok: false, error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) };
     }
   });
   import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_COMPANY_PROFILE, async (_e, payload) => {
@@ -1520,7 +1522,7 @@ function registerBidWriterHandlers(deps) {
     try {
       return await composeSection(deps, payload);
     } catch (e) {
-      return { ok: false, sectionId: String(payload?.sectionId || ""), error: String(e?.message || e) };
+      return { ok: false, sectionId: String(payload?.sectionId || ""), error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) };
     }
   });
   import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_COMPLIANCE_CHECK, async (_e, payload) => {
@@ -1534,17 +1536,17 @@ function registerBidWriterHandlers(deps) {
     try {
       return await exportPackage(deps, payload);
     } catch (e) {
-      return { ok: false, error: String(e?.message || e) };
+      return { ok: false, error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) };
     }
   });
 }
 
-// apps/desktop-shell/node_modules/.cache/solutions-build/workbench-bid-writer/entry.main.ts
+// node_modules/.cache/solutions-build/workbench-bid-writer/entry.main.ts
 var hostApi = 2;
 var registerFunction = "registerBidWriterHandlers";
 var cleanup;
 function activate(ctx) {
-  cleanup = registerBidWriterHandlers(ctx.host.deps);
+  cleanup = registerBidWriterHandlers(ctx.host.deps, ctx);
 }
 async function deactivate() {
   const c = cleanup;
