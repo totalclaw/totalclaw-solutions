@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MmMeeting, MmOrg, MmProject } from '../../../../shared/meetingMgmt/types';
 import type { MmPlanItem } from '../../../../shared/meetingMgmt/types';
-import { datesFromText, deptsMentioned, diffPlanItems, dueFromText, generatePlan, resolveDepts, revisePlan } from './plan';
+import { datesFromText, decisionMaterial, deptsMentioned, diffPlanItems, dueFromText, generatePlan, resolveDepts, revisePlan } from './plan';
 import { calendarHint } from './prompts';
 
 const org: MmOrg = {
@@ -149,6 +149,52 @@ describe('revisePlan：对话改任务（模型只给操作，代码核对后应
   };
   const shape = (r: { items: MmPlanItem[] }) => r.items.map((x) => [x.id.startsWith('new-') ? 'new' : x.id, x.deptId, x.due, x.assigneeId ?? '']);
 
+  it('2.6.3 开始日期：update / add 能改开始日期（\'\' = 下发当天），晚于完成时间的不改并说明；改动里写「开始日期 A → B」', async () => {
+    const { r, prompt } = await run({
+      reply: '已改',
+      ops: [
+        { op: 'update', no: 1, start: '2026-11-20' },
+        { op: 'update', no: 2, start: '2026-12-01' },
+        { op: 'add', dept: '市场中心', title: '投放', standard: '', start: '2026-11-25', due: '2026-12-02', assignee: '' },
+      ],
+    }, { items: [{ ...items[0]! }, { ...items[1]! }, { ...items[2]!, start: '2026-11-18' }] });
+    expect(prompt).toContain('"start"');
+    expect(prompt).toContain('3. | 市场中心 | 出宣传稿 | 定稿 | 2026-11-18 | 2026-11-30');
+    expect(r.items[0]!.start).toBe('2026-11-20');
+    expect(r.items[1]!.start).toBeUndefined();
+    expect(r.items[2]!.start).toBe('2026-11-18');
+    expect(r.items[3]!.start).toBe('2026-11-25');
+    expect(r.changes[0]).toBe('第 1 项「发布二期」：开始日期 下发当天 → 2026-11-20');
+    expect(r.skipped).toEqual(['第 2 项：开始日期 2026-12-01 晚于完成时间 2026-11-28，没改']);
+    // 清掉
+    const c = await run({ reply: '已改', ops: [{ op: 'update', no: 1, start: '' }] }, { items: [{ ...items[2]!, start: '2026-11-18' }] });
+    expect(c.r.items[0]!.start).toBeUndefined();
+    expect(c.r.changes).toEqual(['第 1 项「出宣传稿」：开始日期 2026-11-18 → 下发当天']);
+  });
+
+  it('2.6.3 拆细：会议材料（决议 + 发言）进提示词；跟在第 N 项后面加的继承决议来源和所属项目', async () => {
+    const material = decisionMaterial({
+      decisions: [{ id: 'dc_1', text: '二期 11 月底上线', segmentIds: ['s1', 's2'] }],
+      segments: [{ id: 's1', text: '先做灰度  发布' }, { id: 's2', text: '再全量' }] as any,
+    });
+    expect(material).toBe('1. 二期 11 月底上线\n   said: 先做灰度 发布 / 再全量');
+    const { r, prompt } = await run({
+      reply: '拆好了',
+      ops: [
+        { op: 'update', no: 1, title: '二期灰度发布', standard: '灰度 10% 用户无故障' },
+        { op: 'add', dept: '研发部', title: '二期全量发布', standard: '全量上线', due: '2026-11-25', after: 1 },
+      ],
+    }, { items: [{ ...items[0]!, projectId: 'pj_1' }, items[1]!], material, decisionNo: { dc_1: 1 } });
+    expect(prompt).toContain('Meeting material (decisions and what was said behind them):\n1. 二期 11 月底上线');
+    expect(prompt).toContain('8a. Splitting');
+    expect(prompt).toContain('1. | 研发部 | 发布二期 | 上线 | "" | 2026-11-25 | "" | 1');
+    expect(r.items.map((x) => x.title)).toEqual(['二期灰度发布', '二期全量发布', '回归测试']);
+    expect(r.items[1]).toMatchObject({ decisionId: 'dc_1', projectId: 'pj_1', deptId: 'd-rd' });
+    // 材料有总长上限，超了的决议整条不放
+    const long = decisionMaterial({ decisions: [{ id: 'a', text: 'x'.repeat(50), segmentIds: [] }, { id: 'b', text: 'y'.repeat(50), segmentIds: [] }], segments: [] }, 60);
+    expect(long).toBe(`1. ${'x'.repeat(50)}`);
+  });
+
   it('改 / 加：只动操作里点到的项和字段，其余原样；新加的按 after 插在指定项后面；决议来源跟着原项', async () => {
     const { r, prompt } = await run({
       reply: '已改好',
@@ -160,7 +206,7 @@ describe('revisePlan：对话改任务（模型只给操作，代码核对后应
     // 提示词：带日历（今天星期几、下周每天的日期）和当前清单
     expect(prompt).toContain('Today: 2026-11-16 (Mon 周一)');
     expect(prompt).toContain('Next week 下周: Mon 周一 2026-11-23');
-    expect(prompt).toContain('2. | 测试部 | 回归测试 | 用例全过 | 2026-11-28 | 赵敏');
+    expect(prompt).toContain('2. | 测试部 | 回归测试 | 用例全过 | "" | 2026-11-28 | 赵敏 | -');
     expect(prompt).not.toContain('Department default assignee');
     expect(r.ok).toBe(true);
     expect(shape(r)).toEqual([['pi_1', 'd-rd', '2026-11-25', ''], ['pi_2', 'd-qa', '2026-12-05', 'u1'], ['new', 'd-mk', '2026-12-10', ''], ['pi_3', 'd-mk', '2026-11-30', '']]);

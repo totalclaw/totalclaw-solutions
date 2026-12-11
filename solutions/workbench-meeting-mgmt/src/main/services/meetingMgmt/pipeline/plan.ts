@@ -197,6 +197,7 @@ export async function generatePlan(i: { meeting: MmMeeting; project?: MmProject;
       meeting: projectLabel ? `${meeting.title} (${projectLabel})` : meeting.title,
       depts: depts.map(d => `${d.id}: ${d.name}`).join('\n'),
       decisions: decisions.map((d, k) => `${k + 1}. ${d.text}`).join('\n'),
+      material: meeting.decisions?.length ? decisionMaterial({ decisions, segments: meeting.segments }) || undefined : undefined,
       custom: i.prompt,
       ...(projects.length > 1 ? { projects: projects.map((p) => `${p.id}: ${p.name}`).join('\n') } : {}),
     }), { json: true, timeoutMs: 180_000 });
@@ -257,7 +258,29 @@ export async function generatePlan(i: { meeting: MmMeeting; project?: MmProject;
 
 // ─── 一句话改方案（2026-12-05） ───────────────────────────────────────
 
+/**
+ * 会议材料（2.6.3，客户「拆的不够细」）：每条决议 + 支撑它的发言原文（按 decision.segmentIds），给生成方案和「拆细」用——
+ * 只给决议一句话时模型只能把一句话切两半（真模型实测）。每条发言材料限 600 字、总共限 maxChars。
+ */
+export function decisionMaterial(meeting: Pick<MmMeeting, 'decisions' | 'segments'>, maxChars = 8000): string {
+  const segText = new Map((meeting.segments || []).map((s) => [s.id, String(s.text || '').replace(/\s+/g, ' ').trim()] as const));
+  const out: string[] = [];
+  let total = 0;
+  (meeting.decisions || []).forEach((d, k) => {
+    const said = (d.segmentIds || []).map((id) => segText.get(id) || '').filter(Boolean).join(' / ');
+    const line = `${k + 1}. ${d.text}${said ? `\n   said: ${truncate(said, 600)}` : ''}`;
+    if (total + line.length > maxChars) return;
+    total += line.length;
+    out.push(line);
+  });
+  return out.join('\n');
+}
+
 export interface PlanReviseInput {
+  /** 会议材料（决议 + 支撑发言，见 decisionMaterial）：「拆细」时让模型有东西可拆 */
+  material?: string;
+  /** 决议 id → 序号（清单里标「来自决议几」，和材料里的序号对上） */
+  decisionNo?: Record<string, number>;
   items: MmPlanItem[];
   summary: string;
   instruction: string;
@@ -303,7 +326,7 @@ export async function revisePlan(i: PlanReviseInput): Promise<PlanReviseResult> 
   const deptName = (id: string): string => org.depts.find((d) => d.id === id)?.name || '';
   const active = org.people.filter((p) => !p.left);
   const personName = (id?: string): string => (id ? org.people.find((p) => p.id === id)?.name || '' : '');
-  const lines = i.items.map((x, k) => `${k + 1}. | ${deptName(x.deptId) || '-'} | ${x.title} | ${x.standard || '-'} | ${x.due || '-'} | ${personName(x.assigneeId) || '""'}`);
+  const lines = i.items.map((x, k) => `${k + 1}. | ${deptName(x.deptId) || '-'} | ${x.title} | ${x.standard || '-'} | ${x.start || '""'} | ${x.due || '-'} | ${personName(x.assigneeId) || '""'} | ${(x.decisionId && i.decisionNo?.[x.decisionId]) || '-'}`);
   const history = (i.history || []).slice(-6).map((h) => `${h.role === 'user' ? 'User' : 'Assistant'}: ${String(h.text || '').slice(0, 300)}`).join('\n');
   let raw: string | null = null;
   try {
@@ -316,6 +339,7 @@ export async function revisePlan(i: PlanReviseInput): Promise<PlanReviseResult> 
       summary: i.summary || '',
       instruction,
       history: history || undefined,
+      material: i.material?.trim() || undefined,
     }), { json: true, timeoutMs: 120_000 });
   } catch {
     raw = null;
@@ -391,6 +415,15 @@ export async function revisePlan(i: PlanReviseInput): Promise<PlanReviseResult> 
       skipped.push(i18nT('{p0}：没有给出可用的完成时间，先填了 {p1}，请核对', { p0: label, p1: item.due }));
     }
 
+    // 2.6.3 开始日期（实测：说「开始日期改成 X」模型只能改完成时间）：'' = 清掉（下发当天）；不能晚于完成时间
+    if (typeof op?.start === 'string') {
+      const sRaw = op.start.trim().slice(0, 10);
+      if (!sRaw) delete item.start;
+      else if (!isDateStr(sRaw)) skipped.push(i18nT('{p0}：「{p1}」不是日期，开始日期没改', { p0: label, p1: truncate(sRaw, 20) }));
+      else if (item.due && sRaw > item.due) skipped.push(i18nT('{p0}：开始日期 {p1} 晚于完成时间 {p2}，没改', { p0: label, p1: sRaw, p2: item.due }));
+      else item.start = sRaw;
+    }
+
     if (typeof op?.standard === 'string') item.standard = truncate(op.standard.trim(), 2000);
 
     if (typeof op?.assignee === 'string') {
@@ -436,6 +469,10 @@ export async function revisePlan(i: PlanReviseInput): Promise<PlanReviseResult> 
           while (at < rows.length && rows[at]!.no === undefined && rows[at]!.after === after) at++;
         }
       }
+      // 拆细（跟在第 N 项后面加）：决议来源、所属项目跟着第 N 项走（「来自决议几」不丢）
+      const src = Number.isInteger(after) ? rows.find((r) => r.no === after)?.item : undefined;
+      if (src?.decisionId && !item.decisionId) item.decisionId = src.decisionId;
+      if (src && src.projectId !== undefined && item.projectId === undefined) item.projectId = src.projectId;
       rows.splice(at, 0, { item, ...(Number.isInteger(after) ? { after } : {}) });
       valid++;
       continue;
@@ -510,6 +547,7 @@ function diffPlan(before: MmPlanItem[], after: MmPlanItem[], org: MmOrg): { line
     if (o.deptId !== x.deptId) parts.push(i18nT('责任部门 {p0} → {p1}', { p0: deptName(o.deptId), p1: deptName(x.deptId) }));
     if (o.title !== x.title) parts.push(i18nT('执行事项改为「{p0}」', { p0: truncate(x.title, 40) }));
     if ((o.standard || '') !== (x.standard || '')) parts.push(i18nT('交付标准改了'));
+    if ((o.start || '') !== (x.start || '')) parts.push(i18nT('开始日期 {p0} → {p1}', { p0: o.start || i18nT('下发当天'), p1: x.start || i18nT('下发当天') }));
     if (o.due !== x.due) parts.push(i18nT('完成时间 {p0} → {p1}', { p0: o.due || '-', p1: x.due }));
     if ((o.assigneeId || '') !== (x.assigneeId || '')) parts.push(i18nT('下发给 {p0} → {p1}', { p0: who(o.assigneeId), p1: who(x.assigneeId) }));
     const was = oldNo.get(x.id)!;

@@ -91,12 +91,14 @@ export function organizePrompt(transcript: string, attendees: string, custom?: s
 const PLAN_GUIDE = [
   'You turn the decisions of a meeting into an execution plan (执行方案) and a task list.',
   '- Each task has exactly ONE responsible department. If a decision involves several departments, split it into one task per department, each with that department\'s part of the work.',
+  // 2.6.3（客户：「拆的不够细」）：一项决议有几个交付物 / 几个阶段就拆几项，不要一个部门一项打包
+  '- Break a decision into its concrete steps when it involves more than one deliverable or stage (e.g. 询价 → 比价 → 编预算, 调研 → 方案 → 评审): one task per deliverable, in working order, each with its own deliverable and due date (in order, none later than the decision\'s deadline). Use what was said in the discussion to find the steps. Do not lump several deliverables into one task; do not split a single small action.',
   '- title: what to do (执行事项), concrete and actionable. standard: the deliverable / acceptance standard (交付标准), checkable.',
   '- due: suggested completion date YYYY-MM-DD. If the decision states a date or deadline, use it. Otherwise pick a date 7 to 14 days after today (7 for urgent items).',
   '- summary: a short Markdown overview of the plan (goal, key tasks, timeline), 3-8 lines.',
 ].join('\n');
 
-export function planPrompt(i: { today: string; decisions: string; depts: string; meeting: string; custom?: string; projects?: string }): string {
+export function planPrompt(i: { today: string; decisions: string; depts: string; meeting: string; custom?: string; projects?: string; material?: string }): string {
   // 会议关联了多个项目（2.1.0）：每项任务还要选归哪个项目（只能选列出来的，或 "" 表示不挂项目）
   const withProject = !!i.projects?.trim();
   return [
@@ -117,6 +119,7 @@ export function planPrompt(i: { today: string; decisions: string; depts: string;
     ...(withProject ? ['Projects this meeting is linked to (id: name):', i.projects!] : []),
     'Decisions (number. text):',
     i.decisions,
+    ...(i.material ? ['What was said behind each decision (use it to find the steps, deliverables and dates; never add names, numbers or dates that are not here):', i.material] : []),
   ].join('\n');
 }
 
@@ -148,15 +151,17 @@ export function calendarHint(today: string): string {
  * 「对话改任务」（2026-12-05）：把任务负责人的一句话变成对任务清单的操作（改 / 加 / 删 / 挪）。
  * 只输出要做的操作，没提到的任务不经过模型——整份重写时模型漏写一项就等于删掉一项。
  */
-export function planRevisePrompt(i: { calendar: string; depts: string; people: string; defaults?: string; items: string; summary: string; instruction: string; history?: string }): string {
+export function planRevisePrompt(i: { calendar: string; depts: string; people: string; defaults?: string; items: string; summary: string; instruction: string; history?: string; material?: string }): string {
   return [
     'You help the task owner of a meeting edit its task list through conversation. Turn the latest instruction into edit operations.',
     'Rules:',
     '1. Output operations ONLY for what the instruction asks. Items you do not mention stay exactly as they are; never repeat unchanged items.',
     '2. "no" is the item number in "Current items". Numbers refer to that list and do not shift while you write operations.',
     '3. Operations:',
-    '   {"op":"update","no":N, ...ONLY the fields to change among "dept","title","standard","due","assignee"}',
-    '   {"op":"add","dept":<department>,"title":<string>,"standard":<string>,"due":"YYYY-MM-DD","assignee":<person or "">,"after":N}  ("after": place it right after item N; omit to append at the end)',
+    '   {"op":"update","no":N, ...ONLY the fields to change among "dept","title","standard","start","due","assignee"}',
+    '   {"op":"add","dept":<department>,"title":<string>,"standard":<string>,"start":"YYYY-MM-DD" or "","due":"YYYY-MM-DD","assignee":<person or "">,"after":N}  ("after": place it right after item N; omit to append at the end)',
+    '   "no" and "after" always use the numbers in the current list below, as it is BEFORE any of your ops (never renumber after an add / delete). Several adds with the same "after" stay in the order you list them.',
+    '   "start" is the start date (开始日期 / 开始时间 / 从…开始); "" = the day it is dispatched. "due" is the completion date (完成时间 / 截止). Never put one into the other.',
     '   {"op":"delete","no":N}',
     '   {"op":"move","no":N,"to":M}  (item N becomes the M-th item of the list)',
     '   Split an item = update it + add the other part with "after". Merge two items = update one + delete the other.',
@@ -164,7 +169,8 @@ export function planRevisePrompt(i: { calendar: string; depts: string; people: s
     '5. "assignee" MUST be a name copied exactly from the people list; "" means the department default. If several people share that name, write "name@department".',
     '6. Dates are YYYY-MM-DD. Look weekdays and relative dates (下周三, 本周五, 月底, next Friday) up in the Calendar; do not work out weekdays yourself. "推迟一周 / 提前三天" shift the item\'s current date.',
     '7. Ask instead of guessing: when the instruction could mean more than one item and you cannot tell which, or it does not say what to change to (e.g. "推迟一下" without how long, "换个人" without who), make NO operations and put ONE short question in "ask", naming the candidate items. Use the conversation so far to resolve references like "那项 / 再往后推两天" before asking.',
-    '8. Never invent numbers, names or dates. For a new task keep the user\'s own wording (do not add product names or details they did not say) and leave "standard" empty unless they gave one. When asked to make a text more specific, rewrite it with what is already known.',
+    '8. Never invent numbers, names or dates that are not in the instruction, the items or the meeting material. For a new task the user dictates, keep the user\'s own wording and leave "standard" empty unless they gave one. When asked to make a text more specific, rewrite it with what is already known.',
+    '8a. Splitting / making tasks finer (拆细 / 拆开 / 细化 / 拆成几步) WITHOUT saying into what: do it, do not ask back. Break the item into its concrete steps found in the item\'s own text and the meeting material (what was said behind its decision): each step one task with its own deliverable ("standard"), same department unless the material names another, due dates in working order and none later than the original item\'s due (unless the user says so). Keep the original item as the first step (update its title AND standard so they describe only that first step) and add the other steps all with "after": <the number of that item>, in working order. If the user means the whole list, do this for every item that really has several steps and leave single-action items alone. Ask only when the item and the material give nothing to split.',
     '9. "reply": one short sentence. Never say something was changed unless there is an operation for it. If nothing needs to change, say why. If the user asks a question about the list instead of asking for a change, answer it in "reply" with no operations.',
     '10. Write "ask" and "reply" in the language of the instruction; write task text in the language of the existing items.',
     'Output: ONLY a JSON object, no markdown fence:',
@@ -179,8 +185,9 @@ export function planRevisePrompt(i: { calendar: string; depts: string; people: s
     ...(i.defaults ? ['Department default assignee (who a task goes to when its assignee is ""):', i.defaults] : []),
     'Current overview:',
     i.summary || '(none)',
-    'Current items (no. | department | title | standard | due | assignee, "" = department default):',
+    'Current items (no. | department | title | standard | start, "" = dispatch day | due | assignee, "" = department default | decision no.):',
     i.items,
+    ...(i.material ? ['Meeting material (decisions and what was said behind them):', i.material] : []),
     ...(i.history ? ['Conversation so far:', i.history] : []),
     'Instruction:',
     i.instruction,

@@ -35,7 +35,7 @@ import * as A from './pipeline/assist';
 import * as AC from './pipeline/assistChat';
 import { WecomBotBridge, type WecomBotBridgeDeps } from './wecomBotBridge';
 // 一句话改方案是纯计算 + 模型调用，直接引用（测试里 pipeline/index 整个被替换，这个不跟着换）
-import { revisePlan } from './pipeline/plan';
+import { decisionMaterial, revisePlan } from './pipeline/plan';
 import { AUDIO_FILE, CLIP_DIR, enrollConflict } from './pipeline/voiceprint';
 import { probeAudioStreams, readWavInfo } from './pipeline/audio';
 import {
@@ -2077,6 +2077,8 @@ export class MeetingMgmtService {
           title: str(x?.title, 200),
           standard: str(x?.standard, 2000),
           due: str(x?.due, 10),
+          // 2.6.3：开始日期也要带上（之前漏了：助手改一次方案，草稿里填好的开始日期就没了）
+          ...(typeof x?.start === 'string' && x.start ? { start: str(x.start, 10) } : {}),
           ...(typeof x?.decisionId === 'string' && x.decisionId ? { decisionId: x.decisionId } : {}),
           ...(typeof x?.assigneeId === 'string' && x.assigneeId ? { assigneeId: x.assigneeId } : {}),
           // 2.1.0：所属项目和 AI 支持建议也要带上（改方案时不能把它们丢掉）
@@ -2092,6 +2094,9 @@ export class MeetingMgmtService {
         summary: typeof p.summary === 'string' ? p.summary.slice(0, 20_000) : m.plan!.summary,
         instruction: str(p.instruction, 1000),
         history, org: s.org, today: R.ymd(c.now), llm: this.llm,
+        // 2.6.3「拆细」：决议 + 支撑发言给模型，不然只能把一句话切两半
+        material: decisionMaterial(m),
+        decisionNo: Object.fromEntries((m.decisions || []).map((d, k) => [d.id, k + 1] as const)),
         defaults: Object.fromEntries([...new Set(items.map((x) => x.deptId))].filter(Boolean)
           .map((d) => [d, R.deptDefaultAssignee(s.org, d, s.settings.deptAssignees)?.person.name || ''] as const).filter((x) => x[1])),
       });

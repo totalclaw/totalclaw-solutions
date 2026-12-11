@@ -8144,6 +8144,8 @@ function organizePrompt(transcript, attendees, custom) {
 var PLAN_GUIDE = [
   "You turn the decisions of a meeting into an execution plan (\u6267\u884C\u65B9\u6848) and a task list.",
   "- Each task has exactly ONE responsible department. If a decision involves several departments, split it into one task per department, each with that department's part of the work.",
+  // 2.6.3（客户：「拆的不够细」）：一项决议有几个交付物 / 几个阶段就拆几项，不要一个部门一项打包
+  "- Break a decision into its concrete steps when it involves more than one deliverable or stage (e.g. \u8BE2\u4EF7 \u2192 \u6BD4\u4EF7 \u2192 \u7F16\u9884\u7B97, \u8C03\u7814 \u2192 \u65B9\u6848 \u2192 \u8BC4\u5BA1): one task per deliverable, in working order, each with its own deliverable and due date (in order, none later than the decision's deadline). Use what was said in the discussion to find the steps. Do not lump several deliverables into one task; do not split a single small action.",
   "- title: what to do (\u6267\u884C\u4E8B\u9879), concrete and actionable. standard: the deliverable / acceptance standard (\u4EA4\u4ED8\u6807\u51C6), checkable.",
   "- due: suggested completion date YYYY-MM-DD. If the decision states a date or deadline, use it. Otherwise pick a date 7 to 14 days after today (7 for urgent items).",
   "- summary: a short Markdown overview of the plan (goal, key tasks, timeline), 3-8 lines."
@@ -8165,7 +8167,8 @@ function planPrompt(i) {
     i.depts,
     ...withProject ? ["Projects this meeting is linked to (id: name):", i.projects] : [],
     "Decisions (number. text):",
-    i.decisions
+    i.decisions,
+    ...i.material ? ["What was said behind each decision (use it to find the steps, deliverables and dates; never add names, numbers or dates that are not here):", i.material] : []
   ].join("\n");
 }
 var WEEKDAYS = ["Sun \u5468\u65E5", "Mon \u5468\u4E00", "Tue \u5468\u4E8C", "Wed \u5468\u4E09", "Thu \u5468\u56DB", "Fri \u5468\u4E94", "Sat \u5468\u516D"];
@@ -8195,8 +8198,10 @@ function planRevisePrompt(i) {
     "1. Output operations ONLY for what the instruction asks. Items you do not mention stay exactly as they are; never repeat unchanged items.",
     '2. "no" is the item number in "Current items". Numbers refer to that list and do not shift while you write operations.',
     "3. Operations:",
-    '   {"op":"update","no":N, ...ONLY the fields to change among "dept","title","standard","due","assignee"}',
-    '   {"op":"add","dept":<department>,"title":<string>,"standard":<string>,"due":"YYYY-MM-DD","assignee":<person or "">,"after":N}  ("after": place it right after item N; omit to append at the end)',
+    '   {"op":"update","no":N, ...ONLY the fields to change among "dept","title","standard","start","due","assignee"}',
+    '   {"op":"add","dept":<department>,"title":<string>,"standard":<string>,"start":"YYYY-MM-DD" or "","due":"YYYY-MM-DD","assignee":<person or "">,"after":N}  ("after": place it right after item N; omit to append at the end)',
+    '   "no" and "after" always use the numbers in the current list below, as it is BEFORE any of your ops (never renumber after an add / delete). Several adds with the same "after" stay in the order you list them.',
+    '   "start" is the start date (\u5F00\u59CB\u65E5\u671F / \u5F00\u59CB\u65F6\u95F4 / \u4ECE\u2026\u5F00\u59CB); "" = the day it is dispatched. "due" is the completion date (\u5B8C\u6210\u65F6\u95F4 / \u622A\u6B62). Never put one into the other.',
     '   {"op":"delete","no":N}',
     '   {"op":"move","no":N,"to":M}  (item N becomes the M-th item of the list)',
     '   Split an item = update it + add the other part with "after". Merge two items = update one + delete the other.',
@@ -8204,7 +8209,8 @@ function planRevisePrompt(i) {
     '5. "assignee" MUST be a name copied exactly from the people list; "" means the department default. If several people share that name, write "name@department".',
     `6. Dates are YYYY-MM-DD. Look weekdays and relative dates (\u4E0B\u5468\u4E09, \u672C\u5468\u4E94, \u6708\u5E95, next Friday) up in the Calendar; do not work out weekdays yourself. "\u63A8\u8FDF\u4E00\u5468 / \u63D0\u524D\u4E09\u5929" shift the item's current date.`,
     '7. Ask instead of guessing: when the instruction could mean more than one item and you cannot tell which, or it does not say what to change to (e.g. "\u63A8\u8FDF\u4E00\u4E0B" without how long, "\u6362\u4E2A\u4EBA" without who), make NO operations and put ONE short question in "ask", naming the candidate items. Use the conversation so far to resolve references like "\u90A3\u9879 / \u518D\u5F80\u540E\u63A8\u4E24\u5929" before asking.',
-    `8. Never invent numbers, names or dates. For a new task keep the user's own wording (do not add product names or details they did not say) and leave "standard" empty unless they gave one. When asked to make a text more specific, rewrite it with what is already known.`,
+    `8. Never invent numbers, names or dates that are not in the instruction, the items or the meeting material. For a new task the user dictates, keep the user's own wording and leave "standard" empty unless they gave one. When asked to make a text more specific, rewrite it with what is already known.`,
+    `8a. Splitting / making tasks finer (\u62C6\u7EC6 / \u62C6\u5F00 / \u7EC6\u5316 / \u62C6\u6210\u51E0\u6B65) WITHOUT saying into what: do it, do not ask back. Break the item into its concrete steps found in the item's own text and the meeting material (what was said behind its decision): each step one task with its own deliverable ("standard"), same department unless the material names another, due dates in working order and none later than the original item's due (unless the user says so). Keep the original item as the first step (update its title AND standard so they describe only that first step) and add the other steps all with "after": <the number of that item>, in working order. If the user means the whole list, do this for every item that really has several steps and leave single-action items alone. Ask only when the item and the material give nothing to split.`,
     '9. "reply": one short sentence. Never say something was changed unless there is an operation for it. If nothing needs to change, say why. If the user asks a question about the list instead of asking for a change, answer it in "reply" with no operations.',
     '10. Write "ask" and "reply" in the language of the instruction; write task text in the language of the existing items.',
     "Output: ONLY a JSON object, no markdown fence:",
@@ -8219,8 +8225,9 @@ function planRevisePrompt(i) {
     ...i.defaults ? ['Department default assignee (who a task goes to when its assignee is ""):', i.defaults] : [],
     "Current overview:",
     i.summary || "(none)",
-    'Current items (no. | department | title | standard | due | assignee, "" = department default):',
+    'Current items (no. | department | title | standard | start, "" = dispatch day | due | assignee, "" = department default | decision no.):',
     i.items,
+    ...i.material ? ["Meeting material (decisions and what was said behind them):", i.material] : [],
     ...i.history ? ["Conversation so far:", i.history] : [],
     "Instruction:",
     i.instruction
@@ -10657,6 +10664,7 @@ async function generatePlan(i) {
       meeting: projectLabel ? `${meeting.title} (${projectLabel})` : meeting.title,
       depts: depts.map((d) => `${d.id}: ${d.name}`).join("\n"),
       decisions: decisions.map((d, k) => `${k + 1}. ${d.text}`).join("\n"),
+      material: meeting.decisions?.length ? decisionMaterial({ decisions, segments: meeting.segments }) || void 0 : void 0,
       custom: i.prompt,
       ...projects.length > 1 ? { projects: projects.map((p) => `${p.id}: ${p.name}`).join("\n") } : {}
     }), { json: true, timeoutMs: 18e4 });
@@ -10712,6 +10720,20 @@ async function generatePlan(i) {
   if (!summary) summary = fallbackSummary2(meeting, decisions, items, org);
   return { generatedAt: Date.now(), summary, items };
 }
+function decisionMaterial(meeting, maxChars = 8e3) {
+  const segText = new Map((meeting.segments || []).map((s) => [s.id, String(s.text || "").replace(/\s+/g, " ").trim()]));
+  const out = [];
+  let total = 0;
+  (meeting.decisions || []).forEach((d, k) => {
+    const said = (d.segmentIds || []).map((id) => segText.get(id) || "").filter(Boolean).join(" / ");
+    const line = `${k + 1}. ${d.text}${said ? `
+   said: ${truncate(said, 600)}` : ""}`;
+    if (total + line.length > maxChars) return;
+    total += line.length;
+    out.push(line);
+  });
+  return out.join("\n");
+}
 var DEFAULT_ASSIGNEE = /^(默认|\(默认\)|（默认）|部门负责人|部门默认|default)$/i;
 var NAME_WITH_DEPT = /^(.+?)\s*(?:[@·•|｜]\s*(.+)|[（(]\s*(.+?)\s*[）)])$/;
 async function revisePlan(i) {
@@ -10722,7 +10744,7 @@ async function revisePlan(i) {
   const deptName2 = (id) => org.depts.find((d) => d.id === id)?.name || "";
   const active = org.people.filter((p) => !p.left);
   const personName2 = (id) => id ? org.people.find((p) => p.id === id)?.name || "" : "";
-  const lines = i.items.map((x, k) => `${k + 1}. | ${deptName2(x.deptId) || "-"} | ${x.title} | ${x.standard || "-"} | ${x.due || "-"} | ${personName2(x.assigneeId) || '""'}`);
+  const lines = i.items.map((x, k) => `${k + 1}. | ${deptName2(x.deptId) || "-"} | ${x.title} | ${x.standard || "-"} | ${x.start || '""'} | ${x.due || "-"} | ${personName2(x.assigneeId) || '""'} | ${x.decisionId && i.decisionNo?.[x.decisionId] || "-"}`);
   const history = (i.history || []).slice(-6).map((h) => `${h.role === "user" ? "User" : "Assistant"}: ${String(h.text || "").slice(0, 300)}`).join("\n");
   let raw = null;
   try {
@@ -10734,7 +10756,8 @@ async function revisePlan(i) {
       items: lines.join("\n") || "(none)",
       summary: i.summary || "",
       instruction,
-      history: history || void 0
+      history: history || void 0,
+      material: i.material?.trim() || void 0
     }), { json: true, timeoutMs: 12e4 });
   } catch {
     raw = null;
@@ -10806,6 +10829,13 @@ async function revisePlan(i) {
       item.due = dueFromText(item.title, today) || defaultDue(item.title, today);
       skipped.push((0, import_i18n8.t)("{p0}\uFF1A\u6CA1\u6709\u7ED9\u51FA\u53EF\u7528\u7684\u5B8C\u6210\u65F6\u95F4\uFF0C\u5148\u586B\u4E86 {p1}\uFF0C\u8BF7\u6838\u5BF9", { p0: label, p1: item.due }));
     }
+    if (typeof op?.start === "string") {
+      const sRaw = op.start.trim().slice(0, 10);
+      if (!sRaw) delete item.start;
+      else if (!isDateStr(sRaw)) skipped.push((0, import_i18n8.t)("{p0}\uFF1A\u300C{p1}\u300D\u4E0D\u662F\u65E5\u671F\uFF0C\u5F00\u59CB\u65E5\u671F\u6CA1\u6539", { p0: label, p1: truncate(sRaw, 20) }));
+      else if (item.due && sRaw > item.due) skipped.push((0, import_i18n8.t)("{p0}\uFF1A\u5F00\u59CB\u65E5\u671F {p1} \u665A\u4E8E\u5B8C\u6210\u65F6\u95F4 {p2}\uFF0C\u6CA1\u6539", { p0: label, p1: sRaw, p2: item.due }));
+      else item.start = sRaw;
+    }
     if (typeof op?.standard === "string") item.standard = truncate(op.standard.trim(), 2e3);
     if (typeof op?.assignee === "string") {
       if (op.assignee.trim() !== personName2(item.assigneeId) || deptChanged) {
@@ -10864,6 +10894,9 @@ async function revisePlan(i) {
           while (at < rows.length && rows[at].no === void 0 && rows[at].after === after) at++;
         }
       }
+      const src = Number.isInteger(after) ? rows.find((r) => r.no === after)?.item : void 0;
+      if (src?.decisionId && !item.decisionId) item.decisionId = src.decisionId;
+      if (src && src.projectId !== void 0 && item.projectId === void 0) item.projectId = src.projectId;
       rows.splice(at, 0, { item, ...Number.isInteger(after) ? { after } : {} });
       valid++;
       continue;
@@ -10930,6 +10963,7 @@ function diffPlan(before, after, org) {
     if (o.deptId !== x.deptId) parts.push((0, import_i18n8.t)("\u8D23\u4EFB\u90E8\u95E8 {p0} \u2192 {p1}", { p0: deptName2(o.deptId), p1: deptName2(x.deptId) }));
     if (o.title !== x.title) parts.push((0, import_i18n8.t)("\u6267\u884C\u4E8B\u9879\u6539\u4E3A\u300C{p0}\u300D", { p0: truncate(x.title, 40) }));
     if ((o.standard || "") !== (x.standard || "")) parts.push((0, import_i18n8.t)("\u4EA4\u4ED8\u6807\u51C6\u6539\u4E86"));
+    if ((o.start || "") !== (x.start || "")) parts.push((0, import_i18n8.t)("\u5F00\u59CB\u65E5\u671F {p0} \u2192 {p1}", { p0: o.start || (0, import_i18n8.t)("\u4E0B\u53D1\u5F53\u5929"), p1: x.start || (0, import_i18n8.t)("\u4E0B\u53D1\u5F53\u5929") }));
     if (o.due !== x.due) parts.push((0, import_i18n8.t)("\u5B8C\u6210\u65F6\u95F4 {p0} \u2192 {p1}", { p0: o.due || "-", p1: x.due }));
     if ((o.assigneeId || "") !== (x.assigneeId || "")) parts.push((0, import_i18n8.t)("\u4E0B\u53D1\u7ED9 {p0} \u2192 {p1}", { p0: who(o.assigneeId), p1: who(x.assigneeId) }));
     const was = oldNo.get(x.id);
@@ -22905,6 +22939,8 @@ ${note}` : ""),
         title: str2(x?.title, 200),
         standard: str2(x?.standard, 2e3),
         due: str2(x?.due, 10),
+        // 2.6.3：开始日期也要带上（之前漏了：助手改一次方案，草稿里填好的开始日期就没了）
+        ...typeof x?.start === "string" && x.start ? { start: str2(x.start, 10) } : {},
         ...typeof x?.decisionId === "string" && x.decisionId ? { decisionId: x.decisionId } : {},
         ...typeof x?.assigneeId === "string" && x.assigneeId ? { assigneeId: x.assigneeId } : {},
         // 2.1.0：所属项目和 AI 支持建议也要带上（改方案时不能把它们丢掉）
@@ -22920,6 +22956,9 @@ ${note}` : ""),
         org: s.org,
         today: ymd(c.now),
         llm: this.llm,
+        // 2.6.3「拆细」：决议 + 支撑发言给模型，不然只能把一句话切两半
+        material: decisionMaterial(m),
+        decisionNo: Object.fromEntries((m.decisions || []).map((d, k) => [d.id, k + 1])),
         defaults: Object.fromEntries([...new Set(items.map((x) => x.deptId))].filter(Boolean).map((d) => [d, deptDefaultAssignee(s.org, d, s.settings.deptAssignees)?.person.name || ""]).filter((x) => x[1]))
       });
     },
