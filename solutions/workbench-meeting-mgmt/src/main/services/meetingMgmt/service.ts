@@ -689,6 +689,8 @@ export class MeetingMgmtService {
       approveProgress: live && !!pending && reviewers.includes(meId),
       // 改关联的项目 / 会议：任务负责人或管理员
       link: live && (isOwner || this.isAdmin(meId)),
+      // 改开始日期（2.6.2）：任务负责人，任务还没完成 / 取消
+      setStart: live && isOwner && (t.status === 'to_accept' || running),
     };
   }
 
@@ -2304,6 +2306,9 @@ export class MeetingMgmtService {
     },
 
     /** 改任务关联的项目 / 会议（任务负责人或管理员）：projectId / meetingId 传 '' = 解除；不传 = 不动 */
+    /** 改开始日期（2.6.2）：任务负责人；'' = 清掉 */
+    'task.start.set': (c, p) => this.taskAction(c, p.id, (x, me) => { R.setTaskStart(x, me, str(p.start, 10), c.now); }),
+
     'task.link': (c, p) => {
       const me = this.me(c);
       const s = this.s();

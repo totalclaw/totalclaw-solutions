@@ -132,7 +132,7 @@ describe('执行方案 · 任务清单默认只读表格（2.1.1）', () => {
     const w = await mountIt();
     const t = roTable(w);
     expect(t.exists()).toBe(true);
-    expect(t.findAll('thead th').map((x) => x.text())).toEqual(['#', '执行事项', '责任部门', '下发给', '完成时间', '交付标准']);
+    expect(t.findAll('thead th').map((x) => x.text())).toEqual(['#', '执行事项', '责任部门', '下发给', '开始 / 完成', '交付标准']);
     expect(w.findAll('[data-test="mm-plan"] tbody input').length).toBe(0);
     expect(w.findAll('[data-test="mm-plan"] tbody select').length).toBe(0);
     expect(w.find('[data-test="mm-plan-add"]').exists()).toBe(false);
@@ -159,6 +159,12 @@ describe('执行方案 · 任务清单默认只读表格（2.1.1）', () => {
     expect(w.find('[data-test="mm-plan-edit-toggle"]').text()).toBe('完成编辑');
     await manual(w);
     expect(dues(w)).toEqual(['2026-12-18', '2026-12-12']);
+    // 2.6.2 开始日期：表格里没填写「下发当天开始」；编辑时填了显示「… 开始」
+    expect(w.find('[data-test="mm-plan-start-ro-1"]').text()).toBe('下发当天开始');
+    await manual(w);
+    await w.find('[data-test="mm-plan-start-0"]').setValue('2026-12-11');
+    await manual(w);
+    expect(w.find('[data-test="mm-plan-start-ro-0"]').text()).toBe('2026-12-11 开始');
     expect(w.find('[data-test="mm-plan-unsaved"]').exists()).toBe(true);
   });
 

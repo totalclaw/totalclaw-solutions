@@ -1531,6 +1531,9 @@ function sanitizePlanItems(raw, org, newIdFn) {
     if (!isYmd(due)) fail((0, import_i18n.t)("\u7B2C {p0} \u9879\u4EFB\u52A1\u7684\u5B8C\u6210\u65F6\u95F4\u8BF7\u5199\u6210 2026-12-15 \u8FD9\u6837\u7684\u65E5\u671F", { p0: n }));
     const assigneeId = typeof it?.assigneeId === "string" ? it.assigneeId : "";
     if (assigneeId && !activePerson(org, assigneeId)) fail((0, import_i18n.t)("\u7B2C {p0} \u9879\u4EFB\u52A1\u300C\u4E0B\u53D1\u7ED9\u300D\u7684\u4EBA\u4E0D\u5728\u7EC4\u7EC7\u91CC\u6216\u5DF2\u79BB\u804C", { p0: n }));
+    const start = String(it?.start ?? "").trim();
+    if (start && !isYmd(start)) fail((0, import_i18n.t)("\u7B2C {p0} \u9879\u4EFB\u52A1\u7684\u5F00\u59CB\u65E5\u671F\u8BF7\u5199\u6210 2026-12-08 \u8FD9\u6837\u7684\u65E5\u671F", { p0: n }));
+    if (start && start > due) fail((0, import_i18n.t)("\u7B2C {p0} \u9879\u4EFB\u52A1\u7684\u5F00\u59CB\u65E5\u671F\u4E0D\u80FD\u665A\u4E8E\u5B8C\u6210\u65F6\u95F4", { p0: n }));
     return {
       // 界面新加的条目 id 以 new- 开头（或没有 id）：换成正式 id
       id: typeof it?.id === "string" && it.id && !it.id.startsWith("new-") ? it.id : newIdFn(),
@@ -1538,6 +1541,7 @@ function sanitizePlanItems(raw, org, newIdFn) {
       title: title.slice(0, 200),
       standard: String(it?.standard ?? "").trim().slice(0, 2e3),
       due,
+      ...start ? { start } : {},
       ...typeof it?.decisionId === "string" && it.decisionId ? { decisionId: it.decisionId } : {},
       ...assigneeId ? { assigneeId } : {},
       // 2.1.0：这项归哪个项目（'' = 不挂；没给 = 默认第一个关联项目；确认派发时再核对是不是会议关联的项目）、AI 支持建议
@@ -1598,6 +1602,7 @@ function confirmPlan(m, actor, projects, org, now, newIdFn, remembered) {
       title: it.title,
       standard: it.standard,
       due: it.due,
+      ...it.start && isYmd(it.start) && it.start <= it.due ? { start: it.start } : {},
       status: "to_accept",
       percent: 0,
       createdAt: now,
@@ -1612,6 +1617,18 @@ function confirmPlan(m, actor, projects, org, now, newIdFn, remembered) {
   m.status = "dispatched";
   m.taskIds = tasks.map((t) => t.id);
   return tasks;
+}
+function setTaskStart(t, actor, start, now) {
+  if (!taskOwners(t).includes(actor)) fail((0, import_i18n.t)("\u53EA\u6709\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u6539\u5F00\u59CB\u65E5\u671F"));
+  assertTaskStatus(t, ["to_accept", "not_started", "in_progress"], (0, import_i18n.t)("\u6539\u5F00\u59CB\u65E5\u671F"));
+  const v = String(start ?? "").trim();
+  if (v && !isYmd(v)) fail((0, import_i18n.t)("\u5F00\u59CB\u65E5\u671F\u8BF7\u5199\u6210 2026-12-08 \u8FD9\u6837\u7684\u65E5\u671F"));
+  if (v && v > t.due) fail((0, import_i18n.t)("\u5F00\u59CB\u65E5\u671F\u4E0D\u80FD\u665A\u4E8E\u622A\u6B62\u65E5\u671F"));
+  const before = t.start || "";
+  if (v === before) return;
+  if (v) t.start = v;
+  else delete t.start;
+  log(t, actor, "start_changed", now, `${before || "-"} \u2192 ${v || "-"}`);
 }
 function planItemProjectId(m, it) {
   if (typeof it.projectId === "string") return it.projectId;
@@ -21463,7 +21480,9 @@ var MeetingMgmtService = class {
       arbitrate: live && !!o && o.stage === "arbitration" && !!project && project.ownerId === meId,
       approveProgress: live && !!pending && reviewers.includes(meId),
       // 改关联的项目 / 会议：任务负责人或管理员
-      link: live && (isOwner || this.isAdmin(meId))
+      link: live && (isOwner || this.isAdmin(meId)),
+      // 改开始日期（2.6.2）：任务负责人，任务还没完成 / 取消
+      setStart: live && isOwner && (t.status === "to_accept" || running)
     };
   }
   nameOf = (id) => personName(this.s().org, id);
@@ -23145,6 +23164,10 @@ ${note}` : ""),
       return this.taskView(task, c.now);
     },
     /** 改任务关联的项目 / 会议（任务负责人或管理员）：projectId / meetingId 传 '' = 解除；不传 = 不动 */
+    /** 改开始日期（2.6.2）：任务负责人；'' = 清掉 */
+    "task.start.set": (c, p) => this.taskAction(c, p.id, (x, me) => {
+      setTaskStart(x, me, str2(p.start, 10), c.now);
+    }),
     "task.link": (c, p) => {
       const me = this.me(c);
       const s = this.s();

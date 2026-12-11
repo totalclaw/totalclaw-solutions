@@ -1244,6 +1244,10 @@ export function sanitizePlanItems(raw: unknown, org: MmOrg, newIdFn: () => strin
     if (!isYmd(due)) fail(i18nT('第 {p0} 项任务的完成时间请写成 2026-12-15 这样的日期', { p0: n }));
     const assigneeId = typeof it?.assigneeId === 'string' ? it.assigneeId : '';
     if (assigneeId && !activePerson(org, assigneeId)) fail(i18nT('第 {p0} 项任务「下发给」的人不在组织里或已离职', { p0: n }));
+    // 2.6.2 开始日期（用户「任务的开始时间不是下发时间，而是自定义的开始时间」）：可不填；填了要是日期、不晚于完成时间
+    const start = String(it?.start ?? '').trim();
+    if (start && !isYmd(start)) fail(i18nT('第 {p0} 项任务的开始日期请写成 2026-12-08 这样的日期', { p0: n }));
+    if (start && start > due) fail(i18nT('第 {p0} 项任务的开始日期不能晚于完成时间', { p0: n }));
     return {
       // 界面新加的条目 id 以 new- 开头（或没有 id）：换成正式 id
       id: typeof it?.id === 'string' && it.id && !it.id.startsWith('new-') ? it.id : newIdFn(),
@@ -1251,6 +1255,7 @@ export function sanitizePlanItems(raw: unknown, org: MmOrg, newIdFn: () => strin
       title: title.slice(0, 200),
       standard: String(it?.standard ?? '').trim().slice(0, 2000),
       due,
+      ...(start ? { start } : {}),
       ...(typeof it?.decisionId === 'string' && it.decisionId ? { decisionId: it.decisionId } : {}),
       ...(assigneeId ? { assigneeId } : {}),
       // 2.1.0：这项归哪个项目（'' = 不挂；没给 = 默认第一个关联项目；确认派发时再核对是不是会议关联的项目）、AI 支持建议
@@ -1319,6 +1324,7 @@ export function confirmPlan(m: MmMeeting, actor: string, projects: MmProject[], 
       id: newIdFn(), projectId, meetingId: m.id, planItemId: it.id, deptId: it.deptId,
       // 下发给谁，谁就是这项任务的部门负责人（接活的人；没转给员工前自己就是执行人）——记下来，别靠读时推断
       assigneeId: leader.id, deptLeadId: leader.id, ownerId: owners[0]!, ownerIds: owners, title: it.title, standard: it.standard, due: it.due,
+      ...(it.start && isYmd(it.start) && it.start <= it.due ? { start: it.start } : {}),
       status: 'to_accept', percent: 0, createdAt: now, objectionHistory: [], progressLog: [],
       events: [{ at: now, by: actor, action: 'created' }], reminders: {},
       ...(it.support?.trim() ? { support: it.support.trim() } : {}),
@@ -1328,6 +1334,22 @@ export function confirmPlan(m: MmMeeting, actor: string, projects: MmProject[], 
   m.status = 'dispatched';
   m.taskIds = tasks.map((t) => t.id);
   return tasks;
+}
+
+/**
+ * 改任务的开始日期（2.6.2，用户选「方案里填 + 任务里能改」）：任务负责人；没完成、没取消的任务；'' = 清掉（回到按下发那天算）；
+ * 不能晚于截止日。记一条处理记录。
+ */
+export function setTaskStart(t: MmTask, actor: string, start: string, now: number): void {
+  if (!taskOwners(t).includes(actor)) fail(i18nT('只有任务负责人可以改开始日期'));
+  assertTaskStatus(t, ['to_accept', 'not_started', 'in_progress'], i18nT('改开始日期'));
+  const v = String(start ?? '').trim();
+  if (v && !isYmd(v)) fail(i18nT('开始日期请写成 2026-12-08 这样的日期'));
+  if (v && v > t.due) fail(i18nT('开始日期不能晚于截止日期'));
+  const before = t.start || '';
+  if (v === before) return;
+  if (v) t.start = v; else delete t.start;
+  log(t, actor, 'start_changed', now, `${before || '-'} → ${v || '-'}`);
 }
 
 /** 方案里这一项归哪个项目：选过就用选的（'' = 不挂）；没选过 = 会议关联的第一个项目 */

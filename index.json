@@ -1493,7 +1493,7 @@
       "icon": "icon-solutions",
       "order": 230,
       "description": "以项目会议为源头：上传录音、录屏或文字记录，本机转写并按声纹识别发言人，发言人确认、主持人终审后生成正式纪要；AI 从决议拆出任务派给各部门负责人，跟进进度、处理异议与裁决，最后生成项目总结并归档。",
-      "version": "2.6.1",
+      "version": "2.6.2",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1541,10 +1541,10 @@
       "capabilities": [],
       "path": "solutions/workbench-meeting-mgmt",
       "fileCount": 12,
-      "size": 4409452,
-      "treeDigest": "bd8ae1f89d7a7763ac13315a4ccb2a3b2874bcbb7e2252070a2cb7b7a3aeeb3e",
+      "size": 4416715,
+      "treeDigest": "6ebb1181e0e6830496611bed1366cacc4046b09199b44910902e99a14618368d",
       "largeAssets": [],
-      "changelog": "- 「已派发」任务表的列宽改成按比例分，执行事项拿剩下的宽度。开着会议助手时详情栏较窄，原来执行事项只剩很窄一条、四五个字就折一行，现在一般一到两行。",
+      "changelog": "- 任务可以有自己的开始日期，甘特图从这天画起（原来方案派发的任务一律从下发那天画）：\n  - 执行方案的任务清单里，「完成时间」一栏改成「开始 / 完成」，手动编辑时每项可以填开始日期，不填就是下发当天；开始日期不能晚于完成时间。下发时带到任务上。\n  - 任务详情里，任务负责人可以直接改「起始日期」，选了就保存，清空就回到按下发那天算；处理记录里记一条「改了开始日期」。其他人只能看。",
       "filesRef": "index/workbench-meeting-mgmt.json"
     },
     {

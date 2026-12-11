@@ -315,6 +315,24 @@ describe('任务详情：三个角色、进展审批、附件、改关联', () =
     expect(c.w.find('[data-test="mm-td-start"]').text()).toBe('2026-12-20');
   });
 
+  it('2.6.2 任务负责人能改开始日期（选了就保存、清空回到下发那天）；别人只看', async () => {
+    const a = setup('u2', { setStart: true }, { due: '2026-12-15', createdAt: new Date(2026, 11, 1, 9).getTime() }, { 'task.start.set': () => ({}) });
+    await flushPromises();
+    const inp = a.w.find('[data-test="mm-td-start-input"]');
+    expect(inp.exists()).toBe(true);
+    expect(a.w.find('[data-test="mm-td-start"]').text()).toContain('没设时按下发那天算');
+    await inp.setValue('2026-12-05');
+    await inp.trigger('change');
+    await flushPromises();
+    expect(a.sent('task.start.set')).toEqual([{ id: 't1', start: '2026-12-05' }]);
+    a.w.unmount();
+    wrappers = wrappers.filter((x) => x !== a.w);
+    const b = setup('u5', {}, { start: '2026-12-08', due: '2026-12-15' });
+    await flushPromises();
+    expect(b.w.find('[data-test="mm-td-start-input"]').exists()).toBe(false);
+    expect(b.w.find('[data-test="mm-td-start"]').text()).toBe('2026-12-08 · 共 8 天');
+  });
+
   it('三个角色都显示；没挂项目 / 会议写「-」（2.4.2）', async () => {
     const { w } = setup('u5', { progress: true });
     await flushPromises();

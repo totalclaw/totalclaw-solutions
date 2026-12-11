@@ -58,9 +58,25 @@
             <dd>{{ task.deptLeadDeptName || task.deptName || '—' }}</dd>
           </div>
           <!-- 开始日期 + 任务天数（2.1.1）：直接建的任务是选的开始日期；会议方案派发的按下发那天算（和任务表「任务时间」一致） -->
-          <div v-if="startYmd">
+          <!-- 2.6.2（用户「开始时间是自定义的开始时间」）：任务负责人能直接改；清空 = 回到按下发那天算 -->
+          <div v-if="startYmd || can.setStart">
             <dt>{{ $t('起始日期') }}</dt>
-            <dd data-test="mm-td-start">{{ startYmd }}<template v-if="startDays"> · {{ $t('共 {n} 天', { n: startDays }) }}</template></dd>
+            <dd data-test="mm-td-start">
+              <template v-if="can.setStart">
+                <DateInput
+                  :model-value="task.start || ''"
+                  :max="task.due || undefined"
+                  :disabled="busy"
+                  :placeholder="startYmd ? $t('下发当天 {d}', { d: startYmd }) : $t('年-月-日')"
+                  :aria-label="$t('起始日期')"
+                  data-test="mm-td-start-input"
+                  @change="saveStart"
+                />
+                <small v-if="!task.start" class="ss-muted">{{ $t('没设时按下发那天算') }}</small>
+                <small v-if="startDays"> · {{ $t('共 {n} 天', { n: startDays }) }}</small>
+              </template>
+              <template v-else>{{ startYmd }}<template v-if="startDays"> · {{ $t('共 {n} 天', { n: startDays }) }}</template></template>
+            </dd>
           </div>
           <div>
             <dt>{{ $t('截止日期') }}</dt>
@@ -746,6 +762,16 @@ async function loadLinkOptions(): Promise<void> {
  * 字段下拉选了就存（2.4.2）：只改选的那一个，另一个照原样带上。
  * 不经 run()：run 会收起正在填的表单（比如填到一半的进度），改关联不该打断它。
  */
+/** 改开始日期（2.6.2）：选了日期就保存；清空 = 回到按下发那天算 */
+async function saveStart(v: string): Promise<void> {
+  const t = task.value;
+  if (!t) return;
+  const next = String(v || '').trim();
+  if (next === (t.start || '')) return;
+  if (next && !/^\d{4}-\d{2}-\d{2}$/.test(next)) return;
+  await run('task.start.set', { id: props.taskId, start: next }, next ? i18nT('开始日期已改为 {d}', { d: next }) : i18nT('开始日期已清除，按下发那天算'));
+}
+
 async function saveLink(kind: 'project' | 'meeting', ids: string[]): Promise<void> {
   const t = task.value;
   if (!t || busy.value || linkBusy.value) return;

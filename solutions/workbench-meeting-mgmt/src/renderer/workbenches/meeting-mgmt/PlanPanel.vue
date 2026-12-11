@@ -81,7 +81,7 @@
           </colgroup>
           <thead>
             <tr>
-              <th>#</th><th>{{ $t('执行事项') }}</th><th>{{ $t('责任部门') }}</th><th>{{ $t('下发给') }}</th><th>{{ $t('完成时间') }}</th><th>{{ $t('交付标准') }}</th>
+              <th>#</th><th>{{ $t('执行事项') }}</th><th>{{ $t('责任部门') }}</th><th>{{ $t('下发给') }}</th><th>{{ $t('开始 / 完成') }}</th><th>{{ $t('交付标准') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -113,6 +113,8 @@
                 <span v-else>-</span>
               </td>
               <td class="c-due">
+                <!-- 2.6.2 开始日期：没填 = 下发当天 -->
+                <small class="mm-plan__start" :data-test="`mm-plan-start-ro-${r.i}`">{{ r.x.start ? $t('{d} 开始', { d: r.x.start }) : $t('下发当天开始') }}</small>
                 <span class="mm-plan__due" :class="{ late: r.x.due && r.x.due < today }">{{ r.x.due || '-' }}</span>
               </td>
               <td class="wrap c-std">{{ r.x.standard || '-' }}</td>
@@ -138,7 +140,7 @@
             </colgroup>
             <thead>
               <tr>
-                <th>#</th><th>{{ $t('执行事项') }}</th><th>{{ $t('下发给') }}</th><th>{{ $t('完成时间') }}</th><th>{{ $t('交付标准') }}</th><th v-if="editing"></th>
+                <th>#</th><th>{{ $t('执行事项') }}</th><th>{{ $t('下发给') }}</th><th>{{ $t('开始 / 完成') }}</th><th>{{ $t('交付标准') }}</th><th v-if="editing"></th>
               </tr>
             </thead>
             <tbody>
@@ -195,9 +197,12 @@
                   </template>
                 </td>
                 <td class="c-due">
+                  <DateInput v-if="editing" v-model="r.x.start" :placeholder="$t('开始（不填=下发当天）')" :aria-label="$t('开始日期')" :data-test="`mm-plan-start-${r.i}`" class="mm-plan__startin" @change="dirty = true" />
+                  <small v-else class="mm-plan__start" :data-test="`mm-plan-start-ro-${r.i}`">{{ r.x.start ? $t('{d} 开始', { d: r.x.start }) : $t('下发当天开始') }}</small>
                   <DateInput v-if="editing" v-model="r.x.due" :aria-label="$t('完成时间')" :data-test="`mm-plan-due-${r.i}`" @change="dirty = true" />
                   <span v-else class="mm-plan__due" :class="{ late: r.x.due && r.x.due < today }">{{ r.x.due || '-' }}</span>
                   <small v-if="editing && r.x.due && r.x.due < today" class="mm-plan__warn">{{ $t('早于今天') }}</small>
+                  <small v-if="editing && r.x.start && r.x.due && r.x.start > r.x.due" class="mm-plan__warn" :data-test="`mm-plan-start-warn-${r.i}`">{{ $t('开始晚于完成') }}</small>
                 </td>
                 <td class="wrap c-std">
                   <input v-if="editing" v-model="r.x.standard" type="text" class="wide" :placeholder="$t('交付标准')" @input="dirty = true" />
@@ -486,6 +491,8 @@ const problems = computed(() => {
     if (!x.deptId) out.push(i18nT('第 {n} 项没有选责任部门', { n }));
     if (!x.title.trim()) out.push(i18nT('第 {n} 项没有填执行事项', { n }));
     if (!/^\d{4}-\d{2}-\d{2}$/.test(x.due || '')) out.push(i18nT('第 {n} 项没有设完成时间', { n }));
+    if (x.start && !/^\d{4}-\d{2}-\d{2}$/.test(x.start)) out.push(i18nT('第 {n} 项的开始日期不对', { n }));
+    else if (x.start && x.due && x.start > x.due) out.push(i18nT('第 {n} 项的开始日期晚于完成时间', { n }));
     if (x.deptId && !x.assigneeId && people.value.depts.length && !leaderOf(x.deptId)) out.push(i18nT('第 {n} 项的部门没有负责人，请在「下发给」里选人', { n }));
     // 选过的项目后来从会议里解除了关联（下发时会被拒）：让任务负责人重新选
     if (x.projectId && projects.value.length && !projects.value.some((pj) => pj.id === x.projectId)) out.push(i18nT('第 {n} 项选的项目已不在这场会议关联的项目里，请重新选择', { n }));
@@ -848,7 +855,9 @@ onMounted(async () => {
 .mm-plan__table col.c-to { width: 240px; }
 .mm-plan__table col.c-ops { width: 168px; }
 /* 只读时时间 / 下发给都是短文字，多让些宽度给执行事项和交付标准 */
-.mm-plan__table:not(.edit) col.c-due { width: 110px; }
+.mm-plan__table:not(.edit) col.c-due { width: 118px; }
+.mm-plan__start { display: block; font-size: 11.5px; color: var(--color-text-muted); }
+.mm-plan__startin { margin-bottom: 4px; }
 .mm-plan__table.ro col.c-dept { width: 120px; }
 .mm-plan__table:not(.edit) col.c-to { width: 120px; }
 .mm-plan__title { font-weight: 700; }

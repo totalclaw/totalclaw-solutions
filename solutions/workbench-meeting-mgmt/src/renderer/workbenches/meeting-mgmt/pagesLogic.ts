@@ -247,7 +247,7 @@ export function nameOf(names: NameMap | undefined, id: string | undefined, fallb
 /** 属于「变更记录」的事件（异议、复核、回应、裁决、调整、删除） */
 export const CHANGE_ACTIONS = new Set([
   'objection_raised', 'review_adopt', 'review_reject', 'reply_accept', 'escalated',
-  'arbitrate_keep', 'arbitrate_adjust', 'cancelled', 'adjusted',
+  'arbitrate_keep', 'arbitrate_adjust', 'cancelled', 'adjusted', 'start_changed',
 ]);
 
 export function eventText(ev: Pick<MmTaskEvent, 'action'>): string {
@@ -265,6 +265,7 @@ export function eventText(ev: Pick<MmTaskEvent, 'action'>): string {
     case 'arbitrate_adjust': return i18nT('裁决：按异议调整');
     case 'cancelled': return i18nT('删除了该任务');
     case 'adjusted': return i18nT('调整了任务');
+    case 'start_changed': return i18nT('改了开始日期');
     case 'nudged': return i18nT('催办');
     case 'assigned': return i18nT('指派给别人');
     default: return ev.action;
@@ -353,6 +354,8 @@ export interface TaskCan {
   approveProgress?: boolean;
   /** 改任务关联的项目 / 会议（任务负责人或管理员） */
   link?: boolean;
+  /** 改开始日期（2.6.2）：任务负责人，任务没完成 / 取消 */
+  setStart?: boolean;
 }
 
 /** 打开抽屉时默认落在哪个页签：轮到我处理异议 / 有处理中的异议 → 「异议与变更」 */

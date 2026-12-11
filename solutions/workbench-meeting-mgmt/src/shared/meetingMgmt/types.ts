@@ -369,6 +369,8 @@ export interface MmPlanItem {
   standard: string;
   /** 建议 / 设定的完成时间 'YYYY-MM-DD' */
   due: string;
+  /** 开始日期（2.6.2，'YYYY-MM-DD'，可不填 = 下发当天）：下发时带到任务上，甘特图从这天画起 */
+  start?: string;
   decisionId?: string;
   /** 下发给谁：不填 = 责任部门在通讯录里的第一位负责人；部门没设负责人、或要交给别人时由任务负责人指定（组织里任何在职的人） */
   assigneeId?: string;

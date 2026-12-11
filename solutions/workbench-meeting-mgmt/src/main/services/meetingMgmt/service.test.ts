@@ -356,12 +356,18 @@ describe('完整闭环：新建项目 → 会议 → 纪要 → 方案 → 任�
 
   it('任务负责人编辑方案（界面新加条目 id 换成正式 id）、确认 → 已派发，下发给部门第一负责人', async () => {
     await expect(t.call('linxiao', 'meeting.plan.save', { id: meeting.id, items: [] })).rejects.toThrow('只有任务负责人');
+    // 2.6.2 开始日期：格式不对 / 晚于完成时间的不让存
+    const base = meetingNow().plan!.items;
+    await expect(t.call('liuyang', 'meeting.plan.save', { id: meeting.id, items: [...base, { id: 'new-1', deptId: 'd_qa', title: '来料检验', standard: '', due: '2026-12-03', start: '12-01' }] })).rejects.toThrow('开始日期请写成');
+    await expect(t.call('liuyang', 'meeting.plan.save', { id: meeting.id, items: [...base, { id: 'new-1', deptId: 'd_qa', title: '来料检验', standard: '', due: '2026-12-03', start: '2026-12-04' }] })).rejects.toThrow('开始日期不能晚于完成时间');
     const plan = await t.call<any>('liuyang', 'meeting.plan.save', {
       id: meeting.id, summary: '调整后的方案',
-      items: [...meetingNow().plan!.items, { id: 'new-1', deptId: 'd_qa', title: '来料检验', standard: '到货 2 天内完成', due: '2026-12-03' }],
+      items: [...base, { id: 'new-1', deptId: 'd_qa', title: '来料检验', standard: '到货 2 天内完成', due: '2026-12-03', start: '2026-12-01' }],
     });
     expect(plan.items).toHaveLength(3);
     expect(plan.items[2].id).not.toMatch(/^new-/);
+    expect(plan.items[2].start).toBe('2026-12-01');
+    expect(plan.items[0].start).toBeUndefined();
     const m = await t.call<MmMeeting>('liuyang', 'meeting.plan.confirm', { id: meeting.id });
     expect(m.status).toBe('dispatched');
     const list = await t.call<MmTaskView[]>('liuyang', 'task.list', { view: 'assigned', meetingId: meeting.id });
@@ -372,8 +378,25 @@ describe('完整闭环：新建项目 → 会议 → 纪要 → 方案 → 任�
     // 第二位负责人也在「我分配的」里看得到
     expect((await t.call<MmTaskView[]>('lina', 'task.list', { view: 'assigned', meetingId: meeting.id })).length).toBe(3);
     for (const x of list) tasks[x.deptId] = x;
+    // 方案里填的开始日期带到任务上；没填的没有（按下发那天算）
+    expect(tasks.d_qa!.start).toBe('2026-12-01');
+    expect(list.find((x) => x.title === '地面改造')!.start).toBeUndefined();
     expect(t.notices(undefined, 'task_new').map((n) => n.to).sort()).toEqual(['sunhao', 'wugang', 'zhouting']);
     expect(t.store.read().projects.find((p) => p.id === project.id)!.memberIds).toContain('sunhao');
+  });
+
+  it('2.6.2 改开始日期：只有任务负责人；不晚于截止；清空回到按下发那天；记处理记录', async () => {
+    const id = tasks.d_qa!.id;
+    expect((await t.call<any>('liuyang', 'task.get', { id })).can.setStart).toBe(true);
+    expect((await t.call<any>('sunhao', 'task.get', { id })).can.setStart).toBe(false);
+    await expect(t.call('sunhao', 'task.start.set', { id, start: '2026-11-28' })).rejects.toThrow('只有任务负责人');
+    await expect(t.call('liuyang', 'task.start.set', { id, start: '2026-12-09' })).rejects.toThrow('不能晚于截止日期');
+    await expect(t.call('liuyang', 'task.start.set', { id, start: '28号' })).rejects.toThrow('开始日期请写成');
+    expect((await t.call<MmTaskView>('lina', 'task.start.set', { id, start: '2026-11-28' })).start).toBe('2026-11-28');
+    const ev = t.store.read().tasks.find((x) => x.id === id)!.events.at(-1)!;
+    expect(ev).toMatchObject({ by: 'lina', action: 'start_changed', note: '2026-12-01 → 2026-11-28' });
+    expect((await t.call<MmTaskView>('liuyang', 'task.start.set', { id, start: '' })).start).toBeUndefined();
+    await t.call('liuyang', 'task.start.set', { id, start: '2026-12-01' });
   });
 
   it('接收 → 更新进度 → 标记完成，通知任务负责人', async () => {
