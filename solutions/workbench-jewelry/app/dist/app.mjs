@@ -26,10 +26,12 @@ if(/^[a-f0-9]{64}$/.test(hashParams.get('bridge')||'')){
 // 嵌在 qiye-app 珠宝设计工作台里：宿主在地址里带固定的本机会话（重开不用重新连接账号）；LibTV 授权页交给宿主用系统浏览器打开
 const embedded=(()=>{try{return window.parent!==window}catch{return true}})()
 if(localHost&&/^[a-f0-9]{64}$/.test(hashParams.get('session')||'')){token=hashParams.get('session');history.replaceState(null,'',location.pathname+location.search)}
+// 页面里的外链（LibTV 授权页、Tripo 国内站与阿里云百炼的控制台）：嵌入时交给宿主用系统浏览器打开
+const externalHosts=/(^|\.)(liblib\.tv|liblib\.art|liblib\.cloud|tripo3d\.com|tripo3d\.ai|aliyun\.com)$/i
 if(embedded)document.addEventListener('click',event=>{
   const link=event.target.closest?.('a[href^="https://"]')
   if(!link)return
-  try{if(!['liblib.tv','www.liblib.tv'].includes(new URL(link.href).hostname))return}catch{return}
+  try{if(!externalHosts.test(new URL(link.href).hostname))return}catch{return}
   event.preventDefault()
   window.parent.postMessage({type:'forma:open-external',url:link.href},'*')
 },true)
@@ -113,6 +115,12 @@ modal.addEventListener('close',()=>{if(modal.open)return;dialogCleanups.splice(0
 modal.addEventListener('click',e=>{if(e.target===modal && modal.getAttribute('aria-busy')!=='true')closeDialog()})
 const dialogTop=title=>'<div class="dialog-top"><h2>'+title+'</h2><button data-act="close" class="icon-btn" aria-label="关闭">'+icon('close',18)+'</button></div>'
 function errorInDialog(message){const target=$('#dialog-error');if(target)target.textContent=message;else toast(message)}
+// 密钥在哪儿拿：两家的控制台和开通说明。嵌在工作台里点这些链接由宿主用系统浏览器打开（见上面的外链拦截）
+const keyHelp={
+  tripo:[['https://developers.tripo3d.com/zh/keys','Tripo 国内站控制台 · 新建 API Key'],['https://developers.tripo3d.com/zh/docs/quick-start','取密钥步骤与计费说明']],
+  bailian:[['https://bailian.console.aliyun.com/?apiKey=1#/api-key','阿里云百炼控制台 · 新建 API-KEY'],['https://help.aliyun.com/zh/model-studio/tripo-3d-generation-guide','百炼上的 Tripo 3D：开通与计费']]
+}
+const externalLink=(href,label)=>'<a class="text-btn" href="'+href+'" target="_blank" rel="noopener noreferrer">'+label+icon('expand',13)+'</a>'
 function tripoSettings(){
   let content
   if(!localHost)content='<a class="text-btn" href="'+localURL+'/#account" target="_blank" rel="noopener">在本机设置 Tripo 密钥</a>'
@@ -124,11 +132,13 @@ function tripoSettings(){
     const names={tripo:'Tripo 官方（国内站）',bailian:'阿里云百炼'}
     content='<div class="provider-switch" role="radiogroup" aria-label="建模服务">'+['tripo','bailian'].map(p=>'<label class="'+(p===choice?'active':'')+'"><input type="radio" name="model-provider" value="'+p+'"'+(p===choice?' checked':'')+'>'+names[p]+(mp[p]&&mp.active===p?'<span class="provider-tag">使用中</span>':'')+'</label>').join('')+'</div>'+
       '<p class="helper provider-note">'+(bailian?'通过阿里云百炼调用 Tripo 3D：优先用最新的 H3.5，百炼尚未上架时自动用 H3.1。请使用华北 2（北京）地域的 API Key，费用计入百炼账号。':'直接调用 Tripo 国内站的最新模型 H3.5（预览版），费用计入 Tripo 账号。')+'</p>'+
+      (saved?'':'<p class="helper key-hint">'+(bailian?'还没有密钥：在百炼控制台的「API-KEY」页新建，地域切到华北 2（北京）；首次使用还要在模型广场开通 Tripo 3D。':'还没有密钥：登录 Tripo 国内站控制台，在「API Keys」页新建。密钥只在创建时显示一次，请立刻复制。')+'</p>')+
+      '<p class="provider-help">'+(keyHelp[choice]||keyHelp.tripo).map(([href,label])=>externalLink(href,label)).join('')+'</p>'+
       '<form class="tripo-key-form" data-provider="'+choice+'" data-saved="'+(saved?'1':'')+'"><div><label for="tripo-api-key">'+(bailian?'百炼 API Key':'国内站 API Key')+'</label><div class="tripo-key-field">'+
       '<input id="tripo-api-key" class="masked" type="text" '+(saved?'placeholder="'+savedKeyMask+'"':'required')+' autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off" data-1p-ignore data-lpignore="true" aria-describedby="tripo-key-status">'+
       '<button type="button" class="icon-btn key-paste" aria-label="从剪贴板粘贴" title="从剪贴板粘贴" aria-controls="tripo-api-key">'+icon('paste',18)+'</button>'+
       '<button type="button" class="icon-btn key-eye" aria-label="显示密钥" title="显示密钥" aria-pressed="false" aria-controls="tripo-api-key">'+icon('eyeOff',18)+'</button></div></div>'+
-      (bailian?'<div><label for="bailian-workspace">业务空间 ID（可选）</label><input id="bailian-workspace" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="64" placeholder="留空使用默认业务空间" value="'+esc(mp.workspace||'')+'"></div>':'')+
+      (bailian?'<div><label for="bailian-workspace">业务空间 ID（可选）</label><input id="bailian-workspace" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="64" placeholder="留空使用默认业务空间" value="'+esc(mp.workspace||'')+'"><p class="helper key-hint">只在用非默认业务空间时填，ID 在百炼控制台的业务空间里查看：'+externalLink('https://bailian.console.aliyun.com/#/workspace/list','打开业务空间管理')+'</p></div>':'')+
       '<button type="submit" class="btn compact">'+(saved&&!inUse?'验证并切换到此服务':'验证并保存')+'</button><output id="tripo-key-status" aria-live="polite">'+(inUse?'已配置密钥，正在使用。':saved?'已配置密钥。验证后切换为此服务。':'')+'</output></form>'
   }
   return '<details class="tripo-settings" open><summary>3D 建模服务</summary>'+content+'</details>'
@@ -643,7 +653,11 @@ function fullView(item=state.step==='board'?selectedProposal():selected()){
     '<div data-view="'+esc(item.id)+'">'+stage('原图查看',{expand:false})+'</div>'
   photoViewer.showModal()
   hydrate(photoViewer,photoCleanups)
-  if(!modal.open && !document.fullscreenElement)document.documentElement.requestFullscreen?.().then(()=>{
+  // 这个对话框自己已经铺满视口，点图就是直接放大看原图。
+  // 嵌在 qiye-app 工作台里时不要再请求全屏：全屏的是整个工作台页面（iframe），它进顶层后盖在对话框上面，
+  // 得先按一次 Esc 退出全屏才看见原图。独立浏览器里仍然可以用整块屏幕，但全屏的元素必须是对话框自己。
+  if(embedded || modal.open || document.fullscreenElement || !document.fullscreenEnabled)return
+  photoViewer.requestFullscreen?.().then(()=>{
     viewerFullscreen=true
     if(!photoViewer.open)document.exitFullscreen().catch(()=>{})
   }).catch(()=>{})

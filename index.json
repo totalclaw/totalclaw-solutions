@@ -2709,7 +2709,7 @@
       "order": 645,
       "description": "戒指设计：写下构想、选金属 / 主石 / 工艺 / 风格等参数，一键生成四款候选图（LibTV · Seedream），为选定款式生成竖版参数提案，再用款式图重画的正视图和戒臂侧视图在 Tripo（官方国内站或阿里云百炼）生成可旋转的三维模型；项目图库按款式关联原图、提案与模型。",
       "descriptionEn": "Ring design: write an idea, pick metal, center stone, craft, style and more, and generate four candidate designs in one click (LibTV · Seedream). Create a portrait spec sheet for the design you pick, then turn the design and a band side view into a rotatable 3D model with Tripo (official China site or Alibaba Cloud Model Studio). The project gallery links each design to its source image, spec sheets and model.",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2753,10 +2753,10 @@
       "capabilities": [],
       "path": "solutions/workbench-jewelry",
       "fileCount": 168,
-      "size": 6355354,
-      "treeDigest": "73e0180b5c6f7d05209979f3770e0863ae040a65d782e250b9406256400ec802",
+      "size": 6360927,
+      "treeDigest": "e14b80467c8a6e53843efb008587a5ea60ba4309a7d16c579eff35b8cedc0e69",
       "largeAssets": [],
-      "changelog": "- 参数化模型导出的金属 STL 改为一个整体：各部件（戒圈、托圈、镶爪、包镶筒）已合并成一个封闭实体，石位按「石头直径 + 石位余量」切好（爪镶在爪上切出卡位；槽镶的石位腰棱以上是直筒，石头可从上方放入），可直接用于打印蜡模，不用再到 CAD 里手工合并、开石位。金属体积和金重取合并后的实体。实体合并用内置的开源几何库 Manifold（Apache-2.0，`app/server/vendor/manifold`）。STEP 仍是分开的部件实体，供 CAD 继续编辑。\n- 参数化模型新增「单石戒（包镶）」；单钻戒的主石抬高到底尖悬在戒圈上方 0.2 mm（以前底尖会钻进戒圈），戒头高度更接近实物。\n- 参数化模型的起始参数贴近款式：这款已有检查通过的 AI 模型时，戒臂宽厚取模型上量出来的值（取整到 0.05 mm）；构想里写了「包镶」「四爪」的按此选结构。仍只有基本结构，雕花等自由造型不会还原。\n- 新增「工厂校准」（损耗设置里）：填模型尺寸和铸件实测尺寸算出铸造收缩；填发料重、成品净重和回收重算出损耗率，并记下依据。没校准的数在界面和导出的数据清单上标「未校准」；手改过的数不再算已校准。\n- 修复黄金类模型上的小钻显示成一块死白、带黑色碎斑：钻石像素改为无色高光亮面，靠环境反射出明暗；钻石里被烤进贴图的黑斑补成浅色（在原始贴图上改，金属颜色不变）。\n- 建模参考图（正视图、侧视图）的提示词要求：小钻逐颗画清楚（完整的圆形、大小一致、排列整齐、彼此有金属隔开，不粘连、不画成亮斑），正交视角、光线均匀、不要强反光和黑色倒影。已生成的模型需要重新生成（重画参考图）才生效。",
+      "changelog": "- 「模型设置 → 3D 建模服务」里直接给出取 API Key 的入口：选「Tripo 官方（国内站）」时是 Tripo 国内站控制台的 API Keys 页和取密钥步骤说明；选「阿里云百炼」时是百炼控制台的 API-KEY 页、百炼上 Tripo 3D 的开通与计费说明，业务空间 ID 旁边另给出业务空间管理的入口。还没配密钥时多一句提示（百炼的密钥要用华北 2（北京）地域、首次还要在模型广场开通 Tripo 3D；Tripo 的密钥只在创建时显示一次）。在工作台里点这些链接，照旧由宿主用系统浏览器打开。\n- 修复在工作台里点图片放大时，先把整个工作台变成全屏、要按一次 Esc 才看见放大后的图：嵌入时不再请求浏览器全屏（全屏的是整个工作台页面，它会盖住放大浮层），点图直接在工作台里放大。单独用浏览器打开时仍可占满整块屏幕——改为对放大浮层本身请求全屏，不再对整页请求。",
       "filesRef": "index/workbench-jewelry.json"
     },
     {

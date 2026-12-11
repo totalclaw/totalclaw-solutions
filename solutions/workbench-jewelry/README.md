@@ -27,8 +27,8 @@
 | `app/server/tripo.mjs`、`app/server/cli.mjs` | `.local` 目录可由 `FORMA_LOCAL_DIR` 指到工作目录（方案包只读、随升级替换）；`tripo.mjs` 增加建模服务选择（Tripo 官方 / 阿里云百炼），任务记录带 `provider` |
 | `app/server/bailian.mjs`（新增）、`app/tests/bailian.test.mjs`（新增） | 阿里云百炼上的 Tripo 3D 客户端与测试 |
 | `app/server/studio.mjs` | 建模参考图（正视图、侧视图）准备结果多返回 LibTV 节点编号（百炼直接引用节点原图地址） |
-| `app/dist/app.mjs` | 读地址里的 `#session=`；嵌入时 LibTV 链接改由宿主用系统浏览器打开；账号设置从右上角弹框改为导航模块页面「模型设置」（`settings`，带「返回」） |
-| `app/dist/index.html`、`app/dist/style.css` | 标识改为文字「泰途珠宝设计工作台」；去掉右上角账号按钮，导航加「模型设置」，导航左端与页面标题后的说明文字对齐 |
+| `app/dist/app.mjs` | 读地址里的 `#session=`；嵌入时外链改由宿主用系统浏览器打开（LibTV 官网 + Tripo 国内站控制台 + 阿里云百炼控制台与帮助中心），并在「3D 建模服务」里给出取 API Key 的入口链接；嵌入时点图放大不再请求浏览器全屏（全屏的是整个 iframe，会盖住放大浮层），独立浏览器里改为对放大浮层自己请求全屏；账号设置从右上角弹框改为导航模块页面「模型设置」（`settings`，带「返回」） |
+| `app/dist/index.html`、`app/dist/style.css` | 标识改为文字「泰途珠宝设计工作台」；去掉右上角账号按钮，导航加「模型设置」，导航左端与页面标题后的说明文字对齐；取密钥入口链接的排版（`.provider-help`、`.key-hint`） |
 
 未带入：`dist/forma-local.zip`（托管网页的下载包，3.8MB 超过单文件上限，方案内用不到）。`app/tests/`、`app/start.mjs`、`app/启动工作台.cmd` 留在仓库里便于单独运行和回归，不随方案下发。
 

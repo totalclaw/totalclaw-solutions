@@ -131,7 +131,7 @@ test('端口被别的程序占着就顺延；已在跑的同目录服务直接�
   }
 });
 
-test('假宿主：activate 注册动作、数据只进 jewelry/、deactivate 停服务；系统浏览器只开 LibTV', async () => {
+test('假宿主：activate 注册动作、数据只进 jewelry/、deactivate 停服务；系统浏览器只开白名单网站', async () => {
   const dataRoot = mkdtempSync(join(tmpdir(), 'forma-data-'));
   const port = await freePort();
   const handlers = new Map();
@@ -169,8 +169,9 @@ test('假宿主：activate 注册动作、数据只进 jewelry/、deactivate 停
     await mod.deactivate();
   }
   assert.equal(await health(port), 'free');
-  assert.equal(mod.libtvExternalUrl('https://www.liblib.tv/auth?x=1'), 'https://www.liblib.tv/auth?x=1');
-  for (const bad of ['http://www.liblib.tv/', 'https://evil.com/?liblib.tv', 'https://user:pw@liblib.tv/', 'file:///etc/passwd']) assert.equal(mod.libtvExternalUrl(bad), '', bad);
+  // 用系统浏览器打开：LibTV 授权页 + 取 API Key 的两个控制台
+  for (const good of ['https://www.liblib.tv/auth?x=1', 'https://developers.tripo3d.com/zh/keys', 'https://bailian.console.aliyun.com/?apiKey=1#/api-key', 'https://help.aliyun.com/zh/model-studio/tripo-3d-generation-guide']) assert.equal(mod.allowedExternalUrl(good), good, good);
+  for (const bad of ['http://www.liblib.tv/', 'https://evil.com/?liblib.tv', 'https://user:pw@liblib.tv/', 'https://tripo3d.com.evil.cn/keys', 'file:///etc/passwd']) assert.equal(mod.allowedExternalUrl(bad), '', bad);
 });
 
 test('AI 润色：带上已选参数、关思考，清掉思考和前缀；空构想、主模型出错给中文提示', async () => {

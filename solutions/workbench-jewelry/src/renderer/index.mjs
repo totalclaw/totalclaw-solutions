@@ -104,7 +104,7 @@ export default function createSolution(sdk) {
         if (r && !r.opened) sdk.notify.info(r.path);
       }
 
-      // 工作台页面（iframe）里点「打开 LibTV 授权页」：只认这个 iframe 发来的消息，只开 LibTV 官网
+      // 工作台页面（iframe）里点外链（LibTV 授权页、Tripo / 阿里云百炼控制台）：只认这个 iframe 发来的消息，只开白名单里的网站
       async function onFrameMessage(ev) {
         const d = ev && ev.data;
         if (!d || !frame.value || ev.source !== frame.value.contentWindow) return;
@@ -139,8 +139,11 @@ export default function createSolution(sdk) {
         }
         if (d.type !== 'forma:open-external') return;
         try {
-          const r = await sdk.invoke('openExternal', { url: String(d.url || '') });
-          if (r && r.opened) sdk.notify.info(t('已在系统浏览器打开 LibTV 授权页，授权完成后回到这里点「已完成授权」。'));
+          const raw = String(d.url || '');
+          let libtv = false;
+          try { libtv = /(^|\.)liblib\.(tv|art|cloud)$/i.test(new URL(raw).hostname); } catch { /* 不是网址，下面会被拦下 */ }
+          const r = await sdk.invoke('openExternal', { url: raw });
+          if (r && r.opened) sdk.notify.info(libtv ? t('已在系统浏览器打开 LibTV 授权页，授权完成后回到这里点「已完成授权」。') : t('已在系统浏览器打开，拿到 API Key 后回到这里粘贴。'));
           else if (r && r.url) window.open(r.url, '_blank', 'noopener');
         } catch (e) { sdk.notify.warn(msgOf(e)); }
       }

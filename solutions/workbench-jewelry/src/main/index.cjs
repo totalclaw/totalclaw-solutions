@@ -19,12 +19,16 @@ function electronShell() {
   }
 }
 
-/** 页面要用系统浏览器打开的网址：只认 LibTV 官网的 https 地址（授权页要回调本机 127.0.0.1，内置浏览器走不通） */
-const LIBTV_HOSTS = /(^|\.)(liblib\.tv|liblib\.art|liblib\.cloud)$/i;
-function libtvExternalUrl(raw) {
+/**
+ * 页面要用系统浏览器打开的网址：只认这几家的 https 地址。
+ * LibTV 官网（授权页要回调本机 127.0.0.1，内置浏览器走不通）；
+ * Tripo 国内站控制台、阿里云百炼控制台与帮助中心（「3D 建模服务」里取 API Key 的入口，要登录自己的账号）。
+ */
+const EXTERNAL_HOSTS = /(^|\.)(liblib\.tv|liblib\.art|liblib\.cloud|tripo3d\.com|tripo3d\.ai|aliyun\.com)$/i;
+function allowedExternalUrl(raw) {
   try {
     const u = new URL(String(raw || ''));
-    return u.protocol === 'https:' && !u.username && !u.password && LIBTV_HOSTS.test(u.hostname) ? u.href : '';
+    return u.protocol === 'https:' && !u.username && !u.password && EXTERNAL_HOSTS.test(u.hostname) ? u.href : '';
   } catch { return ''; }
 }
 
@@ -98,8 +102,8 @@ function activate(ctx) {
     return { opened: true };
   });
   ctx.handle('openExternal', async (payload) => {
-    const url = libtvExternalUrl(payload && payload.url);
-    if (!url) throw new Error('只能用系统浏览器打开 LibTV 的网页。');
+    const url = allowedExternalUrl(payload && payload.url);
+    if (!url) throw new Error('只能用系统浏览器打开 LibTV、Tripo 和阿里云百炼的网页。');
     const shell = electronShell();
     if (!shell) return { opened: false, url };
     await shell.openExternal(url);
@@ -140,4 +144,4 @@ async function deactivate() {
   if (s) await s.stop();
 }
 
-module.exports = { libtvExternalUrl, activate, deactivate, __studio: null };
+module.exports = { allowedExternalUrl, activate, deactivate, __studio: null };
