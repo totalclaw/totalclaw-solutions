@@ -192,6 +192,12 @@ export const mmBackLabel = computed(() => {
   return prev ? mmTabTitle(prev.tab) : '';
 });
 
+/**
+ * 页面自己把「返回…」放进了它的路径行（项目详情，2.5.2 用户「从哪来的就返回哪里 不要同时出现」）：
+ * 外壳页签下的「返回…」那一行就不放，免得「返回首页」和「← 全部项目」同时出现。
+ */
+export const mmBackInline = ref(false);
+
 /** 回到上一处；没有来路返回 false */
 export function mmBack(): boolean {
   const list = mmHistory.value;

@@ -20,7 +20,7 @@ import FirstTour from './FirstTour.vue';
 import MeetingAssistant from './MeetingAssistant.vue';
 import { resetAssistBus } from './assistBus';
 import {
-  goTab, mmBoot, mmHere, mmHistory, mmNav, mmRestoreScroll, mmSettingsFocus, mmSettingsSection, mmViewState, openLink, resetMmSession,
+  goTab, mmBackInline, mmBoot, mmHere, mmHistory, mmNav, mmRestoreScroll, mmSettingsFocus, mmSettingsSection, mmViewState, openLink, resetMmSession,
 } from './shared';
 import { operatorAdminId } from './meetingUi';
 
@@ -237,6 +237,14 @@ describe('返回：跨页签打开对象后，回到原来的页签、对象和�
     expect(mmNav.value.tab).toBe('home');
     expect(mmNav.value.link).toBeUndefined();
     expect(back().exists()).toBe(false);
+    // 2.5.1：页面自己的路径行里放了「返回…」（项目详情）时，外壳这一行不放
+    openLink({ kind: 'meeting', id: 'm1' });
+    await flushPromises();
+    expect(back().exists()).toBe(true);
+    mmBackInline.value = true;
+    await flushPromises();
+    expect(back().exists()).toBe(false);
+    mmBackInline.value = false;
 
     openLink({ kind: 'task', id: 't2' });
     await flushPromises();
@@ -699,9 +707,36 @@ describe('项目页：列表模板 + 详情模板 + 当前对象', () => {
     await w.find('[data-test="mm-project-decision-meeting-0"]').trigger('click');
     expect(mmNav.value).toMatchObject({ tab: 'meetings', link: { kind: 'meeting', id: 'm3' } });
     expect(mmHistory.value.at(-1)).toMatchObject({ tab: 'home', link: { kind: 'project', id: 'p1', anchor: 'decisions' } });
-    // 回到列表：当前对象清掉
+    // 回到列表：当前对象清掉（单独挂的项目页不会真的换页签，这里手动清掉来路，回到「从列表点进来」的样子）
+    mmHistory.value = [];
+    await flushPromises();
     await w.find('[data-test="mm-projects-back"]').trigger('click');
     expect(mmHere.value).toBeNull();
+  });
+
+  it('2.5.2「从哪来的就返回哪里 不要同时出现」：从首页点进项目只有「返回首页」（外壳那一行让出来），从列表点进来只有「全部项目」', async () => {
+    const w = await mountProjects();
+    // 从列表点进来：只有「全部项目」，没有让外壳收起返回行
+    await w.find('[data-test="mm-project-card-p1"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-projects-back"]').text()).toBe('全部项目');
+    expect(w.find('[data-test="mm-back"]').exists()).toBe(false);
+    expect(mmBackInline.value).toBe(true);
+    await w.find('[data-test="mm-projects-back"]').trigger('click');
+    await flushPromises();
+    expect(mmBackInline.value).toBe(false);
+    // 从首页点进来（有来路）：路径行里只有「返回首页」，点了回首页
+    mmHistory.value = [{ tab: 'home', scrollTop: 0 }];
+    mmNav.value = { tab: 'projects', link: { kind: 'project', id: 'p1' }, seq: mmNav.value.seq + 1 };
+    await flushPromises();
+    expect(w.find('[data-test="mm-projects-back"]').exists()).toBe(false);
+    expect(w.find('.mm-projects__crumb [data-test="mm-back"]').text()).toBe('返回首页');
+    expect(mmBackInline.value).toBe(true);
+    await w.find('[data-test="mm-back"]').trigger('click');
+    await flushPromises();
+    expect(mmNav.value.tab).toBe('home');
+    w.unmount();
+    expect(mmBackInline.value).toBe(false);
   });
 
   it('搜索词在「返回」带回来时还在；别处点进项目时清掉（免得打开的项目被搜索词藏起来）', async () => {

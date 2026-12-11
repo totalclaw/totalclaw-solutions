@@ -78,6 +78,20 @@ describe('项目甘特图（2026-12-02）', () => {
     expect(buildGantt([], [task({ id: 'y', due: '2026-12-20', objection: { stage: 'resolved' } })], NOW, 'day').groups[0]!.tasks[0]!.tone).toBe('brand');
   });
 
+  it('2.5.2：选了起始日期的任务从起始日期画起（不是建任务那天）；起始日期不合法 / 没有的按下发那天', () => {
+    const now = at(2026, 12, 11, 10);
+    const g = buildGantt([], [
+      task({ id: 'a', title: '下周开工', createdAt: at(2026, 12, 11, 9), start: '2026-12-15', due: '2026-12-19' }),
+      task({ id: 'b', title: '没选起始', createdAt: at(2026, 12, 8, 9), due: '2026-12-19' }),
+      task({ id: 'c', title: '起始写坏了', createdAt: at(2026, 12, 9, 9), start: 'abc', due: '2026-12-19' }),
+    ], now, 'day');
+    const bar = (id: string) => g.groups.flatMap((x) => x.tasks).find((t) => t.id === id)!;
+    expect(bar('a').start).toBe(parseDay('2026-12-15'));
+    expect(bar('a').end).toBe(addDays(parseDay('2026-12-19')!, 1));
+    expect(bar('b').start).toBe(dayStart(at(2026, 12, 8, 9)));
+    expect(bar('c').start).toBe(dayStart(at(2026, 12, 9, 9)));
+  });
+
   it('会议行的总览条覆盖开会那天和这场会全部任务（含逾期虚线）', () => {
     const g = buildGantt(meetings, tasks, NOW, 'day');
     expect(g.groups[0]!.span).toEqual({ start: day(2026, 11, 20), end: day(2026, 12, 17) });

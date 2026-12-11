@@ -164,7 +164,7 @@
       </p>
       <!-- 返回（2.2.0）：从一个对象点到别的页签后，回到原来的页签、对象和滚动位置 -->
       <Transition name="mm-reveal">
-        <div v-if="backLabel" class="mm-backrow">
+        <div v-if="backLabel && !mmBackInline" class="mm-backrow">
           <button type="button" class="mm-backrow__btn" data-test="mm-back" @click="mmBack()">
             <i class="ri-arrow-left-line" aria-hidden="true"></i>{{ $t('返回{name}', { name: backLabel }) }}
           </button>
@@ -239,7 +239,7 @@ import FirstTour from '../workbenches/meeting-mgmt/FirstTour.vue';
 import MeetingAssistant from '../workbenches/meeting-mgmt/MeetingAssistant.vue';
 import { assistBus, useAssistFocus } from '../workbenches/meeting-mgmt/assistBus';
 import {
-  avatarOf, errorMessage, goSettings, goTab, mm, mmBack, mmBackLabel, mmBoot, mmNav, mmRestoreScroll, mmSetupAutoShown, onMmEvent, openLink,
+  avatarOf, errorMessage, goSettings, goTab, mm, mmBack, mmBackInline, mmBackLabel, mmBoot, mmNav, mmRestoreScroll, mmSetupAutoShown, onMmEvent, openLink,
   parseOpenParam, refreshBoot, resetMmSession, setMmScrollReader, type MmTab,
 } from '../workbenches/meeting-mgmt/shared';
 import {

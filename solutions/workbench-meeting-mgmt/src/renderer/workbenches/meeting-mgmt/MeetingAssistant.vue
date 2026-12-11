@@ -16,14 +16,8 @@
 
     <div ref="listEl" class="mm-mchat__list" aria-live="polite" data-test="mm-assistant-list">
       <div v-if="!msgs.length" class="mm-mchat__intro">
-        <p>{{ $t('问会议、任务、项目的事；改纪要的摘要和议题、终审之前的发言、执行方案、总结报告；也能帮你催办、下发方案、改关联。改的先给你看，动作先让你确认。') }}</p>
+        <!-- 2.5.2（用户截图「删除篮筐内容」）：原来这里一大段能力介绍去掉；「可以这样说」挪到输入框正上方 -->
         <p class="mm-asst__limit"><i class="ri-shield-check-line" aria-hidden="true"></i>{{ $t('只改你填写的和 AI 生成的内容；确认发言、终审、审核进度、裁决异议要你自己来。') }}</p>
-        <span class="mm-mchat__label">{{ $t('可以这样说') }}</span>
-        <div class="mm-mchat__examples">
-          <button v-for="(ex, i) in examples" :key="ex.text" type="button" class="mm-mchat__ex" :disabled="busy" :data-test="`mm-assistant-ex-${i}`" @click="send(ex.text, ex.tool)">
-            <i :class="ex.icon" aria-hidden="true"></i>{{ ex.text }}
-          </button>
-        </div>
       </div>
 
       <template v-for="(msg, i) in msgs" :key="msg.id">
@@ -195,6 +189,15 @@
     <p v-if="applyError" class="mm-mchat__applyerr" role="alert" data-test="mm-assistant-apply-error"><i class="ri-error-warning-line" aria-hidden="true"></i>{{ applyError }}</p>
 
     <form class="mm-mchat__bar" @submit.prevent="send()">
+      <!-- 「可以这样说」：紧挨着输入框，按现在看的页面换说法（2.5.2，用户「根据当前所在页面进行更换适合这个页面的建议」） -->
+      <div v-if="!msgs.length && examples.length" class="mm-asst__suggest" data-test="mm-assistant-examples">
+        <span class="mm-mchat__label">{{ $t('可以这样说') }}</span>
+        <div class="mm-mchat__examples">
+          <button v-for="(ex, i) in examples" :key="ex.text" type="button" class="mm-mchat__ex" :disabled="busy" :data-test="`mm-assistant-ex-${i}`" @click="send(ex.text, ex.tool)">
+            <i :class="ex.icon" aria-hidden="true"></i>{{ ex.text }}
+          </button>
+        </div>
+      </div>
       <div class="mm-mchat__input">
         <textarea
           ref="inputEl"
@@ -263,26 +266,62 @@ const focusText = computed(() => {
   const f = assistFocus.value;
   return f.label ? i18nT('正在看：{what}', { what: f.label }) : i18nT('可以问会议、任务、项目的任何事');
 });
-const placeholder = computed(() => (bus.plan ? i18nT('比如「把第二项截止日推后一周」') : bus.meeting ? i18nT('问这场会，或者说一句怎么改') : i18nT('比如「我这周要做哪些事？」')));
+/**
+ * 「可以这样说」按现在看的页面给（2.5.2）：最上面那层优先 —— 任务详情（弹在页签上）> 会议 > 项目详情 > 页签。
+ * 只给助手现在答得了 / 改得了的说法：问全部的事按任务 / 项目 / 会议的名字问（事实清单里有名字），改的东西要页面上有对应的地方才给。
+ */
 const examples = computed(() => {
   const f = assistFocus.value;
   const out: Array<{ text: string; icon: string; tool?: MmAssistTool }> = [];
-  if (bus.plan) {
-    out.push({ text: i18nT('把第一项拆成两项'), icon: 'ri-edit-2-line', tool: 'revise_plan' });
-    out.push({ text: i18nT('生成AI分析建议'), icon: 'ri-lightbulb-flash-line', tool: 'plan_support' });
-  }
-  if (bus.summary && !bus.summary.disabledText()) out.push({ text: i18nT('把风险和问题一节写得更具体'), icon: 'ri-edit-2-line', tool: 'revise_summary' });
-  if (f.meetingId) {
-    out.push({ text: i18nT('会上定了哪些事？'), icon: 'ri-question-line', tool: 'ask_meeting' });
-    out.push({ text: i18nT('谁负责什么、什么时候完成？'), icon: 'ri-question-line', tool: 'ask_meeting' });
-    if (bus.meeting?.canReviseMinutes() && !bus.plan) out.push({ text: i18nT('把摘要改得更简短'), icon: 'ri-edit-2-line', tool: 'revise_minutes' });
+  const ask = (text: string, tool: MmAssistTool = 'ask_overall') => out.push({ text, icon: 'ri-question-line', tool });
+  const edit = (text: string, tool: MmAssistTool, icon = 'ri-edit-2-line') => out.push({ text, icon, tool });
+  const name = (label: string | undefined) => (label ?? '').replace(/^[^「]*「(.*)」$/, '$1');
+  if (f.taskId) {
+    const t = name(f.label);
+    ask(t ? i18nT('任务「{t}」现在进度怎么样、谁在负责？', { t }) : i18nT('这个任务现在进度怎么样、谁在负责？'));
+    ask(t ? i18nT('任务「{t}」是哪场会议定的？', { t }) : i18nT('这个任务是哪场会议定的？'));
+    ask(i18nT('还有哪些任务和它一样逾期了？'));
+  } else if (f.meetingId) {
+    if (bus.plan) {
+      edit(i18nT('把第一项拆成两项'), 'revise_plan');
+      edit(i18nT('生成AI分析建议'), 'plan_support', 'ri-lightbulb-flash-line');
+    }
+    ask(i18nT('会上定了哪些事？'), 'ask_meeting');
+    ask(i18nT('谁负责什么、什么时候完成？'), 'ask_meeting');
+    if (bus.meeting?.canReviseMinutes() && !bus.plan) edit(i18nT('把摘要改得更简短'), 'revise_minutes');
+  } else if (f.projectId) {
+    const p = name(f.label);
+    if (bus.summary && !bus.summary.disabledText()) edit(i18nT('把风险和问题一节写得更具体'), 'revise_summary');
+    ask(p ? i18nT('项目「{p}」还有哪些任务没完成？', { p }) : i18nT('这个项目还有哪些任务没完成？'));
+    ask(p ? i18nT('项目「{p}」有哪些任务逾期了？', { p }) : i18nT('这个项目有哪些任务逾期了？'));
+    ask(p ? i18nT('项目「{p}」最近开了哪些会、定了什么？', { p }) : i18nT('这个项目最近开了哪些会、定了什么？'));
+  } else if (f.tab === 'board') {
+    ask(i18nT('哪个部门逾期的任务最多？'));
+    ask(i18nT('各部门任务完成得怎么样？'));
+    ask(i18nT('哪些任务逾期最久？'));
+  } else if (f.tab === 'tasks') {
+    ask(i18nT('哪些任务逾期了？'));
+    ask(i18nT('这周有哪些任务到期？'));
+    ask(i18nT('我负责的任务进度怎么样？'));
+  } else if (f.tab === 'projects') {
+    ask(i18nT('哪个项目进度最慢？'));
+    ask(i18nT('哪些项目有逾期任务？'));
+    ask(i18nT('各项目任务完成了多少？'));
+  } else if (f.tab === 'meetings') {
+    ask(i18nT('最近开了哪些会、定了什么？'));
+    ask(i18nT('哪些会议还没定稿？'));
+    ask(i18nT('哪些会议在等我处理？'));
   } else {
-    out.push({ text: i18nT('我这周要做哪些事？'), icon: 'ri-question-line', tool: 'ask_overall' });
-    out.push({ text: i18nT('哪些任务逾期了？'), icon: 'ri-question-line', tool: 'ask_overall' });
-    out.push({ text: i18nT('有哪些事在等别人处理？'), icon: 'ri-question-line', tool: 'ask_overall' });
+    ask(i18nT('我这周要做哪些事？'));
+    ask(i18nT('哪些任务逾期了？'));
+    ask(i18nT('有哪些事在等别人处理？'));
   }
   return out.slice(0, 5);
 });
+/** 输入框里的提示：改方案 / 会议照旧；其它用这一页的第一条说法 */
+const placeholder = computed(() => (bus.plan ? i18nT('比如「把第二项截止日推后一周」')
+  : bus.meeting && assistFocus.value.meetingId && !assistFocus.value.taskId ? i18nT('问这场会，或者说一句怎么改')
+    : examples.value[0] ? i18nT('比如「{x}」', { x: examples.value[0].text }) : i18nT('比如「我这周要做哪些事？」')));
 
 // ── 草稿 ──
 function lastPending(kind: MmAssistChatReply['kind']): AssistMsg | null {
@@ -784,6 +823,7 @@ defineExpose({ send, focusInput: () => inputEl.value?.focus() });
 .mm-asst { height: 100%; border-radius: 0; border-block: none; border-inline-end: none; }
 .mm-asst.overlay { box-shadow: var(--shadow-lg, 0 12px 40px rgba(0, 0, 0, .18)); }
 .mm-asst .mm-mchat__msg.wide { max-width: 100%; width: 100%; box-sizing: border-box; }
+.mm-asst__suggest { display: grid; gap: 6px; }
 .mm-asst__limit { display: flex; align-items: flex-start; gap: 6px; }
 .mm-asst__limit i { color: var(--color-success); margin-top: 2px; }
 .mm-asst__note { margin: 0; display: flex; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 1.5; color: var(--color-text-secondary); }

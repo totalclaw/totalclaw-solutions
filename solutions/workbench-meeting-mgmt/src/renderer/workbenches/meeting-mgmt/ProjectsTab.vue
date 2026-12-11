@@ -3,7 +3,11 @@
     <!-- 详情（2.1.1 二级页，2.2.0 详情模板）：顶部一条路径「← 全部项目 › 项目」，下面是项目详情（概要 / 正文 / 记录） -->
     <template v-if="selectedId">
       <div class="mm-projects__crumb">
-        <button type="button" class="mm-projects__back" data-test="mm-projects-back" @click="back">
+        <!-- 从别处（首页、会议、链接…）点进来的：只给「返回那里」；从项目列表点进来的：只给「全部项目」 -->
+        <button v-if="mmBackLabel" type="button" class="mm-projects__back" data-test="mm-back" @click="mmBack()">
+          <i class="ri-arrow-left-line" aria-hidden="true"></i>{{ $t('返回{name}', { name: mmBackLabel }) }}
+        </button>
+        <button v-else type="button" class="mm-projects__back" data-test="mm-projects-back" @click="back">
           <i class="ri-arrow-left-line" aria-hidden="true"></i>{{ $t('全部项目') }}
         </button>
         <template v-if="crumbName">
@@ -115,7 +119,7 @@ import ProjectCreateDialog from './ProjectCreateDialog.vue';
 import MmCrumbs from './MmCrumbs.vue';
 import PersonChip from './PersonChip.vue';
 import { fmtMd } from './meetingUi';
-import { PROJECT_STATUS_LABEL, errorMessage, mm, mmBoot, mmNav, mmRole, mmViewState, onMmEvent, setMmHere } from './shared';
+import { PROJECT_STATUS_LABEL, errorMessage, mm, mmBack, mmBackInline, mmBackLabel, mmBoot, mmNav, mmRole, mmViewState, onMmEvent, setMmHere } from './shared';
 import { useAssistFocus } from './assistBus';
 import { pct, ratioPct, resolveProjectLink, type ProjectTabKey } from './pagesLogic';
 import '../service-settlement/styles.css';
@@ -173,6 +177,9 @@ const shown = computed(() => {
 });
 /** 当前状态下没有项目时，「看…的项目」去的那一栏：有项目的第一个状态 */
 const otherStatus = computed(() => STATUSES.find((s) => s !== status.value && counts.value[s] > 0) ?? null);
+// 详情页自己带「返回…」：外壳那一行让出来（卸载时还回去）
+watch(selectedId, (id) => { mmBackInline.value = !!id; }, { immediate: true });
+onBeforeUnmount(() => { mmBackInline.value = false; });
 const crumbName = computed(() => detailName.value || cards.value.find((c) => c.id === selectedId.value)?.name || '');
 const cardPct = (c: ProjectCard) => (typeof c.rate === 'number' && Number.isFinite(c.rate) ? pct(c.rate) : ratioPct(c.done, c.total));
 

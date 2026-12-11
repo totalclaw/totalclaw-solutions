@@ -93,7 +93,9 @@ export function buildGantt(meetings: GanttMeetingInput[], tasks: MmTaskView[], n
   const today = dayStart(now);
   const live = tasks.filter((t) => t.status !== 'cancelled');
   const toBar = (t: MmTaskView): GanttTask => {
-    const start = dayStart(t.createdAt || now);
+    // 条的起点 = 任务的起始日期（2.5.2，用户问「甘特图用了起始时间么」：原来一律按建任务 / 下发那天画，选了起始日期的任务对不上）；
+    // 没选的（方案派发的、老数据）按下发那天 —— 和任务表「任务时间」、任务详情「起始日期」同一个规则（pagesLogic.taskStartYmd）
+    const start = parseDay(t.start) ?? dayStart(t.createdAt || now);
     const due = parseDay(t.due);
     let end = due !== null ? addDays(due, 1) : Math.max(addDays(today, 1), addDays(start, 1));
     if (end <= start) end = addDays(start, 1);

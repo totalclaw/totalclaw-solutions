@@ -649,6 +649,37 @@ describe('面板本身', () => {
     expect(lastReq(h).history).toEqual([]);
   });
 
+  it('2.5.2：去掉能力介绍；「可以这样说」在输入框正上方；按看的页面换说法（看板 / 任务 / 项目 / 任务详情），点了按「问全部」问', async () => {
+    bootAs('u1', '李娜');
+    const h = setup({ 'assist.chat': () => ({ kind: 'text', text: '好的' }) });
+    const asst = mountIt(MeetingAssistant);
+    expect(asst.text()).not.toContain('改的先给你看，动作先让你确认');
+    // 在输入框所在的那一栏里、排在输入框前面
+    const bar = asst.find('form.mm-mchat__bar');
+    const kids = [...bar.element.children];
+    expect(kids.indexOf(bar.find('[data-test="mm-assistant-examples"]').element)).toBeLessThan(kids.indexOf(bar.find('.mm-mchat__input').element));
+    expect(asst.find('[data-test="mm-assistant-list"] [data-test="mm-assistant-examples"]').exists()).toBe(false);
+    const exs = () => asst.findAll('.mm-mchat__ex').map((x) => x.text());
+    const Reporter = { props: ['f'], setup(p: any) { useAssistFocus(() => p.f); return () => null; } };
+    const r = mountIt(Reporter, { f: { tab: 'board', label: '看板 · 全部项目' } });
+    await flushPromises();
+    expect(exs()).toEqual(['哪个部门逾期的任务最多？', '各部门任务完成得怎么样？', '哪些任务逾期最久？']);
+    expect(($(asst, 'mm-assistant-input').element as HTMLTextAreaElement).placeholder).toBe('比如「哪个部门逾期的任务最多？」');
+    await r.setProps({ f: { tab: 'tasks' } });
+    expect(exs()).toEqual(['哪些任务逾期了？', '这周有哪些任务到期？', '我负责的任务进度怎么样？']);
+    await r.setProps({ f: { tab: 'projects' } });
+    expect(exs()[0]).toBe('哪个项目进度最慢？');
+    await r.setProps({ f: { tab: 'projects', projectId: 'p1', label: '项目「A2 量产导入」' } });
+    expect(exs()).toEqual(['项目「A2 量产导入」还有哪些任务没完成？', '项目「A2 量产导入」有哪些任务逾期了？', '项目「A2 量产导入」最近开了哪些会、定了什么？']);
+    await r.setProps({ f: { tab: 'tasks', taskId: 't1', label: '任务「夹具到位」' } });
+    expect(exs()[0]).toBe('任务「夹具到位」现在进度怎么样、谁在负责？');
+    await $(asst, 'mm-assistant-ex-1').trigger('click');
+    await flushPromises();
+    expect(lastReq(h)).toMatchObject({ message: '任务「夹具到位」是哪场会议定的？', tool: 'ask_overall' });
+    // 开始对话以后不再摆说法
+    expect(asst.find('[data-test="mm-assistant-examples"]').exists()).toBe(false);
+  });
+
   it('后台出错：显示原因，不当成回答；输入框在发送后清空', async () => {
     bootAs('u1', '李娜');
     setup({ 'assist.chat': () => { throw new Error('AI 服务没配置'); } });

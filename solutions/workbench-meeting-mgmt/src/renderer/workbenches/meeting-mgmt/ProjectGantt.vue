@@ -112,7 +112,7 @@ import type { MmMeetingStatus, MmTaskView } from '../../../shared/meetingMgmt/ty
 import { t as i18nT } from '../../i18n';
 import { MEETING_STATUS_LABEL, openLink } from './shared';
 import { fmtMd, fmtMdHm, taskShortStatus } from './pagesLogic';
-import { GANTT_PX, autoScale, buildGantt, dayDiff, ganttTicks, monthBands, type GanttGroup, type GanttMeetingInput, type GanttScale, type GanttTask } from './projectGantt';
+import { GANTT_PX, autoScale, buildGantt, dayDiff, ganttTicks, monthBands, parseDay, type GanttGroup, type GanttMeetingInput, type GanttScale, type GanttTask } from './projectGantt';
 
 const props = defineProps<{ meetings: GanttMeetingInput[]; tasks: MmTaskView[]; now?: number }>();
 
@@ -157,7 +157,8 @@ function barTitle(b: GanttTask): string {
   const lines = [
     b.title,
     i18nT('负责人 {name}', { name: [b.task.assigneeName, b.task.deptName].filter(Boolean).join(' · ') }),
-    i18nT('下发 {d}', { d: fmtMd(b.task.createdAt) }) + ' · ' + (b.noDue ? i18nT('没有截止日') : i18nT('截止 {d}', { d: b.task.due })),
+    // 条从起始日期画起（2.5.2）：选了起始日期的写「起始」，没选的照旧是「下发」那天
+    (parseDay(b.task.start) !== null ? i18nT('起始 {d}', { d: fmtMd(parseDay(b.task.start)!) }) : i18nT('下发 {d}', { d: fmtMd(b.task.createdAt) })) + ' · ' + (b.noDue ? i18nT('没有截止日') : i18nT('截止 {d}', { d: b.task.due })),
     `${statusText(b)}${b.task.overdue && b.task.status !== 'done' ? ` · ${i18nT('逾期 {n} 天', { n: b.task.overdueDays })}` : ''}`,
   ];
   if (b.doneDay !== undefined) lines.push(i18nT('完成于 {d}', { d: fmtMd(b.task.doneAt) }));
