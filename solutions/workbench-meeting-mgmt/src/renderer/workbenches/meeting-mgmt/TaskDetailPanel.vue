@@ -66,22 +66,59 @@
             <dt>{{ $t('截止日期') }}</dt>
             <dd :class="{ bad: task.overdue }" data-test="mm-td-due">{{ task.due || '—' }}<template v-if="openObjection">{{ $t('（处理期间照常计时）') }}</template></dd>
           </div>
+          <!--
+            所属项目 / 来源会议（2.4.2，用户 2026-12-11：不要「修改关联」按钮 + 表单）：值直接显示，没有写「-」；
+            能改关联的人点值下拉直接改（选了就保存），已选的项右边能打开；不能改的，值就是去项目 / 会议的链接。
+          -->
           <div>
             <dt>{{ $t('所属项目') }}</dt>
             <dd data-test="mm-td-project">
-              <button v-if="task.projectId" type="button" class="mm-td__chip" :title="task.projectName" data-test="mm-td-project-link" @click="openLink({ kind: 'project', id: task.projectId })">
+              <FieldMenu
+                v-if="can.link"
+                :label="$t('所属项目')"
+                :value-text="task.projectId ? (task.projectName || task.projectId) : ''"
+                :options="linkProjectOpts"
+                :selected="task.projectId ? [task.projectId] : []"
+                :none-label="$t('不挂项目')"
+                :busy="linkBusy === 'project'"
+                :loading="linkLoading"
+                :open-label="$t('打开项目')"
+                :note="$t('只能挂到你所在的、进行中的项目')"
+                :empty-text="$t('你还没有进行中的项目')"
+                data-test="mm-td-project-field"
+                @show="loadLinkOptions"
+                @pick="(ids) => saveLink('project', ids)"
+                @open-item="(id) => openLink({ kind: 'project', id })"
+              />
+              <button v-else-if="task.projectId" type="button" class="mm-td__chip" :title="task.projectName" data-test="mm-td-project-link" @click="openLink({ kind: 'project', id: task.projectId })">
                 <i class="ri-folder-3-line" aria-hidden="true"></i><span>{{ task.projectName || '—' }}</span>
               </button>
-              <span v-else class="ss-muted">{{ $t('未挂项目') }}</span>
+              <span v-else class="ss-muted">-</span>
             </dd>
           </div>
           <div>
             <dt>{{ $t('来源会议') }}</dt>
             <dd data-test="mm-td-meeting">
-              <button v-if="task.meetingId" type="button" class="mm-td__chip" :title="task.meetingTitle" data-test="mm-td-meeting-link" @click="openLink({ kind: 'meeting', id: task.meetingId })">
+              <FieldMenu
+                v-if="can.link"
+                :label="$t('来源会议')"
+                :value-text="task.meetingId ? (task.meetingTitle || task.meetingId) : ''"
+                :options="linkMeetingOpts"
+                :selected="task.meetingId ? [task.meetingId] : []"
+                :none-label="$t('不关联会议')"
+                :busy="linkBusy === 'meeting'"
+                :loading="linkLoading"
+                :open-label="$t('打开会议')"
+                :empty-text="$t('没有可选的会议')"
+                data-test="mm-td-meeting-field"
+                @show="loadLinkOptions"
+                @pick="(ids) => saveLink('meeting', ids)"
+                @open-item="(id) => openLink({ kind: 'meeting', id })"
+              />
+              <button v-else-if="task.meetingId" type="button" class="mm-td__chip" :title="task.meetingTitle" data-test="mm-td-meeting-link" @click="openLink({ kind: 'meeting', id: task.meetingId })">
                 <i class="ri-team-line" aria-hidden="true"></i><span>{{ task.meetingTitle || '—' }}</span>
               </button>
-              <span v-else class="ss-muted">{{ $t('未关联会议') }}</span>
+              <span v-else class="ss-muted">-</span>
             </dd>
           </div>
           <!-- 当前进度（2.3.0 从正文挪上来，和起止日期、截止日期放在一起看） -->
@@ -178,17 +215,6 @@
             <p v-if="needsReview" class="ss-note" data-test="mm-complete-review-hint"><i class="ri-shield-check-line"></i>{{ $t('提交后需要 {name} 审批，通过后才算完成', { name: reviewerNames }) }}</p>
           </section>
 
-          <section v-if="form === 'link'" class="mm-td__form" data-test="mm-form-link">
-            <h4>{{ $t('修改任务关联') }}</h4>
-            <p class="ss-muted">{{ $t('任务可以不挂项目、不关联会议；只能挂到你所在的、进行中的项目。') }}</p>
-            <div class="ss-field"><span>{{ $t('所属项目') }}</span>
-              <OptionSelect v-model="linkForm.projectId" :options="linkProjectOpts" :none-label="$t('不挂项目')" icon="ri-folder-3-line" :placeholder="$t('搜索项目名称')" :aria-label="$t('所属项目')" data-test="mm-link-project" />
-            </div>
-            <div class="ss-field"><span>{{ $t('来源会议') }}</span>
-              <OptionSelect v-model="linkForm.meetingId" :options="linkMeetingOpts" :none-label="$t('不关联会议')" icon="ri-team-line" :placeholder="$t('搜索会议名称')" :aria-label="$t('来源会议')" data-test="mm-link-meeting" />
-            </div>
-          </section>
-
           <section v-if="form === 'raise'" class="mm-td__form" data-test="mm-form-raise">
             <h4>{{ raiseTitle }}</h4>
             <p class="ss-muted">{{ $t('提交后由任务负责人 {name} 复核；处理期间任务照常计时，原截止日有效。', { name: ownerNames }) }}</p>
@@ -274,7 +300,6 @@
         </div>
         <div :id="obBarId" class="mm-td__bar-ext"></div>
         <span class="mm-td__bar-grow"></span>
-        <button v-if="can.link && !form && !rejecting" type="button" class="ss-btn ghost" :disabled="busy" data-test="mm-td-link-edit" @click="openForm('link')"><i class="ri-links-line" aria-hidden="true"></i>{{ $t('修改关联') }}</button>
       </footer>
     </template>
   </aside>
@@ -301,7 +326,7 @@ import TaskSupportBlock from './TaskSupportBlock.vue';
 import { listSeparator, t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import ObjectionPanel from './ObjectionPanel.vue';
-import OptionSelect, { type OptionSelectItem } from './OptionSelect.vue';
+import FieldMenu, { type FieldMenuOption } from './FieldMenu.vue';
 import PersonChip from './PersonChip.vue';
 import PersonSearchSelect from './PersonSearchSelect.vue';
 import DateInput from './DateInput.vue';
@@ -357,12 +382,12 @@ const FEED_ICON: Record<TaskTimelineKind, string> = {
   rejected: 'ri-arrow-go-back-line',
   change: 'ri-question-answer-line',
 };
-type FormKind = 'progress' | 'complete' | 'raise' | 'assign' | 'link';
+type FormKind = 'progress' | 'complete' | 'raise' | 'assign';
 const FORM_SUBMIT_TEST: Record<FormKind, string> = {
-  progress: 'mm-progress-submit', complete: 'mm-complete-submit', raise: 'mm-raise-submit', assign: 'mm-assign-submit', link: 'mm-link-submit',
+  progress: 'mm-progress-submit', complete: 'mm-complete-submit', raise: 'mm-raise-submit', assign: 'mm-assign-submit',
 };
 const FORM_SUBMIT_ICON: Record<FormKind, string> = {
-  progress: 'ri-check-line', complete: 'ri-check-double-line', raise: 'ri-send-plane-line', assign: 'ri-user-shared-line', link: 'ri-check-line',
+  progress: 'ri-check-line', complete: 'ri-check-double-line', raise: 'ri-send-plane-line', assign: 'ri-user-shared-line',
 };
 
 const notif = useNotificationStore();
@@ -386,8 +411,11 @@ const attachRef = ref<InstanceType<typeof ProgressAttachInput> | null>(null);
 const attachSeed = ref<ProgressAttachSnapshot | null>(null);
 const rejecting = ref(false);
 const rejectReason = ref('');
-const linkForm = reactive({ projectId: '', meetingId: '' });
 const linkOptions = reactive({ projects: [] as Array<{ id: string; name: string }>, meetings: [] as Array<{ id: string; title: string }> });
+/** 改关联（2.4.2 字段下拉）：选项点开时才取；正在存哪一个 */
+const linkLoading = ref(false);
+let linkLoadedFor = '';
+const linkBusy = ref<'' | 'project' | 'meeting'>('');
 const assignForm = reactive({ to: '', note: '' });
 const people = ref<MmPeople | null>(null);
 // 状态由主进程按规则推进（更新进度 → 进行中），界面只展示，固定传 in_progress
@@ -454,14 +482,13 @@ const hasNow = computed(() => !!(pending.value || standingRejection.value || ope
 const objectionActs = computed(() => openObjection.value && !!(can.value.review || can.value.reply || can.value.escalate || can.value.arbitrate));
 /** 操作条左边自己的按钮：动作，或待我审批的进展 */
 const hasOwnActions = computed(() => hasActions.value || (!!pending.value && !!can.value.approveProgress));
-const hasBar = computed(() => !!(form.value || rejecting.value || hasOwnActions.value || objectionActs.value || can.value.link));
+const hasBar = computed(() => !!(form.value || rejecting.value || hasOwnActions.value || objectionActs.value));
 const formSubmitLabel = computed(() => {
   switch (form.value) {
     case 'progress': return i18nT('提交进度');
     case 'complete': return i18nT('确认完成');
     case 'raise': return i18nT('提交');
     case 'assign': return i18nT('确认指派');
-    case 'link': return i18nT('保存');
     default: return '';
   }
 });
@@ -471,8 +498,19 @@ const formReady = computed(() => {
   if (form.value === 'raise') return !!raiseForm.reason.trim() && !!raiseForm.suggestion.trim();
   return true;
 });
-const linkProjectOpts = computed<OptionSelectItem[]>(() => linkOptions.projects.map((p) => ({ id: p.id, label: p.name })));
-const linkMeetingOpts = computed<OptionSelectItem[]>(() => linkOptions.meetings.map((m) => ({ id: m.id, label: m.title })));
+/** 下拉里的可选项：当前挂着的不在可选列表里（比如项目已结项）也要列出来，免得看不到选中的是哪个 */
+const linkProjectOpts = computed<FieldMenuOption[]>(() => {
+  const t = task.value;
+  const list = linkOptions.projects.map((p) => ({ id: p.id, label: p.name }));
+  if (t?.projectId && !list.some((p) => p.id === t.projectId)) list.unshift({ id: t.projectId, label: t.projectName || t.projectId });
+  return list;
+});
+const linkMeetingOpts = computed<FieldMenuOption[]>(() => {
+  const t = task.value;
+  const list = linkOptions.meetings.map((m) => ({ id: m.id, label: m.title }));
+  if (t?.meetingId && !list.some((m) => m.id === t.meetingId)) list.unshift({ id: t.meetingId, label: t.meetingTitle || t.meetingId });
+  return list;
+});
 /** 任务负责人看已完成的任务：给「AI 验收核对」（主进程按任务负责人 / 审批人放行） */
 const canAcceptCheck = computed(() => {
   const t = task.value;
@@ -565,20 +603,6 @@ function applyInitialForm(c: TaskCan): void {
 function openForm(kind: FormKind): void {
   const t = task.value;
   if (!t) return;
-  if (kind === 'link') {
-    Object.assign(linkForm, { projectId: t.projectId || '', meetingId: t.meetingId || '' });
-    void Promise.all([
-      mm<Array<{ id: string; name: string }>>('project.list', { status: 'active' }).catch(() => []),
-      mm<Array<{ id: string; title: string }>>('meeting.list', {}).catch(() => []),
-    ]).then(([ps, ms]) => {
-      if (unmounted) return;
-      linkOptions.projects = (ps ?? []).map((p) => ({ id: p.id, name: p.name }));
-      // 当前挂着的项目 / 会议不在可选列表里（比如项目已结项）也要显示出来，免得一打开就被改掉
-      if (t.projectId && !linkOptions.projects.some((p) => p.id === t.projectId)) linkOptions.projects.unshift({ id: t.projectId, name: t.projectName || t.projectId });
-      linkOptions.meetings = (ms ?? []).map((m) => ({ id: m.id, title: m.title }));
-      if (t.meetingId && !linkOptions.meetings.some((m) => m.id === t.meetingId)) linkOptions.meetings.unshift({ id: t.meetingId, title: t.meetingTitle || t.meetingId });
-    });
-  }
   if (kind === 'progress') Object.assign(progressForm, { percent: pct(t.percent), note: '' });
   if (kind === 'complete') completeNote.value = '';
   if (kind === 'assign') {
@@ -603,7 +627,6 @@ function submitForm(): Promise<void> {
     case 'complete': return submitComplete();
     case 'raise': return submitRaise();
     case 'assign': return submitAssign();
-    case 'link': return submitLink();
     default: return Promise.resolve();
   }
 }
@@ -698,10 +721,50 @@ function review(decision: 'approve' | 'reject'): Promise<void> {
     if (!error.value) { rejecting.value = false; rejectReason.value = ''; }
   });
 }
-function submitLink(): Promise<void> {
+/** 字段下拉第一次点开时取可选的项目、会议（同一个任务只取一次） */
+async function loadLinkOptions(): Promise<void> {
+  const id = props.taskId;
+  if (linkLoading.value || linkLoadedFor === id) return;
+  linkLoading.value = true;
+  try {
+    const [ps, ms] = await Promise.all([
+      mm<Array<{ id: string; name: string }>>('project.list', { status: 'active' }).catch(() => []),
+      mm<Array<{ id: string; title: string }>>('meeting.list', {}).catch(() => []),
+    ]);
+    if (unmounted || id !== props.taskId) return;
+    linkOptions.projects = (ps ?? []).map((p) => ({ id: p.id, name: p.name }));
+    linkOptions.meetings = (ms ?? []).map((m) => ({ id: m.id, title: m.title }));
+    linkLoadedFor = id;
+  } finally {
+    if (!unmounted) linkLoading.value = false;
+  }
+}
+/**
+ * 字段下拉选了就存（2.4.2）：只改选的那一个，另一个照原样带上。
+ * 不经 run()：run 会收起正在填的表单（比如填到一半的进度），改关联不该打断它。
+ */
+async function saveLink(kind: 'project' | 'meeting', ids: string[]): Promise<void> {
   const t = task.value;
-  if (!t) return Promise.resolve();
-  return run('task.link', { id: props.taskId, projectId: linkForm.projectId, meetingId: linkForm.meetingId }, i18nT('任务关联已保存'));
+  if (!t || busy.value || linkBusy.value) return;
+  const next = { projectId: t.projectId || '', meetingId: t.meetingId || '' };
+  if (kind === 'project') next.projectId = ids[0] || '';
+  else next.meetingId = ids[0] || '';
+  if (next.projectId === (t.projectId || '') && next.meetingId === (t.meetingId || '')) return;
+  const id = props.taskId;
+  busy.value = true;
+  linkBusy.value = kind;
+  error.value = '';
+  try {
+    await mm('task.link', { id, ...next });
+    if (unmounted) return;
+    notif.success(i18nT('任务关联已保存'));
+    if (props.taskId === id) await afterAction();
+    else emit('changed');
+  } catch (e) {
+    if (!unmounted && props.taskId === id) error.value = errorMessage(e);
+  } finally {
+    if (!unmounted) { busy.value = false; linkBusy.value = ''; }
+  }
 }
 function submitRaise(): Promise<void> {
   const payload: Record<string, unknown> = {

@@ -14,12 +14,13 @@
 import { t as i18nT } from '@totalclaw/i18n';
 import type {
   MmAssistAnswer, MmAssistBoardAnswer, MmAssistCheckItem, MmAssistCitation, MmAssistMinutesRevision, MmAssistObjectionBrief, MmAssistPrecheckItem,
-  MmAssistProgressDraft, MmAssistRiskItem, MmAssistSpeakerBrief, MmAssistSubmissionCheck, MmAssistSummaryRevision, MmTaskStatus,
+  MmAssistNudgeDraft, MmAssistProgressDraft, MmAssistRiskItem, MmAssistSpeakerBrief, MmAssistSubmissionCheck, MmAssistSummaryRevision, MmFollowupType,
+  MmTaskStatus,
 } from '../../../../shared/meetingMgmt/types';
 import type { MmBoard, MmBoardCounts } from '../../../../shared/meetingMgmt/board';
 import { allowedNumbers, cnToInt, fmtClock, guardNumbers, numberAllowed, numberTokens, parseLlmJson, truncate } from './util';
 import {
-  boardAskPrompt, followupRiskPrompt, meetingDraftPrompt, minutesAskPrompt, minutesRevisePrompt, objectionBriefPrompt, progressCheckPrompt,
+  boardAskPrompt, followupNudgePrompt, followupRiskPrompt, meetingDraftPrompt, minutesAskPrompt, minutesRevisePrompt, objectionBriefPrompt, progressCheckPrompt,
   progressDraftPrompt, reviewPrecheckPrompt, speakerBriefPrompt, summaryRevisePrompt,
 } from './prompts';
 import type { MmLlm } from './types';
@@ -1043,6 +1044,46 @@ export async function riskReport(i: { items: RiskInput[]; now: number; llm: MmLl
       || i18nT('{p0}你好，「{p1}」{p2}，麻烦抽空更新一下进度，有困难随时说。', { p0: r.x.assigneeName, p1: r.x.title, p2: r.facts.join(i18nT('，')) });
     return { taskId: r.x.taskId, title: r.x.title, assigneeName: r.x.assigneeName, score: r.score, facts: r.facts, reason, message };
   });
+}
+
+// ─── 单件催办：首页「待跟进」点「催办」时起草的话 ─────────────────────────────
+
+/** 每类待跟进要对方做什么（给模型看） */
+const NUDGE_NEED_EN: Record<MmFollowupType, string> = {
+  speech_confirm: 'check and confirm what they said in the meeting (their own speech in the minutes)',
+  plan_confirm: 'confirm the execution plan of the meeting',
+  accept_task: 'accept the task assigned to them',
+  dept_reply: 'respond to the rejected objection on the task: accept the rejection or submit it for arbitration',
+  task_overdue: 'the task is past its due date: update its progress',
+  task_progress: 'update the progress of the task',
+};
+
+/** 模型不可用 / 没写出来时的催办话术（事实放在括号里，没有事实就不放） */
+function nudgeTemplate(type: MmFollowupType, names: string, title: string, facts: string): string {
+  const p = { p0: names, p1: title, p2: facts ? i18nT('（{p0}）', { p0: facts }) : '' };
+  switch (type) {
+    case 'speech_confirm': return i18nT('{p0}你好，「{p1}」还等你确认会上的发言{p2}，麻烦抽空看一下。', p);
+    case 'plan_confirm': return i18nT('{p0}你好，「{p1}」的执行方案还等你确认{p2}，麻烦抽空看一下。', p);
+    case 'accept_task': return i18nT('{p0}你好，任务「{p1}」还等你接收{p2}，麻烦抽空看一下，有困难随时说。', p);
+    case 'dept_reply': return i18nT('{p0}你好，任务「{p1}」的异议驳回还等你回应{p2}，麻烦抽空看一下。', p);
+    case 'task_overdue': return i18nT('{p0}你好，任务「{p1}」已经过了截止日{p2}，麻烦抽空更新一下进度，有困难随时说。', p);
+    default: return i18nT('{p0}你好，任务「{p1}」该更新进度了{p2}，有困难随时说。', p);
+  }
+}
+
+/**
+ * assist.followup.draft：一件待跟进 → 一句话判断 + 催办的话（事实由调用方用代码算好）。
+ * 模型不可用 / 没写出来：判断留空、话术用模板；材料里没有的数字整句删掉。
+ */
+export async function nudgeDraft(i: {
+  followupId: string; type: MmFollowupType; title: string; details: string; names: string[]; facts: string[]; llm: MmLlm;
+}): Promise<MmAssistNudgeDraft> {
+  const names = i.names.join(i18nT('、'));
+  const j = await askJson(i.llm, followupNudgePrompt({ need: NUDGE_NEED_EN[i.type], title: i.title, details: i.details, names, facts: i.facts.join('; ') }), ASK_TIMEOUT_MS);
+  const allowed = tokensOf(i.title, i.details, i.facts.join(' '), names);
+  const reason = guard(textOf(j?.reason, 200), allowed);
+  const message = guard(textOf(j?.message, 300), allowed) || nudgeTemplate(i.type, names, i.title, i.facts.join(i18nT('，')));
+  return { followupId: i.followupId, facts: i.facts, reason, message };
 }
 
 // ─── 一句话建会议：时间、认人、认项目 ───────────────────────────────────────

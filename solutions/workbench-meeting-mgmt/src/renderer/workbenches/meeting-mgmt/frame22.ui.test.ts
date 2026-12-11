@@ -509,13 +509,7 @@ describe('帮助菜单', () => {
 });
 
 // ─────────────────────────────────────────────────────────────
-describe('首页「AI 看看哪些要催」', () => {
-  const RISK = {
-    items: [
-      { taskId: 'tk1', title: '主控芯片到货跟踪', assigneeName: '周婷', score: 9, facts: ['已逾期 3 天', '12 天没更新进度'], reason: '逾期又久没动静', message: '周婷，芯片到货的事这周能给个准信吗？', followupId: 'task_overdue:tk1' },
-      { taskId: 'tk2', title: '接口文档', assigneeName: '赵磊', score: 3, facts: ['进度 20%，时间已过 80%'], reason: '时间快到了', message: '文档进度怎么样了？' },
-    ],
-  };
+describe('首页「催办」确认弹窗（2.4.2 起替代「AI 看看哪些要催」）', () => {
   const mountHome = async (handlers: Handlers, view: MmHomeView) => {
     mmBoot.value = boot('u1', '林晓', { isAdmin: true }) as any;
     setup({ ...homeHandlers(() => view), ...handlers });
@@ -523,71 +517,41 @@ describe('首页「AI 看看哪些要催」', () => {
     await flushPromises();
     return w;
   };
+  it('不再有「AI 看看哪些要催」入口：有待跟进、只有我派出去没办完的任务，都没有', async () => {
+    const tree = [{
+      id: 'p1', name: '一号项目', status: 'active', ownerName: '林晓', isOwner: true, done: 0, total: 1, overdue: 0, note: '',
+      meetings: [], otherTasks: [{ id: 'tk9', title: '某任务', status: 'in_progress', byMe: true } as any],
+    }] as any;
+    for (const view of [homeView({ followups: [follow('x')] }), homeView({ projectTree: tree })]) {
+      const w = await mountHome({}, view);
+      expect(w.find('[data-test="mm-assist-risk-run"]').exists()).toBe(false);
+      expect(w.text()).not.toContain('AI 看看哪些要催');
+      w.unmount();
+      wrappers = [];
+    }
+  });
 
-  it('有待跟进才有入口；催一下 = 原来的 followup.nudge，带上改过的话；不发别的会改数据的动作', async () => {
-    const w = await mountHome({ 'assist.followup.risk': () => RISK, 'followup.nudge': () => ({ ok: true, sent: 1 }) }, homeView({ followups: [follow('x')] }));
-    await w.find('[data-test="mm-assist-risk-run"]').trigger('click');
+  it('催一下 = 原来的 followup.nudge，带上改过的话；起草只调 assist.followup.draft，不发别的会改数据的动作', async () => {
+    const w = await mountHome({
+      'assist.followup.draft': (p: any) => ({ followupId: p.id, facts: ['已逾期 3 天'], reason: '逾期又久没动静。', message: '周婷，芯片到货的事这周能给个准信吗？' }),
+      'followup.nudge': () => ({ ok: true, sent: 1 }),
+    }, homeView({ followups: [follow('x')] }));
+    await w.find('[data-test="mm-follow-nudge-accept_task:x"]').trigger('click');
     await flushPromises();
-    expect(sent('assist.followup.risk')).toEqual([['assist.followup.risk', {}]]);
-    const it1 = w.find('[data-test="mm-assist-risk-item-tk1"]');
-    expect(it1.text()).toContain('主控芯片到货跟踪');
-    expect(it1.text()).toContain('· 周婷');
-    expect(it1.text()).toContain('已逾期 3 天');
-    expect(it1.text()).toContain('逾期又久没动静');
-    const msg = w.find('[data-test="mm-assist-risk-msg-tk1"]');
-    expect((msg.element as HTMLTextAreaElement).value).toBe('周婷，芯片到货的事这周能给个准信吗？');
-    await msg.setValue('周婷，芯片周五前要到，麻烦确认一下');
-    await w.find('[data-test="mm-assist-risk-nudge-tk1"]').trigger('click');
+    expect(sent('assist.followup.draft')).toEqual([['assist.followup.draft', { id: 'accept_task:x' }]]);
+    const dlg = document.body.querySelector('[data-test="mm-nudge-dialog"]') as HTMLElement;
+    const msg = dlg.querySelector('[data-test="mm-nudge-msg"]') as HTMLTextAreaElement;
+    expect(msg.value).toBe('周婷，芯片到货的事这周能给个准信吗？');
+    msg.value = '周婷，芯片周五前要到，麻烦确认一下';
+    msg.dispatchEvent(new Event('input'));
+    (dlg.querySelector('[data-test="mm-nudge-send"]') as HTMLButtonElement).click();
     await flushPromises();
-    expect(sent('followup.nudge')).toEqual([['followup.nudge', { id: 'task_overdue:tk1', note: '周婷，芯片周五前要到，麻烦确认一下' }]]);
-    expect(w.find('[data-test="mm-assist-risk-sent-tk1"]').exists()).toBe(true);
+    expect(sent('followup.nudge')).toEqual([['followup.nudge', { id: 'accept_task:x', note: '周婷，芯片周五前要到，麻烦确认一下' }]]);
     // 只读动作 + 这一条催办，没有别的
-    const readOnly = new Set(['home.get', 'meeting.list', 'task.list', 'assist.followup.risk']);
+    const readOnly = new Set(['home.get', 'meeting.list', 'task.list', 'assist.followup.draft']);
     expect(calls.map((c) => c[0]).filter((a) => !readOnly.has(a))).toEqual(['followup.nudge']);
     // 催完刷新首页
     expect(sent('home.get').length).toBeGreaterThanOrEqual(2);
-  });
-
-  it('对应不上待跟进的那条（没有 followupId）：不能催，只能打开任务', async () => {
-    const w = await mountHome({ 'assist.followup.risk': () => RISK }, homeView({ followups: [follow('x')] }));
-    await w.find('[data-test="mm-assist-risk-run"]').trigger('click');
-    await flushPromises();
-    expect(w.find('[data-test="mm-assist-risk-nudge-tk2"]').exists()).toBe(false);
-    expect(w.find('[data-test="mm-assist-risk-msg-tk2"]').exists()).toBe(false);
-    await w.find('[data-test="mm-assist-risk-open-tk2"]').trigger('click');
-    expect(mmNav.value).toMatchObject({ tab: 'tasks', link: { kind: 'task', id: 'tk2' } });
-    expect(sent('followup.nudge')).toHaveLength(0);
-  });
-
-  it('刚催过（冷却中）：照原样显示原因，可以再试', async () => {
-    const w = await mountHome({
-      'assist.followup.risk': () => RISK,
-      'followup.nudge': () => { throw new Error('刚催过，42 分钟后才能再催'); },
-    }, homeView({ followups: [follow('x')] }));
-    await w.find('[data-test="mm-assist-risk-run"]').trigger('click');
-    await flushPromises();
-    await w.find('[data-test="mm-assist-risk-nudge-tk1"]').trigger('click');
-    await flushPromises();
-    expect(w.find('[data-test="mm-assist-risk-err-tk1"]').text()).toContain('刚催过，42 分钟后才能再催');
-    expect(w.find('[data-test="mm-assist-risk-nudge-tk1"]').attributes('disabled')).toBeUndefined();
-    expect(w.find('[data-test="mm-assist-risk-sent-tk1"]').exists()).toBe(false);
-  });
-
-  it('没有待跟进：只有我派出去、没办完的任务时才给入口；都办完了不给', async () => {
-    const tree = (status: MmTaskView['status'], byMe: boolean) => [{
-      id: 'p1', name: '一号项目', status: 'active', ownerName: '林晓', isOwner: true, done: 0, total: 1, overdue: 0, note: '',
-      meetings: [], otherTasks: [{ id: 'tk9', title: '某任务', status, byMe } as any],
-    }] as any;
-    const w = await mountHome({}, homeView({ projectTree: tree('in_progress', true) }));
-    expect(w.find('[data-test="mm-assist-risk-run"]').exists()).toBe(true);
-    w.unmount();
-    wrappers = [];
-    const w2 = await mountHome({}, homeView({ projectTree: tree('done', true) }));
-    expect(w2.find('[data-test="mm-assist-risk-run"]').exists()).toBe(false);
-    w2.unmount();
-    wrappers = [];
-    const w3 = await mountHome({}, homeView({ projectTree: tree('in_progress', false) }));
-    expect(w3.find('[data-test="mm-assist-risk-run"]').exists()).toBe(false);
   });
 });
 

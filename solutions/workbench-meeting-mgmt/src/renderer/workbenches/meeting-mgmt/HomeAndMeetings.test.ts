@@ -359,12 +359,20 @@ describe('首页', () => {
     expect(mmNav.value.link).toEqual({ kind: 'task', id: 'obj-x' });
   });
 
-  it('催办：发 followup.nudge（不顺带打开对象页）→ 提示已催谁 → 重新拉首页；冷却中按钮置灰写「已催办」并说多久后能再催', async () => {
+  /** 催办确认弹窗（Teleport 到 body） */
+  const nudgeDlg = (): DOMWrapper<HTMLElement> | null => {
+    const el = document.body.querySelector('[data-test="mm-nudge-dialog"]') as HTMLElement | null;
+    return el ? new DOMWrapper(el) : null;
+  };
+  const DRAFT = (id: string) => ({ followupId: id, facts: ['已过截止日 12 天还没接收'], reason: '已过截止日 12 天仍未接收，存在逾期风险。', message: '周婷你好，这条任务麻烦抽空接收一下。' });
+
+  it('催办（2.4.2）：先弹确认窗，AI 按这件事起草的话放在输入框里、可以改；点「催一下」才发 followup.nudge（带改过的话、不顺带打开对象页）→ 提示已催谁 → 重新拉首页；冷却中按钮置灰写「已催办」并说多久后能再催', async () => {
     bootAs('u1', '林晓', true);
     let nudged = false;
     const later = Date.now() + 45 * 60_000;
     const { calls } = setup({
       'home.get': () => homeView({ followups: [follow('x', 'accept_task', 'week', nudged ? { nudge: { at: Date.now(), byName: '林晓', count: 1 }, nextNudgeAt: later } : {})] }),
+      'assist.followup.draft': (p) => DRAFT(p.id),
       'followup.nudge': () => { nudged = true; return { ok: true, sent: 1, nextNudgeAt: later }; },
     });
     const w = mountIt(HomeTab);
@@ -374,33 +382,137 @@ describe('首页', () => {
     expect(btn().attributes('title')).toContain('周婷');
     await btn().trigger('click');
     await flushPromises();
-    expect(calls.filter(([a]) => a === 'followup.nudge')).toEqual([['followup.nudge', { id: 'accept_task:x' }]]);
+    // 还没发：先弹窗、AI 先起草
+    expect(calls.filter(([a]) => a === 'followup.nudge')).toEqual([]);
+    expect(calls.filter(([a]) => a === 'assist.followup.draft')).toEqual([['assist.followup.draft', { id: 'accept_task:x' }]]);
+    const d = nudgeDlg()!;
+    expect(d).not.toBeNull();
+    expect(d.attributes('aria-modal')).toBe('true');
+    expect(d.text()).toContain('F-x');
+    expect(d.text()).toContain('周婷');
+    expect(d.find('[data-test="mm-nudge-facts"]').text()).toContain('已过截止日 12 天还没接收');
+    expect(d.find('[data-test="mm-nudge-reason"]').text()).toBe('已过截止日 12 天仍未接收，存在逾期风险。');
+    const msg = d.find('[data-test="mm-nudge-msg"]');
+    expect((msg.element as HTMLTextAreaElement).value).toBe('周婷你好，这条任务麻烦抽空接收一下。');
+    await msg.setValue('周婷你好，今天下班前接收一下，谢谢。');
+    await d.find('[data-test="mm-nudge-send"]').trigger('click');
+    await flushPromises();
+    expect(calls.filter(([a]) => a === 'followup.nudge')).toEqual([['followup.nudge', { id: 'accept_task:x', note: '周婷你好，今天下班前接收一下，谢谢。' }]]);
+    expect(nudgeDlg()).toBeNull();
     expect(mmNav.value.link).toBeUndefined();
     expect(calls.filter(([a]) => a === 'home.get')).toHaveLength(2);
     expect(w.find('[data-test="mm-follow-done"]').text()).toContain('已催办 周婷');
     expect(btn().text()).toBe('已催办');
     expect(btn().attributes('disabled')).toBeDefined();
     expect(btn().attributes('title')).toMatch(/45 分钟后可以再催|44 分钟后可以再催/);
-    // 置灰时点了也不发
+    // 置灰时点了也不弹、不发
     await btn().trigger('click');
     await flushPromises();
+    expect(nudgeDlg()).toBeNull();
     expect(calls.filter(([a]) => a === 'followup.nudge')).toHaveLength(1);
+    expect(calls.filter(([a]) => a === 'assist.followup.draft')).toHaveLength(1);
     expect(w.find('[data-test="mm-follow-nudged-accept_task:x"]').text()).toContain('已催办 1 次');
+    // 首页不再有「AI 看看哪些要催」
+    expect(w.text()).not.toContain('AI 看看哪些要催');
+    expect(w.find('[data-test="mm-assist-risk-run"]').exists()).toBe(false);
   });
 
-  it('催办失败（比如对方刚处理完）：显示原因，不显示成功提示', async () => {
+  it('催办弹窗：起草时输入框和「催一下」先不让点；取消 / Esc / 点遮罩都不发；AI 起草失败就说明原因、留空让人自己写，照样能发', async () => {
+    bootAs('u1', '林晓', true);
+    let release: (v: unknown) => void = () => {};
+    let draftFails = false;
+    const { calls } = setup({
+      'home.get': () => homeView({ followups: [follow('x', 'speech_confirm', 'week')] }),
+      'assist.followup.draft': (p) => (draftFails ? Promise.reject(new Error('这件事已经处理完或不归你跟进了，刷新看看')) : new Promise((r) => { release = () => r(DRAFT(p.id)); })),
+      'followup.nudge': () => ({ ok: true, sent: 1 }),
+    });
+    const w = mountIt(HomeTab);
+    await flushPromises();
+    const open = async () => { await w.find('[data-test="mm-follow-nudge-speech_confirm:x"]').trigger('click'); await flushPromises(); };
+    await open();
+    let d = nudgeDlg()!;
+    expect(d.find('[data-test="mm-nudge-busy"]').exists()).toBe(true);
+    expect(d.find('[data-test="mm-nudge-msg"]').attributes('disabled')).toBeDefined();
+    expect(d.find('[data-test="mm-nudge-send"]').attributes('disabled')).toBeDefined();
+    release(null);
+    await flushPromises();
+    expect(d.find('[data-test="mm-nudge-busy"]').exists()).toBe(false);
+    expect(d.find('[data-test="mm-nudge-send"]').attributes('disabled')).toBeUndefined();
+    await d.find('[data-test="mm-nudge-cancel"]').trigger('click');
+    await flushPromises();
+    expect(nudgeDlg()).toBeNull();
+    // Esc
+    await open();
+    release(null);
+    await flushPromises();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await flushPromises();
+    expect(nudgeDlg()).toBeNull();
+    // 在输入框里按下、拖到遮罩上松手（拖选文字）：不关，改过的话还在
+    await open();
+    release(null);
+    await flushPromises();
+    await nudgeDlg()!.find('[data-test="mm-nudge-msg"]').setValue('我自己改的话');
+    await nudgeDlg()!.find('[data-test="mm-nudge-msg"]').trigger('mousedown');
+    await nudgeDlg()!.trigger('mouseup');
+    await nudgeDlg()!.trigger('click');
+    await flushPromises();
+    expect(nudgeDlg()).not.toBeNull();
+    expect((nudgeDlg()!.find('[data-test="mm-nudge-msg"]').element as HTMLTextAreaElement).value).toBe('我自己改的话');
+    // 在遮罩上按下、松开 = 点遮罩：关
+    await nudgeDlg()!.trigger('mousedown');
+    await nudgeDlg()!.trigger('mouseup');
+    await flushPromises();
+    expect(nudgeDlg()).toBeNull();
+    expect(calls.filter(([a]) => a === 'followup.nudge')).toEqual([]);
+    // 起草失败：说明原因，输入框留空、能写，写了照样发
+    draftFails = true;
+    await open();
+    d = nudgeDlg()!;
+    expect(d.find('[data-test="mm-nudge-draft-error"]').text()).toContain('已经处理完');
+    const msg = d.find('[data-test="mm-nudge-msg"]');
+    expect((msg.element as HTMLTextAreaElement).value).toBe('');
+    expect(msg.attributes('disabled')).toBeUndefined();
+    await msg.setValue('  请确认一下发言  ');
+    await d.find('[data-test="mm-nudge-send"]').trigger('click');
+    await flushPromises();
+    expect(calls.filter(([a]) => a === 'followup.nudge')).toEqual([['followup.nudge', { id: 'speech_confirm:x', note: '请确认一下发言' }]]);
+  });
+
+  it('催办失败（比如对方刚处理完）：原因写在弹窗里，弹窗不关、改过的话不丢，不显示成功提示', async () => {
     bootAs('u1', '林晓', true);
     setup({
       'home.get': () => homeView({ followups: [follow('x', 'plan_confirm', 'week')] }),
+      'assist.followup.draft': (p) => DRAFT(p.id),
       'followup.nudge': () => { throw new Error('这件事已经处理完或不归你跟进了，刷新看看'); },
     });
     const w = mountIt(HomeTab);
     await flushPromises();
     await w.find('[data-test="mm-follow-nudge-plan_confirm:x"]').trigger('click');
     await flushPromises();
-    expect(w.find('[data-test="mm-follow-error"]').text()).toContain('已经处理完');
+    const d = nudgeDlg()!;
+    await d.find('[data-test="mm-nudge-msg"]').setValue('改过的话');
+    await d.find('[data-test="mm-nudge-send"]').trigger('click');
+    await flushPromises();
+    expect(nudgeDlg()).not.toBeNull();
+    expect(d.find('[data-test="mm-nudge-error"]').text()).toContain('已经处理完');
+    expect((d.find('[data-test="mm-nudge-msg"]').element as HTMLTextAreaElement).value).toBe('改过的话');
     expect(w.find('[data-test="mm-follow-done"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-follow-nudge-plan_confirm:x"]').attributes('disabled')).toBeUndefined();
+  });
+
+  it('2.4.2：待处理、待跟进的筛选都在标题行最右边（和标题同一行），不再单独占一行', async () => {
+    bootAs('u1', '林晓', true);
+    setup({ 'home.get': () => homeView({ followups: [follow('x', 'accept_task', 'week')] }) });
+    const w = mountIt(HomeTab);
+    await flushPromises();
+    for (const [card, scope] of [['mm-home-todos', 'mm-todo-scope'], ['mm-home-followups', 'mm-follow-scope']] as const) {
+      const head = w.find(`[data-test="${card}"] > header.mm-card__head`);
+      expect(head.classes()).not.toContain('mm-card__head--col');
+      const kids = [...head.element.children] as HTMLElement[];
+      expect(kids.map((k) => k.className)).toEqual(['mm-card__title', 'mm-card__bar']);
+      expect(kids[1]!.querySelector(`[data-test="${scope}"]`)).not.toBeNull();
+    }
   });
 
   it('待跟进也能按项目筛选，和待处理的筛选互不影响', async () => {
@@ -1098,7 +1210,7 @@ describe('会议详情', () => {
 });
 
 describe('会议列表', () => {
-  it('四个筛选各拉一次算计数；「需要我处理」分组；默认选中第一条需要我处理的', async () => {
+  it('四个筛选各拉一次算计数；「需要我处理」分组；默认选中列表里排第一的（2.4.2「默认选择第一个」：正在处理的那组在最上面）', async () => {
     bootAs('u1', '李娜');
     const cards = [
       { id: 'm2', title: '华东扩产专题会', projectName: '华东', time: 0, status: 'processing', needsMe: false },
@@ -1121,7 +1233,9 @@ describe('会议列表', () => {
     const kids = [...head.element.children];
     expect(kids.indexOf(head.find('.mm-chips').element)).toBeLessThan(kids.indexOf(head.find('.mm-search').element));
     expect(w.find('[data-test="mm-meeting-filter-all"]').attributes('aria-pressed')).toBe('true');
-    expect(w.find('[data-test="mm-meeting-m1"]').classes()).toContain('on');
+    expect(w.findAll('.mm-mcard')[0]!.attributes('data-test')).toBe('mm-meeting-m2');
+    expect(w.find('[data-test="mm-meeting-m2"]').classes()).toContain('on');
+    expect(w.find('[data-test="mm-meeting-m1"]').classes()).not.toContain('on');
     expect(w.find('[data-test="mm-meeting-detail"]').exists()).toBe(true);
     // 列表和详情各自滚：网格拿到两栏高度（usePaneFit，和系统设置页共用）
     expect(parseInt((w.find('.mm-meetings__grid').element as HTMLElement).style.getPropertyValue('--mm-pane-h'), 10)).toBeGreaterThanOrEqual(480);
@@ -1155,9 +1269,9 @@ describe('会议列表', () => {
     expect(w.find('[data-test="mm-meeting-list-fold"]').exists()).toBe(true);
     await w.find('[data-test="mm-meeting-list-fold"]').trigger('click');
     expect(listShown()).toBe(false);
-    // 换会议：上一场的状态不带过来
+    // 换会议：上一场的状态不带过来（默认选中的是排第一的 m2，换到 m1）
     await w.find('[data-test="mm-meeting-list-expand"]').trigger('click');
-    await w.find('[data-test="mm-meeting-m2"]').trigger('click');
+    await w.find('[data-test="mm-meeting-m1"]').trigger('click');
     await flushPromises();
     expect(listShown()).toBe(true);
     expect(w.find('[data-test="mm-meeting-list-fold"]').exists()).toBe(false);

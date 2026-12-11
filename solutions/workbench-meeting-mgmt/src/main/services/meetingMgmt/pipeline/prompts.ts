@@ -526,6 +526,30 @@ export function followupRiskPrompt(i: { tasks: string }): string {
 }
 
 /**
+ * kind = followup-nudge（assist.followup.draft）：首页「待跟进」点「催办」时，给这一件事起草催办的话（事实由代码算好）。
+ * 模型返回：{ "reason": <一句话判断>, "message": <给等着处理的人的催办话术> }
+ */
+export function followupNudgePrompt(i: { need: string; title: string; details: string; names: string; facts: string }): string {
+  return [
+    assistMarker('followup-nudge'),
+    'You help someone nudge colleagues about one item they are waiting on. The facts were computed by the system.',
+    'Write:',
+    '- "reason": one sentence on why this needs a nudge now, based only on the facts.',
+    '- "message": a short, polite nudge (1-2 sentences) addressed to the people below by name, saying what is needed from them. Do not blame or threaten.',
+    'Do not write numbers or dates that are not given below. Write in the language of the item title.',
+    '',
+    'Output: ONLY a JSON object, no markdown fence:',
+    '{ "reason": <string>, "message": <string> }',
+    '',
+    `What is needed from them: ${i.need}`,
+    `Item: ${i.title}`,
+    `Details: ${i.details || '-'}`,
+    `Waiting on: ${i.names}`,
+    `Facts: ${i.facts || '(none)'}`,
+  ].join('\n');
+}
+
+/**
  * kind = meeting-draft（assist.meeting.draft）：一句话建会议。模型只抽取原话，时间换算、认人、认项目都由代码做。
  * 模型返回：{ "title": <会议主题>, "time": <原话里说时间的词，如「明天下午三点」，没说就 "">, "host": <另指定的主持人原话名字或 "">,
  *            "people": [<参会人名字，原样>], "projects": [<项目名，原样>] }

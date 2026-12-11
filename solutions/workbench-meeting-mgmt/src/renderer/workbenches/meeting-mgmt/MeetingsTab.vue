@@ -185,8 +185,6 @@ const deletingId = ref('');
 const error = ref('');
 const createOpen = ref(false);
 const selectedId = ref(lastMeetingId.value);
-/** 在看列表（点了顶部「会议」页签 / 返回到列表）：不自动选中会议 */
-const listMode = ref(false);
 const focus = ref<{ tab?: string; anchor?: string; seq: number } | null>(null);
 const detailRef = ref<{ refresh?: () => Promise<void> } | null>(null);
 const lists = reactive<Record<Filter, MmMeetingCard[]>>({ all: [], todo: [], processing: [], final: [] });
@@ -239,11 +237,10 @@ async function refreshList(): Promise<void> {
     for (const id of Object.keys(liveProc)) if (!lists.all.some((c) => c.id === id && c.status === 'processing')) delete liveProc[id];
     error.value = '';
     loadedOnce.value = true;
-    if (listMode.value) return;
     const lost = !lists.all.some((c) => c.id === selectedId.value) && !query && selectedId.value !== navPinnedId;
     if (!selectedId.value || lost) {
-      const pick = lists.all.find((c) => c.needsMe) || lists.all[0];
-      if (pick) select(pick.id);
+      const pick = firstShownId();
+      if (pick) select(pick);
       else selectedId.value = '';
     }
   } catch (e) {
@@ -259,16 +256,25 @@ async function refresh(): Promise<void> {
 function select(id: string): void {
   // 换了会议：上一次从链接带来的「定位到某环节 / 段落」不再适用
   if (id !== selectedId.value) focus.value = null;
-  listMode.value = false;
   selectedId.value = id;
   lastMeetingId.value = id;
 }
-/** 回到列表：不选中会议 */
-function deselect(): void {
-  listMode.value = true;
+/**
+ * 列表里排第一的会议（按当前的筛选、排序，和左边看到的顺序一样）。
+ * 2.4.2（用户 2026-12-11「默认选择第一个」）：没指定会议时（进会议页、点顶部「会议」页签、返回到列表）默认选中它，
+ * 右边不再空着「选择左侧的会议查看详情」；列表是空的才显示那句。
+ */
+function firstShownId(): string {
+  for (const g of grouped.value) if (g.items[0]) return g.items[0].id;
+  return '';
+}
+function selectFirst(): void {
   focus.value = null;
   navPinnedId = '';
-  selectedId.value = '';
+  const id = firstShownId();
+  if (id) select(id);
+  // 列表还没拉回来：先空着，拉回来后 refreshList 选第一个
+  else selectedId.value = '';
 }
 watch(selectedId, (id) => { if (!id) emit('role', ''); });
 /** 外壳的「返回」靠它记来路：选中会议 = 正在看这场会议；没选中 = 在看列表 */
@@ -334,14 +340,14 @@ async function removeMeeting(c: MmMeetingCard): Promise<void> {
 
 /**
  * 导航到会议页签：
- * - 不带对象（点顶部「会议」页签、返回到列表）：回到列表，不选中会议；
+ * - 不带对象（点顶部「会议」页签、返回到列表）：选中列表里排第一的会议（2.4.2 起；原来是不选中）；
  * - 带会议（首页待办 / 通知 / 别处的关联）：选中它，执行方案类落到「方案」环节；
  *   这场会议被当前筛选 / 搜索挡住时清掉筛选，「返回」带回来的不清（筛选原样保留）。
  */
 function applyNav(): void {
   const nav = mmNav.value;
   if (nav.tab !== 'meetings') return;
-  if (!nav.link) { deselect(); return; }
+  if (!nav.link) { selectFirst(); return; }
   if (nav.link.kind !== 'meeting' && nav.link.kind !== 'meeting_plan') return;
   if (!nav.back && !lists.all.some((c) => c.id === nav.link!.id)) clearFilters();
   navPinnedId = nav.link.id;

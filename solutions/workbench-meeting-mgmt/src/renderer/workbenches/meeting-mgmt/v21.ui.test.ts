@@ -315,13 +315,13 @@ describe('任务详情：三个角色、进展审批、附件、改关联', () =
     expect(c.w.find('[data-test="mm-td-start"]').text()).toBe('2026-12-20');
   });
 
-  it('三个角色都显示；没挂项目 / 会议写明「未挂项目 / 未关联会议」', async () => {
+  it('三个角色都显示；没挂项目 / 会议写「-」（2.4.2）', async () => {
     const { w } = setup('u5', { progress: true });
     await flushPromises();
     expect(w.find('[data-test="mm-td-meta-lead"]').text()).toContain('周婷');
     expect(w.find('[data-test="mm-td-meta-exec"]').text()).toContain('何静');
-    expect(w.find('[data-test="mm-td-project"]').text()).toContain('未挂项目');
-    expect(w.find('[data-test="mm-td-meeting"]').text()).toContain('未关联会议');
+    expect(w.find('[data-test="mm-td-project"]').text().trim()).toBe('-');
+    expect(w.find('[data-test="mm-td-meeting"]').text().trim()).toBe('-');
   });
 
   it('部门负责人看到待审批卡（附件、链接都在）：批准 → task.progress.review approve', async () => {
@@ -384,27 +384,52 @@ describe('任务详情：三个角色、进展审批、附件、改关联', () =
     expect(p.files[0]).toBe('/tmp/f1.txt');
   });
 
-  it('任务负责人改关联：可以挂上项目和会议', async () => {
+  it('任务负责人改关联（2.4.2）：没有「修改关联」按钮 / 表单；点字段值下拉，选了就存（只改选的那一个）', async () => {
     const { w, sent } = setup('u2', { link: true, assign: true });
     await flushPromises();
-    await w.find('[data-test="mm-td-link-edit"]').trigger('click');
-    await flushPromises();
-    // 2.3.0：项目 / 会议是能按名称搜索的下拉（OptionSelect），选项浮层在 body 上
-    for (const [tid, id] of [['mm-link-project', 'p1'], ['mm-link-meeting', 'm1']] as const) {
-      await w.find(`[data-test="${tid}"]`).trigger('focus');
+    expect(w.find('[data-test="mm-td-link-edit"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-form-link"]').exists()).toBe(false);
+    for (const [field, id, want] of [
+      ['mm-td-project-field', 'p1', { id: 't1', projectId: 'p1', meetingId: '' }],
+      ['mm-td-meeting-field', 'm1', { id: 't1', projectId: '', meetingId: 'm1' }],
+    ] as const) {
+      expect(w.find(`[data-test="${field}-value"]`).text()).toBe('-');
+      await w.find(`[data-test="${field}-value"]`).trigger('click');
       await flushPromises();
-      (document.body.querySelector(`[data-test="${tid}-opt-${id}"]`) as HTMLElement).click();
+      (document.body.querySelector(`[data-test="${field}-opt-${id}"]`) as HTMLElement).click();
       await flushPromises();
+      // 单选：选完菜单收起
+      expect(document.body.querySelector(`[data-test="${field}-menu"]`)).toBeNull();
+      expect(sent('task.link').at(-1)).toEqual(want);
     }
-    await w.find('[data-test="mm-link-submit"]').trigger('click');
-    await flushPromises();
-    expect(sent('task.link')[0]).toEqual({ id: 't1', projectId: 'p1', meetingId: 'm1' });
+    expect(sent('task.link')).toHaveLength(2);
   });
 
-  it('不能改关联的人看不到「修改关联」', async () => {
+  it('改关联不打断正在填的表单；选的和现在的一样就不保存', async () => {
+    const { w, sent } = setup('u2', { link: true, assign: true });
+    await flushPromises();
+    await w.find('[data-test="mm-task-assign"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="mm-form-assign"]').exists()).toBe(true);
+    await w.find('[data-test="mm-td-project-field-value"]').trigger('click');
+    await flushPromises();
+    (document.body.querySelector('[data-test="mm-td-project-field-opt-none"]') as HTMLElement).click();
+    await flushPromises();
+    expect(sent('task.link')).toHaveLength(0);
+    await w.find('[data-test="mm-td-project-field-value"]').trigger('click');
+    await flushPromises();
+    (document.body.querySelector('[data-test="mm-td-project-field-opt-p1"]') as HTMLElement).click();
+    await flushPromises();
+    expect(sent('task.link')).toHaveLength(1);
+    expect(w.find('[data-test="mm-form-assign"]').exists()).toBe(true);
+  });
+
+  it('不能改关联的人：字段只显示值（没有下拉）', async () => {
     const { w } = setup('u5', { progress: true });
     await flushPromises();
     expect(w.find('[data-test="mm-td-link-edit"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-td-project-field-value"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-td-meeting-field-value"]').exists()).toBe(false);
   });
 });
 

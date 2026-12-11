@@ -34,7 +34,8 @@
       <div class="mm-home__duo">
       <!-- 第 1 层 · 待处理：轮到我做的事，按紧急程度拆开；可按具体项目 / 会议筛选 -->
       <section ref="todoEl" class="mm-card l1" data-test="mm-home-todos">
-        <header class="mm-card__head mm-card__head--col">
+        <!-- 2.4.2：筛选挪到标题行最右边（窄了自己换到下一行、仍靠右） -->
+        <header class="mm-card__head">
           <div class="mm-card__title">
             <span class="mm-card__ico brand" aria-hidden="true"><i class="ri-checkbox-circle-line"></i></span>
             <h3>{{ $t('待处理') }}</h3>
@@ -87,7 +88,7 @@
 
       <!-- 第 2 层 · 待跟进：我派发出去、等别人处理的事（主持人 → 发言人 / 任务负责人；任务负责人 → 部门负责人），可以催办 -->
       <section ref="followEl" class="mm-card l2" data-test="mm-home-followups">
-        <header class="mm-card__head mm-card__head--col">
+        <header class="mm-card__head">
           <div class="mm-card__title">
             <span class="mm-card__ico warn" aria-hidden="true"><i class="ri-send-plane-line"></i></span>
             <h3>{{ $t('待跟进') }}</h3>
@@ -96,19 +97,9 @@
           </div>
           <div class="mm-card__bar">
             <ScopeSelect v-model="followScope" :items="allFollowups" test-id="mm-follow-scope" />
-            <span class="mm-grow"></span>
-            <button
-              v-if="showRisk && !riskOpen"
-              type="button"
-              class="mm-btn sm soft"
-              data-test="mm-assist-risk-run"
-              @click="openRisk"
-            ><i class="ri-sparkling-2-line" aria-hidden="true"></i>{{ $t('AI 看看哪些要催') }}</button>
           </div>
         </header>
-        <FollowRiskAssist v-if="riskOpen" :key="riskKey" @close="riskOpen = false" @nudged="onRiskNudged" />
-        <p v-if="nudgeError" class="ss-note danger" data-test="mm-follow-error"><i class="ri-error-warning-line"></i><span>{{ nudgeError }}</span></p>
-        <p v-else-if="nudgeDone" class="ss-note" data-test="mm-follow-done"><i class="ri-check-line"></i><span>{{ nudgeDone }}</span></p>
+        <p v-if="nudgeDone" class="ss-note" data-test="mm-follow-done"><i class="ri-check-line"></i><span>{{ nudgeDone }}</span></p>
         <div v-if="!followGroups.length" class="mm-empty" data-test="mm-follow-empty">
           <i class="ri-check-double-line" aria-hidden="true"></i>
           <div class="mm-empty__body">
@@ -145,7 +136,7 @@
                   type="button"
                   class="mm-btn sm"
                   :class="cooling(f) ? '' : f.urgency === 'urgent' ? 'primary' : 'soft'"
-                  :disabled="cooling(f) || !!nudging[f.id]"
+                  :disabled="cooling(f)"
                   :title="nudgeTitle(f)"
                   :data-test="`mm-follow-nudge-${f.id}`"
                   @click.stop="nudge(f)"
@@ -221,6 +212,7 @@
     <MeetingCreateDialog v-if="meetingOpen" @close="meetingOpen = false" @created="onMeetingCreated" />
     <TaskCreateDialog v-if="taskOpen" @close="taskOpen = false" @created="onTaskCreated" />
     <ProjectCreateDialog v-if="projectOpen" :open="projectOpen" @close="projectOpen = false" @created="onProjectCreated" />
+    <NudgeDialog v-if="nudgeTarget" :key="nudgeTarget.id" :followup="nudgeTarget" @close="nudgeTarget = null" @sent="onNudgeSent" />
   </div>
 </template>
 
@@ -228,7 +220,7 @@
 /**
  * 会议智能管理 · 首页。
  * 2.2.0 信息组织：最上面「从这里开始」（StartGuide：主线 + 起步入口；还没有会议和任务时展开，之后收成一行），
- * 下面三层分量依次递减 —— 第 1 层 待处理（轮到我，最醒目）、第 2 层 待跟进（等别人，可催办、可让 AI 看看哪些要催）、
+ * 下面三层分量依次递减 —— 第 1 层 待处理（轮到我，最醒目）、第 2 层 待跟进（等别人，可催办）、
  * 第 3 层 我的项目（每个项目一行，点「展开」才看它的会议与进展，不再默认嵌三层）。空状态都写清这里会出现什么，并给一个入口。
  * 1. 待处理：轮到我做的事，按待办紧急程度拆开（不折叠；24 小时内新到的排在本类最前、标「新」）；可按具体项目、会议筛选。
  * 2. 待跟进：我派发出去、等别人处理的事（发言确认、方案确认、任务接收、异议驳回待回应、逾期、该更新进度），能催办；同样可筛选。
@@ -236,8 +228,10 @@
  * 筛选、起步区和项目的展开状态放在 mmViewState：点进对象再「返回」时还在。
  * 2.3.0（用户 2026-12-09）：顶上加一排指标卡；待处理、待跟进左右并排、各自滚动（不再上下排、右边空一大片）；
  * 不再每类只露 3 条、其余折叠 —— 刚收到的会被折进「展开其余」，要等到逾期才被看见。24 小时内新到的标「新」、排在组内最前。
+ * 2.4.2（用户 2026-12-11）：两栏的项目 / 会议筛选挪到标题行最右边；去掉「AI 看看哪些要催」，改成每条「催办」先弹确认窗：
+ * AI 按这件事起草催办的话（可以改），点「催一下」才发（NudgeDialog；发还是原来的 followup.nudge）。
  */
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { MmFollowup, MmHomeView, MmProject, MmTaskView, MmTreeProject } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { PROJECT_STATUS_LABEL, TODO_ACTION_LABEL, errorMessage, fmtAgo, goTab, mm, mmBoot, mmViewState, openLink } from './shared';
@@ -245,7 +239,7 @@ import { TODO_MODULE_LABEL, applyScope, groupFollowups, groupTodosByUrgency, hom
 import ProjectColumns from './ProjectColumns.vue';
 import ScopeSelect from './ScopeSelect.vue';
 import StartGuide from './StartGuide.vue';
-import FollowRiskAssist from './FollowRiskAssist.vue';
+import NudgeDialog from './NudgeDialog.vue';
 import TermTip from './TermTip.vue';
 import MeetingCreateDialog from './MeetingCreateDialog.vue';
 import TaskCreateDialog from './TaskCreateDialog.vue';
@@ -388,28 +382,13 @@ function onProjectCreated(p: MmProject): void {
   else void refresh();
 }
 
-// ── AI 看看哪些要催（只出建议；「催一下」走原来的 followup.nudge）──
-/** 有待跟进，或者我是任务负责人、手上有派出去还没办完的任务 */
-const showRisk = computed(() => allFollowups.value.length > 0 || tree.value.some((p) => [...(p.meetings ?? []).flatMap((m) => m.tasks ?? []), ...(p.otherTasks ?? [])]
-  .some((t) => t.byMe && t.status !== 'done' && t.status !== 'cancelled')));
-const riskOpen = ref(false);
-const riskKey = ref(0);
-function openRisk(): void {
-  riskKey.value += 1;
-  riskOpen.value = true;
-}
-function onRiskNudged(): void {
-  now.value = Date.now();
-  void refresh();
-}
-
 // ── 催办 ───────────────────────────────────────────
 
 /** 冷却按「现在」算：每 30 秒走一次，冷却到点按钮自己恢复 */
 const now = ref(Date.now());
 let tick: ReturnType<typeof setInterval> | null = null;
-const nudging = reactive<Record<string, boolean>>({});
-const nudgeError = ref('');
+/** 正在催的那件事（催办确认弹窗开着） */
+const nudgeTarget = ref<MmFollowup | null>(null);
 const nudgeDone = ref('');
 let doneTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -421,23 +400,18 @@ function nudgeTitle(f: MmFollowup): string {
   if (cooling(f)) return i18nT('刚催过，{n} 分钟后可以再催', { n: Math.max(1, Math.ceil((f.nextNudgeAt! - now.value) / 60_000)) });
   return i18nT('给 {p0} 发一条催办（系统内通知；接了企微也推卡片）', { p0: targetNames(f) });
 }
-async function nudge(f: MmFollowup): Promise<void> {
-  if (cooling(f) || nudging[f.id]) return;
-  nudging[f.id] = true;
-  nudgeError.value = '';
-  try {
-    await mm('followup.nudge', { id: f.id });
-    nudgeDone.value = i18nT('已催办 {p0}：{p1}', { p0: targetNames(f), p1: f.title });
-    if (doneTimer) clearTimeout(doneTimer);
-    doneTimer = setTimeout(() => { nudgeDone.value = ''; }, 5000);
-    now.value = Date.now();
-    await refresh();
-  } catch (e) {
-    nudgeDone.value = '';
-    nudgeError.value = errorMessage(e);
-  } finally {
-    nudging[f.id] = false;
-  }
+/** 点「催办」：先弹确认窗（AI 起草的话可以改），点「催一下」才发 */
+function nudge(f: MmFollowup): void {
+  if (cooling(f)) return;
+  nudgeTarget.value = f;
+}
+async function onNudgeSent(f: MmFollowup): Promise<void> {
+  nudgeTarget.value = null;
+  nudgeDone.value = i18nT('已催办 {p0}：{p1}', { p0: targetNames(f), p1: f.title });
+  if (doneTimer) clearTimeout(doneTimer);
+  doneTimer = setTimeout(() => { nudgeDone.value = ''; }, 5000);
+  now.value = Date.now();
+  await refresh();
 }
 
 watch(() => homeRoleLabel(home.value), (r) => { if (r) emit('role', r); }, { immediate: true });
@@ -495,9 +469,8 @@ defineExpose({ refresh });
 }
 .mm-card.l3 .mm-card__head h3 { font-size: 15px; font-weight: 650; }
 .mm-card__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 30px; min-width: 0; }
-.mm-card__head--col { display: grid; gap: 8px; }
 .mm-card__title { display: flex; align-items: center; gap: 8px; min-height: 24px; min-width: 0; }
-.mm-card__bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: var(--mm-ctl-h-sm, 30px); min-width: 0; }
+.mm-card__bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: var(--mm-ctl-h-sm, 30px); min-width: 0; margin-inline-start: auto; }
 .mm-card__head h3 { margin: 0; font-size: 15.5px; font-weight: 700; letter-spacing: -.015em; color: var(--color-text-primary); white-space: nowrap; }
 .mm-card__head .ss-link { display: inline-flex; align-items: center; gap: 2px; font-size: 12.5px; }
 /* 去掉花哨彩色方底图标框，改为简洁原生图标 */

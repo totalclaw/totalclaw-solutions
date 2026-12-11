@@ -80,6 +80,7 @@
 .mm-tdd,
 .mm-cd,
 .mm-sad,
+.mm-ndg,
 .mm-sw2,
 .mm-psup,
 .mm-fm-pop,
@@ -94,7 +95,7 @@
 /* ═══════════════════════════════════════════════════════════════
    一、统一按钮系统（工作台 + 全部弹窗 / 浮层）
    ═══════════════════════════════════════════════════════════════ */
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.ss-btn, .mm-btn) {
   display: inline-flex;
   align-items: center;
@@ -121,7 +122,7 @@
     opacity var(--mm-t-fast) ease;
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.ss-btn, .mm-btn).sm {
   height: var(--mm-ctl-h-sm);
   padding: 0 11px;
@@ -129,26 +130,26 @@
   border-radius: var(--mm-ctl-r-sm);
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.ss-btn, .mm-btn) i {
   font-size: 15px;
   line-height: 1;
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.ss-btn, .mm-btn):hover:where(:not(:disabled)) {
   border-color: color-mix(in srgb, var(--color-brand) 46%, var(--color-border));
   background: color-mix(in srgb, var(--color-brand) 4.5%, var(--color-bg-card));
   color: var(--color-brand);
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.ss-btn, .mm-btn):focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.ss-btn, .mm-btn).primary {
   background: var(--color-brand);
   border-color: var(--color-brand);
@@ -156,7 +157,7 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 1px 2px color-mix(in srgb, var(--color-brand) 28%, transparent);
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.ss-btn, .mm-btn).primary:hover:where(:not(:disabled)) {
   background: var(--color-brand-hover, var(--color-brand));
   border-color: var(--color-brand-hover, var(--color-brand));
@@ -165,7 +166,7 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 4px 12px color-mix(in srgb, var(--color-brand) 30%, transparent);
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.ss-btn, .mm-btn).soft {
   background: color-mix(in srgb, var(--color-brand) 7%, var(--color-bg-card));
   border-color: color-mix(in srgb, var(--color-brand) 26%, var(--color-border));
@@ -173,27 +174,27 @@
   box-shadow: none;
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.ss-btn, .mm-btn).soft:hover:where(:not(:disabled)) {
   background: color-mix(in srgb, var(--color-brand) 13%, var(--color-bg-card));
   border-color: color-mix(in srgb, var(--color-brand) 44%, var(--color-border));
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.ss-btn, .mm-btn).danger {
   color: var(--color-danger);
   border-color: color-mix(in srgb, var(--color-danger) 36%, var(--color-border));
   background: var(--color-bg-card);
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.ss-btn, .mm-btn).danger:hover:where(:not(:disabled)) {
   border-color: var(--color-danger);
   background: color-mix(in srgb, var(--color-danger) 7%, var(--color-bg-card));
   color: var(--color-danger);
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.ss-btn, .mm-btn).ghost {
   background: transparent;
   border-color: transparent;
@@ -201,14 +202,14 @@
   color: var(--color-text-secondary);
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.ss-btn, .mm-btn).ghost:hover:where(:not(:disabled)) {
   background: var(--color-bg-hover);
   border-color: transparent;
   color: var(--color-text-primary);
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.ss-btn, .mm-btn):disabled {
   opacity: .48;
   cursor: not-allowed;
@@ -217,7 +218,7 @@
 }
 
 /* 轻量文字链接按钮统一焦点与下划线间距 */
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-fm-pop, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-fm-pop, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   .ss-link {
   font-weight: 500;
   text-underline-offset: 3px;
@@ -225,15 +226,15 @@
   transition: color var(--mm-t-fast) ease, opacity var(--mm-t-fast) ease;
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-fm-pop, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-fm-pop, .mm-tour, .mm-mob, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   .ss-link:focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }
 
 /* 所有可按压控件的统一物理微缩反馈（Emil Kowalski） */
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-fm-pop, .mm-tour, .mm-mob, .mm-mob-modal, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
-  :is(.ss-btn, .mm-btn, .mm-op, .mm-icon-btn, .mm-chip, .mm-seg button, .mm-seg-switch button, .mm-gantt__scale button, .mm-plan__dtab, .mm-sa__modes button, .mm-fm__trigger, .mm-linkchip, .mm-objchip, .mm-backrow__btn, .mm-projects__back, .mm-pchat__qbtn, .mm-cite, .mm-cd__x, .mm-sad__x, .mm-psup__x, .mm-mob-modal__close, .mm-min__more, .mm-sv__more, .mm-prp__nav):active:where(:not(:disabled)) {
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-fm-pop, .mm-tour, .mm-mob, .mm-mob-modal, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+  :is(.ss-btn, .mm-btn, .mm-op, .mm-icon-btn, .mm-chip, .mm-seg button, .mm-seg-switch button, .mm-gantt__scale button, .mm-plan__dtab, .mm-sa__modes button, .mm-fm__trigger, .mm-linkchip, .mm-objchip, .mm-backrow__btn, .mm-projects__back, .mm-pchat__qbtn, .mm-cite, .mm-cd__x, .mm-sad__x, .mm-ndg__x, .mm-psup__x, .mm-mob-modal__close, .mm-min__more, .mm-sv__more, .mm-prp__nav):active:where(:not(:disabled)) {
   transform: scale(0.97);
 }
 
@@ -241,7 +242,7 @@
    二、统一输入框、下拉框、文本域与复合搜索框系统
    （用 :where() 控制选择器优先级，避免压过下方的文本域 / 下拉框 / 聚焦态覆写）
    ═══════════════════════════════════════════════════════════════ */
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :where(
     .ss-field input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(.mm-date__native):not(.mm-pss__input),
     .ss-field select,
@@ -264,7 +265,6 @@
     .mm-psup__ta,
     .mm-psm__editor,
     .mm-tcd__support textarea,
-    .mm-risk__msg textarea,
     .mm-td__range input.num,
     .mm-min__sel,
     .mm-date__text
@@ -284,7 +284,7 @@
 }
 
 /* 紧凑行内输入框保持紧凑高度但统一外观 */
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :where(.mm-ssp__ext, .mm-sa__ext, .mm-so__in, .mm-seg__return input, .mm-td__range input.num, .mm-min__sel, .mm-id__search, .mm-mde input, .ss-table input:not([type="checkbox"]):not([type="radio"]):not(.mm-date__native):not(.mm-pss__input), .ss-table select) {
   min-height: var(--mm-ctl-h-sm);
   height: var(--mm-ctl-h-sm);
@@ -298,7 +298,7 @@
 }
 
 /* DateInput 与带眼睛按钮的密文输入框保留右侧图标空间 */
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   .mm-date__text {
   padding-inline-end: 32px;
 }
@@ -353,20 +353,16 @@
 }
 
 /* 文本域统一内边距与行高 */
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
-  :is(.ss-field textarea, .mm-mde textarea, .mm-seg__edit, .mm-plan__textarea, .mm-psup__ta, .mm-psm__editor, .mm-tcd__support textarea, .mm-risk__msg textarea) {
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+  :is(.ss-field textarea, .mm-mde textarea, .mm-seg__edit, .mm-plan__textarea, .mm-psup__ta, .mm-psm__editor, .mm-tcd__support textarea) {
   height: auto;
   min-height: 76px;
   padding: 9px 11px;
   line-height: 1.6;
 }
-.mm-wb .mm-risk__msg textarea {
-  min-height: 52px;
-  padding: 7px 10px;
-}
 
 /* 原生 select 统一清爽单箭头与深浅色选项（禁止 Chromium base-select 漏出第二个原生三角） */
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.ss-field select, .ss-table select, .mm-min__sel) {
   appearance: none;
   -webkit-appearance: none;
@@ -380,22 +376,22 @@
   background-position: right 8px center;
   background-size: 14px 14px;
 }
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.ss-field select, .ss-table select, .mm-min__sel)::picker-icon {
   display: none;
 }
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   select option {
   background-color: var(--color-bg-elevated, var(--color-bg-card));
   color: var(--color-text-primary);
 }
-[dir='rtl'] :is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+[dir='rtl'] :is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.ss-field select, .ss-table select, .mm-min__sel) {
   background-position: left 8px center;
 }
 
 /* 统一 hover / focus / placeholder / disabled 状态 */
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(
     .ss-field input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(.mm-date__native):not(.mm-pss__input),
     .ss-field select,
@@ -420,7 +416,6 @@
     .mm-psup__ta,
     .mm-psm__editor,
     .mm-tcd__support textarea,
-    .mm-risk__msg textarea,
     .mm-td__range input.num,
     .mm-min__sel,
     .mm-date__text
@@ -428,7 +423,7 @@
   border-color: var(--mm-line-hover);
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(
     .ss-field input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(.mm-date__native):not(.mm-pss__input),
     .ss-field select,
@@ -453,7 +448,6 @@
     .mm-psup__ta,
     .mm-psm__editor,
     .mm-tcd__support textarea,
-    .mm-risk__msg textarea,
     .mm-td__range input.num,
     .mm-min__sel,
     .mm-date__text
@@ -464,14 +458,14 @@
   box-shadow: var(--mm-ring);
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-fm-pop, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-fm-pop, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(input, textarea)::placeholder {
   color: var(--color-text-muted);
   opacity: .76;
 }
 
 /* 复合搜索框 / 选人框 / 问答框 / 范围框统一外壳与聚焦环 */
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-fm-pop, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-fm-pop, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.mm-search, .mm-bask__input, .mm-ask__bar, .mm-pp__search, .mm-pss, .mm-pchat__composer, .mm-fm-pop__search, .mm-fm-pop__field, .mm-fm-pop__range) {
   border: 1px solid var(--mm-line);
   border-radius: var(--mm-ctl-r);
@@ -480,14 +474,14 @@
   transition: border-color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease, box-shadow var(--mm-t-fast) ease;
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-fm-pop, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-fm-pop, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.mm-search, .mm-bask__input, .mm-ask__bar, .mm-pp__search, .mm-pss, .mm-pchat__composer, .mm-fm-pop__search, .mm-fm-pop__field, .mm-fm-pop__range):hover:not(.disabled):not(:focus-within) {
   border-color: var(--mm-line-hover);
 }
 
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-fm-pop, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-fm-pop, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
   :is(.mm-search, .mm-bask__input, .mm-ask__bar, .mm-pp__search, .mm-pss, .mm-pchat__composer, .mm-fm-pop__search, .mm-fm-pop__field, .mm-fm-pop__range):focus-within,
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp)) .mm-pss.open {
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp)) .mm-pss.open {
   background: var(--mm-ctl-bg-focus);
   border-color: var(--color-brand);
   box-shadow: var(--mm-ring);
@@ -505,20 +499,20 @@
 }
 
 /* 提示条轻柔发丝边 */
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp)) .ss-note {
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp)) .ss-note {
   border-radius: var(--radius-4);
   border: 1px solid transparent;
 }
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp)) .ss-note.info {
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp)) .ss-note.info {
   border-color: color-mix(in srgb, var(--color-brand) 18%, transparent);
 }
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp)) .ss-note.warn {
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp)) .ss-note.warn {
   border-color: color-mix(in srgb, var(--color-warning) 24%, transparent);
 }
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp)) .ss-note.danger {
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp)) .ss-note.danger {
   border-color: color-mix(in srgb, var(--color-danger) 22%, transparent);
 }
-:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp)) .ss-note.ok {
+:is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp)) .ss-note.ok {
   border-color: color-mix(in srgb, var(--color-success) 22%, transparent);
 }
 
@@ -665,6 +659,7 @@
 .mm-tdd-overlay,
 .mm-dialog-overlay,
 .mm-sad-overlay,
+.mm-ndg-overlay,
 .mm-setup-overlay,
 .mm-psup-overlay,
 .mm-mob-modal {
@@ -674,6 +669,7 @@
 .mm-tdd-overlay > .mm-tdd,
 .mm-dialog-overlay > .mm-cd,
 .mm-sad-overlay > .mm-sad,
+.mm-ndg-overlay > .mm-ndg,
 .mm-setup-overlay > .mm-sw2,
 .mm-mob-modal > .mm-mob-modal__box {
   transform-origin: center;
@@ -723,8 +719,8 @@
 
 /* ─── 减弱动态效果：保留状态与透明度反馈，取消位移与缩放 ─── */
 @media (prefers-reduced-motion: reduce) {
-  :is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-sw2, .mm-psup, .mm-fm-pop, .mm-tour, .mm-mob, .mm-mob-modal, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
-    :is(.ss-btn, .mm-btn, .mm-op, .mm-icon-btn, .mm-chip, .mm-seg button, .mm-seg-switch button, .mm-gantt__scale button, .mm-plan__dtab, .mm-sa__modes button, .mm-fm__trigger, .mm-linkchip, .mm-objchip, .mm-backrow__btn, .mm-projects__back, .mm-pchat__qbtn, .mm-cite, .mm-cd__x, .mm-sad__x, .mm-psup__x, .mm-mob-modal__close, .mm-min__more, .mm-sv__more, .mm-prp__nav):active,
+  :is(.mm-wb, .mm-tdd, .mm-cd, .mm-sad, .mm-ndg, .mm-sw2, .mm-psup, .mm-fm-pop, .mm-tour, .mm-mob, .mm-mob-modal, .tm-modal:has(.mm-tcd, .mm-pcd, .mm-pmd, .mm-gloss, .mm-sv__imp))
+    :is(.ss-btn, .mm-btn, .mm-op, .mm-icon-btn, .mm-chip, .mm-seg button, .mm-seg-switch button, .mm-gantt__scale button, .mm-plan__dtab, .mm-sa__modes button, .mm-fm__trigger, .mm-linkchip, .mm-objchip, .mm-backrow__btn, .mm-projects__back, .mm-pchat__qbtn, .mm-cite, .mm-cd__x, .mm-sad__x, .mm-ndg__x, .mm-psup__x, .mm-mob-modal__close, .mm-min__more, .mm-sv__more, .mm-prp__nav):active,
   .mm-fm-pop__opt:active,
   .mm-tt-menu button:active,
   .mm-min-menu button:active,
@@ -742,6 +738,7 @@
   .mm-tdd-overlay > .mm-tdd,
   .mm-dialog-overlay > .mm-cd,
   .mm-sad-overlay > .mm-sad,
+  .mm-ndg-overlay > .mm-ndg,
   .mm-setup-overlay > .mm-sw2,
   .mm-mob-modal > .mm-mob-modal__box,
   .mm-psup-overlay > .mm-psup,

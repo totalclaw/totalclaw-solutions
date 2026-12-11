@@ -1080,6 +1080,20 @@ export interface MmAssistRisk {
   items: MmAssistRiskItem[];
 }
 
+/**
+ * assist.followup.draft { id } → 首页「待跟进」点「催办」时，AI 按这件事起草催办的话（kind=followup-nudge）。
+ * 只能起草自己待跟进里现有的那件事（和 followup.nudge 同一条规则）；只出草稿、不改数据，发出去还是走 followup.nudge { id, note }。
+ */
+export interface MmAssistNudgeDraft {
+  followupId: string;
+  /** 系统算的事实：「已过截止日 12 天还没接收」「5 天没更新进度」；发言 / 方案确认是「已等待 2 天」 */
+  facts: string[];
+  /** 模型写的一句话判断；模型不可用时为空 */
+  reason: string;
+  /** 催办时附上的话（模型写的；模型不可用时用模板），人可以改 */
+  message: string;
+}
+
 /** assist.meeting.draft { text } → 一句话建会议（kind=meeting-draft）。所有在职的人都能用（和 meeting.create 一致） */
 export interface MmAssistMeetingDraft {
   title: string;

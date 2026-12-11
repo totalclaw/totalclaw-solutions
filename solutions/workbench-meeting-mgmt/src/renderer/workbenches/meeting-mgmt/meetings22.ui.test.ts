@@ -198,20 +198,25 @@ describe('会议详情：环节条是唯一的二级导航', () => {
     await w.find('[data-test="mm-dtab-plan"]').trigger('click');
     await flushPromises();
     expect(w.findComponent(PlanPanel).exists()).toBe(true);
-    // 归属路径：项目 › 本会议（项目可点）
-    expect(w.find('[data-test="mm-meeting-projects"]').text()).toContain('数字化工厂一期');
-    await w.find('[data-test="mm-crumb-project"]').trigger('click');
+    // 关联的项目（2.4.2）：会议信息里的「项目」字段；主持人点值下拉，已关联的项右边能打开项目
+    expect(w.find('[data-test="mm-meeting-meta"] [data-test="mm-meeting-projects"]').text()).toContain('数字化工厂一期');
+    await w.find('[data-test="mm-meeting-projects-field-value"]').trigger('click');
+    await flushPromises();
+    const open = document.body.querySelector('[data-test="mm-meeting-projects-field-open-p1"]') as HTMLElement;
+    open.click();
+    await flushPromises();
     expect(mmNav.value.link).toEqual({ kind: 'project', id: 'p1' });
   });
 
-  it('处理中：重新转写在「处理」环节；处理记录可以从上传区的「查看记录」展开', async () => {
+  it('处理环节：只留处理结果的记录 + 去看纪要；2.4.2 起没有「用当前模型重新转写」', async () => {
     bootAs('u1', '李娜');
     setup({ 'meeting.get': () => detailOf(meeting({ status: 'pending_review' }), { isHost: true, myLabels: ['S1'] }) });
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
     expect(w.find('[data-test="mm-dtab-minutes"]').attributes('data-stage')).toBe('review');
     await w.find('[data-test="mm-dtab-process"]').trigger('click');
-    expect(w.find('[data-test="mm-reprocess"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-reprocess"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-stage-content"]').text()).not.toContain('重新转写');
     // 纪要已经在「终审」：处理环节只留记录 + 去看纪要
     expect(w.find('[data-test="mm-minutes"]').exists()).toBe(false);
     await w.find('[data-test="mm-process-goto-minutes"]').trigger('click');
@@ -282,25 +287,32 @@ describe('会议列表：链接、mmHere、mmViewState', () => {
     expect(w.findComponent(PlanPanel).exists()).toBe(true);
   });
 
-  it('选中 / 换会议登记 mmHere；不带对象的导航回到列表（不选中、mmHere 清空）；带对象的导航再选中', async () => {
+  it('选中 / 换会议登记 mmHere；不带对象的导航选中列表里排第一的（2.4.2「默认选择第一个」）；带对象的导航选中它', async () => {
     bootAs('u1', '李娜');
     setup(listHandlers());
     const w = mountIt(MeetingsTab);
     await flushPromises();
-    expect(mmHere.value).toEqual({ kind: 'meeting', id: 'm1' });
-    await w.find('[data-test="mm-meeting-m2"]').trigger('click');
-    await flushPromises();
+    // 进来时选中的是左边排第一的那场（正在处理的单独一组放最上面：m2）
+    const firstId = () => w.findAll('.mm-mcard')[0]!.attributes('data-test')!.replace('mm-meeting-', '');
+    expect(firstId()).toBe('m2');
     expect(mmHere.value).toEqual({ kind: 'meeting', id: 'm2' });
-    // 点顶部「会议」页签（不带对象）：回到列表
+    await w.find('[data-test="mm-meeting-m1"]').trigger('click');
+    await flushPromises();
+    expect(mmHere.value).toEqual({ kind: 'meeting', id: 'm1' });
+    // 点顶部「会议」页签（不带对象）：选中列表里排第一的，右边不空着
     mmNav.value = { tab: 'meetings', seq: mmNav.value.seq + 1 };
     await flushPromises();
-    expect(w.find('[data-test="mm-meeting-detail"]').exists()).toBe(false);
-    expect(w.find('[data-test="mm-meeting-placeholder"]').exists()).toBe(true);
-    expect(mmHere.value).toBeNull();
-    // 列表刷新也不自动选中
-    await (w.vm as any).refresh();
+    expect(w.find('[data-test="mm-meeting-placeholder"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-meeting-m2"]').classes()).toContain('on');
+    expect(w.find('[data-test="mm-meeting-m1"]').classes()).not.toContain('on');
+    expect(mmHere.value).toEqual({ kind: 'meeting', id: 'm2' });
+    // 换成按「会议时间」排：再点「会议」页签，选中的是新顺序里排第一的
+    await w.find('[data-test="mm-meeting-sort-time"]').trigger('click');
     await flushPromises();
-    expect(w.find('[data-test="mm-meeting-detail"]').exists()).toBe(false);
+    mmNav.value = { tab: 'meetings', seq: mmNav.value.seq + 1 };
+    await flushPromises();
+    expect(w.find(`[data-test="mm-meeting-${firstId()}"]`).classes()).toContain('on');
+    expect(w.find('[data-test="mm-meeting-detail"]').exists()).toBe(true);
     mmNav.value = { tab: 'meetings', link: { kind: 'meeting', id: 'm2' }, seq: mmNav.value.seq + 1 };
     await flushPromises();
     expect(w.find('[data-test="mm-meeting-m2"]').classes()).toContain('on');

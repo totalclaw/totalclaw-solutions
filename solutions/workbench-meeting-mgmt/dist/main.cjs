@@ -8462,6 +8462,25 @@ function followupRiskPrompt(i) {
     i.tasks
   ].join("\n");
 }
+function followupNudgePrompt(i) {
+  return [
+    assistMarker("followup-nudge"),
+    "You help someone nudge colleagues about one item they are waiting on. The facts were computed by the system.",
+    "Write:",
+    '- "reason": one sentence on why this needs a nudge now, based only on the facts.',
+    '- "message": a short, polite nudge (1-2 sentences) addressed to the people below by name, saying what is needed from them. Do not blame or threaten.',
+    "Do not write numbers or dates that are not given below. Write in the language of the item title.",
+    "",
+    "Output: ONLY a JSON object, no markdown fence:",
+    '{ "reason": <string>, "message": <string> }',
+    "",
+    `What is needed from them: ${i.need}`,
+    `Item: ${i.title}`,
+    `Details: ${i.details || "-"}`,
+    `Waiting on: ${i.names}`,
+    `Facts: ${i.facts || "(none)"}`
+  ].join("\n");
+}
 function meetingDraftPrompt(i) {
   return [
     assistMarker("meeting-draft"),
@@ -12824,6 +12843,39 @@ async function riskReport(i) {
     const message = guard(textOf(got?.message, 300), allowed) || (0, import_i18n12.t)("{p0}\u4F60\u597D\uFF0C\u300C{p1}\u300D{p2}\uFF0C\u9EBB\u70E6\u62BD\u7A7A\u66F4\u65B0\u4E00\u4E0B\u8FDB\u5EA6\uFF0C\u6709\u56F0\u96BE\u968F\u65F6\u8BF4\u3002", { p0: r.x.assigneeName, p1: r.x.title, p2: r.facts.join((0, import_i18n12.t)("\uFF0C")) });
     return { taskId: r.x.taskId, title: r.x.title, assigneeName: r.x.assigneeName, score: r.score, facts: r.facts, reason, message };
   });
+}
+var NUDGE_NEED_EN = {
+  speech_confirm: "check and confirm what they said in the meeting (their own speech in the minutes)",
+  plan_confirm: "confirm the execution plan of the meeting",
+  accept_task: "accept the task assigned to them",
+  dept_reply: "respond to the rejected objection on the task: accept the rejection or submit it for arbitration",
+  task_overdue: "the task is past its due date: update its progress",
+  task_progress: "update the progress of the task"
+};
+function nudgeTemplate(type, names, title, facts) {
+  const p = { p0: names, p1: title, p2: facts ? (0, import_i18n12.t)("\uFF08{p0}\uFF09", { p0: facts }) : "" };
+  switch (type) {
+    case "speech_confirm":
+      return (0, import_i18n12.t)("{p0}\u4F60\u597D\uFF0C\u300C{p1}\u300D\u8FD8\u7B49\u4F60\u786E\u8BA4\u4F1A\u4E0A\u7684\u53D1\u8A00{p2}\uFF0C\u9EBB\u70E6\u62BD\u7A7A\u770B\u4E00\u4E0B\u3002", p);
+    case "plan_confirm":
+      return (0, import_i18n12.t)("{p0}\u4F60\u597D\uFF0C\u300C{p1}\u300D\u7684\u6267\u884C\u65B9\u6848\u8FD8\u7B49\u4F60\u786E\u8BA4{p2}\uFF0C\u9EBB\u70E6\u62BD\u7A7A\u770B\u4E00\u4E0B\u3002", p);
+    case "accept_task":
+      return (0, import_i18n12.t)("{p0}\u4F60\u597D\uFF0C\u4EFB\u52A1\u300C{p1}\u300D\u8FD8\u7B49\u4F60\u63A5\u6536{p2}\uFF0C\u9EBB\u70E6\u62BD\u7A7A\u770B\u4E00\u4E0B\uFF0C\u6709\u56F0\u96BE\u968F\u65F6\u8BF4\u3002", p);
+    case "dept_reply":
+      return (0, import_i18n12.t)("{p0}\u4F60\u597D\uFF0C\u4EFB\u52A1\u300C{p1}\u300D\u7684\u5F02\u8BAE\u9A73\u56DE\u8FD8\u7B49\u4F60\u56DE\u5E94{p2}\uFF0C\u9EBB\u70E6\u62BD\u7A7A\u770B\u4E00\u4E0B\u3002", p);
+    case "task_overdue":
+      return (0, import_i18n12.t)("{p0}\u4F60\u597D\uFF0C\u4EFB\u52A1\u300C{p1}\u300D\u5DF2\u7ECF\u8FC7\u4E86\u622A\u6B62\u65E5{p2}\uFF0C\u9EBB\u70E6\u62BD\u7A7A\u66F4\u65B0\u4E00\u4E0B\u8FDB\u5EA6\uFF0C\u6709\u56F0\u96BE\u968F\u65F6\u8BF4\u3002", p);
+    default:
+      return (0, import_i18n12.t)("{p0}\u4F60\u597D\uFF0C\u4EFB\u52A1\u300C{p1}\u300D\u8BE5\u66F4\u65B0\u8FDB\u5EA6\u4E86{p2}\uFF0C\u6709\u56F0\u96BE\u968F\u65F6\u8BF4\u3002", p);
+  }
+}
+async function nudgeDraft(i) {
+  const names = i.names.join((0, import_i18n12.t)("\u3001"));
+  const j = await askJson(i.llm, followupNudgePrompt({ need: NUDGE_NEED_EN[i.type], title: i.title, details: i.details, names, facts: i.facts.join("; ") }), ASK_TIMEOUT_MS);
+  const allowed = tokensOf(i.title, i.details, i.facts.join(" "), names);
+  const reason = guard(textOf(j?.reason, 200), allowed);
+  const message = guard(textOf(j?.message, 300), allowed) || nudgeTemplate(i.type, names, i.title, i.facts.join((0, import_i18n12.t)("\uFF0C")));
+  return { followupId: i.followupId, facts: i.facts, reason, message };
 }
 var WEEKDAY_IDX = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6 };
 var EN_WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
@@ -21381,6 +21433,23 @@ var MeetingMgmtService = class {
       seeTask: (t, p) => this.canSeeTask(pid, t, p)
     });
   }
+  /** 风险提醒 / 催办草稿用的任务事实输入（算逾期、多久没接收 / 没更新、进度落后） */
+  riskInputOf(t) {
+    const adjustedAt = [...t.events].reverse().find((e) => e.action === "review_adopt" || e.action === "arbitrate_adjust")?.at;
+    return {
+      taskId: t.id,
+      title: t.title,
+      assigneeName: this.nameOf(t.assigneeId),
+      status: t.status,
+      percent: t.percent,
+      due: t.due,
+      ...t.start ? { start: t.start } : {},
+      startedAt: t.acceptedAt || t.createdAt,
+      lastProgressAt: lastProgressAt(t),
+      ...t.status === "to_accept" ? { waitingSince: adjustedAt || t.createdAt } : {},
+      hasObjection: hasOpenObjection(t)
+    };
+  }
   /** 我的待跟进（带同一轮的催办记录） */
   myFollowups(c) {
     const s = this.s();
@@ -23018,20 +23087,7 @@ ${note}` : ""),
       for (const t of s.tasks) {
         if (isTaskClosed(t) || !taskOwners(t).includes(me.id) || t.assigneeId === me.id) continue;
         if (taskProject(t, s.projects)?.status === "archived" || !activePerson(s.org, t.assigneeId)) continue;
-        const adjustedAt = [...t.events].reverse().find((e) => e.action === "review_adopt" || e.action === "arbitrate_adjust")?.at;
-        items.push({
-          taskId: t.id,
-          title: t.title,
-          assigneeName: this.nameOf(t.assigneeId),
-          status: t.status,
-          percent: t.percent,
-          due: t.due,
-          ...t.start ? { start: t.start } : {},
-          startedAt: t.acceptedAt || t.createdAt,
-          lastProgressAt: lastProgressAt(t),
-          ...t.status === "to_accept" ? { waitingSince: adjustedAt || t.createdAt } : {},
-          hasObjection: hasOpenObjection(t)
-        });
+        items.push(this.riskInputOf(t));
       }
       const rows = await riskReport({ items, now: c.now, llm: this.llm });
       const followups = this.myFollowups(c);
@@ -23041,6 +23097,25 @@ ${note}` : ""),
           return { ...r, ...f ? { followupId: f.id } : {} };
         })
       };
+    },
+    /**
+     * 2.4.2：首页「待跟进」点「催办」→ AI 按这件事起草催办的话，放进确认弹窗里由人改。只能起草自己待跟进里现有的那件事
+     * （和 followup.nudge 同一条规则，报同样的错）；只出草稿不改数据，发出去还是走 followup.nudge { id, note }（冷却、权限不变）。
+     * 事实：任务类用风险提醒同一套算法（逾期、多久没接收 / 没更新、进度落后），算不出来就用列表上的「已等待 N 天」。
+     */
+    "assist.followup.draft": async (c, p) => {
+      this.me(c);
+      const id = str2(p.id, 200);
+      const f = this.myFollowups(c).find((x) => x.id === id);
+      if (!f) throw new Error((0, import_i18n22.t)("\u8FD9\u4EF6\u4E8B\u5DF2\u7ECF\u5904\u7406\u5B8C\u6216\u4E0D\u5F52\u4F60\u8DDF\u8FDB\u4E86\uFF0C\u5237\u65B0\u770B\u770B"));
+      if (!f.targets.length) throw new Error((0, import_i18n22.t)("\u6CA1\u6709\u53EF\u4EE5\u50AC\u7684\u4EBA"));
+      let facts = [];
+      if (f.link.kind === "task") {
+        const t = this.s().tasks.find((x) => x.id === f.link.id);
+        if (t) facts = scoreRisk(this.riskInputOf(t), c.now).facts;
+      }
+      if (!facts.length && f.hint) facts = [f.hint];
+      return nudgeDraft({ followupId: f.id, type: f.type, title: f.title, details: f.subtitle, names: f.targets.map((x) => x.name), facts, llm: this.llm });
     },
     /** 一句话建会议：只出草稿（标题、时间、主持人、参会人、项目、上次会议没做完的任务），建会议还是走 meeting.create */
     "assist.meeting.draft": async (c, p) => {

@@ -254,6 +254,7 @@ describe('只读：每个 assist 调用前后数据一字不差', () => {
     ['linxiao', 'assist.meeting.precheck', { id: 'mt_df_weekly' }],
     ['linxiao', 'assist.objection.brief', { taskId: K1 }],
     ['liuyang', 'assist.followup.risk', {}],
+    ['liuyang', 'assist.followup.draft', { id: `task_overdue:${K3}` }],
     ['linxiao', 'assist.meeting.draft', { text: '明天下午三点和赵磊开数字化工厂周会' }],
     ['linxiao', 'assist.board.ask', { question: '现在情况怎么样？' }],
   ];
@@ -270,6 +271,11 @@ describe('只读：每个 assist 调用前后数据一字不差', () => {
     const before = x.snap();
     expect((await x.call<any>('zhaolei', 'assist.progress.draft', { taskId: K2, text: '确认了七成' })).percent).toBe(70);
     expect((await x.call<any>('liuyang', 'assist.followup.risk', {})).items[0].reason).toBe('');
+    // 2.4.2 催办草稿：判断留空，话术用模板（点名执行人、带上代码算的事实）
+    const nd = await x.call<any>('liuyang', 'assist.followup.draft', { id: `task_overdue:${K3}` });
+    expect(nd.reason).toBe('');
+    expect(nd.message).toContain('林晓你好');
+    expect(nd.message).toContain('已逾期 2 天');
     expect((await x.call<any>('linxiao', 'assist.meeting.precheck', { id: 'mt_df_weekly' })).items).toEqual([]);
     expect((await x.call<any>('linxiao', 'assist.meeting.draft', { text: '明天下午3点和赵磊开会' })).attendeeIds).toEqual(['zhaolei']);
     for (const [actor, action, payload] of [
@@ -282,6 +288,58 @@ describe('只读：每个 assist 调用前后数据一字不差', () => {
       await expect(x.call(actor, action, payload)).rejects.toThrow('AI 暂时不可用，请稍后再试');
     }
     expect(x.snap()).toEqual(before);
+  });
+});
+
+describe('assist.followup.draft：首页点「催办」时 AI 起草的话（2.4.2）', () => {
+  const reply = { reason: '已经逾期 2 天，还没有新进展。', message: '林晓你好，这条任务已逾期 2 天，麻烦抽空更新一下进度。' };
+  const { llm, prompts } = routerLlm({ 'followup-nudge': () => reply });
+  const t = make('nudge-draft', { llm });
+  beforeAll(async () => { await t.call('linxiao', 'boot'); });
+  const followupsOf = async (who: string): Promise<any[]> => (await t.call<any>(who, 'home.get')).followups;
+
+  it('身份无效（没选身份 / 不在名单里）先拦下，和催办一样，不去调模型', async () => {
+    const before = prompts.length;
+    await expect(t.call(null as unknown as string, 'assist.followup.draft', { id: `task_overdue:${K3}` })).rejects.toThrow('当前身份无效');
+    await expect(t.call('nobody_here', 'assist.followup.draft', { id: `task_overdue:${K3}` })).rejects.toThrow('当前身份无效');
+    expect(prompts.length).toBe(before);
+  });
+
+  it('只能起草自己待跟进里现有的那件事（和催办同一条规则、同样的报错）；任务类的事实和风险提醒同一套算法', async () => {
+    const fu = (await followupsOf('liuyang')).find((f) => f.link.id === K3);
+    expect(fu.id).toBe(`task_overdue:${K3}`);
+    const d = await t.call<any>('liuyang', 'assist.followup.draft', { id: fu.id });
+    expect(d).toEqual({ followupId: fu.id, facts: expect.arrayContaining(['已逾期 2 天']), reason: reply.reason, message: reply.message });
+    const p = prompts.filter((x) => x.startsWith('【会议助手:followup-nudge】')).at(-1)!;
+    expect(p).toContain(fu.title);
+    expect(p).toContain('林晓');
+    expect(p).toContain('已逾期 2 天');
+    expect(p).toContain('past its due date');
+    await expect(t.call('qiancheng', 'assist.followup.draft', { id: fu.id })).rejects.toThrow('这件事已经处理完或不归你跟进了');
+    await expect(t.call('liuyang', 'assist.followup.draft', { id: 'task_overdue:nope' })).rejects.toThrow('这件事已经处理完或不归你跟进了');
+  });
+
+  it('不是任务的待跟进（发言确认 / 方案确认）：事实就是列表上的「已等待 N 天」，要对方做什么按类型说', async () => {
+    let hit: { who: string; f: any } | null = null;
+    for (const who of ['linxiao', 'liuyang', 'zhaolei', 'chenlifeng', 'zhouting', 'qiancheng']) {
+      const f = (await followupsOf(who)).find((x) => x.type === 'speech_confirm' || x.type === 'plan_confirm');
+      if (f) { hit = { who, f }; break; }
+    }
+    expect(hit, '演示组织里应该有人在等发言 / 方案确认').toBeTruthy();
+    const d = await t.call<any>(hit!.who, 'assist.followup.draft', { id: hit!.f.id });
+    expect(d.facts).toEqual(hit!.f.hint ? [hit!.f.hint] : []);
+    const p = prompts.filter((x) => x.startsWith('【会议助手:followup-nudge】')).at(-1)!;
+    expect(p).toContain(hit!.f.type === 'speech_confirm' ? 'confirm what they said in the meeting' : 'confirm the execution plan');
+    for (const n of hit!.f.targets) expect(p).toContain(n.name);
+  });
+
+  it('模型写了材料里没有的数字：那句整句删掉；话术删光了用模板', async () => {
+    const x = make('nudge-draft-num', { llm: routerLlm({ 'followup-nudge': () => ({ reason: '已经拖了 37 天。', message: '请在 58 小时内给个结果。' }) }).llm });
+    await x.call('linxiao', 'boot');
+    const d = await x.call<any>('liuyang', 'assist.followup.draft', { id: `task_overdue:${K3}` });
+    expect(d.reason).toBe('');
+    expect(d.message).not.toContain('58');
+    expect(d.message).toContain('林晓你好');
   });
 });
 

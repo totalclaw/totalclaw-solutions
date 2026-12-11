@@ -4,23 +4,47 @@
     <p v-else-if="!d" class="ss-note"><i class="ri-loader-4-line spin"></i>{{ $t('正在加载会议…') }}</p>
 
     <template v-if="d">
-      <!-- 第一层 · 概要（sticky：滚动时一直看得见）：归属路径、标题 + 状态、环节条（唯一的二级导航） -->
+      <!-- 第一层 · 概要（sticky：滚动时一直看得见）：标题 + 状态、会议信息（含关联的项目）、环节条（唯一的二级导航） -->
       <div ref="headEl" class="mm-dt__sticky" data-test="mm-meeting-steps">
-        <div class="mm-dt__path" data-test="mm-meeting-projects">
-          <MmCrumbs v-if="crumbs.length > 1" :items="crumbs" />
-          <span v-else class="ss-muted">{{ $t('未关联项目') }}</span>
-          <button v-if="canEditProjects && !projEdit" type="button" class="ss-link sm" data-test="mm-meeting-projects-edit" @click="openProjEdit"><i class="ri-links-line" aria-hidden="true"></i>{{ $t('修改关联') }}</button>
-        </div>
         <div class="mm-dt__titlerow">
           <h3>{{ m.title }}</h3>
           <TermTip :term="`meeting:${m.status}`"><span class="ss-chip" :class="tone" data-test="mm-meeting-status">{{ statusText }}</span></TermTip>
         </div>
         <!-- 会议信息（2.3.0 从标题下单独一行挪进头部）：左边「什么时候、怎么开」（时间 / 来源 / 时长），右边「谁参加」（主持人 / 参会人 / 确认进度） -->
-        <div class="mm-dt__meta" data-test="mm-meeting-meta">
+        <div class="mm-dt__meta" :class="{ wrapped: metaWrapped }" data-test="mm-meeting-meta">
           <p class="mm-dt__info">
             <span><i class="ri-calendar-event-line" aria-hidden="true"></i>{{ fmtMs(m.time) }}</span>
             <span><i :class="m.source === 'offline' ? 'ri-map-pin-line' : 'ri-vidicon-line'" aria-hidden="true"></i>{{ sourceText }}</span>
             <span v-if="m.durationSec"><i class="ri-time-line" aria-hidden="true"></i>{{ fmtDuration(m.durationSec) }}</span>
+            <!--
+              关联的项目（2.4.2，用户 2026-12-11：不要「修改关联」按钮 + 表单，字段直接显示在会议信息里，没有写「-」，点值下拉直接改）。
+              能改的（主持人 / 创建人 / 管理员、会议没只读）：点值展开勾选菜单，勾一个存一个；已关联的项右边能打开项目。
+              不能改的：项目名就是去项目的链接。
+            -->
+            <span class="mm-dt__field" data-test="mm-meeting-projects">
+              <i class="ri-folder-3-line" aria-hidden="true"></i>{{ $t('项目') }}
+              <FieldMenu
+                v-if="canEditProjects"
+                :label="$t('项目')"
+                :value-text="projectNames"
+                :options="projOptions"
+                :selected="linkedProjects.map((p) => p.id)"
+                multiple
+                :busy="projSaving"
+                :loading="projLoading"
+                :open-label="$t('打开项目')"
+                :note="$t('会议里已经派出的任务各自挂的项目不变；要改任务的项目，去任务详情里改')"
+                :empty-text="$t('你还没有进行中的项目')"
+                data-test="mm-meeting-projects-field"
+                @show="loadProjOptions"
+                @pick="saveProjects"
+                @open-item="(id) => openLink({ kind: 'project', id })"
+              />
+              <template v-else-if="linkedProjects.length">
+                <button v-for="p in linkedProjects" :key="p.id" type="button" class="mm-dt__flink" :title="p.name" :data-test="`mm-meeting-project-link-${p.id}`" @click="openLink({ kind: 'project', id: p.id })">{{ p.name }}</button>
+              </template>
+              <b v-else class="mm-dt__fnone" data-test="mm-meeting-projects-none">-</b>
+            </span>
           </p>
           <span class="mm-dt__metasep" aria-hidden="true"></span>
           <!-- 参会人：主持人排第一、带圈；最多摆 3 个头像，多了中间收成「…」（悬停看是谁） -->
@@ -102,21 +126,6 @@
         </div>
       </div>
 
-      <!-- 改会议关联的项目（2.1.0：会议可以不挂项目、也可以关联多个；主持人 / 创建人 / 管理员能改） -->
-      <div v-if="projEdit" class="mm-dt__projedit" data-test="mm-meeting-projects-form">
-        <span>{{ $t('关联项目（可不选，也可以选多个）') }}</span>
-        <div class="mm-dt__projlist">
-          <label v-for="p in projOptions" :key="p.id" class="mm-dt__proj" :class="{ on: projPick.includes(p.id) }">
-            <input v-model="projPick" type="checkbox" :value="p.id" :data-test="`mm-meeting-project-${p.id}`" />{{ p.name }}
-          </label>
-          <small v-if="!projOptions.length" class="ss-muted">{{ $t('你还没有进行中的项目') }}</small>
-        </div>
-        <small class="ss-muted">{{ $t('会议里已经派出的任务各自挂的项目不变；要改任务的项目，去任务详情里改') }}</small>
-        <div class="ss-actions">
-          <button type="button" class="ss-btn primary sm" :disabled="!!busy" data-test="mm-meeting-projects-save" @click="saveProjects"><i class="ri-check-line"></i>{{ $t('保存') }}</button>
-          <button type="button" class="ss-link" @click="projEdit = false">{{ $t('取消') }}</button>
-        </div>
-      </div>
       <p v-if="d.projectStatus !== 'active'" class="ss-note warn">
         <i class="ri-lock-line"></i>{{ d.projectStatus === 'archived' ? $t('项目已归档，会议只读') : $t('项目结项中，会议只读') }}
       </p>
@@ -156,14 +165,10 @@
             @wait="waitFrom = Date.now()"
           />
 
-          <!-- 处理：处理结果的记录 + 用当前模型重新转写 -->
-          <div v-if="stage === 'process' && (processDoneText || canReprocess)" class="mm-dt__sub mm-dt__record">
-            <span v-if="processDoneText" class="ss-muted"><i class="ri-checkbox-circle-line" aria-hidden="true"></i>{{ processDoneText }}</span>
-            <button v-if="processDoneText && minStage && minStage !== 'process'" type="button" class="ss-link" data-test="mm-process-goto-minutes" @click="pickStage(minStage)">{{ $t('看纪要') }}</button>
-            <span class="mm-grow"></span>
-            <button v-if="canReprocess" type="button" class="ss-btn sm" :disabled="!!busy" data-test="mm-reprocess" :title="$t('换了更准的转写模型后，用现在的模型把这场会议重新转写一遍')" @click="runAction('reprocess')">
-              <i :class="busy === 'reprocess' ? 'ri-loader-4-line spin' : 'ri-refresh-line'"></i>{{ $t('用当前模型重新转写') }}
-            </button>
+          <!-- 处理：处理结果的记录（2.4.2 起不再放「用当前模型重新转写」，用户 2026-12-11 要求删掉） -->
+          <div v-if="stage === 'process' && processDoneText" class="mm-dt__sub mm-dt__record">
+            <span class="ss-muted"><i class="ri-checkbox-circle-line" aria-hidden="true"></i>{{ processDoneText }}</span>
+            <button v-if="minStage && minStage !== 'process'" type="button" class="ss-link" data-test="mm-process-goto-minutes" @click="pickStage(minStage)">{{ $t('看纪要') }}</button>
           </div>
 
           <!--
@@ -335,7 +340,7 @@
  * 按钮按 meeting.get 返回的 my 和状态显示，越权由主进程再拦一次。
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import type { MmConfirmation, MmLinkKind, MmMeeting, MmMeetingStatus, MmProcessStage, MmTaskView } from '../../../shared/meetingMgmt/types';
+import type { MmConfirmation, MmMeeting, MmMeetingStatus, MmProcessStage, MmTaskView } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import { useDialog } from '../../composables/useDialog';
@@ -349,7 +354,7 @@ import {
 } from './meetingUi';
 import type { MinutesPreview } from './pagesLogic';
 import TermTip from './TermTip.vue';
-import MmCrumbs from './MmCrumbs.vue';
+import FieldMenu from './FieldMenu.vue';
 import UploadPanel from './UploadPanel.vue';
 import SpeakerAssignDialog from './SpeakerAssignDialog.vue';
 import MinutesDraftSide from './MinutesDraftSide.vue';
@@ -361,7 +366,7 @@ import PlanPanel from './PlanPanel.vue';
 import { askApproveStale, mmConfirm } from './mmConfirm';
 
 type StageKey = 'upload' | 'process' | 'confirm' | 'review' | 'final' | 'plan' | 'dispatched';
-type ActionKey = 'pick' | 'retry' | 'confirm' | 'approve' | 'generate' | 'none' | 'goPlan' | 'openSpeakers' | 'goConfirm' | 'goReview' | 'reprocess' | 'exportAudio' | 'cancel' | 'proxy';
+type ActionKey = 'pick' | 'retry' | 'confirm' | 'approve' | 'generate' | 'none' | 'goPlan' | 'openSpeakers' | 'goConfirm' | 'goReview' | 'exportAudio' | 'cancel' | 'proxy';
 
 const STAGE_KEYS = MEETING_STEPS.map((s) => s.key as StageKey);
 /**
@@ -401,7 +406,6 @@ const SLOW_ACTION_TEXT: Partial<Record<ActionKey, string>> = {
   generate: i18nT('AI 正在按纪要拆解执行方案，通常要半分钟左右'),
   approve: i18nT('正在定稿并通知参会人'),
   pick: i18nT('正在上传文件'),
-  reprocess: i18nT('正在准备重新转写'),
   retry: i18nT('正在重新开始处理'),
   exportAudio: i18nT('正在导出录音'),
 };
@@ -445,44 +449,51 @@ const meId = computed(() => mmBoot.value?.me?.person?.id);
 /** 改会议关联的项目（2.1.0）：主持人、创建人、管理员；会议只读时不能改 */
 const canEditProjects = computed(() => !!d.value && d.value.projectStatus === 'active'
   && (d.value.my.isHost || m.value.createdBy === meId.value || !!mmBoot.value?.me?.isAdmin));
-const projEdit = ref(false);
-const projPick = ref<string[]>([]);
-const projOptions = ref<Array<{ id: string; name: string }>>([]);
-async function openProjEdit(): Promise<void> {
-  const cur = d.value?.projects ?? [];
-  projPick.value = cur.map((p) => p.id);
-  projEdit.value = true;
+/** 会议关联的项目（可以没有、也可以多个） */
+const linkedProjects = computed<Array<{ id: string; name: string }>>(() => {
+  const dt = d.value;
+  if (!dt) return [];
+  return dt.projects ?? (dt.projectName && m.value.projectId ? [{ id: m.value.projectId, name: dt.projectName }] : []);
+});
+const projectNames = computed(() => linkedProjects.value.map((p) => p.name).join(i18nT('、')));
+/** 下拉里的可选项目：进行中的 + 已经关联着的（哪怕后来结项了，不然一勾别的就被去掉）；点开时才取 */
+const projActive = ref<Array<{ id: string; label: string }> | null>(null);
+const projLoading = ref(false);
+const projSaving = ref(false);
+const projOptions = computed(() => {
+  const list = [...(projActive.value ?? [])];
+  for (const p of [...linkedProjects.value].reverse()) if (!list.some((x) => x.id === p.id)) list.unshift({ id: p.id, label: p.name });
+  return list;
+});
+async function loadProjOptions(): Promise<void> {
+  if (projLoading.value) return;
+  projLoading.value = true;
+  const mid = props.meetingId;
   try {
     const ps = await mm<Array<{ id: string; name: string }>>('project.list', { status: 'active' });
-    const list = (ps ?? []).map((p) => ({ id: p.id, name: p.name }));
-    // 已经关联着的（哪怕后来结项了）也要列出来，不然一保存就被去掉
-    for (const p of cur) if (!list.some((x) => x.id === p.id)) list.unshift({ id: p.id, name: p.name });
-    projOptions.value = list;
+    if (mid === props.meetingId) projActive.value = (ps ?? []).map((p) => ({ id: p.id, label: p.name }));
   } catch (e) {
     notif.error(errorMessage(e));
+  } finally {
+    projLoading.value = false;
   }
 }
-async function saveProjects(): Promise<void> {
+/** 勾一个存一个（直接改，不再有「保存 / 取消」） */
+async function saveProjects(ids: string[]): Promise<void> {
+  if (projSaving.value || !d.value) return;
+  projSaving.value = true;
+  const mid = m.value.id;
   try {
-    await mm('meeting.projects.set', { id: m.value.id, projectIds: projPick.value });
-    projEdit.value = false;
+    await mm('meeting.projects.set', { id: mid, projectIds: ids });
+    if (mid !== props.meetingId) return;
     notif.success(i18nT('会议关联的项目已保存'));
     await refresh();
   } catch (e) {
     notif.error(errorMessage(e));
+  } finally {
+    projSaving.value = false;
   }
 }
-/** 归属路径：关联的项目逐个在前（点了去项目），最后是本会议（当前页） */
-const crumbs = computed(() => {
-  const dt = d.value;
-  if (!dt) return [];
-  const projects: Array<{ id: string; name: string }> = dt.projects
-    ?? (dt.projectName && m.value.projectId ? [{ id: m.value.projectId, name: dt.projectName }] : []);
-  return [
-    ...projects.map((p) => ({ kind: 'project' as MmLinkKind, id: p.id, label: p.name })),
-    { kind: 'meeting' as MmLinkKind, id: m.value.id, label: m.value.title },
-  ];
-});
 const stepIdx = computed(() => meetingStepIndex(m.value.status));
 const curStage = computed<StageKey>(() => STAGE_KEYS[stepIdx.value] || 'upload');
 const minStage = computed<StageKey | null>(() => (d.value ? minutesStageOf(m.value.status) : null));
@@ -502,8 +513,6 @@ const mySegCount = computed(() => {
   return dt.meeting.segments.filter((s) => dt.my.myLabels.includes(s.speakerLabel) || speakerPersonId(dt.meeting, s.speakerLabel) === meId.value).length;
 });
 const hasAudio = computed(() => m.value.files.some((f) => (f.kind === 'audio' || f.kind === 'video') && !!f.path));
-/** 主持人定稿前可用当前的转写模型重新转写（换了更准的模型后用） */
-const canReprocess = computed(() => !!d.value?.my.isHost && d.value.projectStatus === 'active' && ['pending_assign', 'pending_confirm', 'pending_review', 'failed'].includes(m.value.status) && hasAudio.value);
 const nameOf = (id: string | undefined) => (id ? d.value?.names[id]?.name || '' : '');
 const sourceText = computed(() => {
   const kinds = [...new Set(m.value.files.map((f) => f.kind))].map((k) => FILE_KIND_LABEL[k]).join(' / ');
@@ -643,9 +652,11 @@ const previewDetail = computed<MmMeetingDetail>(() => {
 /**
  * 提示条只是说明。2.4.1（用户 2026-12-10）：终审、已派发不放 —— 状态标签和环节条已经写明；
  * 终审的「审核通过」照旧在底部操作条里（dockActions 仍按 banner 算），已派发没有按钮、也就没有操作条。
+ * 2.4.2（用户 2026-12-11「这是整个会议的状态条，不要固定在每个环节下显示」）：只在会议现在所处的那个环节里显示，
+ * 回看别的环节时不放（底部操作条照旧给「去核对我的发言 / 去终审」这类跳回去的按钮）。
  */
 const BANNERLESS: ReadonlySet<MmMeetingStatus> = new Set(['pending_review', 'dispatched']);
-const showBanner = computed(() => !!d.value && !BANNERLESS.has(m.value.status));
+const showBanner = computed(() => !!d.value && !BANNERLESS.has(m.value.status) && stage.value === curStage.value);
 
 interface Banner { tone: MmTone; icon: string; title: string; desc?: string; actions: Array<{ key: ActionKey; label: string; kind: 'primary' | 'soft' | 'plain' }> }
 
@@ -873,7 +884,7 @@ watch(() => props.meetingId, () => {
   explicit.value = false;
   anchor.value = '';
   logOpen.value = false;
-  projEdit.value = false;
+  projActive.value = null;
   d.value = null;
   void refresh();
 });
@@ -953,7 +964,6 @@ async function runAction(key: ActionKey): Promise<void> {
     } else if (!(await mmConfirm(i18nT('审核通过后纪要锁定，不能再改，并通知全部参会人。确定通过？')))) return;
   }
   if (key === 'none' && !(await mmConfirm(i18nT('确定无需生成任务？会议将直接结束。')))) return;
-  if (key === 'reprocess' && !(await mmConfirm(i18nT('用当前的转写模型把这场会议重新转写一遍？成功后发言人识别、确认状态和对纪要的修改都会换成新结果、重新走确认；重转失败或取消会保留现在的结果。')))) return;
   if (key === 'cancel' && !(await mmConfirm(i18nT('取消这场会议的处理？重新转写的会保留原来的结果；第一次处理的可以之后重试或换文件。')))) return;
   const wasCurrent = stage.value === curStage.value;
   busy.value = key;
@@ -964,9 +974,6 @@ async function runAction(key: ActionKey): Promise<void> {
       if (r) notif.success(i18nT('文件已上传，开始处理'));
     } else if (key === 'retry') {
       await mm('meeting.retry', { id });
-    } else if (key === 'reprocess') {
-      await mm('meeting.reprocess', { id });
-      notif.success(i18nT('已开始重新转写'));
     } else if (key === 'cancel') {
       await mm('meeting.process.cancel', { id });
       notif.success(i18nT('已取消处理'));
@@ -1044,8 +1051,16 @@ useFitAboveDock(minutesChatEl, dockEl);
 const headH = ref(0);
 const stuckStyle = computed(() => (headH.value ? { '--mm-dt-head-h': `${headH.value}px` } : undefined));
 let stuckRo: ResizeObserver | null = null;
+/**
+ * 会议信息行放不下时（2.4.2 多了「项目」字段，列表展开时 1440 宽的窗口就放不下）：主持人 / 参会人换到第二行靠左、处理记录靠右，
+ * 第一行末尾那根竖线分隔不再显示（不然挂在行尾）。原来标题上方的路径行去掉了，头部总高度和以前差不多。
+ */
+const metaWrapped = ref(false);
 function measureStuck(): void {
   headH.value = Math.floor(headEl.value?.getBoundingClientRect().height ?? 0);
+  const info = headEl.value?.querySelector<HTMLElement>('.mm-dt__info');
+  const people = headEl.value?.querySelector<HTMLElement>('.mm-dt__people');
+  metaWrapped.value = !!info && !!people && people.getBoundingClientRect().top >= info.getBoundingClientRect().bottom - 2;
 }
 watch(headEl, (h) => {
   stuckRo?.disconnect();
@@ -1099,8 +1114,6 @@ defineExpose({ refresh });
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   border-radius: var(--radius-6) var(--radius-6) 0 0; border-bottom: 1px solid var(--mm-line-soft, var(--color-border-subtle));
 }
-.mm-dt__path { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 22px; font-size: 12.5px; }
-.mm-dt__path .ss-link.sm { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; }
 .mm-dt__titlerow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .mm-dt__titlerow h3 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; }
 
@@ -1134,7 +1147,16 @@ button.mm-steps__btn:focus-visible { outline: 2px solid var(--color-brand); outl
 .mm-dt__info { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; color: var(--color-text-secondary); font-size: var(--font-size-md); }
 .mm-dt__info > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .mm-dt__info i, .mm-dt__host i { color: var(--color-text-muted); font-size: 15px; }
+/* 「项目」字段（2.4.2）：名字可以很长，整格可收缩、名字省略 */
+/* 限宽：项目名长 / 关联了好几个时不把主持人、参会人挤到下一行；完整名字悬停看（title） */
+.mm-dt__info > .mm-dt__field { min-width: 0; max-width: 280px; overflow: hidden; }
+.mm-dt__flink { flex: 0 1 auto; min-width: 0; border: 0; background: none; padding: 0 2px; font: inherit; font-weight: 600; color: var(--color-brand); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-dt__flink:hover { text-decoration: underline; }
+.mm-dt__flink:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; border-radius: 3px; }
+.mm-dt__fnone { font-weight: 500; color: var(--color-text-muted); }
 .mm-dt__metasep { width: 1px; height: 16px; background: var(--color-border); }
+/* 只藏不让位（visibility）：让位的话少了 17px 就又放得下一行 → 分隔线回来 → 又换行，来回跳 */
+.mm-dt__meta.wrapped .mm-dt__metasep { visibility: hidden; }
 .mm-dt__people { display: inline-flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
 .mm-dt__host { display: inline-flex; align-items: center; gap: 5px; color: var(--color-text-secondary); font-size: var(--font-size-md); white-space: nowrap; }
 .mm-dt__plabel { display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-secondary); font-size: var(--font-size-md); white-space: nowrap; }
@@ -1272,14 +1294,8 @@ button.mm-steps__btn:focus-visible { outline: 2px solid var(--color-brand); outl
 .mm-avatars .mm-av.more { background: var(--color-bg-hover); color: var(--color-text-secondary); font-size: 11px; }
 .spin { animation: mm-spin .85s linear infinite; }
 @keyframes mm-spin { to { transform: rotate(360deg); } }
-.mm-dt__projedit { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--radius-5); background: color-mix(in srgb, var(--color-bg-hover) 72%, transparent); font-size: 13px; animation: mm-reveal-enter 180ms var(--mm-ease-out) both; }
-.mm-dt__projedit small { font-size: 12px; }
-.mm-dt__projlist { display: flex; flex-wrap: wrap; gap: 6px; max-height: 120px; overflow-y: auto; }
-.mm-dt__proj { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-pill); border: 1px solid var(--mm-line, var(--color-border)); background: var(--color-bg-card); font-size: 12.5px; cursor: pointer; transition: border-color var(--mm-t-fast) ease, background-color var(--mm-t-fast) ease, color var(--mm-t-fast) ease; }
-.mm-dt__proj.on { border-color: var(--color-brand); color: var(--color-brand); background: var(--color-brand-subtle); }
-.mm-dt__proj input { margin: 0; accent-color: var(--color-brand); }
 @media (prefers-reduced-motion: reduce) {
-  .mm-log, .mm-dt__projedit, .mm-dt__logpanel { animation: none; }
+  .mm-log, .mm-dt__logpanel { animation: none; }
   .spin { animation: none; }
 }
 </style>

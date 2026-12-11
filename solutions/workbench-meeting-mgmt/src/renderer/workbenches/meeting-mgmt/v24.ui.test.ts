@@ -18,7 +18,7 @@ vi.mock('../../composables/useDialog', () => ({ useDialog: () => ({ confirm: dia
 import MeetingDetail from './MeetingDetail.vue';
 import ProjectSummary from './ProjectSummary.vue';
 import MinutesAsk from './MinutesAsk.vue';
-import { mmBoot } from './shared';
+import { mmBoot, mmNav } from './shared';
 import { clearPeopleCache, type MmMeetingDetail } from './meetingUi';
 
 const $t = (s: string, args?: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k) => String(args?.[k] ?? k));
@@ -121,18 +121,25 @@ describe('会议详情 · 底部操作条（先看后做）', () => {
     expect(dock(w).exists()).toBe(false);
   });
 
-  it('在别的环节看着：操作条给「去核对我的发言」（不让没看就确认），点了回到发言确认，按钮换回「确认我的发言」', async () => {
+  it('在别的环节看着：不放提示条（2.4.2）；操作条给「去核对我的发言」（不让没看就确认），点了回到发言确认，按钮换回「确认我的发言」', async () => {
     bootAs('u2', '赵磊');
     setup({ 'meeting.get': () => detailOf(meeting(), { isSpeaker: true, myLabels: ['S2'], confirmRev: 2 }) });
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
+    // 2.4.2（用户「这是整个会议的状态条，不要固定在每个环节下显示」）：提示条只在会议现在所处的环节（发言确认）里
+    expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('请核对你的 2 段发言');
     await stageBtn(w, 'upload').trigger('click');
+    expect(w.find('[data-test="mm-meeting-banner"]').exists()).toBe(false);
+    await stageBtn(w, 'process').trigger('click');
+    expect(w.find('[data-test="mm-stage-content"]').attributes('data-stage')).toBe('process');
+    expect(w.find('[data-test="mm-meeting-banner"]').exists()).toBe(false);
     expect(dock(w).find('[data-test="mm-action-confirm"]').exists()).toBe(false);
     const go = dock(w).find('[data-test="mm-action-goConfirm"]');
     expect(go.text()).toBe('去核对我的发言');
     await go.trigger('click');
     expect(w.find('[data-test="mm-stage-content"]').attributes('data-stage')).toBe('confirm');
     expect(dock(w).find('[data-test="mm-action-confirm"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('请核对你的 2 段发言');
   });
 
   it('已看过几段：本人发言在屏幕上出现过（大半段可见）才算；看完写「都看过了」；只是提示，没看完也能确认', async () => {
@@ -434,5 +441,101 @@ describe('审查补：应用和「接着改」的竞态、开始重新生成、�
     await w.setProps({ detail: detailOf({ ...m, summaryLines: ['摘要2'] }, { isHost: true }) });
     expect(w.text()).not.toContain('纪要刚被改过');
     expect(w.find('[data-test="mm-minutes-revise-pending"]').exists()).toBe(true);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────
+describe('会议详情 ·「项目」字段（2.4.2：不要「修改关联」，字段在会议信息里，点值下拉直接改）', () => {
+  const PROJECTS = [{ id: 'p1', name: '数字化工厂一期' }, { id: 'p2', name: '华东扩产' }];
+  const pop = () => document.body.querySelector('[data-test="mm-meeting-projects-field-menu"]') as HTMLElement | null;
+  const opt = (id: string) => document.body.querySelector(`[data-test="mm-meeting-projects-field-opt-${id}"]`) as HTMLButtonElement;
+
+  it('主持人：字段在会议信息行（时间 / 来源后面），没有「修改关联」和单独的路径行；点值下拉，勾一个存一个、菜单不收', async () => {
+    bootAs('u1', '李娜');
+    let linked = [PROJECTS[0]!];
+    const h = setup({
+      'meeting.get': () => ({ ...detailOf(meeting()), my: { isHost: true, isSpeaker: true, isPlanOwner: false, myLabels: ['S1'] }, projects: linked }),
+      'project.list': () => PROJECTS,
+      'meeting.projects.set': (p: any) => { linked = PROJECTS.filter((x) => p.projectIds.includes(x.id)); return { ok: true }; },
+    });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    const field = w.find('[data-test="mm-meeting-meta"] [data-test="mm-meeting-projects"]');
+    expect(field.text()).toContain('项目');
+    expect(w.find('[data-test="mm-meeting-projects-field-value"]').text()).toBe('数字化工厂一期');
+    expect(w.text()).not.toContain('修改关联');
+    expect(w.find('[data-test="mm-meeting-projects-edit"]').exists()).toBe(false);
+    expect(w.find('.mm-dt__path').exists()).toBe(false);
+    expect(w.find('[data-test="mm-meeting-projects-form"]').exists()).toBe(false);
+    // 选项点开时才取
+    expect(h.sent('project.list')).toHaveLength(0);
+    await w.find('[data-test="mm-meeting-projects-field-value"]').trigger('click');
+    await flushPromises();
+    expect(pop()).not.toBeNull();
+    expect(h.sent('project.list')).toEqual([{ status: 'active' }]);
+    expect(opt('p1').getAttribute('aria-selected')).toBe('true');
+    expect(opt('p2').getAttribute('aria-selected')).toBe('false');
+    // 勾上 p2：马上存整组，菜单不收
+    opt('p2').click();
+    await flushPromises();
+    expect(h.sent('meeting.projects.set')).toEqual([{ id: 'm1', projectIds: ['p1', 'p2'] }]);
+    expect(pop()).not.toBeNull();
+    expect(w.find('[data-test="mm-meeting-projects-field-value"]').text()).toBe('数字化工厂一期、华东扩产');
+    // 去掉 p1
+    opt('p1').click();
+    await flushPromises();
+    expect(h.sent('meeting.projects.set').at(-1)).toEqual({ id: 'm1', projectIds: ['p2'] });
+    expect(w.find('[data-test="mm-meeting-projects-field-value"]').text()).toBe('华东扩产');
+    // Esc 收起，焦点回到值上
+    pop()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await flushPromises();
+    expect(pop()).toBeNull();
+    expect(document.activeElement).toBe(w.find('[data-test="mm-meeting-projects-field-value"]').element);
+  });
+
+  it('全都去掉显示「-」；保存失败时勾选回到原样', async () => {
+    bootAs('u1', '李娜');
+    let linked: Array<{ id: string; name: string }> = [];
+    let fail = false;
+    setup({
+      'meeting.get': () => ({ ...detailOf(meeting({ projectId: '' })), projectName: '', my: { isHost: true, isSpeaker: false, isPlanOwner: false, myLabels: [] }, projects: linked }),
+      'project.list': () => PROJECTS,
+      'meeting.projects.set': (p: any) => { if (fail) throw new Error('项目已结项'); linked = PROJECTS.filter((x) => p.projectIds.includes(x.id)); return { ok: true }; },
+    });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-meeting-projects-field-value"]').text()).toBe('-');
+    await w.find('[data-test="mm-meeting-projects-field-value"]').trigger('click');
+    await flushPromises();
+    fail = true;
+    opt('p2').click();
+    await flushPromises();
+    expect(opt('p2').getAttribute('aria-selected')).toBe('false');
+    expect(w.find('[data-test="mm-meeting-projects-field-value"]').text()).toBe('-');
+    // 焦点不在菜单里（落到了页面上）时按 Esc 也收起，并且事件不再往外传（外面的弹窗不会跟着关）
+    (document.activeElement as HTMLElement | null)?.blur();
+    const outer = vi.fn();
+    document.addEventListener('keydown', outer);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await flushPromises();
+    document.removeEventListener('keydown', outer);
+    expect(pop()).toBeNull();
+    expect(outer).not.toHaveBeenCalled();
+  });
+
+  it('不能改的人（不是主持人 / 创建人 / 管理员）：项目名是去项目的链接，没有下拉；没关联写「-」', async () => {
+    bootAs('u2', '赵磊');
+    setup({ 'meeting.get': () => detailOf(meeting(), { isSpeaker: true, myLabels: ['S2'] }) });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-meeting-projects-field-value"]').exists()).toBe(false);
+    await w.find('[data-test="mm-meeting-project-link-p1"]').trigger('click');
+    expect(mmNav.value.link).toEqual({ kind: 'project', id: 'p1' });
+    w.unmount();
+    wrappers = [];
+    setup({ 'meeting.get': () => ({ ...detailOf(meeting({ projectId: '' }), { isSpeaker: true, myLabels: ['S2'] }), projectName: '' }) });
+    const w2 = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    expect(w2.find('[data-test="mm-meeting-projects-none"]').text()).toBe('-');
   });
 });

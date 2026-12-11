@@ -189,7 +189,7 @@ describe('任务详情：三层（概要 / 正文 / 记录与历史）', () => {
     expect(w.find('[data-test="mm-td-records"] [data-test="mm-td-rejected-r2"]').exists()).toBe(false);
   });
 
-  it('归属路径只列挂上的：项目 › 会议 › 任务；都没挂就不出路径，写明未挂项目 / 未关联会议', async () => {
+  it('归属路径只列挂上的：项目 › 会议 › 任务；都没挂就不出路径，字段写「-」', async () => {
     let w = detail('u5', {});
     await flushPromises();
     const crumbs = w.find('[data-test="mm-td-summary"] [data-test="mm-crumbs"]');
@@ -199,12 +199,12 @@ describe('任务详情：三层（概要 / 正文 / 记录与历史）', () => {
     w = detail('u5', {}, { projectId: '', projectName: '' });
     await flushPromises();
     expect(w.findAll('[data-test="mm-crumbs"] [data-test^="mm-crumb-"]').map((c) => c.attributes('data-test'))).toEqual(['mm-crumb-meeting', 'mm-crumb-task']);
-    expect(w.find('[data-test="mm-td-project"]').text()).toContain('未挂项目');
+    expect(w.find('[data-test="mm-td-project"]').text().trim()).toBe('-');
     w.unmount();
     w = detail('u5', {}, { projectId: '', projectName: '', meetingId: '', meetingTitle: '' });
     await flushPromises();
     expect(w.find('[data-test="mm-crumbs"]').exists()).toBe(false);
-    expect(w.find('[data-test="mm-td-meeting"]').text()).toContain('未关联会议');
+    expect(w.find('[data-test="mm-td-meeting"]').text().trim()).toBe('-');
   });
 
   it('点路径里的会议 / 概要里的项目标签：跳过去并记下来路（能返回到这个任务）', async () => {

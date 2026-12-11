@@ -19,7 +19,7 @@ import type {
   MmPlan, MmPlanItem, MmProcessStage, MmProject, MmProjectStatus, MmReport, MmSettings, MmTask, MmTaskStatus, MmTaskView, MmVoiceprint,
   MmDept, MmFileKind, MmFollowup, MmHomeView, MmMeetingCard, MmMeetingDetail, MmPeople, MmAttachment, MmProgressSubmission,
   MmAssistAnswer, MmAssistBoardAnswer, MmAssistMeetingDraft, MmAssistMinutesRevision, MmAssistObjectionBrief, MmAssistPrecheck, MmAssistProgressDraft,
-  MmAssistRisk, MmAssistSpeakerBrief, MmAssistSubmissionCheck, MmAssistSummaryRevision, MmWecomBotState,
+  MmAssistNudgeDraft, MmAssistRisk, MmAssistSpeakerBrief, MmAssistSubmissionCheck, MmAssistSummaryRevision, MmWecomBotState,
 } from '../../../shared/meetingMgmt/types';
 import { MM_NUDGE_COOLDOWN_MS, MM_VOICEPRINT_MAX_EXTRA, type MmVoiceprintQuality, type MmVoiceprintSample } from '../../../shared/meetingMgmt/types';
 import { MeetingMgmtStore, newId, type MmStoredState } from './store';
@@ -998,6 +998,16 @@ export class MeetingMgmtService {
       seeMeeting: (m) => this.canSeeMeeting(pid, m),
       seeTask: (t, p) => this.canSeeTask(pid, t, p),
     });
+  }
+
+  /** 风险提醒 / 催办草稿用的任务事实输入（算逾期、多久没接收 / 没更新、进度落后） */
+  private riskInputOf(t: MmTask): A.RiskInput {
+    const adjustedAt = [...t.events].reverse().find((e) => e.action === 'review_adopt' || e.action === 'arbitrate_adjust')?.at;
+    return {
+      taskId: t.id, title: t.title, assigneeName: this.nameOf(t.assigneeId), status: t.status, percent: t.percent, due: t.due,
+      ...(t.start ? { start: t.start } : {}), startedAt: t.acceptedAt || t.createdAt, lastProgressAt: T.lastProgressAt(t),
+      ...(t.status === 'to_accept' ? { waitingSince: adjustedAt || t.createdAt } : {}), hasObjection: R.hasOpenObjection(t),
+    };
   }
 
   /** 我的待跟进（带同一轮的催办记录） */
@@ -2581,12 +2591,7 @@ export class MeetingMgmtService {
       for (const t of s.tasks) {
         if (R.isTaskClosed(t) || !R.taskOwners(t).includes(me.id) || t.assigneeId === me.id) continue;
         if (R.taskProject(t, s.projects)?.status === 'archived' || !R.activePerson(s.org, t.assigneeId)) continue;
-        const adjustedAt = [...t.events].reverse().find((e) => e.action === 'review_adopt' || e.action === 'arbitrate_adjust')?.at;
-        items.push({
-          taskId: t.id, title: t.title, assigneeName: this.nameOf(t.assigneeId), status: t.status, percent: t.percent, due: t.due,
-          ...(t.start ? { start: t.start } : {}), startedAt: t.acceptedAt || t.createdAt, lastProgressAt: T.lastProgressAt(t),
-          ...(t.status === 'to_accept' ? { waitingSince: adjustedAt || t.createdAt } : {}), hasObjection: R.hasOpenObjection(t),
-        });
+        items.push(this.riskInputOf(t));
       }
       const rows = await A.riskReport({ items, now: c.now, llm: this.llm });
       const followups = this.myFollowups(c);
@@ -2596,6 +2601,26 @@ export class MeetingMgmtService {
           return { ...r, ...(f ? { followupId: f.id } : {}) };
         }),
       };
+    },
+
+    /**
+     * 2.4.2：首页「待跟进」点「催办」→ AI 按这件事起草催办的话，放进确认弹窗里由人改。只能起草自己待跟进里现有的那件事
+     * （和 followup.nudge 同一条规则，报同样的错）；只出草稿不改数据，发出去还是走 followup.nudge { id, note }（冷却、权限不变）。
+     * 事实：任务类用风险提醒同一套算法（逾期、多久没接收 / 没更新、进度落后），算不出来就用列表上的「已等待 N 天」。
+     */
+    'assist.followup.draft': async (c, p): Promise<MmAssistNudgeDraft> => {
+      this.me(c); // 和 followup.nudge / home.get 一样：身份无效（比如人已离职）先拦下，不去调模型
+      const id = str(p.id, 200);
+      const f = this.myFollowups(c).find((x) => x.id === id);
+      if (!f) throw new Error(i18nT('这件事已经处理完或不归你跟进了，刷新看看'));
+      if (!f.targets.length) throw new Error(i18nT('没有可以催的人'));
+      let facts: string[] = [];
+      if (f.link.kind === 'task') {
+        const t = this.s().tasks.find((x) => x.id === f.link.id);
+        if (t) facts = A.scoreRisk(this.riskInputOf(t), c.now).facts;
+      }
+      if (!facts.length && f.hint) facts = [f.hint];
+      return A.nudgeDraft({ followupId: f.id, type: f.type, title: f.title, details: f.subtitle, names: f.targets.map((x) => x.name), facts, llm: this.llm });
     },
 
     /** 一句话建会议：只出草稿（标题、时间、主持人、参会人、项目、上次会议没做完的任务），建会议还是走 meeting.create */
