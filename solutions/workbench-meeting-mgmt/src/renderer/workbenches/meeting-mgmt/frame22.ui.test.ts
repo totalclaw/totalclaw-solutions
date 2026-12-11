@@ -116,9 +116,11 @@ describe('页头：左边「我在哪」，右边一组；企微状态和没发�
     expect(w.find('.mm-head__where').text()).toBe('泰途会议智能管理');
     expect(w.find('.mm-head').text()).not.toContain('全流程闭环');
     const tools = w.find('.mm-head__tools');
-    const order = ['mm-wecom', 'mm-mobile-toggle', 'mm-setup-open', 'mm-help', 'mm-identity'];
+    // 2.6.0（用户「删除帮助按钮」）：页头没有「帮助」了
+    const order = ['mm-wecom', 'mm-mobile-toggle', 'mm-setup-open', 'mm-identity'];
     const found = tools.findAll('[data-test]').map((e) => e.attributes('data-test')).filter((t) => order.includes(t!));
     expect(found).toEqual(order);
+    expect(w.find('[data-test="mm-help"]').exists()).toBe(false);
   });
 
   it('管理员、有失败：标记标红写条数；点开是连接详情 + 「查看原因并重发」（mm-push-failed-entry）', async () => {
@@ -457,7 +459,8 @@ describe('新手引导', () => {
     targets(['mm-start', 'mm-tabs', 'mm-home-todos', 'mm-identity', 'mm-help']);
     const w = mountTab(FirstTour, { props: { auto: true }, attach: true });
     await flushPromises();
-    expect(document.body.querySelector('[data-test="mm-tour-count"]')!.textContent!.trim()).toBe('1 / 5');
+    // 2.6.0 去掉帮助按钮后引导里也没有「帮助」这一步（页面上就算有这个元素也不指它）
+    expect(document.body.querySelector('[data-test="mm-tour-count"]')!.textContent!.trim()).toBe('1 / 4');
     await click('mm-tour-next');
     expect(card()!.textContent).not.toContain('看板');
     expect(card()!.textContent).not.toContain('系统设置');
@@ -476,7 +479,7 @@ describe('新手引导', () => {
     expect(localStorage.getItem(TOUR_KEY)).toBeNull();
   });
 
-  it('外壳：第一次进首页自动出；帮助菜单「重看新手引导」从别的页签也能回首页重看', async () => {
+  it('外壳：第一次进首页自动出；首页「开始使用」里的「新手引导」能重看（2.6.0 起没有页头帮助菜单）', async () => {
     setup({ boot: () => boot('u1', '林晓', { isAdmin: true }), ...homeHandlers(() => homeView()) });
     const w = mountShell({ stubs: { TasksTab: true }, attach: true });
     await vi.waitFor(() => expect(card()?.getAttribute('data-step')).toBe('start'), { timeout: 3000 });
@@ -485,37 +488,31 @@ describe('新手引导', () => {
     goTab('tasks');
     await flushPromises();
     expect(card()).toBeNull();
-    await w.find('[data-test="mm-help"]').trigger('click');
-    await w.find('[data-test="mm-help-tour"]').trigger('click');
+    expect(w.find('[data-test="mm-help"]').exists()).toBe(false);
+    goTab('home');
+    await flushPromises();
+    await w.find('[data-test="mm-start-tour"]').trigger('click');
     expect(mmNav.value.tab).toBe('home');
     await vi.waitFor(() => expect(card()?.getAttribute('data-step')).toBe('start'), { timeout: 3000 });
   });
 });
 
 // ─────────────────────────────────────────────────────────────
-describe('帮助菜单', () => {
-  it('重看新手引导 / 名词解释（按 任务状态 · 会议阶段 · 角色 · 其它 分组）；「看一遍演示」只给能载入的人', async () => {
+describe('名词解释（2.6.0 起页头没有帮助菜单，从首页「开始使用」打开）', () => {
+  it('首页「名词解释」打开同一个弹窗（按 任务状态 · 会议阶段 · 角色 · 其它 分组）', async () => {
     localStorage.setItem(TOUR_KEY, 'done');
-    setup({ boot: () => boot('u2', '赵磊', {}) });
-    const w = mountShell({ stubs: TAB_STUBS, attach: true });
+    setup({ boot: () => boot('u2', '赵磊', {}), ...homeHandlers(() => homeView()) });
+    const w = mountShell({ stubs: { TasksTab: true }, attach: true });
     await flushPromises();
-    await w.find('[data-test="mm-help"]').trigger('click');
-    expect(w.find('[data-test="mm-help-tour"]').exists()).toBe(true);
-    expect(w.find('[data-test="mm-help-demo"]').exists()).toBe(false);
-    await w.find('[data-test="mm-help-glossary"]').trigger('click');
+    expect(w.find('[data-test="mm-help"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-help-menu"]').exists()).toBe(false);
+    await w.find('[data-test="mm-start-glossary"]').trigger('click');
     await flushPromises();
     const gl = document.body.querySelector('[data-test="mm-glossary"]')!;
     expect(gl).not.toBeNull();
     const groups = [...gl.querySelectorAll('[data-test^="mm-glossary-"]')].map((e) => e.getAttribute('data-test')).filter((t) => !t!.startsWith('mm-glossary-term-'));
     expect(groups).toEqual(['mm-glossary-task', 'mm-glossary-meeting', 'mm-glossary-role', 'mm-glossary-other']);
     expect(gl.querySelector('[data-test="mm-glossary-term-role:projectOwner"]')?.textContent).toBe('项目负责人');
-    w.unmount();
-    wrappers = [];
-    setup({ boot: () => boot('u1', '林晓', { isAdmin: true }) });
-    const w2 = mountShell({ stubs: TAB_STUBS, attach: true });
-    await flushPromises();
-    await w2.find('[data-test="mm-help"]').trigger('click');
-    expect(w2.find('[data-test="mm-help-demo"]').exists()).toBe(true);
   });
 });
 

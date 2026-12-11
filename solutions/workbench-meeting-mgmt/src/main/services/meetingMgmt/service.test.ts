@@ -332,6 +332,13 @@ describe('完整闭环：新建项目 → 会议 → 纪要 → 方案 → 任�
     const m = await t.call<MmMeeting>('linxiao', 'meeting.decide', { id: meeting.id, decision: 'generate' });
     expect(m.status).toBe('pending_owner');
     expect((t.ext.generatePlan as any).mock.calls[0][0]).toMatchObject({ today: '2026-11-16', org: expect.anything() });
+    // 2.6.0（「这个拆解的任务应该也能修改」）：待指定负责人时主持人能先改方案；别人不行；还不能确认下发
+    await expect(t.call('zhouting', 'meeting.plan.save', { id: meeting.id, items: [] })).rejects.toThrow('只有主持人');
+    const items0 = meetingNow().plan!.items;
+    await t.call('linxiao', 'meeting.plan.save', { id: meeting.id, items: items0.map((x, i) => (i === 0 ? { ...x, standard: '主持人补的交付标准' } : x)) });
+    expect(meetingNow()).toMatchObject({ status: 'pending_owner' });
+    expect(meetingNow().plan!.items[0]!.standard).toBe('主持人补的交付标准');
+    await expect(t.call('linxiao', 'meeting.plan.confirm', { id: meeting.id })).rejects.toThrow();
     await t.call('linxiao', 'meeting.plan.owner', { id: meeting.id, ownerId: 'lina' });
     await t.call('linxiao', 'meeting.plan.owner', { id: meeting.id, ownerId: 'liuyang' });
     expect(meetingNow()).toMatchObject({ status: 'plan_confirm', plan: { ownerId: 'liuyang' } });

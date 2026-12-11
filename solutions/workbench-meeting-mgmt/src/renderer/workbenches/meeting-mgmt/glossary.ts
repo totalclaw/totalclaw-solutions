@@ -11,7 +11,7 @@ export type MmTermKey =
   | `meeting:${MmMeetingStatus}`
   | `objection:${Exclude<MmObjectionStage, 'resolved'>}`
   | `project:${MmProjectStatus}`
-  | `step:${'upload' | 'process' | 'confirm' | 'review' | 'final' | 'plan' | 'dispatched'}`
+  | `step:${'upload' | 'confirm' | 'review' | 'plan' | 'dispatched'}`
   | `role:${'owner' | 'lead' | 'executor' | 'host' | 'speaker' | 'projectOwner'}`
   | `word:${'pendingReview' | 'overdue' | 'dispatch' | 'support' | 'arbitrate' | 'closeProject'}`;
 
@@ -43,11 +43,9 @@ const TERMS: Record<MmTermKey, string> = {
   'project:closing': i18nT('已发起结项，AI 在写项目总结，等项目负责人审核。'),
   'project:archived': i18nT('项目已归档，所有内容只读。'),
   // 会议阶段条
-  'step:upload': i18nT('上传会议录音、录屏或文字记录。'),
-  'step:process': i18nT('系统转写、认发言人、整理纪要；认不出的由主持人指认。'),
+  'step:upload': i18nT('上传会议录音、录屏或文字记录；系统转写、认发言人、整理纪要，认不出的由主持人指认。'),
   'step:confirm': i18nT('每位发言人确认自己说的话。'),
-  'step:review': i18nT('主持人终审纪要。'),
-  'step:final': i18nT('纪要定稿；决定要不要生成任务。'),
+  'step:review': i18nT('主持人终审纪要，审核通过即定稿；定稿后决定要不要生成任务。'),
   'step:plan': i18nT('AI 拆出执行方案，任务负责人确认。'),
   'step:dispatched': i18nT('任务已派发给各部门。'),
   // 角色

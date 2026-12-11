@@ -117,8 +117,9 @@ describe('会议详情 · 底部操作条（先看后做）', () => {
     await btn.trigger('click');
     await flushPromises();
     expect(h.sent('meeting.confirm')).toEqual([{ id: 'm1', rev: 2 }]);
-    // 确认完：提示条换成「你已确认」，没有要点的了，操作条收起
-    expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('你已确认本人发言');
+    // 确认完：2.6.0 起不放「你已确认本人发言」提示条（用户截图「删除」），操作条收起
+    expect(w.find('[data-test="mm-meeting-banner"]').exists()).toBe(false);
+    expect(w.text()).not.toContain('你已确认本人发言');
     expect(dock(w).exists()).toBe(false);
   });
 
@@ -129,10 +130,9 @@ describe('会议详情 · 底部操作条（先看后做）', () => {
     await flushPromises();
     // 2.4.2（用户「这是整个会议的状态条，不要固定在每个环节下显示」）：提示条只在会议现在所处的环节（发言确认）里
     expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('请核对你的 2 段发言');
+    // 2.6.0：上传和处理是一格「上传处理」
     await stageBtn(w, 'upload').trigger('click');
-    expect(w.find('[data-test="mm-meeting-banner"]').exists()).toBe(false);
-    await stageBtn(w, 'process').trigger('click');
-    expect(w.find('[data-test="mm-stage-content"]').attributes('data-stage')).toBe('process');
+    expect(w.find('[data-test="mm-stage-content"]').attributes('data-stage')).toBe('upload');
     expect(w.find('[data-test="mm-meeting-banner"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-meeting-dock"]').exists()).toBe(false);
     await stageBtn(w, 'upload').trigger('click');

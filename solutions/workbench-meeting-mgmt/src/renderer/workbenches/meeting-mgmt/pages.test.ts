@@ -147,8 +147,11 @@ describe('任务页签', () => {
     expect(heads.indexOf('执行人')).toBe(3);
     expect(heads).not.toContain('项目负责人');
     const ownerCell = w.find('[data-test="mm-task-owner-t3"]');
-    expect(ownerCell.find('.mm-pc__name').text()).toBe('刘洋');
-    expect(ownerCell.find('.mm-pc__dept').text()).toBe('运营中心');
+    // 2.6.0（「只显示名字，不显示图标和部门」）：人名列只写名字，部门在悬停提示里
+    expect(ownerCell.find('.mm-tt__name').text()).toBe('刘洋');
+    expect(ownerCell.find('.mm-tt__name').attributes('title')).toBe('刘洋 · 运营中心');
+    expect(ownerCell.find('.mm-pc').exists()).toBe(false);
+    expect(ownerCell.text()).not.toContain('运营中心');
     expect(w.find('[data-test="mm-task-owner-more-t3"]').exists()).toBe(false);
     // 每行的格子数和表头一样多（列对得齐）
     expect(w.find('[data-test="mm-task-row-t3"]').findAll(':scope > span').length).toBe(heads.length);
@@ -168,12 +171,12 @@ describe('任务页签', () => {
     const w = mountIt(TasksTab);
     await flushPromises();
     const two = w.find('[data-test="mm-task-owner-t7"]');
-    expect(two.find('.mm-pc__name').text()).toBe('刘洋');
+    expect(two.find('.mm-tt__name').text()).toBe('刘洋');
     expect(w.find('[data-test="mm-task-owner-more-t7"]').text()).toBe('+1');
     expect(two.attributes('title')).toBe('刘洋、陈立峰');
     const old = w.find('[data-test="mm-task-owner-t8"]');
-    expect(old.find('.mm-pc__name').text()).toBe('刘洋');
-    expect(old.find('.mm-pc__dept').exists()).toBe(false);
+    expect(old.find('.mm-tt__name').text()).toBe('刘洋');
+    expect(old.find('.mm-tt__name').attributes('title')).toBe('刘洋');
     const none = w.find('[data-test="mm-task-owner-t9"]');
     expect(none.text()).toBe('—');
     expect(none.find('.mm-pc').exists()).toBe(false);

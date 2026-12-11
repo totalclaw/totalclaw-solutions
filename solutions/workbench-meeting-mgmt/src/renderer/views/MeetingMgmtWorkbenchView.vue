@@ -11,7 +11,7 @@
           <h1>{{ $t('泰途会议智能管理') }}</h1>
         </div>
         <span class="mm-grow"></span>
-        <!-- 右边一组：全局状态（企微连接 + 没发出去的通知合成一个标记）· 手机端 · 配置引导 · 帮助 · 当前身份 -->
+        <!-- 右边一组：全局状态（企微连接 + 没发出去的通知合成一个标记）· 手机端 · 配置引导 · 会议助手 · 当前身份（2.6.0 去掉「帮助」按钮；重看引导 / 名词解释 / 演示在首页「开始使用」里） -->
         <div class="mm-head__tools">
           <div v-if="boot" ref="statusRoot" class="mm-status">
             <button
@@ -68,7 +68,7 @@
             data-test="mm-assist-toggle"
             @click="toggleAssist"
           ><i class="ri-sparkling-2-line" aria-hidden="true"></i>{{ $t('会议助手') }}</button>
-          <HelpMenu ref="helpRef" :can-demo="canDemoNow" :demo-busy="demoBusy" @tour="replayTour" @demo="startDemo" />
+          <HelpMenu ref="helpRef" no-button :can-demo="canDemoNow" :demo-busy="demoBusy" @tour="replayTour" @demo="startDemo" />
           <div ref="idRoot" class="mm-id">
             <button
               type="button"

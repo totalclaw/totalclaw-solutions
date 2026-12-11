@@ -281,13 +281,17 @@ export const MEETING_STATUS_LABEL: Record<MmMeetingStatus, string> = {
   dispatched: i18nT('已派发'),
 };
 
-/** 会议详情顶部的进度条（原型：上传 — 处理 — 发言确认 — 终审 — 定稿 — 方案 — 已派发） */
+/**
+ * 会议详情顶部的进度条：上传处理 — 发言确认 — 终审定稿 — 方案 — 已派发。
+ * 2.6.0（用户 2026-12-11「上传和处理合并成一个节点」）：「上传」「处理」合成「上传处理」（key 沿用 upload）。
+ * 2.6.0（用户 2026-12-11「终审和定稿是不是应该合成一个节点」）：原来「终审」「定稿」两格合成「终审定稿」（key 沿用 review）——
+ * 终审时在这一格看纪要、点「审核通过」，通过以后同一格就是定稿纪要（含「要不要生成任务」）。
+ */
 export const MEETING_STEPS: Array<{ key: string; label: string; statuses: MmMeetingStatus[] }> = [
-  { key: 'upload', label: i18nT('上传'), statuses: ['pending_upload'] },
-  { key: 'process', label: i18nT('处理'), statuses: ['processing', 'failed', 'pending_assign'] },
-  { key: 'confirm', label: i18nT('发言确认'), statuses: ['pending_confirm'] },
-  { key: 'review', label: i18nT('终审'), statuses: ['pending_review'] },
-  { key: 'final', label: i18nT('定稿'), statuses: ['finalized', 'ended'] },
+  { key: 'upload', label: i18nT('上传处理'), statuses: ['pending_upload', 'processing', 'failed'] },
+  // 待指认也算「发言确认」这一格（2.6.0，用户截图「这个提示移动到发言人确认节点下展示」）：指认发言人是发言确认的第一步
+  { key: 'confirm', label: i18nT('发言确认'), statuses: ['pending_assign', 'pending_confirm'] },
+  { key: 'review', label: i18nT('终审定稿'), statuses: ['pending_review', 'finalized', 'ended'] },
   { key: 'plan', label: i18nT('方案'), statuses: ['pending_owner', 'plan_confirm'] },
   { key: 'dispatched', label: i18nT('已派发'), statuses: ['dispatched'] },
 ];

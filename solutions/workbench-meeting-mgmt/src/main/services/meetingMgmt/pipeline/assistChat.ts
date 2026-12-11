@@ -55,6 +55,10 @@ export const TOOL_SPECS: Record<MmAssistTool, ToolSpec> = {
   nudge: { name: 'nudge', use: 'remind (chase) people who have not yet done something the user is waiting for (see the follow-up list in the context).', args: '{ "item": <follow-up ref F1, F2 …> }' },
   dispatch_plan: { name: 'dispatch_plan', use: 'confirm the execution plan and send the tasks out to the people.' },
   link_meeting_projects: { name: 'link_meeting_projects', use: 'change which projects the meeting the user is looking at belongs to.', args: '{ "projects": [<project refs P1, P2 … the meeting should belong to after the change; [] = none>] }' },
+  confirm_speech: { name: 'confirm_speech', use: 'confirm the user\'s own speech in the meeting the user is looking at (the user says it is correct / confirms it).' },
+  approve_minutes: { name: 'approve_minutes', use: 'approve (final review) the minutes of the meeting the user is looking at, which locks and finalizes them.' },
+  review_progress: { name: 'review_progress', use: 'approve or reject the progress update waiting for review on the task the user is looking at.', args: '{ "decision": "approve" | "reject", "reason": <why, when rejecting; "" if the user did not say> }' },
+  handle_objection: { name: 'handle_objection', use: 'handle the open objection on the task the user is looking at (see the objection in the context).', args: '{ "decision": <one of the decisions listed for the objection in the context>, "note": <the user\'s comment or reason; "" if none> }' },
   link_task: { name: 'link_task', use: 'change which project or meeting the task the user is looking at belongs to.', args: '{ "project": <project ref P1 …, "" = no project, omit = keep>, "meeting": <meeting ref M1 …, "" = no meeting, omit = keep> }' },
 };
 
@@ -78,6 +82,10 @@ export function heuristicTool(message: string, available: readonly MmAssistTool[
   if (!question) {
     if (has('nudge') && /(催|提醒一下|\bnudge\b|\bchase\b|\bremind\b)/i.test(t)) return 'nudge';
     if (has('dispatch_plan') && /(下发|派发|确认方案|\bdispatch\b|send (the )?tasks)/i.test(t)) return 'dispatch_plan';
+    if (has('confirm_speech') && /(确认|没问题|无误|\bconfirm)/i.test(t) && /(发言|我说的|我的话|\bspeech|\bwhat i said)/i.test(t)) return 'confirm_speech';
+    if (has('approve_minutes') && /(终审|定稿|审核通过|审批通过|通过纪要|纪要.*通过|\bapprove|\bfinali[sz]e)/i.test(t)) return 'approve_minutes';
+    if (has('handle_objection') && /(异议|采纳|驳回|接受驳回|提交裁决|裁决|维持原|按异议|\bobjection|\badopt|\barbitrat|\bescalate)/i.test(t)) return 'handle_objection';
+    if (has('review_progress') && /(通过|批准|同意|驳回|退回|不通过|\bapprove|\breject)/i.test(t)) return 'review_progress';
     if (has('plan_support') && /(分析建议|支持建议|\bsuggestions?\b)/i.test(t)) return 'plan_support';
     if (has('link_meeting_projects') && /(关联|挂到|挂在|归到|\blink\b)/.test(t) && /项目|\bproject/i.test(t)) return 'link_meeting_projects';
     if (has('link_task') && /(关联|挂到|挂在|归到|\blink\b)/i.test(t)) return 'link_task';
@@ -124,6 +132,47 @@ export async function routeAssist(i: {
   if (tool === 'none') return { tool: 'none', args: {}, viaModel: true };
   if ((tools as string[]).includes(tool)) return { tool: tool as MmAssistTool, args, viaModel: true };
   return fallback();
+}
+
+// ─── 审核进度 / 处理异议：通过还是驳回（2.6.0）────────────────────────────
+
+const REJECT_WORDS = /(驳回|退回|不通过|不同意|不批|打回|\breject|\bdecline|\bdeny)/i;
+const APPROVE_WORDS = /(通过|批准|同意|可以|没问题|\bapprove|\baccept\b|\bok\b)/i;
+
+/** 审核进度：模型给的 decision 优先，没给按话里的词；分不出来 null（让人说清楚） */
+export function progressDecision(message: string, args: Record<string, unknown>): 'approve' | 'reject' | null {
+  const d = String(args.decision ?? '').trim().toLowerCase();
+  if (d === 'approve' || d === 'reject') return d;
+  const t = String(message || '');
+  if (REJECT_WORDS.test(t)) return 'reject';
+  if (APPROVE_WORDS.test(t)) return 'approve';
+  return null;
+}
+
+export type ObjectionStage = 'review' | 'dept_reply' | 'arbitration';
+export type ObjectionDecision = 'adopt' | 'reject' | 'accept' | 'escalate' | 'keep' | 'adjust';
+/** 每个环节能选的两种处理 */
+export const OBJECTION_DECISIONS: Record<ObjectionStage, readonly [ObjectionDecision, ObjectionDecision]> = {
+  review: ['adopt', 'reject'], dept_reply: ['accept', 'escalate'], arbitration: ['keep', 'adjust'],
+};
+
+/** 处理异议：只认这个环节能选的；模型给的优先，没给按话里的词；分不出来 null */
+export function objectionDecision(message: string, stage: ObjectionStage, args: Record<string, unknown>): ObjectionDecision | null {
+  const allowed = OBJECTION_DECISIONS[stage];
+  const d = String(args.decision ?? '').trim().toLowerCase() as ObjectionDecision;
+  if (allowed.includes(d)) return d;
+  const t = String(message || '');
+  if (stage === 'review') {
+    if (REJECT_WORDS.test(t)) return 'reject';
+    if (/(采纳|同意|接受|按.*(建议|异议)|\badopt|\baccept)/i.test(t)) return 'adopt';
+  } else if (stage === 'dept_reply') {
+    if (/(裁决|上报|升级|不接受|不同意|\bescalate|\barbitrat)/i.test(t)) return 'escalate';
+    if (/(接受|认可|同意|算了|\baccept)/i.test(t)) return 'accept';
+  } else {
+    if (/(维持|按原|原方案|不调整|不改|\bkeep)/i.test(t)) return 'keep';
+    if (/(调整|按异议|采纳|同意|\badjust|\badopt)/i.test(t)) return 'adjust';
+  }
+  return null;
 }
 
 /** 模型给的编号（"F2"、"f2"、2）→ 对回 map 里的值；对不上 null */

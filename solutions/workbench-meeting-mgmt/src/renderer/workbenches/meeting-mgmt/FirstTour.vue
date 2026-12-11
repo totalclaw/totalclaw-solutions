@@ -78,7 +78,6 @@ function buildSteps(): MmTourStep[] {
       key: 'identity', sel: '[data-test="mm-identity"]', title: i18nT('当前身份'),
       text: [i18nT('按钮按这个身份的角色显示。'), ...(canSwitch ? [i18nT('管理员可以在这里切换成别人，代办或演示。')] : [])].join(' '),
     },
-    { key: 'help', sel: '[data-test="mm-help"]', title: i18nT('帮助'), text: i18nT('随时可以在这里重看这段引导，或者查名词解释。') },
   ];
 }
 

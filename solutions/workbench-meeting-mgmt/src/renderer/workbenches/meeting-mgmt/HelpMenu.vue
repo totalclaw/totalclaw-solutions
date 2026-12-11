@@ -1,6 +1,8 @@
 <template>
-  <div ref="root" class="mm-help">
+  <!-- 2.6.0（用户「删除帮助按钮」）：外壳页头不再放「帮助」按钮，noButton 时只留名词解释弹窗（首页「开始使用」里的「名词解释」从这里打开） -->
+  <div ref="root" class="mm-help" :class="{ bare: noButton }">
     <button
+      v-if="!noButton"
       type="button"
       class="ss-btn sm"
       :class="{ on: open }"
@@ -10,7 +12,7 @@
       @click="open = !open"
     ><i class="ri-question-line" aria-hidden="true"></i>{{ $t('帮助') }}</button>
     <Transition name="mm-pop">
-      <div v-if="open" ref="menu" class="mm-help__menu" role="menu" :aria-label="$t('帮助')" data-test="mm-help-menu" @keydown="onMenuKey">
+      <div v-if="open && !noButton" ref="menu" class="mm-help__menu" role="menu" :aria-label="$t('帮助')" data-test="mm-help-menu" @keydown="onMenuKey">
         <button type="button" role="menuitem" data-test="mm-help-tour" @click="pick('tour')">
           <i class="ri-route-line" aria-hidden="true"></i>
           <span><strong>{{ $t('重看新手引导') }}</strong><small>{{ $t('从哪开始、页签怎么分工') }}</small></span>
@@ -56,7 +58,7 @@ import TModal from '../../components/TModal.vue';
 import { MM_TERM_KEYS, termText } from './glossary';
 import { MEETING_STATUS_LABEL, MEETING_STEPS, PROJECT_STATUS_LABEL, TASK_STATUS_LABEL, objectionLabel } from './shared';
 
-defineProps<{ canDemo?: boolean; demoBusy?: boolean }>();
+defineProps<{ canDemo?: boolean; demoBusy?: boolean; noButton?: boolean }>();
 const emit = defineEmits<{ (e: 'tour'): void; (e: 'demo'): void }>();
 
 const open = ref(false);
@@ -150,6 +152,7 @@ defineExpose({ openGlossary });
 
 <style scoped>
 .mm-help { position: relative; }
+.mm-help.bare { display: contents; }
 .mm-help > .ss-btn.on { border-color: var(--color-brand); color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 6%, var(--color-bg-card)); }
 .mm-help__menu {
   position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 40; width: 264px; padding: 6px; display: grid; gap: 2px;

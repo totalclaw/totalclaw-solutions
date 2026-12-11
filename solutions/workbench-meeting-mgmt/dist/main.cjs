@@ -1548,12 +1548,15 @@ function sanitizePlanItems(raw, org, newIdFn) {
 }
 var MM_SUPPORT_MAX_CHARS = 6e3;
 function assertPlanEditable(m, actor, what) {
+  if (m.status === "pending_owner" && m.plan) {
+    if (m.hostId !== actor) fail((0, import_i18n.t)("\u53EA\u6709\u4E3B\u6301\u4EBA\u53EF\u4EE5{p0}", { p0: what }));
+    return;
+  }
   assertMeetingStatus(m, ["plan_confirm"], what);
   assertPlanOwner(m, actor, what);
 }
 function savePlan(m, actor, items, summary) {
-  assertMeetingStatus(m, ["plan_confirm"], (0, import_i18n.t)("\u7F16\u8F91\u6267\u884C\u65B9\u6848"));
-  assertPlanOwner(m, actor, (0, import_i18n.t)("\u7F16\u8F91\u6267\u884C\u65B9\u6848"));
+  assertPlanEditable(m, actor, (0, import_i18n.t)("\u7F16\u8F91\u6267\u884C\u65B9\u6848"));
   m.plan.items = items;
   if (typeof summary === "string") m.plan.summary = summary.slice(0, 2e4);
 }
@@ -13271,6 +13274,10 @@ var TOOL_SPECS = {
   nudge: { name: "nudge", use: "remind (chase) people who have not yet done something the user is waiting for (see the follow-up list in the context).", args: '{ "item": <follow-up ref F1, F2 \u2026> }' },
   dispatch_plan: { name: "dispatch_plan", use: "confirm the execution plan and send the tasks out to the people." },
   link_meeting_projects: { name: "link_meeting_projects", use: "change which projects the meeting the user is looking at belongs to.", args: '{ "projects": [<project refs P1, P2 \u2026 the meeting should belong to after the change; [] = none>] }' },
+  confirm_speech: { name: "confirm_speech", use: "confirm the user's own speech in the meeting the user is looking at (the user says it is correct / confirms it)." },
+  approve_minutes: { name: "approve_minutes", use: "approve (final review) the minutes of the meeting the user is looking at, which locks and finalizes them." },
+  review_progress: { name: "review_progress", use: "approve or reject the progress update waiting for review on the task the user is looking at.", args: '{ "decision": "approve" | "reject", "reason": <why, when rejecting; "" if the user did not say> }' },
+  handle_objection: { name: "handle_objection", use: "handle the open objection on the task the user is looking at (see the objection in the context).", args: `{ "decision": <one of the decisions listed for the objection in the context>, "note": <the user's comment or reason; "" if none> }` },
   link_task: { name: "link_task", use: "change which project or meeting the task the user is looking at belongs to.", args: '{ "project": <project ref P1 \u2026, "" = no project, omit = keep>, "meeting": <meeting ref M1 \u2026, "" = no meeting, omit = keep> }' }
 };
 var Q_START = /^(谁|什么|哪|几|多少|怎么|为什么|为啥|是否|有没有|有哪些|是不是|能不能|会不会|请问|what|who|which|when|where|why|how|is |are |do |does |did |can |could |should |will )/i;
@@ -13287,6 +13294,10 @@ function heuristicTool(message, available) {
   if (!question) {
     if (has("nudge") && /(催|提醒一下|\bnudge\b|\bchase\b|\bremind\b)/i.test(t)) return "nudge";
     if (has("dispatch_plan") && /(下发|派发|确认方案|\bdispatch\b|send (the )?tasks)/i.test(t)) return "dispatch_plan";
+    if (has("confirm_speech") && /(确认|没问题|无误|\bconfirm)/i.test(t) && /(发言|我说的|我的话|\bspeech|\bwhat i said)/i.test(t)) return "confirm_speech";
+    if (has("approve_minutes") && /(终审|定稿|审核通过|审批通过|通过纪要|纪要.*通过|\bapprove|\bfinali[sz]e)/i.test(t)) return "approve_minutes";
+    if (has("handle_objection") && /(异议|采纳|驳回|接受驳回|提交裁决|裁决|维持原|按异议|\bobjection|\badopt|\barbitrat|\bescalate)/i.test(t)) return "handle_objection";
+    if (has("review_progress") && /(通过|批准|同意|驳回|退回|不通过|\bapprove|\breject)/i.test(t)) return "review_progress";
     if (has("plan_support") && /(分析建议|支持建议|\bsuggestions?\b)/i.test(t)) return "plan_support";
     if (has("link_meeting_projects") && /(关联|挂到|挂在|归到|\blink\b)/.test(t) && /项目|\bproject/i.test(t)) return "link_meeting_projects";
     if (has("link_task") && /(关联|挂到|挂在|归到|\blink\b)/i.test(t)) return "link_task";
@@ -13326,6 +13337,38 @@ async function routeAssist(i) {
   if (tool === "none") return { tool: "none", args: {}, viaModel: true };
   if (tools.includes(tool)) return { tool, args, viaModel: true };
   return fallback();
+}
+var REJECT_WORDS = /(驳回|退回|不通过|不同意|不批|打回|\breject|\bdecline|\bdeny)/i;
+var APPROVE_WORDS = /(通过|批准|同意|可以|没问题|\bapprove|\baccept\b|\bok\b)/i;
+function progressDecision(message, args) {
+  const d = String(args.decision ?? "").trim().toLowerCase();
+  if (d === "approve" || d === "reject") return d;
+  const t = String(message || "");
+  if (REJECT_WORDS.test(t)) return "reject";
+  if (APPROVE_WORDS.test(t)) return "approve";
+  return null;
+}
+var OBJECTION_DECISIONS = {
+  review: ["adopt", "reject"],
+  dept_reply: ["accept", "escalate"],
+  arbitration: ["keep", "adjust"]
+};
+function objectionDecision(message, stage, args) {
+  const allowed = OBJECTION_DECISIONS[stage];
+  const d = String(args.decision ?? "").trim().toLowerCase();
+  if (allowed.includes(d)) return d;
+  const t = String(message || "");
+  if (stage === "review") {
+    if (REJECT_WORDS.test(t)) return "reject";
+    if (/(采纳|同意|接受|按.*(建议|异议)|\badopt|\baccept)/i.test(t)) return "adopt";
+  } else if (stage === "dept_reply") {
+    if (/(裁决|上报|升级|不接受|不同意|\bescalate|\barbitrat)/i.test(t)) return "escalate";
+    if (/(接受|认可|同意|算了|\baccept)/i.test(t)) return "accept";
+  } else {
+    if (/(维持|按原|原方案|不调整|不改|\bkeep)/i.test(t)) return "keep";
+    if (/(调整|按异议|采纳|同意|\badjust|\badopt)/i.test(t)) return "adjust";
+  }
+  return null;
 }
 function refOf(raw, prefix, map) {
   if (raw === null || raw === void 0) return null;
@@ -23521,12 +23564,20 @@ ${note}` : ""),
       if (meeting?.segments.length && targets.has("minutes") && meetingWritable && can(() => assertMinutesEditable(meeting, me.id, (0, import_i18n23.t)("\u4FEE\u6539\u7EAA\u8981")))) tools.push("revise_minutes");
       const editSegs = meeting && targets.has("transcript") && meetingWritable ? this.assistEditableSegs(meeting, me.id) : [];
       if (editSegs.length) tools.push("revise_transcript");
-      if (meeting && targets.has("plan") && meetingWritable && can(() => assertPlanEditable(meeting, me.id, (0, import_i18n23.t)("\u4FEE\u6539\u6267\u884C\u65B9\u6848")))) tools.push("revise_plan", "plan_support", "dispatch_plan");
+      if (meeting && targets.has("plan") && meetingWritable && can(() => assertPlanEditable(meeting, me.id, (0, import_i18n23.t)("\u4FEE\u6539\u6267\u884C\u65B9\u6848")))) tools.push("revise_plan", "plan_support", ...meeting.status === "plan_confirm" ? ["dispatch_plan"] : []);
       if (project?.summary && targets.has("summary") && !this.summaryJobs.has(project.id) && can(() => assertSummaryEditable(project, me.id))) tools.push("revise_summary");
       const followups = this.myFollowups(c).filter((x) => x.targets.length);
       if (followups.length) tools.push("nudge");
       if (meeting && meetingWritable && (meeting.hostId === me.id || meeting.createdBy === me.id || this.isAdmin(me.id))) tools.push("link_meeting_projects");
       if (task && (taskOwners(task).includes(me.id) || this.isAdmin(me.id))) tools.push("link_task");
+      const myConf = meeting?.status === "pending_confirm" ? meeting.confirmations.find((x) => x.personId === me.id && x.status !== "confirmed") : void 0;
+      if (meeting && meetingWritable && myConf) tools.push("confirm_speech");
+      if (meeting && meetingWritable && meeting.status === "pending_review" && meeting.hostId === me.id) tools.push("approve_minutes");
+      const taskProject2 = task?.projectId ? s.projects.find((x) => x.id === task.projectId) : void 0;
+      const tCan = task ? this.taskCan(me.id, task, taskProject2) : null;
+      if (task && tCan?.approveProgress && task.pendingProgress) tools.push("review_progress");
+      const obStage = task && hasOpenObjection(task) && task.objection && (task.objection.stage === "review" && tCan?.review || task.objection.stage === "dept_reply" && tCan?.reply || task.objection.stage === "arbitration" && tCan?.arbitrate) ? task.objection.stage : null;
+      if (obStage) tools.push("handle_objection");
       const fRefs = /* @__PURE__ */ new Map();
       followups.slice(0, 30).forEach((x, k) => fRefs.set(`F${k + 1}`, x));
       const linkable = s.projects.filter((x) => this.inProject(me.id, x) && x.status === "active");
@@ -23548,12 +23599,17 @@ ${note}` : ""),
         ...meeting ? [`Meeting: "${meeting.title}" (${MEETING_STATUS_EN[meeting.status] || meeting.status}; the user ${meeting.hostId === me.id ? "is the host" : "is not the host"}; projects: ${projectNames(meetingProjectIds(meeting), s.projects) || "none"})`] : [],
         ...task ? [`Task: "${task.title}" (project: ${projectNames(task.projectId ? [task.projectId] : [], s.projects) || "none"}; meeting: ${s.meetings.find((m) => m.id === task.meetingId)?.title || "none"})`] : [],
         ...project ? [`Project: "${project.name}" (${PROJECT_STATUS_EN[project.status] || project.status})`] : [],
+        ...tools.includes("review_progress") && task?.pendingProgress ? [`Progress update waiting for the user's review: by ${this.nameOf(task.pendingProgress.by)}, ${task.pendingProgress.kind === "complete" ? "marks the task complete" : `${task.pendingProgress.percent}%`}, note: ${str2(task.pendingProgress.note, 200) || "-"}`] : [],
+        ...obStage && task?.objection ? [
+          `Open objection waiting for the user (${obStage}): reason: ${str2(task.objection.reason, 200) || "-"}; suggestion: ${str2(task.objection.suggestion, 200) || "-"}${task.objection.suggestedDue ? `; suggested due ${task.objection.suggestedDue} (now ${task.due})` : ""}`,
+          `Objection decisions: ${{ review: "adopt = accept the objection and adjust the task | reject = turn it down", dept_reply: "accept = accept the rejection, keep the plan | escalate = ask the project owner to arbitrate", arbitration: "keep = keep the original plan | adjust = adjust as the objection asks" }[obStage]}`
+        ] : [],
         ...tools.includes("nudge") ? ["Follow-ups the user is waiting on (ref | what | waiting for | how long):", ...[...fRefs].map(([r, x]) => `${r} | ${x.title} | ${x.targets.map((t) => t.name).join(", ")} | ${x.hint}`)] : [],
         ...tools.includes("link_meeting_projects") || tools.includes("link_task") ? ["Projects (ref | name):", ...[...pRefs].map(([r, x]) => `${r} | ${x.name}`)] : [],
         ...mRefs.size ? ["Meetings (ref | title | date):", ...[...mRefs].map(([r, m]) => `${r} | ${m.title} | ${ymd(m.time)}`)] : []
       ].join("\n");
       const hint = str2(p.tool, 40);
-      const route = hint && tools.includes(hint) && !["nudge", "link_meeting_projects", "link_task"].includes(hint) ? { tool: hint, args: {}, viaModel: false } : await routeAssist({
+      const route = hint && tools.includes(hint) && !["nudge", "link_meeting_projects", "link_task", "review_progress", "handle_objection"].includes(hint) ? { tool: hint, args: {}, viaModel: false } : await routeAssist({
         message,
         context,
         tools,
@@ -23572,7 +23628,11 @@ ${note}` : ""),
           nudge: (0, import_i18n23.t)("\u50AC\u529E"),
           dispatch_plan: (0, import_i18n23.t)("\u786E\u8BA4\u65B9\u6848\u5E76\u4E0B\u53D1"),
           link_meeting_projects: (0, import_i18n23.t)("\u6539\u4F1A\u8BAE\u5173\u8054\u7684\u9879\u76EE"),
-          link_task: (0, import_i18n23.t)("\u6539\u4EFB\u52A1\u5173\u8054\u7684\u9879\u76EE\u548C\u4F1A\u8BAE")
+          link_task: (0, import_i18n23.t)("\u6539\u4EFB\u52A1\u5173\u8054\u7684\u9879\u76EE\u548C\u4F1A\u8BAE"),
+          confirm_speech: (0, import_i18n23.t)("\u786E\u8BA4\u4F60\u7684\u53D1\u8A00"),
+          approve_minutes: (0, import_i18n23.t)("\u7EC8\u5BA1\u7EAA\u8981"),
+          review_progress: (0, import_i18n23.t)("\u5BA1\u6838\u8FD9\u6761\u8FDB\u5C55"),
+          handle_objection: (0, import_i18n23.t)("\u5904\u7406\u8FD9\u6761\u5F02\u8BAE")
         };
         return tools.map((x) => labels[x]).filter(Boolean).join((0, import_i18n23.t)("\u3001"));
       };
@@ -23580,7 +23640,7 @@ ${note}` : ""),
       const args = route.args;
       const text = (t) => ({ kind: "text", text: t });
       const act = (action) => ({ kind: "action", action });
-      if (tool === "none") return text((0, import_i18n23.t)("\u8FD9\u4E2A\u6211\u505A\u4E0D\u4E86\u3002\u73B0\u5728\u6211\u80FD\uFF1A{list}\u3002\u786E\u8BA4\u53D1\u8A00\u3001\u7EC8\u5BA1\u3001\u5BA1\u6838\u8FDB\u5EA6\u3001\u88C1\u51B3\u5F02\u8BAE\u8981\u4F60\u81EA\u5DF1\u6765\u3002", { list: can_do() }));
+      if (tool === "none") return text((0, import_i18n23.t)("\u8FD9\u4E2A\u6211\u505A\u4E0D\u4E86\u3002\u73B0\u5728\u6211\u80FD\uFF1A{list}\u3002", { list: can_do() }));
       switch (tool) {
         case "ask_meeting": {
           const answer = await this.actions["assist.meeting.ask"](c, { id: meeting.id, question: message, history: qa });
@@ -23656,6 +23716,69 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
           if (next.length === before.length && next.every((x) => before.includes(x))) return text((0, import_i18n23.t)("\u4F1A\u8BAE\u73B0\u5728\u5173\u8054\u7684\u5C31\u662F\u8FD9\u4E9B\u9879\u76EE\uFF0C\u4E0D\u7528\u6539"));
           const nameOf = (id) => s.projects.find((x) => x.id === id)?.name || id;
           return act({ type: "link_meeting_projects", meetingId: m.id, meetingTitle: m.title, projectIds: next, projectNames: next.map(nameOf), beforeNames: before.map(nameOf) });
+        }
+        case "confirm_speech": {
+          const m = meeting;
+          return act({ type: "confirm_speech", meetingId: m.id, meetingTitle: m.title, rev: myConf.rev ?? 0, segments: ((labels) => m.segments.filter((x) => labels.includes(x.speakerLabel) && !x.disputed).length)(labelsOf(m, me.id)) });
+        }
+        case "approve_minutes": {
+          const m = meeting;
+          const why = (() => {
+            try {
+              approveMinutes(structuredClone(m), me.id, c.now);
+              return "";
+            } catch (e) {
+              return e instanceof Error ? e.message : String(e);
+            }
+          })();
+          if (why) return text((0, import_i18n23.t)("\u73B0\u5728\u8FD8\u4E0D\u80FD\u7EC8\u5BA1\uFF1A{why}", { why }));
+          return act({ type: "approve_minutes", meetingId: m.id, meetingTitle: m.title, stale: !!m.minutesStale });
+        }
+        case "review_progress": {
+          const t = task;
+          const sub = t.pendingProgress;
+          const decision = progressDecision(message, args);
+          if (!decision) return text((0, import_i18n23.t)("\u8FD9\u6761\u8FDB\u5C55\u8981\u901A\u8FC7\u8FD8\u662F\u9A73\u56DE\uFF1F\u9A73\u56DE\u8BF7\u8BF4\u4E00\u4E0B\u539F\u56E0"));
+          return act({
+            type: "review_progress",
+            taskId: t.id,
+            taskTitle: t.title,
+            decision,
+            byName: this.nameOf(sub.by),
+            kind: sub.kind,
+            percent: sub.percent,
+            note: str2(sub.note, 300),
+            reason: decision === "reject" ? str2(args.reason, 500) : ""
+          });
+        }
+        case "handle_objection": {
+          const t = task;
+          const o = t.objection;
+          const stage = obStage;
+          const decision = objectionDecision(message, stage, args);
+          if (!decision) {
+            return text({
+              review: (0, import_i18n23.t)("\u8FD9\u6761\u5F02\u8BAE\u8981\u91C7\u7EB3\u8FD8\u662F\u9A73\u56DE\uFF1F"),
+              dept_reply: (0, import_i18n23.t)("\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u9A73\u56DE\u4E86\u4F60\u7684\u5F02\u8BAE\uFF1A\u63A5\u53D7\u9A73\u56DE\uFF0C\u8FD8\u662F\u63D0\u4EA4\u9879\u76EE\u8D1F\u8D23\u4EBA\u88C1\u51B3\uFF1F"),
+              arbitration: (0, import_i18n23.t)("\u8FD9\u6761\u5F02\u8BAE\u8981\u7EF4\u6301\u539F\u65B9\u6848\uFF0C\u8FD8\u662F\u6309\u5F02\u8BAE\u8C03\u6574\uFF1F")
+            }[stage]);
+          }
+          if (decision === "escalate" && !taskProject2) return text((0, import_i18n23.t)("\u8FD9\u4E2A\u4EFB\u52A1\u6CA1\u6709\u6302\u9879\u76EE\uFF0C\u4E0D\u80FD\u63D0\u4EA4\u88C1\u51B3\uFF1A\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u9A73\u56DE\u5C31\u662F\u6700\u7EC8\u7ED3\u679C"));
+          if ((decision === "adopt" || decision === "adjust") && !(o.target === "time" && o.suggestedDue)) {
+            return text((0, import_i18n23.t)("\u8FD9\u6761\u5F02\u8BAE\u8981\u6539\u7684\u662F\u4EFB\u52A1\u5185\u5BB9\uFF0C\u91C7\u7EB3\u65F6\u8981\u5199\u6E05\u6539\u6210\u4EC0\u4E48\uFF0C\u8BF7\u5728\u4EFB\u52A1\u9875\u7684\u5F02\u8BAE\u9762\u677F\u91CC\u5904\u7406"));
+          }
+          return act({
+            type: "handle_objection",
+            taskId: t.id,
+            taskTitle: t.title,
+            stage,
+            decision,
+            reason: str2(o.reason, 300),
+            suggestion: str2(o.suggestion, 300),
+            due: t.due,
+            ...o.suggestedDue ? { suggestedDue: o.suggestedDue } : {},
+            note: str2(args.note, 500)
+          });
         }
         case "link_task": {
           const t = task;

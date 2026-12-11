@@ -108,7 +108,8 @@ describe('会议详情：环节条是唯一的二级导航', () => {
     // 除了发言列表自己的「我的 / 全部」切换，页面上的 tab 全在吸顶头的环节条里，每个对应一个环节
     const inContent = (el: Element) => !!el.closest('[data-test="mm-minutes"]');
     const tabs = w.findAll('[role="tab"]').filter((t) => !inContent(t.element));
-    expect(tabs.length).toBe(3);
+    // 2.6.0：上传和处理合成一格，发言确认时能点的是「上传处理」「发言确认」两格
+    expect(tabs.length).toBe(2);
     expect(w.findAll('[data-test="mm-meeting-steps"] .mm-stages [role="tab"]').length).toBe(tabs.length);
     for (const t of tabs) expect(t.attributes('data-stage')).toBeTruthy();
     expect(w.findAll('[role="tablist"]').filter((t) => !inContent(t.element)).length).toBe(1);
@@ -119,7 +120,7 @@ describe('会议详情：环节条是唯一的二级导航', () => {
     expect(w.find('[data-test="mm-stage-lead"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-stage-content"]').text()).not.toContain('每位发言人确认自己说的话');
     // 终审 / 定稿 / 方案 / 已派发还没到：没有按钮
-    for (const k of ['review', 'final', 'plan', 'dispatched']) {
+    for (const k of ['review', 'plan', 'dispatched']) {
       const step = w.find(`[data-test="mm-step-${k}"]`);
       expect(step.find('button').exists()).toBe(false);
       expect(step.find('[aria-disabled="true"]').exists()).toBe(true);
@@ -139,13 +140,18 @@ describe('会议详情：环节条是唯一的二级导航', () => {
     // 已派发 = 原「关联任务」，打开就在这
     expect(w.find('[data-test="mm-dtab-tasks"]').classes()).toContain('on');
     expect(w.find('[data-test="mm-meeting-tasks"]').exists()).toBe(true);
+    // 2.6.0（「这个也改成按部门的表格的样式」）：和方案的任务清单一样，部门标签 + 一张表
+    expect(w.find('[data-test="mm-meeting-tasks"] table').exists()).toBe(true);
+    expect(w.find('[data-test="mm-meeting-task-depts"] [data-test="mm-meeting-task-dept-all"]').text()).toContain('全部');
+    const row = w.find('[data-test="mm-meeting-task-row-t1"]');
+    expect(row.findAll('td').length).toBe(7);
     // 关联任务用统一的对象链接，点了经 openLink 去任务
     await w.find('[data-test="mm-meeting-task-t1"]').trigger('click');
     expect(mmNav.value.tab).toBe('tasks');
     expect(mmNav.value.link).toEqual({ kind: 'task', id: 't1' });
     // 纪要（原「纪要内容」）：在定稿环节，沿用 mm-dtab-minutes
     await w.find('[data-test="mm-dtab-minutes"]').trigger('click');
-    expect(w.find('[data-test="mm-dtab-minutes"]').attributes('data-stage')).toBe('final');
+    expect(w.find('[data-test="mm-dtab-minutes"]').attributes('data-stage')).toBe('review');
     expect(w.find('[data-test="mm-minutes"]').attributes('data-view')).toBe('topics');
     expect(w.find('[data-test="mm-decisions"]').exists()).toBe(true);
     // 发言确认
@@ -189,10 +195,9 @@ describe('会议详情：环节条是唯一的二级导航', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await flushPromises();
     expect(w.find('[data-test="mm-process-log-panel"]').exists()).toBe(false);
-    // 已经过去的终审：给一条记录
-    await w.find('[data-test="mm-dtab-review"]').trigger('click');
-    expect(w.find('[data-test="mm-review-record"]').text()).toContain('李娜');
-    expect(w.find('[data-test="mm-review-record"]').text()).toContain('审核通过');
+    // 2.6.0：终审和定稿合成「终审定稿」一格，纪要就在这一格（没有单独的「终审记录」和「定稿」）
+    expect(w.find('[data-test="mm-dtab-review"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-review-record"]').exists()).toBe(false);
     // 方案
     await w.find('[data-test="mm-dtab-plan"]').trigger('click');
     await flushPromises();
@@ -207,16 +212,16 @@ describe('会议详情：环节条是唯一的二级导航', () => {
     expect(mmNav.value.link).toEqual({ kind: 'project', id: 'p1' });
   });
 
-  it('处理环节：只留处理结果的记录 + 去看纪要；2.4.2 起没有「用当前模型重新转写」', async () => {
+  it('上传处理环节：纪要往后走了就只留处理结果的记录 + 去看纪要；2.4.2 起没有「用当前模型重新转写」', async () => {
     bootAs('u1', '李娜');
     setup({ 'meeting.get': () => detailOf(meeting({ status: 'pending_review' }), { isHost: true, myLabels: ['S1'] }) });
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
     expect(w.find('[data-test="mm-dtab-minutes"]').attributes('data-stage')).toBe('review');
-    await w.find('[data-test="mm-dtab-process"]').trigger('click');
+    await w.find('[data-test="mm-dtab-files"]').trigger('click');
     expect(w.find('[data-test="mm-reprocess"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-stage-content"]').text()).not.toContain('重新转写');
-    // 纪要已经在「终审」：处理环节只留记录 + 去看纪要
+    // 纪要已经在「终审定稿」：上传处理环节只留记录（+ 上传的文件）+ 去看纪要
     expect(w.find('[data-test="mm-minutes"]').exists()).toBe(false);
     await w.find('[data-test="mm-process-goto-minutes"]').trigger('click');
     expect(w.find('[data-test="mm-stage-content"]').attributes('data-stage')).toBe('review');
@@ -237,7 +242,28 @@ describe('会议详情：环节条是唯一的二级导航', () => {
     expect(w2.find('.hl').exists()).toBe(false);
   });
 
-  it('自己审核通过后跟到新的当前环节（定稿）；别处的刷新不把人拽走', async () => {
+  it('2.6.0 已派发：按部门标签筛任务，行号按全部的顺序；点行打开任务；换会议回到「全部」', async () => {
+    bootAs('u1', '李娜');
+    const tk = (id: string, deptId: string, deptName: string, extra: Record<string, unknown> = {}) => ({ ...(TASK as any), id, title: `任务${id}`, deptId, deptName, ...extra });
+    const tasks = [tk('a', 'd1', '研发部'), tk('b', 'd2', '销售部', { overdue: true, overdueDays: 3 }), tk('c', 'd1', '研发部')];
+    setup({ 'meeting.get': () => detailOf(meeting({ status: 'dispatched', plan: PLAN as any, taskIds: ['a', 'b', 'c'], finalizedAt: 1 }), { isHost: true }, { tasks }) });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    const tabs = w.findAll('[data-test="mm-meeting-task-depts"] [role="tab"]').map((x) => x.text().replace(/\s+/g, ''));
+    expect(tabs).toEqual(['全部3', '研发部2', '销售部1']);
+    await w.find('[data-test="mm-meeting-task-dept-d2"]').trigger('click');
+    expect(w.findAll('[data-test^="mm-meeting-task-row-"]').map((x) => x.attributes('data-test'))).toEqual(['mm-meeting-task-row-b']);
+    const b = w.find('[data-test="mm-meeting-task-row-b"]');
+    expect(b.find('td').text()).toBe('2');
+    expect(b.text()).toContain('逾期 3 天');
+    await b.trigger('click');
+    expect(mmNav.value.link).toEqual({ kind: 'task', id: 'b' });
+    await w.setProps({ meetingId: 'm2' });
+    await flushPromises();
+    expect(w.find('[data-test="mm-meeting-task-dept-all"]').classes()).toContain('on');
+  });
+
+  it('自己审核通过后还在「终审定稿」这一格（2.6.0 终审和定稿合成一格）；别处的刷新不把人拽走', async () => {
     bootAs('u1', '李娜');
     let cur = meeting();
     const h = setup({
@@ -250,7 +276,10 @@ describe('会议详情：环节条是唯一的二级导航', () => {
     await w.find('[data-test="mm-action-approve"]').trigger('click');
     await flushPromises();
     expect(h.names()).toContain('meeting.review.approve');
-    expect(w.find('[data-stage="final"][role="tab"]').classes()).toContain('on');
+    expect(w.find('[data-stage="review"][role="tab"]').classes()).toContain('on');
+    expect(w.find('[data-stage="review"][role="tab"]').text()).toContain('终审定稿');
+    expect(w.find('[data-test="mm-minutes"]').exists()).toBe(true);
+    expect(w.find('[data-stage="final"]').exists()).toBe(false);
     // 看着「上传」时别处改了会议：刷新后还停在「上传」
     await w.find('[data-test="mm-dtab-files"]').trigger('click');
     cur = meeting({ status: 'ended', finalizedAt: 1 });

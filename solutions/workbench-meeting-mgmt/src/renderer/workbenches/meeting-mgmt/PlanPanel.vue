@@ -219,7 +219,8 @@
       </template>
 
       <!-- 底部停靠栏：保存 / 确认按钮停在可视区域底部；上下排时对话也在这里 -->
-      <div v-if="canEdit" ref="dockEl" class="mm-plan__dock" data-test="mm-plan-dock">
+      <!-- 主持人在待指定负责人时也能改（2.6.0），但没有「确认并下发」：没东西要保存时不放空的停靠栏 -->
+      <div v-if="canEdit && (canDispatch || dirty || editing || stale || !!error)" ref="dockEl" class="mm-plan__dock" data-test="mm-plan-dock">
         <p v-if="stale" class="ss-note warn mm-plan__stale" data-test="mm-plan-stale">
           <i class="ri-refresh-line"></i>
           <span>{{ $t('方案刚被别的任务负责人改过并保存了。你这里还有没保存的修改，继续保存会盖掉对方的版本。') }}</span>
@@ -237,7 +238,7 @@
           <button v-if="dirty" type="button" class="ss-btn sm" :disabled="!!busy" data-test="mm-plan-save" @click="save()">
             <i :class="busy === 'save' ? 'ri-loader-4-line spin' : 'ri-save-3-line'"></i>{{ $t('保存修改') }}
           </button>
-          <button type="button" class="ss-btn primary" :disabled="!!busy" data-test="mm-plan-confirm" @click="confirmPlan">
+          <button v-if="canDispatch" type="button" class="ss-btn primary" :disabled="!!busy" data-test="mm-plan-confirm" @click="confirmPlan">
             <i :class="busy === 'confirm' ? 'ri-loader-4-line spin' : 'ri-send-plane-line'"></i>{{ $t('确认方案并下发') }}
           </button>
         </div>
@@ -303,7 +304,11 @@ const today = ymd(Date.now());
 
 const m = computed(() => props.detail.meeting);
 const plan = computed(() => m.value.plan);
-const canEdit = computed(() => m.value.status === 'plan_confirm' && props.detail.my.isPlanOwner);
+/** 能改方案：方案待确认时的任务负责人；待指定负责人时的主持人（2.6.0「这个拆解的任务应该也能修改」） */
+const canEdit = computed(() => (m.value.status === 'plan_confirm' && props.detail.my.isPlanOwner)
+  || (m.value.status === 'pending_owner' && props.detail.my.isHost && !!plan.value));
+/** 确认并下发：只有任务负责人、方案待确认时 */
+const canDispatch = computed(() => m.value.status === 'plan_confirm' && props.detail.my.isPlanOwner);
 const canAssign = computed(() => props.detail.my.isHost && m.value.status === 'pending_owner');
 /** 2.1.1：任务清单默认只读（表格），改内容靠左边的对话；点「手动编辑」才出现表单 */
 const manualEdit = ref(false);
@@ -614,6 +619,7 @@ async function runSupportAll(): Promise<{ done: number; missing: number }> {
 }
 /** 会议助手里点「确认并下发」：助手的确认卡就是确认，不再弹一次；出错抛给助手显示 */
 async function dispatchFromAssistant(): Promise<boolean> {
+  if (!canDispatch.value) throw new Error(i18nT('先指定任务负责人，由任务负责人确认并下发'));
   showProblems.value = true;
   if (problems.value.length) throw new Error(i18nT('还有没填完的任务，先补齐再确认'));
   if (dirty.value && !(await save(true))) throw new Error(error.value || i18nT('方案没保存成功，请重试'));

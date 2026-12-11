@@ -73,6 +73,12 @@ export function actionTitle(a: MmAssistAction): string {
     case 'plan_support': return i18nT('为「{title}」的执行方案生成AI分析建议', { title: a.meetingTitle });
     case 'link_meeting_projects': return i18nT('修改会议「{title}」关联的项目', { title: a.meetingTitle });
     case 'link_task': return i18nT('修改任务「{title}」的关联', { title: a.taskTitle });
+    case 'confirm_speech': return i18nT('确认你在「{title}」的发言', { title: a.meetingTitle });
+    case 'approve_minutes': return i18nT('终审「{title}」的纪要', { title: a.meetingTitle });
+    case 'review_progress': return i18nT('审核「{title}」的进展', { title: a.taskTitle });
+    case 'handle_objection': return a.stage === 'review' ? i18nT('复核「{title}」的异议', { title: a.taskTitle })
+      : a.stage === 'dept_reply' ? i18nT('回应「{title}」异议的驳回', { title: a.taskTitle })
+        : i18nT('裁决「{title}」的异议', { title: a.taskTitle });
   }
   return '';
 }

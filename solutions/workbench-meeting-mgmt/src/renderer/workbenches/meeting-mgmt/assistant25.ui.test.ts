@@ -547,6 +547,97 @@ describe('动作：催办、改关联', () => {
     await flushPromises();
     expect(h.sent('meeting.projects.set')).toEqual([{ id: 'm1', projectIds: ['p1', 'p2'] }]);
   });
+  // 2.6.0「确认发言、终审、审核进度、裁决异议 这些你都能做」—— 只对正在看的，先出确认卡，点了才执行；走页面上同一个动作
+  it('确认发言 / 终审：卡片写清后果；点了才调 meeting.confirm（带版本）/ meeting.review.approve', async () => {
+    bootAs('u1', '李娜');
+    let n = 0;
+    const h = setup({
+      'assist.chat': () => (++n === 1
+        ? { kind: 'action', action: { type: 'confirm_speech', meetingId: 'm1', meetingTitle: '周例会', rev: 2, segments: 5 } }
+        : { kind: 'action', action: { type: 'approve_minutes', meetingId: 'm1', meetingTitle: '周例会', stale: true } }),
+      'meeting.confirm': () => ({ ok: true }),
+      'meeting.review.approve': () => ({ ok: true }),
+    });
+    const asst = mountIt(MeetingAssistant);
+    await say(asst, '我的发言没问题，确认');
+    const card = $(asst, 'mm-assistant-action-confirm_speech');
+    expect(card.text()).toContain('确认你在「周例会」的发言');
+    expect(card.text()).toContain('5 段发言');
+    expect(h.sent('meeting.confirm')).toEqual([]);
+    await $(asst, 'mm-assistant-action-run').trigger('click');
+    await flushPromises();
+    expect(h.sent('meeting.confirm')).toEqual([{ id: 'm1', rev: 2 }]);
+    expect($(asst, 'mm-assistant-state').text()).toBe('已确认你的发言');
+    await say(asst, '终审通过');
+    const ap = $(asst, 'mm-assistant-action-approve_minutes');
+    expect(ap.find('[data-test="mm-assistant-approve-stale"]').exists()).toBe(true);
+    expect(ap.find('[data-test="mm-assistant-action-run"]').text()).toBe('仍然审核通过');
+    // 取消不执行
+    await ap.find('[data-test="mm-assistant-action-cancel"]').trigger('click');
+    await flushPromises();
+    expect(h.sent('meeting.review.approve')).toEqual([]);
+  });
+
+  it('审核进度：驳回要写原因才能点；通过直接点', async () => {
+    bootAs('u1', '李娜');
+    let n = 0;
+    const h = setup({
+      'assist.chat': () => (++n === 1
+        ? { kind: 'action', action: { type: 'review_progress', taskId: 't1', taskTitle: '夹具到位', decision: 'reject', byName: '赵磊', kind: 'progress', percent: 60, note: '到了一半', reason: '' } }
+        : { kind: 'action', action: { type: 'review_progress', taskId: 't1', taskTitle: '夹具到位', decision: 'approve', byName: '赵磊', kind: 'complete', percent: 100, note: '', reason: '' } }),
+      'task.progress.review': () => ({ ok: true }),
+    });
+    const asst = mountIt(MeetingAssistant);
+    await say(asst, '驳回这条进展');
+    const card = $(asst, 'mm-assistant-action-review_progress');
+    expect(card.text()).toContain('赵磊 提交：进度 60%');
+    expect(card.find('[data-test="mm-assistant-action-run"]').text()).toBe('驳回');
+    expect(card.find('[data-test="mm-assistant-action-run"]').attributes('disabled')).toBeDefined();
+    await card.find('[data-test="mm-assistant-action-note"]').setValue('缺验收照片');
+    await card.find('[data-test="mm-assistant-action-run"]').trigger('click');
+    await flushPromises();
+    expect(h.sent('task.progress.review')).toEqual([{ id: 't1', decision: 'reject', reason: '缺验收照片' }]);
+    await say(asst, '通过');
+    const c2 = asst.findAll('[data-test="mm-assistant-action-review_progress"]').at(-1)!;
+    expect(c2.text()).toContain('赵磊 提交：标记完成');
+    expect(c2.find('[data-test="mm-assistant-action-note"]').exists()).toBe(false);
+    await c2.find('[data-test="mm-assistant-action-run"]').trigger('click');
+    await flushPromises();
+    expect(h.sent('task.progress.review').at(-1)).toEqual({ id: 't1', decision: 'approve' });
+  });
+
+  it('处理异议：复核采纳按建议的新截止日改；回应驳回不带说明；裁决维持', async () => {
+    bootAs('u1', '李娜');
+    const acts = [
+      { type: 'handle_objection', taskId: 't1', taskTitle: '夹具到位', stage: 'review', decision: 'adopt', reason: '供应商延期', suggestion: '推后一周', due: '2026-12-10', suggestedDue: '2026-12-17', note: '' },
+      { type: 'handle_objection', taskId: 't1', taskTitle: '夹具到位', stage: 'dept_reply', decision: 'escalate', reason: '供应商延期', suggestion: '', due: '2026-12-10', note: '' },
+      { type: 'handle_objection', taskId: 't1', taskTitle: '夹具到位', stage: 'arbitration', decision: 'keep', reason: '供应商延期', suggestion: '', due: '2026-12-10', note: '按期完成' },
+    ];
+    let n = 0;
+    const h = setup({
+      'assist.chat': () => ({ kind: 'action', action: acts[n++] }),
+      'task.objection.review': () => ({ ok: true }), 'task.objection.reply': () => ({ ok: true }), 'task.objection.arbitrate': () => ({ ok: true }),
+    });
+    const asst = mountIt(MeetingAssistant);
+    const last = () => asst.findAll('[data-test="mm-assistant-action-handle_objection"]').at(-1)!;
+    await say(asst, '采纳这条异议');
+    expect(last().text()).toContain('复核「夹具到位」的异议');
+    expect(last().find('[data-test="mm-assistant-objection-effect"]').text()).toContain('2026-12-10 → 2026-12-17');
+    await last().find('[data-test="mm-assistant-action-run"]').trigger('click');
+    await flushPromises();
+    expect(h.sent('task.objection.review')).toEqual([{ id: 't1', decision: 'adopt', note: '', changes: { due: '2026-12-17' } }]);
+    await say(asst, '提交裁决');
+    expect(last().find('[data-test="mm-assistant-action-note"]').exists()).toBe(false);
+    expect(last().find('[data-test="mm-assistant-action-run"]').text()).toBe('提交裁决');
+    await last().find('[data-test="mm-assistant-action-run"]').trigger('click');
+    await flushPromises();
+    expect(h.sent('task.objection.reply')).toEqual([{ id: 't1', decision: 'escalate' }]);
+    await say(asst, '维持原方案');
+    expect((last().find('[data-test="mm-assistant-action-note"]').element as HTMLTextAreaElement).value).toBe('按期完成');
+    await last().find('[data-test="mm-assistant-action-run"]').trigger('click');
+    await flushPromises();
+    expect(h.sent('task.objection.arbitrate')).toEqual([{ id: 't1', decision: 'keep', note: '按期完成' }]);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -664,7 +755,8 @@ describe('面板本身', () => {
     const r = mountIt(Reporter, { f: { tab: 'board', label: '看板 · 全部项目' } });
     await flushPromises();
     expect(exs()).toEqual(['哪个部门逾期的任务最多？', '各部门任务完成得怎么样？', '哪些任务逾期最久？']);
-    expect(($(asst, 'mm-assistant-input').element as HTMLTextAreaElement).placeholder).toBe('比如「哪个部门逾期的任务最多？」');
+    // 2.6.0：占位是一行放得下的短句（建议已经列在上方，不再拿第一条当例子 —— 项目页上太长折成两行）
+    expect(($(asst, 'mm-assistant-input').element as HTMLTextAreaElement).placeholder).toBe('直接问，或点上面的说法');
     await r.setProps({ f: { tab: 'tasks' } });
     expect(exs()).toEqual(['哪些任务逾期了？', '这周有哪些任务到期？', '我负责的任务进度怎么样？']);
     await r.setProps({ f: { tab: 'projects' } });

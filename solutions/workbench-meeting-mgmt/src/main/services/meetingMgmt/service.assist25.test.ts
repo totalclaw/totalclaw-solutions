@@ -264,13 +264,14 @@ describe('路由', () => {
     expect(r2.kind).toBe('minutes');
   });
 
-  it('模型说哪个都不行 → 回一句现在能做什么，并说明确认 / 终审要自己来', async () => {
+  it('模型说哪个都不行 → 回一句现在能做什么（2.6.0 起确认 / 终审也能做，不再说「要你自己来」）', async () => {
     const f = fakeLlm({ route: () => ({ tool: 'none', args: {} }) });
     const t = make('route2', f.llm);
     await t.call('linxiao', 'boot');
     const r = await t.call<any>('chenlifeng', 'assist.chat', { message: '帮我把纪要终审通过', focus: { meetingId: REVIEW }, targets: ['minutes'] });
     expect(r.kind).toBe('text');
-    expect(r.text).toContain('终审');
+    expect(r.text).toContain('这个我做不了');
+    expect(r.text).not.toContain('要你自己来');
   });
 
   it('只能问答、话也不像要改 / 要做事：不问路由模型', async () => {
@@ -338,5 +339,137 @@ describe('动作提议', () => {
     expect(r.action.type).toBe('link_meeting_projects');
     expect(r.action.beforeNames).toEqual(['A2 量产导入项目']);
     expect(r.action.projectNames.length).toBe(r.action.projectIds.length);
+  });
+});
+
+// 2.6.0「确认发言、终审、审核进度、裁决异议 这些你都能做」：只对正在看的、轮到我处理的；只出确认卡（不改数据），点了走原来的动作
+describe('2.6.0 确认发言 / 终审 / 审核进度 / 处理异议', () => {
+  const routeTo = (tool: string, args: Record<string, unknown> = {}) => () => ({ tool, args });
+
+  it('确认发言：没确认的发言人有；已确认的没有；卡带当前版本、不改数据', async () => {
+    const f = fakeLlm({ route: routeTo('confirm_speech') });
+    const t = make('a26-confirm', f.llm);
+    await t.call('linxiao', 'boot');
+    const before = t.snap().file;
+    const r = await t.call<any>('sunhao', 'assist.chat', { message: '我的发言没问题，确认', focus: { meetingId: REVIEW } });
+    expect(routedTools(f.prompts)).toContain('confirm_speech');
+    expect(t.snap().file).toBe(before);
+    const conf = t.meeting(REVIEW).confirmations.find((x) => x.personId === 'sunhao')!;
+    expect(r).toMatchObject({ kind: 'action', action: { type: 'confirm_speech', meetingId: REVIEW, rev: conf.rev ?? 0 } });
+    const labels = (await import('./rules')).labelsOf(t.meeting(REVIEW), 'sunhao');
+    expect(r.action.segments).toBe(t.meeting(REVIEW).segments.filter((x) => labels.includes(x.speakerLabel) && !x.disputed).length);
+    expect(r.action.segments).toBeGreaterThan(0);
+    expect(conf.status).not.toBe('confirmed');
+    // 点了之后走 meeting.confirm（带版本）
+    await t.call('sunhao', 'meeting.confirm', { id: REVIEW, rev: r.action.rev });
+    expect(t.meeting(REVIEW).confirmations.find((x) => x.personId === 'sunhao')!.status).toBe('confirmed');
+    // 主持人已确认过：没有这个本事
+    await t.call<any>('chenlifeng', 'assist.chat', { message: '确认我的发言', focus: { meetingId: REVIEW } });
+    expect(routedTools(f.prompts)).not.toContain('confirm_speech');
+  });
+
+  it('终审：只有待终审会议的主持人有；还不能终审时直接说原因，不出卡', async () => {
+    const f = fakeLlm({ route: routeTo('approve_minutes') });
+    const t = make('a26-approve', f.llm);
+    await t.call('linxiao', 'boot');
+    const host = t.meeting(WEEKLY).hostId;
+    const other = t.meeting(WEEKLY).attendeeIds.find((x) => x !== host)!;
+    const before = t.snap().file;
+    const r = await t.call<any>(host, 'assist.chat', { message: '终审通过', focus: { meetingId: WEEKLY } });
+    expect(routedTools(f.prompts)).toContain('approve_minutes');
+    expect(t.snap().file).toBe(before);
+    expect(r).toMatchObject({ kind: 'action', action: { type: 'approve_minutes', meetingId: WEEKLY } });
+    expect(t.meeting(WEEKLY).status).toBe('pending_review');
+    await t.call<any>(other, 'assist.chat', { message: '终审通过', focus: { meetingId: WEEKLY } });
+    expect(routedTools(f.prompts)).not.toContain('approve_minutes');
+    // 有一段被标成「不是我」：照规则不能终审 → 回原因
+    t.store.update((st) => {
+      const m = st.meetings.find((x) => x.id === WEEKLY)!;
+      (m.segments[0] as any).disputed = { by: other, at: NOW, note: '' };
+      return m;
+    });
+    const r2 = await t.call<any>(host, 'assist.chat', { message: '终审通过', focus: { meetingId: WEEKLY } });
+    expect(r2).toMatchObject({ kind: 'text', text: expect.stringContaining('现在还不能终审') });
+    expect(r2.text).toContain('不是我');
+  });
+
+  it('审核进度：只有审批人有；模型给驳回 + 原因 → 卡带原因；没说通过还是驳回 → 问一句', async () => {
+    const f = fakeLlm({ route: routeTo('review_progress', { decision: 'reject', reason: '缺验收照片' }) });
+    const t = make('a26-progress', f.llm);
+    await t.call('linxiao', 'boot');
+    const id = (await t.call<any>('liuyang', 'task.create', { title: '核对来料检验记录', due: '2026-12-10', deptId: 'd_pur' })).id;
+    await t.call('zhouting', 'task.accept', { id });
+    await t.call('zhouting', 'task.assign', { id, assigneeId: 'hejing' });
+    await t.call('hejing', 'task.accept', { id });
+    await t.call('hejing', 'task.progress', { id, percent: 40, note: '核了一半' });
+    const before = t.snap().file;
+    const r = await t.call<any>('zhouting', 'assist.chat', { message: '驳回，缺照片', focus: { taskId: id } });
+    expect(routedTools(f.prompts)).toContain('review_progress');
+    expect(t.snap().file).toBe(before);
+    expect(r).toMatchObject({ kind: 'action', action: { type: 'review_progress', taskId: id, decision: 'reject', reason: '缺验收照片', byName: '何静', percent: 40, note: '核了一半' } });
+    // 交进展的人自己：没有这个本事（只剩问答时不问路由模型，所以看回答而不是看提示词）
+    const nRoute = f.prompts.filter((x) => x.startsWith('【会议助手:route】')).length;
+    const self = await t.call<any>('hejing', 'assist.chat', { message: '通过', focus: { taskId: id } });
+    expect(self.kind).not.toBe('action');
+    if (f.prompts.filter((x) => x.startsWith('【会议助手:route】')).length > nRoute) expect(routedTools(f.prompts)).not.toContain('review_progress');
+    f.set({ route: routeTo('review_progress') });
+    const r2 = await t.call<any>('zhouting', 'assist.chat', { message: '看一下这条', focus: { taskId: id } });
+    expect(r2).toMatchObject({ kind: 'text', text: expect.stringContaining('通过还是驳回') });
+    const r3 = await t.call<any>('zhouting', 'assist.chat', { message: '可以，通过', focus: { taskId: id } });
+    expect(r3.action).toMatchObject({ type: 'review_progress', decision: 'approve', reason: '' });
+  });
+
+  it('处理异议：只给这个环节能选的；裁决「按异议调整」带建议的新截止日；改内容的异议采纳要去面板', async () => {
+    const f = fakeLlm({ route: routeTo('handle_objection', { decision: 'adjust', note: '同意顺延' }) });
+    const t = make('a26-objection', f.llm);
+    await t.call('linxiao', 'boot');
+    const st = t.store.read();
+    const chip = st.tasks.find((x) => x.objection?.id === 'ob_chip')!;
+    const arbiter = st.projects.find((p) => p.id === chip.projectId)!.ownerId;
+    const suggested = chip.objection!.suggestedDue!;
+    const due0 = chip.due;
+    const before = t.snap().file;
+    const r = await t.call<any>(arbiter, 'assist.chat', { message: '按异议调整', focus: { taskId: chip.id } });
+    expect(routedTools(f.prompts)).toContain('handle_objection');
+    expect(f.prompts.at(-1)).toContain('Objection decisions: keep');
+    expect(t.snap().file).toBe(before);
+    expect(r).toMatchObject({ kind: 'action', action: { type: 'handle_objection', stage: 'arbitration', decision: 'adjust', due: due0, suggestedDue: suggested, note: '同意顺延' } });
+    // 点了之后走裁决动作、截止日按建议改
+    await t.call(arbiter, 'task.objection.arbitrate', { id: chip.id, decision: 'adjust', note: '同意顺延', changes: { due: r.action.suggestedDue } });
+    expect(t.store.read().tasks.find((x) => x.id === chip.id)!.due).toBe(suggested);
+    // 发起人（不是裁决人）没有这个本事
+    const f2 = fakeLlm({ route: routeTo('handle_objection', { decision: 'adopt' }) });
+    const t2 = make('a26-objection2', f2.llm);
+    await t2.call('linxiao', 'boot');
+    const st2 = t2.store.read();
+    const chip2 = st2.tasks.find((x) => x.objection?.id === 'ob_chip')!;
+    await t2.call<any>('zhouting', 'assist.chat', { message: '维持原方案', focus: { taskId: chip2.id } });
+    expect(routedTools(f2.prompts)).not.toContain('handle_objection');
+    // 模型给了这个环节没有的选项（裁决时说 adopt）→ 按话里的词
+    const arbiter2 = st2.projects.find((p) => p.id === chip2.projectId)!.ownerId;
+    const r2 = await t2.call<any>(arbiter2, 'assist.chat', { message: '维持原方案', focus: { taskId: chip2.id } });
+    expect(r2.action).toMatchObject({ decision: 'keep' });
+    // 复核环节、改的是要求（不只是日期）：采纳 → 去异议面板；驳回 → 出卡
+    const inspect = st2.tasks.find((x) => x.objection?.id === 'ob_inspect')!;
+    const owner = (await import('./rules')).taskOwners(inspect)[0]!;
+    const r3 = await t2.call<any>(owner, 'assist.chat', { message: '采纳', focus: { taskId: inspect.id } });
+    expect(r3).toMatchObject({ kind: 'text', text: expect.stringContaining('异议面板') });
+    f2.set({ route: routeTo('handle_objection', { decision: 'reject' }) });
+    const r4 = await t2.call<any>(owner, 'assist.chat', { message: '驳回', focus: { taskId: inspect.id } });
+    expect(r4.action).toMatchObject({ type: 'handle_objection', stage: 'review', decision: 'reject' });
+  });
+
+  it('关键词兜底认得这些说法', async () => {
+    const { heuristicTool: H, progressDecision, objectionDecision } = await import('./pipeline/assistChat');
+    expect(H('确认我的发言', ['ask_meeting', 'confirm_speech'])).toBe('confirm_speech');
+    expect(H('终审通过', ['ask_meeting', 'approve_minutes'])).toBe('approve_minutes');
+    expect(H('驳回这条进展', ['ask_overall', 'review_progress'])).toBe('review_progress');
+    expect(H('提交裁决', ['ask_overall', 'handle_objection', 'review_progress'])).toBe('handle_objection');
+    expect(progressDecision('不通过，重做', {})).toBe('reject');
+    expect(progressDecision('通过吧', {})).toBe('approve');
+    expect(progressDecision('看看', {})).toBeNull();
+    expect(objectionDecision('接受驳回', 'dept_reply', {})).toBe('accept');
+    expect(objectionDecision('我不接受，提交裁决', 'dept_reply', {})).toBe('escalate');
+    expect(objectionDecision('随便', 'review', { decision: 'keep' })).toBeNull();
   });
 });

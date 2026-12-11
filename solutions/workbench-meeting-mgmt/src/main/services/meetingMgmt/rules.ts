@@ -1264,15 +1264,22 @@ export function sanitizePlanItems(raw: unknown, org: MmOrg, newIdFn: () => strin
 export const MM_SUPPORT_MAX_CHARS = 6000;
 
 /** 能不能改方案（任务负责人、方案待确认）：一句话改方案用（2026-12-05） */
+/**
+ * 谁能改执行方案：方案待确认时是任务负责人；待指定任务负责人时是主持人（2.6.0，用户 2026-12-11「这个拆解的任务应该也能修改」——
+ * 主持人指定负责人之前就能先把拆出来的任务改好）。确认并下发仍只有任务负责人（meeting.plan.confirm 不变）。
+ */
 export function assertPlanEditable(m: MmMeeting, actor: string, what: string): void {
+  if (m.status === 'pending_owner' && m.plan) {
+    if (m.hostId !== actor) fail(i18nT('只有主持人可以{p0}', { p0: what }));
+    return;
+  }
   assertMeetingStatus(m, ['plan_confirm'], what);
   assertPlanOwner(m, actor, what);
 }
 
 /** 任务负责人编辑方案（增删任务、改完成时间） */
 export function savePlan(m: MmMeeting, actor: string, items: MmPlanItem[], summary?: string): void {
-  assertMeetingStatus(m, ['plan_confirm'], i18nT('编辑执行方案'));
-  assertPlanOwner(m, actor, i18nT('编辑执行方案'));
+  assertPlanEditable(m, actor, i18nT('编辑执行方案'));
   m.plan!.items = items;
   if (typeof summary === 'string') m.plan!.summary = summary.slice(0, 20_000);
 }

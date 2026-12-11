@@ -1133,7 +1133,9 @@ export interface MmAssistBoardAnswer {
 export type MmAssistTool =
   | 'ask_meeting' | 'ask_overall'
   | 'revise_minutes' | 'revise_transcript' | 'revise_plan' | 'revise_summary'
-  | 'nudge' | 'dispatch_plan' | 'plan_support' | 'link_meeting_projects' | 'link_task';
+  | 'nudge' | 'dispatch_plan' | 'plan_support' | 'link_meeting_projects' | 'link_task'
+  /** 2.6.0：只对正在看的会议 / 任务，出确认卡、点了才执行 */
+  | 'confirm_speech' | 'approve_minutes' | 'review_progress' | 'handle_objection';
 
 /** 页面上现在能预览 / 套用草稿的地方（对应的组件在场才有）：会议纪要、会议发言、执行方案、总结报告 */
 export type MmAssistTarget = 'minutes' | 'transcript' | 'plan' | 'summary';
@@ -1176,7 +1178,16 @@ export type MmAssistAction =
   | { type: 'dispatch_plan'; meetingId: string; meetingTitle: string; count: number }
   | { type: 'plan_support'; meetingId: string; meetingTitle: string }
   | { type: 'link_meeting_projects'; meetingId: string; meetingTitle: string; projectIds: string[]; projectNames: string[]; beforeNames: string[] }
-  | { type: 'link_task'; taskId: string; taskTitle: string; projectId?: string; projectName?: string; meetingId?: string; meetingTitle?: string };
+  | { type: 'link_task'; taskId: string; taskTitle: string; projectId?: string; projectName?: string; meetingId?: string; meetingTitle?: string }
+  /** 确认本人发言（2.6.0）：rev = 建卡时看到的版本，主持人之后又改过就不让确认 */
+  | { type: 'confirm_speech'; meetingId: string; meetingTitle: string; rev: number; segments: number }
+  /** 终审通过（2.6.0）：stale = 发言人改过、纪要还没重新整理 */
+  | { type: 'approve_minutes'; meetingId: string; meetingTitle: string; stale: boolean }
+  /** 审核执行人交的进展（2.6.0）：驳回要写原因（卡片上填） */
+  | { type: 'review_progress'; taskId: string; taskTitle: string; decision: 'approve' | 'reject'; byName: string; kind: 'progress' | 'complete'; percent: number; note: string; reason: string }
+  /** 处理异议（2.6.0）：复核 adopt/reject、回应驳回 accept/escalate、裁决 keep/adjust；采纳 / 按异议调整只按异议建议的新截止日改 */
+  | { type: 'handle_objection'; taskId: string; taskTitle: string; stage: 'review' | 'dept_reply' | 'arbitration';
+    decision: 'adopt' | 'reject' | 'accept' | 'escalate' | 'keep' | 'adjust'; reason: string; suggestion: string; due: string; suggestedDue?: string; note: string };
 
 /** 问全部（不针对一场会议）的回答：链接指向答案依据的会议 / 任务 / 项目 */
 export interface MmAssistOverallAnswer {

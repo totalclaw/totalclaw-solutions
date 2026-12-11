@@ -31,19 +31,20 @@
       </span>
       <span class="mm-tt__owner" :data-test="`mm-task-owner-${t.id}`" :title="ownersOf(t).map((o) => o.name).join('、')">
         <template v-if="ownersOf(t).length">
-          <PersonChip :name="ownersOf(t)[0].name" :dept="ownersOf(t)[0].deptName" />
+          <!-- 人名列只写名字（2.6.0，用户 2026-12-11「只显示名字，不显示图标和部门」）；部门放悬停提示 -->
+          <span class="mm-tt__name" :title="nameTip(ownersOf(t)[0].name, ownersOf(t)[0].deptName)">{{ ownersOf(t)[0].name }}</span>
           <em v-if="ownersOf(t).length > 1" class="mm-tt__more" :data-test="`mm-task-owner-more-${t.id}`">+{{ ownersOf(t).length - 1 }}</em>
         </template>
         <template v-else>—</template>
       </span>
       <span :data-test="`mm-task-lead-${t.id}`">
-        <PersonChip v-if="t.deptLeadName" :name="t.deptLeadName" :dept="t.deptLeadDeptName" />
-        <PersonChip v-else :name="t.assigneeName" :dept="t.deptName" />
+        <span v-if="t.deptLeadName" class="mm-tt__name" :title="nameTip(t.deptLeadName, t.deptLeadDeptName)">{{ t.deptLeadName }}</span>
+        <span v-else class="mm-tt__name" :title="nameTip(t.assigneeName, t.deptName)">{{ t.assigneeName || '—' }}</span>
       </span>
       <span :data-test="`mm-task-exec-${t.id}`">
         <!-- 还没指派给员工（执行人就是部门负责人自己）：显示「-」（2.3.0 用户定），悬停说明 -->
         <em v-if="t.deptLeadId && t.deptLeadId === t.assigneeId" class="mm-tt__same" :title="$t('还没指派给员工，由部门负责人自己执行')" :data-test="`mm-task-exec-none-${t.id}`">-</em>
-        <PersonChip v-else :name="t.assigneeName" :dept="t.deptName" />
+        <span v-else class="mm-tt__name" :title="nameTip(t.assigneeName, t.deptName)">{{ t.assigneeName || '—' }}</span>
       </span>
       <!-- 任务时间（2.1.1）：起始日期在上、截止日期在下，都带年份（跨年的任务不会把明年 1 月看成在 12 月前面） -->
       <span class="mm-tt__due" :class="{ bad: t.overdue }" :title="$t('起始 {s} · 截止 {d}', { s: taskStartYmd(t) || '-', d: fmtDue(t.due) })" :data-test="`mm-task-time-${t.id}`">
@@ -119,7 +120,6 @@
 import { computed, ref } from 'vue';
 import type { MmTaskView } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
-import PersonChip from './PersonChip.vue';
 import TermTip from './TermTip.vue';
 import { fmtDue, mm, mmBoot, useRowMenu } from './shared';
 import { hasOpenObjection, orderTasks, pct, taskShortStatus, taskStartYmd, taskTone, type TaskCan } from './pagesLogic';
@@ -146,6 +146,10 @@ function statusTermOf(t: MmTaskView): string {
 }
 
 /** 来源：项目 · 会议（2.1.0 起都可以没有；都没有时写「独立任务」）；只看会议的表不带项目名 */
+/** 人名悬停：名字 · 部门 */
+function nameTip(name?: string, dept?: string): string {
+  return [name, dept].filter(Boolean).join(' · ');
+}
 /** 任务名下面那行（2.5.1，用户 2026-12-11「标注清楚 项目：XXX 会议：XXXX」：原来只摆名字，项目叫「会议1」时分不清是项目还是会议） */
 function sourceOf(t: MmTaskView): string {
   const parts = [
@@ -224,6 +228,7 @@ function ownersOf(t: MmTaskView): Array<{ name: string; deptName?: string }> {
 .mm-tt__status { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .mm-tt__row > span { min-width: 0; }
 .mm-tt__owner { display: flex; align-items: center; gap: 6px; }
+.mm-tt__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mm-tt__more { flex: 0 0 auto; font-style: normal; font-size: 11.5px; color: var(--color-text-muted); }
 .mm-tt__head > span { min-width: 0; display: flex; align-items: center; }
 .mm-tt__opbtn {

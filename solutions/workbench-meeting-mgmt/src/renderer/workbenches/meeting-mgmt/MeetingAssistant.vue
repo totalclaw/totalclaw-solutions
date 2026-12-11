@@ -17,7 +17,7 @@
     <div ref="listEl" class="mm-mchat__list" aria-live="polite" data-test="mm-assistant-list">
       <div v-if="!msgs.length" class="mm-mchat__intro">
         <!-- 2.5.2（用户截图「删除篮筐内容」）：原来这里一大段能力介绍去掉；「可以这样说」挪到输入框正上方 -->
-        <p class="mm-asst__limit"><i class="ri-shield-check-line" aria-hidden="true"></i>{{ $t('只改你填写的和 AI 生成的内容；确认发言、终审、审核进度、裁决异议要你自己来。') }}</p>
+        <p class="mm-asst__limit"><i class="ri-shield-check-line" aria-hidden="true"></i>{{ $t('改动先给你看；确认发言、终审、审核进度、处理异议这类操作，你点了确认才执行。') }}</p>
       </div>
 
       <template v-for="(msg, i) in msgs" :key="msg.id">
@@ -153,13 +153,42 @@
               <p v-else-if="msg.reply.action.type === 'link_meeting_projects'" class="mm-asst__meta">
                 {{ $t('关联的项目：{a} → {b}', { a: msg.reply.action.beforeNames.join($t('、')) || '-', b: msg.reply.action.projectNames.join($t('、')) || '-' }) }}
               </p>
+              <p v-else-if="msg.reply.action.type === 'confirm_speech'" class="mm-asst__meta">{{ $t('确认你在这场会议上的 {n} 段发言无误；全部发言人确认后交主持人终审。', { n: msg.reply.action.segments }) }}</p>
+              <template v-else-if="msg.reply.action.type === 'approve_minutes'">
+                <p v-if="msg.reply.action.stale" class="mm-asst__meta warn" data-test="mm-assistant-approve-stale">{{ $t('发言人改过以后纪要还没重新整理，决议和摘要里可能还写着原来的人。') }}</p>
+                <p class="mm-asst__meta">{{ $t('审核通过后纪要锁定，不能再改，并通知全部参会人。') }}</p>
+              </template>
+              <template v-else-if="msg.reply.action.type === 'review_progress'">
+                <p class="mm-asst__meta">{{ msg.reply.action.kind === 'complete'
+                  ? $t('{name} 提交：标记完成', { name: msg.reply.action.byName })
+                  : $t('{name} 提交：进度 {n}%', { name: msg.reply.action.byName, n: msg.reply.action.percent }) }}</p>
+                <p v-if="msg.reply.action.note" class="mm-asst__quote">{{ msg.reply.action.note }}</p>
+                <p v-if="msg.reply.action.decision === 'approve'" class="mm-asst__meta">{{ $t('通过后这条进展生效。') }}</p>
+              </template>
+              <template v-else-if="msg.reply.action.type === 'handle_objection'">
+                <p class="mm-asst__meta">{{ $t('异议：{text}', { text: msg.reply.action.reason || '-' }) }}</p>
+                <p v-if="msg.reply.action.suggestion" class="mm-asst__meta">{{ $t('建议：{text}', { text: msg.reply.action.suggestion }) }}</p>
+                <p class="mm-asst__meta" data-test="mm-assistant-objection-effect">{{ objectionEffect(msg.reply.action) }}</p>
+              </template>
               <template v-else-if="msg.reply.action.type === 'link_task'">
                 <p v-if="msg.reply.action.projectId !== undefined" class="mm-asst__meta">{{ $t('所属项目改为：{name}', { name: msg.reply.action.projectName || '-' }) }}</p>
                 <p v-if="msg.reply.action.meetingId !== undefined" class="mm-asst__meta">{{ $t('来源会议改为：{name}', { name: msg.reply.action.meetingTitle || '-' }) }}</p>
               </template>
+              <textarea
+                v-if="(msg.reply.action.type === 'review_progress' && msg.reply.action.decision === 'reject') || (msg.reply.action.type === 'handle_objection' && msg.reply.action.stage !== 'dept_reply')"
+                v-show="msg.status === 'proposed' || msg.status === 'running'"
+                v-model="msg.note"
+                rows="2"
+                maxlength="500"
+                class="mm-asst__notein"
+                :placeholder="msg.reply.action.type === 'review_progress' ? $t('驳回原因（必填，执行人会看到）') : $t('处理说明（可不填）')"
+                :aria-label="msg.reply.action.type === 'review_progress' ? $t('驳回原因') : $t('处理说明')"
+                :disabled="msg.status === 'running'"
+                data-test="mm-assistant-action-note"
+              ></textarea>
               <div v-if="msg.status === 'proposed' || msg.status === 'running'" class="mm-asst__ops">
                 <button type="button" class="ss-btn sm" :disabled="msg.status === 'running'" data-test="mm-assistant-action-cancel" @click="cancelAction(msg)">{{ $t('取消') }}</button>
-                <button type="button" class="ss-btn sm primary" :disabled="msg.status === 'running' || (msg.reply.action.type === 'nudge' && !msg.note?.trim())" data-test="mm-assistant-action-run" @click="runAction(msg)">
+                <button type="button" class="ss-btn sm primary" :disabled="msg.status === 'running' || (msg.reply.action.type === 'nudge' && !msg.note?.trim()) || (msg.reply.action.type === 'review_progress' && msg.reply.action.decision === 'reject' && !msg.note?.trim())" data-test="mm-assistant-action-run" @click="runAction(msg)">
                   <i :class="msg.status === 'running' ? 'ri-loader-4-line spin' : ACTION_ICON[msg.reply.action.type]" aria-hidden="true"></i>{{ actionButton(msg.reply.action) }}
                 </button>
               </div>
@@ -249,6 +278,7 @@ const notif = useNotificationStore();
 const LINK_ICON: Record<string, string> = { meeting: 'ri-calendar-event-line', task: 'ri-task-line', project: 'ri-folder-2-line', dept: 'ri-team-line' };
 const ACTION_ICON: Record<MmAssistAction['type'], string> = {
   nudge: 'ri-notification-3-line', dispatch_plan: 'ri-send-plane-line', plan_support: 'ri-lightbulb-flash-line', link_meeting_projects: 'ri-links-line', link_task: 'ri-links-line',
+  confirm_speech: 'ri-check-double-line', approve_minutes: 'ri-shield-check-line', review_progress: 'ri-checkbox-circle-line', handle_objection: 'ri-scales-3-line',
 };
 
 const msgs = ref<AssistMsg[]>([]);
@@ -319,9 +349,12 @@ const examples = computed(() => {
   return out.slice(0, 5);
 });
 /** 输入框里的提示：改方案 / 会议照旧；其它用这一页的第一条说法 */
-const placeholder = computed(() => (bus.plan ? i18nT('比如「把第二项截止日推后一周」')
-  : bus.meeting && assistFocus.value.meetingId && !assistFocus.value.taskId ? i18nT('问这场会，或者说一句怎么改')
-    : examples.value[0] ? i18nT('比如「{x}」', { x: examples.value[0].text }) : i18nT('比如「我这周要做哪些事？」')));
+/** 输入框占位：都是短句、一行放得下（2.6.0：原来拿第一条建议当例子，项目页上太长折成两行；建议本来就列在输入框上方） */
+const placeholder = computed(() => (msgs.value.length ? i18nT('接着说…')
+  : bus.plan ? i18nT('说一句怎么改方案')
+    : assistFocus.value.taskId ? i18nT('问这个任务，或说要做什么')
+      : bus.meeting && assistFocus.value.meetingId ? i18nT('问这场会，或说一句怎么改')
+        : i18nT('直接问，或点上面的说法')));
 
 // ── 草稿 ──
 function lastPending(kind: MmAssistChatReply['kind']): AssistMsg | null {
@@ -452,8 +485,27 @@ function actionButton(a: MmAssistAction): string {
     case 'nudge': return i18nT('催一下');
     case 'dispatch_plan': return i18nT('确认并下发');
     case 'plan_support': return i18nT('生成');
+    case 'confirm_speech': return i18nT('确认发言');
+    case 'approve_minutes': return a.stale ? i18nT('仍然审核通过') : i18nT('审核通过');
+    case 'review_progress': return a.decision === 'approve' ? i18nT('通过') : i18nT('驳回');
+    case 'handle_objection': return ({
+      adopt: i18nT('采纳'), reject: i18nT('驳回'), accept: i18nT('接受驳回'), escalate: i18nT('提交裁决'), keep: i18nT('维持原方案'), adjust: i18nT('按异议调整'),
+    } as const)[a.decision];
     default: return i18nT('确认修改');
   }
+}
+
+/** 处理异议卡上写明点了之后会怎样（和任务页异议面板的说法一致） */
+function objectionEffect(a: Extract<MmAssistAction, { type: 'handle_objection' }>): string {
+  switch (a.decision) {
+    case 'adopt': return i18nT('采纳后截止日 {a} → {b}，任务回到待接收，等部门负责人重新确认。', { a: a.due, b: a.suggestedDue || a.due });
+    case 'reject': return i18nT('驳回后等部门负责人回应。');
+    case 'accept': return i18nT('接受后异议结束，任务回到发起前的状态，按原方案执行。');
+    case 'escalate': return i18nT('提交后由项目负责人裁决，裁决结果为最终结果。');
+    case 'keep': return i18nT('维持原方案，截止日仍是 {a}。', { a: a.due });
+    case 'adjust': return i18nT('按异议调整：截止日 {a} → {b}，任务继续执行。', { a: a.due, b: a.suggestedDue || a.due });
+  }
+  return '';
 }
 
 function scrollToEnd(): void {
@@ -611,7 +663,7 @@ function receive(r: MmAssistChatReply, planSent: { id: string; key: string } | n
       return;
     }
     case 'action':
-      push({ role: 'ai', reply: r, status: 'proposed', ...(r.action.type === 'nudge' ? { note: r.action.message } : {}) });
+      push({ role: 'ai', reply: r, status: 'proposed', ...(r.action.type === 'nudge' ? { note: r.action.message } : r.action.type === 'review_progress' ? { note: r.action.reason } : r.action.type === 'handle_objection' ? { note: r.action.note } : {}) });
       return;
     default:
       push({ role: 'ai', reply: r });
@@ -744,6 +796,34 @@ async function runAction(msg: AssistMsg): Promise<void> {
         await mm('meeting.projects.set', { id: a.meetingId, projectIds: a.projectIds });
         msg.result = i18nT('已修改会议关联的项目');
         break;
+      case 'confirm_speech':
+        // 带上建卡时的版本：主持人之后又改过你的发言就不让确认（和页面上的确认按钮一样）
+        await mm('meeting.confirm', { id: a.meetingId, rev: a.rev });
+        msg.result = i18nT('已确认你的发言');
+        break;
+      case 'approve_minutes':
+        await mm('meeting.review.approve', { id: a.meetingId });
+        msg.result = i18nT('纪要已定稿，已通知参会人');
+        break;
+      case 'review_progress': {
+        const reason = String(msg.note ?? '').trim();
+        if (a.decision === 'reject' && !reason) throw new Error(i18nT('请写明驳回原因'));
+        await mm('task.progress.review', { id: a.taskId, decision: a.decision, ...(a.decision === 'reject' ? { reason } : {}) });
+        msg.result = a.decision === 'approve' ? i18nT('已通过，进展已生效') : i18nT('已驳回，执行人会看到原因');
+        break;
+      }
+      case 'handle_objection': {
+        const n = String(msg.note ?? '').trim();
+        const changes = (a.decision === 'adopt' || a.decision === 'adjust') && a.suggestedDue ? { due: a.suggestedDue } : undefined;
+        if (a.stage === 'review') await mm('task.objection.review', { id: a.taskId, decision: a.decision, note: n, ...(changes ? { changes } : {}) });
+        else if (a.stage === 'dept_reply') await mm('task.objection.reply', { id: a.taskId, decision: a.decision });
+        else await mm('task.objection.arbitrate', { id: a.taskId, decision: a.decision, note: n, ...(changes ? { changes } : {}) });
+        msg.result = ({
+          adopt: i18nT('已采纳，任务回到待接收，等待部门负责人重新确认'), reject: i18nT('已驳回，等待部门负责人回应'),
+          accept: i18nT('已接受驳回'), escalate: i18nT('已提交项目负责人裁决'), keep: i18nT('已裁决：维持原方案'), adjust: i18nT('已裁决：按异议调整'),
+        } as const)[a.decision];
+        break;
+      }
       case 'link_task':
         await mm('task.link', { id: a.taskId, ...(a.projectId !== undefined ? { projectId: a.projectId } : {}), ...(a.meetingId !== undefined ? { meetingId: a.meetingId } : {}) });
         msg.result = i18nT('已修改任务的关联');
@@ -837,6 +917,7 @@ defineExpose({ send, focusInput: () => inputEl.value?.focus() });
 .mm-asst__act { display: grid; gap: 6px; }
 .mm-asst__act > b { font-size: 13px; }
 .mm-asst__meta { font-size: 12.5px; color: var(--color-text-secondary); }
+.mm-asst__meta.warn { color: var(--color-warning, #b7791f); }
 .mm-asst__quote { padding: 6px 10px; border-inline-start: 3px solid color-mix(in srgb, var(--color-brand) 40%, transparent); background: var(--color-bg-card); font-size: 12.5px; }
 .mm-asst__notein {
   width: 100%; box-sizing: border-box; resize: vertical; min-height: 64px; padding: 8px 10px; border-radius: var(--radius-4);

@@ -2711,12 +2711,23 @@ export class MeetingMgmtService {
       if (meeting?.segments.length && targets.has('minutes') && meetingWritable && can(() => R.assertMinutesEditable(meeting, me.id, i18nT('修改纪要')))) tools.push('revise_minutes');
       const editSegs = meeting && targets.has('transcript') && meetingWritable ? this.assistEditableSegs(meeting, me.id) : [];
       if (editSegs.length) tools.push('revise_transcript');
-      if (meeting && targets.has('plan') && meetingWritable && can(() => R.assertPlanEditable(meeting, me.id, i18nT('修改执行方案')))) tools.push('revise_plan', 'plan_support', 'dispatch_plan');
+      if (meeting && targets.has('plan') && meetingWritable && can(() => R.assertPlanEditable(meeting, me.id, i18nT('修改执行方案')))) tools.push('revise_plan', 'plan_support', ...(meeting.status === 'plan_confirm' ? ['dispatch_plan' as const] : []));
       if (project?.summary && targets.has('summary') && !this.summaryJobs.has(project.id) && can(() => R.assertSummaryEditable(project, me.id))) tools.push('revise_summary');
       const followups = this.myFollowups(c).filter((x) => x.targets.length);
       if (followups.length) tools.push('nudge');
       if (meeting && meetingWritable && (meeting.hostId === me.id || meeting.createdBy === me.id || this.isAdmin(me.id))) tools.push('link_meeting_projects');
       if (task && (R.taskOwners(task).includes(me.id) || this.isAdmin(me.id))) tools.push('link_task');
+      // 2.6.0「确认发言、终审、审核进度、裁决异议这些你都能做」：只对正在看的会议 / 任务、轮到我处理的才给；出确认卡，点了才执行（用户选「只对正在看的，先确认再执行」）
+      const myConf = meeting?.status === 'pending_confirm' ? meeting.confirmations.find((x) => x.personId === me.id && x.status !== 'confirmed') : undefined;
+      if (meeting && meetingWritable && myConf) tools.push('confirm_speech');
+      if (meeting && meetingWritable && meeting.status === 'pending_review' && meeting.hostId === me.id) tools.push('approve_minutes');
+      const taskProject = task?.projectId ? s.projects.find((x) => x.id === task.projectId) : undefined;
+      const tCan = task ? this.taskCan(me.id, task, taskProject) : null;
+      if (task && tCan?.approveProgress && task.pendingProgress) tools.push('review_progress');
+      const obStage = task && R.hasOpenObjection(task) && task.objection
+        && ((task.objection.stage === 'review' && tCan?.review) || (task.objection.stage === 'dept_reply' && tCan?.reply) || (task.objection.stage === 'arbitration' && tCan?.arbitrate))
+        ? task.objection.stage as AC.ObjectionStage : null;
+      if (obStage) tools.push('handle_objection');
 
       // 给路由模型的上下文 + 编号
       const fRefs = new Map<string, MmFollowup>();
@@ -2740,13 +2751,18 @@ export class MeetingMgmtService {
         ...(meeting ? [`Meeting: "${meeting.title}" (${MEETING_STATUS_EN[meeting.status] || meeting.status}; the user ${meeting.hostId === me.id ? 'is the host' : 'is not the host'}; projects: ${R.projectNames(R.meetingProjectIds(meeting), s.projects) || 'none'})`] : []),
         ...(task ? [`Task: "${task.title}" (project: ${R.projectNames(task.projectId ? [task.projectId] : [], s.projects) || 'none'}; meeting: ${s.meetings.find((m) => m.id === task.meetingId)?.title || 'none'})`] : []),
         ...(project ? [`Project: "${project.name}" (${PROJECT_STATUS_EN[project.status] || project.status})`] : []),
+        ...(tools.includes('review_progress') && task?.pendingProgress
+          ? [`Progress update waiting for the user's review: by ${this.nameOf(task.pendingProgress.by)}, ${task.pendingProgress.kind === 'complete' ? 'marks the task complete' : `${task.pendingProgress.percent}%`}, note: ${str(task.pendingProgress.note, 200) || '-'}`] : []),
+        ...(obStage && task?.objection
+          ? [`Open objection waiting for the user (${obStage}): reason: ${str(task.objection.reason, 200) || '-'}; suggestion: ${str(task.objection.suggestion, 200) || '-'}${task.objection.suggestedDue ? `; suggested due ${task.objection.suggestedDue} (now ${task.due})` : ''}`,
+            `Objection decisions: ${({ review: 'adopt = accept the objection and adjust the task | reject = turn it down', dept_reply: 'accept = accept the rejection, keep the plan | escalate = ask the project owner to arbitrate', arbitration: 'keep = keep the original plan | adjust = adjust as the objection asks' } as const)[obStage]}`] : []),
         ...(tools.includes('nudge') ? ['Follow-ups the user is waiting on (ref | what | waiting for | how long):', ...[...fRefs].map(([r, x]) => `${r} | ${x.title} | ${x.targets.map((t) => t.name).join(', ')} | ${x.hint}`)] : []),
         ...(tools.includes('link_meeting_projects') || tools.includes('link_task') ? ['Projects (ref | name):', ...[...pRefs].map(([r, x]) => `${r} | ${x.name}`)] : []),
         ...(mRefs.size ? ['Meetings (ref | title | date):', ...[...mRefs].map(([r, m]) => `${r} | ${m.title} | ${R.ymd(m.time)}`)] : []),
       ].join('\n');
 
       const hint = str(p.tool, 40) as MmAssistTool;
-      const route = hint && tools.includes(hint) && !['nudge', 'link_meeting_projects', 'link_task'].includes(hint)
+      const route = hint && tools.includes(hint) && !['nudge', 'link_meeting_projects', 'link_task', 'review_progress', 'handle_objection'].includes(hint)
         ? { tool: hint, args: {} as Record<string, unknown>, viaModel: false }
         : await AC.routeAssist({
           message, context, tools, llm: this.llm,
@@ -2758,6 +2774,7 @@ export class MeetingMgmtService {
           revise_transcript: i18nT('改终审之前的发言文字'), revise_plan: i18nT('改执行方案里的任务'), plan_support: i18nT('生成任务的AI分析建议'),
           revise_summary: i18nT('改项目总结报告'), nudge: i18nT('催办'), dispatch_plan: i18nT('确认方案并下发'),
           link_meeting_projects: i18nT('改会议关联的项目'), link_task: i18nT('改任务关联的项目和会议'),
+          confirm_speech: i18nT('确认你的发言'), approve_minutes: i18nT('终审纪要'), review_progress: i18nT('审核这条进展'), handle_objection: i18nT('处理这条异议'),
         };
         return tools.map((x) => labels[x]).filter(Boolean).join(i18nT('、'));
       };
@@ -2766,7 +2783,7 @@ export class MeetingMgmtService {
       const text = (t: string): MmAssistChatReply => ({ kind: 'text', text: t });
       const act = (action: MmAssistAction): MmAssistChatReply => ({ kind: 'action', action });
 
-      if (tool === 'none') return text(i18nT('这个我做不了。现在我能：{list}。确认发言、终审、审核进度、裁决异议要你自己来。', { list: can_do() }));
+      if (tool === 'none') return text(i18nT('这个我做不了。现在我能：{list}。', { list: can_do() }));
       switch (tool) {
         case 'ask_meeting': {
           const answer = await (this.actions['assist.meeting.ask']!(c, { id: meeting!.id, question: message, history: qa }) as Promise<MmAssistAnswer>);
@@ -2837,6 +2854,50 @@ export class MeetingMgmtService {
           if (next.length === before.length && next.every((x) => before.includes(x))) return text(i18nT('会议现在关联的就是这些项目，不用改'));
           const nameOf = (id: string): string => s.projects.find((x) => x.id === id)?.name || id;
           return act({ type: 'link_meeting_projects', meetingId: m.id, meetingTitle: m.title, projectIds: next, projectNames: next.map(nameOf), beforeNames: before.map(nameOf) });
+        }
+        case 'confirm_speech': {
+          const m = meeting!;
+          return act({ type: 'confirm_speech', meetingId: m.id, meetingTitle: m.title, rev: myConf!.rev ?? 0, segments: ((labels) => m.segments.filter((x) => labels.includes(x.speakerLabel) && !x.disputed).length)(R.labelsOf(m, me.id)) });
+        }
+        case 'approve_minutes': {
+          const m = meeting!;
+          // 先在副本上照规则试一遍：还有人没确认 / 有「不是我」的段 / 没指认完时直接说原因，不出卡
+          // user-error-ok：只接 R.approveMinutes 的 fail()，都是本方案自写的 i18nT 文案（「还有发言人没有确认」等），不是底层报错
+          const why = (() => { try { R.approveMinutes(structuredClone(m), me.id, c.now); return ''; } catch (e) { return e instanceof Error ? e.message : String(e); } })();
+          if (why) return text(i18nT('现在还不能终审：{why}', { why }));
+          return act({ type: 'approve_minutes', meetingId: m.id, meetingTitle: m.title, stale: !!m.minutesStale });
+        }
+        case 'review_progress': {
+          const t = task!;
+          const sub = t.pendingProgress!;
+          const decision = AC.progressDecision(message, args);
+          if (!decision) return text(i18nT('这条进展要通过还是驳回？驳回请说一下原因'));
+          return act({
+            type: 'review_progress', taskId: t.id, taskTitle: t.title, decision, byName: this.nameOf(sub.by), kind: sub.kind, percent: sub.percent,
+            note: str(sub.note, 300), reason: decision === 'reject' ? str(args.reason, 500) : '',
+          });
+        }
+        case 'handle_objection': {
+          const t = task!;
+          const o = t.objection!;
+          const stage = obStage!;
+          const decision = AC.objectionDecision(message, stage, args);
+          if (!decision) {
+            return text(({
+              review: i18nT('这条异议要采纳还是驳回？'),
+              dept_reply: i18nT('任务负责人驳回了你的异议：接受驳回，还是提交项目负责人裁决？'),
+              arbitration: i18nT('这条异议要维持原方案，还是按异议调整？'),
+            } as const)[stage]);
+          }
+          if (decision === 'escalate' && !taskProject) return text(i18nT('这个任务没有挂项目，不能提交裁决：任务负责人驳回就是最终结果'));
+          // 采纳 / 按异议调整：只能照异议建议的新截止日改；要改执行事项或交付标准得在任务页的异议面板里写改成什么
+          if ((decision === 'adopt' || decision === 'adjust') && !(o.target === 'time' && o.suggestedDue)) {
+            return text(i18nT('这条异议要改的是任务内容，采纳时要写清改成什么，请在任务页的异议面板里处理'));
+          }
+          return act({
+            type: 'handle_objection', taskId: t.id, taskTitle: t.title, stage, decision, reason: str(o.reason, 300), suggestion: str(o.suggestion, 300),
+            due: t.due, ...(o.suggestedDue ? { suggestedDue: o.suggestedDue } : {}), note: str(args.note, 500),
+          });
         }
         case 'link_task': {
           const t = task!;

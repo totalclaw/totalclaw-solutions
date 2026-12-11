@@ -653,7 +653,7 @@ describe('会议详情', () => {
     expect(w.text()).not.toContain('请确认执行方案');
   });
 
-  it('方案待确认 · 其他人：照旧看到「等待任务负责人确认方案」；待指定 · 主持人：照旧有「去指定」', async () => {
+  it('方案待确认 · 其他人：照旧看到「等待任务负责人确认方案」；待指定 · 主持人：没有提示条（2.6.0「删除篮框」），说明在指定栏', async () => {
     bootAs('u2', '赵磊');
     const plan = { items: [{ id: 'pi_1', deptId: 'd1', title: '设备清单', standard: '清单', due: '2026-12-10' }], summary: '概述', generatedAt: 1, ownerIds: ['u1'] };
     const people = () => ({ depts: [{ id: 'd1', name: '研发部', leaderIds: ['u1'] }], people: [{ id: 'u1', name: '李娜', deptId: 'd1' }] });
@@ -666,10 +666,19 @@ describe('会议详情', () => {
     setup({ 'meeting.get': () => detailOf(meeting({ status: 'pending_owner', plan: { ...plan, ownerIds: [] } } as any), { isHost: true }), 'people.list': people });
     const w2 = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
-    expect(w2.find('[data-test="mm-meeting-banner"]').text()).toContain('执行方案已生成，请指定任务负责人');
-    // 2.5.1（「这个提示应该放在下边的框里」）：说明不在提示条里，在「指定任务负责人」那一栏
-    expect(w2.find('[data-test="mm-meeting-banner"]').text()).not.toContain('确认后自动');
+    // 2.5.1 说明挪进「指定任务负责人」那一栏；2.6.0 提示条整个去掉
+    expect(w2.find('[data-test="mm-meeting-banner"]').exists()).toBe(false);
+    expect(w2.text()).not.toContain('执行方案已生成，请指定任务负责人');
     expect(w2.find('[data-test="mm-plan-owner"] [data-test="mm-plan-owner-desc"]').text()).toContain('确认后自动按部门下发给各部门负责人');
+    // 2.6.0（「这个拆解的任务应该也能修改」）：主持人这时就能改任务清单；没有「确认方案并下发」（要等任务负责人）
+    expect(w2.find('[data-test="mm-plan-edit-toggle"]').exists()).toBe(true);
+    expect(w2.find('[data-test="mm-plan-confirm"]').exists()).toBe(false);
+    await w2.find('[data-test="mm-plan-edit-toggle"]').trigger('click');
+    await flushPromises();
+    expect(w2.find('[data-test="mm-plan-dock"]').exists()).toBe(true);
+    expect(w2.find('[data-test="mm-plan-add"]').exists()).toBe(true);
+    await w2.find('[data-test="mm-plan-edit-toggle"]').trigger('click');
+    await flushPromises();
     // 默认就在「方案」阶段；先去看纪要：2.5.1 起回看别的环节没有底部操作条（不再常驻「去指定」），点回「方案」
     expect(w2.find('[data-test="mm-dtab-plan"]').classes()).toContain('on');
     await w2.find('[data-test="mm-dtab-minutes"]').trigger('click');
@@ -730,7 +739,9 @@ describe('会议详情', () => {
       (window as any).electronAPI.workbenches.meetingMgmt.onEvent = (cb: (ev: any) => void) => { emitEv = cb; return () => {}; };
       const w = mountIt(MeetingDetail, { meetingId: 'm1' });
       await flushPromises();
-      expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('其他发言人确认中（1/2）');
+      // 2.6.0：已确认本人发言不放提示条（用户截图「删除」）；进度在环节条「发言确认 1/2」
+      expect(w.find('[data-test="mm-meeting-banner"]').exists()).toBe(false);
+      expect(w.find('[data-test="mm-dtab-confirm"]').text()).toContain('1/2');
       const gets = () => h.names().filter((x) => x === 'meeting.get').length;
       const before = gets();
       emitEv({ type: 'changed', scope: 'meeting', id: 'other' });
@@ -1079,7 +1090,8 @@ describe('会议详情', () => {
     setup({ 'meeting.get': () => detailOf(pending(), { isSpeaker: true, myLabels: ['S2'] }) });
     const w3 = mountIt(MeetingDetail, { meetingId: 'm1', focus: { tab: 'files', seq: 3 } });
     await flushPromises();
-    expect(w3.find('[data-test="mm-dtab-files"]').classes()).toContain('on');
+    // 2.6.0：上传和处理一格，这时纪要也在这一格（沿用 mm-dtab-minutes），按 data-stage 找
+    expect(w3.find('[data-stage="upload"][role="tab"]').classes()).toContain('on');
     expect(w3.find('[data-test="mm-dtab-confirm"]').classes()).not.toContain('on');
 
     // 整个过程没有 Vue 报错（带 focus 打开曾在 setup 里抛错）
@@ -1106,7 +1118,7 @@ describe('会议详情', () => {
     const h = setup({ 'meeting.get': () => detailOf(m, { isHost: true }), 'meeting.retry': () => ({ ok: true }) });
     const w = mountIt(MeetingDetail, { meetingId: 'm1' });
     await flushPromises();
-    expect(w.find('[data-test="mm-step-process"]').classes()).toContain('bad');
+    expect(w.find('[data-test="mm-step-upload"]').classes()).toContain('bad');
     expect(w.find('[data-test="mm-process-failed"]').text()).toContain('录音里没有检测到人声');
     await w.find('[data-test="mm-retry"]').trigger('click');
     await flushPromises();

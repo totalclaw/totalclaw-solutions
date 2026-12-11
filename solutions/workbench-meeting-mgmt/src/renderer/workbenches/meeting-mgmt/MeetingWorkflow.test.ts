@@ -298,7 +298,7 @@ describe('会议详情 · 「这段不是我」与确认版本', () => {
     // 2.2.0：打开落在当前环节「发言确认」；纪要（含「需要重新整理」）在纪要所处的环节（这时是「处理」，沿用 mm-dtab-minutes）
     expect(w.find('[data-test="mm-dtab-confirm"]').classes()).toContain('on');
     await w.find('[data-test="mm-dtab-minutes"]').trigger('click');
-    expect(w.find('[data-test="mm-dtab-minutes"]').attributes('data-stage')).toBe('process');
+    expect(w.find('[data-test="mm-dtab-minutes"]').attributes('data-stage')).toBe('upload'); // 2.6.0 起是「上传处理」
     expect(w.find('[data-test="mm-minutes-stale"]').exists()).toBe(true);
     await w.find('[data-test="mm-minutes-stale-reorganize"]').trigger('click');
     await flushPromises();
@@ -513,9 +513,13 @@ describe('会议详情 · 指认 / 更正发言人收进提示条右侧按钮的
     await flushPromises();
     expect(w.findComponent(SpeakerAssignDialog).exists()).toBe(false);
     // 2.5.1（「这个常驻的底部的不要」）：回看别的环节时没有底部操作条；回到当前环节照旧能打开
-    await w.find('[data-test="mm-dtab-files"]').trigger('click');
-    expect(w.find('[data-test="mm-meeting-dock"]').exists()).toBe(false);
+    // 2.6.0：待指认算「发言确认」这一格（「这个提示移动到发言人确认节点下展示」），纪要在「上传处理」
+    expect(w.find('[data-test="mm-dtab-confirm"]').classes()).toContain('on');
+    expect(w.find('[data-test="mm-meeting-banner"]').text()).toContain('请先指认');
     await w.find('[data-test="mm-dtab-minutes"]').trigger('click');
+    expect(w.find('[data-test="mm-meeting-dock"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-meeting-banner"]').exists()).toBe(false);
+    await w.find('[data-test="mm-dtab-confirm"]').trigger('click');
     dlg = await openSpeakers(w);
     expect(dlg.exists()).toBe(true);
   });
