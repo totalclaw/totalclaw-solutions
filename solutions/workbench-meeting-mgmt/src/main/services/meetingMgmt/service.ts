@@ -10,6 +10,7 @@
  *   - 定时提醒：scheduler.dueReminders 算动作，这里执行（只发提醒、记提醒时间，不改状态）。
  *   - 手机页服务：startMeetingMobileServer，dispatch 传自己，personByToken 用这里发放的每人令牌。
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { copyFileSync, existsSync, promises as fsp, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -30,6 +31,9 @@ import { DEMO_ADMIN_ID, DEMO_TRANSCRIPT, DEMO_TRANSCRIPT_NAME, buildDemoData, bu
 import type { MmLlm } from './llm';
 import * as pipeline from './pipeline/index';
 import * as B from './board';
+// 2.7.0 组织数据范围：公司管理员在「工作台权限」里定的「能看哪些数据」落到会议 / 任务 / 项目上（只收紧看得到什么）
+import * as DS from './dataScope';
+import type { MmBoardScope } from '../../../shared/meetingMgmt/board';
 // 2.2.0 智能体助手：纯计算 + 模型调用（只读，不改数据）
 import * as A from './pipeline/assist';
 import * as AC from './pipeline/assistChat';
@@ -153,6 +157,11 @@ export interface MmExternals {
   createWecomBot?(deps: WecomBotBridgeDeps): MmWecomBotHandle;
   /** 读进展附件里的文字（AI 对照交付标准核对用）；图片、读不出的返回 null */
   readAttachmentText?(path: string, name: string): Promise<string | null>;
+  /**
+   * 组织工作台权限（2.7.0）：宿主给的「登录账号 / 全公司成员在这个工作台上的数据范围」（ctx.host.orgAccess）。
+   * 没有（老版本 App、单测）= 不按组织数据范围限制，和原来完全一样。
+   */
+  orgAccess?: DS.MmOrgAccessHost;
 }
 
 export interface MmWecomBotHandle { start(): void; stop(): Promise<void> }
@@ -328,6 +337,14 @@ const MEETING_STATUS_EN: Record<string, string> = {
   pending_owner: 'waiting for a task owner', plan_confirm: 'execution plan waiting for confirmation', dispatched: 'tasks dispatched',
 };
 const TASK_STATUS_EN: Record<string, string> = { to_accept: 'waiting to be accepted', not_started: 'not started', in_progress: 'in progress', done: 'done', cancelled: 'cancelled' };
+/** 组织数据范围给模型看的说法（问全部时写进材料说明；模型可见，不翻译） */
+const ORG_SCOPE_EN: Record<DS.MmOrgScope, string> = {
+  self: 'what they are personally involved in',
+  dept: 'their own department',
+  dept_tree: 'their own department and its sub-departments',
+  project: 'projects they take part in',
+  all: 'everything',
+};
 const PROJECT_STATUS_EN: Record<string, string> = { active: 'active', closing: 'closing', archived: 'archived' };
 const optBool = (v: unknown): boolean | undefined => (v === true ? true : v === false ? false : undefined);
 
@@ -360,6 +377,10 @@ export class MeetingMgmtService {
   private bot: { handle: MmWecomBotHandle; key: string; gen: number } | null = null;
   private botGen = 0;
   private botStatus: { status: MmWecomBotState['status']; error?: string } = { status: 'off' };
+  /** 这次调用从哪来（电脑 / 手机）+ 每个人的数据范围（一次调用里只算一遍）；dispatch 之外的入口没有，按电脑端现算 */
+  private readonly callFrame = new AsyncLocalStorage<{ origin: Origin; scopes: Map<string, DS.MmDataScope> }>();
+  private orgAccessLoadedRoot = '';
+  private orgAccessLoading: Promise<void> | null = null;
 
   constructor(o: MeetingMgmtServiceOptions) {
     this.store = o.store ?? new MeetingMgmtStore(undefined, (m) => o.logger?.warn?.('meeting-mgmt', m));
@@ -476,7 +497,34 @@ export class MeetingMgmtService {
     const fn = Object.hasOwn(this.actions, name) ? this.actions[name] : undefined;
     if (!fn) throw new Error(i18nT('未知操作：{p0}', { p0: name }));
     const p = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
-    return fn({ actorId: actorId || null, origin, now: this.nowFn() }, p);
+    const wait = this.orgAccessFirstLoad();
+    if (wait) await wait;
+    return this.callFrame.run({ origin, scopes: new Map() }, () => fn({ actorId: actorId || null, origin, now: this.nowFn() }, p));
+  }
+
+  /**
+   * 第一次用（或换了账号）：等宿主把组织权限和服务端核对一遍（最多等 4 秒）。不等的话，本机还没有缓存时
+   * 头几个动作会按「没有限制」算。之后不再等（宿主自己在后台定时核对）。没有这个能力时返回 null，不多等一拍。
+   */
+  private orgAccessFirstLoad(): Promise<void> | null {
+    const oa = this.ext.orgAccess;
+    const root = this.store.root();
+    if (!oa || this.orgAccessLoadedRoot === root) return null;
+    if (!this.orgAccessLoading) {
+      this.orgAccessLoading = (async () => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        try {
+          await Promise.race([oa.refresh(), new Promise<void>((r) => { timer = setTimeout(r, 4000); })]);
+        } catch (e) {
+          this.warn('org access refresh failed', { error: (e as Error)?.message });
+        } finally {
+          if (timer) clearTimeout(timer);
+          this.orgAccessLoadedRoot = root;
+          this.orgAccessLoading = null;
+        }
+      })();
+    }
+    return this.orgAccessLoading;
   }
 
   /** 第一次使用 / 换账号后：没有组织就载入演示组织；中断的处理标失败；当前身份兜底 */
@@ -537,14 +585,107 @@ export class MeetingMgmtService {
   private meView(id: string | null): MmMe {
     const s = this.s();
     const person = R.activePerson(s.org, id);
+    const ds = this.dataScope(person?.id);
     return {
       person,
       isAdmin: this.isAdmin(person?.id),
       // 2.1.0 起所有人都能建项目（用户 2026-12-08 定）
       canCreateProject: !!person,
       isManager: !!person && (s.settings.managerIds ?? []).includes(person.id),
-      canSeeBoard: !!person && !!B.boardScopeFor(s.org, person.id, { isAdmin: this.isAdmin(person.id), isManager: (s.settings.managerIds ?? []).includes(person.id) }),
+      canSeeBoard: !!person && !!this.boardFor(person.id),
+      // 2.7.0：组织管理员限了这个人能看哪些数据时带上（界面在身份旁边写一句；没限就没有这个字段）
+      ...(ds.restricted ? { dataScope: { scopes: DS.displayScopes(ds.scopes), via: ds.via } } : {}),
     };
+  }
+
+  // ─── 组织数据范围（2.7.0，口径见 dataScope.ts）──────────────────────────
+
+  /** 这个人在这次调用里的数据范围。宿主没给能力 / 这个工作台没写规则 / 范围里有「全部」→ restricted=false（原来的规则） */
+  private dataScope(pid: string | null | undefined): DS.MmDataScope {
+    const oa = this.ext.orgAccess;
+    if (!oa || !pid) return DS.MM_SCOPE_OPEN;
+    const frame = this.callFrame.getStore();
+    const hit = frame?.scopes.get(pid);
+    if (hit) return hit;
+    const ds = this.resolveDataScope(pid, frame?.origin ?? 'pc', oa);
+    frame?.scopes.set(pid, ds);
+    return ds;
+  }
+
+  private resolveDataScope(pid: string, origin: Origin, oa: DS.MmOrgAccessHost): DS.MmDataScope {
+    let mine: DS.MmOrgAccessMine | null = null;
+    let table: DS.MmOrgAccessMembers | null = null;
+    try {
+      mine = oa.mine();
+      table = oa.members();
+    } catch (e) {
+      // 宿主的能力出错：当没有这个能力（和老版本 App 一样不限制），记一笔
+      this.warn('org access read failed', { error: (e as Error)?.message });
+      return DS.MM_SCOPE_OPEN;
+    }
+    const s = this.s();
+    const person = s.org.people.find((x) => x.id === pid);
+    // 电脑端：本机操作人（坐在这台电脑前的管理员）没有切成别人时，当前身份就是登录账号自己；切过去代办的身份按公司成员表对人
+    const operator = R.activePerson(s.org, s.operatorId);
+    const switched = !!operator && this.isAdmin(operator.id) && operator.id !== pid;
+    return DS.buildDataScope(s.org, person, DS.resolveOrgScopes({
+      mine, table, person, origin,
+      ownPersona: origin === 'pc' && pid === s.meId && !switched,
+      trustWecomId: s.org.source === 'wecom' || s.org.source === 'import' || !!person?.wecomIdManual,
+    }));
+  }
+
+  private taskInScope(ds: DS.MmRestrictedScope, pid: string, t: MmTask, p: MmProject | undefined, s: MmStoredState = this.s()): boolean {
+    const m = t.meetingId ? s.meetings.find((x) => x.id === t.meetingId) : undefined;
+    return DS.taskInScope(ds, pid, t, { org: s.org, project: p, meeting: m, meetingProjects: m ? this.meetingProjects(m, s) : [] });
+  }
+
+  /** 这个项目的全部内容（所有会议、任务、覆盖整个项目的报告）这个人是不是都能看 */
+  private projectFullyVisible(pid: string, p: MmProject): boolean {
+    const ds = this.dataScope(pid);
+    return !ds.restricted || DS.projectFullyInScope(ds, pid, p);
+  }
+
+  /**
+   * 算统计、拼卡片用的会议和任务：没有数据范围限制 → 全部（和原来一样）；有限制 → 只算这个人看得到的
+   * （不然项目卡片上的完成数、「最近一场会议」「最近要到期的任务」会把他看不到的东西带出来）。
+   */
+  private viewOf(pid: string, s: MmStoredState = this.s()): { meetings: MmMeeting[]; tasks: MmTask[] } {
+    if (!this.dataScope(pid).restricted) return { meetings: s.meetings, tasks: s.tasks };
+    return {
+      meetings: s.meetings.filter((m) => this.canSeeMeeting(pid, m, this.meetingProjects(m, s))),
+      tasks: s.tasks.filter((t) => this.canSeeTask(pid, t, R.taskProject(t, s.projects))),
+    };
+  }
+
+  /**
+   * 看板：原来的范围（管理员 / 管理层全公司，部门负责人看自己负责的部门及下级）再叠上组织数据范围。
+   * 有限制时只算这个人数据范围里的任务；范围里有「本部门的」时，部门也收到这些部门。没有看板返回 null。
+   */
+  private boardFor(pid: string): { scope: MmBoardScope; tasks: MmTask[]; orgScope?: DS.MmOrgScope[] } | null {
+    const s = this.s();
+    const scope = B.boardScopeFor(s.org, pid, { isAdmin: this.isAdmin(pid), isManager: (s.settings.managerIds ?? []).includes(pid) });
+    if (!scope) return null;
+    const ds = this.dataScope(pid);
+    if (!ds.restricted) return { scope, tasks: s.tasks };
+    const tasks = s.tasks.filter((t) => this.taskInScope(ds, pid, t, R.taskProject(t, s.projects), s));
+    const orgScope = DS.displayScopes(ds.scopes);
+    const range = ds.deptIds;
+    const deptIds = range ? (scope.all ? s.org.depts.map((d) => d.id) : scope.deptIds).filter((id) => range.has(id)) : [];
+    if (!deptIds.length) return { scope, tasks, orgScope };
+    const inRange = new Set(deptIds);
+    const lead = scope.all ? [] : scope.leadDeptIds.filter((id) => inRange.has(id));
+    // 没有「自己负责的」可说时，写范围里最上面的那几个部门
+    const top = deptIds.filter((id) => { const parent = s.org.depts.find((d) => d.id === id)?.parentId; return !parent || !inRange.has(parent); });
+    return { scope: { all: false, deptIds, leadDeptIds: lead.length ? lead : top }, tasks, orgScope };
+  }
+
+  private computeBoardFor(b: { scope: MmBoardScope; tasks: MmTask[]; orgScope?: DS.MmOrgScope[] }, now: number, projectId?: string) {
+    const s = this.s();
+    const board = B.computeBoard({ org: s.org, tasks: b.tasks, projects: s.projects, meetings: s.meetings }, b.scope, now, {
+      ...(projectId !== undefined ? { projectId } : {}), isPendingApproval: (t) => !!t.pendingProgress,
+    });
+    return b.orgScope ? { ...board, scope: { ...board.scope, orgScope: b.orgScope } } : board;
   }
 
   /** PC 端能不能切身份：还没有管理员，或当前身份 / 本机操作人是管理员 */
@@ -558,8 +699,16 @@ export class MeetingMgmtService {
     return p.ownerId === pid || p.memberIds.includes(pid) || p.createdBy === pid;
   }
 
-  private canSeeProject(pid: string, p: MmProject): boolean {
+  /** 工作台原来的规则（不看组织数据范围）：管理员，或我参与的项目 */
+  private baseSeeProject(pid: string, p: MmProject): boolean {
     return this.isAdmin(pid) || this.inProject(pid, p);
+  }
+
+  /** 看得到项目：先过原来的规则，再过组织数据范围（没有限制时就是原来的规则） */
+  private canSeeProject(pid: string, p: MmProject): boolean {
+    if (!this.baseSeeProject(pid, p)) return false;
+    const ds = this.dataScope(pid);
+    return !ds.restricted || DS.projectInScope(ds, pid, p);
   }
 
   /** 会议关联的、还存在的项目（2.1.0 起可以没有，也可以多个） */
@@ -590,10 +739,17 @@ export class MeetingMgmtService {
     return m;
   }
 
-  /** 看得到会议：管理员、创建人、主持人、参会人、方案的任务负责人、要确认发言的人，或看得到它关联的任何一个项目 */
-  private canSeeMeeting(pid: string, m: MmMeeting, ps: MmProject[] = this.meetingProjects(m)): boolean {
-    return this.isAdmin(pid) || ps.some((p) => this.canSeeProject(pid, p)) || m.createdBy === pid || m.hostId === pid
+  /** 原来的规则：管理员、创建人、主持人、参会人、方案的任务负责人、要确认发言的人，或看得到它关联的任何一个项目 */
+  private baseSeeMeeting(pid: string, m: MmMeeting, ps: MmProject[]): boolean {
+    return this.isAdmin(pid) || ps.some((p) => this.baseSeeProject(pid, p)) || m.createdBy === pid || m.hostId === pid
       || m.attendeeIds.includes(pid) || R.planOwners(m.plan).includes(pid) || m.confirmations.some((c) => c.personId === pid);
+  }
+
+  /** 看得到会议：先过原来的规则，再过组织数据范围 */
+  private canSeeMeeting(pid: string, m: MmMeeting, ps: MmProject[] = this.meetingProjects(m)): boolean {
+    if (!this.baseSeeMeeting(pid, m, ps)) return false;
+    const ds = this.dataScope(pid);
+    return !ds.restricted || DS.meetingInScope(ds, pid, m, ps);
   }
 
   /**
@@ -606,23 +762,34 @@ export class MeetingMgmtService {
     if (!ps.some((p) => p.status === 'active')) throw new Error(i18nT('项目结项中，会议只读'));
   }
 
-  /** 能删会议：关联的项目都在进行中（结项中 / 已归档的项目里的会议不能删），且是管理员 / 主持人 / 创建人 / 任何一个关联项目的负责人 */
+  /**
+   * 能删会议：关联的项目都在进行中（结项中 / 已归档的项目里的会议不能删），且是管理员 / 主持人 / 创建人 / 任何一个关联项目的负责人。
+   * 还得看得到这场会议（这几种人本来都看得到；组织数据范围把它挡在外面时，管理员也不能凭 id 删掉）。
+   */
   private canDeleteMeeting(pid: string, m: MmMeeting, ps: MmProject[] = this.meetingProjects(m)): boolean {
     if (ps.some((p) => p.status !== 'active')) return false;
-    return this.isAdmin(pid) || m.hostId === pid || m.createdBy === pid || ps.some((p) => p.ownerId === pid);
+    if (!(this.isAdmin(pid) || m.hostId === pid || m.createdBy === pid || ps.some((p) => p.ownerId === pid))) return false;
+    return this.canSeeMeeting(pid, m, ps);
   }
 
   /**
    * 看得到任务：管理员、看得到它挂的项目的人、执行人、部门负责人、任务负责人、建任务的人、待审批进展的审批人。
    * 没挂项目的任务，看得到它来自的那场会议的人也看得到（挂了项目的照旧按项目成员算，不因为参加了会议就看到项目里的全部任务）。
    */
-  private canSeeTask(pid: string, t: MmTask, p: MmProject | undefined = R.taskProject(t, this.s().projects)): boolean {
+  private baseSeeTask(pid: string, t: MmTask, p: MmProject | undefined): boolean {
     const s = this.s();
-    if (this.isAdmin(pid) || (!!p && this.canSeeProject(pid, p)) || t.assigneeId === pid || R.taskOwners(t).includes(pid) || t.createdBy === pid) return true;
+    if (this.isAdmin(pid) || (!!p && this.baseSeeProject(pid, p)) || t.assigneeId === pid || R.taskOwners(t).includes(pid) || t.createdBy === pid) return true;
     if (R.taskDeptLead(t, s.org) === pid || R.pendingReviewers(t, s.org).includes(pid)) return true;
     if (t.projectId) return false;
     const m = t.meetingId ? s.meetings.find((x) => x.id === t.meetingId) : undefined;
-    return !!m && this.canSeeMeeting(pid, m);
+    return !!m && this.baseSeeMeeting(pid, m, this.meetingProjects(m, s));
+  }
+
+  /** 先过上面原来的规则，再过组织数据范围 */
+  private canSeeTask(pid: string, t: MmTask, p: MmProject | undefined = R.taskProject(t, this.s().projects)): boolean {
+    if (!this.baseSeeTask(pid, t, p)) return false;
+    const ds = this.dataScope(pid);
+    return !ds.restricted || this.taskInScope(ds, pid, t, p);
   }
 
   private findProject(s: MmStoredState, id: unknown): MmProject {
@@ -984,11 +1151,12 @@ export class MeetingMgmtService {
     return T.taskView(t, this.s(), now);
   }
 
-  private projectCard(p: MmProject, now: number) {
-    const tasks = this.s().tasks.filter((t) => t.projectId === p.id && t.status !== 'cancelled');
+  /** view：算数用的会议和任务（viewOf(这个人)：有组织数据范围限制时只算他看得到的；不给就是全部） */
+  private projectCard(p: MmProject, now: number, view: { meetings: MmMeeting[]; tasks: MmTask[] } = this.s()) {
+    const tasks = view.tasks.filter((t) => t.projectId === p.id && t.status !== 'cancelled');
     const done = tasks.filter((t) => t.status === 'done').length;
     const total = tasks.length;
-    const meetings = this.s().meetings.filter((m) => R.meetingProjectIds(m).includes(p.id));
+    const meetings = view.meetings.filter((m) => R.meetingProjectIds(m).includes(p.id));
     // 卡片上的重点信息（2.3.0，只读）：处理中的异议、最近一场会议、最近要到期的未完成任务、还在流程里的会议
     const open = tasks.filter((t) => t.status !== 'done').sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
     const next = open.find((t) => !!t.due);
@@ -1006,7 +1174,9 @@ export class MeetingMgmtService {
 
   /** 「我的项目」三级树（项目 → 会议 → 任务），可见性按本模块的权限规则 */
   private projectTree(pid: string, now: number) {
-    const s = this.s();
+    const full = this.s();
+    // 有组织数据范围限制时，项目 / 会议上的完成数只算这个人看得到的任务
+    const s = this.dataScope(pid).restricted ? { ...full, ...this.viewOf(pid, full) } : full;
     return T.buildProjectTree(s, pid, now, {
       related: (p) => this.inProject(pid, p)
         || s.tasks.some((t) => t.projectId === p.id && t.status !== 'cancelled' && (t.assigneeId === pid || R.taskOwners(t).includes(pid)))
@@ -1038,7 +1208,7 @@ export class MeetingMgmtService {
     const done = m.confirmations.filter((c) => c.status === 'confirmed').length;
     const confirmText = m.status === 'pending_confirm' ? i18nT('已确认 {p0}/{p1}', { p0: done, p1: m.confirmations.length })
       : m.status === 'processing' ? (m.process?.queued ? i18nT('排队中') : stageText(m.process?.stage)) : '';
-    const taskCount = s.tasks.filter((t) => t.meetingId === m.id).length;
+    const taskCount = this.meetingTasks(actorId, m, s).length;
     return {
       id: m.id, title: m.title, projectId: m.projectId, projectIds: ps.map((x) => x.id), projectName: ps.map((x) => x.name).join(i18nT('、')),
       time: m.time, updatedAt: this.meetingActivityAt(m), status: m.status, source: m.source, hostId: m.hostId, hostName: this.nameOf(m.hostId),
@@ -1049,6 +1219,16 @@ export class MeetingMgmtService {
       // 处理中（2.3.0）：列表卡片直接显示进度条 / 排在第几，不用点进去看
       ...(m.status === 'processing' ? { progress: Math.max(0, Math.min(100, Math.round(m.process?.progress ?? 0))), ...(m.process?.queued ? { queued: true, queueAhead: this.queueAhead(m.id) } : {}) } : {}),
     };
+  }
+
+  /**
+   * 这场会议拆出来的任务里，这个人能看的：原来是全部（看得到会议就看得到它的任务）；
+   * 有组织数据范围限制时只留范围里的（参会的人看得到会议本身，但别人领走的任务不一定在他的范围里）。
+   */
+  private meetingTasks(pid: string, m: MmMeeting, s: MmStoredState = this.s()): MmTask[] {
+    const all = s.tasks.filter((t) => t.meetingId === m.id);
+    const ds = this.dataScope(pid);
+    return ds.restricted ? all.filter((t) => this.taskInScope(ds, pid, t, R.taskProject(t, s.projects), s)) : all;
   }
 
   private namesFor(ids: Iterable<string>): Record<string, { name: string; deptName: string; left?: boolean }> {
@@ -1221,8 +1401,8 @@ export class MeetingMgmtService {
         counts: T.homeCounts(todos, s, me.id, unread, c.now),
         todos,
         myTasksThisWeek: T.myTasksThisWeek(s, me.id, c.now),
-        projects: s.projects.filter((p) => this.inProject(me.id, p))
-          .map((p) => { const x = this.projectCard(p, c.now); return { id: x.id, name: x.name, status: x.status, done: x.done, total: x.total, overdue: x.overdue, ownerName: x.ownerName }; }),
+        projects: ((view) => s.projects.filter((p) => this.inProject(me.id, p))
+          .map((p) => { const x = this.projectCard(p, c.now, view); return { id: x.id, name: x.name, status: x.status, done: x.done, total: x.total, overdue: x.overdue, ownerName: x.ownerName }; }))(this.viewOf(me.id, s)),
         recentMeetings: [...visibleMeetings].sort((a, b) => b.time - a.time).slice(0, 6)
           .map((m) => ({ id: m.id, title: m.title, projectName: R.projectNames(R.meetingProjectIds(m), s.projects), status: m.status, time: m.time })),
         notices: [...mine].sort((a, b) => b.at - a.at).slice(0, 10),
@@ -1334,12 +1514,13 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const q = str(p.q, 100).toLowerCase();
       const status = ['active', 'closing', 'archived'].includes(p.status) ? (p.status as MmProjectStatus) : null;
+      const view = this.viewOf(me.id);
       return this.s().projects
         .filter((x) => this.inProject(me.id, x))
         .filter((x) => !status || x.status === status)
         .filter((x) => !q || x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q))
         .sort((a, b) => b.createdAt - a.createdAt)
-        .map((x) => this.projectCard(x, c.now));
+        .map((x) => this.projectCard(x, c.now, view));
     },
 
     'project.get': (c, p) => {
@@ -1347,8 +1528,11 @@ export class MeetingMgmtService {
       const s = this.s();
       const project = this.findProject(s, p.id);
       if (!this.canSeeProject(me.id, project)) throw new Error(i18nT('你不是这个项目的成员'));
-      const meetings = s.meetings.filter((m) => R.meetingProjectIds(m).includes(project.id)).sort((a, b) => b.time - a.time);
-      const tasks = s.tasks.filter((t) => t.projectId === project.id);
+      // 组织数据范围：项目里的东西这个人不是全都能看时（比如只能看「自己的」的普通成员），列表和统计只算他看得到的，
+      // 覆盖整个项目的东西（周报、总结报告、结项检查）不给
+      const full = this.projectFullyVisible(me.id, project);
+      const meetings = s.meetings.filter((m) => R.meetingProjectIds(m).includes(project.id) && (full || this.canSeeMeeting(me.id, m))).sort((a, b) => b.time - a.time);
+      const tasks = s.tasks.filter((t) => t.projectId === project.id && (full || this.canSeeTask(me.id, t, project)));
       const live = tasks.filter((t) => t.status !== 'cancelled');
       const week = R.weekRange(c.now);
       const weekTasks = live.filter((t) => t.due >= week.fromYmd && t.due <= week.toYmd);
@@ -1357,7 +1541,7 @@ export class MeetingMgmtService {
       const deptIds = [...new Set(live.map((t) => t.deptId))];
       const isOwner = project.ownerId === me.id;
       return {
-        project,
+        project: full ? project : (({ summary: _s, closeCheck: _c, ...rest }) => ({ ...rest, weeklyReports: [] }))(project),
         ownerName: this.nameOf(project.ownerId),
         members: project.memberIds.map((id) => s.org.people.find((x) => x.id === id)).filter(Boolean) as MmPerson[],
         meetings: meetings.map((m) => this.meetingCard(m, needsMe, me.id)),
@@ -1376,14 +1560,14 @@ export class MeetingMgmtService {
         }),
         decisions: meetings.filter((m) => R.isMinutesLocked(m))
           .flatMap((m) => m.decisions.map((d) => ({ text: d.text, at: m.finalizedAt || m.time, meetingTitle: m.title, meetingId: m.id }))),
-        closeBlockers: project.status === 'active' ? R.closeCheckItems(project, s.meetings, s.tasks) : [],
+        closeBlockers: project.status === 'active' && full ? R.closeCheckItems(project, s.meetings, s.tasks) : [],
         summaryGenerating: this.summaryJobs.has(project.id),
         can: {
           editMembers: isOwner && project.status !== 'archived',
           close: isOwner && project.status === 'active',
           reviewSummary: isOwner && project.status === 'closing' && !!project.summary,
           createMeeting: project.status === 'active' && (isOwner || project.memberIds.includes(me.id) || this.isAdmin(me.id)),
-          generateReport: (isOwner || this.isAdmin(me.id)) && project.status !== 'archived',
+          generateReport: (isOwner || (this.isAdmin(me.id) && full)) && project.status !== 'archived',
         },
       };
     },
@@ -1486,7 +1670,8 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const pj = this.findProject(this.s(), p.id);
       R.assertProjectNotArchived(pj);
-      if (pj.ownerId !== me.id && !this.isAdmin(me.id)) throw new Error(i18nT('只有项目负责人可以生成进度汇总报告'));
+      // 管理员替负责人出报告：报告覆盖整个项目，组织数据范围不让他看全这个项目时不行
+      if (pj.ownerId !== me.id && !(this.isAdmin(me.id) && this.projectFullyVisible(me.id, pj))) throw new Error(i18nT('只有项目负责人可以生成进度汇总报告'));
       return this.track(this.runWeeklyReport(pj.id, c.now));
     },
 
@@ -1514,7 +1699,7 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const { m, ps } = this.visibleMeeting(c, p.id);
       const s = this.s();
-      const tasks = s.tasks.filter((t) => t.meetingId === m.id).map((t) => this.taskView(t, c.now));
+      const tasks = this.meetingTasks(me.id, m, s).map((t) => this.taskView(t, c.now));
       const isHost = m.hostId === me.id;
       const isPlanOwner = R.planOwners(m.plan).includes(me.id);
       const myConf = m.confirmations.find((x) => x.personId === me.id);
@@ -2318,7 +2503,8 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const s = this.s();
       const t0 = this.findTask(s, p.id);
-      if (!R.taskOwners(t0).includes(me.id) && !this.isAdmin(me.id)) throw new Error(i18nT('只有任务负责人可以修改任务关联的项目和会议'));
+      // 管理员身份只对他看得到的任务管用（组织数据范围把它挡在外面时，不能凭 id 去改）
+      if (!R.taskOwners(t0).includes(me.id) && !(this.isAdmin(me.id) && this.canSeeTask(me.id, t0))) throw new Error(i18nT('只有任务负责人可以修改任务关联的项目和会议'));
       const nextProject = p.projectId === undefined ? undefined : (this.linkableProjectIds(me.id, p.projectId ? [p.projectId] : [], s)[0] || '');
       const nextMeeting = p.meetingId === undefined ? undefined : str(p.meetingId);
       if (nextMeeting) this.assertMeetingLinkable(me.id, nextMeeting, s);
@@ -2340,7 +2526,7 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const s = this.s();
       const m0 = this.findMeeting(s, p.id);
-      if (m0.hostId !== me.id && m0.createdBy !== me.id && !this.isAdmin(me.id)) throw new Error(i18nT('只有主持人、创建人或管理员可以修改会议关联的项目'));
+      if (m0.hostId !== me.id && m0.createdBy !== me.id && !(this.isAdmin(me.id) && this.canSeeMeeting(me.id, m0))) throw new Error(i18nT('只有主持人、创建人或管理员可以修改会议关联的项目'));
       this.assertMeetingWritable(m0, this.meetingProjects(m0, s));
       const prev = R.meetingProjectIds(m0);
       const want = strArr(p.projectIds);
@@ -2400,12 +2586,9 @@ export class MeetingMgmtService {
     /** 看板（2.1.0 需求 3）：管理员 / 管理层看全公司，部门负责人看自己负责的部门及下级部门；其他人没有 */
     'board.get': (c, p) => {
       const me = this.me(c);
-      const s = this.s();
-      const scope = B.boardScopeFor(s.org, me.id, { isAdmin: this.isAdmin(me.id), isManager: (s.settings.managerIds ?? []).includes(me.id) });
-      if (!scope) throw new Error(i18nT('你没有看板的查看权限'));
-      return B.computeBoard({ org: s.org, tasks: s.tasks, projects: s.projects, meetings: s.meetings }, scope, c.now, {
-        projectId: str(p.projectId), isPendingApproval: (t) => !!t.pendingProgress,
-      });
+      const b = this.boardFor(me.id);
+      if (!b) throw new Error(i18nT('你没有看板的查看权限'));
+      return this.computeBoardFor(b, c.now, str(p.projectId));
     },
 
     // ── 2.2.0 智能体助手：只出草稿 / 建议，一律不改数据；权限和对应的原动作一样（逻辑在 pipeline/assist.ts） ──
@@ -2677,14 +2860,11 @@ export class MeetingMgmtService {
     /** 看板问答（和看板同一个范围；只在电脑端）：回答里的数字都要能在看板数据里找到 */
     'assist.board.ask': async (c, p): Promise<MmAssistBoardAnswer> => {
       const me = this.me(c);
-      const s = this.s();
-      const scope = B.boardScopeFor(s.org, me.id, { isAdmin: this.isAdmin(me.id), isManager: (s.settings.managerIds ?? []).includes(me.id) });
-      if (!scope) throw new Error(i18nT('你没有看板的查看权限'));
+      const b = this.boardFor(me.id);
+      if (!b) throw new Error(i18nT('你没有看板的查看权限'));
       const question = str(p.question, 500);
       if (!question) throw new Error(i18nT('请输入问题'));
-      const board = B.computeBoard({ org: s.org, tasks: s.tasks, projects: s.projects, meetings: s.meetings }, scope, c.now, {
-        projectId: str(p.projectId), isPendingApproval: (t) => !!t.pendingProgress,
-      });
+      const board = this.computeBoardFor(b, c.now, str(p.projectId));
       const projectLabel = board.projectId ? board.projects.find((x) => x.id === board.projectId)?.label || '' : '';
       return A.answerBoard({ question, facts: A.boardFacts(board, { projectLabel }), llm: this.llm });
     },
@@ -3595,17 +3775,21 @@ export class MeetingMgmtService {
     const s = this.s();
     const meetings = s.meetings.filter((m) => this.canSeeMeeting(meId, m))
       .sort((a, b) => (this.meetingActivityAt(b) - this.meetingActivityAt(a)) || (b.time - a.time));
-    const scope = B.boardScopeFor(s.org, meId, { isAdmin: this.isAdmin(meId), isManager: (s.settings.managerIds ?? []).includes(meId) });
+    const b = this.boardFor(meId);
+    const scope = b?.scope;
+    const view = this.viewOf(meId, s);
+    const ds = this.dataScope(meId);
+    const orgScopeNote = ds.restricted
+      ? `only the records the company's data-access rules let this user see (${DS.displayScopes(ds.scopes).map((x) => ORG_SCOPE_EN[x]).join('; ')}) - not the whole company`
+      : '';
     const boardIds = new Set<string>();
     let depts: AC.OverallInput['depts'];
     let boardProject = '';
-    if (scope) {
-      const board = B.computeBoard({ org: s.org, tasks: s.tasks, projects: s.projects, meetings: s.meetings }, scope, c.now, { isPendingApproval: (t) => !!t.pendingProgress });
+    if (b) {
+      const board = this.computeBoardFor(b, c.now);
       for (const t of board.tasks) boardIds.add(t.id);
       // 部门统计按看板上筛的项目算（和看板上看到的一致）
-      const shown = boardProjectId
-        ? B.computeBoard({ org: s.org, tasks: s.tasks, projects: s.projects, meetings: s.meetings }, scope, c.now, { projectId: boardProjectId, isPendingApproval: (t) => !!t.pendingProgress })
-        : board;
+      const shown = boardProjectId ? this.computeBoardFor(b, c.now, boardProjectId) : board;
       boardProject = shown.projectId ? shown.projects.find((x) => x.id === shown.projectId)?.label || '' : '';
       depts = shown.depts.map((d) => ({
         id: d.deptId, name: d.name,
@@ -3618,15 +3802,16 @@ export class MeetingMgmtService {
     const d = (ms: number): string => R.ymd(ms);
     return {
       today: R.ymd(c.now),
-      scope: scope ? (scope.all ? 'the whole company (the user can see the board)' : `the user's own work plus the departments they lead: ${scope.leadDeptIds.map((id) => s.org.depts.find((x) => x.id === id)?.name).filter(Boolean).join(', ')}`) : 'only meetings, tasks and projects the user takes part in',
+      // 组织数据范围收紧过：照实告诉模型材料只到哪（不然它会把「看得到的这些」说成「全公司」）
+      scope: orgScopeNote ? orgScopeNote : scope ? (scope.all ? 'the whole company (the user can see the board)' : `the user's own work plus the departments they lead: ${scope.leadDeptIds.map((id) => s.org.depts.find((x) => x.id === id)?.name).filter(Boolean).join(', ')}`) : 'only meetings, tasks and projects the user takes part in',
       projects: s.projects.filter((x) => this.inProject(meId, x)).map((x) => {
-        const card = this.projectCard(x, c.now);
+        const card = this.projectCard(x, c.now, view);
         return { id: x.id, name: x.name, status: PROJECT_STATUS_EN[x.status] || x.status, owner: card.ownerName, done: card.done, total: card.total, overdue: card.overdue };
       }),
       meetings: meetings.map((m) => ({
         id: m.id, title: m.title, date: d(m.time), status: MEETING_STATUS_EN[m.status] || m.status,
         projects: R.projectNames(R.meetingProjectIds(m), s.projects), host: this.nameOf(m.hostId),
-        summary: m.summaryLines.join(' / '), decisions: m.decisions.length, tasks: s.tasks.filter((t) => t.meetingId === m.id && t.status !== 'cancelled').length,
+        summary: m.summaryLines.join(' / '), decisions: m.decisions.length, tasks: this.meetingTasks(meId, m, s).filter((t) => t.status !== 'cancelled').length,
       })),
       tasks: tasks.map((t) => ({
         id: t.id, title: t.title, assignee: t.assigneeName, dept: t.deptName, status: TASK_STATUS_EN[t.status] || t.status,

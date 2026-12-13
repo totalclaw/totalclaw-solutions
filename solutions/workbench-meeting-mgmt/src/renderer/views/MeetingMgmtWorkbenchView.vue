@@ -69,6 +69,14 @@
             @click="toggleAssist"
           ><i class="ri-sparkling-2-line" aria-hidden="true"></i>{{ $t('会议助手') }}</button>
           <HelpMenu ref="helpRef" no-button :can-demo="canDemoNow" :demo-busy="demoBusy" @tour="replayTour" @demo="startDemo" />
+          <!-- 组织数据范围（2.7.0）：公司管理员限了当前身份能看哪些数据时写明白（没限就不出现） -->
+          <span
+            v-if="me?.dataScope"
+            class="mm-scope"
+            :class="{ warn: me.dataScope.via === 'unmatched' || me.dataScope.via === 'expired' }"
+            :title="orgScopeReason(me.dataScope.via)"
+            data-test="mm-data-scope"
+          ><i class="ri-eye-line" aria-hidden="true"></i>{{ $t('能看：{scopes}', { scopes: orgScopeLabels(me.dataScope.scopes) }) }}</span>
           <div ref="idRoot" class="mm-id">
             <button
               type="button"
@@ -243,7 +251,7 @@ import {
   parseOpenParam, refreshBoot, resetMmSession, setMmScrollReader, type MmTab,
 } from '../workbenches/meeting-mgmt/shared';
 import {
-  clearPeopleCache, groupPeopleByDept, loadPeople, operatorAdminId, rememberOperatorAdmin, type MmPeople,
+  clearPeopleCache, groupPeopleByDept, loadPeople, operatorAdminId, orgScopeLabels, orgScopeReason, rememberOperatorAdmin, type MmPeople,
 } from '../workbenches/meeting-mgmt/meetingUi';
 import '../workbenches/service-settlement/styles.css';
 import '../workbenches/meeting-mgmt/mmPolish.css';
@@ -715,6 +723,13 @@ onUnmounted(resetNavOnLeave);
 [dir='rtl'] .mm-mobbtn__panel { transform-origin: top left; }
 .mm-mobbtn__panel :deep(.mm-mob) { margin: 0; }
 
+/* 组织数据范围：比身份胶囊轻一级（说明性的，不能点） */
+.mm-scope {
+  display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border); background: var(--color-bg-card); color: var(--color-text-secondary);
+  font-size: var(--font-size-sm); white-space: nowrap; cursor: help;
+}
+.mm-scope.warn { border-color: color-mix(in srgb, var(--color-warning) 40%, transparent); background: color-mix(in srgb, var(--color-warning) 10%, transparent); color: var(--color-warning); }
 .mm-id { position: relative; }
 .mm-id__pill {
   display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 12px; border-radius: var(--radius-pill);

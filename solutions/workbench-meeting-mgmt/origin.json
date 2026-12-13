@@ -34,6 +34,14 @@
       "from": "main/services/meetingMgmt/cloudAsr.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/dataScope.test.ts",
+      "from": "main/services/meetingMgmt/dataScope.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/dataScope.ts",
+      "from": "main/services/meetingMgmt/dataScope.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/demo.test.ts",
       "from": "main/services/meetingMgmt/demo.test.ts"
     },
@@ -340,6 +348,10 @@
     {
       "path": "src/main/services/meetingMgmt/service.clips13.test.ts",
       "from": "main/services/meetingMgmt/service.clips13.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/service.dataScope.test.ts",
+      "from": "main/services/meetingMgmt/service.dataScope.test.ts"
     },
     {
       "path": "src/main/services/meetingMgmt/service.minutes23.test.ts",

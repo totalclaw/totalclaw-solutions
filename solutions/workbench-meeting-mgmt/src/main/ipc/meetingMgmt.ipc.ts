@@ -28,6 +28,7 @@ import { openPathGuarded } from '../utils/openPathGuarded';
 import { userFacingError } from '../utils/userFacingError';
 import { onAppWillQuit } from '../util/quitRegistry';
 import { MM_PICK_EXTENSIONS, MeetingMgmtService } from '../services/meetingMgmt/service';
+import type { MmOrgAccessHost } from '../services/meetingMgmt/dataScope';
 import { WecomClient } from '../services/meetingMgmt/wecom';
 import { createWecomRelay, relayEndpointFor } from '../services/meetingMgmt/wecomRelay';
 import { createMeetingLlm } from '../services/meetingMgmt/llm';
@@ -173,8 +174,24 @@ export function createMeetingDesktopNotifier(d: MeetingDesktopNotifierDeps): (n:
   };
 }
 
-export function registerMeetingMgmtHandlers(deps: WorkbenchIpcDeps): () => void {
+/**
+ * 宿主的组织工作台权限（ctx.host.orgAccess；2.0.34 之后的 App 才有）→ 本工作台用的形状。
+ * 没有、形状对不上 → undefined：不按组织数据范围限制，和原来一样（老版本 App 照常能用这个方案包）。
+ */
+function orgAccessFrom(ctx: unknown): MmOrgAccessHost | undefined {
+  const oa = (ctx as { host?: { orgAccess?: any } } | undefined)?.host?.orgAccess;
+  if (!oa || typeof oa.mine !== 'function' || typeof oa.members !== 'function') return undefined;
+  return {
+    mine: () => oa.mine() ?? null,
+    members: () => oa.members() ?? null,
+    refresh: async (opts) => { if (typeof oa.refresh === 'function') await oa.refresh(opts); },
+  };
+}
+
+/** ctx：方案运行时给的上下文（内置时代没有这个参数）；只从里面取宿主的可选能力 */
+export function registerMeetingMgmtHandlers(deps: WorkbenchIpcDeps, ctx?: unknown): () => void {
   const logger = deps.logger;
+  const orgAccess = orgAccessFrom(ctx);
   const win = (): BrowserWindow | null => deps.getMainWindow?.() ?? null;
   const emit = (ev: MmEvent): void => {
     try { win()?.webContents.send(IPC_CHANNELS.WORKBENCH_MM_EVENT, ev); } catch { /* 窗口已关 */ }
@@ -239,6 +256,7 @@ export function registerMeetingMgmtHandlers(deps: WorkbenchIpcDeps): () => void 
           await unloadLocalAsrModel(mid);
         },
       }),
+      ...(orgAccess ? { orgAccess } : {}),
     },
   });
   service.startBackground();

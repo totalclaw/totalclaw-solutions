@@ -10,7 +10,7 @@
     "智能会议管理",
     "会议纪要"
   ],
-  "version": "2.6.3",
+  "version": "2.7.0",
   "kind": "workbench",
   "category": "项目管理",
   "icon": "icon-solutions",
@@ -21,6 +21,15 @@
     "requiresSolutionGrant": false,
     "feature": "qiye_api_advanced",
     "hidden": false
+  },
+  "orgAccess": {
+    "dataScopes": [
+      "self",
+      "dept",
+      "dept_tree",
+      "project",
+      "all"
+    ]
   },
   "compat": {
     "minAppVersion": "2.0.19",

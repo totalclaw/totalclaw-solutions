@@ -740,7 +740,15 @@ export interface MmMe {
   isManager?: boolean;
   /** 能不能看看板（管理员 / 管理层看全公司，部门负责人看自己负责的部门） */
   canSeeBoard?: boolean;
+  /**
+   * 组织数据范围（2.7.0）：公司管理员在「组织工作台管理 → 工作台权限」里限了这个人能看哪些数据时才有。
+   * scopes：self 自己的 ｜ dept 本部门的 ｜ dept_tree 本部门及下级部门的 ｜ project 自己参与的（已去掉被更大一档盖住的）；
+   * via：account 登录账号的判定 ｜ member 对上了公司成员 ｜ unmatched 对不上公司成员（按「自己的」）｜ expired 超过 7 天没和服务端核对上（按「自己的」）。
+   */
+  dataScope?: { scopes: MmOrgDataScope[]; via: 'account' | 'member' | 'unmatched' | 'expired' };
 }
+
+export type MmOrgDataScope = 'self' | 'dept' | 'dept_tree' | 'project' | 'all';
 
 export interface MmTaskView extends MmTask {
   overdue: boolean;

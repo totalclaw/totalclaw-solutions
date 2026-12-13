@@ -179,6 +179,7 @@ import TaskTable, { type TaskRowAct } from './TaskTable.vue';
 import FilterMenu from './FilterMenu.vue';
 import { assistBus, useAssistFocus } from './assistBus';
 import BoardCharts from './BoardCharts.vue';
+import { orgScopeLabels } from './meetingUi';
 import { errorMessage, mm, mmViewState, onMmEvent, openLink } from './shared';
 import { useNotificationStore } from '../../stores/notification';
 import '../service-settlement/styles.css';
@@ -208,6 +209,11 @@ const sep = i18nT('、');
 const scopeText = computed(() => {
   const s = board.value?.scope;
   if (!s) return '';
+  // 组织数据范围收紧过（2.7.0）：照实写「只统计你能看的」，不写成全公司 / 你负责的部门
+  if (s.orgScope?.length) {
+    const limited = i18nT('只统计你能看的数据（{scopes}）', { scopes: orgScopeLabels(s.orgScope) });
+    return s.all ? limited : i18nT('部门：{names} · {limited}', { names: s.deptNames.join(sep), limited });
+  }
   return s.all ? i18nT('全公司') : i18nT('你负责的部门：{names}', { names: s.deptNames.join(sep) });
 });
 const projectOptions = computed(() => board.value?.projects ?? []);

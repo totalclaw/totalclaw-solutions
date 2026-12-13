@@ -29,7 +29,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts
 function hotwordModelTargetDir(modelsDir) {
   return (0, import_node_path2.join)(modelsDir, "meeting-hotword", HOTWORD_MODEL_DIRNAME);
 }
@@ -59,7 +59,7 @@ function hotwordsFromGlossary(glossary) {
 }
 var import_node_fs2, import_node_path2, MEETING_HOTWORD_ID, HOTWORD_MODEL_DIRNAME, HOTWORD_MODEL_FILES, HOTWORD_MODEL_MB, HOTWORD_MAX_LEN, HOTWORD_MAX_COUNT;
 var init_hotwordModel = __esm({
-  "../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts"() {
+  "../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts"() {
     import_node_fs2 = require("node:fs");
     import_node_path2 = require("node:path");
     MEETING_HOTWORD_ID = "asr-meeting-seaco-hotword";
@@ -77,7 +77,7 @@ var init_hotwordModel = __esm({
   }
 });
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts
 var runtime_exports = {};
 __export(runtime_exports, {
   FIRERED_LANGS: () => FIRERED_LANGS,
@@ -209,7 +209,7 @@ function autoParallelism(model, override, hw) {
 }
 var import_os, SENSEVOICE_LANGS, FIRERED_LANGS, FIRERED_MIN_MEM_GB, SV_LANG_LOCK, config, MEETING_ASR_MODEL;
 var init_runtime = __esm({
-  "../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts"() {
+  "../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts"() {
     import_os = require("os");
     init_hotwordModel();
     SENSEVOICE_LANGS = ["zh", "yue", "en", "ja", "ko"];
@@ -231,7 +231,7 @@ __export(entry_main_exports, {
 });
 module.exports = __toCommonJS(entry_main_exports);
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
 var import_node_fs7 = require("node:fs");
 var import_node_path7 = require("node:path");
 var import_electron = require("electron");
@@ -241,13 +241,14 @@ var import_openPathGuarded = require("host:apps/desktop-shell/src/main/utils/ope
 var import_userFacingError9 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var import_quitRegistry = require("host:apps/desktop-shell/src/main/util/quitRegistry.ts");
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+var import_node_async_hooks = require("node:async_hooks");
 var import_node_fs6 = require("node:fs");
 var import_node_path6 = require("node:path");
 var import_node_crypto7 = require("node:crypto");
 var import_i18n23 = require("npm:@totalclaw/i18n");
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/types.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/types.ts
 var MM_DEFAULT_SETTINGS = {
   adminIds: [],
   projectCreatorIds: [],
@@ -264,7 +265,7 @@ var MM_ENROLL_CONFLICT_SIM = 0.85;
 var MM_VOICEPRINT_MAX_EXTRA = 5;
 var MM_NUDGE_COOLDOWN_MS = 60 * 60 * 1e3;
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/store.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/store.ts
 var import_node_fs = require("node:fs");
 var import_node_path = require("node:path");
 var import_node_crypto = require("node:crypto");
@@ -558,7 +559,7 @@ var MeetingMgmtStore = class _MeetingMgmtStore {
   }
 };
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/rules.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/rules.ts
 var import_i18n = require("npm:@totalclaw/i18n");
 var DAY_MS = 864e5;
 var HOUR_MS = 36e5;
@@ -1963,7 +1964,7 @@ function arbitrateObjection(t, actor, projectOwnerId, decision, note, changes, n
   fail((0, import_i18n.t)("\u8BF7\u9009\u62E9\u300C\u7EF4\u6301\u539F\u65B9\u6848\u300D\u6216\u300C\u6309\u5F02\u8BAE\u8C03\u6574\u300D"));
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/todos.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/todos.ts
 var import_i18n2 = require("npm:@totalclaw/i18n");
 var ownerNames = (org, ids) => ids.map((id) => personName(org, id)).filter(Boolean).join((0, import_i18n2.t)("\u3001"));
 function waitedHint(since, now) {
@@ -2641,7 +2642,7 @@ function homeCounts(todos, s, personId, unread, now) {
   };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/demo.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/demo.ts
 var DAY = 864e5;
 var HOUR = 36e5;
 var DEMO_ADMIN_ID = "linxiao";
@@ -3219,13 +3220,13 @@ var DEMO_TRANSCRIPT = `\u6797\u6653 00:00:05
 \u8C03\u8BD5\u53C2\u6570\u521D\u7248\u51FA\u6765\u540E\uFF0C\u6211\u7EA6\u751F\u4EA7\u4E00\u8D77\u8FC7\u4E00\u904D\u3002
 `;
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 var import_fs5 = require("fs");
 var import_path5 = require("path");
 var import_t2cn = require("npm:opencc-js/t2cn");
 var import_i18n10 = require("npm:@totalclaw/i18n");
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/audio.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/audio.ts
 var import_child_process = require("child_process");
 var import_fs = require("fs");
 var import_path = require("path");
@@ -3944,7 +3945,7 @@ function pcmFrameDb(pcm, hopMs = 10) {
   return out;
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/slice.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/slice.ts
 var DEFAULT_SLICE_OPTIONS = {
   hopSec: 0.01,
   minPauseSec: 0.15,
@@ -4200,7 +4201,7 @@ function round3(x) {
   return Math.round(x * 1e3) / 1e3;
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/cloudAsr.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/cloudAsr.ts
 var import_i18n4 = require("npm:@totalclaw/i18n");
 var import_userFacingError = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var CLOUD_ASR_PRESETS = [
@@ -4400,10 +4401,10 @@ function silenceWav(seconds = 1) {
   return buf;
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 init_runtime();
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
 var import_child_process2 = require("child_process");
 var import_crypto = require("crypto");
 var import_fs2 = require("fs");
@@ -4412,7 +4413,7 @@ var import_path2 = require("path");
 var import_node_runtime2 = require("npm:@totalclaw/node-runtime");
 var import_i18n5 = require("npm:@totalclaw/i18n");
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/worker.py.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/worker.py.ts
 var MEETING_WORKER_PY = `
 import sys, json, os, re, struct, time, traceback, warnings
 from contextlib import contextmanager
@@ -5310,7 +5311,7 @@ for line in sys.stdin:
         emit({"id": rid, "done": True, "error": str(e)[:300], "etype": type(e).__name__})
 `;
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
 var cachedWorkerScript = null;
 function ensureWorkerScriptFile() {
   try {
@@ -6115,7 +6116,7 @@ async function detectLanguage(spec, wavPath, sample, createWorker, signal) {
   }
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/diarize.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/diarize.ts
 var DEFAULT_DIARIZE_OPTIONS = {
   reliableSec: 1.5,
   clusterSim: 0.58,
@@ -7159,7 +7160,7 @@ function diarize(input) {
   return { labels: Array.from(groupOf, (gi) => labelOf.get(gi) || "S1"), speakers, model: { cluster: clusterModel, match: matchModel } };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/segment.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/segment.ts
 function splitAtOverlaps(slices, overlaps, mask, minSideSec = 0.8) {
   if (!overlaps.length) return { slices, cuts: 0 };
   const out = [];
@@ -7675,10 +7676,10 @@ async function splitIslands(cur, mask, spec, wavPath, scanOptsBase, origCount, o
   return done({ slices, embs, emb2s }, islands);
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
 var import_i18n6 = require("npm:@totalclaw/i18n");
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/matchWords.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/matchWords.ts
 var DECISION_WORDS = [
   // 用户给的六个词，加上意思同样明确的几个；「安排 / 推进 / 下周」这类太泛，议程介绍里也到处是，不收
   "\u51B3\u5B9A",
@@ -8078,7 +8079,7 @@ var EN_TOPIC_LABELS = [
 ];
 var MEETING_TITLE_LABEL_RE = /(?:纪要|会议|周会|例会|晨会|夕会|月会|评审会|总结|记录|日程|议程)$/;
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/prompts.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/prompts.ts
 function asrInitialPrompt(lang, names) {
   if (lang && !lang.startsWith("zh")) return names.filter((n) => /[A-Za-z]/.test(n)).slice(0, 20).join(", ");
   const list = names.filter(Boolean).slice(0, 30).join("\u3001");
@@ -8613,7 +8614,7 @@ function boardAskPrompt(i) {
   ].join("\n");
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/util.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/util.ts
 function parseLlmJson(raw) {
   if (!raw) return null;
   let s = String(raw).replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
@@ -8819,7 +8820,7 @@ function randomId(prefix) {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/proofread.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/proofread.ts
 var SPECIAL_TOKEN_RE = /<\|[^|]*\|>|<(?:sil|unk|sos|eos|blank|pad|noise)>/gi;
 var PHRASE_LOOP_RE = /(.{2,12}?)\1{2,}/g;
 var HAS_WORD_CHAR_RE = /[\u3400-\u9fffA-Za-z]/;
@@ -9416,7 +9417,7 @@ async function proofreadSegments(input) {
   return { segments: out, corrected, rejected, repaired, llmAvailable: true };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
 var ORGANIZE_TRANSCRIPT_BUDGET = 6e4;
 function transcriptChars(segments, names) {
   return segments.reduce((a, s, k) => a + `#${k + 1} [${fmtClock(s.start)}] ${names[s.speakerLabel] || s.speakerLabel}: `.length + s.text.replace(/\s+/g, " ").length + 1, 0);
@@ -9666,7 +9667,7 @@ async function organizeMinutes(i) {
   };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/transcriptParse.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/transcriptParse.ts
 var import_fs3 = require("fs");
 var import_path3 = require("path");
 function parseDeclaredTime(text) {
@@ -10082,7 +10083,7 @@ function decodeText(buf) {
   return utf8.replace(/^﻿/, "");
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/voiceprint.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/voiceprint.ts
 var import_fs4 = require("fs");
 var import_os3 = require("os");
 var import_path4 = require("path");
@@ -10359,10 +10360,10 @@ async function meetingVoiceSample(workDir, ranges) {
   return { ...vector ? { vector } : {}, ...vector2 ? { vector2 } : {}, seconds: Math.round(total * 10) / 10 };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 init_hotwordModel();
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/glossaryTransplant.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/glossaryTransplant.ts
 var DROP_RE = /[\s，。？！；：、,.?!;:“”"'‘’（）()《》【】\[\]…—\-~·]/;
 var DIGIT_RE = /[0-9０-９零〇一二两三四五六七八九十百千万亿]/;
 function contentChars(text) {
@@ -10473,7 +10474,7 @@ function transplantGlossaryTerms(main, hw, glossary) {
   return { text: out + main.slice(at), changes };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/asrChunks.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/asrChunks.ts
 var ASR_MERGE_MAX_GAP_SEC = 3;
 var ASR_MERGE_MAX_SEC = 18;
 var ASR_PAD_SEC = 0.2;
@@ -10502,7 +10503,7 @@ function asrChunkAudio(chunks, pad4 = ASR_PAD_SEC) {
   });
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/plan.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/plan.ts
 var import_i18n8 = require("npm:@totalclaw/i18n");
 var DEPT_SUFFIX = /(部门|事业部|中心|部|组|室|处|科|办公室|办|团队|小组)$/;
 function deptAliases(d) {
@@ -10982,7 +10983,7 @@ function diffPlan(before, after, org) {
   return { lines: out, ids };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/support.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/support.ts
 var BATCH = 12;
 var MAX_CHARS = 6e3;
 async function generateSupport(i) {
@@ -11013,7 +11014,7 @@ async function generateSupport(i) {
   return out;
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/reports.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/reports.ts
 var import_i18n9 = require("npm:@totalclaw/i18n");
 function isTaskOverdue2(t, now) {
   return (t.status === "not_started" || t.status === "in_progress") && isDateStr(t.due) && now > endOfDayMs(t.due);
@@ -11262,7 +11263,7 @@ async function generateProjectSummary(i) {
   return { id: randomId("rpt"), kind: "summary", generatedAt: now, markdown: md.join("\n"), stats };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 init_runtime();
 var MERGE_MAX_SEC = 120;
 var MERGE_MAX_CHARS = 600;
@@ -11947,14 +11948,14 @@ async function agentTranscribeAll(wav, slices, rt, par, signal, onProgress, repo
   return out;
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/board.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/board.ts
 var import_i18n11 = require("npm:@totalclaw/i18n");
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/board.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/board.ts
 var MM_BOARD_NO_PROJECT = "__none__";
 var MM_BOARD_OTHER_DEPT = "__other__";
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/board.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/board.ts
 function childrenMap(org) {
   const ids = new Set(org.depts.map((d) => d.id));
   const map = /* @__PURE__ */ new Map();
@@ -12107,7 +12108,121 @@ function computeBoard(input, scope, now, o = {}) {
   };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assist.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/dataScope.ts
+var MM_ORG_SCOPES = ["self", "dept", "dept_tree", "project", "all"];
+function normalizePhone(v) {
+  let d = String(v ?? "").replace(/\D/g, "");
+  if (d.startsWith("0086")) d = d.slice(4);
+  if (d.length === 13 && d.startsWith("861")) d = d.slice(2);
+  return d.length >= 6 ? d : "";
+}
+function matchMember(person, members, trustWecomId) {
+  if (!person) return null;
+  const uid = trustWecomId ? String(person.wecomUserId ?? "").trim() : "";
+  if (uid && !uid.startsWith("@")) {
+    const exact = members.filter((m) => m.wecomUserId === uid);
+    if (exact.length) return exact.length === 1 ? exact[0] : null;
+    const loose = members.filter((m) => !!m.wecomUserId && m.wecomUserId.toLowerCase() === uid.toLowerCase());
+    if (loose.length) return loose.length === 1 ? loose[0] : null;
+  }
+  const phone = normalizePhone(person.mobile);
+  if (!phone) return null;
+  const hit = members.filter((m) => normalizePhone(m.phone) === phone);
+  return hit.length === 1 ? hit[0] : null;
+}
+function normalizeScopes(raw) {
+  const list = MM_ORG_SCOPES.filter((s) => (raw ?? []).includes(s));
+  if (list.includes("all")) return ["all"];
+  return list.length ? list : ["self"];
+}
+function sideScopes(side) {
+  if (!side || !side.configured) return ["all"];
+  return side.access ? normalizeScopes(side.dataScopes) : ["self"];
+}
+function capScopes(target, cap) {
+  if (cap.includes("all")) return [...target];
+  if (target.includes("all")) return normalizeScopes(cap);
+  const out = /* @__PURE__ */ new Set(["self"]);
+  if (target.includes("project") && cap.includes("project")) out.add("project");
+  const targetDept = target.includes("dept_tree") ? 2 : target.includes("dept") ? 1 : 0;
+  const capDept = cap.includes("dept_tree") ? 2 : cap.includes("dept") ? 1 : 0;
+  const dept = Math.min(targetDept, capDept);
+  if (dept === 2) out.add("dept_tree");
+  else if (dept === 1) out.add("dept");
+  return MM_ORG_SCOPES.filter((s) => out.has(s));
+}
+function orgConfigured(mine, table) {
+  if (mine && table) return (Date.parse(table.issuedAt) || 0) >= (Date.parse(mine.issuedAt) || 0) ? !!table.configured : !!mine.configured;
+  return !!(table ? table.configured : mine?.configured);
+}
+function resolveOrgScopes(i) {
+  const { mine, table, origin } = i;
+  if (!orgConfigured(mine, table)) return { restricted: false };
+  const done = (scopes2, via) => scopes2.includes("all") ? { restricted: false } : { restricted: true, scopes: scopes2, via };
+  if (i.ownPersona && mine && mine[origin]?.configured) {
+    if (mine.expired) return { restricted: true, scopes: ["self"], via: "expired" };
+    return done(sideScopes(mine[origin]), "account");
+  }
+  if (table?.expired) return { restricted: true, scopes: ["self"], via: "expired" };
+  const member = table ? matchMember(i.person, table.members, i.trustWecomId) : null;
+  if (!member) return { restricted: true, scopes: ["self"], via: "unmatched" };
+  let scopes = sideScopes(member[origin]);
+  if (origin === "pc" && !i.ownPersona && mine?.pc?.configured) scopes = capScopes(scopes, mine.expired ? ["self"] : sideScopes(mine.pc));
+  return done(scopes, "member");
+}
+var MM_SCOPE_OPEN = { restricted: false };
+function buildDataScope(org, person, r) {
+  if (!r.restricted) return MM_SCOPE_OPEN;
+  let deptIds = null;
+  const tree = r.scopes.includes("dept_tree");
+  if (person && (tree || r.scopes.includes("dept"))) {
+    const mine = [...new Set([person.deptId, ...org.depts.filter((d) => d.leaderIds.includes(person.id)).map((d) => d.id)].filter(Boolean))];
+    deptIds = new Set(tree ? mine.flatMap((id) => deptWithDescendants(org, id)) : mine);
+  }
+  return {
+    restricted: true,
+    scopes: r.scopes,
+    via: r.via,
+    project: r.scopes.includes("project"),
+    deptIds,
+    deptOf: new Map(org.people.map((p) => [p.id, p.deptId]))
+  };
+}
+var inDept = (ds, personId) => {
+  if (!ds.deptIds || !personId) return false;
+  const d = ds.deptOf.get(personId);
+  return !!d && ds.deptIds.has(d);
+};
+function projectFullyInScope(ds, pid, p) {
+  return p.ownerId === pid || ds.project && (p.memberIds.includes(pid) || p.createdBy === pid);
+}
+function projectInScope(ds, pid, p) {
+  return p.ownerId === pid || p.memberIds.includes(pid) || p.createdBy === pid || inDept(ds, p.ownerId) || inDept(ds, p.createdBy);
+}
+function meetingInScope(ds, pid, m, ps) {
+  if (m.createdBy === pid || m.hostId === pid || m.attendeeIds.includes(pid) || planOwners(m.plan).includes(pid) || m.confirmations.some((c) => c.personId === pid)) return true;
+  if (ps.some((p) => projectFullyInScope(ds, pid, p))) return true;
+  return !!ds.deptIds && (inDept(ds, m.hostId) || inDept(ds, m.createdBy) || m.attendeeIds.some((id) => inDept(ds, id)));
+}
+function taskInScope(ds, pid, t, x) {
+  if (t.assigneeId === pid || taskOwners(t).includes(pid) || t.createdBy === pid) return true;
+  if (taskDeptLead(t, x.org) === pid || pendingReviewers(t, x.org).includes(pid)) return true;
+  if (x.project && projectFullyInScope(ds, pid, x.project)) return true;
+  if (ds.deptIds && (ds.deptIds.has(t.deptId) || inDept(ds, t.assigneeId))) return true;
+  const m = x.meeting;
+  if (!m) return false;
+  if (m.hostId === pid || m.createdBy === pid) return true;
+  return !t.projectId && (x.meetingProjects ?? []).some((p) => projectFullyInScope(ds, pid, p));
+}
+function displayScopes(scopes) {
+  const has = new Set(scopes);
+  if (!has.size || has.has("all")) return ["all"];
+  if (has.has("dept_tree")) has.delete("dept");
+  if (has.size > 1) has.delete("self");
+  return MM_ORG_SCOPES.filter((s) => has.has(s));
+}
+
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assist.ts
 var import_i18n12 = require("npm:@totalclaw/i18n");
 var DAY2 = 864e5;
 var ASK_TIMEOUT_MS = 6e4;
@@ -13291,7 +13406,7 @@ async function answerBoard(i) {
   return { answer, taskIds: refs(j.tasks, i.facts.taskRefs), deptIds: refs(j.depts, i.facts.deptRefs) };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assistChat.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assistChat.ts
 var import_i18n13 = require("npm:@totalclaw/i18n");
 var ROUTE_TIMEOUT_MS = 3e4;
 var LONG_TIMEOUT_MS2 = 9e4;
@@ -13568,10 +13683,10 @@ async function answerOverall(i) {
   return { answer, links };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
 var import_i18n16 = require("npm:@totalclaw/i18n");
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomAiBot.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomAiBot.ts
 var import_node_crypto2 = require("node:crypto");
 var import_i18n14 = require("npm:@totalclaw/i18n");
 var import_userFacingError3 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
@@ -13895,7 +14010,7 @@ function defaultSocket(url, Ctor = globalThis.WebSocket) {
   };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
 var import_i18n15 = require("npm:@totalclaw/i18n");
 var WEBHOOK_SEND_URL = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send";
 var REQUEST_TIMEOUT_MS = 15e3;
@@ -14064,7 +14179,7 @@ ${(0, import_i18n15.t)("\u7FA4\u673A\u5668\u4EBA\u5DF2\u8FDE\u63A5\uFF1A\u4F1A\u
   }
 };
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
 var import_userFacingError4 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var BOT_LIST_TTL_MS = 30 * 6e4;
 var BOT_PENDING_TTL_MS = 10 * 6e4;
@@ -14586,7 +14701,7 @@ ${(0, import_i18n16.t)("\u4E5F\u53EF\u4EE5\u5728\u624B\u673A\u9875\u7684\u4EFB\u
   }
 };
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/clipExport.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/clipExport.ts
 var import_node_fs3 = require("node:fs");
 var import_node_os = require("node:os");
 var import_node_path3 = require("node:path");
@@ -14865,10 +14980,10 @@ async function renderClips(o) {
   return { durationSec: Math.round(info.duration * 1e3) / 1e3, sampleRate: info.sampleRate, channels: info.channels, from, ...note ? { note } : {} };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 init_hotwordModel();
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecom.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecom.ts
 var import_node_crypto3 = require("node:crypto");
 var import_i18n18 = require("npm:@totalclaw/i18n");
 var import_userFacingError5 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
@@ -15366,7 +15481,7 @@ function diffOrg(prev, next) {
   return { added, changed, left };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/notifier.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/notifier.ts
 var import_i18n19 = require("npm:@totalclaw/i18n");
 var LINE_MAX = 60;
 var PLAN_LINES = 3;
@@ -15556,7 +15671,7 @@ var cardSummary = {
   }
 };
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/transcribeNotice.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/transcribeNotice.ts
 var import_i18n20 = require("npm:@totalclaw/i18n");
 function transcribeRecipients(m) {
   const out = [];
@@ -15657,7 +15772,7 @@ function planTranscribeFailed(m, error, projectName) {
   };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgImport.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgImport.ts
 var import_node_crypto4 = require("node:crypto");
 var import_i18n21 = require("npm:@totalclaw/i18n");
 var COLS = {
@@ -15844,10 +15959,10 @@ ${dept}` : "";
   };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_spreadsheetRead = require("host:apps/desktop-shell/src/main/services/spreadsheetRead.ts");
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/setupCheck.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/setupCheck.ts
 var import_node_crypto5 = require("node:crypto");
 var import_node_fs4 = require("node:fs");
 var import_node_os2 = require("node:os");
@@ -16259,7 +16374,7 @@ async function verifyMeetingModelIntegrity(id, opts = {}) {
   return !!insp && insp.files.every((f) => f.status === "ok");
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/scheduler.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/scheduler.ts
 var ownersOf = (t) => Array.isArray(t.ownerIds) && t.ownerIds.length ? t.ownerIds : t.ownerId ? [t.ownerId] : [];
 var MEETING_SCHEDULER_INTERVAL_MS = 10 * 60 * 1e3;
 var MEETING_SCHEDULER_FIRST_TICK_MS = 30 * 1e3;
@@ -16413,7 +16528,7 @@ function startMeetingScheduler(tick, intervalMs = MEETING_SCHEDULER_INTERVAL_MS)
   };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
 var import_node_crypto6 = require("node:crypto");
 var import_node_fs5 = require("node:fs");
 var import_node_path5 = require("node:path");
@@ -16421,7 +16536,7 @@ var import_node_zlib = require("node:zlib");
 var import_lanServer = require("host:apps/desktop-shell/src/main/services/lanServer.ts");
 var import_userFacingError7 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/text.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/text.ts
 var import_brand = require("host:apps/desktop-shell/src/main/services/brand.ts");
 var MM_MOBILE_TEXT = {
   appTitle: (0, import_brand.brandText)("\u6CF0\u9014\u4F1A\u8BAE\u667A\u80FD\u7BA1\u7406"),
@@ -17197,7 +17312,7 @@ function mmText(path, vars) {
   return vars ? v.replace(/\{(\w+)\}/g, (_m, k) => vars[k] == null ? "" : String(vars[k])) : v;
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/styles.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/styles.ts
 var MM_MOBILE_CSS = String.raw`
 :root{--pri:#5b5bf0;--pri2:#4c4ce0;--priSoft:#eef0ff;--priLine:#d9dcff;--ink:#1b1f26;--ink2:#4d5562;--ink3:#848c99;
 --bg:#f6f7fa;--card:#fff;--barBg:rgba(255,255,255,.94);--topBg:rgba(246,247,250,.88);--line:#e9ecf2;--mutedBg:#f0f2f6;--bad:#dc2626;--badSoft:#fef2f2;--badLine:#f4c7c8;--warn:#d97706;--warnSoft:#fffbeb;
@@ -17423,7 +17538,7 @@ audio{width:100%;margin:8px 0}
 @media(prefers-reduced-motion:reduce){.page,.seg-ctx.open .ctx-list{animation:none}.btn:active,.chip:active,.item:active,.stat:active,.tabs a:active,.top .side:active,.rec:active{transform:none}.sheet{transition:opacity 140ms ease}}
 `;
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/clientCommon.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/clientCommon.ts
 var MM_CLIENT_COMMON_JS = String.raw`
 var TOKEN = '';
 try { TOKEN = new URLSearchParams(location.search).get('t') || ''; } catch (e) { TOKEN = ''; }
@@ -17782,7 +17897,7 @@ function splitBlocks(src) {
 function joinBlocks(blocks) { return blocks.map(function (b) { return String(b).trim(); }).filter(Boolean).join('\n\n') + '\n'; }
 `;
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/appScript.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/appScript.ts
 var MM_APP_JS = String.raw`
 var APP = document.getElementById('app');
 var BOOT = null;
@@ -19955,7 +20070,7 @@ async function start() {
 window.__mmApp = { route: route, linkHash: linkHash, parseHash: parseHash, md: md, splitBlocks: splitBlocks, joinBlocks: joinBlocks, ready: start() };
 `;
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/voiceScript.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/voiceScript.ts
 var MM_VOICE_JS = String.raw`
 var ROOT = document.getElementById('app');
 var V = { step: 'loading', me: null, deptName: '', agreed: false, file: null, url: '', dur: 0, recSecs: 0, err: '', result: null, existing: null, rec: null, starting: false, micFailed: false, progress: 0, checking: false };
@@ -20225,7 +20340,7 @@ async function startVoice() {
 window.__mmVoice = { state: V, ready: startVoice() };
 `;
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/pages.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/pages.ts
 var LS = String.fromCharCode(8232);
 var PS = String.fromCharCode(8233);
 function scriptSafeJson(v) {
@@ -20253,7 +20368,7 @@ var MEETING_MOBILE_EXPIRED_HTML = `${head(mmText("expired.title"))}${expiredBody
 var MEETING_MOBILE_EXPIRED_CLEAR_HTML = `${head(mmText("expired.title"))}${expiredBody}<script>try{localStorage.removeItem(${JSON.stringify(MM_TOKEN_STORAGE_KEY)})}catch(e){}</script></body></html>`;
 var MEETING_GROUP_ENTRY_HTML = `${head(mmText("group.title"))}<body><div id="app"><div class="expired"><p id="g-open">${escHtml(mmText("group.opening"))}</p><div id="g-need" style="display:none"><div class="ic">i</div><h1>${escHtml(mmText("group.need"))}</h1><p class="muted">${escHtml(mmText("group.how"))}</p></div></div></div><script>(function(){var t='';try{t=localStorage.getItem(${JSON.stringify(MM_TOKEN_STORAGE_KEY)})||''}catch(e){}var p='m';try{if(new URLSearchParams(location.search).get('p')==='v')p='v'}catch(e){}if(t){location.replace(p+'?t='+encodeURIComponent(t)+location.hash);return}document.getElementById('g-open').style.display='none';document.getElementById('g-need').style.display='block'})();</script></body></html>`;
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
 var MM_MOBILE_DEFAULT_PORT = 8280;
 var MM_MOBILE_MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024;
 var JSON_BODY_LIMIT = 2 * 1024 * 1024;
@@ -21030,7 +21145,7 @@ ${label}`;
   };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_sealedSecret = require("host:apps/desktop-shell/src/main/services/sealedSecret.ts");
 var import_userFacingError8 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 function defaultExternals() {
@@ -21178,6 +21293,13 @@ var MEETING_STATUS_EN = {
   dispatched: "tasks dispatched"
 };
 var TASK_STATUS_EN = { to_accept: "waiting to be accepted", not_started: "not started", in_progress: "in progress", done: "done", cancelled: "cancelled" };
+var ORG_SCOPE_EN = {
+  self: "what they are personally involved in",
+  dept: "their own department",
+  dept_tree: "their own department and its sub-departments",
+  project: "projects they take part in",
+  all: "everything"
+};
 var PROJECT_STATUS_EN = { active: "active", closing: "closing", archived: "archived" };
 var optBool = (v) => v === true ? true : v === false ? false : void 0;
 var MeetingMgmtService = class {
@@ -21208,6 +21330,10 @@ var MeetingMgmtService = class {
   bot = null;
   botGen = 0;
   botStatus = { status: "off" };
+  /** 这次调用从哪来（电脑 / 手机）+ 每个人的数据范围（一次调用里只算一遍）；dispatch 之外的入口没有，按电脑端现算 */
+  callFrame = new import_node_async_hooks.AsyncLocalStorage();
+  orgAccessLoadedRoot = "";
+  orgAccessLoading = null;
   constructor(o) {
     this.store = o.store ?? new MeetingMgmtStore(void 0, (m) => o.logger?.warn?.("meeting-mgmt", m));
     this.llm = o.llm;
@@ -21324,7 +21450,35 @@ var MeetingMgmtService = class {
     const fn = Object.hasOwn(this.actions, name) ? this.actions[name] : void 0;
     if (!fn) throw new Error((0, import_i18n23.t)("\u672A\u77E5\u64CD\u4F5C\uFF1A{p0}", { p0: name }));
     const p = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {};
-    return fn({ actorId: actorId || null, origin, now: this.nowFn() }, p);
+    const wait = this.orgAccessFirstLoad();
+    if (wait) await wait;
+    return this.callFrame.run({ origin, scopes: /* @__PURE__ */ new Map() }, () => fn({ actorId: actorId || null, origin, now: this.nowFn() }, p));
+  }
+  /**
+   * 第一次用（或换了账号）：等宿主把组织权限和服务端核对一遍（最多等 4 秒）。不等的话，本机还没有缓存时
+   * 头几个动作会按「没有限制」算。之后不再等（宿主自己在后台定时核对）。没有这个能力时返回 null，不多等一拍。
+   */
+  orgAccessFirstLoad() {
+    const oa = this.ext.orgAccess;
+    const root = this.store.root();
+    if (!oa || this.orgAccessLoadedRoot === root) return null;
+    if (!this.orgAccessLoading) {
+      this.orgAccessLoading = (async () => {
+        let timer;
+        try {
+          await Promise.race([oa.refresh(), new Promise((r) => {
+            timer = setTimeout(r, 4e3);
+          })]);
+        } catch (e) {
+          this.warn("org access refresh failed", { error: e?.message });
+        } finally {
+          if (timer) clearTimeout(timer);
+          this.orgAccessLoadedRoot = root;
+          this.orgAccessLoading = null;
+        }
+      })();
+    }
+    return this.orgAccessLoading;
   }
   /** 第一次使用 / 换账号后：没有组织就载入演示组织；中断的处理标失败；当前身份兜底 */
   ensureInit() {
@@ -21381,14 +21535,103 @@ var MeetingMgmtService = class {
   meView(id) {
     const s = this.s();
     const person = activePerson(s.org, id);
+    const ds = this.dataScope(person?.id);
     return {
       person,
       isAdmin: this.isAdmin(person?.id),
       // 2.1.0 起所有人都能建项目（用户 2026-12-08 定）
       canCreateProject: !!person,
       isManager: !!person && (s.settings.managerIds ?? []).includes(person.id),
-      canSeeBoard: !!person && !!boardScopeFor(s.org, person.id, { isAdmin: this.isAdmin(person.id), isManager: (s.settings.managerIds ?? []).includes(person.id) })
+      canSeeBoard: !!person && !!this.boardFor(person.id),
+      // 2.7.0：组织管理员限了这个人能看哪些数据时带上（界面在身份旁边写一句；没限就没有这个字段）
+      ...ds.restricted ? { dataScope: { scopes: displayScopes(ds.scopes), via: ds.via } } : {}
     };
+  }
+  // ─── 组织数据范围（2.7.0，口径见 dataScope.ts）──────────────────────────
+  /** 这个人在这次调用里的数据范围。宿主没给能力 / 这个工作台没写规则 / 范围里有「全部」→ restricted=false（原来的规则） */
+  dataScope(pid) {
+    const oa = this.ext.orgAccess;
+    if (!oa || !pid) return MM_SCOPE_OPEN;
+    const frame = this.callFrame.getStore();
+    const hit = frame?.scopes.get(pid);
+    if (hit) return hit;
+    const ds = this.resolveDataScope(pid, frame?.origin ?? "pc", oa);
+    frame?.scopes.set(pid, ds);
+    return ds;
+  }
+  resolveDataScope(pid, origin, oa) {
+    let mine = null;
+    let table = null;
+    try {
+      mine = oa.mine();
+      table = oa.members();
+    } catch (e) {
+      this.warn("org access read failed", { error: e?.message });
+      return MM_SCOPE_OPEN;
+    }
+    const s = this.s();
+    const person = s.org.people.find((x) => x.id === pid);
+    const operator = activePerson(s.org, s.operatorId);
+    const switched = !!operator && this.isAdmin(operator.id) && operator.id !== pid;
+    return buildDataScope(s.org, person, resolveOrgScopes({
+      mine,
+      table,
+      person,
+      origin,
+      ownPersona: origin === "pc" && pid === s.meId && !switched,
+      trustWecomId: s.org.source === "wecom" || s.org.source === "import" || !!person?.wecomIdManual
+    }));
+  }
+  taskInScope(ds, pid, t, p, s = this.s()) {
+    const m = t.meetingId ? s.meetings.find((x) => x.id === t.meetingId) : void 0;
+    return taskInScope(ds, pid, t, { org: s.org, project: p, meeting: m, meetingProjects: m ? this.meetingProjects(m, s) : [] });
+  }
+  /** 这个项目的全部内容（所有会议、任务、覆盖整个项目的报告）这个人是不是都能看 */
+  projectFullyVisible(pid, p) {
+    const ds = this.dataScope(pid);
+    return !ds.restricted || projectFullyInScope(ds, pid, p);
+  }
+  /**
+   * 算统计、拼卡片用的会议和任务：没有数据范围限制 → 全部（和原来一样）；有限制 → 只算这个人看得到的
+   * （不然项目卡片上的完成数、「最近一场会议」「最近要到期的任务」会把他看不到的东西带出来）。
+   */
+  viewOf(pid, s = this.s()) {
+    if (!this.dataScope(pid).restricted) return { meetings: s.meetings, tasks: s.tasks };
+    return {
+      meetings: s.meetings.filter((m) => this.canSeeMeeting(pid, m, this.meetingProjects(m, s))),
+      tasks: s.tasks.filter((t) => this.canSeeTask(pid, t, taskProject(t, s.projects)))
+    };
+  }
+  /**
+   * 看板：原来的范围（管理员 / 管理层全公司，部门负责人看自己负责的部门及下级）再叠上组织数据范围。
+   * 有限制时只算这个人数据范围里的任务；范围里有「本部门的」时，部门也收到这些部门。没有看板返回 null。
+   */
+  boardFor(pid) {
+    const s = this.s();
+    const scope = boardScopeFor(s.org, pid, { isAdmin: this.isAdmin(pid), isManager: (s.settings.managerIds ?? []).includes(pid) });
+    if (!scope) return null;
+    const ds = this.dataScope(pid);
+    if (!ds.restricted) return { scope, tasks: s.tasks };
+    const tasks = s.tasks.filter((t) => this.taskInScope(ds, pid, t, taskProject(t, s.projects), s));
+    const orgScope = displayScopes(ds.scopes);
+    const range = ds.deptIds;
+    const deptIds = range ? (scope.all ? s.org.depts.map((d) => d.id) : scope.deptIds).filter((id) => range.has(id)) : [];
+    if (!deptIds.length) return { scope, tasks, orgScope };
+    const inRange = new Set(deptIds);
+    const lead = scope.all ? [] : scope.leadDeptIds.filter((id) => inRange.has(id));
+    const top = deptIds.filter((id) => {
+      const parent = s.org.depts.find((d) => d.id === id)?.parentId;
+      return !parent || !inRange.has(parent);
+    });
+    return { scope: { all: false, deptIds, leadDeptIds: lead.length ? lead : top }, tasks, orgScope };
+  }
+  computeBoardFor(b, now, projectId) {
+    const s = this.s();
+    const board = computeBoard({ org: s.org, tasks: b.tasks, projects: s.projects, meetings: s.meetings }, b.scope, now, {
+      ...projectId !== void 0 ? { projectId } : {},
+      isPendingApproval: (t) => !!t.pendingProgress
+    });
+    return b.orgScope ? { ...board, scope: { ...board.scope, orgScope: b.orgScope } } : board;
   }
   /** PC 端能不能切身份：还没有管理员，或当前身份 / 本机操作人是管理员 */
   canSwitch(c) {
@@ -21399,8 +21642,15 @@ var MeetingMgmtService = class {
   inProject(pid, p) {
     return p.ownerId === pid || p.memberIds.includes(pid) || p.createdBy === pid;
   }
-  canSeeProject(pid, p) {
+  /** 工作台原来的规则（不看组织数据范围）：管理员，或我参与的项目 */
+  baseSeeProject(pid, p) {
     return this.isAdmin(pid) || this.inProject(pid, p);
+  }
+  /** 看得到项目：先过原来的规则，再过组织数据范围（没有限制时就是原来的规则） */
+  canSeeProject(pid, p) {
+    if (!this.baseSeeProject(pid, p)) return false;
+    const ds = this.dataScope(pid);
+    return !ds.restricted || projectInScope(ds, pid, p);
   }
   /** 会议关联的、还存在的项目（2.1.0 起可以没有，也可以多个） */
   meetingProjects(m, s = this.s()) {
@@ -21427,9 +21677,15 @@ var MeetingMgmtService = class {
     assertMeetingNotFrozen(m, s.projects);
     return m;
   }
-  /** 看得到会议：管理员、创建人、主持人、参会人、方案的任务负责人、要确认发言的人，或看得到它关联的任何一个项目 */
+  /** 原来的规则：管理员、创建人、主持人、参会人、方案的任务负责人、要确认发言的人，或看得到它关联的任何一个项目 */
+  baseSeeMeeting(pid, m, ps) {
+    return this.isAdmin(pid) || ps.some((p) => this.baseSeeProject(pid, p)) || m.createdBy === pid || m.hostId === pid || m.attendeeIds.includes(pid) || planOwners(m.plan).includes(pid) || m.confirmations.some((c) => c.personId === pid);
+  }
+  /** 看得到会议：先过原来的规则，再过组织数据范围 */
   canSeeMeeting(pid, m, ps = this.meetingProjects(m)) {
-    return this.isAdmin(pid) || ps.some((p) => this.canSeeProject(pid, p)) || m.createdBy === pid || m.hostId === pid || m.attendeeIds.includes(pid) || planOwners(m.plan).includes(pid) || m.confirmations.some((c) => c.personId === pid);
+    if (!this.baseSeeMeeting(pid, m, ps)) return false;
+    const ds = this.dataScope(pid);
+    return !ds.restricted || meetingInScope(ds, pid, m, ps);
   }
   /**
    * 会议能不能改：没挂项目的照常；挂了项目的，关联的项目全部归档 → 只读；没有一个进行中（都在结项 / 归档）→ 只读。
@@ -21440,22 +21696,32 @@ var MeetingMgmtService = class {
     assertMeetingNotFrozen(m, ps);
     if (!ps.some((p) => p.status === "active")) throw new Error((0, import_i18n23.t)("\u9879\u76EE\u7ED3\u9879\u4E2D\uFF0C\u4F1A\u8BAE\u53EA\u8BFB"));
   }
-  /** 能删会议：关联的项目都在进行中（结项中 / 已归档的项目里的会议不能删），且是管理员 / 主持人 / 创建人 / 任何一个关联项目的负责人 */
+  /**
+   * 能删会议：关联的项目都在进行中（结项中 / 已归档的项目里的会议不能删），且是管理员 / 主持人 / 创建人 / 任何一个关联项目的负责人。
+   * 还得看得到这场会议（这几种人本来都看得到；组织数据范围把它挡在外面时，管理员也不能凭 id 删掉）。
+   */
   canDeleteMeeting(pid, m, ps = this.meetingProjects(m)) {
     if (ps.some((p) => p.status !== "active")) return false;
-    return this.isAdmin(pid) || m.hostId === pid || m.createdBy === pid || ps.some((p) => p.ownerId === pid);
+    if (!(this.isAdmin(pid) || m.hostId === pid || m.createdBy === pid || ps.some((p) => p.ownerId === pid))) return false;
+    return this.canSeeMeeting(pid, m, ps);
   }
   /**
    * 看得到任务：管理员、看得到它挂的项目的人、执行人、部门负责人、任务负责人、建任务的人、待审批进展的审批人。
    * 没挂项目的任务，看得到它来自的那场会议的人也看得到（挂了项目的照旧按项目成员算，不因为参加了会议就看到项目里的全部任务）。
    */
-  canSeeTask(pid, t, p = taskProject(t, this.s().projects)) {
+  baseSeeTask(pid, t, p) {
     const s = this.s();
-    if (this.isAdmin(pid) || !!p && this.canSeeProject(pid, p) || t.assigneeId === pid || taskOwners(t).includes(pid) || t.createdBy === pid) return true;
+    if (this.isAdmin(pid) || !!p && this.baseSeeProject(pid, p) || t.assigneeId === pid || taskOwners(t).includes(pid) || t.createdBy === pid) return true;
     if (taskDeptLead(t, s.org) === pid || pendingReviewers(t, s.org).includes(pid)) return true;
     if (t.projectId) return false;
     const m = t.meetingId ? s.meetings.find((x) => x.id === t.meetingId) : void 0;
-    return !!m && this.canSeeMeeting(pid, m);
+    return !!m && this.baseSeeMeeting(pid, m, this.meetingProjects(m, s));
+  }
+  /** 先过上面原来的规则，再过组织数据范围 */
+  canSeeTask(pid, t, p = taskProject(t, this.s().projects)) {
+    if (!this.baseSeeTask(pid, t, p)) return false;
+    const ds = this.dataScope(pid);
+    return !ds.restricted || this.taskInScope(ds, pid, t, p);
   }
   findProject(s, id) {
     const p = s.projects.find((x) => x.id === id);
@@ -21815,11 +22081,12 @@ var MeetingMgmtService = class {
   taskView(t, now) {
     return taskView(t, this.s(), now);
   }
-  projectCard(p, now) {
-    const tasks = this.s().tasks.filter((t) => t.projectId === p.id && t.status !== "cancelled");
+  /** view：算数用的会议和任务（viewOf(这个人)：有组织数据范围限制时只算他看得到的；不给就是全部） */
+  projectCard(p, now, view = this.s()) {
+    const tasks = view.tasks.filter((t) => t.projectId === p.id && t.status !== "cancelled");
     const done = tasks.filter((t) => t.status === "done").length;
     const total = tasks.length;
-    const meetings = this.s().meetings.filter((m) => meetingProjectIds(m).includes(p.id));
+    const meetings = view.meetings.filter((m) => meetingProjectIds(m).includes(p.id));
     const open = tasks.filter((t) => t.status !== "done").sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"));
     const next = open.find((t) => !!t.due);
     const last = [...meetings].sort((a, b) => b.time - a.time)[0];
@@ -21844,7 +22111,8 @@ var MeetingMgmtService = class {
   }
   /** 「我的项目」三级树（项目 → 会议 → 任务），可见性按本模块的权限规则 */
   projectTree(pid, now) {
-    const s = this.s();
+    const full = this.s();
+    const s = this.dataScope(pid).restricted ? { ...full, ...this.viewOf(pid, full) } : full;
     return buildProjectTree(s, pid, now, {
       related: (p) => this.inProject(pid, p) || s.tasks.some((t) => t.projectId === p.id && t.status !== "cancelled" && (t.assigneeId === pid || taskOwners(t).includes(pid))) || s.meetings.some((m) => meetingProjectIds(m).includes(p.id) && (m.hostId === pid || m.attendeeIds.includes(pid) || planOwners(m.plan).includes(pid))),
       seeMeeting: (m) => this.canSeeMeeting(pid, m),
@@ -21878,7 +22146,7 @@ var MeetingMgmtService = class {
     const ps = this.meetingProjects(m, s);
     const done = m.confirmations.filter((c) => c.status === "confirmed").length;
     const confirmText = m.status === "pending_confirm" ? (0, import_i18n23.t)("\u5DF2\u786E\u8BA4 {p0}/{p1}", { p0: done, p1: m.confirmations.length }) : m.status === "processing" ? m.process?.queued ? (0, import_i18n23.t)("\u6392\u961F\u4E2D") : stageText(m.process?.stage) : "";
-    const taskCount = s.tasks.filter((t) => t.meetingId === m.id).length;
+    const taskCount = this.meetingTasks(actorId, m, s).length;
     return {
       id: m.id,
       title: m.title,
@@ -21898,6 +22166,15 @@ var MeetingMgmtService = class {
       // 处理中（2.3.0）：列表卡片直接显示进度条 / 排在第几，不用点进去看
       ...m.status === "processing" ? { progress: Math.max(0, Math.min(100, Math.round(m.process?.progress ?? 0))), ...m.process?.queued ? { queued: true, queueAhead: this.queueAhead(m.id) } : {} } : {}
     };
+  }
+  /**
+   * 这场会议拆出来的任务里，这个人能看的：原来是全部（看得到会议就看得到它的任务）；
+   * 有组织数据范围限制时只留范围里的（参会的人看得到会议本身，但别人领走的任务不一定在他的范围里）。
+   */
+  meetingTasks(pid, m, s = this.s()) {
+    const all = s.tasks.filter((t) => t.meetingId === m.id);
+    const ds = this.dataScope(pid);
+    return ds.restricted ? all.filter((t) => this.taskInScope(ds, pid, t, taskProject(t, s.projects), s)) : all;
   }
   namesFor(ids) {
     const org = this.s().org;
@@ -22072,10 +22349,10 @@ var MeetingMgmtService = class {
         counts: homeCounts(todos, s, me.id, unread, c.now),
         todos,
         myTasksThisWeek: myTasksThisWeek(s, me.id, c.now),
-        projects: s.projects.filter((p) => this.inProject(me.id, p)).map((p) => {
-          const x = this.projectCard(p, c.now);
+        projects: ((view) => s.projects.filter((p) => this.inProject(me.id, p)).map((p) => {
+          const x = this.projectCard(p, c.now, view);
           return { id: x.id, name: x.name, status: x.status, done: x.done, total: x.total, overdue: x.overdue, ownerName: x.ownerName };
-        }),
+        }))(this.viewOf(me.id, s)),
         recentMeetings: [...visibleMeetings].sort((a, b) => b.time - a.time).slice(0, 6).map((m) => ({ id: m.id, title: m.title, projectName: projectNames(meetingProjectIds(m), s.projects), status: m.status, time: m.time })),
         notices: [...mine].sort((a, b) => b.at - a.at).slice(0, 10),
         followups: this.myFollowups(c),
@@ -22186,15 +22463,17 @@ ${note}` : ""),
       const me = this.me(c);
       const q = str2(p.q, 100).toLowerCase();
       const status = ["active", "closing", "archived"].includes(p.status) ? p.status : null;
-      return this.s().projects.filter((x) => this.inProject(me.id, x)).filter((x) => !status || x.status === status).filter((x) => !q || x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q)).sort((a, b) => b.createdAt - a.createdAt).map((x) => this.projectCard(x, c.now));
+      const view = this.viewOf(me.id);
+      return this.s().projects.filter((x) => this.inProject(me.id, x)).filter((x) => !status || x.status === status).filter((x) => !q || x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q)).sort((a, b) => b.createdAt - a.createdAt).map((x) => this.projectCard(x, c.now, view));
     },
     "project.get": (c, p) => {
       const me = this.me(c);
       const s = this.s();
       const project = this.findProject(s, p.id);
       if (!this.canSeeProject(me.id, project)) throw new Error((0, import_i18n23.t)("\u4F60\u4E0D\u662F\u8FD9\u4E2A\u9879\u76EE\u7684\u6210\u5458"));
-      const meetings = s.meetings.filter((m) => meetingProjectIds(m).includes(project.id)).sort((a, b) => b.time - a.time);
-      const tasks = s.tasks.filter((t) => t.projectId === project.id);
+      const full = this.projectFullyVisible(me.id, project);
+      const meetings = s.meetings.filter((m) => meetingProjectIds(m).includes(project.id) && (full || this.canSeeMeeting(me.id, m))).sort((a, b) => b.time - a.time);
+      const tasks = s.tasks.filter((t) => t.projectId === project.id && (full || this.canSeeTask(me.id, t, project)));
       const live = tasks.filter((t) => t.status !== "cancelled");
       const week = weekRange(c.now);
       const weekTasks = live.filter((t) => t.due >= week.fromYmd && t.due <= week.toYmd);
@@ -22203,7 +22482,7 @@ ${note}` : ""),
       const deptIds = [...new Set(live.map((t) => t.deptId))];
       const isOwner = project.ownerId === me.id;
       return {
-        project,
+        project: full ? project : (({ summary: _s, closeCheck: _c, ...rest }) => ({ ...rest, weeklyReports: [] }))(project),
         ownerName: this.nameOf(project.ownerId),
         members: project.memberIds.map((id) => s.org.people.find((x) => x.id === id)).filter(Boolean),
         meetings: meetings.map((m) => this.meetingCard(m, needsMe, me.id)),
@@ -22221,14 +22500,14 @@ ${note}` : ""),
           return { deptId, name: deptName(s.org, deptId), done: list.filter((t) => t.status === "done").length, total: list.length };
         }),
         decisions: meetings.filter((m) => isMinutesLocked(m)).flatMap((m) => m.decisions.map((d) => ({ text: d.text, at: m.finalizedAt || m.time, meetingTitle: m.title, meetingId: m.id }))),
-        closeBlockers: project.status === "active" ? closeCheckItems(project, s.meetings, s.tasks) : [],
+        closeBlockers: project.status === "active" && full ? closeCheckItems(project, s.meetings, s.tasks) : [],
         summaryGenerating: this.summaryJobs.has(project.id),
         can: {
           editMembers: isOwner && project.status !== "archived",
           close: isOwner && project.status === "active",
           reviewSummary: isOwner && project.status === "closing" && !!project.summary,
           createMeeting: project.status === "active" && (isOwner || project.memberIds.includes(me.id) || this.isAdmin(me.id)),
-          generateReport: (isOwner || this.isAdmin(me.id)) && project.status !== "archived"
+          generateReport: (isOwner || this.isAdmin(me.id) && full) && project.status !== "archived"
         }
       };
     },
@@ -22334,7 +22613,7 @@ ${note}` : ""),
       const me = this.me(c);
       const pj = this.findProject(this.s(), p.id);
       assertProjectNotArchived(pj);
-      if (pj.ownerId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u9879\u76EE\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u751F\u6210\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A"));
+      if (pj.ownerId !== me.id && !(this.isAdmin(me.id) && this.projectFullyVisible(me.id, pj))) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u9879\u76EE\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u751F\u6210\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A"));
       return this.track(this.runWeeklyReport(pj.id, c.now));
     },
     // ── 会议 ──
@@ -22351,7 +22630,7 @@ ${note}` : ""),
       const me = this.me(c);
       const { m, ps } = this.visibleMeeting(c, p.id);
       const s = this.s();
-      const tasks = s.tasks.filter((t) => t.meetingId === m.id).map((t) => this.taskView(t, c.now));
+      const tasks = this.meetingTasks(me.id, m, s).map((t) => this.taskView(t, c.now));
       const isHost = m.hostId === me.id;
       const isPlanOwner = planOwners(m.plan).includes(me.id);
       const myConf = m.confirmations.find((x) => x.personId === me.id);
@@ -23211,7 +23490,7 @@ ${note}` : ""),
       const me = this.me(c);
       const s = this.s();
       const t0 = this.findTask(s, p.id);
-      if (!taskOwners(t0).includes(me.id) && !this.isAdmin(me.id)) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u4FEE\u6539\u4EFB\u52A1\u5173\u8054\u7684\u9879\u76EE\u548C\u4F1A\u8BAE"));
+      if (!taskOwners(t0).includes(me.id) && !(this.isAdmin(me.id) && this.canSeeTask(me.id, t0))) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u4FEE\u6539\u4EFB\u52A1\u5173\u8054\u7684\u9879\u76EE\u548C\u4F1A\u8BAE"));
       const nextProject = p.projectId === void 0 ? void 0 : this.linkableProjectIds(me.id, p.projectId ? [p.projectId] : [], s)[0] || "";
       const nextMeeting = p.meetingId === void 0 ? void 0 : str2(p.meetingId);
       if (nextMeeting) this.assertMeetingLinkable(me.id, nextMeeting, s);
@@ -23234,7 +23513,7 @@ ${note}` : ""),
       const me = this.me(c);
       const s = this.s();
       const m0 = this.findMeeting(s, p.id);
-      if (m0.hostId !== me.id && m0.createdBy !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u4E3B\u6301\u4EBA\u3001\u521B\u5EFA\u4EBA\u6216\u7BA1\u7406\u5458\u53EF\u4EE5\u4FEE\u6539\u4F1A\u8BAE\u5173\u8054\u7684\u9879\u76EE"));
+      if (m0.hostId !== me.id && m0.createdBy !== me.id && !(this.isAdmin(me.id) && this.canSeeMeeting(me.id, m0))) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u4E3B\u6301\u4EBA\u3001\u521B\u5EFA\u4EBA\u6216\u7BA1\u7406\u5458\u53EF\u4EE5\u4FEE\u6539\u4F1A\u8BAE\u5173\u8054\u7684\u9879\u76EE"));
       this.assertMeetingWritable(m0, this.meetingProjects(m0, s));
       const prev = meetingProjectIds(m0);
       const want = strArr(p.projectIds);
@@ -23294,13 +23573,9 @@ ${note}` : ""),
     /** 看板（2.1.0 需求 3）：管理员 / 管理层看全公司，部门负责人看自己负责的部门及下级部门；其他人没有 */
     "board.get": (c, p) => {
       const me = this.me(c);
-      const s = this.s();
-      const scope = boardScopeFor(s.org, me.id, { isAdmin: this.isAdmin(me.id), isManager: (s.settings.managerIds ?? []).includes(me.id) });
-      if (!scope) throw new Error((0, import_i18n23.t)("\u4F60\u6CA1\u6709\u770B\u677F\u7684\u67E5\u770B\u6743\u9650"));
-      return computeBoard({ org: s.org, tasks: s.tasks, projects: s.projects, meetings: s.meetings }, scope, c.now, {
-        projectId: str2(p.projectId),
-        isPendingApproval: (t) => !!t.pendingProgress
-      });
+      const b = this.boardFor(me.id);
+      if (!b) throw new Error((0, import_i18n23.t)("\u4F60\u6CA1\u6709\u770B\u677F\u7684\u67E5\u770B\u6743\u9650"));
+      return this.computeBoardFor(b, c.now, str2(p.projectId));
     },
     // ── 2.2.0 智能体助手：只出草稿 / 建议，一律不改数据；权限和对应的原动作一样（逻辑在 pipeline/assist.ts） ──
     /** 一句话 → 进展草稿（谁能更新进度 / 标记完成谁能用；手机页也能用） */
@@ -23574,15 +23849,11 @@ ${note}` : ""),
     /** 看板问答（和看板同一个范围；只在电脑端）：回答里的数字都要能在看板数据里找到 */
     "assist.board.ask": async (c, p) => {
       const me = this.me(c);
-      const s = this.s();
-      const scope = boardScopeFor(s.org, me.id, { isAdmin: this.isAdmin(me.id), isManager: (s.settings.managerIds ?? []).includes(me.id) });
-      if (!scope) throw new Error((0, import_i18n23.t)("\u4F60\u6CA1\u6709\u770B\u677F\u7684\u67E5\u770B\u6743\u9650"));
+      const b = this.boardFor(me.id);
+      if (!b) throw new Error((0, import_i18n23.t)("\u4F60\u6CA1\u6709\u770B\u677F\u7684\u67E5\u770B\u6743\u9650"));
       const question = str2(p.question, 500);
       if (!question) throw new Error((0, import_i18n23.t)("\u8BF7\u8F93\u5165\u95EE\u9898"));
-      const board = computeBoard({ org: s.org, tasks: s.tasks, projects: s.projects, meetings: s.meetings }, scope, c.now, {
-        projectId: str2(p.projectId),
-        isPendingApproval: (t) => !!t.pendingProgress
-      });
+      const board = this.computeBoardFor(b, c.now, str2(p.projectId));
       const projectLabel = board.projectId ? board.projects.find((x) => x.id === board.projectId)?.label || "" : "";
       return answerBoard({ question, facts: boardFacts(board, { projectLabel }), llm: this.llm });
     },
@@ -24567,15 +24838,19 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
   /** 问全部的材料：这个人能看到的会议、任务、项目（有看板权限的再加上看板范围里的任务） */
   overallInput(c, meId, boardProjectId = "") {
     const s = this.s();
-    const meetings = s.meetings.filter((m) => this.canSeeMeeting(meId, m)).sort((a, b) => this.meetingActivityAt(b) - this.meetingActivityAt(a) || b.time - a.time);
-    const scope = boardScopeFor(s.org, meId, { isAdmin: this.isAdmin(meId), isManager: (s.settings.managerIds ?? []).includes(meId) });
+    const meetings = s.meetings.filter((m) => this.canSeeMeeting(meId, m)).sort((a, b2) => this.meetingActivityAt(b2) - this.meetingActivityAt(a) || b2.time - a.time);
+    const b = this.boardFor(meId);
+    const scope = b?.scope;
+    const view = this.viewOf(meId, s);
+    const ds = this.dataScope(meId);
+    const orgScopeNote = ds.restricted ? `only the records the company's data-access rules let this user see (${displayScopes(ds.scopes).map((x) => ORG_SCOPE_EN[x]).join("; ")}) - not the whole company` : "";
     const boardIds = /* @__PURE__ */ new Set();
     let depts;
     let boardProject = "";
-    if (scope) {
-      const board = computeBoard({ org: s.org, tasks: s.tasks, projects: s.projects, meetings: s.meetings }, scope, c.now, { isPendingApproval: (t) => !!t.pendingProgress });
+    if (b) {
+      const board = this.computeBoardFor(b, c.now);
       for (const t of board.tasks) boardIds.add(t.id);
-      const shown = boardProjectId ? computeBoard({ org: s.org, tasks: s.tasks, projects: s.projects, meetings: s.meetings }, scope, c.now, { projectId: boardProjectId, isPendingApproval: (t) => !!t.pendingProgress }) : board;
+      const shown = boardProjectId ? this.computeBoardFor(b, c.now, boardProjectId) : board;
       boardProject = shown.projectId ? shown.projects.find((x) => x.id === shown.projectId)?.label || "" : "";
       depts = shown.depts.map((d2) => ({
         id: d2.deptId,
@@ -24585,13 +24860,14 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     }
     const tasks = s.tasks.filter((t) => t.status !== "cancelled" && (boardIds.has(t.id) || this.canSeeTask(meId, t))).map((t) => this.taskView(t, c.now));
     const rank = (t) => t.overdue ? 0 : t.status === "to_accept" ? 1 : t.status === "in_progress" ? 2 : t.status === "not_started" ? 3 : 4;
-    tasks.sort((a, b) => rank(a) - rank(b) || b.overdueDays - a.overdueDays || a.due.localeCompare(b.due));
+    tasks.sort((a, b2) => rank(a) - rank(b2) || b2.overdueDays - a.overdueDays || a.due.localeCompare(b2.due));
     const d = (ms) => ymd(ms);
     return {
       today: ymd(c.now),
-      scope: scope ? scope.all ? "the whole company (the user can see the board)" : `the user's own work plus the departments they lead: ${scope.leadDeptIds.map((id) => s.org.depts.find((x) => x.id === id)?.name).filter(Boolean).join(", ")}` : "only meetings, tasks and projects the user takes part in",
+      // 组织数据范围收紧过：照实告诉模型材料只到哪（不然它会把「看得到的这些」说成「全公司」）
+      scope: orgScopeNote ? orgScopeNote : scope ? scope.all ? "the whole company (the user can see the board)" : `the user's own work plus the departments they lead: ${scope.leadDeptIds.map((id) => s.org.depts.find((x) => x.id === id)?.name).filter(Boolean).join(", ")}` : "only meetings, tasks and projects the user takes part in",
       projects: s.projects.filter((x) => this.inProject(meId, x)).map((x) => {
-        const card = this.projectCard(x, c.now);
+        const card = this.projectCard(x, c.now, view);
         return { id: x.id, name: x.name, status: PROJECT_STATUS_EN[x.status] || x.status, owner: card.ownerName, done: card.done, total: card.total, overdue: card.overdue };
       }),
       meetings: meetings.map((m) => ({
@@ -24603,7 +24879,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
         host: this.nameOf(m.hostId),
         summary: m.summaryLines.join(" / "),
         decisions: m.decisions.length,
-        tasks: s.tasks.filter((t) => t.meetingId === m.id && t.status !== "cancelled").length
+        tasks: this.meetingTasks(meId, m, s).filter((t) => t.status !== "cancelled").length
       })),
       tasks: tasks.map((t) => ({
         id: t.id,
@@ -25810,7 +26086,7 @@ function applySettingsPatch(st, patch) {
   }
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomRelay.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomRelay.ts
 var import_node_http = __toESM(require("node:http"));
 var import_node_https = __toESM(require("node:https"));
 var import_node_tls = __toESM(require("node:tls"));
@@ -26160,7 +26436,7 @@ function createWecomRelay(opts) {
   };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/llm.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/llm.ts
 var import_councilChatRouter = require("host:apps/desktop-shell/src/main/services/councilChatRouter.ts");
 var import_llmReply = require("host:apps/desktop-shell/src/main/services/bidWriter/llmReply.ts");
 var MM_LLM_DEFAULT_TIMEOUT_MS = 12e4;
@@ -26215,7 +26491,7 @@ function createMeetingLlm(deps, opts = {}) {
   };
 }
 
-// ../../../totalclaw-solutions/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
+// ../../../../../../../private/tmp/claude-501/s/297872221242/scratchpad/sol-mm-scope/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
 init_runtime();
 init_hotwordModel();
 var VOICE_EXTENSIONS = ["wav", "mp3", "m4a", "aac", "amr", "flac", "ogg", "opus", "webm", "caf", "aiff", "wma"];
@@ -26307,8 +26583,20 @@ function createMeetingDesktopNotifier(d) {
     notice.show();
   };
 }
-function registerMeetingMgmtHandlers(deps) {
+function orgAccessFrom(ctx) {
+  const oa = ctx?.host?.orgAccess;
+  if (!oa || typeof oa.mine !== "function" || typeof oa.members !== "function") return void 0;
+  return {
+    mine: () => oa.mine() ?? null,
+    members: () => oa.members() ?? null,
+    refresh: async (opts) => {
+      if (typeof oa.refresh === "function") await oa.refresh(opts);
+    }
+  };
+}
+function registerMeetingMgmtHandlers(deps, ctx) {
   const logger = deps.logger;
+  const orgAccess = orgAccessFrom(ctx);
   const win = () => deps.getMainWindow?.() ?? null;
   const emit = (ev) => {
     try {
@@ -26387,7 +26675,8 @@ function registerMeetingMgmtHandlers(deps) {
           const { unloadLocalAsrModel } = await Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/localAsr.ts"), 1));
           await unloadLocalAsrModel(mid);
         }
-      })
+      }),
+      ...orgAccess ? { orgAccess } : {}
     }
   });
   service.startBackground();

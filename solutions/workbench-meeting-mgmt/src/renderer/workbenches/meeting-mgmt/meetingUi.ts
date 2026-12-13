@@ -559,3 +559,20 @@ export function lastProgressAt(process: MmMeeting['process'], liveAt?: number): 
 
 /** 处理多久没动静算「可能卡住」（长录音转写一段可能好几分钟，放宽到 10 分钟） */
 export const PROCESS_STALL_MS = 10 * 60_000;
+
+// ── 组织数据范围（2.7.0）：公司管理员限了这个人能看哪些数据时，界面上写明白 ──
+
+/** 说法和 App「组织工作台管理 → 工作台权限」里的选项一致 */
+export function orgScopeLabels(scopes: readonly string[] | undefined): string {
+  const label: Record<string, string> = {
+    self: i18nT('自己的'), dept: i18nT('本部门的'), dept_tree: i18nT('本部门及下级部门的'), project: i18nT('自己参与的'), all: i18nT('全部数据'),
+  };
+  return (scopes ?? []).map((x) => label[x]).filter(Boolean).join(i18nT('、'));
+}
+
+/** 为什么是这个范围（悬停说明） */
+export function orgScopeReason(via: string | undefined): string {
+  if (via === 'unmatched') return i18nT('公司管理员给这个工作台设置了数据范围，但这个人在通讯录里的企业微信账号、手机号都对不上公司成员，所以只按「自己的」显示。在「系统设置 → 组织」里把他的手机号或企业微信账号补对就能按他的设置来。');
+  if (via === 'expired') return i18nT('超过 7 天没有连上泰途云核对权限，暂时只显示自己的数据；联网后自动恢复。');
+  return i18nT('公司管理员在「组织工作台管理 → 工作台权限」里设置了能看哪些数据；这里只收紧看得到什么，轮到你办的事照常能办。');
+}

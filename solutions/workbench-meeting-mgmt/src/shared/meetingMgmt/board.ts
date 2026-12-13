@@ -65,6 +65,8 @@ export interface MmBoard {
     deptIds: string[];
     /** 本人直接负责的部门名（全公司时为空） */
     deptNames: string[];
+    /** 组织数据范围（2.7.0）：公司管理员限了这个人能看哪些数据时才有 —— 看板只算这个范围里的任务 */
+    orgScope?: Array<'self' | 'dept' | 'dept_tree' | 'project' | 'all'>;
   };
   /** 这次按哪个项目筛的（'' = 全部） */
   projectId: string;
