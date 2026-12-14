@@ -9,7 +9,11 @@ import {narrationStyleIssue,narrationStyleLimit,shotNarrationTiming,voiceSampleL
 
 export const polishAttemptMs=65000
 export const polishInstructionLimit=200
+// 故事方案一次调用能写完的长度；更长的按镜头分段润色（见 polishLongStory），整体上限 storyPolishMax
 export const storyPolishLimit=1600
+export const storyPolishMax=20000
+export const storyChunkLimit=1100
+const storyPolishConcurrency=3
 export const shotPolishLimit=1500
 const otherStyleLimit=800
 const TIMEOUT='AI 润色超过 1 分钟没有完成（主模型较慢），原文没有改动。请稍后再试，或把要求写得更具体些。'
@@ -96,9 +100,10 @@ const timeMark=/(\d+(?:\.\d+)?)\s*(?:秒|s)?\s*(?:[-–—~～]|至|到)\s*(\d+(
 const timeMarks=text=>new Set([...String(text).matchAll(timeMark)].map(m=>Number(m[1])+'-'+Number(m[2])))
 
 export async function polishStory(options){
-  const story=moduleFields(options.story,Object.keys(storyLabels),'故事方案',storyPolishLimit)
+  const story=moduleFields(options.story,Object.keys(storyLabels),'故事方案',storyPolishMax)
   if(!story.title||!story.script)throw fail('故事方案缺少标题或脚本正文，无法润色。')
   const brief=isText(options.brief)?options.brief:''
+  if(Object.values(story).reduce((sum,value)=>sum+chars(value),0)>storyPolishLimit)return {story:await polishLongStory(options,story,brief)}
   const shots=storyScriptParts(story.script,brief).shots.length
   const marks=timeMarks(story.script)
   return {story:await polish(options,{
@@ -121,6 +126,104 @@ export async function polishStory(options){
       return out
     }
   })}
+}
+
+// ---------- 长故事方案：分段润色 ----------
+// 一次调用的输出有上限（宿主单次约 60 秒），长方案一次写不完。拆成：标题 / 创意方向 / 梗概一段，
+// 脚本按镜头分成若干段（只在镜头开头处断开，每段约 1100 字以内），并发润色后按原顺序拼回。
+// 每段各自检查镜头数和时间段标记，拼回后再整体核对一遍；任何一段没通过，原文都不改。
+
+/** 脚本按镜头分段：只在新镜头开始的那一行断开；保留原文的换行和空行（各段用 \n 拼回即是原文） */
+export function storyScriptChunks(script,brief='',limit=storyChunkLimit){
+  const lines=String(script??'').split('\n')
+  const starts=new Set()
+  let count=0
+  for(let i=0;i<lines.length;i++){
+    const next=storyScriptParts(lines.slice(0,i+1).join('\n'),brief).shots.length
+    if(next>count&&i>0)starts.add(i)
+    count=next
+  }
+  // 先按镜头切成块（开头的引言并入第一块），再把整块整块地装进不超过 limit 的段
+  const blocks=[]
+  lines.forEach((line,i)=>{
+    if(!blocks.length||starts.has(i))blocks.push([])
+    blocks.at(-1).push(line)
+  })
+  const chunks=[]
+  let current=[],size=0
+  for(const block of blocks){
+    const length=block.reduce((sum,line)=>sum+chars(line)+1,0)
+    if(current.length&&size+length>limit){chunks.push(current.join('\n'));current=[];size=0}
+    current.push(...block);size+=length
+  }
+  if(current.length)chunks.push(current.join('\n'))
+  return chunks
+}
+
+async function inBatches(tasks,limit){
+  const results=new Array(tasks.length)
+  let next=0
+  async function worker(){while(next<tasks.length){const i=next++;results[i]=await tasks[i]()}}
+  await Promise.all(Array.from({length:Math.min(limit,tasks.length)},worker))
+  return results
+}
+
+const storyRole='你是一位国际 4A 广告公司的资深文案创意总监。'
+const headLabels={title:'方案标题',angle:'创意方向',summary:'故事梗概'}
+
+async function polishLongStory(options,story,brief){
+  const chunks=storyScriptChunks(story.script,brief)
+  const oversize=chunks.findIndex(chunk=>chars(chunk.trim())>storyPolishLimit)
+  if(oversize>=0)throw fail('脚本第 '+(oversize+1)+' 段一个镜头就有约 '+chars(chunks[oversize].trim())+' 字，AI 润色一次写不完（单个镜头上限约 '+storyPolishLimit+' 字），原文没有改动。可以手动编辑这个镜头。')
+  const totalShots=storyScriptParts(story.script,brief).shots.length
+  const marks=timeMarks(story.script)
+  const head=Object.fromEntries(Object.keys(headLabels).map(key=>[key,story[key]]))
+  const polishHead=()=>polish(options,{
+    role:storyRole,
+    rules:[
+      'story 是一支广告故事方案的开头部分：title 方案标题，angle 创意方向，summary 故事梗概（脚本正文另行润色，这里不用写）。',
+      '梗概里提到的镜头、人物、场景和商品不增不减，篇幅与原文相当。'
+    ],
+    format:'返回 {"title":"","angle":"","summary":""}，三项都要写（原来是空的可以留空）。',
+    payload:{story:head},
+    budget:1500,
+    check:value=>readFields(value,head,headLabels)
+  })
+  const polishChunk=(chunk,index)=>async()=>{
+    const lead=chunk.match(/^\s*/u)[0],trail=chunk.match(/\s*$/u)[0],text=chunk.trim()
+    if(!text)return chunk
+    const shots=storyScriptParts(text,brief).shots.length
+    const chunkMarks=timeMarks(text)
+    const part={script:text}
+    const out=await polish(options,{
+      role:storyRole,
+      rules:[
+        'part.script 是一支广告脚本正文的第 '+(index+1)+' / '+chunks.length+' 段（前后还有别的段落，各自单独润色后按顺序拼回）；title、angle 只是背景。',
+        '这一段保持原来的镜头数（共 '+shots+' 个镜头）、先后顺序、镜头编号、时间段标记和「画面 / 旁白 / 音效」这类字段标签；每个镜头只改写措辞，不合并、不拆分、不增删镜头。',
+        '旁白和台词的长度与原文相当，不要明显变长；不加入原方案没有的人物、场景和商品；不要在开头或结尾补写过渡语。'
+      ],
+      format:'返回 {"script":""}。',
+      payload:{story:{title:story.title,angle:story.angle},part},
+      budget:1500,
+      check(value){
+        const result=readFields(value,part,{script:'脚本正文'})
+        const count=storyScriptParts(result.script,brief).shots.length
+        if(count!==shots)throw Error('这一段应保持 '+shots+' 个镜头，现在是 '+count+' 个')
+        const kept=timeMarks(result.script)
+        const lost=[...chunkMarks].filter(mark=>!kept.has(mark))
+        if(lost.length)throw Error('请保留这一段的时间段标记：'+lost.map(m=>m.replace('-','–')+' 秒').join('、'))
+        return result
+      }
+    }).catch(error=>{throw Object.assign(error,{message:chunks.length>1?'脚本第 '+(index+1)+' 段：'+error.message:error.message})})
+    return lead+out.script+trail
+  }
+  const [polishedHead,...parts]=await inBatches([polishHead,...chunks.map(polishChunk)],storyPolishConcurrency)
+  const script=parts.join('\n').trim()
+  const count=storyScriptParts(script,brief).shots.length
+  if(count!==totalShots)throw fail('AI 润色的结果没有通过检查（脚本应保持 '+totalShots+' 个镜头，拼回后是 '+count+' 个），原文没有改动。请再试一次。',422)
+  const kept=timeMarks(script)
+  if([...marks].some(mark=>!kept.has(mark)))throw fail('AI 润色的结果没有通过检查（时间段标记有遗漏），原文没有改动。请再试一次。',422)
+  return {...polishedHead,script}
 }
 
 // ---------- 分镜卡 ----------

@@ -132,6 +132,17 @@ export function wardrobeDialog(asset, draft) {
     dialog(t('编辑分镜 {0}',num(number)),body,button('close','取消')+button('saveShot','保存修改','check','primary',`data-value="${e(shot.id)}"`),true)
     document.getElementById('shot-title').focus()
   }
+  /** 第 02 步「修改字幕」：字幕就是这一镜的对白旁白，改这里配音和成片字幕一起变 */
+  export function captionEditor(shot,number,draft){
+    const narration=draft.mode==='narration'
+    const hint=narration?t('字幕就是这一镜念的旁白：保存后分镜的「对白旁白」、视频提示词里的配音台词和成片字幕一起更新。一个镜头念一句，要在 {0} 秒内念完；清空则这一镜不念旁白。',shot.duration)
+      :t('这一镜有角色台词：直接修改整段对白旁白（每行「说话人：台词」）。保存后视频提示词里的配音台词和成片字幕一起更新。')
+    const legacy=draft.legacy?`<p class="tiny caption-legacy">${t('第 04 步曾改为：')}<q>${e(draft.legacy)}</q> ${button('useLegacyCaption','用这句','undo','soft',`data-value="${e(draft.legacy)}"`)}</p>`:''
+    const filmed=shot.sample||shot.job||shot.video||shot.mediaKey?`<p class="hint">${t('这一镜已经生成过视频。旁白是视频里直接念的，改了字幕后需要重新生成这一镜，声音才会跟着变。')}</p>`:''
+    const body=`<p class="tiny">${hint}</p>${legacy}<div class="field"><label for="shot-caption">${t(narration?'字幕（旁白）':'对白旁白')}</label><textarea id="shot-caption" class="textarea" rows="${narration?2:4}" maxlength="400">${e(draft.text)}</textarea></div>${filmed}`
+    dialog(t('修改字幕 · 镜头 {0}',num(number)),body,button('close','取消')+button('saveCaption','保存字幕','check','primary',`data-value="${e(shot.id)}"`))
+    document.getElementById('shot-caption').focus()
+  }
   function projects(list,current){
     const rows=[...list].sort((a,b)=>b.updated-a.updated).map(p=>{
       const name=projectName(p,t('未命名创意')),idAttr=`data-value="${e(p.id)}"`

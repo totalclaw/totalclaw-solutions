@@ -392,6 +392,20 @@ test('unresolved entities and missing pictures block the draft before it is retu
   t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(result)}}]}))
   const res=await review(project),body=await res.json()
   assert.equal(res.status,422);assert.match(body.error,/膏体特写.*口红/);assert.match(body.error,/手镜/);assert.equal(body.reviews,undefined)
+  // 页面据此自动再复核：把局部并回已有资产或删去，而不是停在报错上
+  assert.match(body.reviewIssue,/手镜/);assert.match(body.reviewIssue,/assetId/)
+})
+
+test('a scene-only shot can film its material close-up on the scene itself',async()=>{
+  // 楼盘 / 空间类广告只有场景：特写落在建筑的材质或结构上，不必编一个没有参考图的道具
+  const detail='金属檐口的拉丝纹理在侧光下泛起细光。'
+  const shots=[{id:'street',title:'街景',duration:4,visual:'商业街全景。',edit:{move:'横移',detail:''}},
+    {id:'eave',title:'檐口',duration:5,visual:detail,edit:{move:'推近',detail}}]
+  const assets=[{id:'mall',name:'商业街区',type:'scene',shotIds:['street','eave'],hasImage:true}]
+  const {reviews:[result]}=await reviewVideoPrompts({shots,assets,shotId:'eave'},async(_o,_r,_i,_b,validate)=>
+    validate({shots:[{id:'eave',subjects:[subject('scene','商业街区','mall','只取檐口一段。')],patches:[]}]}))
+  assert.deepEqual(result.assetIds,['mall'])
+  assert.match(result.prompt,/金属檐口的拉丝纹理/)
 })
 
 test('camera review catches a repeated setup across a cutaway, a wardrobe change and a batch boundary',async ()=>{

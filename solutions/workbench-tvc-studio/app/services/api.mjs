@@ -16,7 +16,7 @@ const storyDraftOnFailure=(action,error)=>action==='stories'&&(error.status===42
   {storyDraft:error.storyDraft,...(error.retryStoryReview&&{retryStoryReview:true})}:{}
 function errorBody(action,error,fallback){
   return {error:error.publicMessage||(error.status?error.message:fallback),...storyDraftOnFailure(action,error),
-    ...(action==='reviewPrompts'&&error.publicMessage&&error.status===422?{reviewIssue:error.message.slice(0,500)}:{})}
+    ...(action==='reviewPrompts'&&error.status===422&&(error.reviewIssue||error.publicMessage)?{reviewIssue:String(error.reviewIssue||error.message).slice(0,500)}:{})}
 }
 function generationStream(action,generate,options){
   const abort=new AbortController(),encoder=new TextEncoder()

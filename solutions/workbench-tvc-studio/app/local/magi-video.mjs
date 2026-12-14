@@ -6,6 +6,10 @@ import {inspectMedia,tempArea} from '../companion/generation.mjs'
 import {libtvSite} from '../public/libtv-site.mjs'
 
 const issue=(message,status=422)=>Object.assign(new Error(message),{status})
+/** 账号余额 / 算力 / 积分不够：任务没有创建，充值后可以直接重新提交（2026-12-14：LibTV 回「算力不足」[1200000136] 时被当成说不准的网络错误，镜头一直转圈、没有重试按钮） */
+export const insufficientCredits=/算力不足|积分不足|余额不足|额度不足|点数不足|insufficient.*(?:credit|balance|point)/i
+/** 生成服务明确拒绝创建任务（参数、审核、余额）：没有任务、没有扣费，可以安全地重新提交 */
+export const createRejected=message=>/^生成服务创建任务失败 \[/.test(String(message||''))&&(insufficientCredits.test(message)||/参数|校验|审核未通过/.test(message))
 const positive=value=>typeof value==='number'&&Number.isFinite(value)&&value>0
 
 // Older voice nodes may have the WAV itself but no duration in their saved metadata.
@@ -115,8 +119,9 @@ export async function generationApi(action,body,owner){
   if(result.code!==0){
     const message=String(result.msg||'请查看生成记录。').replace(/https?:\/\/\S+/gi,'').slice(0,160)
     const code=Number(result.code)
-    const rejected=[10002,10003].includes(code)||/参数|校验|余额|积分不足|额度不足|审核未通过/.test(message)
-    throw issue('生成服务'+(action==='create'?'创建任务':'查询任务')+'失败 ['+result.code+']：'+message,rejected?422:502)
+    const funds=insufficientCredits.test(message)
+    const rejected=funds||[10002,10003].includes(code)||/参数|校验|余额|审核未通过/.test(message)
+    throw issue('生成服务'+(action==='create'?'创建任务':'查询任务')+'失败 ['+result.code+']：'+message,funds?402:rejected?422:502)
   }
   return result.data||{}
 }

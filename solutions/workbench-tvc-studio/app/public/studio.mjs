@@ -19,7 +19,7 @@ import {validateShotCuts} from './shot-cuts.mjs'
 import {brandContext} from './brand-marks.mjs'
 import {fresh,durationText,maxFilmSeconds,signature,storyContent,hasCurrentStories,currentStoryDraft,projectName,reachedStage,saveProject,getProject,listProjects,deleteProject,getMedia,saveMedia,mergeProjectImages,mergeStoryboardReceipts,mergeCompletedStoryboard,storyboardInput} from './projects.mjs'
 import {storyboardJobs} from './storyboard-job.mjs'
-import {modal,close,dialog,settings,modalError,deleteProjectDialog,assetEditor,accountPanel,storyEditor,shotEditor,briefPhotoEditor} from './dialogs.mjs'
+import {modal,close,dialog,settings,modalError,deleteProjectDialog,assetEditor,accountPanel,storyEditor,shotEditor,captionEditor,briefPhotoEditor} from './dialogs.mjs'
 import {accountRequest,imageData,studioHeaders} from './jimeng-account.mjs'
 import {icon} from './icons.mjs'
 import {exportFilm} from './export-film.mjs'
@@ -52,7 +52,8 @@ import {awaitingSound,soundCheckDelay,readSoundResult} from './sound-results.mjs
 import {isVoiceTake,voiceTakeSpec,voiceTakeStyles,voiceTakes} from './voice-takes.mjs'
 import {brandFacts,brandInsertText,brandNow,initBrand,onBrand,openBrandPanel,textMentionsBrand} from './brand.mjs'
 import {initPolish} from './polish-module.mjs'
-import {filmSrt,resetSubtitles,setShotCaption,setSubtitleOption} from './film-subtitles.mjs'
+import {setSubtitleOption} from './film-subtitles.mjs'
+import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs'
 
   loadLanguage()
   // 跟随 qiye-app 系统语言：嵌在 qiye-app 里时地址带 ?hostLang=（宿主 <html lang>），宿主语言变了才覆盖手动选的语言
@@ -1856,7 +1857,7 @@ import {filmSrt,resetSubtitles,setShotCaption,setSubtitleOption} from './film-su
     if(!await soundAccountReady(owner,()=>generateVoiceTakes(spec)))return
     const same=()=>owner===p&&soundTracks(p).some(s=>soundSignature(s)===soundSignature(spec))
     if(!same())return
-    confirmAction(t('生成三个候选音色'),t('将用你配置的生成服务按三种不同声线各录一条旁白试音（各约 3–5 秒），费用由该服务账号承担。录好后试听，选一个作为旁白音色。'),async()=>{
+    confirmAction(t('生成三个候选音色'),t('将用你配置的生成服务按三种不同音色各录一条旁白试音（各约 3–5 秒）；朗读风格写了女声或男声时，三个都是这个性别。费用由该服务账号承担。录好后试听，选一个作为旁白音色。'),async()=>{
       if(!same())return
       await task(t('正在提交候选音色…'),async()=>{
         p.soundEdits??={}
@@ -2257,7 +2258,14 @@ import {filmSrt,resetSubtitles,setShotCaption,setSubtitleOption} from './film-su
       await persist()
     }
     if(p.promptReviewRun?.offline&&!navigator.onLine){error=t('网络已断开，重新连接后将继续复核。');render();return}
-    if(p.promptReviewRun?.paused){error=p.promptReviewRun.message||'';render();return}
+    // 上次停在某一镜（复核没通过 / 出错）：再进来时从那一镜接着自动复核，已通过的镜头不重做，
+    // 不再只摆出旧的报错等用户自己想办法（2026-12-14 实测卡住）
+    const paused=p.promptReviewRun?.paused?p.promptReviewRun:null
+    if(paused){
+      if(!keys.writer||paused.from!==p.stage){error=paused.message||'';render();return}
+      await reviewForStage(paused.to)
+      return
+    }
     const target=reviewDestination(p)
     if(target!==undefined&&keys.writer)await reviewForStage(target)
     else if(!p.promptReviewRun)void writeNarration()
@@ -2502,6 +2510,28 @@ import {filmSrt,resetSubtitles,setShotCaption,setSubtitleOption} from './film-su
       if(index>=0)shotEditor(p.shots[index],index+1)
       return
     }
+    if(action==='editCaption'){
+      const index=p.shots.findIndex(shot=>shot.id===id)
+      if(index>=0)captionEditor(p.shots[index],index+1,captionDraft(p,p.shots[index]))
+      return
+    }
+    if(action==='useLegacyCaption'){
+      const box=byId('shot-caption')
+      if(box){box.value=id;box.focus()}
+      return
+    }
+    if(action==='saveCaption'){
+      const shot=p.shots.find(item=>item.id===id),box=byId('shot-caption')
+      if(!shot||!box)return
+      const result=captionVoiceover(p,shot,box.value)
+      if(result.error){modalError(Array.isArray(result.error)?t(...result.error):result.error);box.focus();return}
+      const filmed=Boolean(shot.sample||shot.job||shot.video||shot.mediaKey)
+      if(applyShotCaption(p,shot,result.voiceover)){
+        await persist()
+        toast(storageError||(filmed?'字幕已更新。这一镜需要重新生成视频，声音才会念新的字幕。':'字幕已更新，分镜旁白、配音和成片字幕会保持一致。'))
+      }
+      close();render();return
+    }
     if(action==='saveShot'){
       const shot=p.shots.find(item=>item.id===id)
       if(!shot)return
@@ -2630,15 +2660,6 @@ import {filmSrt,resetSubtitles,setShotCaption,setSubtitleOption} from './film-su
       await reviewForStage(3,rebuild);return
     }
     if(action==='confirmSounds'){await reviewForStage(4,reachedStage(p)>=4);return}
-    if(action==='resetSubtitles'){resetSubtitles(p);changed();render();toast('已恢复为自动字幕。');return}
-    if(action==='downloadSrt'){
-      const srt=filmSrt(p)
-      if(!srt.trim()){toast('还没有字幕内容：各镜没有旁白或台词，可以先在字幕框里填写。');return}
-      const url=URL.createObjectURL(new Blob(['\ufeff'+srt],{type:'application/x-subrip;charset=utf-8'})),a=document.createElement('a')
-      a.href=url;a.download=(projectName(p,'')||'TVC广告')+'.srt'
-      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
-      return
-    }
     if(action==='disableNarration'||action==='enableNarration'){
       const card=root.querySelector('[data-track="narration"]')
       if(!card||!soundTracks(p,{includeDisabledNarration:true}).some(s=>s.kind==='narration'))return
@@ -2710,15 +2731,6 @@ import {filmSrt,resetSubtitles,setShotCaption,setSubtitleOption} from './film-su
   })
   document.addEventListener('input',event=>{
     if(edit?.upload&&Object.hasOwn(photoFields,event.target.id))edit.editedFields?.add(event.target.id)
-    // 第 04 步「视频字幕」：逐镜修改字幕（只改文字，不重画整页）
-    const subtitleShot=event.target.dataset?.subtitleShot
-    if(subtitleShot){
-      const shot=p.shots.find(s=>s.id===subtitleShot)
-      if(shot){setShotCaption(p,shot,event.target.value);changed()}
-      const reset=root.querySelector('[data-action=resetSubtitles]')
-      if(reset)reset.disabled=!p.subtitles?.edits
-      return
-    }
     const {soundKey,soundField}=event.target.dataset
     if(soundKey&&['style','line'].includes(soundField)){
       if(!soundTracks(p).some(s=>s.key===soundKey))return
@@ -2799,8 +2811,8 @@ import {filmSrt,resetSubtitles,setShotCaption,setSubtitleOption} from './film-su
   document.addEventListener('change',event=>{
     if(event.target.id==='durationPreset'){selectDuration(event.target.value);return}
     const subtitle=event.target.dataset?.subtitle
-    if(subtitle==='enabled'||subtitle==='style'){
-      setSubtitleOption(p,subtitle,subtitle==='enabled'?event.target.checked:event.target.value)
+    if(subtitle==='enabled'){
+      setSubtitleOption(p,'enabled',event.target.checked)
       changed();render();return
     }
     if(event.target.id==='studioLanguage'){

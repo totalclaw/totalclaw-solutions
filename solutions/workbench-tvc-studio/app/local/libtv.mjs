@@ -8,7 +8,7 @@ import {createHash,randomUUID} from 'node:crypto'
 import {mkdir,readFile,readdir,rename,stat,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {referenceFile,tempArea,inspectMedia} from '../companion/generation.mjs'
-import {mixedVideoRequest,generationApi,generationProgress,serverLibtvSite} from './magi-video.mjs'
+import {mixedVideoRequest,generationApi,generationProgress,serverLibtvSite,insufficientCredits,createRejected} from './magi-video.mjs'
 import {canvasUrl,isLibtvSiteUrl} from '../public/libtv-site.mjs'
 import {trashPersonalCanvas} from './canvas-projects.mjs'
 import {sceneAtmosphere} from '../services/scene-atmosphere.mjs'
@@ -239,7 +239,7 @@ function cliError(err,output){
   const missingLeft=missingLeftNode(output)
   if(missingLeft)return Object.assign(fail('参考素材的画布绑定已失效，请重新生成以绑定原素材。',422),{missingLeft})
   if(/未登录|凭据不存在|请.*登录|not logged|login required|LIBTV_TOKEN|credentials\.json|401/i.test(output))return fail('请登录自己的 LibTV 账号。',401)
-  if(/积分不足|余额不足|insufficient.*(credit|balance)/i.test(output))return fail('LibTV 账号额度不足，请到 LibTV 充值或开通会员后重试。',402)
+  if(insufficientCredits.test(output))return fail('LibTV 账号额度不足，请到 LibTV 充值或开通会员后重试。',402)
   if(/校验失败|创建生成任务失败\s*\[\d+\]/.test(output)){
     const reason=output.split(/\r?\n/).filter(s=>/创建生成任务失败|^\s*-\s/.test(s)&&!/token|cookie|https?:|password|secret/i.test(s)).at(-1)
     return fail('LibTV '+(reason?.trim().slice(0,170)||'视频参数未通过校验。'),422)
@@ -364,6 +364,22 @@ export async function downloadNode(run,node,project,dir){
   }
 }
 
+/** 按生成服务返回的成片地址下载（只认 LibTV 自己的 https 域名，最大 2 GB），再按媒体类型核对文件 */
+export async function urlFile(url,kind,fetchImpl=fetch){
+  if(!isLibtvSiteUrl(url))throw fail('成片地址不是 LibTV 的地址。',502)
+  const area=await tempArea()
+  try{
+    const response=await fetchImpl(url,{signal:AbortSignal.timeout(600000)})
+    if(!response.ok||!isLibtvSiteUrl(response.url||url))throw fail('LibTV 成片下载失败（HTTP '+response.status+'），请稍后再查一次。',502)
+    const bytes=Buffer.from(await response.arrayBuffer())
+    if(!bytes.length||bytes.length>2*1024**3)throw fail('LibTV 成片文件为空或过大。',502)
+    const name=kind==='image'?'result.img':kind==='audio'?'result.audio':'result.mp4'
+    await writeFile(join(area.dir,name),bytes,{mode:0o600})
+    const file=await inspectMedia(area.dir,name,kind)
+    if(!file)throw fail('LibTV 未返回可用的'+(kind==='image'?'图片':kind==='audio'?'音频':' MP4')+'，请再查询原节点。',502)
+    return {...file,cleanup:area.cleanup}
+  }catch(err){await area.cleanup();throw err}
+}
 async function canvasFile(run,project,node,kind){
   const area=await tempArea()
   try{
@@ -1241,7 +1257,12 @@ export function magiService(root,run,login,requestGeneration=generationApi,trash
           const patch=generationProgress(progress,job.remoteTaskId,kind)
           if(!patch)return false
           if(patch.url){
-            await run(['node',job.node,...board,'-u','url='+JSON.stringify(patch.url)])
+            // 生成服务给的成片地址先记下：写回画布节点失败时（2026-12-14：LibTV 把 MAGI-2 移出了 supportModels.video，
+            // CLI 拒绝更新这个模型的节点，已生成、已扣费的视频取不回来），直接按这个地址下载
+            const result=[patch.url].flat().find(url=>isLibtvSiteUrl(url))
+            if(result)job.resultUrl=result
+            try{await run(['node',job.node,...board,'-u','url='+JSON.stringify(patch.url)])}
+            catch(err){if(!result||[401,403].includes(err.status))throw err}
             job.state='done';delete job.reason
           }else if(patch.taskInfo.failReason){
             job.state='failed';job.reason=imageAction?publicImageError(patch.taskInfo.failReason):patch.taskInfo.failReason
@@ -1265,6 +1286,9 @@ export function magiService(root,run,login,requestGeneration=generationApi,trash
             }else if((!job.runVersion||job.onlyNodeUpdate)&&!Object.keys(info).length&&!data.results?.length){
               try{checkedVideoParams(job,node);job.state='unstarted';delete job.reason}
               catch(err){if(err.status!==409)throw err;job.state='failed';job.reason=err.message}
+            }else if(job.state==='unknown'&&job.runVersion===3&&createRejected(job.reason)){
+              // 旧版本把「算力不足」等明确拒绝记成了 unknown：生成服务没有创建任务，改记失败，充值后可以重试
+              job.state='failed'
             }else{
               job.state='unknown';job.reason||='暂未取得生成回执，请查看生成画布核对任务。'
             }
@@ -1290,7 +1314,13 @@ export function magiService(root,run,login,requestGeneration=generationApi,trash
       return response()
     }
     if(job.state!=='done')throw fail('LibTV 素材尚未就绪。',409)
-    return canvasFile(run,job.project,job.node,imageAction?'image':audioAction?'audio':'video')
+    const kind=imageAction?'image':audioAction?'audio':'video'
+    try{return await canvasFile(run,job.project,job.node,kind)}
+    catch(err){
+      // 画布节点没有成片（写回被拒）时，按生成服务记下的成片地址取
+      if(!job.resultUrl||[401,403].includes(err.status))throw err
+      return urlFile(job.resultUrl,kind)
+    }
   }
   return body=>{
     const work=()=>handle(body)

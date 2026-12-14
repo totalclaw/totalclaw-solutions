@@ -12,7 +12,8 @@ import {briefPhotos} from './brief-product.mjs'
 
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 export const polishInstructionLimit=200
-const requestTimeoutMs=150000
+// 长故事方案分段并发润色，最多要等几轮模型调用
+const requestTimeoutMs=330000
 const KEPT='原文没有改动。'
 
 const shotLabels={title:'镜头标题',...Object.fromEntries(Object.entries(shotFields).filter(([key])=>key!=='duration'))}

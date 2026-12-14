@@ -303,8 +303,11 @@ function correctedText(project,shot,refs,subjects,text,coverage,edit){
       const cameras=[...current.matchAll(/^运镜[：:]([^\n]+)/gm),...direction.matchAll(/^运镜与切点[：:]([^\n]+)/gm)].map(m=>m[1])
       checkEditExecution(edit,visuals.length?visuals:[current],cameras,shot.cuts?.[0]?.camera||shot.camera)
     }
+    // 本镜只有场景（楼盘 / 空间类广告）时没有商品可绑，场景也不分配首尾帧取景：特写落在建筑的材质或结构上，
+    // 上面已核对画面行写到了这句特写。以前一律要求绑商品，模型只能编一个没有参考图的道具或反复复核失败（2026-12-14 实测卡死）
+    const sceneOnly=refs.length>0&&refs.every(a=>a.type==='scene')
     const hasProductFrame=multi?refs.some(a=>a.type!=='scene'):[coverage?.opening,coverage?.closing].some(f=>['主体局部','微距细节'].includes(f?.crop)&&refs.some(a=>a.id===f.assetId&&a.type!=='scene'))
-    if(edit.detail&&project.shots.length>1&&!hasProductFrame){
+    if(edit.detail&&project.shots.length>1&&!sceneOnly&&!hasProductFrame){
       throw Error('功能或材质特写须绑定实际商品或穿戴它的角色，'+(multi?'对应的卡内镜头':'首帧或尾帧')+'应能读清商品的具体部位')
     }
     text=text.replace(/^本镜主运镜：[^\n]*\n?/gm,'')
@@ -600,7 +603,13 @@ export async function reviewVideoPrompts(options,generateJSON){
       if(!missing.length)reviews.push({id:shot.id,assetIds:row.assetIds,prompt:row.prompt,corrected:row.corrected,...(row.offscreenProductIds?{offscreenProductIds:row.offscreenProductIds}:{}),...(row.defaultPrompt?{defaultPrompt:row.defaultPrompt,appearanceReviewVersion:row.appearanceReviewVersion}:{}),...(row.coverage?{coverage:row.coverage}:{}),...(editPlan.has(shot.id)?{edit:editPlan.get(shot.id)}:{})})
     }
   }
-  if(missing.length)throw reject('请在资产生成步骤补全或明确关联以下参考图，再重新复核：'+[...new Set(missing)].join('、')+'。')
+  if(missing.length){
+    const names=[...new Set(missing)].join('、')
+    // 带上可执行的修正说明：页面会据此自动再复核一次（多半是把建筑 / 陈设的局部列成了独立道具）
+    throw Object.assign(reject('请在资产生成步骤补全或明确关联以下参考图，再重新复核：'+names+'。'),{
+      reviewIssue:'这些主体在目录里没有参考图：'+names+'。逐个核对：它若是已有场景（建筑、空间、陈设）或已有角色、道具的一部分，改填那个资产的 assetId，并在 direction 写明是哪个局部；它若不必单独入画，从 subjects 中删去，画面里按文字描述呈现。不要为它另列没有参考图的主体。'
+    })
+  }
   const result={reviews}
   if(options.shotId&&shots.some(s=>!s.edit?.move)&&editPlan.size===shots.length){
     result.editPlan=shots.map(s=>({id:s.id,edit:editPlan.get(s.id)}))

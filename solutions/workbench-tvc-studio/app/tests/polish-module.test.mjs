@@ -197,3 +197,48 @@ test('音色文案润色要求押韵（两个短分句、句尾同韵），仍�
     assert.equal(response.status,200,kind)
   }
 })
+
+const longScript=Array.from({length:12},(_,i)=>'镜头'+(i+1)+'：（'+(i*5)+'–'+(i*5+5)+'秒）\n画面：弧形塔楼商业广场的第'+(i+1)+'个场景，'+'玻璃幕墙映着城市的光，人流在廊下穿行，'.repeat(6)+'\n旁白：“好铺位，就在这里。”').join('\n')
+const longStory={title:'弧形塔楼招商',angle:'地标感',summary:'从清晨到夜晚，展示商业广场的人气与空间。',script:longScript}
+
+test('a story over the single-call limit is polished in shot-aligned parts and joined back in order',async t=>{
+  assert.ok([...Object.values(longStory).join('')].length>1600)
+  const seen=[]
+  const fetch=t.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const {user,system}=request(init)
+    if(user.part){
+      seen.push(user.part.script)
+      assert.match(system,/第 \d+ \/ \d+ 段/u)
+      assert.deepEqual(Object.keys(user.story),['title','angle'])
+      return completion({script:user.part.script.replaceAll('人流在廊下穿行','人潮在廊下流动')})
+    }
+    assert.deepEqual(Object.keys(user.story),['title','angle','summary'])
+    return completion({...user.story,title:'弧形塔楼 · 旺铺招商'})
+  })
+  const response=await run('polishStory',{...context,story:longStory})
+  assert.equal(response.status,200)
+  const {story:out}=await response.json()
+  assert.equal(out.title,'弧形塔楼 · 旺铺招商')
+  assert.equal(out.summary,longStory.summary)
+  assert.equal(out.script,longScript.replaceAll('人流在廊下穿行','人潮在廊下流动'),'各段按原顺序拼回，换行不变')
+  assert.ok(seen.length>=2,'脚本分成了几段')
+  assert.ok(seen.every(part=>/^镜头\d+：/u.test(part)),'只在镜头开头处断开')
+  assert.ok(seen.every(part=>[...part].length<=1100))
+  assert.equal(fetch.mock.callCount(),seen.length+1)
+})
+
+test('if any part of a long story fails its check, nothing is changed',async t=>{
+  t.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const {user}=request(init)
+    if(user.part){
+      // 每次都把这一段的第一个镜头弄丢：两次都没通过检查
+      return completion({script:user.part.script.replace(/^镜头\d+：[^]*?(?=镜头\d+：)/u,'')})
+    }
+    return completion(user.story)
+  })
+  const response=await run('polishStory',{...context,story:longStory})
+  assert.equal(response.status,422)
+  const body=await response.json()
+  assert.match(body.error,/脚本第 \d+ 段.*没有通过检查|没有通过检查.*脚本第 \d+ 段/u)
+  assert.match(body.error,/原文没有改动/u)
+})

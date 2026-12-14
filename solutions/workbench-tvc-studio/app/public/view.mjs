@@ -6,7 +6,7 @@ import {icon} from './icons.mjs'
 import {displayUrl} from './display-url.mjs'
 import {chosenVoiceTake,voiceTakes} from './voice-takes.mjs'
 import {awaitingSound} from './sound-results.mjs'
-import {autoCaption,shotCaption,subtitleSettings,subtitleStyles,subtitleTextLimit} from './film-subtitles.mjs'
+import {subtitleSettings} from './film-subtitles.mjs'
 import {assetImageStatus,awaitingImage,imageInProgress} from './asset-images.mjs'
 import {lookSources,lookStatus,lookWaitMessage,outfitBlocker} from './character-looks.mjs'
 import {reviewedShot,awaitingVideoResult,needsVideo,hasVideo,canRegenerateVideo} from './video-prompts.mjs'
@@ -210,7 +210,7 @@ import {polishButton,polishPanel} from './polish-module.mjs'
           <dl>${rows(detailFields,s)}</dl>
           <h4>${t('本镜导演调度')}</h4><dl>${rows(Object.entries(directionFields),direction)}</dl>
         </details>
-        <div class="actionrow end">${polishButton('shot',s.id)}${button('editShot','编辑分镜','edit','primary shot-edit',`data-value="${e(s.id)}" aria-label="${e(t('编辑分镜 {0}',num(i+1)))}"`)}</div>${polishPanel('shot',s.id)}</article>`
+        <div class="actionrow end">${polishButton('shot',s.id)}${button('editCaption','修改字幕','text','soft shot-caption',`data-value="${e(s.id)}" aria-label="${e(t('修改镜头 {0} 的字幕',num(i+1)))}"`)}${button('editShot','编辑分镜','edit','primary shot-edit',`data-value="${e(s.id)}" aria-label="${e(t('编辑分镜 {0}',num(i+1)))}"`)}</div>${polishPanel('shot',s.id)}</article>`
     }).join('')
   }
   function storyboard(p){
@@ -270,20 +270,11 @@ import {polishButton,polishPanel} from './polish-module.mjs'
     const count=tracks.filter(s=>s.kind==='voice'||(s.kind==='narration'&&!narrationDisabled(p))).length
     return t('当前启用 {0} 种音色',count)
   }
-  /** 视频字幕：每镜一段（默认是这一镜的旁白和台词，可改），导出成片时烧进画面 */
+  /** 视频字幕：只有一个开关。字幕就是每镜的对白旁白，要改在第 02 步分镜卡点「修改字幕」（配音、提示词、字幕一起变） */
   function subtitleCard(p){
-    const {enabled,style}=subtitleSettings(p)
-    const styles=subtitleStyles.map(s=>`<option value="${e(s.id)}" ${s.id===style?'selected':''}>${e(t(s.label))}</option>`).join('')
-    const edited=Object.keys(p.subtitles?.edits||{}).length>0
-    const rows=p.shots.map((shot,i)=>{
-      const auto=autoCaption(p,shot),text=shotCaption(p,shot)
-      return `<label class="sound-field subtitle-row"><span>${e(t('镜头 {0}',num(i+1)))} · ${e(t('{0} 秒',shot.duration))}</span><textarea class="textarea" rows="2" data-subtitle-shot="${e(shot.id)}" maxlength="${subtitleTextLimit}" placeholder="${e(t(auto?'':'这一镜没有旁白或台词，需要字幕可以在这里填写'))}"${enabled?'':' disabled'}>${e(text)}</textarea></label>`
-    }).join('')
-    return `<article class="sound-card subtitle-card"><div class="between"><div class="sound-title"><span class="heading-icon">${icon('text',20)}</span><div><h3>${t('视频字幕')}</h3><span class="tiny">${t('导出成片时把每镜的旁白和台词烧进画面；默认取配音文案，可以逐镜修改')}</span></div></div>
-      <label class="input-check"><input type="checkbox" data-subtitle="enabled" ${enabled?'checked':''}>${t('加字幕')}</label></div>
-      <div class="subtitle-options"><label class="sound-field"><span>${t('字幕样式')}</span><div class="select-wrap"><select data-subtitle="style"${enabled?'':' disabled'}>${styles}</select>${icon('chevron',15)}</div></label></div>
-      <div class="subtitle-rows">${rows||`<p class="tiny">${t('还没有分镜。')}</p>`}</div>
-      <div class="actionrow">${button('resetSubtitles','恢复自动字幕','undo','soft',edited&&enabled?'':'disabled')}${button('downloadSrt','下载字幕 SRT','save','soft',p.shots.length?'':'disabled')}</div></article>`
+    const {enabled}=subtitleSettings(p)
+    return `<article class="sound-card subtitle-card"><div class="between"><div class="sound-title"><span class="heading-icon">${icon('text',20)}</span><div><h3>${t('视频字幕')}</h3><span class="tiny">${t('导出成片时把每镜的旁白和台词烧进画面，和配音念的一致；要改字幕，请到「分镜设计」里点该镜头的「修改字幕」')}</span></div></div>
+      <label class="input-check"><input type="checkbox" data-subtitle="enabled" ${enabled?'checked':''}>${t('加字幕')}</label></div></article>`
   }
   function soundSection(p,media,writingNarration,narrationIssue){
     const tracks=soundTracks(p,{includeDisabledNarration:true})
@@ -400,7 +391,9 @@ import {polishButton,polishPanel} from './polish-module.mjs'
       trackChoice('narration','旁白和角色声音',hasSpeech,hasSpeech&&speechEnabled(p),'当前分镜没有启用的旁白或角色台词。')
     const completed=p.shots.filter(s=>s.video?.url||s.mediaKey).length
     const reviewed=p.shots.every(s=>reviewedShot(p,s))
-    const generation=p.shots.some(needsVideo)?button('videos',localMagi?'批量生成视频':'批量生成样片','play','primary'):
+    // 要生成的镜头都是失败的（如生成账号算力不足）：按钮直接叫「重试失败的镜头」，已生成的镜头不动
+    const missing=p.shots.filter(needsVideo),retry=missing.length&&missing.every(s=>s.sample?.state==='failed'&&!hasVideo(s))
+    const generation=missing.length?button('videos',retry?'重试失败的镜头':localMagi?'批量生成视频':'批量生成样片','play','primary'):
       p.shots.length&&p.shots.every(canRegenerateVideo)?button('regenerateVideos','批量重新生成视频','play','primary'):''
     const action=(reviewed?generation:'')+
       (completed?button('batchCut','批量分剪','film','soft'):'')+

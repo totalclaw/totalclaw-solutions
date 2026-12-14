@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {applyReviews,reviewedShot} from '../public/video-prompts.mjs'
-import {beginReview,continueReviews,reviewDestination} from '../public/review-continuation.mjs'
+import {beginReview,continueReviews,reviewDestination,reviewRepairLimit} from '../public/review-continuation.mjs'
 import {generationFailure} from '../public/story-progress.mjs'
 
 const correction='分镜提示词复核仍需修正：原文修订位置不符'
@@ -68,4 +68,26 @@ test('leaving during a request never applies its result and keeps the saved chec
   }}),{name:'AbortError'})
   assert.equal(p.shots[6].review,undefined)
   assert.equal(reviewDestination(p),3)
+})
+
+test('a shot whose review keeps failing a check is rewritten with the reason several times before it pauses',async()=>{
+  // 2026-12-14：镜头 2 两次没通过「特写须绑定商品」就停在「本次提示词复核未能完成」，用户卡住
+  const p=partialProject(),run=beginReview(p,3,false),calls=[]
+  await continueReviews(p,run,{...options,request:async(_,id,issue)=>{
+    calls.push(issue)
+    if(calls.length<5)throw generationFailure('reviewPrompts',{error:'本次提示词复核未能完成。',reviewIssue:correction+calls.length},422)
+    return result(id)
+  }})
+  assert.deepEqual(calls,['',correction+1,correction+2,correction+3,correction+4])
+  assert.ok(p.shots.every(shot=>reviewedShot(p,shot)))
+  assert.equal(run.paused,undefined)
+
+  const q=partialProject(),stuck=beginReview(q,3,false)
+  let count=0
+  await assert.rejects(continueReviews(q,stuck,{...options,request:async()=>{
+    count++
+    throw generationFailure('reviewPrompts',{error:'本次提示词复核未能完成。',reviewIssue:correction},422)
+  }}),/未能完成/)
+  assert.equal(count,reviewRepairLimit+1)
+  assert.equal(stuck.paused,true)
 })

@@ -1,5 +1,8 @@
 import {reviewedShot,reviewPendingShots} from './video-prompts.mjs'
 
+/** 一镜复核没通过检查时，带着原因自动重写的最多轮数 */
+export const reviewRepairLimit=6
+
 export function reviewDestination(project){
   const run=project.promptReviewRun
   if(run)return !run.paused&&run.from===project.stage&&[3,4].includes(run.to)?run.to:undefined
@@ -14,7 +17,10 @@ export function reviewDestination(project){
 export function beginReview(project,to,rebuild){
   const existing=project.promptReviewRun
   if(existing?.from===project.stage&&existing.to===to){
-    if(existing.paused){delete existing.paused;existing.failures=0;delete existing.retryAt}
+    if(existing.paused){
+      // 暂停后再继续（多半已升级或改过资产）：上次没通过的原因可能已过时，不再拿它去指引模型
+      delete existing.paused;existing.failures=0;delete existing.retryAt;delete existing.issue
+    }
     delete existing.message;delete existing.offline
     return existing
   }
@@ -74,7 +80,8 @@ export async function continueReviews(project,run,{request,save,progress,signal,
         throw error
       }
       run.failures=(run.failures||0)+1
-      if(!id||(!repairable&&!temporary)||run.failures>2){
+      // 能自我修正的问题（带着没通过的原因重写）多给几轮；临时故障照旧重试 3 次
+      if(!id||(!repairable&&!temporary)||run.failures>(repairable?reviewRepairLimit:2)){
         run.paused=true
         run.message=error.message
         delete run.retryAt
@@ -82,7 +89,7 @@ export async function continueReviews(project,run,{request,save,progress,signal,
         throw error
       }
       const backoff=cause.status===429?[15000,45000]:[1500,4500]
-      run.retryAt=Date.now()+backoff[run.failures-1]
+      run.retryAt=Date.now()+backoff[Math.min(run.failures,backoff.length)-1]
       await save()
     }
   }
